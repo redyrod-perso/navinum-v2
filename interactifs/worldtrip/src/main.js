@@ -295,12 +295,12 @@ const branchements = {
     mission: suivreMissionDuGroupe,
     /**
      * Fin de la mission de l'équipe : l'événement de fin (XP) part tout de suite, avant que le leader ne lance la
-     * suivante (le serveur juge l'épreuve en cours ou juste terminée, #467) ; la réussite s'affiche, elle, après la
+     * suivante (le serveur juge l'épreuve qu'il nomme, `m.rang`, #481 : même arrivé en retard) ; la réussite s'affiche, elle, après la
      * fermeture d'un panneau d'étape ouvert. Rend la promesse de l'envoi (le leader l'attend avant d'en lancer une autre).
      */
     missionFinie: (m) => {
         if (jeu.missions.reussies.some((r) => r.id === m.mission.id)) return Promise.resolve(null);
-        const gains = signalerFin(m.mission);
+        const gains = signalerFin(m.mission, m.rang);
         jeu.finEnAttente = { m, gains };
         if (!jeu.etapeOuverte) terminerMissionDuGroupe();
         return gains;

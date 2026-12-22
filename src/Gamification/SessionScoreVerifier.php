@@ -5,8 +5,10 @@ namespace App\Gamification;
 use App\Entity\LaunchToken;
 use App\Partie\Epreuve\Cooperation;
 use App\Partie\Epreuve\Deroulement;
+use App\Partie\Epreuve\Enchainement;
 use App\Partie\Epreuve\Tirage;
 use App\Partie\Parties;
+use Psr\Clock\ClockInterface;
 
 /**
  * Contrôle anti-triche des événements de fin de partie multijoueur.
@@ -30,6 +32,10 @@ use App\Partie\Parties;
  * - épreuves enchaînées (#467, `x-navinum.partie.enchainement`) : chaque épreuve compte à part ; ces valeurs sont
  *   celles de l'épreuve **en cours ou juste terminée** (`epreuveRang` : son rang, 1 pour la première ; `duree` depuis son
  *   propre début) : le jeu envoie son événement de fin d'épreuve avant de lancer la suivante ;
+ * - résultat envoyé en retard (#481) : un événement qui nomme son épreuve (`epreuveRang` déclaré, entier) est jugé sur
+ *   elle. Une épreuve déjà remplacée par la suivante l'est telle qu'à sa fin si elle a fini depuis moins de
+ *   `Enchainement::RETARD_MAX` (10 min) ; plus ancienne, inconnue ou pas encore commencée : score 0, `verifie` false.
+ *   Sans `epreuveRang`, l'épreuve en cours ou juste terminée, comme avant ;
  * - session ou joueur introuvable : score 0, pas de victoire, `verifie` false.
  *
  * Les autres événements sont transmis tels quels.
@@ -42,7 +48,7 @@ use App\Partie\Parties;
  */
 final class SessionScoreVerifier
 {
-    public function __construct(private readonly Parties $sessions)
+    public function __construct(private readonly Parties $sessions, private readonly ClockInterface $clock)
     {
     }
 
@@ -89,9 +95,13 @@ final class SessionScoreVerifier
     /** Valeurs contrôlées par le serveur pour un événement de `scoreSession`. */
     private function valeurs(LaunchToken $token, array $payload, ?string $visiteur): array
     {
-
         $groupe = \is_string($payload['groupe'] ?? null) ? $payload['groupe'] : null;
         $session = null !== $groupe && '' !== $groupe ? $this->sessions->get(Parties::id($groupe, $token->getInteractif()->getId()->toRfc4122())) : null;
+        // Épreuve nommée par le jeu (#481) : une autre que l'épreuve courante n'est jugée que telle qu'à sa fin récente
+        $nommee = $payload['epreuveRang'] ?? null;
+        if (\is_int($nommee) && \is_array($session['epreuve'] ?? null) && $nommee !== (int) ($session['epreuve']['rang'] ?? 1)) {
+            $session = Enchainement::epreuveRecente($session, $nommee, (int) $this->clock->now()->format('Uv'));
+        }
         $joueur = null;
         $rang = null;
         foreach ($session['players'] ?? [] as $i => $player) {

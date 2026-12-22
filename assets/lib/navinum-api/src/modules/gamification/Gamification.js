@@ -36,8 +36,13 @@ export class Gamification {
     /**
      * Envoie un événement de la partie (type déclaré dans le manifeste, ex. `jeu.termine`).
      *
+     * Épreuves enchaînées (`x-navinum.partie.enchainement`) : `payload.epreuveRang` (entier, `etat.epreuve.rang` relevé à
+     * la fin de l'épreuve) nomme l'épreuve jugée. Un envoi arrivé après le lancement de l'épreuve suivante est jugé sur
+     * celle qu'il nomme, telle qu'à sa fin, dans les 10 min qui suivent cette fin (au-delà : rien n'est compté).
+     *
      * @param {string} type - Type d'événement
-     * @param {Object} [payload={}] - Données de l'événement (variables des règles : `score`, `total`…)
+     * @param {Object} [payload={}] - Données de l'événement (variables des règles : `score`, `total`…, `groupe`,
+     *   `epreuveRang`)
      * @returns {Promise<Gains|null>} Les gains, ou null (mode autonome, joueur non identifié, erreur)
      */
     async evenement(type, payload = {}) {

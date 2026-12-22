@@ -74,4 +74,11 @@
   `joueurs`, et pour un tirage par lots d'une épreuve partagée `lotsTrouves` (lots tout trouvés par le groupe) et
   `lotsSansErreur` (ceux-là sans aucune réponse fausse) (#348, null sinon), plus les **seuils** `medailles.*` de la configuration du lancement (une
   règle `score >= lynxMin` est ainsi réglable par `configSchema`, jamais par le navigateur).
+- **Épreuves enchaînées** (#467, #481) : valeurs de l'épreuve en cours ou juste terminée (`epreuveRang`, `duree` de
+  l'épreuve seule). Un événement qui nomme son épreuve (`payload.epreuveRang`, entier) est jugé sur elle : une épreuve
+  déjà remplacée par la suivante l'est telle qu'à sa fin (`session.epreuvesRecentes`, les 3 dernières, interne au
+  serveur, `Enchainement::epreuveRecente()`) si elle a fini depuis moins de 10 min (`Enchainement::RETARD_MAX`) ;
+  sinon (trop ancienne, jamais jouée) : score 0, `verifie: false`. Cas visé : l'envoi d'un joueur hors ligne qui arrive
+  après le lancement de l'épreuve suivante. Test : `JeuWorldTripVoyageAPlusieursTest` (mission de Rosa jugée pendant
+  celle de Marco).
 - À venir : webhooks n8n (#10).
