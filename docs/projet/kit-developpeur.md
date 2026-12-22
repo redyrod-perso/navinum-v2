@@ -751,6 +751,10 @@ await partie.terminer();
   finit. L'envoi d'un coéquipier hors ligne qui n'arrive qu'après le lancement de l'épreuve suivante est alors jugé
   sur la bonne épreuve, telle qu'à sa fin, pendant **10 min** après cette fin ; plus tard, rien n'est compté. Sans
   `epreuveRang`, l'épreuve en cours (le résultat en retard se rapporterait à la suivante).
+- **Envoyer deux fois ne compte qu'une fois** (0.77.1, #563) : le même événement `scoreSession` du même joueur pour la
+  même épreuve finie (nouvel essai du réseau, double appui) rend les gains du premier envoi, sans nouveaux XP ;
+  `bilan()` et `onGains()` ne les reprennent pas. Un envoi fait **avant** la fin de l'épreuve n'est pas protégé :
+  attendez `etat.epreuve.fin`.
 - `epreuveSuivante()` : leader seulement (`NON_LEADER`), épreuve précédente finie (`EPREUVE_EN_COURS`), pointeur
   valide (`VALIDATION`). Trouvés, essais, erreurs, indices, tirage et informations réparties repartent de zéro ; la
   part de chacun est relue toute seule (`onPart`).

@@ -80,5 +80,6 @@
   serveur, `Enchainement::epreuveRecente()`) si elle a fini depuis moins de 10 min (`Enchainement::RETARD_MAX`) ;
   sinon (trop ancienne, jamais jouée) : score 0, `verifie: false`. Cas visé : l'envoi d'un joueur hors ligne qui arrive
   après le lancement de l'épreuve suivante. Test : `JeuWorldTripVoyageAPlusieursTest` (mission de Rosa jugée pendant
-  celle de Marco).
+  celle de Marco). **Même résultat envoyé deux fois** (#563 : même visiteur, même partie, même épreuve finie, même
+  type) : compté une fois, le second envoi reçoit la réponse du premier (`SessionScoreVerifier::uneFois()`).
 - À venir : webhooks n8n (#10).

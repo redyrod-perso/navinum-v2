@@ -1565,6 +1565,8 @@ l'épreuve seule).</li>
 (relevé quand l'épreuve finit). L'envoi d'un joueur hors ligne qui arrive après le lancement de l'épreuve suivante
 est alors jugé sur la sienne, telle qu'à sa fin, s'il arrive dans les <strong>10 min</strong> qui suivent cette fin ; plus tard,
 ou pour une épreuve jamais jouée, rien n'est compté (<code>verifie: false</code>). Sans <code>epreuveRang</code>, l'épreuve en cours.</li>
+<li><strong>Résultat envoyé deux fois</strong> (0.77.1, #563 : nouvel essai du réseau, double appui) : compté une seule fois. Le second
+appel rend les mêmes gains que le premier, sans les recompter dans <code>bilan()</code> ni rappeler <code>onGains()</code>.</li>
 <li>Reprise (<code>partie.reprendre()</code>) : l'épreuve en cours et son rang reviennent avec l'état.</li>
 </ul>
 <pre class="prettyprint source lang-javascript"><code>partie.onEpreuve((etat) => ouvrirEpreuve(etat.variante, etat.epreuve.rang));
