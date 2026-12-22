@@ -12,10 +12,45 @@ const path = require('node:path');
 
 const NavinumAPI = require(path.join(__dirname, '..', 'dist', 'navinum-api.js'));
 
-// Verrous « un seul onglet » (#506) : les Web Locks de Node sont communs à tout le processus (comme un seul navigateur
-// pour tous les tests). Retirés ici ; seul le test qui les vérifie les reprend (`VERROUS_DU_NAVIGATEUR`).
-const VERROUS_DU_NAVIGATEUR = globalThis.navigator && globalThis.navigator.locks;
+// Verrous « un seul onglet » (#506) : les Web Locks de Node (Node 24, absents de Node 22 utilisé par la CI) sont
+// communs à tout le processus. Retirés ici ; les tests qui les vérifient passent un double (`fauxVerrous`).
 if (globalThis.navigator) Object.defineProperty(globalThis.navigator, 'locks', { value: undefined, configurable: true });
+
+/**
+ * Web Locks simulés (`navigator.locks`) : verrous exclusifs, `ifAvailable`, `steal` (la demande de la page qui tenait
+ * le verrou est rejetée par une AbortError, comme dans le navigateur) et `query()`. Un double par « navigateur ».
+ */
+function fauxVerrous() {
+    const tenus = new Map(); // nom → jeton de la demande qui tient le verrou
+    return {
+        request(nom, options, rappel) {
+            return new Promise((resolve, reject) => {
+                const actuel = tenus.get(nom);
+                if (actuel && options.ifAvailable) {
+                    Promise.resolve().then(() => rappel(null)).then(resolve, reject);
+                    return;
+                }
+                if (actuel && !options.steal) {
+                    reject(new Error('fauxVerrous : attente d’un verrou tenu non simulée'));
+                    return;
+                }
+                if (actuel) {
+                    tenus.delete(nom);
+                    actuel.rejeter(Object.assign(new Error('Verrou pris par une autre page'), { name: 'AbortError' }));
+                }
+                const jeton = { rejeter: reject };
+                tenus.set(nom, jeton);
+                const rendre = () => { if (tenus.get(nom) === jeton) tenus.delete(nom); };
+                Promise.resolve()
+                    .then(() => rappel({ name: nom, mode: 'exclusive' }))
+                    .then((v) => { rendre(); resolve(v); }, (e) => { rendre(); reject(e); });
+            });
+        },
+        async query() {
+            return { held: [...tenus.keys()].map((name) => ({ name, mode: 'exclusive' })), pending: [] };
+        },
+    };
+}
 
 // --- Doubles de test ---------------------------------------------------------------------------
 
@@ -2847,8 +2882,8 @@ test('multijoueur (#276) : rien à reprendre → null (délai passé, refus du s
 
 test('multijoueur (#506) : même joueur dans un second onglet : JEU_OUVERT_AILLEURS, sans appel ; libre après la sortie', async () => {
     const { etat, routes, code } = serveurRetour();
-    const stockage = memoryStorage(); // même navigateur : même stockage, mêmes verrous (Web Locks de Node)
-    const verrous = VERROUS_DU_NAVIGATEUR;
+    const stockage = memoryStorage(); // même navigateur : même stockage, mêmes verrous
+    const verrous = fauxVerrous();
     const tenus = async () => (await verrous.query()).held.filter((v) => v.name.startsWith('navinum:partie:')).map((v) => v.name);
     const onglet = () => connecter(makeApi(routes, { storage: stockage, verrous }), 'Léa').multijoueur.partie({ interactif: 'i-7' });
 
@@ -2902,8 +2937,8 @@ test('multijoueur (#506) : même joueur dans un second onglet : JEU_OUVERT_AILLE
 
 test('multijoueur (#540) : un seul onglet actif ; écran « ailleurs », « Jouer dans cet onglet » prend la main, l’autre se retire', async () => {
     const { etat, routes, code } = serveurRetour();
-    const stockage = memoryStorage(); // même navigateur : même stockage, mêmes verrous (Web Locks de Node)
-    const verrous = VERROUS_DU_NAVIGATEUR;
+    const stockage = memoryStorage(); // même navigateur : même stockage, mêmes verrous
+    const verrous = fauxVerrous();
     const tenus = async () => (await verrous.query()).held.filter((v) => v.name.startsWith('navinum:partie:')).map((v) => v.name);
     const onglet = () => {
         const api = connecter(makeApi(routes, { storage: stockage, verrous }), 'Léa');
