@@ -526,8 +526,9 @@ Lecture :
   (Web Locks `steal`), qui se retire sans quitter la partie côté serveur ni effacer la reprise (journal
   `partie.ailleurs`), puis **recharge sa page** (option `retrait: 'recharger'` par défaut ; `'etat'` : le jeu gère
   lui-même `etat.ailleurs`) et affiche à son tour l'écran `ailleurs`. Aucun jeu modifié : tous montrent leur accueil
-  quand `reprendre()` rend null. Le verrou est vérifié **avant** le délai d'inactivité, et `abandonnerReprise()` (donc
-  `?nvnouvelle=1`) lève `JEU_OUVERT_AILLEURS` au lieu de quitter la partie jouée dans l'autre onglet.
+  quand `reprendre()` rend null. Le verrou est vérifié **avant** le délai d'inactivité, et `abandonnerReprise()` lève
+  `JEU_OUVERT_AILLEURS` au lieu de quitter la partie jouée dans l'autre onglet (avec `?nvnouvelle=1`, `reprendre()` rend
+  alors null, `ailleurs: true`).
 - **Sortie pendant le jeu** (#532) : chaque jeu multijoueur a un bouton « Quitter la partie » en cours de partie (Malle
   à ranger, Archives oubliées, 7 différences : outils du jeu ; quiz « Quitter » ; Dévoilement « Abandonner » ; WorldTrip
   « Quitter le groupe » au menu, le voyage continue seul).

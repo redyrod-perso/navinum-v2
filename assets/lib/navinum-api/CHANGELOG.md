@@ -21,7 +21,12 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 ### Fixed
 - **« Nouvelle partie » depuis un second onglet** (#540) : `reprendre()` vérifie l'onglet avant le délai d'inactivité,
   et `abandonnerReprise()` lève `JEU_OUVERT_AILLEURS` au lieu de quitter la partie jouée dans l'autre onglet (un second
-  onglet ouvert plus de 15 s après la dernière activité notée proposait « Une partie t'attend »).
+  onglet ouvert plus de 15 s après la dernière activité notée proposait « Une partie t'attend » ; avec `?nvnouvelle=1`,
+  `reprendre()` rend null et `ailleurs: true`).
+
+### Changed
+- `reprendre()` refusé par le verrou d'onglet rend **null** au lieu de lever `JEU_OUVERT_AILLEURS` (#506) : tous les
+  jeux montrent leur accueil, où les écrans communs affichent l'écran `ailleurs`.
 
 ## [0.75.0] - 2026-12-22
 

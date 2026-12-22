@@ -2769,6 +2769,9 @@ test('multijoueur (#540) : un seul onglet actif ; écran « ailleurs », « Joue
     assert.deepEqual([entreeB.modele().ecran, entreeB.modele().erreur], ['ailleurs', null]);
     // « Nouvelle partie » demandée par le portail (?nvnouvelle=1) : la partie du premier onglet n'est pas quittée
     await assert.rejects(b.partie.abandonnerReprise(), (e) => e.code === 'JEU_OUVERT_AILLEURS');
+    b.api.multijoueur.nouvellePartieDemandee = () => true;
+    assert.equal(await b.partie.reprendre(), null, '?nvnouvelle=1 : pas d’erreur bloquante');
+    assert.equal(b.partie.ouverteAilleurs(), true);
     assert.equal(etat.departs.length, 0, 'aucun départ envoyé');
     assert.notEqual(stockage.getItem('navinum.partie'), null);
 

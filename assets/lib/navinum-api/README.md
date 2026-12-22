@@ -931,7 +931,8 @@ await partie.rejoindreParCode(code || saisie, 'Tom');   // espaces, tirets, minu
   (`reprendre({ forcer: true })`) ; l'autre onglet se retire sans quitter la partie côté serveur ni effacer la reprise
   (étape `hors`, `ailleurs: true`, journal `partie.ailleurs`), puis **recharge sa page** : option de
   `api.multijoueur.partie()` `retrait` (`'recharger'` par défaut ; `'etat'` : le jeu gère `etat.ailleurs` lui-même).
-  `abandonnerReprise()` (et `?nvnouvelle=1`) lève `JEU_OUVERT_AILLEURS` au lieu de quitter la partie jouée ailleurs.
+  `abandonnerReprise()` lève `JEU_OUVERT_AILLEURS` au lieu de quitter la partie jouée ailleurs (avec `?nvnouvelle=1`,
+  `reprendre()` rend null et `ailleurs: true`).
 
 - Le jeton de lancement (`api.launch()`) est transmis : le serveur impose le nombre maximum de joueurs du parcours.
 - Temps réel sur le canal **privé** de la partie (jeton remis par le serveur, renouvelé s'il expire), état relu à

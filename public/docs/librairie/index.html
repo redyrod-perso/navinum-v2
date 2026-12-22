@@ -1022,7 +1022,8 @@ refus met l'état à <strong><code>ailleurs: true</code></strong> (<code>partie.
 (<code>reprendre({ forcer: true })</code>) ; l'autre onglet se retire sans quitter la partie côté serveur ni effacer la reprise
 (étape <code>hors</code>, <code>ailleurs: true</code>, journal <code>partie.ailleurs</code>), puis <strong>recharge sa page</strong> : option de
 <code>api.multijoueur.partie()</code> <code>retrait</code> (<code>'recharger'</code> par défaut ; <code>'etat'</code> : le jeu gère <code>etat.ailleurs</code> lui-même).
-<code>abandonnerReprise()</code> (et <code>?nvnouvelle=1</code>) lève <code>JEU_OUVERT_AILLEURS</code> au lieu de quitter la partie jouée ailleurs.</p>
+<code>abandonnerReprise()</code> lève <code>JEU_OUVERT_AILLEURS</code> au lieu de quitter la partie jouée ailleurs (avec <code>?nvnouvelle=1</code>,
+<code>reprendre()</code> rend null et <code>ailleurs: true</code>).</p>
 </li>
 <li>
 <p>Le jeton de lancement (<code>api.launch()</code>) est transmis : le serveur impose le nombre maximum de joueurs du parcours.</p>

@@ -552,8 +552,7 @@ export class Partie {
      * @param {Object} [options]
      * @param {boolean} [options.forcer=false] - Reprendre même après le délai d'inactivité (choix du joueur)
      * @returns {Promise<EtatPartie|null>} L'état de la partie retrouvée (lobby ou en cours), ou null
-     * @throws {NavinumAPIError} `RESEAU`, `TROP_DE_TENTATIVES`… ; `JEU_OUVERT_AILLEURS` seulement avec `?nvnouvelle=1`
-     *         (la partie gardée, jouée dans un autre onglet, n'est pas quittée)
+     * @throws {NavinumAPIError} `RESEAU`, `TROP_DE_TENTATIVES`…
      *
      * @example
      * await api.auth.exigerJoueur();
@@ -562,7 +561,8 @@ export class Partie {
     async reprendre(options = {}) {
         if (this.courant.etape !== 'hors') return this.etat();
         if (this.nouvelleDemandee()) {
-            await this.abandonnerReprise();
+            // Partie jouée dans un autre onglet : pas quittée, l'état le dit (`ailleurs`, #540)
+            await this.abandonnerReprise().catch((error) => { if (!erreurs.est(error, 'JEU_OUVERT_AILLEURS')) throw error; });
             return null;
         }
         const r = this.repriseLisible();
