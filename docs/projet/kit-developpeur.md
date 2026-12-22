@@ -116,7 +116,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | **`api.memoire`** | **Retenir quelque chose d'une partie à l'autre** (niveau atteint, record personnel, options) | voir ci-dessous |
 | `api.theme` | Thème Navinum (facultatif) | `appliquer()`, `variables()` (dont `joueur1` à `joueur6` : couleurs des joueurs d'une partie, #332) |
 | `api.erreurs` | Messages d'erreur prêts à afficher | `decrire(err)` → `{ titre, message, action }` |
-| `api.incidents` | **Erreurs remontées au serveur** (#546, 0.75.0) : les erreurs de la librairie (API, temps réel) partent **sans rien faire** ; une erreur propre au jeu se signale | `signaler(err, { module, code })`, `ignorer(code)` ; voir ci-dessous |
+| `api.incidents` | **Erreurs remontées au serveur** (#546, 0.76.0) : les erreurs de la librairie (API, temps réel) partent **sans rien faire** ; une erreur propre au jeu se signale | `signaler(err, { module, code })`, `ignorer(code)` ; voir ci-dessous |
 | **`NavinumAPI.avatar`** | **Avatar dessiné du joueur** (#404), sans image ni ressource en ligne | voir ci-dessous |
 | `api.presence` | **« En ce moment »** du portail (#400, 0.59.0) : le jeu compte parmi les « joueurs en ce moment » **sans rien faire** (dès `api.configuration.charger()`, jusqu'à la fermeture de la page ; la déconnexion le recompte sans identité). Un jeu qui affiche lui-même les nombres (`api.presence.suivre(lieu, callback)`) les reçoit aussi au retour sur l'onglet puis chaque minute (#537) | rien à appeler ; `new NavinumAPI({ presence: false })` pour ne pas compter (page de test, écran d'attente) |
 
@@ -174,7 +174,7 @@ que la page garde la partie ouverte : ne fermez pas ce canal pendant le jeu, sin
 partie » pendant le jeu** (`partie.quitter()`, retour à l'écran de choix) et pas seulement à l'écran de fin : sinon le
 joueur ne peut plus créer ni inviter tant que la partie se reprend.
 
-**« Reprendre » ou « Nouvelle partie »** (#540, librairie 0.75.0) : `partie.reprendre()` ne revient **en silence** que
+**« Reprendre » ou « Nouvelle partie »** (#540, librairie 0.76.0) : `partie.reprendre()` ne revient **en silence** que
 si la page a été quittée depuis peu (rechargement, retour arrière : délai d'inactivité `x-navinum.retour.inactivite`,
 15 s par défaut, depuis le départ ou la dernière activité notée). Au-delà, il renvoie null et garde la partie : les
 écrans communs affichent l'écran **`reprise`** (« Une partie t'attend » : « Reprendre » / « Nouvelle partie ») au lieu
@@ -618,7 +618,7 @@ api.tempsReel.journal.noter('manche.depart', { manche: 3, retard: 120 });     //
 **Déjà notés par la librairie, rien à faire** : `partie.entree` (salon rejoint ou retour en pleine partie, avec le
 statut), `partie.etape` à chaque changement d'étape (0.67.0 : `{ etape, avant }`, plus `retard` en ms par rapport au
 `debut` du serveur au départ, `duree` à la fin), `partie.sortie`, les attentes de `partie.attendre()` (`attente.*`),
-les relectures (`etat.relu`, `etat-partage.relu` ; 0.75.1, #507 : `perimee: true` quand la réponse arrive après un
+les relectures (`etat.relu`, `etat-partage.relu` ; 0.76.0, #507 : `perimee: true` quand la réponse arrive après un
 état plus récent reçu par le flux, et qu'elle est donc ignorée), la page cachée ou revenue, les connexions au hub.
 
 **À noter par le jeu**, nommé `domaine.evenement` (ex. `manche.depart`, `question.debut`, `enigme.verdict`) :
@@ -644,7 +644,7 @@ l'arbitre, puis sa réception chez chacun ; un `*.annonce-recue` absent ou tardi
 avant désigne un flux muet rattrapé par la relecture ; un `partie.etape` avec un gros `retard` désigne une page
 rechargée ou sortie de veille en pleine partie.
 
-### Incidents remontés au serveur (`api.incidents`, 0.75.0, #546)
+### Incidents remontés au serveur (`api.incidents`, 0.76.0, #546)
 
 Une erreur chez un joueur (écriture de l'état partagé refusée, hub injoignable, appel en échec) n'allait que dans la
 console de son navigateur, jamais lue sur un téléphone. La librairie l'envoie désormais **d'elle-même** au serveur
@@ -680,7 +680,7 @@ Sur téléphone, une page rechargée ou tuée par le système est fréquente. Le
 partie **en cours** : il reste dans la partie, avec son rang (donc son avatar, s'il dépend du rang), son libellé et son
 score, pendant le délai de retour. Le **créateur seul dans sa salle d'attente** qui recharge la retrouve aussi, avec
 le même code (#480) ; dans un lobby où d'autres joueurs restent, il y revient comme un nouvel arrivant (l'hôte passe au
-suivant). Les écrans communs (`entree.demarrer()`, librairie 0.74.1) appellent `partie.reprendre()` eux-mêmes ; sans
+suivant). Les écrans communs (`entree.demarrer()`, librairie 0.76.0) appellent `partie.reprendre()` eux-mêmes ; sans
 eux, au démarrage du jeu, une fois le joueur connecté :
 
 ```js
@@ -697,7 +697,7 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange reçoit 
 - Une page restaurée par le bouton « retour » du navigateur revient seule. L'état partagé est relu à la reconnexion ;
   ce que le jeu garde côté serveur (épreuve, informations du joueur) arrive avec l'état de la partie.
 - `partie.quitter()` (bouton « Quitter ») reste **définitif** : pas de retour.
-- **Un seul onglet par jeu et par joueur** (0.75.0, #506) : tant qu'une page est dans une partie, le même joueur qui
+- **Un seul onglet par jeu et par joueur** (0.76.0, #506) : tant qu'une page est dans une partie, le même joueur qui
   ouvre le même jeu dans un autre onglet du navigateur n'y entre pas : `reprendre()`, `creer()`, `rejoindre()`,
   `rejoindreParCode()` et `accepterInvitation()` y lèvent `JEU_OUVERT_AILLEURS` (« Ce jeu est déjà ouvert dans un
   autre onglet… »), sans aucun appel au serveur ; **`reprendre()` y rend null** (0.76.0, #540) et l'état passe à
@@ -746,7 +746,7 @@ await partie.terminer();
   l'épreuve **en cours ou juste terminée**. Envoyez donc l'événement de fin d'épreuve **avant** `epreuveSuivante()` :
   après, le score de l'épreuve finie est remis à zéro. Le payload contrôlé porte `epreuveRang` et la `duree` de
   l'épreuve seule.
-- **Nommez l'épreuve dans l'événement** (0.75.0, #481) : `epreuveRang: etat.epreuve.rang`, relevé quand l'épreuve
+- **Nommez l'épreuve dans l'événement** (0.76.0, #481) : `epreuveRang: etat.epreuve.rang`, relevé quand l'épreuve
   finit. L'envoi d'un coéquipier hors ligne qui n'arrive qu'après le lancement de l'épreuve suivante est alors jugé
   sur la bonne épreuve, telle qu'à sa fin, pendant **10 min** après cette fin ; plus tard, rien n'est compté. Sans
   `epreuveRang`, l'épreuve en cours (le résultat en retard se rapporterait à la suivante).
@@ -883,7 +883,7 @@ deux coins flottants ; tout ce qui concerne la partie est **dans le jeu**.
   notifications (gains, arrivées et départs, points des autres, fin de partie), lien « Mon profil », « Ce n'est pas
   moi ». Une **pastille dorée** signale du nouveau ; rien ne s'affiche en bulle par-dessus le jeu (les notifications
   sont annoncées aux lecteurs d'écran). Échap ou un toucher ailleurs referme le panneau.
-- **Profil dans une popin** (0.75.0, #542) : « Mon profil » ouvre la page du profil de Navinum (`/profil/jeu`, sans
+- **Profil dans une popin** (0.76.0, #542) : « Mon profil » ouvre la page du profil de Navinum (`/profil/jeu`, sans
   « Mes données ») dans une popin au-dessus du jeu, fermée par son bouton (en haut à droite) ou Échap. **Le jeu reste
   chargé et continue dessous** : un jeu en temps réel n'a rien à faire ; un jeu solo qui veut se mettre en pause le
   fait comme d'habitude (il ne reçoit pas d'événement). Pseudo et avatar modifiés sont redessinés dans les coins
@@ -1948,7 +1948,7 @@ Dévoilement (`interactifs/devoilement/src/main.js`).
   premier écran sur téléphone ». Ce qui garde le premier écran léger : **moteur chargé après l'accueil** (`import()`
   du module de jeu, moteur isolé par `manualChunks`, et pour Vite l'aide `vite/preload-helper` hors du moteur, comme
   dans `interactifs/worldtrip/vite.config.js`), images d'un niveau chargées à ce niveau, ressources lourdes à la
-  demande (« Ressources lourdes »). La librairie demande déjà le manifeste et le lancement ensemble (0.74.1).
+  demande (« Ressources lourdes »). La librairie demande déjà le manifeste et le lancement ensemble (0.76.0).
 - **Exemple complet** : « Les Archives oubliées » (`interactifs/archives-oubliees`, #260) : salle isométrique (carte
   Tiled), logique du monde séparée et testée (`src/monde/` : projection, collisions, profondeur), Phaser chargé à
   la demande (`import()` à l'entrée dans la salle), aucune entrée Phaser (clavier et joystick écoutés dans la page),

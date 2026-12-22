@@ -336,7 +336,7 @@ Ordre de fusion : valeurs par défaut du manifeste → **configuration de l'inte
 Configuration) → configuration du parcours. En mode autonome, `GET /api/interactifs/{id}/configuration` (`id` du
 manifeste ; `api.interactifs.configuration(id)`).
 
-Lancé par `?nv=`, le manifeste et le lancement sont demandés **en même temps** (0.74.1, #450 : un aller-retour de moins
+Lancé par `?nv=`, le manifeste et le lancement sont demandés **en même temps** (0.76.0, #450 : un aller-retour de moins
 avant le premier écran) ; en mode autonome, la configuration attend le manifeste, qui donne l'`id`.
 
 ### Lancement d'un interactif (jeton `?nv=`)
@@ -925,7 +925,7 @@ await partie.rejoindreParCode(code || saisie, 'Tom');   // espaces, tirets, minu
 - Erreurs : `SESSION_INTROUVABLE` (code inconnu), `EXCLU`, `TROP_DE_TENTATIVES` (trop de codes essayés),
   `NON_LEADER`, `PARTIE_DEMARREE` (réglages et exclusion : dans le lobby seulement).
 - `rejoindre(nom, joueur)` reste le chemin des groupes **publics** désignés par leur nom (borne, classe au musée).
-- **Un seul onglet par jeu et par joueur** (0.75.0, #506) : la page qui entre dans une partie prend un verrou du
+- **Un seul onglet par jeu et par joueur** (0.76.0, #506) : la page qui entre dans une partie prend un verrou du
   navigateur (Web Locks, `navigator.locks`, nom `navinum:partie:<interactif>:<visiteur>`) et le garde jusqu'à sa
   sortie (`quitter()`, exclusion, fin du groupe) ou sa fermeture. Dans un autre onglet, le même joueur reçoit
   `JEU_OUVERT_AILLEURS` de `reprendre()`, `creer()`, `rejoindre()`, `rejoindreParCode()` et `accepterInvitation()`,
@@ -945,7 +945,7 @@ await partie.rejoindreParCode(code || saisie, 'Tom');   // espaces, tirets, minu
 - Le jeton de lancement (`api.launch()`) est transmis : le serveur impose le nombre maximum de joueurs du parcours.
 - Temps réel sur le canal **privé** de la partie (jeton remis par le serveur, renouvelé s'il expire), état relu à
   chaque (re)connexion, reprise sans perte après une coupure ; une relecture dont la réponse arrive après un état plus
-  récent reçu par le flux (réseau lent) est ignorée (0.75.1, #507 ; journal `etat.relu` avec `perimee: true`) ;
+  récent reçu par le flux (réseau lent) est ignorée (0.76.0, #507 ; journal `etat.relu` avec `perimee: true`) ;
   **retour de la page** (0.63.0, #428) : quand la page redevient visible (sortie de veille), est restaurée ou retrouve
   le réseau, l'état de la session et l'état partagé sont relus tout de suite (journal `etat.relu`, cause `retour`,
   `restauree` ou `en-ligne`) ; si le flux n'a toujours rien reçu 4 s plus tard, il est relancé
@@ -1110,7 +1110,7 @@ aucune place au jeu, en portrait comme en paysage. L'objet reste `api.bandeau`.
   profil** : pseudo, XP (détail par typologie au survol), médailles et niveau, **dernières notifications** (5 au
   plus, la plus récente d'abord), lien **Mon profil** et **« Ce n'est pas moi »**. Une
   **pastille dorée** signale du nouveau depuis la dernière ouverture ; Échap ou un toucher ailleurs ferme le panneau.
-- **Popin du profil** (0.75.0, #542) : « Mon profil » ouvre une popin **au-dessus du jeu**, qui reste chargé dessous
+- **Popin du profil** (0.76.0, #542) : « Mon profil » ouvre une popin **au-dessus du jeu**, qui reste chargé dessous
   et reprend à la fermeture (bouton Fermer, 44 px en haut à droite, ou Échap). Elle affiche la page `/profil/jeu` de
   Navinum (pseudo, avatar, compte, sans « Mes données ») dans un cadre ; le jeu n'a rien à faire. Le joueur affiché est
   **celui du jeu** : la page le demande par `postMessage` (`navinum:profil-pret`), les coins le lui envoient
@@ -1477,7 +1477,7 @@ la fin de l'épreuve termine la partie.
 - **Gamification** : chaque épreuve compte à part. Envoyez l'événement de fin d'épreuve (règle `scoreSession`) **avant**
   `epreuveSuivante()` : le serveur le juge sur l'épreuve en cours ou juste terminée (`epreuveRang`, `duree` de
   l'épreuve seule).
-- **Résultat envoyé en retard** (0.75.0, #481) : nommez l'épreuve dans le payload, `epreuveRang: etat.epreuve.rang`
+- **Résultat envoyé en retard** (0.76.0, #481) : nommez l'épreuve dans le payload, `epreuveRang: etat.epreuve.rang`
   (relevé quand l'épreuve finit). L'envoi d'un joueur hors ligne qui arrive après le lancement de l'épreuve suivante
   est alors jugé sur la sienne, telle qu'à sa fin, s'il arrive dans les **10 min** qui suivent cette fin ; plus tard,
   ou pour une épreuve jamais jouée, rien n'est compté (`verifie: false`). Sans `epreuveRang`, l'épreuve en cours.
@@ -1627,7 +1627,7 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange montre l
 
 - `reprendre()` rejoint la dernière partie de ce joueur sur cet appareil (même visiteur, même interactif) ; null s'il
   n'y a rien à reprendre (délai passé, partie finie, autre interactif). Les autres joueurs voient revenir le joueur.
-- Salle d'attente (0.74.1, #480) : le créateur seul qui recharge la page retrouve son lobby avec le même code.
+- Salle d'attente (0.76.0, #480) : le créateur seul qui recharge la page retrouve son lobby avec le même code.
   `entree.demarrer()` (écrans communs) appelle `reprendre()` avant de regarder le lien partagé.
 - Une page restaurée par le navigateur (retour arrière) revient seule. L'état partagé est relu comme à toute
   connexion ; un jeu qui garde d'autres informations côté serveur les relit de même.

@@ -7,16 +7,9 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
-## [0.74.1] - 2026-12-21
+## [0.76.0] - 2026-12-22
 
-### Fixed
-- **Nombre de joueurs « en ce moment » pas à jour au retour sur une page** (#537) : `api.presence.suivre(lieu, callback)`
-  relit les nombres quand la page redevient visible (`visibilitychange`, ou retour arrière depuis le cache du
-  navigateur : une seule lecture si les deux arrivent ensemble), puis **toutes les minutes** tant qu'elle est visible
-  (`Presence.RELECTURE`). Onglet caché : aucune lecture. Sans `callback` (un interactif qui compte seulement), rien ne
-  change : aucune relecture.
-
-## [0.75.0] - 2026-12-22
+Sprint 22 : une seule version pour les tickets du sprint (fusionnés dans la branche `sprint`).
 
 ### Added
 - **Popin du profil dans les jeux** (#542) : le lien « Mon profil » des coins (`api.bandeau`) ouvre la page
@@ -28,12 +21,6 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 - **`api.auth.appliquerProfil(profil)`** (interne) : reporte sur le joueur un profil déjà enregistré ailleurs, sans
   appel réseau ; les écouteurs `onChange` sont prévenus.
 - Thème : composant `nv-popin-profil`.
-
-## [0.75.0] - 2026-12-21
-
-## [0.76.0] - 2026-12-22
-
-### Added
 - **Un seul onglet actif par joueur et par partie** (#540, partie 2/2, sur le verrou de #506) : une entrée refusée
   (`JEU_OUVERT_AILLEURS`) met l'état de la partie à **`ailleurs: true`** (`partie.ouverteAilleurs()`), et les écrans
   communs affichent le nouvel écran **`ailleurs`** (« Le jeu est ouvert dans un autre onglet »), même dans un jeu qui
@@ -41,20 +28,6 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
   main : le verrou est pris à l'autre onglet (Web Locks `steal`), qui **se retire** de la partie sans la quitter côté
   serveur ni effacer la reprise (étape `hors`, `ailleurs: true`, journal `partie.ailleurs`) ; cette page revient dans
   la partie à la place du joueur.
-
-### Fixed
-- **« Nouvelle partie » depuis un second onglet** (#540) : `reprendre()` vérifie l'onglet avant le délai d'inactivité,
-  et `abandonnerReprise()` lève `JEU_OUVERT_AILLEURS` au lieu de quitter la partie jouée dans l'autre onglet (un second
-  onglet ouvert plus de 15 s après la dernière activité notée proposait « Une partie t'attend » ; avec `?nvnouvelle=1`,
-  `reprendre()` rend null et `ailleurs: true`).
-
-### Changed
-- `reprendre()` refusé par le verrou d'onglet rend **null** au lieu de lever `JEU_OUVERT_AILLEURS` (#506) : tous les
-  jeux montrent leur accueil, où les écrans communs affichent l'écran `ailleurs`.
-
-## [0.75.0] - 2026-12-22
-
-### Added
 - **Un seul onglet par jeu et par joueur** (#506) : la page qui entre dans une partie (`reprendre`, `creer`,
   `rejoindre`, `rejoindreParCode`, `accepterInvitation`) prend un verrou du navigateur (Web Locks) propre au jeu et au
   visiteur, gardé jusqu'à la sortie ou la fermeture de la page. Le même joueur dans un autre onglet reçoit le nouveau
@@ -69,55 +42,12 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
   `entree.nouvellePartie()`), puis le choix. `?nvnouvelle=1` dans l'adresse (« Nouvelle partie » du portail) :
   `reprendre()` quitte la partie gardée ; `api.multijoueur.nouvellePartieDemandee()` le lit, une fois, et le retire de
   l'adresse. Outil `Entree.outils.depuisQuand(ms)`.
-
-### Changed
-- Un jeu qui reprend sa partie sans passer par les écrans communs garde le retour silencieux en réglant
-  `retour.inactivite` égal à `retour.delai` (WorldTrip : 900).
-
-### Fixed
-- **Même joueur dans deux onglets : plus aucun appel ne partait** (#506) : chaque onglet ouvrait trois flux temps
-  réel ; en HTTP/1.1, deux onglets prenaient les six connexions permises vers le serveur et le démarrage de la partie
-  restait en attente (partie lancée chez l'hôte seul, les autres en salle d'attente). Le second onglet n'entre plus
-  dans la partie et n'ouvre pas ses flux.
-
-## [0.74.1] - 2026-12-22
-
-### Fixed
-- **Salle d'attente retrouvée après un rechargement** (#480) : le créateur seul dans son lobby qui recharge la page
-  y revient, avec le même code, au lieu de `SESSION_INTROUVABLE` (le serveur garde sa place pendant le délai de
-  retour). `entree.demarrer()` appelle désormais `partie.reprendre()` avant d'entrer par le lien partagé : tous les
-  jeux qui utilisent les écrans communs en profitent ; un appel explicite à `reprendre()` avant reste sans effet.
-
-## [0.75.0] - 2026-12-22
-
-### Added
 - **Résultat d'épreuve envoyé en retard** (#481) : dans une partie qui enchaîne ses épreuves, un événement de
   `scoreSession` peut nommer son épreuve (`payload.epreuveRang`, `etat.epreuve.rang` relevé à sa fin). Le serveur le
   juge sur elle, telle qu'à sa fin, même si le leader a déjà lancé l'épreuve suivante (envoi d'un joueur hors ligne),
   dans les 10 min qui suivent cette fin ; au-delà, ou pour une épreuve jamais jouée, rien n'est compté. Sans
   `epreuveRang`, rien ne change (épreuve en cours ou juste terminée). Documentation seule côté librairie (JSDoc de
   `gamification.evenement()`, README).
-
-## [0.75.1] - 2026-12-22
-
-### Fixed
-- **Relecture périmée sur réseau lent** (#507) : la relecture de l'état de la session (à l'ouverture du flux, au
-  retour de la page, pendant une attente) dont la réponse arrive après un `partie.etat` plus récent reçu par le flux
-  est ignorée, au lieu de remettre l'état d'avant (7 différences : une différence trouvée par l'autre joueur
-  disparaissait chez un joueur en 4G jusqu'à la publication suivante). Journal : `etat.relu` avec `perimee: true`.
-
-## [0.74.1] - 2026-12-22
-
-### Changed
-- **Premier écran plus tôt avec un lancement `?nv=`** (#450) : `api.configuration.charger()` demande le manifeste
-  (`navinum.json`) et la résolution du lancement **en même temps** (ils ne dépendent pas l'un de l'autre), au lieu de
-  l'un après l'autre : un aller-retour de moins avant le premier écran de chaque interactif (environ 0,15 s en 4G,
-  0,6 s en 4G lente). Résultat inchangé, y compris en cas d'erreur : un lancement refusé rejette toujours la promesse
-  (après la lecture du manifeste), un manifeste introuvable donne toujours la configuration du lancement seule.
-
-## [0.75.0] - 2026-12-22
-
-### Added
 - **Module `accessibilite`** (#454) : `NavinumAPI.accessibilite` (aussi `api.accessibilite`, entrée
   `@navinum/api/accessibilite`), ce que chaque jeu recopiait. `annoncer(texte)` écrit dans la zone `aria-live` de la page
   (`#annonce`, créée si elle manque), vidée puis remplie pour qu'un même texte soit relu, la dernière annonce
@@ -125,10 +55,6 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
   du panneau, au lieu d'être perdue. `pieger(panneau, { focus, echap })` garde le focus dans un panneau qui n'est pas
   un `<dialog>` modal (Tab tourne dedans, Échap facultatif) et rend `liberer()`, qui rend le focus à l'élément d'avant.
   `focusables(panneau)`.
-
-## [0.75.0] - 2026-12-22
-
-### Added
 - **Remontée des incidents** (#546, module `incidents`, `api.incidents`) : les erreurs de la librairie chez un joueur
   (appels à l'API après les nouvelles tentatives, connexions au hub temps réel échouées ou refusées) partent d'elles-
   mêmes à `POST /api/incidents`, avec le jeton visiteur du joueur. Groupées (un incident identique = une entrée avec
@@ -140,6 +66,40 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
   propre au jeu, `api.incidents.ignorer(code…)` pour un refus attendu. Option `new NavinumAPI({ incidents: false })`.
 - **`NavinumAPI.VERSION`** : version de la librairie, posée au build depuis `package.json`.
 - `api.client.addErrorListener(fn)` : l'écouteur reçoit aussi la requête en cause, `fn(erreur, { method, endpoint })`.
+
+### Changed
+- `reprendre()` refusé par le verrou d'onglet rend **null** au lieu de lever `JEU_OUVERT_AILLEURS` (#506) : tous les
+  jeux montrent leur accueil, où les écrans communs affichent l'écran `ailleurs`.
+- Un jeu qui reprend sa partie sans passer par les écrans communs garde le retour silencieux en réglant
+  `retour.inactivite` égal à `retour.delai` (WorldTrip : 900).
+- **Premier écran plus tôt avec un lancement `?nv=`** (#450) : `api.configuration.charger()` demande le manifeste
+  (`navinum.json`) et la résolution du lancement **en même temps** (ils ne dépendent pas l'un de l'autre), au lieu de
+  l'un après l'autre : un aller-retour de moins avant le premier écran de chaque interactif (environ 0,15 s en 4G,
+  0,6 s en 4G lente). Résultat inchangé, y compris en cas d'erreur : un lancement refusé rejette toujours la promesse
+  (après la lecture du manifeste), un manifeste introuvable donne toujours la configuration du lancement seule.
+
+### Fixed
+- **Nombre de joueurs « en ce moment » pas à jour au retour sur une page** (#537) : `api.presence.suivre(lieu, callback)`
+  relit les nombres quand la page redevient visible (`visibilitychange`, ou retour arrière depuis le cache du
+  navigateur : une seule lecture si les deux arrivent ensemble), puis **toutes les minutes** tant qu'elle est visible
+  (`Presence.RELECTURE`). Onglet caché : aucune lecture. Sans `callback` (un interactif qui compte seulement), rien ne
+  change : aucune relecture.
+- **« Nouvelle partie » depuis un second onglet** (#540) : `reprendre()` vérifie l'onglet avant le délai d'inactivité,
+  et `abandonnerReprise()` lève `JEU_OUVERT_AILLEURS` au lieu de quitter la partie jouée dans l'autre onglet (un second
+  onglet ouvert plus de 15 s après la dernière activité notée proposait « Une partie t'attend » ; avec `?nvnouvelle=1`,
+  `reprendre()` rend null et `ailleurs: true`).
+- **Même joueur dans deux onglets : plus aucun appel ne partait** (#506) : chaque onglet ouvrait trois flux temps
+  réel ; en HTTP/1.1, deux onglets prenaient les six connexions permises vers le serveur et le démarrage de la partie
+  restait en attente (partie lancée chez l'hôte seul, les autres en salle d'attente). Le second onglet n'entre plus
+  dans la partie et n'ouvre pas ses flux.
+- **Salle d'attente retrouvée après un rechargement** (#480) : le créateur seul dans son lobby qui recharge la page
+  y revient, avec le même code, au lieu de `SESSION_INTROUVABLE` (le serveur garde sa place pendant le délai de
+  retour). `entree.demarrer()` appelle désormais `partie.reprendre()` avant d'entrer par le lien partagé : tous les
+  jeux qui utilisent les écrans communs en profitent ; un appel explicite à `reprendre()` avant reste sans effet.
+- **Relecture périmée sur réseau lent** (#507) : la relecture de l'état de la session (à l'ouverture du flux, au
+  retour de la page, pendant une attente) dont la réponse arrive après un `partie.etat` plus récent reçu par le flux
+  est ignorée, au lieu de remettre l'état d'avant (7 différences : une différence trouvée par l'autre joueur
+  disparaissait chez un joueur en 4G jusqu'à la publication suivante). Journal : `etat.relu` avec `perimee: true`.
 
 ## [0.74.0] - 2026-12-20
 

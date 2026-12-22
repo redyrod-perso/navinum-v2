@@ -157,7 +157,7 @@
     gardée en mémoire par le navigateur pour le retour arrière). Une page qui affiche les nombres (avec `callback`) les
     **relit au retour** (`visibilitychange` quand l'onglet redevient visible, `pageshow` d'un retour arrière : une seule
     lecture) **puis toutes les minutes** tant qu'elle est visible, sans rechargement ; onglet caché, aucun appel (#537,
-    0.74.1 : la page ressortie du cache du navigateur gardait le compteur du départ). Les **interactifs** comptent sans rien faire
+    0.76.0 : la page ressortie du cache du navigateur gardait le compteur du départ). Les **interactifs** comptent sans rien faire
     (`api.configuration.charger()` s'abonne avec leur identifiant et l'exposition du lancement).
   - **Nombres** (pour tous, borne comprise) : `GET /api/portail/presence` → `{ disponible, musee, expositions: {id: n},
     interactifs: {id: n}, parties }` (`parties` : parties ouvertes, #498, lu en base même sans hub, cache de 5 s) ; un visiteur connecté compte une fois par lieu (plusieurs onglets ou pages), une page sans

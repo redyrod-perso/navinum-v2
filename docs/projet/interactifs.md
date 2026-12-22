@@ -291,7 +291,7 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
   (`etat.relu` / `etat-partage.relu` avec `cause` : `connexion`, `retour`, `restauree`, `en-ligne`) ; flux resté muet
   4 s après le retour (`Partie.VERIFICATION_RETOUR`) → relancé avec `Last-Event-ID` (`connexion.relancee`). Une
   annonce publiée pendant la veille n'est plus perdue tant que le jeu réagit à l'état (pas à l'événement seul).
-- **Relecture périmée** (#507, librairie 0.75.1) : sur un réseau lent, la réponse d'une relecture de l'état de la
+- **Relecture périmée** (#507, librairie 0.76.0) : sur un réseau lent, la réponse d'une relecture de l'état de la
   session peut arriver après un `partie.etat` plus récent reçu par le flux (une différence trouvée par l'autre joueur
   pendant la relecture faite à l'ouverture du flux). Elle l'écrasait par l'état d'avant, et le jeu restait en retard
   jusqu'à la publication suivante. Elle est désormais ignorée (`etat.relu` avec `perimee: true`) : le flux étant
@@ -514,7 +514,7 @@ Lecture :
   restaurée du cache de navigation (`pageshow` persistant) revient seule. L'état partagé est relu à la reconnexion.
   Depuis #532 : reprise d'un autre visiteur ignorée, expiration aussi d'après la dernière activité (sans `pagehide`),
   effacée par `api.auth.deconnecter()` / `oublier()`.
-- **Un seul onglet par jeu et par joueur** (#506, librairie 0.75.0, module `multijoueur/Onglet.js`) : la page qui
+- **Un seul onglet par jeu et par joueur** (#506, librairie 0.76.0, module `multijoueur/Onglet.js`) : la page qui
   entre dans une partie prend un verrou Web Locks (`navinum:partie:<interactif>:<visiteur>`), gardé jusqu'à sa sortie
   ou sa fermeture ; dans un autre onglet du même navigateur, le même joueur reçoit `JEU_OUVERT_AILLEURS` (reprise,
   création, entrée par le code ou par invitation), sans appel au serveur. Constat d'origine : deux onglets ouvrent
@@ -1566,7 +1566,7 @@ titre avant d'avoir lu le lancement (d'où l'absence de gain). Constats :
 - **Déjà en place** : moteurs (Phaser, Babylon.js) chargés après l'accueil (`import()` et `manualChunks`) ; photos et
   scènes chargées au niveau qui les montre ; compression zstd/brotli et cache d'un an des fichiers à empreinte (#451) ;
   ressources lourdes de WorldTrip à la demande (#485).
-- **Gagné ici** : la librairie 0.74.1 demande le manifeste et le lancement en même temps (un aller-retour de moins,
+- **Gagné ici** : la librairie 0.76.0 demande le manifeste et le lancement en même temps (un aller-retour de moins,
   0,1 à 0,2 s en 4G, 0,5 à 0,6 s en 4G lente).
 - **Images** : déjà compressées (JPEG de qualité 75 à 85, aux tailles d'affichage) ; réencodées en WebP ou en JPEG
   optimisé, elles ne gagnent que 0 à 15 % (la tour Eiffel du Dévoilement grossit même), sans effet sur le premier

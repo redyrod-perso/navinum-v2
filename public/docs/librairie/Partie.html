@@ -78,6 +78,11 @@ pendant le délai de retour réglé par l'interactif (<code>x-navinum.retour.del
 page, <a href="Partie.html#reprendre"><code>Partie#reprendre</code></a> l'y fait revenir ; une page restaurée par le navigateur (retour arrière) revient seule.
 Pas de retour en mode borne (<code>memoriser: false</code>) : rien n'est gardé sur l'appareil. <a href="Partie.html#quitter"><code>Partie#quitter</code></a> reste un
 départ définitif.</p>
+<p>Délai d'inactivité (#540) : le retour n'est silencieux que si la page a été quittée depuis peu (rechargement, retour
+arrière : <code>x-navinum.retour.inactivite</code>, 15 s par défaut). Au-delà, <a href="Partie.html#reprendre"><code>Partie#reprendre</code></a> renvoie null et garde la
+partie : les écrans communs (<code>Entree</code>) proposent « Reprendre » ou « Nouvelle partie »
+(<a href="Partie.html#repriseEnAttente"><code>Partie#repriseEnAttente</code></a>, <a href="Partie.html#abandonnerReprise"><code>Partie#abandonnerReprise</code></a>). Ouvert avec <code>?nvnouvelle=1</code> (« Nouvelle partie »
+du portail), le jeu quitte la partie gardée au lieu de la reprendre.</p>
 <p>Informations réparties (#257) : avec des listes <code>x-navinum.repartition</code> dans la configuration, chaque joueur reçoit
 sa part au démarrage (<a href="Partie.html#part"><code>Partie#part</code></a>, <a href="Partie.html#onPart"><code>Partie#onPart</code></a>), jamais celle d'un autre, et peut en partager un
 élément (<a href="Partie.html#partager"><code>Partie#partager</code></a> → <code>etat.partages</code>). La part d'un joueur parti ou absent est redistribuée par le
@@ -228,6 +233,8 @@ L'état d'une partie n'est lu que par ses joueurs.</p></div>
         
 
         
+        <th>Default</th>
+        
 
         <th class="last">Description</th>
     </tr>
@@ -266,6 +273,10 @@ L'état d'une partie n'est lu que par ses joueurs.</p></div>
             
 
             
+                <td class="default">
+                
+                </td>
+            
 
             <td class="description last"><p>Partie sans épreuve : score gagnant, ou fonction de
 la variante</p></td>
@@ -303,10 +314,94 @@ la variante</p></td>
             
 
             
+                <td class="default">
+                
+                </td>
+            
 
             <td class="description last"><p>Identifiant de l'interactif, ou fonction
 qui le renvoie à l'entrée dans le groupe (mode autonome : le serveur y lit la configuration secrète et en fait
 la clé de la partie ; lancé par Navinum, le jeton de lancement suffit)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>inactivite</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>Délai d'inactivité (s, #540) au-delà duquel <a href="Partie.html#reprendre"><code>Partie#reprendre</code></a> ne revient
+plus en silence (par défaut, <code>x-navinum.retour.inactivite</code> du manifeste, sinon 15 ; 0 : jamais en silence)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>retrait</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    'recharger'
+                
+                </td>
+            
+
+            <td class="description last"><p>Page retirée de la partie par un autre onglet du même joueur
+(« Jouer dans cet onglet », #540) : <code>recharger</code> (par défaut) recharge la page, qui affiche alors l'écran
+<code>ailleurs</code> des écrans communs, quel que soit l'écran où le jeu en était ; <code>etat</code> : le jeu s'en charge lui-même,
+à l'étape <code>hors</code> avec <code>ailleurs: true</code></p></td>
         </tr>
 
     
@@ -842,6 +937,64 @@ await partie.etatPartage.modifier((etat) => ({ ...etat, objets: { ...etat?.objet
 
         
             
+<h4 class="name" id="etatsRecus"><span class="type-signature"></span>etatsRecus<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>États de la session (<code>partie.etat</code>) reçus par le temps réel : une relecture partie avant le dernier reçu est
+périmée et ignorée (#507). @private</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
 <h4 class="name" id="filesSignaux"><span class="type-signature"></span>filesSignaux<span class="type-signature"></span></h4>
 
 
@@ -849,6 +1002,63 @@ await partie.etatPartage.modifier((etat) => ({ ...etat, objets: { ...etat?.objet
 
 <div class="description">
     <p>Dernières données en attente, par type de signal (ordre d'arrivée des types). @private</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id="liberationOnglet"><span class="type-signature"></span>liberationOnglet<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Verrou « un seul onglet » tenu pendant la partie (#506) : fonction qui le libère, ou null. @private</p>
 </div>
 
 
@@ -963,6 +1173,63 @@ await partie.etatPartage.modifier((etat) => ({ ...etat, objets: { ...etat?.objet
 
 <div class="description">
     <p>Présence telle que le hub la donne (noms) : <code>presents</code> en retire les joueurs partis (#357). @private</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id="priseOnglet"><span class="type-signature"></span>priseOnglet<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Demande du verrou en cours (#506), partagée par les entrées simultanées. @private</p>
 </div>
 
 
@@ -1134,6 +1401,63 @@ await partie.etatPartage.modifier((etat) => ({ ...etat, objets: { ...etat?.objet
 
 <div class="description">
     <p>Dernière partie, gardée sur l'appareil pour y revenir après un rechargement (#276). @private</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id="repriseProposee"><span class="type-signature"></span>repriseProposee<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Reprise laissée au choix du joueur (délai d'inactivité passé, #540). @private</p>
 </div>
 
 
@@ -1457,6 +1781,139 @@ les tests (<code>partie.constructor.VERIFICATION_RETOUR</code>).</p>
     
 
     
+    <h4 class="name" id="abandonnerReprise"><span class="type-signature">(async) </span>abandonnerReprise<span class="signature">()</span><span class="type-signature"> &rarr; {Promise.&lt;void>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>« Nouvelle partie » (#540) : quitte proprement la partie gardée sur l'appareil, sans y entrer côté page (aucun
+écouteur prévenu) : le serveur rend la place puis enregistre le départ, comme <a href="Partie.html#quitter"><code>Partie#quitter</code></a>. Jamais
+bloquant : partie déjà finie ou délai passé, la reprise est simplement oubliée. Partie jouée dans un autre onglet
+de ce navigateur : elle n'est pas quittée, <code>JEU_OUVERT_AILLEURS</code> (#540).</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Throws:</h5>
+
+        
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p><code>JEU_OUVERT_AILLEURS</code></p>
+        </div>
+    </dt>
+    <dd></dd>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type"><a href="NavinumAPIError.html">NavinumAPIError</a></span>
+
+
+            </dd>
+        </dl>
+    </dt>
+    <dd></dd>
+</dl>
+
+
+    
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Promise.&lt;void></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
     <h4 class="name" id="accepterInvitation"><span class="type-signature">(async) </span>accepterInvitation<span class="signature">(id, nom)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#EtatPartie">EtatPartie</a>>}</span></h4>
     
 
@@ -1607,7 +2064,8 @@ qui lui était réservée (comme <a href="Partie.html#rejoindreParCode"><code>Pa
 <dl>
     <dt>
         <div class="param-desc">
-        <p><code>INVITATION_INTROUVABLE</code> (expirée, annulée au lancement), <code>NOM_DEJA_PRIS</code>, <code>EXCLU</code>…</p>
+        <p><code>INVITATION_INTROUVABLE</code> (expirée, annulée au lancement), <code>NOM_DEJA_PRIS</code>, <code>EXCLU</code>,
+<code>JEU_OUVERT_AILLEURS</code>…</p>
         </div>
     </dt>
     <dd></dd>
@@ -2668,7 +3126,8 @@ public de ce nom déjà ouvert est rejoint.</li>
 <dl>
     <dt>
         <div class="param-desc">
-        <p><code>VALIDATION</code>, <code>NON_IDENTIFIE</code>, <code>SESSION_INVALIDE</code> (nom de groupe), <code>RESEAU</code>…</p>
+        <p><code>VALIDATION</code>, <code>NON_IDENTIFIE</code>, <code>SESSION_INVALIDE</code> (nom de groupe), <code>JEU_OUVERT_AILLEURS</code>,
+<code>RESEAU</code>…</p>
         </div>
     </dt>
     <dd></dd>
@@ -2718,6 +3177,90 @@ public de ce nom déjà ouvert est rejoint.</li>
     
     <pre class="prettyprint"><code>const etat = await partie.creer('Léa');               // groupe privé, nom généré
 afficher(etat.nomGroupe, etat.code, partie.lienInvitation());</code></pre>
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="delaiInactivite"><span class="type-signature"></span>delaiInactivite<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Délai d'inactivité (s, #540) : option <code>inactivite</code>, sinon <code>x-navinum.retour.inactivite</code> du manifeste, sinon
+<a href="global.html#INACTIVITE_DEFAUT"><code>INACTIVITE_DEFAUT</code></a>. @returns {number} @private</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -3996,6 +4539,140 @@ place (<code>etat.invitations</code>) ; celles qui attendent encore sont annulé
     
 
     
+    <h4 class="name" id="jouerIci"><span class="type-signature">(async) </span>jouerIci<span class="signature">()</span><span class="type-signature"> &rarr; {Promise.&lt;(<a href="global.html#EtatPartie">EtatPartie</a>|null)>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>« Jouer dans cet onglet » (#540) : prend la main sur la partie jouée par ce joueur dans un autre onglet de ce
+navigateur. L'autre onglet se retire (état <code>ailleurs: true</code>, sans quitter la partie côté serveur, puis page
+rechargée sauf option <code>retrait: 'etat'</code>) et cette page y
+revient, comme <a href="Partie.html#reprendre"><code>Partie#reprendre</code></a> avec <code>forcer</code>. Sans partie à reprendre, l'autre onglet se retire quand
+même et null est renvoyé (le joueur choisit alors une partie ici).</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Throws:</h5>
+
+        
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p><code>RESEAU</code>, <code>TROP_DE_TENTATIVES</code>…</p>
+        </div>
+    </dt>
+    <dd></dd>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type"><a href="NavinumAPIError.html">NavinumAPIError</a></span>
+
+
+            </dd>
+        </dl>
+    </dt>
+    <dd></dd>
+</dl>
+
+
+    
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Promise.&lt;(<a href="global.html#EtatPartie">EtatPartie</a>|null)></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
     <h4 class="name" id="joueur"><span class="type-signature"></span>joueur<span class="signature">()</span><span class="type-signature"></span></h4>
     
 
@@ -4005,6 +4682,89 @@ place (<code>etat.invitations</code>) ; celles qui attendent encore sont annulé
 
 <div class="description">
     <p>Options d'un appel de session : le joueur connecté et l'interactif de la partie (#146). @private</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="libererOnglet"><span class="type-signature"></span>libererOnglet<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Rend le verrou « un seul onglet » (#506), s'il est tenu. @private</p>
 </div>
 
 
@@ -4502,6 +5262,90 @@ s'il atteint l'objectif, il gagne la partie.</p>
 </dl>
 
     
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="nouvelleDemandee"><span class="type-signature"></span>nouvelleDemandee<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p><code>?nvnouvelle=1</code> dans l'adresse (#540), pris en compte une seule fois pour la page (une autre partie de la page ne
+quitte pas celle qui vient d'être créée). @private</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -5606,6 +6450,109 @@ propres signaux (<code>moi: true</code>) : les ignorer au besoin.</p>
     <dd>
         
 <span class="param-type">function</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="ouverteAilleurs"><span class="type-signature"></span>ouverteAilleurs<span class="signature">()</span><span class="type-signature"> &rarr; {boolean}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Le jeu est-il ouvert dans un autre onglet de ce navigateur pour ce joueur (#540) ? Vrai après une entrée refusée
+(<code>JEU_OUVERT_AILLEURS</code>) ou quand un autre onglet a pris la main ; faux de nouveau à l'entrée dans une partie.
+Équivaut à <code>etat().ailleurs</code>.</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">boolean</span>
 
 
     </dd>
@@ -7042,7 +7989,7 @@ connecté (<code>api.auth.connecter()</code>, <code>exigerJoueur()</code>…) : 
     <dt>
         <div class="param-desc">
         <p><code>VALIDATION</code>, <code>NON_IDENTIFIE</code>, <code>NOM_DEJA_PRIS</code>, <code>GROUPE_COMPLET</code>, <code>PARTIE_EN_COURS</code>,
-<code>RESEAU</code>… (module d'erreurs)</p>
+<code>JEU_OUVERT_AILLEURS</code> (#506 : ce joueur joue déjà à ce jeu dans un autre onglet), <code>RESEAU</code>… (module d'erreurs)</p>
         </div>
     </dt>
     <dd></dd>
@@ -7246,7 +8193,7 @@ connecté (<code>api.auth.connecter()</code>, <code>exigerJoueur()</code>…) : 
     <dt>
         <div class="param-desc">
         <p><code>SESSION_INTROUVABLE</code> (code inconnu), <code>EXCLU</code>, <code>GROUPE_COMPLET</code>, <code>PARTIE_EN_COURS</code>,
-<code>NOM_DEJA_PRIS</code>, <code>TROP_DE_TENTATIVES</code>, <code>NON_IDENTIFIE</code>, <code>VALIDATION</code>…</p>
+<code>JEU_OUVERT_AILLEURS</code>, <code>NOM_DEJA_PRIS</code>, <code>TROP_DE_TENTATIVES</code>, <code>NON_IDENTIFIE</code>, <code>VALIDATION</code>…</p>
         </div>
     </dt>
     <dd></dd>
@@ -7382,7 +8329,7 @@ connecté (<code>api.auth.connecter()</code>, <code>exigerJoueur()</code>…) : 
     
 
     
-    <h4 class="name" id="reprendre"><span class="type-signature">(async) </span>reprendre<span class="signature">()</span><span class="type-signature"> &rarr; {Promise.&lt;(<a href="global.html#EtatPartie">EtatPartie</a>|null)>}</span></h4>
+    <h4 class="name" id="reprendre"><span class="type-signature">(async) </span>reprendre<span class="signature">(options<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;(<a href="global.html#EtatPartie">EtatPartie</a>|null)>}</span></h4>
     
 
     
@@ -7400,6 +8347,15 @@ autre interactif, délai passé, partie finie ou commencée sans ce joueur. Une 
 ignorée et effacée, comme celle dont le délai de retour est écoulé depuis le départ (<code>pagehide</code>) <strong>ou depuis la
 dernière activité notée</strong> (toutes les 30 s au plus tant que la page est ouverte : un téléphone qui tue la page
 sans <code>pagehide</code> n'empêche plus l'expiration). <code>api.auth.deconnecter()</code> et <code>oublier()</code> l'effacent aussi.</p>
+<p>Un seul onglet par jeu et par joueur (#506) : si la partie est déjà jouée dans un autre onglet de ce navigateur,
+la reprise est gardée pour cet onglet-là ; null, et l'état passe à <code>ailleurs: true</code> (#540) : le jeu affiche son
+accueil comme sans partie, et les écrans communs y montrent « Le jeu est ouvert dans un autre onglet » avec
+« Jouer dans cet onglet » (<a href="Partie.html#jouerIci"><code>Partie#jouerIci</code></a>).</p>
+<p>Délai d'inactivité (#540) : si la page a été quittée (ou sans activité notée) depuis plus de
+<code>x-navinum.retour.inactivite</code> secondes (15 par défaut, option <code>inactivite</code>), le retour n'est plus silencieux :
+null, et la partie reste gardée (<a href="Partie.html#repriseEnAttente"><code>Partie#repriseEnAttente</code></a>) ; les écrans communs proposent alors
+« Reprendre » (<code>reprendre({ forcer: true })</code>) ou « Nouvelle partie » (<a href="Partie.html#abandonnerReprise"><code>Partie#abandonnerReprise</code></a>). Page ouverte
+avec <code>?nvnouvelle=1</code> (« Nouvelle partie » du portail) : la partie gardée est quittée, null.</p>
 </div>
 
 
@@ -7408,6 +8364,136 @@ sans <code>pagehide</code> n'empêche plus l'expiration). <code>api.auth.deconne
 
 
 
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>options</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last">
+                <h6>Properties</h6>
+                
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+        <th>Default</th>
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>forcer</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    false
+                
+                </td>
+            
+
+            <td class="description last"><p>Reprendre même après le délai d'inactivité (choix du joueur)</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+            </td>
+        </tr>
+
+    
+    </tbody>
+</table>
 
 
 
@@ -7522,6 +8608,199 @@ sans <code>pagehide</code> n'empêche plus l'expiration). <code>api.auth.deconne
     
     <pre class="prettyprint"><code>await api.auth.exigerJoueur();
 if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange montre la partie retrouvée</code></pre>
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="repriseEnAttente"><span class="type-signature"></span>repriseEnAttente<span class="signature">()</span><span class="type-signature"> &rarr; {Object|null}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Partie gardée sur l'appareil que <a href="Partie.html#reprendre"><code>Partie#reprendre</code></a> n'a pas reprise en silence (délai d'inactivité passé,
+#540) : les écrans communs proposent « Reprendre » ou « Nouvelle partie ». Sans appel au serveur.</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Code de la partie, libellé du joueur, inactivité (ms)</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Object</span>
+|
+
+<span class="param-type">null</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="repriseLisible"><span class="type-signature"></span>repriseLisible<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Reprise gardée utilisable ici : même visiteur, délai de retour pas écoulé (sinon effacée), même interactif, joueur
+connecté. @returns {Object|null} @private</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -8750,7 +10029,7 @@ disponibles après celui-ci, null si le serveur ne le dit pas), entrées mal for
 </div>
 
 <nav aria-label="Sommaire de la librairie">
-    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-arcade_Arcade.html">arcade/Arcade</a></li><li><a href="module-avatar_Avatar.html">avatar/Avatar</a></li><li><a href="module-commandes_Commandes.html">commandes/Commandes</a></li><li><a href="module-core_Realtime.html">core/Realtime</a></li><li><a href="module-incidents_Incidents.html">incidents/Incidents</a></li><li><a href="module-multijoueur_Entree.html">multijoueur/Entree</a></li><li><a href="module-multijoueur_Equipe.html">multijoueur/Equipe</a></li><li><a href="module-tempsReel_Journal.html">tempsReel/Journal</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Collections.html">Collections</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Editeur.html">Editeur</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Groupes.html">Groupes</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="Invitations.html">Invitations</a></li><li><a href="Lancement.html">Lancement</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="MessagesVocaux.html">MessagesVocaux</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="Presence.html">Presence</a></li><li><a href="Ressources.html">Ressources</a></li><li><a href="RfidGroupeAPI.html">RfidGroupeAPI</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li><li><a href="Voix.html">Voix</a></li><li><a href="VueEntree_VueEntree.html">VueEntree</a></li><li><a href="module-arcade_Arcade.CompteurArcade.html">CompteurArcade</a></li><li><a href="module-commandes_Commandes.Commandes.html">Commandes</a></li><li><a href="module-incidents_Incidents.Incidents.html">Incidents</a></li><li><a href="module-multijoueur_Entree.Entree.html">Entree</a></li><li><a href="module-multijoueur_Equipe.Positions.html">Positions</a></li><li><a href="module-tempsReel_Journal.Journal.html">Journal</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#ACTIVITE_REPRISE">ACTIVITE_REPRISE</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DEBIT_VOIX">DEBIT_VOIX</a></li><li><a href="global.html#DELAI">DELAI</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DELAI_RETOUR_DEFAUT">DELAI_RETOUR_DEFAUT</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#DUREE_MIN_VOIX">DUREE_MIN_VOIX</a></li><li><a href="global.html#DUREE_VOCAL_DEFAUT">DUREE_VOCAL_DEFAUT</a></li><li><a href="global.html#ESSAIS_MODIFIER">ESSAIS_MODIFIER</a></li><li><a href="global.html#FILE_MAX_VOIX">FILE_MAX_VOIX</a></li><li><a href="global.html#FORMATS_VOIX">FORMATS_VOIX</a></li><li><a href="global.html#ICONES">ICONES</a></li><li><a href="global.html#INTERVALLE_SIGNAUX_DEFAUT">INTERVALLE_SIGNAUX_DEFAUT</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#MOTIF_TYPE_SIGNAL">MOTIF_TYPE_SIGNAL</a></li><li><a href="global.html#NOTIFICATIONS_MAX">NOTIFICATIONS_MAX</a></li><li><a href="global.html#PARAM_INVITATION">PARAM_INVITATION</a></li><li><a href="global.html#PROTOCOLE">PROTOCOLE</a></li><li><a href="global.html#RFID_GROUPES_TOPIC">RFID_GROUPES_TOPIC</a></li><li><a href="global.html#SVG">SVG</a></li><li><a href="global.html#TAILLE_MAX_ETAT_PARTAGE">TAILLE_MAX_ETAT_PARTAGE</a></li><li><a href="global.html#TAILLE_MAX_SIGNAL">TAILLE_MAX_SIGNAL</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#compte">compte</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#defautsDuSchema">defautsDuSchema</a></li><li><a href="global.html#erreurs">erreurs</a></li><li><a href="global.html#normaliserInvitation">normaliserInvitation</a></li><li><a href="global.html#normaliserNombres">normaliserNombres</a></li><li><a href="global.html#suivreEnveloppes">suivreEnveloppes</a></li></ul>
+    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-arcade_Arcade.html">arcade/Arcade</a></li><li><a href="module-avatar_Avatar.html">avatar/Avatar</a></li><li><a href="module-commandes_Commandes.html">commandes/Commandes</a></li><li><a href="module-core_Realtime.html">core/Realtime</a></li><li><a href="module-incidents_Incidents.html">incidents/Incidents</a></li><li><a href="module-multijoueur_Entree.html">multijoueur/Entree</a></li><li><a href="module-multijoueur_Equipe.html">multijoueur/Equipe</a></li><li><a href="module-multijoueur_Onglet.html">multijoueur/Onglet</a></li><li><a href="module-tempsReel_Journal.html">tempsReel/Journal</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Collections.html">Collections</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Editeur.html">Editeur</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Groupes.html">Groupes</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="Invitations.html">Invitations</a></li><li><a href="Lancement.html">Lancement</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="MessagesVocaux.html">MessagesVocaux</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="Presence.html">Presence</a></li><li><a href="Ressources.html">Ressources</a></li><li><a href="RfidGroupeAPI.html">RfidGroupeAPI</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li><li><a href="Voix.html">Voix</a></li><li><a href="VueEntree_VueEntree.html">VueEntree</a></li><li><a href="module-arcade_Arcade.CompteurArcade.html">CompteurArcade</a></li><li><a href="module-commandes_Commandes.Commandes.html">Commandes</a></li><li><a href="module-incidents_Incidents.Incidents.html">Incidents</a></li><li><a href="module-multijoueur_Entree.Entree.html">Entree</a></li><li><a href="module-multijoueur_Equipe.Positions.html">Positions</a></li><li><a href="module-tempsReel_Journal.Journal.html">Journal</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#ACTIVITE_REPRISE">ACTIVITE_REPRISE</a></li><li><a href="global.html#ATTENTE_ANNONCE">ATTENTE_ANNONCE</a></li><li><a href="global.html#CHAMPS_JOUEUR_PROFIL">CHAMPS_JOUEUR_PROFIL</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DEBIT_VOIX">DEBIT_VOIX</a></li><li><a href="global.html#DELAI">DELAI</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DELAI_RETOUR_DEFAUT">DELAI_RETOUR_DEFAUT</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#DUREE_MIN_VOIX">DUREE_MIN_VOIX</a></li><li><a href="global.html#DUREE_VOCAL_DEFAUT">DUREE_VOCAL_DEFAUT</a></li><li><a href="global.html#ESSAIS_MODIFIER">ESSAIS_MODIFIER</a></li><li><a href="global.html#FILE_MAX_VOIX">FILE_MAX_VOIX</a></li><li><a href="global.html#FORMATS_VOIX">FORMATS_VOIX</a></li><li><a href="global.html#ICONES">ICONES</a></li><li><a href="global.html#INACTIVITE_DEFAUT">INACTIVITE_DEFAUT</a></li><li><a href="global.html#INTERVALLE_SIGNAUX_DEFAUT">INTERVALLE_SIGNAUX_DEFAUT</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#MOTIF_TYPE_SIGNAL">MOTIF_TYPE_SIGNAL</a></li><li><a href="global.html#NOTIFICATIONS_MAX">NOTIFICATIONS_MAX</a></li><li><a href="global.html#PARAM_INVITATION">PARAM_INVITATION</a></li><li><a href="global.html#PARAM_NOUVELLE">PARAM_NOUVELLE</a></li><li><a href="global.html#PROTOCOLE">PROTOCOLE</a></li><li><a href="global.html#RFID_GROUPES_TOPIC">RFID_GROUPES_TOPIC</a></li><li><a href="global.html#SVG">SVG</a></li><li><a href="global.html#TAILLE_MAX_ETAT_PARTAGE">TAILLE_MAX_ETAT_PARTAGE</a></li><li><a href="global.html#TAILLE_MAX_SIGNAL">TAILLE_MAX_SIGNAL</a></li><li><a href="global.html#annoncer">annoncer</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#compte">compte</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#defautsDuSchema">defautsDuSchema</a></li><li><a href="global.html#dialogModalOuvert">dialogModalOuvert</a></li><li><a href="global.html#enAttente">enAttente</a></li><li><a href="global.html#erreurs">erreurs</a></li><li><a href="global.html#estModal">estModal</a></li><li><a href="global.html#focusables">focusables</a></li><li><a href="global.html#normaliserInvitation">normaliserInvitation</a></li><li><a href="global.html#normaliserNombres">normaliserNombres</a></li><li><a href="global.html#pieger">pieger</a></li><li><a href="global.html#suivreEnveloppes">suivreEnveloppes</a></li><li><a href="global.html#zoneAnnonce">zoneAnnonce</a></li></ul>
 </nav>
 
 <br class="clear">

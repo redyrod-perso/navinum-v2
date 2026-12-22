@@ -70,6 +70,7 @@ permet aux développeurs tiers de créer un interactif sans connaître les déta
 <li><a href="#multijoueur">Multijoueur</a></li>
 <li><a href="#coins-navinum">Coins Navinum</a></li>
 <li><a href="#commandes-de-d%C3%A9placement">Commandes de déplacement</a></li>
+<li><a href="#accessibilit%C3%A9">Accessibilité</a></li>
 <li><a href="#score-arcade">Score arcade</a></li>
 <li><a href="#temps-r%C3%A9el">Temps réel</a></li>
 <li><a href="#gestion-des-erreurs">Gestion des erreurs</a></li>
@@ -302,6 +303,8 @@ compter.</p>
 <p>Ordre de fusion : valeurs par défaut du manifeste → <strong>configuration de l'interactif</strong> (Admin › Interactifs ›
 Configuration) → configuration du parcours. En mode autonome, <code>GET /api/interactifs/{id}/configuration</code> (<code>id</code> du
 manifeste ; <code>api.interactifs.configuration(id)</code>).</p>
+<p>Lancé par <code>?nv=</code>, le manifeste et le lancement sont demandés <strong>en même temps</strong> (0.76.0, #450 : un aller-retour de moins
+avant le premier écran) ; en mode autonome, la configuration attend le manifeste, qui donne l'<code>id</code>.</p>
 <h3>Lancement d'un interactif (jeton <code>?nv=</code>)</h3>
 <blockquote>
 <p>Depuis la version 0.2.0</p>
@@ -450,6 +453,11 @@ n'en est qu'un exemple) :</p>
 <td>commandes</td>
 <td><code>api.commandes</code>, <code>NavinumAPI.commandes</code></td>
 <td>clavier et joystick virtuel communs (<code>nv-joystick</code>)</td>
+</tr>
+<tr>
+<td>accessibilite</td>
+<td><code>api.accessibilite</code>, <code>NavinumAPI.accessibilite</code></td>
+<td>annonces aux lecteurs d'écran (y compris sous un <code>&lt;dialog&gt;</code> modal), focus gardé dans un panneau</td>
 </tr>
 <tr>
 <td>arcade</td>
@@ -606,6 +614,11 @@ sont attachés à <code>NavinumAPI</code> quand une colonne « Accès » l'indiq
 <td>clavier et joystick : <code>ecouter(options)</code>, <code>directionClavier()</code>, <code>directionJoystick()</code>, <code>borneJoystick()</code>, <code>directionCardinale()</code> (voir <a href="#commandes-de-d%C3%A9placement">Commandes</a>)</td>
 </tr>
 <tr>
+<td><code>accessibilite</code></td>
+<td><code>NavinumAPI.accessibilite</code>, <code>api.accessibilite</code></td>
+<td><code>annoncer(texte)</code>, <code>pieger(panneau, { focus, echap })</code> → <code>liberer()</code>, <code>focusables(panneau)</code> (voir <a href="#accessibilit%C3%A9">Accessibilité</a>)</td>
+</tr>
+<tr>
 <td><code>arcade</code>, <code>CompteurArcade</code></td>
 <td><code>NavinumAPI.arcade</code>, <code>NavinumAPI.CompteurArcade</code>, <code>api.arcade</code></td>
 <td>score arcade : <code>creer(parent, options)</code>, <code>formaterScore()</code>, <code>vies()</code> (voir <a href="#score-arcade">Score arcade</a>)</td>
@@ -692,7 +705,7 @@ sont attachés à <code>NavinumAPI</code> quand une colonne « Accès » l'indiq
 </tr>
 <tr>
 <td><code>api.presence.suivre({ exposition, interactif }, callback)</code></td>
-<td>« En ce moment » (#400) : la page compte parmi les présents et reçoit les nombres <code>{ disponible, musee, expositions: {id: n}, interactifs: {id: n}, parties }</code> (<code>parties</code> : parties ouvertes aux autres visiteurs, #498) (tout de suite, puis à chaque changement publié) ; rend la fonction d'arrêt. Abonnement refermé et rouvert sans identité à la déconnexion ; fermé quand la page est quittée (<code>pagehide</code>)</td>
+<td>« En ce moment » (#400) : la page compte parmi les présents et reçoit les nombres <code>{ disponible, musee, expositions: {id: n}, interactifs: {id: n}, parties }</code> (<code>parties</code> : parties ouvertes aux autres visiteurs, #498) (tout de suite, puis à chaque changement publié) ; rend la fonction d'arrêt. Abonnement refermé et rouvert sans identité à la déconnexion ; fermé quand la page est quittée (<code>pagehide</code>). Avec <code>callback</code>, nombres relus quand la page redevient visible (<code>visibilitychange</code>, retour arrière) puis toutes les minutes tant qu'elle l'est, jamais onglet caché (#537)</td>
 </tr>
 <tr>
 <td><code>api.presence.nombres()</code></td>
@@ -950,14 +963,17 @@ await groupes.trouverOuCreer('Classe 4B');       // par nom exact, créé s'il n
 <code>nv-entree</code>) : « Créer une partie » / « Rejoindre une partie » (/ « Jouer seul » si le jeu le déclare), salle
 d'attente du créateur (code à 4 caractères, « Partager » par les applications du téléphone, « Copier le lien »,
 joueurs, « Lancer la partie » à partir du minimum de joueurs), saisie du code, salle d'attente d'un invité. Le lien
-partagé fait entrer directement. Seul le créateur partage.</p>
+partagé fait entrer directement. Seul le créateur partage. Une partie gardée sur l'appareil mais quittée depuis plus
+que le délai d'inactivité (#540) donne d'abord l'écran « Une partie t'attend » : « Reprendre » ou « Nouvelle partie ».
+Le même joueur dans un second onglet du navigateur voit l'écran « Le jeu est ouvert dans un autre onglet » (<code>ailleurs</code>,
+0.76.0) : « Jouer dans cet onglet » y prend la main, l'autre onglet se retire.</p>
 <pre class="prettyprint source lang-javascript"><code>const partie = api.multijoueur.partie({ interactif: manifest.id });
 const entree = api.multijoueur.entree(partie, {
     lancer: (p) => p.demarrer('niveau-1'),   // « Lancer la partie » (défaut : p.demarrer())
     seulChoisi: () => jouerSeul(),           // « Jouer seul », si x-navinum.joueurs.seul
 });
 entree.afficher(document.querySelector('#entree'));   // masqué pendant la partie
-if (!(await partie.reprendre())) await entree.demarrer();   // ?nvgroupe=&lt;code> : entre directement
+await entree.demarrer();   // retour après un rechargement (partie.reprendre()), sinon ?nvgroupe=&lt;code>
 </code></pre>
 <ul>
 <li>Places, à la racine du <code>configSchema</code> : <code>&quot;x-navinum&quot;: { &quot;joueurs&quot;: { &quot;min&quot;: 2, &quot;max&quot;: 6, &quot;seul&quot;: true } }</code> ;
@@ -1009,11 +1025,32 @@ await partie.rejoindreParCode(code || saisie, 'Tom');   // espaces, tirets, minu
 <p><code>rejoindre(nom, joueur)</code> reste le chemin des groupes <strong>publics</strong> désignés par leur nom (borne, classe au musée).</p>
 </li>
 <li>
+<p><strong>Un seul onglet par jeu et par joueur</strong> (0.76.0, #506) : la page qui entre dans une partie prend un verrou du
+navigateur (Web Locks, <code>navigator.locks</code>, nom <code>navinum:partie:&lt;interactif&gt;:&lt;visiteur&gt;</code>) et le garde jusqu'à sa
+sortie (<code>quitter()</code>, exclusion, fin du groupe) ou sa fermeture. Dans un autre onglet, le même joueur reçoit
+<code>JEU_OUVERT_AILLEURS</code> de <code>reprendre()</code>, <code>creer()</code>, <code>rejoindre()</code>, <code>rejoindreParCode()</code> et <code>accepterInvitation()</code>,
+sans appel au serveur ni flux temps réel ouvert (deux onglets en HTTP/1.1 prenaient sinon toutes les connexions
+permises vers le serveur). Option de configuration <code>verrous</code> (<code>navigator.locks</code> par défaut, <code>null</code> : aucune
+vérification, comme sans Web Locks).</p>
+</li>
+<li>
+<p><strong>Un seul onglet actif</strong> (0.76.0, #540) : <code>reprendre()</code> refusé par le verrou rend <strong>null</strong> (plus d'erreur) ; tout
+refus met l'état à <strong><code>ailleurs: true</code></strong> (<code>partie.ouverteAilleurs()</code>). Les écrans communs affichent alors l'écran
+<strong><code>ailleurs</code></strong> (« Le jeu est ouvert dans un autre onglet ») et son action <code>entree.jouerIci()</code>. <strong><code>partie.jouerIci()</code></strong>
+(« Jouer dans cet onglet ») prend le verrou à l'autre onglet (Web Locks <code>steal</code>) et revient dans la partie
+(<code>reprendre({ forcer: true })</code>) ; l'autre onglet se retire sans quitter la partie côté serveur ni effacer la reprise
+(étape <code>hors</code>, <code>ailleurs: true</code>, journal <code>partie.ailleurs</code>), puis <strong>recharge sa page</strong> : option de
+<code>api.multijoueur.partie()</code> <code>retrait</code> (<code>'recharger'</code> par défaut ; <code>'etat'</code> : le jeu gère <code>etat.ailleurs</code> lui-même).
+<code>abandonnerReprise()</code> lève <code>JEU_OUVERT_AILLEURS</code> au lieu de quitter la partie jouée ailleurs (avec <code>?nvnouvelle=1</code>,
+<code>reprendre()</code> rend null et <code>ailleurs: true</code>).</p>
+</li>
+<li>
 <p>Le jeton de lancement (<code>api.launch()</code>) est transmis : le serveur impose le nombre maximum de joueurs du parcours.</p>
 </li>
 <li>
 <p>Temps réel sur le canal <strong>privé</strong> de la partie (jeton remis par le serveur, renouvelé s'il expire), état relu à
-chaque (re)connexion, reprise sans perte après une coupure ;
+chaque (re)connexion, reprise sans perte après une coupure ; une relecture dont la réponse arrive après un état plus
+récent reçu par le flux (réseau lent) est ignorée (0.76.0, #507 ; journal <code>etat.relu</code> avec <code>perimee: true</code>) ;
 <strong>retour de la page</strong> (0.63.0, #428) : quand la page redevient visible (sortie de veille), est restaurée ou retrouve
 le réseau, l'état de la session et l'état partagé sont relus tout de suite (journal <code>etat.relu</code>, cause <code>retour</code>,
 <code>restauree</code> ou <code>en-ligne</code>) ; si le flux n'a toujours rien reçu 4 s plus tard, il est relancé
@@ -1169,13 +1206,24 @@ remplit, un appui bref annonce « Maintenez pour revenir au portail ») et <stro
 permet pas, comme sur iPhone ; <code>pleinEcran: false</code> pour le masquer).</li>
 <li><strong>Coin droit</strong> : l'<strong>avatar</strong> du joueur (son avatar dessiné #404, sinon son initiale). Il ouvre le <strong>panneau du
 profil</strong> : pseudo, XP (détail par typologie au survol), médailles et niveau, <strong>dernières notifications</strong> (5 au
-plus, la plus récente d'abord), lien <strong>Mon profil</strong> (page <code>/profil</code> du portail) et <strong>« Ce n'est pas moi »</strong>. Une
+plus, la plus récente d'abord), lien <strong>Mon profil</strong> et <strong>« Ce n'est pas moi »</strong>. Une
 <strong>pastille dorée</strong> signale du nouveau depuis la dernière ouverture ; Échap ou un toucher ailleurs ferme le panneau.</li>
+<li><strong>Popin du profil</strong> (0.76.0, #542) : « Mon profil » ouvre une popin <strong>au-dessus du jeu</strong>, qui reste chargé dessous
+et reprend à la fermeture (bouton Fermer, 44 px en haut à droite, ou Échap). Elle affiche la page <code>/profil/jeu</code> de
+Navinum (pseudo, avatar, compte, sans « Mes données ») dans un cadre ; le jeu n'a rien à faire. Le joueur affiché est
+<strong>celui du jeu</strong> : la page le demande par <code>postMessage</code> (<code>navinum:profil-pret</code>), les coins le lui envoient
+(<code>navinum:profil-joueur</code>, pour l'origine du site Navinum seulement) ; un profil enregistré revient
+(<code>navinum:profil-modifie</code>) et est reporté sur le joueur (<code>api.auth.appliquerProfil()</code>, interne) : pseudo et avatar
+des coins redessinés. Seuls les messages du cadre de la popin ouverte, venus de l'origine du site, sont traités.
+Ctrl/Cmd + clic sur le lien ouvre la page du portail à part. Par code : <code>api.bandeau.profil(true|false)</code>.
+Pour un interactif hébergé hors du sous-domaine des interactifs, sa CSP doit autoriser le site Navinum en
+<code>frame-src</code>, et ce site doit l'accepter en <code>frame-ancestors</code> (voir le kit).</li>
 </ul>
 <pre class="prettyprint source lang-javascript"><code>if (config.bandeau !== false) api.bandeau.afficher();   // réglage « bandeau » de la configuration (manifeste)
 api.bandeau.afficher({ avantPortail: () => api.memoire.ecrire(etat) }); // enregistrer avant le retour au portail
 api.bandeau.notifier({ texte: 'Bonus débloqué', type: 'recompense', icone: '★' }); // canal générique
 api.bandeau.panneau(true);                              // ouvrir le panneau du profil par code
+api.bandeau.profil(true);                               // ouvrir la popin du profil par code (#542)
 api.bandeau.masquer();                                  // borne, écran sans coins…
 </code></pre>
 <ul>
@@ -1249,6 +1297,31 @@ la fenêtre relâche tout. Le joystick tenu l'emporte sur le clavier.</p>
 <li>
 <p>Styles : composant <code>nv-joystick</code> du thème (<code>--nv-joystick-taille</code>, 128 px ; 112 px en paysage sur téléphone).</p>
 </li>
+</ul>
+<h2>Accessibilité</h2>
+<p><code>NavinumAPI.accessibilite</code> (aussi <code>api.accessibilite</code>, ou <code>import { annoncer, pieger } from '@navinum/api/accessibilite'</code>,
+#454) : ce que tous les jeux refaisaient chacun, sans instance.</p>
+<pre class="prettyprint source lang-javascript"><code>const { annoncer, pieger } = NavinumAPI.accessibilite;
+
+annoncer('Manche 2 sur 5 : à vous de jouer');   // manche, tour, score, fin : en texte, jamais seulement dessiné
+
+const liberer = pieger(panneau, { echap: fermer }); // panneau qui n'est pas un &lt;dialog> modal
+// … à la fermeture
+liberer();                                          // le focus revient à l'élément qui l'avait
+</code></pre>
+<ul>
+<li><strong><code>annoncer(texte)</code></strong> écrit dans la zone <code>aria-live</code> de la page (<code>&lt;p id=&quot;annonce&quot; class=&quot;nv-lecteur&quot; aria-live=&quot;polite&quot;&gt;</code>
+de <code>index.html</code>, créée dans <code>body</code> si elle manque). La zone est vidée puis remplie 100 ms plus tard : un même texte
+répété est relu, et la dernière annonce remplace celle encore en attente. <strong>Pendant qu'un <code>&lt;dialog&gt;</code> est ouvert par
+<code>showModal()</code></strong>, le reste de la page est inerte, zone d'annonce comprise : l'annonce va alors dans une zone du panneau
+(<code>[data-nv-annonce]</code>, créée au besoin). Un <code>&lt;dialog&gt;</code> ouvert par <code>show()</code> ne change rien. Texte vide ou pas de
+document : rien.</li>
+<li><strong><code>pieger(panneau, options)</code></strong> garde le focus dans un panneau affiché par-dessus le jeu (<code>role=&quot;dialog&quot;</code>,
+<code>aria-modal=&quot;true&quot;</code>) : <code>options.focus</code> (sinon le premier élément focusable, sinon le panneau lui-même) reçoit le
+focus, Tab et Maj+Tab tournent dans le panneau, Échap appelle <code>options.echap</code> s'il est donné. Rend <code>liberer()</code>, qui
+retire le piège et rend le focus à l'élément qui l'avait (s'il est encore dans la page). Inutile pour un <code>&lt;dialog&gt;</code>
+ouvert par <code>showModal()</code> : le navigateur le fait.</li>
+<li><strong><code>focusables(panneau)</code></strong> : éléments du panneau qui prennent le focus au clavier, dans l'ordre (hors <code>hidden</code>, <code>inert</code>).</li>
 </ul>
 <h2>Score arcade</h2>
 <p>Le score s'affiche <strong>dans le jeu</strong>, façon arcade (#427) : chiffres à largeur fixe (<code>012480</code>), libellé discret, vies
@@ -1504,6 +1577,10 @@ elle s'arrête d'elle-même après le délai d'abandon habituel.</li>
 <li><strong>Gamification</strong> : chaque épreuve compte à part. Envoyez l'événement de fin d'épreuve (règle <code>scoreSession</code>) <strong>avant</strong>
 <code>epreuveSuivante()</code> : le serveur le juge sur l'épreuve en cours ou juste terminée (<code>epreuveRang</code>, <code>duree</code> de
 l'épreuve seule).</li>
+<li><strong>Résultat envoyé en retard</strong> (0.76.0, #481) : nommez l'épreuve dans le payload, <code>epreuveRang: etat.epreuve.rang</code>
+(relevé quand l'épreuve finit). L'envoi d'un joueur hors ligne qui arrive après le lancement de l'épreuve suivante
+est alors jugé sur la sienne, telle qu'à sa fin, s'il arrive dans les <strong>10 min</strong> qui suivent cette fin ; plus tard,
+ou pour une épreuve jamais jouée, rien n'est compté (<code>verifie: false</code>). Sans <code>epreuveRang</code>, l'épreuve en cours.</li>
 <li>Reprise (<code>partie.reprendre()</code>) : l'épreuve en cours et son rang reviennent avec l'état.</li>
 </ul>
 <pre class="prettyprint source lang-javascript"><code>partie.onEpreuve((etat) => ouvrirEpreuve(etat.variante, etat.epreuve.rang));
@@ -1511,7 +1588,7 @@ partie.onChange((etat, avant) => {
     if (etat.epreuve?.fin && !avant.epreuve?.fin) afficherBilan(etat.epreuve);   // l'épreuve est finie
 });
 // Leader : score de cette épreuve d'abord, puis la suivante
-await api.gamification.evenement('epreuve.terminee', { groupe: etat.groupe });
+await api.gamification.evenement('epreuve.terminee', { groupe: etat.groupe, epreuveRang: etat.epreuve.rang });
 await partie.epreuveSuivante('/niveaux/1/elements', { variante: 'niveau-2' });
 await partie.terminer();                                                         // fin de la partie
 </code></pre>
@@ -1634,6 +1711,8 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange montre l
 <ul>
 <li><code>reprendre()</code> rejoint la dernière partie de ce joueur sur cet appareil (même visiteur, même interactif) ; null s'il
 n'y a rien à reprendre (délai passé, partie finie, autre interactif). Les autres joueurs voient revenir le joueur.</li>
+<li>Salle d'attente (0.76.0, #480) : le créateur seul qui recharge la page retrouve son lobby avec le même code.
+<code>entree.demarrer()</code> (écrans communs) appelle <code>reprendre()</code> avant de regarder le lien partagé.</li>
 <li>Une page restaurée par le navigateur (retour arrière) revient seule. L'état partagé est relu comme à toute
 connexion ; un jeu qui garde d'autres informations côté serveur les relit de même.</li>
 <li>La reprise est <strong>liée au visiteur</strong> (#532) : celle d'un autre joueur connecté sur l'appareil est ignorée et effacée ;
@@ -1641,6 +1720,14 @@ connexion ; un jeu qui garde d'autres informations côté serveur les relit de m
 départ (<code>pagehide</code>) ou, à défaut, depuis la dernière activité notée (toutes les 30 s au plus, page ouverte) : une page
 tuée par le téléphone sans <code>pagehide</code> ne se reprend plus indéfiniment. Le serveur clôt une partie dont plus aucun
 joueur n'est là depuis plus que le délai.</li>
+<li><strong>Délai d'inactivité</strong> (#540) : le retour n'est <strong>silencieux</strong> que si la page a été quittée depuis peu
+(<code>&quot;retour&quot;: { &quot;inactivite&quot;: 15 }</code>, secondes, 15 par défaut, 0 : jamais ; option <code>inactivite</code> de
+<code>api.multijoueur.partie()</code>). Au-delà, <code>reprendre()</code> rend null <strong>et garde la partie</strong> : <code>partie.repriseEnAttente()</code>
+la décrit (<code>{ code, nom, depuis }</code>), les écrans communs affichent l'écran <code>reprise</code> (« Reprendre » →
+<code>reprendre({ forcer: true })</code>, « Nouvelle partie » → <code>abandonnerReprise()</code>, qui quitte proprement l'ancienne partie
+sans y entrer côté page). Ouvert avec <code>?nvnouvelle=1</code> (« Nouvelle partie » de la bulle du portail), le jeu quitte la
+partie gardée au lieu d'y revenir ; <code>api.multijoueur.nouvellePartieDemandee()</code> le lit (une fois, puis le retire de
+l'adresse).</li>
 <li><code>quitter()</code> reste définitif. L'hôte qui part passe la main au premier joueur présent ; il revient comme joueur.
 Proposez un bouton « Quitter la partie » <strong>pendant le jeu</strong> (pas seulement à la fin) : sans lui, un joueur ne peut
 revenir au menu (créer, inviter, jouer seul) que lorsque le délai de retour est écoulé.</li>
@@ -1771,6 +1858,12 @@ Le serveur peut imposer le code : <code>{ &quot;error&quot;: &quot;…&quot;, &q
 <td>la partie a déjà commencé</td>
 <td style="text-align:center">non</td>
 <td><code>AUCUNE</code></td>
+</tr>
+<tr>
+<td><code>JEU_OUVERT_AILLEURS</code></td>
+<td>le même joueur est déjà dans une partie de ce jeu dans un autre onglet (#506)</td>
+<td style="text-align:center">non</td>
+<td><code>RECHARGER</code></td>
 </tr>
 <tr>
 <td><code>GROUPE_COMPLET</code></td>
@@ -2235,7 +2328,7 @@ open http://interactif.localhost:8002/interactifs/01a1ff1a-e2c7-7a84-a105-14bce9
 </div>
 
 <nav aria-label="Sommaire de la librairie">
-    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-arcade_Arcade.html">arcade/Arcade</a></li><li><a href="module-avatar_Avatar.html">avatar/Avatar</a></li><li><a href="module-commandes_Commandes.html">commandes/Commandes</a></li><li><a href="module-core_Realtime.html">core/Realtime</a></li><li><a href="module-incidents_Incidents.html">incidents/Incidents</a></li><li><a href="module-multijoueur_Entree.html">multijoueur/Entree</a></li><li><a href="module-multijoueur_Equipe.html">multijoueur/Equipe</a></li><li><a href="module-tempsReel_Journal.html">tempsReel/Journal</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Collections.html">Collections</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Editeur.html">Editeur</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Groupes.html">Groupes</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="Invitations.html">Invitations</a></li><li><a href="Lancement.html">Lancement</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="MessagesVocaux.html">MessagesVocaux</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="Presence.html">Presence</a></li><li><a href="Ressources.html">Ressources</a></li><li><a href="RfidGroupeAPI.html">RfidGroupeAPI</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li><li><a href="Voix.html">Voix</a></li><li><a href="VueEntree_VueEntree.html">VueEntree</a></li><li><a href="module-arcade_Arcade.CompteurArcade.html">CompteurArcade</a></li><li><a href="module-commandes_Commandes.Commandes.html">Commandes</a></li><li><a href="module-incidents_Incidents.Incidents.html">Incidents</a></li><li><a href="module-multijoueur_Entree.Entree.html">Entree</a></li><li><a href="module-multijoueur_Equipe.Positions.html">Positions</a></li><li><a href="module-tempsReel_Journal.Journal.html">Journal</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#ACTIVITE_REPRISE">ACTIVITE_REPRISE</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DEBIT_VOIX">DEBIT_VOIX</a></li><li><a href="global.html#DELAI">DELAI</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DELAI_RETOUR_DEFAUT">DELAI_RETOUR_DEFAUT</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#DUREE_MIN_VOIX">DUREE_MIN_VOIX</a></li><li><a href="global.html#DUREE_VOCAL_DEFAUT">DUREE_VOCAL_DEFAUT</a></li><li><a href="global.html#ESSAIS_MODIFIER">ESSAIS_MODIFIER</a></li><li><a href="global.html#FILE_MAX_VOIX">FILE_MAX_VOIX</a></li><li><a href="global.html#FORMATS_VOIX">FORMATS_VOIX</a></li><li><a href="global.html#ICONES">ICONES</a></li><li><a href="global.html#INTERVALLE_SIGNAUX_DEFAUT">INTERVALLE_SIGNAUX_DEFAUT</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#MOTIF_TYPE_SIGNAL">MOTIF_TYPE_SIGNAL</a></li><li><a href="global.html#NOTIFICATIONS_MAX">NOTIFICATIONS_MAX</a></li><li><a href="global.html#PARAM_INVITATION">PARAM_INVITATION</a></li><li><a href="global.html#PROTOCOLE">PROTOCOLE</a></li><li><a href="global.html#RFID_GROUPES_TOPIC">RFID_GROUPES_TOPIC</a></li><li><a href="global.html#SVG">SVG</a></li><li><a href="global.html#TAILLE_MAX_ETAT_PARTAGE">TAILLE_MAX_ETAT_PARTAGE</a></li><li><a href="global.html#TAILLE_MAX_SIGNAL">TAILLE_MAX_SIGNAL</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#compte">compte</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#defautsDuSchema">defautsDuSchema</a></li><li><a href="global.html#erreurs">erreurs</a></li><li><a href="global.html#normaliserInvitation">normaliserInvitation</a></li><li><a href="global.html#normaliserNombres">normaliserNombres</a></li><li><a href="global.html#suivreEnveloppes">suivreEnveloppes</a></li></ul>
+    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-arcade_Arcade.html">arcade/Arcade</a></li><li><a href="module-avatar_Avatar.html">avatar/Avatar</a></li><li><a href="module-commandes_Commandes.html">commandes/Commandes</a></li><li><a href="module-core_Realtime.html">core/Realtime</a></li><li><a href="module-incidents_Incidents.html">incidents/Incidents</a></li><li><a href="module-multijoueur_Entree.html">multijoueur/Entree</a></li><li><a href="module-multijoueur_Equipe.html">multijoueur/Equipe</a></li><li><a href="module-multijoueur_Onglet.html">multijoueur/Onglet</a></li><li><a href="module-tempsReel_Journal.html">tempsReel/Journal</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Collections.html">Collections</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Editeur.html">Editeur</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Groupes.html">Groupes</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="Invitations.html">Invitations</a></li><li><a href="Lancement.html">Lancement</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="MessagesVocaux.html">MessagesVocaux</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="Presence.html">Presence</a></li><li><a href="Ressources.html">Ressources</a></li><li><a href="RfidGroupeAPI.html">RfidGroupeAPI</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li><li><a href="Voix.html">Voix</a></li><li><a href="VueEntree_VueEntree.html">VueEntree</a></li><li><a href="module-arcade_Arcade.CompteurArcade.html">CompteurArcade</a></li><li><a href="module-commandes_Commandes.Commandes.html">Commandes</a></li><li><a href="module-incidents_Incidents.Incidents.html">Incidents</a></li><li><a href="module-multijoueur_Entree.Entree.html">Entree</a></li><li><a href="module-multijoueur_Equipe.Positions.html">Positions</a></li><li><a href="module-tempsReel_Journal.Journal.html">Journal</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#ACTIVITE_REPRISE">ACTIVITE_REPRISE</a></li><li><a href="global.html#ATTENTE_ANNONCE">ATTENTE_ANNONCE</a></li><li><a href="global.html#CHAMPS_JOUEUR_PROFIL">CHAMPS_JOUEUR_PROFIL</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DEBIT_VOIX">DEBIT_VOIX</a></li><li><a href="global.html#DELAI">DELAI</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DELAI_RETOUR_DEFAUT">DELAI_RETOUR_DEFAUT</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#DUREE_MIN_VOIX">DUREE_MIN_VOIX</a></li><li><a href="global.html#DUREE_VOCAL_DEFAUT">DUREE_VOCAL_DEFAUT</a></li><li><a href="global.html#ESSAIS_MODIFIER">ESSAIS_MODIFIER</a></li><li><a href="global.html#FILE_MAX_VOIX">FILE_MAX_VOIX</a></li><li><a href="global.html#FORMATS_VOIX">FORMATS_VOIX</a></li><li><a href="global.html#ICONES">ICONES</a></li><li><a href="global.html#INACTIVITE_DEFAUT">INACTIVITE_DEFAUT</a></li><li><a href="global.html#INTERVALLE_SIGNAUX_DEFAUT">INTERVALLE_SIGNAUX_DEFAUT</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#MOTIF_TYPE_SIGNAL">MOTIF_TYPE_SIGNAL</a></li><li><a href="global.html#NOTIFICATIONS_MAX">NOTIFICATIONS_MAX</a></li><li><a href="global.html#PARAM_INVITATION">PARAM_INVITATION</a></li><li><a href="global.html#PARAM_NOUVELLE">PARAM_NOUVELLE</a></li><li><a href="global.html#PROTOCOLE">PROTOCOLE</a></li><li><a href="global.html#RFID_GROUPES_TOPIC">RFID_GROUPES_TOPIC</a></li><li><a href="global.html#SVG">SVG</a></li><li><a href="global.html#TAILLE_MAX_ETAT_PARTAGE">TAILLE_MAX_ETAT_PARTAGE</a></li><li><a href="global.html#TAILLE_MAX_SIGNAL">TAILLE_MAX_SIGNAL</a></li><li><a href="global.html#annoncer">annoncer</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#compte">compte</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#defautsDuSchema">defautsDuSchema</a></li><li><a href="global.html#dialogModalOuvert">dialogModalOuvert</a></li><li><a href="global.html#enAttente">enAttente</a></li><li><a href="global.html#erreurs">erreurs</a></li><li><a href="global.html#estModal">estModal</a></li><li><a href="global.html#focusables">focusables</a></li><li><a href="global.html#normaliserInvitation">normaliserInvitation</a></li><li><a href="global.html#normaliserNombres">normaliserNombres</a></li><li><a href="global.html#pieger">pieger</a></li><li><a href="global.html#suivreEnveloppes">suivreEnveloppes</a></li><li><a href="global.html#zoneAnnonce">zoneAnnonce</a></li></ul>
 </nav>
 
 <br class="clear">
