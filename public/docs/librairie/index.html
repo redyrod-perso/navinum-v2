@@ -302,6 +302,8 @@ compter.</p>
 <p>Ordre de fusion : valeurs par défaut du manifeste → <strong>configuration de l'interactif</strong> (Admin › Interactifs ›
 Configuration) → configuration du parcours. En mode autonome, <code>GET /api/interactifs/{id}/configuration</code> (<code>id</code> du
 manifeste ; <code>api.interactifs.configuration(id)</code>).</p>
+<p>Lancé par <code>?nv=</code>, le manifeste et le lancement sont demandés <strong>en même temps</strong> (0.74.1, #450 : un aller-retour de moins
+avant le premier écran) ; en mode autonome, la configuration attend le manifeste, qui donne l'<code>id</code>.</p>
 <h3>Lancement d'un interactif (jeton <code>?nv=</code>)</h3>
 <blockquote>
 <p>Depuis la version 0.2.0</p>

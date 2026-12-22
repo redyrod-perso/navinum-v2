@@ -7,6 +7,15 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.74.1] - 2026-12-22
+
+### Changed
+- **Premier écran plus tôt avec un lancement `?nv=`** (#450) : `api.configuration.charger()` demande le manifeste
+  (`navinum.json`) et la résolution du lancement **en même temps** (ils ne dépendent pas l'un de l'autre), au lieu de
+  l'un après l'autre : un aller-retour de moins avant le premier écran de chaque interactif (environ 0,15 s en 4G,
+  0,6 s en 4G lente). Résultat inchangé, y compris en cas d'erreur : un lancement refusé rejette toujours la promesse
+  (après la lecture du manifeste), un manifeste introuvable donne toujours la configuration du lancement seule.
+
 ## [0.74.0] - 2026-12-20
 
 ### Added
