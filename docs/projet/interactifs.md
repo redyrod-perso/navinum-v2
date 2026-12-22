@@ -78,7 +78,11 @@ Longueurs limitées par le schéma : énoncé 150 caractères, réponse 60.
   autonome, le quiz désigne son interactif (id du manifeste). Les questions par défaut du manifeste restent lisibles
   dans `navinum.json` (public) : ce sont des exemples ; les vraies questions se règlent dans l'admin.
 - Scores en temps réel
-- Gestion des déconnexions
+- Gestion des déconnexions. **Retour après un rechargement** (#505, manifeste 1.6.3) : au démarrage, une fois le
+  joueur connu, le quiz appelle `partie.reprendre()` avant les écrans d'entrée en partie ; revenu dans une partie en
+  cours, il reprend à la première question sans réponse (`score + erreurs` du joueur, tenus par le serveur : une seule
+  réponse par question) avec son score, minuteur reparti du début ; toutes répondues, il a fini sa part
+  (`partie.terminer()`). Pas de second événement `quiz.started`. Mode borne : pas de retour.
 
 **Routes API utilisées** (toutes avec le **jeton visiteur** du joueur, `Authorization: Bearer`, #58 : le joueur est
 ce visiteur, `playerName` n'est que son libellé, unique dans le groupe → 409 `NOM_DEJA_PRIS` ; sans jeton 401

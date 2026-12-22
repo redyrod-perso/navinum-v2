@@ -7,7 +7,7 @@ import {
 import {
     DELAI_ANECDOTE, DELAI_SUIVANTE, aDesGains, anecdoteRevelee, annonceQuestion, annonceVerdict, apresVerdict, bonneReponseRevelee,
     classement, compteurArcade, delaiSuivante, estLeader, etatReponse, initiale, joueursAffiches, lettreReponse, minuteurActif, minuteurUrgent,
-    ordinal, partRestante, progression, rangDe, unitePoints, reponseDeLaTouche, tempsDeReponse, texteMinuteur, verdictAffiche, xpGagnes,
+    ordinal, partRestante, progression, questionDeReprise, rangDe, unitePoints, reponseDeLaTouche, tempsDeReponse, texteMinuteur, verdictAffiche, xpGagnes,
 } from '../src/logique/partie.js';
 
 const q = (question, reponses = ['a', 'b', 'c', 'd']) => ({ question, reponses });
@@ -172,4 +172,13 @@ test('verdict de la zone de retour : temps écoulé, juste, raté, en attente du
     assert.deepEqual(verdictAffiche({ choisie: 1, juste: true }), { classe: 'juste', titre: 'Bonne réponse ! + 1 pt' });
     assert.deepEqual(verdictAffiche({ choisie: 1, juste: false }), { classe: 'faux', titre: 'Raté' });
     assert.equal(verdictAffiche({ choisie: 2, juste: null }), null);
+});
+
+test('reprise après un rechargement (#505) : première question sans réponse, bornée au total', () => {
+    assert.equal(questionDeReprise({ score: 0, erreurs: 0 }, 5), 0);
+    assert.equal(questionDeReprise({ score: 2, erreurs: 1 }, 5), 3);
+    assert.equal(questionDeReprise({ score: 3, erreurs: 2 }, 5), 5); // toutes répondues : fin à demander
+    assert.equal(questionDeReprise({ score: 9, erreurs: 0 }, 5), 5);
+    assert.equal(questionDeReprise(null, 5), 0);
+    assert.equal(questionDeReprise({ score: -1, erreurs: 'x' }, 5), 0);
 });
