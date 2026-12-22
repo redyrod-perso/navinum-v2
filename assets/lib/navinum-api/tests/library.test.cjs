@@ -2837,6 +2837,8 @@ test('multijoueur (#540) : délai d’inactivité réglable (manifeste, option) 
     const ailleurs = api().multijoueur.partie({ interactif: 'autre' });
     assert.equal(await ailleurs.reprendre(), null);
     assert.equal(ailleurs.repriseEnAttente(), null);
+    await ailleurs.abandonnerReprise();
+    assert.notEqual(stockage.getItem('navinum.partie'), null, 'la partie d’un autre interactif reste gardée pour lui');
     assert.equal(api().multijoueur.entree(ailleurs).modele().ecran, 'choix');
 
     // Sans appel à reprendre() (jeu qui ne reprend jamais) : rien n'est proposé

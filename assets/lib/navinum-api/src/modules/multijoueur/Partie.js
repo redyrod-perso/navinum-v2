@@ -585,8 +585,8 @@ export class Partie {
     async abandonnerReprise() {
         this.repriseProposee = false;
         const r = this.repriseLisible();
+        if (!r || this.courant.etape !== 'hors') return; // celle d'un autre interactif reste gardée pour lui
         this.reprise.effacer();
-        if (!r || this.courant.etape !== 'hors') return;
         try {
             const data = await this.api.sessions.rejoindreParCode(r.code, { ...this.entree(r.nom), reprendre: true }, this.joueur());
             const groupe = (data && (data.sessionId || (data.session && data.session.id))) || null;
