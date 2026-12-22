@@ -81,6 +81,55 @@
       "sources": ["remonter-le-temps"],
       "zone": [[-30, -85], [10, -85], [10, -30], [-30, -30]],
       "sol_min": 1.2
+    },
+    {
+      "id": "derriere-la-bourse-a-niveau",
+      "raison": "Creux du relief d'aujourd'hui derrière la Bourse (34 points de la grille jusqu'à 2 m sous le niveau de la mer : les fouilles de l'ancien port antique, creusées au XXe siècle) : la terre y était prise pour de l'eau, avec des trous d'eau entre les maisons du quartier de 1880 (#522). En 1880, le quartier derrière la Bourse est bâti, au niveau des rues voisines.",
+      "sources": ["remonter-le-temps"],
+      "zone": [[15, -296], [115, -296], [115, -216], [15, -216]],
+      "sol_min": 1.2
+    },
+    {
+      "id": "panier-ouest-a-niveau",
+      "raison": "Creux du relief d'aujourd'hui à l'ouest du Panier, au-dessus de l'entrée du port (17 points de la grille sous le niveau de la mer, en quatre creux, hors du bassin) : trous d'eau dans la terre ferme de la carte (#522). Sol de 1880 tenu à niveau.",
+      "sources": ["remonter-le-temps"],
+      "zone": [[-955, -366], [-875, -366], [-875, -96], [-955, -96]],
+      "sol_min": 1.2
+    },
+    {
+      "id": "carenage-a-niveau",
+      "raison": "Creux du relief d'aujourd'hui autour du bassin de carénage (43 points de la grille jusqu'à 5 m sous le niveau de la mer, en quatre creux, hors du bassin) : trous d'eau sur les terre-pleins qui l'entourent (#522). Le bassin lui-même n'est pas touché ; ses abords de 1880 sont à niveau.",
+      "sources": ["remonter-le-temps"],
+      "zone": [[-855, 284], [-655, 284], [-655, 454], [-855, 454]],
+      "sol_min": 1.2
+    },
+    {
+      "id": "panier-creux-isole",
+      "raison": "Creux isolé du relief d'aujourd'hui sous deux maisons du Panier (deux points de la grille au niveau de la mer) : trou d'eau au pied des maisons (#522). Sol de 1880 à niveau.",
+      "sources": ["remonter-le-temps"],
+      "zone": [[-415, -176], [-395, -176], [-395, -166], [-415, -166]],
+      "sol_min": 1.2
+    },
+    {
+      "id": "canebiere-creux-isole",
+      "raison": "Creux isolé du relief d'aujourd'hui au bas de la Canebière, à l'est du quai des Belges (un point de la grille au niveau de la mer, loin du bassin) : trou d'eau sur la chaussée (#522). Sol de 1880 à niveau.",
+      "sources": ["remonter-le-temps"],
+      "zone": [[35, -26], [45, -26], [45, -16], [35, -16]],
+      "sol_min": 1.2
+    },
+    {
+      "id": "quai-du-port-creux-isole",
+      "raison": "Creux isolé du relief d'aujourd'hui derrière le quai du Port (un point de la grille sous le niveau de la mer, loin du bassin) : trou d'eau sur la terre ferme (#522). Sol de 1880 à niveau.",
+      "sources": ["remonter-le-temps"],
+      "zone": [[-765, -16], [-755, -16], [-755, -6], [-765, -6]],
+      "sol_min": 1.2
+    },
+    {
+      "id": "rive-neuve-creux-isole",
+      "raison": "Creux isolé du relief d'aujourd'hui en arrière de Rive-Neuve (un point de la grille au niveau de la mer, loin du bassin) : trou d'eau sur la terre ferme (#522). Sol de 1880 à niveau.",
+      "sources": ["remonter-le-temps"],
+      "zone": [[-205, 264], [-195, 264], [-195, 274], [-205, 274]],
+      "sol_min": 1.2
     }
   ],
   "tissus": [

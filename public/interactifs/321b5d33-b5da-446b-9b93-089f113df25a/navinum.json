@@ -145,34 +145,34 @@
           "sha256": "4de01b09fda8455800f05b042bbc715c14ef18307d0d2b8441b491eca20c0821"
         },
         "modeles/marseille-q1-allege.glb": {
-          "fichier": "marseille-q1-allege-1105583d.glb",
-          "taille": 3832352,
-          "sha256": "1105583d5e53be7a13aa3419204437d1ff0b1e9fbcf2530bb19dd43ed7af08ac"
+          "fichier": "marseille-q1-allege-110f8a9f.glb",
+          "taille": 3835380,
+          "sha256": "110f8a9f2f566c68b6a042cd3b7469836672f465a9a85a22e75b823050dd85ff"
         },
         "modeles/marseille-q1.glb": {
-          "fichier": "marseille-q1-79828191.glb",
-          "taille": 11787472,
-          "sha256": "79828191b85e2293daa9b219003cb1c51340528c3dd334223485a6c18a3f7e96"
+          "fichier": "marseille-q1-b4b67adc.glb",
+          "taille": 11670100,
+          "sha256": "b4b67adc3b5133d2ea4353c551b69a746e369d06241991ddd1cf2d3206f8dca0"
         },
         "modeles/marseille-q2-allege.glb": {
-          "fichier": "marseille-q2-allege-cff6a14d.glb",
-          "taille": 2402104,
-          "sha256": "cff6a14d7bf8fddc62495dbf57ae1cc59d33045e704db854ad63c184688e3c50"
+          "fichier": "marseille-q2-allege-ab23b5a4.glb",
+          "taille": 2401648,
+          "sha256": "ab23b5a437fc44193b84b4a5af6bd86b146b3db0a8ca3a3b76cc35bdc760b7f2"
         },
         "modeles/marseille-q2.glb": {
-          "fichier": "marseille-q2-c45207ee.glb",
-          "taille": 8314520,
-          "sha256": "c45207eedb8d1bef99b52c7ee8df1fa91bc78387d611fa1283c6dcb474dd00e1"
+          "fichier": "marseille-q2-e2a36223.glb",
+          "taille": 8150212,
+          "sha256": "e2a3622319bf4c810d0b300e3d177e8ebc9d06e729d103100784343ec816e660"
         },
         "modeles/marseille-q3-allege.glb": {
-          "fichier": "marseille-q3-allege-0d59dd30.glb",
-          "taille": 804384,
-          "sha256": "0d59dd30e83076dcde8a6e484ef7fdc3ebb24053e93ddff126ac1b38c903cfe0"
+          "fichier": "marseille-q3-allege-1dba7b8c.glb",
+          "taille": 804980,
+          "sha256": "1dba7b8c71281af2385f68368ffc7adbe4b775a82350cd5eac95a670a9e7fd42"
         },
         "modeles/marseille-q3.glb": {
-          "fichier": "marseille-q3-f265fe9f.glb",
-          "taille": 3196736,
-          "sha256": "f265fe9fd727c84175930eed41304613782af597e6f1ed6992111abdb2fd33b0"
+          "fichier": "marseille-q3-fd91d36d.glb",
+          "taille": 3032720,
+          "sha256": "fd91d36da19c40cb64f0d23e44a518d30254ab3a0ce3856d72a000e9bb3fc72c"
         },
         "modeles/personnage.glb": {
           "fichier": "personnage-309d2058.glb",
@@ -180,19 +180,19 @@
           "sha256": "309d2058c333eae76bf601f67ecf109633730d47889d3765025b7e39ecb96582"
         },
         "terrains/marseille-q1.bin": {
-          "fichier": "marseille-q1-70b2eb20.bin",
+          "fichier": "marseille-q1-fbe81d9a.bin",
           "taille": 147123,
-          "sha256": "70b2eb200a61787d1d52fe8c9300104fca74f9f84fdb0e9a55e458134e433a6b"
+          "sha256": "fbe81d9acdfba8eb1a0cc046cea935cd019b63523cfbfe511fc3d48cc0f41e48"
         },
         "terrains/marseille-q2.bin": {
-          "fichier": "marseille-q2-cca58a35.bin",
+          "fichier": "marseille-q2-d05169a9.bin",
           "taille": 75706,
-          "sha256": "cca58a3549572cf5ee9d7a871056a5ace576609e6eed3888e96ca954bf268951"
+          "sha256": "d05169a9d1499f06363a514ff235307f8d3c5ce14a7531d8cab623ab91b658fc"
         },
         "terrains/marseille-q3.bin": {
-          "fichier": "marseille-q3-c4b760c8.bin",
+          "fichier": "marseille-q3-24340fe0.bin",
           "taille": 29918,
-          "sha256": "c4b760c86980c47f307b464d69bc20d2fa2ffcac49457bd775aa836873d63cee"
+          "sha256": "24340fe0371c55ae53d55df88fb152d79754104d0da6c5d6a47c72cc36ad9411"
         }
       }
     },

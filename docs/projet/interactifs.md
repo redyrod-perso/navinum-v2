@@ -1386,6 +1386,12 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   nouvelle retouche `relief` de `1880.json` (points d'une zone relevés au sol du quai, jamais dans le bassin). Tests :
   `quai.test.js` (zone marchable, bassin bloquant), `carte.test.js` (halles sur le plan). Manifeste 0.25.1.
   **Socle : rien.**
+- **Creux du relief et jambes coupées au bord du quai (#522)** : les treize autres creux isolés du relief d'aujourd'hui
+  (derrière la Bourse, ouest du Panier, abords du bassin de carénage, quatre petits creux) sont relevés par sept
+  nouvelles règles `relief` de `1880.json`. Au bord des quais, le relief marché (interpolé sur des cases de 10 m entre
+  la terre et la mer) passait sous le sol affiché (1,2 m) et enfonçait le personnage : l'en-tête du terrain binaire
+  porte désormais le sol minimal de la terre, que `hauteurSol()` respecte au-dessus du niveau de la mer. Tests :
+  `creux.test.js`, `bord-quai.test.js`, `terrain.test.js`. Manifeste 0.41.2. **Socle : rien.**
 
 - **Bord des quais (#514)** : le relief au pas de 10 m ne suit pas le mur du quai, si bien que le joueur, Lou et les
   passants marchaient dans l'eau. `obstacles_quais()` de `outils/ign/terrain.py` ajoute aux terrains une bande fine le

@@ -1606,3 +1606,28 @@ qui n'avait pas lancé le bateau n'y avait aucun bouton.
 - **Tests** (`tests/ferry-bulle.test.js`) : « Continuer » seul et chez un passager sans « Passer », rappel des
   secondes et du départ, pas de repli pour une invitation ou un refus, bulle rouverte à la fin, place en bas à bord
   (styles). Manifeste **0.41.3** (0.41.2 est pris par #538). Socle et librairie : rien.
+
+## Creux du relief et jambes coupées au bord du quai (#522)
+
+Suite de #512 (recette du porteur, 20/12).
+
+- **Creux isolés** : hors du bassin portuaire, 13 creux du relief d'aujourd'hui (99 points de la grille de 10 m,
+  jusqu'à 5 m sous le niveau de la mer) faisaient des trous d'eau dans le modèle et des murs invisibles (la « mer »
+  arrête le personnage). Les plus grands : derrière la Bourse (fouilles du port antique, 34 points, entre les maisons
+  du quartier de 1880), autour du bassin de carénage (43 points en quatre creux), à l'ouest du Panier (17 points) ;
+  puis quatre petits creux (Panier, bas de la Canebière, derrière le quai du Port, Rive-Neuve). Sept nouvelles
+  règles `relief` d'`outils/ign/1880.json` les relèvent à 1,2 m (zones déclarées, jamais dans le bassin). Restent
+  sous le niveau de la mer, hors du polygone du bassin, onze points au ras de l'eau (voisins du bassin) : c'est le
+  bord de l'eau, laissé tel quel (le mur du quai et sa bande de #514 y passent).
+- **Jambes coupées au bord du quai** : le modèle dessine la terre à 1,2 m au moins jusqu'au mur du quai, mais le
+  relief marché, interpolé sur des cases de 10 m entre un point de terre et un point de mer, descendait jusqu'à
+  0,4 m : le personnage (et Lou, les PNJ, les autres joueurs) paraissait enfoncé jusqu'aux genoux. Le terrain binaire
+  porte désormais dans son en-tête le **sol minimal de la terre** (`SOL_MIN`, en dm, à la place du mot réservé : un
+  ancien fichier vaut 0, sans effet) ; `hauteurSol()` ne descend jamais sous ce sol au-dessus du niveau de la mer
+  (`NIVEAU_MER`, 0,4 m) : la mer reste la mer, et l'arrêt au bord ne change pas.
+- **Tests** : `tests/creux.test.js` (aucun point du relief sous le niveau de la mer hors du bassin, sauf voisin du
+  bassin ; 92 creux sans le correctif), `tests/bord-quai.test.js` (près du bord des quais, sur 6 distances, le
+  personnage libre a les pieds à 1,2 m au moins ; 658 points enfoncés sans le correctif), `tests/terrain.test.js`
+  (sol minimal lu dans l'en-tête, gardé par l'assemblage des quartiers, la mer intacte).
+  Ressources régénérées et republiées (modèles et terrains des trois quartiers). Manifeste **0.41.2**. Socle et
+  librairie : rien.
