@@ -106,6 +106,15 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
   est ignorée, au lieu de remettre l'état d'avant (7 différences : une différence trouvée par l'autre joueur
   disparaissait chez un joueur en 4G jusqu'à la publication suivante). Journal : `etat.relu` avec `perimee: true`.
 
+## [0.74.1] - 2026-12-22
+
+### Changed
+- **Premier écran plus tôt avec un lancement `?nv=`** (#450) : `api.configuration.charger()` demande le manifeste
+  (`navinum.json`) et la résolution du lancement **en même temps** (ils ne dépendent pas l'un de l'autre), au lieu de
+  l'un après l'autre : un aller-retour de moins avant le premier écran de chaque interactif (environ 0,15 s en 4G,
+  0,6 s en 4G lente). Résultat inchangé, y compris en cas d'erreur : un lancement refusé rejette toujours la promesse
+  (après la lecture du manifeste), un manifeste introuvable donne toujours la configuration du lancement seule.
+
 ## [0.74.0] - 2026-12-20
 
 ### Added

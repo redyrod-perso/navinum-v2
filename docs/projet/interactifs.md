@@ -1526,6 +1526,54 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   un haut absolu dans le terrain Q1 (`outils/ign/terrain.py`, à publier au déploiement). Manifeste 0.41.2. **Socle :
   rien.**
 
+### Poids et premier écran sur téléphone (#450)
+
+Mesuré le 22/12 (`bin/mesurer-chargement`, guide : kit du développeur, « Poids et performances »). Poids des builds
+commités (`public/interactifs/<id>/`, Ko non compressés) :
+
+| Interactif | Build | JavaScript hors moteur | Moteur | Images du jeu | Logo (catalogue) | Modèles 3D |
+|---|---|---|---|---|---|---|
+| Quiz multi-joueurs | 482 | 162 | — | — | 280 | — |
+| 7 différences | 1 371 | 174 | — | 999 (scènes, médailles) | 174 | — |
+| Les Archives oubliées | 1 907 | 77 | 1 446 (Phaser) | 101 | 224 | — |
+| WorldTrip | 4 307 | 229 | 3 235 (Babylon.js) | 6 | 184 | 542 |
+| Dévoilement | 3 056 | 84 | — | 2 596 (photos des niveaux) | 340 | — |
+| La malle à ranger | 258 | 92 | — | — | 133 | — |
+| Énigmes (modèle) | 131 | 11 | — | — | 110 | — |
+
+Aucun son dans les builds. **WorldTrip** télécharge en plus, à la demande, ses ressources lourdes (#485, hors build,
+36 Mo publiés pour Marseille) : quartiers en version complète ou allégée selon le cran de qualité (q1 11,7 Mo / 3,8 Mo
+allégé, q2 8,2 / 2,4, q3 3,0 / 0,8), personnages (5,5 Mo pour cinq modèles), carte (0,6 Mo), reliefs (0,25 Mo). Le
+logo ne sert qu'au catalogue (importé dans la médiathèque), jamais au jeu.
+
+Premier écran utile (premier titre ou bouton dessiné par le jeu), lancé par `?nv=`, première visite (aucun cache),
+profils mobiles de Lighthouse (4G : 150 ms, 8 Mbit/s ; 4G lente : 562 ms, 1,4 Mbit/s ; processeur ralenti 4 fois) :
+
+| Interactif | Transféré au premier écran | 4G, avant → après | 4G lente, avant → après | Transféré ensuite |
+|---|---|---|---|---|
+| Quiz multi-joueurs | 115 Ko | 0,5 s | 1,8 s | 8 Ko |
+| 7 différences | 113 Ko | 0,5 s | 1,8 s | 6 Ko |
+| Les Archives oubliées | 90 Ko | 0,8 → 0,6 s | 2,8 → 2,3 s | 3 Ko (Phaser à l'entrée dans la partie) |
+| WorldTrip | 141 Ko | 0,8 → 0,7 s | 3,1 → 2,5 s | 629 Ko (Babylon.js, chargé derrière l'accueil ; quartiers en plus) |
+| Dévoilement | 99 Ko | 0,8 → 0,6 s | 2,9 → 2,3 s | 3 Ko (une photo par niveau) |
+| La malle à ranger | 99 Ko | 0,8 → 0,6 s | 2,9 → 2,3 s | 2 Ko |
+| Énigmes (modèle) | 68 Ko | 0,7 → 0,6 s | 2,7 → 2,2 s | 2 Ko |
+
+Ce qui compte au premier écran : la page, `/config.js`, le thème (10 Ko compressés), la librairie (49 Ko compressés),
+le code du jeu (20 à 61 Ko compressés), puis le manifeste et le lancement. Le quiz et les 7 différences dessinent leur
+titre avant d'avoir lu le lancement (d'où l'absence de gain). Constats :
+
+- **Déjà en place** : moteurs (Phaser, Babylon.js) chargés après l'accueil (`import()` et `manualChunks`) ; photos et
+  scènes chargées au niveau qui les montre ; compression zstd/brotli et cache d'un an des fichiers à empreinte (#451) ;
+  ressources lourdes de WorldTrip à la demande (#485).
+- **Gagné ici** : la librairie 0.74.1 demande le manifeste et le lancement en même temps (un aller-retour de moins,
+  0,1 à 0,2 s en 4G, 0,5 à 0,6 s en 4G lente).
+- **Images** : déjà compressées (JPEG de qualité 75 à 85, aux tailles d'affichage) ; réencodées en WebP ou en JPEG
+  optimisé, elles ne gagnent que 0 à 15 % (la tour Eiffel du Dévoilement grossit même), sans effet sur le premier
+  écran : laissées telles quelles, ce qui évite aussi de renommer des fichiers cités par les configurations.
+- **Limites** : celles de `bin/check-poids-interactifs.sh` (CI, échec au-delà) restent le budget de chaque jeu ; le
+  plus proche est WorldTrip (moteur 3,2 Mo pour 3,5 Mo).
+
 ### Emplacement des interactifs (#116)
 
 - **Hébergé par Navinum** : `public/interactifs/<id>/`, où `<id>` est l'**UUID de l'entité Interactif**, le même

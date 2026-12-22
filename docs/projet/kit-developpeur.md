@@ -1865,7 +1865,7 @@ Dévoilement (`interactifs/devoilement/src/main.js`).
   - fichier du moteur (`vendor-<moteur>-*.js`) : **2 000 000** (Phaser 4.2.1 en pèse 1 684 942) ; pour le moteur 3D
     Babylon.js, **3 500 000** (fonction `plafond_moteur` du script, #372 : 3 022 768 avec le chargeur glTF) ;
   - tout le reste du JavaScript du build : **500 000** (le quiz, avec React, en pèse 158 545) ;
-  - le dossier entier du build (images, sons, polices compris) : **10 000 000** (Dévoilement : 2,7 Mo).
+  - le dossier entier du build (images, sons, polices compris) : **10 000 000** (WorldTrip : 4,3 Mo, Dévoilement : 3,1 Mo, mesurés le 22/12).
 
   Pourquoi : le build est commité dans le dossier de chaque jeu, le moteur est donc recopié par jeu (sans cache commun
   entre jeux) ; une borne ou un téléphone télécharge tout au premier lancement. Le serveur compresse (zstd, brotli,
@@ -1883,6 +1883,16 @@ Dévoilement (`interactifs/devoilement/src/main.js`).
 - **Rendu** : `type: Phaser.WEBGL` (repli `Phaser.AUTO` si une borne n'a pas WebGL) ; `fps: { limit: 30 }` suffit à un
   jeu de plateau et ménage les téléphones ; mettre en pause ce qui ne bouge pas.
 - **Mesurer tôt** sur un téléphone d'entrée de gamme et sur la borne, pas seulement sur un ordinateur.
+- **Premier écran sur téléphone** (#450) : `bin/mesurer-chargement [<id>…] [--profil 4g|4g-lente] [--lancement]
+  [--detail]` sert `public/` en local (brotli, sans cache), ouvre chaque jeu dans Chrome sans tête aux débit, latence
+  et processeur d'un téléphone (profils de Lighthouse) et donne le temps jusqu'au premier titre ou bouton dessiné par
+  le jeu, les octets transférés à cet instant et une fois le réseau calme ; `--detail` liste chaque fichier reçu.
+  L'API est simulée (404 partout, joueur invité ; `--lancement` : `?nv=` avec une configuration vide). Prérequis :
+  Chrome et `npm ci` dans `tests/parties`. Tableau des jeux actuels : `docs/projet/interactifs.md`, « Poids et
+  premier écran sur téléphone ». Ce qui garde le premier écran léger : **moteur chargé après l'accueil** (`import()`
+  du module de jeu, moteur isolé par `manualChunks`, et pour Vite l'aide `vite/preload-helper` hors du moteur, comme
+  dans `interactifs/worldtrip/vite.config.js`), images d'un niveau chargées à ce niveau, ressources lourdes à la
+  demande (« Ressources lourdes »). La librairie demande déjà le manifeste et le lancement ensemble (0.74.1).
 - **Exemple complet** : « Les Archives oubliées » (`interactifs/archives-oubliees`, #260) : salle isométrique (carte
   Tiled), logique du monde séparée et testée (`src/monde/` : projection, collisions, profondeur), Phaser chargé à
   la demande (`import()` à l'entrée dans la salle), aucune entrée Phaser (clavier et joystick écoutés dans la page),

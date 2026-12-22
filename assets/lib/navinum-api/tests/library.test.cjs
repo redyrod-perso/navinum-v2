@@ -1752,6 +1752,43 @@ test('configuration.charger : lancement, sinon configuration de Navinum, sinon d
     await assert.rejects(makeApi({}).configuration.charger({ manifeste: url, jeton: null }));
 });
 
+test('configuration.charger : manifeste et lancement demandés ensemble, sans attendre l’un pour l’autre (#450)', async () => {
+    const manifeste = { id: 'q1', configSchema: { type: 'object', properties: { duree: { default: 20 } } } };
+    const url = 'http://navinum.test/interactifs/q1/navinum.json';
+    // Chaque réponse attend que l'autre requête soit partie : en série, charger() ne finirait jamais
+    const parties = new Set();
+    let tousPartis;
+    const ensemble = new Promise((r) => { tousPartis = r; });
+    const attendreLAutre = async (nom, reponse) => {
+        parties.add(nom);
+        if (parties.size === 2) tousPartis();
+        await Promise.race([ensemble, new Promise((_, ko) => setTimeout(() => ko(new Error(`${nom} attendu seul`)), 500))]);
+        return reponse;
+    };
+    const api = makeApi({
+        'GET /interactifs/q1/navinum.json': () => attendreLAutre('manifeste', { status: 200, body: manifeste }),
+        'GET /api/launch/abc': () => attendreLAutre('lancement', { status: 200, body: { interactif: { id: 'q1' }, config: { duree: 45 }, visiteur: null } }),
+    });
+    const resultat = await api.configuration.charger({ manifeste: url, jeton: 'abc' });
+    assert.equal(resultat.source, 'lancement');
+    assert.deepEqual(resultat.config, { duree: 45 });
+    assert.deepEqual(resultat.defaults, { duree: 20 });
+
+    // Lancement refusé, manifeste lu : l'erreur du lancement remonte (jamais de rejet non traité)
+    const refuse = makeApi({
+        'GET /interactifs/q1/navinum.json': { status: 200, body: manifeste },
+        'GET /api/launch/abc': { status: 410, body: { error: 'Lancement expiré', code: 'LANCEMENT_EXPIRE' } },
+    });
+    await assert.rejects(refuse.configuration.charger({ manifeste: url, jeton: 'abc' }), (e) => e.status === 410);
+
+    // Manifeste introuvable, lancement valide : configuration du lancement, sans défauts
+    const sansManifeste = makeApi({ 'GET /api/launch/abc': { status: 200, body: { interactif: { id: 'q1' }, config: { duree: 45 }, visiteur: null } } });
+    const r = await sansManifeste.configuration.charger({ manifeste: url, jeton: 'abc' });
+    assert.equal(r.source, 'lancement');
+    assert.deepEqual(r.config, { duree: 45 });
+    assert.equal(r.manifest, null);
+});
+
 // --- Épreuve partagée (ex. zones à trouver ensemble, #100) -----------------------------------
 
 test('multijoueur, épreuve partagée : le serveur décide, l’échéance est demandée automatiquement', async () => {

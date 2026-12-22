@@ -69,6 +69,12 @@ export class Configuration {
     /** @private */
     async lire({ manifeste, jeton } = {}) {
         const adresse = manifeste || Configuration.adresseManifeste();
+        const token = jeton !== undefined ? jeton : this.api.constructor.getLaunchToken?.();
+        // Lancement et manifeste sont indépendants : demandés ensemble, un aller-retour de moins avant le premier
+        // écran (#450). L'échec du lancement est relevé ici puis relancé après la lecture du manifeste.
+        const lancement = token
+            ? this.api.launch(token).then((ctx) => ({ ctx }), (error) => ({ error }))
+            : null;
         let manifest = null;
         let defaults = {};
         let erreurManifeste = null;
@@ -80,9 +86,9 @@ export class Configuration {
             erreurManifeste = error;
         }
 
-        const token = jeton !== undefined ? jeton : this.api.constructor.getLaunchToken?.();
-        if (token) {
-            const ctx = await this.api.launch(token);
+        if (lancement) {
+            const { ctx, error } = await lancement;
+            if (error) throw error;
             return { config: { ...defaults, ...(ctx?.config || {}) }, ctx, manifest, defaults, source: 'lancement', interactif: Configuration.interactif(ctx?.interactif, manifest) };
         }
 

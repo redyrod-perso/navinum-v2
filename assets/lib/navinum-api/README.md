@@ -335,6 +335,9 @@ Ordre de fusion : valeurs par défaut du manifeste → **configuration de l'inte
 Configuration) → configuration du parcours. En mode autonome, `GET /api/interactifs/{id}/configuration` (`id` du
 manifeste ; `api.interactifs.configuration(id)`).
 
+Lancé par `?nv=`, le manifeste et le lancement sont demandés **en même temps** (0.74.1, #450 : un aller-retour de moins
+avant le premier écran) ; en mode autonome, la configuration attend le manifeste, qui donne l'`id`.
+
 ### Lancement d'un interactif (jeton `?nv=`)
 
 > Depuis la version 0.2.0
