@@ -41,6 +41,21 @@
   pseudo, avatar, et pour un compte prénom, nom, date de naissance, code postal,
   ville, newsletter (`App\Service\ProfilVisiteur`, `GET|PATCH /api/visiteur/moi/profil`, webhook
   `visiteur.modifie`). Écartés : genre, CSP, adresse postale, mobile ; langue en attente (#111).
+  **Profil ouvert depuis un jeu (#542)** : `/profil/jeu` (`portail_profil_jeu`) = la même page (pseudo, avatar,
+  compte, « Être vu ») dans un gabarit sans en-tête, pied, présence ni popin de connexion (`_layout_jeu.html.twig`,
+  `body.portail--jeu`), et **sans bloc « Mes données »** (export et suppression du compte restent sur le portail).
+  Faite pour la popin de la librairie (iframe dans l'interactif) : seule page du site encadrable par le sous-domaine
+  des interactifs (`Content-Security-Policy: frame-ancestors 'self' <origine de INTERACTIFS_URL>` posé par
+  `AccueilController` ; le Caddyfile n'y met pas `X-Frame-Options` ; la CSP des interactifs a `frame-src` vers le site
+  principal). **Joueur = celui du jeu**, pas celui conservé sur le portail (un interactif a son propre joueur, remis
+  au lancement) : la page envoie `{type: 'navinum:profil-pret'}` à la fenêtre parente, qui répond
+  `{type: 'navinum:profil-joueur', joueur: {pseudo, token, expiresAt, …}}` ; seuls les messages de la fenêtre parente
+  et de l'origine des interactifs (`data-origine-jeu` du `<body>`) sont acceptés, le joueur est gardé **en mémoire**
+  (instance de la librairie avec un `storage` en mémoire, `assets/portail/navinum.js`, `joueurDuJeu`), rien n'est écrit
+  dans le stockage du portail. Après « Enregistrer », la page envoie `{type: 'navinum:profil-modifie', profil: {pseudo,
+  avatar, avatarReglages}}` au jeu (pour redessiner son bandeau). Sans réponse du jeu en 5 s (ou page ouverte hors
+  iframe) : « Aucun joueur sur cet appareil. », jamais de redirection vers la connexion ; « Créer un compte » (invité)
+  s'ouvre dans un nouvel onglet, le jeu reste chargé. Le côté jeu (popin, envoi du joueur) vient dans la librairie (partie 2 du #542).
   **Avatar dessiné (#404)** : réglages `avatarReglages` validés par `App\Service\AvatarReglages`, dessinés par
   `NavinumAPI.avatar.dessinerAvatar` (le même dessin que dans les jeux). Carte du profil (partiel `_avatar.html.twig`,
   contrôleur `portail--avatar`, relié à `portail--profil` par un outlet) : l'avatar en grand (112 px), « Personnaliser »,
@@ -85,7 +100,7 @@
   d'un interactif, et le joueur d'une borne n'est pas gardé sur l'appareil) ; si une borne affiche un jour le portail,
   un réglage de l'appareil devra masquer « À partir d'une photo ».
   **RGPD (#92)** : pages légales `/conditions`, `/confidentialite` (Markdown rédigé dans Admin › Réglages › Pages
-  légales, HTML échappé) ; « Mon profil » › Mes données : export JSON (`GET /api/visiteur/moi/export`) et
+  légales, HTML échappé) ; « Mon profil » › Mes données (comptes seulement : caché pour un invité, #542) : export JSON (`GET /api/visiteur/moi/export`) et
   suppression (`DELETE /api/visiteur/moi {confirmation: "SUPPRIMER"}`) = **anonymisation** (`DonneesPersonnelles`,
   webhook `visiteur.supprime`) : **tous** les champs personnels sont effacés, y compris ceux de l'ancien modèle
   (adresse, téléphone, réseaux sociaux, préférences), et l'export les contient (`autresDonnees`) ; un test échoue si un

@@ -75,7 +75,9 @@
 			# worker-src : script-src s'applique, donc ni blob: ni data:).
 			# Ressources lourdes (#485) : RESSOURCES_URL (adresse absolue, « / » final = tout ce qui est dessous) ajoutée à
 			# connect-src (chargeurs glTF, fetch), img-src et media-src.
-			Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' {$NAVINUM_URL:http://localhost:8002}; img-src 'self' data: blob: {$NAVINUM_URL:http://localhost:8002} {$RESSOURCES_URL:http://interactif.localhost/ressources}/; media-src 'self' blob: {$NAVINUM_URL:http://localhost:8002} {$RESSOURCES_URL:http://interactif.localhost/ressources}/; font-src 'self' data: {$NAVINUM_URL:http://localhost:8002}; connect-src 'self' {$NAVINUM_URL:http://localhost:8002} {$RESSOURCES_URL:http://interactif.localhost/ressources}/; frame-ancestors 'self' {$NAVINUM_URL:http://localhost:8002}; form-action 'self' {$NAVINUM_URL:http://localhost:8002}; base-uri 'self'; object-src 'none'"
+			# frame-src (#542) : la popin du profil de la librairie affiche /profil/jeu du site principal ; les autres
+			# pages du site refusent d'être encadrées (X-Frame-Options), et frame-src ne concerne pas les workers.
+			Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' {$NAVINUM_URL:http://localhost:8002}; img-src 'self' data: blob: {$NAVINUM_URL:http://localhost:8002} {$RESSOURCES_URL:http://interactif.localhost/ressources}/; media-src 'self' blob: {$NAVINUM_URL:http://localhost:8002} {$RESSOURCES_URL:http://interactif.localhost/ressources}/; font-src 'self' data: {$NAVINUM_URL:http://localhost:8002}; connect-src 'self' {$NAVINUM_URL:http://localhost:8002} {$RESSOURCES_URL:http://interactif.localhost/ressources}/; frame-src 'self' {$NAVINUM_URL:http://localhost:8002}; frame-ancestors 'self' {$NAVINUM_URL:http://localhost:8002}; form-action 'self' {$NAVINUM_URL:http://localhost:8002}; base-uri 'self'; object-src 'none'"
 		}
 		# Cache (#451) : par défaut, le navigateur revalide (no-cache + ETag) pour voir un déploiement tout de suite
 		# (index.html, navinum.json, fichiers sans empreinte). Les fichiers à empreinte du build Vite
@@ -115,10 +117,13 @@
 		# respecté, adresse d'origine seule envoyée aux autres sites. Le portail encadre les interactifs de leur
 		# sous-domaine, et non l'inverse : SAMEORIGIN ne gêne pas.
 		header {
-			X-Frame-Options "SAMEORIGIN"
 			X-Content-Type-Options "nosniff"
 			Referrer-Policy "strict-origin-when-cross-origin"
 		}
+		# Seule exception : le profil ouvert depuis un jeu (#542, /profil/jeu), affiché par la librairie dans une
+		# iframe du sous-domaine des interactifs ; l'application y pose elle-même frame-ancestors (ce sous-domaine seul).
+		@encadrementInterdit not path /profil/jeu
+		header @encadrementInterdit X-Frame-Options "SAMEORIGIN"
 
 		# API : corps de requête limité (JSON seulement, les envois de fichiers passent par l'admin)
 		@api path /api/*

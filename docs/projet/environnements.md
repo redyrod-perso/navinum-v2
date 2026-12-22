@@ -39,7 +39,8 @@
   prod », `<domaine>` ou `<serveur>`. L'historique git garde les anciennes valeurs (pas de réécriture : force-push
   interdit).
 - Un seul `Caddyfile` (worker FrankenPHP + Mercure + Vulcain), paramétré par variables d'environnement.
-  Site principal : `X-Frame-Options: SAMEORIGIN`, `nosniff`, `Referrer-Policy` ; corps des requêtes `/api/*` limité à
+  Site principal : `X-Frame-Options: SAMEORIGIN` (sauf `/profil/jeu`, encadrable par le sous-domaine des interactifs
+  seulement, #542, voir `portail.md`), `nosniff`, `Referrer-Policy` ; corps des requêtes `/api/*` limité à
   1 Mo (413 au-delà). **Compression** (`encode zstd br gzip`) : la liste des types que Caddy compresse par défaut,
   recopiée dans un bloc `match` (Caddy v2.11.9, celle de l'image FrankenPHP 1.14.0), plus `model/gltf-binary` et
   `model/gltf+json` (modèles 3D des interactifs, #385) ; une ligne `header Content-Type` par type (sur une seule ligne,

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>{% block title %}Navinum{% endblock %}</title>
+    <link rel="icon" href="/theme/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/theme/navinum.css">
+    <link rel="stylesheet" href="{{ asset('styles/portail.css') }}">
+    <script src="/build/navinum-api.js"></script>
+    {{ importmap('portail') }}
+</head>
+{#
+    Page du portail affichée dans un interactif (#542, popin de la librairie) : ni en-tête, ni pied, ni présence
+    (l'interactif compte déjà parmi les présents), ni popin de connexion. Le jeu garde sa propre navigation.
+#}
+{# data-origine-jeu : seule origine dont la page accepte le joueur (postMessage, assets/portail/navinum.js) #}
+<body class="nv portail portail--jeu" data-origine-jeu="{{ origine_jeu }}">
+    <main>{% block contenu %}{% endblock %}</main>
+</body>
+</html>

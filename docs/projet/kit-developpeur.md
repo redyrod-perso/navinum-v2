@@ -1453,6 +1453,8 @@ verrouillés par `tests/Functional/DurcissementSiteTest.php` :
   demanderait d'ouvrir la CSP : ticket, jeu d'essai et PR relue (étiquette `sensible`).
 - Ce qui passe déjà : WebGL, Web Audio, images et sons chargés par XHR puis lus en `blob:` (`img-src`, `media-src`),
   JSON (cartes de tuiles), polices du jeu (`font-src 'self'`).
+- **Iframes** (`frame-src 'self'` et le site principal, #542) : seulement pour la popin du profil de la librairie
+  (`/profil/jeu`, seule page du site principal qui se laisse encadrer). Un jeu n'encadre pas d'autre site.
 
 Un besoin qui casse la CSP ne se contourne pas dans le jeu : le signaler (ticket), avec le message exact de la console.
 

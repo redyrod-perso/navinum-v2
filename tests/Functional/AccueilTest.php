@@ -219,6 +219,37 @@ class AccueilTest extends WebTestCase
         $this->assertResponseIsSuccessful();
     }
 
+    /**
+     * Profil ouvert depuis un jeu (#542) : sans en-tête du portail ni bloc « Mes données », encadrable par le seul
+     * sous-domaine des interactifs. Sur /profil, « Mes données » est caché tant que le profil n'a pas dit « compte »
+     * (un invité ne le voit jamais : portail--profil).
+     */
+    public function testProfilDepuisUnJeuEtMesDonnees(): void
+    {
+        $crawler = $this->client->request('GET', '/profil');
+        $donnees = $crawler->filter('main section[data-portail--profil-target="donnees"]');
+        $this->assertCount(1, $donnees);
+        $this->assertNotNull($donnees->attr('hidden'), 'caché par défaut : affiché pour un compte seulement');
+        $this->assertNull($this->client->getResponse()->headers->get('Content-Security-Policy'), 'le portail ne s\'encadre pas');
+
+        $crawler = $this->client->request('GET', '/profil/jeu');
+        $this->assertResponseIsSuccessful();
+        $this->assertCount(1, $crawler->filter('body.portail--jeu main [data-controller="portail--profil"]'));
+        $this->assertCount(0, $crawler->filter('[data-portail--profil-target="donnees"]'), 'pas de bloc « Mes données »');
+        $this->assertStringNotContainsString('Mes données', $crawler->html());
+        $this->assertStringNotContainsString('Supprimer mon compte', $crawler->html());
+        $this->assertCount(0, $crawler->filter('.portail-entete, .portail-pied, dialog.portail-popin--connexion'), 'ni en-tête, ni pied, ni popin de connexion');
+        $this->assertSame('', $crawler->filter('[data-controller="portail--profil"]')->attr('data-portail--profil-connexion-value'), 'pas d\'écran de connexion dans la popin');
+        $this->assertSame('_blank', $crawler->filter('[data-portail--profil-target="invite"] a')->attr('target'), '« Créer un compte » s\'ouvre à côté du jeu');
+        $this->assertCount(1, $crawler->filter('main form #avatar-joueur[data-controller="portail--avatar"]'), 'pseudo et avatar réglables');
+        $this->assertCount(1, $crawler->filter('main [name="pseudo"]'));
+        $csp = (string) $this->client->getResponse()->headers->get('Content-Security-Policy');
+        $u = parse_url((string) $_SERVER['INTERACTIFS_URL']);
+        $origine = $u['scheme'].'://'.$u['host'].(isset($u['port']) ? ':'.$u['port'] : '');
+        $this->assertSame("frame-ancestors 'self' ".$origine, $csp, 'encadrable par le portail et le sous-domaine des interactifs seulement');
+        $this->assertSame($origine, $crawler->filter('body')->attr('data-origine-jeu'), 'joueur accepté de cette seule origine (postMessage)');
+    }
+
     /** Image d'un parcours : la sienne, sinon celle de son premier interactif, sinon celle de l'exposition. */
     public function testImageDuParcours(): void
     {

@@ -52,9 +52,12 @@ final class DurcissementSiteTest extends WebTestCase
         // Bloc du site principal (après le bloc du sous-domaine des interactifs)
         $site = substr($caddyfile, (int) strpos($caddyfile, '# Site principal'));
 
-        foreach (['X-Frame-Options "SAMEORIGIN"', 'X-Content-Type-Options "nosniff"', 'Referrer-Policy "strict-origin-when-cross-origin"'] as $entete) {
+        foreach (['X-Content-Type-Options "nosniff"', 'Referrer-Policy "strict-origin-when-cross-origin"'] as $entete) {
             $this->assertStringContainsString($entete, $site);
         }
+        // Jamais encadré par un autre site, sauf le profil ouvert depuis un jeu (#542), qui pose son frame-ancestors
+        $this->assertMatchesRegularExpression('#@encadrementInterdit not path /profil/jeu\s+header @encadrementInterdit X-Frame-Options "SAMEORIGIN"#', $site);
+        $this->assertSame(1, substr_count($site, 'X-Frame-Options'), 'une seule règle d\'encadrement');
         $this->assertMatchesRegularExpression('/request_body @api \{\s*max_size 1MB\s*\}/', $site);
     }
 
@@ -78,6 +81,8 @@ final class DurcissementSiteTest extends WebTestCase
         $this->assertSame(["'self'"], $directives['default-src']);
         $this->assertSame(["'self'", "'unsafe-inline'"], $directives['script-src']);
         $this->assertSame(["'none'"], $directives['object-src']);
+        // Popin du profil (#542) : seul le site principal, dont seule la page /profil/jeu se laisse encadrer
+        $this->assertSame(["'self'", '{$NAVINUM_URL:http://localhost:8002}'], $directives['frame-src']);
         foreach (['worker-src', 'child-src', 'script-src-elem'] as $directive) {
             $this->assertArrayNotHasKey($directive, $directives);
         }
