@@ -855,7 +855,8 @@ Tous les jeux à plusieurs entrent en partie par les **mêmes écrans**, fournis
 `nv-entree`) : « Créer une partie » / « Rejoindre une partie » (/ « Jouer seul » si le jeu le déclare), salle
 d'attente du créateur (code à 4 caractères, « Partager » par les applications du téléphone, « Copier le lien »,
 joueurs, « Lancer la partie » à partir du minimum de joueurs), saisie du code, salle d'attente d'un invité. Le lien
-partagé fait entrer directement. Seul le créateur partage.
+partagé fait entrer directement. Seul le créateur partage. Une partie gardée sur l'appareil mais quittée depuis plus
+que le délai d'inactivité (#540) donne d'abord l'écran « Une partie t'attend » : « Reprendre » ou « Nouvelle partie ».
 
 ```javascript
 const partie = api.multijoueur.partie({ interactif: manifest.id });
@@ -1563,6 +1564,14 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange montre l
   départ (`pagehide`) ou, à défaut, depuis la dernière activité notée (toutes les 30 s au plus, page ouverte) : une page
   tuée par le téléphone sans `pagehide` ne se reprend plus indéfiniment. Le serveur clôt une partie dont plus aucun
   joueur n'est là depuis plus que le délai.
+- **Délai d'inactivité** (#540) : le retour n'est **silencieux** que si la page a été quittée depuis peu
+  (`"retour": { "inactivite": 15 }`, secondes, 15 par défaut, 0 : jamais ; option `inactivite` de
+  `api.multijoueur.partie()`). Au-delà, `reprendre()` rend null **et garde la partie** : `partie.repriseEnAttente()`
+  la décrit (`{ code, nom, depuis }`), les écrans communs affichent l'écran `reprise` (« Reprendre » →
+  `reprendre({ forcer: true })`, « Nouvelle partie » → `abandonnerReprise()`, qui quitte proprement l'ancienne partie
+  sans y entrer côté page). Ouvert avec `?nvnouvelle=1` (« Nouvelle partie » de la bulle du portail), le jeu quitte la
+  partie gardée au lieu d'y revenir ; `api.multijoueur.nouvellePartieDemandee()` le lit (une fois, puis le retire de
+  l'adresse).
 - `quitter()` reste définitif. L'hôte qui part passe la main au premier joueur présent ; il revient comme joueur.
   Proposez un bouton « Quitter la partie » **pendant le jeu** (pas seulement à la fin) : sans lui, un joueur ne peut
   revenir au menu (créer, inviter, jouer seul) que lorsque le délai de retour est écoulé.

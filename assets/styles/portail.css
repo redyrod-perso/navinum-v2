@@ -252,7 +252,7 @@ button.portail-ile { background: none; border: 0; padding: 0; font: inherit; col
 .portail-bulle-titre { padding-right: 36px; font-weight: 700; line-height: 1.25; }
 .portail-bulle-texte { font-size: var(--nv-taille-petite); color: var(--nv-texte-doux); line-height: 1.4; }
 .portail-bulle-etat { font-size: 0.75rem; color: var(--nv-progression-texte); }
-.portail-bulle-actions { display: flex; align-items: center; gap: var(--nv-esp-3); margin-top: var(--nv-esp-2) !important; }
+.portail-bulle-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--nv-esp-2) var(--nv-esp-3); margin-top: var(--nv-esp-2) !important; }
 .portail-bulle-plus {
     min-height: 44px; border: 0; background: none; padding: var(--nv-esp-1) 0; font: inherit; font-size: var(--nv-taille-petite);
     color: var(--nv-progression-texte); text-decoration: underline; text-underline-offset: 3px; cursor: pointer;

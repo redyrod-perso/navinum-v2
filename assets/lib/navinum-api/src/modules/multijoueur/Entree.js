@@ -6,6 +6,9 @@
  * - rendu DOM : {@link VueEntree}, thème `nv-entree` (`/theme/navinum.css`).
  *
  * Écrans (`Entree#modele().ecran`) :
+ * - `reprise` (#540) : une partie gardée sur l'appareil n'a pas été reprise en silence (page quittée depuis plus que le
+ *   délai d'inactivité, {@link Partie#repriseEnAttente}) : « Reprendre » y revient, « Nouvelle partie » la quitte
+ *   proprement et mène au choix ;
  * - `choix` : « Créer une partie », « Rejoindre une partie » et, si le jeu le déclare (`x-navinum.joueurs.seul`),
  *   « Jouer seul » ;
  * - `rejoindre` : saisie du code (4 cases) ;
@@ -134,6 +137,18 @@ export function surligner(pseudo, recherche) {
     // Pas trouvé, ou pseudo dont la forme sans accent n'a pas la même longueur (caractères composés) : rien à surligner
     if (i < 0 || pseudo.length !== p.length) return { avant: pseudo, milieu: '', apres: '' };
     return { avant: pseudo.slice(0, i), milieu: pseudo.slice(i, i + r.length), apres: pseudo.slice(i + r.length) };
+}
+
+/**
+ * Depuis quand la partie gardée attend (#540) : « il y a 2 min », « il y a 1 h », « il y a quelques secondes ».
+ * @param {number} ms
+ * @returns {string}
+ */
+export function depuisQuand(ms) {
+    const s = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
+    if (s < 60) return 'il y a quelques secondes';
+    if (s < 3600) return `il y a ${Math.floor(s / 60)} min`;
+    return `il y a ${Math.floor(s / 3600)} h`;
 }
 
 /**
@@ -281,12 +296,14 @@ export class Entree {
 
     /**
      * Modèle de l'écran à afficher, tiré de l'état de la partie et de ce que le joueur a choisi ou saisi.
-     * @returns {Object} `{ ecran: 'choix'|'rejoindre'|'salle'|null, ... }` (voir le module)
+     * @returns {Object} `{ ecran: 'reprise'|'choix'|'rejoindre'|'salle'|'inviter'|'invitation'|null, ... }` (voir le module)
      */
     modele() {
         const etat = this.partie.etat();
         const base = { jeu: this.jeu(), erreur: this.erreur, occupe: this.occupe };
         if (etat.etape === 'hors') {
+            const reprise = this.ecranLocal === 'choix' ? this.partie.repriseEnAttente?.() : null;
+            if (reprise) return { ...base, ecran: 'reprise', code: reprise.code, depuis: depuisQuand(reprise.depuis) };
             if (this.ecranLocal === 'rejoindre') {
                 const reste = LONGUEUR_CODE - this.code.length;
                 return {
@@ -617,6 +634,27 @@ export class Entree {
         return this.agir(() => this.partie.creer(this.nom(), this.options.creer || {}));
     }
 
+    /**
+     * « Reprendre » (écran `reprise`, #540) : revient dans la partie gardée, même après le délai d'inactivité. Partie
+     * finie entre-temps ou délai de retour passé : retour au choix, avec un message.
+     * @returns {Promise<void>}
+     */
+    reprendre() {
+        return this.agir(async () => {
+            const etat = await this.partie.reprendre({ forcer: true });
+            if (!etat) throw erreurs.creer('SESSION_INTROUVABLE', 'Cette partie n\'est plus disponible : elle est finie, ou tu es parti trop longtemps.');
+        });
+    }
+
+    /**
+     * « Nouvelle partie » (écran `reprise`, #540) : quitte proprement la partie gardée ({@link Partie#abandonnerReprise})
+     * et mène au choix « Jouer à plusieurs ».
+     * @returns {Promise<void>}
+     */
+    nouvellePartie() {
+        return this.agir(() => this.partie.abandonnerReprise());
+    }
+
     /** « Rejoindre une partie » : écran de saisie du code. */
     choisirRejoindre() {
         this.ecranLocal = 'rejoindre';
@@ -746,6 +784,6 @@ export class Entree {
  * Fonctions du module, sans instance (`NavinumAPI.Entree.outils`) : remise en forme du code, partage et copie du lien,
  * partie lançable.
  */
-Entree.outils = Object.freeze({ nettoyerCode, partagerLien, partageDisponible, copierLien, lancable, surligner, tempsRestant, ALPHABET_CODE, LONGUEUR_CODE, SEUIL_RECHERCHE });
+Entree.outils = Object.freeze({ nettoyerCode, partagerLien, partageDisponible, copierLien, lancable, surligner, tempsRestant, depuisQuand, ALPHABET_CODE, LONGUEUR_CODE, SEUIL_RECHERCHE });
 
 export default Entree;

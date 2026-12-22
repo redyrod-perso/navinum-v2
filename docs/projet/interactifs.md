@@ -501,6 +501,14 @@ Lecture :
   restaurée du cache de navigation (`pageshow` persistant) revient seule. L'état partagé est relu à la reconnexion.
   Depuis #532 : reprise d'un autre visiteur ignorée, expiration aussi d'après la dernière activité (sans `pagehide`),
   effacée par `api.auth.deconnecter()` / `oublier()`.
+- **Reprendre ou Nouvelle partie** (#540, librairie seulement) : le retour n'est silencieux que pendant le **délai
+  d'inactivité** (`x-navinum.retour.inactivite`, 15 s par défaut, depuis le départ ou la dernière activité notée) ;
+  au-delà, `partie.reprendre()` rend null en gardant la partie (`partie.repriseEnAttente()`) et l'entrée commune
+  affiche l'écran `reprise` : « Reprendre » (`reprendre({ forcer: true })`) ou « Nouvelle partie »
+  (`abandonnerReprise()` : `join` avec reprise puis `leave`, sans que la page entre dans la partie). Portail : une étape
+  en cours propose dans sa bulle « Reprendre » et « Nouvelle partie » (lancement avec `?nvnouvelle=1`, lu une fois par
+  la librairie, qui quitte la partie gardée, puis retiré de l'adresse). WorldTrip garde le retour silencieux
+  (`inactivite: 900`, missions solo reprises sans l'entrée). Plusieurs onglets : partie 2/2 du ticket.
 - **Sortie pendant le jeu** (#532) : chaque jeu multijoueur a un bouton « Quitter la partie » en cours de partie (Malle
   à ranger, Archives oubliées, 7 différences : outils du jeu ; quiz « Quitter » ; Dévoilement « Abandonner » ; WorldTrip
   « Quitter le groupe » au menu, le voyage continue seul).

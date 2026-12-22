@@ -105,6 +105,7 @@ export class VueEntree {
         this.element.className = `nv nv-entree${modele.ecran ? ` nv-entree--${modele.ecran}` : ''}${modele.ecran === 'salle' ? ` nv-entree--${ecran}` : ''}`;
         this.element.hidden = !ecran;
         const contenu = {
+            reprise: () => this.reprise(modele),
             choix: () => this.choix(modele),
             rejoindre: () => this.rejoindre(modele),
             salle: () => this.salle(modele),
@@ -129,14 +130,37 @@ export class VueEntree {
         return this.el('h1', { class: 'nv-entree__titre', tabindex: '-1' }, texte);
     }
 
+    /** Grand bouton d'un choix (icône, titre, détail). @private */
+    carte(cle, principal, icone, titre, detail, action, occupe = false) {
+        return this.el('button', {
+            type: 'button', class: `nv-entree__choix${principal ? ' nv-entree__choix--principal' : ''}`, 'data-cle': cle,
+            'aria-busy': occupe ? 'true' : null, onclick: action,
+        },
+        this.el('span', { class: 'nv-entree__choix-icone' }, this.icone(icone)),
+        this.el('span', { class: 'nv-entree__choix-texte' },
+            this.el('span', { class: 'nv-entree__choix-titre' }, titre),
+            this.el('span', { class: 'nv-entree__choix-detail' }, detail)));
+    }
+
+    /** Écran 0 (#540) : partie gardée, pas reprise en silence : « Reprendre » ou « Nouvelle partie ». @private */
+    reprise(m) {
+        const e = this.entree;
+        return [
+            this.el('div', { class: 'nv-entree__col nv-entree__col--tete' },
+                m.jeu ? this.el('span', { class: 'nv-entree__jeu' }, m.jeu) : null,
+                this.titre('Une partie t\'attend'),
+                this.el('p', { class: 'nv-entree__texte' }, `Tu as quitté la partie ${m.code} ${m.depuis}. Tu peux y revenir ou en commencer une autre.`)),
+            this.el('div', { class: 'nv-entree__col nv-entree__col--choix' },
+                this.carte('reprendre', true, 'entrer', 'Reprendre', `Retour dans la partie ${m.code}, à ta place.`, () => e.reprendre(), m.occupe),
+                this.carte('nouvelle', false, 'plus', 'Nouvelle partie', 'Tu quittes l\'ancienne partie et choisis comment jouer.', () => e.nouvellePartie()),
+                this.erreur(m)),
+        ];
+    }
+
     /** Écran 1 : créer, rejoindre, jouer seul. @private */
     choix(m) {
         const e = this.entree;
-        const carte = (cle, principal, icone, titre, detail, action) => this.bouton(cle, `nv-entree__choix${principal ? ' nv-entree__choix--principal' : ''}`, action,
-            this.el('span', { class: 'nv-entree__choix-icone' }, this.icone(icone)),
-            this.el('span', { class: 'nv-entree__choix-texte' },
-                this.el('span', { class: 'nv-entree__choix-titre' }, titre),
-                this.el('span', { class: 'nv-entree__choix-detail' }, detail)));
+        const carte = (...args) => this.carte(...args);
         return [
             this.el('div', { class: 'nv-entree__col nv-entree__col--tete' },
                 m.jeu ? this.el('span', { class: 'nv-entree__jeu' }, m.jeu) : null,

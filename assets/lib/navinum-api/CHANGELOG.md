@@ -7,6 +7,23 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.75.0] - 2026-12-22
+
+### Added
+- **« Reprendre » ou « Nouvelle partie », délai d'inactivité** (#540, partie 1/2) : `partie.reprendre()` ne revient
+  plus **en silence** dans la partie gardée quand la page a été quittée depuis plus que le délai d'inactivité
+  (`x-navinum.retour.inactivite`, 15 s par défaut, option `inactivite` ; 0 : jamais en silence) : il rend null et garde
+  la partie. `partie.repriseEnAttente()` la décrit, `reprendre({ forcer: true })` y revient,
+  `partie.abandonnerReprise()` la quitte proprement sans y entrer côté page. Les écrans communs
+  (`api.multijoueur.entree`) affichent alors l'écran **`reprise`** (actions `entree.reprendre()` et
+  `entree.nouvellePartie()`), puis le choix. `?nvnouvelle=1` dans l'adresse (« Nouvelle partie » du portail) :
+  `reprendre()` quitte la partie gardée ; `api.multijoueur.nouvellePartieDemandee()` le lit, une fois, et le retire de
+  l'adresse. Outil `Entree.outils.depuisQuand(ms)`.
+
+### Changed
+- Un jeu qui reprend sa partie sans passer par les écrans communs garde le retour silencieux en réglant
+  `retour.inactivite` égal à `retour.delai` (WorldTrip : 900).
+
 ## [0.74.0] - 2026-12-20
 
 ### Added

@@ -19,6 +19,8 @@
     </div>
     <div class="portail-bulle-actions">
         <button type="button" class="nv-bouton nv-bouton--principal" data-portail--etapes-target="bulleAction" data-action="portail--etapes#jouer">Jouer</button>
+        {# Partie en cours (#540) : « Reprendre » ou « Nouvelle partie » (le jeu quitte l'ancienne, ?nvnouvelle=1) #}
+        <button type="button" class="nv-bouton" data-portail--etapes-target="bulleNouvelle" data-action="portail--etapes#nouvellePartie" hidden>Nouvelle partie</button>
         <button type="button" class="portail-bulle-plus" data-portail--etapes-target="bullePlus" data-action="portail--etapes#voirPlus">Voir plus</button>
     </div>
     <p class="nv-alerte nv-alerte--erreur" data-portail--etapes-target="bulleErreur" role="alert" hidden></p>
@@ -34,5 +36,6 @@
         <p class="portail-popin-texte" data-portail--etapes-target="popinTexte"></p>
         <p class="portail-bulle-etat" data-portail--etapes-target="popinDetail"></p>
         <button type="button" class="nv-bouton nv-bouton--principal nv-bouton--large" data-portail--etapes-target="popinAction" data-action="portail--etapes#jouer">Jouer</button>
+        <button type="button" class="nv-bouton nv-bouton--large" data-portail--etapes-target="popinNouvelle" data-action="portail--etapes#nouvellePartie" hidden>Nouvelle partie</button>
     </div>
 </dialog>

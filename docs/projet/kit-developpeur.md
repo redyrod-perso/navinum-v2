@@ -171,6 +171,18 @@ que la page garde la partie ouverte : ne fermez pas ce canal pendant le jeu, sin
 partie » pendant le jeu** (`partie.quitter()`, retour à l'écran de choix) et pas seulement à l'écran de fin : sinon le
 joueur ne peut plus créer ni inviter tant que la partie se reprend.
 
+**« Reprendre » ou « Nouvelle partie »** (#540, librairie 0.75.0) : `partie.reprendre()` ne revient **en silence** que
+si la page a été quittée depuis peu (rechargement, retour arrière : délai d'inactivité `x-navinum.retour.inactivite`,
+15 s par défaut, depuis le départ ou la dernière activité notée). Au-delà, il renvoie null et garde la partie : les
+écrans communs affichent l'écran **`reprise`** (« Une partie t'attend » : « Reprendre » / « Nouvelle partie ») au lieu
+du choix. « Reprendre » y revient (`partie.reprendre({ forcer: true })`) ; « Nouvelle partie » la quitte proprement
+(`partie.abandonnerReprise()`) et montre le choix. Rien à écrire dans le jeu : le schéma ci-dessus suffit (afficher
+l'entrée quand `reprendre()` rend null). Un jeu qui reprend sans passer par l'entrée (mission solo, par exemple) règle
+`"retour": { "delai": 900, "inactivite": 900 }` pour rester silencieux pendant tout le délai ; `inactivite: 0` : jamais
+en silence. Le bouton « Nouvelle partie » de la bulle du portail (étape en cours) ouvre le jeu avec `?nvnouvelle=1` :
+`reprendre()` quitte alors la partie gardée et rend null ; `api.multijoueur.nouvellePartieDemandee()` le dit au jeu
+(pour sa propre mémoire, s'il en a une).
+
 **Places** (manifeste, à la racine du `configSchema`) : `"x-navinum": { "joueurs": { "min": 2, "max": 6, "seul": true } }`.
 `max` : places de la partie, que le champ `joueursMax` de la configuration de l'étape peut réduire (jamais augmenter) ;
 `min` : joueurs nécessaires pour lancer (1 par défaut ; le serveur refuse sinon : `JOUEURS_INSUFFISANTS`) ; `seul` : le
@@ -203,8 +215,9 @@ voir son README).
 Autres options d'`entree()` : `nom` (sinon le pseudo du joueur), `jeu` (sinon le `libelle` du manifeste), `seul` (forcer
 l'affichage de « Jouer seul »), `creer` (options de `partie.creer`), `adresse`, `interactif` (sinon l'`id` du
 manifeste). Pour un rendu propre au jeu, `entree.modele()` et `entree.onChange(modele => …)` donnent l'écran
-(`choix`, `rejoindre`, `salle`, `inviter`, `invitation`) et ses données, et les actions sont des méthodes (`creer`,
-`choisirRejoindre`, `saisir`, `rejoindre`, `partager`, `copier`, `lancer`, `quitter`, `jouerSeul`, `retour` ;
+(`reprise`, `choix`, `rejoindre`, `salle`, `inviter`, `invitation`) et ses données, et les actions sont des méthodes
+(`reprendre`, `nouvellePartie`, `creer`, `choisirRejoindre`, `saisir`, `rejoindre`, `partager`, `copier`, `lancer`,
+`quitter`, `jouerSeul`, `retour` ;
 invitations : `ouvrirInviter`, `basculer`, `chercher`, `choisir`, `retirerChoix`, `envoyerInvitations`,
 `fermerInviter`, `voirInvitation`, `accepterInvitation`, `refuserInvitation`, `plusDisponible`, `fermerInvitation`).
 Sans les écrans communs : `partie.inviter(cles)` (clés de `api.presence.visibles({ interactif })`),
@@ -1245,7 +1258,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   configuration de l'étape réduit `max` ; voir « Entrée en partie à plusieurs »).
 - **Retour après un rechargement** (`partie.reprendre()`, #276) : à la racine du `configSchema`,
   `"x-navinum": { "retour": { "delai": 120 } }` (secondes pendant lesquelles un joueur parti garde sa place dans une
-  partie en cours ; 120 par défaut, 900 au plus, 0 : pas de retour).
+  partie en cours ; 120 par défaut, 900 au plus, 0 : pas de retour). `"inactivite": 15` (#540, secondes) : au-delà,
+  le retour n'est plus silencieux, l'entrée propose « Reprendre » / « Nouvelle partie » (15 par défaut, 0 : toujours).
 - **Messages vocaux** (`api.voix`, #265) : à la racine du `configSchema`, `"x-navinum": { "vocal": false }` (aucun
   message) ou `{ "vocal": { "duree": 15 } }` (s ; 20 par défaut, 30 au plus).
 - **Bot du joueur seul** (`partie.bots()`, #332) : à la racine du `configSchema`, `"x-navinum": { "bot": { "mode":
