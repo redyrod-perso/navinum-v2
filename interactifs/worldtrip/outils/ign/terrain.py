@@ -14,7 +14,9 @@ Appelé aussi par outils/blender/marseille.py (même relief que le modèle). San
   et des charrettes, cercles des réverbères, bornes, tonneaux et poteaux des plaques de rue ; halles de Noailles :
   cercles des piliers, polygones des étals), et le bord des quais (#514, `obstacles_quais()` : une bande fine le long
   de chaque mur du bassin portuaire, car le relief au pas de 10 m ne suit pas le mur). Un obstacle va au quartier qui
-  contient son centre (comme le décor).
+  contient son centre (comme le décor). Hauteurs (#523) : celles d'une boîte ou d'un cercle se comptent depuis le sol
+  (le jeu les pose sur le relief) ; le haut d'un polygone est absolu (celui d'un étal des halles reçoit le sol à son
+  centre).
 
 Format (petit-boutiste), lu par `lireTerrain()` de src/logique/terrain.js :
 
@@ -173,12 +175,24 @@ def obstacles_quais(donnees):
     return res
 
 
-def obstacles_marche():
+def obstacles_marche(donnees):
+    """(centre, obstacle) du marché et du mobilier (marche.json, hauteurs comptées depuis le sol). Boîtes et cercles
+    gardent leur bas (0) : le jeu les pose sur le relief (src/logique/camera.js obstaclesPourCamera()). Un polygone
+    n'a dans le format que son haut, absolu (-1000 m en bas, comme un bâtiment) : celui d'un étal des halles est
+    relevé du sol à son centre (#523), sinon il restait sous le relief de Noailles pour la caméra."""
     chemin = os.path.join(ICI, 'marche.json')
     if not os.path.exists(chemin):
         return []
     with open(chemin) as f:
-        return [(((o['min'][0] + o['max'][0]) / 2, (o['min'][2] + o['max'][2]) / 2), o) for o in json.load(f)]
+        marche = json.load(f)
+    res = []
+    for o in marche:
+        centre = ((o['min'][0] + o['max'][0]) / 2, (o['min'][2] + o['max'][2]) / 2)
+        if 'polygone' in o:
+            sol = sol_marche(altitude(donnees['relief'], *centre))
+            o = dict(o, min=[o['min'][0], -1000, o['min'][2]], max=[o['max'][0], round(sol + o['max'][1], 1), o['max'][2]])
+        res.append((centre, o))
+    return res
 
 
 def dm(v):
@@ -211,7 +225,7 @@ def encoder(relief, obstacles):
 def terrains(donnees, quartiers):
     """{ id du quartier : (relief, obstacles) }."""
     relief = donnees['relief']
-    tous = obstacles_batiments(donnees) + obstacles_quais(donnees) + obstacles_marche()
+    tous = obstacles_batiments(donnees) + obstacles_quais(donnees) + obstacles_marche(donnees)
     res = {}
     for q in quartiers:
         obstacles = [o for centre, o in tous if quartier_de(quartiers, *centre) == q['id']]
@@ -235,7 +249,7 @@ def fixture(donnees):
     """Petit extrait autour du quai des Belges (bâtiments, bord de l'eau, étals, réverbères) : binaire et JSON de l'essai."""
     fenetre = (-60, -60, 40, 40)
     relief = sous_relief(donnees['relief'], fenetre)
-    obstacles = [o for centre, o in obstacles_batiments(donnees) + obstacles_quais(donnees) + obstacles_marche()
+    obstacles = [o for centre, o in obstacles_batiments(donnees) + obstacles_quais(donnees) + obstacles_marche(donnees)
                  if fenetre[0] <= centre[0] <= fenetre[2] and fenetre[1] <= centre[1] <= fenetre[3]]
     base = os.path.join(JEU, 'tests', 'fixtures', 'terrain-essai')
     with open(base + '.bin', 'wb') as f:

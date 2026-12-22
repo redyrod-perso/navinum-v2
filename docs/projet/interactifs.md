@@ -1469,6 +1469,10 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   attend à ce quai (attente mise à jour). Au toucher : « Embarquement… » (bouton désactivé), puis « Vous êtes à bord ·
   départ dans N s », ou la raison du refus (parti, complet) dans la bulle, ou « Réessayer » après un échec d'écriture
   (`bulleFerry()`, `tests/ferry-invitation.test.js`). Manifeste 0.41.1. **Socle : rien.**
+- **Caméra et obstacles posés (#523)** : les étals, piliers, réverbères… (hauteurs comptées depuis le sol) sont mis à
+  l'altitude du relief pour la caméra (`obstaclesPourCamera()`), qui ne les traverse plus ; étals des halles écrits avec
+  un haut absolu dans le terrain Q1 (`outils/ign/terrain.py`, à publier au déploiement). Manifeste 0.41.2. **Socle :
+  rien.**
 
 ### Emplacement des interactifs (#116)
 

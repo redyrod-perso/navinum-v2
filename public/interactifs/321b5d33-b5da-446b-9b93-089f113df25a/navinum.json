@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.41.1",
+  "version": "0.41.2",
   "editeur": "Navinum",
   "description": "Voyage éducatif en 3D : le joueur visite une à trois destinations (Marseille vers 1880 par défaut, un marché méditerranéen, un village côtier…), parle aux habitants, ramasse des objets, remplit son carnet de voyage (objets, missions, pages des monuments découverts) et accomplit les missions que lui confient les personnages (quiz, dialogues, objets à rapporter, jugés par le serveur), au clavier et à la souris ou au doigt. Destinations, personnages, objets et missions se règlent dans l'admin.",
   "source_type": "html5",
@@ -179,9 +179,9 @@
           "sha256": "309d2058c333eae76bf601f67ecf109633730d47889d3765025b7e39ecb96582"
         },
         "terrains/marseille-q1.bin": {
-          "fichier": "marseille-q1-70b2eb20.bin",
+          "fichier": "marseille-q1-a56aca2e.bin",
           "taille": 147123,
-          "sha256": "70b2eb200a61787d1d52fe8c9300104fca74f9f84fdb0e9a55e458134e433a6b"
+          "sha256": "a56aca2e085dc79ebd5c684ce038209a92502581ded6abf5fcdace10640ec1b0"
         },
         "terrains/marseille-q2.bin": {
           "fichier": "marseille-q2-cca58a35.bin",
