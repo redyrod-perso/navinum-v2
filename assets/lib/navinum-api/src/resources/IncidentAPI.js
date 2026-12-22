@@ -14,7 +14,7 @@ export class IncidentAPI {
      * Envoie un lot d'incidents. Requête directe, sans nouvelle tentative et sans `api.onError` : un envoi refusé
      * ne crée jamais d'incident (pas de boucle).
      *
-     * @param {Object} lot - `{ incidents: [ … ], perdus?, contexte }` (forme : {@link Incidents})
+     * @param {Object} lot - `{ incidents, perdus, contexte }`, forme décrite par {@link Incidents}
      * @param {Object} options
      * @param {string} options.visiteurToken - Jeton visiteur du joueur
      * @param {boolean} [options.keepalive=false] - Page cachée ou quittée : la requête part même si la page disparaît
