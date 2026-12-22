@@ -181,6 +181,23 @@ export function rappelPendantTraversee(rappel, enCours) {
     return rappel;
 }
 
+/**
+ * Bulle de la traversée repliable (#539) : `etat` = ce que reçoit l'écran (ecranExploration().traversee() : { texte,
+ * passer, bouton, role, reste }, ou null) ; `replie` = le joueur a touché « Continuer » pendant cette traversée.
+ * Rend { continuer, replie, rappel } :
+ * - `continuer` : le bouton « Continuer » est proposé, à bord seulement (traversée seul, sans `role`, ou passager à
+ *   plusieurs, même sans « Partir » ni « Passer ») ; ni l'invitation à monter, ni un refus, ni « Embarquement… » ;
+ * - `replie` : la bulle est repliée (il faut `continuer`) : un état qui ne se replie pas, ou la fin de la traversée
+ *   (`etat` null), la rouvre, si bien que la traversée suivante commence dépliée ;
+ * - `rappel` : texte du rappel discret de la bulle repliée (« 18 s », « Départ 8 s » à quai), null si dépliée.
+ */
+export function bulleTraversee(etat, replie) {
+    const continuer = Boolean(etat) && (!etat.role || etat.role === 'passager');
+    if (!continuer || !replie) return { continuer, replie: false, rappel: null };
+    const secondes = Number.isFinite(etat.reste) ? `${etat.reste} s` : 'Ferry';
+    return { continuer, replie: true, rappel: etat.bouton === 'Partir' ? `Départ ${secondes}` : secondes };
+}
+
 /* ------------------------------------------------------------------------------------------------------------
  * Ferry-boat à plusieurs (#527) : un seul bateau pour l'équipe, décrit dans l'état partagé du voyage (`ferry`)
  * ---------------------------------------------------------------------------------------------------------- */
@@ -280,9 +297,10 @@ export const finDeTraversee = (tr) => ({ bateau: { x: tr.a.x, z: tr.a.z }, lieu:
 
 /**
  * Panneau de la traversée commune pour `moi` à l'instant `maintenant` (#527), ou null (rien à montrer) :
- * { role, texte, bouton, action }. `role` : 'passager' (à bord : départ dans N s, puis en route) ou 'invite' (à quai,
- * à PORTEE_INVITATION m du passeur, le bateau attend : « Monter à bord ») ; `action` : 'partir' et 'passer' pour le
- * lanceur seul, 'monter' pour l'invité, null sinon (pas de bouton).
+ * { role, texte, bouton, action, reste }. `role` : 'passager' (à bord : départ dans N s, puis en route) ou 'invite'
+ * (à quai, à PORTEE_INVITATION m du passeur, le bateau attend : « Monter à bord ») ; `action` : 'partir' et 'passer'
+ * pour le lanceur seul, 'monter' pour l'invité, null sinon (pas de bouton) ; `reste` (passager, #539) : secondes avant
+ * le départ (à quai) ou l'arrivée.
  */
 export function vueFerry(fc, { ferry, moi, maintenant, position = null }) {
     const phase = phaseFerry(fc, maintenant);
@@ -298,6 +316,7 @@ export function vueFerry(fc, { ferry, moi, maintenant, position = null }) {
                 texte: `Vous êtes à bord · départ dans ${reste} s vers ${vers.nom}${autres ? ` · ${autres + 1} passagers` : ''}`,
                 bouton: 'Partir',
                 action: lanceur ? 'partir' : null,
+                reste,
             };
         }
         return {
@@ -305,6 +324,7 @@ export function vueFerry(fc, { ferry, moi, maintenant, position = null }) {
             texte: `En route vers ${vers.nom} · ${reste} s${lanceur ? '' : ` · ${fc.par} peut passer la traversée`}`,
             bouton: 'Passer la traversée',
             action: lanceur ? 'passer' : null,
+            reste,
         };
     }
     const quai = ferry.embarcaderes.find((e) => e.id === fc.depuis);

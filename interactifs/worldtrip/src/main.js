@@ -765,7 +765,7 @@ function miseAJourInterface() {
     const { etat } = jeu.monde;
     if (enGroupe()) suivreLeFerry();
     const secondes = jeu.monde.traversee;
-    if (secondes != null && !jeu.ferryCommun) jeu.ecran.traversee({ texte: texteTraversee(jeu.traversee, secondes), passer: () => jeu.monde.passerTraversee() });
+    if (secondes != null && !jeu.ferryCommun) jeu.ecran.traversee({ texte: texteTraversee(jeu.traversee, secondes), reste: resteTraversee(jeu.traversee, secondes), passer: () => jeu.monde.passerTraversee() });
     // Quartiers fermés (#488) : une mission réussie en ouvre (obstacles et barrières), bulle à l'approche d'une entrée
     const q = quartiersIci();
     if (q.fermes !== jeu.fermesPoses) {
@@ -1290,7 +1290,7 @@ function embarquer(ferry, depuis, commun = null) {
         annoncer(`Vous montez à bord du ${ferry.nom.replace(/^le /i, '')}, vers ${tr.arrivee.nom}.`);
         return;
     }
-    jeu.ecran.traversee({ texte: texteTraversee(tr, 0), passer: () => jeu.monde.passerTraversee() });
+    jeu.ecran.traversee({ texte: texteTraversee(tr, 0), reste: tr.duree, passer: () => jeu.monde.passerTraversee() });
     annoncer(`${ferry.nom} part vers ${tr.arrivee.nom}, environ ${tr.duree} secondes. ${etatLocal.mobile ? 'Bouton' : 'E ou bouton'} Passer la traversée.`);
     jeu.ecran.boutonPasser.focus({ preventScroll: true });
 }
