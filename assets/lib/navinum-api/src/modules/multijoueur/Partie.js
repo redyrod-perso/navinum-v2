@@ -1444,8 +1444,8 @@ export class Partie {
         const journal = this.api.tempsReel.journal;
         const relire = (cause = 'connexion') => {
             const lectures = [];
-            // Réseau lent (#507) : la réponse peut arriver après un état plus récent reçu par le flux (une différence
-            // trouvée pendant la relecture) ; elle est alors périmée et ne doit pas l'écraser. Le flux étant ouvert
+            // Réseau lent (#507) : la réponse peut arriver après un état plus récent reçu par le flux (un point marqué
+            // pendant la relecture) ; elle est alors périmée et ne doit pas l'écraser. Le flux étant ouvert
             // quand la relecture part, tout ce qu'elle aurait apporté de plus arrive aussi par lui.
             const recusAvant = this.etatsRecus;
             lectures.push(this.api.sessions.get(groupe, this.joueur())
