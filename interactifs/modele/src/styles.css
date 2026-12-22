@@ -1,5 +1,6 @@
 /* Styles propres au jeu : uniquement des variables --nv-* du thème Navinum (marque blanche, aucune couleur en dur). */
-.en-page { padding-block: var(--nv-esp-5) var(--nv-esp-6); }
+/* Les coins Navinum (#427) flottent en haut de l'écran : la page commence sous leur bande (#538) */
+.en-page { --en-bande: calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge)); padding-block: calc(var(--en-bande) + env(safe-area-inset-top)) var(--nv-esp-6); }
 .en-question { font-size: var(--nv-taille-titre-3); font-weight: var(--nv-graisse-forte); }
 .en-regles { margin-block: var(--nv-esp-3); }
 
@@ -7,12 +8,13 @@
    - la page tient dans l'écran pendant la partie : on retire le secondaire plutôt que de rapetisser le texte ; une
      hauteur pleine page s'écrit en 100dvh (pas 100vh), sans oublier la place du bandeau ;
    - zones de toucher d'au moins 44 px ; encoches : env(safe-area-inset-*) ;
-   - le bandeau Navinum réserve lui-même sa place sur body (colonne à droite en paysage) : ne rien fixer en dur. */
+   - les coins Navinum ne réservent aucune place : la page laisse libre leur bande en haut (portrait, ordinateur) ou
+     sur les côtés (paysage : portail et plein écran en colonne à gauche, avatar à droite), avec --nv-coins-*. */
 .en-page .nv-bouton, .en-page .nv-saisie { min-height: 44px; }
 
 /* Téléphone en portrait */
 @media (max-width: 480px) {
-    .en-page { padding-block: var(--nv-esp-3) var(--nv-esp-4); }
+    .en-page { padding-bottom: var(--nv-esp-4); }
     .en-page > h1 { font-size: var(--nv-taille-titre-2); }
 }
 
@@ -20,7 +22,7 @@
 @media (orientation: landscape) and (max-height: 500px) {
     .en-page {
         padding-block: var(--nv-esp-2);
-        padding-inline: max(var(--nv-esp-3), env(safe-area-inset-left));
+        padding-inline: calc(var(--en-bande) + env(safe-area-inset-left)) calc(var(--en-bande) + env(safe-area-inset-right));
     }
     .en-page > h1 { font-size: var(--nv-taille-titre-3); margin: 0 0 var(--nv-esp-2); }
     .en-page .nv-panneau { width: 100%; box-sizing: border-box; padding: var(--nv-esp-3); }

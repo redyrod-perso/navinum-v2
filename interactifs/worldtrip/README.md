@@ -1027,8 +1027,9 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
 - **Boutons du jeu** (« Lou », « Autour de moi », « Carnet », « Menu ») : icône + libellé sur ordinateur, **icône
   seule sur téléphone** (44 px ; le libellé reste le nom accessible et l'infobulle). Icônes : `src/affichage/icones.js`.
 - **Formats** : téléphone en portrait, capsule entre les coins Navinum, mission sur toute la largeur dessous, boutons
-  en colonne sous l'avatar ; téléphone en paysage, une seule ligne (mission, capsule, boutons) et la **colonne des
-  coins Navinum (portail, plein écran) passe à droite**, sous l'avatar (les boutons de zoom à sa gauche) ; ordinateur,
+  en colonne sous l'avatar ; téléphone en paysage, une seule ligne (mission, capsule, boutons) entre la **colonne des
+  coins Navinum (portail, plein écran), restée en haut à gauche** comme dans tous les jeux (#538), et l'avatar ; les
+  boutons de zoom au bord droit, au-dessus du joystick ; ordinateur,
   capsule et boutons libellés en haut, mission sous la capsule, **mini-carte en bas à gauche** comme sur téléphone (le
   rappel des touches passe à sa droite).
 - Rien de propre à Marseille : le titre vient de la configuration du voyage, les compteurs du voyage joué.
@@ -1572,3 +1573,11 @@ téléphone, mais le bouton ne réagissait pas.
 - **Tests** (`tests/ferry-invitation.test.js`) : pas d'invitation sous un panneau, « Embarquement… » désactivé,
   « Vous êtes à bord », refus affichés et effacés, « Réessayer » après un échec, ligne du passeur mise à jour.
   Manifeste **0.41.1**. Socle et librairie : rien.
+
+## Téléphone en paysage : coins Navinum en haut à gauche pendant le jeu (#538)
+
+Recette du porteur : sur téléphone couché, le portail et le plein écran restent **en haut à gauche, l'un sous
+l'autre**, comme dans tous les jeux (règle commune du thème), au lieu de passer à droite sous l'avatar pendant
+l'exploration (#513). Le HUD tient sur une ligne entre cette colonne et l'avatar ; les **boutons de zoom + et −**
+reviennent au bord droit, à mi-hauteur, au-dessus du joystick (vérifié en 812 × 375 et 640 × 360). La mini-carte, en
+bas à gauche, reste sous la colonne des coins. Manifeste **0.41.2**. Socle et librairie : rien.
