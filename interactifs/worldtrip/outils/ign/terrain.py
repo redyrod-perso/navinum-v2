@@ -18,7 +18,7 @@ Appelé aussi par outils/blender/marseille.py (même relief que le modèle). San
 
 Format (petit-boutiste), lu par `lireTerrain()` de src/logique/terrain.js :
 
-    'WTT1'  u16 version (1)  u16 0
+    'WTT1'  u16 version (1)  u16 sol minimal de la terre en dm (#522, SOL_MIN ; 0 : aucun)
     f64 x0  f64 z0  f64 pas  u16 nx  u16 nz  i16[nx × nz] altitudes en dm (lignes de z croissant)
     u32 nombre d'obstacles, puis pour chacun un octet de sorte :
       1 polygone : u16 n  i16 haut (dm)  n × (i16 x, i16 z) en dm      → min [x, -1000, z], max [x, haut, z]
@@ -115,6 +115,7 @@ def sous_relief(relief, fenetre):
         'x0': relief['x0'] + i0 * pas, 'z0': relief['z0'] + j0 * pas, 'pas': pas,
         'nx': i1 - i0 + 1, 'nz': j1 - j0 + 1,
         'altitudes': [sol_marche(a[j * nx + i]) for j in range(j0, j1 + 1) for i in range(i0, i1 + 1)],
+        'solMin': SOL_MIN,  # le jeu ne pose jamais le personnage plus bas que le sol affiché (#522, bord des quais)
     }
 
 
@@ -191,7 +192,7 @@ def dm(v):
 
 def encoder(relief, obstacles):
     """Octets du terrain (format en tête du fichier)."""
-    morceaux = [b'WTT1', struct.pack('<HH', VERSION, 0),
+    morceaux = [b'WTT1', struct.pack('<HH', VERSION, dm(relief.get('solMin', 0))),
                 struct.pack('<dddHH', relief['x0'], relief['z0'], relief['pas'], relief['nx'], relief['nz']),
                 struct.pack(f'<{len(relief["altitudes"])}h', *(dm(a) for a in relief['altitudes'])),
                 struct.pack('<I', len(obstacles))]

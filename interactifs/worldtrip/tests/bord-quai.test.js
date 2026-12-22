@@ -179,3 +179,22 @@ test('bord du quai : le relief seul laissait marcher dans l\'eau (garde-fou du c
     }
     assert.ok(mouilles > 0, 'le relief suit le mur : les bandes du quai ne seraient plus utiles');
 });
+
+test('bord du quai (terrains générés) : le joueur debout près du bord a les pieds sur le sol affiché, pas dessous (#522)', { skip: absent }, () => {
+    // Le modèle dessine la terre à 1,2 m au moins (SOL_MIN d'outils/ign/terrain.py) jusqu'au mur du quai ; le relief
+    // marché, au pas de 10 m, interpolait entre la terre et la mer et enfonçait le personnage (jambes coupées)
+    const enfonces = [];
+    let essais = 0;
+    for (const b of bordsDuQuai(terrains.relief, zone)) {
+        for (const d of [0.6, 1, 2, 3, 5, 8]) {
+            const x = b.milieu.x + b.terre.x * d;
+            const z = b.milieu.z + b.terre.z * d;
+            if (dansPolygone(x, z, bassin) || !libre(x, z, RAYON, obstacles)) continue;
+            essais++;
+            const h = hauteurSol(terrains.relief, x, z);
+            if (h < 1.2 - 1e-9) enfonces.push(`${x.toFixed(1)}, ${z.toFixed(1)} : ${h.toFixed(2)} m`);
+        }
+    }
+    assert.ok(essais > 500, `${essais} points au bord du quai`);
+    assert.deepEqual(enfonces, [], `${enfonces.length} points sous le sol affiché : ${enfonces.slice(0, 8).join(' ; ')}`);
+});
