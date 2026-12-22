@@ -79,6 +79,16 @@ les réutilise alors et ne les retire jamais. `--dry-run` montre la liste avant 
 - **Partage** : un interactif (désigné par son manifeste) ou une typologie qui existe déjà est utilisé tel quel, et
   n'est jamais retiré. S'il n'existe pas, le jeu le crée (et le retirera).
 - **Conflits refusés** : une médaille ou un organisateur du même nom qui n'appartient pas au jeu bloque le chargement.
+- **Manifeste à jour** (#483) : si l'interactif en base est dans une version plus ancienne que le manifeste que le jeu
+  désigne (`public/interactifs/<id>/navinum.json`), le chargement est refusé, aussi en `--dry-run`, avec la commande à
+  lancer d'abord : `bin/console app:interactif:import public/interactifs/<id>/navinum.json`. Sinon la configuration
+  serait validée avec l'ancien schéma. Le jeu n'importe jamais lui-même un interactif partagé. `bin/deployer` importe
+  les manifestes modifiés avant les jeux ; dans PHPUnit, `$this->chargerJeu()` réimporte d'abord les manifestes plus
+  récents que la base de test (`manifestesAJour()`).
+- **Champs inconnus refusés** (#483) : une configuration (`config` d'un placement, `configuration` d'un interactif) qui
+  contient un champ que le schéma de l'interactif ne déclare pas est refusée, avec le chemin du champ (ex.
+  `themes[0].couleur`) : faute de frappe, ou manifeste en base à réimporter. Un objet laissé libre par le schéma
+  (`additionalProperties`, `patternProperties`, `oneOf`…) n'est pas contrôlé (`ConfigSchema::champsInconnus()`).
 - **Médailles d'un jeu** (#169) : celles que déclare le manifeste d'un interactif sont créées par l'import du manifeste
   (suivies par le jeu qui crée l'interactif, et retirées avec lui) ; un jeu de données ne les redéclare pas (chargement
   refusé). Il peut en revanche ajouter des médailles propres au musée (ex. « Fidèle »).
