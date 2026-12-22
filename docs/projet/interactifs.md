@@ -476,9 +476,12 @@ Lecture :
   le départ du joueur, et le serveur refusait ensuite d'entrer dans une partie lancée (`PARTIE_EN_COURS`).
 - **Départ « pour revenir »** : la librairie envoie `leave` avec `revenir: true` à la fermeture de la page (`pagehide`).
   Dans une partie **en cours** (`playing`), le joueur n'est pas retiré : `players[i].parti` = date du départ (secondes),
-  publié `parti: true` ; son rang (donc son avatar), son libellé et son score restent. Lobby, partie finie, délai 0 ou
-  départ volontaire (`partie.quitter()`, sans `revenir`) : retiré comme avant. L'hôte qui part passe la main au premier
-  joueur présent (s'il n'en reste aucun, le premier qui revient la reprend).
+  publié `parti: true` ; son rang (donc son avatar), son libellé et son score restent. **Lobby** (#480) : de même si le
+  joueur est le **dernier présent** (le créateur seul qui recharge retrouve sa salle d'attente et son code, au lieu de
+  `SESSION_INTROUVABLE`) ; s'il reste d'autres joueurs présents, il est retiré (le groupe continue sans lui). Partie
+  finie, délai 0 ou départ volontaire (`partie.quitter()`, sans `revenir`) : retiré comme avant. L'hôte qui part passe
+  la main au premier joueur présent (s'il n'en reste aucun, le premier qui revient ou **arrive** dans le lobby la
+  reprend). Un lobby dont l'hôte est parti n'est plus listé dans les parties ouvertes (#498) tant qu'il n'est pas revenu.
 - **Retour** (`App\Partie\Retour`) : `join` (nom ou code) d'une partie en cours par **le même visiteur** (jeton) rend sa
   place au joueur présent ou parti depuis moins du délai ; il garde son ancien libellé. Tout autre visiteur, ou le
   joueur après le délai : 409 `PARTIE_EN_COURS`. `reprendre: true` dans le corps : revenir seulement (partie finie ou
@@ -487,7 +490,7 @@ Lecture :
   900 = abandon d'une partie), fixé à l'ouverture du lobby dans `session.retour.delai` (connu des joueurs).
 - **Léger pour le serveur** : le délai est comparé à la date de départ à chaque demande. Une partie dont tous les
   joueurs sont partis reste fermée aux nouveaux venus pendant le délai, puis est abandonnée (`isOver()` : personne de
-  présent ni de revenable). Les joueurs partis ne bloquent pas la fin d'une épreuve (« chacun a tout réglé »,
+  présent ni de revenable ; de même pour un lobby, #480 : le suivant qui arrive ouvre un nouveau lobby). Les joueurs partis ne bloquent pas la fin d'une épreuve (« chacun a tout réglé »,
   `Deroulement::enJeu()`).
 - **Parties abandonnées closes** (#532, `App\Partie\Abandons`, tâche `app:parties:abandons` toutes les 60 s dans
   `src/Schedule.php`) : `pagehide` manque souvent sur téléphone, le départ n'arrive alors jamais. La tâche relit la

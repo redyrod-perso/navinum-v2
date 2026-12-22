@@ -2576,6 +2576,42 @@ function serveurRetour() {
     return { etat, routes, code, id };
 }
 
+test('entrée en partie (#480) : le créateur qui recharge sa page retrouve sa salle d’attente par entree.demarrer()', async () => {
+    const fenetre = fenetreSimulee();
+    global.window = fenetre;
+    try {
+        const { etat, routes, code } = serveurRetour();
+        const stockage = memoryStorage();
+        const api = connecter(makeApi(routes, { storage: stockage }), 'Léa');
+        const entree = api.multijoueur.entree(api.multijoueur.partie({ interactif: 'i-7' }), { adresse: 'https://jeux.test/i/' });
+        await entree.creer();
+        assert.equal(entree.modele().ecran, 'salle');
+        fenetre.declencher('pagehide'); // rechargement : départ « pour revenir », salle gardée sur l'appareil
+        await flush();
+        entree.detruire();
+
+        // Nouvelle page, sans lien partagé : retour dans la salle d'attente, même code, toujours créatrice
+        global.window = fenetreSimulee();
+        const api2 = connecter(makeApi(routes, { storage: stockage }), 'Léa');
+        const entree2 = api2.multijoueur.entree(api2.multijoueur.partie({ interactif: 'i-7' }), { adresse: 'https://jeux.test/i/' });
+        assert.equal(await entree2.demarrer(), true);
+        assert.deepEqual(etat.retours.at(-1), { playerName: 'Léa', interactif: 'i-7', reprendre: true });
+        const m = entree2.modele();
+        assert.deepEqual([m.ecran, m.code, m.createur], ['salle', code, true]);
+        entree2.detruire();
+
+        // Salle disparue entre-temps : rien à reprendre, l'accueil reste proposé (et la reprise est effacée)
+        etat.refus = 'SESSION_INTROUVABLE';
+        const api3 = connecter(makeApi(routes, { storage: stockage }), 'Léa');
+        const entree3 = api3.multijoueur.entree(api3.multijoueur.partie({ interactif: 'i-7' }), { adresse: 'https://jeux.test/i/' });
+        assert.equal(await entree3.demarrer(), false);
+        assert.equal(entree3.modele().ecran, 'choix');
+        entree3.detruire();
+    } finally {
+        delete global.window;
+    }
+});
+
 test('multijoueur (#276) : page rechargée en pleine partie, le joueur reprend sa place (rang, libellé) ; quitter() efface tout', async () => {
     const fenetre = fenetreSimulee();
     global.window = fenetre;

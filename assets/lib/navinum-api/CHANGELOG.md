@@ -7,6 +7,14 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.74.1] - 2026-12-22
+
+### Fixed
+- **Salle d'attente retrouvée après un rechargement** (#480) : le créateur seul dans son lobby qui recharge la page
+  y revient, avec le même code, au lieu de `SESSION_INTROUVABLE` (le serveur garde sa place pendant le délai de
+  retour). `entree.demarrer()` appelle désormais `partie.reprendre()` avant d'entrer par le lien partagé : tous les
+  jeux qui utilisent les écrans communs en profitent ; un appel explicite à `reprendre()` avant reste sans effet.
+
 ## [0.74.0] - 2026-12-20
 
 ### Added
