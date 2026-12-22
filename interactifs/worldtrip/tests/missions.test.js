@@ -209,7 +209,7 @@ test('schéma : missions et étapes ; solution, indices et explication secrets, 
     const { configSchema } = manifeste;
     const { ressources, ...xNavinum } = configSchema['x-navinum']; // ressources lourdes : tests/terrain.test.js
     assert.ok(ressources);
-    assert.deepEqual(xNavinum, { joueurs: { min: 1, max: 8, seul: true }, retour: { delai: 900 }, partie: { enchainement: true }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }, { id: 'compagnon', titre: 'Compagnon', champs: ['compagnon'] }] } });
+    assert.deepEqual(xNavinum, { joueurs: { min: 1, max: 8, seul: true }, retour: { delai: 900, inactivite: 900 }, partie: { enchainement: true }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }, { id: 'compagnon', titre: 'Compagnon', champs: ['compagnon'] }] } });
     const missions = configSchema.properties.destinations.items.properties.missions;
     assert.equal(missions.maxItems, 4, "4 missions pour Marseille vers 1880 (#493)");
     const etapeSchema = missions.items.properties.etapes.items;

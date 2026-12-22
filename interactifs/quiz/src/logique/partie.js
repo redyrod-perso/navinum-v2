@@ -56,6 +56,16 @@ export function etatReponse(index, { repondu, choisie, bonne }) {
 export const apresVerdict = (index, total) => (index < total - 1 ? 'suivante' : 'fin');
 
 /**
+ * Question où reprend un joueur revenu dans la partie après un rechargement (#505) : chaque question reçoit une seule
+ * réponse, juste (+1 au score) ou fausse ou hors délai (+1 aux erreurs), dans l'ordre ; le serveur garde les deux.
+ * Rend le rang de la première question sans réponse, ou `total` si le joueur a répondu à toutes.
+ */
+export function questionDeReprise(joueur, total) {
+    const repondues = Math.max(0, Number(joueur?.score) || 0) + Math.max(0, Number(joueur?.erreurs) || 0);
+    return Math.min(repondues, Math.max(0, total));
+}
+
+/**
  * Annonce aux lecteurs d'écran après le verdict : juste, faux (avec la bonne réponse si le serveur l'a révélée), ou
  * temps écoulé ; puis l'anecdote éventuelle.
  */

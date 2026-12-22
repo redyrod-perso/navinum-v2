@@ -39,7 +39,8 @@
   prod », `<domaine>` ou `<serveur>`. L'historique git garde les anciennes valeurs (pas de réécriture : force-push
   interdit).
 - Un seul `Caddyfile` (worker FrankenPHP + Mercure + Vulcain), paramétré par variables d'environnement.
-  Site principal : `X-Frame-Options: SAMEORIGIN`, `nosniff`, `Referrer-Policy` ; corps des requêtes `/api/*` limité à
+  Site principal : `X-Frame-Options: SAMEORIGIN` (sauf `/profil/jeu`, encadrable par le sous-domaine des interactifs
+  seulement, #542, voir `portail.md`), `nosniff`, `Referrer-Policy` ; corps des requêtes `/api/*` limité à
   1 Mo (413 au-delà). **Compression** (`encode zstd br gzip`) : la liste des types que Caddy compresse par défaut,
   recopiée dans un bloc `match` (Caddy v2.11.9, celle de l'image FrankenPHP 1.14.0), plus `model/gltf-binary` et
   `model/gltf+json` (modèles 3D des interactifs, #385) ; une ligne `header Content-Type` par type (sur une seule ligne,
@@ -152,7 +153,8 @@ conteneur de l'application et les identifiants de la base dans le sien, et ne di
    `debug:scheduler`, `app:sante:reglages` (secrets propres au serveur, #474), présence (jamais la valeur) de `APP_SECRET`, `MERCURE_JWT_SECRET`, `DATABASE_URL`,
    `MAILER_DSN`, `NAVINUM_URL`, `INTERACTIFS_URL` ; réponses HTTP du site, de `/api/horloge`, de
    `build/navinum-api.js` et de `config.js` sur le sous-domaine des interactifs, d'un interactif sur son sous-domaine
-   (200) et sur le site principal (404). Puis un **résumé** : commit en place, sauvegarde, ce qui a été fait, ce qui
+   (200) et sur le site principal (404) ; journal d'accès de l'API sans donnée sensible (`bin/check-journal-api.sh`,
+   #545). Puis un **résumé** : commit en place, sauvegarde, ce qui a été fait, ce qui
    reste à vérifier à la main (une partie au navigateur, l'admin : connexion, Santé au vert, worker « Actif »), et la
    commande de retour arrière. Une vérification en échec fait sortir le script en erreur, avec cette commande.
 
@@ -306,6 +308,12 @@ CI**. Détails, lecture du rapport et ajout d'un jeu : `tests/parties/README.md`
 - **Lire un échec** : `tests/parties/resultats/rapport-<date>.md` (un tableau par jeu, mesures hors seuil marquées
   ⚠️), puis la trace de la partie (`npx playwright show-trace`). Un échec attendu (ticket ouvert) est marqué
   `test.fail` avec son numéro.
+- **Scénarios propres à un jeu** : dans son script (`tests/parties/specs/<jeu>.spec.js`), jamais dans le socle. Ex.
+  WorldTrip, ferry-boat à deux (#547) : sur la grande scène de Marseille, A lance le bateau au passeur, B monte par
+  la bulle d'invitation en affichage téléphone (390 × 844, toucher émulé, `pointer: coarse`), aussi après avoir fermé
+  un panneau ouvert à l'arrivée de l'invitation ; « Passer » du lanceur fait descendre tout le bateau en face. Un
+  scénario qui doit amener les joueurs loin du départ peut ouvrir le jeu avec son paramètre de recette (`query` de
+  `lancerEtape`, ex. `?debug`) plutôt que de les faire marcher.
 
 ### Logs du temps réel (#425)
 
@@ -344,6 +352,73 @@ ses abonnements ; la même connexion est dans l'en-tête `X-Navinum-Connexion` d
 octets : quelques centaines de Ko par jour pour des parties de quiz ; une partie en temps réel à signaux (jusqu'à 4
 par seconde et par joueur) écrit environ 7 Mo par heure et par joueur. Les logs du hub suivent la rotation de Docker
 (réglage du démon).
+
+### Journal d'accès de l'API (#545)
+
+Pour savoir si une requête de l'API est arrivée et ce que le serveur a répondu (bug vu seulement en production, comme
+#535), FrankenPHP écrit **une ligne JSON par requête `/api`** dans `var/log/acces-api.log` du dépôt déployé (dossier
+monté depuis l'hôte ; réglé dans le `Caddyfile`, en local comme en prod). Rien pour le reste du site : pages du portail
+et de l'admin, fichiers statiques (`/build`, `/theme`, `/assets`, `/medias`), hub Mercure, sous-domaine des interactifs.
+
+```json
+{"level":"info","ts":1797901914.24,"logger":"http.log.access.journalApi","msg":"handled request","request":{"proto":"HTTP/1.1","method":"POST","host":"…","uri":"/api/session/code/…/join"},"bytes_read":33,"duration":0.0039,"size":72,"status":401}
+```
+
+Champs : `ts` (horodatage Unix, UTC), méthode, hôte, chemin, `status`, `duration` (secondes), `bytes_read` et `size`
+(tailles du corps reçu et envoyé). `level` vaut `error` pour une réponse 5xx.
+
+**Aucune donnée personnelle ni secret** : les en-têtes de la requête (`Authorization`, `Cookie`, `X-Forwarded-For`,
+`X-Navinum-Connexion`…) et de la réponse (`Set-Cookie`) sont supprimés, de même que l'adresse IP, le port,
+l'utilisateur et le TLS ; les corps ne sont jamais journalisés. Dans le chemin, les paramètres (`?…`) sont retirés,
+et deux valeurs sont remplacées par `…` : le jeton de lancement (`/api/launch/…`, toute suite de 32 caractères
+hexadécimaux ou plus) et le code d'un groupe privé (`/api/session/code/…/join`). Restent les identifiants
+techniques du chemin (groupe `sessionId`, interactif, invitation), utiles pour suivre une partie. Une nouvelle route
+qui mettrait un secret ou une donnée personnelle dans son chemin doit être masquée dans le filtre du `Caddyfile`
+(`request>uri multi_regexp`) et dans `bin/check-journal-api.sh`.
+
+**Conservation** : rotation à 10 Mo, 5 anciens fichiers gardés **7 jours** au plus (comme `temps_reel`), soit 60 Mo
+au plus ; une ligne pèse environ 300 octets.
+
+Lecture :
+
+```bash
+docker exec navinum_app tail -n 200 /app/var/log/acces-api.log                          # dernières requêtes
+docker exec navinum_app grep -F '"uri":"/api/session/' /app/var/log/acces-api.log | tail  # un chemin
+docker exec navinum_app grep -F '"level":"error"' /app/var/log/acces-api.log | tail       # réponses 5xx
+```
+
+Le fichier est en 0640 (propriétaire de FrankenPHP : root en prod) : sur l'hôte, `sudo tail var/log/acces-api.log`.
+Pour une partie, rapprocher l'heure (`ts`) des lignes de `app:temps-reel:chronologie` ci-dessus.
+
+**Contrôle** : `bin/check-journal-api.sh [site] [--conteneur <nom> | --fichier <chemin>]` (par défaut le local)
+envoie une requête `/api` munie d'`Authorization`, de `Cookie` et de paramètres, un `POST` avec corps sur le code
+d'un groupe privé, un jeton de lancement et un fichier statique, puis vérifie que les trois requêtes `/api` sont
+journalisées (les deux dernières masquées) et qu'aucun en-tête, IP, paramètre, corps, jeton, code ni fichier statique
+n'est dans les lignes de l'essai. `bin/deployer`
+le lance à chaque déploiement (étape Vérifications).
+
+### Incidents des interactifs (#546)
+
+Les erreurs vues chez les joueurs (appel à l'API refusé ou impossible, écriture de l'état partagé, hub injoignable ou
+refusé, incident signalé par un jeu) sont envoyées par la librairie (`api.incidents`) et écrites dans le **journal
+`incidents`** : `var/log/incidents-AAAA-MM-JJ.log` (dossier de l'application, sur le disque de l'hôte), une ligne
+JSON `incident` par incident groupé : `module` (`api`, `temps-reel` ou celui du jeu), `code`, `nombre`, `premiere` /
+`derniere` (UTC), `statut`, `route` et `methode` de l'appel en cause, `detail` (message court masqué), `interactif`,
+`versionInteractif`, `versionLibrairie`, `appareil` (type, système, navigateur), `visiteur` (empreinte, pas
+l'identifiant) et `connexion` (le même identifiant que dans le journal `temps_reel`). Une ligne `incidents.perdus`
+compte ce que le navigateur n'a pas pu garder et les incidents mal formés. Ni IP, ni jeton, ni pseudo.
+
+```bash
+f=var/log/incidents-$(date +%F).log
+jq -c '.context | {derniere, module, code, nombre, route, statut, interactif, appareil}' "$f" | tail -50
+jq -r '.context | [.interactif, .module, .code, .route] | @tsv' "$f" | sort | uniq -c | sort -rn | head  # les plus fréquents
+jq -c 'select(.context.connexion == "<id de connexion>") | .context' "$f"   # un appareil, à rapprocher de la chronologie
+```
+
+Pendant une partie, chaque incident de l'API ou du jeu est aussi une ligne `navigateur.incident` du journal
+`temps_reel` : `app:temps-reel:chronologie <code>` le montre à sa place dans la partie. **Conservation** : rotation
+quotidienne, **14 jours** en prod, 5 en dev (handler `incidents` de `config/packages/monolog.yaml`) ; une ligne pèse
+environ 600 octets et la librairie borne les envois (un toutes les 30 s par appareil au plus, 40 par page).
 
 ## Troubleshooting
 

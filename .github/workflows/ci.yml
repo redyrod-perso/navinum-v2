@@ -212,4 +212,4 @@ jobs:
 
       - name: Scripts de déploiement et de vérification (shellcheck, préinstallé sur le runner)
         working-directory: .
-        run: shellcheck bin/deployer bin/verifier-pr.sh bin/check-entetes-http.sh bin/check-domaines.sh
+        run: shellcheck bin/deployer bin/verifier-pr.sh bin/check-entetes-http.sh bin/check-domaines.sh bin/check-journal-api.sh

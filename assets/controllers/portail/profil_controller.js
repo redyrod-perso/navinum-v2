@@ -1,10 +1,11 @@
 import { Controller } from '@hotwired/stimulus';
-import { api, pastille } from '../../portail/navinum.js';
+import { api, joueurDuJeu, pastille, profilModifiePourLeJeu } from '../../portail/navinum.js';
 
 /*
  * « Mon profil » (#91) : chargé et enregistré via @navinum/api. Un invité ne règle que son pseudo et son avatar ;
  * sans joueur, direction l'écran de connexion (retour ici). L'avatar (#404) est réglé par portail--avatar : ses
- * réglages ne partent qu'avec « Enregistrer », comme le pseudo.
+ * réglages ne partent qu'avec « Enregistrer », comme le pseudo. « Mes données » : comptes seulement, et jamais dans la
+ * page ouverte depuis un jeu (/profil/jeu, #542).
  */
 const CHAMPS_COMPTE = ['prenom', 'nom', 'dateNaissance', 'codePostal', 'ville'];
 
@@ -15,13 +16,19 @@ export default class extends Controller {
     static outlets = ['portail--avatar'];
 
     async connect() {
-        let profil;
+        let profil = null;
         try {
+            // Depuis un jeu (#542) : le joueur de l'interactif, reçu par postMessage, jamais celui du portail
+            if (!this.connexionValue && !(await joueurDuJeu())) return this.afficherMessage('Aucun joueur sur cet appareil.');
             profil = await api.auth.profil();
         } catch (error) {
             return this.afficherErreur(error);
         }
-        if (!profil) return window.location.assign(this.connexionValue);
+        if (!profil) {
+            // Dans un jeu (/profil/jeu, #542), pas d'écran de connexion dans la popin
+            if (!this.connexionValue) return this.afficherMessage('Aucun joueur sur cet appareil.');
+            return window.location.assign(this.connexionValue);
+        }
 
         this.profil = profil;
         const f = this.formulaireTarget;
@@ -36,7 +43,8 @@ export default class extends Controller {
         this.afficherEtreVu();
         this.chargementTarget.hidden = true;
         f.hidden = false;
-        this.donneesTarget.hidden = false;
+        // Mes données (export, suppression) : comptes seulement ; absent de la page ouverte depuis un jeu (#542)
+        if (this.hasDonneesTarget) this.donneesTarget.hidden = !profil.compte;
         // Lien « Modifier » de l'accueil ou de « En ce moment » : la rubrique, une fois affichée
         if (window.location.hash === '#etre-vu' && profil.compte) this.etreVuTarget.scrollIntoView({ block: 'start' });
     }
@@ -114,6 +122,7 @@ export default class extends Controller {
             this.profil = await api.auth.modifierProfil(donnees);
             this.avatar?.initialiser(this.profil);
             this.succesTarget.hidden = false;
+            profilModifiePourLeJeu(this.profil);
         } catch (error) {
             this.afficherErreur(error);
         }
@@ -126,8 +135,12 @@ export default class extends Controller {
 
     afficherErreur(error) {
         const info = window.NavinumAPI.erreurs.decrire(error);
+        this.afficherMessage(`${info.titre} : ${info.message}`);
+    }
+
+    afficherMessage(texte) {
         this.chargementTarget.hidden = true;
-        this.erreurTarget.textContent = `${info.titre} : ${info.message}`;
+        this.erreurTarget.textContent = texte;
         this.erreurTarget.hidden = false;
     }
 }

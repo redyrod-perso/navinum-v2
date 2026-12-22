@@ -104,8 +104,6 @@ test('veille de B en pleine partie, puis reprise', async ({ browser }, testInfo)
 });
 
 test('rechargement de B en pleine partie, puis reprise', async ({ browser }, testInfo) => {
-    // Le quiz ne reprend pas encore la partie après un rechargement : échec attendu jusqu'à #505 (retirer alors cette ligne)
-    test.fail(true, '#505 : reprise du quiz après un rechargement');
     const { a, b } = await aDeux(browser, testInfo);
     const total = await lancer(a);
     await jouer([a, b], total, async (q) => {

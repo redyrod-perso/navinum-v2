@@ -235,6 +235,13 @@ verifier() {
             verifier_http "interactif servi sur son sous-domaine" "$interactifs/interactifs/$id/index.html" 200
             verifier_http "interactif refusé sur le site principal" "$site/interactifs/$id/index.html" 404
         fi
+        # Journal d'accès de l'API (#545) : une requête /api y est, sans en-tête, IP, paramètre, corps ni jeton
+        if bin/check-journal-api.sh "$site" --conteneur "$(conteneur app)" > /dev/null 2>&1; then
+            info "OK   journal d'accès de l'API sans donnée sensible"
+        else
+            info "ÉCHEC journal d'accès de l'API : voir « bin/check-journal-api.sh <site> --conteneur <app> »"
+            ECHECS+=("journal d'accès de l'API")
+        fi
     fi
 }
 

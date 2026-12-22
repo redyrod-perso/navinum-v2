@@ -451,6 +451,31 @@ export class Auth {
     }
 
     /**
+     * Reporte sur le joueur de cette page un profil déjà enregistré ailleurs (popin du profil ouverte depuis un jeu,
+     * #542) : pseudo, avatar et réglages de l'avatar, sans appel réseau. Les écouteurs `onChange` sont prévenus (les
+     * coins redessinent l'avatar). Ignoré sans joueur ou si les valeurs sont mal formées.
+     *
+     * @param {{pseudo: string, avatar?: ?string, avatarReglages?: ?ReglagesAvatar}} profil
+     * @returns {Joueur|null} Le joueur mis à jour, ou null si rien n'a changé
+     * @interne Réservé au fonctionnement de Navinum (coins) : un interactif n'a pas à l'appeler.
+     */
+    appliquerProfil(profil) {
+        const joueur = this.joueur();
+        if (!joueur || !profil || typeof profil.pseudo !== 'string' || !profil.pseudo.trim()) return null;
+        const avatar = profil.avatar === undefined ? joueur.avatar ?? null : profil.avatar;
+        const reglages = profil.avatarReglages === undefined ? joueur.avatarReglages ?? null : profil.avatarReglages;
+        if ((avatar !== null && typeof avatar !== 'string')
+            || (reglages !== null && (typeof reglages !== 'object' || Array.isArray(reglages)))) return null;
+        if (profil.pseudo === joueur.pseudo && avatar === (joueur.avatar ?? null)
+            && JSON.stringify(reglages) === JSON.stringify(joueur.avatarReglages ?? null)) return null;
+        const misAJour = { ...joueur, pseudo: profil.pseudo, avatar, avatarReglages: reglages };
+        if (this.memoriser !== false) this.stockage.ecrire(misAJour);
+        this.joueurCourant = misAJour;
+        this.notifier(misAJour);
+        return misAJour;
+    }
+
+    /**
      * Données du joueur connecté (RGPD, #92), pour les télécharger.
      * @returns {Promise<Object>}
      * @throws {NavinumAPIError} `NON_IDENTIFIE`

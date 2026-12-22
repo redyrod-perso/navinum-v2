@@ -11,6 +11,41 @@
 
 :80 {
 	root * /app/public
+
+	# Journal d'accès de l'API (#545) : une ligne JSON par requête /api (méthode, chemin, code, durée, horodatage) pour
+	# savoir si une requête est arrivée et ce que le serveur a répondu. Le reste du site (pages, fichiers statiques,
+	# hub Mercure, sous-domaine des interactifs) n'y est pas (log_skip plus bas). Aucune donnée personnelle ni secret :
+	# en-têtes de la requête (Authorization, Cookie, X-Forwarded-For…) et de la réponse (Set-Cookie) supprimés, ni
+	# adresse IP ni port, ni utilisateur, ni TLS ; jamais de corps (Caddy ne les journalise pas). Dans le chemin : les
+	# paramètres de requête sont retirés, les jetons de lancement (32 caractères hexadécimaux ou plus) et le code d'un
+	# groupe privé remplacés par « … ». Taille bornée : 10 Mo par fichier, 5 anciens fichiers gardés 7 jours au plus
+	# (comme le journal temps_reel). Fichier dans var/log du dépôt déployé (dossier monté depuis l'hôte), en 0640.
+	# Lecture : docs/projet/environnements.md (Dépannage) ; contrôle : bin/check-journal-api.sh.
+	log journalApi {
+		output file {$JOURNAL_API_FICHIER:/app/var/log/acces-api.log} {
+			mode 0640
+			roll_size 10MiB
+			roll_keep 5
+			roll_keep_for 168h
+		}
+		format filter {
+			wrap json
+			fields {
+				request>headers delete
+				request>remote_ip delete
+				request>remote_port delete
+				request>client_ip delete
+				request>tls delete
+				resp_headers delete
+				user_id delete
+				request>uri multi_regexp {
+					regexp \?.*$ ""
+					regexp /code/[^/]+ /code/…
+					regexp [0-9A-Fa-f]{32,} …
+				}
+			}
+		}
+	}
 	# Compression : les types que Caddy compresse par défaut (liste recopiée de Caddy v2.11.9, encode.go, Provision),
 	# plus les modèles 3D glTF des interactifs (#385 : model/gltf-binary pour .glb, model/gltf+json pour .gltf), que
 	# Caddy laisse sinon tels quels. Les images (PNG, JPEG, WebP) et les sons, déjà compressés, n'y sont pas.
@@ -63,6 +98,8 @@
 	# Navinum (connect-src), à travers @navinum/api.
 	@hoteInteractifs expression `"{$INTERACTIFS_URL:http://interactif.localhost}".endsWith("//" + {http.request.hostport})`
 	handle @hoteInteractifs {
+		# Pas de journal d'accès sur le sous-domaine des interactifs : fichiers statiques seulement (#545)
+		log_skip
 		header {
 			# « ? » : valeur par défaut, posée seulement si aucune règle plus précise (empreinte, ci-dessous) n'en a mis
 			?Cache-Control "no-cache"
@@ -75,7 +112,9 @@
 			# worker-src : script-src s'applique, donc ni blob: ni data:).
 			# Ressources lourdes (#485) : RESSOURCES_URL (adresse absolue, « / » final = tout ce qui est dessous) ajoutée à
 			# connect-src (chargeurs glTF, fetch), img-src et media-src.
-			Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' {$NAVINUM_URL:http://localhost:8002}; img-src 'self' data: blob: {$NAVINUM_URL:http://localhost:8002} {$RESSOURCES_URL:http://interactif.localhost/ressources}/; media-src 'self' blob: {$NAVINUM_URL:http://localhost:8002} {$RESSOURCES_URL:http://interactif.localhost/ressources}/; font-src 'self' data: {$NAVINUM_URL:http://localhost:8002}; connect-src 'self' {$NAVINUM_URL:http://localhost:8002} {$RESSOURCES_URL:http://interactif.localhost/ressources}/; frame-ancestors 'self' {$NAVINUM_URL:http://localhost:8002}; form-action 'self' {$NAVINUM_URL:http://localhost:8002}; base-uri 'self'; object-src 'none'"
+			# frame-src (#542) : la popin du profil de la librairie affiche /profil/jeu du site principal ; les autres
+			# pages du site refusent d'être encadrées (X-Frame-Options), et frame-src ne concerne pas les workers.
+			Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' {$NAVINUM_URL:http://localhost:8002}; img-src 'self' data: blob: {$NAVINUM_URL:http://localhost:8002} {$RESSOURCES_URL:http://interactif.localhost/ressources}/; media-src 'self' blob: {$NAVINUM_URL:http://localhost:8002} {$RESSOURCES_URL:http://interactif.localhost/ressources}/; font-src 'self' data: {$NAVINUM_URL:http://localhost:8002}; connect-src 'self' {$NAVINUM_URL:http://localhost:8002} {$RESSOURCES_URL:http://interactif.localhost/ressources}/; frame-src 'self' {$NAVINUM_URL:http://localhost:8002}; frame-ancestors 'self' {$NAVINUM_URL:http://localhost:8002}; form-action 'self' {$NAVINUM_URL:http://localhost:8002}; base-uri 'self'; object-src 'none'"
 		}
 		# Cache (#451) : par défaut, le navigateur revalide (no-cache + ETag) pour voir un déploiement tout de suite
 		# (index.html, navinum.json, fichiers sans empreinte). Les fichiers à empreinte du build Vite
@@ -115,10 +154,17 @@
 		# respecté, adresse d'origine seule envoyée aux autres sites. Le portail encadre les interactifs de leur
 		# sous-domaine, et non l'inverse : SAMEORIGIN ne gêne pas.
 		header {
-			X-Frame-Options "SAMEORIGIN"
 			X-Content-Type-Options "nosniff"
 			Referrer-Policy "strict-origin-when-cross-origin"
 		}
+		# Seule exception : le profil ouvert depuis un jeu (#542, /profil/jeu), affiché par la librairie dans une
+		# iframe du sous-domaine des interactifs ; l'application y pose elle-même frame-ancestors (ce sous-domaine seul).
+		@encadrementInterdit not path /profil/jeu
+		header @encadrementInterdit X-Frame-Options "SAMEORIGIN"
+
+		# Journal d'accès (#545) : routes /api seulement
+		@horsApi not path /api /api/*
+		log_skip @horsApi
 
 		# API : corps de requête limité (JSON seulement, les envois de fichiers passent par l'admin)
 		@api path /api/*

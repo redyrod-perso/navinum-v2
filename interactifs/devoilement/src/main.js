@@ -177,6 +177,8 @@ function ecranFin({ terminee, rang = null }) {
         el('div', { class: 'nv-rangee dv-actions' }, actions)));
     if (!terminee || rang !== 1) app.querySelector('.dv-mascotte')?.replaceWith(mascotte('inquiet'));
     app.querySelector('button')?.focus();
+    // Le focus va au bouton : le résultat est dit aux lecteurs d'écran (zone de la page, l'écran de jeu n'est plus là)
+    globalThis.NavinumAPI?.accessibilite?.annoncer(`${titre}. Score : ${nombre(partie.score)} points.`);
 }
 
 // --- Partie ----------------------------------------------------------------------------------------------------------
@@ -643,11 +645,14 @@ function niveauGagne() {
             quiz ? blocQuiz(quiz, () => { terminer(); return [credit, suivant]; }) : [credit, suivant]));
         if (!quiz) terminer();
         cartel.querySelector('button').focus();
+        annoncer(`Cartel : ${niveau.titre}`);
     };
     // D'abord le classement de la manche, sur l'image dévoilée aux teintes des joueurs ; puis le cartel et son quiz
     cartel.replaceChildren(ecranClassement(etat, rang, voirCartel));
     cartel.hidden = false;
     cartel.querySelector('button').focus();
+    // Le focus va au bouton « Voir le cartel » : le résultat de la manche est annoncé (#454)
+    annoncer(`${cartel.querySelector('h2').textContent}. +${nombre(pointsNiveau)} points.`);
     // L'image reste visible derrière : on redessine une dernière fois, entièrement dévoilée
     jeu.plateau.dessiner(etat, 1, 0);
 }

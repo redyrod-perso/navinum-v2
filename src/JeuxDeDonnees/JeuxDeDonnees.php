@@ -237,6 +237,7 @@ final class JeuxDeDonnees
             $manifeste = $this->manifeste($v);
             $partage = $this->em->getRepository(Interactif::class)->findOneBy(['libelle' => $manifeste['libelle'] ?? null]);
             if (null !== $partage) {
+                $this->verifierVersion($partage, $manifeste, $v, $id);
                 $this->rapport['partages'][] = $id;
 
                 return $partage;
@@ -293,6 +294,8 @@ final class JeuxDeDonnees
             }
         }
         if (null !== $existante && 'interactif' === $type) {
+            \assert($existante instanceof Interactif);
+            $this->verifierVersion($existante, $this->manifeste($v), $v, $id);
             $this->rapport['misAJour'][] = $id; // interactif créé par le jeu : seule sa configuration est remise
             $this->configurer($existante, $v, $id);
 
@@ -407,6 +410,7 @@ final class JeuxDeDonnees
         $config = (array) $v['configuration'];
         $schema = $interactif->getConfigSchema();
         if (\is_array($schema) && ConfigSchema::isSchema($schema)) {
+            $this->refuserChampsInconnus($schema, $config, $id, $interactif);
             $erreurs = ConfigSchema::validate($schema, ConfigSchema::merge((array) ConfigSchema::defaults($schema), $config));
             $erreurs = [...$erreurs, ...$this->medias->erreurs($schema, $config, $interactif)];
             if ([] !== $erreurs) {
@@ -415,6 +419,46 @@ final class JeuxDeDonnees
         }
         $interactif->setConfiguration($config);
         $this->em->flush();
+    }
+
+    /**
+     * Manifeste en base plus ancien que le fichier que le jeu désigne (#483) : la configuration serait validée avec
+     * l'ancien schéma et les champs ajoutés depuis mal traités. Le jeu refuse de charger (aussi en simulation) et
+     * donne la commande d'import ; il n'importe jamais lui-même un interactif partagé (jamais modifié).
+     *
+     * @param array<string, mixed> $manifeste
+     * @param array<string, mixed> $v
+     */
+    private function verifierVersion(Interactif $interactif, array $manifeste, array $v, string $id): void
+    {
+        $attendue = \is_string($manifeste['version'] ?? null) ? trim($manifeste['version']) : '';
+        if ('' === $attendue) {
+            return;
+        }
+        $enBase = trim((string) $interactif->getVersion());
+        if ('' !== $enBase && version_compare($enBase, $attendue, '>=')) {
+            return;
+        }
+        throw new JeuInvalide(\sprintf(
+            '%s : « %s » est en version %s en base, plus ancienne que celle du manifeste %s (%s). Importez d\'abord le manifeste : bin/console app:interactif:import %s',
+            $id, $interactif->getLibelle(), '' === $enBase ? 'inconnue' : $enBase, $this->texte($v, 'manifeste', $id), $attendue, $this->texte($v, 'manifeste', $id),
+        ));
+    }
+
+    /**
+     * Champ de configuration que le schéma de l'interactif ne déclare pas (#483) : refusé plutôt qu'ignoré.
+     *
+     * @param array<string, mixed> $schema
+     */
+    private function refuserChampsInconnus(array $schema, mixed $config, string $id, Interactif $interactif): void
+    {
+        $inconnus = ConfigSchema::champsInconnus($schema, $config);
+        if ([] !== $inconnus) {
+            throw new JeuInvalide(\sprintf(
+                '%s : configuration de « %s » : %s inconnu%s du schéma de l\'interactif (faute de frappe, ou manifeste en base à réimporter) — %s',
+                $id, $interactif->getLibelle(), \count($inconnus) > 1 ? 'champs' : 'champ', \count($inconnus) > 1 ? 's' : '', implode(', ', \array_slice($inconnus, 0, 5)),
+            ));
+        }
     }
 
     /** Placements des interactifs dans un parcours : remplacés à chaque chargement, configuration validée. */
@@ -436,6 +480,7 @@ final class JeuxDeDonnees
             }
             $titre = isset($p['titre']) ? (string) $p['titre'] : $ancienTitre;
             if (null !== $config && \is_array($schema) && ConfigSchema::isSchema($schema)) {
+                $this->refuserChampsInconnus($schema, $config, $id, $interactif);
                 $erreurs = ConfigSchema::validate($schema, ConfigSchema::merge((array) ConfigSchema::defaults($schema), $config));
                 $erreurs = [...$erreurs, ...$this->medias->erreurs($schema, $config, $interactif)];
                 if ([] !== $erreurs) {

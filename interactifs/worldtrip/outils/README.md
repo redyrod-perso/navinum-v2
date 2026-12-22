@@ -76,7 +76,9 @@ fois sans rien changer ne crée aucun nouveau fichier. Après un changement de `
   en tiennent compte tous deux. Règles : `retirer` (bâtiments ôtés selon une zone, le bassin, la distance à l'eau, une
   hauteur maximale ou minimale ; `garder` épargne églises, monuments et les bâtiments qui contiennent un point donné,
   comme l'hôtel de ville), `pontons`, `relief` (#512 : points du relief d'une zone relevés à `sol_min`, hors du bassin,
-  là où un creux d'aujourd'hui serait pris pour de l'eau, comme au nord du quai des Belges), `tissus` (quartier redessiné : îlots de maisons tirés à graine fixe le long
+  là où un creux d'aujourd'hui serait pris pour de l'eau, comme au nord du quai des Belges ; #522 : derrière la
+  Bourse, ouest du Panier, abords du bassin de carénage et quatre petits creux ; `tests/creux.test.js` vérifie qu'il
+  ne reste aucun creux sous le niveau de la mer hors du bord du bassin), `tissus` (quartier redessiné : îlots de maisons tirés à graine fixe le long
   d'une façade, avec rues, traverses et places laissées vides ; une parcelle qui touche un bâtiment gardé ou l'eau est
   abandonnée), `ajouter` (bâtiments dessinés un à un) et `rues` (noms de 1880 des rues d'aujourd'hui de
   `ign/voies.json` ; une rue non listée n'a pas de nom en 1880, un morceau qui passe sous une maison ajoutée

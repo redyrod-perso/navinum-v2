@@ -3,6 +3,7 @@ monolog:
         - deprecation # Deprecations are logged in the dedicated "deprecation" channel when it exists
         - moderation # Signalements des joueurs (messages vocaux, #265) : toujours écrits, même sans erreur
         - temps_reel # Journal du temps réel (#425) : publications, abonnements, présence ; fichier JSON à part
+        - incidents # Incidents des interactifs (#546) : erreurs remontées par la librairie ; fichier JSON à part
 
 when@dev:
     monolog:
@@ -11,7 +12,7 @@ when@dev:
                 type: stream
                 path: "%kernel.logs_dir%/%kernel.environment%.log"
                 level: debug
-                channels: ["!event", "!temps_reel"]
+                channels: ["!event", "!temps_reel", "!incidents"]
             # Journal du temps réel (#425) : var/log/temps_reel-AAAA-MM-JJ.log, une ligne JSON par événement, 5 jours
             temps_reel:
                 type: rotating_file
@@ -19,6 +20,14 @@ when@dev:
                 max_files: 5
                 level: info
                 channels: [temps_reel]
+                formatter: monolog.formatter.json
+            # Incidents des interactifs (#546) : var/log/incidents-AAAA-MM-JJ.log, une ligne JSON par incident, 5 jours
+            incidents:
+                type: rotating_file
+                path: "%kernel.logs_dir%/incidents.log"
+                max_files: 5
+                level: info
+                channels: [incidents]
                 formatter: monolog.formatter.json
             # uncomment to get logging in your browser
             # you may have to allow bigger header sizes in your Web server configuration
@@ -31,7 +40,7 @@ when@dev:
             console:
                 type: console
                 process_psr_3_messages: false
-                channels: ["!event", "!doctrine", "!console", "!temps_reel"]
+                channels: ["!event", "!doctrine", "!console", "!temps_reel", "!incidents"]
 
 when@test:
     monolog:
@@ -41,7 +50,7 @@ when@test:
                 action_level: error
                 handler: nested
                 excluded_http_codes: [404, 405]
-                channels: ["!event", "!temps_reel"]
+                channels: ["!event", "!temps_reel", "!incidents"]
             nested:
                 type: stream
                 path: "%kernel.logs_dir%/%kernel.environment%.log"
@@ -56,7 +65,7 @@ when@prod:
                 handler: nested
                 excluded_http_codes: [404, 405]
                 buffer_size: 50 # How many messages should be saved? Prevent memory leaks
-                channels: ["!temps_reel"]
+                channels: ["!temps_reel", "!incidents"]
             nested:
                 type: stream
                 path: php://stderr
@@ -65,7 +74,7 @@ when@prod:
             console:
                 type: console
                 process_psr_3_messages: false
-                channels: ["!event", "!doctrine", "!temps_reel"]
+                channels: ["!event", "!doctrine", "!temps_reel", "!incidents"]
             deprecation:
                 type: stream
                 channels: [deprecation]
@@ -85,4 +94,13 @@ when@prod:
                 max_files: 7
                 level: info
                 channels: [temps_reel]
+                formatter: monolog.formatter.json
+            # Incidents des interactifs (#546) : fichier à part, var/log/incidents-AAAA-MM-JJ.log, une ligne JSON par
+            # incident (erreur remontée par la librairie chez un joueur), 14 jours gardés
+            incidents:
+                type: rotating_file
+                path: "%kernel.logs_dir%/incidents.log"
+                max_files: 14
+                level: info
+                channels: [incidents]
                 formatter: monolog.formatter.json

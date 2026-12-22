@@ -6,8 +6,8 @@
 import { changerVies, finir, rendreJoueur, replacerDistant, retirerJoueur } from '../logique/moteur.js';
 import {
     DECOMPTE, INTERVALLE_ENNEMIS, abandonnerAttentes, annonceDeFin, annonceDeManche, attendreAnnonce, PAUSE_ENTRE_MANCHES, SIGNAL, aEnvoyer, annoncesEnvoyees, appliquerEnnemis, appliquerInstantane, appliquerSignal,
-    appliquerTotaux, champsAnnonces, creerAnnonces, creerEmetteur, creerSuiveur, devenirHote, ecrireFinDeManche, ennemisRecus, estHote, etatDesEnnemis,
-    finPrete, instantane, instantaneAEcrire, lireInstantane, noter, noterEvenements, numeroDeDepart, suivre, tempsRestant, totauxComplets, totauxDe,
+    appliquerTotaux, avancerManche, champsAnnonces, creerAnnonces, creerEmetteur, creerSuiveur, devenirHote, ecrireFinDeManche, ennemisRecus, estHote, etatDesEnnemis,
+    finPrete, instantane, instantaneAEcrire, lireInstantane, noter, noterEvenements, numeroDeDepart, peutCommencerMaintenant, suivre, tempsRestant, totauxComplets, totauxDe,
 } from '../logique/reseau.js';
 import { initiales } from '../logique/joueurs.js';
 import { el } from '../affichage/dom.js';
@@ -98,6 +98,14 @@ export function preparerManche() {
     const { etat, partie } = jeu;
     r.debut = r.manches[partie.numero] ?? api.horloge.maintenant();
     const maintenant = api.horloge.maintenant();
+    if (r.immediat === partie.numero) {
+        // Seul, « Commencer maintenant » (#541) : départ à la fin du chargement, écrit pour une page rechargée
+        r.debut = maintenant;
+        r.manches[partie.numero] = maintenant;
+        r.partie.etatPartage.modifier((p) => avancerManche(p, partie.numero, maintenant))
+            .catch((e) => console.warn('[jeu] départ avancé non écrit :', e));
+    }
+    r.immediat = null;
     // Arrivé en cours de manche (page rechargée) : grille et totaux demandés aux autres, mineur immobile en attendant
     const rejoint = maintenant > r.debut + 1000;
     r.instantane = rejoint ? { depuis: performance.now(), demande: -Infinity, apres: maintenant - 1000 } : null;
@@ -395,9 +403,11 @@ export function attendreManche(numero) {
     const r = jeu.reseau;
     jeu.partie.numero = numero;
     const texte = el('p', { class: 'dv-grand dv-chiffre', role: 'status' });
+    const commencer = el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', hidden: true, onclick: () => commencerMaintenant(numero, commencer) },
+        'Commencer maintenant');
     jeu.vues.cartel.replaceChildren(el('article', { class: 'nv-panneau nv-pile dv-cartel' },
         el('h2', {}, `Manche ${numero + 1} / ${jeu.niveaux.length}`), texte,
-        el('p', { class: 'nv-petit nv-doux' }, 'Tous les mineurs partent ensemble.')));
+        el('p', { class: 'nv-petit nv-doux' }, 'Tous les mineurs partent ensemble.'), commencer));
     reperer('manche.attente', { manche: numero, connue: Number.isFinite(r.manches[numero]) });
     // Annonce de l'hôte manquée (veille, flux muet) : relue à intervalle croissant jusqu'à ce qu'elle arrive (#428)
     abandonnerAttentes(r.attentes);
@@ -411,8 +421,10 @@ export function attendreManche(numero) {
             return;
         }
         // Chargée un peu avant le départ (image) ; le plateau affiche ensuite le compte à rebours
-        const reste = debut - DECOMPTE - api.horloge.maintenant();
+        const maintenant = api.horloge.maintenant();
+        const reste = r.immediat === numero ? 0 : debut - DECOMPTE - maintenant;
         if (reste > 0) {
+            commencer.hidden = !peutCommencerMaintenant({ ...quiPeutCommencer(), debut, maintenant });
             texte.textContent = `Départ dans ${Math.ceil((reste + DECOMPTE) / 1000)} s`;
             return;
         }
@@ -424,4 +436,35 @@ export function attendreManche(numero) {
     clearInterval(r.attente);
     r.attente = setInterval(tic, 250);
     tic();
+}
+
+/** Qui voit « Commencer maintenant » (#541) : l'hôte de la partie (leader), ou le joueur seul (avec ou sans bot). */
+function quiPeutCommencer() {
+    const e = jeu.reseau.partie.etat();
+    const humains = (e.joueurs ?? []).filter((j) => !j.bot && !j.parti);
+    return { leader: Boolean(e.leader), seul: humains.length <= 1 };
+}
+
+/**
+ * « Commencer maintenant » (#541) : seul, la manche part dès son chargement ; à plusieurs, l'hôte avance le départ
+ * commun dans l'état partagé (décompte du plateau gardé), les autres le reçoivent et partent avec lui.
+ */
+function commencerMaintenant(numero, bouton) {
+    const r = jeu.reseau;
+    if (jeu.partie.numero !== numero || !Number.isFinite(r.manches[numero])) return undefined;
+    bouton.disabled = true;
+    if (quiPeutCommencer().seul) {
+        r.immediat = numero; // départ fixé à la fin du chargement (preparerManche)
+        reperer('manche.commencer-maintenant', { manche: numero, seul: true });
+        return undefined;
+    }
+    const debut = api.horloge.maintenant() + DECOMPTE;
+    reperer('manche.commencer-maintenant', { manche: numero, seul: false });
+    // Reçu par tous (cet appareil compris) par onEtatPartage : l'attente de chacun voit le départ avancer
+    return r.partie.etatPartage.modifier((p) => avancerManche(p, numero, debut))
+        .catch((e) => {
+            bouton.disabled = false;
+            console.warn('[jeu] départ non avancé :', e);
+            rappels.annoncer('Le départ n’a pas pu être avancé : réessayez.');
+        });
 }

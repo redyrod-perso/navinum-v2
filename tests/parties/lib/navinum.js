@@ -55,17 +55,21 @@ export async function ouvrir(joueur, interactif, { query = '', pret } = {}) {
 /**
  * Lance une étape du portail pour ce joueur, comme le bouton « Jouer » du portail (configuration de l'étape, jeton
  * `?nv=`) ; rend le temps (ms) jusqu'au premier écran utile. `titre` : titre de l'étape dans le catalogue (jeu de
- * données `parties-test` pour les configurations courtes).
+ * données `parties-test` pour les configurations courtes) ; `parcours` : libellé du parcours, quand plusieurs
+ * parcours ont une étape de ce titre ; `query` : paramètres ajoutés à l'adresse du jeu (ex. `debug`).
  */
-export async function lancerEtape(joueur, titre, { pret } = {}) {
+export async function lancerEtape(joueur, titre, { pret, parcours = null, query = '' } = {}) {
     const catalogue = await (await joueur.context.request.get(`${NAVINUM_URL}/api/portail/catalogue`)).json();
-    const etape = catalogue.expositions.flatMap((e) => e.parcours).flatMap((p) => p.etapes).find((e) => e.titre === titre);
-    expect(etape, `étape « ${titre} » (jeu de données chargé ?)`).toBeTruthy();
+    const etape = catalogue.expositions.flatMap((e) => e.parcours).filter((p) => parcours === null || p.libelle === parcours)
+        .flatMap((p) => p.etapes).find((e) => e.titre === titre);
+    expect(etape, `étape « ${titre} »${parcours ? ` du parcours « ${parcours} »` : ''} (jeu de données chargé ?)`).toBeTruthy();
     const reponse = await joueur.context.request.post(`${NAVINUM_URL}/api/portail/etapes/${etape.id}/lancer`, { headers: { Authorization: `Bearer ${joueur.token}` } });
     expect(reponse.status(), `lancement de « ${titre} »`).toBe(201);
     const { url } = await reponse.json();
+    const adresse = new URL(url);
+    for (const [cle, valeur] of new URLSearchParams(query)) adresse.searchParams.append(cle, valeur);
     const debut = Date.now();
-    await joueur.page.goto(url);
+    await joueur.page.goto(adresse.toString());
     await expect(pret ? pret(joueur.page) : ecranEntree(joueur.page)).toBeVisible({ timeout: 30_000 });
     return Date.now() - debut;
 }

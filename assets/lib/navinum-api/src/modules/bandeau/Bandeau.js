@@ -50,7 +50,12 @@ export const DUREE_MAINTIEN_PORTAIL = 1500;
  * @property {boolean} pleinEcranActif - La page est en plein écran
  * @property {boolean} panneauOuvert - Panneau du profil ouvert
  * @property {string} urlProfil - Page du profil sur le portail
+ * @property {boolean} profilOuvert - Popin du profil ouverte au-dessus du jeu (#542)
+ * @property {string} urlProfilJeu - Page du profil chargée dans la popin (`/profil/jeu`)
  */
+
+/** Champs du joueur remis à la popin du profil (ceux que la librairie conserve d'un joueur, rien d'autre). */
+const CHAMPS_JOUEUR_PROFIL = ['id', 'pseudo', 'token', 'expiresAt', 'appareil', 'anonyme', 'mode', 'avatar', 'avatarReglages'];
 
 /** Notifications gardées pour le panneau du profil. */
 export const NOTIFICATIONS_MAX = 5;
@@ -64,6 +69,10 @@ export const NOTIFICATIONS_MAX = 5;
  *   notifications (gains, autres joueurs du groupe : arrivée, départ, point marqué, élément trouvé, fin de partie ; un
  *   bot y porte la marque « bot »), lien vers le profil et « Ce n'est pas moi ». Une **pastille dorée** signale du
  *   nouveau depuis la dernière ouverture.
+ * - **Profil** (#542) : le lien « Mon profil » ouvre une **popin** au-dessus du jeu (bouton Fermer, Échap), qui affiche
+ *   la page `/profil/jeu` de Navinum ; le jeu reste chargé dessous. Cette page demande le joueur au jeu par
+ *   `postMessage` (`navinum:profil-pret`), les coins lui répondent (`navinum:profil-joueur`) et reportent sur le
+ *   joueur un profil enregistré (`navinum:profil-modifie`) : pseudo et avatar redessinés, sans appel réseau.
  *
  * Chaque nouvelle médaille est célébrée brièvement sous l'avatar, et un « +N XP » s'envole de l'avatar (animations
  * réduites si le visiteur le demande). Les notifications sont annoncées aux lecteurs d'écran (`aria-live`).
@@ -89,6 +98,7 @@ export class Bandeau {
      * @param {function(Object): {rendre: function(EtatBandeau): void, detruire: function(): void}} [options.vue] -
      *        Fabrique du rendu (tests, rendu personnalisé) ; par défaut {@link VueCoins}
      * @param {function(string): void} [options.naviguer] - Ouverture d'une adresse (tests)
+     * @param {Window} [options.fenetre] - Fenêtre qui reçoit les messages de la popin du profil (tests)
      */
     constructor(api, options = {}) {
         this.api = api;
@@ -101,7 +111,9 @@ export class Bandeau {
             pseudo: null, avatar: null, score: null, medailles: 0, totalXp: null, niveau: null, xp: [],
             notifications: [], annonce: null, nouveau: false, animer: [], gains: { xp: 0 }, celebration: null, deconnexion: false,
             portail: true, depart: false, pleinEcranPossible: false, pleinEcranActif: false, panneauOuvert: false, urlProfil: '',
+            profilOuvert: false, urlProfilJeu: '',
         };
+        this.fenetre = options.fenetre || null;
         this.celebrations = [];
         this.minuteurCelebration = null;
         this.apresPasMoi = null;
@@ -145,6 +157,7 @@ export class Bandeau {
         this.avantPortail = typeof options.avantPortail === 'function' ? options.avantPortail : null;
         this.courant.portail = options.portail !== false;
         this.courant.urlProfil = this.urlProfil();
+        this.courant.urlProfilJeu = this.urlProfilJeu();
         const pleinEcran = this.api.pleinEcran;
         this.courant.pleinEcranPossible = options.pleinEcran !== false && Boolean(pleinEcran && pleinEcran.possible());
         this.courant.pleinEcranActif = Boolean(pleinEcran && pleinEcran.actif());
@@ -160,6 +173,7 @@ export class Bandeau {
             portail: () => this.retourPortail(),
             pleinEcran: () => this.basculerPleinEcran(),
             panneau: (ouvert) => this.panneau(ouvert),
+            profil: (ouvert) => this.profil(ouvert),
             indicePortail: () => this.notifier({ texte: 'Maintenez pour revenir au portail', icone: '⌂', discret: true }),
             dureeMaintien: DUREE_MAINTIEN_PORTAIL,
         });
@@ -168,6 +182,12 @@ export class Bandeau {
         this.arrets.push(this.api.auth.onChange(joueur => this.majJoueur(joueur)));
         this.arrets.push(this.api.gamification.onGains(gains => this.recevoirGains(gains)));
         if (pleinEcran) this.arrets.push(pleinEcran.onChange(actif => this.changer({ pleinEcranActif: actif })));
+        const fenetre = this.fenetre || (doc && doc.defaultView) || null;
+        if (fenetre && typeof fenetre.addEventListener === 'function') {
+            const recevoir = (event) => this.recevoirMessage(event);
+            fenetre.addEventListener('message', recevoir);
+            this.arrets.push(() => fenetre.removeEventListener('message', recevoir));
+        }
         this.parties.forEach((_, partie) => this.brancherPartie(partie));
         this.rendre();
         return this;
@@ -182,6 +202,7 @@ export class Bandeau {
         this.celebrations = [];
         this.courant.celebration = null;
         this.courant.panneauOuvert = false;
+        this.courant.profilOuvert = false;
         if (this.vue) this.vue.detruire();
         this.vue = null;
     }
@@ -230,6 +251,24 @@ export class Bandeau {
         return `${this.base()}/profil`;
     }
 
+    /** Page du profil affichée dans la popin des coins (#542) : sans en-tête du portail ni « Mes données ». @returns {string} */
+    urlProfilJeu() {
+        return `${this.base()}/profil/jeu`;
+    }
+
+    /**
+     * Origine du site Navinum (celle de la page du profil), seule acceptée pour les messages de la popin.
+     * @returns {string|null}
+     * @private
+     */
+    origineNavinum() {
+        try {
+            return new URL(this.urlProfilJeu(), globalThis.location ? globalThis.location.href : undefined).origin;
+        } catch (e) {
+            return null;
+        }
+    }
+
     /** @private */
     base() {
         return String(this.api.config.baseURL || '').replace(/\/+$/, '');
@@ -271,6 +310,41 @@ export class Bandeau {
         const valeur = typeof ouvert === 'boolean' ? ouvert : !this.courant.panneauOuvert;
         if (valeur === this.courant.panneauOuvert) return;
         this.changer(valeur ? { panneauOuvert: true, nouveau: false } : { panneauOuvert: false });
+    }
+
+    /**
+     * Ouvre ou ferme la popin du profil (#542), au-dessus du jeu qui reste chargé dessous. L'ouvrir ferme le panneau ;
+     * sans joueur, elle ne s'ouvre pas.
+     * @param {boolean} [ouvert] - sans argument : bascule
+     */
+    profil(ouvert) {
+        const valeur = typeof ouvert === 'boolean' ? ouvert : !this.courant.profilOuvert;
+        if (valeur === this.courant.profilOuvert || (valeur && !this.courant.pseudo)) return;
+        this.changer(valeur ? { profilOuvert: true, panneauOuvert: false } : { profilOuvert: false });
+    }
+
+    /**
+     * Message reçu par la page du jeu : seuls ceux de la page du profil chargée dans la popin (même fenêtre, origine
+     * du site Navinum), popin ouverte, sont traités. `navinum:profil-pret` → le joueur courant lui est envoyé
+     * (`navinum:profil-joueur`, pour cette origine seulement) ; `navinum:profil-modifie` → le profil enregistré est
+     * reporté sur le joueur ({@link Auth#appliquerProfil}).
+     * @param {MessageEvent} event
+     * @private
+     */
+    recevoirMessage(event) {
+        if (!this.vue || !this.courant.profilOuvert || !event || !event.data) return;
+        const cadre = typeof this.vue.fenetreProfil === 'function' ? this.vue.fenetreProfil() : null;
+        const origine = this.origineNavinum();
+        if (!cadre || event.source !== cadre || !origine || event.origin !== origine) return;
+        if (event.data.type === 'navinum:profil-pret') {
+            const joueur = this.api.auth.joueur();
+            const envoye = joueur
+                ? Object.fromEntries(CHAMPS_JOUEUR_PROFIL.filter(c => joueur[c] !== undefined).map(c => [c, joueur[c]]))
+                : null;
+            cadre.postMessage({ type: 'navinum:profil-joueur', joueur: envoye }, origine);
+        } else if (event.data.type === 'navinum:profil-modifie') {
+            this.api.auth.appliquerProfil(event.data.profil);
+        }
     }
 
     /**
@@ -330,7 +404,11 @@ export class Bandeau {
 
     /** @private */
     majJoueur(joueur) {
-        this.changer({ pseudo: joueur ? joueur.pseudo || null : null, avatar: joueur ? joueur.avatarReglages || null : null });
+        this.changer({
+            pseudo: joueur ? joueur.pseudo || null : null,
+            avatar: joueur ? joueur.avatarReglages || null : null,
+            ...(joueur ? {} : { profilOuvert: false }), // plus de joueur : plus de profil à montrer
+        });
         if (!joueur || !this.api.portail) return;
         Promise.resolve(this.api.portail.progression())
             .then(p => {

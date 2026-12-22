@@ -257,6 +257,27 @@ export function ecrireFinDeManche(p, numero, cause, debutSuivante) {
     };
 }
 
+/**
+ * « Commencer maintenant » sur l'attente de la manche suivante (#541) : proposé à l'hôte de la partie (le leader) ou
+ * au joueur seul, quand le départ est connu et à plus d'une seconde de son chargement (`DECOMPTE` avant le départ).
+ * @param {{ leader: boolean, seul: boolean, debut: number|undefined, maintenant: number }} p
+ */
+export function peutCommencerMaintenant({ leader, seul, debut, maintenant }) {
+    return Boolean(leader || seul) && Number.isFinite(debut) && debut - DECOMPTE - maintenant > 1000;
+}
+
+/**
+ * Départ avancé de la manche `numero` (#541), à écrire par `etatPartage.modifier()` : le départ ne fait qu'avancer
+ * (jamais reculé, jamais posé s'il n'a pas encore été annoncé par l'hôte). À plusieurs, `debut` garde le décompte du
+ * plateau (`maintenant + DECOMPTE`) pour que tous partent ensemble.
+ */
+export function avancerManche(p, numero, debut) {
+    const etat = p && typeof p === 'object' ? p : {};
+    const actuel = etat.manches?.[numero];
+    if (!Number.isFinite(debut) || !Number.isFinite(actuel) || actuel <= debut) return etat;
+    return { ...etat, manches: { ...etat.manches, [numero]: debut } };
+}
+
 /** L'appareil devient (ou cesse d'être) l'hôte : il simule les ennemis à partir de ce qu'il a (dernier état reçu). */
 export function devenirHote(etat, hote) {
     etat.suivi = !hote;

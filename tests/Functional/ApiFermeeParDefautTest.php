@@ -100,6 +100,7 @@ class ApiFermeeParDefautTest extends WebTestCase
         'api_session_fin POST' => self::PARTIE,
         'api_session_score POST' => self::PARTIE,
         'api_invitations GET' => 'invitations reçues par le joueur lui-même (#426)',
+        'api_incidents POST' => 'incidents remontés par la librairie chez le joueur lui-même (#546) ; débit et taille bornés',
         'api_memoire_joueur_ecrire PUT' => 'mémoire du joueur lui-même (#176)',
         'api_memoire_joueur_effacer DELETE' => 'mémoire du joueur lui-même (#176)',
         'api_memoire_joueur_lire GET' => 'mémoire du joueur lui-même (#176)',
