@@ -189,4 +189,63 @@ class QuizVerifieTest extends WebTestCase
         $this->assertSame(20, $gains['xp'][0]['points']);
         $this->assertSame(['Sans faute '.$this->s], array_column($gains['medailles'], 'libelle'));
     }
+
+    /**
+     * #577 : épreuve unique (partie sans enchaînement). Un envoi trop tôt, sans gain, n'est pas retenu ; le résultat
+     * final compte une fois (même depuis un autre lancement du joueur) ; rejouer, dans le même groupe, compte de nouveau.
+     */
+    public function testUnResultatNeCompteQuUneFoisEtRejouerCompte(): void
+    {
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->persist($token = new LaunchToken($this->quiz));
+        $em->persist($autre = new LaunchToken($this->quiz));
+        $em->flush();
+        foreach ([$token, $autre] as $lancement) {
+            $this->post('/api/launch/'.$lancement->getToken().'/visiteur');
+        }
+        $envoi = fn (?LaunchToken $lancement = null): array => $this->post('/api/launch/'.($lancement ?? $token)->getToken().'/events', ['type' => 'quiz.completed', 'payload' => ['groupe' => 'Classe '.$this->s]])['body'];
+        $jouer = function () use ($token, $envoi): array {
+            $g = $this->partie(['launchToken' => $token->getToken()]);
+            $this->assertSame(200, $this->post("/api/session/$g/start", ['variante' => 'histoire', 'epreuve' => '/themes/0/questions'])['status']);
+            $this->assertArrayNotHasKey('resultat', $envoi(), 'aucune bonne réponse encore : rien à retenir');
+            $this->post("/api/session/$g/verifier", ['element' => 0, 'reponse' => 2]);
+            $this->assertSame('finished', $this->post("/api/session/$g/verifier", ['element' => 1, 'reponse' => 0])['body']['session']['status']);
+
+            return $envoi();
+        };
+
+        $premier = $jouer();
+        $this->assertSame([20, 20], [$premier['gamification']['xp'][0]['points'], $premier['gamification']['totalXp']]);
+        $this->assertNotEmpty($premier['resultat']);
+        $this->assertSame($premier, $envoi(), 'même réponse');
+        $this->assertSame($premier, $envoi($autre), 'autre lancement du même joueur');
+        $this->client->request('GET', '/api/session/'.rawurlencode('Classe '.$this->s).'?interactif='.$this->id(), server: $this->enTetesJoueur($this->client, 'Tom'));
+        $this->assertArrayNotHasKey('recus', json_decode((string) $this->client->getResponse()->getContent(), true)['session']['epreuve'], 'interne au serveur');
+
+        $second = $jouer();
+        $this->assertSame([20, 40], [$second['gamification']['xp'][0]['points'], $second['gamification']['totalXp']], 'nouvelle partie : nouveau résultat');
+        $this->assertNotSame($premier['resultat'], $second['resultat']);
+        $this->assertSame($second, $envoi());
+    }
+
+    /** #577 : avant la fin de l'épreuve, le premier envoi qui rapporte est définitif ; les suivants n'ajoutent rien. */
+    public function testUnResultatEnvoyeAvantLaFinNeCompteQuUneFois(): void
+    {
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->persist($token = new LaunchToken($this->quiz));
+        $em->flush();
+        $this->post('/api/launch/'.$token->getToken().'/visiteur');
+        $envoi = fn (): array => $this->post('/api/launch/'.$token->getToken().'/events', ['type' => 'quiz.completed', 'payload' => ['groupe' => 'Classe '.$this->s]])['body'];
+        $g = $this->partie(['launchToken' => $token->getToken()]);
+        $this->post("/api/session/$g/start", ['variante' => 'histoire', 'epreuve' => '/themes/0/questions']);
+        $this->post("/api/session/$g/verifier", ['element' => 0, 'reponse' => 2]);
+
+        $premier = $envoi();
+        $this->assertSame([10, 10], [$premier['gamification']['xp'][0]['points'], $premier['gamification']['totalXp']]);
+        $this->assertSame($premier, $envoi(), 'épreuve en cours');
+        $fin = $this->post("/api/session/$g/verifier", ['element' => 1, 'reponse' => 0])['body']['session'];
+        $this->assertSame(['finished', 2], [$fin['status'], $fin['players'][0]['score']], 'la partie continue normalement');
+        $this->assertArrayNotHasKey('recus', $fin['epreuve']);
+        $this->assertSame($premier, $envoi(), 'épreuve finie');
+    }
 }

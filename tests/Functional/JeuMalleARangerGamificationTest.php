@@ -153,6 +153,10 @@ class JeuMalleARangerGamificationTest extends WebTestCase
         $bob = $this->fin('Bob');
         $this->assertSame([8 * 5 + 3 * 10 - 1 * 2, 2 * 20], self::points($bob));
         $this->assertSame(self::MEDAILLES, self::medailles($bob), 'médailles d\'équipe');
+
+        // #577 : le même résultat envoyé de nouveau rend la réponse du premier envoi, sans rien compter de plus
+        $this->assertSame($alice, $this->fin('Alice'));
+        $this->assertSame($bob, $this->fin('Bob'));
     }
 
     /** Aucun entrepôt tout rangé : seule l'XP des caisses, aucune médaille, malgré ce que déclare le navigateur. */
@@ -168,6 +172,26 @@ class JeuMalleARangerGamificationTest extends WebTestCase
         $alice = $this->fin('Alice');
         $this->assertSame([1 * 5 + 1 * 10 - 1 * 2], self::points($alice));
         $this->assertSame([], self::medailles($alice));
+    }
+
+    /**
+     * #577 : le jeu affiche la fin, et envoie `rangement.termine`, dès que l'arbitre l'a écrite, parfois juste avant que
+     * les caisses restantes soient passées et l'épreuve close : les points comptent, une fois.
+     */
+    public function testFinEnvoyeeJusteAvantLaClotureCompteUneFois(): void
+    {
+        $lots = $this->demarrer();
+        foreach ($lots[0]['elements'] as $rang) {
+            $this->poser('Alice', $rang);
+        }
+        $alice = $this->fin('Alice');
+        $this->assertSame([3 * 5 + 3 * 10, 1 * 20], self::points($alice));
+        $this->assertSame($alice, $this->fin('Alice'));
+
+        $restants = array_merge($lots[1]['elements'], $lots[2]['elements']);
+        $this->assertSame('finished', $this->appel('passer', 'Bob', ['elements' => $restants])['session']['status']);
+        $this->assertSame($alice, $this->fin('Alice'), 'épreuve close entre-temps');
+        $this->assertSame([3 * 5, 1 * 20], self::points($this->fin('Bob')), 'Bob, lui, a encore son résultat');
     }
 
     public function testMedaillesDuManifesteCreeesAvecLeJeu(): void

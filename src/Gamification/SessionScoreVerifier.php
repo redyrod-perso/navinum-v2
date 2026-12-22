@@ -37,7 +37,7 @@ use Symfony\Component\Uid\Uuid;
  *   elle. Une épreuve déjà remplacée par la suivante l'est telle qu'à sa fin si elle a fini depuis moins de
  *   `Enchainement::RETARD_MAX` (10 min) ; plus ancienne, inconnue ou pas encore commencée : score 0, `verifie` false.
  *   Sans `epreuveRang`, l'épreuve en cours ou juste terminée, comme avant ;
- * - même résultat envoyé deux fois (#563, épreuves enchaînées) : compté une fois ({@see self::uneFois()}) ;
+ * - même résultat envoyé plusieurs fois (#563, #577) : compté une fois ({@see self::uneFois()}) ;
  * - session ou joueur introuvable : score 0, pas de victoire, `verifie` false.
  *
  * Les autres événements sont transmis tels quels.
@@ -103,11 +103,12 @@ final class SessionScoreVerifier
     }
 
     /**
-     * Traite un résultat d'épreuve **une seule fois** (#563) : dans une partie qui enchaîne ses épreuves, le même
-     * résultat (même visiteur, même partie, même épreuve terminée, même type d'événement) renvoyé par le réseau ou par un
-     * double appui n'est pas retraité, il reçoit la réponse du premier envoi. Tout se fait sous le verrou de la partie :
-     * deux envois simultanés ne comptent qu'une fois. Hors de ce cas (autre événement, épreuve pas finie, partie sans
-     * enchaînement, résultat non vérifié), `$traiter` est simplement appelé.
+     * Traite un résultat d'épreuve **une seule fois** (#563 ; #577 : épreuve unique comprise) : le même résultat (même
+     * visiteur, même partie, même épreuve, même type d'événement) envoyé de nouveau n'est pas retraité, il reçoit la
+     * réponse du premier envoi. Tout se fait sous le verrou de la partie : deux envois simultanés ne comptent qu'une fois.
+     * Un envoi arrivé avant la fin de l'épreuve (jeu un peu en avance sur le serveur) est retenu seulement s'il a
+     * rapporté : le premier gain est définitif, un envoi trop tôt qui ne donne rien n'empêche pas le résultat final.
+     * Hors de ce cas (autre événement, partie sans épreuve, résultat non vérifié), `$traiter` est simplement appelé.
      *
      * @param array                         $controle valeurs contrôlées ({@see self::controler()})
      * @param callable(): array<string, mixed> $traiter enregistre l'événement et rend la réponse à l'interactif
@@ -118,17 +119,21 @@ final class SessionScoreVerifier
     {
         $partie = self::partie($token, $payload);
         $rang = $controle['epreuveRang'] ?? null;
-        if (null === $partie || null === $visiteur || !\is_int($rang) || true !== ($controle['termine'] ?? null)
-            || !Enchainement::actif($this->sessions->get($partie) ?? [])) {
+        if (null === $partie || null === $visiteur || !\is_int($rang)) {
             return $traiter();
         }
+        $termine = true === ($controle['termine'] ?? null);
 
-        return $this->sessions->sousVerrou($partie, function () use ($partie, $rang, $visiteur, $type, $traiter): array {
+        return $this->sessions->sousVerrou($partie, function () use ($partie, $rang, $termine, $visiteur, $type, $traiter): array {
             $session = $this->sessions->get($partie) ?? []; // relue sous le verrou
             if (null !== $recu = Enchainement::resultatRecu($session, $rang, $visiteur, $type)) {
                 return $recu;
             }
-            $reponse = $traiter() + ['resultat' => Uuid::v7()->toRfc4122()];
+            $reponse = $traiter();
+            if (!$termine && [] === ($reponse['gamification']['xp'] ?? []) && [] === ($reponse['gamification']['medailles'] ?? [])) {
+                return $reponse; // trop tôt et sans gain : le résultat final reste à venir
+            }
+            $reponse += ['resultat' => Uuid::v7()->toRfc4122()];
             if (null !== $retenue = Enchainement::retenirResultat($session, $rang, $visiteur, $type, $reponse)) {
                 $this->sessions->annoter($partie, $retenue); // pas une activité de la partie
             }

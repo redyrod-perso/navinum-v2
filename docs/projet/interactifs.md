@@ -602,9 +602,9 @@ Lecture :
   partagés ; retiré par `publique()`) ; un événement qui nomme une autre épreuve (`payload.epreuveRang`) est jugé sur
   elle si elle a fini depuis moins de `Enchainement::RETARD_MAX` (10 min), sinon rien n'est compté.
 - Résultat envoyé deux fois (#563) : `SessionScoreVerifier::uneFois()` traite l'événement sous le verrou de la partie et
-  garde la réponse dans l'épreuve finie (`epreuve.recus`, visiteur → type → réponse ; retiré par `publique()`, suit
+  garde la réponse dans l'épreuve (`epreuve.recus`, visiteur → type → réponse ; retiré par `publique()`, suit
   l'épreuve figée). Le même envoi reçoit cette réponse, sans XP, médaille, journal, publication ni webhook de plus.
-  Seulement pour une partie qui enchaîne ses épreuves et une épreuve terminée.
+  Toute partie avec une épreuve, enchaînée ou non (#577) ; avant la fin de l'épreuve, seulement si l'envoi a rapporté.
 - Tests : `PartieEnchainementTest` (quiz à manches fictif : sans déclaration inchangé, manche finie sans fin de
   partie, refus non-leader / épreuve en cours / pointeur invalide / lobby, gamification par manche, reprise ;
   WorldTrip : deux missions à la suite), `JeuWorldTripVoyageAPlusieursTest` (#481 : fin de mission envoyée en

@@ -149,6 +149,10 @@ class JeuArchivesGamificationTest extends WebTestCase
         $bob = $this->fin('Bob');
         $this->assertSame([5 * 20 + 4 * 10, 80, 30, 20], self::points($bob));
         $this->assertSame(['Gardiens des archives', 'Sans un indice', 'Contre la montre', 'Main dans la main'], self::medailles($bob));
+
+        // #577 : le même résultat envoyé de nouveau rend la réponse du premier envoi, sans rien compter de plus
+        $this->assertSame($alice, $this->fin('Alice'));
+        $this->assertSame($bob, $this->fin('Bob'));
     }
 
     /** Un indice demandé et le temps écoulé : moins d'XP, aucune médaille d'équipe ; le seuil de coopération se règle. */
