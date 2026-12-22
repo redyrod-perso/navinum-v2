@@ -557,10 +557,14 @@ Lecture :
 - `POST /api/session/{id}/terminer` : `Enchainement::terminerPartie()` (épreuve en cours terminée, puis `finished`).
   Sans appel, `isOver()` libère le groupe après `ABANDON_DELAY` comme pour toute partie en cours.
 - Gamification : `SessionScoreVerifier` lit l'épreuve courante (en cours ou juste terminée), `duree` depuis
-  `epreuve.debut`, et ajoute `epreuveRang`.
+  `epreuve.debut`, et ajoute `epreuveRang`. Résultat envoyé en retard (#481) : `suivante()` garde aussi les 3 dernières
+  épreuves telles qu'à leur fin (`session.epreuvesRecentes` : épreuve, score / erreurs / indices des joueurs, éléments
+  partagés ; retiré par `publique()`) ; un événement qui nomme une autre épreuve (`payload.epreuveRang`) est jugé sur
+  elle si elle a fini depuis moins de `Enchainement::RETARD_MAX` (10 min), sinon rien n'est compté.
 - Tests : `PartieEnchainementTest` (quiz à manches fictif : sans déclaration inchangé, manche finie sans fin de
   partie, refus non-leader / épreuve en cours / pointeur invalide / lobby, gamification par manche, reprise ;
-  WorldTrip : deux missions à la suite) ; librairie : `library.test.cjs` (#467).
+  WorldTrip : deux missions à la suite), `JeuWorldTripVoyageAPlusieursTest` (#481 : fin de mission envoyée en
+  retard) ; librairie : `library.test.cjs` (#467).
 
 ### Indices progressifs en texte (#259)
 

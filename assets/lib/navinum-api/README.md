@@ -1410,6 +1410,10 @@ la fin de l'épreuve termine la partie.
 - **Gamification** : chaque épreuve compte à part. Envoyez l'événement de fin d'épreuve (règle `scoreSession`) **avant**
   `epreuveSuivante()` : le serveur le juge sur l'épreuve en cours ou juste terminée (`epreuveRang`, `duree` de
   l'épreuve seule).
+- **Résultat envoyé en retard** (0.75.0, #481) : nommez l'épreuve dans le payload, `epreuveRang: etat.epreuve.rang`
+  (relevé quand l'épreuve finit). L'envoi d'un joueur hors ligne qui arrive après le lancement de l'épreuve suivante
+  est alors jugé sur la sienne, telle qu'à sa fin, s'il arrive dans les **10 min** qui suivent cette fin ; plus tard,
+  ou pour une épreuve jamais jouée, rien n'est compté (`verifie: false`). Sans `epreuveRang`, l'épreuve en cours.
 - Reprise (`partie.reprendre()`) : l'épreuve en cours et son rang reviennent avec l'état.
 
 ```javascript
@@ -1418,7 +1422,7 @@ partie.onChange((etat, avant) => {
     if (etat.epreuve?.fin && !avant.epreuve?.fin) afficherBilan(etat.epreuve);   // l'épreuve est finie
 });
 // Leader : score de cette épreuve d'abord, puis la suivante
-await api.gamification.evenement('epreuve.terminee', { groupe: etat.groupe });
+await api.gamification.evenement('epreuve.terminee', { groupe: etat.groupe, epreuveRang: etat.epreuve.rang });
 await partie.epreuveSuivante('/niveaux/1/elements', { variante: 'niveau-2' });
 await partie.terminer();                                                         // fin de la partie
 ```

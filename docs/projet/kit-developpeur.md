@@ -666,7 +666,7 @@ partie.onChange((etat, avant) => {
     if (etat.etape === 'terminee') afficherFinDuVoyage(etat.epreuves);               // fin de la partie
 });
 // Leader, au bouton « Mission suivante » : 1. score de l'épreuve finie, 2. épreuve suivante
-await api.gamification.evenement('mission.terminee', { groupe: etat.groupe });
+await api.gamification.evenement('mission.terminee', { groupe: etat.groupe, epreuveRang: etat.epreuve.rang });
 await partie.epreuveSuivante('/destinations/0/missions/1/etapes', { variante: 'filet-de-marco' });
 // Leader, au bouton « Terminer le voyage »
 await partie.terminer();
@@ -679,6 +679,10 @@ await partie.terminer();
   l'épreuve **en cours ou juste terminée**. Envoyez donc l'événement de fin d'épreuve **avant** `epreuveSuivante()` :
   après, le score de l'épreuve finie est remis à zéro. Le payload contrôlé porte `epreuveRang` et la `duree` de
   l'épreuve seule.
+- **Nommez l'épreuve dans l'événement** (0.75.0, #481) : `epreuveRang: etat.epreuve.rang`, relevé quand l'épreuve
+  finit. L'envoi d'un coéquipier hors ligne qui n'arrive qu'après le lancement de l'épreuve suivante est alors jugé
+  sur la bonne épreuve, telle qu'à sa fin, pendant **10 min** après cette fin ; plus tard, rien n'est compté. Sans
+  `epreuveRang`, l'épreuve en cours (le résultat en retard se rapporterait à la suivante).
 - `epreuveSuivante()` : leader seulement (`NON_LEADER`), épreuve précédente finie (`EPREUVE_EN_COURS`), pointeur
   valide (`VALIDATION`). Trouvés, essais, erreurs, indices, tirage et informations réparties repartent de zéro ; la
   part de chacun est relue toute seule (`onPart`).

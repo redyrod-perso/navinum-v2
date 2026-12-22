@@ -274,7 +274,7 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   apprises » repliées ; sans explication gardée en mémoire, la réussite seule), en cours (étape et consigne), « Mission
   à découvrir ».
 - **Gamification** (`gamification` du manifeste, `scoreSession: ["mission.terminee"]`) : à la fin de chaque mission,
-  `mission.terminee` `{ groupe, joueur, mission }` (`signalerFin()` de `src/partie.js`), **avant** de quitter la
+  `mission.terminee` `{ groupe, joueur, mission, epreuveRang? }` (`signalerFin()` de `src/partie.js`), **avant** de quitter la
   partie : le serveur y reprend `total` (étapes), `indicesEquipe` (#530 ; seul = `indices`) et `termine`. XP :
   `max(10, total * 15 - indicesEquipe * 5)`,
   plus 20 sans indice ; médailles uniques « Première mission » et « Mission sans indice » (pas « Sans un indice » :
@@ -351,8 +351,9 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   Les choix déjà essayés restent ceux de chaque joueur.
 - **Fin de mission** : l'épreuve close (`epreuve.fin`, `epreuveFinie()` de `src/partie.js`), chacun la voit réussie
   dans son carnet et envoie **aussitôt** son `mission.terminee` (XP pour chacun, avec SES indices) **sans quitter** la
-  partie de voyage : le serveur juge l'épreuve en cours ou juste terminée, l'envoi précède donc la mission suivante (le
-  leader attend le sien avant `epreuveSuivante()`). Panneau d'étape ouvert : la réussite s'affiche à sa fermeture.
+  partie de voyage. L'envoi nomme son épreuve (`epreuveRang`, rang de l'épreuve de la mission, #481) : celui d'un
+  coéquipier hors ligne qui arrive après le lancement de la mission suivante est jugé sur la bonne mission (dans les
+  10 min qui suivent sa fin). Le leader attend quand même le sien avant `epreuveSuivante()`. Panneau d'étape ouvert : la réussite s'affiche à sa fermeture.
 - **Destination suivante** : la sortie propose « Je suis prêt » (`marquerPret()` : `prets: { depuis, noms, a }` dans
   l'état partagé, `a` = premier « prêt », horloge commune). HUD : « Destination suivante : 2/3 prêts » et « Je suis
   prêt ». Le dernier présent prêt fait partir l'équipe (même écriture) ; un joueur parti ne retient personne

@@ -7,6 +7,16 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.75.0] - 2026-12-22
+
+### Added
+- **Résultat d'épreuve envoyé en retard** (#481) : dans une partie qui enchaîne ses épreuves, un événement de
+  `scoreSession` peut nommer son épreuve (`payload.epreuveRang`, `etat.epreuve.rang` relevé à sa fin). Le serveur le
+  juge sur elle, telle qu'à sa fin, même si le leader a déjà lancé l'épreuve suivante (envoi d'un joueur hors ligne),
+  dans les 10 min qui suivent cette fin ; au-delà, ou pour une épreuve jamais jouée, rien n'est compté. Sans
+  `epreuveRang`, rien ne change (épreuve en cours ou juste terminée). Documentation seule côté librairie (JSDoc de
+  `gamification.evenement()`, README).
+
 ## [0.74.0] - 2026-12-20
 
 ### Added
