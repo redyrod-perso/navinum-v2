@@ -4802,12 +4802,95 @@ test('présence (#400) : à la déconnexion, l’abonnement qui portait l’iden
     assert.equal(FakeHub.ouvertes('/navinum/presence').length, 0);
 });
 
+test('présence (#537) : nombres relus au retour sur la page puis toutes les minutes tant qu’elle est visible ; rien onglet caché', async () => {
+    const page = pageSimulee();
+    const Presence = makeApi({}).presence.constructor;
+    const [relecture, minimum] = [Presence.RELECTURE, Presence.RELECTURE_MIN];
+    Presence.RELECTURE = 60;
+    Presence.RELECTURE_MIN = 20;
+    try {
+        const routes = serveurPresence();
+        let musee = 3;
+        routes['GET /api/portail/presence'] = () => ({ status: 200, body: { disponible: true, musee, expositions: {}, interactifs: {} } });
+        const api = makeApi(routes);
+        const lectures = () => global.fetch.calls.filter((c) => c.method === 'GET' && c.path === '/api/portail/presence').length;
+        const recus = [];
+        const stop = api.presence.suivre({ exposition: 'e1' }, (n) => recus.push(n.musee));
+        await flush(); await flush();
+        assert.equal(lectures(), 1, 'lu à l’ouverture');
+
+        // Visible : relu toutes les « minutes »
+        musee = 4;
+        await attendre(90);
+        assert.ok(lectures() >= 2, 'relu pendant que la page est visible');
+        assert.equal(recus.at(-1), 4);
+
+        // Onglet caché : aucune lecture
+        page.cacher();
+        const cache = lectures();
+        await attendre(150);
+        assert.equal(lectures(), cache, 'aucun appel onglet caché');
+
+        // Retour arrière (page gardée par le navigateur) : pageshow et visibilitychange ensemble, une seule relecture
+        page.fenetre.declencher('pagehide');
+        musee = 7;
+        page.fenetre.declencher('pageshow', { persisted: true });
+        page.montrer();
+        await flush(); await flush();
+        assert.equal(lectures(), cache + 1, 'relu une fois au retour');
+        assert.equal(recus.at(-1), 7, 'compteur à jour sans rechargement');
+
+        // Retour sur l'onglet (sans pageshow) : relu tout de suite
+        page.cacher();
+        await attendre(30);
+        musee = 8;
+        page.montrer();
+        await flush(); await flush();
+        assert.equal(lectures(), cache + 2);
+        assert.equal(recus.at(-1), 8);
+
+        stop();
+        const fin = lectures();
+        await attendre(150);
+        assert.equal(lectures(), fin, 'plus rien une fois arrêté');
+        assert.equal(global.document.nombre('visibilitychange'), 0, 'écouteur retiré');
+    } finally {
+        Presence.RELECTURE = relecture;
+        Presence.RELECTURE_MIN = minimum;
+        page.nettoyer();
+    }
+});
+
+test('présence (#537) : sans callback (interactif), jamais de relecture des nombres', async () => {
+    const page = pageSimulee();
+    const Presence = makeApi({}).presence.constructor;
+    const relecture = Presence.RELECTURE;
+    Presence.RELECTURE = 30;
+    try {
+        const api = makeApi(serveurPresence());
+        const stop = api.presence.suivre({ interactif: 'q1' });
+        await flush(); await flush();
+        const lectures = () => global.fetch.calls.filter((c) => c.method === 'GET' && c.path === '/api/portail/presence').length;
+        const avant = lectures();
+        page.cacher();
+        page.montrer();
+        await attendre(100);
+        assert.equal(lectures(), avant);
+        assert.equal(global.document.nombre('visibilitychange'), 0);
+        stop();
+    } finally {
+        Presence.RELECTURE = relecture;
+        page.nettoyer();
+    }
+});
+
 test('présence (#400) : sans hub, les nombres seuls ; serveur injoignable, disponible: false', async () => {
     const api = makeApi({ 'POST /api/portail/presence/abonnement': { status: 503, body: { error: 'x', code: 'INDISPONIBLE' } }, 'GET /api/portail/presence': { status: 200, body: { disponible: true, musee: 1, expositions: {}, interactifs: {} } } });
     const recus = [];
-    api.presence.suivre({}, (n) => recus.push(n));
+    const stop = api.presence.suivre({}, (n) => recus.push(n));
     await attendre(20);
     assert.equal(recus.at(-1).musee, 1);
+    stop();
     assert.deepEqual(await makeApi({}).presence.nombres(), { disponible: false, musee: 0, expositions: {}, interactifs: {}, parties: 0 });
 });
 
@@ -5076,9 +5159,10 @@ test('présence (#400) : un interactif chargé compte parmi les joueurs (une foi
 test('présence (#400) : les nombres sans attendre le jeton (429), puis relus à chaque reconnexion au hub', async () => {
     const refuse = makeApi({ ...serveurPresence(), 'POST /api/portail/presence/abonnement': { status: 429, body: { error: 'x', code: 'TROP_DE_REQUETES' } } }, { retryAttempts: 1 });
     const vus = [];
-    refuse.presence.suivre({}, (n) => vus.push(n.musee));
+    const stopRefuse = refuse.presence.suivre({}, (n) => vus.push(n.musee));
     await attendre(20);
     assert.deepEqual(vus, [3], 'nombres affichés malgré le jeton refusé');
+    stopRefuse();
 
     const api = makeApi(serveurPresence());
     api.presence.suivre({});

@@ -136,7 +136,10 @@
     `api.presence.suivre({ exposition, interactif }, callback)` de la librairie (0.59.0) ; les nombres sont lus tout de
     suite (sans attendre le jeton), puis à chaque `presence.nombres` et à chaque reconnexion ; la déconnexion referme
     l'abonnement qui portait l'identité et en rouvre un sans elle ; une page quittée ne compte plus (`pagehide`, même
-    gardée en mémoire par le navigateur pour le retour arrière). Les **interactifs** comptent sans rien faire
+    gardée en mémoire par le navigateur pour le retour arrière). Une page qui affiche les nombres (avec `callback`) les
+    **relit au retour** (`visibilitychange` quand l'onglet redevient visible, `pageshow` d'un retour arrière : une seule
+    lecture) **puis toutes les minutes** tant qu'elle est visible, sans rechargement ; onglet caché, aucun appel (#537,
+    0.74.1 : la page ressortie du cache du navigateur gardait le compteur du départ). Les **interactifs** comptent sans rien faire
     (`api.configuration.charger()` s'abonne avec leur identifiant et l'exposition du lancement).
   - **Nombres** (pour tous, borne comprise) : `GET /api/portail/presence` → `{ disponible, musee, expositions: {id: n},
     interactifs: {id: n}, parties }` (`parties` : parties ouvertes, #498, lu en base même sans hub, cache de 5 s) ; un visiteur connecté compte une fois par lieu (plusieurs onglets ou pages), une page sans
@@ -167,7 +170,9 @@
     `<body>` de toutes les pages (valeurs `exposition` : celle de la page ; `visibles` : la page lit aussi qui se
     montre, bloc Twig `presence_visibles`). Il remplit ses cibles `nombre` (`data-lieu="musee|exposition:<id>|interactif:<id>"`,
     enfants `[data-n]` et `[data-mot]` (`data-un`, `data-plusieurs`), cachées quand personne n'est là ou que
-    `disponible` est faux) et partage l'état (`etatPresence()`, événement `portail:presence`, `assets/portail/navinum.js`).
+    `disponible` est faux) et partage l'état (`etatPresence()`, événement `portail:presence`, `assets/portail/navinum.js`) ;
+    chaque relecture de la librairie (retour sur la page, chaque minute) le met à jour, et donc la bulle d'un jeu
+    (`portail--etapes`), la page « En ce moment » et, pour un compte, les avatars (relus au plus toutes les 15 s).
     - **Accueil** : « N visiteurs au musée en ce moment » (`_presents_nombre.html.twig`), badge par île
       (visiteurs dans l'exposition) ; pour un **compte**, « Ils se montrent en ce moment » (`_presents.html.twig` :
       5 pastilles au plus puis « +N autres », « Voir tout », « Vous êtes visible… · Modifier ») ; pour un **invité**,

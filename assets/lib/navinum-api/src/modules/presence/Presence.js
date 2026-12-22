@@ -49,6 +49,9 @@ export function normaliserNombres(brut) {
  *   précédente.
  * - Une page **quittée** ne compte plus (`pagehide`), même gardée en mémoire par le navigateur pour le retour
  *   arrière ; elle compte de nouveau si le visiteur y revient (`pageshow`).
+ * - Une page qui **affiche les nombres** (`callback` donné) les relit au serveur quand elle redevient visible
+ *   (`visibilitychange`, retour arrière) puis toutes les minutes ({@link Presence.RELECTURE}) tant qu'elle est
+ *   visible ; onglet caché, aucune lecture (#537). Sans `callback` (un interactif), jamais de relecture.
  * - Les nombres sont publics (borne comprise) ; la liste des visiteurs qui se montrent est réservée aux comptes.
  *
  * @class
@@ -57,6 +60,12 @@ export function normaliserNombres(brut) {
  * const { joueurs } = await api.presence.visibles({ exposition: expo.id });   // compte connecté seulement
  */
 export class Presence {
+    /** Relecture des nombres tant que la page est visible (ms), pour une page qui les affiche (#537). */
+    static RELECTURE = 60000;
+
+    /** Deux causes de relecture si proches (retour arrière : pageshow et visibilitychange) n'en font qu'une (ms). @private */
+    static RELECTURE_MIN = 2000;
+
     /**
      * @param {NavinumAPI} api
      */
@@ -100,7 +109,8 @@ export class Presence {
 
     /**
      * Compte la page parmi les présents et suit les nombres : appelle `callback` avec les nombres à l'ouverture,
-     * puis à chaque changement publié par le serveur (lu toutes les 15 s). Jamais bloquant : sans hub, rien.
+     * puis à chaque changement publié par le serveur (lu toutes les 15 s). Avec `callback`, les nombres sont aussi relus
+     * quand la page redevient visible et toutes les minutes tant qu'elle l'est (#537). Jamais bloquant : sans hub, rien.
      * @param {Object} [lieu={}]
      * @param {string} [lieu.exposition] - Identifiant de l'exposition de la page
      * @param {string} [lieu.interactif] - Identifiant de l'interactif de la page
@@ -114,7 +124,26 @@ export class Presence {
         let arret = null;
         let generation = 0;
         let identite = null;
-        const signaler = (n) => { if (!fini && typeof callback === 'function') callback(n); };
+        const affiche = typeof callback === 'function';
+        const signaler = (n) => { if (!fini && affiche) callback(n); };
+        const doc = typeof document !== 'undefined' && document && typeof document.addEventListener === 'function' ? document : null;
+        const visible = () => !doc || doc.visibilityState !== 'hidden';
+        // Relecture des nombres (#537) : au retour sur la page, puis toutes les minutes tant qu'elle est visible
+        let minuterie = null;
+        let lu = 0;
+        const planifier = () => {
+            clearTimeout(minuterie);
+            minuterie = null;
+            if (affiche && !fini && visible()) minuterie = setTimeout(() => relire(true), Presence.RELECTURE);
+        };
+        const relire = (forcer = false) => {
+            minuterie = null;
+            if (fini || !visible() || (!forcer && Date.now() - lu < Presence.RELECTURE_MIN)) return planifier();
+            lu = Date.now();
+            const moi = generation;
+            this.nombres().then((n) => { if (moi === generation) signaler(n); });
+            planifier();
+        };
         const jeton = async () => {
             const joueur = this.api.auth.joueur();
             const r = await this.api.portails.presenceAbonnement(corps, joueur && joueur.token ? joueur.token : undefined);
@@ -125,7 +154,9 @@ export class Presence {
             const joueur = this.api.auth.joueur();
             identite = joueur ? joueur.id || joueur.pseudo || null : null;
             // Les nombres tout de suite, sans attendre le jeton (refusé quand le visiteur ouvre trop de pages à la minute)
+            lu = Date.now();
             this.nombres().then((n) => { if (moi === generation) signaler(n); });
+            planifier();
             let mercure = null;
             try {
                 mercure = await jeton();
@@ -148,6 +179,8 @@ export class Presence {
         };
         const fermer = () => {
             generation++;
+            clearTimeout(minuterie);
+            minuterie = null;
             if (arret) arret();
             arret = null;
         };
@@ -162,10 +195,13 @@ export class Presence {
         const fenetre = typeof window !== 'undefined' && typeof window.addEventListener === 'function' ? window : null;
         const quitter = () => { if (!fini) fermer(); };
         const revenir = (event) => { if (!fini && event && event.persisted) ouvrir(); };
+        // Onglet caché : plus de relecture ; de nouveau visible : relu tout de suite (une fois si pageshow vient de le faire)
+        const visibilite = () => { if (!fini && affiche) relire(); };
         if (fenetre) {
             fenetre.addEventListener('pagehide', quitter);
             fenetre.addEventListener('pageshow', revenir);
         }
+        if (doc && affiche) doc.addEventListener('visibilitychange', visibilite);
         ouvrir();
         return () => {
             if (fini) return;
@@ -176,6 +212,7 @@ export class Presence {
                 fenetre.removeEventListener('pagehide', quitter);
                 fenetre.removeEventListener('pageshow', revenir);
             }
+            if (doc && affiche) doc.removeEventListener('visibilitychange', visibilite);
         };
     }
 }

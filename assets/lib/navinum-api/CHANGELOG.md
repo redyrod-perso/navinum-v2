@@ -7,6 +7,15 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.74.1] - 2026-12-21
+
+### Fixed
+- **Nombre de joueurs « en ce moment » pas à jour au retour sur une page** (#537) : `api.presence.suivre(lieu, callback)`
+  relit les nombres quand la page redevient visible (`visibilitychange`, ou retour arrière depuis le cache du
+  navigateur : une seule lecture si les deux arrivent ensemble), puis **toutes les minutes** tant qu'elle est visible
+  (`Presence.RELECTURE`). Onglet caché : aucune lecture. Sans `callback` (un interactif qui compte seulement), rien ne
+  change : aucune relecture.
+
 ## [0.74.0] - 2026-12-20
 
 ### Added
