@@ -68,7 +68,7 @@ final class TempsReelTest extends TestCase
 
     public function testPublicationPubliqueSurDemande(): void
     {
-        $this->tempsReel()->publier('rfid-groupes', 'groupe.cree', [], prive: false);
+        $this->tempsReel()->publier('essai-public', 'essai', [], prive: false);
         $this->assertFalse($this->publiees[0]->isPrivate());
         $this->assertSame('{}', json_encode(json_decode($this->publiees[0]->getData())->donnees), 'données vides : objet JSON');
     }

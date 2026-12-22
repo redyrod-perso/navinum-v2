@@ -121,16 +121,15 @@ minute et par adresse, `limiter.code_groupe` ; les codes inconnus sont comptés 
 moment, même avec le bon code ; une adresse IPv6 compte pour son préfixe /64) et un **nom** affiché (`session.nom`, généré s'il n'est pas donné : « Les Castors
 curieux »). Un groupe **public** (défaut de `create`) est rejoint par son nom (qui est son identifiant) ou son code. Un
 groupe **privé** (`create` avec `prive: true`) n'est rejoint que par son code : son identifiant est `#<code>`, son nom
-n'est qu'un libellé que l'hôte peut changer, et il n'est jamais annoncé dans les groupes publics (`rfid-groupes`).
+n'est qu'un libellé que l'hôte peut changer.
 L'hôte est le leader : il règle le groupe, exclut un joueur (dans le lobby), démarre. Pour un jeu en ligne (public
 mineur), pas de recherche de joueurs inconnus : l'hôte crée un groupe privé et partage le code ou le lien
 (`partie.lienInvitation()`, `?nvgroupe=<code>`). Nettoyage : un groupe vide est supprimé au dernier départ ; un lobby
 sans activité depuis une heure (`LOBBY_ABANDON`) est rouvert pour le joueur qui arrive, qui en devient l'hôte.
 Limite connue : un joueur exclu garde jusqu'à son expiration (4 h) le jeton d'abonnement déjà reçu, mais ne peut ni
 le renouveler, ni lire l'état, ni revenir.
-Topic public `rfid-groupes` (`RfidGroupeProcessor`, `api.rfidGroupes.onCreated()`) : seule la **création** d'un groupe
-est publiée (`groupe.cree`) ; un renommage ou une suppression par l'admin n'est pas annoncé, une liste affichée se
-relit avec `api.rfidGroupes.list()`.
+Aucune liste ni annonce des groupes (#476) : on entre dans un groupe par son code, son lien ou le nom d'un groupe
+public, seulement par l'API des parties. Le catalogue historique `/api/rfid_groupes` est réservé à l'admin.
 
 Nombre de joueurs **imposé par le serveur** (`App\Partie\Places`, #426) : l'interactif déclare à la racine de son
 `configSchema` `"x-navinum": { "joueurs": { "min": 2, "max": 6, "seul": true } }` (tout facultatif). `create`/`join`
@@ -256,7 +255,7 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
 - **Canaux privés** (publication privée par défaut) : jeton d'abonnement JWT limité aux topics, remis par l'API
   (`mercure` de `create`/`join`, renouvelé par `POST /api/session/{id}/abonnement` ; contexte de lancement pour la
   config ; jeton remis à la page du parcours pour le fil de l'admin, suivi par la librairie : pas de cookie, le hub
-  public peut être sur un autre domaine). Seul `rfid-groupes` reste public. Côté librairie : lecteur SSE
+  public peut être sur un autre domaine). Aucun topic public n'est plus publié (#476). Côté librairie : lecteur SSE
   maison sur `fetch` (`core/Realtime.js`), jeton dans `Authorization`, aucune dépendance.
 - **Reprise** : transport **bolt** du hub (`/data/caddy/mercure.db`, 5 000 événements, volume `caddy_data`),
   `Last-Event-ID` renvoyé à la reconnexion (1 s puis doublé jusqu'à 30 s), état relu à chaque connexion. Avec la

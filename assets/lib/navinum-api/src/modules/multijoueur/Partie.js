@@ -2,7 +2,6 @@ import { ValidationError } from '../../core/Errors.js';
 import { NotFoundError } from '../../core/Errors.js';
 import { erreurs } from '../erreurs/Erreurs.js';
 import { Entree } from './Entree.js';
-import { Groupes } from './Groupes.js';
 import { Invitations } from './Invitations.js';
 import { arbitre, equipe, Positions, presentsDe } from './Equipe.js';
 import { Stockage, PARTIE_STORAGE_KEY } from '../auth/Stockage.js';
@@ -431,7 +430,7 @@ export class Partie {
     }
 
     /**
-     * Rejoint le groupe (créé s'il n'existe pas) et entre dans le lobby. Le jeton de lancement éventuel
+     * Rejoint le groupe public de ce nom (sa partie est ouverte s'il n'y en a pas) et entre dans le lobby. Le jeton de lancement éventuel
      * (`api.launch()`) est transmis : le serveur impose le nombre maximum de joueurs du parcours. Le joueur doit être
      * connecté (`api.auth.connecter()`, `exigerJoueur()`…) : c'est son visiteur qui entre dans le groupe.
      *
@@ -450,7 +449,6 @@ export class Partie {
         if (this.courant.etape !== 'hors') await this.quitter();
 
         return this.dansCetOnglet(async () => {
-            await this.api.multijoueur.groupes.trouverOuCreer(g);
             const entree = this.entree(n);
             let data;
             try {
@@ -467,8 +465,8 @@ export class Partie {
      * Crée un nouveau groupe dont le joueur est l'hôte (#105), et entre dans son lobby. Le serveur donne un code court
      * (`etat.code`) à partager, et un nom (`etat.nomGroupe`) s'il n'est pas choisi.
      *
-     * - **privé** (par défaut) : rejoint par son code seulement ({@link Partie#rejoindreParCode}), jamais listé ni annoncé
-     *   dans les groupes publics ; son nom, simple libellé, est modifiable par l'hôte ({@link Partie#regler}) ;
+     * - **privé** (par défaut) : rejoint par son code seulement ({@link Partie#rejoindreParCode}), jamais listé ni annoncé ;
+     *   son nom, simple libellé, est modifiable par l'hôte ({@link Partie#regler}) ;
      * - **public** (`prive: false`) : son nom est aussi son identifiant (rejoint par son nom ou son code) ; un groupe
      *   public de ce nom déjà ouvert est rejoint.
      *
@@ -493,9 +491,7 @@ export class Partie {
 
         const prive = options.prive !== false;
         const nomGroupe = typeof options.nomGroupe === 'string' && options.nomGroupe.trim() ? options.nomGroupe.trim() : undefined;
-        // Un groupe public nommé reste visible dans la liste des groupes ; un groupe privé n'y apparaît jamais
         const etat = await this.dansCetOnglet(async () => {
-            if (!prive && nomGroupe) await this.api.multijoueur.groupes.trouverOuCreer(nomGroupe);
             const data = await this.api.sessions.create({
                 ...this.entree(n), prive, ...(nomGroupe ? { nom: nomGroupe } : {}), ...(!prive && nomGroupe ? { rfidGroupeName: nomGroupe } : {}),
             }, this.joueur());
@@ -2195,15 +2191,13 @@ Partie.RETRAIT_CACHEE = 0;
 Partie.INTERVALLES_ATTENTE = [2000, 4000, 8000];
 
 /**
- * Module multijoueur : crée des parties et donne accès aux groupes.
+ * Module multijoueur : crée des parties, invitations nominatives et briques d'équipe.
  * @class
  */
 export class Multijoueur {
     /** @param {NavinumAPI} api */
     constructor(api) {
         this.api = api;
-        /** Groupes : lister, suivre en direct, retrouver ou créer par nom (voir {@link Groupes}). */
-        this.groupes = new Groupes(api.rfidGroupes);
         /** Briques d'équipe en fonctions pures (#369) : écran, arbitre, vote (voir `NavinumAPI.equipe`). */
         this.equipe = equipe;
         /** Invitations nominatives reçues (#426) : lister, suivre en direct, refuser (voir {@link Invitations}). */

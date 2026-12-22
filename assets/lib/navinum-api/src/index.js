@@ -14,7 +14,6 @@ import { SessionAPI } from './resources/SessionAPI.js';
 import { ExpositionAPI } from './resources/ExpositionAPI.js';
 import { InteractifAPI } from './resources/InteractifAPI.js';
 import { VisiteurAPI } from './resources/VisiteurAPI.js';
-import { RfidGroupeAPI } from './resources/RfidGroupeAPI.js';
 import { PortailAPI } from './resources/PortailAPI.js';
 import { LaunchAPI, LAUNCH_TOKEN_PARAM } from './resources/LaunchAPI.js';
 import { HorlogeAPI } from './resources/HorlogeAPI.js';
@@ -89,7 +88,6 @@ export class NavinumAPI {
         this.expositions = new ExpositionAPI(this.client);
         this.interactifs = new InteractifAPI(this.client);
         this.visiteurs = new VisiteurAPI(this.client);
-        this.rfidGroupes = new RfidGroupeAPI(this.client);
         this.launches = new LaunchAPI(this.client);
         this.portails = new PortailAPI(this.client);
         this.horlogeServeur = new HorlogeAPI(this.client);
@@ -307,7 +305,6 @@ export {
     GoneError,
     ServerError,
     LaunchAPI,
-    RfidGroupeAPI,
     Erreurs,
     erreurs,
     CODES,

@@ -20,6 +20,7 @@ class ApiSecurityTest extends WebTestCase
         yield 'badges RFID' => ['/api/rfids'];
         yield 'flottes' => ['/api/flottes'];
         yield 'périphériques' => ['/api/peripheriques'];
+        yield 'groupes de visiteurs (#476)' => ['/api/rfid_groupes'];
     }
 
     #[DataProvider('ressourcesPrivees')]
@@ -36,7 +37,6 @@ class ApiSecurityTest extends WebTestCase
         yield 'expositions' => ['/api/expositions'];
         yield 'interactifs' => ['/api/interactifs'];
         yield 'organisateurs' => ['/api/organisateurs'];
-        yield 'groupes RFID (quiz)' => ['/api/rfid_groupes'];
     }
 
     #[DataProvider('catalogue')]
@@ -46,10 +46,8 @@ class ApiSecurityTest extends WebTestCase
         $client->request('GET', $url, server: ['HTTP_ACCEPT' => 'application/ld+json']);
         $this->assertResponseIsSuccessful();
 
-        if ('/api/rfid_groupes' !== $url) { // la création de groupe reste publique (quiz)
-            $client->request('POST', $url, server: ['CONTENT_TYPE' => 'application/ld+json'], content: '{"libelle": "Pirate"}');
-            $this->assertResponseStatusCodeSame(401);
-        }
+        $client->request('POST', $url, server: ['CONTENT_TYPE' => 'application/ld+json'], content: '{"libelle": "Pirate"}');
+        $this->assertResponseStatusCodeSame(401);
     }
 
     /**

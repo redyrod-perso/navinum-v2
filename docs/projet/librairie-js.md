@@ -44,7 +44,7 @@ classes et méthodes dans `public/docs/librairie/`, servie par Navinum à `/docs
   connexion, gestion du compte) est exclu (`source.exclude` de `jsdoc.json`) ou marqué `@interne` (plugin
   `doc/interne.cjs`) ; documentation interne : `docs/projet/visiteurs.md`.
 - **Ressources en lecture seule** : `BaseResource` ne donne que `getAll` / `getById` ; une écriture permise à un
-  interactif est une méthode dédiée (`sessions.create`, `rfidGroupes.create`…).
+  interactif est une méthode dédiée (`sessions.create`, `launches.sendEvent`…).
 
 ## Documentation Guidelines
 
@@ -115,10 +115,6 @@ api.ressources.liste()
 api.interactifs.getAll()
 api.interactifs.getByParcours()
 
-// Groupes de visiteurs (quiz : identifiant de session commun)
-api.rfidGroupes.list()
-api.rfidGroupes.onCreated()          // temps réel (Mercure)
-
 // Messages vocaux d'une partie (#265) : bouton « parler », lecture à la suite
 api.voix.pour(partie, { touche }) // → brancher(bouton), onEtat, onMessageVocal, onErreur, ecouter(), signaler(), fermer()
 
@@ -142,9 +138,8 @@ api.bandeau.afficher() / notifier({ texte, type, icone }) / panneau() / masquer(
 api.commandes.ecouter({ actif, onAction }) → direction() / onChange() / arreter()   // clavier et joystick communs (#427)
 api.arcade.creer(parent, { vies }) → score(n) / vies(r) ; NavinumAPI.arcade.formaterScore(n) // score arcade (#427)
 api.accessibilite.annoncer(texte) / pieger(panneau, { echap }) → liberer()  // lecteurs d'écran (#454), même sous un <dialog> modal
-api.multijoueur.groupes                   // lister(), onCree(), trouver(), trouverOuCreer()
 partie.positions() / partie.arbitre()     // briques d'équipe (#369) ; NavinumAPI.equipe : ecranDe, arbitre, vote (fonctions pures)
-// Règle : resources/ = appels HTTP seulement ; toute logique (session, groupes par nom…) dans modules/
+// Règle : resources/ = appels HTTP seulement ; toute logique (session, entrée en partie…) dans modules/
 // (#217 : contexte de lancement → modules/lancement, pages API Platform → modules/collections,
 //  enveloppes Mercure → modules/tempsReel/Enveloppes.js, défauts d'un configSchema → modules/configuration/Schema.js ;
 //  une ressource peut déléguer à un module pour garder son API publique)
