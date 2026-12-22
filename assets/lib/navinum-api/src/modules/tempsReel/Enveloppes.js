@@ -20,7 +20,7 @@ import { subscribe } from '../../core/Realtime.js';
  * @returns {function(): void} Fonction de désabonnement
  *
  * @example
- * const stop = suivreEnveloppes(hub, 'rfid-groupes', { type: 'groupe.cree', champ: 'groupe' }, g => ajouter(g));
+ * const stop = suivreEnveloppes(hub, topic, { type: 'config', champ: 'config' }, c => appliquer(c));
  */
 export function suivreEnveloppes(hub, topic, { type, champ }, callback, options = {}) {
     return subscribe(hub, topic, (data) => {

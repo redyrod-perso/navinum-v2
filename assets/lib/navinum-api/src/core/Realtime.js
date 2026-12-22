@@ -2,7 +2,7 @@
  * Temps réel Navinum : transport vers le hub Mercure (intégré à FrankenPHP).
  *
  * Les interactifs n'ouvrent jamais de connexion eux-mêmes : ils passent par la librairie
- * (`api.tempsReel.suivre()`, `api.multijoueur.partie()`, `api.rfidGroupes.onCreated()`, `ctx.onConfigChange()`),
+ * (`api.tempsReel.suivre()`, `api.multijoueur.partie()`, `ctx.onConfigChange()`),
  * qui s'appuie sur ce module.
  *
  * Lecteur SSE sur `fetch` (et non `EventSource`) pour envoyer le jeton d'abonnement dans l'en-tête

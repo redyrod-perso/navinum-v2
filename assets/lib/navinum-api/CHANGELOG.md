@@ -7,6 +7,19 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.75.0] - 2026-12-22
+
+### Removed
+- **Catalogue historique des groupes** (#476) : `api.rfidGroupes` (`RfidGroupeAPI` : `list`, `create`, `onCreated`) et
+  `api.multijoueur.groupes` (`Groupes` : `lister`, `trouver`, `trouverOuCreer`, `onCree`) sont retirés, avec le topic
+  public `rfid-groupes`. Côté serveur, `/api/rfid_groupes` est réservé à l'admin. Aucun interactif ne s'en servait
+  depuis les écrans communs d'entrée en partie (#426).
+
+### Changed
+- `partie.rejoindre(groupe, nom)` et `partie.creer(nom, { prive: false, nomGroupe })` n'appellent plus
+  `/api/rfid_groupes` : l'entrée par nom d'un groupe public passe seulement par l'API des parties (comportement
+  inchangé pour le jeu).
+
 ## [0.74.0] - 2026-12-20
 
 ### Added

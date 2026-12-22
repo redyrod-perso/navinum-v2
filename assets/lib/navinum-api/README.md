@@ -302,17 +302,9 @@ portail et à la librairie elle-même.
 
 ### Groupes de visiteurs
 
-Classe, famille, équipe… Dans le quiz, le groupe sert aussi d'identifiant de session commun.
-Lecture et création publiques ; modification et suppression réservées à l'admin.
-
-```javascript
-const groupes = await api.rfidGroupes.list();                    // [{ id, nom }, …]
-const cree = await api.rfidGroupes.create('Classe 4B');          // ValidationError si nom vide
-// Recherche par nom exact, ou création : api.multijoueur.groupes.trouver(nom) / trouverOuCreer(nom)
-
-// Nouveaux groupes en direct (Mercure, topic public `rfid-groupes`, événement `groupe.cree`)
-const stop = api.rfidGroupes.onCreated(groupe => rafraichirListe());
-```
+Les jeux entrent en partie par l'API des parties : `api.multijoueur.partie()` (créer, rejoindre par code ou par nom
+d'un groupe public, écrans communs `api.multijoueur.entree`). Le catalogue historique des groupes (`/api/rfid_groupes`)
+est réservé à l'admin : `api.rfidGroupes` et `api.multijoueur.groupes` sont retirés depuis la 0.75.0 (#476).
 
 ---
 
@@ -531,7 +523,6 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `CODES` | — | catalogue figé des codes d'erreur stables : `{ titre, message, reessayable, action }` par code |
 | `ACTIONS` | — | actions conseillées : `REESSAYER`, `RECHARGER`, `RELANCER`, `CORRIGER`, `SE_RECONNECTER`, `CHOISIR_AUTRE_GROUPE`, `ATTENDRE`, `AUCUNE` |
 | `LaunchAPI` | `api.launches` | appels HTTP du lancement `?nv=` (voir [Lancement](#lancement-dun-interactif-jeton-nv)) |
-| `RfidGroupeAPI` | `api.rfidGroupes` | appels HTTP des groupes : `list(params)`, `create(nom)`, `onCreated(callback)` (temps réel), `RfidGroupeAPI.normalizeNom(nom)` ; pour un jeu, préférer `api.multijoueur.groupes` |
 | `Auth` | `NavinumAPI.Auth`, `api.auth` | identification des joueurs (voir [Authentification](#authentification-des-joueurs)) |
 | `Gamification` | `NavinumAPI.Gamification`, `api.gamification` | XP et médailles (voir [Gamification](#gamification)) |
 | `Multijoueur`, `Partie` | `NavinumAPI.Multijoueur`, `NavinumAPI.Partie`, `api.multijoueur` | groupe, lobby, partie (voir [Multijoueur](#multijoueur)) |
@@ -837,16 +828,11 @@ partie.onChange((etat, avant) => {
 });
 
 await api.auth.exigerJoueur();                  // ou api.auth.connecter({ pseudo }) : le joueur est ce visiteur
-await partie.rejoindre('Classe 4B', 'Léa');     // groupe créé si besoin ; lobby (GROUPE_COMPLET, NOM_DEJA_PRIS…)
+await partie.rejoindre('Classe 4B', 'Léa');     // groupe public : sa partie ouverte si besoin ; lobby (GROUPE_COMPLET, NOM_DEJA_PRIS…)
 if (partie.etat().leader) await partie.demarrer('histoire'); // tous les joueurs démarrent ensemble
 await partie.marquerPoint();                    // bonne réponse : +1 (contrôlé par le serveur)
 partie.terminer();                              // fini sans atteindre l'objectif
 await partie.quitter();                         // départ définitif ; page fermée : place gardée (reprendre())
-
-const { groupes } = api.multijoueur;
-await groupes.lister();                          // groupes existants (toutes les pages)
-groupes.onCree(g => …);                          // groupes créés en direct
-await groupes.trouverOuCreer('Classe 4B');       // par nom exact, créé s'il n'existe pas (fait par rejoindre())
 ```
 
 ### Entrée en partie : écrans communs (#426)
@@ -1929,7 +1915,6 @@ navinum-api/
 │   │   ├── ExpositionAPI.js    # API Expositions
 │   │   ├── InteractifAPI.js    # API Interactifs
 │   │   ├── VisiteurAPI.js      # API Visiteurs
-│   │   ├── RfidGroupeAPI.js    # API Groupes (pages : module collections)
 │   │   └── LaunchAPI.js        # API Lancement (jeton ?nv= ; contexte : module lancement)
 │   └── index.js                # Point d'entrée principal
 ├── dist/                       # Builds générés

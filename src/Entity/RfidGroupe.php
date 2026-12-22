@@ -30,28 +30,23 @@ use Symfony\Component\Validator\Constraints as Assert;
 )]
 #[ApiResource(
     operations: [
+        // Fermé par défaut : les jeux entrent en partie par l'API des parties (code ou nom du groupe), sans ce
+        // catalogue. Plus de liste, de lecture ni de création publiques (#476).
         // Filtres de la liste (API Platform 4.4 : `parameters` au lieu de #[ApiFilter]) : ?id=, ?nom= (partiel,
-        // sensible à la casse comme avant), ?createdAt[after]= / [before]=, idem updatedAt
-        new GetCollection(parameters: [
+        // sensible à la casse), ?createdAt[after]= / [before]=, idem updatedAt
+        new GetCollection(security: "is_granted('ROLE_ADMIN')", parameters: [
             'id' => new QueryParameter(filter: new ExactFilter(), property: 'id'),
             'nom' => new QueryParameter(filter: new PartialSearchFilter(caseSensitive: true), property: 'nom'),
             'createdAt' => new QueryParameter(filter: new DateFilter(), property: 'createdAt'),
             'updatedAt' => new QueryParameter(filter: new DateFilter(), property: 'updatedAt'),
         ]),
-        new Get(),
+        new Get(security: "is_granted('ROLE_ADMIN')"),
         new Post(
+            security: "is_granted('ROLE_ADMIN')",
             validationContext: ['groups' => ['Default', 'rfid_groupe:create']],
-            processor: \App\State\Processor\RfidGroupeProcessor::class
         ),
-        // Lecture et création publiques (utilisées par les interactifs multijoueurs) ; modification et suppression réservées à l'admin
-        new Put(
-            security: "is_granted('ROLE_ADMIN')",
-            processor: \App\State\Processor\RfidGroupeProcessor::class
-        ),
-        new Delete(
-            security: "is_granted('ROLE_ADMIN')",
-            processor: \App\State\Processor\RfidGroupeProcessor::class
-        ),
+        new Put(security: "is_granted('ROLE_ADMIN')"),
+        new Delete(security: "is_granted('ROLE_ADMIN')"),
     ],
     normalizationContext: ['groups' => ['rfid_groupe:read']],
     denormalizationContext: ['groups' => ['rfid_groupe:write']],

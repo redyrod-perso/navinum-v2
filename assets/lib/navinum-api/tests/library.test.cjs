@@ -115,9 +115,9 @@ beforeEach(() => {
 // --- ApiClient ---------------------------------------------------------------------------------
 
 test('les réponses application/ld+json (API Platform) sont décodées en objet', async () => {
-    const api = makeApi({ 'GET /api/rfid_groupes': { status: 200, contentType: 'application/ld+json; charset=utf-8', body: { member: [{ id: '1', nom: 'A' }] } } });
-    const groupes = await api.rfidGroupes.list();
-    assert.deepEqual(groupes, [{ id: '1', nom: 'A' }]);
+    const api = makeApi({ 'GET /api/essai': { status: 200, contentType: 'application/ld+json; charset=utf-8', body: { member: [{ id: '1', nom: 'A' }] } } });
+    const liste = await api.client.get('/api/essai');
+    assert.deepEqual(liste.member, [{ id: '1', nom: 'A' }]);
 });
 
 test('ressources saisies dans l’admin : lecture seule (aucune création, modification ni suppression)', () => {
@@ -130,7 +130,6 @@ test('ressources saisies dans l’admin : lecture seule (aucune création, modif
     }
     // Les écritures permises à un interactif restent des méthodes dédiées
     assert.equal(typeof api.sessions.create, 'function');
-    assert.equal(typeof api.rfidGroupes.create, 'function');
 });
 
 // #216 : méthodes qui appelaient des routes inexistantes, et alias obsolètes, retirés
@@ -142,42 +141,14 @@ test('aucune méthode vers une route inexistante ni alias obsolète', () => {
     for (const m of ['identifier', 'courant', 'oublier', 'getByRfid', 'register', 'auth']) {
         assert.equal(api.visiteurs[m], undefined, `visiteurs.${m} retiré`);
     }
-    for (const m of ['findByNom', 'findOrCreate', 'groupes']) assert.equal(api.rfidGroupes[m], undefined, `rfidGroupes.${m} retiré`);
 });
 
-// --- Groupes -----------------------------------------------------------------------------------
-
-test('rfidGroupes : recherche exacte par nom et création en JSON-LD', async () => {
-    const api = makeApi({
-        'GET /api/rfid_groupes': { status: 200, contentType: 'application/ld+json', body: { member: [{ id: '1', nom: 'Classe 4B bis' }, { id: '2', nom: 'Classe 4B' }] } },
-        'POST /api/rfid_groupes': (call) => ({ status: 201, contentType: 'application/ld+json', body: { id: '3', nom: call.body.nom } }),
-    });
-    assert.equal((await api.multijoueur.groupes.trouver('  Classe 4B ')).id, '2');
-    assert.equal(fetch.calls[0].search, '?nom=Classe+4B');
-
-    const cree = await api.rfidGroupes.create(' Duo ');
-    assert.deepEqual(cree, { id: '3', nom: 'Duo' });
-    const post = fetch.calls.find((c) => c.method === 'POST');
-    assert.equal(post.headers['Content-Type'], 'application/ld+json');
-
-    await assert.rejects(() => api.rfidGroupes.create('  '), NavinumAPI.ValidationError);
-});
-
-test('rfidGroupes.onCreated : abonnement Mercure au topic public rfid-groupes, sans jeton', async () => {
+// #476 : catalogue historique des groupes fermé côté serveur ; on entre en partie par l'API des parties (code ou nom)
+test('groupes historiques retirés : ni api.rfidGroupes, ni api.multijoueur.groupes', () => {
     const api = makeApi({});
-    const recus = [];
-    const stop = api.rfidGroupes.onCreated((g) => recus.push(g.nom));
-    await flush();
-    const es = FakeHub.instances[0];
-    assert.equal(new URL(es.url).origin + new URL(es.url).pathname, 'http://navinum.test/.well-known/mercure');
-    assert.deepEqual(es.topics, ['rfid-groupes']);
-    assert.equal(es.headers.Authorization, undefined);
-    es.emit(env('groupe.cree', { groupe: { id: '9', nom: 'Nouveau' } }));
-    es.emit(env('autre', {}));
-    await flush();
-    assert.deepEqual(recus, ['Nouveau']);
-    stop();
-    assert.equal(es.closed, true);
+    assert.equal(api.rfidGroupes, undefined);
+    assert.equal(api.multijoueur.groupes, undefined);
+    assert.equal(NavinumAPI.RfidGroupeAPI, undefined);
 });
 
 // --- Sessions en temps réel --------------------------------------------------------------------
@@ -593,7 +564,7 @@ test('le message d’erreur du serveur est transmis (et non remplacé par « Don
     const api = makeApi({
         'POST /api/session/G/join': { status: 409, body: { error: 'Une partie est en cours dans ce groupe : attendez la fin ou choisissez un autre groupe.' } },
         'POST /api/session/H/join': { status: 400, body: { error: 'Nom du joueur manquant' } },
-        'POST /api/rfid_groupes': { status: 422, contentType: 'application/problem+json', body: { detail: 'nom: Un groupe avec ce nom existe déjà.' } },
+        'POST /api/essai': { status: 422, contentType: 'application/problem+json', body: { detail: 'nom: Un élément avec ce nom existe déjà.' } },
     });
 
     const conflit = await api.sessions.join('G', { playerName: 'Ana' }).catch((e) => e);
@@ -605,7 +576,7 @@ test('le message d’erreur du serveur est transmis (et non remplacé par « Don
     assert.ok(invalide instanceof NavinumAPI.ValidationError);
     assert.equal(invalide.message, 'Nom du joueur manquant');
 
-    const doublon = await api.rfidGroupes.create('Classe').catch((e) => e);
+    const doublon = await api.client.post('/api/essai', { nom: 'Classe' }).catch((e) => e);
     assert.ok(doublon instanceof NavinumAPI.ValidationError);
     assert.match(doublon.message, /existe déjà/);
 });
@@ -833,8 +804,6 @@ function serveurPartie(groupe) {
         .forEach((es) => es.emit(env('partie.etat', { session: JSON.parse(JSON.stringify(etat.session)) })));
     const p = `/api/session/${groupe}`;
     const routes = {
-        'GET /api/rfid_groupes': { status: 200, contentType: 'application/ld+json', body: { member: [] } },
-        'POST /api/rfid_groupes': (call) => ({ status: 201, contentType: 'application/ld+json', body: { id: 'g', nom: call.body.nom } }),
         'POST /api/session/create': (call) => {
             etat.session = { id: groupe, interactif: call.body.interactif || null, status: 'lobby', variante: null, maxPlayers: 8, signaux: { intervalle: 40 }, players: [{ name: call.body.playerName, score: 0, isLeader: true }] };
             publier();
@@ -897,7 +866,7 @@ test('multijoueur : lobby, démarrage synchronisé, premier à l’objectif gagn
     connexionAlice.emit({ type: 'Subscription', subscriber: 'b2', topic, active: true, payload: { joueur: 'Bob' } });
     await flush();
     assert.deepEqual(alice.etat().presents, ['Bob'], 'présence sans doublon (deux onglets)');
-    assert.equal(fetch.calls.find((c) => c.method === 'POST' && c.path === '/api/rfid_groupes').body.nom, 'Salle', 'groupe créé');
+    assert.equal(fetch.calls.filter((c) => c.path.startsWith('/api/rfid_groupes')).length, 0, 'entrée par nom sans catalogue des groupes (#476)');
     assert.deepEqual(alice.etat().joueurs.map((j) => `${j.nom}${j.leader ? '*' : ''}`), ['Alice*', 'Bob'], 'Alice voit Bob arriver');
     assert.equal(alice.etat().leader, true);
     assert.equal(bob.etat().leader, false);
@@ -1078,7 +1047,7 @@ test('multijoueur (#105) : l’hôte crée un groupe privé, partage code et lie
     assert.equal(creation.body.prive, true, 'privé par défaut');
     assert.equal(creation.body.nom, undefined, 'nom généré par le serveur');
     assert.equal(creation.body.sessionId, undefined);
-    assert.equal(fetch.calls.filter((c) => c.path === '/api/rfid_groupes').length, 0, 'un groupe privé n’est jamais annoncé dans la liste publique');
+    assert.equal(fetch.calls.filter((c) => c.path.startsWith('/api/rfid_groupes')).length, 0, 'aucun catalogue des groupes');
     const e = hote.etat();
     assert.deepEqual([e.etape, e.groupe, e.nomGroupe, e.code, e.prive, e.leader, e.places, e.exclu], ['lobby', id, 'Les Castors curieux', code, true, true, 3, false]);
     assert.deepEqual(e.options, {});
@@ -1117,17 +1086,15 @@ test('multijoueur (#105) : l’hôte crée un groupe privé, partage code et lie
     await assert.rejects(() => lea.rejoindreParCode(' ', 'Léa'), (err) => NavinumAPI.erreurs.est(err, 'VALIDATION'));
 });
 
-test('multijoueur (#105) : groupe public nommé, annoncé dans la liste ; options réglées dès la création', async () => {
+test('multijoueur (#105) : groupe public nommé, sans catalogue des groupes (#476) ; options réglées dès la création', async () => {
     const { routes } = serveurInvitation();
-    routes['GET /api/rfid_groupes'] = { status: 200, contentType: 'application/ld+json', body: { member: [] } };
-    routes['POST /api/rfid_groupes'] = (call) => ({ status: 201, contentType: 'application/ld+json', body: { id: 'g', nom: call.body.nom } });
     routes['POST /api/session/Classe 4B/reglages'] = (call) => ({ status: 200, body: { session: { id: 'Classe 4B', nom: 'Classe 4B', prive: false, code: 'K7P2', maxPlayers: 4, options: call.body.options, players: [{ name: 'Hôte', isLeader: true }] } } });
     const api = connecter(makeApi(routes), 'Hôte');
     const partie = api.multijoueur.partie();
     await partie.creer('Hôte', { prive: false, nomGroupe: ' Classe 4B ', options: { duree: 5 } });
     const creation = fetch.calls.find((c) => c.path === '/api/session/create');
     assert.deepEqual([creation.body.prive, creation.body.nom, creation.body.rfidGroupeName], [false, 'Classe 4B', 'Classe 4B']);
-    assert.equal(fetch.calls.find((c) => c.method === 'POST' && c.path === '/api/rfid_groupes').body.nom, 'Classe 4B');
+    assert.equal(fetch.calls.filter((c) => c.path.startsWith('/api/rfid_groupes')).length, 0, 'aucun appel au catalogue des groupes');
     assert.deepEqual([partie.etat().groupe, partie.etat().prive, partie.etat().options], ['Classe 4B', false, { duree: 5 }]);
 });
 
@@ -1175,21 +1142,6 @@ test('react : usePartie suit les changements d’état (React simulé)', async (
     assert.equal(valeur.etape, 'lobby', 'désabonné après nettoyage');
 });
 
-// Bug : seuls les 30 premiers groupes étaient listés (pagination API Platform) ; un groupe récent
-// n'apparaissait pas dans la liste du quiz, et findByNom pouvait le manquer (doublon refusé).
-test('rfidGroupes.list : toutes les pages sont lues', async () => {
-    const page = (n) => Array.from({ length: 30 }, (_, i) => ({ id: `${n}-${i}`, nom: `G${n}-${i}` }));
-    const api = makeApi({
-        'GET /api/rfid_groupes': (call) => (call.search.includes('page=2')
-            ? { status: 200, contentType: 'application/ld+json', body: { member: [{ id: 'x', nom: 'Classe 4B' }], view: {} } }
-            : { status: 200, contentType: 'application/ld+json', body: { member: page(1), view: { next: '/api/rfid_groupes?nom=Classe&page=2' } } }),
-    });
-    const groupes = await api.rfidGroupes.list({ nom: 'Classe' });
-    assert.equal(groupes.length, 31);
-    assert.equal(fetch.calls[1].search, '?nom=Classe&page=2', 'filtre conservé sur les pages suivantes');
-    assert.equal((await api.multijoueur.groupes.trouver('Classe 4B')).id, 'x');
-});
-
 // Bug : un lien réutilisé par un autre joueur encore actif créditait le joueur précédent.
 test('gains : les événements portent le jeton du joueur ; lancement rattaché à un autre → rien de crédité', async () => {
     const token = 'f'.repeat(48);
@@ -1212,20 +1164,6 @@ test('gains : les événements portent le jeton du joueur ; lancement rattaché 
     assert.equal(await api.gamification.evenement('quiz.completed', { score: 3 }), null, 'gains non comptés');
     assert.equal(fetch.calls.at(-1).headers.Authorization, 'Bearer nvv2.bob');
     assert.equal(api.gamification.bilan().xp, 5, 'seuls les gains réels sont cumulés');
-});
-
-test('multijoueur.groupes : logique de nom dans le module ; api.rfidGroupes ne fait que les appels HTTP', async () => {
-    const api = makeApi({
-        'GET /api/rfid_groupes': { status: 200, contentType: 'application/ld+json', body: { member: [{ id: '1', nom: 'Classe 4B bis' }, { id: '2', nom: 'Classe 4B' }] } },
-        'POST /api/rfid_groupes': (call) => ({ status: 201, contentType: 'application/ld+json', body: { id: '3', nom: call.body.nom } }),
-    });
-    const { groupes } = api.multijoueur;
-    assert.equal((await groupes.trouver(' Classe 4B ')).id, '2', 'nom exact, espaces ignorés');
-    assert.equal((await groupes.trouverOuCreer('Classe 4B')).id, '2', 'existant : pas de création');
-    assert.deepEqual(await groupes.trouverOuCreer(' Duo '), { id: '3', nom: 'Duo' });
-    assert.equal(fetch.calls.filter((c) => c.method === 'POST').length, 1);
-    await assert.rejects(() => groupes.trouver('  '), NavinumAPI.ValidationError);
-    assert.equal((await groupes.lister()).length, 2);
 });
 
 // --- #3 : modes de connexion branchables ---------------------------------------------------------
@@ -1757,7 +1695,6 @@ test('multijoueur, épreuve partagée : le serveur décide, l’échéance est d
     let session = { id: 'Sept', status: 'lobby', players: joueurs, maxPlayers: 6 };
     const appels = [];
     const api = makeApi({
-        'GET /api/rfid_groupes': { status: 200, contentType: 'application/ld+json', body: { member: [{ id: 'g', nom: 'Sept' }] } },
         'POST /api/session/Sept/join': (call) => { appels.push(['join', call.body.interactif]); return { status: 200, body: { session, mercure: mercure('Léa') } }; },
         'GET /api/session/Sept': () => ({ status: 200, body: { session } }),
         'POST /api/session/Sept/start': (call) => {
@@ -3103,16 +3040,6 @@ test('Collections.toutesLesPages : suit view.next et hydra:next, garde les en-t�
     assert.equal(lus.length, 2);
     assert.deepEqual(await NavinumAPI.Collections.toutesLesPages(async () => null, '/vide'), [], 'réponse vide');
     assert.equal(NavinumAPI.Collections.PAGES_MAX, 50);
-});
-
-test('rfidGroupes.list : toutes les pages de la collection', async () => {
-    const api = makeApi({
-        'GET /api/rfid_groupes': (call) => ({ status: 200, contentType: 'application/ld+json', body: call.search.includes('page=2')
-            ? { member: [{ id: '2', nom: 'B' }] }
-            : { member: [{ id: '1', nom: 'A' }], view: { next: '/api/rfid_groupes?page=2' } } }),
-    });
-    assert.deepEqual((await api.rfidGroupes.list()).map((g) => g.nom), ['A', 'B']);
-    assert.equal(fetch.calls.length, 2);
 });
 
 test('Configuration.defauts : valeurs par défaut d’un configSchema (même calcul que interactifs.defaultsFromSchema)', () => {

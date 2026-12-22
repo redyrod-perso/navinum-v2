@@ -122,9 +122,6 @@ class ApiFermeeParDefautTest extends WebTestCase
         'Interactif::Get' => 'catalogue public',
         'Organisateur::GetCollection' => 'catalogue public (musées)',
         'Organisateur::Get' => 'catalogue public (musées)',
-        'RfidGroupe::GetCollection' => 'groupes du quiz, recherche par nom exact (à revoir : #476)',
-        'RfidGroupe::Get' => 'groupes du quiz (à revoir : #476)',
-        'RfidGroupe::Post' => 'création de groupe par le quiz (à revoir : #476)',
     ];
 
     public function testRoutesMaisonFermeesSaufListes(): void
