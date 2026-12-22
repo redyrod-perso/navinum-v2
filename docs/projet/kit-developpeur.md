@@ -1377,6 +1377,28 @@ import { creerCarte } from '@navinum/carte-moteur';   // dans le jeu, comme n'im
   contrôleurs du portail, librairie) et refuse tout nom de jeu, commentaires compris : un besoin du jeu devient une
   option générique de sa configuration.
 
+## Jeu en canvas : partir de Dévoilement
+
+Pour un jeu dessiné dans un `<canvas>` (2D sans moteur, ou avec un moteur ci-dessous), **Dévoilement est la
+référence** (#208, #472) : partir du modèle (`bin/nouvel-interactif`), puis reprendre l'organisation et
+l'accessibilité de `interactifs/devoilement/`. Fichiers à regarder (chemins relatifs à ce dossier) :
+
+| Fichier | Ce qu'il montre |
+|---|---|
+| `src/logique/` (`moteur.js`, `grille.js`, `score.js`, `niveaux.js`, `chrono.js`…) | Toute la règle du jeu, sans DOM ni canvas : `pas(etat, dt, directions)` avance la manche et rend des **événements** (capture, vie perdue, fin de manche) que l'affichage traduit ; à graine, donc rejouable en test |
+| `tests/*.test.js` (`logique.test.js`, `chrono.test.js`, `palette.test.js`…) | Les tests de cette logique (`node --test`, lancés par la CI avant le build) |
+| `src/affichage/plateau.js` | Le dessin seul : canvas 2D, netteté (`devicePixelRatio`), `dimensionner()` au redimensionnement, animations coupées quand les mouvements sont réduits |
+| `src/affichage/palette.js` | Couleurs du canvas en un seul endroit, dérivées par défaut du thème lu par `api.theme.variables()` (le dessin ne voit pas les `--nv-*` du CSS) ; l'interface HTML garde les variables `--nv-*` |
+| `src/affichage/commandes.js`, `src/affichage/sons.js` | Commandes communes (`api.commandes` : flèches, ZQSD, joystick tactile, Échap = pause) ; sons synthétisés, coupés par défaut |
+| `src/affichage/dom.js` | Construction du DOM sans HTML venu d'un texte (`textContent`) |
+| `src/contexte.js` | État commun aux modules, dont `reduit` : `prefers-reduced-motion` lu en JS |
+| `src/main.js` | Le câblage : boucle `requestAnimationFrame` ; canvas `role="img"` avec un `aria-label` qui décrit la scène ; zone d'annonce `role="status"` (équivaut à `aria-live="polite"`) remplie par `annoncer()` à chaque événement ; pause et son en `<button>` (`aria-label`, `aria-pressed`) ; joueurs, scores et quiz en HTML |
+| `src/styles.css` | `prefers-reduced-motion` côté CSS (`@media (prefers-reduced-motion: reduce)`) |
+| `src/ecrans/salle.js`, `src/partie/reseau.js`, `src/logique/reseau.js` | À plusieurs : entrée par les écrans communs, déroulement en réseau, logique réseau pure et testée |
+
+Règles détaillées : [Accessibilité du canvas](#accessibilité-du-canvas-règle) et
+[Smartphones](#smartphones--portrait-et-paysage-règles-retours-de-recette-du-3011).
+
 ## Moteurs de jeu (Phaser, PixiJS, Babylon.js)
 
 Pour un jeu d'action, de plateau animé ou en vue isométrique, un moteur de jeu dessine dans un `<canvas>` (WebGL).
