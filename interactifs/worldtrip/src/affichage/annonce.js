@@ -1,8 +1,2 @@
-/** Annonce aux lecteurs d'écran (zone `aria-live` de la page, hors du canvas). */
-export function annoncer(texte) {
-    const zone = document.getElementById('annonce');
-    if (!zone) return;
-    zone.textContent = '';
-    // Un nouveau nœud, après un tour : le même texte répété est annoncé de nouveau
-    setTimeout(() => { zone.textContent = texte; }, 50);
-}
+/** Annonce aux lecteurs d'écran : la fonction commune du jeu (`affichage/dom.js`, librairie, #454). */
+export { annoncer } from './dom.js';

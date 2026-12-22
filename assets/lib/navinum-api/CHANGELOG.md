@@ -7,6 +7,17 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.75.0] - 2026-12-22
+
+### Added
+- **Module `accessibilite`** (#454) : `NavinumAPI.accessibilite` (aussi `api.accessibilite`, entrée
+  `@navinum/api/accessibilite`), ce que chaque jeu recopiait. `annoncer(texte)` écrit dans la zone `aria-live` de la page
+  (`#annonce`, créée si elle manque), vidée puis remplie pour qu'un même texte soit relu, la dernière annonce
+  l'emportant ; **sous un `<dialog>` ouvert par `showModal()`** (page inerte, zone comprise), l'annonce va dans une zone
+  du panneau, au lieu d'être perdue. `pieger(panneau, { focus, echap })` garde le focus dans un panneau qui n'est pas
+  un `<dialog>` modal (Tab tourne dedans, Échap facultatif) et rend `liberer()`, qui rend le focus à l'élément d'avant.
+  `focusables(panneau)`.
+
 ## [0.74.0] - 2026-12-20
 
 ### Added

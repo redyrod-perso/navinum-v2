@@ -141,6 +141,7 @@ api.multijoueur.partie({ interactif })    // épreuve : demarrer(variante, { epr
 api.bandeau.afficher() / notifier({ texte, type, icone }) / panneau() / masquer()  // coins Navinum (#427), rendu DOM isolé (VueCoins)
 api.commandes.ecouter({ actif, onAction }) → direction() / onChange() / arreter()   // clavier et joystick communs (#427)
 api.arcade.creer(parent, { vies }) → score(n) / vies(r) ; NavinumAPI.arcade.formaterScore(n) // score arcade (#427)
+api.accessibilite.annoncer(texte) / pieger(panneau, { echap }) → liberer()  // lecteurs d'écran (#454), même sous un <dialog> modal
 api.multijoueur.groupes                   // lister(), onCree(), trouver(), trouverOuCreer()
 partie.positions() / partie.arbitre()     // briques d'équipe (#369) ; NavinumAPI.equipe : ecranDe, arbitre, vote (fonctions pures)
 // Règle : resources/ = appels HTTP seulement ; toute logique (session, groupes par nom…) dans modules/

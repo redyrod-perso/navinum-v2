@@ -29,6 +29,7 @@ Librairie JavaScript complète pour interagir avec les APIs Symfony de Navinum. 
 - [Multijoueur](#multijoueur)
 - [Coins Navinum](#coins-navinum)
 - [Commandes de déplacement](#commandes-de-déplacement)
+- [Accessibilité](#accessibilité)
 - [Score arcade](#score-arcade)
 - [Temps réel](#temps-réel)
 - [Gestion des erreurs](#gestion-des-erreurs)
@@ -460,6 +461,7 @@ n'en est qu'un exemple) :
 | temps réel | `api.tempsReel`, `api.horloge` | canaux privés, reprise après coupure, présence, horloge commune |
 | bandeau | `api.bandeau` | coins Navinum : portail et plein écran à gauche, avatar et panneau du profil à droite (rendu DOM isolé dans `VueCoins`) |
 | commandes | `api.commandes`, `NavinumAPI.commandes` | clavier et joystick virtuel communs (`nv-joystick`) |
+| accessibilite | `api.accessibilite`, `NavinumAPI.accessibilite` | annonces aux lecteurs d'écran (y compris sous un `<dialog>` modal), focus gardé dans un panneau |
 | arcade | `api.arcade`, `NavinumAPI.arcade` | score façon arcade dans le jeu (`nv-arcade`) |
 | avatar | `NavinumAPI.avatar`, `api.avatar` | avatar dessiné du joueur (#404) : réglages, dessin SVG, `reglagesDepuis` |
 | editeur | `api.editeur`, `NavinumAPI.Editeur` | éditeur dédié d'un interactif, ouvert dans l'admin (#411) : `lire()`, `proposer(config)`, `choisirMedia()`, `valide(rappel)` (voir [Éditeur](#éditeur-dédié-dun-interactif)) |
@@ -540,6 +542,7 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `Theme` | `api.theme` | thème graphique : `adresse()`, `appliquer({ variante, activer })`, `variante(nom)`, `variables()` (voir [Thème](#thème-graphique-navinum-facultatif)) |
 | `Bandeau` | `NavinumAPI.Bandeau`, `api.bandeau` | coins Navinum (voir [Coins](#coins-navinum)) |
 | `commandes`, `Commandes` | `NavinumAPI.commandes`, `NavinumAPI.Commandes`, `api.commandes` | clavier et joystick : `ecouter(options)`, `directionClavier()`, `directionJoystick()`, `borneJoystick()`, `directionCardinale()` (voir [Commandes](#commandes-de-déplacement)) |
+| `accessibilite` | `NavinumAPI.accessibilite`, `api.accessibilite` | `annoncer(texte)`, `pieger(panneau, { focus, echap })` → `liberer()`, `focusables(panneau)` (voir [Accessibilité](#accessibilité)) |
 | `arcade`, `CompteurArcade` | `NavinumAPI.arcade`, `NavinumAPI.CompteurArcade`, `api.arcade` | score arcade : `creer(parent, options)`, `formaterScore()`, `vies()` (voir [Score arcade](#score-arcade)) |
 | `Configuration` | `api.configuration` | manifeste et configuration de l'interactif (voir [Configuration](#configuration-de-linteractif-lancé-ou-autonome)) |
 | `Editeur` | `NavinumAPI.Editeur`, `api.editeur` | éditeur dédié ouvert dans l'admin : `disponible()`, `lire()`, `proposer(config)`, `choisirMedia({ actuel })`, `valide(rappel)` (voir [Éditeur](#éditeur-dédié-dun-interactif)) |
@@ -1153,6 +1156,34 @@ commandes.arreter();                       // fin de partie : écouteurs retiré
 - Fonctions pures, sans instance : `NavinumAPI.commandes.directionClavier(touches)`, `directionJoystick(dx, dy, rayon)`,
   `borneJoystick(dx, dy, rayon)`, `directionCardinale(d)`, `estToucheDeplacement(cle)`, `TOUCHES`.
 - Styles : composant `nv-joystick` du thème (`--nv-joystick-taille`, 128 px ; 112 px en paysage sur téléphone).
+
+## Accessibilité
+
+`NavinumAPI.accessibilite` (aussi `api.accessibilite`, ou `import { annoncer, pieger } from '@navinum/api/accessibilite'`,
+#454) : ce que tous les jeux refaisaient chacun, sans instance.
+
+```javascript
+const { annoncer, pieger } = NavinumAPI.accessibilite;
+
+annoncer('Manche 2 sur 5 : à vous de jouer');   // manche, tour, score, fin : en texte, jamais seulement dessiné
+
+const liberer = pieger(panneau, { echap: fermer }); // panneau qui n'est pas un <dialog> modal
+// … à la fermeture
+liberer();                                          // le focus revient à l'élément qui l'avait
+```
+
+- **`annoncer(texte)`** écrit dans la zone `aria-live` de la page (`<p id="annonce" class="nv-lecteur" aria-live="polite">`
+  de `index.html`, créée dans `body` si elle manque). La zone est vidée puis remplie 100 ms plus tard : un même texte
+  répété est relu, et la dernière annonce remplace celle encore en attente. **Pendant qu'un `<dialog>` est ouvert par
+  `showModal()`**, le reste de la page est inerte, zone d'annonce comprise : l'annonce va alors dans une zone du panneau
+  (`[data-nv-annonce]`, créée au besoin). Un `<dialog>` ouvert par `show()` ne change rien. Texte vide ou pas de
+  document : rien.
+- **`pieger(panneau, options)`** garde le focus dans un panneau affiché par-dessus le jeu (`role="dialog"`,
+  `aria-modal="true"`) : `options.focus` (sinon le premier élément focusable, sinon le panneau lui-même) reçoit le
+  focus, Tab et Maj+Tab tournent dans le panneau, Échap appelle `options.echap` s'il est donné. Rend `liberer()`, qui
+  retire le piège et rend le focus à l'élément qui l'avait (s'il est encore dans la page). Inutile pour un `<dialog>`
+  ouvert par `showModal()` : le navigateur le fait.
+- **`focusables(panneau)`** : éléments du panneau qui prennent le focus au clavier, dans l'ordre (hors `hidden`, `inert`).
 
 ## Score arcade
 

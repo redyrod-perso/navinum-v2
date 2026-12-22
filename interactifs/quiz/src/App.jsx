@@ -140,14 +140,11 @@ const IconeMedaille = () => (
 );
 
 /**
- * Annonce aux lecteurs d'écran (zone `#annonce` de la page, aria-live poli) : vidée puis remplie, pour qu'un même
- * texte soit relu.
+ * Annonce aux lecteurs d'écran : `accessibilite.annoncer()` de la librairie (#454), zone `#annonce` de la page
+ * (aria-live poli), vidée puis remplie pour qu'un même texte soit relu.
  */
 function annoncer(texte) {
-    const zone = document.getElementById('annonce');
-    if (!zone || !texte) return;
-    zone.textContent = '';
-    setTimeout(() => { zone.textContent = texte; }, 50);
+    globalThis.NavinumAPI?.accessibilite?.annoncer(texte);
 }
 
 // Manifeste de l'interactif : son configSchema porte les valeurs par défaut

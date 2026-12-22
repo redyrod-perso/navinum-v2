@@ -71,7 +71,8 @@ sources ») et « Les Archives oubliées » (`interactifs/archives-oubliees`, av
 **Rendu en multijoueur** : l'écran se redessine quand un autre joueur marque. `remplacer()` (`src/affichage/dom.js`)
 garde le texte saisi et le focus ; un champ qui change de sens prend une autre `data-cle` et repart vide. Le focus
 n'est donné qu'à l'arrivée d'une nouvelle question, jamais repris pendant que le joueur fait autre chose. Les
-annonces aux lecteurs d'écran passent par une zone `aria-live` dédiée (`annoncer()`), pas par tout l'écran.
+annonces aux lecteurs d'écran passent par une zone `aria-live` dédiée (`annoncer()` de `src/affichage/dom.js`, qui
+appelle `api.accessibilite.annoncer()` de la librairie, #454), pas par tout l'écran.
 
 Il montre, dans `src/main.js`, `src/ecrans/` et `src/jeu/` :
 
@@ -105,6 +106,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | `api.auth` | Le joueur (boîte noire : le mode de connexion ne regarde pas le jeu) | `exigerJoueur()` (rejette `NON_IDENTIFIE` si le joueur ne peut pas être remis : voir ci-dessous) ; borne : `connecter({ pseudo, memoriser: false })`, `deconnecter()` en fin de partie |
 | `api.bandeau` | **Coins Navinum** (#427), en surimpression : retour au portail et plein écran à gauche ; à droite l'avatar, qui ouvre le panneau du profil (XP, médailles, dernières notifications, lien vers le profil, « Ce n'est pas moi ») ; pastille dorée quand il y a du nouveau ; gains animés | `afficher({ avantPortail })`, `notifier({ texte })` ; le jeu garde libres les coins du haut |
 | `api.commandes` | **Clavier et joystick communs** (#427) : flèches, ZQSD, WASD, Entrée ; joystick tactile à droite, sous le pouce | `ecouter({ actif, onAction })` → `direction()`, `onChange()`, `arreter()` ; `NavinumAPI.commandes.directionCardinale(d)` |
+| `api.accessibilite` | **Lecteurs d'écran et clavier** (#454) : annonces `aria-live`, y compris sous un `<dialog>` modal ; focus gardé dans un panneau puis rendu | `annoncer(texte)`, `pieger(panneau, { echap })` → `liberer()` ; liste de contrôle : [Accessibilité](#accessibilité--liste-de-contrôle-de-la-recette-454) |
 | `api.arcade` | **Score façon arcade dans le jeu** (#427) : chiffres à largeur fixe, vies en cœurs | `creer(parent, { vies })` → `score(n)`, `vies(r)` ; `formaterScore(n)` |
 | `api.pleinEcran` | Plein écran de la page (masqué si impossible, iPhone) ; orientation verrouillée en plein écran (Android) | `possible()`, `basculer()`, `onChange()`, `verrouillerOrientation('landscape')` |
 | `api.multijoueur` | Partie de groupe : lobby, hôte (leader), invitation par code ou lien, démarrage, scores, épreuve vérifiée par le serveur, **signaux éphémères** (positions, signaux prédéfinis, réactions) | `partie()`, `creer`, `rejoindreParCode`, `rejoindre`, `regler`, `exclure`, `demarrer`, `verifier`, `terminer`, `signaler`, `onSignal`, `etatPartage` (`lire`, `ecrire`, `modifier`, `actuel`), `onEtatPartage`, `attendre` (attente garantie), `part`, `onPart`, `partager` ; `codeInvitation()` |
@@ -1789,8 +1791,9 @@ Dévoilement (`interactifs/devoilement/src/main.js`).
   Phaser.WEBGL, … })`), ou poser les attributs sur `game.canvas` après le démarrage.
 - **Annonces** : un élément `aria-live="polite"` hors du canvas reçoit, en texte, ce qui se passe (objet trouvé, tour du
   joueur, fin de partie). Jamais une information donnée seulement par le dessin, la couleur ou le son. Piège : pendant
-  qu'un `<dialog>` est ouvert par `showModal()`, tout le reste de la page est inerte, **zone d'annonce comprise** : ce
-  qui arrive dans le panneau (réponse d'un personnage) va dans une zone `aria-live` du panneau lui-même, ou en
+  qu'un `<dialog>` est ouvert par `showModal()`, tout le reste de la page est inerte, **zone d'annonce comprise** :
+  `api.accessibilite.annoncer()` (#454) écrit alors dans une zone du panneau ouvert ; une annonce écrite à la main dans
+  `#annonce` serait perdue. Un texte durable du panneau (réponse d'un personnage) peut aussi aller en
   `aria-describedby` du bouton qui prend le focus. Autre piège : l'événement `close` d'un `<dialog>` arrive après
   `close()` ; pour savoir si un panneau est ouvert, lire `dialog.open`.
 - **Commandes en `<button>` HTML hors du canvas** (flèches, actions, pause, son), avec un libellé (`aria-label`) et
@@ -1860,6 +1863,32 @@ Jeu dessiné dans un canvas (Phaser, Babylon) : ce qui se passe dans le canvas (
 déplacé) se lit dans le temps réel reçu par l'autre page (`tempsReel`, `deplacementVu` des helpers) ; donnez un type
 stable à vos signaux (`pos`, `position`). Ce qui ne se voit ni dans la page ni dans le temps réel (une caisse
 rangée, une énigme résolue au bout d'un trajet) n'est pas encore couvert : c'est la limite actuelle de l'outil.
+
+## Accessibilité : liste de contrôle de la recette (#454)
+
+À passer pour chaque jeu, au clavier seul puis avec un lecteur d'écran (Orca sous Linux, NVDA sous Windows, VoiceOver
+sur iPhone), en plus de la recette smartphone ci-dessous. Le canvas a ses règles propres :
+[Accessibilité du canvas](#accessibilité-du-canvas-règle).
+
+- **Tout se joue au clavier** : Tab atteint chaque bouton de chaque écran (accueil, partie, cartel, quiz, pause, fin),
+  dans l'ordre de lecture ; aucun élément caché (`hidden`, largeur nulle) ne prend le focus ; chaque geste a sa touche.
+- **Focus visible** partout : le thème le donne (`.nv :focus-visible`, `--nv-focus`) ; un `outline: none` sans
+  `box-shadow: var(--nv-focus)` à la place est interdit (sauf sur un titre qui reçoit le focus pour être lu).
+- **Chaque bouton a un nom** : son texte, ou un `aria-label` pour une icône seule ; `aria-pressed` pour une bascule
+  (pause, son) ; les emoji décoratifs en `aria-hidden="true"`.
+- **Annonces** par `api.accessibilite.annoncer()` : début et changement de manche ou de tour, score gagné, bonne ou
+  mauvaise réponse, joueur parti ou revenu, fin de partie et résultat. Quand un écran remplace le précédent et que le
+  focus va à un bouton, le résultat est annoncé (le lecteur ne lit que le bouton). Pas d'annonce à chaque seconde d'un
+  compte à rebours (`role="timer"` avec `aria-live="off"`), seulement aux seuils.
+- **Panneaux** : un `<dialog>` ouvert par `showModal()` (focus piégé et rendu par le navigateur, Échap le ferme) ; un
+  panneau en `div` (`role="dialog"`, `aria-modal="true"`) passe par `api.accessibilite.pieger(panneau)` et appelle
+  `liberer()` à la fermeture. À l'ouverture, le focus va dans le panneau ; à la fermeture, il revient où il était.
+- **Pas d'information seulement par la couleur, le dessin ou le son** : couleur des joueurs doublée d'un nom ou d'une
+  forme, son coupé par un bouton visible.
+- **`prefers-reduced-motion`** : tremblements, particules, défilements automatiques et clignotements coupés,
+  transitions raccourcies.
+- À noter dans le commentaire de fin du ticket : ce qui a été vérifié au clavier et au lecteur d'écran, et ce qui ne
+  l'a pas été.
 
 ## Smartphones : portrait et paysage (règles, retours de recette du 30/11)
 

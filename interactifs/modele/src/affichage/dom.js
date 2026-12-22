@@ -39,17 +39,11 @@ export function remplacer(conteneur, ...enfants) {
     });
 }
 
-let annonceEnAttente = null;
-
 /**
- * Annonce un texte aux lecteurs d'écran (zone `aria-live` dédiée de index.html), sans relire tout l'écran.
- * La dernière annonce l'emporte : une annonce encore en attente est remplacée.
+ * Annonce un texte aux lecteurs d'écran, sans relire tout l'écran : `accessibilite.annoncer()` de la librairie (#454),
+ * qui écrit dans la zone `aria-live` de index.html (`#annonce`) ou, quand un `<dialog>` modal est ouvert (le reste de
+ * la page est alors inerte), dans une zone du panneau. La dernière annonce l'emporte ; le même texte répété est relu.
  */
 export function annoncer(texte) {
-    const zone = document.getElementById('annonce');
-    if (!zone) return;
-    clearTimeout(annonceEnAttente);
-    zone.textContent = '';
-    // Laisser le lecteur d'écran voir le changement, même si le texte est identique au précédent
-    annonceEnAttente = setTimeout(() => { zone.textContent = texte; }, 100);
+    globalThis.NavinumAPI?.accessibilite?.annoncer(texte);
 }

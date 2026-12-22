@@ -40,6 +40,7 @@ import { TempsReel, Horloge } from './modules/tempsReel/TempsReel.js';
 import { Voix, MessagesVocaux } from './modules/voix/Voix.js';
 import { avatar } from './modules/avatar/Avatar.js';
 import { commandes, Commandes } from './modules/commandes/Commandes.js';
+import { accessibilite } from './modules/accessibilite/Accessibilite.js';
 import { arcade, CompteurArcade } from './modules/arcade/Arcade.js';
 import { creerHooks } from './react/hooks.js';
 
@@ -128,6 +129,8 @@ export class NavinumAPI {
         this.bandeau = new Bandeau(this);
         /** Commandes de déplacement communes (#427) : clavier et joystick, voir {@link Commandes}. */
         this.commandes = commandes;
+        /** Accessibilité commune (#454) : annonces aux lecteurs d'écran, focus gardé, voir {@link accessibilite}. */
+        this.accessibilite = accessibilite;
         /** Score façon arcade dans le jeu (#427), voir {@link CompteurArcade}. */
         this.arcade = arcade;
         /** Avatar dessiné du joueur (#404) : réglages et dessin SVG, voir {@link module:avatar/Avatar}. */
@@ -261,6 +264,8 @@ NavinumAPI.avatar = avatar;
 /** Commandes (#427) : `NavinumAPI.commandes.directionCardinale(d)`, sans instance ; la classe sert aux tests. */
 NavinumAPI.commandes = commandes;
 NavinumAPI.Commandes = Commandes;
+/** Accessibilité (#454) : `NavinumAPI.accessibilite.annoncer(texte)`, `pieger(panneau)`, sans instance. */
+NavinumAPI.accessibilite = accessibilite;
 /** Score arcade (#427) : `NavinumAPI.arcade.formaterScore(480)`, sans instance. */
 NavinumAPI.arcade = arcade;
 NavinumAPI.CompteurArcade = CompteurArcade;
@@ -304,6 +309,7 @@ export {
     avatar,
     commandes,
     Commandes,
+    accessibilite,
     arcade,
     CompteurArcade,
     Positions,

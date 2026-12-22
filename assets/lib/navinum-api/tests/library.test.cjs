@@ -5237,3 +5237,118 @@ test('ressources : le contexte de lancement garde la liste envoyée par le serve
     assert.deepEqual(api.ressources.liste(), {});
     assert.throws(() => api.ressources.url('a'), (e) => e.code === 'INTROUVABLE');
 });
+
+// --- Accessibilité (#454) ----------------------------------------------------------------------
+
+/** Mini-DOM : éléments avec enfants, attributs, focus ; seules les requêtes utilisées par le module sont simulées. */
+function docAccessibilite() {
+    const ecouteurs = [];
+    const d = {
+        activeElement: null,
+        addEventListener: (t, f) => ecouteurs.push(f),
+        removeEventListener: (t, f) => { const i = ecouteurs.indexOf(f); if (i >= 0) ecouteurs.splice(i, 1); },
+        touche: (key, shiftKey = false) => { const ev = { key, shiftKey, empeche: false, preventDefault() { this.empeche = true; } }; ecouteurs.slice().forEach(f => f(ev)); return ev; },
+        ecouteurs,
+        createElement: (tag) => elementA11y(d, tag),
+        getElementById: (id) => tous(d.body).find(e => e.id === id) || null,
+        querySelectorAll: (sel) => sel === 'dialog[open]' ? tous(d.body).filter(e => e.tag === 'dialog' && e.open) : [],
+    };
+    d.body = elementA11y(d, 'body');
+    return d;
+}
+function tous(racine) { return racine.enfants.flatMap(e => [e, ...tous(e)]); }
+function elementA11y(d, tag, { modal = false, focusable = false } = {}) {
+    const e = {
+        tag, enfants: [], attributs: {}, id: '', className: '', textContent: '', hidden: false, open: false, parentNode: null, isConnected: true,
+        setAttribute(n, v) { this.attributs[n] = v; }, hasAttribute(n) { return n in this.attributs; },
+        appendChild(c) { c.parentNode = this; this.enfants.push(c); return c; },
+        matches: (sel) => sel === ':modal' && modal,
+        querySelectorAll(sel) { return sel === '[data-nv-annonce]' ? tous(this).filter(c => 'data-nv-annonce' in c.attributs) : tous(this).filter(c => c.focusable); },
+        closest: () => null,
+        focus() { d.activeElement = this; },
+        focusable,
+    };
+    return e;
+}
+
+test('accessibilite.annoncer : zone #annonce vidée puis remplie, la dernière annonce l’emporte, zone créée si absente', async () => {
+    const { annoncer } = NavinumAPI.accessibilite;
+    assert.equal(annoncer('rien', {}), null, 'sans document : rien, sans erreur');
+    const d = docAccessibilite();
+    const zone = d.body.appendChild(elementA11y(d, 'p'));
+    zone.id = 'annonce';
+    zone.textContent = 'Manche 1';
+    assert.equal(annoncer('Manche 1', { doc: d, attente: 5 }), zone);
+    assert.equal(zone.textContent, '', 'vidée d’abord : le même texte répété est relu');
+    annoncer('Manche 2', { doc: d, attente: 5 });
+    await attendre(20);
+    assert.equal(zone.textContent, 'Manche 2', 'la dernière annonce remplace celle en attente');
+    assert.equal(annoncer('', { doc: d }), null, 'texte vide : rien');
+
+    const sansZone = docAccessibilite();
+    const creee = annoncer('Fin de la partie', { doc: sansZone, attente: 1 });
+    assert.equal(creee.id, 'annonce');
+    assert.equal(creee.attributs['aria-live'], 'polite');
+    assert.equal(creee.className, 'nv-lecteur');
+    await attendre(10);
+    assert.equal(creee.textContent, 'Fin de la partie');
+    assert.equal(NavinumAPI.accessibilite, new NavinumAPI({ baseUrl: 'http://x' }).accessibilite, 'aussi api.accessibilite');
+});
+
+test('accessibilite.annoncer : un <dialog> modal ouvert reçoit l’annonce (la page est inerte), pas un dialog non modal', async () => {
+    const { annoncer } = NavinumAPI.accessibilite;
+    const d = docAccessibilite();
+    const page = d.body.appendChild(elementA11y(d, 'p'));
+    page.id = 'annonce';
+    const nonModal = d.body.appendChild(elementA11y(d, 'dialog'));
+    nonModal.open = true;
+    assert.equal(annoncer('Tour de Léa', { doc: d, attente: 1 }), page, 'dialog ouvert par show() : la page n’est pas inerte');
+    const modal = d.body.appendChild(elementA11y(d, 'dialog', { modal: true }));
+    modal.open = true;
+    const zone = annoncer('Indice reçu', { doc: d, attente: 1 });
+    assert.equal(zone.parentNode, modal, 'zone créée dans le panneau modal');
+    assert.equal(zone.attributs['aria-live'], 'polite');
+    assert.equal(annoncer('Indice 2', { doc: d, attente: 1 }), zone, 'réutilisée ensuite');
+    await attendre(10);
+    assert.equal(zone.textContent, 'Indice 2');
+    assert.equal(page.textContent, '', 'la zone de la page, inerte, n’a rien reçu');
+    modal.open = false;
+    assert.equal(annoncer('Panneau fermé', { doc: d, attente: 1 }), page, 'panneau fermé : retour à la zone de la page');
+});
+
+test('accessibilite.pieger : focus donné au panneau, Tab tourne dedans, Échap, focus rendu à la libération', () => {
+    const { pieger } = NavinumAPI.accessibilite;
+    const d = docAccessibilite();
+    const bouton = d.body.appendChild(elementA11y(d, 'button', { focusable: true }));
+    bouton.focus();
+    const panneau = d.body.appendChild(elementA11y(d, 'div'));
+    const a = panneau.appendChild(elementA11y(d, 'button', { focusable: true }));
+    const b = panneau.appendChild(elementA11y(d, 'button', { focusable: true }));
+    let fermetures = 0;
+    const liberer = pieger(panneau, { doc: d, echap: () => { fermetures += 1; } });
+    assert.equal(d.activeElement, a, 'premier focusable du panneau');
+    assert.equal(d.touche('Tab').empeche, false, 'Tab au milieu : le navigateur avance');
+    b.focus();
+    assert.ok(d.touche('Tab').empeche);
+    assert.equal(d.activeElement, a, 'Tab sur le dernier : retour au premier');
+    d.touche('Tab', true);
+    assert.equal(d.activeElement, b, 'Maj+Tab sur le premier : au dernier');
+    bouton.focus();
+    d.touche('Tab');
+    assert.equal(d.activeElement, a, 'focus sorti du panneau (clic) : Tab y revient');
+    d.touche('Escape');
+    assert.equal(fermetures, 1);
+    liberer();
+    assert.equal(d.activeElement, bouton, 'focus rendu à l’élément d’avant');
+    assert.equal(d.ecouteurs.length, 0, 'écouteur retiré');
+    liberer();
+
+    const vide = d.body.appendChild(elementA11y(d, 'div'));
+    const liberer2 = pieger(vide, { doc: d });
+    assert.equal(d.activeElement, vide, 'sans focusable : le panneau lui-même');
+    assert.equal(vide.attributs.tabindex, '-1');
+    assert.ok(d.touche('Tab').empeche, 'Tab ne sort pas');
+    bouton.isConnected = false;
+    liberer2();
+    assert.equal(d.activeElement, vide, 'élément d’avant retiré de la page : focus laissé où il est');
+});
