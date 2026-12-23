@@ -337,6 +337,18 @@ final class MediasConfiguration
         ];
     }
 
+    /**
+     * Images proposées à l'éditeur d'un texte mis en forme de l'admin (#580) : identifiant cité par le texte, miniature à
+     * montrer, et texte de remplacement connu de la médiathèque, repris comme proposition.
+     *
+     * @return list<array{id: string, titre: string, adresse: string, alt: string}>
+     */
+    public function pourLesTextes(): array
+    {
+        return array_map(static fn (Media $m) => ['id' => $m->getId()->toRfc4122(), 'titre' => $m->getTitre(), 'adresse' => $m->getAdresseMiniature(), 'alt' => (string) $m->getTexteAlternatif()],
+            $this->em->getRepository(Media::class)->findBy([], ['titre' => \SortDirection::Ascending]));
+    }
+
     /** @return list<string> */
     private function adressesConnues(): array
     {

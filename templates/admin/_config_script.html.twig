@@ -1,7 +1,7 @@
 {# Formulaire de configuration en onglets (#410) : json-editor 2.15.1 servi par Navinum (AssetMapper, #224), un éditeur
    par onglet, module assets/admin/configuration.js. Variables : schema, onglets, onglet, base, erreurs_onglets, editeur
    (#411), reprise, index (recherche, #465), images (dossier des images livrées),
-   libre (champs hors schéma acceptés, #567). #}
+   libre (champs hors schéma acceptés, #567), textes (images pour les textes mis en forme, #580 ; null sans un tel champ). #}
 {% if schema %}
 <style>
     /* Champ modifié ici, différent de la valeur reprise (#410) */
@@ -12,7 +12,49 @@
     #config-form .je-object__title { font-size: 1.15rem; }
     /* Champ atteint par la recherche (#465) */
     #config-form .nv-trouve { outline: 3px solid var(--bs-primary); outline-offset: 2px; border-radius: var(--bs-border-radius); }
+{% if textes %}
+    /* Éditeur d'un texte mis en forme (#580) */
+    #config-form .nv-texte { border: 1px solid var(--bs-border-color); border-radius: var(--bs-border-radius); background: var(--bs-body-bg); }
+    #config-form .nv-texte:focus-within { border-color: var(--bs-primary); box-shadow: 0 0 0 .2rem rgba(var(--bs-primary-rgb), .25); }
+    #config-form .nv-texte-barre { display: flex; flex-wrap: wrap; gap: .25rem; padding: .375rem; border-bottom: 1px solid var(--bs-border-color); }
+    #config-form .nv-texte-barre[hidden] { display: none; }
+    #config-form .nv-texte-barre .btn { min-width: 2.75rem; min-height: 2.75rem; }
+    #config-form .nv-texte .ProseMirror { min-height: 7rem; padding: .75rem; outline: 0; overflow-wrap: anywhere; }
+    #config-form .nv-texte .ProseMirror > :last-child { margin-bottom: 0; }
+    #config-form .nv-texte li > p { margin: 0; }
+    #config-form .nv-texte-pied { display: flex; flex-wrap: wrap; gap: .25rem 1rem; padding: .25rem .75rem; border-top: 1px solid var(--bs-border-color); }
+    #config-form .nv-texte-image { display: inline-flex; flex-direction: column; max-width: 100%; padding: .25rem; border: 1px solid var(--bs-border-color); border-radius: var(--bs-border-radius); vertical-align: bottom; }
+    #config-form .nv-texte-image img { max-width: 100%; max-height: 10rem; object-fit: contain; }
+    #config-form .ProseMirror-selectednode .nv-texte-image, #config-form .nv-texte-image.ProseMirror-selectednode { outline: 3px solid var(--bs-primary); }
+    #texte-image { width: min(56rem, 95vw); max-height: 90dvh; }
+    #texte-image [data-images] { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: .5rem; max-height: 45dvh; overflow: auto; padding: .25rem; }
+    #texte-image .nv-texte-choix { display: flex; flex-direction: column; gap: .25rem; padding: .5rem; border: 1px solid var(--bs-border-color); border-radius: var(--bs-border-radius); cursor: pointer; }
+    #texte-image .nv-texte-choix:has(:checked) { border-color: var(--bs-primary); outline: 2px solid var(--bs-primary); }
+    #texte-image .nv-texte-choix img { width: 100%; height: 5rem; object-fit: contain; }
+{% endif %}
 </style>
+{% if textes %}
+{# Image d'un texte mis en forme : hors du formulaire de configuration, pour avoir le sien (contrôles du navigateur) #}
+<dialog class="border rounded p-3" id="texte-image" aria-labelledby="texte-image-titre">
+    <form method="dialog">
+        <h2 class="h5" id="texte-image-titre" data-titre>Insérer une image</h2>
+        <fieldset class="mb-3">
+            <legend class="form-label fs-6">Image de la médiathèque</legend>
+            <p class="text-secondary" data-vide hidden>La médiathèque est vide : ajoutez-y d'abord une image.</p>
+            <div data-images></div>
+        </fieldset>
+        <div class="mb-3">
+            <label class="form-label" for="texte-image-alt">Texte de remplacement (obligatoire)</label>
+            <input class="form-control" type="text" id="texte-image-alt" maxlength="{{ constant('App\\Service\\TexteMisEnForme::ALT_MAX') }}" required autocomplete="off" aria-describedby="texte-image-aide" data-alt>
+            <div class="form-text" id="texte-image-aide">Ce que montre l'image, en une phrase : lu par les lecteurs d'écran, à la place de l'image.</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-primary" type="submit" value="ok" data-valider>Insérer</button>
+            <button class="btn btn-outline-secondary" type="button" data-fermer>Annuler</button>
+        </div>
+    </form>
+</dialog>
+{% endif %}
 <script type="application/json" id="config-donnees">{{ {
     onglets: onglets,
     ouvert: onglet,
@@ -22,6 +64,7 @@
     index: index,
     images: images,
     libre: libre,
+    textes: textes,
     editeur: editeur and editeur.erreur is not defined ? editeur|filter((v, k) => k in ['adresse', 'origine', 'secrets', 'medias', 'schema', 'erreurs']) : null,
 }|json_encode(constant('JSON_HEX_TAG'))|raw }}</script>
 <script type="module">

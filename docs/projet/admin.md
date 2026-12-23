@@ -11,7 +11,8 @@
   json-editor (`import { JSONEditor } from '@json-editor/json-editor'`), est en `<script type="module">`, exécuté
   après le module de l'admin. **Secours** (`templates/admin/_editeur_secours.html.twig`) : si l'éditeur de
   formulaire ne se charge pas, un message le remplace et le JSON brut s'ouvre (configuration et règles de
-  gamification), le serveur validant toujours. Aucune adresse `cdn.` dans `templates/`.
+  gamification), le serveur validant toujours. Sans JavaScript, le JSON complet de la configuration est affiché et reste
+  modifiable (#580). Aucune adresse `cdn.` dans `templates/`.
 - **Titre et adresse d'une étape (#464, #399)** : en haut de la page de configuration d'une étape
   (`/admin/parcours/<id>/interactifs/<étape>/config`), un formulaire « Titre de l'étape » (colonne `titre` de
   `ParcoursInteractif`, 255 caractères au plus ; vide : nom de l'élément unique, sinon libellé de l'interactif, montré
@@ -83,9 +84,24 @@
     (`propertyOrder`), `aide` (remplace la description affichée). Voir le kit, « Le manifeste ».
   - **Images** (`format: navinum-media`) : liste des images livrées et de la médiathèque, avec une vignette de
     l'image choisie.
-  - **Textes mis en forme** (`format: navinum-texte`, #578) : zone de texte en attendant l'éditeur (#580), marquée
-    `options.texteMisEnForme` dans le schéma du formulaire ; longueur mesurée par le serveur, sans les balises. Détail :
-    `interactifs.md`, « Texte mis en forme ».
+  - **Textes mis en forme** (`format: navinum-texte`, #578, éditeur #580) : éditeur **Tiptap** 3.35.3 (licence MIT, servi
+    par Navinum comme json-editor, versions fixées dans `importmap.php`) réduit au gras, à l'italique, aux listes, aux
+    retours à la ligne et aux images de la médiathèque. **Un confort seulement** : le serveur nettoie toujours le texte.
+    - `assets/admin/texte.js` (sans dépendance, testé dans `texte-admin.test.cjs` de la librairie) apprend le champ à
+      json-editor, écrit la valeur (`versTexte`), mesure la longueur et nettoie les collages ;
+      `assets/admin/texte-editeur.js` (Tiptap, barre, dialogue de l'image) n'est chargé que si la page a un tel champ
+      (`textes` dans `config-donnees`, `TextesConfiguration::present()`).
+    - **La zone de texte de json-editor garde la valeur** : l'éditeur se place devant et y écrit 0,3 s après la frappe, en
+      quittant le champ, ou quand la configuration est lue (`finirSaisies()`). S'il ne se charge pas, la zone de texte reste,
+      avec un mot d'explication. Un texte non modifié, ou rétabli par « Annuler », reste écrit à l'identique : « Repris du
+      manifeste » et « Revenir à la valeur… » marchent comme pour les autres champs.
+    - **Image** : dialogue avec les images de la médiathèque ; texte de remplacement obligatoire, proposé d'après celui de la
+      médiathèque. Image choisie puis Entrée, double-clic ou bouton : la modifier.
+    - **Collage** (Word, Google Docs, LibreOffice, page web) : listes de Word reconnues, gras et italique gardés, titres en
+      gras, le reste en texte ; les images collées ou déposées sont retirées, avec un message.
+    - **Longueur** : compteur sans les balises ; au-delà de `maxLength`, rien n'est coupé, l'enregistrement est retenu.
+    - **Clavier et lecteur d'écran** : barre `toolbar` en un seul arrêt de tabulation (flèches, Début, Fin), Ctrl+B,
+      Ctrl+I, Ctrl+Maj+7 et 8 ; Tab sort toujours du champ (il ne décale donc pas les listes).
 - **CRUD de l'admin (#227)** :
   - **CSRF** : `checkCsrf($request, $id)` (`VerificationCsrfTrait`, utilisé par `AbstractCrudController` et par les
     contrôleurs hors CRUD : intégrations, médiathèque, pages légales, santé). Un jeton invalide donne partout une

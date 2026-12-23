@@ -28,6 +28,21 @@ final class TextesConfiguration
         return TexteMisEnForme::FORMAT === ($noeud['format'] ?? null);
     }
 
+    /** Le schéma a-t-il au moins un texte mis en forme, où que ce soit ? (l'admin charge alors l'éditeur, #580) */
+    public static function present(array $schema): bool
+    {
+        if (self::estTexte($schema)) {
+            return true;
+        }
+        foreach ($schema as $valeur) {
+            if (\is_array($valeur) && self::present($valeur)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** @return array<string, string>|null mots variables déclarés par le champ : nom → libellé pour le musée */
     public static function variables(array $noeud): ?array
     {

@@ -122,6 +122,15 @@ final class TexteMisEnFormeTest extends TestCase
         $formulaire = FormulaireConfiguration::schemaFormulaire(self::schema());
         $this->assertSame('textarea', $formulaire['properties']['accueil']['format']);
         $this->assertArrayNotHasKey('maxLength', $formulaire['properties']['accueil'], 'mesurée par le serveur, sans les balises');
+        $this->assertSame(self::schema()['properties']['accueil']['maxLength'], $formulaire['properties']['accueil']['options']['longueurMax'], 'donnée à l\'éditeur, qui la mesure sans les balises (#580)');
+        // Texte dans une définition ou une valeur libre : même éditeur
+        $texte = ['type' => 'string', 'format' => 'navinum-texte'];
+        $ailleurs = ['type' => 'object', 'properties' => ['a' => ['$ref' => '#/definitions/t'], 'b' => ['type' => 'object', 'additionalProperties' => $texte]], 'definitions' => ['t' => $texte]];
+        $formulaire = FormulaireConfiguration::schemaFormulaire($ailleurs);
+        $this->assertTrue($formulaire['definitions']['t']['options']['texteMisEnForme']);
+        $this->assertTrue($formulaire['properties']['b']['additionalProperties']['options']['texteMisEnForme']);
+        $this->assertTrue(TextesConfiguration::present($ailleurs));
+        $this->assertFalse(TextesConfiguration::present(['type' => 'object', 'properties' => ['format' => ['type' => 'string', 'format' => 'textarea']]]));
         $liste = ['type' => 'object', 'properties' => ['l' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['t' => ['type' => 'string', 'format' => 'navinum-texte']]]]]];
         $index = FormulaireConfiguration::index(FormulaireConfiguration::schemaFormulaire($liste), [['id' => 'jeu', 'champs' => ['l']]], ['l' => [['t' => '<p>Un <strong>mot</strong></p>']]]);
         $this->assertSame('Un mot', $index[1]['texte'], 'recherche sans les balises');

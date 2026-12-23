@@ -1134,8 +1134,10 @@ médiathèque. Un simple `"type": "string"` suffit pour un titre ou une phrase.
 - **Champ existant qui devient `navinum-texte`** : à l'import de la nouvelle version, les textes déjà enregistrés sont
   nettoyés.
 - **Mode autonome sans Navinum** (valeurs du manifeste) : le texte s'affiche, sans ses images.
-- Dans l'admin, ce champ est pour l'instant une zone de texte où s'écrivent les balises ; l'éditeur (barre de mise en
-  forme, choix d'image) est l'objet du #580.
+- **Dans l'admin** (#580) : un éditeur avec une barre (gras, italique, listes, image de la médiathèque avec son texte de
+  remplacement, annuler, rétablir), le compteur de `maxLength`, et un bouton par mot variable, avec son libellé. Rien à
+  faire dans le jeu : déclarer le format suffit. Un texte modifié est enregistré en paragraphes (`<p>`) : écrire aussi le
+  `default` avec des `<p>`, et prévoir dans le CSS du jeu les marges de `p`, `ul` et `ol`.
 
 ### Mémoire du joueur (`api.memoire`, #176)
 

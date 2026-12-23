@@ -250,6 +250,8 @@ Interactifs → Configurer). Plus de fichiers `.txt`.
     et API y passent tous. L'admin nettoie aussi avant de calculer les écarts aux défauts. Refusés avec un message
     plutôt que retirés en silence : image sans texte alternatif ou absente de la médiathèque, mot variable non déclaré,
     texte de plus de 20 000 octets. Champ déclaré hors de portée du parcours (`oneOf`, `if`…) : schéma refusé.
+  - **Saisie dans l'admin** (#580) : éditeur Tiptap réduit à ces balises, un confort sans rôle de sécurité (`admin.md`,
+    « Textes mis en forme »).
   - **Librairie** : `api.texte` (0.80.0) relit le texte dans un document inerte et recrée les seuls éléments permis.
   - **Images** : le texte enregistré n'a jamais d'adresse. `MediasConfiguration::adressesDesTextes()` donne à part
     `medias` (`{ identifiant: adresse absolue }`) au lancement, en mode autonome et dans la mise à jour à chaud ; les

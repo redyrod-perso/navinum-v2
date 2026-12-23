@@ -55,7 +55,14 @@
     <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
     {% if schema %}
         {# Configuration composée à partir des onglets (valeurs réelles, secrets compris) : c'est elle qui est envoyée #}
-        <textarea class="d-none" name="config" id="config-json" aria-hidden="true" tabindex="-1">{{ config }}</textarea>
+        <noscript>
+            <style>#config-onglets, #config-form [data-panneau] { display: none; }</style>
+            <p class="alert alert-warning">Sans JavaScript, modifiez le JSON ci-dessous, puis enregistrez : le serveur le vérifie.</p>
+        </noscript>
+        <textarea class="form-control font-monospace mb-3" name="config" id="config-json" rows="18" spellcheck="false" aria-label="Configuration (JSON)">{{ config }}</textarea>
+        <script>
+        (function (json) { json.className = 'd-none'; json.setAttribute('aria-hidden', 'true'); json.tabIndex = -1; })(document.getElementById('config-json'));
+        </script>
         {# Recherche d'un champ ou d'un élément (#465) : ouvre son onglet ; index dans config-donnees #}
         <div class="mb-3 d-none" id="config-recherche">
             <label class="form-label small mb-1" for="config-recherche-texte">Rechercher un réglage ou un élément</label>

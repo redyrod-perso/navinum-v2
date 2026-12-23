@@ -25,8 +25,9 @@ final class FormulaireConfiguration
      * - `ordre` (entier) : place du champ parmi ses voisins (`propertyOrder`) ;
      * - `aide` (texte) : affichée sous le champ à la place de sa description.
      *
-     * Texte mis en forme (#578) : zone de texte marquée `options.texteMisEnForme` ; ses longueurs et son `pattern` portent
-     * sur le texte sans balises, que seul le serveur mesure : retirés du formulaire.
+     * Texte mis en forme (#578, éditeur #580) : zone de texte marquée `options.texteMisEnForme`. Ses longueurs portent sur
+     * le texte sans balises : données à l'éditeur (`options.longueurMin`, `longueurMax`), qui les mesure ainsi. Son
+     * `pattern` n'est vérifié que par le serveur.
      */
     public static function schemaFormulaire(array $noeud): array
     {
@@ -39,7 +40,9 @@ final class FormulaireConfiguration
         }
         if (TextesConfiguration::estTexte($noeud)) {
             $noeud['format'] = 'textarea';
-            $noeud['options'] = ['texteMisEnForme' => true] + (\is_array($noeud['options'] ?? null) ? $noeud['options'] : []);
+            $noeud['options'] = ['texteMisEnForme' => true]
+                + array_filter(['longueurMin' => $noeud['minLength'] ?? null, 'longueurMax' => $noeud['maxLength'] ?? null], \is_int(...))
+                + (\is_array($noeud['options'] ?? null) ? $noeud['options'] : []);
             unset($noeud['minLength'], $noeud['maxLength'], $noeud['pattern']);
         }
         $replie = $ui['replie'] ?? null;
@@ -48,12 +51,17 @@ final class FormulaireConfiguration
             $noeud['items']['headerTemplate'] = \is_string($replie) ? $titre.' {{ i1 }} · {{ self.'.$replie.' }}' : $titre.' {{ i1 }}';
             $noeud['items']['options'] = ['collapsed' => true] + (\is_array($noeud['items']['options'] ?? null) ? $noeud['items']['options'] : []);
         }
-        if (\is_array($noeud['items'] ?? null)) {
-            $noeud['items'] = self::schemaFormulaire($noeud['items']);
+        foreach (['items', 'additionalProperties'] as $cle) {
+            if (\is_array($noeud[$cle] ?? null)) {
+                $noeud[$cle] = self::schemaFormulaire($noeud[$cle]);
+            }
         }
-        foreach (\is_array($noeud['properties'] ?? null) ? $noeud['properties'] : [] as $nom => $sous) {
-            if (\is_array($sous)) {
-                $noeud['properties'][$nom] = self::schemaFormulaire($sous);
+        // Définitions comprises : json-editor suit les `$ref`
+        foreach (['properties', 'definitions', '$defs'] as $cle) {
+            foreach (\is_array($noeud[$cle] ?? null) ? $noeud[$cle] : [] as $nom => $sous) {
+                if (\is_array($sous)) {
+                    $noeud[$cle][$nom] = self::schemaFormulaire($sous);
+                }
             }
         }
 

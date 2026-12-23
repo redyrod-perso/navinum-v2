@@ -133,6 +133,31 @@ final class TexteMisEnFormeTest extends WebTestCase
         $this->assertSame($medias, json_decode((string) $this->client->getResponse()->getContent(), true)['medias']);
     }
 
+    /** #580 : l'éditeur et ses images ne partent qu'avec une page qui a un texte mis en forme ; le JSON reste là sans JavaScript. */
+    public function testPageDeLEditeurDeTexte(): void
+    {
+        $this->em()->find(Media::class, $this->media->getId())->setTexteAlternatif('Le port au matin');
+        $this->em()->flush();
+        $this->login($this->client);
+        $donnees = fn () => json_decode($this->client->getCrawler()->filter('#config-donnees')->text(null, false), true);
+
+        $crawler = $this->client->request('GET', "/admin/interactifs/{$this->id}/configuration");
+        $this->assertResponseIsSuccessful();
+        $image = array_column($donnees()['textes']['medias'], null, 'id')[(string) $this->media->getId()];
+        $this->assertSame(['id' => (string) $this->media->getId(), 'titre' => $this->media->getTitre(), 'adresse' => $this->media->getAdresseMiniature(), 'alt' => 'Le port au matin'], $image);
+        $this->assertCount(1, $crawler->filter('dialog#texte-image form[method="dialog"] input[required][maxlength="250"]'), 'texte de remplacement obligatoire');
+        $this->assertCount(0, $crawler->filter('#config-form dialog#texte-image'), 'hors du formulaire de configuration');
+        // Sans JavaScript : la zone du JSON est visible et accessible, seul un script la masque
+        $json = $crawler->filter('#config-json');
+        $this->assertStringNotContainsString('d-none', (string) $json->attr('class'));
+        $this->assertNull($json->attr('aria-hidden'));
+
+        $this->importer('', 'textarea');
+        $crawler = $this->client->request('GET', "/admin/interactifs/{$this->id}/configuration");
+        $this->assertNull($donnees()['textes']);
+        $this->assertCount(0, $crawler->filter('dialog#texte-image'));
+    }
+
     public function testAdminDUneEtape(): void
     {
         $parcours = (new Parcours())->setLibelle('Parcours '.$this->id);
