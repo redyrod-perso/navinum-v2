@@ -58,3 +58,9 @@ export function suiviExamens(ids) {
         get complet() { return tous.size > 0 && vus.size === tous.size; },
     };
 }
+
+/**
+ * Données d'une découverte (objet examiné, salle explorée) envoyée à Navinum : avec le groupe de la partie en cours
+ * (#587), la découverte compte une fois par partie ; sans partie, une fois par lancement.
+ */
+export const donneesDecouverte = (donnees, partie) => (partie?.groupe ? { groupe: partie.groupe, ...donnees } : donnees);
