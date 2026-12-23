@@ -36,9 +36,9 @@ import { progresModeles } from '../logique/chargement.js';
 import { departDuRang, pointPres } from '../logique/equipe.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT, obstaclesDeDestination, pieceVisible } from '../logique/voyage.js';
 import { fusionnerReliefs, hauteurSol, lireTerrain } from '../logique/terrain.js';
-import { indexer } from '../logique/grille.js';
+import { avecObstacle, indexer } from '../logique/grille.js';
 import {
-    GABARITS, aBord, assiette, capALArrivee, finDeTraversee, placeABord, positionBateau, toitDuBateau, traversee as trajetEntre,
+    ASSISE, GABARITS, aBord, assiette, capALArrivee, finDeTraversee, placeABord, positionBateau, toitDuBateau, traversee as trajetEntre,
 } from '../logique/ferry.js';
 import { eclat, homothetie, monumentDeSilhouette, silhouette } from '../logique/lointain.js';
 import {
@@ -47,7 +47,9 @@ import {
 import {
     HAUTEUR_TETE, VITESSE as VITESSE_LOU, arreterGuide, faireGeste, guider, nouveauCompagnon, pasCompagnon,
 } from '../logique/compagnon.js';
+import { PORTEE_ATTENTE, RECUL_DEMI_TOUR, nouvelleRonde, pasRonde, positionRonde } from '../logique/ronde.js';
 import { creerVie } from './vie.js';
+import { creerFigurants } from './figurants.js';
 import { construireVehicule } from './vehicule.js';
 import { creerCiel } from './ciel.js';
 import { creerRendu } from './rendu.js';
@@ -56,7 +58,7 @@ import { choisirAmbiance, horizonTeinte } from '../logique/ambiance.js';
 import { creerEau } from './eau.js';
 import { reglagesEau } from '../logique/eau.js';
 import { cadence, distanceDetail, estEnScene, horsDeVue, modeleDe, modelesNecessaires, niveauDetail } from '../logique/personnages.js';
-import { SILHOUETTES } from '../logique/vie.js';
+import { FORMES_CIRCUIT, SILHOUETTES, lireVie } from '../logique/vie.js';
 import { estCoiffure, pieceDuJoueur, teinteAvatar } from '../logique/avatar3d.js';
 import PERSONNAGES from '../personnages.json';
 
@@ -156,7 +158,10 @@ export async function creerMonde(canvas, {
     // Humains réalistes (#519, ressources hors du build) : le joueur, le modèle de chaque PNJ et passant, le compagnon
     const apparenceDe = (p) => APPARENCES[p.type === 'ferry' ? p.apparence ?? 'passeur' : p.donnees?.apparence] ?? APPARENCES[APPARENCE_PAR_DEFAUT];
     const pnjs = points.filter((point) => point.type === 'pnj' || point.type === 'ferry');
-    const humains = modelesNecessaires([...pnjs.map(apparenceDe), ...(planDeBase.vie && !sansVie ? SILHOUETTES.map((n) => APPARENCES[n]) : [])],
+    const voyageurs = sansVie || !ferry ? [] : (ferry.voyageurs ?? []).filter((n) => Object.hasOwn(APPARENCES, n)); // assis à bord (#558)
+    const enCircuit = lireVie(planDeBase).circuits.map((c) => FORMES_CIRCUIT[c.forme].homme); // cochers et matelots (circulation.js)
+    const humains = modelesNecessaires([...pnjs.map(apparenceDe), ...voyageurs.map((n) => APPARENCES[n]),
+        ...(planDeBase.vie && !sansVie ? [...SILHOUETTES, ...enCircuit].map((n) => APPARENCES[n]) : [])],
         { compagnon: Boolean(compagnon) });
     const modeles = [...decors, ...MODELES, ...humains.map((h) => ressource(PERSONNAGES[h].fichier))];
     const fichiers = modeles.map(() => ({ recus: 0, total: 0, termine: false }));
@@ -252,8 +257,8 @@ export async function creerMonde(canvas, {
     let obstaclesFixes = null;
     let emprise = null;
     const poserEmprise = () => {
-        obstacles = emprise ? indexer([...obstaclesFixes.obstacles, emprise.sol]) : obstaclesFixes.obstacles;
-        obstaclesCamera = emprise ? indexer([...obstaclesFixes.obstaclesCamera, emprise.camera]) : obstaclesFixes.obstaclesCamera;
+        obstacles = emprise ? avecObstacle(obstaclesFixes.obstacles, emprise.sol) : obstaclesFixes.obstacles;
+        obstaclesCamera = emprise ? avecObstacle(obstaclesFixes.obstaclesCamera, emprise.camera) : obstaclesFixes.obstaclesCamera;
     };
     retirerObjets(ramasses);
 
@@ -364,7 +369,7 @@ export async function creerMonde(canvas, {
     // Vie de la ville (#494, src/scene/vie.js) : passants, bateaux qui tanguent, pavillons, vapeurs, mouettes
     // `sansVie` (`?sansvie`, essais) : sans elle, pour mesurer son coût
     const vieVille = plan.vie && !sansVie ? creerVie(scene, {
-        plan, modeles: modelesHumains, sol, lineaire, decors: conteneurs.slice(0, decors.length), babylon: { Matrix, CreateBox, Mesh, PBRMaterial },
+        plan, modeles: modelesHumains, sol, lineaire, decors: conteneurs.slice(0, decors.length), babylon: { Matrix, CreateBox, Mesh, PBRMaterial, Vector3 },
     }) : null;
 
     // Véhicule de la scène (src/logique/ferry.js, src/scene/vehicule.js) : ferry-boat (#492) ou voiture d'une ligne
@@ -409,6 +414,20 @@ export async function creerMonde(canvas, {
             conducteur.parent = bateau;
             conducteur.position.set(gabarit.conducteur.cote, gabarit.plancher, gabarit.conducteur.avant);
         }
+        // Voyageurs assis dans la caisse (#558), jamais aux places des joueurs ; allégés de loin, comme les PNJ
+        const assis = voyageurs.slice(0, gabarit.banquettes.length);
+        if (assis.length) {
+            const banc = new Mesh('voyageurs', scene);
+            banc.parent = bateau;
+            const groupe = creerFigurants(scene, assis.map((apparence, i) => {
+                const { cote, avant, angle } = gabarit.banquettes[i];
+                return { apparence, pose: 'assis', x: cote, y: gabarit.plancher + ASSISE, z: avant, angle };
+            }), { nom: 'voyageurs', parent: banc, modeles: modelesHumains, lineaire, babylon: { Mesh, PBRMaterial, Vector3 } });
+            rendu.recevoir([...groupe.detail, ...groupe.loin]);
+            const h = { racine: banc, ...groupe, niveau: null, visible: () => true };
+            montrerNiveau(h, 'loin');
+            detaillables.push(h);
+        }
         placerBateau({ x: a.bateau.x, z: a.bateau.z, angle: trajetEntre(ferry, a.id, b.id).angle });
         immobiliser(true);
     }
@@ -418,6 +437,8 @@ export async function creerMonde(canvas, {
      * bateau part sans lui, avec les autres passagers, #527) }.
      */
     let traversee = null;
+    /** Ronde de la voiture d'une ligne quand aucun joueur n'est à bord (#558, src/logique/ronde.js) ; null : un ferry, ou `sansVie`. */
+    let ronde = ferry?.trace && !sansVie ? nouvelleRonde(ferry) : null;
     /** Le personnage est-il à bord du ferry-boat ? */
     const aBordIci = () => Boolean(traversee?.passager);
     /** Position { x, z, angle } du bateau. */
@@ -830,6 +851,7 @@ export async function creerMonde(canvas, {
             if (passager) Object.assign(etat, aBord(b, maPlace()), { angle: b.angle, vitesse: 0, allure: 'repos' });
             if (b.fini) finTraversee();
         }
+        if (!traversee) avancerRonde(dt);
         if (passager) {
             jouer('repos');
         } else if (occupe) {
@@ -859,7 +881,7 @@ export async function creerMonde(canvas, {
         placerLointain(maintenant);
         placerAutres(maintenant);
         niveauxDetail();
-        vieVille?.image(maintenant / 1000, camera.position);
+        vieVille?.image(maintenant / 1000, camera.position, camera.maxZ);
         if (effets) {
             const v = 0.25 + 0.2 * Math.sin(maintenant / 600);
             for (const m of eaux) teinteEau.scaleToRef(v, m.emissiveColor);
@@ -875,6 +897,49 @@ export async function creerMonde(canvas, {
     }
 
     /**
+     * La voiture circule sans les joueurs (#558) : elle attend celui qui est à l'arrêt, et ne se retourne au terminus que
+     * hors de sa vue. Mouvements réduits : elle ne bouge pas ; en route quand on les demande, elle est mise à son arrêt.
+     */
+    function avancerRonde(dt) {
+        if (!ronde || (mouvementsReduits && !ronde.trajet)) return;
+        if (mouvementsReduits) {
+            ronde = nouvelleRonde(ferry, ronde.trajet.arrivee.id, ronde.sens);
+            placerBateau(positionRonde(ronde, ferry));
+            immobiliser(true);
+            Object.assign(etat, degager(etat, obstacles, plan.limites));
+            return;
+        }
+        const enRoute = ronde.trajet;
+        const ici = bateauIci();
+        const loin = Math.hypot(ici.x - camera.position.x, ici.z - camera.position.z) > camera.maxZ + 10;
+        const pas = pasRonde(ronde, ferry, dt, {
+            retenue: !enRoute && distance(etat, ferry.embarcaderes[ronde.arret].passeur) < PORTEE_ATTENTE,
+            vue: distance(etat, ici) < RECUL_DEMI_TOUR || (!loin && voitureVisible(ici)),
+        });
+        ronde = pas.ronde;
+        if (!enRoute && !pas.evenement) return;
+        const p = positionRonde(ronde, ferry);
+        placerBateau(p);
+        if (pas.evenement === 'part') immobiliser(false);
+        if (ronde.trajet) {
+            if (!loin) vehicule3d.animer(distance(p, ronde.trajet.de));
+            return;
+        }
+        immobiliser(true);
+        Object.assign(etat, degager(etat, obstacles, plan.limites)); // elle s'arrête là où il est
+    }
+
+    /** Une partie de la voiture en `b` est-elle dans le cadre de la caméra (même derrière un mur) ? */
+    function voitureVisible(b) {
+        const { emprise: e } = gabarit.aTerre;
+        const { clientWidth: l, clientHeight: h } = canvas;
+        return [e.arriere, 0, e.avant].some((avant) => {
+            const p = projeterBrut({ ...aBord(b, { avant }), y: b.y + 1.5 });
+            return !p.derriere && p.x > -0.1 * l && p.x < 1.1 * l && p.y > -0.3 * h && p.y < 1.3 * h;
+        });
+    }
+
+    /**
      * Fin de la traversée (accostage ou « Passer ») : le bateau à quai en face, le passager posé sur le quai d'arrivée
      * (src/logique/ferry.js finDeTraversee()).
      */
@@ -883,6 +948,7 @@ export async function creerMonde(canvas, {
         traversee = null;
         const { bateau: quai, lieu } = finDeTraversee(t.tr);
         placerBateau({ ...quai, angle: capALArrivee(t.tr) });
+        if (ronde) ronde = nouvelleRonde(ferry, t.tr.arrivee.id, t.tr.course.sens); // elle repart d'ici
         immobiliser(true);
         if (t.passager) poser(lieu);
         else if (gabarit.aTerre) Object.assign(etat, degager(etat, obstacles, plan.limites)); // resté là où elle s'arrête
@@ -918,6 +984,8 @@ export async function creerMonde(canvas, {
         perf,
         /** Vie de la ville (#494), pour les essais (`?debug`) : `vie.compte` ; null sans `vie` dans le plan. */
         vie: vieVille,
+        /** Voiture de la ligne qui circule sans les joueurs (#558), pour les essais : { arret, sens, enRoute, x, z } ; null sinon. */
+        get ronde() { return ronde && { arret: ferry.embarcaderes[ronde.arret].id, sens: ronde.sens, enRoute: Boolean(ronde.trajet), ...bateauIci() }; },
         /** Lance la boucle de rendu : `commandes` = { direction(), course() }, `cameraJoueur` = { etat() }. */
         demarrer(sourceCommandes, cameraJoueur) {
             commandes = sourceCommandes;

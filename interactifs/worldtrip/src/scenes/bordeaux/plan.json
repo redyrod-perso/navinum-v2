@@ -27,6 +27,8 @@
     "nom": "Le tramway à chevaux",
     "passeur": "Le cocher",
     "apparence": "officier",
+    "voyageurs": ["officier", "marchande1880", "cordier", "poissonniere", "portefaix", "passeur"],
+    "pause": 14,
     "histoire": "Nouveauté de 1880 : une voiture sur rails, tirée par des chevaux. Les roues de fer glissent bien mieux sur les rails que sur les pavés, et la voiture emporte beaucoup plus de voyageurs.",
     "vitesse": 9,
     "trace": [[-112, -470], [-88, -300], [-52, -160], [-14, -60], [14, 20], [48, 105], [95, 195], [140, 285], [190, 375], [232, 438], [262, 478], [290, 540], [338, 602], [392, 662]],
@@ -67,5 +69,63 @@
     {"id": "quai-de-la-douane", "libelle": "sur le quai de la Douane", "x": 20, "z": -60, "angle": 1.5708, "pour": ["pnj", "objet"]},
     {"id": "place-de-la-bourse", "libelle": "au milieu de la place de la Bourse", "x": -50, "z": 20, "angle": 1.5708, "pour": ["pnj", "objet"]}
   ],
+  "vie": {
+    "ecart": 26,
+    "trajets": [
+      {"id": "quai-de-la-douane", "points": [[43, -38.3], [80.4, 80], [178.1, 321.4]]},
+      {"id": "place-de-la-bourse", "points": [[-88, -8], [-22, 40]]},
+      {"id": "quai-du-chapeau-rouge", "points": [[-91.8, -202.0], [-58.8, -80.0]]},
+      {"id": "cours-du-chapeau-rouge", "points": [[-298, -88], [-149, -104]]},
+      {"id": "quai-louis-xviii", "points": [[-136, -572], [-116, -753]]},
+      {"id": "esplanade", "points": [[-150, -560], [-400, -500]]},
+      {"id": "allees-du-sud", "points": [[-417.0, -364.4], [-154.0, -399.4]]},
+      {"id": "bord-de-l-eau", "points": [[-44, -383], [-19, -249]]},
+      {"id": "quai-des-chartrons", "points": [[-32, -800], [-11, -890]]},
+      {"id": "quai-des-chartrons-nord", "points": [[-30.6, -981.0], [108.4, -1204.0]]},
+      {"id": "rue-raze", "points": [[-140, -1187], [-7, -1099]]},
+      {"id": "cours-du-jardin", "points": [[-418, -845], [-279, -874]]},
+      {"id": "pont-de-pierre-aval", "points": [[347.2, 477.6], [661.2, 187.1]]},
+      {"id": "pont-de-pierre-amont", "points": [[354.8, 485.8], [668.8, 195.3]]},
+      {"id": "quai-des-salinieres", "points": [[324.4, 535.2], [422.4, 665.2]]},
+      {"id": "quai-de-la-monnaie", "points": [[502.8, 766.5], [601.8, 872.5]]},
+      {"id": "rue-planterose", "points": [[204, 997], [306, 868]]},
+      {"id": "rue-des-vignes", "points": [[367, 923], [275, 1044]]},
+      {"id": "rue-des-menuts", "points": [[124, 844], [157, 978]]},
+      {"id": "quai-des-queyries", "points": [[391, -271], [359, -472]]},
+      {"id": "quai-des-queyries-nord", "points": [[351, -550], [394, -688]]},
+      {"id": "gare", "points": [[467, -78], [567, 28]]},
+      {"id": "avenue-thiers", "points": [[964.9, -48.3], [868.9, 34.7]]},
+      {"id": "rue-de-saint-andre", "points": [[-331.6, 656.0], [-398.6, 548.0]]},
+      {"id": "place-de-la-cathedrale", "points": [[-500, 444], [-365, 430]]}
+    ],
+    "circuits": [
+      {"id": "quai-de-la-bourse", "forme": "fiacre", "points": [[-2, 25], [42, 137], [148, 318]], "largeur": 6, "nombre": 3},
+      {"id": "quai-du-chapeau-rouge", "forme": "fiacre", "points": [[-99, -200], [-66, -78]], "largeur": 6, "nombre": 1},
+      {"id": "esplanade", "forme": "fiacre", "points": [[-416, -357], [-153, -392]], "largeur": 6, "nombre": 2},
+      {"id": "quai-des-chartrons", "forme": "charrette", "points": [[-37, -985], [102, -1208]], "largeur": 6, "nombre": 3},
+      {"id": "pont-de-pierre", "forme": "fiacre", "points": [[340, 491.9], [676, 181]], "largeur": 4.5, "nombre": 3},
+      {"id": "quai-des-salinieres", "forme": "charrette", "points": [[331, 557], [416, 670]], "largeur": 6, "nombre": 2},
+      {"id": "quai-de-la-monnaie", "forme": "charrette", "points": [[497, 772], [596, 878]], "largeur": 6, "nombre": 2},
+      {"id": "avenue-thiers", "forme": "fiacre", "points": [[960, -54], [864, 29]], "largeur": 6, "nombre": 2},
+      {"id": "saint-andre", "forme": "fiacre", "points": [[-338, 660], [-405, 552]], "largeur": 6, "nombre": 2},
+      {"id": "rade", "forme": "gabare", "points": [[120, -800], [95, -640], [100, -450]], "largeur": 44, "nombre": 2},
+      {"id": "port-de-la-lune", "forme": "voilier", "points": [[280, -40], [400, 200]], "largeur": 50, "nombre": 1},
+      {"id": "amont", "forme": "gabare", "points": [[560, 520], [720, 740], [900, 880]], "largeur": 60, "nombre": 2}
+    ],
+    "amarres": [
+      {"nom": "gabare", "ampleur": 0.7},
+      {"nom": "trois-mats", "ampleur": 0.25, "mat": 28.1}
+    ],
+    "vapeurs": [
+      {"x": 150, "z": -250, "angle": 2.9}
+    ],
+    "mouettes": [
+      {"x": 95, "z": 20, "rayon": 20, "hauteur": 9},
+      {"x": 60, "z": -500, "rayon": 26, "hauteur": 11},
+      {"x": 430, "z": 330, "rayon": 30, "hauteur": 20},
+      {"x": 470, "z": 660, "rayon": 20, "hauteur": 9},
+      {"x": 330, "z": -380, "rayon": 22, "hauteur": 8}
+    ]
+  },
   "obstacles": []
 }

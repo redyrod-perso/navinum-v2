@@ -291,18 +291,30 @@ export const PLACES_VOITURE = Object.freeze([
 ]);
 
 /**
+ * Banquettes de la caisse d'une voiture (#558) : places des voyageurs du décor { cote, avant, angle (vers l'allée) },
+ * jamais celles des joueurs, qui restent sur la plate-forme. Dans l'ordre où elles se remplissent : d'un côté, puis de
+ * l'autre, en quinconce. `ASSISE` : hauteur du siège au-dessus du plancher.
+ */
+export const ASSISE = 0.455;
+export const BANQUETTES = Object.freeze([1.55, 0.3, -0.95, 0.92, -0.32].flatMap((z) => [
+    { cote: 0.74, avant: z, angle: -Math.PI / 2 }, { cote: -0.74, avant: z + 0.16, angle: Math.PI / 2 },
+]));
+
+/**
  * Gabarits par `forme` de véhicule (m, dans son repère, l'avant vers +z) : `plancher` (hauteur du pont au-dessus de
  * l'eau ou du sol), `places`, `compagnon` (place de Lou), `toit` (obstacle de la caméra à bord), `aTerre` (posé sur le
- * relief : `demi` empattement et `emprise` au sol, obstacle à l'arrêt), `conducteur` (sa place, en route).
+ * relief : `demi` empattement et `emprise` au sol, obstacle à l'arrêt), `conducteur` (sa place, en route), `banquettes`
+ * (places assises des voyageurs du décor, #558).
  * La caisse d'une voiture arrête la caméra du plancher au toit : un passager qui regarde derrière lui ne la traverse pas.
  */
 export const CAISSE = { demiLargeur: 1.05, arriere: -1.45, avant: 2.2, bas: 0.7, haut: 3.15 };
 export const GABARITS = Object.freeze({
-    bateau: { plancher: 0.55, places: PLACES, compagnon: { cote: 1.1, avant: -2.6 }, toit: TENDELET, aTerre: null, conducteur: null },
+    bateau: { plancher: 0.55, places: PLACES, compagnon: { cote: 1.1, avant: -2.6 }, toit: TENDELET, aTerre: null, conducteur: null, banquettes: [] },
     voiture: {
         plancher: 0.7, places: PLACES_VOITURE, compagnon: { cote: 0.75, avant: -2.9 }, toit: CAISSE,
         aTerre: { demi: 3, emprise: { demiLargeur: 1.15, arriere: -4.2, avant: 6.9, bas: 0, haut: 3.15 } },
         conducteur: { cote: 0, avant: 2.75 },
+        banquettes: BANQUETTES,
     },
 });
 

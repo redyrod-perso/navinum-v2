@@ -1348,7 +1348,9 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   ligne.js        ligne à plusieurs arrêts (#555) : plan relu (tracé, arrêts, niveau), voiture sur son tracé, trajet entre
                   deux arrêts, descente au prochain arrêt
   vie.js          vie de la ville (#494) : passants et mouettes selon le cran, trajets des passants, houle, pavillons,
-                  vol des mouettes, fumée ; arrêt en mouvements réduits
+                  vol des mouettes, fumée ; arrêt en mouvements réduits ; grande ville (#558) : passants les plus proches,
+                  circuits des fiacres, charrettes et bateaux
+  ronde.js        voiture d'une ligne sans joueur à bord (#558) : d'arrêt en arrêt, attente d'un joueur, demi-tour hors de vue
   personnages.js  personnages réalistes (#519) : animations attendues, cadence des cycles (pieds sans glissement),
                   modèle de chaque apparence, modèles à charger, niveaux de détail par cran
   avatar3d.js     tête de l'avatar sur le personnage 3D (#519) : couleurs, coupe, accessoire, tenue
@@ -1360,6 +1362,8 @@ src/scene/monde.js        Babylon.js : moteur, lumières, modèles, personnage, 
 src/scene/vie.js          Babylon.js : vie de la ville (#494) : passants (instances de silhouettes animées), bateaux du décor
                           qui tanguent, pavillons, vapeurs et fumée, mouettes
 src/scene/vehicule.js     Babylon.js : ferry-boat (#492) et voiture à chevaux (#555)
+src/scene/circulation.js  Babylon.js : fiacres, charrettes, gabares et voiliers en circuit (#558), des instances
+src/scene/figurants.js    Babylon.js : humains figés dans une pose (#558) : voyageurs assis, cochers, matelots
 src/interface/commandes.js  écoute du clavier, de la souris et du toucher
 src/ecrans/       chargement, exploration (HUD en éléments séparés, mission, repères, bouton d'action, joystick), panneau (<dialog>),
                   interactions (dialogue, fiche, carnet et ses onglets, autour de moi), missions (mission confiée, étape,
@@ -1932,3 +1936,51 @@ Comme Marseille (#492), par les mêmes écrans : tout tient dans le plan de la s
 - **Tests** : `tests/bordeaux.test.js` (carte, lieux sur les vrais terrains, ouverture des quartiers, tramway et voyage rapide
   refusés vers un quartier fermé, ligne par niveau, sources des rues, plaques à jour) et `tests/carte.test.js` (plan à contour,
   pont, poteaux hors des rails). Manifeste **0.46.0**. Socle et librairie : rien.
+
+## Lot 8, partie 8/8 : Bordeaux, vie de la ville (#558)
+
+La vie de Marseille (#494), adaptée à une ville quatre fois plus étendue, et le tramway qui circule. Tout est dans le plan de la
+scène ; aucun nom de Bordeaux dans le moteur. **Marseille ne change pas** : sans `ecart`, sa foule est répartie comme avant.
+
+- **Passants** : `vie.ecart` (m) met un passant tous les `ecart` m de chaque trajet, et **seuls les plus proches de la caméra** se
+  voient, dans la limite du cran (32 / 20 / 12 / 6). La rue où l'on est vit, les autres ne coûtent rien. Bordeaux : 25 trajets
+  dans les cinq quartiers, environ 370 habitants. Costumes : les silhouettes de Marseille (#493), décision du porteur du 22/12
+  (#549), à remplacer dès qu'une source bordelaise datée est trouvée.
+- **Circuits** (`vie.circuits`) : `{ id, forme, points, largeur, vitesse, nombre }`, `forme` parmi `fiacre`, `charrette`, `gabare`
+  et `voilier` (`FORMES_CIRCUIT`). Le véhicule suit la ligne à droite, fait demi-tour au bout et revient de l'autre côté, à
+  `largeur` m. Au plus 10 / 7 / 4 / 2 à la fois selon le cran, les plus proches. Bordeaux : 9 circuits à terre (fiacres sur les
+  quais, le pont, l'esplanade, La Bastide et Saint-André ; charrettes de barriques aux Chartrons, aux Salinières et à la Monnaie),
+  3 sur le fleuve. Comme les passants, ils traversent le joueur et ne lui parlent pas.
+- **Navires à quai** : `vie.amarres` (`{ nom, ampleur, mat }`) fait tanguer ceux que pose le lanceur de la ville (gabares,
+  trois-mâts), comme les barques et voiliers ; `mat` met une flamme en haut du grand mât. Un vapeur est au mouillage.
+- **Tramway sans joueur** (`src/logique/ronde.js`) : il va d'arrêt en arrêt et marque une pause à chacun (`vehicule.pause`, 14 s par
+  défaut). Un joueur à moins de 12 m du cocher le retient. Au terminus, l'attelage change de bout **sans être vu** : si la
+  caméra le montre, il attend. Après un trajet, il repart de l'arrêt où l'on est descendu. À plusieurs, chacun a sa ronde, comme
+  sa foule ; la voiture d'un trajet de l'équipe reste la même pour tous.
+- **Voyageurs** (`vehicule.voyageurs`, apparences de `voyage.js`) : six habitants assis dans la caisse, sur dix places
+  (`BANQUETTES`). Les huit places des joueurs, sur la plate-forme, restent libres.
+- **Figurants** (`src/scene/figurants.js`) : voyageurs, cochers et matelots sont posés une fois (os tournés dans le jeu, aucun modèle
+  à republier), puis figés en géométrie : ni squelette ni animation. De loin, tous les voyageurs tiennent en trois maillages.
+- **Mouvements réduits** : passants, véhicules et bateaux immobiles, le tramway reste à son arrêt.
+- **Plausible, jamais présenté comme un fait** (#549) : formes du fiacre, de la charrette, de la gabare et du voilier, trajets,
+  costumes.
+- **Obstacle qui va et vient** : `avecObstacle()` (`src/logique/grille.js`) ajoute la voiture arrêtée sans refaire la grille des
+  milliers d'obstacles de la ville.
+- **Tests** : `tests/ronde.test.js` (ronde, attente, demi-tour hors de vue, reprise, banquettes), `tests/vie.test.js` (boucles sans
+  saut, bornes, plus proches), `tests/grille.test.js` et `tests/bordeaux.test.js` (sur les vrais terrains : trajets et tours complets
+  libres, hors des rails, des arrêts et des lieux ; bateaux dans l'eau, au large des autres). Manifeste **0.48.0**. Socle et
+  librairie : rien.
+
+Mesures du 23/12 (`outils/mesure/parcours.mjs --scene bordeaux --angle gl --mesure 5`, carte intégrée Intel, plafonds de 60 et
+30 i/s, sans et avec la vie de la ville : `?sansvie` ; un vrai téléphone reste à essayer). Étapes : Bourse, Quinconces, Chartrons,
+Saint-Michel.
+
+| Série | i/s | Carte graphique | Processeur | Appels | Triangles | Textures |
+|---|---|---|---|---|---|---|
+| Ordinateur 1920 × 1080, haute, sans | 60 | 10,1 à 11,8 ms | 8,0 à 11,5 ms | 319 à 442 | 301 à 486 k | 87 Mo |
+| Idem, avec | 60 | 10,8 à 12,2 ms | 10,8 à 15,0 ms | 311 à 477 | 340 à 525 k | 91 Mo |
+| Téléphone approché 812 × 375, basse, sans | 30 | 3,1 à 5,1 ms | 2,1 à 2,5 ms | 61 à 105 | 59 à 168 k | 46 Mo |
+| Idem, avec | 30 | 3,6 à 5,4 ms | 3,0 à 3,7 ms | 77 à 109 | 75 à 172 k | 51 Mo |
+
+Sur ordinateur, le processeur approche des 16,7 ms d'une image à 60 i/s : la suite (#557) devra le surveiller. Le décor en prend
+l'essentiel : passants, véhicules et mouettes masqués pendant la mesure, il ne baisse pas.

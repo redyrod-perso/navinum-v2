@@ -7,8 +7,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    FOULE, SILHOUETTES, VITESSE_MAX, VITESSE_MIN, balancement, bouffee, claquement, foule, lireVie, passants,
-    positionPassant, vitesseAnimation, vitesseSilhouette, vol,
+    CIRCUIT, ECART_MIN, FORMES_CIRCUIT, FOULE, SILHOUETTES, VITESSE_MAX, VITESSE_MIN, balancement, boucleDe, bouffee, claquement, foule, habitants,
+    lesPlusProches, lireVie, passants, positionCircuit, positionPassant, vehiculesDesCircuits, vitesseAnimation, vitesseSilhouette, vol,
 } from '../src/logique/vie.js';
 import { CRANS, cranDepart } from '../src/logique/qualite.js';
 import { APPARENCES } from '../src/logique/voyage.js';
@@ -27,16 +27,17 @@ test('nombre de passants et de mouettes selon le cran de qualité : chaque cran 
     for (let i = 1; i < CRANS.length; i++) {
         assert.ok(foule(CRANS[i]).passants < foule(CRANS[i - 1]).passants);
         assert.ok(foule(CRANS[i]).mouettes <= foule(CRANS[i - 1]).mouettes);
+        assert.ok(foule(CRANS[i], { circuits: 99 }).circuits < foule(CRANS[i - 1], { circuits: 99 }).circuits);
     }
-    assert.deepEqual(foule(cranDepart('auto', false)), { passants: 32, mouettes: 10 }); // ordinateur
-    assert.deepEqual(foule(cranDepart('auto', true)), { passants: 12, mouettes: 4 }); // téléphone
-    assert.deepEqual(foule({ nom: 'minimale' }), { passants: 6, mouettes: 0 });
+    assert.deepEqual(foule(cranDepart('auto', false)), { passants: 32, mouettes: 10, circuits: 0 }); // ordinateur
+    assert.deepEqual(foule(cranDepart('auto', true)), { passants: 12, mouettes: 4, circuits: 0 }); // téléphone
+    assert.deepEqual(foule({ nom: 'minimale' }), { passants: 6, mouettes: 0, circuits: 0 });
     // Scène sans trajet ni cercle (marché, village) : personne
-    assert.deepEqual(foule(CRANS[0], { trajets: 0, cercles: 0 }), { passants: 0, mouettes: 0 });
+    assert.deepEqual(foule(CRANS[0], { trajets: 0, cercles: 0 }), { passants: 0, mouettes: 0, circuits: 0 });
 });
 
 test('mouvements réduits : pas de mouette, la foule reste (immobile)', () => {
-    assert.deepEqual(foule(CRANS[0], { reduit: true }), { passants: 32, mouettes: 0 });
+    assert.deepEqual(foule(CRANS[0], { reduit: true }), { passants: 32, mouettes: 0, circuits: 0 });
 });
 
 test('passants : répartis sur les trajets et les silhouettes, les mêmes quand le cran change', () => {
@@ -54,6 +55,7 @@ test('passants : répartis sur les trajets et les silhouettes, les mêmes quand 
     assert.deepEqual(passants(6, trajets), p.slice(0, 6));
     assert.deepEqual(passants(4, []), []);
     for (const s of SILHOUETTES) assert.ok(APPARENCES[s], `silhouette ${s} sans apparence`);
+    for (const f of Object.values(FORMES_CIRCUIT)) assert.ok(APPARENCES[f.homme], `homme de conduite « ${f.homme} » sans apparence`);
 });
 
 test('un passant fait l\'aller-retour sur son trajet, tourné dans le sens de la marche', () => {
@@ -120,7 +122,7 @@ test('fumée : la bouffée monte, grossit puis se dissout ; panache figé en mou
 });
 
 test('lecture de `vie` : éléments abîmés ignorés, rien sans `vie`', () => {
-    assert.deepEqual(lireVie({}), { trajets: [], vapeurs: [], mouettes: [] });
+    assert.deepEqual(lireVie({}), { trajets: [], vapeurs: [], mouettes: [], ecart: null, circuits: [], amarres: [] });
     const v = lireVie({ vie: {
         trajets: [{ id: 'un-point', points: [[0, 0]] }, { id: 'nul', points: [[1, 1], [1, 1]] }, { points: [[0, 'a'], [1, 1]] }, 'x'],
         vapeurs: [{ x: 1 }, { x: 1, z: 2 }],
@@ -129,6 +131,73 @@ test('lecture de `vie` : éléments abîmés ignorés, rien sans `vie`', () => {
     assert.deepEqual(v.trajets, []);
     assert.deepEqual(v.vapeurs, [{ x: 1, z: 2, angle: 0 }]);
     assert.deepEqual(v.mouettes, [{ x: 1, z: 2, rayon: 20, hauteur: 15 }]);
+});
+
+test('grande ville (#558) : circuits, écart et navires amarrés relus, bornés ; abîmés, ils sont ignorés', () => {
+    const v = lireVie({ vie: {
+        ecart: 1,
+        circuits: [
+            { id: 'a', forme: 'fiacre', points: [[0, 0], [50, 0]], largeur: 6, vitesse: 99, nombre: 40 },
+            { id: 'b', forme: 'charrette', points: [[0, 0], [50, 0]], largeur: 6 },
+            { id: 'inconnue', forme: 'constructor', points: [[0, 0], [50, 0]], largeur: 6 },
+            { id: 'sans-largeur', forme: 'fiacre', points: [[0, 0], [50, 0]] },
+            { id: 'un-point', forme: 'fiacre', points: [[0, 0]], largeur: 6 }, null,
+        ],
+        amarres: [{ nom: 'chaland', ampleur: 7, mat: 12 }, { nom: 'ponton' }, { ampleur: 1 }, null],
+    } });
+    assert.equal(v.ecart, ECART_MIN);
+    assert.deepEqual(v.circuits.map((c) => [c.id, c.vitesse, c.nombre]), [['a', CIRCUIT.vitesseMax, CIRCUIT.nombreMax], ['b', FORMES_CIRCUIT.charrette.vitesse, 1]]);
+    assert.deepEqual(v.amarres, [{ nom: 'chaland', ampleur: 1, mat: 12 }, { nom: 'ponton', ampleur: 0.5, mat: null }]);
+    assert.equal(lireVie(MARSEILLE).ecart, null, 'Marseille garde sa foule répartie sur tous ses trajets');
+});
+
+test('boucle d\'un circuit : on tient sa droite à l\'aller comme au retour, sans saut de position ni de cap', () => {
+    const boucle = boucleDe([[0, 0], [40, 0], [40, 60]], 6);
+    // Vers l'est, la droite est au sud (+z) ; au retour, de l'autre côté de la ligne
+    assert.ok(Math.abs(boucle.points[0].z - 3) < PROCHE);
+    assert.ok(Math.abs(boucle.points.at(-1).x - boucle.points[0].x) < PROCHE && Math.abs(boucle.points.at(-1).z - boucle.points[0].z) < PROCHE, 'boucle fermée');
+    assert.ok(boucle.points.some((p) => Math.abs(p.x) < PROCHE && Math.abs(p.z + 3) < PROCHE));
+    for (const p of boucle.points) {
+        const d = Math.min(Math.hypot(p.x - Math.min(40, Math.max(0, p.x)), p.z), Math.hypot(p.x - 40, p.z - Math.min(60, Math.max(0, p.z))));
+        assert.ok(d < 3 * Math.SQRT2 + PROCHE && d > 3 - 1e-6, `${p.x}, ${p.z} à ${d} m de la ligne`);
+    }
+    const c = { forme: 'fiacre', vitesse: 2, nombre: 1, boucle };
+    let avant = positionCircuit({ depart: 0 }, c, 0);
+    for (let s = 0.05; s < (2 * boucle.longueur) / 2 + 5; s += 0.05) {
+        const p = positionCircuit({ depart: 0 }, c, s);
+        assert.ok(Math.hypot(p.x - avant.x, p.z - avant.z) < 0.2, `saut à ${s} s`);
+        const virage = Math.abs(Math.atan2(Math.sin(p.angle - avant.angle), Math.cos(p.angle - avant.angle)));
+        assert.ok(virage < 0.2, `cap brusque à ${s} s : ${virage}`);
+        avant = p;
+    }
+    const arret = positionCircuit({ depart: 7 }, c, 500, { reduit: true });
+    assert.deepEqual(arret, positionCircuit({ depart: 7 }, c, 0, { reduit: true }), 'mouvements réduits : immobile');
+    assert.equal(arret.metres, 0);
+    assert.equal(boucleDe([[0, 0]], 6), null);
+});
+
+test('véhicules d\'un circuit : autant que demandé, jamais l\'un sur l\'autre', () => {
+    const { circuits } = lireVie({ vie: { circuits: [{ forme: 'charrette', points: [[0, 0], [90, 0]], largeur: 6, nombre: 3 }] } });
+    const v = vehiculesDesCircuits(circuits);
+    assert.equal(v.length, 3);
+    for (let i = 1; i < 3; i++) assert.ok(Math.abs(v[i].depart - v[i - 1].depart - circuits[0].boucle.longueur / 3) < 1e-6);
+});
+
+test('foule d\'une grande ville : un passant tous les `ecart` m, seuls les plus proches de la caméra', () => {
+    const trajets = lireVie({ vie: { trajets: [{ points: [[0, 0], [100, 0]] }, { points: [[1000, 0], [1010, 0]] }, { points: [[0, 50], [0, 250]] }] } }).trajets;
+    const gens = habitants(trajets, 25);
+    assert.deepEqual([0, 1, 2].map((t) => gens.filter((p) => p.trajet === t).length), [8, 1, 16], 'au moins un par trajet');
+    for (const p of gens) {
+        assert.ok(p.depart >= 0 && p.depart < 2 * trajets[p.trajet].longueur);
+        assert.equal(p.vitesse, vitesseSilhouette(p.silhouette));
+    }
+    const places = gens.map((p) => positionPassant(p, trajets[p.trajet], 12));
+    const vus = lesPlusProches(places, { x: 1000, z: 0 }, 3);
+    assert.equal(gens[vus[0]].trajet, 1);
+    const d = places.map((p) => Math.hypot(p.x - 1000, p.z));
+    assert.ok(Math.max(...vus.map((i) => d[i])) <= Math.min(...d.filter((_, i) => !vus.includes(i))));
+    assert.deepEqual(lesPlusProches(places, { x: 0, z: 0 }, 0), []);
+    assert.equal(lesPlusProches(places, { x: 0, z: 0 }, 999).length, gens.length);
 });
 
 test('Marseille : trajets des passants libres d\'obstacles, vapeurs dans l\'eau (vrais terrains)', (t) => {

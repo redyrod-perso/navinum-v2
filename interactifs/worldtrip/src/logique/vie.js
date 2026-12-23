@@ -4,19 +4,41 @@
  * d'une image à l'autre, et `src/scene/monde.js` n'a qu'à poser les copies.
  *
  * Le plan de la scène déclare `vie` :
- *   { trajets: [{ id, points: [[x, z], …] }], vapeurs: [{ x, z, angle }], mouettes: [{ x, z, rayon, hauteur }] }.
+ *   { trajets: [{ id, points: [[x, z], …] }], vapeurs: [{ x, z, angle }], mouettes: [{ x, z, rayon, hauteur }] },
+ * et, pour une grande ville (#558), trois sections facultatives :
+ * - `ecart` (m) : un passant tous les `ecart` m de chaque trajet ; seuls les plus proches de la caméra se voient. Sans
+ *   lui, les passants du cran sont répartis sur tous les trajets, où qu'ils soient ;
+ * - `circuits` : [{ id, forme, points, largeur (m), vitesse (m/s), nombre }], fiacres, charrettes et bateaux (FORMES)
+ *   qui tournent sur une boucle : l'aller à droite de la ligne `points`, un demi-tour, le retour de l'autre côté ;
+ * - `amarres` : [{ nom, ampleur, mat (m) }], bateaux du décor posés par le lanceur de la ville, qui tanguent aussi.
  * Le nombre de passants et de mouettes suit le cran de qualité (src/logique/qualite.js). Mouvements réduits : foule
  * immobile (au repos, chacun à sa place de départ), bateaux et pavillons arrêtés, mouettes absentes, fumée figée.
  */
 import { VITESSE_MARCHE } from './deplacement.js';
+import { lireTrace, pointDuTrace } from './ligne.js';
 
 /** Passants et mouettes par cran de qualité (copies d'un même modèle : coût faible, mais pas nul sur téléphone). */
 export const FOULE = {
-    haute: { passants: 32, mouettes: 10 },
-    moyenne: { passants: 20, mouettes: 6 },
-    basse: { passants: 12, mouettes: 4 },
-    minimale: { passants: 6, mouettes: 0 },
+    haute: { passants: 32, mouettes: 10, circuits: 10 },
+    moyenne: { passants: 20, mouettes: 6, circuits: 7 },
+    basse: { passants: 12, mouettes: 4, circuits: 4 },
+    minimale: { passants: 6, mouettes: 0, circuits: 2 },
 };
+
+/**
+ * Formes des circuits (#558) : `demi` = demi-empattement (m, le cap est celui de la corde), `emprise` au sol ou à la
+ * flottaison dans son repère (avant vers +z), `surEau`, `vitesse` par défaut, `foulee` du cheval (m par cycle) et
+ * `homme` de conduite (apparence de src/logique/voyage.js).
+ */
+export const FORMES_CIRCUIT = Object.freeze({
+    fiacre: { demi: 1.2, emprise: { demiLargeur: 0.95, arriere: -1.7, avant: 4.1 }, surEau: false, vitesse: 2.8, foulee: 3.2, homme: 'officier' },
+    charrette: { demi: 1.2, emprise: { demiLargeur: 1, arriere: -2.1, avant: 3.9 }, surEau: false, vitesse: 1.3, foulee: 1.7, homme: 'portefaix' },
+    gabare: { demi: 6, emprise: { demiLargeur: 2.6, arriere: -9.8, avant: 9.4 }, surEau: true, vitesse: 1.3, foulee: 0, homme: 'passeur' },
+    voilier: { demi: 6, emprise: { demiLargeur: 2.4, arriere: -9.5, avant: 12 }, surEau: true, vitesse: 1.7, foulee: 0, homme: 'passeur' },
+});
+/** Bornes d'un circuit : vitesse (m/s), nombre de véhicules et écart (m) entre passants. */
+export const CIRCUIT = Object.freeze({ vitesseMin: 0.3, vitesseMax: 5, nombreMax: 6 });
+export const ECART_MIN = 5;
 
 /** Apparences des passants (src/logique/voyage.js APPARENCES) : une silhouette animée par apparence, des copies. */
 export const SILHOUETTES = ['portefaix', 'poissonniere', 'officier', 'cordier', 'marchande1880'];
@@ -28,7 +50,10 @@ export const VITESSE_MAX = 1.4;
 const nombre = (v) => typeof v === 'number' && Number.isFinite(v);
 const point = (p) => Array.isArray(p) && p.length === 2 && p.every(nombre);
 
-/** Section `vie` du plan → { trajets, vapeurs, mouettes } sûrs (éléments abîmés ignorés) ; vide sans `vie`. */
+/**
+ * Section `vie` du plan → { trajets, vapeurs, mouettes, ecart, circuits, amarres } sûrs (éléments abîmés ignorés) ;
+ * vide sans `vie`. Un circuit porte sa `boucle` (boucleDe()).
+ */
 export function lireVie(plan) {
     const vie = plan?.vie ?? {};
     const liste = (v) => (Array.isArray(v) ? v : []);
@@ -41,8 +66,19 @@ export function lireVie(plan) {
         .map((v) => ({ x: v.x, z: v.z, angle: nombre(v.angle) ? v.angle : 0 }));
     const mouettes = liste(vie.mouettes).filter((m) => nombre(m?.x) && nombre(m?.z))
         .map((m) => ({ x: m.x, z: m.z, rayon: nombre(m.rayon) ? m.rayon : 20, hauteur: nombre(m.hauteur) ? m.hauteur : 15 }));
-    return { trajets, vapeurs, mouettes };
+    const circuits = liste(vie.circuits).filter((c) => c && Object.hasOwn(FORMES_CIRCUIT, c.forme)).map((c) => ({
+        id: String(c.id ?? ''),
+        forme: c.forme,
+        vitesse: borner(nombre(c.vitesse) ? c.vitesse : FORMES_CIRCUIT[c.forme].vitesse, CIRCUIT.vitesseMin, CIRCUIT.vitesseMax),
+        nombre: borner(nombre(c.nombre) ? Math.floor(c.nombre) : 1, 1, CIRCUIT.nombreMax),
+        boucle: nombre(c.largeur) && c.largeur > 0 ? boucleDe(c.points, c.largeur) : null,
+    })).filter((c) => c.boucle);
+    const amarres = liste(vie.amarres).filter((a) => typeof a?.nom === 'string' && a.nom !== '')
+        .map((a) => ({ nom: a.nom, ampleur: nombre(a.ampleur) ? borner(a.ampleur, 0, 1) : 0.5, mat: nombre(a.mat) && a.mat > 0 ? a.mat : null }));
+    return { trajets, vapeurs, mouettes, ecart: nombre(vie.ecart) ? Math.max(ECART_MIN, vie.ecart) : null, circuits, amarres };
 }
+
+const borner = (v, min, max) => Math.min(max, Math.max(min, v));
 
 function longueurDe(points) {
     let l = 0;
@@ -50,10 +86,17 @@ function longueurDe(points) {
     return l;
 }
 
-/** Nombres de passants et de mouettes pour un cran ({ nom } de qualite.js) ; aucune mouette en mouvements réduits. */
-export function foule(cran, { reduit = false, trajets = 1, cercles = 1 } = {}) {
+/**
+ * Nombres de passants, de mouettes et de véhicules en circuit pour un cran ({ nom } de qualite.js) ; aucune mouette en
+ * mouvements réduits. `circuits` : véhicules prévus par la scène.
+ */
+export function foule(cran, { reduit = false, trajets = 1, cercles = 1, circuits = 0 } = {}) {
     const f = FOULE[cran?.nom] ?? FOULE.minimale;
-    return { passants: trajets > 0 ? f.passants : 0, mouettes: reduit || cercles === 0 ? 0 : f.mouettes };
+    return {
+        passants: trajets > 0 ? f.passants : 0,
+        mouettes: reduit || cercles === 0 ? 0 : f.mouettes,
+        circuits: Math.min(circuits, f.circuits),
+    };
 }
 
 /** Tirage reproductible dans [0, 1) (même foule à chaque partie, et dans les tests). */
@@ -83,6 +126,90 @@ export function passants(n, trajets) {
             vitesse: vitesseSilhouette(i % SILHOUETTES.length),
         };
     });
+}
+
+/**
+ * Foule d'une grande ville (#558) : tous ses passants, un tous les `ecart` m de l'aller-retour de chaque trajet (au moins
+ * un), sous la même forme que passants(). On n'en montre que les plus proches (lesPlusProches()) : la rue où l'on est
+ * vit, sans payer les autres.
+ */
+export function habitants(trajets, ecart) {
+    const liste = [];
+    trajets.forEach((t, trajet) => {
+        const n = Math.max(1, Math.round((2 * t.longueur) / ecart));
+        for (let k = 0; k < n; k++) {
+            const silhouette = liste.length % SILHOUETTES.length;
+            liste.push({
+                trajet, silhouette, vitesse: vitesseSilhouette(silhouette),
+                depart: ((k + 0.8 * tirage(liste.length + 1)) * 2 * t.longueur) / n,
+            });
+        }
+    });
+    return liste;
+}
+
+/** Indices des `n` `positions` [{ x, z }, …] les plus proches de `centre`, de la plus proche à la plus lointaine. */
+export function lesPlusProches(positions, centre, n) {
+    return positions.map((p, i) => ({ i, d: (p.x - centre.x) ** 2 + (p.z - centre.z) ** 2 }))
+        .sort((a, b) => a.d - b.d || a.i - b.i).slice(0, n).map(({ i }) => i);
+}
+
+/** Côtés du demi-tour d'une boucle (un demi-cercle à facettes). */
+const FACETTES = 8;
+
+/**
+ * Boucle d'un circuit (#558) : la ligne `points` ([[x, z], …]) suivie à droite, un demi-tour au bout, le retour de
+ * l'autre côté, `largeur` m entre les deux sens. Rend le tracé fermé (lireTrace() de ligne.js), ou null (ligne abîmée).
+ */
+export function boucleDe(points, largeur) {
+    const ligne = lireTrace(points);
+    if (!ligne) return null;
+    const r = largeur / 2;
+    const p = ligne.points;
+    const dir = (i) => {
+        const l = ligne.cumuls[i + 1] - ligne.cumuls[i];
+        return { x: (p[i + 1].x - p[i].x) / l, z: (p[i + 1].z - p[i].z) / l };
+    };
+    // Bord droit : décalé de `r`, en onglet aux sommets (la droite de (dx, dz) est (-dz, dx) : x vers l'est, z vers le sud)
+    const bord = (cote) => p.map((a, i) => {
+        const u = dir(Math.max(0, i - 1));
+        const v = dir(Math.min(p.length - 2, i));
+        const n = { x: -(u.z + v.z) / 2, z: (u.x + v.x) / 2 };
+        const k = (cote * r) / Math.max(0.25, n.x * n.x + n.z * n.z);
+        return [a.x + n.x * k, a.z + n.z * k];
+    });
+    const demiTour = (centre, d) => Array.from({ length: FACETTES - 1 }, (_, i) => {
+        const a = (Math.PI * (i + 1)) / FACETTES; // de la droite de `d` à sa gauche, par l'avant
+        return [centre.x + r * (-d.z * Math.cos(a) + d.x * Math.sin(a)), centre.z + r * (d.x * Math.cos(a) + d.z * Math.sin(a))];
+    });
+    const debut = dir(0);
+    const fin = dir(p.length - 2);
+    const aller = bord(1);
+    return lireTrace([
+        ...aller, ...demiTour(p.at(-1), fin), ...bord(-1).reverse(), ...demiTour(p[0], { x: -debut.x, z: -debut.z }), aller[0],
+    ]);
+}
+
+/** Véhicules d'une scène : { circuit (indice), depart (m sur la boucle) }, régulièrement espacés sur chaque circuit. */
+export function vehiculesDesCircuits(circuits) {
+    return circuits.flatMap((c, circuit) => Array.from({ length: c.nombre }, (_, k) => ({
+        circuit, depart: ((k + tirage(circuit + 401)) * c.boucle.longueur) / c.nombre,
+    })));
+}
+
+/**
+ * Véhicule d'un circuit au temps `secondes` : { x, z, angle, metres (parcourus : jambes et roues) }, au milieu de ses
+ * deux essieux ; il ne s'arrête jamais. Mouvements réduits : à sa place de départ.
+ */
+export function positionCircuit(vehicule, circuit, secondes, { reduit = false } = {}) {
+    const { boucle, vitesse, forme } = circuit;
+    const { demi } = FORMES_CIRCUIT[forme];
+    const metres = reduit ? 0 : secondes * vitesse;
+    const s = vehicule.depart + metres;
+    const en = (v) => pointDuTrace(boucle, ((v % boucle.longueur) + boucle.longueur) % boucle.longueur);
+    const a = en(s - demi);
+    const b = en(s + demi);
+    return { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, angle: Math.atan2(b.x - a.x, b.z - a.z), metres };
 }
 
 /** Vitesse de l'animation de marche d'une silhouette (1 = celle du joueur à VITESSE_MARCHE) : pas de pied qui glisse. */

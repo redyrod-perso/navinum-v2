@@ -16,6 +16,40 @@ const BALANCEMENT = 0.5;
 /** Position (m) des chevaux dans le repère de la voiture : l'un à côté de l'autre, devant la plate-forme du cocher. */
 const CHEVAUX = { cotes: [-0.52, 0.52], z: 5.35 };
 
+/** Hauteur (m) des hanches d'un cheval ; ses jambes : côté et avant (m), et sens au trot (en diagonale, ensemble). */
+export const HANCHE = 0.98;
+export const JAMBES = [[-0.16, 0.52, 1], [0.16, 0.52, -1], [-0.16, -0.68, -1], [0.16, -0.68, 1]]
+    .map(([cote, avant, phase]) => ({ cote, avant, phase }));
+
+/** Cheval sans ses jambes, en `x`, centré en `z0` : corps, encolure, tête (`robe`), crinière, queue, harnais (`crin`). */
+export function piecesCheval({ boite, fuseau }, x, z0) {
+    const cotes = [-1, 1];
+    return {
+        robe: [
+            fuseau('corps', x, [[1.12, z0 - 0.92, 0.12, 0.16], [1.16, z0 - 0.78, 0.25, 0.29], [1.14, z0 - 0.45, 0.3, 0.34], [1.08, z0, 0.29, 0.33],
+                [1.1, z0 + 0.42, 0.27, 0.34], [1.15, z0 + 0.66, 0.2, 0.27], [1.17, z0 + 0.78, 0.1, 0.14]]),
+            fuseau('encolure', x, [[1.12, z0 + 0.5, 0.17, 0.27], [1.42, z0 + 0.78, 0.12, 0.2], [1.72, z0 + 0.98, 0.09, 0.14], [1.84, z0 + 1.04, 0.07, 0.1]]),
+            fuseau('tete', x, [[1.9, z0 + 0.94, 0.08, 0.1], [1.84, z0 + 1.08, 0.11, 0.14], [1.68, z0 + 1.28, 0.08, 0.1], [1.52, z0 + 1.46, 0.065, 0.075]]),
+            ...cotes.map((s) => boite('oreille', [0.04, 0.13, 0.05], [x + s * 0.06, 2.02, z0 + 0.98], -0.2)),
+        ],
+        crin: [
+            fuseau('criniere', x, [[1.42, z0 + 0.5, 0.03, 0.08], [1.72, z0 + 0.78, 0.035, 0.1], [1.95, z0 + 0.94, 0.03, 0.06]], 6),
+            fuseau('queue', x, [[1.22, z0 - 0.9, 0.04, 0.05], [1.05, z0 - 1.08, 0.07, 0.07], [0.6, z0 - 1.14, 0.03, 0.04]], 6),
+            fuseau('collier', x, [[1.08, z0 + 0.5, 0.29, 0.37], [1.14, z0 + 0.6, 0.27, 0.35]]),
+            ...cotes.map((s) => boite('trait', [0.02, 0.05, 2.1], [x + s * 0.31, 0.98, z0 - 0.5], 0.08)),
+            boite('sellette', [0.62, 0.05, 0.12], [x, 1.42, z0 + 0.05]),
+        ],
+    };
+}
+
+/** Une jambe de cheval en `x`, sous sa hanche (y = 0), et son sabot. */
+export function piecesJambe({ boite, fuseau }, x) {
+    return {
+        jambe: fuseau('jambe', x, [[0.1, 0, 0.09, 0.12], [-0.4, 0.02, 0.055, 0.07], [-0.52, 0.02, 0.06, 0.07], [-0.84, -0.01, 0.04, 0.045]], 6),
+        sabot: boite('sabot', [0.11, 0.13, 0.14], [x, -0.91, 0.01]),
+    };
+}
+
 /**
  * Construit le véhicule de `forme` (GABARITS) : { noeud, animer(metres) }. `couleurs` : Color3 par partie ; `animer`
  * bouge les jambes des chevaux selon la distance parcourue (null : à l'arrêt), sans effet sur un bateau.
@@ -25,7 +59,8 @@ export function construireVehicule(scene, forme, couleurs, babylon) {
     return forme === 'voiture' ? construireVoiture(outils, couleurs) : construireBateau(outils, couleurs);
 }
 
-function creerOutils(scene, { CreateBox, Mesh, PBRMaterial }) {
+/** Outils de dessin d'un véhicule, communs avec ceux de la vie de la ville (src/scene/circulation.js, #558). */
+export function creerOutils(scene, { CreateBox, Mesh, PBRMaterial }) {
     const matiere = (nom, couleur, rugosite = 0.8) => {
         const m = new PBRMaterial(nom, scene);
         m.albedoColor = couleur;
@@ -45,6 +80,26 @@ function creerOutils(scene, { CreateBox, Mesh, PBRMaterial }) {
         f.parent = parent;
         f.isPickable = false;
         return f;
+    };
+    /** Maillage à facettes planes : `faces` = triangles [a, b, c] de points [x, y, z]. */
+    const facettes = (nom, faces) => {
+        const positions = [];
+        const normales = [];
+        for (const [a, b, c] of faces) {
+            const [u, v] = [b, c].map((p) => p.map((n, i) => n - a[i]));
+            const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+            const lg = Math.hypot(...n) || 1;
+            for (const p of [a, b, c]) {
+                positions.push(...p);
+                normales.push(...n.map((t) => t / lg));
+            }
+        }
+        const m = new Mesh(nom, scene);
+        m.setVerticesData('position', new Float32Array(positions));
+        m.setVerticesData('normal', new Float32Array(normales));
+        m.setVerticesData('uv', new Float32Array((positions.length / 3) * 2)); // comme les boîtes, pour les fusionner
+        m.setIndices(positions.filter((_, i) => i % 3 === 0).map((_, i) => i));
+        return m;
     };
     /**
      * Fuseau à facettes : `sections` = [[y, z, demi-largeur, demi-hauteur], …], reliées de l'une à la suivante ; chaque
@@ -71,25 +126,9 @@ function creerOutils(scene, { CreateBox, Mesh, PBRMaterial }) {
         for (const [anneau, envers] of [[anneaux[0], true], [anneaux.at(-1), false]]) {
             for (let k = 1; k < cotes - 1; k++) faces.push(envers ? [anneau[0], anneau[k + 1], anneau[k]] : [anneau[0], anneau[k], anneau[k + 1]]);
         }
-        const positions = [];
-        const normales = [];
-        for (const [a, b, c] of faces) {
-            const [u, v] = [b, c].map((p) => p.map((n, i) => n - a[i]));
-            const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-            const lg = Math.hypot(...n) || 1;
-            for (const p of [a, b, c]) {
-                positions.push(...p);
-                normales.push(...n.map((t) => t / lg));
-            }
-        }
-        const m = new Mesh(nom, scene);
-        m.setVerticesData('position', new Float32Array(positions));
-        m.setVerticesData('normal', new Float32Array(normales));
-        m.setVerticesData('uv', new Float32Array((positions.length / 3) * 2)); // comme les boîtes, pour les fusionner
-        m.setIndices(positions.filter((_, i) => i % 3 === 0).map((_, i) => i));
-        return m;
+        return facettes(nom, faces);
     };
-    return { noeud: (nom) => new Mesh(nom, scene), matiere, boite, fusion, fuseau };
+    return { noeud: (nom) => new Mesh(nom, scene), matiere, boite, fusion, fuseau, facettes };
 }
 
 /**
@@ -177,30 +216,18 @@ function construireVoiture({ noeud: creer, matiere, boite, fusion, fuseau }, c) 
     const robe = matiere('cheval-robe', c.robe, 0.7);
     const crin = matiere('cheval-crin', c.crin, 0.85);
     const { z: z0 } = CHEVAUX;
-    fusion(CHEVAUX.cotes.flatMap((x) => [
-        fuseau('corps', x, [[1.12, z0 - 0.92, 0.12, 0.16], [1.16, z0 - 0.78, 0.25, 0.29], [1.14, z0 - 0.45, 0.3, 0.34], [1.08, z0, 0.29, 0.33],
-            [1.1, z0 + 0.42, 0.27, 0.34], [1.15, z0 + 0.66, 0.2, 0.27], [1.17, z0 + 0.78, 0.1, 0.14]]),
-        fuseau('encolure', x, [[1.12, z0 + 0.5, 0.17, 0.27], [1.42, z0 + 0.78, 0.12, 0.2], [1.72, z0 + 0.98, 0.09, 0.14], [1.84, z0 + 1.04, 0.07, 0.1]]),
-        fuseau('tete', x, [[1.9, z0 + 0.94, 0.08, 0.1], [1.84, z0 + 1.08, 0.11, 0.14], [1.68, z0 + 1.28, 0.08, 0.1], [1.52, z0 + 1.46, 0.065, 0.075]]),
-        ...cotes.map((s) => boite('oreille', [0.04, 0.13, 0.05], [x + s * 0.06, 2.02, z0 + 0.98], -0.2)),
-    ]), robe, noeud);
-    fusion(CHEVAUX.cotes.flatMap((x) => [
-        fuseau('criniere', x, [[1.42, z0 + 0.5, 0.03, 0.08], [1.72, z0 + 0.78, 0.035, 0.1], [1.95, z0 + 0.94, 0.03, 0.06]], 6),
-        fuseau('queue', x, [[1.22, z0 - 0.9, 0.04, 0.05], [1.05, z0 - 1.08, 0.07, 0.07], [0.6, z0 - 1.14, 0.03, 0.04]], 6),
-        fuseau('collier', x, [[1.08, z0 + 0.5, 0.29, 0.37], [1.14, z0 + 0.6, 0.27, 0.35]]),
-        ...cotes.map((s) => boite('trait', [0.02, 0.05, 2.1], [x + s * 0.31, 0.98, z0 - 0.5], 0.08)),
-        boite('sellette', [0.62, 0.05, 0.12], [x, 1.42, z0 + 0.05]),
-    ]), crin, noeud);
+    const chevaux = CHEVAUX.cotes.map((x) => piecesCheval({ boite, fuseau }, x, z0));
+    fusion(chevaux.flatMap((p) => p.robe), robe, noeud);
+    fusion(chevaux.flatMap((p) => p.crin), crin, noeud);
 
-    // Jambes : une paire de maillages par rangée (les deux chevaux vont au même pas), pivotant à la hanche. Au trot, les
-    // jambes opposées en diagonale vont ensemble
-    const jambes = [[-1, 0.52, 1], [1, 0.52, -1], [-1, -0.68, -1], [1, -0.68, 1]].map(([s, dz, phase]) => {
+    // Jambes : une paire de maillages par rangée (les deux chevaux vont au même pas), pivotant à la hanche
+    const jambes = JAMBES.map(({ cote, avant, phase }) => {
         const hanche = creer('hanche');
         hanche.parent = noeud;
-        hanche.position.set(0, 0.98, z0 + dz);
-        fusion(CHEVAUX.cotes.map((x) => fuseau('jambe', x + s * 0.16,
-            [[0.1, 0, 0.09, 0.12], [-0.4, 0.02, 0.055, 0.07], [-0.52, 0.02, 0.06, 0.07], [-0.84, -0.01, 0.04, 0.045]], 6)), robe, hanche);
-        fusion(CHEVAUX.cotes.map((x) => boite('sabot', [0.11, 0.13, 0.14], [x + s * 0.16, -0.91, 0.01])), crin, hanche);
+        hanche.position.set(0, HANCHE, z0 + avant);
+        const pieces = CHEVAUX.cotes.map((x) => piecesJambe({ boite, fuseau }, x + cote));
+        fusion(pieces.map((p) => p.jambe), robe, hanche);
+        fusion(pieces.map((p) => p.sabot), crin, hanche);
         return { hanche, phase };
     });
     return {

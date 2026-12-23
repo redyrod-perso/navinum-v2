@@ -1185,6 +1185,12 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   volume. Une texture multiplie la couleur des sommets et l'assombrit : gardez son fond presque blanc, sinon la pierre
   texturée jure avec les pièces unies voisines. Un monument étendu est rangé case par case (`reparti`), sinon il
   s'affiche et disparaît d'un bloc.
+- **Peupler une grande ville** (#558) : répartissez les figurants partout, comme des fonctions du temps, et n'affichez que les
+  plus proches de la caméra, avec un plafond par cran de qualité. Une copie d'un maillage aux couleurs portées par les sommets
+  (`createInstance`) coûte un appel de dessin par forme, pas par véhicule. Un personnage qui ne bouge pas (voyageur assis,
+  cocher) n'a besoin ni de squelette ni d'animation : posez ses os une fois, lisez les sommets (`getPositionData(true)`), puis
+  fusionnez. Vérifiez les tours complets sur les vrais terrains dans un test : obstacles, rails, arrêts, départ du joueur.
+  Exemples : `interactifs/worldtrip/src/scene/figurants.js` et `circulation.js`.
 - **Un clocher plus loin que la portée de vue** (#554) : ne repoussez pas la brume pour lui, toute la ville serait dessinée.
   Exportez sa version allégée dans un petit modèle à part et rapprochez-la de la caméra par une homothétie de centre la
   caméra (`silhouette()` de `interactifs/worldtrip/src/logique/lointain.js`), à la distance même où elle remplace le vrai
