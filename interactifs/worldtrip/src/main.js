@@ -156,10 +156,19 @@ const maTenue = () => couleurTenue(apparenceDe(mesReglages()), {
 /** Destination jouée : { rang, scene (plan du catalogue), titre, accueil, points } (src/logique/voyage.js). */
 const ici = () => jeu.voyage[jeu.destination];
 
+/**
+ * Niveau de difficulté joué (#573, src/logique/niveaux.js) : celui de `?niveau=` (essais), sinon le dernier déclaré, le
+ * plus complet ; null si le manifeste n'en déclare pas. Le choix du joueur le remplacera (#574).
+ */
+function niveauJoue() {
+    const ids = (api.difficultes.declaration()?.niveaux ?? []).map((n) => n.id);
+    return ids.includes(etatLocal.niveau) ? etatLocal.niveau : ids.at(-1) ?? null;
+}
+
 /** Véhicule de la scène jouée (src/logique/ferry.js lireVehicule()), ou null ; relu seulement quand la scène change. */
 function vehiculeIci() {
-    const { scene } = ici();
-    if (jeu.vehicule?.scene !== scene) jeu.vehicule = { scene, lu: lireVehicule(scene, { niveau: etatLocal.niveau }) };
+    const { plan } = ici();
+    if (jeu.vehicule?.plan !== plan) jeu.vehicule = { plan, lu: lireVehicule(plan, { niveau: niveauJoue() }) };
     return jeu.vehicule.lu;
 }
 
@@ -170,7 +179,7 @@ function vehiculeIci() {
 function lireLeVoyage(config) {
     const signaler = (message) => { if (etatLocal.debug) console.warn(`[${etatLocal.nom}] ignoré : ${message}`); };
     const source = etatLocal.scene ? { destinations: [{ scene: etatLocal.scene }] } : config;
-    return lireVoyage(source, SCENES, { parDefaut: SCENE_PAR_DEFAUT, signaler, niveau: etatLocal.niveau });
+    return lireVoyage(source, SCENES, { parDefaut: SCENE_PAR_DEFAUT, signaler, niveau: niveauJoue() });
 }
 
 /** Couleurs de la scène lues dans le thème (README : « Couleurs de la scène ») ; null : valeur par défaut du jeu. */
@@ -608,10 +617,10 @@ function preparerCarte(destination) {
         return null;
     }
     // Arrêts et trait limités à la desserte du niveau, comme le véhicule (vehiculeIci())
-    const vehicule = lireVehicule(destination.scene, { niveau: etatLocal.niveau });
+    const vehicule = lireVehicule(destination.plan, { niveau: niveauJoue() });
     const ligne = traitDeLigne(vehicule);
     const mini = miniCarte(carte, url, { carte: () => voirLaCarte(), voyage: () => voirLaCarte({ voyageDabord: true }) }, ligne);
-    return { carte, url, mini, lieux: lireLieux(destination.scene), nommes: lieuxDeLaCarte(destination.scene, vehicule), ligne };
+    return { carte, url, mini, lieux: lireLieux(destination.plan), nommes: lieuxDeLaCarte(destination.plan, vehicule), ligne };
 }
 
 /**

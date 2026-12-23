@@ -52,7 +52,7 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
   `?ambiance=<nom>` (ambiance de lumière déclarée par le plan de la scène, #520),
   `?qualite=haute|moyenne|basse|minimale` (l'emporte sur le réglage du menu), `?debug` (`window.worldtrip` : état du
   personnage, de la caméra et du jeu), `?sansvie` (sans la vie de la ville, #494 : mesure de son coût),
-  `?niveau=<id>` (niveau de difficulté des données de la scène, #555 : arrêts desservis par la ligne).
+  `?niveau=<id>` (niveau de difficulté du voyage, #555, #573 ; absent ou inconnu : le plus complet).
 
 ## Lot 1, partie 2/2
 
@@ -734,7 +734,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   seule réaction (`reaction`) pour tous les mauvais objets.
 - **Quartiers** : le Panier et l'entrée du port s'ouvrent après la 1re mission réussie, la rive sud après la 2e
   (`ouvreApres` du plan, #488), quelle que soit la mission.
-- **Réglages du jeu** : 4 missions par destination (`BORNES_MISSIONS`) ; 10 emplacements de plus sur la scène
+- **Réglages du jeu** : 4 missions par destination (`BORNES_MISSIONS` ; 8 depuis #573, tous niveaux compris) ; 10 emplacements de plus sur la scène
   (embarcadères, halles de Noailles, Consigne, Panier), chacun à moins de 2 min à pied d'un lieu de la mini-carte ou
   d'une arrivée du ferry-boat, jamais sur l'un d'eux (`tests/scenes.test.js`) ; costumes de 1880 et formes `registre`,
   `poissons`, `cordage` (tableaux plus haut).
@@ -1985,3 +1985,34 @@ Saint-Michel.
 Sur ordinateur, la vie de la ville ajoute environ 3 ms de processeur, qui approche des 16,7 ms d'une image à 60 i/s : la suite
 (#557) devra le surveiller. La cause de ces 3 ms n'est pas isolée : masquer passants, véhicules et mouettes pendant la mesure ne les
 rend pas.
+
+## Niveaux de difficulté, partie 1/2 : contenu de Marseille par niveau (#573)
+
+Deux niveaux déclarés dans `x-navinum.difficultes` (`DIFFICULTES` de `outils/schema.js`) : **Découverte** (par défaut) et
+**Explorateur**. **Chaque élément dit à quels niveaux il appartient**, là où il est déclaré : `niveaux: ["explorateur"]` ; absent
+ou vide, il est de tous les niveaux.
+
+- **Dans le plan de la scène** : `quartiers`, `lieux`, `reperes`, `monuments`, `emplacements`, `ferry.embarcaderes`,
+  `vehicule.arrets` (une ligne garde aussi sa `desserte`, #555). Un ferry-boat privé d'un de ses quais disparaît.
+- **Dans la configuration** : `pnj`, `objets`, `missions` (cases à cocher dans l'admin, rien de coché : tous). Une version courte
+  d'une mission est **une autre mission**, avec son `id` : les progrès restent séparés. 8 missions par destination, tous niveaux
+  compris. Deux personnages de niveaux différents peuvent partager un emplacement.
+- **Un quartier absent emporte ce qui s'y trouve** (lieux, repères, arrêts, personnages et objets), même sans `niveaux`.
+- **Monument vu de loin** : `vue: { lieu, niveaux, depuis }`. À ces niveaux il est découvert au lieu `vue.lieu`, et sa page dit « Vu
+  depuis le quai des Belges ». `vue.lieu` est un lieu **réservé à ces niveaux** : ailleurs, la découverte se fait sur place. Une page
+  gagnée à un niveau reste acquise aux autres, et ne renvoie pas l'événement de la médaille.
+- **Code** : `contenuDuNiveau(destination, plan, niveau)` et `planDuNiveau(plan, niveau)` (`src/logique/niveaux.js`). `lireVoyage()`
+  donne à chaque destination `scene` (plan complet : 3D, et mémoire, qui garde le **rang** des lieux) et `plan` (réduit au niveau :
+  carte, lieux, monuments, véhicule). Un nouveau lieu s'ajoute donc **à la fin** de `lieux`, quel que soit son niveau. `ouvreApres`
+  ne compte que les missions du niveau ; l'épreuve d'une mission garde son rang dans la configuration.
+- **Marseille, Découverte** : quartier q1 seul, 5 personnages, 4 objets, le ferry-boat, 4 monuments (halles de Noailles ; hôtel de
+  ville, au lieu « Devant l'hôtel de ville » ; fort Saint-Jean et Notre-Dame-de-la-Garde vus de loin). **Explorateur** : le
+  contenu d'avant, à l'identique.
+- **Points de vue à revoir** (captures du 23/12) : le fort Saint-Jean, à 900 m, est caché par la brume (décor affiché jusqu'à 480 m
+  au mieux) ; Notre-Dame-de-la-Garde est masquée par les immeubles de la place aux Huiles, mais se voit du quai des Belges et du
+  quai du Port. Décision attendue dans #573.
+- **En attendant l'écran de choix (#574)**, le jeu joue le dernier niveau déclaré, le plus complet (`niveauJoue()` de `src/main.js`).
+  Restent à faire dans #574 : barrières et bulle au bord de la zone Découverte (les quartiers absents y sont encore ouverts
+  ou fermés comme en Explorateur) et mémoire (relue avec le contenu du niveau joué, elle oublierait à l'écriture les objets et les
+  missions des autres niveaux).
+- **Tests** : `tests/niveaux.test.js`, `tests/carnet-null.test.js`. Manifeste **0.49.0**. Socle et librairie : rien.

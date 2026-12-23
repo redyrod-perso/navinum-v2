@@ -218,6 +218,8 @@ parcours:
   # Marseille vers 1880 (#486, #493) : le voyage pilote, sur la grande scène `marseille` (quartiers, ferry-boat,
   # mini-carte). Quatre missions (étapes existantes : quiz, dialogue, collecte), jugées par l'épreuve du serveur ; le
   # Panier et l'entrée du port s'ouvrent après la 1re mission réussie, la rive sud après la 2e (`ouvreApres` du plan).
+  # `niveaux` (#573) : niveaux de difficulté où l'élément est là (absent : tous) ; au niveau Découverte, le joueur reste
+  # au fond du port : ni la Consigne ni le Panier, et d'autres missions, plus courtes.
   # Textes historiques provisoires (anecdotes de #486), à relire par le musée. Choix provisoire en attendant sa réponse
   # (#486, question 1) : le poisson se vend aux halles Delacroix (Rosa, poissonnière) ; le quai a les marchandises du
   # port (oranges débarquées). Chaque collecte a une seule réaction pour tous les objets qui ne vont pas (`reaction`) :
@@ -283,6 +285,7 @@ parcours:
                     - "Elle a été bâtie en 1837 : avant, on vendait dans la rue, sous la pluie comme sous le soleil !"
                     - "Au revoir ! Reviens quand tu veux, les légumes changent avec les saisons."
                 - emplacement: marseille/consigne-sanitaire
+                  niveaux: [explorateur]
                   nom: Monsieur Lazare
                   metier: officier de santé
                   apparence: officier
@@ -292,6 +295,7 @@ parcours:
                     - "Pour ne pas revivre 1720 : un navire venu d'Orient, le Grand-Saint-Antoine, a apporté la peste. Des dizaines de milliers de Marseillais en sont morts."
                     - "Passe donc, tu n'as pas l'air malade !"
                 - emplacement: marseille/montee-des-accoules
+                  niveaux: [explorateur]
                   nom: Titin
                   metier: portefaix
                   apparence: portefaix
@@ -318,15 +322,18 @@ parcours:
                   texte: "Débarquées ce matin d'un voilier venu d'Espagne. Sur le quai, on décharge tout ce que les navires apportent : oranges, café, épices, sacs de blé… Depuis l'ouverture du canal de Suez en 1869, les vapeurs arrivent aussi d'Orient."
                   forme: cagette
                 - emplacement: marseille/quai-de-la-consigne
+                  niveaux: [explorateur]
                   nom: Le registre de la Consigne
                   texte: "Dans ce gros registre, les officiers de santé notent chaque navire qui arrive : son nom, d'où il vient, ses escales et la décision prise. Libre pratique : il peut décharger. Quarantaine : il reste isolé jusqu'à ce qu'on soit sûr que personne n'est malade."
                   forme: registre
                 - emplacement: marseille/rue-des-muettes
+                  niveaux: [explorateur]
                   nom: Un rouleau de cordage
                   texte: "Un cordage de chanvre, tressé par les cordiers de la ville. Le chanvre (« canebe » en provençal) poussait autrefois là où passe aujourd'hui la Canebière."
                   forme: cordage
               missions:
                 - id: passeur-de-1880
+                  niveaux: [explorateur]
                   pnj: marseille/embarcadere-hotel-de-ville
                   titre: Le passeur de 1880
                   introduction: "Mon ferry-boat fait sa première saison ! Réponds à ma question, puis monte à bord : de l'autre côté, sur la place aux Huiles, tu en apprendras plus sur son histoire."
@@ -366,6 +373,7 @@ parcours:
                         - Marco dit que son bateau fait sa première saison.
                       explication: "Le ferry-boat est créé en juin 1880 entre l'hôtel de ville et la place aux Huiles, par un ancien marin. Plus d'un siècle plus tard, il traverse toujours le Vieux-Port."
                 - id: courses-du-restaurateur
+                  niveaux: [explorateur]
                   pnj: marseille/devant-facades
                   titre: Les courses du restaurateur
                   introduction: "Ce soir, bouillabaisse ! Il me faut, dans l'ordre : des poissons de roche, des légumes et des aromates, et des oranges pour le dessert. Les halles de Noailles sont en haut de la Canebière ; les oranges, sur le quai."
@@ -429,6 +437,7 @@ parcours:
                         - Relis la fiche du panier de fenouil et d'ail.
                       explication: "La halle des Capucins est bâtie en 1837 pour abriter les marchands. En 1887, elle deviendra la Bourse du travail : en 1880, c'est encore un marché."
                 - id: patente-de-sante
+                  niveaux: [explorateur]
                   pnj: marseille/consigne-sanitaire
                   titre: La patente de santé
                   introduction: "Un navire vient d'arriver d'Orient. Avant de le laisser accoster, il faut lire sa patente de santé : d'où il vient, où il s'est arrêté. Tu m'aides ?"
@@ -475,6 +484,7 @@ parcours:
                         - Il est posé sur une caisse, sur le quai près de la Consigne.
                       explication: "Chaque navire est inscrit au registre : son nom, sa provenance, ses escales et la décision. Avec le canal de Suez, ouvert en 1869, les navires venus d'Orient sont de plus en plus nombreux."
                 - id: adresse-dans-le-panier
+                  niveaux: [explorateur]
                   pnj: marseille/montee-des-accoules
                   titre: Une adresse dans le Panier
                   introduction: "Le cordier devait me laisser un rouleau de cordage, mais il l'a posé à une autre porte : « au coin de la rue du Panier et de la rue des Muettes ». Moi, je ne peux pas laisser mes sacs. Tu me le rapportes ?"

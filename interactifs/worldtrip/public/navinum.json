@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.48.0",
+  "version": "0.49.0",
   "editeur": "Navinum",
   "description": "Voyage éducatif en 3D : le joueur visite une à trois destinations (Marseille vers 1880 par défaut, un marché méditerranéen, un village côtier…), parle aux habitants, ramasse des objets, remplit son carnet de voyage (objets, missions, pages des monuments découverts) et accomplit les missions que lui confient les personnages (quiz, dialogues, objets à rapporter, jugés par le serveur), au clavier et à la souris ou au doigt. Destinations, personnages, objets et missions se règlent dans l'admin.",
   "source_type": "html5",
@@ -112,6 +112,39 @@
             ]
           }
         ]
+      },
+      "difficultes": {
+        "niveaux": [
+          {
+            "id": "decouverte",
+            "nom": "Découverte",
+            "description": "Le fond du port et Noailles, 2 missions courtes, des indices en plus.",
+            "duree": "environ 20 min",
+            "details": [
+              "Carte : le fond du port, la Canebière, Noailles, la place aux Huiles par le ferry-boat",
+              "Missions : Le passeur de 1880, Les courses du restaurateur (2 étapes chacune, 3 indices)",
+              "Monuments : 4 pages du carnet",
+              "Médaille : Premiers pas à Marseille"
+            ]
+          },
+          {
+            "id": "explorateur",
+            "nom": "Explorateur",
+            "description": "Tout le Vieux-Port de 1880 : 3 quartiers, 4 missions, 8 monuments.",
+            "duree": "environ 1 h",
+            "details": [
+              "Carte : le fond du port et Noailles, puis le Panier et la rive sud, ouverts au fil des missions",
+              "Missions : Le passeur de 1880, Les courses du restaurateur, La patente de santé, Une adresse dans le Panier (2 à 5 étapes)",
+              "Monuments : 8 pages du carnet",
+              "Médaille : Marseille 1880"
+            ]
+          }
+        ],
+        "defaut": "decouverte",
+        "champs": {
+          "proposes": "niveauxProposes",
+          "defaut": "niveauParDefaut"
+        }
       },
       "ressources": {
         "images/bordeaux-carte.webp": {
@@ -434,6 +467,25 @@
                     },
                     "description": "Choisissez un emplacement de la scène de cette destination (les autres sont ignorés par le jeu)."
                   },
+                  "niveaux": {
+                    "title": "Niveaux de difficulté",
+                    "description": "Les niveaux où ce personnage est là. Rien de coché : tous les niveaux.",
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "decouverte",
+                        "explorateur"
+                      ],
+                      "options": {
+                        "enum_titles": [
+                          "Découverte",
+                          "Explorateur"
+                        ]
+                      }
+                    }
+                  },
                   "nom": {
                     "title": "Nom",
                     "type": "string",
@@ -616,6 +668,25 @@
                     },
                     "description": "Choisissez un emplacement de la scène de cette destination (les autres sont ignorés par le jeu)."
                   },
+                  "niveaux": {
+                    "title": "Niveaux de difficulté",
+                    "description": "Les niveaux où cet objet est à trouver. Rien de coché : tous les niveaux.",
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "decouverte",
+                        "explorateur"
+                      ],
+                      "options": {
+                        "enum_titles": [
+                          "Découverte",
+                          "Explorateur"
+                        ]
+                      }
+                    }
+                  },
                   "nom": {
                     "title": "Nom",
                     "type": "string",
@@ -670,9 +741,9 @@
             },
             "missions": {
               "title": "Missions",
-              "description": "4 au plus, confiées par les personnages de cette destination. Chacune est une partie jouée seul, jugée par le serveur.",
+              "description": "8 au plus, tous niveaux de difficulté compris, confiées par les personnages de cette destination. Chacune est une partie jouée seul, jugée par le serveur. Pour une version plus courte à un autre niveau : une autre mission, avec son propre identifiant.",
               "type": "array",
-              "maxItems": 4,
+              "maxItems": 8,
               "default": [],
               "items": {
                 "title": "Mission",
@@ -778,6 +849,25 @@
                       ]
                     },
                     "description": "L'emplacement d'un personnage de cette destination."
+                  },
+                  "niveaux": {
+                    "title": "Niveaux de difficulté",
+                    "description": "Les niveaux où cette mission est confiée. Rien de coché : tous les niveaux.",
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "decouverte",
+                        "explorateur"
+                      ],
+                      "options": {
+                        "enum_titles": [
+                          "Découverte",
+                          "Explorateur"
+                        ]
+                      }
+                    }
                   },
                   "titre": {
                     "title": "Titre",
@@ -1310,6 +1400,9 @@
               {
                 "emplacement": "marseille/consigne-sanitaire",
                 "nom": "Monsieur Lazare",
+                "niveaux": [
+                  "explorateur"
+                ],
                 "metier": "officier de santé",
                 "apparence": "officier",
                 "replique": "Halte ! Ici, c'est la Consigne sanitaire. Aucun navire n'accoste à Marseille sans notre permission.",
@@ -1325,6 +1418,9 @@
               {
                 "emplacement": "marseille/montee-des-accoules",
                 "nom": "Titin",
+                "niveaux": [
+                  "explorateur"
+                ],
                 "metier": "portefaix",
                 "apparence": "portefaix",
                 "replique": "Je porte les sacs et les ballots du port jusqu'aux maisons du Panier. Tu vois, là-haut, la grande cathédrale en chantier ?",
@@ -1366,12 +1462,18 @@
               {
                 "emplacement": "marseille/quai-de-la-consigne",
                 "nom": "Le registre de la Consigne",
+                "niveaux": [
+                  "explorateur"
+                ],
                 "texte": "Dans ce gros registre, les officiers de santé notent chaque navire qui arrive : son nom, d'où il vient, ses escales et la décision prise. Libre pratique : il peut décharger. Quarantaine : il reste isolé jusqu'à ce qu'on soit sûr que personne n'est malade.",
                 "forme": "registre"
               },
               {
                 "emplacement": "marseille/rue-des-muettes",
                 "nom": "Un rouleau de cordage",
+                "niveaux": [
+                  "explorateur"
+                ],
                 "texte": "Un cordage de chanvre, tressé par les cordiers de la ville. Le chanvre (« canebe » en provençal) poussait autrefois là où passe aujourd'hui la Canebière.",
                 "forme": "cordage"
               }

@@ -1090,6 +1090,11 @@ const surEntrer = () => partie.figerDifficulte();                // hôte : le n
 - **Réglages incohérents** (défaut non proposé, niveau retiré du manifeste) : mêmes règles que le serveur, le jeu
   reçoit toujours un `defaut` utilisable ; un avertissement s'affiche dans la console. Les niveaux sont ceux de la
   configuration **chargée** : un réglage changé dans l'admin pendant le jeu compte au prochain chargement de la page.
+- **Contenu par niveau** : marquer chaque élément (`niveaux: ['balade']`, absent : tous) là où il est déclaré, et filtrer en un
+  seul endroit, par une fonction pure et testée. Dans le `configSchema`, une liste à `uniqueItems` et `enum` devient des
+  cases à cocher ; un test vérifie que l'`enum` reprend les `id` des niveaux. Pièges : garder le **rang** d'un élément dans la
+  configuration (pointeur d'une épreuve), et relire la mémoire du joueur avec le contenu de **tous** les niveaux. Exemple :
+  WorldTrip (#573), `src/logique/niveaux.js`.
 - **Mode autonome** (sans `?nv=`) : tous les niveaux du manifeste, sauf réglage de l'interactif dans l'admin (le
   serveur l'applique aussi).
 
