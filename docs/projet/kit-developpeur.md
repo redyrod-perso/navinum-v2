@@ -1478,8 +1478,9 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   `properties`, `required`, `items`, `enum`, `const`, bornes, longueurs, `pattern`, `oneOf`/`anyOf`/`allOf`/`not`,
   `additionalProperties`, `uniqueItems`, `multipleOf`, `$ref` vers `#/definitions/…`, plus les images de la médiathèque
   (`"format": "navinum-media"`). Erreurs en français, champ nommé par son `title`. **Refusé à l'import** : une `$ref`
-  externe, introuvable ou en boucle, une version de JSON Schema autre que 4 à 7, une option `x-navinum` de champ là où
-  elle ne serait pas lue ([Où déclarer les options d'un champ](#où-déclarer-les-options-dun-champ-589)).
+  externe, introuvable ou en boucle, une version de JSON Schema autre que 4 à 7, une option `x-navinum` de champ, un
+  texte mis en forme ou une image là où ils ne seraient pas lus
+  ([Où déclarer les options d'un champ](#où-déclarer-les-options-dun-champ-589)).
   **Champ non déclaré** (#567) : refusé dans l'admin et les jeux de données, même sans `additionalProperties: false` ;
   pour accepter des clés libres dans un objet, déclarer `additionalProperties` (`true` ou un schéma). Un champ que vous
   retirez du manifeste disparaît de la configuration du musée à son prochain enregistrement (l'admin prévient) ;
@@ -1489,13 +1490,12 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   **Non vérifiés** : les autres `format` (`textarea`, `color`… sont des indications pour le formulaire) et les mots-clés inconnus
   (ignorés, comme `x-navinum` pour la validation). Le jeu reçoit donc une configuration conforme à son schéma ; il
   relit quand même prudemment ce que le schéma laisse libre.
-- **Une image de la médiathèque dans un `oneOf` (piège, #387)** : contrairement aux options `x-navinum`, Navinum ne
-  cherche les champs `navinum-media` que dans `properties` et `items`, pas dans `additionalProperties`, `oneOf`,
-  `anyOf`, `allOf` ni `$ref`. Une image placée là n'est ni vérifiée
-  (n'importe quel texte passe) ni changée en adresse absolue : le jeu reçoit `/medias/…`, que le navigateur cherche sur
-  le sous-domaine des interactifs (404). Gardez ces champs hors des `oneOf`. Exemple : WorldTrip, dont les emplacements
-  de toutes les scènes forment une seule liste (`enum` de valeurs `scène/emplacement`, libellés « Le marché · derrière
-  l'étal aux poissons ») plutôt qu'un `oneOf` par scène ; le jeu ignore un emplacement d'une autre scène.
+- **Pas d'image de la médiathèque dans un `oneOf` (#387, #594)** : un champ `navinum-media` se déclare aux mêmes endroits
+  que les options `x-navinum` ([Où déclarer les options d'un champ](#où-déclarer-les-options-dun-champ-589)), `$ref` et
+  `additionalProperties` compris. Ailleurs (`oneOf`, `anyOf`, `if`…), l'import est refusé : l'image ne serait ni
+  vérifiée, ni changée en adresse absolue pour le jeu, ni protégée à la suppression. Gardez ces champs hors des `oneOf`.
+  Exemple : WorldTrip, dont les emplacements de toutes les scènes forment une seule liste (`enum` de valeurs
+  `scène/emplacement`, libellés « Le marché · derrière l'étal aux poissons ») plutôt qu'un `oneOf` par scène ; le jeu ignore un emplacement d'une autre scène.
 - **Formulaire de l'admin** (json-editor 2.15) : une liste `enum` s'affiche avec les libellés de
   `"options": { "enum_titles": [ … ] }` (la configuration garde les valeurs) ; un `oneOf` devient un menu qui choisit
   la forme par son `title`. Côté serveur, une erreur dans un `oneOf` donne un seul message général (« doit
@@ -1718,7 +1718,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
 ### Où déclarer les options d'un champ (#589)
 
 Les options `x-navinum` d'un **champ** (`secret`, `verification`, `revele`, `epreuve`, `repartition`, `titre`,
-`variables`, `ui`) et le format `navinum-texte` sont lus de la même façon à ces endroits du `configSchema` :
+`variables`, `ui`) et les formats `navinum-texte` et `navinum-media` (#594) sont lus de la même façon à ces
+endroits du `configSchema` :
 
 | Forme | Exemple |
 |---|---|
@@ -1736,12 +1737,14 @@ Les options `x-navinum` d'un **champ** (`secret`, `verification`, `revele`, `epr
 
 - **À côté d'une `$ref`** : `title`, `description` et `x-navinum` complètent ceux de la définition (la même définition
   peut être secrète à un endroit et publique à un autre ; un secret de la définition le reste partout). Tout autre
-  mot-clé y est ignoré. `ui.replie` se déclare dans la définition de la liste.
+  mot-clé y est ignoré ; un `format` `navinum-texte` ou `navinum-media` écrit là est refusé. `ui.replie`
+  se déclare dans la définition de la liste.
 - **Partout ailleurs, l'import est refusé** : `oneOf`, `anyOf`, `allOf`, `not`, `if`/`then`/`else`, `contains`,
   `patternProperties`, `dependencies`, `additionalItems`…, une définition appelée depuis une de ces règles, ou un mot-clé
   inconnu (faute de frappe, définitions rangées ailleurs que dans `definitions` et `$defs`). Le message donne le chemin :
   « cible.oneOf.code : « x-navinum » n'est pas lu à cet endroit… ». Ces règles restent permises sans option `x-navinum` :
-  sortir le champ de la règle, qui peut continuer à le citer sans son option.
+  sortir le champ de la règle, qui peut continuer à le citer sans son option. Même refus, même message pour un champ
+  image (« « navinum-media » n'est pas lu à cet endroit… »).
 - Les options de la **racine** (`joueurs`, `bot`, `difficultes`, `decouvertes`…) se déclarent seulement à la racine.
 
 ## Un moteur partagé par plusieurs jeux (ex. jeux de carte, #192)
@@ -1915,7 +1918,9 @@ Phaser 3). Passer à Phaser 4 se fera pour tous les jeux à la fois.
   du dossier du jeu, en chemin relatif : `{ "type": "string", "format": "navinum-media", "default": "images/x.jpg" }`.
   Le fichier doit exister dans `public/` du jeu, donc dans le build : sinon, l'import du manifeste échoue. Pas de `..`,
   pas d'adresse, pas de chemin absolu. Le jeu reçoit une adresse absolue, `<INTERACTIFS_URL>/interactifs/<id>/images/x.jpg`,
-  à charger telle quelle, comme une image de la médiathèque. Inutile de prévoir un second champ pour l'image livrée.
+  à charger telle quelle, comme une image de la médiathèque. La valeur par défaut peut être dans une définition appelée
+  par `$ref`, ou dans celle d'un parent (liste, objet) : elle est vérifiée de la même façon. Inutile de prévoir un
+  second champ pour l'image livrée.
 - **Tester le build sur le sous-domaine**, pas seulement `npm run dev` : le serveur de Vite n'applique pas la CSP.
   Console ouverte : aucune erreur `Content Security Policy`.
 

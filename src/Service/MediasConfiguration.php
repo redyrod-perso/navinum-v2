@@ -16,6 +16,9 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * - la configuration garde l'adresse relative (`/medias/…`, valable en ligne comme en réseau local) ; ce qui part vers
  *   les interactifs reçoit l'adresse absolue (`publique()`), comme les autres images (#83).
  *
+ * Le champ est trouvé partout où le schéma permet de le déclarer ({@see ParcoursSchema}, #594) ; ailleurs (`oneOf`…), il
+ * échapperait à tout ce qui précède, donc `erreursDuSchema()` refuse le schéma.
+ *
  * Image livrée avec le jeu (#183) : la valeur peut aussi être un chemin relatif au dossier d'un interactif hébergé
  * (`images/x.jpg`), le plus souvent la valeur par défaut du manifeste. Une valeur qui commence par `/` est une adresse
  * de la médiathèque ; toute autre valeur est un chemin livré, refusé s'il a un schéma (`http:`, `data:`…), sort du
@@ -44,26 +47,44 @@ final class MediasConfiguration
     }
 
     /**
+     * Erreurs de déclaration des champs image d'un schéma, avec leur chemin (`scenes[].image`).
+     *
+     * @return list<string>
+     */
+    public static function erreursDuSchema(array $schema): array
+    {
+        $erreurs = [];
+        ParcoursSchema::declarations($schema, static function (array $noeud, string $chemin, bool $horsPortee, array $ecrit) use (&$erreurs): null {
+            $ici = '' === $chemin ? 'configuration' : $chemin;
+            if (isset($ecrit['$ref']) && self::estMedia($ecrit)) {
+                $erreurs[] = "$ici : « format » est ignoré à côté de « \$ref », à placer dans la définition";
+            }
+            if ($horsPortee && self::estMedia($noeud)) {
+                $erreurs[] = ParcoursSchema::messageHorsPortee($ici, self::FORMAT);
+            }
+
+            return null;
+        });
+
+        return array_values(array_unique($erreurs));
+    }
+
+    /**
      * Applique `$f` à chaque valeur d'un champ image de la configuration (le reste est inchangé).
      *
+     * @param array                  $schema schéma de `$valeur`
      * @param callable(mixed): mixed $f
+     * @param array|null             $racine schéma complet, pour suivre les `$ref` (défaut : `$schema`)
      */
-    public static function parcourir(array $schema, mixed $valeur, callable $f): mixed
+    public static function parcourir(array $schema, mixed $valeur, callable $f, ?array $racine = null): mixed
     {
+        $racine ??= $schema;
+        $schema = ParcoursSchema::resoudre($racine, $schema);
         if (self::estMedia($schema)) {
             return $f($valeur);
         }
-        if (\is_array($valeur) && array_is_list($valeur) && [] !== $valeur) {
-            $items = \is_array($schema['items'] ?? null) ? $schema['items'] : [];
-
-            return array_map(static fn ($v) => self::parcourir($items, $v, $f), $valeur);
-        }
-        if (\is_array($valeur) && \is_array($schema['properties'] ?? null)) {
-            foreach ($schema['properties'] as $nom => $sous) {
-                if (\array_key_exists($nom, $valeur) && \is_array($sous)) {
-                    $valeur[$nom] = self::parcourir($sous, $valeur[$nom], $f);
-                }
-            }
+        foreach (\is_array($valeur) ? ParcoursSchema::enfants($racine, $schema, $valeur) : [] as $cle => $sous) {
+            $valeur[$cle] = self::parcourir($sous, $valeur[$cle], $f, $racine);
         }
 
         return $valeur;
@@ -123,7 +144,7 @@ final class MediasConfiguration
      */
     public function erreurs(array $schema, array $config, ?Interactif $interactif = null): array
     {
-        return [...$this->erreursValeurs($schema, $config, $this->dossier($interactif)), ...$this->erreursTextes(TextesConfiguration::medias($schema, $config))];
+        return [...$this->erreursValeurs($schema, $schema, $config, $this->dossier($interactif)), ...$this->erreursTextes(TextesConfiguration::medias($schema, $config))];
     }
 
     /**
@@ -136,7 +157,7 @@ final class MediasConfiguration
     {
         $erreurs = [];
         foreach (self::defauts($schema) as [$noeud, $defaut]) {
-            $erreurs = [...$erreurs, ...$this->erreursValeurs($noeud, $defaut, $dossier)];
+            $erreurs = [...$erreurs, ...$this->erreursValeurs($schema, $noeud, $defaut, $dossier)];
         }
         array_push($erreurs, ...$this->erreursTextes(TextesConfiguration::mediasDesDefauts($schema)));
 
@@ -164,8 +185,13 @@ final class MediasConfiguration
         return str_starts_with($valeur, '/') && !str_starts_with($valeur, '//');
     }
 
-    /** @return list<string> */
-    private function erreursValeurs(array $schema, mixed $config, ?string $dossier): array
+    /**
+     * @param array $racine schéma complet
+     * @param array $schema schéma de `$config`
+     *
+     * @return list<string>
+     */
+    private function erreursValeurs(array $racine, array $schema, mixed $config, ?string $dossier): array
     {
         $erreurs = [];
         $connues = null;
@@ -186,7 +212,7 @@ final class MediasConfiguration
             }
 
             return $v;
-        });
+        }, $racine);
 
         return $erreurs;
     }
@@ -243,21 +269,23 @@ final class MediasConfiguration
     }
 
     /**
-     * Valeurs par défaut d'un schéma, avec leur nœud : [nœud, défaut] pour chaque `default` (objets et listes compris).
+     * Valeurs par défaut d'un schéma, avec leur nœud : [nœud, défaut] pour chaque `default` (objets et listes compris),
+     * dans la définition d'une `$ref` comme à côté d'elle ({@see ConfigSchema::defaults()} lit ce dernier).
      *
      * @return list<array{0: array, 1: mixed}>
      */
     private static function defauts(array $schema): array
     {
-        $trouves = \array_key_exists('default', $schema) ? [[$schema, $schema['default']]] : [];
-        if (\is_array($schema['items'] ?? null)) {
-            $trouves = [...$trouves, ...self::defauts($schema['items'])];
-        }
-        foreach (\is_array($schema['properties'] ?? null) ? $schema['properties'] : [] as $sous) {
-            if (\is_array($sous)) {
-                $trouves = [...$trouves, ...self::defauts($sous)];
+        $trouves = [];
+        ParcoursSchema::declarations($schema, static function (array $noeud, string $chemin, bool $horsPortee, array $ecrit) use (&$trouves): bool {
+            foreach ($horsPortee ? [] : (isset($ecrit['$ref']) ? [$ecrit, $noeud] : [$noeud]) as $n) {
+                if (\array_key_exists('default', $n)) {
+                    $trouves[] = [$noeud, $n['default']];
+                }
             }
-        }
+
+            return !$horsPortee;
+        });
 
         return $trouves;
     }
@@ -273,7 +301,7 @@ final class MediasConfiguration
                 }
 
                 return $v;
-            });
+            }, $schema);
         }
 
         return array_keys($chemins);
@@ -302,16 +330,8 @@ final class MediasConfiguration
 
                 return $noeud;
             }
-            if (\is_array($noeud['items'] ?? null)) {
-                $noeud['items'] = $transformer($noeud['items']);
-            }
-            foreach (\is_array($noeud['properties'] ?? null) ? $noeud['properties'] : [] as $nom => $sous) {
-                if (\is_array($sous)) {
-                    $noeud['properties'][$nom] = $transformer($sous);
-                }
-            }
 
-            return $noeud;
+            return ParcoursSchema::surSousSchemas($noeud, $transformer);
         };
 
         return $transformer($schema);

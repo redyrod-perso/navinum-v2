@@ -182,18 +182,10 @@ final class TextesConfiguration
     /** Applique `$f` aux textes de chaque `default`, à tous les niveaux du schéma (définitions comprises). */
     private static function surDefauts(array $racine, array $noeud, callable $f): array
     {
-        foreach ($noeud as $cle => $valeur) {
-            if ('default' === $cle) {
-                $noeud[$cle] = self::parcourir($racine, $noeud, $valeur, $f);
-            } elseif (\in_array($cle, ['properties', 'definitions', '$defs'], true) && \is_array($valeur)) {
-                $noeud[$cle] = array_map(static fn (mixed $sous): mixed => \is_array($sous) ? self::surDefauts($racine, $sous, $f) : $sous, $valeur);
-            } elseif (\in_array($cle, ['items', 'additionalProperties'], true) && \is_array($valeur)) {
-                $noeud[$cle] = array_is_list($valeur)
-                    ? array_map(static fn (mixed $sous): mixed => \is_array($sous) ? self::surDefauts($racine, $sous, $f) : $sous, $valeur)
-                    : self::surDefauts($racine, $valeur, $f);
-            }
+        if (\array_key_exists('default', $noeud)) {
+            $noeud['default'] = self::parcourir($racine, $noeud, $noeud['default'], $f);
         }
 
-        return $noeud;
+        return ParcoursSchema::surSousSchemas($noeud, static fn (array $sous): array => self::surDefauts($racine, $sous, $f));
     }
 }
