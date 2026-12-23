@@ -26,6 +26,9 @@ use Twig\Attribute\AsTwigFunction;
  *   niveau par défaut. Ces noms sont réservés dès que l'interactif déclare des niveaux.
  *
  * Le serveur ne connaît que les `id` : ce que change un niveau est l'affaire de l'interactif.
+ *
+ * Une partie retient le sien (#571) : `session.difficulte = { id, figee }`, réglé par l'hôte tant qu'il n'est pas figé
+ * ({@see \App\Controller\SessionController::reglages()}).
  */
 final class Difficultes
 {
@@ -157,6 +160,19 @@ final class Difficultes
     public static function valide(mixed $id, array $config, array $declaration): bool
     {
         return \in_array($id, self::proposes($config, $declaration), true);
+    }
+
+    /**
+     * Fige le niveau de la partie (#571, `session.difficulte = { id, figee }`) : l'hôte ne peut plus le changer. Partie
+     * sans niveau : inchangée.
+     */
+    public static function figer(array $session): array
+    {
+        if (isset($session['difficulte'])) {
+            $session['difficulte']['figee'] = true;
+        }
+
+        return $session;
     }
 
     /**

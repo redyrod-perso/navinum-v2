@@ -145,11 +145,15 @@ export class SessionAPI extends BaseResource {
 
     /**
      * Réglages du groupe par l'hôte, dans le lobby (#105) : nom d'un groupe privé, options libres publiées au groupe.
+     * Niveau de difficulté (#571, jeu qui déclare `x-navinum.difficultes`) : `{ difficulte?, figer? }`, permis aussi une
+     * fois la partie démarrée, sans autre réglage, tant que le niveau n'est pas figé (`session.difficulte.figee`).
      * @param {string} sessionId - Identifiant de la session
-     * @param {Object} data - { nom?, options? } (`options` : objet, ou null pour l'effacer)
+     * @param {Object} data - { nom?, options?, difficulte?, figer? } (`options` : objet, ou null pour l'effacer ;
+     *        `difficulte` : `id` d'un niveau proposé ; `figer: true` : le niveau ne change plus)
      * @param {OptionsSession} [options]
      * @returns {Promise<{session: Object}>}
-     * @throws {NavinumAPIError} `NON_LEADER` (403), `PARTIE_DEMARREE` (409), `VALIDATION`, `SESSION_INVALIDE` (400)
+     * @throws {NavinumAPIError} `NON_LEADER` (403), `PARTIE_DEMARREE` (409), `VALIDATION`, `SESSION_INVALIDE` (400),
+     *         `DIFFICULTE_INVALIDE` (400), `DIFFICULTE_FIGEE`, `PARTIE_TERMINEE` (409)
      */
     async reglages(sessionId, data, options = {}) {
         return this.client.post(`${this.path(sessionId)}/reglages`, data, SessionAPI.bearer(options));

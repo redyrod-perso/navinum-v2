@@ -242,7 +242,7 @@ else await partie.creer(pseudo);                           // hôte : privé, no
 const e = partie.etat();
 afficher(e.nomGroupe, e.code, partie.lienInvitation(), e.places); // lien sans le jeton ?nv= de l'hôte
 if (e.leader) {
-    await partie.regler({ nomGroupe: 'Les Archivistes', options: { difficulte: 'facile' } }); // publié au groupe
+    await partie.regler({ nomGroupe: 'Les Archivistes', options: { duree: 10 } }); // publié au groupe
     await partie.exclure('Tom');                           // Tom ne revient plus
     await partie.demarrer();
 }
@@ -1369,6 +1369,18 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   - Dans la configuration d'un placement, `niveauxProposes` ne garde que les niveaux connus (aucun : tous sont proposés)
     et un `niveauParDefaut` qui n'est pas proposé laisse la place au premier niveau proposé.
   - Déclaration invalide : import refusé, avec l'endroit de l'erreur (`x-navinum.difficultes.niveaux[1].id : …`).
+  - **À plusieurs** (#571), l'état de la partie rendu par le serveur porte `difficulte: { id, figee }` : au départ, le
+    niveau par défaut du placement de l'hôte. **L'hôte seul** le change, dans la salle d'attente ou après le départ,
+    tant que `figee` est faux. Le niveau est figé quand l'hôte le demande (`figer: true`, par exemple sur « Entrer »)
+    ou, sans rien faire, au lancement de la première épreuve ; une partie sans épreuve vérifiée par le serveur doit le
+    figer elle-même avant de jouer. Un joueur qui rejoint ou qui recharge la page prend le niveau figé, sans choix.
+    Nouvelle partie dans le même groupe : retour au niveau par défaut.
+    Erreurs : `DIFFICULTE_INVALIDE` (niveau non proposé par ce placement, ou jeu sans niveaux), `DIFFICULTE_FIGEE`
+    (trop tard), `NON_LEADER`, `PARTIE_TERMINEE`.
+    Aujourd'hui : `api.sessions.reglages(etat.groupe, { difficulte, figer }, options)` ; `partie.regler()` et
+    `partie.etat()` ne le donnent pas encore (#572).
+  - Préférer ce niveau à `options.difficulte` : une option libre n'est ni contrôlée par le serveur, ni transmise à la
+    gamification.
 - `gamification.regles` : `xp`, `medailles` (conditions sur le payload), `scoreSession` (événements dont le serveur
   reprend score, total, erreurs, victoire… de la partie : un navigateur ne peut pas tricher).
   **Règle (#477) : tout ce qui récompense (XP, médaille, classement) se fonde sur des valeurs contrôlées par le

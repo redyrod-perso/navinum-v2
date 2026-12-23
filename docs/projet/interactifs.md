@@ -99,7 +99,8 @@ visiteurs ; `SessionScoreVerifier` reprend le score du visiteur crédité par l'
   inconnu, 429 `TROP_DE_TENTATIVES` au-delà de 60 essais par minute et par adresse, limiteur `code_groupe`, ou après
   trop de codes inconnus, même avec le bon code : voir « Création de groupe »)
 - `POST /api/session/{id}/reglages` - Hôte, lobby : `{ nom?, options? }` (nom d'un groupe privé, options libres ≤ 4 000
-  caractères publiées dans `session.options`)
+  caractères publiées dans `session.options`) ; niveau de difficulté `{ difficulte?, figer? }` (#571), aussi après le
+  départ tant qu'il n'est pas figé (voir « Niveaux de difficulté au choix »)
 - `POST /api/session/{id}/exclure` - Hôte, lobby : `{ joueur }` ; le visiteur exclu ne revient plus (403 `EXCLU`), son
   nom est publié dans `session.exclusions`
 - `POST /api/session/{id}/signal` - Signal éphémère d'un joueur (#255) : `{ type, donnees }` → 202, publié
@@ -388,7 +389,7 @@ Décision du porteur (05/12/2026) : aucun jeu ne se joue seul. `App\Partie\Bots`
   contraste ≥ 3 sur le fond et la surface.
 - Tests : `tests/Functional/PartieBotTest.php`, `tests/Unit/Partie/BotsTest.php`, librairie (#332).
 
-### Niveaux de difficulté au choix (#570)
+### Niveaux de difficulté au choix (#570, #571)
 
 `App\Partie\Difficultes` (socle générique, aucun nom de jeu ni de niveau) : le serveur ne connaît que les `id` des
 niveaux, ce qu'ils changent est l'affaire de l'interactif.
@@ -409,7 +410,20 @@ niveaux, ce qu'ils changent est l'affaire de l'interactif.
   `nom`). Une configuration dont le niveau par défaut n'est pas proposé est refusée par l'admin et par les jeux de
   données ; `proposes()` et `defaut()` restent tolérants pour une configuration devenue incohérente après coup (niveau
   retiré du manifeste, réglage de l'interactif changé sous une étape). Fiche et réglages : `docs/projet/admin.md`.
-- Tests : `tests/Unit/Partie/DifficultesTest.php`, `tests/Functional/ManifestImportTest.php`,
+- **Niveau d'une partie** (#571) : `session.difficulte = { id, figee }`, publié à tous les joueurs ; absent si
+  l'interactif ne déclare pas de niveaux. À l'ouverture du lobby (nouvelle partie du même groupe comprise) : niveau par
+  défaut du placement du lancement de l'hôte, sans lancement celui de l'interactif ; `figee: false`.
+  - **Réglage** par l'hôte seul : `POST /api/session/{id}/reglages` `{ difficulte?, figer? }`. Permis **aussi une fois
+    la partie démarrée**, tant que le niveau n'est pas figé : un jeu peut faire choisir le niveau après la salle
+    d'attente. Après le départ, le corps ne porte que le niveau (avec `nom`, `options` ou `ouverte` : 409
+    `PARTIE_DEMARREE`). Niveau non proposé, ou jeu sans niveaux : 400 `DIFFICULTE_INVALIDE` ; déjà figé : 409
+    `DIFFICULTE_FIGEE` ; partie finie : 409 `PARTIE_TERMINEE`. Un refus ne change rien.
+  - **Gel** (`Difficultes::figer()`) : `figer: true` (seul, il est sans effet sur un niveau déjà figé), ou au lancement
+    de la première épreuve (`start` avec `epreuve`, `POST …/epreuve`). Une partie sans épreuve vérifiée par le serveur
+    n'est figée que par `figer`. Rien ne défige un niveau avant le lobby suivant.
+  - Le joueur qui rejoint ou revient (#276) lit le niveau dans l'état rendu. Si l'hôte part, son relais choisit.
+  - `options.difficulte` reste une option libre : ni contrôlée, ni liée à ce niveau.
+- Tests : `tests/Functional/PartieDifficulteTest.php` (niveau d'une partie), `tests/Unit/Partie/DifficultesTest.php`, `tests/Functional/ManifestImportTest.php`,
   `tests/Unit/Service/OngletsConfigurationTest.php`, `tests/Functional/AdminConfigurationOngletsTest.php`,
   `tests/Functional/JeuxDeDonneesTest.php`.
 

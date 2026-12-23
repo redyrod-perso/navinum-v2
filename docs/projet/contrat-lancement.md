@@ -132,6 +132,12 @@ sur `fetch`), jamais dans l'URL ni dans un cookie (plusieurs parties possibles p
   `{ joueur }` (403 `NON_LEADER`, 409 `PARTIE_DEMARREE`) ; un joueur exclu : 403 `EXCLU`. L'état publié porte `code`,
   `nom`, `prive`, `options`, `exclusions` (noms), jamais les visiteurs exclus. Lien d'invitation : page de l'interactif
   + `?nvgroupe=<code>` (sans `nv`).
+- Niveau de difficulté (#571, `x-navinum.difficultes`) : l'état publié porte `difficulte: { id, figee }` (absent si le
+  jeu ne déclare pas de niveaux), au départ le niveau par défaut du placement de l'hôte. L'hôte le règle par
+  `POST /api/session/{id}/reglages` `{ difficulte?, figer? }`, dans le lobby **ou partie démarrée**, tant que `figee` est
+  faux ; figé par `figer: true` ou au lancement de la première épreuve. Erreurs : 400 `DIFFICULTE_INVALIDE` (niveau non
+  proposé, jeu sans niveaux), 409 `DIFFICULTE_FIGEE`, 403 `NON_LEADER`, 409 `PARTIE_TERMINEE`, 409 `PARTIE_DEMARREE`
+  (autre réglage dans le même corps après le départ).
 - « Nouvelle partie » (#540) : le portail ajoute `nvnouvelle=1` à l'adresse de lancement d'une étape en cours ; la
   librairie (`partie.reprendre()`) quitte alors la partie gardée sur l'appareil au lieu d'y revenir, et retire le
   paramètre de l'adresse (`api.multijoueur.nouvellePartieDemandee()` le donne au jeu). Délai d'inactivité :
