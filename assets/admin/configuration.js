@@ -7,7 +7,7 @@
  * onglets, plus les clés que le schéma ne connaît pas (le serveur les refuse, #567, sauf si le schéma les laisse libres :
  * `donnees.libre`) ; le serveur valide toujours le tout.
  *
- * Les secrets (`x-navinum.secret`) sont masqués « ••• » dans les vues JSON : un masque laissé tel quel garde la valeur
+ * Les secrets (`x-navinum.secret`, schema.js) sont masqués « ••• » dans les vues JSON : un masque laissé tel quel garde la valeur
  * actuelle (le serveur fait de même s'il en reçoit un).
  *
  * Onglet « Éditeur du jeu » (#411) si le manifeste en déclare un : page du jeu dans un iframe (editeur.js), qui lit la
@@ -17,9 +17,8 @@
  */
 import { JSONEditor } from '@json-editor/json-editor';
 import { brancherEditeur, choisirDansMediatheque } from './editeur.js';
+import { demasquer, masquer } from './schema.js';
 import { brancherTextes, finirSaisies } from './texte.js';
-
-export const MASQUE = '•••';
 
 JSONEditor.defaults.languages.fr = {
     error_notset: 'Ce champ est obligatoire', error_notempty: 'Valeur obligatoire', error_enum: 'Valeur non autorisée',
@@ -48,36 +47,6 @@ export function egal(a, b) {
     if (!estObjet(a) || !estObjet(b)) return false;
     const ka = Object.keys(a);
     return ka.length === Object.keys(b).length && ka.every((k) => Object.hasOwn(b, k) && egal(a[k], b[k]));
-}
-
-const estSecret = (noeud) => true === noeud?.['x-navinum']?.secret;
-
-/** La valeur avec chaque secret remplacé par le masque (propriétés et éléments de liste, comme côté serveur). */
-export function masquer(schema, valeur) {
-    if (estSecret(schema)) return undefined === valeur ? valeur : MASQUE;
-    if (Array.isArray(valeur)) return valeur.map((v) => masquer(schema?.items ?? {}, v));
-    if (estObjet(valeur) && estObjet(schema?.properties)) {
-        const copie = { ...valeur };
-        for (const [nom, sous] of Object.entries(schema.properties)) {
-            if (Object.hasOwn(copie, nom)) copie[nom] = masquer(sous, copie[nom]);
-        }
-        return copie;
-    }
-    return valeur;
-}
-
-/** Remet la valeur réelle à la place de chaque secret laissé masqué (même chemin dans `reelle`). */
-export function demasquer(schema, valeur, reelle) {
-    if (estSecret(schema)) return MASQUE === valeur ? reelle : valeur;
-    if (Array.isArray(valeur)) return valeur.map((v, i) => demasquer(schema?.items ?? {}, v, Array.isArray(reelle) ? reelle[i] : undefined));
-    if (estObjet(valeur) && estObjet(schema?.properties)) {
-        const copie = { ...valeur };
-        for (const [nom, sous] of Object.entries(schema.properties)) {
-            if (Object.hasOwn(copie, nom)) copie[nom] = demasquer(sous, copie[nom], estObjet(reelle) ? reelle[nom] : undefined);
-        }
-        return copie;
-    }
-    return valeur;
 }
 
 /** Les clés de `objet` qui sont dans `champs`. */
@@ -325,7 +294,8 @@ export function configurer(form, donnees) {
     const complet = panneau('complet');
     const texteComplet = complet.querySelector('[data-texte]');
     const retourComplet = complet.querySelector('[data-retour]');
-    const schemaComplet = { properties: Object.assign({}, ...onglets.map((o) => o.schema.properties ?? {})) };
+    // Les définitions (`$ref`) sont dans le schéma de chaque onglet
+    const schemaComplet = { ...onglets[0]?.schema, properties: Object.assign({}, ...onglets.map((o) => o.schema.properties ?? {})) };
     function afficherComplet() {
         texteComplet.value = JSON.stringify(masquer(schemaComplet, composer()), null, 2);
         vider(retourComplet);

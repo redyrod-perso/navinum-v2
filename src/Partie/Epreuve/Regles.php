@@ -4,6 +4,7 @@ namespace App\Partie\Epreuve;
 
 use App\Partie\Verification;
 use App\Service\ConfigSchema;
+use App\Service\ParcoursSchema;
 
 /**
  * Épreuve d'une partie multijoueur : le groupe doit trouver des **éléments secrets** de la configuration, que seul le
@@ -41,13 +42,15 @@ final class Regles
     /** Le schéma déclare-t-il des éléments secrets que le serveur sait vérifier (de quoi lancer une épreuve) ? */
     public static function declarees(array $schema): bool
     {
-        if (ConfigSchema::estSecret($schema)) {
-            return null !== Verification::comparateur($schema);
-        }
-        $sous = \is_array($schema['properties'] ?? null) ? array_values($schema['properties']) : [];
-        $sous[] = $schema['items'] ?? null;
+        $trouve = false;
+        ParcoursSchema::declarations($schema, static function (array $noeud, string $chemin, bool $horsPortee) use (&$trouve): bool {
+            $secret = ConfigSchema::estSecret($noeud);
+            $trouve = $trouve || (!$horsPortee && $secret && null !== Verification::comparateur($noeud));
 
-        return array_any($sous, static fn (mixed $noeud): bool => \is_array($noeud) && self::declarees($noeud));
+            return !$trouve && !$horsPortee && !$secret;
+        });
+
+        return $trouve;
     }
 
     /**
@@ -75,10 +78,12 @@ final class Regles
             }
         } elseif (\is_array($noeud['valeur']) && array_is_list($noeud['valeur'])) {
             // Liste dont chaque élément porte un champ secret vérifiable
-            foreach ($noeud['schema']['items']['properties'] ?? [] as $champ => $sous) {
-                if (\is_string($champ) && \is_array($sous) && ConfigSchema::estSecret($sous) && null !== Verification::comparateur($sous)) {
+            $item = \is_array($noeud['schema']['items'] ?? null) ? ParcoursSchema::resoudre($schema, $noeud['schema']['items']) : [];
+            $item['properties'] = array_map(static fn (mixed $sous): array => \is_array($sous) ? ParcoursSchema::resoudre($schema, $sous) : [], \is_array($item['properties'] ?? null) ? $item['properties'] : []);
+            foreach ($item['properties'] as $champ => $sous) {
+                if (\is_string($champ) && ConfigSchema::estSecret($sous) && null !== Verification::comparateur($sous)) {
                     $declaration = $sous;
-                    $schemaElement = $noeud['schema']['items'];
+                    $schemaElement = $item;
                     foreach ($noeud['valeur'] as $element) {
                         $elements[] = ['schema' => $sous, 'valeur' => \is_array($element) ? ($element[$champ] ?? null) : null, 'element' => $element];
                     }

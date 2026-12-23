@@ -3,6 +3,7 @@
 namespace App\Partie;
 
 use App\Service\ConfigSchema;
+use App\Service\ParcoursSchema;
 
 /**
  * Informations réparties entre les joueurs d'une partie (#257) : logique pure, commune à tous les jeux.
@@ -38,13 +39,14 @@ final class Repartition
     {
         $elements = [];
         $absence = null;
-        self::parcourir($schema, $config, '', $elements, $absence);
+        self::parcourir($schema, $schema, $config, '', $elements, $absence);
 
         return [] === $elements ? null : ['elements' => $elements, 'absence' => $absence ?? self::ABSENCE];
     }
 
-    private static function parcourir(array $schema, mixed $valeur, string $chemin, array &$elements, ?int &$absence): void
+    private static function parcourir(array $racine, array $schema, mixed $valeur, string $chemin, array &$elements, ?int &$absence): void
     {
+        $schema = ParcoursSchema::resoudre($racine, $schema);
         $declaration = $schema['x-navinum']['repartition'] ?? null;
         if (null !== $declaration && false !== $declaration) {
             // Seulement une liste secrète : une liste publique serait déjà envoyée à tous les joueurs
@@ -58,21 +60,8 @@ final class Repartition
 
             return;
         }
-        if (!\is_array($valeur)) {
-            return;
-        }
-        if (array_is_list($valeur)) {
-            $items = \is_array($schema['items'] ?? null) ? $schema['items'] : [];
-            foreach ($valeur as $i => $v) {
-                self::parcourir($items, $v, $chemin.'/'.$i, $elements, $absence);
-            }
-
-            return;
-        }
-        foreach ($schema['properties'] ?? [] as $nom => $sous) {
-            if (\is_string($nom) && \is_array($sous) && \array_key_exists($nom, $valeur)) {
-                self::parcourir($sous, $valeur[$nom], $chemin.'/'.str_replace(['~', '/'], ['~0', '~1'], $nom), $elements, $absence);
-            }
+        foreach (\is_array($valeur) ? ParcoursSchema::enfants($racine, $schema, $valeur) : [] as $cle => $sous) {
+            self::parcourir($racine, $sous, $valeur[$cle], $chemin.'/'.str_replace(['~', '/'], ['~0', '~1'], (string) $cle), $elements, $absence);
         }
     }
 
