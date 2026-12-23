@@ -103,13 +103,14 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | Module | Pour quoi faire | L'essentiel |
 |---|---|---|
 | `api.configuration` | Réglages de l'admin (par interactif, par placement), **nom du jeu** | `charger()` → `{ config, ctx, manifest, interactif }` (`interactif.libelle` : nom saisi dans l'admin, à afficher) ; `ctx.onConfigChange()` à chaud |
+| `api.difficultes` | **Niveaux de difficulté** au choix du joueur (#572, 0.79.0), réglés par le musée pour chaque placement | `proposes()` → `{ niveaux, defaut, choix }`, `valide(id)`, `declaration()` ; à plusieurs : `partie.regler({ difficulte, figer })`, `figerDifficulte()`, `etat.difficulte` ; voir [ci-dessous](#niveaux-de-difficulté-apidifficultes-0790-572) |
 | `api.auth` | Le joueur (boîte noire : le mode de connexion ne regarde pas le jeu) | `exigerJoueur()` (rejette `NON_IDENTIFIE` si le joueur ne peut pas être remis : voir ci-dessous) ; borne : `connecter({ pseudo, memoriser: false })`, `deconnecter()` en fin de partie |
 | `api.bandeau` | **Coins Navinum** (#427), en surimpression : retour au portail et plein écran à gauche ; à droite l'avatar, qui ouvre le panneau du profil (XP, médailles, dernières notifications, « Mon profil » en popin au-dessus du jeu, « Ce n'est pas moi ») ; pastille dorée quand il y a du nouveau ; gains animés | `afficher({ avantPortail })`, `notifier({ texte })` ; le jeu garde libres les coins du haut |
 | `api.commandes` | **Clavier et joystick communs** (#427) : flèches, ZQSD, WASD, Entrée ; joystick tactile à droite, sous le pouce | `ecouter({ actif, onAction })` → `direction()`, `onChange()`, `arreter()` ; `NavinumAPI.commandes.directionCardinale(d)` |
 | `api.accessibilite` | **Lecteurs d'écran et clavier** (#454) : annonces `aria-live`, y compris sous un `<dialog>` modal ; focus gardé dans un panneau puis rendu | `annoncer(texte)`, `pieger(panneau, { echap })` → `liberer()` ; liste de contrôle : [Accessibilité](#accessibilité--liste-de-contrôle-de-la-recette-454) |
 | `api.arcade` | **Score façon arcade dans le jeu** (#427) : chiffres à largeur fixe, vies en cœurs | `creer(parent, { vies })` → `score(n)`, `vies(r)` ; `formaterScore(n)` |
 | `api.pleinEcran` | Plein écran de la page (masqué si impossible, iPhone) ; orientation verrouillée en plein écran (Android) | `possible()`, `basculer()`, `onChange()`, `verrouillerOrientation('landscape')` |
-| `api.multijoueur` | Partie de groupe : lobby, hôte (leader), invitation par code ou lien, démarrage, scores, épreuve vérifiée par le serveur, **signaux éphémères** (positions, signaux prédéfinis, réactions) | `partie()`, `creer`, `rejoindreParCode`, `rejoindre`, `regler`, `exclure`, `demarrer`, `verifier`, `terminer`, `signaler`, `onSignal`, `etatPartage` (`lire`, `ecrire`, `modifier`, `actuel`), `onEtatPartage`, `attendre` (attente garantie), `part`, `onPart`, `partager` ; `codeInvitation()` |
+| `api.multijoueur` | Partie de groupe : lobby, hôte (leader), invitation par code ou lien, démarrage, scores, épreuve vérifiée par le serveur, **signaux éphémères** (positions, signaux prédéfinis, réactions) | `partie()`, `creer`, `rejoindreParCode`, `rejoindre`, `regler`, `figerDifficulte`, `exclure`, `demarrer`, `verifier`, `terminer`, `signaler`, `onSignal`, `etatPartage` (`lire`, `ecrire`, `modifier`, `actuel`), `onEtatPartage`, `attendre` (attente garantie), `part`, `onPart`, `partager` ; `codeInvitation()` |
 | `api.horloge` | Heure du serveur, chrono commun | `synchroniser()`, temps restant avant une échéance |
 | `api.tempsReel.journal` | **Repères du journal temps réel** (#425) : ce qui s'est passé sur chaque appareil pendant une partie (le reste est noté seul) | `noter('manche.depart', { manche: 3 })`, voir ci-dessous |
 | `api.gamification` | Événements de jeu → XP et médailles (règles du manifeste) | `evenement(type, payload)`, `medailles()` |
@@ -250,8 +251,8 @@ partie.onChange((etat) => { if (etat.exclu) afficherMessage('L’hôte vous a re
 ```
 
 États nouveaux : `nomGroupe` (à afficher ; `groupe` reste l'identifiant à transmettre, `#<code>` pour un groupe
-privé), `code`, `prive`, `places` (places restantes), `options` (réglées par l'hôte, `{}` sinon), `exclu` (vrai quand
-l'hôte vous a retiré, étape `hors`). Erreurs : `SESSION_INTROUVABLE` (code inconnu), `EXCLU`, `TROP_DE_TENTATIVES`,
+privé), `code`, `prive`, `places` (places restantes), `options` (réglées par l'hôte, `{}` sinon), `difficulte` (niveau
+de la partie, #572), `exclu` (vrai quand l'hôte vous a retiré, étape `hors`). Erreurs : `SESSION_INTROUVABLE` (code inconnu), `EXCLU`, `TROP_DE_TENTATIVES`,
 `NON_LEADER`, `PARTIE_DEMARREE`. `rejoindre(nomDuGroupe, pseudo)` reste le chemin des groupes **publics** nommés
 (borne, classe au musée) ; il ne passe plus par un catalogue des groupes : `api.rfidGroupes` et
 `api.multijoueur.groupes` sont retirés (0.77.0, #476), il n'y a ni liste ni annonce des groupes. Le QR code du lien est à la charge du jeu (aucun générateur dans la librairie).
@@ -1034,6 +1035,64 @@ const { peau, cheveux, tenue } = NavinumAPI.avatar.couleurs(joueur.avatarReglage
   multijoueur ne portent pas encore ceux des autres.
 - **RGPD** : les réglages sont dans l'export des données du joueur et effacés avec son compte.
 
+### Niveaux de difficulté (`api.difficultes`, 0.79.0, #572)
+
+Le joueur choisit son niveau avant de jouer ; à plusieurs, l'hôte choisit pour tout le groupe. Navinum ne connaît que
+l'`id` des niveaux : ce qu'ils changent (contenu, indices, temps) est l'affaire du jeu.
+
+1. **Déclarer** les niveaux dans le manifeste, `x-navinum.difficultes` (format, bornes et champs réservés : « Le
+   manifeste », plus bas). Le musée règle ensuite, pour chaque placement, les niveaux proposés et celui par défaut :
+   ne pas ajouter ces réglages au `configSchema`.
+2. **Demander** le niveau, seulement s'il y a un choix à faire.
+3. **À plusieurs**, afficher le choix à l'hôte seul, puis figer le niveau avant de jouer.
+4. **Envoyer** le niveau avec les événements hors `scoreSession`.
+
+```js
+const { config, manifest } = await api.configuration.charger();  // d'abord : lit le manifeste et les réglages
+const { niveaux, defaut, choix } = api.difficultes.proposes();   // niveaux : [{ id, nom, description, duree, details }]
+
+// Seul
+const niveau = choix ? await ecranNiveaux(niveaux, defaut) : defaut;
+await api.gamification.evenement('salle.exploree', { salle: 'atelier', difficulte: niveau });
+
+// À plusieurs : le niveau est celui de la partie, lu dans l'état par tous les joueurs
+const partie = api.multijoueur.partie({ interactif: manifest.id });
+let entre = false;
+partie.onChange((etat) => {
+    if (!etat.difficulte || entre) return;                       // jeu sans niveaux, ou déjà entré
+    if (etat.difficulte.figee) { entre = true; entrer(etat.difficulte.id); return; } // aussi : rejoint, ou page rechargée
+    if (etat.leader && choix) montrerChoix(niveaux, etat.difficulte.id);
+    else montrerAttente(niveaux.find((n) => n.id === etat.difficulte.id));           // « L'hôte choisit : Balade »
+});
+const surNiveau = (id) => partie.regler({ difficulte: id });     // hôte : chaque joueur voit le niveau changer
+const surEntrer = () => partie.figerDifficulte();                // hôte : le niveau ne change plus
+```
+
+- **`choix` faux** : rien à demander. Un seul niveau proposé : à plusieurs, l'hôte appelle `figerDifficulte()` sans
+  écran de choix. Aucun niveau déclaré : `defaut` et `etat.difficulte` sont null, ne pas figer (`DIFFICULTE_INVALIDE`).
+- **Quand régler** : dans la salle d'attente ou après le départ, tant que `etat.difficulte.figee` est faux. Après le
+  départ, `difficulte` et `figer` s'envoient **sans** `nomGroupe` ni `options` (`PARTIE_DEMARREE` sinon).
+- **Figer** : `figerDifficulte()`, ou de lui-même au lancement de la première épreuve (`demarrer(v, { epreuve })`,
+  `epreuveSuivante()`). Un jeu qui fait choisir dans la salle d'attente et joue une épreuve n'a rien à faire ; une
+  partie **sans épreuve** doit figer elle-même.
+- **Rejoindre, recharger la page** : `etat.difficulte` est dans l'état rendu par l'entrée et par `reprendre()` ; figé,
+  le joueur prend ce niveau sans écran de choix. Si l'hôte part avant d'avoir figé, `etat.leader` passe au joueur
+  suivant, qui choisit à son tour.
+- **Erreurs** : `DIFFICULTE_INVALIDE` (niveau non proposé par ce placement, ou jeu sans niveaux), `DIFFICULTE_FIGEE`
+  (trop tard : relire `etat.difficulte`), `NON_LEADER`, `PARTIE_TERMINEE`.
+- **Événements** : un événement de `scoreSession` porte le niveau de la partie, contrôlé par le serveur : rien à
+  envoyer. Pour les autres, mettre `difficulte` dans le payload (et `groupe` à plusieurs) ; absent ou non proposé, le
+  niveau par défaut compte.
+- **Médailles par niveau** : règle `"si": "termine and difficulte == 'balade'"`, et une `condition` qui nomme le niveau
+  (« Au niveau Balade, … »), affichée au joueur. Détail : « Récompenses par niveau », plus bas.
+- **Dernier niveau joué** gardé dans `api.memoire` : vérifier `api.difficultes.valide(id)` avant de le proposer, le
+  musée a pu le retirer.
+- **Réglages incohérents** (défaut non proposé, niveau retiré du manifeste) : mêmes règles que le serveur, le jeu
+  reçoit toujours un `defaut` utilisable ; un avertissement s'affiche dans la console. Les niveaux sont ceux de la
+  configuration **chargée** : un réglage changé dans l'admin pendant le jeu compte au prochain chargement de la page.
+- **Mode autonome** (sans `?nv=`) : tous les niveaux du manifeste, sauf réglage de l'interactif dans l'admin (le
+  serveur l'applique aussi).
+
 ### Mémoire du joueur (`api.memoire`, #176)
 
 Un petit état gardé par Navinum, **propre au joueur connecté et à l'interactif**. C'est le seul moyen de retenir
@@ -1377,8 +1436,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
     Nouvelle partie dans le même groupe : retour au niveau par défaut.
     Erreurs : `DIFFICULTE_INVALIDE` (niveau non proposé par ce placement, ou jeu sans niveaux), `DIFFICULTE_FIGEE`
     (trop tard), `NON_LEADER`, `PARTIE_TERMINEE`.
-    Aujourd'hui : `api.sessions.reglages(etat.groupe, { difficulte, figer }, options)` ; `partie.regler()` et
-    `partie.etat()` ne le donnent pas encore (#572).
+    Dans le jeu : `partie.regler()`, `partie.figerDifficulte()` et `etat.difficulte`, voir
+    [Niveaux de difficulté](#niveaux-de-difficulté-apidifficultes-0790-572).
   - Préférer ce niveau à `options.difficulte` : une option libre n'est ni contrôlée par le serveur, ni transmise à la
     gamification.
   - **Récompenses par niveau** (#571) : les règles lisent `difficulte` (l'`id`), ex.
