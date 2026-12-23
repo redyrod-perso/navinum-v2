@@ -2,7 +2,10 @@
 
 namespace App\Controller\Admin;
 
+use App\Incidents\LecteurIncidents;
+use App\Incidents\LotIncidents;
 use App\Partie\Parties;
+use App\Repository\InteractifRepository;
 use App\Sante\Sante;
 use App\TempsReel\Chronologie;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -14,7 +17,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * Admin › Réglages › Santé (#86) : état de la plateforme et envois en échec (réessayer, supprimer) ; chronologie
- * temps réel d'une partie (#448, d'après le journal `temps_reel`, comme `app:temps-reel:chronologie`).
+ * temps réel d'une partie (#448, d'après le journal `temps_reel`, comme `app:temps-reel:chronologie`) ;
+ * incidents des interactifs (#564, d'après le journal `incidents`).
  */
 #[Route('/admin/sante', name: 'admin_sante_')]
 #[IsGranted('ROLE_ADMIN')]
@@ -28,9 +32,17 @@ final class SanteAdminController extends AbstractController
     /** Sources d'un événement de la chronologie, et leur libellé. */
     public const SOURCES = ['navigateur' => 'Navigateur', 'serveur' => 'Serveur', 'hub' => 'Hub'];
 
+    /** Périodes des incidents (jours, le jour même compris) et leur libellé ; le journal garde 14 jours en production. */
+    public const PERIODES = [1 => "Aujourd'hui", 7 => '7 jours', 14 => '14 jours'];
+
+    /** Valeur du filtre « interactif » pour les incidents sans interactif, ou d'un interactif absent du catalogue. */
+    private const INTERACTIF_INCONNU = 'inconnu';
+
     public function __construct(
         private readonly Sante $sante,
         private readonly Parties $parties,
+        private readonly LecteurIncidents $incidents,
+        private readonly InteractifRepository $interactifs,
         #[Autowire('%kernel.logs_dir%')] private readonly string $dossierLogs,
     ) {
     }
@@ -80,6 +92,46 @@ final class SanteAdminController extends AbstractController
             'source' => $source,
             'max' => self::MAX_EVENEMENTS,
             'fuseau' => Chronologie::FUSEAU,
+        ]);
+    }
+
+    /**
+     * Incidents des interactifs (#564) : derniers incidents remontés par la librairie (#546), filtrés par interactif, par
+     * type (partie de la librairie ou du jeu) et par période. Une valeur de filtre inconnue est ignorée.
+     */
+    #[Route('/incidents', name: 'incidents', methods: ['GET'])]
+    public function incidents(Request $request): Response
+    {
+        $periode = (int) $request->query->getString('periode');
+        $periode = isset(self::PERIODES[$periode]) ? $periode : 7;
+        $type = $request->query->getString('type');
+        $type = 1 === preg_match(LotIncidents::MOTIF_MODULE.'D', $type) ? $type : '';
+        $noms = [];
+        foreach ($this->interactifs->createQueryBuilder('i')->select('i.id, i.libelle')->orderBy('i.libelle')->getQuery()->getArrayResult() as $i) {
+            $noms[(string) $i['id']] = $i['libelle'];
+        }
+        $interactif = $request->query->getString('interactif');
+        $interactif = isset($noms[$interactif]) || self::INTERACTIF_INCONNU === $interactif ? $interactif : '';
+
+        $lecture = $this->incidents->lire($periode, match ($interactif) {
+            '' => null,
+            self::INTERACTIF_INCONNU => static fn (?string $id) => null === $id || !isset($noms[$id]),
+            default => static fn (?string $id) => $id === $interactif,
+        }, '' === $type ? null : $type);
+
+        return $this->render('admin/sante/incidents.html.twig', [
+            'lecture' => $lecture,
+            'noms' => $noms,
+            // Interactifs qui ont des incidents sur la période, plus celui du filtre en cours
+            'interactifs' => array_intersect_key($noms, array_flip([...$lecture['interactifs'], $interactif])),
+            'interactif' => $interactif,
+            'inconnu' => self::INTERACTIF_INCONNU,
+            'types' => '' === $type || \in_array($type, $lecture['types'], true) ? $lecture['types'] : [...$lecture['types'], $type],
+            'type' => $type,
+            'periodes' => self::PERIODES,
+            'periode' => $periode,
+            'max' => LecteurIncidents::MAX_INCIDENTS,
+            'maxLignes' => LecteurIncidents::MAX_LIGNES,
         ]);
     }
 

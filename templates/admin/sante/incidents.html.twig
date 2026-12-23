@@ -1,0 +1,99 @@
+{% extends 'admin/layout.html.twig' %}
+{% block title %}Incidents des interactifs{% endblock %}
+{# Le journal est écrit d'après ce qu'envoient des navigateurs : tout reste échappé, jamais de filtre raw ici (#564). #}
+{% block body %}
+<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+    <h1 class="h3 mb-0 me-auto">Incidents des interactifs</h1>
+    <a class="btn btn-outline-secondary btn-sm" href="{{ path('admin_sante_index') }}"><i class="bi bi-arrow-left"></i> Santé</a>
+</div>
+
+<div class="card mb-3"><div class="card-body">
+    <form method="get" action="{{ path('admin_sante_incidents') }}" class="row g-2 align-items-end">
+        <div class="col-sm-6 col-lg-4">
+            <label class="form-label small mb-1" for="interactif">Interactif</label>
+            <select class="form-select form-select-sm" id="interactif" name="interactif">
+                <option value="">Tous</option>
+                {% for id, nom in interactifs %}<option value="{{ id }}" {{ id == interactif ? 'selected' }}>{{ nom }}</option>{% endfor %}
+                <option value="{{ inconnu }}" {{ interactif == inconnu ? 'selected' }}>Inconnu</option>
+            </select>
+        </div>
+        <div class="col-6 col-sm-3 col-lg-2">
+            <label class="form-label small mb-1" for="type">Type</label>
+            <select class="form-select form-select-sm" id="type" name="type">
+                <option value="">Tous</option>
+                {% for t in types %}<option value="{{ t }}" {{ t is same as(type) ? 'selected' }}>{{ t }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-sm-3 col-lg-2">
+            <label class="form-label small mb-1" for="periode">Période</label>
+            <select class="form-select form-select-sm" id="periode" name="periode">
+                {% for jours, libelle in periodes %}<option value="{{ jours }}" {{ jours == periode ? 'selected' }}>{{ libelle }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-auto"><button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-funnel"></i> Filtrer</button></div>
+    </form>
+    <p class="small text-secondary mb-0 mt-2">Erreurs vues chez les joueurs et envoyées par les interactifs (API, temps réel, incident signalé par le jeu), à l'heure de Paris. Le journal garde 14 jours en production, 5 en développement. Le type est la partie de la librairie ou du jeu en cause.</p>
+</div></div>
+
+{% if not lecture.complet %}
+<div class="alert alert-warning">Journal très long : seules ses lignes les plus récentes ({{ maxLignes|number_format(0, ',', ' ') }} au plus) sont lues. Les incidents plus anciens de la période n'apparaissent pas.</div>
+{% endif %}
+
+<div class="card">
+    <div class="card-header bg-white fw-semibold">Derniers incidents <span class="text-secondary fw-normal">({{ lecture.total }}{% if lecture.total != lecture.lus %} sur {{ lecture.lus }}{% endif %})</span>
+        {% if lecture.total > max %}<span class="small text-secondary fw-normal">· les {{ max }} plus récents sont affichés : filtrez pour voir les autres</span>{% endif %}
+        {% if lecture.perdus %}<div class="small text-secondary fw-normal">{{ lecture.perdus }} autre(s) incident(s) de la période n'ont pas été gardés (trop nombreux dans le navigateur, ou mal formés).</div>{% endif %}
+    </div>
+    {% if lecture.incidents is empty %}
+        <div class="card-body text-secondary">{{ lecture.lus ? 'Aucun incident ne correspond à ces filtres.' : 'Aucun incident sur cette période.' }}</div>
+    {% else %}
+    <div class="table-responsive"><table class="table align-middle mb-0">
+        <thead class="table-light"><tr><th>Reçu le</th><th class="d-none d-md-table-cell">Interactif</th><th class="d-none d-md-table-cell">Type</th><th>Code</th><th class="d-none d-md-table-cell">Message</th><th class="text-end">Détail</th></tr></thead>
+        <tbody>
+        {% for i in lecture.incidents %}
+            {% set nom = i.interactif is null ? 'Inconnu' : (noms[i.interactif] ?? 'Inconnu') %}
+            <tr class="incident">
+                <td class="small">{{ i.recu|date('d/m H:i:s', i.recu.timezone) }}</td>
+                <td class="small text-break d-none d-md-table-cell">{{ nom }}</td>
+                <td class="d-none d-md-table-cell"><span class="badge text-bg-secondary text-wrap text-break">{{ i.type }}</span></td>
+                <td class="small text-break">
+                    <span class="font-monospace">{{ i.code }}</span>{% if i.nombre > 1 %} <span class="badge text-bg-light border" title="Nombre de fois">× {{ i.nombre }}</span>{% endif %}
+                    <div class="d-md-none">
+                        <div class="text-secondary">{{ nom }} · {{ i.type }}</div>
+                        {{ i.message }}
+                    </div>
+                </td>
+                <td class="small text-break d-none d-md-table-cell">{{ i.message ?? '—' }}</td>
+                <td class="text-end">
+                    <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#incident-{{ loop.index }}" aria-expanded="false" aria-controls="incident-{{ loop.index }}" aria-label="Détail de l'incident {{ i.code }}"><i class="bi bi-chevron-expand" aria-hidden="true"></i></button>
+                </td>
+            </tr>
+            <tr class="detail">
+                <td class="p-0 border-0" colspan="6">
+                    <div class="collapse" id="incident-{{ loop.index }}">
+                        <dl class="row small bg-body-tertiary border-bottom m-0 py-2">
+                            {% for libelle, valeur in {
+                                'Interactif': nom ~ (i.versionInteractif ? ', version ' ~ i.versionInteractif : '') ~ (i.interactif ? ' (' ~ i.interactif ~ ')' : ''),
+                                'Message': i.message,
+                                'Appel en cause': (i.methode ~ ' ' ~ i.route)|trim,
+                                'Statut HTTP': i.statut,
+                                'Nombre': i.nombre,
+                                'Première fois': i.premiere ? i.premiere|date('d/m/Y H:i:s', i.premiere.timezone),
+                                'Dernière fois': i.derniere ? i.derniere|date('d/m/Y H:i:s', i.derniere.timezone),
+                                'Appareil': i.appareil|join(', '),
+                                'Librairie': i.versionLibrairie,
+                                'Visiteur (empreinte)': i.visiteur,
+                                'Connexion': i.connexion,
+                            } %}
+                                <dt class="col-sm-4 col-lg-2">{{ libelle }}</dt><dd class="col-sm-8 col-lg-10 mb-1 text-break">{{ valeur is empty ? '—' : valeur }}</dd>
+                            {% endfor %}
+                        </dl>
+                    </div>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+    {% endif %}
+</div>
+{% endblock %}

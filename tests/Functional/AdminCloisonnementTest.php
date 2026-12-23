@@ -98,6 +98,7 @@ final class AdminCloisonnementTest extends WebTestCase
         'admin_rfid_delete' => 'admin',
         'admin_sante_index' => 'admin',
         'admin_sante_chronologie' => 'admin',
+        'admin_sante_incidents' => 'admin',
         'admin_sante_reessayer' => 'admin',
         'admin_sante_supprimer' => 'admin',
         'admin_typologie_index' => 'admin',

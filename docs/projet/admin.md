@@ -143,6 +143,18 @@
     connexion) et par source, case « sans les signaux » (`partie.signal`) ; 2 000 événements affichés au plus. Seul
     le journal `temps_reel` est lu : les connexions vues par le hub restent en ligne de commande (`--hub`). Aucune
     donnée personnelle au-delà du pseudo. Tests : `tests/Functional/SanteChronologieTest.php`.
+  - **Incidents des interactifs (#564)** : Admin › Santé › « Incidents des interactifs » (`/admin/sante/incidents`,
+    ROLE_ADMIN). Derniers incidents remontés par la librairie (#546, journal `incidents`), le plus récent (heure de
+    réception, à Paris) en premier : interactif, type (`module` : `api`, `temps-reel` ou celui du jeu), code et nombre,
+    message court ; « Détail » déplie le contexte de la ligne (appel en cause, versions, appareil, empreinte du
+    visiteur, connexion), sans rien ajouter à ce que le journal contient. Filtres par interactif (« Inconnu » : absent
+    du catalogue ou non transmis), par type et par période (aujourd'hui, 7 jours par défaut, 14 jours) ; une valeur
+    inconnue est ignorée. `App\Incidents\LecteurIncidents` lit les fichiers du jour et des jours précédents **depuis la
+    fin, par blocs**, jamais en entier : 20 000 lignes ou 20 Mo au plus (la page le dit quand la limite est atteinte),
+    200 incidents affichés. Le contenu vient de navigateurs, donc de n'importe qui : champs connus seulement, tout est
+    échappé par Twig (jamais de `raw` sur cette page), une ligne illisible ou démesurée est passée, et les filtres ne
+    servent jamais à construire un nom de fichier. Tests : `tests/Functional/SanteIncidentsTest.php`,
+    `tests/Unit/Incidents/LecteurIncidentsTest.php`.
 - **Jeux de données (#84)** : `data/jeux/<nom>/jeu.yaml` + images, chargés par `App\JeuxDeDonnees\JeuxDeDonnees`
   (commande `app:jeu`). Éléments suivis (`jeu_donnees_element`) : recharger met à jour, retirer supprime exactement
   ce qui a été créé ; interactif et typologie existants partagés sans modification ; conflit de nom refusé ;
