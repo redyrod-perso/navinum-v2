@@ -1,5 +1,5 @@
 /**
- * Ce que vit un joueur dans son navigateur (#449), quel que soit le moteur : réponses de l'API, événements du hub, boutons
+ * Ce que vit un joueur dans son navigateur (#449) : réponses de l'API, événements du hub, boutons
  * hors de l'écran. Rien ici n'est propre à un jeu.
  */
 import fs from 'node:fs';
@@ -9,7 +9,13 @@ import { Reponses } from '../lib/mesures.js';
 const { navinum } = adresses();
 
 /** Erreurs de navigation, pas du serveur : requête abandonnée par la page (départ, flux fermé). */
-const ABANDON = /ABORTED|cancell?ed|Load request cancelled/i;
+const ABANDON = /ABORTED/;
+
+/** Une ligne au lanceur (`etapes/lancer.js`) : statut d'une réponse, ou `jeu`. */
+const prevenir = (ligne) => process.env.NAVINUM_SUIVI && fs.appendFileSync(process.env.NAVINUM_SUIVI, `${ligne}\n`);
+
+/** Partie chargée et en cours : le lanceur sépare la charge du PC pendant les chargements et pendant le jeu. */
+export const signalerEnJeu = () => prevenir('jeu');
 
 /** Réponses de l'API reçues par la page (hors flux du hub), aussi comptées par le garde-fou du lanceur. */
 export function suivreApi(joueur) {
@@ -18,7 +24,7 @@ export function suivreApi(joueur) {
         const url = new URL(requete.url());
         if (url.origin !== navinum || !url.pathname.startsWith('/api/')) return;
         reponses.noter(requete.method(), url.pathname, statut, duree);
-        if (process.env.NAVINUM_SUIVI) fs.appendFileSync(process.env.NAVINUM_SUIVI, `${statut ?? 'aucune'}\n`);
+        prevenir(statut ?? 'aucune');
     };
     joueur.page.on('requestfinished', async (requete) => {
         const reponse = await requete.response().catch(() => null);
@@ -32,8 +38,8 @@ export function suivreApi(joueur) {
 
 /**
  * Événements du hub reçus par la page : `{ id, type, date, t }` (`date` : publication, heure du serveur ; `t` : réception,
- * heure de ce PC). Le flux est dédoublé dans la page (tous les moteurs ; `tempsReel()` ne marche que dans Chrome) : le
- * jeu lit le sien normalement. À appeler avant d'ouvrir le jeu.
+ * heure de ce PC). Le flux est dédoublé dans la page (heure de réception sans passer par le
+ * protocole DevTools, contrairement à `tempsReel()`) : le jeu lit le sien normalement. À appeler avant d'ouvrir le jeu.
  */
 export async function suivreFlux(joueur) {
     const flux = { evenements: [], ouvertures: 0 };
@@ -110,5 +116,5 @@ export function boutonsHorsEcran(page) {
 }
 
 /** Erreurs de la console sans celles déjà comptées ailleurs (réponses 4xx et 5xx de l'API, dont les 429). */
-export const erreursDuJeu = (joueur) => joueur.erreurs.filter((e) => !/Failed to load resource|status of \d{3}|net::ERR_|NetworkError|Cross-Origin Request Blocked/i.test(e));
+export const erreursDuJeu = (joueur) => joueur.erreurs.filter((e) => !/Failed to load resource|status of \d{3}|net::ERR_/i.test(e));
 

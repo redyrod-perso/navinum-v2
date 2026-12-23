@@ -38,9 +38,15 @@ garde.surArret((raison) => { console.error(`ARRÊT : ${raison}`); arreter(); });
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => garde.arreter('interrompue à la main'));
 
 let lu = 0;
+let enJeu = 0;
+/** Charge du PC jusqu'à ce que toutes les parties soient en jeu (les chargements prennent tout le processeur, un moment). */
+let chargements = null;
 const relire = setInterval(() => {
     const lignes = fs.readFileSync(suivi, 'utf8').split('\n').slice(0, -1);
-    for (const l of lignes.slice(lu)) garde.reponse(l === 'aucune' ? null : Number(l));
+    for (const l of lignes.slice(lu)) {
+        if (l !== 'jeu') garde.reponse(l === 'aucune' ? null : Number(l));
+        else if (++enJeu === ensemble && ensemble > 1) chargements = pc.releve();
+    }
     lu = lignes.length;
 }, 1_000);
 
@@ -49,7 +55,8 @@ enfant.on('exit', (code) => {
     fs.rmSync(suivi, { force: true });
     const texte = ['', '## Serveur et PC', '',
         `- Page d'accueil (sonde, toutes les 5 s) : ${texteSerie(serie(garde.sondes.filter((s) => s !== null)))}, ${garde.sondes.filter((s) => s === null).length} sans réponse`,
-        `- PC : ${textePc(pc.releve())}`,
+        ...(chargements ? [`- PC pendant les chargements : ${textePc(chargements)}`] : []),
+        `- PC${chargements ? ' une fois tous en jeu' : ''} : ${textePc(pc.releve())}`,
         `- 3D : ${process.env.NAVINUM_CARTE_GRAPHIQUE ? 'carte graphique' : 'rendu logiciel (SwiftShader)'}`,
         ...(garde.arret ? [`- **Arrêt** : ${garde.arret}`] : []), ''].join('\n');
     fs.appendFileSync(rapport, texte);

@@ -39,16 +39,15 @@ bin/parties-test --historique --bruit 12 --coupures 20,120           # historiqu
 - **Vraies étapes** (`etapes/`) : l'étape est reconnue à son interactif (`lib/jeux.js`), quels que soient les titres du
   Navinum. Les joueurs jouent un temps donné puis quittent ; la fin de partie n'est pas exigée (finie avant, une autre
   est lancée). Rapport `resultats/etapes-<date>.md`, captures dans `resultats/captures/<date>/`.
-- **Appareils** (`lib/appareils.js`) : `ordinateur` (Chrome), `portable` (Firefox), `iphone-se`, `iphone`, `iphone-max`
-  (WebKit), `pixel`, `galaxy`, `android-lent` (Chrome) ; suffixe `-paysage` pour un téléphone à l'horizontale. Sans
-  choix, ils sont répartis ; deux tours (`--tour 1`, `--tour 2`) font passer chaque jeu sur ordinateur, iPhone et
-  Android. Modèles **simulés** : fluidité, veille et son se vérifient sur de vrais téléphones. Le rapport liste les
+- **Appareils** (`lib/appareils.js`) : `ordinateur`, `portable`, `iphone-se`, `iphone`, `iphone-max`, `pixel`, `galaxy`,
+  `android-lent` (processeur ×4, 4G simulée) ; suffixe `-paysage` pour un téléphone à l'horizontale. Sans choix, ils sont
+  répartis ; deux tours (`--tour 1`, `--tour 2`) font passer chaque jeu sur ordinateur, format iPhone et format Android.
+  Tout se passe dans le Chrome du système, à l'écran, la densité, le toucher et l'agent du modèle : rien à installer. Les
+  défauts propres à Safari, la fluidité, la veille et le son se vérifient sur de vrais téléphones. Le rapport liste les
   boutons hors de l'écran qu'aucun défilement n'atteint.
-- **Firefox et WebKit** : `npx playwright install firefox webkit` une fois, dans `tests/parties`. Bibliothèques système
-  manquantes : `npx playwright install-deps webkit` (demande `sudo`). Sans eux, Chrome prend le profil, et le rapport le
-  dit (« émulé dans Chrome, webkit absent »).
 - **Carte graphique** (`--carte-graphique`) : carte NVIDIA, sans écran ; `NAVINUM_CARTE_GRAPHIQUE=integree` pour celle du
-  système. Sans l'option, tout est dessiné par le processeur : à réserver à deux ou trois jeux à la fois.
+  système. Sans l'option, tout est dessiné par le processeur : quatre scènes 3D à la fois suffisent à retarder de plusieurs
+  secondes ce que reçoit la page, sans que le serveur y soit pour rien.
 - **Joueurs simulés** (`charge/`) : de vrais clients de la librairie (`public/build/navinum-api.js`) dans Node, sans
   écran. Groupes de 4, positions à la cadence du serveur, état partagé, une coupure de 5 s par palier ; une partie sur
   quatre est calme (pas de positions). Les joueurs d'un palier restent pour le suivant. Rapport
@@ -59,7 +58,8 @@ bin/parties-test --historique --bruit 12 --coupures 20,120           # historiqu
   l'autre (`resultats/invites/`, jetons : jamais dans Git), et un 429 est compté à part.
 - **Arrêt automatique** (code 3) : la page d'accueil ne répond pas en 10 s deux fois de suite, ou plus de 5 % de
   réponses 5xx ou absentes sur une minute. Les joueurs simulés s'arrêtent aussi au premier signe de saturation.
-- **Charge du PC** : dans chaque rapport ; « PC trop chargé » veut dire que les délais ne disent rien du serveur.
+- **Charge du PC** : dans chaque rapport (chargements à part avec `--ensemble`) ; « PC trop chargé » veut dire que les
+  délais ne disent rien du serveur. Les traces des échecs y sont sans film ni copie de la page, trop lourds à 14 pages.
 
 **Serveur réel** : refusé par défaut. Il faut l'option **et** l'adresse exacte, en https, jamais écrites dans le dépôt ;
 et l'accord du porteur. Les scripts complets y sont refusés, aucun jeu de données n'y est chargé. Les données créées se

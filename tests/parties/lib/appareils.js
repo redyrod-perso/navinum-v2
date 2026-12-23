@@ -1,18 +1,19 @@
 /**
  * Appareils des joueurs (#449) : ordinateurs et téléphones de modèles différents, mélangés dans une même partie. Taille,
- * densité, toucher et agent viennent du catalogue de Playwright. Ce sont des modèles simulés : WebKit sous Linux n'est
- * pas Safari sur un iPhone ; fluidité, veille et son se vérifient sur de vrais téléphones.
+ * densité, toucher et agent viennent du catalogue de Playwright, toujours dans le Chrome du système (aucun autre
+ * navigateur à installer). C'est Chrome au format du téléphone : les défauts propres à Safari, la fluidité, la veille et le
+ * son se vérifient sur de vrais téléphones.
  */
 export const APPAREILS = {
-    ordinateur: { libelle: 'Ordinateur 1920 × 1080', moteur: 'chrome', ecran: { width: 1920, height: 1080 } },
-    portable: { libelle: 'Ordinateur portable 1366 × 768', moteur: 'firefox', ecran: { width: 1366, height: 768 } },
-    'iphone-se': { libelle: 'iPhone SE', moteur: 'webkit', modele: 'iPhone SE (3rd gen)' },
-    iphone: { libelle: 'iPhone 17', moteur: 'webkit', modele: 'iPhone 17' },
-    'iphone-max': { libelle: 'iPhone 17 Pro Max', moteur: 'webkit', modele: 'iPhone 17 Pro Max' },
-    pixel: { libelle: 'Pixel 10', moteur: 'chrome', modele: 'Pixel 10' },
-    galaxy: { libelle: 'Galaxy S24', moteur: 'chrome', modele: 'Galaxy S24' },
+    ordinateur: { libelle: 'Ordinateur 1920 × 1080', ecran: { width: 1920, height: 1080 } },
+    portable: { libelle: 'Ordinateur portable 1366 × 768', ecran: { width: 1366, height: 768 } },
+    'iphone-se': { libelle: 'iPhone SE', modele: 'iPhone SE (3rd gen)' },
+    iphone: { libelle: 'iPhone 17', modele: 'iPhone 17' },
+    'iphone-max': { libelle: 'iPhone 17 Pro Max', modele: 'iPhone 17 Pro Max' },
+    pixel: { libelle: 'Pixel 10', modele: 'Pixel 10' },
+    galaxy: { libelle: 'Galaxy S24', modele: 'Galaxy S24' },
     // Processeur ×4 et 4G simulée (`ralentir()`)
-    'android-lent': { libelle: 'Android d\'entrée de gamme', moteur: 'chrome', modele: 'Galaxy A55', lent: true },
+    'android-lent': { libelle: 'Android d\'entrée de gamme', modele: 'Galaxy A55', lent: true },
 };
 
 /** Suffixe d'un téléphone tenu à l'horizontale : `pixel-paysage`. */

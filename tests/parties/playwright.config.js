@@ -27,6 +27,7 @@ export default defineConfig({
         // Une action (clic, saisie) qui n'aboutit pas échoue vite, au lieu d'attendre la fin de la partie
         actionTimeout: 15_000,
         screenshot: 'only-on-failure',
-        trace: 'retain-on-failure',
+        // Vraies étapes : pas de film ni de copie de la page dans la trace, 14 pages filmées satureraient le PC
+        trace: etapes ? { mode: 'retain-on-failure', screenshots: false, snapshots: false } : 'retain-on-failure',
     },
 });

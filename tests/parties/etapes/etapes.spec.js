@@ -11,7 +11,7 @@ import { fermerNavigateurs, ouvrirAppareil } from '../lib/navigateurs.js';
 import { creerJoueurReutilise, creerPartie, ecranEntree, fermerTout, ouvrirEtape, ralentir, rejoindreParCode } from '../lib/navinum.js';
 import { mesurer } from '../lib/rapport.js';
 import { ACTIONS } from './jeux.js';
-import { boutonsHorsEcran, decalageHorloge, erreursDuJeu, suivreApi, suivreFlux } from './suivi.js';
+import { boutonsHorsEcran, decalageHorloge, erreursDuJeu, signalerEnJeu, suivreApi, suivreFlux } from './suivi.js';
 
 const { navinum } = adresses();
 const DUREE = Number(process.env.NAVINUM_DUREE || 60) * 1000;
@@ -44,12 +44,12 @@ for (const [rang, jeu] of demandes.entries()) {
         const appareils = appareilsDe(rang, { choix: process.env.NAVINUM_APPAREILS, tour: Number(process.env.NAVINUM_TOUR || 1), paysage: actions.paysage });
 
         const joueurs = await Promise.all(appareils.map(async (appareil, i) => {
-            const { context, moteur, libelle } = await ouvrirAppareil(appareil, { scene3d: JEUX[jeu].scene3d });
+            const context = await ouvrirAppareil(appareil, { scene3d: JEUX[jeu].scene3d });
             const joueur = await creerJoueurReutilise(context, `${PREFIXE} ${jeu} ${'ABCDEFGH'[i]}`);
             if (appareil.lent) await ralentir(joueur);
-            return Object.assign(joueur, { appareil, moteur, libelle, api: suivreApi(joueur), flux: await suivreFlux(joueur) });
+            return Object.assign(joueur, { appareil, api: suivreApi(joueur), flux: await suivreFlux(joueur) });
         }));
-        for (const j of joueurs) await mesurer(testInfo, j.pseudo.at(-1), j.libelle, { unite: '' });
+        for (const j of joueurs) await mesurer(testInfo, j.pseudo.at(-1), j.appareil.libelle, { unite: '' });
 
         const horsEcran = new Map();
         const capturer = async (moment) => {
@@ -78,6 +78,7 @@ for (const [rang, jeu] of demandes.entries()) {
             const lancement = Date.now();
             await actions.lancer(joueurs);
             if (!parties) await mesurer(testInfo, 'tous en jeu après « Lancer »', Date.now() - lancement, { seuil: SEUILS.scene });
+            if (!parties) signalerEnJeu();
             fin.partie ||= Date.now() + DUREE;
             const debut = Date.now();
             const finie = async (j) => Boolean(actions.finie) && actions.finie(j.page).first().isVisible().catch(() => false);
@@ -110,6 +111,6 @@ for (const [rang, jeu] of demandes.entries()) {
         await mesurer(testInfo, 'autres réponses', `${natures.limite} limites de débit (429), ${natures.conflit} conflits (409), ${natures.refus} autres 4xx`, { unite: '' });
         await mesurer(testInfo, 'parties jouées', parties, { unite: '' });
         await mesurer(testInfo, 'boutons hors de l\'écran', horsEcran.size, { unite: horsEcran.size ? `: ${[...horsEcran.keys()].join(', ')}` : '', seuil: 0 });
-        for (const j of joueurs) expect.soft(erreursDuJeu(j), `erreurs du jeu chez ${j.pseudo}, ${j.libelle}`).toEqual([]);
+        for (const j of joueurs) expect.soft(erreursDuJeu(j), `erreurs du jeu chez ${j.pseudo}, ${j.appareil.libelle}`).toEqual([]);
     });
 }
