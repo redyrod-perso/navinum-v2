@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { decouvrir } from '../src/logique/carnet.js';
 import { lireLieux } from '../src/logique/carte.js';
-import { EVENEMENT, MEDAILLE, lireMonuments, monumentsDuCarnet, pagesNouvelles, texteMedaille } from '../src/logique/monuments.js';
+import { EVENEMENT, lireMonuments, medailleDuPlan, monumentsDuCarnet, pagesNouvelles, texteMedaille } from '../src/logique/monuments.js';
 import { planDuNiveau } from '../src/logique/niveaux.js';
 import { lireQuartiers, quartierDe, quartiersFermes } from '../src/logique/quartiers.js';
 import { lireVoyage } from '../src/logique/voyage.js';
@@ -79,10 +79,24 @@ test('nouvelles pages : celles des lieux découverts ; l’événement de la mé
     assert.equal(ajouter(2, ['quai']).evenement, null);
 });
 
-test('texte de la médaille : ce qui reste, au singulier et au pluriel, puis la médaille gagnée', () => {
-    assert.equal(texteMedaille(3, 8), `Encore 5 monuments pour la médaille « ${MEDAILLE} ».`);
-    assert.equal(texteMedaille(7, 8), `Encore 1 monument pour la médaille « ${MEDAILLE} ».`);
-    assert.match(texteMedaille(8, 8), /Tous les monuments/);
+test('texte de la médaille : ce qui reste, au singulier et au pluriel, avec ou sans médaille ; complet : pas de médaille promise', () => {
+    assert.equal(texteMedaille(3, 8, 'Tour du port'), 'Encore 5 monuments pour la médaille « Tour du port ».');
+    assert.equal(texteMedaille(7, 8, 'Tour du port'), 'Encore 1 monument pour la médaille « Tour du port ».');
+    assert.equal(texteMedaille(6, 8), 'Encore 2 monuments à découvrir.');
+    // Complété par des pages d'un autre niveau, le carnet n'a pas forcément donné la médaille de celui-ci (#573)
+    assert.equal(texteMedaille(8, 8, 'Tour du port'), 'Tous les monuments sont dans votre carnet.');
+});
+
+test('nom de la médaille : celui du niveau joué, lu dans le plan, sur chaque page (#574)', () => {
+    const medailles = [{ nom: ' Petite ', niveaux: ['court'] }, { nom: 'Grande', niveaux: ['long'] }];
+    const noms = (niveau) => {
+        const essai = { ...SCENES.marche, id: 'essai', ...PLAN, medailles };
+        const voyage = lireVoyage({ destinations: [{ scene: 'essai' }] }, { essai }, { parDefaut: 'essai', niveau });
+        return monumentsDuCarnet(voyage, { lieux: [], objets: [], decouverts: [] }).pages.map((p) => p.medaille);
+    };
+    assert.deepEqual(noms('court'), ['Petite', 'Petite']);
+    assert.deepEqual(noms('long'), ['Grande', 'Grande']);
+    for (const abime of [{}, { medailles: 'x' }, { medailles: [null, { nom: ' ' }] }]) assert.equal(medailleDuPlan(abime), '');
 });
 
 test('Marseille : huit monuments, chacun sur son propre lieu nommé, textes provisoires sans HTML', () => {
@@ -112,13 +126,15 @@ test('manifeste : événement déclaré, une médaille unique par niveau de diff
     const { regles, medailles } = manifeste.gamification;
     // #477 : les règles ne lisent que les valeurs contrôlées par le serveur, ici le niveau (#573) ; jamais la scène ni le compte
     assert.deepEqual(regles.medailles.filter((r) => r.evenement === EVENEMENT).map((r) => [r.medaille, r.si]), [
-        ['Premiers pas à Marseille', "difficulte == 'decouverte'"], [MEDAILLE, "difficulte == 'explorateur'"],
+        ['Premiers pas à Marseille', "difficulte == 'decouverte'"], ['Marseille 1880', "difficulte == 'explorateur'"],
     ]);
     // Chaque niveau a sa médaille, celle que cite son détail (écran de choix), avec le bon nombre de monuments
     const { niveaux } = manifeste.configSchema['x-navinum'].difficultes;
     for (const { id, details } of niveaux) {
         const [{ medaille }] = regles.medailles.filter((r) => r.si === `difficulte == '${id}'`);
         assert.ok(details.includes(`Médaille : ${medaille}`), id);
+        // Citée dans les pages du carnet à ce niveau (#574)
+        assert.equal(medailleDuPlan(planDuNiveau(SCENES.marseille, id)), medaille);
         const { unique, condition } = medailles.find((m) => m.libelle === medaille);
         assert.equal(unique, true);
         assert.match(condition, new RegExp(`\\b${lireMonuments(planDuNiveau(SCENES.marseille, id)).length} monuments`));

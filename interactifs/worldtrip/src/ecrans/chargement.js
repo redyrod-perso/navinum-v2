@@ -1,10 +1,12 @@
 /*
  * Écran de chargement : titre et texte d'accueil de la destination (configuration), vraie barre de progression,
- * rappel des commandes, puis « Entrer » une fois tout prêt. Textes de la configuration : textContent, jamais du HTML.
+ * niveau de difficulté (#574, src/ecrans/niveaux.js), rappel des commandes, puis « Entrer » une fois tout prêt. Textes
+ * de la configuration : textContent, jamais du HTML.
  */
 import { el } from '../affichage/dom.js';
 import { annoncer } from '../affichage/annonce.js';
 import { etatLocal } from '../etat.js';
+import { choixDuNiveau } from './niveaux.js';
 
 const COMMANDES_CLAVIER = [
     ['ZQSD, WASD ou flèches', 'se déplacer'],
@@ -22,26 +24,48 @@ const COMMANDES_TACTILES = [
 ];
 
 /**
- * Construit l'écran de `destination` ({ titre, accueil }, src/logique/voyage.js) ; rend { racine,
- * progres(fraction, etape), pret(onEntrer), erreur(message) }.
+ * Construit l'écran de `destination` ({ titre, accueil }, src/logique/voyage.js). `actions` : { choisir(id) (niveau
+ * coché), entrer() }. Rend { racine, progres(fraction, etape), niveau(vue, note), decor(), pret(), occuper(texte),
+ * liberer(), refuser(message), erreur(message) }.
+ *
+ * « Entrer » s'ouvre quand le décor est chargé (decor()) si le joueur a un niveau à choisir : l'entrée finit alors de
+ * préparer la destination ; sinon quand la destination est prête (pret()). Jamais tant que l'hôte n'a pas choisi.
  */
-export function ecranChargement(destination) {
+export function ecranChargement(destination, actions) {
     const { mobile } = etatLocal;
     const barre = el('progress', { class: 'wt-chargement__barre', max: '100', value: '0', 'aria-label': 'Chargement de la destination' });
     // Pas de zone aria-live ici : chaque pourcentage serait lu ; la barre porte la valeur, « prêt » est annoncé
     const etape = el('p', { class: 'nv-doux wt-chargement__etape' }, 'Chargement du moteur 3D…');
-    const entrer = el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal wt-chargement__entrer', disabled: true }, 'Entrer');
+    const entrer = el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal wt-chargement__entrer', disabled: true, onclick: () => actions.entrer() }, 'Entrer');
     const commandes = (mobile ? COMMANDES_TACTILES : COMMANDES_CLAVIER)
         .map(([touche, action]) => el('li', {}, el('strong', {}, touche), ` : ${action}`));
+    const niveaux = choixDuNiveau({ surChoisir: (id) => actions.choisir(id) });
+    // Commandes dépliées, sauf avec les cartes des niveaux : « Entrer » resterait hors de l'écran d'un téléphone
+    const aide = el('details', { class: 'wt-chargement__aide', open: true },
+        el('summary', { class: 'wt-chargement__sous-titre' }, 'Commandes'),
+        el('ul', { class: 'wt-chargement__commandes' }, commandes));
     const racine = el('section', { class: 'wt-chargement nv-panneau', 'aria-labelledby': 'wt-titre' },
         el('p', { class: 'nv-doux wt-chargement__jeu' }, etatLocal.nom),
         el('h1', { id: 'wt-titre' }, destination.titre || etatLocal.nom),
         destination.accueil ? el('p', { class: 'wt-chargement__accueil' }, destination.accueil) : null,
         barre,
         etape,
-        el('h2', { class: 'wt-chargement__sous-titre' }, 'Commandes'),
-        el('ul', { class: 'wt-chargement__commandes' }, commandes),
-        entrer);
+        niveaux.racine,
+        aide,
+        el('div', { class: 'wt-chargement__pied' }, entrer));
+    const etat = { mode: 'aucun', decor: false, pret: false, occupe: false, erreur: false };
+    const maj = () => {
+        if (etat.erreur) return;
+        const ouvert = !etat.occupe && (etat.pret || (etat.decor && etat.mode === 'choix'));
+        const ouvre = ouvert && entrer.disabled;
+        entrer.disabled = !ouvert;
+        if (etat.occupe || !(etat.decor || etat.pret)) return;
+        etape.textContent = ouvert ? 'Prêt.' : etat.mode === 'attente' ? 'Décor prêt. En attente du choix de l’hôte…' : 'Préparation de la destination…';
+        if (!ouvre) return;
+        // Un joueur qui parcourt les cartes au clavier garde sa place
+        if (!niveaux.racine.contains(document.activeElement)) entrer.focus({ preventScroll: true });
+        annoncer(`La destination est prête. ${etat.mode === 'choix' ? 'Choisissez votre niveau, puis bouton Entrer.' : 'Bouton Entrer.'}`);
+    };
     return {
         racine,
         /** `fraction` de 0 à 1, `texte` : l'étape en cours. */
@@ -49,19 +73,53 @@ export function ecranChargement(destination) {
             barre.value = String(Math.round(Math.max(0, Math.min(1, fraction)) * 100));
             if (texte) etape.textContent = texte;
         },
-        pret(onEntrer) {
+        /** Niveau à montrer (src/logique/choix-niveau.js vueDuNiveau()) ; `note` : avertissement sous les cartes. */
+        niveau(vue, note) {
+            if (etat.erreur) return; // le message d'erreur reste seul
+            const cartes = vue.mode === 'choix' || vue.mode === 'attente';
+            if (cartes !== racine.classList.contains('wt-chargement--niveaux')) aide.open = !cartes;
+            racine.classList.toggle('wt-chargement--niveaux', cartes);
+            etat.mode = vue.mode;
+            niveaux.montrer(vue, note);
+            maj();
+        },
+        /** Modèles et terrains chargés. */
+        decor() {
             barre.value = '100';
-            etape.textContent = 'Prêt.';
-            entrer.disabled = false;
-            entrer.addEventListener('click', onEntrer, { once: true });
-            entrer.focus();
-            annoncer('La destination est prête. Bouton Entrer.');
+            etat.decor = true;
+            maj();
+        },
+        /** Destination prête : il ne reste qu'à entrer. */
+        pret() {
+            etat.pret = true;
+            maj();
+        },
+        /** « Entrer » pris en compte : bouton inactif, `texte` à la place de « Prêt. ». */
+        occuper(texte) {
+            etat.occupe = true;
+            entrer.disabled = true;
+            etape.textContent = texte;
+        },
+        /** « Entrer » annulé (le niveau de la partie n'est pas celui coché) : le bouton revient quand tout est prêt. */
+        liberer() {
+            etat.occupe = false;
+            maj();
+        },
+        /** L'entrée n'a pas pu se faire (niveau non enregistré) : `message`, et « Entrer » à nouveau. */
+        refuser(message) {
+            etat.occupe = false;
+            maj();
+            etape.textContent = message;
+            annoncer(message);
         },
         erreur(message) {
+            etat.erreur = true;
             etape.textContent = message;
             etape.classList.add('nv-alerte', 'nv-alerte--erreur');
             etape.setAttribute('role', 'alert');
             barre.hidden = true;
+            niveaux.racine.hidden = true;
+            entrer.disabled = true;
         },
     };
 }

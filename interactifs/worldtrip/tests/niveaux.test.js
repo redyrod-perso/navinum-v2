@@ -13,9 +13,9 @@ import { RAYON_DECOUVERTE, lieuxDeLaCarte, lireLieux } from '../src/logique/cart
 import { lireVehicule } from '../src/logique/ferry.js';
 import { BORNES_MISSIONS, cleEpreuve } from '../src/logique/missions.js';
 import { lireMonuments, monumentsDuCarnet, pagesNouvelles } from '../src/logique/monuments.js';
-import { contenuDuNiveau, estDuNiveau, planDuNiveau } from '../src/logique/niveaux.js';
+import { contenuDuNiveau, estDuNiveau, planDuNiveau, quartiersHorsNiveau } from '../src/logique/niveaux.js';
 import { distance } from '../src/logique/proximite.js';
-import { lireQuartiers, quartierDe, quartiersFermes } from '../src/logique/quartiers.js';
+import { lireQuartiers, quartierDe, quartierFermeProche, quartiersFermes, texteFerme } from '../src/logique/quartiers.js';
 import { lireVoyage } from '../src/logique/voyage.js';
 
 const dossier = new URL('../src/scenes/', import.meta.url);
@@ -134,6 +134,29 @@ test('quartiers fermés : « ouvreApres » compté sur les missions du niveau jo
     assert.deepEqual(fermes('long', []), ['ouest']);
     assert.deepEqual(fermes('long', ['courte']), ['ouest'], 'une mission d’un autre niveau n’ouvre rien');
     assert.deepEqual(fermes('long', ['longue']), []);
+});
+
+test('bord de la zone du niveau (#574) : un quartier absent est barré, sa bulle nomme le niveau où il se visite', () => {
+    const proposes = [{ id: 'court', nom: 'Court' }, { id: 'long', nom: 'Long' }];
+    const absents = quartiersHorsNiveau(PLAN, 'court', proposes);
+    assert.deepEqual(absents, [{ id: 'ouest', nom: 'Ouest', niveau: 'Long' }]);
+    assert.equal(texteFerme(quartierFermeProche(lireQuartiers(PLAN), absents, { x: 3, z: 0 })), 'Au niveau Long, le voyage continue par ici.');
+    assert.equal(quartierFermeProche(lireQuartiers(PLAN), absents, { x: 30, z: 0 }), null);
+    // Le musée ne propose que ce niveau : la bulle n'en promet pas un autre
+    assert.equal(texteFerme(quartiersHorsNiveau(PLAN, 'court', proposes.slice(0, 1))[0]), 'Le voyage s’arrête ici.');
+    // Rien au niveau complet, sans niveaux, dans une petite scène ; jamais le quartier du départ
+    assert.deepEqual(quartiersHorsNiveau(PLAN, 'long', proposes), []);
+    assert.deepEqual(quartiersHorsNiveau(PLAN, null), []);
+    assert.deepEqual(quartiersHorsNiveau(SCENES.marche, 'decouverte', proposes), []);
+    assert.deepEqual(quartiersHorsNiveau({ ...PLAN, depart: { x: -10, z: 0 } }, 'court', proposes), []);
+});
+
+test('Marseille : en Découverte, le Panier et la rive sud sont barrés dès le départ et aucune mission ne les ouvre', () => {
+    const d = lireVoyage({ destinations: [{ ...DEFAUT, missions: [] }] }, SCENES, { parDefaut: 'marseille', niveau: 'decouverte' })[0];
+    const missions = [{ id: 'a', titre: 'A' }, { id: 'b', titre: 'B' }];
+    assert.deepEqual(quartiersFermes(lireQuartiers(d.plan), { missions, reussies: [], depart: d.scene.depart }), []);
+    assert.deepEqual(quartiersHorsNiveau(d.scene, 'decouverte', DIFFICULTES.niveaux).map((q) => [q.id, q.niveau]), [['q2', 'Explorateur'], ['q3', 'Explorateur']]);
+    assert.deepEqual(quartiersHorsNiveau(d.scene, 'explorateur', DIFFICULTES.niveaux), []);
 });
 
 test('carnet : une page gagnée à un niveau le reste à l’autre ; pas de page ni d’événement en double', () => {

@@ -9,17 +9,19 @@
  * (page gagnée à un autre niveau), `depuis` = d'où on le voit.
  *
  * Quand tous les monuments du voyage sont découverts, le jeu envoie l'événement `monuments.decouverts`
- * ({ scene, decouverts, total }) : la médaille vient d'une règle du manifeste.
+ * ({ scene, decouverts, total }) : la médaille vient d'une règle du manifeste. Son nom, cité dans les pages, est dans le
+ * plan : `medailles` : [{ nom, niveaux }], une par niveau de difficulté (#574).
  */
 import { decouvertsDe } from './carnet.js';
 import { lireLieux } from './carte.js';
 
 /** Événement envoyé quand la dernière page de monuments du voyage entre dans le carnet. */
 export const EVENEMENT = 'monuments.decouverts';
-/** Médaille de la règle du manifeste, citée dans les pages (« Encore 3 monuments pour la médaille … »). */
-export const MEDAILLE = 'Marseille 1880';
 
 const texte = (v) => (typeof v === 'string' ? v.trim() : '');
+
+/** Médaille des monuments du plan (réduit au niveau joué, niveaux.js), celle de la règle du manifeste ; '' sans médaille. */
+export const medailleDuPlan = (plan) => (Array.isArray(plan.medailles) ? plan.medailles : []).map((m) => texte(m?.nom)).find(Boolean) ?? '';
 
 /**
  * Monuments du plan, revérifiés : { id, lieu, nom, texte, saviez, x, z, lieuNom, aussi?, depuis? }. Un monument sans
@@ -49,13 +51,14 @@ const planDe = (destination) => destination.plan ?? destination.scene;
 
 /**
  * Pages du carnet pour tout le voyage, dans l'ordre du voyage puis du plan :
- * { faites, total, pages: [{ destination (rang), titre (de la destination), monument, decouvert }] }.
+ * { faites, total, pages: [{ destination (rang), titre (de la destination), medaille (son nom, ou ''), monument, decouvert }] }.
  */
 export function monumentsDuCarnet(voyage, carnet) {
     const pages = voyage.flatMap((d) => {
         const decouverts = decouvertsDe(carnet, d);
+        const medaille = medailleDuPlan(planDe(d));
         return lireMonuments(planDe(d)).map((monument) => ({
-            destination: d.rang, titre: d.titre, monument, decouvert: lieuxDuMonument(monument).some((l) => decouverts.includes(l)),
+            destination: d.rang, titre: d.titre, medaille, monument, decouvert: lieuxDuMonument(monument).some((l) => decouverts.includes(l)),
         }));
     });
     return { faites: pages.filter((p) => p.decouvert).length, total: pages.length, pages };
@@ -80,9 +83,12 @@ export function pagesNouvelles(voyage, apres, destination, nouveaux) {
     };
 }
 
-/** « Encore 3 monuments pour la médaille « Marseille 1880 » », ou la médaille gagnée. */
-export function texteMedaille(faites, total) {
+/**
+ * « Encore 3 monuments pour la médaille « Marseille 1880 » » (`medaille` vide : « à découvrir »). Carnet complet : la médaille
+ * n'est pas dite gagnée, des pages venues d'un autre niveau peuvent l'avoir complété sans l'événement (#573).
+ */
+export function texteMedaille(faites, total, medaille = '') {
     const reste = total - faites;
-    if (reste <= 0) return `Tous les monuments sont dans votre carnet : médaille « ${MEDAILLE} ».`;
-    return `Encore ${reste} monument${reste > 1 ? 's' : ''} pour la médaille « ${MEDAILLE} ».`;
+    if (reste <= 0) return 'Tous les monuments sont dans votre carnet.';
+    return `Encore ${reste} monument${reste > 1 ? 's' : ''} ${medaille ? `pour la médaille « ${medaille} »` : 'à découvrir'}.`;
 }

@@ -46,13 +46,13 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
   CSS, au plus celle de l'écran), distance d'affichage (160 à 55 m, brume au-delà), effets (eau qui scintille).
   30 i/s au plus sur téléphone ; rendu suspendu quand l'onglet est caché.
 - **Chargement** : titre et texte d'accueil de la destination (configuration), barre de progression (moteur 3D, puis
-  octets reçus des modèles ; un pas par modèle quand le serveur les compresse sans en donner la taille, #385), rappel des commandes, « Entrer » une fois prêt. Le moteur (3 Mo) est chargé à la demande
+  octets reçus des modèles ; un pas par modèle quand le serveur les compresse sans en donner la taille, #385), niveau de difficulté (#574, plus bas), rappel des commandes, « Entrer » une fois prêt. Le moteur (3 Mo) est chargé à la demande
   (`import()`) : l'écran de chargement s'affiche aussitôt.
 - Paramètres d'essai : `?ips` (images par seconde et cran affichés), `?perf=1` (outil de mesure, #520),
   `?ambiance=<nom>` (ambiance de lumière déclarée par le plan de la scène, #520),
   `?qualite=haute|moyenne|basse|minimale` (l'emporte sur le réglage du menu), `?debug` (`window.worldtrip` : état du
   personnage, de la caméra et du jeu), `?sansvie` (sans la vie de la ville, #494 : mesure de son coût),
-  `?niveau=<id>` (niveau de difficulté du voyage, #555, #573 ; absent ou inconnu : le plus complet).
+  `?niveau=<id>` (niveau de difficulté du voyage joué seul, sans écran de choix, #555, #574 ; à plusieurs, sans effet).
 
 ## Lot 1, partie 2/2
 
@@ -76,7 +76,7 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
 - **Menu** (**Échap** ou bouton) : qualité (Auto, Basse, Haute), vitesse de la caméra (1 à 5), inverser l'axe vertical,
   réduire les mouvements (coché d'office si l'appareil le demande), couleur du personnage (les 6 `--nv-joueur-*`),
   aide (commandes au clavier et au doigt), « Reprendre ». Chaque réglage s'applique aussitôt.
-- **Mémoire du joueur** (`api.memoire`, 4 Ko au plus) : version 5 depuis #492 (lieux découverts de la carte ; version 4
+- **Mémoire du joueur** (`api.memoire`, 4 Ko au plus) : version 6 depuis #574 (dernier niveau joué) ; version 5 depuis #492 (lieux découverts de la carte ; version 4
   depuis #484, version 3 depuis #392, voir « Lot 3, partie 1/2 »), `options: { qualite, sensibilite, inverser, reduit, couleur, parleSeul, touchesVues }` (`touchesVues`, #513 : rappel des touches déjà montré déplié), relue et vérifiée au chargement (`src/logique/carnet.js`), écrite à
   chaque objet ramassé et à la fermeture du menu. **Sans joueur connecté**, rien n'est gardé : le carnet vit le temps
   de la visite (dit dans le carnet).
@@ -526,7 +526,8 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   mission « … » » avec **« Voir sur la carte »** (ouvre la carte agrandie depuis #492 : le quartier fermé et la mission
   qui l'ouvre y sont listés ; le carnet sur une scène sans carte). Une mission réussie ouvre le quartier aussitôt (obstacles et barrières recalculés). Jamais fermés : le
   quartier du départ, et tous si la destination a moins de missions que `ouvreApres` (le joueur ne reste pas bloqué ;
-  ainsi `?scene=marseille`, sans mission, est entièrement ouverte).
+  ainsi `?scene=marseille`, sans mission, est entièrement ouverte). Un quartier absent du niveau de difficulté joué est barré lui
+  aussi, avec une autre bulle (#574, « Le niveau pendant le jeu »).
 - **Qualité** : crans existants (`src/logique/qualite.js`), distance d'affichage multipliée par `vue` du plan (3 sur
   Marseille : 480 m en « haute », 165 m en « minimale »).
 - **Tests** : `tests/quartiers.test.js` (quartier du joueur, détail et marge, ouverture mission après mission, départ
@@ -1883,8 +1884,7 @@ même forme ; embarquement, état partagé, bulles et panneaux sont communs et n
   facultatives : `couleurs.voiture`, `voitureBois`, `voitureToit`, `voitureFer`, `cheval`, `crin`. Une scène avec un `ferry`
   garde son ferry.
 - **Bordeaux** : Quinconces, Place de la Bourse, Pont de pierre, Saint-Michel, sur les rails de `1880.json` (un test compare
-  les deux tracés), 138 s d'un bout à l'autre. En **Découverte**, les deux arrêts du cœur du port : `?niveau=decouverte` en
-  attendant le choix du niveau (#574).
+  les deux tracés), 138 s d'un bout à l'autre. En **Découverte**, les deux arrêts du cœur du port.
 - **Cocher** : un par arrêt, bouton « Monter ». Son panneau propose les arrêts et leur durée ; un arrêt d'un quartier fermé
   est grisé avec la mission qui l'ouvre.
 - **Seul** : « Passer le trajet » et **« Descendre à « … » »**, au prochain arrêt où la voiture peut encore freiner. Elle roule
@@ -2013,10 +2013,7 @@ ou vide, il est de tous les niveaux.
 - **Points de vue à revoir** (captures du 23/12) : le fort Saint-Jean, à 900 m, est caché par la brume (décor affiché jusqu'à 480 m
   au mieux) ; Notre-Dame-de-la-Garde est masquée par les immeubles de la place aux Huiles, mais se voit du quai des Belges et du
   quai du Port. Décision attendue dans #573.
-- **En attendant l'écran de choix (#574)**, le jeu joue le dernier niveau déclaré, le plus complet (`niveauJoue()` de `src/main.js`).
-  Restent à faire dans #574 : barrières et bulle au bord de la zone Découverte (les quartiers absents y sont encore ouverts
-  ou fermés comme en Explorateur) et mémoire (relue avec le contenu du niveau joué, elle oublierait à l'écriture les objets et les
-  missions des autres niveaux).
+- **Bord de la zone Découverte** : barrières et bulle, voir « Le niveau pendant le jeu » (#574, 2/2).
 - **Tests** : `tests/niveaux.test.js`, `tests/carnet-null.test.js`. Manifeste **0.49.0**. Socle et librairie : rien.
 
 ## Niveaux de difficulté, partie 2/2 : missions et médaille de Découverte (#573)
@@ -2039,9 +2036,57 @@ au fond du port. Explorateur garde ses quatre missions.
 - ⚠️ **Mise à jour d'un site déjà installé** : l'import ajoute la médaille et sa règle, mais ne réécrit jamais une règle existante
   (#185) ; il la signale. Reporter à la main dans l'admin la condition `difficulte == 'explorateur'` sur la règle « Marseille
   1880 », sinon Découverte donne aussi cette médaille.
-- La médaille citée dans le carnet (« Encore 2 monuments pour la médaille … ») est encore « Marseille 1880 » à tous les niveaux :
-  #574.
+- Médaille citée dans le carnet : celle du niveau joué depuis #574 (`medailles` du plan).
 - **Tests** : `tests/monuments.test.js` (une médaille par niveau, nombre de monuments de sa condition), `tests/missions.test.js` ;
   `JeuWorldTripMarseilleMissionsTest` (les deux missions jouées contre le serveur, chaque niveau jouable seul) et
   `JeuWorldTripGamificationTest` (médaille du niveau, Explorateur puis Découverte, mise à jour du manifeste). Manifeste
   **0.50.0**. Socle et librairie : rien.
+
+## Choix du niveau, partie 1/2 : écran de chargement et mémoire (#574)
+
+Le niveau se choisit sur l'écran de chargement, sous la barre, pendant que le décor se télécharge.
+
+| Qui | Ce qu'il voit | « Entrer » |
+|---|---|---|
+| Seul | une carte par niveau proposé (nom, durée, phrase, « Voir le détail ») ; coché : le dernier joué, sinon celui du musée | décor chargé : joue le niveau coché |
+| Hôte | les mêmes cartes ; chaque choix part à l'équipe | fige le niveau pour toute la partie, puis entre |
+| Coéquipier | les cartes en lecture seule, le choix de l'hôte en direct (annoncé aux lecteurs d'écran) | une fois le niveau figé : « Niveau choisi par l'hôte : … » |
+| Un seul niveau proposé, destination suivante, page rechargée à plusieurs | une ligne : « Niveau : … » | comme avant |
+| Voyage que le niveau ne change pas (marché, village) | rien | comme avant |
+
+- **Code** : `src/logique/choix-niveau.js` décide de ce qu'il faut montrer (`vueDuNiveau()`, pur et testé), `src/ecrans/niveaux.js`
+  l'affiche, `main.js` (`majNiveau()`, `choisirNiveau()`, `entrerAuNiveau()`) et `groupe.js` (`niveauDuGroupe()`, `reglerNiveau()`) le
+  branchent. Si l'hôte part avant d'avoir figé, son remplaçant reçoit les cartes actives.
+- **Un voyage par niveau** : `lireVoyage()` est appelé une fois par niveau déclaré ; changer de niveau change de voyage, sans rien
+  recharger. `creerMonde()` charge les modèles de tous les niveaux, puis attend `contenu()` pour poser personnages, objets, véhicule
+  et quartiers fermés. Une nouvelle donnée du monde qui dépend du niveau passe par `contenu()`.
+- **Mémoire, version 6** : `niveau`, le dernier joué **seul** (à plusieurs, la mémoire garde le voyage seul, comme avant). Elle est relue
+  et écrite avec `jeu.complet`, le voyage de tous les niveaux réunis : jouer un niveau n'efface rien d'un autre. Une mémoire plus ancienne
+  coche le niveau le plus complet dès qu'un lieu est visité, puisque tout le monde y jouait.
+- **Mission en cours d'un autre niveau** : une note sous les cartes prévient qu'elle reprendra au début ; elle s'arrête à « Entrer ». Les
+  missions réussies sont gardées.
+- **Téléphone en paysage** : « Entrer » passe à droite de la barre de chargement, au-dessus des cartes. Ailleurs, il reste collé en bas quand
+  un détail déplié dépasse l'écran. Avec les cartes, « Commandes » est replié.
+- **Tests** : `tests/choix-niveau.test.js` ; partie à deux « #574 » de `tests/parties`. Manifeste **0.51.0**. Socle et librairie : rien.
+
+## Le niveau pendant le jeu, partie 2/2 (#574)
+
+- **Bord de la zone** : un quartier absent du niveau (`niveaux` du plan) reste visible, mais il est barré comme un quartier fermé, et
+  aucune mission ne l'ouvre. Bulle : « Au niveau Explorateur, le voyage continue par ici. », sans « Voir sur la carte ». Si le musée ne
+  propose pas ce niveau : « Le voyage s'arrête ici. » `quartiersHorsNiveau()` (`src/logique/niveaux.js`) donne ces quartiers ;
+  `quartiersIci()` (`main.js`) distingue `fermes` (une mission les ouvre : carte, véhicule) et `barres` (ceux-là et les absents :
+  obstacles, barrières, bulle).
+- **Carte, mini-carte, voyage rapide** : les lieux du niveau seulement. Un quartier absent n'y est ni hachuré ni cité : il n'est pas
+  « fermé », il ne s'ouvrira pas.
+- **Capsule et carnet** : objets, missions et monuments du niveau ; une page gagnée à un autre niveau y reste découverte. Les XP sont
+  ceux de tout le voyage, tous niveaux réunis.
+- **Médaille du carnet** : `medailles: [{ nom, niveaux }]` du plan, le même nom que dans la règle du manifeste (vérifié par les tests).
+  Une scène à monuments sans `medailles` : « Encore 2 monuments à découvrir. » Carnet complet : « Tous les monuments sont dans votre
+  carnet. », sans dire la médaille gagnée, puisque des pages venues d'un autre niveau ne la donnent pas (#573). Elle est annoncée
+  quand Navinum la rend.
+- **Menu** : « Niveau : Découverte », sans bouton pour en changer ; rien si le niveau ne change rien au voyage (marché, village).
+- **Mission jouée seul** : sa partie est réglée au niveau joué entre `creer()` et `demarrer()` (`commencerMission()`), pour que
+  `mission.terminee` soit jugé à ce niveau. Un niveau que le musée ne propose pas (`?niveau=`) n'empêche pas de jouer : la mission
+  compte alors au niveau par défaut.
+- **Tests** : `tests/niveaux.test.js` (bord), `tests/monuments.test.js` (médaille), `tests/partie-niveau.test.js` (mission seul) ; la
+  partie à deux « #574 » vérifie le rappel du menu. Manifeste **0.52.0**. Socle et librairie : rien.

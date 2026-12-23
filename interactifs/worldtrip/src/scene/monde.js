@@ -70,8 +70,10 @@ const estLoin = (m) => m.name.includes('loin') || Boolean(m.parent?.name.include
 const lineaire = (rgb) => Color3.FromInts(...rgb).toLinearSpace();
 
 /**
- * Crée le moteur et charge la scène. `scene` : plan d'une scène du catalogue (src/scenes/) ; `points` : ses PNJ et ses
- * objets posés sur ses emplacements (src/logique/voyage.js) ; `couleurs` : ciel et eau du thème (main.js, variables
+ * Crée le moteur et charge la scène. `scene` : plan d'une scène du catalogue (src/scenes/) ; `points` et `vehicules` :
+ * ses PNJ, ses objets (src/logique/voyage.js) et son véhicule **à tous les niveaux de difficulté** (#574), pour charger
+ * tous les modèles possibles ; `contenu()` : appelée une fois tout chargé, promesse de ce qui est posé, une fois le niveau
+ * choisi : { points, ramasses, fermes, vehicule } ; `couleurs` : ciel et eau du thème (main.js, variables
  * --nv-*), à défaut ceux de la scène ; le ciel et la brume ont la même couleur (au loin, le décor se fond dans le
  * ciel). `onProgres(fraction)` suit le téléchargement des modèles (src/logique/chargement.js) ; `ramasses` : objets déjà dans le
  * carnet (absents de la place) ; `onImage()` est appelée après chaque image rendue (repères, bouton d'action) ; `rang` :
@@ -92,8 +94,8 @@ const lineaire = (rgb) => Color3.FromInts(...rgb).toLinearSpace();
  * `vehicule` : ferry-boat ou ligne de la scène (src/logique/ferry.js lireVehicule()), ou null.
  */
 export async function creerMonde(canvas, {
-    mobile, reduit, qualite, sansVie = false, perf: avecPerf = false, ambiance: ambianceDemandee = null, couleur, avatar = null, couleurs = {}, scene: planDeBase, points = [], ramasses = [], rang = 0, compagnon = null,
-    ressource, onProgres, onQualite, onIps, onImage, onCompagnon, onQuartier, fermes: fermesDeDepart = [], vehicule: ferry = null,
+    mobile, reduit, qualite, sansVie = false, perf: avecPerf = false, ambiance: ambianceDemandee = null, couleur, avatar = null, couleurs = {}, scene: planDeBase, points: pointsPossibles = [], vehicules = [], contenu, rang = 0, compagnon = null,
+    ressource, onProgres, onQualite, onIps, onImage, onCompagnon, onQuartier,
 }) {
     const quartiers = lireQuartiers(planDeBase);
     // Terrains des quartiers (quelques centaines de Ko) : chargés pendant les modèles, par le moteur (pas de fetch)
@@ -157,10 +159,10 @@ export async function creerMonde(canvas, {
     const decors = quartiers.length ? quartiers.map((q) => urlVersion(q, versionDepart(q))) : [planDeBase.modele];
     // Humains réalistes (#519, ressources hors du build) : le joueur, le modèle de chaque PNJ et passant, le compagnon
     const apparenceDe = (p) => APPARENCES[p.type === 'ferry' ? p.apparence ?? 'passeur' : p.donnees?.apparence] ?? APPARENCES[APPARENCE_PAR_DEFAUT];
-    const pnjs = points.filter((point) => point.type === 'pnj' || point.type === 'ferry');
-    const voyageurs = sansVie || !ferry ? [] : (ferry.voyageurs ?? []).filter((n) => Object.hasOwn(APPARENCES, n)); // assis à bord (#558)
+    const pnjsDe = (liste) => liste.filter((point) => point.type === 'pnj' || point.type === 'ferry');
+    const voyageursDe = (v) => (sansVie || !v ? [] : (v.voyageurs ?? []).filter((n) => Object.hasOwn(APPARENCES, n))); // assis à bord (#558)
     const enCircuit = lireVie(planDeBase).circuits.map((c) => FORMES_CIRCUIT[c.forme].homme); // cochers et matelots (circulation.js)
-    const humains = modelesNecessaires([...pnjs.map(apparenceDe), ...voyageurs.map((n) => APPARENCES[n]),
+    const humains = modelesNecessaires([...pnjsDe(pointsPossibles).map(apparenceDe), ...vehicules.flatMap(voyageursDe).map((n) => APPARENCES[n]),
         ...(planDeBase.vie && !sansVie ? [...SILHOUETTES, ...enCircuit].map((n) => APPARENCES[n]) : [])],
         { compagnon: Boolean(compagnon) });
     const modeles = [...decors, ...MODELES, ...humains.map((h) => ressource(PERSONNAGES[h].fichier))];
@@ -196,6 +198,10 @@ export async function creerMonde(canvas, {
         detail: null, allege: null, [versionDepart(q)]: conteneurs[i], montre: versionDepart(q), charge: {}, echec: {},
     }]));
     const lus = await terrains;
+    // Tout est chargé : ce qui dépend du niveau de difficulté est posé une fois le niveau choisi (#574)
+    const { points, ramasses, fermes: fermesDeDepart, vehicule: ferry } = await contenu();
+    const pnjs = pnjsDe(points);
+    const voyageurs = voyageursDe(ferry);
     const relief = fusionnerReliefs(lus.map((t) => t.relief));
     const plan = relief
         ? { ...planDeBase, obstacles: [...planDeBase.obstacles, ...lus.flatMap((t) => t.obstacles), { nom: 'mer', mer: relief }] }

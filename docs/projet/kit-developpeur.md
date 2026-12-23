@@ -1117,6 +1117,16 @@ const surEntrer = () => partie.figerDifficulte();                // hôte : le n
   élément enregistré : écrire la liste vide dans les valeurs par défaut et les jeux de données. Pièges : garder le **rang** d'un élément dans la
   configuration (pointeur d'une épreuve), et relire la mémoire du joueur avec le contenu de **tous** les niveaux. Exemple :
   WorldTrip (#573), `src/logique/niveaux.js`.
+- **Écran de choix** : retours de WorldTrip (#574, `src/logique/choix-niveau.js`, `src/ecrans/niveaux.js`).
+  - Charger le décor **pendant** le choix, et ne poser qu'ensuite ce qui dépend du niveau : le joueur n'attend pas deux fois.
+  - Hôte : afficher la carte cochée sans attendre le serveur, envoyer les choix un par un, et joindre `difficulte` à `figer: true` (le
+    dernier choix a pu ne pas partir). `DIFFICULTE_FIGEE` : un autre onglet a figé, montrer le niveau de la partie avant d'entrer.
+  - Coéquipier : attendre `etat.difficulte.figee`, et prévoir qu'il **devienne l'hôte** (`etat.leader`) si celui-ci part.
+  - Un niveau qui ne change rien au contenu de ce placement n'a pas à être proposé au joueur.
+- **Partie solo pour une épreuve** : le niveau choisi par le joueur n'est pas connu du serveur, la partie créée est au niveau par
+  défaut. Appeler `regler({ difficulte })` entre `creer()` et `demarrer()`, sinon l'événement de fin est jugé au mauvais niveau.
+- **Pendant le jeu** : rappeler le niveau (menu), ne compter que son contenu, et dire pourquoi une zone est barrée, sans promettre un
+  niveau que le musée ne propose pas (`proposes()`).
 - **Mode autonome** (sans `?nv=`) : tous les niveaux du manifeste, sauf réglage de l'interactif dans l'admin (le
   serveur l'applique aussi).
 

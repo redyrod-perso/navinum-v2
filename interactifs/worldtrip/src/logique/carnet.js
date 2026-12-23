@@ -19,12 +19,18 @@
  * au lieu de 250) : `decouverts: [8191, 0]`. Dans le jeu, des clés « rang/lieu » ('0/hotel-de-ville'). Les lieux d'une
  * scène ne se réordonnent donc pas (on en ajoute à la fin ; au plus MAX_LIEUX). La version 4 est relue telle quelle
  * (aucun lieu découvert).
+ * Version 6 (#574) : la même, plus `niveau` : dernier niveau de difficulté joué seul (coché à la reprise), ou null. Une
+ * mémoire d'avant vient d'un voyage où tout était là : `niveauAvant` (le niveau le plus complet) dès qu'un lieu est
+ * visité. Le carnet et les missions de tous les niveaux y sont ensemble : la lire et l'écrire avec le voyage de tous les
+ * niveaux (src/logique/choix-niveau.js, voyageComplet()).
  * Version 1 (lot 1, #373) relue : { version: 1, carnet: { lieux: ['marche'], objets: ['objet1', 'objet2'] } }.
  */
 import { borner, lireSuivi, suiviAEcrire } from './missions.js';
 import { REGLAGES } from './qualite.js';
 
-export const VERSION = 5;
+export const VERSION = 6;
+/** Versions relues comme la dernière (ce qui leur manque prend sa valeur par défaut). */
+const RECENTES = [2, 3, 4, 5, VERSION];
 /** Taille gardée sous la limite de Navinum (4 096 octets de JSON). */
 export const TAILLE_MEMOIRE = 4000;
 /** Version 1 : le marché et ses deux objets, aux emplacements du lot 1. */
@@ -93,21 +99,28 @@ function carnetLot1(carnet, voyage) {
     return { lieux, objets };
 }
 
-/** Mémoire lue (ou null) et voyage de la configuration → { carnet, destination, options, missions } sûrs. */
-export function lireMemoire(memoire, voyage) {
+/**
+ * Mémoire lue (ou null) et voyage de la configuration → { carnet, destination, options, missions, dernierNiveau } sûrs.
+ * `dernierNiveau` n'est pas comparé aux niveaux proposés (niveauDeDepart() s'en charge) ; `niveauAvant` : celui d'une
+ * mémoire d'avant la version 6.
+ */
+export function lireMemoire(memoire, voyage, { niveauAvant = null } = {}) {
     const m = memoire && typeof memoire === 'object' ? memoire : {};
     const o = m.options && typeof m.options === 'object' ? m.options : {};
     const connus = clesDuVoyage(voyage);
-    const recente = [2, 3, 4, VERSION].includes(m.version);
+    const recente = RECENTES.includes(m.version);
     const lu = recente ? (m.carnet && typeof m.carnet === 'object' ? m.carnet : {}) : carnetLot1(m.carnet, voyage);
     const destination = recente && Number.isInteger(m.destination) && m.destination >= 0 && m.destination < voyage.length
         ? m.destination : 0;
+    const lieux = listeConnue(lu.lieux, connus.lieux);
+    const niveau = typeof m.niveau === 'string' && m.niveau ? m.niveau : null;
     return {
-        missions: lireSuivi([3, 4, VERSION].includes(m.version) ? m.missions : null, voyage),
+        missions: lireSuivi(recente && m.version >= 3 ? m.missions : null, voyage),
+        dernierNiveau: m.version === VERSION ? niveau : lieux.length ? niveauAvant : null,
         carnet: {
-            lieux: listeConnue(lu.lieux, connus.lieux),
+            lieux,
             objets: listeConnue(lu.objets, connus.objets),
-            decouverts: m.version === VERSION ? lireDecouverts(lu.decouverts, voyage) : [],
+            decouverts: recente && m.version >= 5 ? lireDecouverts(lu.decouverts, voyage) : [],
         },
         destination,
         options: {
@@ -123,16 +136,17 @@ export function lireMemoire(memoire, voyage) {
 }
 
 /**
- * { carnet, destination, options, missions, voyage } → objet à écrire par api.memoire.ecrire(), sous TAILLE_MEMOIRE.
+ * { carnet, destination, options, missions, voyage, dernierNiveau } → objet à écrire par api.memoire.ecrire(), sous TAILLE_MEMOIRE.
  * `voyage` (#492) : pour les masques des lieux découverts (sans lui, aucun n'est écrit).
  */
-export function memoireAEcrire({ carnet, destination, options, missions, voyage = [] }) {
+export function memoireAEcrire({ carnet, destination, options, missions, voyage = [], dernierNiveau = null }) {
     return borner({
         version: VERSION,
         destination,
         carnet: { lieux: [...carnet.lieux], objets: [...carnet.objets], decouverts: masquesDecouverts(carnet.decouverts ?? [], voyage) },
         options: { ...options },
         missions: suiviAEcrire(missions ?? { reussies: [], enCours: null }),
+        niveau: dernierNiveau,
     }, TAILLE_MEMOIRE);
 }
 
@@ -165,9 +179,14 @@ export function ramassesDe(carnet, destination) {
     return carnet.objets.filter((id) => id.startsWith(prefixe)).map((id) => id.slice(prefixe.length));
 }
 
-/** Objets de `destination` : { faites (ramassés), total } (capsule des compteurs du HUD, #513). */
+/**
+ * Objets de `destination` : { faites (ramassés), total } (capsule des compteurs du HUD, #513). Ceux d'un autre niveau de
+ * difficulté, gardés dans le carnet, ne comptent pas (#574).
+ */
 export function objetsDe(carnet, destination) {
-    return { faites: ramassesDe(carnet, destination).length, total: destination.points.filter((p) => p.type === 'objet').length };
+    const ramasses = ramassesDe(carnet, destination);
+    const objets = destination.points.filter((p) => p.type === 'objet');
+    return { faites: objets.filter((p) => ramasses.includes(p.id)).length, total: objets.length };
 }
 
 /** Compte des objets d'une destination en texte : « 1/2 ». */

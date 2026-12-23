@@ -23,6 +23,9 @@ test.use({
 /** Scène 3D chargée et jouable : commandes de l'équipe affichées. */
 const enScene = (page) => page.getByRole('button', { name: 'Autour de moi' });
 
+/** Carte d'un niveau de difficulté sur l'écran de chargement (#574). */
+const carteNiveau = (page, nom) => page.getByRole('radio', { name: new RegExp(nom) });
+
 /** Écran de chargement de la destination : « Entrer » quand elle est prête. */
 async function entrer(joueur) {
     const debut = Date.now();
@@ -45,9 +48,10 @@ async function vusDansLaScene(a, b) {
 
 /**
  * A et B dans la même partie, scène 3D prête chez les deux. `etape` : options de lancerEtape() (autre parcours,
- * `?debug`…) ; `mesures` faux : les mesures de chargement ne vont pas au rapport (déjà prises par la première partie).
+ * `?debug`…) ; `mesures` faux : les mesures de chargement ne vont pas au rapport (déjà prises par la première partie) ;
+ * `niveau` (#574) : celui que l'hôte choisit sur l'écran de chargement, sinon celui coché d'avance.
  */
-async function ensemble(browser, testInfo, { etape = {}, mesures = true } = {}) {
+async function ensemble(browser, testInfo, { etape = {}, mesures = true, niveau = null } = {}) {
     const noter = (nom, valeur, options) => (mesures ? mesurer(testInfo, nom, valeur, options) : null);
     const joueurs = [];
     for (const pseudo of ['Alice', 'Bruno']) {
@@ -61,6 +65,7 @@ async function ensemble(browser, testInfo, { etape = {}, mesures = true } = {}) 
     await noter('entrée de B vue par A', await rejoindreParCode(b, code, a), { seuil: SEUILS.entree });
     await a.page.getByRole('button', { name: 'Lancer la partie' }).click();
     await noter('écart de départ (destination)', await ecart([a, b], (page) => page.getByRole('button', { name: 'Entrer' }), { timeout: 30_000 }), { seuil: SEUILS.depart });
+    if (niveau) await carteNiveau(a.page, niveau).check();
     for (const j of [a, b]) await noter(`scène 3D de ${j.pseudo} prête`, await entrer(j), { seuil: SEUILS.scene });
     return { a, b };
 }
@@ -110,6 +115,36 @@ test('#532 : B quitte le groupe par le menu ; il continue seul, et ne revient pa
     await expect(enScene(b.page)).toBeVisible(); // le voyage continue, seul
     await b.page.reload();
     await expect(b.page.getByRole('button', { name: /Créer une partie/ })).toBeVisible({ timeout: 30_000 });
+    expect([...a.erreurs, ...b.erreurs]).toEqual([]);
+    await fermer(a, b);
+});
+
+test('#574 : l\'hôte choisit le niveau, son coéquipier voit le choix en direct et n\'entre qu\'une fois le niveau figé', async ({ browser }) => {
+    const [a, b] = [await creerJoueur(browser, 'Alice'), await creerJoueur(browser, 'Bruno')];
+    for (const j of [a, b]) await lancerEtape(j, ETAPE, MARSEILLE);
+    await rejoindreParCode(b, await creerPartie(a), a);
+    await a.page.getByRole('button', { name: 'Lancer la partie' }).click();
+    // Décor chargé chez les deux : l'hôte peut entrer, pas son coéquipier
+    await expect(a.page.getByRole('button', { name: 'Entrer' })).toBeEnabled({ timeout: 30_000 });
+    await expect(b.page.getByText('En attente du choix de l’hôte')).toBeVisible({ timeout: 30_000 });
+    await expect(carteNiveau(b.page, 'Découverte')).toBeChecked();
+    await expect(carteNiveau(b.page, 'Explorateur')).toBeDisabled();
+    await carteNiveau(a.page, 'Explorateur').check();
+    await expect(carteNiveau(b.page, 'Explorateur')).toBeChecked({ timeout: 3_000 });
+    await expect(b.page.getByRole('button', { name: 'Entrer' })).toBeDisabled();
+    await entrer(a);
+    await expect(b.page.getByText('Niveau choisi par l’hôte : Explorateur')).toBeVisible({ timeout: 5_000 });
+    await entrer(b);
+    for (const j of [a, b]) expect(await j.page.evaluate(() => window.worldtrip.jeu.niveau), j.pseudo).toBe('explorateur');
+    // Rappelé dans le menu, sans rien pour en changer
+    await b.page.getByRole('button', { name: 'Menu' }).click();
+    const menu = b.page.getByRole('dialog');
+    await expect(menu.getByText('Niveau : Explorateur')).toBeVisible();
+    await expect(menu.getByRole('radio', { name: /Découverte|Explorateur/ })).toHaveCount(0);
+    await menu.getByRole('button', { name: 'Reprendre' }).click();
+    // Page rechargée : le niveau de la partie, sans choix
+    await b.page.reload();
+    await expect(b.page.getByText('Niveau choisi par l’hôte : Explorateur')).toBeVisible({ timeout: 30_000 });
     expect([...a.erreurs, ...b.erreurs]).toEqual([]);
     await fermer(a, b);
 });
@@ -233,7 +268,7 @@ test('ferry-boat à deux, #535 : B a le carnet ouvert quand l\'invitation arrive
 const LIGNE = { query: 'debug&scene=bordeaux', arret: { x: 5, z: 12, angle: 0.8 }, descente: { x: 367, z: 642 } };
 
 test('tramway à deux : A choisit l\'arrêt, B (téléphone) monte par le panneau du cocher, tous descendent à l\'arrêt de A', async ({ browser }, testInfo) => {
-    const { a, b } = await ensemble(browser, testInfo, { etape: LIGNE, mesures: false });
+    const { a, b } = await ensemble(browser, testInfo, { etape: LIGNE, mesures: false, niveau: 'Explorateur' }); // tous les arrêts
     await verifierTelephone(b);
     const capture = async (j, nom) => {
         if (process.env.RECETTE_DIR) await j.page.screenshot({ path: `${process.env.RECETTE_DIR}/worldtrip-tramway-${nom}.png` });

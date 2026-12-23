@@ -100,8 +100,11 @@ export function quartierFermeProche(quartiers, fermes, position) {
     return proche;
 }
 
-/** Texte de la bulle d'un quartier fermé. */
-export const texteFerme = (ferme) => `${ferme.nom} : s’ouvre après la mission « ${ferme.mission.titre} ».`;
+/** Texte de la bulle d'un quartier fermé par une mission, ou absent du niveau joué (quartiersHorsNiveau() de niveaux.js). */
+export function texteFerme(ferme) {
+    if (ferme.mission) return `${ferme.nom} : s’ouvre après la mission « ${ferme.mission.titre} ».`;
+    return ferme.niveau ? `Au niveau ${ferme.niveau}, le voyage continue par ici.` : 'Le voyage s’arrête ici.';
+}
 
 /**
  * Passages vers le quartier fermé `id` : là où son bord est franchissable depuis un endroit ouvert. On longe chaque

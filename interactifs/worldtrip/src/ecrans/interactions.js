@@ -306,7 +306,7 @@ export function pagesMonuments(monuments, voirSurLaCarte, fermer) {
                     m.saviez ? el('div', { class: 'wt-monument__saviez' }, el('strong', {}, 'Le saviez-vous ?'), el('p', {}, m.saviez)) : null,
                 ]
                 : [el('p', { class: 'nv-doux' }, `Approchez-vous de ce lieu (${m.lieuNom}${pages.some((x) => x.titre !== p.titre) ? `, ${p.titre}` : ''}) : sa page entrera dans votre carnet.`)]),
-            el('p', { class: 'wt-monument__medaille nv-petit' }, texteMedaille(faites, total)),
+            el('p', { class: 'wt-monument__medaille nv-petit' }, texteMedaille(faites, total, p.medaille)),
             voir ? el('button', { type: 'button', class: 'nv-bouton wt-monument__voir', onclick: () => { fermer(); voir(); } }, 'Voir sur la carte') : null,
         ].filter(Boolean));
     }
