@@ -24,6 +24,7 @@ Librairie JavaScript complète pour interagir avec les APIs Symfony de Navinum. 
 - [Authentification des joueurs](#authentification-des-joueurs)
 - [Niveaux de difficulté](#niveaux-de-difficulté)
 - [Mémoire du joueur](#mémoire-du-joueur)
+- [Écrans déjà vus](#écrans-déjà-vus)
 - [Ressources lourdes](#ressources-lourdes)
 - [Gamification](#gamification)
 - [Avatar du joueur](#avatar-du-joueur)
@@ -455,6 +456,7 @@ n'en est qu'un exemple) :
 | multijoueur | `api.multijoueur` | groupe, lobby, leader, démarrage synchronisé, scores en direct, gagnant, départs |
 | texte | `api.texte` | textes mis en forme écrits par le musée : affichage sûr, mots variables, images de la médiathèque (voir [Textes mis en forme](#textes-mis-en-forme)) |
 | difficultes | `api.difficultes` | niveaux de difficulté au choix du joueur : ceux que propose le musée, niveau par défaut (voir [Niveaux de difficulté](#niveaux-de-difficulté)) |
+| dejaVu | `api.dejaVu` | écrans et conseils montrés une seule fois à chaque joueur (voir [Écrans déjà vus](#écrans-déjà-vus)) |
 | voix | `api.voix` | messages vocaux d'une partie : bouton « parler », envoi, lecture à la suite |
 | temps réel | `api.tempsReel`, `api.horloge` | canaux privés, reprise après coupure, présence, horloge commune |
 | incidents | `api.incidents` | erreurs de la librairie (API, temps réel) remontées d'elles-mêmes au serveur, groupées et bornées ; `signaler()` pour une erreur du jeu (voir [Remontée des incidents](#remontée-des-incidents-546)) |
@@ -550,6 +552,7 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `Difficultes` | `NavinumAPI.Difficultes`, `api.difficultes` | niveaux de difficulté : `declaration()`, `proposes()`, `valide(id)` (voir [Niveaux de difficulté](#niveaux-de-difficulté)) |
 | `Editeur` | `NavinumAPI.Editeur`, `api.editeur` | éditeur dédié ouvert dans l'admin : `disponible()`, `lire()`, `proposer(config)`, `choisirMedia({ actuel })`, `valide(rappel)` (voir [Éditeur](#éditeur-dédié-dun-interactif)) |
 | `Memoire` | `api.memoire` | mémoire du joueur par interactif : `lire()`, `ecrire(etat)`, `effacer()` (voir [Mémoire](#mémoire-du-joueur)) |
+| `DejaVu` | `NavinumAPI.DejaVu`, `api.dejaVu` | écrans et conseils montrés une seule fois : `vu(cle)`, `marquer(...cles)`, `effacer()` (voir [Écrans déjà vus](#écrans-déjà-vus)) |
 | `Ressources` | `NavinumAPI.Ressources`, `api.ressources` | ressources lourdes hors build : `url(chemin)`, `liste()` (voir [Ressources lourdes](#ressources-lourdes)) |
 | `PleinEcran` | `NavinumAPI.PleinEcran`, `api.pleinEcran` | plein écran : `possible()`, `actif()`, `basculer()`, `onChange(callback)` ; orientation en plein écran : `verrouillerOrientation('landscape')`, `deverrouillerOrientation()` (Android ; `false` sans erreur ailleurs) |
 | `Portail` | `api.portail` | page d'accueil de musée, sans HTML : `catalogue()` (chaque étape porte son interactif : `libelle`, `image`, `synopsis`, `description`, `images`), `lancer(etapeId)`, `lancerInteractif(interactifId)`, `progression()`, `analysePortrait()` et `analyserPortrait(image, { consentement })` (avatar d'après une photo, #405) |
@@ -773,6 +776,31 @@ await api.memoire.effacer();                       // recommencer de zéro
 - Un **objet JSON de 4 Ko au plus** (sinon erreur `VALIDATION`) ; `ecrire()` remplace l'état en entier.
 - Navinum n'en lit pas le contenu ; il est exporté et effacé avec les données du joueur (RGPD).
 - Sans joueur connecté : `lire()` rend `null`, `ecrire()` n'enregistre rien et rend `null`.
+- Les appels passent l'un après l'autre, dans l'ordre (0.81.0).
+
+---
+
+## Écrans déjà vus
+
+> Depuis la version 0.81.0 (#579)
+
+Montrer un écran ou un conseil **une seule fois** à chaque joueur (tutoriel, bulle d'aide, nouveauté).
+
+```javascript
+if (!(await api.dejaVu.vu('aide:commandes'))) {     // après la configuration et la connexion du joueur
+    await montrerCommandes();
+    api.dejaVu.marquer('aide:commandes');           // plusieurs clés possibles ; inutile d'attendre
+}
+await api.dejaVu.effacer();                         // « Revoir l'aide »
+```
+
+- Gardé dans la mémoire du joueur sous la clé réservée `_dejaVu`, **à part** de l'état du jeu : `api.memoire.lire()` ne
+  la rend pas, `ecrire()` la garde, `api.memoire.effacer()` l'efface aussi.
+- Invité : retenu tant que dure sa session. Sans joueur ou sans Navinum : le temps de la page.
+- **Jamais bloquant** : rien ne rejette. Réseau en erreur, ou plus de 2 s d'attente : `vu()` rend `false`, l'écran se
+  montre. `marquer()` et `effacer()` rendent `false` si Navinum n'a rien enregistré ; repris à l'écriture suivante.
+- 1 Ko de clés au plus, pris sur les 4 Ko de la mémoire : au-delà, les plus anciennes sont oubliées. L'état du jeu
+  passe avant les clés vues.
 
 ---
 
@@ -2106,6 +2134,7 @@ navinum-api/
 │   │   ├── configuration/      # api.configuration ; Schema.js : défauts d'un configSchema
 │   │   ├── difficultes/        # api.difficultes : niveaux proposés au joueur
 │   │   ├── texte/              # api.texte : textes mis en forme de la configuration
+│   │   ├── dejaVu/             # api.dejaVu : écrans et conseils montrés une seule fois
 │   │   ├── lancement/          # contexte de api.launch() (Lancement), configuration à chaud
 │   │   ├── collections/        # collections paginées d'API Platform (Collections.toutesLesPages)
 │   │   └── tempsReel/          # api.tempsReel (canaux privés, présence), api.horloge ; Enveloppes.js

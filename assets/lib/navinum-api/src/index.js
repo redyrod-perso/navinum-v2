@@ -36,6 +36,7 @@ import { TexteMisEnForme } from './modules/texte/TexteMisEnForme.js';
 import { Lancement } from './modules/lancement/Lancement.js';
 import { Collections } from './modules/collections/Collections.js';
 import { Memoire } from './modules/memoire/Memoire.js';
+import { DejaVu } from './modules/dejaVu/DejaVu.js';
 import { Ressources } from './modules/ressources/Ressources.js';
 import { PleinEcran } from './modules/pleinEcran/PleinEcran.js';
 import { Editeur } from './modules/editeur/Editeur.js';
@@ -130,6 +131,8 @@ export class NavinumAPI {
         this.texte = new TexteMisEnForme(this);
         /** Mémoire du joueur pour cet interactif : petit état gardé par Navinum (voir {@link Memoire}). */
         this.memoire = new Memoire(this);
+        /** Écrans et conseils à montrer une seule fois au joueur (#579, voir {@link DejaVu}) : `await api.dejaVu.vu('aide')`. */
+        this.dejaVu = new DejaVu(this);
         /** Ressources lourdes de l'interactif, hors build (#485) : `api.ressources.url('modeles/x.glb')` (voir {@link Ressources}). */
         this.ressources = new Ressources(this);
         /** Plein écran de la page (voir {@link PleinEcran}) : bouton du bandeau et du portail. */
@@ -297,6 +300,8 @@ NavinumAPI.Configuration = Configuration;
 NavinumAPI.Difficultes = Difficultes;
 /** Textes mis en forme (#578) : `api.texte` ; la classe sert aux tests. */
 NavinumAPI.TexteMisEnForme = TexteMisEnForme;
+/** Écrans déjà vus (#579) : `api.dejaVu` ; la classe sert aux tests. */
+NavinumAPI.DejaVu = DejaVu;
 NavinumAPI.Voix = Voix;
 /** Remontée des incidents (#546) : `api.incidents` ; la classe sert aux tests. */
 NavinumAPI.Incidents = Incidents;
@@ -341,6 +346,7 @@ export {
     Lancement,
     Collections,
     Memoire,
+    DejaVu,
     Ressources,
     PleinEcran,
     Editeur,

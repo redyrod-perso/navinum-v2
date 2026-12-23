@@ -116,6 +116,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | `api.tempsReel.journal` | **Repères du journal temps réel** (#425) : ce qui s'est passé sur chaque appareil pendant une partie (le reste est noté seul) | `noter('manche.depart', { manche: 3 })`, voir ci-dessous |
 | `api.gamification` | Événements de jeu → XP et médailles (règles du manifeste) | `evenement(type, payload)`, `medailles()` |
 | **`api.memoire`** | **Retenir quelque chose d'une partie à l'autre** (niveau atteint, record personnel, options) | voir ci-dessous |
+| `api.dejaVu` | **Montrer une seule fois** un tutoriel, un conseil, une nouveauté (#579, 0.81.0) | `vu(cle)`, `marquer(...cles)`, `effacer()` ; voir [ci-dessous](#écrans-déjà-vus-apidejavu-0810-579) |
 | `api.theme` | Thème Navinum (facultatif) | `appliquer()`, `variables()` (dont `joueur1` à `joueur6` : couleurs des joueurs d'une partie, #332) |
 | `api.erreurs` | Messages d'erreur prêts à afficher | `decrire(err)` → `{ titre, message, action }` |
 | `api.incidents` | **Erreurs remontées au serveur** (#546, 0.76.0) : les erreurs de la librairie (API, temps réel) partent **sans rien faire** ; une erreur propre au jeu se signale | `signaler(err, { module, code })`, `ignorer(code)` ; voir ci-dessous |
@@ -1159,9 +1160,40 @@ await api.memoire.effacer();              // « Recommencer de zéro »
   - un joueur ne voit jamais la mémoire d'un autre.
 - **Ce que le jeu y met** : ce qu'il veut (Navinum n'en lit pas le contenu). Gardez-le petit : niveau, record, une
   ou deux options. Ni score de partie en cours (il ne survit pas à la page), ni donnée personnelle.
+- **Ordre** : les appels passent l'un après l'autre ; l'état envoyé est celui du moment de l'appel à `ecrire()`.
+- **Clé réservée** : `_dejaVu` (écrans déjà vus, section suivante). `lire()` ne la rend pas, `ecrire()` la garde,
+  `effacer()` l'efface aussi.
 - **RGPD** : la mémoire est dans l'export des données du joueur et effacée avec son compte.
 - **Exemple** : « Dévoilement » (#177) l'utilise pour reprendre au tableau du niveau perdu et afficher le record
   personnel.
+
+### Écrans déjà vus (`api.dejaVu`, 0.81.0, #579)
+
+Pour montrer un écran ou un conseil **une seule fois** à chaque joueur : tutoriel, bulle d'aide, nouveauté.
+
+```javascript
+await api.configuration.charger();
+await api.auth.exigerJoueur();
+if (!(await api.dejaVu.vu('aide:commandes'))) {
+    await montrerCommandes();                       // passé ou lu jusqu'au bout
+    api.dejaVu.marquer('aide:commandes');           // inutile d'attendre
+}
+await api.dejaVu.effacer();                         // « Revoir le tutoriel » : tout est à revoir
+```
+
+- **Clés** : des textes courts choisis par le jeu. Une clé par chose à montrer (`mission:<id de la destination>`) ;
+  changer la clé (`aide:commandes:2`) pour montrer de nouveau un écran refait.
+- **États** : `vu()` rend `true` ou `false`. `marquer()` et `effacer()` rendent `true` si c'est enregistré chez
+  Navinum, `false` si ce ne l'est que dans la page.
+- **Jamais bloquant** : rien ne rejette. Réseau en erreur ou réponse au-delà de 2 s : `vu()` rend `false`, l'écran se
+  montre, et les suivants n'attendent plus. Une clé marquée est vue aussitôt dans la page ; si l'envoi a échoué, elle
+  part avec l'écriture suivante.
+- **Joueur invité** : retenu tant que dure sa session. **Sans joueur** (mode autonome) : le temps de la page.
+- **Rien d'écrasé** : gardé dans la mémoire du joueur, à part de l'état du jeu ; plusieurs `marquer()` et
+  `api.memoire.ecrire()` rapprochés ne se perdent pas.
+- **Limites** : 1 Ko de clés (une trentaine), pris sur les 4 Ko de la mémoire ; au-delà, les plus anciennes sont
+  oubliées, et l'état du jeu passe avant. Le même joueur sur deux appareils à la fois : la dernière écriture l'emporte,
+  comme pour `api.memoire`.
 
 ### Éditeur du jeu dans l'admin (`api.editeur`, 0.69.0, #411)
 

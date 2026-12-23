@@ -107,6 +107,11 @@ api.memoire.lire()
 api.memoire.ecrire(etat)
 api.memoire.effacer()
 
+// Écrans et conseils montrés une seule fois (#579), gardés dans cette mémoire sous la clé réservée _dejaVu
+api.dejaVu.vu(cle)                   // false aussi si Navinum ne répond pas : l'écran se montre
+api.dejaVu.marquer(...cles) / effacer()
+// Seule api.memoire lit et écrit chez Navinum, un appel après l'autre : ne pas appeler api.visiteurs.ecrireMemoire()
+
 // Niveaux de difficulté au choix (#572, x-navinum.difficultes), après api.configuration.charger()
 api.difficultes.proposes()           // { niveaux, defaut, choix } : mêmes règles que App\Partie\Difficultes (à changer ensemble)
 api.difficultes.declaration() / valide(id)

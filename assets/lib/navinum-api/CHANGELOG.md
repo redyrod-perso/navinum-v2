@@ -7,6 +7,19 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.81.0] - 2026-12-23
+
+### Added
+- **Module `dejaVu`** (#579, `api.dejaVu`, `@navinum/api/deja-vu`) : montrer un écran ou un conseil une seule fois à
+  chaque joueur. `vu(cle)`, `marquer(...cles)`, `effacer()`. Gardé dans la mémoire du joueur, à part de l'état du jeu
+  (clé réservée `_dejaVu`, 1 Ko au plus) ; invité : tant que dure sa session ; sans joueur : le temps de la page.
+  Jamais bloquant : aucune méthode ne rejette, et `vu()` rend `false` si Navinum ne répond pas en 2 s.
+
+### Changed
+- `api.memoire` : les appels passent l'un après l'autre, dans l'ordre. `lire()` ne rend pas la clé réservée ;
+  `ecrire()` garde les écrans déjà vus (une lecture de plus par page si le jeu n'a pas appelé `lire()` avant) et envoie
+  l'état tel qu'il est au moment de l'appel ; `effacer()` oublie aussi les écrans déjà vus.
+
 ## [0.80.0] - 2026-12-23
 
 ### Added
