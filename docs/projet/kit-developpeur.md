@@ -1190,6 +1190,11 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   avec trois nombres dans l'état partagé (départ, fin, arrêt visé), et raccourcir le trajet ne le fait pas sauter. Posez-le
   sur le relief par ses deux essieux (altitude et pente), et vérifiez par un test que son gabarit ne touche rien sur les
   vrais terrains, dans les deux sens. À l'arrêt, c'est un obstacle ; en route, non.
+  Dessinez aussi son tracé et ses arrêts sur la carte, à partir des mêmes données (#556).
+- **Des lieux où poser le joueur** (#492, #556) : vérifiez chaque point d'arrivée par un test sur les vrais terrains, eau
+  comprise, et pas seulement sur l'image de la carte : un lieu « au bord du quai » tombe facilement dans le fleuve.
+- **Noms historiques** (#556) : à côté de chaque nom, gardez sa source, ou l'absence de source ; un test refuse un nom changé
+  sans source et une voie oubliée. La liste à faire valider se lit alors dans les données.
 - **Découpez une grande scène** en morceaux chargés à la demande (un modèle et un terrain par quartier) plutôt qu'un
   seul fichier : premier chargement plus court, et un morceau modifié ne change que son fichier publié. Montrez en
   détail le morceau du joueur et ses voisins, les autres en version allégée ; chargez une version en arrière-plan,

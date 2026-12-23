@@ -35,7 +35,9 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   bâtiment gardé, une autre parcelle ou l'eau est abandonnée.
 - `ajouter` : bâtiments dessinés un à un ({ id, emprise, hauteur, toit?, sources }).
 - `rues` : noms de 1880 des rues d'aujourd'hui (tracés de outils/ign/voies.json, BD TOPO) : { raison, sources,
-  provisoire, noms : [{ nom, aujourdhui (nom BAN, ou liste), zone?, provisoire?, raison? }] }. Seules les rues listées
+  provisoire, noms : [{ nom, aujourdhui (nom BAN, ou liste), zone?, provisoire?, raison?, sources? }], absentes? }.
+  `sources` d'un nom (#556) : là où il se lit ; absent, c'est le nom d'aujourd'hui, non vérifié. `absentes` :
+  [{ aujourdhui, raison, sources? }], voies laissées sans nom, pour mémoire. Seules les rues listées
   ont un nom en 1880 (une rue percée après 1880 n'en a pas) ; `zone` ne prend que les morceaux dont le milieu y est
   (la Canebière de 1880 s'arrête au cours Belsunce). Un morceau de rue qui passe sous une maison ajoutée (tissu,
   `ajouter`) disparaît. Résultat : `rues` de l'extrait retouché, [{ nom, aujourdhui, provisoire, lignes }], pour la
@@ -61,7 +63,7 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   la hauteur la plus basse où l'on marche (terrain.SOL_MIN) sur `recul` m (terrain.poser_cales()), puis ville.py le
   prolonge dans l'eau : `profil` : [{ large, altitude, couleur, pave? }], bandes de plus en plus au large, la dernière
   sous l'eau. Une rive sans cale garde son mur de quai vertical.
-- `rails` (#552) : [{ id, nom, raison, sources, provisoire?, trace, ecartement, voies?, entraxe? }] : rails posés au ras du
+- `rails` (#552) : [{ id, nom, raison, sources, provisoire?, trace, ecartement, voies?, entraxe?, ligne? }] : rails posés au ras du
   sol le long de `trace` ([[x, z], …]). `sols` : [{ id, raison, sources, zone, couleur }] : sol sans pavés (terre battue,
   prés). `arbres` : [{ id, raison, sources, de, a, pas, rangs, entre, quinconce? }] : `rangs` rangs parallèles à [de, a],
   décalés d'un demi-pas un rang sur deux si `quinconce`.

@@ -189,6 +189,36 @@ test('mémoire : lieux découverts gardés (masque par destination), relus, ceux
         SCENES.marseille.lieux.length);
 });
 
+test('plan d’une scène à contour (Python) : sombre dehors, pont par-dessus l’eau, échelle réglable, poteaux hors des rails', { skip: python ? false : 'python3 ou Pillow absents' }, () => {
+    const dossier = mkdtempSync(join(tmpdir(), 'carte-'));
+    try {
+        const script = `import json, sys
+sys.path.insert(0, sys.argv[1])
+import carte
+from PIL import Image
+donnees = {'contour': [[0, 0], [80, 0], [80, 100], [0, 100]], 'bassin': [[[30, 0], [50, 0], [50, 100], [30, 100]]], 'batiments': [],
+           'rues': [{'nom': 'A', 'lignes': [[[0, 80], [100, 80]]]}], 'sols': [{'zone': [[0, 0], [20, 0], [20, 20], [0, 20]], 'couleur': '#0a141e'}],
+           'ponts': [{'de': [25, 50], 'a': [55, 50], 'largeur': 10}]}
+f = sys.argv[2]
+taille = carte.dessiner(donnees, {'minX': 0, 'maxX': 100, 'minZ': 0, 'maxZ': 100}, f, 'PNG', echelle=1, halles=[])
+im = Image.open(f)
+rails = [{'trace': [[0, 0], [0, 100]]}]
+print(json.dumps({'taille': taille, 'pixels': [list(im.getpixel(p)) for p in ((90, 80), (10, 10), (40, 50), (40, 20), (10, 80))],
+                  'attendus': [list(c) for c in (carte.HORS, (10, 20, 30), carte.PONT, carte.MER, carte.RUE)],
+                  'poteaux': carte.hors_des_rails([{'x': x, 'z': 50, 'noms': []} for x in (0.5, -0.5, 0, 9)], rails),
+                  'visibles': [c['x'] for c in carte.visibles([{'x': x, 'z': z} for x, z in ((10, 50), (40, 50), (40, 20), (90, 50))], donnees)]}))`;
+        const ign = new URL('../outils/ign/', import.meta.url).pathname;
+        const r = JSON.parse(execFileSync('python3', ['-c', script, ign, join(dossier, 'plan.png')], { encoding: 'utf8' }));
+        assert.deepEqual(r.taille, [100, 100]);
+        assert.deepEqual(r.pixels, r.attendus);
+        assert.deepEqual(r.poteaux.map((p) => Math.abs(p.x)), [2.1, 2.1, 2.1, 9]);
+        assert.ok(r.poteaux[0].x > 0 && r.poteaux[1].x < 0, 'chacun reste de son côté');
+        assert.equal(r.visibles.length, 2, 'à terre et sur le pont, ni dans l’eau ni hors du contour');
+    } finally {
+        rmSync(dossier, { recursive: true, force: true });
+    }
+});
+
 /* ---- Marseille ---- */
 
 const MARSEILLE = SCENES.marseille;

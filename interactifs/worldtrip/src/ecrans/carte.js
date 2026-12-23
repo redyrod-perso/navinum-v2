@@ -17,7 +17,7 @@
 import { el } from '../affichage/dom.js';
 import { etatLocal } from '../etat.js';
 import {
-    TAILLE_NOM_LIEU, VUE_MINI, cadre as cadreDe, centreDe, glisser, nomsLisibles, pastilleDansCadre, rotationSurCarte,
+    TAILLE_NOM_LIEU, VUE_MINI, cadre as cadreDe, centreDe, glisser, lieuxANommer, nomsLisibles, pastilleDansCadre, rotationSurCarte,
     voyageRapidePermis, zoomer,
 } from '../logique/carte.js';
 import { texteDistance } from '../logique/proximite.js';
@@ -44,7 +44,7 @@ const cadenas = () => svg('g', { class: 'wt-carte__cadenas' },
 /** Repère d'un lieu de la carte (#529), centré sur l'origine, à l'échelle `k` (m par pixel). */
 function repereLieu(l, k) {
     const classe = `wt-carte__lieu wt-carte__lieu--${l.type}${l.decouvert ? '' : ' wt-carte__lieu--a-decouvrir'}`;
-    if (l.type === 'ferry') return svg('circle', { class: classe, cx: l.x, cy: l.z, r: 6 * k });
+    if (l.type === 'ferry' || l.type === 'arret') return svg('circle', { class: classe, cx: l.x, cy: l.z, r: (l.type === 'arret' ? 5 : 6) * k });
     if (l.type === 'repere') return svg('rect', { class: classe, x: l.x - 4.5 * k, y: l.z - 4.5 * k, width: 9 * k, height: 9 * k, transform: `rotate(45 ${l.x} ${l.z})` });
     return svg('rect', { class: classe, x: l.x - 6 * k, y: l.z - 6 * k, width: 12 * k, height: 12 * k, rx: 3 * k });
 }
@@ -52,11 +52,12 @@ function repereLieu(l, k) {
 /**
  * Dessin du plan : { svg, poser(etat, cadre, largeur) } ; `etat` = { joueur: { x, z, angle }, lieux (lieuxDeLaCarte()
  * avec `decouvert`), but ({ x, z } ou null), fermes: [{ nom, polygone }], coequipiers (pastillesCoequipiers()) } ;
- * `noms` : les noms des lieux sont écrits (carte agrandie : ceux qui ne se chevauchent pas, nomsLisibles()) ; `rond` :
+ * `noms` : les noms des lieux sont écrits (carte agrandie : ceux qui ne se chevauchent pas, nomsLisibles()) ; `ligne` : trait de la
+ * ligne (traitDeLigne(), #556), sous les repères ; `rond` :
  * mini-carte ronde, les coéquipiers hors du cadre sont ramenés sur le cercle ; `largeur` : celle du plan à l'écran (px), donnée par l'appelant
  * (pas de lecture de la mise en page à chaque image). `poser` ne reconstruit que ce qui a changé.
  */
-function dessinCarte(carte, url, { noms = false, rond = false } = {}) {
+function dessinCarte(carte, url, { noms = false, rond = false, ligne = [] } = {}) {
     const id = `wt-hachures-${++compteur}`;
     const motif = svg('pattern', { id, patternUnits: 'userSpaceOnUse', width: 10, height: 10, patternTransform: 'rotate(45)' },
         svg('rect', { width: 10, height: 10, class: 'wt-carte__hachure-fond' }),
@@ -70,6 +71,9 @@ function dessinCarte(carte, url, { noms = false, rond = false } = {}) {
         svg('defs', {}, motif),
         svg('rect', { class: 'wt-carte__fond', x: carte.minX - 5000, y: carte.minZ - 5000, width: carte.largeur + 10000, height: carte.hauteur + 10000 }),
         url ? svg('image', { href: url, x: carte.minX, y: carte.minZ, width: carte.largeur, height: carte.hauteur, preserveAspectRatio: 'none' }) : null,
+        ...(ligne.length > 1 ? ['bord', 'trait'].map((c) => svg('polyline', {
+            class: `wt-carte__ligne wt-carte__ligne--${c}`, points: ligne.map((p) => `${p.x.toFixed(1)},${p.z.toFixed(1)}`).join(' '),
+        })) : []),
         fermes, lieux, but, coequipiers, fleche);
     const cles = {};
     let etiquettes = [];
@@ -88,12 +92,12 @@ function dessinCarte(carte, url, { noms = false, rond = false } = {}) {
                 but.setAttribute('r', (8 * k).toFixed(2));
             }
             const kArrondi = k.toPrecision(2);
-            const cleLieux = `${kArrondi}|${etat.lieux.map((l) => `${l.id}${l.decouvert ? '+' : ''}`).join(',')}`;
+            const cleLieux = `${kArrondi}|${etat.fermes.length}|${etat.lieux.map((l) => `${l.id}${l.decouvert ? '+' : ''}`).join(',')}`;
             if (cleLieux !== cles.lieux) {
                 cles.lieux = cleLieux;
                 // Noms : lieux découverts d'abord, puis embarcadères et repères, lieux à découvrir en dernier
                 const rang = (l) => (l.decouvert ? 0 : 2) + (l.type === 'lieu' ? 0 : 1);
-                const ecrits = noms ? new Set(nomsLisibles([...etat.lieux].sort((a, b) => rang(a) - rang(b)), k)) : new Set();
+                const ecrits = noms ? new Set(nomsLisibles(lieuxANommer(etat.lieux, etat.fermes).sort((a, b) => rang(a) - rang(b)), k)) : new Set();
                 lieux.replaceChildren(...etat.lieux.map((l) => svg('g', {},
                     svg('title', {}, l.nom),
                     repereLieu(l, k),
@@ -158,11 +162,11 @@ function dessinCarte(carte, url, { noms = false, rond = false } = {}) {
 
 /**
  * Mini-carte du HUD : { noeud, poser(etat) } (`etat` : voir dessinCarte()). `actions` : { carte() } (ouvrir la carte
- * agrandie), { voyage() } (la même, liste « Voyage rapide » en tête, souris seulement).
+ * agrandie), { voyage() } (la même, liste « Voyage rapide » en tête, souris seulement) ; `ligne` : traitDeLigne().
  */
-export function miniCarte(carte, url, actions) {
+export function miniCarte(carte, url, actions, ligne = []) {
     // Ronde sur un écran tactile (styles.css) : les pastilles des coéquipiers lointains restent dans le cercle
-    const dessin = dessinCarte(carte, url, { rond: etatLocal.mobile });
+    const dessin = dessinCarte(carte, url, { rond: etatLocal.mobile, ligne });
     const vue = el('button', {
         type: 'button', class: 'wt-mini__vue', onclick: actions.carte, 'aria-keyshortcuts': 'M', 'aria-label': 'Carte (touche M)',
     }, dessin.svg, el('span', { class: 'wt-mini__nord', 'aria-hidden': 'true' }, 'N'), el('span', { class: 'wt-mini__legende', 'aria-hidden': 'true' }, 'Carte'));
@@ -213,13 +217,13 @@ function ligneVoyage(l, surVoyager) {
  * s'ouvre centré là plutôt que sur le joueur (page de monument du carnet).
  * À plusieurs (#529) : `equipe` = [{ nom, initiale, couleur, permis, raison }] (coéquipiers de la destination, un
  * bouton « Aller près de <nom> » chacun, désactivé avec sa raison) ; `surRejoindre(nom)` : choisi (panneau fermé) ;
- * `actualiser()` : état frais de la carte, relu chaque seconde (les pastilles suivent les coéquipiers).
+ * `ligne` : trait de la ligne (traitDeLigne(), #556) ; `actualiser()` : état frais de la carte, relu chaque seconde (les pastilles suivent les coéquipiers).
  */
 export function ouvrirCarte(carte, url, {
     etat, destinations, titre, tactile, surVoyager, surFermer, voyageDabord = false, centre = null,
-    equipe = [], surRejoindre = null, actualiser = null,
+    equipe = [], surRejoindre = null, actualiser = null, ligne = [],
 }) {
-    const dessin = dessinCarte(carte, url, { noms: true });
+    const dessin = dessinCarte(carte, url, { noms: true, ligne });
     let c = null;
     let choisi = null;
     let rejoint = null;

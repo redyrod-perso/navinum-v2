@@ -59,6 +59,7 @@ import {
 } from './logique/carnet.js';
 import {
     destinationsRapides, lieuxDeLaCarte, lieuxDecouverts, lireCarte, lireLieux, pastillesCoequipiers, plaquesProches,
+    traitDeLigne,
 } from './logique/carte.js';
 import { rejoindrePermis } from './logique/equipe.js';
 import {
@@ -594,7 +595,7 @@ function voirSurLaCarte() {
  * Carte, voyage rapide et plaques de rue (#492)
  * ---------------------------------------------------------------------------------------------------------- */
 
-/** Carte de `destination` : { carte, url, mini, lieux }, ou null (petite scène, ou image de la carte non publiée). */
+/** Carte de `destination` : { carte, url, mini, lieux, nommes, ligne (trait de sa ligne, #556) }, ou null (petite scène, ou image de la carte non publiée). */
 function preparerCarte(destination) {
     const carte = lireCarte(destination.scene);
     if (!carte) return null;
@@ -606,8 +607,11 @@ function preparerCarte(destination) {
         console.warn(`[${etatLocal.nom}] carte indisponible :`, e);
         return null;
     }
-    const mini = miniCarte(carte, url, { carte: () => voirLaCarte(), voyage: () => voirLaCarte({ voyageDabord: true }) });
-    return { carte, url, mini, lieux: lireLieux(destination.scene), nommes: lieuxDeLaCarte(destination.scene) };
+    // Arrêts et trait limités à la desserte du niveau, comme le véhicule (vehiculeIci())
+    const vehicule = lireVehicule(destination.scene, { niveau: etatLocal.niveau });
+    const ligne = traitDeLigne(vehicule);
+    const mini = miniCarte(carte, url, { carte: () => voirLaCarte(), voyage: () => voirLaCarte({ voyageDabord: true }) }, ligne);
+    return { carte, url, mini, lieux: lireLieux(destination.scene), nommes: lieuxDeLaCarte(destination.scene, vehicule), ligne };
 }
 
 /**
@@ -662,6 +666,7 @@ function voirLaCarte({ voyageDabord = false, centre = null } = {}) {
     const q = quartiersIci();
     ouvrirCarte(jeu.carte.carte, jeu.carte.url, {
         etat: etatDeLaCarte(),
+        ligne: jeu.carte.ligne,
         destinations: destinationsRapides({
             lieux: jeu.carte.lieux, quartiers: q.quartiers, fermes: q.fermes, decouverts: decouvertsDe(jeu.carnet, ici()), position: jeu.monde.etat,
         }),
