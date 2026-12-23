@@ -27,7 +27,7 @@ let PBRMaterial;
 const PORTEE_BATEAUX = 110;
 /** Bouffées de fumée par cheminée. */
 const BOUFFEES = 7;
-/** Bateaux du décor (noms des nœuds posés par outils/blender/marseille.py : `<quartier>-barque-…`, `-voilier-<taille>-…`). */
+/** Bateaux du décor (noms des nœuds posés par outils/blender/ville.py : `<quartier>-barque-…`, `-voilier-<taille>-…`). */
 const BATEAU = /^q\d+-(barque|voilier)-(\d+)/;
 /** Direction du vent (vers l'est-nord-est) : la fumée y dérive. */
 const VENT = { x: 0.8, z: -0.6 };
@@ -72,7 +72,7 @@ export function creerVie(scene, { plan, modeles, sol, lineaire, decors = [], bab
             };
             if (n.isWorldMatrixFrozen) n.unfreezeWorldMatrix();
             if (voilier) {
-                // Flamme en haut du grand mât (hauteur de coque() de outils/blender/marseille.py)
+                // Flamme en haut du grand mât (hauteur de coque() de outils/blender/ville.py)
                 const haut = 2.2 + (30 + 4 * Number(m[2])) * 0.75;
                 const p = pavillon.createInstance(`pavillon-${n.name}`);
                 p.parent = n;

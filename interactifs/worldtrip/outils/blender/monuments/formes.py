@@ -4,16 +4,16 @@ Formes des monuments faits à la main de « Marseille vers 1880 » (#490), parta
 Chaque script de monument (`<script>.py`, nommé par `script` dans la section `monuments` de outils/ign/1880.json)
 expose :
 
-- `TEXTURES` : { nom de matière : dessin(x, y) → (r, g, b) } ; marseille.py en fait des textures de 128 × 128 px
+- `TEXTURES` : { nom de matière : dessin(x, y) → (r, g, b) } ; ville.py en fait des textures de 128 × 128 px
   (domaine public, dessinées ici), multipliées par la couleur des sommets, comme les façades ;
-- `construire(a)` : dessine le monument avec l'atelier `a` de marseille.py : `a.monument` (entrée de l'extrait
+- `construire(a)` : dessine le monument avec l'atelier `a` de ville.py : `a.monument` (entrée de l'extrait
   retouché : `pieces`, `murs`), `a.detail` (faux : version allégée, sans texture ni petits détails), `a.sol(x, z)`,
   `a.rgb('#rrggbb')`, `a.ajouter(matiere, couleur, sommets, faces, uvs)`. Monument « lointain » (hors de la zone :
   pas de sol, `a.monument['lointain']` donne { x, z, sol }) : la matière « or » est émissive (statue qui brille).
 
 Coordonnées du jeu (m, x vers l'est, y vers le haut, z vers le sud). Une face (p0, q0, q1, p1) d'un mur de p à q
 regarde vers (-dz, dx) ; un polygone horizontal d'aire signée négative (somme de x0·z1 − x1·z0) regarde vers le haut :
-mêmes conventions que les bâtiments de marseille.py. Python pur (pas de bpy) : testable sans Blender.
+mêmes conventions que les bâtiments de ville.py. Python pur (pas de bpy) : testable sans Blender.
 """
 import math
 

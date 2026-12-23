@@ -1580,6 +1580,11 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   l'altitude du relief pour la caméra (`obstaclesPourCamera()`), qui ne les traverse plus ; étals des halles écrits avec
   un haut absolu dans le terrain Q1 (`outils/ign/terrain.py`, à publier au déploiement). Manifeste 0.41.2. **Socle :
   rien.**
+- **Lot 8, partie 1/8 (#551) : Bordeaux vers 1880, chaîne IGN** : la chaîne de Marseille devient commune aux villes
+  (`outils/ign/villes.py`, `outils/blender/ville.py`, un lanceur par ville) ; cinq quartiers, quais hauts sur la Garonne,
+  pont de pierre praticable, ressources hors Git du même ordre de poids que Marseille. Scène **en préparation**
+  (`enPreparation` du plan) : ouverte par `?scene=bordeaux`, absente du schéma, donc de l'admin. Rien dans le moteur du
+  jeu, le socle ni la librairie. Détail et mesures : `interactifs/worldtrip/README.md`, « Lot 8 ».
 
 ### Poids et premier écran sur téléphone (#450)
 

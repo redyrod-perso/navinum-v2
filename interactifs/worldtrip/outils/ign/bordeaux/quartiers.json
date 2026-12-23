@@ -1,0 +1,36 @@
+{
+  "description": "Quartiers de la grande scène « Bordeaux vers 1880 » (#551), en coordonnées du jeu (m, x vers l'est, z vers le sud, origine sur le quai devant la place de la Bourse). « contour » : ce qui est construit et où l'on marche (les bâtiments dont le centre est dehors sont ôtés, une bande invisible arrête le personnage sur son bord). Chaque élément du décor va au quartier dont le « polygone » contient son centre ; ces polygones débordent largement du contour et se partagent la Garonne en son milieu. « eau » : plan d'eau du quartier, sous les quais et au-delà de la zone. Saint-André (cathédrale et tour Pey-Berland) est un quartier à part : ajouté à Saint-Michel, il en ferait un quartier plus lourd que tous les autres. Lu par outils/ign/terrain.py, outils/ign/extraire.py et outils/blender/ville.py.",
+  "contour": [[-400, -1210], [60, -1260], [120, -1300], [960, -1300], [760, -1080], [530, -850], [430, -600], [560, -400], [720, -260], [960, -180], [1060, 0], [1080, 300], [1120, 440], [1300, 700], [1300, 1290], [1080, 1290], [780, 1070], [640, 1060], [420, 1100], [350, 1240], [290, 1330], [40, 1240], [40, 1160], [-60, 1050], [-170, 740], [-290, 740], [-290, 540], [-760, 540], [-760, 240], [-560, 240], [-560, -250], [-540, -540], [-471, -676], [-489, -858]],
+  "quartiers": [
+    {
+      "id": "q1",
+      "nom": "Le cœur du port",
+      "polygone": [[-900, -640], [140, -640], [120, -450], [280, 0], [470, 300], [200, 375], [138, 378], [-290, 405], [-290, 240], [-900, 240]],
+      "eau": [[-130, -640], [140, -640], [120, -450], [280, 0], [470, 300], [200, 375], [110, 378], [0, 50], [-130, -300]]
+    },
+    {
+      "id": "q2",
+      "nom": "Les Chartrons",
+      "polygone": [[-900, -1800], [650, -1800], [450, -1350], [320, -1100], [140, -640], [-900, -640]],
+      "eau": [[60, -1800], [650, -1800], [450, -1350], [320, -1100], [140, -640], [-130, -640], [0, -1100], [60, -1350]]
+    },
+    {
+      "id": "q3",
+      "nom": "Saint-Michel et le pont",
+      "polygone": [[-290, 405], [138, 378], [200, 375], [470, 300], [640, 470], [960, 800], [1700, 1400], [1700, 1800], [-290, 1800]],
+      "eau": [[110, 378], [200, 375], [470, 300], [640, 470], [960, 800], [1700, 1400], [1700, 1800], [1300, 1800], [560, 900], [200, 480]]
+    },
+    {
+      "id": "q4",
+      "nom": "La Bastide",
+      "polygone": [[650, -1800], [1700, -1800], [1700, 1400], [960, 800], [640, 470], [470, 300], [280, 0], [120, -450], [140, -640], [320, -1100], [450, -1350]],
+      "eau": [[650, -1800], [1500, -1800], [900, -1250], [650, -1050], [420, -760], [390, -450], [600, 0], [860, 300], [1020, 470], [1360, 800], [1700, 1050], [1700, 1400], [960, 800], [640, 470], [470, 300], [280, 0], [120, -450], [140, -640], [320, -1100], [450, -1350]]
+    },
+    {
+      "id": "q5",
+      "nom": "Saint-André",
+      "polygone": [[-900, 240], [-290, 240], [-290, 405], [-290, 900], [-900, 900]],
+      "eau": []
+    }
+  ]
+}

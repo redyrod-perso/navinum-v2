@@ -12,7 +12,7 @@
  * brume ; `effets` : eau qui scintille ; `recul` : recul maximal de la caméra (m, #521 ; vue de dessus #525), plus court
  * dans les crans légers (moins de décor à dessiner autour du personnage) ; `ciel` : ciel peint et lumière
  * d'environnement (#520, src/scene/ciel.js), actifs dans tous les crans (ils ne coûtent presque rien : un appel de
- * dessin, 0,5 Mo de textures). L'occlusion ambiante, cuite dans les modèles (outils/blender/marseille.py), vaut aussi
+ * dessin, 0,5 Mo de textures). L'occlusion ambiante, cuite dans les modèles (outils/blender/ville.py), vaut aussi
  * pour tous les crans.
  *
  * Partie 2 de #520 (src/scene/rendu.js) : `ombres` = ombres portées en temps réel du joueur, des PNJ et des objets

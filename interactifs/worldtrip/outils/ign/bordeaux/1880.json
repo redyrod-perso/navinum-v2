@@ -1,0 +1,22 @@
+{
+  "description": "Retouches de « Bordeaux vers 1880 » : seule source des écarts à l'IGN d'aujourd'hui (format : outils/ign/retouches.py). Première version (#551) : le pont de pierre, praticable, d'après ses dimensions connues ; les bâtiments et les quais sont encore ceux d'aujourd'hui (reconstitution : #552, monuments : #553 et #554).",
+  "sources": {
+    "ign": {"titre": "BD TOPO et RGE ALTI", "auteur": "IGN", "date": "2026", "lien": "https://geoservices.ign.fr/", "licence": "Licence Ouverte Etalab 2.0"},
+    "pont-de-pierre": {"titre": "Pont de pierre (Bordeaux)", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#549)", "lien": "https://fr.wikipedia.org/wiki/Pont_de_pierre_(Bordeaux)", "licence": "CC BY-SA 4.0 (faits seulement)"}
+  },
+  "retirer": [],
+  "ponts": [
+    {
+      "id": "pont-de-pierre",
+      "nom": "Le pont de pierre",
+      "raison": "Pont de 1822, 17 arches ; 14,6 m de large en 1880 (élargi à 19 m en 1954). Axe et altitudes du tablier : BD TOPO, moins le niveau de la Garonne. Dessin provisoire, remplacé par le monument fait à la main (#553).",
+      "sources": ["ign", "pont-de-pierre"],
+      "provisoire": true,
+      "de": [321.1, 509.4],
+      "a": [694.0, 164.4],
+      "largeur": 14.6,
+      "arches": 17,
+      "profil": [[0, 7.2], [20, 8.9], [77, 10.0], [150, 10.6], [240, 11.4], [330, 11.2], [427, 10.3], [490, 9.0], [508, 8.0]]
+    }
+  ]
+}

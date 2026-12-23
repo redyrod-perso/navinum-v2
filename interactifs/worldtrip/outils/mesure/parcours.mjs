@@ -3,7 +3,7 @@
  *
  * Lance un Chrome sans tête sur la vraie carte graphique et le pilote par le protocole DevTools, sur un tube
  * (`--remote-debugging-pipe` : ni réseau ni dépendance ; Chrome est toujours refermé à la fin), sur la grande scène
- * « Marseille vers 1880 » avec `?scene=marseille&debug&perf=1` : quai des Belges en marchant, Canebière en courant,
+ * « Marseille vers 1880 » (ou `--scene bordeaux`, #551) avec `?scene=<scène>&debug&perf=1` : quai des Belges en marchant, Canebière en courant,
  * halles de Noailles en marchant, traversée du ferry, puis recul de la caméra au maximum au quai des Belges. Un
  * premier passage, non mesuré, charge d'abord le détail de tous les quartiers : chaque mesure trouve le même décor.
  * Puis, pour chaque étape : quartier chargé, 8 s de mesure (outil `?perf=1`, src/scene/perf.js) et deux captures (vue
@@ -35,6 +35,8 @@ const { values: o } = parseArgs({
         qualite: { type: 'string', default: '' },
         mesure: { type: 'string', default: '8' },
         ambiance: { type: 'string', default: '' },
+        scene: { type: 'string', default: 'marseille' }, // grande scène mesurée (une clé de PARCOURS)
+        angle: { type: 'string', default: 'vulkan' }, // « gl » si Chrome dit « WebGL not supported » avec Vulkan (#551)
         etapes: { type: 'string', default: '' }, // essais : quelques étapes seulement (noms séparés par des virgules)
     },
 });
@@ -44,7 +46,8 @@ mkdirSync(o.sortie, { recursive: true });
 const profil = mkdtempSync(path.join(tmpdir(), 'mesure-worldtrip-'));
 const chrome = spawn(o.chrome, [
     '--headless=new', '--remote-debugging-pipe', `--user-data-dir=${profil}`, '--no-first-run',
-    '--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan', 'about:blank',
+    '--ignore-gpu-blocklist', '--enable-gpu', `--use-angle=${o.angle}`,
+    ...(o.angle === 'vulkan' ? ['--enable-features=Vulkan'] : []), 'about:blank',
 ], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
 const ferme = new Promise((r) => chrome.on('exit', r));
 /** Referme Chrome (proprement, sinon de force), efface son profil, puis quitte avec `code`. */
@@ -62,12 +65,14 @@ process.on('uncaughtException', (e) => {
 });
 let id = 0;
 const attente = new Map();
+let sansWebgl = false;
 let tampon = '';
 chrome.stdio[4].on('data', (morceau) => {
     tampon += morceau.toString();
     for (let fin = tampon.indexOf('\0'); fin >= 0; fin = tampon.indexOf('\0')) {
         const m = JSON.parse(tampon.slice(0, fin));
         tampon = tampon.slice(fin + 1);
+        if (m.method === 'Runtime.consoleAPICalled' && JSON.stringify(m.params.args).includes('WebGL not supported')) sansWebgl = true;
         if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') console.error('console', m.params.args.map((a) => a.value ?? a.description).join(' ').slice(0, 400));
         if (m.method === 'Runtime.exceptionThrown') console.error('exception', JSON.stringify(m.params.exceptionDetails).slice(0, 400));
         if (m.id && attente.has(m.id)) { attente.get(m.id)(m); attente.delete(m.id); }
@@ -97,11 +102,11 @@ await envoyer('Runtime.enable');
 await envoyer('Emulation.setDeviceMetricsOverride', { width: +o.largeur, height: +o.hauteur, deviceScaleFactor: +o.densite, mobile: o.mobile });
 await envoyer('Emulation.setTouchEmulationEnabled', { enabled: o.mobile, maxTouchPoints: o.mobile ? 5 : 0 });
 await envoyer('Emulation.setEmulatedMedia', { features: [{ name: 'pointer', value: o.mobile ? 'coarse' : 'fine' }] });
-const parametres = `scene=marseille&debug&perf=1${o.qualite ? `&qualite=${o.qualite}` : ''}${o.ambiance ? `&ambiance=${o.ambiance}` : ''}`;
+const parametres = `scene=${o.scene}&debug&perf=1${o.qualite ? `&qualite=${o.qualite}` : ''}${o.ambiance ? `&ambiance=${o.ambiance}` : ''}`;
 await envoyer('Page.navigate', { url: `${o.url}?${parametres}` });
 
 // « Entrer » (accueil), puis encore « Entrer » une fois le décor chargé : on clique tant que le jeu n'a pas démarré
-for (let i = 0; i < 240 && !(await evaluer('!!window.worldtrip?.jeu?.monde?.perf')); i += 1) {
+for (let i = 0; i < 240 && !sansWebgl && !(await evaluer('!!window.worldtrip?.jeu?.monde?.perf')); i += 1) {
     await evaluer(`[...document.querySelectorAll('button')].find(b=>b.textContent==='Entrer' && b.offsetParent && !b.disabled)?.click()`);
     await dormir(1000);
 }
@@ -122,13 +127,29 @@ const avancer = (allure) => evaluer(`(() => {
 })()`);
 const camera = (reglage) => evaluer(`(Object.assign(window.worldtrip.camera.etat(), ${JSON.stringify(reglage)}), 1)`);
 
-const ETAPES = [
+/** Étapes par grande scène ; « ferry » (route du plan) et « recul » (caméra au plus loin) à part ; `lacet` : vers
+ * où regarde la caméra (0 : sud, π/2 : est). */
+const PARCOURS = { marseille: [
     { nom: 'quai-des-belges', lieu: { x: 6, z: 0, angle: -1.5708 }, allure: 'marche' },
     { nom: 'canebiere', lieu: { x: 91, z: -56, angle: 1.0 }, allure: 'course' },
     { nom: 'halles-de-noailles', lieu: { x: 301, z: -156, angle: 1.0 }, allure: 'marche' },
     { nom: 'ferry', ferry: true },
     { nom: 'recul-maximal', lieu: { x: 6, z: 0, angle: -1.5708 }, recul: true },
-];
+], bordeaux: [
+    { nom: 'quai-de-la-bourse', lieu: { x: 30, z: 0, angle: -1.5708 }, lacet: -1.5708, allure: 'marche' },
+    { nom: 'quinconces', lieu: { x: -380, z: -420, angle: 1.5708 }, lacet: 1.5708, allure: 'course' },
+    { nom: 'chartrons', lieu: { x: -20, z: -900, angle: 2.9 }, lacet: 2.9, allure: 'marche' },
+    { nom: 'pont-de-pierre', lieu: { x: 350, z: 482.6, angle: 2.317 }, lacet: 2.317, allure: 'course' },
+    { nom: 'saint-michel', lieu: { x: 180, z: 560, angle: 0.75 }, lacet: 0.75, allure: 'marche' },
+    { nom: 'saint-andre', lieu: { x: -500, z: 440, angle: -1.6 }, lacet: -1.6, allure: 'marche' },
+    { nom: 'la-bastide', lieu: { x: 740, z: 170, angle: -1.7 }, lacet: -1.7, allure: 'marche' },
+    { nom: 'recul-maximal', lieu: { x: 30, z: 0, angle: -1.5708 }, lacet: -1.5708, recul: true },
+] };
+const ETAPES = PARCOURS[o.scene];
+if (!ETAPES) {
+    console.error(`scène sans parcours : ${o.scene} (connues : ${Object.keys(PARCOURS).join(', ')})`);
+    await terminer(1);
+}
 /** Attend la fin du chargement d'un quartier (écran de chargement du quartier fermé), 60 s au plus. */
 const quartierCharge = async () => {
     for (let i = 0; i < 120 && (await evaluer(`!!${jeu}.quartierAttendu`)); i += 1) await dormir(500);
@@ -148,7 +169,7 @@ for (const e of ETAPES.filter((x) => !o.etapes || o.etapes.split(',').includes(x
     if (e.ferry) {
         await evaluer(`(async () => {
             const f = await import('/src/logique/ferry.js');
-            const plan = (await import('/src/scenes/marseille/plan.json')).default;
+            const plan = (await import('/src/scenes/${o.scene}/plan.json')).default;
             const ferry = f.lireFerry(plan);
             ${jeu}.monde.teleporter(ferry.embarcaderes[0].arrivee);
             await new Promise((r) => setTimeout(r, 4000));
@@ -161,7 +182,7 @@ for (const e of ETAPES.filter((x) => !o.etapes || o.etapes.split(',').includes(x
     } else {
         await evaluer(`(${jeu}.monde.passerTraversee(), 1)`); // descendu du ferry de l'étape précédente
         await evaluer(`(${jeu}.monde.teleporter(${JSON.stringify(e.lieu)}), 1)`);
-        await camera({ lacet: 0, tangage: 0.3, distance: e.recul ? 99 : 8 });
+        await camera({ lacet: e.lacet ?? 0, tangage: 0.3, distance: e.recul ? 99 : 8 });
         await dormir(1000);
         await quartierCharge();
         await dormir(3000);

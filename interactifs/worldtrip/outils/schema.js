@@ -26,7 +26,8 @@ const dossier = new URL('src/scenes/', racine);
 const ordre = ['marseille', 'marche', 'village'];
 const ids = readdirSync(dossier, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)
     .sort((a, b) => (ordre.indexOf(a) + 1 || 99) - (ordre.indexOf(b) + 1 || 99) || a.localeCompare(b));
-const plans = ids.map((id) => JSON.parse(readFileSync(new URL(`${id}/plan.json`, dossier))));
+// Une scène en préparation (#551) n'est pas proposée dans l'admin : seulement `?scene=<id>`, pour les essais
+const plans = ids.map((id) => JSON.parse(readFileSync(new URL(`${id}/plan.json`, dossier)))).filter((p) => !p.enPreparation);
 
 const chaine = (title, min, max, extra = {}) => ({ title, type: 'string', ...(min ? { minLength: min } : {}), maxLength: max, ...extra });
 const choixParmi = (title, valeurs, libelles, extra = {}) => ({
