@@ -1602,7 +1602,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Lot 8, partie 1/8 (#551) : Bordeaux vers 1880, chaîne IGN** : la chaîne de Marseille devient commune aux villes
   (`outils/ign/villes.py`, `outils/blender/ville.py`, un lanceur par ville) ; cinq quartiers, quais hauts sur la Garonne,
   pont de pierre praticable, ressources hors Git du même ordre de poids que Marseille. Scène **en préparation**
-  (`enPreparation` du plan) : ouverte par `?scene=bordeaux`, absente du schéma, donc de l'admin. Rien dans le moteur du
+  (`enPreparation` du plan) jusqu'à #557 : ouverte par `?scene=bordeaux`, absente du schéma, donc de l'admin. Rien dans le moteur du
   jeu, le socle ni la librairie. Détail et mesures : `interactifs/worldtrip/README.md`, « Lot 8 ».
 - **Lot 8, partie 2/8 (#552) : Bordeaux, reconstitution de 1880** : quai vertical de 906 m entre deux cales, berges en
   pente, rive des Queyries d'alors, navires à quai, grues et marchandises, rails du tramway, passerelle de 1860, fontaine
@@ -1634,8 +1634,13 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   (`rues` de `outils/ign/bordeaux/1880.json`), à valider. Manifeste 0.46.0. **Socle : rien.**
 - **Lot 8, partie 7/8, 1/2 (#557) : Bordeaux, la ville et le carnet** : marché des Capucins en plein air (halle de 1881 pas encore
   bâtie), neuf pages de monuments dont quatre en Découverte, une médaille par niveau dans le plan, douze emplacements de plus,
-  cinq formes d'objets (`billet`, `baril`, `plan`, `fagot`, `barrique`). En Découverte, seul le cœur du port se visite. La scène
-  reste `enPreparation` jusqu'aux missions (2/2). Manifeste 0.54.0. **Socle : rien.**
+  cinq formes d'objets (`billet`, `baril`, `plan`, `fagot`, `barrique`). En Découverte, seul le cœur du port se visite. Manifeste
+  0.54.0. **Socle : rien.**
+- **Lot 8, partie 7/8, 2/2 (#557) : Bordeaux, les missions** : parcours `bordeaux-1880` du jeu de données (7 personnages, 6 objets,
+  4 missions en Explorateur, 2 en Découverte), scène proposée dans l'admin. **Un événement de monuments par ville**, nommé par
+  `evenementMonuments` du plan : `monuments.decouverts` (Marseille, inchangé) et `monuments.decouverts.bordeaux`, envoyé quand la
+  ville est complète, sans attendre le reste du voyage ; médailles « Premiers pas à Bordeaux » et « Bordeaux 1880 ». Tests :
+  `JeuWorldTripBordeauxMissionsTest`, `JeuWorldTripGamificationTest`, `tests/monuments.test.js`. Manifeste 0.55.0. **Socle : rien.**
 - **Lot 8, partie 8/8 (#558) : vie de la ville de Bordeaux** : passants en costume de 1880, fiacres, charrettes, gabares et
   voiliers en circuit, navires à quai qui tanguent, et le tramway qui circule avec ses voyageurs quand aucun joueur n'est à
   bord (il attend celui qui est à l'arrêt). Section `vie` du plan (`ecart`, `circuits`, `amarres`), `voyageurs` et `pause` de
