@@ -36,9 +36,15 @@ export class DejaVu {
     /** @param {NavinumAPI} api */
     constructor(api) {
         this.api = api;
-        /** @private Ce que la page sait, par joueur et interactif. */
+        /**
+         * Ce que la page sait, par joueur et interactif.
+         * @private
+         */
         this.pages = new Map();
-        /** @private Numéro de la dernière remise à zéro. */
+        /**
+         * Numéro de la dernière remise à zéro.
+         * @private
+         */
         this.remises = 0;
     }
 
@@ -91,13 +97,19 @@ export class DejaVu {
         return Boolean(cible) && !page.remise;
     }
 
-    /** @private Écrit ce qui attend ; une erreur ne remonte pas (déjà signalée par `api.incidents`). */
+    /**
+     * Écrit ce qui attend ; une erreur ne remonte pas (déjà signalée par `api.incidents`).
+     * @private
+     */
     async enregistrer(cible) {
         if (!cible) return;
         try { await this.api.memoire.enregistrerVus(cible); } catch (e) { /* repris à l'écriture suivante */ }
     }
 
-    /** @private Première lecture, bornée dans le temps ; une réponse tardive sert aux écrans suivants. */
+    /**
+     * Première lecture, bornée dans le temps ; une réponse tardive sert aux écrans suivants.
+     * @private
+     */
     async lirePourPage() {
         let minuteur;
         await Promise.race([
@@ -121,19 +133,28 @@ export class DejaVu {
         return this.pages.get(nom);
     }
 
-    /** @private Sait-on ce que Navinum garde (ou faut-il de toute façon l'effacer) ? */
+    /**
+     * Sait-on ce que Navinum garde (ou faut-il de toute façon l'effacer) ?
+     * @private
+     */
     connu(cible) {
         const page = this.page(cible);
         return page.gardees !== null || page.remise > 0;
     }
 
-    /** @private Reste-t-il quelque chose à écrire ? */
+    /**
+     * Reste-t-il quelque chose à écrire ?
+     * @private
+     */
     enAttente(cible) {
         const page = this.page(cible);
         return page.remise > 0 || page.attente.size > 0;
     }
 
-    /** @private Oublie tout dans la page, et demande de l'oublier chez Navinum. */
+    /**
+     * Oublie tout dans la page, et demande de l'oublier chez Navinum.
+     * @private
+     */
     vider(cible) {
         const page = this.page(cible);
         page.vus.clear();

@@ -27,7 +27,10 @@ export class Memoire {
     /** @param {NavinumAPI} api */
     constructor(api) {
         this.api = api;
-        /** @private Dernier appel en cours : le suivant l'attend. */
+        /**
+         * Dernier appel en cours : le suivant l'attend.
+         * @private
+         */
         this.file = Promise.resolve();
     }
 
@@ -105,7 +108,10 @@ export class Memoire {
         });
     }
 
-    /** @private Exécute les appels l'un après l'autre ; l'échec de l'un n'arrête pas les suivants. */
+    /**
+     * Exécute les appels l'un après l'autre ; l'échec de l'un n'arrête pas les suivants.
+     * @private
+     */
     enfiler(appel) {
         const resultat = this.file.then(appel);
         this.file = resultat.catch(() => {});
