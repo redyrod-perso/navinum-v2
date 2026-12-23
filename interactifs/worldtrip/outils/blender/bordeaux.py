@@ -359,6 +359,8 @@ def etal_leger(geo, toile):
         pc.boite(0, 1.02, z, 1.2, 0.16, 0.52, rgb(couleur), haut_x=0.7)
     s = [(-0.95, 2.0, -1.6), (0.95, 2.3, -1.6), (0.95, 2.3, 1.6), (-0.95, 2.0, 1.6)]
     pc.ajouter(rgb(toile), s, [(0, 1, 2, 3)])
+    for x, y in ((0.95, 2.3), (-0.95, 2.0)):  # rabats : sans eux, la toile se voit par la tranche depuis l'allée
+        pc.ajouter(rgb(toile), [(x, y, -1.6), (x, y, 1.6), (x, y - 0.3, 1.6), (x, y - 0.3, -1.6)], [(0, 1, 2, 3)])
 
 
 def marche_des_capucins(lots, obstacles):
