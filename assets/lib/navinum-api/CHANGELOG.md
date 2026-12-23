@@ -43,10 +43,10 @@ Suite du Sprint 22 : une seule version pour les tickets du lot (fusionnés dans 
 ### Fixed
 - Partie en cours sans épreuve : `etat.leader` suit le serveur quand l'hôte s'en va (le joueur qui prend le relais
   recevait `NON_LEADER` de la librairie).
-- **Résultat d'épreuve envoyé deux fois** (#563) : dans une partie qui enchaîne ses épreuves, le serveur ne compte
-  qu'une fois le même résultat (même joueur, même partie, même épreuve terminée, même événement de `scoreSession`) et
-  rend au second envoi la réponse du premier, avec le même identifiant `resultat`. `api.gamification.evenement()` rend
-  ces gains à chaque appel, mais ne les cumule (`bilan()`) et ne les annonce (`onGains()`) qu'une fois.
+- **Résultat d'épreuve envoyé deux fois** (#563, étendu à toutes les parties par #577) : le serveur ne compte qu'une
+  fois le même résultat (même joueur, même partie, même épreuve terminée, même événement de `scoreSession`) et rend au
+  second envoi la réponse du premier, avec le même identifiant `resultat`. `api.gamification.evenement()` rend ces gains
+  à chaque appel, mais ne les cumule (`bilan()`) et ne les annonce (`onGains()`) qu'une fois.
 
 ## [0.77.0] - 2026-12-22
 

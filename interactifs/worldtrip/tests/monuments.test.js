@@ -184,8 +184,11 @@ test('manifeste : un événement par ville, une médaille unique par ville et pa
             assert.match(condition, new RegExp(`\\b${lireMonuments(planDuNiveau(ville, id)).length} monuments`));
         }
     }
-    // Le détail des niveaux (écran de choix) ne cite encore que celle de Marseille
-    for (const { id, details } of niveaux) assert.ok(details.includes(`Médaille : ${medailleDuPlan(planDuNiveau(SCENES.marseille, id))}`), id);
+    // Le détail des niveaux (écran de choix), commun à toutes les villes, cite la médaille de chacune
+    for (const { id, details } of niveaux) {
+        const ligne = details.find((d) => d.startsWith('Médaille : '));
+        for (const ville of villes) assert.ok(ligne?.includes(medailleDuPlan(planDuNiveau(ville, id))), `${id} : ${ville.id}`);
+    }
 });
 
 test('voyage par défaut : Marseille vers 1880, ses personnages et ses objets, sans mission ni secret, tous les quartiers ouverts', () => {

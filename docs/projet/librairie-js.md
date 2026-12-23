@@ -135,7 +135,8 @@ api.interactifs.chargerManifeste()   // { manifest, defaults }
 api.gamification.evenement(type, payload)  // gains { xp, medailles, totalXp } ou null, jamais bloquant
 api.gamification.onGains(cb) / demanderMedaille() / bilan()
 api.multijoueur.partie({ objectif })      // rejoindre(), demarrer(), marquerPoint(), terminer(), quitter(), onChange()
-                                          // reprendre() : retour après un rechargement (#276, x-navinum.retour.delai)
+                                          // reprendre() : retour après un rechargement (#276, x-navinum.retour.delai), etat.reprise
+partie.commencerElement(rang)             // { element, debut, ecoule } : temps limité par élément, repris après rechargement (#566)
 api.multijoueur.partie({ interactif })    // épreuve : demarrer(variante, { epreuve }), verifier(reponse, { element }), indice()
                                           // épreuves enchaînées (#467) : epreuveSuivante(cle), onEpreuve(), terminer() du leader
 partie.regler({ difficulte, figer }) / figerDifficulte() // niveau de la partie (#572) : etat.difficulte { id, figee } ou null

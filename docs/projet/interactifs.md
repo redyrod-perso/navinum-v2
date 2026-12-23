@@ -1658,6 +1658,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Finitions 2/2, les vagues (#584)** : en « haute », les vagues et l'écume (#520) se répètent enfin sur toute l'eau, à Bordeaux
   comme à Marseille ; avant, l'eau était lisse avec des traits blancs, et l'écume une ligne continue. Les autres crans, dont
   celui des téléphones par défaut, ne changent pas. Manifeste 0.57.0. **Socle : rien.**
+- **Relecture du lot (#552, #557)** : textes des niveaux valables pour les deux villes ; îlot récent derrière le quai des Chartrons
+  ramené à une hauteur d'époque (règle `ilot-recent-des-chartrons`, quartier q2 reconstruit). Manifeste 0.58.0. **Socle : rien.**
 
 ### Poids et premier écran sur téléphone (#450)
 
