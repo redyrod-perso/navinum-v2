@@ -143,7 +143,7 @@ pas de champ qui affiche le lien.
    sélectionnés retirables. Pas plus d'invités que de places libres.
 6. **Invitation reçue** : l'invité (compte qui se montre, sur ce jeu) voit ses invitations sur l'écran 1 (« Invitations
    reçues », « Voir ») ; une invitation qui arrive pendant ce choix s'ouvre d'elle-même : qui invite, joueurs déjà là,
-   temps restant, « Accepter » (il entre dans la salle), « Refuser », « Ne plus me montrer disponible ».
+   étape où se joue la partie (#591), temps restant, « Accepter » (il entre dans la salle), « Refuser », « Ne plus me montrer disponible ».
 
 Règles des invitations (serveur) : une invitation vaut **10 minutes** et **réserve une place** (personne d'autre ne la
 prend par le code) ; refusée ou expirée, la place se libère ; les invitations sans réponse sont **annulées au
@@ -188,6 +188,18 @@ l'entrée quand `reprendre()` rend null). Un jeu qui reprend sans passer par l'e
 en silence. Le bouton « Nouvelle partie » de la bulle du portail (étape en cours) ouvre le jeu avec `?nvnouvelle=1` :
 `reprendre()` quitte alors la partie gardée et rend null ; `api.multijoueur.nouvellePartieDemandee()` le dit au jeu
 (pour sa propre mémoire, s'il en a une).
+
+**Le même jeu dans plusieurs étapes** (#591, librairie 0.86.0) : une partie se joue avec la configuration de **son** étape,
+celle de l'hôte. Un joueur qui arrive d'une autre étape (code, lien, invitation, retour) est conduit par la
+librairie dans l'étape de la partie : la page change **une fois**, puis l'entrée se termine seule. Pour le jeu :
+
+- appelez `entree.demarrer()` (ou `partie.reprendre()`) au démarrage, après `api.launch()` : c'est là que l'entrée se termine ;
+- ne gardez rien d'important en mémoire de la page avant l'entrée en partie : elle peut être remplacée ;
+- lisez toujours la configuration du lancement (`ctx.config`), jamais une copie transmise par un autre joueur ;
+- un signal de position doit dire de quel lieu il parle, et le jeu ne dessine pas un joueur d'un autre lieu.
+
+Sans les écrans communs, affichez `partie.refusEntree()` quand `reprendre()` rend null, et le message de
+`ETAPE_INACCESSIBLE` (l'étape de la partie n'est pas accessible depuis cet appareil).
 
 **Places** (manifeste, à la racine du `configSchema`) : `"x-navinum": { "joueurs": { "min": 2, "max": 6, "seul": true } }`.
 `max` : places de la partie, que le champ `joueursMax` de la configuration de l'étape peut réduire (jamais augmenter) ;

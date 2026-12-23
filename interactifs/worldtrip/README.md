@@ -2222,6 +2222,13 @@ Aucun surcoût visible : les écarts sont ceux d'une série à l'autre.
   `retouches.py`). Seul le quartier `q2` est reconstruit.
 - Manifeste **0.58.0**.
 
+## Coéquipier d'une autre scène (#591)
+
+- **Règle** : la position d'un coéquipier qui n'est pas dans la même scène n'est jamais dessinée. Le signal `pos` ne donnait que le
+  rang de la destination, et un même rang désigne des villes différentes d'un voyage à l'autre ; il donne aussi l'id de la scène.
+- L'entrée d'un joueur venu d'une autre ville est corrigée dans le socle (`docs/projet/interactifs.md`, #591), sans rien ici.
+- Tests : `tests/equipe.test.js` ; à deux navigateurs, `tests/parties/specs/worldtrip.spec.js`. Manifeste **0.58.1**.
+
 ## Recette des niveaux et durées (#575)
 
 Marseille jouée de bout en bout aux deux niveaux, seul puis à deux, par l'interface réelle (Chrome sans tête, 375 × 812, tactile),

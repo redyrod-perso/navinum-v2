@@ -74,7 +74,7 @@ final class EtapePartie
             return ['error' => "Cette partie se joue dans $nom : cette étape n'est pas accessible depuis cet appareil.", 'code' => 'ETAPE_INACCESSIBLE'];
         }
         if (!$this->limite->create('partie:'.$visiteur)->consume()->isAccepted()) {
-            return ['error' => 'Trop de lancements : réessayez dans un instant.', 'code' => 'TROP_DE_TENTATIVES'];
+            return ['error' => 'Trop de lancements : attends un instant avant de recommencer.', 'code' => 'TROP_DE_TENTATIVES'];
         }
         [$jeu, $placement, $exposition] = $lancement;
         $cree = $this->lancements->createToken($jeu, $placement, $this->em->find(Visiteur::class, Uuid::fromString($visiteur)), $exposition);
@@ -87,13 +87,18 @@ final class EtapePartie
         ];
     }
 
-    /** Titre de l'étape de la partie pour les visiteurs, sinon le libellé de l'interactif ; null si rien n'est connu. */
+    /**
+     * Nom de l'étape de la partie pour les visiteurs : son titre, ou son parcours si elle n'a pas de titre à elle (le même
+     * jeu placé dans plusieurs parcours) ; hors étape, le libellé de l'interactif ; null si rien n'est connu.
+     */
     public function titre(array $session): ?string
     {
         $origine = $this->origine($session);
         $etape = $origine?->getParcoursInteractif();
         if (null !== $etape) {
-            return Portail::titre($etape);
+            $titre = Portail::titre($etape);
+
+            return $titre === $etape->getInteractif()->getLibelle() ? $etape->getParcours()->getLibelle() : $titre;
         }
 
         return isset($session['source']['lancement']) && null === $origine ? null : $this->interactif($session)?->getLibelle();

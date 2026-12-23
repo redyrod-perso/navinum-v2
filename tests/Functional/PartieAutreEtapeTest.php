@@ -335,6 +335,16 @@ class PartieAutreEtapeTest extends WebTestCase
         $this->assertSame(['Ville A'], array_column($r['body']['invitations'], 'etape'), $r['brut']);
     }
 
+    public function testUneEtapeSansTitrePorteLeNomDeSonParcours(): void
+    {
+        $this->villeA->setTitre(null);
+        $this->em()->flush();
+        [$lea, $leaId] = $this->compte('Léa');
+        $this->rejoignable('invitation', $leaId, $this->villeA);
+        $r = $this->appel('GET', '/api/invitations', $lea);
+        $this->assertSame([$this->villeA->getParcours()->getLibelle()], array_column($r['body']['invitations'], 'etape'), $r['brut']);
+    }
+
     public function testLeJoueurQuittePourDeBonUnePartieDUneAutreEtape(): void
     {
         [$lea, $leaId] = $this->compte('Léa');

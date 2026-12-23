@@ -147,6 +147,18 @@ sur `fetch`), jamais dans l'URL ni dans un cookie (plusieurs parties possibles p
   faux ; figé par `figer: true` ou au lancement de la première épreuve. Erreurs : 400 `DIFFICULTE_INVALIDE` (niveau non
   proposé, jeu sans niveaux), 409 `DIFFICULTE_FIGEE`, 403 `NON_LEADER`, 409 `PARTIE_TERMINEE`, 409 `PARTIE_DEMARREE`
   (autre réglage dans le même corps après le départ).
+- **Étape d'une partie** (#591, `App\Partie\EtapePartie`) : toute entrée (`create` d'un groupe public ouvert, `join` par
+  nom ou code, partie ouverte, invitation, retour) compare l'étape de la page (`launchToken`, sinon `interactif` : hors
+  étape) à celle de la partie. Même étape : rien ne change. Sinon **409 `AUTRE_ETAPE`**
+  `{ error, code, etape, lancement: { url, expiresAt } }`, sans rien enregistrer ni publier (une invitation reste
+  valable) : `lancement.url` est un lancement **au nom de ce joueur** pour l'étape de la partie, rendu à lui seul, jamais
+  gardé dans la partie ni publié. `sessionId` en plus s'il est déjà joueur de la partie. **409 `ETAPE_INACCESSIBLE`**, sans
+  lancement, si l'étape a été supprimée, n'est dans aucune exposition ouverte, si son jeu ne se lance pas, ou si la page ou
+  l'étape est en mode borne. Lancements limités par visiteur (`limiter.lancement_portail`, 429 `TROP_DE_TENTATIVES`). Un
+  appel sans `launchToken` ni `interactif` n'est pas contrôlé (page inconnue) ; la librairie envoie toujours l'un des deux.
+- Paramètre **`nventree`** (librairie seulement, #591) : ajouté à `lancement.url` pour finir l'entrée dans la nouvelle page
+  (`code:<code>`, `invitation:<id>`, `groupe:<nom>`, `reprise`), lu une fois par `partie.reprendre()` puis retiré de
+  l'adresse ; jamais dans un lien partagé.
 - « Nouvelle partie » (#540) : le portail ajoute `nvnouvelle=1` à l'adresse de lancement d'une étape en cours ; la
   librairie (`partie.reprendre()`) quitte alors la partie gardée sur l'appareil au lieu d'y revenir, et retire le
   paramètre de l'adresse (`api.multijoueur.nouvellePartieDemandee()` le donne au jeu). Délai d'inactivité :

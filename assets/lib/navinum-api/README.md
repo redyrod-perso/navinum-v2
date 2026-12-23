@@ -978,7 +978,8 @@ await entree.demarrer();   // retour après un rechargement (partie.reprendre())
 - **Invitations nominatives** (0.68.0) : le créateur connecté avec un compte invite des joueurs présents sur ce jeu qui
   se montrent aux autres (« Inviter des joueurs » : liste jusqu'à 20, recherche au-delà) ; l'invité voit l'invitation
   sur l'écran du choix (« Accepter », « Refuser »). Une invitation vaut 10 minutes, réserve une place et est annulée au
-  lancement si personne n'a répondu. Sans les écrans communs :
+  lancement si personne n'a répondu. Elle dit dans quelle étape se joue la partie (`invitation.etape`, 0.86.0). Sans les
+  écrans communs :
 
 ```javascript
 const { joueurs } = await api.presence.visibles({ interactif: manifest.id });
@@ -1013,6 +1014,14 @@ await partie.rejoindreParCode(code || saisie, 'Tom');   // espaces, tirets, minu
   partie, voir [Niveaux de difficulté](#niveaux-de-difficulté)).
 - Erreurs : `SESSION_INTROUVABLE` (code inconnu), `EXCLU`, `TROP_DE_TENTATIVES` (trop de codes essayés),
   `NON_LEADER`, `PARTIE_DEMARREE` (réglages et exclusion : dans le lobby seulement, sauf le niveau de difficulté).
+- **Partie d'une autre étape** (0.86.0, #591) : le même jeu peut être placé dans plusieurs étapes réglées différemment. Une
+  partie se joue toujours avec la configuration de **son** étape. Si la page du joueur vient d'ailleurs, toute entrée
+  (`rejoindre()`, `rejoindreParCode()`, `accepterInvitation()`, `creer()` d'un groupe public déjà
+  ouvert, `reprendre()`) remplace la page par l'étape de la partie, une seule fois ; la promesse reste en attente. Dans la
+  nouvelle page, `partie.reprendre()` termine l'entrée : **appelez-la au démarrage** (`entree.demarrer()` le fait), même
+  si votre jeu n'a pas de retour. Refusée entre-temps (partie complète, lancée…), elle rend null et
+  `partie.refusEntree()` donne l'erreur, une fois. Étape qui n'est pas accessible : `ETAPE_INACCESSIBLE`, sans changer de
+  page.
 - `rejoindre(nom, joueur)` reste le chemin des groupes **publics** désignés par leur nom (borne, classe au musée).
 - **Un seul onglet par jeu et par joueur** (0.76.0, #506) : la page qui entre dans une partie prend un verrou du
   navigateur (Web Locks, `navigator.locks`, nom `navinum:partie:<interactif>:<visiteur>`) et le garde jusqu'à sa
@@ -1825,6 +1834,8 @@ Le serveur peut imposer le code : `{ "error": "…", "code": "PARTIE_EN_COURS" }
 | `PARTIE_EN_COURS` | partie en cours dans le groupe | oui | `CHOISIR_AUTRE_GROUPE` |
 | `PARTIE_DEMARREE` | la partie a déjà commencé | non | `AUCUNE` |
 | `JEU_OUVERT_AILLEURS` | le même joueur est déjà dans une partie de ce jeu dans un autre onglet (#506) | non | `RECHARGER` |
+| `AUTRE_ETAPE` | la partie se joue dans une autre étape : la librairie y conduit la page, ce code n'arrive au jeu que si elle n'a pas pu (#591) | non | `RELANCER` |
+| `ETAPE_INACCESSIBLE` | l'étape de la partie n'est pas accessible depuis cet appareil (#591) | non | `CHOISIR_AUTRE_GROUPE` |
 | `GROUPE_COMPLET` | groupe complet | non | `CHOISIR_AUTRE_GROUPE` |
 | `NON_LEADER` | action réservée au leader | non | `AUCUNE` |
 | `DIFFICULTE_INVALIDE` | niveau de difficulté non proposé par le placement, ou jeu sans niveaux (#571) | non | `CORRIGER` |
