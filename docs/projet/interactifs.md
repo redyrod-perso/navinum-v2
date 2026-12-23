@@ -1704,6 +1704,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Un décor plus clair (#593)** : à Marseille et à Bordeaux, la vue porte à 1 120 m en « haute » (480 avant) et à 700 m en « basse »
   (240 avant), et la brume ne commence qu'à la moitié. Fluidité gardée en bornant le reflet de l'eau (400 m) et l'occlusion à l'écran
   (300 m) ; pied de la colline de Notre-Dame-de-la-Garde fondu dans l'horizon. Mesures : README du jeu. Manifeste 0.63.0. **Socle : rien.**
+- **Aperçu du tutoriel dans l'admin (#580)** : dans les onglets « Tutoriel » et « Destinations », les vrais écrans du jeu
+  (`apercu.html`) suivent la saisie ; les repères d'un écran « zoom » se posent en cliquant sur l'image. README du jeu, « Aperçu dans
+  l'admin ».
 
 ### Poids et premier écran sur téléphone (#450)
 

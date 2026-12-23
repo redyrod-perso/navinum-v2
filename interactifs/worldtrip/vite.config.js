@@ -13,6 +13,9 @@ export default defineConfig({
         modulePreload: { polyfill: false },
         // Moteur 3D isolé dans un seul fichier, assets/vendor-babylon-<hash>.js (kit : « Babylon.js pour la 3D »)
         rollupOptions: {
+            // Deux pages : le jeu, et l'aperçu du tutoriel ouvert par l'admin (#580, x-navinum.apercu du manifeste) ; à côté de
+            // index.html pour que les images livrées aient le même chemin dans les deux
+            input: { jeu: 'index.html', apercu: 'apercu.html' },
             output: {
                 manualChunks(id) {
                     if (id.includes('/node_modules/@babylonjs/')) return 'vendor-babylon';

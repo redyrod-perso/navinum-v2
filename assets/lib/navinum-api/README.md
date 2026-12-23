@@ -466,6 +466,7 @@ n'en est qu'un exemple) :
 | arcade | `api.arcade`, `NavinumAPI.arcade` | score façon arcade dans le jeu (`nv-arcade`) |
 | avatar | `NavinumAPI.avatar`, `api.avatar` | avatar dessiné du joueur (#404) : réglages, dessin SVG, `reglagesDepuis` |
 | editeur | `api.editeur`, `NavinumAPI.Editeur` | éditeur dédié d'un interactif, ouvert dans l'admin (#411) : `lire()`, `proposer(config)`, `choisirMedia()`, `valide(rappel)` (voir [Éditeur](#éditeur-dédié-dun-interactif)) |
+| apercu | `api.apercu`, `NavinumAPI.Apercu` | aperçu du jeu à côté du formulaire de l'admin (#580) : `suivre(rappel)`, `changer(champ, valeur)`, `aide(texte)` (voir [Aperçu](#aperçu-dun-interactif-dans-ladmin)) |
 | React *(facultatif)* | `NavinumAPI.creerHooksReact(React)` | hooks `usePartie`, `useJoueur`, `useGains` (logique, pas de design), composant `Avatar` |
 
 **Interactif HTML** : un seul fichier, tous les modules — `<script src="/build/navinum-api.js"></script>`.
@@ -523,6 +524,27 @@ const image = await api.editeur.choisirMedia({ actuel: config.image }); // { val
 - Erreur `EDITEUR_HORS_ADMIN` : page ouverte hors de l'admin, ou admin qui ne répond pas (10 s ; pas de délai pour
   `choisirMedia`).
 
+### Aperçu d'un interactif dans l'admin
+
+> Depuis la version 0.86.0 (#580)
+
+Une page du build, déclarée par `"x-navinum": { "apercu": { "page": "apercu.html", "onglets": ["textes"] } }`, que l'admin
+montre à côté du formulaire : le vrai rendu du jeu, avec les changements non enregistrés. Même isolation que l'éditeur dédié.
+
+```javascript
+const api = new NavinumAPI();
+await api.apercu.suivre(({ config, medias, champ, format, erreurs }) => dessiner(config, { medias, champ, format }));
+await api.apercu.changer('ecrans.2.reperes', [{ x: 10, y: 87 }]);            // reporté dans le formulaire
+await api.apercu.aide('Cliquez sur l’image pour poser un repère.');          // affiché par l'admin, sous l'aperçu
+```
+
+- `config` : comme `ctx.config` au lancement (secrets retirés, images en adresse absolue), mais parfois incomplète ou invalide
+  pendant la saisie ; `medias` : images des textes mis en forme, pour `api.texte.rendre(…, { medias })`.
+- `champ` : champ en cours de saisie (`ecrans.2.titre`), ou null ; `format` : `portrait`, `paysage` ou `ordinateur`.
+- `changer()` est refusé (`VALIDATION`) pour un champ inconnu, hors des onglets de l'aperçu, ou qui contient un secret.
+- La page ne prend jamais le focus d'elle-même : l'administrateur est en train d'écrire dans le formulaire.
+- Erreur `EDITEUR_HORS_ADMIN` : page ouverte hors de l'admin, ou admin qui ne répond pas (10 s).
+
 ## Référence des exports
 
 Tout ce que `src/index.js` exporte (`import { … } from '@navinum/api'`) ; dans le bundle `<script>`, les mêmes noms
@@ -551,6 +573,7 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `TexteMisEnForme` | `NavinumAPI.TexteMisEnForme`, `api.texte` | textes mis en forme : `afficher(element, texte, options)`, `rendre(texte, options)`, `medias` (voir [Textes mis en forme](#textes-mis-en-forme)) |
 | `Difficultes` | `NavinumAPI.Difficultes`, `api.difficultes` | niveaux de difficulté : `declaration()`, `proposes()`, `valide(id)` (voir [Niveaux de difficulté](#niveaux-de-difficulté)) |
 | `Editeur` | `NavinumAPI.Editeur`, `api.editeur` | éditeur dédié ouvert dans l'admin : `disponible()`, `lire()`, `proposer(config)`, `choisirMedia({ actuel })`, `valide(rappel)` (voir [Éditeur](#éditeur-dédié-dun-interactif)) |
+| `Apercu` | `NavinumAPI.Apercu`, `api.apercu` | aperçu du jeu à côté du formulaire de l'admin : `disponible()`, `suivre(rappel)`, `changer(champ, valeur)`, `aide(texte)` (voir [Aperçu](#aperçu-dun-interactif-dans-ladmin)) |
 | `Memoire` | `api.memoire` | mémoire du joueur par interactif : `lire()`, `ecrire(etat)`, `effacer()` (voir [Mémoire](#mémoire-du-joueur)) |
 | `DejaVu` | `NavinumAPI.DejaVu`, `api.dejaVu` | écrans et conseils montrés une seule fois : `vu(cle)`, `marquer(...cles)`, `effacer()` (voir [Écrans déjà vus](#écrans-déjà-vus)) |
 | `Ressources` | `NavinumAPI.Ressources`, `api.ressources` | ressources lourdes hors build : `url(chemin)`, `liste()` (voir [Ressources lourdes](#ressources-lourdes)) |

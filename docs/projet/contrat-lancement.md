@@ -228,6 +228,10 @@ l'admin dans l'onglet « Éditeur du jeu », qui propose la configuration par
 `api.editeur` ; ne change rien au lancement ni à `config`. Voir `docs/projet/kit-developpeur.md`, « Éditeur du jeu
 dans l'admin ».
 
+Aperçu du jeu (#580) : `x-navinum.apercu` (`{ "page": "apercu.html", "onglets": ["textes"] }`, à la racine du `configSchema`,
+`onglets` facultatif) déclare une page du build montrée par l'admin à côté du formulaire, par `api.apercu` ; ne change rien au
+lancement ni à `config`.
+
 Champs `x-navinum.secret` du schéma : absents de `config` (lancement, `GET /api/interactifs/{id}/configuration`, mises à
 jour à chaud). Le serveur seul les compare. Mécanique commune à tous les interactifs (`App\Partie\Epreuve\…`), réglée par
 `x-navinum.epreuve` du secret : `partage` (défaut `true`), `essais` (défaut illimité), `nombre` (pointeur ou entier),

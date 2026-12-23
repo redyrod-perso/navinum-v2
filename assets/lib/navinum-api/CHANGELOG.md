@@ -7,6 +7,17 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.86.0] - 2026-12-24
+
+### Added
+- **Module `apercu`** (#580, `api.apercu`, `NavinumAPI.Apercu`, `@navinum/api/apercu`) : page du jeu montrée par l'admin à côté
+  du formulaire de configuration (`x-navinum.apercu` du schéma). `suivre(rappel)` : la configuration non enregistrée, comme le
+  jeu la recevrait, à chaque modification, avec le champ en cours et le format simulé ; `changer(champ, valeur)` : un réglage
+  fait dans l'aperçu, reporté dans le formulaire ; `aide(texte)` : une phrase affichée par l'admin sous l'aperçu.
+
+### Changed
+- `api.editeur` et `api.apercu` partagent le même dialogue avec l'admin (`DialogueAdmin`). Rien ne change pour un éditeur.
+
 ## [0.85.0] - 2026-12-23
 
 Première moitié du tutoriel (#531) : une seule version pour les tickets du lot.

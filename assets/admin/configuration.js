@@ -13,9 +13,12 @@
  * Onglet « Éditeur du jeu » (#411) si le manifeste en déclare un : page du jeu dans un iframe (editeur.js), qui lit la
  * configuration composée (secrets masqués, sauf `x-navinum.editeur.secrets`, #412) et propose une configuration complète, reportée dans les onglets.
  *
+ * Aperçu du jeu à côté des onglets (#580) si le manifeste en déclare un : apercu.js.
+ *
  * Textes mis en forme (`navinum-texte`, #580) : éditeur Tiptap (texte.js), chargé seulement si la page en a (`donnees.textes`).
  */
 import { JSONEditor } from '@json-editor/json-editor';
+import { contientSecret, monterApercu, pourLeJeu } from './apercu.js';
 import { brancherEditeur, choisirDansMediatheque } from './editeur.js';
 import { brancherTextes, finirSaisies } from './texte.js';
 
@@ -102,6 +105,7 @@ export function configurer(form, donnees) {
     const titreDe = Object.fromEntries([...onglets.map((o) => [o.id, o.titre]), ['complet', 'Configuration complète']]);
     const ongletDuChamp = (champ) => onglets.find((o) => o.champs.includes(champ))?.id ?? null;
     const editeurs = {};
+    let apercu = null; // aperçu du jeu (#580), monté quand tous les onglets sont prêts
 
     if (donnees.textes) brancherTextes(JSONEditor, { medias: donnees.textes.medias, dialogue: document.getElementById('texte-image') });
 
@@ -128,6 +132,7 @@ export function configurer(form, donnees) {
         }
         if ('complet' === id) afficherComplet();
         if ('editeur' === id) chargerEditeur();
+        apercu?.onglet(id);
         const url = new URL(window.location.href);
         url.searchParams.set('onglet', id);
         window.history.replaceState(null, '', url);
@@ -271,6 +276,7 @@ export function configurer(form, donnees) {
         editor.on('change', () => {
             if (prets === onglets.length) synchroniser();
             marquer();
+            apercu?.actualiser();
         });
         section.querySelector('[data-revenir-onglet]').addEventListener('click', () => {
             const valeur = { ...editor.getValue() };
@@ -431,6 +437,37 @@ export function configurer(form, donnees) {
         if (iframe && !iframe.getAttribute('src')) iframe.setAttribute('src', iframe.dataset.src);
     }
 
+    // --- Aperçu du jeu (#580) : la configuration composée, et les réglages faits dans l'aperçu ---
+    function monterLApercu() {
+        const cadre = form.querySelector('[data-apercu]');
+        if (!cadre || !donnees.apercu) return;
+        const { medias } = donnees.apercu;
+        const ouvert = () => boutons.find((b) => 'true' === b.getAttribute('aria-selected')).dataset.onglet;
+        const aCorriger = (id, erreurs) => erreurs.map((e) => `${libelle(editeurs[id], e)}.`);
+        apercu = monterApercu({
+            form,
+            panneau: cadre,
+            donnees: donnees.apercu,
+            lire: () => ({
+                config: pourLeJeu(schemaComplet, composer(), { adresses: medias.valeurs, dossier: donnees.images }),
+                medias: medias.textes,
+                erreurs: aCorriger(ouvert(), editeurs[ouvert()]?.validate() ?? []), // aucun pour « Configuration complète »
+            }),
+            changer: (champ, valeur) => {
+                const id = ongletDuChamp(champ.split('.')[0]);
+                const editor = donnees.apercu.onglets.includes(id) ? editeurs[id] : null;
+                const cible = editor?.getEditor(`root.${champ}`);
+                if (!cible) throw new Error(`« ${champ} » : réglage inconnu, ou hors des onglets de l’aperçu.`);
+                const secret = champ.split('.').some((_, i, segments) => true === editor.getEditor(`root.${segments.slice(0, i + 1).join('.')}`)?.schema?.['x-navinum']?.secret);
+                if (secret || contientSecret(cible.schema)) throw new Error(`« ${champ} » : un réglage secret ne se change pas depuis l’aperçu.`);
+                cible.setValue(valeur);
+                cible.onChange(true); // sinon les niveaux au-dessus ne voient pas une liste raccourcie
+                return { erreurs: aCorriger(id, editor.validate(editor.getValue())) };
+            },
+        });
+        apercu.onglet(ouvert());
+    }
+
     // Module chargé, éditeurs construits : pas de secours (#224), même si json-editor n'est pas encore prêt
     liste.dataset.pret = '1';
 
@@ -448,6 +485,7 @@ export function configurer(form, donnees) {
         } else if ('editeur' === donnees.ouvert) {
             chargerEditeur();
         }
+        monterLApercu();
     }
     window.addEventListener('beforeunload', (e) => {
         if (!envoi && null !== reference && composer() && JSON.stringify(composer(), null, 2) !== reference) {

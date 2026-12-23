@@ -1,10 +1,8 @@
 import { erreurs } from '../erreurs/Erreurs.js';
+import { DialogueAdmin } from './DialogueAdmin.js';
 
 /** Marque des messages échangés entre l'éditeur et l'admin (les autres messages sont ignorés). */
 export const PROTOCOLE = 'navinum-editeur';
-
-/** Délai d'attente d'une réponse de l'admin (ms), sauf pour `choisirMedia` (l'utilisateur prend son temps). */
-const DELAI = 10000;
 
 /**
  * Éditeur dédié d'un interactif (#411) : page livrée par le jeu (`x-navinum.editeur.page` du manifeste), ouverte par
@@ -25,46 +23,14 @@ const DELAI = 10000;
  * const { erreurs: aCorriger } = await api.editeur.proposer({ ...config, zones });
  * const image = await api.editeur.choisirMedia({ actuel: config.image }); // { valeur, adresse } ou null
  */
-export class Editeur {
+export class Editeur extends DialogueAdmin {
     /**
      * @param {Object} [options]
      * @param {Window} [options.fenetre] - Fenêtre de la page (tests) ; par défaut `window`
      * @param {number} [options.delai] - Délai d'attente d'une réponse de l'admin, en ms (défaut 10 000)
      */
-    constructor({ fenetre, delai = DELAI } = {}) {
-        this.fenetreInjectee = fenetre || null;
-        this.delai = delai;
-        this.attentes = new Map();
-        this.rappels = new Set();
-        this.suivant = 1;
-        this.ecoute = null;
-    }
-
-    /** @private */
-    fenetre() {
-        return this.fenetreInjectee || (typeof window !== 'undefined' ? window : null);
-    }
-
-    /**
-     * Origine de l'admin qui a ouvert l'éditeur (`?admin=` de l'adresse de la page), ou null si la page n'est pas ouverte
-     * par l'admin (adresse absente ou qui n'est pas une origine : `https://hote[:port]`, sans chemin).
-     * @returns {string|null}
-     */
-    origineAdmin() {
-        const f = this.fenetre();
-        if (!f || !f.location || !f.parent || f.parent === f) return null;
-        let valeur;
-        try {
-            valeur = new URL(f.location.href).searchParams.get('admin');
-            return valeur && /^https?:$/.test(new URL(valeur).protocol) && new URL(valeur).origin === valeur ? valeur : null;
-        } catch (e) {
-            return null;
-        }
-    }
-
-    /** La page est-elle ouverte par l'admin (onglet « Éditeur du jeu ») ? @returns {boolean} */
-    disponible() {
-        return null !== this.origineAdmin();
+    constructor(options = {}) {
+        super({ ...options, protocole: PROTOCOLE });
     }
 
     /**
@@ -117,75 +83,9 @@ export class Editeur {
         return () => this.rappels.delete(rappel);
     }
 
-    /**
-     * Message à l'admin, réponse attendue (délai 0 : sans limite).
-     * @private
-     */
-    demander(type, donnees = {}, delai = this.delai) {
-        const origine = this.origineAdmin();
-        if (null === origine) {
-            return Promise.reject(erreurs.creer('EDITEUR_HORS_ADMIN'));
-        }
-        this.ecouter();
-        const id = this.suivant++;
-        return new Promise((resolve, reject) => {
-            const minuterie = delai > 0 ? setTimeout(() => {
-                this.attentes.delete(id);
-                reject(erreurs.creer('EDITEUR_HORS_ADMIN', 'L’admin ne répond pas.'));
-            }, delai) : null;
-            this.attentes.set(id, { resolve, reject, minuterie });
-            this.fenetre().parent.postMessage({ protocole: PROTOCOLE, type, id, ...donnees }, origine);
-        });
-    }
-
-    /**
-     * Réception : seulement de l'admin (origine et fenêtre parente vérifiées).
-     * @private
-     */
-    ecouter() {
-        const f = this.fenetre();
-        if (this.ecoute || !f) return;
-        this.ecoute = (event) => {
-            const message = event.data;
-            const origine = this.origineAdmin();
-            if (null === origine || event.origin !== origine || event.source !== f.parent) return;
-            if (!message || PROTOCOLE !== message.protocole) return;
-            if ('erreurs' === message.type) {
-                this.annoncer(message.erreurs);
-                return;
-            }
-            const attente = 'reponse' === message.type ? this.attentes.get(message.id) : null;
-            if (!attente) return;
-            this.attentes.delete(message.id);
-            if (attente.minuterie) clearTimeout(attente.minuterie);
-            if (message.erreur) {
-                attente.reject(erreurs.creer(message.code || 'VALIDATION', String(message.erreur)));
-            } else {
-                attente.resolve(message.resultat ?? null);
-            }
-        };
-        f.addEventListener('message', this.ecoute);
-    }
-
     /** @private */
-    annoncer(liste) {
-        const propres = Array.isArray(liste) ? liste.map(String) : [];
-        for (const rappel of this.rappels) {
-            try { rappel(propres); } catch (e) { /* un rappel fautif n'empêche pas les autres */ }
-        }
-    }
-
-    /** Cesse d'écouter l'admin (fin de page, tests). */
-    arreter() {
-        const f = this.fenetre();
-        if (this.ecoute && f) f.removeEventListener('message', this.ecoute);
-        this.ecoute = null;
-        for (const { reject, minuterie } of this.attentes.values()) {
-            if (minuterie) clearTimeout(minuterie);
-            reject(erreurs.creer('EDITEUR_HORS_ADMIN', 'Éditeur arrêté.'));
-        }
-        this.attentes.clear();
-        this.rappels.clear();
+    recevoir(message) {
+        if ('erreurs' === message.type) this.prevenir(Array.isArray(message.erreurs) ? message.erreurs.map(String) : []);
     }
 }
 

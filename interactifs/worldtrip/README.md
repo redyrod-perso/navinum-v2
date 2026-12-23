@@ -1353,6 +1353,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
                   le vrai dans la brume (#554)
   score.js        gains des compteurs du HUD (#513) : « +1 » et texte lu
   tutoriel.js     tutoriel (#581) : configuration relue, écrans à montrer selon l'appareil, la partie et les écrans déjà vus, touches
+  apercu.js       aperçu du tutoriel dans l'admin (#580) : écran à montrer pour le champ en cours, repères
   conseils.js     bulles de la première fois (#582) : laquelle montrer, jusqu'à quand, et sa place à l'écran
   lecture.js      où en sont les coéquipiers sur l'écran de chargement (#581)
   monuments.js    pages de monuments du carnet (#493) : lecture sûre, pages du voyage, événement de la médaille de chaque ville
@@ -1381,6 +1382,7 @@ src/interface/commandes.js  écoute du clavier, de la souris et du toucher
 src/ecrans/       chargement, tutoriel (#581), conseil (bulles, #582), exploration (HUD en éléments séparés, mission, repères, bouton d'action, joystick), panneau (<dialog>),
                   interactions (dialogue, fiche, carnet et ses onglets, autour de moi), missions (mission confiée, étape,
                   réussite et gains), menu, compagnon (tête, bouton, bulle, « Demander à Lou »)
+src/apercu/       page d'aperçu du tutoriel dans l'admin (#580, apercu.html) : affichage, repères réglables
 src/partie.js     partie solo d'une mission (api.multijoueur.partie) : démarrer, vérifier, indice, reprendre, fin
                   (mission.terminee), quitter
 src/groupe.js     voyage à plusieurs (#406) : écrans communs d'entrée, partie de voyage, positions des autres joueurs,
@@ -2298,6 +2300,22 @@ Des écrans courts, lus pendant que la destination charge (maquette de #531) : t
 - **Code** : `src/logique/tutoriel.js` (quels écrans, dans quel ordre, pour qui ; pur), `src/ecrans/tutoriel.js` (affichage),
   `proposerTutoriel()` et `montrerTutoriel()` dans `main.js`. **Tests** : `tests/tutoriel.test.js`, `tests/lecture.test.js`. Manifeste **0.60.0**. Socle et
   librairie : rien.
+
+### Aperçu dans l'admin (#580)
+
+`apercu.html` (`x-navinum.apercu` du manifeste, `src/apercu/`) : les écrans du tutoriel, par le même code que le jeu, à côté du
+formulaire des onglets « Tutoriel » et « Destinations », avec les changements non enregistrés (`api.apercu`, kit).
+
+- **Écran montré** : celui du champ en cours ; dans une destination, son écran « Ta mission ». Réservé à un appareil ou aux parties à
+  plusieurs, il se montre quand même. « Précédent » et « Suivant » passent aux autres, « Terminer » y revient.
+- **Appareil** : clavier en format ordinateur, toucher en portrait et en paysage.
+- **Repères** (modèle « zoom ») : un clic sur l'image en pose un (4 au plus) ; glisser ou les flèches (Maj : 5 %) le déplacent,
+  Suppr le retire. Positions en % entiers.
+- **Écran que le jeu ne montrerait pas** (titre ou texte vide, tutoriel décoché) : l'aperçu dit pourquoi.
+- **Limites** : les bulles ne sont pas montrées (elles se placent sur la scène 3D) ; pas d'autre destination que celle du dernier
+  champ touché ; couleurs du thème par défaut.
+- **Code** : `src/logique/apercu.js` (pur), `src/apercu/main.js`, `src/apercu/reperes.js` ; `ouvrirTutoriel({ apercu })` ouvre le panneau
+  sans prendre le focus. **Tests** : `tests/apercu.test.js`. Manifeste **0.64.0**, librairie 0.86.0.
 
 ## Conseils dans le jeu : trois bulles, et l'aide du menu (#582)
 

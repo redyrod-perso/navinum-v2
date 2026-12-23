@@ -33,12 +33,13 @@ function vignette({ element, legende }, missions) {
 /**
  * Ouvre le tutoriel. `ecrans` : { clavier: [...], toucher: [...] } (ecransDuTutoriel()) ; `appareil` : celui du joueur ;
  * `destination` : son titre ; `personnage` : le nom de celui qui accueille ; `missions` : leur nombre ; `reduit` : mouvements
- * réduits ; `enJeu` : sans l'avancement du chargement ; `surEcran({ ecran, total })` : écran montré (dès 1) ; `surFermer({ lu, vu })` : « Terminer » (lu), « Passer » (vu), ou
+ * réduits ; `enJeu` : sans l'avancement du chargement ; `apercu` (admin, #580) : { rang, medias }, ouvert à cet écran, sans
+ * prendre le focus, images des textes données ; `surEcran({ ecran, total }, { ecran, zone })` : écran montré (dès 1), puis ce qu'il contient et où ; `surFermer({ lu, vu })` : « Terminer » (lu), « Passer » (vu), ou
  * fermé par le jeu (ni l'un ni l'autre). Rend { avancement({ fraction, texte, equipe }), fermer() }.
  */
-export function ouvrirTutoriel({ ecrans, appareil, destination, personnage, missions = 0, reduit = false, enJeu = false, surEcran, surFermer }) {
+export function ouvrirTutoriel({ ecrans, appareil, destination, personnage, missions = 0, reduit = false, enJeu = false, apercu = null, surEcran, surFermer }) {
     const etat = { appareil, rang: 0, lu: false, interrompu: false };
-    const variables = { destination, ...(personnage ? { personnage } : {}) };
+    const options = { variables: { destination, ...(personnage ? { personnage } : {}) }, ...(apercu ? { medias: apercu.medias } : {}) };
     const segments = el('div', { class: 'wt-tutoriel__etapes', 'aria-hidden': 'true' });
     const rang = el('p', { class: 'wt-tutoriel__rang nv-doux', id: 'wt-tutoriel-rang' });
     const zone = el('div', { class: 'wt-tutoriel__ecran' });
@@ -50,7 +51,7 @@ export function ouvrirTutoriel({ ecrans, appareil, destination, personnage, miss
 
     const liste = () => ecrans[etat.appareil];
     const texteDe = (ecran) => el('div', { class: 'wt-tutoriel__texte' },
-        api.texte.rendre(ecran.texte, { variables }), ecran.texteVoix ? api.texte.rendre(ecran.texteVoix, { variables }) : null);
+        api.texte.rendre(ecran.texte, options), ecran.texteVoix ? api.texte.rendre(ecran.texteVoix, options) : null);
 
     /** « Commandes au clavier » / « au doigt », sur un écran propre à un appareil. */
     function lien() {
@@ -99,7 +100,7 @@ export function ouvrirTutoriel({ ecrans, appareil, destination, personnage, miss
         suivant.textContent = etat.rang === total - 1 ? 'Terminer' : 'Suivant';
         if (etat.rang === 0 && document.activeElement === precedent) suivant.focus();
         precedent.hidden = etat.rang === 0;
-        surEcran?.({ ecran: etat.rang + 1, total });
+        surEcran?.({ ecran: etat.rang + 1, total }, { ecran, zone });
         if (!panneau) return ecran.titre;
         panneau.racine.querySelector('.wt-panneau__titre').textContent = ecran.titre;
         annoncer(`${position} : ${ecran.titre}.`);
@@ -116,7 +117,7 @@ export function ouvrirTutoriel({ ecrans, appareil, destination, personnage, miss
     }
 
     panneau = ouvrirPanneau({
-        titre: aller(0),
+        titre: aller(apercu?.rang ?? 0),
         classe: `wt-panneau--tutoriel${reduit ? ' wt-panneau--tutoriel-fixe' : ''}`,
         contenu: [
             el('div', { class: 'wt-tutoriel__tete' }, segments,
@@ -129,6 +130,7 @@ export function ouvrirTutoriel({ ecrans, appareil, destination, personnage, miss
         decrit: rang.id,
         focus: suivant,
         croix: false, // « Passer » est à cette place
+        modal: !apercu,
         surFermer: () => surFermer({ lu: etat.lu, vu: !etat.interrompu }),
     });
     panneau.racine.tabIndex = -1; // un clic sur le texte garde le focus dans le dialogue, donc les touches

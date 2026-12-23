@@ -176,8 +176,9 @@ final class ConfigSchema
         // Niveaux de difficulté (#570, `x-navinum.difficultes`) : niveaux, défaut, champs réservés
         // Découvertes (#587, `x-navinum.decouvertes`) : événements, champ et identifiants permis
         // Onglets du formulaire de l'admin (#410, `x-navinum.ui.onglets`), éditeur dédié (#411, `x-navinum.editeur`)
+        // et aperçu (#580, `x-navinum.apercu`)
         // Textes mis en forme (#578, `navinum-texte`) : seulement là où le serveur les nettoie
-        return [...self::erreursSecrets($schema), ...Bots::erreurs($schema), ...Difficultes::erreurs($schema), ...Decouvertes::erreurs($schema), ...OngletsConfiguration::erreurs($schema), ...EditeurInteractif::erreurs($schema), ...RessourcesLourdes::erreurs($schema), ...TextesConfiguration::erreursDuSchema($schema)];
+        return [...self::erreursSecrets($schema), ...Bots::erreurs($schema), ...Difficultes::erreurs($schema), ...Decouvertes::erreurs($schema), ...OngletsConfiguration::erreurs($schema), ...EditeurInteractif::erreurs($schema), ...ApercuInteractif::erreurs($schema), ...RessourcesLourdes::erreurs($schema), ...TextesConfiguration::erreursDuSchema($schema)];
     }
 
     /**
