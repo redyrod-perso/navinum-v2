@@ -1205,7 +1205,8 @@ médiathèque. Un simple `"type": "string"` suffit pour un titre ou une phrase.
 - **Où le déclarer** : dans `properties`, `items`, `additionalProperties` ou une définition appelée par `$ref`. Dans un
   `oneOf`, `anyOf`, `allOf`, `if`…, il échapperait au nettoyage : l'import est refusé.
 - **Champ existant qui devient `navinum-texte`** : à l'import de la nouvelle version, les textes déjà enregistrés sont
-  nettoyés.
+  nettoyés. Les retours à la ligne écrits dans l'ancienne zone de texte ne s'affichent plus : reprendre ces textes en
+  paragraphes dans l'admin.
 - **Mode autonome sans Navinum** (valeurs du manifeste) : le texte s'affiche, sans ses images.
 - **Dans l'admin** (#580) : un éditeur avec une barre (gras, italique, listes, image de la médiathèque avec son texte de
   remplacement, annuler, rétablir), le compteur de `maxLength`, et un bouton par mot variable, avec son libellé. Rien à
@@ -1256,7 +1257,7 @@ if (!(await api.dejaVu.vu('aide:commandes'))) {
 await api.dejaVu.effacer();                         // « Revoir le tutoriel » : tout est à revoir
 ```
 
-- **Clés** : des textes courts choisis par le jeu. Une clé par chose à montrer (`mission:<id de la destination>`) ;
+- **Clés** : des textes courts choisis par le jeu. Une clé par chose à montrer (`mission:<identifiant>`) ;
   changer la clé (`aide:commandes:2`) pour montrer de nouveau un écran refait.
 - **États** : `vu()` rend `true` ou `false`. `marquer()` et `effacer()` rendent `true` si c'est enregistré chez
   Navinum, `false` si ce ne l'est que dans la page.

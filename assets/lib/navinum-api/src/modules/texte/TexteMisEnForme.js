@@ -59,7 +59,7 @@ export class TexteMisEnForme {
      * @returns {DocumentFragment}
      *
      * @example
-     * bulle.append(api.texte.rendre(ecran.texte, { variables: { objet: 'le cordage' } }));
+     * bulle.append(api.texte.rendre(ecran.texte, { variables: { objet: 'la clé' } }));
      */
     rendre(texte, options = {}) {
         const page = options.document || document;

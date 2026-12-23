@@ -9,6 +9,7 @@ use App\Entity\Parcours;
 use App\Entity\ParcoursInteractif;
 use App\JeuxDeDonnees\JeuInvalide;
 use App\JeuxDeDonnees\JeuxDeDonnees;
+use App\Service\LaunchService;
 use App\Service\ManifestImporter;
 use App\Service\Mediatheque;
 use App\Tests\Traits\DatabaseTestTrait;
@@ -16,6 +17,9 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\Mercure\Jwt\StaticTokenProvider;
+use Symfony\Component\Mercure\MockHub;
+use Symfony\Component\Mercure\Update;
 use Symfony\Component\Uid\Uuid;
 
 /** #578 : un champ `navinum-texte` est nettoyé quel que soit le chemin d'écriture ; ses images viennent de la médiathèque. */
@@ -30,11 +34,18 @@ final class TexteMisEnFormeTest extends WebTestCase
     private KernelBrowser $client;
     private Media $media;
     private string $id;
+    /** @var list<string> données publiées sur le hub */
+    private array $publies = [];
 
     protected function setUp(): void
     {
         $this->client = static::createClient();
         $this->client->disableReboot();
+        static::getContainer()->set('mercure.hub.default', new MockHub('http://hub.test/.well-known/mercure', new StaticTokenProvider('jwt'), function (Update $u): string {
+            $this->publies[] = $u->getData();
+
+            return 'id';
+        }));
         $fichier = tempnam(sys_get_temp_dir(), 'media').'.jpg';
         copy(static::getContainer()->getParameter('kernel.project_dir').'/interactifs/sept-differences/public/medailles/eclair.jpg', $fichier);
         $this->media = static::getContainer()->get(Mediatheque::class)->enregistrer(new UploadedFile($fichier, 'eclair.jpg', null, null, true), ['titre' => 'Port '.bin2hex(random_bytes(3))]);
@@ -131,6 +142,46 @@ final class TexteMisEnFormeTest extends WebTestCase
         $this->em()->flush();
         $this->client->request('GET', '/api/launch/'.$token->getToken());
         $this->assertSame($medias, json_decode((string) $this->client->getResponse()->getContent(), true)['medias']);
+    }
+
+    /** Une image citée seulement par un texte secret trahirait la solution : ni le texte ni l'adresse ne partent au navigateur. */
+    public function testImageDUnTexteSecretJamaisEnvoyee(): void
+    {
+        $texte = ['type' => 'string', 'title' => 'Texte', 'format' => 'navinum-texte'];
+        static::getContainer()->get(ManifestImporter::class)->import((string) json_encode(['id' => $this->id, 'libelle' => 'Textes '.$this->id, 'configSchema' => ['type' => 'object', 'properties' => [
+            'accueil' => $texte,
+            'solution' => $texte + ['x-navinum' => ['secret' => true]],
+        ]]]));
+        $interactif = $this->interactif()->setConfiguration(['accueil' => 'Bonjour', 'solution' => $this->image((string) $this->media->getId())]);
+        $token = new LaunchToken($interactif);
+        $this->em()->persist($token);
+        $this->em()->flush();
+        foreach (["/api/interactifs/{$this->id}/configuration", '/api/launch/'.$token->getToken()] as $adresse) {
+            $this->client->request('GET', $adresse);
+            $this->assertResponseIsSuccessful();
+            $contenu = (string) $this->client->getResponse()->getContent();
+            $corps = json_decode($contenu, true);
+            $this->assertSame(['accueil' => 'Bonjour'], $corps['config'], $adresse);
+            $this->assertSame([], $corps['medias'], $adresse);
+            $this->assertStringNotContainsString((string) $this->media->getId(), $contenu, $adresse);
+        }
+    }
+
+    /** Configuration modifiée pendant le jeu : les adresses des images partent avec elle. */
+    public function testAdressesPublieesAChaud(): void
+    {
+        $image = $this->image((string) $this->media->getId());
+        $parcours = (new Parcours())->setLibelle('Parcours '.$this->id);
+        $etape = $parcours->addInteractif($this->interactif(), ['accueil' => $image]);
+        $this->em()->persist($parcours);
+        $this->em()->flush();
+        $this->publies = [];
+        static::getContainer()->get(LaunchService::class)->publishConfig($etape);
+        $this->assertCount(1, $this->publies);
+        $donnees = json_decode($this->publies[0], true)['donnees'];
+        $this->assertSame($image, $donnees['config']['accueil']);
+        $this->assertSame([(string) $this->media->getId()], array_keys($donnees['medias']));
+        $this->assertMatchesRegularExpression('#^https?://[^/]+'.preg_quote((string) $this->media->getAdresse(), '#').'$#', $donnees['medias'][(string) $this->media->getId()], 'adresse absolue');
     }
 
     /** #580 : l'éditeur et ses images ne partent qu'avec une page qui a un texte mis en forme ; le JSON reste là sans JavaScript. */
