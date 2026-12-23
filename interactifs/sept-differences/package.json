@@ -1,7 +1,7 @@
 {
   "name": "@navinum/interactif-sept-differences",
   "private": true,
-  "version": "1.8.0",
+  "version": "1.9.0",
   "description": "Interactif « 7 différences » multijoueur (#100) : React + Vite, n'accède à Navinum que par @navinum/api",
   "type": "module",
   "scripts": {
