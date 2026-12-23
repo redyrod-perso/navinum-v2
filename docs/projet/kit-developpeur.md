@@ -1097,6 +1097,12 @@ const surEntrer = () => partie.figerDifficulte();                // hôte : le n
   élément enregistré : écrire la liste vide dans les valeurs par défaut et les jeux de données. Pièges : garder le **rang** d'un élément dans la
   configuration (pointeur d'une épreuve), et relire la mémoire du joueur avec le contenu de **tous** les niveaux. Exemple :
   WorldTrip (#573), `src/logique/niveaux.js`.
+- **Écran de choix** : retours de WorldTrip (#574, `src/logique/choix-niveau.js`, `src/ecrans/niveaux.js`).
+  - Charger le décor **pendant** le choix, et ne poser qu'ensuite ce qui dépend du niveau : le joueur n'attend pas deux fois.
+  - Hôte : afficher la carte cochée sans attendre le serveur, envoyer les choix un par un, et joindre `difficulte` à `figer: true` (le
+    dernier choix a pu ne pas partir). `DIFFICULTE_FIGEE` : un autre onglet a figé, montrer le niveau de la partie avant d'entrer.
+  - Coéquipier : attendre `etat.difficulte.figee`, et prévoir qu'il **devienne l'hôte** (`etat.leader`) si celui-ci part.
+  - Un niveau qui ne change rien au contenu de ce placement n'a pas à être proposé au joueur.
 - **Mode autonome** (sans `?nv=`) : tous les niveaux du manifeste, sauf réglage de l'interactif dans l'admin (le
   serveur l'applique aussi).
 

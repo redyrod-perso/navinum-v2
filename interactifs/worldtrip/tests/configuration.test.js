@@ -205,8 +205,8 @@ test('mémoire : objets identifiés par destination et emplacement, ceux sortis 
     carnet = ramasser(ramasser(carnet, voyage[0], 'pres-jarres', voyage), voyage[0], 'pres-jarres', voyage);
     assert.deepEqual(carnet, { lieux: ['0/marche', '1/village'], objets: ['0/marche/pres-jarres', '1/village/bout-ponton'], decouverts: [] });
     const ecrit = JSON.parse(JSON.stringify(memoireAEcrire({ carnet, destination: 1, options: OPTIONS_PAR_DEFAUT })));
-    assert.equal(ecrit.version, 5);
-    assert.deepEqual(lireMemoire(ecrit, voyage), { missions: { reussies: [], enCours: null }, carnet, destination: 1, options: OPTIONS_PAR_DEFAUT });
+    assert.equal(ecrit.version, 6);
+    assert.deepEqual(lireMemoire(ecrit, voyage), { missions: { reussies: [], enCours: null }, carnet, destination: 1, options: OPTIONS_PAR_DEFAUT, dernierNiveau: null });
     // Version 4 (#484) : « Le compagnon parle de lui-même » gardé ; une valeur abîmée revient au défaut (vrai)
     const muet = JSON.parse(JSON.stringify(memoireAEcrire({ carnet, destination: 1, options: { ...OPTIONS_PAR_DEFAUT, parleSeul: false } })));
     assert.equal(lireMemoire(muet, voyage).options.parleSeul, false);

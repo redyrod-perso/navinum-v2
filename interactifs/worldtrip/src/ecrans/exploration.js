@@ -266,10 +266,17 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     const noms = new Map();
     const STATUTS = { present: '', parti: ' · parti', revenu: ' · de retour' };
 
+    let noeudMini = mini?.noeud ?? null;
     return {
         racine,
         canvas,
         zone,
+        /** Mini-carte du niveau choisi (#574), à la place de celle posée à la création de l'écran. */
+        remplacerMini(nouvelle) {
+            if (!noeudMini || !nouvelle) return;
+            noeudMini.replaceWith(nouvelle.noeud);
+            noeudMini = nouvelle.noeud;
+        },
         joystick,
         ips,
         voix,

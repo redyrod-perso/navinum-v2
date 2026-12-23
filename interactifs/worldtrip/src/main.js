@@ -61,6 +61,7 @@ import {
     destinationsRapides, lieuxDeLaCarte, lieuxDecouverts, lireCarte, lireLieux, pastillesCoequipiers, plaquesProches,
     traitDeLigne,
 } from './logique/carte.js';
+import { niveauDeDepart, niveauxDifferents, voyageComplet, vueDuNiveau } from './logique/choix-niveau.js';
 import { rejoindrePermis } from './logique/equipe.js';
 import {
     bandeauDeMission, choixEssaye, etapeDeLaPartie, etapeReussie, indiceRevele, marquesDeMission, missionAcceptee,
@@ -83,8 +84,8 @@ import {
 import { SCENES, SCENE_PAR_DEFAUT } from './scenes/index.js';
 import {
     afficherEntree, apresImage, autresJoueurs, brancherGroupe, coequipiersVus, brancherVoix, enGroupe, ferryDuGroupe, horlogeCommune,
-    maCouleur, membres, missionDeLEquipe, monNom, monRang, monterAuFerry, oublierPositions, partirAuFerry, passerAuFerry,
-    pretAPartir, proposerMission, quitterGroupe, reprendreGroupe, sansAutreIndice, suisLeader,
+    maCouleur, membres, missionDeLEquipe, monNom, monRang, monterAuFerry, niveauDuGroupe, oublierPositions, partirAuFerry, passerAuFerry,
+    pretAPartir, proposerMission, quitterGroupe, reglerNiveau, reprendreGroupe, sansAutreIndice, suisLeader,
 } from './groupe.js';
 
 api.onError((info) => console.warn(`[${etatLocal.nom}] ${info.code} :`, info.message));
@@ -94,7 +95,15 @@ api.onError((info) => console.warn(`[${etatLocal.nom}] ${info.code} :`, info.mes
  * carnet et réglages (gardés par api.memoire), monde 3D, commandes, écran.
  */
 const jeu = {
-    voyage: [], destination: 0, carnet: null, options: null, garde: false, monde: null, commandes: null, ecran: null, aPortee: null,
+    /** Voyage au niveau joué ; `complet` : tous niveaux réunis, pour la mémoire et le carnet (src/logique/choix-niveau.js). */
+    voyage: [], complet: [], destination: 0, carnet: null, options: null, garde: false, monde: null, commandes: null, ecran: null, aPortee: null,
+    /**
+     * Niveau de difficulté (#574) : `niveaux` = { declares, proposes, voyages (id → voyage), differents } (lireLesNiveaux()) ;
+     * `niveau` joué, ou coché sur l'écran de chargement (null : le jeu n'en déclare pas) ; `niveauFixe` : choisi pour tout
+     * le voyage ; `dernierNiveau` : dernier joué seul (mémoire) ; `choix` : { ecran, fige, fixer(), attente (promesse),
+     * entre } de l'écran de chargement affiché ; `choixHote` : niveau coché par l'hôte, en avance sur la partie.
+     */
+    niveaux: null, niveau: null, niveauFixe: false, dernierNiveau: null, choix: null, choixHote: null,
     /** Joueur connecté (api.auth), ou null ; missions : { reussies, enCours } (src/logique/missions.js). */
     joueur: null,
     missions: { reussies: [], enCours: null },
@@ -156,14 +165,8 @@ const maTenue = () => couleurTenue(apparenceDe(mesReglages()), {
 /** Destination jouée : { rang, scene (plan du catalogue), titre, accueil, points } (src/logique/voyage.js). */
 const ici = () => jeu.voyage[jeu.destination];
 
-/**
- * Niveau de difficulté joué (#573, src/logique/niveaux.js) : celui de `?niveau=` (essais), sinon le dernier déclaré, le
- * plus complet ; null si le manifeste n'en déclare pas. Le choix du joueur le remplacera (#574).
- */
-function niveauJoue() {
-    const ids = (api.difficultes.declaration()?.niveaux ?? []).map((n) => n.id);
-    return ids.includes(etatLocal.niveau) ? etatLocal.niveau : ids.at(-1) ?? null;
-}
+/** Niveau de difficulté joué (#573, src/logique/niveaux.js), ou null si le manifeste n'en déclare pas. */
+const niveauJoue = () => jeu.niveau;
 
 /** Véhicule de la scène jouée (src/logique/ferry.js lireVehicule()), ou null ; relu seulement quand la scène change. */
 function vehiculeIci() {
@@ -173,13 +176,28 @@ function vehiculeIci() {
 }
 
 /**
- * Voyage de la configuration, revérifié : un élément invalide est ignoré (console en mode debug). `?scene=<id>`
- * (essais) ouvre seule cette scène du catalogue, vide.
+ * Voyage de la configuration, revérifié, à chaque niveau de difficulté déclaré (#574 : en changer ne relit rien) : un
+ * élément invalide est ignoré (console en mode debug). `?scene=<id>` (essais) ouvre seule cette scène du catalogue, vide.
  */
-function lireLeVoyage(config) {
-    const signaler = (message) => { if (etatLocal.debug) console.warn(`[${etatLocal.nom}] ignoré : ${message}`); };
+function lireLesNiveaux(config) {
+    const vus = new Set(); // un même élément est relu à chaque niveau : signalé une fois
+    const signaler = (message) => {
+        if (etatLocal.debug && !vus.has(message)) console.warn(`[${etatLocal.nom}] ignoré : ${message}`);
+        vus.add(message);
+    };
     const source = etatLocal.scene ? { destinations: [{ scene: etatLocal.scene }] } : config;
-    return lireVoyage(source, SCENES, { parDefaut: SCENE_PAR_DEFAUT, signaler, niveau: niveauJoue() });
+    const declares = api.difficultes.declaration()?.niveaux ?? [];
+    const ids = declares.length ? declares.map((n) => n.id) : [null];
+    const voyages = new Map(ids.map((niveau) => [niveau, lireVoyage(source, SCENES, { parDefaut: SCENE_PAR_DEFAUT, signaler, niveau })]));
+    const tous = [...voyages.values()];
+    jeu.niveaux = { declares, proposes: api.difficultes.proposes(), voyages, differents: niveauxDifferents(tous) };
+    jeu.complet = voyageComplet(tous);
+}
+
+/** Le voyage devient celui du niveau `id`. */
+function jouerAuNiveau(id) {
+    jeu.niveau = jeu.niveaux.voyages.has(id) ? id : [...jeu.niveaux.voyages.keys()][0];
+    jeu.voyage = jeu.niveaux.voyages.get(jeu.niveau);
 }
 
 /** Couleurs de la scène lues dans le thème (README : « Couleurs de la scène ») ; null : valeur par défaut du jeu. */
@@ -194,7 +212,7 @@ function couleursDuTheme() {
 function quartiersIci() {
     const d = ici();
     const reussies = jeu.missions.reussies.map((r) => r.id);
-    const cle = `${jeu.destination}|${reussies.join(',')}`;
+    const cle = `${jeu.niveau}|${jeu.destination}|${reussies.join(',')}`;
     if (jeu.quartiers?.cle !== cle) {
         const quartiers = lireQuartiers(d.scene);
         jeu.quartiers = {
@@ -215,6 +233,18 @@ async function lireLaMemoire() {
         console.warn(`[${etatLocal.nom}] mémoire du joueur indisponible :`, e);
         return null;
     }
+}
+
+/**
+ * Mémoire relue avec le contenu de tous les niveaux (#574 : jouer un niveau n'efface rien d'un autre) ; niveau de départ :
+ * `?niveau=` (essais), le dernier joué, ou celui par défaut du musée. Avant la version 6, tout le monde jouait au niveau
+ * le plus complet, le dernier déclaré.
+ */
+function relireMemoire(memoire) {
+    const { declares, proposes } = jeu.niveaux;
+    Object.assign(jeu, lireMemoire(memoire, jeu.complet, { niveauAvant: declares.at(-1)?.id ?? null }));
+    jeu.niveauFixe = declares.some((n) => n.id === etatLocal.niveau);
+    jouerAuNiveau(jeu.niveauFixe ? etatLocal.niveau : niveauDeDepart(proposes, jeu.dernierNiveau));
 }
 
 /** Écrit le carnet et les réglages (sans joueur : rien n'est gardé). Une écriture à la fois, la dernière l'emporte. */
@@ -238,7 +268,8 @@ async function demarrer() {
         etatLocal.nom = interactif.libelle || manifest?.libelle || etatLocal.nom;
         document.title = `${etatLocal.nom} — Navinum`;
         if (config.bandeau !== false) api.bandeau.afficher();
-        jeu.voyage = lireLeVoyage(config);
+        lireLesNiveaux(config);
+        jouerAuNiveau(jeu.niveaux.proposes.defaut);
         jeu.compagnon.reglage = lireCompagnon(config.compagnon, (m) => { if (etatLocal.debug) console.warn(`[${etatLocal.nom}] ignoré : ${m}`); });
         etatLocal.interactif = manifest?.id ?? null;
     } catch (e) {
@@ -250,7 +281,7 @@ async function demarrer() {
     // Le moteur 3D (3 Mo) se télécharge pendant qu'on relit la mémoire (erreur éventuelle : au chargement de la
     // destination) ; on reprend à la destination où le joueur s'était arrêté
     import('./scene/monde.js').catch(() => {});
-    Object.assign(jeu, lireMemoire(await lireLaMemoire(), jeu.voyage));
+    relireMemoire(await lireLaMemoire());
     // `?qualite=` (essais) l'emporte sur le réglage gardé
     if (etatLocal.qualite !== 'auto') jeu.options.qualite = etatLocal.qualite;
     await entrerDansLeVoyage(etatLocal.config);
@@ -266,7 +297,7 @@ async function entrerDansLeVoyage(config) {
     if (aPlusieurs && !jeu.joueur && api.multijoueur.codeInvitation()) {
         jeu.joueur = await api.auth.exigerJoueur().catch(() => null);
         jeu.garde = Boolean(jeu.joueur);
-        if (jeu.garde) Object.assign(jeu, lireMemoire(await api.memoire.lire().catch(() => null), jeu.voyage));
+        if (jeu.garde) relireMemoire(await api.memoire.lire().catch(() => null));
     }
     jeu.repriseSeul = jeu.destination;
     const groupePossible = aPlusieurs && jeu.garde;
@@ -296,13 +327,14 @@ const branchements = {
     /** Apparence 3D de l'avatar d'un coéquipier (#519), ou null. */
     apparence: (reglages) => apparenceDe(reglages),
     seul: () => chargerDestination(),
+    niveau: () => majNiveau(),
     /** La partie de voyage commence ou reprend, à la destination du groupe. */
     entrer: (rang) => {
         // Une mission solo d'avant n'a plus de partie : elle reprendra au début (seul) ; à plusieurs, c'est la mission
         // de l'équipe qui compte. Reprise en pleine mission : l'état de la partie, reçu pendant l'entrée, a déjà mis
         // la mission de l'équipe en cours, elle n'est pas interrompue
         if (jeu.missions.enCours && jeu.missions.enCours.id !== missionDeLEquipe()?.mission.id) {
-            jeu.interrompue = missionsDuVoyage(jeu.voyage).find((m) => m.id === jeu.missions.enCours.id)?.titre ?? null;
+            jeu.interrompue = missionsDuVoyage(jeu.complet).find((m) => m.id === jeu.missions.enCours.id)?.titre ?? null;
             jeu.missions = { ...jeu.missions, enCours: null };
         }
         jeu.destination = rang;
@@ -334,7 +366,9 @@ const branchements = {
     fin: (message) => {
         jeu.repriseSeul = jeu.destination;
         jeu.attendue = null;
+        if (jeu.niveauFixe) jeu.dernierNiveau = jeu.niveau;
         annoncer(message);
+        majNiveau(); // sur l'écran de chargement : ce joueur choisit maintenant son niveau
         if (!jeu.monde) return;
         jeu.ecran.equipe([]);
         jeu.ecran.noms([]);
@@ -363,12 +397,13 @@ function suivreLeGroupe(rang) {
  * Missions (#392) : une mission en cours avant un rechargement est retrouvée par `partie.reprendre()` (`etat`, lu par
  * entrerDansLeVoyage() ; étape = score de
  * la partie). Partie finie entre-temps (dernière réponse juste) : la mission est réussie. Partie perdue (délai de retour
- * passé) : la mission est à reprendre au début, auprès du même personnage.
+ * passé) : la mission est à reprendre au début, auprès du même personnage. Le niveau n'est pas encore choisi (#574) :
+ * la mission est cherchée dans tous les niveaux.
  */
 async function retrouverMission(etat) {
-    if (!jeu.garde || !missionsDuVoyage(jeu.voyage).length) return;
+    if (!jeu.garde || !missionsDuVoyage(jeu.complet).length) return;
     const memo = jeu.missions.enCours;
-    const mission = etat ? missionDeLaPartie(jeu.voyage, etat) : null;
+    const mission = etat ? missionDeLaPartie(jeu.complet, etat) : null;
     const ici0 = ici().index;
     if (mission && mission.destination === ici0 && etat.etape === 'en_cours' && !epreuveFinie(etat)) {
         const rang = etapeDeLaPartie(mission, etat);
@@ -389,22 +424,136 @@ async function retrouverMission(etat) {
     }
     if (etat) await quitterPartie(); // finie, dans le lobby, ou d'une mission qui n'est plus là
     if (!finie && memo) {
-        jeu.interrompue = missionsDuVoyage(jeu.voyage).find((m) => m.id === memo.id)?.titre ?? null;
+        jeu.interrompue = missionsDuVoyage(jeu.complet).find((m) => m.id === memo.id)?.titre ?? null;
         jeu.missions = { ...jeu.missions, enCours: null };
     }
     if (!finie && !memo) return;
     sauver();
 }
 
+/* ------------------------------------------------------------------------------------------------------------
+ * Niveau de difficulté sur l'écran de chargement (#574, src/logique/choix-niveau.js)
+ * ---------------------------------------------------------------------------------------------------------- */
+
+/** Niveau à montrer et à jouer, d'après la partie de voyage (à plusieurs) ou le choix du joueur (seul). */
+function vueNiveauIci() {
+    const groupe = niveauDuGroupe();
+    // L'hôte voit la carte qu'il vient de cocher sans attendre la réponse du serveur
+    if (groupe?.hote && !groupe.figee && jeu.choixHote) groupe.id = jeu.choixHote;
+    const { declares, proposes, differents } = jeu.niveaux;
+    return vueDuNiveau({ declares, proposes, differents, choisi: jeu.niveau, fixe: jeu.niveauFixe, groupe });
+}
+
+/** Mission en cours, seul, absente du niveau `id` : elle s'arrête si on y joue. Son titre, ou null. */
+function missionPerdue(id) {
+    const enCours = !enGroupe() && jeu.missions.enCours;
+    if (!enCours || missionsDuVoyage(jeu.niveaux.voyages.get(id) ?? []).some((m) => m.id === enCours.id)) return null;
+    return missionsDuVoyage(jeu.complet).find((m) => m.id === enCours.id)?.titre ?? null;
+}
+
 /**
- * Écran de chargement de la destination `jeu.destination` (titre et accueil de la configuration), puis son monde 3D ;
- * « Entrer » une fois tout prêt.
+ * Le niveau a pu changer (carte cochée, partie de voyage, départ de l'hôte) : le voyage et l'écran de chargement suivent.
+ * Une fois figé pour cette destination, plus rien ne bouge.
+ */
+function majNiveau() {
+    const { choix } = jeu;
+    if (choix?.fige) return;
+    const vue = vueNiveauIci();
+    const avant = jeu.niveau;
+    if (vue.id !== avant) jouerAuNiveau(vue.id);
+    if (!choix) return;
+    // L'hôte avait cliqué « Entrer », mais un autre de ses onglets a figé un autre niveau : il le voit avant d'entrer
+    if (choix.entre && vue.pret && vue.id !== avant) {
+        choix.entre = false;
+        choix.ecran.liberer();
+    }
+    const perdue = vue.mode === 'choix' ? missionPerdue(vue.id) : null;
+    choix.ecran.niveau(vue, perdue ? `Votre mission en cours « ${perdue} » n’est pas à ce niveau : elle reprendra au début.` : '');
+    const nom = jeu.niveaux.declares.find((n) => n.id === vue.id)?.nom;
+    if (vue.mode === 'attente' && vue.id !== choix.annonce) annoncer(`L’hôte choisit le niveau : ${nom}.`);
+    if (vue.mode === 'ligne' && choix.annonce) annoncer(`${vue.texte}.`);
+    choix.annonce = vue.mode === 'attente' ? vue.id : null;
+    if (!vue.pret) return;
+    choix.fige = true;
+    choix.fixer();
+}
+
+/** Une carte est cochée : seul, le niveau change ; l'hôte l'envoie aussi à son équipe. */
+function choisirNiveau(id) {
+    if (!enGroupe()) jouerAuNiveau(id);
+    else {
+        jeu.choixHote = id;
+        reglerNiveau(id).catch((e) => {
+            // Redit à « Entrer », qui envoie le niveau à nouveau ; figé entre-temps : la partie l'emporte
+            console.warn('Niveau non envoyé :', e);
+        });
+    }
+    majNiveau();
+}
+
+/** « Entrer » : le niveau est fixé (pour toute l'équipe si je suis l'hôte), puis on entre dès que la destination est prête. */
+async function entrerAuNiveau() {
+    const { choix } = jeu;
+    choix.entre = true;
+    choix.ecran.occuper('Préparation de la destination…');
+    const groupe = niveauDuGroupe();
+    if (groupe?.hote && groupe.id && !groupe.figee) {
+        try {
+            await reglerNiveau(jeu.niveau, { figer: true });
+        } catch (e) {
+            console.warn('Niveau non figé :', e);
+            jeu.choixHote = null;
+            // Déjà figé (autre onglet) et reçu : l'écran montre le niveau de la partie, rien à refaire
+            if (!choix.fige) {
+                choix.entre = false;
+                majNiveau();
+                choix.ecran.refuser(e?.code ? erreurs.decrire(e).message : 'Niveau non enregistré. Vérifiez la connexion, puis réessayez.');
+                return;
+            }
+        }
+    } else if (!groupe) jeu.niveauFixe = true;
+    majNiveau();
+    if (choix.entre) choix.ouvrir?.();
+}
+
+/** Contenu de la destination une fois le niveau fixé (src/scene/monde.js, `contenu`). */
+async function contenuAuNiveau(choix, exploration) {
+    choix.ecran.decor();
+    await choix.attente;
+    jeu.niveauFixe = true;
+    if (!enGroupe()) {
+        const perdue = missionPerdue(jeu.niveau);
+        if (perdue) {
+            jeu.interrompue = perdue;
+            jeu.missions = { ...jeu.missions, enCours: null };
+            quitterPartie();
+        }
+        if (perdue || jeu.dernierNiveau !== jeu.niveau) {
+            jeu.dernierNiveau = jeu.niveau;
+            sauver();
+        }
+    }
+    const destination = ici();
+    if (destination !== choix.destination) {
+        jeu.carte = preparerCarte(destination);
+        exploration.remplacerMini(jeu.carte?.mini ?? null);
+    }
+    return { points: destination.points, ramasses: ramassesDe(jeu.carnet, destination), fermes: quartiersIci().fermes, vehicule: vehiculeIci() };
+}
+
+/**
+ * Écran de chargement de la destination `jeu.destination` (titre et accueil de la configuration, niveau de difficulté),
+ * puis son monde 3D ; « Entrer » une fois tout prêt.
  */
 async function chargerDestination() {
     let chargement = null;
     try {
         const destination = ici();
-        chargement = ecranChargement(destination);
+        chargement = ecranChargement(destination, { choisir: choisirNiveau, entrer: entrerAuNiveau });
+        const choix = { ecran: chargement, fige: false, entre: false, annonce: null, fixer: null, ouvrir: null, destination: null };
+        choix.attente = new Promise((fixer) => { choix.fixer = fixer; });
+        jeu.choix = choix;
+        majNiveau();
         app.replaceChildren(chargement.racine);
         app.classList.add('wt-app--chargement');
 
@@ -414,7 +563,8 @@ async function chargerDestination() {
         // Compagnon de voyage (#484) : seulement en voyage seul
         jeu.compagnon.present = compagnonPresent(jeu.compagnon.reglage, { aPlusieurs: enGroupe() });
         // Le canvas doit avoir sa taille pour créer le moteur : l'écran d'exploration est posé, caché derrière
-        jeu.carte = preparerCarte(destination);
+        jeu.carte = preparerCarte(ici());
+        choix.destination = ici(); // au niveau coché pour l'instant ; contenuAuNiveau() la refait s'il change
         const exploration = ecranExploration({ autour, carnet, menu, interagir, compagnon: demanderAuCompagnon, carte: voirSurLaCarte, zoomer: (sens) => jeu.commandes?.zoomer(sens) }, destination,
             jeu.compagnon.present ? { nom: jeu.compagnon.reglage.nom } : null, jeu.carte?.mini ?? null,
             { touchesOuvertes: !jeu.options.touchesVues && !etatLocal.mobile });
@@ -436,20 +586,25 @@ async function chargerDestination() {
             rang: monRang(),
             couleurs: couleursDuTheme(),
             scene: destination.scene,
-            vehicule: vehiculeIci(),
+            // Tous niveaux confondus, pour charger les modèles pendant que le joueur choisit (#574)
+            points: jeu.complet[jeu.destination].points,
+            vehicules: [...jeu.niveaux.voyages].map(([niveau, voyage]) => lireVehicule(voyage[jeu.destination].plan, { niveau })).filter(Boolean),
+            contenu: () => contenuAuNiveau(choix, exploration),
             // Ressources lourdes hors du build (#485) : modèles et terrains des grandes scènes (#487)
             ressource: (chemin) => api.ressources.url(chemin),
-            points: destination.points,
-            ramasses: ramassesDe(jeu.carnet, destination),
             compagnon: jeu.compagnon.present ? { couleur: couleurTheme('--nv-turquoise') } : null,
             onCompagnon: surCompagnon,
-            fermes: quartiersIci().fermes,
             onQuartier: surChargementQuartier,
             onProgres: (f) => chargement.progres(0.5 + f * 0.5, `Chargement du décor : ${Math.round(f * 100)} %`),
             onIps: (ips, cran) => { if (exploration.ips) exploration.ips.textContent = `${ips.toFixed(0)} i/s · ${cran.nom}`; },
             onImage: miseAJourInterface,
         });
-        chargement.pret(() => entrer(exploration, monde));
+        // Déjà « Entrer » (niveau choisi) : on entre ; sinon au clic
+        if (choix.entre) entrer(exploration, monde);
+        else {
+            choix.ouvrir = () => entrer(exploration, monde);
+            chargement.pret();
+        }
     } catch (e) {
         const message = e?.code ? erreurs.decrire(e).message : 'La destination n’a pas pu être chargée. Rechargez la page.';
         console.error(e);
@@ -503,7 +658,7 @@ function entrer(exploration, monde) {
     decouvrirAutour({ annoncer: false });
     // Arrivée dans la destination : le lieu entre dans le carnet
     if (!jeu.carnet.lieux.includes(cleLieu(destination))) {
-        jeu.carnet = visiter(jeu.carnet, destination, jeu.voyage);
+        jeu.carnet = visiter(jeu.carnet, destination, jeu.complet);
         sauver();
     }
     const mission = missionEnCours();
@@ -646,7 +801,7 @@ function decouvrirAutour({ annoncer: dire = true } = {}) {
     if (!jeu.carte) return;
     const nouveaux = lieuxDecouverts(jeu.carte.lieux, jeu.monde.etat, decouvertsDe(jeu.carnet, ici()));
     if (!nouveaux.length) return;
-    jeu.carnet = decouvrir(jeu.carnet, ici(), nouveaux, jeu.voyage);
+    jeu.carnet = decouvrir(jeu.carnet, ici(), nouveaux, jeu.complet);
     majCompteurs();
     sauver();
     // Pages de monuments (#493) : découvertes avec leur lieu ; la dernière du voyage envoie l'événement de la médaille
@@ -1250,7 +1405,7 @@ function interagir() {
     }
     ouvrirFiche(point, {
         surRamasser: (objet) => {
-            jeu.carnet = ramasser(jeu.carnet, ici(), objet.id, jeu.voyage);
+            jeu.carnet = ramasser(jeu.carnet, ici(), objet.id, jeu.complet);
             jeu.monde.retirerObjets(ramassesDe(jeu.carnet, ici()));
             majBandeau(); // compteurs compris // l'objet de l'étape en cours a pu quitter la scène (étape jouée avec le PNJ de la mission)
             sauver();

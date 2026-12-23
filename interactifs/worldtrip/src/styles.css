@@ -44,9 +44,34 @@
 .wt-chargement__barre::-webkit-progress-value { background: var(--nv-progression); transition: width var(--nv-duree) var(--nv-courbe); }
 .wt-chargement__barre::-moz-progress-bar { background: var(--nv-progression); }
 .wt-chargement__etape { margin: 0; min-height: 1.4em; }
-.wt-chargement__sous-titre { font-size: var(--nv-taille); margin-block: var(--nv-esp-3) var(--nv-esp-1); }
+.wt-chargement__sous-titre { font-size: var(--nv-taille); font-weight: var(--nv-graisse-forte); margin-block: var(--nv-esp-2) 0; min-height: 44px; display: flex; align-items: center; gap: var(--nv-esp-2); cursor: pointer; }
 .wt-chargement__commandes { margin: 0 0 var(--nv-esp-3); padding-inline-start: var(--nv-esp-4); display: grid; gap: var(--nv-esp-1); }
 .wt-chargement__entrer { min-height: 44px; min-width: 10rem; }
+.wt-chargement__entrer:disabled { opacity: 0.5; cursor: default; }
+
+/* Niveau de difficulté (#574) : une carte par niveau, ou une ligne quand il n'y a rien à choisir */
+.wt-niveaux { margin-top: var(--nv-esp-3); display: grid; gap: var(--nv-esp-2); }
+.wt-niveaux[hidden] { display: none; }
+.wt-niveaux .wt-niveaux__ligne { margin: 0; font-weight: var(--nv-graisse-forte); }
+.wt-niveaux__cartes { margin: 0; padding: 0; border: 0; min-width: 0; }
+.wt-niveaux__titre { padding: 0; margin-bottom: var(--nv-esp-2); font-weight: var(--nv-graisse-forte); }
+.wt-niveaux__liste { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: var(--nv-esp-2); align-items: start; }
+.wt-niveaux .wt-niveaux__note { margin: 0; padding-inline-start: var(--nv-esp-2); border-inline-start: 3px solid var(--nv-or); }
+.wt-niveau { padding: 0; border-width: 2px; background: var(--nv-surface-haute); transition: border-color var(--nv-duree) var(--nv-courbe); }
+.wt-niveau--choisi { border-color: var(--nv-accent); }
+.wt-niveau__choix { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 var(--nv-esp-2); min-height: 44px; padding: var(--nv-esp-2) var(--nv-esp-3); cursor: pointer; }
+.wt-niveau--lecture .wt-niveau__choix { cursor: default; }
+.wt-niveau__radio { width: 20px; height: 20px; margin: 0; accent-color: var(--nv-accent); }
+.wt-niveau__nom { font-weight: var(--nv-graisse-forte); }
+.wt-niveau__duree { color: var(--nv-texte-doux); }
+.wt-niveau__texte { grid-column: 1 / -1; margin-top: var(--nv-esp-1); color: var(--nv-texte-doux); }
+.wt-niveau__detail > summary { min-height: 44px; display: flex; align-items: center; gap: var(--nv-esp-1); padding-inline: var(--nv-esp-3); cursor: pointer; }
+.wt-niveau__detail > ul { margin: 0; padding: 0 var(--nv-esp-3) var(--nv-esp-3) var(--nv-esp-5); display: grid; gap: var(--nv-esp-1); }
+/* Triangle des blocs dépliables (le summary en flex perd celui du navigateur) */
+.wt-chargement summary::before { content: "▸"; transition: transform var(--nv-duree-rapide); }
+.wt-chargement details[open] > summary::before { transform: rotate(90deg); }
+/* « Entrer » reste à portée quand les cartes dépassent l'écran */
+.wt-chargement--niveaux .wt-chargement__pied { position: sticky; bottom: 0; padding-block: var(--nv-esp-2); background: var(--nv-fond); }
 
 /* Exploration : la scène occupe tout l'écran ; HUD sur fond sombre semi-opaque */
 .wt-jeu { position: relative; height: 100dvh; overflow: hidden; background: var(--nv-fond-profond); }
@@ -758,8 +783,20 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     .wt-chargement__accueil { margin-block: var(--nv-esp-1); font-size: var(--nv-taille-petite); }
     .wt-chargement__barre { margin-block: var(--nv-esp-2) var(--nv-esp-1); }
     /* Commandes sur deux colonnes, sous-titre masqué (le rappel reste dans la liste) */
-    .wt-chargement__sous-titre { display: none; }
+    .wt-chargement:not(.wt-chargement--niveaux) .wt-chargement__sous-titre { display: none; }
     .wt-chargement__commandes { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--nv-esp-5); font-size: var(--nv-taille-petite); margin-block: var(--nv-esp-2); }
+    /* Avec un niveau (#574, cartes ou ligne) : « Entrer » à droite de la barre, au-dessus, toujours visible */
+    .wt-chargement:has(> .wt-niveaux:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--nv-esp-3); padding-block: 0; }
+    .wt-chargement:has(> .wt-niveaux:not([hidden])) > * { grid-column: 1 / -1; }
+    .wt-chargement:has(> .wt-niveaux:not([hidden])) .wt-chargement__jeu { display: none; }
+    .wt-chargement:has(> .wt-niveaux:not([hidden])) .wt-chargement__accueil { margin-top: 0; padding-inline-end: calc(var(--wt-coins) - var(--nv-esp-3)); }
+    .wt-chargement:has(> .wt-niveaux:not([hidden])) .wt-chargement__barre { grid-area: 3 / 1; margin-block: var(--nv-esp-1) 0; align-self: end; }
+    .wt-chargement:has(> .wt-niveaux:not([hidden])) .wt-chargement__etape { grid-area: 4 / 1; }
+    .wt-chargement:has(> .wt-niveaux:not([hidden])) .wt-chargement__pied { grid-area: 3 / 2 / 5 / 3; position: static; padding-block: 0; align-self: center; }
+    .wt-niveaux { margin-top: var(--nv-esp-1); }
+    .wt-niveaux__titre { margin-bottom: var(--nv-esp-1); }
+    .wt-niveau__choix { padding-block: var(--nv-esp-1) 0; }
+    .wt-niveau__texte { margin-top: 0; line-height: 1.3; }
     /* Pastille « Lou te montre… » sur une ligne (#484) */
     .wt-guide { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .wt-panneau { max-height: calc(100dvh - 2 * var(--nv-esp-2)); padding: var(--nv-esp-3); }
@@ -880,6 +917,7 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     .wt-score__compteur--gagne .wt-score__gain { display: none; }
     .wt-bulle--entree, .wt-etape__bulle { animation: none; }
     .wt-chargement__barre::-webkit-progress-value { transition: none; }
+    .wt-niveau { transition: none; }
     .wt-repere__losange { animation: none; }
     .wt-fondu { transition: none; }
 }

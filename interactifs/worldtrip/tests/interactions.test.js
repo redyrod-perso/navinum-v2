@@ -116,6 +116,7 @@ test('carnet : mémoire vide ou abîmée → carnet vide, première destination 
     for (const m of [null, 'texte', 42, { carnet: 'x', options: [] }, { version: 2, carnet: 'x', destination: 7 }]) {
         assert.deepEqual(lireMemoire(m, voyage), {
             missions: { reussies: [], enCours: null }, carnet: { lieux: [], objets: [], decouverts: [] }, destination: 0, options: OPTIONS_PAR_DEFAUT,
+            dernierNiveau: null,
         });
     }
     const lu = lireMemoire({ version: 2, carnet: { lieux: ['0/marche', 'lune'], objets: ['0/marche/pres-fontaine', '0/marche/pres-fontaine', 'tresor', 7] },
@@ -134,7 +135,7 @@ test('carnet : ramasser et visiter sans doublon, relu à l’identique après é
     assert.deepEqual(objetsDe(carnet, destination), { faites: 2, total: 2 }); // capsule des compteurs (#513)
     const options = { ...OPTIONS_PAR_DEFAUT, qualite: 'basse', sensibilite: 5, inverser: true, reduit: false, couleur: 1 };
     const ecrit = JSON.parse(JSON.stringify(memoireAEcrire({ carnet, destination: 0, options })));
-    assert.deepEqual(lireMemoire(ecrit, voyage), { missions: { reussies: [], enCours: null }, carnet, destination: 0, options });
+    assert.deepEqual(lireMemoire(ecrit, voyage), { missions: { reussies: [], enCours: null }, carnet, destination: 0, options, dernierNiveau: null });
     assert.ok(JSON.stringify(ecrit).length < 4096);
 });
 
