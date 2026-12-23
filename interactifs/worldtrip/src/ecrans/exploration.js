@@ -147,9 +147,8 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     // Quartier fermé (#488) : bulle près de sa barrière, « Voir sur la carte » ; chargement d'un quartier au premier
     // passage : panneau au milieu, barre et Mo reçus (pas de zone aria-live : l'appelant annonce le début et la fin)
     const texteFerme = el('p', { class: 'wt-ferme__texte' });
-    const ferme = el('div', { class: 'wt-ferme nv-panneau', hidden: true },
-        texteFerme,
-        el('button', { type: 'button', class: 'nv-bouton wt-ferme__carte', onclick: () => actions.carte?.() }, 'Voir sur la carte'));
+    const carteFerme = el('button', { type: 'button', class: 'nv-bouton wt-ferme__carte', onclick: () => actions.carte?.() }, 'Voir sur la carte');
+    const ferme = el('div', { class: 'wt-ferme nv-panneau', hidden: true }, texteFerme, carteFerme);
     const barreQuartier = el('progress', { class: 'wt-chargement__barre', max: '100', value: '0', 'aria-label': 'Chargement du quartier' });
     const texteQuartier = el('p', { class: 'nv-doux wt-quartier__texte' });
     const chargementQuartier = el('div', { class: 'wt-quartier nv-panneau', hidden: true },
@@ -453,9 +452,13 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
                 if (!vus.has(cle)) { noeud.remove(); plaques.delete(cle); }
             }
         },
-        /** Bulle d'un quartier fermé (« Le Panier : s'ouvre après la mission … ») ; null : cachée. */
-        ferme(texte) {
+        /**
+         * Bulle d'un quartier fermé (« Le Panier : s'ouvre après la mission … ») ; null : cachée. `surCarte` faux : sans
+         * « Voir sur la carte » (quartier absent du niveau joué, #574 : la carte n'en dit rien).
+         */
+        ferme(texte, surCarte = true) {
             ferme.hidden = !texte;
+            carteFerme.hidden = !surCarte;
             if (texte && texteFerme.textContent !== texte) texteFerme.textContent = texte;
         },
         /** Chargement d'un quartier : { texte, fraction (0 à 1, ou null si la taille est inconnue) } ; null : caché. */

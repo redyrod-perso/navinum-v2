@@ -1501,6 +1501,11 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   rechargée : une ligne. Voyage que le niveau ne change pas (marché, village) : rien. Les modèles se chargent pendant le choix, les
   personnages et les objets sont posés ensuite. Détail : `interactifs/worldtrip/README.md`, « Choix du niveau ». Tests :
   `tests/choix-niveau.test.js`, partie à deux de `tests/parties`. Manifeste 0.51.0. **Socle : rien.**
+- **Le niveau pendant le jeu** (#574, partie 2/2) : capsule, carnet, carte et voyage rapide ne comptent que le contenu du niveau ; les
+  quartiers absents sont barrés, avec la bulle « Au niveau Explorateur, le voyage continue par ici. » (« Le voyage s'arrête ici. » si le
+  musée ne propose pas ce niveau) ; le menu rappelle le niveau ; la médaille citée dans le carnet vient du plan (`medailles`). Une
+  mission jouée seul règle sa partie au niveau joué avant de démarrer : `mission.terminee` porte ce niveau. Détail :
+  `interactifs/worldtrip/README.md`, « Le niveau pendant le jeu ». Manifeste 0.52.0. **Socle : rien.**
 - **Lot 7, partie 8/8 (#494) : vie de la ville**. Section `vie` du plan de la scène (`trajets` des passants, `vapeurs`,
   cercles des `mouettes`), logique dans `src/logique/vie.js` (testée), affichage dans `src/scene/vie.js`. Marseille :
   passants en costumes de 1880 sur cinq trajets (quais, Canebière ; instances d'une silhouette animée par costume),

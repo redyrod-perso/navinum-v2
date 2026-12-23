@@ -62,6 +62,7 @@ import {
     traitDeLigne,
 } from './logique/carte.js';
 import { niveauDeDepart, niveauxDifferents, voyageComplet, vueDuNiveau } from './logique/choix-niveau.js';
+import { quartiersHorsNiveau } from './logique/niveaux.js';
 import { rejoindrePermis } from './logique/equipe.js';
 import {
     bandeauDeMission, choixEssaye, etapeDeLaPartie, etapeReussie, indiceRevele, marquesDeMission, missionAcceptee,
@@ -207,7 +208,8 @@ function couleursDuTheme() {
 
 /**
  * Quartiers fermés de la destination jouée (#488, grande scène) : selon ses missions réussies (`ouvreApres` du plan,
- * src/logique/quartiers.js). Recalculés seulement quand une mission est réussie (`cle`).
+ * src/logique/quartiers.js). Recalculés seulement quand une mission est réussie (`cle`). `fermes` : ceux qu'une mission
+ * ouvre (carte, véhicule) ; `barres` : ceux-là et les quartiers absents du niveau joué (#574 : bord de la zone, barrières).
  */
 function quartiersIci() {
     const d = ici();
@@ -215,9 +217,8 @@ function quartiersIci() {
     const cle = `${jeu.niveau}|${jeu.destination}|${reussies.join(',')}`;
     if (jeu.quartiers?.cle !== cle) {
         const quartiers = lireQuartiers(d.scene);
-        jeu.quartiers = {
-            cle, quartiers, fermes: quartiersFermes(quartiers, { missions: d.missions ?? [], reussies, depart: d.scene.depart }),
-        };
+        const fermes = quartiersFermes(lireQuartiers(d.plan), { missions: d.missions ?? [], reussies, depart: d.scene.depart });
+        jeu.quartiers = { cle, quartiers, fermes, barres: [...fermes, ...quartiersHorsNiveau(d.scene, jeu.niveau, jeu.niveaux.proposes.niveaux)] };
     }
     return jeu.quartiers;
 }
@@ -538,7 +539,7 @@ async function contenuAuNiveau(choix, exploration) {
         jeu.carte = preparerCarte(destination);
         exploration.remplacerMini(jeu.carte?.mini ?? null);
     }
-    return { points: destination.points, ramasses: ramassesDe(jeu.carnet, destination), fermes: quartiersIci().fermes, vehicule: vehiculeIci() };
+    return { points: destination.points, ramasses: ramassesDe(jeu.carnet, destination), fermes: quartiersIci().barres, vehicule: vehiculeIci() };
 }
 
 /**
@@ -949,18 +950,20 @@ function miseAJourInterface() {
     if (enGroupe()) suivreLeFerry();
     const secondes = jeu.monde.traversee;
     if (secondes != null && !jeu.ferryCommun) jeu.ecran.traversee({ texte: texteTraversee(jeu.traversee, secondes), reste: resteTraversee(jeu.traversee, secondes), ...boutonsDuTrajet(secondes) });
-    // Quartiers fermés (#488) : une mission réussie en ouvre (obstacles et barrières), bulle à l'approche d'une entrée
+    // Quartiers fermés (#488) : une mission réussie en ouvre (obstacles et barrières), bulle à l'approche d'une entrée, ou
+    // du bord de la zone du niveau joué (#574)
     const q = quartiersIci();
-    if (q.fermes !== jeu.fermesPoses) {
-        if (jeu.fermesPoses) jeu.monde.fermerQuartiers(q.fermes);
-        jeu.fermesPoses = q.fermes;
+    if (q.barres !== jeu.fermesPoses) {
+        if (jeu.fermesPoses) jeu.monde.fermerQuartiers(q.barres);
+        jeu.fermesPoses = q.barres;
     }
-    const ferme = quartierFermeProche(q.quartiers, q.fermes, etat);
+    const ferme = quartierFermeProche(q.quartiers, q.barres, etat);
     const bulleFerme = ferme && !panneauOuvert() ? texteFerme(ferme) : null;
-    jeu.ecran.ferme(bulleFerme);
+    const surCarte = Boolean(ferme?.mission);
+    jeu.ecran.ferme(bulleFerme, surCarte);
     if (bulleFerme !== jeu.bulleFerme) {
         jeu.bulleFerme = bulleFerme;
-        if (bulleFerme) annoncer(`${bulleFerme} Bouton Voir sur la carte.`);
+        if (bulleFerme) annoncer(`${bulleFerme}${surCarte ? ' Bouton Voir sur la carte.' : ''}`);
     }
     // Carte (#492) : plaques de rue, lieux découverts en passant (leur annonce l'emporte sur celle des plaques), mini-carte
     placerPlaques(etat);
@@ -1180,7 +1183,7 @@ async function accepterMission(mission) {
     }
     try {
         preparerPartie(etatLocal.interactif);
-        await commencerMission(mission, jeu.joueur?.pseudo);
+        await commencerMission(mission, jeu.joueur?.pseudo, niveauJoue());
     } catch (e) {
         console.warn(e);
         await quitterPartie();
@@ -1673,6 +1676,8 @@ function menu() {
     const avant = jeu.options;
     ouvrirMenu(jeu.options, {
         titre: ici().titre || etatLocal.nom, // le titre de la destination n'est en grand qu'à l'arrivée (#513)
+        // Rappel seulement (#574) ; rien si le niveau ne change rien à ce voyage, comme sur l'écran de chargement
+        niveau: (jeu.niveaux.differents && jeu.niveaux.declares.find((n) => n.id === niveauJoue())?.nom) || '',
         couleurLibre: !enGroupe(), // à plusieurs, la couleur est celle du rang dans la partie
         compagnon: Boolean(jeu.monde?.compagnon),
         surQuitterGroupe: enGroupe() ? quitterGroupe : null, // #532 : sortie du groupe pendant le voyage

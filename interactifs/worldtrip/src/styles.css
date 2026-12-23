@@ -280,7 +280,7 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 }
 .wt-ferme, .wt-quartier, .wt-traversee { background: var(--nv-fond-profond); color: var(--nv-texte); }
 .wt-ferme[hidden], .wt-quartier[hidden], .wt-traversee[hidden] { display: none; }
-.wt-ferme__texte { margin: 0 0 var(--nv-esp-2); }
+.wt-ferme .wt-ferme__texte { margin: 0; } /* l’emporte sur la marge des paragraphes du thème */
 /* Écran tactile : à gauche, au-dessus du bouton d'action, à côté du joystick (en bas à droite) */
 @media (pointer: coarse) {
     .wt-ferme, .wt-traversee, .wt-traversee-rappel {
@@ -289,7 +289,7 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
         width: min(22rem, calc(100% - var(--nv-joystick-taille) - 3 * var(--nv-esp-3)));
     }
 }
-.wt-ferme__carte { min-height: 44px; }
+.wt-ferme__carte { min-height: 44px; margin-top: var(--nv-esp-2); }
 /* Traversée en ferry-boat (#492) : même place que la bulle d'un quartier fermé (les deux ne vont pas ensemble) ;
    au-dessus du rappel des touches s'il est rouvert pendant la traversée (z-index 2) */
 .wt-traversee { z-index: 2; border-color: var(--nv-turquoise); }

@@ -526,7 +526,8 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   mission « … » » avec **« Voir sur la carte »** (ouvre la carte agrandie depuis #492 : le quartier fermé et la mission
   qui l'ouvre y sont listés ; le carnet sur une scène sans carte). Une mission réussie ouvre le quartier aussitôt (obstacles et barrières recalculés). Jamais fermés : le
   quartier du départ, et tous si la destination a moins de missions que `ouvreApres` (le joueur ne reste pas bloqué ;
-  ainsi `?scene=marseille`, sans mission, est entièrement ouverte).
+  ainsi `?scene=marseille`, sans mission, est entièrement ouverte). Un quartier absent du niveau de difficulté joué est barré lui
+  aussi, avec une autre bulle (#574, « Le niveau pendant le jeu »).
 - **Qualité** : crans existants (`src/logique/qualite.js`), distance d'affichage multipliée par `vue` du plan (3 sur
   Marseille : 480 m en « haute », 165 m en « minimale »).
 - **Tests** : `tests/quartiers.test.js` (quartier du joueur, détail et marge, ouverture mission après mission, départ
@@ -2012,8 +2013,7 @@ ou vide, il est de tous les niveaux.
 - **Points de vue à revoir** (captures du 23/12) : le fort Saint-Jean, à 900 m, est caché par la brume (décor affiché jusqu'à 480 m
   au mieux) ; Notre-Dame-de-la-Garde est masquée par les immeubles de la place aux Huiles, mais se voit du quai des Belges et du
   quai du Port. Décision attendue dans #573.
-- **Reste à faire dans #574 (2/2)** : barrières et bulle au bord de la zone Découverte (les quartiers absents y sont encore ouverts
-  ou fermés comme en Explorateur).
+- **Bord de la zone Découverte** : barrières et bulle, voir « Le niveau pendant le jeu » (#574, 2/2).
 - **Tests** : `tests/niveaux.test.js`, `tests/carnet-null.test.js`. Manifeste **0.49.0**. Socle et librairie : rien.
 
 ## Niveaux de difficulté, partie 2/2 : missions et médaille de Découverte (#573)
@@ -2036,8 +2036,7 @@ au fond du port. Explorateur garde ses quatre missions.
 - ⚠️ **Mise à jour d'un site déjà installé** : l'import ajoute la médaille et sa règle, mais ne réécrit jamais une règle existante
   (#185) ; il la signale. Reporter à la main dans l'admin la condition `difficulte == 'explorateur'` sur la règle « Marseille
   1880 », sinon Découverte donne aussi cette médaille.
-- La médaille citée dans le carnet (« Encore 2 monuments pour la médaille … ») est encore « Marseille 1880 » à tous les niveaux :
-  #574.
+- Médaille citée dans le carnet : celle du niveau joué depuis #574 (`medailles` du plan).
 - **Tests** : `tests/monuments.test.js` (une médaille par niveau, nombre de monuments de sa condition), `tests/missions.test.js` ;
   `JeuWorldTripMarseilleMissionsTest` (les deux missions jouées contre le serveur, chaque niveau jouable seul) et
   `JeuWorldTripGamificationTest` (médaille du niveau, Explorateur puis Découverte, mise à jour du manifeste). Manifeste
@@ -2069,3 +2068,25 @@ Le niveau se choisit sur l'écran de chargement, sous la barre, pendant que le d
 - **Téléphone en paysage** : « Entrer » passe à droite de la barre de chargement, au-dessus des cartes. Ailleurs, il reste collé en bas quand
   un détail déplié dépasse l'écran. Avec les cartes, « Commandes » est replié.
 - **Tests** : `tests/choix-niveau.test.js` ; partie à deux « #574 » de `tests/parties`. Manifeste **0.51.0**. Socle et librairie : rien.
+
+## Le niveau pendant le jeu, partie 2/2 (#574)
+
+- **Bord de la zone** : un quartier absent du niveau (`niveaux` du plan) reste visible, mais il est barré comme un quartier fermé, et
+  aucune mission ne l'ouvre. Bulle : « Au niveau Explorateur, le voyage continue par ici. », sans « Voir sur la carte ». Si le musée ne
+  propose pas ce niveau : « Le voyage s'arrête ici. » `quartiersHorsNiveau()` (`src/logique/niveaux.js`) donne ces quartiers ;
+  `quartiersIci()` (`main.js`) distingue `fermes` (une mission les ouvre : carte, véhicule) et `barres` (ceux-là et les absents :
+  obstacles, barrières, bulle).
+- **Carte, mini-carte, voyage rapide** : les lieux du niveau seulement. Un quartier absent n'y est ni hachuré ni cité : il n'est pas
+  « fermé », il ne s'ouvrira pas.
+- **Capsule et carnet** : objets, missions et monuments du niveau ; une page gagnée à un autre niveau y reste découverte. Les XP sont
+  ceux de tout le voyage, tous niveaux réunis.
+- **Médaille du carnet** : `medailles: [{ nom, niveaux }]` du plan, le même nom que dans la règle du manifeste (vérifié par les tests).
+  Une scène à monuments sans `medailles` : « Encore 2 monuments à découvrir. » Carnet complet : « Tous les monuments sont dans votre
+  carnet. », sans dire la médaille gagnée, puisque des pages venues d'un autre niveau ne la donnent pas (#573). Elle est annoncée
+  quand Navinum la rend.
+- **Menu** : « Niveau : Découverte », sans bouton pour en changer ; rien si le niveau ne change rien au voyage (marché, village).
+- **Mission jouée seul** : sa partie est réglée au niveau joué entre `creer()` et `demarrer()` (`commencerMission()`), pour que
+  `mission.terminee` soit jugé à ce niveau. Un niveau que le musée ne propose pas (`?niveau=`) n'empêche pas de jouer : la mission
+  compte alors au niveau par défaut.
+- **Tests** : `tests/niveaux.test.js` (bord), `tests/monuments.test.js` (médaille), `tests/partie-niveau.test.js` (mission seul) ; la
+  partie à deux « #574 » vérifie le rappel du menu. Manifeste **0.52.0**. Socle et librairie : rien.

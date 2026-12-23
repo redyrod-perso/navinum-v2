@@ -136,6 +136,12 @@ test('#574 : l\'hôte choisit le niveau, son coéquipier voit le choix en direct
     await expect(b.page.getByText('Niveau choisi par l’hôte : Explorateur')).toBeVisible({ timeout: 5_000 });
     await entrer(b);
     for (const j of [a, b]) expect(await j.page.evaluate(() => window.worldtrip.jeu.niveau), j.pseudo).toBe('explorateur');
+    // Rappelé dans le menu, sans rien pour en changer
+    await b.page.getByRole('button', { name: 'Menu' }).click();
+    const menu = b.page.getByRole('dialog');
+    await expect(menu.getByText('Niveau : Explorateur')).toBeVisible();
+    await expect(menu.getByRole('radio', { name: /Découverte|Explorateur/ })).toHaveCount(0);
+    await menu.getByRole('button', { name: 'Reprendre' }).click();
     // Page rechargée : le niveau de la partie, sans choix
     await b.page.reload();
     await expect(b.page.getByText('Niveau choisi par l’hôte : Explorateur')).toBeVisible({ timeout: 30_000 });

@@ -3,7 +3,7 @@
  *
  * Chaque élément dit à quels niveaux il appartient, là où il est déclaré : `niveaux: ['explorateur']` (identifiants de
  * `x-navinum.difficultes`, outils/schema.js) ; absent ou vide : tous les niveaux.
- * - Plan de la scène (src/scenes/<id>/plan.json) : `quartiers`, `lieux`, `reperes`, `monuments`, `emplacements`,
+ * - Plan de la scène (src/scenes/<id>/plan.json) : `quartiers`, `lieux`, `reperes`, `monuments`, `medailles`, `emplacements`,
  *   `ferry.embarcaderes`, `vehicule.arrets` (une ligne a aussi `desserte`, src/logique/ligne.js).
  * - Configuration de la destination : `pnj`, `objets`, `missions`.
  *
@@ -56,6 +56,7 @@ export function planDuNiveau(plan, niveau = null) {
         // Un monument dont le lieu n'est pas du niveau est ignoré par lireMonuments()
         reduit.monuments = plan.monuments.filter((m) => estDuNiveau(m, niveau)).map((m) => monumentDuNiveau(objet(m), niveau));
     }
+    if (Array.isArray(plan.medailles)) reduit.medailles = plan.medailles.filter((m) => estDuNiveau(m, niveau));
     if (Array.isArray(plan.ferry?.embarcaderes)) {
         const embarcaderes = plan.ferry.embarcaderes.filter((e) => garder(e, e?.passeur));
         reduit.ferry = embarcaderes.length === plan.ferry.embarcaderes.length ? plan.ferry : null;
@@ -64,6 +65,18 @@ export function planDuNiveau(plan, niveau = null) {
         reduit.vehicule = { ...plan.vehicule, arrets: plan.vehicule.arrets.filter((a) => garder(a, a?.passeur)) };
     }
     return reduit;
+}
+
+/**
+ * Quartiers du `plan` absents du `niveau` joué (#574) : [{ id, nom, niveau }], barrés comme un quartier fermé, mais qu'aucune
+ * mission n'ouvre. `niveau` : nom du premier des niveaux `proposes` ({ id, nom }) où le quartier se visite, ou null (le
+ * musée ne propose pas ce niveau). Le quartier du départ reste ouvert.
+ */
+export function quartiersHorsNiveau(plan, niveau = null, proposes = []) {
+    const quartiers = lireQuartiers(plan);
+    const duDepart = plan.depart ? quartierDe(quartiers, plan.depart) : null;
+    return quartiers.filter((q) => q.id !== duDepart && !estDuNiveau(q, niveau))
+        .map((q) => ({ id: q.id, nom: q.nom, niveau: proposes.find((n) => estDuNiveau(q, n.id))?.nom ?? null }));
 }
 
 /**

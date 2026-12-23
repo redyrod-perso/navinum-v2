@@ -61,6 +61,10 @@
     {"id": "vue-du-port", "nom": "Quai des Belges, face au port", "x": -30, "z": -45, "angle": -1.5708, "niveaux": ["decouverte"]},
     {"id": "vue-de-la-colline", "nom": "Place aux Huiles, sous la colline", "x": -209, "z": 230, "angle": 0, "niveaux": ["decouverte"]}
   ],
+  "medailles": [
+    {"nom": "Premiers pas à Marseille", "niveaux": ["decouverte"]},
+    {"nom": "Marseille 1880", "niveaux": ["explorateur"]}
+  ],
   "monuments": [
     {"id": "fort-saint-jean", "lieu": "fort-saint-jean", "vue": {"lieu": "vue-du-port", "niveaux": ["decouverte"], "depuis": "le quai des Belges"}, "nom": "Le fort Saint-Jean et la tour du Fanal", "texte": "Il garde l'entrée du port depuis des siècles. La grande tour carrée date du XVe siècle ; Louis XIV en a fait un fort à partir de 1668. En 1880, la lanterne de la tour du Fanal guide encore les marins qui rentrent de nuit.", "saviez": "La tour carrée s'est d'abord appelée tour Saint-Jean ; elle porte aujourd'hui le nom du roi René, qui l'a fait bâtir entre 1447 et 1453. Et les canons du fort de Louis XIV ne surveillaient pas que la mer : ils surveillaient aussi la ville !"},
     {"id": "fort-saint-nicolas", "lieu": "fort-saint-nicolas", "niveaux": ["explorateur"], "nom": "Le fort Saint-Nicolas", "texte": "En face du fort Saint-Jean, sur la rive sud, il a été construit sur ordre de Louis XIV entre 1660 et 1664, par le chevalier de Clerville. Les deux forts sont les sentinelles de l'entrée du port.", "saviez": "On raconte que ses canons étaient tournés vers la ville, pour tenir en respect des Marseillais jugés rebelles. Le récit est très répandu, mais on n'en a pas retrouvé de source de l'époque."},
