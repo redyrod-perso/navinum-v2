@@ -7,6 +7,16 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.82.0] - 2026-12-23
+
+### Added
+- **Début d'un élément d'une épreuve** (#566) : `partie.commencerElement(rang)` → `{ element, debut, ecoule }`, à appeler
+  quand le jeu montre l'élément. Le serveur garde l'heure du premier appel, par joueur et par élément : après un
+  rechargement (`partie.reprendre()`), un temps limité par élément reprend où il en était. Ressource :
+  `api.sessions.commencer()` (`POST /api/session/{id}/commencer`).
+- `etat.reprise` (#566) : le joueur est revenu dans une partie déjà lancée, en silence (`partie.reprendre()`), par
+  « Reprendre » des écrans communs ou en retapant le code. Le jeu reprend alors où le joueur en était.
+
 ## [0.79.0] - 2026-12-23
 
 ### Added

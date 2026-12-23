@@ -168,6 +168,8 @@ import { nomDuVerrou, prendreOnglet } from './Onglet.js';
  * @property {boolean} enchainement - La partie enchaîne ses épreuves (#467, `x-navinum.partie.enchainement`) : la fin
  *           d'une épreuve (`epreuve.fin`) ne termine pas la partie (étape `en_cours`) ; le leader lance la suivante
  *           ({@link Partie#epreuveSuivante}) ou termine la partie ({@link Partie#terminer})
+ * @property {boolean} reprise - Le joueur est revenu dans une partie déjà lancée (#566 : page rechargée, « Reprendre »,
+ *           code retapé) : reprendre où il en était, sans rejouer le départ. Vrai jusqu'à sa sortie de la partie
  * @property {EpreuveJouee[]} epreuves - Épreuves déjà jouées dans la partie (#467), de la plus ancienne à la plus
  *           récente, sans l'épreuve en cours ; `[]` sans enchaînement
  * @property {ElementPartage[]} partages - Informations réparties (#257) rendues publiques par leur détenteur
@@ -236,7 +238,7 @@ const ETAT_INITIAL = Object.freeze({
     etape: 'hors', groupe: null, nomGroupe: null, code: null, prive: false, places: null, invitations: [], options: {}, difficulte: null, exclu: false,
     ailleurs: false, moi: null, joueurs: [], leader: false, joueursMax: null, joueursMin: 1, seul: false,
     variante: null, objectif: null, score: 0, gagnant: null, victoire: false, debut: null, presents: [], epreuve: null,
-    partages: [], enchainement: false, epreuves: [],
+    partages: [], enchainement: false, epreuves: [], reprise: false,
 });
 
 /**
@@ -943,7 +945,7 @@ export class Partie {
             actif: !(vocal && vocal.actif === false),
             duree: vocal && Number.isInteger(vocal.duree) && vocal.duree > 0 ? vocal.duree : DUREE_VOCAL_DEFAUT,
         };
-        this.changer({ ...ETAT_INITIAL, etape: 'lobby', groupe: g, moi: nom, ...this.depuisSession(data.session, nom) });
+        this.changer({ ...ETAT_INITIAL, etape: 'lobby', groupe: g, moi: nom, reprise: data.session.status === 'playing', ...this.depuisSession(data.session, nom) });
         // Retour dans une partie déjà lancée (#276) : tout de suite en cours, sans attendre la relecture
         if (data.session.status && data.session.status !== 'lobby') this.recevoir(data.session);
         // Journal temps réel du navigateur (#425) : envoyé à cette partie tant qu'on y est
@@ -1273,6 +1275,30 @@ export class Partie {
         const res = await this.api.sessions.passer(this.courant.groupe, { elements: rangs }, this.joueur());
         if (res && res.session) this.recevoir(res.session);
         return { passes: res && Array.isArray(res.passes) ? res.passes : [], revele: res && res.revele && typeof res.revele === 'object' ? res.revele : {} };
+    }
+
+    /**
+     * Épreuve : le joueur **commence** un élément (#566), à appeler au moment où le jeu le lui montre. Le serveur garde
+     * l'heure du premier appel, par joueur et par élément ; un nouvel appel la rend inchangée : après un rechargement
+     * ({@link Partie#reprendre}), un temps limité par élément reprend où il en était au lieu de repartir de zéro.
+     *
+     * La durée limite reste l'affaire du jeu : le serveur ne refuse pas une réponse tardive (temps écoulé :
+     * `verifier(null, { element })`). `ecoule` est mesuré par le serveur : pas besoin d'horloge synchronisée.
+     *
+     * @param {number} element - Rang de l'élément
+     * @returns {Promise<{element: number, debut: number, ecoule: number}>} `debut` : heure du serveur (ms) ; `ecoule` :
+     *          temps passé depuis (ms)
+     * @throws {NavinumAPIError} `VALIDATION` (rang mal formé, élément hors partie), `VERROUILLE`, `PARTIE_TERMINEE`
+     * @example
+     * const { ecoule } = await partie.commencerElement(3);
+     * chrono.demarrer(Math.max(0, 20000 - ecoule));   // 20 s par élément, même après un rechargement
+     */
+    async commencerElement(element) {
+        if (!Number.isInteger(element)) throw erreurs.creer('VALIDATION', 'Élément à commencer : un rang est attendu.');
+        if (this.courant.etape !== 'en_cours') throw erreurs.creer('PARTIE_TERMINEE');
+        const res = await this.api.sessions.commencer(this.courant.groupe, { element }, this.joueur());
+        const debut = res && Number.isFinite(res.debut) ? res.debut : this.api.horloge.maintenant();
+        return { element, debut, ecoule: res && Number.isFinite(res.ecoule) ? Math.max(0, res.ecoule) : 0 };
     }
 
     /**

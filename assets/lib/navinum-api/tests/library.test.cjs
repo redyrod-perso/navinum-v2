@@ -3313,6 +3313,54 @@ test('multijoueur (#467) : epreuveSuivante() refusée sans appel au serveur (non
     await alice.quitter();
 });
 
+// --- Début d'un élément (#566) ----------------------------------------------------------------------
+
+test('multijoueur (#566) : commencerElement() rend le temps déjà passé mesuré par le serveur, aussi après une reprise', async () => {
+    const { etat, routes } = serveurPartie('Minuteur');
+    const corps = [];
+    let ecoule = 0;
+    routes['POST /api/session/Minuteur/commencer'] = (call) => {
+        corps.push(call.body);
+        return { status: 200, body: { element: call.body.element, debut: 5000, ecoule } };
+    };
+    const api = connecter(makeApi(routes), 'Alice');
+    const alice = api.multijoueur.partie();
+    await alice.rejoindre('Minuteur', 'Alice');
+    await flush();
+    await assert.rejects(alice.commencerElement(0), (err) => NavinumAPI.erreurs.est(err, 'PARTIE_TERMINEE'), 'partie pas commencée');
+    alice.recevoir({ ...etat.session, status: 'playing', epreuve: { cle: '/suite', total: 2, mode: 'course', partage: false, resolus: {}, fin: null } });
+    for (const rang of [undefined, '0', 1.5]) await assert.rejects(alice.commencerElement(rang), (err) => NavinumAPI.erreurs.est(err, 'VALIDATION'));
+    assert.deepEqual(corps, [], 'aucun appel pour un rang mal formé ou hors partie');
+
+    assert.deepEqual(await alice.commencerElement(1), { element: 1, debut: 5000, ecoule: 0 });
+    ecoule = 10000;
+    assert.deepEqual(await alice.commencerElement(1), { element: 1, debut: 5000, ecoule: 10000 });
+    assert.deepEqual(corps, [{ element: 1 }, { element: 1 }]);
+    await alice.quitter();
+});
+
+test('multijoueur (#566) : etat.reprise vrai en revenant dans une partie lancée, faux au départ ordinaire et après la sortie', async () => {
+    const { etat, routes } = serveurPartie('Revenu');
+    const api = connecter(makeApi(routes), 'Alice');
+    const alice = api.multijoueur.partie();
+    assert.equal(alice.etat().reprise, false);
+    await alice.rejoindre('Revenu', 'Alice');
+    await flush();
+    const enJeu = { ...etat.session, status: 'playing', epreuve: { cle: '/suite', total: 2, mode: 'course', partage: false, resolus: {}, fin: null } };
+    alice.recevoir(enJeu);
+    assert.deepEqual([alice.etat().etape, alice.etat().reprise], ['en_cours', false], 'partie commencée depuis le lobby');
+    await alice.quitter();
+
+    // Même joueur, partie déjà lancée : reprise, dès le premier état « en cours » et tant qu'il y reste
+    const vus = [];
+    alice.onChange((e) => { if (e.etape === 'en_cours') vus.push(e.reprise); });
+    alice.entrer({ session: enJeu, sessionId: 'Revenu' }, 'Alice', 'Revenu');
+    alice.recevoir(enJeu);
+    assert.ok(vus.length >= 2 && vus.every(Boolean));
+    await alice.quitter();
+    assert.equal(alice.etat().reprise, false);
+});
+
 // --- Épreuve tirée par lots, passer (#345) ---------------------------------------------------------
 
 test('multijoueur (#345) : lots tirés lus dans etat().epreuve.lots, [] sans tirage ; passer() envoie les rangs', async () => {

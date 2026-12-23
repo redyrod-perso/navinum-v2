@@ -97,6 +97,7 @@ class ApiFermeeParDefautTest extends WebTestCase
         'api_session_verifier POST' => self::PARTIE,
         'api_session_indice POST' => self::PARTIE,
         'api_session_passer POST' => self::PARTIE,
+        'api_session_commencer POST' => self::PARTIE,
         'api_session_fin POST' => self::PARTIE,
         'api_session_score POST' => self::PARTIE,
         'api_invitations GET' => 'invitations reçues par le joueur lui-même (#426)',

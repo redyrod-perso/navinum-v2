@@ -280,6 +280,11 @@ et `passer` (#345 : `true`), voir plus bas.
   `epreuve.passer = true` et `epreuve.passes = {}` au `start`. Fin quand tous les éléments joués sont trouvés ou passés ;
   coopératif : `gagne` seulement si tout est **trouvé**. Option absente : 409 `CONFLIT` ; liste vide ou mal formée,
   rang hors partie : 400 `VALIDATION` ; élément verrouillé : 409 `VERROUILLE` ; après la fin : 409 `PARTIE_TERMINEE`.
+- `POST /api/session/{id}/commencer` `{ element }` (#566, joueur du groupe) → `{ element, debut, ecoule }` : l'élément est
+  montré au joueur. Le serveur garde l'heure du premier appel, par joueur et par élément (`debut`, ms) ; les suivants la
+  rendent inchangée, avec le temps passé depuis (`ecoule`, ms). Rien n'est publié au groupe, et les débuts ne sont pas
+  dans l'état de la partie ; une réponse tardive n'est pas refusée. Élément hors partie ou mal formé : 400 `VALIDATION` ;
+  verrouillé : 409 `VERROUILLE` ; après la fin : 409 `PARTIE_TERMINEE`.
 - `POST /api/session/{id}/fin` : à l'échéance, termine la partie (sans effet avant) ; appelé par la librairie.
 - `POST /score` refusé pendant une épreuve (409 `SCORE_REFUSE`) : le serveur tient le score.
 - Course : meilleur score gagnant (égalité : aucun ; sans partage, le premier qui trouve tout termine) ; coopératif :
@@ -314,7 +319,7 @@ et `passer` (#345 : `true`), voir plus bas.
   (ms) sont posés à chaque épreuve.
   - `POST /api/session/{id}/epreuve` `{ epreuve, variante? }` (leader) → `{ status, session }`, publié `partie.etat` :
     la nouvelle épreuve est résolue comme au `start` (tirage compris) ; `score`, `erreurs`, `indices`, `resolus`,
-    `essais`, `indicesVus`, `passes` des joueurs et la répartition (#257) repartent de zéro ; `rang` +1 ; l'épreuve
+    `essais`, `indicesVus`, `passes`, `debuts` des joueurs et la répartition (#257) repartent de zéro ; `rang` +1 ; l'épreuve
     terminée rejoint `session.epreuves` (`[{ rang, cle, resultat, gagnant, fin, scores: { libellé: score } }]`, 50 au
     plus). Une épreuve échue est terminée d'abord. Erreurs : 409 `EPREUVE_EN_COURS` (la précédente n'est pas finie),
     403 `NON_LEADER`, 409 `ENCHAINEMENT_NON_DECLARE`, 409 `PARTIE_TERMINEE` (lobby, partie finie ou abandonnée),

@@ -110,7 +110,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | `api.accessibilite` | **Lecteurs d'écran et clavier** (#454) : annonces `aria-live`, y compris sous un `<dialog>` modal ; focus gardé dans un panneau puis rendu | `annoncer(texte)`, `pieger(panneau, { echap })` → `liberer()` ; liste de contrôle : [Accessibilité](#accessibilité--liste-de-contrôle-de-la-recette-454) |
 | `api.arcade` | **Score façon arcade dans le jeu** (#427) : chiffres à largeur fixe, vies en cœurs | `creer(parent, { vies })` → `score(n)`, `vies(r)` ; `formaterScore(n)` |
 | `api.pleinEcran` | Plein écran de la page (masqué si impossible, iPhone) ; orientation verrouillée en plein écran (Android) | `possible()`, `basculer()`, `onChange()`, `verrouillerOrientation('landscape')` |
-| `api.multijoueur` | Partie de groupe : lobby, hôte (leader), invitation par code ou lien, démarrage, scores, épreuve vérifiée par le serveur, **signaux éphémères** (positions, signaux prédéfinis, réactions) | `partie()`, `creer`, `rejoindreParCode`, `rejoindre`, `regler`, `figerDifficulte`, `exclure`, `demarrer`, `verifier`, `terminer`, `signaler`, `onSignal`, `etatPartage` (`lire`, `ecrire`, `modifier`, `actuel`), `onEtatPartage`, `attendre` (attente garantie), `part`, `onPart`, `partager` ; `codeInvitation()` |
+| `api.multijoueur` | Partie de groupe : lobby, hôte (leader), invitation par code ou lien, démarrage, scores, épreuve vérifiée par le serveur, **signaux éphémères** (positions, signaux prédéfinis, réactions) | `partie()`, `creer`, `rejoindreParCode`, `rejoindre`, `regler`, `figerDifficulte`, `exclure`, `demarrer`, `verifier`, `commencerElement`, `terminer`, `signaler`, `onSignal`, `etatPartage` (`lire`, `ecrire`, `modifier`, `actuel`), `onEtatPartage`, `attendre` (attente garantie), `part`, `onPart`, `partager` ; `codeInvitation()` |
 | `api.horloge` | Heure du serveur, chrono commun | `synchroniser()`, temps restant avant une échéance |
 | `api.tempsReel.journal` | **Repères du journal temps réel** (#425) : ce qui s'est passé sur chaque appareil pendant une partie (le reste est noté seul) | `noter('manche.depart', { manche: 3 })`, voir ci-dessous |
 | `api.gamification` | Événements de jeu → XP et médailles (règles du manifeste) | `evenement(type, payload)`, `medailles()` |
@@ -810,6 +810,26 @@ const { revele: fiches } = await partie.passer(manche.elements.filter(i => !trou
 - Les propositions sont les bonnes réponses (comparateur `egalite`) : ne pas y mettre de réponse que le joueur ne doit
   pas voir. `mode` et `duree` de l'épreuve sont des **pointeurs** (défauts `/mode`, `/duree`) : la valeur
   `cooperatif` va dans la configuration, pas dans `x-navinum.epreuve`.
+
+### Temps limité par élément (`partie.commencerElement`, 0.82.0, #566)
+
+Un minuteur par question tenu par la page repart de zéro quand le joueur la recharge. Appeler `commencerElement(rang)` à
+chaque élément montré, y compris après `partie.reprendre()` : le serveur garde l'heure du premier appel (par joueur et par
+élément) et rend le temps déjà passé.
+
+```js
+const { ecoule } = await partie.commencerElement(rang);   // 0 la première fois ; ex. 10000 après un rechargement
+chrono.demarrer(Math.max(0, duree - ecoule));             // à 0 : partie.verifier(null, { element: rang })
+```
+
+- **`etat.reprise`** (0.82.0) dit que le joueur est revenu dans une partie déjà lancée, quel que soit le chemin : retour
+  silencieux de `partie.reprendre()`, bouton « Reprendre » des écrans communs (absence de plus de
+  `x-navinum.retour.inactivite` secondes), code retapé. Ne pas se fier au seul résultat de `reprendre()` : il est null
+  quand le joueur passe par le bouton.
+- À la reprise, attendre la réponse **avant d'afficher** l'élément : sinon le minuteur montre un instant le temps entier.
+- Ne pas bloquer le jeu si l'appel échoue (réseau) : garder la durée entière.
+- La durée est l'affaire du jeu : le serveur ne refuse pas une réponse tardive. Pour un chrono commun à tout le groupe,
+  utiliser la durée de l'épreuve (`etat.epreuve.echeance`). Exemple : le quiz (`interactifs/quiz/src/App.jsx`).
 
 ### Éléments à actionner ensemble (`conjoint`, `partie.onAttente`, 0.44.0, #258)
 
