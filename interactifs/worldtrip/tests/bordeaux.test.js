@@ -21,9 +21,11 @@ import { MAX_LIEUX } from '../src/logique/carnet.js';
 import { destinationsDepuis } from '../src/logique/ferry.js';
 import { monumentDeSilhouette } from '../src/logique/lointain.js';
 import { projeterSurTrace } from '../src/logique/ligne.js';
+import { FORMES_CIRCUIT, FOULE, habitants, lireVie, positionCircuit, positionPassant, vehiculesDesCircuits } from '../src/logique/vie.js';
+import { APPARENCES } from '../src/logique/voyage.js';
 import { lireQuartiers, quartierDe, quartiersFermes } from '../src/logique/quartiers.js';
-import { dansPolygone, fusionnerReliefs, hauteurSol, lireTerrain } from '../src/logique/terrain.js';
-import { chemin, commandeVers, nouveauTrajet, suivreTrajet } from '../src/logique/trajet.js';
+import { NIVEAU_MER, dansPolygone, fusionnerReliefs, hauteurSol, lireTerrain } from '../src/logique/terrain.js';
+import { chemin, commandeVers, ligneLibre, nouveauTrajet, suivreTrajet } from '../src/logique/trajet.js';
 
 const lire = (chemin_) => JSON.parse(readFileSync(new URL(chemin_, import.meta.url), 'utf8'));
 const plan = lire('../src/scenes/bordeaux/plan.json');
@@ -729,4 +731,106 @@ import carte, terrain
 d, _ = terrain.charger()
 print(json.dumps(carte.hors_des_rails(carte.visibles(carte.carrefours(d['rues']), d), d['rails'])))`);
     assert.deepEqual(refaites, plaques, 'plaques.json à refaire : python3 outils/ign/carte.py bordeaux');
+});
+
+/*
+ * Vie de la ville (#558) : passants, fiacres, charrettes et bateaux sur les vrais terrains.
+ */
+const vie = lireVie(plan);
+/** Points de l'emprise d'un véhicule de la vie de la ville en `p` { x, z, angle }. */
+const pointsDeLEmprise = (p, { demiLargeur, arriere, avant }, pas) => {
+    const liste = [];
+    for (const cote of [-demiLargeur, 0, demiLargeur]) for (let a = arriere; a < avant + pas; a += pas) liste.push(aBord(p, { cote, avant: Math.min(a, avant) }));
+    return liste;
+};
+/** Distance d'un point à une coque [x, z, cap, longueur, largeur]. */
+const distanceCoque = (p, [x, z, cap, long, large]) => {
+    const [dx, dz] = [p.x - x, p.z - z];
+    const [u, v] = [dx * Math.sin(cap) + dz * Math.cos(cap), dx * Math.cos(cap) - dz * Math.sin(cap)];
+    return Math.hypot(Math.max(0, Math.abs(u) - long / 2), Math.max(0, Math.abs(v) - large / 2));
+};
+/** Tours complets des circuits à terre : [{ id, points }], pour vérifier que rien ni personne ne s'y trouve. */
+const tours = vie.circuits.filter((c) => !FORMES_CIRCUIT[c.forme].surEau).flatMap((c) => {
+    const liste = [];
+    for (let s = 0; s < c.boucle.longueur; s += 0.7) liste.push({ id: c.id, points: pointsDeLEmprise(positionCircuit({ depart: s }, c, 0), FORMES_CIRCUIT[c.forme].emprise, 0.8) });
+    return liste;
+});
+const surUnCircuit = (p, marge) => tours.find((t) => Math.abs(t.points[0].x - p.x) < 12 && Math.abs(t.points[0].z - p.z) < 12
+    && t.points.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < marge));
+
+test('Bordeaux, vie de la ville : tout ce que le plan déclare est lu, dans chaque quartier ; costumes connus', () => {
+    for (const cle of ['trajets', 'circuits', 'amarres', 'vapeurs', 'mouettes']) assert.equal(vie[cle].length, plan.vie[cle].length, cle);
+    assert.deepEqual(new Set(vie.circuits.map((c) => c.forme)), new Set(['fiacre', 'charrette', 'gabare', 'voilier']));
+    for (const q of plan.quartiers) assert.ok(vie.trajets.some((t) => quartierDe(plan.quartiers, t.points[0]) === q.id), `personne dans ${q.nom}`);
+    const ligne = lireVehicule(plan);
+    assert.equal(ligne.voyageurs.length, plan.vehicule.voyageurs.length);
+    assert.ok(ligne.voyageurs.length >= 4 && ligne.voyageurs.length <= GABARITS.voiture.banquettes.length);
+    for (const v of ligne.voyageurs) assert.match(APPARENCES[v]?.libelle ?? '', /^1880/, `${v} n'est pas en costume de 1880`);
+    // Navires du lanceur : leurs noms sont ceux des nœuds des modèles
+    const lanceur = readFileSync(new URL('../outils/blender/bordeaux.py', import.meta.url), 'utf8');
+    for (const a of vie.amarres) assert.ok(lanceur.includes(`ajouter('${a.nom}'`), `aucun navire « ${a.nom} »`);
+});
+
+test('Bordeaux, passants : trajets libres d’obstacles, hors des rails et des circuits ; au départ, la rue est vivante sur téléphone', { skip: absent }, () => {
+    const rails = lireVehicule(plan).trace;
+    for (const t of vie.trajets) {
+        for (let i = 1; i < t.points.length; i++) assert.ok(ligneLibre(t.points[i - 1], t.points[i], obstacles, limites), `${t.id}, segment ${i}`);
+        for (let s = 0; s < t.longueur; s += 1) {
+            const p = positionPassant({ depart: s, vitesse: 1 }, t, 0);
+            assert.ok(projeterSurTrace(rails, p).ecart > 2, `${t.id} sur les rails en ${p.x.toFixed(0)}, ${p.z.toFixed(0)}`);
+            assert.equal(surUnCircuit(p, 1.2)?.id, undefined, `${t.id} sur un circuit en ${p.x.toFixed(0)}, ${p.z.toFixed(0)}`);
+        }
+    }
+    const gens = habitants(vie.trajets, vie.ecart);
+    for (const secondes of [0, 60, 600]) {
+        const pres = gens.map((p) => positionPassant(p, vie.trajets[p.trajet], secondes)).filter((p) => Math.hypot(p.x - plan.depart.x, p.z - plan.depart.z) < 130);
+        assert.ok(pres.length >= FOULE.basse.passants, `${pres.length} passants à moins de 130 m du départ`);
+    }
+});
+
+test('Bordeaux, fiacres et charrettes : aucun obstacle sur leur tour, pente douce, ni rails, ni arrêt, ni emplacement, ni lieu', { skip: absent }, () => {
+    const rails = lireVehicule(plan).trace;
+    for (const t of tours) {
+        for (const p of t.points) {
+            assert.ok(libre(p.x, p.z, 0.1, obstacles), `${t.id} touche un obstacle en ${p.x.toFixed(0)}, ${p.z.toFixed(0)}`);
+            assert.ok(projeterSurTrace(rails, p).ecart > GABARITS.voiture.aTerre.emprise.demiLargeur + 0.5, `${t.id} sur les rails en ${p.x.toFixed(0)}, ${p.z.toFixed(0)}`);
+        }
+    }
+    for (const c of vie.circuits.filter((x) => !FORMES_CIRCUIT[x.forme].surEau)) {
+        for (let s = 0; s < c.boucle.longueur; s += 1) {
+            const p = positionCircuit({ depart: s }, c, 0);
+            assert.ok(Math.abs(assiette(p, (x, z) => sol({ x, z }), FORMES_CIRCUIT[c.forme].demi).pente) < 0.26, `${c.id} : pente en ${p.x.toFixed(0)}, ${p.z.toFixed(0)}`);
+        }
+    }
+    for (const e of [plan.depart, plan.sortie, ...plan.emplacements, ...plan.lieux, ...plan.vehicule.arrets.flatMap((a) => [a.passeur, a.arrivee])]) {
+        assert.equal(surUnCircuit(e, 1.2)?.id, undefined, `un circuit passe sur ${e.id ?? e.libelle ?? 'un arrêt'}`);
+    }
+});
+
+test('Bordeaux, bateaux : en route ou amarrés, dans l’eau, au large des autres navires', { skip: absent }, () => {
+    const coques = [...Object.values(lire('../outils/ign/bordeaux/bateaux.json')).flat(), ...vie.vapeurs.map((v) => [v.x, v.z, v.angle, 38, 7])];
+    const dansLEau = (p, nom) => assert.ok(sol(p) <= NIVEAU_MER && dansPolygone(p.x, p.z, garonne), `${nom} à terre en ${p.x.toFixed(0)}, ${p.z.toFixed(0)}`);
+    for (const c of vie.circuits.filter((x) => FORMES_CIRCUIT[x.forme].surEau)) {
+        for (let s = 0; s < c.boucle.longueur; s += 2) {
+            for (const p of pointsDeLEmprise(positionCircuit({ depart: s }, c, 0), FORMES_CIRCUIT[c.forme].emprise, 2.5)) {
+                dansLEau(p, c.id);
+                for (const b of coques) assert.ok(distanceCoque(p, b) > 3, `${c.id} contre un navire en ${b[0]}, ${b[1]}`);
+            }
+        }
+    }
+    const fixes = coques.slice(0, -vie.vapeurs.length);
+    for (const v of vie.vapeurs) {
+        for (const p of pointsDeLEmprise(v, { demiLargeur: 3.5, arriere: -19, avant: 19 }, 2)) {
+            dansLEau(p, 'vapeur');
+            for (const b of fixes) assert.ok(distanceCoque(p, b) > 3, `vapeur contre un navire en ${b[0]}, ${b[1]}`);
+        }
+    }
+    // Deux circuits ne se croisent pas : leurs véhicules ne se rencontreraient jamais de la même façon
+    const points = vie.circuits.map((c) => Array.from({ length: Math.floor(c.boucle.longueur / 4) }, (_, k) => positionCircuit({ depart: 4 * k }, c, 0)));
+    for (let i = 0; i < points.length; i++) {
+        for (let j = i + 1; j < points.length; j++) {
+            assert.ok(points[i].every((p) => points[j].every((q) => Math.hypot(p.x - q.x, p.z - q.z) > 14)), `${vie.circuits[i].id} croise ${vie.circuits[j].id}`);
+        }
+    }
+    assert.ok(vehiculesDesCircuits(vie.circuits).length > FOULE.haute.circuits, 'plus de véhicules dans la ville qu’on n’en montre');
 });

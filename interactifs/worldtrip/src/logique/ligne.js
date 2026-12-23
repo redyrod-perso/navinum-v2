@@ -8,6 +8,10 @@
  * `desserte` : { <niveau>: [ids d'arrêts] }, les arrêts desservis à un niveau de difficulté ; un niveau absent les
  * dessert tous. Le nombre d'arrêts est ainsi une donnée de la scène, jamais du code.
  *
+ * Vie de la ville (#558), facultatif : `voyageurs`, les apparences (src/logique/voyage.js APPARENCES) des habitants assis à
+ * bord, un par place (GABARITS de ferry.js : jamais celles des joueurs) ; `pause` (s) à chaque arrêt quand la voiture
+ * circule sans les joueurs (ronde.js).
+ *
  * lireLigne() rend la ligne sous la même forme que lireFerry() : tout le reste (embarquement, état partagé de l'équipe,
  * bulles, trajet animé) est commun, dans ferry.js.
  */
@@ -19,6 +23,10 @@ export const VITESSE_MIN = 2;
 export const VITESSE_MAX = 15;
 /** Durée (s) du démarrage et de l'arrêt en douceur (moins sur un trajet très court). */
 export const RAMPE = 5;
+/** Arrêt (s) de la voiture qui circule sans les joueurs (#558), si le plan ne le donne pas, et bornes. */
+export const PAUSE = 14;
+export const PAUSE_MIN = 5;
+export const PAUSE_MAX = 60;
 /** Un arrêt plus loin que ceci (m) du tracé n'est pas sur la ligne : il est ignoré. */
 export const ECART_ARRET = 12;
 /** Demi-empattement (m) : la voiture prend le cap de la corde entre ses deux essieux, sans à-coup aux sommets. */
@@ -111,6 +119,8 @@ export function lireLigne(plan, { niveau = null } = {}) {
         apparence: texte(v.apparence) ? v.apparence : null,
         histoire: texte(v.histoire) ? v.histoire : '',
         vitesse: Number.isFinite(v.vitesse) ? Math.min(VITESSE_MAX, Math.max(VITESSE_MIN, v.vitesse)) : VITESSE_LIGNE,
+        pause: Number.isFinite(v.pause) ? Math.min(PAUSE_MAX, Math.max(PAUSE_MIN, v.pause)) : PAUSE,
+        voyageurs: (Array.isArray(v.voyageurs) ? v.voyageurs : []).filter(texte),
         trace,
         embarcaderes: arrets.sort((a, b) => a.s - b.s),
     };

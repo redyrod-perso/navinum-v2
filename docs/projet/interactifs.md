@@ -1613,6 +1613,11 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   `vehicule` et ses arrêts se voient sur la mini-carte et la carte agrandie, selon le niveau. Bordeaux : 13 lieux, les
   Chartrons après une mission, Saint-Michel, La Bastide et Saint-André après deux ; noms de rues de 1880 avec leur source
   (`rues` de `outils/ign/bordeaux/1880.json`), à valider. Manifeste 0.46.0. **Socle : rien.**
+- **Lot 8, partie 8/8 (#558) : vie de la ville de Bordeaux** : passants en costume de 1880, fiacres, charrettes, gabares et
+  voiliers en circuit, navires à quai qui tanguent, et le tramway qui circule avec ses voyageurs quand aucun joueur n'est à
+  bord (il attend celui qui est à l'arrêt). Section `vie` du plan (`ecart`, `circuits`, `amarres`), `voyageurs` et `pause` de
+  `vehicule` ; `src/logique/vie.js` et `ronde.js`, `src/scene/circulation.js` et `figurants.js`. Seuls les plus proches de la
+  caméra se voient, dans la limite du cran de qualité. Marseille inchangée. Manifeste 0.48.0. **Socle : rien.**
 
 ### Poids et premier écran sur téléphone (#450)
 
