@@ -423,7 +423,10 @@ niveaux, ce qu'ils changent est l'affaire de l'interactif.
     n'est figée que par `figer`. Rien ne défige un niveau avant le lobby suivant.
   - Le joueur qui rejoint ou revient (#276) lit le niveau dans l'état rendu. Si l'hôte part, son relais choisit.
   - `options.difficulte` reste une option libre : ni contrôlée, ni liée à ce niveau.
-- Tests : `tests/Functional/PartieDifficulteTest.php` (niveau d'une partie), `tests/Unit/Partie/DifficultesTest.php`, `tests/Functional/ManifestImportTest.php`,
+- **Gamification** (#571) : variable `difficulte` des règles, niveau de la partie pour un événement de `scoreSession`,
+  valeur déclarée et bornée aux niveaux du placement pour les autres. Détail : `docs/projet/gamification.md`.
+- Tests : `tests/Functional/PartieDifficulteTest.php` (niveau d'une partie),
+  `tests/Functional/GamificationDifficulteTest.php`, `tests/Unit/Partie/DifficultesTest.php`, `tests/Functional/ManifestImportTest.php`,
   `tests/Unit/Service/OngletsConfigurationTest.php`, `tests/Functional/AdminConfigurationOngletsTest.php`,
   `tests/Functional/JeuxDeDonneesTest.php`.
 

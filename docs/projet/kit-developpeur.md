@@ -1381,13 +1381,19 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
     `partie.etat()` ne le donnent pas encore (#572).
   - Préférer ce niveau à `options.difficulte` : une option libre n'est ni contrôlée par le serveur, ni transmise à la
     gamification.
+  - **Récompenses par niveau** (#571) : les règles lisent `difficulte` (l'`id`), ex.
+    `"si": "termine and difficulte == 'balade'"`. Événement de `scoreSession` : c'est le niveau de la partie, rien à
+    envoyer. Autre événement : envoyer `difficulte` dans le payload (et `groupe` à plusieurs : le niveau de la partie
+    l'emporte alors) ; absent ou non proposé par ce placement, le niveau par défaut compte. Une médaille réservée à un
+    niveau le dit dans sa `condition` (« Au niveau Balade, … »), affichée au joueur et dans l'admin.
 - `gamification.regles` : `xp`, `medailles` (conditions sur le payload), `scoreSession` (événements dont le serveur
   reprend score, total, erreurs, victoire… de la partie : un navigateur ne peut pas tricher).
   **Règle (#477) : tout ce qui récompense (XP, médaille, classement) se fonde sur des valeurs contrôlées par le
   serveur.** Les règles ne lisent que ces valeurs : un événement absent de `scoreSession` est gardé au journal (et son
   `score` dans l'historique du joueur) mais ses données ne rapportent rien ; seule une règle sans calcul ni condition
   sur les données s'applique (ex. `"points": "10"` à chaque `salle.exploree`). Dans un événement de `scoreSession`, un
-  champ déclaré que le serveur ne reprend pas de la partie (ex. `bonus`) est absent des règles. Un jeu qui veut
+  champ déclaré que le serveur ne reprend pas de la partie (ex. `bonus`) est absent des règles. Seule exception :
+  `difficulte`, bornée aux niveaux du placement (voir « Récompenses par niveau »). Un jeu qui veut
   récompenser un résultat le fait juger par le serveur : `scoreSession` et, pour un total ou une victoire, une épreuve. Avec une épreuve, les
   règles disposent aussi de `trouvesEquipe`, `indices`, `indicesEquipe`, `duree`, `restant` (secondes restantes à la
   fin), `cooperation` (#263), `lotsTrouves` et `lotsSansErreur` (tirage par lots d'une épreuve partagée : manches tout

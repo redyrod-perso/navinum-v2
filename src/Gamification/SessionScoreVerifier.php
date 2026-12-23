@@ -3,6 +3,8 @@
 namespace App\Gamification;
 
 use App\Entity\LaunchToken;
+use App\Partie\ConfigurationPartie;
+use App\Partie\Difficultes;
 use App\Partie\Epreuve\Cooperation;
 use App\Partie\Epreuve\Deroulement;
 use App\Partie\Epreuve\Enchainement;
@@ -40,18 +42,25 @@ use Symfony\Component\Uid\Uuid;
  * - même résultat envoyé deux fois (#563, épreuves enchaînées) : compté une fois ({@see self::uneFois()}) ;
  * - session ou joueur introuvable : score 0, pas de victoire, `verifie` false.
  *
- * Les autres événements sont transmis tels quels.
+ * Niveau de difficulté (#571, `x-navinum.difficultes`) : `difficulte` = `id` du niveau de la partie, null si le jeu n'en
+ * déclare pas ou si la partie ou le joueur est introuvable ; un niveau déclaré par le navigateur est ignoré.
+ *
+ * Les autres événements sont transmis tels quels, sauf `difficulte` si le jeu déclare des niveaux
+ * ({@see self::niveauHorsPartie()}) : valeur **bornée**, seule donnée d'un événement hors `scoreSession` lue par les règles.
  *
  * Récompenses (#477, décision du porteur du 16/12) : XP, médailles et classement ne se fondent que sur les valeurs
  * contrôlées par le serveur (`controle` de {@see self::controler()}). Un événement absent de `scoreSession` est
- * enregistré tel quel dans le journal mais ses données ne donnent rien ; une règle sans condition ni calcul sur les
- * données (ex. `"points": "10"`) s'applique toujours. Dans un événement de `scoreSession`, les champs déclarés que le
- * serveur ne contrôle pas restent au journal sans compter pour les récompenses.
+ * enregistré dans le journal mais ses données (niveau de difficulté borné excepté) ne donnent rien ; une règle sans
+ * condition ni calcul sur les données (ex. `"points": "10"`) s'applique toujours. Dans un événement de `scoreSession`,
+ * les champs déclarés que le serveur ne contrôle pas restent au journal sans compter pour les récompenses.
  */
 final class SessionScoreVerifier
 {
-    public function __construct(private readonly Parties $sessions, private readonly ClockInterface $clock)
-    {
+    public function __construct(
+        private readonly Parties $sessions,
+        private readonly ClockInterface $clock,
+        private readonly ConfigurationPartie $configurations,
+    ) {
     }
 
     /**
@@ -64,8 +73,8 @@ final class SessionScoreVerifier
 
     /**
      * Données de l'événement pour le journal (`payload` : déclarées, complétées par les valeurs contrôlées, qui
-     * l'emportent) et pour les récompenses (`controle` : valeurs contrôlées par le serveur seulement, vide pour un
-     * événement absent de `scoreSession`).
+     * l'emportent) et pour les récompenses (`controle` : valeurs contrôlées par le serveur seulement ; pour un événement
+     * absent de `scoreSession`, le niveau de difficulté si le jeu en déclare, sinon rien).
      *
      * @param string|null $visiteur Identifiant du visiteur crédité (celui qui joue), null si personne ne l'est
      *
@@ -73,10 +82,9 @@ final class SessionScoreVerifier
      */
     public function controler(LaunchToken $token, string $type, array $payload, ?string $visiteur): array
     {
-        if (!self::controle($token, $type)) {
-            return ['payload' => $payload, 'controle' => []];
-        }
-        $controle = $this->valeurs($token, $payload, $visiteur);
+        $controle = self::controle($token, $type)
+            ? $this->valeurs($token, $payload, $visiteur)
+            : $this->niveauHorsPartie($token, $payload, $visiteur);
 
         return ['payload' => $controle + $payload, 'controle' => $controle];
     }
@@ -137,6 +145,28 @@ final class SessionScoreVerifier
         });
     }
 
+    /**
+     * Niveau de difficulté d'un événement hors `scoreSession` (#571) : celui de la partie si l'événement nomme un
+     * `groupe` où joue ce visiteur ; sinon celui que déclare le jeu, s'il est proposé par le placement du lancement ;
+     * sinon le niveau par défaut de ce placement. Vide si l'interactif ne déclare pas de niveaux.
+     *
+     * @return array{difficulte?: string}
+     */
+    private function niveauHorsPartie(LaunchToken $token, array $payload, ?string $visiteur): array
+    {
+        $niveaux = $this->configurations->difficultes(['lancement' => $token->getId()->toRfc4122()]);
+        if (null === $niveaux) {
+            return [];
+        }
+        $partie = self::partie($token, $payload);
+        $session = null !== $partie && null !== $visiteur ? $this->sessions->get($partie) : null;
+        $joue = null !== $session && \in_array($visiteur, array_column($session['players'] ?? [], 'visiteur'), true);
+        $declare = $payload['difficulte'] ?? null;
+
+        return ['difficulte' => ($joue ? Difficultes::niveau($session) : null)
+            ?? (\in_array($declare, $niveaux['proposes'], true) ? $declare : $niveaux['defaut'])];
+    }
+
     /** Valeurs contrôlées par le serveur pour un événement de `scoreSession`. */
     private function valeurs(LaunchToken $token, array $payload, ?string $visiteur): array
     {
@@ -156,7 +186,7 @@ final class SessionScoreVerifier
             }
         }
         if (null === $joueur) {
-            return ['score' => 0, 'victoire' => false, 'verifie' => false];
+            return ['score' => 0, 'victoire' => false, 'difficulte' => null, 'verifie' => false];
         }
 
         $score = max(0, (int) ($joueur['score'] ?? 0));
@@ -170,6 +200,7 @@ final class SessionScoreVerifier
             'total' => null,
             'victoire' => false,
             'joueurs' => \count($session['players'] ?? []),
+            'difficulte' => Difficultes::niveau($session),
             'verifie' => false,
         ];
     }
@@ -207,6 +238,7 @@ final class SessionScoreVerifier
             'joueurs' => \count($session['players'] ?? []),
             'lotsTrouves' => $lots['trouves'] ?? null,
             'lotsSansErreur' => $lots['sansErreur'] ?? null,
+            'difficulte' => Difficultes::niveau($session),
             'verifie' => true,
         ] + $seuils; // les valeurs contrôlées l'emportent toujours sur un seuil du même nom
     }

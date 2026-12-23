@@ -15,6 +15,9 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
   (`api.erreurs`). Côté serveur, l'état publié de la partie porte `difficulte: { id, figee }` quand le jeu déclare
   `x-navinum.difficultes`, et `api.sessions.reglages()` accepte `{ difficulte?, figer? }`, aussi après le départ tant
   que le niveau n'est pas figé. Le module `multijoueur` ne lit pas encore ce niveau (#572).
+- **Récompenses par niveau** (#571) : les règles de gamification lisent `difficulte`. Niveau de la partie pour un
+  événement de `scoreSession` ; sinon `payload.difficulte` de `api.gamification.evenement()`, borné par le serveur aux
+  niveaux proposés par le placement. Aucun changement de code dans la librairie.
 
 ## [0.77.0] - 2026-12-22
 

@@ -483,6 +483,9 @@ celle qu'il nomme, telle qu'à sa fin, dans les 10 min qui suivent cette fin (au
 Le même résultat envoyé deux fois (nouvel essai du réseau, double appui) n'est compté qu'une fois par le serveur,
 qui rend la même réponse : les gains sont rendus à chaque appel, mais cumulés (<code>bilan()</code>) et annoncés (<code>onGains()</code>)
 une seule fois.</p>
+<p>Niveaux de difficulté (<code>x-navinum.difficultes</code>) : la variable <code>difficulte</code> des règles est le niveau de la partie
+pour un événement de <code>scoreSession</code> ; pour un autre, celui de <code>payload.difficulte</code> s'il est proposé par le
+placement, sinon le niveau par défaut (avec <code>payload.groupe</code>, le niveau de la partie du joueur l'emporte).</p>
 </div>
 
 
@@ -590,7 +593,7 @@ une seule fois.</p>
             
 
             <td class="description last"><p>Données de l'événement (variables des règles : <code>score</code>, <code>total</code>…, <code>groupe</code>,
-<code>epreuveRang</code>)</p></td>
+<code>epreuveRang</code>, <code>difficulte</code>)</p></td>
         </tr>
 
     

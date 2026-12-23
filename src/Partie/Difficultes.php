@@ -162,6 +162,14 @@ final class Difficultes
         return \in_array($id, self::proposes($config, $declaration), true);
     }
 
+    /** `id` du niveau de la partie (#571), ou null si elle n'en a pas. */
+    public static function niveau(array $session): ?string
+    {
+        $id = $session['difficulte']['id'] ?? null;
+
+        return \is_string($id) ? $id : null;
+    }
+
     /**
      * Fige le niveau de la partie (#571, `session.difficulte = { id, figee }`) : l'hôte ne peut plus le changer. Partie
      * sans niveau : inchangée.

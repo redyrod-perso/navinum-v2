@@ -865,6 +865,10 @@ const medailles = await api.gamification.medailles(); // catalogue de l'interact
 <ul>
 <li><code>evenement()</code> est <strong>jamais bloquant</strong> : en mode autonome (sans <code>?nv=</code>), sans joueur identifié ou en cas d'erreur
 réseau, il rend <code>null</code> et le jeu continue. Chaque appel prolonge aussi la session du joueur.</li>
+<li><strong>Niveaux de difficulté</strong> (0.78.0, #571, jeu qui déclare <code>x-navinum.difficultes</code>) : les règles lisent <code>difficulte</code>,
+l'<code>id</code> du niveau. Événement de <code>scoreSession</code> : niveau de la partie, contrôlé par le serveur, rien à envoyer. Autre
+événement : <code>evenement('salle.exploree', { difficulte: 'balade' })</code>, et <code>groupe</code> à plusieurs (le niveau de la partie
+l'emporte) ; absent ou non proposé par le placement, le niveau par défaut compte.</li>
 <li><code>medailles()</code> : médailles de l'interactif (définies dans l'admin ou son manifeste), avec <code>obtenue</code> pour le joueur
 connecté (null sans joueur) — de quoi afficher « à gagner » et « déjà gagnées ». Null en mode autonome.</li>
 <li><code>demanderMedaille()</code> lève les refus (<code>MEDAILLE_NON_ATTRIBUABLE</code>, <code>NON_IDENTIFIE</code>…, voir le module d'erreurs).</li>
