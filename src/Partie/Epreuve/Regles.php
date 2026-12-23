@@ -37,6 +37,18 @@ final class Regles
 {
     public const MODES = ['course', 'cooperatif'];
 
+    /** Le schéma déclare-t-il des éléments secrets que le serveur sait vérifier (de quoi lancer une épreuve) ? */
+    public static function declarees(array $schema): bool
+    {
+        if (ConfigSchema::estSecret($schema)) {
+            return null !== Verification::comparateur($schema);
+        }
+        $sous = \is_array($schema['properties'] ?? null) ? array_values($schema['properties']) : [];
+        $sous[] = $schema['items'] ?? null;
+
+        return array_any($sous, static fn (mixed $noeud): bool => \is_array($noeud) && self::declarees($noeud));
+    }
+
     /**
      * Éléments et règles de l'épreuve désignée par `$cle`, ou null si `$cle` ne désigne pas un secret vérifiable.
      *

@@ -46,16 +46,19 @@ final class GamificationService
     }
 
     /**
+     * @param bool $compte faux : l'événement ne rapporte rien (découverte déjà comptée, résultat sans partie : #587) ;
+     *                     la réponse garde la même forme, avec le total du joueur
+     *
      * @return array{xp: list<array{typologie: string, points: int}>, medailles: list<array{libelle: string, description: ?string, image: ?string}>, totalXp: int}|null
      *         null si aucun visiteur n'est identifié ou si l'interactif n'a pas de règles
      */
-    public function apply(Interactif $interactif, ?Visiteur $visiteur, string $type, array $payload, string $connection): ?array
+    public function apply(Interactif $interactif, ?Visiteur $visiteur, string $type, array $payload, string $connection, bool $compte = true): ?array
     {
         if (null === $visiteur || null === $interactif->getGamification()) {
             return null;
         }
 
-        $awards = $this->engine->evaluate($interactif->getGamification(), $type, $payload);
+        $awards = $compte ? $this->engine->evaluate($interactif->getGamification(), $type, $payload) : ['xp' => [], 'medailles' => []];
 
         $xp = [];
         foreach ($awards['xp'] as $gain) {

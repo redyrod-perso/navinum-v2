@@ -1095,7 +1095,8 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   aucun indice ; 10 par point de coopération. Médailles d'équipe (à deux ou plus) : « Gardiens des archives »
   (mission réussie), « Sans un indice », « Contre la montre » (`medailles.rapideSecondes`, 900 par défaut) ; et « Main
   dans la main » (indice de coopération ≥ `medailles.cooperationMin`, 2 par défaut). Découvertes : `objet.examine`,
-  `salle.exploree`. Test : `JeuArchivesGamificationTest` (vrai jeu de données, valeurs déclarées par le navigateur
+  `salle.exploree`, une fois par partie et par objet ou salle (`x-navinum.decouvertes`, #587, manifeste 0.15.2 ; le jeu
+  envoie `groupe`). Test : `JeuArchivesGamificationTest` (vrai jeu de données, valeurs déclarées par le navigateur
   ignorées).
 - Pas de pause (jeu en direct, décision du porteur) : aucune action dans le bandeau. Pas de son en phase 1.
 - Événements `objet.examine` et `salle.exploree` (XP du manifeste), envoyés seulement lors d'un lancement (`?nv=`).

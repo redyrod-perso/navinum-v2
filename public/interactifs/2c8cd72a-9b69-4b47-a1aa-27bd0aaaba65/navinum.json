@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Austria_-_Admont_Abbey_Library_-_1277.jpg",
     "licence": "CC BY-SA 3.0"
   },
-  "version": "0.15.1",
+  "version": "0.15.2",
   "editeur": "Navinum",
   "description": "Escape game coopératif en vue isométrique (prototype, mission « La bibliothèque interdite ») : en équipe de 2 à 8 (l'hôte crée l'équipe et partage un code ou un lien) ou seul pour s'entraîner, explorez les trois salles des archives (vestibule, salle des chroniques, observatoire), reliées par des portes qui s'ouvrent au fil des énigmes, rassemblez les indices répartis entre vous et résolvez ensemble les énigmes cachées dans les objets (code, choix, chronologie, association, image), vérifiées par le serveur, avant la fin du chronomètre commun.",
   "source_type": "html5",
@@ -16,11 +16,11 @@
   "events": [
     {
       "type": "objet.examine",
-      "description": "Un objet examiné pour la première fois dans la partie. Payload : { objet (identifiant), nombre (objets examinés), total }"
+      "description": "Un objet examiné pour la première fois dans la partie. Payload : { groupe (partie en cours), objet (identifiant), nombre (objets examinés), total }. Une découverte rapporte ses points une fois par partie (x-navinum.decouvertes)."
     },
     {
       "type": "salle.exploree",
-      "description": "Tous les objets de la salle examinés. Payload : { objets (nombre), secondes (depuis l'entrée dans la salle) }"
+      "description": "Tous les objets de la salle examinés. Payload : { groupe (partie en cours), salle (identifiant), objets (nombre), secondes (depuis l'entrée dans la salle) }. Rapporte ses points une fois par partie."
     },
     {
       "type": "mission.terminee",
@@ -35,6 +35,10 @@
       },
       "vocal": {
         "duree": 20
+      },
+      "decouvertes": {
+        "objet.examine": { "champ": "objet", "parmi": "/objets/*/id" },
+        "salle.exploree": { "champ": "salle", "parmi": "/salles/*/id" }
       }
     },
     "type": "object",

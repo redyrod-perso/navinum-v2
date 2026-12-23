@@ -56,7 +56,10 @@
 - **Scores contrôlés par le serveur** (#57) : règle `scoreSession` (ex. `["quiz.completed"]`) — pour ces événements,
   `SessionScoreVerifier` reprend le résultat de la session multijoueur (`payload.groupe`, joueur = visiteur crédité) :
   avec une épreuve, tout ce qui suit ; sans épreuve, seul `score` (contrôlé point par point) est fiable, `total` et
-  `victoire` déclarés sont ignorés ; sans session retrouvée : score 0, `verifie: false`.
+  `victoire` déclarés sont ignorés ; sans session retrouvée : score 0, `verifie: false`, et l'événement ne rapporte rien,
+  même par une règle fixe (#587 ; de même pour une partie pas encore commencée). Un jeu dont le `configSchema` déclare
+  des éléments vérifiables (`x-navinum.verification`) marque ses points par une épreuve : une partie lancée sans épreuve
+  (entraînement de la Malle, exploration de WorldTrip) démarre comme avant, avec un `score` de 0.
 - **Récompenses sur des valeurs contrôlées seulement** (#477, décision du porteur du 16/12) : XP et médailles sont
   évaluées sur les seules valeurs contrôlées par le serveur (`SessionScoreVerifier::controler()`, `controle`) ; le
   journal garde le payload déclaré, complété par ces valeurs. Événement absent de `scoreSession` : aucune variable
@@ -88,6 +91,25 @@
   gain est définitif ; sans gain, il est oublié et le résultat final compte. Une nouvelle partie, même dans le même
   groupe, est un nouveau résultat. Tests : `QuizVerifieTest`, `PartieTrouvaillesTest`, `JeuArchivesGamificationTest`,
   `JeuMalleARangerGamificationTest`, `ModeleInteractifTest`, `JeuWorldTripVoyageAPlusieursTest`.
+- **Partie sans épreuve** (#587) : même règle, un résultat (`scoreSession`) qui a rapporté compte une fois par partie
+  (réponse gardée dans `session.recus`, interne au serveur). Test : `DecouvertesTest`.
+- **Découvertes** (#587, décision du porteur du 23/12) : un objet examiné, une salle explorée rapportent leurs points
+  **une fois par partie**, par joueur et par élément. Rejouer (nouvelle partie, même dans le même groupe) les rapporte à
+  nouveau.
+  - **Déclaration** à la racine du `configSchema` (format : `kit-developpeur.md`) : `"x-navinum": { "decouvertes": {
+    "objet.examine": { "champ": "objet", "parmi": "/objets/*/id" } } }`. Elle suit le manifeste à chaque import, sans
+    réglage dans l'admin ; les points restent dans les règles (`xp`, règle fixe).
+  - **Identifiant** : `payload.<champ>` doit être dans la configuration du lancement, au chemin `parmi`. Absent ou
+    inconnu : événement gardé au journal, aucun gain.
+  - **Portée** : la partie commencée du `payload.groupe` si le visiteur crédité y joue (reconnu par le serveur) ; sinon
+    le lancement. Une page rouverte en pleine partie (autre lancement) reste dans la même partie.
+  - **Réponse** : champ `decouverte` en plus, `nouvelle`, `deja` ou `inconnue` ; `gamification` garde sa forme (gains
+    vides, `totalXp` à jour).
+  - **Stockage** : table `decouverte` (visiteur, portée, événement, élément = clé primaire), écrite dans la même
+    transaction que les gains ; deux envois simultanés comptent une fois, un échec n'enregistre rien. Effacée après
+    30 jours par `app:rgpd:purger`, et avec le visiteur. Code : `App\Gamification\Decouvertes`.
+  - Un événement non déclaré garde son comportement. Premier jeu : les Archives oubliées. Tests : `DecouvertesTest`,
+    `JeuArchivesGamificationTest`.
 - **Niveau de difficulté** (#571, jeux qui déclarent `x-navinum.difficultes`, voir `interactifs.md`) : variable
   `difficulte` des règles, l'`id` du niveau (texte). Ex. : `"si": "termine and difficulte == 'decouverte'"`, ou
   `"points": "score * (difficulte == 'aventure' ? 20 : 10)"`.

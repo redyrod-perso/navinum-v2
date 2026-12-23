@@ -82,6 +82,10 @@ Corps : `{ "type": "quiz.completed", "payload": { "score": 8 } }` →
 - résultat d'une épreuve (#563, #577, événement de `scoreSession`), finie ou qui a déjà rapporté un gain : la réponse
   porte en plus `resultat` (UUID). Le même résultat envoyé de nouveau (même joueur, partie, épreuve et `type`) reçoit
   exactement la même réponse, sans rien compter ni publier de plus ;
+- événement de `scoreSession` sans partie commencée où joue le joueur (#587) : gardé au journal, aucun gain ;
+- découverte (#587, événement déclaré dans `x-navinum.decouvertes`) : comptée une fois par partie (`payload.groupe`), sinon
+  une fois par lancement ; la réponse porte en plus `decouverte` (`nouvelle`, `deja`, ou `inconnue` si l'identifiant n'est
+  pas dans la configuration), avec des gains vides pour les deux dernières. Détail : `docs/projet/gamification.md` ;
 - `type` : `^[a-z0-9_.-]{1,64}$` (insensible à la casse) ; 500 événements au plus gardés par session ;
 - 400 si `type` absent/invalide, `payload` non objet ou > 64 Ko.
 

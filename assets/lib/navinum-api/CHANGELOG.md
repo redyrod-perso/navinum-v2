@@ -35,7 +35,13 @@ Suite du Sprint 22 : une seule version pour les tickets du lot (fusionnés dans 
   événement de `scoreSession` ; sinon `payload.difficulte` de `api.gamification.evenement()`, borné par le serveur aux
   niveaux proposés par le placement. Aucun changement de code dans la librairie.
 
+- **Découvertes** (#587) : un événement déclaré dans `x-navinum.decouvertes` (objet examiné, salle explorée) rapporte ses
+  points une fois par partie et par élément, à condition d'envoyer `groupe` ; sans partie, une fois par lancement. Côté
+  serveur seulement, aucun changement de code dans la librairie.
+
 ### Changed
+- **Résultat sans partie** (#587) : un événement de `scoreSession` ne rapporte que pour une partie commencée où joue le
+  joueur, et une fois par partie même sans épreuve. Dans un jeu à épreuve, une partie sans épreuve a un `score` de 0.
 - **Résultat d'épreuve compté une fois dans toutes les parties** (#577) : ce que #563 fait pour les épreuves
   enchaînées vaut aussi pour une épreuve unique (même identifiant `resultat`, mêmes gains rendus). Un envoi fait avant
   la fin de l'épreuve est définitif dès qu'il rapporte. Côté serveur seulement, aucun changement d'appel.

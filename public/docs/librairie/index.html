@@ -910,6 +910,9 @@ réseau, il rend <code>null</code> et le jeu continue. Chaque appel prolonge aus
 l'<code>id</code> du niveau. Événement de <code>scoreSession</code> : niveau de la partie, contrôlé par le serveur, rien à envoyer. Autre
 événement : <code>evenement('salle.exploree', { difficulte: 'balade' })</code>, et <code>groupe</code> à plusieurs (le niveau de la partie
 l'emporte) ; absent ou non proposé par le placement, le niveau par défaut compte.</li>
+<li><strong>Découvertes</strong> (#587, jeu qui déclare <code>x-navinum.decouvertes</code>) : <code>evenement('objet.examine', { objet: 'globe', groupe })</code>
+rapporte ses points une fois par partie et par élément (une fois par lancement sans <code>groupe</code>). Un envoi répété rend des
+gains vides, avec <code>totalXp</code> à jour. Format de la déclaration : kit du développeur, « Le manifeste ».</li>
 <li><code>medailles()</code> : médailles de l'interactif (définies dans l'admin ou son manifeste), avec <code>obtenue</code> pour le joueur
 connecté (null sans joueur) — de quoi afficher « à gagner » et « déjà gagnées ». Null en mode autonome.</li>
 <li><code>demanderMedaille()</code> lève les refus (<code>MEDAILLE_NON_ATTRIBUABLE</code>, <code>NON_IDENTIFIE</code>…, voir le module d'erreurs).</li>

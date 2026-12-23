@@ -2,6 +2,7 @@
 
 namespace App\Service;
 
+use App\Gamification\Decouvertes;
 use App\Partie\Bots;
 use App\Partie\Difficultes;
 use JsonSchema\Constraints\Constraint;
@@ -151,7 +152,7 @@ final class ConfigSchema
      * Erreurs d'un JSON Schema de configuration (#226) : la même validation pour l'import d'un manifeste
      * (`configSchema`) et pour le champ « Configuration (JSON Schema) » de l'admin. Un objet JSON Schema (`isSchema`),
      * sans valeur par défaut sur un champ secret, avec des déclarations `x-navinum` valides (bot #332, niveaux de
-     * difficulté #570, onglets, éditeur, ressources).
+     * difficulté #570, découvertes #587, onglets, éditeur, ressources).
      *
      * @return list<string> messages d'erreur (vide si le schéma est accepté)
      */
@@ -172,8 +173,9 @@ final class ConfigSchema
 
         // Déclaration d'un bot (#332, `x-navinum.bot`) : mode disponible, libellés et niveaux
         // Niveaux de difficulté (#570, `x-navinum.difficultes`) : niveaux, défaut, champs réservés
+        // Découvertes (#587, `x-navinum.decouvertes`) : événements, champ et identifiants permis
         // Onglets du formulaire de l'admin (#410, `x-navinum.ui.onglets`), éditeur dédié (#411, `x-navinum.editeur`)
-        return [...self::erreursSecrets($schema), ...Bots::erreurs($schema), ...Difficultes::erreurs($schema), ...OngletsConfiguration::erreurs($schema), ...EditeurInteractif::erreurs($schema), ...RessourcesLourdes::erreurs($schema)];
+        return [...self::erreursSecrets($schema), ...Bots::erreurs($schema), ...Difficultes::erreurs($schema), ...Decouvertes::erreurs($schema), ...OngletsConfiguration::erreurs($schema), ...EditeurInteractif::erreurs($schema), ...RessourcesLourdes::erreurs($schema)];
     }
 
     /**

@@ -798,6 +798,9 @@ const medailles = await api.gamification.medailles(); // catalogue de l'interact
   l'`id` du niveau. Événement de `scoreSession` : niveau de la partie, contrôlé par le serveur, rien à envoyer. Autre
   événement : `evenement('salle.exploree', { difficulte: 'balade' })`, et `groupe` à plusieurs (le niveau de la partie
   l'emporte) ; absent ou non proposé par le placement, le niveau par défaut compte.
+- **Découvertes** (#587, jeu qui déclare `x-navinum.decouvertes`) : `evenement('objet.examine', { objet: 'globe', groupe })`
+  rapporte ses points une fois par partie et par élément (une fois par lancement sans `groupe`). Un envoi répété rend des
+  gains vides, avec `totalXp` à jour. Format de la déclaration : kit du développeur, « Le manifeste ».
 - `medailles()` : médailles de l'interactif (définies dans l'admin ou son manifeste), avec `obtenue` pour le joueur
   connecté (null sans joueur) — de quoi afficher « à gagner » et « déjà gagnées ». Null en mode autonome.
 - `demanderMedaille()` lève les refus (`MEDAILLE_NON_ATTRIBUABLE`, `NON_IDENTIFIE`…, voir le module d'erreurs).
