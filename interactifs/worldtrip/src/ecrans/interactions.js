@@ -283,7 +283,8 @@ function onglets(liste) {
  * Commence par la première page découverte (sinon la première).
  */
 export function pagesMonuments(monuments, voirSurLaCarte, fermer) {
-    const { pages, faites, total } = monuments;
+    const { pages } = monuments;
+    const plusieurs = pages.some((p) => p.destination !== pages[0].destination);
     let rang = Math.max(0, pages.findIndex((p) => p.decouvert));
     const page = el('article', { class: 'wt-monument', 'aria-live': 'polite' });
     const compteur = el('span', { class: 'wt-monument__compteur nv-petit' });
@@ -305,8 +306,8 @@ export function pagesMonuments(monuments, voirSurLaCarte, fermer) {
                     el('p', {}, m.texte),
                     m.saviez ? el('div', { class: 'wt-monument__saviez' }, el('strong', {}, 'Le saviez-vous ?'), el('p', {}, m.saviez)) : null,
                 ]
-                : [el('p', { class: 'nv-doux' }, `Approchez-vous de ce lieu (${m.lieuNom}${pages.some((x) => x.titre !== p.titre) ? `, ${p.titre}` : ''}) : sa page entrera dans votre carnet.`)]),
-            el('p', { class: 'wt-monument__medaille nv-petit' }, texteMedaille(faites, total, p.medaille)),
+                : [el('p', { class: 'nv-doux' }, `Approchez-vous de ce lieu (${m.lieuNom}${plusieurs ? `, ${p.titre}` : ''}) : sa page entrera dans votre carnet.`)]),
+            el('p', { class: 'wt-monument__medaille nv-petit' }, texteMedaille(p.faites, p.total, p.medaille, plusieurs ? p.titre : '')),
             voir ? el('button', { type: 'button', class: 'nv-bouton wt-monument__voir', onclick: () => { fermer(); voir(); } }, 'Voir sur la carte') : null,
         ].filter(Boolean));
     }

@@ -88,11 +88,11 @@ test('Bordeaux : le plan a les quartiers et les polygones de quartiers.json, pub
     }
 });
 
-test('Bordeaux en préparation : ouverte par ?scene=bordeaux, pas proposée dans l’admin', () => {
-    assert.equal(plan.enPreparation, true);
-    const schema = JSON.stringify({ ...lire('../public/navinum.json').configSchema, 'x-navinum': null });
-    assert.ok(schema.includes('"marseille/'));
-    assert.ok(!schema.includes('bordeaux'), 'une scène en préparation est dans le schéma de la configuration');
+test('Bordeaux est proposée dans l’admin (#557), avec tous ses emplacements', () => {
+    assert.equal(plan.enPreparation, undefined);
+    const { properties } = lire('../public/navinum.json').configSchema.properties.destinations.items;
+    assert.ok(properties.scene.enum.includes('bordeaux'));
+    for (const e of plan.emplacements) assert.ok(properties.pnj.items.properties.emplacement.enum.includes(`bordeaux/${e.id}`), e.id);
 });
 
 test('aucun nom de la nouvelle ville dans le moteur : des données seulement (src/scenes/, outils/ign/)', () => {

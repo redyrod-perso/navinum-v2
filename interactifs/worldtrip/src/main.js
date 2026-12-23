@@ -77,7 +77,7 @@ import { tireur } from './logique/repliques.js';
 import {
     lireQuartiers, quartierFermeProche, quartiersFermes, texteChargementQuartier, texteFerme,
 } from './logique/quartiers.js';
-import { EVENEMENT as EVENEMENT_MONUMENTS, monumentsDuCarnet, pagesNouvelles } from './logique/monuments.js';
+import { monumentsDuCarnet, pagesNouvelles } from './logique/monuments.js';
 import { altitudeRepere, lireVoyage } from './logique/voyage.js';
 import {
     commencerMission, demanderIndice, epreuveFinie, preparerPartie, quitterPartie, repondre, reprendrePartie, signalerFin,
@@ -805,8 +805,8 @@ function decouvrirAutour({ annoncer: dire = true } = {}) {
     jeu.carnet = decouvrir(jeu.carnet, ici(), nouveaux, jeu.complet);
     majCompteurs();
     sauver();
-    // Pages de monuments (#493) : découvertes avec leur lieu ; la dernière du voyage envoie l'événement de la médaille
-    const { pages, evenement } = pagesNouvelles(jeu.voyage, jeu.carnet, ici(), nouveaux);
+    // Pages de monuments (#493) : découvertes avec leur lieu ; la dernière de la destination envoie l'événement de sa médaille
+    const { pages, evenement } = pagesNouvelles(jeu.carnet, ici(), nouveaux);
     if (evenement) signalerMonuments(evenement);
     if (dire) {
         const noms = jeu.carte.lieux.filter((l) => nouveaux.includes(l.id)).map((l) => l.nom).join(', ');
@@ -818,11 +818,11 @@ function decouvrirAutour({ annoncer: dire = true } = {}) {
 }
 
 /**
- * Tous les monuments du voyage découverts (#493) : événement de la gamification, avec le niveau joué (#573 : une médaille par
+ * Tous les monuments de la destination découverts (#493, #557) : événement de la gamification, avec le niveau joué (#573 : une médaille par
  * niveau ; le serveur le borne aux niveaux proposés). Médaille annoncée si gagnée.
  */
-async function signalerMonuments(donnees) {
-    const gains = await api.gamification.evenement(EVENEMENT_MONUMENTS, { ...donnees, difficulte: niveauJoue() }).catch(() => null);
+async function signalerMonuments({ type, donnees }) {
+    const gains = await api.gamification.evenement(type, { ...donnees, difficulte: niveauJoue() }).catch(() => null);
     const medailles = (Array.isArray(gains?.medailles) ? gains.medailles : []).map((m) => m?.libelle).filter(Boolean);
     if (medailles.length) annoncer(`Médaille gagnée : ${medailles.join(', ')}.`);
 }

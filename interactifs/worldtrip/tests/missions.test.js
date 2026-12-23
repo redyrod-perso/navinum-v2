@@ -377,8 +377,9 @@ test('manifeste : XP et médailles des missions par les règles, résultat repri
         ['Première mission', 'termine'], ['Mission sans indice', 'termine and indicesEquipe == 0'],
         // Monuments du carnet (#493), une médaille par niveau (#573) : tests/monuments.test.js
         ['Premiers pas à Marseille', "difficulte == 'decouverte'"], ['Marseille 1880', "difficulte == 'explorateur'"],
+        ['Premiers pas à Bordeaux', "difficulte == 'decouverte'"], ['Bordeaux 1880', "difficulte == 'explorateur'"],
     ]);
     assert.deepEqual(medailles.map((m) => [m.libelle, m.unique]), [['Première mission', true], ['Mission sans indice', true],
-        ['Premiers pas à Marseille', true], ['Marseille 1880', true]]);
-    assert.deepEqual(manifeste.events.map((e) => e.type), ['mission.terminee', 'monuments.decouverts']);
+        ['Premiers pas à Marseille', true], ['Marseille 1880', true], ['Premiers pas à Bordeaux', true], ['Bordeaux 1880', true]]);
+    assert.deepEqual(manifeste.events.map((e) => e.type), ['mission.terminee', 'monuments.decouverts', 'monuments.decouverts.bordeaux']);
 });
