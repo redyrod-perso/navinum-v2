@@ -18,8 +18,9 @@
 	# en-têtes de la requête (Authorization, Cookie, X-Forwarded-For…) et de la réponse (Set-Cookie) supprimés, ni
 	# adresse IP ni port, ni utilisateur, ni TLS ; jamais de corps (Caddy ne les journalise pas). Dans le chemin : les
 	# paramètres de requête sont retirés, les jetons de lancement (32 caractères hexadécimaux ou plus) et le code d'un
-	# groupe privé remplacés par « … ». Taille bornée : 10 Mo par fichier, 5 anciens fichiers gardés 7 jours au plus
-	# (comme le journal temps_reel). Fichier dans var/log du dépôt déployé (dossier monté depuis l'hôte), en 0640.
+	# groupe privé remplacés par « … ». Seule valeur d'en-tête gardée : l'identifiant de connexion du temps réel, champ
+	# « connexion » (#565, log_append plus bas). Taille bornée : 10 Mo par fichier, 5 anciens fichiers gardés 7 jours
+	# au plus (comme le journal temps_reel). Fichier dans var/log du dépôt déployé (dossier monté depuis l'hôte), en 0640.
 	# Lecture : docs/projet/environnements.md (Dépannage) ; contrôle : bin/check-journal-api.sh.
 	log journalApi {
 		output file {$JOURNAL_API_FICHIER:/app/var/log/acces-api.log} {
@@ -165,6 +166,13 @@
 		# Journal d'accès (#545) : routes /api seulement
 		@horsApi not path /api /api/*
 		log_skip @horsApi
+
+		# Seul en-tête gardé dans ce journal (#565) : X-Navinum-Connexion, identifiant technique aléatoire de la connexion
+		# temps réel, écrit dans le champ « connexion » (le même que dans le journal temps_reel). La valeur vient du
+		# client : elle n'est écrite que si elle a la forme acceptée par l'application (JournalTempsReel, FORME_CONNEXION),
+		# donc ni valeur longue, ni espace, ni guillemet, ni retour à la ligne ; sinon la ligne n'a pas ce champ.
+		@connexion header_regexp connexion X-Navinum-Connexion ^[A-Za-z0-9_-]{6,40}$
+		log_append @connexion connexion {re.connexion.0}
 
 		# API : corps de requête limité (JSON seulement, les envois de fichiers passent par l'admin)
 		@api path /api/*
