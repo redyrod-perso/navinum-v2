@@ -1918,9 +1918,10 @@ Phaser 3). Passer à Phaser 4 se fera pour tous les jeux à la fois.
   du dossier du jeu, en chemin relatif : `{ "type": "string", "format": "navinum-media", "default": "images/x.jpg" }`.
   Le fichier doit exister dans `public/` du jeu, donc dans le build : sinon, l'import du manifeste échoue. Pas de `..`,
   pas d'adresse, pas de chemin absolu. Le jeu reçoit une adresse absolue, `<INTERACTIFS_URL>/interactifs/<id>/images/x.jpg`,
-  à charger telle quelle, comme une image de la médiathèque. La valeur par défaut peut être dans une définition appelée
-  par `$ref`, ou dans celle d'un parent (liste, objet) : elle est vérifiée de la même façon. Inutile de prévoir un
-  second champ pour l'image livrée.
+  à charger telle quelle, comme une image de la médiathèque. Champ appelé par `$ref` : écrivez le
+  `default` à côté de la `$ref`, ou dans celui d'un parent (liste, objet). Dans la définition, il est vérifié et proposé
+  dans l'admin, mais il n'entre pas dans la configuration par défaut du jeu.
+  Inutile de prévoir un second champ pour l'image livrée.
 - **Tester le build sur le sous-domaine**, pas seulement `npm run dev` : le serveur de Vite n'applique pas la CSP.
   Console ouverte : aucune erreur `Content Security Policy`.
 
