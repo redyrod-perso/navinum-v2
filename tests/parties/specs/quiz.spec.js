@@ -22,6 +22,9 @@ async function lancer(hote) {
     return Number(texte.split('/')[1]);
 }
 
+/** Secondes restantes du minuteur de la question. */
+const secondes = async (joueur) => parseInt(await joueur.page.getByRole('timer').getAttribute('aria-label'), 10);
+
 /** Répond à la question affichée (première réponse encore possible). */
 async function repondre(joueur) {
     const reponse = joueur.page.locator('button.etiquette:not([disabled])').first();
@@ -108,14 +111,98 @@ test('rechargement de B en pleine partie, puis reprise', async ({ browser }, tes
     const total = await lancer(a);
     await jouer([a, b], total, async (q) => {
         if (q === 3) {
+            // Le temps passé avant le rechargement reste compté (#566)
+            await b.page.waitForTimeout(4_000);
+            const restantes = await secondes(b);
             const debut = Date.now();
             await b.page.reload();
-            await expect(compteur(3, total)(b.page).or(compteur(4, total)(b.page))).toBeVisible({ timeout: 20_000 });
+            await expect(compteur(3, total)(b.page)).toBeVisible({ timeout: 20_000 });
+            expect(await secondes(b), 'secondes restantes après le rechargement').toBeLessThanOrEqual(restantes);
             await mesurer(testInfo, 'retour dans la partie après rechargement', Date.now() - debut, { seuil: SEUILS.chargement });
         }
     });
     await finIdentique(a, b);
     await fermer(a, b);
+});
+
+test('#566 : « Reprendre » après une absence, même question et temps restant', async ({ browser }) => {
+    const a = await creerJoueur(browser, 'Alice');
+    await ouvrir(a, QUIZ);
+    await a.page.getByRole('button', { name: /Jouer seul/ }).click();
+    await a.page.getByRole('button', { name: 'Histoire' }).click();
+    await a.page.getByRole('button', { name: /Lancer la partie/ }).click();
+    await expect(a.page.getByText(/^0?1\/\d+$/)).toBeVisible();
+    const adresse = a.page.url();
+    await repondre(a);
+    await expect(a.page.getByText(/^0?2\/\d+$/)).toBeVisible({ timeout: 10_000 });
+    await a.page.waitForTimeout(300); // début de la question 2 noté par le serveur
+    // Absence plus longue que le retour silencieux (15 s) : les écrans communs proposent « Reprendre »
+    await a.page.goto('about:blank');
+    await a.page.waitForTimeout(16_000);
+    await a.page.goto(adresse);
+    await a.page.getByRole('button', { name: /^Reprendre/ }).click({ timeout: 20_000 });
+    await expect(a.page.getByText(/^0?2\/\d+$/)).toBeVisible({ timeout: 10_000 });
+    expect(await secondes(a), 'secondes restantes sur 20').toBeLessThanOrEqual(4);
+    expect(a.erreurs, 'erreurs console').toEqual([]);
+    await fermer(a);
+});
+
+/** Partie seul, thème « Histoire », en portrait. */
+async function seul(browser) {
+    const a = await creerJoueur(browser, 'Alice', { largeur: 375, hauteur: 812 });
+    await ouvrir(a, QUIZ);
+    await a.page.getByRole('button', { name: /Jouer seul/ }).click();
+    await a.page.getByRole('button', { name: 'Histoire' }).click();
+    await a.page.getByRole('button', { name: /Lancer la partie/ }).click();
+    await expect(a.page.getByText(/^0?1\/\d+$/)).toBeVisible();
+    return a;
+}
+
+/** Première réponse (juste à la question 1 du thème « Histoire »). */
+const premiere = (joueur) => joueur.page.locator('button.etiquette').first();
+const verdict = (joueur) => joueur.page.locator('.quiz-verdict');
+
+test('#586 : réponse à temps, temps écoulé, réponse arrivée trop tard : même écran', async ({ browser }, testInfo) => {
+    const a = await seul(browser);
+    const image = async (nom) => a.page.screenshot({ path: testInfo.outputPath(`${nom}.png`) });
+    await premiere(a).click();
+    await expect(verdict(a)).toHaveText('Bonne réponse ! + 1 pt');
+    await image('1-a-temps');
+
+    // Question 2 : personne ne répond
+    await expect(a.page.getByText(/^0?2\/\d+$/)).toBeVisible({ timeout: 10_000 });
+    await expect(verdict(a)).toHaveText('Temps écoulé', { timeout: 25_000 });
+    await expect(a.page.locator('.etiquette--correct')).toHaveCount(1);
+    await image('2-temps-ecoule');
+
+    // Question 3 : réponse touchée à la dernière seconde, retenue 5 s par le réseau
+    await expect(a.page.getByText(/^0?3\/\d+$/)).toBeVisible({ timeout: 10_000 });
+    await a.page.route('**/verifier*', async (route) => { await new Promise((r) => setTimeout(r, 5_000)); await route.continue(); });
+    await expect.poll(() => secondes(a), { timeout: 25_000, intervals: [100] }).toBeLessThanOrEqual(1);
+    await premiere(a).click();
+    await expect(verdict(a)).toHaveText('Temps écoulé', { timeout: 15_000 });
+    await expect(a.page.locator('.etiquette--correct')).toHaveCount(1);
+    await expect(a.page.locator('.erreur-bandeau')).toHaveCount(0);
+    expect(await secondes(a), 'barre de temps vide').toBe(0);
+    await image('3-arrivee-trop-tard');
+    await a.page.unroute('**/verifier*');
+
+    // La partie continue
+    await expect(a.page.getByText(/^0?4\/\d+$/)).toBeVisible({ timeout: 10_000 });
+    await fermer(a);
+});
+
+test('#586 : réseau coupé au moment de répondre, la réponse part à son retour et compte', async ({ browser }) => {
+    const a = await seul(browser);
+    await a.page.waitForTimeout(500);
+    await a.page.context().setOffline(true);
+    await premiere(a).click();
+    await expect(a.page.locator('.erreur-bandeau')).toBeVisible({ timeout: 10_000 }); // après les tentatives de la librairie
+    await a.page.context().setOffline(false);
+    await expect(verdict(a)).toHaveText('Bonne réponse ! + 1 pt', { timeout: 10_000 });
+    await expect(a.page.locator('.erreur-bandeau')).toHaveCount(0);
+    await expect(a.page.getByText(/^0?2\/\d+$/)).toBeVisible({ timeout: 10_000 });
+    await fermer(a);
 });
 
 test('« Rejouer » trois fois sans recharger : mémoire et vitesse stables', async ({ browser }, testInfo) => {

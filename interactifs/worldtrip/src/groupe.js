@@ -55,7 +55,7 @@ const groupe = {
     rebours: null,
     /**
      * Branchements du jeu (main.js) : { destination(), voyage(), limites(), avatar(), apparence(reglages), seul(),
-     * entrer(rang), suivre(rang), equipe(), fin(message), mission(m), missionFinie(m), consignes(lignes), voix(etat),
+     * niveau() (niveau de la partie reçu ou changé, #574), entrer(rang), suivre(rang), equipe(), fin(message), mission(m), missionFinie(m), consignes(lignes), voix(etat),
      * message(titre, texte) }.
      */
     jeu: null,
@@ -85,6 +85,29 @@ export function membres() {
 
 /** Suis-je le leader de la partie de voyage ? */
 export const suisLeader = () => groupe.actif && Boolean(membres().find((m) => m.moi)?.leader);
+
+/**
+ * Niveau de difficulté de la partie de voyage (#574) : { id, figee, hote (je suis l'hôte) } ; `id` null si la partie n'en
+ * a pas ; null hors groupe.
+ */
+export function niveauDuGroupe() {
+    if (!groupe.actif) return null;
+    const { difficulte, leader } = groupe.partie.etat();
+    return { id: difficulte?.id ?? null, figee: Boolean(difficulte?.figee), hote: Boolean(leader) };
+}
+
+/**
+ * Hôte : niveau de la partie, vu par toute l'équipe ; `figer` : il ne change plus. Un envoi à la fois ; un choix remplacé
+ * avant son tour n'est pas envoyé. Rejette l'erreur de la librairie (`DIFFICULTE_FIGEE`…).
+ */
+let envoiNiveau = Promise.resolve();
+let dernierEnvoi = 0;
+export function reglerNiveau(id, { figer = false } = {}) {
+    const n = ++dernierEnvoi;
+    envoiNiveau = envoiNiveau.catch(() => {}).then(() => (figer || n === dernierEnvoi
+        ? groupe.partie.regler({ difficulte: id, ...(figer ? { figer: true } : {}) }) : null));
+    return envoiNiveau;
+}
 
 /** Mon rang dans le groupe (0 : le premier ; 0 en jouant seul). */
 export function monRang() {
@@ -167,6 +190,7 @@ function surChangement(etat) {
             : 'La partie à plusieurs est terminée : vous continuez le voyage seul.');
         return;
     }
+    groupe.jeu.niveau(); // avant la mission : elle se lit dans le voyage du niveau de la partie
     const { statuts, evenements } = suivreStatuts(groupe.statuts, etat);
     groupe.statuts = statuts;
     if (evenements.length) {
@@ -320,6 +344,7 @@ function etrePret() {
 async function entrerEnGroupe() {
     if (groupe.actif) return;
     groupe.actif = true;
+    groupe.jeu.niveau();
     retirerEntree();
     groupe.statuts = suivreStatuts(new Map(), groupe.partie.etat()).statuts;
     if (!groupe.positions) {
@@ -397,12 +422,13 @@ const ecrireFerry = (fn, ferry, autres = {}) => ecrireCommun((b) => fn(b, {
 }));
 
 /**
- * « Monter à bord » à plusieurs : lance le bateau (départ dans quelques secondes) ou y prend place. Rend l'issue de
+ * « Monter à bord » à plusieurs : lance le bateau (départ dans quelques secondes, jusqu'à l'arrêt `vers` d'une ligne,
+ * #555) ou y prend place. Rend l'issue de
  * l'écriture (#535) : 'ecrit', 'rien' (l'état avait changé : déjà parti, complet, déjà à bord) ou 'echec' (pas
  * écrit : réseau, serveur), que la bulle affiche (src/logique/ferry.js issueEmbarquement()).
  */
-export const monterAuFerry = (ferry, depuis) => groupe.partie.etatPartage.modifier((b) => embarquerCommun(b, {
-    ferry, moi: monNom(), maintenant: horloge(), destination: groupe.jeu.destination(), depuis,
+export const monterAuFerry = (ferry, depuis, vers = null) => groupe.partie.etatPartage.modifier((b) => embarquerCommun(b, {
+    ferry, moi: monNom(), maintenant: horloge(), destination: groupe.jeu.destination(), depuis, vers,
 })).then((r) => {
     surCommun(r?.etat);
     return 'ecrit';
@@ -459,7 +485,7 @@ export function apresImage(monde, ecran) {
     if (!groupe.actif) return;
     groupe.positions.envoyer(encoderPosition(monde.etat, groupe.jeu.destination()));
     ecran.noms(groupe.vus.map((v) => ({
-        nom: v.nom, initiale: v.initiale, couleur: v.rang, estompe: v.estompe, ecran: monde.projeter({ x: v.x, y: HAUTEUR_NOM, z: v.z }),
+        nom: v.nom, initiale: v.initiale, couleur: v.rang, estompe: v.estompe, ecran: monde.projeter({ x: v.x, y: (v.y ?? monde.sol(v.x, v.z)) + HAUTEUR_NOM, z: v.z }),
     })));
 }
 

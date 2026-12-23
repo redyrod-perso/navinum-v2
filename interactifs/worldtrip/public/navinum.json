@@ -8,9 +8,9 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.41.4",
+  "version": "0.58.0",
   "editeur": "Navinum",
-  "description": "Voyage éducatif en 3D : le joueur visite une à trois destinations (Marseille vers 1880 par défaut, un marché méditerranéen, un village côtier…), parle aux habitants, ramasse des objets, remplit son carnet de voyage (objets, missions, pages des monuments découverts) et accomplit les missions que lui confient les personnages (quiz, dialogues, objets à rapporter, jugés par le serveur), au clavier et à la souris ou au doigt. Destinations, personnages, objets et missions se règlent dans l'admin.",
+  "description": "Voyage éducatif en 3D : le joueur visite une à trois destinations (Marseille vers 1880 par défaut, Bordeaux vers 1880, un marché méditerranéen, un village côtier…), parle aux habitants, ramasse des objets, remplit son carnet de voyage (objets, missions, pages des monuments découverts) et accomplit les missions que lui confient les personnages (quiz, dialogues, objets à rapporter, jugés par le serveur), au clavier et à la souris ou au doigt. Destinations, personnages, objets et missions se règlent dans l'admin.",
   "source_type": "html5",
   "pointEntree": "index.html",
   "events": [
@@ -20,7 +20,11 @@
     },
     {
       "type": "monuments.decouverts",
-      "description": "Tous les monuments du voyage découverts (#493) : la dernière page de monument entre dans le carnet, envoyé une fois. Payload : { scene (identifiant de la scène), decouverts, total } (déclarés par le jeu, non contrôlés par le serveur)."
+      "description": "Tous les monuments de Marseille au niveau joué découverts (#493, #573) : la dernière page de cette ville entre dans le carnet, envoyé une fois. Payload : { scene (identifiant de la scène), decouverts, total, difficulte (niveau joué) }. Scène et comptes sont déclarés par le jeu, non contrôlés ; le serveur borne difficulte aux niveaux proposés. Chaque scène a son événement (evenementMonuments de son plan, #557)."
+    },
+    {
+      "type": "monuments.decouverts.bordeaux",
+      "description": "Tous les monuments de Bordeaux au niveau joué découverts (#557). Même payload que monuments.decouverts."
     }
   ],
   "gamification": {
@@ -51,8 +55,24 @@
           "si": "termine and indicesEquipe == 0"
         },
         {
+          "medaille": "Premiers pas à Marseille",
+          "evenement": "monuments.decouverts",
+          "si": "difficulte == 'decouverte'"
+        },
+        {
           "medaille": "Marseille 1880",
-          "evenement": "monuments.decouverts"
+          "evenement": "monuments.decouverts",
+          "si": "difficulte == 'explorateur'"
+        },
+        {
+          "medaille": "Premiers pas à Bordeaux",
+          "evenement": "monuments.decouverts.bordeaux",
+          "si": "difficulte == 'decouverte'"
+        },
+        {
+          "medaille": "Bordeaux 1880",
+          "evenement": "monuments.decouverts.bordeaux",
+          "si": "difficulte == 'explorateur'"
         }
       ],
       "scoreSession": [
@@ -73,9 +93,27 @@
         "unique": true
       },
       {
+        "libelle": "Premiers pas à Marseille",
+        "description": "Les monuments du niveau Découverte de Marseille vers 1880 dans le carnet.",
+        "condition": "Au niveau Découverte : découvrir les 4 monuments du fond du port.",
+        "unique": true
+      },
+      {
         "libelle": "Marseille 1880",
-        "description": "Tous les monuments du Vieux-Port de 1880 dans le carnet de voyage.",
-        "condition": "S'approcher de chaque monument de Marseille vers 1880 : sa page entre dans le carnet.",
+        "description": "Tous les monuments du Vieux-Port de 1880 dans le carnet.",
+        "condition": "Au niveau Explorateur : s'approcher des 8 monuments de Marseille vers 1880.",
+        "unique": true
+      },
+      {
+        "libelle": "Premiers pas à Bordeaux",
+        "description": "Les monuments du niveau Découverte de Bordeaux vers 1880 dans le carnet de voyage.",
+        "condition": "Au niveau Découverte : s'approcher des 4 monuments du cœur du port.",
+        "unique": true
+      },
+      {
+        "libelle": "Bordeaux 1880",
+        "description": "Tous les monuments de Bordeaux vers 1880 dans le carnet de voyage.",
+        "condition": "Au niveau Explorateur : s'approcher des 9 monuments de Bordeaux vers 1880.",
         "unique": true
       }
     ]
@@ -113,7 +151,45 @@
           }
         ]
       },
+      "difficultes": {
+        "niveaux": [
+          {
+            "id": "decouverte",
+            "nom": "Découverte",
+            "description": "Le cœur du port, 2 missions courtes, des indices en plus.",
+            "duree": "environ 20 min",
+            "details": [
+              "Carte : le cœur du port et ses abords, ouverts dès le départ",
+              "Missions : 2, de 2 étapes chacune, 3 indices par étape",
+              "Monuments : 4 pages du carnet",
+              "Médaille : Premiers pas à Marseille, ou Premiers pas à Bordeaux"
+            ]
+          },
+          {
+            "id": "explorateur",
+            "nom": "Explorateur",
+            "description": "Toute la ville de 1880 : des quartiers à ouvrir, 4 missions, tous les monuments.",
+            "duree": "environ 50 min",
+            "details": [
+              "Carte : toute la ville, des quartiers ouverts au fil des missions",
+              "Missions : 4, de 2 à 5 étapes",
+              "Monuments : toutes les pages du carnet, 8 à Marseille, 9 à Bordeaux",
+              "Médaille : Marseille 1880, ou Bordeaux 1880"
+            ]
+          }
+        ],
+        "defaut": "decouverte",
+        "champs": {
+          "proposes": "niveauxProposes",
+          "defaut": "niveauParDefaut"
+        }
+      },
       "ressources": {
+        "images/bordeaux-carte.webp": {
+          "fichier": "bordeaux-carte-2c29ba7e.webp",
+          "taille": 477134,
+          "sha256": "2c29ba7ea1e0a771fbc72c680255300eb9c82611dd2692382ec67018653f319c"
+        },
         "images/marseille-carte.webp": {
           "fichier": "marseille-carte-216ee97a.webp",
           "taille": 657782,
@@ -123,6 +199,61 @@
           "fichier": "ancien-5f2a7cc3.glb",
           "taille": 889920,
           "sha256": "5f2a7cc325fd5eb4cc25c907554a816db870b496e4fe8857de818686c092ba5b"
+        },
+        "modeles/bordeaux-lointain.glb": {
+          "fichier": "bordeaux-lointain-39356497.glb",
+          "taille": 69156,
+          "sha256": "393564976fb790a7bdff66d0e0c0e979809b46089f369d073ceb6364f7673db2"
+        },
+        "modeles/bordeaux-q1-allege.glb": {
+          "fichier": "bordeaux-q1-allege-be79234b.glb",
+          "taille": 2157288,
+          "sha256": "be79234bcc511dca9636976d81fbe26e3526bb17ad7cfc2d908719ab393f00d9"
+        },
+        "modeles/bordeaux-q1.glb": {
+          "fichier": "bordeaux-q1-4a343468.glb",
+          "taille": 9390696,
+          "sha256": "4a343468e82b3267e971c9d78a8343949da621f1ff0c8a4c39bb8b0e9a6877d4"
+        },
+        "modeles/bordeaux-q2-allege.glb": {
+          "fichier": "bordeaux-q2-allege-b1abd6bf.glb",
+          "taille": 1067476,
+          "sha256": "b1abd6bfebb7fd6094780cfbae0126826e0c358467f540e1de9af96eb9882359"
+        },
+        "modeles/bordeaux-q2.glb": {
+          "fichier": "bordeaux-q2-6c687e33.glb",
+          "taille": 3643656,
+          "sha256": "6c687e33bca392b373d084f685629832556717faf9ed17cd486fafe3546b188d"
+        },
+        "modeles/bordeaux-q3-allege.glb": {
+          "fichier": "bordeaux-q3-allege-eae54967.glb",
+          "taille": 3352416,
+          "sha256": "eae54967e411cdae477103e474af74aa0a412fc6d09e644a70fc0e68e88dd61b"
+        },
+        "modeles/bordeaux-q3.glb": {
+          "fichier": "bordeaux-q3-72adcb36.glb",
+          "taille": 11618544,
+          "sha256": "72adcb36e015926bbc7aef5e410bcc0b2f6c55bafda90e5ebb699e484a47d8a7"
+        },
+        "modeles/bordeaux-q4-allege.glb": {
+          "fichier": "bordeaux-q4-allege-11ff4b58.glb",
+          "taille": 1319656,
+          "sha256": "11ff4b58d888155402c4d9172e87dfc5c3a1d0a87916c1a60e3d7a2d9e2bec77"
+        },
+        "modeles/bordeaux-q4.glb": {
+          "fichier": "bordeaux-q4-a6c31739.glb",
+          "taille": 5505204,
+          "sha256": "a6c31739322dba06d75e72ae85f8be2ab19096d0d80ba52222574502da865dad"
+        },
+        "modeles/bordeaux-q5-allege.glb": {
+          "fichier": "bordeaux-q5-allege-9325ad85.glb",
+          "taille": 760568,
+          "sha256": "9325ad85f04e8de9ead2f8797c7ceb65067c3363ba8cbf64269afbc5f9538d62"
+        },
+        "modeles/bordeaux-q5.glb": {
+          "fichier": "bordeaux-q5-238336a0.glb",
+          "taille": 4688020,
+          "sha256": "238336a08698465d13dda5733e886d1f0a4502cef214916b8e167e0190efdc9c"
         },
         "modeles/compagnon.glb": {
           "fichier": "compagnon-d31c1381.glb",
@@ -179,6 +310,31 @@
           "taille": 2268856,
           "sha256": "309d2058c333eae76bf601f67ecf109633730d47889d3765025b7e39ecb96582"
         },
+        "terrains/bordeaux-q1.bin": {
+          "fichier": "bordeaux-q1-b11fd0e4.bin",
+          "taille": 106185,
+          "sha256": "b11fd0e409638b3b9b6c32845e84af36a6692360e3912b105923be1844504994"
+        },
+        "terrains/bordeaux-q2.bin": {
+          "fichier": "bordeaux-q2-65bd6c14.bin",
+          "taille": 52581,
+          "sha256": "65bd6c14b9fe367d3ef9becd5fd5dcfcd9cc42f9dbf57a0b57e3eb07627fe3ea"
+        },
+        "terrains/bordeaux-q3.bin": {
+          "fichier": "bordeaux-q3-4f482cd7.bin",
+          "taille": 132794,
+          "sha256": "4f482cd7ee7b8076ac37d06201f7ab5cb7af2067054532c2cc683a6c48601d3a"
+        },
+        "terrains/bordeaux-q4.bin": {
+          "fichier": "bordeaux-q4-09e481c5.bin",
+          "taille": 89731,
+          "sha256": "09e481c5e9894c507c2d43d584dfda57bd7a149767d061bb1dad22246505159c"
+        },
+        "terrains/bordeaux-q5.bin": {
+          "fichier": "bordeaux-q5-177003f8.bin",
+          "taille": 30198,
+          "sha256": "177003f87059c749e05e81e537e62262e700753af948ae6e02490b8a04195366"
+        },
         "terrains/marseille-q1.bin": {
           "fichier": "marseille-q1-f0113038.bin",
           "taille": 147123,
@@ -219,13 +375,15 @@
               "enum": [
                 "marseille",
                 "marche",
-                "village"
+                "village",
+                "bordeaux"
               ],
               "options": {
                 "enum_titles": [
                   "Le Vieux-Port",
                   "Le marché",
-                  "Le village côtier"
+                  "Le village côtier",
+                  "Bordeaux, le port de la Lune"
                 ]
               },
               "description": "Le décor de la destination ; ses personnages et ses objets se placent sur ses emplacements.",
@@ -304,7 +462,25 @@
                       "village/pres-filets",
                       "village/barque-a-terre",
                       "village/debut-chemin",
-                      "village/banc-place"
+                      "village/banc-place",
+                      "bordeaux/devant-bourse",
+                      "bordeaux/quai-aval",
+                      "bordeaux/quai-amont",
+                      "bordeaux/quai-face-au-fleuve",
+                      "bordeaux/quai-de-la-douane",
+                      "bordeaux/place-de-la-bourse",
+                      "bordeaux/quinconces",
+                      "bordeaux/billet-quinconces",
+                      "bordeaux/place-de-la-comedie",
+                      "bordeaux/devant-la-douane",
+                      "bordeaux/quai-des-chartrons",
+                      "bordeaux/tonnellerie",
+                      "bordeaux/devant-la-tonnellerie",
+                      "bordeaux/quai-du-merrain",
+                      "bordeaux/pres-du-pont",
+                      "bordeaux/marche-des-capucins",
+                      "bordeaux/etal-de-louise",
+                      "bordeaux/grosse-cloche"
                     ],
                     "options": {
                       "enum_titles": [
@@ -344,10 +520,47 @@
                         "Le village côtier · près des filets qui sèchent",
                         "Le village côtier · à côté de la barque tirée sur la grève",
                         "Le village côtier · au début du chemin, entre les maisons",
-                        "Le village côtier · près du banc de la place"
+                        "Le village côtier · près du banc de la place",
+                        "Bordeaux, le port de la Lune · sur le quai, devant la place de la Bourse",
+                        "Bordeaux, le port de la Lune · sur le quai, vers les Quinconces",
+                        "Bordeaux, le port de la Lune · sur le quai, vers le pont de pierre",
+                        "Bordeaux, le port de la Lune · au bord du fleuve, face à La Bastide",
+                        "Bordeaux, le port de la Lune · sur le quai de la Douane",
+                        "Bordeaux, le port de la Lune · au milieu de la place de la Bourse",
+                        "Bordeaux, le port de la Lune · sur l'esplanade des Quinconces, près de l'arrêt du tramway",
+                        "Bordeaux, le port de la Lune · sur l'esplanade des Quinconces, vers les colonnes",
+                        "Bordeaux, le port de la Lune · sur la place de la Comédie, devant le Grand-Théâtre",
+                        "Bordeaux, le port de la Lune · devant l'hôtel des Douanes",
+                        "Bordeaux, le port de la Lune · sur le quai des Chartrons",
+                        "Bordeaux, le port de la Lune · aux Chartrons, devant la tonnellerie",
+                        "Bordeaux, le port de la Lune · aux Chartrons, à côté du tonnelier",
+                        "Bordeaux, le port de la Lune · au bord du fleuve, là où l'on décharge le merrain (Chartrons)",
+                        "Bordeaux, le port de la Lune · au bord du fleuve, près du pont de pierre",
+                        "Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
+                        "Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
+                        "Bordeaux, le port de la Lune · au pied de la Grosse Cloche"
                       ]
                     },
                     "description": "Choisissez un emplacement de la scène de cette destination (les autres sont ignorés par le jeu)."
+                  },
+                  "niveaux": {
+                    "title": "Niveaux de difficulté",
+                    "description": "Les niveaux où ce personnage est là. Rien de coché : tous les niveaux.",
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "decouverte",
+                        "explorateur"
+                      ],
+                      "options": {
+                        "enum_titles": [
+                          "Découverte",
+                          "Explorateur"
+                        ]
+                      }
+                    }
                   },
                   "nom": {
                     "title": "Nom",
@@ -488,7 +701,25 @@
                       "village/pres-filets",
                       "village/barque-a-terre",
                       "village/banc-place",
-                      "village/pres-caisses"
+                      "village/pres-caisses",
+                      "bordeaux/devant-bourse",
+                      "bordeaux/quai-aval",
+                      "bordeaux/quai-amont",
+                      "bordeaux/quai-face-au-fleuve",
+                      "bordeaux/quai-de-la-douane",
+                      "bordeaux/place-de-la-bourse",
+                      "bordeaux/quinconces",
+                      "bordeaux/billet-quinconces",
+                      "bordeaux/place-de-la-comedie",
+                      "bordeaux/devant-la-douane",
+                      "bordeaux/quai-des-chartrons",
+                      "bordeaux/tonnellerie",
+                      "bordeaux/devant-la-tonnellerie",
+                      "bordeaux/quai-du-merrain",
+                      "bordeaux/pres-du-pont",
+                      "bordeaux/marche-des-capucins",
+                      "bordeaux/etal-de-louise",
+                      "bordeaux/grosse-cloche"
                     ],
                     "options": {
                       "enum_titles": [
@@ -526,10 +757,47 @@
                         "Le village côtier · près des filets qui sèchent",
                         "Le village côtier · à côté de la barque tirée sur la grève",
                         "Le village côtier · près du banc de la place",
-                        "Le village côtier · à côté des caisses de poissons"
+                        "Le village côtier · à côté des caisses de poissons",
+                        "Bordeaux, le port de la Lune · sur le quai, devant la place de la Bourse",
+                        "Bordeaux, le port de la Lune · sur le quai, vers les Quinconces",
+                        "Bordeaux, le port de la Lune · sur le quai, vers le pont de pierre",
+                        "Bordeaux, le port de la Lune · au bord du fleuve, face à La Bastide",
+                        "Bordeaux, le port de la Lune · sur le quai de la Douane",
+                        "Bordeaux, le port de la Lune · au milieu de la place de la Bourse",
+                        "Bordeaux, le port de la Lune · sur l'esplanade des Quinconces, près de l'arrêt du tramway",
+                        "Bordeaux, le port de la Lune · sur l'esplanade des Quinconces, vers les colonnes",
+                        "Bordeaux, le port de la Lune · sur la place de la Comédie, devant le Grand-Théâtre",
+                        "Bordeaux, le port de la Lune · devant l'hôtel des Douanes",
+                        "Bordeaux, le port de la Lune · sur le quai des Chartrons",
+                        "Bordeaux, le port de la Lune · aux Chartrons, devant la tonnellerie",
+                        "Bordeaux, le port de la Lune · aux Chartrons, à côté du tonnelier",
+                        "Bordeaux, le port de la Lune · au bord du fleuve, là où l'on décharge le merrain (Chartrons)",
+                        "Bordeaux, le port de la Lune · au bord du fleuve, près du pont de pierre",
+                        "Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
+                        "Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
+                        "Bordeaux, le port de la Lune · au pied de la Grosse Cloche"
                       ]
                     },
                     "description": "Choisissez un emplacement de la scène de cette destination (les autres sont ignorés par le jeu)."
+                  },
+                  "niveaux": {
+                    "title": "Niveaux de difficulté",
+                    "description": "Les niveaux où cet objet est à trouver. Rien de coché : tous les niveaux.",
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "decouverte",
+                        "explorateur"
+                      ],
+                      "options": {
+                        "enum_titles": [
+                          "Découverte",
+                          "Explorateur"
+                        ]
+                      }
+                    }
                   },
                   "nom": {
                     "title": "Nom",
@@ -556,7 +824,12 @@
                       "coquillage",
                       "registre",
                       "poissons",
-                      "cordage"
+                      "cordage",
+                      "billet",
+                      "baril",
+                      "plan",
+                      "fagot",
+                      "barrique"
                     ],
                     "options": {
                       "enum_titles": [
@@ -568,7 +841,12 @@
                         "Grand coquillage",
                         "Registre posé sur une caisse",
                         "Caisse de poissons",
-                        "Rouleau de cordage"
+                        "Rouleau de cordage",
+                        "Billet de tramway",
+                        "Baril de fruits secs",
+                        "Plan déroulé sur une caisse",
+                        "Fagot de planches",
+                        "Barrique"
                       ]
                     },
                     "description": "L'objet en 3D posé sur l'emplacement, et son dessin dans le carnet.",
@@ -585,9 +863,9 @@
             },
             "missions": {
               "title": "Missions",
-              "description": "4 au plus, confiées par les personnages de cette destination. Chacune est une partie jouée seul, jugée par le serveur.",
+              "description": "8 au plus, tous niveaux de difficulté compris, confiées par les personnages de cette destination. Chacune est une partie jouée seul, jugée par le serveur. Pour une version plus courte à un autre niveau : une autre mission, avec son propre identifiant.",
               "type": "array",
-              "maxItems": 4,
+              "maxItems": 8,
               "default": [],
               "items": {
                 "title": "Mission",
@@ -649,7 +927,25 @@
                       "village/pres-filets",
                       "village/barque-a-terre",
                       "village/debut-chemin",
-                      "village/banc-place"
+                      "village/banc-place",
+                      "bordeaux/devant-bourse",
+                      "bordeaux/quai-aval",
+                      "bordeaux/quai-amont",
+                      "bordeaux/quai-face-au-fleuve",
+                      "bordeaux/quai-de-la-douane",
+                      "bordeaux/place-de-la-bourse",
+                      "bordeaux/quinconces",
+                      "bordeaux/billet-quinconces",
+                      "bordeaux/place-de-la-comedie",
+                      "bordeaux/devant-la-douane",
+                      "bordeaux/quai-des-chartrons",
+                      "bordeaux/tonnellerie",
+                      "bordeaux/devant-la-tonnellerie",
+                      "bordeaux/quai-du-merrain",
+                      "bordeaux/pres-du-pont",
+                      "bordeaux/marche-des-capucins",
+                      "bordeaux/etal-de-louise",
+                      "bordeaux/grosse-cloche"
                     ],
                     "options": {
                       "enum_titles": [
@@ -689,10 +985,47 @@
                         "Le village côtier · près des filets qui sèchent",
                         "Le village côtier · à côté de la barque tirée sur la grève",
                         "Le village côtier · au début du chemin, entre les maisons",
-                        "Le village côtier · près du banc de la place"
+                        "Le village côtier · près du banc de la place",
+                        "Bordeaux, le port de la Lune · sur le quai, devant la place de la Bourse",
+                        "Bordeaux, le port de la Lune · sur le quai, vers les Quinconces",
+                        "Bordeaux, le port de la Lune · sur le quai, vers le pont de pierre",
+                        "Bordeaux, le port de la Lune · au bord du fleuve, face à La Bastide",
+                        "Bordeaux, le port de la Lune · sur le quai de la Douane",
+                        "Bordeaux, le port de la Lune · au milieu de la place de la Bourse",
+                        "Bordeaux, le port de la Lune · sur l'esplanade des Quinconces, près de l'arrêt du tramway",
+                        "Bordeaux, le port de la Lune · sur l'esplanade des Quinconces, vers les colonnes",
+                        "Bordeaux, le port de la Lune · sur la place de la Comédie, devant le Grand-Théâtre",
+                        "Bordeaux, le port de la Lune · devant l'hôtel des Douanes",
+                        "Bordeaux, le port de la Lune · sur le quai des Chartrons",
+                        "Bordeaux, le port de la Lune · aux Chartrons, devant la tonnellerie",
+                        "Bordeaux, le port de la Lune · aux Chartrons, à côté du tonnelier",
+                        "Bordeaux, le port de la Lune · au bord du fleuve, là où l'on décharge le merrain (Chartrons)",
+                        "Bordeaux, le port de la Lune · au bord du fleuve, près du pont de pierre",
+                        "Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
+                        "Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
+                        "Bordeaux, le port de la Lune · au pied de la Grosse Cloche"
                       ]
                     },
                     "description": "L'emplacement d'un personnage de cette destination."
+                  },
+                  "niveaux": {
+                    "title": "Niveaux de difficulté",
+                    "description": "Les niveaux où cette mission est confiée. Rien de coché : tous les niveaux.",
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "decouverte",
+                        "explorateur"
+                      ],
+                      "options": {
+                        "enum_titles": [
+                          "Découverte",
+                          "Explorateur"
+                        ]
+                      }
+                    }
                   },
                   "titre": {
                     "title": "Titre",
@@ -797,7 +1130,25 @@
                             "village/barque-a-terre",
                             "village/debut-chemin",
                             "village/banc-place",
-                            "village/pres-caisses"
+                            "village/pres-caisses",
+                            "bordeaux/devant-bourse",
+                            "bordeaux/quai-aval",
+                            "bordeaux/quai-amont",
+                            "bordeaux/quai-face-au-fleuve",
+                            "bordeaux/quai-de-la-douane",
+                            "bordeaux/place-de-la-bourse",
+                            "bordeaux/quinconces",
+                            "bordeaux/billet-quinconces",
+                            "bordeaux/place-de-la-comedie",
+                            "bordeaux/devant-la-douane",
+                            "bordeaux/quai-des-chartrons",
+                            "bordeaux/tonnellerie",
+                            "bordeaux/devant-la-tonnellerie",
+                            "bordeaux/quai-du-merrain",
+                            "bordeaux/pres-du-pont",
+                            "bordeaux/marche-des-capucins",
+                            "bordeaux/etal-de-louise",
+                            "bordeaux/grosse-cloche"
                           ],
                           "options": {
                             "enum_titles": [
@@ -839,7 +1190,25 @@
                               "Le village côtier · à côté de la barque tirée sur la grève",
                               "Le village côtier · au début du chemin, entre les maisons",
                               "Le village côtier · près du banc de la place",
-                              "Le village côtier · à côté des caisses de poissons"
+                              "Le village côtier · à côté des caisses de poissons",
+                              "Bordeaux, le port de la Lune · sur le quai, devant la place de la Bourse",
+                              "Bordeaux, le port de la Lune · sur le quai, vers les Quinconces",
+                              "Bordeaux, le port de la Lune · sur le quai, vers le pont de pierre",
+                              "Bordeaux, le port de la Lune · au bord du fleuve, face à La Bastide",
+                              "Bordeaux, le port de la Lune · sur le quai de la Douane",
+                              "Bordeaux, le port de la Lune · au milieu de la place de la Bourse",
+                              "Bordeaux, le port de la Lune · sur l'esplanade des Quinconces, près de l'arrêt du tramway",
+                              "Bordeaux, le port de la Lune · sur l'esplanade des Quinconces, vers les colonnes",
+                              "Bordeaux, le port de la Lune · sur la place de la Comédie, devant le Grand-Théâtre",
+                              "Bordeaux, le port de la Lune · devant l'hôtel des Douanes",
+                              "Bordeaux, le port de la Lune · sur le quai des Chartrons",
+                              "Bordeaux, le port de la Lune · aux Chartrons, devant la tonnellerie",
+                              "Bordeaux, le port de la Lune · aux Chartrons, à côté du tonnelier",
+                              "Bordeaux, le port de la Lune · au bord du fleuve, là où l'on décharge le merrain (Chartrons)",
+                              "Bordeaux, le port de la Lune · au bord du fleuve, près du pont de pierre",
+                              "Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
+                              "Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
+                              "Bordeaux, le port de la Lune · au pied de la Grosse Cloche"
                             ]
                           },
                           "description": "Le personnage (quiz, dialogue, collecte) ou l'objet (quiz) de cette destination devant lequel l'étape se joue. Vide : le personnage qui confie la mission. Collecte : le personnage à qui rapporter l'objet. Un objet déjà mis dans le carnet : l'étape se joue avec le personnage de la mission.",
@@ -944,7 +1313,25 @@
                                   "village/pres-filets",
                                   "village/barque-a-terre",
                                   "village/banc-place",
-                                  "village/pres-caisses"
+                                  "village/pres-caisses",
+                                  "bordeaux/devant-bourse",
+                                  "bordeaux/quai-aval",
+                                  "bordeaux/quai-amont",
+                                  "bordeaux/quai-face-au-fleuve",
+                                  "bordeaux/quai-de-la-douane",
+                                  "bordeaux/place-de-la-bourse",
+                                  "bordeaux/quinconces",
+                                  "bordeaux/billet-quinconces",
+                                  "bordeaux/place-de-la-comedie",
+                                  "bordeaux/devant-la-douane",
+                                  "bordeaux/quai-des-chartrons",
+                                  "bordeaux/tonnellerie",
+                                  "bordeaux/devant-la-tonnellerie",
+                                  "bordeaux/quai-du-merrain",
+                                  "bordeaux/pres-du-pont",
+                                  "bordeaux/marche-des-capucins",
+                                  "bordeaux/etal-de-louise",
+                                  "bordeaux/grosse-cloche"
                                 ],
                                 "options": {
                                   "enum_titles": [
@@ -982,7 +1369,25 @@
                                     "Le village côtier · près des filets qui sèchent",
                                     "Le village côtier · à côté de la barque tirée sur la grève",
                                     "Le village côtier · près du banc de la place",
-                                    "Le village côtier · à côté des caisses de poissons"
+                                    "Le village côtier · à côté des caisses de poissons",
+                                    "Bordeaux, le port de la Lune · sur le quai, devant la place de la Bourse",
+                                    "Bordeaux, le port de la Lune · sur le quai, vers les Quinconces",
+                                    "Bordeaux, le port de la Lune · sur le quai, vers le pont de pierre",
+                                    "Bordeaux, le port de la Lune · au bord du fleuve, face à La Bastide",
+                                    "Bordeaux, le port de la Lune · sur le quai de la Douane",
+                                    "Bordeaux, le port de la Lune · au milieu de la place de la Bourse",
+                                    "Bordeaux, le port de la Lune · sur l'esplanade des Quinconces, près de l'arrêt du tramway",
+                                    "Bordeaux, le port de la Lune · sur l'esplanade des Quinconces, vers les colonnes",
+                                    "Bordeaux, le port de la Lune · sur la place de la Comédie, devant le Grand-Théâtre",
+                                    "Bordeaux, le port de la Lune · devant l'hôtel des Douanes",
+                                    "Bordeaux, le port de la Lune · sur le quai des Chartrons",
+                                    "Bordeaux, le port de la Lune · aux Chartrons, devant la tonnellerie",
+                                    "Bordeaux, le port de la Lune · aux Chartrons, à côté du tonnelier",
+                                    "Bordeaux, le port de la Lune · au bord du fleuve, là où l'on décharge le merrain (Chartrons)",
+                                    "Bordeaux, le port de la Lune · au bord du fleuve, près du pont de pierre",
+                                    "Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
+                                    "Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
+                                    "Bordeaux, le port de la Lune · au pied de la Grosse Cloche"
                                   ]
                                 },
                                 "description": "Choisissez un emplacement de la scène de cette destination (les autres sont ignorés par le jeu)."
@@ -1045,7 +1450,25 @@
                               "village/pres-filets",
                               "village/barque-a-terre",
                               "village/banc-place",
-                              "village/pres-caisses"
+                              "village/pres-caisses",
+                              "bordeaux/devant-bourse",
+                              "bordeaux/quai-aval",
+                              "bordeaux/quai-amont",
+                              "bordeaux/quai-face-au-fleuve",
+                              "bordeaux/quai-de-la-douane",
+                              "bordeaux/place-de-la-bourse",
+                              "bordeaux/quinconces",
+                              "bordeaux/billet-quinconces",
+                              "bordeaux/place-de-la-comedie",
+                              "bordeaux/devant-la-douane",
+                              "bordeaux/quai-des-chartrons",
+                              "bordeaux/tonnellerie",
+                              "bordeaux/devant-la-tonnellerie",
+                              "bordeaux/quai-du-merrain",
+                              "bordeaux/pres-du-pont",
+                              "bordeaux/marche-des-capucins",
+                              "bordeaux/etal-de-louise",
+                              "bordeaux/grosse-cloche"
                             ],
                             "options": {
                               "enum_titles": [
@@ -1087,7 +1510,25 @@
                                 "Objet : Le village côtier · près des filets qui sèchent",
                                 "Objet : Le village côtier · à côté de la barque tirée sur la grève",
                                 "Objet : Le village côtier · près du banc de la place",
-                                "Objet : Le village côtier · à côté des caisses de poissons"
+                                "Objet : Le village côtier · à côté des caisses de poissons",
+                                "Objet : Bordeaux, le port de la Lune · sur le quai, devant la place de la Bourse",
+                                "Objet : Bordeaux, le port de la Lune · sur le quai, vers les Quinconces",
+                                "Objet : Bordeaux, le port de la Lune · sur le quai, vers le pont de pierre",
+                                "Objet : Bordeaux, le port de la Lune · au bord du fleuve, face à La Bastide",
+                                "Objet : Bordeaux, le port de la Lune · sur le quai de la Douane",
+                                "Objet : Bordeaux, le port de la Lune · au milieu de la place de la Bourse",
+                                "Objet : Bordeaux, le port de la Lune · sur l'esplanade des Quinconces, près de l'arrêt du tramway",
+                                "Objet : Bordeaux, le port de la Lune · sur l'esplanade des Quinconces, vers les colonnes",
+                                "Objet : Bordeaux, le port de la Lune · sur la place de la Comédie, devant le Grand-Théâtre",
+                                "Objet : Bordeaux, le port de la Lune · devant l'hôtel des Douanes",
+                                "Objet : Bordeaux, le port de la Lune · sur le quai des Chartrons",
+                                "Objet : Bordeaux, le port de la Lune · aux Chartrons, devant la tonnellerie",
+                                "Objet : Bordeaux, le port de la Lune · aux Chartrons, à côté du tonnelier",
+                                "Objet : Bordeaux, le port de la Lune · au bord du fleuve, là où l'on décharge le merrain (Chartrons)",
+                                "Objet : Bordeaux, le port de la Lune · au bord du fleuve, près du pont de pierre",
+                                "Objet : Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
+                                "Objet : Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
+                                "Objet : Bordeaux, le port de la Lune · au pied de la Grosse Cloche"
                               ]
                             }
                           },
@@ -1150,6 +1591,7 @@
               {
                 "emplacement": "marseille/embarcadere-hotel-de-ville",
                 "nom": "Marco",
+                "niveaux": [],
                 "metier": "patron du ferry-boat",
                 "apparence": "passeur",
                 "replique": "Approche, approche ! Mon ferry-boat est tout neuf : il traverse le port de l'hôtel de ville à la place aux Huiles.",
@@ -1165,6 +1607,7 @@
               {
                 "emplacement": "marseille/devant-facades",
                 "nom": "Honoré",
+                "niveaux": [],
                 "metier": "restaurateur",
                 "apparence": "restaurateur",
                 "replique": "Ah, un voyageur ! Ce soir, mon restaurant sert la meilleure bouillabaisse du port. Encore faut-il que je fasse mes courses…",
@@ -1180,6 +1623,7 @@
               {
                 "emplacement": "marseille/bas-canebiere",
                 "nom": "Baptistin",
+                "niveaux": [],
                 "metier": "cordier",
                 "apparence": "cordier",
                 "replique": "Je tresse le chanvre pour les cordages des navires, comme les cordiers d'ici depuis des siècles.",
@@ -1195,6 +1639,7 @@
               {
                 "emplacement": "marseille/halles-delacroix",
                 "nom": "Rosa",
+                "niveaux": [],
                 "metier": "poissonnière",
                 "apparence": "poissonniere",
                 "replique": "Rascasses, rougets, girelles ! Tout frais pêché de cette nuit ! Sous les halles, mes poissons restent à l'ombre.",
@@ -1210,6 +1655,7 @@
               {
                 "emplacement": "marseille/halle-des-capucins",
                 "nom": "Fanny",
+                "niveaux": [],
                 "metier": "marchande de légumes",
                 "apparence": "marchande1880",
                 "replique": "Fenouil, ail, tomates, herbes de Provence ! Tout vient des jardins autour de la ville.",
@@ -1225,6 +1671,9 @@
               {
                 "emplacement": "marseille/consigne-sanitaire",
                 "nom": "Monsieur Lazare",
+                "niveaux": [
+                  "explorateur"
+                ],
                 "metier": "officier de santé",
                 "apparence": "officier",
                 "replique": "Halte ! Ici, c'est la Consigne sanitaire. Aucun navire n'accoste à Marseille sans notre permission.",
@@ -1240,6 +1689,9 @@
               {
                 "emplacement": "marseille/montee-des-accoules",
                 "nom": "Titin",
+                "niveaux": [
+                  "explorateur"
+                ],
                 "metier": "portefaix",
                 "apparence": "portefaix",
                 "replique": "Je porte les sacs et les ballots du port jusqu'aux maisons du Panier. Tu vois, là-haut, la grande cathédrale en chantier ?",
@@ -1257,36 +1709,46 @@
               {
                 "emplacement": "marseille/place-aux-huiles",
                 "nom": "Les jarres de la place aux Huiles",
+                "niveaux": [],
                 "texte": "Sur cette place, on déchargeait et on vendait l'huile d'olive, d'où son nom. Depuis juin 1880, un ferry-boat y accoste, venu de l'hôtel de ville, en face : c'est une nouveauté, tout Marseille vient l'essayer !",
                 "forme": "jarre"
               },
               {
                 "emplacement": "marseille/etal-delacroix",
                 "nom": "Une caisse de poissons de roche",
+                "niveaux": [],
                 "texte": "Rascasses, rougets, girelles : de petits poissons pêchés près des rochers de la côte. Trop pleins d'arêtes pour être vendus cher, ils sont parfaits pour la soupe des pêcheurs, la bouillabaisse.",
                 "forme": "poissons"
               },
               {
                 "emplacement": "marseille/etal-des-capucins",
                 "nom": "Un panier de fenouil et d'ail",
+                "niveaux": [],
                 "texte": "Des légumes et des aromates des jardins des environs, vendus à la halle des Capucins. Cette halle couverte de Noailles a été bâtie en 1837 pour abriter les marchands de fruits et légumes.",
                 "forme": "panier"
               },
               {
                 "emplacement": "marseille/milieu-du-quai",
                 "nom": "Une cagette d'oranges",
+                "niveaux": [],
                 "texte": "Débarquées ce matin d'un voilier venu d'Espagne. Sur le quai, on décharge tout ce que les navires apportent : oranges, café, épices, sacs de blé… Depuis l'ouverture du canal de Suez en 1869, les vapeurs arrivent aussi d'Orient.",
                 "forme": "cagette"
               },
               {
                 "emplacement": "marseille/quai-de-la-consigne",
                 "nom": "Le registre de la Consigne",
+                "niveaux": [
+                  "explorateur"
+                ],
                 "texte": "Dans ce gros registre, les officiers de santé notent chaque navire qui arrive : son nom, d'où il vient, ses escales et la décision prise. Libre pratique : il peut décharger. Quarantaine : il reste isolé jusqu'à ce qu'on soit sûr que personne n'est malade.",
                 "forme": "registre"
               },
               {
                 "emplacement": "marseille/rue-des-muettes",
                 "nom": "Un rouleau de cordage",
+                "niveaux": [
+                  "explorateur"
+                ],
                 "texte": "Un cordage de chanvre, tressé par les cordiers de la ville. Le chanvre (« canebe » en provençal) poussait autrefois là où passe aujourd'hui la Canebière.",
                 "forme": "cordage"
               }

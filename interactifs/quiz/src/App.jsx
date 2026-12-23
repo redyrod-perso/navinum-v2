@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { epreuveDuTheme, libelleTheme, normaliserConfig, questionsDuTheme, surtitreCartel, themesProposes } from './logique/config.js';
 import {
-    SECONDES_URGENCE, aDesGains, anecdoteRevelee, annonceQuestion, annonceVerdict, apresVerdict, bonneReponseRevelee,
-    classement, compteurArcade, delaiSuivante, etatReponse, initiale, joueursAffiches, lettreReponse, minuteurActif,
-    minuteurUrgent, partRestante, questionDeReprise, rangDe, reponseDeLaTouche, cleReponse, tempsDeReponse, unitePoints, verdictAffiche, xpGagnes,
+    DELAI_RENVOI, SECONDES_URGENCE, aDesGains, anecdoteRevelee, annonceQuestion, annonceVerdict, apresVerdict, bonneReponseRevelee,
+    classement, compteurArcade, delaiSuivante, dureeQuestion, etatReponse, initiale, joueursAffiches, lettreReponse, minuteurActif,
+    minuteurUrgent, partRestante, questionDeReprise, rangDe, reponseDeLaTouche, cleReponse, secondesAvant, suiteEchec, tempsDeReponse, tempsRestant, unitePoints, verdictAffiche, xpGagnes,
 } from './logique/partie.js';
 import { repereQuestion, repereReponse } from './logique/reperes.js';
 
@@ -187,6 +187,12 @@ function QuizApp() {
     const [timeLeft, setTimeLeft] = useState(0);
     // Minuteur de passage à la question suivante
     const gameRef = useRef({ nextTimeout: null });
+    // Heure (de l'appareil, ms) où la question en cours se termine : le temps affiché en vient, même si la page a dormi
+    const finRef = useRef(0);
+    const lancerMinuteur = (secondes) => {
+        finRef.current = Date.now() + secondes * 1000;
+        setTimeLeft(secondes);
+    };
     // Configuration reçue via Mercure, appliquée hors partie uniquement
     const [pendingConfig, setPendingConfig] = useState(null);
     const [configNotice, setConfigNotice] = useState(false);
@@ -205,13 +211,13 @@ function QuizApp() {
     }
     const partie = partieRef.current;
     const etat = usePartie(partie);
-    // Partie retrouvée après un rechargement (#505) : les questions reprennent là où le joueur en était
-    const repriseRef = useRef(false);
     const stage = { hors: 'home', lobby: 'lobby', en_cours: 'playing', terminee: 'finished' }[etat.etape];
     const sessionId = etat.groupe || '';
     const players = joueursAffiches(etat);
     const scores = Object.fromEntries(players.map(j => [j.name, j.score]));
     const winner = etat.gagnant;
+    // Secondes par question : fixées par le serveur au démarrage de la partie (#586)
+    const duree = dureeQuestion(etat.epreuve, config);
 
     const [themes, setThemes] = useState([]);
     const [selectedTheme, setSelectedTheme] = useState(null);
@@ -276,14 +282,10 @@ function QuizApp() {
                 if (!config.modeBorne) {
                     api.auth.exigerJoueur().then(async joueur => {
                         // Page rechargée en pleine partie (#505) : le joueur reprend sa place, sa question et son score
-                        // (comme les autres jeux, #276), avant les écrans d'entrée en partie. Marquée avant l'appel :
-                        // la partie retrouvée peut s'afficher avant la suite de cette fonction
-                        repriseRef.current = true;
-                        const retrouvee = await partie.reprendre().catch(e => {
+                        // (comme les autres jeux, #276), avant les écrans d'entrée en partie (`etat.reprise`)
+                        await partie.reprendre().catch(e => {
                             console.warn('[Quiz] Reprise de la partie impossible :', erreurs.decrire(e).message);
-                            return null;
                         });
-                        if (!retrouvee || retrouvee.etape !== 'en_cours') repriseRef.current = false;
                         if (!cancelled) setPlayerName(joueur.pseudo);
                     }).catch(e => {
                         // Joueur impossible à remettre (ouvert sans le portail, #173) : message au lieu d'une boucle
@@ -358,18 +360,35 @@ function QuizApp() {
         const question = questions[currentQuestionIndex];
         if (stage !== 'playing' || !question) return;
         questionRef.current?.focus();
-        repereQuestion(api, { index: currentQuestionIndex, total: questions.length, temps: config?.tempsParQuestion ?? 0 });
-        annoncer(annonceQuestion({ index: currentQuestionIndex, total: questions.length, question: question.question, tempsParQuestion: config?.tempsParQuestion ?? 0 }));
+        repereQuestion(api, { index: currentQuestionIndex, total: questions.length, temps: duree });
+        annoncer(annonceQuestion({ index: currentQuestionIndex, total: questions.length, question: question.question, tempsParQuestion: timeLeft }));
     }, [stage, currentQuestionIndex, questions]);
+
+    // Le serveur garde l'heure où chaque question est montrée (#566) : secondes restantes, même après un rechargement.
+    // Jamais bloquant : sans réponse du serveur, la question a tout son temps
+    const secondesRestantes = (question, secondes) => (secondes > 0
+        ? partie.commencerElement(question.id).then(({ ecoule }) => tempsRestant(secondes, ecoule)).catch(() => secondes)
+        : Promise.resolve(secondes));
+    useEffect(() => {
+        const question = questions[currentQuestionIndex];
+        if (stage !== 'playing' || !question || showResult) return undefined;
+        let actif = true;
+        secondesRestantes(question, duree).then(restant => {
+            if (!actif) return;
+            finRef.current = Math.min(finRef.current, Date.now() + restant * 1000);
+            setTimeLeft(t => Math.min(t, restant));
+        });
+        return () => { actif = false; };
+    }, [stage, currentQuestionIndex, questions, showResult]);
 
     // Événements de début et de fin de partie (envoyés seulement avec un jeton)
     useEffect(() => {
         // Partie reprise après un rechargement (#505) : elle a déjà commencé, pas de second « started »
-        if (stage === 'playing' && !repriseRef.current) {
+        if (stage === 'playing' && !etat.reprise) {
             track('quiz.started', {
                 theme: etat.variante,
                 nbQuestions: etat.epreuve ? etat.epreuve.total : null,
-                tempsParQuestion: config ? config.tempsParQuestion : null,
+                tempsParQuestion: config ? duree : null,
                 joueurs: players.length,
                 groupe: sessionId
             });
@@ -399,27 +418,26 @@ function QuizApp() {
         }
     }, [stage]);
 
-    // Compte à rebours par question (tempsParQuestion = 0 : pas de limite)
+    // Compte à rebours par question (0 : pas de limite), lu sur l'horloge et non compté : une page mise en veille retrouve
+    // le vrai temps restant, celui du serveur. Pas de compte à rebours avant le chargement des questions
+    const minuteur = Boolean(config) && minuteurActif({ enCours: stage === 'playing', tempsParQuestion: duree, repondu: showResult, nbQuestions: questions.length });
     useEffect(() => {
-        // Pas de compte à rebours avant le chargement des questions (la partie démarre juste avant)
-        if (!config || !minuteurActif({ enCours: stage === 'playing', tempsParQuestion: config.tempsParQuestion, repondu: showResult, nbQuestions: questions.length })) {
-            return;
-        }
+        if (!minuteur) return undefined;
+        const timer = setInterval(() => setTimeLeft(t => Math.min(t, secondesAvant(finRef.current, Date.now()))), 200);
+        return () => clearInterval(timer);
+    }, [minuteur, currentQuestionIndex, questions]);
+    useEffect(() => {
+        if (!minuteur) return;
         if (timeLeft === SECONDES_URGENCE) annoncer(`Plus que ${SECONDES_URGENCE} secondes.`);
-        if (timeLeft <= 0) {
-            selectAnswer(null); // Temps écoulé : réponse comptée fausse
-            return;
-        }
-        const timer = setTimeout(() => setTimeLeft(t => t - 1), 1000);
-        return () => clearTimeout(timer);
-    }, [stage, timeLeft, showResult, currentQuestionIndex, questions]);
+        if (timeLeft <= 0) selectAnswer(null); // Temps écoulé : réponse comptée fausse
+    }, [minuteur, timeLeft, currentQuestionIndex, questions]);
 
     // Démarrage de la partie (par nous ou par le leader) : charger les questions du thème
     useEffect(() => {
         if (etat.etape === 'en_cours' && etat.variante) chargerQuestions(etat.variante);
     }, [etat.etape, etat.variante]);
 
-    const chargerQuestions = (themeId) => {
+    const chargerQuestions = async (themeId) => {
         // Les questions viennent de la configuration (ctx.config ou défauts du manifeste)
         const config = configRef.current;
         // Les nbQuestions premières questions, dans l'ordre : identiques pour tous les joueurs (logique/config.js)
@@ -429,11 +447,17 @@ function QuizApp() {
             return;
         }
 
-        // Reprise après un rechargement (#505) : première question sans réponse du joueur (score et erreurs gardés
-        // par le serveur) ; toutes répondues, il a fini sa part
-        const depart = repriseRef.current ? questionDeReprise(partie.etat().joueurs.find(j => j.moi), questions.length) : 0;
-        repriseRef.current = false;
+        // Reprise après un rechargement (#505) ou par « Reprendre » (#566) : première question sans réponse du joueur
+        // (score et erreurs gardés par le serveur) ; toutes répondues, il a fini sa part
+        const { reprise } = partie.etat();
+        const depart = reprise ? questionDeReprise(partie.etat().joueurs.find(j => j.moi), questions.length) : 0;
         const toutesRepondues = depart >= questions.length;
+        // Question déjà montrée avant le rechargement (#566) : son temps restant est lu avant de l'afficher
+        let secondes = dureeQuestion(partie.etat().epreuve, config);
+        if (reprise && !toutesRepondues) {
+            secondes = await secondesRestantes(questions[depart], secondes);
+            if (partie.etat().etape === 'hors') return; // partie quittée entre-temps
+        }
 
         setQuestions(questions);
         setCurrentQuestionIndex(toutesRepondues ? questions.length - 1 : depart);
@@ -442,7 +466,7 @@ function QuizApp() {
         setAnecdote(null);
         setVerdictJuste(null);
         setGains(null);
-        setTimeLeft(config.tempsParQuestion);
+        lancerMinuteur(secondes);
         setSelectedTheme(themeId);
         if (toutesRepondues) partie.terminer().catch(() => null);
     };
@@ -508,9 +532,12 @@ function QuizApp() {
         setBorneConnecte(true);
     };
 
-    // answerIndex = null : temps écoulé. Le serveur dit si c'est juste et donne la bonne réponse (#149).
-    const selectAnswer = async (answerIndex) => {
+    // reponse = null : temps écoulé. Le serveur dit si c'est juste et donne la bonne réponse (#149). Une réponse qui lui
+    // arrive trop tard donne le même résultat qu'un temps écoulé (#586)
+    const selectAnswer = async (reponse) => {
         if (showResult) return;
+        // Page qui se réveille après la fin du temps, minuteur pas encore à jour
+        let answerIndex = duree > 0 && secondesAvant(finRef.current, Date.now()) === 0 ? null : reponse;
 
         const question = questions[currentQuestionIndex];
         if (!question) return; // questions pas encore chargées
@@ -523,8 +550,34 @@ function QuizApp() {
         let isCorrect = false;
         let bonne = null;
         let leSaviezVous = null;
-        try {
-            const verdict = await partie.verifier(answerIndex, { element: question.id });
+        let verdict = null;
+        let coupure = false;
+        for (let envoyer = true; envoyer;) {
+            envoyer = false;
+            try {
+                verdict = await partie.verifier(answerIndex, { element: question.id });
+            } catch (err) {
+                const { code, details } = erreurs.decrire(err);
+                const suite = suiteEchec(code);
+                if (suite === 'temps-ecoule') {
+                    answerIndex = null;
+                    setSelectedAnswer(null);
+                    setTimeLeft(0); // barre de temps vide
+                    verdict = { juste: false, revele: details.revele };
+                } else if (suite === 'renvoyer') {
+                    // Réseau coupé : la question attend sa réponse, renvoyée jusqu'à ce que le serveur la reçoive
+                    coupure = true;
+                    afficherErreur(erreurs.creer('RESEAU', 'Connexion perdue : ta réponse partira au retour du réseau.'));
+                    await new Promise(resolve => setTimeout(resolve, DELAI_RENVOI));
+                    if (partie.etat().etape !== 'en_cours') return; // partie quittée ou finie entre-temps
+                    envoyer = true;
+                } else if (suite === 'erreur') {
+                    afficherErreur(err);
+                }
+            }
+        }
+        if (coupure && verdict) fermerErreur(); // réseau revenu
+        if (verdict) {
             isCorrect = verdict.juste;
             // Bonne réponse et anecdote révélées une fois la question réglée (`x-navinum.revele` du manifeste)
             bonne = bonneReponseRevelee(verdict);
@@ -532,22 +585,20 @@ function QuizApp() {
             setBonneReponse(bonne);
             setVerdictJuste(isCorrect);
             setAnecdote(leSaviezVous);
-        } catch (err) {
-            if (!erreurs.est(err, 'PARTIE_TERMINEE')) afficherErreur(err);
         }
         annoncer(annonceVerdict({ choisie: answerIndex, juste: isCorrect, bonne, reponses: question.answers, anecdote: leSaviezVous }));
-        repereReponse(api, { index: currentQuestionIndex, juste: isCorrect, temps: config ? tempsDeReponse(config.tempsParQuestion, timeLeft) : null });
+        repereReponse(api, { index: currentQuestionIndex, juste: isCorrect, temps: tempsDeReponse(duree, answerIndex === null ? 0 : timeLeft) });
 
         track('quiz.answered', {
             theme: selectedTheme,
             questionIndex: currentQuestionIndex,
             reponse: answerIndex,
             correcte: isCorrect,
-            tempsReponse: config ? tempsDeReponse(config.tempsParQuestion, timeLeft) : null
+            tempsReponse: tempsDeReponse(duree, answerIndex === null ? 0 : timeLeft)
         });
 
         // Bonne réponse : +1 compté par le serveur ; un sans-faute termine la partie (décidé par le serveur)
-        if (partie.etat().etape === 'terminee') return;
+        if (partie.etat().etape !== 'en_cours') return;
 
         // Passer à la question suivante après 2 secondes (le temps de lire l'anecdote s'il y en a une)
         const delai = delaiSuivante(leSaviezVous);
@@ -560,7 +611,7 @@ function QuizApp() {
                 setShowResult(false);
                 setAnecdote(null);
                 setVerdictJuste(null);
-                setTimeLeft(config.tempsParQuestion);
+                lancerMinuteur(duree);
                 setCurrentQuestionIndex(currentQuestionIndex + 1);
             } else {
                 // Toutes les questions sont posées mais pas toutes correctes
@@ -747,7 +798,7 @@ function QuizApp() {
                 <header className="quiz-hud">
                     <CompteurArcade compteur={compteur} />
                 </header>
-                <BarreTemps restant={timeLeft} total={config.tempsParQuestion} arretee={showResult} />
+                <BarreTemps restant={timeLeft} total={duree} arretee={showResult} />
 
                 <section className="cartel quiz-question">
                     {/* Après le verdict, l'anecdote prend la case de l'image (même hauteur), sinon la place libre sous l'énoncé :

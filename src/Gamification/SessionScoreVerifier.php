@@ -3,12 +3,16 @@
 namespace App\Gamification;
 
 use App\Entity\LaunchToken;
+use App\Partie\ConfigurationPartie;
+use App\Partie\Difficultes;
 use App\Partie\Epreuve\Cooperation;
 use App\Partie\Epreuve\Deroulement;
 use App\Partie\Epreuve\Enchainement;
+use App\Partie\Epreuve\Regles;
 use App\Partie\Epreuve\Tirage;
 use App\Partie\Parties;
 use Psr\Clock\ClockInterface;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * Contrôle anti-triche des événements de fin de partie multijoueur.
@@ -28,7 +32,8 @@ use Psr\Clock\ClockInterface;
  *   `configSchema`) ;
  * - partie sans épreuve : seuls `score` (contrôlé point par point, +1 au plus par appel) et `joueurs` sont fiables ;
  *   `total` (null) et `victoire` (false) déclarés par le navigateur sont ignorés, `verifie` false. Un jeu qui veut des
- *   récompenses au total ou à la victoire déclare une épreuve ;
+ *   récompenses au total ou à la victoire déclare une épreuve ; si sa configuration déclare des éléments à trouver, une
+ *   partie lancée sans épreuve (entraînement, exploration) a un `score` de 0 (#587) ;
  * - épreuves enchaînées (#467, `x-navinum.partie.enchainement`) : chaque épreuve compte à part ; ces valeurs sont
  *   celles de l'épreuve **en cours ou juste terminée** (`epreuveRang` : son rang, 1 pour la première ; `duree` depuis son
  *   propre début) : le jeu envoie son événement de fin d'épreuve avant de lancer la suivante ;
@@ -36,20 +41,31 @@ use Psr\Clock\ClockInterface;
  *   elle. Une épreuve déjà remplacée par la suivante l'est telle qu'à sa fin si elle a fini depuis moins de
  *   `Enchainement::RETARD_MAX` (10 min) ; plus ancienne, inconnue ou pas encore commencée : score 0, `verifie` false.
  *   Sans `epreuveRang`, l'épreuve en cours ou juste terminée, comme avant ;
- * - session ou joueur introuvable : score 0, pas de victoire, `verifie` false.
+ * - même résultat envoyé plusieurs fois (#563, #577, #587) : compté une fois ({@see self::uneFois()}) ;
+ * - session ou joueur introuvable : score 0, pas de victoire, `verifie` false, et rien n'est rapporté, même par une règle
+ *   fixe (#587).
  *
- * Les autres événements sont transmis tels quels.
+ * Découvertes (#587, `x-navinum.decouvertes`) : événements traités par {@see Decouvertes}, une fois par partie.
+ *
+ * Niveau de difficulté (#571, `x-navinum.difficultes`) : `difficulte` = `id` du niveau de la partie, null si le jeu n'en
+ * déclare pas ou si la partie ou le joueur est introuvable ; un niveau déclaré par le navigateur est ignoré.
+ *
+ * Les autres événements sont transmis tels quels, sauf `difficulte` si le jeu déclare des niveaux
+ * ({@see self::niveauHorsPartie()}) : valeur **bornée**, seule donnée d'un événement hors `scoreSession` lue par les règles.
  *
  * Récompenses (#477, décision du porteur du 16/12) : XP, médailles et classement ne se fondent que sur les valeurs
  * contrôlées par le serveur (`controle` de {@see self::controler()}). Un événement absent de `scoreSession` est
- * enregistré tel quel dans le journal mais ses données ne donnent rien ; une règle sans condition ni calcul sur les
- * données (ex. `"points": "10"`) s'applique toujours. Dans un événement de `scoreSession`, les champs déclarés que le
- * serveur ne contrôle pas restent au journal sans compter pour les récompenses.
+ * enregistré dans le journal mais ses données (niveau de difficulté borné excepté) ne donnent rien ; une règle sans
+ * condition ni calcul sur les données (ex. `"points": "10"`) s'applique toujours. Dans un événement de `scoreSession`,
+ * les champs déclarés que le serveur ne contrôle pas restent au journal sans compter pour les récompenses.
  */
 final class SessionScoreVerifier
 {
-    public function __construct(private readonly Parties $sessions, private readonly ClockInterface $clock)
-    {
+    public function __construct(
+        private readonly Parties $sessions,
+        private readonly ClockInterface $clock,
+        private readonly ConfigurationPartie $configurations,
+    ) {
     }
 
     /**
@@ -62,8 +78,8 @@ final class SessionScoreVerifier
 
     /**
      * Données de l'événement pour le journal (`payload` : déclarées, complétées par les valeurs contrôlées, qui
-     * l'emportent) et pour les récompenses (`controle` : valeurs contrôlées par le serveur seulement, vide pour un
-     * événement absent de `scoreSession`).
+     * l'emportent) et pour les récompenses (`controle` : valeurs contrôlées par le serveur seulement ; pour un événement
+     * absent de `scoreSession`, le niveau de difficulté si le jeu en déclare, sinon rien).
      *
      * @param string|null $visiteur Identifiant du visiteur crédité (celui qui joue), null si personne ne l'est
      *
@@ -71,10 +87,9 @@ final class SessionScoreVerifier
      */
     public function controler(LaunchToken $token, string $type, array $payload, ?string $visiteur): array
     {
-        if (!self::controle($token, $type)) {
-            return ['payload' => $payload, 'controle' => []];
-        }
-        $controle = $this->valeurs($token, $payload, $visiteur);
+        $controle = self::controle($token, $type)
+            ? $this->valeurs($token, $payload, $visiteur)
+            : $this->niveauHorsPartie($token, $payload, $visiteur);
 
         return ['payload' => $controle + $payload, 'controle' => $controle];
     }
@@ -92,11 +107,90 @@ final class SessionScoreVerifier
         return false;
     }
 
+    /** Identifiant de la partie nommée par l'événement (`payload.groupe`, pour l'interactif lancé), ou null. */
+    public static function partie(LaunchToken $token, array $payload): ?string
+    {
+        $groupe = $payload['groupe'] ?? null;
+
+        return \is_string($groupe) && '' !== $groupe ? Parties::id($groupe, $token->getInteractif()->getId()->toRfc4122()) : null;
+    }
+
+    /**
+     * Traite un résultat **une seule fois** (#563 ; #577 : épreuve unique comprise ; #587 : partie sans épreuve comprise) :
+     * le même résultat (même visiteur, même partie, même épreuve, même type d'événement) envoyé de nouveau n'est pas
+     * retraité, il reçoit la réponse du premier envoi. Tout se fait sous le verrou de la partie : deux envois simultanés ne
+     * comptent qu'une fois. Un envoi arrivé avant la fin de l'épreuve (jeu un peu en avance sur le serveur), ou dans une
+     * partie sans épreuve, est retenu seulement s'il a rapporté : le premier gain est définitif, un envoi trop tôt qui ne
+     * donne rien n'empêche pas le résultat final.
+     * Hors de ce cas (événement absent de `scoreSession`, personne à créditer), `$traiter` est simplement appelé.
+     * Résultat sans partie où joue le visiteur (#587) : gardé au journal, il ne rapporte rien (`$traiter(false)`).
+     *
+     * @param array                                $controle valeurs contrôlées ({@see self::controler()})
+     * @param callable(bool): array<string, mixed> $traiter  enregistre l'événement (vrai : il peut rapporter) et rend la
+     *                                                       réponse à l'interactif
+     *
+     * @return array<string, mixed> la réponse, avec `resultat` (identifiant, le même à chaque envoi) pour un résultat retenu
+     */
+    public function uneFois(LaunchToken $token, string $type, array $payload, array $controle, ?string $visiteur, callable $traiter): array
+    {
+        if (null === $visiteur || !self::controle($token, $type)) {
+            return $traiter(true);
+        }
+        $partie = self::partie($token, $payload);
+        if (null === $partie || !isset($controle['joueurs'])) {
+            return $traiter(false); // joueur introuvable dans une partie : rien à récompenser
+        }
+        $rang = $controle['epreuveRang'] ?? null; // null : partie sans épreuve
+        $termine = true === ($controle['termine'] ?? null);
+
+        return $this->sessions->sousVerrou($partie, function () use ($partie, $rang, $termine, $visiteur, $type, $traiter): array {
+            $session = $this->sessions->get($partie) ?? []; // relue sous le verrou
+            if (null !== $recu = Enchainement::resultatRecu($session, $rang, $visiteur, $type)) {
+                return $recu;
+            }
+            if (!isset($session['debut'])) {
+                return $traiter(false); // partie pas encore commencée : aucun résultat
+            }
+            $reponse = $traiter(true);
+            if (!$termine && [] === ($reponse['gamification']['xp'] ?? []) && [] === ($reponse['gamification']['medailles'] ?? [])) {
+                return $reponse; // trop tôt et sans gain : le résultat final reste à venir
+            }
+            $reponse += ['resultat' => Uuid::v7()->toRfc4122()];
+            if (null !== $retenue = Enchainement::retenirResultat($session, $rang, $visiteur, $type, $reponse)) {
+                $this->sessions->annoter($partie, $retenue); // pas une activité de la partie
+            }
+
+            return $reponse;
+        });
+    }
+
+    /**
+     * Niveau de difficulté d'un événement hors `scoreSession` (#571) : celui de la partie si l'événement nomme un
+     * `groupe` où joue ce visiteur ; sinon celui que déclare le jeu, s'il est proposé par le placement du lancement ;
+     * sinon le niveau par défaut de ce placement. Vide si l'interactif ne déclare pas de niveaux.
+     *
+     * @return array{difficulte?: string}
+     */
+    private function niveauHorsPartie(LaunchToken $token, array $payload, ?string $visiteur): array
+    {
+        $niveaux = $this->configurations->difficultes(['lancement' => $token->getId()->toRfc4122()]);
+        if (null === $niveaux) {
+            return [];
+        }
+        $partie = self::partie($token, $payload);
+        $session = null !== $partie && null !== $visiteur ? $this->sessions->get($partie) : null;
+        $joue = null !== $session && \in_array($visiteur, array_column($session['players'] ?? [], 'visiteur'), true);
+        $declare = $payload['difficulte'] ?? null;
+
+        return ['difficulte' => ($joue ? Difficultes::niveau($session) : null)
+            ?? (\in_array($declare, $niveaux['proposes'], true) ? $declare : $niveaux['defaut'])];
+    }
+
     /** Valeurs contrôlées par le serveur pour un événement de `scoreSession`. */
     private function valeurs(LaunchToken $token, array $payload, ?string $visiteur): array
     {
-        $groupe = \is_string($payload['groupe'] ?? null) ? $payload['groupe'] : null;
-        $session = null !== $groupe && '' !== $groupe ? $this->sessions->get(Parties::id($groupe, $token->getInteractif()->getId()->toRfc4122())) : null;
+        $partie = self::partie($token, $payload);
+        $session = null !== $partie ? $this->sessions->get($partie) : null;
         // Épreuve nommée par le jeu (#481) : une autre que l'épreuve courante n'est jugée que telle qu'à sa fin récente
         $nommee = $payload['epreuveRang'] ?? null;
         if (\is_int($nommee) && \is_array($session['epreuve'] ?? null) && $nommee !== (int) ($session['epreuve']['rang'] ?? 1)) {
@@ -111,7 +205,7 @@ final class SessionScoreVerifier
             }
         }
         if (null === $joueur) {
-            return ['score' => 0, 'victoire' => false, 'verifie' => false];
+            return ['score' => 0, 'victoire' => false, 'difficulte' => null, 'verifie' => false];
         }
 
         $score = max(0, (int) ($joueur['score'] ?? 0));
@@ -119,12 +213,14 @@ final class SessionScoreVerifier
             return $this->epreuve($token, $session, $joueur, (int) $rang, $score);
         }
 
-        // Sans épreuve, seul le score est contrôlé : ni total ni victoire déclarés par le navigateur ne sont crus
+        // Sans épreuve, seul le score est contrôlé : ni total ni victoire déclarés par le navigateur ne sont crus. Si le jeu
+        // a des éléments que le serveur sait vérifier, seule une épreuve donne des points (#587)
         return [
-            'score' => $score,
+            'score' => Regles::declarees($token->getInteractif()->getConfigSchema() ?? []) ? 0 : $score,
             'total' => null,
             'victoire' => false,
             'joueurs' => \count($session['players'] ?? []),
+            'difficulte' => Difficultes::niveau($session),
             'verifie' => false,
         ];
     }
@@ -162,6 +258,7 @@ final class SessionScoreVerifier
             'joueurs' => \count($session['players'] ?? []),
             'lotsTrouves' => $lots['trouves'] ?? null,
             'lotsSansErreur' => $lots['sansErreur'] ?? null,
+            'difficulte' => Difficultes::niveau($session),
             'verifie' => true,
         ] + $seuils; // les valeurs contrôlées l'emportent toujours sur un seuil du même nom
     }

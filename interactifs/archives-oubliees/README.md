@@ -292,7 +292,7 @@ navigateur ne peut rien gonfler. Les gains s'affichent dans le bandeau Navinum.
 | Mission réussie, temps restant | `50 + restant / 30` (1 XP par 30 s restantes) |
 | Sans indice | 30, si l'équipe n'a demandé aucun indice |
 | Coopération | `cooperation × 10` (indice de coopération du serveur) |
-| Découvertes | `objet.examine` 2, `salle.exploree` 10 |
+| Découvertes | `objet.examine` 2, `salle.exploree` 10 : une fois par partie et par objet ou salle (`x-navinum.decouvertes`, #587) ; rejouer les rapporte à nouveau. Sans équipe ni énigmes réglées, une fois par lancement. Un objet doit avoir sa fiche dans la configuration (`objets`) pour rapporter ses points |
 | Médailles d'équipe (2 joueurs ou plus) | « Gardiens des archives » (réussite), « Sans un indice », « Contre la montre » (`medailles.rapideSecondes`, 900) |
 | Médaille de coopération | « Main dans la main » (`cooperation ≥ medailles.cooperationMin`, 2) |
 

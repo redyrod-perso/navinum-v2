@@ -16,8 +16,8 @@ export function libelle(point) {
     return point.donnees.nom;
 }
 
-/** Verbe du bouton d'action : « Parler », « Examiner », « Partir » ou « Monter à bord » (ferry-boat, #492). */
-export const verbe = (point) => ({ pnj: 'Parler', sortie: 'Partir', ferry: 'Monter à bord' }[point.type] ?? 'Examiner');
+/** Verbe du bouton d'action : « Parler », « Examiner », « Partir », ou celui du point (« Monter à bord », « Monter »). */
+export const verbe = (point) => point.verbe ?? ({ pnj: 'Parler', sortie: 'Partir', ferry: 'Monter à bord' }[point.type] ?? 'Examiner');
 
 /** Image d'un objet : celle de la médiathèque, sinon le dessin de sa forme (public/images/<forme>.svg). */
 const imageObjet = (objet) => objet.image ?? `images/${objet.forme}.svg`;
@@ -152,12 +152,63 @@ export function ouvrirFerry(point, { ferry, vers, ferme = null, surMonter, surCa
             suite?.();
         },
     });
-    /** Ligne du bateau de l'équipe (src/logique/ferry.js attenteAuPasseur()) ; null : cachée. */
+    panneau.attente = (texte) => montrerAttente(ligneAttente, texte);
+    return panneau;
+}
+
+/**
+ * Cocher d'une ligne à plusieurs arrêts (#555) : l'histoire, les arrêts où l'on peut aller (durée ; arrêt d'un quartier
+ * fermé : la mission qui l'ouvre), puis « Monter ». `arrets` : destinationsDepuis() de ferry.js ; `surMonter(id)` et
+ * `surCarte` sont appelés une fois le panneau fermé. Même `attente()` que le panneau du passeur.
+ */
+export function ouvrirLigne(point, { ligne, arrets, surMonter, surCarte = null, surFermer }) {
+    let suite = null;
+    let panneau = null;
+    const choisir = (f) => { suite = f; panneau.fermer(); };
+    const ouverts = arrets.filter((a) => !a.ferme);
+    let choix = ouverts[0]?.arret.id ?? null;
+    const lignes = arrets.map(({ arret, duree, ferme }) => el('label', { class: `wt-ligne__arret${ferme ? ' wt-ligne__arret--ferme' : ''}` },
+        el('input', {
+            type: 'radio', name: 'wt-ligne-arret', value: arret.id, checked: arret.id === choix, disabled: Boolean(ferme),
+            onchange: () => { choix = arret.id; },
+        }),
+        el('span', { class: 'wt-ligne__nom' }, arret.nom),
+        el('span', { class: 'nv-petit nv-doux' }, ferme ? `fermé : mission « ${ferme.mission.titre} »` : `environ ${Math.round(duree)} s`)));
+    const principal = choix
+        ? el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => choisir(() => surMonter(choix)) }, ligne.mots.monter)
+        : surCarte ? el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => choisir(surCarte) }, 'Voir sur la carte') : null;
+    const ligneAttente = el('p', { class: 'wt-ferry__attente', hidden: true });
+    const choixArret = el('fieldset', { class: 'wt-ligne' }, el('legend', {}, 'Descendre à'), lignes);
+    panneau = ouvrirPanneau({
+        titre: point.libelle,
+        classe: 'wt-panneau--ferry',
+        decrit: 'wt-ligne-texte',
+        contenu: [
+            el('p', { id: 'wt-ligne-texte', class: 'nv-doux' }, ligne.histoire || `${ligne.passeur} : où allez-vous ?`),
+            ligneAttente,
+            choixArret,
+            el('div', { class: 'wt-panneau__actions' },
+                principal,
+                el('button', { type: 'button', class: 'nv-bouton', onclick: () => panneau.fermer() }, ligne.mots.rester)),
+        ],
+        focus: principal ?? undefined,
+        surFermer: () => {
+            surFermer();
+            suite?.();
+        },
+    });
+    // Voiture de l'équipe en cours : on va où va son lanceur (ou on l'attend), l'arrêt n'est plus à choisir
     panneau.attente = (texte) => {
-        ligneAttente.hidden = !texte;
-        if (texte && ligneAttente.textContent !== texte) ligneAttente.textContent = texte;
+        montrerAttente(ligneAttente, texte);
+        choixArret.hidden = Boolean(texte);
     };
     return panneau;
+}
+
+/** Ligne du véhicule de l'équipe dans un panneau (src/logique/ferry.js attenteAuPasseur()) ; null : cachée. */
+function montrerAttente(ligne, texte) {
+    ligne.hidden = !texte;
+    if (texte && ligne.textContent !== texte) ligne.textContent = texte;
 }
 
 /** Une mission de l'onglet « Missions » (src/logique/missions.js `missionsDuCarnet()`). */
@@ -232,7 +283,8 @@ function onglets(liste) {
  * Commence par la première page découverte (sinon la première).
  */
 export function pagesMonuments(monuments, voirSurLaCarte, fermer) {
-    const { pages, faites, total } = monuments;
+    const { pages } = monuments;
+    const plusieurs = pages.some((p) => p.destination !== pages[0].destination);
     let rang = Math.max(0, pages.findIndex((p) => p.decouvert));
     const page = el('article', { class: 'wt-monument', 'aria-live': 'polite' });
     const compteur = el('span', { class: 'wt-monument__compteur nv-petit' });
@@ -246,15 +298,16 @@ export function pagesMonuments(monuments, voirSurLaCarte, fermer) {
         compteur.textContent = `${rang + 1}/${pages.length}`;
         // replaceChildren() écrirait « null » pour un enfant absent (#543) : on ne garde que les nœuds présents
         page.replaceChildren(...[
-            el('p', { class: 'wt-monument__lieu nv-petit' }, `${m.lieuNom} · ${p.decouvert ? 'découvert' : 'à découvrir'}`),
+            el('p', { class: 'wt-monument__lieu nv-petit' }, p.decouvert && m.depuis
+                ? `Vu depuis ${m.depuis}` : `${m.lieuNom} · ${p.decouvert ? 'découvert' : 'à découvrir'}`),
             el('h3', { class: 'wt-monument__nom' }, m.nom),
             ...(p.decouvert
                 ? [
                     el('p', {}, m.texte),
                     m.saviez ? el('div', { class: 'wt-monument__saviez' }, el('strong', {}, 'Le saviez-vous ?'), el('p', {}, m.saviez)) : null,
                 ]
-                : [el('p', { class: 'nv-doux' }, `Approchez-vous de ce lieu (${m.lieuNom}${pages.some((x) => x.titre !== p.titre) ? `, ${p.titre}` : ''}) : sa page entrera dans votre carnet.`)]),
-            el('p', { class: 'wt-monument__medaille nv-petit' }, texteMedaille(faites, total)),
+                : [el('p', { class: 'nv-doux' }, `Approchez-vous de ce lieu (${m.lieuNom}${plusieurs ? `, ${p.titre}` : ''}) : sa page entrera dans votre carnet.`)]),
+            el('p', { class: 'wt-monument__medaille nv-petit' }, texteMedaille(p.faites, p.total, p.medaille, plusieurs ? p.titre : '')),
             voir ? el('button', { type: 'button', class: 'nv-bouton wt-monument__voir', onclick: () => { fermer(); voir(); } }, 'Voir sur la carte') : null,
         ].filter(Boolean));
     }

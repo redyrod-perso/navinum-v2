@@ -58,7 +58,7 @@ test('publier vers un dossier : empreintes, copie sous <cible>/<id>/, manifestes
     assert.ok(fs.existsSync(path.join(cible, ID, nouveau)) && fs.existsSync(path.join(cible, ID, port.fichier)));
 });
 
-test('--sec : rien copié ni écrit ; plus de ressource : déclaration retirée', () => {
+test('--sec : rien copié ni écrit ; plus de ressource, retrait demandé : déclaration retirée', () => {
     const { racine, jeu, cible } = jeuEssai();
     const avant = fs.readFileSync(path.join(jeu, 'public/navinum.json'), 'utf8');
     assert.equal(Object.keys(publier(jeu, { cible, racine, sec: true }).declaration).length, 2);
@@ -66,7 +66,7 @@ test('--sec : rien copié ni écrit ; plus de ressource : déclaration retirée'
     assert.equal(fs.readFileSync(path.join(jeu, 'public/navinum.json'), 'utf8'), avant);
 
     fs.rmSync(path.join(jeu, 'ressources'), { recursive: true });
-    publier(jeu, { cible, racine });
+    publier(jeu, { cible, racine, retirerAbsents: true });
     const manifeste = JSON.parse(fs.readFileSync(path.join(jeu, 'public/navinum.json'), 'utf8'));
     assert.equal('ressources' in manifeste.configSchema['x-navinum'], false);
 });
@@ -86,4 +86,71 @@ test('ligne de commande : usage, --cible r2 sans réglages refusé sans rien éc
     assert.throws(() => execFileSync(script, [jeu, '--cible', 'r2'], { stdio: 'pipe', env }),
         (e) => e.status === 1 && /R2_ENDPOINT/.test(e.stderr));
     assert.equal(fs.readFileSync(path.join(jeu, 'public/navinum.json'), 'utf8').includes('ressources'), false);
+});
+
+test('fichier déclaré absent du dossier local : refus avec la liste, rien copié ni écrit (#568)', () => {
+    const { racine, jeu, cible } = jeuEssai();
+    const { declaration } = publier(jeu, { cible, racine });
+    const manifestes = [path.join(jeu, 'public/navinum.json'), path.join(racine, 'public/interactifs', ID, 'navinum.json')];
+    const avant = manifestes.map((m) => fs.readFileSync(m, 'utf8'));
+    const publies = fs.readdirSync(path.join(cible, ID)).sort();
+
+    fs.rmSync(path.join(jeu, 'ressources/relief.bin'));
+    fs.rmSync(path.join(cible, ID, declaration['relief.bin'].fichier));
+    fs.rmSync(path.join(jeu, 'ressources/modeles/port.glb'));
+    fs.writeFileSync(path.join(jeu, 'ressources/nouveau.bin'), 'nouveau');
+    assert.throws(() => publier(jeu, { cible, racine }), (e) => {
+        assert.match(e.message, /Refusé : 2 fichier\(s\)/);
+        // Copie encore publiée en local : son chemin est donné ; sinon, son adresse chez l'hôte des ressources
+        assert.match(e.message, new RegExp(`modeles/port\\.glb : copie publiée dans .*${declaration['modeles/port.glb'].fichier}`));
+        assert.ok(e.message.includes(`relief.bin : publié sous <RESSOURCES_URL>/${ID}/${declaration['relief.bin'].fichier}`));
+        assert.match(e.message, /--retirer-absents/);
+        assert.doesNotMatch(e.message, /nouveau/);
+        return true;
+    });
+    assert.deepEqual(manifestes.map((m) => fs.readFileSync(m, 'utf8')), avant);
+    assert.deepEqual(fs.readdirSync(path.join(cible, ID)).sort(),
+        publies.filter((f) => f !== declaration['relief.bin'].fichier), 'le nouveau fichier n’est pas copié');
+
+    // Avec l'option : retirés des deux manifestes, le nouveau fichier est publié
+    const rapport = publier(jeu, { cible, racine, retirerAbsents: true });
+    assert.deepEqual(rapport.absents.map((a) => a.chemin), ['modeles/port.glb', 'relief.bin']);
+    for (const m of manifestes) {
+        const { ressources } = JSON.parse(fs.readFileSync(m, 'utf8')).configSchema['x-navinum'];
+        assert.deepEqual(Object.keys(ressources), ['nouveau.bin']);
+    }
+});
+
+test('fichier déclaré par le seul manifeste du build : refusé aussi (#568)', () => {
+    const { racine, jeu, cible } = jeuEssai();
+    const build = path.join(racine, 'public/interactifs', ID, 'navinum.json');
+    const manifeste = JSON.parse(fs.readFileSync(build, 'utf8'));
+    manifeste.configSchema['x-navinum'].ressources = { 'sons/vent.mp3': { fichier: 'vent-00000000.mp3', taille: 1, sha256: '0' } };
+    fs.writeFileSync(build, JSON.stringify(manifeste));
+    assert.throws(() => publier(jeu, { cible, racine }), /sons\/vent\.mp3/);
+});
+
+test('ligne de commande : refus en code 1, --sec compris, avant tout envoi ; --retirer-absents accepté (#568)', () => {
+    const script = path.join(__dirname, '../../bin/publier-ressources');
+    const { racine, jeu, cible } = jeuEssai();
+    publier(jeu, { cible, racine });
+    fs.rmSync(path.join(jeu, 'ressources/relief.bin'));
+    const manifeste = path.join(jeu, 'public/navinum.json');
+    const avant = fs.readFileSync(manifeste, 'utf8');
+    const refus = (e) => e.status === 1 && /relief\.bin/.test(e.stderr) && /--retirer-absents/.test(e.stderr);
+    const env = { PATH: process.env.PATH };
+
+    assert.throws(() => execFileSync(script, [jeu, '--cible', cible], { stdio: 'pipe', env }), refus);
+    assert.throws(() => execFileSync(script, [jeu, '--cible', cible, '--sec'], { stdio: 'pipe', env }),
+        (e) => refus(e) && /modeles\/port\.glb →/.test(e.stdout));
+    // Stockage objet : le refus passe avant les réglages et l'envoi
+    assert.throws(() => execFileSync(script, [jeu, '--cible', 'r2'], { stdio: 'pipe', env }), refus);
+    assert.equal(fs.readFileSync(manifeste, 'utf8'), avant);
+
+    const sec = execFileSync(script, [jeu, '--cible', cible, '--sec', '--retirer-absents'], { encoding: 'utf8', env });
+    assert.match(sec, /À retirer du manifeste : relief\.bin/);
+    assert.equal(fs.readFileSync(manifeste, 'utf8'), avant);
+    const sortie = execFileSync(script, [jeu, '--retirer-absents', '--cible', cible], { encoding: 'utf8', env });
+    assert.match(sortie, /Retiré\(s\) du manifeste : relief\.bin/);
+    assert.equal(fs.readFileSync(manifeste, 'utf8').includes('relief.bin'), false);
 });

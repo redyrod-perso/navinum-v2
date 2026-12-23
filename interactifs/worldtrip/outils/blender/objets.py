@@ -1,7 +1,8 @@
 """
 Formes des objets à ramasser (#373, #387) : cagette de citrons, amphore d'huile, panier en osier, filet de pêche roulé,
 jarre et grand coquillage, en low poly coloré ; pour Marseille vers 1880 (#493) : registre posé sur une caisse, caisse
-de poissons et rouleau de cordage.
+de poissons et rouleau de cordage ; pour Bordeaux vers 1880 (#557) : billet de tramway, baril de fruits secs, plan
+déroulé, fagot de merrain et barrique.
 
     blender -b -P outils/blender/objets.py      # depuis interactifs/worldtrip → public/modeles/objets.glb
 
@@ -41,6 +42,10 @@ M = {
     'poisson-rouge': c.materiau('poisson-rouge', '#c8553d', 0.5),
     'chanvre': c.materiau('chanvre', '#c8b07a'),
     'chanvre-fonce': c.materiau('chanvre-fonce', '#9a8050'),
+    'fer': c.materiau('fer', '#4a4c4e', 0.6),
+    'encre': c.materiau('encre', '#2f5d8a'),
+    'billet': c.materiau('billet', '#e3b04b'),
+    'pruneau': c.materiau('pruneau', '#3a2333', 0.5),
 }
 
 # --- cagette de citrons (60 × 40 cm, 45 cm de haut) ----------------------------------------------------------
@@ -160,5 +165,69 @@ for i in range(5):
 parts.append(c.disque('creux-cordage', 0, 0, 0.14, M['chanvre-fonce'], y=0.28, cotes=10))
 parts.append(c.boule('bout-cordage', 0.3, 0.27, 0.05, 0.045, M['chanvre'], echelle=(2.2, 0.8, 0.8)))
 c.joindre('cordage', parts)
+
+# --- billet de tramway posé contre un pavé, bien plus grand que nature pour se voir de loin (45 cm, 30 cm de haut) --
+parts = [c.dalle('ombre-billet', -0.24, -0.14, 0.3, 0.22, M['ombre'], y=0.004)]
+parts.append(c.boite('pave-billet', (-0.12, 0, -0.14), (0.12, 0.14, 0.0), M['papier']))
+for nom, mini, maxi, mat in (('carton', (-0.22, 0.14, 0.03), (0.22, 0.16, 0.3), 'billet'),
+                             ('bandeau', (-0.18, 0.16, 0.07), (0.18, 0.165, 0.12), 'encre'),
+                             ('ligne-1', (-0.18, 0.16, 0.16), (0.08, 0.165, 0.18), 'encre'),
+                             ('ligne-2', (-0.18, 0.16, 0.21), (0.02, 0.165, 0.23), 'encre'),
+                             ('poincon', (0.12, 0.16, 0.17), (0.18, 0.165, 0.23), 'papier')):
+    parts.append(c.boite(f'billet-{nom}', mini, maxi, M[mat]))
+billet = c.joindre('billet-penche', parts[2:])
+# Redressé de 60° vers celui qui le regarde (+z), le bas au sol
+c.redresser(billet, 60, (0, 0.15, 0.3), (0, 0.01, 0.16))
+c.joindre('billet', parts[:2] + [billet])
+
+# --- baril de pruneaux ouvert (rayon 26 cm, 55 cm de haut) -----------------------------------------------------------
+parts = [c.disque('ombre-baril', 0.07, 0.07, 0.32, M['ombre'], y=0.004, cotes=12)]
+for i, (y0, y1, r0, r1) in enumerate(((0.0, 0.25, 0.2, 0.26), (0.25, 0.5, 0.26, 0.21))):
+    parts.append(c.cylindre(f'baril-{i}', 0, 0, y0, y1, r0, M['bois-clair'], cotes=12, rayon_haut=r1))
+for i, (y, r) in enumerate(((0.05, 0.222), (0.2, 0.258), (0.3, 0.258), (0.44, 0.232))):
+    parts.append(c.cylindre(f'cercle-baril-{i}', 0, 0, y, y + 0.03, r, M['fer'], cotes=12))
+parts.append(c.disque('fruits-baril', 0, 0, 0.18, M['pruneau'], y=0.51, cotes=12))
+for k in range(7):
+    a = 2 * math.pi * k / 6
+    d = 0.11 if k < 6 else 0.0
+    parts.append(c.boule(f'pruneau-{k}', d * math.cos(a), 0.52, d * math.sin(a), 0.055, M['pruneau'], echelle=(1.2, 0.7, 0.9)))
+c.joindre('baril', parts)
+
+# --- plan déroulé sur une caisse, les bords retenus par ses rouleaux (70 × 50 cm, 55 cm de haut) ------------------------
+parts = [c.dalle('ombre-plan', -0.34, -0.24, 0.44, 0.34, M['ombre'], y=0.004)]
+parts.append(c.boite('caisse-plan', (-0.28, 0, -0.2), (0.28, 0.42, 0.2), M['bois']))
+parts.append(c.boite('dessus-plan', (-0.31, 0.42, -0.23), (0.31, 0.46, 0.23), M['bois-clair']))
+parts.append(c.boite('feuille-plan', (-0.33, 0.46, -0.2), (0.33, 0.47, 0.2), M['papier']))
+for cote in (-1, 1):
+    parts.append(c.boite(f'rouleau-{cote}', (cote * 0.33 - 0.03, 0.46, -0.21), (cote * 0.33 + 0.03, 0.52, 0.21), M['papier']))
+# Le dessin : un fleuve, un bassin et ses deux écluses
+parts.append(c.boite('plan-fleuve', (-0.27, 0.47, -0.16), (-0.16, 0.474, 0.16), M['encre']))
+parts.append(c.boite('plan-bassin', (-0.06, 0.47, -0.08), (0.24, 0.474, 0.06), M['encre']))
+for k, z in enumerate((-0.06, 0.02)):
+    parts.append(c.boite(f'plan-ecluse-{k}', (-0.16, 0.47, z), (-0.06, 0.474, z + 0.025), M['encre']))
+c.joindre('plan', parts)
+
+# --- fagot de merrain : planches de chêne fendues, liées par deux cordes (90 × 40 cm, 35 cm de haut) ---------------------
+parts = [c.dalle('ombre-fagot', -0.5, -0.24, 0.56, 0.32, M['ombre'], y=0.004)]
+for i in range(4):
+    for j in range(3):
+        x = 0.03 * ((i + 2 * j) % 3 - 1)  # bouts inégaux
+        z = -0.19 + j * 0.13
+        parts.append(c.boite(f'merrain-{i}-{j}', (-0.45 + x, i * 0.08, z), (0.45 + x, i * 0.08 + 0.065, z + 0.115),
+                             M['bois-clair'] if (i + j) % 2 else M['chanvre']))
+for k, x in enumerate((-0.25, 0.25)):
+    parts.append(c.boite(f'lien-fagot-{k}', (x - 0.02, 0, -0.205), (x + 0.02, 0.325, 0.2), M['chanvre-fonce']))
+c.joindre('fagot', parts)
+
+# --- barrique debout (rayon 36 cm, 95 cm de haut) ---------------------------------------------------------------------
+parts = [c.disque('ombre-barrique', 0.1, 0.1, 0.44, M['ombre'], y=0.004, cotes=14)]
+profil = ((0.0, 0.28), (0.25, 0.34), (0.475, 0.36), (0.7, 0.34), (0.95, 0.28))
+for i in range(len(profil) - 1):
+    (y0, r0), (y1, r1) = profil[i], profil[i + 1]
+    parts.append(c.cylindre(f'barrique-{i}', 0, 0, y0, y1, r0, M['bois-clair'], cotes=14, rayon_haut=r1))
+for i, (y, r) in enumerate(((0.03, 0.295), (0.14, 0.322), (0.3, 0.352), (0.6, 0.355), (0.76, 0.332), (0.87, 0.305))):
+    parts.append(c.cylindre(f'cercle-barrique-{i}', 0, 0, y, y + 0.045, r, M['fer'], cotes=14))
+parts.append(c.disque('fond-barrique', 0, 0, 0.25, M['bois'], y=0.955, cotes=14))
+c.joindre('barrique', parts)
 
 c.exporter('objets.glb')

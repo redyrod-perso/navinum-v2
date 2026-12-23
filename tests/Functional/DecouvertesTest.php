@@ -1,0 +1,300 @@
+<?php
+
+namespace App\Tests\Functional;
+
+use App\Entity\Decouverte;
+use App\Entity\Interactif;
+use App\Entity\LaunchToken;
+use App\Entity\Visiteur;
+use App\Gamification\Decouvertes;
+use App\Service\ConfigSchema;
+use App\Tests\Traits\JoueursTrait;
+use Doctrine\DBAL\DriverManager;
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+/**
+ * #587 : une découverte déclarée par l'interactif (`x-navinum.decouvertes`) rapporte ses points une fois par partie et par
+ * élément ; sans partie, une fois par lancement. Un résultat (`scoreSession`) sans partie ne rapporte rien.
+ */
+class DecouvertesTest extends WebTestCase
+{
+    use JoueursTrait;
+
+    private const DECLARATION = ['lieu.vu' => ['champ' => 'lieu', 'parmi' => '/lieux/*/id']];
+
+    private KernelBrowser $client;
+    private string $s;
+
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+        $this->s = bin2hex(random_bytes(3));
+    }
+
+    private function em(): EntityManagerInterface
+    {
+        return static::getContainer()->get(EntityManagerInterface::class);
+    }
+
+    private static function schema(array $decouvertes = self::DECLARATION, bool $avecEpreuve = false): array
+    {
+        $element = ['type' => 'object', 'properties' => ['id' => ['type' => 'string'], 'code' => ['type' => 'string', 'x-navinum' => ['secret' => true]]]];
+        $schema = ['type' => 'object', 'x-navinum' => ['decouvertes' => $decouvertes], 'properties' => [
+            'lieux' => ['type' => 'array', 'items' => $element, 'default' => [['id' => 'atelier'], ['id' => 'grenier']]],
+        ]];
+        if ($avecEpreuve) {
+            $schema['properties']['coffres'] = ['type' => 'array', 'default' => [['id' => 'a']], 'items' => ['type' => 'object', 'properties' => [
+                'id' => ['type' => 'string'],
+                'solution' => ['type' => 'string', 'x-navinum' => ['secret' => true, 'verification' => ['type' => 'egalite']]],
+            ]]];
+        }
+
+        return $schema;
+    }
+
+    private function interactif(array $schema, array $regles = []): Interactif
+    {
+        $interactif = (new Interactif())->setLibelle('Découvertes '.$this->s.bin2hex(random_bytes(2)))
+            ->setVariable(json_encode($schema))
+            ->setGamification($regles + ['xp' => [['evenement' => 'lieu.vu', 'points' => '10']], 'medailles' => [], 'attribuables' => [], 'scoreSession' => []]);
+        $this->em()->persist($interactif);
+
+        return $interactif;
+    }
+
+    /** Lancement rattaché au joueur (invité créé au besoin). */
+    private function lancer(Interactif $interactif, string $joueur = 'Léa'): string
+    {
+        $token = new LaunchToken($this->em()->contains($interactif) ? $interactif : $this->em()->find(Interactif::class, $interactif->getId()));
+        $this->em()->persist($token);
+        $this->em()->flush();
+        $this->client->jsonRequest('POST', "/api/launch/{$token->getToken()}/visiteur", [], $this->enTetesJoueur($this->client, $joueur));
+        $this->assertResponseIsSuccessful();
+
+        return $token->getToken();
+    }
+
+    private function post(string $url, array $data, string $joueur = 'Léa'): array
+    {
+        $this->client->jsonRequest('POST', $url, $data, $this->enTetesJoueur($this->client, $joueur));
+
+        return json_decode((string) $this->client->getResponse()->getContent(), true);
+    }
+
+    /** @return array{0: int, 1: ?string} points gagnés et sort de la découverte */
+    private function voir(string $launch, array $payload, string $joueur = 'Léa'): array
+    {
+        $r = $this->post("/api/launch/$launch/events", ['type' => 'lieu.vu', 'payload' => $payload], $joueur);
+        $this->assertResponseStatusCodeSame(202);
+
+        return [array_sum(array_column($r['gamification']['xp'], 'points')), $r['decouverte'] ?? null];
+    }
+
+    /** @param array<string, string> $lancements joueur → lancement ; le premier est l'hôte */
+    private function jouer(string $groupe, array $lancements, array $depart = []): void
+    {
+        foreach ($lancements as $joueur => $launch) {
+            $action = array_key_first($lancements) === $joueur ? '/api/session/create' : '/api/session/'.rawurlencode($groupe).'/join';
+            $this->post($action, ['sessionId' => $groupe, 'playerName' => $joueur, 'launchToken' => $launch], $joueur);
+            $this->assertResponseIsSuccessful();
+        }
+        $hote = array_key_first($lancements);
+        $this->post('/api/session/'.rawurlencode($groupe).'/start', $depart + ['playerName' => $hote, 'launchToken' => $lancements[$hote]], $hote);
+        $this->assertResponseIsSuccessful();
+    }
+
+    public function testSansPartieUneFoisParLancement(): void
+    {
+        $interactif = $this->interactif(self::schema());
+        $launch = $this->lancer($interactif);
+
+        $this->assertSame([10, 'nouvelle'], $this->voir($launch, ['lieu' => 'atelier']));
+        $this->assertSame([0, 'deja'], $this->voir($launch, ['lieu' => 'atelier']));
+        $this->assertSame([10, 'nouvelle'], $this->voir($launch, ['lieu' => 'grenier']), 'un autre élément compte');
+        $this->assertSame([10, 'nouvelle'], $this->voir($this->lancer($interactif), ['lieu' => 'atelier']), 'nouveau lancement');
+    }
+
+    public function testIdentifiantAbsentDeLaConfigurationNeRapporteRien(): void
+    {
+        $launch = $this->lancer($this->interactif(self::schema()));
+
+        foreach ([['lieu' => 'cave'], [], ['lieu' => ['atelier']], ['lieu' => str_repeat('a', 300)]] as $payload) {
+            $this->assertSame([0, 'inconnue'], $this->voir($launch, $payload));
+        }
+        $this->assertSame([10, 'nouvelle'], $this->voir($launch, ['lieu' => 'atelier']));
+    }
+
+    public function testUneFoisParPartieEtParJoueur(): void
+    {
+        $interactif = $this->interactif(self::schema());
+        $lancements = ['Léa' => $this->lancer($interactif), 'Tom' => $this->lancer($interactif, 'Tom')];
+        $groupe = 'Equipe '.$this->s;
+        $this->jouer($groupe, $lancements);
+        $vu = ['lieu' => 'atelier', 'groupe' => $groupe];
+
+        $this->assertSame([10, 'nouvelle'], $this->voir($lancements['Léa'], $vu));
+        $this->assertSame([0, 'deja'], $this->voir($lancements['Léa'], $vu));
+        $this->assertSame([10, 'nouvelle'], $this->voir($lancements['Tom'], $vu, 'Tom'), 'chaque joueur a ses découvertes');
+        $this->assertSame([0, 'deja'], $this->voir($this->lancer($interactif), $vu), 'page rouverte (autre lancement), même partie');
+
+        // Rejouer dans le même groupe : nouvelle partie, les découvertes rapportent à nouveau
+        $em = $this->em();
+        $cle = \App\Partie\Parties::cle(\App\Partie\Parties::id($groupe, $interactif->getId()->toRfc4122()));
+        $em->getConnection()->executeStatement("UPDATE partie SET donnees = jsonb_set(donnees::jsonb, '{status}', '\"finished\"') WHERE cle = ?", [$cle]);
+        $this->jouer($groupe, $lancements);
+        $this->assertSame([10, 'nouvelle'], $this->voir($lancements['Léa'], $vu));
+        $this->assertSame([0, 'deja'], $this->voir($lancements['Léa'], $vu));
+    }
+
+    /** Groupe inconnu, ou partie où le joueur n'est pas : le lancement fait la limite, quel que soit le nom envoyé. */
+    public function testGroupeOuLeJoueurNEstPasCompteParLancement(): void
+    {
+        $interactif = $this->interactif(self::schema());
+        $launch = $this->lancer($interactif);
+        $groupe = 'Autres '.$this->s;
+        $this->jouer($groupe, ['Tom' => $this->lancer($interactif, 'Tom')]);
+
+        $this->assertSame([10, 'nouvelle'], $this->voir($launch, ['lieu' => 'atelier', 'groupe' => $groupe]));
+        $this->assertSame([0, 'deja'], $this->voir($launch, ['lieu' => 'atelier', 'groupe' => 'Inexistant '.$this->s]));
+        $this->assertSame([0, 'deja'], $this->voir($launch, ['lieu' => 'atelier']));
+    }
+
+    /** Deux envois au même instant : la contrainte de la base n'en laisse passer qu'un, le second attend le premier. */
+    public function testDeuxEnvoisSimultanesUnSeulCompte(): void
+    {
+        $interactif = $this->interactif(self::schema());
+        $launch = $this->lancer($interactif);
+        $token = $this->em()->getRepository(LaunchToken::class)->findOneBy(['token' => $launch]);
+        $visiteur = $token->getVisiteur()->getId()->toRfc4122();
+
+        // Autre connexion : elle a enregistré la découverte, sans avoir encore validé sa transaction
+        $autre = DriverManager::getConnection($this->em()->getConnection()->getParams());
+        $inserer = 'INSERT INTO decouverte (visiteur_id, portee, evenement, element, creee_le) VALUES (?, ?, ?, ?, now())';
+        $ligne = [$visiteur, 'lancement:'.$token->getId()->toRfc4122(), 'lieu.vu', 'atelier'];
+        $autre->beginTransaction();
+        $autre->executeStatement($inserer, $ligne);
+
+        $connexion = $this->em()->getConnection();
+        $connexion->executeStatement("SET lock_timeout = '300ms'");
+        $gains = 0;
+        $compter = fn () => static::getContainer()->get(Decouvertes::class)->compter($token, 'lieu.vu', self::DECLARATION['lieu.vu'], ['lieu' => 'atelier'], $visiteur,
+            function (bool $compte) use (&$gains): array { $gains += (int) $compte; return []; });
+        try {
+            $compter();
+            $this->fail('le second envoi doit attendre la fin du premier');
+        } catch (\Doctrine\DBAL\Exception\DriverException) {
+            $this->assertSame(0, $gains, 'rien n\'est rapporté pendant l\'attente');
+        }
+        $autre->commit();
+        $autre->close();
+        $connexion->executeStatement('SET lock_timeout = 0');
+
+        $this->assertSame(['decouverte' => 'deja'], $compter());
+        $this->assertSame(0, $gains);
+
+        // La clé de la table elle-même refuse le doublon
+        $this->expectException(\Doctrine\DBAL\Exception\UniqueConstraintViolationException::class);
+        $connexion->executeStatement($inserer, $ligne);
+    }
+
+    /** Un échec pendant l'enregistrement n'use pas la découverte : le nouvel essai compte. */
+    public function testEchecPuisNouvelEssai(): void
+    {
+        $launch = $this->lancer($this->interactif(self::schema()));
+        $token = $this->em()->getRepository(LaunchToken::class)->findOneBy(['token' => $launch]);
+        $visiteur = $token->getVisiteur()->getId()->toRfc4122();
+        $decouvertes = static::getContainer()->get(Decouvertes::class);
+        try {
+            $decouvertes->compter($token, 'lieu.vu', self::DECLARATION['lieu.vu'], ['lieu' => 'atelier'], $visiteur, static fn () => throw new \RuntimeException('coupure'));
+            $this->fail();
+        } catch (\RuntimeException) {
+        }
+
+        $this->assertSame([10, 'nouvelle'], $this->voir($launch, ['lieu' => 'atelier']));
+    }
+
+    public function testEvenementNonDeclareInchange(): void
+    {
+        $launch = $this->lancer($this->interactif(self::schema([])));
+
+        $this->assertSame([10, null], $this->voir($launch, ['lieu' => 'atelier']));
+        $this->assertSame([10, null], $this->voir($launch, ['lieu' => 'atelier']), 'sans déclaration, comme avant');
+    }
+
+    #[DataProvider('declarationsRefusees')]
+    public function testDeclarationRefusee(mixed $declaration, string $attendu): void
+    {
+        $schema = self::schema();
+        $schema['x-navinum']['decouvertes'] = $declaration;
+
+        $this->assertStringContainsString($attendu, implode("\n", ConfigSchema::erreursDuSchema($schema)));
+        $this->assertNull(Decouvertes::declaration($schema, 'lieu.vu'));
+    }
+
+    public static function declarationsRefusees(): iterable
+    {
+        yield 'pas un objet' => ['lieu.vu', 'un objet est attendu'];
+        yield 'liste' => [['lieu.vu'], 'un objet est attendu'];
+        yield 'joker' => [['lieu.*' => ['champ' => 'lieu', 'parmi' => '/lieux/*/id']], 'sans joker'];
+        yield 'champ absent' => [['lieu.vu' => ['parmi' => '/lieux/*/id']], 'lieu.vu.champ'];
+        yield 'chemin inconnu' => [['lieu.vu' => ['champ' => 'lieu', 'parmi' => '/salles/*/id']], 'lieu.vu.parmi'];
+        yield 'champ secret' => [['lieu.vu' => ['champ' => 'lieu', 'parmi' => '/lieux/*/code']], 'hors des champs secrets'];
+    }
+
+    public function testDeclarationAcceptee(): void
+    {
+        $this->assertSame([], ConfigSchema::erreursDuSchema(self::schema()));
+    }
+
+    /** Résultat (`scoreSession`) sans partie où joue le joueur : gardé au journal, même une règle fixe ne rapporte rien. */
+    public function testResultatSansPartieNeRapporteRien(): void
+    {
+        $interactif = $this->interactif(self::schema(), ['xp' => [['evenement' => 'jeu.fini', 'points' => '20']], 'scoreSession' => ['jeu.fini']]);
+        $launch = $this->lancer($interactif);
+        $finir = fn (array $payload) => $this->post("/api/launch/$launch/events", ['type' => 'jeu.fini', 'payload' => $payload])['gamification'];
+
+        foreach ([[], ['groupe' => 'Inexistant '.$this->s]] as $payload) {
+            $this->assertSame(['xp' => [], 'medailles' => [], 'totalXp' => 0], $finir($payload));
+        }
+
+        $groupe = 'Vraie '.$this->s;
+        $this->post('/api/session/create', ['sessionId' => $groupe, 'playerName' => 'Léa', 'launchToken' => $launch]);
+        $this->assertSame([], $finir(['groupe' => $groupe])['xp'], 'partie pas encore commencée');
+        $this->post('/api/session/'.rawurlencode($groupe).'/start', ['playerName' => 'Léa', 'launchToken' => $launch]);
+        $this->assertSame(20, $finir(['groupe' => $groupe])['totalXp']);
+        $this->assertSame(20, $finir(['groupe' => $groupe])['totalXp'], 'même résultat envoyé de nouveau : compté une fois');
+        $this->client->request('GET', '/api/session/'.rawurlencode($groupe).'?interactif='.$interactif->getId()->toRfc4122(), server: $this->enTetesJoueur($this->client, 'Léa'));
+        $this->assertStringNotContainsString('recus', (string) $this->client->getResponse()->getContent(), 'suivi interne au serveur');
+    }
+
+    /** Jeu qui déclare des éléments à trouver : une partie sans épreuve (entraînement) démarre, sans points de score. */
+    public function testPartieSansEpreuveDUnJeuAEpreuve(): void
+    {
+        $regles = ['xp' => [['evenement' => 'jeu.fini', 'points' => 'score * 10']], 'scoreSession' => ['jeu.fini']];
+        foreach ([[true, 0], [false, 10]] as [$avecEpreuve, $attendu]) {
+            $launch = $this->lancer($this->interactif(self::schema(avecEpreuve: $avecEpreuve), $regles));
+            $groupe = 'Entraînement '.$this->s.(int) $avecEpreuve;
+            $this->jouer($groupe, ['Léa' => $launch]);
+            $this->post('/api/session/'.rawurlencode($groupe).'/score', ['playerName' => 'Léa', 'score' => 1, 'launchToken' => $launch]);
+            $this->assertResponseIsSuccessful();
+            $gains = $this->post("/api/launch/$launch/events", ['type' => 'jeu.fini', 'payload' => ['groupe' => $groupe]])['gamification'];
+            $this->assertSame($attendu, array_sum(array_column($gains['xp'], 'points')));
+        }
+    }
+
+    public function testNettoyage(): void
+    {
+        $launch = $this->lancer($this->interactif(self::schema()));
+        $visiteur = $this->em()->getRepository(LaunchToken::class)->findOneBy(['token' => $launch])->getVisiteur()->getId();
+        $this->voir($launch, ['lieu' => 'atelier']);
+        $this->voir($launch, ['lieu' => 'grenier']);
+        $this->em()->getConnection()->executeStatement("UPDATE decouverte SET creee_le = creee_le - interval '40 days' WHERE visiteur_id = ? AND element = 'atelier'", [$visiteur->toRfc4122()]);
+
+        $this->assertGreaterThanOrEqual(1, static::getContainer()->get(Decouvertes::class)->nettoyer());
+        $restantes = $this->em()->getRepository(Decouverte::class)->findBy(['visiteur' => $this->em()->getReference(Visiteur::class, $visiteur)]);
+        $this->assertSame(['grenier'], array_map(static fn (Decouverte $d): string => $d->getElement(), $restantes));
+    }
+}

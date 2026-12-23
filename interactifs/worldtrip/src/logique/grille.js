@@ -58,3 +58,14 @@ export function obstaclesPres(obstacles, x, z, rayon) {
     }
     return resultat;
 }
+
+/**
+ * `obstacles` avec `o` en plus, testé partout, sans refaire la grille (#558) : un véhicule qui s'arrête et repart n'est
+ * qu'un obstacle de plus parmi des milliers.
+ */
+export function avecObstacle(obstacles, o) {
+    const liste = [...obstacles, o];
+    const g = obstacles.grille;
+    if (g) Object.defineProperty(liste, 'grille', { value: { ...g, partout: [...g.partout, o] }, enumerable: false });
+    return liste;
+}

@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Le_jeu_de_l%27oie._Jeux_des_filles_Jeux_des_gar%C3%A7ons._Paris_Mus%C3%A9es_20231013163121.jpg",
     "licence": "CC0"
   },
-  "version": "1.6.4",
+  "version": "1.7.0",
   "editeur": "Navinum",
   "description": "Quiz à choix multiples en groupe : un leader choisit le thème, tous les joueurs du groupe répondent aux mêmes questions et les scores s'affichent en temps réel.",
   "source_type": "html5",
@@ -36,7 +36,7 @@
       "joueurs": { "min": 1, "max": 50, "seul": true },
       "ui": {
         "onglets": [
-          { "id": "partie", "titre": "Partie", "champs": ["tempsParQuestion", "nbQuestions"] },
+          { "id": "partie", "titre": "Partie", "champs": ["tempsParQuestion", "toleranceReponse", "nbQuestions"] },
           { "id": "contenu", "titre": "Contenu", "champs": ["themes"] }
         ]
       }
@@ -52,6 +52,14 @@
         "minimum": 0,
         "maximum": 300,
         "default": 20
+      },
+      "toleranceReponse": {
+        "title": "Tolérance pour les réseaux lents (secondes)",
+        "description": "Temps laissé en plus à une réponse envoyée à temps pour arriver au serveur. Sans effet si les questions n'ont pas de limite de temps.",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 10,
+        "default": 3
       },
       "nbQuestions": {
         "title": "Nombre de questions par partie",
@@ -164,7 +172,8 @@
                       "epreuve": {
                         "partage": false,
                         "essais": 1,
-                        "nombre": "/nbQuestions"
+                        "nombre": "/nbQuestions",
+                        "limite": { "duree": "/tempsParQuestion", "tolerance": "/toleranceReponse" }
                       }
                     }
                   },

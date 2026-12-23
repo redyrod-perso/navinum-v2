@@ -9,9 +9,11 @@ Scripts lancés à la main par le développeur, jamais par le jeu ni par la CI.
   `marche.py`, `village.py`, `objets.py`, `compagnon.py` → `public/modeles/` (dans le build) ;
   `humains.py` (humains réalistes MakeHuman / MPFB, réglages `humains.json`, captures `mocap.py` et `mocap/cmu/`,
   #519 : installation et licences dans le README du jeu) → `ressources/modeles/` et `src/personnages.json` ;
-  `marseille.py` → `ressources/` (hors Git, ci-dessous), qui appelle les scripts des monuments faits à la main
+  `marseille.py` et `bordeaux.py` → `ressources/` (hors Git, ci-dessous) : deux lanceurs de `ville.py`, le
+  constructeur commun des grandes scènes (#551), qui appelle les scripts des monuments faits à la main
   (`monuments/<script>.py`, #490).
-- `ign/` : données de la grande scène « Marseille vers 1880 » (#486).
+- `ign/` : données des grandes scènes « Marseille vers 1880 » (#486) et, dans `ign/bordeaux/`, « Bordeaux vers 1880 »
+  (#548) ; ce qui change d'une ville à l'autre est décrit dans `ign/villes.py`.
 - `mesure/parcours.mjs` : parcours de mesure fixe du rendu (#520), rejoué avant et après chaque changement ; pilote un
   Chrome lancé à part (commandes en tête du fichier), écrit les mesures en JSON et des captures. Les mesures de
   référence (`mesure/reference.json`) sont vérifiées par `tests/qualite.test.js` (budgets des crans).
@@ -41,6 +43,9 @@ python3 outils/ign/extraire.py
 
 # 2. Modèles et terrains : 80 s environ (dont l'occlusion ambiante cuite par Cycles, #520), sans réseau
 blender -b -P outils/blender/marseille.py
+#    Plus vite, les deux versions en même temps, puis les terrains :
+#    blender -b -P outils/blender/marseille.py -- --detaille & blender -b -P outils/blender/marseille.py -- --allege & wait
+#    python3 outils/ign/terrain.py
 #   → ressources/modeles/marseille-q{1,2,3}.glb          détaillés
 #     ressources/modeles/marseille-q{1,2,3}-allege.glb   allégés (silhouettes au loin)
 #     ressources/terrains/marseille-q{1,2,3}.bin         relief et obstacles (outils/ign/terrain.py)
@@ -61,6 +66,7 @@ python3 outils/ign/retouches.py [--plan /tmp/plans-1880]
 
 # 3. Publication (depuis la racine du dépôt) : copie locale dans public/ressources/, manifestes mis à jour
 cd ../.. && bin/publier-ressources interactifs/worldtrip
+#    (refus si un fichier du manifeste manque dans ressources/ : récupérez-le, voir docs/projet/kit-developpeur.md)
 #    puis : montez la version du jeu, npm run build, commitez les deux navinum.json (jamais les fichiers)
 ```
 
@@ -85,8 +91,61 @@ fois sans rien changer ne crée aucun nouveau fichier. Après un changement de `
   disparaît ; résultat dans `rues` de l'extrait retouché, pour la mini-carte et les plaques de rue de #492) et
   `monuments` (#490 : bâtiments IGN de l'emprise retirés, `pieces` et `murs` devenus obstacles ; chaque monument est
   dessiné par `blender/monuments/<script>.py`, formes et textures partagées dans `blender/monuments/formes.py` ;
-  un monument « lointain », hors de la zone comme Notre-Dame-de-la-Garde, va dans `ressources/modeles/marseille-lointain.glb`). Chaque règle a sa
+  un monument « lointain », hors de la zone comme Notre-Dame-de-la-Garde, va dans `ressources/modeles/marseille-lointain.glb` ;
+  #553 : `reparti` range un monument étendu case par case, `pont` lui fait dessiner un pont de `ponts`, et
+  `blender/monuments/ordonnance.py` partage l'architecture classique : ordres, frontons, balustrades, croisées, toits à
+  la française, statues) ; #554 : `silhouette` range la version allégée du monument dans
+  `ressources/modeles/<ville>-lointain.glb`, que le jeu montre quand le vrai se perd dans la brume, et
+  `blender/monuments/gothique.py` partage l'architecture gothique : baies, roses, contreforts, pinacles, gâbles, flèches,
+  arcs-boutants). Chaque règle a sa
   `raison` et ses `sources`, citées dans `LICENCE-GRAPHISMES.md` ; `provisoire` marque un tracé à valider par le
   musée. Format complet en tête de `ign/retouches.py` ; vérifié par `tests/retouches-1880.test.js`. Après un
   changement : étapes 2 et 3 ci-dessus.
 - **Crédits** : « Source : IGN, BD TOPO, RGE ALTI, BD ORTHO, Licence Ouverte Etalab 2.0 » (`LICENCE-GRAPHISMES.md`).
+
+## Bordeaux vers 1880, et une ville de plus (#551)
+
+Même chaîne, avec le nom de la ville (sans nom : Marseille). Les scripts ne contiennent rien de propre à une ville : sa
+zone, son origine, son eau, ses façades et ses bateaux sont dans `ign/villes.py`, le reste dans ses fichiers.
+
+| Fichier versionné de `ign/bordeaux/` | Rôle |
+|---|---|
+| `quartiers.json` | écrit à la main : `contour` (ce qui est construit et où l'on marche), polygone et plan d'`eau` de chaque quartier |
+| `1880.json` | écrit à la main : retouches et `ponts` (format : `ign/retouches.py`) ; depuis #552, rives, cales, sols, arbres, rails et passerelle ; `rues` (#556) : noms de 1880, chacun avec les `sources` où il se lit, `nom` nul pour une voie laissée sans nom (#584), et voies `absentes` ; `abris` (#584) : tentes et baraques des quais |
+| `extrait.json` | extrait IGN (1,3 Mo) : bâtiments du contour et de 60 m autour, au décimètre, avec leur `annee` de construction quand les fichiers fonciers la donnent (utile pour ôter ce qui est postérieur à 1880) ; la Garonne en un seul polygone ; relief |
+| `voies.json` | rues nommées d'aujourd'hui (BD TOPO) dans le contour |
+| `marche.json`, `bateaux.json` | obstacles du mobilier des quais et bateaux posés (`amarres` : navires à quai, #552), écrits par `bordeaux.py` |
+
+```bash
+python3 outils/ign/extraire.py bordeaux            # rarement : 3 à 4 min, réseau (le relief accepte 5 requêtes par seconde)
+blender -b -P outils/blender/bordeaux.py -- --detaille & blender -b -P outils/blender/bordeaux.py -- --allege & wait   # 1 min
+python3 outils/ign/terrain.py bordeaux
+python3 outils/ign/carte.py bordeaux               # 2 s : mini-carte et plaques.json ; AVANT Blender si les rues ou les rails changent (poteaux)
+python3 outils/ign/retouches.py bordeaux --plan /tmp/plans-bordeaux   # bilan, plans avant / après
+node outils/mesure/parcours.mjs --scene bordeaux --angle gl --sortie /tmp/mesures/bordeaux
+```
+
+Ce que la chaîne sait faire de plus que pour Marseille, réglé par les données :
+
+- **Contour** : la ville est grande, on n'en garde qu'un contour. Les bâtiments dont le centre est dehors sont ôtés, le
+  sol s'arrête là, une bande invisible (plus basse que le sol : la caméra l'ignore) arrête le personnage.
+- **Fleuve** (`niveau_eau`, `berges`) : les altitudes sont comptées depuis l'eau (2,2 m NGF pour la Garonne dans le RGE
+  ALTI) et le haut du quai, 3 à 4 m au-dessus, est prolongé d'une case de relief au-dessus de l'eau ; sans cela, la grille de
+  10 m fait descendre le quai en pente. Le sol est coupé au droit du mur (`bord_de_quai()` de `ville.py`).
+- **Ponts** (`ponts` de `1880.json`) : axe, largeur, profil du tablier, nombre d'arches. Le relief est relevé sous le
+  tablier (on y marche, le jeu n'a rien à savoir), les parapets sont des obstacles, le bord des quais s'ouvre dessous.
+- **Reconstitution** (#552, tout dans `1880.json`, format en tête de `ign/retouches.py`) : `rives` (bord redessiné),
+  `cales` (rive en pente ; ailleurs, mur vertical), `remplacer` et `annee_min` (immeuble récent ramené à la hauteur de ses
+  voisins d'alors), `sols`, `arbres`, `rails`, pont `decor` (dessiné, hors du contour). Le lanceur de la ville dessine ce
+  qui n'est qu'à elle : `lancer(habiller, amarres)`, où `habiller(lots, obstacles, detail)` pose le mobilier et `amarres`
+  donne les navires à quai, dont les barques tirées au sort s'écartent.
+- **Haut de quai** (`combler()` de `terrain.py`, #552) : au bord, le relief de l'IGN mêle l'eau et la terre. Un point à terre
+  au niveau de l'eau est comblé (le sol manquait), un point du bord est relevé à la hauteur de l'intérieur.
+- **Couleur de l'eau** : `couleur_eau` de `ign/villes.py` dans les modèles, `couleurs.eau` et `eauPropre` du plan dans le jeu.
+- **Bateaux** : écart entre les barques, nombre de voiliers, zone de mouillage, cap le long de la rive.
+
+**Une ville de plus** : une entrée dans `ign/villes.py`, `quartiers.json` et `1880.json` à la main dans
+`ign/<ville>/`, un lanceur `blender/<ville>.py` (copie de `bordeaux.py`), `src/scenes/<ville>/plan.json` avec
+`"enPreparation": true` (la scène s'ouvre par `?scene=<ville>` sans être proposée dans l'admin) et une ligne dans
+`src/scenes/index.js`. Après toute retouche des scripts communs, reconstruisez **Marseille** : ses fichiers doivent
+rester identiques à l'octet près.

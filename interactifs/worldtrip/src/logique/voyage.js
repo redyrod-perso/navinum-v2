@@ -4,10 +4,12 @@
  * objets posés sur les emplacements nommés de la scène. Chaque élément devient un point d'intérêt (repère, « Autour de
  * moi », action) et un obstacle (le personnage ne le traverse pas ; un objet ramassé n'en est plus un). Une destination
  * suivie d'une autre a en plus son point de sortie (« Prendre le bateau »), qui n'est pas un obstacle. Une scène avec
- * un ferry-boat (#492, src/logique/ferry.js) a en plus ses deux passeurs (points « ferry », obstacles comme un PNJ).
+ * un ferry-boat (#492, src/logique/ferry.js) ou une ligne (#555, ligne.js) a en plus un passeur par quai ou par arrêt
+ * (points « ferry », obstacles comme un PNJ).
  */
-import { lireFerry, pointsDuFerry } from './ferry.js';
+import { lireVehicule, pointsDuFerry } from './ferry.js';
 import { lireMissions } from './missions.js';
+import { contenuDuNiveau, planDuNiveau } from './niveaux.js';
 
 /** Silhouette d'un PNJ au sol (m) et hauteur de son repère. */
 export const PNJ = { rayon: 0.3, haut: 1.75, repere: 2.4 };
@@ -36,6 +38,11 @@ export const FORMES = {
     registre: { libelle: 'Registre posé sur une caisse', rayon: 0.32, haut: 0.55, repere: 1.4 },
     poissons: { libelle: 'Caisse de poissons', rayon: 0.32, haut: 0.3, repere: 1.2 },
     cordage: { libelle: 'Rouleau de cordage', rayon: 0.35, haut: 0.3, repere: 1.2 },
+    billet: { libelle: 'Billet de tramway', rayon: 0.25, haut: 0.3, repere: 1.1 },
+    baril: { libelle: 'Baril de fruits secs', rayon: 0.28, haut: 0.55, repere: 1.4 },
+    plan: { libelle: 'Plan déroulé sur une caisse', rayon: 0.35, haut: 0.52, repere: 1.4 },
+    fagot: { libelle: 'Fagot de planches', rayon: 0.4, haut: 0.35, repere: 1.2 },
+    barrique: { libelle: 'Barrique', rayon: 0.36, haut: 0.95, repere: 1.8 },
 };
 
 /**
@@ -178,14 +185,17 @@ function lireObjet(o, scene) {
 }
 
 /**
- * Configuration (`config.destinations`) → voyage : [{ rang, index, scene, titre, accueil, points, missions }], dans
- * l'ordre. `index` : rang de la destination dans la configuration (pointeur de l'épreuve d'une mission, #392) ;
+ * Configuration (`config.destinations`) → voyage : [{ rang, index, scene, plan, titre, accueil, points, missions }], dans
+ * l'ordre. `scene` : le plan complet (3D, mémoire) ; `plan` : le même réduit au niveau joué (carte, lieux, monuments).
+ * `index` : rang de la destination dans la configuration (pointeur de l'épreuve d'une mission, #392) ;
  * `missions` : src/logique/missions.js. `catalogue`
  * : les scènes par identifiant (src/scenes/index.js). Une destination dont la scène est inconnue, un élément invalide
  * ou en trop sont ignorés et signalés ; sans aucune destination valable, la scène `parDefaut`, vide. Chaque destination
- * suivie d'une autre reçoit le point de sortie de sa scène (`plan.sortie`), et chacune les passeurs de son ferry-boat.
+ * suivie d'une autre reçoit le point de sortie de sa scène (`plan.sortie`), et chacune les passeurs de son ferry-boat ou les
+ * cochers de sa ligne. `niveau` : niveau de difficulté joué (niveaux.js, #573) : seuls ses personnages, objets,
+ * missions et arrêts sont là ; null : tout.
  */
-export function lireVoyage(config, catalogue, { parDefaut, signaler = () => {} } = {}) {
+export function lireVoyage(config, catalogue, { parDefaut, signaler = () => {}, niveau = null } = {}) {
     const voyage = [];
     const ids = new Set(); // identifiants des missions, uniques dans le voyage
     liste(objet(config).destinations).forEach((d0, i) => {
@@ -195,8 +205,9 @@ export function lireVoyage(config, catalogue, { parDefaut, signaler = () => {} }
         if (!scene) return signaler(`destination ${n} : scène « ${d.scene} » inconnue`);
         if (voyage.length >= LIMITES.destinations) return signaler(`destination ${n} : au plus ${LIMITES.destinations} destinations`);
         const ici = (message) => signaler(`destination ${n} : ${message}`);
-        const pnj = liste(d.pnj).map(objet);
-        const objets = liste(d.objets).map(objet);
+        const contenu = contenuDuNiveau(d, scene, niveau, (v) => emplacementDe(v, scene));
+        const pnj = contenu.pnj.map(objet);
+        const objets = contenu.objets.map(objet);
         if (pnj.length > LIMITES.pnj) ici(`au plus ${LIMITES.pnj} PNJ, les suivants sont ignorés`);
         if (objets.length > LIMITES.objets) ici(`au plus ${LIMITES.objets} objets, les suivants sont ignorés`);
         const points = pointsDeScene(scene, {
@@ -207,11 +218,13 @@ export function lireVoyage(config, catalogue, { parDefaut, signaler = () => {} }
             rang: voyage.length,
             index: i,
             scene,
+            plan: contenu.plan,
             titre: texte(d.titre, 80) || scene.titre,
             accueil: texte(d.accueil, 600),
             points,
             missions: lireMissions(d.missions, {
                 destination: i, points, ids, signaler: ici, emplacementDe: (v) => emplacementDe(v, scene),
+                garder: (m) => contenu.missions.includes(m),
             }),
         });
         return null;
@@ -219,9 +232,9 @@ export function lireVoyage(config, catalogue, { parDefaut, signaler = () => {} }
     if (!voyage.length) {
         signaler(`aucune destination valable : ${parDefaut}, vide`);
         const scene = catalogue[parDefaut];
-        voyage.push({ rang: 0, index: 0, scene, titre: scene.titre, accueil: '', points: [], missions: [] });
+        voyage.push({ rang: 0, index: 0, scene, plan: planDuNiveau(scene, niveau), titre: scene.titre, accueil: '', points: [], missions: [] });
     }
-    for (const d of voyage) d.points.push(...pointsDuFerry(lireFerry(d.scene)));
+    for (const d of voyage) d.points.push(...pointsDuFerry(lireVehicule(d.plan, { niveau })));
     for (const d of voyage.slice(0, -1)) {
         const { sortie } = d.scene;
         if (sortie) {

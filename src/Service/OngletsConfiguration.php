@@ -3,14 +3,16 @@
 namespace App\Service;
 
 use App\Partie\Bots;
+use App\Partie\Difficultes;
 use App\Partie\Places;
 
 /**
  * Onglets du formulaire de configuration de l'admin (#410), communs à tous les interactifs.
  *
  * - **Général** : réglages lus par le socle, construits par Navinum d'après les déclarations `x-navinum` du schéma
- *   (`joueurs` → `joueursMax`, `bot` → son champ, `vocal` → `vocal`), plus `modeBorne` et `bandeau` pour tous les
- *   jeux. Un jeu qui déclare encore l'un de ces champs garde sa déclaration (ses bornes l'emportent).
+ *   (`joueurs` → `joueursMax`, `bot` → son champ, `difficultes` → ses deux champs, #570, `vocal` → `vocal`), plus
+ *   `modeBorne` et `bandeau` pour tous les jeux. Un jeu qui déclare encore l'un de ces champs garde sa déclaration
+ *   (ses bornes l'emportent).
  * - **Onglets du jeu** : `x-navinum.ui.onglets` (`[{ "id", "titre", "champs": [...] }]`), des champs de premier
  *   niveau entiers ; sans déclaration, un seul onglet « Jeu ».
  * - **Configuration complète** : le JSON entier (géré par la page, pas d'entrée ici).
@@ -55,6 +57,15 @@ final class OngletsConfiguration
             $socle[$bot['champ']] = ['title' => 'Niveau du bot', 'description' => 'Bot qui joue avec un joueur seul (il ne connaît aucune réponse et n’est jamais crédité).',
                 'type' => 'string', 'enum' => $bot['niveaux'], 'default' => $bot['defaut']];
         }
+        if (null !== ($difficultes = Difficultes::declaration($schema))) {
+            $ids = array_column($difficultes['niveaux'], 'id');
+            $noms = array_column($difficultes['niveaux'], 'nom');
+            // Liste à valeurs uniques prises dans un `enum` : json-editor l'affiche en cases à cocher
+            $socle[$difficultes['champs']['proposes']] = ['title' => 'Niveaux de difficulté proposés', 'description' => 'Niveaux que le joueur peut choisir (au moins un). Avec un seul niveau, il n’a pas de choix à faire.',
+                'type' => 'array', 'items' => ['type' => 'string', 'enum' => $ids, 'options' => ['enum_titles' => $noms]], 'uniqueItems' => true, 'minItems' => 1, 'default' => $ids];
+            $socle[$difficultes['champs']['defaut']] = ['title' => 'Niveau par défaut', 'description' => 'Niveau choisi d’avance, parmi les niveaux proposés.',
+                'type' => 'string', 'enum' => $ids, 'options' => ['enum_titles' => $noms], 'default' => $difficultes['defaut']];
+        }
         $vocal = $schema['x-navinum']['vocal'] ?? null;
         if (true === $vocal || \is_array($vocal)) {
             $socle['vocal'] = ['title' => 'Messages vocaux', 'description' => 'Les joueurs d’une même partie peuvent s’envoyer de courts messages vocaux (jamais en mode borne).',
@@ -83,15 +94,25 @@ final class OngletsConfiguration
     }
 
     /**
+     * Le schéma qui dit quels champs sont connus (`ConfigSchema::champsInconnus()`, #483, #567) : les réglages communs
+     * le sont toujours. Un schéma sans `properties` accepte tout : ne pas le fermer en les lui ajoutant.
+     */
+    public static function schemaDesChamps(array $schema): array
+    {
+        return \is_array($schema['properties'] ?? null) ? self::schemaComplet($schema) : $schema;
+    }
+
+    /**
      * La base des valeurs reprises (configuration de l'interactif, ou défauts du manifeste) complétée par les défauts
-     * des réglages communs que le jeu ne déclare pas : une valeur restée au défaut n'est jamais enregistrée.
+     * des réglages communs que le jeu ne déclare pas : une valeur restée au défaut n'est jamais enregistrée. Sans les
+     * anciens réglages que le schéma ne connaît plus (#567) : une étape n'a pas à corriger ceux de l'interactif.
      */
     public static function base(array $schema, array $base): array
     {
         $ajoutes = array_diff_key(self::reglagesCommuns($schema), \is_array($schema['properties'] ?? null) ? $schema['properties'] : []);
         $defauts = ConfigSchema::defaults(['type' => 'object', 'properties' => $ajoutes]);
 
-        return ConfigSchema::merge(\is_array($defauts) ? $defauts : [], $base);
+        return ConfigSchema::sansChampsInconnus(self::schemaDesChamps($schema), ConfigSchema::merge(\is_array($defauts) ? $defauts : [], $base));
     }
 
     /**
@@ -246,12 +267,14 @@ final class OngletsConfiguration
 
     /**
      * Messages d'erreur de la configuration, rangés par onglet (#410) : celui du champ de premier niveau en cause,
-     * sinon `complet`. Un champ lu par une épreuve d'un autre onglet (`nombre`, `mode`, `duree`, `tirage.lots`) le
-     * dit, avec l'onglet de ce champ.
+     * sinon `complet`. Un champ que le schéma ne connaît pas est une erreur (#567). Un champ lu par une épreuve d'un
+     * autre onglet (`nombre`, `mode`, `duree`, `tirage.lots`) le dit, avec l'onglet de ce champ.
+     *
+     * @param array $base valeurs reprises pour les réglages absents de `$config` ({@see base()})
      *
      * @return array<string, list<string>>
      */
-    public static function erreursParOnglet(array $schema, array $config): array
+    public static function erreursParOnglet(array $schema, array $config, array $base = []): array
     {
         $complet = self::schemaComplet($schema);
         $onglets = self::onglets($schema);
@@ -268,8 +291,35 @@ final class OngletsConfiguration
             }
             $parOnglet[$onglet][] = $message;
         }
+        foreach (ConfigSchema::champsInconnusLisibles(self::schemaDesChamps($schema), $config) as ['champ' => $champ, 'message' => $message]) {
+            $onglet = self::ongletDuChamp($onglets, $champ) ?? 'complet';
+            if (!\in_array($message, $parOnglet[$onglet] ?? [], true)) { // déjà dit par `additionalProperties: false`
+                $parOnglet[$onglet][] = $message;
+            }
+        }
+        if ([] !== ($liees = self::erreursDesReglagesCommuns($schema, ConfigSchema::merge($base, $config)))) {
+            $parOnglet[self::GENERAL] = [...$parOnglet[self::GENERAL] ?? [], ...$liees];
+        }
 
         return $parOnglet;
+    }
+
+    /**
+     * Règles entre réglages communs qu'un JSON Schema ne sait pas dire : le niveau par défaut est un des niveaux de
+     * difficulté proposés (#570). Même contrôle dans l'admin et au chargement d'un jeu de données.
+     *
+     * @param array $config configuration effective (valeurs reprises comprises)
+     *
+     * @return list<string> messages lisibles, le champ nommé par son titre
+     */
+    public static function erreursDesReglagesCommuns(array $schema, array $config): array
+    {
+        $difficultes = Difficultes::declaration($schema);
+        if (null === $difficultes || !Difficultes::defautNonPropose($config, $difficultes)) {
+            return [];
+        }
+
+        return [\sprintf('« %s » : choisissez un des niveaux proposés.', ConfigSchema::titreDuChamp(self::schemaComplet($schema), $difficultes['champs']['defaut']))];
     }
 
     /**

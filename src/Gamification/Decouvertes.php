@@ -1,0 +1,180 @@
+<?php
+
+namespace App\Gamification;
+
+use App\Entity\LaunchToken;
+use App\Partie\Parties;
+use App\Service\ConfigSchema;
+use Doctrine\DBAL\Connection;
+
+/**
+ * Découvertes (#587) : un événement qui dit « le joueur a découvert tel élément » (un élément vu, une zone parcourue)
+ * rapporte ses points **une fois par partie** et par élément. L'interactif les déclare à la racine de son `configSchema`,
+ * `x-navinum.decouvertes` (exemple en tête de la classe) :
+ *
+ * - clé : type exact de l'événement ;
+ * - `champ` : champ du payload qui porte l'identifiant de l'élément découvert ;
+ * - `parmi` : où sont les identifiants permis dans la configuration du lancement (pointeur JSON, `*` = chaque élément
+ *   d'une liste). Jamais un champ secret.
+ *
+ * Portée : la partie commencée du `groupe` nommé par l'événement, si le visiteur crédité y joue (reconnu par le serveur,
+ * jamais par le nom annoncé) ; sinon le lancement. Rejouer (nouvelle partie, même dans le même groupe) compte à nouveau.
+ *
+ * Une découverte déjà comptée, ou dont l'identifiant n'est pas dans la configuration, est gardée au journal sans rien
+ * rapporter. La réponse à l'interactif porte `decouverte` : `nouvelle`, `deja` ou `inconnue`.
+ */
+final class Decouvertes
+{
+    // "x-navinum": { "decouvertes": {
+    //     "element.vu":     { "champ": "element", "parmi": "/elements/*/id" },
+    //     "zone.parcourue": { "champ": "zone", "parmi": "/zones/*/id" }
+    // } }
+
+    /** Au-delà, la partie (2 jours sans activité) et le lancement (12 heures) n'existent plus. */
+    public const CONSERVATION = '-30 days';
+
+    /** Longueur maximale d'un identifiant d'élément (colonne `decouverte.element`). */
+    public const ELEMENT_MAX = 255;
+
+    public function __construct(
+        private readonly Connection $connexion,
+        private readonly Parties $parties,
+    ) {
+    }
+
+    /**
+     * Déclaration de l'événement `$type`, ou null si ce n'est pas une découverte.
+     *
+     * @return array{champ: string, parmi: string}|null
+     */
+    public static function declaration(?array $schema, string $type): ?array
+    {
+        $declaration = $schema['x-navinum']['decouvertes'][$type] ?? null;
+
+        return \is_array($declaration) && [] === self::erreurs($schema) ? $declaration : null;
+    }
+
+    /**
+     * Erreurs de la déclaration `x-navinum.decouvertes` (import du manifeste, champ « Configuration » de l'admin).
+     *
+     * @return list<string>
+     */
+    public static function erreurs(array $schema): array
+    {
+        if (!\array_key_exists('decouvertes', \is_array($schema['x-navinum'] ?? null) ? $schema['x-navinum'] : [])) {
+            return [];
+        }
+        $ou = 'x-navinum.decouvertes';
+        $declarations = $schema['x-navinum']['decouvertes'];
+        if (!\is_array($declarations) || ([] !== $declarations && array_is_list($declarations))) {
+            return ["$ou : un objet est attendu ({ \"<événement>\": { \"champ\": \"…\", \"parmi\": \"/…/*/id\" } })."];
+        }
+        $erreurs = [];
+        foreach ($declarations as $type => $declaration) {
+            if (!preg_match('/^[a-z0-9_.-]{1,64}$/i', (string) $type)) {
+                $erreurs[] = "$ou : type d'événement « $type » refusé (lettres, chiffres, « . _ - », 64 au plus, sans joker).";
+                continue;
+            }
+            if (!\is_string($declaration['champ'] ?? null) || '' === $declaration['champ']) {
+                $erreurs[] = "$ou.$type.champ : nom du champ de l'événement qui porte l'identifiant attendu.";
+            }
+            $parmi = $declaration['parmi'] ?? null;
+            if (!\is_string($parmi) || !self::cheminPublic($schema, $parmi)) {
+                $erreurs[] = "$ou.$type.parmi : chemin d'identifiants de la configuration attendu (ex. « /elements/*/id »), hors des champs secrets.";
+            }
+        }
+
+        return $erreurs;
+    }
+
+    /**
+     * Traite une découverte : `$traiter` est appelé avec `true` si elle compte (première fois pour cette partie ou ce
+     * lancement), `false` sinon. L'enregistrement et les gains sont dans la même transaction : deux envois simultanés
+     * n'en comptent qu'un (le second attend le premier), et un échec n'enregistre rien.
+     *
+     * @param array{champ: string, parmi: string}      $declaration
+     * @param string|null                              $visiteur visiteur crédité, null si personne ne l'est
+     * @param callable(bool): array<string, mixed>     $traiter  enregistre l'événement et rend la réponse à l'interactif
+     *
+     * @return array<string, mixed>
+     */
+    public function compter(LaunchToken $token, string $type, array $declaration, array $payload, ?string $visiteur, callable $traiter): array
+    {
+        $element = $payload[$declaration['champ']] ?? null;
+        $element = \is_string($element) || \is_int($element) ? (string) $element : '';
+        if ('' === $element || mb_strlen($element) > self::ELEMENT_MAX || !\in_array($element, self::identifiants($token->getConfig(), $declaration['parmi']), true)) {
+            return $traiter(false) + ['decouverte' => 'inconnue'];
+        }
+        if (null === $visiteur) {
+            return $traiter(true); // personne à créditer : rien à retenir
+        }
+
+        return $this->connexion->transactional(function () use ($token, $type, $element, $payload, $visiteur, $traiter): array {
+            $nouvelle = 1 === (int) $this->connexion->executeStatement(
+                'INSERT INTO decouverte (visiteur_id, portee, evenement, element, creee_le) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING',
+                [$visiteur, $this->portee($token, $payload, $visiteur), $type, $element, (new \DateTimeImmutable())->format('Y-m-d H:i:s')],
+            );
+
+            return $traiter($nouvelle) + ['decouverte' => $nouvelle ? 'nouvelle' : 'deja'];
+        });
+    }
+
+    /** Supprime les découvertes des parties et lancements disparus depuis longtemps ; rend leur nombre. */
+    public function nettoyer(): int
+    {
+        return (int) $this->connexion->executeStatement('DELETE FROM decouverte WHERE creee_le < ?', [(new \DateTimeImmutable(self::CONSERVATION))->format('Y-m-d H:i:s')]);
+    }
+
+    private function portee(LaunchToken $token, array $payload, string $visiteur): string
+    {
+        $partie = SessionScoreVerifier::partie($token, $payload);
+        $session = null !== $partie ? $this->parties->get($partie) : null;
+        // Début de la partie : distingue deux parties successives du même groupe
+        if (\is_int($session['debut'] ?? null) && \in_array($visiteur, array_column($session['players'] ?? [], 'visiteur'), true)) {
+            return 'partie:'.Parties::cle($partie).':'.$session['debut'];
+        }
+
+        return 'lancement:'.$token->getId()->toRfc4122();
+    }
+
+    /** @return list<string> identifiants de la configuration désignés par `$chemin` (`*` : chaque élément d'une liste) */
+    private static function identifiants(array $config, string $chemin): array
+    {
+        $valeurs = [$config];
+        foreach (self::segments($chemin) as $segment) {
+            $suite = [];
+            foreach ($valeurs as $valeur) {
+                if ('*' === $segment && \is_array($valeur)) {
+                    array_push($suite, ...array_values($valeur));
+                } elseif (\is_array($valeur) && \array_key_exists($segment, $valeur)) {
+                    $suite[] = $valeur[$segment];
+                }
+            }
+            $valeurs = $suite;
+        }
+
+        return array_values(array_map('strval', array_filter($valeurs, static fn (mixed $v): bool => \is_string($v) || \is_int($v))));
+    }
+
+    /** Le chemin existe-t-il dans le schéma, sans passer par un champ secret ? */
+    private static function cheminPublic(array $schema, string $chemin): bool
+    {
+        if (!str_starts_with($chemin, '/')) {
+            return false;
+        }
+        foreach (self::segments($chemin) as $segment) {
+            $schema = '*' === $segment ? ($schema['items'] ?? null) : ($schema['properties'][$segment] ?? null);
+            if (!\is_array($schema) || ConfigSchema::estSecret($schema)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** @return list<string> */
+    private static function segments(string $chemin): array
+    {
+        return array_map(static fn (string $s): string => str_replace(['~1', '~0'], ['/', '~'], $s), \array_slice(explode('/', $chemin), 1));
+    }
+}

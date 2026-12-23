@@ -80,7 +80,8 @@
   - **Production** : `docker-compose.prod.yml` la dérive d'`INTERACTIFS_DOMAINE` (`https://<domaine>/ressources`) ;
     pour un autre hôte (stockage objet, serveur local d'un musée), `RESSOURCES_URL_PROD` dans `.env.prod.local`.
     Servi par Navinum, `public/ressources/` du serveur n'est pas dans Git : à recopier par `bin/publier-ressources
-    <jeu> --cible <dossier>` lors d'un déploiement qui change une ressource (le manifeste importé l'exige).
+    <jeu> --cible <dossier>` lors d'un déploiement qui change une ressource (le manifeste importé l'exige). Le script
+    refuse de publier si un fichier du manifeste manque sur le poste (#568, voir `docs/projet/kit-developpeur.md`).
   - **Stockage objet R2 (API S3)** : `bin/publier-ressources <jeu> --cible r2` envoie par l'outil `aws` (`aws s3 cp`,
     `Cache-Control: public, max-age=31536000, immutable`, type MIME selon l'extension). Réglages dans
     l'environnement du poste qui publie, jamais dans le dépôt : `R2_ENDPOINT`, `R2_BUCKET`, `AWS_ACCESS_KEY_ID`,
@@ -361,14 +362,19 @@ monté depuis l'hôte ; réglé dans le `Caddyfile`, en local comme en prod). Ri
 et de l'admin, fichiers statiques (`/build`, `/theme`, `/assets`, `/medias`), hub Mercure, sous-domaine des interactifs.
 
 ```json
-{"level":"info","ts":1797901914.24,"logger":"http.log.access.journalApi","msg":"handled request","request":{"proto":"HTTP/1.1","method":"POST","host":"…","uri":"/api/session/code/…/join"},"bytes_read":33,"duration":0.0039,"size":72,"status":401}
+{"level":"info","ts":1797901914.24,"logger":"http.log.access.journalApi","msg":"handled request","request":{"proto":"HTTP/1.1","method":"POST","host":"…","uri":"/api/session/code/…/join"},"bytes_read":33,"duration":0.0039,"size":72,"status":401,"connexion":"…"}
 ```
 
 Champs : `ts` (horodatage Unix, UTC), méthode, hôte, chemin, `status`, `duration` (secondes), `bytes_read` et `size`
-(tailles du corps reçu et envoyé). `level` vaut `error` pour une réponse 5xx.
+(tailles du corps reçu et envoyé). `level` vaut `error` pour une réponse 5xx. `connexion` (#565) : valeur de
+l'en-tête `X-Navinum-Connexion`, identifiant technique aléatoire de la connexion temps réel, sans donnée personnelle ;
+c'est celui du journal `temps_reel` et de la chronologie, il relie donc un appel à ce qu'a vécu l'appareil. L'en-tête
+venant du client, il n'est écrit que s'il a la forme attendue (`[A-Za-z0-9_-]{6,40}`, comme dans `JournalTempsReel`) :
+absent, trop long ou avec un autre caractère (espace, guillemet, retour à la ligne), la ligne n'a pas de champ
+`connexion`. Une ligne du journal ne peut donc être ni gonflée ni falsifiée par cet en-tête.
 
-**Aucune donnée personnelle ni secret** : les en-têtes de la requête (`Authorization`, `Cookie`, `X-Forwarded-For`,
-`X-Navinum-Connexion`…) et de la réponse (`Set-Cookie`) sont supprimés, de même que l'adresse IP, le port,
+**Aucune donnée personnelle ni secret** : tous les autres en-têtes de la requête (`Authorization`, `Cookie`,
+`X-Forwarded-For`…) et ceux de la réponse (`Set-Cookie`) sont supprimés, de même que l'adresse IP, le port,
 l'utilisateur et le TLS ; les corps ne sont jamais journalisés. Dans le chemin, les paramètres (`?…`) sont retirés,
 et deux valeurs sont remplacées par `…` : le jeton de lancement (`/api/launch/…`, toute suite de 32 caractères
 hexadécimaux ou plus) et le code d'un groupe privé (`/api/session/code/…/join`). Restent les identifiants
@@ -385,16 +391,18 @@ Lecture :
 docker exec navinum_app tail -n 200 /app/var/log/acces-api.log                          # dernières requêtes
 docker exec navinum_app grep -F '"uri":"/api/session/' /app/var/log/acces-api.log | tail  # un chemin
 docker exec navinum_app grep -F '"level":"error"' /app/var/log/acces-api.log | tail       # réponses 5xx
+docker exec navinum_app grep -F '"connexion":"<id>"' /app/var/log/acces-api.log           # les appels d'une connexion
 ```
 
 Le fichier est en 0640 (propriétaire de FrankenPHP : root en prod) : sur l'hôte, `sudo tail var/log/acces-api.log`.
-Pour une partie, rapprocher l'heure (`ts`) des lignes de `app:temps-reel:chronologie` ci-dessus.
+Pour une partie, prendre la connexion d'un joueur dans `app:temps-reel:chronologie` (ci-dessus) et chercher ses appels.
 
 **Contrôle** : `bin/check-journal-api.sh [site] [--conteneur <nom> | --fichier <chemin>]` (par défaut le local)
-envoie une requête `/api` munie d'`Authorization`, de `Cookie` et de paramètres, un `POST` avec corps sur le code
-d'un groupe privé, un jeton de lancement et un fichier statique, puis vérifie que les trois requêtes `/api` sont
-journalisées (les deux dernières masquées) et qu'aucun en-tête, IP, paramètre, corps, jeton, code ni fichier statique
-n'est dans les lignes de l'essai. `bin/deployer`
+envoie une requête `/api` munie d'`Authorization`, de `Cookie`, de `X-Navinum-Connexion` et de paramètres, deux autres
+avec un `X-Navinum-Connexion` anormal (trop long, guillemets et espaces), un `POST` avec corps sur le code d'un groupe
+privé, un jeton de lancement et un fichier statique. Il vérifie que les requêtes `/api` sont journalisées (code et
+jeton masqués), que `connexion` est là pour la première et absent pour les valeurs anormales, et qu'aucun autre
+en-tête, IP, paramètre, corps, jeton, code ni fichier statique n'est dans les lignes de l'essai. `bin/deployer`
 le lance à chaque déploiement (étape Vérifications).
 
 ### Incidents des interactifs (#546)
@@ -406,7 +414,8 @@ JSON `incident` par incident groupé : `module` (`api`, `temps-reel` ou celui du
 `derniere` (UTC), `statut`, `route` et `methode` de l'appel en cause, `detail` (message court masqué), `interactif`,
 `versionInteractif`, `versionLibrairie`, `appareil` (type, système, navigateur), `visiteur` (empreinte, pas
 l'identifiant) et `connexion` (le même identifiant que dans le journal `temps_reel`). Une ligne `incidents.perdus`
-compte ce que le navigateur n'a pas pu garder et les incidents mal formés. Ni IP, ni jeton, ni pseudo.
+compte ce que le navigateur n'a pas pu garder et les incidents mal formés. Ni IP, ni jeton, ni pseudo. **À lire dans
+l'admin** : Santé › « Incidents des interactifs » (#564, `docs/projet/admin.md`) ; en ligne de commande :
 
 ```bash
 f=var/log/incidents-$(date +%F).log

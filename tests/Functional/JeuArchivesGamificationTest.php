@@ -149,6 +149,10 @@ class JeuArchivesGamificationTest extends WebTestCase
         $bob = $this->fin('Bob');
         $this->assertSame([5 * 20 + 4 * 10, 80, 30, 20], self::points($bob));
         $this->assertSame(['Gardiens des archives', 'Sans un indice', 'Contre la montre', 'Main dans la main'], self::medailles($bob));
+
+        // #577 : le même résultat envoyé de nouveau rend la réponse du premier envoi, sans rien compter de plus
+        $this->assertSame($alice, $this->fin('Alice'));
+        $this->assertSame($bob, $this->fin('Bob'));
     }
 
     /** Un indice demandé et le temps écoulé : moins d'XP, aucune médaille d'équipe ; le seuil de coopération se règle. */
@@ -171,6 +175,47 @@ class JeuArchivesGamificationTest extends WebTestCase
         $alice = $this->fin('Alice');
         $this->assertSame([max(0, 2 * 20 + 1 * 10 - 1 * 5)], self::points($alice), 'ni victoire, ni bonus');
         $this->assertSame([], self::medailles($alice), 'aucune coopération vérifiable');
+    }
+
+    /** Ce que le jeu envoie pour un objet examiné ou une salle explorée (`donneesDecouverte`). @return list<int> */
+    private function decouvrir(string $joueur, string $type, array $payload): array
+    {
+        $this->client->jsonRequest('POST', "/api/launch/{$this->lancements[$joueur]}/events", ['type' => $type, 'payload' => $payload], $this->enTetesJoueur($this->client, $joueur));
+        $this->assertResponseIsSuccessful();
+
+        return self::points(json_decode((string) $this->client->getResponse()->getContent(), true)['gamification']);
+    }
+
+    /** #587, à plusieurs : objets et salles rapportent une fois par partie à chacun ; rejouer les rapporte à nouveau. */
+    public function testDecouvertesAPlusieursUneFoisParPartie(): void
+    {
+        $globe = ['groupe' => $this->groupe, 'objet' => 'globe', 'nombre' => 1, 'total' => 5];
+        $vestibule = ['groupe' => $this->groupe, 'salle' => 'vestibule', 'objets' => 1, 'secondes' => 12];
+        foreach (['première partie', 'partie rejouée'] as $partie) {
+            $this->appel('create', 'Alice', ['sessionId' => $this->groupe]);
+            $this->appel('join', 'Bob');
+            $this->appel('start', 'Alice', ['variante' => 'salle-archives', 'epreuve' => '/enigmes']);
+            foreach (['Alice', 'Bob'] as $joueur) {
+                $this->assertSame([2], $this->decouvrir($joueur, 'objet.examine', $globe), "$partie, $joueur");
+                $this->assertSame([], $this->decouvrir($joueur, 'objet.examine', $globe), "$partie, $joueur : déjà examiné");
+                $this->assertSame([10], $this->decouvrir($joueur, 'salle.exploree', $vestibule), "$partie, $joueur");
+                $this->assertSame([], $this->decouvrir($joueur, 'salle.exploree', $vestibule), "$partie, $joueur : déjà explorée");
+            }
+            $this->assertSame([], $this->decouvrir('Alice', 'objet.examine', ['objet' => 'coffre'] + $globe), 'objet absent de la configuration');
+            $this->horloge->sleep(1501);
+            $this->appel('fin', 'Alice');
+        }
+    }
+
+    /** #587, seul et sans énigmes réglées (pas de partie) : une fois par lancement. */
+    public function testDecouvertesSeulUneFoisParLancement(): void
+    {
+        foreach (['pupitre', 'globe', 'vitrine', 'chronique', 'lunette'] as $i => $objet) {
+            $this->assertSame([2], $this->decouvrir('Alice', 'objet.examine', ['objet' => $objet, 'nombre' => $i + 1, 'total' => 5]));
+        }
+        $this->assertSame([10], $this->decouvrir('Alice', 'salle.exploree', ['salle' => 'observatoire', 'objets' => 2, 'secondes' => 30]));
+        $this->assertSame([], $this->decouvrir('Alice', 'objet.examine', ['objet' => 'globe', 'nombre' => 1, 'total' => 5]));
+        $this->assertSame([], $this->decouvrir('Alice', 'salle.exploree', ['salle' => 'observatoire', 'objets' => 2, 'secondes' => 3]));
     }
 
     public function testMedaillesDuManifesteCreeesAvecLeJeu(): void

@@ -197,7 +197,7 @@ final class ParcoursAdminController extends AbstractCrudController
                 // Secret laissé masqué dans le JSON d'un onglet ou d'un fichier importé : il garde sa valeur (#410)
                 $config = OngletsConfiguration::restaurerSecrets(OngletsConfiguration::schemaComplet($schema), $config, $pi->getEffectiveConfig());
                 // Le tout est validé, avec les réglages communs ; messages rangés par onglet, champs nommés par leur titre (#225)
-                $parOnglet = OngletsConfiguration::erreursParOnglet($schema, $config);
+                $parOnglet = OngletsConfiguration::erreursParOnglet($schema, $config, $base);
                 if ([] !== ($medias = $this->medias->erreurs($schema, $config, $pi->getInteractif()))) { // médiathèque (#148) ou image livrée (#183)
                     $parOnglet['complet'] = [...$parOnglet['complet'] ?? [], ...$medias];
                 }
@@ -216,13 +216,14 @@ final class ParcoursAdminController extends AbstractCrudController
             }
         }
 
-        $affichee = ConfigSchema::merge($base, $pi->getConfig() ?? []);
+        [$affichee, $anciens] = $this->sansAnciensReglages($isSchema ? $schema : null, ConfigSchema::merge($base, $pi->getConfig() ?? []));
 
         return $this->render('admin/parcours/config.html.twig', [
             'placement' => $pi,
             'titre_repli' => Portail::titreDepuis(null, $pi->getEffectiveConfig(), $schema ?? [], $pi->getInteractif()->getLibelle()), // titre vide
             'config' => $submitted ?? json_encode((object) $affichee, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES),
             'errors' => $errors,
+            'anciens' => null === $submitted ? $anciens : [],
             'export' => $this->generateUrl('admin_parcours_config_export', ['id' => $id, 'placement' => $placement]),
             'export_secrets' => $this->isFullAdmin(),
             ...$this->vueOnglets($request, $isSchema ? $schema : null, $pi->getInteractif(), $base, $parOnglet, $affichee),

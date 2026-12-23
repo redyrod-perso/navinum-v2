@@ -59,6 +59,8 @@ import { nomDuVerrou, prendreOnglet } from './Onglet.js';
  * @property {boolean} partage - Un élément trouvé l'est pour tout le groupe ; sinon chaque joueur joue chaque élément
  * @property {number|null} essais - Réponses permises par joueur et par élément visé (null : illimité)
  * @property {number|null} echeance - Fin du chrono, heure absolue du serveur (ms) : `api.horloge.restant(epreuve.echeance)`
+ * @property {number|null} limite - Temps par élément (secondes, #586, `x-navinum.epreuve.limite`), fixé au démarrage : la
+ *           durée à donner au minuteur du jeu ({@link Partie#commencerElement}) ; null sans limite
  * @property {ElementTrouve[]} resolus - Éléments trouvés par le groupe, dans l'ordre (épreuve partagée)
  * @property {number|null} fin - Fin de l'épreuve (ms), null pendant la partie
  * @property {('gagne'|'perdu'|'termine'|null)} resultat
@@ -143,6 +145,8 @@ import { nomDuVerrou, prendreOnglet } from './Onglet.js';
  * @property {Array<{pseudo: string, expire: number}>} invitations - Invitations nominatives en attente (#426) : pseudo
  *           de l'invité et fin de validité (horloge de l'appareil, en ms) ; chacune réserve une place
  * @property {Object} options - Options réglées par l'hôte dans le lobby ({@link Partie#regler}), `{}` sans réglage
+ * @property {{id: string, figee: boolean}|null} difficulte - Niveau de difficulté de la partie (#572) : `id` du niveau,
+ *           `figee` vrai quand il ne change plus ; null si le jeu ne déclare pas de niveaux (`x-navinum.difficultes`)
  * @property {boolean} exclu - Le joueur de cette page vient d'être exclu par l'hôte (étape `hors`)
  * @property {boolean} ailleurs - Le jeu est ouvert pour ce joueur dans un autre onglet de ce navigateur (#540, étape `hors`) :
  *           entrée refusée (`JEU_OUVERT_AILLEURS`), ou un autre onglet a pris la main ({@link Partie#jouerIci})
@@ -166,6 +170,8 @@ import { nomDuVerrou, prendreOnglet } from './Onglet.js';
  * @property {boolean} enchainement - La partie enchaîne ses épreuves (#467, `x-navinum.partie.enchainement`) : la fin
  *           d'une épreuve (`epreuve.fin`) ne termine pas la partie (étape `en_cours`) ; le leader lance la suivante
  *           ({@link Partie#epreuveSuivante}) ou termine la partie ({@link Partie#terminer})
+ * @property {boolean} reprise - Le joueur est revenu dans une partie déjà lancée (#566 : page rechargée, « Reprendre »,
+ *           code retapé) : reprendre où il en était, sans rejouer le départ. Vrai jusqu'à sa sortie de la partie
  * @property {EpreuveJouee[]} epreuves - Épreuves déjà jouées dans la partie (#467), de la plus ancienne à la plus
  *           récente, sans l'épreuve en cours ; `[]` sans enchaînement
  * @property {ElementPartage[]} partages - Informations réparties (#257) rendues publiques par leur détenteur
@@ -231,10 +237,10 @@ const ESSAIS_MODIFIER = 5;
 export const PARAM_INVITATION = 'nvgroupe';
 
 const ETAT_INITIAL = Object.freeze({
-    etape: 'hors', groupe: null, nomGroupe: null, code: null, prive: false, places: null, invitations: [], options: {}, exclu: false,
+    etape: 'hors', groupe: null, nomGroupe: null, code: null, prive: false, places: null, invitations: [], options: {}, difficulte: null, exclu: false,
     ailleurs: false, moi: null, joueurs: [], leader: false, joueursMax: null, joueursMin: 1, seul: false,
     variante: null, objectif: null, score: 0, gagnant: null, victoire: false, debut: null, presents: [], epreuve: null,
-    partages: [], enchainement: false, epreuves: [],
+    partages: [], enchainement: false, epreuves: [], reprise: false,
 });
 
 /**
@@ -252,6 +258,8 @@ const ETAT_INITIAL = Object.freeze({
  * - le premier joueur du groupe est leader (l'hôte) ; s'il part, le suivant le devient (serveur) ;
  * - dans le lobby, l'hôte règle le groupe ({@link Partie#regler} : nom d'un groupe privé, options) et peut exclure un
  *   joueur ({@link Partie#exclure}) ; `places` dit combien de joueurs peuvent encore arriver ;
+ * - si le jeu déclare des niveaux de difficulté (#572), l'hôte choisit celui de la partie, dans le lobby ou après le
+ *   départ, tant qu'il n'est pas figé ({@link Partie#regler}, {@link Partie#figerDifficulte}, `etat.difficulte`) ;
  * - le leader démarre, avec une variante libre (thème, scène…) ; tous les joueurs passent à `en_cours` en même temps
  *   (canal privé Mercure, voir {@link TempsReel}) ; `debut` est l'heure absolue du démarrage côté serveur ;
  * - `presents` : joueurs connectés en ce moment (présence), sans ceux qui ont quitté leur page (`parti`, #357) : un
@@ -416,7 +424,7 @@ export class Partie {
     etat() {
         const e = this.courant.epreuve;
         const epreuve = e ? { ...e, resolus: e.resolus.map(t => ({ ...t })), requiert: { ...e.requiert }, verrouilles: [...e.verrouilles], lots: e.lots.map(l => ({ elements: [...l.elements], propositions: l.propositions ? [...l.propositions] : null })), passes: e.passes.map(t => ({ ...t })) } : null;
-        return { ...this.courant, epreuves: this.courant.epreuves.map(x => ({ ...x, scores: { ...x.scores } })), partages: this.courant.partages.map(p => ({ ...p })), joueurs: this.courant.joueurs.map(j => ({ ...j, ...(j.verrouilles ? { verrouilles: [...j.verrouilles] } : {}) })), presents: [...this.courant.presents], options: { ...this.courant.options }, epreuve };
+        return { ...this.courant, epreuves: this.courant.epreuves.map(x => ({ ...x, scores: { ...x.scores } })), partages: this.courant.partages.map(p => ({ ...p })), joueurs: this.courant.joueurs.map(j => ({ ...j, ...(j.verrouilles ? { verrouilles: [...j.verrouilles] } : {}) })), presents: [...this.courant.presents], options: { ...this.courant.options }, difficulte: this.courant.difficulte ? { ...this.courant.difficulte } : null, epreuve };
     }
 
     /**
@@ -720,25 +728,57 @@ export class Partie {
     }
 
     /**
-     * Hôte seulement, dans le lobby (#105) : renomme un groupe privé et/ou règle les options du groupe (difficulté,
-     * durée, thème… libres : objet JSON de 4 000 caractères au plus), publiées à tous les joueurs (`etat.options`).
+     * Hôte seulement, dans le lobby (#105) : renomme un groupe privé et/ou règle les options du groupe (durée,
+     * thème… libres : objet JSON de 4 000 caractères au plus), publiées à tous les joueurs (`etat.options`).
+     *
+     * Niveau de difficulté (#572, jeu qui déclare `x-navinum.difficultes`) : `difficulte` et `figer` règlent le niveau de
+     * la partie (`etat.difficulte`), **aussi une fois la partie démarrée**, tant qu'il n'est pas figé ; après le départ,
+     * ils s'envoient sans autre réglage. Le lancement de la première épreuve fige le niveau de lui-même.
      *
      * @param {Object} reglages
      * @param {string} [reglages.nomGroupe] - Nouveau nom (groupe privé ; celui d'un groupe public ne change pas)
      * @param {(Object|null)} [reglages.options] - Options du groupe (remplacent les précédentes ; null les efface)
+     * @param {string} [reglages.difficulte] - `id` d'un niveau proposé (`api.difficultes.proposes()`)
+     * @param {boolean} [reglages.figer] - true : le niveau ne change plus (sans effet s'il est déjà figé)
      * @returns {Promise<EtatPartie>}
-     * @throws {NavinumAPIError} `NON_LEADER`, `PARTIE_DEMARREE`, `VALIDATION`, `SESSION_INVALIDE`
+     * @throws {NavinumAPIError} `NON_LEADER`, `PARTIE_DEMARREE`, `VALIDATION`, `SESSION_INVALIDE` ; niveau :
+     *         `DIFFICULTE_INVALIDE` (non proposé, ou jeu sans niveaux), `DIFFICULTE_FIGEE`, `PARTIE_TERMINEE`
+     * @example
+     * await partie.regler({ difficulte: 'niveau-2' });               // chaque joueur le voit dans etat.difficulte
+     * await partie.regler({ difficulte: 'niveau-2', figer: true });  // choisi et fixé
      */
     async regler(reglages = {}) {
-        if (this.courant.etape !== 'lobby') throw erreurs.creer('PARTIE_DEMARREE');
-        if (!this.courant.leader) throw erreurs.creer('NON_LEADER');
-        const data = {
+        const groupe = {
             ...(typeof reglages.nomGroupe === 'string' ? { nom: reglages.nomGroupe } : {}),
             ...('options' in reglages ? { options: reglages.options } : {}),
         };
+        const niveau = {
+            ...(reglages.difficulte !== undefined ? { difficulte: reglages.difficulte } : {}),
+            ...(reglages.figer !== undefined ? { figer: reglages.figer } : {}),
+        };
+        if (this.courant.etape !== 'lobby') {
+            // Après le départ, seul le niveau de difficulté se règle encore (#572)
+            const niveauSeul = Object.keys(niveau).length > 0 && Object.keys(groupe).length === 0;
+            if (niveauSeul && this.courant.etape === 'terminee') throw erreurs.creer('PARTIE_TERMINEE');
+            if (!niveauSeul || this.courant.etape !== 'en_cours') throw erreurs.creer('PARTIE_DEMARREE');
+        }
+        if (!this.courant.leader) throw erreurs.creer('NON_LEADER');
+        const data = { ...groupe, ...niveau };
         const res = await this.api.sessions.reglages(this.courant.groupe, data, this.joueur());
         if (res && res.session) this.recevoir(res.session);
         return this.etat();
+    }
+
+    /**
+     * Hôte seulement (#572) : fige le niveau de difficulté de la partie, par exemple quand il clique « Entrer » ; plus
+     * personne ne le change ensuite. Raccourci de `regler({ figer: true })`, sans effet si le niveau est déjà figé. Inutile
+     * avant une épreuve vérifiée par le serveur : son lancement fige le niveau.
+     *
+     * @returns {Promise<EtatPartie>}
+     * @throws {NavinumAPIError} `NON_LEADER`, `DIFFICULTE_INVALIDE` (jeu sans niveaux), `PARTIE_TERMINEE`
+     */
+    async figerDifficulte() {
+        return this.regler({ figer: true });
     }
 
     /**
@@ -907,7 +947,7 @@ export class Partie {
             actif: !(vocal && vocal.actif === false),
             duree: vocal && Number.isInteger(vocal.duree) && vocal.duree > 0 ? vocal.duree : DUREE_VOCAL_DEFAUT,
         };
-        this.changer({ ...ETAT_INITIAL, etape: 'lobby', groupe: g, moi: nom, ...this.depuisSession(data.session, nom) });
+        this.changer({ ...ETAT_INITIAL, etape: 'lobby', groupe: g, moi: nom, reprise: data.session.status === 'playing', ...this.depuisSession(data.session, nom) });
         // Retour dans une partie déjà lancée (#276) : tout de suite en cours, sans attendre la relecture
         if (data.session.status && data.session.status !== 'lobby') this.recevoir(data.session);
         // Journal temps réel du navigateur (#425) : envoyé à cette partie tant qu'on y est
@@ -1146,14 +1186,32 @@ export class Partie {
      * `attente.prets < attente.requis`, la réponse est juste mais l'élément n'est pas encore trouvé (`revele: null`).
      * Null pour un élément ordinaire.
      *
+     * Temps limité par élément (#586, `x-navinum.epreuve.limite`) : `element` est obligatoire. Une réponse arrivée après le
+     * temps et la tolérance est refusée (`TEMPS_ECOULE`) et l'élément est réglé sans point, comme avec
+     * `verifier(null, { element })` ; ce que le verdict aurait révélé est dans `erreurs.decrire(err).details.revele`.
+     * Élément dont le serveur ne connaît pas le début (appel à {@link Partie#commencerElement} perdu ou encore en route) :
+     * la librairie le commence, puis renvoie la réponse.
+     *
      * @returns {Promise<{juste: boolean, deja: boolean, index: (number|null), revele: (Object|null), debloques: number[], attente: (AttenteEpreuve|null)}>}
      * @throws {NavinumAPIError} `PARTIE_TERMINEE` (temps écoulé), `VALIDATION` (élément hors partie), `VERROUILLE`
-     *         (élément visé encore verrouillé), `CONFLIT`…
+     *         (élément visé encore verrouillé), `TEMPS_ECOULE` (réponse trop tard pour cet élément), `CONFLIT`…
      */
     async verifier(reponse, options = {}) {
         if (this.courant.etape !== 'en_cours') throw erreurs.creer('PARTIE_TERMINEE');
         const data = { reponse: reponse ?? null, ...(Number.isInteger(options.element) ? { element: options.element } : {}) };
-        const res = await this.api.sessions.verifier(this.courant.groupe, data, this.joueur());
+        const envoyer = () => this.api.sessions.verifier(this.courant.groupe, data, this.joueur());
+        let res;
+        try {
+            res = await envoyer().catch(async (err) => {
+                if (!Number.isInteger(data.element) || !erreurs.est(err, 'ELEMENT_NON_COMMENCE')) throw err;
+                await this.commencerElement(data.element);
+                return envoyer();
+            });
+        } catch (err) {
+            // Réponse trop tardive (#586) : l'élément est réglé, l'état de la partie a avancé
+            if (erreurs.est(err, 'TEMPS_ECOULE') && err.body && err.body.session) this.recevoir(err.body.session);
+            throw err;
+        }
         if (res && res.session) this.recevoir(res.session);
         return { juste: Boolean(res && res.juste), deja: Boolean(res && res.deja), index: res ? res.index ?? null : null, revele: res ? res.revele ?? null : null, debloques: res && Array.isArray(res.debloques) ? res.debloques : [], attente: res && res.attente ? this.attente(res.attente) : null };
     }
@@ -1237,6 +1295,32 @@ export class Partie {
         const res = await this.api.sessions.passer(this.courant.groupe, { elements: rangs }, this.joueur());
         if (res && res.session) this.recevoir(res.session);
         return { passes: res && Array.isArray(res.passes) ? res.passes : [], revele: res && res.revele && typeof res.revele === 'object' ? res.revele : {} };
+    }
+
+    /**
+     * Épreuve : le joueur **commence** un élément (#566), à appeler au moment où le jeu le lui montre. Le serveur garde
+     * l'heure du premier appel, par joueur et par élément ; un nouvel appel la rend inchangée : après un rechargement
+     * ({@link Partie#reprendre}), un temps limité par élément reprend où il en était au lieu de repartir de zéro.
+     *
+     * Durée limite : déclarée dans le manifeste (`x-navinum.epreuve.limite`, #586), elle est dans `etat.epreuve.limite`
+     * (secondes) et vaut aussi pour le serveur, avec une tolérance pour les réseaux lents ; sans déclaration, elle reste
+     * l'affaire du jeu. Temps écoulé : `verifier(null, { element })`. `ecoule` est mesuré par le serveur : pas besoin
+     * d'horloge synchronisée.
+     *
+     * @param {number} element - Rang de l'élément
+     * @returns {Promise<{element: number, debut: number, ecoule: number}>} `debut` : heure du serveur (ms) ; `ecoule` :
+     *          temps passé depuis (ms)
+     * @throws {NavinumAPIError} `VALIDATION` (rang mal formé, élément hors partie), `VERROUILLE`, `PARTIE_TERMINEE`
+     * @example
+     * const { ecoule } = await partie.commencerElement(3);
+     * chrono.demarrer(Math.max(0, 1000 * partie.etat().epreuve.limite - ecoule));   // même après un rechargement
+     */
+    async commencerElement(element) {
+        if (!Number.isInteger(element)) throw erreurs.creer('VALIDATION', 'Élément à commencer : un rang est attendu.');
+        if (this.courant.etape !== 'en_cours') throw erreurs.creer('PARTIE_TERMINEE');
+        const res = await this.api.sessions.commencer(this.courant.groupe, { element }, this.joueur());
+        const debut = res && Number.isFinite(res.debut) ? res.debut : this.api.horloge.maintenant();
+        return { element, debut, ecoule: res && Number.isFinite(res.ecoule) ? Math.max(0, res.ecoule) : 0 };
     }
 
     /**
@@ -1947,14 +2031,21 @@ export class Partie {
                 .forEach(p => joueurs.push({ nom: p.name, score: p.score || 0, leader: Boolean(p.isLeader), moi: false, parti: p.parti === true, bot: false }));
         }
         joueurs.push(...Partie.botsDe(session, c.moi, c.joueurs));
+        const commun = { partages: Partie.partagesDe(session, c.partages), joueurs };
+        if (c.etape === 'en_cours') {
+            // Niveau de difficulté (#572), et hôte à jour : si l'hôte part avant de l'avoir figé, son relais le règle.
+            // Après la fin, le niveau joué reste affiché, même si le groupe ouvre une nouvelle partie
+            commun.difficulte = Partie.difficulteDe(session);
+            commun.leader = joueurs.some(j => j.moi && j.leader);
+        }
         const premier = c.objectif !== null ? joueurs.find(j => j.score >= c.objectif) : null;
         if (c.etape === 'en_cours' && premier && !premier.moi) {
             // Un autre joueur a atteint l'objectif : la partie se termine pour tout le groupe
-            this.changer({ ...c, partages: Partie.partagesDe(session, c.partages), joueurs, etape: 'terminee', gagnant: premier.nom, victoire: false });
+            this.changer({ ...c, ...commun, etape: 'terminee', gagnant: premier.nom, victoire: false });
         } else if (c.etape === 'terminee' && !c.gagnant && premier) {
-            this.changer({ ...c, partages: Partie.partagesDe(session, c.partages), joueurs, gagnant: premier.nom, victoire: premier.moi });
+            this.changer({ ...c, ...commun, gagnant: premier.nom, victoire: premier.moi });
         } else {
-            this.changer({ ...c, partages: Partie.partagesDe(session, c.partages), joueurs });
+            this.changer({ ...c, ...commun });
         }
     }
 
@@ -1971,7 +2062,7 @@ export class Partie {
             .sort((a, b) => a.a - b.a);
         const epreuve = {
             cle: e.cle, total: e.total, mode: e.mode, partage: e.partage !== false, essais: e.essais ?? null,
-            echeance: e.echeance ?? null, resolus, fin: e.fin ?? null, resultat: e.resultat ?? null,
+            echeance: e.echeance ?? null, limite: Number.isFinite(e.limite) ? e.limite : null, resolus, fin: e.fin ?? null, resultat: e.resultat ?? null,
             requiert: e.requiert && typeof e.requiert === 'object' ? { ...e.requiert } : {},
             verrouilles: [],
             indices: Partie.indicesEquipeDe(e),
@@ -2064,10 +2155,17 @@ export class Partie {
             code: session.code || this.courant.code,
             prive: session.prive === undefined ? this.courant.prive : Boolean(session.prive),
             options,
+            difficulte: Partie.difficulteDe(session),
             partages,
             enchainement: session.enchainement === true,
             epreuves: Partie.epreuvesDe(session),
         };
+    }
+
+    /** Niveau de difficulté d'un état reçu (#572), ou null (jeu sans niveaux). @private */
+    static difficulteDe(session) {
+        const d = session && session.difficulte;
+        return d && typeof d.id === 'string' ? { id: d.id, figee: d.figee === true } : null;
     }
 
     /** Épreuves déjà jouées d'un état reçu (#467), entrées mal formées ignorées ; `[]` sans enchaînement. @private */

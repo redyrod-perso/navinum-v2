@@ -23,6 +23,8 @@ export class Configuration {
         this.api = api;
         /** Manifeste lu par le dernier {@link Configuration#charger} (null avant). */
         this.manifest = null;
+        /** Configuration effective rendue par le dernier {@link Configuration#charger} (null avant). */
+        this.config = null;
     }
 
     /**
@@ -50,6 +52,7 @@ export class Configuration {
      */
     async charger(options = {}) {
         const resultat = await this.lire(options);
+        this.config = resultat.config;
         this.compterPresence(resultat);
         return resultat;
     }

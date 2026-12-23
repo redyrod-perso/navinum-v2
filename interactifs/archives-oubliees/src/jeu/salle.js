@@ -5,6 +5,7 @@ import { rendrePanneau } from '../ecrans/enigmes.js';
 import { ficheDe, mettreAJourProgression } from '../ecrans/salle.js';
 import { api, epreuve, etat } from '../etat.js';
 import { appliquerAttention } from '../interface/attention.js';
+import { donneesDecouverte } from '../monde/interactions.js';
 import { acces, phrasePorteFermee, phraseSalleExaminee } from '../monde/salles.js';
 
 /** Salle où mène une porte. */
@@ -106,11 +107,14 @@ export function examinerObjet() {
         etat.scene?.marquerExamine(fiche.id);
         mettreAJourProgression();
         const { nombre, total } = etat.suivi;
-        evenement('objet.examine', { objet: fiche.id, nombre, total });
+        const partie = etat.multi ? etat.partie?.etat() : null;
+        evenement('objet.examine', donneesDecouverte({ objet: fiche.id, nombre, total }, partie));
         if (salleExaminee() && !etat.sallesExplorees.has(etat.salle.id)) {
             etat.sallesExplorees.add(etat.salle.id);
             etat.salleTermineeAAnnoncer = true;
-            evenement('salle.exploree', { salle: etat.salle.id, objets: etat.fiches.length, secondes: Math.round((performance.now() - etat.debutSalle) / 1000) });
+            evenement('salle.exploree', donneesDecouverte({
+                salle: etat.salle.id, objets: etat.fiches.length, secondes: Math.round((performance.now() - etat.debutSalle) / 1000),
+            }, partie));
         }
     }
 }

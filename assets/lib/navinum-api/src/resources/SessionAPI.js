@@ -145,11 +145,15 @@ export class SessionAPI extends BaseResource {
 
     /**
      * Réglages du groupe par l'hôte, dans le lobby (#105) : nom d'un groupe privé, options libres publiées au groupe.
+     * Niveau de difficulté (#571, jeu qui déclare `x-navinum.difficultes`) : `{ difficulte?, figer? }`, permis aussi une
+     * fois la partie démarrée, sans autre réglage, tant que le niveau n'est pas figé (`session.difficulte.figee`).
      * @param {string} sessionId - Identifiant de la session
-     * @param {Object} data - { nom?, options? } (`options` : objet, ou null pour l'effacer)
+     * @param {Object} data - { nom?, options?, difficulte?, figer? } (`options` : objet, ou null pour l'effacer ;
+     *        `difficulte` : `id` d'un niveau proposé ; `figer: true` : le niveau ne change plus)
      * @param {OptionsSession} [options]
      * @returns {Promise<{session: Object}>}
-     * @throws {NavinumAPIError} `NON_LEADER` (403), `PARTIE_DEMARREE` (409), `VALIDATION`, `SESSION_INVALIDE` (400)
+     * @throws {NavinumAPIError} `NON_LEADER` (403), `PARTIE_DEMARREE` (409), `VALIDATION`, `SESSION_INVALIDE` (400),
+     *         `DIFFICULTE_INVALIDE` (400), `DIFFICULTE_FIGEE`, `PARTIE_TERMINEE` (409)
      */
     async reglages(sessionId, data, options = {}) {
         return this.client.post(`${this.path(sessionId)}/reglages`, data, SessionAPI.bearer(options));
@@ -263,7 +267,8 @@ export class SessionAPI extends BaseResource {
      * @param {OptionsSession} [options]
      * @returns {Promise<{juste: boolean, deja: boolean, index: (number|null), revele: (Object|null), debloques: number[], attente: (Object|undefined), session: Object}>}
      *          `attente` (#258) : activations d'un élément conjoint (voir `partie.onAttente()`)
-     * @throws {NavinumAPIError} `PARTIE_TERMINEE` (409), `NON_AUTORISE` (403), `CONFLIT` (409)
+     * @throws {NavinumAPIError} `PARTIE_TERMINEE` (409), `NON_AUTORISE` (403), `CONFLIT` (409) ; temps limité par élément
+     *         (#586) : `TEMPS_ECOULE` (409, corps `{ error, code, index, revele, session }`), `ELEMENT_NON_COMMENCE` (409)
      */
     async verifier(sessionId, data, options = {}) {
         return this.client.post(`${this.path(sessionId)}/verifier`, data, SessionAPI.bearer(options));
@@ -293,6 +298,19 @@ export class SessionAPI extends BaseResource {
      */
     async passer(sessionId, data, options = {}) {
         return this.client.post(`${this.path(sessionId)}/passer`, data, SessionAPI.bearer(options));
+    }
+
+    /**
+     * Épreuve : le joueur commence un élément (#566) ; le serveur garde l'heure du premier appel. Préférer
+     * `partie.commencerElement()`.
+     * @param {string} sessionId
+     * @param {Object} data - `{ element: number }` : rang de l'élément montré au joueur
+     * @param {OptionsSession} [options]
+     * @returns {Promise<{element: number, debut: number, ecoule: number}>}
+     * @throws {NavinumAPIError} `VALIDATION` (400, rang hors partie), `VERROUILLE` (409), `PARTIE_TERMINEE` (409)
+     */
+    async commencer(sessionId, data, options = {}) {
+        return this.client.post(`${this.path(sessionId)}/commencer`, data, SessionAPI.bearer(options));
     }
 
     /**

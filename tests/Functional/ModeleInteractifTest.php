@@ -3,18 +3,22 @@
 namespace App\Tests\Functional;
 
 use App\Entity\Interactif;
+use App\Entity\LaunchToken;
 use App\Entity\Medaille;
 use App\Partie\Epreuve\Regles;
 use App\Service\ManifestImporter;
+use App\Tests\Traits\JoueursTrait;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * Modèle de départ des interactifs (#101) : son manifeste doit rester valide et montrer le bon usage (épreuve secrète,
  * médaille déclarée dans le manifeste), puisque chaque nouveau jeu en est une copie (bin/nouvel-interactif).
  */
-class ModeleInteractifTest extends KernelTestCase
+class ModeleInteractifTest extends WebTestCase
 {
+    use JoueursTrait;
+
     private const DOSSIER = '/public/interactifs/fd9e9d66-cccc-46d9-b387-1a90f0d3022a';
 
     public function testLeManifesteDuModeleSImporteEtGardeSesSolutionsSecretes(): void
@@ -40,7 +44,7 @@ class ModeleInteractifTest extends KernelTestCase
 
             $epreuve = Regles::resoudre($interactif->getConfigSchema(), $interactif->getConfigurationEffective(), '/enigmes');
             $this->assertNotNull($epreuve, 'épreuve vérifiable');
-            $this->assertSame(['partage' => false, 'essais' => 3, 'nombre' => 3, 'mode' => 'course', 'duree' => 0, 'requiert' => [], 'conjoint' => null, 'indices' => null, 'tirage' => null, 'passer' => false], $epreuve['regles']);
+            $this->assertSame(['partage' => false, 'essais' => 3, 'nombre' => 3, 'mode' => 'course', 'duree' => 0, 'requiert' => [], 'conjoint' => null, 'indices' => null, 'tirage' => null, 'passer' => false, 'limite' => null], $epreuve['regles']);
         } finally {
             foreach ($em->getRepository(Medaille::class)->findBy(['interactif' => $interactif]) as $medaille) {
                 $em->remove($medaille);
@@ -48,5 +52,41 @@ class ModeleInteractifTest extends KernelTestCase
             $em->remove($em->find(Interactif::class, $interactif->getId()));
             $em->flush();
         }
+    }
+
+    /**
+     * Partie jouée avec les énigmes et les règles du manifeste, comme le fait le modèle : la fin (`enigmes.terminees`),
+     * même envoyée deux fois, ne rapporte qu'une fois (#577).
+     */
+    public function testLaFinDePartieDuModeleNeCompteQuUneFois(): void
+    {
+        $client = static::createClient();
+        $manifeste = json_decode((string) file_get_contents(\dirname(__DIR__, 2).'/interactifs/modele/public/navinum.json'), true);
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->persist($jeu = (new Interactif())->setLibelle('Modèle '.bin2hex(random_bytes(3)))
+            ->setVariable((string) json_encode($manifeste['configSchema']))
+            ->setGamification(['medailles' => []] + $manifeste['gamification']['regles']));
+        $em->persist($lancement = new LaunchToken($jeu));
+        $em->flush();
+        [$jeton, $id] = [$lancement->getToken(), $jeu->getId()->toRfc4122()];
+        $post = function (string $url, array $data = []) use ($client): array {
+            $client->jsonRequest('POST', $url, $data, $this->enTetesJoueur($client, 'Léa'));
+            $this->assertResponseIsSuccessful((string) $client->getResponse()->getContent());
+
+            return json_decode((string) $client->getResponse()->getContent(), true);
+        };
+
+        $post("/api/launch/$jeton/visiteur");
+        $groupe = $post('/api/session/create', ['playerName' => 'Léa', 'prive' => true, 'launchToken' => $jeton])['session']['id'];
+        $g = '/api/session/'.rawurlencode($groupe);
+        $post("$g/start?interactif=$id", ['epreuve' => '/enigmes', 'launchToken' => $jeton]);
+        foreach ($manifeste['configSchema']['properties']['enigmes']['default'] as $rang => $enigme) {
+            $this->assertTrue($post("$g/verifier?interactif=$id", ['element' => $rang, 'reponse' => $enigme['solution']])['juste']);
+        }
+
+        $fin = fn (): array => $post("/api/launch/$jeton/events", ['type' => 'enigmes.terminees', 'payload' => ['groupe' => $groupe, 'joueur' => 'Léa']])['gamification'];
+        $premier = $fin();
+        $this->assertSame([30, 20], array_column($premier['xp'], 'points'), '3 énigmes et la victoire');
+        $this->assertSame($premier, $fin());
     }
 }

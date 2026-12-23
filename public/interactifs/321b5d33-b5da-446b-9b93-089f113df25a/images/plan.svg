@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" role="img" aria-label="Dessin : un plan déroulé">
+  <!-- WorldTrip (#557) : dessin de la forme « plan », CC0 (voir LICENCE-GRAPHISMES.md) -->
+  <ellipse cx="82" cy="108" rx="60" ry="8" fill="#c4ad86"/>
+  <g stroke="#3a2a1a" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M28 34 h104 v62 h-104 z" fill="#efe6cf"/>
+    <path d="M40 34 q14 30 2 62 h16 q12 -30 -2 -62 z" fill="#2f5d8a" stroke-width="1.5"/>
+    <path d="M76 54 h46 v24 h-46 z" fill="#2f5d8a" stroke-width="1.5"/>
+    <path d="M57 60 h19 M57 70 h19" fill="none" stroke="#2f5d8a" stroke-width="4"/>
+    <path d="M22 28 h12 v74 h-12 z M126 28 h12 v74 h-12 z" fill="#d9c9a3"/>
+  </g>
+</svg>

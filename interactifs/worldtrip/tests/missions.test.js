@@ -63,8 +63,8 @@ test('une mission invalide est ignorée entière (les rangs des étapes sont ceu
             mission('ok'), // déjà prise dans le voyage
             mission('dialogue-objet', { etapes: [etape(), etape({ type: 'dialogue', emplacement: 'marche/devant-citrons' })] }),
             mission('collecte-objet', { etapes: [etape({ type: 'collecte', emplacement: 'marche/devant-citrons' })] }),
-            mission('quatre-sans-etape', { etapes: [] }), // 4e : la dernière permise (#493), mais sans étape
-            mission('en-trop'), // 5e mission de la destination
+            ...Array.from({ length: 5 }, (_, n) => mission(`sans-etape-${n}`, { etapes: [] })), // 8e : la dernière permise (#573)
+            mission('en-trop'), // 9e mission de la destination
         ]), marche([
             mission('un-choix', { etapes: [etape({ choix: [{ texte: 'Seul' }] })] }),
             mission('choix-vide', { etapes: [etape({ choix: [{ texte: 'A' }, { texte: '  ' }] })] }),
@@ -79,7 +79,7 @@ test('une mission invalide est ignorée entière (les rangs des étapes sont ceu
     ]), marche([mission('collecte-sans-objet', { etapes: [etape({ type: 'collecte' })] }), mission('inconnu', { etapes: [etape({ type: 'cuisine' })] })], { objets: [] })] }, (m) => messages.push(m));
     assert.deepEqual(missionsDuVoyage(autre), []);
     for (const attendu of ['identifiant « Majuscules »', 'aucun personnage', '« ok » déjà pris', 'étape « dialogue » se joue avec un personnage',
-        'étape « collecte » se joue avec un personnage', 'type « cuisine » inconnu', 'une collecte demande au moins un objet', 'au plus 4 missions', '2 à 4 choix', 'un choix sans texte', '1 à 5 étapes', 'sans personnage ni objet',
+        'étape « collecte » se joue avec un personnage', 'type « cuisine » inconnu', 'une collecte demande au moins un objet', 'au plus 8 missions', '2 à 4 choix', 'un choix sans texte', '1 à 5 étapes', 'sans personnage ni objet',
         'consigne ou texte vide']) {
         assert.ok(messages.some((m) => m.includes(attendu)), `${attendu} : ${messages.join(' | ')}`);
     }
@@ -207,11 +207,12 @@ test('mémoire sous 4 Ko avec 3 destinations pleines et toutes leurs missions r�
 
 test('schéma : missions et étapes ; solution, indices et explication secrets, sans valeur par défaut ; reprise pendant 15 min, missions enchaînées à plusieurs', () => {
     const { configSchema } = manifeste;
-    const { ressources, ...xNavinum } = configSchema['x-navinum']; // ressources lourdes : tests/terrain.test.js
-    assert.ok(ressources);
+    // Ressources lourdes : tests/terrain.test.js ; niveaux de difficulté : tests/niveaux.test.js
+    const { ressources, difficultes, ...xNavinum } = configSchema['x-navinum'];
+    assert.ok(ressources && difficultes);
     assert.deepEqual(xNavinum, { joueurs: { min: 1, max: 8, seul: true }, retour: { delai: 900, inactivite: 900 }, partie: { enchainement: true }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }, { id: 'compagnon', titre: 'Compagnon', champs: ['compagnon'] }] } });
     const missions = configSchema.properties.destinations.items.properties.missions;
-    assert.equal(missions.maxItems, 4, "4 missions pour Marseille vers 1880 (#493)");
+    assert.equal(missions.maxItems, 8, "8 missions, tous niveaux compris (#573)");
     const etapeSchema = missions.items.properties.etapes.items;
     assert.deepEqual(missions.items.properties.etapes.maxItems, 5);
     assert.deepEqual(etapeSchema.properties.type.enum, ['quiz', 'dialogue', 'collecte']);
@@ -374,9 +375,11 @@ test('manifeste : XP et médailles des missions par les règles, résultat repri
     assert.deepEqual(regles.xp.map((r) => [r.points, r.si]), [['max(10, total * 15 - indicesEquipe * 5)', 'termine'], ['20', 'termine and indicesEquipe == 0']]);
     assert.deepEqual(regles.medailles.map((r) => [r.medaille, r.si]), [
         ['Première mission', 'termine'], ['Mission sans indice', 'termine and indicesEquipe == 0'],
-        // #493 : monuments du carnet (tests/monuments.test.js), règle sans condition (#477)
-        ['Marseille 1880', undefined],
+        // Monuments du carnet (#493), une médaille par niveau (#573) : tests/monuments.test.js
+        ['Premiers pas à Marseille', "difficulte == 'decouverte'"], ['Marseille 1880', "difficulte == 'explorateur'"],
+        ['Premiers pas à Bordeaux', "difficulte == 'decouverte'"], ['Bordeaux 1880', "difficulte == 'explorateur'"],
     ]);
-    assert.deepEqual(medailles.map((m) => [m.libelle, m.unique]), [['Première mission', true], ['Mission sans indice', true], ['Marseille 1880', true]]);
-    assert.deepEqual(manifeste.events.map((e) => e.type), ['mission.terminee', 'monuments.decouverts']);
+    assert.deepEqual(medailles.map((m) => [m.libelle, m.unique]), [['Première mission', true], ['Mission sans indice', true],
+        ['Premiers pas à Marseille', true], ['Marseille 1880', true], ['Premiers pas à Bordeaux', true], ['Bordeaux 1880', true]]);
+    assert.deepEqual(manifeste.events.map((e) => e.type), ['mission.terminee', 'monuments.decouverts', 'monuments.decouverts.bordeaux']);
 });

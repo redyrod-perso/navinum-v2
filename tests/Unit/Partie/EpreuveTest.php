@@ -49,10 +49,10 @@ final class EpreuveTest extends TestCase
     public function testResoudreLitLesReglesDeLaDeclaration(): void
     {
         $zones = Regles::resoudre(self::ZONES, ['mode' => 'cooperatif', 'duree' => 60, 'zones' => [['x' => 0, 'y' => 0, 'r' => 5], ['x' => 50, 'y' => 0, 'r' => 5]]], '/zones');
-        $this->assertSame(['partage' => true, 'essais' => null, 'nombre' => 2, 'mode' => 'cooperatif', 'duree' => 60, 'requiert' => [], 'conjoint' => null, 'indices' => null, 'tirage' => null, 'passer' => false], $zones['regles']);
+        $this->assertSame(['partage' => true, 'essais' => null, 'nombre' => 2, 'mode' => 'cooperatif', 'duree' => 60, 'requiert' => [], 'conjoint' => null, 'indices' => null, 'tirage' => null, 'passer' => false, 'limite' => null], $zones['regles']);
 
         $suite = Regles::resoudre(self::SUITE, ['nb' => 2, 'suite' => [['texte' => 'a', 'bonne' => 1], ['texte' => 'b', 'bonne' => 0], ['texte' => 'c', 'bonne' => 2]]], '/suite');
-        $this->assertSame(['partage' => false, 'essais' => 1, 'nombre' => 2, 'mode' => 'course', 'duree' => 0, 'requiert' => [], 'conjoint' => null, 'indices' => null, 'tirage' => null, 'passer' => false], $suite['regles']);
+        $this->assertSame(['partage' => false, 'essais' => 1, 'nombre' => 2, 'mode' => 'course', 'duree' => 0, 'requiert' => [], 'conjoint' => null, 'indices' => null, 'tirage' => null, 'passer' => false, 'limite' => null], $suite['regles']);
         $this->assertSame([1, 0], array_column($suite['elements'], 'valeur'), 'les `nombre` premiers éléments');
 
         $this->assertNull(Regles::resoudre(self::SUITE, ['suite' => []], '/suite'), 'rien à trouver');
@@ -113,6 +113,23 @@ final class EpreuveTest extends TestCase
         $session = Verdict::jouer($session, 1, 1, 1, [], 2400)['session'];
         $this->assertSame('finished', $session['status'], 'B a tout trouvé le premier : sans-faute');
         $this->assertSame('B', $session['epreuve']['gagnant']);
+    }
+
+    public function testDebutDUnElementGardeParJoueurEtEffaceALEpreuveSuivante(): void
+    {
+        $regles = Regles::resoudre(self::SUITE, ['nb' => 2, 'suite' => [['bonne' => 1], ['bonne' => 0]]], '/suite')['regles'];
+        $session = Deroulement::demarrer(self::partie(), '/suite', $regles, 1000);
+        $r = Deroulement::commencer($session, 0, 1, 2000);
+        $this->assertSame([2000, true], [$r['debut'], $r['nouveau']]);
+        // Relue de la base (JSON), la partie garde le rang de l'élément
+        $relue = json_decode((string) json_encode($r['session']), true);
+        $encore = Deroulement::commencer($relue, 0, 1, 12000);
+        $this->assertSame([2000, false], [$encore['debut'], $encore['nouveau']]);
+        $this->assertSame(12000, Deroulement::commencer($relue, 0, 0, 12000)['debut']);
+        $this->assertSame(12000, Deroulement::commencer($relue, 1, 1, 12000)['debut'], 'chaque joueur a son début');
+
+        $suivante = Deroulement::demarrer($relue, '/suite', $regles, 20000);
+        $this->assertSame(21000, Deroulement::commencer($suivante, 0, 1, 21000)['debut']);
     }
 
     public function testCooperatifEcheance(): void

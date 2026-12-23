@@ -7,11 +7,14 @@
 #   (par défaut : http://localhost:8002 et le conteneur navinum_app ; appelé aussi par bin/deployer)
 #
 # Requêtes envoyées, chacune avec un marqueur propre à l'essai :
-#   - GET  /api/verif-journal-<marqueur>?jeton=…   avec Authorization et Cookie → la ligne doit exister, sans eux
+#   - GET  /api/verif-journal-<marqueur>?jeton=…   avec Authorization, Cookie, User-Agent et X-Navinum-Connexion → la
+#     ligne doit exister, avec le seul X-Navinum-Connexion (champ « connexion », #565)
+#   - GET  /api/verif-journal-<marqueur>-longue et -forme   avec un X-Navinum-Connexion anormal (trop long, puis
+#     guillemets et espaces) → la ligne doit exister, sans le champ « connexion »
 #   - POST /api/session/code/<code>/join            avec un corps JSON          → code d'un groupe privé masqué, pas de corps
 #   - GET  /api/launch/<jeton de 48 caractères>                                   → jeton de lancement masqué
 #   - GET  /theme/statique-<marqueur>.css                                         → fichier statique : aucune ligne
-# Le marqueur ne doit apparaître dans le journal que dans le chemin de la première requête.
+# Le marqueur ne doit apparaître dans le journal que dans le chemin des GET de contrôle et dans « connexion ».
 set -euo pipefail
 
 SITE="http://localhost:8002"
@@ -22,7 +25,7 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --conteneur) CONTENEUR="$2"; shift 2 ;;
         --fichier) FICHIER="$2"; CONTENEUR=""; shift 2 ;;
-        -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
         *) SITE="${1%/}"; shift ;;
     esac
 done
@@ -35,7 +38,11 @@ M="$DEBUT$RANDOM"
 JETON="$(printf '%s' "$M" | sha256sum | cut -c1-48)"
 requete() { curl -s -o /dev/null --max-time 10 "$@" || true; }
 
-requete -H "Authorization: Bearer auth$M" -H "Cookie: PHPSESSID=cookie$M" "$SITE/api/verif-journal-$M?jeton=requete$M"
+CONNEXION="essai-$M"
+requete -H "Authorization: Bearer auth$M" -H "Cookie: PHPSESSID=cookie$M" -A "agent$M" \
+    -H "X-Navinum-Connexion: $CONNEXION" "$SITE/api/verif-journal-$M?jeton=requete$M"
+requete -H "X-Navinum-Connexion: $CONNEXION$(printf 'a%.0s' {1..4000})" "$SITE/api/verif-journal-$M-longue"
+requete -H "X-Navinum-Connexion: $CONNEXION\", \"faux\": \"1" "$SITE/api/verif-journal-$M-forme"
 requete -X POST -H 'Content-Type: application/json' -d "{\"secret\":\"corps$M\"}" "$SITE/api/session/code/C$M/join"
 requete "$SITE/api/launch/$JETON"
 requete "$SITE/theme/statique-$M.css"
@@ -62,14 +69,23 @@ else
     for champ in '"ts":' '"method":"GET"' '"status":404' '"duration":'; do
         [[ "$LIGNE" == *"$champ"* ]] || echec "champ $champ absent de la ligne"
     done
+    [[ "$LIGNE" == *"\"connexion\":\"$CONNEXION\""* ]] || echec "X-Navinum-Connexion absent de la ligne (champ connexion)"
 fi
+for cas in longue forme; do
+    LIGNE="$(printf '%s\n' "$JOURNAL" | grep -F "\"uri\":\"/api/verif-journal-$M-$cas\"" | tail -n 1 || true)"
+    if [ -z "$LIGNE" ]; then
+        echec "aucune ligne pour GET /api/verif-journal-$M-$cas"
+    elif [[ "$LIGNE" == *'"connexion":'* ]]; then
+        echec "X-Navinum-Connexion anormal journalisé (cas « $cas »)"
+    fi
+done
 grep -qF '"uri":"/api/session/code/…/join"' <<< "$JOURNAL" || echec "aucune ligne pour le code de groupe masqué"
 grep -qF '"uri":"/api/launch/…"' <<< "$JOURNAL" || echec "aucune ligne pour le jeton de lancement masqué"
 
-# Le marqueur n'apparaît que dans le chemin de la première requête : ni en-tête, ni cookie, ni paramètre, ni corps,
-# ni code de groupe, ni fichier statique
-FUITES="$(printf '%s\n' "$JOURNAL" | grep -oE "[^\"]*${M}[^\"]*" | grep -vxF "/api/verif-journal-$M" | sort -u || true)"
-[ -z "$FUITES" ] || echec "marqueur journalisé ailleurs que dans le chemin : $FUITES"
+# Le marqueur n'apparaît que dans le chemin des GET de contrôle et dans « connexion » : ni autre en-tête, ni cookie,
+# ni paramètre, ni corps, ni code de groupe, ni fichier statique
+FUITES="$(printf '%s\n' "$JOURNAL" | grep -oE "[^\"]*${M}[^\"]*" | grep -vxE "/api/verif-journal-$M(-longue|-forme)?|$CONNEXION" | sort -u || true)"
+[ -z "$FUITES" ] || echec "marqueur journalisé ailleurs que dans le chemin et « connexion » : $FUITES"
 if grep -qF "$JETON" <<< "$JOURNAL"; then echec "jeton de lancement journalisé"; fi
 for cle in '"headers"' '"resp_headers"' '"remote_ip"' '"client_ip"' '"remote_port"' '"tls"' '"user_id"'; do
     if grep -qF "$cle:" <<< "$JOURNAL"; then echec "clé $cle présente dans le journal"; fi
@@ -79,4 +95,4 @@ if [ "$ECHECS" -gt 0 ]; then
     echo "$ECHECS écart(s)"
     exit 1
 fi
-echo "  OK : requête /api journalisée sans donnée sensible, fichier statique absent"
+echo "  OK : requête /api journalisée avec sa connexion, sans donnée sensible, fichier statique absent"

@@ -18,7 +18,8 @@ use App\Service\ConfigSchema;
  * - `Dependances` : prérequis entre éléments (#256), éléments verrouillés ;
  * - `Conjoint` : éléments trouvés à plusieurs joueurs (#258) ;
  * - `Indices` : indices texte (#259) et compte des indices ;
- * - `Cooperation` : indice de coopération (#283).
+ * - `Cooperation` : indice de coopération (#283) ;
+ * - `Limite` : temps limité par élément (#586).
  *
  * ## Éléments
  * `cle` (pointeur JSON) désigne soit un **secret** (une liste d'éléments, ex. des zones à trouver dans une image), soit
@@ -31,11 +32,23 @@ use App\Service\ConfigSchema;
  * - `mode` (défaut `/mode`) et `duree` (défaut `/duree`, secondes) : pointeurs vers le mode et la durée
  *   (`Deroulement`) ;
  * - `requiert` (`Dependances`), `conjoint` (`Conjoint`), `indices` (`Indices`), `tirage` (`Tirage`), `passer`
- *   (`Verdict`).
+ *   (`Verdict`), `limite` (`Limite`).
  */
 final class Regles
 {
     public const MODES = ['course', 'cooperatif'];
+
+    /** Le schéma déclare-t-il des éléments secrets que le serveur sait vérifier (de quoi lancer une épreuve) ? */
+    public static function declarees(array $schema): bool
+    {
+        if (ConfigSchema::estSecret($schema)) {
+            return null !== Verification::comparateur($schema);
+        }
+        $sous = \is_array($schema['properties'] ?? null) ? array_values($schema['properties']) : [];
+        $sous[] = $schema['items'] ?? null;
+
+        return array_any($sous, static fn (mixed $noeud): bool => \is_array($noeud) && self::declarees($noeud));
+    }
 
     /**
      * Éléments et règles de l'épreuve désignée par `$cle`, ou null si `$cle` ne désigne pas un secret vérifiable.
@@ -97,6 +110,7 @@ final class Regles
                 'indices' => Indices::indicesTexte($elements, $schemaElement, $regles['indices'] ?? null),
                 'tirage' => Tirage::reglesTirage($regles['tirage'] ?? null, $lire),
                 'passer' => true === ($regles['passer'] ?? false),
+                'limite' => Limite::regle($regles['limite'] ?? null, false !== ($regles['partage'] ?? true), static fn (string $pointeur): mixed => $lire($pointeur, '')),
             ],
         ];
     }

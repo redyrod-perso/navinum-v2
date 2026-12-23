@@ -53,3 +53,11 @@ test('aucune page de monument n’affiche « null » (à découvrir, sans « Le 
         assert.ok(complete.includes('Anecdote c'));
     }
 });
+
+test('monument vu de loin (#573) : sa page dit d’où on le voit, une fois découverte seulement', () => {
+    const page = (decouvert) => pagesMonuments({
+        faites: 0, total: 1, pages: [{ destination: 0, titre: 'Marseille', decouvert, monument: { ...monument('fort', ''), depuis: 'le quai' } }],
+    }, () => null, () => {})[1].textContent;
+    assert.ok(page(true).includes('Vu depuis le quai') && !page(true).includes('· découvert'));
+    assert.ok(page(false).includes('Lieu fort · à découvrir') && !page(false).includes('Vu depuis'));
+});

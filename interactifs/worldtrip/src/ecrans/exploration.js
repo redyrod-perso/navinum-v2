@@ -147,9 +147,8 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     // Quartier fermé (#488) : bulle près de sa barrière, « Voir sur la carte » ; chargement d'un quartier au premier
     // passage : panneau au milieu, barre et Mo reçus (pas de zone aria-live : l'appelant annonce le début et la fin)
     const texteFerme = el('p', { class: 'wt-ferme__texte' });
-    const ferme = el('div', { class: 'wt-ferme nv-panneau', hidden: true },
-        texteFerme,
-        el('button', { type: 'button', class: 'nv-bouton wt-ferme__carte', onclick: () => actions.carte?.() }, 'Voir sur la carte'));
+    const carteFerme = el('button', { type: 'button', class: 'nv-bouton wt-ferme__carte', onclick: () => actions.carte?.() }, 'Voir sur la carte');
+    const ferme = el('div', { class: 'wt-ferme nv-panneau', hidden: true }, texteFerme, carteFerme);
     const barreQuartier = el('progress', { class: 'wt-chargement__barre', max: '100', value: '0', 'aria-label': 'Chargement du quartier' });
     const texteQuartier = el('p', { class: 'nv-doux wt-quartier__texte' });
     const chargementQuartier = el('div', { class: 'wt-quartier nv-panneau', hidden: true },
@@ -158,6 +157,8 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     // (#539) replie la bulle en un rappel discret (« 18 s ») qui la rouvre au toucher (src/logique/ferry.js, bulleTraversee())
     const texteTraversee = el('p', { class: 'wt-traversee__texte' });
     const boutonPasser = el('button', { type: 'button', class: 'nv-bouton wt-traversee__passer', onclick: () => surPasser?.() }, 'Passer la traversée');
+    // Ligne à plusieurs arrêts (#555) : « Descendre à « <prochain arrêt> » », avant celui choisi au départ
+    const boutonDescendre = el('button', { type: 'button', class: 'nv-bouton wt-traversee__descendre', hidden: true, onclick: () => etatTraversee?.descendre?.action() });
     let surPasser = null;
     let etatTraversee = null;
     let traverseeRepliee = false;
@@ -168,6 +169,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             zone.focus({ preventScroll: true });
         },
     }, 'Continuer');
+    const libelleRappel = el('span', { class: 'sr-only' }, 'Traversée en cours, rouvrir : ');
     const texteRappel = el('span', { class: 'wt-traversee-rappel__texte' });
     const rappelTraversee = el('button', {
         type: 'button', class: 'nv-bouton wt-traversee-rappel', hidden: true, onclick: () => {
@@ -175,9 +177,9 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             afficherTraversee(etatTraversee);
             (boutonPasser.hidden || boutonPasser.disabled ? boutonContinuer : boutonPasser).focus({ preventScroll: true });
         },
-    }, el('span', { class: 'sr-only' }, 'Traversée en cours, rouvrir : '), texteRappel);
+    }, libelleRappel, texteRappel);
     const traversee = el('div', { class: 'wt-traversee nv-panneau', hidden: true }, texteTraversee,
-        el('div', { class: 'wt-traversee__boutons' }, boutonPasser, boutonContinuer));
+        el('div', { class: 'wt-traversee__boutons' }, boutonPasser, boutonContinuer, boutonDescendre));
     // La scène prend le focus à l'entrée (main.js) : les raccourcis Tab et Entrée y sont ceux du jeu
     const zone = el('div', { class: 'wt-scene', tabindex: '-1' }, canvas, calque);
     const racine = el('section', { class: mini ? 'wt-jeu wt-jeu--carte' : 'wt-jeu', 'aria-label': titre },
@@ -212,7 +214,8 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
      * `passer`, pas de bouton (seul celui qui a lancé le bateau le fait partir ou passe la traversée). `actif` faux
      * (#535) : bouton visible mais désactivé (« Embarquement… » en attendant l'état partagé) ; `role` 'refus' ou
      * 'echec' : bulle en alerte. À bord, « Continuer » (#539) replie la bulle jusqu'à la fin de la traversée, ou
-     * jusqu'à ce que le joueur touche le rappel (`reste` : secondes affichées).
+     * jusqu'à ce que le joueur touche le rappel (`reste` : secondes affichées). `descendre` (#555) : { texte, action() },
+     * second bouton pour quitter une ligne au prochain arrêt ; `enCours` : le début du nom lu du rappel.
      */
     function afficherTraversee(etat) {
         etatTraversee = etat;
@@ -229,6 +232,11 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         if (rappel.ouvert === listeTouches.hidden) montrerTouches(rappel.ouvert);
         surPasser = etat?.passer ?? null;
         boutonPasser.hidden = !surPasser;
+        const descendre = etat?.descendre ?? null;
+        if (!descendre && document.activeElement === boutonDescendre) (surPasser ? boutonPasser : zone).focus({ preventScroll: true });
+        boutonDescendre.hidden = !descendre;
+        if (descendre && boutonDescendre.textContent !== descendre.texte) boutonDescendre.textContent = descendre.texte;
+        if (etat) libelleRappel.textContent = `${etat.enCours ?? 'Traversée en cours'}, rouvrir : `;
         boutonPasser.disabled = etat?.actif === false;
         traversee.classList.toggle('wt-traversee--alerte', etat?.role === 'refus' || etat?.role === 'echec');
         const libelle = etat?.bouton ?? 'Passer la traversée';
@@ -257,10 +265,17 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     const noms = new Map();
     const STATUTS = { present: '', parti: ' · parti', revenu: ' · de retour' };
 
+    let noeudMini = mini?.noeud ?? null;
     return {
         racine,
         canvas,
         zone,
+        /** Mini-carte du niveau choisi (#574), à la place de celle posée à la création de l'écran. */
+        remplacerMini(nouvelle) {
+            if (!noeudMini || !nouvelle) return;
+            noeudMini.replaceWith(nouvelle.noeud);
+            noeudMini = nouvelle.noeud;
+        },
         joystick,
         ips,
         voix,
@@ -437,9 +452,13 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
                 if (!vus.has(cle)) { noeud.remove(); plaques.delete(cle); }
             }
         },
-        /** Bulle d'un quartier fermé (« Le Panier : s'ouvre après la mission … ») ; null : cachée. */
-        ferme(texte) {
+        /**
+         * Bulle d'un quartier fermé (« Le Panier : s'ouvre après la mission … ») ; null : cachée. `surCarte` faux : sans
+         * « Voir sur la carte » (quartier absent du niveau joué, #574 : la carte n'en dit rien).
+         */
+        ferme(texte, surCarte = true) {
             ferme.hidden = !texte;
+            carteFerme.hidden = !surCarte;
             if (texte && texteFerme.textContent !== texte) texteFerme.textContent = texte;
         },
         /** Chargement d'un quartier : { texte, fraction (0 à 1, ou null si la taille est inconnue) } ; null : caché. */

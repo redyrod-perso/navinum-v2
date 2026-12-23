@@ -170,6 +170,15 @@ def joindre(nom, objets):
     return obj
 
 
+def redresser(obj, degres, pivot, pied):
+    """Tourne l'objet de `degres` autour de l'axe x du jeu (son bord avant, +z, descend) autour de `pivot`, puis amène
+    ce point en `pied` (coordonnées du jeu)."""
+    from mathutils import Matrix, Vector
+    p, q = Vector(bl(*pivot)), Vector(bl(*pied))
+    obj.data.transform(Matrix.Translation(q) @ Matrix.Rotation(math.radians(degres), 4, 'X') @ Matrix.Translation(-p))
+    return obj
+
+
 def exporter(fichier, animations=False):
     """Exporte la scène en .glb, sans compression, dans public/modeles/ du jeu ; rend son poids en octets."""
     chemin = os.path.join(DOSSIER_JEU, 'public', 'modeles', fichier)

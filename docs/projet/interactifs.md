@@ -81,8 +81,16 @@ Longueurs limitées par le schéma : énoncé 150 caractères, réponse 60.
 - Gestion des déconnexions. **Retour après un rechargement** (#505, manifeste 1.6.3) : au démarrage, une fois le
   joueur connu, le quiz appelle `partie.reprendre()` avant les écrans d'entrée en partie ; revenu dans une partie en
   cours, il reprend à la première question sans réponse (`score + erreurs` du joueur, tenus par le serveur : une seule
-  réponse par question) avec son score, minuteur reparti du début ; toutes répondues, il a fini sa part
-  (`partie.terminer()`). Pas de second événement `quiz.started`. Mode borne : pas de retour.
+  réponse par question) avec son score ; toutes répondues, il a fini sa part (`partie.terminer()`). Le **minuteur
+  reprend où il en était** (#566, manifeste 1.6.5) : à chaque question montrée, `partie.commencerElement(rang)` ; le
+  serveur garde l'heure du premier appel et rend le temps passé. Temps écoulé pendant l'absence : question comptée sans
+  réponse. Serveur injoignable : la question a tout son temps à l'écran. Même reprise par « Reprendre » (écrans communs, après
+  plus de 15 s d'absence) : le quiz lit `etat.reprise`. Pas de second événement `quiz.started`. Mode borne : pas de retour.
+- **Temps par question, une seule règle** (#586, manifeste 1.7.0) : `tempsParQuestion` et `toleranceReponse` (3 s par
+  défaut, 0 à 10) sont la `limite` de l'épreuve ; le minuteur suit `etat.epreuve.limite`, lu sur l'horloge (une page
+  mise en veille retrouve le vrai temps restant). Réponse arrivée trop tard : même écran que « Temps écoulé », avec la
+  bonne réponse et l'anecdote. Réseau coupé au moment de répondre : la réponse est renvoyée jusqu'à son retour, la
+  question n'est pas sautée.
 
 **Routes API utilisées** (toutes avec le **jeton visiteur** du joueur, `Authorization: Bearer`, #58 : le joueur est
 ce visiteur, `playerName` n'est que son libellé, unique dans le groupe → 409 `NOM_DEJA_PRIS` ; sans jeton 401
@@ -99,7 +107,8 @@ visiteurs ; `SessionScoreVerifier` reprend le score du visiteur crédité par l'
   inconnu, 429 `TROP_DE_TENTATIVES` au-delà de 60 essais par minute et par adresse, limiteur `code_groupe`, ou après
   trop de codes inconnus, même avec le bon code : voir « Création de groupe »)
 - `POST /api/session/{id}/reglages` - Hôte, lobby : `{ nom?, options? }` (nom d'un groupe privé, options libres ≤ 4 000
-  caractères publiées dans `session.options`)
+  caractères publiées dans `session.options`) ; niveau de difficulté `{ difficulte?, figer? }` (#571), aussi après le
+  départ tant qu'il n'est pas figé (voir « Niveaux de difficulté au choix »)
 - `POST /api/session/{id}/exclure` - Hôte, lobby : `{ joueur }` ; le visiteur exclu ne revient plus (403 `EXCLU`), son
   nom est publié dans `session.exclusions`
 - `POST /api/session/{id}/signal` - Signal éphémère d'un joueur (#255) : `{ type, donnees }` → 202, publié
@@ -112,6 +121,10 @@ visiteurs ; `SessionScoreVerifier` reprend le score du visiteur crédité par l'
   « Éléments conjoints »)
 - `POST /api/session/{id}/passer` - Épreuve avec `passer` (#345) : `{ elements: [rangs] }`, éléments réglés sans point
   (voir « Tirage par lots et éléments passés »)
+- `POST /api/session/{id}/commencer` - Début d'un élément pour un joueur (#566) : `{ element }` → `{ debut, ecoule }`,
+  gardé au premier appel (`players[].debuts`, `Deroulement::commencer()`, retiré de l'état publié), effacé à l'épreuve
+  suivante. Avec `limite` (#586, `App\Partie\Epreuve\Limite`), `verifier` compte le temps depuis ce début :
+  `TEMPS_ECOULE` au-delà de la durée et de la tolérance, élément réglé sans point ; règle figée au démarrage
 - `POST /api/session/{id}/reset`, `POST /api/sessions/clear` - maintenance, **réservées à `ROLE_ADMIN`**
 
 **Création de groupe (#105).** Chaque groupe a un **code** de 4 caractères (#426 ; sans I, O, 0, 1 ;
@@ -388,6 +401,50 @@ Décision du porteur (05/12/2026) : aucun jeu ne se joue seul. `App\Partie\Bots`
   contraste ≥ 3 sur le fond et la surface.
 - Tests : `tests/Functional/PartieBotTest.php`, `tests/Unit/Partie/BotsTest.php`, librairie (#332).
 
+### Niveaux de difficulté au choix (#570, #571, #572)
+
+`App\Partie\Difficultes` (socle générique, aucun nom de jeu ni de niveau) : le serveur ne connaît que les `id` des
+niveaux, ce qu'ils changent est l'affaire de l'interactif.
+
+- **Déclaration** : `x-navinum.difficultes` à la racine du `configSchema` : `niveaux` (2 à 6 : `id`, `nom`,
+  `description`, `duree`, `details`), `defaut`, `champs` (noms des deux champs de configuration du placement,
+  `niveauxProposes` et `niveauParDefaut` par défaut). Format et bornes : `docs/projet/kit-developpeur.md`.
+- **Vérifiée** par `ConfigSchema::erreursDuSchema` (import du manifeste, `--dry-run` compris, et champ
+  « Configuration » de l'admin) : structure, bornes, `id` uniques, `defaut` parmi les niveaux. Les deux champs sont
+  réservés : distincts, différents des autres réglages communs (`joueursMax`, `vocal`, `modeBorne`, `bandeau`, champ
+  du bot) et, si l'interactif les déclare, une liste et un texte dont l'`enum` est pris dans les `id`. Sans
+  déclaration, rien n'est réservé.
+- **Lecture** : `declaration(schema)` (normalisée, ou null), `proposes(config, declaration)` (`id` proposés, dans
+  l'ordre de la déclaration ; tous sans réglage utilisable), `defaut(config, declaration)` (placement, sinon manifeste ;
+  s'il n'est pas proposé, le premier proposé), `valide(id, config, declaration)`. Pour une partie,
+  `ConfigurationPartie::difficultes(source)` donne `{ proposes, defaut }` de sa configuration, ou null.
+- **Réglages** : `OngletsConfiguration::reglagesCommuns` ajoute les deux champs à l'onglet Général (libellés : les
+  `nom`). Une configuration dont le niveau par défaut n'est pas proposé est refusée par l'admin et par les jeux de
+  données ; `proposes()` et `defaut()` restent tolérants pour une configuration devenue incohérente après coup (niveau
+  retiré du manifeste, réglage de l'interactif changé sous une étape). Fiche et réglages : `docs/projet/admin.md`.
+- **Niveau d'une partie** (#571) : `session.difficulte = { id, figee }`, publié à tous les joueurs ; absent si
+  l'interactif ne déclare pas de niveaux. À l'ouverture du lobby (nouvelle partie du même groupe comprise) : niveau par
+  défaut du placement du lancement de l'hôte, sans lancement celui de l'interactif ; `figee: false`.
+  - **Réglage** par l'hôte seul : `POST /api/session/{id}/reglages` `{ difficulte?, figer? }`. Permis **aussi une fois
+    la partie démarrée**, tant que le niveau n'est pas figé : un jeu peut faire choisir le niveau après la salle
+    d'attente. Après le départ, le corps ne porte que le niveau (avec `nom`, `options` ou `ouverte` : 409
+    `PARTIE_DEMARREE`). Niveau non proposé, ou jeu sans niveaux : 400 `DIFFICULTE_INVALIDE` ; déjà figé : 409
+    `DIFFICULTE_FIGEE` ; partie finie : 409 `PARTIE_TERMINEE`. Un refus ne change rien.
+  - **Gel** (`Difficultes::figer()`) : `figer: true` (seul, il est sans effet sur un niveau déjà figé), ou au lancement
+    de la première épreuve (`start` avec `epreuve`, `POST …/epreuve`). Une partie sans épreuve vérifiée par le serveur
+    n'est figée que par `figer`. Rien ne défige un niveau avant le lobby suivant.
+  - Le joueur qui rejoint ou revient (#276) lit le niveau dans l'état rendu. Si l'hôte part, son relais choisit.
+  - `options.difficulte` reste une option libre : ni contrôlée, ni liée à ce niveau.
+- **Gamification** (#571) : variable `difficulte` des règles, niveau de la partie pour un événement de `scoreSession`,
+  valeur déclarée et bornée aux niveaux du placement pour les autres. Détail : `docs/projet/gamification.md`.
+- **Librairie** (#572) : `api.difficultes` applique à la configuration chargée les mêmes règles que `proposes()` et
+  `defaut()` ci-dessus (à changer des deux côtés) ; `partie.regler({ difficulte, figer })`, `partie.figerDifficulte()`
+  et `etat.difficulte`. Tests : `library.test.cjs` (#572).
+- Tests : `tests/Functional/PartieDifficulteTest.php` (niveau d'une partie),
+  `tests/Functional/GamificationDifficulteTest.php`, `tests/Unit/Partie/DifficultesTest.php`, `tests/Functional/ManifestImportTest.php`,
+  `tests/Unit/Service/OngletsConfigurationTest.php`, `tests/Functional/AdminConfigurationOngletsTest.php`,
+  `tests/Functional/JeuxDeDonneesTest.php`.
+
 ### Messages vocaux (#265)
 
 Un joueur maintient un bouton, sa voix (20 s au plus) part à son groupe, qui l'entend à la fin de l'enregistrement :
@@ -601,10 +658,15 @@ Lecture :
   épreuves telles qu'à leur fin (`session.epreuvesRecentes` : épreuve, score / erreurs / indices des joueurs, éléments
   partagés ; retiré par `publique()`) ; un événement qui nomme une autre épreuve (`payload.epreuveRang`) est jugé sur
   elle si elle a fini depuis moins de `Enchainement::RETARD_MAX` (10 min), sinon rien n'est compté.
+- Résultat envoyé deux fois (#563) : `SessionScoreVerifier::uneFois()` traite l'événement sous le verrou de la partie et
+  garde la réponse dans l'épreuve (`epreuve.recus`, visiteur → type → réponse ; retiré par `publique()`, suit
+  l'épreuve figée). Le même envoi reçoit cette réponse, sans XP, médaille, journal, publication ni webhook de plus.
+  Toute partie avec une épreuve, enchaînée ou non (#577) ; avant la fin de l'épreuve, seulement si l'envoi a rapporté.
 - Tests : `PartieEnchainementTest` (quiz à manches fictif : sans déclaration inchangé, manche finie sans fin de
   partie, refus non-leader / épreuve en cours / pointeur invalide / lobby, gamification par manche, reprise ;
   WorldTrip : deux missions à la suite), `JeuWorldTripVoyageAPlusieursTest` (#481 : fin de mission envoyée en
-  retard) ; librairie : `library.test.cjs` (#467).
+  retard ; #563 : résultat envoyé deux fois, aussi dans `PartieEnchainementTest`) ; librairie : `library.test.cjs`
+  (#467, #563).
 
 ### Indices progressifs en texte (#259)
 
@@ -668,6 +730,7 @@ Lecture :
   | `Tirage` | `tirage` (#345), lots trouvés (#348) | `reglesTirage()`, `tirer()`, `joues()`, `joue()`, `lotsTrouves()` |
   | `Dependances` | `requiert` (#256) | `dependances()`, `verrouilles()`, `verrouille()` |
   | `Conjoint` | `conjoint` (#258) | `reglesConjoint()`, `requisConjoint()`, `activer()`, `noterParticipants()` |
+  | `Limite` | `limite` (#586) : temps par élément, tolérance, réponse hors délai | `regle()`, `active()`, `commence()`, `depassee()`, `horsDelai()`, `regler()` |
   | `Indices` | `indices` (#259), compte des indices | `indicesTexte()`, `indiceTexte()`, `compterIndice()` |
   | `Cooperation` | indice de coopération (#283) | `cooperation()` |
 
@@ -1039,7 +1102,8 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   aucun indice ; 10 par point de coopération. Médailles d'équipe (à deux ou plus) : « Gardiens des archives »
   (mission réussie), « Sans un indice », « Contre la montre » (`medailles.rapideSecondes`, 900 par défaut) ; et « Main
   dans la main » (indice de coopération ≥ `medailles.cooperationMin`, 2 par défaut). Découvertes : `objet.examine`,
-  `salle.exploree`. Test : `JeuArchivesGamificationTest` (vrai jeu de données, valeurs déclarées par le navigateur
+  `salle.exploree`, une fois par partie et par objet ou salle (`x-navinum.decouvertes`, #587, manifeste 0.15.2 ; le jeu
+  envoie `groupe`). Test : `JeuArchivesGamificationTest` (vrai jeu de données, valeurs déclarées par le navigateur
   ignorées).
 - Pas de pause (jeu en direct, décision du porteur) : aucune action dans le bandeau. Pas de son en phase 1.
 - Événements `objet.examine` et `salle.exploree` (XP du manifeste), envoyés seulement lors d'un lancement (`?nv=`).
@@ -1436,6 +1500,31 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   (`configSchema`) : Marseille vers 1880, ses PNJ et ses objets, sans les missions (secrètes) ; jeu de données :
   Marseille premier parcours, le marché et le village restent. Textes provisoires, à relire par le musée. Tests :
   `tests/monuments.test.js`, `JeuWorldTripGamificationTest`. Manifeste 0.22.0. **Socle : rien.**
+- **Niveaux de difficulté** (#573, partie 1/2) : Découverte (par défaut : fond du port, 4 monuments) et Explorateur (le voyage
+  d'avant). `niveaux` sur les éléments du plan et de la configuration, monuments « vus de loin » (`vue`),
+  `src/logique/niveaux.js` ; 8 missions par destination.
+  Détail : `interactifs/worldtrip/README.md`, « Niveaux de difficulté ». Manifeste 0.49.0. **Socle : rien.**
+- **Niveaux de difficulté** (#573, partie 2/2) : deux missions courtes en Découverte (`passeur-de-1880-decouverte`,
+  `courses-decouverte`, 3 indices par étape) dans le jeu de données, et une médaille de monuments par niveau : « Premiers pas à
+  Marseille » (Découverte), « Marseille 1880 » (Explorateur). `monuments.decouverts` porte le niveau joué (`difficulte`, borné par
+  le serveur). ⚠️ Sur un site déjà installé, reporter à la main dans l'admin la condition `difficulte == 'explorateur'` de la règle
+  « Marseille 1880 » : l'import la signale sans la réécrire. Manifeste 0.50.0. **Socle : rien.**
+- **Choix du niveau** (#574, partie 1/2) : sur l'écran de chargement, sous la barre. Seul, une carte par niveau proposé, le dernier joué
+  (mémoire version 6) ou celui du musée déjà coché ; à plusieurs, l'hôte choisit (`partie.regler({ difficulte })`), ses coéquipiers
+  voient son choix en direct, et son « Entrer » fige le niveau (`figer: true`). Un seul niveau proposé, destination suivante ou page
+  rechargée : une ligne. Voyage que le niveau ne change pas (marché, village) : rien. Les modèles se chargent pendant le choix, les
+  personnages et les objets sont posés ensuite. Détail : `interactifs/worldtrip/README.md`, « Choix du niveau ». Tests :
+  `tests/choix-niveau.test.js`, partie à deux de `tests/parties`. Manifeste 0.51.0. **Socle : rien.**
+- **Le niveau pendant le jeu** (#574, partie 2/2) : capsule, carnet, carte et voyage rapide ne comptent que le contenu du niveau ; les
+  quartiers absents sont barrés, avec la bulle « Au niveau Explorateur, le voyage continue par ici. » (« Le voyage s'arrête ici. » si le
+  musée ne propose pas ce niveau) ; le menu rappelle le niveau ; la médaille citée dans le carnet vient du plan (`medailles`). Une
+  mission jouée seul règle sa partie au niveau joué avant de démarrer : `mission.terminee` porte ce niveau. Détail :
+  `interactifs/worldtrip/README.md`, « Le niveau pendant le jeu ». Manifeste 0.52.0. **Socle : rien.**
+- **Recette des niveaux** (#575) : Marseille jouée en entier aux deux niveaux, seul et à deux. Durées annoncées : Découverte environ
+  20 min, Explorateur environ 50 min, calculées d'après les distances et les textes relevés en jouant (vitesses supposées : à confirmer
+  avec des visiteurs). Une étape jouée devant un objet propose « Lire la fiche » ; les boutons des consignes d'équipe (« Lancer »…)
+  répondent de nouveau au doigt et à la souris. Détail : `interactifs/worldtrip/README.md`, « Recette des niveaux et durées ».
+  Manifeste 0.53.0. **Socle : rien.**
 - **Lot 7, partie 8/8 (#494) : vie de la ville**. Section `vie` du plan de la scène (`trajets` des passants, `vapeurs`,
   cercles des `mouettes`), logique dans `src/logique/vie.js` (testée), affichage dans `src/scene/vie.js`. Marseille :
   passants en costumes de 1880 sur cinq trajets (quais, Canebière ; instances d'une silhouette animée par costume),
@@ -1524,6 +1613,61 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   l'altitude du relief pour la caméra (`obstaclesPourCamera()`), qui ne les traverse plus ; étals des halles écrits avec
   un haut absolu dans le terrain Q1 (`outils/ign/terrain.py`, à publier au déploiement). Manifeste 0.41.2. **Socle :
   rien.**
+- **Lot 8, partie 1/8 (#551) : Bordeaux vers 1880, chaîne IGN** : la chaîne de Marseille devient commune aux villes
+  (`outils/ign/villes.py`, `outils/blender/ville.py`, un lanceur par ville) ; cinq quartiers, quais hauts sur la Garonne,
+  pont de pierre praticable, ressources hors Git du même ordre de poids que Marseille. Scène **en préparation**
+  (`enPreparation` du plan) jusqu'à #557 : ouverte par `?scene=bordeaux`, absente du schéma, donc de l'admin. Rien dans le moteur du
+  jeu, le socle ni la librairie. Détail et mesures : `interactifs/worldtrip/README.md`, « Lot 8 ».
+- **Lot 8, partie 2/8 (#552) : Bordeaux, reconstitution de 1880** : quai vertical de 906 m entre deux cales, berges en
+  pente, rive des Queyries d'alors, navires à quai, grues et marchandises, rails du tramway, passerelle de 1860, fontaine
+  des Trois Grâces ; bâtiments postérieurs ôtés ou ramenés à la hauteur de leurs voisins. Chaque écart à l'IGN porte sa
+  source, ou `provisoire`, dans `outils/ign/bordeaux/1880.json`. Dans le jeu, une seule option : `couleurs.eauPropre` du plan
+  (la scène garde la couleur de son eau malgré le thème). **Socle : rien.**
+- **Lot 8, partie 3/8 (#553) : monuments de Bordeaux faits à la main (1)** : place de la Bourse, Grand-Théâtre, colonnes
+  rostrales, porte Cailhau (on passe dessous) et pont de pierre avec ses pavillons d'octroi. Section `monuments` de
+  `outils/ign/bordeaux/1880.json`, un script par monument dans `outils/blender/monuments/`, architecture classique partagée
+  dans `ordonnance.py`. Rien dans le moteur du jeu. Manifeste 0.44.0. **Socle : rien.**
+- **Lot 8, partie 4/8 (#554) : monuments de Bordeaux faits à la main (2)** : porte de la Grosse Cloche (on passe dessous),
+  flèche Saint-Michel (114 m), gare d'Orléans, tour Pey-Berland et cathédrale Saint-André ; architecture gothique partagée
+  dans `outils/blender/monuments/gothique.py`. **Silhouettes** : un monument marqué `silhouette` dans `1880.json` a sa
+  version allégée dans le modèle lointain de la ville (`bordeaux-lointain.glb`) ; le jeu la montre quand le vrai se
+  perd dans la brume, aussi voilée que lui et derrière les maisons (`silhouette()` de `src/logique/lointain.js`), et
+  l'éteint dès qu'on le revoit. Manifeste 0.47.0. **Socle : rien.**
+- **Lot 8, partie 5/8 (#555) : tramway à chevaux, une ligne à plusieurs arrêts** : la traversée du ferry-boat devient le
+  véhicule de la scène, `ferry` (deux quais) ou `vehicule` (tracé, arrêts, vitesse, `desserte` par niveau) du plan, relus
+  sous une même forme (`lireVehicule()` de `src/logique/ferry.js`, `src/logique/ligne.js`). Panneau du cocher (arrêt au
+  choix, durée, arrêt fermé et sa mission) ; seul, « Descendre à « … » » au prochain arrêt ; à plusieurs, une voiture pour
+  l'équipe, jusqu'à l'arrêt du lanceur (`ferry.vers` de l'état partagé). Bordeaux : Quinconces, Bourse, pont de pierre,
+  Saint-Michel ; les deux premiers seulement en Découverte. Tests :
+  `tests/ligne.test.js`, `tests/bordeaux.test.js`, partie à deux de `tests/parties`. Ferry de Marseille : inchangé.
+  Manifeste 0.45.0. **Socle : rien.**
+- **Lot 8, partie 6/8 (#556) : carte, plaques, voyage rapide et quartiers à ouvrir de Bordeaux** : `outils/ign/carte.py
+  <ville>` dessine la carte de toute grande scène (échelle par ville, contour, ponts, voies ferrées) ; la ligne d'un
+  `vehicule` et ses arrêts se voient sur la mini-carte et la carte agrandie, selon le niveau. Bordeaux : 13 lieux, les
+  Chartrons après une mission, Saint-Michel, La Bastide et Saint-André après deux ; noms de rues de 1880 avec leur source
+  (`rues` de `outils/ign/bordeaux/1880.json`), à valider. Manifeste 0.46.0. **Socle : rien.**
+- **Lot 8, partie 7/8, 1/2 (#557) : Bordeaux, la ville et le carnet** : marché des Capucins en plein air (halle de 1881 pas encore
+  bâtie), neuf pages de monuments dont quatre en Découverte, une médaille par niveau dans le plan, douze emplacements de plus,
+  cinq formes d'objets (`billet`, `baril`, `plan`, `fagot`, `barrique`). En Découverte, seul le cœur du port se visite. Manifeste
+  0.54.0. **Socle : rien.**
+- **Lot 8, partie 7/8, 2/2 (#557) : Bordeaux, les missions** : parcours `bordeaux-1880` du jeu de données (7 personnages, 6 objets,
+  4 missions en Explorateur, 2 en Découverte), scène proposée dans l'admin. **Un événement de monuments par ville**, nommé par
+  `evenementMonuments` du plan : `monuments.decouverts` (Marseille, inchangé) et `monuments.decouverts.bordeaux`, envoyé quand la
+  ville est complète, sans attendre le reste du voyage ; médailles « Premiers pas à Bordeaux » et « Bordeaux 1880 ». Tests :
+  `JeuWorldTripBordeauxMissionsTest`, `JeuWorldTripGamificationTest`, `tests/monuments.test.js`. Manifeste 0.55.0. **Socle : rien.**
+- **Lot 8, partie 8/8 (#558) : vie de la ville de Bordeaux** : passants en costume de 1880, fiacres, charrettes, gabares et
+  voiliers en circuit, navires à quai qui tanguent, et le tramway qui circule avec ses voyageurs quand aucun joueur n'est à
+  bord (il attend celui qui est à l'arrêt). Section `vie` du plan (`ecart`, `circuits`, `amarres`), `voyageurs` et `pause` de
+  `vehicule` ; `src/logique/vie.js` et `ronde.js`, `src/scene/circulation.js` et `figurants.js`. Seuls les plus proches de la
+  caméra se voient, dans la limite du cran de qualité. Marseille inchangée. Manifeste 0.48.0. **Socle : rien.**
+- **Bordeaux, finitions 1/2 (#584)** : deux tentes, une baraque et un abri ouvert sur les quais, d'après deux vues anciennes (section
+  `abris` de `1880.json`) ; 28 voies au nom sans doute postérieur à 1880 restent tracées, sans nom ni plaque (`nom` nul dans `rues`).
+  Manifeste 0.56.0. **Socle : rien.**
+- **Finitions 2/2, les vagues (#584)** : en « haute », les vagues et l'écume (#520) se répètent enfin sur toute l'eau, à Bordeaux
+  comme à Marseille ; avant, l'eau était lisse avec des traits blancs, et l'écume une ligne continue. Les autres crans, dont
+  celui des téléphones par défaut, ne changent pas. Manifeste 0.57.0. **Socle : rien.**
+- **Relecture du lot (#552, #557)** : textes des niveaux valables pour les deux villes ; îlot récent derrière le quai des Chartrons
+  ramené à une hauteur d'époque (règle `ilot-recent-des-chartrons`, quartier q2 reconstruit). Manifeste 0.58.0. **Socle : rien.**
 
 ### Poids et premier écran sur téléphone (#450)
 

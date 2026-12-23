@@ -224,10 +224,12 @@ class PartieTrouvaillesTest extends WebTestCase
         }
 
         // Le navigateur prétend tout autre chose : le serveur reprend la partie
-        $gains = $this->post('/api/launch/'.$token->getToken().'/events', ['type' => 'differences.completed', 'payload' => [
+        $envoi = fn (): array => $this->post('/api/launch/'.$token->getToken().'/events', ['type' => 'differences.completed', 'payload' => [
             'score' => 99, 'erreurs' => 0, 'indices' => 0, 'victoire' => false, 'lynxMin' => 99, 'groupe' => rawurldecode($g), 'joueur' => 'Alice',
-        ]], $auth)['gamification'];
+        ]], $auth);
+        $gains = $envoi()['gamification'];
         $this->assertSame(25, $gains['xp'][0]['points'], '3 × 10 − 1 indice × 5');
         $this->assertSame(['Lynx '.$this->s], array_column($gains['medailles'], 'libelle'), 'seuil lynxMin pris dans la configuration, pas dans le navigateur');
+        $this->assertSame($gains, $envoi()['gamification'], '#577 : même résultat, compté une fois (médaille non unique comprise)');
     }
 }

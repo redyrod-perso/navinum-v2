@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" role="img" aria-label="Dessin : un baril de pruneaux">
+  <!-- WorldTrip (#557) : dessin de la forme « baril », CC0 (voir LICENCE-GRAPHISMES.md) -->
+  <ellipse cx="82" cy="108" rx="60" ry="8" fill="#c4ad86"/>
+  <g stroke="#3a2a1a" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M46 40 q-14 32 0 64 q34 10 68 0 q14 -32 0 -64 z" fill="#b98a5a"/>
+    <path d="M62 44 q-8 30 0 62 M80 46 v64 M98 44 q8 30 0 62" fill="none" stroke-width="1.5"/>
+    <path d="M41 58 q39 12 78 0 M41 86 q39 12 78 0" fill="none" stroke="#4a4c4e" stroke-width="6"/>
+    <ellipse cx="80" cy="40" rx="34" ry="11" fill="#6b4a2e"/>
+    <g fill="#3a2333"><ellipse cx="62" cy="38" rx="10" ry="6"/><ellipse cx="98" cy="38" rx="10" ry="6"/><ellipse cx="80" cy="42" rx="11" ry="6"/><ellipse cx="80" cy="32" rx="10" ry="6"/></g>
+  </g>
+</svg>

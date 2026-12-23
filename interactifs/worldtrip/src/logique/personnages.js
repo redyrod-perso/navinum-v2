@@ -83,3 +83,12 @@ export function niveauDetail(distance, seuil, precedent = 'detail') {
     if (precedent === 'loin') return distance < seuil * (1 - HYSTERESIS) ? 'detail' : 'loin';
     return distance > seuil * (1 + HYSTERESIS) ? 'loin' : 'detail';
 }
+
+/** Marge (m) au-delà de la distance d'affichage : plus que la demi-longueur d'une voiture et de son attelage. */
+export const MARGE_VUE = 10;
+
+/**
+ * Un personnage ou un véhicule à `distance` m de la caméra est-il hors de vue (#555) : tout entier au-delà de la distance
+ * d'affichage `portee` (fin de la brume) ? On l'éteint : un porteur d'ombre est redessiné à chaque image où qu'il soit.
+ */
+export const horsDeVue = (distance, portee) => distance > portee + MARGE_VUE;

@@ -22,9 +22,9 @@
   et d'une étape (`…/config`), communes (`_config_formulaire.html.twig`, `_config_script.html.twig`, module
   `assets/admin/configuration.js`, service `App\Service\OngletsConfiguration`, `OngletsConfigurationTrait`). Onglets
   ARIA (`tablist`, flèches, Début, Fin) : **Général** (réglages communs construits par Navinum d'après les déclarations
-  `x-navinum` : joueurs maximum, niveau du bot, messages vocaux, et pour tous les jeux mode borne et bandeau), les
-  onglets du jeu (`x-navinum.ui.onglets`, sinon « Jeu »), **Configuration complète** (le JSON entier ; ses clés
-  inconnues du schéma sont conservées). `?onglet=<id>` ouvre un onglet (inconnu : Général) et l'adresse suit l'onglet
+  `x-navinum` : joueurs maximum, niveau du bot, niveaux de difficulté (#570), messages vocaux, et pour tous les jeux
+  mode borne et bandeau), les
+  onglets du jeu (`x-navinum.ui.onglets`, sinon « Jeu »), **Configuration complète** (le JSON entier). `?onglet=<id>` ouvre un onglet (inconnu : Général) et l'adresse suit l'onglet
   ouvert ; la page du parcours donne, sous chaque étape, une ligne « Onglets : » qui y mène. Un éditeur json-editor par
   onglet ; vue JSON par onglet (« Vérifier », « Appliquer », clé d'un autre onglet refusée). Chaque champ dit s'il est
   **modifié ici** ou **repris** (de l'interactif pour une étape, du manifeste pour l'interactif), avec retour à la
@@ -34,6 +34,24 @@
   et range ses erreurs par onglet (compteur sur l'onglet, focus sur le premier en erreur) ; seuls les écarts à la base
   sont enregistrés (une valeur restée au défaut d'un réglage commun ne l'est jamais). Un avertissement retient la page
   quand des changements ne sont pas enregistrés. Secours : si le module ne se charge pas, le JSON complet s'affiche.
+- **Champs inconnus (#567)** : une configuration (interactif, étape, fichier importé) qui contient un champ que le
+  schéma ne déclare pas est refusée, avec le même contrôle que `app:jeu` (`ConfigSchema::champsInconnus()`, #483).
+  Chaque champ est nommé là où il se corrige : l'onglet qui le contient (« couleur » (Questions › Question 2) : réglage
+  inconnu.), ou « Configuration complète » pour un champ de premier niveau ; la saisie reste affichée. Les réglages
+  communs ne sont jamais inconnus (`OngletsConfiguration::schemaDesChamps()`). Un objet que le schéma laisse libre
+  (`additionalProperties`, `oneOf`…) n'est pas contrôlé et garde ses clés.
+  **Ancien champ, retiré du manifeste depuis** : il ne bloque rien. L'éditeur prévient (« Des réglages enregistrés ne
+  font plus partie du jeu », avec leur liste), ne les montre plus, et le prochain enregistrement les supprime ;
+  « Télécharger le JSON » en garde une copie avant. Une étape n'annonce que les siens : ceux de l'interactif se
+  retirent sur la page de l'interactif. Tant que rien n'est enregistré, la configuration en base ne change pas.
+- **Niveaux de difficulté (#570)** : si le jeu déclare `x-navinum.difficultes`, l'onglet Général a deux réglages,
+  pour l'interactif comme pour chaque étape (seuls les écarts sont enregistrés) : « Niveaux de difficulté proposés »
+  (cases à cocher, au moins une ; tous par défaut) et « Niveau par défaut » (liste ; celui du manifeste par défaut).
+  Le niveau par défaut doit être parmi les niveaux proposés, valeurs reprises comprises : sinon « « Niveau par
+  défaut » : choisissez un des niveaux proposés. » (`OngletsConfiguration::erreursDesReglagesCommuns`, aussi au
+  chargement d'un jeu de données). Un seul niveau proposé : le joueur n'a pas de choix à faire. La **fiche** de
+  l'interactif (Interactifs › Modifier, ou l'icône « Niveaux de difficulté » de la liste, à côté de 🏆) montre en
+  lecture seule ce que chaque niveau contient : nom, description, durée, détails, niveau par défaut du manifeste.
 - **Éditeur du jeu (#411)** : si le schéma déclare `x-navinum.editeur.page` (vérifiée à l'import,
   `App\Service\EditeurInteractif`), un onglet « Éditeur du jeu » (avant Configuration complète, aussi sur la ligne
   « Onglets : » du parcours) ouvre cette page du build dans un `iframe` sur le sous-domaine des interactifs
@@ -49,15 +67,15 @@
   Les droits par onglet viendront avec #466.
 - **Import, export, recherche et aperçus de la configuration (#465)** (`App\Service\FormulaireConfiguration`) :
   - **Export** : « Télécharger le JSON » (`…/configuration/export` pour l'interactif, `…/config/export` pour une
-    étape) donne la configuration complète enregistrée (valeurs effectives, réglages communs, clés hors schéma ; pas les
-    changements non enregistrés de la page), en pièce jointe,
+    étape) donne la configuration complète enregistrée (valeurs effectives, réglages communs, anciens champs retirés du
+    manifeste (#567) ; pas les changements non enregistrés de la page), en pièce jointe,
     `Cache-Control: no-store`. **Les secrets ne sont exportés que pour un admin** (la page le prévient : « ne le
     partagez pas ») ; un organisateur reçoit `•••`, qu'un import laisse inchangés (`restaurerSecrets`). Mêmes droits
     que la page (organisateur : ses expositions ; interactif : admin).
   - **Import** : « Importer et enregistrer » envoie un fichier JSON (1 Mo au plus) que le serveur valide comme les
     onglets (erreurs rangées par onglet, champ nommé) avant d'enregistrer les écarts ; refusé, il reste affiché pour
     être corrigé. Pour coller du JSON : onglet « Configuration complète », puis « Appliquer aux onglets ». Export
-    puis import redonnent la même configuration.
+    puis import redonnent la même configuration (un ancien champ est à retirer du fichier, #567).
   - **Recherche** au-dessus des onglets : index construit par le serveur (titre, nom, aide de chaque champ ; numéro,
     résumé et textes de chaque élément de liste ; jamais la valeur d'un secret). Un résultat ouvre l'onglet, passe en
     vue formulaire, déplie les listes repliées, met le champ en évidence et lui donne le focus.
@@ -125,6 +143,18 @@
     connexion) et par source, case « sans les signaux » (`partie.signal`) ; 2 000 événements affichés au plus. Seul
     le journal `temps_reel` est lu : les connexions vues par le hub restent en ligne de commande (`--hub`). Aucune
     donnée personnelle au-delà du pseudo. Tests : `tests/Functional/SanteChronologieTest.php`.
+  - **Incidents des interactifs (#564)** : Admin › Santé › « Incidents des interactifs » (`/admin/sante/incidents`,
+    ROLE_ADMIN). Derniers incidents remontés par la librairie (#546, journal `incidents`), le plus récent (heure de
+    réception, à Paris) en premier : interactif, type (`module` : `api`, `temps-reel` ou celui du jeu), code et nombre,
+    message court ; « Détail » déplie le contexte de la ligne (appel en cause, versions, appareil, empreinte du
+    visiteur, connexion), sans rien ajouter à ce que le journal contient. Filtres par interactif (« Inconnu » : absent
+    du catalogue ou non transmis), par type et par période (aujourd'hui, 7 jours par défaut, 14 jours) ; une valeur
+    inconnue est ignorée. `App\Incidents\LecteurIncidents` lit les fichiers du jour et des jours précédents **depuis la
+    fin, par blocs**, jamais en entier : 20 000 lignes ou 20 Mo au plus (la page le dit quand la limite est atteinte),
+    200 incidents affichés. Le contenu vient de navigateurs, donc de n'importe qui : champs connus seulement, tout est
+    échappé par Twig (jamais de `raw` sur cette page), une ligne illisible ou démesurée est passée, et les filtres ne
+    servent jamais à construire un nom de fichier. Tests : `tests/Functional/SanteIncidentsTest.php`,
+    `tests/Unit/Incidents/LecteurIncidentsTest.php`.
 - **Jeux de données (#84)** : `data/jeux/<nom>/jeu.yaml` + images, chargés par `App\JeuxDeDonnees\JeuxDeDonnees`
   (commande `app:jeu`). Éléments suivis (`jeu_donnees_element`) : recharger met à jour, retirer supprime exactement
   ce qui a été créé ; interactif et typologie existants partagés sans modification ; conflit de nom refusé ;

@@ -194,7 +194,7 @@ final class InteractifAdminController extends AbstractCrudController
                     // Secret laissé masqué dans le JSON d'un onglet : il garde sa valeur (#410)
                     $config = OngletsConfiguration::restaurerSecrets(OngletsConfiguration::schemaComplet($schema), $config, $interactif->getConfigurationEffective());
                     // Le tout est validé, avec les réglages communs ; messages rangés par onglet, champs nommés par leur titre (#225)
-                    $parOnglet = OngletsConfiguration::erreursParOnglet($schema, $config);
+                    $parOnglet = OngletsConfiguration::erreursParOnglet($schema, $config, $base);
                     if ([] !== ($medias = $this->medias->erreurs($schema, $config, $interactif))) { // médiathèque (#148) ou image livrée (#183)
                         $parOnglet['complet'] = [...$parOnglet['complet'] ?? [], ...$medias];
                     }
@@ -217,12 +217,13 @@ final class InteractifAdminController extends AbstractCrudController
             }
         }
 
-        $affichee = ConfigSchema::merge($base, $interactif->getConfiguration() ?? []);
+        [$affichee, $anciens] = $this->sansAnciensReglages($isSchema ? $schema : null, ConfigSchema::merge($base, $interactif->getConfiguration() ?? []));
 
         return $this->render('admin/interactif/config.html.twig', [
             'interactif' => $interactif,
             'config' => $submitted ?? json_encode((object) $affichee, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES),
             'errors' => $errors,
+            'anciens' => null === $submitted ? $anciens : [],
             'export' => $this->generateUrl('admin_interactif_config_export', ['id' => $id]),
             'export_secrets' => true, // page réservée à l'admin
             ...$this->vueOnglets($request, $isSchema ? $schema : null, $interactif, $base, $parOnglet, $affichee),

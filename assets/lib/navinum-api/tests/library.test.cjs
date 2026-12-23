@@ -805,6 +805,34 @@ test('gamification : événements → gains notifiés et cumulés ; mode autonom
     assert.equal(await api.gamification.evenement('quiz.answered', {}), null);
 });
 
+test('gamification : un même résultat renvoyé (réseau, double appui) est cumulé et annoncé une seule fois (#563)', async () => {
+    const token = 'f'.repeat(48);
+    const url = `POST /api/launch/${token}/events`;
+    let coupures = 1;
+    const reponse = (rang) => ({ accepted: true, resultat: `r${rang}`, gamification: { xp: [{ typologie: 'Joueur', points: 30 * rang }], medailles: [], totalXp: 30 * rang } });
+    const api = makeApi({
+        [`GET /api/launch/${token}`]: { status: 200, body: { interactif: { id: 'i' }, config: {}, visiteur: null, mercure: null } },
+        // Première réponse perdue en route : la librairie renvoie la même requête, le serveur rend la même réponse
+        [url]: (call) => (coupures-- > 0 ? { throw: new TypeError('Failed to fetch') } : { status: 202, body: reponse(call.body.payload.epreuveRang) }),
+    });
+    api.config.retryAttempts = 2;
+    api.config.retryDelay = 1;
+    await api.launch(token);
+    const annonces = [];
+    api.gamification.onGains((g) => annonces.push(g.xp[0].points));
+
+    const premier = await api.gamification.evenement('epreuve.terminee', { groupe: 'G', epreuveRang: 1 });
+    const envois = fetch.calls.filter((c) => `${c.method} ${c.path}` === url);
+    assert.equal(envois.length, 2, 'renvoyé après la coupure');
+    assert.deepEqual(envois[0].body, envois[1].body, 'même résultat');
+    assert.deepEqual(await api.gamification.evenement('epreuve.terminee', { groupe: 'G', epreuveRang: 1 }), premier, 'double appui : mêmes gains');
+    assert.deepEqual(annonces, [30]);
+    assert.equal(api.gamification.bilan().xp, 30);
+
+    await api.gamification.evenement('epreuve.terminee', { groupe: 'G', epreuveRang: 2 });
+    assert.deepEqual([annonces, api.gamification.bilan().xp], [[30, 60], 90], 'épreuve suivante : un autre résultat');
+});
+
 test('auth : la logique de session est dans le module, pas dans api.visiteurs', async () => {
     const api = makeApi({ 'POST /api/visiteur/invite': (call) => ({ status: 201, body: { visiteur: { id: 'v1', pseudo: call.body.pseudo }, token: 't', expiresAt: new Date(Date.now() + 1800e3).toISOString(), appareil: 'nva1.x' } }) });
     const joueur = await api.auth.connecter({ pseudo: 'Ana' });
@@ -3281,8 +3309,99 @@ test('multijoueur (#467) : epreuveSuivante() refusée sans appel au serveur (non
     await assert.rejects(alice.terminer(), (err) => NavinumAPI.erreurs.est(err, 'NON_LEADER'));
     assert.equal(appels, 0);
     const inconnu = NavinumAPI.erreurs.decrire(NavinumAPI.erreurs.creer('INCONNU')).titre;
-    for (const code of ['EPREUVE_EN_COURS', 'ENCHAINEMENT_NON_DECLARE']) assert.notEqual(NavinumAPI.erreurs.decrire(NavinumAPI.erreurs.creer(code)).titre, inconnu, `${code} au catalogue`);
+    for (const code of ['EPREUVE_EN_COURS', 'ENCHAINEMENT_NON_DECLARE', 'DIFFICULTE_INVALIDE', 'DIFFICULTE_FIGEE']) assert.notEqual(NavinumAPI.erreurs.decrire(NavinumAPI.erreurs.creer(code)).titre, inconnu, `${code} au catalogue`);
     await alice.quitter();
+});
+
+// --- Début d'un élément (#566) ----------------------------------------------------------------------
+
+test('multijoueur (#566) : commencerElement() rend le temps déjà passé mesuré par le serveur, aussi après une reprise', async () => {
+    const { etat, routes } = serveurPartie('Minuteur');
+    const corps = [];
+    let ecoule = 0;
+    routes['POST /api/session/Minuteur/commencer'] = (call) => {
+        corps.push(call.body);
+        return { status: 200, body: { element: call.body.element, debut: 5000, ecoule } };
+    };
+    const api = connecter(makeApi(routes), 'Alice');
+    const alice = api.multijoueur.partie();
+    await alice.rejoindre('Minuteur', 'Alice');
+    await flush();
+    await assert.rejects(alice.commencerElement(0), (err) => NavinumAPI.erreurs.est(err, 'PARTIE_TERMINEE'), 'partie pas commencée');
+    alice.recevoir({ ...etat.session, status: 'playing', epreuve: { cle: '/suite', total: 2, mode: 'course', partage: false, resolus: {}, fin: null } });
+    for (const rang of [undefined, '0', 1.5]) await assert.rejects(alice.commencerElement(rang), (err) => NavinumAPI.erreurs.est(err, 'VALIDATION'));
+    assert.deepEqual(corps, [], 'aucun appel pour un rang mal formé ou hors partie');
+
+    assert.deepEqual(await alice.commencerElement(1), { element: 1, debut: 5000, ecoule: 0 });
+    ecoule = 10000;
+    assert.deepEqual(await alice.commencerElement(1), { element: 1, debut: 5000, ecoule: 10000 });
+    assert.deepEqual(corps, [{ element: 1 }, { element: 1 }]);
+    await alice.quitter();
+});
+
+test('multijoueur (#586) : temps limité par élément, limite publiée, réponse trop tardive, élément pas encore commencé', async () => {
+    const { etat, routes } = serveurPartie('Limite');
+    const appels = [];
+    const reponses = [];
+    routes['POST /api/session/Limite/commencer'] = (call) => {
+        appels.push(['commencer', call.body.element]);
+        return { status: 200, body: { element: call.body.element, debut: 5000, ecoule: 0 } };
+    };
+    routes['POST /api/session/Limite/verifier'] = (call) => {
+        appels.push(['verifier', call.body.element]);
+        return reponses.shift();
+    };
+    const api = connecter(makeApi(routes), 'Alice');
+    const alice = api.multijoueur.partie();
+    await alice.rejoindre('Limite', 'Alice');
+    await flush();
+    const epreuve = { cle: '/suite', total: 2, mode: 'course', partage: false, resolus: {}, fin: null };
+    alice.recevoir({ ...etat.session, status: 'playing', epreuve });
+    assert.equal(alice.etat().epreuve.limite, null, 'sans limite déclarée');
+    alice.recevoir({ ...etat.session, status: 'playing', epreuve: { ...epreuve, limite: 20 } });
+    assert.equal(alice.etat().epreuve.limite, 20);
+
+    // Début inconnu du serveur : la librairie commence l'élément et renvoie la réponse, le jeu ne voit rien
+    const nonCommence = { status: 409, body: { error: 'Pas commencé.', code: 'ELEMENT_NON_COMMENCE' } };
+    reponses.push(nonCommence, { status: 200, body: { juste: true, deja: false, index: 0, revele: {}, debloques: [] } });
+    assert.equal((await alice.verifier(1, { element: 0 })).juste, true);
+    assert.deepEqual(appels.splice(0), [['verifier', 0], ['commencer', 0], ['verifier', 0]]);
+    // Une seule nouvelle tentative
+    reponses.push(nonCommence, nonCommence);
+    await assert.rejects(alice.verifier(1, { element: 0 }), (err) => NavinumAPI.erreurs.est(err, 'ELEMENT_NON_COMMENCE'));
+    assert.equal(appels.splice(0).length, 3);
+
+    // Trop tard : erreur du catalogue, ce que le verdict révèle, et l'état de la partie suit (ici, elle est finie)
+    reponses.push({ status: 409, body: { error: 'Temps écoulé.', code: 'TEMPS_ECOULE', index: 1, revele: { code: 2 }, session: { ...etat.session, status: 'finished', epreuve: { ...epreuve, limite: 20, fin: 9000, resultat: 'termine' } } } });
+    await assert.rejects(alice.verifier(2, { element: 1 }), (err) => {
+        const { code, titre, details } = NavinumAPI.erreurs.decrire(err);
+        assert.deepEqual([code, titre, details.revele], ['TEMPS_ECOULE', 'Temps écoulé', { code: 2 }]);
+        return true;
+    });
+    assert.equal(alice.etat().etape, 'terminee');
+    await alice.quitter();
+});
+
+test('multijoueur (#566) : etat.reprise vrai en revenant dans une partie lancée, faux au départ ordinaire et après la sortie', async () => {
+    const { etat, routes } = serveurPartie('Revenu');
+    const api = connecter(makeApi(routes), 'Alice');
+    const alice = api.multijoueur.partie();
+    assert.equal(alice.etat().reprise, false);
+    await alice.rejoindre('Revenu', 'Alice');
+    await flush();
+    const enJeu = { ...etat.session, status: 'playing', epreuve: { cle: '/suite', total: 2, mode: 'course', partage: false, resolus: {}, fin: null } };
+    alice.recevoir(enJeu);
+    assert.deepEqual([alice.etat().etape, alice.etat().reprise], ['en_cours', false], 'partie commencée depuis le lobby');
+    await alice.quitter();
+
+    // Même joueur, partie déjà lancée : reprise, dès le premier état « en cours » et tant qu'il y reste
+    const vus = [];
+    alice.onChange((e) => { if (e.etape === 'en_cours') vus.push(e.reprise); });
+    alice.entrer({ session: enJeu, sessionId: 'Revenu' }, 'Alice', 'Revenu');
+    alice.recevoir(enJeu);
+    assert.ok(vus.length >= 2 && vus.every(Boolean));
+    await alice.quitter();
+    assert.equal(alice.etat().reprise, false);
 });
 
 // --- Épreuve tirée par lots, passer (#345) ---------------------------------------------------------
@@ -5917,4 +6036,223 @@ test('accessibilite.pieger : focus donné au panneau, Tab tourne dedans, Échap,
     bouton.isConnected = false;
     liberer2();
     assert.equal(d.activeElement, vide, 'élément d’avant retiré de la page : focus laissé où il est');
+});
+
+// --- #572 : niveaux de difficulté au choix -----------------------------------------------------------
+
+/** Manifeste d'un jeu fictif à trois niveaux (`difficultes` remplace ou complète la déclaration). */
+const manifesteNiveaux = (difficultes = {}) => ({
+    id: 'q1', libelle: 'Jeu', configSchema: {
+        type: 'object', properties: {},
+        'x-navinum': {
+            difficultes: {
+                niveaux: [
+                    { id: 'n1', nom: ' Niveau 1 ', description: 'Pour commencer.', duree: '20 min', details: ['Deux salles', ' '] },
+                    { id: 'n2', nom: 'Niveau 2' },
+                    { id: 'n3', nom: 'Niveau 3' },
+                ],
+                defaut: 'n2',
+                ...difficultes,
+            },
+        },
+    },
+});
+
+/** Librairie dont la configuration est chargée : lancée (`config` du lancement) ou autonome (`navinum`, ou manifeste seul). */
+async function apiNiveaux({ manifeste = manifesteNiveaux(), config, navinum } = {}) {
+    const api = makeApi({
+        'GET /interactifs/q1/navinum.json': { status: 200, body: manifeste },
+        ...(config ? { 'GET /api/launch/abc': { status: 200, body: { interactif: { id: 'q1' }, config, visiteur: null } } } : {}),
+        ...(navinum ? { 'GET /api/interactifs/q1/configuration': { status: 200, body: { interactif: { id: 'q1' }, config: navinum } } } : {}),
+    });
+    await api.configuration.charger({ manifeste: 'http://navinum.test/interactifs/q1/navinum.json', jeton: config ? 'abc' : null });
+    return api;
+}
+
+/** Exécute `fn` en relevant les avertissements de la console. */
+function avecAvertissements(fn) {
+    const origine = console.warn;
+    const messages = [];
+    console.warn = (...args) => messages.push(args.join(' '));
+    try { return { resultat: fn(), messages }; } finally { console.warn = origine; }
+}
+
+const idsDe = ({ niveaux, defaut, choix }) => [niveaux.map((n) => n.id), defaut, choix];
+
+test('difficultes.declaration : manifeste complété, null sans niveaux, avant le chargement ou si elle est invalide', async () => {
+    const api = await apiNiveaux({ config: {} });
+    const d = api.difficultes.declaration();
+    assert.deepEqual(d.niveaux[0], { id: 'n1', nom: 'Niveau 1', description: 'Pour commencer.', duree: '20 min', details: ['Deux salles'] });
+    assert.deepEqual(d.niveaux[1], { id: 'n2', nom: 'Niveau 2', description: '', duree: '', details: [] });
+    assert.deepEqual([d.defaut, d.champs], ['n2', { proposes: 'niveauxProposes', defaut: 'niveauParDefaut' }]);
+    assert.equal((await apiNiveaux({ manifeste: manifesteNiveaux({ defaut: undefined }), config: {} })).difficultes.declaration().defaut, 'n1', 'le premier si absent');
+
+    const sansNiveaux = await apiNiveaux({ manifeste: { id: 'q1', configSchema: { type: 'object' } }, config: {} });
+    for (const autre of [sansNiveaux, makeApi({})]) {
+        const { resultat, messages } = avecAvertissements(() => [autre.difficultes.declaration(), autre.difficultes.proposes(), autre.difficultes.valide('n1')]);
+        assert.deepEqual(resultat, [null, { niveaux: [], defaut: null, choix: false }, false]);
+        assert.deepEqual(messages, []);
+    }
+    const invalides = [{ niveaux: [{ id: 'n1', nom: 'Seul' }] }, { niveaux: 'n1' }, { defaut: 'n9' },
+        { niveaux: [{ id: 'n2', nom: 'A' }, { id: 'n2', nom: 'B' }] }, { niveaux: [{ id: 'n2', nom: 'A' }, null] }, { niveaux: [{ id: 'n2', nom: 'A' }, { id: 'n3' }] }];
+    for (const invalide of invalides) {
+        const casse = await apiNiveaux({ manifeste: manifesteNiveaux(invalide), config: {} });
+        const { resultat, messages } = avecAvertissements(() => [casse.difficultes.declaration(), casse.difficultes.proposes().choix]);
+        assert.deepEqual(resultat, [null, false], JSON.stringify(invalide));
+        assert.equal(messages.length, 1, 'signalée une fois');
+    }
+});
+
+test('difficultes.proposes : filtré par la configuration du lancement, défaut du placement, choix', async () => {
+    const proposes = async (config, manifeste) => idsDe((await apiNiveaux({ config, manifeste })).difficultes.proposes());
+    assert.deepEqual(await proposes({}), [['n1', 'n2', 'n3'], 'n2', true], 'sans réglage : tous, défaut du manifeste');
+    assert.deepEqual(await proposes({ niveauxProposes: ['n3', 'n1'], niveauParDefaut: 'n3' }), [['n1', 'n3'], 'n3', true], 'ordre de la déclaration');
+    assert.deepEqual(await proposes({ niveauxProposes: ['n3'], niveauParDefaut: 'n3' }), [['n3'], 'n3', false], 'un seul niveau : pas de choix');
+    assert.deepEqual(await proposes({ niveauxProposes: ['retire'], niveauParDefaut: 'n1' }), [['n1', 'n2', 'n3'], 'n1', true], 'aucun niveau connu : tous, comme le serveur');
+    assert.deepEqual(await proposes({ niveauxProposes: 'n1' }), [['n1', 'n2', 'n3'], 'n2', true], 'réglage mal formé');
+    assert.deepEqual(
+        await proposes({ mesNiveaux: ['n1', 'n2'], monDefaut: 'n1', niveauxProposes: ['n3'] }, manifesteNiveaux({ champs: { proposes: 'mesNiveaux', defaut: 'monDefaut' } })),
+        [['n1', 'n2'], 'n1', true], 'champs renommés par la déclaration',
+    );
+
+    const { difficultes } = await apiNiveaux({ config: { niveauxProposes: ['n1', 'n2'] } });
+    assert.deepEqual(['n1', 'n3', 'inconnu', null, undefined].map((id) => difficultes.valide(id)), [true, false, false, false, false]);
+});
+
+test('difficultes.proposes : mode autonome, tous les niveaux du manifeste ou ceux réglés pour l’interactif', async () => {
+    assert.deepEqual(idsDe((await apiNiveaux()).difficultes.proposes()), [['n1', 'n2', 'n3'], 'n2', true], 'Navinum injoignable : manifeste');
+    assert.deepEqual(idsDe((await apiNiveaux({ navinum: {} })).difficultes.proposes()), [['n1', 'n2', 'n3'], 'n2', true], 'aucun réglage dans l’admin');
+    assert.deepEqual(idsDe((await apiNiveaux({ navinum: { niveauxProposes: ['n1', 'n2'], niveauParDefaut: 'n1' } })).difficultes.proposes()), [['n1', 'n2'], 'n1', true], 'le serveur refuserait n3');
+});
+
+test('difficultes.proposes : défaut hors des niveaux proposés → premier proposé, averti une seule fois', async () => {
+    for (const config of [{ niveauxProposes: ['n2', 'n3'], niveauParDefaut: 'n1' }, { niveauxProposes: ['n1', 'n3'] }, { niveauParDefaut: 'retire' }]) {
+        const { difficultes } = await apiNiveaux({ config });
+        const { resultat, messages } = avecAvertissements(() => [difficultes.proposes(), difficultes.proposes()]);
+        assert.equal(resultat[0].defaut, resultat[0].niveaux[0].id, JSON.stringify(config));
+        assert.deepEqual(resultat[0], resultat[1]);
+        assert.equal(messages.length, 1);
+        assert.match(messages[0], /non proposé/);
+    }
+});
+
+/** Serveur simulé d'un groupe privé dont la partie a un niveau (#571) : l'hôte le règle, puis le fige. */
+function serveurNiveaux() {
+    const serveur = serveurInvitation();
+    const { etat, routes, id } = serveur;
+    const erreur = (status, code) => ({ status, body: { error: code, code } });
+    const publier = () => FakeHub.ouvertes(`/navinum/parties/${serveur.code}`)
+        .forEach((es) => es.emit(env('partie.etat', { session: JSON.parse(JSON.stringify(etat.session)) })));
+    const creer = routes['POST /api/session/create'];
+    routes['POST /api/session/create'] = (call) => {
+        const reponse = creer(call);
+        etat.session.difficulte = { id: 'n2', figee: false };
+        return reponse;
+    };
+    routes[`POST /api/session/${id}/start`] = () => {
+        Object.assign(etat.session, { status: 'playing', variante: null, debut: Date.now() });
+        publier();
+        return { status: 200, body: { session: etat.session } };
+    };
+    routes[`POST /api/session/${id}/reglages`] = (call) => {
+        if (!etat.session.difficulte) return erreur(400, 'DIFFICULTE_INVALIDE');
+        if ('difficulte' in call.body) {
+            if (etat.session.difficulte.figee) return erreur(409, 'DIFFICULTE_FIGEE');
+            if (!['n1', 'n2'].includes(call.body.difficulte)) return erreur(400, 'DIFFICULTE_INVALIDE');
+            etat.session.difficulte.id = call.body.difficulte;
+        }
+        if (call.body.figer) etat.session.difficulte.figee = true;
+        publier();
+        return { status: 200, body: { session: etat.session } };
+    };
+    return { ...serveur, publier };
+}
+
+/** L'hôte et Léa dans le même groupe, chacun sur sa page. */
+async function groupeNiveaux() {
+    const serveur = serveurNiveaux();
+    const hote = connecter(makeApi(serveur.routes), 'Hôte').multijoueur.partie();
+    assert.equal(hote.etat().difficulte, null, 'hors d’une partie');
+    await hote.creer('Hôte');
+    const lea = connecter(new NavinumAPI({ baseURL: 'http://navinum.test', retryAttempts: 1, storage: null }), 'Léa').multijoueur.partie();
+    await lea.rejoindreParCode(serveur.code, 'Léa');
+    await flush(); await flush();
+    const reglages = () => fetch.calls.filter((c) => c.path.endsWith('/reglages')).map((c) => c.body);
+    return { ...serveur, hote, lea, reglages };
+}
+
+const refus = (code) => (err) => NavinumAPI.erreurs.est(err, code);
+
+test('multijoueur (#572) : niveau réglé par l’hôte, dans le lobby puis après le départ, figé, vu par tous', async () => {
+    const { hote, lea, reglages } = await groupeNiveaux();
+    assert.deepEqual([hote.etat().difficulte, lea.etat().difficulte], [{ id: 'n2', figee: false }, { id: 'n2', figee: false }], 'défaut du placement');
+
+    assert.deepEqual((await hote.regler({ difficulte: 'n1' })).difficulte, { id: 'n1', figee: false });
+    await flush();
+    assert.deepEqual(lea.etat().difficulte, { id: 'n1', figee: false });
+    await assert.rejects(() => lea.regler({ difficulte: 'n2' }), refus('NON_LEADER'));
+    await assert.rejects(() => lea.figerDifficulte(), refus('NON_LEADER'));
+
+    await hote.demarrer();
+    await flush();
+    assert.deepEqual([hote.etat().etape, lea.etat().etape, lea.etat().difficulte], ['en_cours', 'en_cours', { id: 'n1', figee: false }]);
+    await assert.rejects(() => hote.regler({ difficulte: 'n3' }), refus('DIFFICULTE_INVALIDE'));
+    assert.deepEqual(hote.etat().difficulte, { id: 'n1', figee: false }, 'un refus ne change rien');
+    await hote.regler({ difficulte: 'n2' });
+    await flush();
+    assert.deepEqual(lea.etat().difficulte, { id: 'n2', figee: false }, 'encore réglable après le départ');
+
+    const avant = reglages().length;
+    await assert.rejects(() => hote.regler({ options: { duree: 5 } }), refus('PARTIE_DEMARREE'));
+    await assert.rejects(() => hote.regler({ difficulte: 'n1', nomGroupe: 'Autre' }), refus('PARTIE_DEMARREE'));
+    await assert.rejects(() => hote.regler({}), refus('PARTIE_DEMARREE'));
+    assert.equal(reglages().length, avant, 'refusés sans appel');
+
+    const vus = [];
+    lea.onChange((e) => vus.push(e.difficulte));
+    assert.deepEqual((await hote.figerDifficulte()).difficulte, { id: 'n2', figee: true });
+    await flush();
+    assert.deepEqual(vus.at(-1), { id: 'n2', figee: true });
+    assert.deepEqual(reglages().at(-1), { figer: true });
+    await hote.figerDifficulte();
+    await assert.rejects(() => hote.regler({ difficulte: 'n1', figer: true }), refus('DIFFICULTE_FIGEE'));
+    assert.deepEqual(reglages().at(-1), { difficulte: 'n1', figer: true });
+
+    hote.etat().difficulte.id = 'autre';
+    assert.equal(hote.etat().difficulte.id, 'n2', 'etat() rend une copie');
+});
+
+test('multijoueur (#572) : l’hôte parti avant d’avoir figé, son relais règle le niveau', async () => {
+    const { etat, publier, hote, lea } = await groupeNiveaux();
+    await hote.demarrer();
+    await flush();
+    etat.session.players = [{ name: 'Léa', score: 0, isLeader: true }];
+    publier();
+    await flush();
+    assert.equal(lea.etat().leader, true, 'hôte à jour en cours de partie');
+    assert.deepEqual((await lea.regler({ difficulte: 'n1', figer: true })).difficulte, { id: 'n1', figee: true });
+});
+
+test('multijoueur (#572) : niveau joué gardé après la fin, joueur qui rejoint une partie au niveau figé, jeu sans niveaux', async () => {
+    const { etat, publier, hote, lea, code } = await groupeNiveaux();
+    await hote.regler({ difficulte: 'n1', figer: true });
+    const tom = connecter(new NavinumAPI({ baseURL: 'http://navinum.test', retryAttempts: 1, storage: null }), 'Tom').multijoueur.partie();
+    await tom.rejoindreParCode(code, 'Tom');
+    assert.deepEqual(tom.etat().difficulte, { id: 'n1', figee: true });
+    await hote.demarrer();
+    await flush();
+    await lea.terminer();
+    assert.equal(lea.etat().etape, 'terminee');
+    Object.assign(etat.session, { status: 'lobby', difficulte: { id: 'n2', figee: false } }); // nouvelle partie du groupe
+    publier();
+    await flush();
+    assert.deepEqual(lea.etat().difficulte, { id: 'n1', figee: true });
+
+    delete etat.session.difficulte;
+    publier();
+    await flush();
+    assert.equal(hote.etat().difficulte, null, 'jeu sans niveaux');
+    await assert.rejects(() => hote.figerDifficulte(), refus('DIFFICULTE_INVALIDE'));
+    await hote.terminer();
+    await assert.rejects(() => hote.figerDifficulte(), refus('PARTIE_TERMINEE'));
 });

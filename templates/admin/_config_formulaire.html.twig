@@ -2,7 +2,8 @@
    Onglet « Éditeur du jeu » (#411) si le manifeste déclare une page d'éditeur (variable editeur, EditeurInteractif::vue).
    Variables : schema, onglets, onglet (ouvert), erreurs_onglets, editeur, config (JSON), errors, csrf_id, annuler (adresse),
    reinitialiser (question de confirmation), reprise (« de l'interactif » ou « du manifeste »), export (adresse du
-   fichier JSON, #465), export_secrets (l'export contient les secrets : admin), secrets (le schéma en a). #}
+   fichier JSON, #465), export_secrets (l'export contient les secrets : admin), secrets (le schéma en a), libre (le schéma
+   accepte des champs qu'il ne déclare pas), anciens (réglages enregistrés que le schéma ne connaît plus, #567). #}
 {% set echange %}
 <div class="border rounded p-3" id="config-echange">
     <h2 class="h6">Exporter ou importer la configuration</h2>
@@ -36,6 +37,17 @@
         {% for e in errors %}<li>{{ e }}</li>{% endfor %}
     {% endif %}
     </ul>
+</div>
+{% endif %}
+
+{% if anciens is not empty %}
+<div class="alert alert-warning" id="config-anciens">
+    <p class="mb-1"><strong>{{ anciens|length > 1 ? 'Des réglages enregistrés ne font' : 'Un réglage enregistré ne fait' }} plus partie du jeu :</strong></p>
+    <ul class="mb-1">
+        {% for a in anciens|slice(0, 10) %}<li class="text-break">{{ a }}</li>{% endfor %}
+        {% if anciens|length > 10 %}<li>et {{ anciens|length - 10 }} de plus</li>{% endif %}
+    </ul>
+    <p class="mb-0">{{ anciens|length > 1 ? 'Ils ne sont plus affichés ici et seront supprimés' : 'Il n’est plus affiché ici et sera supprimé' }} au prochain enregistrement. Pour garder une copie {{ anciens|length > 1 ? 'des valeurs' : 'de sa valeur' }}, téléchargez d'abord le JSON.</p>
 </div>
 {% endif %}
 
@@ -111,7 +123,7 @@
             {% if erreurs_onglets.complet is defined %}
             <div class="alert alert-danger" role="alert"><ul class="mb-0">{% for e in erreurs_onglets.complet %}<li>{{ e }}</li>{% endfor %}</ul></div>
             {% endif %}
-            <label class="form-label small text-secondary" for="json-complet">La configuration entière, composée à partir des onglets (secrets masqués « ••• », gardés tels quels). Les clés que le schéma ne connaît pas sont conservées.</label>
+            <label class="form-label small text-secondary" for="json-complet">La configuration entière, composée à partir des onglets (secrets masqués « ••• », gardés tels quels). {{ libre ? 'Les clés que le schéma ne connaît pas sont conservées.' : 'Une clé que le jeu ne connaît pas est refusée à l’enregistrement.' }}</label>
             <textarea class="form-control font-monospace" id="json-complet" rows="18" spellcheck="false" data-texte></textarea>
             <div class="d-flex gap-2 mt-2">
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-verifier>Vérifier</button>

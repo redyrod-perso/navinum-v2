@@ -33,10 +33,11 @@ export const listeAide = (lignes) => el('ul', { class: 'wt-aide' },
 
 /**
  * `compagnon` : vrai quand le compagnon de voyage est là (sa case n'est montrée qu'alors). `titre` : destination en
- * cours, rappelée en tête du menu (elle n'est en grand qu'à l'arrivée, #513). `surQuitterGroupe` : à plusieurs, le
+ * cours, rappelée en tête du menu (elle n'est en grand qu'à l'arrivée, #513), avec le `niveau` de difficulté joué (son
+ * nom, ou '' ; il se choisit sur l'écran de chargement, #574). `surQuitterGroupe` : à plusieurs, le
  * bouton « Quitter le groupe » (#532) l'appelle après avoir fermé le menu.
  */
-export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true, compagnon = false, titre = '', surQuitterGroupe = null }) {
+export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true, compagnon = false, titre = '', niveau = '', surQuitterGroupe = null }) {
     const changer = (cle, valeur) => {
         options = { ...options, [cle]: valeur };
         surChanger(options);
@@ -56,6 +57,7 @@ export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true
         classe: 'wt-panneau--menu',
         contenu: [
             titre ? el('p', { class: 'wt-menu__voyage' }, el('span', { class: 'nv-doux' }, 'Vous êtes à : '), el('strong', {}, titre)) : null,
+            niveau ? el('p', { class: 'wt-menu__voyage' }, el('span', { class: 'nv-doux' }, 'Niveau : '), el('strong', {}, niveau)) : null,
             radios('qualite', 'Qualité de l’image', QUALITES, options.qualite, 'qualite'),
             el('label', { class: 'nv-champ wt-menu__groupe' },
                 el('span', {}, 'Vitesse de la caméra'),

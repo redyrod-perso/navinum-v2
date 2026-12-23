@@ -46,12 +46,13 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
   CSS, au plus celle de l'écran), distance d'affichage (160 à 55 m, brume au-delà), effets (eau qui scintille).
   30 i/s au plus sur téléphone ; rendu suspendu quand l'onglet est caché.
 - **Chargement** : titre et texte d'accueil de la destination (configuration), barre de progression (moteur 3D, puis
-  octets reçus des modèles ; un pas par modèle quand le serveur les compresse sans en donner la taille, #385), rappel des commandes, « Entrer » une fois prêt. Le moteur (3 Mo) est chargé à la demande
+  octets reçus des modèles ; un pas par modèle quand le serveur les compresse sans en donner la taille, #385), niveau de difficulté (#574, plus bas), rappel des commandes, « Entrer » une fois prêt. Le moteur (3 Mo) est chargé à la demande
   (`import()`) : l'écran de chargement s'affiche aussitôt.
 - Paramètres d'essai : `?ips` (images par seconde et cran affichés), `?perf=1` (outil de mesure, #520),
   `?ambiance=<nom>` (ambiance de lumière déclarée par le plan de la scène, #520),
   `?qualite=haute|moyenne|basse|minimale` (l'emporte sur le réglage du menu), `?debug` (`window.worldtrip` : état du
-  personnage, de la caméra et du jeu), `?sansvie` (sans la vie de la ville, #494 : mesure de son coût).
+  personnage, de la caméra et du jeu), `?sansvie` (sans la vie de la ville, #494 : mesure de son coût),
+  `?niveau=<id>` (niveau de difficulté du voyage joué seul, sans écran de choix, #555, #574 ; à plusieurs, sans effet).
 
 ## Lot 1, partie 2/2
 
@@ -75,7 +76,7 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
 - **Menu** (**Échap** ou bouton) : qualité (Auto, Basse, Haute), vitesse de la caméra (1 à 5), inverser l'axe vertical,
   réduire les mouvements (coché d'office si l'appareil le demande), couleur du personnage (les 6 `--nv-joueur-*`),
   aide (commandes au clavier et au doigt), « Reprendre ». Chaque réglage s'applique aussitôt.
-- **Mémoire du joueur** (`api.memoire`, 4 Ko au plus) : version 5 depuis #492 (lieux découverts de la carte ; version 4
+- **Mémoire du joueur** (`api.memoire`, 4 Ko au plus) : version 6 depuis #574 (dernier niveau joué) ; version 5 depuis #492 (lieux découverts de la carte ; version 4
   depuis #484, version 3 depuis #392, voir « Lot 3, partie 1/2 »), `options: { qualite, sensibilite, inverser, reduit, couleur, parleSeul, touchesVues }` (`touchesVues`, #513 : rappel des touches déjà montré déplié), relue et vérifiée au chargement (`src/logique/carnet.js`), écrite à
   chaque objet ramassé et à la fermeture du menu. **Sans joueur connecté**, rien n'est gardé : le carnet vit le temps
   de la visite (dit dans le carnet).
@@ -112,7 +113,8 @@ d'un jeu 2D.
 - **Catalogue** : `src/scenes/<id>/plan.json`, déclaré dans `src/scenes/index.js`. Une scène est choisie par son
   identifiant, jamais par un chemin. Son plan donne : `titre`, `texte` (description de la scène, nom accessible du
   canvas et annonce d'arrivée), `modele` (`.glb` construit par `outils/blender/<id>.py` à partir du même plan),
-  `couleurs` par défaut (ciel et eau, quand le thème n'en donne pas), `limites`, `depart`, `obstacles` et
+  `couleurs` par défaut (ciel et eau, quand le thème n'en donne pas ; `eauPropre: true` : l'eau garde celle du plan malgré
+  le thème, #552), `limites`, `depart`, `obstacles` et
   **`emplacements`**.
 - **Emplacements nommés** : 6 à 10 par scène, `{ id, libelle, x, z, angle, pour }`. `libelle` est le texte de l'admin,
   `angle` la direction regardée, `pour` liste `pnj`, `objet` ou les deux. Un PNJ ou un objet de la destination est
@@ -185,6 +187,11 @@ départ, ses emplacements, sa sortie et leurs chemins, et que le manifeste est �
 | `registre` | registre relié posé sur une caisse (#493) |
 | `poissons` | caisse de poissons (#493) |
 | `cordage` | rouleau de cordage de chanvre (#493) |
+| `billet` | billet de tramway contre un pavé, bien plus grand que nature (#557) |
+| `baril` | baril de pruneaux ouvert (#557) |
+| `plan` | plan du bassin à flot, déroulé sur une caisse (#557) |
+| `fagot` | fagot de merrain, lié par deux cordes (#557) |
+| `barrique` | barrique cerclée, debout (#557) |
 
 | Apparence (`apparence`) | Personnage teint (`APPARENCES` de `voyage.js`) |
 |---|---|
@@ -227,7 +234,8 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   « Étape suivante » ; la dernière, « Terminer la mission », puis le panneau **Mission réussie** (bilan « 2 étapes,
   1 indice », conclusion du PNJ, explications) et « Continuer le voyage ». La partie est alors quittée.
 - **Où se joue l'étape** : au point de son `emplacement`. Un objet déjà mis dans le carnet a quitté la scène : l'étape
-  se joue alors avec le PNJ de la mission. Un PNJ qui a une mission à confier ouvre « Nouvelle mission » (titre,
+  se joue alors avec le PNJ de la mission. Devant un objet, le panneau a « Lire la fiche », repliée (#575) : la fiche elle-même ne
+  s'ouvre pas tant que l'étape est en cours. Un PNJ qui a une mission à confier ouvre « Nouvelle mission » (titre,
   introduction, consignes des étapes, « Accepter », « Plus tard ») au lieu de son dialogue ; une fois la mission
   réussie, son dialogue revient. Une seule mission à la fois ; sans joueur connecté, pas de mission (message).
 - **Mission en cours** dans le HUD : une ligne « ! L'étal de Rosa 1/2 · consigne… » (#513), qui déplie au toucher ou
@@ -524,7 +532,8 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   mission « … » » avec **« Voir sur la carte »** (ouvre la carte agrandie depuis #492 : le quartier fermé et la mission
   qui l'ouvre y sont listés ; le carnet sur une scène sans carte). Une mission réussie ouvre le quartier aussitôt (obstacles et barrières recalculés). Jamais fermés : le
   quartier du départ, et tous si la destination a moins de missions que `ouvreApres` (le joueur ne reste pas bloqué ;
-  ainsi `?scene=marseille`, sans mission, est entièrement ouverte).
+  ainsi `?scene=marseille`, sans mission, est entièrement ouverte). Un quartier absent du niveau de difficulté joué est barré lui
+  aussi, avec une autre bulle (#574, « Le niveau pendant le jeu »).
 - **Qualité** : crans existants (`src/logique/qualite.js`), distance d'affichage multipliée par `vue` du plan (3 sur
   Marseille : 480 m en « haute », 165 m en « minimale »).
 - **Tests** : `tests/quartiers.test.js` (quartier du joueur, détail et marge, ouverture mission après mission, départ
@@ -584,7 +593,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
 - **Monuments** : section `monuments` de `outils/ign/1880.json` (format en tête de `outils/ign/retouches.py`). Chacun
   retire les bâtiments IGN de son emprise (`retirer` : zone, `garder`), déclare ses `pieces` (emprise, hauteur) et
   ses `murs` (ligne brisée, épaisseur ; un rectangle par segment) : ils deviennent des bâtiments de l'extrait retouché,
-  donc des **obstacles des terrains**, coupent les rues dessous et écartent les parcelles des tissus. `marseille.py` ne
+  donc des **obstacles des terrains**, coupent les rues dessous et écartent les parcelles des tissus. `ville.py` ne
   les dessine pas en bâtiment ordinaire : il appelle le script du monument, `outils/blender/monuments/<script>.py`
   (`TEXTURES` et `construire(atelier)`, voir `monuments/formes.py`), en détaillé et en allégé (volumes seuls).
 - **Fort Saint-Jean** (Q2) : remparts crénelés sur le bord du rocher, descendus jusqu'au pied de la pente, meurtrières
@@ -718,7 +727,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
 ## Lot 7, partie 7/8 (1/2) : missions de Marseille vers 1880 (#493)
 
 - **Jeu de données** (`data/jeux/worldtrip`, parcours `marseille-1880`) : la destination `marseille`, 7 PNJ en
-  costumes de 1880, 6 objets et 4 missions, uniquement avec les étapes existantes jugées par le serveur (socle : rien).
+  costumes de 1880, 6 objets et 4 missions (Explorateur ; deux plus courtes en Découverte depuis #573), uniquement avec les étapes existantes jugées par le serveur (socle : rien).
 
 | Mission | PNJ (emplacement) | Étapes |
 |---|---|---|
@@ -732,7 +741,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   seule réaction (`reaction`) pour tous les mauvais objets.
 - **Quartiers** : le Panier et l'entrée du port s'ouvrent après la 1re mission réussie, la rive sud après la 2e
   (`ouvreApres` du plan, #488), quelle que soit la mission.
-- **Réglages du jeu** : 4 missions par destination (`BORNES_MISSIONS`) ; 10 emplacements de plus sur la scène
+- **Réglages du jeu** : 4 missions par destination (`BORNES_MISSIONS` ; 8 depuis #573, tous niveaux compris) ; 10 emplacements de plus sur la scène
   (embarcadères, halles de Noailles, Consigne, Panier), chacun à moins de 2 min à pied d'un lieu de la mini-carte ou
   d'une arrivée du ferry-boat, jamais sur l'un d'eux (`tests/scenes.test.js`) ; costumes de 1880 et formes `registre`,
   `poissons`, `cordage` (tableaux plus haut).
@@ -763,8 +772,10 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   Pas d'image « Vue du jeu » pour l'instant (la maquette en montre une).
 - **Annonce** : « Lieu découvert : Consigne sanitaire. … Nouvelle page dans le carnet : La Consigne sanitaire
   (monuments : 3 sur 8). »
-- **Médaille** : quand la dernière page du voyage entre dans le carnet, le jeu envoie **`monuments.decouverts`**
-  `{ scene, decouverts, total }` (une fois, au moment où le compte est complet) ; la règle du manifeste donne la médaille
+- **Médaille** : quand la dernière page de la ville entre dans le carnet (du voyage, avant #557), le jeu envoie **`monuments.decouverts`**,
+  nommé par `evenementMonuments` du plan (un par ville, voir « Bordeaux, les missions »),
+  `{ scene, decouverts, total }` (une fois, au moment où le compte est complet ; avec `difficulte` depuis #573, une médaille
+  par niveau : voir « Niveaux de difficulté, partie 2/2 ») ; la règle du manifeste donne la médaille
   unique **« Marseille 1880 »**, sans XP, annoncée si Navinum la rend. Événement déclaré par le jeu, non contrôlé par
   le serveur : depuis #477 les règles ne lisent que les valeurs contrôlées, donc la règle est **fixe**, sans condition
   sur `scene`, `decouverts` ni `total` (décision du porteur, 18/12, manifeste 0.23.1) ; c'est le jeu qui n'envoie
@@ -798,7 +809,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
 - **Nombre selon le cran de qualité** (`FOULE`) : passants 32 / 20 / 12 / 6 et mouettes 10 / 6 / 4 / 0 en « haute »,
   « moyenne », « basse », « minimale ». Une baisse de cran retire des passants sans déplacer les autres.
 - **Décor vivant** : barques et voiliers des modèles des quartiers (nœuds `q<n>-barque-…`, `q<n>-voilier-…` de
-  `outils/blender/marseille.py`, y compris ceux d'un quartier chargé plus tard) **tanguent** (roulis, tangage,
+  `outils/blender/ville.py`, y compris ceux d'un quartier chargé plus tard) **tanguent** (roulis, tangage,
   pilonnement, déphasés par bateau ; les grands voiliers moins) à moins de 110 m de la caméra, figés droits au-delà ;
   une flamme claque au vent en haut du grand mât de chaque voilier et à l'arrière des vapeurs ; les **mouettes**
   planent en rond ; la **fumée** des vapeurs (7 bouffées cubiques par cheminée) monte, grossit, dérive sous le vent et se
@@ -937,7 +948,7 @@ faux événements : flèche seule = marche, Maj = course, bouton à son arrêt =
 ## Correctif : le ferry-boat traverse un autre bateau (#516)
 
 Retour de recette du 18/12 : à bord du ferry-boat, on passe à travers un autre bateau. Cause : les bateaux du décor sont
-tirés au sort par `bateaux()` de `outils/blender/marseille.py` (barques à 5 m des quais, neuf trois-mâts au milieu du
+tirés au sort par `bateaux()` de `outils/blender/ville.py` (barques à 5 m des quais, neuf trois-mâts au milieu du
 bassin), sans connaître la route du ferry (#492, posée après coup dans `plan.json`). Relevé dans les modèles publiés :
 un trois-mâts de 34 m en travers de la route au milieu du bassin (vers x = -236, z = 46), deux barques sous le ferry à
 quai côté hôtel de ville et deux autres contre lui place aux Huiles. Les deux vapeurs de la vie de la ville (#494) et
@@ -1088,7 +1099,7 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
   du ferry, recul maximal ; préchauffage (tout le décor chargé), 8 s de mesure et deux captures par lieu. Mesures de
   référence : `outils/mesure/reference.json`.
 - **Occlusion ambiante cuite** dans les couleurs des sommets des modèles de Marseille (`cuire_occlusion()` de
-  `outils/blender/marseille.py`, Cycles, distance 7 m) : pied des murs, rues étroites, cours et dessous des avancées
+  `outils/blender/ville.py`, Cycles, distance 7 m) : pied des murs, rues étroites, cours et dessous des avancées
   assombris, sans aucun coût au rendu, dans tous les crans. Ni l'eau, ni les pièces répétées, ni les personnages.
 - **Ciel** (`src/logique/ciel.js`, `src/scene/ciel.js`) : dôme peint au chargement (dégradé de la brume de l'horizon
   au zénith, halo du soleil, nuages légers), et carte d'environnement (cube 32 px) qui éclaire les matières PBR ; la
@@ -1131,7 +1142,7 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
 
 ## Rendu plus réaliste, partie 3/3 : matières, eau et ambiances (#520)
 
-- **Matières de 1880** (`outils/blender/marseille.py`, détaillé seulement) : quais en pierre de taille et toits en
+- **Matières de 1880** (`outils/blender/ville.py`, détaillé seulement) : quais en pierre de taille et toits en
   pente en tuiles canal (textures `pierre` et `tuiles` des monuments, `outils/blender/monuments/formes.py`, partagées :
   pas de mémoire en plus), façades (enduits, volets, portes en bois) et pavés comme avant. Toutes les textures sont
   rendues **deux fois plus fines** (`FIN`, 256 px) avec un grain déterministe par-dessus (taches douces d'un enduit
@@ -1337,13 +1348,18 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
                   guide), gestes, cadence des paroles, placement de la bulle
   repliques.js    phrases du compagnon par situation, sans répétition immédiate
   lointain.js     monuments lointains (#490) : homothétie de centre la caméra (sous la distance d'affichage, même
-                  taille apparente), éclat de la statue dorée
+                  taille apparente), éclat de la statue dorée ; silhouettes des monuments de la ville, qui relaient
+                  le vrai dans la brume (#554)
   score.js        gains des compteurs du HUD (#513) : « +1 » et texte lu
-  monuments.js    pages de monuments du carnet (#493) : lecture sûre, pages du voyage, événement de la médaille
+  monuments.js    pages de monuments du carnet (#493) : lecture sûre, pages du voyage, événement de la médaille de chaque ville
   ferry.js        ferry-boat (#492) : plan relu, passeurs, traversée permise (quartiers fermés), mouvement du bateau,
-                  places à bord
+                  places à bord ; aussi ce qui est commun à tout véhicule (lireVehicule(), gabarits, état de l'équipe)
+  ligne.js        ligne à plusieurs arrêts (#555) : plan relu (tracé, arrêts, niveau), voiture sur son tracé, trajet entre
+                  deux arrêts, descente au prochain arrêt
   vie.js          vie de la ville (#494) : passants et mouettes selon le cran, trajets des passants, houle, pavillons,
-                  vol des mouettes, fumée ; arrêt en mouvements réduits
+                  vol des mouettes, fumée ; arrêt en mouvements réduits ; grande ville (#558) : passants les plus proches,
+                  circuits des fiacres, charrettes et bateaux
+  ronde.js        voiture d'une ligne sans joueur à bord (#558) : d'arrêt en arrêt, attente d'un joueur, demi-tour hors de vue
   personnages.js  personnages réalistes (#519) : animations attendues, cadence des cycles (pieds sans glissement),
                   modèle de chaque apparence, modèles à charger, niveaux de détail par cran
   avatar3d.js     tête de l'avatar sur le personnage 3D (#519) : couleurs, coupe, accessoire, tenue
@@ -1354,6 +1370,9 @@ src/scene/monde.js        Babylon.js : moteur, lumières, modèles, personnage, 
                           projection des repères, boucle de rendu, qualité
 src/scene/vie.js          Babylon.js : vie de la ville (#494) : passants (instances de silhouettes animées), bateaux du décor
                           qui tanguent, pavillons, vapeurs et fumée, mouettes
+src/scene/vehicule.js     Babylon.js : ferry-boat (#492) et voiture à chevaux (#555)
+src/scene/circulation.js  Babylon.js : fiacres, charrettes, gabares et voiliers en circuit (#558), des instances
+src/scene/figurants.js    Babylon.js : humains figés dans une pose (#558) : voyageurs assis, cochers, matelots
 src/interface/commandes.js  écoute du clavier, de la souris et du toucher
 src/ecrans/       chargement, exploration (HUD en éléments séparés, mission, repères, bouton d'action, joystick), panneau (<dialog>),
                   interactions (dialogue, fiche, carnet et ses onglets, autour de moi), missions (mission confiée, étape,
@@ -1514,7 +1533,7 @@ dans le HUD (Lou n'accompagne que le voyage seul) et le coût ne valait que pour
 Recette du porteur en prod après le Sprint 17 : on ne situait pas les halles sur la carte, et à plusieurs on ne voyait
 pas où étaient les autres.
 
-- **Lieux nommés**, lus dans le plan de la scène (`lieuxDeLaCarte()`, `src/logique/carte.js`) : `lieux` du voyage
+- **Lieux nommés**, lus dans le plan de la scène (`lieuxDeLaCarte()`, `src/logique/carte.js` ; arrêts d'une ligne depuis #556) : `lieux` du voyage
   rapide (découverts en plein, à découvrir en pointillé et en italique), embarcadères du ferry (`ferry.embarcaderes[].passeur`,
   rond turquoise, nom du bateau) et `reperes` facultatifs (`[{ id, nom, x, z }]`, losange ; Marseille n'en déclare
   pas). Sur la carte agrandie, les noms s'écrivent à 12 px sous leur repère ; un nom qui en chevaucherait un autre est
@@ -1659,3 +1678,571 @@ le relief, ils restaient en partie ou tout entiers « sous terre » pour elle (u
   bord de quai, jamais sous le quai), bande du quai, et sur les vrais terrains (sautés s'ils sont absents) : étals des
   halles à 1,4 m au-dessus du sol, piliers posés, caméra jamais dans un pilier ni un étal depuis les allées.
   Manifeste **0.41.2**. Socle et librairie : rien.
+
+## Lot 8, partie 1/8 : Bordeaux, chaîne IGN, quartiers et terrain (#551)
+
+Deuxième grand voyage, « Bordeaux vers 1880 » (#548), par la chaîne de Marseille rendue commune aux villes. C'est encore
+la ville **d'aujourd'hui** : la reconstitution (#552), les monuments (#553, #554), le tramway (#555), la carte (#556) et
+les missions (#557) viennent ensuite.
+
+- **Chaîne** : `outils/blender/ville.py` construit toutes les grandes scènes ; `marseille.py` (avec son marché et ses
+  halles) et `bordeaux.py` sont ses lanceurs, `outils/ign/villes.py` décrit ce qui change. Marseille reconstruite par
+  la nouvelle chaîne donne les mêmes octets. Détail et mode d'emploi : `outils/README.md`.
+- **Scène** `src/scenes/bordeaux/plan.json` : origine sur le quai devant la place de la Bourse, altitudes comptées
+  depuis la Garonne. `enPreparation` jusqu'à #557 : ouverte par `?scene=bordeaux` seulement, sans être proposée dans l'admin. Mêmes ambiances, même portée de vue et mêmes crans de qualité que Marseille.
+- **Cinq quartiers**, dont Saint-André (cathédrale et tour Pey-Berland) à part : son poids, ajouté à Saint-Michel, en
+  ferait un quartier plus lourd que tous ceux de Marseille.
+- **Garonne** : quais 3 à 4 m au-dessus de l'eau, seize grands voiliers au mouillage en aval du pont (couleur de l'eau :
+  partie 2/8).
+- **Pont de pierre** praticable d'une rive à l'autre (17 arches, 14,6 m de large), redessiné par la partie 3/8 (#553).
+- **Moteur du jeu : rien** (`src/logique/`, `src/scene/` : commentaires seulement) ; `tests/bordeaux.test.js` vérifie
+  qu'aucun nom de Bordeaux n'y entre.
+- **Tests** (`tests/bordeaux.test.js`, terrains écrits par Python depuis l'extrait versionné, donc joués aussi en CI) :
+  poids au plus ceux de Marseille, scène absente du schéma, quartier de chaque monument, quai plat jusqu'au bord et
+  bord infranchissable tout le long des deux rives, traversée du pont à pied image par image, parapets, bord du
+  contour, fonctions de la chaîne. Manifeste **0.42.0**. Socle et librairie : rien.
+
+| Quartier | Détaillé | Allégé | Terrain |
+|---|---|---|---|
+| `q1` Le cœur du port | 6,1 Mo | 2,0 Mo | 76 Ko (1 448 obstacles) |
+| `q2` Les Chartrons | 3,5 Mo | 1,0 Mo | 48 Ko (803 obstacles) |
+| `q3` Saint-Michel et le pont | 9,9 Mo | 3,2 Mo | 121 Ko (2 737 obstacles) |
+| `q4` La Bastide | 4,4 Mo | 1,3 Mo | 92 Ko (905 obstacles) |
+| `q5` Saint-André | 2,5 Mo | 0,7 Mo | 29 Ko (588 obstacles) |
+
+En tout 35,0 Mo publiés (Marseille : 30,8 Mo pour ses trois quartiers).
+
+Mesures du 22/12 (`outils/mesure/parcours.mjs --angle gl`, carte intégrée Intel ADL GT2, 5 s par étape, 3 s en portrait, plafonds de 60
+et 30 i/s ; un vrai téléphone reste à essayer) :
+
+| Série | i/s | Carte graphique | Processeur | Appels | Triangles | Textures |
+|---|---|---|---|---|---|---|
+| Bordeaux, ordinateur 1920 × 1080, haute | 60 | 7,9 à 12,0 ms | 4,5 à 7,4 ms | 198 à 385 | 270 à 446 k | 79 Mo |
+| Marseille, idem | 60 | 10,7 à 12,6 ms | 11,3 à 14,5 ms | 315 à 636 | 346 à 469 k | 87 Mo |
+| Bordeaux, téléphone approché 812 × 375, basse | 30 | 2,0 à 4,5 ms | 1,1 à 1,4 ms | 44 à 71 | 27 à 121 k | 38 Mo |
+| Marseille, idem | 30 | 3,2 à 4,8 ms | 2,0 à 3,6 ms | 40 à 150 | 70 à 160 k | 47 Mo |
+| Bordeaux, portrait 375 × 812, basse | 30 | 1,8 à 4,1 ms | 1,2 à 1,5 ms | 40 à 61 | 32 à 102 k | 38 Mo |
+
+## Lot 8, partie 2/8 : Bordeaux, reconstitution de 1880 et quais de la Garonne (#552)
+
+La ville de la partie 1 est ramenée à 1880. **Chaque écart à l'IGN est une règle de `outils/ign/bordeaux/1880.json`**, avec
+sa raison et ses sources (liens dans `LICENCE-GRAPHISMES.md`) ; ce qui n'a pas été trouvé y est marqué `provisoire` : c'est
+un dessin plausible, à ne jamais présenter comme un fait dans un texte du jeu.
+
+- **Quais** : quai vertical de 906 m (1846-1854) entre deux cales de 100 m, devant la Douane et devant l'Entrepôt, puis
+  207 m aux Chartrons ; ailleurs des berges pavées en pente, envasées au pied. Le personnage descend jusqu'au bord de
+  l'eau et s'y arrête. Haut du quai régulier, à 3 ou 4 m au-dessus de l'eau. Aucun hangar (aucun n'est daté
+  d'avant 1880) ; les tentes et baraques légères des vues anciennes sont venues avec #584 (plus bas).
+- **Rive droite** : la rive des Queyries est ramenée de 70 à 110 m vers l'est (vasières comblées depuis), bordée d'un rang
+  de maisons et de prés ; gare d'Orléans et ses voies ; **passerelle** de 1860, dessinée au loin (on n'y marche pas).
+- **Ôtés** : monument aux Girondins, pavillons des quais et des Quinconces, hangars, îlots récents de La Bastide et de La
+  Benauge (140 bâtiments). 471 immeubles récents gardent leur parcelle, à la hauteur de leurs voisins d'avant 1880.
+- **Sur les quais** (`outils/blender/bordeaux.py`) : cinq trois-mâts et cinq grues le long des quais verticaux, gabares,
+  pontons et appontements, barriques, sacs, charrettes, bornes ; grande chèvre de levage et réverbères, d'après une
+  eau-forte de Maxime Lalanne (1873) et une peinture d'Alfred Smith (liens dans `LICENCE-GRAPHISMES.md`) ; fontaine des
+  Trois Grâces (1869) place de la Bourse ; aux Quinconces, en terre battue, promenades plantées et statues de Montaigne et
+  de Montesquieu.
+- **Pour la suite** : `rails` d'id `tramway` porte le tracé des Quinconces à Saint-Michel par le pont (#555) ; les navires à
+  quai sont dans `bateaux.json`, clé `amarres` (#558).
+- **Eau limoneuse** : `couleurs.eauPropre: true` dans le plan ; le thème du musée ne la rend plus turquoise. C'est le seul
+  changement du moteur du jeu (`src/scene/monde.js`). Marseille : mêmes octets.
+- **Tests** (`tests/bordeaux.test.js`) : sources et `provisoire` de chaque règle, 906 m, 100 m et 207 m, bâtiments ôtés et
+  gardés, hauteurs, pente et bord des cales, haut de quai régulier et aucun trou dans le sol, rails hors des murs et de
+  l'eau, navires dans l'eau et qui ne se touchent pas, fonctions de la chaîne. Manifeste **0.43.0**. Socle et librairie :
+  rien.
+
+| Quartier | Détaillé | Allégé | Terrain |
+|---|---|---|---|
+| `q1` Le cœur du port | 6,5 Mo | 2,1 Mo | 98 Ko (1 753 obstacles) |
+| `q2` Les Chartrons | 3,6 Mo | 1,1 Mo | 50 Ko (834 obstacles) |
+| `q3` Saint-Michel et le pont | 10,1 Mo | 3,4 Mo | 121 Ko (2 763 obstacles) |
+| `q4` La Bastide | 4,2 Mo | 1,3 Mo | 88 Ko (814 obstacles) |
+| `q5` Saint-André | 2,5 Mo | 0,7 Mo | 29 Ko (588 obstacles) |
+
+En tout 35,9 Mo publiés, **2,6 % de plus** que la partie 1 (35,0 Mo).
+
+Mesures du 22/12 (`outils/mesure/parcours.mjs --scene bordeaux --angle gl --mesure 5`, carte intégrée Intel ADL GT2, plafonds de
+60 et 30 i/s, séries l'une après l'autre ; un vrai téléphone reste à essayer) : la fluidité ne bouge pas.
+
+| Série | i/s | Carte graphique | Processeur | Appels | Triangles | Textures |
+|---|---|---|---|---|---|---|
+| Ordinateur 1920 × 1080, haute, partie 1 | 60 | 8,1 à 11,9 ms | 4,1 à 7,4 ms | 198 à 385 | 270 à 447 k | 79 Mo |
+| Idem, partie 2 | 60 | 8,2 à 12,5 ms | 5,5 à 8,2 ms | 215 à 407 | 280 à 476 k | 79 Mo |
+| Téléphone approché 812 × 375, basse, partie 1 | 30 | 2,0 à 4,5 ms | 1,2 à 1,5 ms | 44 à 71 | 27 à 122 k | 38 Mo |
+| Idem, partie 2 | 30 | 2,1 à 4,6 ms | 1,6 à 1,9 ms | 43 à 74 | 28 à 127 k | 38 Mo |
+| Portrait 375 × 812, basse, partie 1 | 30 | 1,8 à 3,9 ms | 1,1 à 1,4 ms | 40 à 62 | 33 à 103 k | 38 Mo |
+| Idem, partie 2 | 30 | 1,7 à 3,9 ms | 1,6 à 1,8 ms | 41 à 60 | 37 à 103 k | 38 Mo |
+
+## Lot 8, partie 3/8 : Bordeaux, monuments faits à la main (1) (#553)
+
+Cinq monuments dessinés à la main, dans leur état de 1880, à la place des volumes de l'IGN : **un script chacun** dans
+`outils/blender/monuments/`, nommé par la section `monuments` de `outils/ign/bordeaux/1880.json` (sources, emprises, ce qui
+est `provisoire`). Le vocabulaire classique qu'ils partagent (colonnes, frontons, balustrades, croisées, combles brisés,
+statues) est dans `ordonnance.py`.
+
+- **Place de la Bourse** : hôtel de la Bourse, hôtel des Fermes et pavillon central ; arcades, deux étages sous pilastres,
+  corniche, balustrade, combles d'ardoise ; pavillons à fronton et lanternon.
+- **Grand-Théâtre** : douze colonnes corinthiennes, douze statues de 2,3 m, degrés de 1848, galeries latérales.
+- **Colonnes rostrales** : 21 m, quatre proues chacune, la Navigation au nord et le Commerce au sud.
+- **Porte Cailhau** : 35 m, montrée restaurée ; **on passe dessous à pied**.
+- **Pont de pierre** : dix-sept arches de brique à bandeaux de pierre, médaillons, corniche à modillons, candélabres, et les
+  deux pavillons de l'octroi, démolis en 1954.
+- **Dessin plausible** (`provisoire`, à ne jamais présenter comme un fait) : sujets des frontons et façades arrière de la
+  Bourse, combles et arrière du théâtre, sens des proues et matière des statues des colonnes, bout du pont où se trouvait
+  l'octroi (placé côté Bastide).
+- **Chaîne** : `reparti` range un monument étendu case par case ; `pont` lui confie un pont de `ponts`. Marseille : mêmes
+  octets. Moteur du jeu, socle et librairie : rien.
+- **Tests** (`tests/bordeaux.test.js`, sans Blender) : sources, aucun bâtiment gardé sous un monument, pièces infranchissables,
+  passage sous la porte Cailhau, accès aux monuments depuis le quai, faces valides, textures déclarées, hauteurs, douze
+  colonnes et douze statues, dix-sept arches, budget de triangles. Manifeste **0.44.0**.
+
+| Monument | Triangles, détaillé | Triangles, allégé |
+|---|---|---|
+| Place de la Bourse | 24 568 | 400 |
+| Grand-Théâtre | 11 352 | 174 |
+| Colonnes rostrales | 4 064 | 84 |
+| Porte Cailhau | 2 891 | 132 |
+| Pont de pierre et octroi | 10 826 | 2 638 |
+
+| Quartier | Détaillé | Allégé | Terrain |
+|---|---|---|---|
+| `q1` Le cœur du port | 9,3 Mo | 2,2 Mo | 97 Ko (1 758 obstacles) |
+| `q2` Les Chartrons | 3,6 Mo | 1,1 Mo | 50 Ko (834 obstacles) |
+| `q3` Saint-Michel et le pont | 10,5 Mo | 3,3 Mo | 121 Ko (2 763 obstacles) |
+| `q4` La Bastide | 4,8 Mo | 1,3 Mo | 88 Ko (816 obstacles) |
+| `q5` Saint-André | 2,5 Mo | 0,7 Mo | 29 Ko (588 obstacles) |
+
+En tout 39,8 Mo publiés (partie 2 : 35,9 Mo). Quartier le plus lourd : 10,5 Mo, contre 11,7 Mo à Marseille.
+
+Mesures du 22/12, mêmes conditions que la partie 2 (un vrai téléphone reste à essayer) : la fluidité ne bouge pas.
+
+| Série | i/s | Carte graphique | Processeur | Appels | Triangles | Textures |
+|---|---|---|---|---|---|---|
+| Ordinateur 1920 × 1080, haute | 60 | 8,2 à 12,1 ms | 5,3 à 9,5 ms | 215 à 445 | 279 à 522 k | 83 Mo |
+| Téléphone approché 812 × 375, basse | 30 | 2,3 à 5,0 ms | 1,4 à 1,9 ms | 45 à 95 | 31 à 162 k | 42 Mo |
+| Portrait 375 × 812, basse | 30 | 1,9 à 4,0 ms | 1,5 à 1,9 ms | 44 à 72 | 42 à 130 k | 42 Mo |
+
+## Lot 8, partie 4/8 : Bordeaux, monuments faits à la main (2) et silhouettes au loin (#554)
+
+Cinq autres monuments, même chaîne que la partie 3/8 : un script chacun dans `outils/blender/monuments/`, une entrée de
+`monuments` dans `outils/ign/bordeaux/1880.json`. Le vocabulaire gothique (baies à remplage, roses, contreforts, pinacles,
+gâbles, flèches à crochets, arcs-boutants) est dans `gothique.py`.
+
+- **Porte de la Grosse Cloche** : 40 m, deux tours rondes, cloche de 1775 à jour dans son arche, horloge de 1759 au sud et cadran
+  solaire au nord ; **on passe dessous à pied**.
+- **Flèche Saint-Michel** : 114,6 m, isolée devant l'église ; flèche refaite par Abadie (1860-1869), six prélats aux contreforts.
+- **Gare d'Orléans**, rive droite : façade de 1852 à deux pavillons et demi-rosace, halle de fer et de verre, ailes à arcades.
+  Les rails de 1880 partent maintenant du bout de la halle.
+- **Tour Pey-Berland** : clocher isolé de la cathédrale, Notre-Dame d'Aquitaine dorée (1863), 66 m.
+- **Cathédrale Saint-André** : nef unique, deux flèches de 81 m au nord, deux tours au sud, chœur à arcs-boutants et chapelles.
+- **Dessin plausible** (`provisoire`, à ne jamais présenter comme un fait) : fond des arches basses de la flèche ; charpente de la
+  halle et bout de la gare côté voies ; façade ouest, flanc sud de la nef et sacristies de la cathédrale. La grille de la cour de
+  la gare n'est pas dessinée. Les églises Saint-Michel et Saint-Éloi gardent le volume de l'IGN.
+- **Silhouettes au loin** : la brume cache tout au-delà de 480 m (240 m en qualité basse) ; or la flèche se voyait de tout le
+  port. `silhouette: true` range la version allégée du monument dans `ressources/modeles/bordeaux-lointain.glb` (« lointain » du
+  plan). Le jeu la montre à partir du quart de la brume, la rapproche à cette distance (`silhouette()` de
+  `src/logique/lointain.js`) : la brume la voile donc comme le vrai monument au moment de l'échange. Elle est dessinée au fond de
+  la profondeur (`gl.depthRange`), derrière les maisons ; ses murs descendent sous le sol, l'horizon coupe leur pied. Trois
+  monuments : flèche, tour Pey-Berland, cathédrale. Marseille : mêmes octets, Notre-Dame-de-la-Garde inchangée.
+- **Tests** : `tests/bordeaux.test.js` (hauteurs, six prélats, passage sous la Grosse Cloche dans les deux sens, accès à pied
+  aux cinq monuments, budget des dix monuments, silhouettes publiées) et `tests/lointain.test.js` (relais, direction, profondeur).
+  Manifeste **0.47.0**. Socle et librairie : rien.
+
+| Monument | Triangles, détaillé | Triangles, allégé |
+|---|---|---|
+| Porte de la Grosse Cloche | 3 228 | 192 |
+| Flèche Saint-Michel | 9 362 | 274 |
+| Gare d'Orléans | 5 154 | 66 |
+| Tour Pey-Berland | 6 107 | 154 |
+| Cathédrale Saint-André | 23 950 | 1 102 |
+
+| Quartier | Détaillé | Allégé | Terrain |
+|---|---|---|---|
+| `q1` Le cœur du port | 9,4 Mo | 2,2 Mo | 107 Ko (1 897 obstacles) |
+| `q2` Les Chartrons | 3,6 Mo | 1,1 Mo | 53 Ko (877 obstacles) |
+| `q3` Saint-Michel et le pont | 11,6 Mo | 3,4 Mo | 133 Ko (2 931 obstacles) |
+| `q4` La Bastide | 5,5 Mo | 1,3 Mo | 91 Ko (856 obstacles) |
+| `q5` Saint-André | 4,7 Mo | 0,8 Mo | 30 Ko (634 obstacles) |
+
+En tout 44,4 Mo publiés, silhouettes (69 Ko) et carte comprises. Le quartier le plus lourd, `q3`, touche au plafond de
+Marseille (11,7 Mo) : **il n'y reste presque plus de place** pour un décor de plus.
+
+Mesures du 23/12, mêmes conditions que la partie 3, cinq étapes de 5 s (un vrai téléphone reste à essayer). La fluidité tient ;
+seule baisse, 57 i/s place Saint-Michel sur ordinateur en qualité haute.
+
+| Série | i/s | Carte graphique | Processeur | Appels | Triangles | Textures |
+|---|---|---|---|---|---|---|
+| Ordinateur 1920 × 1080, haute | 57 à 60 | 10,9 à 13,1 ms | 7,0 à 13,2 ms | 243 à 490 | 319 à 559 k | 93 Mo |
+| Téléphone approché 812 × 375, basse | 30 | 2,2 à 5,2 ms | 2,3 à 3,0 ms | 50 à 105 | 31 à 168 k | 53 Mo |
+| Portrait 375 × 812, basse | 30 | 2,4 à 4,1 ms | 2,1 à 2,5 ms | 56 à 73 | 46 à 130 k | 53 Mo |
+
+## Lot 8, partie 5/8 : tramway à chevaux, une ligne à plusieurs arrêts (#555)
+
+La traversée du ferry-boat (#492, #527, #535, #539) devient le **véhicule de la scène** : un bateau entre deux quais
+(`ferry` du plan) ou une voiture sur rails qui dessert plusieurs arrêts (`vehicule`). `lireVehicule()` rend les deux sous la
+même forme ; embarquement, état partagé, bulles et panneaux sont communs et ne changent que de mots (`MOTS_FERRY`,
+`MOTS_LIGNE`). Aucun nom de Bordeaux dans le moteur. **Le ferry de Marseille ne change pas** : ses tests sont intacts.
+
+- **Plan** : `vehicule` = `{ nom, passeur, apparence, histoire, vitesse (m/s, 2 à 15, 9 par défaut), trace: [[x, z], …],
+  arrets, desserte }` ; un arrêt = `{ id, nom, passeur: { x, z, angle }, arrivee: { x, z, angle } }`. La voiture s'arrête sur
+  le tracé, à la hauteur du cocher ; un arrêt incomplet, en double ou à plus de 12 m du tracé est ignoré, et il en faut deux.
+  `desserte` = `{ <niveau>: [ids] }` : arrêts desservis à un niveau de difficulté, tous si le niveau n'y est pas. Couleurs
+  facultatives : `couleurs.voiture`, `voitureBois`, `voitureToit`, `voitureFer`, `cheval`, `crin`. Une scène avec un `ferry`
+  garde son ferry.
+- **Bordeaux** : Quinconces, Place de la Bourse, Pont de pierre, Saint-Michel, sur les rails de `1880.json` (un test compare
+  les deux tracés), 138 s d'un bout à l'autre. En **Découverte**, les deux arrêts du cœur du port.
+- **Cocher** : un par arrêt, bouton « Monter ». Son panneau propose les arrêts et leur durée ; un arrêt d'un quartier fermé
+  est grisé avec la mission qui l'ouvre.
+- **Seul** : « Passer le trajet » et **« Descendre à « … » »**, au prochain arrêt où la voiture peut encore freiner. Elle roule
+  à vitesse constante entre deux manœuvres de 5 s : le trajet raccourci se confond avec le premier, sans saut. Mouvements
+  réduits : on descend tout de suite à l'arrêt choisi.
+- **À plusieurs** : une seule voiture, 8 places, l'arrêt est celui du lanceur (`vers` dans l'état partagé `ferry`, jamais de
+  confiance). Le panneau d'un coéquipier annonce cette voiture et cache le choix de l'arrêt.
+- **Voiture** (`src/scene/vehicule.js`) : caisse vitrée, plate-forme arrière découverte pour les joueurs, deux chevaux au trot,
+  un cocher à son poste en route. Posée sur le relief par ses deux essieux ; à l'arrêt, un obstacle pour le personnage et la
+  caméra ; en route, elle traverse les piétons, comme le bateau.
+- **Plausible, jamais présenté comme un fait** (#549) : arrêts intermédiaires, forme et couleurs de la voiture, absence
+  d'impériale, nombre de chevaux. Le texte du cocher dit seulement « tirée par des chevaux ».
+- **Tests** : `tests/ligne.test.js` (plan, niveau, trajet sans saut de position ni de cap, descente en route, quartier fermé,
+  équipe, textes, places, relief) et `tests/bordeaux.test.js` (sur les vrais terrains : la voiture ne touche rien d'un bout à
+  l'autre dans les deux sens, cochers et descentes libres). Partie à deux : `tests/parties/specs/worldtrip.spec.js`.
+  Manifeste **0.45.0**. Socle et librairie : rien.
+- **Ombres** : un porteur d'ombre est redessiné à chaque image où qu'il soit. PNJ, passeurs et véhicule sont donc éteints quand
+  ils sont tout entiers dans la brume (`horsDeVue()`, `src/logique/personnages.js`) ; rien ne change à l'écran.
+
+Mesures du 23/12, mêmes conditions que la partie 3 (un vrai téléphone reste à essayer). Le processeur monte de 2 à 3 ms sur
+ordinateur près de la ligne (cochers, voiture) ; la fluidité tient.
+
+| Série | i/s | Carte graphique | Processeur | Appels | Triangles |
+|---|---|---|---|---|---|
+| Ordinateur 1920 × 1080, haute (Bourse, Quinconces, Chartrons, Saint-Michel) | 60 | 10,3 à 11,7 ms | 7,7 à 11,5 ms | 314 à 433 | 297 à 469 k |
+| Téléphone approché 812 × 375, basse (Bourse, Quinconces, Chartrons ; avant l'extinction au loin) | 30 | 3,1 à 5,1 ms | 2,1 à 2,7 ms | 60 à 105 | 58 à 167 k |
+
+## Lot 8, partie 6/8 : Bordeaux, carte, plaques de rue, voyage rapide et quartiers à ouvrir (#556)
+
+Comme Marseille (#492), par les mêmes écrans : tout tient dans le plan de la scène, `plaques.json` et `1880.json`.
+
+- **Carte** : `python3 outils/ign/carte.py bordeaux` dessine `images/bordeaux-carte.webp` (0,48 Mo, 1,25 px par mètre : la
+  scène est quatre fois plus étendue que Marseille ; `carte.echelle` de `villes.py`). En plus des rues, du fleuve et des
+  bâtiments : sols sans pavés, pont de pierre, passerelle et voies ferrées ; plus sombre hors du contour, où l'on ne va pas.
+  Celle de Marseille garde les mêmes octets.
+- **Ligne du véhicule** sur la mini-carte et la carte agrandie : trait et arrêts nommés (`traitDeLigne()`, type `arret` de
+  `lieuxDeLaCarte()`), lus dans `vehicule` du plan et limités aux arrêts du niveau (`?niveau=decouverte` : deux). Un ferry n'a
+  pas de trait. Un lieu d'un quartier fermé garde son repère mais pas son nom, qui se mêlait à celui du quartier (vaut aussi
+  pour Marseille).
+- **Voyage rapide** : 13 lieux, au moins un par quartier, tous libres sur les vrais terrains ; trois repères seulement nommés
+  (Saint-Pierre, Saint-Louis, passerelle).
+- **Quartiers** (`ouvreApres`) : les Chartrons après une mission ; Saint-Michel et le pont, La Bastide (décision du porteur,
+  21/12) et Saint-André (proposition) après deux. Sans mission dans la destination, tout est ouvert (#557 les apporte).
+- **Noms de 1880** : section `rues` de `outils/ign/bordeaux/1880.json`. Chaque rue renommée depuis a sa source et sa raison
+  (cours Victor-Hugo : cours des Fossés ; quai Richelieu : quai de Bourgogne…). Sans source, le nom d'aujourd'hui est gardé,
+  sans `sources` ; sans doute postérieur à 1880, il est retiré (`nom` nul, #584). `absentes` : voies ouvertes depuis, sans
+  plaque. **Tout reste à valider** (`provisoire`).
+- **Plaques** : 418 carrefours (375 depuis #584, qui retire 28 noms trop récents). Pas de plaque hors du contour ni dans l'eau ; un poteau qui tomberait sur les rails est posé
+  à côté, et le mobilier laisse libres les arrêts du tramway.
+- **Tests** : `tests/bordeaux.test.js` (carte, lieux sur les vrais terrains, ouverture des quartiers, tramway et voyage rapide
+  refusés vers un quartier fermé, ligne par niveau, sources des rues, plaques à jour) et `tests/carte.test.js` (plan à contour,
+  pont, poteaux hors des rails). Manifeste **0.46.0**. Socle et librairie : rien.
+
+## Lot 8, partie 7/8 (1/2) : Bordeaux, la ville et le carnet (#557)
+
+Ce que le voyage demande à la scène ; les personnages, les objets et les missions sont dans la partie 2/2, ci-dessous.
+
+- **Marché des Capucins** : la halle métallique ne date que de 1881 (service du patrimoine de Bordeaux Métropole, source `capucins` de
+  `1880.json`). Les deux halles d'aujourd'hui et leur annexe sont ôtées ; la place est ouverte, avec huit étals de légumes de
+  part et d'autre d'une allée. Nombre et place des étals : **dessin plausible**. Ils sont faits de boîtes seulement
+  (`etal_leger()` de `outils/blender/bordeaux.py`) : ceux de Marseille auraient fait passer `q3` au-dessus de son plafond.
+- **Carnet** : neuf pages de monuments (textes validés par le porteur, #557), quatre en Découverte ; `medailles` : « Premiers pas à
+  Bordeaux » et « Bordeaux 1880 ». Le nom vient du plan depuis #574, rien n'est en dur dans `monuments.js`.
+- **Niveaux** : les quartiers `q2` à `q5` portent `niveaux: ["explorateur"]`. En Découverte, on reste au cœur du port.
+- **Emplacements** : douze de plus, pour les deux niveaux. Deux ont été déplacés : `quai-amont` était à moins d'un mètre des rails
+  du tramway ; `quai-de-la-douane` était devant la Bourse, il est maintenant sur le quai de ce nom.
+- **Formes d'objets** : `billet`, `baril`, `plan`, `fagot`, `barrique` (tableau des formes plus haut), dans `objets.glb`, commun à toutes
+  les scènes : elles ne pèsent sur aucun quartier.
+- **Tests** : `tests/bordeaux.test.js` (place ouverte, étals et allée, chaque emplacement dans son quartier et hors des rails, niveaux) et
+  `tests/monuments.test.js` (neuf pages, quatre en Découverte, médaille par niveau). Manifeste **0.54.0**. Socle et librairie : rien.
+
+## Lot 8, partie 7/8 (2/2) : Bordeaux, les missions (#557)
+
+Le parcours **« Bordeaux vers 1880 »** (`bordeaux-1880`) du jeu de données : 7 personnages, 6 objets et 6 missions, textes validés par
+le porteur le 23/12, repris mot pour mot. La scène n'est plus `enPreparation` : elle est proposée dans l'admin.
+
+| Mission (`id`) | Niveau | Personnage | Étapes | Quartier |
+|---|---|---|---|---|
+| Le premier tramway (`premier-tramway`) | Explorateur | Jules | dialogue, collecte (billet), quiz (colonnes) | q1 |
+| Le chai du négociant (`chai-du-negociant`) | Explorateur | Monsieur Delmas | dialogue, collectes (merrain, barrique), quiz | q2 |
+| Le gabarrier et le mascaret (`gabarrier-et-mascaret`) | Explorateur | Pierrot | dialogue, collecte (baril), quiz (pont) | q3, q1 |
+| La cloche de la ville (`cloche-de-la-ville`) | Explorateur | Baptiste | dialogue, collecte (panier), quiz (flèche) | q3 |
+| Le premier tramway (`premier-tramway-decouverte`) | Découverte | Jules | dialogue, quiz (colonnes) | q1 |
+| Le gabarrier et la marée (`gabarrier-decouverte`) | Découverte | Pierrot | collecte (baril), quiz devant le plan du bassin | q1 |
+
+- **Pierrot est déclaré deux fois**, un emplacement par niveau : `quai-amont` en Découverte, `pres-du-pont` en Explorateur.
+- **Pas de blocage** : chaque mission se fait avec les quartiers ouverts par les précédentes (`ouvreApres`).
+- **Un événement par ville** : `evenementMonuments` du plan, `monuments.decouverts` pour Marseille (inchangé : rien à reporter dans
+  l'admin d'un site installé) et `monuments.decouverts.bordeaux`. Les règles ne lisent pas `scene`, que le serveur ne contrôle pas
+  (#477) : avec un seul événement, Bordeaux donnerait la médaille de Marseille. Une scène sans `evenementMonuments` n'envoie rien.
+  **Nouvelle ville à monuments** : son événement dans le plan, dans `events` du manifeste, et une règle par niveau.
+- **Ville par ville** : l'événement part quand les monuments de **cette** ville sont complets, sans attendre le reste du voyage, et le
+  carnet compte de même ce qui manque pour la médaille. Ville finie, d'autres non : « Tous les monuments de « … » sont dans
+  votre carnet. »
+- **Médailles** : « Premiers pas à Bordeaux » (4 monuments, Découverte) et « Bordeaux 1880 » (9, Explorateur).
+- **Reste à faire** : la description et le détail des niveaux (`DIFFICULTES`, écran de chargement) ne parlent que de Marseille, durée
+  comprise ; des textes valables pour les deux villes sont proposés dans #557.
+- **Tests** : `JeuWorldTripBordeauxMissionsTest` (chaque mission jouée contre le serveur, faisable quand vient son tour ; code commun avec
+  Marseille dans `tests/Traits/MissionsWorldTripTrait.php`), `JeuWorldTripGamificationTest` (médailles de chaque ville),
+  `tests/monuments.test.js` (une ville après l'autre dans un même voyage). Manifeste **0.55.0**. Socle et librairie : rien.
+
+Mesures du 23/12, sans puis avec les personnages, les objets et les missions (même séance, carte intégrée Intel, `parcours.mjs --angle gl
+--mesure 5`, plafonds de 60 et 30 i/s ; pour « avec », une copie du script ouvrait le lancement du parcours). Étapes : Bourse,
+Quinconces, Chartrons, Saint-Michel.
+
+| Série | i/s | Processeur | Carte graphique | Appels |
+|---|---|---|---|---|
+| Ordinateur 1920 × 1080, haute, sans | 55 à 60 | 13,9 à 16,6 ms | 10,7 à 13,5 ms | 311 à 477 |
+| Idem, avec | 53 à 60 | 14,1 à 16,7 ms | 10,2 à 13,1 ms | 390 à 552 |
+| Téléphone approché 812 × 375, basse, sans | 30 | 3,2 à 3,7 ms | 3,5 à 5,3 ms | 77 à 109 |
+| Idem, avec | 30 | 3,7 à 4,0 ms | 3,5 à 5,3 ms | 81 à 109 |
+
+Les personnages coûtent peu (0,3 ms au plus sur ordinateur, 0,6 ms sur téléphone approché). Mais **sur ordinateur, Bordeaux dépasse déjà
+sans eux les 16,7 ms** d'une image à 60 i/s devant la Bourse (15,0 ms au plus mesurés pour #558) ; le même jour, Marseille est à 11,6 ms au quai des
+Belges, comme sa référence. Cause non cherchée. Quartier `q3` : 11,62 Mo pour un plafond de 11,67 (aucun modèle ne change).
+
+## Lot 8, partie 8/8 : Bordeaux, vie de la ville (#558)
+
+La vie de Marseille (#494), adaptée à une ville quatre fois plus étendue, et le tramway qui circule. Tout est dans le plan de la
+scène ; aucun nom de Bordeaux dans le moteur. **Marseille ne change pas** : sans `ecart`, sa foule est répartie comme avant.
+
+- **Passants** : `vie.ecart` (m) met un passant tous les `ecart` m de chaque trajet, et **seuls les plus proches de la caméra** se
+  voient, dans la limite du cran (32 / 20 / 12 / 6). La rue où l'on est vit, les autres ne coûtent rien. Bordeaux : 25 trajets
+  dans les cinq quartiers, environ 370 habitants. Costumes : les silhouettes de Marseille (#493), décision du porteur du 22/12
+  (#549), à remplacer dès qu'une source bordelaise datée est trouvée.
+- **Circuits** (`vie.circuits`) : `{ id, forme, points, largeur, vitesse, nombre }`, `forme` parmi `fiacre`, `charrette`, `gabare`
+  et `voilier` (`FORMES_CIRCUIT`). Le véhicule suit la ligne à droite, fait demi-tour au bout et revient de l'autre côté, à
+  `largeur` m. Au plus 10 / 7 / 4 / 2 à la fois selon le cran, les plus proches. Bordeaux : 9 circuits à terre (fiacres sur les
+  quais, le pont, l'esplanade, La Bastide et Saint-André ; charrettes de barriques aux Chartrons, aux Salinières et à la Monnaie),
+  3 sur le fleuve. Comme les passants, ils traversent le joueur et ne lui parlent pas.
+- **Navires à quai** : `vie.amarres` (`{ nom, ampleur, mat }`) fait tanguer ceux que pose le lanceur de la ville (gabares,
+  trois-mâts), comme les barques et voiliers ; `mat` met une flamme en haut du grand mât. Un vapeur est au mouillage.
+- **Tramway sans joueur** (`src/logique/ronde.js`) : il va d'arrêt en arrêt et marque une pause à chacun (`vehicule.pause`, 14 s par
+  défaut). Un joueur à moins de 12 m du cocher le retient. Au terminus, l'attelage change de bout **sans être vu** : si la
+  caméra le montre, il attend. Après un trajet, il repart de l'arrêt où l'on est descendu. À plusieurs, chacun a sa ronde, comme
+  sa foule ; la voiture d'un trajet de l'équipe reste la même pour tous.
+- **Voyageurs** (`vehicule.voyageurs`, apparences de `voyage.js`) : six habitants assis dans la caisse, sur dix places
+  (`BANQUETTES`). Les huit places des joueurs, sur la plate-forme, restent libres.
+- **Figurants** (`src/scene/figurants.js`) : voyageurs, cochers et matelots sont posés une fois (os tournés dans le jeu, aucun modèle
+  à republier), puis figés en géométrie : ni squelette ni animation. De loin, tous les voyageurs tiennent en trois maillages.
+- **Mouvements réduits** : passants, véhicules et bateaux immobiles, le tramway reste à son arrêt.
+- **Plausible, jamais présenté comme un fait** (#549) : formes du fiacre, de la charrette, de la gabare et du voilier, trajets,
+  costumes.
+- **Obstacle qui va et vient** : `avecObstacle()` (`src/logique/grille.js`) ajoute la voiture arrêtée sans refaire la grille des
+  milliers d'obstacles de la ville.
+- **Tests** : `tests/ronde.test.js` (ronde, attente, demi-tour hors de vue, reprise, banquettes), `tests/vie.test.js` (boucles sans
+  saut, bornes, plus proches), `tests/grille.test.js` et `tests/bordeaux.test.js` (sur les vrais terrains : trajets et tours complets
+  libres, hors des rails, des arrêts et des lieux ; bateaux dans l'eau, au large des autres). Manifeste **0.48.0**. Socle et
+  librairie : rien.
+
+Mesures du 23/12 (`outils/mesure/parcours.mjs --scene bordeaux --angle gl --mesure 5`, carte intégrée Intel, plafonds de 60 et
+30 i/s, sans et avec la vie de la ville : `?sansvie` ; un vrai téléphone reste à essayer). Étapes : Bourse, Quinconces, Chartrons,
+Saint-Michel.
+
+| Série | i/s | Carte graphique | Processeur | Appels | Triangles | Textures |
+|---|---|---|---|---|---|---|
+| Ordinateur 1920 × 1080, haute, sans | 60 | 10,1 à 11,8 ms | 8,0 à 11,5 ms | 319 à 442 | 301 à 486 k | 87 Mo |
+| Idem, avec | 60 | 10,8 à 12,2 ms | 10,8 à 15,0 ms | 311 à 477 | 340 à 525 k | 91 Mo |
+| Téléphone approché 812 × 375, basse, sans | 30 | 3,1 à 5,1 ms | 2,1 à 2,5 ms | 61 à 105 | 59 à 168 k | 46 Mo |
+| Idem, avec | 30 | 3,6 à 5,4 ms | 3,0 à 3,7 ms | 77 à 109 | 75 à 172 k | 51 Mo |
+
+Sur ordinateur, la vie de la ville ajoute environ 3 ms de processeur, qui approche des 16,7 ms d'une image à 60 i/s : la suite
+(#557) devra le surveiller. La cause de ces 3 ms n'est pas isolée : masquer passants, véhicules et mouettes pendant la mesure ne les
+rend pas.
+
+## Niveaux de difficulté, partie 1/2 : contenu de Marseille par niveau (#573)
+
+Deux niveaux déclarés dans `x-navinum.difficultes` (`DIFFICULTES` de `outils/schema.js`) : **Découverte** (par défaut) et
+**Explorateur**. **Chaque élément dit à quels niveaux il appartient**, là où il est déclaré : `niveaux: ["explorateur"]` ; absent
+ou vide, il est de tous les niveaux.
+
+- **Dans le plan de la scène** : `quartiers`, `lieux`, `reperes`, `monuments`, `emplacements`, `ferry.embarcaderes`,
+  `vehicule.arrets` (une ligne garde aussi sa `desserte`, #555). Un ferry-boat privé d'un de ses quais disparaît.
+- **Dans la configuration** : `pnj`, `objets`, `missions` (cases à cocher dans l'admin, rien de coché : tous). Le formulaire
+  masque un champ facultatif absent d'une valeur enregistrée : écrire `niveaux: []` pour que les cases s'affichent. Une version courte
+  d'une mission est **une autre mission**, avec son `id` : les progrès restent séparés. 8 missions par destination, tous niveaux
+  compris. Deux personnages de niveaux différents peuvent partager un emplacement.
+- **Un quartier absent emporte ce qui s'y trouve** (lieux, repères, arrêts, personnages et objets), même sans `niveaux`.
+- **Monument vu de loin** : `vue: { lieu, niveaux, depuis }`. À ces niveaux il est découvert au lieu `vue.lieu`, et sa page dit « Vu
+  depuis le quai des Belges ». `vue.lieu` est un lieu **réservé à ces niveaux** : ailleurs, la découverte se fait sur place. Une page
+  gagnée à un niveau reste acquise aux autres, et ne renvoie pas l'événement de la médaille.
+- **Code** : `contenuDuNiveau(destination, plan, niveau)` et `planDuNiveau(plan, niveau)` (`src/logique/niveaux.js`). `lireVoyage()`
+  donne à chaque destination `scene` (plan complet : 3D, et mémoire, qui garde le **rang** des lieux) et `plan` (réduit au niveau :
+  carte, lieux, monuments, véhicule). Un nouveau lieu s'ajoute donc **à la fin** de `lieux`, quel que soit son niveau. `ouvreApres`
+  ne compte que les missions du niveau ; l'épreuve d'une mission garde son rang dans la configuration.
+- **Marseille, Découverte** : quartier q1 seul, 5 personnages, 4 objets, le ferry-boat, 4 monuments (halles de Noailles ; hôtel de
+  ville, au lieu « Devant l'hôtel de ville » ; fort Saint-Jean et Notre-Dame-de-la-Garde vus de loin). **Explorateur** : le
+  contenu d'avant, à l'identique.
+- **Points de vue à revoir** (captures du 23/12) : le fort Saint-Jean, à 900 m, est caché par la brume (décor affiché jusqu'à 480 m
+  au mieux) ; Notre-Dame-de-la-Garde est masquée par les immeubles de la place aux Huiles, mais se voit du quai des Belges et du
+  quai du Port. Décision attendue dans #573.
+- **Bord de la zone Découverte** : barrières et bulle, voir « Le niveau pendant le jeu » (#574, 2/2).
+- **Tests** : `tests/niveaux.test.js`, `tests/carnet-null.test.js`. Manifeste **0.49.0**. Socle et librairie : rien.
+
+## Niveaux de difficulté, partie 2/2 : missions et médaille de Découverte (#573)
+
+Deux missions courtes dans le jeu de données (parcours `marseille-1880`), au niveau Découverte seulement, **3 indices par étape**, tout
+au fond du port. Explorateur garde ses quatre missions.
+
+| Mission (`id`) | PNJ | Étapes |
+|---|---|---|
+| Le passeur de 1880 (`passeur-de-1880-decouverte`) | Marco | celles d'Explorateur : dialogue, puis traversée et quiz devant les jarres |
+| Les courses du restaurateur (`courses-decouverte`) | Honoré | collecte de la caisse de poissons de roche ; dialogue (où vend-on le poisson à l'abri du soleil ?) |
+
+- **Ajouter une mission : toujours à la fin de `missions`**, quel que soit son niveau. L'épreuve suit son rang : en insérer une avant
+  les autres changerait celle des parties en cours. `id` : 30 caractères au plus.
+- Une mission d'un niveau ne cite que des personnages et des lieux de ce niveau (Marco envoie chez Honoré, pas à la Consigne).
+- **Une médaille par niveau**, sur `monuments.decouverts` : « Premiers pas à Marseille » (`si: difficulte == 'decouverte'`) et
+  « Marseille 1880 » (`si: difficulte == 'explorateur'`). Le jeu envoie le niveau joué (`difficulte`), le serveur le borne aux
+  niveaux proposés. « Première mission » et « Mission sans indice » : à tous les niveaux. Tout découvrir en Explorateur puis jouer
+  Découverte n'ouvre aucune page nouvelle : pas d'événement, donc pas de « Premiers pas à Marseille ».
+- ⚠️ **Mise à jour d'un site déjà installé** : l'import ajoute la médaille et sa règle, mais ne réécrit jamais une règle existante
+  (#185) ; il la signale. Reporter à la main dans l'admin la condition `difficulte == 'explorateur'` sur la règle « Marseille
+  1880 », sinon Découverte donne aussi cette médaille.
+- Médaille citée dans le carnet : celle du niveau joué depuis #574 (`medailles` du plan).
+- **Tests** : `tests/monuments.test.js` (une médaille par niveau, nombre de monuments de sa condition), `tests/missions.test.js` ;
+  `JeuWorldTripMarseilleMissionsTest` (les deux missions jouées contre le serveur, chaque niveau jouable seul) et
+  `JeuWorldTripGamificationTest` (médaille du niveau, Explorateur puis Découverte, mise à jour du manifeste). Manifeste
+  **0.50.0**. Socle et librairie : rien.
+
+## Choix du niveau, partie 1/2 : écran de chargement et mémoire (#574)
+
+Le niveau se choisit sur l'écran de chargement, sous la barre, pendant que le décor se télécharge.
+
+| Qui | Ce qu'il voit | « Entrer » |
+|---|---|---|
+| Seul | une carte par niveau proposé (nom, durée, phrase, « Voir le détail ») ; coché : le dernier joué, sinon celui du musée | décor chargé : joue le niveau coché |
+| Hôte | les mêmes cartes ; chaque choix part à l'équipe | fige le niveau pour toute la partie, puis entre |
+| Coéquipier | les cartes en lecture seule, le choix de l'hôte en direct (annoncé aux lecteurs d'écran) | une fois le niveau figé : « Niveau choisi par l'hôte : … » |
+| Un seul niveau proposé, destination suivante, page rechargée à plusieurs | une ligne : « Niveau : … » | comme avant |
+| Voyage que le niveau ne change pas (marché, village) | rien | comme avant |
+
+- **Code** : `src/logique/choix-niveau.js` décide de ce qu'il faut montrer (`vueDuNiveau()`, pur et testé), `src/ecrans/niveaux.js`
+  l'affiche, `main.js` (`majNiveau()`, `choisirNiveau()`, `entrerAuNiveau()`) et `groupe.js` (`niveauDuGroupe()`, `reglerNiveau()`) le
+  branchent. Si l'hôte part avant d'avoir figé, son remplaçant reçoit les cartes actives.
+- **Un voyage par niveau** : `lireVoyage()` est appelé une fois par niveau déclaré ; changer de niveau change de voyage, sans rien
+  recharger. `creerMonde()` charge les modèles de tous les niveaux, puis attend `contenu()` pour poser personnages, objets, véhicule
+  et quartiers fermés. Une nouvelle donnée du monde qui dépend du niveau passe par `contenu()`.
+- **Mémoire, version 6** : `niveau`, le dernier joué **seul** (à plusieurs, la mémoire garde le voyage seul, comme avant). Elle est relue
+  et écrite avec `jeu.complet`, le voyage de tous les niveaux réunis : jouer un niveau n'efface rien d'un autre. Une mémoire plus ancienne
+  coche le niveau le plus complet dès qu'un lieu est visité, puisque tout le monde y jouait.
+- **Mission en cours d'un autre niveau** : une note sous les cartes prévient qu'elle reprendra au début ; elle s'arrête à « Entrer ». Les
+  missions réussies sont gardées.
+- **Téléphone en paysage** : « Entrer » passe à droite de la barre de chargement, au-dessus des cartes. Ailleurs, il reste collé en bas quand
+  un détail déplié dépasse l'écran. Avec les cartes, « Commandes » est replié.
+- **Tests** : `tests/choix-niveau.test.js` ; partie à deux « #574 » de `tests/parties`. Manifeste **0.51.0**. Socle et librairie : rien.
+
+## Le niveau pendant le jeu, partie 2/2 (#574)
+
+- **Bord de la zone** : un quartier absent du niveau (`niveaux` du plan) reste visible, mais il est barré comme un quartier fermé, et
+  aucune mission ne l'ouvre. Bulle : « Au niveau Explorateur, le voyage continue par ici. », sans « Voir sur la carte ». Si le musée ne
+  propose pas ce niveau : « Le voyage s'arrête ici. » `quartiersHorsNiveau()` (`src/logique/niveaux.js`) donne ces quartiers ;
+  `quartiersIci()` (`main.js`) distingue `fermes` (une mission les ouvre : carte, véhicule) et `barres` (ceux-là et les absents :
+  obstacles, barrières, bulle).
+- **Carte, mini-carte, voyage rapide** : les lieux du niveau seulement. Un quartier absent n'y est ni hachuré ni cité : il n'est pas
+  « fermé », il ne s'ouvrira pas.
+- **Capsule et carnet** : objets, missions et monuments du niveau ; une page gagnée à un autre niveau y reste découverte. Les XP sont
+  ceux de tout le voyage, tous niveaux réunis.
+- **Médaille du carnet** : `medailles: [{ nom, niveaux }]` du plan, le même nom que dans la règle du manifeste (vérifié par les tests).
+  Une scène à monuments sans `medailles` : « Encore 2 monuments à découvrir. » Carnet complet : « Tous les monuments sont dans votre
+  carnet. », sans dire la médaille gagnée, puisque des pages venues d'un autre niveau ne la donnent pas (#573). Elle est annoncée
+  quand Navinum la rend.
+- **Menu** : « Niveau : Découverte », sans bouton pour en changer ; rien si le niveau ne change rien au voyage (marché, village).
+- **Mission jouée seul** : sa partie est réglée au niveau joué entre `creer()` et `demarrer()` (`commencerMission()`), pour que
+  `mission.terminee` soit jugé à ce niveau. Un niveau que le musée ne propose pas (`?niveau=`) n'empêche pas de jouer : la mission
+  compte alors au niveau par défaut.
+- **Tests** : `tests/niveaux.test.js` (bord), `tests/monuments.test.js` (médaille), `tests/partie-niveau.test.js` (mission seul) ; la
+  partie à deux « #574 » vérifie le rappel du menu. Manifeste **0.52.0**. Socle et librairie : rien.
+
+## Bordeaux, finitions 1/2 : tentes et baraques des quais, noms de rues retirés (#584)
+
+- **Tentes et baraques** : section `abris` de `outils/ign/bordeaux/1880.json` (forme, place, taille, sources), dessinées par
+  `outils/blender/bordeaux.py`. D'après la photographie de la place de la Bourse (fonds Bertrand, 1865-1881) : deux grandes tentes de
+  toile alignées sur le quai et une baraque de planches en amont. D'après l'eau-forte de Lalanne (1873) : un long abri ouvert près de
+  la chèvre de levage. Tailles, places exactes, matière du toit et marchandises de l'abri : **dessin plausible** (`provisoire`).
+- **Légères** : fondues dans le lot de leur case, donc aucun appel de dessin de plus. Volumes à **une seule face**, tournée vers le
+  dehors (classe `Volume`) : recto verso, l'envers assombri par l'occlusion cuite se voyait à travers la toile, en taches.
+- **28 voies sans nom** : nom d'aujourd'hui sans doute donné après 1880, ancien nom non trouvé. `"nom": null` dans `rues` : la voie
+  reste tracée sur la carte (mêmes octets), sans nom ni plaque. Une plaque demande deux noms : 43 carrefours de moins (375 au lieu de
+  418) ; le cours de Gourgue, qui ne croisait que l’une d’elles, n’a plus de plaque.
+- **Poids** : `q1` passe de 9,37 à 9,39 Mo ; `q3` ne grossit pas (11,62 Mo pour un plafond de 11,67). Marseille : rien ne change.
+- **Tests** (`tests/bordeaux.test.js`) : abris à leur place, solides, hors des rails et de l'eau, à 5 m au moins de tout ce qui se
+  visite, sans autre objet dedans, et dont on fait le tour ; voies sans nom sans plaque, mais tracées. Manifeste **0.56.0**. Socle et
+  librairie : rien.
+
+Mesures du 23/12, avant puis après, dans la même séance (`parcours.mjs --angle gl --mesure 5`, carte intégrée Intel, plafonds de 60 et
+30 i/s ; deux séries alternées sur ordinateur, une sur téléphone approché ; « Tentes » : étape d'essai, debout au départ, face à elles).
+
+| Étape | Appels avant → après | Processeur avant | Processeur après |
+|---|---|---|---|
+| Bourse, ordinateur 1920 × 1080, haute | 470 → 470 | 14,9 et 15,0 ms | 13,6 et 13,9 ms |
+| Tentes, idem | 498 → 498 | 14,6 et 14,6 ms | 13,2 et 15,8 ms |
+| Quinconces, idem | 477 → 477 | 13,8 et 14,1 ms | 11,3 et 13,5 ms |
+| Bourse, téléphone approché 812 × 375, basse | 109 → 109 | 3,4 ms | 3,4 ms |
+| Tentes, idem | 96 → 96 | 3,2 ms | 3,1 ms |
+| Quinconces, idem | 98 → 99 | 2,9 ms | 3,1 ms |
+
+Aucun surcoût visible : les écarts, dans les deux sens, sont ceux d'une série à l'autre (jusqu'à 2,6 ms sur ordinateur).
+
+## Bordeaux, finitions 2/2 : vagues (#584)
+
+- **Défaut** (depuis #520) : les cartes de vagues et d'écume sont des `RawTexture`, bornées par défaut. Hors de leur premier motif, elles
+  étiraient les pixels de leur bord : eau lisse, traits blancs vers x ou z = 0 à 6 m, écume en ligne blanche continue.
+- **Correction** (`repeter()` de `src/scene/eau.js`) : vagues répétées dans les deux sens, écume le long du quai seulement. Forme, relief
+  et vitesse des vagues : réglages de #520, inchangés.
+- **Ce qui change** : l'eau de Bordeaux et de Marseille en cran « haute » (ordinateur par défaut, téléphone si le joueur le choisit). Les
+  autres crans gardent l'eau du modèle ; la mer du village et du marché, d'une autre matière, ne change pas.
+- **Tests** : `tests/eau-scene.test.js` monte l'eau sans affichage (`NullEngine`) et échoue sans la correction. Manifeste **0.57.0**. Socle
+  et librairie : rien.
+
+Mesures du 23/12, deux séries alternées avant et après (`parcours.mjs --angle gl --mesure 5 --qualite haute`, 1920 × 1080, carte intégrée
+Intel ; « Bord de l'eau » : étape d'essai, debout sur le quai, face au fleuve). Appels de dessin et triangles identiques.
+
+| Étape | Processeur avant | Processeur après | Carte graphique avant | Carte graphique après |
+|---|---|---|---|---|
+| Bordeaux, Bourse | 13,6 et 15,5 ms | 15,2 et 15,4 ms | 12,3 et 13,0 ms | 13,1 et 13,1 ms |
+| Bordeaux, bord de l'eau | 11,0 et 11,5 ms | 11,2 et 10,6 ms | 10,1 et 9,9 ms | 10,2 et 10,1 ms |
+| Marseille, quai des Belges | 11,6 et 13,2 ms | 11,5 et 13,2 ms | 11,6 et 12,5 ms | 11,7 et 12,5 ms |
+| Marseille, ferry | 16,0 et 16,4 ms | 16,2 et 16,7 ms | 12,6 et 12,4 ms | 13,2 et 12,5 ms |
+
+Aucun surcoût visible : les écarts sont ceux d'une série à l'autre.
+
+## Branche de sprint du 23/12 : corrigé après relecture (#552, #557)
+
+- **Textes des niveaux** (`DIFFICULTES`, `outils/schema.js`) : ils ne nommaient que Marseille, et l'écran de choix les montre aussi
+  à Bordeaux. Ils valent maintenant pour les deux villes. Durées inchangées, calculées pour Marseille seulement.
+- **Chartrons** : règle `ilot-recent-des-chartrons` de `outils/ign/bordeaux/1880.json`. Huit volumes d'un îlot des années 1990, que
+  l'IGN ne date pas, gardaient 22 à 25 m derrière le quai ; ils prennent la hauteur de leurs voisins d'avant 1880 (clé `avant` de
+  `retouches.py`). Seul le quartier `q2` est reconstruit.
+- Manifeste **0.58.0**.
+
+## Recette des niveaux et durées (#575)
+
+Marseille jouée de bout en bout aux deux niveaux, seul puis à deux, par l'interface réelle (Chrome sans tête, 375 × 812, tactile),
+contre un Navinum d'essai : toutes les missions, tous les monuments, les médailles de chaque niveau.
+
+| Seul, tout le contenu du niveau | Découverte | Explorateur |
+|---|---|---|
+| Distance à pied | 1 490 m | 5 000 m |
+| Texte affiché, hors pages de monuments | 1 170 mots | 2 170 mots |
+| Pages de monuments | 300 mots | 600 mots |
+| Traversées en ferry-boat | 1 | 3 |
+| Étapes de mission | 4 | 13 |
+| **Durée calculée** : moyenne (pressé à flâneur) | **18 min** (12 à 28) | **48 min** (32 à 76) |
+| Durée annoncée (`DIFFICULTES`) | environ 20 min | environ 50 min |
+
+- **Mesuré** : les distances (chemins du jeu, avec ses obstacles) et les mots, relevés pendant la partie. **Calculé** : la durée, d'après
+  des vitesses supposées. Ce n'est pas la durée d'un visiteur : à confirmer par une vraie recette.
+- **Hypothèses**, dans l'ordre pressé, moyen, flâneur : marche 4,6 (course), 3,4 et 2,2 m/s (pas) ; détours 0, 10 et 25 % ; lecture 230, 190
+  et 150 mots/min ; pages de monuments aucune, la moitié, toutes ; 3, 4 et 5 s par panneau, plus 8, 12 et 20 s par question ;
+  traversée passée ou entière (30 s). Trajet sans voyage rapide. À deux, les durées n'ont pas été calculées.
+- **Défauts corrigés** : la fiche d'un objet était inaccessible pendant l'étape jouée devant lui, alors que la consigne et les
+  indices demandent de la lire (« Lire la fiche ») ; à plusieurs, les boutons des consignes d'équipe (« Lancer », « Pas
+  maintenant », « Je suis prêt »…) ne répondaient ni au doigt ni à la souris.
+- **Tests** : `tests/etape-fiche.test.js`, `tests/consignes-equipe.test.js`. Manifeste **0.53.0**. Socle et librairie : rien.

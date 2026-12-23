@@ -29,12 +29,28 @@ export async function reprendrePartie() {
     return etat;
 }
 
-/** Démarre la partie solo de la mission (groupe privé), pour le joueur `pseudo`. Rend l'état de la partie. */
-export async function commencerMission(mission, pseudo) {
+/**
+ * Démarre la partie solo de la mission (groupe privé), pour le joueur `pseudo`, au `niveau` de difficulté joué (#574 : le
+ * serveur juge `mission.terminee` au niveau de la partie, figé au départ). Rend l'état de la partie.
+ */
+export async function commencerMission(mission, pseudo, niveau = null) {
     await partie.creer(pseudo || 'Voyageur');
+    await reglerNiveauSolo(niveau);
     await partie.demarrer(mission.id, { epreuve: cleEpreuve(mission) });
     repereMission(api, { mission: mission.id });
     return partie.etat();
+}
+
+/** Niveau de la partie solo, s'il n'est pas déjà celui par défaut. Un niveau que le musée ne propose plus n'empêche pas de jouer. */
+async function reglerNiveauSolo(niveau) {
+    const actuel = partie.etat().difficulte;
+    if (!niveau || !actuel || actuel.id === niveau) return;
+    try {
+        await partie.regler({ difficulte: niveau });
+    } catch (e) {
+        if (!erreurs.est(e, 'DIFFICULTE_INVALIDE')) throw e;
+        console.warn('Niveau non proposé, la mission compte au niveau par défaut :', e);
+    }
 }
 
 /**

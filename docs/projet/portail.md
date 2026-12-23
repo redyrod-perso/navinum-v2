@@ -111,7 +111,7 @@
   par **Symfony Scheduler** : `src/Schedule.php`, exécutée par le conteneur `worker` qui consomme `scheduler_default` ;
   `debug:scheduler` montre la prochaine exécution. Invités inactifs depuis
   `RGPD_INVITES_JOURS`, journaux d'envoi plus vieux que `RGPD_JOURNAUX_JOURS`, messages vocaux des parties de plus de
-  6 h, #265).
+  6 h, #265, découvertes comptées de plus de 30 jours, #587).
   **QR codes (#94)** : adresse permanente d'une étape `/expositions/{exposition}/{parcours}/{etape}` (crée le
   lancement au scan, joueur repris), QR code SVG/PNG par étape et planche imprimable par parcours dans l'admin
   (`App\Portail\QrCodes`, endroid/qr-code), dans la première exposition du parcours (date de début, puis libellé ;

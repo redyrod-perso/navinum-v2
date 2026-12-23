@@ -3,6 +3,7 @@
 namespace App\Controller\Api;
 
 use App\Entity\LaunchToken;
+use App\Gamification\Decouvertes;
 use App\Gamification\GamificationService;
 use App\Gamification\MedailleRefusee;
 use App\Gamification\SessionScoreVerifier;
@@ -37,6 +38,7 @@ final class LaunchController extends AbstractController
         private readonly VisiteurToken $visiteurTokens,
         private readonly GamificationService $gamification,
         private readonly SessionScoreVerifier $scores,
+        private readonly Decouvertes $decouvertes,
         private readonly Webhooks $webhooks,
     ) {
     }
@@ -123,7 +125,30 @@ final class LaunchController extends AbstractController
 
         // Fin de partie multijoueur : score repris de la session contrôlée par le serveur (règle scoreSession),
         // celui du joueur crédité dans la partie (reconnu par son visiteur)
-        ['payload' => $payload, 'controle' => $controle] = $this->scores->controler($launchToken, $type, $payload, $rattache ? $launchToken->getVisiteur()?->getId()->toRfc4122() : null);
+        $visiteur = $rattache ? $launchToken->getVisiteur()?->getId()->toRfc4122() : null;
+        ['payload' => $payload, 'controle' => $controle] = $this->scores->controler($launchToken, $type, $payload, $visiteur);
+
+        $traiter = fn (bool $compte): array => $this->enregistrer($launchToken, $type, $payload, $controle, $compte, $rattache, $request);
+
+        // Découverte déclarée par l'interactif (#587) : comptée une fois par partie et par élément
+        $decouverte = Decouvertes::declaration($launchToken->getInteractif()->getConfigSchema(), $type);
+        if (null !== $decouverte) {
+            return $this->json($this->decouvertes->compter($launchToken, $type, $decouverte, $payload, $visiteur, $traiter), 202);
+        }
+
+        // Même résultat envoyé plusieurs fois (nouvel essai du réseau, double appui…) : compté une fois (#563, #577)
+        return $this->json($this->scores->uneFois($launchToken, $type, $payload, $controle, $visiteur, $traiter), 202);
+    }
+
+    /**
+     * Journal, gamification et webhook d'un événement accepté ; rend la réponse à l'interactif.
+     *
+     * @param bool $compte l'événement peut rapporter (faux : gardé au journal seulement)
+     *
+     * @return array{accepted: true, logVisite: string, gamification: ?array, rattache: bool}
+     */
+    private function enregistrer(LaunchToken $launchToken, string $type, array $payload, array $controle, bool $compte, bool $rattache, Request $request): array
+    {
         $log = $this->launch->recordEvent(
             $launchToken,
             $type,
@@ -140,6 +165,7 @@ final class LaunchController extends AbstractController
             $type,
             $controle,
             'launch:'.substr($launchToken->getToken(), 0, 16),
+            $compte,
         );
 
         // Webhook « partie.terminee » (#10) : fin de partie, avec le score contrôlé et les gains
@@ -155,12 +181,12 @@ final class LaunchController extends AbstractController
             ]);
         }
 
-        return $this->json([
+        return [
             'accepted' => true,
             'logVisite' => (string) $log->getId(),
             'gamification' => $gamification,
             'rattache' => $rattache,
-        ], 202);
+        ];
     }
 
     /**

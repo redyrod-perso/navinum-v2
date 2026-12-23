@@ -1,19 +1,22 @@
 """
-Grande scène « Marseille vers 1880 » (#492) : plan vu du dessus de la mini-carte et plaques de rue des carrefours, tirés
+Grandes scènes « … vers 1880 » (#492, #556) : plan vu du dessus de la mini-carte et plaques de rue des carrefours, tirés
 de l'extrait IGN retouché pour 1880 (terrain.charger() : bâtiments, monuments, bassin, rues de 1880).
 
-    python3 outils/ign/carte.py     → ressources/images/marseille-carte.webp (hors Git, publiée avec les ressources, #485)
-                                      src/scenes/marseille/plaques.json      (versionné, lu par le jeu)
+    python3 outils/ign/carte.py [ville]     → ressources/images/<ville>-carte.webp (hors Git, publiée, #485)
+                                              src/scenes/<ville>/plaques.json      (versionné, lu par le jeu)
 
 Sans Blender ni réseau : Python 3 et Pillow. Mêmes entrées, mêmes octets.
 
-- Plan : il couvre exactement les `limites` du plan de la scène (src/scenes/marseille/plan.json), à ECHELLE pixels par
-  mètre, nord en haut (z croît vers le sud, comme l'image) ; sol, rues de 1880, bassin, bâtiments à la couleur de leur
-  toit, monuments en pierre, halles de Noailles à la couleur de leur toit (outils/ign/halles.py, #512). Rangé dans le
+- Plan : il couvre exactement les `limites` du plan de la scène (src/scenes/<ville>/plan.json), à ECHELLE pixels par
+  mètre (`carte.echelle` de villes.py pour une scène plus étendue), nord en haut (z croît vers le sud, comme l'image) ; sol, rues de 1880, bassin, bâtiments à la couleur de leur
+  toit, monuments en pierre, halles de Noailles à la couleur de leur toit (outils/ign/halles.py, #512). S'y ajoutent, quand la ville en a (#556) :
+  les sols sans pavés, les ponts par-dessus l'eau, les voies ferrées, et une teinte plus sombre hors du `contour` (on n'y
+  va pas). La ligne du véhicule (`ligne: true` dans `rails`) n'y est pas : le jeu la dessine selon la difficulté. Rangé dans le
   plan de la scène sous `carte` ({ image, minX, minZ, maxX, maxZ }).
 - Plaques : un carrefour est un point où se croisent (à moins de CROISEMENT m) au moins deux rues de 1880 de noms
-  différents ; les carrefours à moins de REGROUPER m l'un de l'autre n'en font qu'un. Chacun donne
-  { x, z, noms } (noms triés), les plaques posées à ce coin de rue.
+  différents (une voie sans nom, `nom` nul, ne compte pas : #584) ; les carrefours à moins de REGROUPER m l'un de l'autre n'en font qu'un. Chacun donne
+  { x, z, noms } (noms triés), les plaques posées à ce coin de rue. Hors du `contour` ou dans l'eau, pas de plaque ; un
+  poteau qui tomberait sur des rails est décalé à côté (#556).
 """
 import json
 import math
@@ -24,23 +27,29 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 JEU = os.path.dirname(os.path.dirname(ICI))
 sys.path.insert(0, ICI)
 import terrain  # noqa: E402
+import villes  # noqa: E402
 from halles import HALLES, emprise_halle  # noqa: E402
 
-PLAN = os.path.join(JEU, 'src', 'scenes', 'marseille', 'plan.json')
-IMAGE = os.path.join(JEU, 'ressources', 'images', 'marseille-carte.webp')
-PLAQUES = os.path.join(JEU, 'src', 'scenes', 'marseille', 'plaques.json')
+VILLE = villes.courante()
+PLAN = os.path.join(JEU, 'src', 'scenes', VILLE['nom'], 'plan.json')
+IMAGE = os.path.join(JEU, 'ressources', 'images', f"{VILLE['nom']}-carte.webp")
+PLAQUES = os.path.join(JEU, 'src', 'scenes', VILLE['nom'], 'plaques.json')
 
 ECHELLE = 2          # pixels par mètre (3 398 × 2 218 px pour la zone de 1,7 × 1,1 km)
 QUALITE = 82         # WebP avec perte : aplats et contours, sans perte visible à cette échelle
 CROISEMENT = 3.0     # m : deux rues se croisent quand un sommet de l'une est à moins de ceci de l'autre
 REGROUPER = 12.0     # m : carrefours plus proches réunis en un seul
 LARGEUR_RUE = 5.0    # m : trait des rues sur le plan
+GABARIT = 2.0        # m : demi-largeur laissée libre de tout poteau, de chaque côté de l'axe d'une voie sur rails
 
 SOL = (214, 198, 164)
 RUE = (232, 220, 192)
 MER = (112, 152, 170)
 MONUMENT = (200, 186, 160)
 CONTOUR = (96, 78, 64)
+HORS = (188, 174, 146)   # hors du contour de la scène
+PONT = (222, 208, 178)
+FER = (120, 108, 98)     # voies ferrées et ponts de fer
 
 
 def distance_segment(px, pz, a, b):
@@ -55,6 +64,7 @@ def distance_segment(px, pz, a, b):
 def carrefours(rues):
     """Carrefours [{ x, z, noms }] des rues de 1880 (voir l'en-tête), triés de l'ouest à l'est puis du nord au sud."""
     case = 20.0
+    rues = [r for r in rues if r['nom']]
     grille = {}
     for r in rues:
         for ligne in r['lignes']:
@@ -86,34 +96,81 @@ def carrefours(rues):
     return sorted(res, key=lambda c: (c['x'], c['z']))
 
 
+def hors_des_rails(liste, rails):
+    """Les carrefours, ceux qui tombent sur des rails décalés juste à côté (GABARIT), du côté où ils sont déjà."""
+    res = []
+    for c in liste:
+        x, z = c['x'], c['z']
+        for r in rails:
+            large = GABARIT + (r.get('voies', 1) - 1) / 2 * r.get('entraxe', 3.5)
+            a, b = min(zip(r['trace'], r['trace'][1:]), key=lambda s: distance_segment(x, z, *s))
+            if distance_segment(x, z, a, b) >= large:
+                continue
+            lg = math.dist(a, b)
+            nx, nz = -(b[1] - a[1]) / lg, (b[0] - a[0]) / lg
+            ecart = (x - a[0]) * nx + (z - a[1]) * nz
+            pas = math.copysign(large + 0.1, ecart) - ecart
+            x, z = x + nx * pas, z + nz * pas
+        res.append(dict(c, x=round(x, 1), z=round(z, 1)))
+    return res
+
+
+def visibles(liste, donnees):
+    """Les carrefours où l'on peut aller : dans le contour de la scène, à terre ou sur un pont."""
+    contour = donnees.get('contour')
+    if not contour:
+        return liste
+    ponts = donnees.get('ponts', [])
+    return [c for c in liste if terrain.dans(c['x'], c['z'], contour)
+            and (not any(terrain.dans(c['x'], c['z'], b) for b in donnees['bassin'])
+                 or any(distance_segment(c['x'], c['z'], p['de'], p['a']) < p['largeur'] / 2 for p in ponts))]
+
+
 def couleur_toit(hexa):
     """Couleur d'un toit '#rrggbb' sur le plan (assombrie comme les toits des bâtiments)."""
     return tuple(round(int(hexa[i:i + 2], 16) * 0.92) for i in (1, 3, 5))
 
 
-def dessiner(donnees, limites, chemin, format='WEBP'):
-    """Plan vu du dessus dans `chemin` ; (largeur, hauteur) en pixels. `format` 'PNG' : sans perte (tests)."""
+def dessiner(donnees, limites, chemin, format='WEBP', echelle=ECHELLE, halles=HALLES):
+    """Plan vu du dessus dans `chemin` ; (largeur, hauteur) en pixels. `format` 'PNG' : sans perte (tests) ; `echelle` :
+    pixels par mètre ; `halles` : celles que la ville dessine à part."""
     from PIL import Image, ImageDraw
     x0, z0 = limites['minX'], limites['minZ']
-    largeur = round((limites['maxX'] - x0) * ECHELLE)
-    hauteur = round((limites['maxZ'] - z0) * ECHELLE)
-    im = Image.new('RGB', (largeur, hauteur), SOL)
+    largeur = round((limites['maxX'] - x0) * echelle)
+    hauteur = round((limites['maxZ'] - z0) * echelle)
+    contour = donnees.get('contour')
+    im = Image.new('RGB', (largeur, hauteur), HORS if contour else SOL)
     d = ImageDraw.Draw(im)
 
     def p(q):
-        return ((q[0] - x0) * ECHELLE, (q[1] - z0) * ECHELLE)
+        return ((q[0] - x0) * echelle, (q[1] - z0) * echelle)
 
+    if contour:
+        d.polygon([p(q) for q in contour], fill=SOL)
+    for s in donnees.get('sols', []):
+        d.polygon([p(q) for q in s['zone']], fill=tuple(int(s['couleur'][i:i + 2], 16) for i in (1, 3, 5)))
     for r in donnees.get('rues', []):
         for ligne in r['lignes']:
-            d.line([p(q) for q in ligne], fill=RUE, width=round(LARGEUR_RUE * ECHELLE), joint='curve')
+            d.line([p(q) for q in ligne], fill=RUE, width=round(LARGEUR_RUE * echelle), joint='curve')
+    if contour:  # les rues s'arrêtent au bord de la scène
+        dehors = Image.new('L', im.size, 255)
+        ImageDraw.Draw(dehors).polygon([p(q) for q in contour], fill=0)
+        im.paste(HORS, mask=dehors)
     for b in donnees['bassin']:
         d.polygon([p(q) for q in b], fill=MER)
+    for pont in donnees.get('ponts_decor', []) + donnees.get('ponts', []):
+        large = round(pont['largeur'] * echelle)
+        d.line([p(pont['de']), p(pont['a'])], fill=CONTOUR, width=large + 2)
+        d.line([p(pont['de']), p(pont['a'])], fill=FER if pont.get('decor') else PONT, width=large)
+    for r in donnees.get('rails', []):
+        if not r.get('ligne'):
+            d.line([p(q) for q in r['trace']], fill=FER, width=max(1, round(1.5 * echelle)), joint='curve')
     for b in donnees['batiments']:
         if len(b['emprise']) < 3:
             continue
         toit = MONUMENT if b.get('monument') else tuple(round(c * 0.92) for c in (b.get('toit') or (170, 120, 100)))
         d.polygon([p(q) for q in b['emprise']], fill=toit, outline=CONTOUR)
-    for h in HALLES:  # dessinées par marseille.py, absentes de l'extrait (#512)
+    for h in halles:  # dessinées par marseille.py, absentes de l'extrait (#512)
         d.polygon([p(q) for q in emprise_halle(h)], fill=couleur_toit(h['toit']), outline=CONTOUR)
     os.makedirs(os.path.dirname(chemin), exist_ok=True)
     if format == 'WEBP':
@@ -127,12 +184,14 @@ if __name__ == '__main__':
     with open(PLAN) as f:
         limites = json.load(f)['limites']
     donnees, _ = terrain.charger()
-    largeur, hauteur = dessiner(donnees, limites, IMAGE)
+    largeur, hauteur = dessiner(donnees, limites, IMAGE, echelle=VILLE.get('carte', {}).get('echelle', ECHELLE),
+                                halles=HALLES if VILLE.get('halles') else [])
     print(f'plan {largeur} × {hauteur} px → {os.path.relpath(IMAGE, JEU)} ({os.path.getsize(IMAGE)} octets)')
-    liste = carrefours(donnees.get('rues', []))
+    liste = hors_des_rails(visibles(carrefours(donnees.get('rues', [])), donnees), donnees.get('rails', []))
+    source = os.path.relpath(villes.chemin(VILLE, '1880.json'), JEU)
     with open(PLAQUES, 'w') as f:
         json.dump({'description': 'Plaques de rue des carrefours (#492), écrites par outils/ign/carte.py à partir des rues'
-                   ' de 1880 (outils/ign/1880.json) : { x, z, noms }. Noms provisoires (à valider par le musée).',
+                   f' de 1880 ({source}) : {{ x, z, noms }}. Noms provisoires (à valider par le musée).',
                    'plaques': liste}, f, ensure_ascii=False, indent=1)
         f.write('\n')
     print(f'{len(liste)} carrefours → {os.path.relpath(PLAQUES, JEU)}')

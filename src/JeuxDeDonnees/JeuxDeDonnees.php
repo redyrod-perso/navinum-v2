@@ -17,6 +17,7 @@ use App\Service\ConfigSchema;
 use App\Service\ManifestImporter;
 use App\Service\MediaRefuse;
 use App\Service\MediasConfiguration;
+use App\Service\OngletsConfiguration;
 use App\Service\Mediatheque;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -410,9 +411,7 @@ final class JeuxDeDonnees
         $config = (array) $v['configuration'];
         $schema = $interactif->getConfigSchema();
         if (\is_array($schema) && ConfigSchema::isSchema($schema)) {
-            $this->refuserChampsInconnus($schema, $config, $id, $interactif);
-            $erreurs = ConfigSchema::validate($schema, ConfigSchema::merge((array) ConfigSchema::defaults($schema), $config));
-            $erreurs = [...$erreurs, ...$this->medias->erreurs($schema, $config, $interactif)];
+            $erreurs = $this->erreursDeConfiguration($schema, $config, $interactif->getDefaultConfig(), $id, $interactif);
             if ([] !== $erreurs) {
                 throw new JeuInvalide("$id : configuration invalide — ".implode(' ; ', \array_slice($erreurs, 0, 3)));
             }
@@ -443,6 +442,28 @@ final class JeuxDeDonnees
             '%s : « %s » est en version %s en base, plus ancienne que celle du manifeste %s (%s). Importez d\'abord le manifeste : bin/console app:interactif:import %s',
             $id, $interactif->getLibelle(), '' === $enBase ? 'inconnue' : $enBase, $this->texte($v, 'manifeste', $id), $attendue, $this->texte($v, 'manifeste', $id),
         ));
+    }
+
+    /**
+     * Erreurs d'une configuration déclarée par le jeu, avec les réglages communs que Navinum ajoute au schéma (onglet
+     * Général de l'admin, #410) : ils se règlent aussi dans un jeu de données, avec les mêmes contrôles.
+     *
+     * @param array<string, mixed> $schema
+     * @param array<string, mixed> $config
+     * @param array<string, mixed> $base   valeurs reprises pour les réglages absents (défauts, ou celles de l'interactif)
+     *
+     * @return list<string>
+     */
+    private function erreursDeConfiguration(array $schema, array $config, array $base, string $id, Interactif $interactif): array
+    {
+        $complet = OngletsConfiguration::schemaComplet($schema);
+        $this->refuserChampsInconnus(OngletsConfiguration::schemaDesChamps($schema), $config, $id, $interactif);
+
+        return [
+            ...ConfigSchema::validate($complet, ConfigSchema::merge((array) ConfigSchema::defaults($schema), $config)),
+            ...OngletsConfiguration::erreursDesReglagesCommuns($schema, ConfigSchema::merge($base, $config)),
+            ...$this->medias->erreurs($schema, $config, $interactif),
+        ];
     }
 
     /**
@@ -480,9 +501,7 @@ final class JeuxDeDonnees
             }
             $titre = isset($p['titre']) ? (string) $p['titre'] : $ancienTitre;
             if (null !== $config && \is_array($schema) && ConfigSchema::isSchema($schema)) {
-                $this->refuserChampsInconnus($schema, $config, $id, $interactif);
-                $erreurs = ConfigSchema::validate($schema, ConfigSchema::merge((array) ConfigSchema::defaults($schema), $config));
-                $erreurs = [...$erreurs, ...$this->medias->erreurs($schema, $config, $interactif)];
+                $erreurs = $this->erreursDeConfiguration($schema, $config, $interactif->getConfigurationEffective(), $id, $interactif);
                 if ([] !== $erreurs) {
                     throw new JeuInvalide("$id : configuration de « {$interactif->getLibelle()} » invalide — ".implode(' ; ', \array_slice($erreurs, 0, 3)));
                 }

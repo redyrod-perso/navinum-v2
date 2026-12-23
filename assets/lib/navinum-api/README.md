@@ -22,6 +22,7 @@ Librairie JavaScript complète pour interagir avec les APIs Symfony de Navinum. 
 - [Modules réutilisables](#modules-réutilisables)
 - [Référence des exports](#référence-des-exports)
 - [Authentification des joueurs](#authentification-des-joueurs)
+- [Niveaux de difficulté](#niveaux-de-difficulté)
 - [Mémoire du joueur](#mémoire-du-joueur)
 - [Ressources lourdes](#ressources-lourdes)
 - [Gamification](#gamification)
@@ -452,6 +453,7 @@ n'en est qu'un exemple) :
 | auth | `api.auth` | identification, sessions (30 min / 12 h), reprise sur l'appareil, mode borne |
 | gamification | `api.gamification` | événements de la partie, XP et médailles gagnés, médaille demandée |
 | multijoueur | `api.multijoueur` | groupe, lobby, leader, démarrage synchronisé, scores en direct, gagnant, départs |
+| difficultes | `api.difficultes` | niveaux de difficulté au choix du joueur : ceux que propose le musée, niveau par défaut (voir [Niveaux de difficulté](#niveaux-de-difficulté)) |
 | voix | `api.voix` | messages vocaux d'une partie : bouton « parler », envoi, lecture à la suite |
 | temps réel | `api.tempsReel`, `api.horloge` | canaux privés, reprise après coupure, présence, horloge commune |
 | incidents | `api.incidents` | erreurs de la librairie (API, temps réel) remontées d'elles-mêmes au serveur, groupées et bornées ; `signaler()` pour une erreur du jeu (voir [Remontée des incidents](#remontée-des-incidents-546)) |
@@ -473,6 +475,7 @@ import { erreurs } from '@navinum/api/erreurs';           // utilisable seul, sa
 import { Auth } from '@navinum/api/auth';                 // classes, pour composer ou étendre
 import { Gamification } from '@navinum/api/gamification';
 import { Partie } from '@navinum/api/multijoueur';
+import { Difficultes } from '@navinum/api/difficultes';
 import { TempsReel, Horloge } from '@navinum/api/temps-reel';
 import { Voix } from '@navinum/api/voix';
 import { Incidents } from '@navinum/api/incidents';
@@ -541,6 +544,7 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `accessibilite` | `NavinumAPI.accessibilite`, `api.accessibilite` | `annoncer(texte)`, `pieger(panneau, { focus, echap })` → `liberer()`, `focusables(panneau)` (voir [Accessibilité](#accessibilité)) |
 | `arcade`, `CompteurArcade` | `NavinumAPI.arcade`, `NavinumAPI.CompteurArcade`, `api.arcade` | score arcade : `creer(parent, options)`, `formaterScore()`, `vies()` (voir [Score arcade](#score-arcade)) |
 | `Configuration` | `api.configuration` | manifeste et configuration de l'interactif (voir [Configuration](#configuration-de-linteractif-lancé-ou-autonome)) |
+| `Difficultes` | `NavinumAPI.Difficultes`, `api.difficultes` | niveaux de difficulté : `declaration()`, `proposes()`, `valide(id)` (voir [Niveaux de difficulté](#niveaux-de-difficulté)) |
 | `Editeur` | `NavinumAPI.Editeur`, `api.editeur` | éditeur dédié ouvert dans l'admin : `disponible()`, `lire()`, `proposer(config)`, `choisirMedia({ actuel })`, `valide(rappel)` (voir [Éditeur](#éditeur-dédié-dun-interactif)) |
 | `Memoire` | `api.memoire` | mémoire du joueur par interactif : `lire()`, `ecrire(etat)`, `effacer()` (voir [Mémoire](#mémoire-du-joueur)) |
 | `Ressources` | `NavinumAPI.Ressources`, `api.ressources` | ressources lourdes hors build : `url(chemin)`, `liste()` (voir [Ressources lourdes](#ressources-lourdes)) |
@@ -686,6 +690,41 @@ try {
 // « Ce n'est pas moi » : api.auth.oublier()   — fin de partie sur une borne : await api.auth.deconnecter()
 ```
 
+## Niveaux de difficulté
+
+> Depuis la version 0.84.0 (#572)
+
+Un jeu peut proposer plusieurs niveaux au joueur. Il les déclare dans son manifeste (`x-navinum.difficultes` ; format
+dans le kit du développeur, « Niveaux de difficulté ») ; le musée règle, pour chaque placement, ceux qu'il propose et
+celui choisi d'avance. Ce que change un niveau est l'affaire du jeu.
+
+```javascript
+await api.configuration.charger();                      // manifeste et configuration : à faire d'abord
+const { niveaux, defaut, choix } = api.difficultes.proposes();
+// niveaux : [{ id, nom, description, duree, details }] ; choix : false s'il n'y a rien à demander au joueur
+const niveau = choix ? await demanderNiveau(niveaux, defaut) : defaut;
+
+api.difficultes.valide(memoire.niveau);                 // niveau encore proposé ici ?
+api.difficultes.declaration();                          // { niveaux, defaut, champs } du manifeste, ou null
+```
+
+- **Jeu sans niveaux** : `proposes()` rend `{ niveaux: [], defaut: null, choix: false }`, `declaration()` null.
+- **Mêmes règles que le serveur** : aucun niveau connu dans le réglage, tous sont proposés ; niveau par défaut non
+  proposé, le premier proposé le remplace (avertissement dans la console, une fois).
+- **Mode autonome** : tous les niveaux du manifeste, sauf si l'interactif a son propre réglage dans l'admin.
+- **À plusieurs**, le niveau est celui de la partie, réglé par l'hôte :
+
+```javascript
+partie.etat().difficulte;                               // { id: 'balade', figee: false }, null sans niveaux
+await partie.regler({ difficulte: 'enquete' });         // hôte, dans le lobby ou après le départ
+await partie.figerDifficulte();                         // = regler({ figer: true }) : le niveau ne change plus
+```
+
+  Le lancement de la première épreuve fige aussi le niveau. Après le départ, `difficulte` et `figer` s'envoient sans
+  autre réglage. Erreurs : `DIFFICULTE_INVALIDE`, `DIFFICULTE_FIGEE`, `NON_LEADER`, `PARTIE_TERMINEE`.
+
+---
+
 ## Mémoire du joueur
 
 > Depuis la version 0.32.0 (#176)
@@ -755,6 +794,13 @@ const medailles = await api.gamification.medailles(); // catalogue de l'interact
 
 - `evenement()` est **jamais bloquant** : en mode autonome (sans `?nv=`), sans joueur identifié ou en cas d'erreur
   réseau, il rend `null` et le jeu continue. Chaque appel prolonge aussi la session du joueur.
+- **Niveaux de difficulté** (0.84.0, #571, jeu qui déclare `x-navinum.difficultes`) : les règles lisent `difficulte`,
+  l'`id` du niveau. Événement de `scoreSession` : niveau de la partie, contrôlé par le serveur, rien à envoyer. Autre
+  événement : `evenement('salle.exploree', { difficulte: 'balade' })`, et `groupe` à plusieurs (le niveau de la partie
+  l'emporte) ; absent ou non proposé par le placement, le niveau par défaut compte.
+- **Découvertes** (#587, jeu qui déclare `x-navinum.decouvertes`) : `evenement('objet.examine', { objet: 'globe', groupe })`
+  rapporte ses points une fois par partie et par élément (une fois par lancement sans `groupe`). Un envoi répété rend des
+  gains vides, avec `totalXp` à jour. Format de la déclaration : kit du développeur, « Le manifeste ».
 - `medailles()` : médailles de l'interactif (définies dans l'admin ou son manifeste), avec `obtenue` pour le joueur
   connecté (null sans joueur) — de quoi afficher « à gagner » et « déjà gagnées ». Null en mode autonome.
 - `demanderMedaille()` lève les refus (`MEDAILLE_NON_ATTRIBUABLE`, `NON_IDENTIFIE`…, voir le module d'erreurs).
@@ -895,9 +941,9 @@ n'apparaît jamais dans la liste publique des groupes.
 ```javascript
 // Hôte
 const etat = await partie.creer('Léa');                 // privé, nom généré (« Les Castors curieux »)
-// ou : partie.creer('Léa', { nomGroupe: 'Les Archivistes', prive: false, options: { niveau: 2 } })
+// ou : partie.creer('Léa', { nomGroupe: 'Les Archivistes', prive: false, options: { duree: 5 } })
 afficher(etat.nomGroupe, etat.code, partie.lienInvitation()); // lien = page + ?nvgroupe=K7P2, sans le jeton ?nv=
-await partie.regler({ nomGroupe: 'Les Explorateurs', options: { difficulte: 'difficile' } }); // lobby, hôte seulement
+await partie.regler({ nomGroupe: 'Les Explorateurs', options: { duree: 10 } }); // lobby, hôte seulement
 await partie.exclure('Tom');                            // Tom ne peut plus revenir ; chez lui : etape 'hors', exclu: true
 if (etat.leader) await partie.demarrer();
 
@@ -907,9 +953,10 @@ await partie.rejoindreParCode(code || saisie, 'Tom');   // espaces, tirets, minu
 ```
 
 - État : `groupe` (identifiant à transmettre tel quel, ex. événements `groupe`), `nomGroupe` (à afficher), `code`,
-  `prive`, `places` (places restantes), `options` (réglées par l'hôte, `{}` sinon), `exclu`.
+  `prive`, `places` (places restantes), `options` (réglées par l'hôte, `{}` sinon), `exclu`, `difficulte` (niveau de la
+  partie, voir [Niveaux de difficulté](#niveaux-de-difficulté)).
 - Erreurs : `SESSION_INTROUVABLE` (code inconnu), `EXCLU`, `TROP_DE_TENTATIVES` (trop de codes essayés),
-  `NON_LEADER`, `PARTIE_DEMARREE` (réglages et exclusion : dans le lobby seulement).
+  `NON_LEADER`, `PARTIE_DEMARREE` (réglages et exclusion : dans le lobby seulement, sauf le niveau de difficulté).
 - `rejoindre(nom, joueur)` reste le chemin des groupes **publics** désignés par leur nom (borne, classe au musée).
 - **Un seul onglet par jeu et par joueur** (0.76.0, #506) : la page qui entre dans une partie prend un verrou du
   navigateur (Web Locks, `navigator.locks`, nom `navinum:partie:<interactif>:<visiteur>`) et le garde jusqu'à sa
@@ -1441,6 +1488,31 @@ const { juste } = await partie.verifier('chine', { element: lots[manche].element
 const { passes, revele } = await partie.passer(restants);      // temps écoulé : fiches des éléments passés
 ```
 
+#### Temps limité par élément (`partie.commencerElement`)
+
+> Depuis la version 0.84.0 (#566)
+
+Un jeu qui limite le temps de chaque élément (ex. 20 s par question) le signale au moment où il le montre : le serveur
+garde l'heure du **premier** appel, pour ce joueur et cet élément. Page rechargée, le même appel rend le temps déjà
+passé : le minuteur reprend où il en était, recharger ne donne pas de temps en plus.
+
+```javascript
+const { debut, ecoule } = await partie.commencerElement(rang);  // debut : heure du serveur ; ecoule : ms depuis
+chrono.demarrer(Math.max(0, 20000 - ecoule));                   // à 0 : partie.verifier(null, { element: rang })
+```
+
+- `etat.reprise` : vrai quand le joueur est revenu dans une partie déjà lancée (page rechargée, « Reprendre » des
+  écrans communs, code retapé) ; le jeu reprend à l'élément où il en était, sans rejouer le départ.
+- `ecoule` est mesuré par le serveur : juste même si l'horloge de l'appareil est fausse.
+- **Même durée pour le jeu et le serveur** (0.84.0, #586) : déclarée dans le manifeste, `"x-navinum": { "epreuve": {
+  "partage": false, "limite": { "duree": "/tempsParQuestion", "tolerance": 3 } } }` (secondes, ou pointeurs), elle est dans
+  `etat.epreuve.limite` (secondes, null sans limite). Le serveur accepte une réponse dans la durée plus la tolérance (3 s
+  par défaut, pour les réseaux lents). Après, `verifier()` lève `TEMPS_ECOULE` : l'élément est réglé sans point, comme avec
+  `verifier(null, { element })`, et `erreurs.decrire(err).details.revele` donne ce que le verdict révèle. `element` est alors
+  obligatoire ; un début perdu en route est rattrapé par la librairie. Sans déclaration, la durée reste celle du jeu.
+- Rien n'est publié aux autres joueurs. Une nouvelle épreuve (`epreuveSuivante`) efface les débuts.
+- Erreurs : `VALIDATION` (élément hors de la partie), `VERROUILLE`, `PARTIE_TERMINEE`.
+
 #### Épreuves enchaînées dans une même partie (`x-navinum.partie.enchainement`)
 
 > Depuis la version 0.70.0 (#467)
@@ -1467,6 +1539,8 @@ la fin de l'épreuve termine la partie.
   (relevé quand l'épreuve finit). L'envoi d'un joueur hors ligne qui arrive après le lancement de l'épreuve suivante
   est alors jugé sur la sienne, telle qu'à sa fin, s'il arrive dans les **10 min** qui suivent cette fin ; plus tard,
   ou pour une épreuve jamais jouée, rien n'est compté (`verifie: false`). Sans `epreuveRang`, l'épreuve en cours.
+- **Résultat envoyé deux fois** (0.84.0, #563, #577 : avec ou sans enchaînement) : compté une seule fois. Le second
+  appel rend les mêmes gains que le premier, sans les recompter dans `bilan()` ni rappeler `onGains()`.
 - Reprise (`partie.reprendre()`) : l'épreuve en cours et son rang reviennent avec l'état.
 
 ```javascript
@@ -1697,6 +1771,10 @@ Le serveur peut imposer le code : `{ "error": "…", "code": "PARTIE_EN_COURS" }
 | `JEU_OUVERT_AILLEURS` | le même joueur est déjà dans une partie de ce jeu dans un autre onglet (#506) | non | `RECHARGER` |
 | `GROUPE_COMPLET` | groupe complet | non | `CHOISIR_AUTRE_GROUPE` |
 | `NON_LEADER` | action réservée au leader | non | `AUCUNE` |
+| `DIFFICULTE_INVALIDE` | niveau de difficulté non proposé par le placement, ou jeu sans niveaux (#571) | non | `CORRIGER` |
+| `DIFFICULTE_FIGEE` | niveau de difficulté déjà fixé pour cette partie (#571) | non | `AUCUNE` |
+| `TEMPS_ECOULE` | réponse arrivée après le temps de l'élément, tolérance comprise (#586) | non | `AUCUNE` |
+| `ELEMENT_NON_COMMENCE` | élément au temps limité pas encore commencé, `partie.commencerElement()` (#586) | oui | `REESSAYER` |
 | `PROFIL_CACHE` | parties ouvertes : le compte ne se montre pas aux autres visiteurs (#498) | non | `AUCUNE` |
 | `SCORE_REFUSE` | score non plausible (hors partie, saut de plus d'un point) | non | `AUCUNE` |
 | `MEDAILLE_NON_ATTRIBUABLE` | médaille absente des `attribuables` de l'interactif | non | `AUCUNE` |
@@ -2028,6 +2106,7 @@ navinum-api/
 │   │   ├── gamification/       # api.gamification
 │   │   ├── multijoueur/        # api.multijoueur (Partie)
 │   │   ├── configuration/      # api.configuration ; Schema.js : défauts d'un configSchema
+│   │   ├── difficultes/        # api.difficultes : niveaux proposés au joueur
 │   │   ├── lancement/          # contexte de api.launch() (Lancement), configuration à chaud
 │   │   ├── collections/        # collections paginées d'API Platform (Collections.toutesLesPages)
 │   │   └── tempsReel/          # api.tempsReel (canaux privés, présence), api.horloge ; Enveloppes.js

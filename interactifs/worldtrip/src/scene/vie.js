@@ -7,14 +7,19 @@
  * fusionnées en un maillage, un squelette que toutes ses copies partagent), qui passent au-delà de distanceDetail(cran)
  * à la version allégée du modèle (#519 : un quart des triangles, niveau de détail de Babylon.js) ; mouettes, pavillons et bouffées de fumée
  * sont des instances d'un seul maillage ; les bateaux du décor (barques, voiliers des modèles des quartiers) ne
- * bougent qu'à moins de PORTEE_BATEAUX m de la caméra, et restent figés au-delà.
+ * bougent qu'à moins de PORTEE_BATEAUX m de la caméra, et restent figés au-delà. Dans une grande ville (#558), seuls les
+ * passants et les véhicules les plus proches de la caméra sont posés, dans la limite du cran.
  */
+import { assiette } from '../logique/ferry.js';
 import { APPARENCES, pieceVisible } from '../logique/voyage.js';
 import { cadence, distanceDetail, modeleDe } from '../logique/personnages.js';
 import PERSONNAGES from '../personnages.json';
 import {
-    SILHOUETTES, balancement, bouffee, claquement, foule, lireVie, passants, phaseDe, positionPassant, vitesseSilhouette, vol,
+    FORMES_CIRCUIT, SILHOUETTES, balancement, bouffee, claquement, foule, habitants, lesPlusProches, lireVie, passants, phaseDe, positionCircuit, positionPassant,
+    vehiculesDesCircuits, vitesseSilhouette, vol,
 } from '../logique/vie.js';
+import { PORTEE_ANIMATION, creerFormes } from './circulation.js';
+import { colorer } from './figurants.js';
 
 // Classes du moteur, données par monde.js (`babylon`) : ce module n'importe rien de @babylonjs, si bien que le morceau
 // vendor-babylon du build reste le même fichier (ses exports ne changent ni de liste ni d'ordre).
@@ -27,8 +32,12 @@ let PBRMaterial;
 const PORTEE_BATEAUX = 110;
 /** Bouffées de fumée par cheminée. */
 const BOUFFEES = 7;
-/** Bateaux du décor (noms des nœuds posés par outils/blender/marseille.py : `<quartier>-barque-…`, `-voilier-<taille>-…`). */
+/** Bateaux du décor (noms des nœuds posés par outils/blender/ville.py : `<quartier>-barque-…`, `-voilier-<taille>-…`). */
 const BATEAU = /^q\d+-(barque|voilier)-(\d+)/;
+/** Navires de la ville posés par son lanceur (`amarres` du plan, #558) : `<quartier>-<nom>-<numéro>`. */
+const AMARRE = /^q\d+-(.+)-\d+$/;
+/** Période (s) du choix des passants et des véhicules les plus proches. */
+const RELEVE = 0.4;
 /** Direction du vent (vers l'est-nord-est) : la fumée y dérive. */
 const VENT = { x: 0.8, z: -0.6 };
 
@@ -37,7 +46,7 @@ const VENT = { x: 0.8, z: -0.6 };
  * un plan qui en a une). `modeles` : conteneurs des humains par clé de src/personnages.json (silhouettes des passants,
  * src/logique/personnages.js modeleDe()) ; `sol(x, z)` : hauteur du sol ;
  * `lineaire(rgb)` : couleur du plan → Color3 ; `decors` : conteneurs déjà installés des modèles des quartiers ;
- * `babylon` : { Matrix, CreateBox, Mesh, PBRMaterial } du moteur.
+ * `babylon` : { Matrix, CreateBox, Mesh, PBRMaterial, Vector3 } du moteur.
  * Rend { regler(cran, reduit), image(secondes, camera), ajouterDecor(conteneur), get compte } .
  */
 export function creerVie(scene, { plan, modeles, sol, lineaire, decors = [], babylon }) {
@@ -56,24 +65,26 @@ export function creerVie(scene, { plan, modeles, sol, lineaire, decors = [], bab
     // Bateaux du décor : barques et voiliers des modèles des quartiers (y compris ceux chargés plus tard)
     const bateaux = [];
     const pavillon = creerPavillon(scene, matiere('pavillon', couleurs.pavillon ?? [40, 70, 150]));
+    const amarreDe = (nom) => vie.amarres.find((a) => a.nom === AMARRE.exec(nom ?? '')?.[1]);
     const ajouterDecor = (conteneur) => {
         for (const n of [...conteneur.transformNodes, ...conteneur.meshes]) {
             const m = BATEAU.exec(n.name);
-            if (!m || !n.getChildren().length || BATEAU.test(n.parent?.name ?? '')) continue;
-            const voilier = m[1] === 'voilier';
+            const amarre = m ? null : amarreDe(n.name);
+            if ((!m && !amarre) || !n.getChildren().length || BATEAU.test(n.parent?.name ?? '') || amarreDe(n.parent?.name)) continue;
+            const voilier = m?.[1] === 'voilier';
             // Angles d'Euler (lacet, puis tangage et roulis autour des axes du bateau) plutôt qu'un quaternion : aucun
             // export de plus du moteur (vendor-babylon reste le même fichier)
             const base = n.rotationQuaternion ? n.rotationQuaternion.toEulerAngles() : n.rotation.clone();
             n.rotationQuaternion = null;
             n.rotation.copyFrom(base);
             const b = {
-                noeud: n, base, y0: n.position.y, phase: phaseDe(n.position.x, n.position.z), ampleur: voilier ? 0.35 : 1,
+                noeud: n, base, y0: n.position.y, phase: phaseDe(n.position.x, n.position.z), ampleur: amarre?.ampleur ?? (voilier ? 0.35 : 1),
                 enfants: n.getChildMeshes(), pavillons: [], bouge: false,
             };
             if (n.isWorldMatrixFrozen) n.unfreezeWorldMatrix();
-            if (voilier) {
-                // Flamme en haut du grand mât (hauteur de coque() de outils/blender/marseille.py)
-                const haut = 2.2 + (30 + 4 * Number(m[2])) * 0.75;
+            // Flamme en haut du grand mât (hauteur de coque() de outils/blender/ville.py)
+            const haut = voilier ? 2.2 + (30 + 4 * Number(m[2])) * 0.75 : amarre?.mat;
+            if (haut) {
                 const p = pavillon.createInstance(`pavillon-${n.name}`);
                 p.parent = n;
                 p.position.set(0, haut - 0.9, 0);
@@ -133,9 +144,7 @@ export function creerVie(scene, { plan, modeles, sol, lineaire, decors = [], bab
         for (const m of morceaux) {
             m.makeGeometryUnique();
             const c = opaque(m) ? m.material.albedoColor : { r: 1, g: 1, b: 1 };
-            const couleurs = new Float32Array(m.getTotalVertices() * 4);
-            for (let i = 0; i < couleurs.length; i += 4) couleurs.set([c.r, c.g, c.b, 1], i);
-            m.setVerticesData('color', couleurs, false, 4);
+            colorer(m, c);
         }
         const uni = Mesh.MergeMeshes(opaques, true, true, undefined, false, false);
         uni.material = new PBRMaterial(`passant-${nom}-uni`, scene);
@@ -182,16 +191,78 @@ export function creerVie(scene, { plan, modeles, sol, lineaire, decors = [], bab
         // Pieds sans glisser (#519) : cadence de la capture de marche à la vitesse de la silhouette
         return { s, fusion, loin, groupes, joue: null, vitesse: cadence('marche', vitesseSilhouette(s), PERSONNAGES[modele].animations) };
     }) : [];
-    const noeudsPassants = [];
-    const nouveauPassant = (i, p) => {
-        const inst = silhouettes[p.silhouette].fusion.createInstance(`passant-${i}`);
+    const nouveauPassant = (i, silhouette) => {
+        const inst = silhouettes[silhouette].fusion.createInstance(`passant-${i}`);
         inst.isPickable = false;
         return inst;
     };
+    // Sans `ecart` : les passants du cran, chacun son nœud. Avec : les plus proches parmi tous les habitants, chacun prend
+    // un nœud libre de sa silhouette et le rend quand il s'éloigne
+    const tous = vie.ecart ? habitants(vie.trajets, vie.ecart) : null;
+    const libres = SILHOUETTES.map(() => []);
+    const noeuds = new Map(); // passant → nœud
+    let crees = 0;
+    const montrerPassants = (voulus) => {
+        const garde = new Set(voulus);
+        for (const [p, noeud] of noeuds) {
+            if (garde.has(p)) continue;
+            noeud.setEnabled(false);
+            libres[p.silhouette].push(noeud);
+            noeuds.delete(p);
+        }
+        for (const p of voulus) {
+            if (noeuds.has(p)) continue;
+            const noeud = libres[p.silhouette].pop() ?? nouveauPassant(crees++, p.silhouette);
+            noeud.setEnabled(true);
+            noeuds.set(p, noeud);
+        }
+    };
 
-    let liste = [];
+    // Fiacres, charrettes et bateaux en circuit : posés quand ils sont parmi les plus proches
+    const vehicules = vehiculesDesCircuits(vie.circuits);
+    const formes = vehicules.length ? creerFormes(scene, vie.circuits.map((c) => c.forme), { couleurs, figurants: { modeles, lineaire, babylon } }) : null;
+    const posesVehicules = vehicules.map((v, i) => {
+        const circuit = vie.circuits[v.circuit];
+        const { noeud, animer } = formes.creer(circuit.forme, `circuit-${i}`);
+        noeud.setEnabled(false);
+        return { v, circuit, forme: FORMES_CIRCUIT[circuit.forme], noeud, animer, phase: i * 1.7 };
+    });
+    let circulent = [];
+    let nbCircuits = 0;
+    let prochaineReleve = 0;
+    /** Choix des plus proches de la caméra, plusieurs fois par seconde ; tout le reste est éteint. */
+    const relever = (secondes, camera, portee) => {
+        prochaineReleve = secondes + RELEVE;
+        if (tous) {
+            const places = tous.map((p) => positionPassant(p, vie.trajets[p.trajet], secondes, { reduit }));
+            montrerPassants(lesPlusProches(places, camera, nbPassants).map((i) => tous[i]));
+        }
+        const places = posesVehicules.map(({ v, circuit }) => positionCircuit(v, circuit, secondes, { reduit }));
+        const proches = new Set(lesPlusProches(places, camera, nbCircuits)
+            .filter((i) => Math.hypot(places[i].x - camera.x, places[i].z - camera.z) < portee));
+        circulent = posesVehicules.filter((_, i) => proches.has(i));
+        posesVehicules.forEach((p, i) => { if (p.noeud.isEnabled(false) !== proches.has(i)) p.noeud.setEnabled(proches.has(i)); });
+    };
+    const poserVehicule = ({ v, circuit, forme, noeud, animer, phase }, secondes, camera) => {
+        const p = positionCircuit(v, circuit, secondes, { reduit });
+        if (forme.surEau) {
+            const h = balancement(secondes, phase, { ampleur: 0.5, reduit });
+            noeud.position.set(p.x, h.pilonnement, p.z);
+            noeud.rotation.set(h.tangage, p.angle, h.roulis);
+            return;
+        }
+        const { y, pente } = assiette(p, sol, forme.demi);
+        noeud.position.set(p.x, y, p.z);
+        noeud.rotation.set(-Math.atan(pente), p.angle, 0);
+        if (Math.hypot(p.x - camera.x, p.z - camera.z) < PORTEE_ANIMATION) animer(p.metres, reduit ? 0 : forme.foulee);
+    };
+
+    let nbPassants = 0;
     let reduit = false;
     let nbMouettes = 0;
+    /** Les mêmes objets d'un cran à l'autre : un passant qui reste garde son nœud. */
+    const toujours = tous ? [] : passants(foule({ nom: 'haute' }, { trajets: vie.trajets.length }).passants, vie.trajets);
+    const passantsDuCran = (n) => toujours.slice(0, n);
     const regler = (cran, mouvementsReduits) => {
         reduit = mouvementsReduits;
         for (const sil of silhouettes) {
@@ -199,10 +270,11 @@ export function creerVie(scene, { plan, modeles, sol, lineaire, decors = [], bab
             sil.fusion.removeLODLevel(sil.loin);
             sil.fusion.addLODLevel(distanceDetail(cran), sil.loin);
         }
-        const n = foule(cran, { reduit, trajets: vie.trajets.length, cercles: vie.mouettes.length });
-        liste = passants(n.passants, vie.trajets);
-        while (noeudsPassants.length < liste.length) noeudsPassants.push(nouveauPassant(noeudsPassants.length, liste[noeudsPassants.length]));
-        noeudsPassants.forEach((noeud, i) => noeud.setEnabled(i < liste.length));
+        const n = foule(cran, { reduit, trajets: vie.trajets.length, cercles: vie.mouettes.length, circuits: vehicules.length });
+        nbPassants = n.passants;
+        nbCircuits = n.circuits;
+        prochaineReleve = 0;
+        if (!tous) montrerPassants(passantsDuCran(nbPassants));
         for (const sil of silhouettes) {
             const allure = reduit ? 'repos' : 'marche';
             if (sil.joue === allure) continue;
@@ -228,12 +300,15 @@ export function creerVie(scene, { plan, modeles, sol, lineaire, decors = [], bab
         for (const p of b.pavillons) p.rotation.y = claquement(secondes, b.phase, { reduit });
     };
 
-    /** À chaque image : `secondes` depuis le début, `camera` { x, z } (position de la caméra). */
-    const image = (secondes, camera) => {
-        for (let i = 0; i < liste.length; i++) {
-            const p = liste[i];
+    /**
+     * À chaque image : `secondes` depuis le début, `camera` { x, z } (position de la caméra), `portee` : distance
+     * d'affichage (m).
+     */
+    const image = (secondes, camera, portee = Infinity) => {
+        if (secondes >= prochaineReleve) relever(secondes, camera, portee);
+        for (const c of circulent) poserVehicule(c, secondes, camera);
+        for (const [p, noeud] of noeuds) {
             const pos = positionPassant(p, vie.trajets[p.trajet], secondes, { reduit });
-            const noeud = noeudsPassants[i];
             noeud.position.set(pos.x, sol(pos.x, pos.z), pos.z);
             noeud.rotation.y = pos.angle;
         }
@@ -265,8 +340,10 @@ export function creerVie(scene, { plan, modeles, sol, lineaire, decors = [], bab
         regler,
         image,
         ajouterDecor,
-        /** Pour les essais (`?debug`) : passants, mouettes, bateaux du décor. */
-        get compte() { return { passants: liste.length, mouettes: nbMouettes, bateaux: bateaux.length }; },
+        /** Pour les essais (`?debug`) : passants, mouettes, bateaux du décor, véhicules en circuit affichés. */
+        get compte() { return { passants: noeuds.size, mouettes: nbMouettes, bateaux: bateaux.length, circuits: circulent.length }; },
+        /** Pour les essais : { id du circuit, forme, x, z } de chaque véhicule affiché. */
+        get circulation() { return circulent.map(({ circuit, noeud }) => ({ id: circuit.id, forme: circuit.forme, x: noeud.position.x, z: noeud.position.z })); },
         /** Pour les essais : distance de passage à la version allégée des passants (m), null sans version allégée. */
         get seuilDetail() { return silhouettes[0]?.fusion.getLODLevels()[0]?.distanceOrScreenCoverage ?? null; },
     };

@@ -6,7 +6,7 @@ import { TUILE, directionMonde, orientation, versEcran, versMonde } from '../src
 import { IMAGES_PAR_DEFAUT, estSolide, imagesTilesets, lireCarte, propriete, resoudreChemin, tuileDuGid } from '../src/monde/carte.js';
 import { deplacer, estLibre } from '../src/monde/collisions.js';
 import { profondeurPoint, profondeurTuile } from '../src/monde/profondeur.js';
-import { distanceATuile, fichesDesObjets, objetAPortee, suiviExamens } from '../src/monde/interactions.js';
+import { distanceATuile, donneesDecouverte, fichesDesObjets, objetAPortee, suiviExamens } from '../src/monde/interactions.js';
 import { bornesCamera, rectangleSalle, zoomPourVue } from '../src/monde/camera.js';
 import { SALLES_DEFAUT, acces, arrivee, lireSalles, phrasePorteFermee, phraseSalleExaminee } from '../src/monde/salles.js';
 import { lireEnigmes } from '../src/enigmes/mission.js';
@@ -196,6 +196,12 @@ test('interactions : suivi des objets examinés', () => {
     assert.equal(suivi.nombre, 2);
     assert.equal(suivi.complet, true);
     assert.equal(suiviExamens([]).complet, false);
+});
+
+test('interactions : une découverte nomme le groupe de la partie, s’il y en a une (#587)', () => {
+    assert.deepEqual(donneesDecouverte({ objet: 'globe', nombre: 1 }, { groupe: 'Equipe', etape: 'en_cours' }), { groupe: 'Equipe', objet: 'globe', nombre: 1 });
+    assert.deepEqual(donneesDecouverte({ objet: 'globe' }, null), { objet: 'globe' });
+    assert.deepEqual(donneesDecouverte({ objet: 'globe' }, { groupe: null }), { objet: 'globe' });
 });
 
 test('caméra : salle bornée, élargie et centrée si la vue est plus grande, zoom borné', () => {

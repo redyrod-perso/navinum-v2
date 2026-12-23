@@ -103,13 +103,14 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | Module | Pour quoi faire | L'essentiel |
 |---|---|---|
 | `api.configuration` | Réglages de l'admin (par interactif, par placement), **nom du jeu** | `charger()` → `{ config, ctx, manifest, interactif }` (`interactif.libelle` : nom saisi dans l'admin, à afficher) ; `ctx.onConfigChange()` à chaud |
+| `api.difficultes` | **Niveaux de difficulté** au choix du joueur (#572, 0.84.0), réglés par le musée pour chaque placement | `proposes()` → `{ niveaux, defaut, choix }`, `valide(id)`, `declaration()` ; à plusieurs : `partie.regler({ difficulte, figer })`, `figerDifficulte()`, `etat.difficulte` ; voir [ci-dessous](#niveaux-de-difficulté-apidifficultes-0840-572) |
 | `api.auth` | Le joueur (boîte noire : le mode de connexion ne regarde pas le jeu) | `exigerJoueur()` (rejette `NON_IDENTIFIE` si le joueur ne peut pas être remis : voir ci-dessous) ; borne : `connecter({ pseudo, memoriser: false })`, `deconnecter()` en fin de partie |
 | `api.bandeau` | **Coins Navinum** (#427), en surimpression : retour au portail et plein écran à gauche ; à droite l'avatar, qui ouvre le panneau du profil (XP, médailles, dernières notifications, « Mon profil » en popin au-dessus du jeu, « Ce n'est pas moi ») ; pastille dorée quand il y a du nouveau ; gains animés | `afficher({ avantPortail })`, `notifier({ texte })` ; le jeu garde libres les coins du haut |
 | `api.commandes` | **Clavier et joystick communs** (#427) : flèches, ZQSD, WASD, Entrée ; joystick tactile à droite, sous le pouce | `ecouter({ actif, onAction })` → `direction()`, `onChange()`, `arreter()` ; `NavinumAPI.commandes.directionCardinale(d)` |
 | `api.accessibilite` | **Lecteurs d'écran et clavier** (#454) : annonces `aria-live`, y compris sous un `<dialog>` modal ; focus gardé dans un panneau puis rendu | `annoncer(texte)`, `pieger(panneau, { echap })` → `liberer()` ; liste de contrôle : [Accessibilité](#accessibilité--liste-de-contrôle-de-la-recette-454) |
 | `api.arcade` | **Score façon arcade dans le jeu** (#427) : chiffres à largeur fixe, vies en cœurs | `creer(parent, { vies })` → `score(n)`, `vies(r)` ; `formaterScore(n)` |
 | `api.pleinEcran` | Plein écran de la page (masqué si impossible, iPhone) ; orientation verrouillée en plein écran (Android) | `possible()`, `basculer()`, `onChange()`, `verrouillerOrientation('landscape')` |
-| `api.multijoueur` | Partie de groupe : lobby, hôte (leader), invitation par code ou lien, démarrage, scores, épreuve vérifiée par le serveur, **signaux éphémères** (positions, signaux prédéfinis, réactions) | `partie()`, `creer`, `rejoindreParCode`, `rejoindre`, `regler`, `exclure`, `demarrer`, `verifier`, `terminer`, `signaler`, `onSignal`, `etatPartage` (`lire`, `ecrire`, `modifier`, `actuel`), `onEtatPartage`, `attendre` (attente garantie), `part`, `onPart`, `partager` ; `codeInvitation()` |
+| `api.multijoueur` | Partie de groupe : lobby, hôte (leader), invitation par code ou lien, démarrage, scores, épreuve vérifiée par le serveur, **signaux éphémères** (positions, signaux prédéfinis, réactions) | `partie()`, `creer`, `rejoindreParCode`, `rejoindre`, `regler`, `figerDifficulte`, `exclure`, `demarrer`, `verifier`, `commencerElement`, `terminer`, `signaler`, `onSignal`, `etatPartage` (`lire`, `ecrire`, `modifier`, `actuel`), `onEtatPartage`, `attendre` (attente garantie), `part`, `onPart`, `partager` ; `codeInvitation()` |
 | `api.horloge` | Heure du serveur, chrono commun | `synchroniser()`, temps restant avant une échéance |
 | `api.tempsReel.journal` | **Repères du journal temps réel** (#425) : ce qui s'est passé sur chaque appareil pendant une partie (le reste est noté seul) | `noter('manche.depart', { manche: 3 })`, voir ci-dessous |
 | `api.gamification` | Événements de jeu → XP et médailles (règles du manifeste) | `evenement(type, payload)`, `medailles()` |
@@ -242,7 +243,7 @@ else await partie.creer(pseudo);                           // hôte : privé, no
 const e = partie.etat();
 afficher(e.nomGroupe, e.code, partie.lienInvitation(), e.places); // lien sans le jeton ?nv= de l'hôte
 if (e.leader) {
-    await partie.regler({ nomGroupe: 'Les Archivistes', options: { difficulte: 'facile' } }); // publié au groupe
+    await partie.regler({ nomGroupe: 'Les Archivistes', options: { duree: 10 } }); // publié au groupe
     await partie.exclure('Tom');                           // Tom ne revient plus
     await partie.demarrer();
 }
@@ -250,8 +251,8 @@ partie.onChange((etat) => { if (etat.exclu) afficherMessage('L’hôte vous a re
 ```
 
 États nouveaux : `nomGroupe` (à afficher ; `groupe` reste l'identifiant à transmettre, `#<code>` pour un groupe
-privé), `code`, `prive`, `places` (places restantes), `options` (réglées par l'hôte, `{}` sinon), `exclu` (vrai quand
-l'hôte vous a retiré, étape `hors`). Erreurs : `SESSION_INTROUVABLE` (code inconnu), `EXCLU`, `TROP_DE_TENTATIVES`,
+privé), `code`, `prive`, `places` (places restantes), `options` (réglées par l'hôte, `{}` sinon), `difficulte` (niveau
+de la partie, #572), `exclu` (vrai quand l'hôte vous a retiré, étape `hors`). Erreurs : `SESSION_INTROUVABLE` (code inconnu), `EXCLU`, `TROP_DE_TENTATIVES`,
 `NON_LEADER`, `PARTIE_DEMARREE`. `rejoindre(nomDuGroupe, pseudo)` reste le chemin des groupes **publics** nommés
 (borne, classe au musée) ; il ne passe plus par un catalogue des groupes : `api.rfidGroupes` et
 `api.multijoueur.groupes` sont retirés (0.77.0, #476), il n'y a ni liste ni annonce des groupes. Le QR code du lien est à la charge du jeu (aucun générateur dans la librairie).
@@ -751,6 +752,12 @@ await partie.terminer();
   finit. L'envoi d'un coéquipier hors ligne qui n'arrive qu'après le lancement de l'épreuve suivante est alors jugé
   sur la bonne épreuve, telle qu'à sa fin, pendant **10 min** après cette fin ; plus tard, rien n'est compté. Sans
   `epreuveRang`, l'épreuve en cours (le résultat en retard se rapporterait à la suivante).
+- **Envoyer deux fois ne compte qu'une fois** (0.84.0, #563, #577 : avec ou sans enchaînement) : le même
+  événement `scoreSession` du même joueur pour la même épreuve (nouvel essai du réseau, double appui) rend les gains du
+  premier envoi, sans nouveaux XP ; `bilan()` et `onGains()` ne les reprennent pas. Un envoi fait **avant** la fin de
+  l'épreuve et qui rapporte est définitif, au score du moment : attendez `etat.epreuve.fin`.
+  Partie **sans épreuve** (#587) : un événement `scoreSession` qui a rapporté compte une fois par partie et par joueur ;
+  l'envoyer à la fin de la partie, pas à chaque manche.
 - `epreuveSuivante()` : leader seulement (`NON_LEADER`), épreuve précédente finie (`EPREUVE_EN_COURS`), pointeur
   valide (`VALIDATION`). Trouvés, essais, erreurs, indices, tirage et informations réparties repartent de zéro ; la
   part de chacun est relue toute seule (`onPart`).
@@ -805,6 +812,59 @@ const { revele: fiches } = await partie.passer(manche.elements.filter(i => !trou
 - Les propositions sont les bonnes réponses (comparateur `egalite`) : ne pas y mettre de réponse que le joueur ne doit
   pas voir. `mode` et `duree` de l'épreuve sont des **pointeurs** (défauts `/mode`, `/duree`) : la valeur
   `cooperatif` va dans la configuration, pas dans `x-navinum.epreuve`.
+
+### Temps limité par élément (`partie.commencerElement`, 0.84.0, #566)
+
+Un minuteur par question tenu par la page repart de zéro quand le joueur la recharge. Appeler `commencerElement(rang)` à
+chaque élément montré, y compris après `partie.reprendre()` : le serveur garde l'heure du premier appel (par joueur et par
+élément) et rend le temps déjà passé.
+
+```js
+const { ecoule } = await partie.commencerElement(rang);   // 0 la première fois ; ex. 10000 après un rechargement
+chrono.demarrer(Math.max(0, duree - ecoule));             // à 0 : partie.verifier(null, { element: rang })
+```
+
+- **`etat.reprise`** (0.84.0) dit que le joueur est revenu dans une partie déjà lancée, quel que soit le chemin : retour
+  silencieux de `partie.reprendre()`, bouton « Reprendre » des écrans communs (absence de plus de
+  `x-navinum.retour.inactivite` secondes), code retapé. Ne pas se fier au seul résultat de `reprendre()` : il est null
+  quand le joueur passe par le bouton.
+- À la reprise, attendre la réponse **avant d'afficher** l'élément : sinon le minuteur montre un instant le temps entier.
+- Ne pas bloquer le jeu si l'appel échoue (réseau) : garder la durée entière.
+- Pour un chrono commun à tout le groupe, utiliser la durée de l'épreuve (`etat.epreuve.echeance`). Exemple : le quiz
+  (`interactifs/quiz/src/App.jsx`).
+
+**La même durée pour le jeu et le serveur (`limite`, 0.84.0, #586).** Déclarer la durée dans `x-navinum.epreuve` du secret
+(épreuve `partage: false` ; ignorée dans une épreuve partagée), en secondes ou par un pointeur vers la configuration :
+
+```json
+"epreuve": { "partage": false, "essais": 1, "limite": { "duree": "/tempsParQuestion", "tolerance": "/toleranceReponse" } }
+```
+
+```js
+const { limite } = partie.etat().epreuve;                 // secondes, fixées au démarrage ; null : pas de limite
+const { ecoule } = await partie.commencerElement(rang);
+fin = Date.now() + 1000 * limite - ecoule;                // le minuteur se lit sur l'horloge, il ne se compte pas
+try {
+    montrer(await partie.verifier(choix, { element: rang }));
+} catch (err) {
+    const { code, details } = NavinumAPI.erreurs.decrire(err);
+    if (code === 'TEMPS_ECOULE') montrerTempsEcoule(details.revele);   // même écran que verifier(null, …)
+}
+```
+
+- **Tolérance** : temps laissé en plus à une réponse partie à temps pour traverser un réseau lent. 3 s par défaut (la
+  librairie retente un envoi perdu au bout de 2 s), 30 s au plus. Ne pas l'afficher : le jeu s'arrête à `limite`.
+- **Réponse arrivée après** : erreur `TEMPS_ECOULE`. L'élément est réglé sans point, comme avec
+  `verifier(null, { element })` : rien à renvoyer, passer à la suite. `details.revele` donne ce que le verdict révèle.
+- **Régler le minuteur sur `etat.epreuve.limite`**, pas sur la configuration : elle a pu changer depuis le départ.
+- **Lire l'horloge** (`fin - Date.now()`) au lieu d'enlever 1 chaque seconde : un téléphone en veille arrête les minuteurs,
+  pas le temps de la question.
+- **`element` est obligatoire** (`VALIDATION` sinon), et doit avoir commencé (`ELEMENT_NON_COMMENCE`). La librairie
+  rattrape seule un appel à `commencerElement` perdu : elle le refait puis renvoie la réponse.
+- **Réseau coupé** au moment de répondre : `verifier()` échoue en `RESEAU` après trois tentatives. Garder l'élément à
+  l'écran et renvoyer la même réponse jusqu'au retour du réseau (le quiz le fait) : un second envoi n'est jamais recompté.
+- Un joueur absent entre deux éléments n'est pas pénalisé : le temps court à partir de `commencerElement`.
+- Sans `limite`, rien ne change : la durée reste l'affaire du jeu et le serveur accepte la réponse à tout moment.
 
 ### Éléments à actionner ensemble (`conjoint`, `partie.onAttente`, 0.44.0, #258)
 
@@ -1030,6 +1090,81 @@ const { peau, cheveux, tenue } = NavinumAPI.avatar.couleurs(joueur.avatarReglage
   multijoueur ne portent pas encore ceux des autres.
 - **RGPD** : les réglages sont dans l'export des données du joueur et effacés avec son compte.
 
+### Niveaux de difficulté (`api.difficultes`, 0.84.0, #572)
+
+Le joueur choisit son niveau avant de jouer ; à plusieurs, l'hôte choisit pour tout le groupe. Navinum ne connaît que
+l'`id` des niveaux : ce qu'ils changent (contenu, indices, temps) est l'affaire du jeu.
+
+1. **Déclarer** les niveaux dans le manifeste, `x-navinum.difficultes` (format, bornes et champs réservés : « Le
+   manifeste », plus bas). Le musée règle ensuite, pour chaque placement, les niveaux proposés et celui par défaut :
+   ne pas ajouter ces réglages au `configSchema`.
+2. **Demander** le niveau, seulement s'il y a un choix à faire.
+3. **À plusieurs**, afficher le choix à l'hôte seul, puis figer le niveau avant de jouer.
+4. **Envoyer** le niveau avec les événements hors `scoreSession`.
+
+```js
+const { config, manifest } = await api.configuration.charger();  // d'abord : lit le manifeste et les réglages
+const { niveaux, defaut, choix } = api.difficultes.proposes();   // niveaux : [{ id, nom, description, duree, details }]
+
+// Seul
+const niveau = choix ? await ecranNiveaux(niveaux, defaut) : defaut;
+await api.gamification.evenement('salle.exploree', { salle: 'atelier', difficulte: niveau });
+
+// À plusieurs : le niveau est celui de la partie, lu dans l'état par tous les joueurs
+const partie = api.multijoueur.partie({ interactif: manifest.id });
+let entre = false;
+partie.onChange((etat) => {
+    if (!etat.difficulte || entre) return;                       // jeu sans niveaux, ou déjà entré
+    if (etat.difficulte.figee) { entre = true; entrer(etat.difficulte.id); return; } // aussi : rejoint, ou page rechargée
+    if (etat.leader && choix) montrerChoix(niveaux, etat.difficulte.id);
+    else montrerAttente(niveaux.find((n) => n.id === etat.difficulte.id));           // « L'hôte choisit : Balade »
+});
+const surNiveau = (id) => partie.regler({ difficulte: id });     // hôte : chaque joueur voit le niveau changer
+const surEntrer = () => partie.figerDifficulte();                // hôte : le niveau ne change plus
+```
+
+- **`choix` faux** : rien à demander. Un seul niveau proposé : à plusieurs, l'hôte appelle `figerDifficulte()` sans
+  écran de choix. Aucun niveau déclaré : `defaut` et `etat.difficulte` sont null, ne pas figer (`DIFFICULTE_INVALIDE`).
+- **Quand régler** : dans la salle d'attente ou après le départ, tant que `etat.difficulte.figee` est faux. Après le
+  départ, `difficulte` et `figer` s'envoient **sans** `nomGroupe` ni `options` (`PARTIE_DEMARREE` sinon).
+- **Figer** : `figerDifficulte()`, ou de lui-même au lancement de la première épreuve (`demarrer(v, { epreuve })`,
+  `epreuveSuivante()`). Un jeu qui fait choisir dans la salle d'attente et joue une épreuve n'a rien à faire ; une
+  partie **sans épreuve** doit figer elle-même.
+- **Rejoindre, recharger la page** : `etat.difficulte` est dans l'état rendu par l'entrée et par `reprendre()` ; figé,
+  le joueur prend ce niveau sans écran de choix. Si l'hôte part avant d'avoir figé, `etat.leader` passe au joueur
+  suivant, qui choisit à son tour.
+- **Erreurs** : `DIFFICULTE_INVALIDE` (niveau non proposé par ce placement, ou jeu sans niveaux), `DIFFICULTE_FIGEE`
+  (trop tard : relire `etat.difficulte`), `NON_LEADER`, `PARTIE_TERMINEE`.
+- **Événements** : un événement de `scoreSession` porte le niveau de la partie, contrôlé par le serveur : rien à
+  envoyer. Pour les autres, mettre `difficulte` dans le payload (et `groupe` à plusieurs) ; absent ou non proposé, le
+  niveau par défaut compte.
+- **Médailles par niveau** : règle `"si": "termine and difficulte == 'balade'"`, et une `condition` qui nomme le niveau
+  (« Au niveau Balade, … »), affichée au joueur. Détail : « Récompenses par niveau », plus bas. Ajouter un `si` à une règle
+  déjà livrée ne change rien sur un site installé : l'import la signale, à reporter à la main dans l'admin.
+- **Dernier niveau joué** gardé dans `api.memoire` : vérifier `api.difficultes.valide(id)` avant de le proposer, le
+  musée a pu le retirer.
+- **Réglages incohérents** (défaut non proposé, niveau retiré du manifeste) : mêmes règles que le serveur, le jeu
+  reçoit toujours un `defaut` utilisable ; un avertissement s'affiche dans la console. Les niveaux sont ceux de la
+  configuration **chargée** : un réglage changé dans l'admin pendant le jeu compte au prochain chargement de la page.
+- **Contenu par niveau** : marquer chaque élément (`niveaux: ['balade']`, absent : tous) là où il est déclaré, et filtrer en un
+  seul endroit, par une fonction pure et testée. Dans le `configSchema`, une liste à `uniqueItems` et `enum` devient des
+  cases à cocher ; un test vérifie que l'`enum` reprend les `id` des niveaux. L'admin masque un champ facultatif absent d'un
+  élément enregistré : écrire la liste vide dans les valeurs par défaut et les jeux de données. Pièges : garder le **rang** d'un élément dans la
+  configuration (pointeur d'une épreuve), et relire la mémoire du joueur avec le contenu de **tous** les niveaux. Exemple :
+  WorldTrip (#573), `src/logique/niveaux.js`.
+- **Écran de choix** : retours de WorldTrip (#574, `src/logique/choix-niveau.js`, `src/ecrans/niveaux.js`).
+  - Charger le décor **pendant** le choix, et ne poser qu'ensuite ce qui dépend du niveau : le joueur n'attend pas deux fois.
+  - Hôte : afficher la carte cochée sans attendre le serveur, envoyer les choix un par un, et joindre `difficulte` à `figer: true` (le
+    dernier choix a pu ne pas partir). `DIFFICULTE_FIGEE` : un autre onglet a figé, montrer le niveau de la partie avant d'entrer.
+  - Coéquipier : attendre `etat.difficulte.figee`, et prévoir qu'il **devienne l'hôte** (`etat.leader`) si celui-ci part.
+  - Un niveau qui ne change rien au contenu de ce placement n'a pas à être proposé au joueur.
+- **Partie solo pour une épreuve** : le niveau choisi par le joueur n'est pas connu du serveur, la partie créée est au niveau par
+  défaut. Appeler `regler({ difficulte })` entre `creer()` et `demarrer()`, sinon l'événement de fin est jugé au mauvais niveau.
+- **Pendant le jeu** : rappeler le niveau (menu), ne compter que son contenu, et dire pourquoi une zone est barrée, sans promettre un
+  niveau que le musée ne propose pas (`proposes()`).
+- **Mode autonome** (sans `?nv=`) : tous les niveaux du manifeste, sauf réglage de l'interactif dans l'admin (le
+  serveur l'applique aussi).
+
 ### Mémoire du joueur (`api.memoire`, #176)
 
 Un petit état gardé par Navinum, **propre au joueur connecté et à l'interactif**. C'est le seul moyen de retenir
@@ -1089,7 +1224,7 @@ page du parcours y mène aussi). Le socle ne connaît aucun jeu : seule la décl
     complet (réglages communs compris), `medias` (valeur → adresse absolue de chaque image proposée, pour l'afficher)
     et les erreurs du serveur au dernier enregistrement.
   - `proposer(config)` : la **configuration complète** (une clé absente reprend sa valeur par défaut, une clé inconnue
-    du schéma est gardée telle quelle) ; l'admin la reporte dans ses onglets et rend les erreurs du schéma. **Rien
+    du schéma est signalée, puis refusée à l'enregistrement, sauf si le schéma la laisse libre) ; l'admin la reporte dans ses onglets et rend les erreurs du schéma. **Rien
     n'est enregistré** : l'utilisateur relit les onglets puis « Enregistrer », et le **serveur valide toujours** le
     tout, comme pour le formulaire. L'éditeur ne contourne rien.
   - `choisirMedia()` : la médiathèque de l'admin (images livrées avec le jeu, puis celles de la médiathèque) dans une
@@ -1141,7 +1276,17 @@ toujours l'historique du dépôt public. Il vit **hors Git** et Navinum le sert 
    ```
 
    Commitez les deux manifestes (pas les fichiers) et montez la `version`. `--sec` affiche sans rien écrire ;
-   `--cible <dossier>` copie ailleurs (serveur local d'un musée) ; `--cible r2` envoie au stockage objet (ci-dessous).
+   `--cible <dossier>` copie ailleurs (serveur local d'un musée) ; `--cible r2` envoie au stockage objet
+   (`docs/projet/environnements.md`).
+
+   **Il faut tous les fichiers du manifeste dans `ressources/`** (#568) : s'il en manque un (dossier neuf, autre poste,
+   fichier renommé), le script refuse, liste les fichiers absents et ne copie ni n'écrit rien, car un manifeste
+   incomplet casse le jeu en production. Pour les récupérer, recopiez les fichiers publiés sous leur chemin logique,
+   sans l'empreinte du nom (le script indique la copie locale de `public/ressources/<id>/` quand elle existe, sinon le
+   nom à télécharger sous `<RESSOURCES_URL>/<id>/`) :
+   `cp public/ressources/<id>/vieux-port-1a2b3c4d.glb interactifs/<nom>/ressources/modeles/vieux-port.glb` ; ou
+   régénérez-les depuis leurs sources. Pour retirer volontairement une ressource : `--retirer-absents` (vérifiez
+   d'abord la liste avec `--sec --retirer-absents`).
 3. Dans le jeu, demandez l'adresse et laissez le moteur charger :
 
    ```javascript
@@ -1170,6 +1315,50 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   (positions en 16 bits, normales et couleurs en 8 bits ; environ deux fois moins lourd) et importez l'extension du
   chargeur (`@babylonjs/loaders/glTF/2.0/Extensions/KHR_mesh_quantization`). Exemple réutilisable :
   `interactifs/worldtrip/outils/blender/quantifier.py`. Les `.glb` sont en plus compressés au transfert (gzip, zstd).
+- **Une seconde ville par la même chaîne** (Bordeaux, #551) : ce qui change d'une ville à l'autre est une donnée
+  (`outils/ign/villes.py`, `quartiers.json`, `1880.json`), jamais une condition dans les scripts. Filet de sécurité :
+  la première ville, reconstruite après chaque changement, doit redonner **les mêmes octets** (graine fixe, export
+  déterministe). Un fleuve à quais hauts, un pont praticable et une ville trop grande pour être montrée entière ont
+  demandé trois ajouts, décrits dans `interactifs/worldtrip/outils/README.md`. Une scène inachevée porte
+  `"enPreparation": true` dans son plan : elle s'ouvre par `?scene=<id>` et n'est pas proposée dans l'admin.
+- **Reconstituer un état ancien** (Bordeaux en 1880, #552) : gardez les données d'aujourd'hui intactes et écrivez chaque
+  écart dans un fichier de règles, avec sa raison et sa source ; ce qui n'est pas trouvé porte `provisoire`, et un test
+  l'exige. Un relevé d'altitude mêle l'eau et la terre au bord d'un fleuve : vérifiez que le haut du quai est régulier et
+  qu'aucun point à terre n'est au niveau de l'eau (on verrait l'eau par le trou).
+- **Occlusion cuite et faces recto verso** (#584) : l'envers d'une face doublée, enfermé, devient très sombre et se dispute l'affichage avec
+  l'endroit (taches). Un volume fermé n'a besoin que de faces tournées vers le dehors ; un toit débordant, d'un dessous un peu plus bas.
+- **Texture calculée à répéter (Babylon.js, #584)** : une `RawTexture` est **bornée** par défaut (`CLAMP_ADDRESSMODE`), alors qu'une `Texture`
+  chargée d'un fichier se répète. Hors du premier motif, elle étire ses pixels du bord : surface lisse et traits droits, sans aucune
+  erreur. Réglez toujours `wrapU` et `wrapV`. Le montage d'une scène se teste dans Node avec `NullEngine` (modèle :
+  `interactifs/worldtrip/tests/eau-scene.test.js`).
+- **Monuments faits à la main** (#490, #553, #554) : un script Python par monument, sans dépendance à Blender pour les formes ; un
+  atelier factice suffit alors à tester sans Blender faces, hauteurs, nombre de colonnes et budget de triangles
+  (`interactifs/worldtrip/tests/bordeaux.test.js`). Fenêtres, balcons et balustrades en texture, saillies seulement en
+  volume. Une texture multiplie la couleur des sommets et l'assombrit : gardez son fond presque blanc, sinon la pierre
+  texturée jure avec les pièces unies voisines. Un monument étendu est rangé case par case (`reparti`), sinon il
+  s'affiche et disparaît d'un bloc.
+- **Peupler une grande ville** (#558) : répartissez les figurants partout, comme des fonctions du temps, et n'affichez que les
+  plus proches de la caméra, avec un plafond par cran de qualité. Une copie d'un maillage aux couleurs portées par les sommets
+  (`createInstance`) coûte un appel de dessin par forme, pas par véhicule. Un personnage qui ne bouge pas (voyageur assis,
+  cocher) n'a besoin ni de squelette ni d'animation : posez ses os une fois, lisez les sommets (`getPositionData(true)`), puis
+  fusionnez. Vérifiez les tours complets sur les vrais terrains dans un test : obstacles, rails, arrêts, départ du joueur.
+  Exemples : `interactifs/worldtrip/src/scene/figurants.js` et `circulation.js`.
+- **Un clocher plus loin que la portée de vue** (#554) : ne repoussez pas la brume pour lui, toute la ville serait dessinée.
+  Exportez sa version allégée dans un petit modèle à part et rapprochez-la de la caméra par une homothétie de centre la
+  caméra (`silhouette()` de `interactifs/worldtrip/src/logique/lointain.js`), à la distance même où elle remplace le vrai
+  monument : la brume du moteur la voile alors comme lui, à toute heure du jour. Une tranche de profondeur (`gl.depthRange`)
+  la remet derrière les maisons qu'elle a dépassées en se rapprochant ; pas `zOffsetUnits`, dont l'unité change avec la
+  carte graphique.
+- **Un véhicule qui suit un trajet** (#492, #555) : calculez sa position à partir de l'heure de départ (`positionBateau()`
+  de `interactifs/worldtrip/src/logique/ferry.js`), jamais image par image ; tous les joueurs voient alors la même chose
+  avec trois nombres dans l'état partagé (départ, fin, arrêt visé), et raccourcir le trajet ne le fait pas sauter. Posez-le
+  sur le relief par ses deux essieux (altitude et pente), et vérifiez par un test que son gabarit ne touche rien sur les
+  vrais terrains, dans les deux sens. À l'arrêt, c'est un obstacle ; en route, non.
+  Dessinez aussi son tracé et ses arrêts sur la carte, à partir des mêmes données (#556).
+- **Des lieux où poser le joueur** (#492, #556) : vérifiez chaque point d'arrivée par un test sur les vrais terrains, eau
+  comprise, et pas seulement sur l'image de la carte : un lieu « au bord du quai » tombe facilement dans le fleuve.
+- **Noms historiques** (#556) : à côté de chaque nom, gardez sa source, ou l'absence de source ; un test refuse un nom changé
+  sans source et une voie oubliée. La liste à faire valider se lit alors dans les données.
 - **Découpez une grande scène** en morceaux chargés à la demande (un modèle et un terrain par quartier) plutôt qu'un
   seul fichier : premier chargement plus court, et un morceau modifié ne change que son fichier publié. Montrez en
   détail le morceau du joueur et ses voisins, les autres en version allégée ; chargez une version en arrière-plan,
@@ -1206,9 +1395,13 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
 - **Ce que Navinum valide** (`App\Service\ConfigSchema`, à l'enregistrement dans l'admin, aux jeux de données et aux
   règles de gamification) : **tout JSON Schema draft-07** (#19 ; draft-04 à 07 selon `$schema`) : `type`,
   `properties`, `required`, `items`, `enum`, `const`, bornes, longueurs, `pattern`, `oneOf`/`anyOf`/`allOf`/`not`,
-  `additionalProperties` (à `false`, une clé inconnue est refusée), `uniqueItems`, `multipleOf`, `$ref` vers
-  `#/definitions/…`, plus les images de la médiathèque (`"format": "navinum-media"`). Erreurs en français, champ nommé
-  par son `title`. **Refusé à l'import** : une `$ref` externe ou introuvable, une version de JSON Schema autre que 4 à 7.
+  `additionalProperties`, `uniqueItems`, `multipleOf`, `$ref` vers `#/definitions/…`, plus les images de la médiathèque
+  (`"format": "navinum-media"`). Erreurs en français, champ nommé par son `title`. **Refusé à l'import** : une `$ref`
+  externe ou introuvable, une version de JSON Schema autre que 4 à 7.
+  **Champ non déclaré** (#567) : refusé dans l'admin et les jeux de données, même sans `additionalProperties: false` ;
+  pour accepter des clés libres dans un objet, déclarer `additionalProperties` (`true` ou un schéma). Un champ que vous
+  retirez du manifeste disparaît de la configuration du musée à son prochain enregistrement (l'admin prévient) ;
+  d'ici là, le jeu peut encore le recevoir.
   **Non vérifiés** : `format` (`textarea`, `color`… sont des indications pour le formulaire) et les mots-clés inconnus
   (ignorés, comme `x-navinum` pour la validation). Le jeu reçoit donc une configuration conforme à son schéma ; il
   relit quand même prudemment ce que le schéma laisse libre.
@@ -1275,6 +1468,10 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
     déclaration ; ne peut que réduire les places (voir « Places d'une partie »).
   - le champ du bot, nommé par `x-navinum.bot.champ` (`niveauBot` par défaut, si `x-navinum.bot` est déclaré) : niveau
     du bot, parmi `niveaux`, défaut `defaut`.
+  - les deux champs des niveaux de difficulté, nommés par `x-navinum.difficultes.champs` (`niveauxProposes` et
+    `niveauParDefaut` par défaut, #570), si `x-navinum.difficultes` est déclaré : `id` des niveaux proposés (liste) et
+    niveau par défaut. Un jeu qui les déclare lui-même leur garde ce sens, avec un `enum` pris dans les `id` des
+    niveaux (`items.enum` pour la liste) : tout autre emploi est refusé à l'import.
   - `vocal` (si `x-navinum.vocal` est déclaré) : `false` coupe les messages vocaux pour cette étape.
   - `modeBorne` (**tous les jeux**) : appareil partagé. Le joueur saisit son pseudo sur place, il est déconnecté à la
     fin de chaque partie, rien n'est conservé sur l'appareil, et un nouveau joueur reprend le même lancement sans
@@ -1317,7 +1514,7 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   a ainsi « Mission sans indice », « Sans un indice » étant aux Archives oubliées.
 - **Épreuve** (`x-navinum.epreuve` du secret) : `partage` (un élément trouvé l'est pour tout le groupe, défaut) ou non
   (chacun joue chaque élément), `essais` (par élément visé), `nombre` (pointeur ou entier), `mode` et `duree`
-  (pointeurs, défauts `/mode` et `/duree`), `tirage` et `passer` (#345, voir plus haut). Le moteur est **le même pour tous les jeux** : aucun nom de jeu dans le
+  (pointeurs, défauts `/mode` et `/duree`), `tirage` et `passer` (#345), `limite` (temps par élément, #586, voir plus haut). Le moteur est **le même pour tous les jeux** : aucun nom de jeu dans le
   socle (règle de `CLAUDE.md`).
 - **Rythme des signaux** (`partie.signaler`, #255) : à la racine du `configSchema`,
   `"x-navinum": { "signaux": { "intervalle": 250 } }` (ms entre deux signaux d'un joueur ; 250 par défaut, le serveur
@@ -1334,18 +1531,95 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
 - **Bot du joueur seul** (`partie.bots()`, #332) : à la racine du `configSchema`, `"x-navinum": { "bot": { "mode":
   "navigateur", "noms": […], "niveaux": […], "defaut": "facile", "champ": "niveauBot" } }` ; voir « Un bot joue avec
   le joueur seul ». Déclaration invalide, ou `mode: "serveur"` (pas encore disponible) : import refusé.
+- **Niveaux de difficulté** (#570) : à la racine du `configSchema`, les niveaux que le joueur peut choisir.
+
+  ```json
+  "x-navinum": { "difficultes": {
+    "niveaux": [
+      { "id": "balade", "nom": "Balade", "description": "Deux salles, des indices en plus.", "duree": "environ 20 min",
+        "details": ["Salles : l'atelier, la réserve", "3 indices par étape"] },
+      { "id": "enquete", "nom": "Enquête", "description": "Tout le musée.", "duree": "environ 1 h" }
+    ],
+    "defaut": "balade",
+    "champs": { "proposes": "niveauxProposes", "defaut": "niveauParDefaut" }
+  } }
+  ```
+
+  - `niveaux` : de 2 à 6, dans l'ordre d'affichage (du plus léger au plus difficile, conseillé). `id` (minuscules sans
+    accent, chiffres et tirets, 30 caractères au plus, unique) et `nom` (40) obligatoires ; `description` (200),
+    `duree` (texte libre, 30) et `details` (8 lignes au plus, 160 chacune) facultatifs. L'`id` ne change plus une fois
+    publié : les réglages des placements s'y rapportent ; les textes, eux, se corrigent librement.
+  - `defaut` : l'`id` du niveau par défaut (le premier si absent).
+  - `champs` (facultatif) : noms des deux champs de configuration réservés (voir « Réglages communs et noms réservés »),
+    à changer seulement si le jeu emploie déjà l'un d'eux. `difficultes` n'est pas réservé (champ de la malle à ranger).
+  - Le musée règle ces deux champs dans l'onglet Général (cases à cocher et liste, libellés : les `nom`), fournis par
+    Navinum : ne pas les déclarer dans `properties`. Un défaut hors des niveaux proposés est refusé à l'enregistrement.
+    `description`, `duree` et `details` s'affichent sur la fiche de l'interactif : les écrire pour le musée.
+  - Dans la configuration d'un placement, `niveauxProposes` ne garde que les niveaux connus (aucun : tous sont proposés)
+    et un `niveauParDefaut` qui n'est pas proposé laisse la place au premier niveau proposé.
+  - Déclaration invalide : import refusé, avec l'endroit de l'erreur (`x-navinum.difficultes.niveaux[1].id : …`).
+  - **À plusieurs** (#571), l'état de la partie rendu par le serveur porte `difficulte: { id, figee }` : au départ, le
+    niveau par défaut du placement de l'hôte. **L'hôte seul** le change, dans la salle d'attente ou après le départ,
+    tant que `figee` est faux. Le niveau est figé quand l'hôte le demande (`figer: true`, par exemple sur « Entrer »)
+    ou, sans rien faire, au lancement de la première épreuve ; une partie sans épreuve vérifiée par le serveur doit le
+    figer elle-même avant de jouer. Un joueur qui rejoint ou qui recharge la page prend le niveau figé, sans choix.
+    Nouvelle partie dans le même groupe : retour au niveau par défaut.
+    Erreurs : `DIFFICULTE_INVALIDE` (niveau non proposé par ce placement, ou jeu sans niveaux), `DIFFICULTE_FIGEE`
+    (trop tard), `NON_LEADER`, `PARTIE_TERMINEE`.
+    Dans le jeu : `partie.regler()`, `partie.figerDifficulte()` et `etat.difficulte`, voir
+    [Niveaux de difficulté](#niveaux-de-difficulté-apidifficultes-0840-572).
+  - Préférer ce niveau à `options.difficulte` : une option libre n'est ni contrôlée par le serveur, ni transmise à la
+    gamification.
+  - **Récompenses par niveau** (#571) : les règles lisent `difficulte` (l'`id`), ex.
+    `"si": "termine and difficulte == 'balade'"`. Événement de `scoreSession` : c'est le niveau de la partie, rien à
+    envoyer. Autre événement : envoyer `difficulte` dans le payload (et `groupe` à plusieurs : le niveau de la partie
+    l'emporte alors) ; absent ou non proposé par ce placement, le niveau par défaut compte. Une médaille réservée à un
+    niveau le dit dans sa `condition` (« Au niveau Balade, … »), affichée au joueur et dans l'admin.
+- **Découvertes** (#587) : à la racine du `configSchema`, les événements qui disent « le joueur a découvert tel élément »
+  (un objet examiné, une salle explorée). Chacun rapporte ses points **une fois par partie**, par joueur et par élément ;
+  rejouer les rapporte à nouveau.
+
+  ```json
+  "x-navinum": { "decouvertes": {
+    "objet.examine":  { "champ": "objet", "parmi": "/objets/*/id" },
+    "salle.exploree": { "champ": "salle", "parmi": "/salles/*/id" }
+  } }
+  ```
+
+  - Clé : type exact de l'événement (pas de `*`). `champ` : champ du payload qui porte l'identifiant de l'élément.
+    `parmi` : où sont ces identifiants dans la configuration (`*` : chaque élément d'une liste), jamais un champ secret.
+    Déclaration invalide : import refusé, avec l'endroit de l'erreur.
+  - Les points restent une règle fixe : `{ "evenement": "objet.examine", "points": "2" }`.
+  - **Dans le jeu**, envoyer l'identifiant, et le groupe quand il y a une partie :
+
+    ```js
+    const { groupe } = partie.etat();   // null hors partie
+    await api.gamification.evenement('objet.examine', { objet: 'globe', ...(groupe ? { groupe } : {}) });
+    ```
+
+    Sans `groupe` (jeu sans partie, ou oublié), la découverte compte une fois **par lancement** : rejouer dans la même
+    page ne la rapporte plus. Un jeu qui veut la rapporter à chaque partie joue donc dans une partie
+    (`api.multijoueur`), même seul.
+  - Envoi répété, page rechargée, nouvel essai du réseau : sans effet, gains vides (`xp: []`) et `totalXp` à jour. Un
+    identifiant absent de la configuration ne rapporte rien : si une découverte ne donne pas ses points, regarder
+    `decouverte` (`nouvelle`, `deja`, `inconnue`) dans la réponse de `POST …/events` (onglet Réseau du navigateur).
+  - Une fin de partie n'est pas une découverte : elle va dans `scoreSession`. Exemple complet : manifeste des Archives
+    oubliées.
 - `gamification.regles` : `xp`, `medailles` (conditions sur le payload), `scoreSession` (événements dont le serveur
   reprend score, total, erreurs, victoire… de la partie : un navigateur ne peut pas tricher).
   **Règle (#477) : tout ce qui récompense (XP, médaille, classement) se fonde sur des valeurs contrôlées par le
   serveur.** Les règles ne lisent que ces valeurs : un événement absent de `scoreSession` est gardé au journal (et son
   `score` dans l'historique du joueur) mais ses données ne rapportent rien ; seule une règle sans calcul ni condition
-  sur les données s'applique (ex. `"points": "10"` à chaque `salle.exploree`). Dans un événement de `scoreSession`, un
-  champ déclaré que le serveur ne reprend pas de la partie (ex. `bonus`) est absent des règles. Un jeu qui veut
+  sur les données s'applique (ex. `"points": "10"` pour `salle.exploree`, à déclarer comme découverte, ci-dessus). Dans un événement de `scoreSession`, un
+  champ déclaré que le serveur ne reprend pas de la partie (ex. `bonus`) est absent des règles. Seule exception :
+  `difficulte`, bornée aux niveaux du placement (voir « Récompenses par niveau »). Un jeu qui veut
   récompenser un résultat le fait juger par le serveur : `scoreSession` et, pour un total ou une victoire, une épreuve. Avec une épreuve, les
   règles disposent aussi de `trouvesEquipe`, `indices`, `indicesEquipe`, `duree`, `restant` (secondes restantes à la
   fin), `cooperation` (#263), `lotsTrouves` et `lotsSansErreur` (tirage par lots d'une épreuve partagée : manches tout
   trouvées, et sans erreur, #348) et des seuils `medailles.*` de la configuration. Exemples complets : manifestes des
   Archives oubliées (événement `mission.terminee`) et de la malle à ranger (`rangement.termine`).
+  Un événement de `scoreSession` ne rapporte que s'il nomme une partie commencée où joue le joueur (#587) ; dans un jeu
+  à épreuve, une partie lancée sans épreuve (entraînement) a un `score` de 0.
 - `gamification.medailles` : **la seule déclaration des médailles du jeu** (libellé, description, condition, unique,
   image relative au dossier du jeu). L'import les crée ; ensuite l'admin fait foi (#169).
 - `logo` : **l'image du jeu dans le portail** (sur un parcours qui n'a pas d'image, et sur la carte « Reprendre »).
@@ -1717,6 +1991,10 @@ build qu'il n'y a qu'un `vendor-babylon-*.js` et pas d'autre gros fichier dans `
   Téléphone approché : la même carte, fenêtre 812 × 375, densité 3, `mobile` et `pointer: coarse` (plafond de 30 i/s
   du jeu). Chrome sans tête suit un écran à 60 Hz : sur ordinateur, 60 i/s est le plafond, la marge se lit dans le
   temps de la carte graphique.
+  Si Chrome répond « WebGL not supported » (« GL_OUT_OF_MEMORY », avec Vulkan, Chrome 159, #551), passez par OpenGL :
+  `--use-angle=gl` (option `--angle gl` de l'outil), sur la même carte graphique ; ne comparez que des mesures faites
+  avec le même moteur. Une autre grande scène : `--scene <id>` (étapes dans `PARCOURS`). Ne modifiez pas `src/` pendant
+  une mesure : Vite recharge la page.
 - **Budgets par cran de qualité** : appels de dessin, triangles et mémoire des textures au plus tel seuil pour les
   crans des téléphones (`BUDGETS` de `src/logique/qualite.js` dans WorldTrip), fixés d'après les mesures avec de la
   marge, signalés par l'outil de mesure et vérifiés par un test sur les mesures de référence enregistrées
@@ -1732,15 +2010,15 @@ constantes nommées, aucune valeur cachée dans Blender : les `.blend` ne sont j
 
 | Réglage | Valeur | Où |
 |---|---|---|
-| Occlusion ambiante cuite (couleurs des sommets) | distance 7 m, 64 rayons par sommet, plancher 0,42 | `AO_*` de `outils/blender/marseille.py` |
+| Occlusion ambiante cuite (couleurs des sommets) | distance 7 m, 64 rayons par sommet, plancher 0,42 | `AO_*` de `outils/blender/ville.py` |
 | Moteur de la cuisson | Cycles sur le processeur, graine fixe, sans débruitage ; cible `VERTEX_COLORS` | `cuire_occlusion()` |
 | Ce qui est cuit | décor fusionné (sol, quais, bâtiments, monuments) ; ni l'eau, ni les pièces répétées (maillages partagés), ni les personnages | idem |
 | Ciel | image équirectangulaire 512 × 256 calculée au chargement, horizon = couleur de la brume, zénith tiré de l'horizon (saturation × 2,4, luminosité × 0,8), nuages 0,4 | `src/logique/ciel.js` |
 | Carte d'environnement | cube 6 × 32 × 32 calculé au chargement, sol sous l'horizon | idem, `src/scene/ciel.js` |
 | Lumières | ambiance `midi` : soleil 1,6 (direction `(-0,4, -1, 0,5)`), hémisphérique 0,5 (avant : 0,75), environnement 1,1 | `ambiances` du plan de la scène |
 | Ambiances (#520, partie 3) | `apres-midi` (défaut : soleil à l'ouest-sud-ouest, plus bas, chaud, 1,9 ; ciel un peu chaud ; saturation +18), `midi`, `matin` (soleil bas à l'est, 1,25 ; brume à 0,7 ; ombres douces 0,55 ; saturation +6) | `ambiances` de `src/scenes/marseille/plan.json`, lues par `src/logique/ambiance.js` |
-| Textures du décor (#520, partie 3) | motifs dessinés à 128 px rendus à 256 (`FIN` = 2), taches 7 % sur 32 px, grain fin 3,5 % ; pierre et tuiles : 2 m par motif (`MOTIF`) | `texture()` de `outils/blender/marseille.py`, `outils/blender/monuments/formes.py` |
-| Eau riche (haute) | miroir à 0,5 de la résolution, niveau 0,8, Fresnel des matières PBR ; miroir flou 16 px, eau copie de la matière du modèle en rugosité 0,12 ; vagues : carte 128 px pour 6 m, relief 0,5, 0,12 et 0,05 m/s ; écume : bande de 0,9 m | `src/logique/eau.js`, `src/scene/eau.js`, `ECUME` de `marseille.py` |
+| Textures du décor (#520, partie 3) | motifs dessinés à 128 px rendus à 256 (`FIN` = 2), taches 7 % sur 32 px, grain fin 3,5 % ; pierre et tuiles : 2 m par motif (`MOTIF`) | `texture()` de `outils/blender/ville.py`, `outils/blender/monuments/formes.py` |
+| Eau riche (haute) | miroir à 0,5 de la résolution, niveau 0,8, Fresnel des matières PBR ; miroir flou 16 px, eau copie de la matière du modèle en rugosité 0,12 ; vagues : carte 128 px pour 6 m, répétée dans les deux sens (#584), relief 0,5, 0,12 et 0,05 m/s ; écume : bande de 0,9 m, répétée le long du quai | `src/logique/eau.js`, `src/scene/eau.js`, `ECUME` de `ville.py` |
 | Ombres portées (haute / moyenne) | carte de 2048 / 1024 px, 44 / 32 m de côté autour du joueur, PCF moyen / bas, `setDarkness(0,35)` (0 = ombre noire, 1 = aucune), biais 0,0015, biais normal 0,02, soleil reculé de 80 m | `CRANS` de `src/logique/qualite.js`, `OMBRE` de `src/scene/rendu.js` |
 | Correction tonale (haute et moyenne) | ACES ; exposition, contraste, saturation de l'ambiance (`midi` : 1,15, 1,1, +20) | `tons` des ambiances |
 | Anticrénelage | MSAA × 4 en haute, FXAA en moyenne | `CRANS` |

@@ -7,6 +7,61 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.84.0] - 2026-12-23
+
+Suite du Sprint 22 : une seule version pour les tickets du lot (fusionnés dans la branche `sprint`).
+
+### Added
+- **Temps limité par élément, la même règle pour le jeu et le serveur** (#586, `x-navinum.epreuve.limite`
+  `{ duree, tolerance }`, secondes ou pointeurs) : `etat.epreuve.limite` (secondes, null sans limite), fixé au démarrage
+  de l'épreuve, à donner au minuteur du jeu. Le serveur compte depuis `partie.commencerElement(rang)` et laisse une
+  tolérance aux réseaux lents (3 s par défaut). Sans déclaration, rien ne change.
+- Codes d'erreur `TEMPS_ECOULE` (réponse trop tardive : l'élément est réglé sans point, comme avec
+  `verifier(null, { element })` ; ce que le verdict révèle est dans `erreurs.decrire(err).details.revele`) et
+  `ELEMENT_NON_COMMENCE` au catalogue.
+- **Début d'un élément d'une épreuve** (#566) : `partie.commencerElement(rang)` → `{ element, debut, ecoule }`, à appeler
+  quand le jeu montre l'élément. Le serveur garde l'heure du premier appel, par joueur et par élément : après un
+  rechargement (`partie.reprendre()`), un temps limité par élément reprend où il en était. Ressource :
+  `api.sessions.commencer()` (`POST /api/session/{id}/commencer`).
+- `etat.reprise` (#566) : le joueur est revenu dans une partie déjà lancée, en silence (`partie.reprendre()`), par
+  « Reprendre » des écrans communs ou en retapant le code. Le jeu reprend alors où le joueur en était.
+- **Module `difficultes`** (#572, `api.difficultes`, `@navinum/api/difficultes`) : niveaux de difficulté au choix du
+  joueur, déclarés dans le manifeste (`x-navinum.difficultes`). `declaration()` (déclaration complétée, ou null),
+  `proposes()` → `{ niveaux, defaut, choix }` (filtrés par la configuration chargée, avec les règles du serveur ; un
+  défaut non proposé laisse la place au premier niveau proposé, avec un avertissement dans la console), `valide(id)`.
+- **Niveau d'une partie** (#572) : `etat.difficulte` (`{ id, figee }`, null si le jeu ne déclare pas de niveaux) ;
+  `partie.regler({ difficulte, figer })` par l'hôte, dans le lobby **ou après le départ** tant que le niveau n'est pas
+  figé ; raccourci `partie.figerDifficulte()`. Erreurs : `DIFFICULTE_INVALIDE`, `DIFFICULTE_FIGEE`, `PARTIE_TERMINEE`.
+- `api.configuration.config` : configuration effective rendue par le dernier `charger()`.
+- **Niveau de difficulté d'une partie** (#571) : codes d'erreur `DIFFICULTE_INVALIDE` (niveau non proposé par le
+  placement, ou jeu sans niveaux) et `DIFFICULTE_FIGEE` (niveau déjà fixé pour la partie) au catalogue
+  (`api.erreurs`). Côté serveur, l'état publié de la partie porte `difficulte: { id, figee }` quand le jeu déclare
+  `x-navinum.difficultes`, et `api.sessions.reglages()` accepte `{ difficulte?, figer? }`, aussi après le départ tant
+  que le niveau n'est pas figé.
+- **Récompenses par niveau** (#571) : les règles de gamification lisent `difficulte`. Niveau de la partie pour un
+  événement de `scoreSession` ; sinon `payload.difficulte` de `api.gamification.evenement()`, borné par le serveur aux
+  niveaux proposés par le placement. Aucun changement de code dans la librairie.
+- **Découvertes** (#587) : un événement déclaré dans `x-navinum.decouvertes` (objet examiné, salle explorée) rapporte ses
+  points une fois par partie et par élément, à condition d'envoyer `groupe` ; sans partie, une fois par lancement. Côté
+  serveur seulement, aucun changement de code dans la librairie.
+
+### Changed
+- `partie.verifier()` : si le serveur ne connaît pas le début de l'élément (appel perdu ou encore en route), la librairie
+  le commence puis renvoie la réponse, une fois.
+- **Résultat sans partie** (#587) : un événement de `scoreSession` ne rapporte que pour une partie commencée où joue le
+  joueur, et une fois par partie même sans épreuve. Dans un jeu à épreuve, une partie sans épreuve a un `score` de 0.
+- **Résultat d'épreuve compté une fois dans toutes les parties** (#577) : ce que #563 fait pour les épreuves
+  enchaînées vaut aussi pour une épreuve unique (même identifiant `resultat`, mêmes gains rendus). Un envoi fait avant
+  la fin de l'épreuve est définitif dès qu'il rapporte. Côté serveur seulement, aucun changement d'appel.
+
+### Fixed
+- Partie en cours sans épreuve : `etat.leader` suit le serveur quand l'hôte s'en va (le joueur qui prend le relais
+  recevait `NON_LEADER` de la librairie).
+- **Résultat d'épreuve envoyé deux fois** (#563, étendu à toutes les parties par #577) : le serveur ne compte qu'une
+  fois le même résultat (même joueur, même partie, même épreuve terminée, même événement de `scoreSession`) et rend au
+  second envoi la réponse du premier, avec le même identifiant `resultat`. `api.gamification.evenement()` rend ces gains
+  à chaque appel, mais ne les cumule (`bilan()`) et ne les annonce (`onGains()`) qu'une fois.
+
 ## [0.77.0] - 2026-12-22
 
 ### Removed

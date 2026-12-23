@@ -63,6 +63,7 @@ permet aux développeurs tiers de créer un interactif sans connaître les déta
 <li><a href="#modules-r%C3%A9utilisables">Modules réutilisables</a></li>
 <li><a href="#r%C3%A9f%C3%A9rence-des-exports">Référence des exports</a></li>
 <li><a href="#authentification-des-joueurs">Authentification des joueurs</a></li>
+<li><a href="#niveaux-de-difficult%C3%A9">Niveaux de difficulté</a></li>
 <li><a href="#m%C3%A9moire-du-joueur">Mémoire du joueur</a></li>
 <li><a href="#ressources-lourdes">Ressources lourdes</a></li>
 <li><a href="#gamification">Gamification</a></li>
@@ -424,6 +425,11 @@ n'en est qu'un exemple) :</p>
 <td>groupe, lobby, leader, démarrage synchronisé, scores en direct, gagnant, départs</td>
 </tr>
 <tr>
+<td>difficultes</td>
+<td><code>api.difficultes</code></td>
+<td>niveaux de difficulté au choix du joueur : ceux que propose le musée, niveau par défaut (voir <a href="#niveaux-de-difficult%C3%A9">Niveaux de difficulté</a>)</td>
+</tr>
+<tr>
 <td>voix</td>
 <td><code>api.voix</code></td>
 <td>messages vocaux d'une partie : bouton « parler », envoi, lecture à la suite</td>
@@ -482,6 +488,7 @@ import { erreurs } from '@navinum/api/erreurs';           // utilisable seul, sa
 import { Auth } from '@navinum/api/auth';                 // classes, pour composer ou étendre
 import { Gamification } from '@navinum/api/gamification';
 import { Partie } from '@navinum/api/multijoueur';
+import { Difficultes } from '@navinum/api/difficultes';
 import { TempsReel, Horloge } from '@navinum/api/temps-reel';
 import { Voix } from '@navinum/api/voix';
 import { Incidents } from '@navinum/api/incidents';
@@ -616,6 +623,11 @@ sont attachés à <code>NavinumAPI</code> quand une colonne « Accès » l'indiq
 <td><code>Configuration</code></td>
 <td><code>api.configuration</code></td>
 <td>manifeste et configuration de l'interactif (voir <a href="#configuration-de-linteractif-lanc%C3%A9-ou-autonome">Configuration</a>)</td>
+</tr>
+<tr>
+<td><code>Difficultes</code></td>
+<td><code>NavinumAPI.Difficultes</code>, <code>api.difficultes</code></td>
+<td>niveaux de difficulté : <code>declaration()</code>, <code>proposes()</code>, <code>valide(id)</code> (voir <a href="#niveaux-de-difficult%C3%A9">Niveaux de difficulté</a>)</td>
 </tr>
 <tr>
 <td><code>Editeur</code></td>
@@ -805,6 +817,35 @@ try {
 }
 // « Ce n'est pas moi » : api.auth.oublier()   — fin de partie sur une borne : await api.auth.deconnecter()
 </code></pre>
+<h2>Niveaux de difficulté</h2>
+<blockquote>
+<p>Depuis la version 0.84.0 (#572)</p>
+</blockquote>
+<p>Un jeu peut proposer plusieurs niveaux au joueur. Il les déclare dans son manifeste (<code>x-navinum.difficultes</code> ; format
+dans le kit du développeur, « Niveaux de difficulté ») ; le musée règle, pour chaque placement, ceux qu'il propose et
+celui choisi d'avance. Ce que change un niveau est l'affaire du jeu.</p>
+<pre class="prettyprint source lang-javascript"><code>await api.configuration.charger();                      // manifeste et configuration : à faire d'abord
+const { niveaux, defaut, choix } = api.difficultes.proposes();
+// niveaux : [{ id, nom, description, duree, details }] ; choix : false s'il n'y a rien à demander au joueur
+const niveau = choix ? await demanderNiveau(niveaux, defaut) : defaut;
+
+api.difficultes.valide(memoire.niveau);                 // niveau encore proposé ici ?
+api.difficultes.declaration();                          // { niveaux, defaut, champs } du manifeste, ou null
+</code></pre>
+<ul>
+<li><strong>Jeu sans niveaux</strong> : <code>proposes()</code> rend <code>{ niveaux: [], defaut: null, choix: false }</code>, <code>declaration()</code> null.</li>
+<li><strong>Mêmes règles que le serveur</strong> : aucun niveau connu dans le réglage, tous sont proposés ; niveau par défaut non
+proposé, le premier proposé le remplace (avertissement dans la console, une fois).</li>
+<li><strong>Mode autonome</strong> : tous les niveaux du manifeste, sauf si l'interactif a son propre réglage dans l'admin.</li>
+<li><strong>À plusieurs</strong>, le niveau est celui de la partie, réglé par l'hôte :</li>
+</ul>
+<pre class="prettyprint source lang-javascript"><code>partie.etat().difficulte;                               // { id: 'balade', figee: false }, null sans niveaux
+await partie.regler({ difficulte: 'enquete' });         // hôte, dans le lobby ou après le départ
+await partie.figerDifficulte();                         // = regler({ figer: true }) : le niveau ne change plus
+</code></pre>
+<p>Le lancement de la première épreuve fige aussi le niveau. Après le départ, <code>difficulte</code> et <code>figer</code> s'envoient sans
+autre réglage. Erreurs : <code>DIFFICULTE_INVALIDE</code>, <code>DIFFICULTE_FIGEE</code>, <code>NON_LEADER</code>, <code>PARTIE_TERMINEE</code>.</p>
+<hr>
 <h2>Mémoire du joueur</h2>
 <blockquote>
 <p>Depuis la version 0.32.0 (#176)</p>
@@ -865,6 +906,13 @@ const medailles = await api.gamification.medailles(); // catalogue de l'interact
 <ul>
 <li><code>evenement()</code> est <strong>jamais bloquant</strong> : en mode autonome (sans <code>?nv=</code>), sans joueur identifié ou en cas d'erreur
 réseau, il rend <code>null</code> et le jeu continue. Chaque appel prolonge aussi la session du joueur.</li>
+<li><strong>Niveaux de difficulté</strong> (0.84.0, #571, jeu qui déclare <code>x-navinum.difficultes</code>) : les règles lisent <code>difficulte</code>,
+l'<code>id</code> du niveau. Événement de <code>scoreSession</code> : niveau de la partie, contrôlé par le serveur, rien à envoyer. Autre
+événement : <code>evenement('salle.exploree', { difficulte: 'balade' })</code>, et <code>groupe</code> à plusieurs (le niveau de la partie
+l'emporte) ; absent ou non proposé par le placement, le niveau par défaut compte.</li>
+<li><strong>Découvertes</strong> (#587, jeu qui déclare <code>x-navinum.decouvertes</code>) : <code>evenement('objet.examine', { objet: 'globe', groupe })</code>
+rapporte ses points une fois par partie et par élément (une fois par lancement sans <code>groupe</code>). Un envoi répété rend des
+gains vides, avec <code>totalXp</code> à jour. Format de la déclaration : kit du développeur, « Le manifeste ».</li>
 <li><code>medailles()</code> : médailles de l'interactif (définies dans l'admin ou son manifeste), avec <code>obtenue</code> pour le joueur
 connecté (null sans joueur) — de quoi afficher « à gagner » et « déjà gagnées ». Null en mode autonome.</li>
 <li><code>demanderMedaille()</code> lève les refus (<code>MEDAILLE_NON_ATTRIBUABLE</code>, <code>NON_IDENTIFIE</code>…, voir le module d'erreurs).</li>
@@ -986,9 +1034,9 @@ de joueurs inconnus. Un groupe créé par <code>creer()</code> est <strong>priv�
 n'apparaît jamais dans la liste publique des groupes.</p>
 <pre class="prettyprint source lang-javascript"><code>// Hôte
 const etat = await partie.creer('Léa');                 // privé, nom généré (« Les Castors curieux »)
-// ou : partie.creer('Léa', { nomGroupe: 'Les Archivistes', prive: false, options: { niveau: 2 } })
+// ou : partie.creer('Léa', { nomGroupe: 'Les Archivistes', prive: false, options: { duree: 5 } })
 afficher(etat.nomGroupe, etat.code, partie.lienInvitation()); // lien = page + ?nvgroupe=K7P2, sans le jeton ?nv=
-await partie.regler({ nomGroupe: 'Les Explorateurs', options: { difficulte: 'difficile' } }); // lobby, hôte seulement
+await partie.regler({ nomGroupe: 'Les Explorateurs', options: { duree: 10 } }); // lobby, hôte seulement
 await partie.exclure('Tom');                            // Tom ne peut plus revenir ; chez lui : etape 'hors', exclu: true
 if (etat.leader) await partie.demarrer();
 
@@ -999,11 +1047,12 @@ await partie.rejoindreParCode(code || saisie, 'Tom');   // espaces, tirets, minu
 <ul>
 <li>
 <p>État : <code>groupe</code> (identifiant à transmettre tel quel, ex. événements <code>groupe</code>), <code>nomGroupe</code> (à afficher), <code>code</code>,
-<code>prive</code>, <code>places</code> (places restantes), <code>options</code> (réglées par l'hôte, <code>{}</code> sinon), <code>exclu</code>.</p>
+<code>prive</code>, <code>places</code> (places restantes), <code>options</code> (réglées par l'hôte, <code>{}</code> sinon), <code>exclu</code>, <code>difficulte</code> (niveau de la
+partie, voir <a href="#niveaux-de-difficult%C3%A9">Niveaux de difficulté</a>).</p>
 </li>
 <li>
 <p>Erreurs : <code>SESSION_INTROUVABLE</code> (code inconnu), <code>EXCLU</code>, <code>TROP_DE_TENTATIVES</code> (trop de codes essayés),
-<code>NON_LEADER</code>, <code>PARTIE_DEMARREE</code> (réglages et exclusion : dans le lobby seulement).</p>
+<code>NON_LEADER</code>, <code>PARTIE_DEMARREE</code> (réglages et exclusion : dans le lobby seulement, sauf le niveau de difficulté).</p>
 </li>
 <li>
 <p><code>rejoindre(nom, joueur)</code> reste le chemin des groupes <strong>publics</strong> désignés par leur nom (borne, classe au musée).</p>
@@ -1539,6 +1588,28 @@ afficherZones(lots[manche].propositions);                       // étiquettes �
 const { juste } = await partie.verifier('chine', { element: lots[manche].elements[0] });
 const { passes, revele } = await partie.passer(restants);      // temps écoulé : fiches des éléments passés
 </code></pre>
+<h4>Temps limité par élément (<code>partie.commencerElement</code>)</h4>
+<blockquote>
+<p>Depuis la version 0.84.0 (#566)</p>
+</blockquote>
+<p>Un jeu qui limite le temps de chaque élément (ex. 20 s par question) le signale au moment où il le montre : le serveur
+garde l'heure du <strong>premier</strong> appel, pour ce joueur et cet élément. Page rechargée, le même appel rend le temps déjà
+passé : le minuteur reprend où il en était, recharger ne donne pas de temps en plus.</p>
+<pre class="prettyprint source lang-javascript"><code>const { debut, ecoule } = await partie.commencerElement(rang);  // debut : heure du serveur ; ecoule : ms depuis
+chrono.demarrer(Math.max(0, 20000 - ecoule));                   // à 0 : partie.verifier(null, { element: rang })
+</code></pre>
+<ul>
+<li><code>etat.reprise</code> : vrai quand le joueur est revenu dans une partie déjà lancée (page rechargée, « Reprendre » des
+écrans communs, code retapé) ; le jeu reprend à l'élément où il en était, sans rejouer le départ.</li>
+<li><code>ecoule</code> est mesuré par le serveur : juste même si l'horloge de l'appareil est fausse.</li>
+<li><strong>Même durée pour le jeu et le serveur</strong> (0.84.0, #586) : déclarée dans le manifeste, <code>&quot;x-navinum&quot;: { &quot;epreuve&quot;: { &quot;partage&quot;: false, &quot;limite&quot;: { &quot;duree&quot;: &quot;/tempsParQuestion&quot;, &quot;tolerance&quot;: 3 } } }</code> (secondes, ou pointeurs), elle est dans
+<code>etat.epreuve.limite</code> (secondes, null sans limite). Le serveur accepte une réponse dans la durée plus la tolérance (3 s
+par défaut, pour les réseaux lents). Après, <code>verifier()</code> lève <code>TEMPS_ECOULE</code> : l'élément est réglé sans point, comme avec
+<code>verifier(null, { element })</code>, et <code>erreurs.decrire(err).details.revele</code> donne ce que le verdict révèle. <code>element</code> est alors
+obligatoire ; un début perdu en route est rattrapé par la librairie. Sans déclaration, la durée reste celle du jeu.</li>
+<li>Rien n'est publié aux autres joueurs. Une nouvelle épreuve (<code>epreuveSuivante</code>) efface les débuts.</li>
+<li>Erreurs : <code>VALIDATION</code> (élément hors de la partie), <code>VERROUILLE</code>, <code>PARTIE_TERMINEE</code>.</li>
+</ul>
 <h4>Épreuves enchaînées dans une même partie (<code>x-navinum.partie.enchainement</code>)</h4>
 <blockquote>
 <p>Depuis la version 0.70.0 (#467)</p>
@@ -1565,6 +1636,8 @@ l'épreuve seule).</li>
 (relevé quand l'épreuve finit). L'envoi d'un joueur hors ligne qui arrive après le lancement de l'épreuve suivante
 est alors jugé sur la sienne, telle qu'à sa fin, s'il arrive dans les <strong>10 min</strong> qui suivent cette fin ; plus tard,
 ou pour une épreuve jamais jouée, rien n'est compté (<code>verifie: false</code>). Sans <code>epreuveRang</code>, l'épreuve en cours.</li>
+<li><strong>Résultat envoyé deux fois</strong> (0.84.0, #563, #577 : avec ou sans enchaînement) : compté une seule fois. Le second
+appel rend les mêmes gains que le premier, sans les recompter dans <code>bilan()</code> ni rappeler <code>onGains()</code>.</li>
 <li>Reprise (<code>partie.reprendre()</code>) : l'épreuve en cours et son rang reviennent avec l'état.</li>
 </ul>
 <pre class="prettyprint source lang-javascript"><code>partie.onEpreuve((etat) => ouvrirEpreuve(etat.variante, etat.epreuve.rang));
@@ -1860,6 +1933,30 @@ Le serveur peut imposer le code : <code>{ &quot;error&quot;: &quot;…&quot;, &q
 <td>action réservée au leader</td>
 <td style="text-align:center">non</td>
 <td><code>AUCUNE</code></td>
+</tr>
+<tr>
+<td><code>DIFFICULTE_INVALIDE</code></td>
+<td>niveau de difficulté non proposé par le placement, ou jeu sans niveaux (#571)</td>
+<td style="text-align:center">non</td>
+<td><code>CORRIGER</code></td>
+</tr>
+<tr>
+<td><code>DIFFICULTE_FIGEE</code></td>
+<td>niveau de difficulté déjà fixé pour cette partie (#571)</td>
+<td style="text-align:center">non</td>
+<td><code>AUCUNE</code></td>
+</tr>
+<tr>
+<td><code>TEMPS_ECOULE</code></td>
+<td>réponse arrivée après le temps de l'élément, tolérance comprise (#586)</td>
+<td style="text-align:center">non</td>
+<td><code>AUCUNE</code></td>
+</tr>
+<tr>
+<td><code>ELEMENT_NON_COMMENCE</code></td>
+<td>élément au temps limité pas encore commencé, <code>partie.commencerElement()</code> (#586)</td>
+<td style="text-align:center">oui</td>
+<td><code>REESSAYER</code></td>
 </tr>
 <tr>
 <td><code>PROFIL_CACHE</code></td>
@@ -2195,6 +2292,7 @@ npm run watch
 │   │   ├── gamification/       # api.gamification
 │   │   ├── multijoueur/        # api.multijoueur (Partie)
 │   │   ├── configuration/      # api.configuration ; Schema.js : défauts d'un configSchema
+│   │   ├── difficultes/        # api.difficultes : niveaux proposés au joueur
 │   │   ├── lancement/          # contexte de api.launch() (Lancement), configuration à chaud
 │   │   ├── collections/        # collections paginées d'API Platform (Collections.toutesLesPages)
 │   │   └── tempsReel/          # api.tempsReel (canaux privés, présence), api.horloge ; Enveloppes.js
@@ -2311,7 +2409,7 @@ open http://interactif.localhost:8002/interactifs/01a1ff1a-e2c7-7a84-a105-14bce9
 </div>
 
 <nav aria-label="Sommaire de la librairie">
-    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-arcade_Arcade.html">arcade/Arcade</a></li><li><a href="module-avatar_Avatar.html">avatar/Avatar</a></li><li><a href="module-commandes_Commandes.html">commandes/Commandes</a></li><li><a href="module-core_Realtime.html">core/Realtime</a></li><li><a href="module-incidents_Incidents.html">incidents/Incidents</a></li><li><a href="module-multijoueur_Entree.html">multijoueur/Entree</a></li><li><a href="module-multijoueur_Equipe.html">multijoueur/Equipe</a></li><li><a href="module-multijoueur_Onglet.html">multijoueur/Onglet</a></li><li><a href="module-tempsReel_Journal.html">tempsReel/Journal</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Collections.html">Collections</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Editeur.html">Editeur</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="Invitations.html">Invitations</a></li><li><a href="Lancement.html">Lancement</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="MessagesVocaux.html">MessagesVocaux</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="Presence.html">Presence</a></li><li><a href="Ressources.html">Ressources</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li><li><a href="Voix.html">Voix</a></li><li><a href="VueEntree_VueEntree.html">VueEntree</a></li><li><a href="module-arcade_Arcade.CompteurArcade.html">CompteurArcade</a></li><li><a href="module-commandes_Commandes.Commandes.html">Commandes</a></li><li><a href="module-incidents_Incidents.Incidents.html">Incidents</a></li><li><a href="module-multijoueur_Entree.Entree.html">Entree</a></li><li><a href="module-multijoueur_Equipe.Positions.html">Positions</a></li><li><a href="module-tempsReel_Journal.Journal.html">Journal</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#ACTIVITE_REPRISE">ACTIVITE_REPRISE</a></li><li><a href="global.html#ATTENTE_ANNONCE">ATTENTE_ANNONCE</a></li><li><a href="global.html#CHAMPS_JOUEUR_PROFIL">CHAMPS_JOUEUR_PROFIL</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DEBIT_VOIX">DEBIT_VOIX</a></li><li><a href="global.html#DELAI">DELAI</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DELAI_RETOUR_DEFAUT">DELAI_RETOUR_DEFAUT</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#DUREE_MIN_VOIX">DUREE_MIN_VOIX</a></li><li><a href="global.html#DUREE_VOCAL_DEFAUT">DUREE_VOCAL_DEFAUT</a></li><li><a href="global.html#ESSAIS_MODIFIER">ESSAIS_MODIFIER</a></li><li><a href="global.html#FILE_MAX_VOIX">FILE_MAX_VOIX</a></li><li><a href="global.html#FORMATS_VOIX">FORMATS_VOIX</a></li><li><a href="global.html#ICONES">ICONES</a></li><li><a href="global.html#INACTIVITE_DEFAUT">INACTIVITE_DEFAUT</a></li><li><a href="global.html#INTERVALLE_SIGNAUX_DEFAUT">INTERVALLE_SIGNAUX_DEFAUT</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#MOTIF_TYPE_SIGNAL">MOTIF_TYPE_SIGNAL</a></li><li><a href="global.html#NOTIFICATIONS_MAX">NOTIFICATIONS_MAX</a></li><li><a href="global.html#PARAM_INVITATION">PARAM_INVITATION</a></li><li><a href="global.html#PARAM_NOUVELLE">PARAM_NOUVELLE</a></li><li><a href="global.html#PROTOCOLE">PROTOCOLE</a></li><li><a href="global.html#SVG">SVG</a></li><li><a href="global.html#TAILLE_MAX_ETAT_PARTAGE">TAILLE_MAX_ETAT_PARTAGE</a></li><li><a href="global.html#TAILLE_MAX_SIGNAL">TAILLE_MAX_SIGNAL</a></li><li><a href="global.html#annoncer">annoncer</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#compte">compte</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#defautsDuSchema">defautsDuSchema</a></li><li><a href="global.html#dialogModalOuvert">dialogModalOuvert</a></li><li><a href="global.html#enAttente">enAttente</a></li><li><a href="global.html#erreurs">erreurs</a></li><li><a href="global.html#estModal">estModal</a></li><li><a href="global.html#focusables">focusables</a></li><li><a href="global.html#normaliserInvitation">normaliserInvitation</a></li><li><a href="global.html#normaliserNombres">normaliserNombres</a></li><li><a href="global.html#pieger">pieger</a></li><li><a href="global.html#suivreEnveloppes">suivreEnveloppes</a></li><li><a href="global.html#zoneAnnonce">zoneAnnonce</a></li></ul>
+    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-arcade_Arcade.html">arcade/Arcade</a></li><li><a href="module-avatar_Avatar.html">avatar/Avatar</a></li><li><a href="module-commandes_Commandes.html">commandes/Commandes</a></li><li><a href="module-core_Realtime.html">core/Realtime</a></li><li><a href="module-incidents_Incidents.html">incidents/Incidents</a></li><li><a href="module-multijoueur_Entree.html">multijoueur/Entree</a></li><li><a href="module-multijoueur_Equipe.html">multijoueur/Equipe</a></li><li><a href="module-multijoueur_Onglet.html">multijoueur/Onglet</a></li><li><a href="module-tempsReel_Journal.html">tempsReel/Journal</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Collections.html">Collections</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Difficultes.html">Difficultes</a></li><li><a href="Editeur.html">Editeur</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="Invitations.html">Invitations</a></li><li><a href="Lancement.html">Lancement</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="MessagesVocaux.html">MessagesVocaux</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="Presence.html">Presence</a></li><li><a href="Ressources.html">Ressources</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li><li><a href="Voix.html">Voix</a></li><li><a href="VueEntree_VueEntree.html">VueEntree</a></li><li><a href="module-arcade_Arcade.CompteurArcade.html">CompteurArcade</a></li><li><a href="module-commandes_Commandes.Commandes.html">Commandes</a></li><li><a href="module-incidents_Incidents.Incidents.html">Incidents</a></li><li><a href="module-multijoueur_Entree.Entree.html">Entree</a></li><li><a href="module-multijoueur_Equipe.Positions.html">Positions</a></li><li><a href="module-tempsReel_Journal.Journal.html">Journal</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#ACTIVITE_REPRISE">ACTIVITE_REPRISE</a></li><li><a href="global.html#ATTENTE_ANNONCE">ATTENTE_ANNONCE</a></li><li><a href="global.html#CHAMPS_DEFAUT">CHAMPS_DEFAUT</a></li><li><a href="global.html#CHAMPS_JOUEUR_PROFIL">CHAMPS_JOUEUR_PROFIL</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DEBIT_VOIX">DEBIT_VOIX</a></li><li><a href="global.html#DELAI">DELAI</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DELAI_RETOUR_DEFAUT">DELAI_RETOUR_DEFAUT</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#DUREE_MIN_VOIX">DUREE_MIN_VOIX</a></li><li><a href="global.html#DUREE_VOCAL_DEFAUT">DUREE_VOCAL_DEFAUT</a></li><li><a href="global.html#ESSAIS_MODIFIER">ESSAIS_MODIFIER</a></li><li><a href="global.html#FILE_MAX_VOIX">FILE_MAX_VOIX</a></li><li><a href="global.html#FORMATS_VOIX">FORMATS_VOIX</a></li><li><a href="global.html#ICONES">ICONES</a></li><li><a href="global.html#INACTIVITE_DEFAUT">INACTIVITE_DEFAUT</a></li><li><a href="global.html#INTERVALLE_SIGNAUX_DEFAUT">INTERVALLE_SIGNAUX_DEFAUT</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#MOTIF_TYPE_SIGNAL">MOTIF_TYPE_SIGNAL</a></li><li><a href="global.html#NOTIFICATIONS_MAX">NOTIFICATIONS_MAX</a></li><li><a href="global.html#PARAM_INVITATION">PARAM_INVITATION</a></li><li><a href="global.html#PARAM_NOUVELLE">PARAM_NOUVELLE</a></li><li><a href="global.html#PROTOCOLE">PROTOCOLE</a></li><li><a href="global.html#SVG">SVG</a></li><li><a href="global.html#TAILLE_MAX_ETAT_PARTAGE">TAILLE_MAX_ETAT_PARTAGE</a></li><li><a href="global.html#TAILLE_MAX_SIGNAL">TAILLE_MAX_SIGNAL</a></li><li><a href="global.html#annoncer">annoncer</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#compte">compte</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#defautsDuSchema">defautsDuSchema</a></li><li><a href="global.html#dialogModalOuvert">dialogModalOuvert</a></li><li><a href="global.html#enAttente">enAttente</a></li><li><a href="global.html#erreurs">erreurs</a></li><li><a href="global.html#estModal">estModal</a></li><li><a href="global.html#focusables">focusables</a></li><li><a href="global.html#normaliserInvitation">normaliserInvitation</a></li><li><a href="global.html#normaliserNombres">normaliserNombres</a></li><li><a href="global.html#pieger">pieger</a></li><li><a href="global.html#suivreEnveloppes">suivreEnveloppes</a></li><li><a href="global.html#zoneAnnonce">zoneAnnonce</a></li></ul>
 </nav>
 
 <br class="clear">

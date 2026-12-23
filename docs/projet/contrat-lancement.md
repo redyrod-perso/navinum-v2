@@ -72,9 +72,20 @@ Corps : `{ "type": "quiz.completed", "payload": { "score": 8 } }` →
 - récompenses (#477) : XP et médailles ne s'évaluent que sur les valeurs contrôlées par le serveur (événements de
   `scoreSession`, voir plus bas) ; un événement hors `scoreSession` est gardé au journal mais ses données ne rapportent
   rien (seules les règles fixes, sans calcul ni condition sur les données, s'appliquent) ;
+- niveau de difficulté (#571, jeu qui déclare `x-navinum.difficultes`) : `payload.difficulte` (`id` d'un niveau) est la
+  seule donnée d'un événement hors `scoreSession` lue par les règles, bornée aux niveaux proposés par le placement
+  (absente ou hors liste : niveau par défaut du placement) ; avec `payload.groupe`, le niveau de la partie du joueur
+  l'emporte. Pour un événement de `scoreSession`, c'est toujours celui de la partie. Le journal garde la valeur retenue ;
 - `payload.score` (entier) met à jour le score du `LogVisite` (historique du joueur) ; il n'entre dans un classement
   que s'il est contrôlé par le serveur ;
 - un type finissant par `.completed` ou `.ended` clôt la session ;
+- résultat d'une épreuve (#563, #577, événement de `scoreSession`), finie ou qui a déjà rapporté un gain : la réponse
+  porte en plus `resultat` (UUID). Le même résultat envoyé de nouveau (même joueur, partie, épreuve et `type`) reçoit
+  exactement la même réponse, sans rien compter ni publier de plus ;
+- événement de `scoreSession` sans partie commencée où joue le joueur (#587) : gardé au journal, aucun gain ;
+- découverte (#587, événement déclaré dans `x-navinum.decouvertes`) : comptée une fois par partie (`payload.groupe`), sinon
+  une fois par lancement ; la réponse porte en plus `decouverte` (`nouvelle`, `deja`, ou `inconnue` si l'identifiant n'est
+  pas dans la configuration), avec des gains vides pour les deux dernières. Détail : `docs/projet/gamification.md` ;
 - `type` : `^[a-z0-9_.-]{1,64}$` (insensible à la casse) ; 500 événements au plus gardés par session ;
 - 400 si `type` absent/invalide, `payload` non objet ou > 64 Ko.
 
@@ -129,6 +140,12 @@ sur `fetch`), jamais dans l'URL ni dans un cookie (plusieurs parties possibles p
   `{ joueur }` (403 `NON_LEADER`, 409 `PARTIE_DEMARREE`) ; un joueur exclu : 403 `EXCLU`. L'état publié porte `code`,
   `nom`, `prive`, `options`, `exclusions` (noms), jamais les visiteurs exclus. Lien d'invitation : page de l'interactif
   + `?nvgroupe=<code>` (sans `nv`).
+- Niveau de difficulté (#571, `x-navinum.difficultes`) : l'état publié porte `difficulte: { id, figee }` (absent si le
+  jeu ne déclare pas de niveaux), au départ le niveau par défaut du placement de l'hôte. L'hôte le règle par
+  `POST /api/session/{id}/reglages` `{ difficulte?, figer? }`, dans le lobby **ou partie démarrée**, tant que `figee` est
+  faux ; figé par `figer: true` ou au lancement de la première épreuve. Erreurs : 400 `DIFFICULTE_INVALIDE` (niveau non
+  proposé, jeu sans niveaux), 409 `DIFFICULTE_FIGEE`, 403 `NON_LEADER`, 409 `PARTIE_TERMINEE`, 409 `PARTIE_DEMARREE`
+  (autre réglage dans le même corps après le départ).
 - « Nouvelle partie » (#540) : le portail ajoute `nvnouvelle=1` à l'adresse de lancement d'une étape en cours ; la
   librairie (`partie.reprendre()`) quitte alors la partie gardée sur l'appareil au lieu d'y revenir, et retire le
   paramètre de l'adresse (`api.multijoueur.nouvellePartieDemandee()` le donne au jeu). Délai d'inactivité :
@@ -192,7 +209,9 @@ Indications pour l'admin (#410) : `x-navinum.ui.onglets` (`[{ id, titre, champs 
 range les champs de premier niveau en onglets du formulaire de configuration ; elles ne changent rien à `config` (les
 clés restent au même niveau). Réglages communs fournis par Navinum même si le jeu ne les déclare pas, et donc
 présents dans `config` quand l'admin les règle : `modeBorne` et `bandeau` (tous les jeux), `joueursMax`
-(`x-navinum.joueurs`), le champ du bot (`x-navinum.bot.champ`), `vocal` (`x-navinum.vocal`). Une déclaration
+(`x-navinum.joueurs`), le champ du bot (`x-navinum.bot.champ`), les niveaux de difficulté proposés et par défaut
+(`x-navinum.difficultes.champs`, `niveauxProposes` et `niveauParDefaut` si absent, #570), `vocal` (`x-navinum.vocal`).
+Une déclaration
 d'onglets fautive est refusée à l'import ; voir `docs/projet/kit-developpeur.md`, « Le manifeste ». Sur un champ,
 `x-navinum.ui.replie` (liste repliée, résumé par élément), `ordre` et `aide` (#465) ne changent que le formulaire de
 l'admin, jamais `config`.
@@ -209,8 +228,8 @@ jour à chaud). Le serveur seul les compare. Mécanique commune à tous les inte
 `mode` et `duree` (pointeurs, défauts `/mode` et `/duree`), `requiert` (#256 : `true` ou nom du champ de chaque élément
 qui liste les éléments à régler avant lui, par identifiant — champ `identifiant`, défaut `id` — ou par rang ; entrées
 inconnues ou en cycle ignorées), `conjoint` (#258 : `{ joueurs, fenetre, delai?, champ? }`, voir plus bas), `indices` (#259 : nom du champ des
-indices texte, ou `{ champ?, equipe? }`, défaut champ `indices`), `tirage` (#345 : `{ lots, propositions?, distinct? }`)
-et `passer` (#345 : `true`), voir plus bas.
+indices texte, ou `{ champ?, equipe? }`, défaut champ `indices`), `tirage` (#345 : `{ lots, propositions?, distinct? }`),
+`passer` (#345 : `true`) et `limite` (#586 : `{ duree, tolerance? }`), voir plus bas.
 
 - `POST /api/session/create` et `/join` acceptent `interactif` (id, mode autonome) en plus de `launchToken` : la partie
   retient `source` (`{ lancement: <id> }` ou `{ interactif: <id> }`, jamais le jeton).
@@ -265,6 +284,18 @@ et `passer` (#345 : `true`), voir plus bas.
   `epreuve.passer = true` et `epreuve.passes = {}` au `start`. Fin quand tous les éléments joués sont trouvés ou passés ;
   coopératif : `gagne` seulement si tout est **trouvé**. Option absente : 409 `CONFLIT` ; liste vide ou mal formée,
   rang hors partie : 400 `VALIDATION` ; élément verrouillé : 409 `VERROUILLE` ; après la fin : 409 `PARTIE_TERMINEE`.
+- `POST /api/session/{id}/commencer` `{ element }` (#566, joueur du groupe) → `{ element, debut, ecoule }` : l'élément est
+  montré au joueur. Le serveur garde l'heure du premier appel, par joueur et par élément (`debut`, ms) ; les suivants la
+  rendent inchangée, avec le temps passé depuis (`ecoule`, ms). Rien n'est publié au groupe, et les débuts ne sont pas
+  dans l'état de la partie. Élément hors partie ou mal formé : 400 `VALIDATION` ;
+  verrouillé : 409 `VERROUILLE` ; après la fin : 409 `PARTIE_TERMINEE`.
+- Temps limité par élément (#586) : `limite.duree` et `limite.tolerance`, en secondes (nombre ou pointeur ; tolérance 3 par
+  défaut, 30 au plus ; durée absente ou 0 : pas de limite ; épreuve partagée : ignorée). Fixé au `start` : la partie
+  reçoit `epreuve.limite` (secondes). `verifier` exige alors `element` (400 `VALIDATION`) et compte le temps depuis
+  `commencer`, à l'heure du serveur. Dans la durée et la tolérance : réponse habituelle. Après : 409 `TEMPS_ECOULE`
+  `{ error, code, index, revele, session }`, l'élément est réglé sans point (`erreurs` +1), l'épreuve se termine si tout
+  est réglé ; le même envoi répété rend la même erreur, sans rien recompter. `reponse: null` (temps écoulé dit par le jeu) :
+  élément réglé, 200, à tout moment. Élément pas encore commencé : 409 `ELEMENT_NON_COMMENCE`, rien ne change.
 - `POST /api/session/{id}/fin` : à l'échéance, termine la partie (sans effet avant) ; appelé par la librairie.
 - `POST /score` refusé pendant une épreuve (409 `SCORE_REFUSE`) : le serveur tient le score.
 - Course : meilleur score gagnant (égalité : aucun ; sans partage, le premier qui trouve tout termine) ; coopératif :
@@ -299,7 +330,7 @@ et `passer` (#345 : `true`), voir plus bas.
   (ms) sont posés à chaque épreuve.
   - `POST /api/session/{id}/epreuve` `{ epreuve, variante? }` (leader) → `{ status, session }`, publié `partie.etat` :
     la nouvelle épreuve est résolue comme au `start` (tirage compris) ; `score`, `erreurs`, `indices`, `resolus`,
-    `essais`, `indicesVus`, `passes` des joueurs et la répartition (#257) repartent de zéro ; `rang` +1 ; l'épreuve
+    `essais`, `indicesVus`, `passes`, `debuts` des joueurs et la répartition (#257) repartent de zéro ; `rang` +1 ; l'épreuve
     terminée rejoint `session.epreuves` (`[{ rang, cle, resultat, gagnant, fin, scores: { libellé: score } }]`, 50 au
     plus). Une épreuve échue est terminée d'abord. Erreurs : 409 `EPREUVE_EN_COURS` (la précédente n'est pas finie),
     403 `NON_LEADER`, 409 `ENCHAINEMENT_NON_DECLARE`, 409 `PARTIE_TERMINEE` (lobby, partie finie ou abandonnée),
@@ -309,8 +340,9 @@ et `passer` (#345 : `true`), voir plus bas.
     s'arrête après le délai d'abandon habituel (15 min sans activité).
   - Reprise (`join` avec `reprendre: true`) : l'état rendu porte l'épreuve en cours, son rang et `epreuves`.
 - Gamification (seules ces valeurs comptent pour les récompenses, #477) : avec `scoreSession`, `score`, `total`, `trouvesEquipe`, `erreurs`, `indices`, `mode`, `victoire`,
-  `termine`, `duree`, `joueurs`, `epreuveRang` sont repris de la partie, et les seuils `medailles.*` de la configuration
-  du lancement. Partie sans épreuve : seul `score` est contrôlé (`total` null, `victoire` false). Épreuves enchaînées :
+  `termine`, `duree`, `joueurs`, `epreuveRang`, `difficulte` (#571, null sans niveaux
+  déclarés) sont repris de la partie, et les seuils `medailles.*` de la configuration du lancement. Partie sans
+  épreuve : seuls `score` et `difficulte` sont contrôlés (`total` null, `victoire` false). Épreuves enchaînées :
   valeurs de l'épreuve **en cours ou juste terminée** (`duree` depuis son début) ; le jeu envoie l'événement de fin
   d'épreuve avant de lancer la suivante.
 

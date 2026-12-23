@@ -14,6 +14,9 @@
  * Missions (#392) : leurs étapes forment l'épreuve d'une partie solo. `solution`, `indices` et `explication` sont des
  * champs secrets (`x-navinum.secret`) : jamais envoyés au navigateur, jamais de `default` (le manifeste est public).
  * L'exemple de Rosa est donc dans le jeu de données `data/jeux/worldtrip`, pas dans les valeurs par défaut.
+ *
+ * Niveaux de difficulté (#573) : DIFFICULTES (`x-navinum.difficultes`) ; `niveaux` d'un personnage, d'un objet ou d'une
+ * mission est pris dans ses identifiants, comme ceux des plans (src/logique/niveaux.js).
  */
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { COMPAGNON_PAR_DEFAUT, NOM_MAX } from '../src/logique/compagnon.js';
@@ -26,11 +29,57 @@ const dossier = new URL('src/scenes/', racine);
 const ordre = ['marseille', 'marche', 'village'];
 const ids = readdirSync(dossier, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)
     .sort((a, b) => (ordre.indexOf(a) + 1 || 99) - (ordre.indexOf(b) + 1 || 99) || a.localeCompare(b));
-const plans = ids.map((id) => JSON.parse(readFileSync(new URL(`${id}/plan.json`, dossier))));
+// Une scène en préparation (#551) n'est pas proposée dans l'admin : seulement `?scene=<id>`, pour les essais
+const plans = ids.map((id) => JSON.parse(readFileSync(new URL(`${id}/plan.json`, dossier)))).filter((p) => !p.enPreparation);
 
 const chaine = (title, min, max, extra = {}) => ({ title, type: 'string', ...(min ? { minLength: min } : {}), maxLength: max, ...extra });
 const choixParmi = (title, valeurs, libelles, extra = {}) => ({
     title, type: 'string', enum: valeurs, options: { enum_titles: libelles }, ...extra,
+});
+
+/**
+ * Niveaux de difficulté au choix du joueur (#544, #573), du plus léger au plus complet : textes montrés au musée (fiche de
+ * l'interactif) et au joueur. Les mêmes pour toutes les villes (Marseille, Bordeaux #557) : rien n'y est propre à une seule.
+ * Durées : calculées en recette pour Marseille (#575, méthode dans le README, « Recette des niveaux et durées »).
+ */
+export const DIFFICULTES = {
+    niveaux: [
+        {
+            id: 'decouverte',
+            nom: 'Découverte',
+            description: 'Le cœur du port, 2 missions courtes, des indices en plus.',
+            duree: 'environ 20 min',
+            details: [
+                'Carte : le cœur du port et ses abords, ouverts dès le départ',
+                'Missions : 2, de 2 étapes chacune, 3 indices par étape',
+                'Monuments : 4 pages du carnet',
+                'Médaille : Premiers pas à Marseille, ou Premiers pas à Bordeaux',
+            ],
+        },
+        {
+            id: 'explorateur',
+            nom: 'Explorateur',
+            description: 'Toute la ville de 1880 : des quartiers à ouvrir, 4 missions, tous les monuments.',
+            duree: 'environ 50 min',
+            details: [
+                'Carte : toute la ville, des quartiers ouverts au fil des missions',
+                'Missions : 4, de 2 à 5 étapes',
+                'Monuments : toutes les pages du carnet, 8 à Marseille, 9 à Bordeaux',
+                'Médaille : Marseille 1880, ou Bordeaux 1880',
+            ],
+        },
+    ],
+    defaut: 'decouverte',
+    champs: { proposes: 'niveauxProposes', defaut: 'niveauParDefaut' },
+};
+
+/** Niveaux d'un élément de la configuration : cases à cocher dans l'admin (liste à valeurs uniques), vide : tous. */
+const niveaux = (quoi) => ({
+    title: 'Niveaux de difficulté',
+    description: `Les niveaux où ${quoi}. Rien de coché : tous les niveaux.`,
+    type: 'array',
+    uniqueItems: true,
+    items: { type: 'string', enum: DIFFICULTES.niveaux.map((n) => n.id), options: { enum_titles: DIFFICULTES.niveaux.map((n) => n.nom) } },
 });
 
 /** Voyage du lot 1 (le marché, Rosa, les citrons et l'amphore) : le voyage par défaut jusqu'à #493, gardé pour les tests. */
@@ -70,6 +119,7 @@ export const VOYAGE_DU_MARCHE = [{
  * Voyage par défaut (#493) : Marseille vers 1880, ses personnages et ses objets comme dans le jeu de données
  * (data/jeux/worldtrip, parcours « marseille-1880 »), sans les missions (leurs solutions sont secrètes, le manifeste est
  * public) : sans mission, tous les quartiers sont ouverts, on y découvre les monuments du carnet.
+ * `niveaux: []` (tous les niveaux) est écrit : le formulaire de l'admin masque un champ facultatif absent d'une valeur.
  */
 export const VOYAGE_PAR_DEFAUT = [
     {
@@ -80,6 +130,7 @@ export const VOYAGE_PAR_DEFAUT = [
             {
                 emplacement: "marseille/embarcadere-hotel-de-ville",
                 nom: "Marco",
+                niveaux: [],
                 metier: "patron du ferry-boat",
                 apparence: "passeur",
                 replique: "Approche, approche ! Mon ferry-boat est tout neuf : il traverse le port de l'hôtel de ville à la place aux Huiles.",
@@ -95,6 +146,7 @@ export const VOYAGE_PAR_DEFAUT = [
             {
                 emplacement: "marseille/devant-facades",
                 nom: "Honoré",
+                niveaux: [],
                 metier: "restaurateur",
                 apparence: "restaurateur",
                 replique: "Ah, un voyageur ! Ce soir, mon restaurant sert la meilleure bouillabaisse du port. Encore faut-il que je fasse mes courses…",
@@ -110,6 +162,7 @@ export const VOYAGE_PAR_DEFAUT = [
             {
                 emplacement: "marseille/bas-canebiere",
                 nom: "Baptistin",
+                niveaux: [],
                 metier: "cordier",
                 apparence: "cordier",
                 replique: "Je tresse le chanvre pour les cordages des navires, comme les cordiers d'ici depuis des siècles.",
@@ -125,6 +178,7 @@ export const VOYAGE_PAR_DEFAUT = [
             {
                 emplacement: "marseille/halles-delacroix",
                 nom: "Rosa",
+                niveaux: [],
                 metier: "poissonnière",
                 apparence: "poissonniere",
                 replique: "Rascasses, rougets, girelles ! Tout frais pêché de cette nuit ! Sous les halles, mes poissons restent à l'ombre.",
@@ -140,6 +194,7 @@ export const VOYAGE_PAR_DEFAUT = [
             {
                 emplacement: "marseille/halle-des-capucins",
                 nom: "Fanny",
+                niveaux: [],
                 metier: "marchande de légumes",
                 apparence: "marchande1880",
                 replique: "Fenouil, ail, tomates, herbes de Provence ! Tout vient des jardins autour de la ville.",
@@ -155,6 +210,7 @@ export const VOYAGE_PAR_DEFAUT = [
             {
                 emplacement: "marseille/consigne-sanitaire",
                 nom: "Monsieur Lazare",
+                niveaux: ["explorateur"],
                 metier: "officier de santé",
                 apparence: "officier",
                 replique: "Halte ! Ici, c'est la Consigne sanitaire. Aucun navire n'accoste à Marseille sans notre permission.",
@@ -170,6 +226,7 @@ export const VOYAGE_PAR_DEFAUT = [
             {
                 emplacement: "marseille/montee-des-accoules",
                 nom: "Titin",
+                niveaux: ["explorateur"],
                 metier: "portefaix",
                 apparence: "portefaix",
                 replique: "Je porte les sacs et les ballots du port jusqu'aux maisons du Panier. Tu vois, là-haut, la grande cathédrale en chantier ?",
@@ -187,36 +244,42 @@ export const VOYAGE_PAR_DEFAUT = [
             {
                 emplacement: "marseille/place-aux-huiles",
                 nom: "Les jarres de la place aux Huiles",
+                niveaux: [],
                 texte: "Sur cette place, on déchargeait et on vendait l'huile d'olive, d'où son nom. Depuis juin 1880, un ferry-boat y accoste, venu de l'hôtel de ville, en face : c'est une nouveauté, tout Marseille vient l'essayer !",
                 forme: "jarre"
             },
             {
                 emplacement: "marseille/etal-delacroix",
                 nom: "Une caisse de poissons de roche",
+                niveaux: [],
                 texte: "Rascasses, rougets, girelles : de petits poissons pêchés près des rochers de la côte. Trop pleins d'arêtes pour être vendus cher, ils sont parfaits pour la soupe des pêcheurs, la bouillabaisse.",
                 forme: "poissons"
             },
             {
                 emplacement: "marseille/etal-des-capucins",
                 nom: "Un panier de fenouil et d'ail",
+                niveaux: [],
                 texte: "Des légumes et des aromates des jardins des environs, vendus à la halle des Capucins. Cette halle couverte de Noailles a été bâtie en 1837 pour abriter les marchands de fruits et légumes.",
                 forme: "panier"
             },
             {
                 emplacement: "marseille/milieu-du-quai",
                 nom: "Une cagette d'oranges",
+                niveaux: [],
                 texte: "Débarquées ce matin d'un voilier venu d'Espagne. Sur le quai, on décharge tout ce que les navires apportent : oranges, café, épices, sacs de blé… Depuis l'ouverture du canal de Suez en 1869, les vapeurs arrivent aussi d'Orient.",
                 forme: "cagette"
             },
             {
                 emplacement: "marseille/quai-de-la-consigne",
                 nom: "Le registre de la Consigne",
+                niveaux: ["explorateur"],
                 texte: "Dans ce gros registre, les officiers de santé notent chaque navire qui arrive : son nom, d'où il vient, ses escales et la décision prise. Libre pratique : il peut décharger. Quarantaine : il reste isolé jusqu'à ce qu'on soit sûr que personne n'est malade.",
                 forme: "registre"
             },
             {
                 emplacement: "marseille/rue-des-muettes",
                 nom: "Un rouleau de cordage",
+                niveaux: ["explorateur"],
                 texte: "Un cordage de chanvre, tressé par les cordiers de la ville. Le chanvre (« canebe » en provençal) poussait autrefois là où passe aujourd'hui la Canebière.",
                 forme: "cordage"
             }
@@ -351,6 +414,7 @@ const mission = () => ({
             pattern: '^[a-z0-9-]+$',
         }),
         pnj: { ...emplacements('pnj'), title: 'Personnage qui confie la mission', description: 'L\'emplacement d\'un personnage de cette destination.' },
+        niveaux: niveaux('cette mission est confiée'),
         titre: chaine('Titre', 1, 60),
         introduction: chaine('Introduction', 1, 600, { description: 'Ce que dit le personnage en confiant la mission.', format: 'textarea' }),
         conclusion: chaine('Conclusion', 0, 600, { description: 'Ce qu\'il dit quand la mission est réussie.', format: 'textarea' }),
@@ -399,6 +463,7 @@ const destination = () => ({
                 required: ['emplacement', 'nom', 'apparence', 'replique', 'choix', 'reponses'],
                 properties: {
                     emplacement: emplacements('pnj'),
+                    niveaux: niveaux('ce personnage est là'),
                     nom: chaine('Nom', 1, 40),
                     metier: chaine('Métier', 0, 60, { description: 'Affiché après le nom : « Rosa, marchande de poissons ».' }),
                     apparence: apparence(),
@@ -430,6 +495,7 @@ const destination = () => ({
                 required: ['emplacement', 'nom', 'texte', 'forme'],
                 properties: {
                     emplacement: emplacements('objet'),
+                    niveaux: niveaux('cet objet est à trouver'),
                     nom: chaine('Nom', 1, 60),
                     texte: chaine('Texte de la fiche', 1, 600, { format: 'textarea' }),
                     forme: forme(),
@@ -444,8 +510,9 @@ const destination = () => ({
         },
         missions: {
             title: 'Missions',
-            description: `${BORNES_MISSIONS.parDestination} au plus, confiées par les personnages de cette destination. Chacune est une partie `
-                + 'jouée seul, jugée par le serveur.',
+            description: `${BORNES_MISSIONS.parDestination} au plus, tous niveaux de difficulté compris, confiées par les personnages de `
+                + 'cette destination. Chacune est une partie jouée seul, jugée par le serveur. Pour une version plus courte à un autre '
+                + 'niveau : une autre mission, avec son propre identifiant.',
             type: 'array',
             maxItems: BORNES_MISSIONS.parDestination,
             default: [],
@@ -465,8 +532,8 @@ export function schema({ ressources } = {}) {
         // formulaire de l'admin, mode borne et bandeau dans l'onglet Général de Navinum (#410) ; voyage seul ou à
         // plusieurs, 8 joueurs au plus (#406, écrans communs d'entrée en partie) ; à plusieurs, les missions s'enchaînent
         // dans la partie de voyage (#467 : la fin d'une mission ne termine pas la partie) ; onglet « Compagnon » (#484 : tout
-        // champ propre au jeu doit être dans un onglet, src/Service/OngletsConfiguration.php)
-        'x-navinum': { joueurs: { min: 1, max: 8, seul: true }, retour: { delai: 900, inactivite: 900 }, partie: { enchainement: true }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }, { id: 'compagnon', titre: 'Compagnon', champs: ['compagnon'] }] } },
+        // champ propre au jeu doit être dans un onglet, src/Service/OngletsConfiguration.php) ; niveaux de difficulté (#573)
+        'x-navinum': { joueurs: { min: 1, max: 8, seul: true }, retour: { delai: 900, inactivite: 900 }, partie: { enchainement: true }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }, { id: 'compagnon', titre: 'Compagnon', champs: ['compagnon'] }] }, difficultes: DIFFICULTES },
         properties: {
             destinations: {
                 title: 'Destinations',
