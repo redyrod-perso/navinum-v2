@@ -1,7 +1,7 @@
 /*
  * Pages de monuments du carnet (#493) : monuments du plan relus (un monument abîmé ou sans lieu est ignoré), pages du
  * voyage découvertes avec leur lieu, événement de la médaille envoyé une seule fois (quand la dernière page entre dans
- * le carnet), texte de la médaille ; Marseille : huit monuments, chacun sur un lieu nommé, la règle du manifeste.
+ * le carnet), texte de la médaille ; Marseille : huit monuments, chacun sur un lieu nommé, une médaille par niveau.
  * Voyage par défaut : Marseille vers 1880, sans mission (tous les quartiers ouverts).
  */
 import { test } from 'node:test';
@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs';
 import { decouvrir } from '../src/logique/carnet.js';
 import { lireLieux } from '../src/logique/carte.js';
 import { EVENEMENT, MEDAILLE, lireMonuments, monumentsDuCarnet, pagesNouvelles, texteMedaille } from '../src/logique/monuments.js';
+import { planDuNiveau } from '../src/logique/niveaux.js';
 import { lireQuartiers, quartierDe, quartiersFermes } from '../src/logique/quartiers.js';
 import { lireVoyage } from '../src/logique/voyage.js';
 
@@ -106,13 +107,22 @@ test('Marseille : huit monuments, chacun sur son propre lieu nommé, textes prov
     assert.equal(monuments.find((m) => m.id === 'notre-dame-de-la-garde').lieu, 'rive-neuve');
 });
 
-test('manifeste : événement déclaré, médaille unique par une règle sur la scène et le compte des monuments', () => {
+test('manifeste : événement déclaré, une médaille unique par niveau de difficulté', () => {
     assert.ok(manifeste.events.some((e) => e.type === EVENEMENT));
-    const regle = manifeste.gamification.regles.medailles.find((r) => r.evenement === EVENEMENT);
-    assert.equal(regle.medaille, MEDAILLE);
-    // #477 : les règles ne lisent que les valeurs contrôlées par le serveur ; règle fixe, sans condition sur les données
-    assert.equal(regle.si, undefined);
-    assert.equal(manifeste.gamification.medailles.find((m) => m.libelle === MEDAILLE)?.unique, true);
+    const { regles, medailles } = manifeste.gamification;
+    // #477 : les règles ne lisent que les valeurs contrôlées par le serveur, ici le niveau (#573) ; jamais la scène ni le compte
+    assert.deepEqual(regles.medailles.filter((r) => r.evenement === EVENEMENT).map((r) => [r.medaille, r.si]), [
+        ['Premiers pas à Marseille', "difficulte == 'decouverte'"], [MEDAILLE, "difficulte == 'explorateur'"],
+    ]);
+    // Chaque niveau a sa médaille, celle que cite son détail (écran de choix), avec le bon nombre de monuments
+    const { niveaux } = manifeste.configSchema['x-navinum'].difficultes;
+    for (const { id, details } of niveaux) {
+        const [{ medaille }] = regles.medailles.filter((r) => r.si === `difficulte == '${id}'`);
+        assert.ok(details.includes(`Médaille : ${medaille}`), id);
+        const { unique, condition } = medailles.find((m) => m.libelle === medaille);
+        assert.equal(unique, true);
+        assert.match(condition, new RegExp(`\\b${lireMonuments(planDuNiveau(SCENES.marseille, id)).length} monuments`));
+    }
     // L'événement n'est pas repris d'une partie (pas de scoreSession) : le jeu le déclare
     assert.ok(!manifeste.gamification.regles.scoreSession.includes(EVENEMENT));
 });

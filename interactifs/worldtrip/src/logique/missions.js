@@ -14,8 +14,8 @@
  *   donné (collecte, partie 2) ; `solution` en accepte un ou plusieurs.
  */
 
-/** Bornes (schéma de la configuration, revérifiées ici) ; 4 missions par destination pour Marseille vers 1880 (#493). */
-export const BORNES_MISSIONS = { parDestination: 4, etapes: 5, choixMin: 2, choixMax: 4 };
+/** Bornes (schéma de la configuration, revérifiées ici) ; 8 missions par destination, tous niveaux de difficulté compris (#573). */
+export const BORNES_MISSIONS = { parDestination: 8, etapes: 5, choixMin: 2, choixMax: 4 };
 
 /** Types d'étapes : `pour` = où elle se joue (un personnage, un objet). */
 export const TYPES_ETAPES = {
@@ -82,10 +82,12 @@ function lireEtape(e0, n, { pointDe, pnjMission, objets }) {
  * Missions d'une destination (`d.missions` de la configuration) → [{ id, destination, index, pnj, titre,
  * introduction, conclusion, etapes }]. `destination` et `index` : rangs dans la configuration (pointeur de l'épreuve).
  * `points` : les points d'intérêt déjà posés de la destination ; `emplacementDe(valeur)` : l'emplacement de la scène
- * désigné par une valeur de la configuration ; `ids` : identifiants déjà pris dans le voyage (complété ici). Une
+ * désigné par une valeur de la configuration ; `ids` : identifiants déjà pris dans le voyage (complété ici) ;
+ * `garder(m)` : la mission est-elle du niveau joué (#573) ? Une mission d'un autre niveau est passée sans changer
+ * l'`index` des suivantes, et son identifiant reste pris (il garde la progression du joueur à tous les niveaux). Une
  * mission invalide est ignorée : `signaler(message)`.
  */
-export function lireMissions(valeur, { destination, points, emplacementDe, ids = new Set(), signaler = () => {} }) {
+export function lireMissions(valeur, { destination, points, emplacementDe, ids = new Set(), garder = () => true, signaler = () => {} }) {
     const missions = [];
     const toutes = liste(valeur);
     if (toutes.length > BORNES_MISSIONS.parDestination) signaler(`au plus ${BORNES_MISSIONS.parDestination} missions, les suivantes sont ignorées`);
@@ -95,6 +97,10 @@ export function lireMissions(valeur, { destination, points, emplacementDe, ids =
         const ici = (message) => signaler(`mission ${index + 1} : ${message}`);
         if (typeof m.id !== 'string' || !ID_MISSION.test(m.id)) return ici(`identifiant « ${m.id} » invalide`);
         if (ids.has(m.id)) return ici(`identifiant « ${m.id} » déjà pris`);
+        if (!garder(m0)) {
+            ids.add(m.id);
+            return null;
+        }
         const pnj = pointDe(m.pnj);
         if (!pnj || pnj.type !== 'pnj') return ici(`aucun personnage sur l'emplacement « ${m.pnj} »`);
         const etapes0 = liste(m.etapes);

@@ -9,6 +9,7 @@
  */
 import { lireVehicule, pointsDuFerry } from './ferry.js';
 import { lireMissions } from './missions.js';
+import { contenuDuNiveau, planDuNiveau } from './niveaux.js';
 
 /** Silhouette d'un PNJ au sol (m) et hauteur de son repère. */
 export const PNJ = { rayon: 0.3, haut: 1.75, repere: 2.4 };
@@ -179,13 +180,15 @@ function lireObjet(o, scene) {
 }
 
 /**
- * Configuration (`config.destinations`) → voyage : [{ rang, index, scene, titre, accueil, points, missions }], dans
- * l'ordre. `index` : rang de la destination dans la configuration (pointeur de l'épreuve d'une mission, #392) ;
+ * Configuration (`config.destinations`) → voyage : [{ rang, index, scene, plan, titre, accueil, points, missions }], dans
+ * l'ordre. `scene` : le plan complet (3D, mémoire) ; `plan` : le même réduit au niveau joué (carte, lieux, monuments).
+ * `index` : rang de la destination dans la configuration (pointeur de l'épreuve d'une mission, #392) ;
  * `missions` : src/logique/missions.js. `catalogue`
  * : les scènes par identifiant (src/scenes/index.js). Une destination dont la scène est inconnue, un élément invalide
  * ou en trop sont ignorés et signalés ; sans aucune destination valable, la scène `parDefaut`, vide. Chaque destination
  * suivie d'une autre reçoit le point de sortie de sa scène (`plan.sortie`), et chacune les passeurs de son ferry-boat ou les
- * cochers de sa ligne (`niveau` : niveau de difficulté, qui peut desservir moins d'arrêts, #555).
+ * cochers de sa ligne. `niveau` : niveau de difficulté joué (niveaux.js, #573) : seuls ses personnages, objets,
+ * missions et arrêts sont là ; null : tout.
  */
 export function lireVoyage(config, catalogue, { parDefaut, signaler = () => {}, niveau = null } = {}) {
     const voyage = [];
@@ -197,8 +200,9 @@ export function lireVoyage(config, catalogue, { parDefaut, signaler = () => {}, 
         if (!scene) return signaler(`destination ${n} : scène « ${d.scene} » inconnue`);
         if (voyage.length >= LIMITES.destinations) return signaler(`destination ${n} : au plus ${LIMITES.destinations} destinations`);
         const ici = (message) => signaler(`destination ${n} : ${message}`);
-        const pnj = liste(d.pnj).map(objet);
-        const objets = liste(d.objets).map(objet);
+        const contenu = contenuDuNiveau(d, scene, niveau, (v) => emplacementDe(v, scene));
+        const pnj = contenu.pnj.map(objet);
+        const objets = contenu.objets.map(objet);
         if (pnj.length > LIMITES.pnj) ici(`au plus ${LIMITES.pnj} PNJ, les suivants sont ignorés`);
         if (objets.length > LIMITES.objets) ici(`au plus ${LIMITES.objets} objets, les suivants sont ignorés`);
         const points = pointsDeScene(scene, {
@@ -209,11 +213,13 @@ export function lireVoyage(config, catalogue, { parDefaut, signaler = () => {}, 
             rang: voyage.length,
             index: i,
             scene,
+            plan: contenu.plan,
             titre: texte(d.titre, 80) || scene.titre,
             accueil: texte(d.accueil, 600),
             points,
             missions: lireMissions(d.missions, {
                 destination: i, points, ids, signaler: ici, emplacementDe: (v) => emplacementDe(v, scene),
+                garder: (m) => contenu.missions.includes(m),
             }),
         });
         return null;
@@ -221,9 +227,9 @@ export function lireVoyage(config, catalogue, { parDefaut, signaler = () => {}, 
     if (!voyage.length) {
         signaler(`aucune destination valable : ${parDefaut}, vide`);
         const scene = catalogue[parDefaut];
-        voyage.push({ rang: 0, index: 0, scene, titre: scene.titre, accueil: '', points: [], missions: [] });
+        voyage.push({ rang: 0, index: 0, scene, plan: planDuNiveau(scene, niveau), titre: scene.titre, accueil: '', points: [], missions: [] });
     }
-    for (const d of voyage) d.points.push(...pointsDuFerry(lireVehicule(d.scene, { niveau })));
+    for (const d of voyage) d.points.push(...pointsDuFerry(lireVehicule(d.plan, { niveau })));
     for (const d of voyage.slice(0, -1)) {
         const { sortie } = d.scene;
         if (sortie) {

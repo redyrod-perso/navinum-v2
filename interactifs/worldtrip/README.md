@@ -52,7 +52,7 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
   `?ambiance=<nom>` (ambiance de lumière déclarée par le plan de la scène, #520),
   `?qualite=haute|moyenne|basse|minimale` (l'emporte sur le réglage du menu), `?debug` (`window.worldtrip` : état du
   personnage, de la caméra et du jeu), `?sansvie` (sans la vie de la ville, #494 : mesure de son coût),
-  `?niveau=<id>` (niveau de difficulté des données de la scène, #555 : arrêts desservis par la ligne).
+  `?niveau=<id>` (niveau de difficulté du voyage, #555, #573 ; absent ou inconnu : le plus complet).
 
 ## Lot 1, partie 2/2
 
@@ -720,7 +720,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
 ## Lot 7, partie 7/8 (1/2) : missions de Marseille vers 1880 (#493)
 
 - **Jeu de données** (`data/jeux/worldtrip`, parcours `marseille-1880`) : la destination `marseille`, 7 PNJ en
-  costumes de 1880, 6 objets et 4 missions, uniquement avec les étapes existantes jugées par le serveur (socle : rien).
+  costumes de 1880, 6 objets et 4 missions (Explorateur ; deux plus courtes en Découverte depuis #573), uniquement avec les étapes existantes jugées par le serveur (socle : rien).
 
 | Mission | PNJ (emplacement) | Étapes |
 |---|---|---|
@@ -734,7 +734,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   seule réaction (`reaction`) pour tous les mauvais objets.
 - **Quartiers** : le Panier et l'entrée du port s'ouvrent après la 1re mission réussie, la rive sud après la 2e
   (`ouvreApres` du plan, #488), quelle que soit la mission.
-- **Réglages du jeu** : 4 missions par destination (`BORNES_MISSIONS`) ; 10 emplacements de plus sur la scène
+- **Réglages du jeu** : 4 missions par destination (`BORNES_MISSIONS` ; 8 depuis #573, tous niveaux compris) ; 10 emplacements de plus sur la scène
   (embarcadères, halles de Noailles, Consigne, Panier), chacun à moins de 2 min à pied d'un lieu de la mini-carte ou
   d'une arrivée du ferry-boat, jamais sur l'un d'eux (`tests/scenes.test.js`) ; costumes de 1880 et formes `registre`,
   `poissons`, `cordage` (tableaux plus haut).
@@ -766,7 +766,8 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
 - **Annonce** : « Lieu découvert : Consigne sanitaire. … Nouvelle page dans le carnet : La Consigne sanitaire
   (monuments : 3 sur 8). »
 - **Médaille** : quand la dernière page du voyage entre dans le carnet, le jeu envoie **`monuments.decouverts`**
-  `{ scene, decouverts, total }` (une fois, au moment où le compte est complet) ; la règle du manifeste donne la médaille
+  `{ scene, decouverts, total }` (une fois, au moment où le compte est complet ; avec `difficulte` depuis #573, une médaille
+  par niveau : voir « Niveaux de difficulté, partie 2/2 ») ; la règle du manifeste donne la médaille
   unique **« Marseille 1880 »**, sans XP, annoncée si Navinum la rend. Événement déclaré par le jeu, non contrôlé par
   le serveur : depuis #477 les règles ne lisent que les valeurs contrôlées, donc la règle est **fixe**, sans condition
   sur `scene`, `decouverts` ni `total` (décision du porteur, 18/12, manifeste 0.23.1) ; c'est le jeu qui n'envoie
@@ -1985,3 +1986,62 @@ Saint-Michel.
 Sur ordinateur, la vie de la ville ajoute environ 3 ms de processeur, qui approche des 16,7 ms d'une image à 60 i/s : la suite
 (#557) devra le surveiller. La cause de ces 3 ms n'est pas isolée : masquer passants, véhicules et mouettes pendant la mesure ne les
 rend pas.
+
+## Niveaux de difficulté, partie 1/2 : contenu de Marseille par niveau (#573)
+
+Deux niveaux déclarés dans `x-navinum.difficultes` (`DIFFICULTES` de `outils/schema.js`) : **Découverte** (par défaut) et
+**Explorateur**. **Chaque élément dit à quels niveaux il appartient**, là où il est déclaré : `niveaux: ["explorateur"]` ; absent
+ou vide, il est de tous les niveaux.
+
+- **Dans le plan de la scène** : `quartiers`, `lieux`, `reperes`, `monuments`, `emplacements`, `ferry.embarcaderes`,
+  `vehicule.arrets` (une ligne garde aussi sa `desserte`, #555). Un ferry-boat privé d'un de ses quais disparaît.
+- **Dans la configuration** : `pnj`, `objets`, `missions` (cases à cocher dans l'admin, rien de coché : tous). Le formulaire
+  masque un champ facultatif absent d'une valeur enregistrée : écrire `niveaux: []` pour que les cases s'affichent. Une version courte
+  d'une mission est **une autre mission**, avec son `id` : les progrès restent séparés. 8 missions par destination, tous niveaux
+  compris. Deux personnages de niveaux différents peuvent partager un emplacement.
+- **Un quartier absent emporte ce qui s'y trouve** (lieux, repères, arrêts, personnages et objets), même sans `niveaux`.
+- **Monument vu de loin** : `vue: { lieu, niveaux, depuis }`. À ces niveaux il est découvert au lieu `vue.lieu`, et sa page dit « Vu
+  depuis le quai des Belges ». `vue.lieu` est un lieu **réservé à ces niveaux** : ailleurs, la découverte se fait sur place. Une page
+  gagnée à un niveau reste acquise aux autres, et ne renvoie pas l'événement de la médaille.
+- **Code** : `contenuDuNiveau(destination, plan, niveau)` et `planDuNiveau(plan, niveau)` (`src/logique/niveaux.js`). `lireVoyage()`
+  donne à chaque destination `scene` (plan complet : 3D, et mémoire, qui garde le **rang** des lieux) et `plan` (réduit au niveau :
+  carte, lieux, monuments, véhicule). Un nouveau lieu s'ajoute donc **à la fin** de `lieux`, quel que soit son niveau. `ouvreApres`
+  ne compte que les missions du niveau ; l'épreuve d'une mission garde son rang dans la configuration.
+- **Marseille, Découverte** : quartier q1 seul, 5 personnages, 4 objets, le ferry-boat, 4 monuments (halles de Noailles ; hôtel de
+  ville, au lieu « Devant l'hôtel de ville » ; fort Saint-Jean et Notre-Dame-de-la-Garde vus de loin). **Explorateur** : le
+  contenu d'avant, à l'identique.
+- **Points de vue à revoir** (captures du 23/12) : le fort Saint-Jean, à 900 m, est caché par la brume (décor affiché jusqu'à 480 m
+  au mieux) ; Notre-Dame-de-la-Garde est masquée par les immeubles de la place aux Huiles, mais se voit du quai des Belges et du
+  quai du Port. Décision attendue dans #573.
+- **En attendant l'écran de choix (#574)**, le jeu joue le dernier niveau déclaré, le plus complet (`niveauJoue()` de `src/main.js`).
+  Restent à faire dans #574 : barrières et bulle au bord de la zone Découverte (les quartiers absents y sont encore ouverts
+  ou fermés comme en Explorateur) et mémoire (relue avec le contenu du niveau joué, elle oublierait à l'écriture les objets et les
+  missions des autres niveaux).
+- **Tests** : `tests/niveaux.test.js`, `tests/carnet-null.test.js`. Manifeste **0.49.0**. Socle et librairie : rien.
+
+## Niveaux de difficulté, partie 2/2 : missions et médaille de Découverte (#573)
+
+Deux missions courtes dans le jeu de données (parcours `marseille-1880`), au niveau Découverte seulement, **3 indices par étape**, tout
+au fond du port. Explorateur garde ses quatre missions.
+
+| Mission (`id`) | PNJ | Étapes |
+|---|---|---|
+| Le passeur de 1880 (`passeur-de-1880-decouverte`) | Marco | celles d'Explorateur : dialogue, puis traversée et quiz devant les jarres |
+| Les courses du restaurateur (`courses-decouverte`) | Honoré | collecte de la caisse de poissons de roche ; dialogue (où vend-on le poisson à l'abri du soleil ?) |
+
+- **Ajouter une mission : toujours à la fin de `missions`**, quel que soit son niveau. L'épreuve suit son rang : en insérer une avant
+  les autres changerait celle des parties en cours. `id` : 30 caractères au plus.
+- Une mission d'un niveau ne cite que des personnages et des lieux de ce niveau (Marco envoie chez Honoré, pas à la Consigne).
+- **Une médaille par niveau**, sur `monuments.decouverts` : « Premiers pas à Marseille » (`si: difficulte == 'decouverte'`) et
+  « Marseille 1880 » (`si: difficulte == 'explorateur'`). Le jeu envoie le niveau joué (`difficulte`), le serveur le borne aux
+  niveaux proposés. « Première mission » et « Mission sans indice » : à tous les niveaux. Tout découvrir en Explorateur puis jouer
+  Découverte n'ouvre aucune page nouvelle : pas d'événement, donc pas de « Premiers pas à Marseille ».
+- ⚠️ **Mise à jour d'un site déjà installé** : l'import ajoute la médaille et sa règle, mais ne réécrit jamais une règle existante
+  (#185) ; il la signale. Reporter à la main dans l'admin la condition `difficulte == 'explorateur'` sur la règle « Marseille
+  1880 », sinon Découverte donne aussi cette médaille.
+- La médaille citée dans le carnet (« Encore 2 monuments pour la médaille … ») est encore « Marseille 1880 » à tous les niveaux :
+  #574.
+- **Tests** : `tests/monuments.test.js` (une médaille par niveau, nombre de monuments de sa condition), `tests/missions.test.js` ;
+  `JeuWorldTripMarseilleMissionsTest` (les deux missions jouées contre le serveur, chaque niveau jouable seul) et
+  `JeuWorldTripGamificationTest` (médaille du niveau, Explorateur puis Découverte, mise à jour du manifeste). Manifeste
+  **0.50.0**. Socle et librairie : rien.

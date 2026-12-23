@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.48.0",
+  "version": "0.50.0",
   "editeur": "Navinum",
   "description": "Voyage éducatif en 3D : le joueur visite une à trois destinations (Marseille vers 1880 par défaut, un marché méditerranéen, un village côtier…), parle aux habitants, ramasse des objets, remplit son carnet de voyage (objets, missions, pages des monuments découverts) et accomplit les missions que lui confient les personnages (quiz, dialogues, objets à rapporter, jugés par le serveur), au clavier et à la souris ou au doigt. Destinations, personnages, objets et missions se règlent dans l'admin.",
   "source_type": "html5",
@@ -20,7 +20,7 @@
     },
     {
       "type": "monuments.decouverts",
-      "description": "Tous les monuments du voyage découverts (#493) : la dernière page de monument entre dans le carnet, envoyé une fois. Payload : { scene (identifiant de la scène), decouverts, total } (déclarés par le jeu, non contrôlés par le serveur)."
+      "description": "Tous les monuments du niveau joué découverts (#493, #573) : la dernière page de monument entre dans le carnet, envoyé une fois. Payload : { scene (identifiant de la scène), decouverts, total, difficulte (niveau joué) }. Scène et comptes sont déclarés par le jeu, non contrôlés ; le serveur borne difficulte aux niveaux proposés."
     }
   ],
   "gamification": {
@@ -51,8 +51,14 @@
           "si": "termine and indicesEquipe == 0"
         },
         {
+          "medaille": "Premiers pas à Marseille",
+          "evenement": "monuments.decouverts",
+          "si": "difficulte == 'decouverte'"
+        },
+        {
           "medaille": "Marseille 1880",
-          "evenement": "monuments.decouverts"
+          "evenement": "monuments.decouverts",
+          "si": "difficulte == 'explorateur'"
         }
       ],
       "scoreSession": [
@@ -73,9 +79,15 @@
         "unique": true
       },
       {
+        "libelle": "Premiers pas à Marseille",
+        "description": "Les monuments du niveau Découverte de Marseille vers 1880 dans le carnet.",
+        "condition": "Au niveau Découverte : découvrir les 4 monuments du fond du port.",
+        "unique": true
+      },
+      {
         "libelle": "Marseille 1880",
-        "description": "Tous les monuments du Vieux-Port de 1880 dans le carnet de voyage.",
-        "condition": "S'approcher de chaque monument de Marseille vers 1880 : sa page entre dans le carnet.",
+        "description": "Tous les monuments du Vieux-Port de 1880 dans le carnet.",
+        "condition": "Au niveau Explorateur : s'approcher des 8 monuments de Marseille vers 1880.",
         "unique": true
       }
     ]
@@ -112,6 +124,39 @@
             ]
           }
         ]
+      },
+      "difficultes": {
+        "niveaux": [
+          {
+            "id": "decouverte",
+            "nom": "Découverte",
+            "description": "Le fond du port et Noailles, 2 missions courtes, des indices en plus.",
+            "duree": "environ 20 min",
+            "details": [
+              "Carte : le fond du port, la Canebière, Noailles, la place aux Huiles par le ferry-boat",
+              "Missions : Le passeur de 1880, Les courses du restaurateur (2 étapes chacune, 3 indices)",
+              "Monuments : 4 pages du carnet",
+              "Médaille : Premiers pas à Marseille"
+            ]
+          },
+          {
+            "id": "explorateur",
+            "nom": "Explorateur",
+            "description": "Tout le Vieux-Port de 1880 : 3 quartiers, 4 missions, 8 monuments.",
+            "duree": "environ 1 h",
+            "details": [
+              "Carte : le fond du port et Noailles, puis le Panier et la rive sud, ouverts au fil des missions",
+              "Missions : Le passeur de 1880, Les courses du restaurateur, La patente de santé, Une adresse dans le Panier (2 à 5 étapes)",
+              "Monuments : 8 pages du carnet",
+              "Médaille : Marseille 1880"
+            ]
+          }
+        ],
+        "defaut": "decouverte",
+        "champs": {
+          "proposes": "niveauxProposes",
+          "defaut": "niveauParDefaut"
+        }
       },
       "ressources": {
         "images/bordeaux-carte.webp": {
@@ -434,6 +479,25 @@
                     },
                     "description": "Choisissez un emplacement de la scène de cette destination (les autres sont ignorés par le jeu)."
                   },
+                  "niveaux": {
+                    "title": "Niveaux de difficulté",
+                    "description": "Les niveaux où ce personnage est là. Rien de coché : tous les niveaux.",
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "decouverte",
+                        "explorateur"
+                      ],
+                      "options": {
+                        "enum_titles": [
+                          "Découverte",
+                          "Explorateur"
+                        ]
+                      }
+                    }
+                  },
                   "nom": {
                     "title": "Nom",
                     "type": "string",
@@ -616,6 +680,25 @@
                     },
                     "description": "Choisissez un emplacement de la scène de cette destination (les autres sont ignorés par le jeu)."
                   },
+                  "niveaux": {
+                    "title": "Niveaux de difficulté",
+                    "description": "Les niveaux où cet objet est à trouver. Rien de coché : tous les niveaux.",
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "decouverte",
+                        "explorateur"
+                      ],
+                      "options": {
+                        "enum_titles": [
+                          "Découverte",
+                          "Explorateur"
+                        ]
+                      }
+                    }
+                  },
                   "nom": {
                     "title": "Nom",
                     "type": "string",
@@ -670,9 +753,9 @@
             },
             "missions": {
               "title": "Missions",
-              "description": "4 au plus, confiées par les personnages de cette destination. Chacune est une partie jouée seul, jugée par le serveur.",
+              "description": "8 au plus, tous niveaux de difficulté compris, confiées par les personnages de cette destination. Chacune est une partie jouée seul, jugée par le serveur. Pour une version plus courte à un autre niveau : une autre mission, avec son propre identifiant.",
               "type": "array",
-              "maxItems": 4,
+              "maxItems": 8,
               "default": [],
               "items": {
                 "title": "Mission",
@@ -778,6 +861,25 @@
                       ]
                     },
                     "description": "L'emplacement d'un personnage de cette destination."
+                  },
+                  "niveaux": {
+                    "title": "Niveaux de difficulté",
+                    "description": "Les niveaux où cette mission est confiée. Rien de coché : tous les niveaux.",
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "decouverte",
+                        "explorateur"
+                      ],
+                      "options": {
+                        "enum_titles": [
+                          "Découverte",
+                          "Explorateur"
+                        ]
+                      }
+                    }
                   },
                   "titre": {
                     "title": "Titre",
@@ -1235,6 +1337,7 @@
               {
                 "emplacement": "marseille/embarcadere-hotel-de-ville",
                 "nom": "Marco",
+                "niveaux": [],
                 "metier": "patron du ferry-boat",
                 "apparence": "passeur",
                 "replique": "Approche, approche ! Mon ferry-boat est tout neuf : il traverse le port de l'hôtel de ville à la place aux Huiles.",
@@ -1250,6 +1353,7 @@
               {
                 "emplacement": "marseille/devant-facades",
                 "nom": "Honoré",
+                "niveaux": [],
                 "metier": "restaurateur",
                 "apparence": "restaurateur",
                 "replique": "Ah, un voyageur ! Ce soir, mon restaurant sert la meilleure bouillabaisse du port. Encore faut-il que je fasse mes courses…",
@@ -1265,6 +1369,7 @@
               {
                 "emplacement": "marseille/bas-canebiere",
                 "nom": "Baptistin",
+                "niveaux": [],
                 "metier": "cordier",
                 "apparence": "cordier",
                 "replique": "Je tresse le chanvre pour les cordages des navires, comme les cordiers d'ici depuis des siècles.",
@@ -1280,6 +1385,7 @@
               {
                 "emplacement": "marseille/halles-delacroix",
                 "nom": "Rosa",
+                "niveaux": [],
                 "metier": "poissonnière",
                 "apparence": "poissonniere",
                 "replique": "Rascasses, rougets, girelles ! Tout frais pêché de cette nuit ! Sous les halles, mes poissons restent à l'ombre.",
@@ -1295,6 +1401,7 @@
               {
                 "emplacement": "marseille/halle-des-capucins",
                 "nom": "Fanny",
+                "niveaux": [],
                 "metier": "marchande de légumes",
                 "apparence": "marchande1880",
                 "replique": "Fenouil, ail, tomates, herbes de Provence ! Tout vient des jardins autour de la ville.",
@@ -1310,6 +1417,9 @@
               {
                 "emplacement": "marseille/consigne-sanitaire",
                 "nom": "Monsieur Lazare",
+                "niveaux": [
+                  "explorateur"
+                ],
                 "metier": "officier de santé",
                 "apparence": "officier",
                 "replique": "Halte ! Ici, c'est la Consigne sanitaire. Aucun navire n'accoste à Marseille sans notre permission.",
@@ -1325,6 +1435,9 @@
               {
                 "emplacement": "marseille/montee-des-accoules",
                 "nom": "Titin",
+                "niveaux": [
+                  "explorateur"
+                ],
                 "metier": "portefaix",
                 "apparence": "portefaix",
                 "replique": "Je porte les sacs et les ballots du port jusqu'aux maisons du Panier. Tu vois, là-haut, la grande cathédrale en chantier ?",
@@ -1342,36 +1455,46 @@
               {
                 "emplacement": "marseille/place-aux-huiles",
                 "nom": "Les jarres de la place aux Huiles",
+                "niveaux": [],
                 "texte": "Sur cette place, on déchargeait et on vendait l'huile d'olive, d'où son nom. Depuis juin 1880, un ferry-boat y accoste, venu de l'hôtel de ville, en face : c'est une nouveauté, tout Marseille vient l'essayer !",
                 "forme": "jarre"
               },
               {
                 "emplacement": "marseille/etal-delacroix",
                 "nom": "Une caisse de poissons de roche",
+                "niveaux": [],
                 "texte": "Rascasses, rougets, girelles : de petits poissons pêchés près des rochers de la côte. Trop pleins d'arêtes pour être vendus cher, ils sont parfaits pour la soupe des pêcheurs, la bouillabaisse.",
                 "forme": "poissons"
               },
               {
                 "emplacement": "marseille/etal-des-capucins",
                 "nom": "Un panier de fenouil et d'ail",
+                "niveaux": [],
                 "texte": "Des légumes et des aromates des jardins des environs, vendus à la halle des Capucins. Cette halle couverte de Noailles a été bâtie en 1837 pour abriter les marchands de fruits et légumes.",
                 "forme": "panier"
               },
               {
                 "emplacement": "marseille/milieu-du-quai",
                 "nom": "Une cagette d'oranges",
+                "niveaux": [],
                 "texte": "Débarquées ce matin d'un voilier venu d'Espagne. Sur le quai, on décharge tout ce que les navires apportent : oranges, café, épices, sacs de blé… Depuis l'ouverture du canal de Suez en 1869, les vapeurs arrivent aussi d'Orient.",
                 "forme": "cagette"
               },
               {
                 "emplacement": "marseille/quai-de-la-consigne",
                 "nom": "Le registre de la Consigne",
+                "niveaux": [
+                  "explorateur"
+                ],
                 "texte": "Dans ce gros registre, les officiers de santé notent chaque navire qui arrive : son nom, d'où il vient, ses escales et la décision prise. Libre pratique : il peut décharger. Quarantaine : il reste isolé jusqu'à ce qu'on soit sûr que personne n'est malade.",
                 "forme": "registre"
               },
               {
                 "emplacement": "marseille/rue-des-muettes",
                 "nom": "Un rouleau de cordage",
+                "niveaux": [
+                  "explorateur"
+                ],
                 "texte": "Un cordage de chanvre, tressé par les cordiers de la ville. Le chanvre (« canebe » en provençal) poussait autrefois là où passe aujourd'hui la Canebière.",
                 "forme": "cordage"
               }

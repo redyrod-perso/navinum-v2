@@ -297,7 +297,8 @@ export function pagesMonuments(monuments, voirSurLaCarte, fermer) {
         compteur.textContent = `${rang + 1}/${pages.length}`;
         // replaceChildren() écrirait « null » pour un enfant absent (#543) : on ne garde que les nœuds présents
         page.replaceChildren(...[
-            el('p', { class: 'wt-monument__lieu nv-petit' }, `${m.lieuNom} · ${p.decouvert ? 'découvert' : 'à découvrir'}`),
+            el('p', { class: 'wt-monument__lieu nv-petit' }, p.decouvert && m.depuis
+                ? `Vu depuis ${m.depuis}` : `${m.lieuNom} · ${p.decouvert ? 'découvert' : 'à découvrir'}`),
             el('h3', { class: 'wt-monument__nom' }, m.nom),
             ...(p.decouvert
                 ? [

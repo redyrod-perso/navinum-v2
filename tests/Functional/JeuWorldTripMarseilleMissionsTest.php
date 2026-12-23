@@ -14,8 +14,8 @@ use Symfony\Component\Mercure\MockHub;
 use Symfony\Component\Yaml\Yaml;
 
 /**
- * WorldTrip, Marseille vers 1880 (#493) : les quatre missions du premier voyage (jeu de données `data/jeux/worldtrip`,
- * parcours `marseille-1880`), faites des étapes existantes (quiz, dialogue, collecte) et jugées par l'épreuve du
+ * WorldTrip, Marseille vers 1880 (#493) : les missions du premier voyage (jeu de données `data/jeux/worldtrip`,
+ * parcours `marseille-1880`), quatre au niveau Explorateur et deux plus courtes en Découverte (#573), faites des étapes existantes (quiz, dialogue, collecte) et jugées par l'épreuve du
  * serveur, comme les missions du marché (JeuWorldTripMissionsTest) : rien de nouveau dans le socle. Un scénario par
  * mission, joué comme le jeu (`src/partie.js`) : une erreur, puis la bonne réponse à chaque étape, l'explication
  * révélée après la réussite seulement, la partie finie à la dernière étape. Le voyage est aussi vérifié contre la scène
@@ -134,6 +134,57 @@ class JeuWorldTripMarseilleMissionsTest extends WebTestCase
         ]);
     }
 
+    public function testDecouverteLePasseurDe1880(): void
+    {
+        $this->jouer(4, 'passeur-de-1880-decouverte', [
+            ['3', '2', 'tour du port à pied'],
+            ['3', '2', 'juin 1880'],
+        ]);
+    }
+
+    public function testDecouverteLesCoursesDuRestaurateurEnDeuxEtapes(): void
+    {
+        $this->jouer(5, 'courses-decouverte', [
+            ['marseille/etal-des-capucins', 'marseille/etal-delacroix', 'soupe des pêcheurs'],
+            ['1', '2', 'marché couvert du poisson'],
+        ]);
+    }
+
+    /** #573 : chaque niveau est jouable seul (rien d'une mission n'est réservé à l'autre) et Explorateur garde ses missions. */
+    public function testChaqueNiveauADesMissionsFaitesDeSesPersonnagesEtDeSesObjets(): void
+    {
+        [$destination] = $this->voyage['destinations'];
+        $duNiveau = static fn (string $champ, string $niveau): array => array_values(array_filter($destination[$champ],
+            static fn (array $e): bool => \in_array($e['niveaux'], [[], [$niveau]], true)));
+        $missions = [
+            'decouverte' => ['passeur-de-1880-decouverte', 'courses-decouverte'],
+            'explorateur' => ['passeur-de-1880', 'courses-du-restaurateur', 'patente-de-sante', 'adresse-dans-le-panier'],
+        ];
+        foreach ($missions as $niveau => $ids) {
+            $this->assertSame($ids, array_column($duNiveau('missions', $niveau), 'id'), $niveau);
+            $pnj = array_column($duNiveau('pnj', $niveau), 'emplacement');
+            $objets = array_column($duNiveau('objets', $niveau), 'emplacement');
+            $this->assertSame('decouverte' === $niveau ? [5, 4] : [7, 6], [\count($pnj), \count($objets)], $niveau);
+            foreach ($duNiveau('missions', $niveau) as $mission) {
+                $this->assertContains($mission['pnj'], $pnj, $mission['id']);
+                foreach ($mission['etapes'] as $k => $etape) {
+                    $ici = $mission['id'].', étape '.($k + 1);
+                    $this->assertContains($etape['emplacement'] ?? $mission['pnj'], [...$pnj, ...$objets], $ici);
+                    if ('collecte' === $etape['type']) {
+                        $this->assertSame([], array_diff($etape['solution'], $objets), $ici);
+                    }
+                    if ('decouverte' === $niveau) {
+                        $this->assertCount(3, $etape['indices'], "$ici : 3 indices");
+                    }
+                }
+                // Les personnages absents du niveau ne sont pas cités : le joueur les chercherait en vain
+                if ('decouverte' === $niveau) {
+                    $this->assertDoesNotMatchRegularExpression('/Consigne|officier|Lazare|Titin|Panier/', (string) json_encode($mission, \JSON_UNESCAPED_UNICODE));
+                }
+            }
+        }
+    }
+
     public function testLeVoyageCorrespondALaSceneEtOuvreLesQuartiersMissionApresMission(): void
     {
         $racine = static::getContainer()->getParameter('kernel.project_dir');
@@ -160,7 +211,8 @@ class JeuWorldTripMarseilleMissionsTest extends WebTestCase
         $this->assertSame(['passeur', 'restaurateur', 'cordier', 'poissonniere', 'marchande1880', 'officier', 'portefaix'], array_column($destination['pnj'], 'apparence'));
 
         $missions = $destination['missions'];
-        $this->assertSame(['passeur-de-1880', 'courses-du-restaurateur', 'patente-de-sante', 'adresse-dans-le-panier'], array_column($missions, 'id'));
+        $this->assertSame(['passeur-de-1880', 'courses-du-restaurateur', 'patente-de-sante', 'adresse-dans-le-panier', 'passeur-de-1880-decouverte', 'courses-decouverte'],
+            array_column($missions, 'id'), 'l\'épreuve suit le rang : une nouvelle mission s\'ajoute à la fin');
         foreach ($missions as $mission) {
             $this->assertContains($mission['pnj'], $pnj, $mission['id'].' : confiée par un PNJ du voyage');
             foreach ($mission['etapes'] as $k => $etape) {
@@ -191,7 +243,7 @@ class JeuWorldTripMarseilleMissionsTest extends WebTestCase
     {
         $publique = $this->jeu->configurationPublique($this->voyage);
         $publie = (string) json_encode($publique, \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES);
-        $this->assertCount(4, $publique['destinations'][0]['missions']);
+        $this->assertCount(6, $publique['destinations'][0]['missions']);
         foreach ($publique['destinations'][0]['missions'] as $mission) {
             foreach ($mission['etapes'] as $etape) {
                 foreach (['solution', 'indices', 'explication'] as $champ) {
@@ -218,7 +270,7 @@ class JeuWorldTripMarseilleMissionsTest extends WebTestCase
     public function testLeJeuDeDonneesEstValide(): void
     {
         $rapport = static::getContainer()->get(JeuxDeDonnees::class)->charger('worldtrip', simuler: true);
-        // Chargement simulé sans erreur : la configuration est validée par le schéma du manifeste (4 missions au plus)
+        // Chargement simulé sans erreur : la configuration est validée par le schéma du manifeste (8 missions au plus)
         $this->assertContains('parcours:marseille-1880', [...$rapport['crees'], ...$rapport['misAJour']]);
     }
 }

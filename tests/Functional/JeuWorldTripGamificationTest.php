@@ -5,6 +5,7 @@ namespace App\Tests\Functional;
 use App\Entity\Interactif;
 use App\Entity\LaunchToken;
 use App\Entity\ParcoursInteractif;
+use App\Service\ManifestImporter;
 use App\Tests\Traits\DatabaseTestTrait;
 use App\Tests\Traits\JoueursTrait;
 use Doctrine\ORM\EntityManagerInterface;
@@ -18,7 +19,8 @@ use Symfony\Component\Clock\MockClock;
  * solo ; le serveur reprend le résultat de la partie (`scoreSession`) : étapes (`total`), indices, `termine`.
  * XP : max(10, étapes × 15 − indices × 5), plus 20 sans indice ; médailles « Première mission » et « Mission sans
  * indice » (uniques). Carnet des monuments (#493) : `monuments.decouverts` quand la dernière page de monuments entre
- * dans le carnet, médaille « Marseille 1880 » (unique) par une règle du manifeste, aucun XP.
+ * dans le carnet, une médaille unique par niveau de difficulté (#573 : « Premiers pas à Marseille » en Découverte,
+ * « Marseille 1880 » en Explorateur) par les règles du manifeste, aucun XP.
  */
 class JeuWorldTripGamificationTest extends WebTestCase
 {
@@ -77,11 +79,11 @@ class JeuWorldTripGamificationTest extends WebTestCase
         return json_decode((string) $this->client->getResponse()->getContent(), true) ?? [];
     }
 
-    private function commencer(string $voyage, string $mission): string
+    private function commencer(string $voyage, string $mission, int $rang = 0): string
     {
         $groupe = "Mission {$this->s} $mission";
         $this->appel($voyage, $groupe, 'create', ['sessionId' => $groupe]);
-        $this->appel($voyage, $groupe, 'start', ['variante' => $mission, 'epreuve' => '/destinations/0/missions/0/etapes']);
+        $this->appel($voyage, $groupe, 'start', ['variante' => $mission, 'epreuve' => "/destinations/0/missions/$rang/etapes"]);
         $this->assertResponseIsSuccessful();
 
         return $groupe;
@@ -175,27 +177,86 @@ class JeuWorldTripGamificationTest extends WebTestCase
     }
 
     /** Ce que le jeu envoie quand la dernière page de monuments entre dans le carnet (`signalerMonuments()`). */
-    private function monuments(string $scene, int $decouverts, int $total): array
+    private function monuments(int $decouverts, int $total, ?string $niveau): array
     {
         $this->client->jsonRequest('POST', "/api/launch/{$this->lancements['marseille']}/events", ['type' => 'monuments.decouverts', 'payload' => [
-            'scene' => $scene, 'decouverts' => $decouverts, 'total' => $total,
-        ]], $this->enTetesJoueur($this->client, 'Lea'));
+            'scene' => 'marseille', 'decouverts' => $decouverts, 'total' => $total,
+        ] + (null === $niveau ? [] : ['difficulte' => $niveau])], $this->enTetesJoueur($this->client, 'Lea'));
         $this->assertResponseIsSuccessful();
 
         return json_decode((string) $this->client->getResponse()->getContent(), true)['gamification'];
     }
 
     /**
-     * Médaille « Marseille 1880 » : règle fixe sur `monuments.decouverts` (#477 : les données déclarées par le jeu ne
-     * sont pas lues ; c'est le jeu qui n'envoie l'événement qu'au compte complet). Une seule fois par visiteur.
+     * Une médaille par niveau (#573) : les règles sur `monuments.decouverts` ne lisent que le niveau, borné par le serveur
+     * (#477 : les autres données déclarées ne sont pas lues ; le jeu n'envoie l'événement qu'au compte complet). Une seule
+     * fois par visiteur.
      */
-    public function testLEvenementDesMonumentsDonneLaMedailleUneFois(): void
+    public function testLesMonumentsDonnentLaMedailleDuNiveauJoueUneSeuleFois(): void
     {
-        $gains = $this->monuments('marseille', 8, 8);
-        $this->assertSame(['Marseille 1880'], self::medailles($gains));
+        $gains = $this->monuments(4, 4, 'decouverte');
+        $this->assertSame(['Premiers pas à Marseille'], self::medailles($gains));
         $this->assertSame([], $gains['xp'], 'une médaille, pas d’XP');
-        // Unique : une seule fois par visiteur
-        $this->assertSame([], $this->monuments('marseille', 8, 8)['medailles']);
+        $this->assertSame([], $this->monuments(4, 4, 'decouverte')['medailles'], 'unique');
+
+        // Puis tout le Vieux-Port en Explorateur
+        $this->assertSame(['Marseille 1880'], self::medailles($this->monuments(8, 8, 'explorateur')));
+        $this->assertSame([], $this->monuments(8, 8, 'explorateur')['medailles'], 'unique');
+    }
+
+    public function testNiveauAbsentOuInconnuCeluiParDefaut(): void
+    {
+        $this->assertSame(['Premiers pas à Marseille'], self::medailles($this->monuments(8, 8, 'expert')));
+        $this->assertSame([], $this->monuments(8, 8, null)['medailles'], 'même niveau, médaille déjà gagnée');
+    }
+
+    /**
+     * Tout découvert en Explorateur, puis Découverte (#573) : aucune page nouvelle, le jeu n'envoie donc pas de second
+     * `monuments.decouverts` (interactifs/worldtrip/tests/niveaux.test.js). Rien d'autre ne donne « Premiers pas à
+     * Marseille » ; les missions de Découverte, elles, rapportent comme les autres.
+     */
+    public function testToutDecouvertEnExplorateurPuisDecouverteSansPremiersPas(): void
+    {
+        $this->assertSame(['Marseille 1880'], self::medailles($this->monuments(8, 8, 'explorateur')));
+
+        $passeur = $this->commencer('marseille', 'passeur-de-1880-decouverte', 4);
+        $this->assertTrue($this->repondre('marseille', $passeur, 0, '2'));
+        $this->assertTrue($this->repondre('marseille', $passeur, 1, '2'));
+        $gains = $this->fin('marseille', $passeur);
+        $this->assertSame([30, 20], self::points($gains), '2 étapes, sans indice');
+        $this->assertSame(['Première mission', 'Mission sans indice'], self::medailles($gains));
+
+        // Trois indices par étape : le plancher de 10 XP n'est jamais percé
+        $courses = $this->commencer('marseille', 'courses-decouverte', 5);
+        foreach (['marseille/etal-delacroix', '2'] as $etape => $reponse) {
+            for ($i = 0; $i < 3; ++$i) {
+                $this->appel('marseille', $courses, 'indice', ['element' => $etape]);
+                $this->assertResponseIsSuccessful();
+            }
+            $this->assertTrue($this->repondre('marseille', $courses, $etape, $reponse));
+        }
+        $gains = $this->fin('marseille', $courses);
+        $this->assertSame([10], self::points($gains), 'max(10, 2 × 15 − 6 × 5)');
+        $this->assertSame([], self::medailles($gains));
+    }
+
+    /** Nouvelle version sur un site déjà installé : médaille et règle ajoutées, l'ancienne règle gardée et signalée (#185, #573). */
+    public function testMiseAJourDuManifesteAjouteLaMedailleEtSignaleLaRegleAReporter(): void
+    {
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $jeu = $em->find(Interactif::class, self::ID);
+        $regles = $jeu->getGamification();
+        $ancienne = ['medaille' => 'Marseille 1880', 'evenement' => 'monuments.decouverts'];
+        $regles['medailles'] = [...array_filter($regles['medailles'], static fn (array $r): bool => 'monuments.decouverts' !== $r['evenement']), $ancienne];
+        $jeu->setGamification($regles)->setVersion('0.49.0');
+        $em->flush();
+
+        $manifeste = (string) file_get_contents(static::getContainer()->getParameter('kernel.project_dir').'/public/interactifs/'.self::ID.'/navinum.json');
+        [$jeu, , $rapport] = static::getContainer()->get(ManifestImporter::class)->import($manifeste);
+        $apres = array_column($jeu->getGamification()['medailles'], null, 'medaille');
+        $this->assertSame("difficulte == 'decouverte'", $apres['Premiers pas à Marseille']['si']);
+        $this->assertEmpty($apres['Marseille 1880']['si'] ?? null, 'réglage de l’admin jamais réécrit');
+        $this->assertStringContainsString('Marseille 1880', implode("\n", $rapport['reglesNonAppliquees']));
     }
 
     public function testUneMissionPasFinieNeRapporteRien(): void

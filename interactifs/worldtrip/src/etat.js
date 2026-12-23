@@ -36,8 +36,8 @@ export const etatLocal = {
     /** `?scene=<id>` (essais, #387) : ouvre cette scène du catalogue (src/scenes/) au lieu du marché. */
     scene: parametres.get('scene'),
     /**
-     * `?niveau=<id>` (essais, #555) : niveau de difficulté des données de la scène (arrêts desservis par une ligne,
-     * src/logique/ligne.js) ; null : tout. Le choix du niveau par le joueur le remplacera (#574).
+     * `?niveau=<id>` (essais, #555, #573) : niveau de difficulté du voyage (src/logique/niveaux.js) ; absent ou inconnu :
+     * le plus complet. Le choix du niveau par le joueur le remplacera (#574).
      */
     niveau: parametres.get('niveau'),
     /**

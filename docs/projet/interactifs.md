@@ -1492,6 +1492,15 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   (`configSchema`) : Marseille vers 1880, ses PNJ et ses objets, sans les missions (secrètes) ; jeu de données :
   Marseille premier parcours, le marché et le village restent. Textes provisoires, à relire par le musée. Tests :
   `tests/monuments.test.js`, `JeuWorldTripGamificationTest`. Manifeste 0.22.0. **Socle : rien.**
+- **Niveaux de difficulté** (#573, partie 1/2) : Découverte (par défaut : fond du port, 4 monuments) et Explorateur (le voyage
+  d'avant). `niveaux` sur les éléments du plan et de la configuration, monuments « vus de loin » (`vue`),
+  `src/logique/niveaux.js` ; 8 missions par destination. En attendant l'écran de choix (#574), le jeu joue Explorateur.
+  Détail : `interactifs/worldtrip/README.md`, « Niveaux de difficulté ». Manifeste 0.49.0. **Socle : rien.**
+- **Niveaux de difficulté** (#573, partie 2/2) : deux missions courtes en Découverte (`passeur-de-1880-decouverte`,
+  `courses-decouverte`, 3 indices par étape) dans le jeu de données, et une médaille de monuments par niveau : « Premiers pas à
+  Marseille » (Découverte), « Marseille 1880 » (Explorateur). `monuments.decouverts` porte le niveau joué (`difficulte`, borné par
+  le serveur). ⚠️ Sur un site déjà installé, reporter à la main dans l'admin la condition `difficulte == 'explorateur'` de la règle
+  « Marseille 1880 » : l'import la signale sans la réécrire. Manifeste 0.50.0. **Socle : rien.**
 - **Lot 7, partie 8/8 (#494) : vie de la ville**. Section `vie` du plan de la scène (`trajets` des passants, `vapeurs`,
   cercles des `mouettes`), logique dans `src/logique/vie.js` (testée), affichage dans `src/scene/vie.js`. Marseille :
   passants en costumes de 1880 sur cinq trajets (quais, Canebière ; instances d'une silhouette animée par costume),

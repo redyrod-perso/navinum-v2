@@ -1104,12 +1104,19 @@ const surEntrer = () => partie.figerDifficulte();                // hôte : le n
   envoyer. Pour les autres, mettre `difficulte` dans le payload (et `groupe` à plusieurs) ; absent ou non proposé, le
   niveau par défaut compte.
 - **Médailles par niveau** : règle `"si": "termine and difficulte == 'balade'"`, et une `condition` qui nomme le niveau
-  (« Au niveau Balade, … »), affichée au joueur. Détail : « Récompenses par niveau », plus bas.
+  (« Au niveau Balade, … »), affichée au joueur. Détail : « Récompenses par niveau », plus bas. Ajouter un `si` à une règle
+  déjà livrée ne change rien sur un site installé : l'import la signale, à reporter à la main dans l'admin.
 - **Dernier niveau joué** gardé dans `api.memoire` : vérifier `api.difficultes.valide(id)` avant de le proposer, le
   musée a pu le retirer.
 - **Réglages incohérents** (défaut non proposé, niveau retiré du manifeste) : mêmes règles que le serveur, le jeu
   reçoit toujours un `defaut` utilisable ; un avertissement s'affiche dans la console. Les niveaux sont ceux de la
   configuration **chargée** : un réglage changé dans l'admin pendant le jeu compte au prochain chargement de la page.
+- **Contenu par niveau** : marquer chaque élément (`niveaux: ['balade']`, absent : tous) là où il est déclaré, et filtrer en un
+  seul endroit, par une fonction pure et testée. Dans le `configSchema`, une liste à `uniqueItems` et `enum` devient des
+  cases à cocher ; un test vérifie que l'`enum` reprend les `id` des niveaux. L'admin masque un champ facultatif absent d'un
+  élément enregistré : écrire la liste vide dans les valeurs par défaut et les jeux de données. Pièges : garder le **rang** d'un élément dans la
+  configuration (pointeur d'une épreuve), et relire la mémoire du joueur avec le contenu de **tous** les niveaux. Exemple :
+  WorldTrip (#573), `src/logique/niveaux.js`.
 - **Mode autonome** (sans `?nv=`) : tous les niveaux du manifeste, sauf réglage de l'interactif dans l'admin (le
   serveur l'applique aussi).
 
