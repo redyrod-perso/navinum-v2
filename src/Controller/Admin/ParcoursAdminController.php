@@ -216,13 +216,14 @@ final class ParcoursAdminController extends AbstractCrudController
             }
         }
 
-        $affichee = ConfigSchema::merge($base, $pi->getConfig() ?? []);
+        [$affichee, $anciens] = $this->sansAnciensReglages($isSchema ? $schema : null, ConfigSchema::merge($base, $pi->getConfig() ?? []));
 
         return $this->render('admin/parcours/config.html.twig', [
             'placement' => $pi,
             'titre_repli' => Portail::titreDepuis(null, $pi->getEffectiveConfig(), $schema ?? [], $pi->getInteractif()->getLibelle()), // titre vide
             'config' => $submitted ?? json_encode((object) $affichee, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES),
             'errors' => $errors,
+            'anciens' => null === $submitted ? $anciens : [],
             'export' => $this->generateUrl('admin_parcours_config_export', ['id' => $id, 'placement' => $placement]),
             'export_secrets' => $this->isFullAdmin(),
             ...$this->vueOnglets($request, $isSchema ? $schema : null, $pi->getInteractif(), $base, $parOnglet, $affichee),

@@ -3,6 +3,7 @@
 namespace App\Controller\Admin;
 
 use App\Entity\Interactif;
+use App\Service\ConfigSchema;
 use App\Service\FormulaireConfiguration;
 use App\Service\OngletsConfiguration;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -32,7 +33,7 @@ trait OngletsConfigurationTrait
     private function vueOnglets(Request $request, ?array $schema, Interactif $interactif, array $base, array $parOnglet, array $config = []): array
     {
         if (null === $schema) {
-            return ['schema' => null, 'onglets' => [], 'onglet' => null, 'base' => null, 'erreurs_onglets' => [], 'index' => [], 'secrets' => false, 'images' => null, 'editeur' => null];
+            return ['schema' => null, 'onglets' => [], 'onglet' => null, 'base' => null, 'erreurs_onglets' => [], 'index' => [], 'secrets' => false, 'images' => null, 'editeur' => null, 'libre' => true];
         }
         // Schéma du formulaire : réglages communs ajoutés, images livrées (#183) et médiathèque (#148), indications
         // d'affichage `x-navinum.ui` des champs (#465)
@@ -56,7 +57,25 @@ trait OngletsConfigurationTrait
             'secrets' => FormulaireConfiguration::aDesSecrets($complet),
             'images' => $this->medias->adresseDossier($interactif), // aperçu des images livrées
             'editeur' => $editeur,
+            'libre' => ConfigSchema::champsLibres(OngletsConfiguration::schemaDesChamps($schema)), // champs hors schéma acceptés (#567)
         ];
+    }
+
+    /**
+     * La configuration enregistrée, telle que l'éditeur la montre (#567) : sans les champs que le schéma ne connaît
+     * pas (le plus souvent retirés du manifeste depuis), et leurs noms pour prévenir. L'enregistrement suivant les
+     * supprime ; les garder ferait refuser chaque enregistrement jusqu'à ce que le musée corrige le JSON à la main.
+     *
+     * @return array{0: array, 1: list<string>}
+     */
+    private function sansAnciensReglages(?array $schema, array $config): array
+    {
+        if (null === $schema) {
+            return [$config, []];
+        }
+        $connus = OngletsConfiguration::schemaDesChamps($schema);
+
+        return [ConfigSchema::sansChampsInconnus($connus, $config), array_column(ConfigSchema::champsInconnusLisibles($connus, $config), 'libelle')];
     }
 
     /**

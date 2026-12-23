@@ -1152,7 +1152,7 @@ page du parcours y mène aussi). Le socle ne connaît aucun jeu : seule la décl
     complet (réglages communs compris), `medias` (valeur → adresse absolue de chaque image proposée, pour l'afficher)
     et les erreurs du serveur au dernier enregistrement.
   - `proposer(config)` : la **configuration complète** (une clé absente reprend sa valeur par défaut, une clé inconnue
-    du schéma est gardée telle quelle) ; l'admin la reporte dans ses onglets et rend les erreurs du schéma. **Rien
+    du schéma est signalée, puis refusée à l'enregistrement, sauf si le schéma la laisse libre) ; l'admin la reporte dans ses onglets et rend les erreurs du schéma. **Rien
     n'est enregistré** : l'utilisateur relit les onglets puis « Enregistrer », et le **serveur valide toujours** le
     tout, comme pour le formulaire. L'éditeur ne contourne rien.
   - `choisirMedia()` : la médiathèque de l'admin (images livrées avec le jeu, puis celles de la médiathèque) dans une
@@ -1269,9 +1269,13 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
 - **Ce que Navinum valide** (`App\Service\ConfigSchema`, à l'enregistrement dans l'admin, aux jeux de données et aux
   règles de gamification) : **tout JSON Schema draft-07** (#19 ; draft-04 à 07 selon `$schema`) : `type`,
   `properties`, `required`, `items`, `enum`, `const`, bornes, longueurs, `pattern`, `oneOf`/`anyOf`/`allOf`/`not`,
-  `additionalProperties` (à `false`, une clé inconnue est refusée), `uniqueItems`, `multipleOf`, `$ref` vers
-  `#/definitions/…`, plus les images de la médiathèque (`"format": "navinum-media"`). Erreurs en français, champ nommé
-  par son `title`. **Refusé à l'import** : une `$ref` externe ou introuvable, une version de JSON Schema autre que 4 à 7.
+  `additionalProperties`, `uniqueItems`, `multipleOf`, `$ref` vers `#/definitions/…`, plus les images de la médiathèque
+  (`"format": "navinum-media"`). Erreurs en français, champ nommé par son `title`. **Refusé à l'import** : une `$ref`
+  externe ou introuvable, une version de JSON Schema autre que 4 à 7.
+  **Champ non déclaré** (#567) : refusé dans l'admin et les jeux de données, même sans `additionalProperties: false` ;
+  pour accepter des clés libres dans un objet, déclarer `additionalProperties` (`true` ou un schéma). Un champ que vous
+  retirez du manifeste disparaît de la configuration du musée à son prochain enregistrement (l'admin prévient) ;
+  d'ici là, le jeu peut encore le recevoir.
   **Non vérifiés** : `format` (`textarea`, `color`… sont des indications pour le formulaire) et les mots-clés inconnus
   (ignorés, comme `x-navinum` pour la validation). Le jeu reçoit donc une configuration conforme à son schéma ; il
   relit quand même prudemment ce que le schéma laisse libre.
