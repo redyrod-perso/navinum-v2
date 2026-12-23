@@ -128,6 +128,26 @@ final class ConfigurationPartie
         return Vocaux::reglages($configuration['schema'] ?? null, $configuration['config'] ?? []);
     }
 
+    /**
+     * Niveaux de difficulté (#570, `x-navinum.difficultes`) pour cette source : identifiants des niveaux proposés par sa
+     * configuration (celle du placement pour un lancement) et niveau par défaut ; null si l'interactif n'en déclare pas.
+     *
+     * @return array{proposes: non-empty-list<string>, defaut: string}|null
+     */
+    public function difficultes(?array $source): ?array
+    {
+        $configuration = $this->resoudre(['source' => $source]);
+        $declaration = Difficultes::declaration($configuration['schema'] ?? null);
+        if (null === $declaration) {
+            return null;
+        }
+
+        return [
+            'proposes' => Difficultes::proposes($configuration['config'], $declaration),
+            'defaut' => Difficultes::defaut($configuration['config'], $declaration),
+        ];
+    }
+
     /** `configSchema` de l'interactif de cette source (lancement ou interactif), ou null. */
     private function schema(?array $source): ?array
     {

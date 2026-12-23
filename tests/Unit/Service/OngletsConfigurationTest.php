@@ -54,6 +54,43 @@ class OngletsConfigurationTest extends TestCase
         $this->assertArrayNotHasKey('vocal', OngletsConfiguration::reglagesCommuns(['type' => 'object', 'x-navinum' => ['vocal' => false]]));
     }
 
+    /** #570 : niveaux proposés et niveau par défaut, seulement si le jeu déclare `x-navinum.difficultes`. */
+    public function testReglagesDesNiveauxDeDifficulte(): void
+    {
+        $schema = ['type' => 'object', 'x-navinum' => ['difficultes' => [
+            'niveaux' => [['id' => 'a', 'nom' => 'Balade'], ['id' => 'b', 'nom' => 'Enquête'], ['id' => 'c', 'nom' => 'Défi']],
+            'defaut' => 'b',
+        ]], 'properties' => ['difficultes' => ['title' => 'Difficultés du jeu', 'type' => 'array']]];
+        $communs = OngletsConfiguration::reglagesCommuns($schema);
+        $this->assertSame(['niveauxProposes', 'niveauParDefaut', 'modeBorne', 'bandeau'], array_keys($communs));
+        $this->assertSame(['a', 'b', 'c'], $communs['niveauxProposes']['default'], 'tous proposés par défaut');
+        $this->assertSame(['Balade', 'Enquête', 'Défi'], $communs['niveauxProposes']['items']['options']['enum_titles'], 'libellés : les noms');
+        $this->assertSame('b', $communs['niveauParDefaut']['default']);
+        $this->assertSame(['Balade', 'Enquête', 'Défi'], $communs['niveauParDefaut']['options']['enum_titles']);
+        $this->assertSame(['difficultes'], OngletsConfiguration::onglets($schema)[1]['champs'], 'champ « difficultes » du jeu : le sien');
+
+        // Bornes du schéma, puis défaut parmi les niveaux proposés (valeurs reprises comprises)
+        $base = OngletsConfiguration::base($schema, []);
+        $hors = '« Niveau par défaut » : choisissez un des niveaux proposés.';
+        foreach ([
+            [['niveauxProposes' => ['a', 'c'], 'niveauParDefaut' => 'c'], $base, []],
+            [['niveauxProposes' => ['a', 'c'], 'niveauParDefaut' => 'b'], $base, [$hors]],
+            [['niveauxProposes' => ['a', 'c']], $base, [$hors]],
+            [['niveauParDefaut' => 'b'], ['niveauxProposes' => ['a']] + $base, [$hors]],
+            [['niveauxProposes' => []], $base, ['« Niveaux de difficulté proposés » : au moins 1 élément(s).']],
+            [['niveauxProposes' => ['b', 'b']], $base, ['« Niveaux de difficulté proposés » : les éléments doivent être tous différents.']],
+            [['niveauParDefaut' => 'z'], $base, ['« Niveau par défaut » : valeur non autorisée.']],
+        ] as [$config, $reprises, $attendues]) {
+            $this->assertSame([] === $attendues ? [] : ['general' => $attendues], OngletsConfiguration::erreursParOnglet($schema, $config, $reprises), (string) json_encode($config));
+        }
+
+        // Champs renommés par la déclaration ; sans déclaration, aucun réglage
+        $schema['x-navinum']['difficultes']['champs'] = ['proposes' => 'choix', 'defaut' => 'conseil'];
+        $this->assertSame(['choix', 'conseil', 'modeBorne', 'bandeau'], array_keys(OngletsConfiguration::reglagesCommuns($schema)));
+        unset($schema['x-navinum']['difficultes']);
+        $this->assertSame(['modeBorne', 'bandeau'], array_keys(OngletsConfiguration::reglagesCommuns($schema)));
+    }
+
     public function testOngletsDeclaresOuUnSeulOngletJeu(): void
     {
         $this->assertSame([

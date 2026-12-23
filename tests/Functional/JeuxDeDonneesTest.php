@@ -303,6 +303,50 @@ class JeuxDeDonneesTest extends KernelTestCase
         }
     }
 
+    /**
+     * #570 : les réglages communs de Navinum (onglet Général) se règlent aussi dans un jeu de données, que l'interactif
+     * les déclare ou non, avec les contrôles de l'admin : le niveau par défaut est un des niveaux proposés.
+     */
+    public function testReglagesCommunsEtNiveauParDefautControles(): void
+    {
+        $racine = static::getContainer()->getParameter('kernel.project_dir');
+        $nom = 'tmp-'.bin2hex(random_bytes(3));
+        $this->jeuTemporaire = $racine.'/data/jeux/'.$nom;
+        mkdir($this->jeuTemporaire);
+        $manifeste = "public/$nom.json";
+        $charger = function (string $configuration, string $config) use ($nom, $manifeste): ?string {
+            file_put_contents($this->jeuTemporaire.'/jeu.yaml', <<<YAML
+                interactif:
+                  i: { manifeste: $manifeste, configuration: $configuration }
+                parcours:
+                  p: { libelle: Parcours $nom, interactifs: [{ interactif: '@interactif:i', config: $config }] }
+                YAML);
+            try {
+                $this->jeux->charger($nom, simuler: true);
+
+                return null;
+            } catch (JeuInvalide $e) {
+                return $e->getMessage();
+            }
+        };
+        try {
+            file_put_contents($racine.'/'.$manifeste, json_encode(['libelle' => 'Interactif '.$nom, 'configSchema' => [
+                'type' => 'object',
+                'x-navinum' => ['difficultes' => ['niveaux' => [['id' => 'a', 'nom' => 'A'], ['id' => 'b', 'nom' => 'B']]]],
+                'properties' => ['n' => ['title' => 'N', 'type' => 'integer', 'default' => 1]],
+            ]]));
+            $refus = '« Niveau par défaut » : choisissez un des niveaux proposés.';
+            $this->assertNull($charger('{ n: 2 }', '{ modeBorne: true, niveauxProposes: [b], niveauParDefaut: b }'));
+            $this->assertStringContainsString($refus, (string) $charger('{ n: 2 }', '{ niveauxProposes: [a], niveauParDefaut: b }'), 'placement');
+            $this->assertStringContainsString($refus, (string) $charger('{ niveauxProposes: [b] }', '{ n: 2 }'), 'configuration de l\'interactif');
+            $this->assertStringContainsString($refus, (string) $charger('{ niveauxProposes: [b], niveauParDefaut: b }', '{ niveauParDefaut: a }'), 'niveaux repris de l\'interactif');
+            $this->assertStringContainsString('niveauxProposes[0]', (string) $charger('{ n: 2 }', '{ niveauxProposes: [z] }'), 'niveau inconnu');
+            $this->assertStringContainsString('champ inconnu du schéma', (string) $charger('{ n: 2 }', '{ niveauxPropose: [a] }'), 'faute de frappe');
+        } finally {
+            unlink($racine.'/'.$manifeste);
+        }
+    }
+
     /** #226 : un jeu.yaml mal formé donne un message lisible (fichier, ligne), pas une trace brute. */
     public function testJeuYamlMalForme(): void
     {

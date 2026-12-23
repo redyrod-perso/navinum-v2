@@ -195,7 +195,9 @@ Indications pour l'admin (#410) : `x-navinum.ui.onglets` (`[{ id, titre, champs 
 range les champs de premier niveau en onglets du formulaire de configuration ; elles ne changent rien à `config` (les
 clés restent au même niveau). Réglages communs fournis par Navinum même si le jeu ne les déclare pas, et donc
 présents dans `config` quand l'admin les règle : `modeBorne` et `bandeau` (tous les jeux), `joueursMax`
-(`x-navinum.joueurs`), le champ du bot (`x-navinum.bot.champ`), `vocal` (`x-navinum.vocal`). Une déclaration
+(`x-navinum.joueurs`), le champ du bot (`x-navinum.bot.champ`), les niveaux de difficulté proposés et par défaut
+(`x-navinum.difficultes.champs`, `niveauxProposes` et `niveauParDefaut` si absent, #570), `vocal` (`x-navinum.vocal`).
+Une déclaration
 d'onglets fautive est refusée à l'import ; voir `docs/projet/kit-developpeur.md`, « Le manifeste ». Sur un champ,
 `x-navinum.ui.replie` (liste repliée, résumé par élément), `ordre` et `aide` (#465) ne changent que le formulaire de
 l'admin, jamais `config`.

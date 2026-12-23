@@ -388,6 +388,31 @@ Décision du porteur (05/12/2026) : aucun jeu ne se joue seul. `App\Partie\Bots`
   contraste ≥ 3 sur le fond et la surface.
 - Tests : `tests/Functional/PartieBotTest.php`, `tests/Unit/Partie/BotsTest.php`, librairie (#332).
 
+### Niveaux de difficulté au choix (#570)
+
+`App\Partie\Difficultes` (socle générique, aucun nom de jeu ni de niveau) : le serveur ne connaît que les `id` des
+niveaux, ce qu'ils changent est l'affaire de l'interactif.
+
+- **Déclaration** : `x-navinum.difficultes` à la racine du `configSchema` : `niveaux` (2 à 6 : `id`, `nom`,
+  `description`, `duree`, `details`), `defaut`, `champs` (noms des deux champs de configuration du placement,
+  `niveauxProposes` et `niveauParDefaut` par défaut). Format et bornes : `docs/projet/kit-developpeur.md`.
+- **Vérifiée** par `ConfigSchema::erreursDuSchema` (import du manifeste, `--dry-run` compris, et champ
+  « Configuration » de l'admin) : structure, bornes, `id` uniques, `defaut` parmi les niveaux. Les deux champs sont
+  réservés : distincts, différents des autres réglages communs (`joueursMax`, `vocal`, `modeBorne`, `bandeau`, champ
+  du bot) et, si l'interactif les déclare, une liste et un texte dont l'`enum` est pris dans les `id`. Sans
+  déclaration, rien n'est réservé.
+- **Lecture** : `declaration(schema)` (normalisée, ou null), `proposes(config, declaration)` (`id` proposés, dans
+  l'ordre de la déclaration ; tous sans réglage utilisable), `defaut(config, declaration)` (placement, sinon manifeste ;
+  s'il n'est pas proposé, le premier proposé), `valide(id, config, declaration)`. Pour une partie,
+  `ConfigurationPartie::difficultes(source)` donne `{ proposes, defaut }` de sa configuration, ou null.
+- **Réglages** : `OngletsConfiguration::reglagesCommuns` ajoute les deux champs à l'onglet Général (libellés : les
+  `nom`). Une configuration dont le niveau par défaut n'est pas proposé est refusée par l'admin et par les jeux de
+  données ; `proposes()` et `defaut()` restent tolérants pour une configuration devenue incohérente après coup (niveau
+  retiré du manifeste, réglage de l'interactif changé sous une étape). Fiche et réglages : `docs/projet/admin.md`.
+- Tests : `tests/Unit/Partie/DifficultesTest.php`, `tests/Functional/ManifestImportTest.php`,
+  `tests/Unit/Service/OngletsConfigurationTest.php`, `tests/Functional/AdminConfigurationOngletsTest.php`,
+  `tests/Functional/JeuxDeDonneesTest.php`.
+
 ### Messages vocaux (#265)
 
 Un joueur maintient un bouton, sa voix (20 s au plus) part à son groupe, qui l'entend à la fin de l'enregistrement :
