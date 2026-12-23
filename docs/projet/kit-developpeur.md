@@ -1262,6 +1262,10 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   qu'aucun point à terre n'est au niveau de l'eau (on verrait l'eau par le trou).
 - **Occlusion cuite et faces recto verso** (#584) : l'envers d'une face doublée, enfermé, devient très sombre et se dispute l'affichage avec
   l'endroit (taches). Un volume fermé n'a besoin que de faces tournées vers le dehors ; un toit débordant, d'un dessous un peu plus bas.
+- **Texture calculée à répéter (Babylon.js, #584)** : une `RawTexture` est **bornée** par défaut (`CLAMP_ADDRESSMODE`), alors qu'une `Texture`
+  chargée d'un fichier se répète. Hors du premier motif, elle étire ses pixels du bord : surface lisse et traits droits, sans aucune
+  erreur. Réglez toujours `wrapU` et `wrapV`. Le montage d'une scène se teste dans Node avec `NullEngine` (modèle :
+  `interactifs/worldtrip/tests/eau-scene.test.js`).
 - **Monuments faits à la main** (#490, #553, #554) : un script Python par monument, sans dépendance à Blender pour les formes ; un
   atelier factice suffit alors à tester sans Blender faces, hauteurs, nombre de colonnes et budget de triangles
   (`interactifs/worldtrip/tests/bordeaux.test.js`). Fenêtres, balcons et balustrades en texture, saillies seulement en
@@ -1913,7 +1917,7 @@ constantes nommées, aucune valeur cachée dans Blender : les `.blend` ne sont j
 | Lumières | ambiance `midi` : soleil 1,6 (direction `(-0,4, -1, 0,5)`), hémisphérique 0,5 (avant : 0,75), environnement 1,1 | `ambiances` du plan de la scène |
 | Ambiances (#520, partie 3) | `apres-midi` (défaut : soleil à l'ouest-sud-ouest, plus bas, chaud, 1,9 ; ciel un peu chaud ; saturation +18), `midi`, `matin` (soleil bas à l'est, 1,25 ; brume à 0,7 ; ombres douces 0,55 ; saturation +6) | `ambiances` de `src/scenes/marseille/plan.json`, lues par `src/logique/ambiance.js` |
 | Textures du décor (#520, partie 3) | motifs dessinés à 128 px rendus à 256 (`FIN` = 2), taches 7 % sur 32 px, grain fin 3,5 % ; pierre et tuiles : 2 m par motif (`MOTIF`) | `texture()` de `outils/blender/ville.py`, `outils/blender/monuments/formes.py` |
-| Eau riche (haute) | miroir à 0,5 de la résolution, niveau 0,8, Fresnel des matières PBR ; miroir flou 16 px, eau copie de la matière du modèle en rugosité 0,12 ; vagues : carte 128 px pour 6 m, relief 0,5, 0,12 et 0,05 m/s ; écume : bande de 0,9 m | `src/logique/eau.js`, `src/scene/eau.js`, `ECUME` de `ville.py` |
+| Eau riche (haute) | miroir à 0,5 de la résolution, niveau 0,8, Fresnel des matières PBR ; miroir flou 16 px, eau copie de la matière du modèle en rugosité 0,12 ; vagues : carte 128 px pour 6 m, répétée dans les deux sens (#584), relief 0,5, 0,12 et 0,05 m/s ; écume : bande de 0,9 m, répétée le long du quai | `src/logique/eau.js`, `src/scene/eau.js`, `ECUME` de `ville.py` |
 | Ombres portées (haute / moyenne) | carte de 2048 / 1024 px, 44 / 32 m de côté autour du joueur, PCF moyen / bas, `setDarkness(0,35)` (0 = ombre noire, 1 = aucune), biais 0,0015, biais normal 0,02, soleil reculé de 80 m | `CRANS` de `src/logique/qualite.js`, `OMBRE` de `src/scene/rendu.js` |
 | Correction tonale (haute et moyenne) | ACES ; exposition, contraste, saturation de l'ambiance (`midi` : 1,15, 1,1, +20) | `tons` des ambiances |
 | Anticrénelage | MSAA × 4 en haute, FXAA en moyenne | `CRANS` |

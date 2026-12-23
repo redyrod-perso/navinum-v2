@@ -2190,6 +2190,29 @@ Mesures du 23/12, avant puis après, dans la même séance (`parcours.mjs --angl
 
 Aucun surcoût visible : les écarts, dans les deux sens, sont ceux d'une série à l'autre (jusqu'à 2,6 ms sur ordinateur).
 
+## Bordeaux, finitions 2/2 : vagues (#584)
+
+- **Défaut** (depuis #520) : les cartes de vagues et d'écume sont des `RawTexture`, bornées par défaut. Hors de leur premier motif, elles
+  étiraient les pixels de leur bord : eau lisse, traits blancs vers x ou z = 0 à 6 m, écume en ligne blanche continue.
+- **Correction** (`repeter()` de `src/scene/eau.js`) : vagues répétées dans les deux sens, écume le long du quai seulement. Forme, relief
+  et vitesse des vagues : réglages de #520, inchangés.
+- **Ce qui change** : l'eau de Bordeaux et de Marseille en cran « haute » (ordinateur par défaut, téléphone si le joueur le choisit). Les
+  autres crans gardent l'eau du modèle ; la mer du village et du marché, d'une autre matière, ne change pas.
+- **Tests** : `tests/eau-scene.test.js` monte l'eau sans affichage (`NullEngine`) et échoue sans la correction. Manifeste **0.57.0**. Socle
+  et librairie : rien.
+
+Mesures du 23/12, deux séries alternées avant et après (`parcours.mjs --angle gl --mesure 5 --qualite haute`, 1920 × 1080, carte intégrée
+Intel ; « Bord de l'eau » : étape d'essai, debout sur le quai, face au fleuve). Appels de dessin et triangles identiques.
+
+| Étape | Processeur avant | Processeur après | Carte graphique avant | Carte graphique après |
+|---|---|---|---|---|
+| Bordeaux, Bourse | 13,6 et 15,5 ms | 15,2 et 15,4 ms | 12,3 et 13,0 ms | 13,1 et 13,1 ms |
+| Bordeaux, bord de l'eau | 11,0 et 11,5 ms | 11,2 et 10,6 ms | 10,1 et 9,9 ms | 10,2 et 10,1 ms |
+| Marseille, quai des Belges | 11,6 et 13,2 ms | 11,5 et 13,2 ms | 11,6 et 12,5 ms | 11,7 et 12,5 ms |
+| Marseille, ferry | 16,0 et 16,4 ms | 16,2 et 16,7 ms | 12,6 et 12,4 ms | 13,2 et 12,5 ms |
+
+Aucun surcoût visible : les écarts sont ceux d'une série à l'autre.
+
 ## Recette des niveaux et durées (#575)
 
 Marseille jouée de bout en bout aux deux niveaux, seul puis à deux, par l'interface réelle (Chrome sans tête, 375 × 812, tactile),

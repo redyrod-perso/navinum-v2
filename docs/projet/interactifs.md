@@ -1649,6 +1649,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Bordeaux, finitions 1/2 (#584)** : deux tentes, une baraque et un abri ouvert sur les quais, d'après deux vues anciennes (section
   `abris` de `1880.json`) ; 28 voies au nom sans doute postérieur à 1880 restent tracées, sans nom ni plaque (`nom` nul dans `rues`).
   Manifeste 0.56.0. **Socle : rien.**
+- **Finitions 2/2, les vagues (#584)** : en « haute », les vagues et l'écume (#520) se répètent enfin sur toute l'eau, à Bordeaux
+  comme à Marseille ; avant, l'eau était lisse avec des traits blancs, et l'écume une ligne continue. Les autres crans, dont
+  celui des téléphones par défaut, ne changent pas. Manifeste 0.57.0. **Socle : rien.**
 
 ### Poids et premier écran sur téléphone (#450)
 

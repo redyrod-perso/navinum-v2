@@ -21,6 +21,16 @@ import {
 } from '../logique/eau.js';
 
 /**
+ * Répète une carte calculée, dans les deux sens ou le long du quai seulement. À demander toujours : une `RawTexture` est
+ * bornée par défaut, et hors de son premier motif l'eau ne montrait que les pixels du bord étirés (lisse, à traits
+ * blancs, #584).
+ */
+function repeter(texture, { v = true } = {}) {
+    texture.wrapU = Texture.WRAP_ADDRESSMODE;
+    texture.wrapV = v ? Texture.WRAP_ADDRESSMODE : Texture.CLAMP_ADDRESSMODE;
+}
+
+/**
  * `estEau(matiere)` : reconnaît les matières d'eau des modèles.
  * Rend { ajouter(maillages), regler({ riche, animee }), image(secondes), get actif }.
  */
@@ -53,6 +63,7 @@ export function creerEau(scene, { estEau }) {
         const vagues = new RawTexture(carteVagues(), TAILLE_VAGUES, TAILLE_VAGUES, Constants.TEXTUREFORMAT_RGBA, scene,
             true, false, Texture.TRILINEAR_SAMPLINGMODE);
         vagues.name = 'vagues';
+        repeter(vagues);
         miroir = new MirrorTexture('reflet', { ratio: REFLET.ratio }, scene, true);
         miroir.mirrorPlane = new Plane(0, -1, 0, hauteur);
         miroir.level = REFLET.niveau;
@@ -66,7 +77,7 @@ export function creerEau(scene, { estEau }) {
             true, false, Texture.TRILINEAR_SAMPLINGMODE);
         ecume.name = 'ecume';
         ecume.hasAlpha = true;
-        ecume.wrapV = Texture.CLAMP_ADDRESSMODE;
+        repeter(ecume, { v: false }); // le long du quai seulement
         matiereEcume.diffuseTexture = ecume;
         matiereEcume.useAlphaFromDiffuseTexture = true;
         matiereEcume.specularColor = Color3.Black();
