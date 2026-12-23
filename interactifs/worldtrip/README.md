@@ -43,7 +43,7 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
   glisse le long d'un mur ; il reste sur la place (parapet au sud).
 - **Qualité automatique** : « haute » sur ordinateur, « basse » sur téléphone, puis un cran de moins quand l'image
   tombe sous 30 i/s pendant 3 s (jamais de remontée). Crans : densité de rendu (2 ; 1,5 ; 1 ; 0,75 pixel par pixel
-  CSS, au plus celle de l'écran), distance d'affichage (160 à 55 m, brume au-delà), effets (eau qui scintille).
+  CSS, au plus celle de l'écran), distance d'affichage (160 à 55 m, multipliée par `vue` dans une grande scène ; brume à partir de la moitié, #593), effets (eau qui scintille).
   30 i/s au plus sur téléphone ; rendu suspendu quand l'onglet est caché.
 - **Chargement** : titre et texte d'accueil de la destination (configuration), barre de progression (moteur 3D, puis
   octets reçus des modèles ; un pas par modèle quand le serveur les compresse sans en donner la taille, #385), niveau de difficulté (#574, plus bas), rappel des commandes, « Entrer » une fois prêt. Le moteur (3 Mo) est chargé à la demande
@@ -535,8 +535,8 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   quartier du départ, et tous si la destination a moins de missions que `ouvreApres` (le joueur ne reste pas bloqué ;
   ainsi `?scene=marseille`, sans mission, est entièrement ouverte). Un quartier absent du niveau de difficulté joué est barré lui
   aussi, avec une autre bulle (#574, « Le niveau pendant le jeu »).
-- **Qualité** : crans existants (`src/logique/qualite.js`), distance d'affichage multipliée par `vue` du plan (3 sur
-  Marseille : 480 m en « haute », 165 m en « minimale »).
+- **Qualité** : crans existants (`src/logique/qualite.js`), distance d'affichage multipliée par `vue` du plan (7 sur
+  Marseille et Bordeaux : 1 120 m en « haute », 385 m en « minimale » ; 3 avant #593).
 - **Tests** : `tests/quartiers.test.js` (quartier du joueur, détail et marge, ouverture mission après mission, départ
   jamais fermé, personnage arrêté puis libre, bulle, passages sur une scène d'essai et sur les vrais terrains de
   Marseille, choix de la version à montrer pendant les chargements, textes en Mo).
@@ -617,7 +617,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   hôtel de ville +138 984 octets avec celle des bossages, mesurés en générant le fort seul), allégé 2,09 → 2,11 Mo ;
   Q1 et Q3 inchangés. Terrain Q2 : 2 036 obstacles (72,7 ko).
 - **Vu du quai des Belges** : l'hôtel de ville est masqué par les maisons du quai du Port (il est en retrait, sur son
-  parvis) ; le fort, à 1 km, est au-delà de la distance d'affichage (480 m en « haute ») : il apparaît en approchant.
+  parvis) ; le fort, à 900 m, est voilé par la brume en « haute » (vue de 1 120 m depuis #593) et hors de vue sur téléphone (700 m).
 
 ## Lot 7, partie 4/8 (2/2) : Consigne sanitaire, chantier de la Major, Notre-Dame-de-la-Garde (#490)
 
@@ -1494,8 +1494,7 @@ Recette du porteur en prod (19/12) : la vue d'ensemble de #521 ne suffit pas pou
 - **Brume** : elle ne borne plus le recul. Au-delà du recul « net » (`reculNet()`, 60 % du début de la brume, la
   règle de #521), la brume et la distance d'affichage reculent d'autant (`decalageBrume()`, appliqué à chaque image
   par `monde.js`, seulement quand il change) : le personnage reste net, et le décor dessiné autour de lui garde à peu
-  près la même étendue. Sur Marseille (`plan.vue` 3), le décalage est nul dans tous les crans, sauf par matin
-  brumeux. Jeu ordinaire : rien ne change (fluidité de #520). Vue plongeante : le cadre couvre moins de sol au loin
+  près la même étendue. Sur les grandes villes (`plan.vue` 7 depuis #593), le décalage est nul dans tous les crans. Jeu ordinaire : rien ne change (fluidité de #520). Vue plongeante : le cadre couvre moins de sol au loin
   qu'une vue à hauteur d'homme.
 - **Barre de progression** (#513) : les segments « à faire » gardent leur fond sombre et prennent un liseré clair
   (`--nv-sable-100` mêlé de transparence) : visibles sur un décor clair comme sombre.
@@ -1842,7 +1841,7 @@ gâbles, flèches à crochets, arcs-boutants) est dans `gothique.py`.
 - **Dessin plausible** (`provisoire`, à ne jamais présenter comme un fait) : fond des arches basses de la flèche ; charpente de la
   halle et bout de la gare côté voies ; façade ouest, flanc sud de la nef et sacristies de la cathédrale. La grille de la cour de
   la gare n'est pas dessinée. Les églises Saint-Michel et Saint-Éloi gardent le volume de l'IGN.
-- **Silhouettes au loin** : la brume cache tout au-delà de 480 m (240 m en qualité basse) ; or la flèche se voyait de tout le
+- **Silhouettes au loin** : la brume cachait tout au-delà de 480 m (240 m en qualité basse ; 1 120 et 700 m depuis #593) ; or la flèche se voyait de tout le
   port. `silhouette: true` range la version allégée du monument dans `ressources/modeles/bordeaux-lointain.glb` (« lointain » du
   plan). Le jeu la montre à partir du quart de la brume, la rapproche à cette distance (`silhouette()` de
   `src/logique/lointain.js`) : la brume la voile donc comme le vrai monument au moment de l'échange. Elle est dessinée au fond de
@@ -2083,8 +2082,8 @@ ou vide, il est de tous les niveaux.
 - **Marseille, Découverte** : quartier q1 seul, 5 personnages, 4 objets, le ferry-boat, 4 monuments (halles de Noailles ; hôtel de
   ville, au lieu « Devant l'hôtel de ville » ; fort Saint-Jean et Notre-Dame-de-la-Garde vus de loin). **Explorateur** : le
   contenu d'avant, à l'identique.
-- **Points de vue à revoir** (captures du 23/12) : le fort Saint-Jean, à 900 m, est caché par la brume (décor affiché jusqu'à 480 m
-  au mieux) ; Notre-Dame-de-la-Garde est masquée par les immeubles de la place aux Huiles, mais se voit du quai des Belges et du
+- **Points de vue à revoir** (captures du 23/12) : le fort Saint-Jean, à 900 m, était caché par la brume (décor affiché jusqu'à 480 m
+  au mieux ; depuis #593, à peine visible sur ordinateur, toujours hors de vue sur téléphone) ; Notre-Dame-de-la-Garde est masquée par les immeubles de la place aux Huiles, mais se voit du quai des Belges et du
   quai du Port. Décision attendue dans #573.
 - **Bord de la zone Découverte** : barrières et bulle, voir « Le niveau pendant le jeu » (#574, 2/2).
 - **Tests** : `tests/niveaux.test.js`, `tests/carnet-null.test.js`. Manifeste **0.49.0**. Socle et librairie : rien.
@@ -2346,3 +2345,41 @@ l'indice révélé (#530), restaient sur la scène pendant toute l'étape, sans 
   sur le joystick le fermerait par erreur.
 - **Code** : `suivreAide()` dans `src/logique/equipe.js`, `src/ecrans/consignes.js`, `src/ecrans/panneau.js`. **Tests** :
   `tests/aide-equipe.test.js`. Manifeste **0.62.0**. Socle et librairie : rien.
+
+## Un décor plus clair : la brume recule (#593)
+
+Retour d'essai du porteur (23/12) : trop de brume. À Marseille, l'autre rive du port (300 m) était à demi voilée sur ordinateur et
+invisible sur téléphone, où la colline de Notre-Dame-de-la-Garde semblait flotter sur l'eau.
+
+| Cran | Début de la brume, avant → après | Distance d'affichage, avant → après |
+|---|---|---|
+| haute | 216 → 560 m | 480 → 1 120 m |
+| moyenne | 149 → 438 m | 330 → 875 m |
+| basse (téléphone) | 108 → 350 m | 240 → 700 m |
+| minimale | 74 → 193 m | 165 → 385 m |
+
+- **Réglages** : `vue` 7 (au lieu de 3) dans le plan de Marseille et de Bordeaux, `DEBUT_BRUME` 0,5 (au lieu de 0,45), `distance` des
+  crans moyenne et basse (`src/logique/qualite.js`). « Matin brumeux » garde son facteur de 0,7 : la brume y commence à 392 m en haute.
+- **Reflet borné** (`REFLET.portee`, 400 m, `dansLeReflet()`) : le miroir de l'eau redessinait toute la ville. C'est ce qui paie la
+  vue plus longue : 10 à 40 % d'appels de dessin en moins qu'avant en haute.
+- **Occlusion à l'écran bornée** (`SSAO.portee`, 300 m) : au-delà, la profondeur manque de précision et faisait des taches sur la colline.
+- **Pied de la colline fondu** (`opacitePied()`, `src/logique/lointain.js`) : le modèle s'arrête à 35 m d'altitude ; ses 30 premiers mètres
+  s'effacent dans la couleur de l'horizon. Vaut pour tout monument lointain hors de la ville.
+- **Silhouettes de Bordeaux** : le relais suit la brume (700 m en haute, 438 m en basse), toujours sans saut visible.
+- **Limites** : depuis le quai des Belges, le fort Saint-Jean (900 m) se devine à peine sur ordinateur,
+  en partie derrière le vapeur à quai, et reste hors de vue sur téléphone. Depuis la
+  place aux Huiles, Notre-Dame-de-la-Garde est cachée par les immeubles, pas par la brume. Un quartier à plus de 150 m reste en version
+  allégée (façades unies) : on le voit mieux maintenant. En minimale, la traversée du ferry atteint le budget (200 appels), sans marge.
+- **Tests** : `tests/qualite.test.js`, `tests/eau.test.js`, `tests/lointain.test.js`. Manifeste **0.63.0**. Socle et librairie : rien.
+
+Mesures du 24/12, ancienne et nouvelle version en alternance (`parcours.mjs --angle gl --mesure 5`, carte intégrée Intel, 1920 × 1080,
+haute, deux séries chacune) :
+
+| Étape | Images par seconde, avant | Après | Appels, avant → après |
+|---|---|---|---|
+| Marseille, quai des Belges | 57,1 et 57,3 | 58,4 et 58,1 | 410 → 362 |
+| Marseille, ferry | 52,6 et 53,3 | 54,4 et 53,1 | 636 → 486 |
+| Bordeaux, quai de la Bourse | 52,9 et 53,3 | 54,2 et 55,0 | 470 → 359 |
+| Bordeaux, pont de pierre | 53,6 et 54,2 | 57,5 et 57,6 | 469 → 292 |
+
+Téléphone approché (812 × 375, basse) : 30 i/s partout, le plafond du jeu, dans les deux villes ; 3 à 6 ms de processeur par image.

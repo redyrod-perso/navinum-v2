@@ -1423,6 +1423,10 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   cocher) n'a besoin ni de squelette ni d'animation : posez ses os une fois, lisez les sommets (`getPositionData(true)`), puis
   fusionnez. Vérifiez les tours complets sur les vrais terrains dans un test : obstacles, rails, arrêts, départ du joueur.
   Exemples : `interactifs/worldtrip/src/scene/figurants.js` et `circulation.js`.
+- **Une brume trop présente** (#593) : allongez d'abord la distance d'affichage, c'est souvent moins cher qu'on ne croit si le lointain est
+  en version allégée ; mesurez avant de renoncer. Faites commencer la brume à la moitié de cette distance. Bornez à part ce qui redessine
+  la scène (miroir de l'eau, occlusion à l'écran) : ces effets n'ont pas besoin de voir aussi loin, et ce gain peut payer toute
+  la vue. Comparez l'ancienne et la nouvelle version en alternance, sans rien d'autre en marche sur la machine.
 - **Un clocher plus loin que la portée de vue** (#554) : ne repoussez pas la brume pour lui, toute la ville serait dessinée.
   Exportez sa version allégée dans un petit modèle à part et rapprochez-la de la caméra par une homothétie de centre la
   caméra (`silhouette()` de `interactifs/worldtrip/src/logique/lointain.js`), à la distance même où elle remplace le vrai
@@ -2100,11 +2104,11 @@ constantes nommées, aucune valeur cachée dans Blender : les `.blend` ne sont j
 | Lumières | ambiance `midi` : soleil 1,6 (direction `(-0,4, -1, 0,5)`), hémisphérique 0,5 (avant : 0,75), environnement 1,1 | `ambiances` du plan de la scène |
 | Ambiances (#520, partie 3) | `apres-midi` (défaut : soleil à l'ouest-sud-ouest, plus bas, chaud, 1,9 ; ciel un peu chaud ; saturation +18), `midi`, `matin` (soleil bas à l'est, 1,25 ; brume à 0,7 ; ombres douces 0,55 ; saturation +6) | `ambiances` de `src/scenes/marseille/plan.json`, lues par `src/logique/ambiance.js` |
 | Textures du décor (#520, partie 3) | motifs dessinés à 128 px rendus à 256 (`FIN` = 2), taches 7 % sur 32 px, grain fin 3,5 % ; pierre et tuiles : 2 m par motif (`MOTIF`) | `texture()` de `outils/blender/ville.py`, `outils/blender/monuments/formes.py` |
-| Eau riche (haute) | miroir à 0,5 de la résolution, niveau 0,8, Fresnel des matières PBR ; miroir flou 16 px, eau copie de la matière du modèle en rugosité 0,12 ; vagues : carte 128 px pour 6 m, répétée dans les deux sens (#584), relief 0,5, 0,12 et 0,05 m/s ; écume : bande de 0,9 m, répétée le long du quai | `src/logique/eau.js`, `src/scene/eau.js`, `ECUME` de `ville.py` |
+| Eau riche (haute) | miroir à 0,5 de la résolution, niveau 0,8, Fresnel des matières PBR ; miroir flou 16 px, eau copie de la matière du modèle en rugosité 0,12 ; vagues : carte 128 px pour 6 m, répétée dans les deux sens (#584), relief 0,5, 0,12 et 0,05 m/s ; reflet borné à 400 m de la caméra (#593) ; écume : bande de 0,9 m, répétée le long du quai | `src/logique/eau.js`, `src/scene/eau.js`, `ECUME` de `ville.py` |
 | Ombres portées (haute / moyenne) | carte de 2048 / 1024 px, 44 / 32 m de côté autour du joueur, PCF moyen / bas, `setDarkness(0,35)` (0 = ombre noire, 1 = aucune), biais 0,0015, biais normal 0,02, soleil reculé de 80 m | `CRANS` de `src/logique/qualite.js`, `OMBRE` de `src/scene/rendu.js` |
 | Correction tonale (haute et moyenne) | ACES ; exposition, contraste, saturation de l'ambiance (`midi` : 1,15, 1,1, +20) | `tons` des ambiances |
 | Anticrénelage | MSAA × 4 en haute, FXAA en moyenne | `CRANS` |
-| Occlusion à l'écran (haute) | SSAO2, demi-résolution, rayon 1,2 m, force 0,7, 8 échantillons | `SSAO` de `src/scene/rendu.js` |
+| Occlusion à l'écran (haute) | SSAO2, demi-résolution, rayon 1,2 m, force 0,7, 8 échantillons, 300 premiers mètres seulement (#593 : taches au-delà) | `SSAO` de `src/scene/rendu.js` |
 | Halo du soleil sur l'eau (haute, sans mouvements réduits) | lueur : seuil 0,82, poids 0,22, noyau 48, échelle 0,5 | `HALO` de `src/scene/rendu.js` |
 
 - **Occlusion cuite, pas d'ombres du soleil cuites** : l'occlusion ne dépend pas de la direction du soleil, elle reste

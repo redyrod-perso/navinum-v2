@@ -17,7 +17,7 @@ import { Plane } from '@babylonjs/core/Maths/math.plane';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 
 import {
-    REFLET, TAILLE_ECUME, TAILLE_VAGUES, VAGUES, carteEcume, carteVagues, decalageVagues,
+    REFLET, TAILLE_ECUME, TAILLE_VAGUES, VAGUES, carteEcume, carteVagues, dansLeReflet, decalageVagues,
 } from '../logique/eau.js';
 
 /**
@@ -59,6 +59,13 @@ export function creerEau(scene, { estEau }) {
         return matiere;
     };
 
+    /** Maillage dont une partie est à moins de REFLET.portee m de la caméra (#593) ; le ciel l'entoure toujours. */
+    const proche = (m) => {
+        if (m.infiniteDistance) return true;
+        const { centerWorld, radiusWorld } = m.getBoundingInfo().boundingSphere;
+        return dansLeReflet(Vector3.Distance(centerWorld, scene.activeCamera.globalPosition), radiusWorld);
+    };
+
     const creer = () => {
         const vagues = new RawTexture(carteVagues(), TAILLE_VAGUES, TAILLE_VAGUES, Constants.TEXTUREFORMAT_RGBA, scene,
             true, false, Texture.TRILINEAR_SAMPLINGMODE);
@@ -69,7 +76,7 @@ export function creerEau(scene, { estEau }) {
         miroir.level = REFLET.niveau;
         // Ni les instances, ni le sol pavé (vu par en dessous, il ne se reflète pas au-dessus des quais)
         miroir.renderListPredicate = (m) => !eaux.has(m) && !ecumes.has(m) && m.getClassName() !== 'InstancedMesh'
-            && m.material?.name !== 'paves' && m.isEnabled() && m.isVisible;
+            && m.material?.name !== 'paves' && m.isEnabled() && m.isVisible && proche(m);
         miroir.adaptiveBlurKernel = REFLET.flou;
         vaguesTexture = vagues;
         matiereEcume = new StandardMaterial('ecume-haute', scene);

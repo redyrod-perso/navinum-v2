@@ -1,12 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TAILLE_ECUME, TAILLE_VAGUES, carteEcume, carteVagues, decalageVagues, hauteurVagues, reglagesEau } from '../src/logique/eau.js';
+import { REFLET, TAILLE_ECUME, TAILLE_VAGUES, carteEcume, carteVagues, dansLeReflet, decalageVagues, hauteurVagues, reglagesEau } from '../src/logique/eau.js';
 import { CRANS, cran } from '../src/logique/qualite.js';
 
 test('eau riche (reflets, vagues, écume) en cran « haute » seulement ; vagues figées en mouvements réduits', () => {
     assert.deepEqual(CRANS.filter((c) => reglagesEau(c).riche).map((c) => c.nom), ['haute']);
     assert.deepEqual(reglagesEau(cran('haute'), true), { riche: true, animee: false });
     assert.deepEqual(reglagesEau(cran('basse'), false), { riche: false, animee: false });
+});
+
+test('reflet (#593) : borné à sa portée, un grand maillage qui y entre en partie se reflète encore', () => {
+    assert.equal(dansLeReflet(REFLET.portee - 1, 0), true);
+    assert.equal(dansLeReflet(REFLET.portee + 50, 60), true);
+    assert.equal(dansLeReflet(REFLET.portee + 60, 50), false);
+    // Le reflet d'en face, dans le port (300 m), est gardé ; la vue porte bien plus loin
+    assert.ok(REFLET.portee >= 300 && REFLET.portee < cran('haute').distance * 7);
 });
 
 test('vagues : carte de normales périodique (pas de couture), normales vers le haut', () => {
