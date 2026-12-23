@@ -58,7 +58,7 @@ test('images : adresse donnée par Navinum seulement, inconnue ou douteuse non a
     const texte = `a<img data-media="${ID}" alt="Le port" src="https://ailleurs.exemple.org/x.png">`;
     const rendu = (a, options) => { const { bulle } = page(); return a.texte.afficher(bulle, texte, options).innerHTML; };
     assert.equal(rendu(api({})), 'a');
-    for (const adresse of ['javascript:alert(1)', 'data:image/svg+xml,<svg/>', '//ailleurs.exemple.org/x.png', '', 3, null]) {
+    for (const adresse of ['javascript:alert(1)', 'data:image/svg+xml,<svg/>', '//ailleurs.exemple.org/x.png', '/\\ailleurs.exemple.org/x.png', '', 3, null]) {
         assert.equal(rendu(api({ [ID]: adresse })), 'a', String(adresse));
     }
     assert.equal(rendu(api({}), { medias: { [ID]: '/medias/apercu.webp' } }), 'a<img src="/medias/apercu.webp" alt="Le port">');

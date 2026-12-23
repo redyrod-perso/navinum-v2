@@ -1192,11 +1192,12 @@ médiathèque. Un simple `"type": "string"` suffit pour un titre ou une phrase.
 - **Balises gardées** : `p`, `br`, `strong`, `em`, `ul`, `ol`, `li`, sans aucun attribut (ni lien, ni titre, ni style, ni
   classe : la mise en page est celle du jeu), et `<img data-media="<identifiant>" alt="…">`. Le reste est retiré, par le
   serveur à l'enregistrement (admin, import du manifeste, jeu de données) puis par la librairie à l'affichage.
-- **`maxLength`, `minLength` et `pattern`** portent sur le texte sans ses balises. Avec elles : 20 000 octets au plus.
+- **`maxLength`, `minLength` et `pattern`** portent sur le texte sans ses balises. Avec elles : 20 000 octets au plus,
+  une fois nettoyé aussi (`&` devient `&amp;`) ; au-delà, refusé avec un message, jamais coupé.
 - **Mots variables** : `x-navinum.variables`, `{ "nom": "libellé pour le musée" }`, 20 au plus (nom : une lettre, puis
   lettres, chiffres ou `_`). La valeur est toujours affichée en texte brut, même si elle contient des balises. Si le
-  champ en déclare, un autre mot entre accolades est refusé à l'enregistrement (faute de frappe). Un mot auquel le jeu
-  ne donne pas de valeur reste écrit `{nom}`.
+  champ en déclare, un autre mot entre accolades (texte ou texte alternatif) est refusé à l'enregistrement (faute de
+  frappe). Un mot auquel le jeu ne donne pas de valeur reste écrit `{nom}`.
 - **Images** : seulement de la médiathèque, jamais une adresse. Texte alternatif obligatoire (250 caractères) ; image
   inconnue refusée. Leurs identifiants changent d'une installation à l'autre : pas d'image dans le `default` du
   manifeste, prévoir un champ `navinum-media` à côté pour une image livrée avec le jeu. Donner une taille aux images dans
@@ -1266,8 +1267,9 @@ await api.dejaVu.effacer();                         // « Revoir le tutoriel » 
 - **Rien d'écrasé** : gardé dans la mémoire du joueur, à part de l'état du jeu ; plusieurs `marquer()` et
   `api.memoire.ecrire()` rapprochés ne se perdent pas.
 - **Limites** : 1 Ko de clés (une trentaine), pris sur les 4 Ko de la mémoire ; au-delà, les plus anciennes sont
-  oubliées, et l'état du jeu passe avant. Le même joueur sur deux appareils à la fois : la dernière écriture l'emporte,
-  comme pour `api.memoire`.
+  oubliées, et l'état du jeu passe avant : un jeu qui remplit sa mémoire en laisse 1 Ko (3 000 octets au plus pour son
+  état), sinon ses écrans se montrent de nouveau à chaque visite. Le même joueur sur deux appareils à la fois : la
+  dernière écriture l'emporte, comme pour `api.memoire`.
 
 ### Éditeur du jeu dans l'admin (`api.editeur`, 0.69.0, #411)
 

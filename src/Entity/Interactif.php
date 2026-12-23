@@ -13,7 +13,6 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use App\Service\ConfigSchema;
-use App\Service\TexteMisEnForme;
 use App\Service\TextesConfiguration;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -604,12 +603,10 @@ class Interactif
     /** Le schéma s'il déclare au moins un texte mis en forme, sinon null. */
     private function schemaAvecTextes(): ?array
     {
-        if (!str_contains((string) $this->variable, TexteMisEnForme::FORMAT)) {
-            return null;
-        }
+        // Cherché dans le schéma décodé : en JSON, « navinum-texte » peut s'écrire avec des échappements (\u002d)
         $schema = $this->getConfigSchema();
 
-        return null !== $schema && ConfigSchema::isSchema($schema) ? $schema : null;
+        return null !== $schema && ConfigSchema::isSchema($schema) && TextesConfiguration::present($schema) ? $schema : null;
     }
 
     #[Ignore]

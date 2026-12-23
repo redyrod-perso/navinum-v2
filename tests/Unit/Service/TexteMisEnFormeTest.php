@@ -2,6 +2,7 @@
 
 namespace App\Tests\Unit\Service;
 
+use App\Entity\Interactif;
 use App\Service\ConfigSchema;
 use App\Service\FormulaireConfiguration;
 use App\Service\TexteMisEnForme;
@@ -93,6 +94,34 @@ final class TexteMisEnFormeTest extends TestCase
         $this->assertStringContainsString('trop long', implode(ConfigSchema::messages(self::schema(), ['parNom' => ['a' => str_repeat('<p></p>', 3000)]])));
     }
 
+    /** Le texte alternatif d'une image passe aussi par les mots variables à l'affichage. */
+    public function testMotInconnuDansLeTexteAlternatif(): void
+    {
+        $texte = static fn (string $alt): array => ['ecrans' => [['texte' => '<img data-media="'.self::ID.'" alt="'.$alt.'">']]];
+        $this->assertSame([], ConfigSchema::messages(self::schema(), $texte('Le port vu par {personnage}')));
+        $this->assertStringContainsString('« {personage} »', implode(ConfigSchema::messages(self::schema(), $texte('Le port vu par {personage}'))));
+    }
+
+    /** Le nettoyage allonge un texte (`&` devient `&amp;`) : sa fin ne doit pas disparaître à l'enregistrement suivant. */
+    public function testUnTexteLongNEstJamaisCoupe(): void
+    {
+        $long = str_repeat('é & è ', 2400).'fin';
+        $this->assertLessThan(TexteMisEnForme::TAILLE_MAX, \strlen($long));
+        $propre = TexteMisEnForme::nettoyer($long);
+        $this->assertGreaterThan(TexteMisEnForme::TAILLE_MAX, \strlen($propre));
+        $this->assertStringEndsWith('fin', $propre);
+        $this->assertSame($propre, TexteMisEnForme::nettoyer($propre));
+        $this->assertSame([['regle' => 'texteTaille', 'valeur' => TexteMisEnForme::TAILLE_MAX]], TexteMisEnForme::erreurs($long), 'refusé avant d\'être enregistré');
+    }
+
+    /** « navinum-texte » écrit avec des échappements JSON dans le schéma reste un texte à nettoyer. */
+    public function testFormatEchappeDansLeSchema(): void
+    {
+        $interactif = (new Interactif())->setVariable('{"type":"object","properties":{"a":{"type":"string","format":"navinum\\u002dtexte"}}}');
+        $interactif->setConfiguration(['a' => self::HOSTILE]);
+        $this->assertSame(['a' => '<p>a</p>'], $interactif->getConfiguration());
+    }
+
     /** Un champ que le serveur ne saurait pas trouver à coup sûr échapperait au nettoyage : le schéma est refusé. */
     #[DataProvider('schemasRefuses')]
     public function testDeclarationRefusee(array $schema, string $message): void
@@ -109,6 +138,7 @@ final class TexteMisEnFormeTest extends TestCase
         yield 'référence déjà vue hors de oneOf' => [['type' => 'object', 'properties' => ['a' => ['$ref' => '#/definitions/t'], 'b' => ['anyOf' => [['$ref' => '#/definitions/t']]]], 'definitions' => ['t' => $texte]], 'pas dans une règle'];
         yield 'then' => [['type' => 'object', 'properties' => [], 'if' => [], 'then' => $objet($texte)], 'pas dans une règle'];
         yield 'patternProperties' => [['type' => 'object', 'properties' => [], 'patternProperties' => ['^x' => $texte]], 'pas dans une règle'];
+        yield 'prefixItems' => [['type' => 'object', 'properties' => ['l' => ['type' => 'array', 'prefixItems' => [$texte]]]], 'pas dans une règle'];
         yield 'type absent' => [$objet(['format' => 'navinum-texte']), 'de type « string »'];
         yield 'format à côté de $ref' => [$objet(['$ref' => '#/definitions/s', 'format' => 'navinum-texte']) + ['definitions' => ['s' => ['type' => 'string']]], 'à côté de « $ref »'];
         yield 'variables en liste' => [$objet($texte + ['x-navinum' => ['variables' => ['personnage']]]), 'x-navinum.variables'];

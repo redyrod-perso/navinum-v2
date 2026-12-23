@@ -20,7 +20,7 @@ final class TextesConfiguration
     /** Mots-clés dont le contenu dépend de la valeur : le champ n'y serait pas trouvé à coup sûr. */
     private const HORS_PORTEE = [
         'oneOf', 'anyOf', 'allOf', 'not', 'if', 'then', 'else', 'contains', 'propertyNames', 'patternProperties',
-        'additionalItems', 'dependencies', 'dependentSchemas', 'unevaluatedProperties',
+        'additionalItems', 'prefixItems', 'dependencies', 'dependentSchemas', 'unevaluatedProperties',
     ];
 
     public static function estTexte(array $noeud): bool

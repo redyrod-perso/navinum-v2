@@ -23,7 +23,10 @@ final class TexteMisEnForme
 {
     public const FORMAT = 'navinum-texte';
 
-    /** Taille maximale du texte avec ses balises, en octets : au-delà, refusé à l'enregistrement. */
+    /**
+     * Taille maximale du texte avec ses balises, en octets, tel qu'écrit et une fois nettoyé (`&` devient `&amp;`) :
+     * au-delà, refusé à l'enregistrement ({@see self::erreurs()}). Le nettoyage, lui, ne coupe jamais un texte.
+     */
     public const TAILLE_MAX = 20000;
 
     /** Longueur maximale du texte alternatif d'une image. */
@@ -91,19 +94,23 @@ final class TexteMisEnForme
      */
     public static function erreurs(string $texte, ?array $variables = null): array
     {
-        if (\strlen($texte) > self::TAILLE_MAX) {
+        if (\strlen($texte) > self::TAILLE_MAX || \strlen(self::nettoyer($texte)) > self::TAILLE_MAX) {
             return [['regle' => 'texteTaille', 'valeur' => self::TAILLE_MAX]];
         }
         $erreurs = [];
         $document = self::document($texte);
+        $ecrit = (string) $document->body->textContent;
+        $sansAlt = false;
         foreach ($document->querySelectorAll('img') as $img) {
-            if (null !== self::identifiant($img) && '' === self::alt($img)) {
-                $erreurs[] = ['regle' => 'texteAlternatif', 'valeur' => null];
-                break;
-            }
+            $alt = self::alt($img);
+            $sansAlt = $sansAlt || (null !== self::identifiant($img) && '' === $alt);
+            $ecrit .= "\n".$alt; // les mots variables y sont remplacés aussi
+        }
+        if ($sansAlt) {
+            $erreurs[] = ['regle' => 'texteAlternatif', 'valeur' => null];
         }
         if (null !== $variables) {
-            preg_match_all(self::VARIABLE, (string) $document->body->textContent, $mots);
+            preg_match_all(self::VARIABLE, $ecrit, $mots);
             foreach (array_unique($mots[1]) as $mot) {
                 if (!\array_key_exists($mot, $variables)) {
                     $erreurs[] = ['regle' => 'texteVariable', 'valeur' => $mot];
@@ -149,7 +156,7 @@ final class TexteMisEnForme
         if (null === self::$nettoyeur) {
             $config = (new HtmlSanitizerConfig())
                 ->defaultAction(HtmlSanitizerAction::Block)
-                ->withMaxInputLength(self::TAILLE_MAX)
+                ->withMaxInputLength(-1) // sinon la fin d'un texte long serait coupée sans le dire ; taille contrôlée par erreurs()
                 ->allowElement('img', ['data-media', 'alt']);
             foreach (self::GARDEES as $balise) {
                 $config = $config->allowElement($balise);

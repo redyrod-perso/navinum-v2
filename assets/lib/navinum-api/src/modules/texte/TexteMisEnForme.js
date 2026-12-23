@@ -118,7 +118,7 @@ function recreerImage(noeud, { page, variables, medias }) {
     const id = (noeud.getAttribute('data-media') || '').trim().toLowerCase();
     const alt = (noeud.getAttribute('alt') || '').trim().slice(0, ALT_MAX).trim();
     const adresse = IDENTIFIANT.test(id) && Object.hasOwn(medias, id) ? medias[id] : null;
-    if (!alt || typeof adresse !== 'string' || !/^(https?:\/\/|\/(?!\/))/i.test(adresse)) return null;
+    if (!alt || typeof adresse !== 'string' || !/^(https?:\/\/|\/(?![/\\]))/i.test(adresse)) return null;
     const image = page.createElement('img');
     image.setAttribute('src', adresse);
     image.setAttribute('alt', remplacer(alt, variables));
