@@ -2,7 +2,7 @@
 // Publie les ressources lourdes d'un interactif (#485), hors Git : modèles 3D, relief, sons longs… trop gros pour le
 // build commité.
 //
-// Usage : bin/publier-ressources <dossier du jeu> [--cible <dossier>|r2] [--sec]
+// Usage : bin/publier-ressources <dossier du jeu> [--cible <dossier>|r2] [--sec] [--retirer-absents]
 //   <dossier du jeu>  interactifs/<nom> : ses fichiers sont dans <jeu>/ressources/ (non suivi par Git), son manifeste
 //                     dans <jeu>/public/navinum.json
 //   --cible <dossier> copie vers <dossier>/<id de l'interactif>/ (par défaut public/ressources, servi par Navinum en
@@ -10,6 +10,9 @@
 //   --cible r2        envoi vers le stockage objet (API S3, outil « aws » requis) ; réglages dans l'environnement,
 //                     jamais dans le dépôt : R2_ENDPOINT, R2_BUCKET, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY
 //   --sec             calcule et affiche, sans rien copier ni écrire
+//   --retirer-absents retire du manifeste les fichiers déclarés qui ne sont plus dans <jeu>/ressources/. Sans cette
+//                     option, un seul fichier déclaré absent du dossier arrête tout (#568) : rien n'est copié, envoyé ni
+//                     écrit, car un manifeste incomplet casse le jeu en production
 //
 // Pour chaque fichier <jeu>/ressources/<chemin logique> : SHA-256 du contenu, nom publié « <nom>-<8 hex>.<ext> »
 // (immuable : cache long, jamais de version périmée), envoi s'il n'est pas déjà là, puis déclaration
@@ -72,6 +75,46 @@ function calculer(jeu) {
     return { declaration, sources };
 }
 
+/**
+ * Fichiers déclarés par un des manifestes mais absents de <jeu>/ressources (jamais récupérés sur ce poste, renommés ou
+ * supprimés) : les réécrire les retirerait de la déclaration.
+ *
+ * @param {string[]} manifestes manifestes existants (source, build)
+ * @param {string[]} dossiers   dossiers de publication <…>/<id> où chercher une copie à reprendre
+ * @returns {{ chemin: string, fichier: string, copie: string|null }[]} triés par chemin
+ */
+function chercherAbsents(manifestes, declaration, dossiers) {
+    const absents = new Map();
+    for (const manifeste of manifestes) {
+        const declarees = JSON.parse(fs.readFileSync(manifeste, 'utf8')).configSchema?.['x-navinum']?.ressources ?? {};
+        for (const [chemin, { fichier, taille }] of Object.entries(declarees)) {
+            if (Object.hasOwn(declaration, chemin) || absents.has(chemin)) continue;
+            const copie = dossiers.map((d) => path.join(d, fichier))
+                .find((f) => fs.existsSync(f) && fs.statSync(f).size === taille) ?? null;
+            absents.set(chemin, { chemin, fichier, copie });
+        }
+    }
+    return [...absents.values()].sort((a, b) => (a.chemin < b.chemin ? -1 : 1));
+}
+
+/** Message de refus : fichiers absents, et comment les récupérer. */
+function messageAbsents(jeu, id, absents) {
+    const relatif = (f) => {
+        const r = path.relative(process.cwd(), f);
+        return r.startsWith('..') ? f : r;
+    };
+    const lignes = absents.map(({ chemin, fichier, copie }) => copie
+        ? `  - ${chemin} : copie publiée dans ${relatif(copie)}`
+        : `  - ${chemin} : publié sous <RESSOURCES_URL>/${id}/${fichier}`);
+    return [
+        `Refusé : ${absents.length} fichier(s) du manifeste absent(s) de ${relatif(path.join(jeu, 'ressources'))}/ :`,
+        ...lignes,
+        'Rien n\'a été copié ni écrit. Pour les récupérer : recopiez chaque fichier publié dans ressources/ sous son chemin',
+        '(sans l\'empreinte du nom), ou régénérez-le depuis ses sources (README du jeu).',
+        'Pour les retirer volontairement du manifeste : relancez avec --retirer-absents.',
+    ].join('\n');
+}
+
 /** Réécrit x-navinum.ressources d'un manifeste (indentation de 2 espaces, retour à la ligne final). */
 function ecrireManifeste(fichier, declaration) {
     const manifeste = JSON.parse(fs.readFileSync(fichier, 'utf8'));
@@ -113,25 +156,27 @@ function envoyerR2(id, declaration, sources) {
     }
 }
 
-function publier(jeu, { cible = path.join(RACINE, 'public/ressources'), sec = false, racine = RACINE } = {}) {
+function publier(jeu, { cible = path.join(RACINE, 'public/ressources'), sec = false, racine = RACINE, retirerAbsents = false } = {}) {
     const source = path.join(jeu, 'public/navinum.json');
     if (!fs.existsSync(source)) throw new Error(`${source} introuvable : dossier d'un interactif construit attendu`);
     const { id } = JSON.parse(fs.readFileSync(source, 'utf8'));
     if (!/^[0-9a-f-]{36}$/.test(id ?? '')) throw new Error(`${source} : identifiant (UUID) attendu`);
     const { declaration, sources } = calculer(jeu);
-    const rapport = { id, declaration, copies: [], manifestes: [] };
+    const manifestes = [source, path.join(racine, 'public/interactifs', id, 'navinum.json')].filter((m) => fs.existsSync(m));
+    const publies = [path.join(racine, 'public/ressources', id), ...(cible === 'r2' ? [] : [path.join(cible, id)])];
+    const absents = chercherAbsents(manifestes, declaration, publies);
+    const rapport = { id, declaration, absents, copies: [], manifestes: [] };
     if (sec) return rapport;
+    if (absents.length > 0 && !retirerAbsents) throw new Error(messageAbsents(jeu, id, absents));
 
     if (cible === 'r2') {
         envoyerR2(id, declaration, sources);
     } else {
         rapport.copies = copier(cible, id, declaration, sources);
     }
-    for (const manifeste of [source, path.join(racine, 'public/interactifs', id, 'navinum.json')]) {
-        if (fs.existsSync(manifeste)) {
-            ecrireManifeste(manifeste, declaration);
-            rapport.manifestes.push(manifeste);
-        }
+    for (const manifeste of manifestes) {
+        ecrireManifeste(manifeste, declaration);
+        rapport.manifestes.push(manifeste);
     }
     return rapport;
 }
@@ -140,17 +185,24 @@ function main(args) {
     const jeu = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--cible');
     const i = args.indexOf('--cible');
     if (!jeu || (i >= 0 && !args[i + 1])) {
-        console.error('Usage : bin/publier-ressources <dossier du jeu> [--cible <dossier>|r2] [--sec]');
+        console.error('Usage : bin/publier-ressources <dossier du jeu> [--cible <dossier>|r2] [--sec] [--retirer-absents]');
         return 1;
     }
     const cible = i >= 0 ? (args[i + 1] === 'r2' ? 'r2' : path.resolve(args[i + 1])) : undefined;
-    const rapport = publier(path.resolve(jeu), { cible, sec: args.includes('--sec') });
+    const sec = args.includes('--sec');
+    const retirerAbsents = args.includes('--retirer-absents');
+    const rapport = publier(path.resolve(jeu), { cible, sec, retirerAbsents });
     for (const [chemin, r] of Object.entries(rapport.declaration)) {
         console.log(`${chemin} → ${rapport.id}/${r.fichier} (${r.taille} octets)`);
     }
     if (Object.keys(rapport.declaration).length === 0) console.log('Aucune ressource dans ressources/.');
     if (rapport.copies.length > 0) console.log(`${rapport.copies.length} fichier(s) copié(s).`);
     for (const m of rapport.manifestes) console.log(`Manifeste mis à jour : ${path.relative(process.cwd(), m)}`);
+    if (rapport.absents.length > 0) {
+        // --sec sans l'option : même refus que la vraie publication, après l'affichage du calcul
+        if (!retirerAbsents) throw new Error(messageAbsents(path.resolve(jeu), rapport.id, rapport.absents));
+        console.log(`${sec ? 'À retirer' : 'Retiré(s)'} du manifeste : ${rapport.absents.map((a) => a.chemin).join(', ')}`);
+    }
     return 0;
 }
 

@@ -1204,7 +1204,17 @@ toujours l'historique du dépôt public. Il vit **hors Git** et Navinum le sert 
    ```
 
    Commitez les deux manifestes (pas les fichiers) et montez la `version`. `--sec` affiche sans rien écrire ;
-   `--cible <dossier>` copie ailleurs (serveur local d'un musée) ; `--cible r2` envoie au stockage objet (ci-dessous).
+   `--cible <dossier>` copie ailleurs (serveur local d'un musée) ; `--cible r2` envoie au stockage objet
+   (`docs/projet/environnements.md`).
+
+   **Il faut tous les fichiers du manifeste dans `ressources/`** (#568) : s'il en manque un (dossier neuf, autre poste,
+   fichier renommé), le script refuse, liste les fichiers absents et ne copie ni n'écrit rien, car un manifeste
+   incomplet casse le jeu en production. Pour les récupérer, recopiez les fichiers publiés sous leur chemin logique,
+   sans l'empreinte du nom (le script indique la copie locale de `public/ressources/<id>/` quand elle existe, sinon le
+   nom à télécharger sous `<RESSOURCES_URL>/<id>/`) :
+   `cp public/ressources/<id>/vieux-port-1a2b3c4d.glb interactifs/<nom>/ressources/modeles/vieux-port.glb` ; ou
+   régénérez-les depuis leurs sources. Pour retirer volontairement une ressource : `--retirer-absents` (vérifiez
+   d'abord la liste avec `--sec --retirer-absents`).
 3. Dans le jeu, demandez l'adresse et laissez le moteur charger :
 
    ```javascript
