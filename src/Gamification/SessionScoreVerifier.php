@@ -9,6 +9,7 @@ use App\Partie\Epreuve\Enchainement;
 use App\Partie\Epreuve\Tirage;
 use App\Partie\Parties;
 use Psr\Clock\ClockInterface;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * Contrôle anti-triche des événements de fin de partie multijoueur.
@@ -36,6 +37,7 @@ use Psr\Clock\ClockInterface;
  *   elle. Une épreuve déjà remplacée par la suivante l'est telle qu'à sa fin si elle a fini depuis moins de
  *   `Enchainement::RETARD_MAX` (10 min) ; plus ancienne, inconnue ou pas encore commencée : score 0, `verifie` false.
  *   Sans `epreuveRang`, l'épreuve en cours ou juste terminée, comme avant ;
+ * - même résultat envoyé deux fois (#563, épreuves enchaînées) : compté une fois ({@see self::uneFois()}) ;
  * - session ou joueur introuvable : score 0, pas de victoire, `verifie` false.
  *
  * Les autres événements sont transmis tels quels.
@@ -92,11 +94,54 @@ final class SessionScoreVerifier
         return false;
     }
 
+    /** Identifiant de la partie nommée par l'événement (`payload.groupe`, pour l'interactif lancé), ou null. */
+    private static function partie(LaunchToken $token, array $payload): ?string
+    {
+        $groupe = $payload['groupe'] ?? null;
+
+        return \is_string($groupe) && '' !== $groupe ? Parties::id($groupe, $token->getInteractif()->getId()->toRfc4122()) : null;
+    }
+
+    /**
+     * Traite un résultat d'épreuve **une seule fois** (#563) : dans une partie qui enchaîne ses épreuves, le même
+     * résultat (même visiteur, même partie, même épreuve terminée, même type d'événement) renvoyé par le réseau ou par un
+     * double appui n'est pas retraité, il reçoit la réponse du premier envoi. Tout se fait sous le verrou de la partie :
+     * deux envois simultanés ne comptent qu'une fois. Hors de ce cas (autre événement, épreuve pas finie, partie sans
+     * enchaînement, résultat non vérifié), `$traiter` est simplement appelé.
+     *
+     * @param array                         $controle valeurs contrôlées ({@see self::controler()})
+     * @param callable(): array<string, mixed> $traiter enregistre l'événement et rend la réponse à l'interactif
+     *
+     * @return array<string, mixed> la réponse, avec `resultat` (identifiant, le même à chaque envoi) pour un résultat retenu
+     */
+    public function uneFois(LaunchToken $token, string $type, array $payload, array $controle, ?string $visiteur, callable $traiter): array
+    {
+        $partie = self::partie($token, $payload);
+        $rang = $controle['epreuveRang'] ?? null;
+        if (null === $partie || null === $visiteur || !\is_int($rang) || true !== ($controle['termine'] ?? null)
+            || !Enchainement::actif($this->sessions->get($partie) ?? [])) {
+            return $traiter();
+        }
+
+        return $this->sessions->sousVerrou($partie, function () use ($partie, $rang, $visiteur, $type, $traiter): array {
+            $session = $this->sessions->get($partie) ?? []; // relue sous le verrou
+            if (null !== $recu = Enchainement::resultatRecu($session, $rang, $visiteur, $type)) {
+                return $recu;
+            }
+            $reponse = $traiter() + ['resultat' => Uuid::v7()->toRfc4122()];
+            if (null !== $retenue = Enchainement::retenirResultat($session, $rang, $visiteur, $type, $reponse)) {
+                $this->sessions->annoter($partie, $retenue); // pas une activité de la partie
+            }
+
+            return $reponse;
+        });
+    }
+
     /** Valeurs contrôlées par le serveur pour un événement de `scoreSession`. */
     private function valeurs(LaunchToken $token, array $payload, ?string $visiteur): array
     {
-        $groupe = \is_string($payload['groupe'] ?? null) ? $payload['groupe'] : null;
-        $session = null !== $groupe && '' !== $groupe ? $this->sessions->get(Parties::id($groupe, $token->getInteractif()->getId()->toRfc4122())) : null;
+        $partie = self::partie($token, $payload);
+        $session = null !== $partie ? $this->sessions->get($partie) : null;
         // Épreuve nommée par le jeu (#481) : une autre que l'épreuve courante n'est jugée que telle qu'à sa fin récente
         $nommee = $payload['epreuveRang'] ?? null;
         if (\is_int($nommee) && \is_array($session['epreuve'] ?? null) && $nommee !== (int) ($session['epreuve']['rang'] ?? 1)) {
