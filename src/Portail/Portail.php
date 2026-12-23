@@ -28,6 +28,7 @@ final class Portail
         private readonly LaunchService $lancements,
         private readonly AdressesMedias $adresses,
         private readonly XpService $xp,
+        private readonly Scenes $scenes,
     ) {
     }
 
@@ -55,6 +56,8 @@ final class Portail
             'description' => $e->getDescription(),
             'image' => $this->adresses->absolue($e->getLogo()),
             'illustration' => $this->adresses->absolue($e->getUrlIllustration()),
+            // Ce que le portail dessine (#597), déjà choisie et complète
+            'scene' => $this->scenes->pourExposition($e),
             'publics' => $e->getPublics(),
             'debut' => $e->getStartAt()?->format('Y-m-d'),
             'fin' => $e->getEndAt()?->format('Y-m-d'),
@@ -83,6 +86,7 @@ final class Portail
                     'slug' => $pi->getSlug(),
                     'ordre' => $pi->getOrdre(),
                     'titre' => self::titre($pi),
+                    'scene' => $this->scenes->pourEtape($pi),
                     'interactif' => [
                         'id' => $pi->getInteractif()->getId()->toRfc4122(),
                         'libelle' => $pi->getInteractif()->getLibelle(),

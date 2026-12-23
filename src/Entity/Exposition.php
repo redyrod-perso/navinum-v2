@@ -10,6 +10,7 @@ use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use App\Portail\Slugs;
 use App\Repository\ExpositionRepository;
+use App\Validator\SceneValide;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
@@ -81,6 +82,15 @@ class Exposition
 
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $url_studio = null;
+
+    /**
+     * Scène du portail (#597), format décrit par `App\Portail\Scenes`. Null : scène automatique (l'image, sinon scène neutre).
+     *
+     * @var array<string, mixed>|null
+     */
+    #[SceneValide]
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $scene = null;
 
     #[ORM\Column(type: 'date_immutable', nullable: true)]
     private ?\DateTimeImmutable $start_at = null;
@@ -233,6 +243,20 @@ class Exposition
     public function setUrlStudio(?string $url): self
     {
         $this->url_studio = $url;
+        return $this;
+    }
+
+    /** @return array<string, mixed>|null */
+    public function getScene(): ?array
+    {
+        return $this->scene;
+    }
+
+    /** @param array<string, mixed>|null $scene null ou vide : scène automatique */
+    public function setScene(?array $scene): self
+    {
+        $this->scene = [] === $scene ? null : $scene;
+
         return $this;
     }
 

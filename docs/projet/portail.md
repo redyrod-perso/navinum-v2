@@ -137,9 +137,38 @@
   parcours. **L'API garde les identifiants** (lancement, progression) ; le catalogue ajoute `slug` à chaque exposition,
   parcours et étape.
   API utilisée par le portail via `api.portail` : `GET /api/portail/catalogue` (public, expositions en cours ou à venir → parcours → étapes, images
-  absolues ; pour chaque interactif `synopsis`, `description` et `images` (image1 à 3), #317), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; 60/min par IP),
+  absolues ; pour chaque interactif `synopsis`, `description` et `images` (image1 à 3), #317 ; `scene` de chaque exposition et étape, #597), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; 60/min par IP),
   `GET /api/visiteur/moi/progression` (Bearer : XP, `xpParTypologie` (#150, bandeau), `niveau` d'après `App\Portail\Niveaux`, médailles, état par
   étape `termine`/`en_cours`, partie à `reprendre` de moins de 7 jours). Service `App\Portail\Portail`.
+- **Scènes du portail animé (#596, #597)** : une scène est ce que le portail dessinera dans l'anneau d'une exposition ou
+  d'une étape. C'est une **donnée** (colonne JSON facultative `scene` d'`Exposition` et de `ParcoursInteractif`, même
+  format), jamais du HTML ni un script. Service `App\Portail\Scenes`.
+
+  ```json
+  {
+    "sol": { "image": "/medias/2026/12/….webp", "cadrage": { "x": 10, "y": 0, "largeur": 80, "hauteur": 60 } },
+    "forme": "globe",
+    "couleur": "#5cc2b5",
+    "objets": [{ "image": "/medias/2026/12/….webp", "taille": 1.2, "animation": "flotte" }]
+  }
+  ```
+
+  | Clé | Valeur |
+  |---|---|
+  | `sol` | facultatif : `image` (obligatoire dans `sol`) et `cadrage` facultatif, en pourcentage de l'image (`x`, `y` de 0 à 100, `largeur`, `hauteur` de 1 à 100, sans en sortir) |
+  | `forme` | `plat` (défaut) ou `globe` |
+  | `couleur` | facultatif, `#rrggbb` : couleur propre à la scène ; absente, le portail prend celle du thème |
+  | `objets` | **1 à 5**. `image` détourée (PNG ou WebP), `taille` de 0,25 à 2 (défaut 1), `animation` : `aucune` (défaut), `flotte`, `balance`, `tourne`, `brille`, `traverse`. Pas de position : le portail a des emplacements prévus selon le nombre d'objets |
+
+  - **Contrôle** (contrainte `App\Validator\SceneValide`, donc formulaires et API Platform) : clé inconnue, valeur hors
+    liste ou hors bornes, image absente de la médiathèque ; une erreur par champ (`scene.objets[1].animation`).
+  - **Ordre de choix** : une étape prend sa scène, sinon celle de l'interactif (`x-navinum.scene` à la racine de son
+    `configSchema`, images du dossier de l'interactif, interactif hébergé seulement), sinon l'image de l'interactif ; une
+    exposition prend sa scène, sinon son image. Sans image : scène neutre (boussole). Une scène dont le format n'est plus
+    accepté est ignorée, le choix suivant s'applique.
+  - **Catalogue** : `scene` de chaque exposition et de chaque étape, déjà choisie, toutes les clés présentes et adresses
+    absolues : `{ origine, sol: { image, cadrage } | null, forme, couleur, objets }`. `origine` dit d'où elle vient :
+    `scene`, `interactif`, `image` (l'image posée au sol, `objets` vide) ou `neutre` (`sol` null, `objets` vide).
 - **« En ce moment » : présence du portail (#400)** : service `App\Portail\EnCeMoment`, sans table.
   - **Collecte** : chaque page (portail, jeu) demande `POST /api/portail/presence/abonnement` `{ exposition?, interactif? }`
     (Bearer facultatif ; 120/min par visiteur connecté, sinon 600/min par adresse : les visiteurs d'un musée sortent souvent
