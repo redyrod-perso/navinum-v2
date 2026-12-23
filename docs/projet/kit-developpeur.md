@@ -103,7 +103,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | Module | Pour quoi faire | L'essentiel |
 |---|---|---|
 | `api.configuration` | Réglages de l'admin (par interactif, par placement), **nom du jeu** | `charger()` → `{ config, ctx, manifest, interactif }` (`interactif.libelle` : nom saisi dans l'admin, à afficher) ; `ctx.onConfigChange()` à chaud |
-| `api.difficultes` | **Niveaux de difficulté** au choix du joueur (#572, 0.79.0), réglés par le musée pour chaque placement | `proposes()` → `{ niveaux, defaut, choix }`, `valide(id)`, `declaration()` ; à plusieurs : `partie.regler({ difficulte, figer })`, `figerDifficulte()`, `etat.difficulte` ; voir [ci-dessous](#niveaux-de-difficulté-apidifficultes-0790-572) |
+| `api.difficultes` | **Niveaux de difficulté** au choix du joueur (#572, 0.83.0), réglés par le musée pour chaque placement | `proposes()` → `{ niveaux, defaut, choix }`, `valide(id)`, `declaration()` ; à plusieurs : `partie.regler({ difficulte, figer })`, `figerDifficulte()`, `etat.difficulte` ; voir [ci-dessous](#niveaux-de-difficulté-apidifficultes-0830-572) |
 | `api.auth` | Le joueur (boîte noire : le mode de connexion ne regarde pas le jeu) | `exigerJoueur()` (rejette `NON_IDENTIFIE` si le joueur ne peut pas être remis : voir ci-dessous) ; borne : `connecter({ pseudo, memoriser: false })`, `deconnecter()` en fin de partie |
 | `api.bandeau` | **Coins Navinum** (#427), en surimpression : retour au portail et plein écran à gauche ; à droite l'avatar, qui ouvre le panneau du profil (XP, médailles, dernières notifications, « Mon profil » en popin au-dessus du jeu, « Ce n'est pas moi ») ; pastille dorée quand il y a du nouveau ; gains animés | `afficher({ avantPortail })`, `notifier({ texte })` ; le jeu garde libres les coins du haut |
 | `api.commandes` | **Clavier et joystick communs** (#427) : flèches, ZQSD, WASD, Entrée ; joystick tactile à droite, sous le pouce | `ecouter({ actif, onAction })` → `direction()`, `onChange()`, `arreter()` ; `NavinumAPI.commandes.directionCardinale(d)` |
@@ -752,7 +752,7 @@ await partie.terminer();
   finit. L'envoi d'un coéquipier hors ligne qui n'arrive qu'après le lancement de l'épreuve suivante est alors jugé
   sur la bonne épreuve, telle qu'à sa fin, pendant **10 min** après cette fin ; plus tard, rien n'est compté. Sans
   `epreuveRang`, l'épreuve en cours (le résultat en retard se rapporterait à la suivante).
-- **Envoyer deux fois ne compte qu'une fois** (0.77.1, #563 ; 0.77.2, #577 : avec ou sans enchaînement) : le même
+- **Envoyer deux fois ne compte qu'une fois** (0.83.0, #563, #577 : avec ou sans enchaînement) : le même
   événement `scoreSession` du même joueur pour la même épreuve (nouvel essai du réseau, double appui) rend les gains du
   premier envoi, sans nouveaux XP ; `bilan()` et `onGains()` ne les reprennent pas. Un envoi fait **avant** la fin de
   l'épreuve et qui rapporte est définitif, au score du moment : attendez `etat.epreuve.fin`.
@@ -811,7 +811,7 @@ const { revele: fiches } = await partie.passer(manche.elements.filter(i => !trou
   pas voir. `mode` et `duree` de l'épreuve sont des **pointeurs** (défauts `/mode`, `/duree`) : la valeur
   `cooperatif` va dans la configuration, pas dans `x-navinum.epreuve`.
 
-### Temps limité par élément (`partie.commencerElement`, 0.82.0, #566)
+### Temps limité par élément (`partie.commencerElement`, 0.83.0, #566)
 
 Un minuteur par question tenu par la page repart de zéro quand le joueur la recharge. Appeler `commencerElement(rang)` à
 chaque élément montré, y compris après `partie.reprendre()` : le serveur garde l'heure du premier appel (par joueur et par
@@ -822,7 +822,7 @@ const { ecoule } = await partie.commencerElement(rang);   // 0 la première fois
 chrono.demarrer(Math.max(0, duree - ecoule));             // à 0 : partie.verifier(null, { element: rang })
 ```
 
-- **`etat.reprise`** (0.82.0) dit que le joueur est revenu dans une partie déjà lancée, quel que soit le chemin : retour
+- **`etat.reprise`** (0.83.0) dit que le joueur est revenu dans une partie déjà lancée, quel que soit le chemin : retour
   silencieux de `partie.reprendre()`, bouton « Reprendre » des écrans communs (absence de plus de
   `x-navinum.retour.inactivite` secondes), code retapé. Ne pas se fier au seul résultat de `reprendre()` : il est null
   quand le joueur passe par le bouton.
@@ -1055,7 +1055,7 @@ const { peau, cheveux, tenue } = NavinumAPI.avatar.couleurs(joueur.avatarReglage
   multijoueur ne portent pas encore ceux des autres.
 - **RGPD** : les réglages sont dans l'export des données du joueur et effacés avec son compte.
 
-### Niveaux de difficulté (`api.difficultes`, 0.79.0, #572)
+### Niveaux de difficulté (`api.difficultes`, 0.83.0, #572)
 
 Le joueur choisit son niveau avant de jouer ; à plusieurs, l'hôte choisit pour tout le groupe. Navinum ne connaît que
 l'`id` des niveaux : ce qu'ils changent (contenu, indices, temps) est l'affaire du jeu.
@@ -1532,7 +1532,7 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
     Erreurs : `DIFFICULTE_INVALIDE` (niveau non proposé par ce placement, ou jeu sans niveaux), `DIFFICULTE_FIGEE`
     (trop tard), `NON_LEADER`, `PARTIE_TERMINEE`.
     Dans le jeu : `partie.regler()`, `partie.figerDifficulte()` et `etat.difficulte`, voir
-    [Niveaux de difficulté](#niveaux-de-difficulté-apidifficultes-0790-572).
+    [Niveaux de difficulté](#niveaux-de-difficulté-apidifficultes-0830-572).
   - Préférer ce niveau à `options.difficulte` : une option libre n'est ni contrôlée par le serveur, ni transmise à la
     gamification.
   - **Récompenses par niveau** (#571) : les règles lisent `difficulte` (l'`id`), ex.
