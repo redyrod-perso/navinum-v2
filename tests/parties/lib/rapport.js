@@ -32,7 +32,7 @@ export default class Rapport {
         if (this.jeux.size === 0) return;
         const d = new Date();
         const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}h${String(d.getMinutes()).padStart(2, '0')}`;
-        const lignes = [`# Parties automatiques à 2 joueurs, ${new Date().toLocaleString('fr-FR')}`, ''];
+        const lignes = [`# ${process.env.NAVINUM_RAPPORT_TITRE ?? 'Parties automatiques à 2 joueurs'}, ${new Date().toLocaleString('fr-FR')}`, ''];
         for (const [jeu, tests] of this.jeux) {
             lignes.push(`## ${jeu}`, '', '| Partie | Résultat | Mesures |', '|---|---|---|');
             for (const t of tests) {
@@ -48,9 +48,8 @@ export default class Rapport {
             }
             lignes.push('');
         }
-        const dossier = path.join(process.cwd(), 'resultats');
-        fs.mkdirSync(dossier, { recursive: true });
-        const fichier = path.join(dossier, `rapport-${date}.md`);
+        const fichier = process.env.NAVINUM_RAPPORT ?? path.join(process.cwd(), 'resultats', `rapport-${date}.md`);
+        fs.mkdirSync(path.dirname(fichier), { recursive: true });
         fs.writeFileSync(fichier, lignes.join('\n'));
         console.log(`\nRapport : ${fichier}`);
     }

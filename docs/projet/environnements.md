@@ -316,6 +316,18 @@ CI**. Détails, lecture du rapport et ajout d'un jeu : `tests/parties/README.md`
   scénario qui doit amener les joueurs loin du départ peut ouvrir le jeu avec son paramètre de recette (`query` de
   `lancerEtape`, ex. `?debug`) plutôt que de les faire marcher.
 
+**Essai de charge (#449)** : `bin/parties-test --etapes` (vraies étapes du portail, une partie par jeu), `--ensemble` (les 7
+parties en même temps, ordinateurs et téléphones simulés mélangés), `--charge` (joueurs simulés par paliers) et
+`--historique` (historique borné du hub, commun à toutes les parties). Aucun jeu de données de test n'est nécessaire.
+
+- **Serveur réel** : seulement avec `--serveur-reel` **et** l'adresse exacte dans `NAVINUM_SERVEUR_REEL` (et
+  `NAVINUM_INTERACTIFS_URL`), sur décision du porteur ; règle dans `tests/parties/lib/adresses.js`, testée par
+  `tests/Outils/parties-test.test.cjs` (CI). L'essai s'arrête seul si le serveur ne répond plus ou répond trop d'erreurs.
+- **Limites par adresse IP** (`config/packages/rate_limiter.yaml`) : tous les joueurs sortent de la même ; invités
+  réutilisés, entrées étalées, 429 comptés à part.
+- **Résultats** : `tests/parties/resultats/`, hors git, avec la charge du PC. Les chiffres de capacité d'un serveur réel ne
+  vont ni dans le dépôt ni dans un ticket.
+
 ### Logs du temps réel (#425)
 
 Les logs de Mercure et du temps réel passent en premier pour comprendre un incident de partie (un joueur qui ne reçoit

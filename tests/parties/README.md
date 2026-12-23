@@ -1,4 +1,4 @@
-# Parties automatiques à 2 joueurs (#456)
+# Parties automatiques à 2 joueurs (#456) et essai de charge (#449)
 
 Deux vrais navigateurs sans écran (Playwright, Chrome du système) jouent chacun un joueur, par l'interface réelle du
 jeu, contre un Navinum d'essai : **multijoueur** (entrée par code et par lien, départ, reprise après veille et après
@@ -17,9 +17,60 @@ NAVINUM_URL=http://localhost:8013 bin/parties-test quiz                    # un 
 cd tests/parties && npx playwright test -g "veille"                        # une partie
 ```
 
-Toute adresse qui n'est ni locale (`localhost`, `127.0.0.1`, `*.localhost`) ni de test (`*.test`) est refusée.
+Toute adresse qui n'est ni locale (`localhost`, `127.0.0.1`, `*.localhost`) ni de test (`*.test`) est refusée (serveur
+réel : voir « Essai de charge »).
 Aucune ressource en ligne à l'exécution : `npm ci` une fois, et le Chrome installé sur la machine (`NAVINUM_CHROME`
 pour un autre exécutable).
+
+## Essai de charge (#449)
+
+Plusieurs jeux en même temps, sur les **vraies étapes du portail** (aucun jeu de données de test), et des joueurs
+simulés. `bin/parties-test --help` donne toutes les options ; déroulé et seuils : `plans/charge.md`.
+
+```bash
+bin/parties-test --etapes quiz malle                                 # une partie par jeu, l'une après l'autre
+bin/parties-test --ensemble --carte-graphique --duree 90             # les 7 parties en même temps (14 navigateurs)
+bin/parties-test --ensemble --carte-graphique --tour 2               # autres appareils
+bin/parties-test --etapes --appareils portable,iphone,pixel-paysage quiz   # appareils choisis, un par joueur
+bin/parties-test --charge --paliers 4,8,12,16 --duree 60             # joueurs simulés, par paliers
+bin/parties-test --historique --bruit 12 --coupures 20,120           # historique du hub
+```
+
+- **Vraies étapes** (`etapes/`) : l'étape est reconnue à son interactif (`lib/jeux.js`), quels que soient les titres du
+  Navinum. Les joueurs jouent un temps donné puis quittent ; la fin de partie n'est pas exigée (finie avant, une autre
+  est lancée). Rapport `resultats/etapes-<date>.md`, captures dans `resultats/captures/<date>/`.
+- **Appareils** (`lib/appareils.js`) : `ordinateur` (Chrome), `portable` (Firefox), `iphone-se`, `iphone`, `iphone-max`
+  (WebKit), `pixel`, `galaxy`, `android-lent` (Chrome) ; suffixe `-paysage` pour un téléphone à l'horizontale. Sans
+  choix, ils sont répartis ; deux tours (`--tour 1`, `--tour 2`) font passer chaque jeu sur ordinateur, iPhone et
+  Android. Modèles **simulés** : fluidité, veille et son se vérifient sur de vrais téléphones. Le rapport liste les
+  boutons hors de l'écran qu'aucun défilement n'atteint.
+- **Firefox et WebKit** : `npx playwright install firefox webkit` une fois, dans `tests/parties`. Bibliothèques système
+  manquantes : `npx playwright install-deps webkit` (demande `sudo`). Sans eux, Chrome prend le profil, et le rapport le
+  dit (« émulé dans Chrome, webkit absent »).
+- **Carte graphique** (`--carte-graphique`) : carte NVIDIA, sans écran ; `NAVINUM_CARTE_GRAPHIQUE=integree` pour celle du
+  système. Sans l'option, tout est dessiné par le processeur : à réserver à deux ou trois jeux à la fois.
+- **Joueurs simulés** (`charge/`) : de vrais clients de la librairie (`public/build/navinum-api.js`) dans Node, sans
+  écran. Groupes de 4, positions à la cadence du serveur, état partagé, une coupure de 5 s par palier ; une partie sur
+  quatre est calme (pas de positions). Les joueurs d'un palier restent pour le suivant. Rapport
+  `resultats/charge-<date>.md` et `.json` : temps de réponse, délai de réception, événements perdus, conflits, 4xx et 5xx,
+  reconnexions.
+- **429 et conflits ne sont pas des pannes** : tous les joueurs sortent de la même adresse IP, que le serveur limite
+  (`config/packages/rate_limiter.yaml`). Les entrées et lancements sont étalés, les invités réutilisés d'un essai à
+  l'autre (`resultats/invites/`, jetons : jamais dans Git), et un 429 est compté à part.
+- **Arrêt automatique** (code 3) : la page d'accueil ne répond pas en 10 s deux fois de suite, ou plus de 5 % de
+  réponses 5xx ou absentes sur une minute. Les joueurs simulés s'arrêtent aussi au premier signe de saturation.
+- **Charge du PC** : dans chaque rapport ; « PC trop chargé » veut dire que les délais ne disent rien du serveur.
+
+**Serveur réel** : refusé par défaut. Il faut l'option **et** l'adresse exacte, en https, jamais écrites dans le dépôt ;
+et l'accord du porteur. Les scripts complets y sont refusés, aucun jeu de données n'y est chargé. Les données créées se
+retrouvent à leur pseudo, qui commence par « Charge ».
+
+```bash
+NAVINUM_SERVEUR_REEL=https://<domaine> NAVINUM_INTERACTIFS_URL=https://<domaine des interactifs> \
+    bin/parties-test --etapes --serveur-reel --duree 60
+```
+
+Tests de l'outil (sans serveur, aussi en CI) : `node --test tests/Outils/parties-test.test.cjs`.
 
 ## Lire le résultat
 
@@ -41,6 +92,8 @@ pour un autre exécutable).
 3. Une configuration courte et prévisible (manches de quelques secondes, une seule scène) : une étape de plus dans le
    jeu de données `parties-test` (`data/jeux/parties-test/jeu.yaml`), lancée par `lancerEtape(joueur, titre)`.
 4. Le jeu de données qui l'installe dans `bin/parties-test` (`donnees`).
+5. Essai de charge : l'interactif dans `lib/jeux.js`, comment le lancer, y jouer et le quitter dans `etapes/jeux.js`, son
+   nom dans la liste `reels` de `bin/parties-test`.
 
 Jeu dessiné dans un canvas (position d'un autre joueur, objet déplacé) : ce qui ne se lit pas dans la page se lit
 dans le temps réel reçu, `tempsReel(joueur)` puis `attendreEvenement(suivi, filtre)` (flux du hub lu par le protocole

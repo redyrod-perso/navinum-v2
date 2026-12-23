@@ -1,36 +1,104 @@
 #!/usr/bin/env bash
-# Parties automatiques à 2 joueurs (#456) : multijoueur, jouabilité et performances, dans deux navigateurs sans écran
-# (Playwright, Chrome du système) contre un Navinum d'essai. À LA DEMANDE seulement (avant une recette multijoueur, ou
-# après un ticket qui touche le multijoueur ou un jeu), jamais en CI. Détails : tests/parties/README.md.
+# Parties automatiques à plusieurs (#456, #449) : multijoueur, jouabilité, performances et charge, contre un Navinum
+# d'essai. À LA DEMANDE seulement (avant une recette multijoueur, ou après un ticket qui touche le multijoueur ou un
+# jeu), jamais en CI. Détails : tests/parties/README.md.
 #
-# Usage : bin/parties-test [jeu…]      jeux : quiz, devoilement, sept-differences, malle, archives, worldtrip
-#                                     (tous par défaut)
+# Usage : bin/parties-test [jeu…]                       scripts complets, un jeu après l'autre (jeux de données de test)
+#         bin/parties-test --etapes [options] [jeu…]    une partie par jeu sur les vraies étapes du portail, une à la fois
+#         bin/parties-test --ensemble [options] [jeu…]  les mêmes, toutes en même temps
+#         bin/parties-test --charge [options]           joueurs simulés (sans navigateur), par paliers
+#         bin/parties-test --historique [options]       historique du hub : un joueur coupé pendant que d'autres publient
+# Jeux : quiz, devoilement, sept-differences, malle, archives, worldtrip ; sur les vraies étapes, marseille et bordeaux
+#        à la place de worldtrip. Tous par défaut.
+# Options :
+#   --serveur-reel        serveur réel, refusé sans elle : adresse exacte dans NAVINUM_SERVEUR_REEL, celle des interactifs
+#                         dans NAVINUM_INTERACTIFS_URL (jamais écrites dans le dépôt) ; pas avec les scripts complets
+#   --carte-graphique     3D et canvas par la carte graphique, sinon rendu logiciel
+#   --duree <s>           temps de jeu d'une partie, ou d'un palier (défaut 60)
+#   --appareils <a,b…>    un appareil par joueur (tests/parties/lib/appareils.js) ; sinon répartis d'un jeu à l'autre
+#   --tour <n>            répartition suivante des appareils (1 puis 2 : chaque jeu sur ordinateur, iPhone et Android)
+#   --paliers 4,8,12      joueurs simulés présents à chaque palier ; --par-partie 4 ; --jeu, --calme : leurs étapes ;
+#                         --jusqu-au-bout : ne pas s'arrêter au premier signe de saturation
+#   --bruit 12 --coupures 20,120   --historique : joueurs qui marchent, durées des coupures (s)
 # Variables :
 #   NAVINUM_URL               Navinum d'essai (défaut http://localhost:8012) ; toute adresse non locale est refusée
 #   NAVINUM_INTERACTIFS_URL   sous-domaine des interactifs (défaut : interactif.<hôte de NAVINUM_URL>)
-#   NAVINUM_CONTENEUR         conteneur du serveur d'essai : s'il est donné, les jeux de données nécessaires y sont
-#                             chargés d'abord (bin/console app:jeu charger) ; sinon, à charger soi-même
+#   NAVINUM_CONTENEUR         scripts complets : conteneur du serveur d'essai, où charger d'abord les jeux de données
+#                             nécessaires (bin/console app:jeu charger) ; sinon, à charger soi-même
 #   NAVINUM_CHROME            autre exécutable de Chrome ou Chromium (défaut : Chrome du système)
-# Résultat : tests/parties/resultats/rapport-<date>.md (et traces des échecs), hors git. Code de sortie de Playwright.
+# Résultat : tests/parties/resultats/ (rapports, captures, traces des échecs), hors git. Code de sortie : celui des
+# parties ; 2 : demande refusée ; 3 : arrêt automatique, le serveur ne répondait plus.
 set -euo pipefail
 
 racine="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 cd "$racine/tests/parties"
 
-url="${NAVINUM_URL:-http://localhost:8012}"
-hote="$(printf '%s' "$url" | sed -E 's#^[a-z]+://([^/:]+).*#\1#')"
-case "$hote" in
-    localhost|127.0.0.1|*.localhost|*.test) ;;
-    *) echo "Adresse refusée : $url. Les parties de test ne tournent que sur un Navinum local ou de test." >&2; exit 2 ;;
-esac
+refuser() { echo "$1" >&2; exit 2; }
+
+mode=scripts
+reel=false
+jeux=()
+charge=() # options passées telles quelles aux joueurs simulés
+unset NAVINUM_OPTION_SERVEUR_REEL # réglée ici seulement
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --etapes|--ensemble|--charge|--historique)
+            [ "$mode" = scripts ] || refuser "Une seule façon de jouer à la fois : --$mode ou $1."
+            mode="${1#--}" ;;
+        --serveur-reel) reel=true ;;
+        --carte-graphique) export NAVINUM_CARTE_GRAPHIQUE="${NAVINUM_CARTE_GRAPHIQUE:-1}" ;;
+        --jusqu-au-bout) charge+=("$1") ;;
+        --duree|--appareils|--tour|--paliers|--par-partie|--jeu|--calme|--bruit|--coupures)
+            [ $# -ge 2 ] || refuser "$1 : valeur attendue."
+            case "$1" in
+                --duree) export NAVINUM_DUREE="$2"; charge+=("$1=$2") ;;
+                --appareils) export NAVINUM_APPAREILS="$2" ;;
+                --tour) export NAVINUM_TOUR="$2" ;;
+                *) charge+=("$1=$2") ;;
+            esac
+            shift ;;
+        -h|--help) sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$racine/bin/parties-test"; exit 0 ;;
+        -*) refuser "Option inconnue : $1 (voir --help)" ;;
+        *) jeux+=("$1") ;;
+    esac
+    shift
+done
+
+if $reel; then
+    [ "$mode" != scripts ] || refuser "--serveur-reel : seulement avec --etapes, --ensemble, --charge ou --historique (les scripts complets demandent des jeux de données de test)."
+    [ -n "${NAVINUM_SERVEUR_REEL:-}" ] || refuser "--serveur-reel : donner l'adresse exacte dans NAVINUM_SERVEUR_REEL."
+    [ -z "${NAVINUM_CONTENEUR:-}" ] || refuser "--serveur-reel : aucun jeu de données n'y est chargé, retirer NAVINUM_CONTENEUR."
+    export NAVINUM_OPTION_SERVEUR_REEL=1
+fi
+# Adresses permises ? Seul endroit où la règle est écrite : lib/adresses.js (code 2 sinon)
+node lib/adresses.js >/dev/null
+
+[ -d node_modules ] || npm ci --silent
+
+if [ "$mode" = charge ] || [ "$mode" = historique ]; then
+    [ ${#jeux[@]} -eq 0 ] || refuser "--$mode : choisir les étapes avec --jeu et --calme."
+    [ "$mode" = charge ] || charge+=(--historique)
+    exec node charge/charge.js "${charge[@]}"
+fi
+
+if [ "$mode" != scripts ]; then
+    reels=(quiz devoilement sept-differences malle archives marseille bordeaux)
+    [ ${#jeux[@]} -eq 0 ] && jeux=("${reels[@]}")
+    for jeu in "${jeux[@]}"; do
+        [[ " ${reels[*]} " == *" $jeu "* ]] || refuser "Jeu inconnu sur les vraies étapes : $jeu (${reels[*]})"
+    done
+    NAVINUM_JEUX="$(IFS=,; echo "${jeux[*]}")"
+    export NAVINUM_JEUX
+    [ "$mode" = etapes ] || export NAVINUM_ENSEMBLE="${#jeux[@]}"
+    exec node etapes/lancer.js
+fi
 
 # Jeu → jeu de données qui l'installe (data/jeux/<nom>)
 declare -A donnees=([quiz]=test-minimal [devoilement]=parties-test [sept-differences]=parties-test [malle]=parties-test [archives]=archives-oubliees [worldtrip]=worldtrip)
-jeux=("$@")
 [ ${#jeux[@]} -eq 0 ] && jeux=("${!donnees[@]}")
 specs=()
 for jeu in "${jeux[@]}"; do
-    [ -f "specs/$jeu.spec.js" ] || { echo "Jeu sans script de partie : $jeu (voir tests/parties/specs/)" >&2; exit 2; }
+    [ -f "specs/$jeu.spec.js" ] || refuser "Jeu sans script de partie : $jeu (voir tests/parties/specs/)"
     specs+=("specs/$jeu.spec.js")
 done
 
@@ -43,5 +111,4 @@ else
     echo "NAVINUM_CONTENEUR non réglé : jeux de données supposés chargés ($(for j in "${jeux[@]}"; do printf '%s ' "${donnees[$j]}"; done))."
 fi
 
-[ -d node_modules ] || npm ci --silent
-NAVINUM_URL="$url" exec npx playwright test "${specs[@]}"
+exec npx playwright test "${specs[@]}"

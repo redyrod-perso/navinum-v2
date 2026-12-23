@@ -1,12 +1,12 @@
 {
   "name": "@navinum/parties-test",
   "private": true,
-  "description": "Parties automatiques à 2 joueurs (#456) : multijoueur, jouabilité et performances, à la demande (bin/parties-test). Jamais en CI.",
+  "description": "Parties automatiques à 2 joueurs (#456) et essai de charge (#449), à la demande (bin/parties-test). Jamais en CI.",
   "type": "module",
   "scripts": {
     "test": "playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "1.57.0"
+    "@playwright/test": "1.66.1"
   }
 }

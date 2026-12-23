@@ -1,7 +1,8 @@
 # Plan de partie : WorldTrip (#456)
 
 Script : `specs/worldtrip.spec.js`. Jeu de données : `worldtrip`, première étape « WorldTrip » (le marché). Scène
-3D (Babylon.js), rendue sans carte graphique par SwiftShader (`playwright.config.js`). Les positions se lisent dans le
+3D (Babylon.js), rendue sans carte graphique par SwiftShader, ou par la carte avec `--carte-graphique`
+(`lib/navigateurs.js`). Les positions se lisent dans le
 temps réel reçu (`tempsReel`, signal `pos`).
 
 | Partie | Déroulé | Vérifié | Mesuré (seuil proposé) |

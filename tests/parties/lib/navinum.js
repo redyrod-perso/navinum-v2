@@ -4,7 +4,10 @@
  * (les écrans d'entrée en partie sont ceux du module commun de la librairie, #426).
  */
 import { expect } from '@playwright/test';
-import { NAVINUM_URL, INTERACTIFS_URL } from './adresses.js';
+import { adresses } from './adresses.js';
+import { invite as inviteReutilise } from './invites.js';
+
+const { navinum: NAVINUM_URL, interactifs: INTERACTIFS_URL } = adresses();
 
 /** Navigateurs des joueurs encore ouverts : fermés après chaque partie, même en échec ({@link fermerTout}). */
 const ouverts = new Set();
@@ -23,11 +26,21 @@ const PARAM_INVITATION = 'nvgroupe';
 export async function creerJoueur(browser, pseudo, { largeur = 390, hauteur = 844 } = {}) {
     const context = await browser.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: true, locale: 'fr-FR' });
     ouverts.add(context);
-    context.on('close', () => ouverts.delete(context));
     const reponse = await context.request.post(`${NAVINUM_URL}/api/visiteur/invite`, { data: { pseudo } });
     expect(reponse.ok(), `invité ${pseudo} : ${reponse.status()}`).toBeTruthy();
     const invite = await reponse.json();
-    const conserve = { ...invite.visiteur, pseudo, token: invite.token, expiresAt: invite.expiresAt, appareil: invite.appareil };
+    return installer(context, pseudo, { ...invite.visiteur, pseudo, token: invite.token, expiresAt: invite.expiresAt, appareil: invite.appareil });
+}
+
+/** Joueur dans un contexte déjà ouvert (appareil choisi, #449), avec un invité réutilisé d'un lancement à l'autre. */
+export async function creerJoueurReutilise(context, pseudo) {
+    ouverts.add(context);
+    return installer(context, pseudo, await inviteReutilise(NAVINUM_URL, pseudo));
+}
+
+/** Remet l'invité au jeu, ouvre la page et relève les erreurs de la console. */
+async function installer(context, pseudo, conserve) {
+    context.on('close', () => ouverts.delete(context));
     const hoteInteractifs = new URL(INTERACTIFS_URL).hostname;
     await context.addInitScript(({ hote, joueur }) => {
         if (location.hostname === hote && !localStorage.getItem('navinum.visiteur')) {
@@ -35,7 +48,7 @@ export async function creerJoueur(browser, pseudo, { largeur = 390, hauteur = 84
         }
     }, { hote: hoteInteractifs, joueur: conserve });
     const page = await context.newPage();
-    const joueur = { pseudo, context, page, token: invite.token, erreurs: [], horsLigne: false };
+    const joueur = { pseudo, context, page, token: conserve.token, erreurs: [], horsLigne: false };
     page.on('console', (m) => {
         // Erreurs pendant une coupure réseau voulue : attendues, pas comptées
         if (m.type() === 'error' && !joueur.horsLigne) joueur.erreurs.push(m.text());
@@ -63,10 +76,16 @@ export async function lancerEtape(joueur, titre, { pret, parcours = null, query 
     const etape = catalogue.expositions.flatMap((e) => e.parcours).filter((p) => parcours === null || p.libelle === parcours)
         .flatMap((p) => p.etapes).find((e) => e.titre === titre);
     expect(etape, `étape « ${titre} »${parcours ? ` du parcours « ${parcours} »` : ''} (jeu de données chargé ?)`).toBeTruthy();
+    return ouvrirEtape(joueur, etape, { pret, query });
+}
+
+/** Lance une étape déjà trouvée dans le catalogue (`{ id, titre }`) ; mêmes options que {@link lancerEtape}. */
+export async function ouvrirEtape(joueur, etape, { pret, query = '' } = {}) {
     const reponse = await joueur.context.request.post(`${NAVINUM_URL}/api/portail/etapes/${etape.id}/lancer`, { headers: { Authorization: `Bearer ${joueur.token}` } });
-    expect(reponse.status(), `lancement de « ${titre} »`).toBe(201);
+    expect(reponse.status(), `lancement de « ${etape.titre} »`).toBe(201);
     const { url } = await reponse.json();
     const adresse = new URL(url);
+    expect(adresse.origin, 'adresse des interactifs (NAVINUM_INTERACTIFS_URL)').toBe(INTERACTIFS_URL);
     for (const [cle, valeur] of new URLSearchParams(query)) adresse.searchParams.append(cle, valeur);
     const debut = Date.now();
     await joueur.page.goto(adresse.toString());
