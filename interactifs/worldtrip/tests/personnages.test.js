@@ -4,7 +4,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { GABARITS } from '../src/logique/ferry.js';
 import {
+    MARGE_VUE, horsDeVue,
     ANIMATIONS, CADENCE_MAX, CADENCE_MIN, DISTANCES_DETAIL, HYSTERESIS, MODELES_HUMAINS, cadence, distanceDetail, estEnScene, modeleDe,
     modelesNecessaires, niveauDetail, vitesseAuSol,
 } from '../src/logique/personnages.js';
@@ -166,4 +168,11 @@ test('modèle généré : animations, matières neutres (sans éclairage cuit) e
 test('modèles des PNJ et des passants hors de la scène : seuls le joueur et le compagnon s’y ajoutent tels quels', () => {
     assert.deepEqual(MODELES_HUMAINS.filter(estEnScene), ['personnage', 'compagnon']);
     for (const cle of ['homme', 'femme', 'ancien']) assert.equal(estEnScene(cle), false, cle);
+});
+
+test('hors de vue : éteint seulement quand il est tout entier au-delà de la brume, voiture et attelage compris (#555)', () => {
+    for (const d of [0, 160, 160 + MARGE_VUE]) assert.equal(horsDeVue(d, 160), false, `${d} m`);
+    assert.equal(horsDeVue(160 + MARGE_VUE + 0.1, 160), true);
+    const { arriere, avant } = GABARITS.voiture.aTerre.emprise;
+    assert.ok(MARGE_VUE > Math.max(-arriere, avant));
 });

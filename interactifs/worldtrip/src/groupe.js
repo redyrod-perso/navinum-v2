@@ -397,12 +397,13 @@ const ecrireFerry = (fn, ferry, autres = {}) => ecrireCommun((b) => fn(b, {
 }));
 
 /**
- * « Monter à bord » à plusieurs : lance le bateau (départ dans quelques secondes) ou y prend place. Rend l'issue de
+ * « Monter à bord » à plusieurs : lance le bateau (départ dans quelques secondes, jusqu'à l'arrêt `vers` d'une ligne,
+ * #555) ou y prend place. Rend l'issue de
  * l'écriture (#535) : 'ecrit', 'rien' (l'état avait changé : déjà parti, complet, déjà à bord) ou 'echec' (pas
  * écrit : réseau, serveur), que la bulle affiche (src/logique/ferry.js issueEmbarquement()).
  */
-export const monterAuFerry = (ferry, depuis) => groupe.partie.etatPartage.modifier((b) => embarquerCommun(b, {
-    ferry, moi: monNom(), maintenant: horloge(), destination: groupe.jeu.destination(), depuis,
+export const monterAuFerry = (ferry, depuis, vers = null) => groupe.partie.etatPartage.modifier((b) => embarquerCommun(b, {
+    ferry, moi: monNom(), maintenant: horloge(), destination: groupe.jeu.destination(), depuis, vers,
 })).then((r) => {
     surCommun(r?.etat);
     return 'ecrit';
@@ -459,7 +460,7 @@ export function apresImage(monde, ecran) {
     if (!groupe.actif) return;
     groupe.positions.envoyer(encoderPosition(monde.etat, groupe.jeu.destination()));
     ecran.noms(groupe.vus.map((v) => ({
-        nom: v.nom, initiale: v.initiale, couleur: v.rang, estompe: v.estompe, ecran: monde.projeter({ x: v.x, y: HAUTEUR_NOM, z: v.z }),
+        nom: v.nom, initiale: v.initiale, couleur: v.rang, estompe: v.estompe, ecran: monde.projeter({ x: v.x, y: (v.y ?? monde.sol(v.x, v.z)) + HAUTEUR_NOM, z: v.z }),
     })));
 }
 

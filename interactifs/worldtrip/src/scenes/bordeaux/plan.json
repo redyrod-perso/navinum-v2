@@ -2,7 +2,7 @@
   "id": "bordeaux",
   "titre": "Bordeaux, le port de la Lune",
   "enPreparation": true,
-  "description": "Grande scène « Bordeaux vers 1880 » (#548), la ville d'après les données de l'IGN (BD TOPO, RGE ALTI, BD ORTHO ; Licence Ouverte Etalab 2.0), coordonnées du jeu en mètres, origine sur le quai devant la place de la Bourse, x vers l'est, z vers le sud, altitudes au-dessus de la Garonne. Cinq quartiers (polygones de outils/ign/bordeaux/quartiers.json), ressources hors Git construites par outils/blender/bordeaux.py et publiées par bin/publier-ressources (#485). « enPreparation » : la scène n'est pas proposée dans l'admin (outils/schema.js), on l'ouvre par `?scene=bordeaux` ; à retirer quand le voyage est prêt (#557). Reconstitution de 1880 (#552) : écarts à l'IGN et sources dans outils/ign/bordeaux/1880.json. « eauPropre » : la Garonne garde sa couleur limoneuse, sans celle du thème. Monuments faits à la main : #553 (outils/blender/monuments/), suite #554 ; carte, lieux et quartiers à ouvrir : #556. Mêmes ambiances et même portée de vue que Marseille.",
+  "description": "Grande scène « Bordeaux vers 1880 » (#548), la ville d'après les données de l'IGN (BD TOPO, RGE ALTI, BD ORTHO ; Licence Ouverte Etalab 2.0), coordonnées du jeu en mètres, origine sur le quai devant la place de la Bourse, x vers l'est, z vers le sud, altitudes au-dessus de la Garonne. Cinq quartiers (polygones de outils/ign/bordeaux/quartiers.json), ressources hors Git construites par outils/blender/bordeaux.py et publiées par bin/publier-ressources (#485). « enPreparation » : la scène n'est pas proposée dans l'admin (outils/schema.js), on l'ouvre par `?scene=bordeaux` ; à retirer quand le voyage est prêt (#557). Reconstitution de 1880 (#552) : écarts à l'IGN et sources dans outils/ign/bordeaux/1880.json. « eauPropre » : la Garonne garde sa couleur limoneuse, sans celle du thème. Monuments faits à la main : #553 (outils/blender/monuments/), suite #554 ; tramway à chevaux (« vehicule », #555) : ligne des Quinconces à Saint-Michel sur les rails de 1880.json, arrêts intermédiaires plausibles, non sourcés (#549), « desserte » : arrêts par niveau de difficulté ; carte, lieux et quartiers à ouvrir : #556. Mêmes ambiances et même portée de vue que Marseille.",
   "texte": "Le port de Bordeaux vers 1880 : la Garonne en croissant, les quais, la place de la Bourse, le pont de pierre et, sur l'autre rive, La Bastide. Votre personnage est sur le quai, devant la place de la Bourse.",
   "quartiers": [
     {"id": "q1", "nom": "Le cœur du port", "modele": "modeles/bordeaux-q1.glb", "allege": "modeles/bordeaux-q1-allege.glb", "terrain": "terrains/bordeaux-q1.bin", "polygone": [[-900, -640], [140, -640], [120, -450], [280, 0], [470, 300], [200, 375], [138, 378], [-290, 405], [-290, 240], [-900, 240]]},
@@ -22,6 +22,21 @@
   "limites": {"minX": -760, "maxX": 1300, "minZ": -1300, "maxZ": 1330},
   "depart": {"x": 30, "z": 0, "angle": -1.5708},
   "sortie": {"libelle": "Prendre le bateau", "x": 44, "z": 20, "angle": 1.5708},
+  "vehicule": {
+    "nom": "Le tramway à chevaux",
+    "passeur": "Le cocher",
+    "apparence": "officier",
+    "histoire": "Nouveauté de 1880 : une voiture sur rails, tirée par des chevaux. Les roues de fer glissent bien mieux sur les rails que sur les pavés, et la voiture emporte beaucoup plus de voyageurs.",
+    "vitesse": 9,
+    "trace": [[-112, -470], [-88, -300], [-52, -160], [-14, -60], [14, 20], [48, 105], [95, 195], [140, 285], [190, 375], [232, 438], [262, 478], [290, 540], [338, 602], [392, 662]],
+    "arrets": [
+      {"id": "quinconces", "nom": "Quinconces", "passeur": {"x": -109, "z": -432, "angle": 1.5708}, "arrivee": {"x": -111, "z": -436, "angle": -1.5708}},
+      {"id": "bourse", "nom": "Place de la Bourse", "passeur": {"x": 7, "z": 14, "angle": 1.5708}, "arrivee": {"x": 3, "z": 9, "angle": -1.5708}},
+      {"id": "pont-de-pierre", "nom": "Pont de pierre", "passeur": {"x": 276, "z": 498, "angle": -1.5708}, "arrivee": {"x": 281, "z": 501, "angle": 1.5708}},
+      {"id": "saint-michel", "nom": "Saint-Michel", "passeur": {"x": 372, "z": 646, "angle": 0.8}, "arrivee": {"x": 367, "z": 642, "angle": -2.3}}
+    ],
+    "desserte": {"decouverte": ["quinconces", "bourse"]}
+  },
   "emplacements": [
     {"id": "devant-bourse", "libelle": "sur le quai, devant la place de la Bourse", "x": -20, "z": -8, "angle": -1.5708, "pour": ["pnj", "objet"]},
     {"id": "quai-aval", "libelle": "sur le quai, vers les Quinconces", "x": 0, "z": -120, "angle": 1.5708, "pour": ["pnj", "objet"]},
