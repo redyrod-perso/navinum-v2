@@ -107,6 +107,10 @@ api.memoire.lire()
 api.memoire.ecrire(etat)
 api.memoire.effacer()
 
+// Niveaux de difficulté au choix (#572, x-navinum.difficultes), après api.configuration.charger()
+api.difficultes.proposes()           // { niveaux, defaut, choix } : mêmes règles que App\Partie\Difficultes (à changer ensemble)
+api.difficultes.declaration() / valide(id)
+
 // Ressources lourdes hors build (#485) : adresse d'un fichier déclaré dans x-navinum.ressources du manifeste
 api.ressources.url('modeles/vieux-port.glb')
 api.ressources.liste()
@@ -134,6 +138,7 @@ api.multijoueur.partie({ objectif })      // rejoindre(), demarrer(), marquerPoi
                                           // reprendre() : retour après un rechargement (#276, x-navinum.retour.delai)
 api.multijoueur.partie({ interactif })    // épreuve : demarrer(variante, { epreuve }), verifier(reponse, { element }), indice()
                                           // épreuves enchaînées (#467) : epreuveSuivante(cle), onEpreuve(), terminer() du leader
+partie.regler({ difficulte, figer }) / figerDifficulte() // niveau de la partie (#572) : etat.difficulte { id, figee } ou null
 api.bandeau.afficher() / notifier({ texte, type, icone }) / panneau() / masquer()  // coins Navinum (#427), rendu DOM isolé (VueCoins)
 api.commandes.ecouter({ actif, onAction }) → direction() / onChange() / arreter()   // clavier et joystick communs (#427)
 api.arcade.creer(parent, { vies }) → score(n) / vies(r) ; NavinumAPI.arcade.formaterScore(n) // score arcade (#427)

@@ -389,7 +389,7 @@ Décision du porteur (05/12/2026) : aucun jeu ne se joue seul. `App\Partie\Bots`
   contraste ≥ 3 sur le fond et la surface.
 - Tests : `tests/Functional/PartieBotTest.php`, `tests/Unit/Partie/BotsTest.php`, librairie (#332).
 
-### Niveaux de difficulté au choix (#570, #571)
+### Niveaux de difficulté au choix (#570, #571, #572)
 
 `App\Partie\Difficultes` (socle générique, aucun nom de jeu ni de niveau) : le serveur ne connaît que les `id` des
 niveaux, ce qu'ils changent est l'affaire de l'interactif.
@@ -425,6 +425,9 @@ niveaux, ce qu'ils changent est l'affaire de l'interactif.
   - `options.difficulte` reste une option libre : ni contrôlée, ni liée à ce niveau.
 - **Gamification** (#571) : variable `difficulte` des règles, niveau de la partie pour un événement de `scoreSession`,
   valeur déclarée et bornée aux niveaux du placement pour les autres. Détail : `docs/projet/gamification.md`.
+- **Librairie** (#572) : `api.difficultes` applique à la configuration chargée les mêmes règles que `proposes()` et
+  `defaut()` ci-dessus (à changer des deux côtés) ; `partie.regler({ difficulte, figer })`, `partie.figerDifficulte()`
+  et `etat.difficulte`. Tests : `library.test.cjs` (#572).
 - Tests : `tests/Functional/PartieDifficulteTest.php` (niveau d'une partie),
   `tests/Functional/GamificationDifficulteTest.php`, `tests/Unit/Partie/DifficultesTest.php`, `tests/Functional/ManifestImportTest.php`,
   `tests/Unit/Service/OngletsConfigurationTest.php`, `tests/Functional/AdminConfigurationOngletsTest.php`,

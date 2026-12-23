@@ -7,6 +7,22 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.79.0] - 2026-12-23
+
+### Added
+- **Module `difficultes`** (#572, `api.difficultes`, `@navinum/api/difficultes`) : niveaux de difficulté au choix du
+  joueur, déclarés dans le manifeste (`x-navinum.difficultes`). `declaration()` (déclaration complétée, ou null),
+  `proposes()` → `{ niveaux, defaut, choix }` (filtrés par la configuration chargée, avec les règles du serveur ; un
+  défaut non proposé laisse la place au premier niveau proposé, avec un avertissement dans la console), `valide(id)`.
+- **Niveau d'une partie** (#572) : `etat.difficulte` (`{ id, figee }`, null si le jeu ne déclare pas de niveaux) ;
+  `partie.regler({ difficulte, figer })` par l'hôte, dans le lobby **ou après le départ** tant que le niveau n'est pas
+  figé ; raccourci `partie.figerDifficulte()`. Erreurs : `DIFFICULTE_INVALIDE`, `DIFFICULTE_FIGEE`, `PARTIE_TERMINEE`.
+- `api.configuration.config` : configuration effective rendue par le dernier `charger()`.
+
+### Fixed
+- Partie en cours sans épreuve : `etat.leader` suit le serveur quand l'hôte s'en va (le joueur qui prend le relais
+  recevait `NON_LEADER` de la librairie).
+
 ## [0.78.0] - 2026-12-23
 
 ### Added

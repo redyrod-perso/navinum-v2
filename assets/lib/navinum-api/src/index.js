@@ -31,6 +31,7 @@ import { Bandeau } from './modules/bandeau/Bandeau.js';
 import { Portail } from './modules/portail/Portail.js';
 import { Presence } from './modules/presence/Presence.js';
 import { Configuration } from './modules/configuration/Configuration.js';
+import { Difficultes } from './modules/difficultes/Difficultes.js';
 import { Lancement } from './modules/lancement/Lancement.js';
 import { Collections } from './modules/collections/Collections.js';
 import { Memoire } from './modules/memoire/Memoire.js';
@@ -122,6 +123,8 @@ export class NavinumAPI {
         this.presence = new Presence(this);
         /** Configuration de l'interactif, lancé ou autonome (voir {@link Configuration}) : `await api.configuration.charger()`. */
         this.configuration = new Configuration(this);
+        /** Niveaux de difficulté au choix du joueur (#572, voir {@link Difficultes}) : `api.difficultes.proposes()`. */
+        this.difficultes = new Difficultes(this);
         /** Mémoire du joueur pour cet interactif : petit état gardé par Navinum (voir {@link Memoire}). */
         this.memoire = new Memoire(this);
         /** Ressources lourdes de l'interactif, hors build (#485) : `api.ressources.url('modeles/x.glb')` (voir {@link Ressources}). */
@@ -287,6 +290,8 @@ NavinumAPI.Editeur = Editeur;
 NavinumAPI.Lancement = Lancement;
 NavinumAPI.Collections = Collections;
 NavinumAPI.Configuration = Configuration;
+/** Niveaux de difficulté (#572) : `api.difficultes` ; la classe sert aux tests. */
+NavinumAPI.Difficultes = Difficultes;
 NavinumAPI.Voix = Voix;
 /** Remontée des incidents (#546) : `api.incidents` ; la classe sert aux tests. */
 NavinumAPI.Incidents = Incidents;
@@ -326,6 +331,7 @@ export {
     Theme,
     Bandeau,
     Configuration,
+    Difficultes,
     Lancement,
     Collections,
     Memoire,
