@@ -22,7 +22,8 @@
   et d'une étape (`…/config`), communes (`_config_formulaire.html.twig`, `_config_script.html.twig`, module
   `assets/admin/configuration.js`, service `App\Service\OngletsConfiguration`, `OngletsConfigurationTrait`). Onglets
   ARIA (`tablist`, flèches, Début, Fin) : **Général** (réglages communs construits par Navinum d'après les déclarations
-  `x-navinum` : joueurs maximum, niveau du bot, messages vocaux, et pour tous les jeux mode borne et bandeau), les
+  `x-navinum` : joueurs maximum, niveau du bot, niveaux de difficulté (#570), messages vocaux, et pour tous les jeux
+  mode borne et bandeau), les
   onglets du jeu (`x-navinum.ui.onglets`, sinon « Jeu »), **Configuration complète** (le JSON entier ; ses clés
   inconnues du schéma sont conservées). `?onglet=<id>` ouvre un onglet (inconnu : Général) et l'adresse suit l'onglet
   ouvert ; la page du parcours donne, sous chaque étape, une ligne « Onglets : » qui y mène. Un éditeur json-editor par
@@ -34,6 +35,14 @@
   et range ses erreurs par onglet (compteur sur l'onglet, focus sur le premier en erreur) ; seuls les écarts à la base
   sont enregistrés (une valeur restée au défaut d'un réglage commun ne l'est jamais). Un avertissement retient la page
   quand des changements ne sont pas enregistrés. Secours : si le module ne se charge pas, le JSON complet s'affiche.
+- **Niveaux de difficulté (#570)** : si le jeu déclare `x-navinum.difficultes`, l'onglet Général a deux réglages,
+  pour l'interactif comme pour chaque étape (seuls les écarts sont enregistrés) : « Niveaux de difficulté proposés »
+  (cases à cocher, au moins une ; tous par défaut) et « Niveau par défaut » (liste ; celui du manifeste par défaut).
+  Le niveau par défaut doit être parmi les niveaux proposés, valeurs reprises comprises : sinon « « Niveau par
+  défaut » : choisissez un des niveaux proposés. » (`OngletsConfiguration::erreursDesReglagesCommuns`, aussi au
+  chargement d'un jeu de données). Un seul niveau proposé : le joueur n'a pas de choix à faire. La **fiche** de
+  l'interactif (Interactifs › Modifier, ou l'icône « Niveaux de difficulté » de la liste, à côté de 🏆) montre en
+  lecture seule ce que chaque niveau contient : nom, description, durée, détails, niveau par défaut du manifeste.
 - **Éditeur du jeu (#411)** : si le schéma déclare `x-navinum.editeur.page` (vérifiée à l'import,
   `App\Service\EditeurInteractif`), un onglet « Éditeur du jeu » (avant Configuration complète, aussi sur la ligne
   « Onglets : » du parcours) ouvre cette page du build dans un `iframe` sur le sous-domaine des interactifs

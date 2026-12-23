@@ -81,7 +81,7 @@ final class InteractifConfigurationTest extends WebTestCase
         $this->login($client);
         $page = "/admin/interactifs/$id/configuration";
 
-        $crawler = $client->request('GET', '/admin/interactifs');
+        $crawler = $client->request('GET', '/admin/interactifs?q='.$id); // recherche : la liste est paginée
         $this->assertResponseIsSuccessful();
         $this->assertCount(1, $crawler->filter('a[href="'.$page.'"]'), 'bouton « Configuration » dans la liste');
 

@@ -134,6 +134,21 @@ final class Difficultes
         return \in_array($defaut, $proposes, true) ? $defaut : $proposes[0];
     }
 
+    /**
+     * Le niveau par défaut de cette configuration est-il hors des niveaux qu'elle propose (réglage à corriger, admin et
+     * jeu de données) ? Un réglage absent vaut celui de la déclaration ; une valeur mal formée ou un niveau inconnu est
+     * l'affaire du schéma ({@see \App\Service\OngletsConfiguration::reglagesCommuns()}), pas de cette règle.
+     */
+    public static function defautNonPropose(array $config, array $declaration): bool
+    {
+        $ids = array_column($declaration['niveaux'], 'id');
+        $defaut = $config[$declaration['champs']['defaut']] ?? $declaration['defaut'];
+        $regles = $config[$declaration['champs']['proposes']] ?? $ids;
+
+        return \is_array($regles) && [] !== array_intersect($ids, array_filter($regles, 'is_string'))
+            && \in_array($defaut, $ids, true) && !\in_array($defaut, $regles, true);
+    }
+
     /** `$id` est-il un des niveaux proposés pour cette configuration ? */
     public static function valide(mixed $id, array $config, array $declaration): bool
     {

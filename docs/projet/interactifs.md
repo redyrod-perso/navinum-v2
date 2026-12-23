@@ -405,7 +405,13 @@ niveaux, ce qu'ils changent est l'affaire de l'interactif.
   l'ordre de la déclaration ; tous sans réglage utilisable), `defaut(config, declaration)` (placement, sinon manifeste ;
   s'il n'est pas proposé, le premier proposé), `valide(id, config, declaration)`. Pour une partie,
   `ConfigurationPartie::difficultes(source)` donne `{ proposes, defaut }` de sa configuration, ou null.
-- Tests : `tests/Unit/Partie/DifficultesTest.php`, `tests/Functional/ManifestImportTest.php`.
+- **Réglages** : `OngletsConfiguration::reglagesCommuns` ajoute les deux champs à l'onglet Général (libellés : les
+  `nom`). Une configuration dont le niveau par défaut n'est pas proposé est refusée par l'admin et par les jeux de
+  données ; `proposes()` et `defaut()` restent tolérants pour une configuration devenue incohérente après coup (niveau
+  retiré du manifeste, réglage de l'interactif changé sous une étape). Fiche et réglages : `docs/projet/admin.md`.
+- Tests : `tests/Unit/Partie/DifficultesTest.php`, `tests/Functional/ManifestImportTest.php`,
+  `tests/Unit/Service/OngletsConfigurationTest.php`, `tests/Functional/AdminConfigurationOngletsTest.php`,
+  `tests/Functional/JeuxDeDonneesTest.php`.
 
 ### Messages vocaux (#265)
 

@@ -1359,6 +1359,9 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   - `defaut` : l'`id` du niveau par défaut (le premier si absent).
   - `champs` (facultatif) : noms des deux champs de configuration réservés (voir « Réglages communs et noms réservés »),
     à changer seulement si le jeu emploie déjà l'un d'eux. `difficultes` n'est pas réservé (champ de la malle à ranger).
+  - Le musée règle ces deux champs dans l'onglet Général (cases à cocher et liste, libellés : les `nom`), fournis par
+    Navinum : ne pas les déclarer dans `properties`. Un défaut hors des niveaux proposés est refusé à l'enregistrement.
+    `description`, `duree` et `details` s'affichent sur la fiche de l'interactif : les écrire pour le musée.
   - Dans la configuration d'un placement, `niveauxProposes` ne garde que les niveaux connus (aucun : tous sont proposés)
     et un `niveauParDefaut` qui n'est pas proposé laisse la place au premier niveau proposé.
   - Déclaration invalide : import refusé, avec l'endroit de l'erreur (`x-navinum.difficultes.niveaux[1].id : …`).

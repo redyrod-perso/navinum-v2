@@ -173,6 +173,24 @@ class DifficultesTest extends TestCase
         $this->assertSame('3', Difficultes::defaut(['choix' => ['enquete', '3'], 'conseil' => '3'], $renomme));
     }
 
+    public function testDefautNonPropose(): void
+    {
+        $d = Difficultes::declaration(self::schema(['niveaux' => self::NIVEAUX, 'defaut' => 'enquete']));
+        foreach ([
+            [[], false, 'sans réglage'],
+            [['niveauxProposes' => ['balade', '3'], 'niveauParDefaut' => '3'], false, 'défaut proposé'],
+            [['niveauxProposes' => ['balade', '3'], 'niveauParDefaut' => 'enquete'], true, 'défaut non proposé'],
+            [['niveauxProposes' => ['balade', '3']], true, 'défaut du manifeste non proposé'],
+            [['niveauxProposes' => [], 'niveauParDefaut' => 'balade'], false, 'liste vide : erreur du schéma, pas de celle-ci'],
+            [['niveauxProposes' => 'balade'], false, 'mal formé : idem'],
+            [['niveauxProposes' => [['balade'], 3], 'niveauParDefaut' => 'balade'], false, 'éléments mal formés : idem'],
+            [['niveauParDefaut' => 'inconnu'], false, 'niveau inconnu : idem'],
+            [['niveauParDefaut' => ['balade']], false, 'défaut mal formé : idem'],
+        ] as [$config, $attendu, $cas]) {
+            $this->assertSame($attendu, Difficultes::defautNonPropose($config, $d), $cas);
+        }
+    }
+
     public function testNiveauValide(): void
     {
         $d = Difficultes::declaration(self::schema(['niveaux' => self::NIVEAUX]));

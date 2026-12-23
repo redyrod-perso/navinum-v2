@@ -8,6 +8,7 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
+use App\Partie\Difficultes;
 use App\Repository\InteractifRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -316,6 +317,18 @@ class Interactif
         $schema = $this->getConfigSchema();
 
         return null !== $schema && ConfigSchema::isSchema($schema);
+    }
+
+    /**
+     * Niveaux de difficulté déclarés par le manifeste (#570, `x-navinum.difficultes`), pour la fiche de l'admin ; null
+     * si l'interactif n'en déclare pas.
+     *
+     * @return array{niveaux: list<array{id: string, nom: string, description: string, duree: string, details: list<string>}>, defaut: string, champs: array{proposes: string, defaut: string}}|null
+     */
+    #[Ignore]
+    public function getDifficultes(): ?array
+    {
+        return Difficultes::declaration($this->getConfigSchema());
     }
 
     /**

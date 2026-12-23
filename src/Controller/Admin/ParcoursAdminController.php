@@ -197,7 +197,7 @@ final class ParcoursAdminController extends AbstractCrudController
                 // Secret laissé masqué dans le JSON d'un onglet ou d'un fichier importé : il garde sa valeur (#410)
                 $config = OngletsConfiguration::restaurerSecrets(OngletsConfiguration::schemaComplet($schema), $config, $pi->getEffectiveConfig());
                 // Le tout est validé, avec les réglages communs ; messages rangés par onglet, champs nommés par leur titre (#225)
-                $parOnglet = OngletsConfiguration::erreursParOnglet($schema, $config);
+                $parOnglet = OngletsConfiguration::erreursParOnglet($schema, $config, $base);
                 if ([] !== ($medias = $this->medias->erreurs($schema, $config, $pi->getInteractif()))) { // médiathèque (#148) ou image livrée (#183)
                     $parOnglet['complet'] = [...$parOnglet['complet'] ?? [], ...$medias];
                 }

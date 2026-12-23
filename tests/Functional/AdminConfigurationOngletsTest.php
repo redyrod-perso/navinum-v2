@@ -43,12 +43,12 @@ final class AdminConfigurationOngletsTest extends WebTestCase
     private EntityManagerInterface $em;
 
     /** @return array{0: Parcours, 1: ParcoursInteractif} */
-    private function placement(): array
+    private function placement(array $schema = self::SCHEMA): array
     {
         $this->client = static::createClient();
         $this->em = $this->client->getContainer()->get(EntityManagerInterface::class);
         $id = Uuid::v7()->toRfc4122();
-        [$interactif] = $this->client->getContainer()->get(ManifestImporter::class)->import((string) json_encode(['id' => $id, 'libelle' => 'Quiz '.$id, 'configSchema' => self::SCHEMA]));
+        [$interactif] = $this->client->getContainer()->get(ManifestImporter::class)->import((string) json_encode(['id' => $id, 'libelle' => 'Quiz '.$id, 'configSchema' => $schema]));
         $interactif->setConfiguration(['questions' => [['texte' => 'Q1', 'reponse' => 2]]]);
         $parcours = (new Parcours())->setLibelle('Parcours '.$id);
         $placement = $parcours->addInteractif($interactif);
@@ -128,6 +128,60 @@ final class AdminConfigurationOngletsTest extends WebTestCase
         $this->assertSelectorTextContains('#panneau-general [data-erreurs]', 'Mode borne');
         $this->em->clear();
         $this->assertNull($this->em->find(ParcoursInteractif::class, $placement->getId())->getConfig(), 'rien d\'enregistré');
+    }
+
+    /** #570 : niveaux de difficulté réglés dans Général (placement, interactif) et lus sur la fiche de l'interactif. */
+    public function testNiveauxDeDifficulteReglesEtAffichesSurLaFiche(): void
+    {
+        $schema = self::SCHEMA;
+        $schema['x-navinum']['difficultes'] = ['niveaux' => [
+            ['id' => 'a', 'nom' => 'Balade', 'description' => 'Deux salles <b>calmes</b>.', 'duree' => 'environ 20 min', 'details' => ['3 indices par étape']],
+            ['id' => 'b', 'nom' => 'Enquête'],
+        ], 'defaut' => 'b'];
+        [$parcours, $placement] = $this->placement($schema);
+        $url = $this->url($parcours, $placement);
+        $interactif = $placement->getInteractif()->getId();
+
+        $crawler = $this->client->request('GET', $url);
+        $config = json_decode($crawler->filter('#config-json')->text(), true);
+        $this->assertSame(['a', 'b'], $config['niveauxProposes']);
+        $this->assertSame('b', $config['niveauParDefaut']);
+
+        // Défaut hors des niveaux proposés : refusé, dans l'onglet Général, rien d'enregistré
+        $crawler = $this->client->submit($crawler->filter('#config-form')->form(['config' => json_encode(['niveauxProposes' => ['a'], 'niveauParDefaut' => 'b'] + $config)]));
+        $this->assertSelectorTextContains('#panneau-general [data-erreurs]', '« Niveau par défaut » : choisissez un des niveaux proposés.');
+        $this->em->clear();
+        $this->assertNull($this->em->find(ParcoursInteractif::class, $placement->getId())->getConfig());
+
+        // Un seul niveau proposé, par défaut : accepté, seuls les écarts sont enregistrés
+        $this->client->submit($crawler->filter('#config-form')->form(['config' => json_encode(['niveauxProposes' => ['a'], 'niveauParDefaut' => 'a'] + $config)]));
+        $this->assertResponseRedirects('/admin/parcours/'.$parcours->getId());
+        $this->em->clear();
+        $this->assertEquals(['niveauxProposes' => ['a'], 'niveauParDefaut' => 'a'], $this->em->find(ParcoursInteractif::class, $placement->getId())->getConfig());
+
+        // Même contrôle pour la configuration de l'interactif
+        $crawler = $this->client->request('GET', "/admin/interactifs/$interactif/configuration");
+        $this->client->submit($crawler->filter('#config-form')->form(['config' => json_encode(['niveauxProposes' => ['a']])]));
+        $this->assertSelectorTextContains('#panneau-general [data-erreurs]', 'choisissez un des niveaux proposés');
+
+        // Fiche : textes du manifeste, échappés, et niveau par défaut
+        $crawler = $this->client->request('GET', "/admin/interactifs/$interactif/edit");
+        $this->assertResponseIsSuccessful();
+        $niveaux = $crawler->filter('#niveaux-difficulte ol > li')->each(static fn ($li) => preg_replace('/\s+/', ' ', trim($li->text())));
+        $this->assertSame(['Balade environ 20 min Deux salles <b>calmes</b>. 3 indices par étape', 'Enquête Par défaut'], $niveaux);
+    }
+
+    /** #570 : un jeu sans niveaux garde sa page et sa fiche inchangées. */
+    public function testSansNiveauxDeDifficulteNiReglageNiSection(): void
+    {
+        [$parcours, $placement] = $this->placement();
+        $crawler = $this->client->request('GET', $this->url($parcours, $placement));
+        $this->assertArrayNotHasKey('niveauxProposes', json_decode($crawler->filter('#config-json')->text(), true));
+        $this->client->request('GET', '/admin/interactifs/'.$placement->getInteractif()->getId().'/edit');
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorNotExists('#niveaux-difficulte');
+        $this->client->request('GET', '/admin/interactifs/new');
+        $this->assertResponseIsSuccessful();
     }
 
     public function testConfigurationDeLInteractifEnOngletsEtImportFautifRefuse(): void

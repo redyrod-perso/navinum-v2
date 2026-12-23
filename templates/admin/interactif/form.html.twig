@@ -1,0 +1,30 @@
+{% extends 'admin/crud/form.html.twig' %}
+{# Fiche d'un interactif : niveaux de difficulté du manifeste (#570), en lecture seule, puis le formulaire commun #}
+{% block avant_formulaire %}
+{% set difficultes = entity.difficultes ?? null %}
+{% if difficultes %}
+<section class="card mb-3" id="niveaux-difficulte" aria-labelledby="niveaux-difficulte-titre"><div class="card-body">
+    <h2 class="h5" id="niveaux-difficulte-titre">Niveaux de difficulté</h2>
+    <p class="text-secondary small">
+        Textes fournis par le manifeste de l'interactif (lecture seule). Les niveaux proposés et le niveau par défaut se
+        règlent dans la <a href="{{ path('admin_interactif_config', {id: entity.id, onglet: 'general'}) }}">configuration de l'interactif</a>
+        ou dans celle de chaque étape, onglet Général.
+    </p>
+    <ol class="list-group list-group-numbered">
+        {% for niveau in difficultes.niveaux %}
+        <li class="list-group-item d-flex gap-2">
+            <div class="flex-grow-1">
+                <h3 class="h6 d-inline">{{ niveau.nom }}</h3>
+                {% if niveau.duree %}<span class="badge text-bg-light border">{{ niveau.duree }}</span>{% endif %}
+                {% if niveau.id == difficultes.defaut %}<span class="badge text-bg-primary">Par défaut</span>{% endif %}
+                {% if niveau.description %}<p class="mb-1">{{ niveau.description }}</p>{% endif %}
+                {% if niveau.details %}
+                <ul class="small text-secondary mb-0">{% for ligne in niveau.details %}<li>{{ ligne }}</li>{% endfor %}</ul>
+                {% endif %}
+            </div>
+        </li>
+        {% endfor %}
+    </ol>
+</div></section>
+{% endif %}
+{% endblock %}
