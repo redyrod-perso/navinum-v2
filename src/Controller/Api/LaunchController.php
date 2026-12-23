@@ -126,7 +126,7 @@ final class LaunchController extends AbstractController
         $visiteur = $rattache ? $launchToken->getVisiteur()?->getId()->toRfc4122() : null;
         ['payload' => $payload, 'controle' => $controle] = $this->scores->controler($launchToken, $type, $payload, $visiteur);
 
-        // Même résultat d'épreuve envoyé deux fois (nouvel essai du réseau, double appui) : compté une fois (#563)
+        // Même résultat d'épreuve envoyé plusieurs fois (nouvel essai du réseau, double appui…) : compté une fois (#563, #577)
         return $this->json($this->scores->uneFois($launchToken, $type, $payload, $controle, $visiteur,
             fn (): array => $this->enregistrer($launchToken, $type, $payload, $controle, $rattache, $request)), 202);
     }

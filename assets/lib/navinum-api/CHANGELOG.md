@@ -7,6 +7,13 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.77.2] - 2026-12-22
+
+### Changed
+- **Résultat d'épreuve compté une fois dans toutes les parties** (#577) : ce que la 0.77.1 faisait pour les épreuves
+  enchaînées vaut aussi pour une épreuve unique (même identifiant `resultat`, mêmes gains rendus). Un envoi fait avant
+  la fin de l'épreuve est définitif dès qu'il rapporte. Côté serveur seulement, aucun changement d'appel.
+
 ## [0.77.1] - 2026-12-22
 
 ### Fixed

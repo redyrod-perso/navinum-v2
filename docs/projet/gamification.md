@@ -82,4 +82,9 @@
   après le lancement de l'épreuve suivante. Test : `JeuWorldTripVoyageAPlusieursTest` (mission de Rosa jugée pendant
   celle de Marco). **Même résultat envoyé deux fois** (#563 : même visiteur, même partie, même épreuve finie, même
   type) : compté une fois, le second envoi reçoit la réponse du premier (`SessionScoreVerifier::uneFois()`).
+- **Un résultat d'épreuve compte une fois, dans toutes les parties** (#577) : même règle pour une épreuve unique (partie
+  sans enchaînement). Un envoi arrivé avant la fin de l'épreuve est retenu dès qu'il rapporte (XP ou médaille) : ce premier
+  gain est définitif ; sans gain, il est oublié et le résultat final compte. Une nouvelle partie, même dans le même
+  groupe, est un nouveau résultat. Tests : `QuizVerifieTest`, `PartieTrouvaillesTest`, `JeuArchivesGamificationTest`,
+  `JeuMalleARangerGamificationTest`, `ModeleInteractifTest`, `JeuWorldTripVoyageAPlusieursTest`.
 - À venir : webhooks n8n (#10).

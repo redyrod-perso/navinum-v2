@@ -40,9 +40,11 @@ export class Gamification {
      * Épreuves enchaînées (`x-navinum.partie.enchainement`) : `payload.epreuveRang` (entier, `etat.epreuve.rang` relevé à
      * la fin de l'épreuve) nomme l'épreuve jugée. Un envoi arrivé après le lancement de l'épreuve suivante est jugé sur
      * celle qu'il nomme, telle qu'à sa fin, dans les 10 min qui suivent cette fin (au-delà : rien n'est compté).
-     * Le même résultat envoyé deux fois (nouvel essai du réseau, double appui) n'est compté qu'une fois par le serveur,
-     * qui rend la même réponse : les gains sont rendus à chaque appel, mais cumulés (`bilan()`) et annoncés (`onGains()`)
-     * une seule fois.
+     *
+     * Toute partie avec une épreuve : le même résultat envoyé deux fois (nouvel essai du réseau, double appui) n'est
+     * compté qu'une fois par le serveur, qui rend la même réponse : les gains sont rendus à chaque appel, mais cumulés
+     * (`bilan()`) et annoncés (`onGains()`) une seule fois. Envoyer l'événement une fois l'épreuve finie : le premier
+     * envoi qui rapporte est définitif.
      *
      * @param {string} type - Type d'événement
      * @param {Object} [payload={}] - Données de l'événement (variables des règles : `score`, `total`…, `groupe`,

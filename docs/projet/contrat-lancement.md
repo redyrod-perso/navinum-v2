@@ -75,7 +75,7 @@ Corps : `{ "type": "quiz.completed", "payload": { "score": 8 } }` →
 - `payload.score` (entier) met à jour le score du `LogVisite` (historique du joueur) ; il n'entre dans un classement
   que s'il est contrôlé par le serveur ;
 - un type finissant par `.completed` ou `.ended` clôt la session ;
-- résultat d'une épreuve finie dans une partie qui enchaîne ses épreuves (#563, événement de `scoreSession`) : la réponse
+- résultat d'une épreuve (#563, #577, événement de `scoreSession`), finie ou qui a déjà rapporté un gain : la réponse
   porte en plus `resultat` (UUID). Le même résultat envoyé de nouveau (même joueur, partie, épreuve et `type`) reçoit
   exactement la même réponse, sans rien compter ni publier de plus ;
 - `type` : `^[a-z0-9_.-]{1,64}$` (insensible à la casse) ; 500 événements au plus gardés par session ;
