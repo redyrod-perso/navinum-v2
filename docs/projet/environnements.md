@@ -406,7 +406,8 @@ JSON `incident` par incident groupé : `module` (`api`, `temps-reel` ou celui du
 `derniere` (UTC), `statut`, `route` et `methode` de l'appel en cause, `detail` (message court masqué), `interactif`,
 `versionInteractif`, `versionLibrairie`, `appareil` (type, système, navigateur), `visiteur` (empreinte, pas
 l'identifiant) et `connexion` (le même identifiant que dans le journal `temps_reel`). Une ligne `incidents.perdus`
-compte ce que le navigateur n'a pas pu garder et les incidents mal formés. Ni IP, ni jeton, ni pseudo.
+compte ce que le navigateur n'a pas pu garder et les incidents mal formés. Ni IP, ni jeton, ni pseudo. **À lire dans
+l'admin** : Santé › « Incidents des interactifs » (#564, `docs/projet/admin.md`) ; en ligne de commande :
 
 ```bash
 f=var/log/incidents-$(date +%F).log
