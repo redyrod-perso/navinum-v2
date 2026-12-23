@@ -256,8 +256,8 @@ class SessionController extends AbstractController
             return null;
         }
         $dependances = isset($session['epreuve']['requiert']);
-        // Suivi de l'abandon (#532), épreuves figées (#481), réponses aux résultats reçus (#563) : internes au serveur
-        unset($session['personneDepuis'], $session['epreuvesRecentes'], $session['epreuve']['recus']);
+        // Suivi de l'abandon (#532), épreuves figées (#481), réponses aux résultats reçus (#563, #587) : internes au serveur
+        unset($session['personneDepuis'], $session['epreuvesRecentes'], $session['epreuve']['recus'], $session['recus']);
         if (isset($session['bots'])) {
             $session['bots'] = Bots::publics($session); // #332 : jamais le visiteur qui pilote le bot
         }

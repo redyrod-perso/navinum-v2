@@ -21,7 +21,8 @@ namespace App\Partie\Epreuve;
  *   ({@see epreuveRecente()}) ;
  * - résultat envoyé deux fois (#563 ; #577 : partie sans enchaînement comprise) : la réponse rendue au premier envoi est
  *   gardée dans son épreuve (`epreuve.recus`, visiteur → type d'événement → réponse, interne au serveur, jamais publié)
- *   et suit cette épreuve quand elle est figée ({@see resultatRecu()}, {@see retenirResultat()}).
+ *   et suit cette épreuve quand elle est figée ({@see resultatRecu()}, {@see retenirResultat()}). Partie sans épreuve
+ *   (#587) : gardée dans la partie elle-même (`session.recus`).
  */
 final class Enchainement
 {
@@ -95,12 +96,18 @@ final class Enchainement
     }
 
     /**
-     * Réponse déjà rendue au résultat `$type` de ce visiteur pour l'épreuve `$rang` (#563), ou null au premier envoi.
+     * Réponse déjà rendue au résultat `$type` de ce visiteur pour l'épreuve `$rang` (#563 ; null : partie sans épreuve,
+     * #587), ou null au premier envoi.
      *
      * @return array<string, mixed>|null
      */
-    public static function resultatRecu(array $session, int $rang, string $visiteur, string $type): ?array
+    public static function resultatRecu(array $session, ?int $rang, string $visiteur, string $type): ?array
     {
+        if (null === $rang) {
+            $recu = $session['recus'][$visiteur][$type] ?? null;
+
+            return \is_array($recu) ? $recu : null;
+        }
         $chemin = self::cheminEpreuve($session, $rang);
         $recu = null === $chemin ? null : (self::epreuveA($session, $chemin)['recus'][$visiteur][$type] ?? null);
 
@@ -108,13 +115,21 @@ final class Enchainement
     }
 
     /**
-     * Garde la réponse rendue au résultat `$type` de ce visiteur pour l'épreuve `$rang` (#563). Null si cette
+     * Garde la réponse rendue au résultat `$type` de ce visiteur pour l'épreuve `$rang` (#563 ; null : partie sans épreuve, #587). Null si cette
      * épreuve n'est plus dans la partie (groupe reparti entre-temps) : rien à garder.
      *
      * @param array<string, mixed> $reponse
      */
-    public static function retenirResultat(array $session, int $rang, string $visiteur, string $type, array $reponse): ?array
+    public static function retenirResultat(array $session, ?int $rang, string $visiteur, string $type, array $reponse): ?array
     {
+        if ([] === $session) {
+            return null; // partie supprimée entre-temps
+        }
+        if (null === $rang) {
+            $session['recus'][$visiteur][$type] = $reponse;
+
+            return $session;
+        }
         $chemin = self::cheminEpreuve($session, $rang);
         if (null === $chemin) {
             return null;

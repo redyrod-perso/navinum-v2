@@ -1540,12 +1540,42 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
     envoyer. Autre événement : envoyer `difficulte` dans le payload (et `groupe` à plusieurs : le niveau de la partie
     l'emporte alors) ; absent ou non proposé par ce placement, le niveau par défaut compte. Une médaille réservée à un
     niveau le dit dans sa `condition` (« Au niveau Balade, … »), affichée au joueur et dans l'admin.
+- **Découvertes** (#587) : à la racine du `configSchema`, les événements qui disent « le joueur a découvert tel élément »
+  (un objet examiné, une salle explorée). Chacun rapporte ses points **une fois par partie**, par joueur et par élément ;
+  rejouer les rapporte à nouveau.
+
+  ```json
+  "x-navinum": { "decouvertes": {
+    "objet.examine":  { "champ": "objet", "parmi": "/objets/*/id" },
+    "salle.exploree": { "champ": "salle", "parmi": "/salles/*/id" }
+  } }
+  ```
+
+  - Clé : type exact de l'événement (pas de `*`). `champ` : champ du payload qui porte l'identifiant de l'élément.
+    `parmi` : où sont ces identifiants dans la configuration (`*` : chaque élément d'une liste), jamais un champ secret.
+    Déclaration invalide : import refusé, avec l'endroit de l'erreur.
+  - Les points restent une règle fixe : `{ "evenement": "objet.examine", "points": "2" }`.
+  - **Dans le jeu**, envoyer l'identifiant, et le groupe quand il y a une partie :
+
+    ```js
+    const { groupe } = partie.etat();   // null hors partie
+    await api.gamification.evenement('objet.examine', { objet: 'globe', ...(groupe ? { groupe } : {}) });
+    ```
+
+    Sans `groupe` (jeu sans partie, ou oublié), la découverte compte une fois **par lancement** : rejouer dans la même
+    page ne la rapporte plus. Un jeu qui veut la rapporter à chaque partie joue donc dans une partie
+    (`api.multijoueur`), même seul.
+  - Envoi répété, page rechargée, nouvel essai du réseau : sans effet, gains vides (`xp: []`) et `totalXp` à jour. Un
+    identifiant absent de la configuration ne rapporte rien : si une découverte ne donne pas ses points, regarder
+    `decouverte` (`nouvelle`, `deja`, `inconnue`) dans la réponse de `POST …/events` (onglet Réseau du navigateur).
+  - Une fin de partie n'est pas une découverte : elle va dans `scoreSession`. Exemple complet : manifeste des Archives
+    oubliées.
 - `gamification.regles` : `xp`, `medailles` (conditions sur le payload), `scoreSession` (événements dont le serveur
   reprend score, total, erreurs, victoire… de la partie : un navigateur ne peut pas tricher).
   **Règle (#477) : tout ce qui récompense (XP, médaille, classement) se fonde sur des valeurs contrôlées par le
   serveur.** Les règles ne lisent que ces valeurs : un événement absent de `scoreSession` est gardé au journal (et son
   `score` dans l'historique du joueur) mais ses données ne rapportent rien ; seule une règle sans calcul ni condition
-  sur les données s'applique (ex. `"points": "10"` à chaque `salle.exploree`). Dans un événement de `scoreSession`, un
+  sur les données s'applique (ex. `"points": "10"` pour `salle.exploree`, à déclarer comme découverte, ci-dessus). Dans un événement de `scoreSession`, un
   champ déclaré que le serveur ne reprend pas de la partie (ex. `bonus`) est absent des règles. Seule exception :
   `difficulte`, bornée aux niveaux du placement (voir « Récompenses par niveau »). Un jeu qui veut
   récompenser un résultat le fait juger par le serveur : `scoreSession` et, pour un total ou une victoire, une épreuve. Avec une épreuve, les
@@ -1553,6 +1583,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   fin), `cooperation` (#263), `lotsTrouves` et `lotsSansErreur` (tirage par lots d'une épreuve partagée : manches tout
   trouvées, et sans erreur, #348) et des seuils `medailles.*` de la configuration. Exemples complets : manifestes des
   Archives oubliées (événement `mission.terminee`) et de la malle à ranger (`rangement.termine`).
+  Un événement de `scoreSession` ne rapporte que s'il nomme une partie commencée où joue le joueur (#587) ; dans un jeu
+  à épreuve, une partie lancée sans épreuve (entraînement) a un `score` de 0.
 - `gamification.medailles` : **la seule déclaration des médailles du jeu** (libellé, description, condition, unique,
   image relative au dossier du jeu). L'import les crée ; ensuite l'admin fait foi (#169).
 - `logo` : **l'image du jeu dans le portail** (sur un parcours qui n'a pas d'image, et sur la carte « Reprendre »).

@@ -50,6 +50,10 @@ export class Gamification {
      * pour un événement de `scoreSession` ; pour un autre, celui de `payload.difficulte` s'il est proposé par le
      * placement, sinon le niveau par défaut (avec `payload.groupe`, le niveau de la partie du joueur l'emporte).
      *
+     * Découvertes (`x-navinum.decouvertes`) : une découverte (objet examiné, salle explorée) rapporte ses points une fois
+     * par partie et par élément ; envoyer `payload.groupe` pendant une partie (sans lui : une fois par lancement). Un
+     * envoi répété rend des gains vides, avec `totalXp` à jour.
+     *
      * @param {string} type - Type d'événement
      * @param {Object} [payload={}] - Données de l'événement (variables des règles : `score`, `total`…, `groupe`,
      *   `epreuveRang`, `difficulte`)
