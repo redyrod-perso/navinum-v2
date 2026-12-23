@@ -14,7 +14,8 @@ use Symfony\Component\Uid\Uuid;
 
 /**
  * Configuration en onglets dans l'admin (#410) : onglet ouvert par l'adresse, liens depuis la page du parcours,
- * validation du tout avec erreurs rangées par onglet, secrets masqués gardés, clés hors schéma conservées.
+ * validation du tout avec erreurs rangées par onglet, secrets masqués gardés, champs inconnus refusés
+ * (#567).
  */
 final class AdminConfigurationOngletsTest extends WebTestCase
 {
@@ -102,12 +103,11 @@ final class AdminConfigurationOngletsTest extends WebTestCase
             'joueursMax' => 6, 'modeBorne' => false, 'bandeau' => true, // valeurs reprises : rien d'enregistré
             'nbQuestions' => 1,
             'questions' => [['texte' => 'Q1 revue', 'reponse' => '•••']],
-            'cleLibre' => ['gardee' => true], // hors schéma : conservée
         ])]));
         $this->assertResponseRedirects('/admin/parcours/'.$parcours->getId());
         $this->em->clear();
         $this->assertSame(
-            ['nbQuestions' => 1, 'questions' => [['texte' => 'Q1 revue', 'reponse' => 2]], 'cleLibre' => ['gardee' => true]],
+            ['nbQuestions' => 1, 'questions' => [['texte' => 'Q1 revue', 'reponse' => 2]]],
             $this->em->find(ParcoursInteractif::class, $placement->getId())->getConfig(),
             'secret laissé masqué : valeur conservée, jamais « ••• »',
         );
@@ -128,6 +128,91 @@ final class AdminConfigurationOngletsTest extends WebTestCase
         $this->assertSelectorTextContains('#panneau-general [data-erreurs]', 'Mode borne');
         $this->em->clear();
         $this->assertNull($this->em->find(ParcoursInteractif::class, $placement->getId())->getConfig(), 'rien d\'enregistré');
+    }
+
+    /**
+     * #567 : un champ que le schéma ne connaît pas est refusé (étape et interactif), nommé dans l'onglet où il se
+     * corrige, la saisie gardée ; un réglage commun de Navinum, que le jeu ne déclare pas, n'est jamais inconnu.
+     */
+    public function testChampsInconnusRefusesSansPerdreLaSaisie(): void
+    {
+        [$parcours, $placement] = $this->placement();
+        $interactif = $placement->getInteractif()->getId();
+        $saisie = ['nbQuestions' => 3, 'nbQuestionz' => 4, 'questions' => [['texte' => 'Q1', 'reponse' => 2], ['texte' => 'Q2', 'reponse' => 1, 'couleur' => 'rouge']]];
+
+        foreach ([$this->url($parcours, $placement), "/admin/interactifs/$interactif/configuration"] as $url) {
+            $crawler = $this->client->request('GET', $url);
+            $this->assertSelectorNotExists('#config-anciens');
+            $crawler = $this->client->submit($crawler->filter('#config-form')->form(['config' => json_encode($saisie)]));
+            $this->assertResponseIsSuccessful();
+            $this->assertSame(
+                ['Configuration complète · « nbQuestionz » : réglage inconnu.', 'Contenu · « couleur » (Questions n° 2) : réglage inconnu.'],
+                $crawler->filter('#config-erreurs-serveur li')->each(static fn ($li) => $li->text()),
+            );
+            $this->assertSelectorTextContains('#panneau-contenu [data-erreurs]', '« couleur » (Questions n° 2) : réglage inconnu.');
+            $this->assertSelectorTextContains('#panneau-complet .alert-danger', '« nbQuestionz » : réglage inconnu.');
+            $this->assertSame('1', trim($crawler->filter('#onglet-complet [data-compteur]')->getNode(0)->firstChild->textContent ?? ''));
+            $this->assertSame($saisie, json_decode($crawler->filter('#config-json')->text(), true), 'saisie gardée');
+        }
+        $this->em->clear();
+        $this->assertNull($this->em->find(ParcoursInteractif::class, $placement->getId())->getConfig(), 'rien d\'enregistré');
+        $this->assertSame(['questions' => [['texte' => 'Q1', 'reponse' => 2]]], $this->em->find(Interactif::class, $interactif)->getConfiguration());
+
+        // Réglages communs (aucun n'est déclaré par ce jeu) et configuration valide : acceptés
+        $crawler = $this->client->request('GET', $this->url($parcours, $placement));
+        $this->client->submit($crawler->filter('#config-form')->form(['config' => json_encode(['nbQuestions' => 3, 'joueursMax' => 4, 'modeBorne' => true, 'bandeau' => false])]));
+        $this->assertResponseRedirects('/admin/parcours/'.$parcours->getId());
+        $this->em->clear();
+        $this->assertEquals(['nbQuestions' => 3, 'joueursMax' => 4, 'modeBorne' => true, 'bandeau' => false], $this->em->find(ParcoursInteractif::class, $placement->getId())->getConfig());
+    }
+
+    /** #567 : un schéma qui laisse ses champs libres (`additionalProperties`) garde ceux qu'il ne déclare pas. */
+    public function testChampsLibresDuSchemaConserves(): void
+    {
+        [$parcours, $placement] = $this->placement(self::SCHEMA + ['additionalProperties' => true]);
+        $crawler = $this->client->request('GET', $this->url($parcours, $placement));
+        $this->client->submit($crawler->filter('#config-form')->form(['config' => json_encode(['nbQuestions' => 1, 'cleLibre' => ['gardee' => true]])]));
+        $this->assertResponseRedirects('/admin/parcours/'.$parcours->getId());
+        $this->em->clear();
+        $this->assertSame(['nbQuestions' => 1, 'cleLibre' => ['gardee' => true]], $this->em->find(ParcoursInteractif::class, $placement->getId())->getConfig());
+    }
+
+    /**
+     * #567 : un champ enregistré puis retiré du manifeste ne bloque pas le musée. L'éditeur prévient, ne le montre plus
+     * et l'enregistrement le supprime ; une étape n'a pas à corriger ceux de la configuration de l'interactif.
+     */
+    public function testAncienChampRetireDuManifeste(): void
+    {
+        [$parcours, $placement] = $this->placement();
+        $url = $this->url($parcours, $placement);
+        $interactif = $placement->getInteractif();
+        $page = '/admin/interactifs/'.$interactif->getId().'/configuration';
+        // Enregistrés quand le manifeste déclarait `theme` et la couleur d'une question
+        $interactif->setConfiguration(['theme' => 'mer', 'questions' => [['texte' => 'Q1', 'reponse' => 2, 'couleur' => 'bleu']]]);
+        $placement->setConfig(['nbQuestions' => 1, 'ancien' => ['x' => 1]]);
+        $this->em->flush();
+
+        // Étape : seul son ancien champ est annoncé ; enregistrer tel quel réussit et le supprime
+        $crawler = $this->client->request('GET', $url);
+        $this->assertSame(['« ancien »'], $crawler->filter('#config-anciens li')->each(static fn ($li) => $li->text()));
+        $affichee = $crawler->filter('#config-json')->text();
+        $this->assertSame(['joueursMax' => 6, 'modeBorne' => false, 'bandeau' => true, 'nbQuestions' => 1, 'questions' => [['texte' => 'Q1', 'reponse' => 2]]], json_decode($affichee, true));
+        $this->client->request('GET', $url.'/export');
+        $this->assertSame(['x' => 1], json_decode((string) $this->client->getResponse()->getContent(), true)['ancien'], 'copie possible avant d\'enregistrer');
+        $this->client->submit($crawler->filter('#config-form')->form(['config' => $affichee]));
+        $this->assertResponseRedirects('/admin/parcours/'.$parcours->getId());
+        $this->em->clear();
+        $this->assertSame(['nbQuestions' => 1], $this->em->find(ParcoursInteractif::class, $placement->getId())->getConfig(), 'les questions restent reprises de l\'interactif');
+        $this->client->request('GET', $url);
+        $this->assertSelectorNotExists('#config-anciens');
+
+        // Interactif : ses deux anciens champs sont annoncés, puis supprimés
+        $crawler = $this->client->request('GET', $page);
+        $this->assertSame(['« theme »', '« couleur » (Questions n° 1)'], $crawler->filter('#config-anciens li')->each(static fn ($li) => $li->text()));
+        $this->client->submit($crawler->filter('#config-form')->form(['config' => $crawler->filter('#config-json')->text()]));
+        $this->assertResponseRedirects('/admin/interactifs');
+        $this->em->clear();
+        $this->assertSame(['questions' => [['texte' => 'Q1', 'reponse' => 2]]], $this->em->find(Interactif::class, $interactif->getId())->getConfiguration());
     }
 
     /** #570 : niveaux de difficulté réglés dans Général (placement, interactif) et lus sur la fiche de l'interactif. */

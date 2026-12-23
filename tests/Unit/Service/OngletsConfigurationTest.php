@@ -179,7 +179,8 @@ class OngletsConfigurationTest extends TestCase
     public function testErreursRangeesParOngletEtLienEntreOnglets(): void
     {
         $parOnglet = OngletsConfiguration::erreursParOnglet(self::QUIZ, ['nbQuestions' => 20, 'modeBorne' => 'oui', 'inconnue' => 1, 'questions' => []]);
-        $this->assertEqualsCanonicalizing(['partie', 'general'], array_keys($parOnglet), 'clé hors schéma : aucune erreur');
+        $this->assertEqualsCanonicalizing(['partie', 'general', 'complet'], array_keys($parOnglet));
+        $this->assertSame(['« inconnue » : réglage inconnu.'], $parOnglet['complet'], 'clé hors schéma (#567)');
         $this->assertSame(['« Nombre de questions » : doit valoir au plus 10. Ce réglage est lu par « Questions », onglet Contenu.'], $parOnglet['partie']);
         $this->assertStringContainsString('Mode borne', $parOnglet['general'][0]);
     }

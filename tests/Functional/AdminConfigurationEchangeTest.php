@@ -85,7 +85,7 @@ final class AdminConfigurationEchangeTest extends WebTestCase
         [$parcours, $placement] = $this->placement();
         $url = $this->url($parcours, $placement);
         $crawler = $this->client->request('GET', $url);
-        $this->client->submit($crawler->filter('#config-form')->form(['config' => json_encode(['nbQuestions' => 1, 'questions' => [['texte' => 'Capitale', 'reponse' => '•••']], 'cleLibre' => 'gardee'])]));
+        $this->client->submit($crawler->filter('#config-form')->form(['config' => json_encode(['nbQuestions' => 1, 'questions' => [['texte' => 'Capitale', 'reponse' => '•••']]])]));
         $this->em->clear();
         $avant = $this->em->find(ParcoursInteractif::class, $placement->getId())->getConfig();
         $this->assertNotNull($avant);
@@ -97,9 +97,9 @@ final class AdminConfigurationEchangeTest extends WebTestCase
         $this->assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
         $exporte = (string) $this->client->getResponse()->getContent();
         $this->assertSame(
-            ['joueursMax' => 6, 'modeBorne' => false, 'bandeau' => true, 'nbQuestions' => 1, 'questions' => [['texte' => 'Capitale', 'reponse' => 2]], 'cleLibre' => 'gardee'],
+            ['joueursMax' => 6, 'modeBorne' => false, 'bandeau' => true, 'nbQuestions' => 1, 'questions' => [['texte' => 'Capitale', 'reponse' => 2]]],
             json_decode($exporte, true),
-            'admin : valeurs effectives, secrets et clés hors schéma compris',
+            'admin : valeurs effectives, secrets compris',
         );
 
         // Réimport du fichier : même configuration enregistrée, même export
@@ -132,6 +132,10 @@ final class AdminConfigurationEchangeTest extends WebTestCase
         $this->assertSelectorTextContains('#config-erreurs-serveur', 'Partie · « Nombre de questions » : doit valoir au plus 10.');
         $this->assertSame('1', trim($crawler->filter('#onglet-partie [data-compteur]')->getNode(0)->firstChild->textContent ?? ''));
         $this->assertSame(50, json_decode($crawler->filter('#config-json')->text(), true)['nbQuestions'], 'le fichier importé reste affiché pour être corrigé');
+
+        // Champ inconnu dans le fichier (#567)
+        $this->importer($url, (string) json_encode(['nbQuestions' => 2, 'nbQuestionz' => 3]));
+        $this->assertSelectorTextContains('#config-erreurs-serveur', 'Configuration complète · « nbQuestionz » : réglage inconnu.');
 
         $this->importer($url, '{"nbQuestions": 2,');
         $this->assertResponseIsSuccessful();

@@ -24,8 +24,7 @@
   ARIA (`tablist`, flèches, Début, Fin) : **Général** (réglages communs construits par Navinum d'après les déclarations
   `x-navinum` : joueurs maximum, niveau du bot, niveaux de difficulté (#570), messages vocaux, et pour tous les jeux
   mode borne et bandeau), les
-  onglets du jeu (`x-navinum.ui.onglets`, sinon « Jeu »), **Configuration complète** (le JSON entier ; ses clés
-  inconnues du schéma sont conservées). `?onglet=<id>` ouvre un onglet (inconnu : Général) et l'adresse suit l'onglet
+  onglets du jeu (`x-navinum.ui.onglets`, sinon « Jeu »), **Configuration complète** (le JSON entier). `?onglet=<id>` ouvre un onglet (inconnu : Général) et l'adresse suit l'onglet
   ouvert ; la page du parcours donne, sous chaque étape, une ligne « Onglets : » qui y mène. Un éditeur json-editor par
   onglet ; vue JSON par onglet (« Vérifier », « Appliquer », clé d'un autre onglet refusée). Chaque champ dit s'il est
   **modifié ici** ou **repris** (de l'interactif pour une étape, du manifeste pour l'interactif), avec retour à la
@@ -35,6 +34,16 @@
   et range ses erreurs par onglet (compteur sur l'onglet, focus sur le premier en erreur) ; seuls les écarts à la base
   sont enregistrés (une valeur restée au défaut d'un réglage commun ne l'est jamais). Un avertissement retient la page
   quand des changements ne sont pas enregistrés. Secours : si le module ne se charge pas, le JSON complet s'affiche.
+- **Champs inconnus (#567)** : une configuration (interactif, étape, fichier importé) qui contient un champ que le
+  schéma ne déclare pas est refusée, avec le même contrôle que `app:jeu` (`ConfigSchema::champsInconnus()`, #483).
+  Chaque champ est nommé là où il se corrige : l'onglet qui le contient (« couleur » (Questions › Question 2) : réglage
+  inconnu.), ou « Configuration complète » pour un champ de premier niveau ; la saisie reste affichée. Les réglages
+  communs ne sont jamais inconnus (`OngletsConfiguration::schemaDesChamps()`). Un objet que le schéma laisse libre
+  (`additionalProperties`, `oneOf`…) n'est pas contrôlé et garde ses clés.
+  **Ancien champ, retiré du manifeste depuis** : il ne bloque rien. L'éditeur prévient (« Des réglages enregistrés ne
+  font plus partie du jeu », avec leur liste), ne les montre plus, et le prochain enregistrement les supprime ;
+  « Télécharger le JSON » en garde une copie avant. Une étape n'annonce que les siens : ceux de l'interactif se
+  retirent sur la page de l'interactif. Tant que rien n'est enregistré, la configuration en base ne change pas.
 - **Niveaux de difficulté (#570)** : si le jeu déclare `x-navinum.difficultes`, l'onglet Général a deux réglages,
   pour l'interactif comme pour chaque étape (seuls les écarts sont enregistrés) : « Niveaux de difficulté proposés »
   (cases à cocher, au moins une ; tous par défaut) et « Niveau par défaut » (liste ; celui du manifeste par défaut).
@@ -58,15 +67,15 @@
   Les droits par onglet viendront avec #466.
 - **Import, export, recherche et aperçus de la configuration (#465)** (`App\Service\FormulaireConfiguration`) :
   - **Export** : « Télécharger le JSON » (`…/configuration/export` pour l'interactif, `…/config/export` pour une
-    étape) donne la configuration complète enregistrée (valeurs effectives, réglages communs, clés hors schéma ; pas les
-    changements non enregistrés de la page), en pièce jointe,
+    étape) donne la configuration complète enregistrée (valeurs effectives, réglages communs, anciens champs retirés du
+    manifeste (#567) ; pas les changements non enregistrés de la page), en pièce jointe,
     `Cache-Control: no-store`. **Les secrets ne sont exportés que pour un admin** (la page le prévient : « ne le
     partagez pas ») ; un organisateur reçoit `•••`, qu'un import laisse inchangés (`restaurerSecrets`). Mêmes droits
     que la page (organisateur : ses expositions ; interactif : admin).
   - **Import** : « Importer et enregistrer » envoie un fichier JSON (1 Mo au plus) que le serveur valide comme les
     onglets (erreurs rangées par onglet, champ nommé) avant d'enregistrer les écarts ; refusé, il reste affiché pour
     être corrigé. Pour coller du JSON : onglet « Configuration complète », puis « Appliquer aux onglets ». Export
-    puis import redonnent la même configuration.
+    puis import redonnent la même configuration (un ancien champ est à retirer du fichier, #567).
   - **Recherche** au-dessus des onglets : index construit par le serveur (titre, nom, aide de chaque champ ; numéro,
     résumé et textes de chaque élément de liste ; jamais la valeur d'un secret). Un résultat ouvre l'onglet, passe en
     vue formulaire, déplie les listes repliées, met le champ en évidence et lui donne le focus.

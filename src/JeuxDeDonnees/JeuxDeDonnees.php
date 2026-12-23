@@ -457,8 +457,7 @@ final class JeuxDeDonnees
     private function erreursDeConfiguration(array $schema, array $config, array $base, string $id, Interactif $interactif): array
     {
         $complet = OngletsConfiguration::schemaComplet($schema);
-        // Un schéma sans `properties` accepte tout (objet libre) : ne pas le fermer en lui ajoutant les réglages communs
-        $this->refuserChampsInconnus(\is_array($schema['properties'] ?? null) ? $complet : $schema, $config, $id, $interactif);
+        $this->refuserChampsInconnus(OngletsConfiguration::schemaDesChamps($schema), $config, $id, $interactif);
 
         return [
             ...ConfigSchema::validate($complet, ConfigSchema::merge((array) ConfigSchema::defaults($schema), $config)),

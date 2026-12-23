@@ -268,40 +268,88 @@ final class ConfigSchema
      *
      * @return list<string> chemins des champs inconnus (ex. "niveaux[0].couleur")
      */
-    public static function champsInconnus(array $schema, mixed $config, string $chemin = '', ?array $racine = null): array
+    public static function champsInconnus(array $schema, mixed $config): array
     {
-        $racine ??= $schema;
-        $schema = self::resoudre($racine, $schema);
-        if (!\is_array($config) || [] === $config) {
-            return [];
-        }
-        if (array_is_list($config)) {
-            if (!\is_array($schema['items'] ?? null) || array_is_list($schema['items'])) {
-                return [];
-            }
+        $inconnus = [];
+        self::trier($schema, $schema, $config, [], $inconnus);
 
-            return array_merge([], ...array_map(static fn (int $i, mixed $valeur): array => self::champsInconnus($schema['items'], $valeur, $chemin."[$i]", $racine), array_keys($config), $config));
-        }
+        return array_map(static fn (array $segments): string => self::cheminTechnique('', $segments), $inconnus);
+    }
+
+    /**
+     * Les champs de champsInconnus() pour la personne qui remplit le formulaire de l'admin (#567) : nommés comme dans
+     * messages(), ex. « couleur » (Étape 2 › Élément 3), avec le champ de premier niveau qui les contient.
+     *
+     * @return list<array{champ: string, libelle: string, message: string}>
+     */
+    public static function champsInconnusLisibles(array $schema, mixed $config): array
+    {
+        $inconnus = [];
+        self::trier($schema, $schema, $config, [], $inconnus);
+
+        return array_map(static function (array $segments) use ($schema): array {
+            $titres = self::titresDuChemin($schema, $segments);
+
+            return ['champ' => $segments[0], 'libelle' => self::libelle($titres), 'message' => self::message(['titres' => $titres, 'regle' => 'additionalProperties', 'valeur' => null])];
+        }, $inconnus);
+    }
+
+    /** La configuration sans les champs de champsInconnus() (ex. réglages retirés du schéma depuis, #567). */
+    public static function sansChampsInconnus(array $schema, mixed $config): mixed
+    {
+        $inconnus = [];
+
+        return self::trier($schema, $schema, $config, [], $inconnus);
+    }
+
+    /** Le schéma laisse-t-il libres les champs d'un objet (pas de `properties`, ou des règles qui en admettent d'autres) ? */
+    public static function champsLibres(array $schema): bool
+    {
         foreach (['additionalProperties', 'patternProperties', 'allOf', 'anyOf', 'oneOf', 'if', 'dependencies', 'dependentSchemas', 'unevaluatedProperties'] as $libre) {
             if (\array_key_exists($libre, $schema) && !('additionalProperties' === $libre && false === $schema[$libre])) {
-                return [];
-            }
-        }
-        $proprietes = $schema['properties'] ?? null;
-        if (!\is_array($proprietes)) {
-            return [];
-        }
-        $inconnus = [];
-        foreach ($config as $cle => $valeur) {
-            $ici = ('' === $chemin ? '' : $chemin.'.').$cle;
-            if (!\array_key_exists($cle, $proprietes)) {
-                $inconnus[] = $ici;
-            } elseif (\is_array($proprietes[$cle])) {
-                $inconnus = [...$inconnus, ...self::champsInconnus($proprietes[$cle], $valeur, $ici, $racine)];
+                return true;
             }
         }
 
-        return $inconnus;
+        return !\is_array($schema['properties'] ?? null);
+    }
+
+    /**
+     * Parcours commun de champsInconnus() et sansChampsInconnus() : rend la valeur sans ses champs inconnus, dont les
+     * chemins (en segments) s'ajoutent à `$inconnus`.
+     *
+     * @param list<string>       $segments
+     * @param list<list<string>> $inconnus
+     */
+    private static function trier(array $racine, array $schema, mixed $config, array $segments, array &$inconnus): mixed
+    {
+        $schema = self::resoudre($racine, $schema);
+        if (!\is_array($config) || [] === $config) {
+            return $config;
+        }
+        if (array_is_list($config)) {
+            if (\is_array($schema['items'] ?? null) && !array_is_list($schema['items'])) {
+                foreach ($config as $i => $valeur) {
+                    $config[$i] = self::trier($racine, $schema['items'], $valeur, [...$segments, (string) $i], $inconnus);
+                }
+            }
+
+            return $config;
+        }
+        if (self::champsLibres($schema)) {
+            return $config;
+        }
+        foreach ($config as $cle => $valeur) {
+            $ici = [...$segments, (string) $cle];
+            if (!\array_key_exists($cle, $schema['properties'])) {
+                $inconnus[] = $ici;
+                unset($config[$cle]);
+            } elseif (\is_array($schema['properties'][$cle])) {
+                $config[$cle] = self::trier($racine, $schema['properties'][$cle], $valeur, $ici, $inconnus);
+            }
+        }
+
+        return $config;
     }
 
     /**
@@ -336,12 +384,7 @@ final class ConfigSchema
     /** @param array{titres: list<string>, regle: string, valeur: mixed} $e */
     private static function message(array $e): string
     {
-        $titres = $e['titres'];
-        $champ = array_pop($titres);
-        $nom = null === $champ ? 'La configuration' : "« $champ »";
-        $ou = [] === $titres ? '' : ' ('.implode(' › ', $titres).')';
-
-        return $nom.$ou.' : '.match ($e['regle']) {
+        return self::libelle($e['titres']).' : '.match ($e['regle']) {
             'type' => implode(' ou ', array_map(static fn (string $t): string => self::TYPES_LISIBLES[$t] ?? $t, explode('|', (string) $e['valeur']))).' attendu',
             'minimum' => "doit valoir au moins {$e['valeur']}",
             'maximum' => "doit valoir au plus {$e['valeur']}",
@@ -352,6 +395,18 @@ final class ConfigSchema
             'schema' => 'le schéma de configuration ne peut pas être appliqué (référence introuvable ou externe, ou version de JSON Schema non prise en charge)',
             default => self::regleLisible($e['regle'], $e['valeur']),
         }.'.';
+    }
+
+    /**
+     * Un champ nommé d'après les titres de son chemin : « Durée » (Étape 2 › Élément 3).
+     *
+     * @param list<string> $titres
+     */
+    private static function libelle(array $titres): string
+    {
+        $champ = array_pop($titres);
+
+        return (null === $champ ? 'La configuration' : "« $champ »").([] === $titres ? '' : ' ('.implode(' › ', $titres).')');
     }
 
     /** Message d'une règle, commun aux deux écritures (validate() et messages()) ; générique pour une règle non traduite. */

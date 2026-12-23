@@ -247,6 +247,11 @@ class ConfigSchemaTest extends TestCase
             ['m', 'etapes[1].couleur', 'ferme.b'],
             ConfigSchema::champsInconnus($schema, ['n' => 1, 'm' => 2, 'etapes' => [['nom' => 'a'], ['nom' => 'b', 'couleur' => 'rouge']], 'ferme' => ['a' => 1, 'b' => 2]]),
         );
+        // Mêmes champs, nommés pour l'admin, et configuration sans eux (#567)
+        $config = ['n' => 1, 'm' => 2, 'etapes' => [['nom' => 'a'], ['nom' => 'b', 'couleur' => 'rouge']], 'libre' => ['k' => 'v']];
+        $this->assertSame(['« m »', '« couleur » (etapes n° 2)'], array_column(ConfigSchema::champsInconnusLisibles($schema, $config), 'libelle'));
+        $this->assertSame(['m', 'etapes'], array_column(ConfigSchema::champsInconnusLisibles($schema, $config), 'champ'));
+        $this->assertSame(['n' => 1, 'etapes' => [['nom' => 'a'], ['nom' => 'b']], 'libre' => ['k' => 'v']], ConfigSchema::sansChampsInconnus($schema, $config));
         $this->assertSame([], ConfigSchema::champsInconnus(['type' => 'object'], ['tout' => 'accepté']), 'objet sans properties : libre');
     }
 }

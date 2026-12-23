@@ -94,15 +94,25 @@ final class OngletsConfiguration
     }
 
     /**
+     * Le schéma qui dit quels champs sont connus (`ConfigSchema::champsInconnus()`, #483, #567) : les réglages communs
+     * le sont toujours. Un schéma sans `properties` accepte tout : ne pas le fermer en les lui ajoutant.
+     */
+    public static function schemaDesChamps(array $schema): array
+    {
+        return \is_array($schema['properties'] ?? null) ? self::schemaComplet($schema) : $schema;
+    }
+
+    /**
      * La base des valeurs reprises (configuration de l'interactif, ou défauts du manifeste) complétée par les défauts
-     * des réglages communs que le jeu ne déclare pas : une valeur restée au défaut n'est jamais enregistrée.
+     * des réglages communs que le jeu ne déclare pas : une valeur restée au défaut n'est jamais enregistrée. Sans les
+     * anciens réglages que le schéma ne connaît plus (#567) : une étape n'a pas à corriger ceux de l'interactif.
      */
     public static function base(array $schema, array $base): array
     {
         $ajoutes = array_diff_key(self::reglagesCommuns($schema), \is_array($schema['properties'] ?? null) ? $schema['properties'] : []);
         $defauts = ConfigSchema::defaults(['type' => 'object', 'properties' => $ajoutes]);
 
-        return ConfigSchema::merge(\is_array($defauts) ? $defauts : [], $base);
+        return ConfigSchema::sansChampsInconnus(self::schemaDesChamps($schema), ConfigSchema::merge(\is_array($defauts) ? $defauts : [], $base));
     }
 
     /**
@@ -257,8 +267,8 @@ final class OngletsConfiguration
 
     /**
      * Messages d'erreur de la configuration, rangés par onglet (#410) : celui du champ de premier niveau en cause,
-     * sinon `complet`. Un champ lu par une épreuve d'un autre onglet (`nombre`, `mode`, `duree`, `tirage.lots`) le
-     * dit, avec l'onglet de ce champ.
+     * sinon `complet`. Un champ que le schéma ne connaît pas est une erreur (#567). Un champ lu par une épreuve d'un
+     * autre onglet (`nombre`, `mode`, `duree`, `tirage.lots`) le dit, avec l'onglet de ce champ.
      *
      * @param array $base valeurs reprises pour les réglages absents de `$config` ({@see base()})
      *
@@ -280,6 +290,12 @@ final class OngletsConfiguration
                 }
             }
             $parOnglet[$onglet][] = $message;
+        }
+        foreach (ConfigSchema::champsInconnusLisibles(self::schemaDesChamps($schema), $config) as ['champ' => $champ, 'message' => $message]) {
+            $onglet = self::ongletDuChamp($onglets, $champ) ?? 'complet';
+            if (!\in_array($message, $parOnglet[$onglet] ?? [], true)) { // déjà dit par `additionalProperties: false`
+                $parOnglet[$onglet][] = $message;
+            }
         }
         if ([] !== ($liees = self::erreursDesReglagesCommuns($schema, ConfigSchema::merge($base, $config)))) {
             $parOnglet[self::GENERAL] = [...$parOnglet[self::GENERAL] ?? [], ...$liees];

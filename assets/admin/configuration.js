@@ -4,7 +4,8 @@
  * Un éditeur json-editor par onglet (Général, puis les onglets du jeu), chacun limité à ses champs de premier niveau,
  * et un onglet « Configuration complète ». Chaque onglet a deux vues : le formulaire et le JSON de ses seuls champs
  * (« Vérifier », « Appliquer »). La configuration envoyée au serveur (`#config-json`) est composée à partir des
- * onglets, plus les clés que le schéma ne connaît pas (conservées) ; le serveur valide toujours le tout.
+ * onglets, plus les clés que le schéma ne connaît pas (le serveur les refuse, #567, sauf si le schéma les laisse libres :
+ * `donnees.libre`) ; le serveur valide toujours le tout.
  *
  * Les secrets (`x-navinum.secret`) sont masqués « ••• » dans les vues JSON : un masque laissé tel quel garde la valeur
  * actuelle (le serveur fait de même s'il en reçoit un).
@@ -81,7 +82,8 @@ const garder = (objet, champs) => Object.fromEntries(Object.entries(objet ?? {})
 
 /**
  * Monte le formulaire en onglets dans `form` (#config-form). `donnees` : { onglets: [{ id, titre, champs, schema }],
- * ouvert, base (valeurs reprises), erreurs ({ id: nombre } du serveur), reprise (« de l'interactif »…) }.
+ * ouvert, base (valeurs reprises), erreurs ({ id: nombre } du serveur), reprise (« de l'interactif »…), libre (clés hors
+ * schéma acceptées) }.
  */
 export function configurer(form, donnees) {
     const { onglets, base, reprise } = donnees;
@@ -90,8 +92,9 @@ export function configurer(form, donnees) {
     try { initiale = JSON.parse(cache.value); } catch { initiale = {}; }
     if (!estObjet(initiale)) initiale = {};
     const tousLesChamps = onglets.flatMap((o) => o.champs);
-    // Clés hors schéma : conservées telles quelles, modifiables dans la configuration complète
+    // Clés hors schéma : gardées dans la page, à corriger ou à retirer dans la configuration complète
     let horsSchema = Object.fromEntries(Object.entries(initiale).filter(([k]) => !tousLesChamps.includes(k)));
+    const inconnus = (valeur) => (donnees.libre ? [] : Object.keys(valeur).filter((k) => !tousLesChamps.includes(k)).map((k) => `« ${k} » : réglage inconnu.`));
     const schemaDe = Object.fromEntries(onglets.map((o) => [o.id, o.schema]));
     const titreDe = Object.fromEntries([...onglets.map((o) => [o.id, o.titre]), ['complet', 'Configuration complète']]);
     const ongletDuChamp = (champ) => onglets.find((o) => o.champs.includes(champ))?.id ?? null;
@@ -197,7 +200,7 @@ export function configurer(form, donnees) {
         if (null !== champs) {
             for (const cle of Object.keys(valeur).filter((k) => !champs.includes(k))) {
                 const autre = ongletDuChamp(cle);
-                erreurs.push(autre ? `« ${cle} » appartient à l’onglet ${titreDe[autre]}.` : `« ${cle} » n’est pas un réglage du schéma : saisissez-le dans la configuration complète.`);
+                erreurs.push(autre ? `« ${cle} » appartient à l’onglet ${titreDe[autre]}.` : `« ${cle} » n’est pas un réglage du jeu${donnees.libre ? ' : saisissez-le dans la configuration complète' : ''}.`);
             }
         }
         return { valeur, erreurs };
@@ -321,6 +324,8 @@ export function configurer(form, donnees) {
         texteComplet.value = JSON.stringify(masquer(schemaComplet, composer()), null, 2);
         vider(retourComplet);
     }
+    const erreursDe = (valeur) => [...onglets.flatMap((o) => editeurs[o.id].validate(garder(valeur, o.champs)).map((e) => `${o.titre} · ${libelle(editeurs[o.id], e)}`)),
+        ...inconnus(valeur).map((e) => `${titreDe.complet} · ${e}`)];
     const verifierComplet = () => {
         const lu = lire(texteComplet.value, null);
         if (lu.erreurs.length) {
@@ -328,7 +333,7 @@ export function configurer(form, donnees) {
             return null;
         }
         const valeur = demasquer(schemaComplet, lu.valeur, composer());
-        const erreurs = onglets.flatMap((o) => editeurs[o.id].validate(garder(valeur, o.champs)).map((e) => `${o.titre} · ${libelle(editeurs[o.id], e)}`));
+        const erreurs = erreursDe(valeur);
         return { valeur, erreurs };
     };
     complet.querySelector('[data-verifier]').addEventListener('click', () => {
@@ -383,7 +388,6 @@ export function configurer(form, donnees) {
     // --- Éditeur du jeu (#411) : chargé à la première ouverture de l'onglet ---
     const iframe = form.querySelector('[data-iframe-editeur]');
     let editeurJeu = null;
-    const erreursDe = (valeur) => onglets.flatMap((o) => editeurs[o.id].validate(garder(valeur, o.champs)).map((e) => `${o.titre} · ${libelle(editeurs[o.id], e)}`));
     if (iframe && donnees.editeur) {
         const boite = form.querySelector('[data-erreurs-editeur]');
         const montrer = (erreurs) => {
