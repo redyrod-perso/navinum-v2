@@ -56,17 +56,8 @@
    "x": -650.1,
    "z": 312.1,
    "noms": [
-    "Place Jean-Moulin",
     "Rue Beaubadat",
     "Rue des Trois-Conils"
-   ]
-  },
-  {
-   "x": -644.2,
-   "z": 347.8,
-   "noms": [
-    "Place Jean-Moulin",
-    "Place Pey-Berland"
    ]
   },
   {
@@ -75,22 +66,6 @@
    "noms": [
     "Place Pey-Berland",
     "Rue des Palanques"
-   ]
-  },
-  {
-   "x": -569.7,
-   "z": 301.1,
-   "noms": [
-    "Rue Père-Louis-de-Jabrun",
-    "Rue des Trois-Conils"
-   ]
-  },
-  {
-   "x": -564.2,
-   "z": 342.4,
-   "noms": [
-    "Place Pey-Berland",
-    "Rue Père-Louis-de-Jabrun"
    ]
   },
   {
@@ -138,14 +113,6 @@
    ]
   },
   {
-   "x": -544.6,
-   "z": -22.4,
-   "noms": [
-    "Rue Guillaume-Brochon",
-    "Rue Paul-Painlevé"
-   ]
-  },
-  {
    "x": -539.9,
    "z": 16.0,
    "noms": [
@@ -176,7 +143,6 @@
    "noms": [
     "Rue Castillon",
     "Rue Margaux",
-    "Rue Poquelin-Molière",
     "Rue de Cheverus"
    ]
   },
@@ -286,14 +252,6 @@
    ]
   },
   {
-   "x": -491.4,
-   "z": -28.1,
-   "noms": [
-    "Rue Louis-Combes",
-    "Rue Paul-Painlevé"
-   ]
-  },
-  {
    "x": -489.9,
    "z": -211.6,
    "noms": [
@@ -327,14 +285,6 @@
    ]
   },
   {
-   "x": -473.6,
-   "z": -625.1,
-   "noms": [
-    "Allées de Chartres",
-    "Cours du Maréchal-Foch"
-   ]
-  },
-  {
    "x": -472.7,
    "z": -915.0,
    "noms": [
@@ -360,14 +310,6 @@
    ]
   },
   {
-   "x": -467.9,
-   "z": -587.5,
-   "noms": [
-    "Cours de Gourgue",
-    "Cours du Maréchal-Foch"
-   ]
-  },
-  {
    "x": -465.5,
    "z": 108.3,
    "noms": [
@@ -381,15 +323,6 @@
    "noms": [
     "Rue Dudon",
     "Rue Guiraude"
-   ]
-  },
-  {
-   "x": -460.2,
-   "z": -533.9,
-   "noms": [
-    "Allées de Bristol",
-    "Cours du Maréchal-Foch",
-    "Place des Quinconces"
    ]
   },
   {
@@ -412,17 +345,8 @@
    "x": -440.4,
    "z": -354.9,
    "noms": [
-    "Allées de Munich",
     "Cours du Trente-Juillet",
     "Place des Quinconces"
-   ]
-  },
-  {
-   "x": -438.1,
-   "z": -987.7,
-   "noms": [
-    "Cours du Jardin-Public",
-    "Rue Henri-Rödel"
    ]
   },
   {
@@ -504,22 +428,6 @@
    "noms": [
     "Rue Saige",
     "Rue Sainte-Catherine"
-   ]
-  },
-  {
-   "x": -412.5,
-   "z": 504.8,
-   "noms": [
-    "Rue Paul-Bert",
-    "Rue des Ayres"
-   ]
-  },
-  {
-   "x": -410.5,
-   "z": -1145.9,
-   "noms": [
-    "Place Paul-Doumer",
-    "Rue Albert-Pitres"
    ]
   },
   {
@@ -641,21 +549,20 @@
    ]
   },
   {
-   "x": -381.3,
-   "z": -1130.8,
-   "noms": [
-    "Cours du Jardin-Public",
-    "Place Paul-Doumer",
-    "Rue Cornac"
-   ]
-  },
-  {
    "x": -379.6,
    "z": 276.7,
    "noms": [
     "Place Saint-Projet",
     "Rue Sainte-Catherine",
     "Rue de la Merci"
+   ]
+  },
+  {
+   "x": -376.8,
+   "z": -1127.7,
+   "noms": [
+    "Cours du Jardin-Public",
+    "Rue Cornac"
    ]
   },
   {
@@ -737,8 +644,7 @@
    "z": -1186.7,
    "noms": [
     "Cours Portal",
-    "Cours du Jardin-Public",
-    "Place Paul-Doumer"
+    "Cours du Jardin-Public"
    ]
   },
   {
@@ -1123,14 +1029,6 @@
    ]
   },
   {
-   "x": -214.2,
-   "z": -289.5,
-   "noms": [
-    "Allées d'Orléans",
-    "Rue Charles-Lamoureux"
-   ]
-  },
-  {
    "x": -211.7,
    "z": 335.4,
    "noms": [
@@ -1207,14 +1105,6 @@
    ]
   },
   {
-   "x": -201.9,
-   "z": -197.4,
-   "noms": [
-    "Rue Charles-Lamoureux",
-    "Rue Esprit-des-Lois"
-   ]
-  },
-  {
    "x": -199.9,
    "z": -1082.8,
    "noms": [
@@ -1280,10 +1170,9 @@
    ]
   },
   {
-   "x": -174.5,
-   "z": 612.9,
+   "x": -175.3,
+   "z": 602.4,
    "noms": [
-    "Rue Pierre-de-Coubertin",
     "Rue Saint-James",
     "Rue de la Sau"
    ]
@@ -1390,14 +1279,6 @@
    ]
   },
   {
-   "x": -154.1,
-   "z": -572.5,
-   "noms": [
-    "Allées de Bristol",
-    "Quai Louis-XVIII"
-   ]
-  },
-  {
    "x": -148.2,
    "z": -130.8,
    "noms": [
@@ -1439,27 +1320,11 @@
    ]
   },
   {
-   "x": -140.5,
-   "z": -393.6,
-   "noms": [
-    "Allées de Munich",
-    "Quai Louis-XVIII"
-   ]
-  },
-  {
    "x": -136.7,
    "z": -77.4,
    "noms": [
     "Place Gabriel",
     "Rue du Pont-de-la-Mousque"
-   ]
-  },
-  {
-   "x": -136.3,
-   "z": -569.9,
-   "noms": [
-    "Allées de Bristol",
-    "Quai Louis-XVIII"
    ]
   },
   {
@@ -1535,14 +1400,6 @@
    "noms": [
     "Allées d'Orléans",
     "Quai Louis-XVIII"
-   ]
-  },
-  {
-   "x": -120.6,
-   "z": -209.0,
-   "noms": [
-    "Place Richelieu",
-    "Quai du Maréchal-Lyautey"
    ]
   },
   {
@@ -1633,14 +1490,6 @@
    "noms": [
     "Rue Leupold",
     "Rue du Puits-Descujols"
-   ]
-  },
-  {
-   "x": -102.2,
-   "z": -211.2,
-   "noms": [
-    "Quai Louis-XVIII",
-    "Quai du Maréchal-Lyautey"
    ]
   },
   {
@@ -1742,14 +1591,6 @@
    ]
   },
   {
-   "x": -82.3,
-   "z": -217.2,
-   "noms": [
-    "Quai Louis-XVIII",
-    "Quai du Maréchal-Lyautey"
-   ]
-  },
-  {
    "x": -78.5,
    "z": 201.0,
    "noms": [
@@ -1771,14 +1612,6 @@
    "noms": [
     "Rue de la Vache",
     "Rue des Argentiers"
-   ]
-  },
-  {
-   "x": -65.1,
-   "z": -62.8,
-   "noms": [
-    "Place de la Bourse",
-    "Quai du Maréchal-Lyautey"
    ]
   },
   {
@@ -1820,14 +1653,6 @@
     "Cours d'Alsace-et-Lorraine",
     "Place du Palais",
     "Rue de la Chapelle-Saint-Jean"
-   ]
-  },
-  {
-   "x": -41.6,
-   "z": -71.5,
-   "noms": [
-    "Place de la Bourse",
-    "Quai du Maréchal-Lyautey"
    ]
   },
   {
@@ -1936,8 +1761,7 @@
    "z": 169.1,
    "noms": [
     "Rue de la Cour-des-Aides",
-    "Rue du Chai-des-Farines",
-    "Rue Émile-Duployé"
+    "Rue du Chai-des-Farines"
    ]
   },
   {
@@ -1975,14 +1799,6 @@
    ]
   },
   {
-   "x": -4.9,
-   "z": 101.5,
-   "noms": [
-    "Quai de la Douane",
-    "Rue Émile-Duployé"
-   ]
-  },
-  {
    "x": -3.4,
    "z": 159.4,
    "noms": [
@@ -2008,19 +1824,18 @@
    ]
   },
   {
-   "x": 9.4,
-   "z": 786.0,
-   "noms": [
-    "Place Camille-Pelletan",
-    "Rue Saint-François",
-    "Rue de l'Observance"
-   ]
-  },
-  {
    "x": 12.3,
    "z": 763.5,
    "noms": [
     "Rue Hugla",
+    "Rue de l'Observance"
+   ]
+  },
+  {
+   "x": 15.1,
+   "z": 785.2,
+   "noms": [
+    "Rue Saint-François",
     "Rue de l'Observance"
    ]
   },
@@ -2047,14 +1862,6 @@
    "noms": [
     "Rue de la Coquille",
     "Rue du Chai-des-Farines"
-   ]
-  },
-  {
-   "x": 19.1,
-   "z": 813.5,
-   "noms": [
-    "Place Camille-Pelletan",
-    "Rue de Marengo"
    ]
   },
   {
@@ -2288,14 +2095,6 @@
    ]
   },
   {
-   "x": 83.3,
-   "z": -1230.3,
-   "noms": [
-    "Cours de la Martinique",
-    "Quai des Chartrons"
-   ]
-  },
-  {
    "x": 85.8,
    "z": 383.5,
    "noms": [
@@ -2342,14 +2141,6 @@
    "noms": [
     "Rue Dabadie",
     "Rue des Menuts"
-   ]
-  },
-  {
-   "x": 100.8,
-   "z": -1221.4,
-   "noms": [
-    "Cours de la Martinique",
-    "Quai des Chartrons"
    ]
   },
   {
@@ -2454,14 +2245,6 @@
    ]
   },
   {
-   "x": 158.4,
-   "z": 1274.3,
-   "noms": [
-    "Place des Capucins",
-    "Rue Émile-Laparra"
-   ]
-  },
-  {
    "x": 162.8,
    "z": 1042.0,
    "noms": [
@@ -2525,14 +2308,6 @@
    "noms": [
     "Place des Capucins",
     "Rue des Douves"
-   ]
-  },
-  {
-   "x": 183.4,
-   "z": 1288.8,
-   "noms": [
-    "Rue Max-Coÿne",
-    "Rue Émile-Laparra"
    ]
   },
   {
@@ -2704,14 +2479,6 @@
    "noms": [
     "Rue Traversanne",
     "Rue des Vignes"
-   ]
-  },
-  {
-   "x": 277.4,
-   "z": 1316.2,
-   "noms": [
-    "Rue Jean-de-Malet",
-    "Rue Émile-Laparra"
    ]
   },
   {
@@ -2974,14 +2741,6 @@
    ]
   },
   {
-   "x": 474.6,
-   "z": -89.8,
-   "noms": [
-    "Quai des Queyries",
-    "Rue Léonce-Motelay"
-   ]
-  },
-  {
    "x": 475.5,
    "z": 853.8,
    "noms": [
@@ -3079,14 +2838,6 @@
    ]
   },
   {
-   "x": 594.0,
-   "z": -192.7,
-   "noms": [
-    "Rue Louis-Emié",
-    "Rue Léonce-Motelay"
-   ]
-  },
-  {
    "x": 599.2,
    "z": 1020.2,
    "noms": [
@@ -3116,14 +2867,6 @@
    "noms": [
     "Quai des Queyries",
     "Rue Fourteau"
-   ]
-  },
-  {
-   "x": 640.0,
-   "z": -136.9,
-   "noms": [
-    "Allée du Paris-Orléans",
-    "Rue Louis-Emié"
    ]
   },
   {
@@ -3160,14 +2903,6 @@
    ]
   },
   {
-   "x": 689.5,
-   "z": 1047.1,
-   "noms": [
-    "Rue Jacques-d'Welles",
-    "Rue du Moulin"
-   ]
-  },
-  {
    "x": 691.0,
    "z": 159.4,
    "noms": [
@@ -3184,22 +2919,6 @@
    ]
   },
   {
-   "x": 702.8,
-   "z": 1019.0,
-   "noms": [
-    "Quai Sainte-Croix",
-    "Rue Jacques-d'Welles"
-   ]
-  },
-  {
-   "x": 711.8,
-   "z": -65.4,
-   "noms": [
-    "Rue Jardel",
-    "Rue Louis-Emié"
-   ]
-  },
-  {
    "x": 722.3,
    "z": 187.5,
    "noms": [
@@ -3208,27 +2927,11 @@
    ]
   },
   {
-   "x": 730.5,
-   "z": 6.7,
-   "noms": [
-    "Rue Fourteau",
-    "Rue Honoré-Picon"
-   ]
-  },
-  {
    "x": 762.2,
    "z": 234.5,
    "noms": [
     "Quai Deschamps",
     "Rue de la Benauge"
-   ]
-  },
-  {
-   "x": 767.1,
-   "z": 55.3,
-   "noms": [
-    "Place du Pont",
-    "Rue Honoré-Picon"
    ]
   },
   {
@@ -3262,14 +2965,6 @@
     "Place du Pont",
     "Rue Calvimont",
     "Rue Montméjean"
-   ]
-  },
-  {
-   "x": 820.1,
-   "z": 308.8,
-   "noms": [
-    "Quai Deschamps",
-    "Rue Sem"
    ]
   },
   {
@@ -3321,14 +3016,6 @@
    ]
   },
   {
-   "x": 897.4,
-   "z": 189.3,
-   "noms": [
-    "Rue Henri-Dunant",
-    "Rue de la Benauge"
-   ]
-  },
-  {
    "x": 929.2,
    "z": 77.5,
    "noms": [
@@ -3342,22 +3029,6 @@
    "noms": [
     "Passage Buhan",
     "Rue de la Benauge"
-   ]
-  },
-  {
-   "x": 943.8,
-   "z": 73.3,
-   "noms": [
-    "Rue Montméjean",
-    "Rue Paul-Camelle"
-   ]
-  },
-  {
-   "x": 951.8,
-   "z": 201.8,
-   "noms": [
-    "Rue Henri-Dunant",
-    "Rue de la Sauve"
    ]
   },
   {
@@ -3397,32 +3068,7 @@
    "z": 130.1,
    "noms": [
     "Passage Durand",
-    "Rue Général-du-Cheyron",
     "Rue de la Benauge"
-   ]
-  },
-  {
-   "x": 1025.4,
-   "z": -3.2,
-   "noms": [
-    "Rue Paul-Camelle",
-    "Rue de Madère"
-   ]
-  },
-  {
-   "x": 1033.9,
-   "z": 215.9,
-   "noms": [
-    "Rue Général-du-Cheyron",
-    "Rue Henri-Dunant"
-   ]
-  },
-  {
-   "x": 1087.7,
-   "z": 401.9,
-   "noms": [
-    "Rue René-Buthaud",
-    "Rue de la Sauve"
    ]
   },
   {

@@ -11,6 +11,7 @@ les quais de la Garonne vers 1880 (#552).
   (aucun hangar), fontaine des Trois Grâces (1869) et statues de Montaigne et de Montesquieu (1858).
 - D'après l'eau-forte de Maxime Lalanne (1873, source `lalanne` de 1880.json) : grande chèvre de levage au bord du quai,
   réverbère au bord de l'eau ; d'après Alfred Smith (source `smith`), réverbères devant l'esplanade des Quinconces.
+- Tentes, baraque et abri des quais (#584) : place, taille et sources dans `abris` de 1880.json, formes ici.
 - Marché des Capucins en plein air (#557) : étals légers, la halle métallique ne datant que de 1881.
 - Non trouvé dans les sources (#549), donc dessin plausible : type et nombre des grues à pivot, places des navires, des
   pontons et de la chèvre, écart entre les réverbères, emplacement exact et taille des statues.
@@ -29,7 +30,7 @@ villes.choisir('bordeaux')
 import retouches  # noqa: E402
 import terrain  # noqa: E402
 from ville import (  # noqa: E402
-    BASSIN, D, Pieces, boite_obstacle, borne, cercle_obstacle, charrette, coque, dans_bassin, degage, lancer, pile,
+    BASSIN, D, Pieces, boite_obstacle, borne, cercle_obstacle, charrette, coque, dans_bassin, degage, lancer, lot, pile,
     plaques_de_rue, polygone_obstacle, reverbere, rgb, sol, tonneau,
 )
 
@@ -262,6 +263,127 @@ def mobilier_des_quais(lots, obstacles):
     return n
 
 
+# Tentes, baraque et abri (#584), d'après la photographie du fonds Bertrand (1865-1881) et l'eau-forte de Lalanne (1873).
+# Repère : u le long du faîtage, v en travers. Les murs descendent sous le sol : le quai penche un peu.
+PIED = -1.0
+
+
+class Fondue:
+    """Géométrie d'une pièce unique, versée dans le lot de sa case : aucun appel de dessin de plus."""
+
+    def __init__(self, lots, x, y, z, angle):
+        self.lots, self.x, self.y, self.z = lots, x, y, z
+        self.ca, self.sa = math.cos(angle), math.sin(angle)
+
+    def ajouter(self, couleur, sommets, faces, uvs=None):
+        poses = [(self.x + u * self.ca + v * self.sa, self.y + h, self.z - u * self.sa + v * self.ca) for u, h, v in sommets]
+        self.lots.ajouter(lot(self.x, self.z), 'couleurs', couleur, poses, faces)
+
+
+class Volume(Pieces):
+    """Formes fermées à une seule face, tournée vers le dehors : une toile recto verso montrerait son envers, assombri par
+    l'occlusion, à travers l'endroit."""
+
+    def ajouter(self, couleur, s, f):
+        self.tourner(couleur, s, f, [sum(p[k] for p in s) / len(s) for k in range(3)])
+
+    def panneau(self, couleur, s, f):
+        """Pan de toit ou de mur du bâtiment : son dedans est au milieu de celui-ci."""
+        self.tourner(couleur, s, f, (0.0, 1.5, 0.0))
+
+    def tourner(self, couleur, s, f, dedans, vers=1):
+        """Faces tournées à l'opposé du point `dedans` (`vers` = -1 : vers lui)."""
+        faces = []
+        for face in f:
+            a, b, c = (s[i] for i in face[:3])
+            u, w = [b[k] - a[k] for k in range(3)], [c[k] - a[k] for k in range(3)]
+            n = (u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0])
+            faces.append(face if vers * sum(n[k] * (a[k] - dedans[k]) for k in range(3)) > 0 else face[::-1])
+        self.geo.ajouter(couleur, s, faces)
+
+
+def deux_pans(pc, a, b, bas, haut, teintes, laizes, dessous=None):
+    """Toit à deux pans (faîtage ±a le long de u, bords à ±b), en `laizes` bandes de teintes alternées ; `dessous` : couleur
+    de l'envers d'un toit débordant, 6 cm plus bas."""
+    for k in range(laizes):
+        u0, u1 = -a + 2 * a * k / laizes, -a + 2 * a * (k + 1) / laizes
+        s = [(u0, bas, -b), (u1, bas, -b), (u1, haut, 0), (u0, haut, 0), (u0, bas, b), (u1, bas, b)]
+        pc.panneau(rgb(teintes[k % len(teintes)]), s, [(0, 1, 2, 3), (4, 5, 2, 3)])
+    if dessous:
+        s = [(u, h - 0.06, v) for u, h, v in ((-a, bas, -b), (a, bas, -b), (a, haut, 0), (-a, haut, 0), (-a, bas, b), (a, bas, b))]
+        pc.tourner(rgb(dessous), s, [(0, 1, 2, 3), (4, 5, 2, 3)], (0.0, 1.5, 0.0), -1)
+
+
+def pignons(pc, a, b, bas, haut, couleur):
+    """Les deux pignons, du pied au faîtage."""
+    for u in (-a, a):
+        s = [(u, PIED, -b), (u, PIED, b), (u, bas, b), (u, haut, 0), (u, bas, -b)]
+        pc.panneau(couleur, s, [(0, 1, 2, 3, 4)])
+
+
+def tente(pc, long, large):
+    """Tente de toile écrue, laizes cousues, pans jusqu'au sol, pignons fendus au milieu."""
+    a, b, haut = long / 2, large / 2, 4.8
+    deux_pans(pc, a, b, 0.35, haut, ('#cbbd99', '#c1b28c'), 5)
+    for v in (-b, b):
+        pc.panneau(rgb('#a99a78'), [(-a, PIED, v), (a, PIED, v), (a, 0.35, v), (-a, 0.35, v)], [(0, 1, 2, 3)])
+    pignons(pc, a, b, 0.35, haut, rgb('#d6caa8'))
+    for sens in (-1, 1):
+        u = sens * (a + 0.03)  # fente de l'entrée, à peine devant la toile
+        pc.panneau(rgb('#4a4034'), [(u, PIED, -0.7), (u, PIED, 0.7), (u, 3.6, 0)], [(0, 1, 2)])
+        pc.boite(sens * (a + 0.2), haut - 0.12, 0, 0.5, 0.14, 0.14, rgb('#6d553b'))  # bout du faîtage
+
+
+def baraque(pc, long, large):
+    """Baraque de planches sombres : murs bas, toit débordant à deux pans, porte à deux battants sur un pignon et un côté."""
+    a, b, bas, haut = long / 2, large / 2, 2.5, 4.3
+    bois, joint, porte = rgb('#6a5542'), rgb('#54432f'), rgb('#86705a')
+    for v in (-b, b):
+        pc.panneau(bois, [(-a, PIED, v), (a, PIED, v), (a, bas, v), (-a, bas, v)], [(0, 1, 2, 3)])
+        for k in range(1, 6):  # couvre-joints
+            pc.boite(-a + long * k / 6, 0, v, 0.12, bas, 0.1, joint)
+    pignons(pc, a, b, bas, haut, bois)
+    deux_pans(pc, a + 0.4, b + 0.45, bas - 0.25, haut + 0.05, ('#574d44',), 1, '#4a4038')
+    pc.boite(a, PIED, 0, 0.12, 2.2 - PIED, 2.4, porte)
+    pc.boite(a, PIED, 0, 0.16, 2.2 - PIED, 0.08, joint)
+    pc.boite(0, PIED, -b, 2.4, 2.1 - PIED, 0.24, porte)
+
+
+def abri_ouvert(pc, long, large):
+    """Abri ouvert : toile à deux pans sur des poteaux, caisses dessous."""
+    a, b, bas, haut = long / 2, large / 2, 2.6, 4.4
+    bois = rgb('#6d553b')
+    for k in range(5):
+        for v in (-b + 0.2, b - 0.2):
+            pc.boite(-a + 0.2 + (long - 0.4) * k / 4, PIED, v, 0.18, bas - PIED, 0.18, bois)
+    for v in (-b + 0.2, b - 0.2):
+        pc.boite(0, bas - 0.15, v, long, 0.16, 0.16, bois)
+    for u in (-a + 0.2, a - 0.2):  # entrait et poinçon
+        pc.boite(u, bas - 0.15, 0, 0.16, 0.16, large - 0.4, bois)
+        pc.boite(u, bas, 0, 0.14, haut - bas, 0.14, bois)
+    deux_pans(pc, a + 0.3, b + 0.3, bas - 0.1, haut, ('#cbbd99', '#c1b28c'), 6, '#b5a783')
+    for u, v, h in ((-5.6, -1.2, 1.1), (-4.0, -1.3, 0.8), (-5.0, 1.0, 0.8), (4.6, 1.2, 1.2), (6.0, 0.9, 0.7)):
+        pc.boite(u, -0.3, v, 1.4, h + 0.3, 1.2, rgb('#a58658'))
+
+
+ABRIS = {'tente': (tente, 4.8), 'baraque': (baraque, 4.35), 'abri': (abri_ouvert, 4.4)}  # forme : dessin, hauteur
+
+
+def abris(lots, obstacles):
+    """Tentes, baraque et abri de `abris` (1880.json), au bord des quais."""
+    for a in D['abris']:
+        dessin, haut = ABRIS[a['forme']]
+        long, large = a['taille']
+        x, z, angle = a['x'], a['z'], a['angle']
+        dessin(Volume(Fondue(lots, x, sol(x, z), z, angle)), long, large)
+        polygone_obstacle(obstacles, a['id'], x, z, long, large, haut, angle)
+        if a['forme'] == 'abri':  # barriques couchées au milieu, comme sur les quais
+            for u in (-1.6, 1.4):
+                px, pz = x + u * math.cos(angle), z - u * math.sin(angle)
+                lots.poser('pile-tonneaux', lambda g: pile(g, 'tonneaux'), px, sol(px, pz), pz, angle)
+    return len(D['abris'])
+
+
 def debarcaderes(lots):
     """Pontons flottants (rives envasées) et appontements sur pilotis (Douane ; embarcadère de la gare d'Orléans, porté sur la
     carte de l'état-major). On n'y monte pas : le bord de l'eau arrête le personnage."""
@@ -382,12 +504,13 @@ def habiller(lots, obstacles, detail):
         lots.poser(nom, construire_, x, sol(x, z), z)
         return 'fontaine'
     n = mobilier_des_quais(lots, obstacles)
+    a = abris(lots, obstacles)
     d = debarcaderes(lots)
     for nom, construire_, x, z, r, haut, angle in PLACES:
         lots.poser('ecrivain' if construire_ is ecrivain else nom, construire_, x, sol(x, z), z, angle)
         cercle_obstacle(obstacles, nom, x, z, r, haut)
     e = marche_des_capucins(lots, obstacles)
-    return (f'{e} étals, {n} piles et charrettes, {len(GRUES)} grues, une chèvre, {d} débarcadères, '
+    return (f'{e} étals, {n} piles et charrettes, {a} tentes et baraques, {len(GRUES)} grues, une chèvre, {d} débarcadères, '
             f'{len(PLACES)} statues et fontaine, '
             f'{plaques_de_rue(lots, obstacles)} poteaux de plaques')
 

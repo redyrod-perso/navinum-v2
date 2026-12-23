@@ -1646,6 +1646,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   bord (il attend celui qui est à l'arrêt). Section `vie` du plan (`ecart`, `circuits`, `amarres`), `voyageurs` et `pause` de
   `vehicule` ; `src/logique/vie.js` et `ronde.js`, `src/scene/circulation.js` et `figurants.js`. Seuls les plus proches de la
   caméra se voient, dans la limite du cran de qualité. Marseille inchangée. Manifeste 0.48.0. **Socle : rien.**
+- **Bordeaux, finitions 1/2 (#584)** : deux tentes, une baraque et un abri ouvert sur les quais, d'après deux vues anciennes (section
+  `abris` de `1880.json`) ; 28 voies au nom sans doute postérieur à 1880 restent tracées, sans nom ni plaque (`nom` nul dans `rues`).
+  Manifeste 0.56.0. **Socle : rien.**
 
 ### Poids et premier écran sur téléphone (#450)
 

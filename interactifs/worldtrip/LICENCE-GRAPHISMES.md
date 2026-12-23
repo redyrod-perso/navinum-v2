@@ -27,16 +27,18 @@ est dessiné par un script d'après l'axe et les altitudes de la BD TOPO et les 
 
 **Retouches de 1880 de Bordeaux** (`outils/ign/bordeaux/1880.json`, #552) : rives, cales, sols, arbres, rails, passerelle
 et bâtiments d'après 1880, sources citées règle par règle ; ce qui n'a pas été trouvé y est marqué `provisoire` (dessin
-plausible). Navires, grues, marchandises, fontaine et statues sont dessinés par `outils/blender/bordeaux.py` (CC0
+plausible). Navires, grues, marchandises, tentes, baraque, abri (#584), fontaine et statues sont dessinés par `outils/blender/bordeaux.py` (CC0
 ci-dessus), sans copie d'image. Sources :
 
 - BD TOPO et RGE ALTI, IGN, https://geoservices.ign.fr/ (Licence Ouverte Etalab 2.0) ;
 - carte de l'état-major (1820-1866) et photographies aériennes 1950-1965, IGN, https://remonterletemps.ign.fr/ (Licence
   Ouverte Etalab 2.0 ; tracés relevés, aucune image copiée) ;
-- vues anciennes du domaine public, regardées pour les navires, la chèvre de levage, les réverbères et les arbres : Maxime
+- vues anciennes du domaine public, regardées pour les navires, la chèvre de levage, l'abri ouvert (#584), les réverbères et les arbres : Maxime
   Lalanne, « Bordeaux », eau-forte, 1873, https://commons.wikimedia.org/wiki/File:Bordeaux_(NYPL_b14945259-ps_prn_cd10_145).jpg ;
   Alfred Smith, « Tramway devant les Quinconces par temps de pluie »,
   https://commons.wikimedia.org/wiki/File:Alfred_Smith_-_Tramway_devant_les_Quinconces_par_temps_de_pluie.jpg ;
+- tentes et baraque de planches (#584) : photographie de la place de la Bourse et de la rade, fonds du baron Bertrand
+  (1865-1881), citée avec les monuments ci-dessous ;
 - articles de Wikipédia (CC BY-SA 4.0 ; faits seulement) : [Port de Bordeaux](https://fr.wikipedia.org/wiki/Port_de_Bordeaux),
   [Place des Quinconces](https://fr.wikipedia.org/wiki/Place_des_Quinconces),
   [Fontaine des Trois Grâces](https://fr.wikipedia.org/wiki/Fontaine_des_Trois_Gr%C3%A2ces_(Bordeaux)),

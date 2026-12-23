@@ -1260,6 +1260,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   écart dans un fichier de règles, avec sa raison et sa source ; ce qui n'est pas trouvé porte `provisoire`, et un test
   l'exige. Un relevé d'altitude mêle l'eau et la terre au bord d'un fleuve : vérifiez que le haut du quai est régulier et
   qu'aucun point à terre n'est au niveau de l'eau (on verrait l'eau par le trou).
+- **Occlusion cuite et faces recto verso** (#584) : l'envers d'une face doublée, enfermé, devient très sombre et se dispute l'affichage avec
+  l'endroit (taches). Un volume fermé n'a besoin que de faces tournées vers le dehors ; un toit débordant, d'un dessous un peu plus bas.
 - **Monuments faits à la main** (#490, #553, #554) : un script Python par monument, sans dépendance à Blender pour les formes ; un
   atelier factice suffit alors à tester sans Blender faces, hauteurs, nombre de colonnes et budget de triangles
   (`interactifs/worldtrip/tests/bordeaux.test.js`). Fenêtres, balcons et balustrades en texture, saillies seulement en

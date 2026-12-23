@@ -14,7 +14,7 @@ Sans Blender ni réseau : Python 3 et Pillow. Mêmes entrées, mêmes octets.
   va pas). La ligne du véhicule (`ligne: true` dans `rails`) n'y est pas : le jeu la dessine selon la difficulté. Rangé dans le
   plan de la scène sous `carte` ({ image, minX, minZ, maxX, maxZ }).
 - Plaques : un carrefour est un point où se croisent (à moins de CROISEMENT m) au moins deux rues de 1880 de noms
-  différents ; les carrefours à moins de REGROUPER m l'un de l'autre n'en font qu'un. Chacun donne
+  différents (une voie sans nom, `nom` nul, ne compte pas : #584) ; les carrefours à moins de REGROUPER m l'un de l'autre n'en font qu'un. Chacun donne
   { x, z, noms } (noms triés), les plaques posées à ce coin de rue. Hors du `contour` ou dans l'eau, pas de plaque ; un
   poteau qui tomberait sur des rails est décalé à côté (#556).
 """
@@ -64,6 +64,7 @@ def distance_segment(px, pz, a, b):
 def carrefours(rues):
     """Carrefours [{ x, z, noms }] des rues de 1880 (voir l'en-tête), triés de l'ouest à l'est puis du nord au sud."""
     case = 20.0
+    rues = [r for r in rues if r['nom']]
     grille = {}
     for r in rues:
         for ligne in r['lignes']:
