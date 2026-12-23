@@ -40,7 +40,7 @@ Bâtiments de l'IGN retouchés pour 1880 par terrain.charger() (1880.json et ret
 (#490) : section `monuments` de 1880.json, chacun dessiné par outils/blender/monuments/<script>.py (voir
 monuments/formes.py) à la place des bâtiments IGN de son emprise ; leurs textures sont dessinées par ces scripts. Un
 monument « lointain » (hors de la zone) va dans <ville>-lointain.glb, que le jeu montre au-delà de la distance
-d'affichage (src/logique/lointain.js).
+d'affichage (src/logique/lointain.js), avec la silhouette des monuments de la ville qui en ont une (#554).
 """
 import colorsys
 import importlib
@@ -1107,6 +1107,33 @@ class Atelier:
         self.lots.ajouter(cle, matiere, couleur, sommets, faces, uvs)
 
 
+PIED_SILHOUETTE = 15.0                  # m : murs prolongés sous le sol, l'horizon coupe leur pied (sinon ils y flotteraient)
+
+
+class Silhouette(Atelier):
+    """Monument de la ville qu'on voit de loin (`silhouette` de 1880.json, #554) : sa version allégée, d'une seule matière, dans
+    son propre objet de <ville>-lointain.glb. Le jeu la montre quand le vrai monument se perd dans la brume, et la voile de sa
+    propre brume (src/logique/lointain.js)."""
+
+    def __init__(self, lots, monument):
+        super().__init__(lots, dict(monument, reparti=False), False)
+        self.cle = f"lointain-{monument['id']}"
+
+    def ajouter(self, matiere, couleur, sommets, faces, uvs=None):
+        enfouis = [(x, y - PIED_SILHOUETTE if y < sol(x, z) + 0.3 else y, z) for x, y, z in sommets]
+        super().ajouter('couleurs', couleur, enfouis, faces)
+
+
+def silhouettes():
+    """Objets des silhouettes, créés après la cuisson de l'occlusion : ils ne doivent pas assombrir les vrais monuments."""
+    lots = Lots()
+    for m, script in MONUMENTS:
+        if m.get('silhouette'):
+            script.construire(Silhouette(lots, m))
+    if lots.lots:
+        lots.creer({'couleurs': matiere_couleurs('silhouettes')})
+
+
 def materiau_or():
     """Or de la statue d'un monument lointain : couleur des sommets, un peu métallique, émissive (elle brille de
     loin, même à contre-jour ; le jeu la fait scintiller)."""
@@ -1763,6 +1790,8 @@ def construire(detail, habiller, amarres=()):
     nb_monuments = monuments(lots, matieres, detail)
     lots.creer(matieres)
     cuits = cuire_occlusion()
+    if detail:
+        silhouettes()
     print(f"{'détaillé' if detail else 'allégé'} : {stats['pentes']} toits en pente, {stats['plats']} toits plats, "
           f"{barques} barques, {voiliers} voiliers, {habillage}, "
           f"{nb_ponts} pont(s), {nb_monuments} monuments, {len(lots.lots)} lots, {len(lots.poses)} instances, "
@@ -1780,14 +1809,14 @@ def construire(detail, habiller, amarres=()):
         quantifier(chemin)
         tailles[q['id']] = os.path.getsize(chemin)
         print(f'  {os.path.relpath(chemin, DOSSIER_JEU)} : {tailles[q["id"]]} octets')
-    if detail and any('lointain' in m for m, _ in MONUMENTS):
+    if detail and any('lointain' in m or m.get('silhouette') for m, _ in MONUMENTS):
         exporter_lointain(tailles)
     return tailles
 
 
 def exporter_lointain(tailles):
-    """Monuments lointains (Notre-Dame-de-la-Garde) : un modèle à part, montré par le jeu au-delà de la distance
-    d'affichage (« lointain » du plan de la scène)."""
+    """Monuments lointains (Notre-Dame-de-la-Garde) et silhouettes des monuments de la ville (#554) : un modèle à part, montré
+    par le jeu au-delà de la distance d'affichage (« lointain » du plan de la scène)."""
     for obj in bpy.context.scene.objects:
         obj.select_set(obj.name.startswith('lointain-'))
     chemin = os.path.join(SORTIE, 'modeles', f"{VILLE['nom']}-lointain.glb")

@@ -94,7 +94,10 @@ fois sans rien changer ne crée aucun nouveau fichier. Après un changement de `
   un monument « lointain », hors de la zone comme Notre-Dame-de-la-Garde, va dans `ressources/modeles/marseille-lointain.glb` ;
   #553 : `reparti` range un monument étendu case par case, `pont` lui fait dessiner un pont de `ponts`, et
   `blender/monuments/ordonnance.py` partage l'architecture classique : ordres, frontons, balustrades, croisées, toits à
-  la française, statues). Chaque règle a sa
+  la française, statues) ; #554 : `silhouette` range la version allégée du monument dans
+  `ressources/modeles/<ville>-lointain.glb`, que le jeu montre quand le vrai se perd dans la brume, et
+  `blender/monuments/gothique.py` partage l'architecture gothique : baies, roses, contreforts, pinacles, gâbles, flèches,
+  arcs-boutants). Chaque règle a sa
   `raison` et ses `sources`, citées dans `LICENCE-GRAPHISMES.md` ; `provisoire` marque un tracé à valider par le
   musée. Format complet en tête de `ign/retouches.py` ; vérifié par `tests/retouches-1880.test.js`. Après un
   changement : étapes 2 et 3 ci-dessus.

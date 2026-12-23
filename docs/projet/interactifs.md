@@ -1594,6 +1594,12 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   rostrales, porte Cailhau (on passe dessous) et pont de pierre avec ses pavillons d'octroi. Section `monuments` de
   `outils/ign/bordeaux/1880.json`, un script par monument dans `outils/blender/monuments/`, architecture classique partagée
   dans `ordonnance.py`. Rien dans le moteur du jeu. Manifeste 0.44.0. **Socle : rien.**
+- **Lot 8, partie 4/8 (#554) : monuments de Bordeaux faits à la main (2)** : porte de la Grosse Cloche (on passe dessous),
+  flèche Saint-Michel (114 m), gare d'Orléans, tour Pey-Berland et cathédrale Saint-André ; architecture gothique partagée
+  dans `outils/blender/monuments/gothique.py`. **Silhouettes** : un monument marqué `silhouette` dans `1880.json` a sa
+  version allégée dans le modèle lointain de la ville (`bordeaux-lointain.glb`) ; le jeu la montre quand le vrai se
+  perd dans la brume, aussi voilée que lui et derrière les maisons (`silhouette()` de `src/logique/lointain.js`), et
+  l'éteint dès qu'on le revoit. Manifeste 0.47.0. **Socle : rien.**
 - **Lot 8, partie 5/8 (#555) : tramway à chevaux, une ligne à plusieurs arrêts** : la traversée du ferry-boat devient le
   véhicule de la scène, `ferry` (deux quais) ou `vehicule` (tracé, arrêts, vitesse, `desserte` par niveau) du plan, relus
   sous une même forme (`lireVehicule()` de `src/logique/ferry.js`, `src/logique/ligne.js`). Panneau du cocher (arrêt au

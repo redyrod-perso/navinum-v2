@@ -57,7 +57,9 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   Facultatifs (#553) : `retirer` absent quand l'IGN n'a pas de bâtiment à cet endroit ; `reparti: true` pour un monument
   étendu, dont la géométrie est rangée case par case et non dans celle de son centre (il s'affiche et se décharge par
   morceaux) ; `pont` : id du pont de `ponts` que le script dessine à la place du dessin simple (le pont nomme le monument
-  en retour, `monument`) ; `repere` : { centre, axe } d'un monument dessiné de biais dans son propre repère.
+  en retour, `monument`) ; `repere` : { centre, axe } d'un monument dessiné de biais dans son propre repère, ou ce que son
+  script y lit ; `silhouette: true` (#554) pour un monument de la ville qu'on voit de loin (flèche, clocher) : sa version
+  allégée va aussi dans ressources/modeles/<ville>-lointain.glb, et le jeu la montre quand le vrai est dans la brume.
 - `cales` (#552) : [{ id, nom, raison, sources, provisoire?, de, a, recul, profil }] : rive en pente (cale pavée, berge),
   du point du bord de l'eau le plus proche de `de` à celui de `a` ([x, z], par le plus court). Le sol descend du quai à
   la hauteur la plus basse où l'on marche (terrain.SOL_MIN) sur `recul` m (terrain.poser_cales()), puis ville.py le
@@ -522,7 +524,7 @@ def appliquer(donnees, retouches):
     if retouches.get('relief'):
         res['relief'], bilan_relief = relief_1880(donnees['relief'], retouches['relief'], bassin)
         bilan.update(bilan_relief)
-    res['monuments'] = [{k: m[k] for k in ('id', 'nom', 'script', 'pieces', 'murs', 'lointain', 'pont', 'repere', 'reparti') if k in m}
+    res['monuments'] = [{k: m[k] for k in ('id', 'nom', 'script', 'pieces', 'murs', 'lointain', 'pont', 'repere', 'reparti', 'silhouette') if k in m}
                         for m in retouches.get('monuments', [])]
     if 'voies' in donnees:
         res['rues'] = rues_1880(donnees['voies'], retouches.get('rues'), ajoutes)

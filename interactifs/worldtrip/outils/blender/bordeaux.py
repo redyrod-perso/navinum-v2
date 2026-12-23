@@ -13,7 +13,7 @@ les quais de la Garonne vers 1880 (#552).
   réverbère au bord de l'eau ; d'après Alfred Smith (source `smith`), réverbères devant l'esplanade des Quinconces.
 - Non trouvé dans les sources (#549), donc dessin plausible : type et nombre des grues à pivot, places des navires, des
   pontons et de la chèvre, écart entre les réverbères, emplacement exact et taille des statues.
-Les monuments faits à la main (#553) ont chacun leur script dans monuments/, nommé par 1880.json ; suite : #554.
+Les monuments faits à la main (#553, #554) ont chacun leur script dans monuments/, nommé par 1880.json.
 """
 import math
 import os

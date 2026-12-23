@@ -62,6 +62,28 @@ image importés. Les vues ci-dessous ont été **regardées** pour les proportio
   [Grand Théâtre de Bordeaux](https://fr.wikipedia.org/wiki/Grand_Th%C3%A9%C3%A2tre_de_Bordeaux),
   [Porte Cailhau](https://fr.wikipedia.org/wiki/Porte_Cailhau).
 
+Suite (#554 : porte de la Grosse Cloche, flèche Saint-Michel, gare d'Orléans, tour Pey-Berland, cathédrale Saint-André), même
+règle : formes et textures écrites dans les scripts, vues **regardées** pour les proportions, jamais copiées :
+
+- lithographies du domaine public : la tour et l'église Saint-Michel (Charles Mercereau, avant 1860),
+  https://commons.wikimedia.org/wiki/File:Bordeaux_-_Vue_de_la_Tour_et_de_l%27Eglise_de_St._Michel_-_Fonds_Ancely_-_B315556101_A_MERCEREAU_7_052.jpg ;
+  le clocher Pey-Berland et l'abside de la cathédrale (Charles Mercereau, avant 1863),
+  https://commons.wikimedia.org/wiki/File:Bordeaux_-_Clocher_de_Pey-Berland_et_Abside_de_la_Cath%C3%A9drale_St._Andr%C3%A9_-_Fonds_Ancely_-_B315556101_A_MERCEREAU_7_089.jpg ;
+  la gare d'Orléans et le pont, https://commons.wikimedia.org/wiki/File:Bordeaux_-_Gare_d%27Orl%C3%A9ans_(a).jpg ;
+- photographies du domaine public : l'échafaudage de la tour Saint-Michel (Alphonse Terpereau, 1865),
+  https://commons.wikimedia.org/wiki/File:Alphonse_Terpereau,_%C3%89chafaudage_de_la_tour_Saint-Michel,_1865.jpg ;
+  la gare d'Orléans vers 1905, https://commons.wikimedia.org/wiki/File:Bordeaux_-_Gare_d%27Orl%C3%A9ans_(1905).jpg ;
+  la cathédrale (Archives nationales, XIXe siècle), https://commons.wikimedia.org/wiki/File:Cathedrale_Bordeaux_69_Archives_nationales_France.jpg ;
+- photographies récentes sous licence libre : la Grosse Cloche, https://commons.wikimedia.org/wiki/File:Bordeaux-grosse_cloche-2014a.jpg ;
+  la basilique Saint-Michel, https://commons.wikimedia.org/wiki/File:Bordeaux_-_Basilique_Saint-Michel_-_Vue_g%C3%A9n%C3%A9rale.jpg ;
+  la tour Pey-Berland, https://commons.wikimedia.org/wiki/File:Bordeaux_-_Tour_Pey-Berland.jpg ;
+  la cathédrale, https://commons.wikimedia.org/wiki/File:Bordeaux_Cath%C3%A9drale_R01.jpg ;
+- articles de Wikipédia (CC BY-SA 4.0 ; faits seulement) : [Grosse cloche de Bordeaux](https://fr.wikipedia.org/wiki/Grosse_cloche_de_Bordeaux),
+  [Basilique Saint-Michel de Bordeaux](https://fr.wikipedia.org/wiki/Basilique_Saint-Michel_de_Bordeaux),
+  [Tour Pey-Berland](https://fr.wikipedia.org/wiki/Tour_Pey-Berland),
+  [Cathédrale Saint-André de Bordeaux](https://fr.wikipedia.org/wiki/Cath%C3%A9drale_Saint-Andr%C3%A9_de_Bordeaux),
+  [Gare de Bordeaux-Bastide](https://fr.wikipedia.org/wiki/Gare_de_Bordeaux-Bastide).
+
 Noms des rues de Bordeaux vers 1880 (section `rues` du même fichier, #556 ; faits seulement, aucun texte copié) :
 
 - Bordeaux (guides Joanne), Hachette, numérisé par l'université Bordeaux Montaigne, vers 1888 : https://1886.u-bordeaux-montaigne.fr/files/original/b196d3db9e57e61961ffd3e8e281ea0341808c2f.pdf ;
