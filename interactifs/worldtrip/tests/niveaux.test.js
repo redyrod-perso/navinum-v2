@@ -30,6 +30,7 @@ const quai = (id, x) => ({ id, nom: id, passeur: { x, z: 0 }, bateau: { x, z: 5 
 const PLAN = {
     id: 'essai',
     titre: 'Essai',
+    evenementMonuments: 'essai.complet',
     depart: { x: 10, z: 0 },
     obstacles: [],
     quartiers: [
@@ -169,16 +170,16 @@ test('carnet : une page gagnée à un niveau le reste à l’autre ; pas de page
     assert.equal(compte(long, carnet), '3/3');
     assert.equal(compte(court, carnet), '2/2');
     carnet = decouvrir(carnet, court[0], ['balcon'], court);
-    assert.deepEqual(pagesNouvelles(court, carnet, court[0], ['balcon']), { pages: [], evenement: null });
+    assert.deepEqual(pagesNouvelles(carnet, court[0], ['balcon']), { pages: [], evenement: null });
     // Dans l'autre sens : la tour vue de loin reste au carnet ; la mémoire garde les lieux des deux niveaux
     carnet = decouvrir(vide, court[0], ['balcon'], court);
-    assert.deepEqual(ids(pagesNouvelles(court, carnet, court[0], ['balcon']).pages), ['tour']);
+    assert.deepEqual(ids(pagesNouvelles(carnet, court[0], ['balcon']).pages), ['tour']);
     assert.equal(compte(long, carnet), '1/3');
     const memoire = memoireAEcrire({ carnet, destination: 0, options: OPTIONS_PAR_DEFAUT, voyage: long });
     assert.deepEqual(lireMemoire(JSON.parse(JSON.stringify(memoire)), long).carnet.decouverts, ['0/balcon']);
     // Dernière page du niveau court : l'événement, une fois
     carnet = decouvrir(carnet, court[0], ['place'], court);
-    assert.deepEqual(pagesNouvelles(court, carnet, court[0], ['place']).evenement, { scene: 'essai', decouverts: 2, total: 2 });
+    assert.deepEqual(pagesNouvelles(carnet, court[0], ['place']).evenement, { type: 'essai.complet', donnees: { scene: 'essai', decouverts: 2, total: 2 } });
 });
 
 test('manifeste : deux niveaux déclarés, « niveaux » des personnages, objets et missions pris dans leurs identifiants', () => {

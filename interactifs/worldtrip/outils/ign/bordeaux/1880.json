@@ -1,5 +1,5 @@
 {
-  "description": "Retouches de « Bordeaux vers 1880 » : seule source des écarts à l'IGN d'aujourd'hui (format : outils/ign/retouches.py). #551 : le pont de pierre, praticable. #552 : quais, cales et berges de 1880, rive des Queyries, bâti postérieur ôté, rails du tramway, arbres des Quinconces, abords de la gare d'Orléans, passerelle de chemin de fer. #553 : place de la Bourse, Grand-Théâtre, colonnes rostrales, porte Cailhau et pont de pierre faits à la main. #554 : Grosse Cloche, flèche Saint-Michel, gare d'Orléans, tour Pey-Berland et cathédrale Saint-André. #556 : noms des rues vers 1880.",
+  "description": "Retouches de « Bordeaux vers 1880 » : seule source des écarts à l'IGN d'aujourd'hui (format : outils/ign/retouches.py). #551 : le pont de pierre, praticable. #552 : quais, cales et berges de 1880, rive des Queyries, bâti postérieur ôté, rails du tramway, arbres des Quinconces, abords de la gare d'Orléans, passerelle de chemin de fer. #553 : place de la Bourse, Grand-Théâtre, colonnes rostrales, porte Cailhau et pont de pierre faits à la main. #554 : Grosse Cloche, flèche Saint-Michel, gare d'Orléans, tour Pey-Berland et cathédrale Saint-André. #556 : noms des rues vers 1880. #557 : place du marché des Capucins ouverte.",
   "sources": {
     "ign": {"titre": "BD TOPO et RGE ALTI", "auteur": "IGN", "date": "2026", "lien": "https://geoservices.ign.fr/", "licence": "Licence Ouverte Etalab 2.0"},
     "etat-major": {"titre": "Carte de l'état-major (1820-1866), minute au 1:40 000", "auteur": "Dépôt de la Guerre, diffusée par l'IGN", "date": "1820-1866 ; la passerelle de 1860 y figure", "lien": "https://remonterletemps.ign.fr/", "licence": "Licence Ouverte Etalab 2.0 (référence seulement, aucune image copiée)"},
@@ -29,6 +29,7 @@
     "inventaire-1": {"titre": "Recensement du patrimoine de Bordeaux, tome 1", "auteur": "Bordeaux Métropole", "date": "mis en ligne en 2022", "lien": "https://identificationpatrimoine.bordeaux-metropole.fr/sites/MET-LIEUXPAT-DRUPAL/files/2022-09/Tome%201.pdf", "licence": "Faits seulement, aucun texte copié"},
     "inventaire-bastide": {"titre": "Notice de la place du Pont (Stalingrad)", "auteur": "Bordeaux Métropole", "date": "mis en ligne en 2026", "lien": "https://identificationpatrimoine.bordeaux-metropole.fr/sites/MET-LIEUXPAT-DRUPAL/files/2026-05/OA1-BD_506.pdf", "licence": "Faits seulement, aucun texte copié"},
     "archeogeographie": {"titre": "Bordeaux, archéogéographie", "auteur": "Bordeaux Métropole", "date": "mis en ligne en 2022", "lien": "https://identificationpatrimoine.bordeaux-metropole.fr/sites/MET-LIEUXPAT-DRUPAL/files/2022-09/Bordeaux%20Arch%C3%A9ogeographie-Re%20Centres.pdf", "licence": "Faits seulement, aucun texte copié"},
+    "capucins": {"titre": "Marché des Capucins", "auteur": "Bordeaux Métropole, service du patrimoine", "date": "consulté en décembre 2026 (#557)", "lien": "https://identificationpatrimoine.bordeaux-metropole.fr/lieux/marche-des-capucins", "licence": "Faits seulement, aucun texte copié"},
     "geneawiki": {"titre": "Noms des anciennes rues et édifices de Bordeaux", "auteur": "Geneawiki", "date": "extrait lu dans un moteur de recherche, page non ouverte (décembre 2026, #556)", "lien": "https://fr.geneawiki.com/index.php/Noms_des_anciennes_rues_et_%C3%A9difices_de_Bordeaux", "licence": "Faits seulement, aucun texte copié"},
     "odonymie": {"titre": "Odonymie de Bordeaux pendant la Révolution", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#556)", "lien": "https://fr.wikipedia.org/wiki/Odonymie_de_Bordeaux_pendant_la_R%C3%A9volution", "licence": "CC BY-SA 4.0 (faits seulement)"},
     "port-de-la-lune": {"titre": "Port de la Lune", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#556)", "lien": "https://fr.wikipedia.org/wiki/Port_de_la_Lune", "licence": "CC BY-SA 4.0 (faits seulement)"},
@@ -201,6 +202,13 @@
       "raison": "Caserne et cité du XXe siècle, en amont du pont de pierre.",
       "sources": ["ign", "etat-major"],
       "zone": [[785, 235], [850, 185], [945, 190], [965, 222], [1100, 212], [1150, 440], [1320, 700], [1100, 720], [880, 440], [800, 360]]
+    },
+    {
+      "id": "marche-des-capucins",
+      "raison": "Halles d'aujourd'hui (fichiers fonciers : 1900 et 2003) et leur annexe, sur la place du marché. La halle métallique ne date que de 1881 : vers 1880, la place est dessinée ouverte, avec quelques étals légers. Nombre et place des étals : dessin plausible.",
+      "sources": ["ign", "capucins"],
+      "provisoire": true,
+      "zone": [[95, 1200], [130, 1200], [236, 1250], [236, 1280], [205, 1280], [95, 1235]]
     }
   ],
   "remplacer": [

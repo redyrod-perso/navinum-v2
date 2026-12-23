@@ -187,6 +187,11 @@ départ, ses emplacements, sa sortie et leurs chemins, et que le manifeste est �
 | `registre` | registre relié posé sur une caisse (#493) |
 | `poissons` | caisse de poissons (#493) |
 | `cordage` | rouleau de cordage de chanvre (#493) |
+| `billet` | billet de tramway contre un pavé, bien plus grand que nature (#557) |
+| `baril` | baril de pruneaux ouvert (#557) |
+| `plan` | plan du bassin à flot, déroulé sur une caisse (#557) |
+| `fagot` | fagot de merrain, lié par deux cordes (#557) |
+| `barrique` | barrique cerclée, debout (#557) |
 
 | Apparence (`apparence`) | Personnage teint (`APPARENCES` de `voyage.js`) |
 |---|---|
@@ -767,7 +772,8 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   Pas d'image « Vue du jeu » pour l'instant (la maquette en montre une).
 - **Annonce** : « Lieu découvert : Consigne sanitaire. … Nouvelle page dans le carnet : La Consigne sanitaire
   (monuments : 3 sur 8). »
-- **Médaille** : quand la dernière page du voyage entre dans le carnet, le jeu envoie **`monuments.decouverts`**
+- **Médaille** : quand la dernière page de la ville entre dans le carnet (du voyage, avant #557), le jeu envoie **`monuments.decouverts`**,
+  nommé par `evenementMonuments` du plan (un par ville, voir « Bordeaux, les missions »),
   `{ scene, decouverts, total }` (une fois, au moment où le compte est complet ; avec `difficulte` depuis #573, une médaille
   par niveau : voir « Niveaux de difficulté, partie 2/2 ») ; la règle du manifeste donne la médaille
   unique **« Marseille 1880 »**, sans XP, annoncée si Navinum la rend. Événement déclaré par le jeu, non contrôlé par
@@ -1345,7 +1351,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
                   taille apparente), éclat de la statue dorée ; silhouettes des monuments de la ville, qui relaient
                   le vrai dans la brume (#554)
   score.js        gains des compteurs du HUD (#513) : « +1 » et texte lu
-  monuments.js    pages de monuments du carnet (#493) : lecture sûre, pages du voyage, événement de la médaille
+  monuments.js    pages de monuments du carnet (#493) : lecture sûre, pages du voyage, événement de la médaille de chaque ville
   ferry.js        ferry-boat (#492) : plan relu, passeurs, traversée permise (quartiers fermés), mouvement du bateau,
                   places à bord ; aussi ce qui est commun à tout véhicule (lireVehicule(), gabarits, état de l'équipe)
   ligne.js        ligne à plusieurs arrêts (#555) : plan relu (tracé, arrêts, niveau), voiture sur son tracé, trajet entre
@@ -1683,8 +1689,7 @@ les missions (#557) viennent ensuite.
   halles) et `bordeaux.py` sont ses lanceurs, `outils/ign/villes.py` décrit ce qui change. Marseille reconstruite par
   la nouvelle chaîne donne les mêmes octets. Détail et mode d'emploi : `outils/README.md`.
 - **Scène** `src/scenes/bordeaux/plan.json` : origine sur le quai devant la place de la Bourse, altitudes comptées
-  depuis la Garonne. `enPreparation` : **ouverte par `?scene=bordeaux` seulement**, `outils/schema.js` ne la propose pas
-  dans l'admin (à retirer avec #557). Mêmes ambiances, même portée de vue et mêmes crans de qualité que Marseille.
+  depuis la Garonne. `enPreparation` jusqu'à #557 : ouverte par `?scene=bordeaux` seulement, sans être proposée dans l'admin. Mêmes ambiances, même portée de vue et mêmes crans de qualité que Marseille.
 - **Cinq quartiers**, dont Saint-André (cathédrale et tour Pey-Berland) à part : son poids, ajouté à Saint-Michel, en
   ferait un quartier plus lourd que tous ceux de Marseille.
 - **Garonne** : quais 3 à 4 m au-dessus de l'eau, seize grands voiliers au mouillage en aval du pont (couleur de l'eau :
@@ -1938,6 +1943,69 @@ Comme Marseille (#492), par les mêmes écrans : tout tient dans le plan de la s
 - **Tests** : `tests/bordeaux.test.js` (carte, lieux sur les vrais terrains, ouverture des quartiers, tramway et voyage rapide
   refusés vers un quartier fermé, ligne par niveau, sources des rues, plaques à jour) et `tests/carte.test.js` (plan à contour,
   pont, poteaux hors des rails). Manifeste **0.46.0**. Socle et librairie : rien.
+
+## Lot 8, partie 7/8 (1/2) : Bordeaux, la ville et le carnet (#557)
+
+Ce que le voyage demande à la scène ; les personnages, les objets et les missions sont dans la partie 2/2, ci-dessous.
+
+- **Marché des Capucins** : la halle métallique ne date que de 1881 (service du patrimoine de Bordeaux Métropole, source `capucins` de
+  `1880.json`). Les deux halles d'aujourd'hui et leur annexe sont ôtées ; la place est ouverte, avec huit étals de légumes de
+  part et d'autre d'une allée. Nombre et place des étals : **dessin plausible**. Ils sont faits de boîtes seulement
+  (`etal_leger()` de `outils/blender/bordeaux.py`) : ceux de Marseille auraient fait passer `q3` au-dessus de son plafond.
+- **Carnet** : neuf pages de monuments (textes validés par le porteur, #557), quatre en Découverte ; `medailles` : « Premiers pas à
+  Bordeaux » et « Bordeaux 1880 ». Le nom vient du plan depuis #574, rien n'est en dur dans `monuments.js`.
+- **Niveaux** : les quartiers `q2` à `q5` portent `niveaux: ["explorateur"]`. En Découverte, on reste au cœur du port.
+- **Emplacements** : douze de plus, pour les deux niveaux. Deux ont été déplacés : `quai-amont` était à moins d'un mètre des rails
+  du tramway ; `quai-de-la-douane` était devant la Bourse, il est maintenant sur le quai de ce nom.
+- **Formes d'objets** : `billet`, `baril`, `plan`, `fagot`, `barrique` (tableau des formes plus haut), dans `objets.glb`, commun à toutes
+  les scènes : elles ne pèsent sur aucun quartier.
+- **Tests** : `tests/bordeaux.test.js` (place ouverte, étals et allée, chaque emplacement dans son quartier et hors des rails, niveaux) et
+  `tests/monuments.test.js` (neuf pages, quatre en Découverte, médaille par niveau). Manifeste **0.54.0**. Socle et librairie : rien.
+
+## Lot 8, partie 7/8 (2/2) : Bordeaux, les missions (#557)
+
+Le parcours **« Bordeaux vers 1880 »** (`bordeaux-1880`) du jeu de données : 7 personnages, 6 objets et 6 missions, textes validés par
+le porteur le 23/12, repris mot pour mot. La scène n'est plus `enPreparation` : elle est proposée dans l'admin.
+
+| Mission (`id`) | Niveau | Personnage | Étapes | Quartier |
+|---|---|---|---|---|
+| Le premier tramway (`premier-tramway`) | Explorateur | Jules | dialogue, collecte (billet), quiz (colonnes) | q1 |
+| Le chai du négociant (`chai-du-negociant`) | Explorateur | Monsieur Delmas | dialogue, collectes (merrain, barrique), quiz | q2 |
+| Le gabarrier et le mascaret (`gabarrier-et-mascaret`) | Explorateur | Pierrot | dialogue, collecte (baril), quiz (pont) | q3, q1 |
+| La cloche de la ville (`cloche-de-la-ville`) | Explorateur | Baptiste | dialogue, collecte (panier), quiz (flèche) | q3 |
+| Le premier tramway (`premier-tramway-decouverte`) | Découverte | Jules | dialogue, quiz (colonnes) | q1 |
+| Le gabarrier et la marée (`gabarrier-decouverte`) | Découverte | Pierrot | collecte (baril), quiz devant le plan du bassin | q1 |
+
+- **Pierrot est déclaré deux fois**, un emplacement par niveau : `quai-amont` en Découverte, `pres-du-pont` en Explorateur.
+- **Pas de blocage** : chaque mission se fait avec les quartiers ouverts par les précédentes (`ouvreApres`).
+- **Un événement par ville** : `evenementMonuments` du plan, `monuments.decouverts` pour Marseille (inchangé : rien à reporter dans
+  l'admin d'un site installé) et `monuments.decouverts.bordeaux`. Les règles ne lisent pas `scene`, que le serveur ne contrôle pas
+  (#477) : avec un seul événement, Bordeaux donnerait la médaille de Marseille. Une scène sans `evenementMonuments` n'envoie rien.
+  **Nouvelle ville à monuments** : son événement dans le plan, dans `events` du manifeste, et une règle par niveau.
+- **Ville par ville** : l'événement part quand les monuments de **cette** ville sont complets, sans attendre le reste du voyage, et le
+  carnet compte de même ce qui manque pour la médaille. Ville finie, d'autres non : « Tous les monuments de « … » sont dans
+  votre carnet. »
+- **Médailles** : « Premiers pas à Bordeaux » (4 monuments, Découverte) et « Bordeaux 1880 » (9, Explorateur).
+- **Reste à faire** : la description et le détail des niveaux (`DIFFICULTES`, écran de chargement) ne parlent que de Marseille, durée
+  comprise ; des textes valables pour les deux villes sont proposés dans #557.
+- **Tests** : `JeuWorldTripBordeauxMissionsTest` (chaque mission jouée contre le serveur, faisable quand vient son tour ; code commun avec
+  Marseille dans `tests/Traits/MissionsWorldTripTrait.php`), `JeuWorldTripGamificationTest` (médailles de chaque ville),
+  `tests/monuments.test.js` (une ville après l'autre dans un même voyage). Manifeste **0.55.0**. Socle et librairie : rien.
+
+Mesures du 23/12, sans puis avec les personnages, les objets et les missions (même séance, carte intégrée Intel, `parcours.mjs --angle gl
+--mesure 5`, plafonds de 60 et 30 i/s ; pour « avec », une copie du script ouvrait le lancement du parcours). Étapes : Bourse,
+Quinconces, Chartrons, Saint-Michel.
+
+| Série | i/s | Processeur | Carte graphique | Appels |
+|---|---|---|---|---|
+| Ordinateur 1920 × 1080, haute, sans | 55 à 60 | 13,9 à 16,6 ms | 10,7 à 13,5 ms | 311 à 477 |
+| Idem, avec | 53 à 60 | 14,1 à 16,7 ms | 10,2 à 13,1 ms | 390 à 552 |
+| Téléphone approché 812 × 375, basse, sans | 30 | 3,2 à 3,7 ms | 3,5 à 5,3 ms | 77 à 109 |
+| Idem, avec | 30 | 3,7 à 4,0 ms | 3,5 à 5,3 ms | 81 à 109 |
+
+Les personnages coûtent peu (0,3 ms au plus sur ordinateur, 0,6 ms sur téléphone approché). Mais **sur ordinateur, Bordeaux dépasse déjà
+sans eux les 16,7 ms** d'une image à 60 i/s devant la Bourse (15,0 ms au plus mesurés pour #558) ; le même jour, Marseille est à 11,6 ms au quai des
+Belges, comme sa référence. Cause non cherchée. Quartier `q3` : 11,62 Mo pour un plafond de 11,67 (aucun modèle ne change).
 
 ## Lot 8, partie 8/8 : Bordeaux, vie de la ville (#558)
 

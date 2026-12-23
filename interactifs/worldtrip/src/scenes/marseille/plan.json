@@ -61,6 +61,7 @@
     {"id": "vue-du-port", "nom": "Quai des Belges, face au port", "x": -30, "z": -45, "angle": -1.5708, "niveaux": ["decouverte"]},
     {"id": "vue-de-la-colline", "nom": "Place aux Huiles, sous la colline", "x": -209, "z": 230, "angle": 0, "niveaux": ["decouverte"]}
   ],
+  "evenementMonuments": "monuments.decouverts",
   "medailles": [
     {"nom": "Premiers pas à Marseille", "niveaux": ["decouverte"]},
     {"nom": "Marseille 1880", "niveaux": ["explorateur"]}

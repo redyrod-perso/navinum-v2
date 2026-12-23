@@ -38,6 +38,11 @@ export const FORMES = {
     registre: { libelle: 'Registre posé sur une caisse', rayon: 0.32, haut: 0.55, repere: 1.4 },
     poissons: { libelle: 'Caisse de poissons', rayon: 0.32, haut: 0.3, repere: 1.2 },
     cordage: { libelle: 'Rouleau de cordage', rayon: 0.35, haut: 0.3, repere: 1.2 },
+    billet: { libelle: 'Billet de tramway', rayon: 0.25, haut: 0.3, repere: 1.1 },
+    baril: { libelle: 'Baril de fruits secs', rayon: 0.28, haut: 0.55, repere: 1.4 },
+    plan: { libelle: 'Plan déroulé sur une caisse', rayon: 0.35, haut: 0.52, repere: 1.4 },
+    fagot: { libelle: 'Fagot de planches', rayon: 0.4, haut: 0.35, repere: 1.2 },
+    barrique: { libelle: 'Barrique', rayon: 0.36, haut: 0.95, repere: 1.8 },
 };
 
 /**

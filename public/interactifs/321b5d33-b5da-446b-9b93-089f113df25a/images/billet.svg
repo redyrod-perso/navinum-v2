@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" role="img" aria-label="Dessin : un billet de tramway">
+  <!-- WorldTrip (#557) : dessin de la forme « billet », CC0 (voir LICENCE-GRAPHISMES.md) -->
+  <ellipse cx="82" cy="108" rx="60" ry="8" fill="#c4ad86"/>
+  <g stroke="#3a2a1a" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M24 44 l108 -16 l8 56 l-108 16 z" fill="#e3b04b"/>
+    <path d="M36 52 l80 -12 l2 12 l-80 12 z" fill="#2f5d8a"/>
+    <path d="M41 74 l50 -7 M43 86 l36 -5" fill="none" stroke="#2f5d8a" stroke-width="4"/>
+    <circle cx="117" cy="72" r="6" fill="#efe6cf"/>
+  </g>
+</svg>

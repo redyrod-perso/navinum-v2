@@ -42,7 +42,9 @@ ci-dessus), sans copie d'image. Sources :
   [Fontaine des Trois Grâces](https://fr.wikipedia.org/wiki/Fontaine_des_Trois_Gr%C3%A2ces_(Bordeaux)),
   [Passerelle Eiffel](https://fr.wikipedia.org/wiki/Passerelle_Eiffel),
   [Gare de Bordeaux-Bastide](https://fr.wikipedia.org/wiki/Gare_de_Bordeaux-Bastide),
-  [Ancien tramway de Bordeaux](https://fr.wikipedia.org/wiki/Ancien_tramway_de_Bordeaux).
+  [Ancien tramway de Bordeaux](https://fr.wikipedia.org/wiki/Ancien_tramway_de_Bordeaux) ;
+- place du marché des Capucins (#557, faits seulement, aucun texte copié) : Marché des Capucins, Bordeaux Métropole, service
+  du patrimoine, consulté en décembre 2026 : https://identificationpatrimoine.bordeaux-metropole.fr/lieux/marche-des-capucins.
 
 **Monuments de Bordeaux faits à la main** (`outils/blender/monuments/`, #553 : place de la Bourse, Grand-Théâtre, colonnes
 rostrales, porte Cailhau, pont de pierre) : formes et textures écrites dans les scripts (CC0 ci-dessus), sans modèle ni

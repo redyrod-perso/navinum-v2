@@ -11,6 +11,7 @@ les quais de la Garonne vers 1880 (#552).
   (aucun hangar), fontaine des Trois Grâces (1869) et statues de Montaigne et de Montesquieu (1858).
 - D'après l'eau-forte de Maxime Lalanne (1873, source `lalanne` de 1880.json) : grande chèvre de levage au bord du quai,
   réverbère au bord de l'eau ; d'après Alfred Smith (source `smith`), réverbères devant l'esplanade des Quinconces.
+- Marché des Capucins en plein air (#557) : étals légers, la halle métallique ne datant que de 1881.
 - Non trouvé dans les sources (#549), donc dessin plausible : type et nombre des grues à pivot, places des navires, des
   pontons et de la chèvre, écart entre les réverbères, emplacement exact et taille des statues.
 Les monuments faits à la main (#553, #554) ont chacun leur script dans monuments/, nommé par 1880.json.
@@ -335,6 +336,46 @@ PLACES = (('trois-graces', trois_graces, -64, -10, 4.4, 9.5, 0.0), ('montaigne',
           ('montesquieu', ecrivain, -275, -365, 1.7, 6.0, 0.0))
 
 
+# Marché des Capucins (#557), en plein air : la halle métallique ne date que de 1881 (source `capucins` de 1880.json).
+# Deux rangées d'étals de part et d'autre d'une allée, le long du côté nord de la place ; dessin plausible. Repère de la
+# place : u le long de l'allée, v en travers (nord négatif), comme une halle (outils/ign/halles.py).
+CAPUCINS = {'x': 118.0, 'z': 1202.0, 'angle': -0.2935}
+PLACES_ETALS = (-9.0, -3.0, 3.0, 9.0)
+RANGEE = 3.2  # v du centre des étals (allée de 4,4 m)
+
+
+def etal_leger(geo, toile):
+    """Étal de légumes de 1,6 × 3 m, devanture vers +x, sous une toile unie : des boîtes seulement, bien plus léger que
+    etal() et abri() de ville.py (le quartier Saint-Michel est au plafond de poids)."""
+    pc = Pieces(geo)
+    bois = rgb('#7a5636')
+    for dx, haut in ((-0.75, 2.0), (0.75, 2.3)):
+        for dz in (-1.45, 1.45):
+            pc.boite(dx, 0, dz, 0.07, haut, 0.07, bois)
+    pc.boite(0, 0.8, 0, 1.6, 0.08, 3.0, rgb('#8a6440'))
+    for k, couleur in enumerate(('#5b8a39', '#c97a2b', '#7fa04a', '#e3dcc0')):  # choux, carottes, poireaux, navets
+        z = -1.05 + k * 0.7
+        pc.boite(0, 0.88, z, 1.3, 0.14, 0.6, rgb('#c9a46a'))
+        pc.boite(0, 1.02, z, 1.2, 0.16, 0.52, rgb(couleur), haut_x=0.7)
+    s = [(-0.95, 2.0, -1.6), (0.95, 2.3, -1.6), (0.95, 2.3, 1.6), (-0.95, 2.0, 1.6)]
+    pc.ajouter(rgb(toile), s, [(0, 1, 2, 3)])
+    for x, y in ((0.95, 2.3), (-0.95, 2.0)):  # rabats : sans eux, la toile se voit par la tranche depuis l'allée
+        pc.ajouter(rgb(toile), [(x, y, -1.6), (x, y, 1.6), (x, y - 0.3, 1.6), (x, y - 0.3, -1.6)], [(0, 1, 2, 3)])
+
+
+def marche_des_capucins(lots, obstacles):
+    ca, sa = math.cos(CAPUCINS['angle']), math.sin(CAPUCINS['angle'])
+    n = 0
+    for cote, toile in ((-1, '#d9cba6'), (1, '#a65a44')):
+        for u in PLACES_ETALS:
+            x, z = CAPUCINS['x'] + u * ca + cote * RANGEE * sa, CAPUCINS['z'] - u * sa + cote * RANGEE * ca
+            angle = CAPUCINS['angle'] + cote * math.pi / 2  # devanture vers l'allée
+            lots.poser(f'etal-leger-{cote}', lambda g, t=toile: etal_leger(g, t), x, sol(x, z), z, angle)
+            polygone_obstacle(obstacles, f'capucins-etal-{n}', x, z, 1.9, 3.2, 2.3, angle)
+            n += 1
+    return n
+
+
 def habiller(lots, obstacles, detail):
     if not detail:  # de loin : la fontaine seulement
         nom, construire_, x, z = PLACES[0][:4]
@@ -345,7 +386,9 @@ def habiller(lots, obstacles, detail):
     for nom, construire_, x, z, r, haut, angle in PLACES:
         lots.poser('ecrivain' if construire_ is ecrivain else nom, construire_, x, sol(x, z), z, angle)
         cercle_obstacle(obstacles, nom, x, z, r, haut)
-    return (f'{n} piles et charrettes, {len(GRUES)} grues, une chèvre, {d} débarcadères, {len(PLACES)} statues et fontaine, '
+    e = marche_des_capucins(lots, obstacles)
+    return (f'{e} étals, {n} piles et charrettes, {len(GRUES)} grues, une chèvre, {d} débarcadères, '
+            f'{len(PLACES)} statues et fontaine, '
             f'{plaques_de_rue(lots, obstacles)} poteaux de plaques')
 
 
