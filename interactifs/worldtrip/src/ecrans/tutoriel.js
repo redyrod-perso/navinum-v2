@@ -128,6 +128,7 @@ export function ouvrirTutoriel({ ecrans, appareil, destination, personnage, miss
         ],
         decrit: rang.id,
         focus: suivant,
+        croix: false, // « Passer » est à cette place
         surFermer: () => surFermer({ lu: etat.lu, vu: !etat.interrompu }),
     });
     panneau.racine.tabIndex = -1; // un clic sur le texte garde le focus dans le dialogue, donc les touches

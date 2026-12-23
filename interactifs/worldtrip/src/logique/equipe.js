@@ -413,12 +413,34 @@ function ligneIndice(mission, moi, sansIndiceSignale) {
     const dernier = mission.indicesPar?.at(-1);
     const qui = dernier && (dernier.joueur === moi ? 'Votre indice' : dernier.joueur ? `Indice de ${dernier.joueur}` : 'Indice');
     const texte = dernier ? `${qui} : ${dernier.texte}${sansIndice ? ' (plus d’autre indice)' : ''}`
-        : sansIndice ? 'Pas d’indice pour cette étape.' : 'Besoin d’aide ? Un indice pour l’équipe : −5 XP chacun.';
-    return { texte, actions: sansIndice ? [] : ['indice'] };
+        : sansIndice ? 'Pas d’indice pour cette étape.' : 'Besoin d’aide ? Un indice pour l’équipe\u00a0: −5 XP chacun.';
+    return { texte, actions: sansIndice ? [] : ['indice'], aide: true };
+}
+
+/** Aide de l'équipe au début du voyage : dépliée, aucun indice lu. */
+export const AIDE_DEPLIEE = { repliee: false, etape: null, lus: 0 };
+
+/**
+ * Aide de l'équipe repliée par ce joueur (#592) : `aide` = { repliee, etape (« rang:étape »), lus (indices déjà montrés de
+ * cette étape) }, relue à chaque état de la partie. Repliée, elle le reste aux étapes et aux missions suivantes ; un nouvel
+ * indice d'un coéquipier la déplie une fois. Un indice demandé par `moi` ne la déplie pas : il est déjà lu dans le panneau
+ * de l'étape.
+ */
+export function suivreAide(aide, mission, moi) {
+    if (!mission?.mission || mission.fini) return aide;
+    const etape = `${mission.rang}:${mission.etape}`;
+    const lus = etape === aide.etape ? aide.lus : 0;
+    const nouveaux = mission.indicesPar.slice(lus);
+    return {
+        repliee: aide.repliee && !nouveaux.some((i) => i.joueur !== moi),
+        etape,
+        lus: Math.max(lus, mission.indicesPar.length),
+    };
 }
 
 /**
- * Consignes d'équipe du HUD : [{ texte, actions }] (vide : rien à afficher). `actions` : boutons à montrer, parmi
+ * Consignes d'équipe du HUD : [{ texte, actions, aide }] (vide : rien à afficher). `aide` : ligne que le joueur peut
+ * replier (l'indice, #592) ; les autres demandent une action et restent. `actions` : boutons à montrer, parmi
  * `lancer` et `refuser` (leader, mission proposée), `pret` (pas encore prêt), `forcer` (leader, délai passé) et
  * `indice` (#530 : mission de l'équipe en cours, tout joueur peut demander l'indice suivant de l'étape, montré à toute
  * l'équipe avec qui l'a demandé). `commun` : état partagé relu ; `membres` : liste de l'équipe ; `mission` :

@@ -416,6 +416,18 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 }
 .wt-panneau::backdrop { background: color-mix(in srgb, var(--nv-fond) 45%, transparent); }
 .wt-panneau__titre { margin-block: 0 var(--nv-esp-2); font-size: var(--nv-taille-titre-3); }
+/* Croix commune (#592) : dans une barre sans hauteur, collée en haut du panneau qui défile ; le titre lui laisse sa place */
+.wt-panneau__barre { position: sticky; z-index: 1; top: 0; flex: none; display: flex; justify-content: flex-end; height: 0; }
+.wt-panneau .wt-panneau__croix {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    margin: calc(-1 * var(--nv-esp-2)) calc(-1 * var(--nv-esp-2)) 0 0;
+    padding: 0;
+    border-color: transparent;
+    background: var(--nv-surface);
+}
+.wt-panneau__barre + .wt-panneau__titre { min-height: calc(44px - var(--nv-esp-2)); padding-inline-end: 44px; align-content: center; }
 .wt-panneau__sous-titre { margin-block: var(--nv-esp-3) var(--nv-esp-1); font-size: var(--nv-taille); }
 .wt-panneau__corps > :last-child { margin-bottom: 0; }
 .wt-panneau__actions { display: flex; flex-wrap: wrap; gap: var(--nv-esp-2); margin-top: var(--nv-esp-3); }
@@ -536,6 +548,11 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 }
 .wt-consignes__texte { margin: 0; flex: 1 1 10rem; }
 .wt-consignes__bouton { min-height: 44px; }
+/* L'indice de l'équipe (#592) : une croix en haut à droite le replie en un bouton « Aide » */
+.wt-consignes__ligne--repliable { position: relative; }
+.wt-consignes__ligne--repliable .wt-consignes__texte { flex-basis: 100%; box-sizing: border-box; min-height: 36px; padding-inline-end: 40px; align-content: center; }
+.wt-consignes__masquer { position: absolute; top: 0; right: 0; width: 44px; height: 44px; padding: 0; color: var(--nv-texte); }
+.wt-consignes__aide { justify-self: start; pointer-events: auto; }
 
 /* Messages vocaux (#528) : boutons rangés dans .wt-hud__boutons (icônes 44 px sur téléphone), « Léa parle… » avec
    les infos du HUD ; haut-parleur barré quand le son des autres est coupé */
@@ -788,6 +805,7 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
         grid-template-areas: "infos score boutons" ". . equipe";
     }
     .wt-hud__infos { justify-self: stretch; justify-items: start; width: auto; }
+    .wt-consignes { min-width: min(16rem, 45vw); } /* plus large que la mission, sous la capsule : moins haut sur la scène (#592) */
     .wt-mission { max-width: 22rem; }
     .wt-titre { max-width: calc(100% - 2 * (var(--wt-coins) + 44px + 2 * var(--nv-esp-2))); } /* hors des boutons de zoom */
     .wt-chargement { padding: var(--nv-esp-3); width: min(44rem, 100%); }

@@ -2439,6 +2439,10 @@ hauteur manque le plus.
 - **Orientation** : un jeu qui se joue mieux en paysage le **propose** en portrait sans l'imposer, et peut verrouiller
   le paysage en plein écran (`api.pleinEcran.onChange(actif => actif && api.pleinEcran.verrouillerOrientation())`) ;
   jamais `screen.orientation` en direct (règle des interactifs : tout passe par la librairie).
+- **Tout bloc posé sur la scène doit pouvoir se fermer ou se replier** : une croix d'au moins 44 px, visible même quand le contenu défile,
+  et un petit bouton pour le rouvrir. Exception : une demande qui attend une action du joueur. À plusieurs, replier ne vaut que pour ce
+  joueur, et une information nouvelle d'un coéquipier rouvre le bloc une fois (WorldTrip, #592 : l'indice de l'équipe
+  couvrait la scène pendant toute l'étape).
 - **Styles en ligne** (`style={{ … }}`) : à éviter pour la mise en page, car une media query ne peut pas les
   remplacer. Utiliser des classes.
 - **Survol (`:hover`) seulement dans `@media (hover: hover)`** : au toucher, le bouton touché garde `:hover` jusqu'au

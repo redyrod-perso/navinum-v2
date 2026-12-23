@@ -17,6 +17,8 @@ const TRACES = {
     personnage: 'M12 3a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9ZM3 22c0-5 4-8 9-8s9 3 9 8H3Z',
     // Coche (tutoriel lu)
     coche: 'M9.2 18.6 2.8 12.2l2-2 4.4 4.4L19.2 4.6l2 2-12 12Z',
+    // Croix (fermer, masquer)
+    croix: 'M5.6 4.2 12 10.6l6.4-6.4 1.4 1.4-6.4 6.4 6.4 6.4-1.4 1.4-6.4-6.4-6.4 6.4-1.4-1.4 6.4-6.4-6.4-6.4 1.4-1.4Z',
     // Carnet
     carnet: 'M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm0 2v11h12V4H6Zm0 13v3h12v-3H6Z',
     // Menu (trois traits)
