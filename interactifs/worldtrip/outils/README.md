@@ -61,6 +61,7 @@ python3 outils/ign/retouches.py [--plan /tmp/plans-1880]
 
 # 3. Publication (depuis la racine du dépôt) : copie locale dans public/ressources/, manifestes mis à jour
 cd ../.. && bin/publier-ressources interactifs/worldtrip
+#    (refus si un fichier du manifeste manque dans ressources/ : récupérez-le, voir docs/projet/kit-developpeur.md)
 #    puis : montez la version du jeu, npm run build, commitez les deux navinum.json (jamais les fichiers)
 ```
 

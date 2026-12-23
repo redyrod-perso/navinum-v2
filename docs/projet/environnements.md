@@ -80,7 +80,8 @@
   - **Production** : `docker-compose.prod.yml` la dérive d'`INTERACTIFS_DOMAINE` (`https://<domaine>/ressources`) ;
     pour un autre hôte (stockage objet, serveur local d'un musée), `RESSOURCES_URL_PROD` dans `.env.prod.local`.
     Servi par Navinum, `public/ressources/` du serveur n'est pas dans Git : à recopier par `bin/publier-ressources
-    <jeu> --cible <dossier>` lors d'un déploiement qui change une ressource (le manifeste importé l'exige).
+    <jeu> --cible <dossier>` lors d'un déploiement qui change une ressource (le manifeste importé l'exige). Le script
+    refuse de publier si un fichier du manifeste manque sur le poste (#568, voir `docs/projet/kit-developpeur.md`).
   - **Stockage objet R2 (API S3)** : `bin/publier-ressources <jeu> --cible r2` envoie par l'outil `aws` (`aws s3 cp`,
     `Cache-Control: public, max-age=31536000, immutable`, type MIME selon l'extension). Réglages dans
     l'environnement du poste qui publie, jamais dans le dépôt : `R2_ENDPOINT`, `R2_BUCKET`, `AWS_ACCESS_KEY_ID`,
