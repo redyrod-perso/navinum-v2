@@ -104,6 +104,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 |---|---|---|
 | `api.configuration` | Réglages de l'admin (par interactif, par placement), **nom du jeu** | `charger()` → `{ config, ctx, manifest, interactif }` (`interactif.libelle` : nom saisi dans l'admin, à afficher) ; `ctx.onConfigChange()` à chaud |
 | `api.difficultes` | **Niveaux de difficulté** au choix du joueur (#572, 0.79.0), réglés par le musée pour chaque placement | `proposes()` → `{ niveaux, defaut, choix }`, `valide(id)`, `declaration()` ; à plusieurs : `partie.regler({ difficulte, figer })`, `figerDifficulte()`, `etat.difficulte` ; voir [ci-dessous](#niveaux-de-difficulté-apidifficultes-0790-572) |
+| `api.texte` | **Textes mis en forme** écrits par le musée (#578, 0.80.0) : gras, italique, listes, images de la médiathèque, mots variables | `afficher(element, texte, { variables })`, `rendre(texte, options)` ; jamais `innerHTML` ; voir [ci-dessous](#textes-mis-en-forme-apitexte-0800-578) |
 | `api.auth` | Le joueur (boîte noire : le mode de connexion ne regarde pas le jeu) | `exigerJoueur()` (rejette `NON_IDENTIFIE` si le joueur ne peut pas être remis : voir ci-dessous) ; borne : `connecter({ pseudo, memoriser: false })`, `deconnecter()` en fin de partie |
 | `api.bandeau` | **Coins Navinum** (#427), en surimpression : retour au portail et plein écran à gauche ; à droite l'avatar, qui ouvre le panneau du profil (XP, médailles, dernières notifications, « Mon profil » en popin au-dessus du jeu, « Ce n'est pas moi ») ; pastille dorée quand il y a du nouveau ; gains animés | `afficher({ avantPortail })`, `notifier({ texte })` ; le jeu garde libres les coins du haut |
 | `api.commandes` | **Clavier et joystick communs** (#427) : flèches, ZQSD, WASD, Entrée ; joystick tactile à droite, sous le pouce | `ecouter({ actif, onAction })` → `direction()`, `onChange()`, `arreter()` ; `NavinumAPI.commandes.directionCardinale(d)` |
@@ -1093,6 +1094,48 @@ const surEntrer = () => partie.figerDifficulte();                // hôte : le n
 - **Mode autonome** (sans `?nv=`) : tous les niveaux du manifeste, sauf réglage de l'interactif dans l'admin (le
   serveur l'applique aussi).
 
+### Textes mis en forme (`api.texte`, 0.80.0, #578)
+
+Pour un texte que le musée doit pouvoir mettre en forme (accueil, aide, consigne) : gras, italique, listes, images de la
+médiathèque. Un simple `"type": "string"` suffit pour un titre ou une phrase.
+
+1. **Déclarer** le champ dans le manifeste :
+
+   ```json
+   "accueil": { "type": "string", "title": "Mot d'accueil", "format": "navinum-texte", "maxLength": 800,
+     "default": "<p>Bonjour, je suis <strong>{personnage}</strong>.</p>",
+     "x-navinum": { "variables": { "personnage": "Nom du personnage" } } }
+   ```
+
+2. **Afficher** le texte, avec la valeur des mots variables :
+
+   ```javascript
+   const { config } = await api.configuration.charger();
+   api.texte.afficher(bulle, config.accueil, { variables: { personnage: habitant.nom } });
+   // React : dans un effet, sur une ref ; jamais dangerouslySetInnerHTML
+   useEffect(() => { api.texte.afficher(ref.current, config.accueil, { variables }); }, [config, variables]);
+   ```
+
+- **Balises gardées** : `p`, `br`, `strong`, `em`, `ul`, `ol`, `li`, sans aucun attribut (ni lien, ni titre, ni style, ni
+  classe : la mise en page est celle du jeu), et `<img data-media="<identifiant>" alt="…">`. Le reste est retiré, par le
+  serveur à l'enregistrement (admin, import du manifeste, jeu de données) puis par la librairie à l'affichage.
+- **`maxLength`, `minLength` et `pattern`** portent sur le texte sans ses balises. Avec elles : 20 000 octets au plus.
+- **Mots variables** : `x-navinum.variables`, `{ "nom": "libellé pour le musée" }`, 20 au plus (nom : une lettre, puis
+  lettres, chiffres ou `_`). La valeur est toujours affichée en texte brut, même si elle contient des balises. Si le
+  champ en déclare, un autre mot entre accolades est refusé à l'enregistrement (faute de frappe). Un mot auquel le jeu
+  ne donne pas de valeur reste écrit `{nom}`.
+- **Images** : seulement de la médiathèque, jamais une adresse. Texte alternatif obligatoire (250 caractères) ; image
+  inconnue refusée. Leurs identifiants changent d'une installation à l'autre : pas d'image dans le `default` du
+  manifeste, prévoir un champ `navinum-media` à côté pour une image livrée avec le jeu. Donner une taille aux images dans
+  le CSS du jeu (`.bulle img { max-width: 100%; }`).
+- **Où le déclarer** : dans `properties`, `items`, `additionalProperties` ou une définition appelée par `$ref`. Dans un
+  `oneOf`, `anyOf`, `allOf`, `if`…, il échapperait au nettoyage : l'import est refusé.
+- **Champ existant qui devient `navinum-texte`** : à l'import de la nouvelle version, les textes déjà enregistrés sont
+  nettoyés.
+- **Mode autonome sans Navinum** (valeurs du manifeste) : le texte s'affiche, sans ses images.
+- Dans l'admin, ce champ est pour l'instant une zone de texte où s'écrivent les balises ; l'éditeur (barre de mise en
+  forme, choix d'image) est l'objet du #580.
+
 ### Mémoire du joueur (`api.memoire`, #176)
 
 Un petit état gardé par Navinum, **propre au joueur connecté et à l'interactif**. C'est le seul moyen de retenir
@@ -1276,7 +1319,9 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   pour accepter des clés libres dans un objet, déclarer `additionalProperties` (`true` ou un schéma). Un champ que vous
   retirez du manifeste disparaît de la configuration du musée à son prochain enregistrement (l'admin prévient) ;
   d'ici là, le jeu peut encore le recevoir.
-  **Non vérifiés** : `format` (`textarea`, `color`… sont des indications pour le formulaire) et les mots-clés inconnus
+  Les textes mis en forme (`"format": "navinum-texte"`, #578) sont en plus **nettoyés**, voir
+  [Textes mis en forme](#textes-mis-en-forme-apitexte-0800-578).
+  **Non vérifiés** : les autres `format` (`textarea`, `color`… sont des indications pour le formulaire) et les mots-clés inconnus
   (ignorés, comme `x-navinum` pour la validation). Le jeu reçoit donc une configuration conforme à son schéma ; il
   relit quand même prudemment ce que le schéma laisse libre.
 - **Une image de la médiathèque dans un `oneOf` (piège, #387)** : Navinum ne cherche les champs `navinum-media` que

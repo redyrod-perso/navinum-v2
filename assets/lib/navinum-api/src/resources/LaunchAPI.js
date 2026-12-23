@@ -35,7 +35,7 @@ export const LAUNCH_TOKEN_PARAM = 'nv';
  * @property {string} expire - Expiration du jeton (= celle du lancement, ISO 8601)
  * @property {Object} topics - Topics disponibles
  * @property {string} topics.config - Topic publié à chaque enregistrement de la configuration
- *           dans l'admin ; événement `config`, `donnees` : `{ config: { …config effective complète… } }`
+ *           dans l'admin ; événement `config`, `donnees` : `{ config: { …config effective complète… }, medias }`
  */
 
 /**
@@ -47,6 +47,8 @@ export const LAUNCH_TOKEN_PARAM = 'nv';
  * @property {LaunchRef|null} parcours - Parcours dans lequel l'interactif est lancé
  * @property {LaunchRef|null} exposition - Exposition du parcours
  * @property {Object} config - Configuration fusionnée (valeurs du parcours par-dessus les `default` du configSchema)
+ * @property {Object<string, string>} medias - Images de la médiathèque citées par les textes mis en forme de `config`
+ *           (#578) : identifiant → adresse, tenu à jour par `onConfigChange`. Voir {@link TexteMisEnForme}.
  * @property {LaunchVisiteur|null} visiteur - Visiteur identifié, ou null
  * @property {string} expiresAt - Date d'expiration du jeton (ISO-8601)
  * @property {Object<string, string>} ressources - Ressources lourdes déclarées par l'interactif (#485) : chemin
@@ -155,7 +157,7 @@ export class LaunchAPI {
      * Récupère le contexte brut d'un jeton de lancement.
      *
      * @param {string} token - Jeton de lancement
-     * @returns {Promise<Object>} `{ interactif, parcours, exposition, config, visiteur, expiresAt }`
+     * @returns {Promise<Object>} `{ interactif, parcours, exposition, config, medias, visiteur, expiresAt }`
      * @throws {ValidationError} Si le jeton est vide
      * @throws {NotFoundError} Si le jeton est inconnu (404)
      * @throws {GoneError} Si le jeton a expiré (410)

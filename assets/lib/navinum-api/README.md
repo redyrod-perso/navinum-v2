@@ -453,6 +453,7 @@ n'en est qu'un exemple) :
 | auth | `api.auth` | identification, sessions (30 min / 12 h), reprise sur l'appareil, mode borne |
 | gamification | `api.gamification` | événements de la partie, XP et médailles gagnés, médaille demandée |
 | multijoueur | `api.multijoueur` | groupe, lobby, leader, démarrage synchronisé, scores en direct, gagnant, départs |
+| texte | `api.texte` | textes mis en forme écrits par le musée : affichage sûr, mots variables, images de la médiathèque (voir [Textes mis en forme](#textes-mis-en-forme)) |
 | difficultes | `api.difficultes` | niveaux de difficulté au choix du joueur : ceux que propose le musée, niveau par défaut (voir [Niveaux de difficulté](#niveaux-de-difficulté)) |
 | voix | `api.voix` | messages vocaux d'une partie : bouton « parler », envoi, lecture à la suite |
 | temps réel | `api.tempsReel`, `api.horloge` | canaux privés, reprise après coupure, présence, horloge commune |
@@ -476,6 +477,7 @@ import { Auth } from '@navinum/api/auth';                 // classes, pour compo
 import { Gamification } from '@navinum/api/gamification';
 import { Partie } from '@navinum/api/multijoueur';
 import { Difficultes } from '@navinum/api/difficultes';
+import { TexteMisEnForme } from '@navinum/api/texte';
 import { TempsReel, Horloge } from '@navinum/api/temps-reel';
 import { Voix } from '@navinum/api/voix';
 import { Incidents } from '@navinum/api/incidents';
@@ -544,6 +546,7 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `accessibilite` | `NavinumAPI.accessibilite`, `api.accessibilite` | `annoncer(texte)`, `pieger(panneau, { focus, echap })` → `liberer()`, `focusables(panneau)` (voir [Accessibilité](#accessibilité)) |
 | `arcade`, `CompteurArcade` | `NavinumAPI.arcade`, `NavinumAPI.CompteurArcade`, `api.arcade` | score arcade : `creer(parent, options)`, `formaterScore()`, `vies()` (voir [Score arcade](#score-arcade)) |
 | `Configuration` | `api.configuration` | manifeste et configuration de l'interactif (voir [Configuration](#configuration-de-linteractif-lancé-ou-autonome)) |
+| `TexteMisEnForme` | `NavinumAPI.TexteMisEnForme`, `api.texte` | textes mis en forme : `afficher(element, texte, options)`, `rendre(texte, options)`, `medias` (voir [Textes mis en forme](#textes-mis-en-forme)) |
 | `Difficultes` | `NavinumAPI.Difficultes`, `api.difficultes` | niveaux de difficulté : `declaration()`, `proposes()`, `valide(id)` (voir [Niveaux de difficulté](#niveaux-de-difficulté)) |
 | `Editeur` | `NavinumAPI.Editeur`, `api.editeur` | éditeur dédié ouvert dans l'admin : `disponible()`, `lire()`, `proposer(config)`, `choisirMedia({ actuel })`, `valide(rappel)` (voir [Éditeur](#éditeur-dédié-dun-interactif)) |
 | `Memoire` | `api.memoire` | mémoire du joueur par interactif : `lire()`, `ecrire(etat)`, `effacer()` (voir [Mémoire](#mémoire-du-joueur)) |
@@ -722,6 +725,31 @@ await partie.figerDifficulte();                         // = regler({ figer: tru
 
   Le lancement de la première épreuve fige aussi le niveau. Après le départ, `difficulte` et `figer` s'envoient sans
   autre réglage. Erreurs : `DIFFICULTE_INVALIDE`, `DIFFICULTE_FIGEE`, `NON_LEADER`, `PARTIE_TERMINEE`.
+
+---
+
+## Textes mis en forme
+
+> Depuis la version 0.80.0 (#578)
+
+Un champ `"format": "navinum-texte"` du manifeste est un texte que le musée met en forme dans l'admin : gras, italique,
+listes, images de la médiathèque. Il s'affiche **par ce module seulement, jamais avec `innerHTML`**.
+
+```javascript
+const { config } = await api.configuration.charger();
+api.texte.afficher(bulle, config.accueil, { variables: { personnage: 'Alice' } });   // remplace le contenu de `bulle`
+panneau.append(api.texte.rendre(config.aide));                                        // ou un DocumentFragment
+```
+
+- **Gardés** : `p`, `br`, `strong`, `em`, `ul`, `ol`, `li`, sans attribut, et `img` (image de la médiathèque avec son
+  texte alternatif). Scripts, SVG, cadres… sont retirés avec leur contenu ; toute autre balise laisse son texte. Le
+  serveur applique la même liste à l'enregistrement (`App\Service\TexteMisEnForme`, à changer ensemble).
+- **Mots variables** : `{personnage}` prend la valeur donnée (texte ou nombre), toujours en texte brut : des balises
+  dans la valeur s'affichent telles quelles. Un mot sans valeur reste écrit `{personnage}`.
+- **Images** : le texte ne contient que leur identifiant ; les adresses arrivent avec la configuration (`ctx.medias`,
+  `api.configuration.medias`) et suivent `ctx.onConfigChange()`. Une image inconnue n'est pas affichée. Pour un aperçu
+  non enregistré, les donner : `{ medias: { [id]: adresse } }`.
+- Une valeur absente ou d'un autre type donne un contenu vide, sans erreur.
 
 ---
 
@@ -2077,6 +2105,7 @@ navinum-api/
 │   │   ├── multijoueur/        # api.multijoueur (Partie)
 │   │   ├── configuration/      # api.configuration ; Schema.js : défauts d'un configSchema
 │   │   ├── difficultes/        # api.difficultes : niveaux proposés au joueur
+│   │   ├── texte/              # api.texte : textes mis en forme de la configuration
 │   │   ├── lancement/          # contexte de api.launch() (Lancement), configuration à chaud
 │   │   ├── collections/        # collections paginées d'API Platform (Collections.toutesLesPages)
 │   │   └── tempsReel/          # api.tempsReel (canaux privés, présence), api.horloge ; Enveloppes.js

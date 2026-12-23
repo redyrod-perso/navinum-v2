@@ -78,7 +78,7 @@ final class EditeurInteractif
      * `adresse` de la page (avec l'origine de l'admin), `origine` attendue de ses messages, images proposées par la
      * médiathèque, `secrets` (secrets envoyés en clair à la page) ; ou `erreur` si la page ne peut pas être ouverte (interactif externe, page absente du build).
      *
-     * @return array{page: string, adresse?: string, origine?: string, secrets?: bool, medias?: list<array{valeur: string, titre: string, adresse: string, type: ?string}>, erreur?: string}|null
+     * @return array{page: string, adresse?: string, origine?: string, secrets?: bool, medias?: list<array{valeur: string, titre: string, adresse: string, type: ?string, id: ?string}>, erreur?: string}|null
      */
     public function vue(Interactif $interactif, ?array $schema, string $origineAdmin): ?array
     {

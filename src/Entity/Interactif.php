@@ -13,6 +13,8 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use App\Service\ConfigSchema;
+use App\Service\TexteMisEnForme;
+use App\Service\TextesConfiguration;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
@@ -570,11 +572,44 @@ class Interactif
         return $this->variable;
     }
 
+    /**
+     * Les textes mis en forme (#578) des valeurs par défaut sont nettoyés, ainsi que ceux des configurations déjà
+     * enregistrées (un champ peut devenir `navinum-texte` dans une nouvelle version du manifeste).
+     */
     public function setVariable(?string $variable): static
     {
         $this->variable = $variable;
+        if (null !== ($schema = $this->schemaAvecTextes())) {
+            $nettoye = TextesConfiguration::nettoyerDefauts($schema);
+            if ($nettoye !== $schema) {
+                $this->variable = json_encode($nettoye, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES | \JSON_THROW_ON_ERROR);
+            }
+            $this->setConfiguration($this->configuration);
+            foreach ($this->parcoursInteractifs as $placement) {
+                $placement->setConfig($placement->getConfig());
+            }
+        }
 
         return $this;
+    }
+
+    /** Une configuration de cet interactif, ses textes mis en forme (`navinum-texte`, #578) nettoyés. */
+    public function nettoyerTextes(array $config): array
+    {
+        $schema = $this->schemaAvecTextes();
+
+        return null === $schema ? $config : TextesConfiguration::nettoyer($schema, $config);
+    }
+
+    /** Le schéma s'il déclare au moins un texte mis en forme, sinon null. */
+    private function schemaAvecTextes(): ?array
+    {
+        if (!str_contains((string) $this->variable, TexteMisEnForme::FORMAT)) {
+            return null;
+        }
+        $schema = $this->getConfigSchema();
+
+        return null !== $schema && ConfigSchema::isSchema($schema) ? $schema : null;
     }
 
     #[Ignore]
@@ -585,7 +620,7 @@ class Interactif
 
     public function setConfiguration(?array $configuration): static
     {
-        $this->configuration = [] === $configuration ? null : $configuration;
+        $this->configuration = null === $configuration || [] === $configuration ? null : $this->nettoyerTextes($configuration);
 
         return $this;
     }

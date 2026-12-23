@@ -111,6 +111,11 @@ api.memoire.effacer()
 api.difficultes.proposes()           // { niveaux, defaut, choix } : mêmes règles que App\Partie\Difficultes (à changer ensemble)
 api.difficultes.declaration() / valide(id)
 
+// Textes mis en forme de la configuration (#578, format navinum-texte) : jamais innerHTML
+api.texte.afficher(element, texte, { variables })   // même liste blanche que App\Service\TexteMisEnForme (à changer ensemble)
+api.texte.rendre(texte, options)                    // DocumentFragment
+// tests : tests/Fixtures/textes-mis-en-forme.json, entrées hostiles communes au PHP et au JS (vrai analyseur : jsdom, devDependency)
+
 // Ressources lourdes hors build (#485) : adresse d'un fichier déclaré dans x-navinum.ressources du manifeste
 api.ressources.url('modeles/vieux-port.glb')
 api.ressources.liste()

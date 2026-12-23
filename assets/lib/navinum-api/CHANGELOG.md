@@ -7,6 +7,17 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.80.0] - 2026-12-23
+
+### Added
+- **Module `texte`** (#578, `api.texte`, `@navinum/api/texte`) : affiche un texte mis en forme de la configuration
+  (champ `"format": "navinum-texte"`). `afficher(element, texte, { variables })` et `rendre(texte, options)` →
+  `DocumentFragment`. Liste blanche `p`, `br`, `strong`, `em`, `ul`, `ol`, `li` et images de la médiathèque (avec texte
+  alternatif) ; texte lu dans un document inerte, puis éléments permis recréés, jamais `innerHTML`. Mots variables
+  `{nom}` remplacés par du texte brut.
+- `ctx.medias` (lancement) et `api.configuration.medias` : adresses des images citées par ces textes, identifiant →
+  adresse, à jour avant chaque appel de `ctx.onConfigChange()`. `api.texte` les lit de lui-même.
+
 ## [0.79.0] - 2026-12-23
 
 ### Added

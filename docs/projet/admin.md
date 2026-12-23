@@ -83,6 +83,9 @@
     (`propertyOrder`), `aide` (remplace la description affichée). Voir le kit, « Le manifeste ».
   - **Images** (`format: navinum-media`) : liste des images livrées et de la médiathèque, avec une vignette de
     l'image choisie.
+  - **Textes mis en forme** (`format: navinum-texte`, #578) : zone de texte en attendant l'éditeur (#580), marquée
+    `options.texteMisEnForme` dans le schéma du formulaire ; longueur mesurée par le serveur, sans les balises. Détail :
+    `interactifs.md`, « Texte mis en forme ».
 - **CRUD de l'admin (#227)** :
   - **CSRF** : `checkCsrf($request, $id)` (`VerificationCsrfTrait`, utilisé par `AbstractCrudController` et par les
     contrôleurs hors CRUD : intégrations, médiathèque, pages légales, santé). Un jeton invalide donne partout une
@@ -114,8 +117,8 @@
   leur contenu (JPEG, PNG, WebP, GIF, SVG nettoyé par `enshrined/svg-sanitize`), 8 Mo et 6 000 px au plus,
   miniature WebP 480 px (extension PHP **gd**, image Docker). Titre, texte alternatif, auteur, source, licence.
   Champs image des formulaires : `ImageMediaType` (aperçu + sélecteur), dont l'image d'un parcours (portail). Suppression réservée à ROLE_ADMIN et
-  refusée tant que l'image est utilisée (médaille, interactif, exposition, parcours, et champs `navinum-media` des
-  configurations d'un interactif ou d'une étape, #223 ; `app:jeu retirer` garde aussi une image utilisée ailleurs). Les entités gardent l'adresse relative `/medias/…` ; ce qui sort de
+  refusée tant que l'image est utilisée (médaille, interactif, exposition, parcours, champs `navinum-media` et images
+  citées par les textes `navinum-texte` des configurations d'un interactif ou d'une étape, #223, #578 ; `app:jeu retirer` garde aussi une image utilisée ailleurs). Les entités gardent l'adresse relative `/medias/…` ; ce qui sort de
   Navinum (interactifs, webhooks) passe par `AdressesMedias::absolue()`. `/medias/*` servi avec CSP `sandbox`,
   lisible en CORS par le seul sous-domaine des interactifs (moteurs de jeu, #232).
 - **Validation des formulaires (#222)** : chaque champ obligatoire a sa contrainte sur l'entité (`Assert\NotBlank`,

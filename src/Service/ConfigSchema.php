@@ -25,7 +25,8 @@ use JsonSchema\Validator;
  * à draft-07) : `oneOf`, `anyOf`, `allOf`, `not`, `pattern`, `const`, `$ref` internes (`#/definitions/…`),
  * `additionalProperties`… Les messages restent en français (une traduction par mot-clé, un message générique sinon).
  * Les `$ref` externes sont refusées (aucune requête réseau) ; `format` n'est pas vérifié (`textarea`,
- * `navinum-media` : indications pour le formulaire). Voir docs/projet/kit-developpeur.md, « Ce que Navinum valide ».
+ * `navinum-media` : indications pour le formulaire), sauf `navinum-texte` (#578, {@see TextesConfiguration}) : longueurs
+ * et `pattern` portent sur le texte sans ses balises. Voir docs/projet/kit-developpeur.md, « Ce que Navinum valide ».
  *
  * **Champs secrets (#98)** : un nœud marqué `"x-navinum": { "secret": true }` (ex. positions à trouver, solutions
  * attendues) n'est jamais envoyé au navigateur (`sansSecrets()`) ; l'interactif demande au serveur si une réponse est
@@ -173,7 +174,8 @@ final class ConfigSchema
         // Déclaration d'un bot (#332, `x-navinum.bot`) : mode disponible, libellés et niveaux
         // Niveaux de difficulté (#570, `x-navinum.difficultes`) : niveaux, défaut, champs réservés
         // Onglets du formulaire de l'admin (#410, `x-navinum.ui.onglets`), éditeur dédié (#411, `x-navinum.editeur`)
-        return [...self::erreursSecrets($schema), ...Bots::erreurs($schema), ...Difficultes::erreurs($schema), ...OngletsConfiguration::erreurs($schema), ...EditeurInteractif::erreurs($schema), ...RessourcesLourdes::erreurs($schema)];
+        // Textes mis en forme (#578, `navinum-texte`) : seulement là où le serveur les nettoie
+        return [...self::erreursSecrets($schema), ...Bots::erreurs($schema), ...Difficultes::erreurs($schema), ...OngletsConfiguration::erreurs($schema), ...EditeurInteractif::erreurs($schema), ...RessourcesLourdes::erreurs($schema), ...TextesConfiguration::erreursDuSchema($schema)];
     }
 
     /**
@@ -410,7 +412,7 @@ final class ConfigSchema
     }
 
     /** Message d'une règle, commun aux deux écritures (validate() et messages()) ; générique pour une règle non traduite. */
-    private static function regleLisible(string $regle, mixed $valeur): string
+    public static function regleLisible(string $regle, mixed $valeur): string
     {
         $v = \is_scalar($valeur) ? (string) $valeur : '';
 
@@ -435,6 +437,9 @@ final class ConfigSchema
             'propertyNames' => 'nom de réglage non autorisé',
             'dependencies' => 'dépend d’un autre réglage, absent',
             'false' => 'aucune valeur n’est permise',
+            'texteTaille' => "texte trop long avec sa mise en forme (au plus $v octets)",
+            'texteAlternatif' => 'une image n’a pas de texte alternatif (ce qu’elle montre)',
+            'texteVariable' => "mot variable inconnu « {{$v}} »",
             default => "valeur non conforme (règle « $regle »)",
         };
     }
@@ -529,6 +534,19 @@ final class ConfigSchema
             ];
         }
 
+        // Textes mis en forme (#578) : image sans texte alternatif, mot variable inconnu, taille
+        TextesConfiguration::parcourir($schema, $schema, $data, static function (string $texte, array $noeud, array $segments) use (&$erreurs, $schema, $prefixe): string {
+            foreach (TexteMisEnForme::erreurs($texte, TextesConfiguration::variables($noeud)) as $e) {
+                $erreurs[] = [
+                    'chemin' => self::cheminTechnique($prefixe, $segments),
+                    'champ' => $segments[0] ?? null,
+                    'titres' => self::titresDuChemin($schema, $segments),
+                ] + $e;
+            }
+
+            return $texte;
+        });
+
         return array_values(array_unique($erreurs, \SORT_REGULAR));
     }
 
@@ -604,7 +622,7 @@ final class ConfigSchema
     }
 
     /** Suit les `$ref` internes (« #/definitions/… ») d'un nœud ; le nœud tel quel sinon. */
-    private static function resoudre(array $racine, array $noeud): array
+    public static function resoudre(array $racine, array $noeud): array
     {
         for ($i = 0; $i < 10 && \is_string($noeud['$ref'] ?? null) && str_starts_with($noeud['$ref'], '#'); ++$i) {
             $cible = $racine;
@@ -661,10 +679,13 @@ final class ConfigSchema
 
     /**
      * La donnée (tableau PHP) en JSON, guidée par le schéma pour le seul cas ambigu : `[]` est un objet vide là où le
-     * schéma attend un objet, une liste vide ailleurs.
+     * schéma attend un objet, une liste vide ailleurs. Un texte mis en forme (#578) est validé sans ses balises.
      */
     private static function versJson(array $racine, mixed $schema, mixed $data): mixed
     {
+        if (\is_string($data)) {
+            return \is_array($schema) && TextesConfiguration::estTexte(self::resoudre($racine, $schema)) ? TexteMisEnForme::brut($data) : $data;
+        }
         if (!\is_array($data)) {
             return $data;
         }

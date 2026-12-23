@@ -201,7 +201,8 @@ final class InteractifAdminController extends AbstractCrudController
                     $errors = array_merge(...array_values($parOnglet));
                 }
                 if ([] === $errors) {
-                    $interactif->setConfiguration(ConfigSchema::difference($base, $config));
+                    // Textes mis en forme (#578) nettoyés avant de chercher les écarts aux défauts, nettoyés eux aussi
+                    $interactif->setConfiguration(ConfigSchema::difference($base, $interactif->nettoyerTextes($config)));
                 }
             }
             if ([] === $errors) {

@@ -55,12 +55,18 @@ export class Lancement {
             parcours: data?.parcours ?? null,
             exposition: data?.exposition ?? null,
             config: data?.config ?? {},
+            medias: data?.medias ?? {},
             visiteur: data?.visiteur ?? null,
             expiresAt: data?.expiresAt ?? null,
             ressources: data?.ressources ?? {},
             mercure,
             track: (type, payload = {}) => launches.sendEvent(token, type, payload, { visiteurToken: jetonJoueur() }),
-            onConfigChange: (callback) => Lancement.suivreConfiguration(mercure, callback, { log: options.log }),
+            onConfigChange: (callback) => typeof callback === 'function'
+                ? Lancement.suivreConfiguration(mercure, (config, donnees) => {
+                    ctx.medias = donnees?.medias ?? ctx.medias; // images des textes mis en forme (#578), avant le jeu
+                    callback(config);
+                }, { log: options.log })
+                : () => {},
             demanderMedaille: (medaille) => launches.demanderMedaille(token, medaille, { visiteurToken: jetonJoueur() }),
             medailles: () => launches.medailles(token, { visiteurToken: jetonJoueur() }),
             recupererJoueur: () => launches.recupererJoueur(token),
@@ -78,7 +84,8 @@ export class Lancement {
      * `mercure.jeton`) : `callback(config)` à chaque enveloppe `config` (configuration effective complète).
      *
      * @param {LaunchMercure|null} mercure - Bloc `mercure` du contexte de lancement
-     * @param {function(Object): void} callback - Reçoit la nouvelle configuration
+     * @param {function(Object, Object): void} callback - Reçoit la nouvelle configuration, puis les données complètes de
+     *        l'enveloppe (`{ config, medias }`)
      * @param {Object} [options={}]
      * @param {function(...*): void} [options.log] - Journal (mode debug)
      * @param {Function} [options.fetch] - fetch de remplacement (tests)

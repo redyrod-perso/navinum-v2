@@ -185,10 +185,13 @@ final class Mediatheque
         $chercher(Exposition::class, ['logo'], 'Exposition');
         $chercher(Parcours::class, ['image'], 'Parcours');
 
-        // Champs `navinum-media` des configurations : celle de l'interactif et celle de chaque étape (#223)
-        $dansLaConfiguration = static function (?array $schema, ?array $config) use ($adresses): bool {
+        // Champs `navinum-media` des configurations : celle de l'interactif et celle de chaque étape (#223) ; images citées
+        // par leurs textes mis en forme (`navinum-texte`, #578)
+        $id = $media->getId()->toRfc4122();
+        $dansLaConfiguration = static function (?array $schema, ?array $config) use ($adresses, $id): bool {
             $trouve = false;
             if (null !== $schema && null !== $config) {
+                $trouve = \in_array($id, TextesConfiguration::medias($schema, $config), true);
                 MediasConfiguration::parcourir($schema, $config, static function (mixed $valeur) use ($adresses, &$trouve) {
                     $trouve = $trouve || (\is_string($valeur) && \in_array($valeur, $adresses, true));
 

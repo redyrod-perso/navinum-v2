@@ -15,7 +15,7 @@ use Symfony\Component\Uid\Uuid;
  * configuration de l'interactif réglée dans l'admin. Lecture publique, comme le contexte de lancement qui transmet
  * déjà cette configuration à l'interactif ; l'identifiant est celui du manifeste (`id`).
  *
- * GET /api/interactifs/{id}/configuration → `{ interactif: {id, libelle, version}, config }` ; 404 `INTROUVABLE`.
+ * GET /api/interactifs/{id}/configuration → `{ interactif: {id, libelle, version}, config, medias }` ; 404 `INTROUVABLE`.
  */
 final class InteractifConfigurationController extends AbstractController
 {
@@ -27,13 +27,16 @@ final class InteractifConfigurationController extends AbstractController
             return $this->json(['error' => 'Interactif introuvable', 'code' => 'INTROUVABLE'], 404);
         }
 
+        $config = $medias->publique($interactif, $interactif->getConfigurationEffective()); // sans secrets (#98), images absolues (#148)
+
         return $this->json([
             'interactif' => [
                 'id' => $interactif->getId()->toRfc4122(),
                 'libelle' => $interactif->getLibelle(),
                 'version' => $interactif->getVersion(),
             ],
-            'config' => (object) $medias->publique($interactif, $interactif->getConfigurationEffective()), // sans secrets (#98), images absolues (#148)
+            'config' => (object) $config,
+            'medias' => (object) $medias->adressesDesTextes($interactif, $config), // images des textes mis en forme (#578)
         ]);
     }
 }

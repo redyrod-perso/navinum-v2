@@ -24,6 +24,9 @@ final class FormulaireConfiguration
      *   (`"replie": "titre"`), ou son numéro seul (`"replie": true`) ;
      * - `ordre` (entier) : place du champ parmi ses voisins (`propertyOrder`) ;
      * - `aide` (texte) : affichée sous le champ à la place de sa description.
+     *
+     * Texte mis en forme (#578) : zone de texte marquée `options.texteMisEnForme` ; ses longueurs et son `pattern` portent
+     * sur le texte sans balises, que seul le serveur mesure : retirés du formulaire.
      */
     public static function schemaFormulaire(array $noeud): array
     {
@@ -33,6 +36,11 @@ final class FormulaireConfiguration
         }
         if (\is_string($ui['aide'] ?? null) && '' !== trim($ui['aide'])) {
             $noeud['description'] = $ui['aide'];
+        }
+        if (TextesConfiguration::estTexte($noeud)) {
+            $noeud['format'] = 'textarea';
+            $noeud['options'] = ['texteMisEnForme' => true] + (\is_array($noeud['options'] ?? null) ? $noeud['options'] : []);
+            unset($noeud['minLength'], $noeud['maxLength'], $noeud['pattern']);
         }
         $replie = $ui['replie'] ?? null;
         if ((true === $replie || (\is_string($replie) && 1 === preg_match('/^[A-Za-z0-9_]+$/', $replie))) && \is_array($noeud['items'] ?? null)) {
@@ -170,7 +178,7 @@ final class FormulaireConfiguration
                 ? array_filter($element, static fn ($cle) => !\is_array($items['properties'][$cle]['items'] ?? null), \ARRAY_FILTER_USE_KEY)
                 : $element;
             $textes = self::textes($items, $propres);
-            $resume = \is_string($replie) && \is_array($element) && \is_scalar($element[$replie] ?? null) ? (string) $element[$replie] : ($textes[0] ?? '');
+            $resume = \is_string($replie) && \is_array($element) && \is_scalar($element[$replie] ?? null) ? implode(' ', self::textes($items['properties'][$replie] ?? [], $element[$replie])) : ($textes[0] ?? '');
             $libelle = trim($titreItem.' '.($i + 1).('' !== $resume ? ' · '.mb_substr($resume, 0, 60) : ''));
             $index[] = ['onglet' => $onglet, 'chemin' => $chemin.'.'.$i, 'libelle' => implode(' › ', [...$libelles, $libelle]), 'texte' => implode(' ', $textes)];
             if (!\is_array($element) || ConfigSchema::estSecret($items)) {
@@ -196,6 +204,8 @@ final class FormulaireConfiguration
             return [];
         }
         if (\is_string($valeur)) {
+            $valeur = true === ($schema['options']['texteMisEnForme'] ?? null) ? TexteMisEnForme::brut($valeur) : $valeur;
+
             return '' === trim($valeur) ? [] : [$valeur];
         }
         if (\is_int($valeur) || \is_float($valeur)) {
