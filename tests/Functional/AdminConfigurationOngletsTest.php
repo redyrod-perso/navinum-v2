@@ -164,6 +164,10 @@ final class AdminConfigurationOngletsTest extends WebTestCase
         $this->client->submit($crawler->filter('#config-form')->form(['config' => json_encode(['niveauxProposes' => ['a']])]));
         $this->assertSelectorTextContains('#panneau-general [data-erreurs]', 'choisissez un des niveaux proposés');
 
+        // Liste : lien vers la section de la fiche
+        $crawler = $this->client->request('GET', "/admin/interactifs?q=$interactif");
+        $this->assertCount(1, $crawler->filter("a[href=\"/admin/interactifs/$interactif/edit#niveaux-difficulte\"]"));
+
         // Fiche : textes du manifeste, échappés, et niveau par défaut
         $crawler = $this->client->request('GET', "/admin/interactifs/$interactif/edit");
         $this->assertResponseIsSuccessful();

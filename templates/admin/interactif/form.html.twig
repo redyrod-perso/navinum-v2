@@ -1,7 +1,7 @@
 {% extends 'admin/crud/form.html.twig' %}
 {# Fiche d'un interactif : niveaux de difficulté du manifeste (#570), en lecture seule, puis le formulaire commun #}
 {% block avant_formulaire %}
-{% set difficultes = entity.difficultes ?? null %}
+{% set difficultes = entity ? niveaux_difficulte(entity.configSchema) : null %}
 {% if difficultes %}
 <section class="card mb-3" id="niveaux-difficulte" aria-labelledby="niveaux-difficulte-titre"><div class="card-body">
     <h2 class="h5" id="niveaux-difficulte-titre">Niveaux de difficulté</h2>

@@ -2,6 +2,8 @@
 
 namespace App\Partie;
 
+use Twig\Attribute\AsTwigFunction;
+
 /**
  * Niveaux de difficulté au choix du joueur (#544). Un interactif les déclare à la racine de son `configSchema` :
  *
@@ -47,9 +49,11 @@ final class Difficultes
 
     /**
      * Déclaration normalisée `x-navinum.difficultes` du schéma, ou null (pas de niveaux, ou déclaration refusée).
+     * En Twig : `niveaux_difficulte(schema)` (fiche de l'interactif dans l'admin).
      *
      * @return array{niveaux: list<array{id: string, nom: string, description: string, duree: string, details: list<string>}>, defaut: string, champs: array{proposes: string, defaut: string}}|null
      */
+    #[AsTwigFunction('niveaux_difficulte')]
     public static function declaration(?array $schema): ?array
     {
         $difficultes = $schema['x-navinum']['difficultes'] ?? null;
