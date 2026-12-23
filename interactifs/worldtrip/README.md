@@ -1732,7 +1732,7 @@ un dessin plausible, à ne jamais présenter comme un fait dans un texte du jeu.
 - **Quais** : quai vertical de 906 m (1846-1854) entre deux cales de 100 m, devant la Douane et devant l'Entrepôt, puis
   207 m aux Chartrons ; ailleurs des berges pavées en pente, envasées au pied. Le personnage descend jusqu'au bord de
   l'eau et s'y arrête. Haut du quai régulier, à 3 ou 4 m au-dessus de l'eau. Aucun hangar (aucun n'est daté
-  d'avant 1880) ; les baraques et abris de bois de l'eau-forte de 1873 (ci-dessous) ne sont pas dessinés.
+  d'avant 1880) ; les tentes et baraques légères des vues anciennes sont venues avec #584 (plus bas).
 - **Rive droite** : la rive des Queyries est ramenée de 70 à 110 m vers l'est (vasières comblées depuis), bordée d'un rang
   de maisons et de prés ; gare d'Orléans et ses voies ; **passerelle** de 1860, dessinée au loin (on n'y marche pas).
 - **Ôtés** : monument aux Girondins, pavillons des quais et des Quinconces, hangars, îlots récents de La Bastide et de La
@@ -1936,9 +1936,9 @@ Comme Marseille (#492), par les mêmes écrans : tout tient dans le plan de la s
   21/12) et Saint-André (proposition) après deux. Sans mission dans la destination, tout est ouvert (#557 les apporte).
 - **Noms de 1880** : section `rues` de `outils/ign/bordeaux/1880.json`. Chaque rue renommée depuis a sa source et sa raison
   (cours Victor-Hugo : cours des Fossés ; quai Richelieu : quai de Bourgogne…). Sans source, le nom d'aujourd'hui est gardé,
-  sans `sources` ; s'il est sans doute postérieur à 1880, sa `raison` le dit. `absentes` : voies ouvertes depuis, sans
+  sans `sources` ; sans doute postérieur à 1880, il est retiré (`nom` nul, #584). `absentes` : voies ouvertes depuis, sans
   plaque. **Tout reste à valider** (`provisoire`).
-- **Plaques** : 418 carrefours. Pas de plaque hors du contour ni dans l'eau ; un poteau qui tomberait sur les rails est posé
+- **Plaques** : 418 carrefours (375 depuis #584, qui retire 28 noms trop récents). Pas de plaque hors du contour ni dans l'eau ; un poteau qui tomberait sur les rails est posé
   à côté, et le mobilier laisse libres les arrêts du tramway.
 - **Tests** : `tests/bordeaux.test.js` (carte, lieux sur les vrais terrains, ouverture des quartiers, tramway et voyage rapide
   refusés vers un quartier fermé, ligne par niveau, sources des rues, plaques à jour) et `tests/carte.test.js` (plan à contour,
@@ -2159,6 +2159,59 @@ Le niveau se choisit sur l'écran de chargement, sous la barre, pendant que le d
   compte alors au niveau par défaut.
 - **Tests** : `tests/niveaux.test.js` (bord), `tests/monuments.test.js` (médaille), `tests/partie-niveau.test.js` (mission seul) ; la
   partie à deux « #574 » vérifie le rappel du menu. Manifeste **0.52.0**. Socle et librairie : rien.
+
+## Bordeaux, finitions 1/2 : tentes et baraques des quais, noms de rues retirés (#584)
+
+- **Tentes et baraques** : section `abris` de `outils/ign/bordeaux/1880.json` (forme, place, taille, sources), dessinées par
+  `outils/blender/bordeaux.py`. D'après la photographie de la place de la Bourse (fonds Bertrand, 1865-1881) : deux grandes tentes de
+  toile alignées sur le quai et une baraque de planches en amont. D'après l'eau-forte de Lalanne (1873) : un long abri ouvert près de
+  la chèvre de levage. Tailles, places exactes, matière du toit et marchandises de l'abri : **dessin plausible** (`provisoire`).
+- **Légères** : fondues dans le lot de leur case, donc aucun appel de dessin de plus. Volumes à **une seule face**, tournée vers le
+  dehors (classe `Volume`) : recto verso, l'envers assombri par l'occlusion cuite se voyait à travers la toile, en taches.
+- **28 voies sans nom** : nom d'aujourd'hui sans doute donné après 1880, ancien nom non trouvé. `"nom": null` dans `rues` : la voie
+  reste tracée sur la carte (mêmes octets), sans nom ni plaque. Une plaque demande deux noms : 43 carrefours de moins (375 au lieu de
+  418) ; le cours de Gourgue, qui ne croisait que l’une d’elles, n’a plus de plaque.
+- **Poids** : `q1` passe de 9,37 à 9,39 Mo ; `q3` ne grossit pas (11,62 Mo pour un plafond de 11,67). Marseille : rien ne change.
+- **Tests** (`tests/bordeaux.test.js`) : abris à leur place, solides, hors des rails et de l'eau, à 5 m au moins de tout ce qui se
+  visite, sans autre objet dedans, et dont on fait le tour ; voies sans nom sans plaque, mais tracées. Manifeste **0.56.0**. Socle et
+  librairie : rien.
+
+Mesures du 23/12, avant puis après, dans la même séance (`parcours.mjs --angle gl --mesure 5`, carte intégrée Intel, plafonds de 60 et
+30 i/s ; deux séries alternées sur ordinateur, une sur téléphone approché ; « Tentes » : étape d'essai, debout au départ, face à elles).
+
+| Étape | Appels avant → après | Processeur avant | Processeur après |
+|---|---|---|---|
+| Bourse, ordinateur 1920 × 1080, haute | 470 → 470 | 14,9 et 15,0 ms | 13,6 et 13,9 ms |
+| Tentes, idem | 498 → 498 | 14,6 et 14,6 ms | 13,2 et 15,8 ms |
+| Quinconces, idem | 477 → 477 | 13,8 et 14,1 ms | 11,3 et 13,5 ms |
+| Bourse, téléphone approché 812 × 375, basse | 109 → 109 | 3,4 ms | 3,4 ms |
+| Tentes, idem | 96 → 96 | 3,2 ms | 3,1 ms |
+| Quinconces, idem | 98 → 99 | 2,9 ms | 3,1 ms |
+
+Aucun surcoût visible : les écarts, dans les deux sens, sont ceux d'une série à l'autre (jusqu'à 2,6 ms sur ordinateur).
+
+## Bordeaux, finitions 2/2 : vagues (#584)
+
+- **Défaut** (depuis #520) : les cartes de vagues et d'écume sont des `RawTexture`, bornées par défaut. Hors de leur premier motif, elles
+  étiraient les pixels de leur bord : eau lisse, traits blancs vers x ou z = 0 à 6 m, écume en ligne blanche continue.
+- **Correction** (`repeter()` de `src/scene/eau.js`) : vagues répétées dans les deux sens, écume le long du quai seulement. Forme, relief
+  et vitesse des vagues : réglages de #520, inchangés.
+- **Ce qui change** : l'eau de Bordeaux et de Marseille en cran « haute » (ordinateur par défaut, téléphone si le joueur le choisit). Les
+  autres crans gardent l'eau du modèle ; la mer du village et du marché, d'une autre matière, ne change pas.
+- **Tests** : `tests/eau-scene.test.js` monte l'eau sans affichage (`NullEngine`) et échoue sans la correction. Manifeste **0.57.0**. Socle
+  et librairie : rien.
+
+Mesures du 23/12, deux séries alternées avant et après (`parcours.mjs --angle gl --mesure 5 --qualite haute`, 1920 × 1080, carte intégrée
+Intel ; « Bord de l'eau » : étape d'essai, debout sur le quai, face au fleuve). Appels de dessin et triangles identiques.
+
+| Étape | Processeur avant | Processeur après | Carte graphique avant | Carte graphique après |
+|---|---|---|---|---|
+| Bordeaux, Bourse | 13,6 et 15,5 ms | 15,2 et 15,4 ms | 12,3 et 13,0 ms | 13,1 et 13,1 ms |
+| Bordeaux, bord de l'eau | 11,0 et 11,5 ms | 11,2 et 10,6 ms | 10,1 et 9,9 ms | 10,2 et 10,1 ms |
+| Marseille, quai des Belges | 11,6 et 13,2 ms | 11,5 et 13,2 ms | 11,6 et 12,5 ms | 11,7 et 12,5 ms |
+| Marseille, ferry | 16,0 et 16,4 ms | 16,2 et 16,7 ms | 12,6 et 12,4 ms | 13,2 et 12,5 ms |
+
+Aucun surcoût visible : les écarts sont ceux d'une série à l'autre.
 
 ## Recette des niveaux et durées (#575)
 

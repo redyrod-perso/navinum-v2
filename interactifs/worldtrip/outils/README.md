@@ -111,7 +111,7 @@ zone, son origine, son eau, ses façades et ses bateaux sont dans `ign/villes.py
 | Fichier versionné de `ign/bordeaux/` | Rôle |
 |---|---|
 | `quartiers.json` | écrit à la main : `contour` (ce qui est construit et où l'on marche), polygone et plan d'`eau` de chaque quartier |
-| `1880.json` | écrit à la main : retouches et `ponts` (format : `ign/retouches.py`) ; depuis #552, rives, cales, sols, arbres, rails et passerelle ; `rues` (#556) : noms de 1880, chacun avec les `sources` où il se lit, et voies `absentes` |
+| `1880.json` | écrit à la main : retouches et `ponts` (format : `ign/retouches.py`) ; depuis #552, rives, cales, sols, arbres, rails et passerelle ; `rues` (#556) : noms de 1880, chacun avec les `sources` où il se lit, `nom` nul pour une voie laissée sans nom (#584), et voies `absentes` ; `abris` (#584) : tentes et baraques des quais |
 | `extrait.json` | extrait IGN (1,3 Mo) : bâtiments du contour et de 60 m autour, au décimètre, avec leur `annee` de construction quand les fichiers fonciers la donnent (utile pour ôter ce qui est postérieur à 1880) ; la Garonne en un seul polygone ; relief |
 | `voies.json` | rues nommées d'aujourd'hui (BD TOPO) dans le contour |
 | `marche.json`, `bateaux.json` | obstacles du mobilier des quais et bateaux posés (`amarres` : navires à quai, #552), écrits par `bordeaux.py` |

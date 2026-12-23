@@ -36,7 +36,8 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
 - `ajouter` : bâtiments dessinés un à un ({ id, emprise, hauteur, toit?, sources }).
 - `rues` : noms de 1880 des rues d'aujourd'hui (tracés de outils/ign/voies.json, BD TOPO) : { raison, sources,
   provisoire, noms : [{ nom, aujourdhui (nom BAN, ou liste), zone?, provisoire?, raison?, sources? }], absentes? }.
-  `sources` d'un nom (#556) : là où il se lit ; absent, c'est le nom d'aujourd'hui, non vérifié. `absentes` :
+  `sources` d'un nom (#556) : là où il se lit ; absent, c'est le nom d'aujourd'hui, non vérifié. `nom` nul
+  (#584) : ancien nom non trouvé, la voie est dessinée sans nom ni plaque. `absentes` :
   [{ aujourdhui, raison, sources? }], voies laissées sans nom, pour mémoire. Seules les rues listées
   ont un nom en 1880 (une rue percée après 1880 n'en a pas) ; `zone` ne prend que les morceaux dont le milieu y est
   (la Canebière de 1880 s'arrête au cours Belsunce). Un morceau de rue qui passe sous une maison ajoutée (tissu,
@@ -69,6 +70,8 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   sol le long de `trace` ([[x, z], …]). `sols` : [{ id, raison, sources, zone, couleur }] : sol sans pavés (terre battue,
   prés). `arbres` : [{ id, raison, sources, de, a, pas, rangs, entre, quinconce? }] : `rangs` rangs parallèles à [de, a],
   décalés d'un demi-pas un rang sur deux si `quinconce`.
+- `abris` (#584) : [{ id, forme, raison, sources, provisoire?, x, z, angle, taille }] : tentes et baraques posées sur les
+  quais, de `taille` [longueur, largeur] m, le faîtage le long de l'angle ; `forme` : un dessin du lanceur de la ville.
 - `ponts` (#551) : [{ id, nom, raison, sources, de, a, largeur, profil, arches }] : tablier droit de `de` à `a`
   ([x, z]), large de `largeur` m, à l'altitude `profil` ([[m depuis `de`, altitude], …]) sur `arches` arches. On y
   marche : terrain.poser_ponts() relève le relief dessous, terrain.obstacles_ponts() pose les parapets, ville.py le
@@ -529,7 +532,7 @@ def appliquer(donnees, retouches):
     if 'voies' in donnees:
         res['rues'] = rues_1880(donnees['voies'], retouches.get('rues'), ajoutes)
         bilan['rues'] = len(res['rues'])
-    for cle in ('ponts', 'cales', 'rails', 'sols', 'arbres'):
+    for cle in ('ponts', 'cales', 'rails', 'sols', 'arbres', 'abris'):
         if retouches.get(cle):
             res[cle] = retouches[cle]
             bilan[cle] = len(retouches[cle])
@@ -565,7 +568,8 @@ def plan(donnees, chemin, fenetre, echelle=1.5):
             dessin.line([p(q) for q in ligne], fill=couleur, width=1 if r['provisoire'] else 2)
         ligne = max(r['lignes'], key=len)
         x, z = ligne[len(ligne) // 2]
-        dessin.text(p((x, z)), r['nom'], fill=couleur)
+        if r['nom']:
+            dessin.text(p((x, z)), r['nom'], fill=couleur)
     im.save(chemin)
 
 

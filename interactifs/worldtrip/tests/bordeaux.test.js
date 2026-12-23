@@ -235,7 +235,7 @@ const surLaLigne = (ligne, s) => {
 
 test('1880.json de Bordeaux : ids uniques, raisons et sources ; ce qui n’est pas trouvé est marqué provisoire ; sources citées', () => {
     const licence = readFileSync(new URL('../LICENCE-GRAPHISMES.md', import.meta.url), 'utf8');
-    const regles = ['rives', 'cales', 'relief', 'retirer', 'remplacer', 'tissus', 'sols', 'arbres', 'rails', 'ponts', 'ajouter', 'monuments'].flatMap((k) => retouches[k]);
+    const regles = ['rives', 'cales', 'relief', 'retirer', 'remplacer', 'tissus', 'sols', 'arbres', 'rails', 'abris', 'ponts', 'ajouter', 'monuments'].flatMap((k) => retouches[k]);
     // Un pont et le monument qui le dessine portent le même id : uniques dans leur section, et entre règles sans monument
     const autres = regles.filter((r) => !r.script);
     assert.equal(new Set(autres.map((r) => r.id)).size, autres.length);
@@ -689,6 +689,41 @@ test('Bordeaux, marché des Capucins : place ouverte, huit étals légers le lon
     assert.ok(chemin(plan.lieux.find((l) => l.id === 'capucins'), { x: 110, z: 1235 }, { obstacles, limites, portee: PORTEE }), 'place fermée');
 });
 
+test('Bordeaux, tentes et baraques des quais : à leur place, solides, hors des rails et loin de ce qui se visite ; on en fait le tour (#584)', { skip: absent }, () => {
+    const poses = lire('../outils/ign/bordeaux/marche.json');
+    const rails = lireVehicule(plan).trace;
+    const points = [plan.depart, plan.sortie, ...plan.emplacements, ...plan.lieux, ...lireVehicule(plan).embarcaderes.flatMap((e) => [e.passeur, e.arrivee])];
+    assert.ok(retouches.abris.length >= 3 && retouches.abris.length <= 4);
+    for (const a of retouches.abris) {
+        const pose = poses.find((o) => o.nom === a.id);
+        assert.ok(pose?.polygone, `${a.id} : relancez outils/blender/bordeaux.py`);
+        const [demiLong, demiLarge] = a.taille.map((t) => t / 2);
+        const [c, s] = [Math.cos(a.angle), Math.sin(a.angle)];
+        const autour = (u, v) => ({ x: a.x + u * c + v * s, z: a.z - u * s + v * c });
+        for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+            const p = autour(u * demiLong, v * demiLarge);
+            assert.ok(pose.polygone.some(([x, z]) => Math.hypot(x - p.x, z - p.z) < 0.05), `${a.id} : marche.json n'est plus à jour`);
+            assert.ok(!dansPolygone(p.x, p.z, garonne), `${a.id} dans l'eau`);
+            assert.ok(projeterSurTrace(rails, p).ecart > 4, `${a.id} sur les rails`);
+        }
+        assert.ok(!libre(a.x, a.z, RAYON, obstacles), `${a.id} se traverse`);
+        const loin = (p) => {
+            const [dx, dz] = [p.x - a.x, p.z - a.z];
+            return Math.hypot(Math.max(0, Math.abs(dx * c - dz * s) - demiLong), Math.max(0, Math.abs(dx * s + dz * c) - demiLarge));
+        };
+        for (const p of points) assert.ok(loin(p) >= 5, `${a.id} à ${loin(p).toFixed(1)} m de ${p.id ?? p.nom ?? 'départ ou sortie'}`);
+        // Aucun autre objet posé dedans ou contre (barriques, réverbères, grues, poteaux)
+        for (const o of poses) {
+            if (o !== pose) assert.ok(loin({ x: (o.min[0] + o.max[0]) / 2, z: (o.min[2] + o.max[2]) / 2 }) > 0.5, `${o.nom} dans ${a.id}`);
+        }
+        // Le tour à pied, au ras des toiles
+        const tour = [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]].map(([u, v]) => autour(u * (demiLong + 1.2), v * (demiLarge + 1.2)));
+        for (let i = 1; i < tour.length; i++) {
+            assert.ok(chemin(tour[i - 1], tour[i], { obstacles, limites, portee: PORTEE }), `${a.id} : on ne passe pas autour`);
+        }
+    }
+});
+
 test('Bordeaux, contenu à venir (#557) : chaque emplacement prévu est dans son quartier ; Découverte reste au cœur du port', () => {
     const prevus = {
         q1: ['quinconces', 'place-de-la-comedie', 'quai-amont', 'billet-quinconces', 'quai-de-la-douane', 'devant-la-douane'],
@@ -727,7 +762,11 @@ test('Bordeaux, rues de 1880 : chaque rue renommée a sa source, chaque voie d�
     assert.equal(provisoire, true, 'à valider par le porteur du projet');
     const liste = (r) => [r.aujourdhui].flat();
     const simple = (s) => s.normalize('NFD').replace(/[^a-z]/gi, '').toLowerCase();
-    for (const r of noms) {
+    const sansNom = noms.filter((r) => r.nom === null);
+    assert.equal(sansNom.length, 28, 'voies au nom sans doute postérieur à 1880 (#584)');
+    for (const r of sansNom) assert.match(r.raison, /ancien nom non trouvé/, liste(r).join());
+    assert.ok(!noms.some((r) => r.nom && /sans doute donné après 1880/.test(r.raison ?? '')), 'nom trop récent gardé');
+    for (const r of noms.filter((n) => n.nom)) {
         for (const s of r.sources ?? []) assert.ok(retouches.sources[s], `${r.nom} : source inconnue ${s}`);
         if (!liste(r).some((n) => simple(n) === simple(r.nom))) {
             assert.ok(r.sources?.length && r.raison, `${r.nom} : rue renommée sans source ou sans raison`);
@@ -748,6 +787,16 @@ test('Bordeaux, plaques : les noms de 1880, jamais ceux qui les ont remplacés ;
         assert.ok(retouches.rues.noms.some((r) => r.nom === nom), nom);
         assert.doesNotMatch(nom, /Victor.Hugo|Stalingrad|Jaur[èe]s|Verdun|Bir.Hakeim|Joffre|Jullian|Quai Richelieu/);
     }
+    // Voies laissées sans nom (#584) : aucune plaque, mais toujours tracées sur la carte
+    const simple = (s) => s.normalize('NFD').replace(/[^a-z]/gi, '').toLowerCase();
+    const tus = new Set(retouches.rues.noms.filter((r) => r.nom === null).map((r) => simple(r.aujourdhui)));
+    for (const nom of lus) assert.ok(nom && !tus.has(simple(nom)), `plaque au nom trop récent : ${nom}`);
+    const tracees = python(`import villes
+villes.choisir('bordeaux')
+import terrain
+d, _ = terrain.charger()
+print(json.dumps([r['aujourdhui'][0] for r in d['rues'] if r['nom'] is None and r['lignes']]))`);
+    assert.equal(tracees.length, tus.size, 'voie sans nom absente de la carte');
     const [tram] = retouches.rails.filter((r) => r.ligne);
     const trace = { points: tram.trace.map(([x, z]) => ({ x, z })), cumuls: lireVehicule(plan).trace.cumuls };
     for (const p of plaques) {
