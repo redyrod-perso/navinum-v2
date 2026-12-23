@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.52.0",
+  "version": "0.53.0",
   "editeur": "Navinum",
   "description": "Voyage éducatif en 3D : le joueur visite une à trois destinations (Marseille vers 1880 par défaut, un marché méditerranéen, un village côtier…), parle aux habitants, ramasse des objets, remplit son carnet de voyage (objets, missions, pages des monuments découverts) et accomplit les missions que lui confient les personnages (quiz, dialogues, objets à rapporter, jugés par le serveur), au clavier et à la souris ou au doigt. Destinations, personnages, objets et missions se règlent dans l'admin.",
   "source_type": "html5",
@@ -143,7 +143,7 @@
             "id": "explorateur",
             "nom": "Explorateur",
             "description": "Tout le Vieux-Port de 1880 : 3 quartiers, 4 missions, 8 monuments.",
-            "duree": "environ 1 h",
+            "duree": "environ 50 min",
             "details": [
               "Carte : le fond du port et Noailles, puis le Panier et la rive sud, ouverts au fil des missions",
               "Missions : Le passeur de 1880, Les courses du restaurateur, La patente de santé, Une adresse dans le Panier (2 à 5 étapes)",

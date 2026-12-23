@@ -57,7 +57,8 @@ const imageObjet = (objet) => objet.image ?? `images/${objet.forme}.svg`;
  * `repondre(valeur)` → { juste, explication } et `demanderIndice()` → { texte, reste } ou null (plus d'indice) ; une
  * erreur (réseau) est dite dans le panneau, sans rien perdre. Étape réussie : le panneau montre l'explication et
  * « Étape suivante » (ou « Terminer la mission »), qui le ferme. `pnj` : le point du personnage de la mission (sa
- * réaction à une réponse fausse). Collecte : un objet faux est rendu (il reste dans le carnet).
+ * réaction à une réponse fausse). Devant un objet, « Lire la fiche » déplie son texte.
+ * Collecte : un objet faux est rendu (il reste dans le carnet).
  * Rend { panneau, resolue({ par, texte, explication }), indices(liste) } : à plusieurs (#406), l'étape réglée par un
  * coéquipier (sa réponse et l'explication s'affichent, comme une bonne réponse) et les indices révélés à l'équipe.
  * `compagnon` (#484, voyage seul) : { nom, reagir(juste) } ou null. Sa tête et sa bulle (zone `role="status"`) en haut du
@@ -88,6 +89,10 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
     const texte = etape.type !== 'quiz' && point.type === 'pnj'
         ? el('p', { id: idTexte, class: 'wt-dialogue__replique' }, el('strong', {}, `${point.donnees.nom} : `), etape.texte)
         : el('p', { id: idTexte, class: 'wt-etape__question' }, etape.texte);
+    // Étape devant un objet (#575) : sa fiche ne s'ouvre pas tant que l'étape est en cours, son texte est donc ici, replié
+    const fiche = point.type === 'objet' && point.donnees.texte
+        ? el('details', { class: 'wt-etape__fiche' }, el('summary', {}, 'Lire la fiche'), el('p', {}, point.donnees.texte))
+        : null;
     // Verdicts, réactions et erreurs : lus par les lecteurs d'écran (la zone #annonce est inerte sous un <dialog>)
     const statut = el('div', { class: 'wt-etape__statut', role: 'status' });
     const listeIndices = el('ul', { class: 'wt-etape__indices', 'aria-label': 'Indices' });
@@ -217,6 +222,7 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
                 el('p', { class: 'wt-etape__titre nv-petit' },
                     el('strong', {}, mission.titre), ` · Étape ${rang + 1}/${mission.etapes.length} · ${etape.consigne}`),
                 texte,
+                fiche,
                 encart,
                 statut),
             el('div', { class: 'wt-etape__commandes' }, choix, actions),

@@ -229,7 +229,8 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   « Étape suivante » ; la dernière, « Terminer la mission », puis le panneau **Mission réussie** (bilan « 2 étapes,
   1 indice », conclusion du PNJ, explications) et « Continuer le voyage ». La partie est alors quittée.
 - **Où se joue l'étape** : au point de son `emplacement`. Un objet déjà mis dans le carnet a quitté la scène : l'étape
-  se joue alors avec le PNJ de la mission. Un PNJ qui a une mission à confier ouvre « Nouvelle mission » (titre,
+  se joue alors avec le PNJ de la mission. Devant un objet, le panneau a « Lire la fiche », repliée (#575) : la fiche elle-même ne
+  s'ouvre pas tant que l'étape est en cours. Un PNJ qui a une mission à confier ouvre « Nouvelle mission » (titre,
   introduction, consignes des étapes, « Accepter », « Plus tard ») au lieu de son dialogue ; une fois la mission
   réussie, son dialogue revient. Une seule mission à la fois ; sans joueur connecté, pas de mission (message).
 - **Mission en cours** dans le HUD : une ligne « ! L'étal de Rosa 1/2 · consigne… » (#513), qui déplie au toucher ou
@@ -2090,3 +2091,28 @@ Le niveau se choisit sur l'écran de chargement, sous la barre, pendant que le d
   compte alors au niveau par défaut.
 - **Tests** : `tests/niveaux.test.js` (bord), `tests/monuments.test.js` (médaille), `tests/partie-niveau.test.js` (mission seul) ; la
   partie à deux « #574 » vérifie le rappel du menu. Manifeste **0.52.0**. Socle et librairie : rien.
+
+## Recette des niveaux et durées (#575)
+
+Marseille jouée de bout en bout aux deux niveaux, seul puis à deux, par l'interface réelle (Chrome sans tête, 375 × 812, tactile),
+contre un Navinum d'essai : toutes les missions, tous les monuments, les médailles de chaque niveau.
+
+| Seul, tout le contenu du niveau | Découverte | Explorateur |
+|---|---|---|
+| Distance à pied | 1 490 m | 5 000 m |
+| Texte affiché, hors pages de monuments | 1 170 mots | 2 170 mots |
+| Pages de monuments | 300 mots | 600 mots |
+| Traversées en ferry-boat | 1 | 3 |
+| Étapes de mission | 4 | 13 |
+| **Durée calculée** : moyenne (pressé à flâneur) | **18 min** (12 à 28) | **48 min** (32 à 76) |
+| Durée annoncée (`DIFFICULTES`) | environ 20 min | environ 50 min |
+
+- **Mesuré** : les distances (chemins du jeu, avec ses obstacles) et les mots, relevés pendant la partie. **Calculé** : la durée, d'après
+  des vitesses supposées. Ce n'est pas la durée d'un visiteur : à confirmer par une vraie recette.
+- **Hypothèses**, dans l'ordre pressé, moyen, flâneur : marche 4,6 (course), 3,4 et 2,2 m/s (pas) ; détours 0, 10 et 25 % ; lecture 230, 190
+  et 150 mots/min ; pages de monuments aucune, la moitié, toutes ; 3, 4 et 5 s par panneau, plus 8, 12 et 20 s par question ;
+  traversée passée ou entière (30 s). Trajet sans voyage rapide. À deux, les durées n'ont pas été calculées.
+- **Défauts corrigés** : la fiche d'un objet était inaccessible pendant l'étape jouée devant lui, alors que la consigne et les
+  indices demandent de la lire (« Lire la fiche ») ; à plusieurs, les boutons des consignes d'équipe (« Lancer », « Pas
+  maintenant », « Je suis prêt »…) ne répondaient ni au doigt ni à la souris.
+- **Tests** : `tests/etape-fiche.test.js`, `tests/consignes-equipe.test.js`. Manifeste **0.53.0**. Socle et librairie : rien.
