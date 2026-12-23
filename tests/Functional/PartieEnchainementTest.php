@@ -4,7 +4,15 @@ namespace App\Tests\Functional;
 
 use App\Entity\Interactif;
 use App\Entity\LaunchToken;
+use App\Entity\LogVisite;
+use App\Entity\Parcours;
+use App\Entity\ParcoursInteractif;
+use App\Entity\Webhook;
+use App\Entity\WebhookEnvoi;
+use App\Entity\Xp;
+use App\Partie\Parties;
 use App\Tests\Traits\JoueursTrait;
+use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -234,6 +242,100 @@ class PartieEnchainementTest extends WebTestCase
         $this->post("/api/session/$g/verifier", ['element' => 0, 'reponse' => 2]);
         $this->post("/api/session/$g/verifier", ['element' => 1, 'reponse' => 1]);
         $this->assertSame(10, $evenement()['body']['gamification']['xp'][0]['points'], 'manche 2 : 1 seule, sans les points de la 1');
+    }
+
+    /**
+     * #563 : le même résultat (même joueur, même partie, même manche) envoyé deux fois compte une fois : XP, journal,
+     * fil en direct de l'admin et webhook ; le second envoi reçoit la réponse du premier. Même depuis un autre lancement
+     * du même joueur, même sans nommer la manche, même après le lancement de la suivante.
+     */
+    public function testUnResultatEnvoyeDeuxFoisNeCompteQuUneFois(): void
+    {
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $this->quiz->setGamification(['xp' => [['evenement' => 'manche.completed', 'points' => 'score * 10']], 'medailles' => [], 'attribuables' => [], 'scoreSession' => ['manche.completed']]);
+        $em->createQuery('DELETE FROM '.Webhook::class)->execute();
+        $em->persist(new Webhook('test', 'http://webhook.test/x', ['partie.terminee'], 'whsec_test'));
+        $parcours = (new Parcours())->setLibelle('Parcours '.$this->s);
+        $em->persist($parcours);
+        $em->persist($placement = new ParcoursInteractif($parcours, $this->quiz));
+        $em->persist($token = new LaunchToken($this->quiz, $placement));
+        $em->persist($autre = new LaunchToken($this->quiz, $placement));
+        $em->flush();
+        foreach ([$token, $autre] as $lancement) {
+            $this->post('/api/launch/'.$lancement->getToken().'/visiteur');
+            $this->assertResponseIsSuccessful();
+        }
+        $g = $this->partie(['launchToken' => $token->getToken()]);
+        $envoi = fn (?int $rang = 1, ?LaunchToken $lancement = null) => $this->post('/api/launch/'.($lancement ?? $token)->getToken().'/events', ['type' => 'manche.completed', 'payload' => ['groupe' => rawurldecode($g)] + (null === $rang ? [] : ['epreuveRang' => $rang])]);
+        $publies = fn (): array => array_values(array_filter(array_map(static fn (Update $u): string => json_decode($u->getData(), true)['type'], $this->publications), static fn (string $t): bool => 'interactif.evenement' === $t));
+        $webhooks = fn (): int => $em->getRepository(WebhookEnvoi::class)->count(['evenement' => 'partie.terminee']);
+
+        // Manche pas finie : chaque envoi est un événement ordinaire, rien n'est retenu
+        $this->assertArrayNotHasKey('resultat', $envoi()['body']);
+        $this->jouerManche($g, [0, 1]);
+        $this->publications = [];
+        $avant = $webhooks();
+
+        $premier = $envoi();
+        $this->assertSame([202, 20], [$premier['status'], $premier['body']['gamification']['xp'][0]['points']], (string) json_encode($premier));
+        $this->assertNotEmpty($premier['body']['resultat']);
+        $this->assertSame($premier, $envoi(), 'même réponse');
+        $this->assertSame($premier, $envoi(null), 'manche en cours ou juste terminée, non nommée');
+        $this->assertSame($premier, $envoi(1, $autre), 'autre lancement du même joueur');
+        $etat = $this->requete('GET', "/api/session/$g", 'Tom')['body']['session'];
+        $this->assertArrayNotHasKey('recus', $etat['epreuve'], 'interne au serveur');
+
+        $this->assertSame(200, $this->post("/api/session/$g/epreuve", ['epreuve' => self::MANCHE_2])['status']);
+        $this->assertSame($premier, $envoi(), 'renvoyé après le lancement de la manche 2');
+        $this->assertCount(1, $publies(), 'un seul événement publié');
+        $this->assertSame($avant + 1, $webhooks(), 'un seul webhook');
+
+        // La manche 2 est un autre résultat
+        $this->post("/api/session/$g/verifier", ['element' => 0, 'reponse' => 2]);
+        $this->post("/api/session/$g/verifier", ['element' => 1, 'reponse' => 1]);
+        $this->post("/api/session/$g/verifier", ['element' => 0, 'reponse' => 0], 'Tom');
+        $this->post("/api/session/$g/verifier", ['element' => 1, 'reponse' => 1], 'Tom');
+        $second = $envoi(2);
+        $this->assertSame([10, 30], [$second['body']['gamification']['xp'][0]['points'], $second['body']['gamification']['totalXp']], (string) json_encode($second));
+        $this->assertNotSame($premier['body']['resultat'], $second['body']['resultat']);
+        $this->assertCount(2, $publies());
+
+        $em->clear();
+        $visiteur = $em->find(LaunchToken::class, $token->getId())->getVisiteur();
+        $points = array_map(static fn (Xp $xp): int => $xp->getScore(), $em->getRepository(Xp::class)->findBy(['visiteur' => $visiteur]));
+        sort($points);
+        $this->assertSame([10, 20], $points, 'une ligne d\'XP par manche');
+        $journal = $em->find(LogVisite::class, $premier['body']['logVisite']);
+        $this->assertCount(3, json_decode((string) $journal->getResultats(), true), 'envoi trop tôt, manche 1, manche 2');
+    }
+
+    /**
+     * #563 : deux envois simultanés. Un résultat se traite sous le verrou de la partie : tant qu'un autre traitement le
+     * tient (seconde connexion), l'envoi attend et ne compte rien ; le verrou rendu, il est compté.
+     */
+    public function testUnResultatAttendLeVerrouDeLaPartie(): void
+    {
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->persist($token = new LaunchToken($this->quiz));
+        $em->flush();
+        $this->post('/api/launch/'.$token->getToken().'/visiteur');
+        $g = $this->partie(['launchToken' => $token->getToken()]);
+        $this->jouerManche($g, [0, 1]);
+        $envoi = fn () => $this->post('/api/launch/'.$token->getToken().'/events', ['type' => 'manche.terminee', 'payload' => ['groupe' => rawurldecode($g), 'epreuveRang' => 1]]);
+
+        $connexion = $em->getConnection();
+        $autre = DriverManager::getConnection($connexion->getParams());
+        $cle = 'partie:'.Parties::cle(Parties::id(rawurldecode($g), $this->quiz->getId()->toRfc4122()));
+        $connexion->executeStatement("SET lock_timeout = '200ms'");
+        try {
+            $autre->executeStatement('SELECT pg_advisory_lock(hashtextextended(?, 0))', [$cle]);
+            $this->assertSame(500, $envoi()['status'], 'verrou tenu : rien n\'est compté à côté');
+        } finally {
+            $autre->close();
+            $connexion->executeStatement('SET lock_timeout = 0');
+        }
+        $this->assertSame([20, 20], [($r = $envoi()['body']['gamification'])['xp'][0]['points'], $r['totalXp']]);
+        $this->assertSame(20, $envoi()['body']['gamification']['totalXp']);
     }
 
     public function testRepriseApresRechargementPendantLaDeuxiemeManche(): void

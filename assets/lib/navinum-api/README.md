@@ -1467,6 +1467,8 @@ la fin de l'épreuve termine la partie.
   (relevé quand l'épreuve finit). L'envoi d'un joueur hors ligne qui arrive après le lancement de l'épreuve suivante
   est alors jugé sur la sienne, telle qu'à sa fin, s'il arrive dans les **10 min** qui suivent cette fin ; plus tard,
   ou pour une épreuve jamais jouée, rien n'est compté (`verifie: false`). Sans `epreuveRang`, l'épreuve en cours.
+- **Résultat envoyé deux fois** (0.76.1, #563 : nouvel essai du réseau, double appui) : compté une seule fois. Le second
+  appel rend les mêmes gains que le premier, sans les recompter dans `bilan()` ni rappeler `onGains()`.
 - Reprise (`partie.reprendre()`) : l'épreuve en cours et son rang reviennent avec l'état.
 
 ```javascript

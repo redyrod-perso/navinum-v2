@@ -146,6 +146,40 @@ class JeuWorldTripVoyageAPlusieursTest extends WebTestCase
         $this->assertSame([], $this->fin('Lea', 1)['xp'], 'trop tard');
     }
 
+    /**
+     * #563 : le même `mission.terminee` de Tom arrive deux fois (nouvel essai du réseau, double appui), pendant la
+     * mission puis en retard : même réponse, mais XP, médailles et journal ne comptent qu'une fois.
+     */
+    public function testUnResultatEnvoyeDeuxFoisNEstCompteQuUneFois(): void
+    {
+        $this->appel('Lea', 'create', ['sessionId' => $this->groupe]);
+        $this->appel('Tom', 'join');
+        $this->appel('Lea', 'start', ['variante' => '@voyage']);
+        $this->appel('Lea', 'epreuve', ['epreuve' => self::ROSA, 'variante' => '@voyage']);
+        $this->repondre('Tom', 0, '2');
+        $this->repondre('Tom', 1, '3');
+        $this->assertTrue($this->repondre('Lea', 2, 'marche/pres-fontaine')['juste']);
+
+        $premier = $this->fin('Tom', 1);
+        $this->assertNotSame([], $premier['xp']);
+        $total = $premier['totalXp'];
+        $this->assertSame($premier, $this->fin('Tom', 1), 'même réponse au second envoi');
+
+        // Léa lance la mission de Marco : le même envoi arrive encore, dans les 10 min
+        $this->horloge->sleep(30);
+        $this->assertSame(200, $this->appel('Lea', 'epreuve', ['epreuve' => self::MARCO, 'variante' => '@voyage'])['status']);
+        $this->assertSame($premier, $this->fin('Tom', 1), 'renvoyé en retard');
+
+        // Le résultat de Léa, lui, compte ; et la mission de Marco rapporte ses propres XP à Tom, une fois
+        $this->assertSame(array_column($premier['xp'], 'points'), array_column($this->fin('Lea', 1)['xp'], 'points'));
+        $this->repondre('Tom', 0, '2');
+        $this->assertTrue($this->repondre('Lea', 1, 'village/pres-filets')['juste']);
+        $marco = $this->fin('Tom', 2);
+        $this->assertSame([30, 20], array_column($marco['xp'], 'points'));
+        $this->assertSame($total + 50, $marco['totalXp'], 'Rosa une fois, Marco une fois');
+        $this->assertSame($marco, $this->fin('Tom', 2));
+    }
+
     public function testDeuxJoueursEnchainentDeuxMissionsPartagees(): void
     {
         // Partie de voyage : créée par Léa, rejointe par Tom, démarrée sans épreuve

@@ -18,7 +18,10 @@ namespace App\Partie\Epreuve;
  * - résultat envoyé en retard (#481) : les dernières épreuves terminées sont gardées telles qu'à leur fin
  *   (`session.epreuvesRecentes`, interne au serveur, jamais publié) ; un événement de gamification qui nomme son
  *   épreuve (`epreuveRang`) est jugé sur elle si elle a fini depuis moins de {@see RETARD_MAX} ms
- *   ({@see epreuveRecente()}).
+ *   ({@see epreuveRecente()}) ;
+ * - résultat envoyé deux fois (#563) : la réponse rendue au premier envoi est gardée dans son épreuve terminée
+ *   (`epreuve.recus`, visiteur → type d'événement → réponse, interne au serveur, jamais publié) et suit cette épreuve
+ *   quand elle est figée ({@see resultatRecu()}, {@see retenirResultat()}).
  */
 final class Enchainement
 {
@@ -89,6 +92,60 @@ final class Enchainement
         }
 
         return null;
+    }
+
+    /**
+     * Réponse déjà rendue au résultat `$type` de ce visiteur pour l'épreuve `$rang` (#563), ou null au premier envoi.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function resultatRecu(array $session, int $rang, string $visiteur, string $type): ?array
+    {
+        $chemin = self::cheminEpreuveFinie($session, $rang);
+        $recu = null === $chemin ? null : (self::epreuveA($session, $chemin)['recus'][$visiteur][$type] ?? null);
+
+        return \is_array($recu) ? $recu : null;
+    }
+
+    /**
+     * Garde la réponse rendue au résultat `$type` de ce visiteur pour l'épreuve terminée `$rang` (#563). Null si cette
+     * épreuve n'est plus dans la partie (groupe reparti entre-temps) : rien à garder.
+     *
+     * @param array<string, mixed> $reponse
+     */
+    public static function retenirResultat(array $session, int $rang, string $visiteur, string $type, array $reponse): ?array
+    {
+        $chemin = self::cheminEpreuveFinie($session, $rang);
+        if (null === $chemin) {
+            return null;
+        }
+        if (-1 === $chemin) {
+            $session['epreuve']['recus'][$visiteur][$type] = $reponse;
+        } else {
+            $session['epreuvesRecentes'][$chemin]['epreuve']['recus'][$visiteur][$type] = $reponse;
+        }
+
+        return $session;
+    }
+
+    /** Où est l'épreuve terminée `$rang` : -1 l'épreuve courante, sinon son indice dans `epreuvesRecentes` ; null absente. */
+    private static function cheminEpreuveFinie(array $session, int $rang): ?int
+    {
+        if (\is_array($session['epreuve'] ?? null) && $rang === (int) ($session['epreuve']['rang'] ?? 1)) {
+            return \is_int($session['epreuve']['fin'] ?? null) ? -1 : null;
+        }
+        foreach (\is_array($session['epreuvesRecentes'] ?? null) ? $session['epreuvesRecentes'] : [] as $i => $figee) {
+            if ($rang === ($figee['epreuve']['rang'] ?? null)) {
+                return $i;
+            }
+        }
+
+        return null;
+    }
+
+    private static function epreuveA(array $session, int $chemin): array
+    {
+        return -1 === $chemin ? $session['epreuve'] : $session['epreuvesRecentes'][$chemin]['epreuve'];
     }
 
     /**
