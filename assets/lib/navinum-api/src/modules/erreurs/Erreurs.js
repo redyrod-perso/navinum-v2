@@ -61,6 +61,8 @@ export const CODES = Object.freeze({
     JOUEUR_INDISPONIBLE: { titre: 'Joueurs indisponibles', message: 'Ces joueurs ne sont plus disponibles : ils sont partis, ou déjà invités.', reessayable: false, action: ACTIONS.AUCUNE },
     EPREUVE_EN_COURS: { titre: 'Épreuve en cours', message: 'L’épreuve en cours n’est pas terminée : finissez-la avant de lancer la suivante.', reessayable: false, action: ACTIONS.AUCUNE },
     ENCHAINEMENT_NON_DECLARE: { titre: 'Une seule épreuve', message: 'Ce jeu n’enchaîne pas ses épreuves : la partie se termine avec l’épreuve.', reessayable: false, action: ACTIONS.AUCUNE },
+    DIFFICULTE_INVALIDE: { titre: 'Niveau non proposé', message: 'Ce niveau de difficulté n’est pas proposé ici : choisissez-en un autre.', reessayable: false, action: ACTIONS.CORRIGER },
+    DIFFICULTE_FIGEE: { titre: 'Niveau déjà fixé', message: 'Le niveau de difficulté est déjà fixé pour cette partie : il ne change plus.', reessayable: false, action: ACTIONS.AUCUNE },
     NON_LEADER: { titre: 'Réservé au leader', message: 'Seul le leader du groupe peut faire cette action.', reessayable: false, action: ACTIONS.AUCUNE },
     SCORE_REFUSE: { titre: 'Score refusé', message: 'Ce score n’a pas été accepté par le serveur.', reessayable: false, action: ACTIONS.AUCUNE },
     MEDAILLE_NON_ATTRIBUABLE: { titre: 'Médaille non attribuable', message: 'Cette médaille ne peut pas être attribuée par cet interactif.', reessayable: false, action: ACTIONS.AUCUNE },

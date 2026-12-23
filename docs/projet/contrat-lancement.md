@@ -72,6 +72,10 @@ Corps : `{ "type": "quiz.completed", "payload": { "score": 8 } }` →
 - récompenses (#477) : XP et médailles ne s'évaluent que sur les valeurs contrôlées par le serveur (événements de
   `scoreSession`, voir plus bas) ; un événement hors `scoreSession` est gardé au journal mais ses données ne rapportent
   rien (seules les règles fixes, sans calcul ni condition sur les données, s'appliquent) ;
+- niveau de difficulté (#571, jeu qui déclare `x-navinum.difficultes`) : `payload.difficulte` (`id` d'un niveau) est la
+  seule donnée d'un événement hors `scoreSession` lue par les règles, bornée aux niveaux proposés par le placement
+  (absente ou hors liste : niveau par défaut du placement) ; avec `payload.groupe`, le niveau de la partie du joueur
+  l'emporte. Pour un événement de `scoreSession`, c'est toujours celui de la partie. Le journal garde la valeur retenue ;
 - `payload.score` (entier) met à jour le score du `LogVisite` (historique du joueur) ; il n'entre dans un classement
   que s'il est contrôlé par le serveur ;
 - un type finissant par `.completed` ou `.ended` clôt la session ;
@@ -132,6 +136,12 @@ sur `fetch`), jamais dans l'URL ni dans un cookie (plusieurs parties possibles p
   `{ joueur }` (403 `NON_LEADER`, 409 `PARTIE_DEMARREE`) ; un joueur exclu : 403 `EXCLU`. L'état publié porte `code`,
   `nom`, `prive`, `options`, `exclusions` (noms), jamais les visiteurs exclus. Lien d'invitation : page de l'interactif
   + `?nvgroupe=<code>` (sans `nv`).
+- Niveau de difficulté (#571, `x-navinum.difficultes`) : l'état publié porte `difficulte: { id, figee }` (absent si le
+  jeu ne déclare pas de niveaux), au départ le niveau par défaut du placement de l'hôte. L'hôte le règle par
+  `POST /api/session/{id}/reglages` `{ difficulte?, figer? }`, dans le lobby **ou partie démarrée**, tant que `figee` est
+  faux ; figé par `figer: true` ou au lancement de la première épreuve. Erreurs : 400 `DIFFICULTE_INVALIDE` (niveau non
+  proposé, jeu sans niveaux), 409 `DIFFICULTE_FIGEE`, 403 `NON_LEADER`, 409 `PARTIE_TERMINEE`, 409 `PARTIE_DEMARREE`
+  (autre réglage dans le même corps après le départ).
 - « Nouvelle partie » (#540) : le portail ajoute `nvnouvelle=1` à l'adresse de lancement d'une étape en cours ; la
   librairie (`partie.reprendre()`) quitte alors la partie gardée sur l'appareil au lieu d'y revenir, et retire le
   paramètre de l'adresse (`api.multijoueur.nouvellePartieDemandee()` le donne au jeu). Délai d'inactivité :
@@ -314,8 +324,9 @@ et `passer` (#345 : `true`), voir plus bas.
     s'arrête après le délai d'abandon habituel (15 min sans activité).
   - Reprise (`join` avec `reprendre: true`) : l'état rendu porte l'épreuve en cours, son rang et `epreuves`.
 - Gamification (seules ces valeurs comptent pour les récompenses, #477) : avec `scoreSession`, `score`, `total`, `trouvesEquipe`, `erreurs`, `indices`, `mode`, `victoire`,
-  `termine`, `duree`, `joueurs`, `epreuveRang` sont repris de la partie, et les seuils `medailles.*` de la configuration
-  du lancement. Partie sans épreuve : seul `score` est contrôlé (`total` null, `victoire` false). Épreuves enchaînées :
+  `termine`, `duree`, `joueurs`, `epreuveRang`, `difficulte` (#571, null sans niveaux
+  déclarés) sont repris de la partie, et les seuils `medailles.*` de la configuration du lancement. Partie sans
+  épreuve : seuls `score` et `difficulte` sont contrôlés (`total` null, `victoire` false). Épreuves enchaînées :
   valeurs de l'épreuve **en cours ou juste terminée** (`duree` depuis son début) ; le jeu envoie l'événement de fin
   d'épreuve avant de lancer la suivante.
 

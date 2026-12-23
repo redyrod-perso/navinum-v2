@@ -60,7 +60,8 @@
 - **Récompenses sur des valeurs contrôlées seulement** (#477, décision du porteur du 16/12) : XP et médailles sont
   évaluées sur les seules valeurs contrôlées par le serveur (`SessionScoreVerifier::controler()`, `controle`) ; le
   journal garde le payload déclaré, complété par ces valeurs. Événement absent de `scoreSession` : aucune variable
-  (hors `evenement`), donc seules les règles fixes s'appliquent ; événement de `scoreSession` : les champs déclarés
+  (hors `evenement`, et `difficulte` si le jeu déclare des niveaux, voir plus bas), donc seules les règles fixes
+  s'appliquent ; événement de `scoreSession` : les champs déclarés
   non repris de la partie sont absents des règles. Classement (`LogVisiteService::getHighScore`) : seulement les
   scores contrôlés (`log_visite.score_controle`) ; un score déclaré reste dans l'historique du joueur (portail, export).
   Dévoilement, qui calcule ses résultats dans le navigateur, ne rapporte plus rien tant qu'il ne passe pas par une
@@ -87,4 +88,20 @@
   gain est définitif ; sans gain, il est oublié et le résultat final compte. Une nouvelle partie, même dans le même
   groupe, est un nouveau résultat. Tests : `QuizVerifieTest`, `PartieTrouvaillesTest`, `JeuArchivesGamificationTest`,
   `JeuMalleARangerGamificationTest`, `ModeleInteractifTest`, `JeuWorldTripVoyageAPlusieursTest`.
-- À venir : webhooks n8n (#10).
+- **Niveau de difficulté** (#571, jeux qui déclarent `x-navinum.difficultes`, voir `interactifs.md`) : variable
+  `difficulte` des règles, l'`id` du niveau (texte). Ex. : `"si": "termine and difficulte == 'decouverte'"`, ou
+  `"points": "score * (difficulte == 'aventure' ? 20 : 10)"`.
+  - **Événement de `scoreSession`** : niveau de la partie (`session.difficulte.id`) ; null si le jeu ne déclare pas de
+    niveaux, ou si la partie, l'épreuve nommée ou le joueur est introuvable. Un niveau déclaré par le navigateur est
+    ignoré.
+  - **Événement hors `scoreSession`** (ex. `monuments.decouverts`) : valeur **bornée**, seule exception à #477
+    (décision du porteur du 22/12). `payload.difficulte` compte s'il est proposé par le placement du lancement ;
+    absent ou hors liste : niveau par défaut du placement. Si le payload nomme un `groupe` où joue le visiteur crédité,
+    c'est le niveau de cette partie qui l'emporte. Le joueur peut donc choisir ce qu'il déclare parmi les niveaux
+    proposés : pour une récompense qui dépend vraiment du niveau joué, passer par une partie. Jeu sans niveaux : rien ne
+    change (la variable est absente, le journal garde ce que le jeu envoie).
+  - **Journal** (`LogVisite`), export et webhook `partie.terminee` : `difficulte` y a la valeur contrôlée.
+  - **Condition d'une médaille** : quand sa règle dépend du niveau, la `condition` en clair du manifeste le nomme (« Au
+    niveau Découverte, … ») : c'est elle que lisent l'admin (🏆) et le joueur (`api.gamification.medailles()`).
+  - Test : `tests/Functional/GamificationDifficulteTest.php` (quiz fictif à trois niveaux, WorldTrip).
+- Webhooks n8n (#10) : `docs/projet/n8n.md`.

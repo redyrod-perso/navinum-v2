@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Partie\ConfigurationPartie;
 use App\Partie\Bots;
+use App\Partie\Difficultes;
 use App\Partie\Epreuve\Conjoint;
 use App\Partie\Epreuve\Cooperation;
 use App\Partie\Epreuve\Dependances;
@@ -89,6 +90,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * sans aucun contenu.
  * Épreuves enchaînées (#467, `Enchainement`, `x-navinum.partie.enchainement`) : la fin d'une épreuve ne termine pas la
  * partie ; le leader lance la suivante (`POST /api/session/{id}/epreuve`) ou termine la partie (`POST …/terminer`).
+ * Niveau de difficulté (#571, `Difficultes`, `x-navinum.difficultes`) : `session.difficulte = { id, figee }`, réglé par
+ * l'hôte (`reglages`) tant qu'il n'est pas figé, même partie démarrée ; figé à la première épreuve ou par `figer`.
  */
 class SessionController extends AbstractController
 {
@@ -567,6 +570,9 @@ class SessionController extends AbstractController
         // Lieu (#498) : étape et exposition du lancement du joueur, sinon celles de la partie précédente du groupe
         $lieu = $lancement ? $this->configurations->lieu($jeton) : ['etape' => $groupe['etape'] ?? null, 'exposition' => $groupe['exposition'] ?? null];
 
+        // Niveau de difficulté (#571) : celui par défaut du placement ; rien si l'interactif ne déclare pas de niveaux
+        $niveaux = $this->configurations->difficultes($source);
+
         return [
             'id' => $groupe['id'],
             'nom' => $groupe['nom'] ?? $groupe['id'],
@@ -602,7 +608,7 @@ class SessionController extends AbstractController
             'ouverteAnnoncee' => true === ($groupe['ouverteAnnoncee'] ?? false),
             'createdAt' => time(),
             'lastUpdate' => time(),
-        ];
+        ] + (null === $niveaux ? [] : ['difficulte' => ['id' => $niveaux['defaut'], 'figee' => false]]);
     }
 
     /** Réponse d'entrée dans un groupe : identifiant de partie, état, autorisation temps réel. */
@@ -987,6 +993,11 @@ class SessionController extends AbstractController
      * groupe **privé** (celui d'un groupe public est son identifiant) ; `options` = objet libre (≤ OPTIONS_MAX en JSON),
      * publié au groupe (`session.options`), ou null pour l'effacer ; `ouverte` (#498) = partie ouverte aux autres
      * visiteurs (listée sur le portail, rejointe sans code), 409 `PROFIL_CACHE` si l'hôte ne se montre pas. → `{ session }`.
+     *
+     * Niveau de difficulté (#571) : `{ difficulte?, figer? }`, permis aussi une fois la partie démarrée tant que le
+     * niveau n'est pas figé (envoyé seul : les autres réglages restent ceux du lobby). `difficulte` = `id` d'un niveau
+     * proposé par le placement, sinon 400 `DIFFICULTE_INVALIDE` ; déjà figé : 409 `DIFFICULTE_FIGEE`. `figer: true` fige
+     * le niveau (sans effet s'il l'est déjà). Partie finie : 409 `PARTIE_TERMINEE`.
      */
     #[Route('/api/session/{sessionId}/reglages', name: 'api_session_reglages', methods: ['POST'])]
     public function reglages(string $sessionId, Request $request): JsonResponse
@@ -1020,9 +1031,45 @@ class SessionController extends AbstractController
                 }
                 $session = $data['ouverte'] ? PartiesOuvertes::ouvrir($session, time()) : PartiesOuvertes::fermer($session);
             }
+            if (self::regleLaDifficulte($data)) {
+                $session = $this->reglerDifficulte($session, $data);
+                if ($session instanceof JsonResponse) {
+                    return $session;
+                }
+            }
 
             return $this->enregistrer($sessionId, $session, []);
-        }));
+        }, static fn (array $data): bool => self::regleLaDifficulte($data) && [] === array_intersect_key($data, array_flip(['nom', 'options', 'ouverte']))));
+    }
+
+    /** Le corps de `reglages` porte-t-il sur le niveau de difficulté (#571) ? */
+    private static function regleLaDifficulte(array $data): bool
+    {
+        return \array_key_exists('difficulte', $data) || \array_key_exists('figer', $data);
+    }
+
+    /** Niveau de difficulté choisi et/ou figé par l'hôte (#571) : la partie à jour, ou une réponse d'erreur. */
+    private function reglerDifficulte(array $session, array $data): array|JsonResponse
+    {
+        $figer = $data['figer'] ?? false;
+        if (!\is_bool($figer)) {
+            return self::error('« figer » est vrai ou faux.', 'VALIDATION', 400);
+        }
+        if (!isset($session['difficulte'])) {
+            return self::error('Ce jeu ne propose pas de niveaux de difficulté.', 'DIFFICULTE_INVALIDE', 400);
+        }
+        if (\array_key_exists('difficulte', $data)) {
+            if ($session['difficulte']['figee']) {
+                return self::error('Le niveau de difficulté est déjà fixé pour cette partie.', 'DIFFICULTE_FIGEE', 409);
+            }
+            $proposes = $this->configurations->difficultes($session['source'] ?? null)['proposes'] ?? [];
+            if (!\in_array($data['difficulte'], $proposes, true)) {
+                return self::error('Ce niveau de difficulté n\'est pas proposé ici.', 'DIFFICULTE_INVALIDE', 400);
+            }
+            $session['difficulte']['id'] = $data['difficulte'];
+        }
+
+        return $figer ? Difficultes::figer($session) : $session;
     }
 
     /**
@@ -1059,9 +1106,10 @@ class SessionController extends AbstractController
     /**
      * Action réservée à l'hôte (leader) du groupe, dans le lobby.
      *
-     * @param callable(array, array, int): JsonResponse $action Reçoit la partie, le corps et le rang de l'hôte
+     * @param callable(array, array, int): JsonResponse $action         Reçoit la partie, le corps et le rang de l'hôte
+     * @param (callable(array): bool)|null              $aussiEnPartie Ce corps est-il permis aussi dans une partie en cours ?
      */
-    private function parLHote(string $sessionId, Request $request, callable $action): JsonResponse
+    private function parLHote(string $sessionId, Request $request, callable $action, ?callable $aussiEnPartie = null): JsonResponse
     {
         $data = json_decode($request->getContent(), true);
         $data = \is_array($data) ? $data : [];
@@ -1081,7 +1129,12 @@ class SessionController extends AbstractController
             return self::error('Seul l\'hôte du groupe peut faire cette action.', 'NON_LEADER', 403);
         }
         if ('lobby' !== ($session['status'] ?? null)) {
-            return self::error('La partie a déjà commencé.', 'PARTIE_DEMARREE', 409);
+            if (null === $aussiEnPartie || !$aussiEnPartie($data)) {
+                return self::error('La partie a déjà commencé.', 'PARTIE_DEMARREE', 409);
+            }
+            if ($this->isOver($session)) {
+                return self::error('La partie est terminée.', 'PARTIE_TERMINEE', 409);
+            }
         }
 
         return $action($session, $data, $index);
@@ -1775,7 +1828,8 @@ class SessionController extends AbstractController
 
     /**
      * Démarre l'épreuve `$cle` (au lancement de la partie, ou épreuve suivante #467), tirage compris (#345). Rend la
-     * partie à jour, ou une erreur 400 `VALIDATION` (clé inconnue, configuration introuvable, tirage impossible).
+     * partie à jour, ou une erreur 400 `VALIDATION` (clé inconnue, configuration introuvable, tirage impossible). La
+     * première épreuve fige le niveau de difficulté (#571).
      */
     private function lancerEpreuve(array $session, mixed $cle, mixed $variante): array|JsonResponse
     {
@@ -1791,6 +1845,8 @@ class SessionController extends AbstractController
                 return self::error('Tirage impossible : lots invalides ou pas assez d\'éléments dans la configuration.', 'VALIDATION', 400);
             }
         }
+
+        $session = Difficultes::figer($session);
 
         return Enchainement::actif($session)
             ? Enchainement::suivante($session, $cle, $epreuve['regles'], $this->maintenant(), $lots, $variante)

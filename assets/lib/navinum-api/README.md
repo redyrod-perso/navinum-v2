@@ -755,6 +755,10 @@ const medailles = await api.gamification.medailles(); // catalogue de l'interact
 
 - `evenement()` est **jamais bloquant** : en mode autonome (sans `?nv=`), sans joueur identifié ou en cas d'erreur
   réseau, il rend `null` et le jeu continue. Chaque appel prolonge aussi la session du joueur.
+- **Niveaux de difficulté** (0.78.0, #571, jeu qui déclare `x-navinum.difficultes`) : les règles lisent `difficulte`,
+  l'`id` du niveau. Événement de `scoreSession` : niveau de la partie, contrôlé par le serveur, rien à envoyer. Autre
+  événement : `evenement('salle.exploree', { difficulte: 'balade' })`, et `groupe` à plusieurs (le niveau de la partie
+  l'emporte) ; absent ou non proposé par le placement, le niveau par défaut compte.
 - `medailles()` : médailles de l'interactif (définies dans l'admin ou son manifeste), avec `obtenue` pour le joueur
   connecté (null sans joueur) — de quoi afficher « à gagner » et « déjà gagnées ». Null en mode autonome.
 - `demanderMedaille()` lève les refus (`MEDAILLE_NON_ATTRIBUABLE`, `NON_IDENTIFIE`…, voir le module d'erreurs).
@@ -897,7 +901,7 @@ n'apparaît jamais dans la liste publique des groupes.
 const etat = await partie.creer('Léa');                 // privé, nom généré (« Les Castors curieux »)
 // ou : partie.creer('Léa', { nomGroupe: 'Les Archivistes', prive: false, options: { niveau: 2 } })
 afficher(etat.nomGroupe, etat.code, partie.lienInvitation()); // lien = page + ?nvgroupe=K7P2, sans le jeton ?nv=
-await partie.regler({ nomGroupe: 'Les Explorateurs', options: { difficulte: 'difficile' } }); // lobby, hôte seulement
+await partie.regler({ nomGroupe: 'Les Explorateurs', options: { duree: 10 } }); // lobby, hôte seulement
 await partie.exclure('Tom');                            // Tom ne peut plus revenir ; chez lui : etape 'hors', exclu: true
 if (etat.leader) await partie.demarrer();
 
@@ -1699,6 +1703,8 @@ Le serveur peut imposer le code : `{ "error": "…", "code": "PARTIE_EN_COURS" }
 | `JEU_OUVERT_AILLEURS` | le même joueur est déjà dans une partie de ce jeu dans un autre onglet (#506) | non | `RECHARGER` |
 | `GROUPE_COMPLET` | groupe complet | non | `CHOISIR_AUTRE_GROUPE` |
 | `NON_LEADER` | action réservée au leader | non | `AUCUNE` |
+| `DIFFICULTE_INVALIDE` | niveau de difficulté non proposé par le placement, ou jeu sans niveaux (#571) | non | `CORRIGER` |
+| `DIFFICULTE_FIGEE` | niveau de difficulté déjà fixé pour cette partie (#571) | non | `AUCUNE` |
 | `PROFIL_CACHE` | parties ouvertes : le compte ne se montre pas aux autres visiteurs (#498) | non | `AUCUNE` |
 | `SCORE_REFUSE` | score non plausible (hors partie, saut de plus d'un point) | non | `AUCUNE` |
 | `MEDAILLE_NON_ATTRIBUABLE` | médaille absente des `attribuables` de l'interactif | non | `AUCUNE` |

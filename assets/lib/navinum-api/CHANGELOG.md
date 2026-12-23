@@ -7,20 +7,17 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
-## [0.77.2] - 2026-12-22
+## [0.78.0] - 2026-12-23
 
-### Changed
-- **Résultat d'épreuve compté une fois dans toutes les parties** (#577) : ce que la 0.77.1 faisait pour les épreuves
-  enchaînées vaut aussi pour une épreuve unique (même identifiant `resultat`, mêmes gains rendus). Un envoi fait avant
-  la fin de l'épreuve est définitif dès qu'il rapporte. Côté serveur seulement, aucun changement d'appel.
-
-## [0.77.1] - 2026-12-22
-
-### Fixed
-- **Résultat d'épreuve envoyé deux fois** (#563) : dans une partie qui enchaîne ses épreuves, le serveur ne compte
-  qu'une fois le même résultat (même joueur, même partie, même épreuve terminée, même événement de `scoreSession`) et
-  rend au second envoi la réponse du premier, avec le même identifiant `resultat`. `api.gamification.evenement()` rend
-  ces gains à chaque appel, mais ne les cumule (`bilan()`) et ne les annonce (`onGains()`) qu'une fois.
+### Added
+- **Niveau de difficulté d'une partie** (#571) : codes d'erreur `DIFFICULTE_INVALIDE` (niveau non proposé par le
+  placement, ou jeu sans niveaux) et `DIFFICULTE_FIGEE` (niveau déjà fixé pour la partie) au catalogue
+  (`api.erreurs`). Côté serveur, l'état publié de la partie porte `difficulte: { id, figee }` quand le jeu déclare
+  `x-navinum.difficultes`, et `api.sessions.reglages()` accepte `{ difficulte?, figer? }`, aussi après le départ tant
+  que le niveau n'est pas figé. Le module `multijoueur` ne lit pas encore ce niveau (#572).
+- **Récompenses par niveau** (#571) : les règles de gamification lisent `difficulte`. Niveau de la partie pour un
+  événement de `scoreSession` ; sinon `payload.difficulte` de `api.gamification.evenement()`, borné par le serveur aux
+  niveaux proposés par le placement. Aucun changement de code dans la librairie.
 
 ## [0.77.0] - 2026-12-22
 
@@ -34,6 +31,14 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 - `partie.rejoindre(groupe, nom)` et `partie.creer(nom, { prive: false, nomGroupe })` n'appellent plus
   `/api/rfid_groupes` : l'entrée par nom d'un groupe public passe seulement par l'API des parties (comportement
   inchangé pour le jeu).
+
+## [0.76.1] - 2026-12-22
+
+### Fixed
+- **Résultat d'épreuve envoyé deux fois** (#563) : dans une partie qui enchaîne ses épreuves, le serveur ne compte
+  qu'une fois le même résultat (même joueur, même partie, même épreuve terminée, même événement de `scoreSession`) et
+  rend au second envoi la réponse du premier, avec le même identifiant `resultat`. `api.gamification.evenement()` rend
+  ces gains à chaque appel, mais ne les cumule (`bilan()`) et ne les annonce (`onGains()`) qu'une fois.
 
 ## [0.76.0] - 2026-12-22
 

@@ -46,9 +46,13 @@ export class Gamification {
      * (`bilan()`) et annoncés (`onGains()`) une seule fois. Envoyer l'événement une fois l'épreuve finie : le premier
      * envoi qui rapporte est définitif.
      *
+     * Niveaux de difficulté (`x-navinum.difficultes`) : la variable `difficulte` des règles est le niveau de la partie
+     * pour un événement de `scoreSession` ; pour un autre, celui de `payload.difficulte` s'il est proposé par le
+     * placement, sinon le niveau par défaut (avec `payload.groupe`, le niveau de la partie du joueur l'emporte).
+     *
      * @param {string} type - Type d'événement
      * @param {Object} [payload={}] - Données de l'événement (variables des règles : `score`, `total`…, `groupe`,
-     *   `epreuveRang`)
+     *   `epreuveRang`, `difficulte`)
      * @returns {Promise<Gains|null>} Les gains, ou null (mode autonome, joueur non identifié, erreur)
      */
     async evenement(type, payload = {}) {

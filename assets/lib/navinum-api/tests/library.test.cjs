@@ -3309,7 +3309,7 @@ test('multijoueur (#467) : epreuveSuivante() refusée sans appel au serveur (non
     await assert.rejects(alice.terminer(), (err) => NavinumAPI.erreurs.est(err, 'NON_LEADER'));
     assert.equal(appels, 0);
     const inconnu = NavinumAPI.erreurs.decrire(NavinumAPI.erreurs.creer('INCONNU')).titre;
-    for (const code of ['EPREUVE_EN_COURS', 'ENCHAINEMENT_NON_DECLARE']) assert.notEqual(NavinumAPI.erreurs.decrire(NavinumAPI.erreurs.creer(code)).titre, inconnu, `${code} au catalogue`);
+    for (const code of ['EPREUVE_EN_COURS', 'ENCHAINEMENT_NON_DECLARE', 'DIFFICULTE_INVALIDE', 'DIFFICULTE_FIGEE']) assert.notEqual(NavinumAPI.erreurs.decrire(NavinumAPI.erreurs.creer(code)).titre, inconnu, `${code} au catalogue`);
     await alice.quitter();
 });
 
