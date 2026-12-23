@@ -183,6 +183,7 @@ test('#586 : réponse à temps, temps écoulé, réponse arrivée trop tard : m�
     await expect(verdict(a)).toHaveText('Temps écoulé', { timeout: 15_000 });
     await expect(a.page.locator('.etiquette--correct')).toHaveCount(1);
     await expect(a.page.locator('.erreur-bandeau')).toHaveCount(0);
+    expect(await secondes(a), 'barre de temps vide').toBe(0);
     await image('3-arrivee-trop-tard');
     await a.page.unroute('**/verifier*');
 
