@@ -62,6 +62,20 @@ image importés. Les vues ci-dessous ont été **regardées** pour les proportio
   [Grand Théâtre de Bordeaux](https://fr.wikipedia.org/wiki/Grand_Th%C3%A9%C3%A2tre_de_Bordeaux),
   [Porte Cailhau](https://fr.wikipedia.org/wiki/Porte_Cailhau).
 
+Noms des rues de Bordeaux vers 1880 (section `rues` du même fichier, #556 ; faits seulement, aucun texte copié) :
+
+- Bordeaux (guides Joanne), Hachette, numérisé par l'université Bordeaux Montaigne, vers 1888 : https://1886.u-bordeaux-montaigne.fr/files/original/b196d3db9e57e61961ffd3e8e281ea0341808c2f.pdf ;
+- Les noms des rues de Bordeaux, Paul Courteault, numérisé par l'université Bordeaux Montaigne, 1919 : https://1886.u-bordeaux-montaigne.fr/files/original/1c0076db954a1da1a6c24bbe2128188dad3b5f0c.pdf ;
+- Bordeaux, métropole du Sud-Ouest, Ouvrage du 47e congrès de l'Association française pour l'avancement des sciences, 1923 : https://1886.u-bordeaux-montaigne.fr/files/original/ec1f698504dc067acd232d068524764654b3990c.pdf ;
+- Recensement du patrimoine de Bordeaux, tome 1, Bordeaux Métropole, mis en ligne en 2022 : https://identificationpatrimoine.bordeaux-metropole.fr/sites/MET-LIEUXPAT-DRUPAL/files/2022-09/Tome%201.pdf ;
+- Notice de la place du Pont (Stalingrad), Bordeaux Métropole, mis en ligne en 2026 : https://identificationpatrimoine.bordeaux-metropole.fr/sites/MET-LIEUXPAT-DRUPAL/files/2026-05/OA1-BD_506.pdf ;
+- Bordeaux, archéogéographie, Bordeaux Métropole, mis en ligne en 2022 : https://identificationpatrimoine.bordeaux-metropole.fr/sites/MET-LIEUXPAT-DRUPAL/files/2022-09/Bordeaux%20Arch%C3%A9ogeographie-Re%20Centres.pdf ;
+- Noms des anciennes rues et édifices de Bordeaux, Geneawiki, extrait lu dans un moteur de recherche, page non ouverte (décembre 2026, #556) : https://fr.geneawiki.com/index.php/Noms_des_anciennes_rues_et_%C3%A9difices_de_Bordeaux ;
+- Odonymie de Bordeaux pendant la Révolution, Wikipédia, consulté en décembre 2026 (#556) : https://fr.wikipedia.org/wiki/Odonymie_de_Bordeaux_pendant_la_R%C3%A9volution ;
+- Port de la Lune, Wikipédia, consulté en décembre 2026 (#556) : https://fr.wikipedia.org/wiki/Port_de_la_Lune ;
+- Place Camille-Jullian (Bordeaux), Wikipédia, consulté en décembre 2026 (#556) : https://fr.wikipedia.org/wiki/Place_Camille-Jullian_(Bordeaux) ;
+- Pont Saint-Jean (Bordeaux), Wikipédia, consulté en décembre 2026 (#556) : https://fr.wikipedia.org/wiki/Pont_Saint-Jean_(Bordeaux).
+
 **Retouches de 1880** (`outils/ign/1880.json`, appliqué par `outils/ign/retouches.py`, #489) : les écarts à l'IGN
 d'aujourd'hui (rive nord d'avant 1943 et vieux quartier derrière la Bourse redessinés, kiosques, pontons, Mucem et
 tours modernes retirés, noms des rues de 1880, monuments faits à la main : fort Saint-Jean, hôtel de ville, Consigne sanitaire, chantier de la Major et

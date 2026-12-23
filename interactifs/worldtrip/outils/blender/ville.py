@@ -1374,10 +1374,10 @@ POISSONS = ['#9fb3bf', '#7d93a3', '#c9a27a', '#b84a3a', '#c0c8cc', '#d9b25a']
 
 
 def points_du_plan(plan):
-    """(x, z) des emplacements, des lieux du voyage rapide, du départ, de la sortie et des quais du ferry-boat du plan
-    de la scène : rien n'y est posé (on y pose le personnage, un PNJ ou un objet)."""
+    """(x, z) des emplacements, des lieux du voyage rapide, du départ, de la sortie, des quais du ferry-boat et des arrêts
+    de la ligne (#556) du plan de la scène : rien n'y est posé (on y pose le personnage, un PNJ ou un objet)."""
     points = plan['emplacements'] + plan.get('lieux', []) + [plan['depart'], plan['sortie']]
-    for e in plan.get('ferry', {}).get('embarcaderes', []):
+    for e in plan.get('ferry', {}).get('embarcaderes', []) + plan.get('vehicule', {}).get('arrets', []):
         points += [e['passeur'], e['arrivee']]
     return [(p['x'], p['z']) for p in points]
 

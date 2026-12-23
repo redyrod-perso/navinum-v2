@@ -941,6 +941,11 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 .wt-carte__joueur { fill: var(--nv-corail); stroke: var(--nv-sable-50); stroke-width: 2px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .wt-carte__lieu { fill: var(--nv-or); stroke: var(--nv-nuit-900); stroke-width: 2px; vector-effect: non-scaling-stroke; }
 .wt-carte__lieu--ferry { fill: var(--nv-turquoise); }
+.wt-carte__lieu--arret { fill: var(--nv-turquoise); }
+/* Ligne du véhicule (#556) : un trait clair bordé de sombre, lisible sur les rues comme sur l'eau */
+.wt-carte__ligne { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.wt-carte__ligne--bord { stroke: var(--nv-nuit-900); stroke-width: 6px; }
+.wt-carte__ligne--trait { stroke: var(--nv-turquoise); stroke-width: 3px; }
 .wt-carte__lieu--repere { fill: var(--nv-sable-50); }
 .wt-carte__lieu--a-decouvrir { fill: var(--nv-sable-50); stroke-dasharray: 3 2; }
 .wt-carte__nom--a-decouvrir { font-weight: normal; font-style: italic; }

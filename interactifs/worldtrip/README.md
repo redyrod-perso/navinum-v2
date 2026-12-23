@@ -1519,7 +1519,7 @@ dans le HUD (Lou n'accompagne que le voyage seul) et le coût ne valait que pour
 Recette du porteur en prod après le Sprint 17 : on ne situait pas les halles sur la carte, et à plusieurs on ne voyait
 pas où étaient les autres.
 
-- **Lieux nommés**, lus dans le plan de la scène (`lieuxDeLaCarte()`, `src/logique/carte.js`) : `lieux` du voyage
+- **Lieux nommés**, lus dans le plan de la scène (`lieuxDeLaCarte()`, `src/logique/carte.js` ; arrêts d'une ligne depuis #556) : `lieux` du voyage
   rapide (découverts en plein, à découvrir en pointillé et en italique), embarcadères du ferry (`ferry.embarcaderes[].passeur`,
   rond turquoise, nom du bateau) et `reperes` facultatifs (`[{ id, nom, x, z }]`, losange ; Marseille n'en déclare
   pas). Sur la carte agrandie, les noms s'écrivent à 12 px sous leur repère ; un nom qui en chevaucherait un autre est
@@ -1851,3 +1851,29 @@ ordinateur près de la ligne (cochers, voiture) ; la fluidité tient.
 |---|---|---|---|---|---|
 | Ordinateur 1920 × 1080, haute (Bourse, Quinconces, Chartrons, Saint-Michel) | 60 | 10,3 à 11,7 ms | 7,7 à 11,5 ms | 314 à 433 | 297 à 469 k |
 | Téléphone approché 812 × 375, basse (Bourse, Quinconces, Chartrons ; avant l'extinction au loin) | 30 | 3,1 à 5,1 ms | 2,1 à 2,7 ms | 60 à 105 | 58 à 167 k |
+
+## Lot 8, partie 6/8 : Bordeaux, carte, plaques de rue, voyage rapide et quartiers à ouvrir (#556)
+
+Comme Marseille (#492), par les mêmes écrans : tout tient dans le plan de la scène, `plaques.json` et `1880.json`.
+
+- **Carte** : `python3 outils/ign/carte.py bordeaux` dessine `images/bordeaux-carte.webp` (0,48 Mo, 1,25 px par mètre : la
+  scène est quatre fois plus étendue que Marseille ; `carte.echelle` de `villes.py`). En plus des rues, du fleuve et des
+  bâtiments : sols sans pavés, pont de pierre, passerelle et voies ferrées ; plus sombre hors du contour, où l'on ne va pas.
+  Celle de Marseille garde les mêmes octets.
+- **Ligne du véhicule** sur la mini-carte et la carte agrandie : trait et arrêts nommés (`traitDeLigne()`, type `arret` de
+  `lieuxDeLaCarte()`), lus dans `vehicule` du plan et limités aux arrêts du niveau (`?niveau=decouverte` : deux). Un ferry n'a
+  pas de trait. Un lieu d'un quartier fermé garde son repère mais pas son nom, qui se mêlait à celui du quartier (vaut aussi
+  pour Marseille).
+- **Voyage rapide** : 13 lieux, au moins un par quartier, tous libres sur les vrais terrains ; trois repères seulement nommés
+  (Saint-Pierre, Saint-Louis, passerelle).
+- **Quartiers** (`ouvreApres`) : les Chartrons après une mission ; Saint-Michel et le pont, La Bastide (décision du porteur,
+  21/12) et Saint-André (proposition) après deux. Sans mission dans la destination, tout est ouvert (#557 les apporte).
+- **Noms de 1880** : section `rues` de `outils/ign/bordeaux/1880.json`. Chaque rue renommée depuis a sa source et sa raison
+  (cours Victor-Hugo : cours des Fossés ; quai Richelieu : quai de Bourgogne…). Sans source, le nom d'aujourd'hui est gardé,
+  sans `sources` ; s'il est sans doute postérieur à 1880, sa `raison` le dit. `absentes` : voies ouvertes depuis, sans
+  plaque. **Tout reste à valider** (`provisoire`).
+- **Plaques** : 418 carrefours. Pas de plaque hors du contour ni dans l'eau ; un poteau qui tomberait sur les rails est posé
+  à côté, et le mobilier laisse libres les arrêts du tramway.
+- **Tests** : `tests/bordeaux.test.js` (carte, lieux sur les vrais terrains, ouverture des quartiers, tramway et voyage rapide
+  refusés vers un quartier fermé, ligne par niveau, sources des rues, plaques à jour) et `tests/carte.test.js` (plan à contour,
+  pont, poteaux hors des rails). Manifeste **0.46.0**. Socle et librairie : rien.

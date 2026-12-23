@@ -11,8 +11,10 @@
  *   joueur passe à moins de RAYON_DECOUVERTE m (gardé dans le carnet, src/logique/carnet.js) ;
  * - `plaques` (src/scenes/<id>/plaques.json) : [{ x, z, noms }] : plaques de rue aux carrefours.
  */
+import { pointDuTrace } from './ligne.js';
 import { distance } from './proximite.js';
 import { quartierDe } from './quartiers.js';
+import { dansPolygone } from './terrain.js';
 
 /** Distance (m) à laquelle un lieu est découvert. */
 export const RAYON_DECOUVERTE = 30;
@@ -160,22 +162,37 @@ const estTexte = (t) => typeof t === 'string' && t.trim() !== '';
  * [{ id, nom, x, z, type }], où `type` vaut
  * - 'lieu' : un lieu du voyage rapide (`lieux`, lireLieux()) ;
  * - 'ferry' : un embarcadère du ferry (`ferry.embarcaderes[].passeur`), nommé du nom du bateau (`ferry.nom`) ;
+ * - 'arret' : un arrêt de la ligne (`ligne` : lireLigne() de ligne.js, déjà réduite aux arrêts du niveau, #556) ;
  * - 'repere' : un repère seulement nommé sur la carte (`reperes` : [{ id, nom, x, z }], facultatif : marché, église…
  *   où le voyage rapide ne mène pas).
  * Un repère sans identifiant, sans nom ou sans position est ignoré, comme un identifiant déjà pris.
  */
-export function lieuxDeLaCarte(plan) {
+export function lieuxDeLaCarte(plan, ligne = null) {
     const tous = lireLieux(plan).map((l) => ({ id: l.id, nom: l.nom, x: l.x, z: l.z, type: 'lieu' }));
     const ferry = plan.ferry;
     const nomFerry = estTexte(ferry?.nom) ? ferry.nom : 'Ferry-boat';
     for (const e of Array.isArray(ferry?.embarcaderes) ? ferry.embarcaderes : []) {
         if (estTexte(e?.id) && estPoint(e.passeur)) tous.push({ id: `ferry:${e.id}`, nom: nomFerry, x: e.passeur.x, z: e.passeur.z, type: 'ferry' });
     }
+    for (const a of ligne?.trace ? ligne.embarcaderes : []) {
+        tous.push({ id: `arret:${a.id}`, nom: a.nom, x: a.bateau.x, z: a.bateau.z, type: 'arret' });
+    }
     for (const r of Array.isArray(plan.reperes) ? plan.reperes : []) {
         if (estTexte(r?.id) && estTexte(r.nom) && estPoint(r)) tous.push({ id: r.id, nom: r.nom, x: r.x, z: r.z, type: 'repere' });
     }
     const vus = new Set();
     return tous.filter((l) => !vus.has(l.id) && vus.add(l.id));
+}
+
+/**
+ * Trait de la ligne sur la carte (#556) : [{ x, z }, …] du premier au dernier arrêt desservi, le long du tracé (`ligne` :
+ * lireLigne()) ; vide sans ligne (petite scène, ou ferry : il n'a pas de tracé).
+ */
+export function traitDeLigne(ligne) {
+    if (!ligne?.trace) return [];
+    const { trace, embarcaderes } = ligne;
+    const [de, a] = [embarcaderes[0].s, embarcaderes.at(-1).s];
+    return [pointDuTrace(trace, de), ...trace.points.filter((_, i) => trace.cumuls[i] > de && trace.cumuls[i] < a), pointDuTrace(trace, a)];
 }
 
 /**
@@ -206,6 +223,9 @@ export function nomsLisibles(lieux, k, taille = TAILLE_NOM_LIEU) {
     }
     return ids;
 }
+
+/** Lieux dont le nom peut s'écrire (#556) : pas ceux d'un quartier fermé, où s'écrit déjà le nom du quartier. */
+export const lieuxANommer = (lieux, fermes) => lieux.filter((l) => !fermes.some((f) => dansPolygone(l.x, l.z, f.polygone)));
 
 /**
  * Pastille d'un coéquipier { x, z } dans le cadre `c` : sa position, ou, s'il est hors du cadre (mini-carte), ramenée

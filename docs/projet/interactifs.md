@@ -1602,6 +1602,11 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   Saint-Michel ; les deux premiers seulement en Découverte (`?niveau=decouverte` en attendant #574). Tests :
   `tests/ligne.test.js`, `tests/bordeaux.test.js`, partie à deux de `tests/parties`. Ferry de Marseille : inchangé.
   Manifeste 0.45.0. **Socle : rien.**
+- **Lot 8, partie 6/8 (#556) : carte, plaques, voyage rapide et quartiers à ouvrir de Bordeaux** : `outils/ign/carte.py
+  <ville>` dessine la carte de toute grande scène (échelle par ville, contour, ponts, voies ferrées) ; la ligne d'un
+  `vehicule` et ses arrêts se voient sur la mini-carte et la carte agrandie, selon le niveau. Bordeaux : 13 lieux, les
+  Chartrons après une mission, Saint-Michel, La Bastide et Saint-André après deux ; noms de rues de 1880 avec leur source
+  (`rues` de `outils/ign/bordeaux/1880.json`), à valider. Manifeste 0.46.0. **Socle : rien.**
 
 ### Poids et premier écran sur téléphone (#450)
 

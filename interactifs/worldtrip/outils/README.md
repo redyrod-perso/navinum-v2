@@ -108,7 +108,7 @@ zone, son origine, son eau, ses façades et ses bateaux sont dans `ign/villes.py
 | Fichier versionné de `ign/bordeaux/` | Rôle |
 |---|---|
 | `quartiers.json` | écrit à la main : `contour` (ce qui est construit et où l'on marche), polygone et plan d'`eau` de chaque quartier |
-| `1880.json` | écrit à la main : retouches et `ponts` (format : `ign/retouches.py`) ; depuis #552, rives, cales, sols, arbres, rails et passerelle |
+| `1880.json` | écrit à la main : retouches et `ponts` (format : `ign/retouches.py`) ; depuis #552, rives, cales, sols, arbres, rails et passerelle ; `rues` (#556) : noms de 1880, chacun avec les `sources` où il se lit, et voies `absentes` |
 | `extrait.json` | extrait IGN (1,3 Mo) : bâtiments du contour et de 60 m autour, au décimètre, avec leur `annee` de construction quand les fichiers fonciers la donnent (utile pour ôter ce qui est postérieur à 1880) ; la Garonne en un seul polygone ; relief |
 | `voies.json` | rues nommées d'aujourd'hui (BD TOPO) dans le contour |
 | `marche.json`, `bateaux.json` | obstacles du mobilier des quais et bateaux posés (`amarres` : navires à quai, #552), écrits par `bordeaux.py` |
@@ -117,6 +117,7 @@ zone, son origine, son eau, ses façades et ses bateaux sont dans `ign/villes.py
 python3 outils/ign/extraire.py bordeaux            # rarement : 3 à 4 min, réseau (le relief accepte 5 requêtes par seconde)
 blender -b -P outils/blender/bordeaux.py -- --detaille & blender -b -P outils/blender/bordeaux.py -- --allege & wait   # 1 min
 python3 outils/ign/terrain.py bordeaux
+python3 outils/ign/carte.py bordeaux               # 2 s : mini-carte et plaques.json ; AVANT Blender si les rues ou les rails changent (poteaux)
 python3 outils/ign/retouches.py bordeaux --plan /tmp/plans-bordeaux   # bilan, plans avant / après
 node outils/mesure/parcours.mjs --scene bordeaux --angle gl --sortie /tmp/mesures/bordeaux
 ```

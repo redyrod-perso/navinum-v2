@@ -28,6 +28,11 @@ etalab.gouv.fr
 remonterletemps.ign.fr
 gallica.bnf.fr
 
+# Noms des rues de Bordeaux vers 1880 (WorldTrip #556) : université Bordeaux Montaigne, Bordeaux Métropole, Geneawiki
+1886.u-bordeaux-montaigne.fr
+identificationpatrimoine.bordeaux-metropole.fr
+fr.geneawiki.com
+
 # Code, images Docker
 github.com
 docker.n8n.io

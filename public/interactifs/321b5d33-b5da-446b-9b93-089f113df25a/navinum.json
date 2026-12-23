@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.45.0",
+  "version": "0.46.0",
   "editeur": "Navinum",
   "description": "Voyage éducatif en 3D : le joueur visite une à trois destinations (Marseille vers 1880 par défaut, un marché méditerranéen, un village côtier…), parle aux habitants, ramasse des objets, remplit son carnet de voyage (objets, missions, pages des monuments découverts) et accomplit les missions que lui confient les personnages (quiz, dialogues, objets à rapporter, jugés par le serveur), au clavier et à la souris ou au doigt. Destinations, personnages, objets et missions se règlent dans l'admin.",
   "source_type": "html5",
@@ -114,6 +114,11 @@
         ]
       },
       "ressources": {
+        "images/bordeaux-carte.webp": {
+          "fichier": "bordeaux-carte-e17b5f41.webp",
+          "taille": 480006,
+          "sha256": "e17b5f41f878c62565b69c802594597bc9eb189d9ebc0429581b91fdb26e2141"
+        },
         "images/marseille-carte.webp": {
           "fichier": "marseille-carte-216ee97a.webp",
           "taille": 657782,
@@ -130,9 +135,9 @@
           "sha256": "9c38505e9ed0e97a42eaf73d4445d575aa7b8d25a7eb47da55070b5ed33dd4cc"
         },
         "modeles/bordeaux-q1.glb": {
-          "fichier": "bordeaux-q1-71c5ccb8.glb",
-          "taille": 9315100,
-          "sha256": "71c5ccb868fe4eb0b548141c82e44cfa3d8111a2839029f3d9115417433d0e03"
+          "fichier": "bordeaux-q1-989022c6.glb",
+          "taille": 9367364,
+          "sha256": "989022c6b80114e1527c3b6ac9ab01908e62777bb63cbdf6fe3cd91a083dbe31"
         },
         "modeles/bordeaux-q2-allege.glb": {
           "fichier": "bordeaux-q2-allege-0144df9a.glb",
@@ -140,9 +145,9 @@
           "sha256": "0144df9a358b1b4d4b47dd67848fff44c33bb631721d8b198b6b5ef86bc8dc0b"
         },
         "modeles/bordeaux-q2.glb": {
-          "fichier": "bordeaux-q2-5250ce5e.glb",
-          "taille": 3623592,
-          "sha256": "5250ce5e6b6d479576ac9bb42cc67570f391cd70fa24ddb9faf9a984f1c01c5f"
+          "fichier": "bordeaux-q2-271af23b.glb",
+          "taille": 3643924,
+          "sha256": "271af23bbe9eff87e46dc0307b82041cc4a981c4003cb96798503df3f8e8afd4"
         },
         "modeles/bordeaux-q3-allege.glb": {
           "fichier": "bordeaux-q3-allege-59b93f0c.glb",
@@ -150,9 +155,9 @@
           "sha256": "59b93f0c17e47e2544129b04f6226e4e9f734a1434b94051c91a23f54091c072"
         },
         "modeles/bordeaux-q3.glb": {
-          "fichier": "bordeaux-q3-0e23d3f4.glb",
-          "taille": 10537092,
-          "sha256": "0e23d3f43e43ca3ecc21d92f57de11a8a95b937a7a0c1fc5989f37cfbd4e3e36"
+          "fichier": "bordeaux-q3-8e828fc6.glb",
+          "taille": 10596904,
+          "sha256": "8e828fc681a5b65af76f72ff4b48f36b5420d6c76257d91de4ce8b76a1ba1b89"
         },
         "modeles/bordeaux-q4-allege.glb": {
           "fichier": "bordeaux-q4-allege-2105b6db.glb",
@@ -160,9 +165,9 @@
           "sha256": "2105b6db8898a0b755e070da9993319a7bad5ac3dfa2410a9ce421b04be05e64"
         },
         "modeles/bordeaux-q4.glb": {
-          "fichier": "bordeaux-q4-b47c4018.glb",
-          "taille": 4764216,
-          "sha256": "b47c40184d9e073a86926c840455b18861477a28b7ef9d3fa4e8a057cc71f790"
+          "fichier": "bordeaux-q4-9c935ce4.glb",
+          "taille": 4782568,
+          "sha256": "9c935ce4c5d9b9c502c102e4895d8b5fca31fc16b1a1355e6ee03927c80c7ff0"
         },
         "modeles/bordeaux-q5-allege.glb": {
           "fichier": "bordeaux-q5-allege-5bb5d59a.glb",
@@ -170,9 +175,9 @@
           "sha256": "5bb5d59a472b379b5ab3e2956bb36497841913ae79bab47174f313e5fb34538b"
         },
         "modeles/bordeaux-q5.glb": {
-          "fichier": "bordeaux-q5-c298890e.glb",
-          "taille": 2499676,
-          "sha256": "c298890e0abb23773c88566126ed2a2dbbdd41a439294d275026e20eb6494f06"
+          "fichier": "bordeaux-q5-a8e01e84.glb",
+          "taille": 2517008,
+          "sha256": "a8e01e84068dec589fa7a31c55a65e6e64065c0c98f2fd99c2658f3d2ef8ac5c"
         },
         "modeles/compagnon.glb": {
           "fichier": "compagnon-d31c1381.glb",
@@ -230,29 +235,29 @@
           "sha256": "309d2058c333eae76bf601f67ecf109633730d47889d3765025b7e39ecb96582"
         },
         "terrains/bordeaux-q1.bin": {
-          "fichier": "bordeaux-q1-f0d4e917.bin",
-          "taille": 97122,
-          "sha256": "f0d4e9174a93dd482ac5443c44d4cb3be8c3c23100ed1b3cf4bbed26e3b352fa"
+          "fichier": "bordeaux-q1-085b054d.bin",
+          "taille": 107269,
+          "sha256": "085b054de8bdc3ddede72af191a807aafe3ef38b209c1256b647a3ac7e33a2c2"
         },
         "terrains/bordeaux-q2.bin": {
-          "fichier": "bordeaux-q2-881cc3de.bin",
-          "taille": 49734,
-          "sha256": "881cc3de4c64e1dbd3b9e97919902a2e7a1917d81e203f55307a282c1985c574"
+          "fichier": "bordeaux-q2-29fed538.bin",
+          "taille": 52873,
+          "sha256": "29fed538b82a2d267fd5fab9444be0d51e435a80c4e08f1dfdd5f9570b0098d5"
         },
         "terrains/bordeaux-q3.bin": {
-          "fichier": "bordeaux-q3-cd4e9837.bin",
-          "taille": 121423,
-          "sha256": "cd4e98373a1aadc41604b8f70e47d667c27bd0c0956ede4f4f23f5db0fc90f7c"
+          "fichier": "bordeaux-q3-839132e5.bin",
+          "taille": 133322,
+          "sha256": "839132e5dc13bbb8db0b0b1fe7d8f290fab4b9ea7528b3fedb474d4a050beb16"
         },
         "terrains/bordeaux-q4.bin": {
-          "fichier": "bordeaux-q4-de0770f2.bin",
-          "taille": 87956,
-          "sha256": "de0770f26e13848db70f7491e5e58542c2e96f8942073c93184d64bfa8e34e38"
+          "fichier": "bordeaux-q4-2dd09031.bin",
+          "taille": 90730,
+          "sha256": "2dd090319e78e5b91eb0bcbbd3b296cd2dc1511a32673ce7abeaa2d1a559d8d2"
         },
         "terrains/bordeaux-q5.bin": {
-          "fichier": "bordeaux-q5-2934711b.bin",
-          "taille": 28860,
-          "sha256": "2934711b3dfd95903fb3aaed56cc9aeee158840d492d078e11996aae214e2153"
+          "fichier": "bordeaux-q5-320bb990.bin",
+          "taille": 31415,
+          "sha256": "320bb99028d0a23f52ed3ddff6df7ac7999b322e56083fef95f9365d773932dc"
         },
         "terrains/marseille-q1.bin": {
           "fichier": "marseille-q1-f0113038.bin",

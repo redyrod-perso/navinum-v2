@@ -1,10 +1,11 @@
 """
 Villes des grandes scènes de WorldTrip (#487, #551) : seule description de ce qui change d'une ville à l'autre pour la
-chaîne de construction (extraire.py, terrain.py, retouches.py, outils/blender/ville.py). Les scripts eux-mêmes ne
+chaîne de construction (extraire.py, terrain.py, retouches.py, carte.py, outils/blender/ville.py). Les scripts eux-mêmes ne
 connaissent aucune ville ; le jeu non plus (il ne lit que src/scenes/<ville>/plan.json et ses ressources).
 
     python3 outils/ign/extraire.py bordeaux [--voies]
     python3 outils/ign/terrain.py bordeaux
+    python3 outils/ign/carte.py bordeaux
     blender -b -P outils/blender/bordeaux.py [-- --detaille | --allege]
 
 Sans nom de ville : Marseille, la première. Pour ajouter une ville : une entrée ici, un dossier outils/ign/<ville>/
@@ -22,7 +23,9 @@ Clés d'une ville :
 - `couleur_eau` : couleur (linéaire) de l'eau des modèles (#552), absente : celle de la mer ;
 - `bateaux` : `pas` (m entre deux places de barque le long des quais), `voiliers` (nombre de grands voiliers), `cap`
   ([min, max], ou absent : le long de la rive la plus proche), `ecart` (m entre deux voiliers), `zone` (polygone où ils
-  mouillent ; absent : toute l'eau).
+  mouillent ; absent : toute l'eau) ;
+- `carte` : { echelle } : pixels par mètre du plan de la mini-carte (carte.py, #556) ; absent : ECHELLE de carte.py ;
+- `halles` : vrai si carte.py ajoute les halles de halles.py, dessinées par le lanceur de la ville.
 """
 import os
 import sys
@@ -40,6 +43,7 @@ VILLES = {
         'eau': 'portuaire',
         'facades': ['#f3e6cc', '#ecd3a6', '#e2bb92', '#f4ede0', '#ebcdb8', '#dfc8a4', '#f0dcc0', '#e8c49c'],
         'bateaux': {'pas': 2.6, 'voiliers': 9, 'cap': [1.3, 1.8]},
+        'halles': True,
     },
     'bordeaux': {
         'dossier': os.path.join(ICI, 'bordeaux'),
@@ -58,6 +62,8 @@ VILLES = {
                     'zone': [[190, -1290], [700, -1290], [560, -1130], [420, -950], [310, -780], [270, -620], [265, -430], [290, -270],
                              [400, -80], [540, 100], [560, 180], [230, 180], [150, -30], [60, -250], [10, -450], [0, -600],
                              [20, -800], [90, -1000]]},
+        # 2,1 × 2,6 km : 2 px/m feraient 21 Mpx à garder en mémoire sur un téléphone
+        'carte': {'echelle': 1.25},
     },
 }
 
