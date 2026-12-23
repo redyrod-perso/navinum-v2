@@ -42,6 +42,24 @@ export const anecdoteRevelee = (verdict) => {
 export const tempsRestant = (tempsParQuestion, ecoule) =>
     Math.min(tempsParQuestion, Math.max(0, Math.ceil(tempsParQuestion - Math.max(0, Number(ecoule) || 0) / 1000)));
 
+/**
+ * Secondes par question (#586) : celles que le serveur a fixées au démarrage de la partie (`etat.epreuve.limite`, la même
+ * règle pour le jeu et le serveur) ; à défaut (manifeste pas encore à jour dans Navinum), la configuration.
+ */
+export const dureeQuestion = (epreuve, config) => epreuve?.limite ?? config?.tempsParQuestion ?? 0;
+
+/** Secondes à afficher avant l'heure `fin` (ms), jamais négatives. */
+export const secondesAvant = (fin, maintenant) => Math.max(0, Math.ceil((fin - maintenant) / 1000));
+
+/**
+ * Que faire quand l'envoi d'une réponse échoue (#586), selon le code d'erreur : `temps-ecoule` (arrivée trop tard, même
+ * résultat que sans réponse), `renvoyer` (réseau coupé : la question n'est pas perdue), `fin` (partie finie) ou `erreur`.
+ */
+export const suiteEchec = (code) => ({ TEMPS_ECOULE: 'temps-ecoule', RESEAU: 'renvoyer', PARTIE_TERMINEE: 'fin' })[code] ?? 'erreur';
+
+/** Délai avant de renvoyer une réponse que le réseau a perdue (ms). */
+export const DELAI_RENVOI = 1000;
+
 /** Part du temps restant (0 à 1), pour le minuteur circulaire. */
 export function partRestante(restant, total) {
     if (!total || total <= 0) return 0;

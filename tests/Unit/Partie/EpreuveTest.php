@@ -49,10 +49,10 @@ final class EpreuveTest extends TestCase
     public function testResoudreLitLesReglesDeLaDeclaration(): void
     {
         $zones = Regles::resoudre(self::ZONES, ['mode' => 'cooperatif', 'duree' => 60, 'zones' => [['x' => 0, 'y' => 0, 'r' => 5], ['x' => 50, 'y' => 0, 'r' => 5]]], '/zones');
-        $this->assertSame(['partage' => true, 'essais' => null, 'nombre' => 2, 'mode' => 'cooperatif', 'duree' => 60, 'requiert' => [], 'conjoint' => null, 'indices' => null, 'tirage' => null, 'passer' => false], $zones['regles']);
+        $this->assertSame(['partage' => true, 'essais' => null, 'nombre' => 2, 'mode' => 'cooperatif', 'duree' => 60, 'requiert' => [], 'conjoint' => null, 'indices' => null, 'tirage' => null, 'passer' => false, 'limite' => null], $zones['regles']);
 
         $suite = Regles::resoudre(self::SUITE, ['nb' => 2, 'suite' => [['texte' => 'a', 'bonne' => 1], ['texte' => 'b', 'bonne' => 0], ['texte' => 'c', 'bonne' => 2]]], '/suite');
-        $this->assertSame(['partage' => false, 'essais' => 1, 'nombre' => 2, 'mode' => 'course', 'duree' => 0, 'requiert' => [], 'conjoint' => null, 'indices' => null, 'tirage' => null, 'passer' => false], $suite['regles']);
+        $this->assertSame(['partage' => false, 'essais' => 1, 'nombre' => 2, 'mode' => 'course', 'duree' => 0, 'requiert' => [], 'conjoint' => null, 'indices' => null, 'tirage' => null, 'passer' => false, 'limite' => null], $suite['regles']);
         $this->assertSame([1, 0], array_column($suite['elements'], 'valeur'), 'les `nombre` premiers éléments');
 
         $this->assertNull(Regles::resoudre(self::SUITE, ['suite' => []], '/suite'), 'rien à trouver');

@@ -11,6 +11,7 @@ use App\Partie\Epreuve\Dependances;
 use App\Partie\Epreuve\Deroulement;
 use App\Partie\Epreuve\Enchainement;
 use App\Partie\Epreuve\Indices;
+use App\Partie\Epreuve\Limite;
 use App\Partie\Epreuve\Regles;
 use App\Partie\Epreuve\Tirage;
 use App\Partie\Epreuve\Verdict;
@@ -258,11 +259,12 @@ class SessionController extends AbstractController
         $dependances = isset($session['epreuve']['requiert']);
         // Suivi de l'abandon (#532), épreuves figées (#481), réponses aux résultats reçus (#563, #587) : internes au serveur
         unset($session['personneDepuis'], $session['epreuvesRecentes'], $session['epreuve']['recus'], $session['recus']);
+        unset($session['epreuve']['tolerance']); // #586 : le jeu ne connaît que la durée (`epreuve.limite`)
         if (isset($session['bots'])) {
             $session['bots'] = Bots::publics($session); // #332 : jamais le visiteur qui pilote le bot
         }
         foreach ($session['players'] ?? [] as $i => $player) {
-            unset($session['players'][$i]['visiteur'], $session['players'][$i]['debuts']); // débuts (#566) : rendus au seul joueur
+            unset($session['players'][$i]['visiteur'], $session['players'][$i]['debuts'], $session['players'][$i]['horsDelai']); // débuts (#566) : rendus au seul joueur
             if (Retour::parti($player)) {
                 $session['players'][$i]['parti'] = true; // parti en gardant sa place (#276) : il peut revenir
             }
@@ -1974,6 +1976,11 @@ class SessionController extends AbstractController
      * le nombre de joueurs requis n'est pas atteint dans la fenêtre : `juste: true`, `revele: null`, `attente: { index,
      * joueur, prets, requis, joueurs, compte, expire }`, publiée au groupe (`epreuve.attente`) ; la dernière activation trouve
      * l'élément (réponse habituelle, avec `attente`).
+     *
+     * Temps limité par élément (#586, `x-navinum.epreuve.limite`, voir `Limite`) : `element` est obligatoire. Réponse
+     * arrivée après le temps et la tolérance : 409 `TEMPS_ECOULE` `{ error, code, index, revele, session }`, l'élément
+     * est réglé sans point, comme avec `reponse: null` (temps écoulé dit par le jeu, jamais refusé). Élément que le
+     * joueur n'a pas commencé (`/commencer`) : 409 `ELEMENT_NON_COMMENCE`, rien ne change.
      */
     #[Route('/api/session/{sessionId}/verifier', name: 'api_session_verifier', methods: ['POST'])]
     public function verifier(string $sessionId, Request $request): JsonResponse
@@ -1988,6 +1995,12 @@ class SessionController extends AbstractController
             $verrouilles = Dependances::verrouilles($session, $joueur);
             if (null !== $cible && \in_array($cible, $verrouilles, true)) {
                 return self::error('Cet élément est encore verrouillé : réglez d\'abord ceux qu\'il requiert.', 'VERROUILLE', 409);
+            }
+            if (Limite::active($session)) {
+                $refus = $this->dansLeTemps($sessionId, $session, $joueur, $cible, $elements, $data['reponse'] ?? null);
+                if (null !== $refus) {
+                    return $refus;
+                }
             }
             $trouve = Verdict::chercher($elements, $data['reponse'] ?? null, $cible, [...$verrouilles, ...self::nonTires($session, $elements)]);
             $attente = null;
@@ -2023,6 +2036,44 @@ class SessionController extends AbstractController
                 'debloques' => array_values(array_diff($verrouilles, Dependances::verrouilles($r['session'], $joueur))),
             ] + (null !== $attente ? ['attente' => $attente] : []));
         }));
+    }
+
+    /**
+     * Épreuve au temps limité par élément (#586) : null si la réponse peut être vérifiée ; sinon la réponse à rendre
+     * (élément réglé sans réponse, ou erreur). Un élément déjà réglé suit le chemin habituel (`deja`).
+     */
+    private function dansLeTemps(string $sessionId, array $session, int $joueur, ?int $cible, array $elements, mixed $reponse): ?JsonResponse
+    {
+        if (null === $cible) {
+            return self::error('Le temps de chaque élément est limité : la réponse doit viser un élément.', 'VALIDATION', 400);
+        }
+        $regle = Verdict::resolu($session, $joueur, $cible);
+        $revele = (object) Verification::revele($elements[$cible]['schema'], $elements[$cible]['element']);
+        $refus = ['error' => 'Temps écoulé : cette réponse n\'est pas prise en compte.', 'code' => 'TEMPS_ECOULE', 'index' => $cible, 'revele' => $revele];
+        if ($regle) {
+            // Même réponse envoyée deux fois (réseau) : même erreur, sans rien recompter
+            return null !== $reponse && Limite::horsDelai($session, $joueur, $cible)
+                ? new JsonResponse($refus + ['session' => self::publique($session)], 409)
+                : null;
+        }
+        $maintenant = $this->maintenant();
+        if (null === $reponse) {
+            $verrouilles = Dependances::verrouilles($session, $joueur);
+            $session = Limite::regler($session, $joueur, $cible, false, $maintenant);
+
+            return $this->enregistrer($sessionId, $session, [
+                'juste' => false, 'deja' => false, 'index' => null, 'revele' => $revele,
+                'debloques' => array_values(array_diff($verrouilles, Dependances::verrouilles($session, $joueur))),
+            ]);
+        }
+        if (!Limite::commence($session, $joueur, $cible)) {
+            return self::error('Cet élément n\'a pas encore commencé pour ce joueur.', 'ELEMENT_NON_COMMENCE', 409);
+        }
+        if (!Limite::depassee($session, $joueur, $cible, $maintenant)) {
+            return null;
+        }
+
+        return $this->enregistrer($sessionId, Limite::regler($session, $joueur, $cible, true, $maintenant), $refus)->setStatusCode(409);
     }
 
     /**

@@ -5,7 +5,7 @@ import {
     cartelDe, entierBorne, epreuveDuTheme, libelleTheme, normaliserConfig, questionsDuTheme, surtitreCartel, themesProposes,
 } from '../src/logique/config.js';
 import {
-    DELAI_ANECDOTE, DELAI_SUIVANTE, aDesGains, anecdoteRevelee, annonceQuestion, annonceVerdict, apresVerdict, bonneReponseRevelee,
+    DELAI_ANECDOTE, DELAI_SUIVANTE, aDesGains, anecdoteRevelee, annonceQuestion, annonceVerdict, apresVerdict, bonneReponseRevelee, dureeQuestion, secondesAvant, suiteEchec,
     classement, compteurArcade, delaiSuivante, estLeader, etatReponse, initiale, joueursAffiches, lettreReponse, minuteurActif, minuteurUrgent,
     ordinal, partRestante, progression, questionDeReprise, rangDe, unitePoints, reponseDeLaTouche, tempsDeReponse, tempsRestant, texteMinuteur, verdictAffiche, xpGagnes,
 } from '../src/logique/partie.js';
@@ -193,4 +193,18 @@ test('question reprise après un rechargement (#566) : temps restant, jamais plu
     assert.equal(tempsRestant(20, -500), 20);
     assert.equal(tempsRestant(20, undefined), 20);
     assert.equal(tempsRestant(0, 5_000), 0); // sans limite de temps
+});
+
+test('temps par question (#586) : celui du serveur, lu sur l’horloge', () => {
+    assert.equal(dureeQuestion({ limite: 15 }, { tempsParQuestion: 20 }), 15, 'le serveur fait foi');
+    assert.equal(dureeQuestion({ limite: null }, { tempsParQuestion: 20 }), 20);
+    assert.equal(dureeQuestion(null, null), 0, 'pas de limite');
+    assert.deepEqual([20_000, 19_001, 19_000, 1, 0, -5_000].map((ms) => secondesAvant(100_000 + ms, 100_000)), [20, 20, 19, 1, 0, 0]);
+});
+
+test('envoi d’une réponse qui échoue (#586) : trop tard = temps écoulé, réseau coupé = renvoi', () => {
+    assert.deepEqual(['TEMPS_ECOULE', 'RESEAU', 'PARTIE_TERMINEE', 'SERVEUR', 'CONFLIT'].map(suiteEchec), ['temps-ecoule', 'renvoyer', 'fin', 'erreur', 'erreur']);
+    // Réponse arrivée trop tard : le quiz efface le choix, l'écran et l'annonce sont ceux du temps écoulé
+    assert.deepEqual(verdictAffiche({ choisie: null, juste: false }), { classe: 'faux', titre: 'Temps écoulé' });
+    assert.match(annonceVerdict({ choisie: null, juste: false, bonne: 1, reponses: ['a', 'b'] }), /^Temps écoulé\. La bonne réponse était : b\.$/);
 });

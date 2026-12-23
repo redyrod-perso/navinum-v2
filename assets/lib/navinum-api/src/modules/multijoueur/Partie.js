@@ -59,6 +59,8 @@ import { nomDuVerrou, prendreOnglet } from './Onglet.js';
  * @property {boolean} partage - Un élément trouvé l'est pour tout le groupe ; sinon chaque joueur joue chaque élément
  * @property {number|null} essais - Réponses permises par joueur et par élément visé (null : illimité)
  * @property {number|null} echeance - Fin du chrono, heure absolue du serveur (ms) : `api.horloge.restant(epreuve.echeance)`
+ * @property {number|null} limite - Temps par élément (secondes, #586, `x-navinum.epreuve.limite`), fixé au démarrage : la
+ *           durée à donner au minuteur du jeu ({@link Partie#commencerElement}) ; null sans limite
  * @property {ElementTrouve[]} resolus - Éléments trouvés par le groupe, dans l'ordre (épreuve partagée)
  * @property {number|null} fin - Fin de l'épreuve (ms), null pendant la partie
  * @property {('gagne'|'perdu'|'termine'|null)} resultat
@@ -1184,14 +1186,32 @@ export class Partie {
      * `attente.prets < attente.requis`, la réponse est juste mais l'élément n'est pas encore trouvé (`revele: null`).
      * Null pour un élément ordinaire.
      *
+     * Temps limité par élément (#586, `x-navinum.epreuve.limite`) : `element` est obligatoire. Une réponse arrivée après le
+     * temps et la tolérance est refusée (`TEMPS_ECOULE`) et l'élément est réglé sans point, comme avec
+     * `verifier(null, { element })` ; ce que le verdict aurait révélé est dans `erreurs.decrire(err).details.revele`.
+     * Élément dont le serveur ne connaît pas le début (appel à {@link Partie#commencerElement} perdu ou encore en route) :
+     * la librairie le commence, puis renvoie la réponse.
+     *
      * @returns {Promise<{juste: boolean, deja: boolean, index: (number|null), revele: (Object|null), debloques: number[], attente: (AttenteEpreuve|null)}>}
      * @throws {NavinumAPIError} `PARTIE_TERMINEE` (temps écoulé), `VALIDATION` (élément hors partie), `VERROUILLE`
-     *         (élément visé encore verrouillé), `CONFLIT`…
+     *         (élément visé encore verrouillé), `TEMPS_ECOULE` (réponse trop tard pour cet élément), `CONFLIT`…
      */
     async verifier(reponse, options = {}) {
         if (this.courant.etape !== 'en_cours') throw erreurs.creer('PARTIE_TERMINEE');
         const data = { reponse: reponse ?? null, ...(Number.isInteger(options.element) ? { element: options.element } : {}) };
-        const res = await this.api.sessions.verifier(this.courant.groupe, data, this.joueur());
+        const envoyer = () => this.api.sessions.verifier(this.courant.groupe, data, this.joueur());
+        let res;
+        try {
+            res = await envoyer().catch(async (err) => {
+                if (!Number.isInteger(data.element) || !erreurs.est(err, 'ELEMENT_NON_COMMENCE')) throw err;
+                await this.commencerElement(data.element);
+                return envoyer();
+            });
+        } catch (err) {
+            // Réponse trop tardive (#586) : l'élément est réglé, l'état de la partie a avancé
+            if (erreurs.est(err, 'TEMPS_ECOULE') && err.body && err.body.session) this.recevoir(err.body.session);
+            throw err;
+        }
         if (res && res.session) this.recevoir(res.session);
         return { juste: Boolean(res && res.juste), deja: Boolean(res && res.deja), index: res ? res.index ?? null : null, revele: res ? res.revele ?? null : null, debloques: res && Array.isArray(res.debloques) ? res.debloques : [], attente: res && res.attente ? this.attente(res.attente) : null };
     }
@@ -1282,8 +1302,10 @@ export class Partie {
      * l'heure du premier appel, par joueur et par élément ; un nouvel appel la rend inchangée : après un rechargement
      * ({@link Partie#reprendre}), un temps limité par élément reprend où il en était au lieu de repartir de zéro.
      *
-     * La durée limite reste l'affaire du jeu : le serveur ne refuse pas une réponse tardive (temps écoulé :
-     * `verifier(null, { element })`). `ecoule` est mesuré par le serveur : pas besoin d'horloge synchronisée.
+     * Durée limite : déclarée dans le manifeste (`x-navinum.epreuve.limite`, #586), elle est dans `etat.epreuve.limite`
+     * (secondes) et vaut aussi pour le serveur, avec une tolérance pour les réseaux lents ; sans déclaration, elle reste
+     * l'affaire du jeu. Temps écoulé : `verifier(null, { element })`. `ecoule` est mesuré par le serveur : pas besoin
+     * d'horloge synchronisée.
      *
      * @param {number} element - Rang de l'élément
      * @returns {Promise<{element: number, debut: number, ecoule: number}>} `debut` : heure du serveur (ms) ; `ecoule` :
@@ -1291,7 +1313,7 @@ export class Partie {
      * @throws {NavinumAPIError} `VALIDATION` (rang mal formé, élément hors partie), `VERROUILLE`, `PARTIE_TERMINEE`
      * @example
      * const { ecoule } = await partie.commencerElement(3);
-     * chrono.demarrer(Math.max(0, 20000 - ecoule));   // 20 s par élément, même après un rechargement
+     * chrono.demarrer(Math.max(0, 1000 * partie.etat().epreuve.limite - ecoule));   // même après un rechargement
      */
     async commencerElement(element) {
         if (!Number.isInteger(element)) throw erreurs.creer('VALIDATION', 'Élément à commencer : un rang est attendu.');
@@ -2040,7 +2062,7 @@ export class Partie {
             .sort((a, b) => a.a - b.a);
         const epreuve = {
             cle: e.cle, total: e.total, mode: e.mode, partage: e.partage !== false, essais: e.essais ?? null,
-            echeance: e.echeance ?? null, resolus, fin: e.fin ?? null, resultat: e.resultat ?? null,
+            echeance: e.echeance ?? null, limite: Number.isFinite(e.limite) ? e.limite : null, resolus, fin: e.fin ?? null, resultat: e.resultat ?? null,
             requiert: e.requiert && typeof e.requiert === 'object' ? { ...e.requiert } : {},
             verrouilles: [],
             indices: Partie.indicesEquipeDe(e),

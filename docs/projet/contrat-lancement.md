@@ -229,7 +229,7 @@ jour à chaud). Le serveur seul les compare. Mécanique commune à tous les inte
 qui liste les éléments à régler avant lui, par identifiant — champ `identifiant`, défaut `id` — ou par rang ; entrées
 inconnues ou en cycle ignorées), `conjoint` (#258 : `{ joueurs, fenetre, delai?, champ? }`, voir plus bas), `indices` (#259 : nom du champ des
 indices texte, ou `{ champ?, equipe? }`, défaut champ `indices`), `tirage` (#345 : `{ lots, propositions?, distinct? }`)
-et `passer` (#345 : `true`), voir plus bas.
+`passer` (#345 : `true`) et `limite` (#586 : `{ duree, tolerance? }`), voir plus bas.
 
 - `POST /api/session/create` et `/join` acceptent `interactif` (id, mode autonome) en plus de `launchToken` : la partie
   retient `source` (`{ lancement: <id> }` ou `{ interactif: <id> }`, jamais le jeton).
@@ -287,8 +287,15 @@ et `passer` (#345 : `true`), voir plus bas.
 - `POST /api/session/{id}/commencer` `{ element }` (#566, joueur du groupe) → `{ element, debut, ecoule }` : l'élément est
   montré au joueur. Le serveur garde l'heure du premier appel, par joueur et par élément (`debut`, ms) ; les suivants la
   rendent inchangée, avec le temps passé depuis (`ecoule`, ms). Rien n'est publié au groupe, et les débuts ne sont pas
-  dans l'état de la partie ; une réponse tardive n'est pas refusée. Élément hors partie ou mal formé : 400 `VALIDATION` ;
+  dans l'état de la partie. Élément hors partie ou mal formé : 400 `VALIDATION` ;
   verrouillé : 409 `VERROUILLE` ; après la fin : 409 `PARTIE_TERMINEE`.
+- Temps limité par élément (#586) : `limite.duree` et `limite.tolerance`, en secondes (nombre ou pointeur ; tolérance 3 par
+  défaut, 30 au plus ; durée absente ou 0 : pas de limite ; épreuve partagée : ignorée). Fixé au `start` : la partie
+  reçoit `epreuve.limite` (secondes). `verifier` exige alors `element` (400 `VALIDATION`) et compte le temps depuis
+  `commencer`, à l'heure du serveur. Dans la durée et la tolérance : réponse habituelle. Après : 409 `TEMPS_ECOULE`
+  `{ error, code, index, revele, session }`, l'élément est réglé sans point (`erreurs` +1), l'épreuve se termine si tout
+  est réglé ; le même envoi répété rend la même erreur, sans rien recompter. `reponse: null` (temps écoulé dit par le jeu) :
+  élément réglé, 200, à tout moment. Élément pas encore commencé : 409 `ELEMENT_NON_COMMENCE`, rien ne change.
 - `POST /api/session/{id}/fin` : à l'échéance, termine la partie (sans effet avant) ; appelé par la librairie.
 - `POST /score` refusé pendant une épreuve (409 `SCORE_REFUSE`) : le serveur tient le score.
 - Course : meilleur score gagnant (égalité : aucun ; sans partage, le premier qui trouve tout termine) ; coopératif :

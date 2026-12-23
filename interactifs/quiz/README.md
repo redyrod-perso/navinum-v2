@@ -31,7 +31,8 @@ décide de la fin et du gagnant. Contrôleur : `src/Controller/SessionController
 `public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/`, à commiter ; la CI vérifie que le build correspond)
 - Chargement de la configuration (jeton Navinum `?nv=` ou valeurs par défaut du manifeste)
 - Compte à rebours par question, nombre de questions et de joueurs configurables. Page rechargée : le compte à rebours
-  reprend où il en était (#566, `partie.commencerElement()`, temps passé gardé par le serveur)
+  reprend où il en était (#566, `partie.commencerElement()`, temps passé gardé par le serveur). Même durée pour le jeu
+  et le serveur (#586, `etat.epreuve.limite`) ; réponse arrivée trop tard : écran « Temps écoulé »
 - Partie multijoueur par `api.multijoueur` (lobby, démarrage, scores vérifiés par le serveur)
 - **Logique séparée de l'affichage (#234)** : `src/logique/config.js` (configuration nettoyée, questions d'une partie,
   épreuve) et `src/logique/partie.js` (minuteur, verdict, question suivante, annonces, clavier, scores), sans React,
@@ -95,7 +96,8 @@ Le quiz déclare ses paramètres dans `navinum.json` (`configSchema`, JSON Schem
 
 | Propriété | Type | Défaut | Rôle |
 |-----------|------|--------|------|
-| `tempsParQuestion` | entier (s) | 20 | Temps pour répondre ; 0 = illimité. Temps écoulé = réponse fausse |
+| `tempsParQuestion` | entier (s) | 20 | Temps pour répondre ; 0 = illimité. Temps écoulé = réponse fausse. Vaut aussi pour le serveur (#586) |
+| `toleranceReponse` | entier (s) | 3 | Temps laissé en plus à une réponse envoyée à temps pour arriver au serveur (0 à 10) |
 | `nbQuestions` | entier | 10 | Nombre de questions posées (les premières du thème) |
 | `joueursMax` | entier | 8 | Nombre maximum de joueurs par groupe |
 | `themes` | tableau | 3 thèmes | `{ id, libelle, questions: [{ question, reponses: [4 chaînes], correcte: 0-3, anecdote?, oeuvre?, legende?, lieu?, image? }] }` |

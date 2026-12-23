@@ -7,6 +7,21 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.84.0] - 2026-12-23
+
+### Added
+- **Temps limité par élément, la même règle pour le jeu et le serveur** (#586, `x-navinum.epreuve.limite`
+  `{ duree, tolerance }`, secondes ou pointeurs) : `etat.epreuve.limite` (secondes, null sans limite), fixé au démarrage
+  de l'épreuve, à donner au minuteur du jeu. Le serveur compte depuis `partie.commencerElement(rang)` et laisse une
+  tolérance aux réseaux lents (3 s par défaut). Sans déclaration, rien ne change.
+- Codes d'erreur `TEMPS_ECOULE` (réponse trop tardive : l'élément est réglé sans point, comme avec
+  `verifier(null, { element })` ; ce que le verdict révèle est dans `erreurs.decrire(err).details.revele`) et
+  `ELEMENT_NON_COMMENCE` au catalogue.
+
+### Changed
+- `partie.verifier()` : si le serveur ne connaît pas le début de l'élément (appel perdu ou encore en route), la librairie
+  le commence puis renvoie la réponse, une fois.
+
 ## [0.83.0] - 2026-12-23
 
 Suite du Sprint 22 : une seule version pour les tickets du lot (fusionnés dans la branche `sprint`).

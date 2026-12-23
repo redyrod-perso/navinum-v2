@@ -267,7 +267,8 @@ export class SessionAPI extends BaseResource {
      * @param {OptionsSession} [options]
      * @returns {Promise<{juste: boolean, deja: boolean, index: (number|null), revele: (Object|null), debloques: number[], attente: (Object|undefined), session: Object}>}
      *          `attente` (#258) : activations d'un élément conjoint (voir `partie.onAttente()`)
-     * @throws {NavinumAPIError} `PARTIE_TERMINEE` (409), `NON_AUTORISE` (403), `CONFLIT` (409)
+     * @throws {NavinumAPIError} `PARTIE_TERMINEE` (409), `NON_AUTORISE` (403), `CONFLIT` (409) ; temps limité par élément
+     *         (#586) : `TEMPS_ECOULE` (409, corps `{ error, code, index, revele, session }`), `ELEMENT_NON_COMMENCE` (409)
      */
     async verifier(sessionId, data, options = {}) {
         return this.client.post(`${this.path(sessionId)}/verifier`, data, SessionAPI.bearer(options));

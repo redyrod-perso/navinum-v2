@@ -1504,7 +1504,12 @@ chrono.demarrer(Math.max(0, 20000 - ecoule));                   // à 0 : partie
 - `etat.reprise` : vrai quand le joueur est revenu dans une partie déjà lancée (page rechargée, « Reprendre » des
   écrans communs, code retapé) ; le jeu reprend à l'élément où il en était, sans rejouer le départ.
 - `ecoule` est mesuré par le serveur : juste même si l'horloge de l'appareil est fausse.
-- La durée reste celle du jeu : le serveur ne refuse pas une réponse tardive.
+- **Même durée pour le jeu et le serveur** (0.84.0, #586) : déclarée dans le manifeste, `"x-navinum": { "epreuve": {
+  "partage": false, "limite": { "duree": "/tempsParQuestion", "tolerance": 3 } } }` (secondes, ou pointeurs), elle est dans
+  `etat.epreuve.limite` (secondes, null sans limite). Le serveur accepte une réponse dans la durée plus la tolérance (3 s
+  par défaut, pour les réseaux lents). Après, `verifier()` lève `TEMPS_ECOULE` : l'élément est réglé sans point, comme avec
+  `verifier(null, { element })`, et `erreurs.decrire(err).details.revele` donne ce que le verdict révèle. `element` est alors
+  obligatoire ; un début perdu en route est rattrapé par la librairie. Sans déclaration, la durée reste celle du jeu.
 - Rien n'est publié aux autres joueurs. Une nouvelle épreuve (`epreuveSuivante`) efface les débuts.
 - Erreurs : `VALIDATION` (élément hors de la partie), `VERROUILLE`, `PARTIE_TERMINEE`.
 
@@ -1768,6 +1773,8 @@ Le serveur peut imposer le code : `{ "error": "…", "code": "PARTIE_EN_COURS" }
 | `NON_LEADER` | action réservée au leader | non | `AUCUNE` |
 | `DIFFICULTE_INVALIDE` | niveau de difficulté non proposé par le placement, ou jeu sans niveaux (#571) | non | `CORRIGER` |
 | `DIFFICULTE_FIGEE` | niveau de difficulté déjà fixé pour cette partie (#571) | non | `AUCUNE` |
+| `TEMPS_ECOULE` | réponse arrivée après le temps de l'élément, tolérance comprise (#586) | non | `AUCUNE` |
+| `ELEMENT_NON_COMMENCE` | élément au temps limité pas encore commencé, `partie.commencerElement()` (#586) | oui | `REESSAYER` |
 | `PROFIL_CACHE` | parties ouvertes : le compte ne se montre pas aux autres visiteurs (#498) | non | `AUCUNE` |
 | `SCORE_REFUSE` | score non plausible (hors partie, saut de plus d'un point) | non | `AUCUNE` |
 | `MEDAILLE_NON_ATTRIBUABLE` | médaille absente des `attribuables` de l'interactif | non | `AUCUNE` |

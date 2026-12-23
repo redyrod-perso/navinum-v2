@@ -84,8 +84,13 @@ Longueurs limitées par le schéma : énoncé 150 caractères, réponse 60.
   réponse par question) avec son score ; toutes répondues, il a fini sa part (`partie.terminer()`). Le **minuteur
   reprend où il en était** (#566, manifeste 1.6.5) : à chaque question montrée, `partie.commencerElement(rang)` ; le
   serveur garde l'heure du premier appel et rend le temps passé. Temps écoulé pendant l'absence : question comptée sans
-  réponse. Serveur injoignable : la question a tout son temps. Même reprise par « Reprendre » (écrans communs, après
+  réponse. Serveur injoignable : la question a tout son temps à l'écran. Même reprise par « Reprendre » (écrans communs, après
   plus de 15 s d'absence) : le quiz lit `etat.reprise`. Pas de second événement `quiz.started`. Mode borne : pas de retour.
+- **Temps par question, une seule règle** (#586, manifeste 1.7.0) : `tempsParQuestion` et `toleranceReponse` (3 s par
+  défaut, 0 à 10) sont la `limite` de l'épreuve ; le minuteur suit `etat.epreuve.limite`, lu sur l'horloge (une page
+  mise en veille retrouve le vrai temps restant). Réponse arrivée trop tard : même écran que « Temps écoulé », avec la
+  bonne réponse et l'anecdote. Réseau coupé au moment de répondre : la réponse est renvoyée jusqu'à son retour, la
+  question n'est pas sautée.
 
 **Routes API utilisées** (toutes avec le **jeton visiteur** du joueur, `Authorization: Bearer`, #58 : le joueur est
 ce visiteur, `playerName` n'est que son libellé, unique dans le groupe → 409 `NOM_DEJA_PRIS` ; sans jeton 401
@@ -118,7 +123,8 @@ visiteurs ; `SessionScoreVerifier` reprend le score du visiteur crédité par l'
   (voir « Tirage par lots et éléments passés »)
 - `POST /api/session/{id}/commencer` - Début d'un élément pour un joueur (#566) : `{ element }` → `{ debut, ecoule }`,
   gardé au premier appel (`players[].debuts`, `Deroulement::commencer()`, retiré de l'état publié), effacé à l'épreuve
-  suivante
+  suivante. Avec `limite` (#586, `App\Partie\Epreuve\Limite`), `verifier` compte le temps depuis ce début :
+  `TEMPS_ECOULE` au-delà de la durée et de la tolérance, élément réglé sans point ; règle figée au démarrage
 - `POST /api/session/{id}/reset`, `POST /api/sessions/clear` - maintenance, **réservées à `ROLE_ADMIN`**
 
 **Création de groupe (#105).** Chaque groupe a un **code** de 4 caractères (#426 ; sans I, O, 0, 1 ;
@@ -724,6 +730,7 @@ Lecture :
   | `Tirage` | `tirage` (#345), lots trouvés (#348) | `reglesTirage()`, `tirer()`, `joues()`, `joue()`, `lotsTrouves()` |
   | `Dependances` | `requiert` (#256) | `dependances()`, `verrouilles()`, `verrouille()` |
   | `Conjoint` | `conjoint` (#258) | `reglesConjoint()`, `requisConjoint()`, `activer()`, `noterParticipants()` |
+  | `Limite` | `limite` (#586) : temps par élément, tolérance, réponse hors délai | `regle()`, `active()`, `commence()`, `depassee()`, `horsDelai()`, `regler()` |
   | `Indices` | `indices` (#259), compte des indices | `indicesTexte()`, `indiceTexte()`, `compterIndice()` |
   | `Cooperation` | indice de coopération (#283) | `cooperation()` |
 

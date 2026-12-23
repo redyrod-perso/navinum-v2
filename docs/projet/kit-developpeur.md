@@ -828,8 +828,41 @@ chrono.demarrer(Math.max(0, duree - ecoule));             // à 0 : partie.verif
   quand le joueur passe par le bouton.
 - À la reprise, attendre la réponse **avant d'afficher** l'élément : sinon le minuteur montre un instant le temps entier.
 - Ne pas bloquer le jeu si l'appel échoue (réseau) : garder la durée entière.
-- La durée est l'affaire du jeu : le serveur ne refuse pas une réponse tardive. Pour un chrono commun à tout le groupe,
-  utiliser la durée de l'épreuve (`etat.epreuve.echeance`). Exemple : le quiz (`interactifs/quiz/src/App.jsx`).
+- Pour un chrono commun à tout le groupe, utiliser la durée de l'épreuve (`etat.epreuve.echeance`). Exemple : le quiz
+  (`interactifs/quiz/src/App.jsx`).
+
+**La même durée pour le jeu et le serveur (`limite`, 0.84.0, #586).** Déclarer la durée dans `x-navinum.epreuve` du secret
+(épreuve `partage: false` ; ignorée dans une épreuve partagée), en secondes ou par un pointeur vers la configuration :
+
+```json
+"epreuve": { "partage": false, "essais": 1, "limite": { "duree": "/tempsParQuestion", "tolerance": "/toleranceReponse" } }
+```
+
+```js
+const { limite } = partie.etat().epreuve;                 // secondes, fixées au démarrage ; null : pas de limite
+const { ecoule } = await partie.commencerElement(rang);
+fin = Date.now() + 1000 * limite - ecoule;                // le minuteur se lit sur l'horloge, il ne se compte pas
+try {
+    montrer(await partie.verifier(choix, { element: rang }));
+} catch (err) {
+    const { code, details } = NavinumAPI.erreurs.decrire(err);
+    if (code === 'TEMPS_ECOULE') montrerTempsEcoule(details.revele);   // même écran que verifier(null, …)
+}
+```
+
+- **Tolérance** : temps laissé en plus à une réponse partie à temps pour traverser un réseau lent. 3 s par défaut (la
+  librairie retente un envoi perdu au bout de 2 s), 30 s au plus. Ne pas l'afficher : le jeu s'arrête à `limite`.
+- **Réponse arrivée après** : erreur `TEMPS_ECOULE`. L'élément est réglé sans point, comme avec
+  `verifier(null, { element })` : rien à renvoyer, passer à la suite. `details.revele` donne ce que le verdict révèle.
+- **Régler le minuteur sur `etat.epreuve.limite`**, pas sur la configuration : elle a pu changer depuis le départ.
+- **Lire l'horloge** (`fin - Date.now()`) au lieu d'enlever 1 chaque seconde : un téléphone en veille arrête les minuteurs,
+  pas le temps de la question.
+- **`element` est obligatoire** (`VALIDATION` sinon), et doit avoir commencé (`ELEMENT_NON_COMMENCE`). La librairie
+  rattrape seule un appel à `commencerElement` perdu : elle le refait puis renvoie la réponse.
+- **Réseau coupé** au moment de répondre : `verifier()` échoue en `RESEAU` après trois tentatives. Garder l'élément à
+  l'écran et renvoyer la même réponse jusqu'au retour du réseau (le quiz le fait) : un second envoi n'est jamais recompté.
+- Un joueur absent entre deux éléments n'est pas pénalisé : le temps court à partir de `commencerElement`.
+- Sans `limite`, rien ne change : la durée reste l'affaire du jeu et le serveur accepte la réponse à tout moment.
 
 ### Éléments à actionner ensemble (`conjoint`, `partie.onAttente`, 0.44.0, #258)
 
@@ -1479,7 +1512,7 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   a ainsi « Mission sans indice », « Sans un indice » étant aux Archives oubliées.
 - **Épreuve** (`x-navinum.epreuve` du secret) : `partage` (un élément trouvé l'est pour tout le groupe, défaut) ou non
   (chacun joue chaque élément), `essais` (par élément visé), `nombre` (pointeur ou entier), `mode` et `duree`
-  (pointeurs, défauts `/mode` et `/duree`), `tirage` et `passer` (#345, voir plus haut). Le moteur est **le même pour tous les jeux** : aucun nom de jeu dans le
+  (pointeurs, défauts `/mode` et `/duree`), `tirage` et `passer` (#345), `limite` (temps par élément, #586, voir plus haut). Le moteur est **le même pour tous les jeux** : aucun nom de jeu dans le
   socle (règle de `CLAUDE.md`).
 - **Rythme des signaux** (`partie.signaler`, #255) : à la racine du `configSchema`,
   `"x-navinum": { "signaux": { "intervalle": 250 } }` (ms entre deux signaux d'un joueur ; 250 par défaut, le serveur
