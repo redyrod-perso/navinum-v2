@@ -218,7 +218,7 @@ parcours:
   # Marseille vers 1880 (#486, #493) : le voyage pilote, sur la grande scène `marseille` (quartiers, ferry-boat,
   # mini-carte). Quatre missions (étapes existantes : quiz, dialogue, collecte), jugées par l'épreuve du serveur ; le
   # Panier et l'entrée du port s'ouvrent après la 1re mission réussie, la rive sud après la 2e (`ouvreApres` du plan).
-  # `niveaux` (#573) : niveaux de difficulté où l'élément est là (absent : tous) ; au niveau Découverte, le joueur reste
+  # `niveaux` (#573) : niveaux de difficulté où l'élément est là ([] ou absent : tous) ; au niveau Découverte, le joueur reste
   # au fond du port : ni la Consigne ni le Panier, et d'autres missions, plus courtes.
   # Textes historiques provisoires (anecdotes de #486), à relire par le musée. Choix provisoire en attendant sa réponse
   # (#486, question 1) : le poisson se vend aux halles Delacroix (Rosa, poissonnière) ; le quai a les marchandises du
@@ -240,6 +240,7 @@ parcours:
               accueil: "Bienvenue à Marseille, en 1880 ! Le Vieux-Port grouille de voiliers, de vapeurs et de marchands. Parle aux habitants : ils ont besoin de toi."
               pnj:
                 - emplacement: marseille/embarcadere-hotel-de-ville
+                  niveaux: []
                   nom: Marco
                   metier: patron du ferry-boat
                   apparence: passeur
@@ -249,6 +250,7 @@ parcours:
                     - "Quelques minutes, à la rame et au courant ! Plus besoin de faire tout le tour du port par le quai des Belges."
                     - "Comme tu voudras ! Mais le tour du port, c'est long… Reviens quand tu veux."
                 - emplacement: marseille/devant-facades
+                  niveaux: []
                   nom: Honoré
                   metier: restaurateur
                   apparence: restaurateur
@@ -258,6 +260,7 @@ parcours:
                     - "Une soupe de pêcheurs : des poissons de roche cuits dans un bouillon d'huile d'olive, d'ail, de fenouil et de safran. On dit « quand ça bout, tu abaisses » le feu !"
                     - "Merci ! Repasse ce soir, je te garderai une assiette."
                 - emplacement: marseille/bas-canebiere
+                  niveaux: []
                   nom: Baptistin
                   metier: cordier
                   apparence: cordier
@@ -267,6 +270,7 @@ parcours:
                     - "Une plante aux fibres très solides. En provençal, on l'appelle « canebe » : c'est elle qui a donné son nom à la Canebière, où poussaient les champs de chanvre des cordiers."
                     - "Merci ! Un navire sans cordage, c'est un navire qui ne part pas."
                 - emplacement: marseille/halles-delacroix
+                  niveaux: []
                   nom: Rosa
                   metier: poissonnière
                   apparence: poissonniere
@@ -276,6 +280,7 @@ parcours:
                     - "Un marché couvert, c'est plus propre et plus frais qu'en plein soleil. Les halles Delacroix sont celles du poisson ; la halle des Capucins, à côté, celle des fruits et légumes."
                     - "À ton service ! Et si un restaurateur te cherche des poissons de roche, tu sais où me trouver."
                 - emplacement: marseille/halle-des-capucins
+                  niveaux: []
                   nom: Fanny
                   metier: marchande de légumes
                   apparence: marchande1880
@@ -306,18 +311,22 @@ parcours:
                     - "Ça l'est ! Mais un portefaix a de bonnes épaules."
               objets:
                 - emplacement: marseille/place-aux-huiles
+                  niveaux: []
                   nom: Les jarres de la place aux Huiles
                   texte: "Sur cette place, on déchargeait et on vendait l'huile d'olive, d'où son nom. Depuis juin 1880, un ferry-boat y accoste, venu de l'hôtel de ville, en face : c'est une nouveauté, tout Marseille vient l'essayer !"
                   forme: jarre
                 - emplacement: marseille/etal-delacroix
+                  niveaux: []
                   nom: Une caisse de poissons de roche
                   texte: "Rascasses, rougets, girelles : de petits poissons pêchés près des rochers de la côte. Trop pleins d'arêtes pour être vendus cher, ils sont parfaits pour la soupe des pêcheurs, la bouillabaisse."
                   forme: poissons
                 - emplacement: marseille/etal-des-capucins
+                  niveaux: []
                   nom: Un panier de fenouil et d'ail
                   texte: "Des légumes et des aromates des jardins des environs, vendus à la halle des Capucins. Cette halle couverte de Noailles a été bâtie en 1837 pour abriter les marchands de fruits et légumes."
                   forme: panier
                 - emplacement: marseille/milieu-du-quai
+                  niveaux: []
                   nom: Une cagette d'oranges
                   texte: "Débarquées ce matin d'un voilier venu d'Espagne. Sur le quai, on décharge tout ce que les navires apportent : oranges, café, épices, sacs de blé… Depuis l'ouverture du canal de Suez en 1869, les vapeurs arrivent aussi d'Orient."
                   forme: cagette

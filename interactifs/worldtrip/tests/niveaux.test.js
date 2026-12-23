@@ -217,7 +217,8 @@ test('Marseille, Découverte : le fond du port, 4 monuments, 5 personnages, 4 ob
 test('Marseille : personnages et objets hors de la zone Découverte marqués « explorateur » (pas seulement écartés par leur quartier)', () => {
     const c = contenuDuNiveau(DEFAUT, MARSEILLE, 'decouverte');
     for (const e of [...DEFAUT.pnj, ...DEFAUT.objets]) {
-        assert.deepEqual(e.niveaux ?? null, [...c.pnj, ...c.objets].includes(e) ? null : ['explorateur'], e.nom);
+        // Liste vide écrite plutôt qu'absente : sinon l'admin ne montre pas les cases à cocher de cet élément
+        assert.deepEqual(e.niveaux, [...c.pnj, ...c.objets].includes(e) ? [] : ['explorateur'], e.nom);
     }
 });
 

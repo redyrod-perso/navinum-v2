@@ -118,6 +118,7 @@ export const VOYAGE_DU_MARCHE = [{
  * Voyage par défaut (#493) : Marseille vers 1880, ses personnages et ses objets comme dans le jeu de données
  * (data/jeux/worldtrip, parcours « marseille-1880 »), sans les missions (leurs solutions sont secrètes, le manifeste est
  * public) : sans mission, tous les quartiers sont ouverts, on y découvre les monuments du carnet.
+ * `niveaux: []` (tous les niveaux) est écrit : le formulaire de l'admin masque un champ facultatif absent d'une valeur.
  */
 export const VOYAGE_PAR_DEFAUT = [
     {
@@ -128,6 +129,7 @@ export const VOYAGE_PAR_DEFAUT = [
             {
                 emplacement: "marseille/embarcadere-hotel-de-ville",
                 nom: "Marco",
+                niveaux: [],
                 metier: "patron du ferry-boat",
                 apparence: "passeur",
                 replique: "Approche, approche ! Mon ferry-boat est tout neuf : il traverse le port de l'hôtel de ville à la place aux Huiles.",
@@ -143,6 +145,7 @@ export const VOYAGE_PAR_DEFAUT = [
             {
                 emplacement: "marseille/devant-facades",
                 nom: "Honoré",
+                niveaux: [],
                 metier: "restaurateur",
                 apparence: "restaurateur",
                 replique: "Ah, un voyageur ! Ce soir, mon restaurant sert la meilleure bouillabaisse du port. Encore faut-il que je fasse mes courses…",
@@ -158,6 +161,7 @@ export const VOYAGE_PAR_DEFAUT = [
             {
                 emplacement: "marseille/bas-canebiere",
                 nom: "Baptistin",
+                niveaux: [],
                 metier: "cordier",
                 apparence: "cordier",
                 replique: "Je tresse le chanvre pour les cordages des navires, comme les cordiers d'ici depuis des siècles.",
@@ -173,6 +177,7 @@ export const VOYAGE_PAR_DEFAUT = [
             {
                 emplacement: "marseille/halles-delacroix",
                 nom: "Rosa",
+                niveaux: [],
                 metier: "poissonnière",
                 apparence: "poissonniere",
                 replique: "Rascasses, rougets, girelles ! Tout frais pêché de cette nuit ! Sous les halles, mes poissons restent à l'ombre.",
@@ -188,6 +193,7 @@ export const VOYAGE_PAR_DEFAUT = [
             {
                 emplacement: "marseille/halle-des-capucins",
                 nom: "Fanny",
+                niveaux: [],
                 metier: "marchande de légumes",
                 apparence: "marchande1880",
                 replique: "Fenouil, ail, tomates, herbes de Provence ! Tout vient des jardins autour de la ville.",
@@ -237,24 +243,28 @@ export const VOYAGE_PAR_DEFAUT = [
             {
                 emplacement: "marseille/place-aux-huiles",
                 nom: "Les jarres de la place aux Huiles",
+                niveaux: [],
                 texte: "Sur cette place, on déchargeait et on vendait l'huile d'olive, d'où son nom. Depuis juin 1880, un ferry-boat y accoste, venu de l'hôtel de ville, en face : c'est une nouveauté, tout Marseille vient l'essayer !",
                 forme: "jarre"
             },
             {
                 emplacement: "marseille/etal-delacroix",
                 nom: "Une caisse de poissons de roche",
+                niveaux: [],
                 texte: "Rascasses, rougets, girelles : de petits poissons pêchés près des rochers de la côte. Trop pleins d'arêtes pour être vendus cher, ils sont parfaits pour la soupe des pêcheurs, la bouillabaisse.",
                 forme: "poissons"
             },
             {
                 emplacement: "marseille/etal-des-capucins",
                 nom: "Un panier de fenouil et d'ail",
+                niveaux: [],
                 texte: "Des légumes et des aromates des jardins des environs, vendus à la halle des Capucins. Cette halle couverte de Noailles a été bâtie en 1837 pour abriter les marchands de fruits et légumes.",
                 forme: "panier"
             },
             {
                 emplacement: "marseille/milieu-du-quai",
                 nom: "Une cagette d'oranges",
+                niveaux: [],
                 texte: "Débarquées ce matin d'un voilier venu d'Espagne. Sur le quai, on décharge tout ce que les navires apportent : oranges, café, épices, sacs de blé… Depuis l'ouverture du canal de Suez en 1869, les vapeurs arrivent aussi d'Orient.",
                 forme: "cagette"
             },

@@ -1994,7 +1994,8 @@ ou vide, il est de tous les niveaux.
 
 - **Dans le plan de la scène** : `quartiers`, `lieux`, `reperes`, `monuments`, `emplacements`, `ferry.embarcaderes`,
   `vehicule.arrets` (une ligne garde aussi sa `desserte`, #555). Un ferry-boat privé d'un de ses quais disparaît.
-- **Dans la configuration** : `pnj`, `objets`, `missions` (cases à cocher dans l'admin, rien de coché : tous). Une version courte
+- **Dans la configuration** : `pnj`, `objets`, `missions` (cases à cocher dans l'admin, rien de coché : tous). Le formulaire
+  masque un champ facultatif absent d'une valeur enregistrée : écrire `niveaux: []` pour que les cases s'affichent. Une version courte
   d'une mission est **une autre mission**, avec son `id` : les progrès restent séparés. 8 missions par destination, tous niveaux
   compris. Deux personnages de niveaux différents peuvent partager un emplacement.
 - **Un quartier absent emporte ce qui s'y trouve** (lieux, repères, arrêts, personnages et objets), même sans `niveaux`.
