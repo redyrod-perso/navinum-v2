@@ -1,10 +1,11 @@
 /*
  * Tutoriel (#531, #581) : écrans courts lus pendant que la destination charge. Sans DOM (testé par `npm test`).
  *
- * Deux sources, réglées dans l'admin et revérifiées ici :
+ * Trois sources, réglées dans l'admin et revérifiées ici :
  * - `destinations[].accueilTutoriel` : l'écran « Ta mission », dit par un personnage de la destination ;
  * - `tutoriel.ecrans` : les écrans des commandes, communs à toutes les destinations, dans l'ordre de la liste ; chacun
- *   peut être réservé à un appareil (clavier ou toucher) ou aux parties à plusieurs.
+ *   peut être réservé à un appareil (clavier ou toucher) ou aux parties à plusieurs ;
+ * - `tutoriel.bulles` (#582) : les conseils montrés ensuite dans le jeu, un texte par appareil (src/logique/conseils.js).
  *
  * Chacun se montre une seule fois à chaque joueur (`api.dejaVu`, sa `cle`) : « Ta mission » par scène, les commandes et
  * les écrans à plusieurs pour tout le jeu (clavier et toucher partagent la même clé).
@@ -23,10 +24,14 @@ export const MODELES = {
 export const APPAREILS = { tous: 'Tous', clavier: 'Clavier et souris', toucher: 'Écran tactile' };
 /** Éléments du jeu montrés sous le texte d'accueil : là où le joueur suit sa réussite. */
 export const ELEMENTS = { progression: 'Barre de progression', xp: 'XP et médailles', carnet: 'Carnet de voyage' };
-export const BORNES_TUTORIEL = { ecrans: 8, reperes: 4, zooms: 3, titre: 40, texte: 800, texteVoix: 200, legende: 60 };
+/** Moments des bulles (#582), une fois chacun : identifiant (configuration) → libellé de l'admin. */
+export const MOMENTS = { personnage: 'Premier personnage à portée', mission: 'Première mission acceptée', objet: 'Premier objet ramassé' };
+export const BORNES_TUTORIEL = { ecrans: 8, reperes: 4, zooms: 3, titre: 40, texte: 800, texteVoix: 200, legende: 60, bulle: 160 };
 
-/** Clés des écrans déjà vus (`api.dejaVu`) : `lieu(scene)`, commandes, écrans à plusieurs. */
-export const CLES = { lieu: (scene) => `tuto:lieu:${scene}`, commandes: 'tuto:commandes', plusieurs: 'tuto:plusieurs' };
+/** Clés de ce qui est déjà vu (`api.dejaVu`) : `lieu(scene)`, commandes, écrans à plusieurs, `bulle(moment)`. */
+export const CLES = {
+    lieu: (scene) => `tuto:lieu:${scene}`, commandes: 'tuto:commandes', plusieurs: 'tuto:plusieurs', bulle: (moment) => `tuto:bulle:${moment}`,
+};
 
 const objet = (valeur) => (valeur && typeof valeur === 'object' && !Array.isArray(valeur) ? valeur : {});
 const liste = (valeur) => (Array.isArray(valeur) ? valeur : []);
@@ -75,7 +80,10 @@ export function lireAccueilTutoriel(valeur, { personnages = [], titre = '', scen
     };
 }
 
-/** `config.tutoriel` → { actif, ecrans }. Un écran sans titre, sans texte ou de modèle inconnu est ignoré et signalé. */
+/**
+ * `config.tutoriel` → { actif, ecrans, bulles }. Un écran sans titre, sans texte ou de modèle inconnu est ignoré et signalé.
+ * `bulles` : moment → { clavier, toucher } (textes) ; une bulle décochée, ou tout le tutoriel, n'a plus de texte.
+ */
 export function lireTutoriel(valeur, signaler = () => {}) {
     const t = objet(valeur);
     const ecrans = liste(t.ecrans).slice(0, BORNES_TUTORIEL.ecrans).flatMap((e0, i) => {
@@ -96,7 +104,13 @@ export function lireTutoriel(valeur, signaler = () => {}) {
         if (defaut) signaler(`tutoriel, écran ${i + 1} : ${defaut}`);
         return defaut ? [] : [ecran];
     });
-    return { actif: t.actif !== false, ecrans };
+    const actif = t.actif !== false;
+    const bulles = Object.fromEntries(Object.keys(MOMENTS).map((moment) => {
+        const b = objet(objet(t.bulles)[moment]);
+        const montree = actif && b.active !== false;
+        return [moment, { clavier: montree ? miseEnForme(b.clavier) : '', toucher: montree ? miseEnForme(b.toucher) : '' }];
+    }));
+    return { actif, ecrans, bulles };
 }
 
 /**

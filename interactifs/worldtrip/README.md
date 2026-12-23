@@ -52,7 +52,7 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
   `?ambiance=<nom>` (ambiance de lumière déclarée par le plan de la scène, #520),
   `?qualite=haute|moyenne|basse|minimale` (l'emporte sur le réglage du menu), `?debug` (`window.worldtrip` : état du
   personnage, de la caméra et du jeu), `?sansvie` (sans la vie de la ville, #494 : mesure de son coût),
-  `?tutoriel`, `?tutoriel=plusieurs` ou `?tutoriel=non` (tous les écrans du tutoriel, même déjà vus, ou aucun, #581),
+  `?tutoriel`, `?tutoriel=plusieurs` ou `?tutoriel=non` (tous les écrans du tutoriel et ses bulles, même déjà vus, ou aucun, #581, #582),
   `?niveau=<id>` (niveau de difficulté du voyage joué seul, sans écran de choix, #555, #574 ; à plusieurs, sans effet).
 
 ## Lot 1, partie 2/2
@@ -1353,6 +1353,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
                   le vrai dans la brume (#554)
   score.js        gains des compteurs du HUD (#513) : « +1 » et texte lu
   tutoriel.js     tutoriel (#581) : configuration relue, écrans à montrer selon l'appareil, la partie et les écrans déjà vus, touches
+  conseils.js     bulles de la première fois (#582) : laquelle montrer, jusqu'à quand, et sa place à l'écran
   lecture.js      où en sont les coéquipiers sur l'écran de chargement (#581)
   monuments.js    pages de monuments du carnet (#493) : lecture sûre, pages du voyage, événement de la médaille de chaque ville
   ferry.js        ferry-boat (#492) : plan relu, passeurs, traversée permise (quartiers fermés), mouvement du bateau,
@@ -1377,7 +1378,7 @@ src/scene/vehicule.js     Babylon.js : ferry-boat (#492) et voiture à chevaux (
 src/scene/circulation.js  Babylon.js : fiacres, charrettes, gabares et voiliers en circuit (#558), des instances
 src/scene/figurants.js    Babylon.js : humains figés dans une pose (#558) : voyageurs assis, cochers, matelots
 src/interface/commandes.js  écoute du clavier, de la souris et du toucher
-src/ecrans/       chargement, tutoriel (#581), exploration (HUD en éléments séparés, mission, repères, bouton d'action, joystick), panneau (<dialog>),
+src/ecrans/       chargement, tutoriel (#581), conseil (bulles, #582), exploration (HUD en éléments séparés, mission, repères, bouton d'action, joystick), panneau (<dialog>),
                   interactions (dialogue, fiche, carnet et ses onglets, autour de moi), missions (mission confiée, étape,
                   réussite et gains), menu, compagnon (tête, bouton, bulle, « Demander à Lou »)
 src/partie.js     partie solo d'une mission (api.multijoueur.partie) : démarrer, vérifier, indice, reprendre, fin
@@ -2298,3 +2299,31 @@ Des écrans courts, lus pendant que la destination charge (maquette de #531) : t
 - **Code** : `src/logique/tutoriel.js` (quels écrans, dans quel ordre, pour qui ; pur), `src/ecrans/tutoriel.js` (affichage),
   `proposerTutoriel()` et `montrerTutoriel()` dans `main.js`. **Tests** : `tests/tutoriel.test.js`, `tests/lecture.test.js`. Manifeste **0.60.0**. Socle et
   librairie : rien.
+
+## Conseils dans le jeu : trois bulles, et l'aide du menu (#582)
+
+Suite du tutoriel (maquette de #531) : un conseil court, la première fois seulement, à côté de l'élément dont il parle.
+
+| Moment (`tutoriel.bulles`) | Quand | Halo | Part aussi quand |
+|---|---|---|---|
+| `personnage` | un habitant est à portée | bouton d'action | on parle à un habitant |
+| `mission` | une mission est en cours, à sa première étape | mission et barre de progression | la première étape est réussie |
+| `objet` | un objet vient d'entrer dans le carnet | bouton « Carnet » | on ouvre le carnet |
+
+- **Jamais bloquante** : ni focus ni commandes pris, le jeu continue. Une seule à la fois. Elle part avec « Compris », quand le geste est
+  fait, ou seule après 30 s à l'écran (`DUREE_CONSEIL`) ; elle est alors vue (`api.dejaVu`, clés `tuto:bulle:<moment>`). Si le joueur
+  s'éloigne de l'habitant sans lui parler, elle revient au suivant. Cachée pendant un panneau, une traversée ou la bulle d'un quartier fermé.
+- **Indépendante des écrans** : passer le tutoriel ne la coupe pas. « Plus de conseils » coupe les suivantes (`options.conseils` de la
+  mémoire du jeu), la case « Conseils dans le jeu » du menu les remet : celles pas encore vues reviennent.
+- **Menu, Aide** : « Revoir le tutoriel » efface tout ce qui était déjà vu (`api.dejaVu.effacer()` : bulles et écrans de toutes les
+  destinations ; ni le carnet ni les réglages), montre tous les écrans par-dessus le jeu, puis revient au menu. La liste des commandes est
+  dans « Toutes les commandes ».
+- **Place** (`placerConseil()`) : contre l'élément visé, flèche vers lui, sans recouvrir les boutons du jeu ; à défaut, la place libre la plus
+  proche, sans flèche. La bulle de la mission est sous la mission, pas au-dessus de la barre : entre la mini-carte et le joystick d'un
+  téléphone, elle n'y tient pas.
+- **Configuration** : onglet « Tutoriel », « Bulles dans le jeu ». Par bulle : la montrer ou non, un texte tactile, un texte clavier
+  (`navinum-texte`, 160 caractères). Mots variables `{personnage}`, `{mission}`, `{objet}`, un par bulle. Tutoriel décoché : pas de bulle.
+- **Accessibilité** : texte annoncé sans couper les autres annonces ; Maj + Tab y mène depuis la scène ; halo fixe en mouvements réduits.
+- **Durée de lecture** du tutoriel (nombre de mots, 200 par minute) : environ 30 s seul, 45 s à plusieurs.
+- **Code** : `src/logique/conseils.js` (pur), `src/ecrans/conseil.js`, `majConseil()` et `revoirTutoriel()` dans `main.js`. **Tests** :
+  `tests/conseils.test.js`. Manifeste **0.61.0**. Socle et librairie : rien.

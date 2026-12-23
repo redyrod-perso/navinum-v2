@@ -12,7 +12,7 @@
  * quelle (aucune mission).
  * Version 4 (#484) : la même, plus `options.parleSeul` (le compagnon parle de lui-même, vrai par défaut). La version 3
  * est relue telle quelle (réglage par défaut). `options.touchesVues` (#513, sans changer de version) : le rappel des
- * touches a déjà été montré déplié (absent : faux).
+ * touches a déjà été montré déplié (absent : faux) ; `options.conseils` (#582, de même) : bulles du tutoriel (absent : vrai).
  * Version 5 (#492) : la même, plus `carnet.decouverts` : lieux nommés d'une grande scène découverts à pied (plan,
  * `lieux` ; src/logique/carte.js), destinations possibles du voyage rapide. En mémoire, un masque de bits par
  * destination, dans l'ordre du voyage (bit i : i-ième lieu de sa scène ; 13 lieux sur Marseille tiennent en 2 octets
@@ -55,6 +55,8 @@ export const OPTIONS_PAR_DEFAUT = {
     parleSeul: true,
     /** Rappel des touches déjà montré (#513) : déplié au premier lancement seulement, replié ensuite. */
     touchesVues: false,
+    /** Conseils dans le jeu (#582) : bulles de la première fois ; faux : coupées par « Plus de conseils » ou le menu. */
+    conseils: true,
 };
 
 /** Clé d'une destination du voyage (lieu du carnet) et d'un objet de cette destination. */
@@ -134,6 +136,7 @@ export function lireMemoire(memoire, voyage, { niveauAvant = null } = {}) {
             couleur: Number.isInteger(o.couleur) && o.couleur >= 1 && o.couleur <= 6 ? o.couleur : OPTIONS_PAR_DEFAUT.couleur,
             parleSeul: o.parleSeul !== false,
             touchesVues: o.touchesVues === true,
+            conseils: o.conseils !== false,
         },
     };
 }

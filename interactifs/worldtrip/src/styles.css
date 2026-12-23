@@ -1283,3 +1283,42 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     .wt-tutoriel__zooms { grid-column: 3; width: 6.5rem; align-self: center; }
     .wt-tutoriel__zoom:nth-child(n + 2) { display: none; }
 }
+
+/* Conseils dans le jeu (#582) : bulle posée par src/ecrans/conseil.js à côté de l'élément dont elle parle ; flèche du côté
+   de cet élément (`data-cote` : le côté où est la bulle), halo autour de lui. Au-dessus du HUD, sous les panneaux */
+.wt-conseil {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    left: 0;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(20rem, calc(100% - 44px - 4 * var(--nv-esp-2))); /* laisse libre la colonne de boutons d'un téléphone en portrait */
+    padding: var(--nv-esp-2) var(--nv-esp-3);
+    border: 2px solid var(--nv-accent);
+    border-radius: var(--nv-rayon);
+    background: var(--nv-surface-haute);
+    color: var(--nv-texte);
+    box-shadow: var(--nv-ombre);
+}
+.wt-conseil[hidden], .wt-conseil__fleche[hidden] { display: none; }
+.wt-conseil .wt-conseil__texte > * { margin: 0 0 var(--nv-esp-1); } /* l'emporte sur la marge des paragraphes du thème */
+.wt-conseil__texte :is(ul, ol) { padding-inline-start: var(--nv-esp-4); }
+.wt-conseil__texte img { max-width: 100%; max-height: 20dvh; }
+.wt-conseil__actions { display: flex; align-items: center; justify-content: space-between; gap: var(--nv-esp-3); }
+.wt-conseil__compris { min-height: 44px; }
+.wt-conseil__couper { min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: var(--nv-taille-petite); color: var(--nv-lien); text-decoration: underline; cursor: pointer; }
+.wt-conseil__fleche { position: absolute; width: 14px; height: 14px; rotate: 45deg; background: inherit; border: 2px solid var(--nv-accent); }
+.wt-conseil[data-cote="dessus"] .wt-conseil__fleche { bottom: -9px; left: calc(var(--wt-fleche) - 9px); border-width: 0 2px 2px 0; }
+.wt-conseil[data-cote="dessous"] .wt-conseil__fleche { top: -9px; left: calc(var(--wt-fleche) - 9px); border-width: 2px 0 0 2px; }
+.wt-conseil[data-cote="gauche"] .wt-conseil__fleche { right: -9px; top: calc(var(--wt-fleche) - 9px); border-width: 2px 2px 0 0; }
+.wt-halo { outline: 3px solid var(--nv-accent); outline-offset: 2px; animation: wt-tutoriel-halo 1.6s infinite; }
+/* Barre collée au bas de l'écran : son contour serait dehors, le halo monte au-dessus d'elle */
+.wt-progression.wt-halo { outline-offset: 0; box-shadow: 0 -2px 14px 5px var(--nv-accent); }
+.wt-jeu--reduit .wt-halo { animation: none; }
+@media (prefers-reduced-motion: reduce) { .wt-halo { animation: none; } }
+@media (orientation: landscape) and (max-height: 500px) {
+    .wt-conseil { font-size: var(--nv-taille-petite); padding-block: var(--nv-esp-1); }
+}
+.wt-menu__revoir { display: flex; flex-wrap: wrap; align-items: center; gap: var(--nv-esp-1) var(--nv-esp-3); margin: 0 0 var(--nv-esp-1); }
+.wt-menu__revoir > .nv-bouton { min-height: 44px; }
