@@ -29,8 +29,6 @@ import time
 import urllib.parse
 import urllib.request
 
-from PIL import Image, ImageDraw
-
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from retouches import NATURE, centre, dans, distance_bord, simplifier  # noqa: E402
 import villes  # noqa: E402
@@ -195,6 +193,7 @@ def ortho():
         'CRS': 'EPSG:4326', 'BBOX': f'{SUD},{OUEST},{NORD},{EST}', 'WIDTH': largeur, 'HEIGHT': hauteur,
         'FORMAT': 'image/jpeg',
     })
+    from PIL import Image
     return Image.open(io.BytesIO(obtenir(f'{WMS}?{q}'))).convert('RGB')
 
 
@@ -206,6 +205,7 @@ def couleur_toit(image, anneau):
     boite = (max(0, int(min(xs))), max(0, int(min(ys))), min(w, int(max(xs)) + 1), min(h, int(max(ys)) + 1))
     if boite[2] - boite[0] < 2 or boite[3] - boite[1] < 2:
         return None
+    from PIL import Image, ImageDraw
     masque = Image.new('L', (boite[2] - boite[0], boite[3] - boite[1]), 0)
     ImageDraw.Draw(masque).polygon([(x - boite[0], y - boite[1]) for x, y in px], fill=255)
     if masque.size[0] > 6 and masque.size[1] > 6:
