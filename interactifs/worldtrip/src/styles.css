@@ -526,6 +526,7 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 .wt-consignes__ligne {
     display: flex; flex-wrap: wrap; align-items: center; gap: var(--nv-esp-1);
     padding: var(--nv-esp-1) var(--nv-esp-2); border-radius: var(--nv-rayon); background: var(--nv-fond-profond);
+    pointer-events: auto; /* le HUD laisse passer le pointeur : sans cela, « Lancer » ne répond pas (#575) */
 }
 .wt-consignes__texte { margin: 0; flex: 1 1 10rem; }
 .wt-consignes__bouton { min-height: 44px; }
@@ -650,7 +651,12 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 .wt-etape__encart[hidden] { display: none; }
 .wt-etape__encart-titre { margin: 0 0 var(--nv-esp-1); text-transform: uppercase; letter-spacing: 0.06em; font-weight: var(--nv-graisse-forte); }
 .wt-etape__indices, .wt-reussite__apprises { margin: 0; padding-inline-start: var(--nv-esp-4); display: grid; gap: var(--nv-esp-1); }
-.wt-etape__savais p:last-child { margin-bottom: 0; }
+.wt-etape__savais p:last-child, .wt-etape__fiche p:last-child { margin-bottom: 0; }
+/* Fiche de l'objet devant lequel l'étape se joue (#575), repliée : la question et les commandes restent visibles */
+.wt-etape__fiche { margin-bottom: var(--nv-esp-2); }
+.wt-etape__fiche summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: var(--nv-graisse-forte); }
+.wt-etape__fiche summary::before { content: '▸'; margin-inline-end: var(--nv-esp-1); }
+.wt-etape__fiche[open] summary::before { content: '▾'; }
 .wt-reussite__bilan { margin-block: 0 var(--nv-esp-2); color: var(--nv-texte-doux); }
 /* Collecte : « Donner… » les objets portés, dessin et nom */
 .wt-etape__donner { margin: 0; }

@@ -1512,6 +1512,11 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   musée ne propose pas ce niveau) ; le menu rappelle le niveau ; la médaille citée dans le carnet vient du plan (`medailles`). Une
   mission jouée seul règle sa partie au niveau joué avant de démarrer : `mission.terminee` porte ce niveau. Détail :
   `interactifs/worldtrip/README.md`, « Le niveau pendant le jeu ». Manifeste 0.52.0. **Socle : rien.**
+- **Recette des niveaux** (#575) : Marseille jouée en entier aux deux niveaux, seul et à deux. Durées annoncées : Découverte environ
+  20 min, Explorateur environ 50 min, calculées d'après les distances et les textes relevés en jouant (vitesses supposées : à confirmer
+  avec des visiteurs). Une étape jouée devant un objet propose « Lire la fiche » ; les boutons des consignes d'équipe (« Lancer »…)
+  répondent de nouveau au doigt et à la souris. Détail : `interactifs/worldtrip/README.md`, « Recette des niveaux et durées ».
+  Manifeste 0.53.0. **Socle : rien.**
 - **Lot 7, partie 8/8 (#494) : vie de la ville**. Section `vie` du plan de la scène (`trajets` des passants, `vapeurs`,
   cercles des `mouettes`), logique dans `src/logique/vie.js` (testée), affichage dans `src/scene/vie.js`. Marseille :
   passants en costumes de 1880 sur cinq trajets (quais, Canebière ; instances d'une silhouette animée par costume),

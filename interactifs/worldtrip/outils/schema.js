@@ -39,7 +39,7 @@ const choixParmi = (title, valeurs, libelles, extra = {}) => ({
 
 /**
  * Niveaux de difficulté au choix du joueur (#544, #573), du plus léger au plus complet : textes montrés au musée (fiche de
- * l'interactif) et au joueur. Durées : hypothèses, à mesurer en recette (#575).
+ * l'interactif) et au joueur. Durées : calculées en recette (#575, méthode dans le README, « Recette des niveaux et durées »).
  */
 export const DIFFICULTES = {
     niveaux: [
@@ -59,7 +59,7 @@ export const DIFFICULTES = {
             id: 'explorateur',
             nom: 'Explorateur',
             description: 'Tout le Vieux-Port de 1880 : 3 quartiers, 4 missions, 8 monuments.',
-            duree: 'environ 1 h',
+            duree: 'environ 50 min',
             details: [
                 'Carte : le fond du port et Noailles, puis le Panier et la rive sud, ouverts au fil des missions',
                 'Missions : Le passeur de 1880, Les courses du restaurateur, La patente de santé, Une adresse dans le Panier (2 à 5 étapes)',
