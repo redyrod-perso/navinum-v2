@@ -24,7 +24,7 @@ class Decouverte
     #[ORM\Column(length: 100)]
     private string $portee;
 
-    /** Type de l'événement (ex. `salle.exploree`). */
+    /** Type de l'événement (ex. `element.vu`). */
     #[ORM\Id]
     #[ORM\Column(length: 64)]
     private string $evenement;

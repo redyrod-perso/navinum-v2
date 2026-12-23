@@ -103,7 +103,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | Module | Pour quoi faire | L'essentiel |
 |---|---|---|
 | `api.configuration` | Réglages de l'admin (par interactif, par placement), **nom du jeu** | `charger()` → `{ config, ctx, manifest, interactif }` (`interactif.libelle` : nom saisi dans l'admin, à afficher) ; `ctx.onConfigChange()` à chaud |
-| `api.difficultes` | **Niveaux de difficulté** au choix du joueur (#572, 0.84.0), réglés par le musée pour chaque placement | `proposes()` → `{ niveaux, defaut, choix }`, `valide(id)`, `declaration()` ; à plusieurs : `partie.regler({ difficulte, figer })`, `figerDifficulte()`, `etat.difficulte` ; voir [ci-dessous](#niveaux-de-difficulté-apidifficultes-0830-572) |
+| `api.difficultes` | **Niveaux de difficulté** au choix du joueur (#572, 0.84.0), réglés par le musée pour chaque placement | `proposes()` → `{ niveaux, defaut, choix }`, `valide(id)`, `declaration()` ; à plusieurs : `partie.regler({ difficulte, figer })`, `figerDifficulte()`, `etat.difficulte` ; voir [ci-dessous](#niveaux-de-difficulté-apidifficultes-0840-572) |
 | `api.auth` | Le joueur (boîte noire : le mode de connexion ne regarde pas le jeu) | `exigerJoueur()` (rejette `NON_IDENTIFIE` si le joueur ne peut pas être remis : voir ci-dessous) ; borne : `connecter({ pseudo, memoriser: false })`, `deconnecter()` en fin de partie |
 | `api.bandeau` | **Coins Navinum** (#427), en surimpression : retour au portail et plein écran à gauche ; à droite l'avatar, qui ouvre le panneau du profil (XP, médailles, dernières notifications, « Mon profil » en popin au-dessus du jeu, « Ce n'est pas moi ») ; pastille dorée quand il y a du nouveau ; gains animés | `afficher({ avantPortail })`, `notifier({ texte })` ; le jeu garde libres les coins du haut |
 | `api.commandes` | **Clavier et joystick communs** (#427) : flèches, ZQSD, WASD, Entrée ; joystick tactile à droite, sous le pouce | `ecouter({ actif, onAction })` → `direction()`, `onChange()`, `arreter()` ; `NavinumAPI.commandes.directionCardinale(d)` |
@@ -756,6 +756,8 @@ await partie.terminer();
   événement `scoreSession` du même joueur pour la même épreuve (nouvel essai du réseau, double appui) rend les gains du
   premier envoi, sans nouveaux XP ; `bilan()` et `onGains()` ne les reprennent pas. Un envoi fait **avant** la fin de
   l'épreuve et qui rapporte est définitif, au score du moment : attendez `etat.epreuve.fin`.
+  Partie **sans épreuve** (#587) : un événement `scoreSession` qui a rapporté compte une fois par partie et par joueur ;
+  l'envoyer à la fin de la partie, pas à chaque manche.
 - `epreuveSuivante()` : leader seulement (`NON_LEADER`), épreuve précédente finie (`EPREUVE_EN_COURS`), pointeur
   valide (`VALIDATION`). Trouvés, essais, erreurs, indices, tirage et informations réparties repartent de zéro ; la
   part de chacun est relue toute seule (`onPart`).
@@ -1565,7 +1567,7 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
     Erreurs : `DIFFICULTE_INVALIDE` (niveau non proposé par ce placement, ou jeu sans niveaux), `DIFFICULTE_FIGEE`
     (trop tard), `NON_LEADER`, `PARTIE_TERMINEE`.
     Dans le jeu : `partie.regler()`, `partie.figerDifficulte()` et `etat.difficulte`, voir
-    [Niveaux de difficulté](#niveaux-de-difficulté-apidifficultes-0830-572).
+    [Niveaux de difficulté](#niveaux-de-difficulté-apidifficultes-0840-572).
   - Préférer ce niveau à `options.difficulte` : une option libre n'est ni contrôlée par le serveur, ni transmise à la
     gamification.
   - **Récompenses par niveau** (#571) : les règles lisent `difficulte` (l'`id`), ex.

@@ -8,7 +8,7 @@ use App\Service\ConfigSchema;
 use Doctrine\DBAL\Connection;
 
 /**
- * Découvertes (#587) : un événement qui dit « le joueur a découvert tel élément » (un objet examiné, une salle explorée)
+ * Découvertes (#587) : un événement qui dit « le joueur a découvert tel élément » (un élément vu, une zone parcourue)
  * rapporte ses points **une fois par partie** et par élément. L'interactif les déclare à la racine de son `configSchema`,
  * `x-navinum.decouvertes` (exemple en tête de la classe) :
  *
@@ -26,8 +26,8 @@ use Doctrine\DBAL\Connection;
 final class Decouvertes
 {
     // "x-navinum": { "decouvertes": {
-    //     "objet.examine":  { "champ": "objet", "parmi": "/objets/*/id" },
-    //     "salle.exploree": { "champ": "salle", "parmi": "/salles/*/id" }
+    //     "element.vu":     { "champ": "element", "parmi": "/elements/*/id" },
+    //     "zone.parcourue": { "champ": "zone", "parmi": "/zones/*/id" }
     // } }
 
     /** Au-delà, la partie (2 jours sans activité) et le lancement (12 heures) n'existent plus. */
@@ -80,7 +80,7 @@ final class Decouvertes
             }
             $parmi = $declaration['parmi'] ?? null;
             if (!\is_string($parmi) || !self::cheminPublic($schema, $parmi)) {
-                $erreurs[] = "$ou.$type.parmi : chemin d'identifiants de la configuration attendu (ex. « /objets/*/id »), hors des champs secrets.";
+                $erreurs[] = "$ou.$type.parmi : chemin d'identifiants de la configuration attendu (ex. « /elements/*/id »), hors des champs secrets.";
             }
         }
 
