@@ -187,6 +187,11 @@ départ, ses emplacements, sa sortie et leurs chemins, et que le manifeste est �
 | `registre` | registre relié posé sur une caisse (#493) |
 | `poissons` | caisse de poissons (#493) |
 | `cordage` | rouleau de cordage de chanvre (#493) |
+| `billet` | billet de tramway contre un pavé, bien plus grand que nature (#557) |
+| `baril` | baril de pruneaux ouvert (#557) |
+| `plan` | plan du bassin à flot, déroulé sur une caisse (#557) |
+| `fagot` | fagot de merrain, lié par deux cordes (#557) |
+| `barrique` | barrique cerclée, debout (#557) |
 
 | Apparence (`apparence`) | Personnage teint (`APPARENCES` de `voyage.js`) |
 |---|---|
@@ -1938,6 +1943,26 @@ Comme Marseille (#492), par les mêmes écrans : tout tient dans le plan de la s
 - **Tests** : `tests/bordeaux.test.js` (carte, lieux sur les vrais terrains, ouverture des quartiers, tramway et voyage rapide
   refusés vers un quartier fermé, ligne par niveau, sources des rues, plaques à jour) et `tests/carte.test.js` (plan à contour,
   pont, poteaux hors des rails). Manifeste **0.46.0**. Socle et librairie : rien.
+
+## Lot 8, partie 7/8 (1/2) : Bordeaux, la ville et le carnet (#557)
+
+Ce que le voyage demande à la scène ; les personnages, les objets et les missions arrivent avec la partie 2/2. **Bordeaux reste
+`enPreparation`** jusque-là : la règle de la médaille « Marseille 1880 » ne dit pas quelle ville, un carnet de Bordeaux complet la
+donnerait.
+
+- **Marché des Capucins** : la halle métallique ne date que de 1881 (service du patrimoine de Bordeaux Métropole, source `capucins` de
+  `1880.json`). Les deux halles d'aujourd'hui et leur annexe sont ôtées ; la place est ouverte, avec huit étals de légumes de
+  part et d'autre d'une allée. Nombre et place des étals : **dessin plausible**. Ils sont faits de boîtes seulement
+  (`etal_leger()` de `outils/blender/bordeaux.py`) : ceux de Marseille auraient fait passer `q3` au-dessus de son plafond.
+- **Carnet** : neuf pages de monuments (textes validés par le porteur, #557), quatre en Découverte ; `medailles` : « Premiers pas à
+  Bordeaux » et « Bordeaux 1880 ». Le nom vient du plan depuis #574, rien n'est en dur dans `monuments.js`.
+- **Niveaux** : les quartiers `q2` à `q5` portent `niveaux: ["explorateur"]`. En Découverte, on reste au cœur du port.
+- **Emplacements** : douze de plus, pour les deux niveaux. Deux ont été déplacés : `quai-amont` était à moins d'un mètre des rails
+  du tramway ; `quai-de-la-douane` était devant la Bourse, il est maintenant sur le quai de ce nom.
+- **Formes d'objets** : `billet`, `baril`, `plan`, `fagot`, `barrique` (tableau des formes plus haut), dans `objets.glb`, commun à toutes
+  les scènes : elles ne pèsent sur aucun quartier.
+- **Tests** : `tests/bordeaux.test.js` (place ouverte, étals et allée, chaque emplacement dans son quartier et hors des rails, niveaux) et
+  `tests/monuments.test.js` (neuf pages, quatre en Découverte, médaille par niveau). Manifeste **0.54.0**. Socle et librairie : rien.
 
 ## Lot 8, partie 8/8 : Bordeaux, vie de la ville (#558)
 

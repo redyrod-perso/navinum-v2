@@ -23,6 +23,7 @@ import { monumentDeSilhouette } from '../src/logique/lointain.js';
 import { projeterSurTrace } from '../src/logique/ligne.js';
 import { FORMES_CIRCUIT, FOULE, habitants, lireVie, positionCircuit, positionPassant, vehiculesDesCircuits } from '../src/logique/vie.js';
 import { APPARENCES } from '../src/logique/voyage.js';
+import { planDuNiveau } from '../src/logique/niveaux.js';
 import { lireQuartiers, quartierDe, quartiersFermes } from '../src/logique/quartiers.js';
 import { NIVEAU_MER, dansPolygone, fusionnerReliefs, hauteurSol, lireTerrain } from '../src/logique/terrain.js';
 import { chemin, commandeVers, ligneLibre, nouveauTrajet, suivreTrajet } from '../src/logique/trajet.js';
@@ -267,7 +268,8 @@ test('1880 : ce qui est postérieur est ôté, le reste gardé ; aucun immeuble 
     const present = (x, z) => ville.batiments.some((b) => dansPolygone(x, z, b.emprise));
     const brut = (x, z) => extrait.batiments.some((b) => dansPolygone(x, z, b.emprise));
     // Monument aux Girondins, pavillon de l'esplanade, pavillon des quais, hangar des Chartrons, îlot et jardin botanique de La Bastide
-    for (const [x, z] of [[-447, -446], [-384, -318], [155, 292], [-30, -945], [590, -218], [485, -162], [735, -210]]) {
+    for (const [x, z] of [[-447, -446], [-384, -318], [155, 292], [-30, -945], [590, -218], [485, -162], [735, -210],
+        [111, 1217], [222, 1264], [162, 1252]]) { // halles des Capucins et leur annexe (#557)
         assert.ok(brut(x, z), `rien en ${x}, ${z} dans l'extrait`);
         assert.ok(!present(x, z), `encore un bâtiment en ${x}, ${z}`);
     }
@@ -340,6 +342,8 @@ test('rails : hors des bâtiments et de l’eau, le tramway passe par ses quatre
     // Quinconces, place de la Bourse, débouché du pont de pierre, Saint-Michel
     for (const [x, z, d] of [[-150, -470, 45], [-40, 0, 50], [pont.de[0], pont.de[1], 60], [360, 690, 60]]) assert.ok(pres(x, z) < d, `à ${pres(x, z).toFixed(0)} m de ${x}, ${z}`);
     for (const e of [plan.depart, plan.sortie, ...plan.emplacements]) assert.ok(libre(e.x, e.z, RAYON, obstacles), `${e.id ?? e.libelle ?? 'départ'} encombré`);
+    // Un personnage ou un objet n'est jamais au passage de la voiture (#557)
+    for (const e of plan.emplacements) assert.ok(projeterSurTrace(lireVehicule(plan).trace, e).ecart > 3, `${e.id} sur les rails`);
 });
 
 test('tramway : sur les rails de 1880.json, quatre arrêts, deux en Découverte ; la voiture ne touche rien, on monte et on descend à pied', { skip: absent }, () => {
@@ -673,6 +677,32 @@ test('Bordeaux, quartiers : les Chartrons après une mission, Saint-Michel, La B
     const ligne = lireVehicule(plan);
     const atteints = (n) => destinationsDepuis(ligne, 'bourse', { quartiers, fermes: fermesApres(n) }).filter((d) => !d.ferme).length;
     assert.deepEqual([atteints(0), atteints(1), atteints(2)], [1, 1, 3]);
+});
+
+test('Bordeaux, marché des Capucins : place ouverte, huit étals légers le long d’une allée où l’on marche (#557)', { skip: absent }, () => {
+    const etals = lire('../outils/ign/bordeaux/marche.json').filter((o) => o.nom.startsWith('capucins-etal-'));
+    assert.equal(etals.length, 8);
+    for (const e of etals) assert.ok(!libre((e.min[0] + e.max[0]) / 2, (e.min[2] + e.max[2]) / 2, RAYON, obstacles), `${e.nom} se traverse`);
+    // D'un bout à l'autre de l'allée, puis jusqu'au fond de la place, sans détour
+    const [a, b] = [{ x: 103.6, z: 1197.7 }, { x: 132.4, z: 1206.3 }];
+    assert.ok(ligneLibre([a.x, a.z], [b.x, b.z], obstacles, limites), 'allée fermée');
+    assert.ok(chemin(plan.lieux.find((l) => l.id === 'capucins'), { x: 110, z: 1235 }, { obstacles, limites, portee: PORTEE }), 'place fermée');
+});
+
+test('Bordeaux, contenu à venir (#557) : chaque emplacement prévu est dans son quartier ; Découverte reste au cœur du port', () => {
+    const prevus = {
+        q1: ['quinconces', 'place-de-la-comedie', 'quai-amont', 'billet-quinconces', 'quai-de-la-douane', 'devant-la-douane'],
+        q2: ['quai-des-chartrons', 'tonnellerie', 'quai-du-merrain', 'devant-la-tonnellerie'],
+        q3: ['pres-du-pont', 'marche-des-capucins', 'etal-de-louise', 'grosse-cloche'],
+    };
+    for (const [q, ids] of Object.entries(prevus)) {
+        for (const id of ids) assert.equal(quartierDe(quartiers, plan.emplacements.find((e) => e.id === id)), q, id);
+    }
+    const decouverte = planDuNiveau(plan, 'decouverte');
+    assert.deepEqual(decouverte.quartiers.map((q) => q.id), ['q1']);
+    assert.ok(prevus.q1.every((id) => decouverte.emplacements.some((e) => e.id === id)));
+    assert.ok([...prevus.q2, ...prevus.q3].every((id) => !decouverte.emplacements.some((e) => e.id === id)));
+    assert.deepEqual(planDuNiveau(plan, 'explorateur').quartiers.length, 5);
 });
 
 test('Bordeaux, ligne sur la carte : du premier au dernier arrêt desservi ; en Découverte, deux arrêts seulement', () => {

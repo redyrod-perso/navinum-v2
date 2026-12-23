@@ -1,7 +1,8 @@
 /*
  * Pages de monuments du carnet (#493) : monuments du plan relus (un monument abîmé ou sans lieu est ignoré), pages du
  * voyage découvertes avec leur lieu, événement de la médaille envoyé une seule fois (quand la dernière page entre dans
- * le carnet), texte de la médaille ; Marseille : huit monuments, chacun sur un lieu nommé, une médaille par niveau.
+ * le carnet), texte de la médaille ; Marseille : huit monuments, chacun sur un lieu nommé, une médaille par niveau ;
+ * Bordeaux (#557) : neuf, dont quatre en Découverte.
  * Voyage par défaut : Marseille vers 1880, sans mission (tous les quartiers ouverts).
  */
 import { test } from 'node:test';
@@ -16,6 +17,7 @@ import { lireVoyage } from '../src/logique/voyage.js';
 
 const lire = (chemin) => JSON.parse(readFileSync(new URL(chemin, import.meta.url)));
 const SCENES = { marche: lire('../src/scenes/marche/plan.json'), marseille: lire('../src/scenes/marseille/plan.json') };
+const BORDEAUX = lire('../src/scenes/bordeaux/plan.json'); // en préparation : pas dans le voyage par défaut
 const manifeste = lire('../public/navinum.json');
 
 const PLAN = {
@@ -119,6 +121,22 @@ test('Marseille : huit monuments, chacun sur son propre lieu nommé, textes prov
         assert.ok(monuments.some((m) => m.id === id), id);
     }
     assert.equal(monuments.find((m) => m.id === 'notre-dame-de-la-garde').lieu, 'rive-neuve');
+});
+
+test('Bordeaux : neuf monuments, chacun sur son propre lieu ; en Découverte, les quatre du cœur du port ; une médaille par niveau', () => {
+    const ids = (niveau) => lireMonuments(planDuNiveau(BORDEAUX, niveau)).map((m) => m.id);
+    assert.equal(lireMonuments(BORDEAUX).length, BORDEAUX.monuments.length, 'aucun monument ignoré');
+    assert.deepEqual(ids('decouverte'), ['place-de-la-bourse', 'grand-theatre', 'colonnes-rostrales', 'porte-cailhau']);
+    assert.deepEqual(ids('explorateur'), [...ids('decouverte'), 'pont-de-pierre', 'grosse-cloche', 'fleche-saint-michel', 'gare-d-orleans', 'tour-pey-berland']);
+    const monuments = lireMonuments(BORDEAUX);
+    assert.equal(new Set(monuments.map((m) => m.lieu)).size, 9, 'un lieu par monument');
+    for (const m of monuments) {
+        assert.ok(m.saviez, `${m.id} : « Le saviez-vous ? »`);
+        for (const t of [m.nom, m.texte, m.saviez]) assert.doesNotMatch(t, /[<>]/, m.id);
+        assert.ok(m.texte.length <= 440 && m.saviez.length <= 320, `${m.id} : texte court`);
+    }
+    assert.equal(medailleDuPlan(planDuNiveau(BORDEAUX, 'decouverte')), 'Premiers pas à Bordeaux');
+    assert.equal(medailleDuPlan(planDuNiveau(BORDEAUX, 'explorateur')), 'Bordeaux 1880');
 });
 
 test('manifeste : événement déclaré, une médaille unique par niveau de difficulté', () => {

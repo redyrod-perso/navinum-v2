@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" role="img" aria-label="Dessin : une barrique">
+  <!-- WorldTrip (#557) : dessin de la forme « barrique », CC0 (voir LICENCE-GRAPHISMES.md) -->
+  <ellipse cx="82" cy="108" rx="60" ry="8" fill="#c4ad86"/>
+  <g stroke="#3a2a1a" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M50 14 q-18 44 0 90 q30 9 60 0 q18 -46 0 -90 z" fill="#b98a5a"/>
+    <path d="M64 20 q-10 42 0 86 M80 22 v88 M96 20 q10 42 0 86" fill="none" stroke-width="1.5"/>
+    <path d="M45 28 q35 12 70 0 M41 46 q39 12 78 0 M41 72 q39 12 78 0 M45 92 q35 12 70 0" fill="none" stroke="#4a4c4e" stroke-width="5"/>
+    <ellipse cx="80" cy="14" rx="30" ry="9" fill="#8a5a34"/>
+  </g>
+</svg>

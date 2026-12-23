@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" role="img" aria-label="Dessin : un fagot de merrain">
+  <!-- WorldTrip (#557) : dessin de la forme « fagot », CC0 (voir LICENCE-GRAPHISMES.md) -->
+  <ellipse cx="82" cy="108" rx="60" ry="8" fill="#c4ad86"/>
+  <g stroke="#3a2a1a" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M20 78 h116 v12 h-116 z M26 90 h116 v13 h-116 z M22 64 h118 v14 h-118 z" fill="#b98a5a"/>
+    <path d="M30 50 h108 v14 h-108 z M36 38 h96 v12 h-96 z" fill="#c8b07a"/>
+    <path d="M52 36 v68 M110 36 v68" fill="none" stroke="#9a8050" stroke-width="8"/>
+  </g>
+</svg>
