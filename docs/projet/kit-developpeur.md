@@ -1269,6 +1269,10 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   déterministe). Un fleuve à quais hauts, un pont praticable et une ville trop grande pour être montrée entière ont
   demandé trois ajouts, décrits dans `interactifs/worldtrip/outils/README.md`. Une scène inachevée porte
   `"enPreparation": true` dans son plan : elle s'ouvre par `?scene=<id>` et n'est pas proposée dans l'admin.
+- **Reconstituer un état ancien** (Bordeaux en 1880, #552) : gardez les données d'aujourd'hui intactes et écrivez chaque
+  écart dans un fichier de règles, avec sa raison et sa source ; ce qui n'est pas trouvé porte `provisoire`, et un test
+  l'exige. Un relevé d'altitude mêle l'eau et la terre au bord d'un fleuve : vérifiez que le haut du quai est régulier et
+  qu'aucun point à terre n'est au niveau de l'eau (on verrait l'eau par le trou).
 - **Découpez une grande scène** en morceaux chargés à la demande (un modèle et un terrain par quartier) plutôt qu'un
   seul fichier : premier chargement plus court, et un morceau modifié ne change que son fichier publié. Montrez en
   détail le morceau du joueur et ses voisins, les autres en version allégée ; chargez une version en arrière-plan,

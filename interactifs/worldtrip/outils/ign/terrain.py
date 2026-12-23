@@ -77,7 +77,12 @@ def charger(retouches=True):
         donnees, _ = r.appliquer(donnees, r.charger(villes.chemin(ville, '1880.json')))
     if ville.get('berges'):
         donnees['relief'] = prolonger_berges(donnees['relief'], max(donnees['bassin'], key=len))
+    if donnees.get('cales'):
+        donnees['relief'] = poser_cales(donnees['relief'], donnees['cales'], max(donnees['bassin'], key=len))
     if donnees.get('ponts'):
+        # On marche sur les ponts, sauf ceux du décor (`decor`), dessinés seulement
+        donnees['ponts_decor'] = [p for p in donnees['ponts'] if p.get('decor')]
+        donnees['ponts'] = [p for p in donnees['ponts'] if not p.get('decor')]
         donnees['relief'] = poser_ponts(donnees['relief'], donnees['ponts'])
     return donnees, quartiers
 
@@ -86,22 +91,105 @@ def centre(poly):
     return sum(p[0] for p in poly) / len(poly), sum(p[1] for p in poly) / len(poly)
 
 
+def combler(altitudes, mouille, nx, nz):
+    """Relief à terre d'une rive haute, avant de la prolonger (#552). Deux défauts du relief d'aujourd'hui, qui mêle l'eau
+    et la terre au bord : des points laissés au niveau de l'eau (rive redressée : le sol y manquait, on voyait l'eau) et un
+    haut de quai qui ondule. Un point noyé prend la moyenne de ses voisins à terre, de proche en proche ; un point qui
+    touche l'eau est relevé au moins à celle de ses voisins de l'intérieur. Les rives en pente sont creusées ensuite
+    (poser_cales())."""
+    def autour(k):
+        j, i = divmod(k, nx)
+        return [n * nx + m for n in range(max(0, j - 1), min(nz, j + 2)) for m in range(max(0, i - 1), min(nx, i + 2))]
+    a = list(altitudes)
+    terre = {k for k, m in enumerate(mouille) if not m}
+    bord = {k for k in terre if any(mouille[v] for v in autour(k))}
+    noyes = {k for k in terre if a[k] <= MER_MAX}
+    for k in sorted(bord - noyes):
+        dedans = [altitudes[v] for v in autour(k) if v in terre and v not in bord and v not in noyes]
+        if dedans:
+            a[k] = max(a[k], round(sum(dedans) / len(dedans), 1))
+    while noyes:
+        hauts = {k: [a[v] for v in autour(k) if v in terre and v not in noyes] for k in noyes}
+        hauts = {k: round(sum(v) / len(v), 1) for k, v in hauts.items() if v}
+        if not hauts:
+            break
+        for k, h in hauts.items():
+            a[k] = h
+        noyes -= set(hauts)
+    return a
+
+
 def prolonger_berges(relief, bassin):
     """Relief d'un quai haut (fleuve) : chaque point de la grille sur l'eau qui touche la terre prend l'altitude moyenne
     de ses voisins à terre. Sans cela, l'interpolation ferait descendre le quai vers l'eau sur toute une case ; le bord
     est tenu par obstacles_quais(), l'eau dessinée ne suit que le bassin."""
-    nx, nz, pas, a = relief['nx'], relief['nz'], relief['pas'], relief['altitudes']
+    nx, nz, pas = relief['nx'], relief['nz'], relief['pas']
     x0, z0, x1, z1 = boite(bassin)
     mouille = [x0 <= x <= x1 and z0 <= z <= z1 and dans(x, z, bassin)
                for z in (relief['z0'] + j * pas for j in range(nz)) for x in (relief['x0'] + i * pas for i in range(nx))]
-    res = list(a)
+    a = combler(relief['altitudes'], mouille, nx, nz)
+    # À terre, le sol est affiché et marché à SOL_MIN au moins : la grille le dit aussi (#552), sinon une case affinée du
+    # bord de l'eau et sa voisine ne se rejoignent pas (on voyait l'eau par la fente)
+    res = [h if m else max(h, SOL_MIN) for h, m in zip(a, mouille)]
     for j in range(nz):
         for i in range(nx):
             if not mouille[j * nx + i]:
                 continue
-            terre = [a[n * nx + m] for n in range(max(0, j - 1), min(nz, j + 2))
+            terre = [res[n * nx + m] for n in range(max(0, j - 1), min(nz, j + 2))
                      for m in range(max(0, i - 1), min(nx, i + 2)) if not mouille[n * nx + m]]
             res[j * nx + i] = round(max(SOL_MIN, sum(terre) / len(terre)), 1) if terre else min(a[j * nx + i], 0.0)
+    return dict(relief, altitudes=res)
+
+
+# ---------- cales (#552) ----------
+
+def bord_de_cale(cale, bassin):
+    """Bord de l'eau de la cale, ligne de `de` à `a` (retouches.section())."""
+    import retouches as r
+    return r.section(bassin, cale['de'], cale['a'])[0]
+
+
+def distance_ligne(p, ligne):
+    """(distance, rang du segment, part le long de lui, non bornée) du point p à la ligne."""
+    res = (math.inf, 0, 0.0)
+    for k, ((xa, za), (xb, zb)) in enumerate(zip(ligne, ligne[1:])):
+        dx, dz = xb - xa, zb - za
+        l2 = dx * dx + dz * dz
+        if l2 == 0:
+            continue
+        t = ((p[0] - xa) * dx + (p[1] - za) * dz) / l2
+        u = max(0.0, min(1.0, t))
+        d = math.hypot(p[0] - xa - u * dx, p[1] - za - u * dz)
+        if d < res[0]:
+            res = (d, k, t)
+    return res
+
+
+def poser_cales(relief, cales, bassin):
+    """Relief des rives en pente : à terre, le sol descend jusqu'à SOL_MIN au bord de l'eau sur les `recul` derniers
+    mètres ; sur l'eau, la case prolongée par les berges est à SOL_MIN aussi. Le bord arrête toujours le personnage
+    (obstacles_quais()) : la suite de la pente, dans l'eau, n'est que dessinée."""
+    nx, pas = relief['nx'], relief['pas']
+    res = list(relief['altitudes'])
+    for cale in cales:
+        ligne = bord_de_cale(cale, bassin)
+        recul = cale['recul']
+        x0, z0, x1, z1 = boite(ligne)
+        for j in range(relief['nz']):
+            z = relief['z0'] + j * pas
+            if not z0 - recul <= z <= z1 + recul:
+                continue
+            for i in range(nx):
+                x = relief['x0'] + i * pas
+                k = j * nx + i
+                if not x0 - recul <= x <= x1 + recul or res[k] <= SOL_MIN:
+                    continue
+                d, seg, t = distance_ligne((x, z), ligne)
+                # Pas au-delà des bouts : le quai voisin garde sa hauteur
+                if d >= recul or (seg == 0 and t < 0) or (seg == len(ligne) - 2 and t > 1):
+                    continue
+                part = 0.0 if dans(x, z, bassin) else d / recul
+                res[k] = round(SOL_MIN + (res[k] - SOL_MIN) * part, 1)
     return dict(relief, altitudes=res)
 
 

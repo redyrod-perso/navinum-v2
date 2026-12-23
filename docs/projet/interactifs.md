@@ -1585,6 +1585,11 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   pont de pierre praticable, ressources hors Git du même ordre de poids que Marseille. Scène **en préparation**
   (`enPreparation` du plan) : ouverte par `?scene=bordeaux`, absente du schéma, donc de l'admin. Rien dans le moteur du
   jeu, le socle ni la librairie. Détail et mesures : `interactifs/worldtrip/README.md`, « Lot 8 ».
+- **Lot 8, partie 2/8 (#552) : Bordeaux, reconstitution de 1880** : quai vertical de 906 m entre deux cales, berges en
+  pente, rive des Queyries d'alors, navires à quai, grues et marchandises, rails du tramway, passerelle de 1860, fontaine
+  des Trois Grâces ; bâtiments postérieurs ôtés ou ramenés à la hauteur de leurs voisins. Chaque écart à l'IGN porte sa
+  source, ou `provisoire`, dans `outils/ign/bordeaux/1880.json`. Dans le jeu, une seule option : `couleurs.eauPropre` du plan
+  (la scène garde la couleur de son eau malgré le thème). **Socle : rien.**
 
 ### Poids et premier écran sur téléphone (#450)
 

@@ -20,14 +20,16 @@ const lire = (chemin_) => JSON.parse(readFileSync(new URL(chemin_, import.meta.u
 const plan = lire('../src/scenes/bordeaux/plan.json');
 const decoupage = lire('../outils/ign/bordeaux/quartiers.json');
 const extrait = lire('../outils/ign/bordeaux/extrait.json');
-const [pont] = lire('../outils/ign/bordeaux/1880.json').ponts;
+const retouches = lire('../outils/ign/bordeaux/1880.json');
+const [pont] = retouches.ponts;
 const ressources = lire('../public/navinum.json').configSchema['x-navinum'].ressources;
-const garonne = extrait.bassin[0];
+let garonne = extrait.bassin[0]; // puis la rive de 1880 (règles `rives`), une fois les retouches appliquées
 const ign = new URL('../outils/ign/', import.meta.url).pathname;
 
 /** Lance un script Python avec les outils de la chaîne ; rend le JSON qu'il écrit. */
 const python = (script, ...args) => JSON.parse(execFileSync('python3', ['-c', `import json, sys\nsys.path.insert(0, ${JSON.stringify(ign)})\n${script}`, ...args], { encoding: 'utf8', maxBuffer: 1e8 }));
 
+let ville = null; // extrait retouché pour 1880 (terrain.charger())
 let absent = false;
 let terrains = null;
 const dossier = mkdtempSync(path.join(tmpdir(), 'bordeaux-'));
@@ -43,6 +45,14 @@ villes.choisir('bordeaux')
 import terrain
 d, q = terrain.charger()
 print(json.dumps(terrain.ecrire_terrains(d, q, ${JSON.stringify(dossier)})))`);
+    ville = python(`import villes
+villes.choisir('bordeaux')
+import terrain
+d, _ = terrain.charger()
+b = max(d['bassin'], key=len)
+print(json.dumps({**{k: d[k] for k in ('batiments', 'cales', 'ponts', 'ponts_decor', 'rails', 'sols', 'arbres')}, 'bassin': b, 'bords': {c['id']: terrain.bord_de_cale(c, b) for c in d['cales']},
+    'quai': terrain.bord_de_cale({'de': d['cales'][0]['de'], 'a': d['cales'][1]['de']}, b)}))`);
+    garonne = ville.bassin;
     const lus = plan.quartiers.map((q) => lireTerrain(readFileSync(path.join(dossier, path.basename(q.terrain)))));
     terrains = { relief: fusionnerReliefs(lus.map((t) => t.relief)), obstacles: lus.flatMap((t) => t.obstacles) };
 }
@@ -192,5 +202,183 @@ print(json.dumps({
     assert.deepEqual(r.ailleurs, [[[150, -20], [150, 20]]]);
     assert.deepEqual(r.tout, []);
     assert.deepEqual(r.niveaux, [5, 7, 9, 5]);
-    assert.deepEqual(r.berge, [6, 5, 5, 0, 0, 6, 5, 5, 0, 0]);
+    // Le point du bord (5) est relevé à celui de l'intérieur (6) : haut de quai régulier (#552)
+    assert.deepEqual(r.berge, [6, 6, 6, 0, 0, 6, 6, 6, 0, 0]);
+});
+
+// ---------- reconstitution de 1880 (#552) ----------
+
+const milieu = (poly) => [poly.reduce((t, p) => t + p[0], 0) / poly.length, poly.reduce((t, p) => t + p[1], 0) / poly.length];
+const longueurDe = (ligne) => ligne.slice(1).reduce((t, p, i) => t + Math.hypot(p[0] - ligne[i][0], p[1] - ligne[i][1]), 0);
+/** Point de la ligne à `s` m de son départ, et direction. */
+const surLaLigne = (ligne, s) => {
+    for (let i = 1; i < ligne.length; i++) {
+        const [a, b] = [ligne[i - 1], ligne[i]];
+        const lg = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (s <= lg) return { x: a[0] + ((b[0] - a[0]) * s) / lg, z: a[1] + ((b[1] - a[1]) * s) / lg, ux: (b[0] - a[0]) / lg, uz: (b[1] - a[1]) / lg };
+        s -= lg;
+    }
+    return null;
+};
+
+test('1880.json de Bordeaux : ids uniques, raisons et sources ; ce qui n’est pas trouvé est marqué provisoire ; sources citées', () => {
+    const licence = readFileSync(new URL('../LICENCE-GRAPHISMES.md', import.meta.url), 'utf8');
+    const regles = ['rives', 'cales', 'relief', 'retirer', 'remplacer', 'tissus', 'sols', 'arbres', 'rails', 'ponts'].flatMap((k) => retouches[k]);
+    assert.equal(new Set(regles.map((r) => r.id)).size, regles.length);
+    for (const r of regles) {
+        assert.ok(r.raison?.length > 20, `${r.id} : raison manquante`);
+        assert.ok(r.sources?.length, `${r.id} : sources manquantes`);
+        for (const s of r.sources) assert.ok(retouches.sources[s], `${r.id} : source inconnue ${s}`);
+        if (/non trouvé|plausible|supposé/i.test(r.raison)) assert.equal(r.provisoire ?? r.decor, true, `${r.id} : à marquer provisoire`);
+    }
+    for (const r of [...retouches.retirer, ...retouches.remplacer]) {
+        assert.ok(r.zone || r.dans_bassin || r.pres_du_bassin || r.annee_min, `${r.id} : aucune condition`);
+    }
+    for (const s of Object.values(retouches.sources)) assert.ok(licence.includes(s.lien), `${s.lien} absent de LICENCE-GRAPHISMES.md`);
+});
+
+test('1880 : le quai vertical fait 906 m entre ses deux cales de 100 m ; 207 m aux Chartrons', { skip: absent }, () => {
+    const mesurer = (de, a) => python(`sys.argv = ['x', 'bordeaux']
+import terrain, retouches as r
+d, _ = terrain.charger()
+print(json.dumps(r.longueur(r.section(max(d['bassin'], key=len), json.loads('${JSON.stringify(de)}'), json.loads('${JSON.stringify(a)}'))[0])))`);
+    const cale = (id) => retouches.cales.find((c) => c.id === id);
+    const [douane, entrepot] = [cale('cale-de-la-douane'), cale('cale-de-l-entrepot')];
+    assert.ok(Math.abs(mesurer(douane.de, entrepot.de) - 906) < 25, `${mesurer(douane.de, entrepot.de)} m`);
+    for (const c of [douane, entrepot]) assert.ok(Math.abs(longueurDe(ville.bords[c.id]) - 100) < 8, `${c.id} : ${longueurDe(ville.bords[c.id])} m`);
+    assert.ok(Math.abs(mesurer(entrepot.a, cale('berge-de-bacalan').de) - 207) < 25, `${mesurer(entrepot.a, cale('berge-de-bacalan').de)} m`);
+});
+
+test('1880 : ce qui est postérieur est ôté, le reste gardé ; aucun immeuble récent plus haut que ses voisins d’alors', { skip: absent }, () => {
+    const present = (x, z) => ville.batiments.some((b) => dansPolygone(x, z, b.emprise));
+    const brut = (x, z) => extrait.batiments.some((b) => dansPolygone(x, z, b.emprise));
+    // Monument aux Girondins, pavillon de l'esplanade, pavillon des quais, hangar des Chartrons, îlot et jardin botanique de La Bastide
+    for (const [x, z] of [[-447, -446], [-384, -318], [155, 292], [-30, -945], [590, -218], [485, -162], [735, -210]]) {
+        assert.ok(brut(x, z), `rien en ${x}, ${z} dans l'extrait`);
+        assert.ok(!present(x, z), `encore un bâtiment en ${x}, ${z}`);
+    }
+    // Bourse, hôtel des Douanes, Grand-Théâtre, entrepôt, flèche et basilique Saint-Michel, gare d'Orléans, cathédrale
+    for (const [x, z] of [[-105, -85], [-50, 75], [-350, -130], [-240, -790], [257, 784], [320, 780], [600, -60], [-660, 415]]) {
+        assert.ok(present(x, z), `rien en ${x}, ${z}`);
+    }
+    for (const b of ville.batiments) assert.ok(!dansPolygone(...milieu(b.emprise), garonne), `bâtiment dans la Garonne en ${milieu(b.emprise)}`);
+    const avant = new Map(extrait.batiments.map((b) => [JSON.stringify(b.emprise), b.hauteur]));
+    const remplaces = ville.batiments.filter((b) => b.remplace);
+    assert.ok(remplaces.length > 300);
+    for (const b of remplaces) assert.ok(b.annee > 1880 && b.hauteur < avant.get(JSON.stringify(b.emprise)));
+});
+
+test('cales et berges : le sol descend doucement jusqu’à l’eau, on y marche, et le bord arrête toujours', { skip: absent }, () => {
+    for (const cale of ville.cales) {
+        const bord = ville.bords[cale.id].filter(([x, z]) => dansPolygone(x, z, decoupage.contour));
+        let essais = 0;
+        for (let s = 25; s < longueurDe(bord) - 25; s += 20) {
+            const p = surLaLigne(bord, s);
+            let n = { x: -p.uz, z: p.ux };
+            if (dansPolygone(p.x + n.x * 4, p.z + n.z * 4, garonne)) n = { x: -n.x, z: -n.z };
+            const [bas, haut] = [2, cale.recul + 12].map((d) => ({ x: p.x + n.x * d, z: p.z + n.z * d }));
+            if (![bas, haut].every((q) => libre(q.x, q.z, RAYON, obstacles) && dansPolygone(q.x, q.z, decoupage.contour))) continue;
+            essais += 1;
+            assert.ok(sol(bas) >= 1.2 && sol(bas) < 2.4, `${cale.id} : ${sol(bas).toFixed(2)} m au bord en ${bas.x.toFixed(0)}, ${bas.z.toFixed(0)}`);
+            assert.ok(sol(haut) > sol(bas) - 0.05, `${cale.id} : monte vers l'eau en ${bas.x.toFixed(0)}, ${bas.z.toFixed(0)}`);
+            const arret = avancer(haut, { x: -n.x * 40, z: -n.z * 40 }, obstacles, limites);
+            assert.ok(!dansPolygone(arret.x, arret.z, garonne), `${cale.id} : dans l'eau en ${arret.x.toFixed(0)}, ${arret.z.toFixed(0)}`);
+        }
+        assert.ok(essais >= 2, `${cale.id} : ${essais} essais`);
+        // Dessin : la pente continue dans l'eau et finit dessous
+        const alts = cale.profil.map((b) => b.altitude);
+        assert.ok(alts[0] < 1.2 && alts.at(-1) < 0 && alts.every((a, i) => !i || a < alts[i - 1]), cale.id);
+    }
+    // Le quai vertical garde sa hauteur jusqu'au bord
+    // et cette hauteur est régulière d'un bout à l'autre (le relief de l'IGN y mêle l'eau et la terre : il ondulait)
+    for (let s = 30; s <= 870; s += 20) {
+        const p = surLaLigne(ville.quai, s);
+        const h = sol({ x: p.x - 3, z: p.z });
+        assert.ok(h > 2.7 && h < 4.2, `quai vertical à ${h} m, à ${s} m de la cale de la Douane`);
+    }
+    // Aucun point à terre au niveau de l'eau : le sol y manquerait
+    const [min, max] = [Math.min, Math.max].map((f) => [0, 1].map((k) => f(...decoupage.contour.map((p) => p[k]))));
+    const trous = [];
+    for (let x = min[0]; x < max[0]; x += 10) {
+        for (let z = min[1]; z < max[1]; z += 10) {
+            if (dansPolygone(x, z, decoupage.contour) && !dansPolygone(x, z, garonne) && sol({ x, z }) < 1.19) trous.push([x, z, sol({ x, z })]);
+        }
+    }
+    assert.deepEqual(trous, []);
+});
+
+test('rails : hors des bâtiments et de l’eau, le tramway passe par ses quatre arrêts et ne gêne aucun emplacement', { skip: absent }, () => {
+    for (const ligne of ville.rails) {
+        for (let s = 0; s < longueurDe(ligne.trace); s += 3) {
+            const { x, z, ux: tx, uz: tz } = surLaLigne(ligne.trace, s);
+            const demi = (((ligne.voies ?? 1) - 1) / 2) * (ligne.entraxe ?? 0) + 1.6; // gabarit d'une voiture
+            for (const v of [-demi, 0, demi]) {
+                const [a, b] = [x - tz * v, z + tx * v];
+                assert.ok(!dansPolygone(a, b, garonne), `${ligne.id} dans l'eau en ${a.toFixed(0)}, ${b.toFixed(0)}`);
+                assert.ok(!dansPolygone(a, b, decoupage.contour) || !terrains.obstacles.some((o) => o.max[1] > 0.1
+                    && a > o.min[0] && a < o.max[0] && b > o.min[2] && b < o.max[2]
+                    && (!o.polygone || dansPolygone(a, b, o.polygone))), `${ligne.id} : obstacle en ${a.toFixed(0)}, ${b.toFixed(0)}`);
+            }
+        }
+    }
+    const { trace } = ville.rails.find((r) => r.id === 'tramway');
+    const pres = (x, z) => Math.min(...Array.from({ length: Math.floor(longueurDe(trace) / 5) }, (_, k) => surLaLigne(trace, k * 5)).map((p) => Math.hypot(p.x - x, p.z - z)));
+    // Quinconces, place de la Bourse, débouché du pont de pierre, Saint-Michel
+    for (const [x, z, d] of [[-150, -470, 45], [-40, 0, 50], [pont.de[0], pont.de[1], 60], [360, 690, 60]]) assert.ok(pres(x, z) < d, `à ${pres(x, z).toFixed(0)} m de ${x}, ${z}`);
+    for (const e of [plan.depart, plan.sortie, ...plan.emplacements]) assert.ok(libre(e.x, e.z, RAYON, obstacles), `${e.id ?? e.libelle ?? 'départ'} encombré`);
+});
+
+test('retouches : section d’un bord, rive redessinée, hauteur des voisins, année, cale et pont de décor', { skip: absent }, () => {
+    const r = python(`import retouches as r, terrain as t
+carre = [[0, 0], [100, 0], [100, 100], [0, 100]]
+ans = [dict(emprise=[[x, 0], [x + 4, 0], [x + 4, 4], [x, 4]], hauteur=h, annee=a) for x, h, a in ((0, 8, 1800), (10, 10, 1850), (20, 9, 1870), (30, 30, 1990), (40, 5, 1990), (500, 30, 1990), (50, 40, None))]
+regle = dict(id='x', annee_min=1881, voisins=60)
+eau = [[45, -100], [200, -100], [200, 200], [45, 200]]
+relief = dict(x0=0, z0=0, pas=10, nx=6, nz=6, altitudes=[4] * 36)
+cale = dict(id='c', de=[45, 0], a=[45, 60], recul=20)
+print(json.dumps({
+    'section': r.section(carre, (50, -5), (105, 50)),
+    'envers': r.section(carre, (105, 50), (50, -5))[0],
+    'meme': r.section(carre, (20, -5), (60, -5))[0],
+    'meme_envers': r.section(carre, (60, -5), (20, -5))[0],
+    'rive': r.rives_1880(carre, [dict(trace=[[100, 20], [80, 50], [100, 80]])]),
+    'rive_envers': sorted(r.rives_1880(carre, [dict(trace=[[100, 80], [80, 50], [100, 20]])])),
+    'remplace': [b['hauteur'] for b in r.remplacer(ans, regle, None)[0]],
+    'nombre': r.remplacer(ans, regle, None)[1],
+    'pente': t.poser_cales(relief, [cale], eau)['altitudes'][12:18],
+    'intact': relief['altitudes'] == [4] * 36,
+    'creux': t.prolonger_berges(dict(relief, nx=3, nz=1, altitudes=[0.6, 3, 0]), eau)['altitudes'],
+}))`);
+    assert.deepEqual(r.section[0], [[50, 0], [100, 0], [100, 50]]);
+    assert.deepEqual(r.section[1], [[100, 50], [100, 100], [0, 100], [0, 0], [50, 0]]);
+    assert.deepEqual(r.envers, [[100, 50], [100, 0], [50, 0]]);
+    assert.deepEqual(r.meme, [[20, 0], [60, 0]]);
+    assert.deepEqual(r.meme_envers, [[60, 0], [20, 0]]);
+    const attendu = [[0, 0], [0, 100], [80, 50], [100, 0], [100, 20], [100, 80], [100, 100]];
+    const trier = (l) => l.map((p) => p.map(Math.round)).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    assert.deepEqual(trier(r.rive), attendu);
+    assert.deepEqual(trier(r.rive_envers), attendu);
+    // Médiane des voisins d'avant 1881 (8, 9, 10) ; ni les bas, ni les isolés, ni ceux sans année
+    assert.deepEqual(r.remplace, [8, 10, 9, 9, 5, 30, 40]);
+    assert.equal(r.nombre, 1);
+    // À 45 m du départ, l'eau : 4 m à 25 m d'elle, 3,3 à 15 m, 1,9 à 5 m, 1,2 sur l'eau
+    assert.deepEqual(r.pente, [4, 4, 4, 3.3, 1.9, 1.2]);
+    assert.equal(r.intact, true);
+    assert.equal(r.creux[0], 1.2, 'un sol trop bas est relevé dans la grille, comme il est affiché');
+    // Le pont de décor ne relève pas le sol et n'a pas de parapet : on ne marche que sur le pont de pierre
+    assert.deepEqual(ville.ponts.map((p) => p.id), ['pont-de-pierre']);
+    assert.deepEqual(ville.ponts_decor.map((p) => p.id), ['passerelle']);
+});
+
+test('navires à quai (bateaux.json) : dans l’eau, au large des cales, sans se toucher', () => {
+    const { amarres, voiliers, barques } = lire('../outils/ign/bordeaux/bateaux.json');
+    assert.ok(amarres.length >= 12);
+    const coins = ([x, z, cap, lo, la]) => [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([u, v]) => [
+        x + (Math.sin(cap) * u * lo + Math.cos(cap) * v * la) / 2, z + (Math.cos(cap) * u * lo - Math.sin(cap) * v * la) / 2]);
+    const dedans = (p, b) => dansPolygone(p[0], p[1], coins(b));
+    for (const b of [...amarres, ...voiliers]) for (const [x, z] of coins(b)) assert.ok(dansPolygone(x, z, garonne), `à terre en ${x.toFixed(0)}, ${z.toFixed(0)}`);
+    const tous = [...amarres, ...voiliers, ...barques];
+    for (const a of amarres) for (const b of tous) if (a !== b) {
+        assert.ok(!coins(a).some((p) => dedans(p, b)) && !coins(b).some((p) => dedans(p, a)), `collision en ${a[0]}, ${a[1]}`);
+    }
 });

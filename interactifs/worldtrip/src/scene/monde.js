@@ -491,7 +491,8 @@ export async function creerMonde(canvas, {
         m.unfreeze?.();
         figees.delete(m);
     }
-    const teinteEau = lineaire(couleurs.eau ?? plan.couleurs.eau);
+    // `eauPropre` du plan (#552) : la scène garde sa couleur (un fleuve limoneux n'est pas turquoise)
+    const teinteEau = lineaire((plan.couleurs.eauPropre ? null : couleurs.eau) ?? plan.couleurs.eau);
     // Eau riche du cran « haute » (#520, partie 3) : reflets, vagues, écume au pied des quais (src/scene/eau.js)
     const eau = creerEau(scene, { estEau });
     eau.ajouter(decor.meshes);
