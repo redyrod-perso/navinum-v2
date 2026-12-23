@@ -1982,5 +1982,6 @@ Saint-Michel.
 | Téléphone approché 812 × 375, basse, sans | 30 | 3,1 à 5,1 ms | 2,1 à 2,5 ms | 61 à 105 | 59 à 168 k | 46 Mo |
 | Idem, avec | 30 | 3,6 à 5,4 ms | 3,0 à 3,7 ms | 77 à 109 | 75 à 172 k | 51 Mo |
 
-Sur ordinateur, le processeur approche des 16,7 ms d'une image à 60 i/s : la suite (#557) devra le surveiller. Le décor en prend
-l'essentiel : passants, véhicules et mouettes masqués pendant la mesure, il ne baisse pas.
+Sur ordinateur, la vie de la ville ajoute environ 3 ms de processeur, qui approche des 16,7 ms d'une image à 60 i/s : la suite
+(#557) devra le surveiller. La cause de ces 3 ms n'est pas isolée : masquer passants, véhicules et mouettes pendant la mesure ne les
+rend pas.
