@@ -692,7 +692,7 @@ try {
 
 ## Niveaux de difficulté
 
-> Depuis la version 0.83.0 (#572)
+> Depuis la version 0.84.0 (#572)
 
 Un jeu peut proposer plusieurs niveaux au joueur. Il les déclare dans son manifeste (`x-navinum.difficultes` ; format
 dans le kit du développeur, « Niveaux de difficulté ») ; le musée règle, pour chaque placement, ceux qu'il propose et
@@ -794,7 +794,7 @@ const medailles = await api.gamification.medailles(); // catalogue de l'interact
 
 - `evenement()` est **jamais bloquant** : en mode autonome (sans `?nv=`), sans joueur identifié ou en cas d'erreur
   réseau, il rend `null` et le jeu continue. Chaque appel prolonge aussi la session du joueur.
-- **Niveaux de difficulté** (0.83.0, #571, jeu qui déclare `x-navinum.difficultes`) : les règles lisent `difficulte`,
+- **Niveaux de difficulté** (0.84.0, #571, jeu qui déclare `x-navinum.difficultes`) : les règles lisent `difficulte`,
   l'`id` du niveau. Événement de `scoreSession` : niveau de la partie, contrôlé par le serveur, rien à envoyer. Autre
   événement : `evenement('salle.exploree', { difficulte: 'balade' })`, et `groupe` à plusieurs (le niveau de la partie
   l'emporte) ; absent ou non proposé par le placement, le niveau par défaut compte.
@@ -1490,7 +1490,7 @@ const { passes, revele } = await partie.passer(restants);      // temps écoulé
 
 #### Temps limité par élément (`partie.commencerElement`)
 
-> Depuis la version 0.83.0 (#566)
+> Depuis la version 0.84.0 (#566)
 
 Un jeu qui limite le temps de chaque élément (ex. 20 s par question) le signale au moment où il le montre : le serveur
 garde l'heure du **premier** appel, pour ce joueur et cet élément. Page rechargée, le même appel rend le temps déjà
@@ -1539,7 +1539,7 @@ la fin de l'épreuve termine la partie.
   (relevé quand l'épreuve finit). L'envoi d'un joueur hors ligne qui arrive après le lancement de l'épreuve suivante
   est alors jugé sur la sienne, telle qu'à sa fin, s'il arrive dans les **10 min** qui suivent cette fin ; plus tard,
   ou pour une épreuve jamais jouée, rien n'est compté (`verifie: false`). Sans `epreuveRang`, l'épreuve en cours.
-- **Résultat envoyé deux fois** (0.83.0, #563, #577 : avec ou sans enchaînement) : compté une seule fois. Le second
+- **Résultat envoyé deux fois** (0.84.0, #563, #577 : avec ou sans enchaînement) : compté une seule fois. Le second
   appel rend les mêmes gains que le premier, sans les recompter dans `bilan()` ni rappeler `onGains()`.
 - Reprise (`partie.reprendre()`) : l'épreuve en cours et son rang reviennent avec l'état.
 

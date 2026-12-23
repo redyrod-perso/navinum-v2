@@ -228,7 +228,7 @@ jour à chaud). Le serveur seul les compare. Mécanique commune à tous les inte
 `mode` et `duree` (pointeurs, défauts `/mode` et `/duree`), `requiert` (#256 : `true` ou nom du champ de chaque élément
 qui liste les éléments à régler avant lui, par identifiant — champ `identifiant`, défaut `id` — ou par rang ; entrées
 inconnues ou en cycle ignorées), `conjoint` (#258 : `{ joueurs, fenetre, delai?, champ? }`, voir plus bas), `indices` (#259 : nom du champ des
-indices texte, ou `{ champ?, equipe? }`, défaut champ `indices`), `tirage` (#345 : `{ lots, propositions?, distinct? }`)
+indices texte, ou `{ champ?, equipe? }`, défaut champ `indices`), `tirage` (#345 : `{ lots, propositions?, distinct? }`),
 `passer` (#345 : `true`) et `limite` (#586 : `{ duree, tolerance? }`), voir plus bas.
 
 - `POST /api/session/create` et `/join` acceptent `interactif` (id, mode autonome) en plus de `launchToken` : la partie

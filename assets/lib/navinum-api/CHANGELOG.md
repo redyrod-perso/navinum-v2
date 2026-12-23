@@ -9,6 +9,8 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [0.84.0] - 2026-12-23
 
+Suite du Sprint 22 : une seule version pour les tickets du lot (fusionnés dans la branche `sprint`).
+
 ### Added
 - **Temps limité par élément, la même règle pour le jeu et le serveur** (#586, `x-navinum.epreuve.limite`
   `{ duree, tolerance }`, secondes ou pointeurs) : `etat.epreuve.limite` (secondes, null sans limite), fixé au démarrage
@@ -17,16 +19,6 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 - Codes d'erreur `TEMPS_ECOULE` (réponse trop tardive : l'élément est réglé sans point, comme avec
   `verifier(null, { element })` ; ce que le verdict révèle est dans `erreurs.decrire(err).details.revele`) et
   `ELEMENT_NON_COMMENCE` au catalogue.
-
-### Changed
-- `partie.verifier()` : si le serveur ne connaît pas le début de l'élément (appel perdu ou encore en route), la librairie
-  le commence puis renvoie la réponse, une fois.
-
-## [0.83.0] - 2026-12-23
-
-Suite du Sprint 22 : une seule version pour les tickets du lot (fusionnés dans la branche `sprint`).
-
-### Added
 - **Début d'un élément d'une épreuve** (#566) : `partie.commencerElement(rang)` → `{ element, debut, ecoule }`, à appeler
   quand le jeu montre l'élément. Le serveur garde l'heure du premier appel, par joueur et par élément : après un
   rechargement (`partie.reprendre()`), un temps limité par élément reprend où il en était. Ressource :
@@ -49,12 +41,13 @@ Suite du Sprint 22 : une seule version pour les tickets du lot (fusionnés dans 
 - **Récompenses par niveau** (#571) : les règles de gamification lisent `difficulte`. Niveau de la partie pour un
   événement de `scoreSession` ; sinon `payload.difficulte` de `api.gamification.evenement()`, borné par le serveur aux
   niveaux proposés par le placement. Aucun changement de code dans la librairie.
-
 - **Découvertes** (#587) : un événement déclaré dans `x-navinum.decouvertes` (objet examiné, salle explorée) rapporte ses
   points une fois par partie et par élément, à condition d'envoyer `groupe` ; sans partie, une fois par lancement. Côté
   serveur seulement, aucun changement de code dans la librairie.
 
 ### Changed
+- `partie.verifier()` : si le serveur ne connaît pas le début de l'élément (appel perdu ou encore en route), la librairie
+  le commence puis renvoie la réponse, une fois.
 - **Résultat sans partie** (#587) : un événement de `scoreSession` ne rapporte que pour une partie commencée où joue le
   joueur, et une fois par partie même sans épreuve. Dans un jeu à épreuve, une partie sans épreuve a un `score` de 0.
 - **Résultat d'épreuve compté une fois dans toutes les parties** (#577) : ce que #563 fait pour les épreuves
