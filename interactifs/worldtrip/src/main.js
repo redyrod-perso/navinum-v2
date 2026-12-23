@@ -661,9 +661,12 @@ function decouvrirAutour({ annoncer: dire = true } = {}) {
     }
 }
 
-/** Tous les monuments du voyage découverts (#493) : événement de la gamification (médaille du manifeste), annoncée si gagnée. */
+/**
+ * Tous les monuments du voyage découverts (#493) : événement de la gamification, avec le niveau joué (#573 : une médaille par
+ * niveau ; le serveur le borne aux niveaux proposés). Médaille annoncée si gagnée.
+ */
 async function signalerMonuments(donnees) {
-    const gains = await api.gamification.evenement(EVENEMENT_MONUMENTS, donnees).catch(() => null);
+    const gains = await api.gamification.evenement(EVENEMENT_MONUMENTS, { ...donnees, difficulte: niveauJoue() }).catch(() => null);
     const medailles = (Array.isArray(gains?.medailles) ? gains.medailles : []).map((m) => m?.libelle).filter(Boolean);
     if (medailles.length) annoncer(`Médaille gagnée : ${medailles.join(', ')}.`);
 }

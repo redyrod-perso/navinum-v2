@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.49.0",
+  "version": "0.50.0",
   "editeur": "Navinum",
   "description": "Voyage éducatif en 3D : le joueur visite une à trois destinations (Marseille vers 1880 par défaut, un marché méditerranéen, un village côtier…), parle aux habitants, ramasse des objets, remplit son carnet de voyage (objets, missions, pages des monuments découverts) et accomplit les missions que lui confient les personnages (quiz, dialogues, objets à rapporter, jugés par le serveur), au clavier et à la souris ou au doigt. Destinations, personnages, objets et missions se règlent dans l'admin.",
   "source_type": "html5",
@@ -20,7 +20,7 @@
     },
     {
       "type": "monuments.decouverts",
-      "description": "Tous les monuments du voyage découverts (#493) : la dernière page de monument entre dans le carnet, envoyé une fois. Payload : { scene (identifiant de la scène), decouverts, total } (déclarés par le jeu, non contrôlés par le serveur)."
+      "description": "Tous les monuments du niveau joué découverts (#493, #573) : la dernière page de monument entre dans le carnet, envoyé une fois. Payload : { scene (identifiant de la scène), decouverts, total, difficulte (niveau joué) }. Scène et comptes sont déclarés par le jeu, non contrôlés ; le serveur borne difficulte aux niveaux proposés."
     }
   ],
   "gamification": {
@@ -51,8 +51,14 @@
           "si": "termine and indicesEquipe == 0"
         },
         {
+          "medaille": "Premiers pas à Marseille",
+          "evenement": "monuments.decouverts",
+          "si": "difficulte == 'decouverte'"
+        },
+        {
           "medaille": "Marseille 1880",
-          "evenement": "monuments.decouverts"
+          "evenement": "monuments.decouverts",
+          "si": "difficulte == 'explorateur'"
         }
       ],
       "scoreSession": [
@@ -73,9 +79,15 @@
         "unique": true
       },
       {
+        "libelle": "Premiers pas à Marseille",
+        "description": "Les monuments du niveau Découverte de Marseille vers 1880 dans le carnet.",
+        "condition": "Au niveau Découverte : découvrir les 4 monuments du fond du port.",
+        "unique": true
+      },
+      {
         "libelle": "Marseille 1880",
-        "description": "Tous les monuments du Vieux-Port de 1880 dans le carnet de voyage.",
-        "condition": "S'approcher de chaque monument de Marseille vers 1880 : sa page entre dans le carnet.",
+        "description": "Tous les monuments du Vieux-Port de 1880 dans le carnet.",
+        "condition": "Au niveau Explorateur : s'approcher des 8 monuments de Marseille vers 1880.",
         "unique": true
       }
     ]

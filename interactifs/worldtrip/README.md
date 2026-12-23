@@ -720,7 +720,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
 ## Lot 7, partie 7/8 (1/2) : missions de Marseille vers 1880 (#493)
 
 - **Jeu de données** (`data/jeux/worldtrip`, parcours `marseille-1880`) : la destination `marseille`, 7 PNJ en
-  costumes de 1880, 6 objets et 4 missions, uniquement avec les étapes existantes jugées par le serveur (socle : rien).
+  costumes de 1880, 6 objets et 4 missions (Explorateur ; deux plus courtes en Découverte depuis #573), uniquement avec les étapes existantes jugées par le serveur (socle : rien).
 
 | Mission | PNJ (emplacement) | Étapes |
 |---|---|---|
@@ -766,7 +766,8 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
 - **Annonce** : « Lieu découvert : Consigne sanitaire. … Nouvelle page dans le carnet : La Consigne sanitaire
   (monuments : 3 sur 8). »
 - **Médaille** : quand la dernière page du voyage entre dans le carnet, le jeu envoie **`monuments.decouverts`**
-  `{ scene, decouverts, total }` (une fois, au moment où le compte est complet) ; la règle du manifeste donne la médaille
+  `{ scene, decouverts, total }` (une fois, au moment où le compte est complet ; avec `difficulte` depuis #573, une médaille
+  par niveau : voir « Niveaux de difficulté, partie 2/2 ») ; la règle du manifeste donne la médaille
   unique **« Marseille 1880 »**, sans XP, annoncée si Navinum la rend. Événement déclaré par le jeu, non contrôlé par
   le serveur : depuis #477 les règles ne lisent que les valeurs contrôlées, donc la règle est **fixe**, sans condition
   sur `scene`, `decouverts` ni `total` (décision du porteur, 18/12, manifeste 0.23.1) ; c'est le jeu qui n'envoie
@@ -2017,3 +2018,30 @@ ou vide, il est de tous les niveaux.
   ou fermés comme en Explorateur) et mémoire (relue avec le contenu du niveau joué, elle oublierait à l'écriture les objets et les
   missions des autres niveaux).
 - **Tests** : `tests/niveaux.test.js`, `tests/carnet-null.test.js`. Manifeste **0.49.0**. Socle et librairie : rien.
+
+## Niveaux de difficulté, partie 2/2 : missions et médaille de Découverte (#573)
+
+Deux missions courtes dans le jeu de données (parcours `marseille-1880`), au niveau Découverte seulement, **3 indices par étape**, tout
+au fond du port. Explorateur garde ses quatre missions.
+
+| Mission (`id`) | PNJ | Étapes |
+|---|---|---|
+| Le passeur de 1880 (`passeur-de-1880-decouverte`) | Marco | celles d'Explorateur : dialogue, puis traversée et quiz devant les jarres |
+| Les courses du restaurateur (`courses-decouverte`) | Honoré | collecte de la caisse de poissons de roche ; dialogue (où vend-on le poisson à l'abri du soleil ?) |
+
+- **Ajouter une mission : toujours à la fin de `missions`**, quel que soit son niveau. L'épreuve suit son rang : en insérer une avant
+  les autres changerait celle des parties en cours. `id` : 30 caractères au plus.
+- Une mission d'un niveau ne cite que des personnages et des lieux de ce niveau (Marco envoie chez Honoré, pas à la Consigne).
+- **Une médaille par niveau**, sur `monuments.decouverts` : « Premiers pas à Marseille » (`si: difficulte == 'decouverte'`) et
+  « Marseille 1880 » (`si: difficulte == 'explorateur'`). Le jeu envoie le niveau joué (`difficulte`), le serveur le borne aux
+  niveaux proposés. « Première mission » et « Mission sans indice » : à tous les niveaux. Tout découvrir en Explorateur puis jouer
+  Découverte n'ouvre aucune page nouvelle : pas d'événement, donc pas de « Premiers pas à Marseille ».
+- ⚠️ **Mise à jour d'un site déjà installé** : l'import ajoute la médaille et sa règle, mais ne réécrit jamais une règle existante
+  (#185) ; il la signale. Reporter à la main dans l'admin la condition `difficulte == 'explorateur'` sur la règle « Marseille
+  1880 », sinon Découverte donne aussi cette médaille.
+- La médaille citée dans le carnet (« Encore 2 monuments pour la médaille … ») est encore « Marseille 1880 » à tous les niveaux :
+  #574.
+- **Tests** : `tests/monuments.test.js` (une médaille par niveau, nombre de monuments de sa condition), `tests/missions.test.js` ;
+  `JeuWorldTripMarseilleMissionsTest` (les deux missions jouées contre le serveur, chaque niveau jouable seul) et
+  `JeuWorldTripGamificationTest` (médaille du niveau, Explorateur puis Découverte, mise à jour du manifeste). Manifeste
+  **0.50.0**. Socle et librairie : rien.

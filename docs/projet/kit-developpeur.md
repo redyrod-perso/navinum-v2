@@ -1084,7 +1084,8 @@ const surEntrer = () => partie.figerDifficulte();                // hôte : le n
   envoyer. Pour les autres, mettre `difficulte` dans le payload (et `groupe` à plusieurs) ; absent ou non proposé, le
   niveau par défaut compte.
 - **Médailles par niveau** : règle `"si": "termine and difficulte == 'balade'"`, et une `condition` qui nomme le niveau
-  (« Au niveau Balade, … »), affichée au joueur. Détail : « Récompenses par niveau », plus bas.
+  (« Au niveau Balade, … »), affichée au joueur. Détail : « Récompenses par niveau », plus bas. Ajouter un `si` à une règle
+  déjà livrée ne change rien sur un site installé : l'import la signale, à reporter à la main dans l'admin.
 - **Dernier niveau joué** gardé dans `api.memoire` : vérifier `api.difficultes.valide(id)` avant de le proposer, le
   musée a pu le retirer.
 - **Réglages incohérents** (défaut non proposé, niveau retiré du manifeste) : mêmes règles que le serveur, le jeu
