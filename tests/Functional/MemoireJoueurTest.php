@@ -104,6 +104,22 @@ class MemoireJoueurTest extends WebTestCase
         $this->assertSame(200, $this->json('PUT', $this->url($this->jeu), ['etat' => []], $jeton)['status'], 'objet vide accepté');
     }
 
+    /**
+     * Règles dont dépend `api.dejaVu` de la librairie (#579, `octets()` dans DejaVu.js) : les clés vues sont une liste
+     * à côté de l'état du jeu, et la taille est comptée sur le JSON de PHP (« é » = 6 octets, « / » = 2).
+     */
+    public function testClesVuesDeLaLibrairieEtTailleComptee(): void
+    {
+        $jeton = $this->invite('Léa');
+        $etat = ['niveau' => 3, '_dejaVu' => ['aide:commandes', 'mission:été']];
+        $this->json('PUT', $this->url($this->jeu), ['etat' => $etat], $jeton);
+        $this->assertSame($etat, $this->json('GET', $this->url($this->jeu), null, $jeton)['body']['etat']);
+
+        $juste = str_repeat('é/', intdiv(MemoireJoueurs::TAILLE_MAX - \strlen('{"t":""}'), 8));
+        $this->assertSame(200, $this->json('PUT', $this->url($this->jeu), ['etat' => ['t' => $juste]], $jeton)['status']);
+        $this->assertSame(400, $this->json('PUT', $this->url($this->jeu), ['etat' => ['t' => $juste.'é/']], $jeton)['status']);
+    }
+
     public function testExporteeEtEffaceeAvecLeCompte(): void
     {
         $r = $this->json('POST', '/api/visiteur/invite', ['pseudo' => 'Léa']);

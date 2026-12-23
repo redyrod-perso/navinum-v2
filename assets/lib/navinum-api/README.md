@@ -24,6 +24,7 @@ Librairie JavaScript complète pour interagir avec les APIs Symfony de Navinum. 
 - [Authentification des joueurs](#authentification-des-joueurs)
 - [Niveaux de difficulté](#niveaux-de-difficulté)
 - [Mémoire du joueur](#mémoire-du-joueur)
+- [Écrans déjà vus](#écrans-déjà-vus)
 - [Ressources lourdes](#ressources-lourdes)
 - [Gamification](#gamification)
 - [Avatar du joueur](#avatar-du-joueur)
@@ -453,7 +454,9 @@ n'en est qu'un exemple) :
 | auth | `api.auth` | identification, sessions (30 min / 12 h), reprise sur l'appareil, mode borne |
 | gamification | `api.gamification` | événements de la partie, XP et médailles gagnés, médaille demandée |
 | multijoueur | `api.multijoueur` | groupe, lobby, leader, démarrage synchronisé, scores en direct, gagnant, départs |
+| texte | `api.texte` | textes mis en forme écrits par le musée : affichage sûr, mots variables, images de la médiathèque (voir [Textes mis en forme](#textes-mis-en-forme)) |
 | difficultes | `api.difficultes` | niveaux de difficulté au choix du joueur : ceux que propose le musée, niveau par défaut (voir [Niveaux de difficulté](#niveaux-de-difficulté)) |
+| dejaVu | `api.dejaVu` | écrans et conseils montrés une seule fois à chaque joueur (voir [Écrans déjà vus](#écrans-déjà-vus)) |
 | voix | `api.voix` | messages vocaux d'une partie : bouton « parler », envoi, lecture à la suite |
 | temps réel | `api.tempsReel`, `api.horloge` | canaux privés, reprise après coupure, présence, horloge commune |
 | incidents | `api.incidents` | erreurs de la librairie (API, temps réel) remontées d'elles-mêmes au serveur, groupées et bornées ; `signaler()` pour une erreur du jeu (voir [Remontée des incidents](#remontée-des-incidents-546)) |
@@ -476,6 +479,7 @@ import { Auth } from '@navinum/api/auth';                 // classes, pour compo
 import { Gamification } from '@navinum/api/gamification';
 import { Partie } from '@navinum/api/multijoueur';
 import { Difficultes } from '@navinum/api/difficultes';
+import { TexteMisEnForme } from '@navinum/api/texte';
 import { TempsReel, Horloge } from '@navinum/api/temps-reel';
 import { Voix } from '@navinum/api/voix';
 import { Incidents } from '@navinum/api/incidents';
@@ -544,9 +548,11 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `accessibilite` | `NavinumAPI.accessibilite`, `api.accessibilite` | `annoncer(texte)`, `pieger(panneau, { focus, echap })` → `liberer()`, `focusables(panneau)` (voir [Accessibilité](#accessibilité)) |
 | `arcade`, `CompteurArcade` | `NavinumAPI.arcade`, `NavinumAPI.CompteurArcade`, `api.arcade` | score arcade : `creer(parent, options)`, `formaterScore()`, `vies()` (voir [Score arcade](#score-arcade)) |
 | `Configuration` | `api.configuration` | manifeste et configuration de l'interactif (voir [Configuration](#configuration-de-linteractif-lancé-ou-autonome)) |
+| `TexteMisEnForme` | `NavinumAPI.TexteMisEnForme`, `api.texte` | textes mis en forme : `afficher(element, texte, options)`, `rendre(texte, options)`, `medias` (voir [Textes mis en forme](#textes-mis-en-forme)) |
 | `Difficultes` | `NavinumAPI.Difficultes`, `api.difficultes` | niveaux de difficulté : `declaration()`, `proposes()`, `valide(id)` (voir [Niveaux de difficulté](#niveaux-de-difficulté)) |
 | `Editeur` | `NavinumAPI.Editeur`, `api.editeur` | éditeur dédié ouvert dans l'admin : `disponible()`, `lire()`, `proposer(config)`, `choisirMedia({ actuel })`, `valide(rappel)` (voir [Éditeur](#éditeur-dédié-dun-interactif)) |
 | `Memoire` | `api.memoire` | mémoire du joueur par interactif : `lire()`, `ecrire(etat)`, `effacer()` (voir [Mémoire](#mémoire-du-joueur)) |
+| `DejaVu` | `NavinumAPI.DejaVu`, `api.dejaVu` | écrans et conseils montrés une seule fois : `vu(cle)`, `marquer(...cles)`, `effacer()` (voir [Écrans déjà vus](#écrans-déjà-vus)) |
 | `Ressources` | `NavinumAPI.Ressources`, `api.ressources` | ressources lourdes hors build : `url(chemin)`, `liste()` (voir [Ressources lourdes](#ressources-lourdes)) |
 | `PleinEcran` | `NavinumAPI.PleinEcran`, `api.pleinEcran` | plein écran : `possible()`, `actif()`, `basculer()`, `onChange(callback)` ; orientation en plein écran : `verrouillerOrientation('landscape')`, `deverrouillerOrientation()` (Android ; `false` sans erreur ailleurs) |
 | `Portail` | `api.portail` | page d'accueil de musée, sans HTML : `catalogue()` (chaque étape porte son interactif : `libelle`, `image`, `synopsis`, `description`, `images`), `lancer(etapeId)`, `lancerInteractif(interactifId)`, `progression()`, `analysePortrait()` et `analyserPortrait(image, { consentement })` (avatar d'après une photo, #405) |
@@ -725,6 +731,31 @@ await partie.figerDifficulte();                         // = regler({ figer: tru
 
 ---
 
+## Textes mis en forme
+
+> Depuis la version 0.85.0 (#578)
+
+Un champ `"format": "navinum-texte"` du manifeste est un texte que le musée met en forme dans l'admin : gras, italique,
+listes, images de la médiathèque. Il s'affiche **par ce module seulement, jamais avec `innerHTML`**.
+
+```javascript
+const { config } = await api.configuration.charger();
+api.texte.afficher(bulle, config.accueil, { variables: { personnage: 'Alice' } });   // remplace le contenu de `bulle`
+panneau.append(api.texte.rendre(config.aide));                                        // ou un DocumentFragment
+```
+
+- **Gardés** : `p`, `br`, `strong`, `em`, `ul`, `ol`, `li`, sans attribut, et `img` (image de la médiathèque avec son
+  texte alternatif). Scripts, SVG, cadres… sont retirés avec leur contenu ; toute autre balise laisse son texte. Le
+  serveur applique la même liste à l'enregistrement (`App\Service\TexteMisEnForme`, à changer ensemble).
+- **Mots variables** : `{personnage}` prend la valeur donnée (texte ou nombre), toujours en texte brut : des balises
+  dans la valeur s'affichent telles quelles. Un mot sans valeur reste écrit `{personnage}`.
+- **Images** : le texte ne contient que leur identifiant ; les adresses arrivent avec la configuration (`ctx.medias`,
+  `api.configuration.medias`) et suivent `ctx.onConfigChange()`. Une image inconnue n'est pas affichée. Pour un aperçu
+  non enregistré, les donner : `{ medias: { [id]: adresse } }`.
+- Une valeur absente ou d'un autre type donne un contenu vide, sans erreur.
+
+---
+
 ## Mémoire du joueur
 
 > Depuis la version 0.32.0 (#176)
@@ -745,6 +776,31 @@ await api.memoire.effacer();                       // recommencer de zéro
 - Un **objet JSON de 4 Ko au plus** (sinon erreur `VALIDATION`) ; `ecrire()` remplace l'état en entier.
 - Navinum n'en lit pas le contenu ; il est exporté et effacé avec les données du joueur (RGPD).
 - Sans joueur connecté : `lire()` rend `null`, `ecrire()` n'enregistre rien et rend `null`.
+- Les appels passent l'un après l'autre, dans l'ordre (0.85.0).
+
+---
+
+## Écrans déjà vus
+
+> Depuis la version 0.85.0 (#579)
+
+Montrer un écran ou un conseil **une seule fois** à chaque joueur (tutoriel, bulle d'aide, nouveauté).
+
+```javascript
+if (!(await api.dejaVu.vu('aide:commandes'))) {     // après la configuration et la connexion du joueur
+    await montrerCommandes();
+    api.dejaVu.marquer('aide:commandes');           // plusieurs clés possibles ; inutile d'attendre
+}
+await api.dejaVu.effacer();                         // « Revoir l'aide »
+```
+
+- Gardé dans la mémoire du joueur sous la clé réservée `_dejaVu`, **à part** de l'état du jeu : `api.memoire.lire()` ne
+  la rend pas, `ecrire()` la garde, `api.memoire.effacer()` l'efface aussi.
+- Invité : retenu tant que dure sa session. Sans joueur ou sans Navinum : le temps de la page.
+- **Jamais bloquant** : rien ne rejette. Réseau en erreur, ou plus de 2 s d'attente : `vu()` rend `false`, l'écran se
+  montre. `marquer()` et `effacer()` rendent `false` si Navinum n'a rien enregistré ; repris à l'écriture suivante.
+- 1 Ko de clés au plus, pris sur les 4 Ko de la mémoire : au-delà, les plus anciennes sont oubliées. L'état du jeu
+  passe avant les clés vues.
 
 ---
 
@@ -2107,6 +2163,8 @@ navinum-api/
 │   │   ├── multijoueur/        # api.multijoueur (Partie)
 │   │   ├── configuration/      # api.configuration ; Schema.js : défauts d'un configSchema
 │   │   ├── difficultes/        # api.difficultes : niveaux proposés au joueur
+│   │   ├── texte/              # api.texte : textes mis en forme de la configuration
+│   │   ├── dejaVu/             # api.dejaVu : écrans et conseils montrés une seule fois
 │   │   ├── lancement/          # contexte de api.launch() (Lancement), configuration à chaud
 │   │   ├── collections/        # collections paginées d'API Platform (Collections.toutesLesPages)
 │   │   └── tempsReel/          # api.tempsReel (canaux privés, présence), api.horloge ; Enveloppes.js

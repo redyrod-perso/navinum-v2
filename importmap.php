@@ -7,6 +7,9 @@
  * Ajouter un paquet : bin/console importmap:require <paquet>
  * Admin (#224) : Bootstrap 5.3.3 (CSS et JS, avec Popper), Bootstrap Icons 1.11.3 (polices comprises) et json-editor
  * 2.15.1, téléchargés par importmap:install dans assets/vendor/ (point d'entrée assets/admin.js).
+ * Admin (#580) : Tiptap 3.35.3 (licence MIT), éditeur des textes mis en forme, avec les modules ProseMirror dont il
+ * dépend ; chargé seulement par un formulaire qui a un tel champ (assets/admin/texte-editeur.js). Toutes ses versions
+ * vont ensemble : les changer d'un bloc. `importmap:require` réécrit ce fichier : remettre ses commentaires et son ordre.
  */
 return [
     'app' => [
@@ -47,5 +50,93 @@ return [
     ],
     '@popperjs/core' => [
         'version' => '2.11.8',
+    ],
+    // Éditeur des textes mis en forme (#580)
+    '@tiptap/core' => [
+        'version' => '3.35.3',
+    ],
+    '@tiptap/core/jsx-runtime' => [
+        'version' => '3.35.3',
+    ],
+    '@tiptap/extension-document' => [
+        'version' => '3.35.3',
+    ],
+    '@tiptap/extension-paragraph' => [
+        'version' => '3.35.3',
+    ],
+    '@tiptap/extension-text' => [
+        'version' => '3.35.3',
+    ],
+    '@tiptap/extension-bold' => [
+        'version' => '3.35.3',
+    ],
+    '@tiptap/extension-italic' => [
+        'version' => '3.35.3',
+    ],
+    '@tiptap/extension-hard-break' => [
+        'version' => '3.35.3',
+    ],
+    '@tiptap/extension-list' => [
+        'version' => '3.35.3',
+    ],
+    '@tiptap/extensions/undo-redo' => [
+        'version' => '3.35.3',
+    ],
+    '@tiptap/pm/commands' => [
+        'version' => '3.35.3',
+    ],
+    '@tiptap/pm/history' => [
+        'version' => '3.35.3',
+    ],
+    '@tiptap/pm/keymap' => [
+        'version' => '3.35.3',
+    ],
+    '@tiptap/pm/model' => [
+        'version' => '3.35.3',
+    ],
+    '@tiptap/pm/schema-list' => [
+        'version' => '3.35.3',
+    ],
+    '@tiptap/pm/state' => [
+        'version' => '3.35.3',
+    ],
+    '@tiptap/pm/transform' => [
+        'version' => '3.35.3',
+    ],
+    '@tiptap/pm/view' => [
+        'version' => '3.35.3',
+    ],
+    'prosemirror-commands' => [
+        'version' => '1.7.2',
+    ],
+    'prosemirror-history' => [
+        'version' => '1.5.3',
+    ],
+    'prosemirror-keymap' => [
+        'version' => '1.2.3',
+    ],
+    'prosemirror-model' => [
+        'version' => '1.25.13',
+    ],
+    'prosemirror-schema-list' => [
+        'version' => '1.6.1',
+    ],
+    'prosemirror-state' => [
+        'version' => '1.4.4',
+    ],
+    'prosemirror-transform' => [
+        'version' => '1.13.0',
+    ],
+    'prosemirror-view' => [
+        'version' => '1.44.4',
+    ],
+    'orderedmap' => [
+        'version' => '2.1.1',
+    ],
+    'rope-sequence' => [
+        'version' => '1.3.4',
+    ],
+    'w3c-keyname' => [
+        'version' => '2.2.8',
     ],
 ];

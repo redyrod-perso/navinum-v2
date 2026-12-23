@@ -77,6 +77,8 @@
   routes `GET|PUT|DELETE /api/visiteur/moi/memoire/{interactif}` (Bearer, toujours le visiteur du jeton ;
   `NON_IDENTIFIE`, `INTROUVABLE`, `VALIDATION`). Objet JSON de 4 Ko au plus, remplacé en entier ; Navinum n'en lit
   pas le contenu (socle générique). Librairie : `api.memoire`.
+- Écrans déjà vus (`api.dejaVu`, #579) : rangés par la librairie dans ce même `etat`, sous la clé réservée `_dejaVu`
+  (liste de textes, 1 Ko au plus) ; aucune route ni règle côté serveur. Ils sont donc dans l'export RGPD.
 - RGPD : dans l'export (`memoireDesInteractifs`), effacée à la suppression du compte et donc à la purge des invités.
 
 ### Sécurité de l'API

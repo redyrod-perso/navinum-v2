@@ -7,6 +7,28 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.85.0] - 2026-12-23
+
+Première moitié du tutoriel (#531) : une seule version pour les tickets du lot.
+
+### Added
+- **Module `texte`** (#578, `api.texte`, `@navinum/api/texte`) : affiche un texte mis en forme de la configuration
+  (champ `"format": "navinum-texte"`). `afficher(element, texte, { variables })` et `rendre(texte, options)` →
+  `DocumentFragment`. Liste blanche `p`, `br`, `strong`, `em`, `ul`, `ol`, `li` et images de la médiathèque (avec texte
+  alternatif) ; texte lu dans un document inerte, puis éléments permis recréés, jamais `innerHTML`. Mots variables
+  `{nom}` remplacés par du texte brut.
+- `ctx.medias` (lancement) et `api.configuration.medias` : adresses des images citées par ces textes, identifiant →
+  adresse, à jour avant chaque appel de `ctx.onConfigChange()`. `api.texte` les lit de lui-même.
+- **Module `dejaVu`** (#579, `api.dejaVu`, `@navinum/api/deja-vu`) : montrer un écran ou un conseil une seule fois à
+  chaque joueur. `vu(cle)`, `marquer(...cles)`, `effacer()`. Gardé dans la mémoire du joueur, à part de l'état du jeu
+  (clé réservée `_dejaVu`, 1 Ko au plus) ; invité : tant que dure sa session ; sans joueur : le temps de la page.
+  Jamais bloquant : aucune méthode ne rejette, et `vu()` rend `false` si Navinum ne répond pas en 2 s.
+
+### Changed
+- `api.memoire` : les appels passent l'un après l'autre, dans l'ordre. `lire()` ne rend pas la clé réservée ;
+  `ecrire()` garde les écrans déjà vus (une lecture de plus par page si le jeu n'a pas appelé `lire()` avant) et envoie
+  l'état tel qu'il est au moment de l'appel ; `effacer()` oublie aussi les écrans déjà vus.
+
 ## [0.84.0] - 2026-12-23
 
 Suite du Sprint 22 : une seule version pour les tickets du lot (fusionnés dans la branche `sprint`).

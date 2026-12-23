@@ -117,7 +117,7 @@ final class AdminEditeurInteractifTest extends WebTestCase
         $this->assertFalse($editeur['secrets'], 'sans déclaration, les secrets restent masqués pour l\'éditeur (#412)');
         $this->assertSame(['editeur' => ['page' => 'editeur/index.html']], $editeur['schema']['x-navinum']);
         $this->assertSame('navinum-media', $editeur['schema']['properties']['image']['format'], 'schéma tel que déclaré');
-        $this->assertContains(['valeur' => $media->getAdresse(), 'titre' => 'Plan du musée', 'adresse' => 'http://localhost'.$media->getAdresse(), 'type' => 'image/webp'], $editeur['medias']);
+        $this->assertContains(['valeur' => $media->getAdresse(), 'titre' => 'Plan du musée', 'adresse' => 'http://localhost'.$media->getAdresse(), 'type' => 'image/webp', 'id' => (string) $media->getId()], $editeur['medias']);
         $this->assertStringNotContainsString('sesame', (string) json_encode($editeur), 'aucun secret dans ce que lit l\'éditeur');
 
         // Page du parcours : lien direct vers l'onglet

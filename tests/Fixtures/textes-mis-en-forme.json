@@ -1,0 +1,157 @@
+[
+  {
+    "nom": "texte simple",
+    "entree": "Bonjour l'ami, c'est \"ici\" : 1 + 1 = 2 @ midi",
+    "attendu": "Bonjour l'ami, c'est \"ici\" : 1 + 1 = 2 @ midi"
+  },
+  {
+    "nom": "mise en forme permise",
+    "entree": "<p>Un <strong>mot</strong> <em>penché</em><br>suite</p><ul><li>un</li><li>deux</li></ul><ol><li>trois</li></ol>",
+    "attendu": "<p>Un <strong>mot</strong> <em>penché</em><br>suite</p><ul><li>un</li><li>deux</li></ul><ol><li>trois</li></ol>"
+  },
+  {
+    "nom": "esperluette et chevrons échappés",
+    "entree": "<p>Tom &amp; Léa, 2 &lt; 3</p>",
+    "attendu": "<p>Tom &amp; Léa, 2 &lt; 3</p>"
+  },
+  {
+    "nom": "image de la médiathèque",
+    "entree": "<p><img data-media=\"0193aaaa-bbbb-7ccc-8ddd-eeeeffff0001\" alt=\"Le port\"></p>",
+    "attendu": "<p><img data-media=\"0193aaaa-bbbb-7ccc-8ddd-eeeeffff0001\" alt=\"Le port\"></p>"
+  },
+  {
+    "nom": "image : attributs en trop et adresse libre",
+    "entree": "<img src=\"https://exemple.org/x.png\" srcset=\"y.png 2x\" onerror=\"alert(1)\" style=\"width:1px\" class=\"a\" alt=\"Le port\" data-media=\"0193aaaa-bbbb-7ccc-8ddd-eeeeffff0001\">",
+    "attendu": "<img data-media=\"0193aaaa-bbbb-7ccc-8ddd-eeeeffff0001\" alt=\"Le port\">"
+  },
+  {
+    "nom": "image sans identifiant",
+    "entree": "a<img src=\"https://exemple.org/x.png\" alt=\"Dehors\">b",
+    "attendu": "ab"
+  },
+  {
+    "nom": "image : identifiant qui n'est pas un UUID",
+    "entree": "a<img data-media=\"../../x.svg\" alt=\"Dehors\">b<img data-media=\"javascript:alert(1)\" alt=\"x\">",
+    "attendu": "ab"
+  },
+  {
+    "nom": "image sans texte alternatif",
+    "entree": "a<img data-media=\"0193aaaa-bbbb-7ccc-8ddd-eeeeffff0001\">b<img data-media=\"0193aaaa-bbbb-7ccc-8ddd-eeeeffff0001\" alt=\"  \">",
+    "attendu": "ab"
+  },
+  {
+    "nom": "image : guillemets dans le texte alternatif",
+    "entree": "<img data-media=\"0193aaaa-bbbb-7ccc-8ddd-eeeeffff0001\" alt='\"><script>alert(1)</script>'>",
+    "attendu": "<img data-media=\"0193aaaa-bbbb-7ccc-8ddd-eeeeffff0001\" alt=\"&quot;><script>alert(1)</script>\">"
+  },
+  {
+    "nom": "script",
+    "entree": "avant<script>alert(1)</script>après",
+    "attendu": "avantaprès"
+  },
+  {
+    "nom": "script en majuscules, mal fermé",
+    "entree": "a<ScRiPt >alert(1)</sCrIpT\t\n foo>b<script>alert(2)",
+    "attendu": "ab"
+  },
+  {
+    "nom": "script reconstitué",
+    "entree": "<scr<script>ipt>alert(1)</scr</script>ipt>",
+    "attendu": "ipt&gt;alert(1)ipt&gt;"
+  },
+  {
+    "nom": "attributs d'événement",
+    "entree": "<p onclick=\"alert(1)\" onmouseover=alert(2)>a</p><strong onfocus=\"alert(3)\" tabindex=\"0\" autofocus>b</strong>",
+    "attendu": "<p>a</p><strong>b</strong>"
+  },
+  {
+    "nom": "style, classe et identifiant",
+    "entree": "<p style=\"background:url(javascript:alert(1))\" class=\"x\" id=\"y\">a</p><style>p{color:red}</style>",
+    "attendu": "<p>a</p>"
+  },
+  {
+    "nom": "lien javascript",
+    "entree": "<a href=\"javascript:alert(1)\">clic</a> <a href=\"java&#x0A;script:alert(1)\" target=\"_blank\">là</a>",
+    "attendu": "clic là"
+  },
+  {
+    "nom": "svg",
+    "entree": "a<svg onload=\"alert(1)\"><script>alert(2)</script><text>x</text></svg>b",
+    "attendu": "ab"
+  },
+  {
+    "nom": "svg et image étrangère",
+    "entree": "<svg><image href=\"javascript:alert(1)\"/><foreignObject><p>x</p></foreignObject></svg>fin",
+    "attendu": "fin"
+  },
+  {
+    "nom": "math et style (mXSS)",
+    "entree": "<math><mtext><table><mglyph><style><!--</style><img title=\"--&gt;&lt;img src=1 onerror=alert(1)&gt;\"></table></mtext></math>fin",
+    "attendu": "fin"
+  },
+  {
+    "nom": "noscript (mXSS)",
+    "entree": "<noscript><p title=\"</noscript><img src=x onerror=alert(1)>\"></noscript>fin",
+    "attendu": ""
+  },
+  {
+    "nom": "textarea et title",
+    "entree": "<textarea></textarea><img src=x onerror=alert(1)></textarea>a<title><b>x</b></title>",
+    "attendu": "a"
+  },
+  {
+    "nom": "iframe, objet, template",
+    "entree": "<iframe srcdoc=\"<script>alert(1)</script>\"></iframe><object data=\"x\"></object><embed src=\"x\"><template><p>x</p></template>a",
+    "attendu": "a"
+  },
+  {
+    "nom": "formulaire",
+    "entree": "<form action=\"https://exemple.org\"><input value=\"x\"><button formaction=\"javascript:alert(1)\">Envoyer</button></form>",
+    "attendu": "Envoyer"
+  },
+  {
+    "nom": "titres et blocs : le texte reste",
+    "entree": "<div><h1>Titre</h1><span>mot</span></div>",
+    "attendu": "Titremot"
+  },
+  {
+    "nom": "balises mal fermées",
+    "entree": "<p>un<p><strong>deux",
+    "attendu": "<p>un</p><p><strong>deux</strong></p>"
+  },
+  {
+    "nom": "balises croisées",
+    "entree": "<p><strong>a<em>b</strong></em></p><p>c</p>",
+    "attendu": "<p><strong>a<em>b</em></strong></p><p>c</p>"
+  },
+  {
+    "nom": "balise coupée",
+    "entree": "a<img src=x onerror=alert(1) //",
+    "attendu": "a"
+  },
+  {
+    "nom": "commentaires",
+    "entree": "a<!-- <script>alert(1)</script> -->b<!--><script>alert(2)</script>-->c",
+    "attendu": "ab--&gt;c"
+  },
+  {
+    "nom": "chevrons doublés",
+    "entree": "<<p>a</p>",
+    "attendu": "&lt;<p>a</p>"
+  },
+  {
+    "nom": "html échappé : reste du texte",
+    "entree": "&lt;script&gt;alert(1)&lt;/script&gt;",
+    "attendu": "&lt;script&gt;alert(1)&lt;/script&gt;"
+  },
+  {
+    "nom": "mot variable",
+    "entree": "<p>{personnage} veut te parler</p>",
+    "attendu": "<p>{personnage} veut te parler</p>"
+  },
+  {
+    "nom": "vide",
+    "entree": "",
+    "attendu": ""
+  }
+]

@@ -53,7 +53,11 @@ final class LaunchService
     /** Publie la nouvelle configuration effective d'un placement aux interactifs en cours. */
     public function publishConfig(ParcoursInteractif $placement): void
     {
-        $this->tempsReel->publier(self::configTopic((string) $placement->getId()), 'config', ['config' => (object) $this->medias->publique($placement->getInteractif(), $placement->getEffectiveConfig())]);
+        $config = $this->medias->publique($placement->getInteractif(), $placement->getEffectiveConfig());
+        $this->tempsReel->publier(self::configTopic((string) $placement->getId()), 'config', [
+            'config' => (object) $config,
+            'medias' => (object) $this->medias->adressesDesTextes($placement->getInteractif(), $config), // images des textes (#578)
+        ]);
     }
 
     public function createToken(Interactif $interactif, ?ParcoursInteractif $placement = null, ?Visiteur $visiteur = null): LaunchToken
@@ -97,6 +101,7 @@ final class LaunchService
         $parcours = $token->getParcoursInteractif()?->getParcours();
         $exposition = $token->getExposition();
         $visiteur = $token->getVisiteur();
+        $config = $this->medias->publique($interactif, $token->getConfig()); // sans secrets (#98), images absolues (#148)
 
         return [
             'interactif' => [
@@ -106,7 +111,8 @@ final class LaunchService
             ],
             'parcours' => $parcours ? ['id' => (string) $parcours->getId(), 'libelle' => $parcours->getLibelle()] : null,
             'exposition' => $exposition ? ['id' => (string) $exposition->getId(), 'libelle' => $exposition->getLibelle()] : null,
-            'config' => (object) $this->medias->publique($interactif, $token->getConfig()), // sans secrets (#98), images absolues (#148)
+            'config' => (object) $config,
+            'medias' => (object) $this->medias->adressesDesTextes($interactif, $config), // images des textes mis en forme (#578)
             'visiteur' => $visiteur ? VisiteurController::profile($visiteur) : null,
             'expiresAt' => $token->getExpiresAt()->format(\DATE_ATOM),
             // Ressources lourdes déclarées par l'interactif (#485) : chemin logique → adresse (api.ressources.url())

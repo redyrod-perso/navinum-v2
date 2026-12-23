@@ -470,16 +470,19 @@ final class ManifestImporter
 
     /**
      * Avertissements de l'import (#225), qui ne l'empêchent pas : un champ du `configSchema` sans `title` n'aurait que
-     * son nom technique dans le formulaire de l'admin.
+     * son nom technique dans le formulaire de l'admin ; textes mis en forme par défaut nettoyés (#578).
      *
      * @return list<string>
      */
     public static function avertissements(?array $schema): array
     {
-        return array_map(
+        $textes = null !== $schema && TextesConfiguration::nettoyerDefauts($schema) !== $schema
+            ? ['Textes mis en forme par défaut réécrits : balises ou attributs hors de la liste permise (voir docs/projet/kit-developpeur.md).'] : []; // #578
+
+        return [...$textes, ...array_map(
             static fn (string $chemin): string => \sprintf('Champ sans « title » dans le configSchema : %s (le formulaire de l\'admin affichera « %s »).', $chemin, preg_replace('/^.*[.\]]/', '', $chemin)),
             null === $schema ? [] : ConfigSchema::champsSansTitre($schema),
-        );
+        )];
     }
 
 }
