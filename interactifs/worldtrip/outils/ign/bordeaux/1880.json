@@ -218,6 +218,16 @@
       "sources": ["ign"],
       "annee_min": 1881,
       "voisins": 60
+    },
+    {
+      "id": "ilot-recent-des-chartrons",
+      "raison": "Îlot des années 1990 derrière le quai des Chartrons (bâtiments voisins datés de 1996 à 2000) : ses volumes sans date gardaient 22 à 25 m. Même règle que les immeubles datés.",
+      "sources": ["ign"],
+      "provisoire": true,
+      "zone": [[-216, -940], [-170, -1000], [-125, -996], [-125, -955], [-160, -890], [-216, -900]],
+      "hauteur_min": 18,
+      "avant": 1881,
+      "voisins": 60
     }
   ],
   "tissus": [

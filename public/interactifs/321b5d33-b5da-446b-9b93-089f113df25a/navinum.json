@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.57.0",
+  "version": "0.58.0",
   "editeur": "Navinum",
   "description": "Voyage éducatif en 3D : le joueur visite une à trois destinations (Marseille vers 1880 par défaut, Bordeaux vers 1880, un marché méditerranéen, un village côtier…), parle aux habitants, ramasse des objets, remplit son carnet de voyage (objets, missions, pages des monuments découverts) et accomplit les missions que lui confient les personnages (quiz, dialogues, objets à rapporter, jugés par le serveur), au clavier et à la souris ou au doigt. Destinations, personnages, objets et missions se règlent dans l'admin.",
   "source_type": "html5",
@@ -156,25 +156,25 @@
           {
             "id": "decouverte",
             "nom": "Découverte",
-            "description": "Le fond du port et Noailles, 2 missions courtes, des indices en plus.",
+            "description": "Le cœur du port, 2 missions courtes, des indices en plus.",
             "duree": "environ 20 min",
             "details": [
-              "Carte : le fond du port, la Canebière, Noailles, la place aux Huiles par le ferry-boat",
-              "Missions : Le passeur de 1880, Les courses du restaurateur (2 étapes chacune, 3 indices)",
+              "Carte : le cœur du port et ses abords, ouverts dès le départ",
+              "Missions : 2, de 2 étapes chacune, 3 indices par étape",
               "Monuments : 4 pages du carnet",
-              "Médaille : Premiers pas à Marseille"
+              "Médaille : Premiers pas à Marseille, ou à Bordeaux"
             ]
           },
           {
             "id": "explorateur",
             "nom": "Explorateur",
-            "description": "Tout le Vieux-Port de 1880 : 3 quartiers, 4 missions, 8 monuments.",
+            "description": "Toute la ville de 1880 : des quartiers à ouvrir, 4 missions, tous les monuments.",
             "duree": "environ 50 min",
             "details": [
-              "Carte : le fond du port et Noailles, puis le Panier et la rive sud, ouverts au fil des missions",
-              "Missions : Le passeur de 1880, Les courses du restaurateur, La patente de santé, Une adresse dans le Panier (2 à 5 étapes)",
-              "Monuments : 8 pages du carnet",
-              "Médaille : Marseille 1880"
+              "Carte : toute la ville, des quartiers ouverts au fil des missions",
+              "Missions : 4, de 2 à 5 étapes",
+              "Monuments : toutes les pages du carnet, 8 à Marseille, 9 à Bordeaux",
+              "Médaille : Marseille 1880, ou Bordeaux 1880"
             ]
           }
         ],
@@ -216,14 +216,14 @@
           "sha256": "4a343468e82b3267e971c9d78a8343949da621f1ff0c8a4c39bb8b0e9a6877d4"
         },
         "modeles/bordeaux-q2-allege.glb": {
-          "fichier": "bordeaux-q2-allege-254be76a.glb",
-          "taille": 1067188,
-          "sha256": "254be76ab63410153c05f67a3de08bd864d49a11de2d7d7e0b44a542047342d7"
+          "fichier": "bordeaux-q2-allege-b1abd6bf.glb",
+          "taille": 1067476,
+          "sha256": "b1abd6bfebb7fd6094780cfbae0126826e0c358467f540e1de9af96eb9882359"
         },
         "modeles/bordeaux-q2.glb": {
-          "fichier": "bordeaux-q2-c21f8f02.glb",
-          "taille": 3642644,
-          "sha256": "c21f8f02a1081949f93a99598e465ba00d45d77c8f97adca8b9710f7fc382310"
+          "fichier": "bordeaux-q2-6c687e33.glb",
+          "taille": 3643656,
+          "sha256": "6c687e33bca392b373d084f685629832556717faf9ed17cd486fafe3546b188d"
         },
         "modeles/bordeaux-q3-allege.glb": {
           "fichier": "bordeaux-q3-allege-eae54967.glb",
@@ -316,9 +316,9 @@
           "sha256": "b11fd0e409638b3b9b6c32845e84af36a6692360e3912b105923be1844504994"
         },
         "terrains/bordeaux-q2.bin": {
-          "fichier": "bordeaux-q2-b8433287.bin",
+          "fichier": "bordeaux-q2-65bd6c14.bin",
           "taille": 52581,
-          "sha256": "b843328703baf14a9259ea09dfdc3d1c137a42a4eb2222b16ddb49ae78115702"
+          "sha256": "65bd6c14b9fe367d3ef9becd5fd5dcfcd9cc42f9dbf57a0b57e3eb07627fe3ea"
         },
         "terrains/bordeaux-q3.bin": {
           "fichier": "bordeaux-q3-4f482cd7.bin",

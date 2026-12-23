@@ -2213,6 +2213,15 @@ Intel ; « Bord de l'eau » : étape d'essai, debout sur le quai, face au fleuve
 
 Aucun surcoût visible : les écarts sont ceux d'une série à l'autre.
 
+## Branche de sprint du 23/12 : corrigé après relecture (#552, #557)
+
+- **Textes des niveaux** (`DIFFICULTES`, `outils/schema.js`) : ils ne nommaient que Marseille, et l'écran de choix les montre aussi
+  à Bordeaux. Ils valent maintenant pour les deux villes. Durées inchangées, calculées pour Marseille seulement.
+- **Chartrons** : règle `ilot-recent-des-chartrons` de `outils/ign/bordeaux/1880.json`. Huit volumes d'un îlot des années 1990, que
+  l'IGN ne date pas, gardaient 22 à 25 m derrière le quai ; ils prennent la hauteur de leurs voisins d'avant 1880 (clé `avant` de
+  `retouches.py`). Seul le quartier `q2` est reconstruit.
+- Manifeste **0.58.0**.
+
 ## Recette des niveaux et durées (#575)
 
 Marseille jouée de bout en bout aux deux niveaux, seul puis à deux, par l'interface réelle (Chrome sans tête, 375 × 812, tactile),

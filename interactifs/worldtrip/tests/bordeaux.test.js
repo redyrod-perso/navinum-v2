@@ -252,6 +252,18 @@ test('1880.json de Bordeaux : ids uniques, raisons et sources ; ce qui n’est p
     for (const s of Object.values(retouches.sources)) assert.ok(licence.includes(s.lien), `${s.lien} absent de LICENCE-GRAPHISMES.md`);
 });
 
+test('Chartrons : plus aucun volume des années 1990 au-dessus de 18 m derrière le quai (#552, relecture)', { skip: absent }, () => {
+    const zone = retouches.remplacer.find((r) => r.id === 'ilot-recent-des-chartrons')?.zone;
+    assert.ok(zone, 'règle de l’îlot récent');
+    const { hauts, ramenes } = python(`sys.argv = ['x', 'bordeaux']
+import terrain, retouches as r
+d, _ = terrain.charger()
+la = [b for b in d['batiments'] if r.dans(*r.centre(b['emprise']), json.loads('${JSON.stringify(zone)}'))]
+print(json.dumps({'hauts': [b['hauteur'] for b in la if (b.get('hauteur') or 0) > 18], 'ramenes': sum(b.get('remplace') == 'ilot-recent-des-chartrons' for b in la)}))`);
+    assert.deepEqual(hauts, []);
+    assert.equal(ramenes, 8);
+});
+
 test('1880 : le quai vertical fait 906 m entre ses deux cales de 100 m ; 207 m aux Chartrons', { skip: absent }, () => {
     const mesurer = (de, a) => python(`sys.argv = ['x', 'bordeaux']
 import terrain, retouches as r
@@ -281,7 +293,12 @@ test('1880 : ce qui est postérieur est ôté, le reste gardé ; aucun immeuble 
     const avant = new Map(extrait.batiments.map((b) => [JSON.stringify(b.emprise), b.hauteur]));
     const remplaces = ville.batiments.filter((b) => b.remplace);
     assert.ok(remplaces.length > 300);
-    for (const b of remplaces) assert.ok(b.annee > 1880 && b.hauteur < avant.get(JSON.stringify(b.emprise)));
+    for (const b of remplaces) {
+        assert.ok(b.hauteur < avant.get(JSON.stringify(b.emprise)));
+        // Seule règle pour des volumes que l'IGN ne date pas : l'îlot récent des Chartrons, désigné par sa zone
+        if (b.remplace === 'ilot-recent-des-chartrons') assert.ok(!b.annee);
+        else assert.ok(b.annee > 1880);
+    }
 });
 
 test('cales et berges : le sol descend doucement jusqu’à l’eau, on y marche, et le bord arrête toujours', { skip: absent }, () => {

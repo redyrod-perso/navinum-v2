@@ -19,7 +19,8 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   listées (églises…) et les bâtiments qui contiennent l'un des `points`.
 - `remplacer` (#552) : mêmes conditions que `retirer`, pour un tissu de rues resté en place : la parcelle est gardée, et
   le bâtiment d'aujourd'hui rend la hauteur de ses voisins d'alors (médiane des bâtiments d'avant `annee_min` à moins de
-  `voisins` m), s'il est plus haut qu'eux.
+  `voisins` m), s'il est plus haut qu'eux. `avant` : l'année des voisins, pour une règle sans `annee_min` (bâtiments
+  récents que l'IGN ne date pas, désignés par leur `zone` et leur `hauteur_min`).
 - `rives` (#552) : [{ id, raison, sources, provisoire?, trace }] : le bord du bassin est remplacé, entre les deux points
   du bord les plus proches des extrémités de `trace` ([[x, z], …]), par cette ligne (une rive avancée depuis 1880).
 - `pontons` : { retirer : true, raison } ôte les pontons de la BD TOPO (`quais` de l'extrait).
@@ -447,7 +448,7 @@ def remplacer(batiments, regle, bassin):
     anciens = {}
     portee = regle['voisins']
     for b in batiments:
-        if b.get('annee') and b['annee'] < regle['annee_min'] and b.get('hauteur') and len(b['emprise']) >= 3:
+        if b.get('annee') and b['annee'] < regle.get('avant', regle.get('annee_min')) and b.get('hauteur') and len(b['emprise']) >= 3:
             x, z = centre(b['emprise'])
             anciens.setdefault((int(x // portee), int(z // portee)), []).append((x, z, b['hauteur']))
     res, n = [], 0

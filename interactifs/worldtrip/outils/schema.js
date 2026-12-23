@@ -39,32 +39,33 @@ const choixParmi = (title, valeurs, libelles, extra = {}) => ({
 
 /**
  * Niveaux de difficulté au choix du joueur (#544, #573), du plus léger au plus complet : textes montrés au musée (fiche de
- * l'interactif) et au joueur. Durées : calculées en recette (#575, méthode dans le README, « Recette des niveaux et durées »).
+ * l'interactif) et au joueur. Les mêmes pour toutes les villes (Marseille, Bordeaux #557) : rien n'y est propre à une seule.
+ * Durées : calculées en recette pour Marseille (#575, méthode dans le README, « Recette des niveaux et durées »).
  */
 export const DIFFICULTES = {
     niveaux: [
         {
             id: 'decouverte',
             nom: 'Découverte',
-            description: 'Le fond du port et Noailles, 2 missions courtes, des indices en plus.',
+            description: 'Le cœur du port, 2 missions courtes, des indices en plus.',
             duree: 'environ 20 min',
             details: [
-                'Carte : le fond du port, la Canebière, Noailles, la place aux Huiles par le ferry-boat',
-                'Missions : Le passeur de 1880, Les courses du restaurateur (2 étapes chacune, 3 indices)',
+                'Carte : le cœur du port et ses abords, ouverts dès le départ',
+                'Missions : 2, de 2 étapes chacune, 3 indices par étape',
                 'Monuments : 4 pages du carnet',
-                'Médaille : Premiers pas à Marseille',
+                'Médaille : Premiers pas à Marseille, ou à Bordeaux',
             ],
         },
         {
             id: 'explorateur',
             nom: 'Explorateur',
-            description: 'Tout le Vieux-Port de 1880 : 3 quartiers, 4 missions, 8 monuments.',
+            description: 'Toute la ville de 1880 : des quartiers à ouvrir, 4 missions, tous les monuments.',
             duree: 'environ 50 min',
             details: [
-                'Carte : le fond du port et Noailles, puis le Panier et la rive sud, ouverts au fil des missions',
-                'Missions : Le passeur de 1880, Les courses du restaurateur, La patente de santé, Une adresse dans le Panier (2 à 5 étapes)',
-                'Monuments : 8 pages du carnet',
-                'Médaille : Marseille 1880',
+                'Carte : toute la ville, des quartiers ouverts au fil des missions',
+                'Missions : 4, de 2 à 5 étapes',
+                'Monuments : toutes les pages du carnet, 8 à Marseille, 9 à Bordeaux',
+                'Médaille : Marseille 1880, ou Bordeaux 1880',
             ],
         },
     ],
