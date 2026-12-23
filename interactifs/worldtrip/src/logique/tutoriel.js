@@ -6,6 +6,9 @@
  * - `tutoriel.ecrans` : les écrans des commandes, communs à toutes les destinations, dans l'ordre de la liste ; chacun
  *   peut être réservé à un appareil (clavier ou toucher) ou aux parties à plusieurs.
  *
+ * Chacun se montre une seule fois à chaque joueur (`api.dejaVu`, sa `cle`) : « Ta mission » par scène, les commandes et
+ * les écrans à plusieurs pour tout le jeu (clavier et toucher partagent la même clé).
+ *
  * Les textes (`navinum-texte`) ne sont ni coupés ni nettoyés ici : le serveur l'a fait, `api.texte` le refait à
  * l'affichage (src/ecrans/tutoriel.js).
  */
@@ -22,6 +25,9 @@ export const APPAREILS = { tous: 'Tous', clavier: 'Clavier et souris', toucher: 
 export const ELEMENTS = { progression: 'Barre de progression', xp: 'XP et médailles', carnet: 'Carnet de voyage' };
 export const BORNES_TUTORIEL = { ecrans: 8, reperes: 4, zooms: 3, titre: 40, texte: 800, texteVoix: 200, legende: 60 };
 
+/** Clés des écrans déjà vus (`api.dejaVu`) : `lieu(scene)`, commandes, écrans à plusieurs. */
+export const CLES = { lieu: (scene) => `tuto:lieu:${scene}`, commandes: 'tuto:commandes', plusieurs: 'tuto:plusieurs' };
+
 const objet = (valeur) => (valeur && typeof valeur === 'object' && !Array.isArray(valeur) ? valeur : {});
 const liste = (valeur) => (Array.isArray(valeur) ? valeur : []);
 const texte = (valeur, max) => (typeof valeur === 'string' ? valeur.trim().slice(0, max) : '');
@@ -34,6 +40,9 @@ export function adresseImage(valeur) {
     return /^https?:\/\//.test(v) || (v && !v.includes(':') && !v.startsWith('//')) ? v : null;
 }
 
+/** Portrait livré avec le jeu pour une apparence de personnage (rendu de son modèle 3D, outils/portraits/). */
+export const portraitLivre = (apparence) => `images/portraits/${apparence}.webp`;
+
 /** Repère { x, y } en % de l'image, ou null. */
 function lireRepere(r) {
     const { x, y } = objet(r);
@@ -42,25 +51,27 @@ function lireRepere(r) {
 
 /**
  * Écran « Ta mission » d'une destination (`accueilTutoriel`) : { modele: 'portrait', appareil: 'tous', titre, texte,
- * image, zooms, personnage }, ou null sans texte. `personnages` : ceux de la destination, tous niveaux confondus (le
- * niveau n'est pas encore choisi), [{ emplacement, nom, metier }] ; celui de la configuration, sinon le premier.
+ * image, zooms, personnage, cle }, ou null sans texte. `personnages` : ceux de la destination, tous niveaux confondus (le
+ * niveau n'est pas encore choisi), [{ emplacement, nom, metier, apparence }] ; celui de la configuration, sinon le premier.
+ * Sans portrait choisi par le musée : celui de son apparence. `scene` : identifiant de la scène, pour la clé « déjà vu ».
  * `emplacementDe` : « scène/emplacement » → emplacement.
  */
-export function lireAccueilTutoriel(valeur, { personnages = [], titre = '', emplacementDe = (v) => v } = {}) {
+export function lireAccueilTutoriel(valeur, { personnages = [], titre = '', scene = '', emplacementDe = (v) => v } = {}) {
     const a = objet(valeur);
     const contenu = miseEnForme(a.texte);
     if (!contenu) return null;
     const choisi = a.personnage ? personnages.find((p) => p.emplacement === emplacementDe(a.personnage)) : null;
-    const { nom, metier } = choisi ?? personnages[0] ?? {};
+    const { nom, metier, apparence } = choisi ?? personnages[0] ?? {};
     return {
         modele: 'portrait',
         appareil: 'tous',
         titre: texte(a.titre, BORNES_TUTORIEL.titre) || titre,
         texte: contenu,
-        image: adresseImage(a.portrait),
+        image: adresseImage(a.portrait) ?? (apparence ? portraitLivre(apparence) : null),
         zooms: liste(a.zooms).map(objet).filter((z) => Object.hasOwn(ELEMENTS, z.element)).slice(0, BORNES_TUTORIEL.zooms)
             .map((z) => ({ element: z.element, legende: texte(z.legende, BORNES_TUTORIEL.legende) })),
         personnage: nom ? { nom, metier: metier ?? '' } : null,
+        cle: CLES.lieu(scene),
     };
 }
 
@@ -91,19 +102,23 @@ export function lireTutoriel(valeur, signaler = () => {}) {
 /**
  * Écrans à montrer, dans l'ordre : « Ta mission » (`accueil`, ou null), puis ceux des commandes pour cet `appareil`
  * (« clavier » ou « toucher ») ; ceux « à plusieurs » seulement en partie à plusieurs. `voix` : les messages vocaux sont
- * permis, la ligne qui en parle est montrée (à plusieurs seulement). Le personnage qui accueille est aussi celui des écrans « portrait ».
+ * permis, la ligne qui en parle est montrée (à plusieurs seulement). `vus` : clés déjà vues, dont les écrans ne reviennent pas. Le personnage qui accueille est aussi celui des écrans « portrait ».
  */
-export function ecransDuTutoriel(tutoriel, { accueil = null, appareil, aPlusieurs = false, voix = false }) {
+export function ecransDuTutoriel(tutoriel, { accueil = null, appareil, aPlusieurs = false, voix = false, vus = [] }) {
     if (!tutoriel.actif) return [];
     const commandes = tutoriel.ecrans
         .filter((e) => (e.appareil === 'tous' || e.appareil === appareil) && (aPlusieurs || !e.aPlusieurs))
         .map((e) => ({
             ...e,
+            cle: e.aPlusieurs ? CLES.plusieurs : CLES.commandes,
             texteVoix: aPlusieurs && voix ? e.texteVoix : '',
             ...(e.modele === 'portrait' ? { image: e.image ?? accueil?.image ?? null, zooms: [], personnage: accueil?.personnage ?? null } : {}),
         }));
-    return [...(accueil ? [accueil] : []), ...commandes];
+    return [...(accueil ? [accueil] : []), ...commandes].filter((e) => !vus.includes(e.cle));
 }
+
+/** Clés « déjà vu » d'une liste d'écrans, sans doublon. */
+export const clesDesEcrans = (ecrans) => [...new Set(ecrans.map((e) => e.cle))];
 
 /**
  * « Commandes au clavier » / « au doigt » : rang, dans la liste `autres` (l'autre appareil), de l'écran qui répond à

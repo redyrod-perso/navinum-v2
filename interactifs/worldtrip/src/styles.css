@@ -46,6 +46,12 @@
 .wt-chargement__etape { margin: 0; min-height: 1.4em; }
 .wt-chargement__sous-titre { font-size: var(--nv-taille); font-weight: var(--nv-graisse-forte); margin-block: var(--nv-esp-2) 0; min-height: 44px; display: flex; align-items: center; gap: var(--nv-esp-2); cursor: pointer; }
 .wt-chargement__commandes { margin: 0 0 var(--nv-esp-3); padding-inline-start: var(--nv-esp-4); display: grid; gap: var(--nv-esp-1); }
+/* Tutoriel (#581) : coche « Tutoriel lu », lien pour le revoir ; où en sont les coéquipiers */
+.wt-chargement__tutoriel { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--nv-esp-3); }
+.wt-chargement__tutoriel[hidden], .wt-chargement__lu[hidden] { display: none; }
+.wt-chargement__lu { display: inline-flex; align-items: center; gap: var(--nv-esp-1); }
+.wt-chargement__lu > .wt-icone { width: 18px; height: 18px; color: var(--nv-succes); }
+.wt-chargement .wt-chargement__equipe { margin: var(--nv-esp-1) 0 0; font-size: var(--nv-taille-petite); }
 .wt-chargement__entrer { min-height: 44px; min-width: 10rem; }
 .wt-chargement__entrer:disabled { opacity: 0.5; cursor: default; }
 
@@ -795,6 +801,10 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     .wt-chargement:has(> .wt-niveaux:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--nv-esp-3); padding-block: 0; }
     .wt-chargement:has(> .wt-niveaux:not([hidden])) > * { grid-column: 1 / -1; }
     .wt-chargement:has(> .wt-niveaux:not([hidden])) .wt-chargement__jeu { display: none; }
+    /* « Revoir le tutoriel » (#581) à droite du titre : sous les cartes, il serait hors de l'écran */
+    .wt-chargement:has(> .wt-niveaux:not([hidden])) > h1 { grid-area: 1 / 1 / 2 / -1; }
+    .wt-chargement:has(> .wt-niveaux:not([hidden]) ~ .wt-chargement__tutoriel:not([hidden])) > h1 { max-width: calc(100% - 17rem - var(--wt-coins)); }
+    .wt-chargement:has(> .wt-niveaux:not([hidden])) .wt-chargement__tutoriel { grid-area: 1 / 1 / 2 / -1; justify-self: end; align-self: start; margin-block: calc(-1 * var(--nv-esp-1)); padding-inline-end: calc(var(--wt-coins) - var(--nv-esp-3)); }
     .wt-chargement:has(> .wt-niveaux:not([hidden])) .wt-chargement__accueil { margin-top: 0; padding-inline-end: calc(var(--wt-coins) - var(--nv-esp-3)); }
     .wt-chargement:has(> .wt-niveaux:not([hidden])) .wt-chargement__barre { grid-area: 3 / 1; margin-block: var(--nv-esp-1) 0; align-self: end; }
     .wt-chargement:has(> .wt-niveaux:not([hidden])) .wt-chargement__etape { grid-area: 4 / 1; }

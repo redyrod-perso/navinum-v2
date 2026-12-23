@@ -148,29 +148,31 @@ export const ACCUEIL_PAR_DEFAUT = {
 const ecranTutoriel = (valeurs) => ({ titre: '', modele: 'illustration', texte: '', texteVoix: '', image: '', reperes: [], appareil: 'tous', aPlusieurs: false, ...valeurs });
 export const ECRANS_PAR_DEFAUT = [
     ecranTutoriel({
-        titre: 'Se déplacer', appareil: 'toucher',
+        titre: 'Se déplacer', appareil: 'toucher', image: 'images/tutoriel/deplacer-toucher.webp',
         texte: enForme([], ['<strong>Joystick</strong> : marcher, à fond pour courir.', '<strong>Glisser sur la scène</strong> : tourner la vue.', '<strong>Pincer, ou + et −</strong> : zoomer.']),
     }),
     ecranTutoriel({
-        titre: 'Se déplacer', appareil: 'clavier',
+        titre: 'Se déplacer', appareil: 'clavier', image: 'images/tutoriel/deplacer-clavier.webp',
         texte: enForme([], [
             '<strong>ZQSD, WASD ou flèches</strong> : marcher.', '<strong>Maj enfoncée</strong> : courir.',
             '<strong>Souris, bouton enfoncé</strong> : tourner la vue.', '<strong>Molette, ou + et −</strong> : zoomer, jusqu\'à la vue de dessus.',
         ]),
     }),
     ecranTutoriel({
-        titre: 'Parler, carte et carnet', modele: 'zoom', appareil: 'toucher',
+        titre: 'Parler, carte et carnet', modele: 'zoom', appareil: 'toucher', image: 'images/tutoriel/reperes-toucher.webp',
+        reperes: [{ x: 46, y: 83 }, { x: 5, y: 74 }, { x: 77, y: 17 }, { x: 89, y: 17 }],
         texte: enForme([], ['<strong>« Parler »</strong> près d\'un habitant.', '<strong>Mini-carte</strong> : la carte en grand.', '<strong>Carnet</strong> : objets, missions, monuments.', '<strong>Menu</strong> : réglages, aide.'], 'ol'),
     }),
     ecranTutoriel({
-        titre: 'Parler, carte et carnet', modele: 'zoom', appareil: 'clavier',
+        titre: 'Parler, carte et carnet', modele: 'zoom', appareil: 'clavier', image: 'images/tutoriel/reperes-clavier.webp',
+        reperes: [{ x: 66, y: 89 }, { x: 11, y: 67 }, { x: 78, y: 13 }, { x: 89, y: 13 }],
         texte: enForme([], [
             '<strong>Près d\'un habitant</strong> : E ou Entrée.', '<strong>Carte</strong> : M ou clic sur la mini-carte.',
             '<strong>Carnet</strong> : J ; objets, missions, monuments.', '<strong>Menu</strong> : Échap ; réglages, aide.',
         ], 'ol') + '<p>Tab : les lieux autour de moi.</p>',
     }),
     ecranTutoriel({
-        titre: 'À plusieurs', modele: 'grande-image', aPlusieurs: true,
+        titre: 'À plusieurs', modele: 'grande-image', aPlusieurs: true, image: 'images/tutoriel/equipe.webp',
         texte: enForme([], ['<strong>Ton équipe</strong> est en haut à droite ; la carte montre où chacun se trouve.', '<strong>Missions d\'équipe</strong> : chacun apporte sa part, la barre avance pour tous.']),
         texteVoix: enForme([], ['<strong>La voix</strong> : maintiens le bouton micro.']),
     }),
@@ -531,7 +533,7 @@ const accueilTutoriel = () => {
             personnage: choixParmi('Personnage qui accueille', personnages.map((p) => p.id), personnages.map((p) => p.libelle), {
                 description: 'L\'emplacement d\'un personnage de cette destination ; son nom et son métier sont montrés.', default: '',
             }),
-            portrait: { title: 'Portrait (facultatif)', description: 'Une image de la médiathèque, montrée dans un rond ; sans image, une silhouette.', type: 'string', format: 'navinum-media', default: '' },
+            portrait: { title: 'Portrait (facultatif)', description: 'Une image de la médiathèque, montrée dans un rond ; sans image, le portrait livré avec le jeu pour son apparence.', type: 'string', format: 'navinum-media', default: '' },
             texte: texteTutoriel('Texte', BORNES_TUTORIEL.texte, { description: 'Environ 70 mots : le rôle du joueur et ce qu\'il doit faire.', default: ACCUEIL_PAR_DEFAUT.texte }),
             zooms: {
                 title: 'Où suivre sa réussite',

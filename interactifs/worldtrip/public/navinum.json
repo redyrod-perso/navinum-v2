@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.59.0",
+  "version": "0.60.0",
   "editeur": "Navinum",
   "description": "Voyage éducatif en 3D : le joueur visite une à trois destinations (Marseille vers 1880 par défaut, Bordeaux vers 1880, un marché méditerranéen, un village côtier…), parle aux habitants, ramasse des objets, remplit son carnet de voyage (objets, missions, pages des monuments découverts) et accomplit les missions que lui confient les personnages (quiz, dialogues, objets à rapporter, jugés par le serveur), au clavier et à la souris ou au doigt. Destinations, personnages, objets et missions se règlent dans l'admin.",
   "source_type": "html5",
@@ -569,7 +569,7 @@
                 },
                 "portrait": {
                   "title": "Portrait (facultatif)",
-                  "description": "Une image de la médiathèque, montrée dans un rond ; sans image, une silhouette.",
+                  "description": "Une image de la médiathèque, montrée dans un rond ; sans image, le portrait livré avec le jeu pour son apparence.",
                   "type": "string",
                   "format": "navinum-media",
                   "default": ""
@@ -2047,7 +2047,7 @@
               "modele": "illustration",
               "texte": "<ul><li><strong>Joystick</strong> : marcher, à fond pour courir.</li><li><strong>Glisser sur la scène</strong> : tourner la vue.</li><li><strong>Pincer, ou + et −</strong> : zoomer.</li></ul>",
               "texteVoix": "",
-              "image": "",
+              "image": "images/tutoriel/deplacer-toucher.webp",
               "reperes": [],
               "appareil": "toucher",
               "aPlusieurs": false
@@ -2057,7 +2057,7 @@
               "modele": "illustration",
               "texte": "<ul><li><strong>ZQSD, WASD ou flèches</strong> : marcher.</li><li><strong>Maj enfoncée</strong> : courir.</li><li><strong>Souris, bouton enfoncé</strong> : tourner la vue.</li><li><strong>Molette, ou + et −</strong> : zoomer, jusqu'à la vue de dessus.</li></ul>",
               "texteVoix": "",
-              "image": "",
+              "image": "images/tutoriel/deplacer-clavier.webp",
               "reperes": [],
               "appareil": "clavier",
               "aPlusieurs": false
@@ -2067,8 +2067,25 @@
               "modele": "zoom",
               "texte": "<ol><li><strong>« Parler »</strong> près d'un habitant.</li><li><strong>Mini-carte</strong> : la carte en grand.</li><li><strong>Carnet</strong> : objets, missions, monuments.</li><li><strong>Menu</strong> : réglages, aide.</li></ol>",
               "texteVoix": "",
-              "image": "",
-              "reperes": [],
+              "image": "images/tutoriel/reperes-toucher.webp",
+              "reperes": [
+                {
+                  "x": 46,
+                  "y": 83
+                },
+                {
+                  "x": 5,
+                  "y": 74
+                },
+                {
+                  "x": 77,
+                  "y": 17
+                },
+                {
+                  "x": 89,
+                  "y": 17
+                }
+              ],
               "appareil": "toucher",
               "aPlusieurs": false
             },
@@ -2077,8 +2094,25 @@
               "modele": "zoom",
               "texte": "<ol><li><strong>Près d'un habitant</strong> : E ou Entrée.</li><li><strong>Carte</strong> : M ou clic sur la mini-carte.</li><li><strong>Carnet</strong> : J ; objets, missions, monuments.</li><li><strong>Menu</strong> : Échap ; réglages, aide.</li></ol><p>Tab : les lieux autour de moi.</p>",
               "texteVoix": "",
-              "image": "",
-              "reperes": [],
+              "image": "images/tutoriel/reperes-clavier.webp",
+              "reperes": [
+                {
+                  "x": 66,
+                  "y": 89
+                },
+                {
+                  "x": 11,
+                  "y": 67
+                },
+                {
+                  "x": 78,
+                  "y": 13
+                },
+                {
+                  "x": 89,
+                  "y": 13
+                }
+              ],
               "appareil": "clavier",
               "aPlusieurs": false
             },
@@ -2087,7 +2121,7 @@
               "modele": "grande-image",
               "texte": "<ul><li><strong>Ton équipe</strong> est en haut à droite ; la carte montre où chacun se trouve.</li><li><strong>Missions d'équipe</strong> : chacun apporte sa part, la barre avance pour tous.</li></ul>",
               "texteVoix": "<ul><li><strong>La voix</strong> : maintiens le bouton micro.</li></ul>",
-              "image": "",
+              "image": "images/tutoriel/equipe.webp",
               "reperes": [],
               "appareil": "tous",
               "aPlusieurs": true
@@ -2112,7 +2146,7 @@
                 "modele": "illustration",
                 "texte": "<ul><li><strong>Joystick</strong> : marcher, à fond pour courir.</li><li><strong>Glisser sur la scène</strong> : tourner la vue.</li><li><strong>Pincer, ou + et −</strong> : zoomer.</li></ul>",
                 "texteVoix": "",
-                "image": "",
+                "image": "images/tutoriel/deplacer-toucher.webp",
                 "reperes": [],
                 "appareil": "toucher",
                 "aPlusieurs": false
@@ -2122,7 +2156,7 @@
                 "modele": "illustration",
                 "texte": "<ul><li><strong>ZQSD, WASD ou flèches</strong> : marcher.</li><li><strong>Maj enfoncée</strong> : courir.</li><li><strong>Souris, bouton enfoncé</strong> : tourner la vue.</li><li><strong>Molette, ou + et −</strong> : zoomer, jusqu'à la vue de dessus.</li></ul>",
                 "texteVoix": "",
-                "image": "",
+                "image": "images/tutoriel/deplacer-clavier.webp",
                 "reperes": [],
                 "appareil": "clavier",
                 "aPlusieurs": false
@@ -2132,8 +2166,25 @@
                 "modele": "zoom",
                 "texte": "<ol><li><strong>« Parler »</strong> près d'un habitant.</li><li><strong>Mini-carte</strong> : la carte en grand.</li><li><strong>Carnet</strong> : objets, missions, monuments.</li><li><strong>Menu</strong> : réglages, aide.</li></ol>",
                 "texteVoix": "",
-                "image": "",
-                "reperes": [],
+                "image": "images/tutoriel/reperes-toucher.webp",
+                "reperes": [
+                  {
+                    "x": 46,
+                    "y": 83
+                  },
+                  {
+                    "x": 5,
+                    "y": 74
+                  },
+                  {
+                    "x": 77,
+                    "y": 17
+                  },
+                  {
+                    "x": 89,
+                    "y": 17
+                  }
+                ],
                 "appareil": "toucher",
                 "aPlusieurs": false
               },
@@ -2142,8 +2193,25 @@
                 "modele": "zoom",
                 "texte": "<ol><li><strong>Près d'un habitant</strong> : E ou Entrée.</li><li><strong>Carte</strong> : M ou clic sur la mini-carte.</li><li><strong>Carnet</strong> : J ; objets, missions, monuments.</li><li><strong>Menu</strong> : Échap ; réglages, aide.</li></ol><p>Tab : les lieux autour de moi.</p>",
                 "texteVoix": "",
-                "image": "",
-                "reperes": [],
+                "image": "images/tutoriel/reperes-clavier.webp",
+                "reperes": [
+                  {
+                    "x": 66,
+                    "y": 89
+                  },
+                  {
+                    "x": 11,
+                    "y": 67
+                  },
+                  {
+                    "x": 78,
+                    "y": 13
+                  },
+                  {
+                    "x": 89,
+                    "y": 13
+                  }
+                ],
                 "appareil": "clavier",
                 "aPlusieurs": false
               },
@@ -2152,7 +2220,7 @@
                 "modele": "grande-image",
                 "texte": "<ul><li><strong>Ton équipe</strong> est en haut à droite ; la carte montre où chacun se trouve.</li><li><strong>Missions d'équipe</strong> : chacun apporte sa part, la barre avance pour tous.</li></ul>",
                 "texteVoix": "<ul><li><strong>La voix</strong> : maintiens le bouton micro.</li></ul>",
-                "image": "",
+                "image": "images/tutoriel/equipe.webp",
                 "reperes": [],
                 "appareil": "tous",
                 "aPlusieurs": true

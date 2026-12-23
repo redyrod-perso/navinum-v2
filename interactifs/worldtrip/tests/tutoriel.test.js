@@ -1,12 +1,16 @@
 /*
  * Tutoriel (#581, src/logique/tutoriel.js) : quels écrans, dans quel ordre, pour qui (appareil, seul ou à plusieurs,
- * messages vocaux) ; configuration relue ; « Commandes au clavier » / « au doigt » ; touches ; textes par défaut.
+ * messages vocaux, déjà vus) ; configuration relue ; « Commandes au clavier » / « au doigt » ; touches ; textes par défaut.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { DejaVu } from '../../../assets/lib/navinum-api/src/modules/dejaVu/DejaVu.js';
+import { OPTIONS_PAR_DEFAUT, TAILLE_MEMOIRE, clesDuVoyage, memoireAEcrire } from '../src/logique/carnet.js';
+import { missionsDuVoyage, tailleJson } from '../src/logique/missions.js';
+import { APPARENCES } from '../src/logique/voyage.js';
 import {
-    BORNES_TUTORIEL, ecransDuTutoriel, gesteClavier, lireAccueilTutoriel, lireTutoriel, rangAutreAppareil,
+    BORNES_TUTORIEL, CLES, clesDesEcrans, ecransDuTutoriel, gesteClavier, lireAccueilTutoriel, lireTutoriel, rangAutreAppareil,
 } from '../src/logique/tutoriel.js';
 import { lireVoyage } from '../src/logique/voyage.js';
 
@@ -15,7 +19,7 @@ const SCENES = Object.fromEntries(readdirSync(dossier, { withFileTypes: true }).
     .map((d) => [d.name, JSON.parse(readFileSync(new URL(`${d.name}/plan.json`, dossier)))]));
 const { configSchema } = JSON.parse(readFileSync(new URL('../public/navinum.json', import.meta.url)));
 const PAR_DEFAUT = configSchema.properties.tutoriel.default;
-const accueil = { modele: 'portrait', appareil: 'tous', titre: 'Ta mission', texte: '<p>Salut</p>', image: '/medias/ada.webp', zooms: [], personnage: { nom: 'Ada', metier: '' } };
+const accueil = { modele: 'portrait', appareil: 'tous', titre: 'Ta mission', texte: '<p>Salut</p>', image: '/medias/ada.webp', zooms: [], personnage: { nom: 'Ada', metier: '' }, cle: CLES.lieu('port') };
 const titres = (ecrans) => ecrans.map((e) => `${e.titre} (${e.appareil})`);
 const ecran = (valeurs) => ({ titre: 'T', modele: 'illustration', texte: '<p>x</p>', ...valeurs });
 
@@ -28,6 +32,58 @@ test('écrans par défaut : « Ta mission » d’abord, puis les commandes de l�
     assert.deepEqual(titres(ecransDuTutoriel(tutoriel, { accueil, appareil: 'clavier', aPlusieurs: true })),
         ['Ta mission (tous)', 'Se déplacer (clavier)', 'Parler, carte et carnet (clavier)', 'À plusieurs (tous)']);
     assert.deepEqual(titres(ecransDuTutoriel(tutoriel, { appareil: 'clavier' })), ['Se déplacer (clavier)', 'Parler, carte et carnet (clavier)']);
+});
+
+test('déjà vu : les commandes une fois pour tout le jeu, « Ta mission » à chaque nouvelle scène, « À plusieurs » à la première partie', () => {
+    const t = lireTutoriel(PAR_DEFAUT);
+    const montrer = (options) => ecransDuTutoriel(t, { accueil, appareil: 'clavier', ...options });
+    const premiers = clesDesEcrans(montrer({}));
+    assert.deepEqual(premiers, ['tuto:lieu:port', 'tuto:commandes']);
+    assert.deepEqual(montrer({ vus: premiers }), []); // même destination, de nouveau
+    assert.deepEqual(montrer({ vus: premiers, appareil: 'toucher' }), []); // autre appareil : les commandes sont déjà vues
+    const autre = { ...accueil, cle: CLES.lieu('gare') };
+    assert.deepEqual(montrer({ vus: premiers, accueil: autre }), [autre]); // destination suivante : son accueil seul
+    assert.deepEqual(titres(montrer({ vus: premiers, aPlusieurs: true })), ['À plusieurs (tous)']);
+    assert.deepEqual(clesDesEcrans(montrer({ aPlusieurs: true })), ['tuto:lieu:port', 'tuto:commandes', 'tuto:plusieurs']);
+});
+
+test('carnet plein : il reste la place des écrans vus dans la mémoire du joueur', () => {
+    // Trois grandes villes, tout visité, toutes les missions réussies avec de longues explications
+    const scene = Object.keys(SCENES).reduce((a, b) => (SCENES[a].emplacements.length > SCENES[b].emplacements.length ? a : b));
+    const pour = (type) => SCENES[scene].emplacements.filter((e) => e.pour.includes(type)).map((e) => `${scene}/${e.id}`);
+    const mission = (n, k) => ({
+        id: `mission-${n}-${k}`, pnj: pour('pnj')[0], titre: 'M', introduction: 'I',
+        etapes: [{ type: 'quiz', consigne: 'C', texte: 'Q', choix: [{ texte: 'a' }, { texte: 'b' }] }],
+    });
+    const voyage = lireVoyage({
+        destinations: [0, 1, 2].map((n) => ({
+            scene, pnj: [{ emplacement: pour('pnj')[0], nom: 'P' }],
+            objets: pour('objet').filter((e) => e !== pour('pnj')[0]).slice(0, 8).map((emplacement) => ({ emplacement, nom: 'O', forme: 'panier' })),
+            missions: [0, 1, 2].map((k) => mission(n, k)),
+        })),
+    }, SCENES, { parDefaut: 'marche' });
+    const missions = missionsDuVoyage(voyage);
+    assert.equal(missions.length, 9);
+    const cles = [...Object.keys(SCENES).map(CLES.lieu), CLES.commandes, CLES.plusieurs];
+    // Des explications de toutes longueurs : la mémoire est remplie jusqu'à sa limite
+    for (let longueur = 0; longueur <= 60; longueur += 4) {
+        const etat = memoireAEcrire({
+            carnet: clesDuVoyage(voyage), destination: 2, options: OPTIONS_PAR_DEFAUT, voyage, dernierNiveau: 'explorateur',
+            missions: { reussies: missions.map((m) => ({ id: m.id, i: 3, e: ['é'.repeat(longueur)], x: 100 })), enCours: null },
+        });
+        assert.ok(tailleJson(etat) <= TAILLE_MEMOIRE, `${tailleJson(etat)} octets`);
+        // Ce que la librairie écrit : aucune clé oubliée
+        const dejaVu = new DejaVu({});
+        cles.forEach((cle) => dejaVu.page(null).attente.add(cle));
+        assert.deepEqual(dejaVu.joindre(null, etat).cles, cles, `explications de ${longueur} lettres`);
+    }
+});
+
+test('portraits et captures livrés avec le jeu : une image par apparence, et celles des écrans par défaut', () => {
+    const livree = (image) => existsSync(new URL(`../public/${image}`, import.meta.url));
+    for (const apparence of Object.keys(APPARENCES)) assert.ok(livree(`images/portraits/${apparence}.webp`), apparence);
+    for (const e of PAR_DEFAUT.ecrans) assert.ok(livree(e.image), `${e.titre} : ${e.image}`);
+    for (const e of PAR_DEFAUT.ecrans.filter((x) => x.modele === 'zoom')) assert.equal(e.reperes.length, 4);
 });
 
 test('tutoriel coupé par le musée : aucun écran, pas même celui de la destination ; réglage absent : l’accueil seul', () => {
@@ -72,6 +128,12 @@ test('« Ta mission » : personnage choisi, sinon le premier, tous niveaux confo
     assert.equal(lire({ texte: '<p>Oui</p>', personnage: 'zzz' }).personnage.nom, 'Ada');
     assert.equal(lire({ texte: '<p>Oui</p>' }, { personnages: [] }).personnage, null);
     assert.equal(lire({ texte: '<p>Oui</p>' }).titre, 'La ville');
+    // Portrait : celui du musée, sinon celui de l'apparence du personnage ; jamais celui d'un autre
+    const marin = { personnages: [{ emplacement: 'a', nom: 'Ada', metier: '', apparence: 'passeur' }], scene: 'port' };
+    assert.equal(lire({ texte: '<p>Oui</p>' }, marin).image, 'images/portraits/passeur.webp');
+    assert.equal(lire({ texte: '<p>Oui</p>', portrait: '/medias/x.webp' }, marin).image, '/medias/x.webp');
+    assert.equal(lire({ texte: '<p>Oui</p>' }, { personnages: [] }).image, null);
+    assert.equal(lire({ texte: '<p>Oui</p>' }, marin).cle, 'tuto:lieu:port');
     assert.deepEqual(lire({ texte: '<p>Oui</p>', zooms: [{ element: 'radar', legende: 'x' }, { element: 'xp', legende: 'XP' }] }).zooms, [{ element: 'xp', legende: 'XP' }]);
     for (const vide of [undefined, null, {}, { texte: '<p></p>' }, { texte: 7 }]) assert.equal(lire(vide), null);
     // Le personnage du niveau Explorateur accueille aussi le joueur de Découverte : le niveau n'est pas encore choisi

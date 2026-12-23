@@ -46,10 +46,11 @@ export const etatLocal = {
      */
     avatarEssai: parametres.get('avatar'),
     /**
-     * `?tutoriel` (essais, #581) : ouvre le tutoriel pendant le chargement, « seul », ou « plusieurs » (`?tutoriel=plusieurs`,
-     * avec les écrans d'une partie à plusieurs) ; null sans ce paramètre.
+     * `?tutoriel` (essais, #581) : montre tous les écrans du tutoriel, même déjà vus, « seul », ou « plusieurs »
+     * (`?tutoriel=plusieurs`, avec ceux d'une partie à plusieurs) ; « non » (`?tutoriel=non`, mesures) : aucun ; null sans ce
+     * paramètre : ceux que le joueur n'a pas encore vus.
      */
-    tutoriel: !parametres.has('tutoriel') ? null : parametres.get('tutoriel') === 'plusieurs' ? 'plusieurs' : 'seul',
+    tutoriel: !parametres.has('tutoriel') ? null : ['plusieurs', 'non'].includes(parametres.get('tutoriel')) ? parametres.get('tutoriel') : 'seul',
     /** `?debug` : journal de la librairie, éléments de la configuration ignorés, état du jeu dans la console. */
     debug,
 };

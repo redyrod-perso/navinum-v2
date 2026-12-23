@@ -52,7 +52,7 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
   `?ambiance=<nom>` (ambiance de lumière déclarée par le plan de la scène, #520),
   `?qualite=haute|moyenne|basse|minimale` (l'emporte sur le réglage du menu), `?debug` (`window.worldtrip` : état du
   personnage, de la caméra et du jeu), `?sansvie` (sans la vie de la ville, #494 : mesure de son coût),
-  `?tutoriel` ou `?tutoriel=plusieurs` (ouvre le tutoriel pendant le chargement, #581),
+  `?tutoriel`, `?tutoriel=plusieurs` ou `?tutoriel=non` (tous les écrans du tutoriel, même déjà vus, ou aucun, #581),
   `?niveau=<id>` (niveau de difficulté du voyage joué seul, sans écran de choix, #555, #574 ; à plusieurs, sans effet).
 
 ## Lot 1, partie 2/2
@@ -251,7 +251,7 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
 - **Mémoire** (version 3) : `missions: { reussies: [{ id, i, e, x }], enCours: { id, etape, essais, indices, e, n } }` (`x` : XP gagnés, partie 2 ; un essai de collecte : l'emplacement de l'objet donné) :
   missions réussies (indices demandés, explications découvertes), mission en cours (choix déjà essayés et indices
   révélés de l'étape en cours, explications déjà vues, indices demandés). Mesurée comme Navinum (JSON de PHP, accents
-  échappés : `tailleJson()`) et gardée sous 4 000 octets : les plus vieilles explications cèdent la place, les
+  échappés : `tailleJson()`) et gardée sous 3 000 octets depuis #581 (1 Ko pour les écrans déjà vus) : les plus vieilles explications cèdent la place, les
   réussites restent (test avec 3 destinations pleines, 9 missions de 5 étapes).
 - **Reprise** : une page rechargée revient dans la partie (`partie.reprendre()`, `x-navinum.retour.delai` : 900 s ; `retour.inactivite` : 900 s, retour toujours silencieux, la mission reprend sans passer par l’écran « Reprendre / Nouvelle partie » de #540),
   à l'étape donnée par le score. Partie finie entre-temps : la mission est réussie ; délai passé : elle reprend au
@@ -1352,7 +1352,8 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
                   taille apparente), éclat de la statue dorée ; silhouettes des monuments de la ville, qui relaient
                   le vrai dans la brume (#554)
   score.js        gains des compteurs du HUD (#513) : « +1 » et texte lu
-  tutoriel.js     tutoriel (#581) : configuration relue, écrans à montrer selon l'appareil et la partie, touches
+  tutoriel.js     tutoriel (#581) : configuration relue, écrans à montrer selon l'appareil, la partie et les écrans déjà vus, touches
+  lecture.js      où en sont les coéquipiers sur l'écran de chargement (#581)
   monuments.js    pages de monuments du carnet (#493) : lecture sûre, pages du voyage, événement de la médaille de chaque ville
   ferry.js        ferry-boat (#492) : plan relu, passeurs, traversée permise (quartiers fermés), mouvement du bateau,
                   places à bord ; aussi ce qui est commun à tout véhicule (lireVehicule(), gabarits, état de l'équipe)
@@ -2249,11 +2250,26 @@ contre un Navinum d'essai : toutes les missions, tous les monuments, les médail
   maintenant », « Je suis prêt »…) ne répondaient ni au doigt ni à la souris.
 - **Tests** : `tests/etape-fiche.test.js`, `tests/consignes-equipe.test.js`. Manifeste **0.53.0**. Socle et librairie : rien.
 
-## Tutoriel, partie 1/2 : les quatre écrans et leur navigation (#581)
+## Tutoriel : les écrans et leur enchaînement (#581)
 
-Des écrans courts, lus pendant que la destination charge (maquette de #531). Cette partie apporte la configuration, les
-modèles et la navigation. **Rien ne s'ouvre encore tout seul** : `?tutoriel` (seul) ou `?tutoriel=plusieurs` ouvre le tutoriel,
-pour les essais. L'enchaînement avec le niveau et « Entrer », les écrans déjà vus, les captures et le portrait sont dans la partie 2/2.
+Des écrans courts, lus pendant que la destination charge (maquette de #531) : tutoriel, puis choix du niveau, puis « Entrer ».
+
+- **Une seule fois par joueur** (`api.dejaVu`), lu ou passé : « Ta mission » à la première visite de chaque scène
+  (`tuto:lieu:<scène>`), les commandes une fois pour tout le jeu, clavier et toucher ensemble (`tuto:commandes`), les écrans à
+  plusieurs à la première partie à plusieurs (`tuto:plusieurs`). Sans joueur (borne) : à chaque ouverture de la page. Fermé par
+  un chargement en échec, il revient à la fois suivante.
+- **Place gardée** : le jeu borne sa mémoire à 3 000 octets (`TAILLE_MEMOIRE`, src/logique/carnet.js) et laisse 1 Ko à ces clés. Un
+  carnet au-delà perd d'abord les plus anciennes explications de missions, comme avant à 4 000.
+- **Écran de chargement** : coche « Tutoriel lu » (pas après « Passer »), lien « Revoir le tutoriel » (tous les écrans).
+- **À plusieurs**, chacun entre dès qu'il a fini ; l'hôte peut choisir le niveau et entrer pendant que les autres lisent. Une
+  ligne dit où en est l'équipe (« Tom lit l'écran 2 sur 4 · Déjà sur place : Léa ») : signal `lecture` de la partie, répété toutes
+  les 4 s tant que l'écran de chargement est là ; une position reçue vaut « sur place » (`src/logique/lecture.js`).
+- **Images livrées** : captures de Marseille (`public/images/tutoriel/`, 880 px au plus, WebP ; les repères sont en % dans
+  `outils/schema.js` : à replacer si une capture est refaite) et un portrait par apparence de personnage
+  (`public/images/portraits/<apparence>.webp`), rendu depuis son modèle 3D par `node outils/portraits/portraits.mjs`, à relancer quand
+  une apparence ou un modèle change. Le musée peut remplacer chaque image.
+- **Essais** : `?tutoriel` montre tous les écrans, même déjà vus ; `?tutoriel=plusieurs` ajoute ceux d'une partie à plusieurs ;
+  `?tutoriel=non` n'en montre aucun (mesures).
 
 | Modèle (`modele`) | Ce qu'il montre | Écran par défaut |
 |---|---|---|
@@ -2277,8 +2293,8 @@ pour les essais. L'enchaînement avec le niveau et « Entrer », les écrans dé
   `src/ecrans/chargement.js`), et « Entrer » ne prend le focus qu'à la fermeture. Un chargement en échec ferme le tutoriel et
   montre l'erreur.
 - **Accessibilité** : `<dialog>` modal, « Écran 2 sur 4 : Se déplacer » annoncé, images décoratives (le texte dit tout), halos et
-  repères fixes en mouvements réduits. Sans image, le texte prend la place ; sans portrait, une silhouette.
+  repères fixes en mouvements réduits. Sans image, le texte prend la place ; sans portrait choisi, celui de l'apparence du personnage, sinon une silhouette.
 - **Téléphone** : un seul zoom, le premier. En paysage, le titre passe à gauche de la barre des étapes.
 - **Code** : `src/logique/tutoriel.js` (quels écrans, dans quel ordre, pour qui ; pur), `src/ecrans/tutoriel.js` (affichage),
-  `montrerTutoriel()` dans `main.js`, qui rend `{ lu }`. **Tests** : `tests/tutoriel.test.js`. Manifeste **0.59.0**. Socle et
+  `proposerTutoriel()` et `montrerTutoriel()` dans `main.js`. **Tests** : `tests/tutoriel.test.js`, `tests/lecture.test.js`. Manifeste **0.60.0**. Socle et
   librairie : rien.

@@ -33,10 +33,11 @@ function vignette({ element, legende }, missions) {
 /**
  * Ouvre le tutoriel. `ecrans` : { clavier: [...], toucher: [...] } (ecransDuTutoriel()) ; `appareil` : celui du joueur ;
  * `destination` : son titre ; `personnage` : le nom de celui qui accueille ; `missions` : leur nombre ; `reduit` : mouvements
- * réduits ; `surFermer({ lu })` : « Terminer » (lu) ou « Passer ». Rend { avancement({ fraction, texte }), fermer() }.
+ * réduits ; `surEcran({ ecran, total })` : écran montré (dès 1) ; `surFermer({ lu, vu })` : « Terminer » (lu), « Passer » (vu), ou
+ * fermé par le jeu (ni l'un ni l'autre). Rend { avancement({ fraction, texte, equipe }), fermer() }.
  */
-export function ouvrirTutoriel({ ecrans, appareil, destination, personnage, missions = 0, reduit = false, surFermer }) {
-    const etat = { appareil, rang: 0, lu: false };
+export function ouvrirTutoriel({ ecrans, appareil, destination, personnage, missions = 0, reduit = false, surEcran, surFermer }) {
+    const etat = { appareil, rang: 0, lu: false, interrompu: false };
     const variables = { destination, ...(personnage ? { personnage } : {}) };
     const segments = el('div', { class: 'wt-tutoriel__etapes', 'aria-hidden': 'true' });
     const rang = el('p', { class: 'wt-tutoriel__rang nv-doux', id: 'wt-tutoriel-rang' });
@@ -98,6 +99,7 @@ export function ouvrirTutoriel({ ecrans, appareil, destination, personnage, miss
         suivant.textContent = etat.rang === total - 1 ? 'Terminer' : 'Suivant';
         if (etat.rang === 0 && document.activeElement === precedent) suivant.focus();
         precedent.hidden = etat.rang === 0;
+        surEcran?.({ ecran: etat.rang + 1, total });
         if (!panneau) return ecran.titre;
         panneau.racine.querySelector('.wt-panneau__titre').textContent = ecran.titre;
         annoncer(`${position} : ${ecran.titre}.`);
@@ -126,7 +128,7 @@ export function ouvrirTutoriel({ ecrans, appareil, destination, personnage, miss
         ],
         decrit: rang.id,
         focus: suivant,
-        surFermer: () => surFermer({ lu: etat.lu }),
+        surFermer: () => surFermer({ lu: etat.lu, vu: !etat.interrompu }),
     });
     panneau.racine.tabIndex = -1; // un clic sur le texte garde le focus dans le dialogue, donc les touches
     panneau.racine.addEventListener('keydown', (e) => {
@@ -139,10 +141,13 @@ export function ouvrirTutoriel({ ecrans, appareil, destination, personnage, miss
         if (geste === 'precedent') aller(etat.rang - 1);
     });
     return {
-        avancement({ fraction, texte }) {
+        avancement({ fraction, texte, equipe }) {
             barre.value = String(Math.round(fraction * 100));
-            chargement.textContent = texte;
+            chargement.textContent = [texte, equipe].filter(Boolean).join(' · ');
         },
-        fermer: () => panneau.fermer(),
+        fermer() {
+            etat.interrompu = true;
+            panneau.fermer();
+        },
     };
 }

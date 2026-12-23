@@ -17,6 +17,7 @@ import {
     departSiTousPrets, encoderPosition, estVoyage, lirePosition, lireVoyageCommun, marquerPret, membresDeLEquipe,
     missionDuGroupe, nomsPresents, partirEnsemble, sansProposition, suivreStatuts, texteEvenement,
 } from './logique/equipe.js';
+import { REPETER_LECTURE, TYPE_LECTURE, encoderLecture, lireLecture, texteLecture } from './logique/lecture.js';
 import { embarquerCommun, lireFerryCommun, partirCommun, passerCommun } from './logique/ferry.js';
 import { cleEpreuve, missionsDuVoyage } from './logique/missions.js';
 import { demanderIndice, preparerPartie } from './partie.js';
@@ -35,6 +36,9 @@ const groupe = {
     /** nom → { suivi, destination } : positions reçues des autres joueurs. */
     autres: new Map(),
     statuts: new Map(),
+    /** Écran de chargement (#581) : nom → où en est ce coéquipier (src/logique/lecture.js) ; mon signal, répété. */
+    lectures: new Map(),
+    minuteurLecture: null,
     commun: { destination: 0, avatars: {}, vie: 0, proposition: null, prets: null },
     /** « rang:étape » de la mission de l'équipe sans autre indice (#530), ou null. */
     sansIndice: null,
@@ -56,7 +60,7 @@ const groupe = {
     /**
      * Branchements du jeu (main.js) : { destination(), voyage(), limites(), avatar(), apparence(reglages), seul(),
      * niveau() (niveau de la partie reçu ou changé, #574), entrer(rang), suivre(rang), equipe(), fin(message), mission(m), missionFinie(m), consignes(lignes), voix(etat),
-     * message(titre, texte) }.
+     * message(titre, texte), lecture() (un coéquipier lit, a fini ou est entré, #581) }.
      */
     jeu: null,
 };
@@ -350,6 +354,10 @@ async function entrerEnGroupe() {
     if (!groupe.positions) {
         groupe.positions = groupe.partie.positions({ type: TYPE_POSITION, battement: 3000 });
         groupe.positions.onPosition(({ joueur, donnees }) => recevoirPosition(joueur, donnees));
+        groupe.partie.onSignal(({ joueur, type, donnees, moi }) => {
+            const lecture = type === TYPE_LECTURE && !moi && groupe.actif ? lireLecture(donnees) : null;
+            if (lecture) noterLecture(joueur, lecture);
+        });
     }
     try {
         surCommun((await groupe.partie.etatPartage.lire()).etat);
@@ -401,8 +409,34 @@ function recevoirPosition(joueur, donnees) {
     const autre = groupe.autres.get(joueur);
     if (p.destination !== autre.destination) autre.suivi.oublier();
     autre.destination = p.destination;
+    const lecture = groupe.lectures.get(joueur);
+    if (!lecture?.entre || lecture.destination !== p.destination) noterLecture(joueur, { destination: p.destination, entre: true });
     autre.suivi.recevoir(p, performance.now());
 }
+
+/* ------------------------------------------------------------------------------------------------------------
+ * Écran de chargement et tutoriel (#581, src/logique/lecture.js) : chacun lit à son rythme, sans attendre les autres
+ * ---------------------------------------------------------------------------------------------------------- */
+
+function noterLecture(joueur, lecture) {
+    groupe.lectures.set(joueur, lecture);
+    groupe.jeu.lecture();
+}
+
+/**
+ * Sur l'écran de chargement : dit à l'équipe où j'en suis, `{ ecran, total }` (ecran 0 : fini ; total 0 : rien à lire), et le
+ * répète ; null : je l'ai quitté (mes positions disent alors que je suis entré). Sans effet hors groupe.
+ */
+export function direMaLecture(lecture) {
+    clearInterval(groupe.minuteurLecture);
+    if (!lecture || !groupe.actif) return;
+    const dire = () => groupe.partie.signaler(TYPE_LECTURE, encoderLecture({ ...lecture, destination: groupe.jeu.destination() }));
+    dire();
+    groupe.minuteurLecture = setInterval(dire, REPETER_LECTURE);
+}
+
+/** Où en sont mes coéquipiers dans cette destination, en une ligne ; '' : rien à dire, ou hors groupe. */
+export const lectureDeLEquipe = () => (groupe.actif ? texteLecture(membres(), groupe.lectures, groupe.jeu.destination()) : '');
 
 /* ------------------------------------------------------------------------------------------------------------
  * Ferry-boat de l'équipe (#527, src/logique/ferry.js) : un bateau pour tous, dans l'état partagé
@@ -538,6 +572,8 @@ function finirGroupe(message) {
     groupe.actif = false;
     clearInterval(groupe.minuteur);
     clearTimeout(groupe.rebours);
+    direMaLecture(null);
+    groupe.lectures.clear();
     fermerVoix();
     groupe.mission = null;
     groupe.jeu.mission(null);

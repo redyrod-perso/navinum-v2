@@ -5,6 +5,7 @@
  */
 import { el } from '../affichage/dom.js';
 import { annoncer } from '../affichage/annonce.js';
+import { icone } from '../affichage/icones.js';
 import { etatLocal } from '../etat.js';
 import { choixDuNiveau } from './niveaux.js';
 
@@ -25,8 +26,8 @@ const COMMANDES_TACTILES = [
 
 /**
  * Construit l'écran de `destination` ({ titre, accueil }, src/logique/voyage.js). `actions` : { choisir(id) (niveau
- * coché), entrer() }. Rend { racine, progres(fraction, etape), niveau(vue, note), decor(), pret(), occuper(texte),
- * liberer(), refuser(message), erreur(message), lecture(suivre) }.
+ * coché), entrer(), revoir() (tutoriel) }. Rend { racine, progres(fraction, etape), niveau(vue, note), decor(), pret(), occuper(texte),
+ * liberer(), refuser(message), erreur(message), lecture(suivre), tutoriel({ lu }), equipe(texte) }.
  *
  * « Entrer » s'ouvre quand le décor est chargé (decor()) si le joueur a un niveau à choisir : l'entrée finit alors de
  * préparer la destination ; sinon quand la destination est prête (pret()). Jamais tant que l'hôte n'a pas choisi.
@@ -44,18 +45,24 @@ export function ecranChargement(destination, actions) {
     const aide = el('details', { class: 'wt-chargement__aide', open: true },
         el('summary', { class: 'wt-chargement__sous-titre' }, 'Commandes'),
         el('ul', { class: 'wt-chargement__commandes' }, commandes));
+    const lu = el('span', { class: 'wt-chargement__lu', hidden: true }, icone('coche'), 'Tutoriel lu');
+    const tutoriel = el('div', { class: 'wt-chargement__tutoriel', hidden: true }, lu,
+        el('button', { type: 'button', class: 'wt-tutoriel__lien', onclick: () => actions.revoir() }, 'Revoir le tutoriel'));
+    const equipe = el('p', { class: 'nv-doux wt-chargement__equipe', hidden: true });
     const racine = el('section', { class: 'wt-chargement nv-panneau', 'aria-labelledby': 'wt-titre' },
         el('p', { class: 'nv-doux wt-chargement__jeu' }, etatLocal.nom),
         el('h1', { id: 'wt-titre' }, destination.titre || etatLocal.nom),
         destination.accueil ? el('p', { class: 'wt-chargement__accueil' }, destination.accueil) : null,
         barre,
         etape,
+        equipe,
         niveaux.racine,
+        tutoriel,
         aide,
         el('div', { class: 'wt-chargement__pied' }, entrer));
     const etat = { mode: 'aucun', decor: false, pret: false, occupe: false, erreur: false, lecture: null };
     /** Tutoriel ouvert par-dessus (#581) : il montre l'avancement à sa place. */
-    const informer = () => etat.lecture?.({ fraction: Number(barre.value) / 100, texte: etape.textContent, erreur: etat.erreur });
+    const informer = () => etat.lecture?.({ fraction: Number(barre.value) / 100, texte: etape.textContent, equipe: equipe.textContent, erreur: etat.erreur });
     /** « Entrer » vient de s'ouvrir, ou le tutoriel de se fermer : le bouton prend le focus, l'état est annoncé. */
     const annoncerPret = () => {
         // Un joueur qui parcourt les cartes au clavier garde sa place
@@ -129,8 +136,20 @@ export function ecranChargement(destination, actions) {
             entrer.disabled = true;
             informer();
         },
+        /** Il y a un tutoriel à revoir ; `lu` : ce joueur vient de le lire jusqu'au bout. */
+        tutoriel({ lu: fini }) {
+            tutoriel.hidden = false;
+            lu.hidden = !fini;
+        },
+        /** À plusieurs : où en sont les coéquipiers (src/logique/lecture.js), ou ''. */
+        equipe(texte) {
+            if (equipe.textContent === texte) return;
+            equipe.textContent = texte;
+            equipe.hidden = !texte;
+            informer();
+        },
         /**
-         * Tutoriel ouvert (#581) : `suivre({ fraction, texte, erreur })` reçoit l'avancement, et cet écran ne prend plus le
+         * Tutoriel ouvert (#581) : `suivre({ fraction, texte, equipe, erreur })` reçoit l'avancement, et cet écran ne prend plus le
          * focus. Tutoriel fermé : `lecture(null)`, « Entrer » le prend s'il est déjà ouvert.
          */
         lecture(suivre) {

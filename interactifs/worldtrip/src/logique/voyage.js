@@ -219,7 +219,7 @@ export function lireVoyage(config, catalogue, { parDefaut, signaler = () => {}, 
             accueil: texte(d.accueil, 600),
             // Écran « Ta mission » (#581) : lu avant le choix du niveau, donc parmi les personnages de tous les niveaux
             accueilTutoriel: lireAccueilTutoriel(d.accueilTutoriel, {
-                titre, emplacementDe: (v) => emplacementDe(v, scene), personnages: liste(d.pnj).map((p, k) => lirePnj(objet(p), scene, () => {}, k + 1)),
+                titre, scene: scene.id, emplacementDe: (v) => emplacementDe(v, scene), personnages: liste(d.pnj).map((p, k) => lirePnj(objet(p), scene, () => {}, k + 1)),
             }),
             points,
             missions: lireMissions(d.missions, {
