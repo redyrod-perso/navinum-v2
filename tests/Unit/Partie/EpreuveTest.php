@@ -115,6 +115,23 @@ final class EpreuveTest extends TestCase
         $this->assertSame('B', $session['epreuve']['gagnant']);
     }
 
+    public function testDebutDUnElementGardeParJoueurEtEffaceALEpreuveSuivante(): void
+    {
+        $regles = Regles::resoudre(self::SUITE, ['nb' => 2, 'suite' => [['bonne' => 1], ['bonne' => 0]]], '/suite')['regles'];
+        $session = Deroulement::demarrer(self::partie(), '/suite', $regles, 1000);
+        $r = Deroulement::commencer($session, 0, 1, 2000);
+        $this->assertSame([2000, true], [$r['debut'], $r['nouveau']]);
+        // Relue de la base (JSON), la partie garde le rang de l'élément
+        $relue = json_decode((string) json_encode($r['session']), true);
+        $encore = Deroulement::commencer($relue, 0, 1, 12000);
+        $this->assertSame([2000, false], [$encore['debut'], $encore['nouveau']]);
+        $this->assertSame(12000, Deroulement::commencer($relue, 0, 0, 12000)['debut']);
+        $this->assertSame(12000, Deroulement::commencer($relue, 1, 1, 12000)['debut'], 'chaque joueur a son début');
+
+        $suivante = Deroulement::demarrer($relue, '/suite', $regles, 20000);
+        $this->assertSame(21000, Deroulement::commencer($suivante, 0, 1, 21000)['debut']);
+    }
+
     public function testCooperatifEcheance(): void
     {
         $elements = Regles::resoudre(self::ZONES, ['mode' => 'cooperatif', 'duree' => 10, 'zones' => [['x' => 0, 'y' => 0, 'r' => 5], ['x' => 50, 'y' => 0, 'r' => 5]]], '/zones');

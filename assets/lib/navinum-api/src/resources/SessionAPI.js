@@ -300,6 +300,19 @@ export class SessionAPI extends BaseResource {
     }
 
     /**
+     * Épreuve : le joueur commence un élément (#566) ; le serveur garde l'heure du premier appel. Préférer
+     * `partie.commencerElement()`.
+     * @param {string} sessionId
+     * @param {Object} data - `{ element: number }` : rang de l'élément montré au joueur
+     * @param {OptionsSession} [options]
+     * @returns {Promise<{element: number, debut: number, ecoule: number}>}
+     * @throws {NavinumAPIError} `VALIDATION` (400, rang hors partie), `VERROUILLE` (409), `PARTIE_TERMINEE` (409)
+     */
+    async commencer(sessionId, data, options = {}) {
+        return this.client.post(`${this.path(sessionId)}/commencer`, data, SessionAPI.bearer(options));
+    }
+
+    /**
      * Épreuve : à l'échéance, demande la fin de la partie (le serveur décide ; sans effet avant l'échéance).
      * @param {string} sessionId
      * @param {OptionsSession} [options] - Un joueur de la partie

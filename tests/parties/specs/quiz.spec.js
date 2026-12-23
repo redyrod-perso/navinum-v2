@@ -22,6 +22,9 @@ async function lancer(hote) {
     return Number(texte.split('/')[1]);
 }
 
+/** Secondes restantes du minuteur de la question. */
+const secondes = async (joueur) => parseInt(await joueur.page.getByRole('timer').getAttribute('aria-label'), 10);
+
 /** Répond à la question affichée (première réponse encore possible). */
 async function repondre(joueur) {
     const reponse = joueur.page.locator('button.etiquette:not([disabled])').first();
@@ -108,14 +111,40 @@ test('rechargement de B en pleine partie, puis reprise', async ({ browser }, tes
     const total = await lancer(a);
     await jouer([a, b], total, async (q) => {
         if (q === 3) {
+            // Le temps passé avant le rechargement reste compté (#566)
+            await b.page.waitForTimeout(4_000);
+            const restantes = await secondes(b);
             const debut = Date.now();
             await b.page.reload();
-            await expect(compteur(3, total)(b.page).or(compteur(4, total)(b.page))).toBeVisible({ timeout: 20_000 });
+            await expect(compteur(3, total)(b.page)).toBeVisible({ timeout: 20_000 });
+            expect(await secondes(b), 'secondes restantes après le rechargement').toBeLessThanOrEqual(restantes);
             await mesurer(testInfo, 'retour dans la partie après rechargement', Date.now() - debut, { seuil: SEUILS.chargement });
         }
     });
     await finIdentique(a, b);
     await fermer(a, b);
+});
+
+test('#566 : « Reprendre » après une absence, même question et temps restant', async ({ browser }) => {
+    const a = await creerJoueur(browser, 'Alice');
+    await ouvrir(a, QUIZ);
+    await a.page.getByRole('button', { name: /Jouer seul/ }).click();
+    await a.page.getByRole('button', { name: 'Histoire' }).click();
+    await a.page.getByRole('button', { name: /Lancer la partie/ }).click();
+    await expect(a.page.getByText(/^0?1\/\d+$/)).toBeVisible();
+    const adresse = a.page.url();
+    await repondre(a);
+    await expect(a.page.getByText(/^0?2\/\d+$/)).toBeVisible({ timeout: 10_000 });
+    await a.page.waitForTimeout(300); // début de la question 2 noté par le serveur
+    // Absence plus longue que le retour silencieux (15 s) : les écrans communs proposent « Reprendre »
+    await a.page.goto('about:blank');
+    await a.page.waitForTimeout(16_000);
+    await a.page.goto(adresse);
+    await a.page.getByRole('button', { name: /^Reprendre/ }).click({ timeout: 20_000 });
+    await expect(a.page.getByText(/^0?2\/\d+$/)).toBeVisible({ timeout: 10_000 });
+    expect(await secondes(a), 'secondes restantes sur 20').toBeLessThanOrEqual(4);
+    expect(a.erreurs, 'erreurs console').toEqual([]);
+    await fermer(a);
 });
 
 test('« Rejouer » trois fois sans recharger : mémoire et vitesse stables', async ({ browser }, testInfo) => {

@@ -262,7 +262,7 @@ class SessionController extends AbstractController
             $session['bots'] = Bots::publics($session); // #332 : jamais le visiteur qui pilote le bot
         }
         foreach ($session['players'] ?? [] as $i => $player) {
-            unset($session['players'][$i]['visiteur']);
+            unset($session['players'][$i]['visiteur'], $session['players'][$i]['debuts']); // débuts (#566) : rendus au seul joueur
             if (Retour::parti($player)) {
                 $session['players'][$i]['parti'] = true; // parti en gardant sa place (#276) : il peut revenir
             }
@@ -2115,6 +2115,36 @@ class SessionController extends AbstractController
                 'passes' => $r['passes'],
                 'revele' => (object) array_map(static fn (array $revele): object => (object) $revele, array_intersect_key($reveles, array_flip($r['passes']))),
             ]);
+        }));
+    }
+
+    /**
+     * Épreuve : le joueur **commence** un élément (#566), au moment où le jeu le lui montre. Le serveur garde l'heure du
+     * premier appel, par joueur et par élément ; les suivants (page rechargée) la rendent inchangée. Corps `{ element }`
+     * → `{ element, debut, ecoule }` : `debut` en heure du serveur (ms), `ecoule` depuis ce début (ms, sans dépendre de
+     * l'horloge de l'appareil). Rien n'est publié au groupe. Élément hors de la partie : 400 `VALIDATION` ; verrouillé :
+     * 409 `VERROUILLE`.
+     */
+    #[Route('/api/session/{sessionId}/commencer', name: 'api_session_commencer', methods: ['POST'])]
+    public function commencer(string $sessionId, Request $request): JsonResponse
+    {
+        $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
+
+        return $this->sessions->sousVerrou($sessionId, fn () => $this->avecEpreuve($sessionId, $request, function (array $session, int $joueur, array $elements, array $data) use ($sessionId): JsonResponse {
+            $element = $data['element'] ?? null;
+            if (!\is_int($element) || !isset($elements[$element]) || !Tirage::joue($session, $element)) {
+                return self::error('Élément inconnu pour cette partie.', 'VALIDATION', 400);
+            }
+            if (\in_array($element, Dependances::verrouilles($session, $joueur), true)) {
+                return self::error('Cet élément est encore verrouillé : réglez d\'abord ceux qu\'il requiert.', 'VERROUILLE', 409);
+            }
+            $maintenant = $this->maintenant();
+            $r = Deroulement::commencer($session, $joueur, $element, $maintenant);
+            if ($r['nouveau']) {
+                $this->saveSession($sessionId, $r['session']);
+            }
+
+            return new JsonResponse(['element' => $element, 'debut' => $r['debut'], 'ecoule' => max(0, $maintenant - $r['debut'])]);
         }));
     }
 

@@ -1485,6 +1485,26 @@ const { juste } = await partie.verifier('chine', { element: lots[manche].element
 const { passes, revele } = await partie.passer(restants);      // temps écoulé : fiches des éléments passés
 ```
 
+#### Temps limité par élément (`partie.commencerElement`)
+
+> Depuis la version 0.82.0 (#566)
+
+Un jeu qui limite le temps de chaque élément (ex. 20 s par question) le signale au moment où il le montre : le serveur
+garde l'heure du **premier** appel, pour ce joueur et cet élément. Page rechargée, le même appel rend le temps déjà
+passé : le minuteur reprend où il en était, recharger ne donne pas de temps en plus.
+
+```javascript
+const { debut, ecoule } = await partie.commencerElement(rang);  // debut : heure du serveur ; ecoule : ms depuis
+chrono.demarrer(Math.max(0, 20000 - ecoule));                   // à 0 : partie.verifier(null, { element: rang })
+```
+
+- `etat.reprise` : vrai quand le joueur est revenu dans une partie déjà lancée (page rechargée, « Reprendre » des
+  écrans communs, code retapé) ; le jeu reprend à l'élément où il en était, sans rejouer le départ.
+- `ecoule` est mesuré par le serveur : juste même si l'horloge de l'appareil est fausse.
+- La durée reste celle du jeu : le serveur ne refuse pas une réponse tardive.
+- Rien n'est publié aux autres joueurs. Une nouvelle épreuve (`epreuveSuivante`) efface les débuts.
+- Erreurs : `VALIDATION` (élément hors de la partie), `VERROUILLE`, `PARTIE_TERMINEE`.
+
 #### Épreuves enchaînées dans une même partie (`x-navinum.partie.enchainement`)
 
 > Depuis la version 0.70.0 (#467)

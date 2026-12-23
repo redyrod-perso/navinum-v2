@@ -2797,6 +2797,200 @@ partie.signaler('position', { x, y }, { bot: bot.id });</code></pre>
     
 
     
+    <h4 class="name" id="commencerElement"><span class="type-signature">(async) </span>commencerElement<span class="signature">(element)</span><span class="type-signature"> &rarr; {Promise.&lt;{element: number, debut: number, ecoule: number}>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Épreuve : le joueur <strong>commence</strong> un élément (#566), à appeler au moment où le jeu le lui montre. Le serveur garde
+l'heure du premier appel, par joueur et par élément ; un nouvel appel la rend inchangée : après un rechargement
+(<a href="Partie.html#reprendre"><code>Partie#reprendre</code></a>), un temps limité par élément reprend où il en était au lieu de repartir de zéro.</p>
+<p>La durée limite reste l'affaire du jeu : le serveur ne refuse pas une réponse tardive (temps écoulé :
+<code>verifier(null, { element })</code>). <code>ecoule</code> est mesuré par le serveur : pas besoin d'horloge synchronisée.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>element</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Rang de l'élément</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Throws:</h5>
+
+        
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p><code>VALIDATION</code> (rang mal formé, élément hors partie), <code>VERROUILLE</code>, <code>PARTIE_TERMINEE</code></p>
+        </div>
+    </dt>
+    <dd></dd>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type"><a href="NavinumAPIError.html">NavinumAPIError</a></span>
+
+
+            </dd>
+        </dl>
+    </dt>
+    <dd></dd>
+</dl>
+
+
+    
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p><code>debut</code> : heure du serveur (ms) ; <code>ecoule</code> :
+temps passé depuis (ms)</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Promise.&lt;{element: number, debut: number, ecoule: number}></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+    <h5>Example</h5>
+    
+    <pre class="prettyprint"><code>const { ecoule } = await partie.commencerElement(3);
+chrono.demarrer(Math.max(0, 20000 - ecoule));   // 20 s par élément, même après un rechargement</code></pre>
+
+
+
+        
+            
+
+    
+
+    
     <h4 class="name" id="creer"><span class="type-signature">(async) </span>creer<span class="signature">(nom, options<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#EtatPartie">EtatPartie</a>>}</span></h4>
     
 

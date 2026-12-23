@@ -7,7 +7,7 @@ import {
 import {
     DELAI_ANECDOTE, DELAI_SUIVANTE, aDesGains, anecdoteRevelee, annonceQuestion, annonceVerdict, apresVerdict, bonneReponseRevelee,
     classement, compteurArcade, delaiSuivante, estLeader, etatReponse, initiale, joueursAffiches, lettreReponse, minuteurActif, minuteurUrgent,
-    ordinal, partRestante, progression, questionDeReprise, rangDe, unitePoints, reponseDeLaTouche, tempsDeReponse, texteMinuteur, verdictAffiche, xpGagnes,
+    ordinal, partRestante, progression, questionDeReprise, rangDe, unitePoints, reponseDeLaTouche, tempsDeReponse, tempsRestant, texteMinuteur, verdictAffiche, xpGagnes,
 } from '../src/logique/partie.js';
 
 const q = (question, reponses = ['a', 'b', 'c', 'd']) => ({ question, reponses });
@@ -181,4 +181,16 @@ test('reprise après un rechargement (#505) : première question sans réponse, 
     assert.equal(questionDeReprise({ score: 9, erreurs: 0 }, 5), 5);
     assert.equal(questionDeReprise(null, 5), 0);
     assert.equal(questionDeReprise({ score: -1, erreurs: 'x' }, 5), 0);
+});
+
+test('question reprise après un rechargement (#566) : temps restant, jamais plus que le temps de la question', () => {
+    assert.equal(tempsRestant(20, 0), 20);
+    assert.equal(tempsRestant(20, 10_000), 10);
+    assert.equal(tempsRestant(20, 10_400), 10);
+    assert.equal(tempsRestant(20, 19_999), 1);
+    assert.equal(tempsRestant(20, 20_000), 0); // temps écoulé : question comptée sans réponse
+    assert.equal(tempsRestant(20, 90_000), 0);
+    assert.equal(tempsRestant(20, -500), 20);
+    assert.equal(tempsRestant(20, undefined), 20);
+    assert.equal(tempsRestant(0, 5_000), 0); // sans limite de temps
 });

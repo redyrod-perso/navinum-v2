@@ -30,7 +30,8 @@ décide de la fin et du gagnant. Contrôleur : `src/Controller/SessionController
 **Fichier principal** : `interactifs/quiz/src/App.jsx` (React + Vite, #18 ; `npm ci && npm run build` construit
 `public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/`, à commiter ; la CI vérifie que le build correspond)
 - Chargement de la configuration (jeton Navinum `?nv=` ou valeurs par défaut du manifeste)
-- Compte à rebours par question, nombre de questions et de joueurs configurables
+- Compte à rebours par question, nombre de questions et de joueurs configurables. Page rechargée : le compte à rebours
+  reprend où il en était (#566, `partie.commencerElement()`, temps passé gardé par le serveur)
 - Partie multijoueur par `api.multijoueur` (lobby, démarrage, scores vérifiés par le serveur)
 - **Logique séparée de l'affichage (#234)** : `src/logique/config.js` (configuration nettoyée, questions d'une partie,
   épreuve) et `src/logique/partie.js` (minuteur, verdict, question suivante, annonces, clavier, scores), sans React,
