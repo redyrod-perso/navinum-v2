@@ -9,6 +9,7 @@ use App\Tests\Traits\JoueursTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\MockClock;
 
 /**
  * #149, scénario d'un quiz sur le moteur générique des épreuves : bonnes réponses gardées côté serveur (champ secret
@@ -22,10 +23,13 @@ class QuizVerifieTest extends WebTestCase
     private KernelBrowser $client;
     private string $s;
     private Interactif $quiz;
+    private MockClock $horloge;
 
     protected function setUp(): void
     {
         $this->client = static::createClient();
+        $this->horloge = new MockClock();
+        static::getContainer()->set('clock', $this->horloge);
         $this->s = bin2hex(random_bytes(3));
         $em = static::getContainer()->get(EntityManagerInterface::class);
         $em->persist((new Medaille())->setLibelle('Sans faute '.$this->s)->setIsUnique(false));
@@ -109,10 +113,51 @@ class QuizVerifieTest extends WebTestCase
 
         $g = $this->partie(['interactif' => $this->id()]);
         $this->assertSame(200, $this->post("/api/session/$g/start", ['variante' => 'art', 'epreuve' => '/themes/0/questions'])['status']);
+        foreach ([0, 1] as $rang) {
+            $this->post("/api/session/$g/commencer", ['element' => $rang]); // temps limité par question (#586)
+        }
         $faux = $this->post("/api/session/$g/verifier", ['element' => 0, 'reponse' => 3]);
         $this->assertSame(['correcte' => 1, 'anecdote' => 'Secret '.$this->s.' : le mot est resté.'], $faux['body']['revele'], 'révélée une fois la question répondue');
         $this->assertSame([], $faux['body']['session']['epreuve']['resolus'], 'rien pour les autres joueurs');
         $this->assertSame(['correcte' => 0], $this->post("/api/session/$g/verifier", ['element' => 1, 'reponse' => 0])['body']['revele'], 'sans anecdote');
+    }
+
+    /**
+     * Temps par question (#586), avec le schéma réel du manifeste : la durée réglée (`tempsParQuestion`) vaut pour le jeu et
+     * le serveur, avec la tolérance réglée (`toleranceReponse`, 3 s par défaut). Seul, puis à deux.
+     */
+    public function testLeTempsParQuestionVautAussiPourLeServeur(): void
+    {
+        $this->client->disableReboot();
+        $horloge = $this->horloge;
+        $manifeste = json_decode((string) file_get_contents(\dirname(__DIR__, 2).'/interactifs/quiz/public/navinum.json'), true);
+        $question = fn (string $q, int $correcte) => ['question' => $q, 'reponses' => ['a', 'b', 'c', 'd'], 'correcte' => $correcte, 'anecdote' => 'Anecdote '.$q];
+        $this->quiz->setVariable((string) json_encode($manifeste['configSchema']))->setConfiguration(['tempsParQuestion' => 15, 'themes' => [['id' => 'art', 'libelle' => 'Art', 'questions' => [
+            $question('Q1', 1), $question('Q2', 0),
+        ]]]]);
+        static::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $g = $this->partie(['interactif' => $this->id()]);
+        $depart = $this->post("/api/session/$g/start", ['variante' => 'art', 'epreuve' => '/themes/0/questions']);
+        $this->assertSame(15, $depart['body']['session']['epreuve']['limite']);
+
+        // Léa répond à temps, Tom trop tard : même résultat qu'un temps écoulé, avec la bonne réponse et l'anecdote
+        $this->post("/api/session/$g/commencer", ['element' => 0]);
+        $this->post("/api/session/$g/commencer", ['element' => 0], 'Tom');
+        $horloge->sleep(17);
+        $this->assertTrue($this->post("/api/session/$g/verifier", ['element' => 0, 'reponse' => 1])['body']['juste'], 'dans la tolérance de 3 s');
+        $horloge->sleep(2);
+        $tard = $this->post("/api/session/$g/verifier", ['element' => 0, 'reponse' => 1], 'Tom');
+        $this->assertSame([409, 'TEMPS_ECOULE', ['correcte' => 1, 'anecdote' => 'Anecdote Q1']], [$tard['status'], $tard['body']['code'], $tard['body']['revele']]);
+
+        // Dernière question : la partie se termine pour les deux
+        $this->post("/api/session/$g/commencer", ['element' => 1]);
+        $this->post("/api/session/$g/commencer", ['element' => 1], 'Tom');
+        $this->post("/api/session/$g/verifier", ['element' => 1, 'reponse' => 3]);
+        $horloge->sleep(60);
+        $fin = $this->post("/api/session/$g/verifier", ['element' => 1, 'reponse' => 0], 'Tom');
+        $this->assertSame(['TEMPS_ECOULE', 'finished', 'Léa'], [$fin['body']['code'], $fin['body']['session']['status'], $fin['body']['session']['epreuve']['gagnant']]);
+        $this->assertSame(['Léa' => 1, 'Tom' => 0], array_column($fin['body']['session']['players'], 'score', 'name'));
     }
 
     public function testLeServeurVerifieEtCompteLesReponses(): void

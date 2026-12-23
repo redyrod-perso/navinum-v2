@@ -1602,7 +1602,11 @@ chrono.demarrer(Math.max(0, 20000 - ecoule));                   // à 0 : partie
 <li><code>etat.reprise</code> : vrai quand le joueur est revenu dans une partie déjà lancée (page rechargée, « Reprendre » des
 écrans communs, code retapé) ; le jeu reprend à l'élément où il en était, sans rejouer le départ.</li>
 <li><code>ecoule</code> est mesuré par le serveur : juste même si l'horloge de l'appareil est fausse.</li>
-<li>La durée reste celle du jeu : le serveur ne refuse pas une réponse tardive.</li>
+<li><strong>Même durée pour le jeu et le serveur</strong> (0.84.0, #586) : déclarée dans le manifeste, <code>&quot;x-navinum&quot;: { &quot;epreuve&quot;: { &quot;partage&quot;: false, &quot;limite&quot;: { &quot;duree&quot;: &quot;/tempsParQuestion&quot;, &quot;tolerance&quot;: 3 } } }</code> (secondes, ou pointeurs), elle est dans
+<code>etat.epreuve.limite</code> (secondes, null sans limite). Le serveur accepte une réponse dans la durée plus la tolérance (3 s
+par défaut, pour les réseaux lents). Après, <code>verifier()</code> lève <code>TEMPS_ECOULE</code> : l'élément est réglé sans point, comme avec
+<code>verifier(null, { element })</code>, et <code>erreurs.decrire(err).details.revele</code> donne ce que le verdict révèle. <code>element</code> est alors
+obligatoire ; un début perdu en route est rattrapé par la librairie. Sans déclaration, la durée reste celle du jeu.</li>
 <li>Rien n'est publié aux autres joueurs. Une nouvelle épreuve (<code>epreuveSuivante</code>) efface les débuts.</li>
 <li>Erreurs : <code>VALIDATION</code> (élément hors de la partie), <code>VERROUILLE</code>, <code>PARTIE_TERMINEE</code>.</li>
 </ul>
@@ -1941,6 +1945,18 @@ Le serveur peut imposer le code : <code>{ &quot;error&quot;: &quot;…&quot;, &q
 <td>niveau de difficulté déjà fixé pour cette partie (#571)</td>
 <td style="text-align:center">non</td>
 <td><code>AUCUNE</code></td>
+</tr>
+<tr>
+<td><code>TEMPS_ECOULE</code></td>
+<td>réponse arrivée après le temps de l'élément, tolérance comprise (#586)</td>
+<td style="text-align:center">non</td>
+<td><code>AUCUNE</code></td>
+</tr>
+<tr>
+<td><code>ELEMENT_NON_COMMENCE</code></td>
+<td>élément au temps limité pas encore commencé, <code>partie.commencerElement()</code> (#586)</td>
+<td style="text-align:center">oui</td>
+<td><code>REESSAYER</code></td>
 </tr>
 <tr>
 <td><code>PROFIL_CACHE</code></td>

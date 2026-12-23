@@ -24,7 +24,8 @@ use App\Partie\Retour;
  * s'il en a demandé), `debuts` (rang → heure où l'élément lui a été montré, `commencer()`, #566 : interne au serveur).
  * Indices d'équipe : `epreuve.indices` (rang → `[{ texte, joueur, a }]`). Tirage (#345) :
  * `epreuve.lots` (`[{ elements, propositions? }]`) ; `passer` : `epreuve.passer = true` et `epreuve.passes` (rang →
- * `{ joueur, a, revele }`, épreuve partagée) ou `passes` du joueur (rangs). L'état publié ajoute à chaque joueur ses `verrouilles`
+ * `{ joueur, a, revele }`, épreuve partagée) ou `passes` du joueur (rangs). Temps limité par élément (#586, `Limite`) :
+ * `epreuve.limite` (s), `epreuve.tolerance` et, par joueur, `horsDelai` (rangs), internes au serveur. L'état publié ajoute à chaque joueur ses `verrouilles`
  * (rangs encore verrouillés pour lui, `Dependances::verrouilles()`) quand l'épreuve a des dépendances.
  */
 final class Deroulement
@@ -52,6 +53,10 @@ final class Deroulement
         if (null !== $lots) {
             $session['epreuve']['lots'] = $lots;
         }
+        if (null !== ($regles['limite'] ?? null)) {
+            $session['epreuve']['limite'] = $regles['limite']['duree'];
+            $session['epreuve']['tolerance'] = $regles['limite']['tolerance'];
+        }
         if (true === ($regles['passer'] ?? false)) {
             $session['epreuve']['passer'] = true;
             $session['epreuve']['passes'] = new \stdClass();
@@ -67,7 +72,7 @@ final class Deroulement
             $session['epreuve']['attentes'] = new \stdClass();
         }
         foreach ($session['players'] as $i => $joueur) {
-            unset($joueur['debuts']); // #566 : débuts des éléments de l'épreuve précédente
+            unset($joueur['debuts'], $joueur['horsDelai']); // #566, #586 : temps des éléments de l'épreuve précédente
             $session['players'][$i] = array_merge($joueur, ['score' => 0, 'erreurs' => 0, 'indices' => 0, 'resolus' => [], 'essais' => new \stdClass()]);
         }
 
@@ -76,8 +81,8 @@ final class Deroulement
 
     /**
      * Début d'un élément pour un joueur (#566) : l'heure où il lui a été montré la première fois. Un nouvel appel (page
-     * rechargée) rend le même début : un temps limité par élément ne repart pas de zéro. Rien n'est refusé passé ce
-     * temps : c'est le jeu qui en connaît la durée.
+     * rechargée) rend le même début : un temps limité par élément ne repart pas de zéro. Une réponse n'est refusée passé
+     * ce temps que si l'épreuve déclare une limite (`Limite`, #586) ; sinon, la durée est l'affaire du jeu.
      *
      * @return array{session: array, debut: int, nouveau: bool} `nouveau` : début noté par cet appel (à enregistrer)
      */

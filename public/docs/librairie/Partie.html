@@ -2808,8 +2808,10 @@ partie.signaler('position', { x, y }, { bot: bot.id });</code></pre>
     <p>Épreuve : le joueur <strong>commence</strong> un élément (#566), à appeler au moment où le jeu le lui montre. Le serveur garde
 l'heure du premier appel, par joueur et par élément ; un nouvel appel la rend inchangée : après un rechargement
 (<a href="Partie.html#reprendre"><code>Partie#reprendre</code></a>), un temps limité par élément reprend où il en était au lieu de repartir de zéro.</p>
-<p>La durée limite reste l'affaire du jeu : le serveur ne refuse pas une réponse tardive (temps écoulé :
-<code>verifier(null, { element })</code>). <code>ecoule</code> est mesuré par le serveur : pas besoin d'horloge synchronisée.</p>
+<p>Durée limite : déclarée dans le manifeste (<code>x-navinum.epreuve.limite</code>, #586), elle est dans <code>etat.epreuve.limite</code>
+(secondes) et vaut aussi pour le serveur, avec une tolérance pour les réseaux lents ; sans déclaration, elle reste
+l'affaire du jeu. Temps écoulé : <code>verifier(null, { element })</code>. <code>ecoule</code> est mesuré par le serveur : pas besoin
+d'horloge synchronisée.</p>
 </div>
 
 
@@ -2981,7 +2983,7 @@ temps passé depuis (ms)</p>
     <h5>Example</h5>
     
     <pre class="prettyprint"><code>const { ecoule } = await partie.commencerElement(3);
-chrono.demarrer(Math.max(0, 20000 - ecoule));   // 20 s par élément, même après un rechargement</code></pre>
+chrono.demarrer(Math.max(0, 1000 * partie.etat().epreuve.limite - ecoule));   // même après un rechargement</code></pre>
 
 
 
@@ -9880,7 +9882,12 @@ l'élément est réglé pour le joueur.</li>
 <code>debloques</code> (#256) : rangs des éléments que cette réponse ouvre pour le joueur (dépendances de l'épreuve).
 <code>attente</code> (#258) : pour un élément conjoint, état des activations (<a href="global.html#AttenteEpreuve"><code>AttenteEpreuve</code></a>) ; tant que
 <code>attente.prets &lt; attente.requis</code>, la réponse est juste mais l'élément n'est pas encore trouvé (<code>revele: null</code>).
-Null pour un élément ordinaire.</p></td>
+Null pour un élément ordinaire.</p>
+<p>Temps limité par élément (#586, <code>x-navinum.epreuve.limite</code>) : <code>element</code> est obligatoire. Une réponse arrivée après le
+temps et la tolérance est refusée (<code>TEMPS_ECOULE</code>) et l'élément est réglé sans point, comme avec
+<code>verifier(null, { element })</code> ; ce que le verdict aurait révélé est dans <code>erreurs.decrire(err).details.revele</code>.
+Élément dont le serveur ne connaît pas le début (appel à <a href="Partie.html#commencerElement"><code>Partie#commencerElement</code></a> perdu ou encore en route) :
+la librairie le commence, puis renvoie la réponse.</p></td>
         </tr>
 
     
@@ -9954,7 +9961,7 @@ Null pour un élément ordinaire.</p></td>
     <dt>
         <div class="param-desc">
         <p><code>PARTIE_TERMINEE</code> (temps écoulé), <code>VALIDATION</code> (élément hors partie), <code>VERROUILLE</code>
-(élément visé encore verrouillé), <code>CONFLIT</code>…</p>
+(élément visé encore verrouillé), <code>TEMPS_ECOULE</code> (réponse trop tard pour cet élément), <code>CONFLIT</code>…</p>
         </div>
     </dt>
     <dd></dd>

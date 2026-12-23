@@ -3339,6 +3339,49 @@ test('multijoueur (#566) : commencerElement() rend le temps déjà passé mesur�
     await alice.quitter();
 });
 
+test('multijoueur (#586) : temps limité par élément, limite publiée, réponse trop tardive, élément pas encore commencé', async () => {
+    const { etat, routes } = serveurPartie('Limite');
+    const appels = [];
+    const reponses = [];
+    routes['POST /api/session/Limite/commencer'] = (call) => {
+        appels.push(['commencer', call.body.element]);
+        return { status: 200, body: { element: call.body.element, debut: 5000, ecoule: 0 } };
+    };
+    routes['POST /api/session/Limite/verifier'] = (call) => {
+        appels.push(['verifier', call.body.element]);
+        return reponses.shift();
+    };
+    const api = connecter(makeApi(routes), 'Alice');
+    const alice = api.multijoueur.partie();
+    await alice.rejoindre('Limite', 'Alice');
+    await flush();
+    const epreuve = { cle: '/suite', total: 2, mode: 'course', partage: false, resolus: {}, fin: null };
+    alice.recevoir({ ...etat.session, status: 'playing', epreuve });
+    assert.equal(alice.etat().epreuve.limite, null, 'sans limite déclarée');
+    alice.recevoir({ ...etat.session, status: 'playing', epreuve: { ...epreuve, limite: 20 } });
+    assert.equal(alice.etat().epreuve.limite, 20);
+
+    // Début inconnu du serveur : la librairie commence l'élément et renvoie la réponse, le jeu ne voit rien
+    const nonCommence = { status: 409, body: { error: 'Pas commencé.', code: 'ELEMENT_NON_COMMENCE' } };
+    reponses.push(nonCommence, { status: 200, body: { juste: true, deja: false, index: 0, revele: {}, debloques: [] } });
+    assert.equal((await alice.verifier(1, { element: 0 })).juste, true);
+    assert.deepEqual(appels.splice(0), [['verifier', 0], ['commencer', 0], ['verifier', 0]]);
+    // Une seule nouvelle tentative
+    reponses.push(nonCommence, nonCommence);
+    await assert.rejects(alice.verifier(1, { element: 0 }), (err) => NavinumAPI.erreurs.est(err, 'ELEMENT_NON_COMMENCE'));
+    assert.equal(appels.splice(0).length, 3);
+
+    // Trop tard : erreur du catalogue, ce que le verdict révèle, et l'état de la partie suit (ici, elle est finie)
+    reponses.push({ status: 409, body: { error: 'Temps écoulé.', code: 'TEMPS_ECOULE', index: 1, revele: { code: 2 }, session: { ...etat.session, status: 'finished', epreuve: { ...epreuve, limite: 20, fin: 9000, resultat: 'termine' } } } });
+    await assert.rejects(alice.verifier(2, { element: 1 }), (err) => {
+        const { code, titre, details } = NavinumAPI.erreurs.decrire(err);
+        assert.deepEqual([code, titre, details.revele], ['TEMPS_ECOULE', 'Temps écoulé', { code: 2 }]);
+        return true;
+    });
+    assert.equal(alice.etat().etape, 'terminee');
+    await alice.quitter();
+});
+
 test('multijoueur (#566) : etat.reprise vrai en revenant dans une partie lancée, faux au départ ordinaire et après la sortie', async () => {
     const { etat, routes } = serveurPartie('Revenu');
     const api = connecter(makeApi(routes), 'Alice');
