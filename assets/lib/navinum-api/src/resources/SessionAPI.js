@@ -263,11 +263,12 @@ export class SessionAPI extends BaseResource {
     /**
      * Épreuve : propose une réponse, comparée par le serveur au secret de la configuration.
      * @param {string} sessionId
-     * @param {Object} data - { reponse, element? } (ex. `reponse: { x, y }` ; `element` : rang de l'élément visé)
+     * @param {Object} data - { reponse, element? } (ex. `reponse: { x, y }` ; `element` : rang de l'élément visé,
+     *        obligatoire quand chaque joueur a ses propres essais ou son propre temps par élément, #590)
      * @param {OptionsSession} [options]
      * @returns {Promise<{juste: boolean, deja: boolean, index: (number|null), revele: (Object|null), debloques: number[], attente: (Object|undefined), session: Object}>}
      *          `attente` (#258) : activations d'un élément conjoint (voir `partie.onAttente()`)
-     * @throws {NavinumAPIError} `PARTIE_TERMINEE` (409), `NON_AUTORISE` (403), `CONFLIT` (409) ; temps limité par élément
+     * @throws {NavinumAPIError} `PARTIE_TERMINEE` (409), `NON_AUTORISE` (403), `VALIDATION` (400), `CONFLIT` (409) ; temps limité par élément
      *         (#586) : `TEMPS_ECOULE` (409, corps `{ error, code, index, revele, session }`), `ELEMENT_NON_COMMENCE` (409)
      */
     async verifier(sessionId, data, options = {}) {

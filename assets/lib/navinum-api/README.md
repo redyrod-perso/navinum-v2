@@ -1420,6 +1420,9 @@ partie.onChange(etat => {
 });
 ```
 
+- **`element` obligatoire** quand chaque joueur a ses propres essais ou son propre temps par élément (`partage: false` avec
+  `essais` ou `limite`, #590) : sans lui, `VALIDATION`, et la réponse ne compte ni erreur ni essai. Les autres épreuves
+  acceptent une réponse sans `element` (elle vaut pour n'importe quel élément).
 - `revele` : champs publics de l'élément, donnés une fois l'élément réglé pour le joueur (trouvé, ou essais épuisés) ;
   dans une épreuve partagée, ils sont aussi révélés à tout le groupe (`epreuve.resolus`).
 - Course : chaque élément trouvé vaut +1 ; le meilleur score gagne (égalité : aucun). Sans partage, le premier qui

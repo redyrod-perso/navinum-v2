@@ -861,8 +861,8 @@ try {
 - **Régler le minuteur sur `etat.epreuve.limite`**, pas sur la configuration : elle a pu changer depuis le départ.
 - **Lire l'horloge** (`fin - Date.now()`) au lieu d'enlever 1 chaque seconde : un téléphone en veille arrête les minuteurs,
   pas le temps de la question.
-- **`element` est obligatoire** (`VALIDATION` sinon), et doit avoir commencé (`ELEMENT_NON_COMMENCE`). La librairie
-  rattrape seule un appel à `commencerElement` perdu : elle le refait puis renvoie la réponse.
+- **`element` est obligatoire** (`VALIDATION` sinon, comme dans toute épreuve à essais propres, #590), et doit avoir commencé
+  (`ELEMENT_NON_COMMENCE`). La librairie rattrape seule un appel à `commencerElement` perdu : elle le refait puis renvoie la réponse.
 - **Réseau coupé** au moment de répondre : `verifier()` échoue en `RESEAU` après trois tentatives. Garder l'élément à
   l'écran et renvoyer la même réponse jusqu'au retour du réseau (le quiz le fait) : un second envoi n'est jamais recompté.
 - Un joueur absent entre deux éléments n'est pas pénalisé : le temps court à partir de `commencerElement`.
@@ -1598,6 +1598,13 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   (chacun joue chaque élément), `essais` (par élément visé), `nombre` (pointeur ou entier), `mode` et `duree`
   (pointeurs, défauts `/mode` et `/duree`), `tirage` et `passer` (#345), `limite` (temps par élément, #586, voir plus haut). Le moteur est **le même pour tous les jeux** : aucun nom de jeu dans le
   socle (règle de `CLAUDE.md`).
+- **Indiquer l'élément de chaque réponse** (#590) : `partie.verifier(reponse, { element: rang })`. C'est **obligatoire** quand
+  chaque joueur a ses propres essais ou son propre temps par élément (`partage: false` avec `essais` ou `limite`), avec ou
+  sans temps limité. Sans `element` (ou si ce n'est pas un nombre entier, que la librairie n'envoie pas) : erreur
+  `VALIDATION`, et la réponse ne compte ni erreur ni essai. `element` est le **rang dans la liste de la configuration** :
+  si le jeu filtre ou mélange ses éléments, garder ce rang avec chacun (`rang` dans `interactifs/quiz/src/logique/config.js`).
+  Une épreuve partagée, ou à essais illimités, accepte une réponse sans élément : elle vaut pour n'importe lequel (un clic
+  dans une image, par exemple).
 - **Rythme des signaux** (`partie.signaler`, #255) : à la racine du `configSchema`,
   `"x-navinum": { "signaux": { "intervalle": 250 } }` (ms entre deux signaux d'un joueur ; 250 par défaut, le serveur
   impose un minimum).

@@ -10,6 +10,7 @@ use App\Partie\Verification;
  *   tous) ; `false` : chaque joueur joue chaque élément pour lui (rien n'est révélé aux autres) ;
  * - `essais` : réponses permises par joueur et par élément visé ; épuisées, l'élément est réglé pour le joueur (sans
  *   point). Absent : essais illimités (les réponses fausses sont comptées dans `erreurs`) ;
+ * - `partage: false` avec `essais` (ou `limite`) : chaque réponse indique son élément (`elementRequis()`, #590) ;
  * - `passer` (#345) : `true` permet de **passer** des éléments (`passer()`) : ils sont réglés sans point, comptés à
  *   part (`epreuve.passes` dans une épreuve partagée, sinon `passes` du joueur), et ne font jamais gagner le groupe.
  *
@@ -43,6 +44,15 @@ final class Verdict
         }
 
         return $meilleur;
+    }
+
+    /**
+     * Chaque réponse doit-elle indiquer son élément (#590) ? Oui quand chaque joueur a ses propres essais, ou son propre
+     * temps (`Limite`), sur chaque élément : ils se comptent par élément visé.
+     */
+    public static function elementRequis(array $session): bool
+    {
+        return !$session['epreuve']['partage'] && (null !== $session['epreuve']['essais'] || Limite::active($session));
     }
 
     /** L'élément `$index` est-il réglé pour ce joueur (trouvé par le groupe, ou réglé par le joueur) ? */

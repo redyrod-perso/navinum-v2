@@ -734,6 +734,11 @@ Lecture :
   dans un cercle + `tolerance`), les classes de `src/Partie/Epreuve/` appliquent les règles, **communes à tous les
   jeux** et réglées par `x-navinum.epreuve` (partage, essais, nombre, mode, durée ; voir le contrat de lancement).
   Routes : `start` avec `epreuve` (pointeur JSON), `verifier` (avec `element` pour viser un élément), `indice`, `fin`.
+- **Élément visé obligatoire** (#590, `Verdict::elementRequis()`) : quand chaque joueur a ses propres essais
+  (`partage: false` et `essais`), avec ou sans temps limité, chaque réponse de `verifier` indique son `element`. Sans lui :
+  400 `VALIDATION`, ni erreur ni essai compté. Règle lue dans la partie, donc fixée au `start`. Concernés : le quiz et le
+  modèle, qui l'envoient toujours ; les autres épreuves (partagées, ou à essais illimités) acceptent une réponse sans
+  élément. Tests : `PartieElementRequisTest`, un scénario dans `QuizVerifieTest` et `ModeleInteractifTest`.
 - **Où est chaque règle de l'épreuve** (`App\Partie\Epreuve\…`, #368) : fonctions pures sur le tableau de la partie
   (ni base, ni horloge propre, rien de gardé entre deux requêtes) ; une nouvelle règle va dans la classe de son
   domaine, ou dans une nouvelle classe du dossier si elle n'entre dans aucune (moins de 300 lignes par fichier).
@@ -742,7 +747,7 @@ Lecture :
   |---|---|---|
   | `Regles` | lecture de la configuration : éléments, `partage`, `essais`, `nombre`, `mode`, `duree` | `resoudre()`, `MODES` |
   | `Deroulement` | démarrage, état ajouté à la partie, modes, échéance, fin, victoire | `demarrer()`, `enCours()`, `echue()`, `fini()`, `terminer()`, `victoire()` |
-  | `Verdict` | réponses, essais, éléments réglés, `passer` | `chercher()`, `jouer()`, `passer()`, `resolu()`, `resolus()` |
+  | `Verdict` | réponses, essais, éléments réglés, `passer` | `chercher()`, `jouer()`, `elementRequis()`, `passer()`, `resolu()`, `resolus()` |
   | `Tirage` | `tirage` (#345), lots trouvés (#348) | `reglesTirage()`, `tirer()`, `joues()`, `joue()`, `lotsTrouves()` |
   | `Dependances` | `requiert` (#256) | `dependances()`, `verrouilles()`, `verrouille()` |
   | `Conjoint` | `conjoint` (#258) | `reglesConjoint()`, `requisConjoint()`, `activer()`, `noterParticipants()` |
