@@ -3,10 +3,12 @@
 namespace App\Tests\Functional;
 
 use App\Entity\Interactif;
+use App\Entity\LaunchToken;
 use App\Entity\Media;
 use App\Entity\Medaille;
 use App\Entity\Parcours;
 use App\Gamification\RulesSchema;
+use App\Partie\ConfigurationPartie;
 use App\Repository\InteractifRepository;
 use App\Service\ManifestImporter;
 use App\Service\Mediatheque;
@@ -254,6 +256,51 @@ class ManifestImportTest extends KernelTestCase
 
         [, , $rapport] = $this->importer->import($this->manifeste(), null, true);
         $this->assertSame([], $rapport['avertissements'], 'sans configSchema : rien à signaler');
+    }
+
+    /**
+     * #570 : niveaux de difficulté (`x-navinum.difficultes`) contrôlés à l'import comme en simulation, avec une erreur
+     * située ; le serveur lit ensuite les niveaux proposés par la configuration de l'interactif ou du placement.
+     */
+    public function testNiveauxDeDifficulteControlesPuisLus(): void
+    {
+        $manifeste = ['libelle' => 'Jeu '.$this->s, 'configSchema' => ['type' => 'object', 'x-navinum' => ['difficultes' => [
+            'niveaux' => [['id' => 'balade', 'nom' => 'Balade'], ['id' => 'enquete', 'nom' => 'Enquête'], ['id' => 'expert', 'nom' => 'Expert']],
+            'defaut' => 'maitre',
+        ]]]];
+        $fichier = tempnam(sys_get_temp_dir(), 'manifeste');
+        file_put_contents($fichier, json_encode($manifeste));
+        $commande = new CommandTester((new Application(self::$kernel))->find('app:interactif:import'));
+        foreach ([['--dry-run' => true], []] as $options) {
+            $this->assertNotSame(0, $commande->execute(['manifest' => $fichier] + $options));
+            $this->assertStringContainsString('x-navinum.difficultes.defaut : le niveau par défaut', preg_replace('/[\s!]+/', ' ', $commande->getDisplay()));
+        }
+        unlink($fichier);
+
+        $manifeste['configSchema']['x-navinum']['difficultes']['defaut'] = 'enquete';
+        $conflit = $manifeste;
+        $conflit['configSchema']['properties'] = ['niveauParDefaut' => ['type' => 'integer', 'title' => 'Niveau de départ']];
+        try {
+            $this->importer->import(json_encode($conflit));
+            $this->fail('champ réservé employé pour autre chose : import refusé');
+        } catch (\InvalidArgumentException $e) {
+            $this->assertStringContainsString('x-navinum.difficultes.champs.defaut : le champ « niveauParDefaut » est réservé', $e->getMessage());
+        }
+        $this->assertNull(static::getContainer()->get(InteractifRepository::class)->findOneBy(['libelle' => 'Jeu '.$this->s]), 'import refusé : rien n\'est enregistré');
+
+        [$interactif] = $this->importer->import(json_encode($manifeste));
+        $parcours = (new Parcours())->setLibelle('Parcours '.$this->s);
+        $parcours->addInteractif($interactif, ['niveauxProposes' => ['expert', 'balade'], 'niveauParDefaut' => 'expert']);
+        $lancement = new LaunchToken($interactif, $parcours->getParcoursInteractifs()->first());
+        $sansNiveaux = (new Interactif())->setLibelle('Sans niveaux '.$this->s)->setVariable('{"type":"object"}');
+        array_map($this->em->persist(...), [$parcours, $lancement, $sansNiveaux]);
+        $this->em->flush();
+
+        $configuration = static::getContainer()->get(ConfigurationPartie::class);
+        $this->assertSame(['proposes' => ['balade', 'enquete', 'expert'], 'defaut' => 'enquete'], $configuration->difficultes(['interactif' => $interactif->getId()->toRfc4122()]));
+        $this->assertSame(['proposes' => ['balade', 'expert'], 'defaut' => 'expert'], $configuration->difficultes(['lancement' => $lancement->getId()->toRfc4122()]));
+        $this->assertNull($configuration->difficultes(['interactif' => $sansNiveaux->getId()->toRfc4122()]));
+        $this->assertNull($configuration->difficultes(null));
     }
 
     /** Dossier temporaire d'un interactif, avec une image de médaille valide et un fichier qui n'est pas une image. */

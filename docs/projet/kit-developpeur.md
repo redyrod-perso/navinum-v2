@@ -1275,6 +1275,10 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
     déclaration ; ne peut que réduire les places (voir « Places d'une partie »).
   - le champ du bot, nommé par `x-navinum.bot.champ` (`niveauBot` par défaut, si `x-navinum.bot` est déclaré) : niveau
     du bot, parmi `niveaux`, défaut `defaut`.
+  - les deux champs des niveaux de difficulté, nommés par `x-navinum.difficultes.champs` (`niveauxProposes` et
+    `niveauParDefaut` par défaut, #570), si `x-navinum.difficultes` est déclaré : `id` des niveaux proposés (liste) et
+    niveau par défaut. Un jeu qui les déclare lui-même leur garde ce sens, avec un `enum` pris dans les `id` des
+    niveaux (`items.enum` pour la liste) : tout autre emploi est refusé à l'import.
   - `vocal` (si `x-navinum.vocal` est déclaré) : `false` coupe les messages vocaux pour cette étape.
   - `modeBorne` (**tous les jeux**) : appareil partagé. Le joueur saisit son pseudo sur place, il est déconnecté à la
     fin de chaque partie, rien n'est conservé sur l'appareil, et un nouveau joueur reprend le même lancement sans
@@ -1334,6 +1338,30 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
 - **Bot du joueur seul** (`partie.bots()`, #332) : à la racine du `configSchema`, `"x-navinum": { "bot": { "mode":
   "navigateur", "noms": […], "niveaux": […], "defaut": "facile", "champ": "niveauBot" } }` ; voir « Un bot joue avec
   le joueur seul ». Déclaration invalide, ou `mode: "serveur"` (pas encore disponible) : import refusé.
+- **Niveaux de difficulté** (#570) : à la racine du `configSchema`, les niveaux que le joueur peut choisir.
+
+  ```json
+  "x-navinum": { "difficultes": {
+    "niveaux": [
+      { "id": "balade", "nom": "Balade", "description": "Deux salles, des indices en plus.", "duree": "environ 20 min",
+        "details": ["Salles : l'atelier, la réserve", "3 indices par étape"] },
+      { "id": "enquete", "nom": "Enquête", "description": "Tout le musée.", "duree": "environ 1 h" }
+    ],
+    "defaut": "balade",
+    "champs": { "proposes": "niveauxProposes", "defaut": "niveauParDefaut" }
+  } }
+  ```
+
+  - `niveaux` : de 2 à 6, dans l'ordre d'affichage (du plus léger au plus difficile, conseillé). `id` (minuscules sans
+    accent, chiffres et tirets, 30 caractères au plus, unique) et `nom` (40) obligatoires ; `description` (200),
+    `duree` (texte libre, 30) et `details` (8 lignes au plus, 160 chacune) facultatifs. L'`id` ne change plus une fois
+    publié : les réglages des placements s'y rapportent ; les textes, eux, se corrigent librement.
+  - `defaut` : l'`id` du niveau par défaut (le premier si absent).
+  - `champs` (facultatif) : noms des deux champs de configuration réservés (voir « Réglages communs et noms réservés »),
+    à changer seulement si le jeu emploie déjà l'un d'eux. `difficultes` n'est pas réservé (champ de la malle à ranger).
+  - Dans la configuration d'un placement, `niveauxProposes` ne garde que les niveaux connus (aucun : tous sont proposés)
+    et un `niveauParDefaut` qui n'est pas proposé laisse la place au premier niveau proposé.
+  - Déclaration invalide : import refusé, avec l'endroit de l'erreur (`x-navinum.difficultes.niveaux[1].id : …`).
 - `gamification.regles` : `xp`, `medailles` (conditions sur le payload), `scoreSession` (événements dont le serveur
   reprend score, total, erreurs, victoire… de la partie : un navigateur ne peut pas tricher).
   **Règle (#477) : tout ce qui récompense (XP, médaille, classement) se fonde sur des valeurs contrôlées par le
