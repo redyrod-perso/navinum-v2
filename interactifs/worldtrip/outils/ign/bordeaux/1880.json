@@ -1,5 +1,5 @@
 {
-  "description": "Retouches de « Bordeaux vers 1880 » : seule source des écarts à l'IGN d'aujourd'hui (format : outils/ign/retouches.py). #551 : le pont de pierre, praticable. #552 : quais, cales et berges de 1880, rive des Queyries, bâti postérieur ôté, rails du tramway, arbres des Quinconces, abords de la gare d'Orléans, passerelle de chemin de fer. #553 : place de la Bourse, Grand-Théâtre, colonnes rostrales, porte Cailhau et pont de pierre faits à la main. #554 : les suivants. #556 : noms des rues vers 1880.",
+  "description": "Retouches de « Bordeaux vers 1880 » : seule source des écarts à l'IGN d'aujourd'hui (format : outils/ign/retouches.py). #551 : le pont de pierre, praticable. #552 : quais, cales et berges de 1880, rive des Queyries, bâti postérieur ôté, rails du tramway, arbres des Quinconces, abords de la gare d'Orléans, passerelle de chemin de fer. #553 : place de la Bourse, Grand-Théâtre, colonnes rostrales, porte Cailhau et pont de pierre faits à la main. #554 : Grosse Cloche, flèche Saint-Michel, gare d'Orléans, tour Pey-Berland et cathédrale Saint-André. #556 : noms des rues vers 1880.",
   "sources": {
     "ign": {"titre": "BD TOPO et RGE ALTI", "auteur": "IGN", "date": "2026", "lien": "https://geoservices.ign.fr/", "licence": "Licence Ouverte Etalab 2.0"},
     "etat-major": {"titre": "Carte de l'état-major (1820-1866), minute au 1:40 000", "auteur": "Dépôt de la Guerre, diffusée par l'IGN", "date": "1820-1866 ; la passerelle de 1860 y figure", "lien": "https://remonterletemps.ign.fr/", "licence": "Licence Ouverte Etalab 2.0 (référence seulement, aucune image copiée)"},
@@ -33,7 +33,21 @@
     "odonymie": {"titre": "Odonymie de Bordeaux pendant la Révolution", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#556)", "lien": "https://fr.wikipedia.org/wiki/Odonymie_de_Bordeaux_pendant_la_R%C3%A9volution", "licence": "CC BY-SA 4.0 (faits seulement)"},
     "port-de-la-lune": {"titre": "Port de la Lune", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#556)", "lien": "https://fr.wikipedia.org/wiki/Port_de_la_Lune", "licence": "CC BY-SA 4.0 (faits seulement)"},
     "camille-jullian": {"titre": "Place Camille-Jullian (Bordeaux)", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#556)", "lien": "https://fr.wikipedia.org/wiki/Place_Camille-Jullian_(Bordeaux)", "licence": "CC BY-SA 4.0 (faits seulement)"},
-    "pont-saint-jean": {"titre": "Pont Saint-Jean (Bordeaux)", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#556)", "lien": "https://fr.wikipedia.org/wiki/Pont_Saint-Jean_(Bordeaux)", "licence": "CC BY-SA 4.0 (faits seulement)"}
+    "pont-saint-jean": {"titre": "Pont Saint-Jean (Bordeaux)", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#556)", "lien": "https://fr.wikipedia.org/wiki/Pont_Saint-Jean_(Bordeaux)", "licence": "CC BY-SA 4.0 (faits seulement)"},
+    "cloche": {"titre": "Grosse cloche de Bordeaux", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#549, #554)", "lien": "https://fr.wikipedia.org/wiki/Grosse_cloche_de_Bordeaux", "licence": "CC BY-SA 4.0 (faits seulement)"},
+    "cloche-photo": {"titre": "Bordeaux, la Grosse Cloche (côtés sud et nord)", "auteur": "Wikimedia Commons", "date": "2014", "lien": "https://commons.wikimedia.org/wiki/File:Bordeaux-grosse_cloche-2014a.jpg", "licence": "photographie sous licence libre (référence seulement, aucune image copiée)"},
+    "michel": {"titre": "Basilique Saint-Michel de Bordeaux", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#549, #554)", "lien": "https://fr.wikipedia.org/wiki/Basilique_Saint-Michel_de_Bordeaux", "licence": "CC BY-SA 4.0 (faits seulement)"},
+    "michel-litho": {"titre": "Bordeaux, vue de la tour et de l'église de Saint-Michel (lithographie, « La France de nos jours »)", "auteur": "Charles Mercereau, fonds Ancely, bibliothèque de Toulouse", "date": "XIXe siècle, avant 1860", "lien": "https://commons.wikimedia.org/wiki/File:Bordeaux_-_Vue_de_la_Tour_et_de_l%27Eglise_de_St._Michel_-_Fonds_Ancely_-_B315556101_A_MERCEREAU_7_052.jpg", "licence": "Domaine public (référence seulement, aucune image copiée)"},
+    "michel-1865": {"titre": "Échafaudage de la tour Saint-Michel", "auteur": "Alphonse Terpereau", "date": "1865", "lien": "https://commons.wikimedia.org/wiki/File:Alphonse_Terpereau,_%C3%89chafaudage_de_la_tour_Saint-Michel,_1865.jpg", "licence": "Domaine public (référence seulement, aucune image copiée)"},
+    "michel-photo": {"titre": "Bordeaux, basilique Saint-Michel, vue générale", "auteur": "Wikimedia Commons", "date": "XXIe siècle", "lien": "https://commons.wikimedia.org/wiki/File:Bordeaux_-_Basilique_Saint-Michel_-_Vue_g%C3%A9n%C3%A9rale.jpg", "licence": "photographie sous licence libre (référence seulement, aucune image copiée)"},
+    "gare-litho": {"titre": "Bordeaux, la gare d'Orléans et le pont (lithographie)", "auteur": "Wikimedia Commons", "date": "XIXe siècle", "lien": "https://commons.wikimedia.org/wiki/File:Bordeaux_-_Gare_d%27Orl%C3%A9ans_(a).jpg", "licence": "Domaine public (référence seulement, aucune image copiée)"},
+    "gare-1905": {"titre": "Bordeaux, gare d'Orléans", "auteur": "Wikimedia Commons", "date": "vers 1905", "lien": "https://commons.wikimedia.org/wiki/File:Bordeaux_-_Gare_d%27Orl%C3%A9ans_(1905).jpg", "licence": "Domaine public (référence seulement, aucune image copiée)"},
+    "pey-berland": {"titre": "Tour Pey-Berland", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#549, #554)", "lien": "https://fr.wikipedia.org/wiki/Tour_Pey-Berland", "licence": "CC BY-SA 4.0 (faits seulement)"},
+    "pey-berland-litho": {"titre": "Bordeaux, clocher de Pey-Berland et abside de la cathédrale Saint-André (lithographie, « La France de nos jours »)", "auteur": "Charles Mercereau, fonds Ancely, bibliothèque de Toulouse", "date": "XIXe siècle, avant 1863", "lien": "https://commons.wikimedia.org/wiki/File:Bordeaux_-_Clocher_de_Pey-Berland_et_Abside_de_la_Cath%C3%A9drale_St._Andr%C3%A9_-_Fonds_Ancely_-_B315556101_A_MERCEREAU_7_089.jpg", "licence": "Domaine public (référence seulement, aucune image copiée)"},
+    "pey-berland-photo": {"titre": "Bordeaux, tour Pey-Berland", "auteur": "Wikimedia Commons", "date": "XXIe siècle", "lien": "https://commons.wikimedia.org/wiki/File:Bordeaux_-_Tour_Pey-Berland.jpg", "licence": "photographie sous licence libre (référence seulement, aucune image copiée)"},
+    "saint-andre": {"titre": "Cathédrale Saint-André de Bordeaux", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#554)", "lien": "https://fr.wikipedia.org/wiki/Cath%C3%A9drale_Saint-Andr%C3%A9_de_Bordeaux", "licence": "CC BY-SA 4.0 (faits seulement)"},
+    "saint-andre-chevet": {"titre": "Bordeaux (Cathédrale), photographie n° 391", "auteur": "Archives nationales", "date": "XIXe siècle, cachet du 30 mai (année lue 1888)", "lien": "https://commons.wikimedia.org/wiki/File:Cathedrale_Bordeaux_69_Archives_nationales_France.jpg", "licence": "Domaine public (référence seulement, aucune image copiée)"},
+    "saint-andre-photo": {"titre": "Cathédrale Saint-André, façades nord et sud", "auteur": "Wikimedia Commons", "date": "2012", "lien": "https://commons.wikimedia.org/wiki/File:Bordeaux_Cath%C3%A9drale_R01.jpg", "licence": "photographie sous licence libre (référence seulement, aucune image copiée)"}
   },
   "rives": [
     {
@@ -295,7 +309,7 @@
       "raison": "Faisceau de la gare vers le nord-est (gare de 1852, carte de l'état-major). Nombre de voies : dessin plausible.",
       "sources": ["gare-bastide", "etat-major"],
       "provisoire": true,
-      "trace": [[662, -112], [740, -179], [802, -232]],
+      "trace": [[631, -85.5], [662, -112], [740, -179], [802, -232]],
       "ecartement": 1.44,
       "voies": 4,
       "entraxe": 4.5
@@ -419,6 +433,100 @@
       "pieces": [
         {"id": "octroi-aval", "emprise": [[682.0, 164.0], [688.7, 157.9], [683.2, 152.0], [676.6, 158.1]], "hauteur": 8},
         {"id": "octroi-amont", "emprise": [[693.5, 176.3], [700.1, 170.2], [705.5, 176.1], [698.9, 182.2]], "hauteur": 8}
+      ]
+    },
+    {
+      "id": "grosse-cloche",
+      "nom": "Grosse Cloche",
+      "script": "grosse_cloche",
+      "raison": "Ancienne porte Saint-Éloi, beffroi de l'hôtel de ville : deux tours rondes, 40 m jusqu'au léopard de la girouette, cloche de 1775, horloge de 1759. Emprise de l'IGN ; proportions relevées sur l'état actuel, à l'échelle des 40 m. On passe dessous.",
+      "sources": ["ign", "cloche", "cloche-photo"],
+      "retirer": {"zone": [[-178.4, 658], [-160, 656], [-160, 666.4], [-178.4, 666.4]], "hauteur_max": 13.4},
+      "repere": {"centre": [-170.35, 662.6], "axe": [11.9, -1.5]},
+      "pieces": [
+        {"id": "tour-ouest", "emprise": [[-172.4, 663.4], [-173.2, 665.7], [-175.1, 667.1], [-177.6, 667.1], [-179.5, 665.7], [-180.3, 663.4], [-179.5, 661.0], [-177.6, 659.6], [-175.1, 659.6], [-173.2, 661.0]], "hauteur": 27},
+        {"id": "tour-est", "emprise": [[-160.4, 661.8], [-161.2, 664.2], [-163.1, 665.6], [-165.6, 665.6], [-167.5, 664.2], [-168.3, 661.8], [-167.5, 659.5], [-165.6, 658.1], [-163.1, 658.1], [-161.2, 659.5]], "hauteur": 27}
+      ]
+    },
+    {
+      "id": "fleche-saint-michel",
+      "nom": "Flèche Saint-Michel",
+      "script": "fleche_saint_michel",
+      "raison": "Clocher de 1472-1492, flèche reconstruite par Paul Abadie de 1860 à 1869 : 114,6 m, visible de loin. Emprise de l'IGN ; hauteurs relevées sur la lithographie d'avant 1860 et sur l'état actuel. Fond des arches du bas (murées, une porte) : dessin plausible.",
+      "sources": ["ign", "michel", "michel-litho", "michel-1865", "michel-photo"],
+      "provisoire": true,
+      "silhouette": true,
+      "retirer": {"zone": [[246, 771], [269, 771], [269, 794], [246, 794]]},
+      "repere": {"centre": [257.3, 782.5], "axe": [0.9816, 0.1908]},
+      "pieces": [
+        {"id": "corps", "emprise": [[265.8, 784.2], [260.1, 790.7], [251.6, 789.0], [248.8, 780.8], [254.5, 774.3], [263.0, 776.0]], "hauteur": 46},
+        {"id": "contrefort-1", "emprise": [[264.0, 782.7], [268.5, 783.6], [268.1, 785.7], [263.6, 784.8]], "hauteur": 30},
+        {"id": "contrefort-2", "emprise": [[260.5, 788.4], [262.0, 792.7], [259.9, 793.4], [258.4, 789.1]], "hauteur": 30},
+        {"id": "contrefort-3", "emprise": [[253.8, 788.2], [250.8, 791.7], [249.1, 790.2], [252.1, 786.8]], "hauteur": 30},
+        {"id": "contrefort-4", "emprise": [[250.6, 782.3], [246.1, 781.4], [246.5, 779.3], [251.0, 780.2]], "hauteur": 30},
+        {"id": "contrefort-5", "emprise": [[254.1, 776.6], [252.6, 772.3], [254.7, 771.6], [256.2, 775.9]], "hauteur": 30},
+        {"id": "contrefort-6", "emprise": [[260.8, 776.8], [263.8, 773.3], [265.5, 774.8], [262.5, 778.2]], "hauteur": 30}
+      ]
+    },
+    {
+      "id": "gare-d-orleans",
+      "nom": "Gare d'Orléans",
+      "script": "gare_orleans",
+      "raison": "Gare de 1852 (architecte Darru) : façade de 58 m à deux pavillons et demi-rosace, halle de fer et de verre de 90 m effondrée en 1950, ailes à arcades. Emprise de l'IGN ; proportions relevées sur la lithographie et sur la photographie de 1905. Charpente de la halle et bout côté voies : dessin plausible ; grille de la cour non dessinée.",
+      "sources": ["ign", "gare-bastide", "gare-litho", "gare-1905"],
+      "provisoire": true,
+      "reparti": true,
+      "retirer": {"zone": [[530, -45], [640, -140], [685, -88], [577, 8]]},
+      "repere": {"facade": [[539.4, -44.8], [577.1, -0.7]]},
+      "pieces": [
+        {"id": "facade", "emprise": [[539.4, -44.8], [577.1, -0.7], [587.7, -9.8], [550.0, -53.9]], "hauteur": 9},
+        {"id": "halle", "emprise": [[559.1, -43.3], [578.6, -20.5], [640.2, -73.1], [620.7, -95.9]], "hauteur": 11},
+        {"id": "aile-nord", "emprise": [[550.0, -53.9], [559.1, -43.3], [649.6, -120.6], [640.5, -131.2]], "hauteur": 7},
+        {"id": "aile-sud", "emprise": [[578.6, -20.5], [587.7, -9.8], [678.2, -87.1], [669.1, -97.8]], "hauteur": 7}
+      ]
+    },
+    {
+      "id": "tour-pey-berland",
+      "nom": "Tour Pey-Berland",
+      "script": "tour_pey_berland",
+      "raison": "Clocher isolé de la cathédrale (1440-1500), Notre-Dame d'Aquitaine dorée posée en 1863 : statue de 6 m, 66 m en tout. Emprise de l'IGN ; hauteurs relevées sur la lithographie d'avant 1863 et sur l'état actuel.",
+      "sources": ["ign", "pey-berland", "pey-berland-litho", "pey-berland-photo"],
+      "silhouette": true,
+      "retirer": {"zone": [[-594, 413], [-576, 413], [-576, 432], [-594, 432]]},
+      "repere": {"centre": [-585.2, 422.6], "axe": [0.991, -0.134]},
+      "pieces": [
+        {"id": "corps", "emprise": [[-590.1, 418.9], [-581.5, 417.7], [-580.3, 426.3], [-588.9, 427.5]], "hauteur": 43},
+        {"id": "contrefort-1", "emprise": [[-581.5, 417.7], [-579.1, 417.3], [-578.9, 419.3], [-581.3, 419.6]], "hauteur": 40},
+        {"id": "contrefort-2", "emprise": [[-580.6, 424.4], [-578.2, 424.1], [-578.0, 426.1], [-580.3, 426.4]], "hauteur": 40},
+        {"id": "contrefort-3", "emprise": [[-592.4, 419.1], [-590.1, 418.8], [-589.8, 420.8], [-592.2, 421.1]], "hauteur": 40},
+        {"id": "contrefort-4", "emprise": [[-591.5, 425.9], [-589.1, 425.6], [-588.9, 427.5], [-591.3, 427.9]], "hauteur": 40},
+        {"id": "contrefort-5", "emprise": [[-589.0, 427.5], [-587.0, 427.2], [-586.7, 429.6], [-588.7, 429.8]], "hauteur": 40},
+        {"id": "contrefort-6", "emprise": [[-582.2, 426.5], [-580.3, 426.3], [-579.9, 428.7], [-581.9, 428.9]], "hauteur": 40},
+        {"id": "contrefort-7", "emprise": [[-590.5, 416.5], [-588.5, 416.3], [-588.2, 418.7], [-590.1, 418.9]], "hauteur": 40},
+        {"id": "contrefort-8", "emprise": [[-583.7, 415.6], [-581.7, 415.4], [-581.4, 417.7], [-583.4, 418.0]], "hauteur": 40}
+      ]
+    },
+    {
+      "id": "cathedrale-saint-andre",
+      "nom": "Cathédrale Saint-André",
+      "script": "cathedrale_saint_andre",
+      "raison": "Nef unique, transept à deux flèches de 81 m au nord et deux tours au sud, chœur à arcs-boutants et chapelles rayonnantes. Emprise de l'IGN, simplifiée ; hauteurs des flèches et des voûtes publiées, le reste relevé sur les vues du XIXe siècle et sur l'état actuel. Façade ouest, flanc sud de la nef et sacristies : dessin plausible.",
+      "sources": ["ign", "saint-andre", "saint-andre-chevet", "pey-berland-litho", "saint-andre-photo"],
+      "provisoire": true,
+      "reparti": true,
+      "silhouette": true,
+      "retirer": {"zone": [[-745, 380], [-600, 380], [-600, 445], [-690, 456], [-745, 456]], "hauteur_min": 5.7},
+      "repere": {"centre": [-668.0, 412.0], "axe": [0.9903, -0.1392]},
+      "pieces": [
+        {"id": "nef", "emprise": [[-738.0, 413.0], [-683.1, 405.2], [-680.2, 425.6], [-735.2, 433.4]], "hauteur": 26},
+        {"id": "contrefort-nef-1", "emprise": [[-734.9, 409.3], [-732.8, 409.0], [-732.3, 412.2], [-734.5, 412.6]], "hauteur": 19},
+        {"id": "contrefort-nef-2", "emprise": [[-723.8, 407.7], [-721.7, 407.4], [-721.2, 410.7], [-723.4, 411.0]], "hauteur": 19},
+        {"id": "contrefort-nef-3", "emprise": [[-714.8, 406.5], [-712.6, 406.2], [-712.2, 409.4], [-714.4, 409.7]], "hauteur": 19},
+        {"id": "contrefort-nef-4", "emprise": [[-706.6, 405.3], [-704.4, 405.0], [-704.0, 408.3], [-706.1, 408.6]], "hauteur": 19},
+        {"id": "chapelle", "emprise": [[-698.6, 394.3], [-686.1, 392.5], [-684.2, 405.6], [-696.7, 407.4]], "hauteur": 13},
+        {"id": "sacristies", "emprise": [[-732.2, 432.7], [-681.6, 425.6], [-679.3, 442.5], [-729.9, 449.6]], "hauteur": 5.6},
+        {"id": "transept", "emprise": [[-686.7, 389.2], [-663.1, 385.9], [-655.8, 438.0], [-679.3, 441.3]], "hauteur": 36},
+        {"id": "chevet", "emprise": [[-664.4, 387.7], [-642.8, 384.6], [-640.6, 387.9], [-636.4, 385.5], [-631.5, 386.3], [-628.4, 390.1], [-627.1, 390.3], [-622.4, 390.8], [-619.0, 394.2], [-618.7, 399.0], [-615.2, 399.5], [-611.4, 402.9], [-610.6, 408.1], [-613.4, 412.5], [-616.6, 413.9], [-615.6, 418.5], [-617.9, 422.8], [-622.3, 424.6], [-623.4, 425.1], [-625.5, 429.6], [-629.9, 431.8], [-634.7, 430.6], [-635.8, 434.1], [-657.4, 437.2]], "hauteur": 18}
       ]
     }
   ],

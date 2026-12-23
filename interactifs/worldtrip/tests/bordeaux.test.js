@@ -19,6 +19,7 @@ import {
 } from '../src/logique/carte.js';
 import { MAX_LIEUX } from '../src/logique/carnet.js';
 import { destinationsDepuis } from '../src/logique/ferry.js';
+import { monumentDeSilhouette } from '../src/logique/lointain.js';
 import { projeterSurTrace } from '../src/logique/ligne.js';
 import { lireQuartiers, quartierDe, quartiersFermes } from '../src/logique/quartiers.js';
 import { dansPolygone, fusionnerReliefs, hauteurSol, lireTerrain } from '../src/logique/terrain.js';
@@ -427,7 +428,7 @@ test('navires à quai (bateaux.json) : dans l’eau, au large des cales, sans se
     }
 });
 
-// ---------- monuments faits à la main (#553) ----------
+// ---------- monuments faits à la main (#553, #554) ----------
 
 const monument = (id) => retouches.monuments.find((m) => m.id === id);
 const aire = (e) => Math.abs(e.reduce((t, [x, z], i) => t + x * e[(i + 1) % e.length][1] - e[(i + 1) % e.length][0] * z, 0)) / 2;
@@ -532,15 +533,55 @@ test('monuments dessinés : faces valides, textures déclarées, hauteurs relev�
         assert.equal(m.fautes, 0, `${id} : faces invalides`);
         assert.deepEqual(m.inconnues, [], `${id} : matière absente de TEXTURES`);
         if (id.endsWith('-allege')) assert.ok(m.triangles < 3000, `${id} : ${m.triangles} triangles`);
-        else total += m.triangles;
+        else {
+            assert.ok(m.triangles < 25000, `${id} : ${m.triangles} triangles`);
+            total += m.triangles;
+        }
         if (!id.startsWith('pont-de-pierre')) assert.ok(m.loin < 45, `${id} : un sommet à ${m.loin.toFixed(0)} m de son emprise`);
     }
-    assert.ok(total < 60000, `${total} triangles pour les cinq monuments`);
+    assert.ok(total < 105000, `${total} triangles pour les dix monuments`);
     const proche = (id, haut, ecart) => assert.ok(Math.abs(r[id].haut - haut) <= ecart, `${id} : ${r[id].haut.toFixed(1)} m de haut`);
     proche('colonnes-rostrales', 21, 1);
     proche('porte-cailhau', 36, 1.5); // 35 m, plus les épis
     assert.deepEqual(r['grand-theatre'].appels, { colonne: 12, statue: 12 });
     assert.equal(r['colonnes-rostrales'].appels.statue, 2, 'Commerce et Navigation');
+    // #554 : hauteurs publiées, au-dessus du sol le plus bas de l'emprise (dénivelé d'une place : 1 m au plus)
+    proche('grosse-cloche', 40.4, 1);
+    proche('fleche-saint-michel', 115, 1);
+    proche('tour-pey-berland', 66.3, 1);
+    proche('cathedrale-saint-andre', 81.4, 1);
+    assert.ok(r['gare-d-orleans'].haut < 21, `gare : ${r['gare-d-orleans'].haut} m`);
+    assert.equal(r['fleche-saint-michel'].appels.statue, 6, 'les six prélats des contreforts');
+    assert.equal(r['tour-pey-berland'].appels.statue, 1, 'Notre-Dame d’Aquitaine');
+});
+
+test('Grosse Cloche : on passe dessous à pied, entre ses deux tours, dans les deux sens', { skip: absent }, () => {
+    const { centre: [cx, cz], axe: [ax, az] } = monument('grosse-cloche').repere;
+    const n = Math.hypot(ax, az);
+    const [dx, dz] = [-az / n, ax / n]; // de la rue Saint-James au cours des Fossés
+    const [nord, sud] = [-10, 12].map((t) => ({ x: cx + dx * t, z: cz + dz * t }));
+    for (const [de, a] of [[nord, sud], [sud, nord]]) {
+        const arrivee = avancer(de, { x: a.x - de.x, z: a.z - de.z }, obstacles, limites);
+        assert.ok(Math.hypot(arrivee.x - a.x, arrivee.z - a.z) < 1.5, `arrêté en ${arrivee.x.toFixed(1)}, ${arrivee.z.toFixed(1)}`);
+    }
+});
+
+test('monuments de #554 : on arrive à pied de la place voisine jusqu’à leur pied, dehors', { skip: absent }, () => {
+    const lieu = (id) => plan.lieux.find((l) => l.id === id);
+    for (const [de, nom, x, z] of [['saint-michel', 'arche de la flèche', 249, 776], ['saint-andre', 'portail nord', -674.6, 384],
+        ['saint-andre', 'pied de la tour Pey-Berland', -585, 412], ['gare-d-orleans', 'portique de la gare', 554, -20], ['grosse-cloche', 'sous la Grosse Cloche', -170, 663]]) {
+        assert.ok(libre(x, z, RAYON, obstacles), `${nom} : point occupé`);
+        assert.ok(chemin(lieu(de), { x, z }, { obstacles, limites, portee: PORTEE }), `${nom} : aucun chemin`);
+    }
+});
+
+test('silhouettes : flèche, tour et cathédrale vues de loin, dans le modèle lointain publié ; aucun nom de monument dans le moteur', () => {
+    const vues = retouches.monuments.filter((m) => m.silhouette).map((m) => m.id);
+    assert.deepEqual(vues, ['fleche-saint-michel', 'tour-pey-berland', 'cathedrale-saint-andre']);
+    assert.equal(plan.lointain, 'modeles/bordeaux-lointain.glb');
+    assert.ok(ressources[plan.lointain], 'ressource non publiée');
+    assert.ok(ressources[plan.lointain].taille < 200000, `${ressources[plan.lointain].taille} octets`);
+    for (const id of vues) assert.equal(monumentDeSilhouette(`lointain-${id}-couleurs`), id);
 });
 
 test('pont de pierre dessiné : dix-sept arches sous le tablier, deux pavillons d’octroi, le dessin simple s’efface', { skip: absent }, () => {

@@ -6,6 +6,9 @@
  * caméra ne le verrait pas. On le rapproche donc d'elle par une homothétie de centre la caméra : chaque point P
  * devient C + k (P − C). Vu de la caméra, rien ne change (même direction, même taille apparente), mais le modèle tient
  * sous la distance d'affichage, devant la brume. Un décor plus proche le cache normalement.
+ *
+ * Un monument de la ville elle-même peut aussi avoir sa silhouette dans ce modèle (#554 : flèche Saint-Michel, 114 m) :
+ * elle prend le relais quand le vrai monument se perd dans la brume, et s'efface dès qu'on le revoit.
  */
 
 /** Fraction de la distance d'affichage où l'on pose le centre du modèle (son côté proche reste devant, le loin
@@ -21,6 +24,39 @@ export function homothetie(camera, centre, distance) {
     const d = Math.hypot(centre.x - camera.x, centre.y - camera.y, centre.z - camera.z);
     const k = d > 0 ? Math.min(1, (PORTEE * distance) / d) : 1;
     return { k, position: { x: camera.x * (1 - k), y: camera.y * (1 - k), z: camera.z * (1 - k) } };
+}
+
+/** Part de la brume (0 : son début, 1 : sa fin) où la silhouette d'un monument de la ville remplace le vrai. Elle reste
+ *  posée à cette distance, aussi voilée que le vrai l'était au moment de l'échange : il ne se remarque pas. */
+export const RELAIS = 0.25;
+
+/** La silhouette passe au moins cette part devant le vrai monument : leurs faces ne se mêlent jamais. */
+const DEVANT = 0.97;
+
+/** Monument dont l'objet `nom` du modèle lointain est la silhouette (« lointain-<monument>-<matière> »), ou null pour un
+ *  monument hors de la ville (« lointain-<matière> »), toujours montré. */
+export function monumentDeSilhouette(nom) {
+    return /^lointain-(.+)-[^-]+$/.exec(nom ?? '')?.[1] ?? null;
+}
+
+/**
+ * Silhouette d'un monument de la ville : { visible, k, position, recul }. `brume` : { debut, fin } (m, brume en cours) ;
+ * `portee` : { proche, distance } (m, distances de vue de la caméra). Rapprochée, elle passerait devant les maisons qui la
+ * cachent : `recul` (0 à 1, début de la tranche de profondeur où la dessiner, gl.depthRange(recul, 1)) la remet derrière, à
+ * la place du vrai monument, ou à PORTEE de la distance d'affichage s'il est plus loin.
+ */
+export function silhouette(camera, centre, { debut, fin }, { proche, distance }) {
+    const relais = debut + RELAIS * (fin - debut);
+    const d = Math.hypot(centre.x - camera.x, centre.y - camera.y, centre.z - camera.z);
+    const k = Math.min(DEVANT, relais / d);
+    // Ce qui reste de profondeur derrière un point à `m` mètres (0 à la distance d'affichage)
+    const reste = (m) => (proche * (distance / m - 1)) / (distance - proche);
+    return {
+        visible: Math.hypot(centre.x - camera.x, centre.z - camera.z) > relais,
+        k,
+        position: { x: camera.x * (1 - k), y: camera.y * (1 - k), z: camera.z * (1 - k) },
+        recul: Math.max(0, 1 - reste(Math.min(DEVANT * d, PORTEE * distance)) / reste(k * d)),
+    };
 }
 
 /**

@@ -1179,12 +1179,18 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   écart dans un fichier de règles, avec sa raison et sa source ; ce qui n'est pas trouvé porte `provisoire`, et un test
   l'exige. Un relevé d'altitude mêle l'eau et la terre au bord d'un fleuve : vérifiez que le haut du quai est régulier et
   qu'aucun point à terre n'est au niveau de l'eau (on verrait l'eau par le trou).
-- **Monuments faits à la main** (#490, #553) : un script Python par monument, sans dépendance à Blender pour les formes ; un
+- **Monuments faits à la main** (#490, #553, #554) : un script Python par monument, sans dépendance à Blender pour les formes ; un
   atelier factice suffit alors à tester sans Blender faces, hauteurs, nombre de colonnes et budget de triangles
   (`interactifs/worldtrip/tests/bordeaux.test.js`). Fenêtres, balcons et balustrades en texture, saillies seulement en
   volume. Une texture multiplie la couleur des sommets et l'assombrit : gardez son fond presque blanc, sinon la pierre
   texturée jure avec les pièces unies voisines. Un monument étendu est rangé case par case (`reparti`), sinon il
   s'affiche et disparaît d'un bloc.
+- **Un clocher plus loin que la portée de vue** (#554) : ne repoussez pas la brume pour lui, toute la ville serait dessinée.
+  Exportez sa version allégée dans un petit modèle à part et rapprochez-la de la caméra par une homothétie de centre la
+  caméra (`silhouette()` de `interactifs/worldtrip/src/logique/lointain.js`), à la distance même où elle remplace le vrai
+  monument : la brume du moteur la voile alors comme lui, à toute heure du jour. Une tranche de profondeur (`gl.depthRange`)
+  la remet derrière les maisons qu'elle a dépassées en se rapprochant ; pas `zOffsetUnits`, dont l'unité change avec la
+  carte graphique.
 - **Un véhicule qui suit un trajet** (#492, #555) : calculez sa position à partir de l'heure de départ (`positionBateau()`
   de `interactifs/worldtrip/src/logique/ferry.js`), jamais image par image ; tous les joueurs voient alors la même chose
   avec trois nombres dans l'état partagé (départ, fin, arrêt visé), et raccourcir le trajet ne le fait pas sauter. Posez-le

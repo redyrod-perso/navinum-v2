@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { PORTEE, eclat, homothetie } from '../src/logique/lointain.js';
+import { PORTEE, RELAIS, eclat, homothetie, monumentDeSilhouette, silhouette } from '../src/logique/lointain.js';
 
 const image = ({ k, position }, p) => ({ x: position.x + k * p.x, y: position.y + k * p.y, z: position.z + k * p.z });
 const direction = (c, p) => {
@@ -53,4 +53,41 @@ test('lointain : la scène de Marseille déclare son modèle lointain, publié a
     const manifeste = JSON.parse(readFileSync(new URL('../public/navinum.json', import.meta.url), 'utf8'));
     assert.equal(plan.lointain, 'modeles/marseille-lointain.glb');
     assert.ok(manifeste.configSchema['x-navinum'].ressources[plan.lointain], 'ressource non publiée');
+});
+
+test('silhouette : cachée quand le vrai monument se voit, montrée à la distance du relais quand il se perd dans la brume', () => {
+    const centre = { x: 0, y: 60, z: 0 };
+    const brume = { debut: 200, fin: 480 };
+    const portee = { proche: 0.1, distance: 480 };
+    const relais = brume.debut + RELAIS * (brume.fin - brume.debut);
+    const de = (d) => silhouette({ x: d, y: 5, z: 0 }, centre, brume, portee);
+    for (const d of [0, 100, relais - 1]) assert.equal(de(d).visible, false, `${d} m`);
+    for (const d of [relais + 1, 480, 1500]) {
+        const camera = { x: d, y: 5, z: 0 };
+        const s = de(d);
+        assert.equal(s.visible, true, `${d} m`);
+        const c = image(s, centre);
+        const vu = Math.hypot(c.x - camera.x, c.y - camera.y, c.z - camera.z);
+        // Aussi voilée que le vrai monument au relais (4 % près : elle passe devant lui), dans la même direction
+        assert.ok(vu <= relais + 1e-9 && vu > 0.96 * relais, `${d} m : à ${vu}`);
+        direction(camera, c).forEach((v, i) => assert.ok(Math.abs(v - direction(camera, centre)[i]) < 1e-9));
+    }
+    // La brume recule avec la caméra (vue de dessus) : le relais aussi
+    assert.equal(silhouette({ x: 400, y: 5, z: 0 }, centre, { debut: 500, fin: 780 }, { proche: 0.1, distance: 780 }).visible, false);
+});
+
+test('silhouette : dessinée derrière les maisons qui cachent le monument, devant ce monument, jamais au-delà de la vue', () => {
+    const centre = { x: 0, y: 5, z: 0 };
+    const portee = { proche: 0.1, distance: 480 };
+    const profondeur = (m) => (480 / 479.9) * (1 - 0.1 / m);
+    for (const d of [275, 350, 480, 1500]) {
+        const s = silhouette({ x: d, y: 5, z: 0 }, centre, { debut: 200, fin: 480 }, portee);
+        const ecrite = s.recul + (1 - s.recul) * profondeur(s.k * d);
+        assert.ok(ecrite >= profondeur(Math.min(0.96 * d, 430)) && ecrite < profondeur(Math.min(d, 480)) && ecrite < 1, `${d} m`);
+    }
+});
+
+test('silhouette : reconnue au nom de son objet ; un monument hors de la ville n’en est pas une', () => {
+    assert.equal(monumentDeSilhouette('lointain-grande-tour-couleurs'), 'grande-tour');
+    for (const nom of ['lointain-couleurs', 'lointain-or', 'q1-0-0-couleurs', '', undefined]) assert.equal(monumentDeSilhouette(nom), null, nom);
 });

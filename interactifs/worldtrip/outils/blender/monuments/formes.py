@@ -1,6 +1,6 @@
 """
-Formes des monuments faits à la main des grandes scènes (Marseille, #490 ; Bordeaux, #553), partagées par les scripts de
-ce dossier ; l'architecture classique (ordres, frontons, balustrades, statues) est dans ordonnance.py.
+Formes des monuments faits à la main des grandes scènes (Marseille, #490 ; Bordeaux, #553, #554), partagées par les scripts de
+ce dossier ; l'architecture classique (ordres, frontons, balustrades, statues) est dans ordonnance.py, la gothique dans gothique.py.
 
 Chaque script de monument (`<script>.py`, nommé par `script` dans la section `monuments` du 1880.json de sa ville)
 expose :
@@ -12,6 +12,8 @@ expose :
   `a.rgb('#rrggbb')`, `a.ajouter(matiere, couleur, sommets, faces, uvs)`. Monument « lointain » (hors de la zone :
   pas de sol, `a.monument['lointain']` donne { x, z, sol }) : la matière « or » est émissive (statue qui brille).
   Monument qui est un pont (`pont`, #553) : `a.pont` (son entrée de `ponts`), `a.terrain` et `a.relief`.
+  Monument à `silhouette` (#554) : `construire` est rappelé en allégé pour le modèle lointain ; il ne doit rien garder d'un
+  appel à l'autre.
 
 Coordonnées du jeu (m, x vers l'est, y vers le haut, z vers le sud). Une face (p0, q0, q1, p1) d'un mur de p à q
 regarde vers (-dz, dx) ; un polygone horizontal d'aire signée négative (somme de x0·z1 − x1·z0) regarde vers le haut :

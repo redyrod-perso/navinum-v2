@@ -40,7 +40,7 @@ import { indexer } from '../logique/grille.js';
 import {
     GABARITS, aBord, assiette, capALArrivee, finDeTraversee, placeABord, positionBateau, toitDuBateau, traversee as trajetEntre,
 } from '../logique/ferry.js';
-import { eclat, homothetie } from '../logique/lointain.js';
+import { eclat, homothetie, monumentDeSilhouette, silhouette } from '../logique/lointain.js';
 import {
     lireQuartiers, obstaclesFermes, passagesVers, planAffichage, quartierDe, quartiersEnDetail,
 } from '../logique/quartiers.js';
@@ -563,35 +563,58 @@ export async function creerMonde(canvas, {
 
     // Monuments lointains (#490, src/logique/lointain.js) : modèle à part, chargé en arrière-plan (un décor : son
     // absence ne bloque rien), rapproché de la caméra à chaque image, sans brume (ses couleurs sont déjà voilées par la
-    // distance) ; la statue dorée (matière « or ») brille par éclats avec les effets.
-    let lointain = null;
+    // distance) ; la statue dorée (matière « or ») brille par éclats avec les effets. Le même modèle porte la silhouette
+    // des monuments de la ville qu'on voit de loin (#554) : chacune a son nœud, éteint quand le vrai monument se voit, et la
+    // brume du jeu ; elle se dessine au fond de la profondeur, derrière les maisons.
+    let lointains = [];
     if (plan.lointain) {
         LoadAssetContainerAsync(ressource(plan.lointain), scene).then((conteneur) => {
             if (arrete) return;
             conteneur.addAllToScene();
-            // Centre du modèle à l'échelle réelle : boîtes des seuls maillages qui ont des sommets
-            const min = new Vector3(Infinity, Infinity, Infinity);
-            const max = new Vector3(-Infinity, -Infinity, -Infinity);
+            const groupes = new Map(); // monument (null : hors de la ville) → maillages
             for (const m of conteneur.meshes) {
                 m.isPickable = false;
-                m.applyFog = false;
+                const monument = monumentDeSilhouette(m.name);
+                m.applyFog = !!monument;
                 if (!m.getTotalVertices()) continue;
-                m.computeWorldMatrix(true); // met aussi à jour sa boîte dans le monde
-                const boite = m.getBoundingInfo().boundingBox;
-                Vector3.CheckExtends(boite.minimumWorld, min, max);
-                Vector3.CheckExtends(boite.maximumWorld, min, max);
+                groupes.set(monument, [...(groupes.get(monument) ?? []), m]);
             }
-            const racine = new Mesh('lointain', scene); // nœud parent vide (sans géométrie)
-            for (const n of conteneur.rootNodes) n.parent = racine;
-            lointain = { racine, centre: min.add(max).scale(0.5), ors: conteneur.materials.filter((m) => m.name === 'or') };
+            lointains = [...groupes].map(([monument, maillages]) => {
+                // Centre à l'échelle réelle : boîtes des seuls maillages qui ont des sommets
+                const min = new Vector3(Infinity, Infinity, Infinity);
+                const max = new Vector3(-Infinity, -Infinity, -Infinity);
+                for (const m of maillages) {
+                    m.computeWorldMatrix(true); // met aussi à jour sa boîte dans le monde
+                    const boite = m.getBoundingInfo().boundingBox;
+                    Vector3.CheckExtends(boite.minimumWorld, min, max);
+                    Vector3.CheckExtends(boite.maximumWorld, min, max);
+                }
+                const racine = new Mesh(monument ? `lointain-${monument}` : 'lointain', scene); // nœud parent vide (sans géométrie)
+                const ors = [...new Set(maillages.map((m) => m.material))].filter((m) => m?.name === 'or');
+                const lointain = { racine, monument, centre: min.add(max).scale(0.5), ors, recul: 0 };
+                for (const m of maillages) {
+                    m.setParent(racine);
+                    if (!monument) continue;
+                    m.onBeforeDrawObservable.add(() => engine._gl.depthRange(lointain.recul, 1));
+                    m.onAfterRenderObservable.add(() => engine._gl.depthRange(0, 1));
+                }
+                return lointain;
+            });
         }).catch(() => {});
     }
     const placerLointain = (maintenant) => {
-        if (!lointain) return;
-        const { k, position } = homothetie(camera.position, lointain.centre, camera.maxZ);
-        lointain.racine.scaling.setAll(k);
-        lointain.racine.position.set(position.x, position.y, position.z);
-        for (const m of lointain.ors) m.emissiveIntensity = eclat(maintenant, effets);
+        for (const lointain of lointains) {
+            const { racine, monument, centre, ors } = lointain;
+            const { k, position, visible = true, recul = 0 } = monument
+                ? silhouette(camera.position, centre, { debut: scene.fogStart, fin: scene.fogEnd }, { proche: camera.minZ, distance: camera.maxZ })
+                : homothetie(camera.position, centre, camera.maxZ);
+            if (racine.isEnabled() !== visible) racine.setEnabled(visible);
+            if (!visible) continue;
+            racine.scaling.setAll(k);
+            racine.position.set(position.x, position.y, position.z);
+            lointain.recul = recul;
+            for (const m of ors) m.emissiveIntensity = eclat(maintenant, effets);
+        }
     };
 
     // Décor d'un quartier arrivé en cours de partie (#488) : caché, immobile, matières compilées avant d'être montré

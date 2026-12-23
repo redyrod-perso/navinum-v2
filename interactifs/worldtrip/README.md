@@ -1339,7 +1339,8 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
                   guide), gestes, cadence des paroles, placement de la bulle
   repliques.js    phrases du compagnon par situation, sans répétition immédiate
   lointain.js     monuments lointains (#490) : homothétie de centre la caméra (sous la distance d'affichage, même
-                  taille apparente), éclat de la statue dorée
+                  taille apparente), éclat de la statue dorée ; silhouettes des monuments de la ville, qui relaient
+                  le vrai dans la brume (#554)
   score.js        gains des compteurs du HUD (#513) : « +1 » et texte lu
   monuments.js    pages de monuments du carnet (#493) : lecture sûre, pages du voyage, événement de la médaille
   ferry.js        ferry-boat (#492) : plan relu, passeurs, traversée permise (quartiers fermés), mouvement du bateau,
@@ -1808,6 +1809,60 @@ Mesures du 22/12, mêmes conditions que la partie 2 (un vrai téléphone reste �
 | Ordinateur 1920 × 1080, haute | 60 | 8,2 à 12,1 ms | 5,3 à 9,5 ms | 215 à 445 | 279 à 522 k | 83 Mo |
 | Téléphone approché 812 × 375, basse | 30 | 2,3 à 5,0 ms | 1,4 à 1,9 ms | 45 à 95 | 31 à 162 k | 42 Mo |
 | Portrait 375 × 812, basse | 30 | 1,9 à 4,0 ms | 1,5 à 1,9 ms | 44 à 72 | 42 à 130 k | 42 Mo |
+
+## Lot 8, partie 4/8 : Bordeaux, monuments faits à la main (2) et silhouettes au loin (#554)
+
+Cinq autres monuments, même chaîne que la partie 3/8 : un script chacun dans `outils/blender/monuments/`, une entrée de
+`monuments` dans `outils/ign/bordeaux/1880.json`. Le vocabulaire gothique (baies à remplage, roses, contreforts, pinacles,
+gâbles, flèches à crochets, arcs-boutants) est dans `gothique.py`.
+
+- **Porte de la Grosse Cloche** : 40 m, deux tours rondes, cloche de 1775 à jour dans son arche, horloge de 1759 au sud et cadran
+  solaire au nord ; **on passe dessous à pied**.
+- **Flèche Saint-Michel** : 114,6 m, isolée devant l'église ; flèche refaite par Abadie (1860-1869), six prélats aux contreforts.
+- **Gare d'Orléans**, rive droite : façade de 1852 à deux pavillons et demi-rosace, halle de fer et de verre, ailes à arcades.
+  Les rails de 1880 partent maintenant du bout de la halle.
+- **Tour Pey-Berland** : clocher isolé de la cathédrale, Notre-Dame d'Aquitaine dorée (1863), 66 m.
+- **Cathédrale Saint-André** : nef unique, deux flèches de 81 m au nord, deux tours au sud, chœur à arcs-boutants et chapelles.
+- **Dessin plausible** (`provisoire`, à ne jamais présenter comme un fait) : fond des arches basses de la flèche ; charpente de la
+  halle et bout de la gare côté voies ; façade ouest, flanc sud de la nef et sacristies de la cathédrale. La grille de la cour de
+  la gare n'est pas dessinée. Les églises Saint-Michel et Saint-Éloi gardent le volume de l'IGN.
+- **Silhouettes au loin** : la brume cache tout au-delà de 480 m (240 m en qualité basse) ; or la flèche se voyait de tout le
+  port. `silhouette: true` range la version allégée du monument dans `ressources/modeles/bordeaux-lointain.glb` (« lointain » du
+  plan). Le jeu la montre à partir du quart de la brume, la rapproche à cette distance (`silhouette()` de
+  `src/logique/lointain.js`) : la brume la voile donc comme le vrai monument au moment de l'échange. Elle est dessinée au fond de
+  la profondeur (`gl.depthRange`), derrière les maisons ; ses murs descendent sous le sol, l'horizon coupe leur pied. Trois
+  monuments : flèche, tour Pey-Berland, cathédrale. Marseille : mêmes octets, Notre-Dame-de-la-Garde inchangée.
+- **Tests** : `tests/bordeaux.test.js` (hauteurs, six prélats, passage sous la Grosse Cloche dans les deux sens, accès à pied
+  aux cinq monuments, budget des dix monuments, silhouettes publiées) et `tests/lointain.test.js` (relais, direction, profondeur).
+  Manifeste **0.47.0**. Socle et librairie : rien.
+
+| Monument | Triangles, détaillé | Triangles, allégé |
+|---|---|---|
+| Porte de la Grosse Cloche | 3 228 | 192 |
+| Flèche Saint-Michel | 9 362 | 274 |
+| Gare d'Orléans | 5 154 | 66 |
+| Tour Pey-Berland | 6 107 | 154 |
+| Cathédrale Saint-André | 23 950 | 1 102 |
+
+| Quartier | Détaillé | Allégé | Terrain |
+|---|---|---|---|
+| `q1` Le cœur du port | 9,4 Mo | 2,2 Mo | 107 Ko (1 897 obstacles) |
+| `q2` Les Chartrons | 3,6 Mo | 1,1 Mo | 53 Ko (877 obstacles) |
+| `q3` Saint-Michel et le pont | 11,6 Mo | 3,4 Mo | 133 Ko (2 931 obstacles) |
+| `q4` La Bastide | 5,5 Mo | 1,3 Mo | 91 Ko (856 obstacles) |
+| `q5` Saint-André | 4,7 Mo | 0,8 Mo | 30 Ko (634 obstacles) |
+
+En tout 44,4 Mo publiés, silhouettes (69 Ko) et carte comprises. Le quartier le plus lourd, `q3`, touche au plafond de
+Marseille (11,7 Mo) : **il n'y reste presque plus de place** pour un décor de plus.
+
+Mesures du 23/12, mêmes conditions que la partie 3, cinq étapes de 5 s (un vrai téléphone reste à essayer). La fluidité tient ;
+seule baisse, 57 i/s place Saint-Michel sur ordinateur en qualité haute.
+
+| Série | i/s | Carte graphique | Processeur | Appels | Triangles | Textures |
+|---|---|---|---|---|---|---|
+| Ordinateur 1920 × 1080, haute | 57 à 60 | 10,9 à 13,1 ms | 7,0 à 13,2 ms | 243 à 490 | 319 à 559 k | 93 Mo |
+| Téléphone approché 812 × 375, basse | 30 | 2,2 à 5,2 ms | 2,3 à 3,0 ms | 50 à 105 | 31 à 168 k | 53 Mo |
+| Portrait 375 × 812, basse | 30 | 2,4 à 4,1 ms | 2,1 à 2,5 ms | 56 à 73 | 46 à 130 k | 53 Mo |
 
 ## Lot 8, partie 5/8 : tramway à chevaux, une ligne à plusieurs arrêts (#555)
 

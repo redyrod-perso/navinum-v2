@@ -232,8 +232,8 @@ def fronton(face, couleur, u0, u1, y, haut, e, depuis=-1.0):
                                for k in range(6)], couche + 0.01)
 
 
-def balustrade(a, couleur, poly, y, haut=1.0, epais=0.4):
-    """Balustrade pleine (balustres dessinés) sur le tour du polygone : socle, balustres, tablette."""
+def balustrade(a, couleur, poly, y, haut=1.0, epais=0.4, matiere='balustres'):
+    """Balustrade pleine (balustres dessinés, ou autre texture `matiere`) sur le tour du polygone : socle, balustres, tablette."""
     dedans = f.decaler(poly, -epais)
     n = len(poly)
     for i in range(n):
@@ -243,7 +243,7 @@ def balustrade(a, couleur, poly, y, haut=1.0, epais=0.4):
         s = [(p[0], y, p[1]), (q[0], y, q[1]), (q[0], y + haut, q[1]), (p[0], y + haut, p[1])]
         # un balustre et demi de haut par motif : la texture est calée sur la hauteur de la balustrade
         uv = [(0, 0.5), (lg / MOTIF, 0.5), (lg / MOTIF, 1.0), (0, 1.0)]
-        a.ajouter('balustres', couleur, s, [(0, 1, 2, 3)], [uv])
+        a.ajouter(matiere, couleur, s, [(0, 1, 2, 3)], [uv])
         s = [(p[0], y + haut, p[1]), (q[0], y + haut, q[1]), (dedans[j][0], y + haut, dedans[j][1]), (dedans[i][0], y + haut, dedans[i][1])]
         a.ajouter('couleurs', couleur, s, [(0, 1, 2, 3)], None)
         p, q = dedans[j], dedans[i]
