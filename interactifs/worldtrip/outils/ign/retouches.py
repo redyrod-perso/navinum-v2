@@ -1,21 +1,27 @@
 """
-Grande scène « Marseille vers 1880 » (#489) : retouches de 1880 appliquées à l'extrait IGN d'aujourd'hui.
+Grandes scènes « … vers 1880 » (#489, #551) : retouches de 1880 appliquées à l'extrait IGN d'aujourd'hui.
 
-    python3 outils/ign/retouches.py            → bilan des retouches (bâtiments retirés et ajoutés, par règle)
+    python3 outils/ign/retouches.py [ville]    → bilan des retouches (bâtiments retirés et ajoutés, par règle)
     python3 outils/ign/retouches.py --plan <dossier>   → en plus, plans avant / après en PNG (Pillow), hors du dépôt
 
-Le fichier versionné outils/ign/1880.json est la SEULE source des écarts à l'IGN : outils/ign/terrain.py et
-outils/blender/marseille.py lisent l'extrait par terrain.charger(), qui applique ces retouches (jamais de retouche à la
+Le fichier versionné 1880.json de la ville (villes.py) est la SEULE source des écarts à l'IGN : outils/ign/terrain.py et
+outils/blender/ville.py lisent l'extrait par terrain.charger(), qui applique ces retouches (jamais de retouche à la
 main dans Blender). Python 3 seul, sans réseau ; mêmes entrées → mêmes sorties (tirages à graine fixe par tissu).
 
-Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, origine au quai des Belges) :
+Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, origine de la ville) :
 
 - `sources` : { id : { titre, auteur, date, lien, licence } }, citées par les règles (`sources`) et reprises dans
   LICENCE-GRAPHISMES.md.
 - `retirer` : règles qui ôtent des bâtiments de l'IGN. Un bâtiment est retiré si son centre remplit TOUTES les
   conditions de la règle : `zone` (polygone), `dans_bassin` (centre sur l'eau du bassin), `pres_du_bassin` (à moins de
-  tant de mètres du bord de l'eau), `hauteur_max`, `hauteur_min` (m). `garder` épargne les `natures` IGN listées
-  (églises…) et les bâtiments qui contiennent l'un des `points`.
+  tant de mètres du bord de l'eau), `hauteur_max`, `hauteur_min` (m), `annee_min` (#552 : construit cette année-là ou
+  après, d'après l'IGN ; un bâtiment sans année connue ne remplit pas la condition). `garder` épargne les `natures` IGN
+  listées (églises…) et les bâtiments qui contiennent l'un des `points`.
+- `remplacer` (#552) : mêmes conditions que `retirer`, pour un tissu de rues resté en place : la parcelle est gardée, et
+  le bâtiment d'aujourd'hui rend la hauteur de ses voisins d'alors (médiane des bâtiments d'avant `annee_min` à moins de
+  `voisins` m), s'il est plus haut qu'eux.
+- `rives` (#552) : [{ id, raison, sources, provisoire?, trace }] : le bord du bassin est remplacé, entre les deux points
+  du bord les plus proches des extrémités de `trace` ([[x, z], …]), par cette ligne (une rive avancée depuis 1880).
 - `pontons` : { retirer : true, raison } ôte les pontons de la BD TOPO (`quais` de l'extrait).
 - `relief` (#512) : [{ id, raison, sources, zone, sol_min }] : les points de la grille du relief dans `zone`
   (polygone) et hors du bassin sont relevés à `sol_min` m au moins (creux d'aujourd'hui pris pour de l'eau, alors que
@@ -29,23 +35,46 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   bâtiment gardé, une autre parcelle ou l'eau est abandonnée.
 - `ajouter` : bâtiments dessinés un à un ({ id, emprise, hauteur, toit?, sources }).
 - `rues` : noms de 1880 des rues d'aujourd'hui (tracés de outils/ign/voies.json, BD TOPO) : { raison, sources,
-  provisoire, noms : [{ nom, aujourdhui (nom BAN, ou liste), zone?, provisoire?, raison? }] }. Seules les rues listées
+  provisoire, noms : [{ nom, aujourdhui (nom BAN, ou liste), zone?, provisoire?, raison?, sources? }], absentes? }.
+  `sources` d'un nom (#556) : là où il se lit ; absent, c'est le nom d'aujourd'hui, non vérifié. `absentes` :
+  [{ aujourdhui, raison, sources? }], voies laissées sans nom, pour mémoire. Seules les rues listées
   ont un nom en 1880 (une rue percée après 1880 n'en a pas) ; `zone` ne prend que les morceaux dont le milieu y est
   (la Canebière de 1880 s'arrête au cours Belsunce). Un morceau de rue qui passe sous une maison ajoutée (tissu,
   `ajouter`) disparaît. Résultat : `rues` de l'extrait retouché, [{ nom, aujourdhui, provisoire, lignes }], pour la
   mini-carte et les plaques de rue (#492).
 - `monuments` (#490) : monuments faits à la main, dessinés par `outils/blender/monuments/<script>.py` (appelé par
-  marseille.py) : { id, nom, script, raison, sources, provisoire?, retirer, pieces, murs? }
+  ville.py) : { id, nom, script, raison, sources, provisoire?, retirer, pieces, murs? }
   (ou `lointain` à la place de `retirer` et `pieces`, voir plus bas). `retirer` : { zone,
   garder? } comme une règle `retirer` (bâtiments IGN de l'emprise du monument, toutes natures, sauf `garder`) ;
   `pieces` : [{ id, emprise, hauteur }] (tours, corps de bâtiment) ; `murs` : [{ id, ligne, epaisseur, hauteur }]
   (remparts : une ligne brisée, changée en un rectangle par segment). Pièces et murs deviennent des bâtiments de
   l'extrait (`monument` : id du monument, `piece` : id de la pièce) : obstacles des terrains, rues coupées dessous,
-  parcelles des tissus écartées ; marseille.py ne les dessine pas en bâtiment ordinaire, le script du monument s'en
+  parcelles des tissus écartées ; ville.py ne les dessine pas en bâtiment ordinaire, le script du monument s'en
   charge. Résultat : `monuments` de l'extrait retouché ({ id, nom, script, pieces, murs, lointain }).
   Monument lointain (hors de la zone, ex. Notre-Dame-de-la-Garde) : ni `retirer` ni `pieces`, mais `lointain` :
-  { x, z, sol } (position et altitude du sol) ; marseille.py le dessine dans son propre modèle
-  (ressources/modeles/marseille-lointain.glb), que le jeu montre au-delà de la distance d'affichage.
+  { x, z, sol } (position et altitude du sol) ; ville.py le dessine dans son propre modèle
+  (ressources/modeles/<ville>-lointain.glb), que le jeu montre au-delà de la distance d'affichage.
+  Facultatifs (#553) : `retirer` absent quand l'IGN n'a pas de bâtiment à cet endroit ; `reparti: true` pour un monument
+  étendu, dont la géométrie est rangée case par case et non dans celle de son centre (il s'affiche et se décharge par
+  morceaux) ; `pont` : id du pont de `ponts` que le script dessine à la place du dessin simple (le pont nomme le monument
+  en retour, `monument`) ; `repere` : { centre, axe } d'un monument dessiné de biais dans son propre repère, ou ce que son
+  script y lit ; `silhouette: true` (#554) pour un monument de la ville qu'on voit de loin (flèche, clocher) : sa version
+  allégée va aussi dans ressources/modeles/<ville>-lointain.glb, et le jeu la montre quand le vrai est dans la brume.
+- `cales` (#552) : [{ id, nom, raison, sources, provisoire?, de, a, recul, profil }] : rive en pente (cale pavée, berge),
+  du point du bord de l'eau le plus proche de `de` à celui de `a` ([x, z], par le plus court). Le sol descend du quai à
+  la hauteur la plus basse où l'on marche (terrain.SOL_MIN) sur `recul` m (terrain.poser_cales()), puis ville.py le
+  prolonge dans l'eau : `profil` : [{ large, altitude, couleur, pave? }], bandes de plus en plus au large, la dernière
+  sous l'eau. Une rive sans cale garde son mur de quai vertical.
+- `rails` (#552) : [{ id, nom, raison, sources, provisoire?, trace, ecartement, voies?, entraxe?, ligne? }] : rails posés au ras du
+  sol le long de `trace` ([[x, z], …]). `sols` : [{ id, raison, sources, zone, couleur }] : sol sans pavés (terre battue,
+  prés). `arbres` : [{ id, raison, sources, de, a, pas, rangs, entre, quinconce? }] : `rangs` rangs parallèles à [de, a],
+  décalés d'un demi-pas un rang sur deux si `quinconce`.
+- `ponts` (#551) : [{ id, nom, raison, sources, de, a, largeur, profil, arches }] : tablier droit de `de` à `a`
+  ([x, z]), large de `largeur` m, à l'altitude `profil` ([[m depuis `de`, altitude], …]) sur `arches` arches. On y
+  marche : terrain.poser_ponts() relève le relief dessous, terrain.obstacles_ponts() pose les parapets, ville.py le
+  dessine, sauf si `monument` nomme le monument fait à la main qui s'en charge (#553). `decor: true` (#552) : pont de
+  fer hors du contour, dessiné seulement (poutres en croix de Saint-André de
+  `poutre` m de haut, `travees` travées) ; on n'y marche pas, seules arrêtent ses culées dans le contour.
 """
 import json
 import math
@@ -163,6 +192,60 @@ def bassin_de(donnees):
     return max(donnees['bassin'], key=len) if donnees.get('bassin') else None
 
 
+def plus_proche(p, poly):
+    """(rang de l'arête, point) du bord de poly le plus proche de p."""
+    res = None
+    for k, a in enumerate(poly):
+        b = poly[(k + 1) % len(poly)]
+        dx, dz = b[0] - a[0], b[1] - a[1]
+        l2 = dx * dx + dz * dz
+        t = 0.0 if l2 == 0 else max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / l2))
+        q = (a[0] + dx * t, a[1] + dz * t)
+        d = math.hypot(p[0] - q[0], p[1] - q[1])
+        if res is None or d < res[0]:
+            res = (d, k, q)
+    return res[1], res[2]
+
+
+def longueur(ligne):
+    return sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(ligne, ligne[1:]))
+
+
+def section(poly, de, a):
+    """(section, reste) : ligne du bord de poly entre les points du bord les plus proches de `de` et de `a`, par le plus
+    court, de `de` vers `a` ; et l'autre partie du bord, de `a` vers `de`."""
+    (i, p), (j, q) = plus_proche(de, poly), plus_proche(a, poly)
+    n = len(poly)
+
+    def avancer(m, d, k, f):
+        """De d (sur l'arête m) à f (sur l'arête k), dans le sens de poly."""
+        pts = [d]
+        if m != k or math.hypot(d[0] - poly[m][0], d[1] - poly[m][1]) > math.hypot(f[0] - poly[m][0], f[1] - poly[m][1]):
+            r = (m + 1) % n
+            while True:
+                pts.append(tuple(poly[r]))
+                if r == k:
+                    break
+                r = (r + 1) % n
+        return pts + [f]
+
+    direct, retour = avancer(i, p, j, q), avancer(j, q, i, p)
+    if longueur(direct) <= longueur(retour):
+        return direct, retour
+    return retour[::-1], direct[::-1]
+
+
+def rives_1880(bassin, regles):
+    """Bord du bassin redessiné par les règles `rives` (voir l'en-tête)."""
+    for regle in regles:
+        trace = [tuple(p) for p in regle['trace']]
+        _, reste = section(bassin, trace[0], trace[-1])
+        poly = trace[1:-1] + reste
+        bassin = [[round(x, 2), round(z, 2)] for k, (x, z) in enumerate(poly)
+                  if math.hypot(x - poly[k - 1][0], z - poly[k - 1][1]) > 0.05]
+    return bassin
+
+
 def a_retirer(b, regle, bassin):
     """Vrai si le bâtiment b de l'IGN tombe sous la règle `retirer`."""
     e = b['emprise']
@@ -179,6 +262,8 @@ def a_retirer(b, regle, bassin):
     if 'hauteur_max' in regle and (b.get('hauteur') or 0) > regle['hauteur_max']:
         return False
     if 'hauteur_min' in regle and (b.get('hauteur') or 0) < regle['hauteur_min']:
+        return False
+    if 'annee_min' in regle and (b.get('annee') or 0) < regle['annee_min']:
         return False
     if regle.get('dans_bassin') and not (bassin and dans(*c, bassin)):
         return False
@@ -354,11 +439,37 @@ def relief_1880(relief, regles, bassin):
     return dict(relief, altitudes=altitudes), bilan
 
 
+def remplacer(batiments, regle, bassin):
+    """(bâtiments, nombre) : les bâtiments récents de la règle `remplacer` ramenés à la hauteur de leurs voisins d'alors."""
+    anciens = {}
+    portee = regle['voisins']
+    for b in batiments:
+        if b.get('annee') and b['annee'] < regle['annee_min'] and b.get('hauteur') and len(b['emprise']) >= 3:
+            x, z = centre(b['emprise'])
+            anciens.setdefault((int(x // portee), int(z // portee)), []).append((x, z, b['hauteur']))
+    res, n = [], 0
+    for b in batiments:
+        if a_retirer(b, regle, bassin):
+            x, z = centre(b['emprise'])
+            i, j = int(x // portee), int(z // portee)
+            autour = sorted(h for di in (-1, 0, 1) for dj in (-1, 0, 1) for u, w, h in anciens.get((i + di, j + dj), [])
+                            if math.hypot(u - x, w - z) <= portee)
+            if autour and (b.get('hauteur') or 0) > autour[len(autour) // 2]:
+                b = dict(b, hauteur=autour[len(autour) // 2], remplace=regle['id'])
+                n += 1
+        res.append(b)
+    return res, n
+
+
 def appliquer(donnees, retouches):
     """Extrait retouché (nouvel objet, l'extrait n'est pas modifié) et bilan { règle : nombre }."""
     bassin = bassin_de(donnees)
     bilan = {}
     gardes = []
+    if retouches.get('rives'):
+        ancien, bassin = bassin, rives_1880(bassin, retouches['rives'])
+        donnees = dict(donnees, bassin=[bassin if b is ancien else b for b in donnees['bassin']])
+        bilan['rives'] = len(retouches['rives'])
     regles = retouches.get('retirer', []) + [dict(m['retirer'], id=m['id']) for m in retouches.get('monuments', [])
                                              if 'retirer' in m]
     for b in donnees['batiments']:
@@ -367,6 +478,8 @@ def appliquer(donnees, retouches):
             bilan[regle['id']] = bilan.get(regle['id'], 0) - 1
         else:
             gardes.append(b)
+    for regle in retouches.get('remplacer', []):
+        gardes, bilan[regle['id']] = remplacer(gardes, regle, bassin)
     occupe = Grille()
     for b in gardes:
         if len(b['emprise']) >= 3:
@@ -411,11 +524,15 @@ def appliquer(donnees, retouches):
     if retouches.get('relief'):
         res['relief'], bilan_relief = relief_1880(donnees['relief'], retouches['relief'], bassin)
         bilan.update(bilan_relief)
-    res['monuments'] = [{k: m[k] for k in ('id', 'nom', 'script', 'pieces', 'murs', 'lointain') if k in m}
+    res['monuments'] = [{k: m[k] for k in ('id', 'nom', 'script', 'pieces', 'murs', 'lointain', 'pont', 'repere', 'reparti', 'silhouette') if k in m}
                         for m in retouches.get('monuments', [])]
     if 'voies' in donnees:
         res['rues'] = rues_1880(donnees['voies'], retouches.get('rues'), ajoutes)
         bilan['rues'] = len(res['rues'])
+    for cle in ('ponts', 'cales', 'rails', 'sols', 'arbres'):
+        if retouches.get(cle):
+            res[cle] = retouches[cle]
+            bilan[cle] = len(retouches[cle])
     if retouches.get('pontons', {}).get('retirer'):
         bilan['pontons'] = -len(donnees.get('quais', []))
         res['quais'] = []
@@ -455,18 +572,25 @@ def plan(donnees, chemin, fenetre, echelle=1.5):
 if __name__ == '__main__':
     sys.path.insert(0, ICI)
     import terrain  # noqa: E402
+    import villes  # noqa: E402
+    ville = villes.courante()
     brut, _ = terrain.charger(retouches=False)
-    retouche, bilan = appliquer(brut, charger())
+    retouche, bilan = appliquer(brut, charger(villes.chemin(ville, '1880.json')))
     for regle, n in bilan.items():
         print(f'{regle} : {"+" if n > 0 else ""}{n}')
     print(f"{len(brut['batiments'])} bâtiments IGN → {len(retouche['batiments'])} après retouches")
     if '--plan' in sys.argv:
         dossier = sys.argv[sys.argv.index('--plan') + 1]
         os.makedirs(dossier, exist_ok=True)
+        rl = brut['relief']
+        ensemble = (rl['x0'], rl['z0'], rl['x0'] + (rl['nx'] - 1) * rl['pas'], rl['z0'] + (rl['nz'] - 1) * rl['pas'])
         for nom, d in [('avant', brut), ('apres', retouche)]:
-            plan(d, os.path.join(dossier, f'1880-rive-nord-{nom}.png'), (-1000, -420, 0, 80))
-            plan(d, os.path.join(dossier, f'1880-fond-du-port-{nom}.png'), (-450, -250, 150, 200))
-            plan(d, os.path.join(dossier, f'1880-bourse-{nom}.png'), (-100, -500, 350, -50), 2)
-            plan(d, os.path.join(dossier, f'1880-j4-{nom}.png'), (-1300, -450, -800, 0))
-            plan(d, os.path.join(dossier, f'1880-ensemble-{nom}.png'), (-1300, -650, 480, 650), 1)
+            if ville['nom'] == villes.PAR_DEFAUT:
+                plan(d, os.path.join(dossier, f'1880-rive-nord-{nom}.png'), (-1000, -420, 0, 80))
+                plan(d, os.path.join(dossier, f'1880-fond-du-port-{nom}.png'), (-450, -250, 150, 200))
+                plan(d, os.path.join(dossier, f'1880-bourse-{nom}.png'), (-100, -500, 350, -50), 2)
+                plan(d, os.path.join(dossier, f'1880-j4-{nom}.png'), (-1300, -450, -800, 0))
+                plan(d, os.path.join(dossier, f'1880-ensemble-{nom}.png'), (-1300, -650, 480, 650), 1)
+            else:
+                plan(d, os.path.join(dossier, f"{ville['nom']}-{nom}.png"), ensemble, 1)
         print(f'plans → {dossier}')

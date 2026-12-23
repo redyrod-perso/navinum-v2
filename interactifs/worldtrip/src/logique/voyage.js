@@ -4,9 +4,10 @@
  * objets posés sur les emplacements nommés de la scène. Chaque élément devient un point d'intérêt (repère, « Autour de
  * moi », action) et un obstacle (le personnage ne le traverse pas ; un objet ramassé n'en est plus un). Une destination
  * suivie d'une autre a en plus son point de sortie (« Prendre le bateau »), qui n'est pas un obstacle. Une scène avec
- * un ferry-boat (#492, src/logique/ferry.js) a en plus ses deux passeurs (points « ferry », obstacles comme un PNJ).
+ * un ferry-boat (#492, src/logique/ferry.js) ou une ligne (#555, ligne.js) a en plus un passeur par quai ou par arrêt
+ * (points « ferry », obstacles comme un PNJ).
  */
-import { lireFerry, pointsDuFerry } from './ferry.js';
+import { lireVehicule, pointsDuFerry } from './ferry.js';
 import { lireMissions } from './missions.js';
 
 /** Silhouette d'un PNJ au sol (m) et hauteur de son repère. */
@@ -183,9 +184,10 @@ function lireObjet(o, scene) {
  * `missions` : src/logique/missions.js. `catalogue`
  * : les scènes par identifiant (src/scenes/index.js). Une destination dont la scène est inconnue, un élément invalide
  * ou en trop sont ignorés et signalés ; sans aucune destination valable, la scène `parDefaut`, vide. Chaque destination
- * suivie d'une autre reçoit le point de sortie de sa scène (`plan.sortie`), et chacune les passeurs de son ferry-boat.
+ * suivie d'une autre reçoit le point de sortie de sa scène (`plan.sortie`), et chacune les passeurs de son ferry-boat ou les
+ * cochers de sa ligne (`niveau` : niveau de difficulté, qui peut desservir moins d'arrêts, #555).
  */
-export function lireVoyage(config, catalogue, { parDefaut, signaler = () => {} } = {}) {
+export function lireVoyage(config, catalogue, { parDefaut, signaler = () => {}, niveau = null } = {}) {
     const voyage = [];
     const ids = new Set(); // identifiants des missions, uniques dans le voyage
     liste(objet(config).destinations).forEach((d0, i) => {
@@ -221,7 +223,7 @@ export function lireVoyage(config, catalogue, { parDefaut, signaler = () => {} }
         const scene = catalogue[parDefaut];
         voyage.push({ rang: 0, index: 0, scene, titre: scene.titre, accueil: '', points: [], missions: [] });
     }
-    for (const d of voyage) d.points.push(...pointsDuFerry(lireFerry(d.scene)));
+    for (const d of voyage) d.points.push(...pointsDuFerry(lireVehicule(d.scene, { niveau })));
     for (const d of voyage.slice(0, -1)) {
         const { sortie } = d.scene;
         if (sortie) {

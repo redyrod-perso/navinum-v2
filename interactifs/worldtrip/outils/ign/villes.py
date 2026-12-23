@@ -1,0 +1,90 @@
+"""
+Villes des grandes scènes de WorldTrip (#487, #551) : seule description de ce qui change d'une ville à l'autre pour la
+chaîne de construction (extraire.py, terrain.py, retouches.py, carte.py, outils/blender/ville.py). Les scripts eux-mêmes ne
+connaissent aucune ville ; le jeu non plus (il ne lit que src/scenes/<ville>/plan.json et ses ressources).
+
+    python3 outils/ign/extraire.py bordeaux [--voies]
+    python3 outils/ign/terrain.py bordeaux
+    python3 outils/ign/carte.py bordeaux
+    blender -b -P outils/blender/bordeaux.py [-- --detaille | --allege]
+
+Sans nom de ville : Marseille, la première. Pour ajouter une ville : une entrée ici, un dossier outils/ign/<ville>/
+(quartiers.json et 1880.json écrits à la main, le reste par les scripts), un lanceur outils/blender/<ville>.py et un plan
+src/scenes/<ville>/plan.json.
+
+Clés d'une ville :
+- `dossier` : dossier des fichiers versionnés ; `extrait` : nom de l'extrait IGN dans ce dossier ;
+- `zone` (sud, ouest, nord, est) et `origine` (latitude, longitude) : extraction (extraire.py) ;
+- `eau` : nature des surfaces d'eau de la BD TOPO qui forment le bassin (texte contenu dans `nature`) ;
+- `niveau_eau` : altitude NGF (m) du plan d'eau, retranchée de toutes les altitudes : l'eau du jeu est à 0 m ;
+- `berges` : vrai si le quai domine l'eau de plusieurs mètres (fleuve) : le relief du haut du quai est prolongé d'une
+  case sur l'eau (terrain.prolonger_berges()), sinon la grille de 10 m ferait descendre le quai en pente vers l'eau ;
+- `facades` : couleurs des façades ;
+- `couleur_eau` : couleur (linéaire) de l'eau des modèles (#552), absente : celle de la mer ;
+- `bateaux` : `pas` (m entre deux places de barque le long des quais), `voiliers` (nombre de grands voiliers), `cap`
+  ([min, max], ou absent : le long de la rive la plus proche), `ecart` (m entre deux voiliers), `zone` (polygone où ils
+  mouillent ; absent : toute l'eau) ;
+- `carte` : { echelle } : pixels par mètre du plan de la mini-carte (carte.py, #556) ; absent : ECHELLE de carte.py ;
+- `halles` : vrai si carte.py ajoute les halles de halles.py, dessinées par le lanceur de la ville.
+"""
+import os
+import sys
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+PAR_DEFAUT = 'marseille'
+
+VILLES = {
+    'marseille': {
+        'dossier': ICI,
+        'extrait': 'vieux-port.json',
+        # Du fort Saint-Jean (ouest) au bas de la Canebière (est), du fort Saint-Nicolas (sud) au Panier (nord)
+        'zone': (43.2905, 5.3590, 43.3005, 5.3800),
+        'origine': (43.2951, 5.3743),  # quai des Belges, fond du Vieux-Port
+        'eau': 'portuaire',
+        'facades': ['#f3e6cc', '#ecd3a6', '#e2bb92', '#f4ede0', '#ebcdb8', '#dfc8a4', '#f0dcc0', '#e8c49c'],
+        'bateaux': {'pas': 2.6, 'voiliers': 9, 'cap': [1.3, 1.8]},
+        'halles': True,
+    },
+    'bordeaux': {
+        'dossier': os.path.join(ICI, 'bordeaux'),
+        'extrait': 'extrait.json',
+        # Des Capucins (sud) aux Chartrons (nord), de la cathédrale Saint-André (ouest) à La Bastide (est)
+        'zone': (44.8290, -0.5794, 44.8535, -0.5525),
+        'origine': (44.8414, -0.5692),  # quai, devant la place de la Bourse
+        'eau': 'Ecoulement naturel',
+        'niveau_eau': 2.2,  # la Garonne du RGE ALTI, plane ; les quais sont à 5 ou 6 m NGF
+        'berges': True,
+        'couleur_eau': (0.17, 0.155, 0.10),  # la Garonne est limoneuse
+        # Pierre blonde de Saint-Macaire et de Frontenac : crème à ocre clair, quelques façades patinées
+        'facades': ['#efe2c4', '#e8d6b0', '#dcc79e', '#f2e8d2', '#e4d2b4', '#d3c09c', '#ebdcbe', '#dbc8a6'],
+        'bateaux': {'pas': 14.0, 'voiliers': 16, 'ecart': 60.0,
+                    # En aval du pont de pierre seulement : en amont, le port fluvial (#549, 12.3)
+                    'zone': [[190, -1290], [700, -1290], [560, -1130], [420, -950], [310, -780], [270, -620], [265, -430], [290, -270],
+                             [400, -80], [540, 100], [560, 180], [230, 180], [150, -30], [60, -250], [10, -450], [0, -600],
+                             [20, -800], [90, -1000]]},
+        # 2,1 × 2,6 km : 2 px/m feraient 21 Mpx à garder en mémoire sur un téléphone
+        'carte': {'echelle': 1.25},
+    },
+}
+
+_choix = [None]
+
+
+def choisir(nom):
+    """Choisit la ville du lancement (lanceurs de Blender) et la rend."""
+    if nom not in VILLES:
+        raise SystemExit(f'ville inconnue : {nom} (connues : {", ".join(sorted(VILLES))})')
+    _choix[0] = nom
+    return courante()
+
+
+def courante():
+    """La ville choisie, sinon celle de la ligne de commande (premier argument sans « -- »), sinon PAR_DEFAUT."""
+    if _choix[0] is None:
+        mots = [a for a in sys.argv[1:] if a in VILLES]
+        _choix[0] = mots[0] if mots else PAR_DEFAUT
+    return dict(VILLES[_choix[0]], nom=_choix[0])
+
+
+def chemin(ville, fichier):
+    return os.path.join(ville['dossier'], fichier)

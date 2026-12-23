@@ -1574,6 +1574,44 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   l'altitude du relief pour la caméra (`obstaclesPourCamera()`), qui ne les traverse plus ; étals des halles écrits avec
   un haut absolu dans le terrain Q1 (`outils/ign/terrain.py`, à publier au déploiement). Manifeste 0.41.2. **Socle :
   rien.**
+- **Lot 8, partie 1/8 (#551) : Bordeaux vers 1880, chaîne IGN** : la chaîne de Marseille devient commune aux villes
+  (`outils/ign/villes.py`, `outils/blender/ville.py`, un lanceur par ville) ; cinq quartiers, quais hauts sur la Garonne,
+  pont de pierre praticable, ressources hors Git du même ordre de poids que Marseille. Scène **en préparation**
+  (`enPreparation` du plan) : ouverte par `?scene=bordeaux`, absente du schéma, donc de l'admin. Rien dans le moteur du
+  jeu, le socle ni la librairie. Détail et mesures : `interactifs/worldtrip/README.md`, « Lot 8 ».
+- **Lot 8, partie 2/8 (#552) : Bordeaux, reconstitution de 1880** : quai vertical de 906 m entre deux cales, berges en
+  pente, rive des Queyries d'alors, navires à quai, grues et marchandises, rails du tramway, passerelle de 1860, fontaine
+  des Trois Grâces ; bâtiments postérieurs ôtés ou ramenés à la hauteur de leurs voisins. Chaque écart à l'IGN porte sa
+  source, ou `provisoire`, dans `outils/ign/bordeaux/1880.json`. Dans le jeu, une seule option : `couleurs.eauPropre` du plan
+  (la scène garde la couleur de son eau malgré le thème). **Socle : rien.**
+- **Lot 8, partie 3/8 (#553) : monuments de Bordeaux faits à la main (1)** : place de la Bourse, Grand-Théâtre, colonnes
+  rostrales, porte Cailhau (on passe dessous) et pont de pierre avec ses pavillons d'octroi. Section `monuments` de
+  `outils/ign/bordeaux/1880.json`, un script par monument dans `outils/blender/monuments/`, architecture classique partagée
+  dans `ordonnance.py`. Rien dans le moteur du jeu. Manifeste 0.44.0. **Socle : rien.**
+- **Lot 8, partie 4/8 (#554) : monuments de Bordeaux faits à la main (2)** : porte de la Grosse Cloche (on passe dessous),
+  flèche Saint-Michel (114 m), gare d'Orléans, tour Pey-Berland et cathédrale Saint-André ; architecture gothique partagée
+  dans `outils/blender/monuments/gothique.py`. **Silhouettes** : un monument marqué `silhouette` dans `1880.json` a sa
+  version allégée dans le modèle lointain de la ville (`bordeaux-lointain.glb`) ; le jeu la montre quand le vrai se
+  perd dans la brume, aussi voilée que lui et derrière les maisons (`silhouette()` de `src/logique/lointain.js`), et
+  l'éteint dès qu'on le revoit. Manifeste 0.47.0. **Socle : rien.**
+- **Lot 8, partie 5/8 (#555) : tramway à chevaux, une ligne à plusieurs arrêts** : la traversée du ferry-boat devient le
+  véhicule de la scène, `ferry` (deux quais) ou `vehicule` (tracé, arrêts, vitesse, `desserte` par niveau) du plan, relus
+  sous une même forme (`lireVehicule()` de `src/logique/ferry.js`, `src/logique/ligne.js`). Panneau du cocher (arrêt au
+  choix, durée, arrêt fermé et sa mission) ; seul, « Descendre à « … » » au prochain arrêt ; à plusieurs, une voiture pour
+  l'équipe, jusqu'à l'arrêt du lanceur (`ferry.vers` de l'état partagé). Bordeaux : Quinconces, Bourse, pont de pierre,
+  Saint-Michel ; les deux premiers seulement en Découverte (`?niveau=decouverte` en attendant #574). Tests :
+  `tests/ligne.test.js`, `tests/bordeaux.test.js`, partie à deux de `tests/parties`. Ferry de Marseille : inchangé.
+  Manifeste 0.45.0. **Socle : rien.**
+- **Lot 8, partie 6/8 (#556) : carte, plaques, voyage rapide et quartiers à ouvrir de Bordeaux** : `outils/ign/carte.py
+  <ville>` dessine la carte de toute grande scène (échelle par ville, contour, ponts, voies ferrées) ; la ligne d'un
+  `vehicule` et ses arrêts se voient sur la mini-carte et la carte agrandie, selon le niveau. Bordeaux : 13 lieux, les
+  Chartrons après une mission, Saint-Michel, La Bastide et Saint-André après deux ; noms de rues de 1880 avec leur source
+  (`rues` de `outils/ign/bordeaux/1880.json`), à valider. Manifeste 0.46.0. **Socle : rien.**
+- **Lot 8, partie 8/8 (#558) : vie de la ville de Bordeaux** : passants en costume de 1880, fiacres, charrettes, gabares et
+  voiliers en circuit, navires à quai qui tanguent, et le tramway qui circule avec ses voyageurs quand aucun joueur n'est à
+  bord (il attend celui qui est à l'arrêt). Section `vie` du plan (`ecart`, `circuits`, `amarres`), `voyageurs` et `pause` de
+  `vehicule` ; `src/logique/vie.js` et `ronde.js`, `src/scene/circulation.js` et `figurants.js`. Seuls les plus proches de la
+  caméra se voient, dans la limite du cran de qualité. Marseille inchangée. Manifeste 0.48.0. **Socle : rien.**
 
 ### Poids et premier écran sur téléphone (#450)
 

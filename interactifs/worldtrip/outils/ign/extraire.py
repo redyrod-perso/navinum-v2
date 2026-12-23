@@ -1,16 +1,22 @@
 """
-Grande scène « Marseille vers 1880 » (#487) : extrait les données ouvertes de l'IGN (Licence Ouverte Etalab 2.0) autour du
-Vieux-Port et les ramène aux coordonnées du jeu (mètres, x vers l'est, z vers le sud, origine au quai des Belges).
+Grandes scènes « … vers 1880 » (#487, #551) : extrait les données ouvertes de l'IGN (Licence Ouverte Etalab 2.0) autour
+d'une ville de villes.py et les ramène aux coordonnées du jeu (mètres, x vers l'est, z vers le sud, origine de la ville).
 
-    python3 outils/ign/extraire.py            → outils/ign/vieux-port.json (lu par outils/ign/terrain.py et outils/blender/marseille.py)
-    python3 outils/ign/extraire.py --voies    → outils/ign/voies.json seul (rues nommées d'aujourd'hui, #489)
+    python3 outils/ign/extraire.py [ville]            → l'extrait de la ville (lu par outils/ign/terrain.py et
+                                                        outils/blender/ville.py), puis voies.json
+    python3 outils/ign/extraire.py [ville] --voies    → voies.json seul (rues nommées d'aujourd'hui, #489)
 
 Sources (Géoplateforme, data.geopf.fr) :
-- BD TOPO (WFS) : bâtiments (emprise, hauteur, altitude du sol, nature), bassin portuaire, quais ;
-- RGE ALTI (service d'altimétrie) : grille d'altitudes au pas de PAS_RELIEF mètres (la mer est à 0) ;
+- BD TOPO (WFS) : bâtiments (emprise, hauteur, altitude du sol, nature ; `annee` de construction des fichiers fonciers
+  quand elle est connue, ville à `contour`), surfaces d'eau, quais ;
+- RGE ALTI (service d'altimétrie) : grille d'altitudes au pas de PAS_RELIEF mètres (la mer est à 0 ; `niveau_eau` de
+  la ville, celui de son fleuve, est retranché) ;
 - BD ORTHO (WMS) : couleur moyenne de chaque toit, prise sur la photo aérienne ;
 - BD TOPO (WFS, voie_nommee) : tracé des rues nommées d'aujourd'hui (voies.json), auxquelles outils/ign/1880.json
   donne leur nom de 1880.
+
+Ville à `contour` (quartiers.json) : seuls les bâtiments du contour et de MARGE_CONTOUR m autour sont gardés, et l'eau est
+ramenée à un seul polygone, coupé à MARGE_EAU m de la zone (un fleuve vient en plusieurs tronçons très longs).
 
 Projection : équirectangulaire locale autour de l'origine (écart < 1 cm/100 m à cette échelle, sans GDAL).
 """
@@ -26,16 +32,19 @@ import urllib.request
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from retouches import simplifier  # noqa: E402
+from retouches import NATURE, centre, dans, distance_bord, simplifier  # noqa: E402
+import villes  # noqa: E402
 
-ICI = os.path.dirname(os.path.abspath(__file__))
-SORTIE = os.path.join(ICI, 'vieux-port.json')
-SORTIE_VOIES = os.path.join(ICI, 'voies.json')
-
-# Zone : du fort Saint-Jean (ouest) au bas de la Canebière (est), du fort Saint-Nicolas (sud) au Panier (nord)
-SUD, OUEST, NORD, EST = 43.2905, 5.3590, 43.3005, 5.3800
-LAT0, LON0 = 43.2951, 5.3743  # quai des Belges, fond du Vieux-Port
+VILLE = villes.courante()
+SORTIE = villes.chemin(VILLE, VILLE['extrait'])
+SORTIE_VOIES = villes.chemin(VILLE, 'voies.json')
+SUD, OUEST, NORD, EST = VILLE['zone']
+LAT0, LON0 = VILLE['origine']
 PAS_RELIEF = 10  # m
+MARGE_CONTOUR = 60  # m
+MARGE_RELIEF = 40   # m
+MARGE_EAU = 450     # m : au-delà du plan d'eau de chaque quartier (ville.mers())
+PAGE = 5000         # objets par réponse du WFS (son maximum)
 R = 6378137.0
 KX = math.radians(1) * R * math.cos(math.radians(LAT0))
 KZ = math.radians(1) * R
@@ -43,7 +52,7 @@ KZ = math.radians(1) * R
 WFS = 'https://data.geopf.fr/wfs/ows'
 ALTI = 'https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json'
 WMS = 'https://data.geopf.fr/wms-r'
-AGENT = {'User-Agent': 'worldtrip/0.12'}
+AGENT = {'User-Agent': 'python-urllib'}
 
 
 def jeu(lon, lat):
@@ -59,16 +68,80 @@ def obtenir(url, essais=3):
             if i == essais - 1:
                 raise
             print('  nouvel essai :', e, file=sys.stderr)
-            time.sleep(2)
+            time.sleep(10 if getattr(e, 'code', 0) == 429 else 2)  # 429 : trop de requêtes, on laisse passer l'orage
 
 
 def wfs(couche):
-    q = urllib.parse.urlencode({
-        'SERVICE': 'WFS', 'VERSION': '2.0.0', 'REQUEST': 'GetFeature', 'TYPENAMES': f'BDTOPO_V3:{couche}',
-        'BBOX': f'{SUD},{OUEST},{NORD},{EST},urn:ogc:def:crs:EPSG::4326', 'OUTPUTFORMAT': 'application/json',
-        'COUNT': 20000,
-    })
-    return json.loads(obtenir(f'{WFS}?{q}'))['features']
+    """Tous les objets de la couche dans la zone, page par page."""
+    objets = []
+    while True:
+        q = urllib.parse.urlencode({
+            'SERVICE': 'WFS', 'VERSION': '2.0.0', 'REQUEST': 'GetFeature', 'TYPENAMES': f'BDTOPO_V3:{couche}',
+            'BBOX': f'{SUD},{OUEST},{NORD},{EST},urn:ogc:def:crs:EPSG::4326', 'OUTPUTFORMAT': 'application/json',
+            'COUNT': PAGE, 'STARTINDEX': len(objets), 'SORTBY': 'cleabs',
+        })
+        page = json.loads(obtenir(f'{WFS}?{q}'))['features']
+        objets += page
+        if len(page) < PAGE:
+            return objets
+
+
+def joindre(polygones):
+    """Un seul anneau des polygones qui se suivent (tronçons d'un fleuve) : leurs côtés communs, parcourus en sens
+    inverse par l'un et l'autre, disparaissent ; le plus long des anneaux restants."""
+    suite = {}
+    for p in polygones:
+        if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(p, p[1:] + p[:1])) < 0:
+            p = p[::-1]
+        for a, b in zip(p, p[1:] + p[:1]):
+            if a in suite.get(b, []):
+                suite[b].remove(a)
+            else:
+                suite.setdefault(a, []).append(b)
+    anneaux_ = []
+    while any(suite.values()):
+        depart = next(a for a, v in suite.items() if v)
+        anneau, a = [], depart
+        while suite.get(a):
+            anneau.append(a)
+            a = suite[a].pop()
+            if a == depart:
+                break
+        anneaux_.append(anneau)
+    return max(anneaux_, key=len)
+
+
+def couper(poly, x0, z0, x1, z1):
+    """Polygone réduit à la boîte (Sutherland-Hodgman)."""
+    for axe, borne, sens in ((0, x0, 1), (0, x1, -1), (1, z0, 1), (1, z1, -1)):
+        res = []
+        for a, b in zip(poly, poly[1:] + poly[:1]):
+            da, db = sens * (a[axe] - borne), sens * (b[axe] - borne)
+            if da >= 0:
+                res.append(a)
+            if (da >= 0) != (db >= 0):
+                k = da / (da - db)
+                res.append((round(a[0] + (b[0] - a[0]) * k, 2), round(a[1] + (b[1] - a[1]) * k, 2)))
+        poly = res
+    return poly
+
+
+def plan_d_eau(surfaces):
+    """Bassin de la ville : les surfaces telles quelles, ou (ville à contour) un seul polygone coupé près de la zone."""
+    if not contour():
+        return surfaces
+    x0, z0 = jeu(OUEST, NORD)
+    x1, z1 = jeu(EST, SUD)
+    un = joindre([[tuple(p) for p in s[:-1]] for s in surfaces if len(s) > 20])
+    un = couper(un, x0 - MARGE_EAU, z0 - MARGE_EAU, x1 + MARGE_EAU, z1 + MARGE_EAU)
+    k = len(un) // 2
+    return [simplifier(un[:k + 1], 0.2)[:-1] + simplifier(un[k:] + un[:1], 0.2)[:-1]]
+
+
+def contour():
+    """Contour de la ville (quartiers.json), ou None."""
+    with open(villes.chemin(VILLE, 'quartiers.json')) as f:
+        return json.load(f).get('contour')
 
 
 def anneaux(geometrie):
@@ -78,7 +151,9 @@ def anneaux(geometrie):
     return [p[0] for p in geometrie['coordinates']]
 
 
-def relief():
+def relief(eau):
+    """Grille d'altitudes de la zone. Ville à contour : seuls les points à terre, dans le contour ou à MARGE_RELIEF m,
+    sont demandés à l'IGN ; les autres (l'eau, le reste de la ville, jamais montrés) sont à 0."""
     print('Relief (RGE ALTI)…')
     x0, z0 = jeu(OUEST, NORD)
     x1, z1 = jeu(EST, SUD)
@@ -89,16 +164,25 @@ def relief():
         for i in range(nx):
             x, z = x0 + i * PAS_RELIEF, z0 + j * PAS_RELIEF
             points.append((LON0 + x / KX, LAT0 - z / KZ))
+    bord = contour()
+    voulus = range(len(points))
+    if bord:
+        voulus = [k for k in voulus for q in [(x0 + k % nx * PAS_RELIEF, z0 + k // nx * PAS_RELIEF)]
+                  if (dans(*q, bord) or distance_bord(q, bord) < MARGE_RELIEF) and not any(dans(*q, e) for e in eau)]
     alt = []
-    for k in range(0, len(points), 200):
-        lot = points[k:k + 200]
+    for n in range(0, len(voulus), 200):
+        lot = [points[k] for k in voulus[n:n + 200]]
         q = urllib.parse.urlencode({
             'lon': '|'.join(f'{p[0]:.6f}' for p in lot), 'lat': '|'.join(f'{p[1]:.6f}' for p in lot),
             'resource': 'ign_rge_alti_wld', 'zonly': 'true',
         })
-        alt += [max(-5.0, round(a, 1)) for a in json.loads(obtenir(f'{ALTI}?{q}'))['elevations']]
-        print(f'  {len(alt)}/{len(points)}', end='\r')
+        alt += [max(-5.0, round(a - VILLE.get('niveau_eau', 0), 1)) for a in json.loads(obtenir(f'{ALTI}?{q}'))['elevations']]
+        print(f'  {len(alt)}/{len(voulus)}', end='\r')
+        time.sleep(0.2)  # le service accepte 5 requêtes par seconde
     print()
+    if bord:
+        connus = dict(zip(voulus, alt))
+        alt = [connus.get(k, 0) for k in range(len(points))]
     return {'x0': x0, 'z0': z0, 'pas': PAS_RELIEF, 'nx': nx, 'nz': nz, 'altitudes': alt}
 
 
@@ -138,6 +222,7 @@ def voies():
     """Rues nommées d'aujourd'hui : { nom (BAN), lignes : [[[x, z], …], …] }, triées par nom."""
     print('Rues nommées (BD TOPO)…')
     par_nom = {}
+    bord = contour()
     for f in wfs('voie_nommee'):
         p = f['properties']
         nom = p.get('nom_voie_ban') or p.get('nom_collaboratif')
@@ -146,7 +231,9 @@ def voies():
             continue
         lignes = g['coordinates'] if g['type'] == 'MultiLineString' else [g['coordinates']]
         for ligne in lignes:
-            par_nom.setdefault(nom, set()).add(tuple(simplifier([jeu(lon, lat) for lon, lat, *_ in ligne])))
+            ligne = simplifier([jeu(lon, lat) for lon, lat, *_ in ligne])
+            if not bord or any(dans(*p, bord) for p in ligne):
+                par_nom.setdefault(nom, set()).add(tuple(ligne))
     # Une même rue peut venir deux fois (deux arrondissements) : lignes dédoublonnées
     res = [{'nom': n, 'lignes': [list(map(list, l)) for l in sorted(par_nom[n])]} for n in sorted(par_nom)]
     with open(SORTIE_VOIES, 'w') as f:
@@ -155,28 +242,47 @@ def voies():
     print(f'{len(res)} rues nommées → {SORTIE_VOIES}')
 
 
+def alleger(b):
+    """Bâtiment d'une ville à contour, au plus court (l'extrait est versionné) : emprise au décimètre, comme les
+    obstacles, sans points alignés ; ni valeurs vides, ni nature « Indifférenciée » (celle de presque tous)."""
+    e = [[round(x, 1), round(z, 1)] for x, z in b['emprise']]
+    if len(e) > 4:
+        k = len(e) // 2
+        e = [list(p) for p in simplifier(e[:k + 1], 0.15)[:-1] + simplifier(e[k:] + e[:1], 0.15)[:-1]]
+    return {k: v for k, v in dict(b, emprise=e).items()
+            if v is not None and k != 'sol' and not (k == 'nature' and v == NATURE)}
+
+
 def main():
     print('Bâtiments (BD TOPO)…')
     image = ortho()
     batiments = []
+    bord = contour()
     for f in wfs('batiment'):
         p = f['properties']
         for anneau in anneaux(f['geometry']):
+            if bord:
+                c = centre([jeu(lon, lat) for lon, lat, *_ in anneau[:-1]])
+                if not dans(*c, bord) and distance_bord(c, bord) > MARGE_CONTOUR:
+                    continue
+            annee = (p.get('date_d_apparition') or '')[:4]
             batiments.append({
                 'emprise': [jeu(lon, lat) for lon, lat, *_ in anneau[:-1]],
                 'hauteur': p.get('hauteur'),
                 'sol': p.get('altitude_minimale_sol'),
                 'nature': p.get('nature'),
                 'toit': couleur_toit(image, [(c[0], c[1]) for c in anneau]),
+                **({'annee': int(annee)} if bord and annee.isdigit() else {}),
             })
     eau = [[jeu(lon, lat) for lon, lat, *_ in a] for f in wfs('surface_hydrographique')
-           if 'portuaire' in (f['properties'].get('nature') or '') for a in anneaux(f['geometry'])]
+           if VILLE['eau'] in (f['properties'].get('nature') or '') for a in anneaux(f['geometry'])]
     quais = [[jeu(lon, lat) for lon, lat, *_ in f['geometry']['coordinates']] for f in wfs('construction_lineaire')
              if f['properties'].get('nature') == 'Quai']
+    eau = plan_d_eau(eau)
     donnees = {
         'source': 'IGN, BD TOPO, RGE ALTI, BD ORTHO (Licence Ouverte Etalab 2.0)',
         'zone': {'sud': SUD, 'ouest': OUEST, 'nord': NORD, 'est': EST, 'origine': [LAT0, LON0]},
-        'relief': relief(), 'batiments': batiments, 'bassin': eau, 'quais': quais,
+        'relief': relief(eau), 'batiments': [alleger(b) for b in batiments] if bord else batiments, 'bassin': eau, 'quais': quais,
     }
     with open(SORTIE, 'w') as f:
         json.dump(donnees, f, separators=(',', ':'))

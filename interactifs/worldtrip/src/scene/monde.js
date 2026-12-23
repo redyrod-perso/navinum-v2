@@ -22,7 +22,7 @@ import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 
-import { obstaclesAuSol, pasPersonnage, sansObjetsRamasses } from '../logique/deplacement.js';
+import { degager, obstaclesAuSol, pasPersonnage, sansObjetsRamasses } from '../logique/deplacement.js';
 import {
     DISTANCE_MAX, TANGAGE_MAX, directionRecul, lisserMontee, lisserZoom, monteeVoulue, obstaclesPourCamera, placerCamera, reculDepart, reculLibre, suivreRecul, tangageVue,
     visee,
@@ -30,30 +30,35 @@ import {
 import {
     DEBUT_BRUME, decalageBrume, niveauEchelle, plafondIps, reculMaximal, reglagesRendu, surveillerDebit,
 } from '../logique/qualite.js';
-import { angleVers } from '../logique/proximite.js';
+import { angleVers, distance } from '../logique/proximite.js';
 import { chemin, commandeVers, nouveauTrajet, suivreTrajet } from '../logique/trajet.js';
 import { progresModeles } from '../logique/chargement.js';
 import { departDuRang, pointPres } from '../logique/equipe.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT, obstaclesDeDestination, pieceVisible } from '../logique/voyage.js';
 import { fusionnerReliefs, hauteurSol, lireTerrain } from '../logique/terrain.js';
-import { indexer } from '../logique/grille.js';
-import { aBord, finDeTraversee, lireFerry, placeABord, positionBateau, TENDELET, toitDuBateau } from '../logique/ferry.js';
-import { eclat, homothetie } from '../logique/lointain.js';
+import { avecObstacle, indexer } from '../logique/grille.js';
+import {
+    ASSISE, GABARITS, aBord, assiette, capALArrivee, finDeTraversee, placeABord, positionBateau, toitDuBateau, traversee as trajetEntre,
+} from '../logique/ferry.js';
+import { eclat, homothetie, monumentDeSilhouette, silhouette } from '../logique/lointain.js';
 import {
     lireQuartiers, obstaclesFermes, passagesVers, planAffichage, quartierDe, quartiersEnDetail,
 } from '../logique/quartiers.js';
 import {
     HAUTEUR_TETE, VITESSE as VITESSE_LOU, arreterGuide, faireGeste, guider, nouveauCompagnon, pasCompagnon,
 } from '../logique/compagnon.js';
+import { PORTEE_ATTENTE, RECUL_DEMI_TOUR, nouvelleRonde, pasRonde, positionRonde } from '../logique/ronde.js';
 import { creerVie } from './vie.js';
+import { creerFigurants } from './figurants.js';
+import { construireVehicule } from './vehicule.js';
 import { creerCiel } from './ciel.js';
 import { creerRendu } from './rendu.js';
 import { reglagesCiel } from '../logique/ciel.js';
 import { choisirAmbiance, horizonTeinte } from '../logique/ambiance.js';
 import { creerEau } from './eau.js';
 import { reglagesEau } from '../logique/eau.js';
-import { cadence, distanceDetail, estEnScene, modeleDe, modelesNecessaires, niveauDetail } from '../logique/personnages.js';
-import { SILHOUETTES } from '../logique/vie.js';
+import { cadence, distanceDetail, estEnScene, horsDeVue, modeleDe, modelesNecessaires, niveauDetail } from '../logique/personnages.js';
+import { FORMES_CIRCUIT, SILHOUETTES, lireVie } from '../logique/vie.js';
 import { estCoiffure, pieceDuJoueur, teinteAvatar } from '../logique/avatar3d.js';
 import PERSONNAGES from '../personnages.json';
 
@@ -84,10 +89,11 @@ const lineaire = (rgb) => Color3.FromInts(...rgb).toLinearSpace();
  * le détail n'est pas encore là (premier passage), le personnage attend : `onQuartier({ nom, recus, total })` (écran
  * de chargement du quartier, octets), puis `onQuartier(null)`. `fermes` : quartiers fermés (quartiersFermes()),
  * obstacles pour le personnage, entrées barrées (couleur `couleurs.barriere`) ; `fermerQuartiers()` les change.
+ * `vehicule` : ferry-boat ou ligne de la scène (src/logique/ferry.js lireVehicule()), ou null.
  */
 export async function creerMonde(canvas, {
     mobile, reduit, qualite, sansVie = false, perf: avecPerf = false, ambiance: ambianceDemandee = null, couleur, avatar = null, couleurs = {}, scene: planDeBase, points = [], ramasses = [], rang = 0, compagnon = null,
-    ressource, onProgres, onQualite, onIps, onImage, onCompagnon, onQuartier, fermes: fermesDeDepart = [],
+    ressource, onProgres, onQualite, onIps, onImage, onCompagnon, onQuartier, fermes: fermesDeDepart = [], vehicule: ferry = null,
 }) {
     const quartiers = lireQuartiers(planDeBase);
     // Terrains des quartiers (quelques centaines de Ko) : chargés pendant les modèles, par le moteur (pas de fetch)
@@ -150,9 +156,12 @@ export async function creerMonde(canvas, {
     const urlVersion = (q, version) => ressource(version === 'detail' ? q.modele : q.allege);
     const decors = quartiers.length ? quartiers.map((q) => urlVersion(q, versionDepart(q))) : [planDeBase.modele];
     // Humains réalistes (#519, ressources hors du build) : le joueur, le modèle de chaque PNJ et passant, le compagnon
-    const apparenceDe = (p) => APPARENCES[p.type === 'ferry' ? 'passeur' : p.donnees?.apparence] ?? APPARENCES[APPARENCE_PAR_DEFAUT];
+    const apparenceDe = (p) => APPARENCES[p.type === 'ferry' ? p.apparence ?? 'passeur' : p.donnees?.apparence] ?? APPARENCES[APPARENCE_PAR_DEFAUT];
     const pnjs = points.filter((point) => point.type === 'pnj' || point.type === 'ferry');
-    const humains = modelesNecessaires([...pnjs.map(apparenceDe), ...(planDeBase.vie && !sansVie ? SILHOUETTES.map((n) => APPARENCES[n]) : [])],
+    const voyageurs = sansVie || !ferry ? [] : (ferry.voyageurs ?? []).filter((n) => Object.hasOwn(APPARENCES, n)); // assis à bord (#558)
+    const enCircuit = lireVie(planDeBase).circuits.map((c) => FORMES_CIRCUIT[c.forme].homme); // cochers et matelots (circulation.js)
+    const humains = modelesNecessaires([...pnjs.map(apparenceDe), ...voyageurs.map((n) => APPARENCES[n]),
+        ...(planDeBase.vie && !sansVie ? [...SILHOUETTES, ...enCircuit].map((n) => APPARENCES[n]) : [])],
         { compagnon: Boolean(compagnon) });
     const modeles = [...decors, ...MODELES, ...humains.map((h) => ressource(PERSONNAGES[h].fichier))];
     const fichiers = modeles.map(() => ({ recus: 0, total: 0, termine: false }));
@@ -238,6 +247,18 @@ export async function creerMonde(canvas, {
         // arrête le personnage, pas la caméra (elle reste libre de regarder par-dessus la barrière).
         obstaclesCamera = indexer(sansObjetsRamasses(obstaclesSceneCamera, liste));
         obstacles = indexer([...obstaclesAuSol(sansObjetsRamasses(obstaclesScene, liste)), ...obstaclesFermes(quartiers, fermes)]);
+        obstaclesFixes = { obstacles, obstaclesCamera };
+        poserEmprise();
+    };
+    /**
+     * Voiture à l'arrêt (#555) : un obstacle pour le personnage et pour la caméra, retiré quand elle roule. `emprise` :
+     * { sol, camera } (le même prisme, compté depuis le sol ou à l'altitude du monde), ou null.
+     */
+    let obstaclesFixes = null;
+    let emprise = null;
+    const poserEmprise = () => {
+        obstacles = emprise ? avecObstacle(obstaclesFixes.obstacles, emprise.sol) : obstaclesFixes.obstacles;
+        obstaclesCamera = emprise ? avecObstacle(obstaclesFixes.obstaclesCamera, emprise.camera) : obstaclesFixes.obstaclesCamera;
     };
     retirerObjets(ramasses);
 
@@ -293,11 +314,18 @@ export async function creerMonde(canvas, {
         for (const m of h.detail) m.setEnabled(niveau === 'detail' && h.visible(m));
         for (const m of h.loin) m.setEnabled(niveau === 'loin' && h.visible(m));
     };
+    /** PNJ et véhicule (#555) : éteints quand ils sont entièrement dans la brume (horsDeVue()). */
+    const eloignables = [];
     const niveauxDetail = () => {
         const c = camera.position;
+        for (const n of eloignables) {
+            const p = n.position;
+            const enVue = !horsDeVue(Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z), camera.maxZ);
+            if (enVue !== n.isEnabled(false)) n.setEnabled(enVue);
+        }
         for (const h of detaillables) {
             if (!h.racine.isEnabled(false)) continue;
-            const p = h.racine.position;
+            const p = h.racine.parent ? h.racine.getAbsolutePosition() : h.racine.position; // conducteur : dans la voiture
             const niveau = niveauDetail(Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z), seuilDetail, h.niveau);
             if (niveau !== h.niveau) montrerNiveau(h, niveau);
         }
@@ -314,13 +342,11 @@ export async function creerMonde(canvas, {
     // sur son emplacement, teinte selon son apparence (matières de outils/blender/humains.py : vetement, pantalon, peau,
     // cheveux), avec les accessoires de son costume de 1880 s'il en a un (#493 : chapeau, tablier…, pieceVisible())
     // (le passeur du ferry-boat, #492, est un marin de 1880)
-    for (const p of pnjs) {
+    const poserHumain = (p) => {
         const apparence = apparenceDe(p);
         const pnj = modelesHumains[modeleDe(apparence)].instantiateModelsToScene((nom) => `pnj-${p.id}-${nom}`, true);
         const racinePnj = pnj.rootNodes[0];
         racinePnj.rotationQuaternion = null;
-        racinePnj.position.set(p.x, sol(p.x, p.z), p.z); // debout sur le relief, pas enterré (#493)
-        racinePnj.rotation.y = p.angle;
         rendu.porter(racinePnj.getChildMeshes());
         for (const m of racinePnj.getChildMeshes()) {
             m.isPickable = false;
@@ -331,26 +357,79 @@ export async function creerMonde(canvas, {
         for (const g of pnj.animationGroups) {
             if (g.name.endsWith('repos')) g.start(true, 0.8); else g.stop();
         }
+        return racinePnj;
+    };
+    for (const p of pnjs) {
+        const racinePnj = poserHumain(p);
+        racinePnj.position.set(p.x, sol(p.x, p.z), p.z); // debout sur le relief, pas enterré (#493)
+        racinePnj.rotation.y = p.angle;
+        eloignables.push(racinePnj);
     }
 
     // Vie de la ville (#494, src/scene/vie.js) : passants, bateaux qui tanguent, pavillons, vapeurs, mouettes
     // `sansVie` (`?sansvie`, essais) : sans elle, pour mesurer son coût
     const vieVille = plan.vie && !sansVie ? creerVie(scene, {
-        plan, modeles: modelesHumains, sol, lineaire, decors: conteneurs.slice(0, decors.length), babylon: { Matrix, CreateBox, Mesh, PBRMaterial },
+        plan, modeles: modelesHumains, sol, lineaire, decors: conteneurs.slice(0, decors.length), babylon: { Matrix, CreateBox, Mesh, PBRMaterial, Vector3 },
     }) : null;
 
-    // Ferry-boat (#492, src/logique/ferry.js) : un bateau fait de boîtes (coque, pont, tendelet sur quatre montants),
-    // à quai au premier embarcadère, puis là où il a accosté
-    const ferry = lireFerry(plan);
-    const bateau = ferry ? construireBateau(scene, {
-        coque: lineaire(plan.couleurs.ferry ?? [72, 58, 46]), toile: lineaire(plan.couleurs.tendelet ?? [232, 224, 204]),
-    }) : null;
+    // Véhicule de la scène (src/logique/ferry.js, src/scene/vehicule.js) : ferry-boat (#492) ou voiture d'une ligne
+    // (#555), au premier embarcadère, puis là où il s'est arrêté
+    const gabarit = ferry ? GABARITS[ferry.forme] : null;
+    const teinte = (nom, defaut) => lineaire(plan.couleurs[nom] ?? defaut);
+    const vehicule3d = ferry ? construireVehicule(scene, ferry.forme, {
+        coque: teinte('ferry', [72, 58, 46]), toile: teinte('tendelet', [232, 224, 204]),
+        caisse: teinte('voiture', [122, 48, 40]), bois: teinte('voitureBois', [176, 136, 92]), toit: teinte('voitureToit', [214, 204, 182]),
+        fer: teinte('voitureFer', [44, 42, 42]), robe: teinte('cheval', [112, 72, 46]), crin: teinte('crin', [38, 30, 26]),
+    }, { CreateBox, Mesh, PBRMaterial }) : null;
+    const bateau = vehicule3d?.noeud ?? null;
+    /** Altitude et pente du véhicule (assiette()) : 0 sur l'eau. */
+    let assise = { y: 0, pente: 0 };
+    /** Pose le véhicule en `b` { x, z, angle } : à plat sur l'eau, sur le relief à terre. */
+    const placerBateau = (b) => {
+        if (gabarit.aTerre) assise = assiette(b, sol, gabarit.aTerre.demi);
+        bateau.position.set(b.x, assise.y, b.z);
+        bateau.rotation.set(-Math.atan(assise.pente), b.angle, 0);
+    };
+    /** Voiture à l'arrêt là où elle est : obstacle ; `false` : elle roule. */
+    const immobiliser = (oui) => {
+        if (!gabarit?.aTerre) return;
+        const ici = { x: bateau.position.x, z: bateau.position.z, angle: bateau.rotation.y };
+        const { emprise: e } = gabarit.aTerre;
+        emprise = oui ? {
+            sol: { ...toitDuBateau(ici, e), id: 'voiture' }, camera: { ...toitDuBateau({ ...ici, y: assise.y }, e), id: 'voiture' },
+        } : null;
+        poserEmprise();
+        if (oui) vehicule3d.animer(null);
+        conducteur?.setEnabled(!oui);
+    };
+    /** Conducteur de la voiture (#555) : le même personnage que les cochers des arrêts, à son poste, en route seulement. */
+    let conducteur = null;
     if (bateau) {
         const [a, b] = ferry.embarcaderes;
-        bateau.position.set(a.bateau.x, 0, a.bateau.z);
-        bateau.rotation.y = Math.atan2(b.bateau.x - a.bateau.x, b.bateau.z - a.bateau.z);
+        eloignables.push(bateau);
         rendu.porter(bateau.getChildMeshes());
         rendu.recevoir(bateau.getChildMeshes()); // le pont reçoit l'ombre des passagers et du tendelet
+        if (gabarit.conducteur) {
+            conducteur = poserHumain({ id: 'conducteur', type: 'ferry', apparence: ferry.apparence });
+            conducteur.parent = bateau;
+            conducteur.position.set(gabarit.conducteur.cote, gabarit.plancher, gabarit.conducteur.avant);
+        }
+        // Voyageurs assis dans la caisse (#558), jamais aux places des joueurs ; allégés de loin, comme les PNJ
+        const assis = voyageurs.slice(0, gabarit.banquettes.length);
+        if (assis.length) {
+            const banc = new Mesh('voyageurs', scene);
+            banc.parent = bateau;
+            const groupe = creerFigurants(scene, assis.map((apparence, i) => {
+                const { cote, avant, angle } = gabarit.banquettes[i];
+                return { apparence, pose: 'assis', x: cote, y: gabarit.plancher + ASSISE, z: avant, angle };
+            }), { nom: 'voyageurs', parent: banc, modeles: modelesHumains, lineaire, babylon: { Mesh, PBRMaterial, Vector3 } });
+            rendu.recevoir([...groupe.detail, ...groupe.loin]);
+            const h = { racine: banc, ...groupe, niveau: null, visible: () => true };
+            montrerNiveau(h, 'loin');
+            detaillables.push(h);
+        }
+        placerBateau({ x: a.bateau.x, z: a.bateau.z, angle: trajetEntre(ferry, a.id, b.id).angle });
+        immobiliser(true);
     }
     /**
      * Traversée en cours : { tr (traversee()), debut (ms, performance.now() ; plus tard : le bateau attend à quai), fin(),
@@ -358,10 +437,16 @@ export async function creerMonde(canvas, {
      * bateau part sans lui, avec les autres passagers, #527) }.
      */
     let traversee = null;
+    /** Ronde de la voiture d'une ligne quand aucun joueur n'est à bord (#558, src/logique/ronde.js) ; null : un ferry, ou `sansVie`. */
+    let ronde = ferry?.trace && !sansVie ? nouvelleRonde(ferry) : null;
     /** Le personnage est-il à bord du ferry-boat ? */
     const aBordIci = () => Boolean(traversee?.passager);
     /** Position { x, z, angle } du bateau. */
-    const bateauIci = () => ({ x: bateau.position.x, z: bateau.position.z, angle: bateau.rotation.y });
+    const bateauIci = () => ({ x: bateau.position.x, y: assise.y, z: bateau.position.z, angle: bateau.rotation.y });
+    /** Position { x, y, z } d'une place { cote, avant } à bord, sur le plancher (penché avec la voiture). */
+    const surLePont = (place) => ({ ...aBord(bateauIci(), place), y: assise.y + gabarit.plancher + assise.pente * place.avant });
+    /** Place du personnage à bord. */
+    const maPlace = () => placeABord(traversee.place, gabarit.places);
 
     // Tête de l'avatar (#519, partie 3, src/logique/avatar3d.js) : peau, cheveux et sourcils à ses couleurs (sinon
     // celles du modèle, gardées avant toute teinte : les coéquipiers sont des copies du personnage du joueur), sa coupe
@@ -491,42 +576,66 @@ export async function creerMonde(canvas, {
         m.unfreeze?.();
         figees.delete(m);
     }
-    const teinteEau = lineaire(couleurs.eau ?? plan.couleurs.eau);
+    // `eauPropre` du plan (#552) : la scène garde sa couleur (un fleuve limoneux n'est pas turquoise)
+    const teinteEau = lineaire((plan.couleurs.eauPropre ? null : couleurs.eau) ?? plan.couleurs.eau);
     // Eau riche du cran « haute » (#520, partie 3) : reflets, vagues, écume au pied des quais (src/scene/eau.js)
     const eau = creerEau(scene, { estEau });
     eau.ajouter(decor.meshes);
 
     // Monuments lointains (#490, src/logique/lointain.js) : modèle à part, chargé en arrière-plan (un décor : son
     // absence ne bloque rien), rapproché de la caméra à chaque image, sans brume (ses couleurs sont déjà voilées par la
-    // distance) ; la statue dorée (matière « or ») brille par éclats avec les effets.
-    let lointain = null;
+    // distance) ; la statue dorée (matière « or ») brille par éclats avec les effets. Le même modèle porte la silhouette
+    // des monuments de la ville qu'on voit de loin (#554) : chacune a son nœud, éteint quand le vrai monument se voit, et la
+    // brume du jeu ; elle se dessine au fond de la profondeur, derrière les maisons.
+    let lointains = [];
     if (plan.lointain) {
         LoadAssetContainerAsync(ressource(plan.lointain), scene).then((conteneur) => {
             if (arrete) return;
             conteneur.addAllToScene();
-            // Centre du modèle à l'échelle réelle : boîtes des seuls maillages qui ont des sommets
-            const min = new Vector3(Infinity, Infinity, Infinity);
-            const max = new Vector3(-Infinity, -Infinity, -Infinity);
+            const groupes = new Map(); // monument (null : hors de la ville) → maillages
             for (const m of conteneur.meshes) {
                 m.isPickable = false;
-                m.applyFog = false;
+                const monument = monumentDeSilhouette(m.name);
+                m.applyFog = !!monument;
                 if (!m.getTotalVertices()) continue;
-                m.computeWorldMatrix(true); // met aussi à jour sa boîte dans le monde
-                const boite = m.getBoundingInfo().boundingBox;
-                Vector3.CheckExtends(boite.minimumWorld, min, max);
-                Vector3.CheckExtends(boite.maximumWorld, min, max);
+                groupes.set(monument, [...(groupes.get(monument) ?? []), m]);
             }
-            const racine = new Mesh('lointain', scene); // nœud parent vide (sans géométrie)
-            for (const n of conteneur.rootNodes) n.parent = racine;
-            lointain = { racine, centre: min.add(max).scale(0.5), ors: conteneur.materials.filter((m) => m.name === 'or') };
+            lointains = [...groupes].map(([monument, maillages]) => {
+                // Centre à l'échelle réelle : boîtes des seuls maillages qui ont des sommets
+                const min = new Vector3(Infinity, Infinity, Infinity);
+                const max = new Vector3(-Infinity, -Infinity, -Infinity);
+                for (const m of maillages) {
+                    m.computeWorldMatrix(true); // met aussi à jour sa boîte dans le monde
+                    const boite = m.getBoundingInfo().boundingBox;
+                    Vector3.CheckExtends(boite.minimumWorld, min, max);
+                    Vector3.CheckExtends(boite.maximumWorld, min, max);
+                }
+                const racine = new Mesh(monument ? `lointain-${monument}` : 'lointain', scene); // nœud parent vide (sans géométrie)
+                const ors = [...new Set(maillages.map((m) => m.material))].filter((m) => m?.name === 'or');
+                const lointain = { racine, monument, centre: min.add(max).scale(0.5), ors, recul: 0 };
+                for (const m of maillages) {
+                    m.setParent(racine);
+                    if (!monument) continue;
+                    m.onBeforeDrawObservable.add(() => engine._gl.depthRange(lointain.recul, 1));
+                    m.onAfterRenderObservable.add(() => engine._gl.depthRange(0, 1));
+                }
+                return lointain;
+            });
         }).catch(() => {});
     }
     const placerLointain = (maintenant) => {
-        if (!lointain) return;
-        const { k, position } = homothetie(camera.position, lointain.centre, camera.maxZ);
-        lointain.racine.scaling.setAll(k);
-        lointain.racine.position.set(position.x, position.y, position.z);
-        for (const m of lointain.ors) m.emissiveIntensity = eclat(maintenant, effets);
+        for (const lointain of lointains) {
+            const { racine, monument, centre, ors } = lointain;
+            const { k, position, visible = true, recul = 0 } = monument
+                ? silhouette(camera.position, centre, { debut: scene.fogStart, fin: scene.fogEnd }, { proche: camera.minZ, distance: camera.maxZ })
+                : homothetie(camera.position, centre, camera.maxZ);
+            if (racine.isEnabled() !== visible) racine.setEnabled(visible);
+            if (!visible) continue;
+            racine.scaling.setAll(k);
+            racine.position.set(position.x, position.y, position.z);
+            lointain.recul = recul;
+            for (const m of ors) m.emissiveIntensity = eclat(maintenant, effets);
+        }
     };
 
     // Décor d'un quartier arrivé en cours de partie (#488) : caché, immobile, matières compilées avant d'être montré
@@ -637,8 +746,8 @@ export async function creerMonde(canvas, {
         cranCourant = cran;
         reculMax = reculMaximal(cran, etendue);
         engine.setHardwareScalingLevel(niveauEchelle(cran, window.devicePixelRatio));
-        const distance = cran.distance * (plan.vue ?? 1);
-        affichage = { distance, debut: distance * DEBUT_BRUME * ambiance.brume, decalage: -1 };
+        const portee = cran.distance * (plan.vue ?? 1);
+        affichage = { distance: portee, debut: portee * DEBUT_BRUME * ambiance.brume, decalage: -1 };
         poserBrume(0);
         effets = cran.effets && !mouvementsReduits;
         if (!effets) for (const m of eaux) m.emissiveColor = Color3.Black();
@@ -676,7 +785,7 @@ export async function creerMonde(canvas, {
     let occupe = false;
 
     function placer() {
-        etat.y = aBordIci() ? PONT : sol(etat.x, etat.z);
+        etat.y = aBordIci() ? surLePont(maPlace()).y : sol(etat.x, etat.z);
         racine.position.set(etat.x, etat.y, etat.z);
         racine.rotation.y = etat.angle;
         const joueur = reglagesCamera.etat();
@@ -684,7 +793,7 @@ export async function creerMonde(canvas, {
         // Plus on recule, plus la caméra monte (vue d'ensemble plongeante au recul maximal du cran)
         const vue = { ...joueur, tangage: tangageVue(joueur.tangage, zoom, reculMax) };
         // À bord du ferry-boat, le tendelet arrête aussi la caméra (#521)
-        const mobiles = aBordIci() ? [toitDuBateau(bateauIci())] : [];
+        const mobiles = aBordIci() ? [toitDuBateau(bateauIci(), gabarit.toit)] : [];
         // Contre un mur, la caméra monte plutôt que de se coller au dos du personnage (#518) ; le recul est toujours
         // recalculé pour le tangage affiché (jamais de mur entre la caméra et le personnage)
         const depuis = visee(etat);
@@ -737,10 +846,12 @@ export async function creerMonde(canvas, {
             // Le bateau attend à quai, puis avance (#492) ; à bord, le personnage et le compagnon avec lui, les commandes
             // de marche attendent (#527 : chacun à sa place)
             const b = positionBateau(traversee.tr, (maintenant - traversee.debut) / 1000);
-            bateau.position.set(b.x, 0, b.z);
-            if (passager) Object.assign(etat, aBord(b, placeABord(traversee.place)), { angle: b.angle, vitesse: 0, allure: 'repos' });
+            placerBateau(b);
+            if (gabarit.aTerre && !mouvementsReduits) vehicule3d.animer(distance(b, traversee.tr.de));
+            if (passager) Object.assign(etat, aBord(b, maPlace()), { angle: b.angle, vitesse: 0, allure: 'repos' });
             if (b.fini) finTraversee();
         }
+        if (!traversee) avancerRonde(dt);
         if (passager) {
             jouer('repos');
         } else if (occupe) {
@@ -754,8 +865,9 @@ export async function creerMonde(canvas, {
             jouer(pas.allure, pas.vitesse);
         }
         if (lou && aBordIci()) {
-            Object.assign(lou.etat, aBord({ ...bateauIci(), angle: etat.angle }, { cote: 1.1, avant: -2.6 }));
-            lou.racine.position.set(lou.etat.x, PONT, lou.etat.z);
+            const place = surLePont(gabarit.compagnon);
+            Object.assign(lou.etat, { x: place.x, z: place.z });
+            lou.racine.position.set(place.x, place.y, place.z);
             lou.racine.rotation.y = etat.angle;
             jouerLou('repos');
         } else if (lou) {
@@ -769,7 +881,7 @@ export async function creerMonde(canvas, {
         placerLointain(maintenant);
         placerAutres(maintenant);
         niveauxDetail();
-        vieVille?.image(maintenant / 1000, camera.position);
+        vieVille?.image(maintenant / 1000, camera.position, camera.maxZ);
         if (effets) {
             const v = 0.25 + 0.2 * Math.sin(maintenant / 600);
             for (const m of eaux) teinteEau.scaleToRef(v, m.emissiveColor);
@@ -785,6 +897,49 @@ export async function creerMonde(canvas, {
     }
 
     /**
+     * La voiture circule sans les joueurs (#558) : elle attend celui qui est à l'arrêt, et ne se retourne au terminus que
+     * hors de sa vue. Mouvements réduits : elle ne bouge pas ; en route quand on les demande, elle est mise à son arrêt.
+     */
+    function avancerRonde(dt) {
+        if (!ronde || (mouvementsReduits && !ronde.trajet)) return;
+        if (mouvementsReduits) {
+            ronde = nouvelleRonde(ferry, ronde.trajet.arrivee.id, ronde.sens);
+            placerBateau(positionRonde(ronde, ferry));
+            immobiliser(true);
+            Object.assign(etat, degager(etat, obstacles, plan.limites));
+            return;
+        }
+        const enRoute = ronde.trajet;
+        const ici = bateauIci();
+        const loin = Math.hypot(ici.x - camera.position.x, ici.z - camera.position.z) > camera.maxZ + 10;
+        const pas = pasRonde(ronde, ferry, dt, {
+            retenue: !enRoute && distance(etat, ferry.embarcaderes[ronde.arret].passeur) < PORTEE_ATTENTE,
+            vue: distance(etat, ici) < RECUL_DEMI_TOUR || (!loin && voitureVisible(ici)),
+        });
+        ronde = pas.ronde;
+        if (!enRoute && !pas.evenement) return;
+        const p = positionRonde(ronde, ferry);
+        placerBateau(p);
+        if (pas.evenement === 'part') immobiliser(false);
+        if (ronde.trajet) {
+            if (!loin) vehicule3d.animer(distance(p, ronde.trajet.de));
+            return;
+        }
+        immobiliser(true);
+        Object.assign(etat, degager(etat, obstacles, plan.limites)); // elle s'arrête là où il est
+    }
+
+    /** Une partie de la voiture en `b` est-elle dans le cadre de la caméra (même derrière un mur) ? */
+    function voitureVisible(b) {
+        const { emprise: e } = gabarit.aTerre;
+        const { clientWidth: l, clientHeight: h } = canvas;
+        return [e.arriere, 0, e.avant].some((avant) => {
+            const p = projeterBrut({ ...aBord(b, { avant }), y: b.y + 1.5 });
+            return !p.derriere && p.x > -0.1 * l && p.x < 1.1 * l && p.y > -0.3 * h && p.y < 1.3 * h;
+        });
+    }
+
+    /**
      * Fin de la traversée (accostage ou « Passer ») : le bateau à quai en face, le passager posé sur le quai d'arrivée
      * (src/logique/ferry.js finDeTraversee()).
      */
@@ -792,8 +947,11 @@ export async function creerMonde(canvas, {
         const t = traversee;
         traversee = null;
         const { bateau: quai, lieu } = finDeTraversee(t.tr);
-        bateau.position.set(quai.x, 0, quai.z);
+        placerBateau({ ...quai, angle: capALArrivee(t.tr) });
+        if (ronde) ronde = nouvelleRonde(ferry, t.tr.arrivee.id, t.tr.course.sens); // elle repart d'ici
+        immobiliser(true);
         if (t.passager) poser(lieu);
+        else if (gabarit.aTerre) Object.assign(etat, degager(etat, obstacles, plan.limites)); // resté là où elle s'arrête
         t.fin?.();
     }
 
@@ -826,6 +984,8 @@ export async function creerMonde(canvas, {
         perf,
         /** Vie de la ville (#494), pour les essais (`?debug`) : `vie.compte` ; null sans `vie` dans le plan. */
         vie: vieVille,
+        /** Voiture de la ligne qui circule sans les joueurs (#558), pour les essais : { arret, sens, enRoute, x, z } ; null sinon. */
+        get ronde() { return ronde && { arret: ferry.embarcaderes[ronde.arret].id, sens: ronde.sens, enRoute: Boolean(ronde.trajet), ...bateauIci() }; },
         /** Lance la boucle de rendu : `commandes` = { direction(), course() }, `cameraJoueur` = { etat() }. */
         demarrer(sourceCommandes, cameraJoueur) {
             commandes = sourceCommandes;
@@ -854,7 +1014,7 @@ export async function creerMonde(canvas, {
             guider: (cible) => guider(lou.etat, cible, { obstacles, limites: plan.limites, maintenant: performance.now() }),
             arreterGuide: () => arreterGuide(lou.etat),
             geste: (nom) => faireGeste(lou.etat, nom, performance.now(), { reduit: mouvementsReduits }),
-            tete: () => projeterBrut({ x: lou.etat.x, y: HAUTEUR_TETE + 0.25, z: lou.etat.z }),
+            tete: () => projeterBrut({ x: lou.etat.x, y: lou.racine.position.y + HAUTEUR_TETE + 0.25, z: lou.etat.z }),
         } : null,
         /**
          * Chemin (src/logique/trajet.js) du personnage jusqu'à `portee` m de `cible`, entre les obstacles de la scène
@@ -899,8 +1059,16 @@ export async function creerMonde(canvas, {
             if (passager) occupe = false;
             // L'avant du bateau dans le sens de la traversée (#521) : au retour, le passager reste à l'arrière, hors
             // du tendelet (sinon la caméra, arrêtée par la toile, se collerait à lui)
-            bateau.rotation.y = tr.angle;
+            placerBateau({ ...tr.de, angle: tr.angle });
+            immobiliser(false);
             traversee = { tr, debut, fin, place, passager };
+        },
+        /**
+         * Trajet raccourci sur une ligne (#555, src/logique/ligne.js raccourci()) : même départ, un arrêt plus proche ; la
+         * voiture continue là où elle est.
+         */
+        raccourcirTraversee(tr) {
+            if (traversee) traversee.tr = tr;
         },
         /** Nouveau départ de la traversée en cours (ms, performance.now()) : « Partir » du lanceur (#527). */
         recalerTraversee(debut) {
@@ -909,8 +1077,7 @@ export async function creerMonde(canvas, {
         /** Position { x, y, z, angle } de la place `index` à bord du bateau, là où il est (autres passagers, #527). */
         placeABord(index) {
             if (!bateau) return null;
-            const b = bateauIci();
-            return { ...aBord(b, placeABord(index)), y: PONT, angle: b.angle };
+            return { ...surLePont(placeABord(index, gabarit.places)), angle: bateau.rotation.y };
         },
         /** Le bateau est-il en route ou à quai pour une traversée (avec ou sans le personnage) ? */
         get bateauOccupe() { return traversee !== null; },
@@ -973,46 +1140,4 @@ export async function creerMonde(canvas, {
             engine.dispose();
         },
     };
-}
-
-/** Hauteur du pont du ferry-boat au-dessus de l'eau (m) : le personnage s'y tient pendant la traversée. */
-const PONT = 0.55;
-
-/**
- * Ferry-boat (#492) : coque et montants (un maillage fusionné), pont et tendelet (toile), sous un même nœud
- * (avant du bateau vers +z, comme le personnage) ; 4 m de large, 13,4 m de long ; le tendelet couvre l'avant, le
- * passager se tient à l'arrière (la caméra, derrière lui, reste au-dessus de l'eau et voit le port).
- */
-function construireBateau(scene, { coque, toile }) {
-    const matiere = (nom, couleur) => {
-        const m = new PBRMaterial(nom, scene);
-        m.albedoColor = couleur;
-        m.metallic = 0;
-        m.roughness = 0.8;
-        return m;
-    };
-    const boite = (nom, [l, h, p], [x, y, z]) => {
-        const b = CreateBox(nom, { width: l, height: h, depth: p }, scene);
-        b.position.set(x, y, z);
-        return b;
-    };
-    const bois = Mesh.MergeMeshes([
-        boite('ferry-coque', [4, 0.9, 11], [0, 0.05, 0]),
-        boite('ferry-proue', [2.6, 0.9, 1.2], [0, 0.05, 6]),
-        boite('ferry-poupe', [2.6, 0.9, 1.2], [0, 0.05, -6]),
-        ...[[-1.8, 1], [1.8, 1], [-1.8, 5], [1.8, 5]].map(([x, z], i) => boite(`ferry-montant-${i}`, [0.12, 2, 0.12], [x, 1.5, z])),
-    ], true, true);
-    bois.material = matiere('ferry-coque', coque);
-    // Mêmes cotes que l'obstacle de la caméra (src/logique/ferry.js TENDELET, #521)
-    const { demiLargeur, arriere, avant } = TENDELET;
-    const tendelet = boite('ferry-tendelet', [2 * demiLargeur, 0.08, avant - arriere], [0, 2.5, (avant + arriere) / 2]);
-    tendelet.material = matiere('ferry-toile', toile);
-    const pont = boite('ferry-pont', [3.6, 0.06, 10.6], [0, PONT - 0.03, 0]);
-    pont.material = bois.material;
-    const noeud = new Mesh('ferry', scene);
-    for (const m of [bois, tendelet, pont]) {
-        m.parent = noeud;
-        m.isPickable = false;
-    }
-    return noeud;
 }

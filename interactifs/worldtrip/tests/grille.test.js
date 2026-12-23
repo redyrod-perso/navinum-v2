@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { RAYON, avancer, libre, obstaclesAuSol, touche } from '../src/logique/deplacement.js';
-import { CASE, indexer, obstaclesPres } from '../src/logique/grille.js';
+import { CASE, avecObstacle, indexer, obstaclesPres } from '../src/logique/grille.js';
 import { reculLibre } from '../src/logique/camera.js';
 import { RAYON_AUTOUR, autourDeMoi } from '../src/logique/proximite.js';
 import { DETOUR, chemin } from '../src/logique/trajet.js';
@@ -123,4 +123,19 @@ test('chemin : sur une grande place, la recherche reste près du départ et de l
     const debut2 = performance.now();
     assert.equal(chemin({ x: -500, z: 0 }, { x: 500, z: 3 }, { obstacles: indexer([]), limites, portee: 3 }).length, 1);
     assert.ok(performance.now() - debut2 < 2000);
+});
+
+test('un obstacle de plus sans refaire la grille (#558) : mêmes réponses qu’une grille refaite, la liste d’origine intacte', () => {
+    const base = indexer(obstaclesMeles());
+    const n = base.length;
+    const voiture = { id: 'voiture', min: [-6, 0, -1], max: [6, 3, 1] };
+    const vite = avecObstacle(base, voiture);
+    const refaite = indexer([...base, voiture]);
+    for (let x = -100; x <= 100; x += 1.7) {
+        for (let z = -100; z <= 100; z += 2.3) assert.equal(libre(x, z, RAYON, vite), libre(x, z, RAYON, refaite), `${x}, ${z}`);
+    }
+    assert.ok(!libre(0, 0, RAYON, vite));
+    assert.equal(base.length, n);
+    assert.ok(!base.grille.partout.includes(voiture));
+    assert.ok(!libre(0, 0, RAYON, avecObstacle([], voiture)), 'une liste sans grille aussi');
 });

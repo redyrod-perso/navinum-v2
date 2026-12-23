@@ -484,11 +484,11 @@ export function pointPres(cible, obstacles, limites, ecart = ECART_REJOINDRE) {
 /**
  * « Aller près de <joueur> » permis ? { permis, raison } : pas pendant ma traversée du ferry, ni quand il est à bord,
  * ni moins de DELAI_REJOINDRE ms après la précédente (`dernier` : son heure, ms, ou null). `raison` : texte court
- * montré sous le bouton (null si permis).
+ * montré sous le bouton (null si permis) ; `trajet` et `bord` : ses mots pour un autre véhicule que le ferry (#555).
  */
-export function rejoindrePermis({ enTraversee = false, aBord = false, dernier = null, maintenant }) {
-    if (enTraversee) return { permis: false, raison: 'Pas pendant la traversée' };
-    if (aBord) return { permis: false, raison: 'À bord du ferry' };
+export function rejoindrePermis({ enTraversee = false, aBord = false, dernier = null, maintenant, trajet = 'la traversée', bord = 'du ferry' }) {
+    if (enTraversee) return { permis: false, raison: `Pas pendant ${trajet}` };
+    if (aBord) return { permis: false, raison: `À bord ${bord}` };
     if (dernier != null && maintenant - dernier < DELAI_REJOINDRE) {
         return { permis: false, raison: `Encore ${Math.ceil((DELAI_REJOINDRE - (maintenant - dernier)) / 1000)} s` };
     }

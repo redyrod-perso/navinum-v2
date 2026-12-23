@@ -5,7 +5,7 @@
  * - Vagues : carte de normales périodique (somme de houles à nombres d'onde entiers, plus un clapot de bruit), calculée
  *   au chargement (aucune ressource), répétée sur l'eau et déplacée avec le temps ; figée en mouvements réduits.
  * - Reflets : du ciel et des façades (miroir à mi-résolution, déformé par les vagues).
- * - Écume : bande au pied des quais (outils/blender/marseille.py, matière « ecume »), texture à transparence : blanche
+ * - Écume : bande au pied des quais (outils/blender/ville.py, matière « ecume »), texture à transparence : blanche
  *   contre le mur, effilochée vers le large.
  * Dans les autres crans, l'eau garde la matière du modèle (et son scintillement si le cran a des effets).
  */

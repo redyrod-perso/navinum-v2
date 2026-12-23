@@ -19,6 +19,85 @@ cette part). Toute réutilisation doit garder la mention de la source. Il en va 
 (`ressources/images/marseille-carte.webp`, dessiné par `outils/ign/carte.py` d'après le même extrait retouché, #492),
 dont la source est rappelée sous la carte agrandie du jeu.
 
+**Grande scène « Bordeaux vers 1880 »** (`outils/blender/bordeaux.py`, modèles et terrains de `ressources/`, publiés hors
+Git, #551) : mêmes données, même licence et même partage que Marseille (extrait `outils/ign/bordeaux/extrait.json`, rues
+`voies.json`) : **Source : IGN, BD TOPO, RGE ALTI, BD ORTHO, Licence Ouverte Etalab 2.0**. Le pont de pierre
+est dessiné par un script d'après l'axe et les altitudes de la BD TOPO et les dimensions de 1822 données par
+[Wikipédia](https://fr.wikipedia.org/wiki/Pont_de_pierre_(Bordeaux)) (faits seulement, aucune image copiée).
+
+**Retouches de 1880 de Bordeaux** (`outils/ign/bordeaux/1880.json`, #552) : rives, cales, sols, arbres, rails, passerelle
+et bâtiments d'après 1880, sources citées règle par règle ; ce qui n'a pas été trouvé y est marqué `provisoire` (dessin
+plausible). Navires, grues, marchandises, fontaine et statues sont dessinés par `outils/blender/bordeaux.py` (CC0
+ci-dessus), sans copie d'image. Sources :
+
+- BD TOPO et RGE ALTI, IGN, https://geoservices.ign.fr/ (Licence Ouverte Etalab 2.0) ;
+- carte de l'état-major (1820-1866) et photographies aériennes 1950-1965, IGN, https://remonterletemps.ign.fr/ (Licence
+  Ouverte Etalab 2.0 ; tracés relevés, aucune image copiée) ;
+- vues anciennes du domaine public, regardées pour les navires, la chèvre de levage, les réverbères et les arbres : Maxime
+  Lalanne, « Bordeaux », eau-forte, 1873, https://commons.wikimedia.org/wiki/File:Bordeaux_(NYPL_b14945259-ps_prn_cd10_145).jpg ;
+  Alfred Smith, « Tramway devant les Quinconces par temps de pluie »,
+  https://commons.wikimedia.org/wiki/File:Alfred_Smith_-_Tramway_devant_les_Quinconces_par_temps_de_pluie.jpg ;
+- articles de Wikipédia (CC BY-SA 4.0 ; faits seulement) : [Port de Bordeaux](https://fr.wikipedia.org/wiki/Port_de_Bordeaux),
+  [Place des Quinconces](https://fr.wikipedia.org/wiki/Place_des_Quinconces),
+  [Fontaine des Trois Grâces](https://fr.wikipedia.org/wiki/Fontaine_des_Trois_Gr%C3%A2ces_(Bordeaux)),
+  [Passerelle Eiffel](https://fr.wikipedia.org/wiki/Passerelle_Eiffel),
+  [Gare de Bordeaux-Bastide](https://fr.wikipedia.org/wiki/Gare_de_Bordeaux-Bastide),
+  [Ancien tramway de Bordeaux](https://fr.wikipedia.org/wiki/Ancien_tramway_de_Bordeaux).
+
+**Monuments de Bordeaux faits à la main** (`outils/blender/monuments/`, #553 : place de la Bourse, Grand-Théâtre, colonnes
+rostrales, porte Cailhau, pont de pierre) : formes et textures écrites dans les scripts (CC0 ci-dessus), sans modèle ni
+image importés. Les vues ci-dessous ont été **regardées** pour les proportions et l'état de 1880, jamais copiées :
+
+- photographies du domaine public : fonds du baron Bertrand (Société de géographie, BnF, 1865-1881),
+  la place de la Bourse et la rade, https://commons.wikimedia.org/wiki/File:496_phot._en_6_albums,_don_du_baron_Bertrand_en_1894_-_btv1b8594569r_(0178_of_1046).jpg ;
+  le Grand-Théâtre, https://commons.wikimedia.org/wiki/File:496_phot._en_6_albums,_don_du_baron_Bertrand_en_1894_-_btv1b8594569r_(0188_of_1046).jpg ;
+  le pont vu de La Bastide, https://commons.wikimedia.org/wiki/File:496_phot._en_6_albums,_don_du_baron_Bertrand_en_1894_-_btv1b8594569r_(0180_of_1046).jpg ;
+  la place de la Bourse en 1900, https://commons.wikimedia.org/wiki/File:La_place_de_Bourse_%C3%A0_Bordeaux_en_1900.jpg ;
+  les colonnes rostrales (bibliothèque municipale de Pau, Gallica), https://commons.wikimedia.org/wiki/File:Bordeaux_-_Colonnes_rostrales_-_btv1b10581524c.jpg ;
+- lithographie du domaine public (« La France de nos jours », BnF, Gallica), la porte Cailhau,
+  https://commons.wikimedia.org/wiki/File:Bordeaux,_Vue_de_la_Porte_du_Caillau_(i.e._Cailhau)_-_btv1b10572056n.jpg ;
+- photographie sous licence libre d'une maquette du musée d'Aquitaine, l'octroi du pont,
+  https://commons.wikimedia.org/wiki/File:Mus%C3%A9e_d%27Aquitaine_-_Octroi_du_pont_de_Bordeaux_01.jpg ;
+- articles de Wikipédia (CC BY-SA 4.0 ; faits seulement) : [Place de la Bourse](https://fr.wikipedia.org/wiki/Place_de_la_Bourse_(Bordeaux)),
+  [Grand Théâtre de Bordeaux](https://fr.wikipedia.org/wiki/Grand_Th%C3%A9%C3%A2tre_de_Bordeaux),
+  [Porte Cailhau](https://fr.wikipedia.org/wiki/Porte_Cailhau).
+
+Suite (#554 : porte de la Grosse Cloche, flèche Saint-Michel, gare d'Orléans, tour Pey-Berland, cathédrale Saint-André), même
+règle : formes et textures écrites dans les scripts, vues **regardées** pour les proportions, jamais copiées :
+
+- lithographies du domaine public : la tour et l'église Saint-Michel (Charles Mercereau, avant 1860),
+  https://commons.wikimedia.org/wiki/File:Bordeaux_-_Vue_de_la_Tour_et_de_l%27Eglise_de_St._Michel_-_Fonds_Ancely_-_B315556101_A_MERCEREAU_7_052.jpg ;
+  le clocher Pey-Berland et l'abside de la cathédrale (Charles Mercereau, avant 1863),
+  https://commons.wikimedia.org/wiki/File:Bordeaux_-_Clocher_de_Pey-Berland_et_Abside_de_la_Cath%C3%A9drale_St._Andr%C3%A9_-_Fonds_Ancely_-_B315556101_A_MERCEREAU_7_089.jpg ;
+  la gare d'Orléans et le pont, https://commons.wikimedia.org/wiki/File:Bordeaux_-_Gare_d%27Orl%C3%A9ans_(a).jpg ;
+- photographies du domaine public : l'échafaudage de la tour Saint-Michel (Alphonse Terpereau, 1865),
+  https://commons.wikimedia.org/wiki/File:Alphonse_Terpereau,_%C3%89chafaudage_de_la_tour_Saint-Michel,_1865.jpg ;
+  la gare d'Orléans vers 1905, https://commons.wikimedia.org/wiki/File:Bordeaux_-_Gare_d%27Orl%C3%A9ans_(1905).jpg ;
+  la cathédrale (Archives nationales, XIXe siècle), https://commons.wikimedia.org/wiki/File:Cathedrale_Bordeaux_69_Archives_nationales_France.jpg ;
+- photographies récentes sous licence libre : la Grosse Cloche, https://commons.wikimedia.org/wiki/File:Bordeaux-grosse_cloche-2014a.jpg ;
+  la basilique Saint-Michel, https://commons.wikimedia.org/wiki/File:Bordeaux_-_Basilique_Saint-Michel_-_Vue_g%C3%A9n%C3%A9rale.jpg ;
+  la tour Pey-Berland, https://commons.wikimedia.org/wiki/File:Bordeaux_-_Tour_Pey-Berland.jpg ;
+  la cathédrale, https://commons.wikimedia.org/wiki/File:Bordeaux_Cath%C3%A9drale_R01.jpg ;
+- articles de Wikipédia (CC BY-SA 4.0 ; faits seulement) : [Grosse cloche de Bordeaux](https://fr.wikipedia.org/wiki/Grosse_cloche_de_Bordeaux),
+  [Basilique Saint-Michel de Bordeaux](https://fr.wikipedia.org/wiki/Basilique_Saint-Michel_de_Bordeaux),
+  [Tour Pey-Berland](https://fr.wikipedia.org/wiki/Tour_Pey-Berland),
+  [Cathédrale Saint-André de Bordeaux](https://fr.wikipedia.org/wiki/Cath%C3%A9drale_Saint-Andr%C3%A9_de_Bordeaux),
+  [Gare de Bordeaux-Bastide](https://fr.wikipedia.org/wiki/Gare_de_Bordeaux-Bastide).
+
+Noms des rues de Bordeaux vers 1880 (section `rues` du même fichier, #556 ; faits seulement, aucun texte copié) :
+
+- Bordeaux (guides Joanne), Hachette, numérisé par l'université Bordeaux Montaigne, vers 1888 : https://1886.u-bordeaux-montaigne.fr/files/original/b196d3db9e57e61961ffd3e8e281ea0341808c2f.pdf ;
+- Les noms des rues de Bordeaux, Paul Courteault, numérisé par l'université Bordeaux Montaigne, 1919 : https://1886.u-bordeaux-montaigne.fr/files/original/1c0076db954a1da1a6c24bbe2128188dad3b5f0c.pdf ;
+- Bordeaux, métropole du Sud-Ouest, Ouvrage du 47e congrès de l'Association française pour l'avancement des sciences, 1923 : https://1886.u-bordeaux-montaigne.fr/files/original/ec1f698504dc067acd232d068524764654b3990c.pdf ;
+- Recensement du patrimoine de Bordeaux, tome 1, Bordeaux Métropole, mis en ligne en 2022 : https://identificationpatrimoine.bordeaux-metropole.fr/sites/MET-LIEUXPAT-DRUPAL/files/2022-09/Tome%201.pdf ;
+- Notice de la place du Pont (Stalingrad), Bordeaux Métropole, mis en ligne en 2026 : https://identificationpatrimoine.bordeaux-metropole.fr/sites/MET-LIEUXPAT-DRUPAL/files/2026-05/OA1-BD_506.pdf ;
+- Bordeaux, archéogéographie, Bordeaux Métropole, mis en ligne en 2022 : https://identificationpatrimoine.bordeaux-metropole.fr/sites/MET-LIEUXPAT-DRUPAL/files/2022-09/Bordeaux%20Arch%C3%A9ogeographie-Re%20Centres.pdf ;
+- Noms des anciennes rues et édifices de Bordeaux, Geneawiki, extrait lu dans un moteur de recherche, page non ouverte (décembre 2026, #556) : https://fr.geneawiki.com/index.php/Noms_des_anciennes_rues_et_%C3%A9difices_de_Bordeaux ;
+- Odonymie de Bordeaux pendant la Révolution, Wikipédia, consulté en décembre 2026 (#556) : https://fr.wikipedia.org/wiki/Odonymie_de_Bordeaux_pendant_la_R%C3%A9volution ;
+- Port de la Lune, Wikipédia, consulté en décembre 2026 (#556) : https://fr.wikipedia.org/wiki/Port_de_la_Lune ;
+- Place Camille-Jullian (Bordeaux), Wikipédia, consulté en décembre 2026 (#556) : https://fr.wikipedia.org/wiki/Place_Camille-Jullian_(Bordeaux) ;
+- Pont Saint-Jean (Bordeaux), Wikipédia, consulté en décembre 2026 (#556) : https://fr.wikipedia.org/wiki/Pont_Saint-Jean_(Bordeaux).
+
 **Retouches de 1880** (`outils/ign/1880.json`, appliqué par `outils/ign/retouches.py`, #489) : les écarts à l'IGN
 d'aujourd'hui (rive nord d'avant 1943 et vieux quartier derrière la Bourse redessinés, kiosques, pontons, Mucem et
 tours modernes retirés, noms des rues de 1880, monuments faits à la main : fort Saint-Jean, hôtel de ville, Consigne sanitaire, chantier de la Major et

@@ -1233,6 +1233,44 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   (positions en 16 bits, normales et couleurs en 8 bits ; environ deux fois moins lourd) et importez l'extension du
   chargeur (`@babylonjs/loaders/glTF/2.0/Extensions/KHR_mesh_quantization`). Exemple réutilisable :
   `interactifs/worldtrip/outils/blender/quantifier.py`. Les `.glb` sont en plus compressés au transfert (gzip, zstd).
+- **Une seconde ville par la même chaîne** (Bordeaux, #551) : ce qui change d'une ville à l'autre est une donnée
+  (`outils/ign/villes.py`, `quartiers.json`, `1880.json`), jamais une condition dans les scripts. Filet de sécurité :
+  la première ville, reconstruite après chaque changement, doit redonner **les mêmes octets** (graine fixe, export
+  déterministe). Un fleuve à quais hauts, un pont praticable et une ville trop grande pour être montrée entière ont
+  demandé trois ajouts, décrits dans `interactifs/worldtrip/outils/README.md`. Une scène inachevée porte
+  `"enPreparation": true` dans son plan : elle s'ouvre par `?scene=<id>` et n'est pas proposée dans l'admin.
+- **Reconstituer un état ancien** (Bordeaux en 1880, #552) : gardez les données d'aujourd'hui intactes et écrivez chaque
+  écart dans un fichier de règles, avec sa raison et sa source ; ce qui n'est pas trouvé porte `provisoire`, et un test
+  l'exige. Un relevé d'altitude mêle l'eau et la terre au bord d'un fleuve : vérifiez que le haut du quai est régulier et
+  qu'aucun point à terre n'est au niveau de l'eau (on verrait l'eau par le trou).
+- **Monuments faits à la main** (#490, #553, #554) : un script Python par monument, sans dépendance à Blender pour les formes ; un
+  atelier factice suffit alors à tester sans Blender faces, hauteurs, nombre de colonnes et budget de triangles
+  (`interactifs/worldtrip/tests/bordeaux.test.js`). Fenêtres, balcons et balustrades en texture, saillies seulement en
+  volume. Une texture multiplie la couleur des sommets et l'assombrit : gardez son fond presque blanc, sinon la pierre
+  texturée jure avec les pièces unies voisines. Un monument étendu est rangé case par case (`reparti`), sinon il
+  s'affiche et disparaît d'un bloc.
+- **Peupler une grande ville** (#558) : répartissez les figurants partout, comme des fonctions du temps, et n'affichez que les
+  plus proches de la caméra, avec un plafond par cran de qualité. Une copie d'un maillage aux couleurs portées par les sommets
+  (`createInstance`) coûte un appel de dessin par forme, pas par véhicule. Un personnage qui ne bouge pas (voyageur assis,
+  cocher) n'a besoin ni de squelette ni d'animation : posez ses os une fois, lisez les sommets (`getPositionData(true)`), puis
+  fusionnez. Vérifiez les tours complets sur les vrais terrains dans un test : obstacles, rails, arrêts, départ du joueur.
+  Exemples : `interactifs/worldtrip/src/scene/figurants.js` et `circulation.js`.
+- **Un clocher plus loin que la portée de vue** (#554) : ne repoussez pas la brume pour lui, toute la ville serait dessinée.
+  Exportez sa version allégée dans un petit modèle à part et rapprochez-la de la caméra par une homothétie de centre la
+  caméra (`silhouette()` de `interactifs/worldtrip/src/logique/lointain.js`), à la distance même où elle remplace le vrai
+  monument : la brume du moteur la voile alors comme lui, à toute heure du jour. Une tranche de profondeur (`gl.depthRange`)
+  la remet derrière les maisons qu'elle a dépassées en se rapprochant ; pas `zOffsetUnits`, dont l'unité change avec la
+  carte graphique.
+- **Un véhicule qui suit un trajet** (#492, #555) : calculez sa position à partir de l'heure de départ (`positionBateau()`
+  de `interactifs/worldtrip/src/logique/ferry.js`), jamais image par image ; tous les joueurs voient alors la même chose
+  avec trois nombres dans l'état partagé (départ, fin, arrêt visé), et raccourcir le trajet ne le fait pas sauter. Posez-le
+  sur le relief par ses deux essieux (altitude et pente), et vérifiez par un test que son gabarit ne touche rien sur les
+  vrais terrains, dans les deux sens. À l'arrêt, c'est un obstacle ; en route, non.
+  Dessinez aussi son tracé et ses arrêts sur la carte, à partir des mêmes données (#556).
+- **Des lieux où poser le joueur** (#492, #556) : vérifiez chaque point d'arrivée par un test sur les vrais terrains, eau
+  comprise, et pas seulement sur l'image de la carte : un lieu « au bord du quai » tombe facilement dans le fleuve.
+- **Noms historiques** (#556) : à côté de chaque nom, gardez sa source, ou l'absence de source ; un test refuse un nom changé
+  sans source et une voie oubliée. La liste à faire valider se lit alors dans les données.
 - **Découpez une grande scène** en morceaux chargés à la demande (un modèle et un terrain par quartier) plutôt qu'un
   seul fichier : premier chargement plus court, et un morceau modifié ne change que son fichier publié. Montrez en
   détail le morceau du joueur et ses voisins, les autres en version allégée ; chargez une version en arrière-plan,
@@ -1829,6 +1867,10 @@ build qu'il n'y a qu'un `vendor-babylon-*.js` et pas d'autre gros fichier dans `
   Téléphone approché : la même carte, fenêtre 812 × 375, densité 3, `mobile` et `pointer: coarse` (plafond de 30 i/s
   du jeu). Chrome sans tête suit un écran à 60 Hz : sur ordinateur, 60 i/s est le plafond, la marge se lit dans le
   temps de la carte graphique.
+  Si Chrome répond « WebGL not supported » (« GL_OUT_OF_MEMORY », avec Vulkan, Chrome 159, #551), passez par OpenGL :
+  `--use-angle=gl` (option `--angle gl` de l'outil), sur la même carte graphique ; ne comparez que des mesures faites
+  avec le même moteur. Une autre grande scène : `--scene <id>` (étapes dans `PARCOURS`). Ne modifiez pas `src/` pendant
+  une mesure : Vite recharge la page.
 - **Budgets par cran de qualité** : appels de dessin, triangles et mémoire des textures au plus tel seuil pour les
   crans des téléphones (`BUDGETS` de `src/logique/qualite.js` dans WorldTrip), fixés d'après les mesures avec de la
   marge, signalés par l'outil de mesure et vérifiés par un test sur les mesures de référence enregistrées
@@ -1844,15 +1886,15 @@ constantes nommées, aucune valeur cachée dans Blender : les `.blend` ne sont j
 
 | Réglage | Valeur | Où |
 |---|---|---|
-| Occlusion ambiante cuite (couleurs des sommets) | distance 7 m, 64 rayons par sommet, plancher 0,42 | `AO_*` de `outils/blender/marseille.py` |
+| Occlusion ambiante cuite (couleurs des sommets) | distance 7 m, 64 rayons par sommet, plancher 0,42 | `AO_*` de `outils/blender/ville.py` |
 | Moteur de la cuisson | Cycles sur le processeur, graine fixe, sans débruitage ; cible `VERTEX_COLORS` | `cuire_occlusion()` |
 | Ce qui est cuit | décor fusionné (sol, quais, bâtiments, monuments) ; ni l'eau, ni les pièces répétées (maillages partagés), ni les personnages | idem |
 | Ciel | image équirectangulaire 512 × 256 calculée au chargement, horizon = couleur de la brume, zénith tiré de l'horizon (saturation × 2,4, luminosité × 0,8), nuages 0,4 | `src/logique/ciel.js` |
 | Carte d'environnement | cube 6 × 32 × 32 calculé au chargement, sol sous l'horizon | idem, `src/scene/ciel.js` |
 | Lumières | ambiance `midi` : soleil 1,6 (direction `(-0,4, -1, 0,5)`), hémisphérique 0,5 (avant : 0,75), environnement 1,1 | `ambiances` du plan de la scène |
 | Ambiances (#520, partie 3) | `apres-midi` (défaut : soleil à l'ouest-sud-ouest, plus bas, chaud, 1,9 ; ciel un peu chaud ; saturation +18), `midi`, `matin` (soleil bas à l'est, 1,25 ; brume à 0,7 ; ombres douces 0,55 ; saturation +6) | `ambiances` de `src/scenes/marseille/plan.json`, lues par `src/logique/ambiance.js` |
-| Textures du décor (#520, partie 3) | motifs dessinés à 128 px rendus à 256 (`FIN` = 2), taches 7 % sur 32 px, grain fin 3,5 % ; pierre et tuiles : 2 m par motif (`MOTIF`) | `texture()` de `outils/blender/marseille.py`, `outils/blender/monuments/formes.py` |
-| Eau riche (haute) | miroir à 0,5 de la résolution, niveau 0,8, Fresnel des matières PBR ; miroir flou 16 px, eau copie de la matière du modèle en rugosité 0,12 ; vagues : carte 128 px pour 6 m, relief 0,5, 0,12 et 0,05 m/s ; écume : bande de 0,9 m | `src/logique/eau.js`, `src/scene/eau.js`, `ECUME` de `marseille.py` |
+| Textures du décor (#520, partie 3) | motifs dessinés à 128 px rendus à 256 (`FIN` = 2), taches 7 % sur 32 px, grain fin 3,5 % ; pierre et tuiles : 2 m par motif (`MOTIF`) | `texture()` de `outils/blender/ville.py`, `outils/blender/monuments/formes.py` |
+| Eau riche (haute) | miroir à 0,5 de la résolution, niveau 0,8, Fresnel des matières PBR ; miroir flou 16 px, eau copie de la matière du modèle en rugosité 0,12 ; vagues : carte 128 px pour 6 m, relief 0,5, 0,12 et 0,05 m/s ; écume : bande de 0,9 m | `src/logique/eau.js`, `src/scene/eau.js`, `ECUME` de `ville.py` |
 | Ombres portées (haute / moyenne) | carte de 2048 / 1024 px, 44 / 32 m de côté autour du joueur, PCF moyen / bas, `setDarkness(0,35)` (0 = ombre noire, 1 = aucune), biais 0,0015, biais normal 0,02, soleil reculé de 80 m | `CRANS` de `src/logique/qualite.js`, `OMBRE` de `src/scene/rendu.js` |
 | Correction tonale (haute et moyenne) | ACES ; exposition, contraste, saturation de l'ambiance (`midi` : 1,15, 1,1, +20) | `tons` des ambiances |
 | Anticrénelage | MSAA × 4 en haute, FXAA en moyenne | `CRANS` |

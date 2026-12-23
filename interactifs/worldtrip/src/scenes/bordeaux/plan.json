@@ -1,0 +1,131 @@
+{
+  "id": "bordeaux",
+  "titre": "Bordeaux, le port de la Lune",
+  "enPreparation": true,
+  "description": "Grande scène « Bordeaux vers 1880 » (#548), la ville d'après les données de l'IGN (BD TOPO, RGE ALTI, BD ORTHO ; Licence Ouverte Etalab 2.0), coordonnées du jeu en mètres, origine sur le quai devant la place de la Bourse, x vers l'est, z vers le sud, altitudes au-dessus de la Garonne. Cinq quartiers (polygones de outils/ign/bordeaux/quartiers.json), ressources hors Git construites par outils/blender/bordeaux.py et publiées par bin/publier-ressources (#485). « enPreparation » : la scène n'est pas proposée dans l'admin (outils/schema.js), on l'ouvre par `?scene=bordeaux` ; à retirer quand le voyage est prêt (#557). Reconstitution de 1880 (#552) : écarts à l'IGN et sources dans outils/ign/bordeaux/1880.json. « eauPropre » : la Garonne garde sa couleur limoneuse, sans celle du thème. Monuments faits à la main : #553, #554 (outils/blender/monuments/) ; « lointain » : silhouettes de la flèche Saint-Michel, de la tour Pey-Berland et de la cathédrale, vues au-delà de la brume (#554) ; tramway à chevaux (« vehicule », #555) : ligne des Quinconces à Saint-Michel sur les rails de 1880.json, arrêts intermédiaires plausibles, non sourcés (#549), « desserte » : arrêts par niveau de difficulté ; carte, lieux et quartiers à ouvrir : #556. Mêmes ambiances et même portée de vue que Marseille.",
+  "texte": "Le port de Bordeaux vers 1880 : la Garonne en croissant, les quais, la place de la Bourse, le pont de pierre et, sur l'autre rive, La Bastide. Votre personnage est sur le quai, devant la place de la Bourse.",
+  "quartiers": [
+    {"id": "q1", "nom": "Le cœur du port", "modele": "modeles/bordeaux-q1.glb", "allege": "modeles/bordeaux-q1-allege.glb", "terrain": "terrains/bordeaux-q1.bin", "polygone": [[-900, -640], [140, -640], [120, -450], [280, 0], [470, 300], [200, 375], [138, 378], [-290, 405], [-290, 240], [-900, 240]]},
+    {"id": "q2", "nom": "Les Chartrons", "modele": "modeles/bordeaux-q2.glb", "allege": "modeles/bordeaux-q2-allege.glb", "terrain": "terrains/bordeaux-q2.bin", "ouvreApres": 1, "polygone": [[-900, -1800], [650, -1800], [450, -1350], [320, -1100], [140, -640], [-900, -640]]},
+    {"id": "q3", "nom": "Saint-Michel et le pont", "modele": "modeles/bordeaux-q3.glb", "allege": "modeles/bordeaux-q3-allege.glb", "terrain": "terrains/bordeaux-q3.bin", "ouvreApres": 2, "polygone": [[-290, 405], [138, 378], [200, 375], [470, 300], [640, 470], [960, 800], [1700, 1400], [1700, 1800], [-290, 1800]]},
+    {"id": "q4", "nom": "La Bastide", "modele": "modeles/bordeaux-q4.glb", "allege": "modeles/bordeaux-q4-allege.glb", "terrain": "terrains/bordeaux-q4.bin", "ouvreApres": 2, "polygone": [[650, -1800], [1700, -1800], [1700, 1400], [960, 800], [640, 470], [470, 300], [280, 0], [120, -450], [140, -640], [320, -1100], [450, -1350]]},
+    {"id": "q5", "nom": "Saint-André", "modele": "modeles/bordeaux-q5.glb", "allege": "modeles/bordeaux-q5-allege.glb", "terrain": "terrains/bordeaux-q5.bin", "ouvreApres": 2, "polygone": [[-900, 240], [-290, 240], [-290, 405], [-290, 900], [-900, 900]]}
+  ],
+  "lointain": "modeles/bordeaux-lointain.glb",
+  "vue": 3,
+  "couleurs": {"ciel": [158, 204, 237], "eau": [124, 118, 92], "eauPropre": true, "barriere": [178, 74, 58]},
+  "ambiance": "apres-midi",
+  "ambiances": {
+    "apres-midi": {"titre": "Fin d'après-midi chaude", "soleil": {"direction": [0.75, -0.6, -0.3], "couleur": [1, 0.88, 0.72], "intensite": 1.9}, "hemisphere": 0.5, "environnement": 1.0, "ciel": {"teinte": [1.03, 1, 0.96], "nuages": 0.35}, "brume": 1, "ombres": {"obscurite": 0.3}, "tons": {"exposition": 1.15, "contraste": 1.12, "saturation": 18}},
+    "midi": {"titre": "Midi neutre", "soleil": {"direction": [-0.4, -1, 0.5], "couleur": [1, 0.95, 0.85], "intensite": 1.6}, "hemisphere": 0.5, "environnement": 1.1, "ciel": {"teinte": [1, 1, 1], "nuages": 0.4}, "brume": 1, "ombres": {"obscurite": 0.35}, "tons": {"exposition": 1.15, "contraste": 1.1, "saturation": 20}},
+    "matin": {"titre": "Matin brumeux", "soleil": {"direction": [-0.8, -0.38, -0.3], "couleur": [1, 0.93, 0.84], "intensite": 1.25}, "hemisphere": 0.65, "environnement": 1.2, "ciel": {"teinte": [0.97, 0.99, 1.02], "nuages": 0.6}, "brume": 0.7, "ombres": {"obscurite": 0.55}, "tons": {"exposition": 1.2, "contraste": 1.0, "saturation": 6}}
+  },
+  "limites": {"minX": -760, "maxX": 1300, "minZ": -1300, "maxZ": 1330},
+  "depart": {"x": 30, "z": 0, "angle": -1.5708},
+  "sortie": {"libelle": "Prendre le bateau", "x": 44, "z": 20, "angle": 1.5708},
+  "vehicule": {
+    "nom": "Le tramway à chevaux",
+    "passeur": "Le cocher",
+    "apparence": "officier",
+    "voyageurs": ["officier", "marchande1880", "cordier", "poissonniere", "portefaix", "passeur"],
+    "pause": 14,
+    "histoire": "Nouveauté de 1880 : une voiture sur rails, tirée par des chevaux. Les roues de fer glissent bien mieux sur les rails que sur les pavés, et la voiture emporte beaucoup plus de voyageurs.",
+    "vitesse": 9,
+    "trace": [[-112, -470], [-88, -300], [-52, -160], [-14, -60], [14, 20], [48, 105], [95, 195], [140, 285], [190, 375], [232, 438], [262, 478], [290, 540], [338, 602], [392, 662]],
+    "arrets": [
+      {"id": "quinconces", "nom": "Quinconces", "passeur": {"x": -109, "z": -432, "angle": 1.5708}, "arrivee": {"x": -111, "z": -436, "angle": -1.5708}},
+      {"id": "bourse", "nom": "Place de la Bourse", "passeur": {"x": 7, "z": 14, "angle": 1.5708}, "arrivee": {"x": 3, "z": 9, "angle": -1.5708}},
+      {"id": "pont-de-pierre", "nom": "Pont de pierre", "passeur": {"x": 276, "z": 498, "angle": -1.5708}, "arrivee": {"x": 281, "z": 501, "angle": 1.5708}},
+      {"id": "saint-michel", "nom": "Saint-Michel", "passeur": {"x": 372, "z": 646, "angle": 0.8}, "arrivee": {"x": 367, "z": 642, "angle": -2.3}}
+    ],
+    "desserte": {"decouverte": ["quinconces", "bourse"]}
+  },
+  "carte": {"image": "images/bordeaux-carte.webp", "minX": -760, "maxX": 1300, "minZ": -1300, "maxZ": 1330, "source": "Plan d’après l’IGN (BD TOPO, Licence Ouverte Etalab 2.0), retouché pour 1880 (tracés et noms provisoires)."},
+  "lieux": [
+    {"id": "bourse", "nom": "Place de la Bourse", "x": 20, "z": -4, "angle": -1.57},
+    {"id": "quinconces", "nom": "Esplanade des Quinconces", "x": -138, "z": -495, "angle": -1.57},
+    {"id": "grand-theatre", "nom": "Grand-Théâtre", "x": -416, "z": -126, "angle": 1.57},
+    {"id": "porte-cailhau", "nom": "Porte Cailhau", "x": 86, "z": 325, "angle": -2.29},
+    {"id": "quai-des-chartrons", "nom": "Quai des Chartrons", "x": -72, "z": -760, "angle": 1.57},
+    {"id": "marche-des-chartrons", "nom": "Marché des Chartrons", "x": -262, "z": -1185, "angle": 3.14},
+    {"id": "pont-de-pierre", "nom": "Pont de pierre", "x": 300, "z": 520, "angle": 2.32},
+    {"id": "saint-michel", "nom": "Flèche Saint-Michel", "x": 225, "z": 800, "angle": 2.1},
+    {"id": "capucins", "nom": "Marché des Capucins", "x": 125, "z": 1186, "angle": 0},
+    {"id": "grosse-cloche", "nom": "Grosse Cloche", "x": -171, "z": 692, "angle": 3.14},
+    {"id": "gare-d-orleans", "nom": "Gare d’Orléans", "x": 530, "z": 0, "angle": 2.29},
+    {"id": "place-du-pont", "nom": "Place du Pont", "x": 745, "z": 125, "angle": -0.9},
+    {"id": "saint-andre", "nom": "Cathédrale Saint-André", "x": -612, "z": 395, "angle": -1.22}
+  ],
+  "reperes": [
+    {"id": "eglise-saint-pierre", "nom": "Église Saint-Pierre", "x": -80, "z": 175},
+    {"id": "eglise-saint-louis", "nom": "Église Saint-Louis", "x": -235, "z": -1138},
+    {"id": "passerelle", "nom": "Passerelle du chemin de fer", "x": 1240, "z": 1218}
+  ],
+  "emplacements": [
+    {"id": "devant-bourse", "libelle": "sur le quai, devant la place de la Bourse", "x": -20, "z": -8, "angle": -1.5708, "pour": ["pnj", "objet"]},
+    {"id": "quai-aval", "libelle": "sur le quai, vers les Quinconces", "x": 0, "z": -120, "angle": 1.5708, "pour": ["pnj", "objet"]},
+    {"id": "quai-amont", "libelle": "sur le quai, vers le pont de pierre", "x": 60, "z": 130, "angle": 1.5708, "pour": ["pnj", "objet"]},
+    {"id": "quai-face-au-fleuve", "libelle": "au bord du fleuve, face à La Bastide", "x": 40, "z": 50, "angle": 1.5708, "pour": ["pnj", "objet"]},
+    {"id": "quai-de-la-douane", "libelle": "sur le quai de la Douane", "x": 20, "z": -60, "angle": 1.5708, "pour": ["pnj", "objet"]},
+    {"id": "place-de-la-bourse", "libelle": "au milieu de la place de la Bourse", "x": -50, "z": 20, "angle": 1.5708, "pour": ["pnj", "objet"]}
+  ],
+  "vie": {
+    "ecart": 26,
+    "trajets": [
+      {"id": "quai-de-la-douane", "points": [[43, -38.3], [80.4, 80], [178.1, 321.4]]},
+      {"id": "place-de-la-bourse", "points": [[-88, -8], [-22, 40]]},
+      {"id": "quai-du-chapeau-rouge", "points": [[-91.8, -202.0], [-58.8, -80.0]]},
+      {"id": "cours-du-chapeau-rouge", "points": [[-298, -88], [-149, -104]]},
+      {"id": "quai-louis-xviii", "points": [[-136, -572], [-116, -753]]},
+      {"id": "esplanade", "points": [[-150, -560], [-400, -500]]},
+      {"id": "allees-du-sud", "points": [[-417.0, -364.4], [-154.0, -399.4]]},
+      {"id": "bord-de-l-eau", "points": [[-44, -383], [-19, -249]]},
+      {"id": "quai-des-chartrons", "points": [[-32, -800], [-11, -890]]},
+      {"id": "quai-des-chartrons-nord", "points": [[-30.6, -981.0], [108.4, -1204.0]]},
+      {"id": "rue-raze", "points": [[-140, -1187], [-7, -1099]]},
+      {"id": "cours-du-jardin", "points": [[-418, -845], [-279, -874]]},
+      {"id": "pont-de-pierre-aval", "points": [[347.2, 477.6], [661.2, 187.1]]},
+      {"id": "pont-de-pierre-amont", "points": [[354.8, 485.8], [668.8, 195.3]]},
+      {"id": "quai-des-salinieres", "points": [[324.4, 535.2], [422.4, 665.2]]},
+      {"id": "quai-de-la-monnaie", "points": [[502.8, 766.5], [601.8, 872.5]]},
+      {"id": "rue-planterose", "points": [[204, 997], [306, 868]]},
+      {"id": "rue-des-vignes", "points": [[367, 923], [275, 1044]]},
+      {"id": "rue-des-menuts", "points": [[124, 844], [157, 978]]},
+      {"id": "quai-des-queyries", "points": [[391, -271], [359, -472]]},
+      {"id": "quai-des-queyries-nord", "points": [[351, -550], [394, -688]]},
+      {"id": "gare", "points": [[467, -78], [567, 28]]},
+      {"id": "avenue-thiers", "points": [[964.9, -48.3], [868.9, 34.7]]},
+      {"id": "rue-de-saint-andre", "points": [[-331.6, 656.0], [-398.6, 548.0]]},
+      {"id": "place-de-la-cathedrale", "points": [[-500, 444], [-365, 430]]}
+    ],
+    "circuits": [
+      {"id": "quai-de-la-bourse", "forme": "fiacre", "points": [[-2, 25], [42, 137], [148, 318]], "largeur": 6, "nombre": 3},
+      {"id": "quai-du-chapeau-rouge", "forme": "fiacre", "points": [[-99, -200], [-66, -78]], "largeur": 6, "nombre": 1},
+      {"id": "esplanade", "forme": "fiacre", "points": [[-416, -357], [-153, -392]], "largeur": 6, "nombre": 2},
+      {"id": "quai-des-chartrons", "forme": "charrette", "points": [[-37, -985], [102, -1208]], "largeur": 6, "nombre": 3},
+      {"id": "pont-de-pierre", "forme": "fiacre", "points": [[340, 491.9], [676, 181]], "largeur": 4.5, "nombre": 3},
+      {"id": "quai-des-salinieres", "forme": "charrette", "points": [[331, 557], [416, 670]], "largeur": 6, "nombre": 2},
+      {"id": "quai-de-la-monnaie", "forme": "charrette", "points": [[497, 772], [596, 878]], "largeur": 6, "nombre": 2},
+      {"id": "avenue-thiers", "forme": "fiacre", "points": [[960, -54], [864, 29]], "largeur": 6, "nombre": 2},
+      {"id": "saint-andre", "forme": "fiacre", "points": [[-338, 660], [-405, 552]], "largeur": 6, "nombre": 2},
+      {"id": "rade", "forme": "gabare", "points": [[120, -800], [95, -640], [100, -450]], "largeur": 44, "nombre": 2},
+      {"id": "port-de-la-lune", "forme": "voilier", "points": [[280, -40], [400, 200]], "largeur": 50, "nombre": 1},
+      {"id": "amont", "forme": "gabare", "points": [[560, 520], [720, 740], [900, 880]], "largeur": 60, "nombre": 2}
+    ],
+    "amarres": [
+      {"nom": "gabare", "ampleur": 0.7},
+      {"nom": "trois-mats", "ampleur": 0.25, "mat": 28.1}
+    ],
+    "vapeurs": [
+      {"x": 150, "z": -250, "angle": 2.9}
+    ],
+    "mouettes": [
+      {"x": 95, "z": 20, "rayon": 20, "hauteur": 9},
+      {"x": 60, "z": -500, "rayon": 26, "hauteur": 11},
+      {"x": 430, "z": 330, "rayon": 30, "hauteur": 20},
+      {"x": 470, "z": 660, "rayon": 20, "hauteur": 9},
+      {"x": 330, "z": -380, "rayon": 22, "hauteur": 8}
+    ]
+  },
+  "obstacles": []
+}

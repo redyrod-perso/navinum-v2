@@ -4,7 +4,7 @@ loin. Sommet de la colline (rocher), murs de l'ancien fort qui la porte, basiliq
 coupoles, clocher carré à l'ouest, son haut socle, et la Vierge à l'Enfant dorée (1870) qui brille au soleil.
 
 Monument « lointain » de outils/ign/1880.json ({ x, z, sol }) : hors de la zone, dessiné à l'échelle réelle dans son
-propre modèle (ressources/modeles/marseille-lointain.glb), que le jeu montre au-delà de la distance d'affichage, sans
+propre modèle (ressources/modeles/<ville>-lointain.glb), que le jeu montre au-delà de la distance d'affichage, sans
 brume (src/scene/monde.js). Couleurs déjà voilées par la distance (perspective aérienne, vers le bleu du ciel) ;
 seule la statue garde son or, matière « or » (émissive). Pas de texture : vue de si loin, elle ne se verrait pas.
 Hauteurs : clocher 41 m, socle 12,5 m, statue 11,2 m. Voir formes.py.

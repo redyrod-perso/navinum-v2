@@ -36,6 +36,11 @@ export const etatLocal = {
     /** `?scene=<id>` (essais, #387) : ouvre cette scène du catalogue (src/scenes/) au lieu du marché. */
     scene: parametres.get('scene'),
     /**
+     * `?niveau=<id>` (essais, #555) : niveau de difficulté des données de la scène (arrêts desservis par une ligne,
+     * src/logique/ligne.js) ; null : tout. Le choix du niveau par le joueur le remplacera (#574).
+     */
+    niveau: parametres.get('niveau'),
+    /**
      * `?avatar=<modèle>` (essais, #519) : un avatar du catalogue (`boussole`, `vague`, `etoile`, `soleil`, `feuille`,
      * `couronne`) pour le joueur qui n'en a pas (invité du bac à sable), pour voir la tête de l'avatar en 3D.
      */

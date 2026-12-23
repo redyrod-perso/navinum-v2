@@ -275,6 +275,7 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 /* « Continuer » (#539) à côté de « Passer » ; replie la bulle en un rappel discret (secondes restantes) qui la rouvre */
 .wt-traversee__boutons { display: flex; flex-wrap: wrap; gap: var(--nv-esp-2); }
 .wt-traversee__continuer { min-height: 44px; }
+.wt-traversee__descendre { min-height: 44px; }
 .wt-traversee__boutons [hidden] { display: none; }
 .wt-traversee-rappel {
     z-index: 2;
@@ -298,6 +299,14 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 }
 .wt-ferry__attente { margin: var(--nv-esp-2) 0; padding: var(--nv-esp-2); border-left: 3px solid var(--nv-turquoise); font-variant-numeric: tabular-nums; }
 .wt-ferry__attente[hidden] { display: none; }
+/* Arrêts d'une ligne (#555) : un choix par arrêt, cible d'au moins 44 px */
+.wt-ligne { margin: var(--nv-esp-2) 0; padding: 0; border: 0; }
+.wt-ligne legend { padding: 0; font-weight: 700; }
+.wt-ligne__arret { display: flex; align-items: center; gap: var(--nv-esp-2); min-height: 44px; cursor: pointer; }
+.wt-ligne__arret input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--nv-turquoise); }
+.wt-ligne__arret--ferme { cursor: not-allowed; opacity: 0.75; }
+.wt-ligne__nom { flex: 1; }
+.wt-ligne[hidden] { display: none; }
 .wt-quartier {
     position: absolute;
     z-index: 2;
@@ -756,6 +765,10 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     .wt-panneau { max-height: calc(100dvh - 2 * var(--nv-esp-2)); padding: var(--nv-esp-3); }
     .wt-panneau__titre { font-size: var(--nv-taille); margin-bottom: var(--nv-esp-1); }
     .wt-fiche__dessin { width: 112px; max-height: 84px; }
+    /* Arrêts d'une ligne (#555) sur deux colonnes : « Monter » reste visible sans défiler */
+    .wt-ligne { column-count: 2; column-gap: var(--nv-esp-5); margin-block: var(--nv-esp-1); }
+    .wt-ligne legend { column-span: all; }
+    .wt-ligne__arret { break-inside: avoid; }
     .wt-action { bottom: var(--nv-esp-2); }
     /* Étape : textes à gauche (ils défilent seuls), choix et commandes à droite, toujours visibles */
     .wt-panneau--etape { width: min(50rem, calc(100% - 2 * var(--nv-esp-2))); }
@@ -928,6 +941,11 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 .wt-carte__joueur { fill: var(--nv-corail); stroke: var(--nv-sable-50); stroke-width: 2px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .wt-carte__lieu { fill: var(--nv-or); stroke: var(--nv-nuit-900); stroke-width: 2px; vector-effect: non-scaling-stroke; }
 .wt-carte__lieu--ferry { fill: var(--nv-turquoise); }
+.wt-carte__lieu--arret { fill: var(--nv-turquoise); }
+/* Ligne du véhicule (#556) : un trait clair bordé de sombre, lisible sur les rues comme sur l'eau */
+.wt-carte__ligne { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.wt-carte__ligne--bord { stroke: var(--nv-nuit-900); stroke-width: 6px; }
+.wt-carte__ligne--trait { stroke: var(--nv-turquoise); stroke-width: 3px; }
 .wt-carte__lieu--repere { fill: var(--nv-sable-50); }
 .wt-carte__lieu--a-decouvrir { fill: var(--nv-sable-50); stroke-dasharray: 3 2; }
 .wt-carte__nom--a-decouvrir { font-weight: normal; font-style: italic; }
