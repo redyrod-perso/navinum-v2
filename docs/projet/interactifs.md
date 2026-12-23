@@ -1684,6 +1684,10 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   celui des téléphones par défaut, ne changent pas. Manifeste 0.57.0. **Socle : rien.**
 - **Relecture du lot (#552, #557)** : textes des niveaux valables pour les deux villes ; îlot récent derrière le quai des Chartrons
   ramené à une hauteur d'époque (règle `ilot-recent-des-chartrons`, quartier q2 reconstruit). Manifeste 0.58.0. **Socle : rien.**
+- **Tutoriel, partie 1/2 (#581)** : quatre écrans courts à lire pendant le chargement, réglés dans l'admin : « Ta mission » dans chaque
+  destination (`accueilTutoriel`), les commandes dans l'onglet « Tutoriel » (`tutoriel.ecrans`, par appareil, seul ou à plusieurs).
+  Premier jeu à employer `navinum-texte` et `api.texte`. Ouverts par `?tutoriel` seulement, en attendant l'enchaînement et les écrans
+  déjà vus (partie 2/2). Tests : `tests/tutoriel.test.js`, `JeuWorldTripMissionsTest`. Manifeste 0.59.0. **Socle : rien.**
 
 ### Poids et premier écran sur téléphone (#450)
 

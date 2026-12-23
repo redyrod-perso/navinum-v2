@@ -210,7 +210,7 @@ test('schéma : missions et étapes ; solution, indices et explication secrets, 
     // Ressources lourdes : tests/terrain.test.js ; niveaux de difficulté : tests/niveaux.test.js
     const { ressources, difficultes, ...xNavinum } = configSchema['x-navinum'];
     assert.ok(ressources && difficultes);
-    assert.deepEqual(xNavinum, { joueurs: { min: 1, max: 8, seul: true }, retour: { delai: 900, inactivite: 900 }, partie: { enchainement: true }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }, { id: 'compagnon', titre: 'Compagnon', champs: ['compagnon'] }] } });
+    assert.deepEqual(xNavinum, { joueurs: { min: 1, max: 8, seul: true }, retour: { delai: 900, inactivite: 900 }, partie: { enchainement: true }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }, { id: 'compagnon', titre: 'Compagnon', champs: ['compagnon'] }, { id: 'tutoriel', titre: 'Tutoriel', champs: ['tutoriel'] }] } });
     const missions = configSchema.properties.destinations.items.properties.missions;
     assert.equal(missions.maxItems, 8, "8 missions, tous niveaux compris (#573)");
     const etapeSchema = missions.items.properties.etapes.items;

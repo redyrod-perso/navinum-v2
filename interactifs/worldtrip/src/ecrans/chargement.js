@@ -26,7 +26,7 @@ const COMMANDES_TACTILES = [
 /**
  * Construit l'écran de `destination` ({ titre, accueil }, src/logique/voyage.js). `actions` : { choisir(id) (niveau
  * coché), entrer() }. Rend { racine, progres(fraction, etape), niveau(vue, note), decor(), pret(), occuper(texte),
- * liberer(), refuser(message), erreur(message) }.
+ * liberer(), refuser(message), erreur(message), lecture(suivre) }.
  *
  * « Entrer » s'ouvre quand le décor est chargé (decor()) si le joueur a un niveau à choisir : l'entrée finit alors de
  * préparer la destination ; sinon quand la destination est prête (pret()). Jamais tant que l'hôte n'a pas choisi.
@@ -53,7 +53,15 @@ export function ecranChargement(destination, actions) {
         niveaux.racine,
         aide,
         el('div', { class: 'wt-chargement__pied' }, entrer));
-    const etat = { mode: 'aucun', decor: false, pret: false, occupe: false, erreur: false };
+    const etat = { mode: 'aucun', decor: false, pret: false, occupe: false, erreur: false, lecture: null };
+    /** Tutoriel ouvert par-dessus (#581) : il montre l'avancement à sa place. */
+    const informer = () => etat.lecture?.({ fraction: Number(barre.value) / 100, texte: etape.textContent, erreur: etat.erreur });
+    /** « Entrer » vient de s'ouvrir, ou le tutoriel de se fermer : le bouton prend le focus, l'état est annoncé. */
+    const annoncerPret = () => {
+        // Un joueur qui parcourt les cartes au clavier garde sa place
+        if (!niveaux.racine.contains(document.activeElement)) entrer.focus({ preventScroll: true });
+        annoncer(`La destination est prête. ${etat.mode === 'choix' ? 'Choisissez votre niveau, puis bouton Entrer.' : 'Bouton Entrer.'}`);
+    };
     const maj = () => {
         if (etat.erreur) return;
         const ouvert = !etat.occupe && (etat.pret || (etat.decor && etat.mode === 'choix'));
@@ -61,10 +69,8 @@ export function ecranChargement(destination, actions) {
         entrer.disabled = !ouvert;
         if (etat.occupe || !(etat.decor || etat.pret)) return;
         etape.textContent = ouvert ? 'Prêt.' : etat.mode === 'attente' ? 'Décor prêt. En attente du choix de l’hôte…' : 'Préparation de la destination…';
-        if (!ouvre) return;
-        // Un joueur qui parcourt les cartes au clavier garde sa place
-        if (!niveaux.racine.contains(document.activeElement)) entrer.focus({ preventScroll: true });
-        annoncer(`La destination est prête. ${etat.mode === 'choix' ? 'Choisissez votre niveau, puis bouton Entrer.' : 'Bouton Entrer.'}`);
+        informer();
+        if (ouvre && !etat.lecture) annoncerPret();
     };
     return {
         racine,
@@ -72,6 +78,7 @@ export function ecranChargement(destination, actions) {
         progres(fraction, texte) {
             barre.value = String(Math.round(Math.max(0, Math.min(1, fraction)) * 100));
             if (texte) etape.textContent = texte;
+            informer();
         },
         /** Niveau à montrer (src/logique/choix-niveau.js vueDuNiveau()) ; `note` : avertissement sous les cartes. */
         niveau(vue, note) {
@@ -120,6 +127,17 @@ export function ecranChargement(destination, actions) {
             barre.hidden = true;
             niveaux.racine.hidden = true;
             entrer.disabled = true;
+            informer();
+        },
+        /**
+         * Tutoriel ouvert (#581) : `suivre({ fraction, texte, erreur })` reçoit l'avancement, et cet écran ne prend plus le
+         * focus. Tutoriel fermé : `lecture(null)`, « Entrer » le prend s'il est déjà ouvert.
+         */
+        lecture(suivre) {
+            etat.lecture = suivre;
+            if (suivre) informer();
+            else if (etat.erreur) annoncer(etape.textContent); // écrite pendant que l'écran était derrière le dialogue
+            else if (!entrer.disabled) annoncerPret();
         },
     };
 }

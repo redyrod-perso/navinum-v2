@@ -45,6 +45,11 @@ export const etatLocal = {
      * `couronne`) pour le joueur qui n'en a pas (invité du bac à sable), pour voir la tête de l'avatar en 3D.
      */
     avatarEssai: parametres.get('avatar'),
+    /**
+     * `?tutoriel` (essais, #581) : ouvre le tutoriel pendant le chargement, « seul », ou « plusieurs » (`?tutoriel=plusieurs`,
+     * avec les écrans d'une partie à plusieurs) ; null sans ce paramètre.
+     */
+    tutoriel: !parametres.has('tutoriel') ? null : parametres.get('tutoriel') === 'plusieurs' ? 'plusieurs' : 'seul',
     /** `?debug` : journal de la librairie, éléments de la configuration ignorés, état du jeu dans la console. */
     debug,
 };

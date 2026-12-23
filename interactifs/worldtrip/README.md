@@ -52,6 +52,7 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
   `?ambiance=<nom>` (ambiance de lumière déclarée par le plan de la scène, #520),
   `?qualite=haute|moyenne|basse|minimale` (l'emporte sur le réglage du menu), `?debug` (`window.worldtrip` : état du
   personnage, de la caméra et du jeu), `?sansvie` (sans la vie de la ville, #494 : mesure de son coût),
+  `?tutoriel` ou `?tutoriel=plusieurs` (ouvre le tutoriel pendant le chargement, #581),
   `?niveau=<id>` (niveau de difficulté du voyage joué seul, sans écran de choix, #555, #574 ; à plusieurs, sans effet).
 
 ## Lot 1, partie 2/2
@@ -1351,6 +1352,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
                   taille apparente), éclat de la statue dorée ; silhouettes des monuments de la ville, qui relaient
                   le vrai dans la brume (#554)
   score.js        gains des compteurs du HUD (#513) : « +1 » et texte lu
+  tutoriel.js     tutoriel (#581) : configuration relue, écrans à montrer selon l'appareil et la partie, touches
   monuments.js    pages de monuments du carnet (#493) : lecture sûre, pages du voyage, événement de la médaille de chaque ville
   ferry.js        ferry-boat (#492) : plan relu, passeurs, traversée permise (quartiers fermés), mouvement du bateau,
                   places à bord ; aussi ce qui est commun à tout véhicule (lireVehicule(), gabarits, état de l'équipe)
@@ -1374,7 +1376,7 @@ src/scene/vehicule.js     Babylon.js : ferry-boat (#492) et voiture à chevaux (
 src/scene/circulation.js  Babylon.js : fiacres, charrettes, gabares et voiliers en circuit (#558), des instances
 src/scene/figurants.js    Babylon.js : humains figés dans une pose (#558) : voyageurs assis, cochers, matelots
 src/interface/commandes.js  écoute du clavier, de la souris et du toucher
-src/ecrans/       chargement, exploration (HUD en éléments séparés, mission, repères, bouton d'action, joystick), panneau (<dialog>),
+src/ecrans/       chargement, tutoriel (#581), exploration (HUD en éléments séparés, mission, repères, bouton d'action, joystick), panneau (<dialog>),
                   interactions (dialogue, fiche, carnet et ses onglets, autour de moi), missions (mission confiée, étape,
                   réussite et gains), menu, compagnon (tête, bouton, bulle, « Demander à Lou »)
 src/partie.js     partie solo d'une mission (api.multijoueur.partie) : démarrer, vérifier, indice, reprendre, fin
@@ -2246,3 +2248,37 @@ contre un Navinum d'essai : toutes les missions, tous les monuments, les médail
   indices demandent de la lire (« Lire la fiche ») ; à plusieurs, les boutons des consignes d'équipe (« Lancer », « Pas
   maintenant », « Je suis prêt »…) ne répondaient ni au doigt ni à la souris.
 - **Tests** : `tests/etape-fiche.test.js`, `tests/consignes-equipe.test.js`. Manifeste **0.53.0**. Socle et librairie : rien.
+
+## Tutoriel, partie 1/2 : les quatre écrans et leur navigation (#581)
+
+Des écrans courts, lus pendant que la destination charge (maquette de #531). Cette partie apporte la configuration, les
+modèles et la navigation. **Rien ne s'ouvre encore tout seul** : `?tutoriel` (seul) ou `?tutoriel=plusieurs` ouvre le tutoriel,
+pour les essais. L'enchaînement avec le niveau et « Entrer », les écrans déjà vus, les captures et le portrait sont dans la partie 2/2.
+
+| Modèle (`modele`) | Ce qu'il montre | Écran par défaut |
+|---|---|---|
+| `portrait` | portrait rond, nom et métier, texte en bulle, éléments du jeu (`zooms`) | « Ta mission » |
+| `illustration` | image et texte côte à côte (image au-dessus en portrait) | « Se déplacer » |
+| `zoom` | image et 4 repères numérotés au plus, placés en % | « Parler, carte et carnet » |
+| `grande-image` | grande image, texte dessous | « À plusieurs » |
+
+- **Configuration** : `destinations[].accueilTutoriel` (titre, personnage, portrait, texte, zooms) pour « Ta mission » ; onglet
+  « Tutoriel » (`tutoriel.actif`, `tutoriel.ecrans`) pour les autres. Un écran peut être réservé au clavier ou au toucher
+  (`appareil`), ou aux parties à plusieurs (`aPlusieurs`). `texteVoix` s'ajoute au texte à plusieurs, si le musée permet les
+  messages vocaux. Textes au format `navinum-texte`, mots variables `{personnage}` et `{destination}`.
+- **Personnage qui accueille** : celui de l'emplacement choisi, sinon le premier de la destination, **tous niveaux confondus** : le
+  niveau n'est pas encore choisi. Un écran `portrait` de l'onglet « Tutoriel » est dit par ce même personnage.
+- **Voyage par défaut du manifeste** : il n'a pas de mission (leurs solutions sont secrètes), son texte n'en promet donc pas. Celui du
+  jeu de données reprend la maquette.
+- **Navigation** : « Passer », « Précédent », « Suivant », « Terminer ». Flèches, Entrée ; Échap passe. Une touche gardée enfoncée ne
+  fait pas défiler les écrans, et la flèche droite s'arrête au dernier. « Commandes au clavier » / « au doigt » ouvre l'écran de
+  même rang de l'autre appareil : écrire les deux séries dans le même ordre.
+- **Pendant la lecture**, le chargement continue ; son avancement est montré en bas du dialogue (`lecture()` de
+  `src/ecrans/chargement.js`), et « Entrer » ne prend le focus qu'à la fermeture. Un chargement en échec ferme le tutoriel et
+  montre l'erreur.
+- **Accessibilité** : `<dialog>` modal, « Écran 2 sur 4 : Se déplacer » annoncé, images décoratives (le texte dit tout), halos et
+  repères fixes en mouvements réduits. Sans image, le texte prend la place ; sans portrait, une silhouette.
+- **Téléphone** : un seul zoom, le premier. En paysage, le titre passe à gauche de la barre des étapes.
+- **Code** : `src/logique/tutoriel.js` (quels écrans, dans quel ordre, pour qui ; pur), `src/ecrans/tutoriel.js` (affichage),
+  `montrerTutoriel()` dans `main.js`, qui rend `{ lu }`. **Tests** : `tests/tutoriel.test.js`. Manifeste **0.59.0**. Socle et
+  librairie : rien.

@@ -16,6 +16,9 @@
  * Partie 2/2 : il accompagne les missions (tête et bulle dans les panneaux, indices, réplique d'étape, réactions aux
  * verdicts et à la fin de mission), propose son aide au joueur immobile ; « Le compagnon parle de lui-même » au menu.
  *
+ * Tutoriel (#531) : quatre écrans courts pendant le chargement, réglés dans l'admin (#581, partie 1/2 : src/logique/tutoriel.js,
+ * src/ecrans/tutoriel.js ; ouverts par `?tutoriel` en attendant l'enchaînement de la partie 2/2).
+ *
  * Organisation :
  * - src/scenes/ : catalogue des scènes (plan de chaque destination : obstacles, départ, emplacements nommés, #387) ;
  * - src/logique/ : déplacement et collisions, trajets, proximité, caméra, qualité, commandes, carnet, contenu d'une
@@ -51,6 +54,7 @@ import {
     ouvrirEtape, ouvrirMessage, ouvrirMission, ouvrirReussite,
 } from './ecrans/missions.js';
 import { fermerPanneau, panneauOuvert } from './ecrans/panneau.js';
+import { ouvrirTutoriel } from './ecrans/tutoriel.js';
 import { ecouterCommandes } from './interface/commandes.js';
 import { cameraDepart } from './logique/camera.js';
 import {
@@ -78,6 +82,7 @@ import {
     lireQuartiers, quartierFermeProche, quartiersFermes, texteChargementQuartier, texteFerme,
 } from './logique/quartiers.js';
 import { monumentsDuCarnet, pagesNouvelles } from './logique/monuments.js';
+import { ecransDuTutoriel, lireTutoriel } from './logique/tutoriel.js';
 import { altitudeRepere, lireVoyage } from './logique/voyage.js';
 import {
     commencerMission, demanderIndice, epreuveFinie, preparerPartie, quitterPartie, repondre, reprendrePartie, signalerFin,
@@ -98,6 +103,8 @@ api.onError((info) => console.warn(`[${etatLocal.nom}] ${info.code} :`, info.mes
 const jeu = {
     /** Voyage au niveau joué ; `complet` : tous niveaux réunis, pour la mémoire et le carnet (src/logique/choix-niveau.js). */
     voyage: [], complet: [], destination: 0, carnet: null, options: null, garde: false, monde: null, commandes: null, ecran: null, aPortee: null,
+    /** Tutoriel (#581) : { actif, ecrans } de la configuration (src/logique/tutoriel.js). */
+    tutoriel: lireTutoriel(null),
     /**
      * Niveau de difficulté (#574) : `niveaux` = { declares, proposes, voyages (id → voyage), differents } (lireLesNiveaux()) ;
      * `niveau` joué, ou coché sur l'écran de chargement (null : le jeu n'en déclare pas) ; `niveauFixe` : choisi pour tout
@@ -272,6 +279,7 @@ async function demarrer() {
         lireLesNiveaux(config);
         jouerAuNiveau(jeu.niveaux.proposes.defaut);
         jeu.compagnon.reglage = lireCompagnon(config.compagnon, (m) => { if (etatLocal.debug) console.warn(`[${etatLocal.nom}] ignoré : ${m}`); });
+        jeu.tutoriel = lireTutoriel(config.tutoriel, (m) => { if (etatLocal.debug) console.warn(`[${etatLocal.nom}] ignoré : ${m}`); });
         etatLocal.interactif = manifest?.id ?? null;
     } catch (e) {
         console.error(e);
@@ -557,6 +565,7 @@ async function chargerDestination() {
         majNiveau();
         app.replaceChildren(chargement.racine);
         app.classList.add('wt-app--chargement');
+        if (etatLocal.tutoriel) montrerTutoriel(chargement, destination);
 
         // Le moteur 3D (3 Mo, déjà là après la première destination), puis les modèles (barre : src/logique/chargement.js)
         const { creerMonde } = await import('./scene/monde.js');
@@ -612,6 +621,35 @@ async function chargerDestination() {
         if (chargement) chargement.erreur(message);
         else app.replaceChildren(el('p', { class: 'nv-alerte nv-alerte--erreur', role: 'alert' }, message));
     }
+}
+
+/**
+ * Tutoriel (#581) par-dessus l'écran de chargement `chargement` de `destination` : le chargement continue derrière. Rend
+ * la promesse { lu } (lu jusqu'au bout, ou passé) ; null s'il n'y a aucun écran à montrer.
+ */
+function montrerTutoriel(chargement, destination) {
+    const aPlusieurs = enGroupe() || etatLocal.tutoriel === 'plusieurs';
+    const pour = (appareil) => ecransDuTutoriel(jeu.tutoriel, {
+        accueil: destination.accueilTutoriel, appareil, aPlusieurs, voix: etatLocal.config.vocal !== false && typeof api.voix?.pour === 'function',
+    });
+    const ecrans = { clavier: pour('clavier'), toucher: pour('toucher') };
+    const appareil = etatLocal.mobile ? 'toucher' : 'clavier';
+    if (!ecrans[appareil].length) return null;
+    return new Promise((finir) => {
+        const tutoriel = ouvrirTutoriel({
+            ecrans,
+            appareil,
+            destination: destination.titre,
+            personnage: destination.accueilTutoriel?.personnage?.nom,
+            missions: destination.missions.length,
+            reduit: mouvementsReduits(jeu.options, etatLocal.reduit),
+            surFermer: (fin) => {
+                chargement.lecture(null);
+                finir(fin);
+            },
+        });
+        chargement.lecture((avancement) => (avancement.erreur ? tutoriel.fermer() : tutoriel.avancement(avancement)));
+    });
 }
 
 function entrer(exploration, monde) {
