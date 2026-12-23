@@ -52,6 +52,10 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   Monument lointain (hors de la zone, ex. Notre-Dame-de-la-Garde) : ni `retirer` ni `pieces`, mais `lointain` :
   { x, z, sol } (position et altitude du sol) ; ville.py le dessine dans son propre modèle
   (ressources/modeles/<ville>-lointain.glb), que le jeu montre au-delà de la distance d'affichage.
+  Facultatifs (#553) : `retirer` absent quand l'IGN n'a pas de bâtiment à cet endroit ; `reparti: true` pour un monument
+  étendu, dont la géométrie est rangée case par case et non dans celle de son centre (il s'affiche et se décharge par
+  morceaux) ; `pont` : id du pont de `ponts` que le script dessine à la place du dessin simple (le pont nomme le monument
+  en retour, `monument`) ; `repere` : { centre, axe } d'un monument dessiné de biais dans son propre repère.
 - `cales` (#552) : [{ id, nom, raison, sources, provisoire?, de, a, recul, profil }] : rive en pente (cale pavée, berge),
   du point du bord de l'eau le plus proche de `de` à celui de `a` ([x, z], par le plus court). Le sol descend du quai à
   la hauteur la plus basse où l'on marche (terrain.SOL_MIN) sur `recul` m (terrain.poser_cales()), puis ville.py le
@@ -64,7 +68,8 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
 - `ponts` (#551) : [{ id, nom, raison, sources, de, a, largeur, profil, arches }] : tablier droit de `de` à `a`
   ([x, z]), large de `largeur` m, à l'altitude `profil` ([[m depuis `de`, altitude], …]) sur `arches` arches. On y
   marche : terrain.poser_ponts() relève le relief dessous, terrain.obstacles_ponts() pose les parapets, ville.py le
-  dessine. `decor: true` (#552) : pont de fer hors du contour, dessiné seulement (poutres en croix de Saint-André de
+  dessine, sauf si `monument` nomme le monument fait à la main qui s'en charge (#553). `decor: true` (#552) : pont de
+  fer hors du contour, dessiné seulement (poutres en croix de Saint-André de
   `poutre` m de haut, `travees` travées) ; on n'y marche pas, seules arrêtent ses culées dans le contour.
 """
 import json
@@ -515,7 +520,7 @@ def appliquer(donnees, retouches):
     if retouches.get('relief'):
         res['relief'], bilan_relief = relief_1880(donnees['relief'], retouches['relief'], bassin)
         bilan.update(bilan_relief)
-    res['monuments'] = [{k: m[k] for k in ('id', 'nom', 'script', 'pieces', 'murs', 'lointain') if k in m}
+    res['monuments'] = [{k: m[k] for k in ('id', 'nom', 'script', 'pieces', 'murs', 'lointain', 'pont', 'repere', 'reparti') if k in m}
                         for m in retouches.get('monuments', [])]
     if 'voies' in donnees:
         res['rues'] = rues_1880(donnees['voies'], retouches.get('rues'), ajoutes)

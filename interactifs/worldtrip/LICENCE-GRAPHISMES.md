@@ -21,8 +21,8 @@ dont la source est rappelée sous la carte agrandie du jeu.
 
 **Grande scène « Bordeaux vers 1880 »** (`outils/blender/bordeaux.py`, modèles et terrains de `ressources/`, publiés hors
 Git, #551) : mêmes données, même licence et même partage que Marseille (extrait `outils/ign/bordeaux/extrait.json`, rues
-`voies.json`) : **Source : IGN, BD TOPO, RGE ALTI, BD ORTHO, Licence Ouverte Etalab 2.0**. Le pont de pierre, provisoire,
-est dessiné par le script d'après l'axe et les altitudes de la BD TOPO et les dimensions de 1822 données par
+`voies.json`) : **Source : IGN, BD TOPO, RGE ALTI, BD ORTHO, Licence Ouverte Etalab 2.0**. Le pont de pierre
+est dessiné par un script d'après l'axe et les altitudes de la BD TOPO et les dimensions de 1822 données par
 [Wikipédia](https://fr.wikipedia.org/wiki/Pont_de_pierre_(Bordeaux)) (faits seulement, aucune image copiée).
 
 **Retouches de 1880 de Bordeaux** (`outils/ign/bordeaux/1880.json`, #552) : rives, cales, sols, arbres, rails, passerelle
@@ -43,6 +43,24 @@ ci-dessus), sans copie d'image. Sources :
   [Passerelle Eiffel](https://fr.wikipedia.org/wiki/Passerelle_Eiffel),
   [Gare de Bordeaux-Bastide](https://fr.wikipedia.org/wiki/Gare_de_Bordeaux-Bastide),
   [Ancien tramway de Bordeaux](https://fr.wikipedia.org/wiki/Ancien_tramway_de_Bordeaux).
+
+**Monuments de Bordeaux faits à la main** (`outils/blender/monuments/`, #553 : place de la Bourse, Grand-Théâtre, colonnes
+rostrales, porte Cailhau, pont de pierre) : formes et textures écrites dans les scripts (CC0 ci-dessus), sans modèle ni
+image importés. Les vues ci-dessous ont été **regardées** pour les proportions et l'état de 1880, jamais copiées :
+
+- photographies du domaine public : fonds du baron Bertrand (Société de géographie, BnF, 1865-1881),
+  la place de la Bourse et la rade, https://commons.wikimedia.org/wiki/File:496_phot._en_6_albums,_don_du_baron_Bertrand_en_1894_-_btv1b8594569r_(0178_of_1046).jpg ;
+  le Grand-Théâtre, https://commons.wikimedia.org/wiki/File:496_phot._en_6_albums,_don_du_baron_Bertrand_en_1894_-_btv1b8594569r_(0188_of_1046).jpg ;
+  le pont vu de La Bastide, https://commons.wikimedia.org/wiki/File:496_phot._en_6_albums,_don_du_baron_Bertrand_en_1894_-_btv1b8594569r_(0180_of_1046).jpg ;
+  la place de la Bourse en 1900, https://commons.wikimedia.org/wiki/File:La_place_de_Bourse_%C3%A0_Bordeaux_en_1900.jpg ;
+  les colonnes rostrales (bibliothèque municipale de Pau, Gallica), https://commons.wikimedia.org/wiki/File:Bordeaux_-_Colonnes_rostrales_-_btv1b10581524c.jpg ;
+- lithographie du domaine public (« La France de nos jours », BnF, Gallica), la porte Cailhau,
+  https://commons.wikimedia.org/wiki/File:Bordeaux,_Vue_de_la_Porte_du_Caillau_(i.e._Cailhau)_-_btv1b10572056n.jpg ;
+- photographie sous licence libre d'une maquette du musée d'Aquitaine, l'octroi du pont,
+  https://commons.wikimedia.org/wiki/File:Mus%C3%A9e_d%27Aquitaine_-_Octroi_du_pont_de_Bordeaux_01.jpg ;
+- articles de Wikipédia (CC BY-SA 4.0 ; faits seulement) : [Place de la Bourse](https://fr.wikipedia.org/wiki/Place_de_la_Bourse_(Bordeaux)),
+  [Grand Théâtre de Bordeaux](https://fr.wikipedia.org/wiki/Grand_Th%C3%A9%C3%A2tre_de_Bordeaux),
+  [Porte Cailhau](https://fr.wikipedia.org/wiki/Porte_Cailhau).
 
 **Retouches de 1880** (`outils/ign/1880.json`, appliqué par `outils/ign/retouches.py`, #489) : les écarts à l'IGN
 d'aujourd'hui (rive nord d'avant 1943 et vieux quartier derrière la Bourse redessinés, kiosques, pontons, Mucem et

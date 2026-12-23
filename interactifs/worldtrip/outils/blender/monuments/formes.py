@@ -1,7 +1,8 @@
 """
-Formes des monuments faits à la main de « Marseille vers 1880 » (#490), partagées par les scripts de ce dossier.
+Formes des monuments faits à la main des grandes scènes (Marseille, #490 ; Bordeaux, #553), partagées par les scripts de
+ce dossier ; l'architecture classique (ordres, frontons, balustrades, statues) est dans ordonnance.py.
 
-Chaque script de monument (`<script>.py`, nommé par `script` dans la section `monuments` de outils/ign/1880.json)
+Chaque script de monument (`<script>.py`, nommé par `script` dans la section `monuments` du 1880.json de sa ville)
 expose :
 
 - `TEXTURES` : { nom de matière : dessin(x, y) → (r, g, b) } ; ville.py en fait des textures de 128 × 128 px
@@ -10,6 +11,7 @@ expose :
   retouché : `pieces`, `murs`), `a.detail` (faux : version allégée, sans texture ni petits détails), `a.sol(x, z)`,
   `a.rgb('#rrggbb')`, `a.ajouter(matiere, couleur, sommets, faces, uvs)`. Monument « lointain » (hors de la zone :
   pas de sol, `a.monument['lointain']` donne { x, z, sol }) : la matière « or » est émissive (statue qui brille).
+  Monument qui est un pont (`pont`, #553) : `a.pont` (son entrée de `ponts`), `a.terrain` et `a.relief`.
 
 Coordonnées du jeu (m, x vers l'est, y vers le haut, z vers le sud). Une face (p0, q0, q1, p1) d'un mur de p à q
 regarde vers (-dz, dx) ; un polygone horizontal d'aire signée négative (somme de x0·z1 − x1·z0) regarde vers le haut :

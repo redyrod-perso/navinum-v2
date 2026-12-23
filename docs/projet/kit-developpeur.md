@@ -1273,6 +1273,12 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   écart dans un fichier de règles, avec sa raison et sa source ; ce qui n'est pas trouvé porte `provisoire`, et un test
   l'exige. Un relevé d'altitude mêle l'eau et la terre au bord d'un fleuve : vérifiez que le haut du quai est régulier et
   qu'aucun point à terre n'est au niveau de l'eau (on verrait l'eau par le trou).
+- **Monuments faits à la main** (#490, #553) : un script Python par monument, sans dépendance à Blender pour les formes ; un
+  atelier factice suffit alors à tester sans Blender faces, hauteurs, nombre de colonnes et budget de triangles
+  (`interactifs/worldtrip/tests/bordeaux.test.js`). Fenêtres, balcons et balustrades en texture, saillies seulement en
+  volume. Une texture multiplie la couleur des sommets et l'assombrit : gardez son fond presque blanc, sinon la pierre
+  texturée jure avec les pièces unies voisines. Un monument étendu est rangé case par case (`reparti`), sinon il
+  s'affiche et disparaît d'un bloc.
 - **Découpez une grande scène** en morceaux chargés à la demande (un modèle et un terrain par quartier) plutôt qu'un
   seul fichier : premier chargement plus court, et un morceau modifié ne change que son fichier publié. Montrez en
   détail le morceau du joueur et ses voisins, les autres en version allégée ; chargez une version en arrière-plan,

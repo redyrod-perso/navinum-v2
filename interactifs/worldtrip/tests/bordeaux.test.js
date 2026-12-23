@@ -50,7 +50,7 @@ villes.choisir('bordeaux')
 import terrain
 d, _ = terrain.charger()
 b = max(d['bassin'], key=len)
-print(json.dumps({**{k: d[k] for k in ('batiments', 'cales', 'ponts', 'ponts_decor', 'rails', 'sols', 'arbres')}, 'bassin': b, 'bords': {c['id']: terrain.bord_de_cale(c, b) for c in d['cales']},
+print(json.dumps({**{k: d[k] for k in ('batiments', 'cales', 'ponts', 'ponts_decor', 'rails', 'sols', 'arbres', 'monuments')}, 'bassin': b, 'bords': {c['id']: terrain.bord_de_cale(c, b) for c in d['cales']},
     'quai': terrain.bord_de_cale({'de': d['cales'][0]['de'], 'a': d['cales'][1]['de']}, b)}))`);
     garonne = ville.bassin;
     const lus = plan.quartiers.map((q) => lireTerrain(readFileSync(path.join(dossier, path.basename(q.terrain)))));
@@ -223,8 +223,11 @@ const surLaLigne = (ligne, s) => {
 
 test('1880.json de Bordeaux : ids uniques, raisons et sources ; ce qui n’est pas trouvé est marqué provisoire ; sources citées', () => {
     const licence = readFileSync(new URL('../LICENCE-GRAPHISMES.md', import.meta.url), 'utf8');
-    const regles = ['rives', 'cales', 'relief', 'retirer', 'remplacer', 'tissus', 'sols', 'arbres', 'rails', 'ponts'].flatMap((k) => retouches[k]);
-    assert.equal(new Set(regles.map((r) => r.id)).size, regles.length);
+    const regles = ['rives', 'cales', 'relief', 'retirer', 'remplacer', 'tissus', 'sols', 'arbres', 'rails', 'ponts', 'ajouter', 'monuments'].flatMap((k) => retouches[k]);
+    // Un pont et le monument qui le dessine portent le même id : uniques dans leur section, et entre règles sans monument
+    const autres = regles.filter((r) => !r.script);
+    assert.equal(new Set(autres.map((r) => r.id)).size, autres.length);
+    assert.equal(new Set(retouches.monuments.map((m) => m.id)).size, retouches.monuments.length);
     for (const r of regles) {
         assert.ok(r.raison?.length > 20, `${r.id} : raison manquante`);
         assert.ok(r.sources?.length, `${r.id} : sources manquantes`);
@@ -380,5 +383,155 @@ test('navires à quai (bateaux.json) : dans l’eau, au large des cales, sans se
     const tous = [...amarres, ...voiliers, ...barques];
     for (const a of amarres) for (const b of tous) if (a !== b) {
         assert.ok(!coins(a).some((p) => dedans(p, b)) && !coins(b).some((p) => dedans(p, a)), `collision en ${a[0]}, ${a[1]}`);
+    }
+});
+
+// ---------- monuments faits à la main (#553) ----------
+
+const monument = (id) => retouches.monuments.find((m) => m.id === id);
+const aire = (e) => Math.abs(e.reduce((t, [x, z], i) => t + x * e[(i + 1) % e.length][1] - e[(i + 1) % e.length][0] * z, 0)) / 2;
+
+test('monuments de 1880 : à la place des bâtiments de l’IGN, sans en chevaucher un seul ; chaque pièce est un obstacle', { skip: absent }, () => {
+    const pieces = ville.batiments.filter((b) => b.monument);
+    for (const m of retouches.monuments) {
+        const ids = m.pieces.map((p) => p.id);
+        assert.equal(new Set(ids).size, ids.length, `${m.id} : pièces en double`);
+        assert.deepEqual(pieces.filter((b) => b.monument === m.id).map((b) => b.piece).sort(), [...ids].sort(), m.id);
+    }
+    // Aucun bâtiment gardé sous un monument : pas de façade de l'IGN qui perce la pierre
+    const gardes = ville.batiments.filter((b) => !b.monument && b.emprise.length > 2);
+    for (const p of pieces) {
+        const [xs, zs] = [0, 1].map((k) => p.emprise.map((c) => c[k]));
+        const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+        for (const b of gardes) {
+            const [bx, bz] = [0, 1].map((k) => b.emprise.map((c) => c[k]));
+            if (Math.max(...bx) < x0 || Math.min(...bx) > x1 || Math.max(...bz) < z0 || Math.min(...bz) > z1) continue;
+            let commun = 0;
+            for (let x = x0; x < x1; x += 0.5) for (let z = z0; z < z1; z += 0.5) {
+                if (dansPolygone(x, z, p.emprise) && dansPolygone(x, z, b.emprise)) commun += 0.25;
+            }
+            assert.ok(commun <= 1, `${p.monument}/${p.piece} : ${commun} m² sur un bâtiment gardé en ${b.emprise[0]}`);
+        }
+    }
+    // Un point du mur arrête : façade de la Bourse, péristyle du théâtre, colonnes, octroi (on ne les traverse pas)
+    for (const p of pieces) {
+        const c = [0, 1].map((k) => p.emprise.reduce((t, q) => t + q[k], 0) / p.emprise.length);
+        if (aire(p.emprise) > 10 && dansPolygone(c[0], c[1], p.emprise)) {
+            assert.ok(!libre(c[0], c[1], RAYON, obstacles), `${p.monument}/${p.piece} se traverse`);
+        }
+    }
+});
+
+test('porte Cailhau : on passe dessous à pied, entre ses deux corps ; place de la Bourse et esplanade restent ouvertes', { skip: absent }, () => {
+    const { centre: [cx, cz], axe: [ax, az] } = monument('porte-cailhau').repere;
+    const n = Math.hypot(ax, az);
+    // De la place du Palais au quai : perpendiculaire à l'axe des tours
+    const [dx, dz] = [az / n, -ax / n];
+    const [ville_, quai] = [-14, 14].map((t) => ({ x: cx + dx * t, z: cz + dz * t }));
+    for (const [de, a] of [[ville_, quai], [quai, ville_]]) {
+        const arrivee = avancer(de, { x: a.x - de.x, z: a.z - de.z }, obstacles, limites);
+        assert.ok(Math.hypot(arrivee.x - a.x, arrivee.z - a.z) < 1.5, `arrêté en ${arrivee.x.toFixed(1)}, ${arrivee.z.toFixed(1)}`);
+    }
+    // Du quai (départ du jeu) au pied de la façade de la Bourse, du théâtre et entre les colonnes rostrales
+    const depart = { x: 0, z: 0 };
+    for (const [nom, x, z] of [['place de la Bourse', -90, 0], ['colonnes rostrales', -152, -483], ['théâtre', -404, -124]]) {
+        assert.ok(libre(x, z, RAYON, obstacles), `${nom} : point occupé`);
+        assert.ok(chemin(depart, { x, z }, { obstacles, limites, portee: PORTEE }), `${nom} : aucun chemin`);
+    }
+});
+
+/** Dessine les monuments sans Blender : un atelier qui compte les faces par matière et relève les boîtes. */
+const atelier = `import villes
+villes.choisir('bordeaux')
+import collections, importlib, math, terrain
+sys.path.insert(0, ${JSON.stringify(new URL('../outils/blender/monuments/', import.meta.url).pathname)})
+import ordonnance as o
+d, _ = terrain.charger()
+appels = collections.Counter()
+for nom in ('colonne', 'statue'):
+    def compter(*a, _f=getattr(o, nom), _n=nom, **k):
+        appels[_n] += 1
+        return _f(*a, **k)
+    setattr(o, nom, compter)
+class Atelier:
+    def __init__(s, m, detail):
+        s.monument, s.detail, s.terrain, s.relief = m, detail, terrain, d['relief']
+        s.pont = next((p for p in d['ponts'] if p['id'] == m.get('pont')), None)
+        s.triangles, s.matieres, s.pts, s.fautes = 0, set(), [], 0
+    def rgb(s, h, f=1):
+        return tuple(int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)) + (1,)
+    def sol(s, x, z):
+        return max(terrain.altitude(d['relief'], x, z), 1.2)
+    def ajouter(s, matiere, couleur, sommets, faces, uvs=None):
+        s.matieres.add(matiere)
+        s.pts += sommets
+        for k, face in enumerate(faces):
+            s.triangles += len(face) - 2
+            s.fautes += max(face) >= len(sommets) or any(not math.isfinite(v) for p in sommets for v in p)
+            s.fautes += matiere != 'couleurs' and s.detail and (not uvs or len(uvs[k]) != len(face))
+res = {}
+for m in d['monuments']:
+    script = importlib.import_module(m['script'])
+    for detail in (True, False):
+        appels.clear()
+        a = Atelier(m, detail)
+        script.construire(a)
+        pieces = [p for x in m['pieces'] for p in x['emprise']]
+        sol = min(a.sol(x, z) for x, z in pieces)
+        loin = max(min(math.hypot(x - u, z - v) for u, v in pieces) for x, _, z in a.pts)
+        res[m['id'] + ('' if detail else '-allege')] = dict(triangles=a.triangles, fautes=a.fautes, appels=dict(appels),
+            inconnues=sorted(a.matieres - set(script.TEXTURES) - {'couleurs', 'paves'}), haut=max(p[1] for p in a.pts) - sol, loin=loin)
+`;
+
+test('monuments dessinés : faces valides, textures déclarées, hauteurs relevées, douze colonnes et douze statues, budget', { skip: absent }, () => {
+    const r = python(`${atelier}print(json.dumps(res))`);
+    assert.equal(Object.keys(r).length, 2 * retouches.monuments.length);
+    let total = 0;
+    for (const [id, m] of Object.entries(r)) {
+        assert.equal(m.fautes, 0, `${id} : faces invalides`);
+        assert.deepEqual(m.inconnues, [], `${id} : matière absente de TEXTURES`);
+        if (id.endsWith('-allege')) assert.ok(m.triangles < 3000, `${id} : ${m.triangles} triangles`);
+        else total += m.triangles;
+        if (!id.startsWith('pont-de-pierre')) assert.ok(m.loin < 45, `${id} : un sommet à ${m.loin.toFixed(0)} m de son emprise`);
+    }
+    assert.ok(total < 60000, `${total} triangles pour les cinq monuments`);
+    const proche = (id, haut, ecart) => assert.ok(Math.abs(r[id].haut - haut) <= ecart, `${id} : ${r[id].haut.toFixed(1)} m de haut`);
+    proche('colonnes-rostrales', 21, 1);
+    proche('porte-cailhau', 36, 1.5); // 35 m, plus les épis
+    assert.deepEqual(r['grand-theatre'].appels, { colonne: 12, statue: 12 });
+    assert.equal(r['colonnes-rostrales'].appels.statue, 2, 'Commerce et Navigation');
+});
+
+test('pont de pierre dessiné : dix-sept arches sous le tablier, deux pavillons d’octroi, le dessin simple s’efface', { skip: absent }, () => {
+    assert.equal(pont.arches, 17);
+    assert.equal(pont.monument, 'pont-de-pierre');
+    assert.equal(monument(pont.monument).pont, pont.id, 'le pont et son monument se nomment l’un l’autre');
+    assert.ok(ville.ponts[0].monument && ville.monuments.find((m) => m.id === 'pont-de-pierre').reparti, 'options passées à Blender');
+    // Clés de voûte : sous l'arche l'intrados est haut, sur la pile il n'y a pas de vide
+    const vides = python(`${atelier}
+m = next(m for m in d['monuments'] if m['id'] == 'pont-de-pierre')
+a = Atelier(m, True)
+hauts = []
+import pont_de_pierre as pp
+def ajouter(matiere, couleur, sommets, faces, uvs=None):
+    if matiere == 'brique' and couleur == a.rgb(pp.SOMBRE):  # sous-face des arches
+        hauts.append((sum((p[0] - a.pont['de'][0]) * ux + (p[2] - a.pont['de'][1]) * uz for p in sommets) / len(sommets), max(p[1] for p in sommets)))
+a.ajouter = ajouter
+ux, uz = terrain.repere_pont(a.pont)[2:4]
+pp.construire(a)
+print(json.dumps(sorted(hauts)))`);
+    // Une arche : l'intrados monte puis redescend ; on compte les sommets
+    let arches = 0;
+    let monte = false;
+    for (let i = 1; i < vides.length; i++) {
+        if (vides[i][1] > vides[i - 1][1] + 1e-6) monte = true;
+        else if (monte && vides[i][1] < vides[i - 1][1] - 1e-6) {
+            arches++;
+            monte = false;
+        }
+    }
+    assert.equal(arches, 17);
+    for (const p of monument('pont-de-pierre').pieces) {
+        for (const [x, z] of p.emprise) assert.ok(!dansPolygone(x, z, garonne), `${p.id} dans l'eau`);
     }
 });
