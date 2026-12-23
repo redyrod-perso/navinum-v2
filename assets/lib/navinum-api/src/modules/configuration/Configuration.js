@@ -25,6 +25,8 @@ export class Configuration {
         this.manifest = null;
         /** Configuration effective rendue par le dernier {@link Configuration#charger} (null avant). */
         this.config = null;
+        /** Images des textes mis en forme (#578) : identifiant → adresse, voir {@link TexteMisEnForme#medias}. */
+        this.medias = {};
     }
 
     /**
@@ -52,9 +54,11 @@ export class Configuration {
      */
     async charger(options = {}) {
         const resultat = await this.lire(options);
-        this.config = resultat.config;
-        this.compterPresence(resultat);
-        return resultat;
+        const { medias, ...charge } = resultat;
+        this.config = charge.config;
+        this.medias = medias || {};
+        this.compterPresence(charge);
+        return charge;
     }
 
     /**
@@ -92,13 +96,13 @@ export class Configuration {
         if (lancement) {
             const { ctx, error } = await lancement;
             if (error) throw error;
-            return { config: { ...defaults, ...(ctx?.config || {}) }, ctx, manifest, defaults, source: 'lancement', interactif: Configuration.interactif(ctx?.interactif, manifest) };
+            return { config: { ...defaults, ...(ctx?.config || {}) }, medias: ctx?.medias, ctx, manifest, defaults, source: 'lancement', interactif: Configuration.interactif(ctx?.interactif, manifest) };
         }
 
         if (manifest?.id) {
             try {
-                const { config, interactif } = await this.api.interactifs.configuration(manifest.id);
-                return { config: { ...defaults, ...(config || {}) }, ctx: null, manifest, defaults, source: 'navinum', interactif: Configuration.interactif(interactif, manifest) };
+                const { config, medias, interactif } = await this.api.interactifs.configuration(manifest.id);
+                return { config: { ...defaults, ...(config || {}) }, medias, ctx: null, manifest, defaults, source: 'navinum', interactif: Configuration.interactif(interactif, manifest) };
             } catch (error) {
                 this.api.config.log('Configuration de Navinum indisponible, valeurs du manifeste', error);
             }

@@ -21,6 +21,9 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * de la médiathèque ; toute autre valeur est un chemin livré, refusé s'il a un schéma (`http:`, `data:`…), sort du
  * dossier (`..`), ou si le fichier n'existe pas dans `public/interactifs/<id>/`. Les interactifs le reçoivent en
  * adresse absolue sur le domaine des interactifs : `INTERACTIFS_URL/interactifs/<id>/images/x.jpg`.
+ *
+ * Images d'un texte mis en forme (#578, `navinum-texte`) : le texte ne garde que l'identifiant de l'image, qui doit
+ * exister (`erreurs()`) ; les interactifs reçoivent les adresses à part (`adressesDesTextes()`).
  */
 final class MediasConfiguration
 {
@@ -88,6 +91,22 @@ final class MediasConfiguration
     }
 
     /**
+     * Images citées par les textes mis en forme (#578) d'une configuration publique : identifiant → adresse absolue.
+     * Une image supprimée depuis n'y est pas.
+     *
+     * @param array $publique configuration rendue par `publique()` (les textes secrets n'y sont plus)
+     *
+     * @return array<string, string>
+     */
+    public function adressesDesTextes(Interactif $interactif, array $publique): array
+    {
+        $schema = $interactif->getConfigSchema();
+        $ids = null !== $schema && ConfigSchema::isSchema($schema) ? TextesConfiguration::medias($schema, $publique) : [];
+
+        return array_map(fn (Media $m): string => (string) $this->adresses->absolue($m->getAdresse()), $this->parIdentifiant($ids));
+    }
+
+    /**
      * Adresse du dossier d'un interactif hébergé sur le domaine des interactifs, d'où se chargent ses images livrées
      * (aperçu dans l'admin, #465) ; null s'il n'est pas hébergé par Navinum.
      */
@@ -104,7 +123,7 @@ final class MediasConfiguration
      */
     public function erreurs(array $schema, array $config, ?Interactif $interactif = null): array
     {
-        return $this->erreursValeurs($schema, $config, $this->dossier($interactif));
+        return [...$this->erreursValeurs($schema, $config, $this->dossier($interactif)), ...$this->erreursTextes(TextesConfiguration::medias($schema, $config))];
     }
 
     /**
@@ -119,6 +138,7 @@ final class MediasConfiguration
         foreach (self::defauts($schema) as [$noeud, $defaut]) {
             $erreurs = [...$erreurs, ...$this->erreursValeurs($noeud, $defaut, $dossier)];
         }
+        array_push($erreurs, ...$this->erreursTextes(TextesConfiguration::mediasDesDefauts($schema)));
 
         return array_values(array_unique($erreurs));
     }
@@ -169,6 +189,33 @@ final class MediasConfiguration
         });
 
         return $erreurs;
+    }
+
+    /**
+     * Images de textes mis en forme (#578) absentes de la médiathèque.
+     *
+     * @param list<string> $ids
+     *
+     * @return list<string>
+     */
+    private function erreursTextes(array $ids): array
+    {
+        return array_map(static fn (string $id): string => \sprintf('Image « %s » d\'un texte introuvable dans la médiathèque.', $id), array_values(array_diff($ids, array_keys($this->parIdentifiant($ids)))));
+    }
+
+    /**
+     * @param list<string> $ids
+     *
+     * @return array<string, Media>
+     */
+    private function parIdentifiant(array $ids): array
+    {
+        $medias = [];
+        foreach ([] === $ids ? [] : $this->em->getRepository(Media::class)->findBy(['id' => $ids]) as $media) {
+            $medias[$media->getId()->toRfc4122()] = $media;
+        }
+
+        return $medias;
     }
 
     /** Image livrée : forme du chemin, puis fichier présent dans le dossier de l'interactif (sans en sortir). */
@@ -273,9 +320,10 @@ final class MediasConfiguration
     /**
      * Images proposées à l'éditeur dédié d'un interactif (#411, `api.editeur.choisirMedia`) : celles livrées avec le jeu
      * (citées par les valeurs par défaut du schéma, #183), puis celles de la médiathèque. `valeur` est ce que garde la
-     * configuration, `adresse` l'adresse absolue pour l'afficher (la page de l'éditeur est sur une autre origine).
+     * configuration, `adresse` l'adresse absolue pour l'afficher (la page de l'éditeur est sur une autre origine),
+     * `id` l'identifiant à citer dans un texte mis en forme (#578, null pour une image livrée avec le jeu).
      *
-     * @return list<array{valeur: string, titre: string, adresse: string, type: ?string}>
+     * @return list<array{valeur: string, titre: string, adresse: string, type: ?string, id: ?string}>
      */
     public function catalogue(array $schema, Interactif $interactif): array
     {
@@ -283,10 +331,22 @@ final class MediasConfiguration
         $base = rtrim($this->interactifsUrl, '/').$interactif->getDossier();
 
         return [
-            ...array_map(static fn (string $c) => ['valeur' => $c, 'titre' => 'Image livrée avec le jeu : '.$c, 'adresse' => $base.$c, 'type' => null], $livrees),
-            ...array_map(fn (Media $m) => ['valeur' => $m->getAdresse(), 'titre' => $m->getTitre(), 'adresse' => (string) $this->adresses->absolue($m->getAdresse()), 'type' => $m->getTypeMime()],
+            ...array_map(static fn (string $c) => ['valeur' => $c, 'titre' => 'Image livrée avec le jeu : '.$c, 'adresse' => $base.$c, 'type' => null, 'id' => null], $livrees),
+            ...array_map(fn (Media $m) => ['valeur' => $m->getAdresse(), 'titre' => $m->getTitre(), 'adresse' => (string) $this->adresses->absolue($m->getAdresse()), 'type' => $m->getTypeMime(), 'id' => $m->getId()->toRfc4122()],
                 $this->em->getRepository(Media::class)->findBy([], ['titre' => \SortDirection::Ascending])),
         ];
+    }
+
+    /**
+     * Images proposées à l'éditeur d'un texte mis en forme de l'admin (#580) : identifiant cité par le texte, miniature à
+     * montrer, et texte de remplacement connu de la médiathèque, repris comme proposition.
+     *
+     * @return list<array{id: string, titre: string, adresse: string, alt: string}>
+     */
+    public function pourLesTextes(): array
+    {
+        return array_map(static fn (Media $m) => ['id' => $m->getId()->toRfc4122(), 'titre' => $m->getTitre(), 'adresse' => $m->getAdresseMiniature(), 'alt' => (string) $m->getTexteAlternatif()],
+            $this->em->getRepository(Media::class)->findBy([], ['titre' => \SortDirection::Ascending]));
     }
 
     /** @return list<string> */

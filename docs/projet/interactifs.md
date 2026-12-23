@@ -252,6 +252,22 @@ Interactifs → Configurer). Plus de fichiers `.txt`.
   dans l'admin et au chargement d'un jeu de données. L'admin propose « Image livrée avec le jeu : … » (les chemins des
   valeurs par défaut) avant les images de la médiathèque. Les interactifs reçoivent l'adresse absolue
   `<INTERACTIFS_URL>/interactifs/<id>/<chemin>`.
+- **Texte mis en forme** (#578) : champ `{ "type": "string", "format": "navinum-texte" }`, générique. Liste blanche
+  `p`, `br`, `strong`, `em`, `ul`, `ol`, `li` (sans attribut) et `img` réduite à `data-media` (identifiant de la
+  médiathèque) et `alt`, tous deux obligatoires. Deux barrières, mêmes règles, mêmes entrées hostiles en test
+  (`tests/Fixtures/textes-mis-en-forme.json`) : à changer ensemble.
+  - **Serveur** : `App\Service\TexteMisEnForme` (`symfony/html-sanitizer`, puis contrôle des images) et
+    `App\Service\TextesConfiguration` (trouve les champs d'après le schéma). Le nettoyage est dans les setters
+    `Interactif::setVariable()`, `setConfiguration()` et `ParcoursInteractif::setConfig()` : admin, import, jeu de données
+    et API y passent tous. L'admin nettoie aussi avant de calculer les écarts aux défauts. Refusés avec un message
+    plutôt que retirés en silence : image sans texte alternatif ou absente de la médiathèque, mot variable non déclaré,
+    texte de plus de 20 000 octets. Champ déclaré hors de portée du parcours (`oneOf`, `if`…) : schéma refusé.
+  - **Saisie dans l'admin** (#580) : éditeur Tiptap réduit à ces balises, un confort sans rôle de sécurité (`admin.md`,
+    « Textes mis en forme »).
+  - **Librairie** : `api.texte` (0.85.0) relit le texte dans un document inerte et recrée les seuls éléments permis.
+  - **Images** : le texte enregistré n'a jamais d'adresse. `MediasConfiguration::adressesDesTextes()` donne à part
+    `medias` (`{ identifiant: adresse absolue }`) au lancement, en mode autonome et dans la mise à jour à chaud ; les
+    images citées par un texte secret n'y sont pas. Une image citée ne peut pas être supprimée de la médiathèque.
 - Lancement : `<url>?nv=<jeton>` (`LaunchToken`, 12 h) → `GET /api/launch/{jeton}` (contexte + config),
   `POST /api/launch/{jeton}/events` (→ `LogVisite`, base de la gamification). Côté JS : `await api.launch()`.
 - Temps réel (Mercure) : topic `/navinum/parcours-interactif/{id}/config` (config à chaud),

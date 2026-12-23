@@ -106,7 +106,7 @@ class ParcoursInteractif
 
     public function setConfig(?array $config): self
     {
-        $this->config = $config;
+        $this->config = null === $config ? null : $this->interactif->nettoyerTextes($config);
 
         return $this;
     }

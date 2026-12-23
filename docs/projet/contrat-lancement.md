@@ -39,6 +39,7 @@ Navinum ouvre `<url>?nv=<jeton>` (jeton : 48 caractères hexadécimaux, valable 
   "parcours":   { "id": "uuid", "libelle": "…" } | null,
   "exposition": { "id": "uuid", "libelle": "…" } | null,
   "config":     { "…": "config effective = défauts du schéma ⊕ configuration de l'interactif (admin, #97) ⊕ config du parcours" },
+  "medias":     { "<identifiant>": "https://<navinum>/medias/… (images citées par les textes mis en forme de config, #578 ; {} sinon)" },
   "visiteur":   { "id": "uuid", "pseudo": "Alice", "anonyme": false, "avatarReglages": { "v": 1, … } | null } | null,
   "expiresAt":  "2026-11-22T06:00:00+00:00",
   "ressources": { "modeles/port.glb": "https://…/ressources/{uuid de l'interactif}/port-1a2b3c4d.glb" },
@@ -204,6 +205,11 @@ absolue (`https://<navinum>/medias/…`). Image livrée avec le jeu (#183) : la 
 au dossier de l'interactif hébergé (`images/x.jpg`, souvent la valeur par défaut du manifeste) ; dans `config`, elle
 devient l'adresse absolue du fichier sur le domaine des interactifs : `<INTERACTIFS_URL>/interactifs/<id>/images/x.jpg`.
 Dans les deux cas, le jeu la charge telle quelle. Une valeur vide reste vide.
+
+Champs `"format": "navinum-texte"` (#578) : texte mis en forme, déjà nettoyé (`p`, `br`, `strong`, `em`, `ul`, `ol`, `li`,
+`<img data-media="<identifiant>" alt="…">`). L'adresse de chaque image est dans `medias`, à côté de `config` : au
+lancement, dans `GET /api/interactifs/{id}/configuration` et dans l'événement `config` (`donnees` : `{ config, medias }`).
+À afficher avec `api.texte` de la librairie, jamais avec `innerHTML`.
 
 Indications pour l'admin (#410) : `x-navinum.ui.onglets` (`[{ id, titre, champs }]`, à la racine du `configSchema`)
 range les champs de premier niveau en onglets du formulaire de configuration ; elles ne changent rien à `config` (les

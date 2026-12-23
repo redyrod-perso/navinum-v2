@@ -12,9 +12,12 @@
  *
  * Onglet « Éditeur du jeu » (#411) si le manifeste en déclare un : page du jeu dans un iframe (editeur.js), qui lit la
  * configuration composée (secrets masqués, sauf `x-navinum.editeur.secrets`, #412) et propose une configuration complète, reportée dans les onglets.
+ *
+ * Textes mis en forme (`navinum-texte`, #580) : éditeur Tiptap (texte.js), chargé seulement si la page en a (`donnees.textes`).
  */
 import { JSONEditor } from '@json-editor/json-editor';
 import { brancherEditeur, choisirDansMediatheque } from './editeur.js';
+import { brancherTextes, finirSaisies } from './texte.js';
 
 export const MASQUE = '•••';
 
@@ -83,7 +86,7 @@ const garder = (objet, champs) => Object.fromEntries(Object.entries(objet ?? {})
 /**
  * Monte le formulaire en onglets dans `form` (#config-form). `donnees` : { onglets: [{ id, titre, champs, schema }],
  * ouvert, base (valeurs reprises), erreurs ({ id: nombre } du serveur), reprise (« de l'interactif »…), libre (clés hors
- * schéma acceptées) }.
+ * schéma acceptées), textes ({ medias } si le schéma a un texte mis en forme, sinon null) }.
  */
 export function configurer(form, donnees) {
     const { onglets, base, reprise } = donnees;
@@ -100,7 +103,10 @@ export function configurer(form, donnees) {
     const ongletDuChamp = (champ) => onglets.find((o) => o.champs.includes(champ))?.id ?? null;
     const editeurs = {};
 
+    if (donnees.textes) brancherTextes(JSONEditor, { medias: donnees.textes.medias, dialogue: document.getElementById('texte-image') });
+
     const composer = () => {
+        finirSaisies(); // dernières frappes des textes mis en forme
         const config = { ...horsSchema };
         for (const o of onglets) Object.assign(config, editeurs[o.id]?.getValue() ?? garder(initiale, o.champs));
         return config;
@@ -525,7 +531,7 @@ function rechercher(form, index, titreDe, atteindre) {
                 cible.classList.add('nv-trouve');
                 // Premier champ de saisie visible (json-editor garde des zones cachées, comme son « Modifier le JSON »)
                 const visible = (selecteur) => [cible, ...cible.querySelectorAll(selecteur)].find((el) => el.matches(selecteur) && null !== el.offsetParent);
-                (visible('input:not([type="hidden"]), select, textarea') ?? visible('button'))?.focus({ preventScroll: true });
+                (visible('input:not([type="hidden"]), select, textarea, [contenteditable="true"]') ?? visible('button'))?.focus({ preventScroll: true });
             });
             return b;
         }));
