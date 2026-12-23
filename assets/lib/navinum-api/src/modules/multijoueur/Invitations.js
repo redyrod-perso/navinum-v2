@@ -6,6 +6,7 @@ import { erreurs } from '../erreurs/Erreurs.js';
  * @property {string} id - Identifiant, pour répondre ({@link Partie#accepterInvitation}, {@link Invitations#refuser})
  * @property {string|null} de - Pseudo du joueur qui invite (créateur de la partie)
  * @property {string|null} interactif - Interactif de la partie
+ * @property {string|null} etape - Étape où se joue la partie (#591), ex. « Bordeaux vers 1880 » ; le nom du jeu hors d'une étape
  * @property {string[]} joueurs - Joueurs déjà dans la partie
  * @property {number} joueursMax - Joueurs au plus
  * @property {number} expire - Fin de validité (horloge de l'appareil, en ms) : 10 minutes après l'envoi
@@ -18,6 +19,7 @@ export function normaliserInvitation(brute, maintenant = Date.now()) {
         id: brute.id,
         de: typeof brute.de === 'string' ? brute.de : null,
         interactif: typeof brute.interactif === 'string' ? brute.interactif : null,
+        etape: typeof brute.etape === 'string' && brute.etape ? brute.etape : null,
         joueurs: Array.isArray(brute.joueurs) ? brute.joueurs.filter(j => typeof j === 'string') : [],
         joueursMax: Number.isInteger(brute.joueursMax) ? brute.joueursMax : 0,
         expire: maintenant + brute.expireDans * 1000,

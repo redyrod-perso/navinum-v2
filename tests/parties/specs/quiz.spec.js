@@ -1,6 +1,6 @@
 // Quiz : parties automatiques à 2 joueurs (#456), plan dans plans/quiz.md.
 import { test, expect } from '../lib/test.js';
-import { creerJoueur, ouvrir, creerPartie, rejoindreParCode, rejoindreParLien, ecart, veille, ralentir, tasJs, rienDeCoupe, resume, fermer } from '../lib/navinum.js';
+import { creerJoueur, ouvrir, lancerEtape, chargements, creerPartie, rejoindreParCode, rejoindreParLien, ecart, veille, ralentir, tasJs, rienDeCoupe, resume, fermer } from '../lib/navinum.js';
 import { mesurer } from '../lib/rapport.js';
 
 /** Quiz multijoueur (manifeste public/interactifs/01a1ff1a-…/navinum.json), jeu de données `test-minimal`. */
@@ -263,4 +263,29 @@ test('téléphone d\'entrée de gamme (B) : 4G simulée, processeur ×4', async 
     await mesurer(testInfo, 'écart par question (max)', max);
     await finIdentique(a, b);
     await fermer(a, b);
+});
+
+/** Deux étapes du même quiz (jeu de données `parties-test`) : un thème chacune. */
+const [ETAPE_A, ETAPE_B] = ['Quiz A (parties de test)', 'Quiz B (parties de test)'];
+
+test('partie d\'une autre étape (#591) : B joue avec les questions de la partie, par le code puis par le lien', async ({ browser }) => {
+    const a = await creerJoueur(browser, 'Alice');
+    const b = await creerJoueur(browser, 'Bruno', { largeur: 375, hauteur: 812 });
+    const c = await creerJoueur(browser, 'Chloé');
+    await lancerEtape(a, ETAPE_A);
+    await lancerEtape(b, ETAPE_B);
+    const pages = chargements(b);
+    const code = await creerPartie(a);
+    await rejoindreParCode(b, code, a);
+    await rejoindreParLien(c, QUIZ, code, a); // sans lancement : page ouverte par le lien seul
+    expect(pages.adresses, 'page de B conduite une seule fois').toHaveLength(1);
+    expect(b.page.url(), 'demande d\'entrée retirée de l\'adresse').not.toContain('nventree');
+    await a.page.getByRole('button', { name: /Lancer la partie/ }).click(); // un seul thème : pas de choix
+    for (const j of [a, b, c]) await expect(j.page.getByText(/question du thème A/).first(), `question chez ${j.pseudo}`).toBeVisible({ timeout: 20_000 });
+    // Retour : B rouvre l'autre étape, sa partie l'y attend ; il y est conduit, sans deuxième place
+    await lancerEtape(b, ETAPE_B, { pret: (page) => page.getByText(/question du thème A/).first() });
+    await expect(b.page.getByText(/question du thème B/)).toHaveCount(0);
+    expect(pages.adresses.length, 'ouverture, puis une seule conduite').toBe(3);
+    for (const j of [a, b, c]) expect(j.erreurs.filter((e) => !/409/.test(e)), `console de ${j.pseudo}`).toEqual([]);
+    await fermer(a, b, c);
 });

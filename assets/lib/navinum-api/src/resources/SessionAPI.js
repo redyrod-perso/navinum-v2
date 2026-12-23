@@ -12,6 +12,11 @@ import { ValidationError } from '../core/Errors.js';
  * l'interactif (`launchToken` ou `interactif` dans le corps) ; les appels suivants le repassent (`options.interactif`,
  * paramètre d'URL `?interactif=`), tel que le serveur l'a retenu dans `session.interactif`.
  *
+ * Étape de la partie (#591) : une entrée (`create` dans un groupe public ouvert, `join`, `rejoindreParCode`,
+ * `accepterInvitation`) depuis une autre étape que celle de la partie est refusée (409) : `AUTRE_ETAPE`, avec
+ * `{ etape, lancement: { url, expiresAt } }` (lancement à ce joueur, à ouvrir avant de recommencer), ou
+ * `ETAPE_INACCESSIBLE`. Le module {@link Partie} y conduit la page lui-même.
+ *
  * @typedef {Object} OptionsSession
  * @property {(string|function(): (string|undefined))} [visiteurToken] - Jeton visiteur du joueur (`nvv2.…`), ou fonction
  *           qui le renvoie au moment de l'appel (jeton renouvelé entre-temps)
@@ -123,7 +128,7 @@ export class SessionAPI extends BaseResource {
     /**
      * Accepte une invitation nominative (#426) : l'invité entre dans la partie (réponse comme {@link SessionAPI#join}).
      * @param {string} id - Identifiant de l'invitation
-     * @param {Object} data - { playerName }
+     * @param {Object} data - { playerName, launchToken?, interactif? } (page du joueur, #591)
      * @param {OptionsSession} [options] - `visiteurToken`
      * @returns {Promise<{sessionId: string, session: Object, mercure: Object}>}
      * @throws {NavinumAPIError} `INVITATION_INTROUVABLE` (404), `NOM_DEJA_PRIS` (409), `EXCLU` (403)…

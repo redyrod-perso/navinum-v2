@@ -317,9 +317,9 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   sans traverser d'obstacle ; testé à 8 joueurs dans chaque scène). On se traverse (pas de collision entre joueurs).
 - **Positions** : `partie.positions({ type: 'pos', battement: 3000 })` à chaque image (seul ce qui change part, 4 par
   seconde au plus) : `{ x, z }` en centimètres, `a` (angle, milliradians), `m` (0 repos, 1 marche, 2 course), `d`
-  (destination). Relues sans confiance (`lirePosition()` : bornées à la scène, invalides ignorées), interpolées
+  (destination), `s` (id de la scène). Relues sans confiance (`lirePosition()` : bornées à la scène, invalides ignorées), interpolées
   (`creerSuivi()` : 350 ms de retard, angle par le plus court chemin, saut au-delà de 4 m, extrapolation 200 ms). Un
-  joueur d'une autre destination n'est pas montré.
+  joueur d'une autre destination ou d'une autre scène n'est pas montré (`memeLieu()`, #591).
 - **Équipe** (HUD, pastilles, #513) : avatar (#404) ou initiale dans un rond à sa couleur ; nom (« vous ») et statut
   « · parti » (page fermée, ou absent de la présence) et « · de retour » dans l'infobulle et pour les lecteurs
   d'écran. Départs et retours annoncés (zone `#annonce`).
