@@ -78,6 +78,20 @@ class JeuWorldTripMissionsTest extends WebTestCase
         return $chemin;
     }
 
+    /** Tutoriel (#581) : ses textes, par défaut et du jeu de données, passent le nettoyage du serveur sans changer. */
+    public function testLesTextesDuTutorielPassentLeNettoyageSansChanger(): void
+    {
+        $texte = $this->voyage['destinations'][0]['accueilTutoriel']['texte'];
+        $this->assertStringContainsString('<strong>', $texte);
+        $this->assertStringContainsString('{personnage}', $texte);
+        $this->assertSame($texte, $this->jeu->getConfiguration()['destinations'][0]['accueilTutoriel']['texte']);
+
+        $proprietes = $this->jeu->getConfigSchema()['properties'];
+        $defauts = ['destinations' => $proprietes['destinations']['default'], 'tutoriel' => $proprietes['tutoriel']['default']];
+        $this->assertCount(5, $defauts['tutoriel']['ecrans']);
+        $this->assertSame($defauts, $this->jeu->setConfiguration($defauts)->getConfiguration());
+    }
+
     public function testLaConfigurationPubliqueNeContientNiSolutionNiIndiceNiExplication(): void
     {
         $publique = $this->jeu->configurationPublique($this->voyage);

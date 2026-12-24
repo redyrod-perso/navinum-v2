@@ -13,6 +13,10 @@ const TRACES = {
     monuments: 'M12 2 2 7v2h20V7L12 2ZM4 11h2.5v7H4v-7Zm4.75 0h2.5v7h-2.5v-7Zm4 0h2.5v7h-2.5v-7Zm4.75 0H20v7h-2.5v-7ZM2 20h20v2H2v-2Z',
     // Boussole (autour de moi)
     autour: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16Zm4 4-5.5 2.5L8 16l5.5-2.5L16 8Zm-4 2.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8Z',
+    // Silhouette (portrait du tutoriel sans image, #581)
+    personnage: 'M12 3a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9ZM3 22c0-5 4-8 9-8s9 3 9 8H3Z',
+    // Coche (tutoriel lu)
+    coche: 'M9.2 18.6 2.8 12.2l2-2 4.4 4.4L19.2 4.6l2 2-12 12Z',
     // Carnet
     carnet: 'M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm0 2v11h12V4H6Zm0 13v3h12v-3H6Z',
     // Menu (trois traits)

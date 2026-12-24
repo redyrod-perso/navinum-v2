@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.58.1",
+  "version": "0.60.0",
   "editeur": "Navinum",
   "description": "Voyage éducatif en 3D : le joueur visite une à trois destinations (Marseille vers 1880 par défaut, Bordeaux vers 1880, un marché méditerranéen, un village côtier…), parle aux habitants, ramasse des objets, remplit son carnet de voyage (objets, missions, pages des monuments découverts) et accomplit les missions que lui confient les personnages (quiz, dialogues, objets à rapporter, jugés par le serveur), au clavier et à la souris ou au doigt. Destinations, personnages, objets et missions se règlent dans l'admin.",
   "source_type": "html5",
@@ -147,6 +147,13 @@
             "titre": "Compagnon",
             "champs": [
               "compagnon"
+            ]
+          },
+          {
+            "id": "tutoriel",
+            "titre": "Tutoriel",
+            "champs": [
+              "tutoriel"
             ]
           }
         ]
@@ -403,6 +410,238 @@
               "description": "Affiché pendant le chargement de la destination.",
               "format": "textarea",
               "default": ""
+            },
+            "accueilTutoriel": {
+              "title": "Accueil du tutoriel",
+              "description": "Premier écran du tutoriel : un personnage de la destination accueille le joueur et lui dit ce qu'on attend de lui. Sans texte : pas d'écran.",
+              "type": "object",
+              "default": {
+                "titre": "Ta mission",
+                "personnage": "",
+                "portrait": "",
+                "texte": "<p><strong>Bienvenue !</strong></p><p>Je suis {personnage}. Toi, tu es un voyageur venu découvrir les lieux.</p><p><strong>Ce qu'on attend de toi</strong></p><ul><li>Parle aux habitants : ils te confient des missions.</li><li>Ramasse des objets : ils se rangent dans ton carnet de voyage.</li><li>Une mission réussie rapporte de l'XP, parfois une médaille.</li></ul>",
+                "zooms": [
+                  {
+                    "element": "progression",
+                    "legende": "En bas : un segment par mission"
+                  },
+                  {
+                    "element": "xp",
+                    "legende": "XP et médailles"
+                  },
+                  {
+                    "element": "carnet",
+                    "legende": "Carnet"
+                  }
+                ]
+              },
+              "properties": {
+                "titre": {
+                  "title": "Titre de l'écran",
+                  "type": "string",
+                  "maxLength": 40,
+                  "description": "Vide : le titre de la destination.",
+                  "default": "Ta mission"
+                },
+                "personnage": {
+                  "title": "Personnage qui accueille",
+                  "type": "string",
+                  "enum": [
+                    "",
+                    "marseille/quai-poissonnieres",
+                    "marseille/marche-cote-sud",
+                    "marseille/marche-cote-nord",
+                    "marseille/milieu-du-quai",
+                    "marseille/bas-canebiere",
+                    "marseille/devant-facades",
+                    "marseille/vers-rive-neuve",
+                    "marseille/angle-quai-du-port",
+                    "marseille/debut-quai-du-port",
+                    "marseille/bord-du-bassin",
+                    "marseille/embarcadere-hotel-de-ville",
+                    "marseille/place-aux-huiles",
+                    "marseille/halle-des-capucins",
+                    "marseille/etal-des-capucins",
+                    "marseille/halles-delacroix",
+                    "marseille/etal-delacroix",
+                    "marseille/consigne-sanitaire",
+                    "marseille/quai-de-la-consigne",
+                    "marseille/montee-des-accoules",
+                    "marseille/rue-des-muettes",
+                    "marche/etal-poissons",
+                    "marche/devant-citrons",
+                    "marche/pres-fontaine",
+                    "marche/devant-olives",
+                    "marche/devant-epices",
+                    "marche/sous-arcade",
+                    "marche/bord-de-mer",
+                    "marche/pres-jarres",
+                    "marche/pres-caisses",
+                    "village/bout-ponton",
+                    "village/quai-barques",
+                    "village/sous-olivier",
+                    "village/porte-bleue",
+                    "village/pres-filets",
+                    "village/barque-a-terre",
+                    "village/debut-chemin",
+                    "village/banc-place",
+                    "bordeaux/devant-bourse",
+                    "bordeaux/quai-aval",
+                    "bordeaux/quai-amont",
+                    "bordeaux/quai-face-au-fleuve",
+                    "bordeaux/quai-de-la-douane",
+                    "bordeaux/place-de-la-bourse",
+                    "bordeaux/quinconces",
+                    "bordeaux/billet-quinconces",
+                    "bordeaux/place-de-la-comedie",
+                    "bordeaux/devant-la-douane",
+                    "bordeaux/quai-des-chartrons",
+                    "bordeaux/tonnellerie",
+                    "bordeaux/devant-la-tonnellerie",
+                    "bordeaux/quai-du-merrain",
+                    "bordeaux/pres-du-pont",
+                    "bordeaux/marche-des-capucins",
+                    "bordeaux/etal-de-louise",
+                    "bordeaux/grosse-cloche"
+                  ],
+                  "options": {
+                    "enum_titles": [
+                      "Le premier personnage de la destination",
+                      "Le Vieux-Port · devant les étals des poissonnières",
+                      "Le Vieux-Port · au bout du marché, côté rive sud",
+                      "Le Vieux-Port · au bout du marché, côté Panier",
+                      "Le Vieux-Port · au milieu du quai des Belges",
+                      "Le Vieux-Port · en bas de la Canebière",
+                      "Le Vieux-Port · devant les façades du quai",
+                      "Le Vieux-Port · vers le quai de Rive-Neuve",
+                      "Le Vieux-Port · à l'angle du quai du Port",
+                      "Le Vieux-Port · au début du quai du Port",
+                      "Le Vieux-Port · au bord du bassin, côté nord",
+                      "Le Vieux-Port · à l'embarcadère du ferry-boat, devant l'hôtel de ville",
+                      "Le Vieux-Port · sur la place aux Huiles, à l'arrivée du ferry-boat",
+                      "Le Vieux-Port · à la halle des Capucins (Noailles)",
+                      "Le Vieux-Port · devant un étal de la halle des Capucins",
+                      "Le Vieux-Port · aux halles Delacroix (Noailles)",
+                      "Le Vieux-Port · devant un étal des halles Delacroix",
+                      "Le Vieux-Port · devant la Consigne sanitaire",
+                      "Le Vieux-Port · sur le quai, près de la Consigne sanitaire",
+                      "Le Vieux-Port · dans la montée des Accoules (le Panier)",
+                      "Le Vieux-Port · au coin de la rue du Panier et de la rue des Muettes",
+                      "Le marché · derrière l'étal aux poissons",
+                      "Le marché · devant l'étal aux citrons",
+                      "Le marché · au bord de la fontaine, côté nord-est",
+                      "Le marché · devant l'étal aux olives",
+                      "Le marché · devant l'étal aux épices",
+                      "Le marché · sous l'arcade",
+                      "Le marché · au bord de l'eau, près du parapet",
+                      "Le marché · près des jarres",
+                      "Le marché · à côté des caisses",
+                      "Le village côtier · au bout du ponton",
+                      "Le village côtier · sur le quai, près des barques",
+                      "Le village côtier · à l'ombre de l'olivier",
+                      "Le village côtier · devant la maison aux volets bleus",
+                      "Le village côtier · près des filets qui sèchent",
+                      "Le village côtier · à côté de la barque tirée sur la grève",
+                      "Le village côtier · au début du chemin, entre les maisons",
+                      "Le village côtier · près du banc de la place",
+                      "Bordeaux, le port de la Lune · sur le quai, devant la place de la Bourse",
+                      "Bordeaux, le port de la Lune · sur le quai, vers les Quinconces",
+                      "Bordeaux, le port de la Lune · sur le quai, vers le pont de pierre",
+                      "Bordeaux, le port de la Lune · au bord du fleuve, face à La Bastide",
+                      "Bordeaux, le port de la Lune · sur le quai de la Douane",
+                      "Bordeaux, le port de la Lune · au milieu de la place de la Bourse",
+                      "Bordeaux, le port de la Lune · sur l'esplanade des Quinconces, près de l'arrêt du tramway",
+                      "Bordeaux, le port de la Lune · sur l'esplanade des Quinconces, vers les colonnes",
+                      "Bordeaux, le port de la Lune · sur la place de la Comédie, devant le Grand-Théâtre",
+                      "Bordeaux, le port de la Lune · devant l'hôtel des Douanes",
+                      "Bordeaux, le port de la Lune · sur le quai des Chartrons",
+                      "Bordeaux, le port de la Lune · aux Chartrons, devant la tonnellerie",
+                      "Bordeaux, le port de la Lune · aux Chartrons, à côté du tonnelier",
+                      "Bordeaux, le port de la Lune · au bord du fleuve, là où l'on décharge le merrain (Chartrons)",
+                      "Bordeaux, le port de la Lune · au bord du fleuve, près du pont de pierre",
+                      "Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
+                      "Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
+                      "Bordeaux, le port de la Lune · au pied de la Grosse Cloche"
+                    ]
+                  },
+                  "description": "L'emplacement d'un personnage de cette destination ; son nom et son métier sont montrés.",
+                  "default": ""
+                },
+                "portrait": {
+                  "title": "Portrait (facultatif)",
+                  "description": "Une image de la médiathèque, montrée dans un rond ; sans image, le portrait livré avec le jeu pour son apparence.",
+                  "type": "string",
+                  "format": "navinum-media",
+                  "default": ""
+                },
+                "texte": {
+                  "title": "Texte",
+                  "type": "string",
+                  "maxLength": 800,
+                  "format": "navinum-texte",
+                  "x-navinum": {
+                    "variables": {
+                      "personnage": "Nom du personnage qui accueille",
+                      "destination": "Titre de la destination"
+                    }
+                  },
+                  "description": "Environ 70 mots : le rôle du joueur et ce qu'il doit faire.",
+                  "default": "<p><strong>Bienvenue !</strong></p><p>Je suis {personnage}. Toi, tu es un voyageur venu découvrir les lieux.</p><p><strong>Ce qu'on attend de toi</strong></p><ul><li>Parle aux habitants : ils te confient des missions.</li><li>Ramasse des objets : ils se rangent dans ton carnet de voyage.</li><li>Une mission réussie rapporte de l'XP, parfois une médaille.</li></ul>"
+                },
+                "zooms": {
+                  "title": "Où suivre sa réussite",
+                  "description": "3 au plus : éléments de l'écran de jeu montrés sous le texte (sur téléphone : le premier seulement).",
+                  "type": "array",
+                  "maxItems": 3,
+                  "default": [
+                    {
+                      "element": "progression",
+                      "legende": "En bas : un segment par mission"
+                    },
+                    {
+                      "element": "xp",
+                      "legende": "XP et médailles"
+                    },
+                    {
+                      "element": "carnet",
+                      "legende": "Carnet"
+                    }
+                  ],
+                  "items": {
+                    "title": "Élément",
+                    "type": "object",
+                    "required": [
+                      "element",
+                      "legende"
+                    ],
+                    "properties": {
+                      "element": {
+                        "title": "Élément",
+                        "type": "string",
+                        "enum": [
+                          "progression",
+                          "xp",
+                          "carnet"
+                        ],
+                        "options": {
+                          "enum_titles": [
+                            "Barre de progression",
+                            "XP et médailles",
+                            "Carnet de voyage"
+                          ]
+                        },
+                        "default": "progression"
+                      },
+                      "legende": {
+                        "title": "Légende",
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      }
+                    }
+                  }
+                }
+              }
             },
             "pnj": {
               "title": "Personnages à rencontrer (PNJ)",
@@ -1587,6 +1826,22 @@
             "scene": "marseille",
             "titre": "Marseille vers 1880",
             "accueil": "Bienvenue à Marseille, en 1880 ! Le Vieux-Port grouille de voiliers, de vapeurs et de marchands. Parle aux habitants et approche-toi des monuments : chacun ajoute sa page à ton carnet.",
+            "accueilTutoriel": {
+              "titre": "Ta mission",
+              "personnage": "marseille/embarcadere-hotel-de-ville",
+              "portrait": "",
+              "texte": "<p><strong>Bienvenue à Marseille, en 1880 !</strong></p><p>Je suis {personnage}, je fais traverser le Vieux-Port. Toi, tu es un voyageur venu découvrir la ville.</p><p><strong>Ce qu'on attend de toi</strong></p><ul><li>Parle aux habitants : ils te racontent leur ville.</li><li>Approche-toi des monuments : chacun ajoute sa page à ton carnet de voyage.</li><li>Toutes les pages trouvées rapportent une médaille.</li></ul>",
+              "zooms": [
+                {
+                  "element": "carnet",
+                  "legende": "Carnet"
+                },
+                {
+                  "element": "xp",
+                  "legende": "XP et médailles"
+                }
+              ]
+            },
             "pnj": [
               {
                 "emplacement": "marseille/embarcadere-hotel-de-ville",
@@ -1777,6 +2032,329 @@
             "minLength": 1,
             "maxLength": 20,
             "default": "Lou"
+          }
+        }
+      },
+      "tutoriel": {
+        "title": "Tutoriel",
+        "description": "Écrans courts lus pendant le chargement. Le premier, « Ta mission », se règle dans chaque destination (Accueil du tutoriel).",
+        "type": "object",
+        "default": {
+          "actif": true,
+          "ecrans": [
+            {
+              "titre": "Se déplacer",
+              "modele": "illustration",
+              "texte": "<ul><li><strong>Joystick</strong> : marcher, à fond pour courir.</li><li><strong>Glisser sur la scène</strong> : tourner la vue.</li><li><strong>Pincer, ou + et −</strong> : zoomer.</li></ul>",
+              "texteVoix": "",
+              "image": "images/tutoriel/deplacer-toucher.webp",
+              "reperes": [],
+              "appareil": "toucher",
+              "aPlusieurs": false
+            },
+            {
+              "titre": "Se déplacer",
+              "modele": "illustration",
+              "texte": "<ul><li><strong>ZQSD, WASD ou flèches</strong> : marcher.</li><li><strong>Maj enfoncée</strong> : courir.</li><li><strong>Souris, bouton enfoncé</strong> : tourner la vue.</li><li><strong>Molette, ou + et −</strong> : zoomer, jusqu'à la vue de dessus.</li></ul>",
+              "texteVoix": "",
+              "image": "images/tutoriel/deplacer-clavier.webp",
+              "reperes": [],
+              "appareil": "clavier",
+              "aPlusieurs": false
+            },
+            {
+              "titre": "Parler, carte et carnet",
+              "modele": "zoom",
+              "texte": "<ol><li><strong>« Parler »</strong> près d'un habitant.</li><li><strong>Mini-carte</strong> : la carte en grand.</li><li><strong>Carnet</strong> : objets, missions, monuments.</li><li><strong>Menu</strong> : réglages, aide.</li></ol>",
+              "texteVoix": "",
+              "image": "images/tutoriel/reperes-toucher.webp",
+              "reperes": [
+                {
+                  "x": 46,
+                  "y": 83
+                },
+                {
+                  "x": 5,
+                  "y": 74
+                },
+                {
+                  "x": 77,
+                  "y": 17
+                },
+                {
+                  "x": 89,
+                  "y": 17
+                }
+              ],
+              "appareil": "toucher",
+              "aPlusieurs": false
+            },
+            {
+              "titre": "Parler, carte et carnet",
+              "modele": "zoom",
+              "texte": "<ol><li><strong>Près d'un habitant</strong> : E ou Entrée.</li><li><strong>Carte</strong> : M ou clic sur la mini-carte.</li><li><strong>Carnet</strong> : J ; objets, missions, monuments.</li><li><strong>Menu</strong> : Échap ; réglages, aide.</li></ol><p>Tab : les lieux autour de moi.</p>",
+              "texteVoix": "",
+              "image": "images/tutoriel/reperes-clavier.webp",
+              "reperes": [
+                {
+                  "x": 66,
+                  "y": 89
+                },
+                {
+                  "x": 11,
+                  "y": 67
+                },
+                {
+                  "x": 78,
+                  "y": 13
+                },
+                {
+                  "x": 89,
+                  "y": 13
+                }
+              ],
+              "appareil": "clavier",
+              "aPlusieurs": false
+            },
+            {
+              "titre": "À plusieurs",
+              "modele": "grande-image",
+              "texte": "<ul><li><strong>Ton équipe</strong> est en haut à droite ; la carte montre où chacun se trouve.</li><li><strong>Missions d'équipe</strong> : chacun apporte sa part, la barre avance pour tous.</li></ul>",
+              "texteVoix": "<ul><li><strong>La voix</strong> : maintiens le bouton micro.</li></ul>",
+              "image": "images/tutoriel/equipe.webp",
+              "reperes": [],
+              "appareil": "tous",
+              "aPlusieurs": true
+            }
+          ]
+        },
+        "properties": {
+          "actif": {
+            "title": "Montrer le tutoriel",
+            "description": "Décoché : aucun écran, ni celui des destinations.",
+            "type": "boolean",
+            "default": true
+          },
+          "ecrans": {
+            "title": "Écrans des commandes",
+            "description": "8 au plus, dans l'ordre d'affichage.",
+            "type": "array",
+            "maxItems": 8,
+            "default": [
+              {
+                "titre": "Se déplacer",
+                "modele": "illustration",
+                "texte": "<ul><li><strong>Joystick</strong> : marcher, à fond pour courir.</li><li><strong>Glisser sur la scène</strong> : tourner la vue.</li><li><strong>Pincer, ou + et −</strong> : zoomer.</li></ul>",
+                "texteVoix": "",
+                "image": "images/tutoriel/deplacer-toucher.webp",
+                "reperes": [],
+                "appareil": "toucher",
+                "aPlusieurs": false
+              },
+              {
+                "titre": "Se déplacer",
+                "modele": "illustration",
+                "texte": "<ul><li><strong>ZQSD, WASD ou flèches</strong> : marcher.</li><li><strong>Maj enfoncée</strong> : courir.</li><li><strong>Souris, bouton enfoncé</strong> : tourner la vue.</li><li><strong>Molette, ou + et −</strong> : zoomer, jusqu'à la vue de dessus.</li></ul>",
+                "texteVoix": "",
+                "image": "images/tutoriel/deplacer-clavier.webp",
+                "reperes": [],
+                "appareil": "clavier",
+                "aPlusieurs": false
+              },
+              {
+                "titre": "Parler, carte et carnet",
+                "modele": "zoom",
+                "texte": "<ol><li><strong>« Parler »</strong> près d'un habitant.</li><li><strong>Mini-carte</strong> : la carte en grand.</li><li><strong>Carnet</strong> : objets, missions, monuments.</li><li><strong>Menu</strong> : réglages, aide.</li></ol>",
+                "texteVoix": "",
+                "image": "images/tutoriel/reperes-toucher.webp",
+                "reperes": [
+                  {
+                    "x": 46,
+                    "y": 83
+                  },
+                  {
+                    "x": 5,
+                    "y": 74
+                  },
+                  {
+                    "x": 77,
+                    "y": 17
+                  },
+                  {
+                    "x": 89,
+                    "y": 17
+                  }
+                ],
+                "appareil": "toucher",
+                "aPlusieurs": false
+              },
+              {
+                "titre": "Parler, carte et carnet",
+                "modele": "zoom",
+                "texte": "<ol><li><strong>Près d'un habitant</strong> : E ou Entrée.</li><li><strong>Carte</strong> : M ou clic sur la mini-carte.</li><li><strong>Carnet</strong> : J ; objets, missions, monuments.</li><li><strong>Menu</strong> : Échap ; réglages, aide.</li></ol><p>Tab : les lieux autour de moi.</p>",
+                "texteVoix": "",
+                "image": "images/tutoriel/reperes-clavier.webp",
+                "reperes": [
+                  {
+                    "x": 66,
+                    "y": 89
+                  },
+                  {
+                    "x": 11,
+                    "y": 67
+                  },
+                  {
+                    "x": 78,
+                    "y": 13
+                  },
+                  {
+                    "x": 89,
+                    "y": 13
+                  }
+                ],
+                "appareil": "clavier",
+                "aPlusieurs": false
+              },
+              {
+                "titre": "À plusieurs",
+                "modele": "grande-image",
+                "texte": "<ul><li><strong>Ton équipe</strong> est en haut à droite ; la carte montre où chacun se trouve.</li><li><strong>Missions d'équipe</strong> : chacun apporte sa part, la barre avance pour tous.</li></ul>",
+                "texteVoix": "<ul><li><strong>La voix</strong> : maintiens le bouton micro.</li></ul>",
+                "image": "images/tutoriel/equipe.webp",
+                "reperes": [],
+                "appareil": "tous",
+                "aPlusieurs": true
+              }
+            ],
+            "x-navinum": {
+              "ui": {
+                "replie": "titre"
+              }
+            },
+            "items": {
+              "title": "Écran",
+              "type": "object",
+              "required": [
+                "titre",
+                "modele",
+                "texte"
+              ],
+              "properties": {
+                "titre": {
+                  "title": "Titre",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "modele": {
+                  "title": "Modèle d'écran",
+                  "type": "string",
+                  "enum": [
+                    "illustration",
+                    "grande-image",
+                    "zoom",
+                    "portrait"
+                  ],
+                  "options": {
+                    "enum_titles": [
+                      "Illustration et texte",
+                      "Grande image et légende",
+                      "Zoom sur une fonction (repères numérotés)",
+                      "Portrait qui parle (le personnage qui accueille)"
+                    ]
+                  },
+                  "default": "illustration"
+                },
+                "texte": {
+                  "title": "Texte",
+                  "type": "string",
+                  "maxLength": 800,
+                  "format": "navinum-texte",
+                  "x-navinum": {
+                    "variables": {
+                      "personnage": "Nom du personnage qui accueille",
+                      "destination": "Titre de la destination"
+                    }
+                  },
+                  "description": "Trois ou quatre lignes courtes. Modèle « Zoom » : une liste numérotée, dans l'ordre des repères."
+                },
+                "texteVoix": {
+                  "title": "Ligne sur les messages vocaux (facultative)",
+                  "type": "string",
+                  "maxLength": 200,
+                  "format": "navinum-texte",
+                  "x-navinum": {
+                    "variables": {
+                      "personnage": "Nom du personnage qui accueille",
+                      "destination": "Titre de la destination"
+                    }
+                  },
+                  "description": "Ajoutée sous le texte, à plusieurs, quand les messages vocaux sont permis.",
+                  "default": ""
+                },
+                "image": {
+                  "title": "Image (facultative)",
+                  "description": "Une image de la médiathèque. Le texte doit suffire à lui seul : l'image n'est pas lue aux visiteurs non-voyants.",
+                  "type": "string",
+                  "format": "navinum-media",
+                  "default": ""
+                },
+                "reperes": {
+                  "title": "Repères numérotés (modèle « Zoom »)",
+                  "description": "4 au plus, posés sur l'image, numérotés dans l'ordre de la liste.",
+                  "type": "array",
+                  "maxItems": 4,
+                  "default": [],
+                  "items": {
+                    "title": "Repère",
+                    "type": "object",
+                    "required": [
+                      "x",
+                      "y"
+                    ],
+                    "properties": {
+                      "x": {
+                        "title": "Position depuis la gauche (%)",
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100,
+                        "default": 50
+                      },
+                      "y": {
+                        "title": "Position depuis le haut (%)",
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100,
+                        "default": 50
+                      }
+                    }
+                  }
+                },
+                "appareil": {
+                  "title": "Appareil",
+                  "type": "string",
+                  "enum": [
+                    "tous",
+                    "clavier",
+                    "toucher"
+                  ],
+                  "options": {
+                    "enum_titles": [
+                      "Tous",
+                      "Clavier et souris",
+                      "Écran tactile"
+                    ]
+                  },
+                  "description": "Le jeu ne montre que les écrans de l'appareil du joueur ; un lien ouvre ceux de l'autre.",
+                  "default": "tous"
+                },
+                "aPlusieurs": {
+                  "title": "À plusieurs seulement",
+                  "type": "boolean",
+                  "default": false
+                }
+              }
+            }
           }
         }
       },

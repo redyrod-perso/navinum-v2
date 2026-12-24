@@ -16,6 +16,10 @@
  * Partie 2/2 : il accompagne les missions (tête et bulle dans les panneaux, indices, réplique d'étape, réactions aux
  * verdicts et à la fin de mission), propose son aide au joueur immobile ; « Le compagnon parle de lui-même » au menu.
  *
+ * Tutoriel (#531, #581) : écrans courts pendant le chargement, réglés dans l'admin, puis choix du niveau, puis « Entrer »
+ * (src/logique/tutoriel.js, src/ecrans/tutoriel.js). Chaque écran se montre une fois par joueur (`api.dejaVu`) ; à plusieurs,
+ * chacun lit à son rythme (src/logique/lecture.js).
+ *
  * Organisation :
  * - src/scenes/ : catalogue des scènes (plan de chaque destination : obstacles, départ, emplacements nommés, #387) ;
  * - src/logique/ : déplacement et collisions, trajets, proximité, caméra, qualité, commandes, carnet, contenu d'une
@@ -51,6 +55,7 @@ import {
     ouvrirEtape, ouvrirMessage, ouvrirMission, ouvrirReussite,
 } from './ecrans/missions.js';
 import { fermerPanneau, panneauOuvert } from './ecrans/panneau.js';
+import { ouvrirTutoriel } from './ecrans/tutoriel.js';
 import { ecouterCommandes } from './interface/commandes.js';
 import { cameraDepart } from './logique/camera.js';
 import {
@@ -78,13 +83,14 @@ import {
     lireQuartiers, quartierFermeProche, quartiersFermes, texteChargementQuartier, texteFerme,
 } from './logique/quartiers.js';
 import { monumentsDuCarnet, pagesNouvelles } from './logique/monuments.js';
+import { clesDesEcrans, ecransDuTutoriel, lireTutoriel } from './logique/tutoriel.js';
 import { altitudeRepere, lireVoyage } from './logique/voyage.js';
 import {
     commencerMission, demanderIndice, epreuveFinie, preparerPartie, quitterPartie, repondre, reprendrePartie, signalerFin,
 } from './partie.js';
 import { SCENES, SCENE_PAR_DEFAUT } from './scenes/index.js';
 import {
-    afficherEntree, apresImage, autresJoueurs, brancherGroupe, coequipiersVus, brancherVoix, enGroupe, ferryDuGroupe, horlogeCommune,
+    afficherEntree, apresImage, autresJoueurs, brancherGroupe, coequipiersVus, brancherVoix, direMaLecture, enGroupe, ferryDuGroupe, horlogeCommune, lectureDeLEquipe,
     maCouleur, membres, missionDeLEquipe, monNom, monRang, monterAuFerry, niveauDuGroupe, oublierPositions, partirAuFerry, passerAuFerry,
     pretAPartir, proposerMission, quitterGroupe, reglerNiveau, reprendreGroupe, sansAutreIndice, suisLeader,
 } from './groupe.js';
@@ -98,11 +104,13 @@ api.onError((info) => console.warn(`[${etatLocal.nom}] ${info.code} :`, info.mes
 const jeu = {
     /** Voyage au niveau joué ; `complet` : tous niveaux réunis, pour la mémoire et le carnet (src/logique/choix-niveau.js). */
     voyage: [], complet: [], destination: 0, carnet: null, options: null, garde: false, monde: null, commandes: null, ecran: null, aPortee: null,
+    /** Tutoriel (#581) : { actif, ecrans } de la configuration (src/logique/tutoriel.js). */
+    tutoriel: lireTutoriel(null),
     /**
      * Niveau de difficulté (#574) : `niveaux` = { declares, proposes, voyages (id → voyage), differents } (lireLesNiveaux()) ;
      * `niveau` joué, ou coché sur l'écran de chargement (null : le jeu n'en déclare pas) ; `niveauFixe` : choisi pour tout
      * le voyage ; `dernierNiveau` : dernier joué seul (mémoire) ; `choix` : { ecran, fige, fixer(), attente (promesse),
-     * entre } de l'écran de chargement affiché ; `choixHote` : niveau coché par l'hôte, en avance sur la partie.
+     * entre, lecture (tutoriel ouvert) } de l'écran de chargement affiché ; `choixHote` : niveau coché par l'hôte, en avance sur la partie.
      */
     niveaux: null, niveau: null, niveauFixe: false, dernierNiveau: null, choix: null, choixHote: null,
     /** Joueur connecté (api.auth), ou null ; missions : { reussies, enCours } (src/logique/missions.js). */
@@ -272,6 +280,7 @@ async function demarrer() {
         lireLesNiveaux(config);
         jouerAuNiveau(jeu.niveaux.proposes.defaut);
         jeu.compagnon.reglage = lireCompagnon(config.compagnon, (m) => { if (etatLocal.debug) console.warn(`[${etatLocal.nom}] ignoré : ${m}`); });
+        jeu.tutoriel = lireTutoriel(config.tutoriel, (m) => { if (etatLocal.debug) console.warn(`[${etatLocal.nom}] ignoré : ${m}`); });
         etatLocal.interactif = manifest?.id ?? null;
     } catch (e) {
         console.error(e);
@@ -343,7 +352,11 @@ const branchements = {
         chargerDestination();
     },
     suivre: suivreLeGroupe,
-    equipe: () => jeu.ecran?.equipe(membres()),
+    equipe: () => {
+        jeu.ecran?.equipe(membres());
+        majLectures();
+    },
+    lecture: () => majLectures(),
     mission: suivreMissionDuGroupe,
     /**
      * Fin de la mission de l'équipe : l'événement de fin (XP) part tout de suite, avant que le leader ne lance la
@@ -371,6 +384,7 @@ const branchements = {
         if (jeu.niveauFixe) jeu.dernierNiveau = jeu.niveau;
         annoncer(message);
         majNiveau(); // sur l'écran de chargement : ce joueur choisit maintenant son niveau
+        majLectures();
         if (!jeu.monde) return;
         jeu.ecran.equipe([]);
         jeu.ecran.noms([]);
@@ -551,13 +565,16 @@ async function chargerDestination() {
     let chargement = null;
     try {
         const destination = ici();
-        chargement = ecranChargement(destination, { choisir: choisirNiveau, entrer: entrerAuNiveau });
+        chargement = ecranChargement(destination, { choisir: choisirNiveau, entrer: entrerAuNiveau, revoir: () => montrerTutoriel(jeu.choix, destination) });
         const choix = { ecran: chargement, fige: false, entre: false, annonce: null, fixer: null, ouvrir: null, destination: null };
         choix.attente = new Promise((fixer) => { choix.fixer = fixer; });
         jeu.choix = choix;
         majNiveau();
         app.replaceChildren(chargement.racine);
         app.classList.add('wt-app--chargement');
+        direMaLecture({ ecran: 0, total: 0 });
+        majLectures();
+        proposerTutoriel(choix, destination);
 
         // Le moteur 3D (3 Mo, déjà là après la première destination), puis les modèles (barre : src/logique/chargement.js)
         const { creerMonde } = await import('./scene/monde.js');
@@ -615,9 +632,70 @@ async function chargerDestination() {
     }
 }
 
+/** Où en sont les coéquipiers, sur l'écran de chargement (à plusieurs, #581) ; rien une fois entré. */
+function majLectures() {
+    if (!jeu.monde) jeu.choix?.ecran.equipe(lectureDeLEquipe());
+}
+
+/** Écrans du tutoriel pour `destination`, par appareil, sans ceux des clés `vus` (src/logique/tutoriel.js). */
+function ecransIci(destination, vus = []) {
+    const aPlusieurs = enGroupe() || etatLocal.tutoriel === 'plusieurs';
+    const pour = (appareil) => ecransDuTutoriel(jeu.tutoriel, {
+        accueil: destination.accueilTutoriel, appareil, aPlusieurs, voix: etatLocal.config.vocal !== false && typeof api.voix?.pour === 'function', vus,
+    });
+    return { clavier: pour('clavier'), toucher: pour('toucher') };
+}
+const monAppareil = () => (etatLocal.mobile ? 'toucher' : 'clavier');
+
+/** Écran de chargement affiché : le tutoriel s'ouvre s'il reste des écrans que ce joueur n'a pas vus. */
+async function proposerTutoriel(choix, destination) {
+    const ecrans = ecransIci(destination)[monAppareil()];
+    if (etatLocal.tutoriel === 'non' || !ecrans.length) return;
+    choix.ecran.tutoriel({ lu: false });
+    const vus = [];
+    if (!etatLocal.tutoriel) {
+        for (const cle of clesDesEcrans(ecrans)) if (await api.dejaVu.vu(cle)) vus.push(cle);
+    }
+    // Navinum a pu tarder à répondre : le joueur est peut-être déjà en train d'entrer, ou de revoir le tutoriel
+    if (jeu.choix === choix && !choix.entre && !choix.lecture) montrerTutoriel(choix, destination, vus);
+}
+
+/**
+ * Tutoriel (#581) par-dessus l'écran de chargement `choix.ecran` de `destination` : le chargement continue derrière. Lu ou
+ * passé, il ne revient plus de lui-même (`api.dejaVu`) ; fermé par un chargement en échec, il reviendra.
+ */
+function montrerTutoriel(choix, destination, vus = []) {
+    const ecrans = ecransIci(destination, vus);
+    const appareil = monAppareil();
+    if (!ecrans[appareil].length) return;
+    let total = 0;
+    choix.lecture = true;
+    const tutoriel = ouvrirTutoriel({
+        ecrans,
+        appareil,
+        destination: destination.titre,
+        personnage: destination.accueilTutoriel?.personnage?.nom,
+        missions: destination.missions.length,
+        reduit: mouvementsReduits(jeu.options, etatLocal.reduit),
+        surEcran: (ou) => {
+            total = ou.total;
+            direMaLecture(ou);
+        },
+        surFermer: ({ lu, vu }) => {
+            choix.lecture = false;
+            if (vu) api.dejaVu.marquer(...clesDesEcrans(ecrans[appareil]));
+            if (lu) choix.ecran.tutoriel({ lu });
+            direMaLecture({ ecran: 0, total });
+            choix.ecran.lecture(null);
+        },
+    });
+    choix.ecran.lecture((avancement) => (avancement.erreur ? tutoriel.fermer() : tutoriel.avancement(avancement)));
+}
+
 function entrer(exploration, monde) {
     const destination = ici();
     const { scene: plan } = destination;
+    direMaLecture(null);
     jeu.ecran = exploration;
     jeu.monde = monde;
     jeu.ferryCommun = null; // bateau de l'équipe suivi (#527) : celui de la destination d'avant ne vaut plus

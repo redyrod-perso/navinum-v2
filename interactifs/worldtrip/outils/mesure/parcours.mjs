@@ -103,7 +103,7 @@ await envoyer('Emulation.setDeviceMetricsOverride', { width: +o.largeur, height:
 await envoyer('Emulation.setTouchEmulationEnabled', { enabled: o.mobile, maxTouchPoints: o.mobile ? 5 : 0 });
 await envoyer('Emulation.setEmulatedMedia', { features: [{ name: 'pointer', value: o.mobile ? 'coarse' : 'fine' }] });
 // Niveau le plus complet (#574) : les mesures restent comparables à celles d'avant le choix du niveau
-const parametres = `scene=${o.scene}&niveau=explorateur&debug&perf=1${o.qualite ? `&qualite=${o.qualite}` : ''}${o.ambiance ? `&ambiance=${o.ambiance}` : ''}`;
+const parametres = `scene=${o.scene}&niveau=explorateur&tutoriel=non&debug&perf=1${o.qualite ? `&qualite=${o.qualite}` : ''}${o.ambiance ? `&ambiance=${o.ambiance}` : ''}`;
 await envoyer('Page.navigate', { url: `${o.url}?${parametres}` });
 
 // « Entrer » (accueil), puis encore « Entrer » une fois le décor chargé : on clique tant que le jeu n'a pas démarré

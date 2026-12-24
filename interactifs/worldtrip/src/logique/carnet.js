@@ -8,7 +8,7 @@
  * identifié par sa destination et son emplacement : un objet ou une destination qui ne sont plus dans la configuration
  * sont ignorés. `destination` : rang de la destination où le joueur s'est arrêté (reprise).
  * Version 3 (#392) : la même, plus `missions` (src/logique/missions.js : missions réussies, explications découvertes,
- * mission en cours), bornée à 4 Ko (les plus vieilles explications cèdent la place). La version 2 est relue telle
+ * mission en cours), bornée à TAILLE_MEMOIRE (les plus vieilles explications cèdent la place). La version 2 est relue telle
  * quelle (aucune mission).
  * Version 4 (#484) : la même, plus `options.parleSeul` (le compagnon parle de lui-même, vrai par défaut). La version 3
  * est relue telle quelle (réglage par défaut). `options.touchesVues` (#513, sans changer de version) : le rappel des
@@ -31,8 +31,11 @@ import { REGLAGES } from './qualite.js';
 export const VERSION = 6;
 /** Versions relues comme la dernière (ce qui leur manque prend sa valeur par défaut). */
 const RECENTES = [2, 3, 4, 5, VERSION];
-/** Taille gardée sous la limite de Navinum (4 096 octets de JSON). */
-export const TAILLE_MEMOIRE = 4000;
+/**
+ * Taille gardée sous la limite de Navinum (4 096 octets de JSON) : 1 Ko reste aux écrans déjà vus (`api.dejaVu`, #581),
+ * sinon un joueur au carnet bien rempli reverrait le tutoriel à chaque visite.
+ */
+export const TAILLE_MEMOIRE = 3000;
 /** Version 1 : le marché et ses deux objets, aux emplacements du lot 1. */
 const LOT1 = { lieu: 'marche', objets: { objet1: 'devant-citrons', objet2: 'pres-fontaine' } };
 export const SENSIBILITES = [1, 2, 3, 4, 5];
