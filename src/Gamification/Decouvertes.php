@@ -5,6 +5,7 @@ namespace App\Gamification;
 use App\Entity\LaunchToken;
 use App\Partie\Parties;
 use App\Service\ConfigSchema;
+use App\Service\ParcoursSchema;
 use Doctrine\DBAL\Connection;
 
 /**
@@ -162,9 +163,14 @@ final class Decouvertes
         if (!str_starts_with($chemin, '/')) {
             return false;
         }
+        $racine = $schema;
         foreach (self::segments($chemin) as $segment) {
-            $schema = '*' === $segment ? ($schema['items'] ?? null) : ($schema['properties'][$segment] ?? null);
-            if (!\is_array($schema) || ConfigSchema::estSecret($schema)) {
+            $schema = ParcoursSchema::resoudre($racine, $schema);
+            // `*` : chaque élément d'une liste, ou d'un objet aux clés libres
+            $schema = '*' === $segment
+                ? ($schema['items'] ?? (isset($schema['properties']) ? null : $schema['additionalProperties'] ?? null))
+                : ($schema['properties'][$segment] ?? $schema['additionalProperties'] ?? null);
+            if (!\is_array($schema) || ([] !== $schema && array_is_list($schema)) || ConfigSchema::estSecret(ParcoursSchema::resoudre($racine, $schema))) {
                 return false;
             }
         }

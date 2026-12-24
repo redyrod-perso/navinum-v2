@@ -244,6 +244,16 @@ export async function deplacementVu(emetteur, suivi, { type, touche = 'ArrowRigh
     return recu - debut;
 }
 
+/**
+ * Chargements de page du joueur à partir de maintenant : `{ adresses }`, l'adresse de chaque page chargée (une page
+ * conduite ailleurs l'est une fois, jamais en boucle).
+ */
+export function chargements(joueur) {
+    const suivi = { adresses: [] };
+    joueur.page.on('domcontentloaded', () => suivi.adresses.push(joueur.page.url()));
+    return suivi;
+}
+
 /** Images par seconde mesurées pendant `duree` ms (requestAnimationFrame). */
 export async function imagesParSeconde(page, duree = 2_000) {
     return page.evaluate((d) => new Promise((resolve) => {

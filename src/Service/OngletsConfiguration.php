@@ -335,7 +335,7 @@ final class OngletsConfiguration
             if (!\is_array($noeud)) {
                 continue;
             }
-            foreach (self::epreuves($noeud) as $epreuve) {
+            foreach (self::epreuves($schema, $noeud) as $epreuve) {
                 foreach ([$epreuve['nombre'] ?? null, $epreuve['mode'] ?? null, $epreuve['duree'] ?? null, $epreuve['tirage']['lots'] ?? null] as $pointeur) {
                     if (\is_string($pointeur) && 1 === preg_match('#^/([^/]+)#', $pointeur, $m)) {
                         $lu = str_replace(['~1', '~0'], ['/', '~'], $m[1]);
@@ -354,25 +354,15 @@ final class OngletsConfiguration
      * Remet la valeur actuelle à la place de chaque secret laissé masqué (`MASQUE`) dans la configuration soumise :
      * un secret n'est jamais remplacé par le masque. Une valeur de secret saisie autrement est gardée telle quelle.
      */
-    public static function restaurerSecrets(array $schema, mixed $soumis, mixed $actuel): mixed
+    public static function restaurerSecrets(array $schema, mixed $soumis, mixed $actuel, ?array $racine = null): mixed
     {
+        $racine ??= $schema;
+        $schema = ParcoursSchema::resoudre($racine, $schema);
         if (ConfigSchema::estSecret($schema)) {
             return self::MASQUE === $soumis ? $actuel : $soumis;
         }
-        if (\is_array($soumis) && array_is_list($soumis) && [] !== $soumis) {
-            $items = \is_array($schema['items'] ?? null) ? $schema['items'] : [];
-            foreach ($soumis as $i => $v) {
-                $soumis[$i] = self::restaurerSecrets($items, $v, \is_array($actuel) && array_is_list($actuel) ? ($actuel[$i] ?? null) : null);
-            }
-
-            return $soumis;
-        }
-        if (\is_array($soumis) && \is_array($schema['properties'] ?? null)) {
-            foreach ($schema['properties'] as $nom => $sous) {
-                if (\array_key_exists($nom, $soumis) && \is_array($sous)) {
-                    $soumis[$nom] = self::restaurerSecrets($sous, $soumis[$nom], \is_array($actuel) ? ($actuel[$nom] ?? null) : null);
-                }
-            }
+        foreach (\is_array($soumis) ? ParcoursSchema::enfants($racine, $schema, $soumis) : [] as $cle => $sous) {
+            $soumis[$cle] = self::restaurerSecrets($sous, $soumis[$cle], \is_array($actuel) ? ($actuel[$cle] ?? null) : null, $racine);
         }
 
         return $soumis;
@@ -398,14 +388,16 @@ final class OngletsConfiguration
     }
 
     /** Déclarations `x-navinum.epreuve` trouvées dans un nœud du schéma (et ses sous-nœuds). */
-    private static function epreuves(array $noeud): array
+    private static function epreuves(array $racine, array $noeud): array
     {
-        $trouvees = \is_array($noeud['x-navinum']['epreuve'] ?? null) ? [$noeud['x-navinum']['epreuve']] : [];
-        foreach ($noeud as $cle => $sous) {
-            if ('x-navinum' !== $cle && \is_array($sous)) {
-                array_push($trouvees, ...self::epreuves($sous));
+        $trouvees = [];
+        ParcoursSchema::declarations($racine, static function (array $n) use (&$trouvees): null {
+            if (\is_array($n['x-navinum']['epreuve'] ?? null)) {
+                $trouvees[] = $n['x-navinum']['epreuve'];
             }
-        }
+
+            return null;
+        }, $noeud);
 
         return $trouvees;
     }

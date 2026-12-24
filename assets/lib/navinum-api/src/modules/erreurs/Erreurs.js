@@ -49,6 +49,8 @@ export const CODES = Object.freeze({
     SESSION_INVALIDE: { titre: 'Nom de groupe invalide', message: 'Ce nom de groupe contient des caractères non autorisés.', reessayable: false, action: ACTIONS.CORRIGER },
     PARTIE_EN_COURS: { titre: 'Partie en cours', message: 'Une partie est en cours dans ce groupe : attendez la fin ou choisissez un autre groupe.', reessayable: true, action: ACTIONS.CHOISIR_AUTRE_GROUPE },
     JEU_OUVERT_AILLEURS: { titre: 'Jeu ouvert dans un autre onglet', message: 'Ce jeu est déjà ouvert dans un autre onglet : continuez-y, ou fermez-le puis rechargez cette page.', reessayable: false, action: ACTIONS.RECHARGER },
+    AUTRE_ETAPE: { titre: 'Autre étape', message: 'Cette partie se joue dans une autre étape.', reessayable: false, action: ACTIONS.RELANCER },
+    ETAPE_INACCESSIBLE: { titre: 'Étape inaccessible', message: 'Cette partie se joue dans une étape qui n’est pas accessible depuis cet appareil.', reessayable: false, action: ACTIONS.CHOISIR_AUTRE_GROUPE },
     PARTIE_DEMARREE: { titre: 'Partie déjà commencée', message: 'La partie a déjà commencé.', reessayable: false, action: ACTIONS.AUCUNE },
     VERROUILLE: { titre: 'Pas encore accessible', message: 'Cet élément s’ouvrira quand ceux qu’il requiert seront réglés.', reessayable: false, action: ACTIONS.AUCUNE },
     PARTIE_TERMINEE: { titre: 'Partie terminée', message: 'La partie est terminée : plus aucune réponse n’est acceptée.', reessayable: false, action: ACTIONS.AUCUNE },

@@ -17,8 +17,9 @@ use Symfony\Component\String\Slugger\AsciiSlugger;
 /**
  * Variables de la page de configuration en onglets (#410), communes à la configuration d'un interactif et à celle
  * d'une étape : onglets avec leur schéma, onglet ouvert (`?onglet=`), valeurs reprises, erreurs par onglet, index de
- * la recherche et import / export du JSON (#465). Onglet « Éditeur du jeu » si le manifeste en déclare un (#411).
- * Le contrôleur fournit `$this->medias` (MediasConfiguration) et `$this->editeurs` (EditeurInteractif).
+ * la recherche et import / export du JSON (#465). Onglet « Éditeur du jeu » si le manifeste en déclare un (#411), aperçu
+ * du jeu à côté du formulaire (#580). Le contrôleur fournit `$this->medias` (MediasConfiguration), `$this->editeurs`
+ * (EditeurInteractif) et `$this->apercus` (ApercuInteractif).
  */
 trait OngletsConfigurationTrait
 {
@@ -34,7 +35,7 @@ trait OngletsConfigurationTrait
     private function vueOnglets(Request $request, ?array $schema, Interactif $interactif, array $base, array $parOnglet, array $config = []): array
     {
         if (null === $schema) {
-            return ['schema' => null, 'onglets' => [], 'onglet' => null, 'base' => null, 'erreurs_onglets' => [], 'index' => [], 'secrets' => false, 'images' => null, 'editeur' => null, 'textes' => null, 'libre' => true];
+            return ['schema' => null, 'onglets' => [], 'onglet' => null, 'base' => null, 'erreurs_onglets' => [], 'index' => [], 'secrets' => false, 'images' => null, 'editeur' => null, 'apercu' => null, 'textes' => null, 'libre' => true];
         }
         // Schéma du formulaire : réglages communs ajoutés, images livrées (#183) et médiathèque (#148), indications
         // d'affichage `x-navinum.ui` des champs (#465)
@@ -58,6 +59,7 @@ trait OngletsConfigurationTrait
             'secrets' => FormulaireConfiguration::aDesSecrets($complet),
             'images' => $this->medias->adresseDossier($interactif), // aperçu des images livrées
             'editeur' => $editeur,
+            'apercu' => $this->apercus->vue($interactif, $schema, $request->getSchemeAndHttpHost()), // page du jeu à côté du formulaire (#580)
             'textes' => TextesConfiguration::present($schema) ? ['medias' => $this->medias->pourLesTextes()] : null, // éditeur des textes mis en forme (#580)
             'libre' => ConfigSchema::champsLibres(OngletsConfiguration::schemaDesChamps($schema)), // champs hors schéma acceptés (#567)
         ];

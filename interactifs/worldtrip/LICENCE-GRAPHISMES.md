@@ -4,6 +4,8 @@ Les modèles 3D de `public/modeles/` (`marche.glb`, `village.glb`, `objets.glb`)
 **construits par les scripts de `outils/blender/`** (`commun.py`, `marche.py`, `village.py`, `objets.py`) :
 géométrie, couleurs et animations écrites dans le script, sans aucun modèle, texture ni ressource tierce. Les dessins
 des fiches d'objets (`public/images/<forme>.svg`, un par forme) et la tête du compagnon (SVG de `src/ecrans/compagnon.js`) sont dessinés à la main en SVG, pour ce jeu.
+Les portraits (`public/images/portraits/`) sont rendus depuis les modèles 3D du jeu, et les images du tutoriel
+(`public/images/tutoriel/`) sont des captures du jeu à Marseille (source IGN ci-dessous).
 
 Ils sont placés dans le **domaine public** : [CC0 1.0 Universel](https://creativecommons.org/publicdomain/zero/1.0/deed.fr).
 Chacun peut les copier, modifier, distribuer et utiliser, même à des fins commerciales, sans demander l'autorisation

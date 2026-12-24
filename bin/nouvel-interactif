@@ -91,7 +91,8 @@ npm run dev     # Vite ; /build, /theme et /config.js relayés vers le Navinum l
 ```
 
 - `public/navinum.json` : manifeste (configuration, épreuve, événements `{nom}.*`, gamification). Monter sa
-  `version` à chaque changement, sinon les nouvelles règles ne sont pas importées.
+  `version` à chaque changement, sinon les nouvelles règles ne sont pas importées, puis donner la même à
+  `package.json` : `npm version <version> --no-git-tag-version`.
 - Entrée en partie : les écrans communs de la librairie (`src/ecrans/accueil.js`, `api.multijoueur.entree`). Places
   à régler dans le manifeste, `x-navinum.joueurs` à la racine du `configSchema` (copié : `{{ "min": 1, "max": 8,
   "seul": true }}` ; ex. `{{ "min": 2, "max": 4 }}` pour 2 à 4 joueurs sans « Jouer seul »).

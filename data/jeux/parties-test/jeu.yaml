@@ -17,6 +17,8 @@ interactif:
     manifeste: public/interactifs/01a2240c-0aaa-7209-9a74-ca602ee32fd1/navinum.json
   malle:
     manifeste: public/interactifs/61e70d90-0753-4ad6-933e-b3f9317c8944/navinum.json
+  quiz:
+    manifeste: public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/navinum.json
 
 exposition:
   parties:
@@ -258,3 +260,34 @@ parcours:
           - Le riz arrive de Saïgon, en Asie du Sud-Est.
           tempsLimite:
             facile: 30
+      # Même quiz placé deux fois, un thème différent : une partie se joue avec la configuration de son étape (#591)
+      - interactif: '@interactif:quiz'
+        ordre: 4
+        titre: Quiz A (parties de test)
+        config:
+          nbQuestions: 2
+          themes:
+            - id: theme-a
+              libelle: Thème A
+              questions:
+                - question: Première question du thème A ?
+                  reponses: ['Oui', 'Non', 'Peut-être', 'Jamais']
+                  correcte: 0
+                - question: Autre question du thème A ?
+                  reponses: ['Oui', 'Non', 'Peut-être', 'Jamais']
+                  correcte: 0
+      - interactif: '@interactif:quiz'
+        ordre: 5
+        titre: Quiz B (parties de test)
+        config:
+          nbQuestions: 2
+          themes:
+            - id: theme-b
+              libelle: Thème B
+              questions:
+                - question: Première question du thème B ?
+                  reponses: ['Oui', 'Non', 'Peut-être', 'Jamais']
+                  correcte: 0
+                - question: Autre question du thème B ?
+                  reponses: ['Oui', 'Non', 'Peut-être', 'Jamais']
+                  correcte: 0

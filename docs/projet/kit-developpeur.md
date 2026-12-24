@@ -30,7 +30,8 @@ reste rien du nom du modèle. Ajouter un mot propre au modèle oblige donc à co
   `medailles[].evenement`, liste `scoreSession`).
 - Dans le code : l'appel `api.gamification.evenement('<type>', …)`.
 
-Puis **monter la `version`** du manifeste (sinon les nouvelles règles ne sont pas importées) et réimporter. Un
+Puis **monter la `version`** du manifeste (sinon les nouvelles règles ne sont pas importées), avec celle de
+`package.json` (voir « Le manifeste »), et réimporter. Un
 événement envoyé sans règle ne rapporte rien, sans erreur : vérifier dans l'admin (Interactifs › Gamification).
 
 **Écrire le scénario PHP du jeu** (règle du dépôt : un scénario par jeu) : un test dans `tests/Functional/` qui
@@ -143,7 +144,7 @@ pas de champ qui affiche le lien.
    sélectionnés retirables. Pas plus d'invités que de places libres.
 6. **Invitation reçue** : l'invité (compte qui se montre, sur ce jeu) voit ses invitations sur l'écran 1 (« Invitations
    reçues », « Voir ») ; une invitation qui arrive pendant ce choix s'ouvre d'elle-même : qui invite, joueurs déjà là,
-   temps restant, « Accepter » (il entre dans la salle), « Refuser », « Ne plus me montrer disponible ».
+   étape où se joue la partie (#591), temps restant, « Accepter » (il entre dans la salle), « Refuser », « Ne plus me montrer disponible ».
 
 Règles des invitations (serveur) : une invitation vaut **10 minutes** et **réserve une place** (personne d'autre ne la
 prend par le code) ; refusée ou expirée, la place se libère ; les invitations sans réponse sont **annulées au
@@ -188,6 +189,20 @@ l'entrée quand `reprendre()` rend null). Un jeu qui reprend sans passer par l'e
 en silence. Le bouton « Nouvelle partie » de la bulle du portail (étape en cours) ouvre le jeu avec `?nvnouvelle=1` :
 `reprendre()` quitte alors la partie gardée et rend null ; `api.multijoueur.nouvellePartieDemandee()` le dit au jeu
 (pour sa propre mémoire, s'il en a une).
+
+**Le même jeu dans plusieurs étapes** (#591, librairie 0.86.0) : une partie se joue avec la configuration de **son** étape,
+celle de l'hôte. Un joueur qui arrive d'une autre étape (code, lien, invitation, retour) est conduit par la
+librairie dans l'étape de la partie : la page change **une fois**, puis l'entrée se termine seule. Pour le jeu :
+
+- appelez `entree.demarrer()` (ou `partie.reprendre()`) au démarrage, après `api.launch()` : c'est là que l'entrée se termine ;
+- ne gardez rien d'important en mémoire de la page avant l'entrée en partie : elle peut être remplacée ;
+- lisez toujours la configuration du lancement (`ctx.config`), jamais une copie transmise par un autre joueur ;
+- après ce changement de page, le joueur entre avec son pseudo (`api.auth.joueur()`), pas avec un autre nom donné à
+  `rejoindre()` ou `rejoindreParCode()` ;
+- un signal de position doit dire de quel lieu il parle, et le jeu ne dessine pas un joueur d'un autre lieu.
+
+Sans les écrans communs, affichez `partie.refusEntree()` quand `reprendre()` rend null, et le message de
+`ETAPE_INACCESSIBLE` (l'étape de la partie n'est pas accessible depuis cet appareil).
 
 **Places** (manifeste, à la racine du `configSchema`) : `"x-navinum": { "joueurs": { "min": 2, "max": 6, "seul": true } }`.
 `max` : places de la partie, que le champ `joueursMax` de la configuration de l'étape peut réduire (jamais augmenter) ;
@@ -861,8 +876,8 @@ try {
 - **Régler le minuteur sur `etat.epreuve.limite`**, pas sur la configuration : elle a pu changer depuis le départ.
 - **Lire l'horloge** (`fin - Date.now()`) au lieu d'enlever 1 chaque seconde : un téléphone en veille arrête les minuteurs,
   pas le temps de la question.
-- **`element` est obligatoire** (`VALIDATION` sinon), et doit avoir commencé (`ELEMENT_NON_COMMENCE`). La librairie
-  rattrape seule un appel à `commencerElement` perdu : elle le refait puis renvoie la réponse.
+- **`element` est obligatoire** (`VALIDATION` sinon, comme dans toute épreuve à essais propres, #590), et doit avoir commencé
+  (`ELEMENT_NON_COMMENCE`). La librairie rattrape seule un appel à `commencerElement` perdu : elle le refait puis renvoie la réponse.
 - **Réseau coupé** au moment de répondre : `verifier()` échoue en `RESEAU` après trois tentatives. Garder l'élément à
   l'écran et renvoyer la même réponse jusqu'au retour du réseau (le quiz le fait) : un second envoi n'est jamais recompté.
 - Un joueur absent entre deux éléments n'est pas pénalisé : le temps court à partir de `commencerElement`.
@@ -1202,8 +1217,9 @@ médiathèque. Un simple `"type": "string"` suffit pour un titre ou une phrase.
   inconnue refusée. Leurs identifiants changent d'une installation à l'autre : pas d'image dans le `default` du
   manifeste, prévoir un champ `navinum-media` à côté pour une image livrée avec le jeu. Donner une taille aux images dans
   le CSS du jeu (`.bulle img { max-width: 100%; }`).
-- **Où le déclarer** : dans `properties`, `items`, `additionalProperties` ou une définition appelée par `$ref`. Dans un
-  `oneOf`, `anyOf`, `allOf`, `if`…, il échapperait au nettoyage : l'import est refusé.
+- **Où le déclarer** : aux mêmes endroits que les options `x-navinum` d'un champ, voir
+  [Où déclarer les options d'un champ](#où-déclarer-les-options-dun-champ-589). Ailleurs (`oneOf`, `if`…), il
+  échapperait au nettoyage : l'import est refusé.
 - **Champ existant qui devient `navinum-texte`** : à l'import de la nouvelle version, les textes déjà enregistrés sont
   nettoyés. Les retours à la ligne écrits dans l'ancienne zone de texte ne s'affichent plus : reprendre ces textes en
   paragraphes dans l'admin.
@@ -1335,6 +1351,43 @@ page du parcours y mène aussi). Le socle ne connaît aucun jeu : seule la décl
 - **Mise en page** : la page s'affiche dans l'admin, sur ordinateur surtout (iframe de 75 % de la hauteur de
   l'écran) ; gardez-la utilisable au clavier (focus visible, annonces `aria-live` après chaque action).
 
+### Aperçu du jeu à côté du formulaire de l'admin (`api.apercu`, 0.86.0, #580)
+
+Une page du build que l'admin montre **à côté du formulaire généré**, avec les changements non enregistrés : le musée voit ce
+qu'il règle, rendu par le jeu lui-même. À la différence de l'éditeur dédié, le formulaire reste : l'aperçu le suit, et peut y
+reporter un réglage plus facile à faire sur l'image (des repères, un cadrage).
+
+- **Déclaration**, à la racine du `configSchema` : `"x-navinum": { "apercu": { "page": "apercu.html", "onglets": ["textes"] } }`.
+  `page` : mêmes règles que l'éditeur dédié. `onglets` (facultatif) : onglets du jeu qui montrent l'aperçu, ouvert d'avance dans
+  le premier (sur un écran d'au moins 1 200 px), sur demande dans les autres ; absent : tous ceux du jeu. Déclaration fautive :
+  import refusé. Page absente du build : l'onglet le dit.
+- **Placez la page à côté de `index.html`** (`apercu.html`, seconde entrée Vite) : les images livrées gardent le même chemin.
+- **Ce que fait la page** (`const api = new NavinumAPI()`, sans lancement ni joueur) :
+
+  ```javascript
+  await api.apercu.suivre(({ config, medias, champ, format, erreurs }) => dessiner(...)); // tout de suite, puis à chaque changement
+  await api.apercu.changer('ecrans.2.reperes', [{ x: 10, y: 87 }]);                         // reporté dans le formulaire
+  await api.apercu.aide('Cliquez sur l’image pour poser un repère.');                       // affiché par l'admin, sous l'aperçu
+  ```
+
+  - `config` : comme `ctx.config`, donc **sans les secrets**, images en adresse absolue. Elle peut être incomplète ou invalide
+    pendant la saisie : relisez-la avec les mêmes fonctions sûres que le jeu, et **dites pourquoi** un écran ne se montre pas.
+  - `champ` : champ en cours de saisie (`ecrans.2.titre`) : montrez l'écran qui le contient. `format` : `portrait`, `paysage`
+    ou `ordinateur` ; l'`iframe` a déjà ces dimensions (375 × 812, 812 × 375, 1280 × 720), réduites à l'affichage. Vos règles
+    CSS de taille s'appliquent ; `pointer: coarse` non : déduisez l'appareil de `format`.
+  - `medias` : à donner à `api.texte.rendre(texte, { medias })` pour les images des textes mis en forme.
+  - `changer()` : un champ des onglets de l'aperçu, jamais un secret ; le nouvel état revient par `suivre()`.
+- **Règles** : ni partie, ni score, ni mémoire du joueur (`api.memoire`, `api.dejaVu`…) : un test de votre jeu peut le
+  vérifier (`interactifs/worldtrip/tests/apercu.test.js`).
+- **Exemple** : le tutoriel de WorldTrip (`apercu.html`, `src/apercu/`, logique pure dans `src/logique/apercu.js`), repères
+  posés en cliquant. **Retours d'expérience** :
+  - **ne prenez jamais le focus** (`focus()`, `autofocus`, mais aussi `dialog.showModal()` et `dialog.show()`) : le musée est
+    en train d'écrire, sa frappe partirait dans l'aperçu. Un `<dialog>` se montre par son attribut `open` ; rendez le focus
+    après un nouveau dessin seulement si la page l'avait (`document.hasFocus()`) ;
+  - ne redessinez que si ce qui est affiché change, et pas pendant un glissement ;
+  - ne suivez `champ` que lorsqu'il change : sinon l'aperçu quitte l'écran où le musée vient de passer ;
+  - Playwright ne tient pas compte de l'échelle de l'`iframe` : calculez les coordonnées d'un clic dans vos essais.
+
 ### Ressources lourdes hors du build (`api.ressources`, 0.71.0, #485)
 
 Un modèle 3D détaillé, un relief ou un long enregistrement dépasse les plafonds du build (10 Mo) et alourdirait pour
@@ -1423,6 +1476,10 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   cocher) n'a besoin ni de squelette ni d'animation : posez ses os une fois, lisez les sommets (`getPositionData(true)`), puis
   fusionnez. Vérifiez les tours complets sur les vrais terrains dans un test : obstacles, rails, arrêts, départ du joueur.
   Exemples : `interactifs/worldtrip/src/scene/figurants.js` et `circulation.js`.
+- **Une brume trop présente** (#593) : allongez d'abord la distance d'affichage, c'est souvent moins cher qu'on ne croit si le lointain est
+  en version allégée ; mesurez avant de renoncer. Faites commencer la brume à la moitié de cette distance. Bornez à part ce qui redessine
+  la scène (miroir de l'eau, occlusion à l'écran) : ces effets n'ont pas besoin de voir aussi loin, et ce gain peut payer toute
+  la vue. Comparez l'ancienne et la nouvelle version en alternance, sans rien d'autre en marche sur la machine.
 - **Un clocher plus loin que la portée de vue** (#554) : ne repoussez pas la brume pour lui, toute la ville serait dessinée.
   Exportez sa version allégée dans un petit modèle à part et rapprochez-la de la caméra par une homothétie de centre la
   caméra (`silhouette()` de `interactifs/worldtrip/src/logique/lointain.js`), à la distance même où elle remplace le vrai
@@ -1464,6 +1521,10 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
 - `id` (UUID, le même dans tous les environnements), `libelle`, `version`, `editeur`, `description`, `pointEntree`.
   **Montez la `version`** quand vous ajoutez des règles de gamification : au réimport, seules les règles d'une nouvelle
   version sont ajoutées à un interactif déjà installé (celles réglées dans l'admin ne sont jamais modifiées).
+  **Un jeu n'a qu'un numéro de version** : Navinum ne lit que celui du manifeste, et `package.json` et
+  `package-lock.json` portent le même (#569). Montez-les ensemble : la version dans `public/navinum.json`, puis
+  `npm version <version> --no-git-tag-version` dans le dossier du jeu (met à jour les deux autres fichiers), puis
+  `npm run build`. `bin/verifier-pr.sh` refuse un écart.
 - `events` : les événements que le jeu envoie (`type`, `description` du payload).
 - `configSchema` : JSON Schema des réglages, éditables dans l'admin (par interactif et par placement dans un parcours).
   Les valeurs par défaut sont publiques.
@@ -1477,7 +1538,9 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   `properties`, `required`, `items`, `enum`, `const`, bornes, longueurs, `pattern`, `oneOf`/`anyOf`/`allOf`/`not`,
   `additionalProperties`, `uniqueItems`, `multipleOf`, `$ref` vers `#/definitions/…`, plus les images de la médiathèque
   (`"format": "navinum-media"`). Erreurs en français, champ nommé par son `title`. **Refusé à l'import** : une `$ref`
-  externe ou introuvable, une version de JSON Schema autre que 4 à 7.
+  externe, introuvable ou en boucle, une version de JSON Schema autre que 4 à 7, une option `x-navinum` de champ, un
+  texte mis en forme ou une image là où ils ne seraient pas lus
+  ([Où déclarer les options d'un champ](#où-déclarer-les-options-dun-champ-589)).
   **Champ non déclaré** (#567) : refusé dans l'admin et les jeux de données, même sans `additionalProperties: false` ;
   pour accepter des clés libres dans un objet, déclarer `additionalProperties` (`true` ou un schéma). Un champ que vous
   retirez du manifeste disparaît de la configuration du musée à son prochain enregistrement (l'admin prévient) ;
@@ -1487,12 +1550,12 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   **Non vérifiés** : les autres `format` (`textarea`, `color`… sont des indications pour le formulaire) et les mots-clés inconnus
   (ignorés, comme `x-navinum` pour la validation). Le jeu reçoit donc une configuration conforme à son schéma ; il
   relit quand même prudemment ce que le schéma laisse libre.
-- **Une image de la médiathèque dans un `oneOf` (piège, #387)** : Navinum ne cherche les champs `navinum-media` que
-  dans `properties` et `items`, pas dans `oneOf`, `anyOf`, `allOf` ni `$ref`. Une image placée là n'est ni vérifiée
-  (n'importe quel texte passe) ni changée en adresse absolue : le jeu reçoit `/medias/…`, que le navigateur cherche sur
-  le sous-domaine des interactifs (404). Gardez ces champs hors des `oneOf`. Exemple : WorldTrip, dont les emplacements
-  de toutes les scènes forment une seule liste (`enum` de valeurs `scène/emplacement`, libellés « Le marché · derrière
-  l'étal aux poissons ») plutôt qu'un `oneOf` par scène ; le jeu ignore un emplacement d'une autre scène.
+- **Pas d'image de la médiathèque dans un `oneOf` (#387, #594)** : un champ `navinum-media` se déclare aux mêmes endroits
+  que les options `x-navinum` ([Où déclarer les options d'un champ](#où-déclarer-les-options-dun-champ-589)), `$ref` et
+  `additionalProperties` compris. Ailleurs (`oneOf`, `anyOf`, `if`…), l'import est refusé : l'image ne serait ni
+  vérifiée, ni changée en adresse absolue pour le jeu, ni protégée à la suppression. Gardez ces champs hors des `oneOf`.
+  Exemple : WorldTrip, dont les emplacements de toutes les scènes forment une seule liste (`enum` de valeurs
+  `scène/emplacement`, libellés « Le marché · derrière l'étal aux poissons ») plutôt qu'un `oneOf` par scène ; le jeu ignore un emplacement d'une autre scène.
 - **Formulaire de l'admin** (json-editor 2.15) : une liste `enum` s'affiche avec les libellés de
   `"options": { "enum_titles": [ … ] }` (la configuration garde les valeurs) ; un `oneOf` devient un menu qui choisit
   la forme par son `title`. Côté serveur, une erreur dans un `oneOf` donne un seul message général (« doit
@@ -1542,6 +1605,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
 - **Éditeur du jeu (`x-navinum.editeur`, #411)** : `{ "page": "editeur/index.html" }`, page livrée dans le build et
   ouverte par l'admin dans l'onglet « Éditeur du jeu » (voir « Éditeur du jeu dans l'admin »). `editeur` est réservé
   comme identifiant d'onglet.
+- **Aperçu du jeu (`x-navinum.apercu`, #580)** : `{ "page": "apercu.html", "onglets": ["textes"] }`, page du build montrée à côté
+  du formulaire (voir « Aperçu du jeu à côté du formulaire de l'admin »).
 - **Réglages communs et noms réservés (onglet Général, #410)** : Navinum fournit lui-même, avec un titre et une aide
   écrits une fois, les réglages que lit le socle ; **un jeu n'a plus à les déclarer**. S'il les déclare encore, sa
   déclaration l'emporte (bornes, titre) et le champ reste dans Général. Ces noms sont réservés : ne les employez pas
@@ -1566,6 +1631,7 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   peut donc avoir son propre champ `titre`, réglage du jeu comme un autre (cas de la malle à ranger).
 - **Champs secrets** : `"x-navinum": { "secret": true, "verification": { "type": "egalite" | "zone", "tolerance": … },
   "revele": [champs] }` ; jamais envoyés au navigateur, comparés par le serveur. Pas de `default` sur un secret.
+  Où : [Où déclarer les options d'un champ](#où-déclarer-les-options-dun-champ-589).
   - **Exemple avec ses secrets (#392)** : le manifeste est public, ses valeurs par défaut aussi. Une liste par défaut
     qui contiendrait des éléments secrets (solutions d'une mission d'exemple) les publierait : la mettre dans un **jeu
     de données** (`data/jeux/<jeu>/jeu.yaml`, configuration du placement), pas dans `default`. Exemple : la mission de
@@ -1598,6 +1664,13 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   (chacun joue chaque élément), `essais` (par élément visé), `nombre` (pointeur ou entier), `mode` et `duree`
   (pointeurs, défauts `/mode` et `/duree`), `tirage` et `passer` (#345), `limite` (temps par élément, #586, voir plus haut). Le moteur est **le même pour tous les jeux** : aucun nom de jeu dans le
   socle (règle de `CLAUDE.md`).
+- **Indiquer l'élément de chaque réponse** (#590) : `partie.verifier(reponse, { element: rang })`. C'est **obligatoire** quand
+  chaque joueur a ses propres essais ou son propre temps par élément (`partage: false` avec `essais` ou `limite`), avec ou
+  sans temps limité. Sans `element` (ou si ce n'est pas un nombre entier, que la librairie n'envoie pas) : erreur
+  `VALIDATION`, et la réponse ne compte ni erreur ni essai. `element` est le **rang dans la liste de la configuration** :
+  si le jeu filtre ou mélange ses éléments, garder ce rang avec chacun (`rang` dans `interactifs/quiz/src/logique/config.js`).
+  Une épreuve partagée, ou à essais illimités, accepte une réponse sans élément : elle vaut pour n'importe lequel (un clic
+  dans une image, par exemple).
 - **Rythme des signaux** (`partie.signaler`, #255) : à la racine du `configSchema`,
   `"x-navinum": { "signaux": { "intervalle": 250 } }` (ms entre deux signaux d'un joueur ; 250 par défaut, le serveur
   impose un minimum).
@@ -1711,6 +1784,38 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   Image carrée (affichée en rond), 800 px suffisent ; une image libre de droits, toujours créditée. Une adresse
   (`"logo": "https://…"`) reste reprise telle quelle. `bin/nouvel-interactif` retire le logo du modèle : à remplacer.
 
+### Où déclarer les options d'un champ (#589)
+
+Les options `x-navinum` d'un **champ** (`secret`, `verification`, `revele`, `epreuve`, `repartition`, `titre`,
+`variables`, `ui`) et les formats `navinum-texte` et `navinum-media` (#594) sont lus de la même façon à ces
+endroits du `configSchema` :
+
+| Forme | Exemple |
+|---|---|
+| Champ d'un objet | `"properties": { "solution": { … } }` |
+| Élément d'une liste | `"items": { … }`, ou un schéma par rang : `"items": [ { … }, { … } ]` |
+| Objet aux clés libres | `"additionalProperties": { … }` |
+| Définition partagée | `"$ref": "#/definitions/fiche"` à l'un de ces endroits (`definitions` ou `$defs`), même récursive |
+
+```json
+"properties": { "fiches": { "type": "array", "items": { "$ref": "#/definitions/fiche" } } },
+"definitions": { "fiche": { "type": "object", "properties": {
+  "nom": { "type": "string", "title": "Nom" },
+  "solution": { "type": "string", "title": "Solution", "x-navinum": { "secret": true } } } } }
+```
+
+- **À côté d'une `$ref`** : `title`, `description` et `x-navinum` complètent ceux de la définition (la même définition
+  peut être secrète à un endroit et publique à un autre ; un secret de la définition le reste partout). Tout autre
+  mot-clé y est ignoré ; un `format` `navinum-texte` ou `navinum-media` écrit là est refusé. `ui.replie`
+  se déclare dans la définition de la liste.
+- **Partout ailleurs, l'import est refusé** : `oneOf`, `anyOf`, `allOf`, `not`, `if`/`then`/`else`, `contains`,
+  `patternProperties`, `dependencies`, `additionalItems`…, une définition appelée depuis une de ces règles, ou un mot-clé
+  inconnu (faute de frappe, définitions rangées ailleurs que dans `definitions` et `$defs`). Le message donne le chemin :
+  « cible.oneOf.code : « x-navinum » n'est pas lu à cet endroit… ». Ces règles restent permises sans option `x-navinum` :
+  sortir le champ de la règle, qui peut continuer à le citer sans son option. Même refus, même message pour un champ
+  image (« « navinum-media » n'est pas lu à cet endroit… »).
+- Les options de la **racine** (`joueurs`, `bot`, `difficultes`, `decouvertes`…) se déclarent seulement à la racine.
+
 ## Un moteur partagé par plusieurs jeux (ex. jeux de carte, #192)
 
 Quand plusieurs jeux partagent le même code (moteur de carte, règles communes), ce code vit dans **son propre dossier
@@ -1748,7 +1853,8 @@ import { creerCarte } from '@navinum/carte-moteur';   // dans le jeu, comme n'im
   jeu sans que son build soit commité est refusé.
 - **Changer le moteur** : relancer `npm test` dans le moteur, puis `npm run build` dans **chaque** jeu qui l'utilise, et
   commiter les builds avec le moteur (une seule PR).
-- **Version** : le moteur a sa version (CHANGELOG court dans son README) ; chaque jeu garde la sienne (manifeste).
+- **Version** : le moteur a sa version (CHANGELOG court dans son README) ; chaque jeu garde la sienne (manifeste
+  et `package.json`).
 
 ## Règles à respecter (vérifiées par la CI)
 
@@ -1882,7 +1988,10 @@ Phaser 3). Passer à Phaser 4 se fera pour tous les jeux à la fois.
   du dossier du jeu, en chemin relatif : `{ "type": "string", "format": "navinum-media", "default": "images/x.jpg" }`.
   Le fichier doit exister dans `public/` du jeu, donc dans le build : sinon, l'import du manifeste échoue. Pas de `..`,
   pas d'adresse, pas de chemin absolu. Le jeu reçoit une adresse absolue, `<INTERACTIFS_URL>/interactifs/<id>/images/x.jpg`,
-  à charger telle quelle, comme une image de la médiathèque. Inutile de prévoir un second champ pour l'image livrée.
+  à charger telle quelle, comme une image de la médiathèque. Champ appelé par `$ref` : écrivez le
+  `default` à côté de la `$ref`, ou dans celui d'un parent (liste, objet). Dans la définition, il est vérifié et proposé
+  dans l'admin, mais il n'entre pas dans la configuration par défaut du jeu.
+  Inutile de prévoir un second champ pour l'image livrée.
 - **Tester le build sur le sous-domaine**, pas seulement `npm run dev` : le serveur de Vite n'applique pas la CSP.
   Console ouverte : aucune erreur `Content Security Policy`.
 
@@ -2100,11 +2209,11 @@ constantes nommées, aucune valeur cachée dans Blender : les `.blend` ne sont j
 | Lumières | ambiance `midi` : soleil 1,6 (direction `(-0,4, -1, 0,5)`), hémisphérique 0,5 (avant : 0,75), environnement 1,1 | `ambiances` du plan de la scène |
 | Ambiances (#520, partie 3) | `apres-midi` (défaut : soleil à l'ouest-sud-ouest, plus bas, chaud, 1,9 ; ciel un peu chaud ; saturation +18), `midi`, `matin` (soleil bas à l'est, 1,25 ; brume à 0,7 ; ombres douces 0,55 ; saturation +6) | `ambiances` de `src/scenes/marseille/plan.json`, lues par `src/logique/ambiance.js` |
 | Textures du décor (#520, partie 3) | motifs dessinés à 128 px rendus à 256 (`FIN` = 2), taches 7 % sur 32 px, grain fin 3,5 % ; pierre et tuiles : 2 m par motif (`MOTIF`) | `texture()` de `outils/blender/ville.py`, `outils/blender/monuments/formes.py` |
-| Eau riche (haute) | miroir à 0,5 de la résolution, niveau 0,8, Fresnel des matières PBR ; miroir flou 16 px, eau copie de la matière du modèle en rugosité 0,12 ; vagues : carte 128 px pour 6 m, répétée dans les deux sens (#584), relief 0,5, 0,12 et 0,05 m/s ; écume : bande de 0,9 m, répétée le long du quai | `src/logique/eau.js`, `src/scene/eau.js`, `ECUME` de `ville.py` |
+| Eau riche (haute) | miroir à 0,5 de la résolution, niveau 0,8, Fresnel des matières PBR ; miroir flou 16 px, eau copie de la matière du modèle en rugosité 0,12 ; vagues : carte 128 px pour 6 m, répétée dans les deux sens (#584), relief 0,5, 0,12 et 0,05 m/s ; reflet borné à 400 m de la caméra (#593) ; écume : bande de 0,9 m, répétée le long du quai | `src/logique/eau.js`, `src/scene/eau.js`, `ECUME` de `ville.py` |
 | Ombres portées (haute / moyenne) | carte de 2048 / 1024 px, 44 / 32 m de côté autour du joueur, PCF moyen / bas, `setDarkness(0,35)` (0 = ombre noire, 1 = aucune), biais 0,0015, biais normal 0,02, soleil reculé de 80 m | `CRANS` de `src/logique/qualite.js`, `OMBRE` de `src/scene/rendu.js` |
 | Correction tonale (haute et moyenne) | ACES ; exposition, contraste, saturation de l'ambiance (`midi` : 1,15, 1,1, +20) | `tons` des ambiances |
 | Anticrénelage | MSAA × 4 en haute, FXAA en moyenne | `CRANS` |
-| Occlusion à l'écran (haute) | SSAO2, demi-résolution, rayon 1,2 m, force 0,7, 8 échantillons | `SSAO` de `src/scene/rendu.js` |
+| Occlusion à l'écran (haute) | SSAO2, demi-résolution, rayon 1,2 m, force 0,7, 8 échantillons, 300 premiers mètres seulement (#593 : taches au-delà) | `SSAO` de `src/scene/rendu.js` |
 | Halo du soleil sur l'eau (haute, sans mouvements réduits) | lueur : seuil 0,82, poids 0,22, noyau 48, échelle 0,5 | `HALO` de `src/scene/rendu.js` |
 
 - **Occlusion cuite, pas d'ombres du soleil cuites** : l'occlusion ne dépend pas de la direction du soleil, elle reste
@@ -2439,6 +2548,10 @@ hauteur manque le plus.
 - **Orientation** : un jeu qui se joue mieux en paysage le **propose** en portrait sans l'imposer, et peut verrouiller
   le paysage en plein écran (`api.pleinEcran.onChange(actif => actif && api.pleinEcran.verrouillerOrientation())`) ;
   jamais `screen.orientation` en direct (règle des interactifs : tout passe par la librairie).
+- **Tout bloc posé sur la scène doit pouvoir se fermer ou se replier** : une croix d'au moins 44 px, visible même quand le contenu défile,
+  et un petit bouton pour le rouvrir. Exception : une demande qui attend une action du joueur. À plusieurs, replier ne vaut que pour ce
+  joueur, et une information nouvelle d'un coéquipier rouvre le bloc une fois (WorldTrip, #592 : l'indice de l'équipe
+  couvrait la scène pendant toute l'étape).
 - **Styles en ligne** (`style={{ … }}`) : à éviter pour la mise en page, car une media query ne peut pas les
   remplacer. Utiliser des classes.
 - **Survol (`:hover`) seulement dans `@media (hover: hover)`** : au toucher, le bouton touché garde `:hover` jusqu'au

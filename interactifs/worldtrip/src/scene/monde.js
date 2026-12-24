@@ -20,7 +20,9 @@ import '@babylonjs/loaders/glTF/2.0/Extensions/KHR_mesh_quantization'; // modèl
 import { Tools } from '@babylonjs/core/Misc/tools';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { Material } from '@babylonjs/core/Materials/material';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 
 import { degager, obstaclesAuSol, pasPersonnage, sansObjetsRamasses } from '../logique/deplacement.js';
 import {
@@ -40,7 +42,7 @@ import { avecObstacle, indexer } from '../logique/grille.js';
 import {
     ASSISE, GABARITS, aBord, assiette, capALArrivee, finDeTraversee, placeABord, positionBateau, toitDuBateau, traversee as trajetEntre,
 } from '../logique/ferry.js';
-import { eclat, homothetie, monumentDeSilhouette, silhouette } from '../logique/lointain.js';
+import { eclat, homothetie, monumentDeSilhouette, opacitePied, silhouette } from '../logique/lointain.js';
 import {
     lireQuartiers, obstaclesFermes, passagesVers, planAffichage, quartierDe, quartiersEnDetail,
 } from '../logique/quartiers.js';
@@ -594,6 +596,33 @@ export async function creerMonde(canvas, {
     // des monuments de la ville qu'on voit de loin (#554) : chacune a son nœud, éteint quand le vrai monument se voit, et la
     // brume du jeu ; elle se dessine au fond de la profondeur, derrière les maisons.
     let lointains = [];
+    /** Pied d'un monument hors de la ville fondu dans l'horizon (#593) : opacité des sommets, opacitePied(). */
+    const fondrePied = (maillages, pied) => {
+        for (const m of maillages) {
+            const couleurs = m.getVerticesData(VertexBuffer.ColorKind);
+            const places = m.getVerticesData(VertexBuffer.PositionKind);
+            if (!couleurs || !m.material) continue;
+            const monde = m.computeWorldMatrix(true);
+            const n = places.length / 3;
+            const taille = couleurs.length / n; // 3 (sans opacité) ou 4
+            const v = new Vector3();
+            const teintes = new Float32Array(n * 4);
+            let fondu = false;
+            for (let i = 0; i < n; i++) {
+                Vector3.TransformCoordinatesFromFloatsToRef(places[i * 3], places[i * 3 + 1], places[i * 3 + 2], monde, v);
+                const opacite = opacitePied(v.y, pied);
+                fondu ||= opacite < 1;
+                teintes.set([couleurs[i * taille], couleurs[i * taille + 1], couleurs[i * taille + 2], opacite], i * 4);
+            }
+            if (!fondu) continue; // tout entier au-dessus (la statue)
+            m.setVerticesData(VertexBuffer.ColorKind, teintes, false, 4);
+            m.hasVertexAlpha = true;
+            m.material = m.material.clone(`${m.material.name}-pied`);
+            m.material.transparencyMode = Material.MATERIAL_ALPHABLEND;
+            m.material.forceDepthWrite = true; // le monument se cache lui-même
+            m.material.backFaceCulling = true; // sinon le versant caché se voit à travers le fondu
+        }
+    };
     if (plan.lointain) {
         LoadAssetContainerAsync(ressource(plan.lointain), scene).then((conteneur) => {
             if (arrete) return;
@@ -616,6 +645,7 @@ export async function creerMonde(canvas, {
                     Vector3.CheckExtends(boite.minimumWorld, min, max);
                     Vector3.CheckExtends(boite.maximumWorld, min, max);
                 }
+                if (!monument) fondrePied(maillages, min.y);
                 const racine = new Mesh(monument ? `lointain-${monument}` : 'lointain', scene); // nœud parent vide (sans géométrie)
                 const ors = [...new Set(maillages.map((m) => m.material))].filter((m) => m?.name === 'or');
                 const lointain = { racine, monument, centre: min.add(max).scale(0.5), ors, recul: 0 };

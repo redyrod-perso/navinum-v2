@@ -7,13 +7,15 @@
  *
  * Emplacements : une liste unique (`enum`) des emplacements de toutes les scènes, valeur « scène/emplacement », libellé
  * « Le marché · derrière l'étal aux poissons » ; le jeu ignore (et signale) un emplacement d'une autre scène que celle
- * de sa destination. Pas de `oneOf` par scène (#387) : Navinum ne cherche les images de la médiathèque
- * (`navinum-media`) que dans `properties` et `items`, pas dans un `oneOf` (elles n'y seraient ni vérifiées ni
- * changées en adresses absolues).
+ * de sa destination. Pas de `oneOf` par scène (#387) : Navinum n'y lit ni les images de la médiathèque (`navinum-media`)
+ * ni les options `x-navinum`, et refuse le manifeste (#589, #594).
  *
  * Missions (#392) : leurs étapes forment l'épreuve d'une partie solo. `solution`, `indices` et `explication` sont des
  * champs secrets (`x-navinum.secret`) : jamais envoyés au navigateur, jamais de `default` (le manifeste est public).
  * L'exemple de Rosa est donc dans le jeu de données `data/jeux/worldtrip`, pas dans les valeurs par défaut.
+ *
+ * Tutoriel (#581) : écran « Ta mission » dans chaque destination (`accueilTutoriel`), écrans des commandes dans l'onglet
+ * « Tutoriel » (`tutoriel.ecrans`), bulles dans le jeu (`tutoriel.bulles`, #582) ; textes mis en forme (`navinum-texte`), par défaut ceux de la maquette validée.
  *
  * Niveaux de difficulté (#573) : DIFFICULTES (`x-navinum.difficultes`) ; `niveaux` d'un personnage, d'un objet ou d'une
  * mission est pris dans ses identifiants, comme ceux des plans (src/logique/niveaux.js).
@@ -21,6 +23,7 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { COMPAGNON_PAR_DEFAUT, NOM_MAX } from '../src/logique/compagnon.js';
 import { BORNES_MISSIONS, TYPES_ETAPES } from '../src/logique/missions.js';
+import { APPAREILS, BORNES_TUTORIEL, ELEMENTS, MODELES, MOMENTS } from '../src/logique/tutoriel.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT, FORMES, LIMITES } from '../src/logique/voyage.js';
 
 const racine = new URL('../', import.meta.url);
@@ -115,6 +118,73 @@ export const VOYAGE_DU_MARCHE = [{
     ],
 }];
 
+/** Texte mis en forme (`navinum-texte`) : un paragraphe par ligne, puis une liste de `points`. */
+const enForme = (paragraphes, points = [], liste = 'ul') => [
+    ...paragraphes.map((p) => `<p>${p}</p>`),
+    points.length ? `<${liste}>${points.map((p) => `<li>${p}</li>`).join('')}</${liste}>` : '',
+].join('');
+
+/** Écran « Ta mission » proposé pour une nouvelle destination, valable partout (#581). */
+export const ACCUEIL_PAR_DEFAUT = {
+    titre: 'Ta mission',
+    personnage: '',
+    portrait: '',
+    texte: enForme(
+        ['<strong>Bienvenue !</strong>', 'Je suis {personnage}. Toi, tu es un voyageur venu découvrir les lieux.', '<strong>Ce qu\'on attend de toi</strong>'],
+        ['Parle aux habitants : ils te confient des missions.', 'Ramasse des objets : ils se rangent dans ton carnet de voyage.', 'Une mission réussie rapporte de l\'XP, parfois une médaille.'],
+    ),
+    zooms: [
+        { element: 'progression', legende: 'En bas : un segment par mission' },
+        { element: 'xp', legende: 'XP et médailles' },
+        { element: 'carnet', legende: 'Carnet' },
+    ],
+};
+
+/**
+ * Écrans des commandes (#581), communs à toutes les destinations. Un écran dont le texte change avec l'appareil est écrit
+ * deux fois, une par appareil, dans le même ordre : « Commandes au clavier » / « au doigt » passe de l'un à l'autre.
+ */
+const ecranTutoriel = (valeurs) => ({ titre: '', modele: 'illustration', texte: '', texteVoix: '', image: '', reperes: [], appareil: 'tous', aPlusieurs: false, ...valeurs });
+export const ECRANS_PAR_DEFAUT = [
+    ecranTutoriel({
+        titre: 'Se déplacer', appareil: 'toucher', image: 'images/tutoriel/deplacer-toucher.webp',
+        texte: enForme([], ['<strong>Joystick</strong> : marcher, à fond pour courir.', '<strong>Glisser sur la scène</strong> : tourner la vue.', '<strong>Pincer, ou + et −</strong> : zoomer.']),
+    }),
+    ecranTutoriel({
+        titre: 'Se déplacer', appareil: 'clavier', image: 'images/tutoriel/deplacer-clavier.webp',
+        texte: enForme([], [
+            '<strong>ZQSD, WASD ou flèches</strong> : marcher.', '<strong>Maj enfoncée</strong> : courir.',
+            '<strong>Souris, bouton enfoncé</strong> : tourner la vue.', '<strong>Molette, ou + et −</strong> : zoomer, jusqu\'à la vue de dessus.',
+        ]),
+    }),
+    ecranTutoriel({
+        titre: 'Parler, carte et carnet', modele: 'zoom', appareil: 'toucher', image: 'images/tutoriel/reperes-toucher.webp',
+        reperes: [{ x: 46, y: 83 }, { x: 5, y: 74 }, { x: 77, y: 17 }, { x: 89, y: 17 }],
+        texte: enForme([], ['<strong>« Parler »</strong> près d\'un habitant.', '<strong>Mini-carte</strong> : la carte en grand.', '<strong>Carnet</strong> : objets, missions, monuments.', '<strong>Menu</strong> : réglages, aide.'], 'ol'),
+    }),
+    ecranTutoriel({
+        titre: 'Parler, carte et carnet', modele: 'zoom', appareil: 'clavier', image: 'images/tutoriel/reperes-clavier.webp',
+        reperes: [{ x: 66, y: 89 }, { x: 11, y: 67 }, { x: 78, y: 13 }, { x: 89, y: 13 }],
+        texte: enForme([], [
+            '<strong>Près d\'un habitant</strong> : E ou Entrée.', '<strong>Carte</strong> : M ou clic sur la mini-carte.',
+            '<strong>Carnet</strong> : J ; objets, missions, monuments.', '<strong>Menu</strong> : Échap ; réglages, aide.',
+        ], 'ol') + '<p>Tab : les lieux autour de moi.</p>',
+    }),
+    ecranTutoriel({
+        titre: 'À plusieurs', modele: 'grande-image', aPlusieurs: true, image: 'images/tutoriel/equipe.webp',
+        texte: enForme([], ['<strong>Ton équipe</strong> est en haut à droite ; la carte montre où chacun se trouve.', '<strong>Missions d\'équipe</strong> : chacun apporte sa part, la barre avance pour tous.']),
+        texteVoix: enForme([], ['<strong>La voix</strong> : maintiens le bouton micro.']),
+    }),
+];
+
+/** Bulles de la première fois (#582) : un texte par appareil, la bulle montre l'élément dont elle parle. */
+const bulle = (toucher, clavier = toucher) => ({ active: true, toucher: enForme(toucher), clavier: enForme(clavier) });
+export const BULLES_PAR_DEFAUT = {
+    personnage: bulle(['<strong>{personnage}</strong> veut te parler : touche ce bouton.'], ['<strong>{personnage}</strong> veut te parler : appuie sur E.']),
+    mission: bulle(['<strong>Ta mission est en haut.</strong>', 'En bas, la barre avance à chaque mission réussie.']),
+    objet: bulle(['<strong>{objet}</strong> : c\'est dans ton carnet.', 'Pour l\'ouvrir, touche ce bouton.'], ['<strong>{objet}</strong> : c\'est dans ton carnet.', 'Pour l\'ouvrir, appuie sur J.']),
+};
+
 /**
  * Voyage par défaut (#493) : Marseille vers 1880, ses personnages et ses objets comme dans le jeu de données
  * (data/jeux/worldtrip, parcours « marseille-1880 »), sans les missions (leurs solutions sont secrètes, le manifeste est
@@ -126,6 +196,17 @@ export const VOYAGE_PAR_DEFAUT = [
         scene: "marseille",
         titre: "Marseille vers 1880",
         accueil: "Bienvenue à Marseille, en 1880 ! Le Vieux-Port grouille de voiliers, de vapeurs et de marchands. Parle aux habitants et approche-toi des monuments : chacun ajoute sa page à ton carnet.",
+        // Sans mission dans ce voyage : le texte ne promet que ce qu'on y trouve (celui du jeu de données parle des missions)
+        accueilTutoriel: {
+            titre: 'Ta mission',
+            personnage: 'marseille/embarcadere-hotel-de-ville',
+            portrait: '',
+            texte: enForme(
+                ['<strong>Bienvenue à Marseille, en 1880 !</strong>', 'Je suis {personnage}, je fais traverser le Vieux-Port. Toi, tu es un voyageur venu découvrir la ville.', '<strong>Ce qu\'on attend de toi</strong>'],
+                ['Parle aux habitants : ils te racontent leur ville.', 'Approche-toi des monuments : chacun ajoute sa page à ton carnet de voyage.', 'Trouve toutes les pages pour gagner une médaille.'],
+            ),
+            zooms: [{ element: 'carnet', legende: 'Carnet' }, { element: 'xp', legende: 'XP et médailles' }],
+        },
         pnj: [
             {
                 emplacement: "marseille/embarcadere-hotel-de-ville",
@@ -438,6 +519,130 @@ const forme = () => choixParmi('Forme', Object.keys(FORMES), Object.values(FORME
     default: Object.keys(FORMES)[0],
 });
 
+/** Texte mis en forme (#578), longueur comptée sans les balises ; {personnage} et {destination} remplacés par le jeu. */
+const texteTutoriel = (title, max, extra = {}) => chaine(title, 0, max, {
+    format: 'navinum-texte',
+    'x-navinum': { variables: { personnage: 'Nom du personnage qui accueille', destination: 'Titre de la destination' } },
+    ...extra,
+});
+
+/** Écran « Ta mission » d'une destination (#581). */
+const accueilTutoriel = () => {
+    const personnages = [{ id: '', libelle: 'Le premier personnage de la destination' },
+        ...plans.flatMap((p) => p.emplacements.filter((e) => e.pour.includes('pnj')).map((e) => ({ id: `${p.id}/${e.id}`, libelle: `${p.titre} · ${e.libelle}` })))];
+    return {
+        title: 'Accueil du tutoriel',
+        description: 'Premier écran du tutoriel : un personnage de la destination accueille le joueur et lui dit ce qu\'on attend de lui. Sans texte : pas d\'écran.',
+        type: 'object',
+        default: ACCUEIL_PAR_DEFAUT,
+        properties: {
+            titre: chaine('Titre de l\'écran', 0, BORNES_TUTORIEL.titre, { description: 'Vide : le titre de la destination.', default: ACCUEIL_PAR_DEFAUT.titre }),
+            personnage: choixParmi('Personnage qui accueille', personnages.map((p) => p.id), personnages.map((p) => p.libelle), {
+                description: 'L\'emplacement d\'un personnage de cette destination ; son nom et son métier sont montrés.', default: '',
+            }),
+            portrait: { title: 'Portrait (facultatif)', description: 'Une image de la médiathèque, montrée dans un rond ; sans image, le portrait livré avec le jeu pour son apparence.', type: 'string', format: 'navinum-media', default: '' },
+            texte: texteTutoriel('Texte', BORNES_TUTORIEL.texte, { description: 'Environ 70 mots : le rôle du joueur et ce qu\'il doit faire.', default: ACCUEIL_PAR_DEFAUT.texte }),
+            zooms: {
+                title: 'Où suivre sa réussite',
+                description: `${BORNES_TUTORIEL.zooms} au plus : éléments de l'écran de jeu montrés sous le texte (sur téléphone : le premier seulement).`,
+                type: 'array',
+                maxItems: BORNES_TUTORIEL.zooms,
+                default: ACCUEIL_PAR_DEFAUT.zooms,
+                items: {
+                    title: 'Élément',
+                    type: 'object',
+                    required: ['element', 'legende'],
+                    properties: {
+                        element: choixParmi('Élément', Object.keys(ELEMENTS), Object.values(ELEMENTS), { default: 'progression' }),
+                        legende: chaine('Légende', 1, BORNES_TUTORIEL.legende),
+                    },
+                },
+            },
+        },
+    };
+};
+
+/** Une bulle de la première fois (#582) : { active, toucher, clavier }. `variables` : ses mots variables. */
+const reglageBulle = (moment, variables) => {
+    const champ = (title, appareil) => chaine(title, 0, BORNES_TUTORIEL.bulle, {
+        format: 'navinum-texte', 'x-navinum': { variables }, default: BULLES_PAR_DEFAUT[moment][appareil],
+    });
+    return {
+        title: MOMENTS[moment],
+        type: 'object',
+        default: BULLES_PAR_DEFAUT[moment],
+        properties: {
+            active: { title: 'Montrer cette bulle', type: 'boolean', default: true },
+            toucher: champ('Texte sur écran tactile', 'toucher'),
+            clavier: champ('Texte au clavier et à la souris', 'clavier'),
+        },
+    };
+};
+
+/** Tutoriel (#581) : écrans des commandes, dans l'ordre d'affichage ; bulles dans le jeu (#582). */
+const tutoriel = () => ({
+    title: 'Tutoriel',
+    description: 'Écrans courts lus pendant le chargement. Le premier, « Ta mission », se règle dans chaque destination (Accueil du tutoriel).',
+    type: 'object',
+    default: { actif: true, ecrans: ECRANS_PAR_DEFAUT, bulles: BULLES_PAR_DEFAUT },
+    properties: {
+        actif: { title: 'Montrer le tutoriel', description: 'Décoché : aucun écran, ni celui des destinations, et aucune bulle.', type: 'boolean', default: true },
+        ecrans: {
+            title: 'Écrans des commandes',
+            description: `${BORNES_TUTORIEL.ecrans} au plus, dans l'ordre d'affichage.`,
+            type: 'array',
+            maxItems: BORNES_TUTORIEL.ecrans,
+            default: ECRANS_PAR_DEFAUT,
+            'x-navinum': { ui: { replie: 'titre' } },
+            items: {
+                title: 'Écran',
+                type: 'object',
+                required: ['titre', 'modele', 'texte'],
+                properties: {
+                    titre: chaine('Titre', 1, BORNES_TUTORIEL.titre),
+                    modele: choixParmi('Modèle d\'écran', Object.keys(MODELES), Object.values(MODELES), { default: 'illustration' }),
+                    texte: texteTutoriel('Texte', BORNES_TUTORIEL.texte, { description: 'Trois ou quatre lignes courtes. Modèle « Zoom » : une liste numérotée, dans l\'ordre des repères.' }),
+                    texteVoix: texteTutoriel('Ligne sur les messages vocaux (facultative)', BORNES_TUTORIEL.texteVoix, {
+                        description: 'Ajoutée sous le texte, à plusieurs, quand les messages vocaux sont permis.', default: '',
+                    }),
+                    image: { title: 'Image (facultative)', description: 'Une image de la médiathèque. Le texte doit suffire à lui seul : l\'image n\'est pas lue aux visiteurs non-voyants.', type: 'string', format: 'navinum-media', default: '' },
+                    reperes: {
+                        title: 'Repères numérotés (modèle « Zoom »)',
+                        description: `${BORNES_TUTORIEL.reperes} au plus, posés sur l'image, numérotés dans l'ordre de la liste.`,
+                        type: 'array',
+                        maxItems: BORNES_TUTORIEL.reperes,
+                        default: [],
+                        items: {
+                            title: 'Repère',
+                            type: 'object',
+                            required: ['x', 'y'],
+                            properties: {
+                                x: { title: 'Position depuis la gauche (%)', type: 'number', minimum: 0, maximum: 100, default: 50 },
+                                y: { title: 'Position depuis le haut (%)', type: 'number', minimum: 0, maximum: 100, default: 50 },
+                            },
+                        },
+                    },
+                    appareil: choixParmi('Appareil', Object.keys(APPAREILS), Object.values(APPAREILS), {
+                        description: 'Le jeu ne montre que les écrans de l\'appareil du joueur ; un lien ouvre ceux de l\'autre.', default: 'tous',
+                    }),
+                    aPlusieurs: { title: 'À plusieurs seulement', type: 'boolean', default: false },
+                },
+            },
+        },
+        bulles: {
+            title: 'Bulles dans le jeu',
+            description: 'Un conseil court, la première fois seulement, à côté de l\'élément dont il parle. Le joueur peut les couper (« Plus de conseils », ou dans le menu).',
+            type: 'object',
+            default: BULLES_PAR_DEFAUT,
+            properties: {
+                personnage: reglageBulle('personnage', { personnage: 'Nom du personnage à portée' }),
+                mission: reglageBulle('mission', { mission: 'Titre de la mission' }),
+                objet: reglageBulle('objet', { objet: 'Nom de l\'objet ramassé' }),
+            },
+        },
+    },
+});
+
 const destination = () => ({
     title: 'Destination',
     type: 'object',
@@ -451,6 +656,7 @@ const destination = () => ({
         accueil: chaine('Texte d\'accueil', 0, 600, {
             description: 'Affiché pendant le chargement de la destination.', format: 'textarea', default: '',
         }),
+        accueilTutoriel: accueilTutoriel(),
         pnj: {
             title: 'Personnages à rencontrer (PNJ)',
             description: `${LIMITES.pnj} au plus, chacun sur son emplacement (un seul élément par emplacement).`,
@@ -533,7 +739,7 @@ export function schema({ ressources } = {}) {
         // plusieurs, 8 joueurs au plus (#406, écrans communs d'entrée en partie) ; à plusieurs, les missions s'enchaînent
         // dans la partie de voyage (#467 : la fin d'une mission ne termine pas la partie) ; onglet « Compagnon » (#484 : tout
         // champ propre au jeu doit être dans un onglet, src/Service/OngletsConfiguration.php) ; niveaux de difficulté (#573)
-        'x-navinum': { joueurs: { min: 1, max: 8, seul: true }, retour: { delai: 900, inactivite: 900 }, partie: { enchainement: true }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }, { id: 'compagnon', titre: 'Compagnon', champs: ['compagnon'] }] }, difficultes: DIFFICULTES },
+        'x-navinum': { joueurs: { min: 1, max: 8, seul: true }, retour: { delai: 900, inactivite: 900 }, partie: { enchainement: true }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }, { id: 'compagnon', titre: 'Compagnon', champs: ['compagnon'] }, { id: 'tutoriel', titre: 'Tutoriel', champs: ['tutoriel'] }] }, apercu: { page: 'apercu.html', onglets: ['tutoriel', 'destinations'] }, difficultes: DIFFICULTES },
         properties: {
             destinations: {
                 title: 'Destinations',
@@ -561,6 +767,7 @@ export function schema({ ressources } = {}) {
                     nom: chaine('Nom du compagnon', 1, NOM_MAX, { default: COMPAGNON_PAR_DEFAUT.nom }),
                 },
             },
+            tutoriel: tutoriel(),
             bandeau: {
                 title: 'Bandeau Navinum',
                 description: 'Affiche en haut du jeu le bandeau Navinum (joueur, score, XP, médailles).',

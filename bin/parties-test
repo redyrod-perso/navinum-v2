@@ -93,8 +93,8 @@ if [ "$mode" != scripts ]; then
     exec node etapes/lancer.js
 fi
 
-# Jeu → jeu de données qui l'installe (data/jeux/<nom>)
-declare -A donnees=([quiz]=test-minimal [devoilement]=parties-test [sept-differences]=parties-test [malle]=parties-test [archives]=archives-oubliees [worldtrip]=worldtrip)
+# Jeu → jeux de données qui l'installent (data/jeux/<nom>), séparés par une espace
+declare -A donnees=([quiz]="test-minimal parties-test" [devoilement]=parties-test [sept-differences]=parties-test [malle]=parties-test [archives]=archives-oubliees [worldtrip]=worldtrip)
 [ ${#jeux[@]} -eq 0 ] && jeux=("${!donnees[@]}")
 specs=()
 for jeu in "${jeux[@]}"; do
@@ -103,7 +103,7 @@ for jeu in "${jeux[@]}"; do
 done
 
 if [ -n "${NAVINUM_CONTENEUR:-}" ]; then
-    for nom in $(for jeu in "${jeux[@]}"; do echo "${donnees[$jeu]}"; done | sort -u); do
+    for nom in $(for jeu in "${jeux[@]}"; do echo "${donnees[$jeu]}"; done | tr ' ' '\n' | sort -u); do
         echo "Jeu de données $nom…"
         docker exec "$NAVINUM_CONTENEUR" php bin/console app:jeu charger "$nom" -q
     done

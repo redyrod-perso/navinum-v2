@@ -27,7 +27,7 @@ import { estDisqueOmbre, pasOmbre } from '../logique/qualite.js';
  * de l'ambiance (src/logique/ambiance.js, #520 partie 3). */
 export const OMBRE = { biais: 0.0015, biaisNormal: 0.02, recul: 80 };
 export const HALO = { seuil: 0.82, poids: 0.22, noyau: 48, echelle: 0.5 };
-export const SSAO = { ratio: 0.5, rayon: 1.2, force: 0.7, echantillons: 8 };
+export const SSAO = { ratio: 0.5, rayon: 1.2, force: 0.7, echantillons: 8, portee: 300 };
 
 /**
  * `ambiance` : ambiance de lumière (lireAmbiance()), pour l'obscurité des ombres et la correction tonale ;
@@ -73,7 +73,8 @@ export function creerRendu(scene, { camera, soleil, figees, ciel, ambiance }) {
             ssao.totalStrength = SSAO.force;
             ssao.samples = SSAO.echantillons;
             ssao.expensiveBlur = false;
-            ssao.maxZ = camera.maxZ;
+            // Pas au-delà : au loin, la profondeur est trop peu précise et l'occlusion fait des taches (#593)
+            ssao.maxZ = Math.min(camera.maxZ, SSAO.portee);
         }
         pipeline = new DefaultRenderingPipeline('rendu', true, scene, [camera]);
         pipeline.samples = p.msaa;
