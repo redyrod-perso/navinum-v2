@@ -1,0 +1,24 @@
+{% extends 'admin/crud/form.html.twig' %}
+{% block avant_formulaire %}
+{% if entity and entity.active %}
+<div class="card mb-3"><div class="card-body">
+    <h2 class="h6">Badge</h2>
+    <p class="mb-2">{% if badge %}Badge{{ badge.libelle ? ' « ' ~ badge.libelle ~ ' »' }} remis le {{ badge.attribueAt|date('d/m/Y à H:i', 'Europe/Paris') }}.{% else %}Aucun badge.{% endif %}</p>
+    <div class="d-flex flex-wrap gap-2">
+        <form class="input-group w-auto" method="post" action="{{ path('admin_visiteur_badge_associer', {id: entity.id}) }}"
+              {% if badge %}onsubmit="return confirm('Remplacer le badge actuel de ce visiteur ?')"{% endif %}>
+            <input type="hidden" name="_token" value="{{ csrf_token('badge' ~ entity.id) }}">
+            {% if badge %}<input type="hidden" name="remplacer" value="1">{% endif %}
+            <input class="form-control" type="text" name="numero" autocomplete="off" required placeholder="Passer le badge…" aria-label="Numéro du badge : passer le badge sur le lecteur">
+            <button class="btn btn-outline-primary" type="submit">{{ badge ? 'Remplacer' : 'Associer' }}</button>
+        </form>
+        {% if badge %}
+        <form method="post" action="{{ path('admin_visiteur_badge_retirer', {id: entity.id}) }}" onsubmit="return confirm('Retirer son badge à ce visiteur ?')">
+            <input type="hidden" name="_token" value="{{ csrf_token('badge' ~ entity.id) }}">
+            <button class="btn btn-outline-danger" type="submit">Retirer</button>
+        </form>
+        {% endif %}
+    </div>
+</div></div>
+{% endif %}
+{% endblock %}

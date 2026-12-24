@@ -1,0 +1,5 @@
+<form class="d-inline" method="post" action="{{ path('admin_rfid_remettre_a_zero', {id: badge.id}) }}"
+      onsubmit="return confirm('Remettre ce badge à zéro ? Son joueur garde son compte et ses gains.')">
+    <input type="hidden" name="_token" value="{{ csrf_token('remettre_a_zero' ~ badge.id) }}">
+    <button class="btn btn-sm btn-outline-secondary" title="Remettre à zéro (badge rendu)"><i class="bi bi-arrow-counterclockwise"></i>{{ court ? '' : ' Remettre à zéro' }}</button>
+</form>

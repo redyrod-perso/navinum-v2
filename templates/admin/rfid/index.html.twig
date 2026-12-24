@@ -1,0 +1,11 @@
+{% extends 'admin/crud/index.html.twig' %}
+{% block actions %}
+    <form class="input-group w-auto" method="post" action="{{ path('admin_rfid_retrouver') }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('badge_retrouver') }}">
+        <input class="form-control" type="text" name="numero" autocomplete="off" required placeholder="Passer un badge…" aria-label="Retrouver un badge : passer le badge sur le lecteur">
+        <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-upc-scan"></i> Retrouver</button>
+    </form>
+{% endblock %}
+{% block row_actions %}
+    {% if item.visiteur and item.reinitialisable %}{{ include('admin/rfid/_remettre_a_zero.html.twig', {badge: item, court: true}) }}{% endif %}
+{% endblock %}

@@ -2232,7 +2232,8 @@ incidents attendent (bornés) qu'il y en ait un.</li>
 <li><strong>Pendant une partie</strong>, un incident de l'API ou du jeu est aussi noté dans le journal temps réel (repère
 <code>incident</code>), et l'identifiant de connexion relie les deux journaux.</li>
 <li><strong>Désactivable</strong> : <code>new NavinumAPI({ incidents: false })</code> ; ignorés par défaut (saisies du joueur, pas des pannes) :
-<code>IDENTIFIANTS_INVALIDES</code>, <code>EMAIL_DEJA_UTILISE</code>, <code>NOM_DEJA_PRIS</code>, <code>LIEN_COMPTE_INVALIDE</code>.</li>
+<code>IDENTIFIANTS_INVALIDES</code>, <code>EMAIL_DEJA_UTILISE</code>, <code>NOM_DEJA_PRIS</code>, <code>LIEN_COMPTE_INVALIDE</code>,
+et les refus d'un badge (<code>BADGE_…</code>).</li>
 </ul>
 <p>Serveur : <code>POST /api/incidents</code> (jeton visiteur ; 202 <code>{ recus }</code>, 400 <code>VALIDATION</code>, 401 <code>NON_IDENTIFIE</code>, 429
 <code>TROP_DE_REQUETES</code>), une ligne JSON par incident dans le journal <code>incidents</code> (fichier à part).</p>

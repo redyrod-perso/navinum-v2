@@ -7,6 +7,12 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.89.0] - 2026-12-24
+
+### Added
+- Codes d'erreur des badges de visiteurs (#5) : `BADGE_DEJA_ENREGISTRE`, `BADGE_DEJA_UTILISE`, `BADGE_DESACTIVE`,
+  `BADGE_RESERVE`. Réponses normales du serveur, jamais envoyées comme incidents. Rien à changer dans un interactif.
+
 ## [0.88.1] - 2026-12-24
 
 ### Changed

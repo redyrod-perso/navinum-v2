@@ -23,6 +23,8 @@ final class Schedule implements ScheduleProviderInterface
 {
     /** Heure de la purge RGPD, heure de Paris (le conteneur est en UTC). */
     public const PURGE_RGPD_HEURE = '03:15';
+    /** Heure de la remise à zéro des badges prêtés aux visiteurs (#5), heure de Paris. */
+    public const BADGES_HEURE = '04:00';
     public const FUSEAU = 'Europe/Paris';
 
     public function __construct(private readonly CacheInterface $cache)
@@ -39,6 +41,12 @@ final class Schedule implements ScheduleProviderInterface
                 '1 day',
                 new RunCommandMessage('app:rgpd:purger --no-interaction'),
                 new \DateTimeImmutable('today '.self::PURGE_RGPD_HEURE, new \DateTimeZone(self::FUSEAU)),
+            ))
+            // Badges prêtés aux visiteurs (#5) : remis à zéro, sauf ceux du personnel et ceux marqués à garder
+            ->add(RecurringMessage::every(
+                '1 day',
+                new RunCommandMessage('app:badges:remettre-a-zero --no-interaction'),
+                new \DateTimeImmutable('today '.self::BADGES_HEURE, new \DateTimeZone(self::FUSEAU)),
             ))
             // Présence du portail (#400) : nombres « En ce moment » relus et publiés s'ils ont changé
             ->add(RecurringMessage::every(EnCeMoment::RAFRAICHISSEMENT.' seconds', new RunCommandMessage('app:portail:presence --no-interaction')))

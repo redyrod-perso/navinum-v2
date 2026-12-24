@@ -208,7 +208,8 @@ class AdminCrudTest extends WebTestCase
         yield 'interactifs' => ['/admin/interactifs', 'interactif', 'libelle', 'Un interactif porte déjà ce libellé.', true];
         yield 'organisateurs' => ['/admin/organisateurs', 'organisateur', 'libelle', 'Un organisateur porte déjà ce libellé.', true];
         yield 'flottes' => ['/admin/flottes', 'flotte', 'libelle', 'Une flotte porte déjà ce libellé.', true];
-        yield 'rfid' => ['/admin/rfid', 'rfid', 'valeur1', '', false];
+        yield 'rfid' => ['/admin/rfid', 'rfid', 'numero', '', false];
+        yield 'groupes de badges' => ['/admin/groupes-badges', 'rfid_groupe', 'nom', 'Un groupe avec ce nom existe déjà.', true];
     }
 
     /** Libellé vide ou en double : le formulaire revient avec un message (422), jamais une erreur 500 (#222). */

@@ -98,10 +98,13 @@
   le rend absolu pour les interactifs hébergés ailleurs.
 - `MERCURE_JWT_SECRET` : **32 caractères minimum** (sinon la publication échoue : « Key provided is shorter than 256 bits »).
   En prod, le vrai secret va dans `.env.prod.local` du VPS (lu par `bin/compose-prod`), jamais dans le dépôt.
-- **Réglages de production contrôlés (#474)** : en `prod`, `APP_SECRET` et `MERCURE_JWT_SECRET` doivent être non vides,
+- **Réglages de production contrôlés (#474)** : en `prod`, `APP_SECRET`, `MERCURE_JWT_SECRET` et `BADGE_CLE` doivent être non vides,
   d'au moins 32 caractères et différents des valeurs d'exemple de `.env` et `.env.prod` (`App\Sante\ReglagesProduction`).
   Contrôle dans Admin › Santé (« Réglages de production ») et par `bin/console app:sante:reglages` (code 1 en cas de
   problème, aucune valeur affichée), lancée par `bin/deployer`. Générer un secret : `openssl rand -hex 32`.
+- `BADGE_CLE` (#5) : clé de l'empreinte des numéros de badges. À poser dans `.env.prod.local` **avant** la migration
+  `Version20261224220000`, qui convertit les badges déjà enregistrés. La changer ensuite rend tous les badges inconnus : il
+  faut ressaisir leur numéro.
 - **Hôtes acceptés (#474)** : `framework.trusted_hosts` lit `TRUSTED_HOSTS` (noms d'hôte simples séparés par des
   virgules, sans expression régulière : `localhost,127.0.0.1,app,navinum-v2` dans `.env`) et y ajoute d'office les
   hôtes de `NAVINUM_URL`, `INTERACTIFS_URL` et `DEFAULT_URI` (`App\Sante\HotesDeConfiance`). Tout autre hôte, y compris

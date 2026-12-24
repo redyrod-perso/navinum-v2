@@ -189,7 +189,7 @@
     `MediathequeTest::testAucunChampDImageOublie` échoue sinon.
 - **Validation des formulaires (#222)** : chaque champ obligatoire a sa contrainte sur l'entité (`Assert\NotBlank`,
   `Assert\Length`, `UniqueEntity` pour les libellés uniques : expositions, parcours, interactifs, organisateurs,
-  flottes, adresse MAC des périphériques, UID des badges RFID) et `'empty_data' => ''` dans le formulaire : un champ
+  flottes, adresse MAC des périphériques, numéro des badges, nom des groupes de badges) et `'empty_data' => ''` dans le formulaire : un champ
   vide ou en double réaffiche le formulaire avec un message (422), jamais une erreur 500 (`AdminCrudTest`).
 - **Héritage V1 supprimé (nettoyage)** : entités et tables sans usage retirées (synchronisation `DeleteLog`/`SyncLog`,
   `Rulerz*`, `Notification`, `SentMessage`, `TemplateMail`, `Evenement`, `ExpositionVisiteurNeeds`), anciennes pages
@@ -235,6 +235,13 @@
     la répétition : Navinum ne connaît pas les jours de fermeture du musée. « Une fois » un jour sans exposition est refusé.
   - Retirer l'étape de son parcours supprime ses rendez-vous. Ce que fait le serveur à l'heure dite : `interactifs.md`,
     « Rendez-vous programmés ».
+- **Badges (#5)** : Admin › Matériel › « Badges RFID » et « Groupes de badges » (admin seulement). Le numéro d'un badge se
+  saisit ou se lit (lecteur USB) mais ne s'affiche jamais : le champ « Repère » (« Badge 12 ») sert à le reconnaître.
+  « Retrouver », en haut de la liste, ouvre la fiche du badge passé sur le lecteur (en POST : le numéro ne va pas dans une
+  adresse). « Remettre à zéro » détache le badge de son joueur : sur un badge, ou sur tout un groupe (jamais ceux du
+  personnel ni ceux marqués à garder, à retirer depuis la fiche du visiteur). Fiche d'un visiteur : associer, remplacer
+  ou retirer son badge. Supprimer un groupe garde ses badges, sans groupe. Règles : `visiteurs.md`, « Badges des visiteurs ».
+- **Données de plus sur une fiche** : `donneesFiche()` (`AbstractCrudController`) les passe au gabarit spécifique.
 - **Réglages du portail (#504)** : Admin › Réglages › Portail (`/admin/portail`, `ReglagesPortailAdminController`, admin seulement :
   le réglage vaut pour tout le musée). Mode « en ligne » (au départ) ou « sur place », et textes de présence du musée, d'une
   exposition et d'un jeu, au singulier et au pluriel : 40 caractères au plus, `{n}` obligatoire à la place du nombre, vide pour le

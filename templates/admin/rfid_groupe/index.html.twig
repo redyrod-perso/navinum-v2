@@ -1,0 +1,8 @@
+{% extends 'admin/crud/index.html.twig' %}
+{% block row_actions %}
+    <form class="d-inline" method="post" action="{{ path('admin_rfid_groupe_remettre_a_zero', {id: item.id}) }}"
+          onsubmit="return confirm('Remettre à zéro tous les badges de visiteurs de ce groupe ? Les joueurs gardent leur compte et leurs gains.')">
+        <input type="hidden" name="_token" value="{{ csrf_token('remettre_a_zero' ~ item.id) }}">
+        <button class="btn btn-sm btn-outline-secondary" title="Remettre à zéro les badges du groupe"><i class="bi bi-arrow-counterclockwise"></i></button>
+    </form>
+{% endblock %}

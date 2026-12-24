@@ -1977,7 +1977,8 @@ api.incidents.ignorer('PARTIE_EN_COURS');                      // un refus atten
 - **Pendant une partie**, un incident de l'API ou du jeu est aussi noté dans le journal temps réel (repère
   `incident`), et l'identifiant de connexion relie les deux journaux.
 - **Désactivable** : `new NavinumAPI({ incidents: false })` ; ignorés par défaut (saisies du joueur, pas des pannes) :
-  `IDENTIFIANTS_INVALIDES`, `EMAIL_DEJA_UTILISE`, `NOM_DEJA_PRIS`, `LIEN_COMPTE_INVALIDE`.
+  `IDENTIFIANTS_INVALIDES`, `EMAIL_DEJA_UTILISE`, `NOM_DEJA_PRIS`, `LIEN_COMPTE_INVALIDE`,
+  et les refus d'un badge (`BADGE_…`).
 
 Serveur : `POST /api/incidents` (jeton visiteur ; 202 `{ recus }`, 400 `VALIDATION`, 401 `NON_IDENTIFIE`, 429
 `TROP_DE_REQUETES`), une ligne JSON par incident dans le journal `incidents` (fichier à part).
