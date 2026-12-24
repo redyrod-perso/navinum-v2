@@ -32,6 +32,7 @@ Librairie JavaScript complète pour interagir avec les APIs Symfony de Navinum. 
 - [Coins Navinum](#coins-navinum)
 - [Commandes de déplacement](#commandes-de-déplacement)
 - [Accessibilité](#accessibilité)
+- [Badges](#badges)
 - [Score arcade](#score-arcade)
 - [Temps réel](#temps-réel)
 - [Gestion des erreurs](#gestion-des-erreurs)
@@ -459,6 +460,7 @@ n'en est qu'un exemple) :
 | dejaVu | `api.dejaVu` | écrans et conseils montrés une seule fois à chaque joueur (voir [Écrans déjà vus](#écrans-déjà-vus)) |
 | voix | `api.voix` | messages vocaux d'une partie : bouton « parler », envoi, lecture à la suite |
 | temps réel | `api.tempsReel`, `api.horloge` | canaux privés, reprise après coupure, présence, horloge commune |
+| rfid | `api.rfid` | badges des visiteurs : lecteur USB en émulation clavier, Web NFC sur Android (voir [Badges](#badges)) |
 | incidents | `api.incidents` | erreurs de la librairie (API, temps réel) remontées d'elles-mêmes au serveur, groupées et bornées ; `signaler()` pour une erreur du jeu (voir [Remontée des incidents](#remontée-des-incidents-546)) |
 | bandeau | `api.bandeau` | coins Navinum : portail et plein écran à gauche, avatar et panneau du profil à droite (rendu DOM isolé dans `VueCoins`) |
 | commandes | `api.commandes`, `NavinumAPI.commandes` | clavier et joystick virtuel communs (`nv-joystick`) |
@@ -483,6 +485,7 @@ import { Difficultes } from '@navinum/api/difficultes';
 import { TexteMisEnForme } from '@navinum/api/texte';
 import { TempsReel, Horloge } from '@navinum/api/temps-reel';
 import { Voix } from '@navinum/api/voix';
+import { Rfid } from '@navinum/api/rfid';
 import { Incidents } from '@navinum/api/incidents';
 import { Bandeau } from '@navinum/api/bandeau';
 import { commandes } from '@navinum/api/commandes';
@@ -576,6 +579,7 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `Apercu` | `NavinumAPI.Apercu`, `api.apercu` | aperçu du jeu à côté du formulaire de l'admin : `disponible()`, `suivre(rappel)`, `changer(champ, valeur)`, `aide(texte)` (voir [Aperçu](#aperçu-dun-interactif-dans-ladmin)) |
 | `Memoire` | `api.memoire` | mémoire du joueur par interactif : `lire()`, `ecrire(etat)`, `effacer()` (voir [Mémoire](#mémoire-du-joueur)) |
 | `DejaVu` | `NavinumAPI.DejaVu`, `api.dejaVu` | écrans et conseils montrés une seule fois : `vu(cle)`, `marquer(...cles)`, `effacer()` (voir [Écrans déjà vus](#écrans-déjà-vus)) |
+| `Rfid` | `NavinumAPI.Rfid`, `api.rfid` | badges : `disponible()` ; le reste est réservé au portail (voir [Badges](#badges)) |
 | `Ressources` | `NavinumAPI.Ressources`, `api.ressources` | ressources lourdes hors build : `url(chemin)`, `liste()` (voir [Ressources lourdes](#ressources-lourdes)) |
 | `PleinEcran` | `NavinumAPI.PleinEcran`, `api.pleinEcran` | plein écran : `possible()`, `actif()`, `basculer()`, `onChange(callback)` ; orientation en plein écran : `verrouillerOrientation('landscape')`, `deverrouillerOrientation()` (Android ; `false` sans erreur ailleurs) |
 | `Portail` | `api.portail` | page d'accueil de musée, sans HTML : `catalogue()` (chaque étape porte son interactif : `libelle`, `image`, `synopsis`, `description`, `images`, et `joueurs` `{ min, max, seul }`, null si on ne le sait pas ; expositions et étapes portent leur `scene`, type `ScenePortail` ; expositions déjà triées, avec `ordre`, `question` et `reponse`, null si vides), `lancer(etapeId, { exposition })` (0.88.0 : l'exposition affichée, où le bouton de retour du jeu ramènera ; un parcours peut être dans plusieurs), `lancerInteractif(interactifId, { depuis })` (garde les paramètres de l'adresse `depuis`), `progression({ lancement })` (avec le jeton `?nv=` d'une partie, la réponse porte aussi ses `gains` : `{ xp, medailles }`, pour ce joueur seulement), `medailles()` (celles du joueur, puis celles qu'il peut gagner dans les expositions ouvertes ; null sans joueur), `analysePortrait()` et `analyserPortrait(image, { consentement })` (avatar d'après une photo, #405) |
@@ -596,6 +600,10 @@ Marquées `@interne` dans la JSDoc : un interactif n'en a pas besoin (il reçoit
 | `api.auth.motDePasseOublie(email, { retour })` | envoie un lien de nouveau mot de passe (1 h, usage unique) ; réponse neutre, que le compte existe ou non |
 | `api.auth.reinitialiserMotDePasse(jeton, motDePasse)` | nouveau mot de passe depuis le lien reçu ; révoque toutes les sessions ; erreurs `LIEN_COMPTE_INVALIDE`, `VALIDATION` |
 | `api.auth.renvoyerVerification()` | renvoie l'e-mail de vérification de l'adresse (3 par 24 h au plus) ; erreur `NON_IDENTIFIE` |
+| `api.rfid.activer({ delai, confirmer, surEtape })` | attend un badge et le rattache au compte connecté (voir [Badges](#badges)) ; `{ badge: { depuis }, ecrit }`, ou `null` si rien n'a changé |
+| `api.rfid.annuler()` | annule l'activation en cours (panneau fermé, bouton « Annuler ») |
+| `api.rfid.etat()`, `api.rfid.retirer()` | badge du compte connecté (`{ depuis }` ou `null`) ; le détacher ; erreurs `NON_IDENTIFIE`, `NON_AUTORISE` (invité) |
+| `api.rfid.sources()` | façons de lire un badge sur cet appareil : `usb`, `nfc` |
 | `api.presence.suivre({ exposition, interactif }, callback)` | « En ce moment » (#400) : la page compte parmi les présents et reçoit les nombres `{ disponible, musee, expositions: {id: n}, interactifs: {id: n}, parties, partiesParEtape: {id: n} }` (`parties` : parties ouvertes aux autres visiteurs, #498 ; `partiesParEtape` : les mêmes par étape, 0.88.0) (tout de suite, puis à chaque changement publié) ; rend la fonction d'arrêt. Abonnement refermé et rouvert sans identité à la déconnexion ; fermé quand la page est quittée (`pagehide`). Avec `callback`, nombres relus quand la page redevient visible (`visibilitychange`, retour arrière) puis toutes les minutes tant qu'elle l'est, jamais onglet caché (#537) |
 | `api.presence.onParties(callback)` | une partie ouverte vient d'apparaître ou de disparaître (#499) : `{ interactif, exposition }`, jamais qui ; relire alors la liste. Appelé tant que la présence est suivie ; rend la fonction d'arrêt. Un interactif utilise plutôt `api.multijoueur.ouvertes.suivre()` |
 | `api.presence.nombres()` | nombres de la présence, publics (borne comprise) ; jamais d'exception (`disponible: false`) |
@@ -1403,6 +1411,45 @@ liberer();                                          // le focus revient à l'él
   ouvert par `showModal()` : le navigateur le fait.
 - **`focusables(panneau)`** : éléments du panneau qui prennent le focus au clavier, dans l'ordre (hors `hidden`, `inert`).
 
+## Badges
+
+`api.rfid` (#5) lit le badge prêté au visiteur, par un **lecteur USB** en émulation clavier d'abord, et par **Web NFC** (Chrome
+sur Android, page en HTTPS, hors `<iframe>`) en complément. Le visiteur l'active depuis son profil, sur le portail : un
+interactif n'a rien à faire.
+
+```javascript
+if (api.rfid.disponible()) { /* cet appareil peut lire un badge */ }
+```
+
+- **`disponible()`** : le navigateur ne distingue pas un lecteur USB d'un clavier. La réponse est donc `true` sur tout appareil
+  à souris (ordinateur, borne), même sans lecteur branché ; sur un téléphone ou une tablette, seulement avec Web NFC. Pour une
+  borne tactile sans souris : `new NavinumAPI({ lecteurBadge: true })` ; `false` pour ne jamais proposer de badge.
+- **Lecteur USB** : reconnu à sa vitesse (50 ms au plus entre deux touches, une personne met 80 ms et plus) et à la touche Entrée
+  qui termine le numéro. Une saisie dans un champ n'est jamais prise pour un badge. L'Entrée du lecteur est retenue : elle
+  n'active pas le bouton qui a le focus.
+- **Numéros** : 6 à 32 caractères, hexadécimaux ou décimaux. Majuscules, minuscules, espaces, `:` et `-` donnent le même badge,
+  de même qu'un lecteur réglé en clavier américain sur un poste en AZERTY.
+- **Le numéro ne sort jamais du module** : ni rendu à la page, ni écrit dans la console, ni gardé sur l'appareil.
+- Le clavier et le NFC ne sont écoutés que pendant une activation.
+
+**Activation, sur le portail** (un compte, pas un invité ; à appeler dans un clic, le navigateur l'exige pour le NFC) :
+
+```javascript
+const resultat = await api.rfid.activer({
+    delai: 30000,                                    // attente du badge (ms), défaut
+    surEtape: (etape) => afficher(etape),            // 'attente', 'illisible', 'envoi', 'ecriture'
+    confirmer: () => demander('Remplacer ton badge ?'), // un autre badge est actif ; le badge lu n'est pas à repasser
+});
+// { badge: { depuis: '2026-12-24T…' }, ecrit: null } ; null : annulé, ou ancien badge gardé
+```
+
+- `ecrit` : identifiant Navinum écrit sur le badge par Web NFC (`true`), écriture manquée (`false` : le badge est quand même
+  enregistré), rien à écrire (`null`, toujours le cas avec un lecteur USB). Pendant l'étape `ecriture`, le visiteur garde son badge
+  contre le téléphone.
+- Erreurs : `BADGE_NON_LU`, `LECTEUR_INDISPONIBLE`, `BADGE_DEJA_ENREGISTRE` (sans `confirmer`), `BADGE_DEJA_UTILISE`,
+  `BADGE_DESACTIVE`, `BADGE_RESERVE`, `NON_IDENTIFIE`, `NON_AUTORISE`, `TROP_DE_TENTATIVES`. NFC refusé sur un appareil qui peut
+  avoir un lecteur USB : pas d'erreur, l'attente continue.
+
 ## Score arcade
 
 Le score s'affiche **dans le jeu**, façon arcade (#427) : chiffres à largeur fixe (`012480`), libellé discret, vies
@@ -1936,6 +1983,12 @@ Le serveur peut imposer le code : `{ "error": "…", "code": "PARTIE_EN_COURS" }
 | `CONNEXION_ANNULEE` | connexion OAuth refusée chez le fournisseur | oui | `REESSAYER` |
 | `CONNEXION_INTERROMPUE` | connexion OAuth refusée au retour (autre navigateur, déjà terminée ou expirée, #478) | oui | `REESSAYER` |
 | `MICRO_INDISPONIBLE` | accès au micro refusé, ou navigateur sans enregistreur (messages vocaux) | oui | `REESSAYER` |
+| `BADGE_DEJA_ENREGISTRE` | un autre badge est déjà actif sur le compte (#5) | non | `CORRIGER` |
+| `BADGE_DEJA_UTILISE` | badge d'un autre visiteur | non | `AUCUNE` |
+| `BADGE_DESACTIVE` | badge désactivé par le musée | non | `AUCUNE` |
+| `BADGE_RESERVE` | badge du personnel | non | `AUCUNE` |
+| `BADGE_NON_LU` | aucun badge lu avant la fin du délai | oui | `REESSAYER` |
+| `LECTEUR_INDISPONIBLE` | appareil sans lecteur, NFC refusé ou éteint | oui | `REESSAYER` |
 | `MODE_INDISPONIBLE` | mode de connexion pas encore disponible | non | `AUCUNE` |
 | `INCONNU` | tout le reste | oui | `REESSAYER` |
 
@@ -2097,7 +2150,10 @@ const api = new NavinumAPI({
     storage: localStorage,
 
     // Un interactif chargé compte parmi les joueurs « en ce moment » du portail (#400 ; défaut : true)
-    presence: true
+    presence: true,
+
+    // Cet appareil a (true) ou n'a pas (false) un lecteur de badges USB (défaut : supposé, voir « Badges »)
+    lecteurBadge: true
 });
 ```
 
@@ -2264,6 +2320,7 @@ navinum-api/
 │   │   ├── difficultes/        # api.difficultes : niveaux proposés au joueur
 │   │   ├── texte/              # api.texte : textes mis en forme de la configuration
 │   │   ├── dejaVu/             # api.dejaVu : écrans et conseils montrés une seule fois
+│   │   ├── rfid/               # api.rfid : LecteurUsb, LecteurNfc, Lecteur (le seul de la page), Rfid (activation)
 │   │   ├── lancement/          # contexte de api.launch() (Lancement), configuration à chaud
 │   │   ├── collections/        # collections paginées d'API Platform (Collections.toutesLesPages)
 │   │   └── tempsReel/          # api.tempsReel (canaux privés, présence), api.horloge ; Enveloppes.js

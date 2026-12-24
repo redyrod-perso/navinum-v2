@@ -78,6 +78,8 @@ export const CODES = Object.freeze({
     BADGE_DEJA_UTILISE: { titre: 'Badge déjà utilisé', message: 'Ce badge est déjà utilisé par un autre visiteur.', reessayable: false, action: ACTIONS.AUCUNE },
     BADGE_DESACTIVE: { titre: 'Badge désactivé', message: 'Ce badge est désactivé : demande un autre badge à l’accueil.', reessayable: false, action: ACTIONS.AUCUNE },
     BADGE_RESERVE: { titre: 'Badge réservé', message: 'Ce badge est réservé au personnel du musée.', reessayable: false, action: ACTIONS.AUCUNE },
+    BADGE_NON_LU: { titre: 'Aucun badge lu', message: 'Aucun badge n’a été lu : réessaie en gardant ton badge contre le lecteur.', reessayable: true, action: ACTIONS.REESSAYER },
+    LECTEUR_INDISPONIBLE: { titre: 'Lecture de badge impossible', message: 'Cet appareil ne peut pas lire de badge.', reessayable: true, action: ACTIONS.REESSAYER },
     TROP_DE_TENTATIVES: { titre: 'Trop de tentatives', message: 'Trop de tentatives : réessaie dans quelques minutes.', reessayable: true, action: ACTIONS.ATTENDRE },
     TROP_DE_REQUETES: { titre: 'Trop rapide', message: 'Trop de messages envoyés coup sur coup : ralentis.', reessayable: true, action: ACTIONS.ATTENDRE },
     CONNEXION_ANNULEE: { titre: 'Connexion annulée', message: 'La connexion a été annulée.', reessayable: true, action: ACTIONS.REESSAYER },

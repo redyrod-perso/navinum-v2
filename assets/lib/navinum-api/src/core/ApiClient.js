@@ -175,7 +175,8 @@ export class ApiClient {
      */
     async executeRequest(method, endpoint, data = null, options = {}) {
         // `reponse: 'blob'` : corps d'une réponse réussie lu en binaire (fichier audio…), erreurs toujours en JSON
-        const { params = {}, headers = {}, reponse: typeReponse = null, ...fetchOptions } = options;
+        // `discret: true` : données jamais écrites dans la console, même en mode debug (numéro de badge)
+        const { params = {}, headers = {}, reponse: typeReponse = null, discret = false, ...fetchOptions } = options;
 
         // Configuration de la requête
         let requestConfig = {
@@ -200,7 +201,7 @@ export class ApiClient {
 
         const url = this.buildURL(endpoint, params);
 
-        this.config.log(`${method} ${url}`, data);
+        this.config.log(`${method} ${url}`, discret ? '(données masquées)' : data);
 
         // AbortController pour le timeout (minuteur toujours libéré, même si fetch échoue)
         const controller = new AbortController();

@@ -103,7 +103,12 @@
   badges de type `visiteur` marqués « Remis à zéro chaque nuit », et prêtés avant 4 h (une tâche rattrapée en journée ne
   retire pas les badges du matin). Jamais les badges `animateur` et `admin`. Même règle pour la remise à zéro d'un groupe.
 - **RGPD** : `badge` dans l'export (date du prêt) ; le badge est détaché à la suppression du compte et à la purge.
-- **Pas encore fait** : lecture dans la librairie, « Mon badge » dans le profil, connexion en badgeant (postes, #128).
+- **Lecture dans le navigateur** : `api.rfid` de la librairie (README, « Badges »). Lecteur USB en mode clavier d'abord, réglé
+  pour envoyer le numéro puis **Entrée** ; un réglage en clavier américain sur un poste en AZERTY est compris par la librairie,
+  mais pas par les champs de l'admin, qui reçoivent les caractères tapés : régler le lecteur sur la langue du poste. Web NFC en
+  complément (Chrome sur Android) ; le numéro lu par un téléphone peut différer de celui d'un lecteur USB (ordre des octets) :
+  à vérifier avec les badges du musée avant de mélanger les deux.
+- **Pas encore fait** : « Mon badge » dans le profil, connexion en badgeant (postes, #128).
 
 ### Sécurité de l'API
 
