@@ -134,7 +134,8 @@ class AdressesLisiblesTest extends WebTestCase
     {
         $crawler = $this->client->request('GET', self::EXPO);
         $this->assertResponseIsSuccessful();
-        $this->assertSame(self::EXPO.'/parcours', $crawler->selectLink('Voir les parcours en liste')->attr('href'));
+        // Chaque jeu y a son adresse permanente (#601), celle des QR codes
+        $this->assertSame([self::ETAPE], $crawler->filter('.portail-ligne .portail-scene a')->each(static fn ($a) => $a->attr('href')));
 
         // Un parcours : la même page, avec lui seul, et le lien vers tous
         $crawler = $this->client->request('GET', self::EXPO.'/parcours-decouverte-test');
