@@ -54,7 +54,7 @@ DevTools, la page n'est pas modifiée).
 | Dévoilement | `plans/devoilement.md` | `parties-test` | 8 min |
 | 7 différences | `plans/sept-differences.md` | `parties-test` | 1 min |
 | Malle à ranger | `plans/malle.md` | `parties-test` | 2 min |
-| Archives oubliées | `plans/archives.md` | `archives-oubliees` | 1 min |
+| Archives oubliées | `plans/archives.md` | `archives-oubliees`, `parties-test` | 1 min |
 | WorldTrip | `plans/worldtrip.md` | `worldtrip` | 2 min |
 
 Échec attendu (ticket ouvert) : #506 (Malle, même joueur dans deux

@@ -5,5 +5,5 @@ export { VueEntree } from './VueEntree.js';
 export { PartiesOuvertes } from './PartiesOuvertes.js';
 export { Rejouer } from './Rejouer.js';
 export { VueRejouer } from './VueRejouer.js';
-export { equipe, Positions, ecranDe, presentsDe, arbitre, voteOuvert, ouvrirVote, voter, issueVote, cloreVote } from './Equipe.js';
+export { equipe, Positions, ecranDe, presentsDe, joueeSeul, arbitre, voteOuvert, ouvrirVote, voter, issueVote, cloreVote } from './Equipe.js';
 export { default } from './Partie.js';

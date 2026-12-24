@@ -26,6 +26,8 @@ import { fermerVoix } from './voix.js';
 export function surPartie(e, avant) {
     const ecran = NavinumAPI.equipe.ecranDe(e);
     if (ecran === 'salon') {
+        // Entré dans une autre partie depuis l'écran de fin (« Rejouer avec d'autres », #503)
+        if (etat.multi) fermerSalle();
         // Salle d'attente : écrans communs (affichés s'ils ne le sont pas, ex. page rechargée dans la salle)
         if (!etat.entrainement) return entreeAffichee() ? undefined : ecranAccueil();
         // Entraînement : rien à attendre, la partie se lance seule (une fois)
@@ -170,8 +172,11 @@ function tempsEcoule() {
     annoncer('Temps écoulé : la partie est terminée.');
 }
 
-export async function quitterSalle() {
+/** Ferme la salle à l'écran (scène, chronomètre, messages vocaux, panneau de fin), sans quitter la partie. */
+function fermerSalle() {
     clearInterval(etat.chrono);
+    etat.rejouer?.detruire();
+    etat.rejouer = null;
     fermerVoix();
     etat.arretOrientation?.();
     etat.arretOrientation = null;
@@ -182,6 +187,10 @@ export async function quitterSalle() {
     Object.assign(etat, { attention: { examiner: suiviAttention(), parler: suiviAttention() }, attenteConjointe: null });
     etat.saisies.clear();
     etat.messages.clear();
+}
+
+export async function quitterSalle() {
+    fermerSalle();
     await etat.partie.quitter();
     ecranAccueil();
 }

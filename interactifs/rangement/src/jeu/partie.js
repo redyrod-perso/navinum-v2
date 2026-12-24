@@ -48,6 +48,8 @@ function brancherEquipe(equipe) {
 
 function debrancherEquipe() {
     clearInterval(etat.minuteur);
+    etat.rejouer?.detruire();
+    etat.rejouer = null;
     if (etat.annonces) abandonnerAttentes(etat.annonces);
     etat.equipe?.arreter();
     etat.arrets.splice(0).forEach(arret => arret());

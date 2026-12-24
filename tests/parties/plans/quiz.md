@@ -16,5 +16,7 @@ Alice (A, hôte) et Bruno (B), chacun dans son navigateur.
 | Tailles d'écran | A en 375×812, B en 640×360 ; à la question 3, A passe en 812×375 | rien ne déborde, les réponses restent entières dans l'écran ; fin identique | — |
 | Téléphone d'entrée de gamme | B en 4G simulée et processeur ×4 | fin identique | chargement de B (8 s), entrée, écarts |
 | Partie d'une autre étape (#591) | A lance « Quiz A », B « Quiz B » (375×812), C n'a pas de lancement ; B entre par le code, C par le lien ; A lance ; B rouvre ensuite « Quiz B » | la page de B change une seule fois ; mêmes questions pour les trois ; au retour, B est conduit dans sa partie | - |
+| « Rejouer seul », puis à deux (#503) | A joue seul « Quiz A » (375×812), « Rejouer seul », puis « Créer une partie » ; B entre par le code | panneau « Rejouer avec d'autres » à la fin ; rien de la partie d'avant ; à deux : podium, sans panneau | - |
+| Parties ouvertes à la fin (#503) | Malo ouvre sa partie ; Nour finit seule et touche « Rejoindre », d'abord refusée (partie complète), puis acceptée | refus : le résultat et le message restent ; puis salle d'attente de Malo | - |
 
 Ce que les tests unitaires couvrent déjà (codes faux, parties pleines, scores contrôlés…) n'est pas refait ici.

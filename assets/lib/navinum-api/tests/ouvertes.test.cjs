@@ -497,3 +497,36 @@ test('panneau : « Partie d\'Élio », élision devant une voyelle', async () =>
     await flush();
     assert.match(element.querySelector('li').textContent, /Partie d'Élio.*Rejoindre la partie d'Élio/);
 });
+
+test('depuis une partie finie (#503) : refus → l’écran de fin et le message restent ; réussite → l’ancienne est quittée après', async () => {
+    const s = serveur();
+    const p = page(s, 'Nour');
+    await p.partie.creer('Nour');
+    p.partie.changer({ ...p.partie.courant, groupe: '#FINI', etape: 'terminee' });
+    const etapes = [];
+    p.partie.onChange((e, avant) => { if (e.etape !== avant.etape) etapes.push(e.etape); });
+    const departs = () => s.appels.filter((a) => a.chemin.endsWith('/leave')).map((a) => a.chemin);
+    s.parties = [partieDe('Malo')];
+    s.refus = { status: 409, body: { error: 'Partie complète', code: 'GROUPE_COMPLET' } };
+    const { element, bouton } = panneau(p);
+    await flush();
+    bouton(ID).click();
+    await flush();
+    assert.deepEqual([p.partie.etat().etape, etapes, departs()], ['terminee', [], []], 'rien n’a bougé');
+    assert.equal(element.hidden, false);
+    assert.notEqual(element.querySelector('[role=alert]').textContent, '');
+
+    bouton('creer').click();
+    await flush();
+    assert.deepEqual([etapes, departs()], [['hors', 'lobby'], ['/api/session/#FINI/leave']]);
+    const appels = s.appels.map((a) => a.chemin);
+    assert.ok(appels.lastIndexOf('/api/session/create') < appels.indexOf('/api/session/#FINI/leave'));
+    assert.equal(p.partie.etat().groupe, '#K7P2');
+});
+
+test('équipe : joueeSeul() ne compte pas les bots ; faux à plusieurs et hors d’une partie', () => {
+    const { joueeSeul } = NavinumAPI.equipe;
+    const [moi, bot, autre] = [{ nom: 'Nour' }, { nom: 'Pixel', bot: true }, { nom: 'Tom', parti: true }];
+    assert.deepEqual([[moi], [moi, bot], [moi, autre], []].map((joueurs) => joueeSeul({ joueurs })), [true, true, false, false]);
+    assert.equal(joueeSeul(null), false);
+});

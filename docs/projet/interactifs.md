@@ -191,7 +191,14 @@ supprimée). Le portail relit alors la liste (`portail.md`, « Parties ouvertes 
 regroupée après `partie.ouverte` / `partie.fermee`, 4 s au moins entre deux, puis chaque minute), interrupteur et retrait
 d'un joueur dans `Entree`, panneau `Rejouer` / `VueRejouer` (thème : `nv-rejouer`, `nv-entree__ouverte`). « Me montrer aux
 autres » coche la case du profil (`montrerAuxAutres`), sur un geste du joueur et sous l'explication. Une borne partagée est
-traitée comme un invité. Le panneau est à brancher dans l'écran de fin de chaque jeu (#503).
+traitée comme un invité.
+
+**Dans les jeux (#503)** : quiz 1.8.0, 7 différences 1.10.0, Dévoilement 1.16.0, Archives oubliées 0.16.0 et malle à ranger
+0.12.0 affichent ce panneau à la fin d'une partie **jouée seul** (`NavinumAPI.equipe.joueeSeul()`, bots non comptés), à la
+place de leurs boutons de fin ; à plusieurs, l'écran de fin ne change pas. « Rejouer seul » relance tout de suite une partie
+seul. En **borne**, l'écran de fin d'avant reste (« Joueur suivant » : le joueur y est déjà déconnecté). Librairie 0.88.0 :
+une entrée refusée laisse le jeu sur son écran de fin, avec le message. WorldTrip : partie 2/2. Scénario de chaque jeu dans
+`tests/parties/specs/` (« #503 »).
 
 Les sessions (service `Parties`) sont des lignes de la table `partie` (#96) : état JSON de la partie, clé = hachage
 de **interactif + nom du groupe** (#146, `Parties::id()` : un groupe « Classe 4B » du quiz et un des 7 différences
@@ -810,7 +817,7 @@ servis par Navinum. La CI reconstruit et vérifie que le build publié correspon
   plusieurs, celles du groupe sinon) et durée de la partie (heures du serveur), classement à plusieurs avec les points,
   puis « Rejouer » (« Joueur suivant » en borne, qui ramène à la saisie du nom) et « Retour au parcours » (portail hors
   lancement). Gains sous les boutons (rien ne se décale à leur arrivée), résultat annoncé (`role="status"`), focus sur
-  le premier bouton. Logique pure : `bilanFin()` et `pointsJoueur()` (`src/logique/partie.js`, testées).
+  le premier bouton. Jouée seul (1.10.0, #503) : panneau « Rejouer avec d'autres » à la place des boutons. Logique pure : `bilanFin()` et `pointsJoueur()` (`src/logique/partie.js`, testées).
 - Deux images côte à côte (l'une sous l'autre sur mobile), zoom (boutons, pincement autorisé), toucher une différence sur
   l'une ou l'autre ; repères trouvés = cercle + numéro (pas seulement une couleur), indice = cercle en pointillés.
 - **Au clavier** (#233) : chaque image prend le focus (`role="application"`), les flèches déplacent un viseur commun aux

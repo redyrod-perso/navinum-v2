@@ -26,6 +26,8 @@ Une seule version pour les tickets du lot (portail animé #596, #499, #503).
   `ouverte` (vrai ou faux) et `joueurs[].ouverte`.
 - `api.presence.onParties(callback)` : une partie ouverte vient d'apparaître ou de disparaître.
 - Ressources : `session.rejoindreOuverte()`, `portail.partiesOuvertes()`.
+- `NavinumAPI.equipe.joueeSeul(partie.etat())` (#503) : la partie qui finit a-t-elle été jouée seul (avec ou sans bot) ?
+  Le jeu montre alors « Rejouer avec d'autres » dans son écran de fin.
 - `api.portail.catalogue()` :
   - `scene` pour chaque exposition et chaque étape (#597), type `ScenePortail` : ce que le portail dessine (sol, forme,
     couleur, objets et leur animation), déjà choisie par le serveur, adresses absolues ;
@@ -40,6 +42,10 @@ Une seule version pour les tickets du lot (portail animé #596, #499, #503).
   (`{ libelle, description, image, condition, interactif, exposition, obtenue, obtenueLe }`) ; null sans joueur.
 
 ### Changed
+- **Depuis une partie finie**, `partie.creer()` (groupe privé) et `partie.rejoindreOuverte()` ne quittent l'ancienne
+  partie qu'une fois entrés dans la nouvelle (#503). Entrée refusée (partie complète, réseau…) : l'étape reste
+  `terminee`, le jeu garde son écran de fin et le panneau « Rejouer avec d'autres » dit pourquoi. Entrée réussie : `hors`
+  puis `lobby`, sans attente entre les deux.
 - `partie.refusEntree()` donne aussi `ouverte` (identifiant de la partie ouverte refusée, absent sinon).
 - `partie.lienInvitation()` retire `nvouverte` de l'adresse.
 - `PROFIL_CACHE` n'est pas noté comme incident : c'est un choix du joueur.

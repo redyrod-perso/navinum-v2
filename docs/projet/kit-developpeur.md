@@ -307,7 +307,17 @@ const panneau = api.multijoueur.rejouerAvecDautres({
 panneau.detruire();                                      // en quittant l'écran de fin
 ```
 
-Le panneau se masque de lui-même dès que le joueur est en salle d'attente. Il couvre tous les cas (compte qui se montre
+Quand l'afficher : `NavinumAPI.equipe.joueeSeul(partie.etat())` (0.88.0 ; les bots ne comptent pas), hors borne si votre jeu
+y déconnecte le joueur à la fin. Il remplace vos boutons de fin (« Rejouer », « Retour »). À prévoir dans le jeu :
+
+- **réussite** : l'étape passe à `hors` puis `lobby` ; votre `partie.onChange()` ferme ce qui reste de la partie finie
+  (scène, minuteurs, manches et réponses gardées en mémoire), comme si le joueur arrivait. Essayez **deux parties de suite
+  sans recharger la page** : c'est là que se voient les restes ;
+- **refus** (partie complète, réseau…) : l'étape reste `terminee`, votre écran de fin aussi, le panneau dit pourquoi ;
+- un jeu qui tient lui-même sa fin, sans épreuve du serveur, appelle `partie.terminer()` ou `partie.quitter()` : le panneau
+  ne s'affiche qu'aux étapes `terminee` et `hors`.
+
+Exemples : `interactifs/quiz/src/App.jsx` (React), `interactifs/rangement/src/ecrans/fin.js`. Le panneau se masque de lui-même dès que le joueur est en salle d'attente. Il couvre tous les cas (compte qui se montre
 ou non, invité, borne, aucune partie) : n'écrivez pas ces textes dans le jeu. Détail et API sans les écrans :
 README de la librairie, « Parties ouvertes ».
 

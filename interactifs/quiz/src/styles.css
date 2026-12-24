@@ -453,7 +453,7 @@ html:has(.quiz-partie) { overflow: hidden; }
     .classement-suite { grid-area: suite; gap: 4px; }
     .classement-suite li { padding: 6px 12px; }
     .quiz-gains { grid-area: gains; align-self: start; padding: 10px 14px; }
-    .quiz-fin__actions { grid-area: actions; }
+    .quiz-fin__actions, .quiz-fin__rejouer { grid-area: actions; }
     .quiz-fin__actions > * { min-height: 48px; padding-inline: var(--nv-esp-2); font-size: 0.9375rem; }
 
     .theme-button { min-height: 44px; font-size: 1em; }

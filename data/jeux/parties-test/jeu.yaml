@@ -17,6 +17,8 @@ interactif:
     manifeste: public/interactifs/01a2240c-0aaa-7209-9a74-ca602ee32fd1/navinum.json
   malle:
     manifeste: public/interactifs/61e70d90-0753-4ad6-933e-b3f9317c8944/navinum.json
+  archives:
+    manifeste: public/interactifs/2c8cd72a-9b69-4b47-a1aa-27bd0aaaba65/navinum.json
   quiz:
     manifeste: public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/navinum.json
 
@@ -291,3 +293,17 @@ parcours:
                 - question: Autre question du thème B ?
                   reponses: ['Oui', 'Non', 'Peut-être', 'Jamais']
                   correcte: 0
+      # Une seule énigme : une mission seul finit en quelques secondes (« Rejouer avec d'autres », #503)
+      - interactif: '@interactif:archives'
+        ordre: 6
+        titre: Archives (parties de test)
+        config:
+          mode: cooperatif
+          duree: 300
+          mission:
+            titre: Mission de test
+            briefing: Une seule énigme.
+          salles:
+            - { id: vestibule, titre: Le vestibule, carte: cartes/vestibule.json }
+          enigmes:
+            - { id: registre, objet: pupitre, type: code, titre: Le premier livre imprimé, enonce: Un code à 4 chiffres., solution: '1455' }

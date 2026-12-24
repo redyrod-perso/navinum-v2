@@ -25,7 +25,7 @@ case "$hote" in
 esac
 
 # Jeu → jeux de données qui l'installent (data/jeux/<nom>), séparés par une espace
-declare -A donnees=([quiz]="test-minimal parties-test" [devoilement]=parties-test [sept-differences]=parties-test [malle]=parties-test [archives]=archives-oubliees [worldtrip]=worldtrip)
+declare -A donnees=([quiz]="test-minimal parties-test" [devoilement]=parties-test [sept-differences]=parties-test [malle]=parties-test [archives]="archives-oubliees parties-test" [worldtrip]=worldtrip)
 jeux=("$@")
 [ ${#jeux[@]} -eq 0 ] && jeux=("${!donnees[@]}")
 specs=()

@@ -1,6 +1,6 @@
 // 7 différences : parties automatiques à 2 joueurs (#456), plan dans plans/sept-differences.md.
 import { test, expect } from '../lib/test.js';
-import { creerJoueur, lancerEtape, creerPartie, rejoindreParCode, ecart, ecranEntree, veille, ralentir, resume, fermer } from '../lib/navinum.js';
+import { capture, panneauRejouer, rejouerADeux, rienDeCoupe, creerJoueur, lancerEtape, creerPartie, rejoindreParCode, ecart, ecranEntree, veille, ralentir, resume, fermer } from '../lib/navinum.js';
 import { mesurer } from '../lib/rapport.js';
 
 /** Étape du jeu de données `parties-test` : scène « cabinet », mode course, 90 s. */
@@ -119,5 +119,34 @@ test('#532 : à 2, B quitte en pleine partie (« Quitter la partie ») ; il revi
     await expect(ecranEntree(b.page)).toBeVisible({ timeout: 30_000 });
     await expect(a.page.locator('.sd-cadre').first()).toBeVisible();
     expect([...a.erreurs, ...b.erreurs]).toEqual([]);
+    await fermer(a, b);
+});
+
+/** Les 7 différences trouvées par un joueur seul, jusqu'à l'écran de fin. */
+async function finirSeul(joueur) {
+    await expect(joueur.page.locator('.sd-cadre').first()).toBeVisible({ timeout: 20_000 });
+    for (let i = 0; i < DIFFERENCES.length; i++) {
+        await toucher(joueur, i);
+        await expect(trouvees(i + 1)(joueur.page).first()).toBeVisible();
+    }
+    await expect(panneauRejouer(joueur.page)).toBeVisible({ timeout: 20_000 });
+}
+
+test('#503 : après une partie seul, « Rejouer seul » puis une partie à deux', async ({ browser }) => {
+    const a = await creerJoueur(browser, 'Alice', { largeur: 375, hauteur: 812 });
+    const b = await creerJoueur(browser, 'Bruno');
+    await Promise.all([lancerEtape(a, ETAPE), lancerEtape(b, ETAPE)]);
+    await a.page.getByRole('button', { name: /Jouer seul/ }).click();
+    await finirSeul(a);
+    await rienDeCoupe(a.page);
+    await a.page.waitForTimeout(1_000); // score final qui défile, gains
+    await capture(a.page, 'differences-fin');
+    await a.page.getByRole('button', { name: 'Rejouer seul' }).click();
+    await finirSeul(a);
+    await rejouerADeux(a, b);
+    await ecart([a, b], (page) => page.locator('.sd-cadre').first());
+    await trouverTout(a, b);
+    await finIdentique(a, b);
+    await expect(panneauRejouer(a.page), 'à deux : classement, sans panneau').toHaveCount(0);
     await fermer(a, b);
 });
