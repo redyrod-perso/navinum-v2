@@ -1706,6 +1706,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   à épreuve, une partie lancée sans épreuve (entraînement) a un `score` de 0.
 - `gamification.medailles` : **la seule déclaration des médailles du jeu** (libellé, description, condition, unique,
   image relative au dossier du jeu). L'import les crée ; ensuite l'admin fait foi (#169).
+  Sa `condition` est lue par le visiteur, sur son profil du portail (#603), avec le nom du jeu, tant que la médaille reste à
+  gagner ; ensuite, c'est sa `description`. Écrire les deux pour lui, sans détail de réglage (« seuil réglable »).
 - `logo` : **l'image du jeu dans le portail** (sur un parcours qui n'a pas d'image, et sur la carte « Reprendre »).
   Un fichier livré dans `public/` du jeu, avec ses crédits, importé dans la médiathèque :
   `"logo": { "fichier": "logo.jpg", "texteAlternatif": "…", "auteur": "…", "source": "https://…", "licence": "CC0" }`.
