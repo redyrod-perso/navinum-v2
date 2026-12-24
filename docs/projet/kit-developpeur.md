@@ -151,6 +151,7 @@ pas de champ qui affiche le lien.
    se montrent (interrupteur, éteint au départ) ; un compte qui ne se montre pas peut le faire là (« Me montrer aux
    autres »). Un joueur arrivé ainsi porte « Par les parties ouvertes » et le créateur peut le retirer. Le lien du
    portail (`?nvouverte=<id>`) mène directement à la salle, ou à l'écran 1 avec la raison du refus.
+   À l'accueil du portail, la partie est montrée sur la scène de son exposition, avec « Rejoindre » (#500).
 
 Règles des invitations (serveur) : une invitation vaut **10 minutes** et **réserve une place** (personne d'autre ne la
 prend par le code) ; refusée ou expirée, la place se libère ; les invitations sans réponse sont **annulées au

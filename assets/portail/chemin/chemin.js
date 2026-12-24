@@ -11,12 +11,13 @@ import { cadrer, densite, placerCamera, projeter } from './camera.js';
 import { LIGNES, lireCouleurs, melangerCouleurs, teinte, versRvb } from './couleurs.js';
 import { CHUTE, dessinerMedailles } from './dessin-medaille.js';
 import { dessinerScene, imagesDe, preparerScene } from './dessin-scene.js';
-import { dessinerHalte, dessinerJoueur, dessinerPresents } from './dessin-visiteurs.js';
+import { dessinerHalte, dessinerJoueur, dessinerPartie, dessinerPresents } from './dessin-visiteurs.js';
 import { DUREE_ONDE, dessinerArrivee, dessinerLigne, dessinerNom, dessinerRepere, dessinerSol } from './dessin.js';
 import { Finesse } from './finesse.js';
 import { Images } from './images.js';
 import { dureeImage, suivre } from './mouvement.js';
 import { borner } from './outils.js';
+import { touchePartie } from './partie.js';
 import { avancerHalte, avancerScene, etatFerme, halteFermee, sceneTouchee, segments, toucheScene, vueDeScene } from './scene.js';
 import { tracerChemin } from './trace.js';
 
@@ -39,6 +40,7 @@ export class Chemin {
      * @param {Array<Object>} options.scenes - dans l'ordre, au format du catalogue (`sol`, `forme`, `couleur`, `objets`,
      *   tous facultatifs), avec en plus `progression` : l'état de chaque jeu, voir `segments`. Relues à chaque image :
      *   changer une progression, puis appeler `demander()`. `presents` : visiteurs autour d'elle, voir `repartirPresents` ;
+     *   `partie` : partie ouverte greffée sur son bord, `{ jeton }` de l'hôte (voir partie.js), ou null ;
      *   `inerte` : rien ne s'ouvre quand on la touche ; `teinte` : sa couleur, un rôle du thème (`recompense`, `doux`…, voir
      *   couleurs.js) plutôt que `couleur`. À la place du sol et des objets (#603) : `medaille` `{ image, obtenue }`, ou
      *   `joueur` `{ jeton, part }`, son avatar et la part d'XP de son niveau
@@ -58,9 +60,10 @@ export class Chemin {
      * @param {(rang: number) => void} [options.auToucher] - scène touchée ou cliquée sur la toile. Un lien de la page doit
      *   permettre la même chose au clavier
      * @param {(rang: number) => void} [options.auToucherHalte] - de même pour une halte
+     * @param {(rang: number) => void} [options.auToucherPartie] - de même pour la partie greffée sur la scène `rang`
      */
-    constructor(toile, { scenes, genre, suite, defileur = window, espace = null, tracer = tracerChemin, cadreur = cadrer, auDessin = null, auToucher = null, haltes = [], auToucherHalte = null, depart = null }) {
-        Object.assign(this, { toile, scenes, genre, suite, defileur, espace, tracer, cadreur, auDessin, auToucher, haltes, auToucherHalte, depart });
+    constructor(toile, { scenes, genre, suite, defileur = window, espace = null, tracer = tracerChemin, cadreur = cadrer, auDessin = null, auToucher = null, haltes = [], auToucherHalte = null, auToucherPartie = null, depart = null }) {
+        Object.assign(this, { toile, scenes, genre, suite, defileur, espace, tracer, cadreur, auDessin, auToucher, haltes, auToucherHalte, auToucherPartie, depart });
         /** Jeton du joueur connecté (toile carrée), qui avance sur le chemin ; null : l'anneau de lumière seul. */
         this.joueur = null;
         /** Rang de la ligne où avance ce jeton ; sans effet si elles prennent leur tour (`plan.tourATour`) : il suit celle en cours. */
@@ -101,8 +104,10 @@ export class Chemin {
         ecouter(toile, 'click', (e) => {
             const point = this.surLaToile(e);
             const halte = this.halteSous(point);
+            const partie = this.partieSous(point);
             const rang = this.sceneSous(point);
             if (halte >= 0) this.auToucherHalte?.(halte);
+            else if (partie >= 0) this.auToucherPartie(partie);
             else if (rang >= 0) this.auToucher?.(rang);
         });
         this.observateur = new ResizeObserver(() => this.mesurer());
@@ -289,6 +294,12 @@ export class Chemin {
         return (this.plan.haltes ?? []).findIndex((halte, i) => this.etatsHaltes[i].ouverture > 0.5 && toucheScene(this.vue, halte, 0, point.x, point.y));
     }
 
+    /** Rang de la scène dont la partie greffée est sous un point de la toile, une fois apparue ; -1 : aucune, ou page sans réponse. */
+    partieSous(point) {
+        if (!point || !this.plan || !this.auToucherPartie) return -1;
+        return this.plan.scenes.findIndex((scene, i) => this.scenes[i].partie && this.etats[i].partie > 0.5 && touchePartie(this.vue, scene, point.x, point.y));
+    }
+
     /** Demande une image, une seule à la fois ; rien quand l'onglet ou la toile est caché. */
     demander() {
         if (this.attente !== null || !this.plan || this.couverte || document.hidden) return;
@@ -327,8 +338,9 @@ export class Chemin {
         const { plan, reduit, scenes } = this;
         const approche = APPROCHE[this.cadre.large ? 'large' : 'debout'];
         const halteVisee = this.halteSous(this.pointeur);
-        const visee = halteVisee >= 0 ? -1 : this.sceneSous(this.pointeur);
-        const curseur = (visee >= 0 && this.auToucher) || (halteVisee >= 0 && this.auToucherHalte) ? 'pointer' : '';
+        const partieVisee = halteVisee >= 0 ? -1 : this.partieSous(this.pointeur);
+        const visee = halteVisee >= 0 || partieVisee >= 0 ? -1 : this.sceneSous(this.pointeur);
+        const curseur = (visee >= 0 && this.auToucher) || (halteVisee >= 0 && this.auToucherHalte) || partieVisee >= 0 ? 'pointer' : '';
         if (this.toile.style.cursor !== curseur) this.toile.style.cursor = curseur;
         this.ondes = reduit ? [] : this.ondes.filter((onde) => (onde.age += duree) < DUREE_ONDE);
         (plan.haltes ?? []).forEach((place, i) => {
@@ -343,7 +355,7 @@ export class Chemin {
             if (loin < AVANCE_IMAGES) this.images.demander(adresses);
             const etat = this.etats[i];
             const fermee = etat.ouverture === 0;
-            avancerScene(etat, { proche: loin < approche, charge: this.images.avancement(adresses), survolee: i === visee || i === this.designee, duree, reduit });
+            avancerScene(etat, { proche: loin < approche, charge: this.images.avancement(adresses), survolee: i === visee || i === this.designee, partie: Boolean(scenes[i].partie), duree, reduit });
             if (fermee && etat.ouverture > 0 && !reduit) this.ondes.push({ x: place.x, z: place.z, age: 0, couleur: this.teintes[i] });
             if (loin > OUBLI) this.contenus[i] = null;
             else if (etat.prete) this.preparer(i, adresses);
@@ -388,6 +400,7 @@ export class Chemin {
                 dessinerMedailles(ctx, vue, place, { age: this.recompense.age, images }, { couleurs, temps });
             }
             autour(true);
+            if (this.scenes[i].partie) dessinerPartie(ctx, vue, place, this.scenes[i].partie, this.etats[i].partie, { couleurs, temps });
         }
         this.auDessin?.({ plan, vue, avancee, etats: this.etats });
     }

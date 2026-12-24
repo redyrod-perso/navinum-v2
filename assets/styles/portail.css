@@ -146,6 +146,27 @@ body.portail {
 .portail-accueil--anime .portail-question:not(.portail-question--cachee) { pointer-events: auto; }
 .portail-accueil--anime .portail-question--gauche:not(:has([open])) { text-align: right; }
 
+/* Partie ouverte (#500) : greffée sur sa scène, l'hôte et une place vide sur l'anneau ; une ligne pointillée la relie à son texte */
+.portail-greffe {
+    display: block; min-height: 44px; margin: var(--nv-esp-2) var(--nv-esp-2) 0; padding: 7px 0 0; border: 0; border-top: 3px dotted var(--nv-joueur-3);
+    background: none; color: var(--nv-texte); font: inherit; line-height: 1.3; text-align: inherit; text-shadow: inherit; overflow-wrap: anywhere; cursor: pointer;
+}
+.portail-greffe[hidden], .portail-greffe > :empty { display: none; }
+.portail-greffe > span { display: block; }
+.portail-greffe-qui { font-weight: 700; text-wrap: balance; }
+.portail-greffe-jeu { color: var(--nv-texte-doux); font-size: 0.95rem; }
+.portail-greffe-action { color: var(--nv-lien); font-weight: 600; }
+.portail-greffe-action::after { content: "\00a0→"; content: "\00a0→" / ""; }
+.portail-greffe:hover .portail-greffe-action { text-decoration: underline; text-underline-offset: 3px; }
+.portail-greffe:focus-visible { outline: none; border-radius: var(--nv-rayon-petit); box-shadow: var(--nv-focus); }
+.portail-greffe[aria-busy="true"] { opacity: 0.6; cursor: progress; }
+/* Choix entre plusieurs parties : le texte passe à la ligne, il dit qui attend et depuis quand */
+.portail-joueurs.portail-greffe-choix { grid-template-columns: 1fr; }
+.portail-greffe-choix .portail-joueur-ligne { padding-inline: 0; }
+.portail-greffe-choix .portail-joueur-texte > * { white-space: normal; }
+/* Téléphone couché : la place manque pour le résumé en plus de la partie */
+@media (max-height: 30rem) { .portail-accueil--anime .portail-scene:has(.portail-greffe:not([hidden])) .portail-scene-texte { display: none; } }
+
 /* En-tête posé sur le chemin */
 .portail:has(.portail-accueil--anime) .portail-entete {
     position: fixed; inset: 0 0 auto; padding-bottom: var(--nv-esp-5); backdrop-filter: none; pointer-events: none;

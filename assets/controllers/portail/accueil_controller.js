@@ -35,6 +35,7 @@ export default class extends PageChemin {
             auToucherHalte: (rang) => { const d = this.details(this.questionTargets[rang]); d.open = !d.open; },
         });
         this.afficherProgression();
+        this.suivreParties();
     }
 
     /**

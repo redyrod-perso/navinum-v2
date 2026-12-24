@@ -4,6 +4,7 @@
  */
 import { projeter } from './camera.js';
 import { borner } from './outils.js';
+import { placerPartie } from './partie.js';
 
 /** Largeur au plus d'un texte posé à côté de sa scène, en px. */
 export const LARGEUR_MAX = 340;
@@ -39,15 +40,29 @@ export function largeurEtiquette(cadre, { x, rayon, cote, texte }) {
 const effacer = (vue, haut, bas) => borner((haut - HAUT) / FONDU_HAUT) * borner((vue.hauteur - BAS - bas) / FONDU_BAS);
 
 /**
+ * Haut d'un texte qui porte une partie ouverte, mesuré depuis le centre de sa scène, en px. Devant la scène, il reste entier
+ * et lisible entre l'en-tête et les boutons du bas, quitte à s'écarter de la place vide ; s'il est trop haut, son début passe
+ * d'abord. Le même écart vaut tout le long du chemin : le texte ne glisse pas par rapport à sa scène.
+ */
+function hauteurGreffee(vue, scene, centre, { hauteur, greffe }) {
+    const { libre } = placerPartie(scene);
+    const ecart = projeter(vue, libre.x, 0, libre.z).y - centre.y - greffe;
+    const haut = vue.centreY + ecart;
+    const trop = Math.min(0, vue.hauteur - BAS - FONDU_BAS - haut - hauteur * 0.7);
+    return ecart + Math.max(HAUT + FONDU_HAUT - haut, trop);
+}
+
+/**
  * Place du texte d'une scène.
  * @param {Object} vue - voir `placerCamera`
  * @param {{x: number, z: number, rayon: number, cote: number, texte?: {place: string}}} scene - scène d'un plan ;
  *   `texte.place` : `cote` (défaut), `dessus` ou `dessous`
- * @param {{largeur: number, hauteur: number}} taille - taille du texte, en px
+ * @param {{largeur: number, hauteur: number, greffe?: ?number}} taille - taille du texte, en px ; `greffe` : hauteur où y
+ *   commence celui d'une partie ouverte, posé en face de sa place vide (texte à côté de la scène seulement)
  * @returns {{x: number, y: number, opacite: number}} coin en haut à gauche, en px ; `opacite` 0 : hors de l'écran, ou sous
  *   l'en-tête ou les boutons du bas
  */
-export function placerEtiquette(vue, scene, { largeur, hauteur }) {
+export function placerEtiquette(vue, scene, { largeur, hauteur, greffe = null }) {
     const dansLEcran = (x) => borner(x, BORD, Math.max(BORD, vue.largeur - largeur - BORD));
     const place = scene.texte?.place;
     if (place === 'dessus') {
@@ -60,7 +75,7 @@ export function placerEtiquette(vue, scene, { largeur, hauteur }) {
         return { x: dansLEcran(p.x - largeur / 2), y: p.y, opacite: effacer(vue, p.y, p.y + hauteur * 0.7) };
     }
     const p = projeter(vue, scene.x + scene.cote * (scene.rayon + ECART_TEXTE), 0, scene.z);
-    const y = p.y - hauteur / 2 - HAUSSE * p.k;
+    const y = greffe === null ? p.y - hauteur / 2 - HAUSSE * p.k : p.y + hauteurGreffee(vue, scene, p, { hauteur, greffe });
     return { x: dansLEcran(scene.cote > 0 ? p.x : p.x - largeur), y, opacite: effacer(vue, y, y + hauteur * 0.7) };
 }
 

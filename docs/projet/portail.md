@@ -308,12 +308,13 @@
   | `etiquette.js` | largeur, place et opacité du texte d'une scène (du côté libre `scene.cote`, ou selon `scene.texte`) et du nom d'une ligne. Calcul seulement |
   | `halte.js` | haltes (ronds à toucher entre deux scènes) : avancée, place et largeur de leur texte. Calcul seulement |
   | `visiteurs.js` | visiteurs présents autour d'une scène : combien, où. Calcul seulement |
+  | `partie.js` | partie ouverte greffée sur une scène : place de l'hôte et de la place vide, zone à toucher. Calcul seulement |
   | `images.js` | chargement des images des scènes |
   | `couleurs.js` | couleurs lues dans les variables `--nv-*` |
   | `dessin.js` | sol, pointillés, repère du visiteur, nom et arrivée d'une ligne, cercle, trait de lumière, halo |
   | `dessin-scene.js` | `preparerScene()` (images mises à leur taille, une fois) et `dessinerScene()` |
   | `dessin-medaille.js` | `placerMedailles()` (calcul de la chute), `dessinerMedailles()`, et la médaille d'une scène (`dessinerMedailleDeScene()`) |
-  | `dessin-visiteurs.js` | pion du joueur, sa scène sur le profil, visiteurs présents, haltes |
+  | `dessin-visiteurs.js` | pion du joueur, sa scène sur le profil, visiteurs présents, partie ouverte, haltes |
 
   ```js
   const chemin = new Chemin(toile, {
@@ -323,10 +324,12 @@
       auToucher(rang) {},                           // scène touchée ou cliquée
       haltes: [{ v: 0.5, ouverte: false }],         // facultatif ; `v` : avanceesDesHaltes(rangs)
       auToucherHalte(rang) {},
+      auToucherPartie(rang) {},                     // facultatif : partie greffée sur la scène `rang`
       depart: 1.4,                                  // facultatif : avancée où commencer (retour sur la page)
   });
   chemin.joueur = toile;                            // jeton du joueur (toile carrée), voir assets/portail/jeton.js
   scenes[0].presents = { autres: 2, visibles: [{ nom, jeton }] };   // voir repartirPresents(), puis chemin.demander()
+  scenes[0].partie = { jeton };                     // partie ouverte greffée sur son bord : avatar de l'hôte ; null : aucune
   chemin.ligneDuJoueur = 1;                         // plusieurs lignes : celle où il avance (0 par défaut)
   chemin.allerAScene(2);   // défile jusqu'à la troisième scène ; allerA(v) : jusqu'à une avancée
   chemin.designer(2);  // met une scène en valeur, comme la souris (lien de la page survolé ou choisi au clavier) ; -1 : aucune
@@ -419,7 +422,7 @@
     (nombres seulement). `cle` : désigne le joueur pour une invitation nominative (#426), propre au demandeur.
   - **Parties ouvertes** (#498, #401 1/7 : socle ; pages du portail : #500) : `GET /api/portail/parties-ouvertes?exposition=&interactif=`
     (contrôleur `Api\PartiesOuvertesController`, service `App\Partie\PartiesOuvertes`) → `{ total, parties: [{ id,
-    interactif, etape, exposition, jeu, titre, hote: { pseudo, avatar }, joueurs, max, depuis, lien }] }` : parties en lobby que
+    interactif, etape, exposition, jeu, titre, hote: { pseudo, avatar, avatarReglages }, joueurs, max, depuis, lien }] }` : parties en lobby que
     leur hôte a ouvertes (voir `interactifs.md`), les plus récentes d'abord, 50 au plus, sans celles où le demandeur joue
     déjà. Cercle (décision du 17/12) : **comptes qui se montrent aux autres** seulement ; un compte caché reçoit 403
     `PROFIL_CACHE` avec `total` (le nombre), un invité ou un visiteur sans jeton 401 `NON_IDENTIFIE` ; 30/min par visiteur
@@ -429,6 +432,14 @@
     avec d'autres ») ; la présentation du jeu
     (`portail--presentation`) montre alors « Rejoindre la partie » et transmet ce paramètre au jeu. `titre` = nom de l'étape où se
     joue la partie (#499). Temps réel : `partie.ouverte` / `partie.fermee` `{ interactif, exposition }` sur `/navinum/presence`.
+  - **Parties ouvertes sur le chemin** (#500, partie 1/2 : accueil) : la partie est greffée sur la scène de son exposition,
+    l'avatar de l'hôte et une place vide « + » sur le bord, puis, sous le texte de la scène, « Tom attend un 2e joueur », le jeu
+    et « Rejoindre » (gabarit `_partie.html.twig`, un vrai bouton ; le « + » et l'avatar se touchent aussi). Il lance l'étape
+    de la partie avec `?nvouverte=<id>`. Plusieurs parties sur la même scène : leur nombre et « Choisir », qui ouvre une
+    fenêtre (`_parties_choix.html.twig` : qui attend, jeu, places, depuis quand). La plus récente donne l'avatar.
+    `PageChemin.suivreParties(filtre)` suit `api.multijoueur.ouvertes` (en direct, puis chaque minute) ; `montrerParties()`
+    remplit la page, sans le chemin dessiné aussi ; textes et tri dans `assets/portail/parties.js`. Seulement les parties dont
+    l'étape est sur la page et peut être lancée. Compte caché, invité, borne : rien pour l'instant (partie 2).
   - **Pages du portail** (partie 2, maquette validée le 12/12) : contrôleur Stimulus `portail--presence` sur le
     `<body>` de toutes les pages (valeurs `exposition` : celle de la page ; `visibles` : la page lit aussi qui se
     montre, bloc Twig `presence_visibles`). Il remplit ses cibles `nombre` (`data-lieu="musee|exposition:<id>|interactif:<id>"`,

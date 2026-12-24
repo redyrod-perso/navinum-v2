@@ -200,7 +200,7 @@ final class PartiesOuvertes
             'exposition' => $session['exposition'] ?? null,
             'jeu' => $interactif?->getLibelle(),
             'titre' => $this->etapes->titre($session), // #591 : le même jeu peut être placé dans plusieurs étapes
-            'hote' => ['pseudo' => $profil['pseudo'], 'avatar' => $profil['avatar'] ?? null],
+            'hote' => ['pseudo' => $profil['pseudo'], 'avatar' => $profil['avatar'] ?? null, 'avatarReglages' => $profil['avatarReglages'] ?? null],
             'joueurs' => \count(Retour::presents($session)),
             'max' => $session['maxPlayers'] ?? Places::DEFAUT,
             'depuis' => (new \DateTimeImmutable('@'.(int) $session['ouverte']['depuis']))->format(\DATE_ATOM),

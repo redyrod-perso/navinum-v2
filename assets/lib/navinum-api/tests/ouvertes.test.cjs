@@ -326,6 +326,16 @@ test('liste : parties pour un compte qui se montre, nombre seulement pour les au
     assert.equal(s.lectures(), avant, 'pas d’appel voué au refus pour un invité');
 });
 
+test('liste : où se joue la partie, son lien et l’avatar dessiné de l’hôte ; null si le serveur ne les donne pas', async () => {
+    const s = serveur();
+    const avatarReglages = { coupe: 'boucles' };
+    const lien = 'https://musee.test/expositions/x/p/e?nvouverte=' + ID;
+    s.parties = [partieDe('Malo', { exposition: 'x1', lien, hote: { pseudo: 'Malo', avatar: null, avatarReglages } }), partieDe('Inès', { etape: null, hote: { pseudo: 'Inès', avatar: 'etoile', avatarReglages: 'illisible' } })];
+    const [malo, ines] = (await page(s, 'Nour').api.multijoueur.ouvertes.lister()).parties;
+    assert.deepEqual([malo.etape, malo.exposition, malo.lien, malo.hote], ['e1', 'x1', lien, { pseudo: 'Malo', avatar: null, avatarReglages }]);
+    assert.deepEqual([ines.etape, ines.exposition, ines.lien, ines.hote.avatarReglages], [null, null, null, null]);
+});
+
 test('liste suivie en direct : une seule connexion de présence, relue pour ce jeu seulement, une rafale = une lecture', async () => {
     const s = serveur();
     const { api } = page(s, 'Nour');

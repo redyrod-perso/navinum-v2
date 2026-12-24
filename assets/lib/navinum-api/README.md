@@ -1058,6 +1058,10 @@ const arret = api.multijoueur.ouvertes.suivre({ interactif: manifest.id }, (list
 await partie.rejoindreOuverte(parties[0].id, 'Tom');
 ```
 
+  Chaque partie dit qui attend (`hote.pseudo`, `hote.avatar`, `hote.avatarReglages` pour `NavinumAPI.avatar.dessinerAvatar()`),
+  à quoi (`jeu`, `titre`), les places (`joueurs`, `max`, `places`) et depuis quand (`depuis`). `etape`, `exposition` et `lien`
+  (0.88.0) disent où elle se joue : le portail s'en sert, un jeu n'en a pas besoin.
+
 - Erreurs : `PROFIL_CACHE`, `NON_IDENTIFIE` (invité), `SESSION_INTROUVABLE` (partie lancée ou refermée),
   `GROUPE_COMPLET`, `EXCLU`. Au lancement, la partie quitte la liste ; l'interrupteur repart éteint à la partie suivante.
 

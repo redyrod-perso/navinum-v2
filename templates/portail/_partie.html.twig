@@ -1,0 +1,9 @@
+{#
+    Partie ouverte greffée sur une scène du chemin (#500), dans son <li> : « Tom attend un 2e joueur », le jeu, « Rejoindre ».
+    Cachée sans partie ; remplie par PageChemin (`montrerParties`). Variable : controleur (il étend PageChemin).
+#}
+<button type="button" class="portail-greffe" data-{{ controleur }}-target="partie" data-action="{{ controleur }}#rejoindre" hidden>
+    <span class="portail-greffe-qui" data-champ="texte"></span>
+    <span class="portail-greffe-jeu" data-champ="jeu"></span>
+    <span class="portail-greffe-action" data-champ="action"></span>
+</button>

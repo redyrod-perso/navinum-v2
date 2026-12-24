@@ -5,13 +5,15 @@ import { seRecouvrent } from './chemin/halte.js';
 import { vueDeScene } from './chemin/scene.js';
 import { repartirPresents } from './chemin/visiteurs.js';
 import { dessinerJeton } from './jeton.js';
-import { api, etatPresence, ouvrirJeu, progressionDuJoueur } from './navinum.js';
+import { api, etapesDeLaPage, etatPresence, ouvrirJeu, pastille, progressionDuJoueur } from './navinum.js';
+import { detailPartie, partiesDe, quiAttend, texteParties } from './parties.js';
 
 /*
  * Page du portail dessinée comme un chemin (#600, #601) : ce que l'accueil et la page d'une exposition ont en commun. Le
  * serveur rend une liste de liens, complète sans JavaScript ; cette classe dessine le chemin (assets/portail/chemin/) et
  * pose chaque texte (cible `scene`, dans l'ordre des scènes, `data-scene` au format du catalogue) à côté de sa scène.
- * Aussi : place gardée dans l'historique, visiteurs présents, joueur et partie à reprendre, fenêtre « Liste ».
+ * Aussi : place gardée dans l'historique, visiteurs présents, joueur et partie à reprendre, parties ouvertes à rejoindre
+ * (#500), fenêtre « Liste ».
  *
  * Une page l'étend, remplit `this.scenes` (`lireScenes()`), puis appelle `demarrer()`.
  */
@@ -22,10 +24,11 @@ const PAUSE = 200;
 const SANS_TAILLE = { largeur: 0, hauteur: 0 };
 
 export class PageChemin extends Controller {
-    static targets = ['toile', 'espace', 'scene', 'texteProgression', 'reprendre', 'erreur', 'liste'];
+    static targets = ['toile', 'espace', 'scene', 'texteProgression', 'reprendre', 'erreur', 'liste', 'partie', 'choix', 'choixListe'];
     static classes = ['anime', 'simple'];
 
     disconnect() {
+        this.arretParties?.();
         this.arreter();
     }
 
@@ -53,6 +56,7 @@ export class PageChemin extends Controller {
             espace: this.espaceTarget,
             auDessin: (etat) => this.placer(etat),
             auToucher: (rang) => this.toucher(rang),
+            auToucherPartie: (rang) => this.boutonPartie(rang).click(),
             depart: this.placeNotee(),
             ...options,
         });
@@ -86,7 +90,10 @@ export class PageChemin extends Controller {
 
     /** Tailles des textes, relues seulement quand elles changent : les lire à chaque image ralentirait le dessin. */
     mesurer(entrees) {
-        for (const { target } of entrees) this.tailles.set(target, { largeur: target.offsetWidth, hauteur: target.offsetHeight });
+        for (const { target } of entrees) {
+            const greffe = target.querySelector('.portail-greffe:not([hidden])')?.offsetTop ?? null;
+            this.tailles.set(target, { largeur: target.offsetWidth, hauteur: target.offsetHeight, greffe });
+        }
         this.chemin?.demander();
     }
 
@@ -243,18 +250,96 @@ export class PageChemin extends Controller {
     }
 
     /** Reprend la partie en cours. */
-    async reprendre({ currentTarget: bouton }) {
+    reprendre({ currentTarget: bouton }) {
+        return this.lancer(bouton, bouton.dataset.etape);
+    }
+
+    /** Lance un jeu depuis un bouton de la page ; `options` : voir `ouvrirJeu`. */
+    async lancer(bouton, etape, options) {
         if (bouton.getAttribute('aria-busy') === 'true') return;
         bouton.setAttribute('aria-busy', 'true');
         this.erreurTarget.hidden = true;
         try {
-            await ouvrirJeu(bouton.dataset.etape);
+            await ouvrirJeu(etape, options);
         } catch (error) {
             const { titre, message } = window.NavinumAPI.erreurs.decrire(error);
             this.erreurTarget.textContent = `${titre} : ${message}`;
             this.erreurTarget.hidden = false;
         }
         bouton.removeAttribute('aria-busy');
+    }
+
+    /**
+     * Suit les parties ouvertes aux autres visiteurs (#500), en direct : chacune est greffée sur la scène de son exposition ou
+     * de son jeu. Elles ne sont lues que pour un compte qui se montre aux autres.
+     * @param {{exposition?: string}} [filtre]
+     */
+    suivreParties(filtre = {}) {
+        this.arretParties = api.multijoueur.ouvertes.suivre(filtre, ({ parties }) => this.montrerParties(parties));
+    }
+
+    montrerParties(parties) {
+        const etapes = etapesDeLaPage();
+        this.parties = this.sceneTargets.map((el, rang) => {
+            const [lieu, id] = el.dataset.exposition ? ['exposition', el.dataset.exposition] : ['interactif', el.dataset.interactif];
+            const ici = partiesDe(parties, lieu, id, etapes);
+            const bouton = this.boutonPartie(rang);
+            this.scenes[rang].partie = bouton && ici.length ? this.pion(ici[0].hote) : null;
+            if (!bouton) return ici;
+            bouton.hidden = !ici.length;
+            if (!ici.length) return ici;
+            const textes = texteParties(ici);
+            for (const champ of bouton.querySelectorAll('[data-champ]')) champ.textContent = textes[champ.dataset.champ];
+            if (ici.length > 1) bouton.setAttribute('aria-haspopup', 'dialog');
+            else bouton.removeAttribute('aria-haspopup');
+            return ici;
+        });
+        if (this.hasChoixTarget && this.choixTarget.open) this.remplirChoix();
+        this.chemin?.demander();
+    }
+
+    boutonPartie(rang) {
+        return this.partieTargets.find((bouton) => this.sceneTargets[rang].contains(bouton));
+    }
+
+    /** « Rejoindre » : le jeu s'ouvre dans la partie ; plusieurs parties sur la même scène : une fenêtre pour choisir. */
+    rejoindre({ currentTarget: bouton }) {
+        const rang = this.sceneTargets.findIndex((el) => el.contains(bouton));
+        const [partie, ...autres] = this.parties[rang];
+        if (!autres.length) return this.lancer(bouton, partie.etape, { ouverte: partie.id });
+        this.rangChoix = rang;
+        this.remplirChoix();
+        this.choixTarget.showModal();
+    }
+
+    /** Parties à choisir, tenues à jour fenêtre ouverte : le bouton choisi au clavier le reste ; plus aucune partie, elle se ferme. */
+    remplirChoix() {
+        const parties = this.parties[this.rangChoix];
+        if (!parties.length) return this.fermerChoix();
+        const choisie = document.activeElement?.dataset.partie;
+        this.choixListeTarget.replaceChildren(...parties.map((partie) => this.lignePartie(partie)));
+        this.choixListeTarget.querySelector(`[data-partie="${CSS.escape(choisie ?? '')}"]`)?.focus();
+    }
+
+    lignePartie(partie) {
+        const creer = (balise, className, textContent) => Object.assign(document.createElement(balise), { className, textContent });
+        const texte = creer('span', 'portail-joueur-texte', '');
+        texte.append(creer('span', 'portail-joueur-pseudo', quiAttend(partie)), creer('span', 'nv-petit nv-doux', detailPartie(partie)));
+        const bouton = creer('button', 'nv-bouton nv-bouton--principal', 'Rejoindre');
+        bouton.type = 'button';
+        bouton.dataset.partie = partie.id;
+        bouton.setAttribute('aria-label', `Rejoindre la partie de ${partie.hote.pseudo}`);
+        bouton.addEventListener('click', () => {
+            this.fermerChoix(); // une erreur s'écrit sur la page, sous la fenêtre
+            this.lancer(this.boutonPartie(this.rangChoix), partie.etape, { ouverte: partie.id });
+        });
+        const ligne = creer('li', 'portail-joueur-ligne', '');
+        ligne.append(pastille(partie.hote), texte, bouton);
+        return ligne;
+    }
+
+    fermerChoix() {
+        this.choixTarget.close();
     }
 
     ouvrirListe() {
@@ -266,7 +351,7 @@ export class PageChemin extends Controller {
     }
 
     /** Clic sur le fond, hors de la fenêtre. */
-    clicFond(event) {
-        if (event.target === this.listeTarget) this.fermerListe();
+    clicFond({ target }) {
+        if (target instanceof HTMLDialogElement) target.close();
     }
 }
