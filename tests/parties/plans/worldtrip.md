@@ -23,3 +23,6 @@ de recette de `?debug` (`window.worldtrip.jeu.monde.teleporter`), tout le reste 
 
 Non couvert : « une action commune » (mission de l'équipe, destination suivante). Elle demande d'aller parler à un
 personnage de la scène ; à ajouter avec un repère de test, à décider.
+
+Tutoriel (#531) : les joueurs sont nouveaux à chaque partie, chacun le lit donc jusqu'au bout avant « Entrer » (au moins deux
+écrans exigés, `lib/worldtrip.js`) ; après un rechargement, il ne revient pas.

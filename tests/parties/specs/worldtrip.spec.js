@@ -252,7 +252,7 @@ test('ferry-boat à deux, #535 : B a le carnet ouvert quand l\'invitation arrive
     await expect(bulle(a.page)).toBeVisible();
     await b.page.waitForTimeout(1_000);
     await expect(bulle(b.page), 'pas d\'invitation sous un panneau ouvert').toBeHidden();
-    await carnet.getByRole('button', { name: 'Fermer' }).tap();
+    await carnet.locator('.wt-panneau__croix').tap(); // la croix (#592), pas le bouton « Fermer » du bas
     await expect(carnet).toBeHidden();
     // Fermé : l'invitation revient, et le bouton répond au toucher
     await expect(bulle(b.page)).toContainText('Alice part en ferry-boat vers');
