@@ -22,7 +22,7 @@ final class TutoiementTest extends TestCase
     /** « vous », « votre »… ou un verbe en « -ez », sauf les mots courants et les noms propres qui finissent ainsi. */
     private const VOUVOIEMENT = '/\b(?:vous|votre|vos|vôtres?)\b|\b(?!(?:chez|assez|nez|rez|suez|ravez|saviez)\b)\p{L}{2,}ez\b/iu';
 
-    /** Fichiers lus par l'organisateur, dans l'admin. */
+    /** Fichiers lus par l'organisateur, dans l'admin, ou par le développeur d'un jeu. */
     private const POUR_L_ADMIN = [
         'assets/lib/navinum-api/src/modules/apercu/',
         'assets/lib/navinum-api/src/modules/editeur/',
@@ -30,10 +30,13 @@ final class TutoiementTest extends TestCase
         '/src/logique/editeur.js',
         '/src/logique/apercu.js',
         'templates/portail/page_legale.html.twig',
+        // Erreurs d'un manifeste, lues par le développeur du jeu
+        'src/Partie/Bots.php',
+        'src/Partie/Difficultes.php',
     ];
 
-    /** Phrases qui ne s'adressent pas au visiteur : un crieur de journaux à la foule. */
-    private const PERMISES = ['Demandez le journal !'];
+    /** Ce qui ne s'adresse pas au visiteur : un crieur de journaux à la foule, le nom « rendez-vous » (#501). */
+    private const PERMISES = ['Demandez le journal !', 'rendez-vous', 'Rendez-vous'];
 
     /** Répliques du joueur : il peut vouvoyer un personnage. */
     private const DITES_PAR_LE_JOUEUR = ['choix'];
@@ -48,8 +51,8 @@ final class TutoiementTest extends TestCase
     public static function sources(): iterable
     {
         $chemins = [
-            'assets/lib/navinum-api/src', 'assets/controllers/portail', 'templates/compte', 'templates/emails', 'templates/portail',
-            'src/Controller/Api',
+            'assets/lib/navinum-api/src', 'assets/controllers/portail', 'assets/portail', 'templates/compte', 'templates/emails', 'templates/portail',
+            'src/Controller/Api', 'src/Partie', 'src/Portail',
             ...array_map(static fn (string $d): string => substr($d, \strlen(self::RACINE) + 1), glob(self::RACINE.'/interactifs/*/src') ?: []),
         ];
         foreach ($chemins as $chemin) {
@@ -93,10 +96,10 @@ final class TutoiementTest extends TestCase
 
     public function testLeMotifReconnaitLeVouvoiement(): void
     {
-        foreach (['Connectez-vous', 'Votre nom', 'Vos indices', 'le vôtre', 'Réessayez.', 'ÉCRIVEZ'] as $texte) {
+        foreach (['Connectez-vous', 'Rendez vos indices', 'Votre nom', 'Vos indices', 'le vôtre', 'Réessayez.', 'ÉCRIVEZ'] as $texte) {
             $this->assertNotSame([], self::vouvoiements($texte), $texte);
         }
-        foreach (['Connecte-toi', 'Il y en a assez', 'chez Honoré', 'le canal de Suez', 'Demandez le journal !'] as $texte) {
+        foreach (['Connecte-toi', 'Il y en a assez', 'chez Honoré', 'le canal de Suez', 'Demandez le journal !', 'Rendez-vous à 15 h'] as $texte) {
             $this->assertSame([], self::vouvoiements($texte), $texte);
         }
     }
