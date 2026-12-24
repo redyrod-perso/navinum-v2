@@ -46,6 +46,13 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
   retour de la connexion du portail, le joueur arrivait sur l'accueil du jeu. `portail.lancerInteractif(id, { depuis })` garde les
   paramètres de l'adresse de départ (#503).
 
+## [0.88.0] - 2026-12-24
+
+### Added
+- `api.portail.lancer(etapeId, { exposition })` (#611) : identifiant de l'exposition affichée, gardée avec le lancement. Au
+  retour, le visiteur retrouve cette exposition même si le parcours est dans plusieurs. Sans l'option, le serveur prend la
+  première exposition ouverte du parcours. Rien ne change pour les jeux (`?nv=`, contexte de lancement).
+
 ## [0.87.0] - 2026-12-24
 
 Une seule version pour les tickets du lot (portail animé #596, #499, #503).

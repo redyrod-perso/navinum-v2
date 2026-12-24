@@ -5,6 +5,7 @@ namespace App\Tests\Functional;
 use App\Entity\Exposition;
 use App\Entity\Interactif;
 use App\Entity\LaunchToken;
+use App\Entity\LogVisite;
 use App\Entity\Medaille;
 use App\Entity\ParcoursInteractif;
 use App\Entity\Typologie;
@@ -13,6 +14,7 @@ use App\Entity\VisiteurMedaille;
 use App\Entity\Xp;
 use App\Portail\Niveaux;
 use App\Tests\Traits\DatabaseTestTrait;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -99,6 +101,69 @@ class PortailTest extends WebTestCase
         foreach (['00000000-0000-0000-0000-000000000000', 'pas-un-uuid'] as $inconnu) {
             $r = $this->json('POST', "/api/portail/etapes/$inconnu/lancer");
             $this->assertSame([404, 'INTROUVABLE'], [$r['status'], $r['body']['code']]);
+        }
+    }
+
+    /** #611 : un parcours partagé entre plusieurs expositions ; le jeu ramène à celle où se trouve le visiteur. */
+    public function testLancementGardeLExpositionDuVisiteur(): void
+    {
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $premiere = $em->getRepository(Exposition::class)->findOneBy(['libelle' => 'Exposition de test'])->setOrdre(1);
+        $parcours = $premiere->getParcours()->first();
+        $seconde = (new Exposition())->setLibelle('Seconde (test 611)')->setOrdre(2);
+        $troisieme = (new Exposition())->setLibelle('Troisième (test 611)')->setOrdre(3);
+        $etrangere = (new Exposition())->setLibelle('Étrangère (test 611)')->setOrdre(0);
+        array_map($em->persist(...), [$seconde, $troisieme, $etrangere]);
+        $parcours->addExposition($troisieme)->addExposition($seconde);
+        $em->flush();
+        $etape = $parcours->getParcoursInteractifs()->first()->getId()->toRfc4122();
+        $ids = array_map(static fn (Exposition $e) => $e->getId()->toRfc4122(), ['1' => $premiere, '2' => $seconde, '3' => $troisieme, 'autre' => $etrangere]);
+        // Exposition gardée avec le lancement : celle du contexte du jeu (retour, présence) et du journal (statistiques)
+        $ou = function (array $corps) use ($etape, $ids): string {
+            $r = $this->json('POST', "/api/portail/etapes/$etape/lancer", $corps);
+            $this->assertSame(201, $r['status']);
+            $jeton = substr($r['body']['url'], -48);
+            $contexte = $this->json('GET', "/api/launch/$jeton")['body']['exposition']['id'];
+            $log = $this->json('POST', "/api/launch/$jeton/events", ['type' => 'partie.started'])['body']['logVisite'];
+            $journal = static::getContainer()->get(EntityManagerInterface::class)->find(LogVisite::class, $log)->getExposition()->getId()->toRfc4122();
+            $this->assertSame($contexte, $journal);
+
+            return (string) array_search($contexte, $ids, true);
+        };
+        $finir = static function (string ...$finies) use ($em, $ids): void {
+            foreach ($finies as $n) {
+                $em->find(Exposition::class, $ids[$n])->setEndAt(new \DateTime('-1 day'));
+            }
+            $em->flush();
+            $em->clear();
+        };
+
+        try {
+            $this->assertSame('2', $ou(['exposition' => $ids['2']]), 'celle où se trouve le visiteur');
+            $this->assertSame('3', $ou(['exposition' => $ids['3']]));
+            $this->assertSame('1', $ou([]), 'sans exposition : la première, dans l\'ordre du portail');
+            foreach ([$ids['autre'], '00000000-0000-0000-0000-000000000000', 'pas-un-uuid', ['x'], 12] as $refusee) {
+                $this->assertSame('1', $ou(['exposition' => $refusee]), 'étrangère au parcours, inconnue ou illisible : ignorée');
+            }
+            $finir('1');
+            $this->assertSame('2', $ou([]), 'jamais une exposition terminée s\'il en reste une ouverte');
+            $this->assertSame('2', $ou(['exposition' => $ids['1']]), 'même demandée');
+            $this->assertSame('3', $ou(['exposition' => $ids['3']]));
+            $finir('2', '3');
+            $this->assertSame('1', $ou([]), 'toutes terminées : la première (essai depuis l\'admin)');
+        } finally {
+            // La base de test n'est pas vidée entre deux tests
+            $em->clear();
+            $em->createQuery('DELETE FROM '.LaunchToken::class.' t WHERE t.exposition IN (:ids)')->setParameter('ids', array_values($ids), ArrayParameterType::STRING)->execute();
+            $em->createQuery('DELETE FROM '.LogVisite::class.' l WHERE l.exposition IN (:ids)')->setParameter('ids', array_values($ids), ArrayParameterType::STRING)->execute();
+            foreach (['2', '3', 'autre'] as $n) {
+                $exposition = $em->find(Exposition::class, $ids[$n]);
+                foreach ($exposition->getParcours()->toArray() as $p) {
+                    $p->removeExposition($exposition);
+                }
+                $em->remove($exposition);
+            }
+            $em->flush();
         }
     }
 

@@ -223,7 +223,7 @@ export default class extends Controller {
         this.erreurTarget.hidden = true;
         try {
             await api.auth.reprendre().catch(() => null);
-            await ouvrirJeu(this.choisie, { nouvelle, ouverte: this.partieOuverte });
+            await ouvrirJeu(this.choisie, { exposition: this.element.dataset.exposition, nouvelle, ouverte: this.partieOuverte });
         } catch (error) {
             const { titre, message } = window.NavinumAPI.erreurs.decrire(error);
             this.ecrire(this.erreurTarget, `${titre} : ${message}`);

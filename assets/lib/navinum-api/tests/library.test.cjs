@@ -1497,6 +1497,9 @@ test('portail : catalogue, lancement avec le joueur connecté, progression', asy
 
     await api.auth.connecter({ pseudo: 'Léa' });
     assert.equal(await api.portail.lancer('p1'), 'https://musee.test/quiz/?nv=avecjoueur', 'partie rattachée au joueur');
+    // Exposition affichée (#611) : dans le corps, avec le joueur ou sans ; rien sans elle
+    await api.portail.lancer('p1', { exposition: 'e1' });
+    assert.deepEqual(fetch.calls.filter((c) => c.path.endsWith('/lancer')).map((c) => c.body), [{}, {}, { exposition: 'e1' }]);
     const p = await api.portail.progression();
     assert.equal(p.niveau.numero, 3);
     assert.equal(fetch.calls.find((c) => c.path === '/api/visiteur/moi/progression').headers.Authorization, 'Bearer nvv2.lea');

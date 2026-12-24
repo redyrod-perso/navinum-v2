@@ -568,6 +568,7 @@ class AccueilTest extends WebTestCase
         $crawler = $this->client->request('GET', (string) $scene->filter('a')->attr('href'));
         $this->assertSame($expo, $crawler->filter('body')->attr('data-portail--presence-exposition-value'), 'la page compte dans son exposition');
         $this->assertSelectorExists('[data-lieu="exposition:'.$expo.'"]');
+        $this->assertSame($expo, $crawler->filter('[data-controller~="portail--presentation"]')->attr('data-exposition'), 'exposition donnée au lancement (#611)');
         $jeu = $crawler->filter('.portail-ligne .portail-scene [data-portail--presence-target="nombre"]');
         $this->assertCount(1, $jeu);
         $index = json_decode($crawler->filter('#portail-etapes')->text(), true);

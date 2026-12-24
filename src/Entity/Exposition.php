@@ -345,6 +345,12 @@ class Exposition
         return $this;
     }
 
+    /** Terminée : son dernier jour est passé. Elle n'est plus sur le portail. */
+    public function estTerminee(\DateTimeInterface $aujourdhui = new \DateTimeImmutable('today')): bool
+    {
+        return null !== $this->end_at && $this->end_at < $aujourdhui;
+    }
+
     public function isTosync(): bool
     {
         return $this->is_tosync;

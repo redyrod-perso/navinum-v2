@@ -75,20 +75,24 @@ export class Portail {
      * l'interactif à ouvrir.
      *
      * @param {string} etapeId
+     * @param {Object} [options]
+     * @param {string} [options.exposition] - Identifiant de l'exposition affichée (#611) : le retour au portail y ramène. Un
+     *   parcours peut être dans plusieurs expositions. Sans elle, ou si elle est terminée ou ne contient pas cette étape,
+     *   le serveur prend la première exposition ouverte du parcours
      * @returns {Promise<string>} adresse de l'interactif (avec `?nv=`)
      *
      * @example
-     * location.href = await api.portail.lancer(etape.id);
+     * location.href = await api.portail.lancer(etape.id, { exposition: exposition.id });
      */
-    async lancer(etapeId) {
+    async lancer(etapeId, { exposition } = {}) {
         const joueur = this.api.auth.joueur();
         const token = joueur && joueur.token ? joueur.token : undefined;
         try {
-            return (await this.api.portails.lancer(etapeId, token)).url;
+            return (await this.api.portails.lancer(etapeId, token, exposition)).url;
         } catch (error) {
             // Jeton expiré : lancer sans joueur plutôt que bloquer (l'interactif proposera la connexion)
             if (token && erreurs.est(error, 'NON_IDENTIFIE')) {
-                return (await this.api.portails.lancer(etapeId)).url;
+                return (await this.api.portails.lancer(etapeId, undefined, exposition)).url;
             }
             throw error;
         }

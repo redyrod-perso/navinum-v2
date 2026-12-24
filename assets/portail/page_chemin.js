@@ -265,9 +265,13 @@ export class PageChemin extends Controller {
         return this.lancer(bouton, bouton.dataset.etape);
     }
 
-    /** Lance un jeu depuis un bouton de la page ; `options` : voir `ouvrirJeu` ; `erreur` : où écrire un échec. */
+    /**
+     * Lance un jeu depuis un bouton de la page, dans l'exposition où il est montré (#611) ; `options` : voir `ouvrirJeu` ;
+     * `erreur` : où écrire un échec.
+     */
     lancer(bouton, etape, options, erreur = this.erreurTarget) {
-        return this.occuper(bouton, erreur, () => ouvrirJeu(etape, options));
+        const exposition = bouton.closest('[data-exposition]')?.dataset.exposition;
+        return this.occuper(bouton, erreur, () => ouvrirJeu(etape, { exposition, ...options }));
     }
 
     /** Fait l'action d'un bouton, une fois à la fois ; un échec s'écrit dans `erreur`. */
