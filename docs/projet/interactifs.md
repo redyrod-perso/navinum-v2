@@ -1724,6 +1724,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   réglées dans l'onglet « Tutoriel » (`tutoriel.bulles`, un texte par appareil). Jamais bloquantes ; « Plus de conseils » les coupe. Menu,
   Aide : « Revoir le tutoriel » (`api.dejaVu.effacer()`) et « Conseils dans le jeu ». Placement pur et testé
   (`src/logique/conseils.js`). Tests : `tests/conseils.test.js`. Manifeste 0.61.0. **Socle : rien.**
+- **Indice de l'équipe repliable (#592)** : à plusieurs, la ligne « Un indice pour l'équipe : −5 XP chacun » se replie par une croix en
+  un bouton « Aide », chez ce joueur seulement ; un nouvel indice d'un coéquipier la déplie une fois. Croix « Fermer » commune à
+  tous les panneaux du jeu, sauf le tutoriel (« Passer »). Tests : `tests/aide-equipe.test.js`. Manifeste 0.62.0. **Socle : rien.**
 
 ### Poids et premier écran sur téléphone (#450)
 

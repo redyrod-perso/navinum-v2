@@ -17,6 +17,7 @@ import { echelleRepere, texteDistance } from '../logique/proximite.js';
 import { dureeCss, gainsDuScore } from '../logique/score.js';
 import { boutonCompagnon, bulleCompagnon } from './compagnon.js';
 import { bulleConseil } from './conseil.js';
+import { blocConsignes } from './consignes.js';
 
 /** Durée d'affichage du titre de la destination à l'arrivée (#513, variante B). */
 export const DUREE_TITRE = 4000;
@@ -121,7 +122,8 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     const equipe = el('section', { class: 'wt-equipe', 'aria-label': 'Équipe', hidden: true }, listeEquipe);
     // Consignes d'équipe (#406, partie 2) : mission proposée (« Lancer » du leader), « 2/3 prêts » pour partir. Le compte
     // à rebours change chaque seconde : pas de zone lue ici (les annonces du jeu en tiennent lieu)
-    const consignes = el('section', { class: 'wt-consignes', 'aria-label': 'Équipe : à faire', hidden: true });
+    const consignesEquipe = blocConsignes({ quitter: () => zone.focus({ preventScroll: true }) });
+    const consignes = consignesEquipe.noeud;
     // Messages vocaux (#406, api.voix) : « Parler » se maintient ; couper le son des autres ; « Écouter » si le
     // navigateur a bloqué la lecture. Rangés avec les boutons du HUD (#528 : ils flottaient au milieu de l'écran),
     // icône + libellé (icône seule sur téléphone ; haut-parleur barré quand le son est coupé, styles.css) ; « Léa parle… » avec les infos. Cachés quand la voix n'est pas
@@ -201,7 +203,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             mission: { halos: [bandeau, progression], ancre: bandeau, cotes: ['dessous'] },
             objet: { halos: [boutonCarnet], ancre: boutonCarnet, cotes: ['dessous', 'gauche'] },
         },
-        obstacles: () => [capsule, bandeau, guide, consignes, voix.parle, ...boutonsHud.children, equipe, boutonAction, noeudMini, zooms, joystick, ...document.querySelectorAll('.nv-coins')],
+        obstacles: () => [capsule, bandeau, guide, ...consignes.children, voix.parle, ...boutonsHud.children, equipe, boutonAction, noeudMini, zooms, joystick, ...document.querySelectorAll('.nv-coins')],
         actions: { compris: actions.compris, couper: actions.couper, quitter: () => zone.focus({ preventScroll: true }) },
     });
     const racine = el('section', { class: mini ? 'wt-jeu wt-jeu--carte' : 'wt-jeu', 'aria-label': titre },
@@ -397,21 +399,8 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
                     el('span', { class: 'wt-equipe__statut' }, STATUTS[m.statut] ?? '')));
             }));
         },
-        /**
-         * Consignes d'équipe : `lignes` = [{ texte, boutons: [{ texte, action }] }] ; vide : cachées. Reconstruites
-         * seulement quand elles changent (le focus reste sur un bouton qui ne change pas).
-         */
-        consignes(lignes) {
-            const cle = JSON.stringify(lignes.map((l) => [l.texte, l.boutons.map((b) => b.texte)]));
-            if (cle === consignes.dataset.cle) return;
-            consignes.dataset.cle = cle;
-            const focus = consignes.contains(document.activeElement) ? document.activeElement.textContent : null;
-            consignes.hidden = lignes.length === 0;
-            consignes.replaceChildren(...lignes.map((l) => el('div', { class: 'wt-consignes__ligne' },
-                el('p', { class: 'wt-consignes__texte nv-petit' }, l.texte),
-                ...l.boutons.map((b) => el('button', { type: 'button', class: 'nv-bouton wt-consignes__bouton', onclick: b.action }, b.texte)))));
-            if (focus) [...consignes.querySelectorAll('button')].find((b) => b.textContent === focus)?.focus();
-        },
+        /** Consignes d'équipe (src/ecrans/consignes.js) ; aucune ligne : cachées. */
+        consignes: consignesEquipe.montrer,
         /** Messages vocaux : état de `api.voix` ({ disponible, micro, parle, lectureBloquee, sonCoupe, restant }). */
         parole(v) {
             const visible = Boolean(v.disponible || v.micro);

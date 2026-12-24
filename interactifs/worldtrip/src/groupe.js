@@ -13,9 +13,9 @@ import { annoncer } from './affichage/annonce.js';
 import { couleurTheme } from './affichage/theme.js';
 import { api, app, erreurs } from './etat.js';
 import {
-    RienAEcrire, TYPE_POSITION, VOYAGE, avecAvatar, avecProposition, avecVie, consignesDeLEquipe, creerSuivi,
+    AIDE_DEPLIEE, RienAEcrire, TYPE_POSITION, VOYAGE, avecAvatar, avecProposition, avecVie, consignesDeLEquipe, creerSuivi,
     departSiTousPrets, encoderPosition, estVoyage, lirePosition, lireVoyageCommun, marquerPret, membresDeLEquipe, memeLieu,
-    missionDuGroupe, nomsPresents, partirEnsemble, sansProposition, suivreStatuts, texteEvenement,
+    missionDuGroupe, nomsPresents, partirEnsemble, sansProposition, suivreAide, suivreStatuts, texteEvenement,
 } from './logique/equipe.js';
 import { REPETER_LECTURE, TYPE_LECTURE, encoderLecture, lireLecture, texteLecture } from './logique/lecture.js';
 import { embarquerCommun, lireFerryCommun, partirCommun, passerCommun } from './logique/ferry.js';
@@ -43,6 +43,8 @@ const groupe = {
     /** « rang:étape » de la mission de l'équipe sans autre indice (#530), ou null. */
     sansIndice: null,
     indiceEnCours: false,
+    /** Aide des consignes (l'indice de l'équipe) repliée ou non chez ce joueur (#592) : `suivreAide()`. */
+    aide: AIDE_DEPLIEE,
     /** État partagé tel que reçu (le ferry-boat de l'équipe, #527, y est relu avec le plan de la scène). */
     brut: null,
     /** Mission de l'équipe (`missionDuGroupe()`), ou null ; rangs des épreuves dont la fin a été traitée. */
@@ -245,10 +247,21 @@ function majConsignes() {
     const m = groupe.mission;
     const sansIndice = Boolean(m) && groupe.sansIndice === `${m.rang}:${m.etape}`;
     const lignes = consignesDeLEquipe({ commun: groupe.commun, membres: membres(), mission: m, maintenant: horloge(), titre, sansIndice });
-    groupe.jeu.consignes(lignes.map((l) => ({ texte: l.texte, boutons: l.actions.map((a) => BOUTONS[a]) })));
+    groupe.aide = suivreAide(groupe.aide, m, membres().find((j) => j.moi)?.nom);
+    groupe.jeu.consignes(lignes.map((l) => ({
+        texte: l.texte,
+        boutons: l.actions.map((a) => BOUTONS[a]),
+        repli: l.aide ? { replie: groupe.aide.repliee, basculer: basculerAide } : null,
+    })));
     // Compte à rebours du départ forcé (leader) : rafraîchi chaque seconde tant qu'il y a des « prêts »
     clearTimeout(groupe.rebours);
     if (groupe.commun.prets) groupe.rebours = setTimeout(majConsignes, 1000);
+}
+
+/** Croix et bouton « Aide » des consignes (#592) : chez ce joueur seulement, rien n'est envoyé à l'équipe. */
+function basculerAide() {
+    groupe.aide = { ...groupe.aide, repliee: !groupe.aide.repliee };
+    majConsignes();
 }
 
 const horloge = () => (typeof api.horloge?.maintenant === 'function' ? api.horloge.maintenant() : Date.now());
@@ -579,6 +592,7 @@ function finirGroupe(message) {
     groupe.mission = null;
     groupe.jeu.mission(null);
     groupe.jeu.consignes([]);
+    groupe.aide = AIDE_DEPLIEE;
     groupe.positions?.oublier();
     groupe.autres.clear();
     groupe.vus = [];

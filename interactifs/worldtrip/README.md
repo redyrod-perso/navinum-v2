@@ -1520,7 +1520,7 @@ dans le HUD (Lou n'accompagne que le voyage seul) et le coût ne valait que pour
   une ligne « Besoin d'aide ? Un indice pour l'équipe : −5 XP chacun. » et un bouton **« Indice · −5 XP »** pour
   chaque joueur, où qu'il soit. Le dernier indice révélé de l'étape remplace l'offre : « Indice de Tom : … »
   (« Votre indice : … » pour celui qui l'a demandé). Plus d'indice : « Pas d'indice pour cette étape. », sans
-  bouton. Le bouton « Indice » du panneau d'étape reste et marche pareil.
+  bouton. Le bouton « Indice » du panneau d'étape reste et marche pareil. La ligne se replie depuis #592.
 - **Montré à toute l'équipe** : `missionDuGroupe()` rend aussi `indicesPar` (`[{ texte, joueur }]`) ; un indice
   nouveau est annoncé à chacun (« Indice de Tom : … ») et s'ajoute au panneau d'étape ouvert, avec qui l'a demandé.
 - **Coût compté une fois pour l'équipe** : les règles de `mission.terminee` lisent `indicesEquipe` (indices de tout le
@@ -2334,3 +2334,22 @@ Suite du tutoriel (maquette de #531) : un conseil court, la première fois seule
 - **Durée de lecture** du tutoriel (nombre de mots, 200 par minute) : environ 30 s seul, 45 s à plusieurs.
 - **Code** : `src/logique/conseils.js` (pur), `src/ecrans/conseil.js`, `majConseil()` et `revoirTutoriel()` dans `main.js`. **Tests** :
   `tests/conseils.test.js`. Manifeste **0.61.0**. Socle et librairie : rien.
+
+## À plusieurs : replier l'indice de l'équipe, et une croix sur tous les panneaux (#592)
+
+Retour d'essai du porteur (23/12, un iPhone et un Android) : « Besoin d'aide ? Un indice pour l'équipe : −5 XP chacun. », puis
+l'indice révélé (#530), restaient sur la scène pendant toute l'étape, sans moyen de les fermer.
+
+- **Croix « Masquer l'aide »** (44 px) sur la ligne de l'indice : elle laisse un bouton « Aide », qui la rouvre avec le dernier
+  indice. Chez ce joueur seulement : rien n'est envoyé à l'équipe.
+- **Repliée, elle le reste** pendant l'étape, aux étapes, missions et destinations suivantes. Un nouvel indice d'un coéquipier la
+  déplie une fois (`suivreAide()`) ; un indice que le joueur demande lui-même dans le panneau de l'étape, non. Après un
+  rechargement de la page ou un départ du groupe, elle est de nouveau dépliée.
+- **Les autres consignes restent** (mission proposée, « 2/3 prêts ») : elles attendent une action.
+- **Téléphone en paysage** : le bloc est plus large que la mission (256 px au lieu de 137 en 640 × 360), donc moins haut.
+- **Croix « Fermer » commune** (`ouvrirPanneau()`), en haut à droite de tous les panneaux, à l'écran même quand le contenu défile.
+  Elle ne prend pas le focus à l'ouverture. « Plus tard », « Fermer », « Laisser »… sont gardés, Échap aussi. Seul le tutoriel n'en a
+  pas (`croix: false`) : « Passer » est déjà à cette place. Un appui hors du panneau ne le ferme pas : un pouce resté
+  sur le joystick le fermerait par erreur.
+- **Code** : `suivreAide()` dans `src/logique/equipe.js`, `src/ecrans/consignes.js`, `src/ecrans/panneau.js`. **Tests** :
+  `tests/aide-equipe.test.js`. Manifeste **0.62.0**. Socle et librairie : rien.
