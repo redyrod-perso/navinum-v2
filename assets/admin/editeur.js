@@ -23,37 +23,59 @@ export const PROTOCOLE = 'navinum-editeur';
  * @returns {{annoncer: function(string[]): void, arreter: function(): void}}
  */
 export function brancherEditeur({ iframe, origine, lire, proposer, choisirMedia, fenetre = window }) {
-    const envoyer = (message) => iframe.contentWindow?.postMessage({ protocole: PROTOCOLE, ...message }, origine);
+    const { envoyer, arreter } = repondreALaPage({
+        iframe,
+        origine,
+        fenetre,
+        protocole: PROTOCOLE,
+        demandes: {
+            lire: () => lire(),
+            proposer: ({ config }) => {
+                if (null === config || 'object' !== typeof config || Array.isArray(config)) {
+                    throw new Error('La configuration proposée doit être un objet.');
+                }
+                return proposer(config);
+            },
+            choisirMedia: ({ actuel }) => choisirMedia('string' === typeof actuel ? actuel : null),
+        },
+    });
+
+    return {
+        /** Erreurs de la configuration transmises à l'éditeur (`api.editeur.valide`). */
+        annoncer: (erreurs) => envoyer({ type: 'erreurs', erreurs }),
+        arreter,
+    };
+}
+
+/**
+ * Dialogue de l'admin avec une page du jeu ouverte dans un iframe : éditeur (#411) et aperçu (apercu.js, #580). Une
+ * demande n'est traitée que si elle vient de cette origine ET de cette fenêtre, avec la marque du protocole ; tout ce qui
+ * part ne va que vers cette origine (jamais « * »).
+ *
+ * @param {Object} options
+ * @param {HTMLIFrameElement} options.iframe
+ * @param {string} options.origine - Origine attendue de la page (sous-domaine des interactifs)
+ * @param {string} options.protocole - Marque des messages
+ * @param {Object<string, function(Object): *>} options.demandes - Type de demande → réponse (ou promesse)
+ * @param {Window} [options.fenetre] - Fenêtre de l'admin (tests)
+ * @returns {{envoyer: function(Object): void, arreter: function(): void}}
+ */
+export function repondreALaPage({ iframe, origine, protocole, demandes, fenetre = window }) {
+    const envoyer = (message) => iframe.contentWindow?.postMessage({ protocole, ...message }, origine);
     const ecoute = async (event) => {
         if (event.origin !== origine || !iframe.contentWindow || event.source !== iframe.contentWindow) return;
         const m = event.data;
-        if (!m || PROTOCOLE !== m.protocole || !Number.isInteger(m.id)) return;
+        if (!m || protocole !== m.protocole || !Number.isInteger(m.id)) return;
         try {
-            let resultat;
-            if ('lire' === m.type) {
-                resultat = lire();
-            } else if ('proposer' === m.type) {
-                if (null === m.config || 'object' !== typeof m.config || Array.isArray(m.config)) {
-                    throw new Error('La configuration proposée doit être un objet.');
-                }
-                resultat = proposer(m.config);
-            } else if ('choisirMedia' === m.type) {
-                resultat = await choisirMedia('string' === typeof m.actuel ? m.actuel : null);
-            } else {
-                throw new Error(`Demande inconnue : ${String(m.type)}.`);
-            }
-            envoyer({ type: 'reponse', id: m.id, resultat: resultat ?? null });
+            if (!Object.hasOwn(demandes, m.type)) throw new Error(`Demande inconnue : ${String(m.type)}.`);
+            envoyer({ type: 'reponse', id: m.id, resultat: (await demandes[m.type](m)) ?? null });
         } catch (e) {
             envoyer({ type: 'reponse', id: m.id, erreur: e?.message ?? String(e), code: 'VALIDATION' });
         }
     };
     fenetre.addEventListener('message', ecoute);
 
-    return {
-        /** Erreurs de la configuration transmises à l'éditeur (`api.editeur.valide`). */
-        annoncer: (erreurs) => envoyer({ type: 'erreurs', erreurs }),
-        arreter: () => fenetre.removeEventListener('message', ecoute),
-    };
+    return { envoyer, arreter: () => fenetre.removeEventListener('message', ecoute) };
 }
 
 /**

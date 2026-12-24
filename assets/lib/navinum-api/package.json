@@ -23,6 +23,7 @@
     "./plein-ecran": "./src/modules/pleinEcran/index.js",
     "./accessibilite": "./src/modules/accessibilite/index.js",
     "./editeur": "./src/modules/editeur/index.js",
+    "./apercu": "./src/modules/apercu/index.js",
     "./temps-reel": "./src/modules/tempsReel/index.js",
     "./voix": "./src/modules/voix/index.js",
     "./incidents": "./src/modules/incidents/index.js",

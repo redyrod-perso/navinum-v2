@@ -1,6 +1,6 @@
 {# Formulaire de configuration en onglets (#410) : json-editor 2.15.1 servi par Navinum (AssetMapper, #224), un éditeur
    par onglet, module assets/admin/configuration.js. Variables : schema, onglets, onglet, base, erreurs_onglets, editeur
-   (#411), reprise, index (recherche, #465), images (dossier des images livrées),
+   (#411), apercu (page du jeu à côté du formulaire, #580), reprise, index (recherche, #465), images (dossier des images livrées),
    libre (champs hors schéma acceptés, #567), textes (images pour les textes mis en forme, #580 ; null sans un tel champ). #}
 {% if schema %}
 <style>
@@ -12,6 +12,18 @@
     #config-form .je-object__title { font-size: 1.15rem; }
     /* Champ atteint par la recherche (#465) */
     #config-form .nv-trouve { outline: 3px solid var(--bs-primary); outline-offset: 2px; border-radius: var(--bs-border-radius); }
+{% if apercu %}
+    /* Aperçu du jeu (#580) : à droite des onglets, qui défilent à côté ; au-dessus sur un écran étroit */
+    #config-form .nv-config-colonnes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 1rem; align-items: start; }
+    #config-form .nv-config-apercu { background: var(--bs-body-bg); margin-top: 1rem; }
+    #config-form .nv-config-apercu:fullscreen { overflow: auto; }
+    #config-form .nv-config-apercu .btn { min-height: 2.75rem; }
+    @media (min-width: 1200px) {
+        #config-form .nv-config-colonnes.nv-avec-apercu { grid-template-columns: minmax(0, 1fr) clamp(24rem, 38%, 44rem); }
+        #config-form .nv-config-apercu { position: sticky; top: 1rem; }
+    }
+    @media (max-width: 1199.98px) { #config-form .nv-config-apercu { order: -1; } }
+{% endif %}
 {% if textes %}
     /* Éditeur d'un texte mis en forme (#580) */
     #config-form .nv-texte { border: 1px solid var(--bs-border-color); border-radius: var(--bs-border-radius); background: var(--bs-body-bg); }
@@ -63,6 +75,7 @@
     reprise: reprise,
     index: index,
     images: images,
+    apercu: apercu and apercu.erreur is not defined ? apercu|filter((v, k) => k in ['origine', 'onglets', 'medias']) : null,
     libre: libre,
     textes: textes,
     editeur: editeur and editeur.erreur is not defined ? editeur|filter((v, k) => k in ['adresse', 'origine', 'secrets', 'medias', 'schema', 'erreurs']) : null,

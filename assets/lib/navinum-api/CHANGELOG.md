@@ -7,7 +7,9 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
-## [0.86.0] - 2026-12-23
+## [0.86.0] - 2026-12-24
+
+Une seule version pour les tickets du lot (#580, #590, #591).
 
 ### Fixed
 - **Une partie se joue avec la configuration de son étape** (#591), quel que soit le chemin d'entrée : code, lien ou QR,
@@ -18,6 +20,10 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 - `partie.lienInvitation()` retire aussi de l'adresse les paramètres propres à la page (`nventree`, `nvnouvelle`).
 
 ### Added
+- **Module `apercu`** (#580, `api.apercu`, `NavinumAPI.Apercu`, `@navinum/api/apercu`) : page du jeu montrée par l'admin à côté
+  du formulaire de configuration (`x-navinum.apercu` du schéma). `suivre(rappel)` : la configuration non enregistrée, comme le
+  jeu la recevrait, à chaque modification, avec le champ en cours et le format simulé ; `changer(champ, valeur)` : un réglage
+  fait dans l'aperçu, reporté dans le formulaire ; `aide(texte)` : une phrase affichée par l'admin sous l'aperçu.
 - Codes d'erreur `AUTRE_ETAPE` (traité par la librairie) et `ETAPE_INACCESSIBLE` (l'étape de la partie n'est pas
   accessible depuis cet appareil : le joueur n'entre pas).
 - `partie.refusEntree()` : refus d'une entrée terminée après un changement de page, donné une fois ; les écrans communs
@@ -29,6 +35,7 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
   `essais`), avec ou sans temps limité (il l'était déjà avec `limite`). Sans lui : `VALIDATION`, et la réponse ne compte ni
   erreur ni essai. Les autres épreuves ne changent pas.
 - `create`, `join` et `accepter` envoient toujours l'interactif de la page (option `interactif`, sinon le manifeste).
+- `api.editeur` et `api.apercu` partagent le même dialogue avec l'admin (`DialogueAdmin`). Rien ne change pour un éditeur.
 
 ## [0.85.0] - 2026-12-23
 

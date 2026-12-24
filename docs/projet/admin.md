@@ -66,6 +66,19 @@
   l'admin (l'iframe sortirait de son bac à sable) : message, pas d'iframe. Droits :
   ceux de la page de configuration (organisateur limité à ses expositions). Côté jeu : `api.editeur` (kit).
   Les droits par onglet viendront avec #466.
+- **Aperçu du jeu (#580)** : si le schéma déclare `x-navinum.apercu` (`page`, `onglets` facultatif, vérifiés à l'import,
+  `App\Service\ApercuInteractif`), cette page du build s'affiche à droite des onglets déclarés (au-dessus sous 1 200 px), avec les
+  changements non enregistrés. Même `iframe`, mêmes contrôles et mêmes messages d'indisponibilité que l'éditeur du jeu
+  (`EditeurInteractif::ouvrir()`, `repondreALaPage()` de `assets/admin/editeur.js`) ; côté admin : `assets/admin/apercu.js`.
+  - **Écran simulé** : portrait 375 × 812, paysage 812 × 375, ordinateur 1280 × 720, réduit à la place disponible ; « Plein
+    écran » pour l'agrandir. « Afficher / Masquer l'aperçu » dans la barre de chaque onglet concerné ; ouvert d'avance dans le
+    premier. La page n'est chargée qu'au premier affichage, et l'admin prévient si elle ne répond pas en 10 s.
+  - **Ce que reçoit la page** : la configuration comme le jeu la recevrait (`pourLeJeu()` : **secrets retirés**, images en
+    adresse absolue), les images des textes mis en forme, le champ en cours de saisie, le format, et les erreurs de l'onglet, que
+    l'admin affiche aussi au-dessus de l'aperçu. Un champ de texte est suivi pendant la frappe (0,3 s de pause).
+  - **Ce qu'elle peut faire** : changer un champ d'un onglet de l'aperçu (un repère posé en cliquant), jamais un secret ;
+    afficher une phrase d'aide sous l'aperçu. Rien n'est enregistré avant « Enregistrer », et le serveur valide tout.
+  - Côté jeu : `api.apercu` (kit). Tests : `apercu-admin.test.cjs` (librairie), `AdminEditeurInteractifTest`.
 - **Import, export, recherche et aperçus de la configuration (#465)** (`App\Service\FormulaireConfiguration`) :
   - **Export** : « Télécharger le JSON » (`…/configuration/export` pour l'interactif, `…/config/export` pour une
     étape) donne la configuration complète enregistrée (valeurs effectives, réglages communs, anciens champs retirés du

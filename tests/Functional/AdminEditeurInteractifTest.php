@@ -24,6 +24,7 @@ use Symfony\Component\Uid\Uuid;
  * Éditeur dédié fourni par un interactif (#411) : onglet « Éditeur du jeu » de la configuration si le manifeste déclare
  * une page (`x-navinum.editeur.page`), iframe sur le sous-domaine des interactifs avec l'origine de l'admin, page absente
  * ou interactif externe signalés, configuration toujours validée par le serveur, organisateur limité à ses expositions.
+ * Aperçu du jeu à côté du formulaire (#580, `x-navinum.apercu`) : mêmes règles d'ouverture.
  */
 final class AdminEditeurInteractifTest extends WebTestCase
 {
@@ -209,6 +210,72 @@ final class AdminEditeurInteractifTest extends WebTestCase
         $erreurs = self::donnees($this->client->getCrawler())['editeur']['erreurs'];
         $this->assertNotEmpty($erreurs);
         $this->assertStringContainsString('introuvable dans la médiathèque', implode(' ', $erreurs));
+    }
+
+    /** Schéma avec un onglet montré par l'aperçu et un autre sans, champ secret compris (#580). */
+    private const SCHEMA_APERCU = [
+        'type' => 'object',
+        'x-navinum' => ['apercu' => ['page' => 'editeur/index.html', 'onglets' => ['textes']], 'ui' => ['onglets' => [
+            ['id' => 'textes', 'titre' => 'Textes', 'champs' => ['image', 'code']],
+            ['id' => 'nombres', 'titre' => 'Nombres', 'champs' => ['nb']],
+        ]]],
+        'properties' => self::SCHEMA['properties'],
+    ];
+
+    /** #580 : page du jeu à côté du formulaire, sur les onglets déclarés, avec de quoi montrer les images. */
+    public function testApercuDuJeuACoteDesOngletsDeclares(): void
+    {
+        $this->client = static::createClient();
+        $this->login($this->client);
+        $interactif = $this->interactif(self::SCHEMA_APERCU);
+        $media = (new Media())->setFichier('apercu-'.bin2hex(random_bytes(3)).'.webp')->setNomOriginal('a.webp')->setTypeMime('image/webp')->setTaille(10)->setTitre('Plan du musée');
+        $this->em->persist($media);
+        $this->em->flush();
+        $placement = $this->placement($interactif);
+
+        foreach ([self::url($placement), '/admin/interactifs/'.$interactif->getId().'/configuration'] as $url) {
+            $crawler = $this->client->request('GET', $url);
+            $this->assertResponseIsSuccessful();
+            $iframe = $crawler->filter('#config-apercu iframe');
+            $this->assertSame('http://interactif.localhost:8002/interactifs/'.$interactif->getId()->toRfc4122().'/editeur/index.html?admin='.rawurlencode('http://localhost'), $iframe->attr('data-src'));
+            $this->assertSame('allow-scripts allow-same-origin', $iframe->attr('sandbox'));
+            $this->assertNull($iframe->attr('src'), 'chargée quand l\'aperçu s\'affiche seulement');
+            $this->assertSame(['textes'], $crawler->filter('[data-apercu-bascule]')->each(static fn ($b) => $b->attr('data-apercu-bascule')));
+            $this->assertCount(0, $crawler->filter('#onglet-editeur'), 'l\'aperçu n\'ouvre pas d\'onglet');
+        }
+
+        $donnees = self::donnees($crawler);
+        $this->assertSame(['onglets', 'origine', 'medias'], array_keys($donnees['apercu']));
+        $this->assertSame('http://interactif.localhost:8002', $donnees['apercu']['origine']);
+        $this->assertSame('http://localhost'.$media->getAdresse(), $donnees['apercu']['medias']['valeurs'][$media->getAdresse()]);
+        $this->assertSame('http://localhost'.$media->getAdresse(), $donnees['apercu']['medias']['textes'][(string) $media->getId()]);
+        $this->assertStringNotContainsString('sesame', (string) json_encode($donnees['apercu']));
+        $textes = array_values(array_filter($donnees['onglets'], static fn (array $o): bool => 'textes' === $o['id']))[0];
+        $this->assertTrue($textes['schema']['properties']['image']['x-navinum']['media'], 'image reconnue par l\'admin, à donner en adresse absolue');
+        $this->assertTrue($textes['schema']['properties']['code']['x-navinum']['secret'], 'secret reconnu par l\'admin, à retirer');
+    }
+
+    public function testApercuIndisponibleOuNonDeclare(): void
+    {
+        $this->client = static::createClient();
+        $this->login($this->client);
+        $interactif = $this->interactif(self::SCHEMA_APERCU, page: false);
+        $placement = $this->placement($interactif);
+
+        $crawler = $this->client->request('GET', self::url($placement));
+        $this->assertCount(1, $crawler->filter('[data-apercu-indisponible]'));
+        $this->assertSelectorTextContains('#panneau-textes [data-apercu-indisponible]', 'La page de l\'aperçu (editeur/index.html) est absente du dossier du jeu');
+        $this->assertCount(0, $crawler->filter('iframe, [data-apercu-bascule]'));
+        $this->assertNull(self::donnees($crawler)['apercu']);
+
+        $interactif->setEmplacement(Interactif::EMPLACEMENT_EXTERNE)->setUrlFichierInteractif('https://jeu.example/index.html');
+        $this->em->flush();
+        $this->client->request('GET', self::url($placement));
+        $this->assertSelectorTextContains('[data-apercu-indisponible]', 'L\'aperçu du jeu ne s\'ouvre que pour un interactif hébergé');
+
+        $crawler = $this->client->request('GET', self::url($this->placement($this->interactif())));
+        $this->assertCount(0, $crawler->filter('#config-apercu, [data-apercu-indisponible]'), 'sans déclaration, rien ne change');
+        $this->assertNull(self::donnees($crawler)['apercu']);
     }
 
     public function testOrganisateurLimiteASesExpositions(): void

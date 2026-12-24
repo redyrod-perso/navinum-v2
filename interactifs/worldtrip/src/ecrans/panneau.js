@@ -19,9 +19,10 @@ export function fermerPanneau() {
 /**
  * Ouvre un panneau : `titre` (h2), `contenu` (nœuds), `classe` (variante), `surFermer()` après la fermeture.
  * Rend { racine, corps, fermer() }. `focus` : l'élément qui prend le focus (sinon le premier bouton du contenu, jamais la
- * croix). `croix` faux : le contenu a déjà son bouton pour sortir, en haut (« Passer » du tutoriel).
+ * croix). `croix` faux : le contenu a déjà son bouton pour sortir, en haut (« Passer » du tutoriel). `modal` faux (aperçu de
+ * l'admin, #580) : simplement affiché, sans prendre le focus, qui est dans le formulaire de l'admin.
  */
-export function ouvrirPanneau({ titre, contenu = [], classe = '', surFermer, focus, decrit, croix = true }) {
+export function ouvrirPanneau({ titre, contenu = [], classe = '', surFermer, focus, decrit, croix = true, modal = true }) {
     ouvert?.fermer();
     const idTitre = `wt-panneau-titre-${Date.now()}`;
     const corps = el('div', { class: 'wt-panneau__corps' }, contenu);
@@ -46,6 +47,10 @@ export function ouvrirPanneau({ titre, contenu = [], classe = '', surFermer, foc
     }, { once: true });
     document.getElementById('app').append(racine);
     ouvert = panneau;
+    if (!modal) {
+        racine.setAttribute('open', '');
+        return panneau;
+    }
     racine.showModal();
     (focus ?? corps.querySelector('button, input'))?.focus();
     return panneau;

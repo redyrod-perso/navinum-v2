@@ -1340,3 +1340,15 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 }
 .wt-menu__revoir { display: flex; flex-wrap: wrap; align-items: center; gap: var(--nv-esp-1) var(--nv-esp-3); margin: 0 0 var(--nv-esp-1); }
 .wt-menu__revoir > .nv-bouton { min-height: 44px; }
+
+/* Aperçu du tutoriel dans l'admin (#580, apercu.html) : le panneau affiché sans être modal garde sa place ; les repères se
+   posent et se déplacent sur l'image */
+.wt-apercu { min-height: 100dvh; }
+.wt-apercu > .wt-panneau { position: fixed; inset: 0; margin: auto; }
+.wt-apercu:has(> .wt-apercu__absent) { display: grid; place-items: center; }
+.wt-apercu > .wt-apercu__absent { width: min(26rem, 80%); margin: 0; box-sizing: border-box; text-align: center; font-size: var(--nv-taille-titre-3); }
+.wt-apercu__image { cursor: crosshair; }
+.wt-apercu__image .wt-tutoriel__repere { cursor: grab; touch-action: none; user-select: none; }
+.wt-apercu__image .wt-tutoriel__repere:active { cursor: grabbing; }
+.wt-apercu__image .wt-tutoriel__repere:focus-visible, .wt-apercu__image .wt-tutoriel__repere:focus { outline: 3px dashed var(--nv-texte); outline-offset: 7px; }
+.wt-apercu__image .wt-tutoriel__repere::after { content: ""; position: absolute; inset: -9px; } /* 44 px au toucher */

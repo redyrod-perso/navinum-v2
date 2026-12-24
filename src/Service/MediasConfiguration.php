@@ -327,6 +327,7 @@ final class MediasConfiguration
                 ]];
                 $noeud['links'] = [['rel' => 'Aperçu', 'href' => '{{self}}', 'mediaType' => 'image/*']];
                 unset($noeud['format']);
+                $noeud['x-navinum'] = ['media' => true] + (\is_array($noeud['x-navinum'] ?? null) ? $noeud['x-navinum'] : []); // image pour l'aperçu du jeu (#580)
 
                 return $noeud;
             }

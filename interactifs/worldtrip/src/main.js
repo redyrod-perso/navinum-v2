@@ -671,7 +671,7 @@ async function proposerTutoriel(choix, destination) {
 function montrerTutoriel(choix, destination, vus = []) {
     let total = 0;
     const tutoriel = ouvrirEcrans(destination, vus, {
-        surEcran: (ou) => {
+        surEcran: (ou) => { // le second argument (éléments de la page) ne va pas aux coéquipiers
             total = ou.total;
             direMaLecture(ou);
         },

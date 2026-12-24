@@ -12,6 +12,7 @@ use App\Portail\QrCodes;
 use App\Service\ConfigSchema;
 use App\Service\JsonLisible;
 use App\Service\LaunchService;
+use App\Service\ApercuInteractif;
 use App\Service\EditeurInteractif;
 use App\Service\MediasConfiguration;
 use App\Service\OngletsConfiguration;
@@ -42,7 +43,7 @@ final class ParcoursAdminController extends AbstractCrudController
 
     private const ID = '[0-9a-f-]{36}';
 
-    public function __construct(EntityManagerInterface $em, private readonly LaunchService $launch, private readonly TempsReel $tempsReel, private readonly MediasConfiguration $medias, private readonly EditeurInteractif $editeurs)
+    public function __construct(EntityManagerInterface $em, private readonly LaunchService $launch, private readonly TempsReel $tempsReel, private readonly MediasConfiguration $medias, private readonly EditeurInteractif $editeurs, private readonly ApercuInteractif $apercus)
     {
         parent::__construct($em);
     }

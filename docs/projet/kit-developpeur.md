@@ -1349,6 +1349,43 @@ page du parcours y mène aussi). Le socle ne connaît aucun jeu : seule la décl
 - **Mise en page** : la page s'affiche dans l'admin, sur ordinateur surtout (iframe de 75 % de la hauteur de
   l'écran) ; gardez-la utilisable au clavier (focus visible, annonces `aria-live` après chaque action).
 
+### Aperçu du jeu à côté du formulaire de l'admin (`api.apercu`, 0.86.0, #580)
+
+Une page du build que l'admin montre **à côté du formulaire généré**, avec les changements non enregistrés : le musée voit ce
+qu'il règle, rendu par le jeu lui-même. À la différence de l'éditeur dédié, le formulaire reste : l'aperçu le suit, et peut y
+reporter un réglage plus facile à faire sur l'image (des repères, un cadrage).
+
+- **Déclaration**, à la racine du `configSchema` : `"x-navinum": { "apercu": { "page": "apercu.html", "onglets": ["textes"] } }`.
+  `page` : mêmes règles que l'éditeur dédié. `onglets` (facultatif) : onglets du jeu qui montrent l'aperçu, ouvert d'avance dans
+  le premier (sur un écran d'au moins 1 200 px), sur demande dans les autres ; absent : tous ceux du jeu. Déclaration fautive :
+  import refusé. Page absente du build : l'onglet le dit.
+- **Placez la page à côté de `index.html`** (`apercu.html`, seconde entrée Vite) : les images livrées gardent le même chemin.
+- **Ce que fait la page** (`const api = new NavinumAPI()`, sans lancement ni joueur) :
+
+  ```javascript
+  await api.apercu.suivre(({ config, medias, champ, format, erreurs }) => dessiner(...)); // tout de suite, puis à chaque changement
+  await api.apercu.changer('ecrans.2.reperes', [{ x: 10, y: 87 }]);                         // reporté dans le formulaire
+  await api.apercu.aide('Cliquez sur l’image pour poser un repère.');                       // affiché par l'admin, sous l'aperçu
+  ```
+
+  - `config` : comme `ctx.config`, donc **sans les secrets**, images en adresse absolue. Elle peut être incomplète ou invalide
+    pendant la saisie : relisez-la avec les mêmes fonctions sûres que le jeu, et **dites pourquoi** un écran ne se montre pas.
+  - `champ` : champ en cours de saisie (`ecrans.2.titre`) : montrez l'écran qui le contient. `format` : `portrait`, `paysage`
+    ou `ordinateur` ; l'`iframe` a déjà ces dimensions (375 × 812, 812 × 375, 1280 × 720), réduites à l'affichage. Vos règles
+    CSS de taille s'appliquent ; `pointer: coarse` non : déduisez l'appareil de `format`.
+  - `medias` : à donner à `api.texte.rendre(texte, { medias })` pour les images des textes mis en forme.
+  - `changer()` : un champ des onglets de l'aperçu, jamais un secret ; le nouvel état revient par `suivre()`.
+- **Règles** : ni partie, ni score, ni mémoire du joueur (`api.memoire`, `api.dejaVu`…) : un test de votre jeu peut le
+  vérifier (`interactifs/worldtrip/tests/apercu.test.js`).
+- **Exemple** : le tutoriel de WorldTrip (`apercu.html`, `src/apercu/`, logique pure dans `src/logique/apercu.js`), repères
+  posés en cliquant. **Retours d'expérience** :
+  - **ne prenez jamais le focus** (`focus()`, `autofocus`, mais aussi `dialog.showModal()` et `dialog.show()`) : le musée est
+    en train d'écrire, sa frappe partirait dans l'aperçu. Un `<dialog>` se montre par son attribut `open` ; rendez le focus
+    après un nouveau dessin seulement si la page l'avait (`document.hasFocus()`) ;
+  - ne redessinez que si ce qui est affiché change, et pas pendant un glissement ;
+  - ne suivez `champ` que lorsqu'il change : sinon l'aperçu quitte l'écran où le musée vient de passer ;
+  - Playwright ne tient pas compte de l'échelle de l'`iframe` : calculez les coordonnées d'un clic dans vos essais.
+
 ### Ressources lourdes hors du build (`api.ressources`, 0.71.0, #485)
 
 Un modèle 3D détaillé, un relief ou un long enregistrement dépasse les plafonds du build (10 Mo) et alourdirait pour
@@ -1566,6 +1603,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
 - **Éditeur du jeu (`x-navinum.editeur`, #411)** : `{ "page": "editeur/index.html" }`, page livrée dans le build et
   ouverte par l'admin dans l'onglet « Éditeur du jeu » (voir « Éditeur du jeu dans l'admin »). `editeur` est réservé
   comme identifiant d'onglet.
+- **Aperçu du jeu (`x-navinum.apercu`, #580)** : `{ "page": "apercu.html", "onglets": ["textes"] }`, page du build montrée à côté
+  du formulaire (voir « Aperçu du jeu à côté du formulaire de l'admin »).
 - **Réglages communs et noms réservés (onglet Général, #410)** : Navinum fournit lui-même, avec un titre et une aide
   écrits une fois, les réglages que lit le socle ; **un jeu n'a plus à les déclarer**. S'il les déclare encore, sa
   déclaration l'emporte (bornes, titre) et le champ reste dans Général. Ces noms sont réservés : ne les employez pas

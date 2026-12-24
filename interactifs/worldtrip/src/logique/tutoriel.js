@@ -89,6 +89,7 @@ export function lireTutoriel(valeur, signaler = () => {}) {
     const ecrans = liste(t.ecrans).slice(0, BORNES_TUTORIEL.ecrans).flatMap((e0, i) => {
         const e = objet(e0);
         const ecran = {
+            index: i, // rang dans la configuration (aperçu de l'admin, #580)
             modele: e.modele,
             appareil: e.appareil ?? 'tous',
             aPlusieurs: e.aPlusieurs === true,
