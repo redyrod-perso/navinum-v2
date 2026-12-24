@@ -149,7 +149,7 @@
     exemple. Le jeu envoie donc un événement par lieu (WorldTrip : `monuments.decouverts` pour Marseille,
     `monuments.decouverts.bordeaux`, #557), chacun avec ses règles.
   - **Journal** (`LogVisite`), export et webhook `partie.terminee` : `difficulte` y a la valeur contrôlée.
-  - **Condition d'une médaille** : quand sa règle dépend du niveau, la `condition` en clair du manifeste le nomme (« Au
-    niveau Découverte, … ») : c'est elle que lisent l'admin (🏆) et le joueur (`api.gamification.medailles()`).
+  - **Condition d'une médaille** : quand sa règle dépend du niveau, la `condition` en clair du manifeste le nomme (« Niveau
+    Découverte : … ») : c'est elle que lisent l'admin (🏆) et le joueur (`api.gamification.medailles()`).
   - Test : `tests/Functional/GamificationDifficulteTest.php` (quiz fictif à trois niveaux, WorldTrip).
 - Webhooks n8n (#10) : `docs/projet/n8n.md`.

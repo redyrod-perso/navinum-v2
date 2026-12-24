@@ -1315,7 +1315,7 @@ api.bandeau.masquer();                                  // borne, écran sans co
 - **Sources** : le joueur (`api.auth`, suivi à chaque changement), sa progression (`api.portail.progression()`), ses
   gains en direct (`api.gamification.onGains()`), et toute partie créée par `api.multijoueur.partie()` (suivie
   automatiquement, `api.bandeau.suivrePartie()`) : arrivées et départs du groupe, points des autres, éléments trouvés
-  d'une épreuve partagée, fin de partie. Un bot porte toujours la marque « bot » (« Pinceau (bot) joue avec toi »).
+  d'une épreuve partagée, fin de partie. Un bot porte toujours la marque « robot » (« Pinceau (robot) joue avec toi »).
 - **Notifications** : `notifier()` les annonce aux lecteurs d'écran (`aria-live="polite"`), les garde dans le panneau
   et allume la pastille ; elles ne masquent jamais le jeu. `{ discret: true }` : annoncée seulement.
 - **Gains animés**, communs à tous les jeux : un « +N XP » s'envole de l'avatar, et chaque **nouvelle médaille** est

@@ -501,8 +501,8 @@ partie.onSignal(({ pilote, moi }) => { if (moi || pilote) return; /* … */ });
   `api.configuration.charger()` (`manifest.configSchema['x-navinum'].bot`) et le niveau dans `config[champ]` ; le jeu
   tire lui-même le libellé et anime le bot (voir « Animer le bot » ci-dessous).
 - **Affichage** : le bot est dans `etat.joueurs`, après les joueurs (`bot: true`, `id`, `niveau`, `pilote`) ; montrez-le
-  autrement qu'à sa couleur (forme ou marque « bot »). Les coins Navinum le font seuls dans leurs notifications :
-  « Pinceau (bot) joue avec toi » au départ, « Pinceau (bot) marque un point », « Pinceau (bot) gagne la partie ».
+  autrement qu'à sa couleur (forme ou marque « robot »). Les coins Navinum le font seuls dans leurs notifications :
+  « Pinceau (robot) joue avec toi » au départ, « Pinceau (robot) marque un point », « Pinceau (robot) gagne la partie ».
 - **Couleurs des joueurs** : `--nv-joueur-1` à `--nv-joueur-6` du thème (`api.theme.variables()` : `joueur1` à
   `joueur6`), dans l'ordre des joueurs, bot compris ; distinctes entre elles et de la progression, de la récompense,
   de l'erreur, de l'accent et du texte, dans les variantes nuit et sable. Prévoyez une couleur de secours par joueur
@@ -1840,7 +1840,10 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
 - `gamification.medailles` : **la seule déclaration des médailles du jeu** (libellé, description, condition, unique,
   image relative au dossier du jeu). L'import les crée ; ensuite l'admin fait foi (#169).
   Sa `condition` est lue par le visiteur, sur son profil du portail (#603), avec le nom du jeu, tant que la médaille reste à
-  gagner ; ensuite, c'est sa `description`. Écrire les deux pour lui, sans détail de réglage (« seuil réglable »).
+  gagner ; ensuite, c'est sa `description`. Écrire les deux pour lui, à l'impératif et en le tutoyant (« Réponds juste à… »),
+  sans détail de réglage (« seuil réglable ») ni de fabrication (« vérifié par le serveur »). Même règle pour la `description` du
+  manifeste : c'est la présentation du jeu, avant « Jouer ». Un seuil chiffré est celui livré : le texte ne suit pas une
+  configuration changée. Dire « robot » au joueur, jamais « bot » (#618, garde-fou : `tests/Unit/TextesVisiteurTest.php`).
   `"partagee": true` (#502) : médaille commune à plusieurs jeux, rattachée à aucun.
 - **Jeu à plusieurs : le bonus et la médaille « En équipe »** (#502). Le modèle les déclare déjà, à garder dans un jeu à
   plusieurs, avec l'événement de fin du jeu (listé dans `scoreSession`) :
@@ -2614,7 +2617,7 @@ hauteur manque le plus.
   `env(safe-area-inset-*)` des écrans à encoche. Un petit bouton qui doit le rester à l'écran (pastille d'une carte)
   agrandit sa zone de toucher par un pseudo-élément (`::after { content: ""; position: absolute; inset: -6px; }`).
 - **640 × 360, le plus petit paysage** (#455) : c'est là que tout se serre. Vérifier que le HUD finit avant les
-  boutons qui le suivent, qu'un nom n'est pas coupé (« (toi) », « bot » peuvent n'être lus que par un lecteur
+  boutons qui le suivent, qu'un nom n'est pas coupé (« (toi) », « robot » peuvent n'être lus que par un lecteur
   d'écran), qu'une liste en deux colonnes ne déborde pas (`repeat(2, minmax(0, 1fr))`, pas `1fr 1fr`) et qu'une
   ligne de boutons à côté du joystick passe sur deux lignes en portrait plutôt que de se chevaucher. L'écran commun
   « Jouer à plusieurs » (`nv-entree`) y retire le détail des trois choix pour qu'ils tiennent sans défiler.

@@ -8,9 +8,9 @@
     "source": "https://commons.wikimedia.org/wiki/File:Paul_C%C3%A9zanne_-_Les_Joueurs_de_cartes.jpg",
     "licence": "Domaine public"
   },
-  "version": "1.11.0",
+  "version": "1.11.1",
   "editeur": "Navinum",
-  "description": "Deux images côte à côte : le groupe cherche les 7 différences, en course (le premier qui trouve marque) ou en coopération contre le chrono. Chaque différence trouvée dévoile une anecdote.",
+  "description": "Deux images presque pareilles : trouve ce qui a changé. Fais la course avec les autres ou cherche avec ton équipe contre le chrono. Chaque différence trouvée cache une anecdote.",
   "source_type": "html5",
   "pointEntree": "index.html",
   "credits": [
@@ -296,7 +296,7 @@
       {
         "libelle": "Œil de lynx",
         "description": "Des différences trouvées sans un seul mauvais clic.",
-        "condition": "Trouver au moins 3 différences sans aucun mauvais clic (seuil réglable).",
+        "condition": "Trouve au moins 3 différences sans te tromper une seule fois.",
         "unique": true,
         "image": "medailles/oeil-de-lynx.jpg",
         "texteAlternatif": "Médaille dorée ornée d'un œil et d'une loupe, entourée de lauriers"
@@ -304,7 +304,7 @@
       {
         "libelle": "Éclair",
         "description": "Une victoire fulgurante au jeu des 7 différences.",
-        "condition": "Gagner une partie en moins de 90 secondes (seuil réglable).",
+        "condition": "Gagne une partie en moins de 90 secondes.",
         "unique": true,
         "image": "medailles/eclair.jpg",
         "texteAlternatif": "Médaille argentée ornée d'un éclair corail traversant un sablier"
@@ -312,7 +312,7 @@
       {
         "libelle": "Esprit d'équipe",
         "description": "Toutes les différences trouvées ensemble, à temps.",
-        "condition": "Gagner une partie en mode coopératif avec au moins un autre joueur.",
+        "condition": "Trouve toutes les différences avec ton équipe, avant la fin du chrono.",
         "unique": true,
         "image": "medailles/esprit-d-equipe.jpg",
         "texteAlternatif": "Médaille en bronze où deux mains entourent une loupe turquoise"

@@ -441,7 +441,7 @@ Décision du porteur (05/12/2026) : aucun jeu ne se joue seul. `App\Partie\Bots`
   publié avec le libellé du bot et `bot: <id>`, débit compté à part de celui du joueur.
 - Librairie (0.50.0) : `partie.bots()`, `marquerPoint({ bot })`, `signaler(type, donnees, { bot })`, bot dans
   `etat.joueurs` (`bot: true`). Doc du développeur : `docs/projet/kit-developpeur.md`.
-- **Bandeau** (0.51.0) : le bot porte la marque « bot » dans les notifications (« Pinceau (bot) joue avec toi » au
+- **Bandeau** (0.51.0) : le bot porte la marque « robot » dans les notifications (« Pinceau (robot) joue avec toi » au
   départ, points marqués, victoire). Le bandeau n'a pas d'autre liste des joueurs.
 - **Couleurs des joueurs** (thème, 0.51.0) : `--nv-joueur-1` à `--nv-joueur-6` dans `public/theme/navinum.css`
   (corail, lavande, bleu, rose, vert, sable ; valeurs propres à la variante sable), exposées par
@@ -906,7 +906,7 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
     (`initiales(noms)`, `src/logique/joueurs.js` : « M1 », « M2 » si deux noms commencent pareil). Chaque zone
     capturée garde une **teinte de 30 %** de la couleur de son propriétaire, visible aussi sur l'image entière en fin
     de manche.
-  - **Panneau** (1.7.1) : une carte par joueur (pastille à l'initiale, nom, « bot », % dévoilé, vies ; la sienne
+  - **Panneau** (1.7.1) : une carte par joueur (pastille à l'initiale, nom, « robot », % dévoilé, vies ; la sienne
     soulignée de sa couleur, contour or quand son tracé est touché, estompée si éliminé), son score, une
     **jauge commune empilée** par couleur (`partsDevoilees`) avec la marque de l'objectif. Annonces dans une zone
     `role="status"` (« Pioche a touché ton tracé. Referme-le avant que la mèche te rattrape. »).
@@ -1007,7 +1007,7 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   - **progression sous le plateau**, à sa largeur : jauge commune empilée (une part par joueur) avec la marque de
     l'objectif, puis « Dévoilé 42 % / 70 % » et « Manche 3/8 · 1:24 » en chiffres à largeur fixe ;
   - **joueurs** : une puce de 36 px par joueur (pastille, nom, %, vies ; deux colonnes à partir de 4 joueurs, la
-    pastille seule en paysage ; sur téléphone en paysage, « (toi) » et « bot » ne sont lus que par un lecteur
+    pastille seule en paysage ; sur téléphone en paysage, « (toi) » et « robot » ne sont lus que par un lecteur
     d'écran, pour que le nom tienne, #455) ;
   - **places réservées** : une ligne pour les effets en cours, deux lignes pour l'annonce (trois en paysage), coupées
     au-delà ; rien ne bouge quand un message arrive ;

@@ -267,7 +267,7 @@ solubles), `tests/jeu.test.js` (textes `ordre`, `plancher` ; plus aucun « Texte
   - Une zone ajoutée par le musée sans dessin garde sa lettre seule (`dessinZone()` rend `null`).
 - **Dockers** : petit personnage (`dessinDocker()`), casquette et maillot à la couleur du joueur (`--nv-joueur-N`,
   par `currentColor`), initiale sur le maillot, anneau aux pieds du docker du joueur ; le **bot** porte une marinière
-  (maillot rayé) et l'étiquette « bot » au-dessus de la tête. Il tient dans sa colonne (82,5 % de la
+  (maillot rayé) et l'étiquette « robot » au-dessus de la tête. Il tient dans sa colonne (82,5 % de la
   largeur d'une case) et ne dépasse que de 10 % vers le haut ; deux dockers sur une case se partagent la colonne, plus
   petits (#366). **Animé** (`Plateau.animer()`) : à chaque mise à jour, un docker qui a bougé marche, grimpe
   (case d'échelle) ou pousse (une caisse a avancé devant lui), tourné du côté où il va ; classe posée 320 ms.

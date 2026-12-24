@@ -8,9 +8,9 @@
     "source": "https://commons.wikimedia.org/wiki/File:Austria_-_Admont_Abbey_Library_-_1277.jpg",
     "licence": "CC BY-SA 3.0"
   },
-  "version": "0.17.0",
+  "version": "0.17.1",
   "editeur": "Navinum",
-  "description": "Escape game coopératif en vue isométrique (prototype, mission « La bibliothèque interdite ») : en équipe de 2 à 8 (l'hôte crée l'équipe et partage un code ou un lien) ou seul pour s'entraîner, explore les trois salles des archives (vestibule, salle des chroniques, observatoire), reliées par des portes qui s'ouvrent au fil des énigmes, rassemble les indices répartis dans l'équipe et résous les énigmes cachées dans les objets (code, choix, chronologie, association, image), vérifiées par le serveur, avant la fin du chronomètre commun.",
+  "description": "2049. Les Archives ont fermé il y a dix ans. En équipe de 2 à 8, ou en solo pour t'entraîner, explore trois salles, partage tes indices et résous les énigmes avant la fin du chronomètre.",
   "source_type": "html5",
   "pointEntree": "index.html",
   "credits": [
@@ -785,25 +785,25 @@
       {
         "libelle": "Gardiens des archives",
         "description": "Une mission des Archives oubliées réussie en équipe.",
-        "condition": "Résoudre toutes les énigmes de la mission avant la fin du chronomètre, à deux joueurs ou plus.",
+        "condition": "À deux ou plus, résous toutes les énigmes avant la fin du chronomètre.",
         "unique": true
       },
       {
         "libelle": "Sans un indice",
         "description": "Une mission réussie sans qu'aucun membre de l'équipe ne demande d'indice.",
-        "condition": "Réussir la mission en équipe sans aucun indice demandé (les indices répartis ne comptent pas).",
+        "condition": "Réussis la mission en équipe sans demander d'aide. Les indices reçus au départ ne comptent pas.",
         "unique": true
       },
       {
         "libelle": "Contre la montre",
         "description": "Une mission réussie en un temps record.",
-        "condition": "Réussir la mission en équipe en moins de 15 minutes (seuil réglable).",
+        "condition": "Réussis la mission en équipe en moins de 15 minutes.",
         "unique": true
       },
       {
         "libelle": "Main dans la main",
         "description": "Tes indices partagés et tes validations à plusieurs ont fait avancer l'équipe.",
-        "condition": "Atteindre un indice de coopération de 2 dans une mission (seuil réglable) : indice réparti partagé qui a servi, énigme validée à plusieurs.",
+        "condition": "Aide ton équipe au moins deux fois dans une mission : partage un indice qui sert, ou valide une énigme avec un coéquipier.",
         "unique": true
       },
       {

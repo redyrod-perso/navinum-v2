@@ -68,7 +68,7 @@ export const NOTIFICATIONS_MAX = 5;
  *   l'appareil ne le permet pas, comme sur iPhone).
  * - **À droite** : l'avatar du joueur. Il ouvre le panneau du profil : pseudo, XP et niveau, médailles, dernières
  *   notifications (gains, autres joueurs du groupe : arrivée, départ, point marqué, élément trouvé, fin de partie ; un
- *   bot y porte la marque « bot »), lien vers le profil, « Ce n'est pas moi » et « Crédits ». Une **pastille dorée**
+ *   bot y porte la marque « robot »), lien vers le profil, « Ce n'est pas moi » et « Crédits ». Une **pastille dorée**
  *   signale du nouveau depuis la dernière ouverture.
  * - **Profil** (#542) : le lien « Mon profil » ouvre une **popin** au-dessus du jeu (bouton Fermer, Échap), qui affiche
  *   la page `/profil/jeu` de Navinum ; le jeu reste chargé dessous. Cette page demande le joueur au jeu par
@@ -502,7 +502,7 @@ export class Bandeau {
     }
 
     /**
-     * Partie suivie : score du joueur, et notifications de ce que font les autres (un bot, #332 : « Nom (bot) »).
+     * Partie suivie : score du joueur, et notifications de ce que font les autres (un bot, #332 : « Nom (robot) »).
      * @private
      */
     recevoirPartie(etat, avant) {
@@ -516,8 +516,8 @@ export class Bandeau {
         const autres = (liste) => new Map(liste.filter(j => !j.moi).map(j => [j.nom, j]));
         const maintenant = autres(etat.joueurs);
         const precedents = autres(avant.joueurs);
-        // Un bot (#332) porte toujours la marque « bot » : on ne le prend pas pour un visiteur
-        const nom = (j, libelle) => (j && j.bot ? `${libelle} (bot)` : libelle);
+        // Un bot (#332) porte toujours la marque « robot » : on ne le prend pas pour un visiteur
+        const nom = (j, libelle) => (j && j.bot ? `${libelle} (robot)` : libelle);
         maintenant.forEach((j, libelle) => {
             if (j.bot && !(precedents.get(libelle) || {}).bot) this.notifier({ texte: `${nom(j, libelle)} joue avec toi`, icone: '🤖' });
         });

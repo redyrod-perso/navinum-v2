@@ -30,7 +30,7 @@ class BotsTest extends TestCase
     {
         $session = ['players' => [['name' => 'fusain', 'visiteur' => 'v1']], 'bots' => [['id' => 'ancien']]];
         $avecBot = Bots::demarrer($session, Bots::declaration(self::SCHEMA), []);
-        $this->assertSame('Fusain (bot)', $avecBot['bots'][0]['name'], 'tous les libellés pris : jamais celui d\'un joueur');
+        $this->assertSame('Fusain (robot)', $avecBot['bots'][0]['name'], 'tous les libellés pris : jamais celui d\'un joueur');
         $this->assertSame('v1', $avecBot['bots'][0]['pilote']);
         $this->assertCount(1, $avecBot['bots'], 'un nouveau départ remplace le bot de la partie précédente');
 
@@ -43,6 +43,6 @@ class BotsTest extends TestCase
         $this->assertNull(Bots::index($avecBot, 'bot-2'));
         $this->assertTrue(Bots::pilote($avecBot, 0, 'v1'));
         $this->assertFalse(Bots::pilote($avecBot, 0, 'v2'));
-        $this->assertSame([['id' => 'bot-1', 'name' => 'Fusain (bot)', 'bot' => true, 'niveau' => 'facile', 'score' => 0, 'pilotePar' => 'fusain']], Bots::publics($avecBot));
+        $this->assertSame([['id' => 'bot-1', 'name' => 'Fusain (robot)', 'bot' => true, 'niveau' => 'facile', 'score' => 0, 'pilotePar' => 'fusain']], Bots::publics($avecBot));
     }
 }

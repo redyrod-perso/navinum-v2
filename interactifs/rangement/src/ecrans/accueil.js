@@ -22,7 +22,7 @@ function presentation() {
 export function ecranAccueilHorsLigne() {
     etat.ecran = 'accueil';
     afficher(el('section', { class: 'nv-panneau nv-pile en-accueil' }, ...presentation(),
-        el('p', { class: 'nv-doux' }, `${nomBot()} (bot) joue avec toi.`),
+        el('p', { class: 'nv-doux' }, `${nomBot()} (robot) joue avec toi.`),
         el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal nv-bouton--large', onclick: partirHorsLigne }, 'Partir')));
 }
 
@@ -55,7 +55,7 @@ async function jouerSeul() {
 export function ecranAccueil(message = null) {
     etat.ecran = 'accueil';
     const presentationEnLigne = el('section', { class: 'nv-panneau nv-pile en-accueil' }, ...presentation(),
-        el('p', { class: 'nv-doux' }, 'De 1 à 4 joueurs ; seul, un bot joue avec toi (le serveur lui choisit un nom).'));
+        el('p', { class: 'nv-doux' }, 'De 1 à 4 joueurs ; seul, un robot joue avec toi (le serveur lui choisit un nom).'));
     const zone = el('div', { class: 'en-entree' });
     afficher(message ? el('p', { class: 'nv-alerte en-accueil__message', role: 'status' }, message) : null, zone, presentationEnLigne);
     app.classList.add('en-page--entree'); // les écrans communs occupent la page, sans les marges du jeu

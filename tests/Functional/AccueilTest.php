@@ -263,7 +263,7 @@ class AccueilTest extends WebTestCase
 
         // De quoi présenter chaque jeu, sans nouvel appel
         $presentation = json_decode($crawler->filter('#portail-etapes')->text(), true)[$lien->attr('data-etape-id')];
-        $this->assertStringStartsWith('Quiz à choix multiples', (string) $presentation['description']);
+        $this->assertStringStartsWith('Choisis un thème', (string) $presentation['description']);
         $this->assertIsList($presentation['images']);
 
         // L'adresse du jeu, celle des QR codes : la même page, sa présentation ouverte
