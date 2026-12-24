@@ -167,6 +167,29 @@ export function dessinerRepere(ctx, vue, plan, ligne, { couleur, eclat, avancee,
     return { x, z, opacite };
 }
 
+/** Vrai si un point du sol est à l'écran, à une petite marge près. */
+const aLEcran = ({ y }, vue) => y > -30 && y < vue.hauteur + 30;
+
+/** Point d'une ligne où son nom est écrit par la page : il bat doucement. */
+export function dessinerNom(ctx, vue, { x, z }, couleur, temps) {
+    if (!aLEcran(projeter(vue, x, 0, z), vue)) return;
+    cercle(ctx, vue, x, z, 0.17 * (1 + 0.12 * Math.sin(temps * 2.4)));
+    ctx.fillStyle = teinte(couleur);
+    ctx.fill();
+}
+
+/** Arrivée d'une ligne : un petit anneau, plein et lumineux quand tout y est exploré. */
+export function dessinerArrivee(ctx, vue, { x, z }, couleur, { fond, recompense }, allumee) {
+    if (!aLEcran(projeter(vue, x, 0, z), vue)) return;
+    if (allumee) halo(ctx, vue, x, z, 0.8, recompense, 0.6);
+    cercle(ctx, vue, x, z, 0.2);
+    ctx.fillStyle = teinte(allumee ? recompense : fond);
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = teinte(allumee ? recompense : couleur, 0.9);
+    ctx.stroke();
+}
+
 /** Emplacement d'une scène pas encore ouverte : un cercle en pointillés. */
 export function dessinerEmplacement(ctx, vue, scene, couleur) {
     ctx.save();

@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { projeter } from '../../assets/portail/chemin/camera.js';
+import { tracerCarrefour } from '../../assets/portail/chemin/carrefour.js';
 import { Chemin } from '../../assets/portail/chemin/chemin.js';
 import { ATTENTE_MAX } from '../../assets/portail/chemin/images.js';
 
@@ -374,4 +375,45 @@ test('téléphone tourné : le navigateur déplace d\'abord le défilement, le v
     p.observateur.prevenir();
     p.jouer(200);
     assert.ok(Math.abs(chemin.avancee - 1) < 0.01, String(chemin.avancee));
+});
+
+test('carrefour : on va devant un jeu, une ligne s\'allume quand tous ses jeux sont explorés, le départ n\'ouvre rien', () => {
+    const p = page({ largeur: 1440, hauteur: 900, reduit: true });
+    const parcours = [{ jeux: 2, nomme: true }, { jeux: 1, nomme: true }, { jeux: 0, nomme: true }];
+    const scenes = [{ inerte: true }, { progression: ['termine'] }, { progression: ['en_cours'] }, { progression: ['termine'] }];
+    const touchees = [];
+    const chemin = new Chemin(p.toile, { scenes, tracer: (n, cadre, options) => tracerCarrefour(parcours, cadre, options), auToucher: (rang) => touchees.push(rang) });
+    p.jouer(3);
+    const toucher = (rang) => {
+        const { x, z } = chemin.plan.scenes[rang];
+        const centre = projeter(chemin.vue, x, 0, z);
+        p.souris('click', centre.x, centre.y, p.toile);
+    };
+    toucher(0);
+    chemin.allerAScene(3);
+    p.defiler(p.fenetre.dernier.top);
+    p.jouer(3);
+    assert.ok(Math.abs(chemin.avancee - chemin.plan.scenes[3].v) < 1e-9);
+    toucher(3);
+    assert.deepEqual(touchees, [3]);
+
+    const exploree = () => chemin.plan.lignes.map((ligne) => chemin.exploree(ligne));
+    assert.deepEqual(exploree(), [false, true, false], 'un parcours sans jeu n\'est pas exploré');
+    scenes[2].progression = ['termine'];
+    assert.deepEqual(exploree(), [true, true, false]);
+});
+
+test('carrefour : le jeton du joueur avance sur sa ligne', () => {
+    const places = [0, 1].map((ligne) => {
+        const p = page({ largeur: 1440, hauteur: 900, reduit: true });
+        const parcours = [{ jeux: 1, nomme: true }, { jeux: 1, nomme: true }];
+        const chemin = new Chemin(p.toile, { scenes: [{}, {}, {}], tracer: (n, cadre, options) => tracerCarrefour(parcours, cadre, options) });
+        chemin.joueur = { jeton: 'joueur' };
+        chemin.ligneDuJoueur = ligne;
+        chemin.allerA(chemin.plan.lignes[ligne].nom.v);
+        p.jouer(3);
+        const dessins = p.appels.drawImage.filter(([image]) => image === chemin.joueur);
+        return dessins.at(-1)[1];
+    });
+    assert.ok(places[0] < 720 - 100 && places[1] > 720 - 20, `à gauche puis à droite : ${places}`);
 });

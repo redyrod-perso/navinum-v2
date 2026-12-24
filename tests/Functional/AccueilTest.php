@@ -3,6 +3,7 @@
 namespace App\Tests\Functional;
 
 use App\Entity\Exposition;
+use App\Entity\Interactif;
 use App\Entity\Parcours;
 use App\Service\AvatarReglages;
 use App\Tests\Traits\DatabaseTestTrait;
@@ -11,7 +12,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
-/** Pages du portail visiteur (#88), rendues par Twig : accueil (#600), page d'une exposition et ses parcours en arbre (#317). */
+/** Pages du portail visiteur (#88), rendues par Twig : accueil (#600), page d'une exposition (#601) et ses parcours en arbre (#317). */
 class AccueilTest extends WebTestCase
 {
     use DatabaseTestTrait;
@@ -178,7 +179,7 @@ class AccueilTest extends WebTestCase
         return $scene;
     }
 
-    /** Page d'une exposition en arbre (#317) : elle au centre, ses parcours autour, leurs interactifs autour de chacun. */
+    /** Page d'une exposition (#601) : ses parcours et leurs jeux, avec de vrais liens, complète sans JavaScript. */
     public function testExpositionEtSesParcours(): void
     {
         $this->autreExposition();
@@ -186,7 +187,6 @@ class AccueilTest extends WebTestCase
 
         $crawler = $this->client->request('GET', (string) $scene->filter('a')->attr('href'));
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('h1', 'Exposition de test');
         // En-tête compact (#317) : retour, titre, synopsis ; pas de bandeau
         $this->assertSame('/', $crawler->filter('.portail-expo-entete a.portail-expo-entete-retour')->attr('href'));
         $this->assertSame('Retour aux expositions', $crawler->filter('.portail-expo-entete-retour')->attr('aria-label'));
@@ -198,46 +198,138 @@ class AccueilTest extends WebTestCase
         $this->assertSelectorTextContains('body > .portail-entete .portail-contexte-titre', 'Exposition de test');
         $this->assertCount(1, $crawler->filter('.portail-entete'), 'une seule barre d\'en-tête collée en haut');
 
-        // Exposition au centre, qui replie ou déplie ses parcours
-        $centre = $crawler->filter('.portail-constellation button.portail-ile--exposition');
-        $this->assertCount(1, $centre);
-        $this->assertSame('true', $centre->attr('aria-expanded'));
-        $this->assertSame('portail--constellation#basculerExposition', $centre->attr('data-action'));
+        // Départ du carrefour : la scène de l'exposition, sans lien (on y est déjà)
+        $depart = $crawler->filter('.portail-carrefour[data-portail--exposition-target="scene"]');
+        $this->assertCount(1, $depart);
+        $this->assertSame(['origine', 'sol', 'forme', 'couleur', 'objets'], array_keys(json_decode((string) $depart->attr('data-scene'), true)));
+        $this->assertCount(0, $depart->filter('a:not(.portail-expo-entete-retour)'));
+        $this->assertNotNull($depart->filter('button')->attr('hidden'), '« Reprendre » : seulement pour une partie en cours');
 
-        // Parcours autour d'elle, qui replient ou déplient leurs interactifs
-        $parcours = $crawler->filter('.portail-constellation button.portail-ile--parcours');
-        $this->assertCount(1, $parcours);
-        $this->assertStringContainsString('Parcours découverte (test)', $parcours->text());
-        $this->assertSame('true', $parcours->attr('aria-expanded'));
-        $this->assertSame('portail--constellation#basculerParcours', $parcours->attr('data-action'));
+        // Une ligne par parcours ; son nom mène à son premier jeu, son avancement se met à jour dans le navigateur
+        $ligne = $crawler->filter('nav[aria-label="Jeux de l\'exposition"] li.portail-ligne');
+        $this->assertCount(1, $ligne);
+        $jeu = $ligne->filter('li.portail-scene');
+        $this->assertCount(1, $jeu);
+        $nom = $ligne->filter('h2.portail-voie a');
+        $this->assertSame('#'.$jeu->attr('id'), $nom->attr('href'));
+        $this->assertSame('Parcours découverte (test)', $nom->filter('.portail-voie-nom')->text());
+        $this->assertSame('1 jeu', $nom->filter('.portail-voie-compte')->text());
+        $etapes = json_decode((string) $scene->attr('data-etapes'), true);
+        $this->assertSame($etapes, json_decode((string) $nom->filter('.portail-voie-compte')->attr('data-etapes'), true));
+        $this->assertSame($etapes, [$jeu->attr('data-etape')]);
 
-        // Interactifs autour de leur parcours : leur bulle s'ouvre au clic
-        $etape = $crawler->filter('.portail-constellation button.portail-etape');
-        $this->assertCount(1, $etape);
-        $this->assertSame('Quiz : Thème de test', $etape->attr('aria-label'));
-        $this->assertSame($parcours->attr('data-parcours'), $etape->attr('data-branche'));
-        $this->assertSame(json_decode((string) $scene->attr('data-etapes'), true), [$etape->attr('data-etape-id')]);
-        $this->assertStringNotContainsString('étape', $parcours->text(), 'ni nombre d\'étapes ni flèche : les interactifs se voient');
-        $this->assertSame('portail--etapes#choisir', $etape->attr('data-action'));
-        $this->assertSelectorExists('.portail-constellation [data-portail--etapes-target="bulle"][hidden]');
-        $this->assertSelectorExists('.portail-constellation dialog[data-portail--etapes-target="popin"]');
+        // Un jeu : son lien le lance (sans JavaScript, ou dans un autre onglet) ; au clic, sa présentation s'ouvre
+        $lien = $jeu->filter('a');
+        $this->assertStringStartsWith('/expositions/exposition-de-test/', (string) $lien->attr('href'));
+        $this->assertSame('Quiz : Thème de test', $lien->filter('.portail-scene-nom')->text());
+        $this->assertSame('Jouer', $lien->filter('.portail-scene-entrer')->text());
+        $this->assertStringStartsWith('portail--etapes#choisir', (string) $lien->attr('data-action'));
+        $this->assertSelectorExists('.portail-accueil--expo [data-portail--etapes-target="bulle"][hidden]');
+        $this->assertSelectorExists('.portail-accueil--expo dialog[data-portail--etapes-target="popin"]');
+
+        // « Liste » : le même jeu, avec le nom de son parcours
+        $liste = $crawler->filter('dialog.portail-popin--liste li a');
+        $this->assertCount(1, $liste);
+        $this->assertSame($lien->attr('href'), $liste->attr('href'));
+        $this->assertSame($jeu->attr('id'), $liste->attr('data-jeu'));
+        $this->assertSame('Quiz : Thème de test Parcours découverte (test)', $liste->text());
 
         // Présentation de l'étape pour la bulle et la popin « Voir plus », sans nouvel appel
-        $index = json_decode($crawler->filter('#portail-etapes')->text(), true);
-        $presentation = $index[$etape->attr('data-etape-id')];
+        $presentation = json_decode($crawler->filter('#portail-etapes')->text(), true)[$lien->attr('data-etape-id')];
         $this->assertStringStartsWith('Quiz à choix multiples', (string) $presentation['description']);
         $this->assertIsList($presentation['images']);
 
-        $this->assertMatchesRegularExpression('#^/expositions/exposition-de-test/parcours$#', (string) $crawler->selectLink('Voir les parcours en liste')->attr('href'));
+        // L'adresse du jeu, celle des QR codes, répond
+        $this->client->request('GET', (string) $lien->attr('href'));
+        $this->assertResponseIsSuccessful();
+    }
+
+    /** Un parcours d'un seul jeu, qui porte le nom de ce jeu (#601) : ce nom n'est pas montré deux fois. */
+    public function testParcoursDuMemeNomQueSonJeu(): void
+    {
+        $this->reglerParcours(static fn (Parcours $p) => $p->setLibelle(' quiz : thème de TEST '), function (): void {
+            $crawler = $this->client->request('GET', '/expositions/exposition-de-test');
+            $this->assertCount(1, $crawler->filter('.portail-ligne .portail-scene'));
+            $this->assertCount(0, $crawler->filter('.portail-voie'), 'pas de panneau');
+            $this->assertSame('Quiz : Thème de test', $crawler->filter('.portail-popin--liste li')->text());
+        });
+    }
+
+    /** Jeu qu'on ne peut pas encore lancer (#601) : dit dans la page, sans « Jouer ». */
+    public function testJeuPasEncoreDisponible(): void
+    {
+        $sansAdresse = static fn (Parcours $p) => $p->getParcoursInteractifs()->first()->getInteractif()
+            ->setEmplacement(Interactif::EMPLACEMENT_EXTERNE)->setUrlFichierInteractif(null);
+        $this->reglerParcours($sansAdresse, function (): void {
+            $lien = $this->client->request('GET', '/expositions/exposition-de-test')->filter('.portail-ligne .portail-scene a');
+            $this->assertSame('Bientôt disponible', $lien->filter('[data-portail--exposition-target="etat"]')->text());
+            $this->assertSame('', $lien->filter('.portail-scene-entrer')->text());
+        });
+    }
+
+    /** Parcours sans jeu (#601) : son nom reste, sans lien ; exposition sans parcours : un message. */
+    public function testParcoursSansJeu(): void
+    {
+        $this->autreExposition();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $crawler = $this->client->request('GET', '/expositions/'.$this->slugDe(self::AUTRE));
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('main', 'Les parcours de cette exposition arrivent bientôt.');
+        $this->assertCount(0, $crawler->filter('canvas'));
+
+        $expo = $em->getRepository(Exposition::class)->findOneBy(['libelle' => self::AUTRE]);
+        $vide = (new Parcours())->setLibelle('Parcours vide <i>de test</i>');
+        $vide->addExposition($expo);
+        $em->persist($vide);
+        $em->flush();
+        try {
+            $crawler = $this->client->request('GET', '/expositions/'.$this->slugDe(self::AUTRE));
+            $nom = $crawler->filter('.portail-voie');
+            $this->assertStringContainsString('Parcours vide <i>de test</i>', $nom->text(), 'texte échappé');
+            $this->assertStringContainsString('Jeux à venir', $nom->text());
+            $this->assertCount(0, $nom->filter('a, i'));
+        } finally {
+            $em->clear();
+            $em->remove($em->getRepository(Parcours::class)->findOneBy(['libelle' => 'Parcours vide <i>de test</i>']));
+            $em->flush();
+        }
+    }
+
+    /** Change le parcours de test (ou son jeu) pendant `$essai`, puis remet les valeurs d'avant. */
+    private function reglerParcours(callable $changer, callable $essai): void
+    {
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $parcours = $em->getRepository(Parcours::class)->findOneBy(['libelle' => 'Parcours découverte (test)']);
+        $connexion = $em->getConnection();
+        $interactif = $parcours->getParcoursInteractifs()->first()->getInteractif();
+        $avant = [
+            'parcours' => $connexion->fetchAssociative('SELECT id, libelle FROM parcours WHERE id = ?', [$parcours->getId()->toRfc4122()]),
+            'interactif' => $connexion->fetchAssociative('SELECT id, emplacement, url_fichier_interactif FROM interactif WHERE id = ?', [$interactif->getId()->toRfc4122()]),
+        ];
+        $changer($parcours);
+        $em->flush();
+        try {
+            $essai();
+        } finally {
+            foreach ($avant as $table => $ligne) {
+                $connexion->update($table, $ligne, ['id' => $ligne['id']]);
+            }
+        }
+    }
+
+    private function slugDe(string $exposition): string
+    {
+        $scene = $this->scene($this->client->request('GET', '/'), $exposition);
+
+        return basename((string) $scene->filter('a')->attr('href'));
     }
 
     /** Les parcours d'une exposition en arbre, dépliés sur leurs étapes (#317). */
     public function testParcoursEnArbre(): void
     {
         $expo = '/expositions/exposition-de-test';
-        $lien = $this->client->request('GET', $expo)->selectLink('Voir les parcours en liste')->attr('href');
 
-        $this->assertSame($expo, $this->client->request('GET', (string) $lien)->filter('.portail-expo-entete a.portail-expo-entete-retour')->attr('href'));
+        $this->assertSame($expo, $this->client->request('GET', $expo.'/parcours')->filter('.portail-expo-entete a.portail-expo-entete-retour')->attr('href'));
         $this->assertSelectorNotExists('.portail-bandeau');
         $this->assertSelectorExists('dialog[data-portail--etapes-target="popin"]');
         $crawler = $this->client->getCrawler();
@@ -378,39 +470,6 @@ class AccueilTest extends WebTestCase
         $this->assertSame($origine, $crawler->filter('body')->attr('data-origine-jeu'), 'joueur accepté de cette seule origine (postMessage)');
     }
 
-    /** Image d'un parcours : la sienne, sinon celle de son premier interactif, sinon celle de l'exposition. */
-    public function testImageDuParcours(): void
-    {
-        $em = static::getContainer()->get(EntityManagerInterface::class);
-        // Entités relues avant chaque changement : l'entity manager est remis à zéro entre deux requêtes
-        $parcours = static fn (): Parcours => $em->getRepository(Parcours::class)->findOneBy(['libelle' => 'Parcours découverte (test)']);
-        $regler = static function (?string $image, ?string $logo) use ($em, $parcours): void {
-            $p = $parcours();
-            $p->setImage($image);
-            $p->getParcoursInteractifs()->first()->getInteractif()->setLogo($logo);
-            $em->flush();
-        };
-        $image = function (): string {
-            $crawler = $this->client->request('GET', '/expositions/exposition-de-test');
-            $this->assertResponseIsSuccessful();
-
-            return (string) $crawler->filter('.portail-constellation button.portail-ile--parcours img')->attr('src');
-        };
-        $logoInteractif = $parcours()->getParcoursInteractifs()->first()->getInteractif()->getLogo();
-        $logoExposition = (string) $parcours()->getExpositions()->first()->getLogo();
-
-        try {
-            $regler('/medias/parcours-test.jpg', '/medias/interactif-test.jpg');
-            $this->assertStringEndsWith('/medias/parcours-test.jpg', $image());
-            $regler(null, '/medias/interactif-test.jpg');
-            $this->assertStringEndsWith('/medias/interactif-test.jpg', $image());
-            $regler(null, null);
-            $this->assertStringEndsWith($logoExposition, $image());
-        } finally {
-            $regler(null, $logoInteractif);
-        }
-    }
-
     /** « En ce moment » (#400) : nombres sur chaque page, page des visiteurs qui se montrent, case du profil. */
     public function testEnCeMoment(): void
     {
@@ -426,7 +485,7 @@ class AccueilTest extends WebTestCase
         $crawler = $this->client->request('GET', (string) $scene->filter('a')->attr('href'));
         $this->assertSame($expo, $crawler->filter('body')->attr('data-portail--presence-exposition-value'), 'la page compte dans son exposition');
         $this->assertSelectorExists('[data-lieu="exposition:'.$expo.'"]');
-        $jeu = $crawler->filter('.portail-etape [data-portail--presence-target="nombre"]');
+        $jeu = $crawler->filter('.portail-ligne .portail-scene [data-portail--presence-target="nombre"]');
         $this->assertCount(1, $jeu);
         $index = json_decode($crawler->filter('#portail-etapes')->text(), true);
         $this->assertSame('interactif:'.current($index)['interactifId'], $jeu->attr('data-lieu'), 'badge et bulle du jeu');

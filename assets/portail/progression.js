@@ -19,3 +19,13 @@ export function progressionExposition(etapes, progression) {
     const enCours = progression.reprendre?.etape;
     return { etats, texte, reprendre: etapes.includes(enCours) ? enCours : null };
 }
+
+/** Un jeu, d'après son état (`termine`, `en_cours`, `dispo`, ou `verrou` : pas encore jouable). */
+const JEUX = {
+    termine: { texte: 'Exploré', action: 'Rejouer' },
+    en_cours: { texte: 'En cours', action: 'Reprendre' },
+    verrou: { texte: 'Bientôt disponible', action: '' },
+};
+
+/** Texte d'un jeu et de son bouton, sur la page d'une exposition ; vide quand il n'y a rien à dire. */
+export const texteJeu = (etat) => JEUX[etat] ?? { texte: '', action: 'Jouer' };
