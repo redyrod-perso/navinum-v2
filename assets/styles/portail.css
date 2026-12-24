@@ -157,6 +157,9 @@ body.portail {
 .portail-greffe-jeu { color: var(--nv-texte-doux); font-size: 0.95rem; }
 .portail-greffe-action { color: var(--nv-lien); font-weight: 600; }
 .portail-greffe-action::after { content: "\00a0→"; content: "\00a0→" / ""; }
+.portail-greffe-rebours { color: var(--nv-recompense); font-weight: 600; font-variant-numeric: tabular-nums; }
+/* Rendez-vous annoncé (#501) : à la même place, mais rien à toucher */
+.portail-greffe--annonce { cursor: auto; }
 .portail-greffe:hover .portail-greffe-action { text-decoration: underline; text-underline-offset: 3px; }
 .portail-greffe:focus-visible { outline: none; border-radius: var(--nv-rayon-petit); box-shadow: var(--nv-focus); }
 .portail-greffe[aria-busy="true"] { opacity: 0.6; cursor: progress; }
@@ -276,6 +279,7 @@ a.portail-voie-lien:hover .portail-voie-nom { text-decoration: underline; text-u
 .portail-accueil--expo.portail-accueil--anime .portail-scene-nom { font-size: clamp(0.8rem, 11.5cqi, 1.14rem); line-height: 1.15; hyphens: auto; }
 .portail-accueil--expo.portail-accueil--anime .portail-scene-lien { max-width: 100%; padding-inline: 0; overflow-wrap: break-word; }
 .portail-accueil--expo.portail-accueil--anime .portail-scene-lien :is(.portail-scene-compte, .portail-scene-entrer) { font-size: 1rem; }
+.portail-accueil--expo.portail-accueil--anime .portail-greffe { margin-inline: 0; }
 /* Texte posé sous sa scène : la ligne passe derrière, un fond doux le garde lisible */
 .portail-accueil--anime .portail-ligne .portail-scene--centre .portail-scene-lien {
     border-radius: var(--nv-rayon); background: color-mix(in srgb, var(--nv-fond) 78%, transparent);
@@ -765,6 +769,8 @@ li:nth-child(5n+2) > .portail-pastille { background: var(--nv-joueur-2); }
 li:nth-child(5n+3) > .portail-pastille { background: var(--nv-joueur-3); }
 li:nth-child(5n+4) > .portail-pastille { background: var(--nv-joueur-4); }
 li:nth-child(5n+5) > .portail-pastille { background: var(--nv-joueur-5); }
+.portail-pastille.portail-pastille--horloge { border: 2px solid var(--nv-recompense); background: none; color: var(--nv-recompense); }
+.portail-pastille--horloge svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .portail-pastille--petite { width: 28px; height: 28px; font-size: 0.8rem; border: 2px solid var(--nv-surface); }
 
 /* Présentation d'un jeu : ses parties ouvertes (#500), ou leur nombre */

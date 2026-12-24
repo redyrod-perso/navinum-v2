@@ -11,7 +11,10 @@ import { compte } from '../presence/Presence.js';
  * @property {string|null} etape - Étape où se joue la partie, à lancer pour y entrer (0.88.0) ; null hors d'une étape
  * @property {string|null} exposition - Exposition d'où la partie a été lancée (0.88.0)
  * @property {{pseudo: string, avatar: (string|null), avatarReglages: (Object|null)}} hote - Créateur de la partie ;
- *           `avatarReglages` (0.88.0) : son avatar dessiné, pour `NavinumAPI.avatar.dessinerAvatar()`
+ *           `avatarReglages` (0.88.0) : son avatar dessiné, pour `NavinumAPI.avatar.dessinerAvatar()`. Rendez-vous où
+ *           personne n'est encore arrivé (`joueurs` : 0) : « un visiteur », à ne pas afficher
+ * @property {{titre: string, heure: string}|null} rendezVous - Partie ouverte par le musée à une heure annoncée (0.90.0) : son
+ *           titre et l'heure (date ISO 8601) ; le premier joueur arrivé en est l'hôte. null pour une partie ordinaire
  * @property {number} joueurs - Joueurs déjà là
  * @property {number} max - Joueurs au plus
  * @property {number} places - Places libres
@@ -43,6 +46,7 @@ function normaliser(brute) {
     const max = Number.isInteger(brute.max) ? brute.max : 0;
     const texte = (v) => (typeof v === 'string' && v ? v : null);
     const hote = brute.hote || {};
+    const { titre: rendezVous, heure } = brute.rendezVous || {};
     return {
         id: brute.id, interactif: texte(brute.interactif), jeu: texte(brute.jeu), titre: texte(brute.titre),
         etape: texte(brute.etape), exposition: texte(brute.exposition),
@@ -50,6 +54,7 @@ function normaliser(brute) {
             pseudo: texte(hote.pseudo) || 'un visiteur', avatar: texte(hote.avatar),
             avatarReglages: hote.avatarReglages && typeof hote.avatarReglages === 'object' ? hote.avatarReglages : null,
         },
+        rendezVous: texte(rendezVous) && texte(heure) ? { titre: rendezVous, heure } : null,
         joueurs, max, places: Math.max(0, max - joueurs), depuis: texte(brute.depuis), lien: texte(brute.lien),
     };
 }

@@ -5,6 +5,7 @@ namespace App\Partie;
 use App\Entity\Exposition;
 use App\Entity\Interactif;
 use App\Entity\ParcoursInteractif;
+use App\Entity\RendezVous;
 use App\Entity\Visiteur;
 use App\Service\CompteVisiteur;
 use App\Service\ProfilVisiteur;
@@ -22,7 +23,8 @@ use Symfony\Component\Uid\Uuid;
  *   qui désigne la partie dans la liste et pour la rejoindre (`?nvouverte=<id>`). Jamais le code ni l'identifiant d'un
  *   visiteur dans la liste.
  * - Listée ({@see listable()}) : en lobby, ouverte, non pleine, active depuis moins de ACTIVITE secondes, hôte présent ;
- *   à la lecture, l'hôte doit encore se montrer aux autres.
+ *   à la lecture, l'hôte doit encore se montrer aux autres. Exception : la partie d'un rendez-vous programmé (#501), sans
+ *   hôte, est listée tant qu'elle attend son premier joueur ({@see AttenteRendezVous}).
  * - Temps réel : `partie.ouverte` / `partie.fermee` sur le canal de présence du portail, sans donnée personnelle
  *   ({@see suivre()} dit quand ; le portail relit la liste).
  */
@@ -30,6 +32,9 @@ final class PartiesOuvertes
 {
     /** Partie sans activité depuis ce délai (secondes) : plus listée. */
     public const ACTIVITE = 30 * 60;
+
+    /** Partie enregistrée depuis plus longtemps (secondes) : jamais listée, même celle d'un rendez-vous qui attend. */
+    public const FENETRE = RendezVous::OUVERTURE_MAX * 60 + AttenteRendezVous::DELAI + 60;
 
     /** Parties rendues au plus par {@see liste()}, les plus récentes d'abord ; `total` dit combien il y en a. */
     public const LIMITE = 50;
@@ -62,10 +67,13 @@ final class PartiesOuvertes
 
     /**
      * La partie est-elle listée ? En lobby, ouverte, avec une place libre (invitations nominatives comprises), active
-     * depuis moins de ACTIVITE, et son hôte toujours là. Pure : la visibilité de l'hôte se vérifie à la lecture.
+     * depuis moins de ACTIVITE, et son hôte toujours là ; ou rendez-vous qui attend son premier joueur (#501). Pure : la visibilité de l'hôte se vérifie à la lecture.
      */
     public static function listable(array $session, int $maintenant, int $maxDefaut = Places::DEFAUT): bool
     {
+        if (\is_array($session['ouverte'] ?? null) && AttenteRendezVous::sansHote($session, $maintenant)) {
+            return true;
+        }
         if ('lobby' !== ($session['status'] ?? null) || !\is_array($session['ouverte'] ?? null)
             || $maintenant - (int) ($session['lastUpdate'] ?? $maintenant) > self::ACTIVITE) {
             return false;
@@ -175,29 +183,31 @@ final class PartiesOuvertes
     }
 
     /**
-     * Parties listables dont l'hôte se montre encore aux autres.
+     * Parties listables dont l'hôte se montre encore aux autres (ou rendez-vous sans hôte).
      *
      * @return list<array<string, mixed>>
      */
     private function listees(): array
     {
         $maintenant = time();
-        $parties = array_filter($this->parties->ouvertes($maintenant - self::ACTIVITE), static fn (array $s) => self::listable($s, $maintenant));
+        $parties = array_filter($this->parties->ouvertes($maintenant - max(self::ACTIVITE, self::FENETRE)), static fn (array $s) => self::listable($s, $maintenant));
         $hotes = [];
         foreach ($parties as $session) {
-            $hotes[(string) self::hote($session)['visiteur']] = true;
+            if (null !== $hote = self::hote($session)) {
+                $hotes[(string) $hote['visiteur']] = true;
+            }
         }
         $montres = $this->montres(array_keys($hotes));
 
-        return array_values(array_filter($parties, static fn (array $s) => isset($montres[(string) self::hote($s)['visiteur']])));
+        return array_values(array_filter($parties, static fn (array $s) => null === self::hote($s) || isset($montres[(string) self::hote($s)['visiteur']])));
     }
 
     /** Ce que la liste dit d'une partie : jamais son code, ni l'identifiant d'un visiteur. */
     private function decrire(array $session): array
     {
         $hote = self::hote($session);
-        $visiteur = $this->em->find(Visiteur::class, Uuid::fromString((string) $hote['visiteur']));
-        $profil = $visiteur instanceof Visiteur ? $this->profils->lire($visiteur) : ['pseudo' => (string) $hote['name'], 'avatar' => null];
+        $visiteur = null === $hote ? null : $this->em->find(Visiteur::class, Uuid::fromString((string) $hote['visiteur']));
+        $profil = $visiteur instanceof Visiteur ? $this->profils->lire($visiteur) : ['pseudo' => (string) ($hote['name'] ?? ''), 'avatar' => null];
         $interactif = \is_string($session['interactif'] ?? null) && Uuid::isValid($session['interactif']) ? $this->em->find(Interactif::class, Uuid::fromString($session['interactif'])) : null;
 
         return [
@@ -207,12 +217,22 @@ final class PartiesOuvertes
             'exposition' => $session['exposition'] ?? null,
             'jeu' => $interactif?->getLibelle(),
             'titre' => $this->etapes->titre($session), // #591 : le même jeu peut être placé dans plusieurs étapes
-            'hote' => ['pseudo' => $profil['pseudo'], 'avatar' => $profil['avatar'] ?? null, 'avatarReglages' => $profil['avatarReglages'] ?? null],
+            // Rendez-vous (#501) : titre et heure ; sans hôte tant que personne n'est arrivé
+            'rendezVous' => $this->rendezVous($session),
+            'hote' => null === $hote ? null : ['pseudo' => $profil['pseudo'], 'avatar' => $profil['avatar'] ?? null, 'avatarReglages' => $profil['avatarReglages'] ?? null],
             'joueurs' => \count(Retour::presents($session)),
             'max' => $session['maxPlayers'] ?? Places::DEFAUT,
             'depuis' => (new \DateTimeImmutable('@'.(int) $session['ouverte']['depuis']))->format(\DATE_ATOM),
             'lien' => $this->lien($session),
         ];
+    }
+
+    /** @return array{titre: string, heure: string}|null */
+    private function rendezVous(array $session): ?array
+    {
+        $rendezVous = AttenteRendezVous::publique($session);
+
+        return null === $rendezVous ? null : ['titre' => $rendezVous['titre'], 'heure' => (new \DateTimeImmutable('@'.$rendezVous['heure']))->format(\DATE_ATOM)];
     }
 
     /** Adresse de l'étape sur le portail avec `?nvouverte=<id>`, ou null si la partie n'a pas été lancée d'une étape. */

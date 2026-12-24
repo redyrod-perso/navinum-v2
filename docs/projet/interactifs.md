@@ -187,6 +187,24 @@ la partie à son dernier état annoncé (drapeau interne `ouverteAnnoncee`, reti
 `partie.ouverte` ou `partie.fermee` sur le canal du portail `/navinum/presence`, avec `{ interactif, exposition }`
 seulement (jamais qui) : ouverture, fermeture, démarrage, partie pleine, place libérée, groupe dispersé (partie
 supprimée). Le portail relit alors la liste (`portail.md`, « Parties ouvertes »).
+**Rendez-vous programmés (#501)** : une partie ouverte par le serveur à une heure réglée dans l'admin (`admin.md`, entité
+`RendezVous`). Tâche planifiée `app:parties:rendez-vous` (`App\Partie\RendezVousProgrammes`, toutes les 30 s) : à l'heure
+d'ouverture (10 min avant par défaut), elle crée un groupe privé **sans hôte** (`leader: null`, `players: []`) dans l'étape du
+rendez-vous (lancement propre, donc configuration, places et lien de cette étape), ouvert, avec
+`rendezVous: { id, titre, heure }` (heure en secondes ; les joueurs ne voient que `titre` et `heure`). Une seule partie par
+date (`RendezVousRepository::reserver()`, une requête : deux tâches simultanées n'en créent pas deux).
+- **Liste** : listée sans hôte, exception à la règle « hôte présent », pendant toute l'attente (`AttenteRendezVous`).
+- **Premier arrivé = hôte**, sous verrou ; les suivants entrent comme dans toute partie ouverte. Entrer reste réservé aux
+  comptes qui se montrent.
+- **Tous repartis avant le lancement et avant la fin de l'attente** (départ, ou téléphone éteint vu par `Abandons`) : la partie
+  redevient sans hôte, avec le même identifiant et le même code, sans les options ni les exclusions d'avant.
+- **Personne 15 min après l'heure** : close par `Abandons` (`partie.fermee`). Un joueur présent garde la partie, qui suit
+  alors les règles ordinaires. Une partie lancée n'est jamais remplacée.
+- **Rendez-vous modifié (heure, jours, jeu), désactivé ou supprimé** pendant l'attente : la partie sans joueur est retirée,
+  et rouverte à la nouvelle heure s'il y a lieu. Un nouveau titre ou d'autres places ne valent que pour la partie suivante.
+L'état de départ d'un lobby est dans `App\Partie\Lobbies` (API des sessions et rendez-vous), l'annonce sur le canal du
+portail dans `EnCeMoment::annoncerPartie()`, qui vide aussi le cache des nombres (clôture des abandons comprise).
+Tests : `tests/Functional/RendezVousTest.php`, `tests/Unit/Entity/RendezVousTest.php`.
 **Librairie (0.87.0, #499)** : `modules/multijoueur/PartiesOuvertes.js` (liste, droits d'accès, suivi en direct : relecture
 regroupée après `partie.ouverte` / `partie.fermee`, 4 s au moins entre deux, puis chaque minute), interrupteur et retrait
 d'un joueur dans `Entree`, panneau `Rejouer` / `VueRejouer` (thème : `nv-rejouer`, `nv-entree__ouverte`). « Me montrer aux
@@ -595,7 +613,8 @@ Lecture :
   seuls les départs notés comptent) → note interne `personneDepuis` (jamais publiée, sans compter comme une activité) ;
   passé le délai de retour, la partie est supprimée comme un groupe vide (vocaux effacés, `partie.fermee` si elle était
   listée). Un joueur revenu entre-temps (abonné, ou `join` avec reprise) efface la note (`Retour::suivreAbandon()`,
-  `Retour::revenir()`) ; une partie finie n'est pas suivie (conservation ordinaire).
+  `Retour::revenir()`) ; une partie finie n'est pas suivie (conservation ordinaire). Partie d'un rendez-vous programmé (#501) :
+  remise en attente au lieu d'être close, jusqu'à 15 min après l'heure.
 - **Librairie** : la partie (code, libellé, interactif, visiteur, délai, dernière activité, heure du départ) est gardée
   sur l'appareil (`navinum.partie`, aucun secret) ; `partie.reprendre()` au démarrage y revient par le code ; une page
   restaurée du cache de navigation (`pageshow` persistant) revient seule. L'état partagé est relu à la reconnexion.

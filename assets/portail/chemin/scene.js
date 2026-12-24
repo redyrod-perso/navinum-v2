@@ -107,7 +107,7 @@ export const rebond = (part) => 1 + 2.25 * (part - 1) ** 3 + 1.25 * (part - 1) *
 /**
  * État d'une scène avant l'arrivée du visiteur. `trace` : part de l'anneau de chargement déjà tracée ; `ouverture` : 0
  * fermée, 1 ouverte ; `age` : secondes depuis son ouverture ; `survol` : mise en valeur, 0 à 1 ; `tour` : élan de sa
- * médaille, 1 quand on vient de la toucher, puis jusqu'à 0 ; `partie` : apparition de la partie greffée sur elle, 0 à 1.
+ * médaille, 1 quand on vient de la toucher, puis jusqu'à 0 ; `partie` : apparition de la partie ou du rendez-vous greffé sur elle, 0 à 1.
  */
 export const etatFerme = () => ({ vue: false, prete: false, trace: 0, ouverture: 0, age: 0, survol: 0, tour: 0, partie: 0 });
 
@@ -116,7 +116,7 @@ export const etatFerme = () => ({ vue: false, prete: false, trace: 0, ouverture:
  * ouverte ensuite. Tout est déjà chargé : elle s'ouvre sans attendre.
  * @param {ReturnType<typeof etatFerme>} etat - modifié sur place
  * @param {{proche: boolean, charge: number, survolee: boolean, duree: number, reduit: boolean}} contexte - `charge` :
- *   part des images arrivées, 0 à 1 ; `partie` : une partie est greffée sur elle ; `duree` en secondes
+ *   part des images arrivées, 0 à 1 ; `partie` : une partie ou un rendez-vous est greffé sur elle ; `duree` en secondes
  */
 export function avancerScene(etat, { proche, charge, survolee = false, partie = false, duree, reduit }) {
     etat.survol = reduit ? Number(survolee) : borner(etat.survol + (survolee ? duree : -duree) * 6);

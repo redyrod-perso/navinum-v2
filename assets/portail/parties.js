@@ -1,4 +1,5 @@
 /* Parties qui cherchent des joueurs (#500), en mots. Calcul seulement. */
+import { annonce, quand } from './rendez_vous.js';
 
 /**
  * Parties à rejoindre depuis une scène de la page : celles de son exposition ou de son jeu, dont le portail sait lancer
@@ -30,8 +31,13 @@ export const partiesAttendent = (nombre) => (nombre > 1 ? `${nombre} parties att
 /** La même, en question, dans la présentation d'un jeu. */
 export const proposerParties = (nombre) => `${partiesAttendent(nombre)}\u00a0: ${nombre > 1 ? 'en rejoindre une' : 'la rejoindre'}\u00a0?`;
 
-/** « Tom attend un 2e joueur » */
-export function quiAttend({ hote, joueurs }) {
+/** Partie d'un rendez-vous (#501) où personne n'est encore arrivé : pas d'hôte à montrer. */
+export const sansHote = ({ rendezVous, joueurs }) => Boolean(rendezVous) && joueurs === 0;
+
+/** « Tom attend un 2e joueur » ; rendez-vous sans joueur : « À 15 h, tous en équipe » */
+export function quiAttend(partie, maintenant = Date.now()) {
+    if (sansHote(partie)) return annonce(partie.rendezVous, maintenant);
+    const { hote, joueurs } = partie;
     const rang = joueurs + 1;
     return `${hote.pseudo} attend un ${rang}${rang > 1 ? 'e' : 'er'} joueur`;
 }
@@ -44,10 +50,16 @@ export function depuisQuand(date, maintenant = Date.now()) {
     return minutes < 60 ? `depuis\u00a0${minutes}\u00a0min` : `depuis\u00a0${Math.floor(minutes / 60)}\u00a0h`;
 }
 
-/** Une partie dans la présentation de son jeu : « 1 joueur sur 4 · depuis 3 min » */
-export const placesPartie = ({ joueurs, max, depuis }, maintenant) => [
-    `${joueurs} joueur${joueurs > 1 ? 's' : ''} sur ${max}`, depuisQuand(depuis, maintenant),
-].filter(Boolean).join(' · ');
+/** Heure d'une partie de rendez-vous, dite à côté de son hôte : « rendez-vous à 15 h » */
+export const rendezVousDe = ({ heure }, maintenant = Date.now()) => `rendez-vous ${quand(heure, maintenant).toLowerCase()}`;
+
+/** Une partie dans la présentation de son jeu : « 1 joueur sur 4 · depuis 3 min », ou « 1 joueur sur 4 · rendez-vous à 15 h » */
+export function placesPartie(partie, maintenant) {
+    const { joueurs, max, depuis, rendezVous } = partie;
+    const places = `${joueurs} joueur${joueurs > 1 ? 's' : ''} sur ${max}`;
+    if (sansHote(partie)) return places; // l'heure est déjà dite, voir `quiAttend`
+    return [places, rendezVous ? rendezVousDe(rendezVous, maintenant) : depuisQuand(depuis, maintenant)].filter(Boolean).join(' · ');
+}
 
 /** Une partie dans la fenêtre du choix : « WorldTrip · 1 joueur sur 4 · depuis 3 min » */
 export const detailPartie = (partie, maintenant) => [partie.titre || partie.jeu, placesPartie(partie, maintenant)].filter(Boolean).join(' · ');
@@ -55,9 +67,10 @@ export const detailPartie = (partie, maintenant) => [partie.titre || partie.jeu,
 /**
  * Texte greffé sous celui d'une scène.
  * @param {Array<Object>} parties - une au moins
+ * @param {number} [maintenant]
  * @returns {{texte: string, jeu: string, action: string}} plusieurs parties : leur nombre, et une fenêtre pour choisir
  */
-export function texteParties(parties) {
+export function texteParties(parties, maintenant) {
     if (parties.length > 1) return { texte: partiesAttendent(parties.length), jeu: '', action: 'Choisir' };
-    return { texte: quiAttend(parties[0]), jeu: parties[0].titre || parties[0].jeu || '', action: 'Rejoindre' };
+    return { texte: quiAttend(parties[0], maintenant), jeu: parties[0].titre || parties[0].jeu || '', action: 'Rejoindre' };
 }

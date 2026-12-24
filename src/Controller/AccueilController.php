@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\PageLegale;
 use App\Portail\Portail;
+use App\Portail\RendezVousAVenir;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Portail\Retour;
 use App\Portail\Slugs;
@@ -30,7 +31,7 @@ final class AccueilController extends AbstractController
     /** Écart vertical entre deux étapes (px) : de quoi placer le titre de l'étape. */
     private const PAS = 120;
 
-    public function __construct(private readonly Portail $portail)
+    public function __construct(private readonly Portail $portail, private readonly RendezVousAVenir $rendezVous)
     {
     }
 
@@ -50,6 +51,7 @@ final class AccueilController extends AbstractController
         return $this->render('portail/accueil.html.twig', [
             'expositions' => $expositions,
             'index' => $this->index($expositions),
+            'rendezVous' => $this->rendezVous->liste(),
         ]);
     }
 
@@ -90,6 +92,7 @@ final class AccueilController extends AbstractController
             'retour' => \count($expositions) > 1 ? $this->generateUrl('portail_accueil') : null,
             'index' => $this->index($expositions),
             'ouverte' => $ouverte,
+            'rendezVous' => array_values(array_filter($this->rendezVous->liste(), static fn (array $r): bool => \in_array($r['etape'], $expo['etapeIds'], true))),
         ]);
     }
 

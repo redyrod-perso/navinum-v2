@@ -7,6 +7,14 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.90.0] - 2026-12-24
+
+### Added
+- **Rendez-vous programmés** (#501) : chaque partie de `api.multijoueur.ouvertes.lister()` et `suivre()` porte
+  `rendezVous` (`{ titre, heure }`, ou null) quand le musée l'a ouverte à une heure annoncée. Tant que personne n'y est
+  entré (`joueurs` : 0), le panneau « Rejouer avec d'autres » montre le titre du rendez-vous à la place de « Partie de… ».
+  Rien à changer dans un interactif.
+
 ## [0.89.0] - 2026-12-24
 
 ### Added

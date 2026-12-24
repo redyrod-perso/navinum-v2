@@ -285,9 +285,15 @@ de la partie, #572), `exclu` (vrai quand l'hôte vous a retiré, étape `hors`).
 **Parties ouvertes (socle, 0.71.0, #498).** Exception à « jamais listé » : l'hôte qui a un compte et se montre aux autres
 visiteurs peut **ouvrir** sa partie ; elle est alors listée sur le portail et rejointe sans code par d'autres comptes
 qui se montrent. Ce que voit déjà un interactif : `session.ouverte` (`{ id, depuis }` ou null), `ouverte: true` sur
-les joueurs arrivés par la liste, `session.etape` et `session.exposition` (lieu du lancement), le code d'erreur
-`PROFIL_CACHE` (compte qui ne se montre pas), `parties` (nombre de parties ouvertes) et `partiesParEtape` (0.89.0) dans les
-nombres de `api.presence`.
+les joueurs arrivés par la liste, `session.etape` et `session.exposition` (lieu du lancement),
+`session.rendezVous` (`{ titre, heure }`, heure en secondes, #501 : partie ouverte par le musée à une heure annoncée ;
+le premier arrivé en est l'hôte, avec les mêmes droits que s'il l'avait créée), le code d'erreur `PROFIL_CACHE` (compte
+qui ne se montre pas), `parties` (nombre de parties ouvertes) et `partiesParEtape` (0.89.0) dans les nombres de
+`api.presence`.
+
+Dans la liste (`api.multijoueur.ouvertes`), la partie d'un rendez-vous porte `rendezVous` (`{ titre, heure }`, date ISO 8601,
+0.90.0). Tant que `joueurs` vaut 0, elle n'a pas de créateur : un écran propre au jeu montre alors ce titre, comme le panneau
+« Rejouer avec d'autres ».
 
 Côté librairie (0.87.0, #499), **un jeu qui utilise les écrans communs n'a rien à écrire** pour ouvrir et rejoindre :
 

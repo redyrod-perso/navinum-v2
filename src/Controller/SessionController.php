@@ -16,6 +16,7 @@ use App\Partie\Epreuve\Limite;
 use App\Partie\Epreuve\Regles;
 use App\Partie\Epreuve\Tirage;
 use App\Partie\Epreuve\Verdict;
+use App\Partie\AttenteRendezVous;
 use App\Partie\Invitation;
 use App\Partie\InvitationsNominatives;
 use App\Partie\TentativesCode;
@@ -24,9 +25,9 @@ use App\Partie\Repartition;
 use App\Service\ConfigSchema;
 use App\TempsReel\Presence;
 use App\Partie\Verification;
-use App\Repository\LaunchTokenRepository;
 use Psr\Clock\ClockInterface;
 use App\Security\VisiteurUser;
+use App\Partie\Lobbies;
 use App\Partie\Parties;
 use App\Partie\PartiesOuvertes;
 use App\Partie\Places;
@@ -122,7 +123,6 @@ class SessionController extends AbstractController
     public function __construct(
         private readonly TempsReel $tempsReel,
         private readonly LoggerInterface $logger,
-        private readonly LaunchTokenRepository $launchTokens,
         private readonly Parties $sessions,
         private readonly ConfigurationPartie $configurations,
         private readonly ClockInterface $clock,
@@ -139,6 +139,7 @@ class SessionController extends AbstractController
         #[Autowire(service: 'limiter.invitation_reponse')] private readonly RateLimiterFactory $reponseLimiter,
         private readonly PartiesOuvertes $partiesOuvertes,
         private readonly EtapePartie $etapes,
+        private readonly Lobbies $lobbies,
     ) {
     }
 
@@ -283,6 +284,9 @@ class SessionController extends AbstractController
         }
         // L'état partagé a son propre appel et sa propre publication (#256) : hors de l'état de la partie
         unset($session['exclus'], $session['etatPartage'], $session['ouverteAnnoncee']);
+        if (isset($session['rendezVous'])) {
+            $session['rendezVous'] = AttenteRendezVous::publique($session); // #501 : titre et heure
+        }
         // Informations réparties (#257) : jamais l'attribution (qui détient quoi), seulement les éléments partagés
         if (isset($session['repartition']) && \is_array($session['repartition'])) {
             $session['repartition'] = Repartition::publique($session['repartition']);
@@ -357,26 +361,6 @@ class SessionController extends AbstractController
         return new JsonResponse(['error' => $message, 'code' => $code], $status);
     }
 
-    /**
-     * Places de la partie (#426, {@see Places}) : minimum, maximum et « jouer seul » déclarés par l'interactif
-     * (`x-navinum.joueurs`), maximum réduit par `joueursMax` de la configuration du lancement (jeton `?nv=` transmis par
-     * l'interactif, configuration fixée côté serveur).
-     *
-     * @return array{min: int, max: int, seul: bool}
-     */
-    private function places(mixed $launchToken, ?array $source): array
-    {
-        $configure = null;
-        if (\is_string($launchToken) && '' !== $launchToken && \strlen($launchToken) <= 128) {
-            $token = $this->launchTokens->findOneByToken($launchToken);
-            if (null !== $token && !$token->isExpired()) {
-                $configure = $token->getConfig()['joueursMax'] ?? null;
-            }
-        }
-
-        return Places::reglees($this->configurations->placesDeclarees($source), $configure);
-    }
-
     private static function groupeComplet(array $session): JsonResponse
     {
         $max = $session['maxPlayers'] ?? self::MAX_PLAYERS_DEFAULT;
@@ -402,6 +386,9 @@ class SessionController extends AbstractController
      */
     private function isOver(array $session): bool
     {
+        if (AttenteRendezVous::sansHote($session, time())) {
+            return false; // rendez-vous qui attend son premier joueur (#501)
+        }
         if ('lobby' === ($session['status'] ?? null)) {
             // Lobby dont tous les joueurs sont partis depuis plus que le délai de retour (#480) : abandonné aussi
             return !Retour::occupee($session, time()) || (time() - ($session['lastUpdate'] ?? time())) > self::LOBBY_ABANDON;
@@ -426,7 +413,7 @@ class SessionController extends AbstractController
         $this->sessions->delete($sessionId);
         $this->vocaux->effacer($sessionId); // messages vocaux : conservation courte (#265)
         if (true === ($session['ouverteAnnoncee'] ?? false)) {
-            $this->annoncerOuverte('partie.fermee', $session); // groupe dispersé : plus dans la liste (#498)
+            $this->enCeMoment->annoncerPartie('partie.fermee', $session); // groupe dispersé : plus dans la liste (#498)
         }
     }
 
@@ -443,20 +430,10 @@ class SessionController extends AbstractController
             $this->vocaux->effacer($sessionId); // messages vocaux effacés dès que la partie n'est plus en cours (#265)
         }
         if (null !== $evenement) {
-            $this->annoncerOuverte($evenement, $enregistree);
+            $this->enCeMoment->annoncerPartie($evenement, $enregistree);
         }
 
         return $enregistree;
-    }
-
-    /**
-     * Publie `partie.ouverte` / `partie.fermee` sur le canal de présence du portail (#498) : où (interactif, exposition),
-     * jamais qui ; le portail relit la liste.
-     */
-    private function annoncerOuverte(string $type, array $session): void
-    {
-        $this->enCeMoment->partiesChangees();
-        $this->tempsReel->publier(EnCeMoment::TOPIC, $type, PartiesOuvertes::evenement($session));
     }
 
     /**
@@ -545,70 +522,12 @@ class SessionController extends AbstractController
 
         // Nouveau lobby (ou partie terminée ou abandonnée : le groupe repart, avec son code et ses exclus ; jamais ouvert
         // d'office, #498)
-        $session = $this->nouveauLobby(array_filter($groupe, static fn ($v) => null !== $v) + array_intersect_key($existante ?? [], array_flip(['code', 'exclus', 'exclusions', 'options', 'maxPlayers', 'minPlayers', 'seul', 'source', 'etape', 'exposition', 'ouverteAnnoncee'])), $playerName, $visiteur, $data);
+        $session = $this->lobbies->nouveau(array_filter($groupe, static fn ($v) => null !== $v) + array_intersect_key($existante ?? [], array_flip(['code', 'exclus', 'exclusions', 'options', 'maxPlayers', 'minPlayers', 'seul', 'source', 'etape', 'exposition', 'ouverteAnnoncee'])), self::joueur($playerName, $visiteur, true), $data);
         if (true === ($data['ouverte'] ?? false)) {
             $session = PartiesOuvertes::ouvrir($session, time()); // ouverte dès la création (#498), compte vérifié avant
         }
 
         return $this->publierEntree($sessionId, $session, $playerName);
-    }
-
-    /**
-     * Nouveau lobby dont le joueur qui arrive est l'hôte (leader). `$groupe` porte ce qui reste d'une partie à l'autre
-     * dans le même groupe : identifiant, nom, confidentialité, code, interactif, options, joueurs exclus. Le nombre
-     * maximum de joueurs et la source de la configuration viennent du lancement du joueur, sinon de la partie précédente.
-     */
-    private function nouveauLobby(array $groupe, string $playerName, string $visiteur, array $data): array
-    {
-        $jeton = $data['launchToken'] ?? null;
-        $lancement = \is_string($jeton) && '' !== $jeton;
-        $source = $this->configurations->source($jeton, $data['interactif'] ?? null) ?? $groupe['source'] ?? null;
-        // Places (#426) : du lancement du joueur, sinon celles de la partie précédente du groupe
-        $places = $lancement || !isset($groupe['maxPlayers'])
-            ? $this->places($jeton, $source)
-            : ['max' => $groupe['maxPlayers'], 'min' => $groupe['minPlayers'] ?? 1, 'seul' => $groupe['seul'] ?? false];
-        // Lieu (#498) : étape et exposition du lancement du joueur, sinon celles de la partie précédente du groupe
-        $lieu = $lancement ? $this->configurations->lieu($jeton) : ['etape' => $groupe['etape'] ?? null, 'exposition' => $groupe['exposition'] ?? null];
-
-        // Niveau de difficulté (#571) : celui par défaut du placement ; rien si l'interactif ne déclare pas de niveaux
-        $niveaux = $this->configurations->difficultes($source);
-
-        return [
-            'id' => $groupe['id'],
-            'nom' => $groupe['nom'] ?? $groupe['id'],
-            'prive' => (bool) ($groupe['prive'] ?? false),
-            'code' => $groupe['code'] ?? $this->nouveauCode(),
-            'interactif' => $groupe['interactif'] ?? null,
-            'rfidGroupeName' => $groupe['rfidGroupeName'] ?? null,
-            'leader' => $playerName, // le joueur qui ouvre le lobby en est l'hôte
-            'status' => 'lobby',
-            'maxPlayers' => $places['max'],
-            // Joueurs nécessaires pour lancer, et partie d'un seul joueur permise (#426, `x-navinum.joueurs`)
-            'minPlayers' => $places['min'],
-            'seul' => $places['seul'],
-            // D'où vient la configuration (secrets compris) : lancement ou interactif, jamais le jeton lui-même
-            'source' => $source,
-            // Signaux éphémères (#255) : intervalle minimal entre deux signaux d'un joueur (ms), connu des joueurs
-            'signaux' => ['intervalle' => $this->signaux->intervalle($this->configurations->intervalleSignaux($source))],
-            // Retour d'un joueur parti en pleine partie (#276) : délai en secondes, connu des joueurs
-            'retour' => ['delai' => Retour::delai($this->configurations->delaiRetour($source))],
-            // Messages vocaux (#265) : permis ou non, durée maximale (s), connus des joueurs (recalculés à chaque envoi)
-            'vocal' => $this->configurations->vocal($source),
-            // Épreuves enchaînées dans la même partie (#467, `x-navinum.partie.enchainement`), connu des joueurs
-            'enchainement' => $this->configurations->enchainement($source),
-            'variante' => null,
-            'options' => $groupe['options'] ?? null,
-            'exclus' => $groupe['exclus'] ?? [],
-            'exclusions' => $groupe['exclusions'] ?? [],
-            'players' => [self::joueur($playerName, $visiteur, true)],
-            // Parties ouvertes (#498) : lieu du lancement (lien de la liste), interrupteur éteint, dernier état annoncé
-            'etape' => $lieu['etape'],
-            'exposition' => $lieu['exposition'],
-            'ouverte' => null,
-            'ouverteAnnoncee' => true === ($groupe['ouverteAnnoncee'] ?? false),
-            'createdAt' => time(),
-            'lastUpdate' => time(),
-        ] + (null === $niveaux ? [] : ['difficulte' => ['id' => $niveaux['defaut'], 'figee' => false]]);
     }
 
     /**
@@ -942,11 +861,14 @@ class SessionController extends AbstractController
                 return 'lobby' === ($session['status'] ?? null) && self::isFull($session) && null === self::indexJoueur($session, $visiteur) ? self::groupeComplet($session) : $introuvable;
             }
             $nouveau = null === self::indexJoueur($session, $visiteur);
+            $sansHote = AttenteRendezVous::sansHote($session, time());
             $session = self::entrer($session, trim($playerName), $visiteur);
             if ($session instanceof JsonResponse) {
                 return $session;
             }
-            if ($nouveau) {
+            if ($sansHote) {
+                $session = Retour::revenir($session, 0); // rendez-vous (#501) : le premier arrivé devient l'hôte
+            } elseif ($nouveau) {
                 $session['players'][\count($session['players']) - 1]['ouverte'] = true; // arrivé par les parties ouvertes
             }
 
@@ -984,7 +906,7 @@ class SessionController extends AbstractController
                 return self::refusExclu();
             }
             // Partie terminée ou abandonnée : nouveau lobby, le joueur qui arrive en devient l'hôte
-            $session = $this->nouveauLobby($session, $playerName, $visiteur, $data);
+            $session = $this->lobbies->nouveau($session, self::joueur($playerName, $visiteur, true), $data);
             unset($session['personneDepuis']); // #532 : un joueur arrive, la partie n'est plus abandonnée
 
             return $this->publierEntree($sessionId, $session, $playerName);
@@ -1610,6 +1532,12 @@ class SessionController extends AbstractController
 
         // Plus personne : la session est supprimée, le groupe est libre pour une nouvelle partie
         if ([] === $session['players']) {
+            if (AttenteRendezVous::enAttente($session, time())) {
+                // Rendez-vous (#501) : la partie attend de nouveau un premier joueur
+                $this->saveSession($sessionId, $this->lobbies->sansHote($session));
+
+                return new JsonResponse(['status' => 'ok', 'session' => null]);
+            }
             $this->deleteSession($sessionId);
 
             return new JsonResponse(['status' => 'ok', 'session' => null]);

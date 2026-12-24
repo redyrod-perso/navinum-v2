@@ -502,6 +502,24 @@ test('écrans rendus : interrupteur accessible, joueur à retirer nommé, bouton
     assert.equal(element.querySelectorAll('.nv-entree__joueur').length, 1);
 });
 
+test('partie d’un rendez-vous (#501) : titre et heure dans la liste ; le panneau l’annonce tant que personne n’est arrivé', async () => {
+    const s = serveur();
+    const rendezVous = { titre: 'Défi du soir', heure: '2026-12-24T18:00:00+01:00' };
+    s.parties = [
+        partieDe('x', { hote: null, joueurs: 0, rendezVous }), partieDe('Tom', { id: 'b'.repeat(24), joueurs: 1, rendezVous }),
+        partieDe('Malo', { id: 'c'.repeat(24) }), partieDe('Inès', { id: 'd'.repeat(24), rendezVous: { titre: 'Sans heure' } }),
+    ];
+    const joueur = page(s, 'Nour');
+    const { parties } = await joueur.api.multijoueur.ouvertes.lister();
+    assert.deepEqual(parties.map((p) => p.rendezVous), [rendezVous, rendezVous, null, null]);
+    assert.deepEqual([parties[0].hote.pseudo, parties[0].joueurs, parties[0].places], ['un visiteur', 0, 4]);
+    const { element } = panneau(joueur);
+    await flush();
+    const lignes = [...element.querySelectorAll('li')].map((li) => li.textContent);
+    assert.match(lignes[0], /^DDéfi du soir4 places libresRejoindre : Défi du soir$/);
+    assert.match(lignes[1], /Partie de Tom.*Rejoindre la partie de Tom/);
+});
+
 test('panneau : « Partie d\'Élio », élision devant une voyelle', async () => {
     const s = serveur();
     s.parties = [partieDe('Élio')];

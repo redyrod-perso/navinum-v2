@@ -12,6 +12,9 @@ export const PARTIES_AFFICHEES = 4;
 
 const pluriel = (n, un, plusieurs) => (n > 1 ? `${n} ${plusieurs}` : `${n} ${un}`);
 
+/** Rendez-vous (#501) où personne n'est encore arrivé : pas de créateur à nommer. */
+const sansHote = (p) => Boolean(p.rendezVous) && p.joueurs === 0;
+
 /**
  * Logique du panneau : parties ouvertes du même interactif, suivies en direct, et modèle de vue
  * ({@link Rejouer#modele}).
@@ -101,9 +104,10 @@ export class Rejouer {
     /**
      * Ce que le panneau affiche.
      * @returns {{visible: boolean, titre: string, texte: string, chargement: boolean, acces: (string|null),
-     *          parties: Array<{id: string, hote: string, initiale: string, titre: string, places: string}>, reste: string,
+     *          parties: Array<{id: string, hote: string, rendezVous: string, initiale: string, titre: string, places: string}>, reste: string,
      *          info: string, montrer: boolean, creer: string, seul: boolean, retour: boolean, occupe: (string|null),
-     *          erreur: (string|null)}} `visible` faux dans une salle d'attente ou pendant une partie
+     *          erreur: (string|null)}} `visible` faux dans une salle d'attente ou pendant une partie ; `rendezVous` : titre du
+     *          rendez-vous où personne n'est encore arrivé, à montrer à la place de `hote` ; vide sinon
      */
     modele() {
         const { etape } = this.partie.etat();
@@ -127,7 +131,8 @@ export class Rejouer {
             parties: parties.slice(0, PARTIES_AFFICHEES).map(p => ({
                 id: p.id,
                 hote: p.hote.pseudo,
-                initiale: p.hote.pseudo.charAt(0).toUpperCase(),
+                rendezVous: sansHote(p) ? p.rendezVous.titre : '',
+                initiale: (sansHote(p) ? p.rendezVous.titre : p.hote.pseudo).charAt(0).toUpperCase(),
                 titre: p.titre && p.titre !== p.jeu ? p.titre : '', // même jeu dans plusieurs étapes : laquelle (#591)
                 places: pluriel(p.places, 'place libre', 'places libres'),
             })),
