@@ -108,7 +108,8 @@
   mais pas par les champs de l'admin, qui reçoivent les caractères tapés : régler le lecteur sur la langue du poste. Web NFC en
   complément (Chrome sur Android) ; le numéro lu par un téléphone peut différer de celui d'un lecteur USB (ordre des octets) :
   à vérifier avec les badges du musée avant de mélanger les deux.
-- **Pas encore fait** : « Mon badge » dans le profil, connexion en badgeant (postes, #128).
+- **Dans le profil** : rubrique « Mon badge » (`portail.md`, « Mon profil »).
+- **Pas encore fait** : connexion en badgeant (postes, #128).
 
 ### Sécurité de l'API
 

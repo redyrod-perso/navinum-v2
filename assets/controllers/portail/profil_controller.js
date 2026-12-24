@@ -14,7 +14,7 @@ export default class extends Controller {
     static targets = ['chargement', 'formulaire', 'succes', 'erreur', 'compte', 'invite', 'email', 'donnees',
         'etreVu', 'etreVuExplication', 'apercu', 'apercuPastille', 'apercuPseudo', 'montrer'];
     static values = { connexion: String };
-    static outlets = ['portail--avatar'];
+    static outlets = ['portail--avatar', 'portail--badge'];
 
     async connect() {
         let profil = null;
@@ -46,6 +46,7 @@ export default class extends Controller {
         f.hidden = false;
         // Mes données (export, suppression) : comptes seulement ; absent de la page ouverte depuis un jeu (#542)
         if (this.hasDonneesTarget) this.donneesTarget.hidden = !profil.compte;
+        if (profil.compte && this.hasPortailBadgeOutlet) this.portailBadgeOutlet.initialiser(); // « Mon badge » (#5)
         // Lien « Modifier » de l'accueil ou de « En ce moment » : la rubrique, une fois affichée
         if (window.location.hash === '#etre-vu' && profil.compte) this.etreVuTarget.scrollIntoView({ block: 'start' });
     }

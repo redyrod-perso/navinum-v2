@@ -41,7 +41,7 @@
   `visiteur.modifie`). Écartés : genre, CSP, adresse postale, mobile ; langue en attente (#111).
   **Profil ouvert depuis un jeu (#542)** : `/profil/jeu` (`portail_profil_jeu`) = la même page (pseudo, avatar,
   compte, « Être vu ») sans les médailles, dans un gabarit sans en-tête, pied, présence ni popin de connexion (`_layout_jeu.html.twig`,
-  `body.portail--jeu`), et **sans bloc « Mes données »** (export et suppression du compte restent sur le portail).
+  `body.portail--jeu`), et **sans « Mon badge » ni « Mes données »** (export et suppression du compte restent sur le portail).
   Faite pour la popin de la librairie (iframe dans l'interactif) : seule page du site encadrable par le sous-domaine
   des interactifs (`Content-Security-Policy: frame-ancestors 'self' <origine de INTERACTIFS_URL>` posé par
   `AccueilController` ; le Caddyfile n'y met pas `X-Frame-Options` ; la CSP des interactifs a `frame-src` vers le site
@@ -280,9 +280,16 @@
     formulaires** (`_profil_formulaires.html.twig`, contrôleur `portail--profil`, plus haut), une fenêtre. Pseudo ou avatar
     enregistrés : la scène suit.
   - **Panneau des formulaires** : pseudo et avatar toujours visibles, puis des rubriques repliées, « Mon compte », « Être vu des
-    autres visiteurs » et « Mes données » (comptes seulement). « Enregistrer » vaut pour le pseudo, l'avatar et « Mon compte » ;
+    autres visiteurs », « Mon badge » et « Mes données » (comptes seulement). « Enregistrer » vaut pour le pseudo, l'avatar et « Mon compte » ;
     un champ refusé par le navigateur (date incomplète) rouvre sa rubrique. Après un enregistrement ou une erreur, le panneau
     défile jusqu'au message.
+  - **« Mon badge » (#5)** : `_badge.html.twig`, contrôleur `portail--badge`, textes dans `assets/portail/badge.js`. État (« Badge
+    actif depuis le… »), « Activer mon badge », « Remplacer », « Retirer mon badge », par `api.rfid` ; attente de 30 s avec
+    « Annuler », confirmation avant de remplacer ou de retirer. **Montré si** un badge est déjà actif, ou si l'appareil peut en lire un :
+    Web NFC, ou lecteur USB **en mode « sur place »** seulement (#504), car la librairie suppose un lecteur sur tout ordinateur.
+    Jamais dans `/profil/jeu` ni pour un invité. Pendant l'attente, le focus est sur la consigne, pas sur un champ ni un bouton
+    (le lecteur USB est un clavier) ; fermer le panneau, replier la rubrique ou aller dans un champ annule. Tests :
+    `tests/Portail/badge.test.mjs`, `AccueilTest`.
   - **Un seul habillage** pour ce panneau, « Se connecter », `/connexion` et mot de passe oublié : classes
     `portail-connexion-page`, `portail-rubrique` (un `<details>`, filet au-dessus) et `portail-feuille` (le panneau posé sur une
     page). Téléphone debout : en bas de l'écran, comme « Liste » ; ailleurs : fenêtre centrée.
