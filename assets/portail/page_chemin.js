@@ -5,7 +5,7 @@ import { seRecouvrent } from './chemin/halte.js';
 import { vueDeScene } from './chemin/scene.js';
 import { repartirPresents } from './chemin/visiteurs.js';
 import { dessinerJeton } from './jeton.js';
-import { api, etapesDeLaPage, etatPresence, ouvrirJeu, pastille, pastilleHorloge, progressionDuJoueur } from './navinum.js';
+import { api, etapesDeLaPage, etatPresence, ouvrirJeu, pastille, pastilleHorloge, progressionDuJoueur, reglages } from './navinum.js';
 import { aRejoindre, detailPartie, nombreParties, partiesAttendent, partiesDe, quiAttend, rendezVousDe, sansHote, texteParties } from './parties.js';
 import { aiguilles, annonce, compteARebours, prochain } from './rendez_vous.js';
 
@@ -377,11 +377,11 @@ export class PageChemin extends Controller {
         this.chemin?.demander();
     }
 
-    /** Nombre de parties, dans un bouton (`choisirPartie`) ; sur un appareil partagé (borne), le nombre seul (`simple`), sans bouton. */
+    /** Nombre de parties, dans un bouton (`choisirPartie`) ; sur place (écran partagé du musée, #504), le nombre seul (`simple`), sans bouton. */
     ecrireNombre(el, nombre, texte, simple = texte) {
         el.hidden = !nombre;
         const bouton = el.querySelector('button');
-        if (api.auth.memoriser === false || !bouton) el.textContent = simple;
+        if (reglages.mode === 'sur_place' || !bouton) el.textContent = simple;
         else bouton.textContent = texte;
     }
 

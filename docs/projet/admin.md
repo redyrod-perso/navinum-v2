@@ -233,6 +233,10 @@
     la répétition : Navinum ne connaît pas les jours de fermeture du musée. « Une fois » un jour sans exposition est refusé.
   - Retirer l'étape de son parcours supprime ses rendez-vous. Ce que fait le serveur à l'heure dite : `interactifs.md`,
     « Rendez-vous programmés ».
+- **Réglages du portail (#504)** : Admin › Réglages › Portail (`/admin/portail`, `ReglagesPortailAdminController`, admin seulement :
+  le réglage vaut pour tout le musée). Mode « en ligne » (au départ) ou « sur place », et textes de présence du musée, d'une
+  exposition et d'un jeu, au singulier et au pluriel : 40 caractères au plus, `{n}` obligatoire à la place du nombre, vide pour le
+  texte du mode. Ce que voit le visiteur : `portail.md`, « Mode et textes de présence ».
 - **Jeux de données (#84)** : `data/jeux/<nom>/jeu.yaml` + images, chargés par `App\JeuxDeDonnees\JeuxDeDonnees`
   (commande `app:jeu`). Éléments suivis (`jeu_donnees_element`) : recharger met à jour, retirer supprime exactement
   ce qui a été créé ; interactif et typologie existants partagés sans modification ; conflit de nom refusé ;

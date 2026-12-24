@@ -591,6 +591,8 @@ class AccueilTest extends WebTestCase
         $index = json_decode($crawler->filter('#portail-etapes')->text(), true);
         $this->assertSame('interactif:'.current($index)['interactifId'], $jeu->attr('data-lieu'), 'badge et présentation du jeu');
         $this->assertSelectorExists('.portail-presentation [data-portail--presentation-target="presents"][hidden]');
+        // Chaque nombre a sa phrase, écrite par le script dans les mots du musée (#504)
+        $this->assertCount($crawler->filter('[data-portail--presence-target="nombre"]')->count(), $crawler->filter('[data-portail--presence-target="nombre"] [data-phrase]'));
 
         $crawler = $this->client->request('GET', '/en-ce-moment');
         $this->assertResponseIsSuccessful();

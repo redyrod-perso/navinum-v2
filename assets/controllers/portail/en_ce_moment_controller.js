@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
-import { api, estUnCompte, etatPresence, pastille } from '../../portail/navinum.js';
+import { api, estUnCompte, etatPresence, pastille, reglages } from '../../portail/navinum.js';
+import { resumePresence } from '../../portail/presence.js';
 
 /*
  * Page « En ce moment » (#400) : les visiteurs qui se montrent, pour un compte connecté, filtrés par exposition ;
@@ -68,20 +69,12 @@ export default class extends Controller {
         }, Math.max(0, this.lu + RELECTURE - Date.now()));
     }
 
-    /** « 27 visiteurs, dont 7 qui se montrent aux autres. » */
+    /** « 27 joueurs ici. 7 se montrent aux autres… » */
     resumer() {
-        const n = this.nombres?.disponible
-            ? (this.exposition ? this.nombres.expositions[this.exposition] || 0 : this.nombres.musee)
-            : null;
-        if (n === null) { this.resumeTarget.textContent = ''; return; }
-        let texte = `${n} visiteur${n > 1 ? 's' : ''}${this.exposition ? " dans l'exposition" : ' au musée'}`;
-        if (this.visibles) {
-            const m = this.visibles.total;
-            texte += m > 0 ? `, dont ${m} qui ${m > 1 ? 'se montrent' : 'se montre'} aux autres. Les autres ne comptent que dans le nombre.` : '. Personne ne se montre aux autres.';
-        } else {
-            texte += '.';
-        }
-        this.resumeTarget.textContent = texte;
+        const n = this.exposition ? this.nombres?.expositions[this.exposition] || 0 : this.nombres?.musee;
+        this.resumeTarget.textContent = this.nombres?.disponible
+            ? resumePresence(reglages.presence, this.exposition ? 'exposition' : 'musee', n, this.visibles?.total)
+            : '';
     }
 
     afficher() {

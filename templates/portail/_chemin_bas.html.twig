@@ -6,7 +6,7 @@
 <div class="portail-accueil-bas">
     {% if lieu %}<div class="portail-accueil-ici">
     <a class="portail-accueil-presents" href="{{ path('portail_en_ce_moment') }}" data-portail--presence-target="nombre" data-lieu="{{ lieu }}" hidden>
-        <span class="portail-point" aria-hidden="true"></span><span><span data-n></span> <span data-mot data-un="visiteur ici" data-plusieurs="visiteurs ici"></span></span>
+        <span class="portail-point" aria-hidden="true"></span><span data-phrase></span>
     </a>
     <span data-{{ controleur }}-target="partiesNombre" hidden><button type="button" class="portail-accueil-parties" data-action="{{ controleur }}#choisirPartie" aria-haspopup="dialog"></button></span>
     </div>{% endif %}

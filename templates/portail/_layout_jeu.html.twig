@@ -15,7 +15,7 @@
     (l'interactif compte déjà parmi les présents), ni popin de connexion. Le jeu garde sa propre navigation.
 #}
 {# data-origine-jeu : seule origine dont la page accepte le joueur (postMessage, assets/portail/navinum.js) #}
-<body class="nv portail portail--jeu" data-origine-jeu="{{ origine_jeu }}">
+<body class="nv portail portail--jeu" data-origine-jeu="{{ origine_jeu }}" data-reglages="{{ reglages_portail()|json_encode }}">
     <main>{% block contenu %}{% endblock %}</main>
 </body>
 </html>

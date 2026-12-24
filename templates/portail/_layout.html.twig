@@ -13,8 +13,9 @@
     <script src="/build/navinum-api.js"></script>
     {{ importmap('portail') }}
 </head>
-{# « En ce moment » (#400) : chaque page du portail compte parmi les présents, avec son exposition #}
-<body class="nv portail" data-controller="portail--joueur portail--fenetre portail--presence"
+{# data-reglages (#504) : mode du portail et phrases de présence, lus par assets/portail/navinum.js.
+   « En ce moment » (#400) : chaque page du portail compte parmi les présents, avec son exposition #}
+<body class="nv portail" data-reglages="{{ reglages_portail()|json_encode }}" data-controller="portail--joueur portail--fenetre portail--presence"
       data-portail--presence-exposition-value="{{ expo is defined ? expo.id : '' }}"
       data-portail--presence-visibles-value="{% block presence_visibles %}false{% endblock %}">
     <header class="portail-entete">

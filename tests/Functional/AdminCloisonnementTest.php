@@ -95,6 +95,7 @@ final class AdminCloisonnementTest extends WebTestCase
         'admin_peripherique_new' => 'admin',
         'admin_peripherique_edit' => 'admin',
         'admin_peripherique_delete' => 'admin',
+        'admin_reglages_portail' => 'admin',
         'admin_rendez_vous_index' => 'liste',
         'admin_rendez_vous_new' => 'creation',
         'admin_rendez_vous_edit' => 'ressource',
