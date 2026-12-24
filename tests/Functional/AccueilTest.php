@@ -411,6 +411,9 @@ class AccueilTest extends WebTestCase
         $this->assertSelectorExists('input[name="pseudo"]');
         $this->assertSelectorExists('input[name="email"][type="email"]');
         $this->assertSelectorExists('form[data-action="portail--connexion#creer"]');
+        // Maquette #596 : jouer avec un pseudo d'abord, puis deux rubriques repliées, qu'un lien peut déplier (#603)
+        $this->assertSame(['portail--connexion#invite', 'portail--connexion#compte', 'portail--connexion#creer'], $crawler->filter('main form')->each(static fn ($f) => $f->attr('data-action')));
+        $this->assertSame(['connexion-compte', 'connexion-creer'], $crawler->filter('main details.portail-rubrique:not([open])')->each(static fn ($d) => $d->attr('id')));
 
         // Le lien « Se connecter » de l'en-tête ramène à la page où l'on était
         $this->autreExposition();
@@ -449,12 +452,12 @@ class AccueilTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $this->assertSame('lea@exemple.test', $crawler->filter('input[name="email"]')->attr('value'));
         $this->assertSame('/interactifs/demo/index.html', $crawler->filter('[data-controller="portail--oublie"]')->attr('data-portail--oublie-retour-value'));
-        $this->assertSame('/connexion?retour=/interactifs/demo/index.html', $crawler->selectLink('← Retour à la connexion')->attr('href'));
+        $this->assertSame('/connexion?retour=/interactifs/demo/index.html#connexion-compte', $crawler->selectLink('← Retour à la connexion')->attr('href'));
 
         $crawler = $this->client->request('GET', '/connexion/mot-de-passe-oublie/envoye?email=lea@exemple.test&retour=https://exemple.test/piege');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('main', 'Si un compte existe pour lea@exemple.test');
-        $this->assertSame('/connexion', $crawler->selectLink('Retour à la connexion')->attr('href'), 'adresse extérieure ignorée');
+        $this->assertSame('/connexion#connexion-compte', $crawler->selectLink('Retour à la connexion')->attr('href'), 'adresse extérieure ignorée');
         $this->assertSelectorExists('button[data-portail--oublie-target="renvoyer"][disabled]');
     }
 
@@ -502,6 +505,12 @@ class AccueilTest extends WebTestCase
         $this->assertSame('dialog', $page->filter('ol button')->attr('aria-haspopup'));
         $this->assertCount(1, $page->filter('dialog [data-controller="portail--profil"] form[data-portail--profil-target="formulaire"]'), 'formulaires dans le panneau');
         $this->assertCount(1, $crawler->filter('h1#portail-profil-titre'));
+        // Rubriques repliées ; « Mon compte » reste dans le formulaire, l'interrupteur et les données en dehors
+        $rubriques = 'dialog [data-controller="portail--profil"] > ';
+        $this->assertSame(['Mon compte'], $page->filter($rubriques.'form > details.portail-rubrique > summary')->each(static fn ($s) => $s->text()));
+        $this->assertSame(['Être vu des autres visiteurs', 'Mes données'], $page->filter($rubriques.'details.portail-rubrique[hidden] > summary')->each(static fn ($s) => $s->text()));
+        $this->assertCount(0, $page->filter('details.portail-rubrique[open]'));
+        $this->assertSame('/connexion?retour=/profil#connexion-creer', $page->filter('[data-portail--profil-target="invite"] a')->attr('href'));
         $this->assertSelectorExists('.portail-contexte a[href="/"]');
         $this->assertSelectorNotExists('.portail-accueil-presents', 'pas de visiteurs autour de son propre profil');
 
@@ -517,7 +526,7 @@ class AccueilTest extends WebTestCase
     public function testProfilDepuisUnJeuEtMesDonnees(): void
     {
         $crawler = $this->client->request('GET', '/profil');
-        $donnees = $crawler->filter('main section[data-portail--profil-target="donnees"]');
+        $donnees = $crawler->filter('main details[data-portail--profil-target="donnees"]');
         $this->assertCount(1, $donnees);
         $this->assertNotNull($donnees->attr('hidden'), 'caché par défaut : affiché pour un compte seulement');
         $this->assertNull($this->client->getResponse()->headers->get('Content-Security-Policy'), 'le portail ne s\'encadre pas');

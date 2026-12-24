@@ -95,7 +95,9 @@ export default class extends PageChemin {
         const { hash } = window.location;
         if (hash === '#etre-vu') {
             this.ouvrirPanneau();
-            document.getElementById('etre-vu').scrollIntoView({ block: 'start' });
+            const rubrique = document.getElementById('etre-vu');
+            rubrique.open = true;
+            rubrique.scrollIntoView({ block: 'start' });
         } else if (hash === '#medailles' && type) {
             this.chemin?.allerAScene(this.premiereMedaille);
         }

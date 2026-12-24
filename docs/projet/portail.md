@@ -21,10 +21,13 @@
   **Connexion (#89)** : `/connexion?retour=…` (invité, compte, OAuth ; retour sur le même site uniquement), menu du
   joueur avec « Se déconnecter ». Depuis les pages du portail, « Se connecter » ouvre le même écran en popin (#317 :
   partiel `_connexion.html.twig` dans un `<template>` du gabarit, créé à la première ouverture par le contrôleur
-  `fenetre`, 95 % de l'écran sur téléphone, Fermer, Échap, clic sur le fond ; retour à la page en cours ; ouverte
+  `fenetre`, en bas de l'écran sur un téléphone debout, Fermer, Échap, clic sur le fond ; retour à la page en cours ; ouverte
   d'elle-même au retour d'un fournisseur OAuth, y compris une connexion refusée : message « Connexion interrompue »
   dans l'écran, #478). La page `/connexion`, où arrivent les interactifs, a la même
-  présentation et un Fermer vers `retour` (nettoyé par `Retour`, sinon l'accueil). Un interactif hors borne appelle `api.auth.exigerJoueur()` : joueur de l'appareil
+  présentation et un Fermer vers `retour` (nettoyé par `Retour`, sinon l'accueil). **Ordre de l'écran** (#603, maquette
+  #596) : le pseudo et « Jouer » d'abord, puis deux rubriques repliées, « J'ai un compte » et « Créer un compte ». Un lien
+  en déplie une : `/connexion#connexion-compte` (retour de « Mot de passe oublié ») et `/connexion#connexion-creer`
+  (« Créer un compte » du profil d'un invité). Un interactif hors borne appelle `api.auth.exigerJoueur()` : joueur de l'appareil
   repris (tous modes, `api.auth.reprendre()`), sinon écran de connexion du portail puis retour. Interactif hébergé
   ouvert sans `?nv=` (#173) : la connexion crée un lancement sans étape (`POST /api/portail/interactifs/{id}/lancer`,
   Bearer obligatoire) et renvoie avec `?nv=` ; joueur déjà connecté : renvoyé aussitôt ; jamais de boucle
@@ -263,13 +266,20 @@
     mots et en anneau d'or, et son nombre de médailles. « Modifier mon profil », ou la scène touchée, ouvre le **panneau des
     formulaires** (`_profil_formulaires.html.twig`, contrôleur `portail--profil`, plus haut), une fenêtre. Pseudo ou avatar
     enregistrés : la scène suit.
+  - **Panneau des formulaires** : pseudo et avatar toujours visibles, puis des rubriques repliées, « Mon compte », « Être vu des
+    autres visiteurs » et « Mes données » (comptes seulement). « Enregistrer » vaut pour le pseudo, l'avatar et « Mon compte » ;
+    un champ refusé par le navigateur (date incomplète) rouvre sa rubrique. Après un enregistrement ou une erreur, le panneau
+    défile jusqu'au message.
+  - **Un seul habillage** pour ce panneau, « Se connecter », `/connexion` et mot de passe oublié : classes
+    `portail-connexion-page`, `portail-rubrique` (un `<details>`, filet au-dessus) et `portail-feuille` (le panneau posé sur une
+    page). Téléphone debout : en bas de l'écran, comme « Liste » ; ailleurs : fenêtre centrée.
   - **Puis ses médailles, une scène chacune** : obtenues (la plus récente d'abord, avec sa date et ce qu'elle récompense), puis à
     gagner (contour en pointillés, façon de la gagner, jeu ou exposition où la gagner). Touchée, une médaille tourne sur
     elle-même. « Liste » les donne toutes en texte, et mène devant celle qu'on choisit.
   - **À gagner** (`App\Portail\Medailles`) : celles des expositions en cours ou à venir et des jeux de leurs parcours (rattachées au
     jeu, ou citées par ses règles) ; à la fin, celles du musée (sans exposition ni interactif) si leur condition est écrite.
     Jamais une médaille d'une exposition finie ou d'un jeu qui n'est dans aucun parcours, sauf si le joueur l'a déjà.
-  - **Ancres** : `/profil#medailles` (retour d'un jeu) arrive devant la première médaille, `/profil#etre-vu` ouvre le panneau à
+  - **Ancres** : `/profil#medailles` (retour d'un jeu) arrive devant la première médaille, `/profil#etre-vu` ouvre le panneau et
     cette rubrique. Sans joueur : écran de connexion, comme avant.
   - Médailles illisibles (réseau) : le joueur et ses formulaires restent, avec un message. Sans canvas : la même page en liste.
   - `/profil/jeu` (popin d'un jeu, #542) garde les formulaires seuls (`profil_jeu.html.twig`), sans chemin ni médailles.

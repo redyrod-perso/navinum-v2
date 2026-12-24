@@ -107,6 +107,11 @@ export default class extends Controller {
         }
     }
 
+    /** Champ refusé par le navigateur dans une rubrique repliée : elle s'ouvre, et le message s'affiche. */
+    deplier({ currentTarget }) {
+        currentTarget.open = true;
+    }
+
     async enregistrer(event) {
         event.preventDefault();
         const f = this.formulaireTarget;
@@ -122,6 +127,7 @@ export default class extends Controller {
             this.profil = await api.auth.modifierProfil(donnees);
             this.avatar?.initialiser(this.profil);
             this.succesTarget.hidden = false;
+            this.succesTarget.scrollIntoView({ block: 'nearest' }); // le panneau a pu défiler
             profilModifiePourLeJeu(this.profil);
         } catch (error) {
             this.afficherErreur(error);
@@ -142,5 +148,6 @@ export default class extends Controller {
         this.chargementTarget.hidden = true;
         this.erreurTarget.textContent = texte;
         this.erreurTarget.hidden = false;
+        this.erreurTarget.scrollIntoView({ block: 'nearest' });
     }
 }

@@ -13,6 +13,9 @@ export default class extends Controller {
     static values = { interactifs: String, retour: String };
 
     async connect() {
+        // Lien vers une rubrique repliée : /connexion#connexion-compte, /connexion#connexion-creer
+        const rubrique = [...this.element.querySelectorAll('details')].find(({ id }) => window.location.hash === `#${id}`);
+        if (rubrique) rubrique.open = true;
         // Changement de joueur demandé par un interactif (« Ce n'est pas moi ») : le joueur de ce site est déconnecté,
         // puis la page se recharge sans le paramètre (en-tête du portail à jour)
         const adresse = new URL(window.location.href);
@@ -72,7 +75,7 @@ export default class extends Controller {
     /** Vers la page « Mot de passe oublié », avec l'adresse déjà saisie et la page où revenir. */
     oublie(event) {
         const lien = new URL(event.currentTarget.href, window.location.origin);
-        // Adresse du bloc « Tu as déjà un compte », celui du lien (pas celle du bloc de création, placé avant)
+        // Adresse saisie dans « J'ai un compte », la rubrique du lien (pas celle de la création)
         const email = event.currentTarget.closest('form').querySelector('input[name=email]').value;
         if (email) lien.searchParams.set('email', email);
         const retour = this.retourDemande();
@@ -145,6 +148,7 @@ export default class extends Controller {
         const info = window.NavinumAPI.erreurs.decrire(error);
         this.erreurTarget.textContent = `${info.titre} : ${info.message}`;
         this.erreurTarget.hidden = false;
+        this.erreurTarget.scrollIntoView({ block: 'nearest' }); // les rubriques sont plus bas que le message
     }
 
     cacher() {
