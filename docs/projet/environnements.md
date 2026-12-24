@@ -231,6 +231,7 @@ fusion dans `sprint`.
    Tests lancés par le développeur (PHPUnit en code 0, `doctrine:schema:validate`, `npm test` de ce qui est touché),
    puis **`bin/verifier-pr.sh`** (contrôles mécaniques sans IA, base `origin/main` par défaut ou `--base <branche>` :
    arbre propre, IP / secrets / ressources en ligne, couleurs en dur, garde-fous et manifestes des interactifs,
+   version de chaque interactif identique dans son manifeste, `package.json` et `package-lock.json` (#569),
    migration manquante, variable d'environnement sans défaut, version / CHANGELOG / bundle / doc générée de la
    librairie, tests, build, version et poids des interactifs touchés) ; son résumé est collé dans le ticket.
    Pour le bundle isolé d'un moteur tiers (`public/interactifs/*/assets/vendor-*`), dont le nom change à chaque build,

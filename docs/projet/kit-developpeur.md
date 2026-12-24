@@ -30,7 +30,8 @@ reste rien du nom du modèle. Ajouter un mot propre au modèle oblige donc à co
   `medailles[].evenement`, liste `scoreSession`).
 - Dans le code : l'appel `api.gamification.evenement('<type>', …)`.
 
-Puis **monter la `version`** du manifeste (sinon les nouvelles règles ne sont pas importées) et réimporter. Un
+Puis **monter la `version`** du manifeste (sinon les nouvelles règles ne sont pas importées), avec celle de
+`package.json` (voir « Le manifeste »), et réimporter. Un
 événement envoyé sans règle ne rapporte rien, sans erreur : vérifier dans l'admin (Interactifs › Gamification).
 
 **Écrire le scénario PHP du jeu** (règle du dépôt : un scénario par jeu) : un test dans `tests/Functional/` qui
@@ -1464,6 +1465,10 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
 - `id` (UUID, le même dans tous les environnements), `libelle`, `version`, `editeur`, `description`, `pointEntree`.
   **Montez la `version`** quand vous ajoutez des règles de gamification : au réimport, seules les règles d'une nouvelle
   version sont ajoutées à un interactif déjà installé (celles réglées dans l'admin ne sont jamais modifiées).
+  **Un jeu n'a qu'un numéro de version** : Navinum ne lit que celui du manifeste, et `package.json` et
+  `package-lock.json` portent le même (#569). Montez-les ensemble : la version dans `public/navinum.json`, puis
+  `npm version <version> --no-git-tag-version` dans le dossier du jeu (met à jour les deux autres fichiers), puis
+  `npm run build`. `bin/verifier-pr.sh` refuse un écart.
 - `events` : les événements que le jeu envoie (`type`, `description` du payload).
 - `configSchema` : JSON Schema des réglages, éditables dans l'admin (par interactif et par placement dans un parcours).
   Les valeurs par défaut sont publiques.
@@ -1748,7 +1753,8 @@ import { creerCarte } from '@navinum/carte-moteur';   // dans le jeu, comme n'im
   jeu sans que son build soit commité est refusé.
 - **Changer le moteur** : relancer `npm test` dans le moteur, puis `npm run build` dans **chaque** jeu qui l'utilise, et
   commiter les builds avec le moteur (une seule PR).
-- **Version** : le moteur a sa version (CHANGELOG court dans son README) ; chaque jeu garde la sienne (manifeste).
+- **Version** : le moteur a sa version (CHANGELOG court dans son README) ; chaque jeu garde la sienne (manifeste
+  et `package.json`).
 
 ## Règles à respecter (vérifiées par la CI)
 
