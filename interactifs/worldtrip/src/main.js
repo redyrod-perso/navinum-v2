@@ -214,7 +214,8 @@ function jouerAuNiveau(id) {
     jeu.voyage = jeu.niveaux.voyages.get(jeu.niveau);
 }
 
-/** Couleurs de la scène lues dans le thème (README : « Couleurs de la scène ») ; null : valeur par défaut du jeu. */
+/** Couleurs lues dans le thème pour la scène (README : « Couleurs de la scène ») ; null : valeur par défaut du jeu. `ciel`
+ *  ne sert qu'à une scène qui ne déclare pas le sien (#616). */
 function couleursDuTheme() {
     return { ciel: eclaircir(couleurTheme('--nv-brume'), 0.35), eau: couleurTheme('--nv-turquoise-clair'), barriere: couleurTheme('--nv-corail') };
 }

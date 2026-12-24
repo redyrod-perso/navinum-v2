@@ -100,7 +100,7 @@ Lues dans le thème quand une variable `--nv-*` convient (`src/affichage/theme.j
 
 | Élément | Thème | Défaut |
 |---|---|---|
-| Ciel et brume (même couleur : le décor lointain s'y fond) | `--nv-brume` éclaircie de 35 % | bleu ciel |
+| Ciel et brume d'une scène qui ne déclare pas `couleurs.ciel` (#616 : le ciel est un décor, toutes les scènes livrées ont le leur) | `--nv-brume` éclaircie de 35 % | blanc |
 | Reflet de l'eau qui scintille (fontaine, mer) | `--nv-turquoise-clair` | turquoise |
 | T-shirt du joueur | `--nv-joueur-n` (menu) | celui du modèle |
 | Veste et chapeau du compagnon (#484), sa bulle, son bouton | `--nv-turquoise` (variable `--wt-compagnon` de `styles.css`), hors des `--nv-joueur-*` | celle du modèle |
@@ -114,8 +114,8 @@ d'un jeu 2D.
 - **Catalogue** : `src/scenes/<id>/plan.json`, déclaré dans `src/scenes/index.js`. Une scène est choisie par son
   identifiant, jamais par un chemin. Son plan donne : `titre`, `texte` (description de la scène, nom accessible du
   canvas et annonce d'arrivée), `modele` (`.glb` construit par `outils/blender/<id>.py` à partir du même plan),
-  `couleurs` par défaut (ciel et eau, quand le thème n'en donne pas ; `eauPropre: true` : l'eau garde celle du plan malgré
-  le thème, #552), `limites`, `depart`, `obstacles` et
+  `couleurs` (`ciel` : celui de la scène, le thème n'étant qu'un repli, #616 ; `eau` : quand le thème n'en donne pas ;
+  `eauPropre: true` : l'eau garde celle du plan malgré le thème, #552 ; `refletEau` : teinte du reflet de l'eau, #616), `limites`, `depart`, `obstacles` et
   **`emplacements`**.
 - **Emplacements nommés** : 6 à 10 par scène, `{ id, libelle, x, z, angle, pour }`. `libelle` est le texte de l'admin,
   `angle` la direction regardée, `pour` liste `pnj`, `objet` ou les deux. Un PNJ ou un objet de la destination est
@@ -1105,7 +1105,7 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
 - **Ciel** (`src/logique/ciel.js`, `src/scene/ciel.js`) : dôme peint au chargement (dégradé de la brume de l'horizon
   au zénith, halo du soleil, nuages légers), et carte d'environnement (cube 32 px) qui éclaire les matières PBR ; la
   lumière hémisphérique passe de 0,75 à 0,5. Un appel de dessin et 0,5 Mo de textures, dans tous les crans (`ciel`
-  des `CRANS`). Les couleurs viennent de la brume du thème : aucune couleur en dur.
+  des `CRANS`). Les couleurs viennent du plan de la scène (#616 ; du thème à l'origine) : aucune couleur en dur.
 - **Budgets des crans « basse » et « minimale »** (`BUDGETS`, `depassements()` de `src/logique/qualite.js`) :
   250 / 200 appels de dessin, 250 k / 200 k triangles, 24 / 16 Mo de textures (56 / 52 Mo depuis la recette du Sprint 17,
   avec les humains de #519).
@@ -1159,10 +1159,10 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
 - **Ambiances de lumière** (`src/logique/ambiance.js`) déclarées par le plan de la scène (`ambiances`, `ambiance` par
   défaut) : `apres-midi` (fin d'après-midi chaude, défaut), `midi` (réglages des parties 1 et 2), `matin` (matin
   brumeux). Chacune règle le soleil (direction, couleur, intensité), les lumières hémisphérique et d'environnement, le
-  ciel (teinte multipliée à la couleur `--nv-*` du thème, nuages), la brume (début), l'obscurité des ombres et la
+  ciel (couleur ou teinte, clarté de l'horizon, nuages, #616), la brume (début), l'obscurité des ombres et la
   correction tonale. Recette : `?ambiance=matin` (absent en temps normal ; nom inconnu → défaut). Une scène sans
   ambiance garde les réglages neutres d'avant. Valeurs bornées à la lecture.
-- **Tests** : `tests/ambiance.test.js` (choix, valeurs bornées, horizon tiré du thème, recul de caméra avec la brume),
+- **Tests** : `tests/ambiance.test.js` (choix, valeurs bornées, couleurs du ciel, recul de caméra avec la brume),
   `tests/eau.test.js` (eau riche en haute seulement, cartes périodiques et reproductibles, écume), budgets des crans.
   Manifeste **0.34.0**. Socle : rien.
 
@@ -2435,3 +2435,30 @@ Téléphone approché (812 × 375, basse) : 30 i/s partout, le plafond du jeu, d
 - **`?nvouverte=<id>`** sans joueur connecté : connexion par le portail, comme avec un lien d'invitation, puis entrée dans la partie.
 - **Tests** : `tests/rejouer.test.js` ; à deux navigateurs, `tests/parties/specs/worldtrip.spec.js` (« #503 »). Manifeste **0.66.0**.
   Librairie 0.88.0.
+
+## Ciel ensoleillé (#616)
+
+Retour d'essai du porteur (24/12) : « je préfère le soleil ». Le ciel prenait toujours la couleur `--nv-brume` du thème, un gris fait
+pour les textes, au lieu du bleu déclaré par chaque scène.
+
+- **Couleur de la scène** (`couleursCiel()`, `src/logique/ambiance.js`) : `ciel.couleur` de l'ambiance, sinon `couleurs.ciel` du plan,
+  sinon le thème. Le reste du jeu garde les variables `--nv-*`.
+- **Ambiances** : `ciel.clarte` (0 à 1) éclaircit l'horizon, et donc la brume, vers un blanc un peu teinté par le soleil ; le zénith reste
+  tiré du bleu. `ciel.couleur` remplace le bleu : « Matin brumeux » garde un ciel gris. Après-midi et midi : soleil plus fort,
+  exposition plus haute ; l'après-midi, soleil à 27° de hauteur (37° avant), qu'on voit en levant un peu la caméra.
+- **Ciel** (`src/logique/ciel.js`, `src/scene/ciel.js`) : le bleu s'installe plus bas, nuages plus blancs, disque du soleil net dessiné
+  par le shader. Seuil de la lueur (`HALO`) de 0,82 à 0,95 : elle débordait sur le ciel clair avec un bord visible.
+- **Garonne ocre** : `couleurs.refletEau` du plan de Bordeaux teinte le reflet de l'eau, à tous les crans. Marseille n'en a pas.
+- **Tests** : `tests/ambiance.test.js`, `tests/ciel.test.js`. Manifeste **0.67.0**. Socle et librairie : rien.
+
+Mesures du 24/12, ancienne et nouvelle version en alternance (`parcours.mjs --angle gl --mesure 5`, carte intégrée Intel, 1920 × 1080, haute,
+deux séries ; celles de Bordeaux ont été refaites, un autre programme chargeait la machine pendant les premières) :
+
+| Étape | Images par seconde, avant | Après |
+|---|---|---|
+| Marseille, quai des Belges | 59,2 et 55,4 | 55,9 et 57,4 |
+| Marseille, ferry | 51,8 et 51,0 | 54,2 et 52,8 |
+| Bordeaux, quai de la Bourse | 52,0 et 50,2 | 51,6 et 56,3 |
+| Bordeaux, pont de pierre | 54,0 et 53,5 | 54,6 et 58,5 |
+
+Mêmes appels de dessin. Téléphone approché (812 × 375, basse) : 30 i/s, le plafond du jeu, avant comme après.
