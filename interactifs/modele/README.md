@@ -12,6 +12,8 @@ npm run dev                               # Vite ; /build, /theme et /config.js 
 - `public/navinum.json` : manifeste (configuration, énigmes avec solution **secrète**, épreuve, gamification et
   médaille, places de la partie, onglets du formulaire de l'admin `x-navinum.ui.onglets` : « Partie » et « Énigmes »,
   #410 ; `joueursMax`, `modeBorne` et `bandeau` vont d'eux-mêmes dans l'onglet Général).
+  Sa `version` est aussi celle de `package.json` et de `package-lock.json` : les monter ensemble
+  (`npm version <version> --no-git-tag-version`, #569).
 - **Éditeur du jeu** (#411, `x-navinum.editeur`) : `editeur/index.html` et `src/editeur/main.js`, seconde page du
   build (`vite.config.js`), ouverte par l'admin dans l'onglet « Éditeur du jeu » : la liste des énigmes à ordonner et
   compléter, reportée dans l'admin par `api.editeur.proposer()`. À garder, adapter ou retirer (avec sa déclaration)

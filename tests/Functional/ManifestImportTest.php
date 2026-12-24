@@ -142,6 +142,30 @@ class ManifestImportTest extends KernelTestCase
         $this->assertSame([], $this->importer->import($this->manifeste())[2]['medaillesPartagees']);
     }
 
+    /** #589 : une option de champ que Navinum ne lirait pas à cet endroit refuse le manifeste, rien n'est enregistré. */
+    public function testOptionDeChampHorsDePorteeRefusee(): void
+    {
+        $manifeste = json_decode($this->manifeste(), true);
+        $manifeste['configSchema'] = ['type' => 'object', 'properties' => ['reponse' => ['oneOf' => [['type' => 'string', 'x-navinum' => ['secret' => true]]]]]];
+        try {
+            $this->importer->import(json_encode($manifeste));
+            $this->fail('manifeste accepté');
+        } catch (\InvalidArgumentException $e) {
+            $this->assertStringContainsString('reponse.oneOf : « x-navinum » n\'est pas lu à cet endroit', $e->getMessage());
+        }
+        $this->assertNull($this->em->getRepository(Interactif::class)->findOneBy(['libelle' => $manifeste['libelle']]));
+    }
+
+    /** #589 : les manifestes livrés sont acceptés à l'import, et leur schéma est gardé tel quel. */
+    public function testManifestesLivresImportesSansChangement(): void
+    {
+        foreach (glob(\dirname(__DIR__, 2).'/public/interactifs/*/navinum.json') ?: [] as $fichier) {
+            $manifeste = json_decode((string) file_get_contents($fichier), true);
+            $this->importer->import((string) file_get_contents($fichier), null, true, \dirname($fichier)); // simulation : aucune donnée laissée aux autres tests
+            $this->assertSame($manifeste['configSchema'], (new Interactif())->setVariable((string) json_encode($manifeste['configSchema']))->getConfigSchema(), $manifeste['libelle']);
+        }
+    }
+
     /**
      * #226 : un nouveau schéma que ne respectent plus les configurations réglées (interactif, étape d'un parcours) les
      * liste dans le rapport, sans les modifier ; une étape sans réglage propre n'est pas listée.

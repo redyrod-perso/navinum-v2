@@ -14,6 +14,8 @@ Scripts lancés à la main par le développeur, jamais par le jeu ni par la CI.
   (`monuments/<script>.py`, #490).
 - `ign/` : données des grandes scènes « Marseille vers 1880 » (#486) et, dans `ign/bordeaux/`, « Bordeaux vers 1880 »
   (#548) ; ce qui change d'une ville à l'autre est décrit dans `ign/villes.py`.
+- `portraits/portraits.mjs` : portraits des personnages du tutoriel (#581), rendus depuis leurs modèles 3D vers
+  `public/images/portraits/` ; à relancer quand une apparence ou un modèle change ;
 - `mesure/parcours.mjs` : parcours de mesure fixe du rendu (#520), rejoué avant et après chaque changement ; pilote un
   Chrome lancé à part (commandes en tête du fichier), écrit les mesures en JSON et des captures. Les mesures de
   référence (`mesure/reference.json`) sont vérifiées par `tests/qualite.test.js` (budgets des crans).

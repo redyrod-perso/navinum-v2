@@ -26,6 +26,17 @@ export function homothetie(camera, centre, distance) {
     return { k, position: { x: camera.x * (1 - k), y: camera.y * (1 - k), z: camera.z * (1 - k) } };
 }
 
+/** Hauteur (m) sur laquelle le pied d'un monument hors de la ville s'efface dans la couleur de l'horizon. */
+export const FONDU_PIED = 30;
+
+/**
+ * Opacité (0 à 1) d'un point à la hauteur `y` d'un monument hors de la ville dont le modèle commence à `pied` (#593) : son
+ * modèle ne descend pas jusqu'au sol, et sans maisons devant lui (brume plus proche d'un cran léger) il semblait flotter.
+ */
+export function opacitePied(y, pied) {
+    return Math.min(1, Math.max(0, (y - pied) / FONDU_PIED));
+}
+
 /** Part de la brume (0 : son début, 1 : sa fin) où la silhouette d'un monument de la ville remplace le vrai. Elle reste
  *  posée à cette distance, aussi voilée que le vrai l'était au moment de l'échange : il ne se remarque pas. */
 export const RELAIS = 0.25;

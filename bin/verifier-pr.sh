@@ -120,6 +120,30 @@ if node -e "
   process.exit(ko ? 1 : 0);
 "; then ok "manifestes de public/interactifs"; else echec "manifestes de public/interactifs"; fi
 
+# Une seule version par jeu : celle du manifeste, recopiée dans package.json et package-lock.json (#569). Tous les jeux
+# sont comparés, touchés ou non ; un moteur partagé (sans manifeste) garde sa propre version. Lecture sans node (absent
+# du conteneur PHP des tests) : fichiers mis en forme par npm (2 espaces) ; une version illisible compte comme un écart.
+valeur_version='"version": *"\([^"]*\)".*'
+ecarts="$(for manifeste in interactifs/*/public/navinum.json; do
+    [ -f "$manifeste" ] || continue
+    jeu="${manifeste%/public/navinum.json}"
+    attendue="$(sed -n "s/^  $valeur_version/\1/p" "$manifeste" | head -n 1)"
+    comparer() {
+        [ -n "$attendue" ] && [ "$2" = "$attendue" ] && return
+        echo "$(basename "$jeu") : $1 en ${2:-version absente}, manifeste en ${attendue:-version absente}"
+    }
+    comparer package.json "$(sed -n "s/^  $valeur_version/\1/p" "$jeu/package.json" 2>/dev/null | head -n 1)"
+    comparer package-lock.json "$(sed -n "s/^  $valeur_version/\1/p" "$jeu/package-lock.json" 2>/dev/null | head -n 1)"
+    comparer 'package-lock.json (packages)' \
+        "$(sed -n "/^    \"\": {/,/^    }/s/^      $valeur_version/\1/p" "$jeu/package-lock.json" 2>/dev/null | head -n 1)"
+done)"
+if [ -z "$ecarts" ]; then
+    ok "versions des interactifs (package.json et package-lock.json = manifeste)"
+else
+    echo "$ecarts"
+    echec "version d'un interactif différente de son manifeste (dans interactifs/<nom> : npm version <version du manifeste> --no-git-tag-version)"
+fi
+
 titre "Backend : migrations, variables d'environnement, tests, doc"
 if touche '^src/Entity/' && ! touche '^migrations/'; then
     echec "entité modifiée sans migration (lancer doctrine:schema:validate)"

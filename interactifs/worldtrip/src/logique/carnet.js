@@ -8,11 +8,11 @@
  * identifié par sa destination et son emplacement : un objet ou une destination qui ne sont plus dans la configuration
  * sont ignorés. `destination` : rang de la destination où le joueur s'est arrêté (reprise).
  * Version 3 (#392) : la même, plus `missions` (src/logique/missions.js : missions réussies, explications découvertes,
- * mission en cours), bornée à 4 Ko (les plus vieilles explications cèdent la place). La version 2 est relue telle
+ * mission en cours), bornée à TAILLE_MEMOIRE (les plus vieilles explications cèdent la place). La version 2 est relue telle
  * quelle (aucune mission).
  * Version 4 (#484) : la même, plus `options.parleSeul` (le compagnon parle de lui-même, vrai par défaut). La version 3
  * est relue telle quelle (réglage par défaut). `options.touchesVues` (#513, sans changer de version) : le rappel des
- * touches a déjà été montré déplié (absent : faux).
+ * touches a déjà été montré déplié (absent : faux) ; `options.conseils` (#582, de même) : bulles du tutoriel (absent : vrai).
  * Version 5 (#492) : la même, plus `carnet.decouverts` : lieux nommés d'une grande scène découverts à pied (plan,
  * `lieux` ; src/logique/carte.js), destinations possibles du voyage rapide. En mémoire, un masque de bits par
  * destination, dans l'ordre du voyage (bit i : i-ième lieu de sa scène ; 13 lieux sur Marseille tiennent en 2 octets
@@ -31,8 +31,11 @@ import { REGLAGES } from './qualite.js';
 export const VERSION = 6;
 /** Versions relues comme la dernière (ce qui leur manque prend sa valeur par défaut). */
 const RECENTES = [2, 3, 4, 5, VERSION];
-/** Taille gardée sous la limite de Navinum (4 096 octets de JSON). */
-export const TAILLE_MEMOIRE = 4000;
+/**
+ * Taille gardée sous la limite de Navinum (4 096 octets de JSON) : 1 Ko reste aux écrans déjà vus (`api.dejaVu`, #581),
+ * sinon un joueur au carnet bien rempli reverrait le tutoriel à chaque visite.
+ */
+export const TAILLE_MEMOIRE = 3000;
 /** Version 1 : le marché et ses deux objets, aux emplacements du lot 1. */
 const LOT1 = { lieu: 'marche', objets: { objet1: 'devant-citrons', objet2: 'pres-fontaine' } };
 export const SENSIBILITES = [1, 2, 3, 4, 5];
@@ -52,6 +55,8 @@ export const OPTIONS_PAR_DEFAUT = {
     parleSeul: true,
     /** Rappel des touches déjà montré (#513) : déplié au premier lancement seulement, replié ensuite. */
     touchesVues: false,
+    /** Conseils dans le jeu (#582) : bulles de la première fois ; faux : coupées par « Plus de conseils » ou le menu. */
+    conseils: true,
 };
 
 /** Clé d'une destination du voyage (lieu du carnet) et d'un objet de cette destination. */
@@ -131,6 +136,7 @@ export function lireMemoire(memoire, voyage, { niveauAvant = null } = {}) {
             couleur: Number.isInteger(o.couleur) && o.couleur >= 1 && o.couleur <= 6 ? o.couleur : OPTIONS_PAR_DEFAUT.couleur,
             parleSeul: o.parleSeul !== false,
             touchesVues: o.touchesVues === true,
+            conseils: o.conseils !== false,
         },
     };
 }

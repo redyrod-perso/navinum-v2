@@ -3175,6 +3175,196 @@ test('multijoueur (#540) : délai d’inactivité réglable (manifeste, option) 
     assert.equal(api().multijoueur.entree(api().multijoueur.partie({ interactif: 'i-7' })).modele().ecran, 'choix');
 });
 
+/**
+ * Serveur simulé où la partie K7P2 (#591) se joue dans l'étape du lancement `bon` : toute entrée depuis une autre page
+ * reçoit `AUTRE_ETAPE` et un lancement pour elle, comme SessionController.
+ */
+function serveurAutreEtape() {
+    const base = serveurInvitation();
+    const { routes, code, id } = base;
+    const etat = Object.assign(base.etat, { entrees: [], refus: null, departs: [] });
+    etat.session = { id, nom: 'Les Castors', prive: true, code, interactif: 'i-9', status: 'lobby', maxPlayers: 4, players: [{ name: 'Hôte', score: 0, isLeader: true }] };
+    const entrer = (chemin) => (call) => {
+        etat.entrees.push([chemin, call.body.launchToken ?? null]);
+        if (etat.refus) return { status: 409, body: etat.refus };
+        if (call.body.launchToken !== 'bon') {
+            return { status: 409, body: { error: 'Cette partie se joue dans « Ville A ».', code: 'AUTRE_ETAPE', etape: 'Ville A', lancement: { url: 'https://jeux.test/i/index.html?nv=bon', expiresAt: '' }, ...(call.body.reprendre ? { sessionId: id } : {}) } };
+        }
+        if (!etat.session.players.some((j) => j.name === call.body.playerName)) etat.session.players.push({ name: call.body.playerName, score: 0, isLeader: false });
+        return { status: 200, body: { sessionId: id, session: etat.session, mercure: { hub: 'http://navinum.test/.well-known/mercure', jeton: 'jwt', expire: '', topics: { partie: `/navinum/parties/${code}` } } } };
+    };
+    routes[`POST /api/session/code/${code}/join`] = entrer('code');
+    routes['POST /api/invitations/inv-1/accepter'] = entrer('invitation');
+    routes['POST /api/session/Classe 4B/join'] = entrer('groupe');
+    routes['POST /api/session/create'] = entrer('création');
+    routes[`POST /api/session/${id}/leave`] = (call) => { etat.departs.push([call.search, call.body]); return { status: 200, body: { status: 'ok' } }; };
+    return base;
+}
+
+/** Page du jeu ouverte à `adresse` (#591) : fenêtre, historique et navigation simulés, lancement lu dans `?nv=`. */
+function ouvrirPage(routes, adresse, options = {}) {
+    const fenetre = fenetreSimulee();
+    fenetre.location.href = adresse;
+    fenetre.allees = [];
+    fenetre.location.replace = (url) => fenetre.allees.push(url);
+    global.window = fenetre;
+    global.history = { state: null, replaceState: (_, __, url) => { fenetre.location.href = url; } };
+    const api = connecter(makeApi(routes, options), 'Léa');
+    const nv = new URL(adresse).searchParams.get('nv');
+    api.contexte = nv ? { token: nv, interactif: { id: 'i-9' } } : null;
+    return { fenetre, api, partie: api.multijoueur.partie({ interactif: 'i-9' }) };
+}
+
+test('autre étape (#591) : par chaque chemin, la page va dans l’étape de la partie, puis y entre une seule fois', async () => {
+    const chemins = {
+        code: (p) => p.rejoindreParCode('K7P2', 'Léa'),
+        invitation: (p) => p.accepterInvitation('inv-1', 'Léa'),
+        groupe: (p) => p.rejoindre('Classe 4B', 'Léa'),
+        création: (p) => p.creer('Léa', { prive: false, nomGroupe: 'Classe 4B' }),
+        reprise: (p) => p.reprendre(),
+        'jouer ici': (p) => p.jouerIci(),
+    };
+    try {
+        for (const [chemin, entrer] of Object.entries(chemins)) {
+            for (const depart of ['https://jeux.test/i/?nv=autre', 'https://jeux.test/i/?nvgroupe=K7P2']) {
+                const { etat, routes, code } = serveurAutreEtape();
+                const verrous = fauxVerrous();
+                const storage = memoryStorage();
+                if (['reprise', 'jouer ici'].includes(chemin)) partieGardee(storage, code, 1_000, { interactif: 'i-9' });
+                const a = ouvrirPage(routes, depart, { verrous, storage });
+                let fini = false;
+                entrer(a.partie).then(() => { fini = true; }, () => { fini = true; });
+                for (let i = 0; i < 6; i++) await flush();
+                assert.equal(a.fenetre.allees.length, 1, `${chemin} : page conduite`);
+                const cible = new URL(a.fenetre.allees[0]);
+                assert.deepEqual([cible.pathname, cible.searchParams.get('nv')], ['/i/index.html', 'bon']);
+                assert.ok(cible.searchParams.get('nventree'));
+                assert.equal(fini, false, `${chemin} : aucun écran entre les deux pages`);
+                assert.equal(a.partie.etat().etape, 'hors');
+                assert.equal(etat.session.players.length, 1, 'pas encore entré');
+
+                // Page de l'étape de la partie : reprendre(), appelé par tous les jeux au démarrage, termine l'entrée,
+                // même si le navigateur n'a pas encore rendu le verrou de la page d'avant
+                const b = ouvrirPage(routes, cible.href, { verrous, storage });
+                const repris = await b.partie.reprendre();
+                assert.equal(repris && repris.etape, 'lobby', chemin);
+                assert.deepEqual(etat.session.players.map((j) => j.name), ['Hôte', 'Léa']);
+                assert.equal(etat.entrees.length, 2);
+                assert.deepEqual(b.fenetre.allees, [], 'pas de second chargement');
+                assert.equal(b.fenetre.location.href, 'https://jeux.test/i/index.html?nv=bon', 'l’adresse ne garde pas l’entrée');
+                assert.equal(b.partie.lienInvitation(), `https://jeux.test/i/index.html?nvgroupe=${code}`, 'lien partagé sans lancement ni entrée');
+                assert.equal(b.partie.refusEntree(), null);
+                await b.partie.quitter();
+            }
+        }
+    } finally {
+        delete global.window;
+        delete global.history;
+    }
+});
+
+test('autre étape (#591) : même étape, aucune page rechargée', async () => {
+    try {
+        const { etat, routes } = serveurAutreEtape();
+        const { fenetre, partie } = ouvrirPage(routes, 'https://jeux.test/i/?nv=bon');
+        assert.equal(await partie.reprendre(), null);
+        await partie.rejoindreParCode('K7P2', 'Léa');
+        assert.deepEqual([partie.etat().etape, fenetre.allees.length, etat.entrees.length], ['lobby', 0, 1]);
+        await partie.quitter();
+    } finally {
+        delete global.window;
+        delete global.history;
+    }
+});
+
+test('autre étape (#591) : jamais deux chargements de suite, refus entre-temps affiché par les écrans communs', async () => {
+    try {
+        const { etat, routes } = serveurAutreEtape();
+        // Conduite, mais le serveur désigne encore une autre étape : message, pas de boucle
+        const boucle = ouvrirPage(routes, 'https://jeux.test/i/?nv=autre&nventree=code%3AK7P2');
+        const entree = boucle.api.multijoueur.entree(boucle.partie, { jeu: 'Jeu test' });
+        assert.equal(await entree.demarrer(), false);
+        assert.deepEqual([boucle.fenetre.allees, entree.modele().ecran, entree.modele().erreur], [[], 'choix', 'Cette partie se joue dans « Ville A ».']);
+        entree.choisirRejoindre();
+        assert.equal(entree.modele().erreur, null);
+        entree.detruire();
+
+        // Groupe complet entre-temps : le jeu a appelé reprendre() lui-même, puis affiche les écrans communs
+        etat.refus = { error: 'Ce groupe est complet.', code: 'GROUPE_COMPLET' };
+        const complet = ouvrirPage(routes, 'https://jeux.test/i/?nv=bon&nventree=invitation%3Ainv-1');
+        assert.equal(await complet.partie.reprendre(), null);
+        const entree2 = complet.api.multijoueur.entree(complet.partie, { jeu: 'Jeu test' });
+        await entree2.demarrer();
+        assert.deepEqual([entree2.modele().ecran, entree2.modele().erreur], ['choix', 'Ce groupe est complet.']);
+        assert.equal(complet.partie.refusEntree(), null, 'donné une seule fois');
+        entree2.detruire();
+
+        // Demande inconnue dans l'adresse : ignorée
+        const inconnue = ouvrirPage(routes, 'https://jeux.test/i/?nv=bon&nventree=autre%3Achose');
+        assert.equal(await inconnue.partie.reprendre(), null);
+        assert.equal(inconnue.fenetre.location.href, 'https://jeux.test/i/?nv=bon');
+    } finally {
+        delete global.window;
+        delete global.history;
+    }
+});
+
+test('autre étape (#591) : étape inaccessible, message clair sans entrer ; partie gardée non reprise, mais quittée si demandé', async () => {
+    try {
+        const { etat, routes, code, id } = serveurAutreEtape();
+        etat.refus = { error: 'Cette partie se joue dans « Ville A » : cette étape n’est pas accessible depuis cet appareil.', code: 'ETAPE_INACCESSIBLE', sessionId: id };
+        const storage = memoryStorage();
+        const { fenetre, api, partie } = ouvrirPage(routes, 'https://jeux.test/i/?nvgroupe=K7P2', { storage });
+        const entree = api.multijoueur.entree(partie, { jeu: 'Jeu test' });
+        assert.equal(await entree.demarrer(), false);
+        assert.deepEqual([entree.modele().ecran, fenetre.allees.length], ['rejoindre', 0]);
+        assert.match(entree.modele().erreur, /« Ville A ».*pas accessible/);
+        assert.equal(NavinumAPI.erreurs.decrire(NavinumAPI.erreurs.creer('ETAPE_INACCESSIBLE')).action, 'CHOISIR_AUTRE_GROUPE');
+
+        partieGardee(storage, code, 60_000, { interactif: 'i-9' });
+        entree.retour();
+        assert.equal(await partie.reprendre(), null);
+        assert.equal(entree.modele().ecran, 'reprise');
+        await entree.reprendre();
+        assert.match(entree.modele().erreur, /pas accessible/);
+        assert.notEqual(storage.getItem('navinum.partie'), null, 'elle se reprend depuis son étape');
+        for (const refus of [etat.refus, null]) { // inaccessible, puis simplement une autre étape : on n'y va pas pour la quitter
+            etat.refus = refus;
+            partieGardee(storage, code, 60_000, { interactif: 'i-9' });
+            await partie.abandonnerReprise();
+            assert.deepEqual(etat.departs.pop(), ['?interactif=i-9', { playerName: 'Léa' }]);
+            assert.deepEqual([storage.getItem('navinum.partie'), fenetre.allees.length], [null, 0]);
+        }
+        entree.detruire();
+    } finally {
+        delete global.window;
+        delete global.history;
+    }
+});
+
+test('autre étape (#591) : page qui ne s’ouvre pas, le joueur reprend la main ; origine toujours envoyée', async () => {
+    try {
+        const { etat, routes } = serveurAutreEtape();
+        const { api, partie } = ouvrirPage(routes, 'https://jeux.test/i/');
+        const delai = partie.constructor.DELAI_CONDUITE;
+        partie.constructor.DELAI_CONDUITE = 5;
+        const attente = setTimeout(() => {}, 1000); // le délai de la librairie ne retient pas Node
+        await assert.rejects(partie.rejoindreParCode('K7P2', 'Léa'), (e) => e.code === 'RESEAU');
+        clearTimeout(attente);
+        partie.constructor.DELAI_CONDUITE = delai;
+        // Sans option `interactif` ni lancement : celui du manifeste
+        api.configuration.manifest = { id: 'i-9' };
+        const sans = api.multijoueur.partie();
+        assert.deepEqual([sans.entree('Léa').interactif, etat.entrees.length], ['i-9', 1]);
+        // Sans navigateur (aucune page à conduire) : l'erreur du catalogue
+        delete global.window;
+        await assert.rejects(sans.rejoindreParCode('K7P2', 'Léa'), (e) => e.code === 'AUTRE_ETAPE');
+    } finally {
+        delete global.window;
+        delete global.history;
+    }
+});
+
 test('multijoueur (#540) : ?nvnouvelle=1 (portail) quitte la partie gardée, une seule fois, et sort de l’adresse', async () => {
     const fenetre = fenetreSimulee();
     fenetre.location.href = 'https://jeux.test/i/?nv=jeton&nvnouvelle=1';
@@ -5657,7 +5847,7 @@ test('invitations nominatives (#426) : l’invité reçoit, voit, accepte ou ref
     FakeHub.reset();
     const { etat, routes, id } = serveurInvitation();
     const topic = '/navinum/invitations/abc';
-    const brute = (n, expireDans = 600) => ({ id: `inv-${n}`, de: 'Léa', interactif: 'i-9', joueurs: ['Léa', 'Malo'], joueursMax: 6, expireDans });
+    const brute = (n, expireDans = 600) => ({ id: `inv-${n}`, de: 'Léa', interactif: 'i-9', etape: 'Ville A', joueurs: ['Léa', 'Malo'], joueursMax: 6, expireDans });
     routes['GET /api/invitations'] = () => ({ status: 200, body: { invitations: [brute(1)], mercure: { hub: 'http://navinum.test/.well-known/mercure', jeton: 'jwt-inv', expire: '', topic } } });
     const refus = [];
     routes['POST /api/invitations/inv-1/refuser'] = (call) => { refus.push(call); return { status: 200, body: { status: 'ok' } }; };
@@ -5681,7 +5871,7 @@ test('invitations nominatives (#426) : l’invité reçoit, voit, accepte ou ref
     assert.equal(new URLSearchParams(lecture.search).get('interactif'), 'i-9');
     let m = entree.modele();
     assert.equal(m.ecran, 'choix', 'les invitations déjà là ne s’ouvrent pas d’elles-mêmes');
-    assert.deepEqual(m.invitations.map((i) => [i.de, i.jeu, i.expireDans]), [['Léa', 'Jeu test', '10 min']]);
+    assert.deepEqual(m.invitations.map((i) => [i.de, i.jeu, i.etape, i.expireDans]), [['Léa', 'Jeu test', 'Ville A', '10 min']], 'étape de la partie (#591)');
 
     // Une invitation arrive en temps réel : elle s'ouvre
     assert.equal(FakeHub.ouvertes(topic).length, 1, 'canal privé des invitations suivi');

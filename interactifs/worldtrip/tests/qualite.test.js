@@ -109,8 +109,20 @@ test('dézoom (#525) : la brume recule avec la caméra au-delà du recul net, le
             assert.ok(max < debut, `${c.nom} × ${vue} : ${max} m < ${debut} m`);
         }
     }
-    // Marseille (plan.vue 3) : en haute, basse et minimale, la brume ne bouge même pas au recul maximal
-    for (const nom of ['haute', 'basse', 'minimale']) assert.equal(decalageBrume(reculMaximal(cran(nom)), cran(nom), 3), 0, nom);
+    // Grandes villes (plan.vue 7) : la brume ne bouge même pas au recul maximal, dans aucun cran
+    for (const c of CRANS) assert.equal(decalageBrume(reculMaximal(c), c, 7), 0, c.nom);
+});
+
+test('grandes villes (#593) : l’autre rive du port est nette, sur ordinateur comme sur téléphone', () => {
+    for (const ville of ['marseille', 'bordeaux']) {
+        const plan = JSON.parse(readFileSync(new URL(`../src/scenes/${ville}/plan.json`, import.meta.url), 'utf8'));
+        const debut = (nom, ambiance) => cran(nom).distance * plan.vue * DEBUT_BRUME * plan.ambiances[ambiance].brume;
+        // De l'hôtel de ville au quai de Rive-Neuve : environ 300 m. Avant : 216 m en haute, 108 m en basse.
+        for (const nom of ['haute', 'moyenne', 'basse']) assert.ok(debut(nom, plan.ambiance) >= 300, `${ville}, ${nom} : ${debut(nom, plan.ambiance)} m`);
+        assert.ok(debut('minimale', plan.ambiance) >= 190, `${ville}, minimale`);
+        // « Matin brumeux » reste plus brumeux que les autres ambiances
+        for (const autre of ['apres-midi', 'midi']) assert.ok(debut('haute', 'matin') < 0.8 * debut('haute', autre), `${ville}, ${autre}`);
+    }
 });
 
 test('effets par cran (#520) : ciel et lumière d’environnement partout, eau animée en haute et moyenne seulement', () => {

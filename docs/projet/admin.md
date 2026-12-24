@@ -31,7 +31,7 @@
   **modifié ici** ou **repris** (de l'interactif pour une étape, du manifeste pour l'interactif), avec retour à la
   valeur reprise par champ, par onglet, ou pour tout (« Tout revenir… », qui efface la configuration). Les **secrets
   sont masqués `•••`** dans les vues JSON ; un masque laissé tel quel garde la valeur (navigateur et serveur :
-  `OngletsConfiguration::restaurerSecrets`). Le serveur valide toujours le tout (schéma complété des réglages communs)
+  `OngletsConfiguration::restaurerSecrets`, `assets/admin/schema.js`, où que le secret soit déclaré, #589). Le serveur valide toujours le tout (schéma complété des réglages communs)
   et range ses erreurs par onglet (compteur sur l'onglet, focus sur le premier en erreur) ; seuls les écarts à la base
   sont enregistrés (une valeur restée au défaut d'un réglage commun ne l'est jamais). Un avertissement retient la page
   quand des changements ne sont pas enregistrés. Secours : si le module ne se charge pas, le JSON complet s'affiche.
@@ -66,6 +66,19 @@
   l'admin (l'iframe sortirait de son bac à sable) : message, pas d'iframe. Droits :
   ceux de la page de configuration (organisateur limité à ses expositions). Côté jeu : `api.editeur` (kit).
   Les droits par onglet viendront avec #466.
+- **Aperçu du jeu (#580)** : si le schéma déclare `x-navinum.apercu` (`page`, `onglets` facultatif, vérifiés à l'import,
+  `App\Service\ApercuInteractif`), cette page du build s'affiche à droite des onglets déclarés (au-dessus sous 1 200 px), avec les
+  changements non enregistrés. Même `iframe`, mêmes contrôles et mêmes messages d'indisponibilité que l'éditeur du jeu
+  (`EditeurInteractif::ouvrir()`, `repondreALaPage()` de `assets/admin/editeur.js`) ; côté admin : `assets/admin/apercu.js`.
+  - **Écran simulé** : portrait 375 × 812, paysage 812 × 375, ordinateur 1280 × 720, réduit à la place disponible ; « Plein
+    écran » pour l'agrandir. « Afficher / Masquer l'aperçu » dans la barre de chaque onglet concerné ; ouvert d'avance dans le
+    premier. La page n'est chargée qu'au premier affichage, et l'admin prévient si elle ne répond pas en 10 s.
+  - **Ce que reçoit la page** : la configuration comme le jeu la recevrait (`pourLeJeu()` : **secrets retirés**, images en
+    adresse absolue), les images des textes mis en forme, le champ en cours de saisie, le format, et les erreurs de l'onglet, que
+    l'admin affiche aussi au-dessus de l'aperçu. Un champ de texte est suivi pendant la frappe (0,3 s de pause).
+  - **Ce qu'elle peut faire** : changer un champ d'un onglet de l'aperçu (un repère posé en cliquant), jamais un secret ;
+    afficher une phrase d'aide sous l'aperçu. Rien n'est enregistré avant « Enregistrer », et le serveur valide tout.
+  - Côté jeu : `api.apercu` (kit). Tests : `apercu-admin.test.cjs` (librairie), `AdminEditeurInteractifTest`.
 - **Import, export, recherche et aperçus de la configuration (#465)** (`App\Service\FormulaireConfiguration`) :
   - **Export** : « Télécharger le JSON » (`…/configuration/export` pour l'interactif, `…/config/export` pour une
     étape) donne la configuration complète enregistrée (valeurs effectives, réglages communs, anciens champs retirés du
@@ -83,7 +96,7 @@
   - **Indications `x-navinum.ui` d'un champ** : `replie` (liste repliée, résumé par élément), `ordre`
     (`propertyOrder`), `aide` (remplace la description affichée). Voir le kit, « Le manifeste ».
   - **Images** (`format: navinum-media`) : liste des images livrées et de la médiathèque, avec une vignette de
-    l'image choisie.
+    l'image choisie, partout où le champ peut être déclaré (`$ref` et `additionalProperties` compris, #594).
   - **Textes mis en forme** (`format: navinum-texte`, #578, éditeur #580) : éditeur **Tiptap** 3.35.3 (licence MIT, servi
     par Navinum comme json-editor, versions fixées dans `importmap.php`) réduit au gras, à l'italique, aux listes, aux
     retours à la ligne et aux images de la médiathèque. **Un confort seulement** : le serveur nettoie toujours le texte.
@@ -134,8 +147,9 @@
   miniature WebP 480 px (extension PHP **gd**, image Docker). Titre, texte alternatif, auteur, source, licence.
   Champs image des formulaires : `ImageMediaType` (aperçu + sélecteur), dont l'image d'un parcours (donnée par l'API du portail). Suppression réservée à ROLE_ADMIN et
   refusée tant que l'image est utilisée (médaille, interactif, exposition, parcours, champs `navinum-media` et images
-  citées par les textes `navinum-texte` des configurations d'un interactif ou d'une étape, #223, #578 ; scène du portail
-  d'une exposition ou d'une étape, #597 ; `app:jeu retirer` garde aussi une image utilisée ailleurs). Les entités gardent l'adresse relative `/medias/…` ; ce qui sort de
+  citées par les textes `navinum-texte` des configurations d'un interactif ou d'une étape, où que le champ soit déclaré,
+  #223, #578, #594 ; scène du portail d'une exposition ou d'une étape, #597 ; `app:jeu retirer` garde aussi une image
+  utilisée ailleurs). Les entités gardent l'adresse relative `/medias/…` ; ce qui sort de
   Navinum (interactifs, webhooks) passe par `AdressesMedias::absolue()`. `/medias/*` servi avec CSP `sandbox`,
   lisible en CORS par le seul sous-domaine des interactifs (moteurs de jeu, #232).
 - **Validation des formulaires (#222)** : chaque champ obligatoire a sa contrainte sur l'entité (`Assert\NotBlank`,

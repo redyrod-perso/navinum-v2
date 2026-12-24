@@ -24,8 +24,8 @@ case "$hote" in
     *) echo "Adresse refusée : $url. Les parties de test ne tournent que sur un Navinum local ou de test." >&2; exit 2 ;;
 esac
 
-# Jeu → jeu de données qui l'installe (data/jeux/<nom>)
-declare -A donnees=([quiz]=test-minimal [devoilement]=parties-test [sept-differences]=parties-test [malle]=parties-test [archives]=archives-oubliees [worldtrip]=worldtrip)
+# Jeu → jeux de données qui l'installent (data/jeux/<nom>), séparés par une espace
+declare -A donnees=([quiz]="test-minimal parties-test" [devoilement]=parties-test [sept-differences]=parties-test [malle]=parties-test [archives]=archives-oubliees [worldtrip]=worldtrip)
 jeux=("$@")
 [ ${#jeux[@]} -eq 0 ] && jeux=("${!donnees[@]}")
 specs=()
@@ -35,7 +35,7 @@ for jeu in "${jeux[@]}"; do
 done
 
 if [ -n "${NAVINUM_CONTENEUR:-}" ]; then
-    for nom in $(for jeu in "${jeux[@]}"; do echo "${donnees[$jeu]}"; done | sort -u); do
+    for nom in $(for jeu in "${jeux[@]}"; do echo "${donnees[$jeu]}"; done | tr ' ' '\n' | sort -u); do
         echo "Jeu de données $nom…"
         docker exec "$NAVINUM_CONTENEUR" php bin/console app:jeu charger "$nom" -q
     done

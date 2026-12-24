@@ -71,6 +71,15 @@ parcours:
             - scene: marche
               titre: Le marché
               accueil: Bienvenue sur la place du marché, au bord de la mer. Promène-toi entre les étals, parle aux marchands et remplis ton carnet de voyage.
+              accueilTutoriel:
+                titre: Ta mission
+                personnage: marche/etal-poissons
+                portrait: ''
+                texte: "<p><strong>Bienvenue sur la place du marché !</strong></p><p>Je suis {personnage}. Toi, tu es un voyageur : promène-toi entre les étals, au bord de la mer.</p><p><strong>Ce qu'on attend de toi</strong></p><ul><li>Parle aux habitants : ils te confient des missions.</li><li>Ramasse des objets : ils se rangent dans ton carnet de voyage.</li><li>Une mission réussie rapporte de l'XP, parfois une médaille.</li></ul>"
+                zooms:
+                  - {element: progression, legende: "En bas : un segment par mission"}
+                  - {element: xp, legende: XP et médailles}
+                  - {element: carnet, legende: Carnet}
               pnj:
                 - emplacement: marche/etal-poissons
                   nom: Rosa
@@ -163,6 +172,15 @@ parcours:
             - scene: village
               titre: Le village côtier
               accueil: "Le jour se lève sur le petit port. Les barques rentrent de la pêche : va donner un coup de main aux pêcheurs."
+              accueilTutoriel:
+                titre: Ta mission
+                personnage: village/quai-barques
+                portrait: ''
+                texte: "<p><strong>Bienvenue au village !</strong></p><p>Je suis {personnage}. Le jour se lève et les barques rentrent de la pêche : tu tombes bien, voyageur.</p><p><strong>Ce qu'on attend de toi</strong></p><ul><li>Parle aux habitants : ils te confient des missions.</li><li>Ramasse des objets : ils se rangent dans ton carnet de voyage.</li><li>Une mission réussie rapporte de l'XP, parfois une médaille.</li></ul>"
+                zooms:
+                  - {element: progression, legende: "En bas : un segment par mission"}
+                  - {element: xp, legende: XP et médailles}
+                  - {element: carnet, legende: Carnet}
               pnj:
                 - emplacement: village/quai-barques
                   nom: Marco
@@ -239,6 +257,15 @@ parcours:
             - scene: marseille
               titre: Marseille vers 1880
               accueil: "Bienvenue à Marseille, en 1880 ! Le Vieux-Port grouille de voiliers, de vapeurs et de marchands. Parle aux habitants : ils ont besoin de toi."
+              accueilTutoriel:
+                titre: Ta mission
+                personnage: marseille/embarcadere-hotel-de-ville
+                portrait: ''
+                texte: "<p><strong>Bienvenue à Marseille, en 1880 !</strong></p><p>Je suis {personnage}, je fais traverser le Vieux-Port. Toi, tu es un voyageur venu découvrir la ville.</p><p><strong>Ce qu'on attend de toi</strong></p><ul><li>Parle aux habitants : ils te confient des missions.</li><li>Approche-toi des monuments : chacun ajoute sa page à ton carnet de voyage.</li><li>Une mission réussie rapporte de l'XP, parfois une médaille.</li></ul>"
+                zooms:
+                  - {element: progression, legende: "En bas : un segment par mission"}
+                  - {element: xp, legende: XP et médailles}
+                  - {element: carnet, legende: Carnet}
               pnj:
                 - emplacement: marseille/embarcadere-hotel-de-ville
                   niveaux: []
@@ -635,6 +662,15 @@ parcours:
             - scene: bordeaux
               titre: Bordeaux vers 1880
               accueil: "Bienvenue à Bordeaux, en 1880 ! La Garonne dessine un croissant devant la ville : on l'appelle le port de la Lune. Sur les quais, on roule des barriques, et un tramway tout neuf vient d'arriver. Parle aux habitants : ils ont besoin de toi."
+              accueilTutoriel:
+                titre: Ta mission
+                personnage: bordeaux/quinconces
+                portrait: ''
+                texte: "<p><strong>Bienvenue à Bordeaux, en 1880 !</strong></p><p>Je suis {personnage}, cocher du tramway. La Garonne dessine un croissant devant la ville : on l'appelle le port de la Lune. Toi, tu es un voyageur venu la découvrir.</p><p><strong>Ce qu'on attend de toi</strong></p><ul><li>Parle aux habitants : ils te confient des missions.</li><li>Approche-toi des monuments : chacun ajoute sa page à ton carnet de voyage.</li><li>Une mission réussie rapporte de l'XP, parfois une médaille.</li></ul>"
+                zooms:
+                  - {element: progression, legende: "En bas : un segment par mission"}
+                  - {element: xp, legende: XP et médailles}
+                  - {element: carnet, legende: Carnet}
               pnj:
                 - emplacement: bordeaux/quinconces
                   nom: Jules

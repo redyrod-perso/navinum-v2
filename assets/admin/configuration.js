@@ -7,19 +7,21 @@
  * onglets, plus les clés que le schéma ne connaît pas (le serveur les refuse, #567, sauf si le schéma les laisse libres :
  * `donnees.libre`) ; le serveur valide toujours le tout.
  *
- * Les secrets (`x-navinum.secret`) sont masqués « ••• » dans les vues JSON : un masque laissé tel quel garde la valeur
+ * Les secrets (`x-navinum.secret`, schema.js) sont masqués « ••• » dans les vues JSON : un masque laissé tel quel garde la valeur
  * actuelle (le serveur fait de même s'il en reçoit un).
  *
  * Onglet « Éditeur du jeu » (#411) si le manifeste en déclare un : page du jeu dans un iframe (editeur.js), qui lit la
  * configuration composée (secrets masqués, sauf `x-navinum.editeur.secrets`, #412) et propose une configuration complète, reportée dans les onglets.
  *
+ * Aperçu du jeu à côté des onglets (#580) si le manifeste en déclare un : apercu.js.
+ *
  * Textes mis en forme (`navinum-texte`, #580) : éditeur Tiptap (texte.js), chargé seulement si la page en a (`donnees.textes`).
  */
 import { JSONEditor } from '@json-editor/json-editor';
+import { monterApercu, pourLeJeu } from './apercu.js';
 import { brancherEditeur, choisirDansMediatheque } from './editeur.js';
+import { demasquer, masquer, toucheUnSecret } from './schema.js';
 import { brancherTextes, finirSaisies } from './texte.js';
-
-export const MASQUE = '•••';
 
 JSONEditor.defaults.languages.fr = {
     error_notset: 'Ce champ est obligatoire', error_notempty: 'Valeur obligatoire', error_enum: 'Valeur non autorisée',
@@ -50,36 +52,6 @@ export function egal(a, b) {
     return ka.length === Object.keys(b).length && ka.every((k) => Object.hasOwn(b, k) && egal(a[k], b[k]));
 }
 
-const estSecret = (noeud) => true === noeud?.['x-navinum']?.secret;
-
-/** La valeur avec chaque secret remplacé par le masque (propriétés et éléments de liste, comme côté serveur). */
-export function masquer(schema, valeur) {
-    if (estSecret(schema)) return undefined === valeur ? valeur : MASQUE;
-    if (Array.isArray(valeur)) return valeur.map((v) => masquer(schema?.items ?? {}, v));
-    if (estObjet(valeur) && estObjet(schema?.properties)) {
-        const copie = { ...valeur };
-        for (const [nom, sous] of Object.entries(schema.properties)) {
-            if (Object.hasOwn(copie, nom)) copie[nom] = masquer(sous, copie[nom]);
-        }
-        return copie;
-    }
-    return valeur;
-}
-
-/** Remet la valeur réelle à la place de chaque secret laissé masqué (même chemin dans `reelle`). */
-export function demasquer(schema, valeur, reelle) {
-    if (estSecret(schema)) return MASQUE === valeur ? reelle : valeur;
-    if (Array.isArray(valeur)) return valeur.map((v, i) => demasquer(schema?.items ?? {}, v, Array.isArray(reelle) ? reelle[i] : undefined));
-    if (estObjet(valeur) && estObjet(schema?.properties)) {
-        const copie = { ...valeur };
-        for (const [nom, sous] of Object.entries(schema.properties)) {
-            if (Object.hasOwn(copie, nom)) copie[nom] = demasquer(sous, copie[nom], estObjet(reelle) ? reelle[nom] : undefined);
-        }
-        return copie;
-    }
-    return valeur;
-}
-
 /** Les clés de `objet` qui sont dans `champs`. */
 const garder = (objet, champs) => Object.fromEntries(Object.entries(objet ?? {}).filter(([k]) => champs.includes(k)));
 
@@ -102,6 +74,7 @@ export function configurer(form, donnees) {
     const titreDe = Object.fromEntries([...onglets.map((o) => [o.id, o.titre]), ['complet', 'Configuration complète']]);
     const ongletDuChamp = (champ) => onglets.find((o) => o.champs.includes(champ))?.id ?? null;
     const editeurs = {};
+    let apercu = null; // aperçu du jeu (#580), monté quand tous les onglets sont prêts
 
     if (donnees.textes) brancherTextes(JSONEditor, { medias: donnees.textes.medias, dialogue: document.getElementById('texte-image') });
 
@@ -128,6 +101,7 @@ export function configurer(form, donnees) {
         }
         if ('complet' === id) afficherComplet();
         if ('editeur' === id) chargerEditeur();
+        apercu?.onglet(id);
         const url = new URL(window.location.href);
         url.searchParams.set('onglet', id);
         window.history.replaceState(null, '', url);
@@ -271,6 +245,7 @@ export function configurer(form, donnees) {
         editor.on('change', () => {
             if (prets === onglets.length) synchroniser();
             marquer();
+            apercu?.actualiser();
         });
         section.querySelector('[data-revenir-onglet]').addEventListener('click', () => {
             const valeur = { ...editor.getValue() };
@@ -325,7 +300,8 @@ export function configurer(form, donnees) {
     const complet = panneau('complet');
     const texteComplet = complet.querySelector('[data-texte]');
     const retourComplet = complet.querySelector('[data-retour]');
-    const schemaComplet = { properties: Object.assign({}, ...onglets.map((o) => o.schema.properties ?? {})) };
+    // Les définitions (`$ref`) sont dans le schéma de chaque onglet
+    const schemaComplet = { ...onglets[0]?.schema, properties: Object.assign({}, ...onglets.map((o) => o.schema.properties ?? {})) };
     function afficherComplet() {
         texteComplet.value = JSON.stringify(masquer(schemaComplet, composer()), null, 2);
         vider(retourComplet);
@@ -431,6 +407,36 @@ export function configurer(form, donnees) {
         if (iframe && !iframe.getAttribute('src')) iframe.setAttribute('src', iframe.dataset.src);
     }
 
+    // --- Aperçu du jeu (#580) : la configuration composée, et les réglages faits dans l'aperçu ---
+    function monterLApercu() {
+        const cadre = form.querySelector('[data-apercu]');
+        if (!cadre || !donnees.apercu) return;
+        const { medias } = donnees.apercu;
+        const ouvert = () => boutons.find((b) => 'true' === b.getAttribute('aria-selected')).dataset.onglet;
+        const aCorriger = (id, erreurs) => erreurs.map((e) => `${libelle(editeurs[id], e)}.`);
+        apercu = monterApercu({
+            form,
+            panneau: cadre,
+            donnees: donnees.apercu,
+            lire: () => ({
+                config: pourLeJeu(schemaComplet, composer(), { adresses: medias.valeurs, dossier: donnees.images }),
+                medias: medias.textes,
+                erreurs: aCorriger(ouvert(), editeurs[ouvert()]?.validate() ?? []), // aucun pour « Configuration complète »
+            }),
+            changer: (champ, valeur) => {
+                const id = ongletDuChamp(champ.split('.')[0]);
+                const editor = donnees.apercu.onglets.includes(id) ? editeurs[id] : null;
+                const cible = editor?.getEditor(`root.${champ}`);
+                if (!cible) throw new Error(`« ${champ} » : réglage inconnu, ou hors des onglets de l’aperçu.`);
+                if (toucheUnSecret(schemaComplet, champ)) throw new Error(`« ${champ} » : un réglage secret ne se change pas depuis l’aperçu.`);
+                cible.setValue(valeur);
+                cible.onChange(true); // sinon les niveaux au-dessus ne voient pas une liste raccourcie
+                return { erreurs: aCorriger(id, editor.validate(editor.getValue())) };
+            },
+        });
+        apercu.onglet(ouvert());
+    }
+
     // Module chargé, éditeurs construits : pas de secours (#224), même si json-editor n'est pas encore prêt
     liste.dataset.pret = '1';
 
@@ -448,6 +454,7 @@ export function configurer(form, donnees) {
         } else if ('editeur' === donnees.ouvert) {
             chargerEditeur();
         }
+        monterLApercu();
     }
     window.addEventListener('beforeunload', (e) => {
         if (!envoi && null !== reference && composer() && JSON.stringify(composer(), null, 2) !== reference) {

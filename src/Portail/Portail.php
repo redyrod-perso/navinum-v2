@@ -13,6 +13,7 @@ use App\Entity\Xp;
 use App\Partie\Places;
 use App\Service\AdressesMedias;
 use App\Service\LaunchService;
+use App\Service\ParcoursSchema;
 use App\Service\XpService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Uid\Uuid;
@@ -187,7 +188,7 @@ final class Portail
         if (null !== $titre && '' !== trim($titre)) {
             return trim($titre);
         }
-        $libelle = self::nomDeLElementUnique($schema, $config);
+        $libelle = self::nomDeLElementUnique($schema, $schema, $config);
         if (null !== $libelle) {
             // Le premier mot du libellé de l'interactif suffit à dire le type de jeu
             $type = preg_split('/[\s-]+/u', trim($libelleInteractif))[0] ?: $libelleInteractif;
@@ -217,22 +218,20 @@ final class Portail
     }
 
     /** Champ `x-navinum.titre` de l'unique élément d'une liste qui nomme l'étape, cherché dans les objets imbriqués. */
-    private static function nomDeLElementUnique(array $schema, mixed $config): ?string
+    private static function nomDeLElementUnique(array $racine, array $schema, mixed $config): ?string
     {
-        if (!\is_array($config)) {
+        $schema = ParcoursSchema::resoudre($racine, $schema);
+        if (!\is_array($config) || ParcoursSchema::enListe($schema, $config)) {
             return null;
         }
-        foreach (\is_array($schema['properties'] ?? null) ? $schema['properties'] : [] as $nom => $sous) {
-            if (!\is_array($sous) || !\array_key_exists($nom, $config)) {
-                continue;
-            }
+        foreach (ParcoursSchema::enfants($racine, $schema, $config) as $nom => $sous) {
             $champ = $sous['x-navinum']['titre'] ?? null;
             $valeur = $config[$nom];
             if (\is_string($champ) && \is_array($valeur) && array_is_list($valeur) && 1 === \count($valeur)
                 && \is_string($valeur[0][$champ] ?? null) && '' !== trim($valeur[0][$champ])) {
                 return trim($valeur[0][$champ]);
             }
-            if (null !== ($trouve = self::nomDeLElementUnique($sous, $valeur))) {
+            if (null !== ($trouve = self::nomDeLElementUnique($racine, $sous, $valeur))) {
                 return $trouve;
             }
         }

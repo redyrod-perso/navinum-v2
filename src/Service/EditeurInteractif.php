@@ -62,15 +62,22 @@ final class EditeurInteractif
         if (\array_key_exists('secrets', $editeur) && !\is_bool($editeur['secrets'])) {
             return ['x-navinum.editeur.secrets : true ou false attendu.'];
         }
-        $page = $editeur['page'] ?? null;
+        $erreur = self::erreurDePage($editeur['page'] ?? null);
+
+        return null !== $erreur ? ['x-navinum.editeur.page : '.$erreur] : [];
+    }
+
+    /** Raison du refus d'une page déclarée (chemin relatif au dossier du jeu, sans en sortir), ou null. */
+    public static function erreurDePage(mixed $page): ?string
+    {
         if (!\is_string($page) || 1 !== preg_match('#^[A-Za-z0-9_-][A-Za-z0-9._/-]*\.html$#', $page)) {
-            return ['x-navinum.editeur.page : chemin d\'une page .html du dossier du jeu attendu (ex. editeur/index.html).'];
+            return 'chemin d\'une page .html du dossier du jeu attendu (ex. editeur/index.html).';
         }
         if (null !== ($erreur = MediasConfiguration::erreurChemin($page)) || str_contains($page, '//')) {
-            return ['x-navinum.editeur.page : '.($erreur ?? 'chemin invalide').'.'];
+            return ($erreur ?? 'chemin invalide').'.';
         }
 
-        return [];
+        return null;
     }
 
     /**
@@ -86,25 +93,42 @@ final class EditeurInteractif
         if (null === $page) {
             return null;
         }
+        $ouverture = $this->ouvrir($interactif, $page, $origineAdmin, 'L\'éditeur du jeu', 'La page de l\'éditeur');
+        if (isset($ouverture['erreur'])) {
+            return ['page' => $page] + $ouverture;
+        }
+
+        return ['page' => $page] + $ouverture + [
+            'secrets' => self::voitLesSecrets($schema),
+            'medias' => $this->medias->catalogue($schema, $interactif),
+        ];
+    }
+
+    /**
+     * Ouverture d'une page du jeu dans un `iframe` de l'admin (éditeur dédié, aperçu #580) : son `adresse` (avec
+     * l'origine de l'admin) et l'`origine` attendue de ses messages, ou l'`erreur` à afficher. `$quoi`, `$laPage` : début
+     * des messages.
+     *
+     * @return array{adresse: string, origine: string}|array{erreur: string}
+     */
+    public function ouvrir(Interactif $interactif, string $page, string $origineAdmin, string $quoi, string $laPage): array
+    {
         if (!$interactif->isHeberge()) {
-            return ['page' => $page, 'erreur' => 'L\'éditeur du jeu ne s\'ouvre que pour un interactif hébergé par Navinum.'];
+            return ['erreur' => $quoi.' ne s\'ouvre que pour un interactif hébergé par Navinum.'];
         }
         // L'iframe a `allow-scripts allow-same-origin` : sur l'origine de l'admin, la page en sortirait (cookies, DOM)
         if (self::origine($this->interactifsUrl) === self::origine($origineAdmin)) {
-            return ['page' => $page, 'erreur' => 'L\'éditeur du jeu ne s\'ouvre que si les interactifs sont servis sur une autre origine que l\'admin (INTERACTIFS_URL).'];
+            return ['erreur' => $quoi.' ne s\'ouvre que si les interactifs sont servis sur une autre origine que l\'admin (INTERACTIFS_URL).'];
         }
         $dossier = realpath($this->racine.'/public'.rtrim($interactif->getDossier(), '/'));
         $fichier = false !== $dossier ? realpath($dossier.'/'.$page) : false;
         if (false === $fichier || !str_starts_with($fichier, $dossier.\DIRECTORY_SEPARATOR) || !is_file($fichier)) {
-            return ['page' => $page, 'erreur' => \sprintf('La page de l\'éditeur (%s) est absente du dossier du jeu : reconstruisez et réimportez l\'interactif.', $page)];
+            return ['erreur' => \sprintf('%s (%s) est absente du dossier du jeu : reconstruisez et réimportez l\'interactif.', $laPage, $page)];
         }
 
         return [
-            'page' => $page,
             'adresse' => rtrim($this->interactifsUrl, '/').$interactif->getDossier().$page.'?admin='.rawurlencode($origineAdmin),
             'origine' => self::origine($this->interactifsUrl),
-            'secrets' => self::voitLesSecrets($schema),
-            'medias' => $this->medias->catalogue($schema, $interactif),
         ];
     }
 

@@ -243,6 +243,8 @@ Interactifs → Configurer). Plus de fichiers `.txt`.
   une liste des images de la médiathèque (titre, aperçu), validée côté serveur (adresse d'une image existante, ou vide ;
   aussi au chargement d'un jeu de données). La configuration garde l'adresse relative `/medias/…` ; ce qui part vers
   les interactifs (lancement, mode autonome, mise à jour à chaud) reçoit l'adresse absolue (`App\Service\MediasConfiguration`).
+  Champs trouvés par le parcours commun du schéma (#594, `App\Service\ParcoursSchema`) ; déclaré ailleurs (`oneOf`…) ou à
+  côté d'une `$ref` : schéma refusé.
 - **Image livrée avec le jeu** (#183) : la valeur d'un champ `navinum-media` peut aussi être un chemin relatif au dossier
   de l'interactif hébergé (`images/x.jpg`), le plus souvent sa valeur par défaut dans le manifeste. Une valeur qui
   commence par `/` est une adresse de la médiathèque ; toute autre valeur est un chemin livré. Ce chemin est refusé
@@ -261,7 +263,8 @@ Interactifs → Configurer). Plus de fichiers `.txt`.
     `Interactif::setVariable()`, `setConfiguration()` et `ParcoursInteractif::setConfig()` : admin, import, jeu de données
     et API y passent tous. L'admin nettoie aussi avant de calculer les écarts aux défauts. Refusés avec un message
     plutôt que retirés en silence : image sans texte alternatif ou absente de la médiathèque, mot variable non déclaré,
-    texte de plus de 20 000 octets. Champ déclaré hors de portée du parcours (`oneOf`, `if`…) : schéma refusé.
+    texte de plus de 20 000 octets. Champ déclaré hors de portée du parcours commun
+    (#589 : `oneOf`, `if`…) : schéma refusé.
   - **Saisie dans l'admin** (#580) : éditeur Tiptap réduit à ces balises, un confort sans rôle de sécurité (`admin.md`,
     « Textes mis en forme »).
   - **Librairie** : `api.texte` (0.85.0) relit le texte dans un document inerte et recrée les seuls éléments permis.
@@ -596,6 +599,17 @@ Lecture :
   d'attente). En HTTP/2 (production), pas de blocage, mais le joueur aurait joué en double. Sans Web Locks (cadre
   isolé, navigateur ancien) : aucune vérification. Un onglet ouvert directement et un autre dans le cadre du portail
   ont des verrous séparés (stockage partitionné par site) : non couvert.
+- **Une partie se joue dans son étape** (#591, librairie 0.86.0) : une partie est désignée par l'interactif et le groupe,
+  sa configuration vient du lancement de l'hôte (`source`). Un joueur venu d'une autre étape, ou d'un lien sans lancement,
+  jouait avec la configuration de sa propre page. Le contrôle est au même endroit pour tous les chemins
+  (`SessionController::accueillir()` et `EtapePartie::refus()`, avant tout enregistrement) ; la librairie remplace la page
+  par le lancement reçu, puis `partie.reprendre()` termine l'entrée. Garanties : jamais deux changements de page de suite
+  (`AUTRE_ETAPE` reçu une seconde fois est rendu comme une erreur), une seule place, verrou « un seul onglet » repris par
+  la nouvelle page, gains et progression dans l'étape de la partie. Pendant le changement de page, la place n'est réservée
+  que pour une invitation nominative ; par code, un refus éventuel (partie complète) s'affiche dans la nouvelle page. Le
+  nom d'étape donné au joueur est son titre, sinon celui de son parcours. Appareil partagé : une borne ne quitte pas son
+  étape, et un téléphone n'entre pas dans une partie jouée en mode borne depuis une autre étape. Tests :
+  `PartieAutreEtapeTest`, `tests/parties` (quiz et WorldTrip).
 - **Reprendre ou Nouvelle partie** (#540, librairie seulement) : le retour n'est silencieux que pendant le **délai
   d'inactivité** (`x-navinum.retour.inactivite`, 15 s par défaut, depuis le départ ou la dernière activité notée) ;
   au-delà, `partie.reprendre()` rend null en gardant la partie (`partie.repriseEnAttente()`) et l'entrée commune
@@ -729,11 +743,23 @@ Lecture :
   "revele": [champs] }` n'est **jamais envoyé au navigateur** : `ConfigSchema::sansSecrets()` le retire du contexte de
   lancement, de la configuration autonome et des mises à jour à chaud (`Interactif::configurationPublique()`). Un secret
   ne peut pas avoir de `default` non vide (le manifeste est public) : l'import le refuse.
+- **Un seul parcours du schéma** (#589, `App\Service\ParcoursSchema`) pour toutes les options de champ (`secret`,
+  `epreuve`, `repartition`, `titre`, `variables`…), les textes `navinum-texte` et les images `navinum-media` (#594) :
+  `properties`, `items`, `additionalProperties`, et les `$ref` internes de ces endroits, y compris récursives. Une option déclarée ailleurs est
+  refusée à l'import (`ConfigSchema::erreursSecrets()`). Une nouvelle option se lit avec `enfant()`, `enfants()` (avec une
+  valeur) ou `declarations()` (sans valeur), jamais en lisant `$schema['properties']` soi-même. Même parcours dans
+  l'admin (`assets/admin/schema.js`, vues JSON masquées, aperçu du jeu), mêmes cas de test (`tests/Fixtures/parcours-schema.json`) : à
+  changer ensemble.
 - La partie retient d'où vient sa configuration (`source` : id du lancement ou de l'interactif, jamais le jeton).
   `App\Partie\ConfigurationPartie` la retrouve, `App\Partie\Verification` compare (`egalite` : valeur ; `zone` : point
   dans un cercle + `tolerance`), les classes de `src/Partie/Epreuve/` appliquent les règles, **communes à tous les
   jeux** et réglées par `x-navinum.epreuve` (partage, essais, nombre, mode, durée ; voir le contrat de lancement).
   Routes : `start` avec `epreuve` (pointeur JSON), `verifier` (avec `element` pour viser un élément), `indice`, `fin`.
+- **Élément visé obligatoire** (#590, `Verdict::elementRequis()`) : quand chaque joueur a ses propres essais
+  (`partage: false` et `essais`), avec ou sans temps limité, chaque réponse de `verifier` indique son `element`. Sans lui :
+  400 `VALIDATION`, ni erreur ni essai compté. Règle lue dans la partie, donc fixée au `start`. Concernés : le quiz et le
+  modèle, qui l'envoient toujours ; les autres épreuves (partagées, ou à essais illimités) acceptent une réponse sans
+  élément. Tests : `PartieElementRequisTest`, un scénario dans `QuizVerifieTest` et `ModeleInteractifTest`.
 - **Où est chaque règle de l'épreuve** (`App\Partie\Epreuve\…`, #368) : fonctions pures sur le tableau de la partie
   (ni base, ni horloge propre, rien de gardé entre deux requêtes) ; une nouvelle règle va dans la classe de son
   domaine, ou dans une nouvelle classe du dossier si elle n'entre dans aucune (moins de 300 lignes par fichier).
@@ -742,7 +768,7 @@ Lecture :
   |---|---|---|
   | `Regles` | lecture de la configuration : éléments, `partage`, `essais`, `nombre`, `mode`, `duree` | `resoudre()`, `MODES` |
   | `Deroulement` | démarrage, état ajouté à la partie, modes, échéance, fin, victoire | `demarrer()`, `enCours()`, `echue()`, `fini()`, `terminer()`, `victoire()` |
-  | `Verdict` | réponses, essais, éléments réglés, `passer` | `chercher()`, `jouer()`, `passer()`, `resolu()`, `resolus()` |
+  | `Verdict` | réponses, essais, éléments réglés, `passer` | `chercher()`, `jouer()`, `elementRequis()`, `passer()`, `resolu()`, `resolus()` |
   | `Tirage` | `tirage` (#345), lots trouvés (#348) | `reglesTirage()`, `tirer()`, `joues()`, `joue()`, `lotsTrouves()` |
   | `Dependances` | `requiert` (#256) | `dependances()`, `verrouilles()`, `verrouille()` |
   | `Conjoint` | `conjoint` (#258) | `reglesConjoint()`, `requisConjoint()`, `activer()`, `noterParticipants()` |
@@ -1684,6 +1710,29 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   celui des téléphones par défaut, ne changent pas. Manifeste 0.57.0. **Socle : rien.**
 - **Relecture du lot (#552, #557)** : textes des niveaux valables pour les deux villes ; îlot récent derrière le quai des Chartrons
   ramené à une hauteur d'époque (règle `ilot-recent-des-chartrons`, quartier q2 reconstruit). Manifeste 0.58.0. **Socle : rien.**
+- **Tutoriel, partie 1/2 (#581)** : quatre écrans courts à lire pendant le chargement, réglés dans l'admin : « Ta mission » dans chaque
+  destination (`accueilTutoriel`), les commandes dans l'onglet « Tutoriel » (`tutoriel.ecrans`, par appareil, seul ou à plusieurs).
+  Premier jeu à employer `navinum-texte` et `api.texte`. Tests : `tests/tutoriel.test.js`, `JeuWorldTripMissionsTest`. Manifeste
+  0.59.0. **Socle : rien.**
+- **Tutoriel, partie 2/2 (#581)** : tutoriel, puis niveau, puis « Entrer ». Chaque écran se montre une fois par joueur
+  (`api.dejaVu`, premier jeu à l'employer) : « Ta mission » par scène, les commandes pour tout le jeu, « À plusieurs » à la première
+  partie à plusieurs. « Revoir le tutoriel » sur l'écran de chargement. À plusieurs, personne n'attend : une ligne dit qui lit et qui
+  est déjà sur place (signal éphémère `lecture`). Mémoire du jeu bornée à 3 000 octets pour laisser 1 Ko aux écrans vus. Captures et
+  portraits livrés avec le jeu (`outils/portraits/`). Tests : `tests/tutoriel.test.js`, `tests/lecture.test.js`. Manifeste 0.60.0.
+  **Socle : rien.**
+- **Conseils dans le jeu (#582)** : trois bulles, la première fois seulement (premier habitant à portée, première mission, premier objet),
+  réglées dans l'onglet « Tutoriel » (`tutoriel.bulles`, un texte par appareil). Jamais bloquantes ; « Plus de conseils » les coupe. Menu,
+  Aide : « Revoir le tutoriel » (`api.dejaVu.effacer()`) et « Conseils dans le jeu ». Placement pur et testé
+  (`src/logique/conseils.js`). Tests : `tests/conseils.test.js`. Manifeste 0.61.0. **Socle : rien.**
+- **Indice de l'équipe repliable (#592)** : à plusieurs, la ligne « Un indice pour l'équipe : −5 XP chacun » se replie par une croix en
+  un bouton « Aide », chez ce joueur seulement ; un nouvel indice d'un coéquipier la déplie une fois. Croix « Fermer » commune à
+  tous les panneaux du jeu, sauf le tutoriel (« Passer »). Tests : `tests/aide-equipe.test.js`. Manifeste 0.62.0. **Socle : rien.**
+- **Un décor plus clair (#593)** : à Marseille et à Bordeaux, la vue porte à 1 120 m en « haute » (480 avant) et à 700 m en « basse »
+  (240 avant), et la brume ne commence qu'à la moitié. Fluidité gardée en bornant le reflet de l'eau (400 m) et l'occlusion à l'écran
+  (300 m) ; pied de la colline de Notre-Dame-de-la-Garde fondu dans l'horizon. Mesures : README du jeu. Manifeste 0.63.0. **Socle : rien.**
+- **Aperçu du tutoriel dans l'admin (#580)** : dans les onglets « Tutoriel » et « Destinations », les vrais écrans du jeu
+  (`apercu.html`) suivent la saisie ; les repères d'un écran « zoom » se posent en cliquant sur l'image. README du jeu, « Aperçu dans
+  l'admin ».
 
 ### Poids et premier écran sur téléphone (#450)
 

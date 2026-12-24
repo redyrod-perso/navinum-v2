@@ -7,43 +7,58 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
-## [0.91.0] - 2026-12-24
+## [0.87.0] - 2026-12-24
+
+Une seule version pour les tickets du lot (portail animé #596, #499, #503).
 
 ### Added
-- `api.portail.medailles()` (#603) : médailles du joueur connecté, obtenues puis à gagner dans les expositions ouvertes
-  (`{ libelle, description, image, condition, interactif, exposition, obtenue, obtenueLe }`) ; null sans joueur.
-
-## [0.90.0] - 2026-12-24
-
-### Added
+- `api.portail.catalogue()` :
+  - `scene` pour chaque exposition et chaque étape (#597), type `ScenePortail` : ce que le portail dessine (sol, forme,
+    couleur, objets et leur animation), déjà choisie par le serveur, adresses absolues ;
+  - `ordre`, `question` et `reponse` de chaque exposition (#598), null si vides. `question` et `reponse` sont du texte
+    simple, toujours remplies ensemble ;
+  - `joueurs` `{ min, max, seul }` de chaque étape (#602), la règle des parties ; null si ni l'interactif ni la
+    configuration de l'étape ne disent combien de joueurs.
 - `api.portail.progression({ lancement })` (#602) : avec le jeton `?nv=` d'une partie, la réponse porte aussi `gains`
   `{ xp, medailles: [{ libelle, description, image }] }`, ce que cette partie a rapporté au joueur connecté. Le portail le
   montre au retour d'un jeu. Sans option, rien ne change.
-
-## [0.89.0] - 2026-12-24
-
-### Added
-- `api.portail.catalogue()` : `joueurs` `{ min, max, seul }` de chaque étape (#602), la règle des parties ; null si ni
-  l'interactif ni la configuration de l'étape ne disent combien de joueurs.
-
-### Changed
-- Documentation : « Nouvelle partie » (`?nvnouvelle=1`) est sur la présentation du jeu, qui remplace la bulle du portail.
-
-## [0.88.0] - 2026-12-24
-
-### Added
-- `api.portail.catalogue()` : `ordre`, `question` et `reponse` de chaque exposition (#598), null si vides. `question` et
-  `reponse` sont du texte simple, toujours remplies ensemble.
+- `api.portail.medailles()` (#603) : médailles du joueur connecté, obtenues puis à gagner dans les expositions ouvertes
+  (`{ libelle, description, image, condition, interactif, exposition, obtenue, obtenueLe }`) ; null sans joueur.
 
 ### Changed
 - `api.portail.catalogue()` : expositions triées par `ordre`, puis date de début, puis nom ; sans ordre, une exposition
   vient après celles qui en ont un (#598).
+- Documentation : « Nouvelle partie » (`?nvnouvelle=1`) est sur la présentation du jeu, qui remplace la bulle du portail (#602).
 
-## [0.87.0] - 2026-12-24
+## [0.86.0] - 2026-12-24
+
+Une seule version pour les tickets du lot (#580, #590, #591).
+
+### Fixed
+- **Une partie se joue avec la configuration de son étape** (#591), quel que soit le chemin d'entrée : code, lien ou QR,
+  nom, invitation, retour. Un joueur dont la page vient d'une autre étape, ou d'aucune, est conduit dans
+  l'étape de la partie (un seul changement de page), puis y entre de lui-même. Même étape : rien ne change. Le jeu n'a
+  rien à écrire s'il appelle `partie.reprendre()` ou `entree.demarrer()` au démarrage.
+- « Nouvelle partie » (`abandonnerReprise()`) quitte bien l'ancienne partie depuis une page qui vient de s'ouvrir.
+- `partie.lienInvitation()` retire aussi de l'adresse les paramètres propres à la page (`nventree`, `nvnouvelle`).
 
 ### Added
-- `api.portail.catalogue()` : `scene` pour chaque exposition et chaque étape (#597), type `ScenePortail` : ce que le
-  portail dessine (sol, forme, couleur, objets et leur animation), déjà choisie par le serveur, adresses absolues.
+- **Module `apercu`** (#580, `api.apercu`, `NavinumAPI.Apercu`, `@navinum/api/apercu`) : page du jeu montrée par l'admin à côté
+  du formulaire de configuration (`x-navinum.apercu` du schéma). `suivre(rappel)` : la configuration non enregistrée, comme le
+  jeu la recevrait, à chaque modification, avec le champ en cours et le format simulé ; `changer(champ, valeur)` : un réglage
+  fait dans l'aperçu, reporté dans le formulaire ; `aide(texte)` : une phrase affichée par l'admin sous l'aperçu.
+- Codes d'erreur `AUTRE_ETAPE` (traité par la librairie) et `ETAPE_INACCESSIBLE` (l'étape de la partie n'est pas
+  accessible depuis cet appareil : le joueur n'entre pas).
+- `partie.refusEntree()` : refus d'une entrée terminée après un changement de page, donné une fois ; les écrans communs
+  l'affichent.
+- `etape` dans les invitations reçues : le nom de l'étape où se joue la partie, affiché par les écrans communs.
+
+### Changed
+- **`partie.verifier()` : `element` obligatoire quand chaque joueur a ses propres essais** (#590, `partage: false` avec
+  `essais`), avec ou sans temps limité (il l'était déjà avec `limite`). Sans lui : `VALIDATION`, et la réponse ne compte ni
+  erreur ni essai. Les autres épreuves ne changent pas.
+- `create`, `join` et `accepter` envoient toujours l'interactif de la page (option `interactif`, sinon le manifeste).
+- `api.editeur` et `api.apercu` partagent le même dialogue avec l'admin (`DialogueAdmin`). Rien ne change pour un éditeur.
 
 ## [0.85.0] - 2026-12-23
 

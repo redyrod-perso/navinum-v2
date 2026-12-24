@@ -31,8 +31,8 @@ use JsonSchema\Validator;
  * et `pattern` portent sur le texte sans ses balises. Voir docs/projet/kit-developpeur.md, « Ce que Navinum valide ».
  *
  * **Champs secrets (#98)** : un nœud marqué `"x-navinum": { "secret": true }` (ex. positions à trouver, solutions
- * attendues) n'est jamais envoyé au navigateur (`sansSecrets()`) ; l'interactif demande au serveur si une réponse est
- * juste (`App\Partie\Verification`). Un secret ne peut pas avoir de `default` non vide (le manifeste est public).
+ * attendues) n'est jamais envoyé au navigateur (`sansSecrets()`), où qu'il soit déclaré ({@see ParcoursSchema}) ;
+ * l'interactif demande au serveur si une réponse est juste (`App\Partie\Verification`). Un secret ne peut pas avoir de `default` non vide (le manifeste est public).
  */
 final class ConfigSchema
 {
@@ -81,26 +81,22 @@ final class ConfigSchema
      * La configuration sans ses champs secrets : ce qui peut être envoyé au navigateur (lancement, mode autonome,
      * mise à jour à chaud). Les objets perdent la clé secrète ; un secret à la racine donne null.
      */
-    public static function sansSecrets(array $schema, mixed $valeur): mixed
+    public static function sansSecrets(array $schema, mixed $valeur, ?array $racine = null): mixed
     {
+        $racine ??= $schema;
+        $schema = ParcoursSchema::resoudre($racine, $schema);
         if (self::estSecret($schema)) {
             return null;
         }
-        if (\is_array($valeur) && array_is_list($valeur) && [] !== $valeur) {
-            $items = \is_array($schema['items'] ?? null) ? $schema['items'] : [];
-
-            return array_map(fn ($v) => self::sansSecrets($items, $v), $valeur);
+        if (!\is_array($valeur)) {
+            return $valeur;
         }
-        if (\is_array($valeur) && \is_array($schema['properties'] ?? null)) {
-            foreach ($schema['properties'] as $nom => $sous) {
-                if (!\array_key_exists($nom, $valeur) || !\is_array($sous)) {
-                    continue;
-                }
-                if (self::estSecret($sous)) {
-                    unset($valeur[$nom]);
-                } else {
-                    $valeur[$nom] = self::sansSecrets($sous, $valeur[$nom]);
-                }
+        $enListe = ParcoursSchema::enListe($schema, $valeur);
+        foreach (ParcoursSchema::enfants($racine, $schema, $valeur) as $cle => $sous) {
+            if (!$enListe && self::estSecret($sous)) {
+                unset($valeur[$cle]);
+            } else {
+                $valeur[$cle] = self::sansSecrets($sous, $valeur[$cle], $racine);
             }
         }
 
@@ -130,21 +126,15 @@ final class ConfigSchema
         if ('' === $pointeur || '/' !== $pointeur[0]) {
             return null;
         }
+        $racine = $schema;
+        $schema = ParcoursSchema::resoudre($racine, $schema);
         foreach (\array_slice(explode('/', $pointeur), 1) as $segment) {
             $segment = str_replace(['~1', '~0'], ['/', '~'], $segment);
-            if (!\is_array($config) || !\array_key_exists(array_is_list($config) && ctype_digit($segment) ? (int) $segment : $segment, $config)) {
+            if (!\is_array($config) || !\array_key_exists($segment, $config)) {
                 return null;
             }
-            if (array_is_list($config)) {
-                if (!ctype_digit($segment)) {
-                    return null;
-                }
-                $config = $config[(int) $segment];
-                $schema = \is_array($schema['items'] ?? null) ? $schema['items'] : [];
-            } else {
-                $config = $config[$segment];
-                $schema = \is_array($schema['properties'][$segment] ?? null) ? $schema['properties'][$segment] : [];
-            }
+            $schema = ParcoursSchema::enfant($racine, $schema, $config, $segment);
+            $config = $config[$segment];
         }
 
         return ['schema' => $schema, 'valeur' => $config];
@@ -153,8 +143,9 @@ final class ConfigSchema
     /**
      * Erreurs d'un JSON Schema de configuration (#226) : la même validation pour l'import d'un manifeste
      * (`configSchema`) et pour le champ « Configuration (JSON Schema) » de l'admin. Un objet JSON Schema (`isSchema`),
-     * sans valeur par défaut sur un champ secret, avec des déclarations `x-navinum` valides (bot #332, niveaux de
-     * difficulté #570, découvertes #587, scène du portail #597, onglets, éditeur, ressources).
+     * sans valeur par défaut sur un champ secret, options des champs là où elles sont lues (#589), avec des
+     * déclarations `x-navinum` valides (bot #332, niveaux de difficulté #570, découvertes #587, scène du portail #597,
+     * onglets, éditeur, ressources).
      *
      * @return list<string> messages d'erreur (vide si le schéma est accepté)
      */
@@ -178,31 +169,33 @@ final class ConfigSchema
         // Découvertes (#587, `x-navinum.decouvertes`) : événements, champ et identifiants permis
         // Scène du portail (#597, `x-navinum.scene`) : format ; les fichiers sont vérifiés à l'import du manifeste
         // Onglets du formulaire de l'admin (#410, `x-navinum.ui.onglets`), éditeur dédié (#411, `x-navinum.editeur`)
-        // Textes mis en forme (#578, `navinum-texte`) : seulement là où le serveur les nettoie
-        return [...self::erreursSecrets($schema), ...Bots::erreurs($schema), ...Difficultes::erreurs($schema), ...Decouvertes::erreurs($schema), ...Scenes::erreursDuSchema($schema), ...OngletsConfiguration::erreurs($schema), ...EditeurInteractif::erreurs($schema), ...RessourcesLourdes::erreurs($schema), ...TextesConfiguration::erreursDuSchema($schema)];
+        // et aperçu (#580, `x-navinum.apercu`)
+        // Options `x-navinum`, textes mis en forme (#578, `navinum-texte`) et images (`navinum-media`, #594) : seulement là
+        // où le serveur les lit (#589)
+        return [...self::erreursSecrets($schema), ...Bots::erreurs($schema), ...Difficultes::erreurs($schema), ...Decouvertes::erreurs($schema), ...Scenes::erreursDuSchema($schema), ...OngletsConfiguration::erreurs($schema), ...EditeurInteractif::erreurs($schema), ...ApercuInteractif::erreurs($schema), ...RessourcesLourdes::erreurs($schema), ...TextesConfiguration::erreursDuSchema($schema), ...MediasConfiguration::erreursDuSchema($schema)];
     }
 
     /**
-     * Erreurs de déclaration des secrets : un secret avec un `default` non vide serait publié par le manifeste.
+     * Erreurs de déclaration des options `x-navinum` des champs : une option là où elle ne serait pas lue (#589, voir
+     * {@see ParcoursSchema}), et un secret avec un `default` non vide, que le manifeste publierait.
      *
      * @return list<string>
      */
-    public static function erreursSecrets(array $schema, string $chemin = ''): array
+    public static function erreursSecrets(array $schema): array
     {
         $erreurs = [];
-        if (self::estSecret($schema) && !empty($schema['default'])) {
-            $erreurs[] = ('' === $chemin ? 'configuration' : $chemin).' : un champ secret ne peut pas avoir de valeur par défaut (le manifeste est public)';
-        }
-        foreach (\is_array($schema['properties'] ?? null) ? $schema['properties'] : [] as $nom => $sous) {
-            if (\is_array($sous)) {
-                array_push($erreurs, ...self::erreursSecrets($sous, '' === $chemin ? (string) $nom : "$chemin.$nom"));
+        ParcoursSchema::declarations($schema, static function (array $noeud, string $chemin, bool $horsPortee, array $ecrit) use (&$erreurs): null {
+            $ici = '' === $chemin ? 'configuration' : $chemin;
+            if ($horsPortee && !empty($noeud['x-navinum'])) {
+                $erreurs[] = ParcoursSchema::messageHorsPortee($ici, 'x-navinum');
+            } elseif (self::estSecret($noeud) && (!empty($noeud['default']) || !empty($ecrit['default']))) {
+                $erreurs[] = $ici.' : un champ secret ne peut pas avoir de valeur par défaut (le manifeste est public)';
             }
-        }
-        if (\is_array($schema['items'] ?? null)) {
-            array_push($erreurs, ...self::erreursSecrets($schema['items'], "{$chemin}[]"));
-        }
 
-        return $erreurs;
+            return null;
+        });
+
+        return array_values(array_unique($erreurs));
     }
 
     /**
@@ -329,7 +322,7 @@ final class ConfigSchema
      */
     private static function trier(array $racine, array $schema, mixed $config, array $segments, array &$inconnus): mixed
     {
-        $schema = self::resoudre($racine, $schema);
+        $schema = ParcoursSchema::resoudre($racine, $schema);
         if (!\is_array($config) || [] === $config) {
             return $config;
         }
@@ -577,18 +570,18 @@ final class ConfigSchema
     private static function titresDuChemin(array $racine, array $segments): array
     {
         $titres = [];
-        $noeud = self::resoudre($racine, $racine);
+        $noeud = ParcoursSchema::resoudre($racine, $racine);
         foreach ($segments as $s) {
             $items = \is_array($noeud['items'] ?? null) ? $noeud['items'] : null;
             if (null !== $items && ctype_digit($s)) {
-                $items = self::resoudre($racine, array_is_list($items) ? (\is_array($items[(int) $s] ?? null) ? $items[(int) $s] : []) : $items);
+                $items = ParcoursSchema::resoudre($racine, array_is_list($items) ? (\is_array($items[(int) $s] ?? null) ? $items[(int) $s] : []) : $items);
                 $titreListe = array_pop($titres) ?? 'Élément';
                 $titre = self::titre($items);
                 $titres[] = null !== $titre ? $titre.' '.((int) $s + 1) : $titreListe.' n° '.((int) $s + 1);
                 $noeud = $items;
                 continue;
             }
-            $sous = \is_array($noeud['properties'][$s] ?? null) ? self::resoudre($racine, $noeud['properties'][$s]) : [];
+            $sous = \is_array($noeud['properties'][$s] ?? null) ? ParcoursSchema::resoudre($racine, $noeud['properties'][$s]) : [];
             $titres[] = self::titre($sous) ?? $s;
             $noeud = $sous;
         }
@@ -603,17 +596,14 @@ final class ConfigSchema
             return true;
         }
         if (\array_key_exists('$ref', $noeud)) {
-            $ref = $noeud['$ref'];
-            if (!\is_string($ref) || !str_starts_with($ref, '#')) {
-                return false;
-            }
-            $cible = $racine;
-            foreach (array_filter(explode('/', substr($ref, 1)), static fn (string $s): bool => '' !== $s) as $s) {
-                $s = str_replace(['~1', '~0'], ['/', '~'], rawurldecode($s));
-                if (!\is_array($cible) || !\array_key_exists($s, $cible)) {
+            // Chaque référence jusqu'à un nœud sans `$ref` : une boucle ne mène à rien
+            $vues = [];
+            for ($cible = $noeud; \is_array($cible) && \array_key_exists('$ref', $cible);) {
+                $ref = $cible['$ref'];
+                if (!\is_string($ref) || isset($vues[$ref]) || null === ($cible = ParcoursSchema::cible($racine, $ref))) {
                     return false;
                 }
-                $cible = $cible[$s];
+                $vues[$ref] = true;
             }
         }
         foreach ($noeud as $cle => $valeur) {
@@ -623,24 +613,6 @@ final class ConfigSchema
         }
 
         return true;
-    }
-
-    /** Suit les `$ref` internes (« #/definitions/… ») d'un nœud ; le nœud tel quel sinon. */
-    public static function resoudre(array $racine, array $noeud): array
-    {
-        for ($i = 0; $i < 10 && \is_string($noeud['$ref'] ?? null) && str_starts_with($noeud['$ref'], '#'); ++$i) {
-            $cible = $racine;
-            foreach (array_filter(explode('/', substr($noeud['$ref'], 1)), static fn (string $s): bool => '' !== $s) as $s) {
-                $s = str_replace(['~1', '~0'], ['/', '~'], rawurldecode($s));
-                if (!\is_array($cible[$s] ?? null)) {
-                    return [];
-                }
-                $cible = $cible[$s];
-            }
-            $noeud = $cible;
-        }
-
-        return $noeud;
     }
 
     /** Mots-clés dont la valeur est un schéma, une liste de schémas, ou un objet de schémas. */
@@ -688,12 +660,12 @@ final class ConfigSchema
     private static function versJson(array $racine, mixed $schema, mixed $data): mixed
     {
         if (\is_string($data)) {
-            return \is_array($schema) && TextesConfiguration::estTexte(self::resoudre($racine, $schema)) ? TexteMisEnForme::brut($data) : $data;
+            return \is_array($schema) && TextesConfiguration::estTexte(ParcoursSchema::resoudre($racine, $schema)) ? TexteMisEnForme::brut($data) : $data;
         }
         if (!\is_array($data)) {
             return $data;
         }
-        $schema = \is_array($schema) ? self::resoudre($racine, $schema) : [];
+        $schema = \is_array($schema) ? ParcoursSchema::resoudre($racine, $schema) : [];
         if ([] === $data) {
             $types = (array) ($schema['type'] ?? []);
 

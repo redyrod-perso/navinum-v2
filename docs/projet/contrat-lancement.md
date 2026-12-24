@@ -147,6 +147,18 @@ sur `fetch`), jamais dans l'URL ni dans un cookie (plusieurs parties possibles p
   faux ; figé par `figer: true` ou au lancement de la première épreuve. Erreurs : 400 `DIFFICULTE_INVALIDE` (niveau non
   proposé, jeu sans niveaux), 409 `DIFFICULTE_FIGEE`, 403 `NON_LEADER`, 409 `PARTIE_TERMINEE`, 409 `PARTIE_DEMARREE`
   (autre réglage dans le même corps après le départ).
+- **Étape d'une partie** (#591, `App\Partie\EtapePartie`) : toute entrée (`create` d'un groupe public ouvert, `join` par
+  nom ou code, partie ouverte, invitation, retour) compare l'étape de la page (`launchToken`, sinon `interactif` : hors
+  étape) à celle de la partie. Même étape : rien ne change. Sinon **409 `AUTRE_ETAPE`**
+  `{ error, code, etape, lancement: { url, expiresAt } }`, sans rien enregistrer ni publier (une invitation reste
+  valable) : `lancement.url` est un lancement **au nom de ce joueur** pour l'étape de la partie, rendu à lui seul, jamais
+  gardé dans la partie ni publié. `sessionId` en plus s'il est déjà joueur de la partie. **409 `ETAPE_INACCESSIBLE`**, sans
+  lancement, si l'étape a été supprimée, n'est dans aucune exposition ouverte, si son jeu ne se lance pas, ou si la page ou
+  l'étape est en mode borne. Lancements limités par visiteur (`limiter.lancement_portail`, 429 `TROP_DE_TENTATIVES`). Un
+  appel sans `launchToken` ni `interactif` n'est pas contrôlé (page inconnue) ; la librairie envoie toujours l'un des deux.
+- Paramètre **`nventree`** (librairie seulement, #591) : ajouté à `lancement.url` pour finir l'entrée dans la nouvelle page
+  (`code:<code>`, `invitation:<id>`, `groupe:<nom>`, `reprise`), lu une fois par `partie.reprendre()` puis retiré de
+  l'adresse ; jamais dans un lien partagé.
 - « Nouvelle partie » (#540) : le portail ajoute `nvnouvelle=1` à l'adresse de lancement d'une étape en cours ; la
   librairie (`partie.reprendre()`) quitte alors la partie gardée sur l'appareil au lieu d'y revenir, et retire le
   paramètre de l'adresse (`api.multijoueur.nouvellePartieDemandee()` le donne au jeu). Délai d'inactivité :
@@ -231,6 +243,10 @@ l'admin dans l'onglet « Éditeur du jeu », qui propose la configuration par
 `api.editeur` ; ne change rien au lancement ni à `config`. Voir `docs/projet/kit-developpeur.md`, « Éditeur du jeu
 dans l'admin ».
 
+Aperçu du jeu (#580) : `x-navinum.apercu` (`{ "page": "apercu.html", "onglets": ["textes"] }`, à la racine du `configSchema`,
+`onglets` facultatif) déclare une page du build montrée par l'admin à côté du formulaire, par `api.apercu` ; ne change rien au
+lancement ni à `config`.
+
 Champs `x-navinum.secret` du schéma : absents de `config` (lancement, `GET /api/interactifs/{id}/configuration`, mises à
 jour à chaud). Le serveur seul les compare. Mécanique commune à tous les interactifs (`App\Partie\Epreuve\…`), réglée par
 `x-navinum.epreuve` du secret : `partage` (défaut `true`), `essais` (défaut illimité), `nombre` (pointeur ou entier),
@@ -247,7 +263,9 @@ indices texte, ou `{ champ?, equipe? }`, défaut champ `indices`), `tirage` (#34
   `VALIDATION`. La partie reçoit `epreuve = { cle, total, mode, partage, essais, echeance, resolus, fin, resultat,
   gagnant }` (`echeance` en ms, horloge du serveur) et chaque joueur `erreurs`, `indices`, `resolus`, `essais`.
 - `POST /api/session/{id}/verifier` `{ reponse, element? }` → `{ juste, deja, index, revele, session }` : `element` vise
-  un élément (hors épreuve : 400 `VALIDATION`), sinon la réponse vaut pour n'importe lequel. Faux : `erreurs` +1 (et un
+  un élément (hors épreuve : 400 `VALIDATION`), sinon la réponse vaut pour n'importe lequel. `element` est
+  obligatoire quand chaque joueur a ses propres essais ou son propre temps par élément (#590, `partage: false` avec
+  `essais` ou `limite`) : 400 `VALIDATION` sans lui, rien n'est compté. Faux : `erreurs` +1 (et un
   essai de l'élément visé) ; trouvé : `score` +1 ; `revele` donné une fois l'élément réglé pour le joueur (trouvé ou
   essais épuisés), publié à tout le groupe si l'épreuve est partagée ; `deja` : rien ne change. Tout réglé → fin.
 - Dépendances (#256) : la partie reçoit `epreuve.requiert` (objet rang → rangs requis, seulement s'il y en a) et l'état
@@ -300,7 +318,7 @@ indices texte, ou `{ champ?, equipe? }`, défaut champ `indices`), `tirage` (#34
   verrouillé : 409 `VERROUILLE` ; après la fin : 409 `PARTIE_TERMINEE`.
 - Temps limité par élément (#586) : `limite.duree` et `limite.tolerance`, en secondes (nombre ou pointeur ; tolérance 3 par
   défaut, 30 au plus ; durée absente ou 0 : pas de limite ; épreuve partagée : ignorée). Fixé au `start` : la partie
-  reçoit `epreuve.limite` (secondes). `verifier` exige alors `element` (400 `VALIDATION`) et compte le temps depuis
+  reçoit `epreuve.limite` (secondes). `verifier` compte alors le temps depuis
   `commencer`, à l'heure du serveur. Dans la durée et la tolérance : réponse habituelle. Après : 409 `TEMPS_ECOULE`
   `{ error, code, index, revele, session }`, l'élément est réglé sans point (`erreurs` +1), l'épreuve se termine si tout
   est réglé ; le même envoi répété rend la même erreur, sans rien recompter. `reponse: null` (temps écoulé dit par le jeu) :

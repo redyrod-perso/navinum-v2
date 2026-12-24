@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Partie\ConfigurationPartie;
+use App\Partie\EtapePartie;
 use App\Partie\Bots;
 use App\Partie\Difficultes;
 use App\Partie\Epreuve\Conjoint;
@@ -137,6 +138,7 @@ class SessionController extends AbstractController
         #[Autowire(service: 'limiter.invitation_envoi')] private readonly RateLimiterFactory $invitationLimiter,
         #[Autowire(service: 'limiter.invitation_reponse')] private readonly RateLimiterFactory $reponseLimiter,
         private readonly PartiesOuvertes $partiesOuvertes,
+        private readonly EtapePartie $etapes,
     ) {
     }
 
@@ -529,16 +531,12 @@ class SessionController extends AbstractController
         if (null !== $existante && !$this->isOver($existante)) {
             if ('lobby' !== $existante['status']) {
                 // Partie réellement en cours : seul un de ses joueurs y revient (#276)
-                return $this->retourEnPartie($sessionId, $existante, $visiteur);
+                return $this->retourEnPartie($sessionId, $existante, $visiteur, $data);
             }
             // Lobby du groupe public de ce nom : le joueur y entre
-            $existante = self::entrer($existante, $playerName, $visiteur);
-            if ($existante instanceof JsonResponse) {
-                return $existante;
-            }
-            $this->notifySessionUpdate($sessionId, $this->saveSession($sessionId, $existante), $playerName);
+            $entree = self::entrer($existante, $playerName, $visiteur);
 
-            return $this->entree($sessionId, $existante, $playerName);
+            return $entree instanceof JsonResponse ? $entree : $this->accueillir($sessionId, $entree, $playerName, $visiteur, $data);
         }
         if (null !== $existante && self::exclu($existante, $visiteur)) {
             return self::refusExclu();
@@ -550,9 +548,8 @@ class SessionController extends AbstractController
         if (true === ($data['ouverte'] ?? false)) {
             $session = PartiesOuvertes::ouvrir($session, time()); // ouverte dès la création (#498), compte vérifié avant
         }
-        $this->notifySessionUpdate($sessionId, $this->saveSession($sessionId, $session), $playerName);
 
-        return $this->entree($sessionId, $session, $playerName);
+        return $this->publierEntree($sessionId, $session, $playerName);
     }
 
     /**
@@ -611,6 +608,34 @@ class SessionController extends AbstractController
             'createdAt' => time(),
             'lastUpdate' => time(),
         ] + (null === $niveaux ? [] : ['difficulte' => ['id' => $niveaux['defaut'], 'figee' => false]]);
+    }
+
+    /**
+     * Fin commune de toute entrée dans une partie existante (nom, code, invitation, partie ouverte, retour) : `$session`
+     * porte déjà le joueur, rien n'est encore enregistré. Un joueur dont la page n'est pas dans l'étape de la partie (#591,
+     * {@see EtapePartie}) n'entre pas : 409 `AUTRE_ETAPE` avec un lancement à son nom pour cette étape (`lancement.url`), ou
+     * `ETAPE_INACCESSIBLE`. Un joueur de la partie reçoit aussi son `sessionId`, pour pouvoir la quitter.
+     *
+     * @param array<string, mixed> $data Corps de l'appel (`launchToken`, `interactif` : d'où vient le joueur)
+     */
+    private function accueillir(string $sessionId, array $session, string $playerName, string $visiteur, array $data): JsonResponse
+    {
+        $refus = $this->etapes->refus($session, $data['launchToken'] ?? null, $data['interactif'] ?? null, $visiteur);
+        if (null !== $refus) {
+            $dejaJoueur = null !== self::indexJoueur($this->getSession($sessionId) ?? [], $visiteur);
+
+            return new JsonResponse($refus + ($dejaJoueur ? ['sessionId' => $session['id'] ?? null] : []), 'TROP_DE_TENTATIVES' === $refus['code'] ? 429 : 409);
+        }
+
+        return $this->publierEntree($sessionId, $session, $playerName);
+    }
+
+    /** Enregistre la partie où le joueur vient d'entrer, l'annonce au groupe et lui répond. */
+    private function publierEntree(string $sessionId, array $session, string $playerName): JsonResponse
+    {
+        $this->notifySessionUpdate($sessionId, $this->saveSession($sessionId, $session), $playerName);
+
+        return $this->entree($sessionId, $session, $playerName);
     }
 
     /** Réponse d'entrée dans un groupe : identifiant de partie, état, autorisation temps réel. */
@@ -710,7 +735,7 @@ class SessionController extends AbstractController
         }
         $this->notifySessionUpdate($sessionId, $this->saveSession($sessionId, $session), self::nomDuJoueur($session, $index));
         foreach ($envoyees as $invitation) {
-            $this->tempsReel->publier(InvitationsNominatives::topic($invitation['visiteur']), 'invitation.recue', ['invitation' => self::invitationRecue($session, $invitation, $maintenant)], journal: ['partie' => $session['code'] ?? null, 'emetteur' => self::nomDuJoueur($session, $index)]);
+            $this->tempsReel->publier(InvitationsNominatives::topic($invitation['visiteur']), 'invitation.recue', ['invitation' => $this->invitationRecue($session, $invitation, $maintenant)], journal: ['partie' => $session['code'] ?? null, 'emetteur' => self::nomDuJoueur($session, $index)]);
         }
 
         return new JsonResponse(['session' => self::publique($session), 'invites' => \count($envoyees), 'indisponibles' => \count($cles) - \count($envoyees)]);
@@ -720,12 +745,13 @@ class SessionController extends AbstractController
      * Invitation telle que la voit l'invité : qui invite, à quel interactif, joueurs déjà là, temps restant. Jamais le
      * code de la partie : l'invité y entre en acceptant.
      */
-    private static function invitationRecue(array $session, array $invitation, int $maintenant): array
+    private function invitationRecue(array $session, array $invitation, int $maintenant): array
     {
         return [
             'id' => $invitation['id'],
             'de' => $session['leader'] ?? null,
             'interactif' => $session['interactif'] ?? null,
+            'etape' => $this->etapes->titre($session), // #591 : « Bordeaux vers 1880 »
             'joueurs' => array_values(array_map(static fn (array $p) => (string) ($p['name'] ?? ''), $session['players'] ?? [])),
             'joueursMax' => $session['maxPlayers'] ?? self::MAX_PLAYERS_DEFAULT,
             'expireDans' => $invitation['expire'] - $maintenant,
@@ -735,8 +761,8 @@ class SessionController extends AbstractController
     /**
      * Invitations nominatives reçues par le visiteur qui appelle (#426), encore valables, avec l'autorisation de suivre
      * son canal (`invitation.recue` → `{ invitation }`, `invitation.annulee` → `{ id }`). Filtre facultatif
-     * `?interactif=` (celui qui affiche les invitations). → `{ invitations: [{ id, de, interactif, joueurs, joueursMax,
-     * expireDans }], mercure: { hub, jeton, expire, topic } }`. Refus : 401 `NON_IDENTIFIE`, 429 `TROP_DE_REQUETES`.
+     * `?interactif=` (celui qui affiche les invitations). → `{ invitations: [{ id, de, interactif, etape, joueurs,
+     * joueursMax, expireDans }], mercure: { hub, jeton, expire, topic } }`. Refus : 401 `NON_IDENTIFIE`, 429 `TROP_DE_REQUETES`.
      */
     #[Route('/api/invitations', name: 'api_invitations', methods: ['GET'])]
     public function invitationsRecues(Request $request): JsonResponse
@@ -755,7 +781,7 @@ class SessionController extends AbstractController
             if ($this->isOver($session) || (\is_string($filtre) && '' !== $filtre && ($session['interactif'] ?? null) !== $filtre)) {
                 continue;
             }
-            $invitations[] = self::invitationRecue($session, InvitationsNominatives::de($session, $visiteur, $maintenant), $maintenant);
+            $invitations[] = $this->invitationRecue($session, InvitationsNominatives::de($session, $visiteur, $maintenant), $maintenant);
         }
         usort($invitations, static fn (array $a, array $b) => $b['expireDans'] <=> $a['expireDans']); // la plus récente d'abord
         $topic = InvitationsNominatives::topic($visiteur);
@@ -768,7 +794,7 @@ class SessionController extends AbstractController
 
     /**
      * Accepter une invitation nominative (#426) : l'invité entre dans la partie, à la place réservée. Corps
-     * `{ playerName }`. → comme `join` : `{ sessionId, session, mercure }`. Refus : 400 `VALIDATION`, 401
+     * `{ playerName, launchToken?, interactif? }`. → comme `join` : `{ sessionId, session, mercure }`. Refus : 400 `VALIDATION`, 401
      * `NON_IDENTIFIE`, 404 `INVITATION_INTROUVABLE` (expirée, annulée au lancement, partie fermée), 409 `NOM_DEJA_PRIS`,
      * 403 `EXCLU`, 429 `TROP_DE_REQUETES`.
      */
@@ -795,9 +821,11 @@ class SessionController extends AbstractController
             return self::nonIdentifie();
         }
         $playerName = null;
+        $data = [];
         if ($accepter) {
             $data = json_decode($request->getContent(), true);
-            $playerName = \is_array($data) && \is_string($data['playerName'] ?? null) ? trim($data['playerName']) : '';
+            $data = \is_array($data) ? $data : [];
+            $playerName = \is_string($data['playerName'] ?? null) ? trim($data['playerName']) : '';
             if ('' === $playerName) {
                 return self::error('Nom du joueur manquant', 'VALIDATION', 400);
             }
@@ -811,7 +839,7 @@ class SessionController extends AbstractController
                 continue;
             }
 
-            return $this->sessions->sousVerrou((string) $sessionId, function () use ($sessionId, $id, $visiteur, $playerName, $introuvable): JsonResponse {
+            return $this->sessions->sousVerrou((string) $sessionId, function () use ($sessionId, $id, $visiteur, $playerName, $data, $introuvable): JsonResponse {
                 $sessionId = (string) $sessionId;
                 $session = $this->getSession($sessionId);
                 $invitation = null !== $session ? InvitationsNominatives::parId($session, $id, time()) : null;
@@ -828,9 +856,8 @@ class SessionController extends AbstractController
                 if ($session instanceof JsonResponse) {
                     return $session; // rien d'enregistré : l'invitation reste valable
                 }
-                $this->notifySessionUpdate($sessionId, $this->saveSession($sessionId, $session), $playerName);
 
-                return $this->entree($sessionId, $session, $playerName);
+                return $this->accueillir($sessionId, $session, $playerName, $visiteur, $data); // autre étape (#591) : l'invitation reste valable
             });
         }
 
@@ -903,7 +930,7 @@ class SessionController extends AbstractController
         }
         $sessionId = Parties::id($trouvee['id'], \is_string($trouvee['interactif'] ?? null) ? $trouvee['interactif'] : null);
 
-        return $this->sessions->sousVerrou($sessionId, function () use ($sessionId, $id, $visiteur, $playerName, $introuvable): JsonResponse {
+        return $this->sessions->sousVerrou($sessionId, function () use ($sessionId, $id, $visiteur, $playerName, $data, $introuvable): JsonResponse {
             // Relue sous verrou : toujours la même partie ouverte, toujours en lobby
             $session = $this->getSession($sessionId);
             if (null === $session || ($session['ouverte']['id'] ?? null) !== $id) {
@@ -921,9 +948,8 @@ class SessionController extends AbstractController
             if ($nouveau) {
                 $session['players'][\count($session['players']) - 1]['ouverte'] = true; // arrivé par les parties ouvertes
             }
-            $this->notifySessionUpdate($sessionId, $this->saveSession($sessionId, $session), trim($playerName));
 
-            return $this->entree($sessionId, $session, trim($playerName));
+            return $this->accueillir($sessionId, $session, trim($playerName), $visiteur, $data);
         });
     }
 
@@ -958,36 +984,37 @@ class SessionController extends AbstractController
             }
             // Partie terminée ou abandonnée : nouveau lobby, le joueur qui arrive en devient l'hôte
             $session = $this->nouveauLobby($session, $playerName, $visiteur, $data);
-        } elseif ('lobby' !== $session['status']) {
-            return $this->retourEnPartie($sessionId, $session, $visiteur);
-        } else {
-            $session = self::entrer($session, $playerName, $visiteur);
-            if ($session instanceof JsonResponse) {
-                return $session;
-            }
-            // Retour dans le lobby (#480) : le joueur parti reprend sa place ; un arrivant devient l'hôte si l'hôte est parti
-            $session = Retour::revenir($session, (int) self::indexJoueur($session, $visiteur));
-        }
-        unset($session['personneDepuis']); // #532 : un joueur arrive, la partie n'est plus abandonnée
-        $this->notifySessionUpdate($sessionId, $this->saveSession($sessionId, $session), $playerName);
+            unset($session['personneDepuis']); // #532 : un joueur arrive, la partie n'est plus abandonnée
 
-        return $this->entree($sessionId, $session, $playerName);
+            return $this->publierEntree($sessionId, $session, $playerName);
+        }
+        if ('lobby' !== $session['status']) {
+            return $this->retourEnPartie($sessionId, $session, $visiteur, $data);
+        }
+        $session = self::entrer($session, $playerName, $visiteur);
+        if ($session instanceof JsonResponse) {
+            return $session;
+        }
+        // Retour dans le lobby (#480) : le joueur parti reprend sa place ; un arrivant devient l'hôte si l'hôte est parti
+        $session = Retour::revenir($session, (int) self::indexJoueur($session, $visiteur));
+        unset($session['personneDepuis']); // #532
+
+        return $this->accueillir($sessionId, $session, $playerName, $visiteur, $data);
     }
 
     /**
      * Partie en cours (#276) : un de ses joueurs y revient (présent, ou parti depuis moins du délai de retour) avec son
      * libellé, son score et son rang ; tout autre visiteur reçoit 409 `PARTIE_EN_COURS`.
      */
-    private function retourEnPartie(string $sessionId, array $session, string $visiteur): JsonResponse
+    private function retourEnPartie(string $sessionId, array $session, string $visiteur, array $data): JsonResponse
     {
         $index = self::indexJoueur($session, $visiteur);
         if (null === $index || !Retour::peutRevenir($session, $session['players'][$index], time())) {
             return self::error(self::PARTIE_EN_COURS, 'PARTIE_EN_COURS', 409);
         }
         $session = Retour::revenir($session, $index);
-        $this->notifySessionUpdate($sessionId, $this->saveSession($sessionId, $session), self::nomDuJoueur($session, $index));
 
-        return $this->entree($sessionId, $session, (string) $session['players'][$index]['name']);
+        return $this->accueillir($sessionId, $session, (string) $session['players'][$index]['name'], $visiteur, $data);
     }
 
     /**
@@ -1968,17 +1995,19 @@ class SessionController extends AbstractController
      * Épreuve : la réponse d'un joueur est-elle juste ? Le secret ne quitte jamais le serveur.
      *
      * Corps `{ reponse, element? }` : `element` vise un élément (rang) ; sans lui, la réponse vaut pour n'importe quel
-     * élément. → `{ juste, deja, index, revele, session }` : `index` = élément trouvé ; `revele` = champs publics de
-     * l'élément (`x-navinum.revele`), donnés une fois l'élément réglé pour le joueur (trouvé, ou essais épuisés). Une
-     * épreuve partagée les révèle à tout le groupe (publication `partie.etat`).
+     * élément, sauf quand chaque joueur a ses propres essais ou son propre temps par élément (#590,
+     * `Verdict::elementRequis()`) : 400 `VALIDATION`, rien n'est compté. → `{ juste, deja, index, revele, session }` :
+     * `index` = élément trouvé ; `revele` = champs publics de l'élément (`x-navinum.revele`), donnés une fois l'élément
+     * réglé pour le joueur (trouvé, ou essais épuisés). Une épreuve partagée les révèle à tout le groupe (publication
+     * `partie.etat`).
      *
      * Élément conjoint (#258, `x-navinum.epreuve.conjoint`) : une bonne réponse n'est qu'une **activation** tant que
      * le nombre de joueurs requis n'est pas atteint dans la fenêtre : `juste: true`, `revele: null`, `attente: { index,
      * joueur, prets, requis, joueurs, compte, expire }`, publiée au groupe (`epreuve.attente`) ; la dernière activation trouve
      * l'élément (réponse habituelle, avec `attente`).
      *
-     * Temps limité par élément (#586, `x-navinum.epreuve.limite`, voir `Limite`) : `element` est obligatoire. Réponse
-     * arrivée après le temps et la tolérance : 409 `TEMPS_ECOULE` `{ error, code, index, revele, session }`, l'élément
+     * Temps limité par élément (#586, `x-navinum.epreuve.limite`, voir `Limite`) : réponse arrivée
+     * après le temps et la tolérance : 409 `TEMPS_ECOULE` `{ error, code, index, revele, session }`, l'élément
      * est réglé sans point, comme avec `reponse: null` (temps écoulé dit par le jeu, jamais refusé). Élément que le
      * joueur n'a pas commencé (`/commencer`) : 409 `ELEMENT_NON_COMMENCE`, rien ne change.
      */
@@ -1992,11 +2021,14 @@ class SessionController extends AbstractController
             if (null !== $cible && (!\is_int($cible) || !isset($elements[$cible]) || !Tirage::joue($session, $cible))) {
                 return self::error('Élément inconnu pour cette partie.', 'VALIDATION', 400);
             }
+            if (null === $cible && Verdict::elementRequis($session)) {
+                return self::error('Dans cette épreuve, chaque réponse doit indiquer son élément.', 'VALIDATION', 400);
+            }
             $verrouilles = Dependances::verrouilles($session, $joueur);
             if (null !== $cible && \in_array($cible, $verrouilles, true)) {
                 return self::error('Cet élément est encore verrouillé : réglez d\'abord ceux qu\'il requiert.', 'VERROUILLE', 409);
             }
-            if (Limite::active($session)) {
+            if (null !== $cible && Limite::active($session)) {
                 $refus = $this->dansLeTemps($sessionId, $session, $joueur, $cible, $elements, $data['reponse'] ?? null);
                 if (null !== $refus) {
                     return $refus;
@@ -2042,11 +2074,8 @@ class SessionController extends AbstractController
      * Épreuve au temps limité par élément (#586) : null si la réponse peut être vérifiée ; sinon la réponse à rendre
      * (élément réglé sans réponse, ou erreur). Un élément déjà réglé suit le chemin habituel (`deja`).
      */
-    private function dansLeTemps(string $sessionId, array $session, int $joueur, ?int $cible, array $elements, mixed $reponse): ?JsonResponse
+    private function dansLeTemps(string $sessionId, array $session, int $joueur, int $cible, array $elements, mixed $reponse): ?JsonResponse
     {
-        if (null === $cible) {
-            return self::error('Le temps de chaque élément est limité : la réponse doit viser un élément.', 'VALIDATION', 400);
-        }
         $regle = Verdict::resolu($session, $joueur, $cible);
         $revele = (object) Verification::revele($elements[$cible]['schema'], $elements[$cible]['element']);
         $refus = ['error' => 'Temps écoulé : cette réponse n\'est pas prise en compte.', 'code' => 'TEMPS_ECOULE', 'index' => $cible, 'revele' => $revele];

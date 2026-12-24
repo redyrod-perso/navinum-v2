@@ -200,7 +200,7 @@ export class VueEntree {
                 this.el('span', { class: 'nv-entree__pastille', 'aria-hidden': 'true' }, i.initiale),
                 this.el('span', { class: 'nv-entree__joueur-texte' },
                     this.el('span', { class: 'nv-entree__joueur-nom' }, `${i.de} t'invite`),
-                    this.el('span', { class: 'nv-entree__joueur-etat' }, `${i.jeu ? `${i.jeu} · ` : ''}expire dans ${i.expireDans}`)),
+                    this.el('span', { class: 'nv-entree__joueur-etat' }, `${[i.jeu, i.etape].filter(Boolean).map((t) => `${t} · `).join('')}expire dans ${i.expireDans}`)),
                 this.bouton(`voir-${i.id}`, 'nv-bouton nv-entree__voir', () => e.voirInvitation(i.id), 'Voir', this.el('span', { class: 'nv-lecteur' }, ` l'invitation de ${i.de}`))))));
     }
 
@@ -227,6 +227,7 @@ export class VueEntree {
             this.el('span', { class: 'nv-entree__choix-icone', 'aria-hidden': 'true' }, this.icone('inviter')),
             this.el('span', { class: 'nv-entree__joueur-texte' },
                 i.jeu ? this.el('span', { class: 'nv-entree__joueur-nom' }, i.jeu) : null,
+                i.etape ? this.el('span', { class: 'nv-entree__joueur-etat' }, i.etape) : null,
                 this.el('span', { class: 'nv-entree__joueur-etat' }, i.detail)),
             this.el('span', { class: 'nv-entree__initiales', 'aria-hidden': 'true' },
                 ...i.initiales.map((x, rang) => this.el('span', { class: 'nv-entree__pastille', style: `--nv-entree-couleur: var(--nv-joueur-${(rang % 6) + 1})` }, x)))),

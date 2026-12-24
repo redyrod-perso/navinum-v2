@@ -3,6 +3,7 @@
 namespace App\Service;
 
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use App\Entity\Exposition;
 use App\Entity\Interactif;
 use App\Entity\LaunchToken;
 use App\Entity\LogVisite;
@@ -60,11 +61,12 @@ final class LaunchService
         ]);
     }
 
-    public function createToken(Interactif $interactif, ?ParcoursInteractif $placement = null, ?Visiteur $visiteur = null): LaunchToken
+    /** @param Exposition|null $exposition exposition du lancement (par défaut, la première du parcours) */
+    public function createToken(Interactif $interactif, ?ParcoursInteractif $placement = null, ?Visiteur $visiteur = null, ?Exposition $exposition = null): LaunchToken
     {
         $token = (new LaunchToken($interactif, $placement))->setVisiteur($visiteur);
         $this->ouvrirRemise($token);
-        $exposition = $placement?->getParcours()->getExpositions()->first();
+        $exposition ??= $placement?->getParcours()->getExpositions()->first();
         if ($exposition) {
             $token->setExposition($exposition);
         }
