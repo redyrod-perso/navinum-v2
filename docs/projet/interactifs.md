@@ -261,7 +261,8 @@ Interactifs → Configurer). Plus de fichiers `.txt`.
     `Interactif::setVariable()`, `setConfiguration()` et `ParcoursInteractif::setConfig()` : admin, import, jeu de données
     et API y passent tous. L'admin nettoie aussi avant de calculer les écarts aux défauts. Refusés avec un message
     plutôt que retirés en silence : image sans texte alternatif ou absente de la médiathèque, mot variable non déclaré,
-    texte de plus de 20 000 octets. Champ déclaré hors de portée du parcours (`oneOf`, `if`…) : schéma refusé.
+    texte de plus de 20 000 octets. Champ déclaré hors de portée du parcours commun
+    (#589 : `oneOf`, `if`…) : schéma refusé.
   - **Saisie dans l'admin** (#580) : éditeur Tiptap réduit à ces balises, un confort sans rôle de sécurité (`admin.md`,
     « Textes mis en forme »).
   - **Librairie** : `api.texte` (0.85.0) relit le texte dans un document inerte et recrée les seuls éléments permis.
@@ -729,6 +730,13 @@ Lecture :
   "revele": [champs] }` n'est **jamais envoyé au navigateur** : `ConfigSchema::sansSecrets()` le retire du contexte de
   lancement, de la configuration autonome et des mises à jour à chaud (`Interactif::configurationPublique()`). Un secret
   ne peut pas avoir de `default` non vide (le manifeste est public) : l'import le refuse.
+- **Un seul parcours du schéma** (#589, `App\Service\ParcoursSchema`) pour toutes les options de champ (`secret`,
+  `epreuve`, `repartition`, `titre`, `variables`…) et les textes `navinum-texte` : `properties`, `items`,
+  `additionalProperties`, et les `$ref` internes de ces endroits, y compris récursives. Une option déclarée ailleurs est
+  refusée à l'import (`ConfigSchema::erreursSecrets()`). Une nouvelle option se lit avec `enfant()`, `enfants()` (avec une
+  valeur) ou `declarations()` (sans valeur), jamais en lisant `$schema['properties']` soi-même. Même parcours dans
+  l'admin (`assets/admin/schema.js`, vues JSON masquées), mêmes cas de test (`tests/Fixtures/parcours-schema.json`) : à
+  changer ensemble.
 - La partie retient d'où vient sa configuration (`source` : id du lancement ou de l'interactif, jamais le jeton).
   `App\Partie\ConfigurationPartie` la retrouve, `App\Partie\Verification` compare (`egalite` : valeur ; `zone` : point
   dans un cercle + `tolerance`), les classes de `src/Partie/Epreuve/` appliquent les règles, **communes à tous les

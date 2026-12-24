@@ -31,7 +31,7 @@
   **modifié ici** ou **repris** (de l'interactif pour une étape, du manifeste pour l'interactif), avec retour à la
   valeur reprise par champ, par onglet, ou pour tout (« Tout revenir… », qui efface la configuration). Les **secrets
   sont masqués `•••`** dans les vues JSON ; un masque laissé tel quel garde la valeur (navigateur et serveur :
-  `OngletsConfiguration::restaurerSecrets`). Le serveur valide toujours le tout (schéma complété des réglages communs)
+  `OngletsConfiguration::restaurerSecrets`, `assets/admin/schema.js`, où que le secret soit déclaré, #589). Le serveur valide toujours le tout (schéma complété des réglages communs)
   et range ses erreurs par onglet (compteur sur l'onglet, focus sur le premier en erreur) ; seuls les écarts à la base
   sont enregistrés (une valeur restée au défaut d'un réglage commun ne l'est jamais). Un avertissement retient la page
   quand des changements ne sont pas enregistrés. Secours : si le module ne se charge pas, le JSON complet s'affiche.

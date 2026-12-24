@@ -1203,8 +1203,9 @@ médiathèque. Un simple `"type": "string"` suffit pour un titre ou une phrase.
   inconnue refusée. Leurs identifiants changent d'une installation à l'autre : pas d'image dans le `default` du
   manifeste, prévoir un champ `navinum-media` à côté pour une image livrée avec le jeu. Donner une taille aux images dans
   le CSS du jeu (`.bulle img { max-width: 100%; }`).
-- **Où le déclarer** : dans `properties`, `items`, `additionalProperties` ou une définition appelée par `$ref`. Dans un
-  `oneOf`, `anyOf`, `allOf`, `if`…, il échapperait au nettoyage : l'import est refusé.
+- **Où le déclarer** : aux mêmes endroits que les options `x-navinum` d'un champ, voir
+  [Où déclarer les options d'un champ](#où-déclarer-les-options-dun-champ-589). Ailleurs (`oneOf`, `if`…), il
+  échapperait au nettoyage : l'import est refusé.
 - **Champ existant qui devient `navinum-texte`** : à l'import de la nouvelle version, les textes déjà enregistrés sont
   nettoyés. Les retours à la ligne écrits dans l'ancienne zone de texte ne s'affichent plus : reprendre ces textes en
   paragraphes dans l'admin.
@@ -1482,7 +1483,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   `properties`, `required`, `items`, `enum`, `const`, bornes, longueurs, `pattern`, `oneOf`/`anyOf`/`allOf`/`not`,
   `additionalProperties`, `uniqueItems`, `multipleOf`, `$ref` vers `#/definitions/…`, plus les images de la médiathèque
   (`"format": "navinum-media"`). Erreurs en français, champ nommé par son `title`. **Refusé à l'import** : une `$ref`
-  externe ou introuvable, une version de JSON Schema autre que 4 à 7.
+  externe, introuvable ou en boucle, une version de JSON Schema autre que 4 à 7, une option `x-navinum` de champ là où
+  elle ne serait pas lue ([Où déclarer les options d'un champ](#où-déclarer-les-options-dun-champ-589)).
   **Champ non déclaré** (#567) : refusé dans l'admin et les jeux de données, même sans `additionalProperties: false` ;
   pour accepter des clés libres dans un objet, déclarer `additionalProperties` (`true` ou un schéma). Un champ que vous
   retirez du manifeste disparaît de la configuration du musée à son prochain enregistrement (l'admin prévient) ;
@@ -1492,8 +1494,9 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   **Non vérifiés** : les autres `format` (`textarea`, `color`… sont des indications pour le formulaire) et les mots-clés inconnus
   (ignorés, comme `x-navinum` pour la validation). Le jeu reçoit donc une configuration conforme à son schéma ; il
   relit quand même prudemment ce que le schéma laisse libre.
-- **Une image de la médiathèque dans un `oneOf` (piège, #387)** : Navinum ne cherche les champs `navinum-media` que
-  dans `properties` et `items`, pas dans `oneOf`, `anyOf`, `allOf` ni `$ref`. Une image placée là n'est ni vérifiée
+- **Une image de la médiathèque dans un `oneOf` (piège, #387)** : contrairement aux options `x-navinum`, Navinum ne
+  cherche les champs `navinum-media` que dans `properties` et `items`, pas dans `additionalProperties`, `oneOf`,
+  `anyOf`, `allOf` ni `$ref`. Une image placée là n'est ni vérifiée
   (n'importe quel texte passe) ni changée en adresse absolue : le jeu reçoit `/medias/…`, que le navigateur cherche sur
   le sous-domaine des interactifs (404). Gardez ces champs hors des `oneOf`. Exemple : WorldTrip, dont les emplacements
   de toutes les scènes forment une seule liste (`enum` de valeurs `scène/emplacement`, libellés « Le marché · derrière
@@ -1571,6 +1574,7 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   peut donc avoir son propre champ `titre`, réglage du jeu comme un autre (cas de la malle à ranger).
 - **Champs secrets** : `"x-navinum": { "secret": true, "verification": { "type": "egalite" | "zone", "tolerance": … },
   "revele": [champs] }` ; jamais envoyés au navigateur, comparés par le serveur. Pas de `default` sur un secret.
+  Où : [Où déclarer les options d'un champ](#où-déclarer-les-options-dun-champ-589).
   - **Exemple avec ses secrets (#392)** : le manifeste est public, ses valeurs par défaut aussi. Une liste par défaut
     qui contiendrait des éléments secrets (solutions d'une mission d'exemple) les publierait : la mettre dans un **jeu
     de données** (`data/jeux/<jeu>/jeu.yaml`, configuration du placement), pas dans `default`. Exemple : la mission de
@@ -1715,6 +1719,35 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   L'import ne le fait que si l'interactif n'a pas encore de logo : ensuite l'admin fait foi (Admin › Interactifs).
   Image carrée (affichée en rond), 800 px suffisent ; une image libre de droits, toujours créditée. Une adresse
   (`"logo": "https://…"`) reste reprise telle quelle. `bin/nouvel-interactif` retire le logo du modèle : à remplacer.
+
+### Où déclarer les options d'un champ (#589)
+
+Les options `x-navinum` d'un **champ** (`secret`, `verification`, `revele`, `epreuve`, `repartition`, `titre`,
+`variables`, `ui`) et le format `navinum-texte` sont lus de la même façon à ces endroits du `configSchema` :
+
+| Forme | Exemple |
+|---|---|
+| Champ d'un objet | `"properties": { "solution": { … } }` |
+| Élément d'une liste | `"items": { … }`, ou un schéma par rang : `"items": [ { … }, { … } ]` |
+| Objet aux clés libres | `"additionalProperties": { … }` |
+| Définition partagée | `"$ref": "#/definitions/fiche"` à l'un de ces endroits (`definitions` ou `$defs`), même récursive |
+
+```json
+"properties": { "fiches": { "type": "array", "items": { "$ref": "#/definitions/fiche" } } },
+"definitions": { "fiche": { "type": "object", "properties": {
+  "nom": { "type": "string", "title": "Nom" },
+  "solution": { "type": "string", "title": "Solution", "x-navinum": { "secret": true } } } } }
+```
+
+- **À côté d'une `$ref`** : `title`, `description` et `x-navinum` complètent ceux de la définition (la même définition
+  peut être secrète à un endroit et publique à un autre ; un secret de la définition le reste partout). Tout autre
+  mot-clé y est ignoré. `ui.replie` se déclare dans la définition de la liste.
+- **Partout ailleurs, l'import est refusé** : `oneOf`, `anyOf`, `allOf`, `not`, `if`/`then`/`else`, `contains`,
+  `patternProperties`, `dependencies`, `additionalItems`…, une définition appelée depuis une de ces règles, ou un mot-clé
+  inconnu (faute de frappe, définitions rangées ailleurs que dans `definitions` et `$defs`). Le message donne le chemin :
+  « cible.oneOf.code : « x-navinum » n'est pas lu à cet endroit… ». Ces règles restent permises sans option `x-navinum` :
+  sortir le champ de la règle, qui peut continuer à le citer sans son option.
+- Les options de la **racine** (`joueurs`, `bot`, `difficultes`, `decouvertes`…) se déclarent seulement à la racine.
 
 ## Un moteur partagé par plusieurs jeux (ex. jeux de carte, #192)
 
