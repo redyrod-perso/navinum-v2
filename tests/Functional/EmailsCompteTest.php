@@ -199,7 +199,7 @@ class EmailsCompteTest extends WebTestCase
         preg_match('#https?://[^/]+(/compte/mot-de-passe/\S+)#', (string) $email->getTextBody(), $m);
 
         $crawler = $this->client->request('POST', $m[1], ['motDePasse' => 'nouveau-456', 'confirmation' => 'nouveau-456']);
-        $this->assertSame('/connexion?retour=/interactifs/demo/index.html?nv%3Dabc', $crawler->selectLink('Se connecter')->attr('href'));
+        $this->assertSame('/connexion?retour=/interactifs/demo/index.html?nv%3Dabc#connexion-compte', $crawler->selectLink('Se connecter')->attr('href'));
 
         // Adresse extérieure : ignorée (pas de redirection ouverte)
         $this->post('/api/visiteur/mot-de-passe/oublie', ['email' => $this->email, 'retour' => 'https://exemple.test/piege']);
