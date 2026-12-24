@@ -185,6 +185,43 @@ final class AdminSceneTest extends WebTestCase
         $this->assertArrayNotHasKey('cadrage', $this->scene()['sol']);
     }
 
+    /** L'aperçu calcule le cadrage dans le navigateur : mêmes cas que tests/Portail/scene-admin.test.mjs. */
+    public function testCadrageCommunAvecLApercu(): void
+    {
+        $saisie = static::getContainer()->get(SaisieDeScene::class);
+        foreach (json_decode((string) file_get_contents(\dirname(__DIR__).'/Portail/cadrages.json'), true, flags: \JSON_THROW_ON_ERROR) as $cas) {
+            $scene = $saisie->scene(['sol' => ['image' => $this->image('jpeg', ...$cas['image'])] + $cas['curseurs']]);
+            $this->assertEquals($cas['cadrage'], $scene['sol']['cadrage'] ?? null, json_encode($cas));
+        }
+    }
+
+    /** Ce que la page donne à l'aperçu : la scène automatique, le sol enregistré et le texte posé à côté de la scène. */
+    public function testDonneesDeLApercu(): void
+    {
+        [$logo, $sol] = [$this->image('jpeg', 40, 30), $this->image('jpeg', 40, 30)];
+        $this->exposition->setLogo($logo);
+        $this->em()->flush();
+        $apercu = fn (string $cible = 'exposition'): Crawler => $this->client->request('GET', $this->adresse($cible))->filter('[data-scene-apercu]');
+
+        $bloc = $apercu();
+        $this->assertSame(['exposition', 'null'], [$bloc->attr('data-genre'), $bloc->attr('data-sol')]);
+        $this->assertStringEndsWith($logo, json_decode($bloc->attr('data-automatique'), true)['sol']['image']);
+        $this->assertCount(2, $bloc->filter('canvas[role="img"][aria-label]'), 'ordinateur et téléphone');
+        $this->assertStringContainsString('Exposition de test', $bloc->filter('[data-texte]')->text());
+
+        $cadrage = ['x' => 9.5, 'y' => 52, 'largeur' => 81, 'hauteur' => 45];
+        $this->em()->find(Exposition::class, $this->exposition->getId())->setScene(['sol' => ['image' => $sol, 'cadrage' => $cadrage]]);
+        $this->em()->flush();
+        $enregistre = json_decode($apercu()->attr('data-sol'), true);
+        $this->assertEquals([$sol, $cadrage], [$enregistre['image'], $enregistre['cadrage']]);
+        $valeurs = $this->client->getCrawler()->filter('#scene-form')->form()->getPhpValues()['scene']['sol'];
+        foreach (['zoom', 'x', 'y'] as $curseur) {
+            $this->assertEquals($valeurs[$curseur], $enregistre[$curseur], 'curseurs du formulaire : pas touchés');
+        }
+
+        $this->assertSame('jeu', $apercu('etape')->attr('data-genre'));
+    }
+
     /** Toutes les positions des curseurs donnent un cadrage accepté, et la page les relit telles quelles. */
     public function testCurseursToujoursDansLImage(): void
     {

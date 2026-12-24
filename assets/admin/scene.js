@@ -1,9 +1,11 @@
 /*
  * Formulaire de la scène du portail (#604, templates/admin/scene/_formulaire.html.twig) : ajouter, retirer, monter et
- * descendre un objet, valeurs des curseurs, couleur. Tout le reste est fait par le serveur. Le rang d'un objet dans la
- * page est son rang dans la scène : après chaque changement, les noms des champs sont renumérotés.
+ * descendre un objet, valeurs des curseurs, couleur, et l'aperçu qui suit (scene-apercu.js). Tout le reste est fait par le
+ * serveur. Le rang d'un objet dans la page est son rang dans la scène : après chaque changement, les noms des champs sont
+ * renumérotés.
  */
 import { nomDePlace } from '../portail/chemin/scene.js';
+import { preparerApercu } from './scene-apercu.js';
 
 const COULEUR = /^#[0-9a-f]{6}$/i;
 /** Attributs où figure le rang d'un objet : `scene[objets][2][image]`, `scene_objets_2_image`. */
@@ -17,8 +19,11 @@ export const renumeroter = (valeur, rang) => valeur
 /** Texte d'un curseur : sa valeur en pourcentage. */
 export const enPourcentage = (valeur, facteur) => `${Math.round(Number(valeur) * Number(facteur))} %`;
 
-/** @param {HTMLFormElement} formulaire */
-export function preparerFormulaire(formulaire) {
+/**
+ * @param {HTMLFormElement} formulaire
+ * @param {HTMLElement} blocApercu
+ */
+export function preparerFormulaire(formulaire, blocApercu) {
     const un = (selecteur, depuis = formulaire) => depuis.querySelector(selecteur);
     const liste = un('[data-objets]');
     const modele = un('[data-modele]');
@@ -31,6 +36,8 @@ export function preparerFormulaire(formulaire) {
     const objets = () => [...liste.children];
     const annoncer = (texte) => { un('[data-annonce]').textContent = texte; };
     const modifie = () => { un('[data-modifie]').hidden = false; };
+    let apercu = null;
+    const viser = (element) => apercu?.viser(objets().indexOf(element.closest('[data-objet]')));
 
     const montrerCurseur = (curseur) => {
         const sortie = curseur.labels[0].querySelector('output');
@@ -68,6 +75,7 @@ export function preparerFormulaire(formulaire) {
         un('[data-nombre]').textContent = tous.length;
         ajouter.disabled = tous.length >= max;
         un('[data-complet]').hidden = tous.length < max;
+        apercu?.montrer();
     };
 
     const deplacer = (objet, sens) => {
@@ -121,23 +129,32 @@ export function preparerFormulaire(formulaire) {
             oublierErreur(couleur);
         }
         if (e.target === couleur && COULEUR.test(couleur.value)) palette.value = couleur.value;
+        // Une adresse d'image en cours de frappe n'est pas demandée au serveur : elle attend « change »
+        if (!e.target.closest('[data-selecteur-image]')) apercu?.montrer();
     });
 
     // Une image choisie dans la médiathèque n'envoie que « change » (admin/media/_selecteur.html.twig)
     formulaire.addEventListener('change', (e) => {
         modifie();
         oublierErreur(e.target);
-        if (!e.target.closest('[data-selecteur-image]')) return;
-        e.target.closest('[data-objet]')?.querySelector('[data-avec-fond]')?.remove(); // contrôlé par le serveur à l'enregistrement
-        if (e.target !== imageDuSol) return;
+        if (e.target.closest('[data-selecteur-image]')) changerImage(e.target);
+        apercu?.montrer();
+    });
+
+    const changerImage = (champ) => {
+        champ.closest('[data-objet]')?.querySelector('[data-avec-fond]')?.remove(); // contrôlé par le serveur à l'enregistrement
+        if (champ !== imageDuSol) return;
         for (const [nom, valeur] of [['zoom', 1], ['x', 50], ['y', 50]]) {
             const curseur = un(`[name="scene[sol][${nom}]"]`);
             curseur.value = valeur;
             montrerCurseur(curseur);
         }
         cadrage.hidden = !imageDuSol.value;
-    });
+    };
+
+    formulaire.addEventListener('focusin', (e) => viser(e.target));
 
     cadrage.hidden = !imageDuSol.value;
     ranger();
+    apercu = blocApercu && preparerApercu(blocApercu, formulaire);
 }

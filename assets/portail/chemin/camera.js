@@ -29,6 +29,32 @@ export function cadrer(largeur, hauteur) {
     return { largeur: l, hauteur: h, large, echelle, centreX: l / 2, centreY: h * (large ? 0.56 : 0.47), demi: l / echelle / 2 };
 }
 
+/**
+ * Cadre d'un aperçu (#604) : une petite toile montre une partie d'un écran, à la taille où elle tient. Tout y garde les
+ * proportions de cet écran ; la partie voulue est centrée en largeur, le visiteur est posé à la hauteur demandée.
+ * @param {number} largeur - de la toile, px
+ * @param {number} hauteur - de la toile, px
+ * @param {Object} partie
+ * @param {[number, number]} partie.ecran - largeur et hauteur de l'écran montré, px
+ * @param {[number, number]} partie.zone - bords gauche et droit de la partie montrée, px de cet écran
+ * @param {number} partie.haut - hauteur à montrer au moins, px de cet écran
+ * @param {number} partie.centre - hauteur du visiteur, en part de la toile (0 en haut)
+ * @returns {Object} comme `cadrer`, avec `facteur` : px de la toile pour un px de l'écran montré
+ */
+export function cadrerPartie(largeur, hauteur, { ecran, zone: [gauche, droite], haut, centre }) {
+    const cadre = cadrer(...ecran);
+    const facteur = Math.min(largeur / (droite - gauche), hauteur / haut);
+    return {
+        ...cadre,
+        largeur,
+        hauteur,
+        facteur,
+        echelle: cadre.echelle * facteur,
+        centreX: largeur / 2 + (cadre.centreX - (gauche + droite) / 2) * facteur,
+        centreY: hauteur * centre,
+    };
+}
+
 /** Vue : un cadre et la place de la caméra au sol. */
 export const placerCamera = (cadre, x, z) => ({ ...cadre, x, z });
 

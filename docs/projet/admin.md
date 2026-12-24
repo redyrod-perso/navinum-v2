@@ -27,7 +27,16 @@
   - **Contrôles** : ceux de `App\Portail\Scenes`, sous chaque champ et résumés en haut avec un lien ; rien n'est enregistré
     s'il y a une erreur. Un objet PNG ou WebP **sans fond transparent** est enregistré, avec un avertissement
     (`Mediatheque::aUnFondTransparent()`).
-  - **Code** : `SceneAdminTrait` (les deux contrôleurs), `SceneType`, `templates/admin/scene/`, `assets/admin/scene.js`. Les
+  - **Aperçu** à côté du formulaire, dessiné par le moteur du portail : écran d'ordinateur et écran de téléphone ensemble à
+    partir de 1200 px, un seul avec une bascule en dessous (au-dessus du formulaire sur un téléphone debout, où il reste
+    visible). Il suit chaque réglage sans rien enregistrer, entoure et numérote l'objet en cours de réglage, rejoue
+    l'ouverture et montre le mouvement réduit. Une image hors de la médiathèque, ou une couleur refusée, n'y est pas dessinée.
+    Un objet sans image n'y prend pas de place : les autres se rangent comme dans le portail. Sans JavaScript ou sans canvas,
+    le formulaire reste seul.
+  - **Cadrage calculé deux fois** : au serveur (`SaisieDeScene`, enregistré) et dans l'aperçu (`cadrageDe()`). Changer l'un,
+    c'est changer l'autre ; les deux tests lisent les mêmes cas, `tests/Portail/cadrages.json`.
+  - **Code** : `SceneAdminTrait` (les deux contrôleurs), `SceneType`, `templates/admin/scene/`, `assets/admin/scene.js`
+    (formulaire) et `scene-apercu.js` (aperçu, aux couleurs de `public/theme/navinum.css`). Les
     noms des places viennent du moteur du portail (`nomDePlace()`). Droits : ceux de l'exposition ou du parcours.
     Tests : `AdminSceneTest`, `tests/Portail/scene-admin.test.mjs`.
 - **Titre et adresse d'une étape (#464, #399)** : en haut de la page de configuration d'une étape

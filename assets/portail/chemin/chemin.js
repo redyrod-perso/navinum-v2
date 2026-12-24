@@ -7,7 +7,7 @@
  *   chemin.allerA(1);
  *   chemin.arreter();
  */
-import { cadrer, densite, placerCamera } from './camera.js';
+import { cadrer, densite, placerCamera, projeter } from './camera.js';
 import { LIGNES, lireCouleurs, melangerCouleurs, teinte, versRvb } from './couleurs.js';
 import { CHUTE, dessinerMedailles } from './dessin-medaille.js';
 import { dessinerScene, imagesDe, preparerScene } from './dessin-scene.js';
@@ -17,7 +17,7 @@ import { Finesse } from './finesse.js';
 import { Images } from './images.js';
 import { dureeImage, suivre } from './mouvement.js';
 import { borner } from './outils.js';
-import { avancerHalte, avancerScene, etatFerme, halteFermee, sceneTouchee, segments, toucheScene } from './scene.js';
+import { avancerHalte, avancerScene, etatFerme, halteFermee, sceneTouchee, segments, toucheScene, vueDeScene } from './scene.js';
 import { tracerChemin } from './trace.js';
 
 /** Part de la couleur de la scène proche dans le fond. */
@@ -51,14 +51,16 @@ export class Chemin {
      * @param {HTMLElement} [options.espace] - élément qui reçoit la hauteur nécessaire au défilement
      * @param {(nombre: number, cadre: Object, options: Object) => Object} [options.tracer=tracerChemin] - rend le plan ;
      *   pour plusieurs lignes, voir carrefour.js
+     * @param {(largeur: number, hauteur: number) => Object} [options.cadreur=cadrer] - rend le cadre de la toile ; pour un
+     *   aperçu, voir `cadrerPartie`
      * @param {(etat: {plan: Object, vue: Object, avancee: number, etats: Array}) => void} [options.auDessin] - après chaque
      *   image, pour placer les textes de la page ; `etats` : `{ ouverture, trace, … }` de chaque scène, voir `etatFerme`
      * @param {(rang: number) => void} [options.auToucher] - scène touchée ou cliquée sur la toile. Un lien de la page doit
      *   permettre la même chose au clavier
      * @param {(rang: number) => void} [options.auToucherHalte] - de même pour une halte
      */
-    constructor(toile, { scenes, genre, suite, defileur = window, espace = null, tracer = tracerChemin, auDessin = null, auToucher = null, haltes = [], auToucherHalte = null, depart = null }) {
-        Object.assign(this, { toile, scenes, genre, suite, defileur, espace, tracer, auDessin, auToucher, haltes, auToucherHalte, depart });
+    constructor(toile, { scenes, genre, suite, defileur = window, espace = null, tracer = tracerChemin, cadreur = cadrer, auDessin = null, auToucher = null, haltes = [], auToucherHalte = null, depart = null }) {
+        Object.assign(this, { toile, scenes, genre, suite, defileur, espace, tracer, cadreur, auDessin, auToucher, haltes, auToucherHalte, depart });
         /** Jeton du joueur connecté (toile carrée), qui avance sur le chemin ; null : l'anneau de lumière seul. */
         this.joueur = null;
         /** Rang de la ligne où avance ce jeton ; sans effet si elles prennent leur tour (`plan.tourATour`) : il suit celle en cours. */
@@ -82,6 +84,8 @@ export class Chemin {
         this.finesse = new Finesse();
         /** Toile cachée par une fenêtre : rien n'est dessiné dessous. */
         this.couverte = false;
+        /** Mouvement réduit voulu par la page, en plus de la préférence de l'appareil : voir `reduire`. */
+        this.immobile = false;
         if (!this.ctx) return; // sans canvas, la page garde ses liens
         this.images = new Images(() => this.demander());
 
@@ -107,7 +111,7 @@ export class Chemin {
     }
 
     get reduit() {
-        return this.preference.matches;
+        return this.immobile || this.preference.matches;
     }
 
     /** Avancée voulue par le défilement ; un rebond du navigateur au bout de la page ne sort pas du chemin. */
@@ -152,15 +156,13 @@ export class Chemin {
         this.toile.height = Math.round(hauteur * points);
         this.ctx.setTransform(points, 0, 0, points, 0, 0);
         this.points = points;
-        this.cadre = cadrer(largeur, hauteur);
+        this.cadre = this.cadreur(largeur, hauteur);
         this.couleurs = lireCouleurs(this.toile, this.ctx);
         this.police = getComputedStyle(this.toile).fontFamily || 'sans-serif';
         const pas = this.plan?.pas;
         this.plan = this.tracer(this.scenes.length, this.cadre, { genre: this.genre, suite: this.suite, haltes: this.haltes.map((halte) => halte.v) });
         this.couleursDesLignes = this.plan.lignes.map(({ couleur, teinte: rang }) => couleur ?? this.couleurs.lignes[rang % LIGNES] ?? this.couleurs.progression);
-        // Une scène posée sur une ligne de couleur en prend la couleur ; la sienne reste celle de son ciel
-        this.ciels = this.scenes.map((scene) => versRvb(scene.couleur));
-        this.teintes = this.plan.scenes.map(({ ligne }, i) => this.couleursDesLignes[ligne] ?? this.ciels[i] ?? this.couleurs[this.scenes[i].teinte] ?? this.couleurs.progression);
+        this.colorer();
         this.contenus = [];
         this.duFondVersLAvant = this.plan.scenes.map((_, i) => i).sort((a, b) => this.plan.scenes[b].z - this.plan.scenes[a].z);
         if (this.espace) this.espace.style.height = `${this.plan.hauteurPage}px`;
@@ -173,6 +175,52 @@ export class Chemin {
         this.animer(0);
         this.dessiner(); // la nouvelle taille a vidé la toile : pas d'image blanche en attendant la suivante
         this.demander();
+    }
+
+    /** Couleur de chaque scène. Posée sur une ligne de couleur, elle en prend la couleur ; la sienne reste celle de son ciel. */
+    colorer() {
+        this.ciels = this.scenes.map((scene) => versRvb(scene.couleur));
+        this.teintes = this.plan.scenes.map(({ ligne }, i) => this.couleursDesLignes[ligne] ?? this.ciels[i] ?? this.couleurs[this.scenes[i].teinte] ?? this.couleurs.progression);
+    }
+
+    /** Remplace une scène, qui reste ouverte si elle l'était : l'aperçu de l'admin suit ainsi son formulaire (#604). */
+    changerScene(rang, scene) {
+        this.scenes[rang] = scene;
+        if (!this.plan) return; // toile pas encore mesurée : elle sera lue alors
+        this.contenus[rang] = null;
+        this.colorer();
+        this.demander();
+    }
+
+    /** Referme une scène : elle s'ouvre de nouveau si le visiteur est devant. */
+    rejouer(rang) {
+        this.etats[rang] = etatFerme();
+        this.demander();
+    }
+
+    /** Montre le mouvement réduit même si l'appareil ne le demande pas, ou cesse de le montrer. */
+    reduire(oui) {
+        this.immobile = oui;
+        this.temps = 0; // la pose de repos des objets
+        this.demander();
+    }
+
+    /**
+     * Où est posé un objet d'une scène, animation à part.
+     * @param {number} rang - de la scène
+     * @param {number} objet - rang de l'objet dans `scene.objets`
+     * @returns {{x: number, y: number, largeur: number}|null} son pied, en px de la toile ; null : pas dessiné (image absente)
+     */
+    placeDObjet(rang, objet) {
+        const presents = (this.scenes[rang].objets ?? []).map(({ image }) => Boolean(this.images.lire(image)));
+        const contenu = this.contenus[rang];
+        if (!contenu || !presents[objet]) return null;
+        const numero = presents.slice(0, objet).filter(Boolean).length;
+        const place = contenu.objets.find((o) => o.rang === numero);
+        if (!place) return null;
+        const { x, z, rayon } = this.plan.scenes[rang];
+        const p = projeter(vueDeScene(this.vue, { x, z }), x + place.x * rayon, 0, z + place.z * rayon);
+        return { x: p.x, y: p.y, largeur: place.largeur * rayon * p.k };
     }
 
     /** Souris au-dessus de la toile ; le doigt, lui, sert à défiler. */

@@ -1,6 +1,7 @@
 {% extends 'admin/layout.html.twig' %}
 {% set parcours = placement.parcours %}
 {% block title %}Scène · {{ titre }}{% endblock %}
+{% block stylesheets %}<link rel="stylesheet" href="/theme/navinum.css">{% endblock %}
 {% block body %}
 <nav aria-label="Fil d'Ariane"><ol class="breadcrumb">
     <li class="breadcrumb-item"><a href="{{ path('admin_parcours_index') }}">Parcours</a></li>
@@ -12,6 +13,7 @@
 {{ include('admin/scene/_formulaire.html.twig', {
     jeu: placement.interactif.libelle,
     annuler: path('admin_parcours_show', {id: parcours.id}),
+    apercu: {titre: titre, action: 'Jouer'},
 }) }}
 {% endblock %}
 {% block javascripts %}{{ include('admin/scene/_script.html.twig') }}{% endblock %}

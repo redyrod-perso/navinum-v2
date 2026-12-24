@@ -52,6 +52,7 @@ trait SceneAdminTrait
             'composee' => null !== $cible->getScene(), // une scène est enregistrée
             'montree' => ($etape ? $scenes->pourEtape($cible) : $scenes->pourExposition($cible))['origine'],
             'automatique' => $scenes->automatique($cible),
+            'sol_enregistre' => $saisie->solEnregistre($cible->getScene()),
             'avec_fond' => $form->isSubmitted() ? [] : $saisie->objetsAvecFond($cible->getScene()),
             'jeton' => 'scene'.$cible->getId(),
         ]);

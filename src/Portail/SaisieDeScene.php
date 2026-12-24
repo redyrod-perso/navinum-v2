@@ -90,6 +90,19 @@ final class SaisieDeScene
     }
 
     /**
+     * Sol enregistré, avec ses curseurs : tant qu'on ne touche ni à l'un ni aux autres, l'aperçu garde son cadrage, comme
+     * `scene()`.
+     *
+     * @return array{image: string, cadrage: ?array<string, int|float>, zoom: float, x: int, y: int}|null
+     */
+    public function solEnregistre(?array $scene): ?array
+    {
+        return isset($scene['sol']) && [] === Scenes::erreursDeFormat($scene)
+            ? ['image' => $scene['sol']['image'], 'cadrage' => $scene['sol']['cadrage'] ?? null] + $this->curseurs($scene['sol'])
+            : null;
+    }
+
+    /**
      * Objets dont l'image n'a pas de fond transparent : leur rectangle se verra dans le portail.
      *
      * @return list<int> rangs, à partir de 0

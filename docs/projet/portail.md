@@ -301,7 +301,7 @@
   | `chemin.js` | `Chemin`, le moteur : taille, défilement, images, arrêt |
   | `trace.js` | `tracerChemin()` rend un **plan** : place des scènes, ligne brisée, pointillés, hauteur de page. Calcul seulement |
   | `carrefour.js` | `tracerCarrefour()` rend un plan à plusieurs lignes, côte à côte ou tour à tour selon l'écran ; `lignesPossibles()`, `carrefourPossible()`. Calcul seulement |
-  | `camera.js` | sol vu de haut : `projeter()` (sol → écran), `versLeSol()` (écran → sol). Calcul seulement |
+  | `camera.js` | cadre de la toile (`cadrer()`, `cadrerPartie()` pour un aperçu) ; sol vu de haut : `projeter()` (sol → écran), `versLeSol()` (écran → sol). Calcul seulement |
   | `scene.js` | place des objets, animations, ouverture, segments de l'anneau, zone à toucher, cadrage du sol. Calcul seulement |
   | `mouvement.js` | la caméra rattrape le défilement ; mouvement réduit. Calcul seulement |
   | `finesse.js` | moins de points dessinés quand l'appareil peine. Calcul seulement |
@@ -335,6 +335,11 @@
   chemin.couvrir(true);   // une fenêtre recouvre la toile : plus de dessin ; `false` le reprend, tout de suite à la bonne place
   chemin.arreter();    // à la déconnexion du contrôleur Stimulus
   ```
+
+  - **Aperçu** (#604, onglet « Scène » de l'admin, `assets/admin/scene-apercu.js`) : l'option `cadreur` remplace `cadrer()` ;
+    `cadrerPartie()` montre en petit une partie d'un écran, aux mêmes proportions. `defileur` : un élément qui ne défile pas.
+    `chemin.changerScene(rang, scene)` remplace une scène sans la refermer, `rejouer(rang)` rejoue son ouverture,
+    `reduire(true)` montre le mouvement réduit, `placeDObjet(rang, objet)` dit où est un objet sur la toile.
 
   - **Avancée** `v` : 0 sur la première scène, 1 sur la deuxième… Le **défilement natif** la donne (`plan.pas` px par
     scène) ; `defileur` remplace la fenêtre par une zone qui défile. Écran tourné ou redimensionné : le visiteur reste

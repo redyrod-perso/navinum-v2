@@ -1,0 +1,8 @@
+[
+    { "image": [40, 20], "curseurs": { "zoom": 2, "x": 0, "y": 100 }, "cadrage": { "x": 0, "y": 50, "largeur": 25, "hauteur": 50 } },
+    { "image": [40, 30], "curseurs": { "zoom": 1, "x": 50, "y": 50 }, "cadrage": null },
+    { "image": [40, 30], "curseurs": { "zoom": 1, "x": 0, "y": 50 }, "cadrage": { "x": 0, "y": 0, "largeur": 75, "hauteur": 100 } },
+    { "image": [37, 23], "curseurs": { "zoom": 1.35, "x": 35, "y": 65 }, "cadrage": { "x": 18.88, "y": 16.85, "largeur": 46.05, "hauteur": 74.07 } },
+    { "image": [23, 37], "curseurs": { "zoom": 8, "x": 95, "y": 5 }, "cadrage": { "x": 83.12, "y": 4.61, "largeur": 12.5, "hauteur": 7.77 } },
+    { "image": [470, 7], "curseurs": { "zoom": 8, "x": 100, "y": 100 }, "cadrage": { "x": 99, "y": 87.5, "largeur": 1, "hauteur": 12.5 } }
+]
