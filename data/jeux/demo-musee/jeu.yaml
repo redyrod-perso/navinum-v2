@@ -95,6 +95,42 @@ image:
     texteAlternatif: Médaille dorée ornée d'une ancre.
     auteur: Navinum
     licence: Création Navinum
+  # Objets détourés de la scène du portail (#605)
+  scene-vague:
+    fichier: images/scene/grande-vague.webp
+    titre: La Grande Vague de Kanagawa, la vague détourée
+    texteAlternatif: La grande vague de Hokusai et son écume en forme de griffes.
+    auteur: Katsushika Hokusai
+    source: https://commons.wikimedia.org/wiki/File:Tsunami_by_hokusai_19th_century.jpg
+    licence: Domaine public
+  scene-fuji:
+    fichier: images/scene/mont-fuji.webp
+    titre: La Grande Vague de Kanagawa, le mont Fuji détouré
+    texteAlternatif: Le mont Fuji enneigé.
+    auteur: Katsushika Hokusai
+    source: https://commons.wikimedia.org/wiki/File:Tsunami_by_hokusai_19th_century.jpg
+    licence: Domaine public
+  scene-barque:
+    fichier: images/scene/barque.webp
+    titre: La Grande Vague de Kanagawa, une barque détourée
+    texteAlternatif: Une longue barque de pêcheurs, penchée par la houle.
+    auteur: Katsushika Hokusai
+    source: https://commons.wikimedia.org/wiki/File:Tsunami_by_hokusai_19th_century.jpg
+    licence: Domaine public
+  scene-soleil:
+    fichier: images/scene/soleil.webp
+    titre: Impression, soleil levant, le soleil détouré
+    texteAlternatif: Un soleil rond et rouge, peint en quelques touches.
+    auteur: Claude Monet
+    source: https://commons.wikimedia.org/wiki/File:Monet_-_Impression,_Sunrise.jpg
+    licence: Domaine public
+  scene-canot:
+    fichier: images/scene/canot.webp
+    titre: Impression, soleil levant, le canot détouré
+    texteAlternatif: Un canot sombre et ses deux passagers, peints en quelques touches.
+    auteur: Claude Monet
+    source: https://commons.wikimedia.org/wiki/File:Monet_-_Impression,_Sunrise.jpg
+    licence: Domaine public
 
 typologie:
   joueur:
@@ -119,6 +155,13 @@ exposition:
       et les cafés. Une exposition à parcourir en famille, en quiz et en défis.
     logo: '@image:impression-soleil-levant'
     illustration: '@image:nympheas'
+    scene:
+      sol: { image: '@image:impression-soleil-levant', cadrage: { x: 9.5, y: 52, largeur: 81, hauteur: 45 } }
+      forme: globe
+      couleur: '#f0835f'
+      objets:
+        - { image: '@image:scene-canot', taille: 0.9, animation: traverse }
+        - { image: '@image:scene-soleil', taille: 0.5, animation: brille }
     publics: Tout public, familles, scolaires
     langues: fr
     debut: '2026-01-15'
@@ -134,6 +177,14 @@ exposition:
       des œuvres d'art. Une exposition courte pour découvrir l'océan, en jouant.
     logo: '@image:grande-vague'
     illustration: '@image:meduses'
+    scene:
+      sol: { image: '@image:grande-vague', cadrage: { x: 75, y: 81, largeur: 25, hauteur: 19 } }
+      forme: globe
+      couleur: '#6fb2ef'
+      objets:
+        - { image: '@image:scene-barque', taille: 1.5, animation: balance }
+        - { image: '@image:scene-vague', taille: 2, animation: balance }
+        - { image: '@image:scene-fuji', taille: 0.9, animation: aucune }
     publics: Tout public, familles, scolaires
     langues: fr
     debut: '2026-03-01'

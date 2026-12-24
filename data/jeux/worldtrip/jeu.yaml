@@ -40,6 +40,28 @@ image:
     auteur: Paul Signac
     source: https://commons.wikimedia.org/wiki/File:1887_Signac_Blick_auf_Collioure_anagoria.JPG
     licence: Domaine public
+  # Objets détourés de la scène du portail (#605)
+  scene-navire:
+    fichier: images/scene/navire.webp
+    titre: Entrée du port de Marseille (1898), le trois-mâts détouré
+    texteAlternatif: Un trois-mâts aux voiles bleutées, peint en petites touches.
+    auteur: Paul Signac
+    source: https://commons.wikimedia.org/wiki/File:Signac_-_Entr%C3%A9e_du_port_de_Marseille,_1898,_KM_103.185.jpg
+    licence: Domaine public
+  scene-marchande:
+    fichier: images/scene/marchande.webp
+    titre: La Marchande d'oranges sicilienne (1870), la marchande détourée
+    texteAlternatif: Une marchande sicilienne en costume traditionnel, accoudée à son panier d'oranges.
+    auteur: Vito D'Ancona
+    source: https://commons.wikimedia.org/wiki/File:The_Sicilian_orange_seller_(1870)_-_Vito_d%27Ancona.jpg
+    licence: Domaine public
+  scene-collioure:
+    fichier: images/scene/collioure.webp
+    titre: Collioure (1887), le village détouré
+    texteAlternatif: Les maisons aux toits orange et le clocher de Collioure.
+    auteur: Paul Signac
+    source: https://commons.wikimedia.org/wiki/File:1887_Signac_Blick_auf_Collioure_anagoria.JPG
+    licence: Domaine public
 
 interactif:
   worldtrip:
@@ -55,6 +77,13 @@ exposition:
     debut: '2026-12-01'
     fin: '2027-12-31'
     logo: '@image:carte-du-monde'
+    scene:
+      sol: { image: '@image:carte-du-monde', cadrage: { x: 2.5, y: 12, largeur: 95, hauteur: 75 } }
+      couleur: '#e9c46a'
+      objets:
+        - { image: '@image:scene-navire', taille: 1, animation: balance }
+        - { image: '@image:scene-marchande', taille: 1.2, animation: aucune }
+        - { image: '@image:scene-collioure', taille: 1.3, animation: aucune }
 
 parcours:
   marche-mediterraneen:
