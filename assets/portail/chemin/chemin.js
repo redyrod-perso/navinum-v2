@@ -56,7 +56,7 @@ export class Chemin {
         Object.assign(this, { toile, scenes, genre, suite, defileur, espace, tracer, auDessin, auToucher, haltes, auToucherHalte, depart });
         /** Jeton du joueur connecté (toile carrée), qui avance sur le chemin ; null : l'anneau de lumière seul. */
         this.joueur = null;
-        /** Rang de la ligne où avance ce jeton. */
+        /** Rang de la ligne où avance ce jeton ; sans effet si elles prennent leur tour (`plan.tourATour`) : il suit celle en cours. */
         this.ligneDuJoueur = 0;
         this.ctx = toile.getContext('2d');
         this.plan = null;
@@ -263,7 +263,7 @@ export class Chemin {
             if (ligne.nom) dessinerNom(ctx, vue, ligne.nom, couleur, temps + i);
             if (ligne.arrivee) dessinerArrivee(ctx, vue, ligne.arrivee, couleur, couleurs, this.exploree(ligne));
             const repere = dessinerRepere(ctx, vue, plan, ligne, { couleur, eclat: couleurs.eclat, avancee, temps });
-            if (repere && this.joueur && i === this.ligneDuJoueur) dessinerJoueur(ctx, vue, repere, this.joueur, couleurs);
+            if (repere && this.joueur && (plan.tourATour || i === this.ligneDuJoueur)) dessinerJoueur(ctx, vue, repere, this.joueur, couleurs);
         });
         (plan.haltes ?? []).forEach((halte, i) => dessinerHalte(ctx, vue, halte, this.etatsHaltes[i], { couleurs, temps, police }));
         for (const i of this.duFondVersLAvant) {

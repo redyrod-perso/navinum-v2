@@ -195,7 +195,7 @@ body.portail {
 }
 
 /* ------------------------------------------------------------------ Page d'une exposition : un carrefour (#601) */
-/* Liste des jeux par parcours : sans JavaScript, ou sans la place pour des lignes côte à côte. Chaque parcours a sa
+/* Liste des jeux par parcours : sans JavaScript, ou dans une fenêtre minuscule. Chaque parcours a sa
    couleur, `--portail-ligne` ; la bulle d'un jeu se place dans ce bloc. */
 .portail-accueil--expo { position: relative; padding-bottom: var(--nv-esp-6); }
 .portail-carrefour .portail-scene-compte { margin: var(--nv-esp-2) 0 0; }
@@ -212,7 +212,7 @@ a.portail-voie-lien:hover .portail-voie-nom { text-decoration: underline; text-u
 .portail-scene-compte > [hidden] { display: none; }
 .portail-accueil--expo .portail-scene-entrer > :not(:empty)::after { content: "\00a0→"; content: "\00a0→" / ""; }
 .portail-scene--reprendre .portail-scene-entrer > span {
-    display: inline-block; margin-top: var(--nv-esp-1); padding: var(--nv-esp-2) var(--nv-esp-3); border-radius: var(--nv-rayon-rond);
+    display: inline-block; margin-top: var(--nv-esp-1); padding: var(--nv-esp-2) min(var(--nv-esp-3), 6cqi); border-radius: var(--nv-rayon-rond);
     background: var(--nv-accent); color: var(--nv-sur-accent); text-shadow: none;
 }
 .portail-scene--reprendre .portail-scene-lien:hover .portail-scene-entrer { text-decoration: none; }
@@ -226,6 +226,19 @@ a.portail-voie-lien:hover .portail-voie-nom { text-decoration: underline; text-u
 .portail-accueil--anime .portail-carrefour .portail-scene-compte { order: -1; margin-block: 0 var(--nv-esp-1); }
 .nv .portail-accueil--anime .portail-expo-entete-titre { font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.4rem); line-height: 1.08; text-wrap: balance; }
 .portail-accueil--anime .portail-expo-entete-synopsis { margin-top: var(--nv-esp-1); font-size: 1.05rem; text-wrap: balance; }
+/* Téléphone : ce texte tient au-dessus de la scène (debout) ou à côté (couché), entre l'en-tête et les boutons du bas. La
+   phrase est coupée si elle est longue, ou laissée de côté ; elle est entière dans « Liste » */
+@media (max-width: 48rem), (max-height: 30rem) {
+    .portail-accueil--anime .portail-expo-entete-synopsis { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; line-height: 1.35; }
+    .portail-accueil--anime .portail-carrefour .nv-bouton { max-width: 100%; margin-inline: 0; padding-inline: var(--nv-esp-4); }
+    .portail-accueil--anime .portail-carrefour .nv-bouton > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (max-height: 30rem) {
+    .nv .portail-accueil--anime .portail-expo-entete-titre { font-size: 1.4rem; }
+    .portail-accueil--anime .portail-expo-entete-synopsis { font-size: 1rem; }
+}
+@media (max-height: 42rem) and (max-aspect-ratio: 21/20), (max-height: 21.5rem) { .portail-accueil--anime .portail-expo-entete-synopsis { display: none; } }
+@media (max-width: 23rem) { .portail-accueil--expo .portail-accueil-geste { bottom: calc(60px + env(safe-area-inset-bottom)); } }
 /* Texte d'un jeu : sa taille suit la place qu'il a à côté de sa scène, pour qu'un mot long y tienne */
 .portail-accueil--anime .portail-ligne .portail-scene { container-type: inline-size; }
 .portail-accueil--expo.portail-accueil--anime .portail-scene-nom { font-size: clamp(0.8rem, 11.5cqi, 1.14rem); line-height: 1.15; hyphens: auto; }
@@ -246,8 +259,8 @@ a.portail-voie-lien:hover .portail-voie-nom { text-decoration: underline; text-u
 .portail-accueil--anime .portail-voie-lien { padding: 5px 8px; }
 .portail-accueil--anime .portail-voie--sur { text-align: center; }
 .portail-accueil--anime .portail-voie--cachee { pointer-events: none; }
-/* Une ligne passe derrière « Fais défiler » */
-.portail-accueil--expo .portail-accueil-geste { padding: 0 var(--nv-esp-2); border-radius: var(--nv-rayon-petit); background: color-mix(in srgb, var(--nv-fond) 85%, transparent); }
+/* Des lignes passent derrière « Fais défiler » et le nombre de visiteurs */
+.portail-accueil--expo.portail-accueil--anime :is(.portail-accueil-geste, .portail-accueil-presents) { padding: 0 var(--nv-esp-2); border-radius: var(--nv-rayon-petit); background: color-mix(in srgb, var(--nv-fond) 85%, transparent); }
 /* Présentation d'un jeu : fixe, au-dessus du chemin */
 .portail-accueil--expo > .portail-bulle { position: fixed; z-index: 11; max-height: calc(100dvh - 16px); overflow-y: auto; }
 /* Le retour reste dans l'en-tête ; le nom de l'exposition y vient quand sa scène a défilé */

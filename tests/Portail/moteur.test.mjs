@@ -417,3 +417,19 @@ test('carrefour : le jeton du joueur avance sur sa ligne', () => {
     });
     assert.ok(places[0] < 720 - 100 && places[1] > 720 - 20, `à gauche puis à droite : ${places}`);
 });
+
+test('carrefour au téléphone : le jeton du joueur suit la ligne en cours, au centre, puis celle d\'après', () => {
+    const p = page({ largeur: 390, hauteur: 844, reduit: true });
+    const parcours = [{ jeux: 1, nomme: true }, { jeux: 1, nomme: true }];
+    const chemin = new Chemin(p.toile, { scenes: [{}, {}, {}], tracer: (n, cadre, options) => tracerCarrefour(parcours, cadre, options) });
+    chemin.joueur = { jeton: 'joueur' };
+    for (const ligne of chemin.plan.lignes) {
+        p.defiler(ligne.nom.v * chemin.plan.pas);
+        const avant = p.appels.drawImage?.length ?? 0;
+        p.jouer(3);
+        const jetons = (p.appels.drawImage ?? []).slice(avant).filter(([image]) => image === chemin.joueur);
+        assert.equal(jetons.length > 0, true, 'le jeton est dessiné');
+        const [, x, , largeur] = jetons.at(-1);
+        assert.ok(Math.abs(x + largeur / 2 - 195) < 2, `au centre : ${x + largeur / 2}`);
+    }
+});

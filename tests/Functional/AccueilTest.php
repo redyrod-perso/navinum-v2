@@ -192,6 +192,7 @@ class AccueilTest extends WebTestCase
         $this->assertSame('Retour aux expositions', $crawler->filter('.portail-expo-entete-retour')->attr('aria-label'));
         $this->assertSelectorTextContains('.portail-expo-entete h1', 'Exposition de test');
         $this->assertSelectorTextContains('.portail-expo-entete-synopsis', 'Une exposition pour les tests.');
+        $this->assertSelectorTextContains('.portail-popin--liste p', 'Une exposition pour les tests.', 'phrase entière dans « Liste » : le téléphone la coupe');
         // Rappel dans l'en-tête du portail, qui apparaît au défilement ; l'en-tête de la page ne reprend pas sa classe
         $this->assertSelectorExists('.portail-expo-entete[data-controller="portail--contexte"]');
         $this->assertSame('/', $crawler->filter('body > .portail-entete .portail-contexte-retour')->attr('href'));

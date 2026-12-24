@@ -212,15 +212,20 @@
     (`--nv-ligne-1` à `5`, dans l'ordre des parcours), avec le nom du parcours et son avancement, ses jeux, puis un petit anneau
     d'arrivée, **allumé quand tout est exploré**. Toucher le nom d'un parcours mène à son premier jeu.
   - **Un parcours d'un seul jeu qui porte le même nom que lui** (casse et espaces ignorés, `nomme` faux) n'a pas de panneau.
-  - **Deux dispositions** : 1 à 3 parcours, texte à côté de chaque scène ; 4 ou 5 (ou une fenêtre où ce texte aurait moins de
-    130 px), jeux en quinconce, texte dessous, nom posé sur la ligne.
-  - **Écran trop étroit ou trop bas pour des lignes côte à côte** (`lignesPossibles()` : moins de 175 px par ligne, ou moins de
-    480 px de haut), donc tous les téléphones pour l'instant : la page reste la liste ; elle change si la fenêtre change, sans
-    perdre la place. Le chemin des téléphones est la partie 2 de #601.
+  - **Ordinateur, lignes côte à côte**, de deux façons : 1 à 3 parcours, texte à côté de chaque scène ; 4 ou 5 (ou une fenêtre
+    où ce texte aurait moins de 130 px), jeux en quinconce, texte dessous, nom posé sur la ligne.
+  - **Téléphone, debout ou couché, tour à tour** : la ligne en cours est au centre, les suivantes longent le bord gauche et
+    viennent chacune à leur tour, la prochaine étant la plus près du centre. Aussi dans une fenêtre trop étroite ou trop
+    basse pour des lignes côte à côte (`lignesPossibles()` : moins de 175 px par ligne, ou moins de 480 px de haut). Couché,
+    le texte de l'exposition est à gauche de sa scène. Quand la hauteur manque, sa phrase est coupée ou cachée ; elle est
+    entière dans « Liste ».
+  - **Fenêtre minuscule** (`carrefourPossible()` : moins de 300 px de large ou de 260 px de haut) : la page reste la liste. Le
+    choix est refait quand la largeur change, et pas pour la hauteur seule : la barre d'adresse d'un téléphone va et vient.
   - **Joueur connecté** : « 2 sur 4 explorés » pour l'exposition et chaque parcours, « Exploré » ou « En cours » pour un jeu ;
-    son avatar avance sur la ligne de sa partie en cours (sinon la première), et « Reprendre » est proposé dès l'arrivée.
-  - **« Liste »** : tous les jeux avec le nom de leur parcours. **Visiteurs présents** (#400) : nombre de l'exposition et de
-    chaque jeu, pions et lumières autour des scènes, comme à l'accueil.
+    son avatar avance sur la ligne de sa partie en cours (sinon la première ; tour à tour, sur
+    celle que l'on suit), et « Reprendre » est proposé dès l'arrivée.
+  - **« Liste »** : tous les jeux avec le nom de leur parcours, sous la phrase de l'exposition. **Visiteurs présents** (#400) :
+    nombre de l'exposition et de chaque jeu, pions et lumières autour des scènes, comme à l'accueil.
 - **`PageChemin`** (`assets/portail/page_chemin.js`) : ce que l'accueil et la page d'une exposition ont en commun, étendu par
   leurs contrôleurs. Démarrage et retour à la liste, textes posés à côté des scènes, place gardée dans l'historique, visiteurs
   présents, avatar, « Reprendre », fenêtre « Liste ». Une page remplit `this.scenes`, appelle `demarrer()`, et surcharge
@@ -233,7 +238,7 @@
   |---|---|
   | `chemin.js` | `Chemin`, le moteur : taille, défilement, images, arrêt |
   | `trace.js` | `tracerChemin()` rend un **plan** : place des scènes, ligne brisée, pointillés, hauteur de page. Calcul seulement |
-  | `carrefour.js` | `tracerCarrefour()` rend un plan à plusieurs lignes, `lignesPossibles()` dit si l'écran en a la place. Calcul seulement |
+  | `carrefour.js` | `tracerCarrefour()` rend un plan à plusieurs lignes, côte à côte ou tour à tour selon l'écran ; `lignesPossibles()`, `carrefourPossible()`. Calcul seulement |
   | `camera.js` | sol vu de haut : `projeter()` (sol → écran), `versLeSol()` (écran → sol). Calcul seulement |
   | `scene.js` | place des objets, animations, ouverture, segments de l'anneau, zone à toucher, cadrage du sol. Calcul seulement |
   | `mouvement.js` | la caméra rattrape le défilement ; mouvement réduit. Calcul seulement |
@@ -293,7 +298,9 @@
     `(nombre, cadre, options) => tracerCarrefour(parcours, cadre, options)`, avec `parcours` : `[{ jeux, nomme }]`. En plus :
     `scenes[i].ligne` (-1 : le départ ; la scène prend la couleur de sa ligne, son ciel garde la sienne) et `scenes[i].texte`
     (`place` : `cote`, `dessus` ou `dessous`) ; `lignes[j]` : `teinte` (rang de couleur ; ou `couleur` `[r, v, b]`), `rangs`
-    (ses scènes), `nom` et `arrivee`. L'arrivée s'allume quand la `progression` de toutes ses scènes est `termine`.
+    (ses scènes), `debut` et `fin` (avancées de son tour ; avant `debut`, son pointillé reste pâle), `nom` et `arrivee`.
+    `tourATour` : une ligne en cours à la fois, le joueur avance sur elle et `ligneDuJoueur` est sans effet. L'arrivée
+    s'allume quand la `progression` de toutes ses scènes est `termine`.
   - **Scène `inerte`** (`scenes[i].inerte`) : la toucher ne fait rien.
   - **Mouvement réduit** (`prefers-reduced-motion`, suivi même s'il change pendant la visite) : aucune image tant que le
     visiteur ne fait rien et que rien n'arrive, caméra tout de suite à sa place, scènes ouvertes d'un coup, objets au

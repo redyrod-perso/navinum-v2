@@ -1,5 +1,5 @@
 import { cadrer } from '../../portail/chemin/camera.js';
-import { lignesPossibles, tracerCarrefour } from '../../portail/chemin/carrefour.js';
+import { carrefourPossible, tracerCarrefour } from '../../portail/chemin/carrefour.js';
 import { largeurNom, placerNom } from '../../portail/chemin/etiquette.js';
 import { etapesDeLaPage } from '../../portail/navinum.js';
 import { PageChemin } from '../../portail/page_chemin.js';
@@ -9,7 +9,7 @@ import { progressionExposition, texteJeu } from '../../portail/progression.js';
  * Page d'une exposition (#601) : un carrefour d'où part une ligne de couleur par parcours, dessiné par PageChemin
  * (assets/portail/page_chemin.js) à partir de la liste rendue par le serveur. Première scène : l'exposition ; puis les jeux,
  * parcours par parcours. Un jeu touché ouvre sa présentation (portail--etapes, sur le même élément).
- * Écran trop étroit pour des lignes côte à côte : la page reste la liste, et change si la fenêtre change.
+ * Fenêtre minuscule : la page reste la liste, et change si la fenêtre change.
  */
 /** Avancée possible après la dernière arrivée : elle laisse la place au pied de page. */
 const SUITE = 0.3;
@@ -24,6 +24,7 @@ export default class extends PageChemin {
             jeux: this.sceneTargets.filter((el) => ligne.contains(el)).length,
             nomme: this.nomTargets.some((el) => ligne.contains(el)),
         }));
+        this.largeur = null;
         this.ecouteur = new AbortController();
         window.addEventListener('resize', () => this.adapter(), { signal: this.ecouteur.signal });
         this.adapter();
@@ -39,9 +40,12 @@ export default class extends PageChemin {
         return [...this.sceneTargets, ...this.nomTargets];
     }
 
-    /** Dessine le carrefour si l'écran a la place de toutes ses lignes ; sinon, montre la liste. */
+    /** Dessine le carrefour si l'écran en a la place ; sinon, montre la liste. */
     adapter() {
-        const possible = lignesPossibles(this.parcours.length, cadrer(window.innerWidth, window.innerHeight));
+        // Hauteur seule : la barre d'adresse d'un téléphone, qui va et vient ; la page ne change pas de forme pour elle
+        if (window.innerWidth === this.largeur) return;
+        this.largeur = window.innerWidth;
+        const possible = carrefourPossible(cadrer(window.innerWidth, window.innerHeight));
         if (possible && !this.chemin) {
             this.demarrer({
                 tracer: (nombre, cadre, options) => tracerCarrefour(this.parcours, cadre, options),

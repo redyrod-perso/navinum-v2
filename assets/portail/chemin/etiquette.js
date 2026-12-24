@@ -5,7 +5,8 @@
 import { projeter } from './camera.js';
 import { borner } from './outils.js';
 
-const LARGEUR_MAX = 340;
+/** Largeur au plus d'un texte posé à côté de sa scène, en px. */
+export const LARGEUR_MAX = 340;
 /** Texte posé au-dessus d'une scène : largeur au plus, en px, et hauteur où il commence, en rayons de la scène. */
 const LARGEUR_DESSUS = 430;
 const HAUTEUR_DESSUS = 1.14;

@@ -74,6 +74,7 @@
         <button type="button" class="portail-bulle-fermer" data-action="portail--exposition#fermerListe" aria-label="Fermer"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
         <div class="portail-popin-contenu">
             <h2 class="portail-popin-titre" id="portail-liste-titre">{{ expo.libelle }}</h2>
+            {% if expo.synopsis %}<p>{{ expo.synopsis }}</p>{% endif %}
             <ul>
                 {% for parcours in expo.parcours %}{% for etape in parcours.etapes %}
                 <li style="{{ _self.couleur(loop.parent.loop.index0) }}"><a class="portail-liste-lien" href="{{ path('portail_etape', { exposition: expo.slug, parcours: parcours.slug, etape: etape.slug }) }}" data-jeu="jeu-{{ etape.id }}" data-action="portail--exposition#choisirDansLaListe">{{ etape.titre }}{% if parcours.nomme %} <span class="portail-liste-parcours-nom">{{ parcours.libelle }}</span>{% endif %}</a></li>

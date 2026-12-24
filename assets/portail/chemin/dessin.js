@@ -125,12 +125,12 @@ export function dessinerSol(ctx, vue, { couleurs, scenes, pointeur, ondes = [] }
     }
 }
 
-/** Pointillé d'une ligne : la partie déjà parcourue est plus grosse et plus vive. */
+/** Pointillé d'une ligne : la partie déjà parcourue est plus grosse et plus vive ; avant `debut`, la ligne attend son tour. */
 export function dessinerLigne(ctx, vue, ligne, couleur, avancee) {
     for (const parcouru of [false, true]) {
         ctx.beginPath();
         for (const point of ligne.points) {
-            if (point.v <= avancee !== parcouru) continue;
+            if ((point.v >= ligne.debut && point.v <= avancee) !== parcouru) continue;
             const p = projeter(vue, point.x, 0, point.z);
             if (p.x < -20 || p.x > vue.largeur + 20 || p.y < -20 || p.y > vue.hauteur + 20) continue;
             const r = (parcouru ? 0.07 : 0.05) * p.k;
