@@ -34,6 +34,21 @@ image:
     auteur: Jorge Royan
     source: https://commons.wikimedia.org/wiki/File:Paris_-_The_Eiffel_Tower_in_spring_-_2307.jpg
     licence: CC BY-SA 3.0
+  # Objets détourés de la scène du portail (#605)
+  scene-tour-eiffel:
+    fichier: images/scene/tour-eiffel.webp
+    titre: La tour Eiffel au printemps, la tour détourée
+    texteAlternatif: La tour Eiffel vue de son pied, derrière des branches en fleurs.
+    auteur: Jorge Royan
+    source: https://commons.wikimedia.org/wiki/File:Paris_-_The_Eiffel_Tower_in_spring_-_2307.jpg
+    licence: CC BY-SA 3.0
+  scene-buisson:
+    fichier: images/scene/buisson.webp
+    titre: La tour Eiffel au printemps, un feuillage détouré
+    texteAlternatif: Un feuillage vert de printemps.
+    auteur: Jorge Royan
+    source: https://commons.wikimedia.org/wiki/File:Paris_-_The_Eiffel_Tower_in_spring_-_2307.jpg
+    licence: CC BY-SA 3.0
 
 typologie:
   joueur:
@@ -54,6 +69,13 @@ exposition:
     description: Un jeu d'arcade pour tous les âges. Tracez des lignes pour découper le voile, évitez les rôdeurs et les gardiens, et découvrez l'histoire de chaque monument.
     logo: '@image:tour-eiffel'
     illustration: '@image:tour-eiffel'
+    scene:
+      sol: { image: '@image:tour-eiffel', cadrage: { x: 17, y: 84, largeur: 30, hauteur: 16 } }
+      couleur: '#8fd07a'
+      objets:
+        - { image: '@image:scene-tour-eiffel', taille: 1.8, animation: aucune }
+        - { image: '@image:scene-buisson', taille: 1.2, animation: balance }
+        - { image: '@image:scene-buisson', taille: 1.2, animation: balance }
     publics: Tout public, dès 7 ans
     langues: fr
     debut: '2026-01-01'

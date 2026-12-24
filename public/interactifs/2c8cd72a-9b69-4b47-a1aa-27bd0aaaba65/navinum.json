@@ -38,6 +38,15 @@
   ],
   "configSchema": {
     "x-navinum": {
+      "scene": {
+        "sol": { "image": "scene/sol.webp" },
+        "couleur": "#e0b85c",
+        "objets": [
+          { "image": "scene/lutrin.webp", "taille": 1.2, "animation": "aucune" },
+          { "image": "scene/globe.webp", "taille": 1.1, "animation": "balance" },
+          { "image": "scene/etageres.webp", "taille": 1.7, "animation": "aucune" }
+        ]
+      },
       "joueurs": { "min": 1, "seul": true },
       "signaux": {
         "intervalle": 250

@@ -181,6 +181,8 @@ Parties 1/3 (le vestibule), 2/3 (la salle des chroniques, l'observatoire et les 
   que tous les graphismes du jeu restent sous 3 Mo.
 - Chaque carte Tiled désigne les images de ses tilesets (`tilesets[].image`, relatif à la carte) : le jeu les charge
   salle par salle (`imagesTilesets()` dans `src/monde/carte.js`) ; `generer-carte.py` le reproduit (`graphismes`).
+- **Scène du portail** (#605, `x-navinum.scene` du manifeste) : `blender -b -P outils/blender/scene-portail.py`, puis
+  `python3 outils/blender/assembler.py scene-portail` → `public/scene/*.webp`. Mêmes modèles, rendus 8 fois plus grands.
 - `blender/` (ignoré par git ; lien vers le dépôt séparé des sources Blender, voir le kit) : `<salle>.blend` et
   `personnage.blend` reconstruits par les scripts, `rendus/<salle>/` et `rendus/personnage/` (images brutes).
 

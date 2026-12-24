@@ -383,6 +383,14 @@
       }
     },
     "x-navinum": {
+      "scene": {
+        "sol": { "image": "scene/sol.webp" },
+        "couleur": "#d9a0e0",
+        "objets": [
+          { "image": "scene/caisse.webp", "taille": 0.7, "animation": "aucune" },
+          { "image": "scene/coffre.webp", "taille": 1.4, "animation": "aucune" }
+        ]
+      },
       "joueurs": { "min": 1, "max": 4, "seul": true },
       "bot": {
         "mode": "navigateur",

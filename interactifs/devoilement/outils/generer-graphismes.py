@@ -12,6 +12,10 @@ Sorties dans public/graphismes/ :
 - voile.png   matière du voile, 128 × 128, raccordable (se répète sans couture) : tissage fin et plis amples, en
               lumière (blanc) et ombre (noir) semi-transparentes, posée par le jeu sur la couleur du voile de la palette
 
+Sorties dans public/scene/ (scène du portail, #605) :
+- mineur.webp  le mineur au repos, 480 × 480, détouré
+- sol.webp     le Colisée (public/images/colisee.jpg, photo CC0) à demi caché sous le voile, 640 × 640
+
 Les couleurs du plateau (voile, bords, tracé, ennemis) ne sont pas dans ces images : elles viennent de la palette
 d'ambiance du jeu (src/affichage/palette.js), elle-même dérivée du thème Navinum par défaut.
 """
@@ -56,8 +60,8 @@ def ellipse(d, x0, y0, x1, y1, couleur, epaisseur=2):
     d.ellipse([p(x0), p(y0), p(x1), p(y1)], fill=couleur, outline=CONTOUR, width=p(epaisseur) // 2)
 
 
-def mineur(pose):
-    """Une image du mineur. pose : repos, cligne, marcheA, marcheB, inquiet."""
+def mineur(pose, entier=False):
+    """Une image du mineur. pose : repos, cligne, marcheA, marcheB, inquiet. `entier` : sans la réduire."""
     im = Image.new('RGBA', (TAILLE * SUR, TAILLE * SUR), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     bond = -2 if pose == 'marcheA' else (-1 if pose == 'marcheB' else 0)
@@ -110,7 +114,7 @@ def mineur(pose):
     ellipse(d, 27.5, 7 + bond, 36.5, 16 + bond, LAMPE)
     d.ellipse([p(30), p(9 + bond), p(33), p(12 + bond)], fill=(255, 255, 255))
 
-    return im.resize((TAILLE, TAILLE), Image.LANCZOS)
+    return im if entier else im.resize((TAILLE, TAILLE), Image.LANCZOS)
 
 
 def planche_mineur():
@@ -144,8 +148,37 @@ def voile():
     im.save(os.path.join(SORTIE, 'voile.png'), optimize=True)
 
 
+def scene_du_portail():
+    """Objet et sol de la scène du portail (`x-navinum.scene` du manifeste) ; `voile.png` doit être dessiné avant."""
+    global SUR
+    dossier = os.path.join(SORTIE, '..', 'scene')
+    os.makedirs(dossier, exist_ok=True)
+    normal, SUR = SUR, 16
+    im = mineur('repos', entier=True)
+    SUR = normal
+    im = im.crop(im.getbbox())
+    im.thumbnail((480, 480), Image.LANCZOS)
+    im.save(os.path.join(dossier, 'mineur.webp'), 'WEBP', quality=88, method=6)
+
+    n = 640
+    sol = Image.open(os.path.join(SORTIE, '..', 'images', 'colisee.jpg')).convert('RGB').crop((350, 250, 1350, 1000)).resize((n, n), Image.LANCZOS)
+    matiere = Image.open(os.path.join(SORTIE, 'voile.png'))
+    toile = Image.new('RGBA', (n, n), (44, 63, 102, 255))
+    for y in range(0, n, 128):
+        for x in range(0, n, 128):
+            toile.alpha_composite(matiere, (x, y))
+    # Ce qui reste du voile : découpé en lignes droites, comme les tracés du jeu
+    reste = [(0, 0), (n, 0), (n, 400), (520, 400), (520, 260), (400, 260), (400, 130), (190, 130), (190, 300), (90, 300), (90, 440), (0, 440)]
+    cache = Image.new('L', (n, n), 0)
+    ImageDraw.Draw(cache).polygon(reste, fill=255)
+    sol.paste(toile.convert('RGB'), (0, 0), cache)
+    ImageDraw.Draw(sol).line(reste[2:], fill=(92, 194, 181), width=8, joint='curve')
+    sol.save(os.path.join(dossier, 'sol.webp'), 'WEBP', quality=80, method=6)
+
+
 if __name__ == '__main__':
     planche_mineur()
     voile()
+    scene_du_portail()
     for nom in ('mineur.png', 'voile.png'):
         print(nom, os.path.getsize(os.path.join(SORTIE, nom)), 'octets')

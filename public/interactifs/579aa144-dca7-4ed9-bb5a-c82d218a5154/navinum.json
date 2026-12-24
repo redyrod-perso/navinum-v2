@@ -505,6 +505,11 @@
       }
     },
     "x-navinum": {
+      "scene": {
+        "sol": { "image": "scene/sol.webp" },
+        "couleur": "#5cc2b5",
+        "objets": [{ "image": "scene/mineur.webp", "taille": 0.7, "animation": "traverse" }]
+      },
       "joueurs": { "min": 1, "max": 6, "seul": true },
       "signaux": {
         "intervalle": 250

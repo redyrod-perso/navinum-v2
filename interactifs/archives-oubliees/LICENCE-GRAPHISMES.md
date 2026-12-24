@@ -16,6 +16,9 @@ Personnage (`public/graphismes/personnage.png` et `personnage-vetement.png`, #26
 du prototype. Halo des torches, poussière et étincelles : dessinés par le jeu (`src/scenes/salle.js`), sans image. Même licence : **CC0 1.0**. Aucun modèle CC0 externe n'est utilisé à ce jour ; tout
 modèle ou texture ajouté (Poly Haven, Kenney, ambientCG…) sera noté ici avec sa source, son auteur et sa licence.
 
+Scène du portail (`public/scene/`, #605) : lutrin, globe, étagères et sol, mêmes modèles et mêmes matières, rendus en
+grand par `outils/blender/scene-portail.py` et montés par `assembler.py scene-portail`. Même licence : **CC0 1.0**.
+
 Graphismes de prototype (phase 1, #260) : ils seront remplacés par les décors définitifs (#264). Tout lot ajouté ici
 doit être sous licence CC0 (ou compatible, à noter dans ce fichier avec sa source et son auteur), et **livré dans le
 dossier du jeu** : aucune ressource chargée en ligne.

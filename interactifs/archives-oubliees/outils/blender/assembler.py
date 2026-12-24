@@ -21,6 +21,9 @@ Salles : vestibule, chroniques, observatoire (toutes si aucune n'est donnée), e
 - effets.png : torches murales (4 images 64 × 128 : applique de la face gauche, de la face droite, puis leurs flammes),
   posées sur le mur comme une tuile haute et animées par le jeu (src/monde/effets.js).
 
+Scène du portail (#605), à part (`scene-portail`, rien n'est fait sans la demander) : public/scene/*.webp, objets
+détourés rognés au ras (600 px au plus) et sol.
+
 Optimisation (Pillow) : transparence franche (pixel-art), puis quantification en palette de 256 couleurs au plus et
 compression PNG maximale (`optimize`). Le script affiche le poids avant et après, et celui de tous les graphismes du
 jeu, qui doit rester sous 3 Mo (règle du kit, docs/projet/kit-developpeur.md).
@@ -199,7 +202,23 @@ def assembler_personnage():
     ecrire('personnage-vetement.png', vetements)
 
 
+def assembler_scene():
+    rendus, sortie = os.path.join(RENDUS, 'scene-portail'), os.path.join(JEU, 'public', 'scene')
+    if not os.path.isdir(rendus):
+        sys.exit(f'Rendus absents ({rendus}) : lancer d\'abord blender -b -P outils/blender/scene-portail.py')
+    os.makedirs(sortie, exist_ok=True)
+    for nom in sorted(os.listdir(rendus)):
+        img = Image.open(os.path.join(rendus, nom)).convert('RGBA')
+        img = img.convert('RGB') if nom == 'sol.png' else img.crop(img.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox())
+        img.thumbnail((600, 600), Image.LANCZOS)
+        chemin = os.path.join(sortie, nom.replace('.png', '.webp'))
+        img.save(chemin, 'WEBP', quality=86, method=6)
+        print(f'scene/{os.path.basename(chemin):14} {img.width} × {img.height}, {os.path.getsize(chemin)} octets')
+
+
 def main():
+    if sys.argv[1:] == ['scene-portail']:
+        return assembler_scene()
     salles = sys.argv[1:] or [*SALLES, 'personnage']
     for salle in salles:
         if salle == 'personnage':

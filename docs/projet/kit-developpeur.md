@@ -1858,6 +1858,9 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   - Scène mal formée, fichier absent ou d'un autre type : import refusé, `--dry-run` compris, avec le champ en cause
     (`x-navinum.scene.objets[0].animation : …`).
   - Le jeu n'a rien à faire de cette clé : seul le portail la lit.
+  - À livrer quand le jeu n'a qu'un thème. Un jeu que le musée remplit (quiz, 7 différences, WorldTrip) n'en a pas : chaque
+    étape reçoit la sienne. Exemples : `interactifs/devoilement`, `rangement` et `archives-oubliees` (#605). Objets de 600 px
+    et 150 Ko au plus, 1 à 3 pour une étape ; composition et pièges : `data/jeux/README.md`, « Objets détourés des scènes ».
 
 ### Où déclarer les options d'un champ (#589)
 
