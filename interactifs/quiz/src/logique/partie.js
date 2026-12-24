@@ -96,14 +96,14 @@ export function questionDeReprise(joueur, total) {
  */
 export function annonceVerdict({ choisie, juste, bonne, reponses, anecdote = null }) {
     const laBonne = bonne !== null && reponses?.[bonne] != null ? ` La bonne réponse était : ${reponses[bonne]}.` : '';
-    const leSaviezVous = anecdote ? ` Le saviez-vous ? ${anecdote}` : '';
-    if (choisie === null) return `Temps écoulé.${laBonne}${leSaviezVous}`;
-    return (juste ? 'Bonne réponse !' : `Mauvaise réponse.${laBonne}`) + leSaviezVous;
+    const leSavaisTu = anecdote ? ` Le savais-tu ? ${anecdote}` : '';
+    if (choisie === null) return `Temps écoulé.${laBonne}${leSavaisTu}`;
+    return (juste ? 'Bonne réponse !' : `Mauvaise réponse.${laBonne}`) + leSavaisTu;
 }
 
 /** Annonce d'une nouvelle question : son numéro, l'énoncé et le temps. */
 export function annonceQuestion({ index, total, question, tempsParQuestion }) {
-    const temps = tempsParQuestion > 0 ? ` Vous avez ${tempsParQuestion} seconde${tempsParQuestion > 1 ? 's' : ''}.` : '';
+    const temps = tempsParQuestion > 0 ? ` Tu as ${tempsParQuestion} seconde${tempsParQuestion > 1 ? 's' : ''}.` : '';
     return `Question ${index + 1} sur ${total} : ${question}${temps}`;
 }
 

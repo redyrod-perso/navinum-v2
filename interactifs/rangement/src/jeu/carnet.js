@@ -41,17 +41,17 @@ export function rendreCarnet() {
             el('h3', {}, `Carnet de ${c.bot.nom} (bot)`),
             c.indices.length
                 ? el('ul', { class: 'en-carnet__pages' }, c.indices.map(i => page(`${objet(i.element).nom} : ${i.textes.join(' ')}`)))
-                : el('p', { class: 'nv-doux' }, `${c.bot.nom} peut vous donner un indice sur une marchandise de cet ${textes().entrepot}.`),
+                : el('p', { class: 'nv-doux' }, `${c.bot.nom} peut te donner un indice sur une marchandise de cet ${textes().entrepot}.`),
             el('div', { class: 'en-carnet__demandes' }, aDemander.map(element => el('button', {
                 type: 'button', class: 'nv-bouton', 'data-cle': `indice-${element}`,
                 disabled: etat.indiceEnVol || etat.indicesEpuises.has(element), onclick: () => demanderIndice(element),
             }, etat.indicesEpuises.has(element) ? `${objet(element).nom} : plus d'indice` : `Demander à ${c.bot.nom} : ${objet(element).nom}`)))) : null,
-        el('h3', {}, 'Vos pages'),
+        el('h3', {}, 'Tes pages'),
         c.miennes.length
             ? el('ul', { class: 'en-carnet__pages' }, c.miennes.map(m => page(m.texte, seul ? null : m.partagee
                 ? el('span', { class: 'nv-doux' }, 'Partagée avec l\'équipe')
                 : el('button', { type: 'button', class: 'nv-bouton', 'data-cle': `partager-${m.element}`, onclick: () => partagerPage(m.element) }, 'Partager'))))
-            : el('p', { class: 'nv-doux' }, 'Aucune page pour vous dans ce carnet.'),
+            : el('p', { class: 'nv-doux' }, 'Aucune page pour toi dans ce carnet.'),
         seul ? null : el('h3', {}, 'Pages de l\'équipe'),
         seul ? null : (c.equipe.length
             ? el('ul', { class: 'en-carnet__pages' }, c.equipe.map(e => page(e.texte, el('span', { class: 'nv-doux' }, `Partagée par ${e.joueur}`))))

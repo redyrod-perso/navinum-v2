@@ -23,7 +23,7 @@ npm run tournoi                       # bot (#334) : centaines de manches simul�
 - Repères des joueurs (1.7.1) : sur le plateau, chaque mineur a une ellipse de sa couleur, une étiquette à son
   initiale (ronde pour un humain, carrée pour un bot), son tracé à sa couleur ; chaque zone capturée garde une teinte
   de 30 % de la couleur de son propriétaire. Panneau : une carte par joueur (initiale, nom, « bot », % dévoilé, vies ;
-  la vôtre soulignée), jauge commune empilée par couleur. Fin de manche : classement (rang, % dévoilé, vies perdues,
+  celle du joueur soulignée), jauge commune empilée par couleur. Fin de manche : classement (rang, % dévoilé, vies perdues,
   points, total cumulé), puis « Voir le cartel ». Fin de partie : classement au total des scores ; jouée
   seul en ligne (finie ou abandonnée), panneau « Rejouer avec d'autres » de la librairie (1.16.0, #503).
 - `public/images/` : les huit monuments par défaut (photos libres de Wikimedia Commons, crédits dans chaque niveau

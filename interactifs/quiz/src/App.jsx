@@ -68,7 +68,7 @@ function ChoixTheme({ themes, onLancer, onRetour }) {
     useEffect(() => { titre.current?.focus(); }, []);
     return (
         <div className="quiz-container quiz-lancement">
-            <h1 ref={titre} tabIndex={-1}>Choisissez un thème</h1>
+            <h1 ref={titre} tabIndex={-1}>Choisis un thème</h1>
             <div className="theme-selection" role="group" aria-label="Thèmes">
                 {themes.map(theme => (
                     <button type="button" key={theme.id} className="theme-button nv-bouton" aria-pressed={choisi === theme.id} onClick={() => setChoisi(theme.id)}>
@@ -527,7 +527,7 @@ function QuizApp() {
     // Lien de lancement déjà utilisé par un autre joueur encore actif : ses gains ne seront pas comptés
     useEffect(() => {
         if (stage === 'lobby' && api.auth.joueur()?.motif === 'DEJA_RATTACHE') {
-            afficherErreur(erreurs.creer('DEJA_RATTACHE', 'Vos XP et médailles ne seront pas comptés : ce lien est déjà utilisé par un autre joueur. Relancez le quiz depuis Navinum pour jouer à votre nom.'));
+            afficherErreur(erreurs.creer('DEJA_RATTACHE', 'Tes XP et médailles ne seront pas comptés : ce lien est déjà utilisé par un autre joueur. Relance le quiz depuis Navinum pour jouer à ton nom.'));
         }
     }, [stage]);
 
@@ -536,7 +536,7 @@ function QuizApp() {
         ev.preventDefault();
         const nom = playerName.trim();
         if (!nom) {
-            afficherErreur(erreurs.creer('VALIDATION', 'Veuillez entrer votre nom.'));
+            afficherErreur(erreurs.creer('VALIDATION', 'Entre ton nom.'));
             return;
         }
         fermerErreur();
@@ -749,9 +749,9 @@ function QuizApp() {
                     {bandeauErreur}
                     <form className="nv-pile" onSubmit={validerNomBorne}>
                         <div className="input-group">
-                            <label htmlFor="playerName">Votre nom :</label>
+                            <label htmlFor="playerName">Ton nom :</label>
                             <input id="playerName" className="nv-saisie" type="text" autoComplete="nickname" value={playerName}
-                                onChange={(e) => setPlayerName(e.target.value)} placeholder="Entrez votre nom" maxLength={40} />
+                                onChange={(e) => setPlayerName(e.target.value)} placeholder="Entre ton nom" maxLength={40} />
                         </div>
                         <button className="start-button nv-bouton nv-bouton--principal nv-bouton--large" disabled={busy} aria-busy={busy}>
                             {busy ? 'Connexion…' : 'Continuer'}
@@ -783,7 +783,7 @@ function QuizApp() {
                 )}
                 {ecranEntree === 'choix' && !config.modeBorne && (
                     <div className="quiz-container joueur-connecte">
-                        <span>Vous jouez en tant que <strong>{playerName}</strong></span>
+                        <span>Tu joues en tant que <strong>{playerName}</strong></span>
                         <button
                             type="button"
                             className="pas-moi nv-bouton nv-bouton--discret"
@@ -833,7 +833,7 @@ function QuizApp() {
                         rien ne bouge dans le cartel */}
                     {showResult && anecdote ? (
                         <div className={`quiz-anecdote${cartel?.image ? '' : ' quiz-anecdote--sous-enonce'}`} aria-labelledby="anecdote-titre">
-                            <p className="cartel__surtitre" id="anecdote-titre">Le saviez-vous ?</p>
+                            <p className="cartel__surtitre" id="anecdote-titre">Le savais-tu ?</p>
                             <p className="quiz-anecdote__texte">{anecdote}</p>
                         </div>
                     ) : cartel?.image && <img className="cartel__image" src={cartel.image} alt={cartel.oeuvre || ''} />}
@@ -863,8 +863,8 @@ function QuizApp() {
                                     {etatBouton === 'correct' ? '✓' : etatBouton === 'incorrect' ? '✗' : lettreReponse(index)}
                                 </span>
                                 <span className="etiquette__texte">{answer}</span>
-                                {etatBouton === 'correct' && <span className="nv-lecteur">{choisie ? ' : votre réponse, juste' : ' : bonne réponse'}</span>}
-                                {etatBouton === 'incorrect' && <span className="nv-lecteur"> : votre réponse</span>}
+                                {etatBouton === 'correct' && <span className="nv-lecteur">{choisie ? ' : ta réponse, juste' : ' : bonne réponse'}</span>}
+                                {etatBouton === 'incorrect' && <span className="nv-lecteur"> : ta réponse</span>}
                             </button>
                         );
                     })}
@@ -891,7 +891,7 @@ function QuizApp() {
                         </>
                     ) : (
                         <p className="quiz-retour__attente">
-                            <span className="nv-doux">Touchez une réponse.</span>
+                            <span className="nv-doux">Touche une réponse.</span>
                             <button type="button" className="quiz-quitter nv-bouton nv-bouton--discret" onClick={disconnect}>Quitter</button>
                         </p>
                     )}
@@ -905,7 +905,7 @@ function QuizApp() {
     if (stage === 'finished') {
         const liste = classement(players);
         const aPlusieurs = liste.length > 1;
-        const nom = (joueur) => (joueur.name === playerName ? 'Vous' : joueur.name);
+        const nom = (joueur) => (joueur.name === playerName ? 'Toi' : joueur.name);
         const xp = xpGagnes(gains);
         // Jouée seul : rejouer avec d'autres (#503) ; borne : le joueur est déjà déconnecté, « Rejouer » pour le suivant
         // Lu une fois : le coéquipier qui quitte ensuite l'écran de fin ne change pas les boutons de celui qui reste
@@ -915,8 +915,8 @@ function QuizApp() {
             <div className="quiz-fin">
                 <header className="quiz-fin__entete">
                     <p className="quiz-surtitre">Fin de la partie · {questions.length} questions</p>
-                    <h1 ref={titreRef} tabIndex={-1} className="quiz-fin__titre">{aPlusieurs ? 'Le classement' : 'Votre score'}</h1>
-                    {winner && <p className="nv-lecteur" role="status">{winner === playerName ? 'Vous avez gagné !' : `${winner} a gagné !`}</p>}
+                    <h1 ref={titreRef} tabIndex={-1} className="quiz-fin__titre">{aPlusieurs ? 'Le classement' : 'Ton score'}</h1>
+                    {winner && <p className="nv-lecteur" role="status">{winner === playerName ? 'Tu as gagné !' : `${winner} a gagné !`}</p>}
                 </header>
 
                 {aPlusieurs ? (
@@ -961,7 +961,7 @@ function QuizApp() {
                                 ? gains.medailles.map(medaille => (
                                     <strong key={medaille.libelle} title={medaille.description || ''}>Médaille « {medaille.libelle} »</strong>
                                 ))
-                                : <strong>Votre partie</strong>}
+                                : <strong>Ta partie</strong>}
                             <span>
                                 {myScore} bonne{myScore > 1 ? 's' : ''} réponse{myScore > 1 ? 's' : ''} sur {questions.length}
                                 {xp > 0 && ` · + ${xp} XP`} · total {gains.totalXp} XP

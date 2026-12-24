@@ -50,7 +50,7 @@ export function ouvrirDialogue(point, { surFermer }) {
     const repondre = ({ choix: texte, reponse }) => {
         const bouton = auRevoir();
         suite.replaceChildren(
-            el('p', { class: 'wt-dialogue__joueur' }, el('span', { class: 'nv-doux' }, 'Vous : '), texte),
+            el('p', { class: 'wt-dialogue__joueur' }, el('span', { class: 'nv-doux' }, 'Toi : '), texte),
             el('p', { id: 'wt-reponse', class: 'wt-dialogue__replique' }, el('strong', {}, `${nom} : `), reponse));
         bouton.focus();
     };
@@ -184,7 +184,7 @@ export function ouvrirLigne(point, { ligne, arrets, surMonter, surCarte = null, 
         classe: 'wt-panneau--ferry',
         decrit: 'wt-ligne-texte',
         contenu: [
-            el('p', { id: 'wt-ligne-texte', class: 'nv-doux' }, ligne.histoire || `${ligne.passeur} : où allez-vous ?`),
+            el('p', { id: 'wt-ligne-texte', class: 'nv-doux' }, ligne.histoire || `${ligne.passeur} : où vas-tu ?`),
             ligneAttente,
             choixArret,
             el('div', { class: 'wt-panneau__actions' },
@@ -277,7 +277,7 @@ function onglets(liste) {
 
 /**
  * Pages de monuments du carnet (#493, maquette « page de monument ») : une page à la fois, « ‹ » et « › » pour passer
- * de l'une à l'autre, compteur « 3/8 ». Page découverte : lieu, nom, texte, « Le saviez-vous ? », ce qui reste pour la
+ * de l'une à l'autre, compteur « 3/8 ». Page découverte : lieu, nom, texte, « Le savais-tu ? », ce qui reste pour la
  * médaille et « Voir sur la carte » ; page à découvrir : son nom et le lieu où aller. `monuments` : monumentsDuCarnet() ;
  * `voirSurLaCarte(page)` : une fonction qui ferme le carnet et ouvre la carte, ou null (pas de carte pour cette page).
  * Commence par la première page découverte (sinon la première).
@@ -304,9 +304,9 @@ export function pagesMonuments(monuments, voirSurLaCarte, fermer) {
             ...(p.decouvert
                 ? [
                     el('p', {}, m.texte),
-                    m.saviez ? el('div', { class: 'wt-monument__saviez' }, el('strong', {}, 'Le saviez-vous ?'), el('p', {}, m.saviez)) : null,
+                    m.saviez ? el('div', { class: 'wt-monument__saviez' }, el('strong', {}, 'Le savais-tu ?'), el('p', {}, m.saviez)) : null,
                 ]
-                : [el('p', { class: 'nv-doux' }, `Approchez-vous de ce lieu (${m.lieuNom}${plusieurs ? `, ${p.titre}` : ''}) : sa page entrera dans votre carnet.`)]),
+                : [el('p', { class: 'nv-doux' }, `Approche-toi de ce lieu (${m.lieuNom}${plusieurs ? `, ${p.titre}` : ''}) : sa page entrera dans ton carnet.`)]),
             el('p', { class: 'wt-monument__medaille nv-petit' }, texteMedaille(p.faites, p.total, p.medaille, plusieurs ? p.titre : '')),
             voir ? el('button', { type: 'button', class: 'nv-bouton wt-monument__voir', onclick: () => { fermer(); voir(); } }, 'Voir sur la carte') : null,
         ].filter(Boolean));
@@ -390,8 +390,8 @@ export function ouvrirAutour(proches, { marques = null, surChoisir, surFermer })
         classe: 'wt-panneau--autour',
         contenu: [
             el('p', { class: 'nv-petit nv-doux' }, proches.length
-                ? 'Choisissez un lieu : votre personnage y marche seul.'
-                : `Personne ni rien à examiner à moins de ${RAYON_AUTOUR} m : explorez les environs.`),
+                ? 'Choisis un lieu : ton personnage y marche seul.'
+                : `Personne ni rien à examiner à moins de ${RAYON_AUTOUR} m : explore les environs.`),
             liste,
             el('div', { class: 'wt-panneau__actions' },
                 el('button', { type: 'button', class: 'nv-bouton', onclick: () => panneau.fermer() }, 'Fermer')),

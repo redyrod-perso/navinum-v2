@@ -124,7 +124,7 @@ export class Presence {
      */
     async visibles(filtre = {}) {
         const joueur = this.api.auth.joueur();
-        if (!joueur || !joueur.token) throw erreurs.creer('NON_IDENTIFIE', 'Connectez-vous pour voir qui joue en ce moment.');
+        if (!joueur || !joueur.token) throw erreurs.creer('NON_IDENTIFIE', 'Connecte-toi pour voir qui joue en ce moment.');
         const r = await this.api.portails.presenceVisibles({ exposition: filtre.exposition, interactif: filtre.interactif, q: filtre.recherche }, joueur.token);
         return { disponible: r.disponible !== false, total: Number(r.total) || 0, joueurs: Array.isArray(r.joueurs) ? r.joueurs : [] };
     }

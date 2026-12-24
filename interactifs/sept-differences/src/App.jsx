@@ -78,7 +78,7 @@ function NomBorne({ onConnecte }) {
     return (
         <Ecran>
             <form className="nv-panneau nv-pile" onSubmit={valider}>
-                <label className="nv-champ">Votre nom
+                <label className="nv-champ">Ton nom
                     <input className="nv-saisie" value={nom} onChange={(e) => setNom(e.target.value)} required maxLength={40} autoComplete="off" />
                 </label>
                 {erreur && <p className="nv-alerte nv-alerte--erreur" role="alert">{erreur}</p>}
@@ -174,8 +174,8 @@ function Partie({ partie, config, pseudo, lance, joueurSuivant }) {
                 {lancement && etat.etape === 'lobby' && <ChoixScene scenes={scenes} config={config} onLancer={(s) => fermer(demarrerScene(s))} onRetour={() => fermer()} />}
                 {ecranEntree === 'choix' && !lancement && (
                     <main className="nv-conteneur sd-ecran sd-intro">
-                        <p className="nv-doux">Comparez les deux images et trouvez les différences, seul contre le chrono ou à plusieurs.</p>
-                        <p className="nv-doux">Mode : <strong>{config.mode === 'cooperatif' ? 'coopératif — trouvez-les toutes ensemble avant la fin du chrono' : 'course — le premier qui trouve une différence marque le point'}</strong></p>
+                        <p className="nv-doux">Compare les deux images et trouve les différences, seul contre le chrono ou à plusieurs.</p>
+                        <p className="nv-doux">Mode : <strong>{config.mode === 'cooperatif' ? 'coopératif — trouve-les toutes avec les autres avant la fin du chrono' : 'course — le premier qui trouve une différence marque le point'}</strong></p>
                     </main>
                 )}
             </>
@@ -204,7 +204,7 @@ function ChoixScene({ scenes, config, onLancer, onRetour }) {
     return (
         <main className="nv-conteneur sd-ecran sd-lancement">
             <div className="sd-lancement__tete">
-                <h1 className="sd-titre" ref={titre} tabIndex={-1}>Choisissez la scène</h1>
+                <h1 className="sd-titre" ref={titre} tabIndex={-1}>Choisis la scène</h1>
                 <p className="nv-doux">Mode {config.mode === 'cooperatif' ? 'coopératif' : 'course'}.</p>
             </div>
             {niveaux.length > 1 && (
@@ -214,7 +214,7 @@ function ChoixScene({ scenes, config, onLancer, onRetour }) {
                             {n === 'facile' ? 'Facile' : 'Difficile'}
                         </button>
                     ))}
-                    <p className="nv-doux sd-niveau-aide">{niveau === 'difficile' ? 'Petits détails discrets : ouvrez l’œil !' : 'Des objets entiers ont changé : idéal pour commencer.'}</p>
+                    <p className="nv-doux sd-niveau-aide">{niveau === 'difficile' ? 'Petits détails discrets : ouvre l’œil !' : 'Des objets entiers ont changé : idéal pour commencer.'}</p>
                 </div>
             )}
             <div className="sd-scenes">
@@ -315,8 +315,8 @@ function Jeu({ partie, etat, scene, config, agir, erreur, lance, joueurSuivant, 
             <p className="sd-annonce" aria-live="polite">{annonce}</p>
             <p className="sd-position nv-lecteur" aria-live="polite">{position}</p>
             <p className="sd-consigne nv-doux">{termine ? '' : (config.mode === 'cooperatif'
-                ? 'Ensemble, touchez les différences sur l’une ou l’autre image. Un mauvais clic coûte des points.'
-                : 'Touchez une différence sur l’une ou l’autre image : le premier qui la trouve marque. Un mauvais clic coûte des points.')}</p>
+                ? 'Avec ton équipe, touche les différences sur l’une ou l’autre image. Un mauvais clic coûte des points.'
+                : 'Touche une différence sur l’une ou l’autre image : le premier qui la trouve marque. Un mauvais clic coûte des points.')}</p>
             {!termine && <p id="sd-aide-clavier" className="nv-petit nv-doux sd-aide-clavier">Au clavier : flèches pour déplacer le viseur (Maj pour un pas fin, Origine pour le recentrer), Entrée ou Espace pour désigner une différence.</p>}
             {erreur && <p className="nv-alerte nv-alerte--erreur sd-erreur" role="alert">{erreur}</p>}
 
@@ -338,7 +338,7 @@ function Jeu({ partie, etat, scene, config, agir, erreur, lance, joueurSuivant, 
             {termine && <Fin etat={etat} gains={gains} partie={partie} lance={lance} borne={Boolean(config.modeBorne)} joueurSuivant={joueurSuivant} rejouerSeul={rejouerSeul} />}
 
             <section className="nv-panneau sd-anecdotes" aria-label="Différences trouvées">
-                <h2>Ce que vous avez découvert</h2>
+                <h2>Ce que tu as découvert</h2>
                 {trouvees.length === 0 && <p className="nv-doux">Chaque différence trouvée dévoile une anecdote.</p>}
                 <ol>
                     {trouvees.map((t) => (
@@ -412,7 +412,7 @@ function Fin({ etat, gains, partie, lance, borne, joueurSuivant, rejouerSeul }) 
                 <table className="sd-classement">
                     <caption className="nv-lecteur">Classement</caption>
                     <thead><tr><th scope="col">Joueur</th><th scope="col">Points</th><th scope="col">Trouvées</th><th scope="col">Mauvais clics</th><th scope="col">Indices</th></tr></thead>
-                    <tbody>{bilan.classement.map((j) => <tr key={j.nom} className={j.moi ? 'sd-classement__moi' : ''}><th scope="row">{j.nom}{j.moi ? ' (vous)' : ''}</th><td>{j.points}</td><td>{j.score}</td><td>{j.erreurs}</td><td>{j.indices}</td></tr>)}</tbody>
+                    <tbody>{bilan.classement.map((j) => <tr key={j.nom} className={j.moi ? 'sd-classement__moi' : ''}><th scope="row">{j.nom}{j.moi ? ' (toi)' : ''}</th><td>{j.points}</td><td>{j.score}</td><td>{j.erreurs}</td><td>{j.indices}</td></tr>)}</tbody>
                 </table>
             )}
             <div ref={suite} className={avecDautres ? 'sd-fin__rejouer' : 'sd-fin__actions'}>

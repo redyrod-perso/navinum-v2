@@ -63,7 +63,7 @@ export class Invitations {
     /** @private */
     async lire(filtre) {
         const jeton = this.jeton();
-        if (!jeton) throw erreurs.creer('NON_IDENTIFIE', 'Connectez-vous pour recevoir des invitations.');
+        if (!jeton) throw erreurs.creer('NON_IDENTIFIE', 'Connecte-toi pour recevoir des invitations.');
         const r = await this.api.sessions.invitations({ interactif: filtre.interactif }, { visiteurToken: jeton });
         const maintenant = Date.now();
         return {

@@ -77,7 +77,7 @@ final class MemoireJoueurController extends AbstractController
     {
         $visiteur = $this->tokens->fromRequest($request);
         if (null === $visiteur) {
-            return [null, null, new JsonResponse(['error' => 'Connectez-vous pour retrouver votre progression.', 'code' => 'NON_IDENTIFIE'], 401)];
+            return [null, null, new JsonResponse(['error' => 'Connecte-toi pour retrouver ta progression.', 'code' => 'NON_IDENTIFIE'], 401)];
         }
         $jeu = Uuid::isValid($interactif) ? $this->em->getRepository(Interactif::class)->find(Uuid::fromString($interactif)) : null;
         if (null === $jeu) {

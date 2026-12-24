@@ -23,8 +23,8 @@ test('bilan d\'un entrepôt : pluriels, caisses passées et poussées défaites 
         `2 caisses rangées, 2 passées · 2 erreurs · 2 poussées défaites (−${2 * COUT_RETOUR}) · 80 points`);
 });
 
-test('nom affiché : « vous », bot marqué', () => {
-    assert.equal(nomAffiche({ nom: 'Léa' }, 'Léa'), 'vous');
+test('nom affiché : « toi », bot marqué', () => {
+    assert.equal(nomAffiche({ nom: 'Léa' }, 'Léa'), 'toi');
     assert.equal(nomAffiche({ nom: 'Sam' }, 'Léa'), 'Sam');
     assert.equal(nomAffiche({ nom: 'Mo', bot: true }, 'Léa'), 'Mo (bot)');
 });
@@ -32,10 +32,10 @@ test('nom affiché : « vous », bot marqué', () => {
 test('lignes de la fin : résultats du serveur, bot sans résultat, totaux seulement seul à l\'entraînement', () => {
     const joueurs = [{ nom: 'Léa' }, { nom: 'Sam' }, { nom: 'Mo', bot: true }];
     const serveur = [{ nom: 'Léa', score: 3, erreurs: 1 }, { nom: 'Mo', score: 9, erreurs: 0 }];
-    assert.deepEqual(lignesJoueurs({ joueurs, moi: 'Léa', serveur }, t), ['Vous : 3 caisses rangées, 1 erreur', 'Sam', 'Mo (bot)']);
+    assert.deepEqual(lignesJoueurs({ joueurs, moi: 'Léa', serveur }, t), ['Toi : 3 caisses rangées, 1 erreur', 'Sam', 'Mo (bot)']);
     const p = { inventaire: [4], erreurs: { 4: 1, 6: 2 } };
-    const seul = [{ nom: 'vous' }, { nom: 'Mo', bot: true }];
-    assert.deepEqual(lignesJoueurs({ joueurs: seul, moi: 'vous', entrainement: true, p }, t), ['Vous : 1 caisse rangée, 3 erreurs', 'Mo (bot)']);
-    assert.deepEqual(lignesJoueurs({ joueurs, moi: 'Léa', entrainement: true, p }, t), ['Vous', 'Sam', 'Mo (bot)'],
+    const seul = [{ nom: 'toi' }, { nom: 'Mo', bot: true }];
+    assert.deepEqual(lignesJoueurs({ joueurs: seul, moi: 'toi', entrainement: true, p }, t), ['Toi : 1 caisse rangée, 3 erreurs', 'Mo (bot)']);
+    assert.deepEqual(lignesJoueurs({ joueurs, moi: 'Léa', entrainement: true, p }, t), ['Toi', 'Sam', 'Mo (bot)'],
         'à plusieurs : aucune valeur par joueur');
 });

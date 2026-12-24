@@ -20,7 +20,7 @@ export function aide() {
     return el('ul', { class: 'nv-doux ao-aide' },
         el('li', {}, 'Flèches ou Z Q S D : se déplacer (joystick sur écran tactile).'),
         el('li', {}, 'Entrée ou « Examiner » : examiner l’objet signalé par la loupe ; les énigmes s’y cachent.'),
-        el('li', {}, 'I : vos indices et ceux de l’équipe.'));
+        el('li', {}, 'I : tes indices et ceux de l’équipe.'));
 }
 
 /** Message court dans la salle (présence, signaux), annoncé aussi aux lecteurs d'écran. */

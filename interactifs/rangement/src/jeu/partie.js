@@ -18,7 +18,7 @@ import { envoyerPositions, poserMesDockers, surPosition } from './positions.js';
 
 /** Hors ligne : le joueur et son bot sur cet appareil (accueil, ou « Un nouvel entrepôt » à la fin). */
 export function partirHorsLigne() {
-    brancherEquipe(equipeLocale({ moi: 'vous', bot: nomBot(), niveau: niveauBot() }));
+    brancherEquipe(equipeLocale({ moi: 'toi', bot: nomBot(), niveau: niveauBot() }));
     rendre();
     arbitrer();
 }
@@ -81,7 +81,7 @@ export function surPartie(e, avant) {
     if (e.etape === 'hors' && avant.etape !== 'hors') {
         debrancherEquipe();
         // Retiré par l'hôte : l'accueil avec un message ; sinon les écrans communs reviennent seuls au choix
-        if (e.exclu || !entreeAffichee()) return ecranAccueil(e.exclu ? 'L\'hôte vous a retiré de l\'équipe.' : null);
+        if (e.exclu || !entreeAffichee()) return ecranAccueil(e.exclu ? 'L\'hôte t\'a retiré de l\'équipe.' : null);
         return undefined;
     }
     return undefined;
@@ -118,19 +118,19 @@ function annoncerChangements(avant, apres) {
     // Vote ouvert : la question est dans les outils (pas de message en double), annoncée aux lecteurs d'écran
     if (vb && !vb.issue && (!va || va.a !== vb.a)) {
         etat.message = null;
-        annoncer(vb.par === moi() ? 'Vous proposez de recommencer : les autres votent.' : `${vb.par} propose de recommencer l'${textes().entrepot}.`);
+        annoncer(vb.par === moi() ? 'Tu proposes de recommencer : les autres votent.' : `${vb.par} propose de recommencer l'${textes().entrepot}.`);
     }
     if (vb?.issue && (!va || va.a !== vb.a || !va.issue)) {
         const issues = {
             accepte: `${majuscule(textes().entrepot)} recommencé.`,
-            refuse: `${vb.non === moi() ? 'Vous avez' : `${vb.non} a`} dit non : on continue.`,
+            refuse: `${vb.non === moi() ? 'Tu as' : `${vb.non} a`} dit non : on continue.`,
             annule: 'Vote annulé : tout le monde n\'a pas répondu à temps.',
         };
         afficherMessage(issues[vb.issue]);
     }
     for (const l of apres.lourdes) {
         if (l.joueur !== moi() && !mesBots().includes(l.joueur) && !avant.lourdes.some(k => k.joueur === l.joueur && k.a === l.a)) {
-            afficherMessage(`${l.joueur} attend de l'aide pour une ${textes().caisseLourde} : poussez vers la ${l.sens < 0 ? 'gauche' : 'droite'}, vite !`);
+            afficherMessage(`${l.joueur} attend de l'aide pour une ${textes().caisseLourde} : pousse vers la ${l.sens < 0 ? 'gauche' : 'droite'}, vite !`);
         }
     }
 }

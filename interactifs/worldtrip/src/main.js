@@ -289,7 +289,7 @@ async function demarrer() {
         etatLocal.interactif = manifest?.id ?? null;
     } catch (e) {
         console.error(e);
-        const message = e?.code ? erreurs.decrire(e).message : 'Le voyage n’a pas pu être chargé. Rechargez la page.';
+        const message = e?.code ? erreurs.decrire(e).message : 'Le voyage n’a pas pu être chargé. Recharge la page.';
         app.replaceChildren(el('p', { class: 'nv-alerte nv-alerte--erreur', role: 'alert' }, message));
         return;
     }
@@ -493,7 +493,7 @@ function majNiveau() {
         choix.ecran.liberer();
     }
     const perdue = vue.mode === 'choix' ? missionPerdue(vue.id) : null;
-    choix.ecran.niveau(vue, perdue ? `Votre mission en cours « ${perdue} » n’est pas à ce niveau : elle reprendra au début.` : '');
+    choix.ecran.niveau(vue, perdue ? `Ta mission en cours « ${perdue} » n’est pas à ce niveau : elle reprendra au début.` : '');
     const nom = jeu.niveaux.declares.find((n) => n.id === vue.id)?.nom;
     if (vue.mode === 'attente' && vue.id !== choix.annonce) annoncer(`L’hôte choisit le niveau : ${nom}.`);
     if (vue.mode === 'ligne' && choix.annonce) annoncer(`${vue.texte}.`);
@@ -532,7 +532,7 @@ async function entrerAuNiveau() {
             if (!choix.fige) {
                 choix.entre = false;
                 majNiveau();
-                choix.ecran.refuser(e?.code ? erreurs.decrire(e).message : 'Niveau non enregistré. Vérifiez la connexion, puis réessayez.');
+                choix.ecran.refuser(e?.code ? erreurs.decrire(e).message : 'Niveau non enregistré. Vérifie la connexion, puis réessaie.');
                 return;
             }
         }
@@ -634,7 +634,7 @@ async function chargerDestination() {
             chargement.pret();
         }
     } catch (e) {
-        const message = e?.code ? erreurs.decrire(e).message : 'La destination n’a pas pu être chargée. Rechargez la page.';
+        const message = e?.code ? erreurs.decrire(e).message : 'La destination n’a pas pu être chargée. Recharge la page.';
         console.error(e);
         if (chargement) chargement.erreur(message);
         else app.replaceChildren(el('p', { class: 'nv-alerte nv-alerte--erreur', role: 'alert' }, message));
@@ -991,7 +991,7 @@ function decouvrirAutour({ annoncer: dire = true } = {}) {
         const { faites, total } = monumentsDuCarnet(jeu.voyage, jeu.carnet);
         const page = pages.length
             ? ` Nouvelle page dans le carnet : ${pages.map((m) => m.nom).join(', ')} (monuments : ${faites} sur ${total}).` : '';
-        annoncer(`Lieu découvert : ${noms}. Il est sur la carte${etatLocal.mobile ? '' : ' (M)'}, le voyage rapide peut vous y ramener.${page}`);
+        annoncer(`Lieu découvert : ${noms}. Il est sur la carte${etatLocal.mobile ? '' : ' (M)'}, le voyage rapide peut t’y ramener.${page}`);
     }
 }
 
@@ -1068,7 +1068,7 @@ function rejoindre(nom) {
         jeu.compagnon.guide = null;
         jeu.aPortee = null;
         jeu.carrefour = null;
-        annoncer(`Vous voici près de ${nom}.`);
+        annoncer(`Te voici près de ${nom}.`);
     };
     jeu.ecran.zone.focus({ preventScroll: true });
     fondu(aller);
@@ -1100,7 +1100,7 @@ function voyagerVers(lieu) {
     jeu.monde.teleporter(lieu);
     jeu.aPortee = null;
     jeu.carrefour = null;
-    annoncer(`Voyage rapide : vous voici à ${lieu.nom}.`);
+    annoncer(`Voyage rapide : te voici à ${lieu.nom}.`);
     jeu.ecran.zone.focus({ preventScroll: true });
 }
 
@@ -1283,7 +1283,7 @@ async function indiceParLeCompagnon() {
         r = await demanderIndice(rang);
     } catch (e) {
         console.warn(e);
-        annoncer('Indice non reçu (connexion ?). Réessayez.');
+        annoncer('Indice non reçu (connexion ?). Réessaie.');
         return;
     }
     retenirIndices(rang, r);
@@ -1368,7 +1368,7 @@ async function accepterMission(mission) {
         await quitterPartie();
         if (panneauOuvert()) return;
         avantPanneau();
-        const message = e?.code ? erreurs.decrire(e).message : 'Vérifiez la connexion, puis reparlez au personnage.';
+        const message = e?.code ? erreurs.decrire(e).message : 'Vérifie la connexion, puis reparle au personnage.';
         ouvrirMessage('Mission non commencée', message, { surFermer: apresPanneau });
         return;
     }
@@ -1560,12 +1560,12 @@ function entrerEnSalle() {
 
 /** Ce qui empêche d'accepter une mission, ou null. */
 function missionBloquee() {
-    if (!jeu.garde) return 'Les missions se jouent avec un joueur connecté : ouvrez le voyage depuis le portail Navinum.';
+    if (!jeu.garde) return 'Les missions se jouent avec un joueur connecté : ouvre le voyage depuis le portail Navinum.';
     const equipe = missionDeLEquipe();
     if (equipe) return `L’équipe a déjà une mission en cours : « ${equipe.mission.titre} ».`;
     if (enGroupe()) return null;
     const autre = missionEnCours();
-    return autre ? `Finissez d’abord votre mission en cours : « ${autre.titre} ».` : null;
+    return autre ? `Finis d’abord ta mission en cours : « ${autre.titre} ».` : null;
 }
 
 function interagir() {
@@ -1607,11 +1607,11 @@ function interagir() {
         const mission = missionEnCours();
         // À plusieurs, l'équipe part ensemble : pas en pleine mission (elle se finit ici, à plusieurs)
         if (enGroupe() && mission) {
-            ouvrirMessage(point.libelle, `La mission de l’équipe « ${mission.titre} » n’est pas finie : finissez-la ensemble avant de partir.`, { surFermer: apresPanneau });
+            ouvrirMessage(point.libelle, `La mission de l’équipe « ${mission.titre} » n’est pas finie : termine-la avec ton équipe avant de partir.`, { surFermer: apresPanneau });
             return;
         }
         ouvrirSortie(point, jeu.voyage[jeu.destination + 1], {
-            avertissement: mission ? `Votre mission « ${mission.titre} » n’est pas finie : elle sera abandonnée.`
+            avertissement: mission ? `Ta mission « ${mission.titre} » n’est pas finie : elle sera abandonnée.`
                 : enGroupe() ? 'L’équipe part quand tous sont prêts (le leader peut la faire partir au bout de 30 s).' : null,
             texteBouton: enGroupe() ? 'Je suis prêt' : 'Partir',
             surPartir: partir,
@@ -1628,7 +1628,7 @@ function interagir() {
             jeu.aPortee = null;
             jeu.conseils.objet ??= libelle(objet);
             const bravo = direCompagnon('objet', {}, { spontanee: true });
-            annoncer([`${libelle(objet)} : dans votre carnet. Objets trouvés : ${compteObjets(jeu.carnet, ici())}.`, bravo].filter(Boolean).join(' '));
+            annoncer([`${libelle(objet)} : dans ton carnet. Objets trouvés : ${compteObjets(jeu.carnet, ici())}.`, bravo].filter(Boolean).join(' '));
         },
         surFermer: apresPanneau,
     });
@@ -1704,7 +1704,7 @@ function embarquer(ferry, depuis, vers, commun = null) {
         if (jeu.ecran.joystick) jeu.ecran.joystick.hidden = false;
         jeu.aPortee = null;
         jeu.carrefour = null;
-        annoncer(`Vous descendez ${duVehicule(ferry)} : ${jeu.traversee.arrivee.nom}.`); // l'arrêt a pu changer en route
+        annoncer(`Tu descends ${duVehicule(ferry)} : ${jeu.traversee.arrivee.nom}.`); // l'arrêt a pu changer en route
         jeu.ecran.zone.focus({ preventScroll: true });
     };
     jeu.traversee = tr;
@@ -1718,7 +1718,7 @@ function embarquer(ferry, depuis, vers, commun = null) {
     jeu.commandes.relacher();
     if (jeu.ecran.joystick) jeu.ecran.joystick.hidden = true;
     if (commun) {
-        annoncer(`Vous montez à bord ${duVehicule(ferry)}, vers ${tr.arrivee.nom}.`);
+        annoncer(`Tu montes à bord ${duVehicule(ferry)}, vers ${tr.arrivee.nom}.`);
         return;
     }
     jeu.ecran.traversee({ texte: texteTraversee(tr, 0), reste: resteTraversee(tr, 0), ...boutonsDuTrajet(0) });
@@ -1735,7 +1735,7 @@ function embarquer(ferry, depuis, vers, commun = null) {
 
 /**
  * « Monter à bord » à plusieurs : lance le bateau ou y prend place. Retour dans la bulle (#535, bulleFerry()) :
- * « Embarquement… » (bouton désactivé) jusqu'à la réponse de l'état partagé, puis « Vous êtes à bord », ou la raison
+ * « Embarquement… » (bouton désactivé) jusqu'à la réponse de l'état partagé, puis « Tu es à bord », ou la raison
  * d'un refus (parti, complet), ou « Réessayer » si l'écriture a échoué.
  */
 async function monterEnGroupe(ferry, depuis, vers) {
@@ -1877,7 +1877,7 @@ function autour() {
             }
             annoncer(`En route vers ${libelle(point)}.`);
             jeu.monde.allerVers(etapes, point, (arrive) => {
-                if (arrive) annoncer(`Vous êtes devant ${libelle(point)}. ${etatLocal.mobile ? `Bouton ${verbe(point)}` : `E : ${verbe(point).toLowerCase()}`}.`);
+                if (arrive) annoncer(`Tu es devant ${libelle(point)}. ${etatLocal.mobile ? `Bouton ${verbe(point)}` : `E : ${verbe(point).toLowerCase()}`}.`);
             });
             // L'annonce « à portée » est remplacée par celle de l'arrivée
             jeu.aPortee = point.id;

@@ -239,7 +239,7 @@ test('salles : une salle s’ouvre quand ses énigmes requises sont résolues ; 
     assert.deepEqual(acces(salle, enigmes, null), { ouverte: true, manquantes: [] });
     const epreuve = { resolus: [{ index: 0, joueur: 'Bob' }], verrouilles: [] };
     assert.deepEqual(acces(salle, enigmes, epreuve), { ouverte: false, manquantes: ['Le globe'] });
-    assert.equal(phrasePorteFermee(salle, ['Le globe']), 'La porte vers l’observatoire est fermée : résolvez d’abord « Le globe ».');
+    assert.equal(phrasePorteFermee(salle, ['Le globe']), 'La porte vers l’observatoire est fermée : résous d’abord « Le globe ».');
     assert.equal(acces(salle, enigmes, { resolus: [{ index: 0 }, { index: 1 }] }).ouverte, true);
     assert.equal(acces(null, enigmes, epreuve).ouverte, false);
 });

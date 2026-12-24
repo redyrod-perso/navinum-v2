@@ -169,7 +169,7 @@ export function afficherEntree(seul = groupe.jeu.seul) {
     retirerEntree();
     const zone = el('div', { class: 'wt-entree' });
     const presentation = el('section', { class: 'nv-panneau wt-entree__presentation' },
-        el('p', {}, 'Voyagez seul, ou à plusieurs (jusqu’à 8), chacun sur son appareil : vous vous voyez explorer et partez ensemble vers la destination suivante.'));
+        el('p', {}, 'Voyage seul, ou à plusieurs (jusqu’à 8), chacun sur son appareil : les voyageurs se voient explorer et partent ensemble vers la destination suivante.'));
     app.classList.add('wt-app--entree');
     app.replaceChildren(zone, presentation);
     const retirerVue = groupe.entree.afficher(zone);
@@ -194,8 +194,8 @@ function surChangement(etat) {
     }
     if (!groupe.actif) return;
     if (etat.etape === 'terminee' || etat.etape === 'hors') {
-        finirGroupe(etat.exclu ? 'Vous avez été retiré de la partie : vous continuez le voyage seul.'
-            : 'La partie à plusieurs est terminée : vous continuez le voyage seul.');
+        finirGroupe(etat.exclu ? 'Tu as été retiré de la partie : tu continues le voyage seul.'
+            : 'La partie à plusieurs est terminée : tu continues le voyage seul.');
         return;
     }
     groupe.jeu.niveau(); // avant la mission : elle se lit dans le voyage du niveau de la partie
@@ -294,7 +294,7 @@ async function indiceDeLEquipe() {
         if (!r) annoncer('Pas d’autre indice pour cette étape.');
     } catch (e) {
         console.warn('Indice non reçu :', e);
-        groupe.jeu.message('Indice non reçu', e?.code ? erreurs.decrire(e).message : 'Vérifiez la connexion, puis réessayez.');
+        groupe.jeu.message('Indice non reçu', e?.code ? erreurs.decrire(e).message : 'Vérifie la connexion, puis réessaie.');
     } finally {
         groupe.indiceEnCours = false;
     }
@@ -328,14 +328,14 @@ async function lancerProposition() {
  */
 async function lancerMission(mission) {
     const finie = groupe.mission?.fini ? groupe.mission.mission.id : null;
-    if (groupe.mission && !groupe.mission.fini) return `Finissez d’abord la mission en cours : « ${groupe.mission.mission.titre} ».`;
+    if (groupe.mission && !groupe.mission.fini) return `Finis d’abord la mission en cours : « ${groupe.mission.mission.titre} ».`;
     try {
         // Mes XP de la mission finie d'abord : après epreuveSuivante(), son score repart de zéro (#467)
         await groupe.envoiFin;
         await groupe.partie.epreuveSuivante(cleEpreuve(mission), { variante: VOYAGE });
     } catch (e) {
         console.warn('Mission non lancée :', e);
-        return e?.code ? erreurs.decrire(e).message : 'Vérifiez la connexion, puis réessayez.';
+        return e?.code ? erreurs.decrire(e).message : 'Vérifie la connexion, puis réessaie.';
     }
     ecrireCommun((b) => missionLancee(b, finie));
     return null;
@@ -588,7 +588,7 @@ function fermerVoix() {
  */
 export async function quitterGroupe() {
     if (!groupe.actif) return;
-    finirGroupe('Vous avez quitté le groupe : vous continuez le voyage seul.');
+    finirGroupe('Tu as quitté le groupe : tu continues le voyage seul.');
     await groupe.partie.quitter().catch((e) => console.warn('Groupe non quitté :', e));
 }
 

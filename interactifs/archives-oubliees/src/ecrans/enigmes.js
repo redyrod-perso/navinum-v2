@@ -139,7 +139,7 @@ async function demanderIndice(enigme) {
         etat.messages.set(enigme.rang, { ton: 'indice', texte: indice?.reste === 0 ? `${texte} (c’était le dernier)` : texte });
         annoncer(texte);
     } catch (err) {
-        const texte = erreurs.est(err, 'CONFLIT') ? 'Plus d’indice pour cette énigme : comptez sur l’équipe !' : erreurs.decrire(err).message;
+        const texte = erreurs.est(err, 'CONFLIT') ? 'Plus d’indice pour cette énigme : compte sur l’équipe !' : erreurs.decrire(err).message;
         etat.messages.set(enigme.rang, { ton: 'erreur', texte });
         annoncer(texte);
     }
@@ -187,10 +187,10 @@ function rendreIndices() {
     const equipe = indicesEquipe(etat.partie.etat(), etat.enigmes);
     redessiner(indices,
         el('h2', { id: 'ao-indices-titre' }, 'Indices'),
-        el('h3', {}, 'Vos indices'),
+        el('h3', {}, 'Tes indices'),
         miens.length
             ? listeMiens(miens.map((i) => ({ ...i, texte: i.enigme ? `${i.enigme.titre} : ${i.texte}` : i.texte })), seul() ? null : partagerIndice)
-            : el('p', { class: 'nv-doux' }, 'Vous n’avez pas d’indice en propre : vos coéquipiers en ont peut-être.'),
+            : el('p', { class: 'nv-doux' }, 'Tu n’as pas d’indice en propre : tes coéquipiers en ont peut-être.'),
         el('h3', {}, 'Indices de l’équipe'),
         equipe.length ? listeEquipe(equipe) : el('p', { class: 'nv-doux' }, 'Aucun indice partagé pour l’instant.'),
         el('form', { method: 'dialog' }, el('button', { class: 'nv-bouton nv-bouton--principal', 'data-cle': 'fermer-indices' }, 'Fermer')));

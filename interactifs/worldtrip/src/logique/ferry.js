@@ -36,7 +36,7 @@ export const sansArticle = ({ nom }) => nom.replace(articleDe(nom)[0], '');
 /** Mots de l'interface pour un bateau d'un quai à l'autre ; ceux d'une ligne : MOTS_LIGNE (ligne.js). */
 export const MOTS_FERRY = Object.freeze({
     monter: 'Monter à bord', rester: 'Rester à quai', passer: 'Passer la traversée', trajet: 'la traversée', court: 'Ferry',
-    vehicule: 'Le bateau', complet: 'est complet', retour: 'attendez son retour à quai', attend: 'attend à quai', enCours: 'Traversée en cours',
+    vehicule: 'Le bateau', complet: 'est complet', retour: 'attends son retour à quai', attend: 'attend à quai', enCours: 'Traversée en cours',
 });
 
 const point = (p) => p && Number.isFinite(p.x) && Number.isFinite(p.z);
@@ -422,7 +422,7 @@ export function vueFerry(fc, { ferry, moi, maintenant, position = null }) {
             const autres = fc.passagers.length - 1;
             return {
                 role: 'passager',
-                texte: `Vous êtes à bord · départ dans ${reste} s vers ${vers.nom}${autres ? ` · ${autres + 1} passagers` : ''}`,
+                texte: `Tu es à bord · départ dans ${reste} s vers ${vers.nom}${autres ? ` · ${autres + 1} passagers` : ''}`,
                 bouton: 'Partir',
                 action: lanceur ? 'partir' : null,
                 reste,
@@ -481,7 +481,7 @@ export const texteRefus = (ferry, raison) => (raison === 'complet'
 /**
  * Bulle du ferry-boat à plusieurs (#535) : `vue` (vueFerry(), ou null) corrigée par l'embarquement en cours et par le
  * panneau ouvert. Rend { role, texte, bouton, action, actif } ou null (rien à montrer).
- * - À bord : la vue du passager, telle quelle (« Vous êtes à bord · départ dans N s »).
+ * - À bord : la vue du passager, telle quelle (« Tu es à bord · départ dans N s »).
  * - Panneau ouvert (dialogue modal : le reste de la page est inerte, le bouton ne recevrait pas le toucher) : pas
  *   d'invitation ni de retour, ils reviennent à la fermeture.
  * - Embarquement envoyé : « Embarquement… », bouton désactivé (`actif` faux), même sans invitation (bateau lancé
@@ -516,5 +516,5 @@ export function attenteAuPasseur(fc, { ferry, depuis, moi, maintenant }) {
     if (choix === 'complet') return `${ferry.mots.vehicule} de ${fc.par} ${ferry.mots.complet} : départ dans ${reste} s.`;
     // Plusieurs arrêts (#555) : on va là où va le lanceur, l'arrêt choisi dans le panneau ne compte pas
     const ou = ferry.embarcaderes.length > 2 ? ` vers ${destinationDe(ferry, fc.depuis, fc.vers).nom}` : '';
-    return `${ferry.mots.vehicule} de ${fc.par} ${ferry.mots.attend} : départ dans ${reste} s${ou}. « ${ferry.mots.monter} » vous y fait monter.`;
+    return `${ferry.mots.vehicule} de ${fc.par} ${ferry.mots.attend} : départ dans ${reste} s${ou}. « ${ferry.mots.monter} » t’y fait monter.`;
 }

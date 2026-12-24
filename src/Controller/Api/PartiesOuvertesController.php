@@ -37,17 +37,17 @@ final class PartiesOuvertesController extends AbstractController
     {
         $visiteur = $this->jetons->fromRequest($request);
         if (null === $visiteur || CompteVisiteur::TYPE !== $visiteur->getType() || !$visiteur->isActive()) {
-            return new JsonResponse(['error' => 'Connectez-vous pour voir les parties ouvertes.', 'code' => 'NON_IDENTIFIE'], 401);
+            return new JsonResponse(['error' => 'Connecte-toi pour voir les parties ouvertes.', 'code' => 'NON_IDENTIFIE'], 401);
         }
         $id = $visiteur->getId()->toRfc4122();
         if (!$this->limite->create($id)->consume()->isAccepted()) {
-            return new JsonResponse(['error' => 'Trop de demandes : réessayez dans un instant.', 'code' => 'TROP_DE_REQUETES'], 429);
+            return new JsonResponse(['error' => 'Trop de demandes : réessaie dans un instant.', 'code' => 'TROP_DE_REQUETES'], 429);
         }
         $exposition = $request->query->get('exposition');
         $interactif = $request->query->get('interactif');
         if (!$visiteur->isMontrerAuxAutres()) {
             return new JsonResponse([
-                'error' => 'Montrez-vous aux autres visiteurs (réglage du profil) pour voir et rejoindre les parties ouvertes.',
+                'error' => 'Montre-toi aux autres visiteurs (réglage du profil) pour voir et rejoindre les parties ouvertes.',
                 'code' => 'PROFIL_CACHE',
                 'total' => $this->partiesOuvertes->total($exposition, $interactif),
             ], 403);

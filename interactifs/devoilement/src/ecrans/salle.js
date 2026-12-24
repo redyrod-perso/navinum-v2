@@ -31,7 +31,7 @@ function departDuNiveau() {
     const bouton = el('button', { type: 'button', class: 'nv-bouton nv-bouton--discret dv-recommencer' });
     const maj = () => {
         const n = niveauDeDepart();
-        texte.textContent = `Vos parties partent du niveau ${n} : ${jeu.niveaux[n - 1].titre}.`;
+        texte.textContent = `Tes parties partent du niveau ${n} : ${jeu.niveaux[n - 1].titre}.`;
         bouton.textContent = n === 1 ? `Reprendre au niveau ${reprise}` : 'Recommencer au niveau 1';
     };
     bouton.addEventListener('click', () => {

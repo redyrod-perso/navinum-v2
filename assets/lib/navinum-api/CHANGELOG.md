@@ -7,6 +7,13 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.88.1] - 2026-12-24
+
+### Changed
+- **La librairie tutoie le joueur** (#610) : catalogue d'erreurs, connexion et compte, bandeau (« joue avec toi », « Tu as gagné ! »,
+  « Maintiens pour revenir au portail »), présence, invitations, parties. Codes d'erreur et API inchangés. Un jeu qui compare le
+  **texte** d'un message (et non son code) est à revoir.
+
 ## [0.88.0] - 2026-12-24
 
 Une seule version pour #611 et #503 (partie 2/2).

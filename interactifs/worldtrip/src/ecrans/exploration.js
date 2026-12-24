@@ -392,10 +392,10 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
                 return el('li', {
                     class: `wt-equipe__membre wt-equipe__membre--${m.statut}`,
                     style: `--wt-couleur: var(--nv-joueur-${m.couleur})`,
-                    title: `${m.moi ? `${m.nom} (vous)` : m.nom}${STATUTS[m.statut] ?? ''}`,
+                    title: `${m.moi ? `${m.nom} (toi)` : m.nom}${STATUTS[m.statut] ?? ''}`,
                 },
                 el('span', { class: 'wt-equipe__pastille' }, visage),
-                el('span', { class: 'wt-equipe__nom' }, m.moi ? `${m.nom} (vous)` : m.nom,
+                el('span', { class: 'wt-equipe__nom' }, m.moi ? `${m.nom} (toi)` : m.nom,
                     el('span', { class: 'wt-equipe__statut' }, STATUTS[m.statut] ?? '')));
             }));
         },

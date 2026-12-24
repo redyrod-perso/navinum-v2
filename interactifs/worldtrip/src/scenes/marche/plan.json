@@ -2,7 +2,7 @@
     "id": "marche",
     "titre": "Le marché",
     "description": "Plan du marché (#373, #387) : coordonnées du jeu en mètres, y vers le haut, la mer au sud (z > 15). Lu par le jeu (collisions, départ, emplacements) et par outils/blender/marche.py (modèle). Un obstacle est une boîte (min, max) ; « cercle » remplace sa base pour les déplacements. Emplacements : places nommées où la configuration pose un PNJ ou un objet (« pour »), angle = direction regardée (voir deplacement.js).",
-    "texte": "Place du marché au bord de la mer : façades blanches et arcade au nord, fontaine au centre, quatre étals sous des parasols rayés (poissons, citrons, olives, épices), la mer au sud. Votre personnage est au premier plan, face à la fontaine.",
+    "texte": "Place du marché au bord de la mer : façades blanches et arcade au nord, fontaine au centre, quatre étals sous des parasols rayés (poissons, citrons, olives, épices), la mer au sud. Ton personnage est au premier plan, face à la fontaine.",
     "modele": "modeles/marche.glb",
     "couleurs": { "ciel": [158, 204, 237], "eau": [92, 194, 181] },
     "limites": { "minX": -14.6, "maxX": 14.6, "minZ": -14.6, "maxZ": 14.6 },

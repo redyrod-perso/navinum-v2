@@ -32,11 +32,11 @@ async function repondre(joueur) {
     if (await reponse.count()) await reponse.click({ timeout: 3_000 }).catch(() => {});
 }
 
-/** Classement de l'écran de fin : [nom, points], « Vous » remplacé par le pseudo du joueur. */
+/** Classement de l'écran de fin : [nom, points], « Toi » remplacé par le pseudo du joueur. */
 async function classement(joueur) {
     await expect(joueur.page.getByRole('button', { name: 'Rejouer' })).toBeVisible({ timeout: 30_000 });
     const lignes = await joueur.page.locator('.podium__place, .classement-suite li, .quiz-fin__score').evaluateAll((els) => els.map((e) => e.innerText.replace(/\s+/g, ' ').trim()));
-    return lignes.map((l) => l.replace(/\bVous\b/, joueur.pseudo)).sort();
+    return lignes.map((l) => l.replace(/\bToi\b/, joueur.pseudo)).sort();
 }
 
 /**

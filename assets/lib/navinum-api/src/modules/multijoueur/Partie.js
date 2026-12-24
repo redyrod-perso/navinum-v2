@@ -481,9 +481,9 @@ export class Partie {
     async rejoindre(groupe, nom) {
         const g = typeof groupe === 'string' ? groupe.trim() : '';
         const n = typeof nom === 'string' ? nom.trim() : '';
-        if (!n) throw erreurs.creer('VALIDATION', 'Veuillez entrer votre nom.');
-        if (!g) throw erreurs.creer('VALIDATION', 'Veuillez choisir ou créer un groupe.');
-        if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifiez-vous pour jouer en groupe.');
+        if (!n) throw erreurs.creer('VALIDATION', 'Entre ton nom.');
+        if (!g) throw erreurs.creer('VALIDATION', 'Choisis ou crée un groupe.');
+        if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifie-toi pour jouer en groupe.');
         if (this.courant.etape !== 'hors') await this.quitter();
 
         return this.dansCetOnglet(async () => {
@@ -525,8 +525,8 @@ export class Partie {
      */
     async creer(nom, options = {}) {
         const n = typeof nom === 'string' ? nom.trim() : '';
-        if (!n) throw erreurs.creer('VALIDATION', 'Veuillez entrer votre nom.');
-        if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifiez-vous pour jouer en groupe.');
+        if (!n) throw erreurs.creer('VALIDATION', 'Entre ton nom.');
+        if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifie-toi pour jouer en groupe.');
         const prive = options.prive !== false;
         await this.quitterPour({ garderFinie: prive });
 
@@ -556,9 +556,9 @@ export class Partie {
     async rejoindreParCode(code, nom) {
         const c = typeof code === 'string' ? code.trim() : '';
         const n = typeof nom === 'string' ? nom.trim() : '';
-        if (!n) throw erreurs.creer('VALIDATION', 'Veuillez entrer votre nom.');
-        if (!c) throw erreurs.creer('VALIDATION', 'Veuillez entrer le code du groupe.');
-        if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifiez-vous pour jouer en groupe.');
+        if (!n) throw erreurs.creer('VALIDATION', 'Entre ton nom.');
+        if (!c) throw erreurs.creer('VALIDATION', 'Entre le code du groupe.');
+        if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifie-toi pour jouer en groupe.');
         await this.quitterPour({ garderFinie: true });
 
         return this.dansCetOnglet(async () => {
@@ -581,9 +581,9 @@ export class Partie {
      */
     async rejoindreOuverte(id, nom) {
         const n = typeof nom === 'string' ? nom.trim() : '';
-        if (!n) throw erreurs.creer('VALIDATION', 'Veuillez entrer votre nom.');
+        if (!n) throw erreurs.creer('VALIDATION', 'Entre ton nom.');
         if (typeof id !== 'string' || !MOTIF_OUVERTE.test(id)) throw erreurs.creer('SESSION_INTROUVABLE', 'Cette partie n\'est plus ouverte.');
-        if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifiez-vous pour jouer en groupe.');
+        if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifie-toi pour jouer en groupe.');
         await this.quitterPour({ garderFinie: true });
 
         return this.dansCetOnglet(async () => {
@@ -873,7 +873,7 @@ export class Partie {
         if (this.courant.etape !== 'lobby') throw erreurs.creer('PARTIE_DEMARREE');
         if (!this.courant.leader) throw erreurs.creer('NON_LEADER');
         const liste = (Array.isArray(cles) ? cles : []).filter(c => typeof c === 'string' && c);
-        if (liste.length === 0) throw erreurs.creer('VALIDATION', 'Choisissez au moins un joueur.');
+        if (liste.length === 0) throw erreurs.creer('VALIDATION', 'Choisis au moins un joueur.');
         const res = await this.api.sessions.inviter(this.courant.groupe, { cles: liste }, this.joueur());
         if (res && res.session) this.recevoir(res.session);
         return { invites: Number(res && res.invites) || 0, indisponibles: Number(res && res.indisponibles) || 0 };
@@ -891,9 +891,9 @@ export class Partie {
      */
     async accepterInvitation(id, nom) {
         const n = typeof nom === 'string' ? nom.trim() : '';
-        if (!n) throw erreurs.creer('VALIDATION', 'Veuillez entrer votre nom.');
+        if (!n) throw erreurs.creer('VALIDATION', 'Entre ton nom.');
         if (!id) throw erreurs.creer('INVITATION_INTROUVABLE');
-        if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifiez-vous pour jouer en groupe.');
+        if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifie-toi pour jouer en groupe.');
         if (this.courant.etape !== 'hors') await this.quitter();
 
         return this.dansCetOnglet(async () => {

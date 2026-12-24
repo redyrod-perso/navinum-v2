@@ -96,7 +96,7 @@ L'heure (`maintenant`) est toujours passée en paramètre : le jeu donne celle d
   caisse qu'une fois. Il demande ensuite le verdict au serveur (`src/jeu/verdict.js`, voir « Savoir ») et
   l'écrit. Caisse lourde : la première tentative entre dans `lourdes`, la seconde (autre
   docker, même sens, moins d'une seconde, heure du serveur) la pousse ; les autres joueurs voient « X attend de l'aide
-  pour une caisse lourde : poussez vers la droite ».
+  pour une caisse lourde : pousse vers la droite ».
 - **Arbitre** : le joueur présent de plus petit rang (brique `arbitre()` de la librairie, #369 ; `presents` n'a
   jamais un joueur parti, même si la présence temps réel le garde quelques secondes, #357). Il écrit le départ, clôt les votes (tous les
   présents ont dit oui, le bot toujours ; refusé au premier non ; annulé après 20 s), règle la fin de l'entrepôt (rangé,

@@ -52,11 +52,11 @@ final class IncidentsController extends AbstractController
         }
         $visiteur = $this->tokens->fromRequest($request);
         if (null === $visiteur) {
-            return self::erreur('Identifiez-vous pour envoyer des incidents.', 'NON_IDENTIFIE', 401);
+            return self::erreur('Identifie-toi pour envoyer des incidents.', 'NON_IDENTIFIE', 401);
         }
         $id = $visiteur->getId()->toRfc4122();
         if (!$this->limiteur->create($id)->consume()->isAccepted()) {
-            return self::erreur('Incidents envoyés trop souvent : réessayez dans quelques minutes.', 'TROP_DE_REQUETES', 429);
+            return self::erreur('Incidents envoyés trop souvent : réessaie dans quelques minutes.', 'TROP_DE_REQUETES', 429);
         }
         $lot = LotIncidents::lire(json_decode($contenu, true), (int) $this->clock->now()->format('Uv'));
         if (\is_string($lot)) {

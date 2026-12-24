@@ -10,7 +10,7 @@
  *   la mission, quartiers fermés hachurés avec un cadenas. Ronde en bas à gauche sur un écran tactile, en haut à
  *   droite à la souris avec « Carte (touche M) » et « Voyage rapide ». Un bouton : elle ouvre la carte agrandie.
  * - Carte agrandie (<dialog>, M ou le bouton) : on la glisse (doigt, souris, flèches), on zoome (pincer, molette,
- *   boutons + et −) ; liste « Voyage rapide » : vous êtes ici, lieux découverts avec leur distance (un bouton chacun),
+ *   boutons + et −) ; liste « Voyage rapide » : tu es ici, lieux découverts avec leur distance (un bouton chacun),
  *   lieux à découvrir à pied d'abord, quartiers fermés et la mission qui les ouvre. Le plan est purement visuel
  *   (caché aux lecteurs d'écran) : la liste en tient lieu.
  */
@@ -197,7 +197,7 @@ export function miniCarte(carte, url, actions, ligne = []) {
 function ligneVoyage(l, surVoyager) {
     if (l.etat === 'ici') {
         return el('li', { class: 'wt-voyage__ligne wt-voyage__ligne--ici' },
-            el('span', { class: 'wt-voyage__signe wt-voyage__signe--ici', 'aria-hidden': 'true' }), `${l.nom} · vous êtes ici`);
+            el('span', { class: 'wt-voyage__signe wt-voyage__signe--ici', 'aria-hidden': 'true' }), `${l.nom} · tu es ici`);
     }
     if (voyageRapidePermis(l)) {
         return el('li', {}, el('button', { type: 'button', class: 'nv-bouton wt-voyage__ligne wt-voyage__bouton', onclick: () => surVoyager(l) },
@@ -317,7 +317,7 @@ export function ouvrirCarte(carte, url, {
             el('span', { class: 'wt-voyage__nom' }, `Aller près de ${m.nom}`,
                 m.raison ? el('span', { class: 'nv-petit wt-voyage__detail' }, m.raison) : null)))))) : null;
     const aide = el('p', { class: 'nv-petit nv-doux wt-carte__aide' },
-        tactile ? 'Glissez pour déplacer, pincez pour zoomer.' : 'Glissez pour déplacer, molette pour zoomer.');
+        tactile ? 'Glisse pour déplacer, pince pour zoomer.' : 'Glisse pour déplacer, molette pour zoomer.');
     const panneau = ouvrirPanneau({
         titre: `Carte · ${titre}`,
         classe: 'wt-panneau--carte',
@@ -328,7 +328,7 @@ export function ouvrirCarte(carte, url, {
                 el('section', { class: 'wt-carte__voyage', 'aria-label': 'Voyage rapide' },
                     rejoindre,
                     el('h3', { class: 'wt-panneau__sous-titre' }, 'Voyage rapide'),
-                    libres ? null : el('p', { class: 'nv-petit nv-doux' }, 'Découvrez des lieux à pied : vous pourrez y revenir d’ici.'),
+                    libres ? null : el('p', { class: 'nv-petit nv-doux' }, 'Découvre des lieux à pied : tu pourras y revenir d’ici.'),
                     liste)),
             el('div', { class: 'wt-panneau__actions' }, el('button', { type: 'button', class: 'nv-bouton', onclick: () => panneau.fermer() }, 'Fermer')),
         ],

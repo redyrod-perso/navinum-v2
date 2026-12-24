@@ -96,6 +96,6 @@ export function pagesNouvelles(apres, destination, nouveaux) {
  */
 export function texteMedaille(faites, total, medaille = '', titre = '') {
     const reste = total - faites;
-    if (reste <= 0) return `Tous les monuments ${titre ? `de « ${titre} » ` : ''}sont dans votre carnet.`;
+    if (reste <= 0) return `Tous les monuments ${titre ? `de « ${titre} » ` : ''}sont dans ton carnet.`;
     return `Encore ${reste} monument${reste > 1 ? 's' : ''} ${medaille ? `pour la médaille « ${medaille} »` : 'à découvrir'}.`;
 }

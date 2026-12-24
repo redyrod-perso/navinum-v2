@@ -68,7 +68,7 @@ export function lieuxDecouverts(lieux, position, deja = []) {
 /**
  * Lignes de la liste « Voyage rapide », depuis `position` : [{ id, nom, x, z, angle, distance, etat, mission }], où
  * `etat` vaut :
- * - 'ici' : le lieu le plus proche à moins de RAYON_ICI m (« vous êtes ici », pas de voyage) ;
+ * - 'ici' : le lieu le plus proche à moins de RAYON_ICI m (« tu es ici », pas de voyage) ;
  * - 'libre' : découvert, dans un quartier ouvert : on peut y aller ;
  * - 'a-decouvrir' : pas encore découvert (« À découvrir à pied d'abord ») ;
  * - 'ferme' : dans un quartier fermé, découvert ou non (jamais de voyage) ; `mission` = { id, titre } qui l'ouvre,

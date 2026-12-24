@@ -61,7 +61,7 @@ async function trouverTout(a, b, pendant = async () => {}) {
 async function finIdentique(a, b) {
     const lire = async (j) => {
         await expect(j.page.getByRole('button', { name: 'Rejouer' })).toBeVisible({ timeout: 30_000 });
-        return (await j.page.locator('.sd-classement tbody tr').allInnerTexts()).map((l) => l.replace(/\s*\((vous|toi)\)/i, '').replace(/\s+/g, ' ').trim());
+        return (await j.page.locator('.sd-classement tbody tr').allInnerTexts()).map((l) => l.replace(/\s*\((toi)\)/i, '').replace(/\s+/g, ' ').trim());
     };
     // Un téléphone lent reçoit le dernier état un peu après l'autre
     await expect(async () => {

@@ -223,7 +223,7 @@ try {
 } catch (error) {
     if (error instanceof NavinumAPI.NetworkError) {
         // Problème de connexion
-        alert('Vérifiez votre connexion');
+        alert('Vérifie ta connexion');
     } else if (error instanceof NavinumAPI.NotFoundError) {
         // Ressource inexistante
         console.log('Session non trouvée, création...');

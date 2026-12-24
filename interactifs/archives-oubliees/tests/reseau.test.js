@@ -216,7 +216,7 @@ test('équipe : ligne « Équipe » (moi, déconnecté, coéquipier dans une aut
         joueurs: [{ nom: 'Léa' }, { nom: 'Moi', moi: true }, { nom: 'Tom' }, { nom: 'Ali' }],
         presents: ['Léa', 'Moi', 'Ali'],
     };
-    assert.equal(texteEquipe(e), 'Équipe : Léa, Moi (vous), Tom (déconnecté), Ali');
+    assert.equal(texteEquipe(e), 'Équipe : Léa, Moi (toi), Tom (déconnecté), Ali');
     assert.equal(texteEquipe(e, (nom) => (nom === 'Ali' ? 'Observatoire' : null)),
-        'Équipe : Léa, Moi (vous), Tom (déconnecté), Ali (Observatoire)', 'la salle d’un absent n’est pas dite');
+        'Équipe : Léa, Moi (toi), Tom (déconnecté), Ali (Observatoire)', 'la salle d’un absent n’est pas dite');
 });

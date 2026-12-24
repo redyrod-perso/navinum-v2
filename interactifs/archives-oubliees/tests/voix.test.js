@@ -56,8 +56,8 @@ test('voix (#293) : dernier message d’un coéquipier, à signaler ; erreurs cl
     assert.equal(dureeLisible(4200), '4 s');
     assert.equal(dureeLisible(300), '1 s');
     assert.equal(dureeLisible(null), '');
-    assert.match(messageErreurVoix({ code: 'MICRO_INDISPONIBLE' }), /autorisez le micro.*continue sans/);
-    assert.match(messageErreurVoix({ code: 'TROP_DE_REQUETES' }), /attendez/);
+    assert.match(messageErreurVoix({ code: 'MICRO_INDISPONIBLE' }), /autorise le micro.*continue sans/);
+    assert.match(messageErreurVoix({ code: 'TROP_DE_REQUETES' }), /attends/);
     assert.match(messageErreurVoix({ code: 'PARTIE_TERMINEE' }), /terminée/);
     assert.equal(messageErreurVoix({ code: 'X', message: 'Oups.' }), 'Message vocal non envoyé : Oups.');
 });

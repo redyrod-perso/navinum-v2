@@ -34,7 +34,7 @@ const PLAN = {
     ],
 };
 
-test('monuments du plan relus : nom et texte requis, lieu existant, identifiant unique ; « Le saviez-vous ? » facultatif', () => {
+test('monuments du plan relus : nom et texte requis, lieu existant, identifiant unique ; « Le savais-tu ? » facultatif', () => {
     assert.deepEqual(lireMonuments(PLAN), [
         { id: 'fort', lieu: 'fort', nom: 'Le fort', texte: 'Un fort.', saviez: 'Très vieux.', x: 10, z: 0, lieuNom: 'Le fort' },
         { id: 'tour', lieu: 'tour', nom: 'La tour', texte: 'Une tour.', saviez: '', x: 5, z: 5, lieuNom: 'La tour' },
@@ -107,9 +107,9 @@ test('texte de la médaille : ce qui reste, au singulier et au pluriel, avec ou 
     assert.equal(texteMedaille(7, 8, 'Tour du port'), 'Encore 1 monument pour la médaille « Tour du port ».');
     assert.equal(texteMedaille(6, 8), 'Encore 2 monuments à découvrir.');
     // Complété par des pages d'un autre niveau, le carnet n'a pas forcément donné la médaille de celui-ci (#573)
-    assert.equal(texteMedaille(8, 8, 'Tour du port'), 'Tous les monuments sont dans votre carnet.');
+    assert.equal(texteMedaille(8, 8, 'Tour du port'), 'Tous les monuments sont dans ton carnet.');
     // Une ville finie sur deux : la phrase dit laquelle (#557)
-    assert.equal(texteMedaille(8, 8, 'Tour du port', 'Le port'), 'Tous les monuments de « Le port » sont dans votre carnet.');
+    assert.equal(texteMedaille(8, 8, 'Tour du port', 'Le port'), 'Tous les monuments de « Le port » sont dans ton carnet.');
 });
 
 test('nom de la médaille : celui du niveau joué, lu dans le plan, sur chaque page (#574)', () => {
@@ -135,7 +135,7 @@ test('Marseille : huit monuments, chacun sur son propre lieu nommé, textes prov
     for (const m of monuments) {
         assert.ok(lieux.includes(m.lieu), m.id);
         assert.ok(quartierDe(quartiers, m), `${m.id} : dans un quartier`);
-        assert.ok(m.saviez, `${m.id} : « Le saviez-vous ? »`);
+        assert.ok(m.saviez, `${m.id} : « Le savais-tu ? »`);
         for (const t of [m.nom, m.texte, m.saviez]) assert.doesNotMatch(t, /[<>]/, m.id);
         assert.ok(m.texte.length <= 320 && m.saviez.length <= 320, `${m.id} : texte court`);
     }
@@ -154,7 +154,7 @@ test('Bordeaux : neuf monuments, chacun sur son propre lieu ; en Découverte, le
     const monuments = lireMonuments(BORDEAUX);
     assert.equal(new Set(monuments.map((m) => m.lieu)).size, 9, 'un lieu par monument');
     for (const m of monuments) {
-        assert.ok(m.saviez, `${m.id} : « Le saviez-vous ? »`);
+        assert.ok(m.saviez, `${m.id} : « Le savais-tu ? »`);
         for (const t of [m.nom, m.texte, m.saviez]) assert.doesNotMatch(t, /[<>]/, m.id);
         assert.ok(m.texte.length <= 440 && m.saviez.length <= 320, `${m.id} : texte court`);
     }

@@ -439,7 +439,7 @@ export function texteEvenement({ type, nom }) {
 function ligneIndice(mission, moi, sansIndiceSignale) {
     const sansIndice = sansIndiceSignale || mission.plusDIndice === true;
     const dernier = mission.indicesPar?.at(-1);
-    const qui = dernier && (dernier.joueur === moi ? 'Votre indice' : dernier.joueur ? `Indice de ${dernier.joueur}` : 'Indice');
+    const qui = dernier && (dernier.joueur === moi ? 'Ton indice' : dernier.joueur ? `Indice de ${dernier.joueur}` : 'Indice');
     const texte = dernier ? `${qui} : ${dernier.texte}${sansIndice ? ' (plus d’autre indice)' : ''}`
         : sansIndice ? 'Pas d’indice pour cette étape.' : 'Besoin d’aide ? Un indice pour l’équipe\u00a0: −5 XP chacun.';
     return { texte, actions: sansIndice ? [] : ['indice'], aide: true };
@@ -482,7 +482,7 @@ export function consignesDeLEquipe({ commun, membres, mission, maintenant, titre
     const p = commun.proposition;
     const nomMission = p ? titre(p.mission) : null;
     if (p && nomMission && (!mission || mission.fini)) {
-        const qui = p.par === moi?.nom ? 'Vous proposez' : `${p.par} propose`;
+        const qui = p.par === moi?.nom ? 'Tu proposes' : `${p.par} propose`;
         lignes.push(moi?.leader
             ? { texte: `${qui} la mission « ${nomMission} ».`, actions: ['lancer', 'refuser'] }
             : { texte: `${qui} la mission « ${nomMission} » : ${leader ? `${leader.nom} va la lancer` : 'en attente du leader'}.`, actions: [] });
@@ -491,7 +491,7 @@ export function consignesDeLEquipe({ commun, membres, mission, maintenant, titre
     if (prets) {
         const attente = moi?.leader && !prets.forcer ? ` · départ forcé possible dans ${Math.ceil(prets.attente / 1000)} s` : '';
         lignes.push({
-            texte: `Destination suivante : ${texteDesPrets(prets)}${prets.moiPret ? '' : ' (pas vous)'}${attente}.`,
+            texte: `Destination suivante : ${texteDesPrets(prets)}${prets.moiPret ? '' : ' (pas toi)'}${attente}.`,
             actions: [...(prets.moiPret ? [] : ['pret']), ...(prets.forcer ? ['forcer'] : [])],
         });
     }

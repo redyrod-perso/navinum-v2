@@ -38,7 +38,7 @@ export function seulDans(etat) {
 }
 
 /**
- * Ligne « Équipe : … » de l'écran de jeu (#370) : moi « (vous) », un coéquipier absent « (déconnecté) », un présent
+ * Ligne « Équipe : … » de l'écran de jeu (#370) : moi « (toi) », un coéquipier absent « (déconnecté) », un présent
  * dans une autre salle suivi du titre de celle-ci (`ailleurs(nom)` : ce titre, ou null s'il est dans notre salle).
  */
 export function texteEquipe(etat, ailleurs = () => null) {
@@ -47,7 +47,7 @@ export function texteEquipe(etat, ailleurs = () => null) {
         const salle = ailleurs(j.nom);
         return salle === null ? '' : ` (${salle})`;
     };
-    return `Équipe : ${etat.joueurs.map((j) => (j.moi ? `${j.nom} (vous)` : `${j.nom}${presents.has(j.nom) ? ou(j) : ' (déconnecté)'}`)).join(', ')}`;
+    return `Équipe : ${etat.joueurs.map((j) => (j.moi ? `${j.nom} (toi)` : `${j.nom}${presents.has(j.nom) ? ou(j) : ' (déconnecté)'}`)).join(', ')}`;
 }
 
 /** Arrivées et départs entre deux listes de présents (sans soi-même). */

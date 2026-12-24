@@ -270,7 +270,7 @@ if (e.leader) {
     await partie.exclure('Tom');                           // Tom ne revient plus
     await partie.demarrer();
 }
-partie.onChange((etat) => { if (etat.exclu) afficherMessage('L’hôte vous a retiré du groupe.'); });
+partie.onChange((etat) => { if (etat.exclu) afficherMessage('L’hôte t’a retiré du groupe.'); });
 ```
 
 États nouveaux : `nomGroupe` (à afficher ; `groupe` reste l'identifiant à transmettre, `#<code>` pour un groupe
@@ -494,7 +494,7 @@ partie.onSignal(({ pilote, moi }) => { if (moi || pilote) return; /* … */ });
   tire lui-même le libellé et anime le bot (voir « Animer le bot » ci-dessous).
 - **Affichage** : le bot est dans `etat.joueurs`, après les joueurs (`bot: true`, `id`, `niveau`, `pilote`) ; montrez-le
   autrement qu'à sa couleur (forme ou marque « bot »). Les coins Navinum le font seuls dans leurs notifications :
-  « Pinceau (bot) joue avec vous » au départ, « Pinceau (bot) marque un point », « Pinceau (bot) gagne la partie ».
+  « Pinceau (bot) joue avec toi » au départ, « Pinceau (bot) marque un point », « Pinceau (bot) gagne la partie ».
 - **Couleurs des joueurs** : `--nv-joueur-1` à `--nv-joueur-6` du thème (`api.theme.variables()` : `joueur1` à
   `joueur6`), dans l'ordre des joueurs, bot compris ; distinctes entre elles et de la progression, de la récompense,
   de l'erreur, de l'accent et du texte, dans les variantes nuit et sable. Prévoyez une couleur de secours par joueur
@@ -949,7 +949,7 @@ partie.onAttente(({ index, joueur, prets, requis, expire, moi }) => {          /
   null : ne rien montrer du secret.
 - Un même joueur ne compte qu'une fois dans la fenêtre (`attente.compte === false`). Seul (mode entraînement) ou
   groupe trop petit (joueurs présents : un joueur parti qui peut revenir ne compte pas, #276) : le même joueur compte de nouveau après `delai` ms (défaut : la moitié de la fenêtre, 1 s au
-  plus) ; le dire au joueur (« actionnez le second levier »).
+  plus) ; le dire au joueur (« actionne le second levier »).
 - Afficher le temps restant avec `api.horloge.restant(expire)` (heure du serveur), jamais `Date.now()`.
 
 ### Informations réparties entre les joueurs (`partie.part`, `partager`, 0.43.0, #257)
@@ -1940,6 +1940,12 @@ import { creerCarte } from '@navinum/carte-moteur';   // dans le jeu, comme n'im
 
 ## Règles à respecter (vérifiées par la CI)
 
+- **On tutoie le joueur** (#610) : écrans, annonces aux lecteurs d'écran, erreurs, textes par défaut du manifeste, descriptions
+  des médailles et jeux de données (« Ton nom », « (toi) », « Le savais-tu ? »). Même à plusieurs, le jeu parle à celui qui tient
+  l'appareil : « Partage tes indices avec ton équipe ». Éviter les accords qui supposent un genre (« la manche s'arrête pour
+  toi » plutôt que « tu es éliminé »). Restent au vouvoiement : ce que l'organisateur lit dans l'admin (`title` et `description`
+  du schéma, éditeur, aperçu) et ce que le joueur dit à un personnage (`choix`). Vérifié par `tests/Unit/TutoiementTest.php`,
+  qui lit les sources de tous les jeux.
 - **Aucun accès direct** au réseau ni au stockage du navigateur : pas de `fetch` (ni `window.fetch`,
   `window['fetch']`), `XMLHttpRequest`, `EventSource`, `WebSocket`, `navigator.sendBeacon`,
   `localStorage`/`sessionStorage`, `indexedDB`, `document.cookie`, `importScripts`. `bin/check-interactifs.sh` les
@@ -2582,7 +2588,7 @@ hauteur manque le plus.
   `env(safe-area-inset-*)` des écrans à encoche. Un petit bouton qui doit le rester à l'écran (pastille d'une carte)
   agrandit sa zone de toucher par un pseudo-élément (`::after { content: ""; position: absolute; inset: -6px; }`).
 - **640 × 360, le plus petit paysage** (#455) : c'est là que tout se serre. Vérifier que le HUD finit avant les
-  boutons qui le suivent, qu'un nom n'est pas coupé (« (vous) », « bot » peuvent n'être lus que par un lecteur
+  boutons qui le suivent, qu'un nom n'est pas coupé (« (toi) », « bot » peuvent n'être lus que par un lecteur
   d'écran), qu'une liste en deux colonnes ne déborde pas (`repeat(2, minmax(0, 1fr))`, pas `1fr 1fr`) et qu'une
   ligne de boutons à côté du joystick passe sur deux lignes en portrait plutôt que de se chevaucher. L'écran commun
   « Jouer à plusieurs » (`nv-entree`) y retire le détail des trois choix pour qu'ils tiennent sans défiler.
@@ -2618,7 +2624,7 @@ hauteur manque le plus.
   - **Archives oubliées** (#321) : la salle et les actions d'équipe (indices, signaux, voix) sont deux zones d'une
     grille, jamais l'une par-dessus l'autre : colonne opaque à droite en paysage (sous l'avatar des coins Navinum),
     barre en bas en portrait, boutons de 56 px ; seuls le HUD (entre les coins, une ligne en paysage), le joystick
-    commun (en bas à droite de la salle) et « Examiner » (en bas à gauche au toucher) restent en surimpression. En portrait sur téléphone, un écran « Tournez votre téléphone » qu'on peut
+    commun (en bas à droite de la salle) et « Examiner » (en bas à gauche au toucher) restent en surimpression. En portrait sur téléphone, un écran « Tourne ton téléphone » qu'on peut
     ignorer (« Jouer quand même ») ; en plein écran, l'orientation est verrouillée en paysage par
     `api.pleinEcran.verrouillerOrientation('landscape')` là où l'appareil le permet (Android).
   - **La malle à ranger** (#346) : plateau en DOM (grille de cases, pions placés par variables CSS), qui tient dans

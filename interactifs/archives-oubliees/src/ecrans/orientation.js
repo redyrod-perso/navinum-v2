@@ -1,10 +1,10 @@
-/** Orientation (#321, #370) : « Tournez votre téléphone » en portrait sur un petit écran tactile. */
+/** Orientation (#321, #370) : « Tourne ton téléphone » en portrait sur un petit écran tactile. */
 import { api, etat } from '../etat.js';
 
 /** Téléphone tenu en portrait (écran tactile étroit) : c'est là qu'on propose de tourner l'appareil. */
 const portraitTelephone = window.matchMedia?.('(orientation: portrait) and (pointer: coarse) and (max-width: 700px)') ?? null;
 
-/** Montre « Tournez votre téléphone » en portrait sur téléphone, tant que le joueur n'a pas choisi de jouer quand même. */
+/** Montre « Tourne ton téléphone » en portrait sur téléphone, tant que le joueur n'a pas choisi de jouer quand même. */
 export function majTourner() {
     const tourner = etat.vues?.tourner;
     if (!tourner?.isConnected) return;
@@ -18,7 +18,7 @@ export function majTourner() {
 }
 
 /**
- * Pendant la partie : suit l'orientation (écran « Tournez votre téléphone ») et, en plein écran, verrouille le paysage
+ * Pendant la partie : suit l'orientation (écran « Tourne ton téléphone ») et, en plein écran, verrouille le paysage
  * si l'appareil le permet (Android ; rien sur iPhone ni sur ordinateur, sans erreur), par la librairie.
  */
 export function suivreOrientation() {

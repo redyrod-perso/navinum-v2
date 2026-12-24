@@ -9,7 +9,7 @@ const ETAPE = 'Les Archives oubliées';
 const ETAPE_COURTE = 'Archives (parties de test)';
 /** Signal de position des archivistes. */
 const POSITION = 'position';
-/** Le jeu se joue en paysage (sinon, écran « Tournez votre téléphone »). */
+/** Le jeu se joue en paysage (sinon, écran « Tourne ton téléphone »). */
 const PAYSAGE = { largeur: 844, hauteur: 390 };
 
 const SEUILS = { chargement: 3_000, chargementLent: 8_000, entree: 1_500, depart: 1_000, propagation: 1_000 };

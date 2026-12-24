@@ -92,10 +92,10 @@ function afficherInventaire(noms) {
     const deCetteListe = etat.objets.map(o => o.nom).filter(n => noms.includes(n));
     const total = etat.objets.length;
     remplacer(zone,
-        el('h3', {}, 'Votre inventaire'),
+        el('h3', {}, 'Ton inventaire'),
         el('p', {}, deCetteListe.length >= total
             ? `Inventaire complet : les ${total} marchandises rangées au moins une fois !`
             : `${deCetteListe.length} marchandise${deCetteListe.length > 1 ? 's' : ''} sur ${total} rangée${deCetteListe.length > 1 ? 's' : ''} au moins une fois, toutes parties confondues.`),
         deCetteListe.length ? el('p', { class: 'nv-doux' }, deCetteListe.join(' · ')) : null,
-        deCetteListe.length < total ? el('p', { class: 'nv-doux' }, 'Rejouez pour découvrir les autres marchandises.') : null);
+        deCetteListe.length < total ? el('p', { class: 'nv-doux' }, 'Rejoue pour découvrir les autres marchandises.') : null);
 }

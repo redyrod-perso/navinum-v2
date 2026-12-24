@@ -84,7 +84,7 @@ test('verdict : bonne réponse révélée, état des boutons, suite, annonces', 
     assert.equal(annonceVerdict({ choisie: 0, juste: true, bonne: 0, reponses }), 'Bonne réponse !');
     assert.equal(annonceVerdict({ choisie: 1, juste: false, bonne: 0, reponses }), 'Mauvaise réponse. La bonne réponse était : Paris.');
     assert.equal(annonceVerdict({ choisie: null, juste: false, bonne: null, reponses }), 'Temps écoulé.');
-    assert.equal(annonceQuestion({ index: 1, total: 10, question: 'Capitale ?', tempsParQuestion: 20 }), 'Question 2 sur 10 : Capitale ? Vous avez 20 secondes.');
+    assert.equal(annonceQuestion({ index: 1, total: 10, question: 'Capitale ?', tempsParQuestion: 20 }), 'Question 2 sur 10 : Capitale ? Tu as 20 secondes.');
     assert.equal(annonceQuestion({ index: 0, total: 1, question: 'Q', tempsParQuestion: 0 }), 'Question 1 sur 1 : Q');
 });
 
@@ -129,8 +129,8 @@ test('anecdote révélée avec le verdict, délai de lecture, minuteur circulair
     assert.equal(anecdoteRevelee({ juste: false, revele: { anecdote: '   ' } }), null);
     assert.equal(anecdoteRevelee({ juste: true, revele: null }), null);
     assert.equal(anecdoteRevelee(undefined), null);
-    assert.equal(annonceVerdict({ choisie: 0, juste: true, bonne: 0, reponses: ['a'], anecdote: 'Le mot est resté.' }), 'Bonne réponse ! Le saviez-vous ? Le mot est resté.');
-    assert.equal(annonceVerdict({ choisie: null, juste: false, bonne: 1, reponses: ['a', 'b'], anecdote: 'X.' }), 'Temps écoulé. La bonne réponse était : b. Le saviez-vous ? X.');
+    assert.equal(annonceVerdict({ choisie: 0, juste: true, bonne: 0, reponses: ['a'], anecdote: 'Le mot est resté.' }), 'Bonne réponse ! Le savais-tu ? Le mot est resté.');
+    assert.equal(annonceVerdict({ choisie: null, juste: false, bonne: 1, reponses: ['a', 'b'], anecdote: 'X.' }), 'Temps écoulé. La bonne réponse était : b. Le savais-tu ? X.');
     assert.equal(delaiSuivante(null), DELAI_SUIVANTE);
     assert.equal(delaiSuivante('Le mot est resté.'), DELAI_ANECDOTE);
     assert.ok(DELAI_ANECDOTE > DELAI_SUIVANTE);
@@ -141,9 +141,9 @@ test('anecdote révélée avec le verdict, délai de lecture, minuteur circulair
 });
 
 test('classement de fin : score décroissant, égalités au même rang, rang du joueur', () => {
-    const joueurs = [{ name: 'Sam', score: 3 }, { name: 'Vous', score: 8 }, { name: 'Léa', score: 6 }, { name: 'Ana', score: 3 }];
+    const joueurs = [{ name: 'Sam', score: 3 }, { name: 'Toi', score: 8 }, { name: 'Léa', score: 6 }, { name: 'Ana', score: 3 }];
     const liste = classement(joueurs);
-    assert.deepEqual(liste.map((j) => `${j.rang}:${j.name}`), ['1:Vous', '2:Léa', '3:Ana', '3:Sam']);
+    assert.deepEqual(liste.map((j) => `${j.rang}:${j.name}`), ['1:Toi', '2:Léa', '3:Ana', '3:Sam']);
     assert.equal(joueurs[0].name, 'Sam', 'la liste reçue n’est pas modifiée');
     assert.deepEqual(classement([{ name: 'A', score: 2 }, { name: 'B', score: 2 }]).map((j) => j.rang), [1, 1]);
     assert.deepEqual(classement(undefined), []);

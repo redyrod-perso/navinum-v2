@@ -67,7 +67,7 @@ export function ecranChargement(destination, actions) {
     const annoncerPret = () => {
         // Un joueur qui parcourt les cartes au clavier garde sa place
         if (!niveaux.racine.contains(document.activeElement)) entrer.focus({ preventScroll: true });
-        annoncer(`La destination est prête. ${etat.mode === 'choix' ? 'Choisissez votre niveau, puis bouton Entrer.' : 'Bouton Entrer.'}`);
+        annoncer(`La destination est prête. ${etat.mode === 'choix' ? 'Choisis ton niveau, puis bouton Entrer.' : 'Bouton Entrer.'}`);
     };
     const maj = () => {
         if (etat.erreur) return;

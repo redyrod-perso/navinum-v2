@@ -66,7 +66,7 @@ export function bilanFin({ joueurs = [], epreuve = {}, debut = null, gagnant = n
     const titre = cooperatif
         ? (epreuve.resultat === 'gagne' ? (plusieurs ? 'Toutes les différences trouvées ensemble !' : 'Toutes les différences trouvées !') : 'Temps écoulé : il en restait à trouver…')
         : (!plusieurs ? (moi.score >= total ? 'Toutes les différences trouvées !' : 'Temps écoulé : il en restait à trouver…')
-            : gagnant ? (victoire ? 'Vous avez gagné la course !' : `${gagnant} gagne la course`) : 'Égalité !');
+            : gagnant ? (victoire ? 'Tu as gagné la course !' : `${gagnant} gagne la course`) : 'Égalité !');
     const duree = Number.isFinite(debut) && Number.isFinite(epreuve.fin) && epreuve.fin >= debut ? formatDuree(epreuve.fin - debut) : null;
     const points = pointsJoueur(moi);
     const classes = classement(joueurs).map((j) => ({ ...j, points: pointsJoueur(j) }));

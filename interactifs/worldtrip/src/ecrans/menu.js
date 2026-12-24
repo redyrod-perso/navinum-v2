@@ -19,7 +19,7 @@ export const AIDE_CLAVIER = [
     ['E ou Entrée', 'parler, examiner'],
     ['J', 'carnet de voyage'],
     ['Tab', 'autour de moi'],
-    ['C', 'demander à votre compagnon (voyage seul)'],
+    ['C', 'demander à ton compagnon (voyage seul)'],
     ['Échap', 'menu'],
 ];
 export const AIDE_TACTILE = [
@@ -62,7 +62,7 @@ export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true
         titre: 'Menu',
         classe: 'wt-panneau--menu',
         contenu: [
-            titre ? el('p', { class: 'wt-menu__voyage' }, el('span', { class: 'nv-doux' }, 'Vous êtes à : '), el('strong', {}, titre)) : null,
+            titre ? el('p', { class: 'wt-menu__voyage' }, el('span', { class: 'nv-doux' }, 'Tu es à : '), el('strong', {}, titre)) : null,
             niveau ? el('p', { class: 'wt-menu__voyage' }, el('span', { class: 'nv-doux' }, 'Niveau : '), el('strong', {}, niveau)) : null,
             radios('qualite', 'Qualité de l’image', QUALITES, options.qualite, 'qualite'),
             el('label', { class: 'nv-champ wt-menu__groupe' },
@@ -89,7 +89,7 @@ export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true
                 el('input', { type: 'checkbox', checked: options.parleSeul !== false, onchange: (e) => changer('parleSeul', e.target.checked) }),
                 el('span', {}, 'Le compagnon parle de lui-même')) : null,
             // À plusieurs (#406), chaque joueur a la couleur de son rang dans la partie : pas de choix
-            couleurLibre ? radios('couleur', 'Couleur de votre personnage',
+            couleurLibre ? radios('couleur', 'Couleur de ton personnage',
                 [1, 2, 3, 4, 5, 6].map((n) => [n, `Couleur ${n}`, `--wt-pastille: var(--nv-joueur-${n})`]),
                 options.couleur, 'couleur', Number) : null,
             el('h3', { class: 'wt-panneau__sous-titre' }, 'Aide'),
@@ -103,7 +103,7 @@ export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true
                 listeAide(AIDE_CLAVIER),
                 el('h4', { class: 'wt-panneau__sous-titre' }, 'Au doigt'),
                 listeAide(AIDE_TACTILE),
-                el('p', { class: 'nv-petit' }, 'Autour de moi : la liste des lieux proches ; en choisir un y fait marcher votre personnage.')),
+                el('p', { class: 'nv-petit' }, 'Autour de moi : la liste des lieux proches ; en choisir un y fait marcher ton personnage.')),
             el('div', { class: 'wt-panneau__actions' },
                 el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => panneau.fermer() }, 'Reprendre'),
                 surRejouer ? el('button', {

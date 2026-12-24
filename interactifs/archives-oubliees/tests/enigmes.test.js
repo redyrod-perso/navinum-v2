@@ -13,11 +13,11 @@ import { enigmeDuPointeur, indicesEquipe, indicesPour, mesIndices } from '../src
 const CONFIG = {
     enigmes: [
         { id: 'registre', objet: 'pupitre', type: 'code', titre: 'Le registre', enonce: 'Quelle année ?' },
-        { id: 'supports', objet: 'pupitre', type: 'ordre', titre: 'Les supports', enonce: 'Classez.', choix: ['Papier', 'Argile', 'Parchemin', 'Papyrus'], requiert: ['registre'] },
+        { id: 'supports', objet: 'pupitre', type: 'ordre', titre: 'Les supports', enonce: 'Classe.', choix: ['Papier', 'Argile', 'Parchemin', 'Papyrus'], requiert: ['registre'] },
         { id: 'urss', objet: 'globe', type: 'choix', titre: 'Le globe', enonce: 'Quand ?', choix: ['1989', '1991'] },
         { objet: 'globe', type: 'zone', titre: 'Sans image' },                                   // écartée : rien à toucher
-        { id: 'ciel', objet: 'globe', type: 'zone', titre: 'La Polaire', enonce: 'Touchez.', image: 'graphismes/enigme-ciel.png', colonnes: 99 },
-        { id: 'sceaux', objet: 'vitrine', type: 'association', titre: 'Les marques', enonce: 'Reliez.', choix: ['Sceau', 'Filigrane'], associes: ['Image', 'Cire'], ensemble: true, requiert: ['registre', 'urss', 'inconnue'] },
+        { id: 'ciel', objet: 'globe', type: 'zone', titre: 'La Polaire', enonce: 'Touche.', image: 'graphismes/enigme-ciel.png', colonnes: 99 },
+        { id: 'sceaux', objet: 'vitrine', type: 'association', titre: 'Les marques', enonce: 'Relie.', choix: ['Sceau', 'Filigrane'], associes: ['Image', 'Cire'], ensemble: true, requiert: ['registre', 'urss', 'inconnue'] },
         { id: 'x', objet: 'vitrine', type: 'devinette', titre: 'Type inconnu' },               // écartée
         null,
     ],
@@ -105,7 +105,7 @@ test('indices : ma part rattachée à son énigme, déjà partagée ou non ; ind
     assert.deepEqual(mesIndices(part, ENIGMES, partages).map((i) => [i.enigme.id, i.texte, i.partage]), [
         ['registre', 'Le XVe siècle.', true], ['sceaux', 'La cire est rouge.', false],
     ]);
-    const etat = { partages, epreuve: { indices: { 0: [{ texte: 'Cherchez l’imprimerie.', joueur: 'Bob', a: 10 }] } } };
+    const etat = { partages, epreuve: { indices: { 0: [{ texte: 'Cherche l’imprimerie.', joueur: 'Bob', a: 10 }] } } };
     assert.deepEqual(indicesEquipe(etat, ENIGMES).map((i) => [i.source, i.joueur, i.enigme.id]), [['indice', 'Bob', 'registre'], ['partage', 'Moi', 'registre']]);
     const pour = indicesPour(parId('registre'), part, etat, ENIGMES);
     assert.equal(pour.miens.length, 1);
@@ -117,11 +117,11 @@ test('indices : ma part rattachée à son énigme, déjà partagée ou non ; ind
 import { MISSION_DEFAUT, alerteEntre, bilan, formaterDuree, issueMission, lireMission } from '../src/enigmes/mission.js';
 
 test('mission : titre, briefing et alertes (triées, invalides écartées), valeurs par défaut', () => {
-    const m = lireMission({ mission: { titre: ' Mission X ', briefing: 'Entrez.', alertes: [
+    const m = lireMission({ mission: { titre: ' Mission X ', briefing: 'Entre.', alertes: [
         { restant: 60, texte: 'Une minute !' }, { restant: 600, texte: 'Dix minutes.' }, { restant: 0, texte: 'non' }, { restant: 120 }, { restant: 1.5, texte: 'non' },
     ] } });
     assert.equal(m.titre, 'Mission X');
-    assert.equal(m.briefing, 'Entrez.');
+    assert.equal(m.briefing, 'Entre.');
     assert.deepEqual(m.alertes.map((a) => a.restant), [600, 60]);
     const defaut = lireMission({});
     assert.equal(defaut.titre, 'La bibliothèque interdite');
@@ -160,7 +160,7 @@ test('issue de la mission (#370) : coopératif selon le serveur, sinon tout rés
     const tout = { resolus: ENIGMES.map((e) => ({ index: e.rang, joueur: 'Bob', a: 1 })), verrouilles: [] };
     assert.equal(issueMission({ epreuve: tout }, ENIGMES, { seul: true }).gagne, true, 'hors coopératif : tout résolu');
     const course = { ...un, mode: 'course' };
-    assert.equal(issueMission({ epreuve: course, gagnant: 'Moi', moi: 'Moi' }, ENIGMES, { seul: false }).resume, 'Vous gagnez la course aux énigmes.');
+    assert.equal(issueMission({ epreuve: course, gagnant: 'Moi', moi: 'Moi' }, ENIGMES, { seul: false }).resume, 'Tu gagnes la course aux énigmes.');
     assert.equal(issueMission({ epreuve: course, gagnant: 'Bob', moi: 'Moi' }, ENIGMES, { seul: false }).resume, 'Bob gagne la course aux énigmes.');
     assert.equal(issueMission({ epreuve: course, gagnant: null, moi: 'Moi' }, ENIGMES, { seul: false }).resume, 'Égalité : pas de gagnant.');
     assert.equal(issueMission({ epreuve: course }, ENIGMES, { seul: true }).resume, 'Entraînement : 1 énigme résolue sur 5.', 'course seul : entraînement');

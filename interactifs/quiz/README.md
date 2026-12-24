@@ -11,7 +11,7 @@ Application de quiz en temps réel permettant à plusieurs joueurs de s'affronte
   Places : `x-navinum.joueurs` `{ min: 1, max: 50, seul: true }`, réduites par `joueursMax`. Borne : nom demandé avant.
 - **Thèmes variés** : Histoire, Sciences, Géographie (exemples, à remplacer par vos questions)
 - **Design « Cartel de musée » (#234)** : la question est le cartel d'une œuvre (image, salle, titre, légende), les
-  réponses de grandes étiquettes, une barre de temps, une anecdote « Le saviez-vous ? » après la réponse et un
+  réponses de grandes étiquettes, une barre de temps, une anecdote « Le savais-tu ? » après la réponse et un
   podium en fin de partie
 - **Scores en direct** : Suivi des scores de tous les joueurs en temps réel
 - **Déconnexion propre** : Possibilité de quitter la session à tout moment
@@ -42,19 +42,19 @@ décide de la fin et du gagnant. Contrôleur : `src/Controller/SessionController
   sans `prefers-reduced-motion`.
 - **Accessibilité (#234)** : focus sur le titre de chaque écran et sur l'énoncé de chaque question ; annonces
   (`#annonce`, `aria-live`) de la question, du verdict (avec la bonne réponse) et des 5 dernières secondes ; réponses au
-  clavier (1 à 4 ou A à D) ; verdict écrit (« ✓ Bonne réponse », « ✗ Votre réponse »), pas seulement en couleur ;
+  clavier (1 à 4 ou A à D) ; verdict écrit (« ✓ Bonne réponse », « ✗ Ta réponse »), pas seulement en couleur ;
   boutons à bascule `aria-pressed` (groupe, thème), champs étiquetés.
 - **Design « Cartel de musée » (#234, partie 2, manifeste 1.4.0)** :
   - **question** : barre (numéro, minuteur circulaire `role="timer"`, « Quitter »), cartel papier (image, surtitre
     « lieu · thème », œuvre en italique, légende, énoncé à empattements, qui est le titre de l'écran), quatre étiquettes
     de réponse (64 px, lettre A à D), pied (points et rang « 1er sur 3 ») ;
   - **réponse** : pastille du verdict (« + 1 pt », « Raté », « Temps écoulé ») à la place du minuteur, la bonne réponse
-    et la nôtre écrites (« Bonne réponse », « Votre réponse »), les autres effacées, anecdote « Le saviez-vous ? » sur un
+    et la nôtre écrites (« Bonne réponse », « Ta réponse »), les autres effacées, anecdote « Le savais-tu ? » sur un
     cartel si le serveur en révèle une, barre « Question suivante dans N s » ; avec une anecdote, la question suivante
     vient après 7 s au lieu de 2 s (le temps de la lire) ;
   - **fin** : podium des trois premiers (le premier au centre, avec la couronne ; égalités au même rang), suite du
     classement, cartel des gains (médailles, XP), « Rejouer » et « Retour au parcours » (`api.bandeau.urlPortail()`) ;
-    seul, « Votre score », puis le panneau « Rejouer avec d'autres » de la librairie à la place des boutons (1.8.0, #503 ;
+    seul, « Ton score », puis le panneau « Rejouer avec d'autres » de la librairie à la place des boutons (1.8.0, #503 ;
     pas en borne, où le joueur est déjà déconnecté) ;
   - **paysage** (téléphone) : cartel à gauche, réponses en 2 × 2 à droite (l'une sous l'autre sous 700 px de large) ;
   - couleurs : variables `--nv-*` uniquement (papier du cartel : `--nv-sable-50`, encre `--nv-nuit-800`) ; polices
@@ -67,9 +67,9 @@ décide de la fin et du gagnant. Contrôleur : `src/Controller/SessionController
     d'écran) ; **temps** en barre fine dessous (`role="timer"`), rouge dans les 5 dernières secondes ;
   - **places réservées** : le cartel prend la place restante (image étirée ou réduite, une ligne pour le surtitre,
     l'œuvre et la légende, énoncé coupé à 3 lignes), quatre réponses de hauteur fixe (texte sur 2 lignes au plus), puis
-    une **zone de retour** toujours là : « Touchez une réponse » et « Quitter », puis le verdict (`verdictAffiche` :
+    une **zone de retour** toujours là : « Touche une réponse » et « Quitter », puis le verdict (`verdictAffiche` :
     « Bonne réponse ! + 1 pt », « Raté », « Temps écoulé ») et « Question suivante dans N s » ;
-  - **anecdote** « Le saviez-vous ? » dans le cartel : dans la case de l'image (mêmes dimensions), sinon sous l'énoncé ;
+  - **anecdote** « Le savais-tu ? » dans le cartel : dans la case de l'image (mêmes dimensions), sinon sous l'énoncé ;
     elle défile si elle est longue. Après la réponse, seules les couleurs changent (l'énoncé ne bouge pas) ;
   - **paysage** : bande des coins à gauche, cartel à gauche, réponses en 2 × 2 à droite (3 lignes) puis la zone de
     retour ; sous 700 px de large, les réponses l'une sous l'autre ;

@@ -152,7 +152,7 @@ test('caisse sur une caisse poussée : elle tombe (une seule caisse poussée à 
 test('caisse lourde : deux dockers différents, même sens, à moins d\'une seconde', () => {
     const m = monde(['..=d....', 'XXXXXXXX'], 2);
     const seul = agir(m, 0, 'gauche', { maintenant: 1000 });
-    assert.equal(seul.evenement, 'tentative', '« Il faut quelqu\'un pour pousser avec vous »');
+    assert.equal(seul.evenement, 'tentative', '« Il faut quelqu\'un pour pousser avec toi »');
     assert.deepEqual(caisse(seul.monde), [2, 9]);
     assert.deepEqual(seul.lourdes, [{ caisse: 0, sens: 'gauche', docker: 0, a: 1000 }]);
 

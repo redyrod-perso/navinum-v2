@@ -126,7 +126,7 @@ export default class extends Controller {
             this.moiEtatTarget.textContent = profil?.montrerAuxAutres ? 'Visible des autres visiteurs' : 'Les autres ne te voient pas';
             this.moiTarget.hidden = false;
         } catch (e) {
-            // Sans profil, pas de ligne « Vous »
+            // Sans profil, pas de ligne « Toi »
         }
     }
 }
