@@ -522,6 +522,7 @@ button.portail-scene-lien:focus-visible { outline: none; border-radius: var(--nv
 .portail-rubrique + .portail-rubrique { margin-top: calc(-1 * var(--nv-esp-3)); }
 .portail-rubrique[hidden] { display: none; }
 .portail-connexion-page .portail-rubrique { scroll-margin-top: 48px; } /* sous le bouton Fermer */
+.portail-feuille .portail-rubrique { scroll-margin-top: 5rem; } /* page entière : sous l'en-tête du portail */
 .portail-rubrique > summary {
     display: flex; align-items: center; justify-content: space-between; gap: var(--nv-esp-3); min-height: 48px;
     font-weight: var(--nv-graisse-forte); list-style: none; cursor: pointer;
