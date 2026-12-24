@@ -6,6 +6,7 @@
  * une autre disposition n'a qu'à rendre un plan de la même forme.
  */
 import { SINUS } from './camera.js';
+import { RAYON_HALTE, porteesDesHaltes } from './halte.js';
 import { borner, melanger } from './outils.js';
 
 /** Rayon des scènes, en unités du sol. Diamètres validés (#596) : exposition 206 px à 390 de large, 381 à 1440 × 900 ; jeu 133 et 239. */
@@ -85,12 +86,13 @@ export function pointiller(noeuds, ecart, scenes = []) {
  * @param {Object} [options]
  * @param {string} [options.genre='exposition'] - clé de `RAYONS`
  * @param {number} [options.suite=0.12] - avancée possible après la dernière scène (place d'un pied de page)
- * @returns {{scenes: Array, lignes: Array, ecart: number, fin: number, pas: number, hauteurPage: number}}
+ * @param {number[]} [options.haltes] - avancée de chaque halte posée sur le chemin (`avanceesDesHaltes`)
+ * @returns {{scenes: Array, haltes: Array, lignes: Array, ecart: number, fin: number, pas: number, hauteurPage: number}}
  *   `scenes` : `{ rang, v, x, z, rayon, cote }`, `cote` = côté libre pour le texte (-1 gauche, 1 droite) ;
- *   `lignes` : `{ noeuds, points, debut, fin }` ; `fin` : avancée la plus grande ; `pas` : px de défilement pour une
+ *   `haltes` : `{ rang, v, x, z, rayon, portee }`, voir halte.js ; `lignes` : `{ noeuds, points, debut, fin }` ; `fin` : avancée la plus grande ; `pas` : px de défilement pour une
  *   unité de `v` ; `hauteurPage` : hauteur de la page qui permet d'aller jusqu'à `fin`
  */
-export function tracerChemin(nombre, cadre, { genre = 'exposition', suite = 0.12 } = {}) {
+export function tracerChemin(nombre, cadre, { genre = 'exposition', suite = 0.12, haltes: avancees = [] } = {}) {
     const { large, demi, echelle, hauteur } = cadre;
     const rayon = RAYONS[genre][large ? 'large' : 'debout'];
     const ecart = ((large ? 3.1 : 4.05) * rayon) / 1.27 + (large ? 1.5 : 2.1);
@@ -105,12 +107,15 @@ export function tracerChemin(nombre, cadre, { genre = 'exposition', suite = 0.12
         const suivante = scenes[rang + 1];
         return suivante ? [noeud, ...detours(noeud, [suivante.v, suivante.x], rang, demi - 0.35)] : [noeud];
     });
+    const portees = porteesDesHaltes(avancees);
+    const haltes = avancees.map((v, rang) => ({ rang, v, x: placeSurLigne(noeuds, v), z: -ecart * v, rayon: RAYON_HALTE, portee: portees[rang] }));
     const derniere = Math.max(0, nombre - 1);
     const fin = nombre ? derniere + suite : 0;
     const pas = Math.max(PAS_MIN, ecart * SINUS * echelle * 1.2);
     return {
         scenes,
-        lignes: nombre > 1 ? [{ noeuds, points: pointiller(noeuds, ecart, scenes), debut: 0, fin: derniere }] : [],
+        haltes,
+        lignes: nombre > 1 ? [{ noeuds, points: pointiller(noeuds, ecart, [...scenes, ...haltes]), debut: 0, fin: derniere }] : [],
         ecart,
         fin,
         pas,

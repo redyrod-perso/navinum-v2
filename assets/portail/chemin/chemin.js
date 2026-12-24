@@ -10,12 +10,13 @@
 import { cadrer, densite, placerCamera } from './camera.js';
 import { lireCouleurs, melangerCouleurs, teinte, versRvb } from './couleurs.js';
 import { dessinerScene, imagesDe, preparerScene } from './dessin-scene.js';
+import { dessinerHalte, dessinerJoueur, dessinerPresents } from './dessin-visiteurs.js';
 import { DUREE_ONDE, dessinerLigne, dessinerRepere, dessinerSol } from './dessin.js';
 import { Finesse } from './finesse.js';
 import { Images } from './images.js';
 import { dureeImage, suivre } from './mouvement.js';
 import { borner } from './outils.js';
-import { avancerScene, etatFerme, sceneTouchee, segments } from './scene.js';
+import { avancerHalte, avancerScene, etatFerme, halteFermee, sceneTouchee, segments, toucheScene } from './scene.js';
 import { tracerChemin } from './trace.js';
 
 /** Part de la couleur de la scène proche dans le fond. */
@@ -25,6 +26,8 @@ const APPROCHE = { debout: 0.95, large: 0.75 };
 /** Avancée où ses images sont demandées, et où son dessin préparé est libéré. */
 const AVANCE_IMAGES = 2.2;
 const OUBLI = 4;
+/** Avancée qui sépare le visiteur d'une halte quand elle apparaît. */
+const APPROCHE_HALTE = 0.8;
 
 export class Chemin {
     /**
@@ -32,7 +35,10 @@ export class Chemin {
      * @param {Object} options
      * @param {Array<Object>} options.scenes - dans l'ordre, au format du catalogue (`sol`, `forme`, `couleur`, `objets`,
      *   tous facultatifs), avec en plus `progression` : l'état de chaque jeu, voir `segments`. Relues à chaque image :
-     *   changer une progression, puis appeler `demander()`
+     *   changer une progression, puis appeler `demander()`. Et `presents` : visiteurs autour d'elle, voir `repartirPresents`
+     * @param {Array<{v: number, ouverte: boolean}>} [options.haltes] - haltes du chemin, voir halte.js ; `ouverte` relue à
+     *   chaque image
+     * @param {number} [options.depart] - avancée où commencer (retour sur la page) ; sinon, là où la page est défilée
      * @param {string} [options.genre] - taille des scènes, clé de `RAYONS`
      * @param {number} [options.suite] - avancée possible après la dernière scène
      * @param {Window|Element} [options.defileur=window] - ce que le visiteur fait défiler
@@ -42,12 +48,17 @@ export class Chemin {
      *   image, pour placer les textes de la page ; `etats` : `{ ouverture, trace, … }` de chaque scène, voir `etatFerme`
      * @param {(rang: number) => void} [options.auToucher] - scène touchée ou cliquée sur la toile. Un lien de la page doit
      *   permettre la même chose au clavier
+     * @param {(rang: number) => void} [options.auToucherHalte] - de même pour une halte
      */
-    constructor(toile, { scenes, genre, suite, defileur = window, espace = null, tracer = tracerChemin, auDessin = null, auToucher = null }) {
-        Object.assign(this, { toile, scenes, genre, suite, defileur, espace, tracer, auDessin, auToucher });
+    constructor(toile, { scenes, genre, suite, defileur = window, espace = null, tracer = tracerChemin, auDessin = null, auToucher = null, haltes = [], auToucherHalte = null, depart = null }) {
+        Object.assign(this, { toile, scenes, genre, suite, defileur, espace, tracer, auDessin, auToucher, haltes, auToucherHalte, depart });
+        /** Jeton du joueur connecté (toile carrée), qui avance sur le chemin ; null : l'anneau de lumière seul. */
+        this.joueur = null;
         this.ctx = toile.getContext('2d');
         this.plan = null;
         this.avancee = 0;
+        /** Avancée voulue à la dernière image : un téléphone tourné déplace le défilement avant de prévenir la page. */
+        this.place = null;
         this.temps = 0;
         this.avant = null;
         this.attente = null;
@@ -55,6 +66,7 @@ export class Chemin {
         this.designee = -1;
         this.ondes = [];
         this.etats = scenes.map(etatFerme);
+        this.etatsHaltes = haltes.map(halteFermee);
         this.contenus = [];
         this.finesse = new Finesse();
         if (!this.ctx) return; // sans canvas, la page garde ses liens
@@ -64,13 +76,17 @@ export class Chemin {
         this.ecoutes = new AbortController();
         const ecouter = (cible, type, action) => cible.addEventListener(type, action, { passive: true, signal: this.ecoutes.signal });
         ecouter(defileur, 'scroll', () => this.demander());
+        ecouter(window, 'resize', () => this.mesurer()); // avant l'image suivante : voir `place`
         ecouter(this.preference, 'change', () => this.demander());
         ecouter(document, 'visibilitychange', () => (document.hidden ? this.suspendre() : this.demander()));
         ecouter(window, 'pointermove', (e) => this.viser(e));
         ecouter(document.documentElement, 'pointerleave', () => this.viser(null));
         ecouter(toile, 'click', (e) => {
-            const rang = this.sceneSous(this.surLaToile(e));
-            if (rang >= 0) this.auToucher?.(rang);
+            const point = this.surLaToile(e);
+            const halte = this.halteSous(point);
+            const rang = this.sceneSous(point);
+            if (halte >= 0) this.auToucherHalte?.(halte);
+            else if (rang >= 0) this.auToucher?.(rang);
         });
         this.observateur = new ResizeObserver(() => this.mesurer());
         this.observateur.observe(toile);
@@ -98,7 +114,7 @@ export class Chemin {
         if (!this.ctx) return;
         const { clientWidth: largeur, clientHeight: hauteur } = this.toile;
         if (!largeur || !hauteur) return; // toile cachée (onglet fermé) : remesurée quand elle s'affiche
-        const place = this.plan ? this.cible : null;
+        const { place } = this;
         const points = densite(largeur, hauteur, window.devicePixelRatio) * this.finesse.valeur;
         this.toile.width = Math.round(largeur * points);
         this.toile.height = Math.round(hauteur * points);
@@ -106,14 +122,19 @@ export class Chemin {
         this.points = points;
         this.cadre = cadrer(largeur, hauteur);
         this.couleurs = lireCouleurs(this.toile, this.ctx);
+        this.police = getComputedStyle(this.toile).fontFamily || 'sans-serif';
         this.teintes = this.scenes.map((scene) => versRvb(scene.couleur) ?? this.couleurs.progression);
         const pas = this.plan?.pas;
-        this.plan = this.tracer(this.scenes.length, this.cadre, { genre: this.genre, suite: this.suite });
+        this.plan = this.tracer(this.scenes.length, this.cadre, { genre: this.genre, suite: this.suite, haltes: this.haltes.map((halte) => halte.v) });
         this.contenus = [];
         this.duFondVersLAvant = this.plan.scenes.map((_, i) => i).sort((a, b) => this.plan.scenes[b].z - this.plan.scenes[a].z);
         if (this.espace) this.espace.style.height = `${this.plan.hauteurPage}px`;
-        if (place === null) this.avancee = this.cible;
+        if (place === null) {
+            if (this.depart !== null) this.allerA(this.depart, { doux: false });
+            this.avancee = this.cible;
+        }
         else if (pas !== this.plan.pas) this.allerA(place, { doux: false });
+        this.place = this.cible;
         this.animer(0);
         this.dessiner(); // la nouvelle taille a vidé la toile : pas d'image blanche en attendant la suivante
         this.demander();
@@ -143,6 +164,12 @@ export class Chemin {
         return sceneTouchee(this.vue, this.plan.scenes, this.plan.scenes.map((_, i) => this.contenus[i]?.haut ?? 0), point.x, point.y);
     }
 
+    /** Rang de la halte sous un point de la toile, une fois apparue ; -1 : aucune. */
+    halteSous(point) {
+        if (!point || !this.plan) return -1;
+        return (this.plan.haltes ?? []).findIndex((halte, i) => this.etatsHaltes[i].ouverture > 0.5 && toucheScene(this.vue, halte, 0, point.x, point.y));
+    }
+
     /** Demande une image, une seule à la fois ; rien quand l'onglet est caché. */
     demander() {
         if (this.attente !== null || !this.plan || document.hidden) return;
@@ -163,7 +190,8 @@ export class Chemin {
             if (this.avant !== null && this.finesse.noter((heure - this.avant) / 1000)) this.mesurer();
         }
         this.avant = heure;
-        this.avancee = suivre(this.avancee, this.cible, duree, this.reduit);
+        this.place = this.cible;
+        this.avancee = suivre(this.avancee, this.place, duree, this.reduit);
         this.animer(duree);
         this.dessiner();
         // En mouvement réduit, rien ne bouge tout seul : la prochaine image attend un geste, ou une image qui arrive
@@ -179,10 +207,17 @@ export class Chemin {
     animer(duree) {
         const { plan, reduit, scenes } = this;
         const approche = APPROCHE[this.cadre.large ? 'large' : 'debout'];
-        const visee = this.sceneSous(this.pointeur);
-        const curseur = visee >= 0 && this.auToucher ? 'pointer' : '';
+        const halteVisee = this.halteSous(this.pointeur);
+        const visee = halteVisee >= 0 ? -1 : this.sceneSous(this.pointeur);
+        const curseur = (visee >= 0 && this.auToucher) || (halteVisee >= 0 && this.auToucherHalte) ? 'pointer' : '';
         if (this.toile.style.cursor !== curseur) this.toile.style.cursor = curseur;
         this.ondes = reduit ? [] : this.ondes.filter((onde) => (onde.age += duree) < DUREE_ONDE);
+        (plan.haltes ?? []).forEach((place, i) => {
+            const etat = this.etatsHaltes[i];
+            const ouverte = Boolean(this.haltes[i].ouverte);
+            if (ouverte && etat.levee === 0 && !reduit) this.ondes.push({ x: place.x, z: place.z, age: 0, couleur: this.couleurs.recompense });
+            avancerHalte(etat, { proche: Math.abs(this.avancee - place.v) < APPROCHE_HALTE, ouverte, survolee: i === halteVisee, duree, reduit });
+        });
         plan.scenes.forEach((place, i) => {
             const loin = Math.abs(this.avancee - place.v);
             const adresses = imagesDe(scenes[i]);
@@ -205,20 +240,28 @@ export class Chemin {
     }
 
     dessiner() {
-        const { ctx, plan, cadre, couleurs, avancee, teintes, temps, vue } = this;
+        const { ctx, plan, cadre, couleurs, avancee, teintes, temps, vue, police } = this;
         ctx.fillStyle = teinte(this.fond());
         ctx.fillRect(0, 0, cadre.largeur, cadre.hauteur);
         dessinerSol(ctx, vue, { couleurs, scenes: plan.scenes, pointeur: this.reduit ? null : this.pointeur, ondes: this.ondes });
         for (const ligne of plan.lignes) {
             const couleur = ligne.couleur ?? couleurs.progression;
             dessinerLigne(ctx, vue, ligne, couleur, avancee);
-            dessinerRepere(ctx, vue, plan, ligne, { couleur, eclat: couleurs.eclat, avancee, temps });
+            const repere = dessinerRepere(ctx, vue, plan, ligne, { couleur, eclat: couleurs.eclat, avancee, temps });
+            if (repere && this.joueur) dessinerJoueur(ctx, vue, repere, this.joueur, couleurs);
         }
+        (plan.haltes ?? []).forEach((halte, i) => dessinerHalte(ctx, vue, halte, this.etatsHaltes[i], { couleurs, temps, police }));
         for (const i of this.duFondVersLAvant) {
             const place = plan.scenes[i];
-            dessinerScene(ctx, vue, place, this.contenus[i], this.etats[i], {
-                couleur: teintes[i], couleurs, temps, segments: segments(this.scenes[i].progression), loin: Math.abs(avancee - place.v),
+            const loin = Math.abs(avancee - place.v);
+            const autour = (devant) => dessinerPresents(ctx, vue, place, this.scenes[i].presents, devant, {
+                couleur: teintes[i], couleurs, temps, loin, police, ouverture: this.etats[i].ouverture,
             });
+            autour(false);
+            dessinerScene(ctx, vue, place, this.contenus[i], this.etats[i], {
+                couleur: teintes[i], couleurs, temps, segments: segments(this.scenes[i].progression), loin,
+            });
+            autour(true);
         }
         this.auDessin?.({ plan, vue, avancee, etats: this.etats });
     }

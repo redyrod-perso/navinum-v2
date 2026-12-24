@@ -120,6 +120,17 @@ export function avancerScene(etat, { proche, charge, survolee = false, duree, re
     etat.age = reduit ? Infinity : etat.age + duree;
 }
 
+/** État d'une halte avant l'arrivée du visiteur : `ouverture` du rond, `levee` de son signe une fois touchée, 0 à 1. */
+export const halteFermee = () => ({ ouverture: 0, levee: 0, survol: 0 });
+
+/** Fait avancer l'état d'une halte d'une image. */
+export function avancerHalte(etat, { proche, ouverte, survolee, duree, reduit }) {
+    const vers = (valeur, but, vitesse) => (reduit ? but : borner(valeur + (but ? duree : -duree) * vitesse));
+    if (proche || etat.ouverture) etat.ouverture = vers(etat.ouverture, 1, 2);
+    etat.levee = vers(etat.levee, Number(ouverte), 2);
+    etat.survol = vers(etat.survol, Number(survolee), 6);
+}
+
 /**
  * Segments de l'anneau, sur sa moitié avant, de gauche à droite : un par jeu d'une exposition, un seul pour un jeu.
  * @param {string[]} progression - état de chaque jeu, comme l'API : `termine`, `en_cours`, autre valeur : à faire

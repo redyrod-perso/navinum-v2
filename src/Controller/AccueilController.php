@@ -16,7 +16,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Portail visiteur (#88) : la carte du musée (« / », une île par exposition), la page d'une exposition (au centre de
+ * Portail visiteur (#88) : l'accueil (« / », le chemin des expositions, #600), la page d'une exposition (au centre de
  * ses parcours) et ses parcours en arbre avec leurs étapes (#317). Rendu par Navinum (Twig) ; ce qui dépend du joueur (progression, reprendre, lancement) est complété dans
  * le navigateur par les contrôleurs Stimulus, via @navinum/api : le joueur est connu de l'appareil, pas du serveur.
  */
@@ -46,20 +46,17 @@ final class AccueilController extends AbstractController
     public function accueil(): Response
     {
         $expositions = $this->portail->catalogue()['expositions'];
-        // Une île par exposition, en zigzag sur la carte (au milieu s'il n'y en a qu'une)
-        $seule = 1 === \count($expositions);
-        foreach ($expositions as $i => &$expo) {
-            $expo['x'] = $seule ? 119 : (0 === $i % 2 ? 24 : 214);
-            $expo['y'] = 20 + $i * 190;
-            $expo['nbEtapes'] = self::nbEtapes($expo);
+        if (1 === \count($expositions)) {
+            // Une seule exposition (#600) : on arrive directement dedans
+            return new RedirectResponse($this->generateUrl('portail_exposition', ['exposition' => $expositions[0]['slug']]));
+        }
+        foreach ($expositions as &$expo) {
             $expo['etapeIds'] = self::etapeIds($expo);
         }
         unset($expo);
 
         return $this->render('portail/accueil.html.twig', [
             'expositions' => $expositions,
-            'hauteur' => 20 + \count($expositions) * 190,
-            'trace' => implode(' ', array_map(static fn ($e) => ($e['x'] + 81).','.($e['y'] + 70), $expositions)),
             'index' => $this->index($expositions),
         ]);
     }
@@ -115,6 +112,8 @@ final class AccueilController extends AbstractController
 
         return $this->render('portail/exposition.html.twig', [
             'expo' => $expo,
+            // Seule exposition du musée (#600) : l'accueil ramènerait ici, donc pas de retour
+            'retour' => \count($expositions) > 1 ? $this->generateUrl('portail_accueil') : null,
             'centre' => $centre,
             'largeur' => self::LARGEUR,
             'index' => $this->index($expositions),
@@ -197,11 +196,6 @@ final class AccueilController extends AbstractController
     private function trouverParSlug(array $expositions, string $slug): array
     {
         return current(array_filter($expositions, static fn ($e) => $e['slug'] === $slug)) ?: throw new NotFoundHttpException('Exposition introuvable.');
-    }
-
-    private static function nbEtapes(array $expo): int
-    {
-        return array_sum(array_map(static fn ($p) => \count($p['etapes']), $expo['parcours']));
     }
 
     /** @return list<string> */

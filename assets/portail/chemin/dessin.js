@@ -151,16 +151,20 @@ export function visibiliteRepere(x, z, scenes) {
     return borner((bord - 0.1) / 0.35);
 }
 
-/** Repère du visiteur : un petit anneau de lumière à l'endroit du chemin où il se trouve. */
+/**
+ * Repère du visiteur : un petit anneau de lumière à l'endroit du chemin où il se trouve.
+ * @returns {{x: number, z: number, opacite: number}|null} sa place, pour y poser le joueur ; null : pas sur cette ligne
+ */
 export function dessinerRepere(ctx, vue, plan, ligne, { couleur, eclat, avancee, temps }) {
-    if (avancee < ligne.debut || avancee > ligne.fin) return;
+    if (avancee < ligne.debut || avancee > ligne.fin) return null;
     const x = placeSurLigne(ligne.noeuds, avancee);
     const z = -plan.ecart * avancee;
-    const opacite = visibiliteRepere(x, z, plan.scenes);
-    if (opacite <= 0) return;
+    const opacite = visibiliteRepere(x, z, [...plan.scenes, ...(plan.haltes ?? [])]);
+    if (opacite <= 0) return null;
     halo(ctx, vue, x, z, 1.2, couleur, 0.35 * opacite);
     cercle(ctx, vue, x, z, 0.27 + 0.03 * Math.sin(temps * 4));
     lueur(ctx, couleur, eclat, opacite);
+    return { x, z, opacite };
 }
 
 /** Emplacement d'une scène pas encore ouverte : un cercle en pointillés. */

@@ -13,6 +13,7 @@ function page({ reduit = false, largeur = 390, hauteur = 844 } = {}) {
     const ctx = new Proxy({ fillStyle: '', globalAlpha: 1 }, {
         get: (o, cle) => o[cle] ?? ((...args) => {
             (appels[cle] ??= []).push(args);
+            if (cle === 'measureText') return { width: args[0].length * 7 };
             return String(cle).startsWith('create') ? { addColorStop() {} } : undefined;
         }),
     });
@@ -300,4 +301,77 @@ test('arrêt : plus d’image, plus d’écoute ; et sans canvas, aucune erreur'
     sans.mesurer();
     sans.allerA(1);
     sans.arreter();
+});
+
+test('retour sur la page : le chemin reprend là où il était, sans passer par le début', () => {
+    const p = page();
+    const etats = [];
+    const chemin = new Chemin(p.toile, { scenes: TROIS, depart: 1.4, auDessin: (e) => etats.push(e.avancee) });
+    p.jouer(3);
+    assert.ok(etats.every((avancee) => Math.abs(avancee - 1.4) < 1e-9));
+    assert.equal(p.fenetre.dernier.behavior, 'instant');
+    assert.equal(chemin.etats[0].vue, false, 'la première scène ne s\'ouvre pas pour rien');
+    // Moins d'expositions qu'à la visite précédente : la dernière
+    const q = page();
+    assert.equal(new Chemin(q.toile, { scenes: TROIS, depart: 9 }).avancee, 2.12);
+});
+
+test('halte : touchée sur la toile une fois apparue, elle l\'emporte sur le reste ; ouverte, une onde part', () => {
+    const p = page();
+    const touches = [];
+    const haltes = [{ v: 0.5, ouverte: false }];
+    const chemin = new Chemin(p.toile, { scenes: TROIS, haltes, auToucher: () => touches.push('scene'), auToucherHalte: (rang) => touches.push(rang) });
+    p.jouer(5);
+    p.defiler(chemin.plan.pas / 2);
+    p.jouer(200);
+    const [halte] = chemin.plan.haltes;
+    const { x, y } = projeter(chemin.vue, halte.x, 0, halte.z);
+    p.souris('click', x, y, p.toile);
+    assert.deepEqual(touches, [0]);
+    p.souris('pointermove', x, y);
+    p.jouer(1);
+    assert.equal(p.toile.style.cursor, 'pointer');
+    assert.equal(chemin.ondes.length, 0);
+    haltes[0].ouverte = true;
+    p.jouer(5);
+    assert.equal(chemin.ondes.length, 1, 'une seule onde');
+    p.jouer(100);
+    assert.equal(chemin.etatsHaltes[0].levee, 1);
+});
+
+test('joueur connecté : son jeton est dessiné sur le chemin, pas sous une scène', () => {
+    const p = page();
+    const chemin = new Chemin(p.toile, { scenes: TROIS });
+    chemin.joueur = { jeton: 'joueur' };
+    const dessine = () => (p.appels.drawImage ?? []).some(([image]) => image === chemin.joueur);
+    p.jouer(3);
+    assert.equal(dessine(), false);
+    p.defiler(chemin.plan.pas / 2);
+    p.jouer(100);
+    assert.equal(dessine(), true);
+});
+
+test('visiteurs présents : pions et pseudos autour d\'une scène ouverte ; un avatar pas encore prêt n\'arrête rien', () => {
+    const p = page();
+    const jeton = { jeton: 'jade' };
+    const scenes = [{ presents: { autres: 2, visibles: [{ nom: 'Jade', jeton }, { nom: 'Malo', jeton: null }] } }, {}];
+    new Chemin(p.toile, { scenes });
+    p.jouer(200);
+    assert.ok(p.appels.drawImage.some(([image]) => image === jeton));
+    assert.deepEqual([...new Set(p.appels.fillText.map(([texte]) => texte))], ['Jade']);
+});
+
+test('téléphone tourné : le navigateur déplace d\'abord le défilement, le visiteur garde pourtant sa place', () => {
+    const p = page();
+    const chemin = new Chemin(p.toile, { scenes: TROIS });
+    p.defiler(chemin.plan.pas);
+    p.jouer(200);
+    Object.assign(p.toile, { clientWidth: 844, clientHeight: 390 });
+    p.fenetre.scrollY *= 0.9;
+    p.fenetre.dispatchEvent(new Event('resize'));
+    p.fenetre.dispatchEvent(new Event('scroll'));
+    p.jouer(3);
+    p.observateur.prevenir();
+    p.jouer(200);
+    assert.ok(Math.abs(chemin.avancee - 1) < 0.01, String(chemin.avancee));
 });
