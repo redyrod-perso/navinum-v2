@@ -22,6 +22,14 @@ export const partiesDe = (parties, lieu, id, etapes) => parties.filter((partie) 
  */
 export const nombreParties = (parEtape, ids, etapes) => [...new Set(ids)].reduce((somme, id) => somme + (etapes[id]?.lancable ? parEtape[id] ?? 0 : 0), 0);
 
+/**
+ * Le nombre de parties ouvre-t-il la liste ou l'invitation ? Jamais sur place, où il s'affiche seul (#504). Une page en
+ * ligne qui montre plusieurs expositions (accueil) garde son bouton s'il y a une partie dans l'une de celles en ligne (#313).
+ * @param {string} mode - celui de la page
+ * @param {Array<{mode: ?string, nombre: number}>} lieux - scènes de la page, et leurs parties ; sans mode : celui de la page
+ */
+export const nombreOuvrable = (mode, lieux) => mode !== 'sur_place' && lieux.some((lieu) => lieu.nombre > 0 && lieu.mode !== 'sur_place');
+
 /** « 3 parties à rejoindre » */
 export const aRejoindre = (nombre) => `${nombre} partie${nombre > 1 ? 's' : ''} à rejoindre`;
 

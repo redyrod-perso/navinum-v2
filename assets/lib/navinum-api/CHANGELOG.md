@@ -7,6 +7,11 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.92.0] - 2026-12-25
+
+### Added
+- `api.portail.catalogue()` : chaque exposition porte son `mode`, `en_ligne` ou `sur_place` (#313). Rien à changer dans un interactif.
+
 ## [0.91.0] - 2026-12-25
 
 ### Added

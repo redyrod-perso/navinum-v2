@@ -10,7 +10,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
-/** Réglages du portail (#504) : mode sur place ou en ligne, textes de présence du musée, servis aux pages. */
+/** Réglages du portail (#504) : mode sur place ou en ligne des pages communes, textes de présence du musée, servis aux pages. */
 final class ReglagesPortailTest extends WebTestCase
 {
     use DatabaseTestTrait;
@@ -50,13 +50,15 @@ final class ReglagesPortailTest extends WebTestCase
         $this->client->submit($crawler->selectButton('Enregistrer')->form($valeurs));
     }
 
-    /** @return array{mode: string, presence: array<string, array{un: string, plusieurs: string}>} */
+    /** @return array{mode: string, presence: array<string, array{un: string, plusieurs: string}>} phrases dans le mode de la page */
     private function recusParLaPage(string $adresse): array
     {
         $crawler = $this->client->request('GET', $adresse);
         $this->assertResponseIsSuccessful();
+        $recus = json_decode((string) $crawler->filter('body')->attr('data-reglages'), true);
+        $this->assertSame(['en_ligne', 'sur_place'], array_keys($recus['presence']), 'phrases des deux modes (#313)');
 
-        return json_decode((string) $crawler->filter('body')->attr('data-reglages'), true);
+        return ['mode' => $recus['mode'], 'presence' => $recus['presence'][$recus['mode']]];
     }
 
     public function testSansReglageLePortailEstEnLigne(): void

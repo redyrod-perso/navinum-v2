@@ -6,7 +6,7 @@ import { vueDeScene } from './chemin/scene.js';
 import { repartirPresents } from './chemin/visiteurs.js';
 import { dessinerJeton } from './jeton.js';
 import { api, etapesDeLaPage, etatPresence, ouvrirJeu, pastille, pastilleHorloge, progressionDuJoueur, reglages } from './navinum.js';
-import { aRejoindre, detailPartie, nombreParties, partiesAttendent, partiesDe, quiAttend, rendezVousDe, sansHote, texteParties } from './parties.js';
+import { aRejoindre, detailPartie, nombreOuvrable, nombreParties, partiesAttendent, partiesDe, quiAttend, rendezVousDe, sansHote, texteParties } from './parties.js';
 import { aiguilles, annonce, compteARebours, prochain } from './rendez_vous.js';
 
 /*
@@ -372,21 +372,24 @@ export class PageChemin extends Controller {
             else bouton.removeAttribute('aria-haspopup');
             return ici;
         });
-        const montrees = this.sceneTargets.flatMap(({ dataset }) => dataset.etape ?? JSON.parse(dataset.etapes ?? '[]'));
-        const nombre = nombreParties(parEtape, montrees, etapes);
-        this.ecrireNombre(this.partiesNombreTarget, nombre, aRejoindre(nombre));
+        const montrees = this.sceneTargets.map(({ dataset }) => ({ mode: dataset.mode, ids: dataset.etape ? [dataset.etape] : JSON.parse(dataset.etapes ?? '[]') }));
+        const nombre = nombreParties(parEtape, montrees.flatMap(({ ids }) => ids), etapes);
+        const ouvrable = nombreOuvrable(reglages.mode, montrees.map(({ mode, ids }) => ({ mode, nombre: nombreParties(parEtape, ids, etapes) })));
+        this.ecrireNombre(this.partiesNombreTarget, nombre, aRejoindre(nombre), { ouvrable });
         if (nombre) this.invitationTitreTarget.textContent = partiesAttendent(nombre);
         this.montrerRendezVous();
         if (this.choixTarget.open) this.remplirChoix();
         this.chemin?.demander();
     }
 
-    /** Nombre de parties, dans un bouton (`choisirPartie`) ; sur place (écran partagé du musée, #504), le nombre seul (`simple`), sans bouton. */
-    ecrireNombre(el, nombre, texte, simple = texte) {
+    /** Nombre de parties, dans un bouton (`choisirPartie`) ; pas ouvrable (sur place, #504, #313) : le nombre seul (`simple`). */
+    ecrireNombre(el, nombre, texte, { ouvrable, simple = texte }) {
         el.hidden = !nombre;
-        const bouton = el.querySelector('button');
-        if (reglages.mode === 'sur_place' || !bouton) el.textContent = simple;
-        else bouton.textContent = texte;
+        this.boutonsNombre ??= new Map();
+        if (!this.boutonsNombre.has(el)) this.boutonsNombre.set(el, el.querySelector('button'));
+        const bouton = this.boutonsNombre.get(el); // gardé : il revient si une partie s'ouvre dans une exposition en ligne
+        (ouvrable ? bouton : el).textContent = ouvrable ? texte : simple;
+        if (ouvrable && !el.contains(bouton)) el.replaceChildren(bouton);
     }
 
     boutonPartie(rang) {

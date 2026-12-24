@@ -245,7 +245,8 @@
   ou retirer son badge. Supprimer un groupe garde ses badges, sans groupe. Règles : `visiteurs.md`, « Badges des visiteurs ».
 - **Données de plus sur une fiche** : `donneesFiche()` (`AbstractCrudController`) les passe au gabarit spécifique.
 - **Réglages du portail (#504)** : Admin › Réglages › Portail (`/admin/portail`, `ReglagesPortailAdminController`, admin seulement :
-  le réglage vaut pour tout le musée). Mode « en ligne » (au départ) ou « sur place », et textes de présence du musée, d'une
+  le réglage vaut pour tout le musée). Mode « en ligne » (au départ) ou « sur place » des pages communes (accueil, « En ce
+  moment », profil), proposé aussi à la création d'une exposition, et textes de présence du musée, d'une
   exposition et d'un jeu, au singulier et au pluriel : 40 caractères au plus, `{n}` obligatoire à la place du nombre, vide pour le
   texte du mode. Ce que voit le visiteur : `portail.md`, « Mode et textes de présence ».
 - **Jeux de données (#84)** : `data/jeux/<nom>/jeu.yaml` + images, chargés par `App\JeuxDeDonnees\JeuxDeDonnees`
@@ -279,6 +280,10 @@
   organisateur (pas de champ éditeur) ; il ne change pas l'éditeur d'une exposition existante. Le diffuseur se choisit
   parmi son organisateur et celui déjà enregistré par un admin (`ExpositionType`, options `organisateur`,
   `diffuseurActuel`, `restreint`). Seul l'admin choisit librement l'éditeur et le diffuseur.
+- **Mode de visite d'une exposition (#313)** : « en ligne » ou « sur place », dans sa fiche (`Exposition::mode`, mots et constantes
+  de `ReglagesPortail`). Obligatoire dans le formulaire ; à la création, celui du portail est proposé. Un organisateur le règle
+  pour ses expositions. Migration `Version20261225010000` : les expositions existantes ont pris le mode du portail. Effet pour
+  le visiteur : `portail.md`, « Mode et textes de présence ».
 - **Exposition dans le portail (#598)** : « Ordre dans le portail », « Question à découvrir » et « Réponse à la question »
   (la question sans la réponse, ou l'inverse, est refusée) ; détail dans `portail.md`.
 - **5 parcours au plus par exposition (#598)** : le contrôle est sur le parcours (contrainte

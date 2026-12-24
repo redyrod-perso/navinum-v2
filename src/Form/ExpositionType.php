@@ -9,12 +9,14 @@ use Doctrine\ORM\EntityRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\NotNull;
 
 class ExpositionType extends AbstractType
 {
@@ -37,6 +39,13 @@ class ExpositionType extends AbstractType
                 'required' => false,
                 'help' => 'De la plus petite valeur à la plus grande. Vide : après les expositions qui ont un ordre, par date de début puis par nom.',
                 'attr' => ['min' => 0, 'max' => 9999],
+            ])
+            ->add('mode', ChoiceType::class, [
+                'choices' => ReglagesPortailType::MODES,
+                'expanded' => true,
+                'label' => 'Mode de visite',
+                'constraints' => [new NotNull(message: 'Choisissez le mode de l\'exposition.')],
+                'help' => 'Vaut pour la page de l\'exposition et ses jeux dans le portail. Sur place, on y lit « 12 joueurs ici » et le nombre de parties à rejoindre s\'affiche seul, sans bouton. Une nouvelle exposition prend d\'abord le mode réglé dans Réglages › Portail, qui reste celui des pages communes (accueil, profil).',
             ])
             ->add('contexte', EntityType::class, [
                 'class' => Contexte::class,

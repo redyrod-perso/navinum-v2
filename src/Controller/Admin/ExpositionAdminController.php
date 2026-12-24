@@ -4,8 +4,10 @@ namespace App\Controller\Admin;
 
 use App\Entity\Exposition;
 use App\Form\ExpositionType;
+use App\Portail\Reglages;
 use App\Portail\SaisieDeScene;
 use App\Portail\Scenes;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -19,6 +21,11 @@ final class ExpositionAdminController extends AbstractCrudController
 {
     use OrganisateurScopeTrait;
     use SceneAdminTrait;
+
+    public function __construct(EntityManagerInterface $em, private readonly Reglages $reglages)
+    {
+        parent::__construct($em);
+    }
 
     protected function config(): array
     {
@@ -52,6 +59,12 @@ final class ExpositionAdminController extends AbstractCrudController
         $exposition = $this->findEntity($id);
 
         return $this->pageDeScene($request, $exposition, $scenes, $saisie, 'admin/exposition/scene.html.twig', ['exposition' => $exposition]);
+    }
+
+    /** Nouvelle exposition : le mode du portail est proposé (#313). */
+    protected function createEntity(): object
+    {
+        return (new Exposition())->setMode($this->reglages->lire()->getMode());
     }
 
     protected function listQueryBuilder(): QueryBuilder

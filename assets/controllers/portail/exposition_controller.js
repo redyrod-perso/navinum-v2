@@ -1,7 +1,7 @@
 import { cadrer } from '../../portail/chemin/camera.js';
 import { carrefourPossible, tracerCarrefour } from '../../portail/chemin/carrefour.js';
 import { largeurNom, placerNom } from '../../portail/chemin/etiquette.js';
-import { api, etapesDeLaPage } from '../../portail/navinum.js';
+import { api, etapesDeLaPage, reglages } from '../../portail/navinum.js';
 import { PageChemin } from '../../portail/page_chemin.js';
 import { nombreParties, partiesAttendent, partiesDe, placesPartie, proposerParties } from '../../portail/parties.js';
 import { etatJeu, progressionExposition, texteGains, texteJeu } from '../../portail/progression.js';
@@ -228,7 +228,7 @@ export default class extends PageChemin {
         this.partiesJeuTarget.hidden = !nombre;
         const rejoindre = (partie, bouton) => this.lancer(bouton, partie.etape, { ouverte: partie.id }, this.erreurJeuTarget);
         this.listerParties(this.partiesJeuListeTarget, parties, rejoindre, (partie) => placesPartie(partie));
-        this.ecrireNombre(this.partiesJeuNombreTarget, parties.length ? 0 : nombre, proposerParties(nombre), partiesAttendent(nombre));
+        this.ecrireNombre(this.partiesJeuNombreTarget, parties.length ? 0 : nombre, proposerParties(nombre), { ouvrable: reglages.mode !== 'sur_place', simple: partiesAttendent(nombre) });
     }
 
     /** Partie en cours dans cette exposition : proposée dès l'arrivée, et l'avatar avance sur la ligne de ce jeu. */
