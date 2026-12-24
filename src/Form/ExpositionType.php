@@ -45,7 +45,7 @@ class ExpositionType extends AbstractType
                 'expanded' => true,
                 'label' => 'Mode de visite',
                 'constraints' => [new NotNull(message: 'Choisissez le mode de l\'exposition.')],
-                'help' => 'Vaut pour la page de l\'exposition et ses jeux dans le portail. Sur place, on y lit « 12 joueurs ici » et le nombre de parties à rejoindre s\'affiche seul, sans bouton. Une nouvelle exposition prend d\'abord le mode réglé dans Réglages › Portail, qui reste celui des pages communes (accueil, profil).',
+                'help' => 'Vaut pour la page de l\'exposition et ses jeux dans le portail. Sur place, on y lit « 12 joueurs ici » et le nombre de parties à rejoindre s\'affiche seul, sans bouton, et les jeux s\'ouvrent en mode borne (appareil partagé : le joueur est déconnecté à la fin de sa partie). En ligne, jamais. Une nouvelle exposition prend d\'abord le mode réglé dans Réglages › Portail, qui reste celui des pages communes (accueil, profil).',
             ])
             ->add('contexte', EntityType::class, [
                 'class' => Contexte::class,

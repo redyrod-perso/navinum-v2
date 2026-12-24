@@ -7,6 +7,18 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.93.0] - 2026-12-25
+
+### Added
+- **Mode de visite au lancement** (#313) : `ctx.exposition.mode`, `en_ligne` ou `sur_place`.
+
+### Changed
+- **`config.modeBorne` suit l'exposition d'où le jeu est lancé** (#313) : toujours vrai si elle est sur place, toujours faux si elle
+  est en ligne. Il ne se règle plus étape par étape. Sans exposition (« Aperçu » de l'interactif, jeu ouvert seul), c'est le réglage de
+  l'interactif. Rien à changer dans un jeu qui lit déjà `config.modeBorne` ; le **déclarer** dans son `configSchema` dit qu'il
+  sait tourner sur une borne, et évite un avertissement dans l'admin.
+- `api.voix` : indisponible (`desactive`) sur une borne, même dans une partie ouverte depuis une exposition en ligne.
+
 ## [0.92.0] - 2026-12-25
 
 ### Added

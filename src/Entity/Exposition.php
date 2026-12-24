@@ -188,6 +188,12 @@ class Exposition
         return $this;
     }
 
+    /** Visitée sur les écrans partagés du musée : ses jeux s'ouvrent en mode borne ({@see \App\Service\ModeBorne}). */
+    public function estSurPlace(): bool
+    {
+        return ReglagesPortail::SUR_PLACE === $this->mode;
+    }
+
     public function getContexte(): ?Contexte
     {
         return $this->contexte;

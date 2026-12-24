@@ -33,7 +33,7 @@
   ouvert sans `?nv=` (#173) : la connexion crée un lancement sans étape (`POST /api/portail/interactifs/{id}/lancer`,
   Bearer obligatoire) et renvoie avec `?nv=` ; joueur déjà connecté : renvoyé aussitôt ; jamais de boucle
   (`exigerJoueur()` rejette `NON_IDENTIFIE` au second retour sans joueur). Le quiz ne demande
-  plus de pseudo (sauf `modeBorne`, saisie sur place).
+  plus de pseudo (sauf en mode borne, exposition sur place : saisie sur place).
   **Inscription courte et « Mon profil » (#91)** : création de compte = e-mail, mot de passe, pseudo, conditions
   d'utilisation obligatoires (`conditionsAcceptees`, date dans `Visiteur.conditionsAccepteesAt`) ; `/profil` :
   pseudo, avatar, et pour un compte prénom, nom, date de naissance, code postal,
@@ -518,7 +518,8 @@
       puis `phrasePresence()` et `resumePresence()` de `assets/portail/presence.js`. En Twig, dans le mode du portail :
       `phrase_presence('exposition', 12)`.
     - **Ce que change le mode** : les phrases, la section « En ce moment » de la confidentialité (« qui est au musée » ou « en
-      ligne ») et le nombre de parties à rejoindre, sans bouton sur place. Il **ne ferme pas la session** du visiteur sur un écran
+      ligne »), le nombre de parties à rejoindre, sans bouton sur place, et, pour celui d'une exposition, le mode borne de ses
+      jeux (`visiteurs.md`, « Borne partagée »). Il **ne ferme pas la session** du visiteur sur un écran
       partagé et n'affiche pas de veille : #583.
     - Un changement se voit au prochain chargement de la page. Tests : `ReglagesPortailTest`, `ModeExpositionTest`,
       `tests/Portail/parties.test.mjs`.

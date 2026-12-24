@@ -556,11 +556,12 @@ test('memoire : l’interactif du lancement passe avant celui du manifeste', asy
 test('launch : contexte, identify et configuration à chaud', async () => {
     const token = 'a'.repeat(48);
     const api = makeApi({
-        [`GET /api/launch/${token}`]: { status: 200, body: { interactif: { id: 'i' }, config: { duree: 20 }, visiteur: null, mercure: { hub: 'http://navinum.test/.well-known/mercure', jeton: 'jwt-config', topics: { config: '/navinum/parcours-interactif/p/config' } } } },
+        [`GET /api/launch/${token}`]: { status: 200, body: { interactif: { id: 'i' }, exposition: { id: 'e', libelle: 'Expo', mode: 'sur_place' }, config: { duree: 20 }, visiteur: null, mercure: { hub: 'http://navinum.test/.well-known/mercure', jeton: 'jwt-config', topics: { config: '/navinum/parcours-interactif/p/config' } } } },
         [`POST /api/launch/${token}/visiteur`]: { status: 200, body: { visiteur: { id: 'v1', pseudo: 'Léa', anonyme: true } } },
     });
     const ctx = await api.launch(token);
     assert.equal(ctx.config.duree, 20);
+    assert.equal(ctx.exposition.mode, 'sur_place', 'mode de visite de l’exposition (#313)');
 
     assert.equal((await ctx.identify('nvv1.v1.sig')).pseudo, 'Léa');
     assert.equal(ctx.visiteur.id, 'v1');
@@ -3988,6 +3989,18 @@ async function partieVocale(groupe, { vocal = { actif: true, duree: 20 }, demarr
     await flush(); await flush();
     return { etat, routes, apiA, apiB, alice, bob };
 }
+
+test('voix : jamais sur une borne, même dans une partie qui permet les messages (#313)', async () => {
+    const { apiA, apiB, alice, bob } = await partieVocale('Voix borne');
+    apiA.contexte = { config: { modeBorne: true } };
+    apiB.contexte = { config: { modeBorne: false } };
+    const borne = apiA.voix.pour(alice, { media: fauxMedia().media });
+    const telephone = apiB.voix.pour(bob, { media: fauxMedia().media });
+    assert.deepEqual([borne.disponible(), borne.etat().raison], [false, 'desactive']);
+    assert.equal(telephone.disponible(), true);
+    borne.fermer();
+    telephone.fermer();
+});
 
 test('voix (#265) : micro demandé seulement à l’appui, enregistrement envoyé au groupe, lu chez les autres, micro rendu', async () => {
     const { etat, apiA, apiB, alice, bob } = await partieVocale('Voix');

@@ -2,10 +2,12 @@
 
 namespace App\Tests\Functional;
 
+use App\Entity\Exposition;
 use App\Entity\Interactif;
 use App\Entity\LaunchToken;
 use App\Entity\Parcours;
 use App\Entity\ParcoursInteractif;
+use App\Entity\ReglagesPortail;
 use App\Entity\Visiteur;
 use App\Service\LaunchService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -52,8 +54,12 @@ final class SousDomaineInteractifsTest extends WebTestCase
         $interactif = (new Interactif())->setLibelle('Hébergé '.bin2hex(random_bytes(3)))->setEmplacement(Interactif::EMPLACEMENT_NAVINUM)
             ->setVariable(json_encode(['type' => 'object', 'properties' => ['modeBorne' => ['type' => 'boolean', 'default' => false]]]));
         $parcours = (new Parcours())->setLibelle('Parcours '.bin2hex(random_bytes(3)));
-        $placement = (new ParcoursInteractif($parcours, $interactif))->setConfig(['modeBorne' => $borne]);
-        foreach ([$interactif, $parcours, $placement] as $e) {
+        $placement = new ParcoursInteractif($parcours, $interactif);
+        // Le mode de l'exposition décide (#313), pas la valeur enregistrée dans l'étape
+        $placement->setConfig(['modeBorne' => !$borne]);
+        $exposition = (new Exposition())->setLibelle('Exposition '.bin2hex(random_bytes(3)))->setMode($borne ? ReglagesPortail::SUR_PLACE : ReglagesPortail::EN_LIGNE);
+        $parcours->addExposition($exposition);
+        foreach ([$interactif, $exposition, $parcours, $placement] as $e) {
             $this->em->persist($e);
         }
         $this->em->flush();

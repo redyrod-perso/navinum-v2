@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Repository\LaunchTokenRepository;
+use App\Service\ModeBorne;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -155,9 +156,18 @@ class LaunchToken
         return ($now ?? new \DateTimeImmutable()) > $this->expiresAt;
     }
 
-    /** Config injectée : celle du placement dans le parcours, ou les défauts de l'interactif. */
+    /**
+     * Config injectée : celle du placement dans le parcours, ou les défauts de l'interactif. L'exposition du lancement
+     * décide du mode borne (#313, {@see ModeBorne}).
+     */
     public function getConfig(): array
     {
-        return $this->parcoursInteractif?->getEffectiveConfig() ?? $this->interactif->getConfigurationEffective();
+        return ModeBorne::selon($this->exposition, $this->parcoursInteractif?->getEffectiveConfig() ?? $this->interactif->getConfigurationEffective());
+    }
+
+    /** Ouvert sur un appareil partagé du musée ? */
+    public function estBorne(): bool
+    {
+        return ModeBorne::actif($this->getConfig());
     }
 }

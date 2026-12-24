@@ -1707,7 +1707,7 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
 - **Aperçu du jeu (`x-navinum.apercu`, #580)** : `{ "page": "apercu.html", "onglets": ["textes"] }`, page du build montrée à côté
   du formulaire (voir « Aperçu du jeu à côté du formulaire de l'admin »).
 - **Réglages communs et noms réservés (onglet Général, #410)** : Navinum fournit lui-même, avec un titre et une aide
-  écrits une fois, les réglages que lit le socle ; **un jeu n'a plus à les déclarer**. S'il les déclare encore, sa
+  écrits une fois, les réglages que lit le socle ; **un jeu n'a plus à les déclarer** (sauf `modeBorne`, voir ci-dessous). S'il les déclare encore, sa
   déclaration l'emporte (bornes, titre) et le champ reste dans Général. Ces noms sont réservés : ne les employez pas
   pour autre chose.
   - `joueursMax` (si `x-navinum.joueurs` est déclaré) : joueurs au plus dans une partie, entre `min` et `max` de la
@@ -1719,10 +1719,14 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
     niveau par défaut. Un jeu qui les déclare lui-même leur garde ce sens, avec un `enum` pris dans les `id` des
     niveaux (`items.enum` pour la liste) : tout autre emploi est refusé à l'import.
   - `vocal` (si `x-navinum.vocal` est déclaré) : `false` coupe les messages vocaux pour cette étape.
-  - `modeBorne` (**tous les jeux**) : appareil partagé. Le joueur saisit son pseudo sur place, il est déconnecté à la
+  - `modeBorne` (**tous les jeux**) : appareil partagé. **L'exposition décide** (#313) : toujours vrai si elle est sur place,
+    toujours faux si elle est en ligne ; il ne se règle que pour l'interactif ouvert seul, hors d'une exposition. **Déclarez-le**
+    (`{ "type": "boolean", "default": false }`) si votre jeu sait tourner sur une borne : sans cette déclaration, l'admin
+    avertit le musée qui place le jeu dans une exposition sur place. Le joueur saisit son pseudo sur place, il est déconnecté à la
     fin de chaque partie, rien n'est conservé sur l'appareil, et un nouveau joueur reprend le même lancement sans
     hériter des gains du précédent ; les messages vocaux sont coupés. Le jeu le lit dans `config.modeBorne` s'il doit
-    adapter son écran de fin (« Joueur suivant »).
+    adapter son écran de fin (« Joueur suivant »). `ctx.exposition.mode` (`en_ligne` ou `sur_place`, librairie 0.93.0) dit
+    le mode de visite lui-même ; pour l'appareil partagé, lisez `config.modeBorne`.
   - `bandeau` (**tous les jeux**, défaut `true`) : le jeu affiche le bandeau Navinum (`api.bandeau.afficher()`) sauf
     si `config.bandeau === false` (affichage plein écran). Le socle ne l'affiche pas à sa place : un jeu qui ne lit
     pas `bandeau` doit le faire pour que le réglage serve.
@@ -2726,5 +2730,6 @@ hauteur manque le plus.
   lobby.
 - **Zones cliquables sur mobile** : un détail de 10 px avec 12 px de tolérance fait environ 20 px à l'écran ; prévoir
   un zoom.
-- **Tester tôt dans le bac à sable** (« Aperçu ») puis dans un parcours lancé depuis le portail (`?nv=`), en mode borne
-  et hors borne, à deux joueurs.
+- **Tester tôt dans le bac à sable** (« Aperçu ») puis dans un parcours lancé depuis le portail (`?nv=`), dans une
+  exposition sur place (mode borne) et dans une exposition en ligne, à deux joueurs. Pour voir le mode borne dans « Aperçu »,
+  activez-le dans la configuration de l'interactif.

@@ -358,7 +358,7 @@ if (ctx) {
     console.log(ctx.token);       // 'abc123'
     console.log(ctx.interactif);  // { id, libelle, version }
     console.log(ctx.parcours);    // { id, libelle } | null
-    console.log(ctx.exposition);  // { id, libelle } | null
+    console.log(ctx.exposition);  // { id, libelle, mode: 'en_ligne' | 'sur_place' } | null (mode : 0.93.0)
     console.log(ctx.config);      // { tempsParQuestion: 20, nbQuestions: 10, ... }
     console.log(ctx.visiteur);    // { id, pseudo, anonyme, avatarReglages } | null
     console.log(ctx.expiresAt);   // '2026-11-21T18:00:00+01:00'
@@ -635,7 +635,8 @@ await api.auth.deconnecter(); // fin de partie sur une borne : révoque la sessi
 ```
 
 **Session :** le jeton expire après **30 minutes d'inactivité** et au plus **12 heures** ; la librairie le prolonge
-toute seule à chaque événement de la partie. Sur une borne, activer `modeBorne` dans la configuration du placement.
+toute seule à chaque événement de la partie. Sur une borne, c'est l'exposition qui décide
+(#313) : `config.modeBorne` est vrai dans une exposition sur place, faux dans une exposition en ligne.
 Le rattachement de la partie n'est jamais bloquant : en cas d'échec, `joueur.rattache === false` et le joueur reste
 connecté.
 
@@ -1280,7 +1281,8 @@ voix.onMessageVocal(({ joueur, moi }) => { if (!moi) journal.ajouter(`Message de
 - `voix.signaler(message)` : signale un message reçu (contenu déplacé), journalisé pour l'organisateur.
 - `voix.fermer()` : arrête tout (à la sortie de l'écran de jeu).
 - Côté jeu : `"x-navinum": { "vocal": false }` à la racine du `configSchema` pour s'en passer, ou
-  `{ "vocal": { "duree": 15 } }` (30 s au plus). Le musée les coupe avec `vocal: false` ou en mode borne.
+  `{ "vocal": { "duree": 15 } }` (30 s au plus). Le musée les coupe avec `vocal: false` ; ils le sont toujours
+  en mode borne.
 - Sans le module : `api.sessions.envoyerVocal(groupe, { fichier, duree }, options)`, `lireVocal(url, options)` (Blob),
   `signalerVocal(url, options)`.
 

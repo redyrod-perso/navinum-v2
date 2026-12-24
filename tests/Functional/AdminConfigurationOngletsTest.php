@@ -90,7 +90,7 @@ final class AdminConfigurationOngletsTest extends WebTestCase
 
         // Valeurs effectives dans la configuration envoyée, réglages communs compris
         $config = json_decode($crawler->filter('#config-json')->text(), true);
-        $this->assertSame(['joueursMax' => 6, 'modeBorne' => false, 'bandeau' => true, 'nbQuestions' => 2, 'questions' => [['texte' => 'Q1', 'reponse' => 2]]], $config);
+        $this->assertSame(['joueursMax' => 6, 'bandeau' => true, 'nbQuestions' => 2, 'questions' => [['texte' => 'Q1', 'reponse' => 2]]], $config);
     }
 
     public function testSecretMasqueGardeEtSeulsLesEcartsEnregistres(): void
@@ -100,7 +100,7 @@ final class AdminConfigurationOngletsTest extends WebTestCase
         $crawler = $this->client->request('GET', $url);
 
         $this->client->submit($crawler->filter('#config-form')->form(['config' => json_encode([
-            'joueursMax' => 6, 'modeBorne' => false, 'bandeau' => true, // valeurs reprises : rien d'enregistré
+            'joueursMax' => 6, 'bandeau' => true, // valeurs reprises : rien d'enregistré
             'nbQuestions' => 1,
             'questions' => [['texte' => 'Q1 revue', 'reponse' => '•••']],
         ])]));
@@ -119,13 +119,13 @@ final class AdminConfigurationOngletsTest extends WebTestCase
         $url = $this->url($parcours, $placement);
         $crawler = $this->client->request('GET', $url);
 
-        $crawler = $this->client->submit($crawler->filter('#config-form')->form(['config' => json_encode(['nbQuestions' => 50, 'modeBorne' => 'oui'])]));
+        $crawler = $this->client->submit($crawler->filter('#config-form')->form(['config' => json_encode(['nbQuestions' => 50, 'bandeau' => 'oui'])]));
         $this->assertResponseIsSuccessful();
         $this->assertSame('1', trim($crawler->filter('#onglet-partie [data-compteur]')->getNode(0)->firstChild->textContent ?? ''));
         $this->assertSame('1', trim($crawler->filter('#onglet-general [data-compteur]')->getNode(0)->firstChild->textContent ?? ''));
         $this->assertStringContainsString('d-none', (string) $crawler->filter('#onglet-contenu [data-compteur]')->attr('class'));
         $this->assertSelectorTextContains('#panneau-partie [data-erreurs]', '« Nombre de questions » : doit valoir au plus 10. Ce réglage est lu par « Questions », onglet Contenu.');
-        $this->assertSelectorTextContains('#panneau-general [data-erreurs]', 'Mode borne');
+        $this->assertSelectorTextContains('#panneau-general [data-erreurs]', 'Bandeau Navinum');
         $this->em->clear();
         $this->assertNull($this->em->find(ParcoursInteractif::class, $placement->getId())->getConfig(), 'rien d\'enregistré');
     }
@@ -160,10 +160,10 @@ final class AdminConfigurationOngletsTest extends WebTestCase
 
         // Réglages communs (aucun n'est déclaré par ce jeu) et configuration valide : acceptés
         $crawler = $this->client->request('GET', $this->url($parcours, $placement));
-        $this->client->submit($crawler->filter('#config-form')->form(['config' => json_encode(['nbQuestions' => 3, 'joueursMax' => 4, 'modeBorne' => true, 'bandeau' => false])]));
+        $this->client->submit($crawler->filter('#config-form')->form(['config' => json_encode(['nbQuestions' => 3, 'joueursMax' => 4, 'bandeau' => false])]));
         $this->assertResponseRedirects('/admin/parcours/'.$parcours->getId());
         $this->em->clear();
-        $this->assertEquals(['nbQuestions' => 3, 'joueursMax' => 4, 'modeBorne' => true, 'bandeau' => false], $this->em->find(ParcoursInteractif::class, $placement->getId())->getConfig());
+        $this->assertEquals(['nbQuestions' => 3, 'joueursMax' => 4, 'bandeau' => false], $this->em->find(ParcoursInteractif::class, $placement->getId())->getConfig());
     }
 
     /** #567 : un schéma qui laisse ses champs libres (`additionalProperties`) garde ceux qu'il ne déclare pas. */
@@ -196,7 +196,7 @@ final class AdminConfigurationOngletsTest extends WebTestCase
         $crawler = $this->client->request('GET', $url);
         $this->assertSame(['« ancien »'], $crawler->filter('#config-anciens li')->each(static fn ($li) => $li->text()));
         $affichee = $crawler->filter('#config-json')->text();
-        $this->assertSame(['joueursMax' => 6, 'modeBorne' => false, 'bandeau' => true, 'nbQuestions' => 1, 'questions' => [['texte' => 'Q1', 'reponse' => 2]]], json_decode($affichee, true));
+        $this->assertSame(['joueursMax' => 6, 'bandeau' => true, 'nbQuestions' => 1, 'questions' => [['texte' => 'Q1', 'reponse' => 2]]], json_decode($affichee, true));
         $this->client->request('GET', $url.'/export');
         $this->assertSame(['x' => 1], json_decode((string) $this->client->getResponse()->getContent(), true)['ancien'], 'copie possible avant d\'enregistrer');
         $this->client->submit($crawler->filter('#config-form')->form(['config' => $affichee]));

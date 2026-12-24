@@ -303,7 +303,7 @@ Interactifs → Configurer). Plus de fichiers `.txt`.
     images citées par un texte secret n'y sont pas. Une image citée ne peut pas être supprimée de la médiathèque.
 - Lancement : `<url>?nv=<jeton>` (`LaunchToken`, 12 h) → `GET /api/launch/{jeton}` (contexte + config),
   `POST /api/launch/{jeton}/events` (→ `LogVisite`, base de la gamification). Côté JS : `await api.launch()`.
-- Temps réel (Mercure) : topic `/navinum/parcours-interactif/{id}/config` (config à chaud),
+- Temps réel (Mercure) : topic `/navinum/parcours-interactif/{id}/config` (config à chaud ; `…/config/sur-place` dans une exposition sur place, #313),
   `/navinum/parcours/{id}/events` (fil en direct de l'admin).
 - Nouvel interactif = un manifeste `navinum.json` importé (admin → Interactifs → Importer, ou `app:interactif:import`).
 - Contrat complet : `docs/projet/contrat-lancement.md`.
@@ -520,7 +520,8 @@ dans `SessionController`, tests `PartieVocalTest`. Librairie : module `api.voix`
   et le jouera), `Cache-Control: private, no-store`, `nosniff` ; nom de fichier contrôlé (UUID + extension).
 - **Réglages** : le jeu, à la racine de son `configSchema` : `"x-navinum": { "vocal": false }` (aucun message) ou
   `{ "vocal": { "duree": 15 } }` (défaut 20 s, 30 s au plus) ; le musée : `vocal: false` dans la configuration du
-  placement ou de l'interactif, et `modeBorne: true` les coupe aussi (403 `NON_AUTORISE`).
+  placement ou de l'interactif, et le mode borne les coupe aussi (403 `NON_AUTORISE`). Dans une partie ouverte depuis une
+  exposition en ligne, la librairie les coupe sur la page d'une borne (#313).
 - **Conservation courte** : fichiers dans `var/vocaux/<env>/<partie>/` (hors `public/`, hors base : jamais dans ses
   sauvegardes) ; effacés dès que la partie n'est plus en cours (fin, nouveau lobby, suppression, groupe dispersé) ;
   filet de sécurité au-delà de 6 h (`Vocaux::purger()`), appelé par l'application à chaque envoi et création de partie,
@@ -639,7 +640,8 @@ Lecture :
   la nouvelle page, gains et progression dans l'étape de la partie. Pendant le changement de page, la place n'est réservée
   que pour une invitation nominative ; par code, un refus éventuel (partie complète) s'affiche dans la nouvelle page. Le
   nom d'étape donné au joueur est son titre, sinon celui de son parcours. Appareil partagé : une borne ne quitte pas son
-  étape, et un téléphone n'entre pas dans une partie jouée en mode borne depuis une autre étape. Tests :
+  étape, et un téléphone n'entre pas dans une partie jouée en mode borne depuis une autre étape (le mode vient de
+  l'exposition du lancement, #313 ; la même étape ouverte dans deux expositions reste la même étape, chacun garde son mode). Tests :
   `PartieAutreEtapeTest`, `tests/parties` (quiz et WorldTrip).
 - **Reprendre ou Nouvelle partie** (#540, librairie seulement) : le retour n'est silencieux que pendant le **délai
   d'inactivité** (`x-navinum.retour.inactivite`, 15 s par défaut, depuis le départ ou la dernière activité notée) ;

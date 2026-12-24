@@ -97,7 +97,7 @@ final class AdminConfigurationEchangeTest extends WebTestCase
         $this->assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
         $exporte = (string) $this->client->getResponse()->getContent();
         $this->assertSame(
-            ['joueursMax' => 6, 'modeBorne' => false, 'bandeau' => true, 'nbQuestions' => 1, 'questions' => [['texte' => 'Capitale', 'reponse' => 2]]],
+            ['joueursMax' => 6, 'bandeau' => true, 'nbQuestions' => 1, 'questions' => [['texte' => 'Capitale', 'reponse' => 2]]],
             json_decode($exporte, true),
             'admin : valeurs effectives, secrets compris',
         );
@@ -199,7 +199,8 @@ final class AdminConfigurationEchangeTest extends WebTestCase
         $donnees = json_decode($crawler->filter('#config-donnees')->text(), true);
         $parChemin = array_column($donnees['index'], null, 'chemin');
         $this->assertSame('partie', $parChemin['root.nbQuestions']['onglet']);
-        $this->assertSame('general', $parChemin['root.modeBorne']['onglet']);
+        $this->assertSame('general', $parChemin['root.bandeau']['onglet']);
+        $this->assertArrayNotHasKey('root.modeBorne', $parChemin, 'réglé par l\'exposition (#313)');
         $this->assertSame('contenu', $parChemin['root.questions.0']['onglet'], 'un élément de liste');
         $this->assertSame('Questions › Question 1 · Capitale', $parChemin['root.questions.0']['libelle']);
         $this->assertStringNotContainsString('2', $parChemin['root.questions.0']['texte'], 'jamais la valeur d\'un secret');

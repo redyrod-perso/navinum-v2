@@ -2,6 +2,7 @@
 
 namespace App\Partie;
 
+use App\Service\ModeBorne;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Uid\Uuid;
@@ -20,8 +21,8 @@ use Symfony\Component\Uid\Uuid;
  * ## Réglages
  * - le jeu (manifeste), à la racine de son `configSchema` : `"x-navinum": { "vocal": false }` (aucun message vocal) ou
  *   `{ "vocal": { "duree": 15 } }` (durée maximale en secondes, DUREE_DEFAUT par défaut, DUREE_MAX au plus) ;
- * - le musée (configuration du placement ou de l'interactif) : `vocal: false` les coupe ; `modeBorne: true` aussi
- *   (borne partagée, pas de micro).
+ * - le musée (configuration du placement ou de l'interactif) : `vocal: false` les coupe ; le mode borne aussi
+ *   ({@see ModeBorne} : appareil partagé, pas de micro).
  *
  * ## Contrôles
  * Type reconnu à son contenu (WebM, Ogg ou MP4, jamais au type déclaré), taille ≤ TAILLE_MAX et cohérente avec la durée
@@ -102,7 +103,7 @@ final class Vocaux
         $duree = \is_array($declare) && \is_int($declare['duree'] ?? null) ? $declare['duree'] : self::DUREE_DEFAUT;
 
         return [
-            'actif' => false !== $declare && false !== ($config['vocal'] ?? null) && true !== ($config['modeBorne'] ?? null),
+            'actif' => false !== $declare && false !== ($config['vocal'] ?? null) && !ModeBorne::actif($config),
             'duree' => min(self::DUREE_MAX, max(1, $duree)),
         ];
     }

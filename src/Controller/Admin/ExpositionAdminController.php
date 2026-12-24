@@ -7,6 +7,7 @@ use App\Form\ExpositionType;
 use App\Portail\Reglages;
 use App\Portail\SaisieDeScene;
 use App\Portail\Scenes;
+use App\Service\ModeBorne;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Component\Form\FormInterface;
@@ -65,6 +66,24 @@ final class ExpositionAdminController extends AbstractCrudController
     protected function createEntity(): object
     {
         return (new Exposition())->setMode($this->reglages->lire()->getMode());
+    }
+
+    /** Exposition sur place (#313) : ses jeux qui ne savent pas tourner sur une borne. */
+    protected function donneesFiche(object $entity): array
+    {
+        /** @var Exposition $entity */
+        return ['sans_borne' => ModeBorne::incompatibles($entity)];
+    }
+
+    /** Le même avertissement une fois l'exposition enregistrée : rien n'est bloqué. */
+    protected function redirectAfterSave(object $entity): Response
+    {
+        /** @var Exposition $entity */
+        if ([] !== ($jeux = ModeBorne::incompatibles($entity))) {
+            $this->addFlash('warning', \sprintf('Exposition sur place : « %s » ne %s pas tourner sur un appareil partagé (mode borne).', implode(' », « ', $jeux), 1 === \count($jeux) ? 'sait' : 'savent'));
+        }
+
+        return parent::redirectAfterSave($entity);
     }
 
     protected function listQueryBuilder(): QueryBuilder

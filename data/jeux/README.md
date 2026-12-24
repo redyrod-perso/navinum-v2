@@ -91,7 +91,8 @@ les réutilise alors et ne les retire jamais. `--dry-run` montre la liste avant 
   (`additionalProperties`, `patternProperties`, `oneOf`…) n'est pas contrôlé (`ConfigSchema::champsInconnus()`).
   Les réglages communs de l'onglet Général (`modeBorne`, `bandeau`, `joueursMax`, niveaux de difficulté…) sont acceptés
   même si l'interactif ne les déclare pas, avec les contrôles de l'admin (#570) : si `niveauxProposes` ne contient pas
-  le niveau par défaut du manifeste, donner aussi `niveauParDefaut`.
+  le niveau par défaut du manifeste, donner aussi `niveauParDefaut`. `modeBorne` est sans effet dans une étape : c'est le
+  mode de l'exposition, réglé dans l'admin, qui décide (#313).
 - **Médailles d'un jeu** (#169) : celles que déclare le manifeste d'un interactif sont créées par l'import du manifeste
   (suivies par le jeu qui crée l'interactif, et retirées avec lui) ; un jeu de données ne les redéclare pas (chargement
   refusé). Il peut en revanche ajouter des médailles propres au musée (ex. « Fidèle »). Une médaille encore donnée par un
