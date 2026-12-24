@@ -596,7 +596,7 @@ Marquées `@interne` dans la JSDoc : un interactif n'en a pas besoin (il reçoit
 | `api.auth.motDePasseOublie(email, { retour })` | envoie un lien de nouveau mot de passe (1 h, usage unique) ; réponse neutre, que le compte existe ou non |
 | `api.auth.reinitialiserMotDePasse(jeton, motDePasse)` | nouveau mot de passe depuis le lien reçu ; révoque toutes les sessions ; erreurs `LIEN_COMPTE_INVALIDE`, `VALIDATION` |
 | `api.auth.renvoyerVerification()` | renvoie l'e-mail de vérification de l'adresse (3 par 24 h au plus) ; erreur `NON_IDENTIFIE` |
-| `api.presence.suivre({ exposition, interactif }, callback)` | « En ce moment » (#400) : la page compte parmi les présents et reçoit les nombres `{ disponible, musee, expositions: {id: n}, interactifs: {id: n}, parties }` (`parties` : parties ouvertes aux autres visiteurs, #498) (tout de suite, puis à chaque changement publié) ; rend la fonction d'arrêt. Abonnement refermé et rouvert sans identité à la déconnexion ; fermé quand la page est quittée (`pagehide`). Avec `callback`, nombres relus quand la page redevient visible (`visibilitychange`, retour arrière) puis toutes les minutes tant qu'elle l'est, jamais onglet caché (#537) |
+| `api.presence.suivre({ exposition, interactif }, callback)` | « En ce moment » (#400) : la page compte parmi les présents et reçoit les nombres `{ disponible, musee, expositions: {id: n}, interactifs: {id: n}, parties, partiesParEtape: {id: n} }` (`parties` : parties ouvertes aux autres visiteurs, #498 ; `partiesParEtape` : les mêmes par étape, 0.89.0) (tout de suite, puis à chaque changement publié) ; rend la fonction d'arrêt. Abonnement refermé et rouvert sans identité à la déconnexion ; fermé quand la page est quittée (`pagehide`). Avec `callback`, nombres relus quand la page redevient visible (`visibilitychange`, retour arrière) puis toutes les minutes tant qu'elle l'est, jamais onglet caché (#537) |
 | `api.presence.onParties(callback)` | une partie ouverte vient d'apparaître ou de disparaître (#499) : `{ interactif, exposition }`, jamais qui ; relire alors la liste. Appelé tant que la présence est suivie ; rend la fonction d'arrêt. Un interactif utilise plutôt `api.multijoueur.ouvertes.suivre()` |
 | `api.presence.nombres()` | nombres de la présence, publics (borne comprise) ; jamais d'exception (`disponible: false`) |
 | `api.presence.visibles({ exposition, interactif, recherche })` | visiteurs présents qui se montrent (`cle` pour les inviter, pseudo, avatar, lieux, `enPartie`), pour un **compte** connecté ; erreurs `NON_IDENTIFIE` (invité compris), `TROP_DE_REQUETES` |
@@ -1052,11 +1052,16 @@ panneau.detruire();
 ```javascript
 await partie.creer('Léa', { ouverte: true });     // ou, dans le lobby : partie.regler({ ouverte: true })
 partie.etat().ouverte;                            // { id, depuis } ou null
-const { acces, total, parties } = await api.multijoueur.ouvertes.lister({ interactif: manifest.id });
-// acces : 'ouvert' (parties données) | 'cache' (compte qui ne se montre pas) | 'invite' (total : tout le musée)
+const { acces, total, parEtape, parties } = await api.multijoueur.ouvertes.lister({ interactif: manifest.id });
+// acces : 'ouvert' (parties données) | 'cache' (compte qui ne se montre pas) | 'invite' (total et parEtape : tout le musée)
+// parEtape : nombre de parties par identifiant d'étape, pour tous (0.89.0)
 const arret = api.multijoueur.ouvertes.suivre({ interactif: manifest.id }, (liste) => afficher(liste));
 await partie.rejoindreOuverte(parties[0].id, 'Tom');
 ```
+
+  Chaque partie dit qui attend (`hote.pseudo`, `hote.avatar`, `hote.avatarReglages` pour `NavinumAPI.avatar.dessinerAvatar()`),
+  à quoi (`jeu`, `titre`), les places (`joueurs`, `max`, `places`) et depuis quand (`depuis`). `etape`, `exposition` et `lien`
+  (0.88.0) disent où elle se joue : le portail s'en sert, un jeu n'en a pas besoin.
 
 - Erreurs : `PROFIL_CACHE`, `NON_IDENTIFIE` (invité), `SESSION_INTROUVABLE` (partie lancée ou refermée),
   `GROUPE_COMPLET`, `EXCLU`. Au lancement, la partie quitte la liste ; l'interrupteur repart éteint à la partie suivante.

@@ -56,7 +56,8 @@ class AccueilTest extends WebTestCase
         $this->assertStringContainsString('Une exposition pour les tests.', $lien->text());
         $this->assertCount(1, json_decode((string) $scene->attr('data-etapes'), true), 'une étape dans l\'exposition de test');
         $this->assertSame(['origine', 'sol', 'forme', 'couleur', 'objets'], array_keys(json_decode((string) $scene->attr('data-scene'), true)), 'scène du catalogue, à dessiner');
-        $this->assertNotNull($scene->filter('button')->attr('hidden'), '« Reprendre » : seulement pour une partie en cours');
+        $this->assertSame(['hidden', 'hidden'], $scene->filter('button')->each(static fn ($b) => null === $b->attr('hidden') ? 'visible' : 'hidden'), '« Reprendre » et la partie ouverte (#500) : seulement s\'il y en a une');
+        $this->assertCount(1, $scene->filter('button.portail-greffe[data-action="portail--accueil#rejoindre"]'));
 
         // Exposition sans jeu ; texte de l'admin échappé
         $autre = $this->scene($crawler, 'Autre exposition <b>de test</b>');
@@ -64,6 +65,8 @@ class AccueilTest extends WebTestCase
         $this->assertCount(0, $autre->filter('b'));
 
         // « Liste » : les mêmes expositions en texte, dans le même ordre
+        $this->assertCount(1, $crawler->filter('dialog [data-portail--accueil-target="choixListe"]'), 'choix entre plusieurs parties ouvertes');
+        $this->verifierPartiesOuvertes($crawler, 'portail--accueil');
         $adresses = static fn ($liens) => $liens->each(static fn ($a) => $a->attr('href'));
         $this->assertSame($adresses($scenes->filter('a')), $adresses($crawler->filter('dialog.portail-popin--liste li a')));
         $this->assertSelectorExists('button[aria-haspopup="dialog"][data-action="portail--accueil#ouvrirListe"]');
@@ -239,6 +242,12 @@ class AccueilTest extends WebTestCase
         $this->assertSame('Quiz : Thème de test', $lien->filter('.portail-scene-nom')->text());
         $this->assertSame('Jouer', $lien->filter('.portail-scene-entrer')->text());
         $this->assertStringEndsWith('portail--presentation#choisir', (string) $lien->attr('data-action'));
+        // Parties ouvertes (#500) : greffée sur la scène du jeu, dans sa présentation, et en nombre en bas de l'écran
+        $this->assertNotNull($jeu->filter('button.portail-greffe[data-action="portail--exposition#rejoindre"]')->attr('hidden'));
+        $this->assertSelectorExists('dialog.portail-presentation [data-portail--exposition-target="partiesJeu"][hidden] ul[aria-label]');
+        $this->assertSelectorExists('dialog.portail-presentation [data-portail--exposition-target="erreurJeu"][role="alert"]');
+        $this->assertNotEmpty($crawler->filter('.portail-accueil--expo')->attr('data-portail--exposition-id-value'), 'exposition dont on suit les parties');
+        $this->verifierPartiesOuvertes($crawler, 'portail--exposition');
         $this->assertSelectorExists('.portail-accueil--expo:not([data-ouverte]) dialog.portail-presentation:not([open])');
         // Retour d'une partie (#602) : place de ses gains, cachée tant que le script n'a rien à y montrer
         $this->assertSelectorExists('.portail-gains[hidden] a[href="/profil#medailles"]');
@@ -609,5 +618,15 @@ class AccueilTest extends WebTestCase
         $this->assertResponseStatusCodeSame(404);
         $this->client->request('GET', '/expositions/00000000-0000-0000-0000-000000000000/parcours');
         $this->assertResponseStatusCodeSame(404);
+    }
+
+    /** Nombre de parties ouvertes et invitation (#500), cachés tant que le script n'a rien à y montrer. */
+    private function verifierPartiesOuvertes(Crawler $crawler, string $controleur): void
+    {
+        $this->assertSelectorExists(".portail-accueil-ici [data-$controleur-target=\"partiesNombre\"][hidden] button[data-action=\"$controleur#choisirPartie\"]:empty");
+        $invitation = $crawler->filter("dialog[data-$controleur-target=\"invitation\"]");
+        $this->assertSame(['cache', 'invite'], $invitation->filter('[data-acces][hidden]')->extract(['data-acces']));
+        $this->assertCount(1, $invitation->filter("[data-acces=cache] button[data-action=\"$controleur#seMontrer\"]"));
+        $this->assertStringStartsWith('/connexion?retour=', (string) $invitation->filter('[data-acces=invite] a')->attr('href'));
     }
 }

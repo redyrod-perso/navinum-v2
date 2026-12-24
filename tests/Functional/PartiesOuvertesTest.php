@@ -145,6 +145,7 @@ class PartiesOuvertesTest extends WebTestCase
         $partie = $vue['parties'][0];
         $this->assertSame(['id', 'interactif', 'etape', 'exposition', 'jeu', 'titre', 'hote', 'joueurs', 'max', 'depuis', 'lien'], array_keys($partie));
         $this->assertSame([$ouverte['id'], $this->jeu->getLibelle(), 'Hôte', 1, 8, null], [$partie['id'], $partie['jeu'], $partie['hote']['pseudo'], $partie['joueurs'], $partie['max'], $partie['lien']]);
+        $this->assertSame(['pseudo', 'avatar', 'avatarReglages'], array_keys($partie['hote']), 'de quoi dessiner son avatar (#500), rien d\'autre');
         $code = static::getContainer()->get(Parties::class)->get($this->parties[0])['code'];
         $brut = $this->appel('GET', '/api/portail/parties-ouvertes', $lea)['brut'];
         foreach ([$code, $hoteId, $leaId, $id] as $secret) {
@@ -190,6 +191,7 @@ class PartiesOuvertesTest extends WebTestCase
         // Compte caché : le nombre seulement ; invité ou anonyme : 401
         $vue = $this->appel('GET', '/api/portail/parties-ouvertes?interactif='.$this->jeu->getId()->toRfc4122(), $cache);
         $this->assertSame([403, 'PROFIL_CACHE', 1], [$vue['status'], $vue['body']['code'], $vue['body']['total']]);
+        $this->assertStringContainsString('"parEtape":{}', $vue['brut'], 'partie hors d\'une étape : dans le total seulement');
         $this->assertArrayNotHasKey('parties', $vue['body']);
         $this->assertSame(401, $this->appel('GET', '/api/portail/parties-ouvertes')['status']);
         $invite = $this->appel('POST', '/api/visiteur/invite', null, ['pseudo' => 'Invité']);
@@ -269,7 +271,7 @@ class PartiesOuvertesTest extends WebTestCase
         $em->persist($parcours);
         $em->flush();
         $jeton = static::getContainer()->get(LaunchService::class)->createToken($jeu, $etape)->getToken();
-        [, $creee] = $this->partie($hote, 'Hôte', ['launchToken' => $jeton, 'ouverte' => true]);
+        [$groupe, $creee] = $this->partie($hote, 'Hôte', ['launchToken' => $jeton, 'ouverte' => true]);
         $this->assertSame([$etape->getId()->toRfc4122(), $expo->getId()->toRfc4122()], [$creee['session']['etape'], $creee['session']['exposition']], 'la partie garde l\'étape de son lancement');
 
         $partie = $this->liste($lea)['parties'][0];
@@ -279,8 +281,19 @@ class PartiesOuvertesTest extends WebTestCase
         $this->assertSame(1, $this->appel('GET', '/api/portail/parties-ouvertes?exposition='.$expo->getId()->toRfc4122(), $lea)['body']['total']);
         $this->assertSame([['partie.ouverte', ['interactif' => $this->jeu->getId()->toRfc4122(), 'exposition' => $expo->getId()->toRfc4122()]]], $this->annonces());
 
-        // Le nombre, pour tous, dans la présence (borne comprise)
-        $this->assertSame(1, $this->appel('GET', '/api/portail/presence')['body']['parties']);
-        $this->assertSame(1, static::getContainer()->get(PartiesOuvertes::class)->total($expo->getId()->toRfc4122()));
+        // Le nombre, pour tous, dans la présence (borne comprise), en tout et par étape (#500)
+        $parEtape = [$etape->getId()->toRfc4122() => 1];
+        $nombres = $this->appel('GET', '/api/portail/presence')['body'];
+        $this->assertSame([1, $parEtape], [$nombres['parties'], $nombres['partiesParEtape']]);
+        $this->assertSame(['total' => 1, 'parEtape' => $parEtape], static::getContainer()->get(PartiesOuvertes::class)->nombres($expo->getId()->toRfc4122()));
+        [$cache] = $this->compte('Caché', false);
+        $vue = $this->appel('GET', '/api/portail/parties-ouvertes?exposition='.$expo->getId()->toRfc4122(), $cache)['body'];
+        $this->assertSame([1, $parEtape], [$vue['total'], $vue['parEtape']]);
+
+        // Refermée : le nombre suit tout de suite, sans attendre la fin du cache
+        $this->assertSame(200, $this->ouvrir($groupe, $hote, false)['status']);
+        $nombres = $this->appel('GET', '/api/portail/presence');
+        $this->assertSame([0, []], [$nombres['body']['parties'], $nombres['body']['partiesParEtape']]);
+        $this->assertStringContainsString('"partiesParEtape":{}', $nombres['brut']);
     }
 }

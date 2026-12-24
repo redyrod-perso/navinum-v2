@@ -151,6 +151,8 @@ pas de champ qui affiche le lien.
    se montrent (interrupteur, éteint au départ) ; un compte qui ne se montre pas peut le faire là (« Me montrer aux
    autres »). Un joueur arrivé ainsi porte « Par les parties ouvertes » et le créateur peut le retirer. Le lien du
    portail (`?nvouverte=<id>`) mène directement à la salle, ou à l'écran 1 avec la raison du refus.
+   Sur le portail, la partie est montrée à l'accueil, sur la page de son exposition et dans la présentation du jeu, avec
+   « Rejoindre » ; un compte caché ou un invité n'en voit que le nombre (#500).
 
 Règles des invitations (serveur) : une invitation vaut **10 minutes** et **réserve une place** (personne d'autre ne la
 prend par le code) ; refusée ou expirée, la place se libère ; les invitations sans réponse sont **annulées au
@@ -284,8 +286,8 @@ de la partie, #572), `exclu` (vrai quand l'hôte vous a retiré, étape `hors`).
 visiteurs peut **ouvrir** sa partie ; elle est alors listée sur le portail et rejointe sans code par d'autres comptes
 qui se montrent. Ce que voit déjà un interactif : `session.ouverte` (`{ id, depuis }` ou null), `ouverte: true` sur
 les joueurs arrivés par la liste, `session.etape` et `session.exposition` (lieu du lancement), le code d'erreur
-`PROFIL_CACHE` (compte qui ne se montre pas) et `parties` (nombre de parties ouvertes) dans les nombres de
-`api.presence`.
+`PROFIL_CACHE` (compte qui ne se montre pas), `parties` (nombre de parties ouvertes) et `partiesParEtape` (0.89.0) dans les
+nombres de `api.presence`.
 
 Côté librairie (0.87.0, #499), **un jeu qui utilise les écrans communs n'a rien à écrire** pour ouvrir et rejoindre :
 

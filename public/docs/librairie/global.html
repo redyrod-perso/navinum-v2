@@ -12454,6 +12454,30 @@ en ouvrir une ; <code>cache</code> : compte qui ne se montre pas, le nombre seul
 
         <tr>
             
+                <td class="name"><code>parEtape</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object.&lt;string, number></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Nombre de parties ouvertes par identifiant d'étape (0.89.0), sans celles
+lancées hors d'une étape (<code>invite</code> : dans tout le musée, sans le filtre)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
                 <td class="name"><code>parties</code></td>
             
 
@@ -13759,6 +13783,29 @@ en ouvrir une ; <code>cache</code> : compte qui ne se montre pas, le nombre seul
         </tr>
 
     
+
+        <tr>
+            
+                <td class="name"><code>partiesParEtape</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object.&lt;string, number></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Les mêmes par identifiant d'étape (0.89.0)</p></td>
+        </tr>
+
+    
     </tbody>
 </table>
 
@@ -14422,6 +14469,58 @@ qui le renvoie au moment de l'appel (jeton renouvelé entre-temps)</p></td>
 
         <tr>
             
+                <td class="name"><code>etape</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Étape où se joue la partie, à lancer pour y entrer (0.88.0) ; null hors d'une étape</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>exposition</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Exposition d'où la partie a été lancée (0.88.0)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
                 <td class="name"><code>hote</code></td>
             
 
@@ -14438,7 +14537,8 @@ qui le renvoie au moment de l'appel (jeton renouvelé entre-temps)</p></td>
 
             
 
-            <td class="description last"><p>Créateur de la partie</p></td>
+            <td class="description last"><p>Créateur de la partie ;
+<code>avatarReglages</code> (0.88.0) : son avatar dessiné, pour <code>NavinumAPI.avatar.dessinerAvatar()</code></p></td>
         </tr>
 
     
@@ -14534,6 +14634,32 @@ qui le renvoie au moment de l'appel (jeton renouvelé entre-temps)</p></td>
             
 
             <td class="description last"><p>Ouverture (date ISO 8601, heure du serveur)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>lien</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Adresse de l'étape sur le portail, avec <code>?nvouverte=&lt;id&gt;</code> (0.88.0) ; null hors d'une étape</p></td>
         </tr>
 
     

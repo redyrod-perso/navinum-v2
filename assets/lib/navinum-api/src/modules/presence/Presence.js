@@ -8,10 +8,11 @@ import { erreurs } from '../erreurs/Erreurs.js';
  * @property {Object<string, number>} expositions - Visiteurs par identifiant d'exposition
  * @property {Object<string, number>} interactifs - Joueurs par identifiant d'interactif
  * @property {number} parties - Parties ouvertes aux autres visiteurs (#498), 0 si le serveur ne le dit pas
+ * @property {Object<string, number>} partiesParEtape - Les mêmes par identifiant d'étape (0.89.0)
  */
 
 /** Objet `identifiant → nombre` (le serveur peut rendre `[]` quand il n'y a personne). @private */
-function compte(objet) {
+export function compte(objet) {
     const resultat = {};
     if (objet && typeof objet === 'object' && !Array.isArray(objet)) {
         for (const [cle, n] of Object.entries(objet)) {
@@ -34,6 +35,7 @@ export function normaliserNombres(brut) {
         expositions: compte(b.expositions),
         interactifs: compte(b.interactifs),
         parties: Number.isInteger(b.parties) && b.parties > 0 ? b.parties : 0,
+        partiesParEtape: compte(b.partiesParEtape),
     };
 }
 

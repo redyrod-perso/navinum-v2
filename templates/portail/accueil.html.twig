@@ -47,6 +47,7 @@
                     <span class="portail-scene-entrer" aria-hidden="true">Entrer&#160;→</span>
                 </a>
                 <button type="button" class="nv-bouton nv-bouton--principal" data-portail--accueil-target="reprendre" data-action="portail--accueil#reprendre" hidden>Reprendre<span class="nv-lecteur"> « <span data-titre></span> »</span></button>
+                {% include 'portail/_partie.html.twig' with { controleur: 'portail--accueil' } only %}
             </li>
             {% if expo.question and loop.first %}{{ _self.question(expo, 0) }}{% endif %}
             {% endfor %}
@@ -65,6 +66,8 @@
             </ul>
         </div>
     </dialog>
+    {% include 'portail/_parties_choix.html.twig' with { controleur: 'portail--accueil' } only %}
+    {% include 'portail/_parties_invitation.html.twig' with { controleur: 'portail--accueil' } only %}
 </div>
 {% endif %}
 {% endblock %}

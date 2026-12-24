@@ -16,6 +16,11 @@
             <h2 class="portail-presentation-titre" id="portail-presentation-titre" data-portail--presentation-target="titre">{{ jeu ? jeu.titre }}</h2>
             <p class="portail-presentation-etat" data-portail--presentation-target="detail"{{ jeu and not jeu.lancable ? '' : ' hidden' }}>{{ jeu and not jeu.lancable ? 'Bientôt disponible' }}</p>
             <p class="portail-presentation-joueurs" data-portail--presentation-target="joueurs"{{ jeu and jeu.joueurs ? '' : ' hidden' }}>{{ jeu ? jeu.joueurs }}</p>
+            {# Parties ouvertes de ce jeu (#500), remplies par portail--exposition : la liste, ou leur nombre pour qui ne peut pas les voir #}
+            <div class="portail-presentation-parties" data-portail--exposition-target="partiesJeu" hidden>
+                <ul class="portail-joueurs portail-greffe-choix" data-portail--exposition-target="partiesJeuListe" aria-label="Parties qui attendent des joueurs"></ul>
+                <p data-portail--exposition-target="partiesJeuNombre" hidden><button type="button" class="portail-presentation-parties-nombre" data-action="portail--exposition#choisirPartie" aria-haspopup="dialog"></button></p>
+            </div>
             <p class="portail-presentation-synopsis" data-portail--presentation-target="synopsis"{{ jeu and jeu.synopsis ? '' : ' hidden' }}>{{ jeu ? jeu.synopsis }}</p>
             <p class="portail-presentation-description" data-portail--presentation-target="description"{{ jeu and jeu.description ? '' : ' hidden' }}>{{ jeu ? jeu.description }}</p>
             {# Joueurs en ce moment (#400) : nombre pour tous, pseudos et avatars de ceux qui se montrent pour un compte #}
@@ -29,7 +34,7 @@
         </div>
     </div>
     <div class="portail-presentation-bas">
-        <p class="nv-alerte nv-alerte--erreur" data-portail--presentation-target="erreur" role="alert" hidden></p>
+        <p class="nv-alerte nv-alerte--erreur" data-portail--presentation-target="erreur" data-portail--exposition-target="erreurJeu" role="alert" hidden></p>
         <noscript><p>Active JavaScript dans ton navigateur pour jouer.</p></noscript>
         <div class="portail-presentation-actions">
             <button type="button" class="nv-bouton nv-bouton--principal" data-portail--presentation-target="action" data-action="portail--presentation#jouer" autofocus{{ jeu and not jeu.lancable ? ' hidden' }}>Jouer</button>

@@ -35,7 +35,7 @@ function stockage() {
  * SessionController et PartiesOuvertesController.
  */
 function serveur() {
-    const s = { profils: {}, parties: [], appels: [], connexions: [], total: 0, session: null, autreEtape: false, refus: null };
+    const s = { profils: {}, parties: [], appels: [], connexions: [], total: 0, parEtape: {}, session: null, autreEtape: false, refus: null };
     const ok = (body) => ({ status: 200, body });
     const non = (status, code, autres = {}) => ({ status, body: { error: `Refus ${code}`, code, ...autres } });
     const entree = () => ok({ sessionId: s.session.id, session: JSON.parse(JSON.stringify(s.session)), mercure: null });
@@ -51,9 +51,9 @@ function serveur() {
         }
         if (chemin === '/api/portail/parties-ouvertes') {
             if (montre === undefined) return non(401, 'NON_IDENTIFIE');
-            return montre ? ok({ total: s.parties.length, parties: s.parties }) : non(403, 'PROFIL_CACHE', { total: s.parties.length });
+            return montre ? ok({ total: s.parties.length, parties: s.parties }) : non(403, 'PROFIL_CACHE', { total: s.parties.length, parEtape: s.parEtape });
         }
-        if (chemin === '/api/portail/presence') return ok({ disponible: true, musee: 5, expositions: {}, interactifs: {}, parties: s.total });
+        if (chemin === '/api/portail/presence') return ok({ disponible: true, musee: 5, expositions: {}, interactifs: {}, parties: s.total, partiesParEtape: s.parEtape });
         if (chemin === '/api/portail/presence/abonnement') return ok({ mercure: { hub: 'http://navinum.test/.well-known/mercure', jeton: 'j', expire: '', topic: TOPIC } });
         if (chemin === '/api/session/create') {
             if (corps.ouverte && !montre) return non(409, 'PROFIL_CACHE');
@@ -314,16 +314,28 @@ test('joueur retiré par le créateur : l’écran du choix le dit', async () =>
 
 test('liste : parties pour un compte qui se montre, nombre seulement pour les autres, sans erreur', async () => {
     const s = serveur();
-    s.parties = [partieDe('Malo'), { id: 12 }, partieDe('Inès', { joueurs: 3 })];
+    s.parties = [partieDe('Malo'), { id: 12 }, partieDe('Inès', { joueurs: 3, etape: null })];
     s.total = 7;
+    s.parEtape = { e1: 2, e2: 0 };
     const { api } = page(s, 'Nour');
     const l = await api.multijoueur.ouvertes.lister({ interactif: JEU });
     assert.equal(s.appels.at(-1).params.get('interactif'), JEU);
+    assert.deepEqual(l.parEtape, { e1: 1 }, 'comptées par étape');
     assert.deepEqual([l.acces, l.parties.map((p) => [p.hote.pseudo, p.places])], ['ouvert', [['Malo', 2], ['Inès', 1]]], 'entrée illisible ignorée');
-    assert.deepEqual(await page(s, 'Tom', { montre: false }).api.multijoueur.ouvertes.lister(), { acces: 'cache', total: 3, parties: [] });
+    assert.deepEqual(await page(s, 'Tom', { montre: false }).api.multijoueur.ouvertes.lister(), { acces: 'cache', total: 3, parEtape: { e1: 2 }, parties: [] });
     const avant = s.lectures();
-    assert.deepEqual(await page(s, 'Zoé', { montre: null }).api.multijoueur.ouvertes.lister(), { acces: 'invite', total: 7, parties: [] });
+    assert.deepEqual(await page(s, 'Zoé', { montre: null }).api.multijoueur.ouvertes.lister(), { acces: 'invite', total: 7, parEtape: { e1: 2 }, parties: [] });
     assert.equal(s.lectures(), avant, 'pas d’appel voué au refus pour un invité');
+});
+
+test('liste : où se joue la partie, son lien et l’avatar dessiné de l’hôte ; null si le serveur ne les donne pas', async () => {
+    const s = serveur();
+    const avatarReglages = { coupe: 'boucles' };
+    const lien = 'https://musee.test/expositions/x/p/e?nvouverte=' + ID;
+    s.parties = [partieDe('Malo', { exposition: 'x1', lien, hote: { pseudo: 'Malo', avatar: null, avatarReglages } }), partieDe('Inès', { etape: null, hote: { pseudo: 'Inès', avatar: 'etoile', avatarReglages: 'illisible' } })];
+    const [malo, ines] = (await page(s, 'Nour').api.multijoueur.ouvertes.lister()).parties;
+    assert.deepEqual([malo.etape, malo.exposition, malo.lien, malo.hote], ['e1', 'x1', lien, { pseudo: 'Malo', avatar: null, avatarReglages }]);
+    assert.deepEqual([ines.etape, ines.exposition, ines.lien, ines.hote.avatarReglages], [null, null, null, null]);
 });
 
 test('liste suivie en direct : une seule connexion de présence, relue pour ce jeu seulement, une rafale = une lecture', async () => {

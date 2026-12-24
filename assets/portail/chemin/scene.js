@@ -107,18 +107,18 @@ export const rebond = (part) => 1 + 2.25 * (part - 1) ** 3 + 1.25 * (part - 1) *
 /**
  * État d'une scène avant l'arrivée du visiteur. `trace` : part de l'anneau de chargement déjà tracée ; `ouverture` : 0
  * fermée, 1 ouverte ; `age` : secondes depuis son ouverture ; `survol` : mise en valeur, 0 à 1 ; `tour` : élan de sa
- * médaille, 1 quand on vient de la toucher, puis jusqu'à 0.
+ * médaille, 1 quand on vient de la toucher, puis jusqu'à 0 ; `partie` : apparition de la partie greffée sur elle, 0 à 1.
  */
-export const etatFerme = () => ({ vue: false, prete: false, trace: 0, ouverture: 0, age: 0, survol: 0, tour: 0 });
+export const etatFerme = () => ({ vue: false, prete: false, trace: 0, ouverture: 0, age: 0, survol: 0, tour: 0, partie: 0 });
 
 /**
  * Fait avancer l'état d'une scène d'une image : fermée, puis en chargement (l'anneau se trace), puis ouverte. Elle reste
  * ouverte ensuite. Tout est déjà chargé : elle s'ouvre sans attendre.
  * @param {ReturnType<typeof etatFerme>} etat - modifié sur place
  * @param {{proche: boolean, charge: number, survolee: boolean, duree: number, reduit: boolean}} contexte - `charge` :
- *   part des images arrivées, 0 à 1 ; `duree` en secondes
+ *   part des images arrivées, 0 à 1 ; `partie` : une partie est greffée sur elle ; `duree` en secondes
  */
-export function avancerScene(etat, { proche, charge, survolee = false, duree, reduit }) {
+export function avancerScene(etat, { proche, charge, survolee = false, partie = false, duree, reduit }) {
     etat.survol = reduit ? Number(survolee) : borner(etat.survol + (survolee ? duree : -duree) * 6);
     etat.tour = reduit ? 0 : borner(etat.tour - duree / TOUR_MEDAILLE);
     etat.vue ||= proche;
@@ -136,6 +136,8 @@ export function avancerScene(etat, { proche, charge, survolee = false, duree, re
     }
     etat.ouverture = reduit ? 1 : borner(etat.ouverture + duree / OUVERTURE);
     etat.age = reduit ? Infinity : etat.age + duree;
+    if (!partie) etat.partie = 0;
+    else if (etat.ouverture === 1) etat.partie = reduit ? 1 : borner(etat.partie + duree * 2);
 }
 
 /** État d'une halte avant l'arrivée du visiteur : `ouverture` du rond, `levee` de son signe une fois touchée, 0 à 1. */

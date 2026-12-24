@@ -1,4 +1,5 @@
 import { erreurs } from '../erreurs/Erreurs.js';
+import { compte } from '../presence/Presence.js';
 
 /**
  * Partie ouverte aux autres visiteurs, vue dans la liste.
@@ -7,11 +8,15 @@ import { erreurs } from '../erreurs/Erreurs.js';
  * @property {string|null} interactif - Interactif de la partie
  * @property {string|null} jeu - Nom de l'interactif
  * @property {string|null} titre - Étape où se joue la partie (« Salle des machines »), ou le nom du jeu hors d'une étape
- * @property {{pseudo: string, avatar: (string|null)}} hote - Créateur de la partie
+ * @property {string|null} etape - Étape où se joue la partie, à lancer pour y entrer (0.88.0) ; null hors d'une étape
+ * @property {string|null} exposition - Exposition d'où la partie a été lancée (0.88.0)
+ * @property {{pseudo: string, avatar: (string|null), avatarReglages: (Object|null)}} hote - Créateur de la partie ;
+ *           `avatarReglages` (0.88.0) : son avatar dessiné, pour `NavinumAPI.avatar.dessinerAvatar()`
  * @property {number} joueurs - Joueurs déjà là
  * @property {number} max - Joueurs au plus
  * @property {number} places - Places libres
  * @property {string|null} depuis - Ouverture (date ISO 8601, heure du serveur)
+ * @property {string|null} lien - Adresse de l'étape sur le portail, avec `?nvouverte=<id>` (0.88.0) ; null hors d'une étape
  */
 
 /**
@@ -21,6 +26,8 @@ import { erreurs } from '../erreurs/Erreurs.js';
  *           en ouvrir une ; `cache` : compte qui ne se montre pas, le nombre seulement
  *           ({@link PartiesOuvertes#seMontrer}) ; `invite` : sans compte, ou borne partagée, le nombre seulement
  * @property {number} total - Nombre de parties ouvertes (`invite` : dans tout le musée, sans le filtre)
+ * @property {Object<string, number>} parEtape - Nombre de parties ouvertes par identifiant d'étape (0.89.0), sans celles
+ *           lancées hors d'une étape (`invite` : dans tout le musée, sans le filtre)
  * @property {PartieOuverte[]} parties - Les plus récentes d'abord ; vide si `acces` n'est pas `ouvert`
  */
 
@@ -38,8 +45,12 @@ function normaliser(brute) {
     const hote = brute.hote || {};
     return {
         id: brute.id, interactif: texte(brute.interactif), jeu: texte(brute.jeu), titre: texte(brute.titre),
-        hote: { pseudo: texte(hote.pseudo) || 'un visiteur', avatar: texte(hote.avatar) },
-        joueurs, max, places: Math.max(0, max - joueurs), depuis: texte(brute.depuis),
+        etape: texte(brute.etape), exposition: texte(brute.exposition),
+        hote: {
+            pseudo: texte(hote.pseudo) || 'un visiteur', avatar: texte(hote.avatar),
+            avatarReglages: hote.avatarReglages && typeof hote.avatarReglages === 'object' ? hote.avatarReglages : null,
+        },
+        joueurs, max, places: Math.max(0, max - joueurs), depuis: texte(brute.depuis), lien: texte(brute.lien),
     };
 }
 
@@ -116,13 +127,19 @@ export class PartiesOuvertes {
             try {
                 const r = await this.api.portails.partiesOuvertes({ interactif: filtre.interactif, exposition: filtre.exposition }, jeton);
                 const parties = (r && Array.isArray(r.parties) ? r.parties : []).map(normaliser).filter(Boolean);
-                return { acces: 'ouvert', total: Number(r && r.total) || parties.length, parties };
+                const parEtape = {};
+                for (const { etape } of parties) if (etape) parEtape[etape] = (parEtape[etape] || 0) + 1;
+                return { acces: 'ouvert', total: Number(r && r.total) || parties.length, parEtape, parties };
             } catch (error) {
-                if (erreurs.est(error, 'PROFIL_CACHE')) return { acces: 'cache', total: Number(error.body && error.body.total) || 0, parties: [] };
+                if (erreurs.est(error, 'PROFIL_CACHE')) {
+                    const { total, parEtape } = error.body || {};
+                    return { acces: 'cache', total: Number(total) || 0, parEtape: compte(parEtape), parties: [] };
+                }
                 if (!erreurs.est(error, 'NON_IDENTIFIE')) throw error;
             }
         }
-        return { acces: 'invite', total: (await this.api.presence.nombres()).parties, parties: [] };
+        const { parties: total, partiesParEtape: parEtape } = await this.api.presence.nombres();
+        return { acces: 'invite', total, parEtape, parties: [] };
     }
 
     /**

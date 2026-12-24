@@ -757,7 +757,7 @@ sont attachés à <code>NavinumAPI</code> quand une colonne « Accès » l'indiq
 </tr>
 <tr>
 <td><code>api.presence.suivre({ exposition, interactif }, callback)</code></td>
-<td>« En ce moment » (#400) : la page compte parmi les présents et reçoit les nombres <code>{ disponible, musee, expositions: {id: n}, interactifs: {id: n}, parties }</code> (<code>parties</code> : parties ouvertes aux autres visiteurs, #498) (tout de suite, puis à chaque changement publié) ; rend la fonction d'arrêt. Abonnement refermé et rouvert sans identité à la déconnexion ; fermé quand la page est quittée (<code>pagehide</code>). Avec <code>callback</code>, nombres relus quand la page redevient visible (<code>visibilitychange</code>, retour arrière) puis toutes les minutes tant qu'elle l'est, jamais onglet caché (#537)</td>
+<td>« En ce moment » (#400) : la page compte parmi les présents et reçoit les nombres <code>{ disponible, musee, expositions: {id: n}, interactifs: {id: n}, parties, partiesParEtape: {id: n} }</code> (<code>parties</code> : parties ouvertes aux autres visiteurs, #498 ; <code>partiesParEtape</code> : les mêmes par étape, 0.89.0) (tout de suite, puis à chaque changement publié) ; rend la fonction d'arrêt. Abonnement refermé et rouvert sans identité à la déconnexion ; fermé quand la page est quittée (<code>pagehide</code>). Avec <code>callback</code>, nombres relus quand la page redevient visible (<code>visibilitychange</code>, retour arrière) puis toutes les minutes tant qu'elle l'est, jamais onglet caché (#537)</td>
 </tr>
 <tr>
 <td><code>api.presence.onParties(callback)</code></td>
@@ -1164,11 +1164,15 @@ et le message du panneau aussi (0.87.0).</p>
 </ul>
 <pre class="prettyprint source lang-javascript"><code>await partie.creer('Léa', { ouverte: true });     // ou, dans le lobby : partie.regler({ ouverte: true })
 partie.etat().ouverte;                            // { id, depuis } ou null
-const { acces, total, parties } = await api.multijoueur.ouvertes.lister({ interactif: manifest.id });
-// acces : 'ouvert' (parties données) | 'cache' (compte qui ne se montre pas) | 'invite' (total : tout le musée)
+const { acces, total, parEtape, parties } = await api.multijoueur.ouvertes.lister({ interactif: manifest.id });
+// acces : 'ouvert' (parties données) | 'cache' (compte qui ne se montre pas) | 'invite' (total et parEtape : tout le musée)
+// parEtape : nombre de parties par identifiant d'étape, pour tous (0.89.0)
 const arret = api.multijoueur.ouvertes.suivre({ interactif: manifest.id }, (liste) => afficher(liste));
 await partie.rejoindreOuverte(parties[0].id, 'Tom');
 </code></pre>
+<p>Chaque partie dit qui attend (<code>hote.pseudo</code>, <code>hote.avatar</code>, <code>hote.avatarReglages</code> pour <code>NavinumAPI.avatar.dessinerAvatar()</code>),
+à quoi (<code>jeu</code>, <code>titre</code>), les places (<code>joueurs</code>, <code>max</code>, <code>places</code>) et depuis quand (<code>depuis</code>). <code>etape</code>, <code>exposition</code> et <code>lien</code>
+(0.88.0) disent où elle se joue : le portail s'en sert, un jeu n'en a pas besoin.</p>
 <ul>
 <li>Erreurs : <code>PROFIL_CACHE</code>, <code>NON_IDENTIFIE</code> (invité), <code>SESSION_INTROUVABLE</code> (partie lancée ou refermée),
 <code>GROUPE_COMPLET</code>, <code>EXCLU</code>. Au lancement, la partie quitte la liste ; l'interrupteur repart éteint à la partie suivante.</li>

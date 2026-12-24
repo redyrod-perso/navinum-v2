@@ -20,7 +20,7 @@
     <div class="nv-carte"><p>Les parcours de cette exposition arrivent bientôt.</p></div>
 </div>
 {% else %}
-<div class="portail-accueil portail-accueil--expo" data-controller="portail--exposition portail--presentation"
+<div class="portail-accueil portail-accueil--expo" data-controller="portail--exposition portail--presentation" data-portail--exposition-id-value="{{ expo.id }}"
      data-portail--presentation-exposition-value="{{ path('portail_exposition', { exposition: expo.slug }) }}" data-portail--presentation-titre-value="{{ expo.libelle }} · Navinum"
      {%- if ouverte %} data-ouverte="{{ ouverte }}"{% endif %}
 
@@ -64,6 +64,7 @@
                             <span class="portail-scene-nom">{{ etape.titre }}</span>
                             <span class="portail-scene-entrer"><span data-portail--exposition-target="action">{{ etape.lancable ? 'Jouer' }}</span></span>
                         </a>
+                        {% include 'portail/_partie.html.twig' with { controleur: 'portail--exposition' } only %}
                     </li>
                     {% endfor %}
                 </ol>
@@ -94,6 +95,8 @@
             </ul>
         </div>
     </dialog>
+    {% include 'portail/_parties_choix.html.twig' with { controleur: 'portail--exposition' } only %}
+    {% include 'portail/_parties_invitation.html.twig' with { controleur: 'portail--exposition' } only %}
 </div>
 {% endif %}
 {% endblock %}

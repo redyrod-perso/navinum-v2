@@ -7,6 +7,20 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.89.0] - 2026-12-24
+
+### Added
+- **Parties ouvertes** (#500) : `api.multijoueur.ouvertes.lister()` et `suivre()` rendent aussi `parEtape`, le nombre de
+  parties par étape, même pour un compte caché ou un invité ; `api.presence` le donne dans `partiesParEtape`. Le portail
+  s'en sert pour dire combien de parties attendent dans une exposition ou un jeu. Rien à changer dans un interactif.
+
+## [0.88.0] - 2026-12-24
+
+### Added
+- **Parties ouvertes** (#500) : chaque partie de `api.multijoueur.ouvertes.lister()` et `suivre()` porte aussi `etape`,
+  `exposition`, `lien` (adresse de l'étape sur le portail, avec `?nvouverte=`) et `hote.avatarReglages` (avatar dessiné).
+  Le portail s'en sert pour montrer la partie sur la scène de son exposition. Rien à changer dans un interactif.
+
 ## [0.87.0] - 2026-12-24
 
 Une seule version pour les tickets du lot (portail animé #596, #499, #503).

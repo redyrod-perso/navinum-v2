@@ -6,6 +6,7 @@ import { projeter } from './camera.js';
 import { melangerCouleurs, teinte } from './couleurs.js';
 import { cercle, halo, lueur } from './dessin.js';
 import { TOUR, borner } from './outils.js';
+import { PION_PARTIE, placerPartie } from './partie.js';
 import { rebond } from './scene.js';
 import { placerPresents } from './visiteurs.js';
 
@@ -132,6 +133,42 @@ export function dessinerPresents(ctx, vue, scene, presents, devant, { couleur, c
         ctx.fillText(texte, pion.x, pion.bas + 4);
         ctx.restore();
     }
+    ctx.restore();
+}
+
+/**
+ * Partie ouverte greffée sur le bord d'une scène : l'avatar de son hôte, et une place vide, un « + » dans un rond en pointillés.
+ * @param {{jeton: ?HTMLCanvasElement}} partie - null : avatar pas encore prêt
+ * @param {number} apparition - 0 à 1, voir `etatFerme`
+ */
+export function dessinerPartie(ctx, vue, scene, { jeton }, apparition, { couleurs, temps }) {
+    const diametre = PION_PARTIE * rebond(apparition);
+    if (apparition <= 0 || diametre * vue.echelle < 4) return;
+    const { libre, hote } = placerPartie(scene);
+    if (jeton) dessinerPion(ctx, vue, hote.x, 0.04 + 0.04 * Math.sin(temps * 2), hote.z, diametre, jeton, couleurs);
+    const p = projeter(vue, libre.x, 0, libre.z);
+    const r = (diametre * p.k) / 2;
+    const y = p.y - 0.04 * p.k - r;
+    const eclat = 0.8 + 0.2 * Math.sin(temps * 3);
+    halo(ctx, vue, libre.x, libre.z, diametre * 1.1, couleurs.recompense, 0.4 * eclat, diametre / 2);
+    ctx.save();
+    ctx.fillStyle = teinte(couleurs.fond, 0.9);
+    ctx.strokeStyle = teinte(couleurs.recompense, eclat);
+    ctx.lineWidth = Math.max(2, r * 0.12);
+    ctx.setLineDash([r * 0.3, r * 0.26]);
+    ctx.beginPath();
+    ctx.arc(p.x, y, r, 0, TOUR);
+    ctx.fill();
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = teinte(couleurs.texte);
+    ctx.beginPath();
+    ctx.moveTo(p.x - r * 0.4, y);
+    ctx.lineTo(p.x + r * 0.4, y);
+    ctx.moveTo(p.x, y - r * 0.4);
+    ctx.lineTo(p.x, y + r * 0.4);
+    ctx.stroke();
     ctx.restore();
 }
 
