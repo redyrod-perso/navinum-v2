@@ -1,6 +1,6 @@
 // WorldTrip : parties automatiques à 2 joueurs (#456), plan dans plans/worldtrip.md.
 import { test, expect } from '../lib/test.js';
-import { creerJoueur, lancerEtape, creerPartie, rejoindreParCode, ecart, tempsReel, deplacementVu, fermer } from '../lib/navinum.js';
+import { creerJoueur, lancerEtape, creerPartie, rejoindreParCode, rejoindreParLien, chargements, ecart, tempsReel, deplacementVu, fermer } from '../lib/navinum.js';
 import { mesurer } from '../lib/rapport.js';
 
 /** Première étape « WorldTrip » du jeu de données `worldtrip` (le marché). */
@@ -314,3 +314,33 @@ test('tramway à deux : A choisit l\'arrêt, B (téléphone) monte par le pannea
     expect(b.erreurs, 'erreurs console de B').toEqual([]);
     await fermer(a, b);
 });
+
+/** Interactif WorldTrip (manifeste public/interactifs/321b5d33-…/navinum.json). */
+const WORLDTRIP = '321b5d33-b5da-446b-9b93-089f113df25a';
+
+for (const [chemin, entrer591] of [
+    ['par le code, depuis une autre ville', async (b, code, a) => {
+        await lancerEtape(b, ETAPE, { parcours: 'Marseille vers 1880' });
+        const pages = chargements(b);
+        await rejoindreParCode(b, code, a);
+        expect(pages.adresses, 'page conduite une seule fois').toHaveLength(1);
+    }],
+    ['par le lien, sans lancement', (b, code, a) => rejoindreParLien(b, WORLDTRIP, code, a)],
+]) {
+    test(`partie d'une autre étape (#591), ${chemin} : même ville pour les deux`, async ({ browser }) => {
+        const a = await creerJoueur(browser, 'Alice');
+        const b = await creerJoueur(browser, 'Bruno', { largeur: 375, hauteur: 812 });
+        await lancerEtape(a, ETAPE, { parcours: 'Bordeaux vers 1880' });
+        const code = await creerPartie(a);
+        await entrer591(b, code, a);
+        await a.page.getByRole('button', { name: 'Lancer la partie' }).click();
+        for (const j of [a, b]) {
+            await expect(j.page.getByText(/Bordeaux vers 1880/).first(), `ville de ${j.pseudo}`).toBeVisible({ timeout: 30_000 });
+            await expect(j.page.getByText(/Marseille vers 1880/)).toHaveCount(0);
+            await entrer(j);
+        }
+        await vusDansLaScene(a, b);
+        for (const j of [a, b]) expect(j.erreurs.filter((e) => !/409/.test(e)), `console de ${j.pseudo}`).toEqual([]);
+        await fermer(a, b);
+    });
+}

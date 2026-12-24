@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { PORTEE, RELAIS, eclat, homothetie, monumentDeSilhouette, silhouette } from '../src/logique/lointain.js';
+import { FONDU_PIED, PORTEE, RELAIS, eclat, homothetie, monumentDeSilhouette, opacitePied, silhouette } from '../src/logique/lointain.js';
 
 const image = ({ k, position }, p) => ({ x: position.x + k * p.x, y: position.y + k * p.y, z: position.z + k * p.z });
 const direction = (c, p) => {
@@ -38,6 +38,16 @@ test('lointain : déjà assez près, le modèle reste en place (k = 1)', () => {
     assert.equal(h.k, 1);
     assert.deepEqual(h.position, { x: 0, y: 0, z: 0 });
     assert.equal(homothetie({ x: 1, y: 2, z: 3 }, { x: 1, y: 2, z: 3 }, 480).k, 1);
+});
+
+test('lointain : le pied de la colline s’efface dans l’horizon, le reste est opaque (#593)', () => {
+    const pied = 35; // Notre-Dame-de-la-Garde : le modèle de la colline s'arrête à 35 m d'altitude
+    assert.equal(opacitePied(pied, pied), 0);
+    assert.equal(opacitePied(pied - 5, pied), 0);
+    assert.equal(opacitePied(pied + FONDU_PIED / 2, pied), 0.5);
+    for (const y of [pied + FONDU_PIED, 150, 221]) assert.equal(opacitePied(y, pied), 1, `${y} m`);
+    // La première couronne au-dessus du pied (70 m) est opaque : seul le bas de la pente est fondu
+    assert.ok(pied + FONDU_PIED <= 70);
 });
 
 test('lointain : la statue brille par éclats, jamais sans les effets', () => {

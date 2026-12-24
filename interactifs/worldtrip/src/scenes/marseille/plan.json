@@ -9,7 +9,7 @@
     {"id": "q3", "nom": "Rive sud", "modele": "modeles/marseille-q3.glb", "allege": "modeles/marseille-q3-allege.glb", "terrain": "terrains/marseille-q3.bin", "polygone": [[-1700, 50], [-250, 50], [-250, 1000], [-1700, 1000]], "ouvreApres": 2, "niveaux": ["explorateur"]}
   ],
   "lointain": "modeles/marseille-lointain.glb",
-  "vue": 3,
+  "vue": 7,
   "couleurs": {"ciel": [158, 204, 237], "eau": [63, 143, 168], "barriere": [178, 74, 58], "ferry": [72, 58, 46], "tendelet": [232, 224, 204], "vapeur": [38, 34, 32], "superstructure": [226, 218, 200], "cheminee": [168, 52, 40], "fumee": [128, 124, 120], "mouette": [240, 240, 236], "pavillon": [40, 70, 150]},
   "ambiance": "apres-midi",
   "ambiances": {

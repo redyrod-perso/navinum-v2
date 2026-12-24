@@ -1,6 +1,6 @@
 # Plan de partie : Quiz (#456)
 
-Script : `specs/quiz.spec.js`. Jeu de données : `test-minimal` (thème « Histoire », 10 questions). Deux joueurs invités,
+Script : `specs/quiz.spec.js`. Jeux de données : `parties-test` (deux étapes, #591) et `test-minimal` (thème « Histoire », 10 questions). Deux joueurs invités,
 Alice (A, hôte) et Bruno (B), chacun dans son navigateur.
 
 | Partie | Déroulé | Vérifié | Mesuré (seuil proposé) |
@@ -15,5 +15,6 @@ Alice (A, hôte) et Bruno (B), chacun dans son navigateur.
 | « Rejouer » trois fois | trois parties de suite sans recharger, « Rejouer » puis nouvelle partie | chaque fin identique | durée de chaque partie ; tas JS de A après chaque partie, hausse (25 %) |
 | Tailles d'écran | A en 375×812, B en 640×360 ; à la question 3, A passe en 812×375 | rien ne déborde, les réponses restent entières dans l'écran ; fin identique | — |
 | Téléphone d'entrée de gamme | B en 4G simulée et processeur ×4 | fin identique | chargement de B (8 s), entrée, écarts |
+| Partie d'une autre étape (#591) | A lance « Quiz A », B « Quiz B » (375×812), C n'a pas de lancement ; B entre par le code, C par le lien ; A lance ; B rouvre ensuite « Quiz B » | la page de B change une seule fois ; mêmes questions pour les trois ; au retour, B est conduit dans sa partie | - |
 
 Ce que les tests unitaires couvrent déjà (codes faux, parties pleines, scores contrôlés…) n'est pas refait ici.

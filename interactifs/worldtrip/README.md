@@ -43,7 +43,7 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
   glisse le long d'un mur ; il reste sur la place (parapet au sud).
 - **Qualité automatique** : « haute » sur ordinateur, « basse » sur téléphone, puis un cran de moins quand l'image
   tombe sous 30 i/s pendant 3 s (jamais de remontée). Crans : densité de rendu (2 ; 1,5 ; 1 ; 0,75 pixel par pixel
-  CSS, au plus celle de l'écran), distance d'affichage (160 à 55 m, brume au-delà), effets (eau qui scintille).
+  CSS, au plus celle de l'écran), distance d'affichage (160 à 55 m, multipliée par `vue` dans une grande scène ; brume à partir de la moitié, #593), effets (eau qui scintille).
   30 i/s au plus sur téléphone ; rendu suspendu quand l'onglet est caché.
 - **Chargement** : titre et texte d'accueil de la destination (configuration), barre de progression (moteur 3D, puis
   octets reçus des modèles ; un pas par modèle quand le serveur les compresse sans en donner la taille, #385), niveau de difficulté (#574, plus bas), rappel des commandes, « Entrer » une fois prêt. Le moteur (3 Mo) est chargé à la demande
@@ -52,6 +52,7 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
   `?ambiance=<nom>` (ambiance de lumière déclarée par le plan de la scène, #520),
   `?qualite=haute|moyenne|basse|minimale` (l'emporte sur le réglage du menu), `?debug` (`window.worldtrip` : état du
   personnage, de la caméra et du jeu), `?sansvie` (sans la vie de la ville, #494 : mesure de son coût),
+  `?tutoriel`, `?tutoriel=plusieurs` ou `?tutoriel=non` (tous les écrans du tutoriel et ses bulles, même déjà vus, ou aucun, #581, #582),
   `?niveau=<id>` (niveau de difficulté du voyage joué seul, sans écran de choix, #555, #574 ; à plusieurs, sans effet).
 
 ## Lot 1, partie 2/2
@@ -153,8 +154,8 @@ départ, ses emplacements, sa sortie et leurs chemins, et que le manifeste est �
   dessin de la forme). Par défaut, le voyage du lot 1 (le marché, Rosa, les citrons et l'amphore, aux mêmes places) ;
   **Marseille vers 1880 depuis #493** (voir « Lot 7, partie 7/8 (2/2) »).
 - **Emplacements** : une seule liste pour toutes les scènes, valeur `scène/emplacement`, libellé « Le marché · derrière
-  l'étal aux poissons ». Pas de `oneOf` par scène : Navinum ne vérifie ni ne change en adresse absolue une image
-  `navinum-media` placée dans un `oneOf` (voir le kit). Un emplacement d'une autre scène que celle de la destination
+  l'étal aux poissons ». Pas de `oneOf` par scène : Navinum refuse une image `navinum-media` placée
+  dans un `oneOf` (voir le kit, #594). Un emplacement d'une autre scène que celle de la destination
   passe le formulaire ; le jeu l'ignore.
 - **Le jeu revérifie** (`lireVoyage()` de `src/logique/voyage.js`) : scène connue, emplacement de cette scène et réservé
   au bon type, un seul élément par emplacement, forme et apparence connues, textes bornés, au plus 3 destinations,
@@ -250,7 +251,7 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
 - **Mémoire** (version 3) : `missions: { reussies: [{ id, i, e, x }], enCours: { id, etape, essais, indices, e, n } }` (`x` : XP gagnés, partie 2 ; un essai de collecte : l'emplacement de l'objet donné) :
   missions réussies (indices demandés, explications découvertes), mission en cours (choix déjà essayés et indices
   révélés de l'étape en cours, explications déjà vues, indices demandés). Mesurée comme Navinum (JSON de PHP, accents
-  échappés : `tailleJson()`) et gardée sous 4 000 octets : les plus vieilles explications cèdent la place, les
+  échappés : `tailleJson()`) et gardée sous 3 000 octets depuis #581 (1 Ko pour les écrans déjà vus) : les plus vieilles explications cèdent la place, les
   réussites restent (test avec 3 destinations pleines, 9 missions de 5 étapes).
 - **Reprise** : une page rechargée revient dans la partie (`partie.reprendre()`, `x-navinum.retour.delai` : 900 s ; `retour.inactivite` : 900 s, retour toujours silencieux, la mission reprend sans passer par l’écran « Reprendre / Nouvelle partie » de #540),
   à l'étape donnée par le score. Partie finie entre-temps : la mission est réussie ; délai passé : elle reprend au
@@ -317,9 +318,9 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   sans traverser d'obstacle ; testé à 8 joueurs dans chaque scène). On se traverse (pas de collision entre joueurs).
 - **Positions** : `partie.positions({ type: 'pos', battement: 3000 })` à chaque image (seul ce qui change part, 4 par
   seconde au plus) : `{ x, z }` en centimètres, `a` (angle, milliradians), `m` (0 repos, 1 marche, 2 course), `d`
-  (destination). Relues sans confiance (`lirePosition()` : bornées à la scène, invalides ignorées), interpolées
+  (destination), `s` (id de la scène). Relues sans confiance (`lirePosition()` : bornées à la scène, invalides ignorées), interpolées
   (`creerSuivi()` : 350 ms de retard, angle par le plus court chemin, saut au-delà de 4 m, extrapolation 200 ms). Un
-  joueur d'une autre destination n'est pas montré.
+  joueur d'une autre destination ou d'une autre scène n'est pas montré (`memeLieu()`, #591).
 - **Équipe** (HUD, pastilles, #513) : avatar (#404) ou initiale dans un rond à sa couleur ; nom (« vous ») et statut
   « · parti » (page fermée, ou absent de la présence) et « · de retour » dans l'infobulle et pour les lecteurs
   d'écran. Départs et retours annoncés (zone `#annonce`).
@@ -534,8 +535,8 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   quartier du départ, et tous si la destination a moins de missions que `ouvreApres` (le joueur ne reste pas bloqué ;
   ainsi `?scene=marseille`, sans mission, est entièrement ouverte). Un quartier absent du niveau de difficulté joué est barré lui
   aussi, avec une autre bulle (#574, « Le niveau pendant le jeu »).
-- **Qualité** : crans existants (`src/logique/qualite.js`), distance d'affichage multipliée par `vue` du plan (3 sur
-  Marseille : 480 m en « haute », 165 m en « minimale »).
+- **Qualité** : crans existants (`src/logique/qualite.js`), distance d'affichage multipliée par `vue` du plan (7 sur
+  Marseille et Bordeaux : 1 120 m en « haute », 385 m en « minimale » ; 3 avant #593).
 - **Tests** : `tests/quartiers.test.js` (quartier du joueur, détail et marge, ouverture mission après mission, départ
   jamais fermé, personnage arrêté puis libre, bulle, passages sur une scène d'essai et sur les vrais terrains de
   Marseille, choix de la version à montrer pendant les chargements, textes en Mo).
@@ -616,7 +617,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   hôtel de ville +138 984 octets avec celle des bossages, mesurés en générant le fort seul), allégé 2,09 → 2,11 Mo ;
   Q1 et Q3 inchangés. Terrain Q2 : 2 036 obstacles (72,7 ko).
 - **Vu du quai des Belges** : l'hôtel de ville est masqué par les maisons du quai du Port (il est en retrait, sur son
-  parvis) ; le fort, à 1 km, est au-delà de la distance d'affichage (480 m en « haute ») : il apparaît en approchant.
+  parvis) ; le fort, à 900 m, est voilé par la brume en « haute » (vue de 1 120 m depuis #593) et hors de vue sur téléphone (700 m).
 
 ## Lot 7, partie 4/8 (2/2) : Consigne sanitaire, chantier de la Major, Notre-Dame-de-la-Garde (#490)
 
@@ -1351,6 +1352,10 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
                   taille apparente), éclat de la statue dorée ; silhouettes des monuments de la ville, qui relaient
                   le vrai dans la brume (#554)
   score.js        gains des compteurs du HUD (#513) : « +1 » et texte lu
+  tutoriel.js     tutoriel (#581) : configuration relue, écrans à montrer selon l'appareil, la partie et les écrans déjà vus, touches
+  apercu.js       aperçu du tutoriel dans l'admin (#580) : écran à montrer pour le champ en cours, repères
+  conseils.js     bulles de la première fois (#582) : laquelle montrer, jusqu'à quand, et sa place à l'écran
+  lecture.js      où en sont les coéquipiers sur l'écran de chargement (#581)
   monuments.js    pages de monuments du carnet (#493) : lecture sûre, pages du voyage, événement de la médaille de chaque ville
   ferry.js        ferry-boat (#492) : plan relu, passeurs, traversée permise (quartiers fermés), mouvement du bateau,
                   places à bord ; aussi ce qui est commun à tout véhicule (lireVehicule(), gabarits, état de l'équipe)
@@ -1374,9 +1379,10 @@ src/scene/vehicule.js     Babylon.js : ferry-boat (#492) et voiture à chevaux (
 src/scene/circulation.js  Babylon.js : fiacres, charrettes, gabares et voiliers en circuit (#558), des instances
 src/scene/figurants.js    Babylon.js : humains figés dans une pose (#558) : voyageurs assis, cochers, matelots
 src/interface/commandes.js  écoute du clavier, de la souris et du toucher
-src/ecrans/       chargement, exploration (HUD en éléments séparés, mission, repères, bouton d'action, joystick), panneau (<dialog>),
+src/ecrans/       chargement, tutoriel (#581), conseil (bulles, #582), exploration (HUD en éléments séparés, mission, repères, bouton d'action, joystick), panneau (<dialog>),
                   interactions (dialogue, fiche, carnet et ses onglets, autour de moi), missions (mission confiée, étape,
                   réussite et gains), menu, compagnon (tête, bouton, bulle, « Demander à Lou »)
+src/apercu/       page d'aperçu du tutoriel dans l'admin (#580, apercu.html) : affichage, repères réglables
 src/partie.js     partie solo d'une mission (api.multijoueur.partie) : démarrer, vérifier, indice, reprendre, fin
                   (mission.terminee), quitter
 src/groupe.js     voyage à plusieurs (#406) : écrans communs d'entrée, partie de voyage, positions des autres joueurs,
@@ -1490,8 +1496,7 @@ Recette du porteur en prod (19/12) : la vue d'ensemble de #521 ne suffit pas pou
 - **Brume** : elle ne borne plus le recul. Au-delà du recul « net » (`reculNet()`, 60 % du début de la brume, la
   règle de #521), la brume et la distance d'affichage reculent d'autant (`decalageBrume()`, appliqué à chaque image
   par `monde.js`, seulement quand il change) : le personnage reste net, et le décor dessiné autour de lui garde à peu
-  près la même étendue. Sur Marseille (`plan.vue` 3), le décalage est nul dans tous les crans, sauf par matin
-  brumeux. Jeu ordinaire : rien ne change (fluidité de #520). Vue plongeante : le cadre couvre moins de sol au loin
+  près la même étendue. Sur les grandes villes (`plan.vue` 7 depuis #593), le décalage est nul dans tous les crans. Jeu ordinaire : rien ne change (fluidité de #520). Vue plongeante : le cadre couvre moins de sol au loin
   qu'une vue à hauteur d'homme.
 - **Barre de progression** (#513) : les segments « à faire » gardent leur fond sombre et prennent un liseré clair
   (`--nv-sable-100` mêlé de transparence) : visibles sur un décor clair comme sombre.
@@ -1516,7 +1521,7 @@ dans le HUD (Lou n'accompagne que le voyage seul) et le coût ne valait que pour
   une ligne « Besoin d'aide ? Un indice pour l'équipe : −5 XP chacun. » et un bouton **« Indice · −5 XP »** pour
   chaque joueur, où qu'il soit. Le dernier indice révélé de l'étape remplace l'offre : « Indice de Tom : … »
   (« Votre indice : … » pour celui qui l'a demandé). Plus d'indice : « Pas d'indice pour cette étape. », sans
-  bouton. Le bouton « Indice » du panneau d'étape reste et marche pareil.
+  bouton. Le bouton « Indice » du panneau d'étape reste et marche pareil. La ligne se replie depuis #592.
 - **Montré à toute l'équipe** : `missionDuGroupe()` rend aussi `indicesPar` (`[{ texte, joueur }]`) ; un indice
   nouveau est annoncé à chacun (« Indice de Tom : … ») et s'ajoute au panneau d'étape ouvert, avec qui l'a demandé.
 - **Coût compté une fois pour l'équipe** : les règles de `mission.terminee` lisent `indicesEquipe` (indices de tout le
@@ -1838,7 +1843,7 @@ gâbles, flèches à crochets, arcs-boutants) est dans `gothique.py`.
 - **Dessin plausible** (`provisoire`, à ne jamais présenter comme un fait) : fond des arches basses de la flèche ; charpente de la
   halle et bout de la gare côté voies ; façade ouest, flanc sud de la nef et sacristies de la cathédrale. La grille de la cour de
   la gare n'est pas dessinée. Les églises Saint-Michel et Saint-Éloi gardent le volume de l'IGN.
-- **Silhouettes au loin** : la brume cache tout au-delà de 480 m (240 m en qualité basse) ; or la flèche se voyait de tout le
+- **Silhouettes au loin** : la brume cachait tout au-delà de 480 m (240 m en qualité basse ; 1 120 et 700 m depuis #593) ; or la flèche se voyait de tout le
   port. `silhouette: true` range la version allégée du monument dans `ressources/modeles/bordeaux-lointain.glb` (« lointain » du
   plan). Le jeu la montre à partir du quart de la brume, la rapproche à cette distance (`silhouette()` de
   `src/logique/lointain.js`) : la brume la voile donc comme le vrai monument au moment de l'échange. Elle est dessinée au fond de
@@ -2079,8 +2084,8 @@ ou vide, il est de tous les niveaux.
 - **Marseille, Découverte** : quartier q1 seul, 5 personnages, 4 objets, le ferry-boat, 4 monuments (halles de Noailles ; hôtel de
   ville, au lieu « Devant l'hôtel de ville » ; fort Saint-Jean et Notre-Dame-de-la-Garde vus de loin). **Explorateur** : le
   contenu d'avant, à l'identique.
-- **Points de vue à revoir** (captures du 23/12) : le fort Saint-Jean, à 900 m, est caché par la brume (décor affiché jusqu'à 480 m
-  au mieux) ; Notre-Dame-de-la-Garde est masquée par les immeubles de la place aux Huiles, mais se voit du quai des Belges et du
+- **Points de vue à revoir** (captures du 23/12) : le fort Saint-Jean, à 900 m, était caché par la brume (décor affiché jusqu'à 480 m
+  au mieux ; depuis #593, à peine visible sur ordinateur, toujours hors de vue sur téléphone) ; Notre-Dame-de-la-Garde est masquée par les immeubles de la place aux Huiles, mais se voit du quai des Belges et du
   quai du Port. Décision attendue dans #573.
 - **Bord de la zone Découverte** : barrières et bulle, voir « Le niveau pendant le jeu » (#574, 2/2).
 - **Tests** : `tests/niveaux.test.js`, `tests/carnet-null.test.js`. Manifeste **0.49.0**. Socle et librairie : rien.
@@ -2222,6 +2227,13 @@ Aucun surcoût visible : les écarts sont ceux d'une série à l'autre.
   `retouches.py`). Seul le quartier `q2` est reconstruit.
 - Manifeste **0.58.0**.
 
+## Coéquipier d'une autre scène (#591)
+
+- **Règle** : la position d'un coéquipier qui n'est pas dans la même scène n'est jamais dessinée. Le signal `pos` ne donnait que le
+  rang de la destination, et un même rang désigne des villes différentes d'un voyage à l'autre ; il donne aussi l'id de la scène.
+- L'entrée d'un joueur venu d'une autre ville est corrigée dans le socle (`docs/projet/interactifs.md`, #591), sans rien ici.
+- Tests : `tests/equipe.test.js` ; à deux navigateurs, `tests/parties/specs/worldtrip.spec.js`. Manifeste **0.58.1**.
+
 ## Recette des niveaux et durées (#575)
 
 Marseille jouée de bout en bout aux deux niveaux, seul puis à deux, par l'interface réelle (Chrome sans tête, 375 × 812, tactile),
@@ -2246,3 +2258,161 @@ contre un Navinum d'essai : toutes les missions, tous les monuments, les médail
   indices demandent de la lire (« Lire la fiche ») ; à plusieurs, les boutons des consignes d'équipe (« Lancer », « Pas
   maintenant », « Je suis prêt »…) ne répondaient ni au doigt ni à la souris.
 - **Tests** : `tests/etape-fiche.test.js`, `tests/consignes-equipe.test.js`. Manifeste **0.53.0**. Socle et librairie : rien.
+
+## Tutoriel : les écrans et leur enchaînement (#581)
+
+Des écrans courts, lus pendant que la destination charge (maquette de #531) : tutoriel, puis choix du niveau, puis « Entrer ».
+
+- **Une seule fois par joueur** (`api.dejaVu`), lu ou passé : « Ta mission » à la première visite de chaque scène
+  (`tuto:lieu:<scène>`), les commandes une fois pour tout le jeu, clavier et toucher ensemble (`tuto:commandes`), les écrans à
+  plusieurs à la première partie à plusieurs (`tuto:plusieurs`). Sans joueur (borne) : à chaque ouverture de la page. Fermé par
+  un chargement en échec, il revient à la fois suivante.
+- **Place gardée** : le jeu borne sa mémoire à 3 000 octets (`TAILLE_MEMOIRE`, src/logique/carnet.js) et laisse 1 Ko à ces clés. Un
+  carnet au-delà perd d'abord les plus anciennes explications de missions, comme avant à 4 000.
+- **Écran de chargement** : coche « Tutoriel lu » (pas après « Passer »), lien « Revoir le tutoriel » (tous les écrans).
+- **À plusieurs**, chacun entre dès qu'il a fini ; l'hôte peut choisir le niveau et entrer pendant que les autres lisent. Une
+  ligne dit où en est l'équipe (« Tom lit l'écran 2 sur 4 · Déjà sur place : Léa ») : signal `lecture` de la partie, répété toutes
+  les 4 s tant que l'écran de chargement est là ; une position reçue vaut « sur place » (`src/logique/lecture.js`).
+- **Images livrées** : captures de Marseille (`public/images/tutoriel/`, 880 px au plus, WebP ; les repères sont en % dans
+  `outils/schema.js` : à replacer si une capture est refaite) et un portrait par apparence de personnage
+  (`public/images/portraits/<apparence>.webp`), rendu depuis son modèle 3D par `node outils/portraits/portraits.mjs`, à relancer quand
+  une apparence ou un modèle change. Le musée peut remplacer chaque image.
+- **Essais** : `?tutoriel` montre tous les écrans, même déjà vus ; `?tutoriel=plusieurs` ajoute ceux d'une partie à plusieurs ;
+  `?tutoriel=non` n'en montre aucun (mesures).
+
+| Modèle (`modele`) | Ce qu'il montre | Écran par défaut |
+|---|---|---|
+| `portrait` | portrait rond, nom et métier, texte en bulle, éléments du jeu (`zooms`) | « Ta mission » |
+| `illustration` | image et texte côte à côte (image au-dessus en portrait) | « Se déplacer » |
+| `zoom` | image et 4 repères numérotés au plus, placés en % | « Parler, carte et carnet » |
+| `grande-image` | grande image, texte dessous | « À plusieurs » |
+
+- **Configuration** : `destinations[].accueilTutoriel` (titre, personnage, portrait, texte, zooms) pour « Ta mission » ; onglet
+  « Tutoriel » (`tutoriel.actif`, `tutoriel.ecrans`) pour les autres. Un écran peut être réservé au clavier ou au toucher
+  (`appareil`), ou aux parties à plusieurs (`aPlusieurs`). `texteVoix` s'ajoute au texte à plusieurs, si le musée permet les
+  messages vocaux. Textes au format `navinum-texte`, mots variables `{personnage}` et `{destination}`.
+- **Personnage qui accueille** : celui de l'emplacement choisi, sinon le premier de la destination, **tous niveaux confondus** : le
+  niveau n'est pas encore choisi. Un écran `portrait` de l'onglet « Tutoriel » est dit par ce même personnage.
+- **Voyage par défaut du manifeste** : il n'a pas de mission (leurs solutions sont secrètes), son texte n'en promet donc pas. Celui du
+  jeu de données reprend la maquette.
+- **Navigation** : « Passer », « Précédent », « Suivant », « Terminer ». Flèches, Entrée ; Échap passe. Une touche gardée enfoncée ne
+  fait pas défiler les écrans, et la flèche droite s'arrête au dernier. « Commandes au clavier » / « au doigt » ouvre l'écran de
+  même rang de l'autre appareil : écrire les deux séries dans le même ordre.
+- **Pendant la lecture**, le chargement continue ; son avancement est montré en bas du dialogue (`lecture()` de
+  `src/ecrans/chargement.js`), et « Entrer » ne prend le focus qu'à la fermeture. Un chargement en échec ferme le tutoriel et
+  montre l'erreur.
+- **Accessibilité** : `<dialog>` modal, « Écran 2 sur 4 : Se déplacer » annoncé, images décoratives (le texte dit tout), halos et
+  repères fixes en mouvements réduits. Sans image, le texte prend la place ; sans portrait choisi, celui de l'apparence du personnage, sinon une silhouette.
+- **Téléphone** : un seul zoom, le premier. En paysage, le titre passe à gauche de la barre des étapes.
+- **Code** : `src/logique/tutoriel.js` (quels écrans, dans quel ordre, pour qui ; pur), `src/ecrans/tutoriel.js` (affichage),
+  `proposerTutoriel()` et `montrerTutoriel()` dans `main.js`. **Tests** : `tests/tutoriel.test.js`, `tests/lecture.test.js`. Manifeste **0.60.0**. Socle et
+  librairie : rien.
+
+### Aperçu dans l'admin (#580)
+
+`apercu.html` (`x-navinum.apercu` du manifeste, `src/apercu/`) : les écrans du tutoriel, par le même code que le jeu, à côté du
+formulaire des onglets « Tutoriel » et « Destinations », avec les changements non enregistrés (`api.apercu`, kit).
+
+- **Écran montré** : celui du champ en cours ; dans une destination, son écran « Ta mission ». Réservé à un appareil ou aux parties à
+  plusieurs, il se montre quand même. « Précédent » et « Suivant » passent aux autres, « Terminer » y revient.
+- **Appareil** : clavier en format ordinateur, toucher en portrait et en paysage.
+- **Repères** (modèle « zoom ») : un clic sur l'image en pose un (4 au plus) ; glisser ou les flèches (Maj : 5 %) le déplacent,
+  Suppr le retire. Positions en % entiers.
+- **Écran que le jeu ne montrerait pas** (titre ou texte vide, tutoriel décoché) : l'aperçu dit pourquoi.
+- **Limites** : les bulles ne sont pas montrées (elles se placent sur la scène 3D) ; pas d'autre destination que celle du dernier
+  champ touché ; couleurs du thème par défaut.
+- **Code** : `src/logique/apercu.js` (pur), `src/apercu/main.js`, `src/apercu/reperes.js` ; `ouvrirTutoriel({ apercu })` ouvre le panneau
+  sans prendre le focus. **Tests** : `tests/apercu.test.js`. Manifeste **0.64.0**, librairie 0.86.0.
+
+## Conseils dans le jeu : trois bulles, et l'aide du menu (#582)
+
+Suite du tutoriel (maquette de #531) : un conseil court, la première fois seulement, à côté de l'élément dont il parle.
+
+| Moment (`tutoriel.bulles`) | Quand | Halo | Part aussi quand |
+|---|---|---|---|
+| `personnage` | un habitant est à portée | bouton d'action | on parle à un habitant |
+| `mission` | une mission est en cours, à sa première étape | mission et barre de progression | la première étape est réussie |
+| `objet` | un objet vient d'entrer dans le carnet | bouton « Carnet » | on ouvre le carnet |
+
+- **Jamais bloquante** : ni focus ni commandes pris, le jeu continue. Une seule à la fois. Elle part avec « Compris », quand le geste est
+  fait, ou seule après 30 s à l'écran (`DUREE_CONSEIL`) ; elle est alors vue (`api.dejaVu`, clés `tuto:bulle:<moment>`). Si le joueur
+  s'éloigne de l'habitant sans lui parler, elle revient au suivant. Cachée pendant un panneau, une traversée ou la bulle d'un quartier fermé.
+- **Indépendante des écrans** : passer le tutoriel ne la coupe pas. « Plus de conseils » coupe les suivantes (`options.conseils` de la
+  mémoire du jeu), la case « Conseils dans le jeu » du menu les remet : celles pas encore vues reviennent.
+- **Menu, Aide** : « Revoir le tutoriel » efface tout ce qui était déjà vu (`api.dejaVu.effacer()` : bulles et écrans de toutes les
+  destinations ; ni le carnet ni les réglages), montre tous les écrans par-dessus le jeu, puis revient au menu. La liste des commandes est
+  dans « Toutes les commandes ».
+- **Place** (`placerConseil()`) : contre l'élément visé, flèche vers lui, sans recouvrir les boutons du jeu ; à défaut, la place libre la plus
+  proche, sans flèche. La bulle de la mission est sous la mission, pas au-dessus de la barre : entre la mini-carte et le joystick d'un
+  téléphone, elle n'y tient pas.
+- **Configuration** : onglet « Tutoriel », « Bulles dans le jeu ». Par bulle : la montrer ou non, un texte tactile, un texte clavier
+  (`navinum-texte`, 160 caractères). Mots variables `{personnage}`, `{mission}`, `{objet}`, un par bulle. Tutoriel décoché : pas de bulle.
+- **Accessibilité** : texte annoncé sans couper les autres annonces ; Maj + Tab y mène depuis la scène ; halo fixe en mouvements réduits.
+- **Durée de lecture** du tutoriel (nombre de mots, 200 par minute) : environ 30 s seul, 45 s à plusieurs.
+- **Code** : `src/logique/conseils.js` (pur), `src/ecrans/conseil.js`, `majConseil()` et `revoirTutoriel()` dans `main.js`. **Tests** :
+  `tests/conseils.test.js`. Manifeste **0.61.0**. Socle et librairie : rien.
+
+## À plusieurs : replier l'indice de l'équipe, et une croix sur tous les panneaux (#592)
+
+Retour d'essai du porteur (23/12, un iPhone et un Android) : « Besoin d'aide ? Un indice pour l'équipe : −5 XP chacun. », puis
+l'indice révélé (#530), restaient sur la scène pendant toute l'étape, sans moyen de les fermer.
+
+- **Croix « Masquer l'aide »** (44 px) sur la ligne de l'indice : elle laisse un bouton « Aide », qui la rouvre avec le dernier
+  indice. Chez ce joueur seulement : rien n'est envoyé à l'équipe.
+- **Repliée, elle le reste** pendant l'étape, aux étapes, missions et destinations suivantes. Un nouvel indice d'un coéquipier la
+  déplie une fois (`suivreAide()`) ; un indice que le joueur demande lui-même dans le panneau de l'étape, non. Après un
+  rechargement de la page ou un départ du groupe, elle est de nouveau dépliée.
+- **Les autres consignes restent** (mission proposée, « 2/3 prêts ») : elles attendent une action.
+- **Téléphone en paysage** : le bloc est plus large que la mission (256 px au lieu de 137 en 640 × 360), donc moins haut.
+- **Croix « Fermer » commune** (`ouvrirPanneau()`), en haut à droite de tous les panneaux, à l'écran même quand le contenu défile.
+  Elle ne prend pas le focus à l'ouverture. « Plus tard », « Fermer », « Laisser »… sont gardés, Échap aussi. Seul le tutoriel n'en a
+  pas (`croix: false`) : « Passer » est déjà à cette place. Un appui hors du panneau ne le ferme pas : un pouce resté
+  sur le joystick le fermerait par erreur.
+- **Code** : `suivreAide()` dans `src/logique/equipe.js`, `src/ecrans/consignes.js`, `src/ecrans/panneau.js`. **Tests** :
+  `tests/aide-equipe.test.js`. Manifeste **0.62.0**. Socle et librairie : rien.
+
+## Un décor plus clair : la brume recule (#593)
+
+Retour d'essai du porteur (23/12) : trop de brume. À Marseille, l'autre rive du port (300 m) était à demi voilée sur ordinateur et
+invisible sur téléphone, où la colline de Notre-Dame-de-la-Garde semblait flotter sur l'eau.
+
+| Cran | Début de la brume, avant → après | Distance d'affichage, avant → après |
+|---|---|---|
+| haute | 216 → 560 m | 480 → 1 120 m |
+| moyenne | 149 → 438 m | 330 → 875 m |
+| basse (téléphone) | 108 → 350 m | 240 → 700 m |
+| minimale | 74 → 193 m | 165 → 385 m |
+
+- **Réglages** : `vue` 7 (au lieu de 3) dans le plan de Marseille et de Bordeaux, `DEBUT_BRUME` 0,5 (au lieu de 0,45), `distance` des
+  crans moyenne et basse (`src/logique/qualite.js`). « Matin brumeux » garde son facteur de 0,7 : la brume y commence à 392 m en haute.
+- **Reflet borné** (`REFLET.portee`, 400 m, `dansLeReflet()`) : le miroir de l'eau redessinait toute la ville. C'est ce qui paie la
+  vue plus longue : 10 à 40 % d'appels de dessin en moins qu'avant en haute.
+- **Occlusion à l'écran bornée** (`SSAO.portee`, 300 m) : au-delà, la profondeur manque de précision et faisait des taches sur la colline.
+- **Pied de la colline fondu** (`opacitePied()`, `src/logique/lointain.js`) : le modèle s'arrête à 35 m d'altitude ; ses 30 premiers mètres
+  s'effacent dans la couleur de l'horizon. Vaut pour tout monument lointain hors de la ville.
+- **Silhouettes de Bordeaux** : le relais suit la brume (700 m en haute, 438 m en basse), toujours sans saut visible.
+- **Limites** : depuis le quai des Belges, le fort Saint-Jean (900 m) se devine à peine sur ordinateur,
+  en partie derrière le vapeur à quai, et reste hors de vue sur téléphone. Depuis la
+  place aux Huiles, Notre-Dame-de-la-Garde est cachée par les immeubles, pas par la brume. Un quartier à plus de 150 m reste en version
+  allégée (façades unies) : on le voit mieux maintenant. En minimale, la traversée du ferry atteint le budget (200 appels), sans marge.
+- **Tests** : `tests/qualite.test.js`, `tests/eau.test.js`, `tests/lointain.test.js`. Manifeste **0.63.0**. Socle et librairie : rien.
+
+Mesures du 24/12, ancienne et nouvelle version en alternance (`parcours.mjs --angle gl --mesure 5`, carte intégrée Intel, 1920 × 1080,
+haute, deux séries chacune) :
+
+| Étape | Images par seconde, avant | Après | Appels, avant → après |
+|---|---|---|---|
+| Marseille, quai des Belges | 57,1 et 57,3 | 58,4 et 58,1 | 410 → 362 |
+| Marseille, ferry | 52,6 et 53,3 | 54,4 et 53,1 | 636 → 486 |
+| Bordeaux, quai de la Bourse | 52,9 et 53,3 | 54,2 et 55,0 | 470 → 359 |
+| Bordeaux, pont de pierre | 53,6 et 54,2 | 57,5 et 57,6 | 469 → 292 |
+
+Téléphone approché (812 × 375, basse) : 30 i/s partout, le plafond du jeu, dans les deux villes ; 3 à 6 ms de processeur par image.
+
+## Textes du tutoriel après relecture (#581)
+
+- **Commandes au doigt** (écran de chargement et menu) : « Bouton « Parler », en bas », au lieu de « Bouton en bas à
+  gauche » : sa place dépend de l'orientation (au-dessus de la mini-carte en portrait, à sa droite en paysage) et son
+  libellé de l'endroit (« Examiner », « Monter à bord »).
+- **Marseille sans mission** : « Trouve toutes les pages pour gagner une médaille. » ; **Bordeaux** (jeu de données) : « Je
+  suis {personnage}, cocher du tramway. » Manifeste **0.65.0**.

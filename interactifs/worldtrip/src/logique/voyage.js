@@ -10,6 +10,7 @@
 import { lireVehicule, pointsDuFerry } from './ferry.js';
 import { lireMissions } from './missions.js';
 import { contenuDuNiveau, planDuNiveau } from './niveaux.js';
+import { adresseImage, lireAccueilTutoriel } from './tutoriel.js';
 
 /** Silhouette d'un PNJ au sol (m) et hauteur de son repère. */
 export const PNJ = { rayon: 0.3, haut: 1.75, repere: 2.4 };
@@ -105,12 +106,6 @@ const texte = (valeur, max) => (typeof valeur === 'string' ? valeur.trim().slice
 const objet = (valeur) => (valeur && typeof valeur === 'object' && !Array.isArray(valeur) ? valeur : {});
 const liste = (valeur) => (Array.isArray(valeur) ? valeur : []);
 
-/** Image de la médiathèque : adresse http(s) ou chemin livré avec le jeu ; sinon null (le dessin de la forme). */
-function image(valeur) {
-    const v = texte(valeur, 2000);
-    return /^https?:\/\//.test(v) || (v && !v.includes(':') && !v.startsWith('//')) ? v : null;
-}
-
 /**
  * Altitude (m) du repère d'un point d'intérêt : sa hauteur au-dessus du sol, là où il est. `sol(x, z)` : hauteur du
  * sol (relief d'une grande scène, 0 sur une petite). Sur une grande scène, PNJ et objets sont posés sur le relief
@@ -181,12 +176,12 @@ function lirePnj(p, scene, signaler, n) {
 
 /** Objet de la configuration → élément sûr. */
 function lireObjet(o, scene) {
-    return { emplacement: emplacementDe(o.emplacement, scene), nom: texte(o.nom, 60) || 'Objet', texte: texte(o.texte, 600), forme: o.forme, image: image(o.image) };
+    return { emplacement: emplacementDe(o.emplacement, scene), nom: texte(o.nom, 60) || 'Objet', texte: texte(o.texte, 600), forme: o.forme, image: adresseImage(o.image) };
 }
 
 /**
- * Configuration (`config.destinations`) → voyage : [{ rang, index, scene, plan, titre, accueil, points, missions }], dans
- * l'ordre. `scene` : le plan complet (3D, mémoire) ; `plan` : le même réduit au niveau joué (carte, lieux, monuments).
+ * Configuration (`config.destinations`) → voyage : [{ rang, index, scene, plan, titre, accueil,
+ * accueilTutoriel (tutoriel.js, #581, ou null), points, missions }], dans l'ordre. `scene` : le plan complet (3D, mémoire) ; `plan` : le même réduit au niveau joué (carte, lieux, monuments).
  * `index` : rang de la destination dans la configuration (pointeur de l'épreuve d'une mission, #392) ;
  * `missions` : src/logique/missions.js. `catalogue`
  * : les scènes par identifiant (src/scenes/index.js). Une destination dont la scène est inconnue, un élément invalide
@@ -214,13 +209,18 @@ export function lireVoyage(config, catalogue, { parDefaut, signaler = () => {}, 
             pnj: pnj.slice(0, LIMITES.pnj).map((p, k) => lirePnj(p, scene, ici, k + 1)),
             objets: objets.slice(0, LIMITES.objets).map((o) => lireObjet(o, scene)),
         }, ici);
+        const titre = texte(d.titre, 80) || scene.titre;
         voyage.push({
             rang: voyage.length,
             index: i,
             scene,
             plan: contenu.plan,
-            titre: texte(d.titre, 80) || scene.titre,
+            titre,
             accueil: texte(d.accueil, 600),
+            // Écran « Ta mission » (#581) : lu avant le choix du niveau, donc parmi les personnages de tous les niveaux
+            accueilTutoriel: lireAccueilTutoriel(d.accueilTutoriel, {
+                titre, scene: scene.id, emplacementDe: (v) => emplacementDe(v, scene), personnages: liste(d.pnj).map((p, k) => lirePnj(objet(p), scene, () => {}, k + 1)),
+            }),
             points,
             missions: lireMissions(d.missions, {
                 destination: i, points, ids, signaler: ici, emplacementDe: (v) => emplacementDe(v, scene),
@@ -232,7 +232,7 @@ export function lireVoyage(config, catalogue, { parDefaut, signaler = () => {}, 
     if (!voyage.length) {
         signaler(`aucune destination valable : ${parDefaut}, vide`);
         const scene = catalogue[parDefaut];
-        voyage.push({ rang: 0, index: 0, scene, plan: planDuNiveau(scene, niveau), titre: scene.titre, accueil: '', points: [], missions: [] });
+        voyage.push({ rang: 0, index: 0, scene, plan: planDuNiveau(scene, niveau), titre: scene.titre, accueil: '', accueilTutoriel: null, points: [], missions: [] });
     }
     for (const d of voyage) d.points.push(...pointsDuFerry(lireVehicule(d.plan, { niveau })));
     for (const d of voyage.slice(0, -1)) {

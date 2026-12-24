@@ -80,6 +80,10 @@ class ModeleInteractifTest extends WebTestCase
         $groupe = $post('/api/session/create', ['playerName' => 'Léa', 'prive' => true, 'launchToken' => $jeton])['session']['id'];
         $g = '/api/session/'.rawurlencode($groupe);
         $post("$g/start?interactif=$id", ['epreuve' => '/enigmes', 'launchToken' => $jeton]);
+        // Trois essais par énigme : chaque réponse indique la sienne (#590), sinon elle ne compte pas
+        $client->jsonRequest('POST', "$g/verifier?interactif=$id", ['reponse' => 'au hasard'], $this->enTetesJoueur($client, 'Léa'));
+        $this->assertResponseStatusCodeSame(400);
+        $this->assertSame('VALIDATION', json_decode((string) $client->getResponse()->getContent(), true)['code']);
         foreach ($manifeste['configSchema']['properties']['enigmes']['default'] as $rang => $enigme) {
             $this->assertTrue($post("$g/verifier?interactif=$id", ['element' => $rang, 'reponse' => $enigme['solution']])['juste']);
         }

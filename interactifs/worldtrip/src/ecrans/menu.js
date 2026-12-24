@@ -1,6 +1,7 @@
 /*
  * Menu (Échap ou bouton « Menu ») : qualité, vitesse de la caméra, axe vertical, mouvements réduits, couleur du
- * personnage, « Le compagnon parle de lui-même » (voyage seul avec compagnon, #484), aide, « Reprendre ». Chaque réglage s'applique aussitôt (`surChanger(options)`) ; il est gardé à la
+ * personnage, « Le compagnon parle de lui-même » (voyage seul avec compagnon, #484), aide (« Revoir le tutoriel », « Conseils
+ * dans le jeu », #582, toutes les commandes), « Reprendre ». Chaque réglage s'applique aussitôt (`surChanger(options)`) ; il est gardé à la
  * fermeture du menu (api.memoire, voir main.js).
  */
 import { el } from '../affichage/dom.js';
@@ -25,7 +26,7 @@ export const AIDE_TACTILE = [
     ['Joystick en bas à droite', 'se déplacer (à fond : courir)'],
     ['Glisser sur la scène', 'tourner la caméra'],
     ['Pincer, ou boutons + et − à droite', 'zoomer (même joystick tenu)'],
-    ['Bouton en bas à gauche', 'parler, examiner'],
+    ['Bouton « Parler », en bas', 'parler ; « Examiner » ou « Monter » selon l’endroit'],
 ];
 
 export const listeAide = (lignes) => el('ul', { class: 'wt-aide' },
@@ -35,9 +36,10 @@ export const listeAide = (lignes) => el('ul', { class: 'wt-aide' },
  * `compagnon` : vrai quand le compagnon de voyage est là (sa case n'est montrée qu'alors). `titre` : destination en
  * cours, rappelée en tête du menu (elle n'est en grand qu'à l'arrivée, #513), avec le `niveau` de difficulté joué (son
  * nom, ou '' ; il se choisit sur l'écran de chargement, #574). `surQuitterGroupe` : à plusieurs, le
- * bouton « Quitter le groupe » (#532) l'appelle après avoir fermé le menu.
+ * bouton « Quitter le groupe » (#532) l'appelle après avoir fermé le menu. `surRevoir` (#582) : rouvre le tutoriel, qui
+ * ramène ici (`retour` : le focus revient alors sur son bouton) ; null : pas d'écran à revoir. `conseils` : le jeu a des bulles.
  */
-export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true, compagnon = false, titre = '', niveau = '', surQuitterGroupe = null }) {
+export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true, compagnon = false, titre = '', niveau = '', surQuitterGroupe = null, surRevoir = null, conseils = false, retour = false }) {
     const changer = (cle, valeur) => {
         options = { ...options, [cle]: valeur };
         surChanger(options);
@@ -51,6 +53,9 @@ export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true
             }),
             el('span', {}, texte)))));
 
+    const revoir = surRevoir ? el('button', {
+        type: 'button', class: 'nv-bouton', onclick: () => { panneau.fermer(); surRevoir(); },
+    }, 'Revoir le tutoriel') : null;
     let panneau = null;
     panneau = ouvrirPanneau({
         titre: 'Menu',
@@ -86,11 +91,16 @@ export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true
             couleurLibre ? radios('couleur', 'Couleur de votre personnage',
                 [1, 2, 3, 4, 5, 6].map((n) => [n, `Couleur ${n}`, `--wt-pastille: var(--nv-joueur-${n})`]),
                 options.couleur, 'couleur', Number) : null,
+            el('h3', { class: 'wt-panneau__sous-titre' }, 'Aide'),
+            revoir ? el('p', { class: 'wt-menu__revoir' }, revoir, el('span', { class: 'nv-doux nv-petit' }, 'moins d’une minute')) : null,
+            conseils ? el('label', { class: 'wt-menu__case' },
+                el('input', { type: 'checkbox', checked: options.conseils !== false, onchange: (e) => changer('conseils', e.target.checked) }),
+                el('span', {}, 'Conseils dans le jeu (bulles de la première fois)')) : null,
             el('details', { class: 'wt-menu__aide' },
-                el('summary', {}, 'Aide'),
-                el('h3', { class: 'wt-panneau__sous-titre' }, 'Au clavier et à la souris'),
+                el('summary', {}, 'Toutes les commandes'),
+                el('h4', { class: 'wt-panneau__sous-titre' }, 'Au clavier et à la souris'),
                 listeAide(AIDE_CLAVIER),
-                el('h3', { class: 'wt-panneau__sous-titre' }, 'Au doigt'),
+                el('h4', { class: 'wt-panneau__sous-titre' }, 'Au doigt'),
                 listeAide(AIDE_TACTILE),
                 el('p', { class: 'nv-petit' }, 'Autour de moi : la liste des lieux proches ; en choisir un y fait marcher votre personnage.')),
             el('div', { class: 'wt-panneau__actions' },
@@ -101,6 +111,7 @@ export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true
                     onclick: () => { panneau.fermer(); surQuitterGroupe(); },
                 }, 'Quitter le groupe') : null),
         ],
+        focus: retour ? revoir : null,
         surFermer: () => surFermer(options),
     });
     return panneau;

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     BATTEMENT_VIE, RienAEcrire, VOYAGE, avecAvatar, avecVie, couleurDuRang, creerSuivi, encoderPosition, estVoyage,
-    initiale, lirePosition, lireVoyageCommun, membresDeLEquipe, partirEnsemble, suivreStatuts, texteEvenement,
+    initiale, lirePosition, lireVoyageCommun, membresDeLEquipe, memeLieu, partirEnsemble, suivreStatuts, texteEvenement,
 } from '../src/logique/equipe.js';
 import { ID_MISSION } from '../src/logique/missions.js';
 
@@ -16,17 +16,28 @@ test('la partie de voyage se reconnaît à sa variante, jamais confondue avec un
 });
 
 test('position : encodée en entiers, relue à l’identique et bornée à la scène', () => {
-    const d = encoderPosition({ x: 1.234, z: -5.678, angle: 7, allure: 'course' }, 1);
-    assert.deepEqual(d, { x: 123, z: -568, a: Math.round((7 - 2 * Math.PI) * 1000), m: 2, d: 1 });
+    const d = encoderPosition({ x: 1.234, z: -5.678, angle: 7, allure: 'course' }, 1, 'marche');
+    assert.deepEqual(d, { x: 123, z: -568, a: Math.round((7 - 2 * Math.PI) * 1000), m: 2, d: 1, s: 'marche' });
     assert.ok(JSON.stringify(d).length < 60);
     const p = lirePosition(d, limites);
     assert.equal(p.x, 1.23);
     assert.equal(p.z, -5.68);
     assert.equal(p.allure, 'course');
     assert.equal(p.destination, 1);
+    assert.equal(p.scene, 'marche');
     assert.ok(Math.abs(p.angle - (7 - 2 * Math.PI)) < 0.001);
     assert.equal(lirePosition({ ...d, x: 99999 }, limites).x, 14.6);
     assert.equal(lirePosition({ ...d, m: 9 }, limites).allure, 'repos');
+});
+
+test('position : un coéquipier n’est dans mon lieu qu’à la même destination et dans la même scène (#591)', () => {
+    const recue = (destination, scene) => lirePosition(encoderPosition({ x: 0, z: 0, angle: 0, allure: 'repos' }, destination, scene), limites);
+    const ici = { destination: 0, scene: 'marche' };
+    assert.equal(memeLieu(recue(0, 'marche'), ici), true);
+    assert.equal(memeLieu(recue(1, 'marche'), ici), false);
+    assert.equal(memeLieu(recue(0, 'port'), ici), false, 'même rang, autre ville');
+    assert.equal(memeLieu(recue(0, undefined), ici), false, 'scène inconnue');
+    assert.equal(memeLieu(recue(0, 12), { destination: 0, scene: null }), false);
 });
 
 test('position : données d’un autre navigateur invalides refusées', () => {

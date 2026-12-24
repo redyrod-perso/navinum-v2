@@ -1,0 +1,93 @@
+[
+    {
+        "nom": "properties",
+        "schema": {"type": "object", "properties": {"a": {"type": "object", "properties": {"nom": {"type": "string"}, "code": {"type": "string", "title": "Code", "x-navinum": {"secret": true, "verification": {"type": "egalite"}}}}}}},
+        "config": {"a": {"nom": "n", "code": "S"}},
+        "publique": {"a": {"nom": "n"}},
+        "pointeur": "/a/code"
+    },
+    {
+        "nom": "items",
+        "schema": {"type": "object", "properties": {"l": {"type": "array", "items": {"type": "object", "properties": {"nom": {"type": "string"}, "code": {"type": "string", "title": "Code", "x-navinum": {"secret": true, "verification": {"type": "egalite"}}}}}}}},
+        "config": {"l": [{"nom": "n", "code": "S"}]},
+        "publique": {"l": [{"nom": "n"}]},
+        "pointeur": "/l/0/code"
+    },
+    {
+        "nom": "items par rang",
+        "schema": {"type": "object", "properties": {"l": {"type": "array", "items": [{"type": "string"}, {"type": "object", "properties": {"nom": {"type": "string"}, "code": {"type": "string", "title": "Code", "x-navinum": {"secret": true, "verification": {"type": "egalite"}}}}}]}}},
+        "config": {"l": ["x", {"nom": "n", "code": "S"}]},
+        "publique": {"l": ["x", {"nom": "n"}]},
+        "pointeur": "/l/1/code"
+    },
+    {
+        "nom": "additionalProperties",
+        "schema": {"type": "object", "properties": {"parNom": {"type": "object", "additionalProperties": {"type": "object", "properties": {"nom": {"type": "string"}, "code": {"type": "string", "title": "Code", "x-navinum": {"secret": true, "verification": {"type": "egalite"}}}}}}}},
+        "config": {"parNom": {"nord": {"nom": "n", "code": "S"}}},
+        "publique": {"parNom": {"nord": {"nom": "n"}}},
+        "pointeur": "/parNom/nord/code"
+    },
+    {
+        "nom": "additionalProperties, champ secret lui-même",
+        "schema": {"type": "object", "properties": {"parNom": {"type": "object", "properties": {"titre": {"type": "string"}}, "additionalProperties": {"type": "string", "title": "Code", "x-navinum": {"secret": true, "verification": {"type": "egalite"}}}}}},
+        "config": {"parNom": {"titre": "t", "nord": "S"}},
+        "publique": {"parNom": {"titre": "t"}},
+        "pointeur": "/parNom/nord"
+    },
+    {
+        "nom": "additionalProperties, clés numériques",
+        "schema": {"type": "object", "properties": {"parNom": {"type": "object", "additionalProperties": {"type": "object", "properties": {"nom": {"type": "string"}, "code": {"type": "string", "title": "Code", "x-navinum": {"secret": true, "verification": {"type": "egalite"}}}}}}}},
+        "config": {"parNom": {"0": {"nom": "n", "code": "S"}}},
+        "publique": {"parNom": {"0": {"nom": "n"}}},
+        "pointeur": "/parNom/0/code"
+    },
+    {
+        "nom": "référence",
+        "schema": {"type": "object", "properties": {"a": {"$ref": "#/definitions/code"}, "b": {"type": "string"}}, "definitions": {"code": {"type": "string", "title": "Code", "x-navinum": {"secret": true, "verification": {"type": "egalite"}}}}},
+        "config": {"a": "S", "b": "x"},
+        "publique": {"b": "x"},
+        "pointeur": "/a"
+    },
+    {
+        "nom": "référence dans une liste",
+        "schema": {"type": "object", "properties": {"l": {"type": "array", "items": {"$ref": "#/definitions/fiche"}}}, "definitions": {"fiche": {"type": "object", "properties": {"nom": {"type": "string"}, "code": {"type": "string", "title": "Code", "x-navinum": {"secret": true, "verification": {"type": "egalite"}}}}}}},
+        "config": {"l": [{"nom": "n", "code": "S"}]},
+        "publique": {"l": [{"nom": "n"}]},
+        "pointeur": "/l/0/code"
+    },
+    {
+        "nom": "référence dans $defs",
+        "schema": {"type": "object", "properties": {"a": {"$ref": "#/$defs/code"}}, "$defs": {"code": {"type": "string", "title": "Code", "x-navinum": {"secret": true, "verification": {"type": "egalite"}}}}},
+        "config": {"a": "S"},
+        "publique": {},
+        "pointeur": "/a"
+    },
+    {
+        "nom": "option à côté de la référence",
+        "schema": {"type": "object", "properties": {"a": {"$ref": "#/definitions/texte", "x-navinum": {"secret": true}}, "b": {"$ref": "#/definitions/texte"}}, "definitions": {"texte": {"type": "string"}}},
+        "config": {"a": "S", "b": "x"},
+        "publique": {"b": "x"},
+        "pointeur": "/a"
+    },
+    {
+        "nom": "suite de références",
+        "schema": {"type": "object", "properties": {"a": {"$ref": "#/definitions/c15"}}, "definitions": {"c0": {"type": "string", "title": "Code", "x-navinum": {"secret": true, "verification": {"type": "egalite"}}}, "c1": {"$ref": "#/definitions/c0"}, "c2": {"$ref": "#/definitions/c1"}, "c3": {"$ref": "#/definitions/c2"}, "c4": {"$ref": "#/definitions/c3"}, "c5": {"$ref": "#/definitions/c4"}, "c6": {"$ref": "#/definitions/c5"}, "c7": {"$ref": "#/definitions/c6"}, "c8": {"$ref": "#/definitions/c7"}, "c9": {"$ref": "#/definitions/c8"}, "c10": {"$ref": "#/definitions/c9"}, "c11": {"$ref": "#/definitions/c10"}, "c12": {"$ref": "#/definitions/c11"}, "c13": {"$ref": "#/definitions/c12"}, "c14": {"$ref": "#/definitions/c13"}, "c15": {"$ref": "#/definitions/c14"}}},
+        "config": {"a": "S"},
+        "publique": {},
+        "pointeur": "/a"
+    },
+    {
+        "nom": "référence récursive",
+        "schema": {"type": "object", "properties": {"arbre": {"$ref": "#/definitions/noeud"}}, "definitions": {"noeud": {"type": "object", "properties": {"code": {"type": "string", "title": "Code", "x-navinum": {"secret": true, "verification": {"type": "egalite"}}}, "suite": {"$ref": "#/definitions/noeud"}, "branches": {"type": "array", "items": {"$ref": "#/definitions/noeud"}}}}}},
+        "config": {"arbre": {"suite": {"branches": [{"code": "S"}]}}},
+        "publique": {"arbre": {"suite": {"branches": [{}]}}},
+        "pointeur": "/arbre/suite/branches/0/code"
+    },
+    {
+        "nom": "référence à la racine",
+        "schema": {"type": "object", "properties": {"code": {"type": "string", "title": "Code", "x-navinum": {"secret": true, "verification": {"type": "egalite"}}}, "suite": {"$ref": "#"}}},
+        "config": {"suite": {"suite": {"code": "S"}}},
+        "publique": {"suite": {"suite": {}}},
+        "pointeur": "/suite/suite/code"
+    }
+]

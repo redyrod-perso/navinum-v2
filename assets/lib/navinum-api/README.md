@@ -466,6 +466,7 @@ n'en est qu'un exemple) :
 | arcade | `api.arcade`, `NavinumAPI.arcade` | score façon arcade dans le jeu (`nv-arcade`) |
 | avatar | `NavinumAPI.avatar`, `api.avatar` | avatar dessiné du joueur (#404) : réglages, dessin SVG, `reglagesDepuis` |
 | editeur | `api.editeur`, `NavinumAPI.Editeur` | éditeur dédié d'un interactif, ouvert dans l'admin (#411) : `lire()`, `proposer(config)`, `choisirMedia()`, `valide(rappel)` (voir [Éditeur](#éditeur-dédié-dun-interactif)) |
+| apercu | `api.apercu`, `NavinumAPI.Apercu` | aperçu du jeu à côté du formulaire de l'admin (#580) : `suivre(rappel)`, `changer(champ, valeur)`, `aide(texte)` (voir [Aperçu](#aperçu-dun-interactif-dans-ladmin)) |
 | React *(facultatif)* | `NavinumAPI.creerHooksReact(React)` | hooks `usePartie`, `useJoueur`, `useGains` (logique, pas de design), composant `Avatar` |
 
 **Interactif HTML** : un seul fichier, tous les modules — `<script src="/build/navinum-api.js"></script>`.
@@ -523,6 +524,27 @@ const image = await api.editeur.choisirMedia({ actuel: config.image }); // { val
 - Erreur `EDITEUR_HORS_ADMIN` : page ouverte hors de l'admin, ou admin qui ne répond pas (10 s ; pas de délai pour
   `choisirMedia`).
 
+### Aperçu d'un interactif dans l'admin
+
+> Depuis la version 0.86.0 (#580)
+
+Une page du build, déclarée par `"x-navinum": { "apercu": { "page": "apercu.html", "onglets": ["textes"] } }`, que l'admin
+montre à côté du formulaire : le vrai rendu du jeu, avec les changements non enregistrés. Même isolation que l'éditeur dédié.
+
+```javascript
+const api = new NavinumAPI();
+await api.apercu.suivre(({ config, medias, champ, format, erreurs }) => dessiner(config, { medias, champ, format }));
+await api.apercu.changer('ecrans.2.reperes', [{ x: 10, y: 87 }]);            // reporté dans le formulaire
+await api.apercu.aide('Cliquez sur l’image pour poser un repère.');          // affiché par l'admin, sous l'aperçu
+```
+
+- `config` : comme `ctx.config` au lancement (secrets retirés, images en adresse absolue), mais parfois incomplète ou invalide
+  pendant la saisie ; `medias` : images des textes mis en forme, pour `api.texte.rendre(…, { medias })`.
+- `champ` : champ en cours de saisie (`ecrans.2.titre`), ou null ; `format` : `portrait`, `paysage` ou `ordinateur`.
+- `changer()` est refusé (`VALIDATION`) pour un champ inconnu, hors des onglets de l'aperçu, ou qui contient un secret.
+- La page ne prend jamais le focus d'elle-même : l'administrateur est en train d'écrire dans le formulaire.
+- Erreur `EDITEUR_HORS_ADMIN` : page ouverte hors de l'admin, ou admin qui ne répond pas (10 s).
+
 ## Référence des exports
 
 Tout ce que `src/index.js` exporte (`import { … } from '@navinum/api'`) ; dans le bundle `<script>`, les mêmes noms
@@ -551,6 +573,7 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `TexteMisEnForme` | `NavinumAPI.TexteMisEnForme`, `api.texte` | textes mis en forme : `afficher(element, texte, options)`, `rendre(texte, options)`, `medias` (voir [Textes mis en forme](#textes-mis-en-forme)) |
 | `Difficultes` | `NavinumAPI.Difficultes`, `api.difficultes` | niveaux de difficulté : `declaration()`, `proposes()`, `valide(id)` (voir [Niveaux de difficulté](#niveaux-de-difficulté)) |
 | `Editeur` | `NavinumAPI.Editeur`, `api.editeur` | éditeur dédié ouvert dans l'admin : `disponible()`, `lire()`, `proposer(config)`, `choisirMedia({ actuel })`, `valide(rappel)` (voir [Éditeur](#éditeur-dédié-dun-interactif)) |
+| `Apercu` | `NavinumAPI.Apercu`, `api.apercu` | aperçu du jeu à côté du formulaire de l'admin : `disponible()`, `suivre(rappel)`, `changer(champ, valeur)`, `aide(texte)` (voir [Aperçu](#aperçu-dun-interactif-dans-ladmin)) |
 | `Memoire` | `api.memoire` | mémoire du joueur par interactif : `lire()`, `ecrire(etat)`, `effacer()` (voir [Mémoire](#mémoire-du-joueur)) |
 | `DejaVu` | `NavinumAPI.DejaVu`, `api.dejaVu` | écrans et conseils montrés une seule fois : `vu(cle)`, `marquer(...cles)`, `effacer()` (voir [Écrans déjà vus](#écrans-déjà-vus)) |
 | `Ressources` | `NavinumAPI.Ressources`, `api.ressources` | ressources lourdes hors build : `url(chemin)`, `liste()` (voir [Ressources lourdes](#ressources-lourdes)) |
@@ -978,7 +1001,8 @@ await entree.demarrer();   // retour après un rechargement (partie.reprendre())
 - **Invitations nominatives** (0.68.0) : le créateur connecté avec un compte invite des joueurs présents sur ce jeu qui
   se montrent aux autres (« Inviter des joueurs » : liste jusqu'à 20, recherche au-delà) ; l'invité voit l'invitation
   sur l'écran du choix (« Accepter », « Refuser »). Une invitation vaut 10 minutes, réserve une place et est annulée au
-  lancement si personne n'a répondu. Sans les écrans communs :
+  lancement si personne n'a répondu. Elle dit dans quelle étape se joue la partie (`invitation.etape`, 0.86.0). Sans les
+  écrans communs :
 
 ```javascript
 const { joueurs } = await api.presence.visibles({ interactif: manifest.id });
@@ -1013,6 +1037,14 @@ await partie.rejoindreParCode(code || saisie, 'Tom');   // espaces, tirets, minu
   partie, voir [Niveaux de difficulté](#niveaux-de-difficulté)).
 - Erreurs : `SESSION_INTROUVABLE` (code inconnu), `EXCLU`, `TROP_DE_TENTATIVES` (trop de codes essayés),
   `NON_LEADER`, `PARTIE_DEMARREE` (réglages et exclusion : dans le lobby seulement, sauf le niveau de difficulté).
+- **Partie d'une autre étape** (0.86.0, #591) : le même jeu peut être placé dans plusieurs étapes réglées différemment. Une
+  partie se joue toujours avec la configuration de **son** étape. Si la page du joueur vient d'ailleurs, toute entrée
+  (`rejoindre()`, `rejoindreParCode()`, `accepterInvitation()`, `creer()` d'un groupe public déjà
+  ouvert, `reprendre()`) remplace la page par l'étape de la partie, une seule fois ; la promesse reste en attente. Dans la
+  nouvelle page, `partie.reprendre()` termine l'entrée : **appelez-la au démarrage** (`entree.demarrer()` le fait), même
+  si votre jeu n'a pas de retour. Refusée entre-temps (partie complète, lancée…), elle rend null et
+  `partie.refusEntree()` donne l'erreur, une fois. Étape qui n'est pas accessible : `ETAPE_INACCESSIBLE`, sans changer de
+  page.
 - `rejoindre(nom, joueur)` reste le chemin des groupes **publics** désignés par leur nom (borne, classe au musée).
 - **Un seul onglet par jeu et par joueur** (0.76.0, #506) : la page qui entre dans une partie prend un verrou du
   navigateur (Web Locks, `navigator.locks`, nom `navinum:partie:<interactif>:<visiteur>`) et le garde jusqu'à sa
@@ -1420,6 +1452,9 @@ partie.onChange(etat => {
 });
 ```
 
+- **`element` obligatoire** quand chaque joueur a ses propres essais ou son propre temps par élément (`partage: false` avec
+  `essais` ou `limite`, #590) : sans lui, `VALIDATION`, et la réponse ne compte ni erreur ni essai. Les autres épreuves
+  acceptent une réponse sans `element` (elle vaut pour n'importe quel élément).
 - `revele` : champs publics de l'élément, donnés une fois l'élément réglé pour le joueur (trouvé, ou essais épuisés) ;
   dans une épreuve partagée, ils sont aussi révélés à tout le groupe (`epreuve.resolus`).
 - Course : chaque élément trouvé vaut +1 ; le meilleur score gagne (égalité : aucun). Sans partage, le premier qui
@@ -1825,6 +1860,8 @@ Le serveur peut imposer le code : `{ "error": "…", "code": "PARTIE_EN_COURS" }
 | `PARTIE_EN_COURS` | partie en cours dans le groupe | oui | `CHOISIR_AUTRE_GROUPE` |
 | `PARTIE_DEMARREE` | la partie a déjà commencé | non | `AUCUNE` |
 | `JEU_OUVERT_AILLEURS` | le même joueur est déjà dans une partie de ce jeu dans un autre onglet (#506) | non | `RECHARGER` |
+| `AUTRE_ETAPE` | la partie se joue dans une autre étape : la librairie y conduit la page, ce code n'arrive au jeu que si elle n'a pas pu (#591) | non | `RELANCER` |
+| `ETAPE_INACCESSIBLE` | l'étape de la partie n'est pas accessible depuis cet appareil (#591) | non | `CHOISIR_AUTRE_GROUPE` |
 | `GROUPE_COMPLET` | groupe complet | non | `CHOISIR_AUTRE_GROUPE` |
 | `NON_LEADER` | action réservée au leader | non | `AUCUNE` |
 | `DIFFICULTE_INVALIDE` | niveau de difficulté non proposé par le placement, ou jeu sans niveaux (#571) | non | `CORRIGER` |

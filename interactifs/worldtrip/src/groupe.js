@@ -13,10 +13,11 @@ import { annoncer } from './affichage/annonce.js';
 import { couleurTheme } from './affichage/theme.js';
 import { api, app, erreurs } from './etat.js';
 import {
-    RienAEcrire, TYPE_POSITION, VOYAGE, avecAvatar, avecProposition, avecVie, consignesDeLEquipe, creerSuivi,
-    departSiTousPrets, encoderPosition, estVoyage, lirePosition, lireVoyageCommun, marquerPret, membresDeLEquipe,
-    missionDuGroupe, nomsPresents, partirEnsemble, sansProposition, suivreStatuts, texteEvenement,
+    AIDE_DEPLIEE, RienAEcrire, TYPE_POSITION, VOYAGE, avecAvatar, avecProposition, avecVie, consignesDeLEquipe, creerSuivi,
+    departSiTousPrets, encoderPosition, estVoyage, lirePosition, lireVoyageCommun, marquerPret, membresDeLEquipe, memeLieu,
+    missionDuGroupe, nomsPresents, partirEnsemble, sansProposition, suivreAide, suivreStatuts, texteEvenement,
 } from './logique/equipe.js';
+import { REPETER_LECTURE, TYPE_LECTURE, encoderLecture, lireLecture, texteLecture } from './logique/lecture.js';
 import { embarquerCommun, lireFerryCommun, partirCommun, passerCommun } from './logique/ferry.js';
 import { cleEpreuve, missionsDuVoyage } from './logique/missions.js';
 import { demanderIndice, preparerPartie } from './partie.js';
@@ -35,10 +36,15 @@ const groupe = {
     /** nom → { suivi, destination } : positions reçues des autres joueurs. */
     autres: new Map(),
     statuts: new Map(),
+    /** Écran de chargement (#581) : nom → où en est ce coéquipier (src/logique/lecture.js) ; mon signal, répété. */
+    lectures: new Map(),
+    minuteurLecture: null,
     commun: { destination: 0, avatars: {}, vie: 0, proposition: null, prets: null },
     /** « rang:étape » de la mission de l'équipe sans autre indice (#530), ou null. */
     sansIndice: null,
     indiceEnCours: false,
+    /** Aide des consignes (l'indice de l'équipe) repliée ou non chez ce joueur (#592) : `suivreAide()`. */
+    aide: AIDE_DEPLIEE,
     /** État partagé tel que reçu (le ferry-boat de l'équipe, #527, y est relu avec le plan de la scène). */
     brut: null,
     /** Mission de l'équipe (`missionDuGroupe()`), ou null ; rangs des épreuves dont la fin a été traitée. */
@@ -56,7 +62,7 @@ const groupe = {
     /**
      * Branchements du jeu (main.js) : { destination(), voyage(), limites(), avatar(), apparence(reglages), seul(),
      * niveau() (niveau de la partie reçu ou changé, #574), entrer(rang), suivre(rang), equipe(), fin(message), mission(m), missionFinie(m), consignes(lignes), voix(etat),
-     * message(titre, texte) }.
+     * message(titre, texte), lecture() (un coéquipier lit, a fini ou est entré, #581) }.
      */
     jeu: null,
 };
@@ -241,10 +247,21 @@ function majConsignes() {
     const m = groupe.mission;
     const sansIndice = Boolean(m) && groupe.sansIndice === `${m.rang}:${m.etape}`;
     const lignes = consignesDeLEquipe({ commun: groupe.commun, membres: membres(), mission: m, maintenant: horloge(), titre, sansIndice });
-    groupe.jeu.consignes(lignes.map((l) => ({ texte: l.texte, boutons: l.actions.map((a) => BOUTONS[a]) })));
+    groupe.aide = suivreAide(groupe.aide, m, membres().find((j) => j.moi)?.nom);
+    groupe.jeu.consignes(lignes.map((l) => ({
+        texte: l.texte,
+        boutons: l.actions.map((a) => BOUTONS[a]),
+        repli: l.aide ? { replie: groupe.aide.repliee, basculer: basculerAide } : null,
+    })));
     // Compte à rebours du départ forcé (leader) : rafraîchi chaque seconde tant qu'il y a des « prêts »
     clearTimeout(groupe.rebours);
     if (groupe.commun.prets) groupe.rebours = setTimeout(majConsignes, 1000);
+}
+
+/** Croix et bouton « Aide » des consignes (#592) : chez ce joueur seulement, rien n'est envoyé à l'équipe. */
+function basculerAide() {
+    groupe.aide = { ...groupe.aide, repliee: !groupe.aide.repliee };
+    majConsignes();
 }
 
 const horloge = () => (typeof api.horloge?.maintenant === 'function' ? api.horloge.maintenant() : Date.now());
@@ -350,6 +367,10 @@ async function entrerEnGroupe() {
     if (!groupe.positions) {
         groupe.positions = groupe.partie.positions({ type: TYPE_POSITION, battement: 3000 });
         groupe.positions.onPosition(({ joueur, donnees }) => recevoirPosition(joueur, donnees));
+        groupe.partie.onSignal(({ joueur, type, donnees, moi }) => {
+            const lecture = type === TYPE_LECTURE && !moi && groupe.actif ? lireLecture(donnees) : null;
+            if (lecture) noterLecture(joueur, lecture);
+        });
     }
     try {
         surCommun((await groupe.partie.etatPartage.lire()).etat);
@@ -397,12 +418,39 @@ function recevoirPosition(joueur, donnees) {
     if (!groupe.actif) return;
     const p = lirePosition(donnees, groupe.jeu.limites());
     if (!p) return;
-    if (!groupe.autres.has(joueur)) groupe.autres.set(joueur, { suivi: creerSuivi(), destination: p.destination });
+    if (!groupe.autres.has(joueur)) groupe.autres.set(joueur, { suivi: creerSuivi(), destination: p.destination, scene: p.scene });
     const autre = groupe.autres.get(joueur);
-    if (p.destination !== autre.destination) autre.suivi.oublier();
+    if (!memeLieu(p, autre)) autre.suivi.oublier();
     autre.destination = p.destination;
+    autre.scene = p.scene;
+    const lecture = groupe.lectures.get(joueur);
+    if (!lecture?.entre || lecture.destination !== p.destination) noterLecture(joueur, { destination: p.destination, entre: true });
     autre.suivi.recevoir(p, performance.now());
 }
+
+/* ------------------------------------------------------------------------------------------------------------
+ * Écran de chargement et tutoriel (#581, src/logique/lecture.js) : chacun lit à son rythme, sans attendre les autres
+ * ---------------------------------------------------------------------------------------------------------- */
+
+function noterLecture(joueur, lecture) {
+    groupe.lectures.set(joueur, lecture);
+    groupe.jeu.lecture();
+}
+
+/**
+ * Sur l'écran de chargement : dit à l'équipe où j'en suis, `{ ecran, total }` (ecran 0 : fini ; total 0 : rien à lire), et le
+ * répète ; null : je l'ai quitté (mes positions disent alors que je suis entré). Sans effet hors groupe.
+ */
+export function direMaLecture(lecture) {
+    clearInterval(groupe.minuteurLecture);
+    if (!lecture || !groupe.actif) return;
+    const dire = () => groupe.partie.signaler(TYPE_LECTURE, encoderLecture({ ...lecture, destination: groupe.jeu.destination() }));
+    dire();
+    groupe.minuteurLecture = setInterval(dire, REPETER_LECTURE);
+}
+
+/** Où en sont mes coéquipiers dans cette destination, en une ligne ; '' : rien à dire, ou hors groupe. */
+export const lectureDeLEquipe = () => (groupe.actif ? texteLecture(membres(), groupe.lectures, groupe.jeu.destination()) : '');
 
 /* ------------------------------------------------------------------------------------------------------------
  * Ferry-boat de l'équipe (#527, src/logique/ferry.js) : un bateau pour tous, dans l'état partagé
@@ -456,17 +504,17 @@ export function oublierPositions() {
     for (const autre of groupe.autres.values()) autre.suivi.oublier();
 }
 
-/** Source des autres joueurs pour le monde 3D (`monde.suivreAutres`) : ceux de ma destination, interpolés. */
+/** Source des autres joueurs pour le monde 3D (`monde.suivreAutres`) : ceux de ma destination et de ma scène, interpolés. */
 export function autresJoueurs(maintenant) {
     if (!groupe.actif) {
         groupe.vus = [];
         return groupe.vus;
     }
-    const ici = groupe.jeu.destination();
+    const ici = { destination: groupe.jeu.destination(), scene: groupe.jeu.scene() };
     groupe.vus = [];
     for (const m of membres()) {
         const autre = groupe.autres.get(m.nom);
-        if (m.moi || !autre || autre.destination !== ici) continue;
+        if (m.moi || !autre || !memeLieu(autre, ici)) continue;
         const p = autre.suivi.position(maintenant);
         if (!p) continue;
         groupe.vus.push({
@@ -483,7 +531,7 @@ export const coequipiersVus = () => (groupe.actif ? groupe.vus : []);
 /** Après chaque image : ma position aux autres, et les noms au-dessus des autres (projetés par le monde). */
 export function apresImage(monde, ecran) {
     if (!groupe.actif) return;
-    groupe.positions.envoyer(encoderPosition(monde.etat, groupe.jeu.destination()));
+    groupe.positions.envoyer(encoderPosition(monde.etat, groupe.jeu.destination(), groupe.jeu.scene()));
     ecran.noms(groupe.vus.map((v) => ({
         nom: v.nom, initiale: v.initiale, couleur: v.rang, estompe: v.estompe, ecran: monde.projeter({ x: v.x, y: (v.y ?? monde.sol(v.x, v.z)) + HAUTEUR_NOM, z: v.z }),
     })));
@@ -538,10 +586,13 @@ function finirGroupe(message) {
     groupe.actif = false;
     clearInterval(groupe.minuteur);
     clearTimeout(groupe.rebours);
+    direMaLecture(null);
+    groupe.lectures.clear();
     fermerVoix();
     groupe.mission = null;
     groupe.jeu.mission(null);
     groupe.jeu.consignes([]);
+    groupe.aide = AIDE_DEPLIEE;
     groupe.positions?.oublier();
     groupe.autres.clear();
     groupe.vus = [];
