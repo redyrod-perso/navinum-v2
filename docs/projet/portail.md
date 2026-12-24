@@ -528,10 +528,14 @@
       légitime pour les nombres), moins de 15 ans, export et suppression.
 - **Crédits (#447)** : page `/credits` (`CreditsController`, service `App\Portail\Credits`), titre, auteur, source, licence et
   modifications des œuvres montrées aux visiteurs. Une section par interactif (`#interactif-<id>`), puis « Expositions et
-  parcours ». Lien « Crédits » en pied de toutes les pages.
-  - **Deux sources, rien d'autre à remplir** : la médiathèque (auteur, source, licence de chaque image) et la clé `credits`
+  parcours ». Lien « Crédits » en pied de toutes les pages, et dans les jeux (panneau du profil des coins
+  Navinum, #614 : nouvel onglet, à la section du jeu ; masqué en `modeBorne`).
+  - **Deux sources pour les œuvres** : la médiathèque (auteur, source, licence de chaque image) et la clé `credits`
     du manifeste d'un interactif (`Interactif.credits`, remplacée à chaque import) pour ce qui est livré dans son dossier.
     Pour la même œuvre (même source) dans un jeu, le manifeste l'emporte ; ce qu'un jeu cite n'est pas répété à la fin.
+  - **Navinum lui-même** (logo, avatars ; #614) : `public/theme/credits.json`, même format que la clé `credits`. Vide pour
+    l'instant (décision du porteur, 24/12) : rien n'est affiché. Y ajouter une entrée crée une section « Navinum » à la fin de la
+    page, sans changer le code. Le fichier est vérifié par `tests/Unit/Portail/CreditsTest.php`.
   - **Ce qui y figure** : images du catalogue (expositions en cours ou à venir, parcours, étapes, tout nouveau champ
     image compris), des médailles et des configurations d'étapes. Une image de la médiathèque sans auteur, source ni
     licence n'y est pas : la compléter dans Admin › Médiathèque.

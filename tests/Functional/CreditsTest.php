@@ -177,6 +177,19 @@ final class CreditsTest extends WebTestCase
         $this->assertStringContainsString('Statue '.$this->s.', Iris Marbre', $credits);
     }
 
+    /** Crédits de Navinum lui-même (#614) : une section à la fin, seulement quand il y en a. */
+    public function testSectionNavinum(): void
+    {
+        $this->assertCount(0, $this->page()->filter('#navinum'), 'fichier livré vide : rien d\'affiché');
+        $html = static::getContainer()->get('twig')->load('portail/credits.html.twig')->renderBlock('contenu', [
+            'interactifs' => [], 'expositions' => [],
+            'navinum' => [['titre' => 'Avatars', 'auteur' => 'Ada', 'source' => null, 'sourceUrl' => null, 'licence' => 'CC0', 'licenceUrl' => null, 'modifications' => null]],
+        ]);
+        $page = new Crawler($html);
+        $this->assertStringContainsString('Avatars, Ada', $page->filter('#navinum')->text());
+        $this->assertStringNotContainsString('Aucun crédit', $page->text());
+    }
+
     /** Jeu livré avec des photos sous licence CC BY-SA : chacune est citée, une seule fois. */
     public function testPhotosDUnJeuLivre(): void
     {

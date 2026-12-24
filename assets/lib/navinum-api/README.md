@@ -596,11 +596,12 @@ Marquées `@interne` dans la JSDoc : un interactif n'en a pas besoin (il reçoit
 | `api.auth.motDePasseOublie(email, { retour })` | envoie un lien de nouveau mot de passe (1 h, usage unique) ; réponse neutre, que le compte existe ou non |
 | `api.auth.reinitialiserMotDePasse(jeton, motDePasse)` | nouveau mot de passe depuis le lien reçu ; révoque toutes les sessions ; erreurs `LIEN_COMPTE_INVALIDE`, `VALIDATION` |
 | `api.auth.renvoyerVerification()` | renvoie l'e-mail de vérification de l'adresse (3 par 24 h au plus) ; erreur `NON_IDENTIFIE` |
-| `api.presence.suivre({ exposition, interactif }, callback)` | « En ce moment » (#400) : la page compte parmi les présents et reçoit les nombres `{ disponible, musee, expositions: {id: n}, interactifs: {id: n}, parties, partiesParEtape: {id: n} }` (`parties` : parties ouvertes aux autres visiteurs, #498 ; `partiesParEtape` : les mêmes par étape, 0.89.0) (tout de suite, puis à chaque changement publié) ; rend la fonction d'arrêt. Abonnement refermé et rouvert sans identité à la déconnexion ; fermé quand la page est quittée (`pagehide`). Avec `callback`, nombres relus quand la page redevient visible (`visibilitychange`, retour arrière) puis toutes les minutes tant qu'elle l'est, jamais onglet caché (#537) |
+| `api.presence.suivre({ exposition, interactif }, callback)` | « En ce moment » (#400) : la page compte parmi les présents et reçoit les nombres `{ disponible, musee, expositions: {id: n}, interactifs: {id: n}, parties, partiesParEtape: {id: n} }` (`parties` : parties ouvertes aux autres visiteurs, #498 ; `partiesParEtape` : les mêmes par étape, 0.88.0) (tout de suite, puis à chaque changement publié) ; rend la fonction d'arrêt. Abonnement refermé et rouvert sans identité à la déconnexion ; fermé quand la page est quittée (`pagehide`). Avec `callback`, nombres relus quand la page redevient visible (`visibilitychange`, retour arrière) puis toutes les minutes tant qu'elle l'est, jamais onglet caché (#537) |
 | `api.presence.onParties(callback)` | une partie ouverte vient d'apparaître ou de disparaître (#499) : `{ interactif, exposition }`, jamais qui ; relire alors la liste. Appelé tant que la présence est suivie ; rend la fonction d'arrêt. Un interactif utilise plutôt `api.multijoueur.ouvertes.suivre()` |
 | `api.presence.nombres()` | nombres de la présence, publics (borne comprise) ; jamais d'exception (`disponible: false`) |
 | `api.presence.visibles({ exposition, interactif, recherche })` | visiteurs présents qui se montrent (`cle` pour les inviter, pseudo, avatar, lieux, `enPartie`), pour un **compte** connecté ; erreurs `NON_IDENTIFIE` (invité compris), `TROP_DE_REQUETES` |
 | `api.bandeau.urlPortail()` | adresse du retour au portail : page de l'exposition du lancement, sinon accueil du portail |
+| `api.bandeau.urlCredits()` | page des crédits du portail, à la section de ce jeu (#614) ; pour un jeu qui n'affiche pas les coins |
 | `api.bandeau.retourPortail()` | retour au portail une fois confirmé : appelle `avantPortail` (2 s au plus), puis ouvre `urlPortail()` |
 
 Fonctions internes (`@private`, susceptibles de changer, à ne pas appeler) : `Erreurs.codeDe(erreur)`,
@@ -1056,14 +1057,14 @@ await partie.creer('Léa', { ouverte: true });     // ou, dans le lobby : partie
 partie.etat().ouverte;                            // { id, depuis } ou null
 const { acces, total, parEtape, parties } = await api.multijoueur.ouvertes.lister({ interactif: manifest.id });
 // acces : 'ouvert' (parties données) | 'cache' (compte qui ne se montre pas) | 'invite' (total et parEtape : tout le musée)
-// parEtape : nombre de parties par identifiant d'étape, pour tous (0.89.0)
+// parEtape : nombre de parties par identifiant d'étape, pour tous (0.88.0)
 const arret = api.multijoueur.ouvertes.suivre({ interactif: manifest.id }, (liste) => afficher(liste));
 await partie.rejoindreOuverte(parties[0].id, 'Tom');
 ```
 
   Chaque partie dit qui attend (`hote.pseudo`, `hote.avatar`, `hote.avatarReglages` pour `NavinumAPI.avatar.dessinerAvatar()`),
   à quoi (`jeu`, `titre`), les places (`joueurs`, `max`, `places`) et depuis quand (`depuis`). `etape`, `exposition` et `lien`
-  (0.88.0) disent où elle se joue : le portail s'en sert, un jeu n'en a pas besoin. `rendezVous` (0.90.0, `{ titre, heure }` ou
+  (0.88.0) disent où elle se joue : le portail s'en sert, un jeu n'en a pas besoin. `rendezVous` (0.88.0, `{ titre, heure }` ou
   null) : partie ouverte par le musée à une heure annoncée ; tant que `joueurs` vaut 0, montrer son titre plutôt que l'hôte.
 
 - Erreurs : `PROFIL_CACHE`, `NON_IDENTIFIE` (invité), `SESSION_INTROUVABLE` (partie lancée ou refermée),
@@ -1286,7 +1287,7 @@ aucune place au jeu, en portrait comme en paysage. L'objet reste `api.bandeau`.
   permet pas, comme sur iPhone ; `pleinEcran: false` pour le masquer).
 - **Coin droit** : l'**avatar** du joueur (son avatar dessiné #404, sinon son initiale). Il ouvre le **panneau du
   profil** : pseudo, XP (détail par typologie au survol), médailles et niveau, **dernières notifications** (5 au
-  plus, la plus récente d'abord), lien **Mon profil** et **« Ce n'est pas moi »**. Une
+  plus, la plus récente d'abord), lien **Mon profil**, **« Ce n'est pas moi »** et **Crédits**. Une
   **pastille dorée** signale du nouveau depuis la dernière ouverture ; Échap ou un toucher ailleurs ferme le panneau.
 - **Popin du profil** (0.76.0, #542) : « Mon profil » ouvre une popin **au-dessus du jeu**, qui reste chargé dessous
   et reprend à la fermeture (bouton Fermer, 44 px en haut à droite, ou Échap). Elle affiche la page `/profil/jeu` de
@@ -1298,6 +1299,9 @@ aucune place au jeu, en portrait comme en paysage. L'objet reste `api.bandeau`.
   Ctrl/Cmd + clic sur le lien ouvre la page du portail à part. Par code : `api.bandeau.profil(true|false)`.
   Pour un interactif hébergé hors du sous-domaine des interactifs, sa CSP doit autoriser le site Navinum en
   `frame-src`, et ce site doit l'accepter en `frame-ancestors` (voir le kit).
+- **Crédits** (0.88.0, #614) : le lien ouvre la page des crédits du portail (`/credits#interactif-<id>` : auteurs, sources et
+  licences des œuvres du jeu) dans un nouvel onglet, sans quitter la partie. Visible même sans joueur identifié ; masqué sur
+  une borne partagée (`modeBorne`), où personne ne pourrait refermer l'onglet.
 
 ```javascript
 if (config.bandeau !== false) api.bandeau.afficher();   // réglage « bandeau » de la configuration (manifeste)

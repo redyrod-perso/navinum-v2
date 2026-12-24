@@ -8,7 +8,7 @@ import { erreurs } from '../erreurs/Erreurs.js';
  * @property {Object<string, number>} expositions - Visiteurs par identifiant d'exposition
  * @property {Object<string, number>} interactifs - Joueurs par identifiant d'interactif
  * @property {number} parties - Parties ouvertes aux autres visiteurs (#498), 0 si le serveur ne le dit pas
- * @property {Object<string, number>} partiesParEtape - Les mêmes par identifiant d'étape (0.89.0)
+ * @property {Object<string, number>} partiesParEtape - Les mêmes par identifiant d'étape (0.88.0)
  */
 
 /** Objet `identifiant → nombre` (le serveur peut rendre `[]` quand il n'y a personne). @private */

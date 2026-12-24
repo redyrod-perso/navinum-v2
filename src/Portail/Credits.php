@@ -8,14 +8,17 @@ use App\Entity\Media;
 use App\Entity\ParcoursInteractif;
 use App\Service\MediasConfiguration;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Crédits des œuvres montrées aux visiteurs (#447) : page `/credits` du portail.
  *
- * Deux sources, rien de propre à un jeu :
+ * Trois sources, rien de propre à un jeu :
  * - la **médiathèque** (auteur, source, licence de chaque image) pour les images d'une exposition, d'un parcours, d'un
  *   interactif, d'une médaille ou d'une configuration ;
- * - la clé **`credits`** du manifeste d'un interactif, pour ce qui est livré dans son dossier (photos, modèles, données).
+ * - la clé **`credits`** du manifeste d'un interactif, pour ce qui est livré dans son dossier (photos, modèles, données) ;
+ * - le fichier **`public/theme/credits.json`** (même format, #614) pour ce qui appartient à Navinum lui-même : logo,
+ *   avatars, polices. Vide : rien n'est affiché.
  *
  * Seulement ce que le visiteur peut voir : expositions en cours ou à venir (`Portail::catalogue()`), configurations sans
  * leurs secrets. Une image secrète (révélée en cours de jeu) n'est donc pas annoncée ici : son titre serait un indice.
@@ -30,7 +33,21 @@ final class Credits
         private readonly EntityManagerInterface $em,
         private readonly Portail $portail,
         private readonly MediasConfiguration $medias,
+        #[Autowire('%kernel.project_dir%/public/theme/credits.json')] private readonly string $fichierNavinum,
     ) {
+    }
+
+    /**
+     * Crédits de Navinum lui-même, déclarés dans un fichier JSON. Fichier absent ou mal rempli : aucun crédit, la page
+     * reste affichée (le fichier livré est vérifié par les tests).
+     *
+     * @return list<array<string, ?string>>
+     */
+    public static function duFichier(string $fichier): array
+    {
+        $credits = is_file($fichier) ? json_decode((string) file_get_contents($fichier), true) : null;
+
+        return [] === self::erreurs($credits) ? array_values(self::uniques(array_map(self::presenter(...), $credits))) : [];
     }
 
     /**
@@ -80,9 +97,9 @@ final class Credits
 
     /**
      * Crédits à afficher, par interactif (ordre alphabétique), puis ceux des expositions et des parcours. Une œuvre n'est
-     * citée qu'une fois par section ; un interactif sans crédit n'y est pas.
+     * citée qu'une fois par section ; un interactif sans crédit n'y est pas. À la fin, ceux de Navinum.
      *
-     * @return array{interactifs: list<array{id: string, libelle: string, credits: list<array<string, ?string>>}>, expositions: list<array<string, ?string>>}
+     * @return array{navinum: list<array<string, ?string>>, interactifs: list<array{id: string, libelle: string, credits: list<array<string, ?string>>}>, expositions: list<array<string, ?string>>}
      */
     public function visibles(): array
     {
@@ -132,6 +149,7 @@ final class Credits
         }
 
         return [
+            'navinum' => self::duFichier($this->fichierNavinum),
             'interactifs' => $sections,
             'expositions' => array_values(array_diff_key(self::uniques(self::deMedias($adressesExpositions, $medias)), $cites)),
         ];

@@ -26,6 +26,9 @@ Une seule version pour les tickets du lot (#500, #501, #503 partie 2/2, #610, #6
 - `api.portail.lancer(etapeId, { exposition })` (#611) : identifiant de l'exposition affichée, gardée avec le lancement. Au
   retour, le visiteur retrouve cette exposition même si le parcours est dans plusieurs. Sans l'option, le serveur prend la
   première exposition ouverte du parcours. Rien ne change pour les jeux (`?nv=`, contexte de lancement).
+- **« Crédits »** dans le panneau du profil des coins Navinum (#614), pour tous les jeux : ouvre la page des crédits du portail, à
+  la section du jeu, dans un nouvel onglet (la partie continue). Masqué sur une borne partagée (`modeBorne`). Rien à écrire dans
+  le jeu. `api.bandeau.urlCredits()` donne l'adresse à un jeu qui n'affiche pas les coins.
 
 ### Changed
 - **La librairie tutoie le joueur** (#610) : catalogue d'erreurs, connexion et compte, bandeau (« joue avec toi », « Tu as gagné ! »,

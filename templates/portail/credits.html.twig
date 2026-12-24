@@ -23,7 +23,7 @@
         <p>Les images que tu vois dans Navinum ont des auteurs : les voici, avec la source et la licence de chaque œuvre.</p>
         <p>Certaines images ont été recadrées ou réduites pour l'écran. Une image sous licence CC BY-SA reste sous la même
             licence une fois modifiée.</p>
-        {% if interactifs is empty and expositions is empty %}<p>Aucun crédit à afficher pour le moment.</p>{% endif %}
+        {% if interactifs is empty and expositions is empty and navinum is empty %}<p>Aucun crédit à afficher pour le moment.</p>{% endif %}
         {% for interactif in interactifs %}
             <section id="interactif-{{ interactif.id }}" aria-labelledby="titre-{{ interactif.id }}">
                 <h2 id="titre-{{ interactif.id }}">{{ interactif.libelle }}</h2>
@@ -34,6 +34,12 @@
             <section id="expositions" aria-labelledby="titre-expositions">
                 <h2 id="titre-expositions">Expositions et parcours</h2>
                 {{ _self.liste(expositions) }}
+            </section>
+        {% endif %}
+        {% if navinum is not empty %}
+            <section id="navinum" aria-labelledby="titre-navinum">
+                <h2 id="titre-navinum">Navinum</h2>
+                {{ _self.liste(navinum) }}
             </section>
         {% endif %}
     </article>

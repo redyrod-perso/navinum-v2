@@ -13,7 +13,7 @@ import { compte } from '../presence/Presence.js';
  * @property {{pseudo: string, avatar: (string|null), avatarReglages: (Object|null)}} hote - Créateur de la partie ;
  *           `avatarReglages` (0.88.0) : son avatar dessiné, pour `NavinumAPI.avatar.dessinerAvatar()`. Rendez-vous où
  *           personne n'est encore arrivé (`joueurs` : 0) : « un visiteur », à ne pas afficher
- * @property {{titre: string, heure: string}|null} rendezVous - Partie ouverte par le musée à une heure annoncée (0.90.0) : son
+ * @property {{titre: string, heure: string}|null} rendezVous - Partie ouverte par le musée à une heure annoncée (0.88.0) : son
  *           titre et l'heure (date ISO 8601) ; le premier joueur arrivé en est l'hôte. null pour une partie ordinaire
  * @property {number} joueurs - Joueurs déjà là
  * @property {number} max - Joueurs au plus
@@ -29,7 +29,7 @@ import { compte } from '../presence/Presence.js';
  *           en ouvrir une ; `cache` : compte qui ne se montre pas, le nombre seulement
  *           ({@link PartiesOuvertes#seMontrer}) ; `invite` : sans compte, ou borne partagée, le nombre seulement
  * @property {number} total - Nombre de parties ouvertes (`invite` : dans tout le musée, sans le filtre)
- * @property {Object<string, number>} parEtape - Nombre de parties ouvertes par identifiant d'étape (0.89.0), sans celles
+ * @property {Object<string, number>} parEtape - Nombre de parties ouvertes par identifiant d'étape (0.88.0), sans celles
  *           lancées hors d'une étape (`invite` : dans tout le musée, sans le filtre)
  * @property {PartieOuverte[]} parties - Les plus récentes d'abord ; vide si `acces` n'est pas `ouvert`
  */

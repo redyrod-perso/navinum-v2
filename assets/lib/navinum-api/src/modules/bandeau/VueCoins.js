@@ -108,11 +108,18 @@ export class VueCoins {
             e.preventDefault();
             profil(true);
         });
-        this.boutonPasMoi = creer('button', 'nv-profil__pas-moi', this.panneau);
+        const pied = creer('div', 'nv-profil__pied', this.panneau);
+        this.boutonPasMoi = creer('button', 'nv-profil__pas-moi', pied);
         this.boutonPasMoi.type = 'button';
         this.boutonPasMoi.textContent = 'Ce n’est pas moi';
         this.boutonPasMoi.title = 'Se déconnecter pour laisser la place au joueur suivant';
         this.boutonPasMoi.addEventListener('click', () => { if (pasMoi) pasMoi(); });
+        // Crédits du jeu (#614) : nouvel onglet, pour ne pas quitter la partie
+        this.credits = creer('a', 'nv-profil__credits', pied);
+        this.credits.textContent = 'Crédits';
+        this.credits.target = '_blank';
+        this.credits.rel = 'noopener';
+        this.credits.title = 'Auteurs et licences des images (nouvel onglet)';
         // Fermeture : Échap, ou un toucher ailleurs
         this.fermerDehors = (e) => { if (!this.panneau.hidden && !this.droite.contains(e.target) && panneau) panneau(false); };
         this.fermerEchap = (e) => { if (e.key === 'Escape' && !this.panneau.hidden && panneau) { panneau(false); this.avatar.focus(); } };
@@ -215,6 +222,8 @@ export class VueCoins {
         this.lien.hidden = !etat.pseudo;
         this.boutonPasMoi.hidden = !etat.pseudo;
         this.boutonPasMoi.disabled = Boolean(etat.deconnexion);
+        this.credits.hidden = !etat.urlCredits;
+        if (etat.urlCredits) this.credits.href = etat.urlCredits; else this.credits.removeAttribute('href');
 
         if (etat.annonce && this.cles.annonce !== etat.annonce.id) {
             this.cles.annonce = etat.annonce.id;

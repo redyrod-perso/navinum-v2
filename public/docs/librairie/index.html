@@ -779,6 +779,10 @@ sont attachés à <code>NavinumAPI</code> quand une colonne « Accès » l'indiq
 <td>adresse du retour au portail : page de l'exposition du lancement, sinon accueil du portail</td>
 </tr>
 <tr>
+<td><code>api.bandeau.urlCredits()</code></td>
+<td>page des crédits du portail, à la section de ce jeu (#614) ; pour un jeu qui n'affiche pas les coins</td>
+</tr>
+<tr>
 <td><code>api.bandeau.retourPortail()</code></td>
 <td>retour au portail une fois confirmé : appelle <code>avantPortail</code> (2 s au plus), puis ouvre <code>urlPortail()</code></td>
 </tr>
@@ -1404,7 +1408,7 @@ remplit, un appui bref annonce « Maintiens pour revenir au portail ») et <stro
 permet pas, comme sur iPhone ; <code>pleinEcran: false</code> pour le masquer).</li>
 <li><strong>Coin droit</strong> : l'<strong>avatar</strong> du joueur (son avatar dessiné #404, sinon son initiale). Il ouvre le <strong>panneau du
 profil</strong> : pseudo, XP (détail par typologie au survol), médailles et niveau, <strong>dernières notifications</strong> (5 au
-plus, la plus récente d'abord), lien <strong>Mon profil</strong> et <strong>« Ce n'est pas moi »</strong>. Une
+plus, la plus récente d'abord), lien <strong>Mon profil</strong>, <strong>« Ce n'est pas moi »</strong> et <strong>Crédits</strong>. Une
 <strong>pastille dorée</strong> signale du nouveau depuis la dernière ouverture ; Échap ou un toucher ailleurs ferme le panneau.</li>
 <li><strong>Popin du profil</strong> (0.76.0, #542) : « Mon profil » ouvre une popin <strong>au-dessus du jeu</strong>, qui reste chargé dessous
 et reprend à la fermeture (bouton Fermer, 44 px en haut à droite, ou Échap). Elle affiche la page <code>/profil/jeu</code> de
@@ -1416,6 +1420,9 @@ des coins redessinés. Seuls les messages du cadre de la popin ouverte, venus de
 Ctrl/Cmd + clic sur le lien ouvre la page du portail à part. Par code : <code>api.bandeau.profil(true|false)</code>.
 Pour un interactif hébergé hors du sous-domaine des interactifs, sa CSP doit autoriser le site Navinum en
 <code>frame-src</code>, et ce site doit l'accepter en <code>frame-ancestors</code> (voir le kit).</li>
+<li><strong>Crédits</strong> (0.91.0, #614) : le lien ouvre la page des crédits du portail (<code>/credits#interactif-&lt;id&gt;</code> : auteurs, sources et
+licences des œuvres du jeu) dans un nouvel onglet, sans quitter la partie. Visible même sans joueur identifié ; masqué sur
+une borne partagée (<code>modeBorne</code>), où personne ne pourrait refermer l'onglet.</li>
 </ul>
 <pre class="prettyprint source lang-javascript"><code>if (config.bandeau !== false) api.bandeau.afficher();   // réglage « bandeau » de la configuration (manifeste)
 api.bandeau.afficher({ avantPortail: () => api.memoire.ecrire(etat) }); // enregistrer avant le retour au portail

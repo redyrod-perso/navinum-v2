@@ -691,6 +691,7 @@ video.portail-photo-video { transform: scaleX(-1); }
 /* ------------------------------------------------------------------ Pages légales (#92) */
 .portail-texte h2 { font-size: var(--nv-taille-titre-3); margin-top: var(--nv-esp-5); }
 .portail-texte h2:first-child { margin-top: 0; }
+.portail-texte section[id] { scroll-margin-top: 5rem; } /* ancre (crédits d'un jeu, #614) : titre sous l'en-tête collant */
 .portail-texte ul { padding-left: var(--nv-esp-5); }
 .portail-pied { margin-top: var(--nv-esp-6); text-align: center; font-size: var(--nv-taille-petite); color: var(--nv-texte-doux); }
 .portail-pied a { display: inline-flex; align-items: center; min-height: 44px; color: var(--nv-texte-doux); }
