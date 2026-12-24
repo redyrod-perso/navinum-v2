@@ -281,6 +281,34 @@ a.portail-voie-lien:hover .portail-voie-nom { text-decoration: underline; text-u
 .portail--contexte:has(.portail-accueil--anime) .portail-contexte-titre { opacity: 1; }
 .portail:has(.portail-accueil--anime):has(.portail-contexte-retour) .portail-marque-nom { max-width: 0; opacity: 0; }
 
+/* ------------------------------------------------------------------ Mon profil : le joueur et ses médailles (#603) */
+.portail-scenes[hidden] { display: none; }
+.portail-profil-attente { animation: portail-secours 0s 0.6s backwards; }
+@media (scripting: none) { .portail-profil-attente { display: none; } }
+/* Aucune médaille : rien à faire défiler */
+.portail-accueil--profil:not(:has(ol > .portail-medaille)) .portail-accueil-geste { display: none; }
+button.portail-scene-lien { width: 100%; border: 0; background: none; font: inherit; text-align: inherit; text-shadow: inherit; cursor: pointer; }
+button.portail-scene-lien:focus-visible { outline: none; border-radius: var(--nv-rayon-petit); box-shadow: var(--nv-focus); }
+.portail-medaille .portail-scene-compte { color: var(--nv-texte-doux); }
+.portail-medaille--obtenue .portail-scene-compte, .portail-medaille--obtenue .portail-liste-lien > span { color: var(--nv-recompense); }
+.portail-scene-lien > [hidden] { display: none; }
+.portail-medaille-lieu { margin-top: 2px; color: var(--nv-texte-doux); font-weight: 600; }
+.portail-popin--liste li > p { margin: 0 0 var(--nv-esp-2); }
+.portail-accueil--profil button.portail-liste-lien { width: 100%; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+/* La façon de gagner une médaille est montrée aussi sur un écran debout ; très longue, elle est entière dans « Liste » */
+.portail-accueil--profil.portail-accueil--anime .portail-scene { container-type: inline-size; }
+.portail-accueil--profil.portail-accueil--anime .portail-scene-lien { max-width: 100%; padding-inline: 0; overflow-wrap: break-word; }
+.portail-accueil--profil.portail-accueil--anime .portail-scene-nom { font-size: clamp(0.95rem, 11.5cqi, 1.4rem); line-height: 1.15; hyphens: auto; }
+.portail-accueil--profil.portail-accueil--anime .portail-scene-texte {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 7; line-clamp: 7; overflow: hidden; font-size: 0.95rem; line-height: 1.3;
+}
+.portail-accueil--anime .portail-medaille-lieu { font-size: 0.9rem; }
+.portail-accueil--profil.portail-accueil--anime :is(.portail-medaille-lieu, .portail-scene-entrer) { opacity: 0; transition: opacity var(--nv-duree-lente); }
+.portail-accueil--profil.portail-accueil--anime .portail-scene--devant :is(.portail-medaille-lieu, .portail-scene-entrer) { opacity: 1; }
+@media (min-width: 62rem) and (min-height: 40rem) { .portail-accueil--profil.portail-accueil--anime .portail-scene-texte { font-size: 1.05rem; } }
+@media (max-height: 30rem) { .portail-accueil--profil.portail-accueil--anime .portail-scene-texte { -webkit-line-clamp: 4; line-clamp: 4; } }
+@media (prefers-reduced-motion: reduce) { .portail-accueil--profil.portail-accueil--anime :is(.portail-medaille-lieu, .portail-scene-entrer) { transition: none; } }
+
 /* ------------------------------------------------------------------ Parcours d'une exposition : chemin en lacets de ses étapes */
 .portail-chemin { position: relative; margin-top: var(--nv-esp-3); }
 .portail-trace { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }

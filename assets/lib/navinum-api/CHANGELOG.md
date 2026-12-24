@@ -7,6 +7,12 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.91.0] - 2026-12-24
+
+### Added
+- `api.portail.medailles()` (#603) : médailles du joueur connecté, obtenues puis à gagner dans les expositions ouvertes
+  (`{ libelle, description, image, condition, interactif, exposition, obtenue, obtenueLe }`) ; null sans joueur.
+
 ## [0.90.0] - 2026-12-24
 
 ### Added

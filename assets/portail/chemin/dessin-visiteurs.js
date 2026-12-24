@@ -13,6 +13,10 @@ const OMBRE = [0, 0, 0];
 /** Diamètres des pions, en unités du sol. */
 const PION_JOUEUR = 0.5;
 const PION_VISITEUR = 0.6;
+/** Anneau d'XP : rayon et largeur, en rayons de la scène ; durée de son remplissage (s). */
+const XP_RAYON = 0.8;
+const XP_LARGEUR = 0.09;
+const XP_DUREE = 1.2;
 /** Taille d'un pseudo, en px, et sa largeur au plus, en unités du sol : au-delà il est coupé. */
 const TAILLE_PSEUDO = 13;
 const LARGEUR_PSEUDO = 1.05;
@@ -38,6 +42,31 @@ function dessinerPion(ctx, vue, x, y, z, diametre, jeton, couleurs) {
     ctx.strokeStyle = teinte(couleurs.texte);
     ctx.stroke();
     return { x: p.x, y: cy, r, bas: p.y, k: p.k };
+}
+
+/**
+ * Le joueur dans sa propre scène (#603) : son avatar debout, et l'XP de son niveau, un anneau d'or qui se remplit au sol.
+ * @param {{x: number, z: number, rayon: number}} scene
+ * @param {{jeton: ?HTMLCanvasElement, part: number}} joueur - `part` : part de l'XP du niveau, 0 à 1
+ * @param {{part: number, age: number, survol: number}} etat - `part` : taille pendant l'ouverture ; voir `etatFerme`
+ */
+export function dessinerJoueurDeScene(ctx, vue, { x, z, rayon }, { jeton, part }, etat, { couleurs, temps }) {
+    const r = rayon * XP_RAYON * etat.part;
+    if (r * vue.echelle < 1) return;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineWidth = XP_LARGEUR * rayon * vue.echelle;
+    cercle(ctx, vue, x, z, r);
+    ctx.strokeStyle = teinte(couleurs.recompense, 0.18);
+    ctx.stroke();
+    const atteint = borner(part) * borner(etat.age / XP_DUREE);
+    if (atteint > 0) {
+        cercle(ctx, vue, x, z, r, TOUR / 4 - TOUR * atteint, TOUR / 4);
+        ctx.strokeStyle = teinte(couleurs.recompense);
+        ctx.stroke();
+    }
+    if (jeton) dessinerPion(ctx, vue, x, (0.07 + 0.03 * Math.sin(temps * 2) + 0.1 * etat.survol) * rayon, z, rayon * etat.part, jeton, couleurs);
+    ctx.restore();
 }
 
 /** Pion du joueur connecté, à sa place sur le chemin. */

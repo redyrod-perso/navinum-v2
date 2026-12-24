@@ -190,19 +190,14 @@ final class GamificationService
      */
     public function medaillesDe(Interactif $interactif, ?Visiteur $visiteur): array
     {
-        $regles = $interactif->getGamification() ?? [];
-        $attribuables = array_values(array_filter((array) ($regles['attribuables'] ?? []), 'is_string'));
-        $cites = array_merge($attribuables, array_map(
-            static fn ($r) => \is_array($r) ? (string) ($r['medaille'] ?? '') : '',
-            (array) ($regles['medailles'] ?? []),
-        ));
+        $attribuables = self::attribuables($interactif);
 
         $repo = $this->em->getRepository(Medaille::class);
         $medailles = [];
         foreach ($repo->findBy(['interactif' => $interactif]) as $medaille) {
             $medailles[$medaille->getLibelle()] = $medaille;
         }
-        foreach (array_unique(array_filter($cites)) as $libelle) {
+        foreach (self::medaillesCitees($interactif) as $libelle) {
             $medailles[$libelle] ??= $repo->findOneBy(['libelle' => $libelle]);
         }
         $medailles = array_filter($medailles);
@@ -225,6 +220,23 @@ final class GamificationService
             'obtenue' => null === $visiteur ? null : isset($obtenues[$m->getLibelle()]),
             'obtenueLe' => $obtenues[$m->getLibelle()] ?? null,
         ], $medailles));
+    }
+
+    /** @return list<string> médailles que l'interactif peut demander lui-même */
+    private static function attribuables(Interactif $interactif): array
+    {
+        return array_values(array_filter((array) ($interactif->getGamification()['attribuables'] ?? []), 'is_string'));
+    }
+
+    /** @return list<string> libellés des médailles que les règles de l'interactif peuvent donner */
+    public static function medaillesCitees(Interactif $interactif): array
+    {
+        $regles = array_map(
+            static fn ($r) => \is_array($r) ? (string) ($r['medaille'] ?? '') : '',
+            (array) ($interactif->getGamification()['medailles'] ?? []),
+        );
+
+        return array_values(array_unique(array_filter([...self::attribuables($interactif), ...$regles])));
     }
 
     private function alreadyHas(Visiteur $visiteur, Medaille $medaille): bool

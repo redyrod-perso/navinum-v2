@@ -39,7 +39,9 @@ export class Chemin {
      * @param {Array<Object>} options.scenes - dans l'ordre, au format du catalogue (`sol`, `forme`, `couleur`, `objets`,
      *   tous facultatifs), avec en plus `progression` : l'état de chaque jeu, voir `segments`. Relues à chaque image :
      *   changer une progression, puis appeler `demander()`. `presents` : visiteurs autour d'elle, voir `repartirPresents` ;
-     *   `inerte` : rien ne s'ouvre quand on la touche
+     *   `inerte` : rien ne s'ouvre quand on la touche ; `teinte` : sa couleur, un rôle du thème (`recompense`, `doux`…, voir
+     *   couleurs.js) plutôt que `couleur`. À la place du sol et des objets (#603) : `medaille` `{ image, obtenue }`, ou
+     *   `joueur` `{ jeton, part }`, son avatar et la part d'XP de son niveau
      * @param {Array<{v: number, ouverte: boolean}>} [options.haltes] - haltes du chemin, voir halte.js ; `ouverte` relue à
      *   chaque image
      * @param {number} [options.depart] - avancée où commencer (retour sur la page) ; sinon, là où la page est défilée
@@ -158,7 +160,7 @@ export class Chemin {
         this.couleursDesLignes = this.plan.lignes.map(({ couleur, teinte: rang }) => couleur ?? this.couleurs.lignes[rang % LIGNES] ?? this.couleurs.progression);
         // Une scène posée sur une ligne de couleur en prend la couleur ; la sienne reste celle de son ciel
         this.ciels = this.scenes.map((scene) => versRvb(scene.couleur));
-        this.teintes = this.plan.scenes.map(({ ligne }, i) => this.couleursDesLignes[ligne] ?? this.ciels[i] ?? this.couleurs.progression);
+        this.teintes = this.plan.scenes.map(({ ligne }, i) => this.couleursDesLignes[ligne] ?? this.ciels[i] ?? this.couleurs[this.scenes[i].teinte] ?? this.couleurs.progression);
         this.contenus = [];
         this.duFondVersLAvant = this.plan.scenes.map((_, i) => i).sort((a, b) => this.plan.scenes[b].z - this.plan.scenes[a].z);
         if (this.espace) this.espace.style.height = `${this.plan.hauteurPage}px`;
@@ -193,6 +195,15 @@ export class Chemin {
      */
     recompenser(rang, adresses = []) {
         this.recompense = rang >= 0 && adresses.length ? { rang, adresses, attente: 0, age: 0 } : null;
+        this.demander();
+    }
+
+    /** Fait tourner la médaille d'une scène sur elle-même ; sans effet en mouvement réduit. */
+    tourner(rang) {
+        if (this.reduit || !this.etats[rang]?.ouverture) return;
+        this.etats[rang].tour = 1;
+        const { x, z } = this.plan.scenes[rang];
+        this.ondes.push({ x, z, age: 0, couleur: this.teintes[rang] });
         this.demander();
     }
 

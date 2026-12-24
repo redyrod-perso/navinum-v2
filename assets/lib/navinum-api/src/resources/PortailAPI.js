@@ -59,6 +59,16 @@ export class PortailAPI {
     }
 
     /**
+     * Médailles du joueur connecté, puis celles qu'il peut gagner (#603).
+     * @param {string} token - Jeton visiteur
+     * @returns {Promise<{medailles: Array<MedailleDuJoueur>}>}
+     * @throws {UnauthorizedError} code `NON_IDENTIFIE`
+     */
+    async medailles(token) {
+        return this.client.get('/api/visiteur/moi/medailles', { headers: { Authorization: `Bearer ${token}` } });
+    }
+
+    /**
      * Composition de l'avatar d'après une photo (#405) : service configuré, et joueur autorisé à envoyer une photo.
      * @param {string} [token] - Jeton visiteur (sans jeton, `autorise` vaut null)
      * @returns {Promise<{disponible: boolean, autorise: ?boolean}>}

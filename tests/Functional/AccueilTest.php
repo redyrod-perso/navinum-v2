@@ -492,6 +492,23 @@ class AccueilTest extends WebTestCase
         $this->assertResponseIsSuccessful();
     }
 
+    /** Profil (#603) : la scène du joueur, un modèle par médaille, et les formulaires dans un panneau. */
+    public function testProfilLeJoueurPuisSesMedailles(): void
+    {
+        $crawler = $this->client->request('GET', '/profil');
+        $page = $crawler->filter('main [data-controller="portail--medailles"]');
+        $this->assertCount(1, $page->filter('canvas[aria-hidden="true"]'));
+        $this->assertCount(1, $page->filter('ol.portail-scenes[hidden] > li'), 'le joueur seulement ; ses médailles sont lues dans le navigateur');
+        $this->assertSame('dialog', $page->filter('ol button')->attr('aria-haspopup'));
+        $this->assertCount(1, $page->filter('dialog [data-controller="portail--profil"] form[data-portail--profil-target="formulaire"]'), 'formulaires dans le panneau');
+        $this->assertCount(1, $crawler->filter('h1#portail-profil-titre'));
+        $this->assertSelectorExists('.portail-contexte a[href="/"]');
+        $this->assertSelectorNotExists('.portail-accueil-presents', 'pas de visiteurs autour de son propre profil');
+
+        $crawler = $this->client->request('GET', '/profil/jeu');
+        $this->assertCount(0, $crawler->filter('[data-controller="portail--medailles"], .portail-toile'), 'depuis un jeu : les formulaires seuls');
+    }
+
     /**
      * Profil ouvert depuis un jeu (#542) : sans en-tête du portail ni bloc « Mes données », encadrable par le seul
      * sous-domaine des interactifs. Sur /profil, « Mes données » est caché tant que le profil n'a pas dit « compte »

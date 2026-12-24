@@ -13,6 +13,7 @@ import { borner, melanger } from './outils.js';
 export const RAYONS = {
     exposition: { debout: 1.364, large: 1.276 },
     jeu: { debout: 0.88, large: 0.8 },
+    medaille: { debout: 1.088, large: 0.992 },
 };
 
 /** Écart entre deux points du pointillé, et entre le pointillé et le bord d'une scène. */

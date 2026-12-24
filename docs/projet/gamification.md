@@ -54,6 +54,10 @@
 - **Catalogue des médailles pour les interactifs** : `GET /api/launch/{jeton}/medailles` → médailles rattachées à
   l'interactif ou citées par ses règles (`medailles`, `attribuables`), avec `attribuable`, `obtenue`/`obtenueLe`
   pour le joueur (Bearer, sinon visiteur rattaché ; null sans joueur). JS : `api.gamification.medailles()`.
+- **Médailles du joueur, tous jeux confondus** (#603) : `GET /api/visiteur/moi/medailles` (Bearer) → `{ medailles: [{ libelle,
+  description, image, condition, interactif, exposition, obtenue, obtenueLe }] }`, montrées sur le profil du portail
+  (`portail.md`, « Mon profil »). JS : `api.portail.medailles()`. La **condition** y est lue par le visiteur : l'écrire pour lui,
+  sans détail de réglage. Une médaille du musée (sans exposition ni interactif) sans condition n'est montrée qu'une fois obtenue.
 - Totaux d'XP hérités de la V1 : espace admin uniquement (`/admin/api/xp/total`, `/admin/api/xp/totalBestVisiteur`,
   ROLE_ADMIN).
 - **Scores contrôlés par le serveur** (#57) : règle `scoreSession` (ex. `["quiz.completed"]`) — pour ces événements,
