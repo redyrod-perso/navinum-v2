@@ -262,6 +262,23 @@ final class MediasConfiguration
         return $trouves;
     }
 
+    /** Adresses de la médiathèque citées par les valeurs par défaut du schéma (#612). @return list<string> */
+    public static function mediasDesDefauts(array $schema): array
+    {
+        $adresses = [];
+        foreach (self::defauts($schema) as [$noeud, $defaut]) {
+            self::parcourir($noeud, $defaut, static function ($v) use (&$adresses) {
+                if (\is_string($v) && self::estMediatheque($v)) {
+                    $adresses[$v] = true;
+                }
+
+                return $v;
+            });
+        }
+
+        return array_keys($adresses);
+    }
+
     /** Images livrées citées par les valeurs par défaut du schéma (liste de l'admin). @return list<string> */
     private static function imagesLivrees(array $schema): array
     {

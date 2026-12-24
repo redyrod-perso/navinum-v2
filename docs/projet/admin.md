@@ -137,6 +137,12 @@
   citées par les textes `navinum-texte` des configurations d'un interactif ou d'une étape, #223, #578 ; `app:jeu retirer` garde aussi une image utilisée ailleurs). Les entités gardent l'adresse relative `/medias/…` ; ce qui sort de
   Navinum (interactifs, webhooks) passe par `AdressesMedias::absolue()`. `/medias/*` servi avec CSP `sandbox`,
   lisible en CORS par le seul sous-domaine des interactifs (moteurs de jeu, #232).
+  - **Champs comptés comme une utilisation (#612, `Mediatheque::utilisations()`)** : image d'une médaille et d'un
+    parcours, logo et illustration (`url_illustration`) d'une exposition, logo, images 1 à 3 et illustration d'un
+    interactif, valeurs par défaut du schéma d'un interactif (`navinum-media`, `navinum-texte`), images citées dans le
+    Markdown des pages légales. Non comptés, car jamais affichés comme image : `url_studio`, `url_pierre_de_rosette`
+    (liens) et `url_avatar` (nom d'un avatar du portail). **Un nouveau champ d'image s'ajoute à `utilisations()`** :
+    `MediathequeTest::testAucunChampDImageOublie` échoue sinon.
 - **Validation des formulaires (#222)** : chaque champ obligatoire a sa contrainte sur l'entité (`Assert\NotBlank`,
   `Assert\Length`, `UniqueEntity` pour les libellés uniques : expositions, parcours, interactifs, organisateurs,
   flottes, adresse MAC des périphériques, UID des badges RFID) et `'empty_data' => ''` dans le formulaire : un champ

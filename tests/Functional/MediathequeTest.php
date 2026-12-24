@@ -2,16 +2,20 @@
 
 namespace App\Tests\Functional;
 
+use App\Entity\Exposition;
 use App\Entity\Interactif;
 use App\Entity\Medaille;
 use App\Entity\Media;
+use App\Entity\PageLegale;
 use App\Entity\Parcours;
 use App\Entity\ParcoursInteractif;
 use App\Entity\User;
+use App\Entity\Visiteur;
 use App\Service\AdressesMedias;
 use App\Service\Mediatheque;
 use App\Tests\Traits\DatabaseTestTrait;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -214,6 +218,124 @@ class MediathequeTest extends WebTestCase
         $jeton = (string) $crawler->filter('form[action$="/supprimer"] input[name=_token]')->attr('value');
         $this->client->request('POST', '/admin/medias/'.$id.'/supprimer', ['_token' => $jeton]);
         $this->assertNotNull($this->media($id), 'image utilisée par un jeu : non supprimée');
+    }
+
+    /** Champs d'image des entités comptés comme une utilisation : classe, champ, libellé affiché. */
+    private const CHAMPS_IMAGE = [
+        [Medaille::class, 'image', 'Médaille'],
+        [Interactif::class, 'logo', 'Interactif'],
+        [Interactif::class, 'image1', 'Interactif'],
+        [Interactif::class, 'image2', 'Interactif'],
+        [Interactif::class, 'image3', 'Interactif'],
+        [Interactif::class, 'url_illustration', 'Interactif'],
+        [Exposition::class, 'logo', 'Exposition'],
+        [Exposition::class, 'url_illustration', 'Exposition'],
+        [Parcours::class, 'image', 'Parcours'],
+    ];
+
+    /** @return iterable<string, array{class-string, string, string}> */
+    public static function champsImage(): iterable
+    {
+        foreach (self::CHAMPS_IMAGE as [$classe, $champ, $libelle]) {
+            yield $libelle.'.'.$champ => [$classe, $champ, $libelle];
+        }
+    }
+
+    /** Demande la suppression depuis la page de l'image ; vrai si elle est encore là. */
+    private function gardeeApresSuppression(string $id): bool
+    {
+        $crawler = $this->client->request('GET', '/admin/medias/'.$id);
+        $jeton = (string) $crawler->filter('form[action$="/supprimer"] input[name=_token]')->attr('value');
+        $this->client->request('POST', '/admin/medias/'.$id.'/supprimer', ['_token' => $jeton]);
+
+        return null !== $this->media($id);
+    }
+
+    /** #612 : chaque champ d'image d'une entité est listé et empêche la suppression, jusqu'à ce qu'il soit vidé. */
+    #[DataProvider('champsImage')]
+    public function testChampDImageCompteCommeUneUtilisation(string $classe, string $champ, string $libelle): void
+    {
+        $this->login($this->client);
+        $id = $this->envoyer($this->fichier('image.png', $this->png(600, 400)))['body']['media']['id'];
+        $adresse = $this->media($id)->getAdresse();
+        $setter = 'set'.str_replace('_', '', ucwords($champ, '_'));
+
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $nom = 'Image '.bin2hex(random_bytes(3));
+        $entite = (new $classe())->setLibelle($nom);
+        $entite->$setter($adresse);
+        $em->persist($entite);
+        $em->flush();
+
+        $this->assertSame([$libelle.' « '.$nom.' »'], static::getContainer()->get(Mediatheque::class)->utilisations($this->media($id)));
+        $this->assertTrue($this->gardeeApresSuppression($id), 'image utilisée : non supprimée');
+
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->getRepository($classe)->find($entite->getId())->$setter(null);
+        $em->flush();
+        $this->assertFalse($this->gardeeApresSuppression($id), 'image libérée : supprimée');
+    }
+
+    /** #612 : garde-fou, un champ d'image ajouté à une entité doit être compté (ou écarté ici, avec sa raison). */
+    public function testAucunChampDImageOublie(): void
+    {
+        $ecartes = [Visiteur::class.'.url_avatar']; // nom d'un avatar du portail (ProfilVisiteur::AVATARS), pas une image
+        $attendus = [...array_map(static fn (array $c): string => $c[0].'.'.$c[1], self::CHAMPS_IMAGE), ...$ecartes];
+
+        $trouves = [];
+        foreach (static::getContainer()->get(EntityManagerInterface::class)->getMetadataFactory()->getAllMetadata() as $meta) {
+            foreach ($meta->getFieldNames() as $champ) {
+                if (\in_array($meta->getTypeOfField($champ), ['string', 'text'], true)
+                    && 1 === preg_match('/image|logo|illustration|photo|avatar|vignette|miniature|icone|affiche|banniere/i', $champ)
+                    && Media::class !== $meta->getName()) {
+                    $trouves[] = $meta->getName().'.'.$champ;
+                }
+            }
+        }
+        $this->assertEqualsCanonicalizing($attendus, $trouves, 'champ d\'image à ajouter à Mediatheque::utilisations() et à CHAMPS_IMAGE');
+    }
+
+    /** #612 : images des valeurs par défaut du schéma d'un interactif (champ image et texte mis en forme). */
+    public function testImageDesValeursParDefautDUnInteractifNonSupprimee(): void
+    {
+        $this->login($this->client);
+        $fond = $this->envoyer($this->fichier('fond.png', $this->png(20, 20)))['body']['media']['id'];
+        $citee = $this->envoyer($this->fichier('citee.png', $this->png(20, 20)))['body']['media']['id'];
+        $autre = $this->envoyer($this->fichier('autre.png', $this->png(20, 20)))['body']['media']['id'];
+
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $nom = 'Jeu '.bin2hex(random_bytes(3));
+        $em->persist((new Interactif())->setLibelle($nom)->setVariable((string) json_encode(['type' => 'object', 'properties' => [
+            'fond' => ['type' => 'string', 'format' => 'navinum-media', 'default' => $this->media($fond)->getAdresse()],
+            'texte' => ['type' => 'string', 'format' => 'navinum-texte', 'default' => '<p><img data-media="'.$citee.'" alt="Citée"></p>'],
+        ]])));
+        $em->flush();
+
+        $mediatheque = static::getContainer()->get(Mediatheque::class);
+        foreach ([$fond, $citee] as $id) {
+            $this->assertSame(['Valeurs par défaut de l’interactif « '.$nom.' »'], $mediatheque->utilisations($this->media($id)));
+        }
+        $this->assertSame([], $mediatheque->utilisations($this->media($autre)));
+        foreach ([$fond, $citee] as $id) {
+            $this->assertTrue($this->gardeeApresSuppression($id));
+        }
+        $this->assertFalse($this->gardeeApresSuppression($autre));
+    }
+
+    /** #612 : image citée dans le Markdown d'une page légale. */
+    public function testImageDUnePageLegaleNonSupprimee(): void
+    {
+        $this->login($this->client);
+        $id = $this->envoyer($this->fichier('schema.png', $this->png(20, 20)))['body']['media']['id'];
+        $adresse = $this->media($id)->getAdresse();
+
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $page = $em->getRepository(PageLegale::class)->findOneBy(['code' => PageLegale::CONDITIONS]) ?? new PageLegale(PageLegale::CONDITIONS);
+        $em->persist($page->setContenu("Voir le plan :\n\n![Plan](".$adresse.')'));
+        $em->flush();
+
+        $this->assertSame(['Page légale « Conditions d\'utilisation »'], static::getContainer()->get(Mediatheque::class)->utilisations($this->media($id)));
+        $this->assertTrue($this->gardeeApresSuppression($id));
     }
 
     public function testDroitsDesOrganisateurs(): void

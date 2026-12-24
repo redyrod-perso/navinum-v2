@@ -28,7 +28,7 @@
         <div class="card"><div class="card-body">
             <h2 class="h6">Utilisée par</h2>
             {% if utilisations is empty %}
-                <p class="text-secondary mb-3">Aucune médaille, aucun interactif ni aucune exposition.</p>
+                <p class="text-secondary mb-3">Aucune utilisation trouvée.</p>
             {% else %}
                 <ul class="mb-3">{% for u in utilisations %}<li>{{ u }}</li>{% endfor %}</ul>
             {% endif %}
