@@ -4,15 +4,16 @@ namespace App\Service;
 
 /**
  * Parcours commun du JSON Schema de configuration d'un interactif (#589) : la seule façon de trouver le schéma d'un
- * champ, donc ses options `x-navinum` (secret, épreuve, répartition, titre…) et son `format`. Un champ se déclare :
+ * champ, donc ses options `x-navinum` (secret, épreuve, répartition, titre…) et son `format` (texte mis en forme, image
+ * de la médiathèque). Un champ se déclare :
  *
  * - dans `properties`, `items` (un schéma, ou une liste de schémas par rang) ou `additionalProperties` ;
  * - dans une définition (`definitions`, `$defs`) appelée par une `$ref` interne à l'un de ces endroits.
  *
  * Partout ailleurs (`oneOf`, `if`, `patternProperties`, mot-clé inconnu…), son contenu dépend de la valeur ou n'est pas
  * lu : `declarations()` le signale « hors de portée », et l'import refuse le schéma ({@see ConfigSchema::erreursSecrets()},
- * {@see TextesConfiguration::erreursDuSchema()}). Une nouvelle option de champ se lit avec ces fonctions, jamais en
- * lisant `$schema['properties']` soi-même.
+ * {@see TextesConfiguration::erreursDuSchema()}, {@see MediasConfiguration::erreursDuSchema()}). Une nouvelle option de
+ * champ se lit avec ces fonctions, jamais en lisant `$schema['properties']` soi-même.
  *
  * Fonctions pures. Les nœuds rendus sont résolus : leur `$ref` est suivie, celles de leurs enfants non.
  */
@@ -125,6 +126,31 @@ final class ParcoursSchema
     {
         $vues = [];
         self::visiter($racine, $noeud ?? $racine, '', false, $f, $vues);
+    }
+
+    /**
+     * Le nœud, avec `$f` appliquée au schéma de chacun de ses enfants, tel qu'écrit, là où un champ se déclare
+     * (définitions comprises : json-editor suit les `$ref`).
+     *
+     * @param callable(array): array $f
+     */
+    public static function surSousSchemas(array $noeud, callable $f): array
+    {
+        foreach (['items', 'additionalProperties', 'properties', ...self::DEFINITIONS] as $cle) {
+            $sous = $noeud[$cle] ?? null;
+            if (\is_array($sous) && [] !== $sous) {
+                $unSeul = \in_array($cle, ['items', 'additionalProperties'], true) && !array_is_list($sous);
+                $noeud[$cle] = $unSeul ? $f($sous) : array_map(static fn (mixed $s): mixed => \is_array($s) ? $f($s) : $s, $sous);
+            }
+        }
+
+        return $noeud;
+    }
+
+    /** Refus d'un champ déclaré à un endroit que Navinum ne lit pas ; `$quoi` : l'option ou le format en cause. */
+    public static function messageHorsPortee(string $chemin, string $quoi): string
+    {
+        return "$chemin : « $quoi » n'est pas lu à cet endroit ; déclarer ce champ dans « properties », « items », « additionalProperties », ou dans une définition (« definitions ») appelée de là par « \$ref »";
     }
 
     /** @param array<string, true> $vues `$ref` déjà suivies */

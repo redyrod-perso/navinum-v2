@@ -243,6 +243,8 @@ Interactifs → Configurer). Plus de fichiers `.txt`.
   une liste des images de la médiathèque (titre, aperçu), validée côté serveur (adresse d'une image existante, ou vide ;
   aussi au chargement d'un jeu de données). La configuration garde l'adresse relative `/medias/…` ; ce qui part vers
   les interactifs (lancement, mode autonome, mise à jour à chaud) reçoit l'adresse absolue (`App\Service\MediasConfiguration`).
+  Champs trouvés par le parcours commun du schéma (#594, `App\Service\ParcoursSchema`) ; déclaré ailleurs (`oneOf`…) ou à
+  côté d'une `$ref` : schéma refusé.
 - **Image livrée avec le jeu** (#183) : la valeur d'un champ `navinum-media` peut aussi être un chemin relatif au dossier
   de l'interactif hébergé (`images/x.jpg`), le plus souvent sa valeur par défaut dans le manifeste. Une valeur qui
   commence par `/` est une adresse de la médiathèque ; toute autre valeur est un chemin livré. Ce chemin est refusé
@@ -731,8 +733,8 @@ Lecture :
   lancement, de la configuration autonome et des mises à jour à chaud (`Interactif::configurationPublique()`). Un secret
   ne peut pas avoir de `default` non vide (le manifeste est public) : l'import le refuse.
 - **Un seul parcours du schéma** (#589, `App\Service\ParcoursSchema`) pour toutes les options de champ (`secret`,
-  `epreuve`, `repartition`, `titre`, `variables`…) et les textes `navinum-texte` : `properties`, `items`,
-  `additionalProperties`, et les `$ref` internes de ces endroits, y compris récursives. Une option déclarée ailleurs est
+  `epreuve`, `repartition`, `titre`, `variables`…), les textes `navinum-texte` et les images `navinum-media` (#594) :
+  `properties`, `items`, `additionalProperties`, et les `$ref` internes de ces endroits, y compris récursives. Une option déclarée ailleurs est
   refusée à l'import (`ConfigSchema::erreursSecrets()`). Une nouvelle option se lit avec `enfant()`, `enfants()` (avec une
   valeur) ou `declarations()` (sans valeur), jamais en lisant `$schema['properties']` soi-même. Même parcours dans
   l'admin (`assets/admin/schema.js`, vues JSON masquées), mêmes cas de test (`tests/Fixtures/parcours-schema.json`) : à

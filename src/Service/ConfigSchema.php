@@ -166,8 +166,9 @@ final class ConfigSchema
         // Niveaux de difficulté (#570, `x-navinum.difficultes`) : niveaux, défaut, champs réservés
         // Découvertes (#587, `x-navinum.decouvertes`) : événements, champ et identifiants permis
         // Onglets du formulaire de l'admin (#410, `x-navinum.ui.onglets`), éditeur dédié (#411, `x-navinum.editeur`)
-        // Options `x-navinum` et textes mis en forme (#578, `navinum-texte`) : seulement là où le serveur les lit (#589)
-        return [...self::erreursSecrets($schema), ...Bots::erreurs($schema), ...Difficultes::erreurs($schema), ...Decouvertes::erreurs($schema), ...OngletsConfiguration::erreurs($schema), ...EditeurInteractif::erreurs($schema), ...RessourcesLourdes::erreurs($schema), ...TextesConfiguration::erreursDuSchema($schema)];
+        // Options `x-navinum`, textes mis en forme (#578, `navinum-texte`) et images (`navinum-media`, #594) : seulement là
+        // où le serveur les lit (#589)
+        return [...self::erreursSecrets($schema), ...Bots::erreurs($schema), ...Difficultes::erreurs($schema), ...Decouvertes::erreurs($schema), ...OngletsConfiguration::erreurs($schema), ...EditeurInteractif::erreurs($schema), ...RessourcesLourdes::erreurs($schema), ...TextesConfiguration::erreursDuSchema($schema), ...MediasConfiguration::erreursDuSchema($schema)];
     }
 
     /**
@@ -182,7 +183,7 @@ final class ConfigSchema
         ParcoursSchema::declarations($schema, static function (array $noeud, string $chemin, bool $horsPortee, array $ecrit) use (&$erreurs): null {
             $ici = '' === $chemin ? 'configuration' : $chemin;
             if ($horsPortee && !empty($noeud['x-navinum'])) {
-                $erreurs[] = $ici.' : « x-navinum » n\'est pas lu à cet endroit ; déclarer ce champ dans « properties », « items », « additionalProperties », ou dans une définition (« definitions ») appelée de là par « $ref »';
+                $erreurs[] = ParcoursSchema::messageHorsPortee($ici, 'x-navinum');
             } elseif (self::estSecret($noeud) && (!empty($noeud['default']) || !empty($ecrit['default']))) {
                 $erreurs[] = $ici.' : un champ secret ne peut pas avoir de valeur par défaut (le manifeste est public)';
             }

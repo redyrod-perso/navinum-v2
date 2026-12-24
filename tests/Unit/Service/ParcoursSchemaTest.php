@@ -19,6 +19,7 @@ use PHPUnit\Framework\TestCase;
 final class ParcoursSchemaTest extends TestCase
 {
     private const SECRET = ['type' => 'string', 'title' => 'Code', 'x-navinum' => ['secret' => true, 'verification' => ['type' => 'egalite']]];
+    private const IMAGE = ['type' => 'string', 'title' => 'Image', 'format' => 'navinum-media'];
     private const REF = ['$ref' => '#/definitions/code'];
 
     private static function objet(array $proprietes, array $definitions = []): array
@@ -85,22 +86,34 @@ final class ParcoursSchemaTest extends TestCase
     /** @return iterable<string, array{0: array, 1: string}> schéma refusé, chemin cité par le message */
     public static function endroitsRefuses(): iterable
     {
-        $avec = static fn (array $champ, array $racine = []): array => ['type' => 'object', 'properties' => ['a' => $champ]] + $racine;
+        yield from self::endroits(self::SECRET);
+        yield 'autre option' => [self::objet(['a' => ['oneOf' => [['type' => 'array', 'x-navinum' => ['titre' => 'nom']]]]]), 'a.oneOf'];
+    }
+
+    /** @return iterable<string, array{0: array, 1: string}> */
+    public static function endroitsRefusesAuxImages(): iterable
+    {
+        yield from self::endroits(self::IMAGE);
+    }
+
+    /** @return iterable<string, array{0: array, 1: string}> `$champ` déclaré à chaque endroit que Navinum ne lit pas */
+    private static function endroits(array $champ): iterable
+    {
+        $avec = static fn (array $a, array $racine = []): array => ['type' => 'object', 'properties' => ['a' => $a]] + $racine;
         foreach (['oneOf', 'anyOf', 'allOf'] as $mot) {
-            yield $mot => [$avec([$mot => [self::objet(['code' => self::SECRET])]]), "a.$mot.code"];
+            yield $mot => [$avec([$mot => [self::objet(['code' => $champ])]]), "a.$mot.code"];
         }
         foreach (['not', 'if', 'then', 'else', 'contains', 'propertyNames', 'additionalItems', 'unevaluatedProperties', 'unevaluatedItems'] as $mot) {
-            yield $mot => [$avec([$mot => self::objet(['code' => self::SECRET])]), "a.$mot.code"];
+            yield $mot => [$avec([$mot => self::objet(['code' => $champ])]), "a.$mot.code"];
         }
         foreach (['patternProperties', 'dependencies', 'dependentSchemas'] as $mot) {
-            yield $mot => [$avec(['type' => 'object', $mot => ['default' => self::objet(['code' => self::SECRET])]]), "a.$mot.code"];
+            yield $mot => [$avec(['type' => 'object', $mot => ['default' => self::objet(['code' => $champ])]]), "a.$mot.code"];
         }
-        yield 'à la racine' => [$avec(['type' => 'string'], ['then' => self::objet(['code' => self::SECRET])]), 'then.code'];
-        yield 'règle qui appelle une définition' => [$avec(['oneOf' => [self::REF]], ['definitions' => ['code' => self::SECRET]]), 'a.oneOf'];
-        yield 'définition lue aussi à un endroit permis' => [self::objet(['a' => self::REF, 'b' => ['oneOf' => [self::REF]]], ['code' => self::SECRET]), 'b.oneOf'];
-        yield 'champs à côté d\'une référence' => [$avec(['$ref' => '#/definitions/fiche', 'properties' => ['code' => self::SECRET]], ['definitions' => ['fiche' => ['type' => 'object']]]), 'a.code'];
-        yield 'mot-clé inconnu (faute de frappe)' => [$avec(['type' => 'object', 'propreties' => ['code' => self::SECRET]]), 'a.propreties.code'];
-        yield 'autre option' => [$avec(['oneOf' => [['type' => 'array', 'x-navinum' => ['titre' => 'nom']]]]), 'a.oneOf'];
+        yield 'à la racine' => [$avec(['type' => 'string'], ['then' => self::objet(['code' => $champ])]), 'then.code'];
+        yield 'règle qui appelle une définition' => [$avec(['oneOf' => [self::REF]], ['definitions' => ['code' => $champ]]), 'a.oneOf'];
+        yield 'définition lue aussi à un endroit permis' => [self::objet(['a' => self::REF, 'b' => ['oneOf' => [self::REF]]], ['code' => $champ]), 'b.oneOf'];
+        yield 'champs à côté d\'une référence' => [$avec(['$ref' => '#/definitions/fiche', 'properties' => ['code' => $champ]], ['definitions' => ['fiche' => ['type' => 'object']]]), 'a.code'];
+        yield 'mot-clé inconnu (faute de frappe)' => [$avec(['type' => 'object', 'propreties' => ['code' => $champ]]), 'a.propreties.code'];
     }
 
     #[DataProvider('endroitsRefuses')]
@@ -109,6 +122,22 @@ final class ParcoursSchemaTest extends TestCase
         $erreurs = ConfigSchema::erreursDuSchema($schema);
         $this->assertCount(1, $erreurs, implode(' ; ', $erreurs));
         $this->assertStringStartsWith($chemin.' : « x-navinum » n\'est pas lu à cet endroit', $erreurs[0]);
+    }
+
+    /** #594 : un champ image déclaré là échapperait à la médiathèque ; même refus, même message. */
+    #[DataProvider('endroitsRefusesAuxImages')]
+    public function testChampImageRefuseAilleurs(array $schema, string $chemin): void
+    {
+        $erreurs = ConfigSchema::erreursDuSchema($schema);
+        $this->assertCount(1, $erreurs, implode(' ; ', $erreurs));
+        $this->assertStringStartsWith($chemin.' : « navinum-media » n\'est pas lu à cet endroit', $erreurs[0]);
+    }
+
+    /** #594 : à côté d'une `$ref`, `format` est ignoré : le champ ne serait pas une image. */
+    public function testFormatImageACoteDUneReferenceRefuse(): void
+    {
+        $schema = self::objet(['a' => ['$ref' => '#/definitions/texte', 'format' => 'navinum-media']], ['texte' => ['type' => 'string']]);
+        $this->assertSame(['a : « format » est ignoré à côté de « $ref », à placer dans la définition'], ConfigSchema::erreursDuSchema($schema));
     }
 
     /** Une règle sans option `x-navinum` reste permise, comme une définition que rien n'appelle. */

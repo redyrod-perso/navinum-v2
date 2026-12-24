@@ -53,23 +53,8 @@ final class FormulaireConfiguration
             $noeud['items']['headerTemplate'] = \is_string($replie) ? $titre.' {{ i1 }} · {{ self.'.$replie.' }}' : $titre.' {{ i1 }}';
             $noeud['items']['options'] = ['collapsed' => true] + (\is_array($noeud['items']['options'] ?? null) ? $noeud['items']['options'] : []);
         }
-        foreach (['items', 'additionalProperties'] as $cle) {
-            if (\is_array($noeud[$cle] ?? null)) {
-                $noeud[$cle] = [] !== $noeud[$cle] && array_is_list($noeud[$cle])
-                    ? array_map(static fn (mixed $sous): mixed => \is_array($sous) ? self::schemaFormulaire($sous, $racine) : $sous, $noeud[$cle])
-                    : self::schemaFormulaire($noeud[$cle], $racine);
-            }
-        }
-        // Définitions comprises : json-editor suit les `$ref`
-        foreach (['properties', 'definitions', '$defs'] as $cle) {
-            foreach (\is_array($noeud[$cle] ?? null) ? $noeud[$cle] : [] as $nom => $sous) {
-                if (\is_array($sous)) {
-                    $noeud[$cle][$nom] = self::schemaFormulaire($sous, $racine);
-                }
-            }
-        }
 
-        return $noeud;
+        return ParcoursSchema::surSousSchemas($noeud, static fn (array $sous): array => self::schemaFormulaire($sous, $racine));
     }
 
     /**

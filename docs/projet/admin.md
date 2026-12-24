@@ -83,7 +83,7 @@
   - **Indications `x-navinum.ui` d'un champ** : `replie` (liste repliée, résumé par élément), `ordre`
     (`propertyOrder`), `aide` (remplace la description affichée). Voir le kit, « Le manifeste ».
   - **Images** (`format: navinum-media`) : liste des images livrées et de la médiathèque, avec une vignette de
-    l'image choisie.
+    l'image choisie, partout où le champ peut être déclaré (`$ref` et `additionalProperties` compris, #594).
   - **Textes mis en forme** (`format: navinum-texte`, #578, éditeur #580) : éditeur **Tiptap** 3.35.3 (licence MIT, servi
     par Navinum comme json-editor, versions fixées dans `importmap.php`) réduit au gras, à l'italique, aux listes, aux
     retours à la ligne et aux images de la médiathèque. **Un confort seulement** : le serveur nettoie toujours le texte.
@@ -134,7 +134,9 @@
   miniature WebP 480 px (extension PHP **gd**, image Docker). Titre, texte alternatif, auteur, source, licence.
   Champs image des formulaires : `ImageMediaType` (aperçu + sélecteur), dont l'image d'un parcours (portail). Suppression réservée à ROLE_ADMIN et
   refusée tant que l'image est utilisée (médaille, interactif, exposition, parcours, champs `navinum-media` et images
-  citées par les textes `navinum-texte` des configurations d'un interactif ou d'une étape, #223, #578 ; `app:jeu retirer` garde aussi une image utilisée ailleurs). Les entités gardent l'adresse relative `/medias/…` ; ce qui sort de
+  citées par les textes `navinum-texte` des configurations d'un interactif ou d'une étape, où que le champ soit déclaré,
+  #223, #578, #594 ; `app:jeu retirer` garde aussi une image utilisée ailleurs).
+  Les entités gardent l'adresse relative `/medias/…` ; ce qui sort de
   Navinum (interactifs, webhooks) passe par `AdressesMedias::absolue()`. `/medias/*` servi avec CSP `sandbox`,
   lisible en CORS par le seul sous-domaine des interactifs (moteurs de jeu, #232).
 - **Validation des formulaires (#222)** : chaque champ obligatoire a sa contrainte sur l'entité (`Assert\NotBlank`,
