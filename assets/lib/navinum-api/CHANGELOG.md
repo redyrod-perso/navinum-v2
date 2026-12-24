@@ -7,6 +7,13 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.91.0] - 2026-12-24
+
+### Added
+- **« Crédits »** dans le panneau du profil des coins Navinum (#614), pour tous les jeux : ouvre la page des crédits du portail, à
+  la section du jeu, dans un nouvel onglet (la partie continue). Masqué sur une borne partagée (`modeBorne`). Rien à écrire dans
+  le jeu. `api.bandeau.urlCredits()` donne l'adresse à un jeu qui n'affiche pas les coins.
+
 ## [0.88.0] - 2026-12-24
 
 ### Added

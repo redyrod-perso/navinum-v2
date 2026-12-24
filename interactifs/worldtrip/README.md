@@ -2417,7 +2417,8 @@ Téléphone approché (812 × 375, basse) : 30 i/s partout, le plafond du jeu, d
 - **Marseille sans mission** : « Trouve toutes les pages pour gagner une médaille. » ; **Bordeaux** (jeu de données) : « Je
   suis {personnage}, cocher du tramway. » Manifeste **0.65.0**.
 - **Crédits (#447)** : la clé `credits` du manifeste (données IGN, personnages, mouvements) est montrée sur la page `/credits` du
-  portail. Manifeste **0.65.1**.
+  portail. Manifeste **0.65.1**. Depuis **0.69.0** (#614), la date des données IGN y figure, comme le demande leur licence
+  (d'où elle vient : `outils/README.md`, « Crédits »).
 
 ## Rejouer avec d'autres après un voyage fait seul (#503)
 

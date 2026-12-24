@@ -33,12 +33,15 @@
 l'appareil ne le permet pas, comme sur iPhone).</li>
 <li><strong>À droite</strong> : l'avatar du joueur. Il ouvre le panneau du profil : pseudo, XP et niveau, médailles, dernières
 notifications (gains, autres joueurs du groupe : arrivée, départ, point marqué, élément trouvé, fin de partie ; un
-bot y porte la marque « bot »), lien vers le profil et « Ce n'est pas moi ». Une <strong>pastille dorée</strong> signale du
-nouveau depuis la dernière ouverture.</li>
+bot y porte la marque « bot »), lien vers le profil, « Ce n'est pas moi » et « Crédits ». Une <strong>pastille dorée</strong>
+signale du nouveau depuis la dernière ouverture.</li>
 <li><strong>Profil</strong> (#542) : le lien « Mon profil » ouvre une <strong>popin</strong> au-dessus du jeu (bouton Fermer, Échap), qui affiche
 la page <code>/profil/jeu</code> de Navinum ; le jeu reste chargé dessous. Cette page demande le joueur au jeu par
 <code>postMessage</code> (<code>navinum:profil-pret</code>), les coins lui répondent (<code>navinum:profil-joueur</code>) et reportent sur le
 joueur un profil enregistré (<code>navinum:profil-modifie</code>) : pseudo et avatar redessinés, sans appel réseau.</li>
+<li><strong>Crédits</strong> (#614) : le lien « Crédits » ouvre la page des crédits du portail, à la section de ce jeu, dans un
+nouvel onglet (la partie continue dans le sien). Pas de lien sur une borne partagée (<code>modeBorne</code>), où personne ne
+pourrait refermer cet onglet.</li>
 </ul>
 <p>Chaque nouvelle médaille est célébrée brièvement sous l'avatar, et un « +N XP » s'envole de l'avatar (animations
 réduites si le visiteur le demande). Les notifications sont annoncées aux lecteurs d'écran (<code>aria-live</code>).</p>
@@ -2032,6 +2035,108 @@ chaque partie créée par <code>api.multijoueur.partie()</code>.</p>
     <dd>
         
 <span class="param-type">function</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="urlCredits"><span class="type-signature"></span>urlCredits<span class="signature">()</span><span class="type-signature"> &rarr; {string}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Page des crédits du portail (#614), à la section de ce jeu quand il est connu : auteurs, sources et licences des
+œuvres montrées. Déjà dans le panneau du profil ; utile à un jeu qui n'affiche pas les coins.</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">string</span>
 
 
     </dd>

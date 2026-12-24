@@ -601,6 +601,7 @@ Marquées `@interne` dans la JSDoc : un interactif n'en a pas besoin (il reçoit
 | `api.presence.nombres()` | nombres de la présence, publics (borne comprise) ; jamais d'exception (`disponible: false`) |
 | `api.presence.visibles({ exposition, interactif, recherche })` | visiteurs présents qui se montrent (`cle` pour les inviter, pseudo, avatar, lieux, `enPartie`), pour un **compte** connecté ; erreurs `NON_IDENTIFIE` (invité compris), `TROP_DE_REQUETES` |
 | `api.bandeau.urlPortail()` | adresse du retour au portail : page de l'exposition du lancement, sinon accueil du portail |
+| `api.bandeau.urlCredits()` | page des crédits du portail, à la section de ce jeu (#614) ; pour un jeu qui n'affiche pas les coins |
 | `api.bandeau.retourPortail()` | retour au portail une fois confirmé : appelle `avantPortail` (2 s au plus), puis ouvre `urlPortail()` |
 
 Fonctions internes (`@private`, susceptibles de changer, à ne pas appeler) : `Erreurs.codeDe(erreur)`,
@@ -1280,7 +1281,7 @@ aucune place au jeu, en portrait comme en paysage. L'objet reste `api.bandeau`.
   permet pas, comme sur iPhone ; `pleinEcran: false` pour le masquer).
 - **Coin droit** : l'**avatar** du joueur (son avatar dessiné #404, sinon son initiale). Il ouvre le **panneau du
   profil** : pseudo, XP (détail par typologie au survol), médailles et niveau, **dernières notifications** (5 au
-  plus, la plus récente d'abord), lien **Mon profil** et **« Ce n'est pas moi »**. Une
+  plus, la plus récente d'abord), lien **Mon profil**, **« Ce n'est pas moi »** et **Crédits**. Une
   **pastille dorée** signale du nouveau depuis la dernière ouverture ; Échap ou un toucher ailleurs ferme le panneau.
 - **Popin du profil** (0.76.0, #542) : « Mon profil » ouvre une popin **au-dessus du jeu**, qui reste chargé dessous
   et reprend à la fermeture (bouton Fermer, 44 px en haut à droite, ou Échap). Elle affiche la page `/profil/jeu` de
@@ -1292,6 +1293,9 @@ aucune place au jeu, en portrait comme en paysage. L'objet reste `api.bandeau`.
   Ctrl/Cmd + clic sur le lien ouvre la page du portail à part. Par code : `api.bandeau.profil(true|false)`.
   Pour un interactif hébergé hors du sous-domaine des interactifs, sa CSP doit autoriser le site Navinum en
   `frame-src`, et ce site doit l'accepter en `frame-ancestors` (voir le kit).
+- **Crédits** (0.91.0, #614) : le lien ouvre la page des crédits du portail (`/credits#interactif-<id>` : auteurs, sources et
+  licences des œuvres du jeu) dans un nouvel onglet, sans quitter la partie. Visible même sans joueur identifié ; masqué sur
+  une borne partagée (`modeBorne`), où personne ne pourrait refermer l'onglet.
 
 ```javascript
 if (config.bandeau !== false) api.bandeau.afficher();   // réglage « bandeau » de la configuration (manifeste)
