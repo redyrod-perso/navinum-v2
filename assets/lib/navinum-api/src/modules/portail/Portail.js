@@ -2,6 +2,19 @@ import { erreurs } from '../erreurs/Erreurs.js';
 import { ModeInvite } from '../auth/ModeInvite.js';
 
 /**
+ * Scène d'une exposition ou d'une étape (#597) : ce que le portail dessine, déjà choisi par le serveur.
+ * @typedef {Object} ScenePortail
+ * @property {'scene'|'interactif'|'image'|'neutre'} origine - Composée dans Navinum, livrée par l'interactif, image seule
+ *   posée au sol, ou rien de tout cela (`sol` null et `objets` vide)
+ * @property {?{image: string, cadrage: ?{x: number, y: number, largeur: number, hauteur: number}}} sol - Image posée au
+ *   sol (adresse absolue) ; cadrage en pourcentage de l'image, null : image entière
+ * @property {'plat'|'globe'} forme
+ * @property {?string} couleur - `#rrggbb`, null : couleur du thème
+ * @property {Array<{image: string, taille: number, animation: 'aucune'|'flotte'|'balance'|'tourne'|'brille'|'traverse'}>} objets
+ *   5 au plus ; taille de 0,25 à 2
+ */
+
+/**
  * @typedef {Object} Progression
  * @property {number} totalXp
  * @property {Array<{typologie: string, points: number}>} xpParTypologie - XP par typologie, du plus grand au plus petit (#150)
@@ -28,7 +41,7 @@ export class Portail {
     }
 
     /**
-     * Expositions, parcours et étapes à afficher.
+     * Expositions, parcours et étapes à afficher. Chaque exposition et chaque étape porte sa `scene` ({@link ScenePortail}).
      * @returns {Promise<Array<Object>>} les expositions
      *
      * @example

@@ -132,6 +132,11 @@ exposition:
     description: …
     logo: '@image:nympheas'           # ou une adresse
     illustration: '@image:nympheas'
+    scene:                            # facultative (#597) : ce que dessine le portail ; sinon scène automatique (le logo)
+      sol: { image: '@image:nympheas' }
+      couleur: '#5cc2b5'              # entre guillemets, sinon YAML lit un commentaire
+      objets:                         # 1 à 5 images détourées (PNG ou WebP)
+        - { image: '@image:barque', taille: 1.2, animation: flotte }
     publics: Tout public
     langues: fr
     debut: '2026-01-15'
@@ -150,6 +155,7 @@ parcours:
         ordre: 1
         titre: Le quiz de la lumière  # facultatif : titre de l'étape (#464) ; sinon nom de l'élément unique ou libellé
         slug: quiz-lumiere            # facultatif, unique dans le parcours ; sinon calculé depuis le titre de l'étape
+        scene: { objets: [ … ] }      # facultative, même format que celle de l'exposition ; sinon celle de l'interactif
         config: { nbQuestions: 5, themes: [ … ] }   # validée par le JSON Schema de l'interactif
 medaille:
   maitre-lumiere:
@@ -165,6 +171,11 @@ medaille:
 Titre d'une étape (#464) : clé `titre` du placement, à côté de `config`. Une ancienne `config.titre` est encore
 acceptée : elle est déplacée dans le titre de l'étape et le chargement affiche un avertissement, sauf si le JSON Schema
 de l'interactif déclare lui-même un réglage `titre` (la malle à ranger), qui reste alors dans `config`.
+
+Scènes du portail (#597) : format complet dans `docs/projet/portail.md`, « Scènes du portail animé ». Les images sont
+des références `@image:cle` (ou des adresses de la médiathèque). Une scène refusée bloque le chargement, avec le champ en
+cause (`exposition:impressionnistes : scene.objets[0].animation : …`). `scene` retirée du fichier : le rechargement
+revient à la scène automatique. `retirer` supprime les images des scènes du jeu, sauf si elles servent encore ailleurs.
 
 Images : domaine public ou droits acquis, source et licence toujours renseignées ; 1 600 px au plus pour garder le
 dépôt léger.

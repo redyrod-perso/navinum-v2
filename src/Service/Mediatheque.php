@@ -8,6 +8,8 @@ use App\Entity\Media;
 use App\Entity\Medaille;
 use App\Entity\Parcours;
 use App\Entity\ParcoursInteractif;
+use App\Portail\Portail;
+use App\Portail\Scenes;
 use Doctrine\ORM\EntityManagerInterface;
 use enshrined\svgSanitize\Sanitizer;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -162,7 +164,7 @@ final class Mediatheque
     }
 
     /**
-     * Où l'image est utilisée (médailles, interactifs, expositions), pour prévenir avant suppression.
+     * Où l'image est utilisée (médailles, interactifs, expositions, parcours, configurations, scènes du portail), pour prévenir avant suppression.
      *
      * @return list<string> ex. « Médaille « Œil de lynx » »
      */
@@ -206,7 +208,17 @@ final class Mediatheque
                 $resultat[] = \sprintf('Configuration de l’interactif « %s »', $interactif->getLibelle());
             }
         }
+        // Scènes du portail (#597), d'une exposition et d'une étape
+        $dansLaScene = static fn (?array $scene): bool => [] !== array_intersect(Scenes::images($scene), $adresses);
+        foreach ($this->em->getRepository(Exposition::class)->findAll() as $exposition) {
+            if ($dansLaScene($exposition->getScene())) {
+                $resultat[] = \sprintf('Scène de l’exposition « %s »', $exposition->getLibelle());
+            }
+        }
         foreach ($this->em->getRepository(ParcoursInteractif::class)->findAll() as $etape) {
+            if ($dansLaScene($etape->getScene())) {
+                $resultat[] = \sprintf('Scène de l’étape « %s » du parcours « %s »', Portail::titre($etape), $etape->getParcours()->getLibelle());
+            }
             if ($dansLaConfiguration($etape->getInteractif()->getConfigSchema(), $etape->getConfig())) {
                 $resultat[] = \sprintf('Étape « %s » du parcours « %s »', $etape->getInteractif()->getLibelle(), $etape->getParcours()->getLibelle());
             }

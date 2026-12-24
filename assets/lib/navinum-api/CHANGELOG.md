@@ -7,6 +7,12 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.87.0] - 2026-12-24
+
+### Added
+- `api.portail.catalogue()` : `scene` pour chaque exposition et chaque étape (#597), type `ScenePortail` : ce que le
+  portail dessine (sol, forme, couleur, objets et leur animation), déjà choisie par le serveur, adresses absolues.
+
 ## [0.85.0] - 2026-12-23
 
 Première moitié du tutoriel (#531) : une seule version pour les tickets du lot.

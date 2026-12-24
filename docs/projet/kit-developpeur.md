@@ -1710,6 +1710,26 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   L'import ne le fait que si l'interactif n'a pas encore de logo : ensuite l'admin fait foi (Admin › Interactifs).
   Image carrée (affichée en rond), 800 px suffisent ; une image libre de droits, toujours créditée. Une adresse
   (`"logo": "https://…"`) reste reprise telle quelle. `bin/nouvel-interactif` retire le logo du modèle : à remplacer.
+- **Scène du portail** (`x-navinum.scene`, #597, facultatif) : à la racine du `configSchema`, ce que le portail dessine
+  pour les étapes de ce jeu. C'est une donnée : ni HTML, ni script, ni position.
+
+  ```json
+  "x-navinum": { "scene": {
+    "sol": { "image": "scene/sol.webp", "cadrage": { "x": 10, "y": 0, "largeur": 80, "hauteur": 60 } },
+    "forme": "plat",
+    "couleur": "#5cc2b5",
+    "objets": [{ "image": "scene/objet.webp", "taille": 1.2, "animation": "flotte" }]
+  } }
+  ```
+
+  - `objets` (1 à 5) est la seule clé obligatoire. Une image d'objet est **détourée** (fond transparent), PNG ou WebP.
+    Valeurs permises et défauts : `portail.md`, « Scènes du portail animé ».
+  - Images : fichiers livrés dans `public/` du jeu, donc dans son build, en chemin relatif. Elles restent dans le
+    dossier du jeu, sans passer par la médiathèque. Un jeu externe (`url`) ne peut donc pas livrer de scène.
+  - **Ordre de choix** : la scène réglée par le musée sur l'étape, sinon celle-ci, sinon le `logo` posé au sol.
+  - Scène mal formée, fichier absent ou d'un autre type : import refusé, `--dry-run` compris, avec le champ en cause
+    (`x-navinum.scene.objets[0].animation : …`).
+  - Le jeu n'a rien à faire de cette clé : seul le portail la lit.
 
 ## Un moteur partagé par plusieurs jeux (ex. jeux de carte, #192)
 

@@ -5,6 +5,7 @@ namespace App\Entity;
 use App\Portail\Slugs;
 use App\Repository\ParcoursInteractifRepository;
 use App\Service\ConfigSchema;
+use App\Validator\SceneValide;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
@@ -48,6 +49,16 @@ class ParcoursInteractif
     /** Valeurs saisies pour ce parcours (surcharge des valeurs par défaut). */
     #[ORM\Column(type: Types::JSON, nullable: true)]
     private ?array $config = null;
+
+    /**
+     * Scène du portail (#597), format décrit par `App\Portail\Scenes`. Null : celle de l'interactif,
+     * sinon son image.
+     *
+     * @var array<string, mixed>|null
+     */
+    #[SceneValide]
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $scene = null;
 
     /**
      * Adresse lisible dans le portail (#399), unique dans son parcours : calculée depuis le titre de
@@ -107,6 +118,20 @@ class ParcoursInteractif
     public function setConfig(?array $config): self
     {
         $this->config = null === $config ? null : $this->interactif->nettoyerTextes($config);
+
+        return $this;
+    }
+
+    /** @return array<string, mixed>|null */
+    public function getScene(): ?array
+    {
+        return $this->scene;
+    }
+
+    /** @param array<string, mixed>|null $scene null ou vide : scène automatique */
+    public function setScene(?array $scene): self
+    {
+        $this->scene = [] === $scene ? null : $scene;
 
         return $this;
     }

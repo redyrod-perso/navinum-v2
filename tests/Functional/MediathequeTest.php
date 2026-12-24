@@ -2,6 +2,7 @@
 
 namespace App\Tests\Functional;
 
+use App\Entity\Exposition;
 use App\Entity\Interactif;
 use App\Entity\Medaille;
 use App\Entity\Media;
@@ -266,5 +267,38 @@ class MediathequeTest extends WebTestCase
         }
         // Hors requête (worker, commande) : adresse du site (DEFAULT_URI)
         $this->assertMatchesRegularExpression('#^https?://[^/]+/medias/c\.png$#', $adresses->absolue('/medias/c.png'));
+    }
+
+    /** #597 : une image utilisée par la scène d'une exposition ou d'une étape ne peut pas être supprimée. */
+    public function testImageDUneSceneNonSupprimee(): void
+    {
+        $this->login($this->client);
+        $sol = $this->envoyer($this->fichier('sol.png', $this->png(20, 20)))['body']['media']['id'];
+        $objet = $this->envoyer($this->fichier('objet.png', $this->png(20, 20)))['body']['media']['id'];
+        $autre = $this->envoyer($this->fichier('autre.png', $this->png(20, 20)))['body']['media']['id'];
+        $adresses = array_map(fn (string $id): string => $this->media($id)->getAdresse(), [$sol, $objet]);
+
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $s = bin2hex(random_bytes(3));
+        $exposition = (new Exposition())->setLibelle('Expo '.$s)->setScene(['sol' => ['image' => $adresses[0]], 'objets' => [['image' => $adresses[1]]]]);
+        $jeu = (new Interactif())->setLibelle('Jeu '.$s);
+        $parcours = (new Parcours())->setLibelle('Parcours '.$s);
+        $etape = (new ParcoursInteractif($parcours, $jeu))->setTitre('Étape '.$s)->setScene(['objets' => [['image' => $adresses[1]]]]);
+        foreach ([$exposition, $jeu, $parcours, $etape] as $entite) {
+            $em->persist($entite);
+        }
+        $em->flush();
+
+        $mediatheque = static::getContainer()->get(Mediatheque::class);
+        $this->assertSame(['Scène de l’exposition « Expo '.$s.' »'], $mediatheque->utilisations($this->media($sol)));
+        $this->assertSame(['Scène de l’exposition « Expo '.$s.' »', 'Scène de l’étape « Étape '.$s.' » du parcours « Parcours '.$s.' »'], $mediatheque->utilisations($this->media($objet)));
+        $this->assertSame([], $mediatheque->utilisations($this->media($autre)));
+
+        foreach ([$sol => true, $objet => true, $autre => false] as $id => $gardee) {
+            $crawler = $this->client->request('GET', '/admin/medias/'.$id);
+            $jeton = (string) $crawler->filter('form[action$="/supprimer"] input[name=_token]')->attr('value');
+            $this->client->request('POST', '/admin/medias/'.$id.'/supprimer', ['_token' => $jeton]);
+            $this->assertSame($gardee, null !== $this->media($id));
+        }
     }
 }

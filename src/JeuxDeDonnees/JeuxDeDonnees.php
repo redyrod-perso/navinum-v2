@@ -11,6 +11,7 @@ use App\Entity\Organisateur;
 use App\Entity\Parcours;
 use App\Entity\ParcoursInteractif;
 use App\Portail\Portail;
+use App\Portail\Scenes;
 use App\Portail\Slugs;
 use App\Entity\Typologie;
 use App\Service\ConfigSchema;
@@ -66,6 +67,7 @@ final class JeuxDeDonnees
         private readonly ManifestImporter $manifestes,
         private readonly Mediatheque $mediatheque,
         private readonly MediasConfiguration $medias,
+        private readonly Scenes $scenes,
         #[Autowire('%kernel.project_dir%')] private readonly string $racine,
         #[Autowire('%kernel.environment%')] private readonly string $environnement,
     ) {
@@ -363,6 +365,7 @@ final class JeuxDeDonnees
                     ->setDescription($v['description'] ?? null)
                     ->setLogo($this->adresseImage($v['logo'] ?? null))
                     ->setUrlIllustration($this->adresseImage($v['illustration'] ?? null))
+                    ->setScene($this->scene($v['scene'] ?? null, $id))
                     ->setPublics($v['publics'] ?? null)
                     ->setLangues($v['langues'] ?? null)
                     ->setStartAt(isset($v['debut']) ? new \DateTime((string) $v['debut']) : null)
@@ -506,7 +509,8 @@ final class JeuxDeDonnees
                     throw new JeuInvalide("$id : configuration de « {$interactif->getLibelle()} » invalide — ".implode(' ; ', \array_slice($erreurs, 0, 3)));
                 }
             }
-            $this->slug($parcours->addInteractif($interactif, $config)->setOrdre((int) ($p['ordre'] ?? $i + 1))->setTitre($titre), $p, $id);
+            $this->slug($parcours->addInteractif($interactif, $config)->setOrdre((int) ($p['ordre'] ?? $i + 1))->setTitre($titre)
+                ->setScene($this->scene($p['scene'] ?? null, \sprintf('%s, étape %d', $id, $i + 1))), $p, $id);
         }
     }
 
@@ -580,6 +584,34 @@ final class JeuxDeDonnees
         }
 
         return null === $valeur || '' === $valeur ? null : (string) $valeur;
+    }
+
+    /**
+     * Scène du portail (#597) d'une exposition ou d'un placement : `@image:cle` remplacée par l'adresse de l'image,
+     * puis mêmes contrôles que dans l'admin. Null ou vide : scène automatique.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function scene(mixed $scene, string $id): ?array
+    {
+        if (null === $scene || [] === $scene) {
+            return null;
+        }
+        $resoudre = fn (mixed $image): mixed => \is_string($image) && str_starts_with($image, '@') ? $this->adresseImage($image) : $image;
+        if (\is_array($scene) && isset($scene['sol']['image'])) {
+            $scene['sol']['image'] = $resoudre($scene['sol']['image']);
+        }
+        foreach (\is_array($scene) && \is_array($scene['objets'] ?? null) ? $scene['objets'] : [] as $i => $objet) {
+            if (isset($objet['image'])) {
+                $scene['objets'][$i]['image'] = $resoudre($objet['image']);
+            }
+        }
+        $erreurs = $this->scenes->erreurs($scene);
+        if ([] !== $erreurs) {
+            throw new JeuInvalide($id.' : '.implode(' ; ', \array_slice(Scenes::messages($erreurs, 'scene'), 0, 3)));
+        }
+
+        return $scene;
     }
 
     /**

@@ -6,6 +6,7 @@ use App\Entity\Interactif;
 use App\Entity\Media;
 use App\Entity\Medaille;
 use App\Gamification\RulesSchema;
+use App\Portail\Scenes;
 use App\Repository\InteractifRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -44,6 +45,9 @@ use Symfony\Component\Uid\Uuid;
  * Images par défaut des champs `navinum-media` du schéma (#183) : vide, adresse de la médiathèque, ou chemin d'une image
  * livrée dans le dossier de l'interactif (`MediasConfiguration::erreursDesDefauts()`) ; sinon l'import échoue.
  *
+ * Scène par défaut du portail (#597, `x-navinum.scene` du schéma, format de `App\Portail\Scenes`) : ses images sont dans
+ * le dossier de l'interactif, et y restent ; scène mal formée, image absente ou d'un autre type : l'import échoue.
+ *
  * Image des médailles (#147) : `image` est un chemin relatif au dossier de l'interactif (`public/interactifs/<id>/`,
  * ou le dossier du manifeste passé en paramètre), importé dans la médiathèque avec les mêmes contrôles qu'un envoi
  * dans l'admin (format, poids, dimensions). Seulement pour une médaille créée : jamais d'écrasement d'une médaille
@@ -56,6 +60,7 @@ final class ManifestImporter
         private readonly InteractifRepository $interactifs,
         private readonly Mediatheque $mediatheque,
         private readonly MediasConfiguration $medias,
+        private readonly Scenes $scenes,
         #[Autowire('%kernel.project_dir%')] private readonly string $racine,
     ) {
     }
@@ -156,6 +161,9 @@ final class ManifestImporter
         // avec les mêmes règles que l'admin ; un interactif externe (`url`) n'a pas de dossier chez Navinum
         if (\is_array($schema) && [] !== ($erreursImages = $this->medias->erreursDesDefauts($schema, null === $url ? $dossier : null))) {
             throw new \InvalidArgumentException('Valeurs par défaut de "configSchema" : '.implode(' ; ', $erreursImages));
+        }
+        if (\is_array($schema) && [] !== ($erreursScene = $this->scenes->erreursDesFichiers($schema, null === $url ? $dossier : null))) {
+            throw new \InvalidArgumentException('Scène du portail : '.implode(' ; ', $erreursScene));
         }
         $images = [];
         foreach (null !== $gamification ? ($gamification['medailles'] ?? []) : [] as $definition) {
