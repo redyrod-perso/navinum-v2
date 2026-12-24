@@ -1,6 +1,6 @@
 # Portail visiteur
 
-> Pages de Navinum en Twig + Stimulus : carte, expositions, connexion, profil, RGPD, QR codes. Index et règles communes : `CLAUDE.md`. À tenir à jour avec le code.
+> Pages de Navinum en Twig + Stimulus : accueil et expositions sur un chemin animé, connexion, profil, RGPD, QR codes. Index et règles communes : `CLAUDE.md`. À tenir à jour avec le code.
 
 - **Portail visiteur (#88)** : pages de Navinum en **Twig + Stimulus** (AssetMapper) — `/` l'accueil (le
   chemin des expositions, plus bas), `/expositions/{exposition}` la page d'une exposition (un carrefour et une ligne par
@@ -202,7 +202,8 @@
   - **Clavier** : Tab va d'une exposition ou d'une question à la suivante et le chemin suit ; Entrée ouvre.
   - **Bouton Précédent, rechargement** : retour à la même place, notée en avancée dans `history.state` (`avancee`) et non en
     px : elle reste bonne si le téléphone a été tourné entre-temps. Un lien vers l'accueil (le logo) mène au départ.
-  - **Une seule exposition** : `/` redirige vers elle (302), et sa page n'a plus de bouton retour. **Aucune** : un message.
+  - **Une seule exposition** : `/` redirige vers elle (302), et sa page n'a plus de bouton retour. Sa question à
+    découvrir, posée sur le chemin de l'accueil, n'est alors pas montrée. **Aucune** : un message.
   - **Pied de page** au bout du chemin, avec « Revenir au départ » (bloc Twig `pied_debut`) ; les crédits des images (#447)
     viendront à la suite des liens, dans `_layout.html.twig`.
   - Le récapitulatif (étapes jouées, médailles, niveau) et la liste « Ils se montrent en ce moment » ont quitté l'accueil.

@@ -28,6 +28,7 @@ export default class extends PageChemin {
         this.portrait = { jeton: null, part: (progression?.niveau.pourcentage ?? 0) / 100 };
         this.scenes = [{ teinte: 'recompense', joueur: this.portrait }];
         this.montrerMedailles(medailles ?? []);
+        if (!medailles) this.compteTarget.textContent = 'Tes médailles sont indisponibles pour le moment.'; // illisibles, et non absentes
         this.attenteTarget.hidden = true;
         this.cheminTarget.hidden = false;
         this.demarrer({ genre: 'medaille', suite: SUITE, depart: this.placeNotee() ?? (window.location.hash === '#medailles' ? this.premiereMedaille : null) });

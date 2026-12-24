@@ -88,7 +88,7 @@ class ExpositionType extends AbstractType
             ->add('question', TextType::class, [
                 'label' => 'Question à découvrir',
                 'required' => false,
-                'help' => 'Petite surprise posée sur le chemin du portail avant l\'exposition (ex. « D\'où vient ce mot ? »). Texte simple, 150 caractères au plus.',
+                'help' => 'Petite surprise posée sur le chemin du portail avant l\'exposition (ex. « D\'où vient ce mot ? »). Texte simple, 150 caractères au plus. Pas montrée tant que cette exposition est la seule ouverte.',
                 'attr' => ['maxlength' => 150],
             ])
             ->add('reponse', TextareaType::class, [

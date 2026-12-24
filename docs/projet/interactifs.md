@@ -601,7 +601,7 @@ Lecture :
   au-delà, `partie.reprendre()` rend null en gardant la partie (`partie.repriseEnAttente()`) et l'entrée commune
   affiche l'écran `reprise` : « Reprendre » (`reprendre({ forcer: true })`) ou « Nouvelle partie »
   (`abandonnerReprise()` : `join` avec reprise puis `leave`, sans que la page entre dans la partie). Portail : une étape
-  en cours propose dans sa bulle « Reprendre » et « Nouvelle partie » (lancement avec `?nvnouvelle=1`, lu une fois par
+  en cours propose dans sa présentation (#602) « Reprendre » et « Nouvelle partie » (lancement avec `?nvnouvelle=1`, lu une fois par
   la librairie, qui quitte la partie gardée, puis retiré de l'adresse). WorldTrip garde le retour silencieux
   (`inactivite: 900`, missions solo reprises sans l'entrée).
 - **Un seul onglet actif** (#540, partie 2/2, librairie 0.76.0, sur le verrou de #506) : la reprise refusée par le
