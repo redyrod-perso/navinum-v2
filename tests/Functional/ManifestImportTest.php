@@ -440,4 +440,39 @@ class ManifestImportTest extends KernelTestCase
         $this->assertSame('https://exemple.org/logo.png', $interactif->getLogo());
         $this->assertSame($avant, $this->em->getRepository(Media::class)->count([]));
     }
+
+    /** #597 : scène par défaut du portail ; ses images sont vérifiées dans le dossier du jeu, simulation comprise. */
+    public function testSceneDuPortailControlee(): void
+    {
+        $dossier = $this->dossierInteractif();
+        $image = imagecreatetruecolor(10, 10);
+        imagepng($image, $dossier.'/objet.png');
+        copy($dossier.'/medailles/eclair.jpg', $dossier.'/photo.png'); // une photo JPEG renommée
+        $manifeste = fn (array $scene, array $plus = []): string => (string) json_encode($plus + ['libelle' => 'Jeu avec scène '.$this->s,
+            'configSchema' => ['type' => 'object', 'properties' => new \stdClass(), 'x-navinum' => ['scene' => $scene]]]);
+        $bonne = ['sol' => ['image' => 'medailles/eclair.jpg'], 'objets' => [['image' => 'objet.png', 'animation' => 'flotte']]];
+
+        $refus = [
+            'x-navinum.scene.objets[0].animation' => $manifeste(['objets' => [['image' => 'objet.png', 'animation' => 'explose']]]),
+            'x-navinum.scene.objets[0].image : Image « absent.png » : fichier introuvable' => $manifeste(['objets' => [['image' => 'absent.png']]]),
+            'x-navinum.scene.objets[0].image : Un objet est une image détourée' => $manifeste(['objets' => [['image' => 'photo.png']]]),
+            'x-navinum.scene.objets[0].image : Image « ../a.png »' => $manifeste(['objets' => [['image' => '../a.png']]]),
+            'x-navinum.scene.sol.image : Le fichier « medailles/pas-une-image.jpg »' => $manifeste(['sol' => ['image' => 'medailles/pas-une-image.jpg']] + $bonne),
+            'n\'est pas hébergé par Navinum' => $manifeste($bonne, ['url' => 'https://jeu.exemple.org/']),
+        ];
+        foreach ($refus as $message => $json) {
+            foreach ([true, false] as $simulation) {
+                try {
+                    $this->importer->import($json, null, $simulation, $dossier);
+                    $this->fail("scène acceptée : $message");
+                } catch (\InvalidArgumentException $e) {
+                    $this->assertStringContainsString($message, $e->getMessage());
+                }
+            }
+        }
+        $this->assertNull(static::getContainer()->get(InteractifRepository::class)->findOneBy(['libelle' => 'Jeu avec scène '.$this->s]));
+
+        [$interactif] = $this->importer->import($manifeste($bonne), null, false, $dossier);
+        $this->assertSame($bonne, $interactif->getConfigSchema()['x-navinum']['scene'], 'images laissées dans le dossier du jeu');
+    }
 }

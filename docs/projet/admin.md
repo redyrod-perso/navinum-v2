@@ -134,7 +134,8 @@
   miniature WebP 480 px (extension PHP **gd**, image Docker). Titre, texte alternatif, auteur, source, licence.
   Champs image des formulaires : `ImageMediaType` (aperçu + sélecteur), dont l'image d'un parcours (portail). Suppression réservée à ROLE_ADMIN et
   refusée tant que l'image est utilisée (médaille, interactif, exposition, parcours, champs `navinum-media` et images
-  citées par les textes `navinum-texte` des configurations d'un interactif ou d'une étape, #223, #578 ; `app:jeu retirer` garde aussi une image utilisée ailleurs). Les entités gardent l'adresse relative `/medias/…` ; ce qui sort de
+  citées par les textes `navinum-texte` des configurations d'un interactif ou d'une étape, #223, #578 ; scène du portail
+  d'une exposition ou d'une étape, #597 ; `app:jeu retirer` garde aussi une image utilisée ailleurs). Les entités gardent l'adresse relative `/medias/…` ; ce qui sort de
   Navinum (interactifs, webhooks) passe par `AdressesMedias::absolue()`. `/medias/*` servi avec CSP `sandbox`,
   lisible en CORS par le seul sous-domaine des interactifs (moteurs de jeu, #232).
 - **Validation des formulaires (#222)** : chaque champ obligatoire a sa contrainte sur l'entité (`Assert\NotBlank`,
@@ -183,7 +184,8 @@
   `--dry-run` : un interactif en base dans une version plus ancienne que le manifeste désigné par le jeu bloque le
   chargement (message avec la commande `app:interactif:import` à lancer ; le jeu n'importe jamais un interactif
   partagé) ; un champ de configuration absent du schéma de l'interactif est refusé
-  (`ConfigSchema::champsInconnus()`, objets libres du schéma non contrôlés). Un jeu par interactif (`devoilement`, `sept-differences`, `archives-oubliees`,
+  (`ConfigSchema::champsInconnus()`, objets libres du schéma non contrôlés) ; une scène du portail (`scene` d'une
+  exposition ou d'un placement, #597) a les mêmes contrôles que dans l'admin (`App\Portail\Scenes`). Un jeu par interactif (`devoilement`, `sept-differences`, `archives-oubliees`,
   `rangement-voyage`, `worldtrip`) plus `demo-musee` (dev, prod) et `test-minimal` (tests : `$this->chargerJeu()` du
   `DatabaseTestTrait`).
   **Rôle (#446)** : installer un contenu jouable d'un coup. Il crée une exposition et un parcours parce qu'un visiteur

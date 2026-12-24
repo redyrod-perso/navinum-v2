@@ -3,6 +3,7 @@
 namespace App\Tests\Unit\Portail;
 
 use App\Portail\Scenes;
+use App\Service\ConfigSchema;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -82,5 +83,26 @@ final class ScenesTest extends TestCase
         foreach (['/medias/a.png', '../autre/a.png', 'https://exemple.org/a.png', 'images/objet.jpg'] as $image) {
             $this->assertSame(['objets[0].image'], array_keys(Scenes::erreursDeFormat(['objets' => [['image' => $image]]], true)), $image);
         }
+    }
+
+    /** Scène d'un manifeste (`x-navinum.scene`) : même contrôle à l'import et dans le champ « Configuration » de l'admin. */
+    public function testSceneDuSchemaDUnInteractif(): void
+    {
+        $schema = static fn (mixed $scene): array => ['type' => 'object', 'x-navinum' => ['scene' => $scene]];
+        $this->assertSame([], ConfigSchema::erreursDuSchema($schema(['objets' => [['image' => 'images/objet.webp']]])));
+        $this->assertSame([], ConfigSchema::erreursDuSchema($schema(null)));
+
+        $erreurs = ConfigSchema::erreursDuSchema($schema(['forme' => 'cube', 'objets' => [['image' => '/medias/a.png', 'animation' => 'explose']]]));
+        $this->assertSame(['x-navinum.scene.forme', 'x-navinum.scene.objets[0].image', 'x-navinum.scene.objets[0].animation'], array_map(static fn (string $e) => strstr($e, ' : ', true), $erreurs));
+        $this->assertSame(['x-navinum.scene : Une scène est un objet { sol, forme, couleur, objets }.'], ConfigSchema::erreursDuSchema($schema('images/scene.png')));
+    }
+
+    /** Une scène mal formée (écrite hors de l'admin) ne fait pas échouer la recherche de ses images. */
+    public function testImagesDUneScene(): void
+    {
+        $this->assertSame([], Scenes::images(null));
+        $this->assertSame(['sol.image' => '/medias/a.jpg', 'objets[1].image' => '/medias/b.png'],
+            Scenes::images(['sol' => ['image' => '/medias/a.jpg'], 'objets' => ['texte', ['image' => '/medias/b.png'], ['image' => 5], []]]));
+        $this->assertSame([], Scenes::images(['sol' => 'texte', 'objets' => 'texte']));
     }
 }

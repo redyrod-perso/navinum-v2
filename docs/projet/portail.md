@@ -166,6 +166,11 @@
     `configSchema`, images du dossier de l'interactif, interactif hébergé seulement), sinon l'image de l'interactif ; une
     exposition prend sa scène, sinon son image. Sans image : scène neutre (boussole). Une scène dont le format n'est plus
     accepté est ignorée, le choix suivant s'applique.
+  - **Scène livrée par un interactif** : format contrôlé à l'import du manifeste et dans le champ « Configuration » de
+    l'admin (`Scenes::erreursDuSchema()`), fichiers vérifiés à l'import (`Scenes::erreursDesFichiers()` : présents dans le
+    dossier du jeu, objet PNG ou WebP d'après son contenu). Ses images restent dans ce dossier, hors de la médiathèque.
+  - **Médiathèque** : une image utilisée par une scène ne peut pas être supprimée (`admin.md`). **Jeux de données** : clé
+    `scene` d'une exposition et d'un placement (`data/jeux/README.md`).
   - **Catalogue** : `scene` de chaque exposition et de chaque étape, déjà choisie, toutes les clés présentes et adresses
     absolues : `{ origine, sol: { image, cadrage } | null, forme, couleur, objets }`. `origine` dit d'où elle vient :
     `scene`, `interactif`, `image` (l'image posée au sol, `objets` vide) ou `neutre` (`sol` null, `objets` vide).

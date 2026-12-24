@@ -86,15 +86,9 @@ final class Scenes
     public function erreurs(mixed $scene): array
     {
         $erreurs = self::erreursDeFormat($scene);
-        $images = [];
-        if (!isset($erreurs[''])) {
-            $images['sol.image'] = \is_array($scene['sol'] ?? null) ? $scene['sol']['image'] ?? null : null;
-            foreach (isset($erreurs['objets']) ? [] : $scene['objets'] as $i => $objet) {
-                $images["objets[$i].image"] = \is_array($objet) ? $objet['image'] ?? null : null;
-            }
-        }
+        $images = isset($erreurs['']) ? [] : self::images(isset($erreurs['objets']) ? ['objets' => []] + $scene : $scene);
         // Une image déjà refusée pour sa forme garde son premier message
-        $images = array_filter($images, static fn (mixed $image, string $champ): bool => \is_string($image) && !isset($erreurs[$champ]), \ARRAY_FILTER_USE_BOTH);
+        $images = array_diff_key($images, $erreurs);
         if ([] === $images) {
             return $erreurs;
         }
@@ -147,6 +141,75 @@ final class Scenes
         }
 
         return $erreurs;
+    }
+
+    /**
+     * Images d'une scène, même mal formée : champ (`sol.image`, `objets[0].image`) → valeur saisie.
+     *
+     * @param array<string, mixed>|null $scene
+     *
+     * @return array<string, string>
+     */
+    public static function images(?array $scene): array
+    {
+        $images = ['sol.image' => \is_array($scene['sol'] ?? null) ? $scene['sol']['image'] ?? null : null];
+        foreach (\is_array($scene['objets'] ?? null) ? $scene['objets'] : [] as $i => $objet) {
+            $images["objets[$i].image"] = \is_array($objet) ? $objet['image'] ?? null : null;
+        }
+
+        return array_filter($images, \is_string(...));
+    }
+
+    /**
+     * Erreurs de la scène par défaut déclarée par un interactif (`x-navinum.scene`, à la racine du `configSchema`) :
+     * son format seulement (import du manifeste, champ « Configuration » de l'admin).
+     *
+     * @return list<string>
+     */
+    public static function erreursDuSchema(array $schema): array
+    {
+        $scene = \is_array($schema['x-navinum'] ?? null) ? $schema['x-navinum']['scene'] ?? null : null;
+
+        return null === $scene ? [] : self::messages(self::erreursDeFormat($scene, true), 'x-navinum.scene');
+    }
+
+    /**
+     * Images de la scène déclarée par un interactif : fichiers présents dans son dossier, et d'un type accepté d'après
+     * leur contenu (PNG ou WebP pour un objet). À appeler sur un schéma dont le format est accepté.
+     *
+     * @param string|null $dossier dossier des fichiers de l'interactif ; null s'il n'est pas hébergé par Navinum
+     *
+     * @return list<string>
+     */
+    public function erreursDesFichiers(array $schema, ?string $dossier): array
+    {
+        $erreurs = [];
+        foreach (self::images($schema['x-navinum']['scene'] ?? null) as $champ => $image) {
+            if (null !== ($erreur = $this->medias->erreurLivree($image, $dossier))) {
+                $erreurs[$champ] = \sprintf('Image « %s » : %s.', $image, $erreur);
+                continue;
+            }
+            $type = (new \finfo(\FILEINFO_MIME_TYPE))->file($dossier.'/'.$image);
+            if ('sol.image' !== $champ && !\in_array($type, self::TYPES_OBJET, true)) {
+                $erreurs[$champ] = 'Un objet est une image détourée, au format PNG ou WebP.';
+            } elseif ('sol.image' === $champ && !str_starts_with((string) $type, 'image/')) {
+                $erreurs[$champ] = \sprintf('Le fichier « %s » n\'est pas une image.', $image);
+            }
+        }
+
+        return self::messages($erreurs, 'x-navinum.scene');
+    }
+
+    /**
+     * Erreurs en une ligne chacune, avec le chemin complet du champ (ex. `scene.objets[0].image : …`).
+     *
+     * @param array<string, string> $erreurs champ → message
+     *
+     * @return list<string>
+     */
+    public static function messages(array $erreurs, string $racine): array
+    {
+        return array_map(static fn (string $champ, string $message): string => $racine.('' === $champ ? '' : '.'.$champ).' : '.$message, array_map(strval(...), array_keys($erreurs)), array_values($erreurs));
     }
 
     /** @return array<string, string> */

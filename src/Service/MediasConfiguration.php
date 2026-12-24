@@ -218,8 +218,11 @@ final class MediasConfiguration
         return $medias;
     }
 
-    /** Image livrée : forme du chemin, puis fichier présent dans le dossier de l'interactif (sans en sortir). */
-    private function erreurLivree(string $chemin, ?string $dossier): ?string
+    /**
+     * Image livrée : forme du chemin, puis fichier présent dans le dossier de l'interactif (sans en sortir). La raison
+     * du refus, ou null.
+     */
+    public function erreurLivree(string $chemin, ?string $dossier): ?string
     {
         if (null !== ($erreur = self::erreurChemin($chemin))) {
             return $erreur;
