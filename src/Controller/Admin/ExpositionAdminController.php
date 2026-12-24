@@ -54,6 +54,14 @@ final class ExpositionAdminController extends AbstractCrudController
         return $this->pageDeScene($request, $exposition, $scenes, $saisie, 'admin/exposition/scene.html.twig', ['exposition' => $exposition]);
     }
 
+    /** Exposition créée (#621) : retour à l'accueil, sur elle, où l'on ajoute ses parcours. */
+    protected function redirectAfterSave(object $entity): Response
+    {
+        return 'admin_exposition_new' === $this->container->get('request_stack')->getCurrentRequest()?->attributes->get('_route')
+            ? $this->redirectToRoute('admin_dashboard', ['_fragment' => 'exposition-'.$entity->getId()])
+            : parent::redirectAfterSave($entity);
+    }
+
     protected function listQueryBuilder(): QueryBuilder
     {
         return $this->scopeExpositions(parent::listQueryBuilder(), 'e');

@@ -104,6 +104,17 @@ final class AdminMuseeTest extends WebTestCase
         $this->assertResponseRedirects();
     }
 
+    public function testExpositionCreeeMeneASaPlaceSurLAccueil(): void
+    {
+        $this->login($this->client, User::ROLE_ORGANISATEUR, $this->musee);
+        $page = $this->client->request('GET', '/admin/expositions/new');
+        $this->client->submit($page->filter('form[data-enregistrer]')->form(['exposition[libelle]' => 'Neuve '.$this->s]));
+        $id = $this->em->getRepository(Exposition::class)->findOneBy(['libelle' => 'Neuve '.$this->s])?->getId();
+        $this->assertResponseRedirects('/admin#exposition-'.$id);
+        $this->client->followRedirect();
+        $this->assertSelectorExists('#exposition-'.$id.' a[href="/admin/parcours/new?exposition='.$id.'"]');
+    }
+
     public function testAjouterUnParcoursDepuisSonExposition(): void
     {
         $this->login($this->client, User::ROLE_ORGANISATEUR, $this->musee);
