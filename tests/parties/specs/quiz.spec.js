@@ -316,6 +316,7 @@ test('#503 : après une partie seul, « Rejouer seul » puis une partie à deux 
     await rejouerADeux(a, b);
     await jouer([a, b], 2);
     // Tout juste des deux côtés : le premier qui finit termine la partie, l'autre réponse, au même instant, est refusée (409)
+    await Promise.all([classement(a), classement(b)]); // ce refus est arrivé : il s'écarte ensuite
     for (const j of [a, b]) j.erreurs = j.erreurs.filter((e) => !/409/.test(e));
     await finIdentique(a, b);
     await expect(a.page.locator('.podium__place'), 'à deux : podium, sans panneau').toHaveCount(2);

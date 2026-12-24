@@ -276,32 +276,9 @@ export class VueEntree extends Vue {
         if (this.doc.activeElement !== cible) cible.focus({ preventScroll: true });
     }
 
-    /** Cases, message et bouton de la saisie du code, sans toucher au champ s'il porte déjà le code. @private */
-    mettreAJourCode(m) {
-        this.cases.forEach((c, i) => {
-            c.textContent = m.cases[i];
-            c.className = `nv-entree__case${i === m.code.length && !m.complet ? ' nv-entree__case--active' : ''}${m.complet && m.erreur ? ' nv-entree__case--erreur' : ''}`;
-        });
-        if (this.saisie.value !== m.code) this.saisie.value = m.code;
-        this.etat.textContent = m.erreur || m.reste;
-        this.etat.className = `nv-entree__etat${m.erreur ? ' nv-entree__etat--erreur' : ''}`;
-        this.valider.disabled = !m.peutRejoindre;
-        if (m.occupe) this.valider.setAttribute('aria-busy', 'true'); else this.valider.removeAttribute('aria-busy');
-    }
-
     /** Écran 3 : saisie du code. @private */
     rejoindre(m) {
         const e = this.entree;
-        const cases = m.cases.map(() => this.el('span', { class: 'nv-entree__case', 'aria-hidden': 'true' }));
-        const saisie = this.el('input', {
-            id: 'nv-entree-code', class: 'nv-entree__saisie', 'data-cle': 'code', maxlength: '8', autocomplete: 'off',
-            autocapitalize: 'characters', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'go', 'aria-describedby': 'nv-entree-etat',
-            oninput: (ev) => e.saisir(ev.target.value),
-        });
-        const etat = this.el('p', { id: 'nv-entree-etat', role: 'status' });
-        const valider = this.el('button', { type: 'submit', class: 'nv-bouton nv-bouton--principal nv-entree__action', 'data-cle': 'valider' }, 'Rejoindre');
-        Object.assign(this, { saisie, cases, etat, valider });
-        this.mettreAJourCode(m);
         return [
             this.el('div', { class: 'nv-entree__col nv-entree__col--tete' },
                 this.el('div', { class: 'nv-entree__ligne-titre' },
@@ -309,11 +286,7 @@ export class VueEntree extends Vue {
                     this.titre('Rejoindre une partie')),
                 this.el('p', { class: 'nv-entree__texte' }, 'Saisis le code que t\'a donné la personne qui a créé la partie. Tu as reçu un lien ? Ouvre-le : tu entres directement.'),
                 this.el('p', { class: 'nv-entree__texte nv-entree__texte--petit' }, 'Lettres et chiffres, sans O ni I : impossible de les confondre avec 0 et 1.')),
-            this.el('form', { class: 'nv-entree__col nv-entree__col--code', novalidate: true, onsubmit: (ev) => { ev.preventDefault(); e.rejoindre(); } },
-                this.el('label', { class: 'nv-entree__libelle', for: 'nv-entree-code' }, 'Code de la partie'),
-                this.el('div', { class: 'nv-entree__cases' }, ...cases, saisie),
-                etat,
-                valider),
+            this.formulaireCode(m, { classe: 'nv-entree__col nv-entree__col--code', id: 'nv-entree-code', saisir: (code) => e.saisir(code), rejoindre: () => e.rejoindre() }),
         ];
     }
 

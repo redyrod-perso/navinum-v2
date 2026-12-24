@@ -177,11 +177,14 @@ export function departDuRang(depart, rang, obstacles, limites) {
 export const DELAI_FORCER = 30 * 1000;
 /** Longueur maximale d'un nom de joueur relu dans l'état partagé. */
 const NOM_MAX = 60;
+/** Missions finies relues au plus (trois destinations de huit missions). */
+const FAITES_MAX = 24;
 const estNom = (n) => typeof n === 'string' && n.length > 0 && n.length <= NOM_MAX;
 
 /**
  * État partagé relu sans confiance : { destination (rang valable), avatars: { nom: réglages }, vie,
- * proposition: { mission, par } | null, prets: { depuis, noms, a } | null }.
+ * proposition: { mission, par } | null, prets: { depuis, noms, a } | null, faites: identifiants des missions finies par
+ * l'équipe avant celle de l'épreuve en cours (#503) }.
  */
 export function lireVoyageCommun(brut, nombreDestinations) {
     const b = brut && typeof brut === 'object' ? brut : {};
@@ -193,7 +196,8 @@ export function lireVoyageCommun(brut, nombreDestinations) {
     const r = b.prets;
     const prets = r && typeof r === 'object' && r.depuis === d && Array.isArray(r.noms) && Number.isFinite(r.a)
         ? { depuis: d, noms: [...new Set(r.noms.filter(estNom))].slice(0, 8), a: r.a } : null;
-    return { destination: d, avatars, vie: Number.isFinite(b.vie) ? b.vie : 0, proposition, prets };
+    const faites = [...new Set((Array.isArray(b.faites) ? b.faites : []).filter((id) => typeof id === 'string' && ID_MISSION.test(id)))].slice(0, FAITES_MAX);
+    return { destination: d, avatars, vie: Number.isFinite(b.vie) ? b.vie : 0, proposition, prets, faites };
 }
 
 /** Erreur levée dans `etatPartage.modifier()` quand il n'y a rien à écrire (l'écriture est abandonnée). */
@@ -278,6 +282,22 @@ export function sansProposition(brut) {
     const { proposition, ...reste } = brut;
     return reste;
 }
+
+/**
+ * Mission lancée par le leader (`etatPartage.modifier()`) : plus de proposition, et la mission `finie` avant elle (son
+ * identifiant, ou null) entre dans les missions faites par l'équipe, que l'état de la partie ne garde pas. Rien à
+ * changer : `RienAEcrire`.
+ */
+export function missionLancee(brut, finie = null) {
+    const { proposition, ...reste } = brut ?? {};
+    const faites = Array.isArray(reste.faites) ? reste.faites : [];
+    if (finie && !faites.includes(finie)) return { ...reste, faites: [...faites, finie] };
+    if (!proposition) throw new RienAEcrire();
+    return reste;
+}
+
+/** Missions déjà faites par l'équipe dans cette partie : celles de l'état partagé, et celle qui vient de finir (`mission`). */
+export const missionsDeLEquipe = (commun, mission) => [...new Set([...commun.faites, ...(mission?.fini ? [mission.mission.id] : [])])];
 
 /* ------------------------------------------------------------------------------------------------------------
  * Missions à plusieurs : une épreuve partagée de la partie de voyage par mission

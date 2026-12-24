@@ -46,6 +46,24 @@ export const ALPHABET_CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 /** Longueur d'un code de partie (#426). */
 export const LONGUEUR_CODE = 4;
 
+/** Code inconnu : même phrase sur les écrans d'entrée et dans le panneau « Rejouer avec d'autres ». @private */
+export const CODE_INCONNU = 'Aucune partie en attente avec ce code. Vérifie-le auprès de son créateur.';
+
+/**
+ * Modèle de la saisie d'un code (cases, ce qu'il reste à saisir), commun à {@link Entree} et {@link Rejouer}.
+ * @param {string} code - Déjà remis en forme par {@link nettoyerCode}
+ * @param {boolean} [occupe=false]
+ * @returns {{code: string, cases: string[], complet: boolean, reste: string, peutRejoindre: boolean}}
+ * @private
+ */
+export function modeleCode(code, occupe = false) {
+    const reste = LONGUEUR_CODE - code.length;
+    return {
+        code, cases: Array.from({ length: LONGUEUR_CODE }, (_, i) => code[i] || ''),
+        complet: reste === 0, reste: reste ? `Encore ${pluriel(reste, 'caractère')}.` : '', peutRejoindre: reste === 0 && !occupe,
+    };
+}
+
 /**
  * Code saisi, remis en forme : majuscules, sans caractère hors de l'alphabet (espaces, tirets, 0, O, 1, I),
  * {@link LONGUEUR_CODE} caractères au plus.
@@ -345,11 +363,7 @@ export class Entree {
             const reprise = this.ecranLocal === 'choix' ? this.partie.repriseEnAttente?.() : null;
             if (reprise) return { ...base, ecran: 'reprise', code: reprise.code, depuis: depuisQuand(reprise.depuis) };
             if (this.ecranLocal === 'rejoindre') {
-                const reste = LONGUEUR_CODE - this.code.length;
-                return {
-                    ...base, ecran: 'rejoindre', code: this.code, cases: Array.from({ length: LONGUEUR_CODE }, (_, i) => this.code[i] || ''),
-                    complet: reste === 0, reste: reste ? `Encore ${pluriel(reste, 'caractère')}.` : '', peutRejoindre: reste === 0 && !this.occupe,
-                };
+                return { ...base, ecran: 'rejoindre', ...modeleCode(this.code, Boolean(this.occupe)) };
             }
             const choix = { ...base, ecran: 'choix', seul: this.seulPropose(), message: this.message, montrer: Boolean(this.ouverteRefusee), invitations: this.invitationsRecues().map(i => this.vueInvitation(i)) };
             const ouverte = this.ouverte && this.invitationsRecues().find(i => i.id === this.ouverte);
@@ -812,7 +826,7 @@ export class Entree {
             try {
                 await this.partie.rejoindreParCode(this.code, this.nom());
             } catch (e) {
-                if (erreurs.decrire(e).code === 'SESSION_INTROUVABLE') throw erreurs.creer('SESSION_INTROUVABLE', 'Aucune partie en attente avec ce code. Vérifie-le auprès de son créateur.');
+                if (erreurs.decrire(e).code === 'SESSION_INTROUVABLE') throw erreurs.creer('SESSION_INTROUVABLE', CODE_INCONNU);
                 throw e;
             }
         });

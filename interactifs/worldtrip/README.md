@@ -2419,3 +2419,20 @@ Téléphone approché (812 × 375, basse) : 30 i/s partout, le plafond du jeu, d
   suis {personnage}, cocher du tramway. » Manifeste **0.65.0**.
 - **Crédits (#447)** : la clé `credits` du manifeste (données IGN, personnages, mouvements) est montrée sur la page `/credits` du
   portail. Manifeste **0.65.1**.
+
+## Rejouer avec d'autres après un voyage fait seul (#503)
+
+- **« Voyage terminé »** (`src/ecrans/fin.js`) : à la dernière destination, une fois toutes ses missions réussies et le panneau
+  « Mission réussie » refermé (`voyageFini()`). Bilan (missions, XP), puis le panneau commun de la librairie
+  (`api.multijoueur.rejouerAvecDautres`) : parties ouvertes, créer la sienne, « Rejoindre avec un code ». « Continuer la visite » le
+  ferme ; le menu (« Rejouer avec d'autres ») y ramène. Voyage seul, joueur connecté et hors mode borne seulement. Pas de « Rejouer
+  seul » : le carnet garde un voyage fini. Une dernière destination sans mission n'a pas de fin, donc pas de panneau.
+- **Missions refaites à plusieurs** : une mission déjà réussie seul se rejoue avec l'équipe (`suiviDesOffres()`), et rapporte des XP
+  comme toute nouvelle partie. Le carnet garde la première réussite. Les missions déjà faites par l'équipe dans la partie ne sont plus
+  proposées : la dernière se lit dans l'état de la partie, les précédentes dans l'état partagé (`faites`, écrit au lancement de la
+  suivante, `missionLancee()`).
+- **Plusieurs parties dans la même page** : à la fin d'un groupe, tout ce qui venait de lui est oublié (`finirGroupe()`). Sans cela, les
+  rangs d'épreuves déjà finies resteraient : la première mission du groupe suivant ne se terminerait jamais.
+- **`?nvouverte=<id>`** sans joueur connecté : connexion par le portail, comme avec un lien d'invitation, puis entrée dans la partie.
+- **Tests** : `tests/rejouer.test.js` ; à deux navigateurs, `tests/parties/specs/worldtrip.spec.js` (« #503 »). Manifeste **0.66.0**.
+  Librairie 0.88.0.

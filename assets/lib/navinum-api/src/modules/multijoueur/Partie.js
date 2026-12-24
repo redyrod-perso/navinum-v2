@@ -543,7 +543,8 @@ export class Partie {
 
     /**
      * Entre dans un groupe (public ou privé) par son code d'invitation (#105), saisi ou lu dans le lien
-     * ({@link Multijoueur#codeInvitation}). Espaces, tirets et minuscules sont tolérés.
+     * ({@link Multijoueur#codeInvitation}). Espaces, tirets et minuscules sont tolérés. Depuis une partie finie, elle n'est
+     * quittée qu'une fois entré dans la nouvelle (0.88.0) : refusé, l'étape reste `terminee`.
      *
      * @param {string} code - Code du groupe
      * @param {string} nom - Nom du joueur
@@ -558,7 +559,7 @@ export class Partie {
         if (!n) throw erreurs.creer('VALIDATION', 'Veuillez entrer votre nom.');
         if (!c) throw erreurs.creer('VALIDATION', 'Veuillez entrer le code du groupe.');
         if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifiez-vous pour jouer en groupe.');
-        if (this.courant.etape !== 'hors') await this.quitter();
+        await this.quitterPour({ garderFinie: true });
 
         return this.dansCetOnglet(async () => {
             const data = await this.versSonEtape(`code:${c}`, () => this.api.sessions.rejoindreParCode(c, this.entree(n), this.joueur()));

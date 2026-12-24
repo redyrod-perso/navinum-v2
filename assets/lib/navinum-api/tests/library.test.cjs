@@ -1642,6 +1642,9 @@ test('portail : lancerInteractif remet le joueur à un interactif ouvert directe
     await api.auth.reprendre();
     assert.equal(await api.portail.lancerInteractif('abc'), 'https://jeux.test/interactifs/abc/index.html?nv=x');
     assert.equal(await api.portail.lancerInteractif('inconnu'), null, 'interactif non hébergé : null');
+    // Lien d'invitation ou de partie ouverte (#503) : la demande survit à la connexion, le jeton de lancement est le nouveau
+    assert.equal(await api.portail.lancerInteractif('abc', { depuis: 'https://jeux.test/interactifs/abc/?nvouverte=0a1b&nvgroupe=K7P2&nv=vieux' }),
+        'https://jeux.test/interactifs/abc/index.html?nv=x&nvouverte=0a1b&nvgroupe=K7P2');
 });
 
 // --- #91 : « Mon profil » -------------------------------------------------------------------------
