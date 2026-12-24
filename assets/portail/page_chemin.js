@@ -248,7 +248,7 @@ export class PageChemin extends Controller {
         bouton.setAttribute('aria-busy', 'true');
         this.erreurTarget.hidden = true;
         try {
-            await ouvrirJeu(bouton.dataset.etape);
+            await ouvrirJeu(bouton.dataset.etape, { exposition: bouton.closest('[data-exposition]')?.dataset.exposition });
         } catch (error) {
             const { titre, message } = window.NavinumAPI.erreurs.decrire(error);
             this.erreurTarget.textContent = `${titre} : ${message}`;

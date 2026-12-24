@@ -25,11 +25,12 @@ export class PortailAPI {
      * Crée un lancement pour une étape et rend l'adresse de l'interactif (`?nv=`).
      * @param {string} etapeId - Identifiant de l'étape (placement de l'interactif dans un parcours)
      * @param {string} [token] - Jeton visiteur : la partie lui est rattachée
+     * @param {string} [exposition] - Identifiant de l'exposition où se trouve le visiteur
      * @returns {Promise<{url: string, expiresAt: string}>}
      * @throws {NotFoundError} code `INTROUVABLE` ; {NavinumAPIError} `TROP_DE_TENTATIVES` (429)
      */
-    async lancer(etapeId, token) {
-        return this.client.post(`/api/portail/etapes/${encodeURIComponent(etapeId)}/lancer`, {},
+    async lancer(etapeId, token, exposition) {
+        return this.client.post(`/api/portail/etapes/${encodeURIComponent(etapeId)}/lancer`, exposition ? { exposition } : {},
             token ? { headers: { Authorization: `Bearer ${token}` } } : {});
     }
 

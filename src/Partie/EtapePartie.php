@@ -123,11 +123,9 @@ final class EtapePartie
             return null;
         }
         // Exposition du lancement de la partie si elle est ouverte, sinon une autre qui contient ce parcours
-        $aujourdhui = new \DateTimeImmutable('today');
-        $ouvertes = $placement->getParcours()->getExpositions()->filter(static fn (Exposition $e): bool => null === $e->getEndAt() || $e->getEndAt() >= $aujourdhui);
-        $exposition = $origine->getExposition();
+        $exposition = $placement->getParcours()->expositionPour($origine->getExposition());
 
-        return $ouvertes->isEmpty() ? null : [$jeu, $placement, null !== $exposition && $ouvertes->contains($exposition) ? $exposition : $ouvertes->first()];
+        return null === $exposition || $exposition->estTerminee() ? null : [$jeu, $placement, $exposition];
     }
 
     /** Lancement d'où vient la configuration de la partie, même expiré depuis ; null sans lancement. */

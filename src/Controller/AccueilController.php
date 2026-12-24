@@ -302,7 +302,7 @@ final class AccueilController extends AbstractController
      * « Reprendre » et la présentation d'un jeu en ont besoin sans nouvel appel. `description` est null si elle répète
      * `synopsis` ; `joueurs` : seul ou à plusieurs, en mots.
      *
-     * @return array<string, array{titre: string, parcours: string, exposition: string, expositionId: string, interactifId: string, image: ?string, lancable: bool, joueurs: ?string, synopsis: ?string, description: ?string, images: list<string>}>
+     * @return array<string, array{titre: string, parcours: string, exposition: string, interactifId: string, image: ?string, lancable: bool, joueurs: ?string, synopsis: ?string, description: ?string, images: list<string>}>
      */
     private function index(array $expositions): array
     {
@@ -316,7 +316,6 @@ final class AccueilController extends AbstractController
                         'titre' => $etape['titre'],
                         'parcours' => $p['libelle'],
                         'exposition' => $e['libelle'],
-                        'expositionId' => $e['id'],
                         'interactifId' => $etape['interactif']['id'],
                         'image' => $e['image'],
                         'lancable' => $etape['lancable'],

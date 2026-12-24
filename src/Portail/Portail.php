@@ -243,9 +243,12 @@ final class Portail
      * Lance une étape : crée un jeton de lancement (rattaché au joueur s'il est connecté) et rend l'adresse de
      * l'interactif. Null si l'étape n'existe pas ou n'a pas d'adresse.
      *
+     * @param mixed $expositionId exposition où se trouve le visiteur (#611) : le jeu l'y ramène. Le parcours peut être dans
+     *                            plusieurs ; absente, inconnue, terminée ou sans ce parcours, le serveur choisit
+     *
      * @return array{url: string, expiresAt: string}|null
      */
-    public function lancer(string $etapeId, ?Visiteur $joueur): ?array
+    public function lancer(string $etapeId, ?Visiteur $joueur, mixed $expositionId = null): ?array
     {
         if (!Uuid::isValid($etapeId)) {
             return null;
@@ -254,7 +257,8 @@ final class Portail
         if (null === $etape) {
             return null;
         }
-        $jeton = $this->lancements->createToken($etape->getInteractif(), $etape, $joueur);
+        $exposition = \is_string($expositionId) && Uuid::isValid($expositionId) ? $this->em->find(Exposition::class, Uuid::fromString($expositionId)) : null;
+        $jeton = $this->lancements->createToken($etape->getInteractif(), $etape, $joueur, $exposition);
         $url = $this->lancements->launchUrl($jeton);
         if (null === $url) {
             return null;
