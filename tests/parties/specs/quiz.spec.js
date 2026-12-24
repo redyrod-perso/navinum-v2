@@ -371,5 +371,10 @@ test('#499 : lien d\'une partie ouverte sur le portail ; la présentation du jeu
     await expect(nour.page.getByText(/Tu es dans la partie/i)).toBeVisible({ timeout: 20_000 });
     expect(nour.page.url(), 'demande retirée de l\'adresse').not.toContain('nvouverte');
     await expect(malo.page.getByText('Nour', { exact: true }).first()).toBeVisible();
+    // Précédent : la présentation ne propose plus une partie déjà rejointe
+    await nour.page.goBack();
+    await expect(nour.page.getByRole('button', { name: /^(Jouer|Reprendre)$/ }).first()).toBeVisible();
+    await expect(rejoindre).toHaveCount(0);
+    expect(nour.page.url(), 'adresse du portail').not.toContain('nvouverte');
     await fermer(malo, nour);
 });

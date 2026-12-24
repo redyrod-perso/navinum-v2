@@ -92,7 +92,13 @@ export async function ouvrirJeu(etape, { nouvelle = false, ouverte = null } = {}
     const adresse = new URL(await api.portail.lancer(etape), window.location.href);
     noterPartie(etape, adresse.searchParams.get('nv'));
     if (nouvelle) adresse.searchParams.set('nvnouvelle', '1');
-    if (ouverte) adresse.searchParams.set('nvouverte', ouverte);
+    if (ouverte) {
+        adresse.searchParams.set('nvouverte', ouverte);
+        // Demande transmise une seule fois : au retour du jeu, la page propose de nouveau « Reprendre » ou « Jouer »
+        const ici = new URL(window.location.href);
+        ici.searchParams.delete('nvouverte');
+        window.history.replaceState(window.history.state, '', ici);
+    }
     window.location.assign(adresse);
 }
 
