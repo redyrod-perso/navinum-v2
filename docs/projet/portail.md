@@ -308,13 +308,13 @@
   | `etiquette.js` | largeur, place et opacité du texte d'une scène (du côté libre `scene.cote`, ou selon `scene.texte`) et du nom d'une ligne. Calcul seulement |
   | `halte.js` | haltes (ronds à toucher entre deux scènes) : avancée, place et largeur de leur texte. Calcul seulement |
   | `visiteurs.js` | visiteurs présents autour d'une scène : combien, où. Calcul seulement |
-  | `partie.js` | partie ouverte greffée sur une scène : place de l'hôte et de la place vide, zone à toucher. Calcul seulement |
+  | `partie.js` | partie ouverte ou rendez-vous greffé sur une scène : place de l'hôte, de la place vide, de l'horloge et de ses aiguilles, zone à toucher. Calcul seulement |
   | `images.js` | chargement des images des scènes |
   | `couleurs.js` | couleurs lues dans les variables `--nv-*` |
   | `dessin.js` | sol, pointillés, repère du visiteur, nom et arrivée d'une ligne, cercle, trait de lumière, halo |
   | `dessin-scene.js` | `preparerScene()` (images mises à leur taille, une fois) et `dessinerScene()` |
   | `dessin-medaille.js` | `placerMedailles()` (calcul de la chute), `dessinerMedailles()`, et la médaille d'une scène (`dessinerMedailleDeScene()`) |
-  | `dessin-visiteurs.js` | pion du joueur, sa scène sur le profil, visiteurs présents, partie ouverte, haltes |
+  | `dessin-visiteurs.js` | pion du joueur, sa scène sur le profil, visiteurs présents, partie ouverte, horloge d'un rendez-vous, haltes |
 
   ```js
   const chemin = new Chemin(toile, {
@@ -330,6 +330,7 @@
   chemin.joueur = toile;                            // jeton du joueur (toile carrée), voir assets/portail/jeton.js
   scenes[0].presents = { autres: 2, visibles: [{ nom, jeton }] };   // voir repartirPresents(), puis chemin.demander()
   scenes[0].partie = { jeton };                     // partie ouverte greffée sur son bord : avatar de l'hôte ; null : aucune
+  scenes[0].rendezVous = { heures: 15, minutes: 0 };   // sans partie : horloge d'un rendez-vous annoncé ; null : aucun
   chemin.ligneDuJoueur = 1;                         // plusieurs lignes : celle où il avance (0 par défaut)
   chemin.allerAScene(2);   // défile jusqu'à la troisième scène ; allerA(v) : jusqu'à une avancée
   chemin.designer(2);  // met une scène en valeur, comme la souris (lien de la page survolé ou choisi au clavier) ; -1 : aucune
@@ -454,6 +455,23 @@
     Seulement les parties dont l'étape est sur la page et peut être lancée. `PageChemin.suivreParties(filtre)` suit
     `api.multijoueur.ouvertes` ; `montrerParties()` remplit la page, sans le chemin dessiné aussi. Le nombre vient de `parEtape`,
     limité aux étapes de la page : un invité le reçoit pour tout le musée. Textes et tri dans `assets/portail/parties.js`.
+  - **Rendez-vous programmés sur le chemin** (#501), pour tous les visiteurs, connectés ou non. Le prochain rendez-vous est greffé
+    sur la scène de son exposition (accueil) ou de son jeu (page d'une exposition), jamais posé seul : une horloge arrêtée sur son
+    heure, à plat sur le bord, et, sous la ligne pointillée, « À 15 h, tous en équipe » puis le compte à rebours
+    (gabarit `_rendez_vous.html.twig`, rien à toucher). « Demain à 15 h », « Samedi à 15 h » dans la semaine, sinon « Le 12 janvier
+    à 15 h ».
+    - **Données** : `App\Portail\RendezVousAVenir::liste()`, écrites dans la page (valeur Stimulus `rendezVous` de `PageChemin`) :
+      les deux prochaines dates de chaque rendez-vous actif, dont le jeu se lance et se joue à plusieurs. Un changement dans
+      l'admin se voit au prochain chargement de la page.
+    - **Compte à rebours** : à partir de 24 h avant, si l'admin l'a coché ; à la seconde la dernière heure (à la minute si
+      l'appareil demande un mouvement réduit). Heure du serveur (`api.horloge`), jours et heures du musée (Europe/Paris) quel que
+      soit le réglage de l'appareil. Textes et calculs : `assets/portail/rendez_vous.js`.
+    - **Partie ouverte** (10 min avant par défaut) : pour un compte qui se montre, elle prend la place de l'annonce, avec le même
+      texte, l'horloge à la place de l'hôte et « Rejoindre ». Dès qu'un joueur est arrivé : « Tom attend un 2e joueur » et
+      « rendez-vous à 15 h ». Les autres visiteurs gardent l'annonce, et le nombre de parties en bas de l'écran.
+    - **Fin de l'annonce** : l'heure passée, ou plus tôt si la partie n'attend plus personne (complète, déjà lancée) ; le rendez-vous
+      suivant prend la place. Une partie d'un visiteur sur la même scène passe avant l'annonce.
+    - Tests : `tests/Portail/rendez_vous.test.mjs`, `tests/Functional/RendezVousTest.php`.
   - **Pages du portail** (partie 2, maquette validée le 12/12) : contrôleur Stimulus `portail--presence` sur le
     `<body>` de toutes les pages (valeurs `exposition` : celle de la page ; `visibles` : la page lit aussi qui se
     montre, bloc Twig `presence_visibles`). Il remplit ses cibles `nombre` (`data-lieu="musee|exposition:<id>|interactif:<id>"`,

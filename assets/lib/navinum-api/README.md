@@ -1061,7 +1061,8 @@ await partie.rejoindreOuverte(parties[0].id, 'Tom');
 
   Chaque partie dit qui attend (`hote.pseudo`, `hote.avatar`, `hote.avatarReglages` pour `NavinumAPI.avatar.dessinerAvatar()`),
   à quoi (`jeu`, `titre`), les places (`joueurs`, `max`, `places`) et depuis quand (`depuis`). `etape`, `exposition` et `lien`
-  (0.88.0) disent où elle se joue : le portail s'en sert, un jeu n'en a pas besoin.
+  (0.88.0) disent où elle se joue : le portail s'en sert, un jeu n'en a pas besoin. `rendezVous` (0.90.0, `{ titre, heure }` ou
+  null) : partie ouverte par le musée à une heure annoncée ; tant que `joueurs` vaut 0, montrer son titre plutôt que l'hôte.
 
 - Erreurs : `PROFIL_CACHE`, `NON_IDENTIFIE` (invité), `SESSION_INTROUVABLE` (partie lancée ou refermée),
   `GROUPE_COMPLET`, `EXCLU`. Au lancement, la partie quitte la liste ; l'interrupteur repart éteint à la partie suivante.

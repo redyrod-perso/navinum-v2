@@ -13,6 +13,7 @@ use App\Partie\Parties;
 use App\Partie\RendezVousProgrammes;
 use App\Partie\Retour;
 use App\Portail\EnCeMoment;
+use App\Portail\RendezVousAVenir;
 use App\Repository\RendezVousRepository;
 use App\Schedule;
 use App\Service\LaunchService;
@@ -345,6 +346,54 @@ final class RendezVousTest extends WebTestCase
         $this->em()->flush();
         $this->assertSame(0, $this->passer(), 'jeu sans adresse');
         $this->assertSame([], $this->parties());
+    }
+
+    /** Rendez-vous à venir annoncés par une page du portail, celui de ce test seulement. */
+    private function annoncesDeLaPage(string $adresse, string $controleur): array
+    {
+        $crawler = $this->client->request('GET', $adresse);
+        $this->assertResponseIsSuccessful();
+        $element = $crawler->filter("[data-controller~=\"$controleur\"]");
+        $liste = json_decode((string) $element->attr("data-$controleur-rendez-vous-value"), true, flags: \JSON_THROW_ON_ERROR);
+        $this->assertCount($crawler->filter('button.portail-greffe')->count(), $crawler->filter(".portail-greffe--annonce[hidden][data-$controleur-target=\"annonceRendezVous\"]"), 'une place par scène');
+
+        return array_values(array_filter($liste, fn (array $r): bool => $r['etape'] === $this->etape));
+    }
+
+    public function testProchainsRendezVousAnnoncesParLePortail(): void
+    {
+        $em = $this->em();
+        $s = bin2hex(random_bytes(4));
+        $autre = (new Exposition())->setLibelle("Autre $s");
+        $vide = (new Parcours())->setLibelle("Vide $s")->addExposition($autre);
+        array_map($em->persist(...), [$autre, $vide]);
+        $em->flush();
+        $page = '/expositions/'.$em->find(Exposition::class, $this->expo)->getSlug();
+        $slugAutre = $autre->getSlug();
+
+        $this->modifier(static fn (RendezVous $r) => $r->setTitre('<b>Tous</b> "ensemble"')->setOuverture(20));
+        $attendu = fn (\DateTimeImmutable $heure): array => [
+            'etape' => $this->etape, 'exposition' => $this->expo, 'titre' => '<b>Tous</b> "ensemble"', 'heure' => $heure->format(\DATE_ATOM),
+            'ouverture' => $heure->modify('-20 minutes')->format(\DATE_ATOM), 'compteARebours' => true,
+        ];
+        $heure = $this->heure->setTimezone(new \DateTimeZone(Schedule::FUSEAU));
+        $this->assertSame([$attendu($heure), $attendu($heure->modify('+1 day'))], $this->annoncesDeLaPage('/', 'portail--accueil'), 'le prochain et le suivant, dans l\'ordre');
+        $this->assertCount(2, $this->annoncesDeLaPage($page, 'portail--exposition'));
+        $this->assertSame([], $this->annoncesDeLaPage("/expositions/$slugAutre", 'portail--exposition'), 'pas sur la page d\'une autre exposition');
+
+        // Une fois : une seule date ; sans compte à rebours ; heure passée : plus rien
+        $this->modifier(static fn (RendezVous $r) => $r->setRepetition(RendezVous::UNE_FOIS)->setJour($heure)->setCompteARebours(false));
+        $this->assertSame([false], array_column($this->annoncesDeLaPage($page, 'portail--exposition'), 'compteARebours'));
+        $liste = fn (?\DateTimeImmutable $maintenant = null): array => array_filter(static::getContainer()->get(RendezVousAVenir::class)->liste($maintenant), fn (array $r): bool => $r['etape'] === $this->etape);
+        $this->assertCount(1, $liste($heure));
+        $this->assertCount(0, $liste($heure->modify('+1 minute')));
+
+        $this->modifier(static fn (RendezVous $r) => $r->setActif(false));
+        $this->assertCount(0, $liste(), 'inactif');
+        $this->modifier(static fn (RendezVous $r) => $r->setActif(true)->getEtape()->getInteractif()->setVariable('{"type":"object","properties":{}}'));
+        $this->assertCount(0, $liste(), 'jeu qui ne se joue plus à plusieurs : aucune partie ne s\'ouvrirait');
+        $this->modifier(static fn (RendezVous $r) => $r->getEtape()->getParcours()->getExpositions()->first()->setEndAt(new \DateTime('-2 days')));
+        $this->assertCount(0, $liste(), 'exposition finie');
     }
 
     public function testCommandeEtPlanification(): void

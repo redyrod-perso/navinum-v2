@@ -11,7 +11,7 @@ import { cadrer, densite, placerCamera, projeter } from './camera.js';
 import { LIGNES, lireCouleurs, melangerCouleurs, teinte, versRvb } from './couleurs.js';
 import { CHUTE, dessinerMedailles } from './dessin-medaille.js';
 import { dessinerScene, imagesDe, preparerScene } from './dessin-scene.js';
-import { dessinerHalte, dessinerJoueur, dessinerPartie, dessinerPresents } from './dessin-visiteurs.js';
+import { dessinerHalte, dessinerJoueur, dessinerPartie, dessinerPresents, dessinerRendezVous } from './dessin-visiteurs.js';
 import { DUREE_ONDE, dessinerArrivee, dessinerLigne, dessinerNom, dessinerRepere, dessinerSol } from './dessin.js';
 import { Finesse } from './finesse.js';
 import { Images } from './images.js';
@@ -40,7 +40,8 @@ export class Chemin {
      * @param {Array<Object>} options.scenes - dans l'ordre, au format du catalogue (`sol`, `forme`, `couleur`, `objets`,
      *   tous facultatifs), avec en plus `progression` : l'état de chaque jeu, voir `segments`. Relues à chaque image :
      *   changer une progression, puis appeler `demander()`. `presents` : visiteurs autour d'elle, voir `repartirPresents` ;
-     *   `partie` : partie ouverte greffée sur son bord, `{ jeton }` de l'hôte (voir partie.js), ou null ;
+     *   `partie` : partie ouverte greffée sur son bord, `{ jeton }` de l'hôte (voir partie.js), ou null ; `rendezVous` :
+     *   sans partie, heure d'un rendez-vous annoncé, `{ heures, minutes }`, ou null ;
      *   `inerte` : rien ne s'ouvre quand on la touche ; `teinte` : sa couleur, un rôle du thème (`recompense`, `doux`…, voir
      *   couleurs.js) plutôt que `couleur`. À la place du sol et des objets (#603) : `medaille` `{ image, obtenue }`, ou
      *   `joueur` `{ jeton, part }`, son avatar et la part d'XP de son niveau
@@ -355,7 +356,7 @@ export class Chemin {
             if (loin < AVANCE_IMAGES) this.images.demander(adresses);
             const etat = this.etats[i];
             const fermee = etat.ouverture === 0;
-            avancerScene(etat, { proche: loin < approche, charge: this.images.avancement(adresses), survolee: i === visee || i === this.designee, partie: Boolean(scenes[i].partie), duree, reduit });
+            avancerScene(etat, { proche: loin < approche, charge: this.images.avancement(adresses), survolee: i === visee || i === this.designee, partie: Boolean(scenes[i].partie || scenes[i].rendezVous), duree, reduit });
             if (fermee && etat.ouverture > 0 && !reduit) this.ondes.push({ x: place.x, z: place.z, age: 0, couleur: this.teintes[i] });
             if (loin > OUBLI) this.contenus[i] = null;
             else if (etat.prete) this.preparer(i, adresses);
@@ -400,7 +401,9 @@ export class Chemin {
                 dessinerMedailles(ctx, vue, place, { age: this.recompense.age, images }, { couleurs, temps });
             }
             autour(true);
-            if (this.scenes[i].partie) dessinerPartie(ctx, vue, place, this.scenes[i].partie, this.etats[i].partie, { couleurs, temps });
+            const { partie, rendezVous } = this.scenes[i];
+            if (partie) dessinerPartie(ctx, vue, place, partie, this.etats[i].partie, { couleurs, temps });
+            else if (rendezVous) dessinerRendezVous(ctx, vue, place, rendezVous, this.etats[i].partie, { couleurs, temps });
         }
         this.auDessin?.({ plan, vue, avancee, etats: this.etats });
     }

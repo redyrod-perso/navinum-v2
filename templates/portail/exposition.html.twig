@@ -25,6 +25,7 @@
      {%- if ouverte %} data-ouverte="{{ ouverte }}"{% endif %}
 
      data-portail--exposition-anime-class="portail-accueil--anime" data-portail--exposition-simple-class="portail-accueil--simple"
+     data-portail--exposition-rendez-vous-value="{{ rendezVous|json_encode }}"
      data-action="portail:presence@window->portail--exposition#montrerPresents popstate@window->portail--exposition#revenir
                   portail:presence@window->portail--presentation#montrerPresents popstate@window->portail--presentation#revenir pageshow@window->portail--presentation#reposer">
     <canvas class="portail-toile" data-portail--exposition-target="toile" aria-hidden="true"></canvas>
@@ -65,6 +66,7 @@
                             <span class="portail-scene-entrer"><span data-portail--exposition-target="action">{{ etape.lancable ? 'Jouer' }}</span></span>
                         </a>
                         {% include 'portail/_partie.html.twig' with { controleur: 'portail--exposition' } only %}
+                        {% include 'portail/_rendez_vous.html.twig' with { controleur: 'portail--exposition' } only %}
                     </li>
                     {% endfor %}
                 </ol>

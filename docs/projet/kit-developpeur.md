@@ -291,6 +291,10 @@ le premier arrivé en est l'hôte, avec les mêmes droits que s'il l'avait cré�
 qui ne se montre pas), `parties` (nombre de parties ouvertes) et `partiesParEtape` (0.89.0) dans les nombres de
 `api.presence`.
 
+Dans la liste (`api.multijoueur.ouvertes`), la partie d'un rendez-vous porte `rendezVous` (`{ titre, heure }`, date ISO 8601,
+0.90.0). Tant que `joueurs` vaut 0, elle n'a pas de créateur : un écran propre au jeu montre alors ce titre, comme le panneau
+« Rejouer avec d'autres ».
+
 Côté librairie (0.87.0, #499), **un jeu qui utilise les écrans communs n'a rien à écrire** pour ouvrir et rejoindre :
 
 - la salle du créateur a l'interrupteur « Partie ouverte », éteint au départ ;

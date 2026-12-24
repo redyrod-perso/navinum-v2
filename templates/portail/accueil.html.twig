@@ -24,6 +24,7 @@
 </div>
 {% else %}
 <div class="portail-accueil" data-controller="portail--accueil" data-portail--accueil-anime-class="portail-accueil--anime" data-portail--accueil-simple-class="portail-accueil--simple"
+     data-portail--accueil-rendez-vous-value="{{ rendezVous|json_encode }}"
      data-action="portail:presence@window->portail--accueil#montrerPresents popstate@window->portail--accueil#revenir">
     <h1 class="portail-accueil-titre" data-portail--joueur-target="salut">Bienvenue au musée</h1>
     <canvas class="portail-toile" data-portail--accueil-target="toile" aria-hidden="true"></canvas>
@@ -48,6 +49,7 @@
                 </a>
                 <button type="button" class="nv-bouton nv-bouton--principal" data-portail--accueil-target="reprendre" data-action="portail--accueil#reprendre" hidden>Reprendre<span class="nv-lecteur"> « <span data-titre></span> »</span></button>
                 {% include 'portail/_partie.html.twig' with { controleur: 'portail--accueil' } only %}
+                {% include 'portail/_rendez_vous.html.twig' with { controleur: 'portail--accueil' } only %}
             </li>
             {% if expo.question and loop.first %}{{ _self.question(expo, 0) }}{% endif %}
             {% endfor %}

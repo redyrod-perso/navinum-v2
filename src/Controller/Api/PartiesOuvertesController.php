@@ -16,7 +16,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * Parties ouvertes du portail (#401, #498, {@see PartiesOuvertes}).
  *
  * - GET /api/portail/parties-ouvertes?exposition=&interactif= → { total, parties: [{ id, interactif, etape, exposition,
- *   jeu, titre, hote: { pseudo, avatar, avatarReglages }, joueurs, max, depuis, lien }] } : parties en lobby ouvertes par
+ *   jeu, titre, rendezVous: { titre, heure }|null, hote: { pseudo, avatar, avatarReglages }|null, joueurs, max, depuis,
+ *   lien }] } : `rendezVous` = partie d'un rendez-vous programmé (#501), `hote` null tant que personne n'y est ; parties en lobby ouvertes par
  *   leur hôte, les plus récentes d'abord ; `titre` = nom de l'étape où se joue la partie (#591). Jamais le code de la partie ni
  *   l'identifiant d'un visiteur ; `id` sert à la rejoindre (`POST /api/session/ouverte/{id}/join`). Bearer d'un compte
  *   qui se montre aux autres : un visiteur sans compte reçoit 401 `NON_IDENTIFIE`, un compte caché 403 `PROFIL_CACHE`

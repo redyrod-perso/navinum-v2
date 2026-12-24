@@ -22,7 +22,7 @@ const PARTI = 0.8;
 
 export default class extends PageChemin {
     static targets = ['ligne', 'nom', 'etat', 'action', 'gains', 'annonce', 'partiesJeu', 'partiesJeuListe', 'partiesJeuNombre', 'erreurJeu'];
-    static values = { id: String };
+    static values = { id: String }; // et ceux de PageChemin
 
     connect() {
         this.scenes = this.lireScenes();
