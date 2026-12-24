@@ -748,7 +748,7 @@ Lecture :
   `properties`, `items`, `additionalProperties`, et les `$ref` internes de ces endroits, y compris récursives. Une option déclarée ailleurs est
   refusée à l'import (`ConfigSchema::erreursSecrets()`). Une nouvelle option se lit avec `enfant()`, `enfants()` (avec une
   valeur) ou `declarations()` (sans valeur), jamais en lisant `$schema['properties']` soi-même. Même parcours dans
-  l'admin (`assets/admin/schema.js`, vues JSON masquées), mêmes cas de test (`tests/Fixtures/parcours-schema.json`) : à
+  l'admin (`assets/admin/schema.js`, vues JSON masquées, aperçu du jeu), mêmes cas de test (`tests/Fixtures/parcours-schema.json`) : à
   changer ensemble.
 - La partie retient d'où vient sa configuration (`source` : id du lancement ou de l'interactif, jamais le jeton).
   `App\Partie\ConfigurationPartie` la retrouve, `App\Partie\Verification` compare (`egalite` : valeur ; `zone` : point
