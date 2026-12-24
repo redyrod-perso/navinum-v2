@@ -123,8 +123,26 @@ body.portail {
 @media (max-aspect-ratio: 21/20) { .portail-accueil--anime .portail-scene-texte { display: none; } }
 @media (min-width: 62rem) and (min-height: 40rem) {
     .portail-accueil--anime .portail-scene-nom { font-size: 1.7rem; }
-    .portail-accueil--anime :is(.portail-scene-compte, .portail-scene-texte, .portail-scene-entrer) { font-size: 1.1rem; }
+    .portail-accueil--anime :is(.portail-scene-compte, .portail-scene-texte, .portail-scene-entrer, .portail-question) { font-size: 1.1rem; }
 }
+
+/* Question à découvrir (#598), posée sur le chemin : un <details>, à côté de son rond */
+.portail-question { padding: var(--nv-esp-2); overflow-wrap: anywhere; }
+.portail-question summary { display: block; min-height: 44px; list-style: none; cursor: pointer; }
+.portail-question summary::-webkit-details-marker { display: none; }
+.portail-question summary > span { display: block; }
+.portail-question-sujet { color: var(--nv-texte-doux); font-size: 0.85rem; line-height: 1.3; }
+.portail-question-texte { font-weight: 700; line-height: 1.25; text-wrap: balance; }
+.portail-question-ouvrir { color: var(--nv-lien); font-weight: 600; }
+.portail-question summary:hover .portail-question-ouvrir { text-decoration: underline; text-underline-offset: 3px; }
+.portail-question [open] .portail-question-ouvrir { display: none; }
+.portail-question p { margin: var(--nv-esp-1) 0 0; line-height: 1.4; }
+.portail-accueil--anime .portail-question {
+    position: fixed; z-index: 1; left: 0; top: 0; max-height: calc(100dvh - 116px); padding: var(--nv-esp-1) var(--nv-esp-2); overflow-y: auto; pointer-events: none;
+    border-radius: var(--nv-rayon); background: color-mix(in srgb, var(--nv-fond) 94%, transparent);
+}
+.portail-accueil--anime .portail-question:not(.portail-question--cachee) { pointer-events: auto; }
+.portail-accueil--anime .portail-question--gauche:not(:has([open])) { text-align: right; }
 
 /* En-tête posé sur le chemin */
 .portail:has(.portail-accueil--anime) .portail-entete {

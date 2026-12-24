@@ -188,13 +188,22 @@
     `portail-accueil--anime`, dessine le chemin et déplace **ces mêmes liens** à côté de leur scène.
   - **Texte d'une scène** : progression, nom, présentation (écran large, scène devant soi), « Entrer ». Écran debout : pas de
     présentation, faute de place. Toucher la scène suit le même lien ; encore fermée, on s'en approche d'abord.
-  - **Joueur connecté** : « 2 sur 7 explorés » ou « Tout exploré », segments de l'anneau (`assets/portail/progression.js`),
+  - **Joueur connecté** : son avatar avance sur le chemin, entre les scènes (`assets/portail/jeton.js` : avatar dessiné, de
+    la galerie, ou initiale) ; « 2 sur 7 explorés » ou « Tout exploré », segments de l'anneau (`assets/portail/progression.js`),
     et « Reprendre » à la place d'« Entrer » si sa partie en cours est dans l'exposition (elle lance le jeu ; en cas
     d'échec, message en bas de l'écran).
   - **« Liste »** : toutes les expositions en texte, dans une fenêtre (Échap, × ou un clic à côté la ferme).
   - **Visiteurs présents** (#400) : nombre du musée en bas à gauche, lien vers `/en-ce-moment` ; nombre par exposition à
-    côté de son nombre de jeux.
-  - **Clavier** : Tab va d'une exposition à l'autre et le chemin suit ; Entrée ouvre l'exposition.
+    côté de son nombre de jeux. Autour de chaque scène, une lumière anonyme par visiteur (6 au plus) et, pour un compte
+    connecté, l'avatar et le pseudo de ceux qui ont coché « Me montrer aux autres visiteurs » (3 au plus). Un invité ne voit
+    que des lumières. Le dessin n'est pas lu par un lecteur d'écran : le nombre et `/en-ce-moment` disent la même chose.
+  - **Question à découvrir** (#598) : un rond « ? » sur le chemin, avant son exposition ; rien ne mène à la première, sa
+    question est juste après elle. Le texte est un `<details>` rendu par le serveur (il s'ouvre donc aussi sans JavaScript,
+    et avec Entrée ou Espace) ; toucher le rond l'ouvre ou le referme. Une longue réponse défile dans son cadre sur un
+    téléphone couché ; un texte d'exposition qui serait dessous s'efface.
+  - **Clavier** : Tab va d'une exposition ou d'une question à la suivante et le chemin suit ; Entrée ouvre.
+  - **Bouton Précédent, rechargement** : retour à la même place, notée en avancée dans `history.state` (`avancee`) et non en
+    px : elle reste bonne si le téléphone a été tourné entre-temps. Un lien vers l'accueil (le logo) mène au départ.
   - **Une seule exposition** : `/` redirige vers elle (302), et sa page n'a plus de bouton retour. **Aucune** : un message.
   - **Pied de page** au bout du chemin, avec « Revenir au départ » (bloc Twig `pied_debut`) ; les crédits des images (#447)
     viendront à la suite des liens, dans `_layout.html.twig`.
@@ -212,10 +221,13 @@
   | `mouvement.js` | la caméra rattrape le défilement ; mouvement réduit. Calcul seulement |
   | `finesse.js` | moins de points dessinés quand l'appareil peine. Calcul seulement |
   | `etiquette.js` | largeur, place et opacité du texte d'une scène, du côté libre (`scene.cote`). Calcul seulement |
+  | `halte.js` | haltes (ronds à toucher entre deux scènes) : avancée, place et largeur de leur texte. Calcul seulement |
+  | `visiteurs.js` | visiteurs présents autour d'une scène : combien, où. Calcul seulement |
   | `images.js` | chargement des images des scènes |
   | `couleurs.js` | couleurs lues dans les variables `--nv-*` |
   | `dessin.js` | sol, pointillés, repère du visiteur, cercle, trait de lumière, halo |
   | `dessin-scene.js` | `preparerScene()` (images mises à leur taille, une fois) et `dessinerScene()` |
+  | `dessin-visiteurs.js` | pion du joueur, visiteurs présents, haltes |
 
   ```js
   const chemin = new Chemin(toile, {
@@ -223,7 +235,12 @@
       espace,                                       // élément qui reçoit la hauteur nécessaire au défilement
       auDessin({ plan, vue, avancee, etats }) {},   // après chaque image : placer les textes avec projeter(vue, x, y, z)
       auToucher(rang) {},                           // scène touchée ou cliquée
+      haltes: [{ v: 0.5, ouverte: false }],         // facultatif ; `v` : avanceesDesHaltes(rangs)
+      auToucherHalte(rang) {},
+      depart: 1.4,                                  // facultatif : avancée où commencer (retour sur la page)
   });
+  chemin.joueur = toile;                            // jeton du joueur (toile carrée), voir assets/portail/jeton.js
+  scenes[0].presents = { autres: 2, visibles: [{ nom, jeton }] };   // voir repartirPresents(), puis chemin.demander()
   chemin.allerA(2);    // défile jusqu'à la troisième scène
   chemin.designer(2);  // met une scène en valeur, comme la souris (lien de la page survolé ou choisi au clavier) ; -1 : aucune
   chemin.arreter();    // à la déconnexion du contrôleur Stimulus
@@ -313,8 +330,8 @@
     `disponible` est faux) et partage l'état (`etatPresence()`, événement `portail:presence`, `assets/portail/navinum.js`) ;
     chaque relecture de la librairie (retour sur la page, chaque minute) le met à jour, et donc la bulle d'un jeu
     (`portail--etapes`), la page « En ce moment » et, pour un compte, les avatars (relus au plus toutes les 15 s).
-    - **Accueil** (#600) : nombre de visiteurs du musée, lien vers `/en-ce-moment`, et nombre dans chaque exposition à côté
-      de son nombre de jeux.
+    - **Accueil** (#600) : nombre de visiteurs du musée, lien vers `/en-ce-moment`, nombre dans chaque exposition à côté
+      de son nombre de jeux, et visiteurs dessinés autour des scènes (`portail--accueil`).
     - **Exposition et parcours** : « N visiteurs dans l'exposition », badge des joueurs sur chaque jeu, et dans la
       bulle d'un jeu « N joueurs en ce moment » (avatars et « Jade et Malo, et 1 autre qui ne se montre pas » pour un
       compte ; « Personne n'y joue en ce moment… » sinon). L'index des étapes porte `interactifId`.

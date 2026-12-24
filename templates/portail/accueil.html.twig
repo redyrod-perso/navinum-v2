@@ -4,8 +4,18 @@
 #}
 {% extends 'portail/_layout.html.twig' %}
 {% block title %}Navinum · Explore le musée{% endblock %}
+{% block presence_visibles %}true{% endblock %}
 {% block pied_debut %}<a class="portail-depart" href="#top">Revenir au départ</a>{% endblock %}
 {% macro jeux(nombre) %}{{ nombre ? nombre ~ ' jeu' ~ (nombre > 1 ? 'x') : 'Jeux à venir' }}{% endmacro %}
+{# Question à découvrir (#598) : lisible sans JavaScript ; sur le chemin, le rond d'une halte l'ouvre aussi #}
+{% macro question(expo, rang) %}
+            <li class="portail-question" data-portail--accueil-target="question" data-rang="{{ rang }}" data-action="focusin->portail--accueil#approcherQuestion">
+                <details data-action="toggle->portail--accueil#basculerQuestion">
+                    <summary><span class="portail-question-sujet">{{ expo.libelle }}</span> <span class="portail-question-texte">{{ expo.question }}</span> <span class="portail-question-ouvrir" aria-hidden="true">Découvrir</span></summary>
+                    <p>{{ expo.reponse }}</p>
+                </details>
+            </li>
+{% endmacro %}
 {% block contenu %}
 {% if expositions is empty %}
 <div class="portail-page">
@@ -13,13 +23,16 @@
     <div class="nv-carte"><p>Aucune exposition n'est ouverte pour le moment. Reviens bientôt&#160;!</p></div>
 </div>
 {% else %}
-<div class="portail-accueil" data-controller="portail--accueil" data-portail--accueil-anime-class="portail-accueil--anime" data-portail--accueil-simple-class="portail-accueil--simple">
+<div class="portail-accueil" data-controller="portail--accueil" data-portail--accueil-anime-class="portail-accueil--anime" data-portail--accueil-simple-class="portail-accueil--simple"
+     data-action="portail:presence@window->portail--accueil#montrerPresents popstate@window->portail--accueil#revenir">
     <h1 class="portail-accueil-titre" data-portail--joueur-target="salut">Bienvenue au musée</h1>
     <canvas class="portail-toile" data-portail--accueil-target="toile" aria-hidden="true"></canvas>
     <div data-portail--accueil-target="espace"></div>
     <nav aria-label="Expositions">
         <ol class="portail-scenes">
             {% for expo in expositions %}
+            {# Avant son exposition ; rien ne mène à la première, sa question est juste après #}
+            {% if expo.question and not loop.first %}{{ _self.question(expo, loop.index0) }}{% endif %}
             <li class="portail-scene" data-portail--accueil-target="scene" data-exposition="{{ expo.id }}"
                 data-scene="{{ expo.scene|json_encode }}" data-etapes="{{ expo.etapeIds|json_encode }}"
                 data-action="pointerenter->portail--accueil#designer pointerleave->portail--accueil#oublier focusin->portail--accueil#designer focusout->portail--accueil#oublier">
@@ -35,6 +48,7 @@
                 </a>
                 <button type="button" class="nv-bouton nv-bouton--principal" data-portail--accueil-target="reprendre" data-action="portail--accueil#reprendre" hidden>Reprendre<span class="nv-lecteur"> « <span data-portail--accueil-target="reprendreTitre"></span> »</span></button>
             </li>
+            {% if expo.question and loop.first %}{{ _self.question(expo, 0) }}{% endif %}
             {% endfor %}
         </ol>
     </nav>

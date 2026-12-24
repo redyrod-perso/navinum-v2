@@ -7,14 +7,14 @@ import { borner } from './outils.js';
 
 const LARGEUR_MAX = 340;
 /** Marge gardée au bord de l'écran, en px. */
-const BORD = 8;
+export const BORD = 8;
 /** Espace entre le bord de la scène et son texte, en unités du sol. */
 const ECART = 0.17;
 /** Décalage vers le haut, en unités du sol : le texte est à la hauteur des objets, pas au ras du sol. */
 const HAUSSE = 0.25;
 /** Bandes du haut et du bas de l'écran laissées à l'en-tête et aux boutons, en px : le texte s'y efface en fondu. */
-const HAUT = 52;
-const BAS = 58;
+export const HAUT = 52;
+export const BAS = 58;
 
 /** Largeur donnée au texte d'une scène, en px : la place qui reste à côté d'elle quand le visiteur est devant. */
 export function largeurEtiquette(cadre, { x, rayon, cote }) {

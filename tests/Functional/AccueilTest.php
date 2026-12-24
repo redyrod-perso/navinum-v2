@@ -74,6 +74,46 @@ class AccueilTest extends WebTestCase
         $this->assertTrue($etape['lancable']);
     }
 
+    /**
+     * Question à découvrir (#598, #600) : un <details> lisible sans JavaScript, avant son exposition ; rien ne mène à la
+     * première, sa question est juste après elle.
+     */
+    public function testQuestionADecouvrir(): void
+    {
+        $this->autreExposition();
+        $crawler = $this->client->request('GET', '/');
+        $this->assertCount(0, $crawler->filter('.portail-question'), 'aucune question réglée');
+
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $expositions = [];
+        foreach ([self::AUTRE => 0, 'Exposition de test' => 1] as $libelle => $ordre) {
+            $expo = $em->getRepository(Exposition::class)->findOneBy(['libelle' => $libelle]);
+            $expositions[] = [$expo, $expo->getOrdre()];
+            $expo->setOrdre($ordre)->setQuestion("D'où vient <i>ce mot</i> ? $ordre")->setReponse("D'un tableau <b>de 1874</b>. $ordre");
+        }
+        $em->flush();
+        try {
+            $this->seulementLesExpositions([self::AUTRE, 'Exposition de test'], function (): void {
+                $crawler = $this->client->request('GET', '/');
+                $elements = $crawler->filter('main nav[aria-label="Expositions"] ol > li');
+                $this->assertSame(['portail-scene', 'portail-question', 'portail-question', 'portail-scene'], $elements->each(static fn (Crawler $n) => $n->attr('class')));
+                $questions = $crawler->filter('.portail-question');
+                $this->assertSame(['0', '1'], $questions->each(static fn (Crawler $n) => $n->attr('data-rang')));
+                foreach ([0, 1] as $rang) {
+                    $details = $questions->eq($rang)->filter('details');
+                    $this->assertNull($details->attr('open'), 'réponse à découvrir');
+                    $this->assertStringContainsString("D'où vient <i>ce mot</i> ? $rang", $details->filter('summary')->text(), 'texte échappé');
+                    $this->assertSame("D'un tableau <b>de 1874</b>. $rang", $details->filter('p')->text());
+                }
+                $this->assertCount(0, $questions->filter('i, b'));
+            });
+        } finally {
+            foreach ($expositions as [$expo, $ordre]) {
+                $em->getConnection()->update('exposition', ['ordre' => $ordre, 'question' => null, 'reponse' => null], ['id' => $expo->getId()->toRfc4122()]);
+            }
+        }
+    }
+
     /** Une seule exposition (#600) : on arrive dedans, sans retour vers un accueil qui ramènerait au même endroit. */
     public function testUneSeuleExposition(): void
     {
@@ -376,7 +416,7 @@ class AccueilTest extends WebTestCase
     {
         $this->autreExposition();
         $crawler = $this->client->request('GET', '/');
-        $this->assertSelectorExists('body[data-controller~="portail--presence"][data-portail--presence-exposition-value=""]');
+        $this->assertSelectorExists('body[data-controller~="portail--presence"][data-portail--presence-exposition-value=""][data-portail--presence-visibles-value="true"]');
         $this->assertSelectorExists('a[href="/en-ce-moment"][data-portail--presence-target="nombre"][data-lieu="musee"][hidden]', 'caché tant que les nombres ne sont pas arrivés');
         $scene = $this->scene($crawler);
         $badge = $scene->filter('[data-portail--presence-target="nombre"]');
