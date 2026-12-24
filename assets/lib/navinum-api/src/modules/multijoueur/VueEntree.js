@@ -5,81 +5,24 @@
  * est commencée. Styles : composant `nv-entree` du thème (`/theme/navinum.css`), variables `--nv-*` uniquement :
  * une colonne en portrait, deux en paysage (téléphone couché). Les noms des joueurs sont insérés comme texte.
  */
+import { Vue, deNom } from './Vue.js';
 
-const SVG = 'http://www.w3.org/2000/svg';
-
-/** Icônes (tracés 24 × 24, trait de la couleur du texte). */
-const ICONES = {
-    plus: ['M12 5v14M5 12h14'],
-    entrer: ['M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4', 'm10 17 5-5-5-5', 'M15 12H3'],
-    seul: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M5 21a7 7 0 0 1 14 0'],
-    retour: ['m15 18-6-6 6-6'],
-    partager: ['M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'm8.6 13.5 6.8 4M15.4 6.5l-6.8 4'],
-    copier: ['M11 9h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z', 'M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1'],
-    coche: ['M20 6 9 17l-5-5'],
-    inviter: ['M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M19 8v6M22 11h-6'],
-    loupe: ['M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z', 'm21 21-4.3-4.3'],
-    horloge: ['M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z', 'M12 6v6l4 2'],
-    fermer: ['M18 6 6 18M6 6l12 12'],
-};
-
-export class VueEntree {
+export class VueEntree extends Vue {
     /**
      * @param {HTMLElement} element - Où afficher les écrans (le jeu le place dans sa page)
      * @param {Entree} entree
      */
     constructor(element, entree) {
-        this.element = element;
+        super(element);
         this.entree = entree;
-        this.doc = element.ownerDocument;
         this.ecran = null;
         this.arret = entree.onChange((modele) => this.rendre(modele));
         this.rendre(entree.modele());
     }
 
-    /** @private */
-    el(balise, attributs = {}, ...enfants) {
-        const el = this.doc.createElement(balise);
-        Object.entries(attributs).forEach(([nom, valeur]) => {
-            if (valeur === false || valeur === null || valeur === undefined) return;
-            if (nom === 'onclick') el.addEventListener('click', valeur);
-            else if (nom === 'oninput') el.addEventListener('input', valeur);
-            else if (nom === 'onsubmit') el.addEventListener('submit', valeur);
-            else if (nom === 'onchange') el.addEventListener('change', valeur);
-            else if (nom === 'onkeydown') el.addEventListener('keydown', valeur);
-            else if (nom === 'checked') el.checked = Boolean(valeur);
-            else el.setAttribute(nom, valeur === true ? '' : String(valeur));
-        });
-        enfants.flat().forEach((e) => {
-            if (e === null || e === undefined || e === false) return;
-            el.append(typeof e === 'string' ? this.doc.createTextNode(e) : e);
-        });
-        return el;
-    }
-
-    /** @private */
-    icone(nom) {
-        const svg = this.doc.createElementNS(SVG, 'svg');
-        svg.setAttribute('viewBox', '0 0 24 24');
-        svg.setAttribute('aria-hidden', 'true');
-        svg.setAttribute('class', 'nv-entree__icone');
-        ICONES[nom].forEach((d) => {
-            const p = this.doc.createElementNS(SVG, 'path');
-            p.setAttribute('d', d);
-            svg.append(p);
-        });
-        return svg;
-    }
-
-    /** @private */
-    bouton(cle, classe, action, ...contenu) {
-        return this.el('button', { type: 'button', class: classe, 'data-cle': cle, onclick: action }, ...contenu);
-    }
-
     /** Affiche le modèle ; garde le focus sur l'élément équivalent, ou le donne au titre d'un nouvel écran. @private */
     rendre(modele) {
-        const actif = this.doc.activeElement;
-        const cle = actif && this.element.contains(actif) ? actif.getAttribute('data-cle') : null;
+        const cle = this.cleActive();
         const suite = { salle: modele.createur ? '-createur' : '-invite', inviter: `-${modele.mode}`, invitation: `-${modele.invitation && modele.invitation.id}` }[modele.ecran] || '';
         const ecran = modele.ecran ? `${modele.ecran}${suite}` : null;
         const change = ecran !== this.ecran;
@@ -186,6 +129,7 @@ export class VueEntree {
                 carte('rejoindre', false, 'entrer', 'Rejoindre une partie', 'Saisis le code à 4 caractères qu\'on t\'a donné.', () => e.choisirRejoindre()),
                 m.seul ? carte('seul', false, 'seul', 'Jouer seul', 'Une partie rien que pour toi.', () => e.jouerSeul()) : null,
                 this.erreur(m),
+                m.montrer ? this.seMontrer(m, 'Me montrer aux autres et rejoindre', () => e.seMontrerEtRejoindre()) : null,
                 m.message ? this.el('p', { class: 'nv-entree__message', role: 'status' }, m.message) : null),
         ];
     }
@@ -239,11 +183,6 @@ export class VueEntree {
         this.bouton('plus-disponible', 'nv-entree__lien', () => e.plusDisponible(i.id), 'Ne plus me montrer disponible'),
         this.bouton('fermer-invitation', 'nv-entree__fermer', () => e.fermerInvitation(), this.icone('fermer'), this.el('span', { class: 'nv-lecteur' }, 'Fermer (répondre plus tard)')));
         return [...fond, this.el('div', { class: 'nv-entree__voile' }, dialogue)];
-    }
-
-    /** Pastille d'un joueur. @private */
-    pastille(initiale, rang) {
-        return this.el('span', { class: 'nv-entree__pastille', 'aria-hidden': 'true', style: `--nv-entree-couleur: var(--nv-joueur-${(rang % 6) + 1})` }, initiale);
     }
 
     /** En-tête commun des écrans 4 et 5. @private */
@@ -384,11 +323,40 @@ export class VueEntree {
             this.el('span', { class: 'nv-entree__pastille', 'aria-hidden': 'true' }, j.initiale),
             this.el('span', { class: 'nv-entree__joueur-texte' },
                 this.el('span', { class: 'nv-entree__joueur-nom' }, j.nom),
-                this.el('span', { class: 'nv-entree__joueur-etat' }, j.etat))));
+                this.el('span', { class: 'nv-entree__joueur-etat' }, j.etat)),
+            j.retirable ? this.bouton(`retirer-${j.pseudo}`, 'nv-entree__retirer nv-entree__retirer--joueur', () => this.entree.retirerJoueur(j.pseudo), this.icone('fermer'), this.el('span', { class: 'nv-lecteur' }, `Retirer ${j.pseudo} de la partie`)) : null));
         if (m.placesLibres) lignes.push(this.el('li', { class: 'nv-entree__libres' }, m.placesLibres > 1 ? `${m.placesLibres} places libres` : '1 place libre'));
         return this.el('section', { class: 'nv-entree__joueurs', 'aria-labelledby': 'nv-entree-joueurs' },
             this.el('h2', { id: 'nv-entree-joueurs', class: 'nv-entree__sous-titre' }, 'Joueurs ', this.el('span', { class: 'nv-entree__compte' }, m.compte)),
             this.el('ul', { class: 'nv-entree__liste' }, ...lignes));
+    }
+
+    /** « Me montrer aux autres » (#499) : ce que cela montre est dit juste au-dessus. @private */
+    seMontrer(m, libelle, action) {
+        return this.el('button', { type: 'button', class: 'nv-bouton nv-entree__action nv-entree__montrer', 'data-cle': 'montrer', 'aria-busy': m.occupe ? 'true' : null, onclick: action },
+            this.icone('oeil'), libelle);
+    }
+
+    /** Partie ouverte aux autres visiteurs (#499) : interrupteur, ou « Me montrer aux autres ». @private */
+    ouverte(m) {
+        const o = m.ouverte;
+        if (!o) return null;
+        if (o.cache) {
+            return this.el('section', { class: 'nv-entree__ouverte', 'aria-labelledby': 'nv-entree-ouverte' },
+                this.el('h2', { id: 'nv-entree-ouverte', class: 'nv-entree__ouverte-titre' }, 'Partie ouverte'),
+                this.el('p', { class: 'nv-entree__texte nv-entree__texte--petit' }, o.texte),
+                this.seMontrer(m, 'Me montrer aux autres', () => this.entree.seMontrer()));
+        }
+        return this.el('div', { class: `nv-entree__ouverte${o.active ? ' nv-entree__ouverte--active' : ''}` },
+            this.el('label', { class: 'nv-entree__interrupteur' },
+                this.el('span', { class: 'nv-entree__joueur-texte' },
+                    this.el('span', { class: 'nv-entree__ouverte-titre' }, 'Partie ouverte'),
+                    this.el('span', { id: 'nv-entree-ouverte-texte', class: 'nv-entree__texte nv-entree__texte--petit' }, o.texte)),
+                this.el('input', {
+                    type: 'checkbox', role: 'switch', 'data-cle': 'ouverte', checked: o.active, 'aria-label': 'Partie ouverte', 'aria-describedby': 'nv-entree-ouverte-texte',
+                    onchange: (ev) => this.entree.ouvrir(ev.target.checked),
+                })),
+            this.el('p', { class: 'nv-entree__ouverte-etat', role: 'status' }, ...(o.etat ? [this.icone('oeil'), o.etat] : [])));
     }
 
     /** Écrans 2 (créateur) et 7 (invité) : salle d'attente. @private */
@@ -398,7 +366,7 @@ export class VueEntree {
             return [
                 this.el('div', { class: 'nv-entree__col nv-entree__col--tete' },
                     m.jeu ? this.el('span', { class: 'nv-entree__jeu' }, m.jeu) : null,
-                    this.titre(m.hote ? `Partie de ${m.hote}` : 'Partie'),
+                    this.titre(m.hote ? `Partie ${deNom(m.hote)}` : 'Partie'),
                     this.el('div', { class: 'nv-entree__statut', role: 'status' },
                         this.el('span', { class: 'nv-entree__statut-icone' }, this.icone('coche')),
                         this.el('p', { class: 'nv-entree__statut-titre' }, 'Tu es dans la partie'),
@@ -425,6 +393,7 @@ export class VueEntree {
                         m.partage ? this.bouton('partager', 'nv-bouton nv-bouton--principal nv-entree__action', () => e.partager(), this.icone('partager'), 'Partager') : null,
                         this.bouton('copier', 'nv-bouton nv-entree__action', () => e.copier(), this.icone(m.copie ? 'coche' : 'copier'), m.copie ? 'Lien copié' : 'Copier le lien')),
                     this.el('p', { class: 'nv-entree__message', role: 'status' }, m.message || '')),
+                this.ouverte(m),
                 m.inviter ? this.bouton('inviter', 'nv-bouton nv-entree__action nv-entree__inviter', () => e.ouvrirInviter(), this.icone('inviter'), 'Inviter des joueurs présents') : null),
             this.el('div', { class: 'nv-entree__col nv-entree__col--joueurs' },
                 this.joueurs(m),

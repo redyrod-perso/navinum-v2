@@ -101,6 +101,21 @@ export class SessionAPI extends BaseResource {
     }
 
     /**
+     * Entre dans une partie ouverte aux autres visiteurs (#498), par son identifiant opaque (liste
+     * `api.portails.partiesOuvertes()`, ou `?nvouverte=`), sans code. Réponse comme {@link SessionAPI#rejoindreParCode}.
+     * Préférer `partie.rejoindreOuverte()`.
+     * @param {string} id - Identifiant de la partie ouverte (24 caractères hexadécimaux)
+     * @param {Object} data - { playerName, launchToken?, interactif? } (page du joueur, #591)
+     * @param {OptionsSession} [options] - `visiteurToken`
+     * @returns {Promise<{sessionId: string, session: Object, mercure: Object}>}
+     * @throws {NavinumAPIError} `PROFIL_CACHE` (403, compte qui ne se montre pas, ou invité), `SESSION_INTROUVABLE` (404,
+     *         plus ouverte), `GROUPE_COMPLET`, `NOM_DEJA_PRIS` (409), `EXCLU` (403), `NON_IDENTIFIE` (401)
+     */
+    async rejoindreOuverte(id, data, options = {}) {
+        return this.client.post(`/api/session/ouverte/${encodeURIComponent(id)}/join`, data, SessionAPI.bearer({ visiteurToken: options.visiteurToken }));
+    }
+
+    /**
      * Invitations nominatives (#426) : le créateur invite des joueurs présents, désignés par la clé que donne la
      * présence (`api.presence.visibles`). Chaque invitation réserve une place pendant 10 minutes.
      * @param {string} sessionId - Identifiant de la session
@@ -153,12 +168,13 @@ export class SessionAPI extends BaseResource {
      * Niveau de difficulté (#571, jeu qui déclare `x-navinum.difficultes`) : `{ difficulte?, figer? }`, permis aussi une
      * fois la partie démarrée, sans autre réglage, tant que le niveau n'est pas figé (`session.difficulte.figee`).
      * @param {string} sessionId - Identifiant de la session
-     * @param {Object} data - { nom?, options?, difficulte?, figer? } (`options` : objet, ou null pour l'effacer ;
-     *        `difficulte` : `id` d'un niveau proposé ; `figer: true` : le niveau ne change plus)
+     * @param {Object} data - { nom?, options?, ouverte?, difficulte?, figer? } (`options` : objet, ou null pour l'effacer ;
+     *        `ouverte` (#498) : partie ouverte aux autres visiteurs, ou non ; `difficulte` : `id` d'un niveau proposé ; `figer: true` : le niveau ne change plus)
      * @param {OptionsSession} [options]
      * @returns {Promise<{session: Object}>}
      * @throws {NavinumAPIError} `NON_LEADER` (403), `PARTIE_DEMARREE` (409), `VALIDATION`, `SESSION_INVALIDE` (400),
-     *         `DIFFICULTE_INVALIDE` (400), `DIFFICULTE_FIGEE`, `PARTIE_TERMINEE` (409)
+     *         `DIFFICULTE_INVALIDE` (400), `DIFFICULTE_FIGEE`, `PARTIE_TERMINEE` (409), `PROFIL_CACHE` (409, `ouverte` :
+     *         l'hôte ne se montre pas aux autres)
      */
     async reglages(sessionId, data, options = {}) {
         return this.client.post(`${this.path(sessionId)}/reglages`, data, SessionAPI.bearer(options));
@@ -179,7 +195,8 @@ export class SessionAPI extends BaseResource {
     /**
      * Crée une nouvelle session ou rejoint une session existante. La réponse porte l'autorisation d'abonnement au
      * canal privé de la partie (`mercure`, voir {@link TempsReel#suivre}).
-     * @param {Object} data - { playerName, sessionId?, nom?, prive?, rfidGroupeName?, launchToken?, interactif? } —
+     * @param {Object} data - { playerName, sessionId?, nom?, prive?, ouverte?, rfidGroupeName?, launchToken?, interactif? } —
+     *        `ouverte: true` (#498) : ouverte aux autres visiteurs dès la création (409 `PROFIL_CACHE` sinon) ;
      *        `prive` (#105) : groupe rejoint par son code seulement (identifiant `#<code>`, `nom` = libellé) ; sans nom,
      *        le serveur en génère un ; chaque groupe reçoit un code (`session.code`) ; `launchToken` (jeton
      *        `?nv=`) fixe le nombre maximum de joueurs (`joueursMax` de la configuration du lancement ; 8 sans jeton) et

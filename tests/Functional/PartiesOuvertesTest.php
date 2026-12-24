@@ -143,7 +143,7 @@ class PartiesOuvertesTest extends WebTestCase
         $vue = $this->liste($lea);
         $this->assertSame(1, $vue['total']);
         $partie = $vue['parties'][0];
-        $this->assertSame(['id', 'interactif', 'etape', 'exposition', 'jeu', 'hote', 'joueurs', 'max', 'depuis', 'lien'], array_keys($partie));
+        $this->assertSame(['id', 'interactif', 'etape', 'exposition', 'jeu', 'titre', 'hote', 'joueurs', 'max', 'depuis', 'lien'], array_keys($partie));
         $this->assertSame([$ouverte['id'], $this->jeu->getLibelle(), 'Hôte', 1, 8, null], [$partie['id'], $partie['jeu'], $partie['hote']['pseudo'], $partie['joueurs'], $partie['max'], $partie['lien']]);
         $code = static::getContainer()->get(Parties::class)->get($this->parties[0])['code'];
         $brut = $this->appel('GET', '/api/portail/parties-ouvertes', $lea)['brut'];
@@ -274,6 +274,7 @@ class PartiesOuvertesTest extends WebTestCase
 
         $partie = $this->liste($lea)['parties'][0];
         $this->assertSame($expo->getId()->toRfc4122(), $partie['exposition']);
+        $this->assertSame([$this->jeu->getLibelle(), "Parcours ouvert $s"], [$partie['jeu'], $partie['titre']], 'nom de l\'étape de la partie (#591)');
         $this->assertStringEndsWith('/expositions/'.$expo->getSlug().'/'.$parcours->getSlug().'/'.$etape->getSlug().'?nvouverte='.$partie['id'], $partie['lien']);
         $this->assertSame(1, $this->appel('GET', '/api/portail/parties-ouvertes?exposition='.$expo->getId()->toRfc4122(), $lea)['body']['total']);
         $this->assertSame([['partie.ouverte', ['interactif' => $this->jeu->getId()->toRfc4122(), 'exposition' => $expo->getId()->toRfc4122()]]], $this->annonces());

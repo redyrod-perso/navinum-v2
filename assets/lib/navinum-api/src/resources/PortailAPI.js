@@ -112,4 +112,21 @@ export class PortailAPI {
         const requete = params.toString();
         return this.client.get(`/api/portail/presence/visibles${requete ? `?${requete}` : ''}`, { headers: { Authorization: `Bearer ${token}` } });
     }
+
+    /**
+     * Parties ouvertes aux autres visiteurs (#498), pour un compte connecté qui se montre. Préférer
+     * `api.multijoueur.ouvertes.lister()`.
+     * @param {{exposition?: string, interactif?: string}} filtre
+     * @param {string} token - Jeton visiteur d'un compte
+     * @returns {Promise<{total: number, parties: Array<Object>}>}
+     * @throws {UnauthorizedError} `NON_IDENTIFIE` (401, invité compris) ; {NavinumAPIError} `PROFIL_CACHE` (403, avec
+     *         `total` dans le corps), `TROP_DE_REQUETES` (429)
+     */
+    async partiesOuvertes(filtre, token) {
+        const params = new URLSearchParams();
+        if (filtre.exposition) params.set('exposition', filtre.exposition);
+        if (filtre.interactif) params.set('interactif', filtre.interactif);
+        const requete = params.toString();
+        return this.client.get(`/api/portail/parties-ouvertes${requete ? `?${requete}` : ''}`, { headers: { Authorization: `Bearer ${token}` } });
+    }
 }
