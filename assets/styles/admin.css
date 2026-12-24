@@ -29,6 +29,15 @@
     --adm-succes-pale: #d9ecdf;
     --adm-barre: #14213d;
     --adm-sur-barre: #f2f4ee;
+    --adm-sur-or: #14213d;
+    --adm-ombre: rgba(10, 18, 36, .35);
+    --adm-voile: rgba(10, 18, 36, .5);
+    --adm-barre-action: #5cc2b5;
+    --adm-barre-action-survol: #83d5ca;
+    --adm-sur-barre-action: #0e1830;
+    --adm-barre-bord: #a9b4c9;
+    --adm-barre-survol: rgba(255, 255, 255, .12);
+    --adm-sur-barre-survol: #ffffff;
 }
 [data-bs-theme="dark"] {
     color-scheme: dark;
@@ -54,6 +63,15 @@
     --adm-succes-pale: #17392f;
     --adm-barre: #26385f;
     --adm-sur-barre: #f2f4ee;
+    --adm-sur-or: #14213d;
+    --adm-ombre: rgba(10, 18, 36, .35);
+    --adm-voile: rgba(10, 18, 36, .5);
+    --adm-barre-action: #5cc2b5;
+    --adm-barre-action-survol: #83d5ca;
+    --adm-sur-barre-action: #0e1830;
+    --adm-barre-bord: #a9b4c9;
+    --adm-barre-survol: rgba(255, 255, 255, .12);
+    --adm-sur-barre-survol: #ffffff;
 }
 
 /* ---------------------------------------------------------------- Bootstrap : ses variables */
@@ -148,12 +166,12 @@ h1, h2, h3, .h3, .h5 { font-weight: 720; letter-spacing: -.01em; text-wrap: bala
 .table td, .table th { vertical-align: middle; }
 .table th { font-weight: 640; color: var(--adm-doux); border-bottom-color: var(--adm-bord); }
 .table > :not(caption) > * > * { padding: .6rem .75rem; }
-.adm-principal { font-weight: 640; }
+.adm-principal { font-weight: 640; display: inline-block; min-width: 9rem; }
 .adm-puce { background: var(--adm-creux); color: var(--adm-encre); border: 1px solid var(--adm-trait); font-weight: 620; }
 .text-bg-secondary { background-color: var(--adm-creux) !important; color: var(--adm-encre) !important; border: 1px solid var(--adm-trait); }
 .text-bg-success { background-color: var(--adm-succes-pale) !important; color: var(--adm-succes) !important; }
 .text-bg-danger { background-color: var(--adm-danger) !important; color: var(--adm-surface) !important; }
-.text-bg-warning { background-color: var(--adm-attente) !important; color: #14213d !important; }
+.text-bg-warning { background-color: var(--adm-attente) !important; color: var(--adm-sur-or) !important; }
 .text-bg-info, .text-bg-primary { background-color: var(--adm-action-pale) !important; color: var(--adm-encre) !important; }
 .list-group { --bs-list-group-bg: transparent; }
 .pagination { --bs-pagination-active-bg: var(--adm-action); --bs-pagination-active-border-color: var(--adm-action); --bs-pagination-active-color: var(--adm-sur-action); --bs-pagination-color: var(--adm-action); }
@@ -208,8 +226,8 @@ h1, h2, h3, .h3, .h5 { font-weight: 720; letter-spacing: -.01em; text-wrap: bala
 kbd { background: var(--adm-creux); color: var(--adm-doux); border: 1px solid var(--adm-trait); border-radius: 3px; font: 600 .75rem var(--bs-font-sans-serif); padding: .1rem .35rem; }
 
 /* ---------------------------------------------------------------- Recherche rapide */
-.adm-palette { width: min(40rem, calc(100vw - 1.5rem)); margin-top: min(14vh, 8rem); padding: 0; border: 1px solid var(--adm-bord); border-radius: 4px; background: var(--adm-surface); color: var(--adm-encre); box-shadow: 0 1.2rem 3rem rgba(10, 18, 36, .35); }
-.adm-palette::backdrop { background: rgba(10, 18, 36, .5); }
+.adm-palette { width: min(40rem, calc(100vw - 1.5rem)); margin-top: min(14vh, 8rem); padding: 0; border: 1px solid var(--adm-bord); border-radius: 4px; background: var(--adm-surface); color: var(--adm-encre); box-shadow: 0 1.2rem 3rem var(--adm-ombre); }
+.adm-palette::backdrop { background: var(--adm-voile); }
 .adm-palette input { width: 100%; padding: 1rem 1.1rem; border: 0; border-bottom: 1px solid var(--adm-trait); background: none; color: inherit; font-size: 1.15rem; outline: 0; }
 .adm-palette input:focus-visible { box-shadow: inset 0 -3px 0 var(--adm-action); }
 .adm-palette input::placeholder { color: var(--adm-doux); opacity: 1; }
@@ -230,8 +248,8 @@ kbd { background: var(--adm-creux); color: var(--adm-doux); border: 1px solid va
 .adm-barre-etat { margin-inline-end: auto; }
 #config-form .adm-barre.adm-barre--modifiee, #regles-form .adm-barre.adm-barre--modifiee, .adm-barre--modifiee { background: var(--adm-barre); color: var(--adm-sur-barre); padding-inline: var(--bs-card-spacer-x, 1rem); }
 .adm-barre--modifiee .adm-barre-etat::before { content: ""; display: inline-block; width: .7rem; height: .7rem; margin-inline-end: .6rem; border-radius: 50%; background: var(--adm-attente); }
-.adm-barre--modifiee .btn-primary { --bs-btn-bg: #5cc2b5; --bs-btn-border-color: #5cc2b5; --bs-btn-color: #0e1830; --bs-btn-hover-bg: #83d5ca; --bs-btn-hover-border-color: #83d5ca; --bs-btn-hover-color: #0e1830; --bs-btn-active-bg: #83d5ca; --bs-btn-active-color: #0e1830; }
-.adm-barre--modifiee .btn:not(.btn-primary) { --bs-btn-bg: transparent; --bs-btn-color: var(--adm-sur-barre); --bs-btn-border-color: #a9b4c9; --bs-btn-hover-bg: rgba(255, 255, 255, .12); --bs-btn-hover-color: #ffffff; --bs-btn-hover-border-color: #ffffff; }
+.adm-barre--modifiee .btn-primary { --bs-btn-bg: var(--adm-barre-action); --bs-btn-border-color: var(--adm-barre-action); --bs-btn-color: var(--adm-sur-barre-action); --bs-btn-hover-bg: var(--adm-barre-action-survol); --bs-btn-hover-border-color: var(--adm-barre-action-survol); --bs-btn-hover-color: var(--adm-sur-barre-action); --bs-btn-active-bg: var(--adm-barre-action-survol); --bs-btn-active-color: var(--adm-sur-barre-action); }
+.adm-barre--modifiee .btn:not(.btn-primary) { --bs-btn-bg: transparent; --bs-btn-color: var(--adm-sur-barre); --bs-btn-border-color: var(--adm-barre-bord); --bs-btn-hover-bg: var(--adm-barre-survol); --bs-btn-hover-color: var(--adm-sur-barre-survol); --bs-btn-hover-border-color: var(--adm-sur-barre-survol); }
 .adm-barre--modifiee :focus-visible { outline-color: var(--adm-attente); }
 html:has(.adm-barre) { scroll-padding-bottom: 6rem; } /* un champ atteint au clavier ne passe pas dessous */
 
@@ -262,13 +280,14 @@ html:has(.adm-barre) { scroll-padding-bottom: 6rem; } /* un champ atteint au cla
 /* Élément d'une liste : son nom et ses boutons sur une ligne, son contenu dessous */
 :is(#config-form, #regles-form) .je-object__container:has(> .btn-group:not(.je-object__controls) > :is(.json-editor-btntype-delete, .json-editor-btntype-move)) { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; padding: .3rem 0; border-top: 1px solid var(--adm-trait); }
 :where(#config-form, #regles-form) :where(.je-object__container:has(> .btn-group:not(.je-object__controls) > :is(.json-editor-btntype-delete, .json-editor-btntype-move))) > * { order: 2; flex: 1 0 100%; }
+:is(#config-form, #regles-form) .je-object__title.je-object__title { font-size: 1rem; line-height: 1.35; }
 :is(#config-form, #regles-form) .je-object__container > .je-object__title.je-object__title { order: 0; flex: 1 1 18rem; margin: 0; }
 :is(#config-form, #regles-form) .je-object__container > .je-object__controls.je-object__controls { display: none; }
 :is(#config-form, #regles-form) .je-object__container > .btn-group:not(.je-object__controls) { order: 1; flex: 0 0 auto; }
 :is(#config-form, #regles-form) .row { margin-inline: 0; }
 :is(#config-form, #regles-form) .row > [class*="col-"] { padding-inline: 0; }
 #config-form .row > .nv-modifie { padding-inline-start: .75rem; }
-#config-form [data-schematype="array"] > .h3 { font-size: 1.05rem; }
+:is(#config-form, #regles-form) [data-schematype="array"] > .h3 { font-size: 1.05rem; }
 
 /* ---------------------------------------------------------------- Accueil : le musée */
 .adm-expo { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0 1.25rem; margin-top: 1.75rem; padding-top: 1rem; border-top: 2px solid var(--adm-encre); scroll-margin-top: 1rem; }
