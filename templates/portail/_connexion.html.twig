@@ -8,8 +8,10 @@
 
     <div class="nv-alerte nv-alerte--erreur" data-portail--connexion-target="erreur" role="alert" hidden></div>
 
+    <noscript><p class="nv-alerte">Active JavaScript dans ton navigateur pour jouer ou te connecter.</p></noscript>
+    {# Formulaires en POST : envoyé avant l'arrivée du script, un formulaire ramène à cet écran, sans rien écrire dans l'adresse #}
     {# Ordre (maquette #596) : jouer tout de suite, puis « J'ai un compte » et « Créer un compte », repliés. Un lien peut en déplier un : /connexion#connexion-creer #}
-    <form data-action="portail--connexion#invite">
+    <form method="post" data-action="portail--connexion#invite">
         <label class="nv-champ"><span>Ton pseudo</span>
             <input class="nv-saisie" name="pseudo" maxlength="40" minlength="2" required autocomplete="nickname" placeholder="2 à 40 caractères"></label>
         <button class="nv-bouton nv-bouton--principal nv-bouton--large" type="submit">Jouer</button>
@@ -17,7 +19,7 @@
     </form>
     <details class="portail-rubrique" id="connexion-compte">
         <summary>J'ai un compte</summary>
-        <form data-action="portail--connexion#compte">
+        <form method="post" data-action="portail--connexion#compte">
             <label class="nv-champ"><span>Adresse e-mail</span>
                 <input class="nv-saisie" type="email" name="email" required autocomplete="email" placeholder="lea@exemple.fr"></label>
             <label class="nv-champ"><span>Mot de passe</span>
@@ -29,7 +31,7 @@
     </details>
     <details class="portail-rubrique portail-creation" id="connexion-creer">
         <summary>Créer un compte</summary>
-        <form data-action="portail--connexion#creer">
+        <form method="post" data-action="portail--connexion#creer">
             <label class="nv-champ"><span>Adresse e-mail</span>
                 <input class="nv-saisie" type="email" name="email" required autocomplete="email"></label>
             <label class="nv-champ"><span>Mot de passe</span>
