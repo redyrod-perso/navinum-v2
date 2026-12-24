@@ -1,7 +1,9 @@
 <!DOCTYPE html>
 <!-- Page d'essai du chemin animé (#599), sans Symfony. Depuis la racine du dépôt :
      python3 -m http.server 8013 --bind 127.0.0.1, puis http://127.0.0.1:8013/tests/Portail/essai-chemin.html
-     Paramètres : ?scenes=6, ?genre=jeu, ?theme=sable, ?zone=1 (dans une zone qui défile, comme un aperçu). -->
+     Paramètres : ?scenes=6, ?genre=jeu, ?theme=sable, ?zone=1 (dans une zone qui défile, comme un aperçu), ?joueur=1
+     (progression d'un joueur). Toucher une scène l'indique en haut.
+     Sur un téléphone du même réseau : retirer « bind 127.0.0.1 » le temps de l'essai, puis ouvrir l'adresse de l'ordinateur. -->
 <html lang="fr">
 <head>
     <meta charset="utf-8">
@@ -10,7 +12,7 @@
     <link rel="stylesheet" href="../../public/theme/navinum.css">
     <style>
         #toile { position: fixed; inset: 0; width: 100%; height: 100%; height: 100lvh; }
-        #etat { position: fixed; left: var(--nv-esp-4); top: var(--nv-esp-4); margin: 0; }
+        #etat { position: fixed; left: var(--nv-esp-4); top: var(--nv-esp-4); margin: 0; pointer-events: none; }
         .zone { position: relative; width: 390px; height: 600px; margin: var(--nv-esp-6) auto; overflow-y: auto; border: 1px solid var(--nv-bordure); }
         .zone #toile { position: sticky; top: 0; display: block; height: 100%; }
         .zone #espace { margin-top: -600px; }
@@ -26,17 +28,37 @@
         if (q.has('theme')) document.documentElement.dataset.nvTheme = q.get('theme');
         const lire = (id) => document.getElementById(id);
         if (q.has('zone')) lire('zone').className = 'zone';
+
+        const JEUX = '../../data/jeux/';
+        const objet = (image, animation = 'aucune', taille = 1) => ({ image, animation, taille });
+        const medaille = (nom, ...reste) => objet(`${JEUX}demo-musee/images/medaille-${nom}.svg`, ...reste);
+        /** Objet détouré dessiné ici : les vraies images détourées arrivent avec #605. */
+        const dessin = (l, h, formes) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${l * 4}" height="${h * 4}" viewBox="0 0 ${l} ${h}">${formes}</svg>`)}`;
+        const bateau = dessin(120, 100, '<path d="M8 72h104l-16 26H26z" fill="#7a4b2b"/><path d="M56 4v64" stroke="#3a2418" stroke-width="4"/><path d="M60 8l42 54H60z" fill="#f2e8cf"/><path d="M52 18v44H20z" fill="#e2d3ad"/>');
+        const bougie = dessin(30, 100, '<ellipse cx="15" cy="96" rx="14" ry="4" fill="#8a6a12"/><path d="M9 34h12v62H9z" fill="#f2e8cf"/><path d="M15 4c8 12 7 24 0 26-7-2-8-14 0-26z" fill="#ffc46b"/>');
+        const SCENES = [
+            { sol: { image: `${JEUX}sept-differences/images/cabinet-de-curiosites.jpg` }, couleur: '#e9a05a', progression: ['termine', 'en_cours', 'dispo'],
+              objets: [medaille('oeil-impressionniste', 'flotte'), medaille('explorateur-des-abysses', 'balance'), objet(bougie, 'brille'), medaille('maitre-de-la-lumiere', 'tourne'), medaille('capitaine-au-long-cours')] },
+            { sol: { image: `${JEUX}demo-musee/images/courbet-la-vague.jpg`, cadrage: { x: 0, y: 55, largeur: 100, hauteur: 45 } }, forme: 'globe', couleur: '#6fb2ef', objets: [objet(bateau, 'balance', 1.1)], progression: ['termine', 'termine'] },
+            { sol: { image: `${JEUX}worldtrip/images/expo-tour-du-monde.jpg` }, couleur: '#e9c46a', objets: [objet(bateau, 'traverse', 0.8), objet(bougie)], progression: ['en_cours'] },
+            { sol: { image: `${JEUX}rangement-voyage/images/expo-port-marseille.jpg` }, couleur: '#d9a0e0', progression: ['dispo', 'dispo', 'dispo', 'dispo'] },
+            { couleur: '#f0835f', objets: [medaille('maitre-de-la-lumiere', 'tourne'), objet(bateau, 'flotte'), objet(bougie, 'brille')] },
+            {},
+        ];
+
+        let touchee = '';
         const images = [];
         window.chemin = new Chemin(lire('toile'), {
-            scenes: Array.from({ length: Number(q.get('scenes') ?? 6) }, () => ({})),
+            scenes: Array.from({ length: Number(q.get('scenes') ?? 6) }, (_, i) => ({ ...SCENES[i % SCENES.length], ...(q.has('joueur') ? {} : { progression: [] }) })),
             genre: q.get('genre') ?? undefined,
             espace: lire('espace'),
             defileur: q.has('zone') ? lire('zone') : undefined,
             auDessin({ avancee }) {
                 images.push(performance.now());
                 while (images[0] < performance.now() - 1000) images.shift();
-                lire('etat').textContent = `${innerWidth} × ${innerHeight}, scène ${avancee.toFixed(2)}, ${images.length} images par seconde`;
+                lire('etat').textContent = `${innerWidth} × ${innerHeight} (× ${devicePixelRatio}), scène ${avancee.toFixed(2)}, ${images.length} images par seconde, finesse ${window.chemin?.finesse.valeur ?? 1}${touchee}`;
             },
+            auToucher(rang) { touchee = `, touchée : ${rang}`; },
         });
     </script>
 </body>

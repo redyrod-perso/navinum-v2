@@ -3,7 +3,7 @@
  * Chaque fonction reçoit le contexte du canvas et la vue (voir camera.js) ; aucune ne garde d'état.
  */
 import { SINUS, projeter, versLeSol } from './camera.js';
-import { melangerCouleurs, teinte } from './couleurs.js';
+import { estClaire, melangerCouleurs, teinte } from './couleurs.js';
 import { TOUR, borner } from './outils.js';
 import { placeSurLigne } from './trace.js';
 
@@ -11,6 +11,10 @@ import { placeSurLigne } from './trace.js';
 const MAILLE = 1.05;
 /** Distance au pointeur où une croix réagit. */
 const PORTEE_POINTEUR = 1.9;
+/** Onde qui part d'une scène qui s'ouvre : durée (s), vitesse et largeur (unités du sol). */
+export const DUREE_ONDE = 1.5;
+const VITESSE_ONDE = 8;
+const LARGEUR_ONDE = 1.1;
 
 /** Trace (sans le peindre) un cercle ou un arc posé au sol. */
 export function cercle(ctx, vue, x, z, rayon, debut = 0, fin = TOUR) {
@@ -33,17 +37,18 @@ export function lueur(ctx, couleur, eclat, opacite = 1, epaisseur = 1) {
         ctx.stroke();
     }
     ctx.lineWidth = 2.2 * epaisseur;
-    ctx.strokeStyle = teinte(melangerCouleurs(couleur, eclat, 0.72), opacite);
+    // Cœur presque blanc sur un fond sombre ; sur un fond clair, la couleur seulement foncée, pour la reconnaître
+    ctx.strokeStyle = teinte(melangerCouleurs(couleur, eclat, estClaire(eclat) ? 0.72 : 0.3), opacite);
     ctx.stroke();
 }
 
-/** Tache de lumière posée au sol. */
-export function halo(ctx, vue, x, z, rayon, couleur, opacite) {
+/** Tache de lumière posée au sol ou, avec une hauteur `y`, ronde et dressée derrière un objet. */
+export function halo(ctx, vue, x, z, rayon, couleur, opacite, y = 0) {
     const p = projeter(vue, x, 0, z);
     const r = rayon * p.k;
     ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.scale(1, SINUS);
+    ctx.translate(p.x, p.y - y * p.k);
+    if (!y) ctx.scale(1, SINUS);
     const degrade = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
     degrade.addColorStop(0, teinte(couleur, opacite));
     degrade.addColorStop(1, teinte(couleur, 0));
@@ -53,10 +58,11 @@ export function halo(ctx, vue, x, z, rayon, couleur, opacite) {
 }
 
 /**
- * Sol semé de croix ; celles qui sont près du pointeur se redressent et se colorent.
+ * Sol semé de croix ; celles qui sont près du pointeur, ou sur le passage d'une onde, se redressent et se colorent.
  * @param {{x: number, y: number}|null} pointeur - souris sur la toile, en px ; null : aucune
+ * @param {Array<{x: number, z: number, age: number, couleur: number[]}>} [ondes]
  */
-export function dessinerSol(ctx, vue, { couleurs, scenes, pointeur }) {
+export function dessinerSol(ctx, vue, { couleurs, scenes, pointeur, ondes = [] }) {
     // Grandes diagonales qui se croisent sous chaque scène
     ctx.lineWidth = 1;
     ctx.strokeStyle = teinte(couleurs.accent, 0.13);
@@ -79,11 +85,17 @@ export function dessinerSol(ctx, vue, { couleurs, scenes, pointeur }) {
     ctx.beginPath();
     for (let z = Math.ceil(bas.z / MAILLE) * MAILLE; z < fond.z; z += MAILLE) {
         for (let x = Math.ceil((vue.x - demi) / MAILLE) * MAILLE; x < vue.x + demi; x += MAILLE) {
-            const vif = souris ? borner(1 - Math.hypot(x - souris.x, z - souris.z) / PORTEE_POINTEUR) : 0;
+            let vif = souris ? borner(1 - Math.hypot(x - souris.x, z - souris.z) / PORTEE_POINTEUR) : 0;
+            let couleur = couleurs.progression;
+            for (const onde of ondes) {
+                const ecart = Math.abs(Math.hypot(x - onde.x, z - onde.z) - onde.age * VITESSE_ONDE);
+                const force = borner(1 - ecart / LARGEUR_ONDE) * borner(1 - onde.age / DUREE_ONDE);
+                if (force > vif) [vif, couleur] = [force, onde.couleur];
+            }
             const p = projeter(vue, x, vif * 0.3, z);
             if (p.x < -9 || p.x > vue.largeur + 9 || p.y < -9 || p.y > vue.hauteur + 9) continue;
             if (vif > 0.03) {
-                vives.push([p, vif]);
+                vives.push([p, vif, couleur]);
                 continue;
             }
             const e = 0.075 * p.k;
@@ -97,7 +109,7 @@ export function dessinerSol(ctx, vue, { couleurs, scenes, pointeur }) {
     ctx.strokeStyle = teinte(couleurs.doux, 0.36);
     ctx.stroke();
 
-    for (const [p, vif] of vives) {
+    for (const [p, vif, couleur] of vives) {
         const angle = (vif + 0.5) * (Math.PI / 2);
         const r = 0.075 * p.k * (1 + vif * 1.1) * Math.SQRT2;
         const dx = Math.cos(angle) * r;
@@ -108,7 +120,7 @@ export function dessinerSol(ctx, vue, { couleurs, scenes, pointeur }) {
         ctx.moveTo(p.x + dy, p.y - dx * SINUS);
         ctx.lineTo(p.x - dy, p.y + dx * SINUS);
         ctx.lineWidth = 1.3 + vif * 1.6;
-        ctx.strokeStyle = teinte(melangerCouleurs(couleurs.doux, couleurs.progression, vif), 0.36 + 0.64 * vif);
+        ctx.strokeStyle = teinte(melangerCouleurs(couleurs.doux, couleur, vif), 0.36 + 0.64 * vif);
         ctx.stroke();
     }
 }
