@@ -197,6 +197,8 @@ librairie dans l'étape de la partie : la page change **une fois**, puis l'entr�
 - appelez `entree.demarrer()` (ou `partie.reprendre()`) au démarrage, après `api.launch()` : c'est là que l'entrée se termine ;
 - ne gardez rien d'important en mémoire de la page avant l'entrée en partie : elle peut être remplacée ;
 - lisez toujours la configuration du lancement (`ctx.config`), jamais une copie transmise par un autre joueur ;
+- après ce changement de page, le joueur entre avec son pseudo (`api.auth.joueur()`), pas avec un autre nom donné à
+  `rejoindre()` ou `rejoindreParCode()` ;
 - un signal de position doit dire de quel lieu il parle, et le jeu ne dessine pas un joueur d'un autre lieu.
 
 Sans les écrans communs, affichez `partie.refusEntree()` quand `reprendre()` rend null, et le message de

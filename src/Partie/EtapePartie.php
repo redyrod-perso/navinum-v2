@@ -145,11 +145,13 @@ final class EtapePartie
         return \is_string($id) && Uuid::isValid($id) ? $this->em->find(Interactif::class, Uuid::fromString($id)) : null;
     }
 
+    /**
+     * Lancement de la page du joueur, même expiré : il dit seulement d'où elle vient (interactif, étape, borne) et n'ouvre
+     * aucun droit. Une borne reste ouverte plus longtemps qu'un lancement.
+     */
     private function jeton(mixed $jeton): ?LaunchToken
     {
-        $token = \is_string($jeton) && '' !== $jeton && \strlen($jeton) <= 128 ? $this->jetons->findOneByToken($jeton) : null;
-
-        return null === $token || $token->isExpired() ? null : $token;
+        return \is_string($jeton) && '' !== $jeton && \strlen($jeton) <= 128 ? $this->jetons->findOneByToken($jeton) : null;
     }
 
     /** @param array<string, mixed>|null $config */

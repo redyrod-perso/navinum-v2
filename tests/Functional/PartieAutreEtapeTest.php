@@ -316,6 +316,32 @@ class PartieAutreEtapeTest extends WebTestCase
         $this->assertSame(200, $r['status'], $r['brut']);
     }
 
+    /** Page ouverte depuis plus longtemps que la durée d'un lancement (une borne du musée) : elle est toujours dans son étape. */
+    public function testLancementExpireLaPageResteDansSonEtape(): void
+    {
+        $this->villeA->setConfig(['ville' => 'A', 'modeBorne' => true]);
+        $this->villeB->setConfig(['ville' => 'B', 'modeBorne' => true]);
+        $this->em()->flush();
+        [$creee] = $this->partie($this->villeA);
+        [$horsEtape] = $this->partie(null);
+        [$lea, $leaId] = $this->invite('Léa');
+        $depuis = function (ParcoursInteractif $etape) use ($leaId): array {
+            $corps = $this->depuis($etape, $leaId, 'Léa');
+            $this->em()->getConnection()->executeStatement("UPDATE launch_token SET expires_at = '2020-01-01' WHERE token = ?", [$corps['launchToken']]);
+            $this->em()->clear();
+
+            // La librairie n'envoie pas l'interactif quand la page a un lancement
+            return array_diff_key($corps, ['interactif' => true]);
+        };
+
+        $r = $this->appel('POST', '/api/session/code/'.$creee['session']['code'].'/join', $lea, $depuis($this->villeA));
+        $this->assertSame(200, $r['status'], 'même étape : '.$r['brut']);
+
+        // Une borne ne quitte jamais son étape
+        $r = $this->appel('POST', '/api/session/code/'.$horsEtape['session']['code'].'/join', $lea, $depuis($this->villeB));
+        $this->assertSame([409, 'ETAPE_INACCESSIBLE'], [$r['status'], $r['body']['code']], $r['brut']);
+    }
+
     public function testEtapeSupprimeePendantLaPartie(): void
     {
         [$creee] = $this->partie($this->villeA);
