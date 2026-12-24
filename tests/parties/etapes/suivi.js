@@ -87,7 +87,8 @@ export async function decalageHorloge() {
 }
 
 /**
- * Boutons visibles qu'on ne peut pas atteindre : hors de l'écran, sans défilement (page ou zone) qui y mène.
+ * Boutons visibles qu'on ne peut pas atteindre : hors de l'écran, sans défilement (page ou zone) qui y mène. Fenêtre modale
+ * ouverte : ses boutons seulement, le reste de la page est inerte.
  * @returns {Promise<string[]>} noms des boutons
  */
 export function boutonsHorsEcran(page) {
@@ -105,7 +106,8 @@ export function boutonsHorsEcran(page) {
             if (axe === 'x') return racine.scrollWidth > innerWidth + 1;
             return racine.scrollHeight > innerHeight + 1 && getComputedStyle(document.body).overflowY !== 'hidden' && getComputedStyle(document.documentElement).overflowY !== 'hidden';
         };
-        return [...document.querySelectorAll('button, [role="button"], a.nv-bouton')].filter((b) => {
+        const devant = [...document.querySelectorAll('dialog:modal')].at(-1) ?? document;
+        return [...devant.querySelectorAll('button, [role="button"], a.nv-bouton')].filter((b) => {
             const r = b.getBoundingClientRect();
             if (r.width < 2 || r.height < 2 || b.disabled || b.closest('[inert], [aria-hidden="true"]') || !b.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
             const x = r.left < -2 || r.right > innerWidth + 2;

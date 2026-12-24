@@ -44,7 +44,9 @@ bin/parties-test --historique --bruit 12 --coupures 20,120           # historiqu
   répartis ; deux tours (`--tour 1`, `--tour 2`) font passer chaque jeu sur ordinateur, format iPhone et format Android.
   Tout se passe dans le Chrome du système, à l'écran, la densité, le toucher et l'agent du modèle : rien à installer. Les
   défauts propres à Safari, la fluidité, la veille et le son se vérifient sur de vrais téléphones. Le rapport liste les
-  boutons hors de l'écran qu'aucun défilement n'atteint.
+  boutons hors de l'écran qu'aucun défilement n'atteint, et finit par un tableau « Par appareil ».
+- **Tutoriel de WorldTrip** (`lib/worldtrip.js`) : lu en entier la première fois, écran par écran (captures
+  `*-tutoriel-<n>-*`). Navinum retient qu'un invité l'a vu : aux essais suivants, le rapport dit « 0 : déjà vu ».
 - **Carte graphique** (`--carte-graphique`) : carte NVIDIA, sans écran ; `NAVINUM_CARTE_GRAPHIQUE=integree` pour celle du
   système. Sans l'option, tout est dessiné par le processeur : quatre scènes 3D à la fois suffisent à retarder de plusieurs
   secondes ce que reçoit la page, sans que le serveur y soit pour rien.
@@ -58,7 +60,8 @@ bin/parties-test --historique --bruit 12 --coupures 20,120           # historiqu
   l'autre (`resultats/invites/`, jetons : jamais dans Git), et un 429 est compté à part.
 - **Arrêt automatique** (code 3) : la page d'accueil ne répond pas en 10 s deux fois de suite, ou plus de 5 % de
   réponses 5xx ou absentes sur une minute. Les joueurs simulés s'arrêtent aussi au premier signe de saturation.
-- **Charge du PC** : dans chaque rapport (chargements à part avec `--ensemble`) ; « PC trop chargé » veut dire que les
+- **Charge du PC** : dans chaque rapport (chargements à part avec `--ensemble`), avec la part des autres programmes (en
+  local, le serveur d'essai en fait partie) ; « PC trop chargé » veut dire que les
   délais ne disent rien du serveur. Les traces des échecs y sont sans film ni copie de la page, trop lourds à 14 pages.
 
 **Serveur réel** : refusé par défaut. Il faut l'option **et** l'adresse exacte, en https, jamais écrites dans le dépôt ;

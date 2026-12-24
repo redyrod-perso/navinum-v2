@@ -142,3 +142,26 @@ test('appareils : en deux tours, chaque jeu sur ordinateur, iPhone et Android', 
     assert.throws(() => appareil('ordinateur-paysage'), /Appareil inconnu/);
     assert.throws(() => appareilsDe(0, { choix: 'pixel' }), /au moins deux/);
 });
+
+test('rapport : un tableau par appareil, les mêmes appareils à la suite', async () => {
+    const { tableAppareils } = await lib('rapport.js');
+    assert.deepEqual(tableAppareils([]), []);
+    const lignes = tableAppareils([
+        { appareil: 'Pixel 10', jeu: 'quiz', chargement: 900, images: 60, reception: 12, erreurs: 0, boutons: [] },
+        { appareil: 'iPhone 17', jeu: 'quiz', chargement: 800, images: null, reception: null, erreurs: 1, boutons: ['Entrer (iphone, jeu)'] },
+        { appareil: 'Pixel 10', jeu: 'malle', chargement: 700, images: 58, reception: 20, erreurs: 0, boutons: [] },
+    ]).filter((l) => /^\| (Pixel|iPhone)/.test(l));
+    assert.deepEqual(lignes, [
+        '| iPhone 17 | quiz | 800 ms | — | — ms | 1 | Entrer (iphone, jeu) |',
+        '| Pixel 10 | malle | 700 ms | 58 | 20 ms | 0 | aucun |',
+        '| Pixel 10 | quiz | 900 ms | 60 | 12 ms | 0 | aucun |',
+    ]);
+});
+
+test('charge du PC : l\'essai et ses navigateurs, sans les autres programmes', async () => {
+    const { tempsDeLArbre } = await lib('pc.js');
+    const stat = (pid, nom, parent, utilisateur, systeme) => `${pid} (${nom}) S ${parent} 1 1 0 -1 0 0 0 0 0 ${utilisateur} ${systeme} 0 0`;
+    const lignes = [stat(1, 'init', 0, 900, 0), stat(10, 'node', 1, 100, 50), stat(11, 'chrome (3D) x', 10, 200, 0), stat(12, 'chrome', 11, 30, 20), stat(20, 'blender', 1, 5000, 0)];
+    assert.equal(tempsDeLArbre(lignes, 10), 4);
+    assert.equal(tempsDeLArbre(lignes, 99), 0);
+});

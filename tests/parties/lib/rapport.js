@@ -15,14 +15,29 @@ export async function mesurer(testInfo, nom, valeur, { unite = 'ms', seuil = nul
     await testInfo.attach('mesure', { body: JSON.stringify({ nom, valeur, unite, seuil }), contentType: 'application/json' });
 }
 
+/** Joint au test ce qu'a vécu un joueur sur son appareil : une ligne du tableau « Par appareil ». */
+export async function noterAppareil(testInfo, ligne) {
+    await testInfo.attach('appareil', { body: JSON.stringify(ligne), contentType: 'application/json' });
+}
+
+/** Tableau « Par appareil » : un appareil et un jeu par ligne, les mêmes appareils à la suite. */
+export function tableAppareils(lignes) {
+    if (!lignes.length) return [];
+    return ['## Par appareil', '', 'Modèles simulés dans Chrome.', '', '| Appareil | Jeu | Chargement | Images par seconde | Réception (95e centile) | Erreurs | Boutons hors de l\'écran |', '|---|---|---|---|---|---|---|',
+        ...[...lignes].sort((a, b) => a.appareil.localeCompare(b.appareil, 'fr') || a.jeu.localeCompare(b.jeu, 'fr'))
+            .map((l) => `| ${l.appareil} | ${l.jeu} | ${l.chargement ?? '—'} ms | ${l.images ?? '—'} | ${l.reception ?? '—'} ms | ${l.erreurs} | ${l.boutons.join(', ') || 'aucun'} |`), ''];
+}
+
 export default class Rapport {
     constructor() {
         this.jeux = new Map();
+        this.appareils = [];
     }
 
     onTestEnd(test, result) {
         const jeu = path.basename(test.location.file).replace(/\.spec\.js$/, '');
         const mesures = result.attachments.filter((a) => a.name === 'mesure' && a.body).map((a) => JSON.parse(a.body.toString()));
+        this.appareils.push(...result.attachments.filter((a) => a.name === 'appareil' && a.body).map((a) => JSON.parse(a.body.toString())));
         if (!this.jeux.has(jeu)) this.jeux.set(jeu, []);
         const attendu = test.expectedStatus === 'failed' ? (test.annotations.find((a) => a.type === 'fail')?.description ?? 'oui') : null;
         this.jeux.get(jeu).push({ attendu, titre: test.title, statut: result.status, duree: result.duration, mesures, erreur: result.error?.message?.replace(/\x1b\[[0-9;]*m/g, '').split('\n')[0] ?? null });
@@ -48,6 +63,7 @@ export default class Rapport {
             }
             lignes.push('');
         }
+        lignes.push(...tableAppareils(this.appareils));
         const fichier = process.env.NAVINUM_RAPPORT ?? path.join(process.cwd(), 'resultats', `rapport-${date}.md`);
         fs.mkdirSync(path.dirname(fichier), { recursive: true });
         fs.writeFileSync(fichier, lignes.join('\n'));

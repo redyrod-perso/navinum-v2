@@ -3,12 +3,14 @@
  * jouer comme un visiteur pendant un temps donné, quitter. La fin de partie n'est pas exigée. Ce qui est propre à un jeu
  * reste ici ; `spec` (entrée, mesures, captures) est commun.
  *
- * - `lancer(joueurs)` : du salon à la partie en cours chez tous ;
+ * - `lancer(joueurs, { noter, capturer })` : du salon à la partie en cours chez tous ; `noter(nom, valeur, options)` ajoute
+ *   une mesure au rapport, `capturer(moment, [joueur])` photographie un écran de passage et contrôle ses boutons ;
  * - `tour(joueur)` : une action du joueur (une seconde environ) ;
  * - `finie(page)` : repère d'une partie terminée (une nouvelle est lancée s'il reste du temps) ;
  * - `quitter` : nom du bouton de sortie du jeu.
  */
 import { expect } from '@playwright/test';
+import { lireTutoriel } from '../lib/worldtrip.js';
 
 const auHasard = (liste) => liste[Math.floor(Math.random() * liste.length)];
 const bouton = (page, name) => page.getByRole('button', { name });
@@ -37,8 +39,11 @@ const image = (page) => page.locator('.sd-cadre').first();
 const autourDeMoi = (page) => bouton(page, 'Autour de moi');
 
 const voyage = {
-    async lancer(joueurs) {
+    async lancer(joueurs, { noter, capturer }) {
         await bouton(joueurs[0].page, 'Lancer la partie').click();
+        // Chacun lit le tutoriel pendant que sa scène charge
+        const lus = await Promise.all(joueurs.map((j) => lireTutoriel(j.page, { surEcran: (n) => capturer(`tutoriel-${n}`, [j]) })));
+        await noter('écrans du tutoriel lus par chaque joueur (0 : déjà vu)', lus.join(' / '), { unite: '' });
         // Le créateur choisit le niveau et entre ; les autres ensuite (#574)
         for (const { page } of joueurs) {
             await expect(bouton(page, 'Entrer')).toBeEnabled({ timeout: 90_000 });
@@ -48,6 +53,11 @@ const voyage = {
         }
     },
     async tour({ page }) {
+        const compris = bouton(page, 'Compris'); // bulle de conseil, une fois chacune
+        if (await compris.isVisible().catch(() => false)) {
+            await toucher(compris);
+            await page.locator('canvas').first().click({ timeout: 2_000 }).catch(() => {});
+        }
         await tenir(page, auHasard(['ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowLeft', 'ArrowRight']), 900);
     },
     finie: null,

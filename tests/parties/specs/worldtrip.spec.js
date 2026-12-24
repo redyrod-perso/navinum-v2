@@ -3,6 +3,7 @@ import { test, expect } from '../lib/test.js';
 import { creerJoueur, lancerEtape, creerPartie, rejoindreParCode, rejoindreParLien, chargements, ecart, tempsReel, deplacementVu, fermer } from '../lib/navinum.js';
 import { optionsChrome } from '../lib/navigateurs.js';
 import { mesurer } from '../lib/rapport.js';
+import { lireTutoriel } from '../lib/worldtrip.js';
 
 /** Première étape « WorldTrip » du jeu de données `worldtrip` (le marché). */
 const ETAPE = 'WorldTrip';
@@ -21,6 +22,11 @@ const enScene = (page) => page.getByRole('button', { name: 'Autour de moi' });
 
 /** Carte d'un niveau de difficulté sur l'écran de chargement (#574). */
 const carteNiveau = (page, nom) => page.getByRole('radio', { name: new RegExp(nom) });
+
+/** Nouveaux joueurs : chacun lit le tutoriel jusqu'au bout, pendant que la destination charge (#531). */
+const lireTutoriels = (...joueurs) => Promise.all(joueurs.map(async (j) => {
+    expect(await lireTutoriel(j.page, { parEcran: 200 }), `écrans du tutoriel lus par ${j.pseudo}`).toBeGreaterThan(1);
+}));
 
 /** Écran de chargement de la destination : « Entrer » quand elle est prête. */
 async function entrer(joueur) {
@@ -61,6 +67,7 @@ async function ensemble(browser, testInfo, { etape = {}, mesures = true, niveau 
     await noter('entrée de B vue par A', await rejoindreParCode(b, code, a), { seuil: SEUILS.entree });
     await a.page.getByRole('button', { name: 'Lancer la partie' }).click();
     await noter('écart de départ (destination)', await ecart([a, b], (page) => page.getByRole('button', { name: 'Entrer' }), { timeout: 30_000 }), { seuil: SEUILS.depart });
+    await lireTutoriels(a, b);
     if (niveau) await carteNiveau(a.page, niveau).check();
     for (const j of [a, b]) await noter(`scène 3D de ${j.pseudo} prête`, await entrer(j), { seuil: SEUILS.scene });
     return { a, b };
@@ -120,6 +127,7 @@ test('#574 : l\'hôte choisit le niveau, son coéquipier voit le choix en direct
     for (const j of [a, b]) await lancerEtape(j, ETAPE, MARSEILLE);
     await rejoindreParCode(b, await creerPartie(a), a);
     await a.page.getByRole('button', { name: 'Lancer la partie' }).click();
+    await lireTutoriels(a, b);
     // Décor chargé chez les deux : l'hôte peut entrer, pas son coéquipier
     await expect(a.page.getByRole('button', { name: 'Entrer' })).toBeEnabled({ timeout: 30_000 });
     await expect(b.page.getByText('En attente du choix de l’hôte')).toBeVisible({ timeout: 30_000 });
@@ -330,6 +338,7 @@ for (const [chemin, entrer591] of [
         const code = await creerPartie(a);
         await entrer591(b, code, a);
         await a.page.getByRole('button', { name: 'Lancer la partie' }).click();
+        await lireTutoriels(a, b);
         for (const j of [a, b]) {
             await expect(j.page.getByText(/Bordeaux vers 1880/).first(), `ville de ${j.pseudo}`).toBeVisible({ timeout: 30_000 });
             await expect(j.page.getByText(/Marseille vers 1880/)).toHaveCount(0);
