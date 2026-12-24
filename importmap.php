@@ -28,6 +28,10 @@ return [
     'admin/configuration' => [
         'path' => './assets/admin/configuration.js',
     ],
+    // Formulaire de la scène du portail (#604), importé par templates/admin/scene/_formulaire.html.twig
+    'admin/scene' => [
+        'path' => './assets/admin/scene.js',
+    ],
     '@hotwired/stimulus' => [
         'version' => '3.2.2',
     ],

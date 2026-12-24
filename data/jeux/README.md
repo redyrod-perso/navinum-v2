@@ -138,7 +138,7 @@ exposition:
     scene:                            # facultative (#597) : ce que dessine le portail ; sinon scène automatique (le logo)
       sol: { image: '@image:nympheas' }
       couleur: '#5cc2b5'              # entre guillemets, sinon YAML lit un commentaire
-      objets:                         # 1 à 5 images détourées (PNG ou WebP)
+      objets:                         # 0 à 5 images détourées (PNG ou WebP) ; aucune : sol obligatoire
         - { image: '@image:barque', taille: 1.2, animation: flotte }
     publics: Tout public
     langues: fr

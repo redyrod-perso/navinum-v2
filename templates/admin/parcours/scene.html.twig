@@ -1,0 +1,17 @@
+{% extends 'admin/layout.html.twig' %}
+{% set parcours = placement.parcours %}
+{% block title %}Scène · {{ titre }}{% endblock %}
+{% block body %}
+<nav aria-label="Fil d'Ariane"><ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ path('admin_parcours_index') }}">Parcours</a></li>
+    <li class="breadcrumb-item"><a href="{{ path('admin_parcours_show', {id: parcours.id}) }}">{{ parcours.libelle }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ placement.interactif.libelle }}</li>
+</ol></nav>
+<h1 class="h3 mb-3">{{ titre }} <span class="text-secondary fs-6">dans « {{ parcours.libelle }} »</span></h1>
+{{ include('admin/parcours/_onglets.html.twig', {actif: 'scene', erreurs: erreurs|length}) }}
+{{ include('admin/scene/_formulaire.html.twig', {
+    jeu: placement.interactif.libelle,
+    annuler: path('admin_parcours_show', {id: parcours.id}),
+}) }}
+{% endblock %}
+{% block javascripts %}{{ include('admin/scene/_script.html.twig') }}{% endblock %}

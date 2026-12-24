@@ -1,0 +1,15 @@
+{% extends 'admin/layout.html.twig' %}
+{% block title %}Scène · {{ exposition.libelle }}{% endblock %}
+{% block body %}
+<nav aria-label="Fil d'Ariane"><ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ path('admin_exposition_index') }}">Expositions</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Modifier</li>
+</ol></nav>
+<h1 class="h3 mb-3">{{ exposition.libelle }}</h1>
+{{ include('admin/exposition/_onglets.html.twig', {actif: 'scene', erreurs: erreurs|length}) }}
+{{ include('admin/scene/_formulaire.html.twig', {
+    fiche: path('admin_exposition_edit', {id: exposition.id}),
+    annuler: path('admin_exposition_index'),
+}) }}
+{% endblock %}
+{% block javascripts %}{{ include('admin/scene/_script.html.twig') }}{% endblock %}

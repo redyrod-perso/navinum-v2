@@ -4,8 +4,12 @@ namespace App\Controller\Admin;
 
 use App\Entity\Exposition;
 use App\Form\ExpositionType;
+use App\Portail\SaisieDeScene;
+use App\Portail\Scenes;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -14,6 +18,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class ExpositionAdminController extends AbstractCrudController
 {
     use OrganisateurScopeTrait;
+    use SceneAdminTrait;
 
     protected function config(): array
     {
@@ -35,7 +40,18 @@ final class ExpositionAdminController extends AbstractCrudController
             // Nombre de parcours : lien vers la liste des parcours de cette exposition
             'liens' => ['parcours' => ['route' => 'admin_parcours_index', 'parametre' => 'exposition']],
             'sort' => ['createdAt' => \SortDirection::Descending],
+            'templates' => 'exposition',
         ];
+    }
+
+    /** Onglet « Scène » (#604) : ce que le portail montre dans l'anneau de l'exposition. */
+    #[Route('/{id}/scene', name: 'scene', requirements: ['id' => '[0-9a-f-]{36}'], methods: ['GET', 'POST'])]
+    public function scene(Request $request, string $id, Scenes $scenes, SaisieDeScene $saisie): Response
+    {
+        /** @var Exposition $exposition */
+        $exposition = $this->findEntity($id);
+
+        return $this->pageDeScene($request, $exposition, $scenes, $saisie, 'admin/exposition/scene.html.twig', ['exposition' => $exposition]);
     }
 
     protected function listQueryBuilder(): QueryBuilder

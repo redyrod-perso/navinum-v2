@@ -1,0 +1,5 @@
+{{ include('admin/scene/_onglets.html.twig', {
+    fiche_titre: 'Fiche',
+    fiche: path('admin_exposition_edit', {id: exposition.id}),
+    scene: path('admin_exposition_scene', {id: exposition.id}),
+}) }}

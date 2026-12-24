@@ -9,6 +9,8 @@ use App\Entity\ParcoursInteractif;
 use App\Form\ParcoursType;
 use App\Portail\Portail;
 use App\Portail\QrCodes;
+use App\Portail\SaisieDeScene;
+use App\Portail\Scenes;
 use App\Service\ConfigSchema;
 use App\Service\JsonLisible;
 use App\Service\LaunchService;
@@ -40,6 +42,7 @@ final class ParcoursAdminController extends AbstractCrudController
 {
     use OngletsConfigurationTrait;
     use OrganisateurScopeTrait;
+    use SceneAdminTrait;
 
     private const ID = '[0-9a-f-]{36}';
 
@@ -230,6 +233,15 @@ final class ParcoursAdminController extends AbstractCrudController
             'export_secrets' => $this->isFullAdmin(),
             ...$this->vueOnglets($request, $isSchema ? $schema : null, $pi->getInteractif(), $base, $parOnglet, $affichee),
         ]);
+    }
+
+    /** Onglet « Scène » (#604) : ce que le portail montre dans l'anneau de l'étape. */
+    #[Route('/{id}/interactifs/{placement}/scene', name: 'scene', requirements: ['id' => self::ID, 'placement' => self::ID], methods: ['GET', 'POST'])]
+    public function scene(Request $request, string $id, string $placement, Scenes $scenes, SaisieDeScene $saisie): Response
+    {
+        $pi = $this->findPlacement($id, $placement);
+
+        return $this->pageDeScene($request, $pi, $scenes, $saisie, 'admin/parcours/scene.html.twig', ['placement' => $pi, 'titre' => Portail::titre($pi)]);
     }
 
     /**
