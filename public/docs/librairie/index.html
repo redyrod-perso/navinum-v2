@@ -1172,7 +1172,8 @@ await partie.rejoindreOuverte(parties[0].id, 'Tom');
 </code></pre>
 <p>Chaque partie dit qui attend (<code>hote.pseudo</code>, <code>hote.avatar</code>, <code>hote.avatarReglages</code> pour <code>NavinumAPI.avatar.dessinerAvatar()</code>),
 à quoi (<code>jeu</code>, <code>titre</code>), les places (<code>joueurs</code>, <code>max</code>, <code>places</code>) et depuis quand (<code>depuis</code>). <code>etape</code>, <code>exposition</code> et <code>lien</code>
-(0.88.0) disent où elle se joue : le portail s'en sert, un jeu n'en a pas besoin.</p>
+(0.88.0) disent où elle se joue : le portail s'en sert, un jeu n'en a pas besoin. <code>rendezVous</code> (0.90.0, <code>{ titre, heure }</code> ou
+null) : partie ouverte par le musée à une heure annoncée ; tant que <code>joueurs</code> vaut 0, montrer son titre plutôt que l'hôte.</p>
 <ul>
 <li>Erreurs : <code>PROFIL_CACHE</code>, <code>NON_IDENTIFIE</code> (invité), <code>SESSION_INTROUVABLE</code> (partie lancée ou refermée),
 <code>GROUPE_COMPLET</code>, <code>EXCLU</code>. Au lancement, la partie quitte la liste ; l'interrupteur repart éteint à la partie suivante.</li>
