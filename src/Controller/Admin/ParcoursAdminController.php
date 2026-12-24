@@ -420,7 +420,7 @@ final class ParcoursAdminController extends AbstractCrudController
     protected function cascades(): array
     {
         return [
-            [ParcoursInteractif::class, 'parcours', 'étape (interactif placé)', 'étapes (interactifs placés)'],
+            [ParcoursInteractif::class, 'parcours', 'étape (interactif placé, avec ses rendez-vous)', 'étapes (interactifs placés, avec leurs rendez-vous)'],
         ];
     }
 }

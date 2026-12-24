@@ -155,7 +155,7 @@ final class AdminCoherenceTest extends WebTestCase
         $this->assertSame('Supprimer définitivement cet élément ? Seront aussi supprimés : 2 lignes d’XP de visiteurs.', $this->confirmation($client));
 
         $client->request('GET', '/admin/interactifs?q='.urlencode($interactif->getLibelle()));
-        $this->assertSame('Supprimer définitivement cet élément ? Seront aussi supprimés : 1 étape de parcours, 2 jetons de lancement.', $this->confirmation($client));
+        $this->assertSame('Supprimer définitivement cet élément ? Seront aussi supprimés : 1 étape de parcours (avec ses rendez-vous), 2 jetons de lancement.', $this->confirmation($client));
 
         // Sans rien de lié : la question seule
         $seul = self::interactif($client);
