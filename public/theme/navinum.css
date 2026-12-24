@@ -729,6 +729,8 @@ body.nv {
     border-radius: var(--nv-rayon-grand); background: var(--nv-surface); color: var(--nv-texte); font-family: var(--nv-police); line-height: 1.4; text-align: left;
 }
 .nv-rejouer[hidden] { display: none; }
+/* Dans un panneau du jeu (#503) : ni second fond ni secondes marges */
+.nv-panneau .nv-rejouer { padding: 0; background: none; }
 .nv-rejouer p { margin: 0; }
 .nv-rejouer .nv-rejouer__titre { margin: 0; font-size: var(--nv-taille-titre-3); font-weight: 800; line-height: 1.2; }
 .nv-rejouer__titre:focus { outline: none; box-shadow: none; }

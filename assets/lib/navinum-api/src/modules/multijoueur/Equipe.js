@@ -48,6 +48,19 @@ export function presentsDe(joueurs, presents = [], moi = null) {
 }
 
 /**
+ * Partie jouée seul (#503), avec ou sans bot : à la fin, le jeu propose alors de rejouer avec d'autres
+ * ({@link Multijoueur#rejouerAvecDautres}). Un joueur dont la page s'est fermée compte encore ; un joueur qui a quitté la
+ * partie n'y est plus. Faux hors d'une partie.
+ * @param {{joueurs: Array<{bot?: boolean}>}|null} etat - `partie.etat()`
+ * @returns {boolean}
+ * @example
+ * if (NavinumAPI.equipe.joueeSeul(partie.etat())) montrerPanneau();
+ */
+export function joueeSeul(etat) {
+    return ((etat && etat.joueurs) || []).filter(j => !j.bot).length === 1;
+}
+
+/**
  * Arbitre : le joueur qui décide des tâches communes (départ, fin du temps, clôture d'un vote…), pour qu'un seul
  * appareil les fasse. C'est le premier joueur humain présent dans l'ordre de la partie ({@link presentsDe}) : le même
  * sur tous les appareils, recalculé quand la présence change (un hôte qui ferme sa page passe la main). Null sans
@@ -267,5 +280,5 @@ export class Positions {
 
 /** Fonctions pures des briques d'équipe : `NavinumAPI.equipe`, `api.multijoueur.equipe`. */
 export const equipe = Object.freeze({
-    ECRANS, DUREE_VOTE_DEFAUT, BATTEMENT_DEFAUT, ecranDe, presentsDe, arbitre, voteOuvert, ouvrirVote, voter, issueVote, cloreVote,
+    ECRANS, DUREE_VOTE_DEFAUT, BATTEMENT_DEFAUT, ecranDe, presentsDe, joueeSeul, arbitre, voteOuvert, ouvrirVote, voter, issueVote, cloreVote,
 });

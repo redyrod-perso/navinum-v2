@@ -97,6 +97,7 @@ body { margin: 0; background: var(--nv-fond); color: var(--nv-texte); font-famil
 .sd-fin__gains { display: grid; gap: var(--nv-esp-2); justify-items: center; }
 .sd-fin__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--nv-esp-2); }
 .sd-fin__actions .nv-bouton { min-height: 44px; min-width: 10rem; }
+.sd-fin__rejouer { width: 100%; }
 .sd-classement__moi th, .sd-classement__moi td { font-weight: var(--nv-graisse-forte); background: var(--nv-surface-haute); }
 .sd-classement { border-collapse: collapse; width: 100%; max-width: 36rem; text-align: left; }
 .sd-classement th, .sd-classement td { padding: var(--nv-esp-2); border-bottom: 1px solid var(--nv-bordure); text-align: left; }

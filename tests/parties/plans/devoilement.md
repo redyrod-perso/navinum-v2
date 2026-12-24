@@ -12,6 +12,7 @@ manches de 20 s, un rôdeur, objectif hors d'atteinte (la manche finit au temps)
 | Téléphone d'entrée de gamme | B en 4G simulée et processeur ×4 | fin identique | chargement de B (8 s), images par seconde de B, écarts, propagation |
 | « Commencer maintenant » (#541) | à 2, fin de la manche 1 : A (hôte) voit le bouton sur l'attente, B seulement le décompte ; A le touche | les deux partent ensemble à la manche 2 sans attendre les 50 s, B joue (capture vue par A), fin identique | écart de départ de la manche avancée (500 ms), délai clic → manche 2 (6 s) |
 | Seul : « Commencer maintenant » (#541) | « Jouer seul », fin de la manche 1, cartel, bouton | la manche 2 part dès son chargement (sans « Départ dans ») | délai clic → manche 2 (3 s) |
+| Après une partie seul (#503) | A finit seul, « Créer une partie », B entre par le code ; ou A abandonne puis « Rejouer seul » | la manche 1 dure ses 20 s et la manche 2 est annoncée ; une partie repart | - |
 
 Entre deux manches, la pause (environ 50 s, lecture du cartel) est celle du jeu, sauf si l'hôte touche « Commencer
 maintenant » : une partie dure 2 min environ.

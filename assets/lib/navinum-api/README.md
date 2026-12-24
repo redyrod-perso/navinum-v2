@@ -540,7 +540,7 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `Auth` | `NavinumAPI.Auth`, `api.auth` | identification des joueurs (voir [Authentification](#authentification-des-joueurs)) |
 | `Gamification` | `NavinumAPI.Gamification`, `api.gamification` | XP et médailles (voir [Gamification](#gamification)) |
 | `Multijoueur`, `Partie` | `NavinumAPI.Multijoueur`, `NavinumAPI.Partie`, `api.multijoueur` | groupe, lobby, partie (voir [Multijoueur](#multijoueur)) |
-| `equipe`, `Positions` | `NavinumAPI.equipe`, `api.multijoueur.equipe`, `NavinumAPI.Positions` | briques d'équipe : `ecranDe`, `presentsDe`, `arbitre`, vote (`ouvrirVote`, `voter`, `issueVote`, `cloreVote`, `voteOuvert`) ; positions par `partie.positions()` (voir [Briques d'équipe](#briques-déquipe--positions-arbitre-vote-écran-369)) |
+| `equipe`, `Positions` | `NavinumAPI.equipe`, `api.multijoueur.equipe`, `NavinumAPI.Positions` | briques d'équipe : `ecranDe`, `presentsDe`, `joueeSeul`, `arbitre`, vote (`ouvrirVote`, `voter`, `issueVote`, `cloreVote`, `voteOuvert`) ; positions par `partie.positions()` (voir [Briques d'équipe](#briques-déquipe--positions-arbitre-vote-écran-369)) |
 | `avatar` | `NavinumAPI.avatar`, `api.avatar` | avatar dessiné (#404) : `dessiner(reglages, { nom, taille })` (SVG), `element()`, `reglagesValides()`, `reglagesDepuis(proposition)`, `couleurProche()`, `auHasard()`, `libelle()`, `couleurs()`, `CATALOGUE`, `REGLAGES`, `valeurs()` ; d'après une photo (#405) : `CADRAGE`, `mesurerCouleurs()`, `reglagesDepuisPhoto()` (voir [Avatar du joueur](#avatar-du-joueur)) |
 | `Theme` | `api.theme` | thème graphique : `adresse()`, `appliquer({ variante, activer })`, `variante(nom)`, `variables()` (voir [Thème](#thème-graphique-navinum-facultatif)) |
 | `Bandeau` | `NavinumAPI.Bandeau`, `api.bandeau` | coins Navinum (voir [Coins](#coins-navinum)) |
@@ -1002,7 +1002,8 @@ Seuls les **comptes qui se montrent aux autres** ouvrent, voient et rejoignent c
   une fois, joueur connecté ; le paramètre est ensuite retiré de l'adresse. Elle passe avant la partie gardée sur
   l'appareil. Refus : `partie.refusEntree()` → `{ code, message…, ouverte }`, affiché par les écrans communs.
   `api.multijoueur.idPartieOuverte()` dit si la page a été ouverte ainsi (identifiant ou null).
-- **Panneau « Rejouer avec d'autres »**, dans l'écran de fin d'une partie jouée seul :
+- **Panneau « Rejouer avec d'autres »**, dans l'écran de fin d'une partie jouée seul
+  (`NavinumAPI.equipe.joueeSeul(partie.etat())`, bots non comptés, 0.88.0) :
 
 ```javascript
 const panneau = api.multijoueur.rejouerAvecDautres({
@@ -1021,6 +1022,8 @@ panneau.detruire();
   `interactif`, `titre`, `creer` (options de `partie.creer()`), `retour` (`false` pour masquer « Retour au musée », ou une
   fonction). Rendu propre au jeu : sans `element`, `panneau.modele()` / `onChange()` et les actions `rejoindre(id)`,
   `creer()`, `seMontrer()`, `rejouerSeul()`, `retour()`.
+  Entrée refusée depuis une partie finie (complète, commencée, réseau…) : l'étape reste `terminee`, donc l'écran de fin
+  et le message du panneau aussi (0.88.0).
 - **Sans les écrans communs** :
 
 ```javascript

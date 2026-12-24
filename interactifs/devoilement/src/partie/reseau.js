@@ -82,6 +82,7 @@ async function commencerPartieReseau(e) {
         bonnes: 0,
     };
     // Première manche : quelques secondes après le départ donné par le serveur ; les suivantes, dans l'état partagé
+    r.fins = {}; // celles d'une partie précédente dans la même page finiraient les manches de celle-ci
     r.manches = { [depart]: (Number.isFinite(e.debut) ? e.debut : api.horloge.maintenant()) + DECOMPTE };
     try {
         surEtatPartage((await r.partie.etatPartage.lire()).etat);

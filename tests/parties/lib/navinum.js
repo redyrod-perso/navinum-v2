@@ -18,15 +18,17 @@ const PARAM_INVITATION = 'nvgroupe';
  *
  * @param {import('@playwright/test').Browser} browser
  * @param {string} pseudo
- * @param {{ largeur?: number, hauteur?: number }} [ecran] - Téléphone en portrait par défaut
+ * @param {{ largeur?: number, hauteur?: number, compte?: boolean }} [options] - Téléphone en portrait par défaut ;
+ *        `compte` : l'invité crée un compte et se montre aux autres visiteurs (parties ouvertes, #499)
  */
-export async function creerJoueur(browser, pseudo, { largeur = 390, hauteur = 844 } = {}) {
+export async function creerJoueur(browser, pseudo, { largeur = 390, hauteur = 844, compte = false } = {}) {
     const context = await browser.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: true, locale: 'fr-FR' });
     ouverts.add(context);
     context.on('close', () => ouverts.delete(context));
     const reponse = await context.request.post(`${NAVINUM_URL}/api/visiteur/invite`, { data: { pseudo } });
     expect(reponse.ok(), `invité ${pseudo} : ${reponse.status()}`).toBeTruthy();
     const invite = await reponse.json();
+    if (compte) Object.assign(invite, await devenirCompte(context, pseudo, invite.token));
     const conserve = { ...invite.visiteur, pseudo, token: invite.token, expiresAt: invite.expiresAt, appareil: invite.appareil };
     const hoteInteractifs = new URL(INTERACTIFS_URL).hostname;
     await context.addInitScript(({ hote, joueur }) => {
@@ -42,6 +44,19 @@ export async function creerJoueur(browser, pseudo, { largeur = 390, hauteur = 84
     });
     page.on('pageerror', (e) => joueur.erreurs.push(String(e)));
     return joueur;
+}
+
+/** L'invité crée un compte (adresse de test, jamais réelle) et coche « Me montrer aux autres » ; rend sa session. */
+async function devenirCompte(context, pseudo, token) {
+    const inscription = await context.request.post(`${NAVINUM_URL}/api/visiteur/inscription`, {
+        headers: { Authorization: `Bearer ${token}` },
+        data: { email: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}@parties.test`, motDePasse: `Partie-${Math.random().toString(36).slice(2)}-9`, pseudo, conditionsAcceptees: true },
+    });
+    expect(inscription.status(), `compte ${pseudo}`).toBe(201);
+    const session = await inscription.json();
+    const profil = await context.request.patch(`${NAVINUM_URL}/api/visiteur/moi/profil`, { headers: { Authorization: `Bearer ${session.token}` }, data: { montrerAuxAutres: true } });
+    expect(profil.ok(), `profil de ${pseudo} : ${profil.status()}`).toBeTruthy();
+    return session;
 }
 
 /** Ouvre l'interactif ; rend le temps (ms) jusqu'au premier écran utile (`pret`, un localisateur de la page). */
@@ -85,6 +100,26 @@ export async function creerPartie(joueur) {
     const code = (texte.match(/code de la partie\s+([A-Z0-9]{4})/i) || [])[1];
     expect(code, 'code de la partie affiché').toMatch(/^[A-Z0-9]{4}$/);
     return code;
+}
+
+/** Panneau commun « Rejouer avec d'autres » (#499), à la fin d'une partie jouée seul (#503). */
+export const panneauRejouer = (page) => page.locator('.nv-rejouer').filter({ has: page.getByRole('heading', { name: 'Rejouer avec d\'autres' }) });
+
+/**
+ * De l'écran de fin d'une partie jouée seul à une partie à deux (#503) : « Créer une partie » du panneau mène à la salle
+ * d'attente, `autre` y entre par le code, `seul` lance. `autre` est déjà sur l'écran d'entrée du jeu.
+ */
+export async function rejouerADeux(seul, autre) {
+    await expect(panneauRejouer(seul.page)).toBeVisible({ timeout: 60_000 });
+    const code = await creerPartie(seul);
+    await expect(panneauRejouer(seul.page)).toHaveCount(0);
+    await rejoindreParCode(autre, code, seul);
+    await seul.page.getByRole('button', { name: 'Lancer la partie' }).click();
+}
+
+/** Capture de recette, hors dépôt (`RECETTE_DIR`, ex. /tmp/recette) : page entière si demandé. */
+export async function capture(page, nom, { entiere = false } = {}) {
+    if (process.env.RECETTE_DIR) await page.screenshot({ path: `${process.env.RECETTE_DIR}/${nom}.png`, fullPage: entiere });
 }
 
 /** B rejoint par le code saisi ; rend le délai (ms) jusqu'à ce que l'hôte le voie dans la salle d'attente. */

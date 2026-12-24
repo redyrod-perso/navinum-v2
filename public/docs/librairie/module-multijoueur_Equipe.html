@@ -1439,6 +1439,166 @@ Null s'il n'y a pas de vote ouvert, ou s'il est encore en cours.</p>
     
 
     
+    <h4 class="name" id=".joueeSeul"><span class="type-signature">(static) </span>joueeSeul<span class="signature">(etat)</span><span class="type-signature"> &rarr; {boolean}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Partie jouée seul (#503), avec ou sans bot : à la fin, le jeu propose alors de rejouer avec d'autres
+(<a href="Multijoueur.html#rejouerAvecDautres"><code>Multijoueur#rejouerAvecDautres</code></a>). Un joueur dont la page s'est fermée compte encore ; un joueur qui a quitté la
+partie n'y est plus. Faux hors d'une partie.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>etat</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p><code>partie.etat()</code></p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">boolean</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+    <h5>Example</h5>
+    
+    <pre class="prettyprint"><code>if (NavinumAPI.equipe.joueeSeul(partie.etat())) montrerPanneau();</code></pre>
+
+
+
+        
+            
+
+    
+
+    
     <h4 class="name" id=".ouvrirVote"><span class="type-signature">(static) </span>ouvrirVote<span class="signature">(vote, options)</span><span class="type-signature"> &rarr; {VoteEquipe|null}</span></h4>
     
 

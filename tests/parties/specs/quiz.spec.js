@@ -1,6 +1,6 @@
 // Quiz : parties automatiques à 2 joueurs (#456), plan dans plans/quiz.md.
 import { test, expect } from '../lib/test.js';
-import { creerJoueur, ouvrir, lancerEtape, chargements, creerPartie, rejoindreParCode, rejoindreParLien, ecart, veille, ralentir, tasJs, rienDeCoupe, resume, fermer } from '../lib/navinum.js';
+import { capture, panneauRejouer, rejouerADeux, creerJoueur, ouvrir, lancerEtape, chargements, creerPartie, rejoindreParCode, rejoindreParLien, ecart, veille, ralentir, tasJs, rienDeCoupe, resume, fermer } from '../lib/navinum.js';
 import { mesurer } from '../lib/rapport.js';
 
 /** Quiz multijoueur (manifeste public/interactifs/01a1ff1a-…/navinum.json), jeu de données `test-minimal`. */
@@ -10,7 +10,7 @@ const QUIZ = '01a1ff1a-e2c7-7a84-a105-14bce90f8e06';
 const SEUILS = { chargement: 3_000, chargementLent: 8_000, entree: 1_500, depart: 1_000, question: 1_000 };
 
 /** Numéro de question du compteur arcade (« 01/10 »). */
-const compteur = (n, total) => (page) => page.getByText(`${String(n).padStart(String(total).length, '0')}/${total}`, { exact: true });
+const compteur = (n, total) => (page) => page.locator('.quiz-arcade .nv-arcade__score').filter({ hasText: 'Question' }).getByText(`${String(n).padStart(String(total).length, '0')}/${total}`, { exact: true });
 
 /** L'hôte lance la partie : thème « Histoire ». Rend le nombre de questions. */
 async function lancer(hote) {
@@ -288,4 +288,57 @@ test('partie d\'une autre étape (#591) : B joue avec les questions de la partie
     expect(pages.adresses.length, 'ouverture, puis une seule conduite').toBe(3);
     for (const j of [a, b, c]) expect(j.erreurs.filter((e) => !/409/.test(e)), `console de ${j.pseudo}`).toEqual([]);
     await fermer(a, b, c);
+});
+
+/** « Quiz A » (2 questions, un seul thème) joué seul jusqu'à l'écran de fin. */
+async function finirSeul(joueur) {
+    for (const n of [1, 2]) {
+        await expect(compteur(n, 2)(joueur.page)).toBeVisible({ timeout: 20_000 });
+        await repondre(joueur);
+    }
+    await expect(panneauRejouer(joueur.page)).toBeVisible({ timeout: 20_000 });
+}
+
+test('#503 : après une partie seul, « Rejouer seul » puis une partie à deux ; rien ne reste de la précédente', async ({ browser }) => {
+    const a = await creerJoueur(browser, 'Alice', { largeur: 375, hauteur: 812 });
+    const b = await creerJoueur(browser, 'Bruno');
+    await Promise.all([lancerEtape(a, ETAPE_A), lancerEtape(b, ETAPE_A)]);
+    await a.page.getByRole('button', { name: /Jouer seul/ }).click();
+    await finirSeul(a);
+    await rienDeCoupe(a.page);
+    await capture(a.page, 'quiz-fin-invite', { entiere: true });
+    await a.page.getByRole('button', { name: 'Rejouer seul' }).click();
+    await finirSeul(a);
+    await rejouerADeux(a, b);
+    await jouer([a, b], 2);
+    await finIdentique(a, b);
+    await expect(a.page.locator('.podium__place'), 'à deux : podium, sans panneau').toHaveCount(2);
+    await expect(panneauRejouer(a.page)).toHaveCount(0);
+    await fermer(a, b);
+});
+
+test('#503 : parties ouvertes à la fin d\'une partie seul ; entrée refusée, le résultat reste ; puis « Rejoindre »', async ({ browser }) => {
+    const malo = await creerJoueur(browser, 'Malo', { compte: true });
+    const nour = await creerJoueur(browser, 'Nour', { compte: true, largeur: 375, hauteur: 812 });
+    await Promise.all([lancerEtape(malo, ETAPE_A), lancerEtape(nour, ETAPE_A)]);
+    await creerPartie(malo);
+    await malo.page.getByRole('switch', { name: 'Partie ouverte' }).click();
+    await nour.page.getByRole('button', { name: /Jouer seul/ }).click();
+    await finirSeul(nour);
+    const rejoindre = nour.page.getByRole('button', { name: 'Rejoindre la partie de Malo' }).first();
+    await expect(rejoindre).toBeVisible();
+    await rienDeCoupe(nour.page);
+    await capture(nour.page, 'quiz-fin-compte', { entiere: true });
+    // Partie complète entre-temps : message dans le panneau, l'écran de fin ne bouge pas
+    await nour.page.route('**/api/session/ouverte/**', (route) => route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ error: 'Cette partie est complète.', code: 'GROUPE_COMPLET' }) }));
+    await rejoindre.click();
+    await expect(panneauRejouer(nour.page).getByRole('alert')).not.toBeEmpty();
+    await expect(nour.page.locator('.quiz-fin__score')).toBeVisible();
+    await capture(nour.page, 'quiz-fin-refus', { entiere: true });
+    await nour.page.unroute('**/api/session/ouverte/**');
+    await rejoindre.click();
+    await expect(nour.page.getByText(/Tu es dans la partie/i)).toBeVisible();
+    await expect(malo.page.getByText('Nour', { exact: true }).first()).toBeVisible();
+    await capture(nour.page, 'quiz-salle-rejointe');
+    await fermer(malo, nour);
 });

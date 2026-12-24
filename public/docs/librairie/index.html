@@ -599,7 +599,7 @@ sont attachés à <code>NavinumAPI</code> quand une colonne « Accès » l'indiq
 <tr>
 <td><code>equipe</code>, <code>Positions</code></td>
 <td><code>NavinumAPI.equipe</code>, <code>api.multijoueur.equipe</code>, <code>NavinumAPI.Positions</code></td>
-<td>briques d'équipe : <code>ecranDe</code>, <code>presentsDe</code>, <code>arbitre</code>, vote (<code>ouvrirVote</code>, <code>voter</code>, <code>issueVote</code>, <code>cloreVote</code>, <code>voteOuvert</code>) ; positions par <code>partie.positions()</code> (voir <a href="#briques-d%C3%A9quipe--positions-arbitre-vote-%C3%A9cran-369">Briques d'équipe</a>)</td>
+<td>briques d'équipe : <code>ecranDe</code>, <code>presentsDe</code>, <code>joueeSeul</code>, <code>arbitre</code>, vote (<code>ouvrirVote</code>, <code>voter</code>, <code>issueVote</code>, <code>cloreVote</code>, <code>voteOuvert</code>) ; positions par <code>partie.positions()</code> (voir <a href="#briques-d%C3%A9quipe--positions-arbitre-vote-%C3%A9cran-369">Briques d'équipe</a>)</td>
 </tr>
 <tr>
 <td><code>avatar</code></td>
@@ -1110,7 +1110,8 @@ liste porte « Par les parties ouvertes » et le créateur peut le retirer. Rien
 une fois, joueur connecté ; le paramètre est ensuite retiré de l'adresse. Elle passe avant la partie gardée sur
 l'appareil. Refus : <code>partie.refusEntree()</code> → <code>{ code, message…, ouverte }</code>, affiché par les écrans communs.
 <code>api.multijoueur.idPartieOuverte()</code> dit si la page a été ouverte ainsi (identifiant ou null).</li>
-<li><strong>Panneau « Rejouer avec d'autres »</strong>, dans l'écran de fin d'une partie jouée seul :</li>
+<li><strong>Panneau « Rejouer avec d'autres »</strong>, dans l'écran de fin d'une partie jouée seul
+(<code>NavinumAPI.equipe.joueeSeul(partie.etat())</code>, bots non comptés, 0.88.0) :</li>
 </ul>
 <pre class="prettyprint source lang-javascript"><code>const panneau = api.multijoueur.rejouerAvecDautres({
     partie,                                       // la partie de la page, celle de api.multijoueur.entree()
@@ -1126,7 +1127,9 @@ panneau.detruire();
 montre pas, invité, borne partagée : le nombre de parties et « Créer une partie », avec un code. Autres options : <code>nom</code>,
 <code>interactif</code>, <code>titre</code>, <code>creer</code> (options de <code>partie.creer()</code>), <code>retour</code> (<code>false</code> pour masquer « Retour au musée », ou une
 fonction). Rendu propre au jeu : sans <code>element</code>, <code>panneau.modele()</code> / <code>onChange()</code> et les actions <code>rejoindre(id)</code>,
-<code>creer()</code>, <code>seMontrer()</code>, <code>rejouerSeul()</code>, <code>retour()</code>.</p>
+<code>creer()</code>, <code>seMontrer()</code>, <code>rejouerSeul()</code>, <code>retour()</code>.
+Entrée refusée depuis une partie finie (complète, commencée, réseau…) : l'étape reste <code>terminee</code>, donc l'écran de fin
+et le message du panneau aussi (0.88.0).</p>
 <ul>
 <li><strong>Sans les écrans communs</strong> :</li>
 </ul>

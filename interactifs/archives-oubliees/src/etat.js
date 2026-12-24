@@ -38,6 +38,7 @@ export const etat = {
     repere: false, // en train de poser un repère
     chrono: null,
     finie: false,
+    rejouer: null, // panneau « Rejouer avec d'autres » de l'écran de fin (#503), ou null
     enigmes: [], // énigmes de la configuration (sans leurs secrets)
     ouverte: null, // énigme affichée dans le panneau
     saisies: new Map(), // rang → réponse en cours (gardée d'un rendu à l'autre)

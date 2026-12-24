@@ -54,7 +54,8 @@ décide de la fin et du gagnant. Contrôleur : `src/Controller/SessionController
     vient après 7 s au lieu de 2 s (le temps de la lire) ;
   - **fin** : podium des trois premiers (le premier au centre, avec la couronne ; égalités au même rang), suite du
     classement, cartel des gains (médailles, XP), « Rejouer » et « Retour au parcours » (`api.bandeau.urlPortail()`) ;
-    seul, « Votre score » ;
+    seul, « Votre score », puis le panneau « Rejouer avec d'autres » de la librairie à la place des boutons (1.8.0, #503 ;
+    pas en borne, où le joueur est déjà déconnecté) ;
   - **paysage** (téléphone) : cartel à gauche, réponses en 2 × 2 à droite (l'une sous l'autre sous 700 px de large) ;
   - couleurs : variables `--nv-*` uniquement (papier du cartel : `--nv-sable-50`, encre `--nv-nuit-800`) ; polices
     du système (empattements : Iowan Old Style, Palatino, Georgia…) ; sans `prefers-reduced-motion` seulement :

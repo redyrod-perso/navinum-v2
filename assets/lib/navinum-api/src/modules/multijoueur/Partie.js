@@ -527,9 +527,9 @@ export class Partie {
         const n = typeof nom === 'string' ? nom.trim() : '';
         if (!n) throw erreurs.creer('VALIDATION', 'Veuillez entrer votre nom.');
         if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifiez-vous pour jouer en groupe.');
-        if (this.courant.etape !== 'hors') await this.quitter();
-
         const prive = options.prive !== false;
+        await this.quitterPour({ garderFinie: prive });
+
         const nomGroupe = typeof options.nomGroupe === 'string' && options.nomGroupe.trim() ? options.nomGroupe.trim() : undefined;
         const etat = await this.dansCetOnglet(async () => {
             const data = await this.versSonEtape(`groupe:${nomGroupe}`, () => this.api.sessions.create({
@@ -583,7 +583,7 @@ export class Partie {
         if (!n) throw erreurs.creer('VALIDATION', 'Veuillez entrer votre nom.');
         if (typeof id !== 'string' || !MOTIF_OUVERTE.test(id)) throw erreurs.creer('SESSION_INTROUVABLE', 'Cette partie n\'est plus ouverte.');
         if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifiez-vous pour jouer en groupe.');
-        if (this.courant.etape !== 'hors') await this.quitter();
+        await this.quitterPour({ garderFinie: true });
 
         return this.dansCetOnglet(async () => {
             const data = await this.versSonEtape(`ouverte:${id}`, () => this.api.sessions.rejoindreOuverte(id, this.entree(n), { visiteurToken: this.jeton() }));
@@ -1114,6 +1114,7 @@ export class Partie {
         }
         Object.assign(this, { refus: null, refusOuverte: null });
         const g = data.sessionId || data.session.id || groupe;
+        this.quitterFinie(g);
         // Partie = interactif + groupe (#146) : l'interactif retenu par le serveur est repassé aux appels suivants
         this.interactifPartie = data.session.interactif || null;
         // Signaux (#255) : rythme permis par le serveur pour ce groupe
@@ -1914,6 +1915,35 @@ export class Partie {
                 this.api.config.log('Départ non enregistré', error);
             }
         }
+    }
+
+    /**
+     * Avant d'entrer dans une autre partie : quitte celle où l'on est. Une partie **finie** peut n'être quittée qu'une
+     * fois l'entrée réussie ({@link Partie#quitterFinie}) : refusée (partie complète, réseau…), le jeu reste sur son
+     * écran de fin, où le joueur lit pourquoi et choisit autre chose (#503).
+     * @param {{garderFinie: boolean}} options
+     * @returns {Promise<void>}
+     * @private
+     */
+    async quitterPour({ garderFinie }) {
+        const { etape } = this.courant;
+        if (etape === 'hors' || (garderFinie && etape === 'terminee')) return;
+        await this.quitter();
+    }
+
+    /**
+     * Entrée réussie dans le groupe `suivant` depuis une partie finie : elle est quittée (étape `hors`, puis `lobby` sans
+     * attente entre les deux). Le verrou « un seul onglet » reste pris : la page ne quitte pas le jeu.
+     * @param {string} suivant
+     * @private
+     */
+    quitterFinie(suivant) {
+        if (this.courant.etape !== 'terminee') return;
+        const verrou = this.liberationOnglet;
+        this.liberationOnglet = null;
+        if (suivant === this.courant.groupe) this.sortir(); // même groupe : le joueur vient d'y reprendre sa place
+        else this.quitter(); // jamais bloquant : le départ part sans être attendu
+        this.liberationOnglet = verrou;
     }
 
     /**

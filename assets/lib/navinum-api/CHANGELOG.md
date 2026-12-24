@@ -7,6 +7,18 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.88.0] - 2026-12-24
+
+### Added
+- `NavinumAPI.equipe.joueeSeul(partie.etat())` (#503) : la partie qui finit a-t-elle été jouée seul (avec ou sans bot) ?
+  Le jeu montre alors « Rejouer avec d'autres » dans son écran de fin.
+
+### Changed
+- **Depuis une partie finie**, `partie.creer()` (groupe privé) et `partie.rejoindreOuverte()` ne quittent l'ancienne
+  partie qu'une fois entrés dans la nouvelle (#503). Entrée refusée (partie complète, réseau…) : l'étape reste
+  `terminee`, le jeu garde son écran de fin et le panneau « Rejouer avec d'autres » dit pourquoi. Entrée réussie : `hors`
+  puis `lobby`, sans attente entre les deux.
+
 ## [0.87.0] - 2026-12-24
 
 ### Added

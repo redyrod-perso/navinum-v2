@@ -37,7 +37,9 @@ ouverte ».</li>
 <li>Invité, ou borne partagée : le nombre, et « Créer une partie ».</li>
 </ul>
 <p>Dès que le joueur est dans la salle d'attente, le panneau se retire : le jeu y affiche les écrans communs
-(<code>Entree</code>).</p></div>
+(<code>Entree</code>).
+Entrée refusée (partie complète, réseau…) : l'état de la partie ne change pas (<code>terminee</code>), le panneau reste et dit
+pourquoi (#503). <code>NavinumAPI.equipe.joueeSeul(partie.etat())</code> dit si la partie qui finit a été jouée seul.</p></div>
         
     
 </header>

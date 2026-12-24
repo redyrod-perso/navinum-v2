@@ -32,7 +32,7 @@ import { Plateau } from './affichage/plateau.js';
 import { Commandes } from './affichage/commandes.js';
 import { afficher, el, mascotte, nombre } from './affichage/dom.js';
 import { MOI, api, app, erreurs, fixerMoi, jeu, moi, rappels, reduit } from './contexte.js';
-import { quitterLaPartie } from './ecrans/salle.js';
+import { panneauRejouer, quitterLaPartie } from './ecrans/salle.js';
 import {
     annoncerFinDeManche, arreterAttentes, attendreManche, decompter, directionDistante, emettre, enAttenteInstantane, enReseau, entrerEnReseau, finirSiAnnoncee,
     noterEvenement, preparerManche, repriseALaMancheSuivante, totauxPrets,
@@ -141,6 +141,8 @@ function ecranFin({ terminee, rang = null }) {
         ? (rang === 1 ? 'Tout est dévoilé, bravo : vous gagnez !' : `Tout est dévoilé : vous finissez ${rang}e`)
         : 'Partie abandonnée';
     const niveauReprise = jeu.memoire.niveau;
+    // En réseau, jouée seul (avec son bot) : rejouer avec d'autres (#503)
+    const avecDautres = enReseau() && api.multijoueur.equipe.joueeSeul(jeu.reseau.partie.etat());
     const actions = enReseau() ? [el('button', { class: 'nv-bouton nv-bouton--principal', onclick: () => quitterLaPartie() }, 'Nouvelle partie')] : terminee
         ? [el('button', { class: 'nv-bouton nv-bouton--principal', onclick: () => commencerPartie(0) }, 'Rejouer depuis le niveau 1')]
         : [
@@ -174,9 +176,11 @@ function ecranFin({ terminee, rang = null }) {
         final,
         el('p', {}, `Score : ${nombre(partie.score)} points (niveau ${partie.numero + 1} sur ${jeu.niveaux.length})`),
         el('p', {}, nouveauRecord ? 'Nouveau record personnel !' : `Record personnel : ${nombre(jeu.memoire.record)} points`),
-        el('div', { class: 'nv-rangee dv-actions' }, actions)));
+        avecDautres ? panneauRejouer() : el('div', { class: 'nv-rangee dv-actions' }, actions)));
+    // Le jeu tient seul le score et la fin : la partie du serveur se ferme ici (plus de reprise), le panneau s'affiche
+    if (avecDautres) jeu.reseau.partie.quitter().catch(() => null);
     if (!terminee || rang !== 1) app.querySelector('.dv-mascotte')?.replaceWith(mascotte('inquiet'));
-    app.querySelector('button')?.focus();
+    app.querySelector(avecDautres ? '[data-cle="seul"]' : 'button')?.focus({ preventScroll: avecDautres });
     // Le focus va au bouton : le résultat est dit aux lecteurs d'écran (zone de la page, l'écran de jeu n'est plus là)
     globalThis.NavinumAPI?.accessibilite?.annoncer(`${titre}. Score : ${nombre(partie.score)} points.`);
 }

@@ -64,7 +64,8 @@ L'heure (`maintenant`) est toujours passée en paramètre : le jeu donne celle d
   (fiche, ou « Ce n'est pas sa place ! », dans la zone réservée sous le plateau, à côté en paysage ; elle se ferme
   seule ou par ×), **bilan** d'un entrepôt (plateau gardé, fiches, erreurs, points, « Entrepôt suivant », voir
   « Ergonomie » plus bas), **fin de partie** (score
-  d'équipe, une ligne par joueur, inventaire des fiches, « Un nouvel entrepôt », « Retour au parcours »).
+  d'équipe, une ligne par joueur, inventaire des fiches, « Un nouvel entrepôt », « Retour au parcours » ; en ligne,
+  seul avec le bot : panneau « Rejouer avec d'autres » de la librairie, 0.12.0, #503).
 - **Plateau** (`src/affichage/plateau.js`) : grille DOM de 8 × 11 cases ; caisses et dockers placés par `--x`, `--y`
   (glissent, sauf `prefers-reduced-motion`) ; chaque case a un nom accessible (« caisse : Thé », « zone B : Inde ») ;
   zones repérées par une **lettre** (A, B, C…) et nommées dans la légende (un nom de pays ne tient pas dans une case

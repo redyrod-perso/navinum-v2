@@ -23,6 +23,8 @@ const pluriel = (n, un, plusieurs) => (n > 1 ? `${n} ${plusieurs}` : `${n} ${un}
  *
  * Dès que le joueur est dans la salle d'attente, le panneau se retire : le jeu y affiche les écrans communs
  * ({@link Entree}).
+ * Entrée refusée (partie complète, réseau…) : l'état de la partie ne change pas (`terminee`), le panneau reste et dit
+ * pourquoi (#503). `NavinumAPI.equipe.joueeSeul(partie.etat())` dit si la partie qui finit a été jouée seul.
  *
  * @example
  * const panneau = api.multijoueur.rejouerAvecDautres({
