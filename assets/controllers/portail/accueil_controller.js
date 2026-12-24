@@ -57,9 +57,9 @@ export default class extends PageChemin {
     }
 
     ranger(ordre, scenes) {
-        const questions = new Map(this.questionTargets.map((el) => [Number(el.dataset.rang), el]));
-        questions.forEach((el, origine) => { el.dataset.rang = ordre.indexOf(origine); });
-        scenes[0].parentElement.append(...suiteDeLAccueil(ordre, scenes, questions));
+        const parRang = new Map(this.questionTargets.map((el) => [Number(el.dataset.rang), el]));
+        parRang.forEach((el, origine) => { el.dataset.rang = ordre.indexOf(origine); });
+        scenes[0].parentElement.append(...suiteDeLAccueil(ordre, scenes, parRang));
         const liste = this.listeTarget.querySelector('ul');
         const lignes = [...liste.children];
         liste.append(...ordre.map((origine) => lignes[origine]));

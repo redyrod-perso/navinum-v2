@@ -168,10 +168,13 @@ final class CreditsTest extends WebTestCase
     {
         $interactif = $this->importer(Uuid::v7()->toRfc4122(), null);
         $sol = $this->media('Sol', ['auteur' => 'Hal Dallage', 'licence' => 'CC BY 4.0']);
-        $this->placer($interactif, [])->setScene(['sol' => ['image' => $sol->getAdresse()], 'forme' => 'plat']);
+        $objet = $this->media('Statue', ['auteur' => 'Iris Marbre', 'licence' => 'CC BY 4.0']);
+        $this->placer($interactif, [])->setScene(['sol' => ['image' => $sol->getAdresse()], 'objets' => [['image' => $objet->getAdresse()]]]);
         $this->em->flush();
 
-        $this->assertStringContainsString('Sol '.$this->s.', Hal Dallage', $this->page()->filter('#expositions')->text());
+        $credits = $this->page()->filter('#expositions')->text();
+        $this->assertStringContainsString('Sol '.$this->s.', Hal Dallage', $credits);
+        $this->assertStringContainsString('Statue '.$this->s.', Iris Marbre', $credits);
     }
 
     /** Jeu livré avec des photos sous licence CC BY-SA : chacune est citée, une seule fois. */
