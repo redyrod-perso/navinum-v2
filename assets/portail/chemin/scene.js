@@ -154,6 +154,12 @@ export function vueDeScene(vue, { x, z }) {
 }
 
 /**
+ * Rayon d'un anneau posé au sol en (x, y) de l'écran, une fois qu'il en couvre les quatre coins (#602), en px. Vu par la
+ * caméra, l'anneau est aplati : son demi-axe vertical vaut `SINUS` fois ce rayon.
+ */
+export const rayonCouvrant = (x, y, largeur, hauteur) => Math.ceil(Math.hypot(Math.max(x, largeur - x), Math.max(y, hauteur - y) / SINUS));
+
+/**
  * Vrai si le point de la toile touche la scène : son rond, ou les objets qui se dressent au-dessus.
  * @param {number} haut - hauteur des objets au-dessus du centre, en part du rayon
  */

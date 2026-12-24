@@ -133,6 +133,26 @@ test('onglet caché : rien ne tourne, puis le dessin reprend', () => {
     assert.ok(chemin.avancee > 0);
 });
 
+test('toile recouverte par une fenêtre : rien n\'est dessiné dessous, puis le visiteur est tout de suite à sa place', () => {
+    const p = page();
+    const etats = [];
+    const chemin = new Chemin(p.toile, { scenes: TROIS, auDessin: (e) => etats.push(e.avancee) });
+    p.jouer(3);
+    chemin.couvrir(true);
+    assert.equal(p.images.size, 0);
+    p.defiler(2 * chemin.plan.pas);
+    p.cacher(true);
+    p.cacher(false);
+    chemin.demander();
+    assert.equal(p.images.size, 0, 'ni défilement, ni onglet, ni demande de la page ne le relancent');
+    chemin.couvrir(false);
+    assert.equal(etats.at(-1), 2, 'sans traverser le chemin');
+    assert.equal(p.jouer(3), 3);
+    chemin.arreter();
+    chemin.couvrir(false);
+    assert.equal(p.images.size, 0, 'page quittée : sans effet');
+});
+
 test('taille changée (téléphone tourné) : le visiteur reste devant la même scène', () => {
     const p = page();
     const chemin = new Chemin(p.toile, { scenes: TROIS });

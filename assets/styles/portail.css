@@ -196,7 +196,7 @@ body.portail {
 
 /* ------------------------------------------------------------------ Page d'une exposition : un carrefour (#601) */
 /* Liste des jeux par parcours : sans JavaScript, ou dans une fenêtre minuscule. Chaque parcours a sa
-   couleur, `--portail-ligne` ; la bulle d'un jeu se place dans ce bloc. */
+   couleur, `--portail-ligne`. */
 .portail-accueil--expo { position: relative; padding-bottom: var(--nv-esp-6); }
 .portail-carrefour .portail-scene-compte { margin: var(--nv-esp-2) 0 0; }
 .portail-lignes { list-style: none; margin: var(--nv-esp-3) 0 0; padding: 0; }
@@ -261,8 +261,6 @@ a.portail-voie-lien:hover .portail-voie-nom { text-decoration: underline; text-u
 .portail-accueil--anime .portail-voie--cachee { pointer-events: none; }
 /* Des lignes passent derrière « Fais défiler » et le nombre de visiteurs */
 .portail-accueil--expo.portail-accueil--anime :is(.portail-accueil-geste, .portail-accueil-presents) { padding: 0 var(--nv-esp-2); border-radius: var(--nv-rayon-petit); background: color-mix(in srgb, var(--nv-fond) 85%, transparent); }
-/* Présentation d'un jeu : fixe, au-dessus du chemin */
-.portail-accueil--expo > .portail-bulle { position: fixed; z-index: 11; max-height: calc(100dvh - 16px); overflow-y: auto; }
 /* Le retour reste dans l'en-tête ; le nom de l'exposition y vient quand sa scène a défilé */
 .portail:has(.portail-accueil--anime) .portail-contexte { visibility: visible; opacity: 1; transform: none; }
 .portail:has(.portail-accueil--anime) .portail-contexte-titre { opacity: 0; transition: opacity var(--nv-duree); }
@@ -329,11 +327,11 @@ a.portail-voie-lien:hover .portail-voie-nom { text-decoration: underline; text-u
 .portail-branche-compte { margin-left: auto; font-size: var(--nv-taille-petite); color: var(--nv-texte-doux); white-space: nowrap; }
 .portail-etape {
     position: absolute; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%;
-    border: 3px solid var(--nv-texte); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer;
+    display: grid; place-items: center; border: 3px solid var(--nv-texte); font-size: 18px; font-weight: 700; text-decoration: none;
     transition: transform var(--nv-duree) var(--nv-courbe-rebond), background var(--nv-duree);
     z-index: 2;
 }
-.portail-etape:hover, .portail-etape[aria-pressed="true"] { transform: scale(1.15); }
+.portail-etape:hover { transform: scale(1.15); }
 .portail-etape--dispo { background: var(--nv-accent); color: var(--nv-sur-accent); animation: portail-pouls 1.8s infinite; }
 .portail-etape--en_cours { background: var(--nv-recompense); color: var(--nv-sur-recompense); animation: portail-pouls 1.8s infinite; }
 .portail-etape--termine { background: var(--nv-progression); color: var(--nv-texte); }
@@ -344,47 +342,91 @@ a.portail-voie-lien:hover .portail-voie-nom { text-decoration: underline; text-u
     border-radius: var(--nv-rayon); background: color-mix(in srgb, var(--nv-fond) 80%, transparent);
     text-align: center; font-size: 0.8rem; line-height: 1.25; color: var(--nv-texte-doux); pointer-events: none;
 }
-.portail-etape[aria-pressed="true"] { animation: none; }
 
-/* Bulle d'une étape (#317) : elle naît du bouton ▶ (cercle qui grandit et change de couleur), puis son contenu apparaît */
-.portail-bulle {
-    position: absolute; z-index: 7; display: grid; gap: var(--nv-esp-1); padding: var(--nv-esp-3) var(--nv-esp-4) var(--nv-esp-4);
-    background: var(--nv-surface); border: 1px solid var(--nv-bordure); border-radius: var(--nv-rayon-grand);
-    box-shadow: var(--nv-ombre); text-align: left;
-    animation: portail-bulle-ouvre 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-.portail-bulle[hidden] { display: none; }
-.portail-bulle > * { margin: 0; animation: portail-apparait 260ms 180ms both; }
-.portail-bulle--ferme { animation: portail-bulle-ferme 240ms ease-in both; }
-.portail-bulle--ferme > * { animation: none; opacity: 0; }
-@keyframes portail-bulle-ouvre {
-    from { clip-path: circle(18px at var(--portail-bulle-x) var(--portail-bulle-y)); background: var(--nv-accent); }
-    to { clip-path: circle(150% at var(--portail-bulle-x) var(--portail-bulle-y)); background: var(--nv-surface); }
-}
-@keyframes portail-bulle-ferme {
-    from { clip-path: circle(150% at var(--portail-bulle-x) var(--portail-bulle-y)); }
-    to { clip-path: circle(18px at var(--portail-bulle-x) var(--portail-bulle-y)); background: var(--nv-accent); }
-}
-@keyframes portail-apparait { from { opacity: 0; transform: translateY(6px); } }
+/* Bouton « Fermer » d'une fenêtre */
 .portail-bulle-fermer {
-    /* Au-dessus du titre (animé, donc peint par-dessus sinon) et assez grand pour le doigt */
     position: absolute; top: 2px; right: 2px; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px;
     border: 0; border-radius: 50%; background: none; color: var(--nv-texte-doux); cursor: pointer;
-    animation: none !important;
 }
 .portail-bulle-fermer svg { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; pointer-events: none; }
 .portail-bulle-fermer:hover { background: var(--nv-surface-haute); color: var(--nv-texte); }
-.portail-bulle-fermer:focus-visible, .portail-bulle-plus:focus-visible { box-shadow: var(--nv-focus); }
-.portail-bulle-titre { padding-right: 36px; font-weight: 700; line-height: 1.25; }
-.portail-bulle-texte { font-size: var(--nv-taille-petite); color: var(--nv-texte-doux); line-height: 1.4; }
-.portail-bulle-etat { font-size: 0.75rem; color: var(--nv-progression-texte); }
-.portail-bulle-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--nv-esp-2) var(--nv-esp-3); margin-top: var(--nv-esp-2) !important; }
-.portail-bulle-plus {
-    min-height: 44px; border: 0; background: none; padding: var(--nv-esp-1) 0; font: inherit; font-size: var(--nv-taille-petite);
-    color: var(--nv-progression-texte); text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+.portail-bulle-fermer:focus-visible { box-shadow: var(--nv-focus); }
+
+/* Présentation d'un jeu (#602) : plein écran. L'anneau de sa scène grandit jusqu'à couvrir l'écran, et se referme sur elle ;
+   sa place et ses rayons sont posés par portail--presentation */
+@property --portail-anneau { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.portail-presentation {
+    position: fixed; inset: 0; z-index: 11; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0;
+    overflow: hidden; background-color: var(--nv-fond); color: var(--nv-texte);
+}
+.portail-presentation[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.portail-presentation::backdrop { background: none; }
+.portail-presentation--ouvre, .portail-presentation--ferme {
+    --portail-anneau-haut: calc(var(--portail-anneau) * var(--portail-anneau-sinus));
+    clip-path: ellipse(var(--portail-anneau) var(--portail-anneau-haut) at var(--portail-anneau-x) var(--portail-anneau-y));
+    background-image: radial-gradient(
+        ellipse var(--portail-anneau) var(--portail-anneau-haut) at var(--portail-anneau-x) var(--portail-anneau-y),
+        transparent calc(100% - 22px), color-mix(in srgb, var(--portail-ligne, var(--nv-progression)) 55%, transparent) calc(100% - 7px), var(--nv-texte) calc(100% - 3px)
+    );
+}
+.portail-presentation--ouvre { animation: portail-anneau-ouvre 560ms cubic-bezier(0.6, 0, 0.8, 0.5) both; }
+.portail-presentation--ferme { animation: portail-anneau-ouvre 460ms cubic-bezier(0.6, 0, 0.8, 0.5) reverse both; pointer-events: none; }
+.portail-presentation--ouvre > * { animation: portail-apparait 240ms 340ms both; }
+.portail-presentation--ferme > * { opacity: 0; transition: opacity 120ms; }
+@keyframes portail-apparait { from { opacity: 0; transform: translateY(6px); } }
+@keyframes portail-anneau-ouvre {
+    from { --portail-anneau: var(--portail-anneau-depart); background-color: transparent; }
+    35% { background-color: var(--nv-fond); }
+    to { --portail-anneau: var(--portail-anneau-fin); background-color: var(--nv-fond); }
+}
+.nv .portail-presentation > .portail-bulle-fermer {
+    top: calc(var(--nv-esp-2) + env(safe-area-inset-top)); right: calc(var(--nv-esp-3) + env(safe-area-inset-right)); background: var(--nv-surface); color: var(--nv-texte);
+}
+.portail-presentation-defile {
+    display: grid; grid-auto-rows: max-content; align-content: safe center; gap: var(--nv-esp-4); overflow-y: auto; overscroll-behavior: contain;
+    padding: calc(60px + env(safe-area-inset-top)) var(--nv-esp-4) var(--nv-esp-3);
+}
+.portail-presentation-defile > * { width: 100%; max-width: 34rem; margin-inline: auto; }
+.portail-presentation-images { display: flex; gap: var(--nv-esp-2); overflow-x: auto; scroll-snap-type: x mandatory; }
+.portail-presentation-images img { flex: none; width: 100%; height: min(34vh, 20rem); object-fit: cover; border-radius: var(--nv-rayon-grand); scroll-snap-align: center; }
+/* Plusieurs images : la suivante dépasse, on voit qu'il y en a d'autres */
+.portail-presentation-images img:not(:only-child) { width: 86%; }
+.portail-presentation-texte { display: grid; gap: var(--nv-esp-2); align-content: start; overflow-wrap: break-word; }
+.nv :is(.portail-presentation-texte, .portail-presentation-bas) > * { margin: 0; }
+.nv .portail-presentation-titre { font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2.4rem); line-height: 1.12; text-wrap: balance; }
+.portail-presentation-etat { color: var(--nv-progression-texte); font-weight: 600; }
+.portail-presentation-joueurs { color: var(--nv-texte-doux); font-weight: 600; }
+.portail-presentation-synopsis { font-size: 1.1rem; line-height: 1.4; }
+.portail-presentation-description { color: var(--nv-texte-doux); line-height: 1.5; white-space: pre-line; }
+.portail-presentation-bas {
+    display: grid; justify-items: center; gap: var(--nv-esp-1); padding: var(--nv-esp-3) var(--nv-esp-4) calc(var(--nv-esp-3) + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--nv-bordure); background: var(--nv-surface); text-align: center;
+}
+.portail-presentation-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--nv-esp-2) var(--nv-esp-3); width: 100%; }
+.portail-presentation-actions .nv-bouton { flex: 0 1 16rem; min-height: 48px; }
+.portail-presentation-actions .nv-bouton[hidden] { display: none; }
+@media (scripting: none) { .portail-presentation-actions { display: none; } }
+.portail-presentation-compte { color: var(--nv-texte-doux); font-size: var(--nv-taille-petite); }
+.portail-presentation-compte a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+/* Écran large, téléphone couché compris : images à gauche, texte à droite */
+@media (min-aspect-ratio: 21/20) and (min-width: 35rem) {
+    .portail-presentation-defile { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: safe center; justify-content: center; column-gap: var(--nv-esp-5); }
+    .portail-presentation-defile:has(> [hidden]) { grid-template-columns: minmax(0, 1fr); }
+    .portail-presentation-images { justify-self: end; margin-right: 0; }
+    .portail-presentation-texte { justify-self: start; margin-left: 0; }
+    .portail-presentation-defile:has(> [hidden]) .portail-presentation-texte { justify-self: center; }
+    .portail-presentation-images img { height: min(56vh, 26rem); }
+}
+@media (max-height: 30rem) {
+    .portail-presentation-defile { padding-top: calc(var(--nv-esp-3) + env(safe-area-inset-top)); padding-right: calc(68px + env(safe-area-inset-right)); }
+    .portail-presentation-bas { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--nv-esp-1) var(--nv-esp-4); padding-block: var(--nv-esp-1) calc(var(--nv-esp-1) + env(safe-area-inset-bottom)); }
+    .portail-presentation-actions { flex-wrap: nowrap; width: auto; }
+    .portail-presentation-actions .nv-bouton { flex-basis: auto; white-space: nowrap; }
+    .nv .portail-presentation-titre { font-size: 1.4rem; }
+    .portail-presentation-images { position: sticky; top: 0; align-self: start; }
 }
 
-/* Popin « Voir plus » : texte complet et images de l'interactif, avec un fond flouté */
+/* Fenêtre posée sur la page, avec un fond flouté : « Liste », connexion */
 .portail-popin {
     width: min(100% - 2 * var(--nv-esp-4), 34rem); max-height: min(88vh, 46rem); padding: 0; border: 1px solid var(--nv-bordure);
     border-radius: var(--nv-rayon-grand); background: var(--nv-surface); color: var(--nv-texte); box-shadow: var(--nv-ombre);
@@ -397,22 +439,13 @@ a.portail-voie-lien:hover .portail-voie-nom { text-decoration: underline; text-u
 .portail-popin-contenu { position: relative; display: grid; gap: var(--nv-esp-2); padding: var(--nv-esp-4); }
 .portail-popin-contenu > * { margin: 0; }
 .portail-popin-titre { padding-right: 40px; font-size: var(--nv-taille-titre-3); }
-.portail-popin-images { display: flex; gap: var(--nv-esp-2); overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(-1 * var(--nv-esp-4)) !important; padding-inline: var(--nv-esp-4); }
-.portail-popin-images[hidden] { display: none; }
-.portail-popin-images img {
-    flex: none; height: 180px; max-width: 85%; object-fit: cover; border-radius: var(--nv-rayon); scroll-snap-align: start;
-    animation: portail-apparait 400ms both;
-}
-.portail-popin-images img:nth-child(2) { animation-delay: 80ms; }
-.portail-popin-images img:nth-child(3) { animation-delay: 160ms; }
-.portail-popin-texte { color: var(--nv-texte-doux); line-height: 1.5; white-space: pre-line; }
 @keyframes portail-popin-ouvre { from { opacity: 0; transform: translateY(24px) scale(0.94); } }
 @keyframes portail-popin-ferme { to { opacity: 0; transform: translateY(16px) scale(0.96); } }
 @keyframes portail-fondu { from { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-    .portail-etape--dispo, .portail-etape--en_cours, .portail-bulle, .portail-bulle > *,
-    .portail-popin[open], .portail-popin[open]::backdrop, .portail-popin-images img { animation: none; }
+    .portail-etape--dispo, .portail-etape--en_cours, .portail-popin[open], .portail-popin[open]::backdrop,
+    .portail-presentation, .portail-presentation > * { animation: none; }
     .portail-branche > summary::before { transition: none; }
     .portail-marque-nom, .portail-contexte { transition: none; }
     @view-transition { navigation: none; }
@@ -642,17 +675,17 @@ li:nth-child(5n+5) > .portail-pastille { background: var(--nv-joueur-5); }
 .portail-presents .nv-bouton { justify-self: start; }
 .portail-presents h2 { margin: 0; font-size: 1rem; }
 
-/* Bulle d'un jeu : joueurs en ce moment */
-.portail-bulle-presents { display: grid; gap: 4px; padding: var(--nv-esp-2); border-radius: var(--nv-rayon); background: var(--nv-surface-haute); }
-.portail-bulle-presents[hidden] { display: none; }
-.portail-bulle-presents p { margin: 0; }
-.portail-bulle-presents-ligne { display: flex; align-items: center; gap: var(--nv-esp-2); font-size: var(--nv-taille-petite); }
-.portail-bulle-presents-ligne:has(> span:last-child:empty) { display: none; }
-.portail-bulle-pastilles { display: flex; }
-.portail-bulle-pastilles[hidden] { display: none; }
-.portail-bulle-pastilles > .portail-pastille + .portail-pastille { margin-left: -8px; }
-.portail-bulle-pastilles > :nth-child(2) { background: var(--nv-joueur-2); }
-.portail-bulle-pastilles > :nth-child(3) { background: var(--nv-joueur-3); }
+/* Présentation d'un jeu : joueurs en ce moment */
+.portail-presentation-presents { display: grid; gap: 4px; padding: var(--nv-esp-2); border-radius: var(--nv-rayon); background: var(--nv-surface-haute); }
+.portail-presentation-presents[hidden] { display: none; }
+.portail-presentation-presents p { margin: 0; }
+.portail-presentation-presents-ligne { display: flex; align-items: center; gap: var(--nv-esp-2); font-size: var(--nv-taille-petite); }
+.portail-presentation-presents-ligne:has(> span:last-child:empty) { display: none; }
+.portail-presentation-pastilles { display: flex; }
+.portail-presentation-pastilles[hidden] { display: none; }
+.portail-presentation-pastilles > .portail-pastille + .portail-pastille { margin-left: -8px; }
+.portail-presentation-pastilles > :nth-child(2) { background: var(--nv-joueur-2); }
+.portail-presentation-pastilles > :nth-child(3) { background: var(--nv-joueur-3); }
 
 /* Page « En ce moment » et aperçu du profil : une ligne par visiteur */
 .portail-en-ce-moment { display: grid; gap: var(--nv-esp-3); }

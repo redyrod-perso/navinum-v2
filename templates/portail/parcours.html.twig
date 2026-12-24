@@ -27,20 +27,17 @@
                         <polyline points="{{ parcours.trace }}" />
                     </svg>
                     {% for etape in parcours.etapes %}
-                        <button type="button" class="portail-etape portail-etape--{{ etape.lancable ? 'dispo' : 'verrou' }}"
+                        <a class="portail-etape portail-etape--{{ etape.lancable ? 'dispo' : 'verrou' }}" href="{{ path('portail_etape', { exposition: expo.slug, parcours: parcours.slug, etape: etape.slug }) }}"
                                 style="left: {{ etape.x / largeur * 100 }}%; top: {{ etape.y }}px"
-                                data-portail--etapes-target="etape" data-etape-id="{{ etape.id }}"
-                                data-action="portail--etapes#choisir" aria-label="{{ etape.titre }}">
+                                data-portail--etapes-target="etape" data-etape-id="{{ etape.id }}" aria-label="{{ etape.titre }}">
                             <span aria-hidden="true">{{ etape.lancable ? '▶' : '?' }}</span>
-                        </button>
+                        </a>
                         <span class="portail-etape-libelle" style="left: {{ etape.x / largeur * 100 }}%; top: {{ etape.y + 34 }}px">{{ etape.titre }}</span>
                     {% endfor %}
                 </div>
                 {% endif %}
             </details>
             {% endfor %}
-
-            {% include 'portail/_bulle.html.twig' %}
         </div>
         {% endif %}
         {% if seul %}

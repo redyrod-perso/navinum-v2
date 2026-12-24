@@ -73,6 +73,8 @@ export class Chemin {
         this.etatsHaltes = haltes.map(halteFermee);
         this.contenus = [];
         this.finesse = new Finesse();
+        /** Toile cachée par une fenêtre : rien n'est dessiné dessous. */
+        this.couverte = false;
         if (!this.ctx) return; // sans canvas, la page garde ses liens
         this.images = new Images(() => this.demander());
 
@@ -116,6 +118,20 @@ export class Chemin {
     /** Fait défiler jusque devant la scène `rang`. */
     allerAScene(rang) {
         if (this.plan?.scenes[rang]) this.allerA(this.plan.scenes[rang].v);
+    }
+
+    /**
+     * Une fenêtre recouvre toute la toile, ou vient de la découvrir : le dessin s'arrête, puis reprend d'un coup là où la page
+     * est défilée.
+     */
+    couvrir(couverte) {
+        if (!this.plan) return;
+        this.couverte = couverte;
+        this.suspendre();
+        this.place = this.avancee = this.cible;
+        this.animer(0); // demande aussi les images du lieu
+        this.dessiner();
+        this.demander();
     }
 
     /** Relit la taille de la toile et le thème, puis refait le plan en gardant la place du visiteur. */
@@ -183,9 +199,9 @@ export class Chemin {
         return (this.plan.haltes ?? []).findIndex((halte, i) => this.etatsHaltes[i].ouverture > 0.5 && toucheScene(this.vue, halte, 0, point.x, point.y));
     }
 
-    /** Demande une image, une seule à la fois ; rien quand l'onglet est caché. */
+    /** Demande une image, une seule à la fois ; rien quand l'onglet ou la toile est caché. */
     demander() {
-        if (this.attente !== null || !this.plan || document.hidden) return;
+        if (this.attente !== null || !this.plan || this.couverte || document.hidden) return;
         this.attente = requestAnimationFrame((heure) => this.image(heure));
     }
 

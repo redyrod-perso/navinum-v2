@@ -555,7 +555,7 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `DejaVu` | `NavinumAPI.DejaVu`, `api.dejaVu` | écrans et conseils montrés une seule fois : `vu(cle)`, `marquer(...cles)`, `effacer()` (voir [Écrans déjà vus](#écrans-déjà-vus)) |
 | `Ressources` | `NavinumAPI.Ressources`, `api.ressources` | ressources lourdes hors build : `url(chemin)`, `liste()` (voir [Ressources lourdes](#ressources-lourdes)) |
 | `PleinEcran` | `NavinumAPI.PleinEcran`, `api.pleinEcran` | plein écran : `possible()`, `actif()`, `basculer()`, `onChange(callback)` ; orientation en plein écran : `verrouillerOrientation('landscape')`, `deverrouillerOrientation()` (Android ; `false` sans erreur ailleurs) |
-| `Portail` | `api.portail` | page d'accueil de musée, sans HTML : `catalogue()` (chaque étape porte son interactif : `libelle`, `image`, `synopsis`, `description`, `images` ; expositions et étapes portent leur `scene`, type `ScenePortail` ; expositions déjà triées, avec `ordre`, `question` et `reponse`, null si vides), `lancer(etapeId)`, `lancerInteractif(interactifId)`, `progression()`, `analysePortrait()` et `analyserPortrait(image, { consentement })` (avatar d'après une photo, #405) |
+| `Portail` | `api.portail` | page d'accueil de musée, sans HTML : `catalogue()` (chaque étape porte son interactif : `libelle`, `image`, `synopsis`, `description`, `images`, et `joueurs` `{ min, max, seul }`, null si on ne le sait pas ; expositions et étapes portent leur `scene`, type `ScenePortail` ; expositions déjà triées, avec `ordre`, `question` et `reponse`, null si vides), `lancer(etapeId)`, `lancerInteractif(interactifId)`, `progression()`, `analysePortrait()` et `analyserPortrait(image, { consentement })` (avatar d'après une photo, #405) |
 | `creerHooks` | `NavinumAPI.creerHooksReact` | hooks React facultatifs (voir [Avec React](#avec-react)) |
 
 ### Méthodes réservées au portail et à Navinum
@@ -1757,7 +1757,7 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange montre l
   `api.multijoueur.partie()`). Au-delà, `reprendre()` rend null **et garde la partie** : `partie.repriseEnAttente()`
   la décrit (`{ code, nom, depuis }`), les écrans communs affichent l'écran `reprise` (« Reprendre » →
   `reprendre({ forcer: true })`, « Nouvelle partie » → `abandonnerReprise()`, qui quitte proprement l'ancienne partie
-  sans y entrer côté page). Ouvert avec `?nvnouvelle=1` (« Nouvelle partie » de la bulle du portail), le jeu quitte la
+  sans y entrer côté page). Ouvert avec `?nvnouvelle=1` (« Nouvelle partie » de la présentation du jeu sur le portail), le jeu quitte la
   partie gardée au lieu d'y revenir ; `api.multijoueur.nouvellePartieDemandee()` le lit (une fois, puis le retire de
   l'adresse).
 - `quitter()` reste définitif. L'hôte qui part passe la main au premier joueur présent ; il revient comme joueur.

@@ -1,4 +1,4 @@
-/* Progression d'un joueur dans une exposition (#600), pour l'accueil du portail. Calcul seulement. */
+/* Progression d'un joueur dans une exposition (#600) et dans un jeu (#601, #602), en mots. Calcul seulement. */
 
 /** Nombre de jeux, comme l'écrit le serveur (`templates/portail/accueil.html.twig`). */
 const nombreDeJeux = (n) => (n ? `${n} jeu${n > 1 ? 'x' : ''}` : 'Jeux à venir');
@@ -29,3 +29,27 @@ const JEUX = {
 
 /** Texte d'un jeu et de son bouton, sur la page d'une exposition ; vide quand il n'y a rien à dire. */
 export const texteJeu = (etat) => JEUX[etat] ?? { texte: '', action: 'Jouer' };
+
+/** État d'une étape pour le joueur. `etape` : son entrée dans l'index de la page ; `progression` : null sans joueur. */
+export const etatJeu = (id, etape, progression) => (etape?.lancable ? progression?.etapes[id]?.etat ?? 'dispo' : 'verrou');
+
+/**
+ * Ce que la présentation d'un jeu dit au joueur de ses parties : « Exploré · meilleur score : 12 · 3 parties ». Vide pour un
+ * jeu jamais ouvert.
+ * @param {string} etat - voir `etatJeu`
+ * @param {{meilleurScore: ?number, parties: number}} [suivi] - `progression.etapes[id]`
+ */
+export function detailJeu(etat, suivi) {
+    const { texte } = texteJeu(etat);
+    if (!suivi) return texte;
+    const score = etat === 'termine' && suivi.meilleurScore !== null ? `meilleur score : ${suivi.meilleurScore}` : '';
+    return [texte, score, `${suivi.parties} partie${suivi.parties > 1 ? 's' : ''}`].filter(Boolean).join(' · ');
+}
+
+/** « Jade et Malo, et 1 autre qui ne se montre pas » : qui joue, dans la présentation d'un jeu (#400). */
+export function quiJoue(pseudos, caches) {
+    if (!pseudos.length) return caches > 0 ? 'Aucun ne se montre aux autres.' : '';
+    const noms = pseudos.length > 1 ? `${pseudos.slice(0, -1).join(', ')} et ${pseudos.at(-1)}` : pseudos[0];
+    if (!caches) return noms;
+    return `${noms}, et ${caches} autre${caches > 1 ? 's' : ''} qui ne se montre${caches > 1 ? 'nt' : ''} pas`;
+}

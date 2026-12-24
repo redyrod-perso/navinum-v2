@@ -185,7 +185,7 @@ du choix. « Reprendre » y revient (`partie.reprendre({ forcer: true })`) ; « 
 (`partie.abandonnerReprise()`) et montre le choix. Rien à écrire dans le jeu : le schéma ci-dessus suffit (afficher
 l'entrée quand `reprendre()` rend null). Un jeu qui reprend sans passer par l'entrée (mission solo, par exemple) règle
 `"retour": { "delai": 900, "inactivite": 900 }` pour rester silencieux pendant tout le délai ; `inactivite: 0` : jamais
-en silence. Le bouton « Nouvelle partie » de la bulle du portail (étape en cours) ouvre le jeu avec `?nvnouvelle=1` :
+en silence. Le bouton « Nouvelle partie » de la présentation du jeu sur le portail (étape en cours) ouvre le jeu avec `?nvnouvelle=1` :
 `reprendre()` quitte alors la partie gardée et rend null ; `api.multijoueur.nouvellePartieDemandee()` le dit au jeu
 (pour sa propre mémoire, s'il en a une).
 

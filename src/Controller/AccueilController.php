@@ -65,6 +65,17 @@ final class AccueilController extends AbstractController
             return new RedirectResponse($this->generateUrl('portail_exposition', ['exposition' => $expo['slug']]));
         }
 
+        return $this->pageExposition($expositions, $expo);
+    }
+
+    /**
+     * Page d'une exposition, le jeu d'une étape déjà présenté si `$ouverte` la désigne (#602).
+     *
+     * @param list<array<string, mixed>> $expositions
+     * @param array<string, mixed>       $expo
+     */
+    private function pageExposition(array $expositions, array $expo, ?string $ouverte = null): Response
+    {
         foreach ($expo['parcours'] as &$parcours) {
             // Un seul jeu, du même nom que son parcours : ce nom n'est pas montré deux fois
             $parcours['nomme'] = 1 !== \count($parcours['etapes'])
@@ -78,6 +89,7 @@ final class AccueilController extends AbstractController
             // Seule exposition du musée (#600) : l'accueil ramènerait ici, donc pas de retour
             'retour' => \count($expositions) > 1 ? $this->generateUrl('portail_accueil') : null,
             'index' => $this->index($expositions),
+            'ouverte' => $ouverte,
         ]);
     }
 
@@ -266,18 +278,19 @@ final class AccueilController extends AbstractController
     }
 
     /**
-     * Adresse permanente d'une étape (#94, lisible depuis #399), celle des QR codes : crée le lancement au moment du
-     * scan (rattaché au joueur connecté) puis ouvre l'interactif. Sans joueur, l'interactif proposera lui-même la
-     * connexion. 404 si l'étape n'est pas dans ce parcours, ou le parcours dans cette exposition.
+     * Adresse permanente d'une étape (#94, lisible depuis #399), celle des QR codes : la page de son exposition, la
+     * présentation du jeu ouverte (#602) ; « Jouer » crée le lancement. 404 si l'étape n'est pas dans ce parcours, ou le
+     * parcours dans cette exposition.
      */
     #[Route('/expositions/{exposition}/{parcours}/{etape}', name: 'portail_etape', requirements: ['exposition' => Slugs::FORMAT, 'parcours' => Slugs::FORMAT, 'etape' => Slugs::FORMAT], methods: ['GET'])]
     public function etape(string $exposition, string $parcours, string $etape): Response
     {
-        $expo = $this->trouverParSlug($this->portail->catalogue()['expositions'], $exposition);
+        $expositions = $this->portail->catalogue()['expositions'];
+        $expo = $this->trouverParSlug($expositions, $exposition);
         foreach ($expo['parcours'] as $p) {
             foreach ($p['slug'] === $parcours ? $p['etapes'] : [] as $e) {
                 if ($e['slug'] === $etape) {
-                    return $this->render('portail/etape.html.twig', ['index' => [], 'etape' => $e, 'expo' => $expo, 'parcours' => $p]);
+                    return $this->pageExposition($expositions, $expo, $e['id']);
                 }
             }
         }
@@ -285,10 +298,11 @@ final class AccueilController extends AbstractController
     }
 
     /**
-     * Index des étapes pour les contrôleurs (titre, exposition, image, présentation de l'interactif) : le bouton
-     * « Reprendre », la bulle et la popin d'une étape en ont besoin sans nouvel appel.
+     * Index des étapes pour les gabarits et les contrôleurs (titre, exposition, image, présentation du jeu) : le bouton
+     * « Reprendre » et la présentation d'un jeu en ont besoin sans nouvel appel. `description` est null si elle répète
+     * `synopsis` ; `joueurs` : seul ou à plusieurs, en mots.
      *
-     * @return array<string, array{titre: string, parcours: string, exposition: string, expositionId: string, interactifId: string, image: ?string, lancable: bool, synopsis: ?string, description: ?string, images: list<string>}>
+     * @return array<string, array{titre: string, parcours: string, exposition: string, expositionId: string, interactifId: string, image: ?string, lancable: bool, joueurs: ?string, synopsis: ?string, description: ?string, images: list<string>}>
      */
     private function index(array $expositions): array
     {
@@ -296,6 +310,8 @@ final class AccueilController extends AbstractController
         foreach ($expositions as $e) {
             foreach ($e['parcours'] as $p) {
                 foreach ($p['etapes'] as $etape) {
+                    $synopsis = trim((string) $etape['interactif']['synopsis']);
+                    $description = trim((string) $etape['interactif']['description']);
                     $index[$etape['id']] = [
                         'titre' => $etape['titre'],
                         'parcours' => $p['libelle'],
@@ -304,8 +320,9 @@ final class AccueilController extends AbstractController
                         'interactifId' => $etape['interactif']['id'],
                         'image' => $e['image'],
                         'lancable' => $etape['lancable'],
-                        'synopsis' => $etape['interactif']['synopsis'],
-                        'description' => $etape['interactif']['description'],
+                        'joueurs' => Portail::texteJoueurs($etape['joueurs']),
+                        'synopsis' => $synopsis ?: null,
+                        'description' => $description === $synopsis ? null : ($description ?: null),
                         'images' => $etape['interactif']['images'] ?: array_values(array_filter([$etape['interactif']['image']])),
                     ];
                 }

@@ -8,7 +8,7 @@ import { api, estUnCompte, publierPresence } from '../../portail/navinum.js';
  *   [data-mot] le texte data-un ou data-plusieurs. La cible est cachée quand personne n'est là ou que le serveur ne
  *   sait pas (disponible: false).
  * Pour un compte connecté (et seulement si la page en a l'usage, valeur `visibles`), elle lit aussi les visiteurs qui
- * se montrent, au plus toutes les 15 s, pour la bulle des jeux. Les contrôleurs des pages lisent l'état partagé
+ * se montrent, au plus toutes les 15 s, pour la présentation des jeux. Les contrôleurs des pages lisent l'état partagé
  * (etatPresence, événement portail:presence).
  */
 const LECTURE_VISIBLES = 15000;

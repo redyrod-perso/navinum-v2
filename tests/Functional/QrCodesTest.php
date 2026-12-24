@@ -43,8 +43,8 @@ class QrCodesTest extends WebTestCase
     {
         $this->client->request('GET', '/expositions/exposition-de-test/parcours-decouverte-test/quiz-theme-de-test');
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('h1', 'Quiz : Thème de test');
-        $this->assertSelectorExists('[data-controller="portail--lancement"][data-portail--lancement-etape-value="'.$this->etapeId().'"]');
+        $this->assertSelectorTextSame('dialog[open] #portail-presentation-titre', 'Quiz : Thème de test');
+        $this->assertSelectorExists('.portail-accueil--expo[data-ouverte="'.$this->etapeId().'"]', 'la présentation connaît son étape : « Jouer » la lance');
 
         $this->client->request('GET', '/expositions/exposition-de-test/parcours-decouverte-test/inconnue');
         $this->assertResponseStatusCodeSame(404);

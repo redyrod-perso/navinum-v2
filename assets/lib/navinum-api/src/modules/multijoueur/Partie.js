@@ -2321,7 +2321,7 @@ export class Multijoueur {
 
     /**
      * « Nouvelle partie » demandée à l'ouverture (#540) : `?nvnouvelle=1` dans l'adresse (bouton « Nouvelle partie » de
-     * la bulle du portail). Lu une fois, puis retiré de l'adresse (un rechargement ne le relit pas). {@link Partie#reprendre}
+     * la présentation du jeu sur le portail). Lu une fois, puis retiré de l'adresse (un rechargement ne le relit pas). {@link Partie#reprendre}
      * quitte alors la partie gardée au lieu d'y revenir ; un jeu peut aussi s'en servir pour sa propre mémoire.
      * @param {string} [adresse] - Adresse à lire (par défaut, celle de la page, qui est alors nettoyée)
      * @returns {boolean}

@@ -9,6 +9,7 @@ use App\Entity\LogVisite;
 use App\Entity\ParcoursInteractif;
 use App\Entity\Visiteur;
 use App\Entity\VisiteurMedaille;
+use App\Partie\Places;
 use App\Service\AdressesMedias;
 use App\Service\LaunchService;
 use App\Service\XpService;
@@ -105,10 +106,54 @@ final class Portail
                             [$pi->getInteractif()->getImage1(), $pi->getInteractif()->getImage2(), $pi->getInteractif()->getImage3()],
                         ))),
                     ],
+                    'joueurs' => self::joueurs($pi),
                     'lancable' => null !== $pi->getInteractif()->getAdresseLancement(),
                 ], $etapes),
             ];
         }, $parcours);
+    }
+
+    /**
+     * Joueurs d'une partie de l'étape (#602), avec la règle des parties ({@see Places}) ; null si ni l'interactif ni la
+     * configuration de l'étape n'en disent rien.
+     *
+     * @return array{min: int, max: int, seul: bool}|null `seul` : une personne peut jouer seule
+     */
+    public static function joueurs(ParcoursInteractif $etape): ?array
+    {
+        $schema = $etape->getInteractif()->getConfigSchema();
+        $declarees = Places::declarees($schema);
+        $configure = $etape->getEffectiveConfig()['joueursMax'] ?? null;
+        if (!\is_array($schema['x-navinum']['joueurs'] ?? null) && !is_numeric($configure)) {
+            return null;
+        }
+        $places = Places::reglees($declarees, $configure);
+
+        return ['seul' => $places['seul'] || 1 === $places['max'] || 1 === $declarees['min']] + $places;
+    }
+
+    /**
+     * Seul ou à plusieurs, en mots ; null si on ne le sait pas.
+     *
+     * @param array{min: int, max: int, seul: bool}|null $joueurs `joueurs` d'une étape du catalogue
+     */
+    public static function texteJoueurs(?array $joueurs): ?string
+    {
+        if (null === $joueurs) {
+            return null;
+        }
+        ['min' => $min, 'max' => $max, 'seul' => $seul] = $joueurs;
+        if (1 === $max) {
+            return 'Se joue seul';
+        }
+        if ($seul) {
+            return "Seul ou à plusieurs, jusqu'à $max joueurs";
+        }
+        if (1 === $min) {
+            return "À plusieurs, jusqu'à $max joueurs";
+        }
+
+        return $min === $max ? "À $max joueurs" : "De $min à $max joueurs";
     }
 
     /**

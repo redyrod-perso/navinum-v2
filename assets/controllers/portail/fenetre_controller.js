@@ -10,7 +10,8 @@ export default class extends Controller {
     static targets = ['connexion', 'modele'];
 
     connect() {
-        if (this.hasConnexionTarget && window.location.hash.includes('navinum-oauth')) this.afficher();
+        // Après les autres contrôleurs : la popin passe devant une fenêtre qu'ils ouvrent aussi à l'arrivée (#602)
+        if (this.hasConnexionTarget && window.location.hash.includes('navinum-oauth')) setTimeout(() => this.afficher());
     }
 
     ouvrirConnexion(event) {
@@ -25,6 +26,9 @@ export default class extends Controller {
         if (this.hasModeleTarget) {
             this.modeleTarget.replaceWith(this.modeleTarget.content.cloneNode(true));
         }
+        // La page a pu changer d'adresse depuis son arrivée (présentation d'un jeu, #602) : on y revient une fois connecté
+        const { pathname, search } = window.location;
+        fenetre.querySelector('[data-controller="portail--connexion"]').setAttribute('data-portail--connexion-retour-value', pathname + search);
         fenetre.classList.remove('portail-popin--ferme');
         if (!fenetre.open) fenetre.showModal();
     }
