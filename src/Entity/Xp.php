@@ -32,6 +32,10 @@ class Xp
     #[Assert\NotNull(message: 'La typologie ne peut pas être null.')]
     private ?Typologie $typologie = null;
 
+    /** Partie où ils ont été gagnés (« launch:<début du jeton> »), comme VisiteurMedaille ; vide : inconnue. */
+    #[ORM\Column(length: 255, nullable: false, options: ['default' => ''])]
+    private string $connection = '';
+
     #[ORM\Column(type: 'boolean', options: ['default' => 1])]
     private bool $isTosync = true;
 
@@ -65,6 +69,17 @@ class Xp
     public function setTypologie(?Typologie $typologie): self
     {
         $this->typologie = $typologie;
+        return $this;
+    }
+
+    public function getConnection(): string
+    {
+        return $this->connection;
+    }
+
+    public function setConnection(string $connection): self
+    {
+        $this->connection = $connection;
         return $this;
     }
 

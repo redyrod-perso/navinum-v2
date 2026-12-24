@@ -71,6 +71,14 @@
             {% endfor %}
         </ol>
     </nav>
+    {# Retour d'une partie (#602) : le script pose ses gains sur la scène du jeu, et les annonce aux lecteurs d'écran #}
+    <div class="portail-gains" data-portail--exposition-target="gains" hidden>
+        <p class="portail-scene-compte" data-gain="surtitre"></p>
+        <p class="portail-scene-nom" data-gain="titre"></p>
+        <span class="nv-badge nv-badge--xp" data-gain="xp"></span>
+        <a class="portail-gains-lien" href="{{ path('portail_profil') }}#medailles"><span>Voir mes médailles</span></a>
+    </div>
+    <p class="nv-lecteur" role="status" data-portail--exposition-target="annonce"></p>
     <p class="portail-accueil-erreur" role="alert" data-portail--exposition-target="erreur" hidden></p>
     {% include 'portail/_chemin_bas.html.twig' with { controleur: 'portail--exposition', lieu: 'exposition:' ~ expo.id } %}
     {% include 'portail/_presentation.html.twig' with { fermer: path('portail_exposition', { exposition: expo.slug }) } %}

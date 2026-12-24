@@ -7,6 +7,13 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.90.0] - 2026-12-24
+
+### Added
+- `api.portail.progression({ lancement })` (#602) : avec le jeton `?nv=` d'une partie, la réponse porte aussi `gains`
+  `{ xp, medailles: [{ libelle, description, image }] }`, ce que cette partie a rapporté au joueur connecté. Le portail le
+  montre au retour d'un jeu. Sans option, rien ne change.
+
 ## [0.89.0] - 2026-12-24
 
 ### Added

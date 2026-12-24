@@ -9,6 +9,7 @@
  */
 import { cadrer, densite, placerCamera } from './camera.js';
 import { LIGNES, lireCouleurs, melangerCouleurs, teinte, versRvb } from './couleurs.js';
+import { CHUTE, dessinerMedailles } from './dessin-medaille.js';
 import { dessinerScene, imagesDe, preparerScene } from './dessin-scene.js';
 import { dessinerHalte, dessinerJoueur, dessinerPresents } from './dessin-visiteurs.js';
 import { DUREE_ONDE, dessinerArrivee, dessinerLigne, dessinerNom, dessinerRepere, dessinerSol } from './dessin.js';
@@ -26,6 +27,8 @@ const APPROCHE = { debout: 0.95, large: 0.75 };
 /** Avancée où ses images sont demandées, et où son dessin préparé est libéré. */
 const AVANCE_IMAGES = 2.2;
 const OUBLI = 4;
+/** Attente au plus des images des médailles avant leur chute (s) ; en retard, elles remplacent l'étoile. */
+const ATTENTE_MEDAILLES = 1.5;
 /** Avancée qui sépare le visiteur d'une halte quand elle apparaît. */
 const APPROCHE_HALTE = 0.8;
 
@@ -58,6 +61,8 @@ export class Chemin {
         this.joueur = null;
         /** Rang de la ligne où avance ce jeton ; sans effet si elles prennent leur tour (`plan.tourATour`) : il suit celle en cours. */
         this.ligneDuJoueur = 0;
+        /** Médailles gagnées qui tombent dans une scène, voir `recompenser`. */
+        this.recompense = null;
         this.ctx = toile.getContext('2d');
         this.plan = null;
         this.avancee = 0;
@@ -181,6 +186,32 @@ export class Chemin {
         this.demander();
     }
 
+    /**
+     * Médailles gagnées : elles tombent dans l'anneau d'une scène, une fois qu'elle est ouverte, et y restent.
+     * @param {number} rang - rang de la scène ; -1 : les retire
+     * @param {Array<?string>} [adresses] - image de chaque médaille ; null : une étoile
+     */
+    recompenser(rang, adresses = []) {
+        this.recompense = rang >= 0 && adresses.length ? { rang, adresses, attente: 0, age: 0 } : null;
+        this.demander();
+    }
+
+    /** Chute des médailles, d'une image à la suivante ; une onde part de la scène quand la première arrive. */
+    avancerMedailles(duree) {
+        const { recompense, reduit } = this;
+        if (!recompense) return;
+        const adresses = recompense.adresses.filter(Boolean);
+        this.images.demander(adresses);
+        if (reduit) recompense.age = Infinity;
+        if (this.etats[recompense.rang].ouverture < 1 || recompense.age === Infinity) return;
+        if (this.images.avancement(adresses) < 1 && (recompense.attente += duree) < ATTENTE_MEDAILLES) return;
+        const avant = recompense.age;
+        recompense.age += duree;
+        if (avant >= CHUTE || recompense.age < CHUTE) return;
+        const { x, z } = this.plan.scenes[recompense.rang];
+        this.ondes.push({ x, z, age: 0, couleur: this.couleurs.recompense });
+    }
+
     surLaToile({ clientX, clientY }) {
         const cadre = this.toile.getBoundingClientRect();
         return { x: clientX - cadre.left, y: clientY - cadre.top };
@@ -258,6 +289,7 @@ export class Chemin {
             if (loin > OUBLI) this.contenus[i] = null;
             else if (etat.prete) this.preparer(i, adresses);
         });
+        this.avancerMedailles(duree);
     }
 
     /** Prépare le dessin d'une scène, et le refait si une image en retard est arrivée. */
@@ -292,6 +324,10 @@ export class Chemin {
             dessinerScene(ctx, vue, place, this.contenus[i], this.etats[i], {
                 couleur: teintes[i], ciel: this.ciels[i] ?? teintes[i], couleurs, temps, segments: segments(this.scenes[i].progression), loin,
             });
+            if (this.recompense?.rang === i && this.etats[i].ouverture === 1) {
+                const images = this.recompense.adresses.map((adresse) => adresse && this.images.lire(adresse));
+                dessinerMedailles(ctx, vue, place, { age: this.recompense.age, images }, { couleurs, temps });
+            }
             autour(true);
         }
         this.auDessin?.({ plan, vue, avancee, etats: this.etats });

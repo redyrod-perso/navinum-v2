@@ -1,3 +1,5 @@
+import { noterPartie, partieAttendue, partieDeRetour } from './retour.js';
+
 /*
  * Profil ouvert depuis un jeu (#542, /profil/jeu, `data-origine-jeu` sur <body>) : le joueur est celui de
  * l'interactif, qui l'envoie par postMessage (voir joueurDuJeu), et non celui conservé sur le portail. Il est gardé
@@ -71,13 +73,31 @@ let progression;
 export function progressionDuJoueur() {
     if (!progression) {
         // Session du joueur reprise si besoin (jeton expiré → secret d'appareil), puis sa progression
+        const lancement = partieDeRetour()?.lancement || undefined; // retour d'une partie (#602) : avec ses gains
         progression = api.auth.reprendre()
-            .then((joueur) => (joueur ? api.portail.progression() : null))
+            .then((joueur) => (joueur ? api.portail.progression({ lancement }) : null))
             .catch(() => null);
         progression.then((p) => window.dispatchEvent(new CustomEvent('portail:progression', { detail: p })));
     }
     return progression;
 }
+
+/**
+ * Lance un jeu avec le joueur de l'appareil, et note la partie : au retour, la page de son exposition montre ses gains (#602).
+ * @param {string} etape - identifiant de l'étape
+ * @param {{nouvelle?: boolean}} [options] - `nouvelle` : le jeu quitte la partie gardée au lieu de la reprendre (#540)
+ */
+export async function ouvrirJeu(etape, { nouvelle = false } = {}) {
+    const adresse = new URL(await api.portail.lancer(etape), window.location.href);
+    noterPartie(etape, adresse.searchParams.get('nv'));
+    if (nouvelle) adresse.searchParams.set('nvnouvelle', '1');
+    window.location.assign(adresse);
+}
+
+// Page ressortie du cache du navigateur au retour d'un jeu : relue, sinon elle montrerait la progression d'avant la partie
+window.addEventListener('pageshow', ({ persisted }) => {
+    if (persisted && partieAttendue()) window.location.reload();
+});
 
 /**
  * Présence « En ce moment » (#400), partagée entre contrôleurs : nombres (tous) et visiteurs qui se montrent (comptes

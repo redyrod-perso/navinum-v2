@@ -17,6 +17,9 @@
 - `GamificationEngine` (logique pure, testée) décide ; `GamificationService` enregistre une ligne `Xp` par gain et les
   `VisiteurMedaille` (médaille `isUnique` : une seule fois par visiteur). Appelé à chaque `POST /api/launch/{jeton}/events`,
   résultat renvoyé dans `gamification` (`{ xp, medailles, totalXp }`, `null` sans visiteur identifié).
+- **Gains d'une partie** (#602) : `Xp` et `VisiteurMedaille` gardent dans `connection` la partie où ils ont été gagnés
+  (`launch:<début du jeton>`). `GET /api/visiteur/moi/progression?lancement=<jeton>` rend leur somme pour le joueur connecté
+  (`gains`), montrée par le portail au retour d'un jeu (`portail.md`). Vide pour les XP d'avant le 24/12/2026.
 - Fonctionne **sans n8n ni Internet**. Une règle qui ne s'applique pas (variable absente, expression en erreur, médaille
   inconnue) est ignorée et journalisée, jamais bloquante.
 - **Typologies** : facultatives, « Général » par défaut (créée automatiquement). Admin › Gamification : Médailles, Typologies.

@@ -227,6 +227,9 @@ class AccueilTest extends WebTestCase
         $this->assertSame('Jouer', $lien->filter('.portail-scene-entrer')->text());
         $this->assertStringEndsWith('portail--presentation#choisir', (string) $lien->attr('data-action'));
         $this->assertSelectorExists('.portail-accueil--expo:not([data-ouverte]) dialog.portail-presentation:not([open])');
+        // Retour d'une partie (#602) : place de ses gains, cachée tant que le script n'a rien à y montrer
+        $this->assertSelectorExists('.portail-gains[hidden] a[href="/profil#medailles"]');
+        $this->assertSelectorExists('[role="status"][data-portail--exposition-target="annonce"]:empty');
         $this->assertSelectorTextSame('title', 'Exposition de test · Navinum');
 
         // « Liste » : le même jeu, avec le nom de son parcours

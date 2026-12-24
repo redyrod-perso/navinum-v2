@@ -9,6 +9,7 @@ use App\Entity\LogVisite;
 use App\Entity\ParcoursInteractif;
 use App\Entity\Visiteur;
 use App\Entity\VisiteurMedaille;
+use App\Entity\Xp;
 use App\Partie\Places;
 use App\Service\AdressesMedias;
 use App\Service\LaunchService;
@@ -331,6 +332,32 @@ final class Portail
             'etapesJouees' => \count($etapes),
             'etapes' => (object) $etapes,
             'reprendre' => $reprendre,
+        ];
+    }
+
+    /**
+     * Ce qu'une partie a rapporté à ce joueur (#602), pour le montrer à son retour sur le portail : seulement ses propres
+     * gains, même si d'autres ont joué avec le même lancement. Tout à zéro pour un lancement inconnu ou sans gain.
+     *
+     * @param string $lancement jeton du lancement (`?nv=`), même expiré
+     *
+     * @return array{xp: int, medailles: list<array{libelle: string, description: ?string, image: ?string}>}
+     */
+    public function gains(Visiteur $joueur, string $lancement): array
+    {
+        $partie = 'launch:'.substr($lancement, 0, 16);
+        $xp = $this->em->createQuery('SELECT COALESCE(SUM(x.score), 0) FROM '.Xp::class.' x WHERE x.visiteur = :joueur AND x.connection = :partie')
+            ->setParameter('joueur', $joueur->getId(), 'uuid')->setParameter('partie', $partie)->getSingleScalarResult();
+        $medailles = $this->em->getRepository(VisiteurMedaille::class)
+            ->findBy(['visiteur' => $joueur, 'connection' => $partie], ['createdAt' => \SortDirection::Ascending]);
+
+        return [
+            'xp' => (int) $xp,
+            'medailles' => array_map(fn (VisiteurMedaille $m) => [
+                'libelle' => (string) $m->getMedaille()->getLibelle(),
+                'description' => $m->getMedaille()->getDescription(),
+                'image' => $this->adresses->absolue($m->getMedaille()->getImage()),
+            ], $medailles),
         ];
     }
 }

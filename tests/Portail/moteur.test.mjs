@@ -453,3 +453,43 @@ test('carrefour au téléphone : le jeton du joueur suit la ligne en cours, au c
         assert.ok(Math.abs(x + largeur / 2 - 195) < 2, `au centre : ${x + largeur / 2}`);
     }
 });
+
+test('médaille gagnée : elle attend que la scène soit ouverte et son image là, puis tombe et lance une onde', async () => {
+    const p = page();
+    const scenes = [{}, {}];
+    const chemin = new Chemin(p.toile, { scenes });
+    chemin.recompenser(0, ['medaille.png']);
+    p.jouer(3);
+    assert.equal(chemin.recompense.age, 0, 'scène encore fermée');
+    p.jouer(100);
+    await p.arriver('medaille.png');
+    chemin.ondes = [];
+    p.jouer(30);
+    const tombe = chemin.recompense.age;
+    assert.ok(tombe > 0);
+    p.jouer(40);
+    assert.equal(chemin.ondes.length, 1, 'une seule onde');
+    assert.ok((p.appels.drawImage ?? []).some(([image]) => image === p.demandees.get('medaille.png')), 'son image est dessinée');
+    chemin.recompenser(-1);
+    assert.equal(chemin.recompense, null);
+});
+
+test('médaille gagnée, image qui n\'arrive pas : elle tombe quand même', () => {
+    const p = page();
+    const chemin = new Chemin(p.toile, { scenes: [{}] });
+    chemin.recompenser(0, ['lente.png']);
+    p.jouer(300);
+    assert.ok(chemin.recompense.age > 1);
+    chemin.arreter();
+});
+
+test('médaille gagnée en mouvement réduit : posée tout de suite, sans onde, et le dessin se tait', () => {
+    const p = page({ reduit: true });
+    const chemin = new Chemin(p.toile, { scenes: [{}] });
+    p.jouer(3);
+    chemin.recompenser(0, [null]);
+    p.jouer(3);
+    assert.equal(chemin.recompense.age, Infinity);
+    assert.deepEqual(chemin.ondes, []);
+    assert.equal(p.images.size, 0);
+});

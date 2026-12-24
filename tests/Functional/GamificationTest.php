@@ -94,6 +94,42 @@ class GamificationTest extends WebTestCase
         $this->assertCount(2, $this->em->getRepository(Xp::class)->findBy(['score' => [30, 5], 'visiteur' => $this->visiteurDe($launch)]));
     }
 
+    /** #602 : au retour sur le portail, ce que cette partie a rapporté à ce joueur, et rien d'autre. */
+    public function testGainsDUnePartieDansLaProgression(): void
+    {
+        [$launch, $jeton] = $this->partie();
+        $progression = function (string $jeton, string $requete = ''): array {
+            $this->client->jsonRequest('GET', '/api/visiteur/moi/progression'.$requete, [], ['HTTP_AUTHORIZATION' => 'Bearer '.$jeton]);
+            $this->assertResponseIsSuccessful();
+
+            return json_decode($this->client->getResponse()->getContent(), true);
+        };
+        $rien = ['xp' => 0, 'medailles' => []];
+        $this->assertSame($rien, $progression($jeton, '?lancement='.$launch)['gains'], 'partie sans gain');
+
+        $this->evenement($launch, ['score' => 3, 'total' => 3]);
+        $p = $progression($jeton, '?lancement='.$launch);
+        $this->assertSame([35, 35], [$p['totalXp'], $p['gains']['xp']]);
+        $this->assertSame([['libelle' => 'Sans faute '.$this->suffix, 'description' => null, 'image' => null]], $p['gains']['medailles']);
+
+        // Rejouée dans la même page : les gains de ce lancement s'ajoutent, la médaille unique reste seule
+        $this->evenement($launch, ['score' => 2, 'total' => 3]);
+        $gains = $progression($jeton, '?lancement='.$launch)['gains'];
+        $this->assertSame([60, 1], [$gains['xp'], \count($gains['medailles'])]);
+
+        $this->assertSame($rien, $progression($jeton, '?lancement='.str_repeat('0', 48))['gains'], 'autre partie');
+        foreach (['', '?lancement=', '?lancement=pas-un-jeton', '?lancement='.substr($launch, 0, 16)] as $requete) {
+            $this->assertArrayNotHasKey('gains', $progression($jeton, $requete), $requete);
+        }
+        $this->client->jsonRequest('GET', '/api/visiteur/moi/progression?lancement[]='.$launch, [], ['HTTP_AUTHORIZATION' => 'Bearer '.$jeton]);
+        $this->assertResponseStatusCodeSame(400, 'pas une chaîne');
+
+        // Les gains d'un autre joueur ne se lisent pas avec son lancement
+        $this->client->jsonRequest('POST', '/api/visiteur/invite', ['pseudo' => 'Autre '.$this->suffix]);
+        $autre = json_decode($this->client->getResponse()->getContent(), true)['token'];
+        $this->assertSame($rien, $progression($autre, '?lancement='.$launch)['gains']);
+    }
+
     public function testMedailleUniqueAttribueeUneSeuleFois(): void
     {
         [$launch] = $this->partie();

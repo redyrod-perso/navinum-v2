@@ -132,7 +132,7 @@
   parcours et étape.
   API utilisée par le portail via `api.portail` : `GET /api/portail/catalogue` (public, expositions en cours ou à venir → parcours → étapes, images
   absolues ; pour chaque interactif `synopsis`, `description` et `images` (image1 à 3), #317 ; `scene` de chaque exposition et étape, #597 ; `joueurs` de chaque étape, #602 ; `ordre`, `question` et `reponse` de chaque exposition, #598), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; 60/min par IP),
-  `GET /api/visiteur/moi/progression` (Bearer : XP, `xpParTypologie` (#150, bandeau), `niveau` d'après `App\Portail\Niveaux`, médailles, état par
+  `GET /api/visiteur/moi/progression` (Bearer ; avec `?lancement=<jeton nv>`, aussi `gains` `{ xp, medailles }` de cette partie, #602 : XP, `xpParTypologie` (#150, bandeau), `niveau` d'après `App\Portail\Niveaux`, médailles, état par
   étape `termine`/`en_cours`, partie à `reprendre` de moins de 7 jours). Service `App\Portail\Portail`.
 - **Ordre, question et nombre de parcours d'une exposition (#598)** :
   - **Ordre** : le catalogue trie par `ordre` (entier de 0 à 9999), puis date de début, puis nom. Sans ordre, une
@@ -241,6 +241,21 @@
     ce moment, comme avant. Sans JavaScript, elle se lit et le dit, sans bouton.
   - **Connexion depuis la présentation** : la popin passe devant ; une fois connecté, on revient à la présentation.
   - Pendant ce temps le chemin n'est pas dessiné (`chemin.couvrir(true)`).
+- **Retour d'une partie, avec ses gains (#602)** : on revient devant la scène du jeu, par « Retour au parcours »
+  (adresse de l'exposition) comme par Précédent.
+  - **Médaille** : elle tombe dans l'anneau (3 au plus sont dessinées, avec leur image ou une étoile), et le texte du jeu laisse
+    la place à « Nouvelle médaille », son nom, « +60 XP » et « Voir mes médailles » (`/profil#medailles`). Le visiteur parti plus
+    loin, la scène redevient comme les autres. Toucher la scène ouvre toujours la présentation du jeu.
+  - **XP seuls** : « +25 XP » au-dessus du jeu, sans médaille. L'XP de l'en-tête monte depuis sa valeur d'avant la partie.
+    **Aucun gain** : on est devant le jeu, rien de plus ; après Précédent, sa présentation reste ouverte.
+  - Annoncé aux lecteurs d'écran (`role="status"`). Mouvement réduit : médaille posée, XP à jour, sans animation. Fenêtre
+    minuscule : les mêmes textes dans la liste.
+  - **Comment** : `ouvrirJeu()` (`assets/portail/navinum.js`), seule façon de lancer un jeu depuis le portail, note l'étape et le
+    jeton dans le `sessionStorage` de l'onglet (`assets/portail/retour.js`). La page de l'exposition qui contient ce jeu lit cette
+    note une seule fois (`partieDeRetour()`) et demande `progression({ lancement })` : le serveur rend les `gains` de cette partie,
+    pour ce joueur seulement (`Portail::gains()`). Recharger ne les montre donc pas deux fois. Rien ne change dans `?nv=`.
+  - Page ressortie du cache du navigateur (`pageshow`) : rechargée, sinon elle montrerait la progression d'avant la partie.
+  - **Limite** : un jeu ouvert dans un autre onglet, ou dont le joueur n'est pas connu du portail, revient sans gains affichés.
 - **`PageChemin`** (`assets/portail/page_chemin.js`) : ce que l'accueil et la page d'une exposition ont en commun, étendu par
   leurs contrôleurs. Démarrage et retour à la liste, textes posés à côté des scènes, place gardée dans l'historique, visiteurs
   présents, avatar, « Reprendre », fenêtre « Liste ». Une page remplit `this.scenes`, appelle `demarrer()`, et surcharge
@@ -265,6 +280,7 @@
   | `couleurs.js` | couleurs lues dans les variables `--nv-*` |
   | `dessin.js` | sol, pointillés, repère du visiteur, nom et arrivée d'une ligne, cercle, trait de lumière, halo |
   | `dessin-scene.js` | `preparerScene()` (images mises à leur taille, une fois) et `dessinerScene()` |
+  | `dessin-medaille.js` | `placerMedailles()` (calcul de la chute) et `dessinerMedailles()` |
   | `dessin-visiteurs.js` | pion du joueur, visiteurs présents, haltes |
 
   ```js
@@ -282,6 +298,7 @@
   chemin.ligneDuJoueur = 1;                         // plusieurs lignes : celle où il avance (0 par défaut)
   chemin.allerAScene(2);   // défile jusqu'à la troisième scène ; allerA(v) : jusqu'à une avancée
   chemin.designer(2);  // met une scène en valeur, comme la souris (lien de la page survolé ou choisi au clavier) ; -1 : aucune
+  chemin.recompenser(2, [adresse, null]);   // médailles qui tombent dans une scène ouverte (null : une étoile) ; -1 : les retire
   chemin.couvrir(true);   // une fenêtre recouvre la toile : plus de dessin ; `false` le reprend, tout de suite à la bonne place
   chemin.arreter();    // à la déconnexion du contrôleur Stimulus
   ```

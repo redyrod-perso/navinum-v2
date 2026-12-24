@@ -46,6 +46,21 @@ export function detailJeu(etat, suivi) {
     return [texte, score, `${suivi.parties} partie${suivi.parties > 1 ? 's' : ''}`].filter(Boolean).join(' · ');
 }
 
+/**
+ * Gains d'une partie, au retour sur la page de l'exposition ; null si elle n'a rien rapporté.
+ * @param {{xp: number, medailles: Array<{libelle: string}>}} [gains] - `progression.gains`
+ * @returns {?{surtitre: string, titre: string, xp: string, annonce: string}} `surtitre` et `titre` vides sans médaille ;
+ *   `annonce` : le tout en une phrase, pour un lecteur d'écran
+ */
+export function texteGains(gains) {
+    const noms = (gains?.medailles ?? []).map(({ libelle }) => libelle);
+    const xp = gains?.xp > 0 ? `+${gains.xp} XP` : '';
+    if (!xp && !noms.length) return null;
+    const surtitre = noms.length > 1 ? `${noms.length} nouvelles médailles` : noms.length ? 'Nouvelle médaille' : '';
+    const titre = noms.join(', ');
+    return { surtitre, titre, xp, annonce: [surtitre && `${surtitre} : ${titre}`, xp].filter(Boolean).join('. ') };
+}
+
 /** « Jade et Malo, et 1 autre qui ne se montre pas » : qui joue, dans la présentation d'un jeu (#400). */
 export function quiJoue(pseudos, caches) {
     if (!pseudos.length) return caches > 0 ? 'Aucun ne se montre aux autres.' : '';

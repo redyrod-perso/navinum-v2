@@ -1,8 +1,9 @@
 import { Controller } from '@hotwired/stimulus';
 import { SINUS } from '../../portail/chemin/camera.js';
 import { rayonCouvrant } from '../../portail/chemin/scene.js';
-import { api, estUnCompte, etapesDeLaPage, etatPresence, pastille, progressionDuJoueur } from '../../portail/navinum.js';
-import { detailJeu, etatJeu, quiJoue, texteJeu } from '../../portail/progression.js';
+import { api, estUnCompte, etapesDeLaPage, etatPresence, ouvrirJeu, pastille, progressionDuJoueur } from '../../portail/navinum.js';
+import { detailJeu, etatJeu, quiJoue, texteGains, texteJeu } from '../../portail/progression.js';
+import { partieDeRetour } from '../../portail/retour.js';
 
 /*
  * Présentation d'un jeu (#602), en plein écran sur la page de son exposition : texte, images, seul ou à plusieurs, joueurs en
@@ -32,7 +33,10 @@ export default class extends Controller {
         if (this.index[ouverte]) this.ouvrir(ouverte, { anneau: false });
         if (!api.auth.joueur()) return;
         this.progression = await progressionDuJoueur();
-        if (this.choisie) this.montrerEtat();
+        if (!this.choisie) return;
+        this.montrerEtat();
+        // Revenu d'une partie qui a rapporté : la présentation se referme, et la scène montre les gains (portail--exposition)
+        if (this.choisie === partieDeRetour()?.etape && texteGains(this.progression?.gains)) this.fermer();
     }
 
     /** Page de l'exposition, qui dessine les scènes (contrôleur portail--exposition, sur le même élément). */
@@ -210,9 +214,7 @@ export default class extends Controller {
         this.erreurTarget.hidden = true;
         try {
             await api.auth.reprendre().catch(() => null);
-            const adresse = new URL(await api.portail.lancer(this.choisie), window.location.href);
-            if (nouvelle) adresse.searchParams.set('nvnouvelle', '1');
-            window.location.assign(adresse);
+            await ouvrirJeu(this.choisie, { nouvelle });
         } catch (error) {
             const { titre, message } = window.NavinumAPI.erreurs.decrire(error);
             this.ecrire(this.erreurTarget, `${titre} : ${message}`);

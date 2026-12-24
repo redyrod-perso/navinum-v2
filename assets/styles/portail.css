@@ -210,7 +210,7 @@ a.portail-voie-lien:hover .portail-voie-nom { text-decoration: underline; text-u
 /* Ligne d'état d'un jeu : rien à dire, rien à montrer */
 .portail-scene-lien .portail-scene-compte:not(:has(> :not([hidden]))) { display: none; }
 .portail-scene-compte > [hidden] { display: none; }
-.portail-accueil--expo .portail-scene-entrer > :not(:empty)::after { content: "\00a0→"; content: "\00a0→" / ""; }
+:is(.portail-accueil--expo .portail-scene-entrer, .portail-gains-lien) > :not(:empty)::after { content: "\00a0→"; content: "\00a0→" / ""; }
 .portail-scene--reprendre .portail-scene-entrer > span {
     display: inline-block; margin-top: var(--nv-esp-1); padding: var(--nv-esp-2) min(var(--nv-esp-3), 6cqi); border-radius: var(--nv-rayon-rond);
     background: var(--nv-accent); color: var(--nv-sur-accent); text-shadow: none;
@@ -247,6 +247,20 @@ a.portail-voie-lien:hover .portail-voie-nom { text-decoration: underline; text-u
 /* Texte posé sous sa scène : la ligne passe derrière, un fond doux le garde lisible */
 .portail-accueil--anime .portail-ligne .portail-scene--centre .portail-scene-lien {
     border-radius: var(--nv-rayon); background: color-mix(in srgb, var(--nv-fond) 78%, transparent);
+    box-shadow: 0 0 8px 6px color-mix(in srgb, var(--nv-fond) 78%, transparent);
+}
+/* Gains d'une partie (#602) : sur la scène du jeu dont on revient, à la place de son texte s'il y a une médaille */
+.portail-gains { display: flex; flex-direction: column; align-items: flex-start; max-width: 100%; padding: var(--nv-esp-1) var(--nv-esp-2); }
+.portail-gains[hidden], .portail-gains > [hidden], .portail-scene-lien[hidden] { display: none; }
+.portail-gains > p { margin: 0; overflow-wrap: break-word; }
+.portail-accueil--expo .portail-gains .portail-scene-compte { color: var(--nv-recompense); font-size: 1rem; }
+.portail-gains .nv-badge { margin-top: var(--nv-esp-1); text-shadow: none; }
+.portail-gains-lien { display: inline-flex; align-items: center; min-height: 44px; color: var(--nv-lien); font-weight: 600; text-decoration: none; }
+.portail-gains-lien:hover { text-decoration: underline; text-underline-offset: 3px; }
+.portail-accueil--anime .portail-gains { padding-inline: 0; }
+.portail-accueil--anime .portail-scene--gauche .portail-gains { align-items: flex-end; }
+.portail-accueil--anime .portail-scene--centre .portail-gains {
+    align-items: center; border-radius: var(--nv-rayon); background: color-mix(in srgb, var(--nv-fond) 78%, transparent);
     box-shadow: 0 0 8px 6px color-mix(in srgb, var(--nv-fond) 78%, transparent);
 }
 /* Nom d'un parcours : à côté du point de sa ligne, ou posé dessus */

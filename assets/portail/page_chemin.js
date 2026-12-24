@@ -5,7 +5,7 @@ import { seRecouvrent } from './chemin/halte.js';
 import { vueDeScene } from './chemin/scene.js';
 import { repartirPresents } from './chemin/visiteurs.js';
 import { dessinerJeton } from './jeton.js';
-import { api, etatPresence, progressionDuJoueur } from './navinum.js';
+import { api, etatPresence, ouvrirJeu, progressionDuJoueur } from './navinum.js';
 
 /*
  * Page du portail dessinée comme un chemin (#600, #601) : ce que l'accueil et la page d'une exposition ont en commun. Le
@@ -248,7 +248,7 @@ export class PageChemin extends Controller {
         bouton.setAttribute('aria-busy', 'true');
         this.erreurTarget.hidden = true;
         try {
-            window.location.assign(await api.portail.lancer(bouton.dataset.etape));
+            await ouvrirJeu(bouton.dataset.etape);
         } catch (error) {
             const { titre, message } = window.NavinumAPI.erreurs.decrire(error);
             this.erreurTarget.textContent = `${titre} : ${message}`;
