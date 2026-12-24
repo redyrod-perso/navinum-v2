@@ -3,10 +3,13 @@
 namespace App\Tests\Functional;
 
 use App\Entity\Exposition;
+use App\Entity\Interactif;
 use App\Entity\LaunchToken;
+use App\Entity\Medaille;
 use App\Entity\ParcoursInteractif;
 use App\Entity\Typologie;
 use App\Entity\Visiteur;
+use App\Entity\VisiteurMedaille;
 use App\Entity\Xp;
 use App\Portail\Niveaux;
 use App\Tests\Traits\DatabaseTestTrait;
@@ -126,6 +129,80 @@ class PortailTest extends WebTestCase
             $r = $this->json('POST', "/api/portail/interactifs/$inconnu/lancer", [], $invite['body']['token']);
             $this->assertSame([404, 'INTROUVABLE'], [$r['status'], $r['body']['code']]);
         }
+    }
+
+    /** Profil (#603) : médailles obtenues d'abord, puis celles à gagner dans les expositions ouvertes, avec la façon de les gagner. */
+    public function testMedaillesObtenuesEtAGagner(): void
+    {
+        $this->assertSame([401, 'NON_IDENTIFIE'], [($r = $this->json('GET', '/api/visiteur/moi/medailles'))['status'], $r['body']['code']]);
+
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $ouverte = $em->getRepository(Exposition::class)->findOneBy(['libelle' => 'Exposition de test']);
+        $quiz = $ouverte->getParcours()->first()->getParcoursInteractifs()->first()->getInteractif();
+        $fermee = (new Exposition())->setLibelle('Exposition finie (test)')->setEndAt(new \DateTime('-1 day'));
+        $ailleurs = (new Interactif())->setLibelle('Jeu sans parcours (test)');
+        $em->persist($fermee);
+        $em->persist($ailleurs);
+        $s = bin2hex(random_bytes(3));
+        $medaille = static function (string $nom, ?Exposition $e = null, ?Interactif $i = null, ?string $condition = 'Condition.') use ($em, $s): Medaille {
+            $m = (new Medaille())->setLibelle("$nom $s")->setDescription("Description $nom.")->setConditionObtention($condition)->setExposition($e)->setInteractif($i);
+            $em->persist($m);
+
+            return $m;
+        };
+        $duJeu = $medaille('Du jeu', null, $quiz);
+        $medaille('De l\'exposition', $ouverte);
+        $medaille('Du musée');
+        $medaille('Du musée, sans condition', condition: null);
+        $medaille('Exposition finie', $fermee, $quiz);
+        $medaille('Jeu ailleurs', null, $ailleurs);
+        $citee = $medaille('Citée');
+        $ancienne = $medaille('Ancienne', $fermee);
+        $regles = $quiz->getGamification();
+        $quiz->setGamification(['attribuables' => [$citee->getLibelle()]] + ($regles ?? []));
+
+        $em->flush();
+        [$quizId, $quizNom, $duJeuId, $ancienneId] = [$quiz->getId(), $quiz->getLibelle(), $duJeu->getId(), $ancienne->getId()];
+
+        // Un appel vide l'EntityManager : on relit ce dont on a besoin
+        $invite = $this->json('POST', '/api/visiteur/invite', ['pseudo' => 'Léa'])['body'];
+        $joueur = $em->find(Visiteur::class, $invite['visiteur']['id']);
+        foreach ([[$ancienneId, '-2 days'], [$duJeuId, '-1 day'], [$ancienneId, '-3 days']] as [$m, $quand]) {
+            $em->persist($vm = (new VisiteurMedaille())->setVisiteur($joueur)->setMedaille($em->find(Medaille::class, $m))->setConnection('test'));
+            $em->flush();
+            $em->createQuery('UPDATE '.VisiteurMedaille::class.' v SET v.createdAt = :quand WHERE v.id = :id')
+                ->setParameter('quand', new \DateTimeImmutable($quand))->setParameter('id', $vm->getId(), 'uuid')->execute();
+        }
+        $em->clear();
+
+        $lire = function (string $jeton) use ($s): array {
+            $r = $this->json('GET', '/api/visiteur/moi/medailles', [], $jeton);
+            $this->assertSame(200, $r['status']);
+            $nommees = array_filter($r['body']['medailles'], static fn ($m) => str_ends_with($m['libelle'], $s));
+
+            return array_combine(array_map(static fn ($m) => substr($m['libelle'], 0, -7), $nommees), $nommees);
+        };
+        $medailles = $lire($invite['token']);
+        $this->assertSame(['Du jeu', 'Ancienne'], \array_slice(array_keys($medailles), 0, 2), 'obtenues d\'abord, la plus récente en tête, chacune une fois');
+        $this->assertEqualsCanonicalizing(['Du jeu', 'Ancienne', 'De l\'exposition', 'Du musée', 'Citée'], array_keys($medailles), 'ni exposition finie, ni jeu sans parcours, ni médaille sans condition écrite');
+        $this->assertSame('Du musée', array_key_last($medailles), 'celles du musée en dernier');
+        $this->assertSame([true, true, false, null], [$medailles['Du jeu']['obtenue'], \is_string($medailles['Du jeu']['obtenueLe']), $medailles['Citée']['obtenue'], $medailles['Citée']['obtenueLe']]);
+        $this->assertSame(['Condition.', $quizNom, null], [$medailles['Citée']['condition'], $medailles['Citée']['interactif'], $medailles['Citée']['exposition']]);
+        $this->assertSame([null, 'Exposition de test'], [$medailles['De l\'exposition']['interactif'], $medailles['De l\'exposition']['exposition']]);
+
+        // Un autre joueur ne voit pas les médailles du premier comme obtenues, ni celle d'une exposition finie
+        $autre = $lire($this->json('POST', '/api/visiteur/invite', ['pseudo' => 'Tom'])['body']['token']);
+        $this->assertArrayNotHasKey('Ancienne', $autre);
+        $this->assertSame([false], array_values(array_unique(array_column($autre, 'obtenue'))));
+
+        // La base de test n'est pas vidée entre deux tests : rien ne doit rester
+        $em->clear();
+        $em->createQuery('DELETE FROM '.Medaille::class.' m WHERE m.libelle LIKE :s')->setParameter('s', '%'.$s)->execute();
+        foreach ([[Exposition::class, 'Exposition finie (test)'], [Interactif::class, 'Jeu sans parcours (test)']] as [$classe, $libelle]) {
+            $em->remove($em->getRepository($classe)->findOneBy(['libelle' => $libelle]));
+        }
+        $em->find(Interactif::class, $quizId)->setGamification($regles);
+        $em->flush();
     }
 
     public function testProgression(): void

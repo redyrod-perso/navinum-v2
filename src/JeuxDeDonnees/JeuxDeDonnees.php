@@ -11,6 +11,7 @@ use App\Entity\Organisateur;
 use App\Entity\Parcours;
 use App\Entity\ParcoursInteractif;
 use App\Portail\Portail;
+use App\Portail\Scenes;
 use App\Portail\Slugs;
 use App\Entity\Typologie;
 use App\Service\ConfigSchema;
@@ -22,6 +23,7 @@ use App\Service\Mediatheque;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
 
@@ -66,6 +68,8 @@ final class JeuxDeDonnees
         private readonly ManifestImporter $manifestes,
         private readonly Mediatheque $mediatheque,
         private readonly MediasConfiguration $medias,
+        private readonly Scenes $scenes,
+        private readonly ValidatorInterface $validateur,
         #[Autowire('%kernel.project_dir%')] private readonly string $racine,
         #[Autowire('%kernel.environment%')] private readonly string $environnement,
     ) {
@@ -113,6 +117,7 @@ final class JeuxDeDonnees
         $this->definition = $def;
         $this->rapport = ['crees' => [], 'misAJour' => [], 'partages' => [], 'avertissements' => []];
         $fichiersCrees = [];
+        $parcoursAvant = $this->em->getRepository(Exposition::class)->nombresDeParcours(Exposition::PARCOURS_MAX);
 
         $this->em->beginTransaction();
         try {
@@ -130,6 +135,7 @@ final class JeuxDeDonnees
                 }
             }
             $this->em->flush();
+            $this->refuserExpositionsPleines($parcoursAvant);
             if ($simuler) {
                 $this->em->rollback();
                 $this->nettoyerFichiers($fichiersCrees);
@@ -358,11 +364,18 @@ final class JeuxDeDonnees
                 break;
             case 'exposition':
                 \assert($e instanceof Exposition);
+                if (!\is_int($v['ordre'] ?? 0)) {
+                    throw new JeuInvalide("$id : ordre : un nombre entier est attendu.");
+                }
                 $e->setLibelle($this->texte($v, 'libelle', $id))
+                    ->setOrdre($v['ordre'] ?? null)
+                    ->setQuestion($v['question'] ?? null)
+                    ->setReponse($v['reponse'] ?? null)
                     ->setSynopsis($v['synopsis'] ?? null)
                     ->setDescription($v['description'] ?? null)
                     ->setLogo($this->adresseImage($v['logo'] ?? null))
                     ->setUrlIllustration($this->adresseImage($v['illustration'] ?? null))
+                    ->setScene($this->scene($v['scene'] ?? null, $id))
                     ->setPublics($v['publics'] ?? null)
                     ->setLangues($v['langues'] ?? null)
                     ->setStartAt(isset($v['debut']) ? new \DateTime((string) $v['debut']) : null)
@@ -370,6 +383,11 @@ final class JeuxDeDonnees
                     ->setOrganisateurEditeur($this->reference($v['editeur'] ?? null, 'organisateur'))
                     ->setOrganisateurDiffuseur($this->reference($v['diffuseur'] ?? null, 'organisateur'));
                 $this->slug($e, $v, $id);
+                foreach (['ordre', 'question', 'reponse'] as $champ) { // #598 : mêmes contrôles que dans l'admin
+                    foreach ($this->validateur->validateProperty($e, $champ) as $violation) {
+                        throw new JeuInvalide("$id : $champ : ".$violation->getMessage());
+                    }
+                }
                 break;
             case 'parcours':
                 \assert($e instanceof Parcours);
@@ -506,7 +524,26 @@ final class JeuxDeDonnees
                     throw new JeuInvalide("$id : configuration de « {$interactif->getLibelle()} » invalide — ".implode(' ; ', \array_slice($erreurs, 0, 3)));
                 }
             }
-            $this->slug($parcours->addInteractif($interactif, $config)->setOrdre((int) ($p['ordre'] ?? $i + 1))->setTitre($titre), $p, $id);
+            $this->slug($parcours->addInteractif($interactif, $config)->setOrdre((int) ($p['ordre'] ?? $i + 1))->setTitre($titre)
+                ->setScene($this->scene($p['scene'] ?? null, \sprintf('%s, étape %d', $id, $i + 1))), $p, $id);
+        }
+    }
+
+    /**
+     * Nombre maximal de parcours par exposition (#598), compté en base une fois tout le jeu écrit : ceux du jeu et ceux
+     * ajoutés à la main dans l'admin. Une exposition qui dépassait déjà le maximum ne bloque pas le rechargement, tant
+     * que le jeu n'y ajoute rien.
+     *
+     * @param array<string, int> $avant parcours par exposition avant le chargement
+     */
+    private function refuserExpositionsPleines(array $avant): void
+    {
+        $apres = $this->em->getRepository(Exposition::class)->nombresDeParcours(Exposition::PARCOURS_MAX + 1);
+        foreach ($this->entites as $id => $e) {
+            $nombre = $e instanceof Exposition ? $apres[$e->getId()->toRfc4122()] ?? 0 : 0;
+            if ($nombre > 0 && $nombre > ($avant[$e->getId()->toRfc4122()] ?? 0)) {
+                throw new JeuInvalide(\sprintf('%s : l\'exposition « %s » aurait %d parcours, %d au plus (parcours ajoutés dans l\'admin compris).', $id, $e->getLibelle(), $nombre, Exposition::PARCOURS_MAX));
+            }
         }
     }
 
@@ -580,6 +617,34 @@ final class JeuxDeDonnees
         }
 
         return null === $valeur || '' === $valeur ? null : (string) $valeur;
+    }
+
+    /**
+     * Scène du portail (#597) d'une exposition ou d'un placement : `@image:cle` remplacée par l'adresse de l'image,
+     * puis mêmes contrôles que dans l'admin. Null ou vide : scène automatique.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function scene(mixed $scene, string $id): ?array
+    {
+        if (null === $scene || [] === $scene) {
+            return null;
+        }
+        $resoudre = fn (mixed $image): mixed => \is_string($image) && str_starts_with($image, '@') ? $this->adresseImage($image) : $image;
+        if (\is_array($scene) && isset($scene['sol']['image'])) {
+            $scene['sol']['image'] = $resoudre($scene['sol']['image']);
+        }
+        foreach (\is_array($scene) && \is_array($scene['objets'] ?? null) ? $scene['objets'] : [] as $i => $objet) {
+            if (isset($objet['image'])) {
+                $scene['objets'][$i]['image'] = $resoudre($objet['image']);
+            }
+        }
+        $erreurs = $this->scenes->erreurs($scene);
+        if ([] !== $erreurs) {
+            throw new JeuInvalide($id.' : '.implode(' ; ', \array_slice(Scenes::messages($erreurs, 'scene'), 0, 3)));
+        }
+
+        return $scene;
     }
 
     /**

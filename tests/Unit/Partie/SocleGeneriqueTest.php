@@ -37,6 +37,19 @@ final class SocleGeneriqueTest extends TestCase
     /** Expressions courantes du français qui contiennent un de ces mots sans désigner un jeu. */
     private const EXPRESSIONS_PERMISES = ['question de confirmation', 'aucune différence'];
 
+    /**
+     * Mot permis dans quelques fichiers seulement, où il nomme autre chose qu'un jeu ; les autres noms y restent
+     * interdits, même sur la même ligne. « question » (singulier) : champ `question` d'une exposition (#598), petite
+     * surprise du portail.
+     */
+    private const MOTS_PERMIS = [
+        '/\bquestion\b/iu' => [
+            'src/Entity/Exposition.php', 'src/Form/ExpositionType.php', 'src/Portail/Portail.php',
+            'src/JeuxDeDonnees/JeuxDeDonnees.php', 'assets/lib/navinum-api/src/modules/portail/Portail.js',
+            'templates/portail/accueil.html.twig', 'assets/controllers/portail/accueil_controller.js',
+        ],
+    ];
+
     public function testAucunNomDeJeuDansLeMoteur(): void
     {
         $racine = \dirname(__DIR__, 3);
@@ -45,6 +58,7 @@ final class SocleGeneriqueTest extends TestCase
         foreach ($this->fichiers($racine) as $relatif => $fichier) {
             ++$lus;
             foreach (file($fichier) as $n => $ligne) {
+                $ligne = self::sansMotsPermis($relatif, $ligne);
                 if (!preg_match(self::NOMS_DE_JEUX, $ligne, $m) && !preg_match(self::NOMS_DANS_LES_IDENTIFIANTS, $ligne, $m)) {
                     continue;
                 }
@@ -72,6 +86,23 @@ final class SocleGeneriqueTest extends TestCase
         foreach (['getQuizId', 'jeu_devoilement', 'estSeptDiff'] as $identifiant) {
             $this->assertMatchesRegularExpression(self::NOMS_DANS_LES_IDENTIFIANTS, $identifiant, $identifiant);
         }
+    }
+
+    public function testMotPermisDansSesFichiersSeulement(): void
+    {
+        $this->assertSame('$e->get()', self::sansMotsPermis('src/Entity/Exposition.php', '$e->get()'));
+        $this->assertDoesNotMatchRegularExpression(self::NOMS_DE_JEUX, self::sansMotsPermis('src/Entity/Exposition.php', 'private ?string $question'));
+        $this->assertMatchesRegularExpression(self::NOMS_DE_JEUX, self::sansMotsPermis('src/Entity/Exposition.php', 'question du quiz'), 'les autres noms restent interdits');
+        $this->assertMatchesRegularExpression(self::NOMS_DE_JEUX, self::sansMotsPermis('src/Entity/Parcours.php', 'question'), 'ailleurs, le mot reste interdit');
+    }
+
+    private static function sansMotsPermis(string $relatif, string $ligne): string
+    {
+        foreach (self::MOTS_PERMIS as $mot => $fichiers) {
+            $ligne = \in_array($relatif, $fichiers, true) ? preg_replace($mot, '', $ligne) : $ligne;
+        }
+
+        return $ligne;
     }
 
     /** @return iterable<string, string> chemin relatif => chemin absolu */

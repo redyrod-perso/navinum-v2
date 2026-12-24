@@ -71,6 +71,8 @@ export function ecranAccueilReseau(message = null) {
     api.bandeau.score(null);
     jeu.ecran = 'accueil';
     const r = jeu.reseau;
+    r.panneau?.detruire();
+    r.panneau = null;
     const zone = el('div', { class: 'dv-entree' });
     const regles = rappels.regles();
     const depart = departDuNiveau();
@@ -90,6 +92,33 @@ export function ecranAccueilReseau(message = null) {
     r.arretRegles = commun.onChange(suivre);
     suivre(commun.modele());
     return zone.querySelector('button')?.focus();
+}
+
+/**
+ * Fin d'une partie jouée seul (#503) : panneau « Rejouer avec d'autres » de la librairie. La partie du serveur est
+ * quittée par l'écran de fin ; une nouvelle salle d'attente s'affiche dans les écrans communs.
+ * @returns {HTMLElement}
+ */
+export function panneauRejouer() {
+    const r = jeu.reseau;
+    const element = el('div');
+    r.panneau?.detruire();
+    r.panneau = api.multijoueur.rejouerAvecDautres({
+        partie: r.partie,
+        element,
+        nom: nomDuJoueur,
+        creer: { options: { niveau: niveauDeDepart() } },
+        seul: async () => {
+            await quitterLaPartie();
+            await jouerSeul();
+        },
+        rejointe: () => {
+            clearInterval(r.attente);
+            r.commencee = false;
+            ecranAccueilReseau();
+        },
+    });
+    return element;
 }
 
 /** Entrée par le lien partagé (`?nvgroupe=<code>`), une fois l'accueil affiché. @returns {Promise<boolean>} */

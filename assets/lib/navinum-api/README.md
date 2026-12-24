@@ -562,7 +562,7 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `Auth` | `NavinumAPI.Auth`, `api.auth` | identification des joueurs (voir [Authentification](#authentification-des-joueurs)) |
 | `Gamification` | `NavinumAPI.Gamification`, `api.gamification` | XP et médailles (voir [Gamification](#gamification)) |
 | `Multijoueur`, `Partie` | `NavinumAPI.Multijoueur`, `NavinumAPI.Partie`, `api.multijoueur` | groupe, lobby, partie (voir [Multijoueur](#multijoueur)) |
-| `equipe`, `Positions` | `NavinumAPI.equipe`, `api.multijoueur.equipe`, `NavinumAPI.Positions` | briques d'équipe : `ecranDe`, `presentsDe`, `arbitre`, vote (`ouvrirVote`, `voter`, `issueVote`, `cloreVote`, `voteOuvert`) ; positions par `partie.positions()` (voir [Briques d'équipe](#briques-déquipe--positions-arbitre-vote-écran-369)) |
+| `equipe`, `Positions` | `NavinumAPI.equipe`, `api.multijoueur.equipe`, `NavinumAPI.Positions` | briques d'équipe : `ecranDe`, `presentsDe`, `joueeSeul`, `arbitre`, vote (`ouvrirVote`, `voter`, `issueVote`, `cloreVote`, `voteOuvert`) ; positions par `partie.positions()` (voir [Briques d'équipe](#briques-déquipe--positions-arbitre-vote-écran-369)) |
 | `avatar` | `NavinumAPI.avatar`, `api.avatar` | avatar dessiné (#404) : `dessiner(reglages, { nom, taille })` (SVG), `element()`, `reglagesValides()`, `reglagesDepuis(proposition)`, `couleurProche()`, `auHasard()`, `libelle()`, `couleurs()`, `CATALOGUE`, `REGLAGES`, `valeurs()` ; d'après une photo (#405) : `CADRAGE`, `mesurerCouleurs()`, `reglagesDepuisPhoto()` (voir [Avatar du joueur](#avatar-du-joueur)) |
 | `Theme` | `api.theme` | thème graphique : `adresse()`, `appliquer({ variante, activer })`, `variante(nom)`, `variables()` (voir [Thème](#thème-graphique-navinum-facultatif)) |
 | `Bandeau` | `NavinumAPI.Bandeau`, `api.bandeau` | coins Navinum (voir [Coins](#coins-navinum)) |
@@ -578,7 +578,7 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `DejaVu` | `NavinumAPI.DejaVu`, `api.dejaVu` | écrans et conseils montrés une seule fois : `vu(cle)`, `marquer(...cles)`, `effacer()` (voir [Écrans déjà vus](#écrans-déjà-vus)) |
 | `Ressources` | `NavinumAPI.Ressources`, `api.ressources` | ressources lourdes hors build : `url(chemin)`, `liste()` (voir [Ressources lourdes](#ressources-lourdes)) |
 | `PleinEcran` | `NavinumAPI.PleinEcran`, `api.pleinEcran` | plein écran : `possible()`, `actif()`, `basculer()`, `onChange(callback)` ; orientation en plein écran : `verrouillerOrientation('landscape')`, `deverrouillerOrientation()` (Android ; `false` sans erreur ailleurs) |
-| `Portail` | `api.portail` | page d'accueil de musée, sans HTML : `catalogue()` (chaque étape porte son interactif : `libelle`, `image`, `synopsis`, `description`, `images`), `lancer(etapeId)`, `lancerInteractif(interactifId)`, `progression()`, `analysePortrait()` et `analyserPortrait(image, { consentement })` (avatar d'après une photo, #405) |
+| `Portail` | `api.portail` | page d'accueil de musée, sans HTML : `catalogue()` (chaque étape porte son interactif : `libelle`, `image`, `synopsis`, `description`, `images`, et `joueurs` `{ min, max, seul }`, null si on ne le sait pas ; expositions et étapes portent leur `scene`, type `ScenePortail` ; expositions déjà triées, avec `ordre`, `question` et `reponse`, null si vides), `lancer(etapeId)`, `lancerInteractif(interactifId)`, `progression({ lancement })` (avec le jeton `?nv=` d'une partie, la réponse porte aussi ses `gains` : `{ xp, medailles }`, pour ce joueur seulement), `medailles()` (celles du joueur, puis celles qu'il peut gagner dans les expositions ouvertes ; null sans joueur), `analysePortrait()` et `analyserPortrait(image, { consentement })` (avatar d'après une photo, #405) |
 | `creerHooks` | `NavinumAPI.creerHooksReact` | hooks React facultatifs (voir [Avec React](#avec-react)) |
 
 ### Méthodes réservées au portail et à Navinum
@@ -597,6 +597,7 @@ Marquées `@interne` dans la JSDoc : un interactif n'en a pas besoin (il reçoit
 | `api.auth.reinitialiserMotDePasse(jeton, motDePasse)` | nouveau mot de passe depuis le lien reçu ; révoque toutes les sessions ; erreurs `LIEN_COMPTE_INVALIDE`, `VALIDATION` |
 | `api.auth.renvoyerVerification()` | renvoie l'e-mail de vérification de l'adresse (3 par 24 h au plus) ; erreur `NON_IDENTIFIE` |
 | `api.presence.suivre({ exposition, interactif }, callback)` | « En ce moment » (#400) : la page compte parmi les présents et reçoit les nombres `{ disponible, musee, expositions: {id: n}, interactifs: {id: n}, parties }` (`parties` : parties ouvertes aux autres visiteurs, #498) (tout de suite, puis à chaque changement publié) ; rend la fonction d'arrêt. Abonnement refermé et rouvert sans identité à la déconnexion ; fermé quand la page est quittée (`pagehide`). Avec `callback`, nombres relus quand la page redevient visible (`visibilitychange`, retour arrière) puis toutes les minutes tant qu'elle l'est, jamais onglet caché (#537) |
+| `api.presence.onParties(callback)` | une partie ouverte vient d'apparaître ou de disparaître (#499) : `{ interactif, exposition }`, jamais qui ; relire alors la liste. Appelé tant que la présence est suivie ; rend la fonction d'arrêt. Un interactif utilise plutôt `api.multijoueur.ouvertes.suivre()` |
 | `api.presence.nombres()` | nombres de la présence, publics (borne comprise) ; jamais d'exception (`disponible: false`) |
 | `api.presence.visibles({ exposition, interactif, recherche })` | visiteurs présents qui se montrent (`cle` pour les inviter, pseudo, avatar, lieux, `enPartie`), pour un **compte** connecté ; erreurs `NON_IDENTIFIE` (invité compris), `TROP_DE_REQUETES` |
 | `api.bandeau.urlPortail()` | adresse du retour au portail : page de l'exposition du lancement, sinon accueil du portail |
@@ -1011,6 +1012,54 @@ const arret = api.multijoueur.invitations.suivre({ interactif: manifest.id }, (i
 await partie.accepterInvitation(invitation.id, pseudo); // entre dans la partie ; INVITATION_INTROUVABLE
 await api.multijoueur.invitations.refuser(invitation.id);
 ```
+
+### Parties ouvertes et « Rejouer avec d'autres » (#499)
+
+Le créateur peut **ouvrir** sa partie aux visiteurs du musée : elle est alors listée sur le portail et rejointe sans code.
+Seuls les **comptes qui se montrent aux autres** ouvrent, voient et rejoignent ces parties ; un invité joue par code.
+
+- **Écrans communs** : interrupteur « Partie ouverte » dans la salle du créateur, éteint au départ. Le compte qui ne se
+  montre pas y lit pourquoi et peut toucher « Me montrer aux autres » (la case de son profil). Un joueur arrivé par la
+  liste porte « Par les parties ouvertes » et le créateur peut le retirer. Rien à écrire dans le jeu.
+- **Arrivée par `?nvouverte=<id>`** (lien du portail) : traitée par `partie.reprendre()`, donc par `entree.demarrer()`,
+  une fois, joueur connecté ; le paramètre est ensuite retiré de l'adresse. Elle passe avant la partie gardée sur
+  l'appareil. Refus : `partie.refusEntree()` → `{ code, message…, ouverte }`, affiché par les écrans communs.
+  `api.multijoueur.idPartieOuverte()` dit si la page a été ouverte ainsi (identifiant ou null).
+- **Panneau « Rejouer avec d'autres »**, dans l'écran de fin d'une partie jouée seul
+  (`NavinumAPI.equipe.joueeSeul(partie.etat())`, bots non comptés, 0.87.0) :
+
+```javascript
+const panneau = api.multijoueur.rejouerAvecDautres({
+    partie,                                       // la partie de la page, celle de api.multijoueur.entree()
+    element: document.querySelector('#suite'),    // un élément vide de l'écran de fin
+    texte: 'À plusieurs, on gagne plus d’XP.',    // facultatif
+    seul: () => recommencer(),                    // « Rejouer seul » ; masqué sans cette option
+    rejointe: () => montrerSalle(),               // le joueur est en salle d'attente : afficher les écrans communs
+});
+// en quittant l'écran de fin
+panneau.detruire();
+```
+
+  Il montre au plus 4 parties du même jeu, tenues à jour en direct, puis « Créer une partie ouverte ». Compte qui ne se
+  montre pas, invité, borne partagée : le nombre de parties et « Créer une partie », avec un code. Autres options : `nom`,
+  `interactif`, `titre`, `creer` (options de `partie.creer()`), `retour` (`false` pour masquer « Retour au musée », ou une
+  fonction). Rendu propre au jeu : sans `element`, `panneau.modele()` / `onChange()` et les actions `rejoindre(id)`,
+  `creer()`, `seMontrer()`, `rejouerSeul()`, `retour()`.
+  Entrée refusée depuis une partie finie (complète, commencée, réseau…) : l'étape reste `terminee`, donc l'écran de fin
+  et le message du panneau aussi (0.87.0).
+- **Sans les écrans communs** :
+
+```javascript
+await partie.creer('Léa', { ouverte: true });     // ou, dans le lobby : partie.regler({ ouverte: true })
+partie.etat().ouverte;                            // { id, depuis } ou null
+const { acces, total, parties } = await api.multijoueur.ouvertes.lister({ interactif: manifest.id });
+// acces : 'ouvert' (parties données) | 'cache' (compte qui ne se montre pas) | 'invite' (total : tout le musée)
+const arret = api.multijoueur.ouvertes.suivre({ interactif: manifest.id }, (liste) => afficher(liste));
+await partie.rejoindreOuverte(parties[0].id, 'Tom');
+```
+
+- Erreurs : `PROFIL_CACHE`, `NON_IDENTIFIE` (invité), `SESSION_INTROUVABLE` (partie lancée ou refermée),
+  `GROUPE_COMPLET`, `EXCLU`. Au lancement, la partie quitte la liste ; l'interrupteur repart éteint à la partie suivante.
 
 ### Créer un groupe et inviter (#105)
 
@@ -1792,7 +1841,7 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange montre l
   `api.multijoueur.partie()`). Au-delà, `reprendre()` rend null **et garde la partie** : `partie.repriseEnAttente()`
   la décrit (`{ code, nom, depuis }`), les écrans communs affichent l'écran `reprise` (« Reprendre » →
   `reprendre({ forcer: true })`, « Nouvelle partie » → `abandonnerReprise()`, qui quitte proprement l'ancienne partie
-  sans y entrer côté page). Ouvert avec `?nvnouvelle=1` (« Nouvelle partie » de la bulle du portail), le jeu quitte la
+  sans y entrer côté page). Ouvert avec `?nvnouvelle=1` (« Nouvelle partie » de la présentation du jeu sur le portail), le jeu quitte la
   partie gardée au lieu d'y revenir ; `api.multijoueur.nouvellePartieDemandee()` le lit (une fois, puis le retire de
   l'adresse).
 - `quitter()` reste définitif. L'hôte qui part passe la main au premier joueur présent ; il revient comme joueur.

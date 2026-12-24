@@ -479,4 +479,164 @@ class JeuxDeDonneesTest extends KernelTestCase
         $testeur->execute(['action' => 'charger', 'nom' => 'inexistant']);
         $this->assertSame(1, $testeur->getStatusCode());
     }
+
+    /** #597 : scènes d'une exposition et d'une étape, chargées, remises à jour, contrôlées et retirées avec leurs images. */
+    public function testScenes(): void
+    {
+        $this->jeuTemporaire = static::getContainer()->getParameter('kernel.project_dir').'/data/jeux/tmp-'.bin2hex(random_bytes(3));
+        $s = basename($this->jeuTemporaire);
+        mkdir($this->jeuTemporaire);
+        $image = imagecreatetruecolor(10, 10);
+        imagepng($image, $this->jeuTemporaire.'/objet.png');
+        imagejpeg($image, $this->jeuTemporaire.'/sol.jpg');
+        $ecrire = fn (string $exposition, string $etape) => file_put_contents($this->jeuTemporaire.'/jeu.yaml', <<<YAML
+            image:
+              objet: { fichier: objet.png, titre: 'Objet $s' }
+              sol: { fichier: sol.jpg, titre: 'Sol $s' }
+            interactif:
+              quiz: { manifeste: public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/navinum.json }
+            exposition:
+              e: { libelle: 'Expo $s'$exposition }
+            parcours:
+              p:
+                libelle: 'Parcours $s'
+                expositions: ['@exposition:e']
+                interactifs:
+                  - { interactif: '@interactif:quiz'$etape }
+            YAML);
+        $lire = function () use ($s): array {
+            $this->em->clear();
+            $parcours = $this->em->getRepository(Parcours::class)->findOneBy(['libelle' => "Parcours $s"]);
+
+            return [$parcours->getExpositions()->first()->getScene(), $parcours->getParcoursInteractifs()->first()->getScene()];
+        };
+
+        $ecrire(", scene: { sol: { image: '@image:sol' }, couleur: '#5cc2b5', objets: [{ image: '@image:objet', animation: flotte }] }", ", scene: { objets: [{ image: '@image:objet' }] }");
+        $this->jeux->charger($s);
+        $adresse = fn (string $titre): string => $this->em->getRepository(Media::class)->findOneBy(['titre' => $titre])->getAdresse();
+        [$sol, $objet] = [$adresse("Sol $s"), $adresse("Objet $s")];
+        $this->assertEquals([ // l'ordre des clés n'est pas garanti par la base
+            ['sol' => ['image' => $sol], 'couleur' => '#5cc2b5', 'objets' => [['image' => $objet, 'animation' => 'flotte']]],
+            ['objets' => [['image' => $objet]]],
+        ], $lire());
+
+        // Scène refusée : message avec le champ, rien n'est modifié
+        foreach ([
+            ["scene: { objets: [{ image: '@image:objet', animation: explose }] }", 'exposition:e : scene.objets[0].animation'],
+            ["scene: { objets: [{ image: '@image:sol' }] }", 'exposition:e : scene.objets[0].image : Un objet est une image détourée'],
+            ["scene: { objets: [{ image: '/medias/absente.png' }] }", 'introuvable dans la médiathèque'],
+            ["scene: { objets: [{ image: '@image:inconnue' }] }", '@image:inconnue'],
+            ['scene: texte', 'exposition:e : scene : Une scène est un objet'],
+        ] as [$scene, $message]) {
+            $ecrire(', '.$scene, '');
+            try {
+                $this->jeux->charger($s);
+                $this->fail("scène acceptée : $scene");
+            } catch (JeuInvalide $e) {
+                $this->assertStringContainsString($message, $e->getMessage());
+            }
+        }
+        $ecrire('', ', scene: { objets: [] }');
+        try {
+            $this->jeux->charger($s);
+            $this->fail('scène d\'étape sans objet acceptée');
+        } catch (JeuInvalide $e) {
+            $this->assertStringContainsString('parcours:p, étape 1 : scene.objets', $e->getMessage());
+        }
+        $this->assertSame([$sol, $objet], [$lire()[0]['sol']['image'], $lire()[1]['objets'][0]['image']]);
+
+        // Scènes retirées du fichier : automatiques de nouveau
+        $ecrire('', '');
+        $this->jeux->charger($s);
+        $this->assertSame([null, null], $lire());
+
+        // Retrait : les images d'une scène du jeu partent avec lui, sauf si une autre scène s'en sert
+        $ecrire(", scene: { sol: { image: '@image:sol' }, objets: [{ image: '@image:objet' }] }", '');
+        $this->jeux->charger($s);
+        $autre = (new Exposition())->setLibelle("Autre $s")->setScene(['objets' => [['image' => $objet]]]);
+        $this->em->persist($autre);
+        $this->em->flush();
+        $this->jeux->retirer($s);
+        $this->assertSame(0, $this->compter(Media::class, ['titre' => "Sol $s"]));
+        $this->assertSame(1, $this->compter(Media::class, ['titre' => "Objet $s"]), 'encore utilisée par une autre scène');
+
+        $this->em->remove($this->em->find(Exposition::class, $autre->getId()));
+        $this->em->flush();
+        static::getContainer()->get(\App\Service\Mediatheque::class)->supprimer($this->em->getRepository(Media::class)->findOneBy(['titre' => "Objet $s"]));
+    }
+
+    /** #598 : ordre, question et réponse d'une exposition, cinq parcours au plus, ceux de l'admin compris. */
+    public function testOrdreQuestionEtNombreDeParcours(): void
+    {
+        $this->jeuTemporaire = static::getContainer()->getParameter('kernel.project_dir').'/data/jeux/tmp-'.bin2hex(random_bytes(3));
+        $s = basename($this->jeuTemporaire);
+        mkdir($this->jeuTemporaire);
+        /** @param list<string> $parcours clés des parcours de l'exposition `e` ; ceux de `$ailleurs` vont dans `f` */
+        $ecrire = function (string $champs, array $parcours, array $ailleurs = []) use ($s): void {
+            $yaml = "exposition:\n  e: { libelle: 'Expo $s'$champs }\n  f: { libelle: 'Autre $s' }\nparcours:\n";
+            foreach ($parcours as $p) {
+                $yaml .= "  $p: { libelle: 'Parcours $p $s', expositions: ['@exposition:e'] }\n";
+            }
+            foreach ($ailleurs as $p) {
+                $yaml .= "  $p: { libelle: 'Parcours $p $s', expositions: ['@exposition:f'] }\n";
+            }
+            file_put_contents($this->jeuTemporaire.'/jeu.yaml', $yaml);
+        };
+        $refuser = function (string $message) use ($s): void {
+            try {
+                $this->jeux->charger($s);
+                $this->fail("chargement accepté, refus attendu : $message");
+            } catch (JeuInvalide $e) {
+                $this->assertStringContainsString($message, $e->getMessage());
+            }
+        };
+        $expo = function () use ($s): Exposition {
+            $this->em->clear();
+
+            return $this->em->getRepository(Exposition::class)->findOneBy(['libelle' => "Expo $s"]);
+        };
+
+        $cinq = ['p1', 'p2', 'p3', 'p4', 'p5'];
+        $ecrire(', ordre: 2, question: "D\'où vient ce mot ?", reponse: Du latin.', [...$cinq, 'p6']);
+        $refuser("exposition:e : l'exposition « Expo $s » aurait 6 parcours, 5 au plus");
+        $this->assertNull($this->em->getRepository(Exposition::class)->findOneBy(['libelle' => "Expo $s"]), 'rien n\'est écrit');
+
+        $ecrire(', ordre: 2, question: "D\'où vient ce mot ?", reponse: Du latin.', $cinq);
+        $this->jeux->charger($s);
+        $this->jeux->charger($s); // à cinq : toujours rechargeable
+        $e = $expo();
+        $this->assertSame([2, 'D\'où vient ce mot ?', 'Du latin.', 5], [$e->getOrdre(), $e->getQuestion(), $e->getReponse(), $e->getParcours()->count()]);
+
+        // Un parcours part dans une autre exposition, un nouveau prend sa place : seul le résultat compte
+        $ecrire('', ['p6', 'p2', 'p3', 'p4', 'p5'], ['p1']);
+        $this->jeux->charger($s);
+        $e = $expo();
+        $this->assertSame([null, null, null, 5], [$e->getOrdre(), $e->getQuestion(), $e->getReponse(), $e->getParcours()->count()], 'retirés du fichier : vides');
+
+        foreach ([
+            [', question: Pourquoi', 'exposition:e : reponse : Écrivez la réponse'],
+            [', reponse: Parce que', 'exposition:e : question : Écrivez la question'],
+            [', reponse: Oui, question: '.str_repeat('a', 151), 'exposition:e : question : La question est trop longue'],
+            [', ordre: -1', 'exposition:e : ordre :'],
+            [', ordre: premier', 'exposition:e : ordre : un nombre entier'],
+        ] as [$champs, $message]) {
+            $ecrire($champs, []);
+            $refuser($message);
+        }
+
+        // Parcours ajouté hors du jeu (données antérieures à la règle) : le rechargement passe, un ajout du jeu non
+        $manuel = (new Parcours())->setLibelle("Manuel $s")->addExposition($expo());
+        $this->em->persist($manuel);
+        $this->em->flush();
+        $ecrire('', ['p6', 'p2', 'p3', 'p4', 'p5'], ['p1']);
+        $this->jeux->charger($s);
+        $this->assertSame(6, $expo()->getParcours()->count());
+        $ecrire('', ['p6', 'p2', 'p3', 'p4', 'p5', 'p1']);
+        $refuser('aurait 7 parcours');
+        $this->assertSame(6, $expo()->getParcours()->count());
+
+        $this->em->remove($this->em->find(Parcours::class, $manuel->getId()));
+        $this->em->flush();
+        $this->jeux->retirer($s);
+    }
 }

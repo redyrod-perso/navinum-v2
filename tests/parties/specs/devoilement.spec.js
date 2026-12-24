@@ -1,6 +1,6 @@
 // Dévoilement : parties automatiques à 2 joueurs (#456), plan dans plans/devoilement.md.
 import { test, expect } from '../lib/test.js';
-import { creerJoueur, lancerEtape, creerPartie, rejoindreParCode, ecart, veille, ralentir, imagesParSeconde, fermer } from '../lib/navinum.js';
+import { capture, panneauRejouer, rejouerADeux, rienDeCoupe, creerJoueur, lancerEtape, creerPartie, rejoindreParCode, ecart, veille, ralentir, imagesParSeconde, fermer } from '../lib/navinum.js';
 import { mesurer } from '../lib/rapport.js';
 // Points de départ des mineurs, calculés par le moteur du jeu lui-même (logique pure, sans DOM) : lu, jamais modifié
 import { departs, LARGEUR, HAUTEUR } from '../../../interactifs/devoilement/src/logique/moteur.js';
@@ -173,7 +173,47 @@ test('seul (#541) : « Commencer maintenant » lance la manche 2 aussitôt', asy
     await mesurer(testInfo, 'manche 2 chargée après le clic (seul)', Date.now() - clic, { seuil: 3_000 });
     await expect(a.page.getByText(/^Départ dans/)).toHaveCount(0);
     await finDeManche([a], true);
-    await expect(a.page.getByRole('button', { name: 'Nouvelle partie' })).toBeVisible({ timeout: 30_000 });
+    await expect(panneauRejouer(a.page), 'jouée seul : « Rejouer avec d\'autres » (#503)').toBeVisible({ timeout: 30_000 });
     expect(a.erreurs, 'erreurs console').toEqual([]);
+    await fermer(a);
+});
+
+test('#503 : partie seul finie, puis à deux dans la même page : la manche 1 va au bout et la manche 2 est annoncée', async ({ browser }) => {
+    const a = await creerJoueur(browser, 'Alice', { largeur: 375, hauteur: 812 });
+    const b = await creerJoueur(browser, 'Bruno');
+    await Promise.all([lancerEtape(a, ETAPE), lancerEtape(b, ETAPE)]);
+    await a.page.getByRole('button', { name: /Jouer seul/ }).click();
+    await finDeManche([a], false);
+    await a.page.getByRole('button', { name: 'Commencer maintenant' }).click();
+    await finDeManche([a], true);
+    await expect(panneauRejouer(a.page)).toBeVisible();
+    await rienDeCoupe(a.page);
+    await capture(a.page, 'devoilement-fin', { entiere: true });
+    // Les fins de manche de la première partie ne doivent rien finir dans la seconde
+    await rejouerADeux(a, b);
+    await ecart([a, b], manche(1));
+    const depart = Date.now();
+    await a.page.getByRole('button', { name: 'Voir le cartel' }).waitFor({ timeout: 60_000 });
+    expect(Date.now() - depart, 'durée de la manche 1 (20 s)').toBeGreaterThan(18_000);
+    await finDeManche([a, b], false);
+    await a.page.getByRole('button', { name: 'Commencer maintenant' }).click();
+    await ecart([a, b], manche(2), { timeout: 30_000 });
+    expect([...a.erreurs, ...b.erreurs]).toEqual([]);
+    await fermer(a, b);
+});
+
+test('#503 : partie seul abandonnée, « Rejouer seul » relance une partie', async ({ browser }) => {
+    const a = await creerJoueur(browser, 'Alice', { largeur: 375, hauteur: 812 });
+    await lancerEtape(a, ETAPE);
+    await a.page.getByRole('button', { name: /Jouer seul/ }).click();
+    await expect(manche(1)(a.page)).toBeVisible({ timeout: 20_000 });
+    await a.page.waitForTimeout(4_000); // décompte
+    await a.page.getByRole('button', { name: /^Pause/ }).click();
+    await a.page.getByRole('button', { name: 'Abandonner' }).click();
+    await expect(panneauRejouer(a.page)).toBeVisible();
+    await a.page.getByRole('button', { name: 'Rejouer seul' }).click();
+    await expect(manche(1)(a.page)).toBeVisible({ timeout: 20_000 });
+    await expect(panneauRejouer(a.page)).toHaveCount(0);
+    expect(a.erreurs).toEqual([]);
     await fermer(a);
 });

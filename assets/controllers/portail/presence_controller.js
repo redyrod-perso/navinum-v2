@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { api, estUnCompte, pastille, publierPresence } from '../../portail/navinum.js';
+import { api, estUnCompte, publierPresence } from '../../portail/navinum.js';
 
 /*
  * « En ce moment » (#400) : la page compte parmi les présents (api.presence.suivre, avec son exposition) et affiche
@@ -8,14 +8,13 @@ import { api, estUnCompte, pastille, publierPresence } from '../../portail/navin
  *   [data-mot] le texte data-un ou data-plusieurs. La cible est cachée quand personne n'est là ou que le serveur ne
  *   sait pas (disponible: false).
  * Pour un compte connecté (et seulement si la page en a l'usage, valeur `visibles`), elle lit aussi les visiteurs qui
- * se montrent, au plus toutes les 15 s, pour la section « Ils se montrent en ce moment » de l'accueil et la bulle des
- * jeux. Les autres pages lisent l'état partagé (etatPresence, événement portail:presence).
+ * se montrent, au plus toutes les 15 s, pour la présentation des jeux. Les contrôleurs des pages lisent l'état partagé
+ * (etatPresence, événement portail:presence).
  */
 const LECTURE_VISIBLES = 15000;
-const PASTILLES = 5;
 
 export default class extends Controller {
-    static targets = ['nombre', 'presents', 'presentsListe', 'visibilite', 'inviter'];
+    static targets = ['nombre'];
     static values = { exposition: String, visibles: Boolean };
 
     connect() {
@@ -25,7 +24,6 @@ export default class extends Controller {
             publierPresence({ nombres });
             this.lireVisibles();
         });
-        this.preparerSection();
     }
 
     disconnect() {
@@ -55,62 +53,9 @@ export default class extends Controller {
             try {
                 const visibles = await api.presence.visibles({ exposition: this.expositionValue || undefined });
                 publierPresence({ visibles });
-                this.afficherPresents(visibles);
             } catch (e) {
                 // Liste indisponible (jeton expiré, trop de requêtes) : la page garde les nombres
             }
         }, attente);
-    }
-
-    /** Section de l'accueil : les visiteurs qui se montrent pour un compte, sinon l'invitation à se connecter. */
-    async preparerSection() {
-        if (!this.hasPresentsTarget) return;
-        const joueur = api.auth.joueur();
-        if (!estUnCompte(joueur)) {
-            // Invité : il ne peut ni se montrer ni voir qui se montre. Sans joueur, le récapitulatif invite déjà à se connecter
-            this.inviterTarget.hidden = !joueur;
-            return;
-        }
-        this.presentsTarget.hidden = false;
-        try {
-            const profil = await api.auth.profil();
-            const visible = profil?.montrerAuxAutres === true;
-            this.visibiliteTarget.dataset.visible = String(visible);
-            this.visibiliteTarget.querySelector('[data-texte]').textContent = visible
-                ? 'Vous êtes visible des autres'
-                : 'Les autres ne vous voient pas';
-            this.visibiliteTarget.hidden = false;
-        } catch (e) {
-            // Sans profil, la ligne reste cachée
-        }
-    }
-
-    afficherPresents({ joueurs, total }) {
-        if (!this.hasPresentsListeTarget) return;
-        const liste = this.presentsListeTarget;
-        if (joueurs.length === 0) {
-            const vide = document.createElement('li');
-            vide.className = 'portail-presents-vide nv-doux';
-            vide.textContent = 'Personne ne se montre en ce moment.';
-            liste.replaceChildren(vide);
-            return;
-        }
-        const elements = joueurs.slice(0, PASTILLES).map((j) => {
-            const li = document.createElement('li');
-            const nom = document.createElement('span');
-            nom.className = 'portail-presents-pseudo';
-            nom.textContent = j.pseudo;
-            li.append(pastille(j), nom);
-            return li;
-        });
-        const autres = Math.max(total, joueurs.length) - PASTILLES;
-        if (autres > 0) {
-            const li = document.createElement('li');
-            li.className = 'portail-presents-autres';
-            li.innerHTML = '<span class="portail-pastille portail-pastille--autres"></span><span class="portail-presents-pseudo nv-doux">autres</span>';
-            li.firstElementChild.textContent = `+${autres}`;
-            elements.push(li);
-        }
-        liste.replaceChildren(...elements);
     }
 }

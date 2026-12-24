@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#14213d">
     <title>{% block title %}Navinum{% endblock %}</title>
-    <meta name="description" content="{% block description %}Explorez les expositions du musée, jouez et gagnez des médailles.{% endblock %}">
+    <meta name="description" content="{% block description %}Explore les expositions du musée, joue et gagne des médailles.{% endblock %}">
     <link rel="icon" href="/theme/logo.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/theme/navinum.css">
     <link rel="stylesheet" href="{{ asset('styles/portail.css') }}">
@@ -40,7 +40,8 @@
     </header>
     <main>{% block contenu %}{% endblock %}</main>
     <footer class="portail-pied">
-        <a href="{{ path('portail_conditions') }}">Conditions d'utilisation</a> · <a href="{{ path('portail_confidentialite') }}">Confidentialité</a>
+        {% block pied_debut %}{% endblock %}
+        <a href="{{ path('portail_conditions') }}">Conditions d'utilisation</a> · <a href="{{ path('portail_confidentialite') }}">Confidentialité</a> · <a href="{{ path('portail_credits') }}">Crédits</a>
     </footer>
     {#
         « Se connecter » en popin (#317) : l'écran de connexion n'est créé qu'à l'ouverture (modèle), pour ne pas
@@ -55,7 +56,7 @@
         </div>
     </dialog>
     {% endblock %}
-    {# Étapes connues de la page (titre, exposition…), pour « Reprendre » et la bulle d'une étape #}
-    <script type="application/json" id="portail-etapes">{{ index|json_encode|raw }}</script>
+    {# Étapes connues de la page (titre, exposition…), pour « Reprendre » et la présentation d'un jeu ; « < » et « > » codés : un texte saisi dans l'admin ne peut pas fermer ni fausser la balise #}
+    <script type="application/json" id="portail-etapes">{{ index|json_encode(constant('JSON_HEX_TAG'))|raw }}</script>
 </body>
 </html>

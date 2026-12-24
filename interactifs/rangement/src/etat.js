@@ -41,6 +41,8 @@ export const etat = {
     vue: null,
     // Score arcade de l'équipe (api.arcade, #427), un compteur pour la partie, déplacé entre jeu et pause
     arcade: null,
+    // Panneau « Rejouer avec d'autres » de l'écran de fin (#503), ou null
+    rejouer: null,
 };
 
 export const textes = () => etat.pack.textes;

@@ -1,6 +1,6 @@
 // La malle à ranger : parties automatiques à 2 joueurs (#456), plan dans plans/malle.md.
 import { test, expect } from '../lib/test.js';
-import { creerJoueur, lancerEtape, creerPartie, rejoindreParCode, ecart, ecranEntree, tempsReel, deplacementVu, fermer } from '../lib/navinum.js';
+import { capture, panneauRejouer, rejouerADeux, rienDeCoupe, creerJoueur, lancerEtape, creerPartie, rejoindreParCode, ecart, ecranEntree, tempsReel, deplacementVu, fermer } from '../lib/navinum.js';
 import { mesurer } from '../lib/rapport.js';
 
 /** Étape du jeu de données `parties-test` : un entrepôt facile de 3 caisses, 30 s. */
@@ -143,6 +143,42 @@ test('#532 : à 2, B quitte en pleine partie ; il revient au menu, A continue', 
     await expect(ecranEntree(b.page)).toBeVisible({ timeout: 10_000 });
     await expect(minuteur(a.page)).toBeVisible();
     await expect(scoreFinal(a.page)).toBeVisible({ timeout: 60_000 });
+    expect([...a.erreurs, ...b.erreurs]).toEqual([]);
+    await fermer(a, b);
+});
+
+/** Partie seul avec le bot, jusqu'à la fin au temps (30 s) et au panneau « Rejouer avec d'autres ». */
+async function finirSeul(joueur) {
+    await joueur.page.getByRole('button', { name: /Jouer seul/ }).click();
+    await expect(scoreFinal(joueur.page)).toBeVisible({ timeout: 60_000 });
+    await expect(panneauRejouer(joueur.page)).toBeVisible();
+}
+
+test('#503 : après une partie seul avec le bot, « Rejouer seul »', async ({ browser }) => {
+    const a = await creerJoueur(browser, 'Alice', { largeur: 375, hauteur: 812 });
+    await lancerEtape(a, ETAPE);
+    await finirSeul(a);
+    await rienDeCoupe(a.page);
+    await expect(a.page.locator('.en-inventaire')).toContainText('toutes parties confondues');
+    await expect(a.page.locator('.en-inventaire'), 'aucune marchandise encore rangée').not.toContainText('null');
+    await capture(a.page, 'malle-fin', { entiere: true });
+    await a.page.getByRole('button', { name: 'Rejouer seul' }).click();
+    await expect(minuteur(a.page)).toBeVisible({ timeout: 20_000 });
+    await expect(panneauRejouer(a.page)).toHaveCount(0);
+    expect(a.erreurs).toEqual([]);
+    await fermer(a);
+});
+
+test('#503 : après une partie seul avec le bot, une partie à deux', async ({ browser }, testInfo) => {
+    const a = await creerJoueur(browser, 'Alice');
+    const b = await creerJoueur(browser, 'Bruno');
+    await Promise.all([lancerEtape(a, ETAPE), lancerEtape(b, ETAPE)]);
+    await finirSeul(a);
+    await rejouerADeux(a, b);
+    await mesurer(testInfo, 'écart d\'ouverture de l\'entrepôt', await ecart([a, b], minuteur, { timeout: 20_000 }), { seuil: SEUILS.depart });
+    await expect(scoreFinal(a.page)).toBeVisible({ timeout: 60_000 });
+    await expect(a.page.getByRole('button', { name: 'Quitter l\'équipe' }), 'à deux : pas de panneau').toBeVisible();
+    await expect(panneauRejouer(a.page)).toHaveCount(0);
     expect([...a.erreurs, ...b.erreurs]).toEqual([]);
     await fermer(a, b);
 });

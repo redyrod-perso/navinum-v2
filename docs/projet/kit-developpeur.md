@@ -86,6 +86,7 @@ Il montre, dans `src/main.js`, `src/ecrans/` et `src/jeu/` :
 | Mémoire du joueur d'une partie à l'autre (record) | `api.memoire.lire()` / `ecrire()` |
 | Partie de groupe : créateur, démarrage commun, temps réel ; retour après un rechargement | `api.multijoueur.partie()`, `demarrer`, `partie.reprendre()` |
 | Écrans d'entrée en partie à plusieurs (créer, rejoindre par code ou lien, jouer seul, salle d'attente, lancer), communs à tous les jeux ; places déclarées dans `x-navinum.joueurs` | `api.multijoueur.entree(partie, { lancer, seulChoisi })`, `entree.afficher(element)`, `entree.demarrer()` (`src/ecrans/accueil.js`, #426, #433, voir ci-dessous) ; en mode borne, nom demandé avant |
+| Après une partie jouée seul : rejoindre une partie ouverte ou en créer une | `api.multijoueur.rejouerAvecDautres({ partie, element, seul, rejointe })` (0.87.0, #499, voir « Parties ouvertes ») |
 | Réponses vérifiées par le serveur (solutions jamais envoyées au navigateur) | épreuve `/enigmes`, `partie.verifier(reponse, { element })` |
 | XP et médailles | `api.gamification.evenement('enigmes.terminees', …)` + règles du manifeste |
 | Thème marque blanche (facultatif) | classes `nv-*`, variables `--nv-*` (`src/styles.css`) |
@@ -146,6 +147,11 @@ pas de champ qui affiche le lien.
    reçues », « Voir ») ; une invitation qui arrive pendant ce choix s'ouvre d'elle-même : qui invite, joueurs déjà là,
    étape où se joue la partie (#591), temps restant, « Accepter » (il entre dans la salle), « Refuser », « Ne plus me montrer disponible ».
 
+7. **Partie ouverte** (0.87.0, #499) : dans sa salle, le créateur connecté avec un compte ouvre sa partie aux visiteurs qui
+   se montrent (interrupteur, éteint au départ) ; un compte qui ne se montre pas peut le faire là (« Me montrer aux
+   autres »). Un joueur arrivé ainsi porte « Par les parties ouvertes » et le créateur peut le retirer. Le lien du
+   portail (`?nvouverte=<id>`) mène directement à la salle, ou à l'écran 1 avec la raison du refus.
+
 Règles des invitations (serveur) : une invitation vaut **10 minutes** et **réserve une place** (personne d'autre ne la
 prend par le code) ; refusée ou expirée, la place se libère ; les invitations sans réponse sont **annulées au
 lancement** (la salle du créateur le rappelle sous « Lancer la partie »). Rien à faire dans le jeu : les écrans
@@ -165,7 +171,7 @@ const entree = api.multijoueur.entree(partie, {
     seulChoisi: () => jouerSeul(),                // « Jouer seul » (si x-navinum.joueurs.seul)
 });
 entree.afficher(document.querySelector('#entree'));   // un élément vide de la page
-await entree.demarrer();   // retour après un rechargement (partie.reprendre()), sinon lien partagé ?nvgroupe=
+await entree.demarrer();   // retour après un rechargement (partie.reprendre()), lien ?nvouverte= ou ?nvgroupe=
 partie.onChange((etat) => montrer(NavinumAPI.equipe.ecranDe(etat)));   // salon : les écrans communs
 ```
 
@@ -186,7 +192,7 @@ du choix. « Reprendre » y revient (`partie.reprendre({ forcer: true })`) ; « 
 (`partie.abandonnerReprise()`) et montre le choix. Rien à écrire dans le jeu : le schéma ci-dessus suffit (afficher
 l'entrée quand `reprendre()` rend null). Un jeu qui reprend sans passer par l'entrée (mission solo, par exemple) règle
 `"retour": { "delai": 900, "inactivite": 900 }` pour rester silencieux pendant tout le délai ; `inactivite: 0` : jamais
-en silence. Le bouton « Nouvelle partie » de la bulle du portail (étape en cours) ouvre le jeu avec `?nvnouvelle=1` :
+en silence. Le bouton « Nouvelle partie » de la présentation du jeu sur le portail (étape en cours) ouvre le jeu avec `?nvnouvelle=1` :
 `reprendre()` quitte alors la partie gardée et rend null ; `api.multijoueur.nouvellePartieDemandee()` le dit au jeu
 (pour sa propre mémoire, s'il en a une).
 
@@ -279,8 +285,42 @@ visiteurs peut **ouvrir** sa partie ; elle est alors listée sur le portail et r
 qui se montrent. Ce que voit déjà un interactif : `session.ouverte` (`{ id, depuis }` ou null), `ouverte: true` sur
 les joueurs arrivés par la liste, `session.etape` et `session.exposition` (lieu du lancement), le code d'erreur
 `PROFIL_CACHE` (compte qui ne se montre pas) et `parties` (nombre de parties ouvertes) dans les nombres de
-`api.presence`. L'interrupteur « Partie ouverte » dans les écrans communs et l'entrée par `?nvouverte=` arrivent avec la
-librairie (#499) : rien à faire dans le jeu d'ici là.
+`api.presence`.
+
+Côté librairie (0.87.0, #499), **un jeu qui utilise les écrans communs n'a rien à écrire** pour ouvrir et rejoindre :
+
+- la salle du créateur a l'interrupteur « Partie ouverte », éteint au départ ;
+- le lien du portail (`?nvouverte=<id>`) est traité par `entree.demarrer()` / `partie.reprendre()`. Appelez-la une fois le
+  joueur connecté. Un jeu qui n'exige la connexion que pour certains liens (`codeInvitation()`) doit aussi tester
+  `api.multijoueur.idPartieOuverte()` ;
+- un joueur peut arriver à tout moment dans le lobby, sans être attendu : ne supposez pas que tous se connaissent. Le
+  créateur peut le retirer (chez lui : `etape: 'hors'`, `exclu: true`).
+
+Ce que le jeu ajoute : le **panneau « Rejouer avec d'autres »** dans l'écran de fin d'une partie **jouée seul** :
+
+```js
+const panneau = api.multijoueur.rejouerAvecDautres({
+    partie, element: document.querySelector('#suite'),   // un élément vide de l'écran de fin
+    seul: () => recommencer(),                           // « Rejouer seul »
+    rejointe: () => montrerSalle(),                      // cacher l'écran de fin : les écrans communs prennent la suite
+});
+panneau.detruire();                                      // en quittant l'écran de fin
+```
+
+Quand l'afficher : `NavinumAPI.equipe.joueeSeul(partie.etat())` (0.87.0 ; les bots ne comptent pas), **lu une
+seule fois, quand la partie finit** (ensuite, un coéquipier qui s'en va laisserait l'autre « seul », et le panneau remplacerait ses
+boutons sous ses yeux), hors borne si votre jeu y déconnecte le joueur à la fin. Il remplace vos boutons de fin (« Rejouer », « Retour »). À prévoir dans le jeu :
+
+- **réussite** : l'étape passe à `hors` puis `lobby` ; votre `partie.onChange()` ferme ce qui reste de la partie finie
+  (scène, minuteurs, manches et réponses gardées en mémoire), comme si le joueur arrivait. Essayez **deux parties de suite
+  sans recharger la page** : c'est là que se voient les restes ;
+- **refus** (partie complète, réseau…) : l'étape reste `terminee`, votre écran de fin aussi, le panneau dit pourquoi ;
+- un jeu qui tient lui-même sa fin, sans épreuve du serveur, appelle `partie.terminer()` ou `partie.quitter()` : le panneau
+  ne s'affiche qu'aux étapes `terminee` et `hors`.
+
+Exemples : `interactifs/quiz/src/App.jsx` (React), `interactifs/rangement/src/ecrans/fin.js`. Le panneau se masque de lui-même dès que le joueur est en salle d'attente. Il couvre tous les cas (compte qui se montre
+ou non, invité, borne, aucune partie) : n'écrivez pas ces textes dans le jeu. Détail et API sans les écrans :
+README de la librairie, « Parties ouvertes ».
 
 ### Positions des joueurs, signaux, réactions (`partie.signaler`, 0.41.0, #255)
 
@@ -957,6 +997,8 @@ Objectif : **la plus grande place possible pour le plateau**, en portrait comme 
 deux coins flottants ; tout ce qui concerne la partie est **dans le jeu**.
 
 - **Coin gauche** : retour au portail (appui maintenu) et plein écran (masqué sur iPhone, qui ne le permet pas).
+  Au retour (ce bouton, `api.bandeau.retourPortail()` ou Précédent), le portail montre lui-même les XP et médailles de la
+  partie sur la scène du jeu (#602) : rien à faire dans le jeu, sinon envoyer ses événements **avant** de quitter la page.
 - **Coin droit** : l'avatar du joueur. Il ouvre le panneau du profil : pseudo, XP, médailles et niveau, les 5 dernières
   notifications (gains, arrivées et départs, points des autres, fin de partie), lien « Mon profil », « Ce n'est pas
   moi ». Une **pastille dorée** signale du nouveau ; rien ne s'affiche en bulle par-dessus le jeu (les notifications
@@ -1777,12 +1819,45 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   à épreuve, une partie lancée sans épreuve (entraînement) a un `score` de 0.
 - `gamification.medailles` : **la seule déclaration des médailles du jeu** (libellé, description, condition, unique,
   image relative au dossier du jeu). L'import les crée ; ensuite l'admin fait foi (#169).
+  Sa `condition` est lue par le visiteur, sur son profil du portail (#603), avec le nom du jeu, tant que la médaille reste à
+  gagner ; ensuite, c'est sa `description`. Écrire les deux pour lui, sans détail de réglage (« seuil réglable »).
+- `credits` (#447) : **les œuvres livrées avec le jeu** (photos, dessins, modèles 3D, sons, données), montrées aux visiteurs
+  sur la page « Crédits » du portail (`/credits`). Obligatoire dès qu'une licence demande de citer l'auteur (CC BY,
+  CC BY-SA, Licence Ouverte…) :
+  `"credits": [{ "titre": "Le Colisée", "auteur": "…", "source": "https://…", "licence": "CC BY-SA 4.0", "modifications": "Photo recadrée." }]`.
+  - `titre` et `licence` obligatoires ; `auteur` aussi avec une licence CC BY. Champ inconnu ou manquant : import refusé.
+  - Le lien vers le texte de la licence est ajouté tout seul pour les noms exacts « CC BY-SA 4.0 » (et la famille CC BY),
+    « CC0 » et « Licence Ouverte Etalab 2.0 » ; pour une autre, donner `licenceUrl`.
+  - Le manifeste est la seule source : chaque import remplace la liste. **Le titre est public** : ne pas y écrire une réponse.
+  - Le jeu garde ses propres mentions (cartel, carte). Lien direct vers ses crédits : `/credits#interactif-<id>`.
+  - N'inventez jamais un auteur ni une licence : sans information sûre, n'utilisez pas l'image.
 - `logo` : **l'image du jeu dans le portail** (sur un parcours qui n'a pas d'image, et sur la carte « Reprendre »).
   Un fichier livré dans `public/` du jeu, avec ses crédits, importé dans la médiathèque :
   `"logo": { "fichier": "logo.jpg", "texteAlternatif": "…", "auteur": "…", "source": "https://…", "licence": "CC0" }`.
   L'import ne le fait que si l'interactif n'a pas encore de logo : ensuite l'admin fait foi (Admin › Interactifs).
   Image carrée (affichée en rond), 800 px suffisent ; une image libre de droits, toujours créditée. Une adresse
   (`"logo": "https://…"`) reste reprise telle quelle. `bin/nouvel-interactif` retire le logo du modèle : à remplacer.
+- **Scène du portail** (`x-navinum.scene`, #597, facultatif) : à la racine du `configSchema`, ce que le portail dessine
+  pour les étapes de ce jeu. C'est une donnée : ni HTML, ni script, ni position.
+
+  ```json
+  "x-navinum": { "scene": {
+    "sol": { "image": "scene/sol.webp", "cadrage": { "x": 10, "y": 0, "largeur": 80, "hauteur": 60 } },
+    "forme": "plat",
+    "couleur": "#5cc2b5",
+    "objets": [{ "image": "scene/objet.webp", "taille": 1.2, "animation": "flotte" }]
+  } }
+  ```
+
+  - `objets` (1 à 5) est la seule clé obligatoire. Une image d'objet est **détourée** (fond transparent), PNG ou WebP.
+    Le premier de la liste est devant ; un objet qui `traverse` la scène est dessiné tourné vers la droite.
+    Valeurs permises et défauts : `portail.md`, « Scènes du portail animé ».
+  - Images : fichiers livrés dans `public/` du jeu, donc dans son build, en chemin relatif. Elles restent dans le
+    dossier du jeu, sans passer par la médiathèque. Un jeu externe (`url`) ne peut donc pas livrer de scène.
+  - **Ordre de choix** : la scène réglée par le musée sur l'étape, sinon celle-ci, sinon le `logo` posé au sol.
+  - Scène mal formée, fichier absent ou d'un autre type : import refusé, `--dry-run` compris, avec le champ en cause
+    (`x-navinum.scene.objets[0].animation : …`).
+  - Le jeu n'a rien à faire de cette clé : seul le portail la lit.
 
 ### Où déclarer les options d'un champ (#589)
 

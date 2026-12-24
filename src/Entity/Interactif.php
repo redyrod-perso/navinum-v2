@@ -125,6 +125,16 @@ class Interactif
     #[Ignore]
     private ?array $gamification = null;
 
+    /**
+     * Crédits des œuvres livrées avec l'interactif (#447) : clé `credits` du manifeste, seule source, remplacés à chaque
+     * import. Format : App\Portail\Credits.
+     *
+     * @var list<array<string, string>>|null
+     */
+    #[ORM\Column(type: 'json', nullable: true)]
+    #[Ignore]
+    private ?array $credits = null;
+
     #[ORM\Column(length: 128, nullable: true)]
     private ?string $url_scheme = null;
 
@@ -607,6 +617,21 @@ class Interactif
         $schema = $this->getConfigSchema();
 
         return null !== $schema && ConfigSchema::isSchema($schema) && TextesConfiguration::present($schema) ? $schema : null;
+    }
+
+    /** @return list<array<string, string>>|null */
+    #[Ignore]
+    public function getCredits(): ?array
+    {
+        return $this->credits;
+    }
+
+    /** @param list<array<string, string>>|null $credits */
+    public function setCredits(?array $credits): static
+    {
+        $this->credits = $credits;
+
+        return $this;
     }
 
     #[Ignore]

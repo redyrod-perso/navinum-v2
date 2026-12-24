@@ -17,6 +17,9 @@
 - `GamificationEngine` (logique pure, testée) décide ; `GamificationService` enregistre une ligne `Xp` par gain et les
   `VisiteurMedaille` (médaille `isUnique` : une seule fois par visiteur). Appelé à chaque `POST /api/launch/{jeton}/events`,
   résultat renvoyé dans `gamification` (`{ xp, medailles, totalXp }`, `null` sans visiteur identifié).
+- **Gains d'une partie** (#602) : `Xp` et `VisiteurMedaille` gardent dans `connection` la partie où ils ont été gagnés
+  (`launch:<début du jeton>`). `GET /api/visiteur/moi/progression?lancement=<jeton>` rend leur somme pour le joueur connecté
+  (`gains`), montrée par le portail au retour d'un jeu (`portail.md`). Vide pour les XP d'avant le 24/12/2026.
 - Fonctionne **sans n8n ni Internet**. Une règle qui ne s'applique pas (variable absente, expression en erreur, médaille
   inconnue) est ignorée et journalisée, jamais bloquante.
 - **Typologies** : facultatives, « Général » par défaut (créée automatiquement). Admin › Gamification : Médailles, Typologies.
@@ -51,6 +54,10 @@
 - **Catalogue des médailles pour les interactifs** : `GET /api/launch/{jeton}/medailles` → médailles rattachées à
   l'interactif ou citées par ses règles (`medailles`, `attribuables`), avec `attribuable`, `obtenue`/`obtenueLe`
   pour le joueur (Bearer, sinon visiteur rattaché ; null sans joueur). JS : `api.gamification.medailles()`.
+- **Médailles du joueur, tous jeux confondus** (#603) : `GET /api/visiteur/moi/medailles` (Bearer) → `{ medailles: [{ libelle,
+  description, image, condition, interactif, exposition, obtenue, obtenueLe }] }`, montrées sur le profil du portail
+  (`portail.md`, « Mon profil »). JS : `api.portail.medailles()`. La **condition** y est lue par le visiteur : l'écrire pour lui,
+  sans détail de réglage. Une médaille du musée (sans exposition ni interactif) sans condition n'est montrée qu'une fois obtenue.
 - Totaux d'XP hérités de la V1 : espace admin uniquement (`/admin/api/xp/total`, `/admin/api/xp/totalBestVisiteur`,
   ROLE_ADMIN).
 - **Scores contrôlés par le serveur** (#57) : règle `scoreSession` (ex. `["quiz.completed"]`) — pour ces événements,

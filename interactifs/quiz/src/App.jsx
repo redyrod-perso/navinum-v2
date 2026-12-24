@@ -49,6 +49,18 @@ function VueEntree({ entree }) {
     return <div ref={ref} />;
 }
 
+/** Panneau « Rejouer avec d'autres » (#499) de la librairie, dans l'écran de fin d'une partie jouée seul (#503). */
+function PanneauRejouer({ partie, seul }) {
+    const ref = useRef(null);
+    const action = useRef(seul);
+    action.current = seul;
+    useEffect(() => {
+        const panneau = api.multijoueur.rejouerAvecDautres({ partie, element: ref.current, seul: () => action.current() });
+        return () => panneau.detruire();
+    }, [partie]);
+    return <div ref={ref} />;
+}
+
 /** Choix du thème au lancement (créateur) : remplace la salle d'attente le temps du choix. */
 function ChoixTheme({ themes, onLancer, onRetour }) {
     const [choisi, setChoisi] = useState(themes[0]?.id ?? null);
@@ -212,6 +224,9 @@ function QuizApp() {
     const partie = partieRef.current;
     const etat = usePartie(partie);
     const stage = { hors: 'home', lobby: 'lobby', en_cours: 'playing', terminee: 'finished' }[etat.etape];
+    /** La partie qui vient de finir a-t-elle été jouée seul (#503) ? null hors de l'écran de fin. */
+    const finieSeul = useRef(null);
+    if (stage !== 'finished') finieSeul.current = null;
     const sessionId = etat.groupe || '';
     const players = joueursAffiches(etat);
     const scores = Object.fromEntries(players.map(j => [j.name, j.score]));
@@ -641,6 +656,19 @@ function QuizApp() {
         return () => window.removeEventListener('keydown', surTouche);
     });
 
+    /** Rien de la partie jouée ne reste à l'écran de la suivante. */
+    const oublierPartie = () => {
+        setQuestions([]);
+        setCurrentQuestionIndex(0);
+        setSelectedAnswer(null);
+        setShowResult(false);
+        setAnecdote(null);
+        setVerdictJuste(null);
+        setGains(null);
+    };
+    // Entré dans une salle d'attente depuis l'écran de fin (« Rejouer avec d'autres », #503)
+    useEffect(() => { if (stage === 'lobby') oublierPartie(); }, [stage]);
+
     const disconnect = async () => {
         if (gameRef.current.nextTimeout) {
             clearTimeout(gameRef.current.nextTimeout);
@@ -666,17 +694,17 @@ function QuizApp() {
             setPlayerName(api.auth.joueur()?.pseudo || '');
         }
         setBorneConnecte(false);
-        setQuestions([]);
-        setCurrentQuestionIndex(0);
-        setSelectedAnswer(null);
-        setShowResult(false);
-        setAnecdote(null);
-        setVerdictJuste(null);
-        setGains(null);
+        oublierPartie();
     };
 
     const restart = () => {
         disconnect();
+    };
+
+    /** « Rejouer seul » (#503) : nouvelle partie seul, tout de suite (choix du thème s'il y en a plusieurs). */
+    const rejouerSeul = async () => {
+        await disconnect();
+        entree.jouerSeul();
     };
 
     // Rendu selon l'étape
@@ -879,6 +907,10 @@ function QuizApp() {
         const aPlusieurs = liste.length > 1;
         const nom = (joueur) => (joueur.name === playerName ? 'Vous' : joueur.name);
         const xp = xpGagnes(gains);
+        // Jouée seul : rejouer avec d'autres (#503) ; borne : le joueur est déjà déconnecté, « Rejouer » pour le suivant
+        // Lu une fois : le coéquipier qui quitte ensuite l'écran de fin ne change pas les boutons de celui qui reste
+        finieSeul.current ??= api.multijoueur.equipe.joueeSeul(etat);
+        const avecDautres = !config.modeBorne && finieSeul.current;
         return (
             <div className="quiz-fin">
                 <header className="quiz-fin__entete">
@@ -938,10 +970,14 @@ function QuizApp() {
                     </div>
                 )}
 
-                <div className="quiz-fin__actions">
-                    <button type="button" className="nv-bouton nv-bouton--principal" onClick={restart}>Rejouer</button>
-                    <a className="nv-bouton" href={api.bandeau.urlPortail()}>{lance ? 'Retour au parcours' : 'Retour au portail'}</a>
-                </div>
+                {avecDautres ? (
+                    <div className="quiz-fin__rejouer"><PanneauRejouer partie={partie} seul={rejouerSeul} /></div>
+                ) : (
+                    <div className="quiz-fin__actions">
+                        <button type="button" className="nv-bouton nv-bouton--principal" onClick={restart}>Rejouer</button>
+                        <a className="nv-bouton" href={api.bandeau.urlPortail()}>{lance ? 'Retour au parcours' : 'Retour au portail'}</a>
+                    </div>
+                )}
             </div>
         );
     }

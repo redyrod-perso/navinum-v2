@@ -39,6 +39,7 @@ final class PartiesOuvertes
         private readonly EntityManagerInterface $em,
         private readonly ProfilVisiteur $profils,
         private readonly UrlGeneratorInterface $urls,
+        private readonly EtapePartie $etapes,
     ) {
     }
 
@@ -198,6 +199,7 @@ final class PartiesOuvertes
             'etape' => $session['etape'] ?? null,
             'exposition' => $session['exposition'] ?? null,
             'jeu' => $interactif?->getLibelle(),
+            'titre' => $this->etapes->titre($session), // #591 : le même jeu peut être placé dans plusieurs étapes
             'hote' => ['pseudo' => $profil['pseudo'], 'avatar' => $profil['avatar'] ?? null],
             'joueurs' => \count(Retour::presents($session)),
             'max' => $session['maxPlayers'] ?? Places::DEFAUT,

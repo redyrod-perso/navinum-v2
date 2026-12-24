@@ -26,6 +26,8 @@ import { Multijoueur, Partie } from './modules/multijoueur/Partie.js';
 import { equipe, Positions } from './modules/multijoueur/Equipe.js';
 import { Entree } from './modules/multijoueur/Entree.js';
 import { Invitations } from './modules/multijoueur/Invitations.js';
+import { PartiesOuvertes } from './modules/multijoueur/PartiesOuvertes.js';
+import { Rejouer } from './modules/multijoueur/Rejouer.js';
 import { Theme } from './modules/theme/Theme.js';
 import { Bandeau } from './modules/bandeau/Bandeau.js';
 import { Portail } from './modules/portail/Portail.js';
@@ -291,6 +293,10 @@ NavinumAPI.Positions = Positions;
 NavinumAPI.Entree = Entree;
 /** Invitations nominatives reçues (#426) : `api.multijoueur.invitations`. */
 NavinumAPI.Invitations = Invitations;
+/** Parties ouvertes aux autres visiteurs (#499) : `api.multijoueur.ouvertes` ; la classe sert aux tests. */
+NavinumAPI.PartiesOuvertes = PartiesOuvertes;
+/** Panneau « Rejouer avec d'autres » (#499) : `api.multijoueur.rejouerAvecDautres(options)`. */
+NavinumAPI.Rejouer = Rejouer;
 /** Coins Navinum (#427, autrefois bandeau #150) : `api.bandeau` ; la classe sert aux tests et aux rendus personnalisés. */
 NavinumAPI.Bandeau = Bandeau;
 NavinumAPI.PleinEcran = PleinEcran;

@@ -1,0 +1,92 @@
+{#
+    Formulaires de « Mon profil » (#91) : pseudo et avatar, puis compte, « Être vu » et données en rubriques repliées (#603). Dans un panneau sur le portail
+    (profil.html.twig), seuls dans une page ouverte depuis un jeu (profil_jeu.html.twig, #542). Variable : dans_jeu, vrai sans le
+    bloc « Mes données » (export et suppression du compte restent sur le portail).
+#}
+<div class="portail-page portail-connexion-page" data-controller="portail--profil"
+     data-portail--profil-portail--avatar-outlet="#avatar-joueur"
+     data-portail--profil-connexion-value="{{ dans_jeu ? '' : path('portail_connexion', { retour: path('portail_profil') }) }}">
+    <h1 id="portail-profil-titre">Mon profil</h1>
+    <p class="nv-doux" data-portail--profil-target="chargement">Chargement…</p>
+    <div class="nv-alerte nv-alerte--succes" data-portail--profil-target="succes" role="status" hidden>Profil enregistré.</div>
+    <div class="nv-alerte nv-alerte--erreur" data-portail--profil-target="erreur" role="alert" hidden></div>
+
+    <form class="nv-pile" data-portail--profil-target="formulaire" data-action="portail--profil#enregistrer" hidden>
+        <div>
+            <label class="nv-champ"><span>Pseudo</span>
+                <input class="nv-saisie" name="pseudo" required minlength="2" maxlength="40" autocomplete="nickname"></label>
+            {% include 'portail/_avatar.html.twig' %}
+        </div>
+
+        {# Repliée, un champ refusé par le navigateur (date incomplète) la rouvre : sinon l'envoi serait bloqué sans rien dire #}
+        <details class="portail-rubrique" data-portail--profil-target="compte" data-action="invalid->portail--profil#deplier:capture">
+            <summary>Mon compte</summary>
+            <p class="nv-petit nv-doux" data-portail--profil-target="email"></p>
+            <div class="portail-deux-colonnes">
+                <label class="nv-champ"><span>Prénom</span><input class="nv-saisie" name="prenom" maxlength="80" autocomplete="given-name"></label>
+                <label class="nv-champ"><span>Nom</span><input class="nv-saisie" name="nom" maxlength="80" autocomplete="family-name"></label>
+            </div>
+            <label class="nv-champ"><span>Date de naissance</span><input class="nv-saisie" type="date" name="dateNaissance" autocomplete="bday"></label>
+            <div class="portail-deux-colonnes">
+                <label class="nv-champ"><span>Code postal</span><input class="nv-saisie" name="codePostal" maxlength="10" autocomplete="postal-code" inputmode="text"></label>
+                <label class="nv-champ"><span>Ville</span><input class="nv-saisie" name="ville" maxlength="100" autocomplete="address-level2"></label>
+            </div>
+            <label class="nv-case"><input type="checkbox" name="newsletter"> J'accepte de recevoir la newsletter du musée</label>
+            <p class="nv-petit nv-doux">Facultatif. Ces informations ne sont jamais visibles par les autres joueurs.</p>
+        </details>
+
+        <button class="nv-bouton nv-bouton--principal nv-bouton--large" type="submit">Enregistrer</button>
+
+        <div class="portail-rubrique portail-rubrique--fixe" data-portail--profil-target="invite" hidden>
+            <p>Tu joues en invité : crée un compte pour garder ta progression sur tous tes appareils et compléter ton profil.</p>
+            {# Dans un jeu, l'écran de connexion ne s'affiche pas dans la popin : il s'ouvre à côté, le jeu reste chargé #}
+            <a class="nv-bouton nv-bouton--large" href="{{ path('portail_connexion', { retour: path('portail_profil') }) }}#connexion-creer"{% if dans_jeu %} target="_blank" rel="noopener"{% endif %}>Créer un compte</a>
+        </div>
+    </form>
+
+    {#
+        Se montrer aux autres (#400) : comptes seulement, éteint par défaut, enregistré dès qu'on bascule l'interrupteur
+        (hors du formulaire : « Enregistrer » ne le concerne pas). L'aperçu montre ce que voient les autres visiteurs.
+    #}
+    <details class="portail-rubrique" id="etre-vu" data-portail--profil-target="etreVu" hidden>
+        <summary>Être vu des autres visiteurs</summary>
+        <label class="portail-interrupteur">
+            <span>Me montrer aux autres visiteurs</span>
+            <input type="checkbox" role="switch" name="montrerAuxAutres" data-portail--profil-target="montrer" data-action="portail--profil#montrer">
+        </label>
+        <p class="nv-petit" data-portail--profil-target="etreVuExplication" aria-live="polite"></p>
+        <div class="portail-apercu" data-portail--profil-target="apercu" hidden>
+            <span class="nv-petit nv-doux">Ce que voient les autres</span>
+            <div class="portail-joueur-ligne">
+                <span data-portail--profil-target="apercuPastille"></span>
+                <span class="portail-joueur-texte">
+                    <span class="portail-joueur-pseudo" data-portail--profil-target="apercuPseudo"></span>
+                    <span class="nv-petit nv-doux">Accueil du musée</span>
+                </span>
+                <span class="portail-etat-joueur portail-etat-joueur--dispo">Disponible</span>
+            </div>
+        </div>
+        <ul class="nv-petit nv-doux portail-garanties">
+            <li>Jamais ton nom ni ton e-mail.</li>
+            <li>Rien n'est gardé : tu disparais dès que tu quittes Navinum. <a href="{{ path('portail_confidentialite') }}#en-ce-moment"{% if dans_jeu %} target="_blank" rel="noopener"{% endif %}>En savoir plus</a></li>
+        </ul>
+    </details>
+
+    {# Mes données : comptes seulement (affiché par portail--profil), jamais dans un jeu (#542) #}
+    {% if not dans_jeu %}
+    <details class="portail-rubrique" data-portail--profil-target="donnees" hidden>
+        <summary>Mes données</summary>
+        <p class="nv-petit nv-doux">Tu peux récupérer toutes tes données ou supprimer ton compte. Voir la <a href="{{ path('portail_confidentialite') }}">politique de confidentialité</a>.</p>
+        <button type="button" class="nv-bouton nv-bouton--large" data-action="portail--profil#telecharger">Télécharger mes données</button>
+        <details class="portail-suppression">
+            <summary class="nv-bouton nv-bouton--discret">Supprimer mon compte</summary>
+            <form class="nv-pile" data-action="portail--profil#supprimer">
+                <p class="nv-alerte nv-alerte--erreur">Définitif : tes données personnelles sont effacées et tu ne pourras plus te connecter. Tes points et médailles ne te seront plus attribués.</p>
+                <label class="nv-champ"><span>Tape SUPPRIMER pour confirmer</span>
+                    <input class="nv-saisie" name="confirmation" required pattern="SUPPRIMER" autocomplete="off"></label>
+                <button class="nv-bouton nv-bouton--large portail-bouton-danger" type="submit">Supprimer définitivement</button>
+            </form>
+        </details>
+    </details>
+    {% endif %}
+</div>

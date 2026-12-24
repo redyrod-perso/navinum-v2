@@ -8,11 +8,34 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.65.0",
+  "version": "0.65.1",
   "editeur": "Navinum",
   "description": "Voyage éducatif en 3D : le joueur visite une à trois destinations (Marseille vers 1880 par défaut, Bordeaux vers 1880, un marché méditerranéen, un village côtier…), parle aux habitants, ramasse des objets, remplit son carnet de voyage (objets, missions, pages des monuments découverts) et accomplit les missions que lui confient les personnages (quiz, dialogues, objets à rapporter, jugés par le serveur), au clavier et à la souris ou au doigt. Destinations, personnages, objets et missions se règlent dans l'admin.",
   "source_type": "html5",
   "pointEntree": "index.html",
+  "credits": [
+    {
+      "titre": "Plan, relief et bâtiments de Marseille et de Bordeaux (BD TOPO, RGE ALTI, BD ORTHO)",
+      "auteur": "IGN",
+      "source": "https://geoservices.ign.fr/",
+      "licence": "Licence Ouverte Etalab 2.0",
+      "modifications": "Données retouchées pour retrouver les deux villes vers 1880."
+    },
+    {
+      "titre": "Personnages : corps, visages, coiffures et vêtements (MakeHuman)",
+      "auteur": "MakeHuman Community",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "licence": "CC0",
+      "modifications": "Textures réduites et recolorées."
+    },
+    {
+      "titre": "Animations de marche et de course",
+      "auteur": "CMU Graphics Lab Motion Capture Database",
+      "source": "http://mocap.cs.cmu.edu",
+      "licence": "Copie, modification et redistribution permises sans autorisation",
+      "modifications": "Mouvements adaptés aux personnages du jeu."
+    }
+  ],
   "events": [
     {
       "type": "mission.terminee",

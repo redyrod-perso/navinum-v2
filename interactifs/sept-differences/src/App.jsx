@@ -95,6 +95,18 @@ function VueEntree({ entree }) {
     return <div ref={ref} />;
 }
 
+/** Panneau « Rejouer avec d'autres » (#499) de la librairie, dans l'écran de fin d'une partie jouée seul (#503). */
+function PanneauRejouer({ partie, seul }) {
+    const ref = useRef(null);
+    const action = useRef(seul);
+    action.current = seul;
+    useEffect(() => {
+        const panneau = api.multijoueur.rejouerAvecDautres({ partie, element: ref.current, seul: () => action.current() });
+        return () => panneau.detruire();
+    }, [partie]);
+    return <div ref={ref} />;
+}
+
 function Partie({ partie, config, pseudo, lance, joueurSuivant }) {
     const etat = usePartie(partie);
     const scenes = config.scenes;
@@ -138,6 +150,9 @@ function Partie({ partie, config, pseudo, lance, joueurSuivant }) {
         }
     }, [lancement, etat.etape]);
 
+    /** « Rejouer seul » (#503) : nouvelle partie seul, tout de suite (choix de la scène s'il y en a plusieurs). */
+    const rejouerSeul = () => partie.quitter().then(() => entree.jouerSeul());
+
     const agir = async (action) => {
         setErreur(null);
         try {
@@ -168,7 +183,7 @@ function Partie({ partie, config, pseudo, lance, joueurSuivant }) {
     }
 
     const indexScene = Math.max(0, scenes.findIndex((s) => s.id === etat.variante));
-    return <Jeu partie={partie} etat={etat} scene={scenes[indexScene]} config={config} agir={agir} erreur={erreur} lance={lance} joueurSuivant={joueurSuivant} />;
+    return <Jeu partie={partie} etat={etat} scene={scenes[indexScene]} config={config} agir={agir} erreur={erreur} lance={lance} joueurSuivant={joueurSuivant} rejouerSeul={rejouerSeul} />;
 }
 
 /** Choix de la scène au lancement (créateur) : niveau (#166, s'il existe des scènes difficiles) puis scène. */
@@ -218,7 +233,7 @@ function ChoixScene({ scenes, config, onLancer, onRetour }) {
     );
 }
 
-function Jeu({ partie, etat, scene, config, agir, erreur, lance, joueurSuivant }) {
+function Jeu({ partie, etat, scene, config, agir, erreur, lance, joueurSuivant, rejouerSeul }) {
     const [maintenant, setMaintenant] = useState(() => api.horloge.maintenant());
     const [rate, setRate] = useState(null);
     const [indice, setIndice] = useState(null);
@@ -320,7 +335,7 @@ function Jeu({ partie, etat, scene, config, agir, erreur, lance, joueurSuivant }
             </div>
             {scene.credit && <p className="nv-petit nv-doux sd-credit">{scene.credit}</p>}
 
-            {termine && <Fin etat={etat} gains={gains} partie={partie} lance={lance} borne={Boolean(config.modeBorne)} joueurSuivant={joueurSuivant} />}
+            {termine && <Fin etat={etat} gains={gains} partie={partie} lance={lance} borne={Boolean(config.modeBorne)} joueurSuivant={joueurSuivant} rejouerSeul={rejouerSeul} />}
 
             <section className="nv-panneau sd-anecdotes" aria-label="Différences trouvées">
                 <h2>Ce que vous avez découvert</h2>
@@ -373,13 +388,15 @@ function ScoreFinal({ points }) {
 /**
  * Écran de fin (#453), comme les autres jeux après #427 : résultat, score final en compteur arcade, différences
  * trouvées et durée, classement à plusieurs, « Rejouer » (« Joueur suivant » en borne) et « Retour au parcours », puis les gains (sous les boutons :
- * leur arrivée ne décale rien). Résultat annoncé
- * (`role="status"`), focus sur le premier bouton.
+ * leur arrivée ne décale rien). Partie jouée seul (hors borne) : panneau « Rejouer avec d'autres » (#503) à la place des
+ * boutons. Résultat annoncé (`role="status"`), focus sur « Rejouer » (« Rejouer seul »), sans faire défiler le résultat.
  */
-function Fin({ etat, gains, partie, lance, borne, joueurSuivant }) {
+function Fin({ etat, gains, partie, lance, borne, joueurSuivant, rejouerSeul }) {
     const bilan = bilanFin({ joueurs: etat.joueurs, epreuve: etat.epreuve, debut: etat.debut, gagnant: etat.gagnant, victoire: etat.victoire });
-    const rejouer = useRef(null);
-    useEffect(() => rejouer.current?.focus(), []);
+    // Lu une fois : le coéquipier qui quitte ensuite l'écran de fin ne change pas les boutons de celui qui reste
+    const [avecDautres] = useState(() => !borne && api.multijoueur.equipe.joueeSeul(etat));
+    const suite = useRef(null);
+    useEffect(() => suite.current?.querySelector(avecDautres ? '[data-cle="seul"]' : 'button')?.focus({ preventScroll: avecDautres }), []);
     return (
         <section className="nv-panneau nv-pile sd-fin nv-pop" aria-labelledby="sd-fin-titre">
             <p className="nv-lecteur" role="status">{bilan.annonce}</p>
@@ -398,9 +415,13 @@ function Fin({ etat, gains, partie, lance, borne, joueurSuivant }) {
                     <tbody>{bilan.classement.map((j) => <tr key={j.nom} className={j.moi ? 'sd-classement__moi' : ''}><th scope="row">{j.nom}{j.moi ? ' (vous)' : ''}</th><td>{j.points}</td><td>{j.score}</td><td>{j.erreurs}</td><td>{j.indices}</td></tr>)}</tbody>
                 </table>
             )}
-            <div className="sd-fin__actions">
-                <button ref={rejouer} type="button" className="nv-bouton nv-bouton--principal" onClick={() => partie.quitter().then(() => borne && joueurSuivant())}>{borne ? 'Joueur suivant' : 'Rejouer'}</button>
-                <button type="button" className="nv-bouton" onClick={() => api.bandeau.retourPortail()}>{lance ? 'Retour au parcours' : 'Retour au portail'}</button>
+            <div ref={suite} className={avecDautres ? 'sd-fin__rejouer' : 'sd-fin__actions'}>
+                {avecDautres ? <PanneauRejouer partie={partie} seul={rejouerSeul} /> : (
+                    <>
+                        <button type="button" className="nv-bouton nv-bouton--principal" onClick={() => partie.quitter().then(() => borne && joueurSuivant())}>{borne ? 'Joueur suivant' : 'Rejouer'}</button>
+                        <button type="button" className="nv-bouton" onClick={() => api.bandeau.retourPortail()}>{lance ? 'Retour au parcours' : 'Retour au portail'}</button>
+                    </>
+                )}
             </div>
             <div className="sd-fin__gains" aria-live="polite">
                 {gains && (

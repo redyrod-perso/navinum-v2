@@ -275,6 +275,10 @@ les salles : le **vestibule** pour la prise en main (le registre, code), la **sa
 zone) et l'**épreuve finale à deux** (la vitrine, association, qui requiert toutes les autres). Le scénario PHP vérifie
 que la mission se résout de salle en salle sans blocage.
 
+Mission jouée seul (0.16.0, #503) : le bilan finit par le panneau « Rejouer avec d'autres » de la librairie (« Rejouer
+seul » relance l'entraînement) ; une salle d'attente créée ou rejointe de là ferme la salle (`fermerSalle()`). En borne :
+« Revenir à l'accueil », comme à plusieurs.
+
 Résultats de fin : mission réussie ou temps écoulé, temps mis, indices demandés, réponses fausses, énigmes de chaque
 joueur, et le débriefing de chaque énigme à déplier. Grille des résultats : libellés (noms des joueurs) sur la moitié de la largeur au plus,
 coupés s'ils sont trop longs ; valeurs chiffrées (« 10 min 54 s ») jamais coupées ; le bilan défile dans la fenêtre

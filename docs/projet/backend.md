@@ -19,6 +19,12 @@
   et vérification par le serveur ») ; aucun fichier de plus de 300 lignes. `SessionController` garde le HTTP (contrôles
   et codes d'erreur), le verrou de la partie, l'enregistrement et les publications temps réel, et appelle ces classes.
 
+- **Base de tests à recréer de temps en temps** (#596) : les tests n'effacent pas tout ce qu'ils créent (comptes de
+  l'admin, organisateurs, parcours…). La CI part d'une base vide : la suite y tient en 200 Mo environ. Sur une base
+  gardée des semaines, les listes des formulaires chargent des milliers de lignes, et la suite s'arrête aux 512 Mo de
+  `phpunit.dist.xml`. Ne pas monter la limite ni découper la suite : supprimer la base **de tests**, la recréer
+  (`dropdb`, `createdb`), puis `doctrine:migrations:migrate`.
+
 #### Doctrine (DBAL 4, ORM 3, doctrine-bundle 3), #168
 
 - **Dates** : DBAL 4 refuse un `DateTimeImmutable` dans une colonne `datetime`/`date` (mutable). Les colonnes de

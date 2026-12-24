@@ -2,6 +2,19 @@ import { erreurs } from '../erreurs/Erreurs.js';
 import { ModeInvite } from '../auth/ModeInvite.js';
 
 /**
+ * Scène d'une exposition ou d'une étape (#597) : ce que le portail dessine, déjà choisi par le serveur.
+ * @typedef {Object} ScenePortail
+ * @property {'scene'|'interactif'|'image'|'neutre'} origine - Composée dans Navinum, livrée par l'interactif, image seule
+ *   posée au sol, ou rien de tout cela (`sol` null et `objets` vide)
+ * @property {?{image: string, cadrage: ?{x: number, y: number, largeur: number, hauteur: number}}} sol - Image posée au
+ *   sol (adresse absolue) ; cadrage en pourcentage de l'image, null : image entière
+ * @property {'plat'|'globe'} forme
+ * @property {?string} couleur - `#rrggbb`, null : couleur du thème
+ * @property {Array<{image: string, taille: number, animation: 'aucune'|'flotte'|'balance'|'tourne'|'brille'|'traverse'}>} objets
+ *   5 au plus ; taille de 0,25 à 2
+ */
+
+/**
  * @typedef {Object} Progression
  * @property {number} totalXp
  * @property {Array<{typologie: string, points: number}>} xpParTypologie - XP par typologie, du plus grand au plus petit (#150)
@@ -11,6 +24,21 @@ import { ModeInvite } from '../auth/ModeInvite.js';
  * @property {Object<string, {etat: 'termine'|'en_cours', meilleurScore: ?number, parties: number, derniereFois: string}>} etapes
  *   État par identifiant d'étape
  * @property {?{etape: string, depuis: string, score: ?number}} reprendre - Partie en cours la plus récente (7 jours)
+ * @property {{xp: number, medailles: Array<{libelle: string, description: ?string, image: ?string}>}} [gains] - Ce que la
+ *   partie demandée (`lancement`) a rapporté à ce joueur ; absent sans elle
+ */
+
+/**
+ * Médaille d'un joueur, obtenue ou à gagner (#603).
+ * @typedef {Object} MedailleDuJoueur
+ * @property {string} libelle
+ * @property {?string} description
+ * @property {?string} image - Adresse absolue
+ * @property {?string} condition - Façon de la gagner, en clair
+ * @property {?string} interactif - Nom de l'interactif qui la donne ; null : aucun en particulier
+ * @property {?string} exposition - Nom de son exposition ; null : aucune en particulier
+ * @property {boolean} obtenue
+ * @property {?string} obtenueLe - Date ISO 8601 de la dernière fois ; null si elle reste à gagner
  */
 
 /**
@@ -28,7 +56,11 @@ export class Portail {
     }
 
     /**
-     * Expositions, parcours et étapes à afficher.
+     * Expositions, parcours et étapes à afficher, déjà dans l'ordre du portail (`ordre`, puis date de début, puis nom).
+     * Chaque exposition et chaque étape porte sa `scene` ({@link ScenePortail}). Une exposition porte aussi `ordre`
+     * (null : aucun), `question` et `reponse` (#598) : une petite surprise à montrer avant elle, texte simple, les deux
+     * remplies ou les deux null. Une étape porte `joueurs` `{ min, max, seul }` (#602) : joueurs d'une partie, `seul` si l'on
+     * peut y jouer seul ; null si ni l'interactif ni la configuration de l'étape ne le disent.
      * @returns {Promise<Array<Object>>} les expositions
      *
      * @example
@@ -83,19 +115,41 @@ export class Portail {
     /**
      * Progression du joueur connecté, ou null sans joueur (ou si son jeton a expiré : la session doit d'abord être
      * reprise, voir `api.auth`).
+     * @param {Object} [options]
+     * @param {string} [options.lancement] - Jeton de lancement (`?nv=`) d'une partie dont on revient (#602) : la réponse porte
+     *   aussi ses `gains`, ce qu'elle a rapporté à ce joueur
      * @returns {Promise<Progression|null>}
      *
      * @example
      * const p = await api.portail.progression();
      * jauge.style.width = p ? p.niveau.pourcentage + '%' : '0';
      */
-    async progression() {
+    async progression({ lancement } = {}) {
         const joueur = this.api.auth.joueur();
         // Jeton expiré (joueur conservé sur l'appareil, session pas encore reprise) : pas de requête vouée au 401 ;
         // la reprise de la session notifie `api.auth.onChange`, et l'appelant relit alors la progression
         if (!joueur || !joueur.token || ModeInvite.expire(joueur)) return null;
         try {
-            return await this.api.portails.progression(joueur.token);
+            return await this.api.portails.progression(joueur.token, lancement);
+        } catch (error) {
+            if (erreurs.est(error, 'NON_IDENTIFIE')) return null;
+            throw error;
+        }
+    }
+
+    /**
+     * Médailles du joueur connecté (#603) : celles qu'il a, la plus récente d'abord, puis celles qu'il peut encore gagner dans
+     * les expositions ouvertes. Pour les médailles du seul interactif en cours, voir `api.gamification.medailles()`.
+     * @returns {Promise<Array<MedailleDuJoueur>|null>} null sans joueur connecté
+     *
+     * @example
+     * const aGagner = (await api.portail.medailles() ?? []).filter((m) => !m.obtenue);
+     */
+    async medailles() {
+        const joueur = this.api.auth.joueur();
+        if (!joueur || !joueur.token || ModeInvite.expire(joueur)) return null; // comme progression()
+        try {
+            return (await this.api.portails.medailles(joueur.token)).medailles || [];
         } catch (error) {
             if (erreurs.est(error, 'NON_IDENTIFIE')) return null;
             throw error;

@@ -1,14 +1,18 @@
 import { Controller } from '@hotwired/stimulus';
-import { api, etapesDeLaPage, progressionDuJoueur } from '../../portail/navinum.js';
+import { borner, melanger } from '../../portail/chemin/outils.js';
+import { api, progressionDuJoueur } from '../../portail/navinum.js';
 
 /*
- * Joueur du portail (#88) : en-tête (XP, avatar dessiné #404 ou « Se connecter ») et récapitulatif (Reprendre, étapes jouées,
- * médailles, niveau). Le joueur est celui conservé sur l'appareil par @navinum/api ; sans joueur, la page reste
- * celle d'un visiteur non connecté, déjà rendue par le serveur.
+ * Joueur du portail (#88) : en-tête (XP, avatar dessiné #404 ou « Se connecter ») et salutation de l'accueil. Le joueur
+ * est celui conservé sur l'appareil par @navinum/api ; sans joueur, la page reste celle d'un visiteur non connecté,
+ * déjà rendue par le serveur.
  */
+/** Au retour d'une partie (#602), l'XP monte quand la médaille est tombée : attente, puis durée (ms). */
+const ATTENTE_XP = 1600;
+const DUREE_XP = 1000;
+
 export default class extends Controller {
-    static targets = ['xp', 'avatar', 'menu', 'menuNom', 'connexion', 'salut', 'recapInvite', 'recapJoueur', 'reprendre', 'reprendreImage',
-        'reprendreTitre', 'reprendreDetail', 'joues', 'medailles', 'niveau', 'jauge'];
+    static targets = ['xp', 'avatar', 'menu', 'menuNom', 'connexion', 'salut'];
 
     async connect() {
         const joueur = api.auth.joueur();
@@ -17,34 +21,30 @@ export default class extends Controller {
         this.menuTarget.hidden = false;
 
         if (this.hasSalutTarget) this.salutTarget.textContent = `Bonjour ${joueur.pseudo}`;
-        this.xpTarget.textContent = `${progression.totalXp} XP`;
+        this.afficherXp(progression);
         this.xpTarget.hidden = false;
         this.afficherAvatar(joueur);
         // Avatar ou pseudo changés depuis « Mon profil » (#404) : l'en-tête suit
         this.desabonner = api.auth.onChange((j) => { if (j) this.afficherAvatar(j); });
         this.connexionTarget.hidden = true;
-
-        if (!this.hasRecapJoueurTarget) return;
-        this.recapInviteTarget.hidden = true;
-        this.recapJoueurTarget.hidden = false;
-        this.jouesTarget.textContent = progression.etapesJouees;
-        this.medaillesTarget.textContent = progression.medailles;
-        this.niveauTarget.textContent = `N${progression.niveau.numero}`;
-        this.jaugeTarget.style.setProperty('--nv-valeur', `${progression.niveau.pourcentage}%`);
-        this.jaugeTarget.setAttribute('aria-valuenow', progression.niveau.pourcentage);
-
-        const etape = progression.reprendre ? etapesDeLaPage()[progression.reprendre.etape] : null;
-        if (etape && etape.lancable) {
-            this.etapeAReprendre = progression.reprendre.etape;
-            this.reprendreTitreTarget.textContent = etape.titre;
-            this.reprendreDetailTarget.textContent = `${etape.exposition} · ${etape.parcours}`;
-            if (etape.image) this.reprendreImageTarget.src = etape.image; else this.reprendreImageTarget.hidden = true;
-            this.reprendreTarget.hidden = false;
-        }
     }
 
     disconnect() {
         this.desabonner?.();
+        cancelAnimationFrame(this.montee);
+    }
+
+    /** XP du joueur ; au retour d'une partie, il monte depuis sa valeur d'avant. */
+    afficherXp({ totalXp, gains }) {
+        const avant = totalXp - (gains?.xp ?? 0);
+        const depart = performance.now() + ATTENTE_XP;
+        const image = (heure) => {
+            const part = borner((heure - depart) / DUREE_XP);
+            this.xpTarget.textContent = `${Math.round(melanger(avant, totalXp, part))} XP`;
+            if (part < 1) this.montee = requestAnimationFrame(image);
+        };
+        const direct = avant === totalXp || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        image(direct ? Infinity : performance.now());
     }
 
     /** Avatar de l'en-tête : dessiné d'après ses réglages (#404), sinon l'avatar de la galerie, sinon l'initiale. */
@@ -66,16 +66,5 @@ export default class extends Controller {
     async deconnecter() {
         await api.auth.deconnecter();
         window.location.assign('/');
-    }
-
-    async reprendre(event) {
-        event.preventDefault();
-        if (!this.etapeAReprendre) return;
-        this.reprendreTarget.setAttribute('aria-busy', 'true');
-        try {
-            window.location.href = await api.portail.lancer(this.etapeAReprendre);
-        } catch {
-            this.reprendreTarget.removeAttribute('aria-busy');
-        }
     }
 }

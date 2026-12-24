@@ -122,7 +122,7 @@ class AdressesLisiblesTest extends WebTestCase
 
         $this->client->request('GET', self::ETAPE);
         $this->assertResponseIsSuccessful('le lien partagé reste valable');
-        $this->assertSelectorTextContains('h1', 'Titre renommé');
+        $this->assertSelectorTextSame('#portail-presentation-titre', 'Titre renommé');
         $parcours = $this->em()->getRepository(Parcours::class)->findOneBy(['slug' => 'parcours-decouverte-test']);
         $parcours->setLibelle('Parcours découverte (test)');
         $parcours->getExpositions()->first()->setLibelle('Exposition de test');
@@ -134,7 +134,8 @@ class AdressesLisiblesTest extends WebTestCase
     {
         $crawler = $this->client->request('GET', self::EXPO);
         $this->assertResponseIsSuccessful();
-        $this->assertSame(self::EXPO.'/parcours', $crawler->selectLink('Voir les parcours en liste')->attr('href'));
+        // Chaque jeu y a son adresse permanente (#601), celle des QR codes
+        $this->assertSame([self::ETAPE], $crawler->filter('.portail-ligne .portail-scene a')->each(static fn ($a) => $a->attr('href')));
 
         // Un parcours : la même page, avec lui seul, et le lien vers tous
         $crawler = $this->client->request('GET', self::EXPO.'/parcours-decouverte-test');
@@ -144,14 +145,15 @@ class AdressesLisiblesTest extends WebTestCase
         $this->assertSame(self::EXPO.'/parcours', $crawler->selectLink('Voir tous les parcours de l\'exposition')->attr('href'));
         $this->assertSame(self::EXPO, $crawler->filter('.portail-expo-entete a.portail-expo-entete-retour')->attr('href'));
 
-        // Une étape (adresse des QR codes) : lancée par son identifiant, l'API ne change pas
-        $id = $this->parcoursDuJeu()->getParcoursInteractifs()->first()->getId()->toRfc4122();
+        // Ses étapes mènent à la présentation de leur jeu (#602)
+        $this->assertSame([self::ETAPE], $crawler->filter('a.portail-etape')->each(static fn ($a) => $a->attr('href')));
+
+        // Une étape (adresse des QR codes) : la page de l'exposition, son jeu déjà présenté
         $crawler = $this->client->request('GET', self::ETAPE);
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('h1', 'Quiz : Thème de test');
-        $this->assertSelectorExists('[data-controller="portail--lancement"][data-portail--lancement-etape-value="'.$id.'"]');
-        $this->assertSame(self::EXPO.'/parcours-decouverte-test', $crawler->selectLink('Voir le parcours « Parcours découverte (test) »')->attr('href'));
-        $this->assertSame(self::EXPO, $crawler->selectLink('Voir l\'exposition « Exposition de test »')->attr('href'));
+        $this->assertSelectorTextSame('h1', 'Exposition de test');
+        $this->assertSelectorTextSame('dialog[open] h2', 'Quiz : Thème de test');
+        $this->assertSame(self::EXPO, $crawler->filter('dialog[open] a.portail-bulle-fermer')->attr('href'), 'fermer mène à l\'exposition');
 
         // L'identifiant d'une exposition (retour au portail depuis le bandeau d'un jeu) mène à son adresse lisible
         $expoId = $this->parcoursDuJeu()->getExpositions()->first()->getId()->toRfc4122();
@@ -227,7 +229,7 @@ class AdressesLisiblesTest extends WebTestCase
         $placement = $this->parcoursDuJeu()->getParcoursInteractifs()->first();
         $this->assertSame(['Ma visite guidée', 'quiz-theme-de-test'], [$placement->getTitre(), $placement->getSlug()]);
         $this->client->request('GET', self::ETAPE);
-        $this->assertSelectorTextContains('h1', 'Ma visite guidée');
+        $this->assertSelectorTextSame('#portail-presentation-titre', 'Ma visite guidée');
         $this->client->submit($formulaire, ['titre' => 'Ma visite guidée', 'slug' => '']);
         $this->em()->clear();
         $this->assertSame('ma-visite-guidee', $this->parcoursDuJeu()->getParcoursInteractifs()->first()->getSlug(), 'adresse recalculée depuis le nouveau titre');

@@ -113,6 +113,7 @@ class ApiFermeeParDefautTest extends WebTestCase
         'api_visiteur_profil GET' => 'profil du joueur lui-même',
         'api_visiteur_profil_modifier PATCH' => 'profil du joueur lui-même',
         'api_visiteur_progression GET' => 'progression du joueur lui-même',
+        'api_visiteur_medailles GET' => 'médailles du joueur lui-même, et celles qu\'il peut gagner (#603)',
         'api_visiteur_renouveler POST' => 'renouvellement du jeton du joueur lui-même',
     ];
 

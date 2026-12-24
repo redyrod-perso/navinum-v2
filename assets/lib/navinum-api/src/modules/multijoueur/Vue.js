@@ -1,0 +1,85 @@
+/**
+ * Outils de rendu DOM communs aux écrans de la librairie ({@link VueEntree}, {@link VueRejouer}), sans framework.
+ * Les textes sont insérés comme texte, jamais comme HTML.
+ * @private
+ */
+
+const SVG = 'http://www.w3.org/2000/svg';
+
+/** Icônes (tracés 24 × 24, trait de la couleur du texte). */
+const ICONES = {
+    plus: ['M12 5v14M5 12h14'],
+    entrer: ['M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4', 'm10 17 5-5-5-5', 'M15 12H3'],
+    seul: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M5 21a7 7 0 0 1 14 0'],
+    retour: ['m15 18-6-6 6-6'],
+    partager: ['M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'm8.6 13.5 6.8 4M15.4 6.5l-6.8 4'],
+    copier: ['M11 9h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z', 'M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1'],
+    coche: ['M20 6 9 17l-5-5'],
+    inviter: ['M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M19 8v6M22 11h-6'],
+    loupe: ['M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z', 'm21 21-4.3-4.3'],
+    horloge: ['M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z', 'M12 6v6l4 2'],
+    fermer: ['M18 6 6 18M6 6l12 12'],
+    oeil: ['M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'],
+};
+
+/** « de Malo », « d'Inès » (h et y laissés sans élision, faute de savoir). @private */
+export const deNom = (nom) => (/^[aeiouàâäéèêëîïôöùûü]/i.test(nom) ? `d'${nom}` : `de ${nom}`);
+
+/** @private */
+export class Vue {
+    /** @param {HTMLElement} element - Où afficher */
+    constructor(element) {
+        this.element = element;
+        this.doc = element.ownerDocument;
+    }
+
+    /** @private */
+    el(balise, attributs = {}, ...enfants) {
+        const el = this.doc.createElement(balise);
+        Object.entries(attributs).forEach(([nom, valeur]) => {
+            if (valeur === false || valeur === null || valeur === undefined) return;
+            if (nom === 'onclick') el.addEventListener('click', valeur);
+            else if (nom === 'oninput') el.addEventListener('input', valeur);
+            else if (nom === 'onsubmit') el.addEventListener('submit', valeur);
+            else if (nom === 'onchange') el.addEventListener('change', valeur);
+            else if (nom === 'onkeydown') el.addEventListener('keydown', valeur);
+            else if (nom === 'checked') el.checked = Boolean(valeur);
+            else el.setAttribute(nom, valeur === true ? '' : String(valeur));
+        });
+        enfants.flat().forEach((e) => {
+            if (e === null || e === undefined || e === false) return;
+            el.append(typeof e === 'string' ? this.doc.createTextNode(e) : e);
+        });
+        return el;
+    }
+
+    /** @private */
+    icone(nom) {
+        const svg = this.doc.createElementNS(SVG, 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('class', 'nv-entree__icone');
+        ICONES[nom].forEach((d) => {
+            const p = this.doc.createElementNS(SVG, 'path');
+            p.setAttribute('d', d);
+            svg.append(p);
+        });
+        return svg;
+    }
+
+    /** @private */
+    bouton(cle, classe, action, ...contenu) {
+        return this.el('button', { type: 'button', class: classe, 'data-cle': cle, onclick: action }, ...contenu);
+    }
+
+    /** Pastille d'un joueur. @private */
+    pastille(initiale, rang) {
+        return this.el('span', { class: 'nv-entree__pastille', 'aria-hidden': 'true', style: `--nv-entree-couleur: var(--nv-joueur-${(rang % 6) + 1})` }, initiale);
+    }
+
+    /** Clé (`data-cle`) du contrôle qui a le focus dans l'élément, ou null. @private */
+    cleActive() {
+        const actif = this.doc.activeElement;
+        return actif && this.element.contains(actif) ? actif.getAttribute('data-cle') : null;
+    }
+}

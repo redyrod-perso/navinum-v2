@@ -1,0 +1,43 @@
+{#
+    Présentation d'un jeu (#602), pilotée par portail--presentation : l'anneau de sa scène grandit jusqu'à remplir l'écran.
+    Variables : index (étapes de la page), ouverte (étape présentée dès l'arrivée : lien direct, QR code ; ou null),
+    fermer (adresse de l'exposition). Présentée dès l'arrivée, elle est remplie ici : on la lit avant que le script arrive.
+#}
+{% set jeu = ouverte ? index[ouverte] : null %}
+<dialog class="portail-presentation" data-portail--presentation-target="fenetre" aria-labelledby="portail-presentation-titre"{{ jeu ? ' open' }}
+        data-action="cancel->portail--presentation#annuler close->portail--presentation#fermee animationend->portail--presentation#finAnimation">
+    <a class="portail-bulle-fermer" href="{{ fermer }}" data-action="portail--presentation#fermer" aria-label="Fermer, retour à l'exposition"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></a>
+    <div class="portail-presentation-defile">
+        <div class="portail-presentation-images" data-portail--presentation-target="images"{{ jeu and jeu.images ? '' : ' hidden' }}>
+            {% for image in jeu ? jeu.images : [] %}<img src="{{ image }}" alt="">{% endfor %}
+        </div>
+        <div class="portail-presentation-texte">
+            <p class="portail-surtitre" data-portail--presentation-target="parcours">{{ jeu ? jeu.parcours }}</p>
+            <h2 class="portail-presentation-titre" id="portail-presentation-titre" data-portail--presentation-target="titre">{{ jeu ? jeu.titre }}</h2>
+            <p class="portail-presentation-etat" data-portail--presentation-target="detail"{{ jeu and not jeu.lancable ? '' : ' hidden' }}>{{ jeu and not jeu.lancable ? 'Bientôt disponible' }}</p>
+            <p class="portail-presentation-joueurs" data-portail--presentation-target="joueurs"{{ jeu and jeu.joueurs ? '' : ' hidden' }}>{{ jeu ? jeu.joueurs }}</p>
+            <p class="portail-presentation-synopsis" data-portail--presentation-target="synopsis"{{ jeu and jeu.synopsis ? '' : ' hidden' }}>{{ jeu ? jeu.synopsis }}</p>
+            <p class="portail-presentation-description" data-portail--presentation-target="description"{{ jeu and jeu.description ? '' : ' hidden' }}>{{ jeu ? jeu.description }}</p>
+            {# Joueurs en ce moment (#400) : nombre pour tous, pseudos et avatars de ceux qui se montrent pour un compte #}
+            <div class="portail-presentation-presents" data-portail--presentation-target="presents" aria-live="polite" hidden>
+                <div class="portail-presentation-presents-ligne">
+                    <span class="portail-presentation-pastilles" data-portail--presentation-target="pastilles"></span>
+                    <span data-portail--presentation-target="nombre"></span>
+                </div>
+                <p class="nv-petit nv-doux" data-portail--presentation-target="qui"></p>
+            </div>
+        </div>
+    </div>
+    <div class="portail-presentation-bas">
+        <p class="nv-alerte nv-alerte--erreur" data-portail--presentation-target="erreur" role="alert" hidden></p>
+        <noscript><p>Active JavaScript dans ton navigateur pour jouer.</p></noscript>
+        <div class="portail-presentation-actions">
+            <button type="button" class="nv-bouton nv-bouton--principal" data-portail--presentation-target="action" data-action="portail--presentation#jouer" autofocus{{ jeu and not jeu.lancable ? ' hidden' }}>Jouer</button>
+            {# Partie en cours (#540) : « Reprendre » ou « Nouvelle partie » (le jeu quitte l'ancienne, ?nvnouvelle=1) #}
+            <button type="button" class="nv-bouton" data-portail--presentation-target="nouvelle" data-action="portail--presentation#nouvellePartie" hidden>Nouvelle partie</button>
+        </div>
+        {# Visiteur sans joueur : le jeu lui demandera un pseudo #}
+        <p class="portail-presentation-compte" data-portail--presentation-target="compte" hidden>Un pseudo suffit pour jouer.
+            <a href="{{ path('portail_connexion') }}" data-action="portail--fenetre#ouvrirConnexion">Se connecter ou créer un compte</a></p>
+    </div>
+</dialog>

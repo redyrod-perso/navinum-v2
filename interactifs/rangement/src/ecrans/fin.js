@@ -2,12 +2,41 @@
  * Fin de partie (#347, #348) : score de l'équipe, une ligne par joueur, inventaire et caisses passées avec leurs
  * fiches ; puis l'événement de fin pour le serveur et l'inventaire du joueur gardé d'une partie à l'autre.
  */
-import { annoncer, el } from '../affichage/dom.js';
+import { annoncer, el, remplacer } from '../affichage/dom.js';
 import { lignesJoueurs, resumeBilan } from '../logique/libelles.js';
 import { fusionnerInventaire, inventaireDe } from '../logique/savoir.js';
 import { api, app, etat, joueurs, moi, objet, textes } from '../etat.js';
 import { partirHorsLigne } from '../jeu/partie.js';
 import { afficher, fermerVue, fiches, passees } from './commun.js';
+
+/**
+ * Suite d'une partie jouée seul, avec le bot (#503) : panneau « Rejouer avec d'autres » de la librairie. La sortie et la
+ * nouvelle salle d'attente passent par `surPartie`.
+ */
+function panneauRejouer() {
+    const element = el('div');
+    etat.rejouer?.detruire();
+    etat.rejouer = api.multijoueur.rejouerAvecDautres({
+        partie: etat.partie,
+        element,
+        seul: async () => {
+            await etat.partie.quitter();
+            etat.entree.jouerSeul();
+        },
+    });
+    // Entraînement : pas d'épreuve sur le serveur, c'est le jeu qui dit que la partie est finie
+    if (etat.entrainement) etat.partie.terminer().catch(() => null);
+    return element;
+}
+
+/** Boutons de l'écran de fin : quitter l'équipe (en ligne, à plusieurs) ou recommencer (hors ligne). */
+function boutons(t) {
+    return el('div', { class: 'en-fin__boutons' },
+        etat.equipe.enLigne
+            ? el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => etat.partie.quitter() }, 'Quitter l\'équipe')
+            : el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: partirHorsLigne }, `Un nouvel ${t.entrepot}`),
+        el('button', { type: 'button', class: 'nv-bouton', onclick: () => api.bandeau.retourPortail?.() }, 'Retour au parcours'));
+}
 
 export function ecranFin(p) {
     etat.ecran = 'fin';
@@ -27,11 +56,7 @@ export function ecranFin(p) {
         fiches(p.inventaire) || el('p', { class: 'nv-doux' }, 'Aucune marchandise rangée.'),
         passees(p.lots.flatMap(l => l.elements).filter(e => !p.inventaire.includes(e)), 'h3'),
         etat.entrainement ? el('p', { class: 'nv-doux' }, t.entrainement) : el('div', { class: 'en-inventaire', 'aria-live': 'polite' }),
-        el('div', { class: 'en-fin__boutons' },
-            etat.equipe.enLigne
-                ? el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => etat.partie.quitter() }, 'Quitter l\'équipe')
-                : el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: partirHorsLigne }, `Un nouvel ${t.entrepot}`),
-            el('button', { type: 'button', class: 'nv-bouton', onclick: () => api.bandeau.retourPortail?.() }, 'Retour au parcours'))));
+        etat.equipe.enLigne && api.multijoueur.equipe.joueeSeul(etat.partie.etat()) ? panneauRejouer() : boutons(t)));
     app.querySelector('h1').focus();
     annoncer(`Score de l'équipe : ${p.score}`);
     if (!etat.entrainement) terminerPourLeServeur(p);
@@ -66,7 +91,7 @@ function afficherInventaire(noms) {
     if (!zone) return;
     const deCetteListe = etat.objets.map(o => o.nom).filter(n => noms.includes(n));
     const total = etat.objets.length;
-    zone.replaceChildren(
+    remplacer(zone,
         el('h3', {}, 'Votre inventaire'),
         el('p', {}, deCetteListe.length >= total
             ? `Inventaire complet : les ${total} marchandises rangées au moins une fois !`

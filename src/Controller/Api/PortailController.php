@@ -2,6 +2,7 @@
 
 namespace App\Controller\Api;
 
+use App\Portail\Medailles;
 use App\Portail\Portail;
 use App\Service\VisiteurToken;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -19,7 +20,9 @@ use Symfony\Component\Routing\Attribute\Route;
  *                                             (Bearer visiteur facultatif : la partie lui est rattachée)
  * - POST /api/portail/interactifs/{id}/lancer → { url, expiresAt } : interactif hébergé ouvert directement, sans
  *                                             étape (#173) ; Bearer visiteur obligatoire (le joueur lui est remis)
- * - GET  /api/visiteur/moi/progression      → XP, niveau, médailles, étapes jouées, partie à reprendre (Bearer)
+ * - GET  /api/visiteur/moi/progression      → XP, niveau, médailles, étapes jouées, partie à reprendre (Bearer) ; avec
+ *   `?lancement=<jeton>`, aussi les gains de cette partie (#602)
+ * - GET  /api/visiteur/moi/medailles        → { medailles } : celles du joueur, puis celles qu'il peut gagner (Bearer, #603)
  *
  * Refus : 404 `INTROUVABLE` (étape inconnue ou sans adresse), 401 `NON_IDENTIFIE`, 429 `TROP_DE_TENTATIVES`.
  */
@@ -79,6 +82,24 @@ final class PortailController extends AbstractController
             return new JsonResponse(['error' => 'Connectez-vous pour voir votre progression.', 'code' => 'NON_IDENTIFIE'], 401);
         }
 
-        return $this->json($this->portail->progression($joueur));
+        $progression = $this->portail->progression($joueur);
+        // Retour d'une partie (#602) : ce qu'elle vient de rapporter
+        $lancement = $request->query->getString('lancement');
+        if (preg_match('/^[a-f0-9]{48}$/', $lancement)) {
+            $progression['gains'] = $this->portail->gains($joueur, $lancement);
+        }
+
+        return $this->json($progression);
+    }
+
+    #[Route('/api/visiteur/moi/medailles', name: 'api_visiteur_medailles', methods: ['GET'])]
+    public function medailles(Request $request, Medailles $medailles): JsonResponse
+    {
+        $joueur = $this->jetons->fromRequest($request);
+        if (null === $joueur) {
+            return new JsonResponse(['error' => 'Connectez-vous pour voir vos médailles.', 'code' => 'NON_IDENTIFIE'], 401);
+        }
+
+        return $this->json(['medailles' => $medailles->pour($joueur)]);
     }
 }
