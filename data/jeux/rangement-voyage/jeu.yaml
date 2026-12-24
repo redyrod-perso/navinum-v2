@@ -30,6 +30,27 @@ image:
     auteur: Félix Ziem
     source: https://commons.wikimedia.org/wiki/File:Marseille,_le_vieux_port_ZIEM.F%C3%A9lix_Huile_sur_toile.JPG
     licence: Domaine public
+  # Objets détourés de la scène du portail (#605)
+  scene-navire:
+    fichier: images/scene/navire.webp
+    titre: Entrée du port de Marseille (1898), le trois-mâts détouré
+    texteAlternatif: Un trois-mâts aux voiles bleutées, peint en petites touches.
+    auteur: Paul Signac
+    source: https://commons.wikimedia.org/wiki/File:Signac_-_Entr%C3%A9e_du_port_de_Marseille,_1898,_KM_103.185.jpg
+    licence: Domaine public
+  scene-fort:
+    fichier: images/scene/fort-saint-jean.webp
+    titre: Entrée du port de Marseille (1898), le fort Saint-Jean détouré
+    texteAlternatif: La tour carrée du fort Saint-Jean et les maisons du quai.
+    auteur: Paul Signac
+    source: https://commons.wikimedia.org/wiki/File:Signac_-_Entr%C3%A9e_du_port_de_Marseille,_1898,_KM_103.185.jpg
+    licence: Domaine public
+  scene-caisse:
+    fichier: images/scene/caisse.webp
+    titre: Caisse de marchandises
+    texteAlternatif: Une caisse en bois marquée d'un rond bleu.
+    auteur: Navinum
+    licence: Création Navinum
 
 interactif:
   malle:
@@ -39,12 +60,22 @@ exposition:
   port-de-marseille:
     libelle: Le port de Marseille, vers 1880
     synopsis: Les navires déchargent dans les entrepôts du port. D'où viennent ces marchandises ?
-    description: Un casse-tête coopératif de 1 à 4 joueurs, dès 9 ans. Poussez les caisses jusqu'à la zone de leur pays d'origine et découvrez, à chaque caisse rangée, comment et par qui la marchandise a été produite.
+    description: Un casse-tête coopératif de 1 à 4 joueurs, dès 9 ans. Pousse les caisses jusqu'à la zone de leur pays d'origine et découvre, à chaque caisse rangée, comment et par qui la marchandise a été produite.
     publics: Dès 9 ans, seul ou en équipe de 2 à 4
     langues: fr
     debut: '2026-12-01'
     fin: '2027-12-31'
     logo: '@image:port-de-marseille'
+    scene:
+      sol: { image: '@image:port-de-marseille', cadrage: { x: 7.5, y: 70, largeur: 85, hauteur: 30 } }
+      forme: globe
+      couleur: '#d9a0e0'
+      objets:
+        - { image: '@image:scene-caisse', taille: 0.6, animation: aucune }
+        - { image: '@image:scene-caisse', taille: 0.6, animation: aucune }
+        - { image: '@image:scene-caisse', taille: 0.6, animation: aucune }
+        - { image: '@image:scene-fort', taille: 1.6, animation: aucune }
+        - { image: '@image:scene-navire', taille: 2, animation: balance }
 
 parcours:
   entrepots-du-port:

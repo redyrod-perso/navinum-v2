@@ -26,7 +26,7 @@ import { estDisqueOmbre, pasOmbre } from '../logique/qualite.js';
 /** Réglages fins (partagés par les crans qui ont ces effets) ; l'obscurité des ombres et la correction tonale viennent
  * de l'ambiance (src/logique/ambiance.js, #520 partie 3). */
 export const OMBRE = { biais: 0.0015, biaisNormal: 0.02, recul: 80 };
-export const HALO = { seuil: 0.82, poids: 0.22, noyau: 48, echelle: 0.5 };
+export const HALO = { seuil: 0.95, poids: 0.22, noyau: 48, echelle: 0.5 };
 export const SSAO = { ratio: 0.5, rayon: 1.2, force: 0.7, echantillons: 8, portee: 300 };
 
 /**

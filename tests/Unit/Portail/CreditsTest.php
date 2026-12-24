@@ -64,6 +64,35 @@ final class CreditsTest extends TestCase
         $this->assertStringContainsString($message, implode("\n", Credits::erreurs($credits)));
     }
 
+    /** Lien « Crédits » d'un jeu (`#interactif-<id>`, #614) : le titre de la section n'est pas caché par l'en-tête collant. */
+    public function testAncreDUnJeuSousLEntete(): void
+    {
+        $css = (string) file_get_contents(\dirname(__DIR__, 3).'/assets/styles/portail.css');
+        $this->assertMatchesRegularExpression('/\.portail-texte section\[id\] \{ scroll-margin-top: 5rem;/', $css);
+    }
+
+    /** Mention du logo ou des avatars (#614) : un fichier à remplir, sans changer le code. */
+    public function testCreditsDeNavinum(): void
+    {
+        $livre = \dirname(__DIR__, 3).'/public/theme/credits.json';
+        $this->assertSame([], Credits::erreurs(json_decode((string) file_get_contents($livre), true, 512, \JSON_THROW_ON_ERROR)));
+
+        $fichier = (string) tempnam(sys_get_temp_dir(), 'credits');
+        try {
+            file_put_contents($fichier, (string) json_encode([['titre' => 'Avatars', 'auteur' => 'Ada', 'licence' => 'CC BY 4.0']]));
+            $credits = Credits::duFichier($fichier);
+            $this->assertCount(1, $credits);
+            $this->assertSame(['Avatars', 'Ada', 'https://creativecommons.org/licenses/by/4.0/deed.fr'], [$credits[0]['titre'], $credits[0]['auteur'], $credits[0]['licenceUrl']]);
+            foreach (['', '{', '[]', '{"titre": "Avatars"}', '[{"titre": "Avatars", "licence": "CC BY 4.0"}]'] as $contenu) {
+                file_put_contents($fichier, $contenu);
+                $this->assertSame([], Credits::duFichier($fichier), $contenu);
+            }
+        } finally {
+            unlink($fichier);
+        }
+        $this->assertSame([], Credits::duFichier($fichier), 'fichier absent');
+    }
+
     /** Une image livrée sous une licence qui exige l'auteur est créditée dans la clé `credits` du même manifeste. */
     public function testManifestesLivres(): void
     {

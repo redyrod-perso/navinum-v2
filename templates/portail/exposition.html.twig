@@ -16,15 +16,16 @@
 {% if expo.parcours is empty %}
 <div class="portail-page portail-page--large">
     {% include 'portail/_entete_exposition.html.twig' with { retourLibelle: 'Retour aux expositions' } %}
-    {% include 'portail/_presents_nombre.html.twig' with { lieu: 'exposition:' ~ expo.id, un: "visiteur dans l'exposition", plusieurs: "visiteurs dans l'exposition" } %}
+    {% include 'portail/_presents_nombre.html.twig' with { lieu: 'exposition:' ~ expo.id } %}
     <div class="nv-carte"><p>Les parcours de cette exposition arrivent bientôt.</p></div>
 </div>
 {% else %}
-<div class="portail-accueil portail-accueil--expo" data-controller="portail--exposition portail--presentation"
+<div class="portail-accueil portail-accueil--expo" data-controller="portail--exposition portail--presentation" data-portail--exposition-id-value="{{ expo.id }}" data-exposition="{{ expo.id }}"
      data-portail--presentation-exposition-value="{{ path('portail_exposition', { exposition: expo.slug }) }}" data-portail--presentation-titre-value="{{ expo.libelle }} · Navinum"
      {%- if ouverte %} data-ouverte="{{ ouverte }}"{% endif %}
 
      data-portail--exposition-anime-class="portail-accueil--anime" data-portail--exposition-simple-class="portail-accueil--simple"
+     data-portail--exposition-rendez-vous-value="{{ rendezVous|json_encode }}"
      data-action="portail:presence@window->portail--exposition#montrerPresents popstate@window->portail--exposition#revenir
                   portail:presence@window->portail--presentation#montrerPresents popstate@window->portail--presentation#revenir pageshow@window->portail--presentation#reposer">
     <canvas class="portail-toile" data-portail--exposition-target="toile" aria-hidden="true"></canvas>
@@ -33,7 +34,7 @@
     <div class="portail-scene portail-carrefour" data-portail--exposition-target="scene" data-scene="{{ expo.scene|json_encode }}">
         {% include 'portail/_entete_exposition.html.twig' with { retourLibelle: 'Retour aux expositions' } %}
         <p class="portail-scene-compte"><span data-portail--exposition-target="texteProgression" data-etapes="{{ expo.etapeIds|json_encode }}">{{ _self.jeux(expo.etapeIds|length) }}</span>{% if expo.parcours|length > 1 %}, {{ expo.parcours|length }} parcours{% endif %}
-            <span class="portail-scene-presents" data-portail--presence-target="nombre" data-lieu="exposition:{{ expo.id }}" hidden><span class="portail-point" aria-hidden="true"></span><span data-n></span> <span data-mot data-un="visiteur ici" data-plusieurs="visiteurs ici"></span></span></p>
+            <span class="portail-scene-presents" data-portail--presence-target="nombre" data-lieu="exposition:{{ expo.id }}" hidden><span class="portail-point" aria-hidden="true"></span><span data-phrase></span></span></p>
         <button type="button" class="nv-bouton nv-bouton--principal" data-portail--exposition-target="reprendre" data-action="portail--exposition#reprendre" hidden><span>Reprendre «&#160;<span data-titre></span>&#160;»</span></button>
     </div>
     <nav aria-label="Jeux de l'exposition">
@@ -59,11 +60,13 @@
                             <span class="portail-scene-compte">
                                 <span data-portail--exposition-target="etat"{{ etape.lancable ? ' hidden' }}>{{ etape.lancable ? '' : 'Bientôt disponible' }}</span>
                                 {# Joueurs en ce moment (#400), caché quand personne n'y joue #}
-                                <span class="portail-scene-presents" data-portail--presence-target="nombre" data-lieu="interactif:{{ etape.interactif.id }}" hidden><span class="portail-point" aria-hidden="true"></span><span data-n></span> <span class="nv-lecteur" data-mot data-un="joueur en ce moment" data-plusieurs="joueurs en ce moment"></span></span>
+                                <span class="portail-scene-presents" data-portail--presence-target="nombre" data-lieu="interactif:{{ etape.interactif.id }}" hidden><span class="portail-point" aria-hidden="true"></span><span data-n aria-hidden="true"></span><span class="nv-lecteur" data-phrase></span></span>
                             </span>
                             <span class="portail-scene-nom">{{ etape.titre }}</span>
                             <span class="portail-scene-entrer"><span data-portail--exposition-target="action">{{ etape.lancable ? 'Jouer' }}</span></span>
                         </a>
+                        {% include 'portail/_partie.html.twig' with { controleur: 'portail--exposition' } only %}
+                        {% include 'portail/_rendez_vous.html.twig' with { controleur: 'portail--exposition' } only %}
                     </li>
                     {% endfor %}
                 </ol>
@@ -94,6 +97,8 @@
             </ul>
         </div>
     </dialog>
+    {% include 'portail/_parties_choix.html.twig' with { controleur: 'portail--exposition' } only %}
+    {% include 'portail/_parties_invitation.html.twig' with { controleur: 'portail--exposition' } only %}
 </div>
 {% endif %}
 {% endblock %}

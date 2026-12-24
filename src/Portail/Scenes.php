@@ -22,7 +22,7 @@ use Doctrine\ORM\EntityManagerInterface;
  *   },
  *   "forme": "plat",                          // plat (défaut) ou globe
  *   "couleur": "#5cc2b5",                     // facultatif : couleur de la scène ; absente, celle du thème
- *   "objets": [                               // 1 à 5, debout sur les emplacements prévus par le portail
+ *   "objets": [                               // 0 à 5, debout sur les emplacements prévus ; sans objet : "sol" obligatoire
  *     { "image": "/medias/2026/12/….webp",    // détourée, PNG ou WebP
  *       "taille": 1,                          // 0,25 à 2 (défaut 1)
  *       "animation": "flotte" }               // une des ANIMATIONS (défaut aucune)
@@ -63,7 +63,7 @@ final class Scenes
      */
     public function pourExposition(Exposition $exposition): array
     {
-        return $this->composee($exposition->getScene()) ?? $this->depuisImage($exposition->getLogo());
+        return $this->composee($exposition->getScene()) ?? $this->automatique($exposition);
     }
 
     /**
@@ -73,9 +73,22 @@ final class Scenes
      */
     public function pourEtape(ParcoursInteractif $etape): array
     {
-        return $this->composee($etape->getScene())
-            ?? $this->livree($etape->getInteractif())
-            ?? $this->depuisImage($etape->getInteractif()->getLogo());
+        return $this->composee($etape->getScene()) ?? $this->automatique($etape);
+    }
+
+    /**
+     * Scène choisie par le portail quand rien n'est composé : l'image de l'exposition, ou la scène de l'interactif de
+     * l'étape, sinon son image ; sans image, scène neutre.
+     *
+     * @return array{origine: string, sol: ?array{image: string, cadrage: ?array<string, int|float>}, forme: string, couleur: ?string, objets: list<array{image: string, taille: int|float, animation: string}>}
+     */
+    public function automatique(Exposition|ParcoursInteractif $cible): array
+    {
+        if ($cible instanceof Exposition) {
+            return $this->depuisImage($cible->getLogo());
+        }
+
+        return $this->livree($cible->getInteractif()) ?? $this->depuisImage($cible->getInteractif()->getLogo());
     }
 
     /**
@@ -130,11 +143,14 @@ final class Scenes
         if (isset($scene['couleur']) && (!\is_string($scene['couleur']) || 1 !== preg_match('/^#[0-9a-f]{6}$/iD', $scene['couleur']))) {
             $erreurs['couleur'] = 'Couleur attendue au format #rrggbb.';
         }
-        $objets = $scene['objets'] ?? null;
-        if (!\is_array($objets) || !array_is_list($objets) || [] === $objets || \count($objets) > self::OBJETS_MAX) {
-            $erreurs['objets'] = \sprintf('Une scène a de 1 à %d objets.', self::OBJETS_MAX);
+        $objets = $scene['objets'] ?? [];
+        if (!\is_array($objets) || !array_is_list($objets) || \count($objets) > self::OBJETS_MAX) {
+            $erreurs['objets'] = \sprintf('Une scène a de 0 à %d objets.', self::OBJETS_MAX);
 
             return $erreurs;
+        }
+        if ([] === $objets && !isset($scene['sol'])) {
+            $erreurs['objets'] = 'Une scène a une image au sol ou au moins un objet.';
         }
         foreach ($objets as $i => $objet) {
             $erreurs += self::erreursDunObjet($objet, "objets[$i]", $livree);
@@ -353,7 +369,7 @@ final class Scenes
                 'image' => $adresse($objet['image']),
                 'taille' => $objet['taille'] ?? 1,
                 'animation' => $objet['animation'] ?? self::ANIMATIONS[0],
-            ], $scene['objets']),
+            ], $scene['objets'] ?? []),
         ];
     }
 }

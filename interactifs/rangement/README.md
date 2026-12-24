@@ -96,7 +96,7 @@ L'heure (`maintenant`) est toujours passée en paramètre : le jeu donne celle d
   caisse qu'une fois. Il demande ensuite le verdict au serveur (`src/jeu/verdict.js`, voir « Savoir ») et
   l'écrit. Caisse lourde : la première tentative entre dans `lourdes`, la seconde (autre
   docker, même sens, moins d'une seconde, heure du serveur) la pousse ; les autres joueurs voient « X attend de l'aide
-  pour une caisse lourde : poussez vers la droite ».
+  pour une caisse lourde : pousse vers la droite ».
 - **Arbitre** : le joueur présent de plus petit rang (brique `arbitre()` de la librairie, #369 ; `presents` n'a
   jamais un joueur parti, même si la présence temps réel le garde quelques secondes, #357). Il écrit le départ, clôt les votes (tous les
   présents ont dit oui, le bot toujours ; refusé au premier non ; annulé après 20 s), règle la fin de l'entrepôt (rangé,
@@ -204,7 +204,7 @@ Les bonnes zones sont **secrètes** : ni le build ni la configuration envoyée a
 - **Récompenses** : à la fin, chaque appareil envoie une fois `rangement.termine` (`{ groupe, joueur }`). XP et
   médailles sont calculées par le serveur seul (`scoreSession`) : XP `trouvesEquipe × 5 + score × 10 − erreurs × 2`
   (au moins 0), plus `lotsTrouves × 20` ; médailles « Premier entrepôt » (`lotsTrouves >= 1`) et « Du premier coup »
-  (`lotsSansErreur >= 1`). Le bot n'a pas de visiteur : il n'est jamais crédité. Le score affiché (100 par caisse,
+  (`lotsSansErreur >= 1`). À plusieurs : 20 XP « En équipe » et la médaille du même nom, commune aux jeux (#502). Le bot n'a pas de visiteur : il n'est jamais crédité. Le score affiché (100 par caisse,
   +50 du premier coup, bonus de temps) reste un affichage du jeu.
 - **Inventaire du joueur** : `api.memoire` garde `{ inventaire: [noms] }` (marchandises déjà rangées, toutes parties
   confondues ; 60 noms et 3,5 Ko au plus, les plus anciens oubliés ; jamais leur zone ni leur fiche) ; l'écran de fin dit combien de marchandises de la

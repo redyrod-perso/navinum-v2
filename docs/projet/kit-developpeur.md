@@ -86,7 +86,7 @@ Il montre, dans `src/main.js`, `src/ecrans/` et `src/jeu/` :
 | Mémoire du joueur d'une partie à l'autre (record) | `api.memoire.lire()` / `ecrire()` |
 | Partie de groupe : créateur, démarrage commun, temps réel ; retour après un rechargement | `api.multijoueur.partie()`, `demarrer`, `partie.reprendre()` |
 | Écrans d'entrée en partie à plusieurs (créer, rejoindre par code ou lien, jouer seul, salle d'attente, lancer), communs à tous les jeux ; places déclarées dans `x-navinum.joueurs` | `api.multijoueur.entree(partie, { lancer, seulChoisi })`, `entree.afficher(element)`, `entree.demarrer()` (`src/ecrans/accueil.js`, #426, #433, voir ci-dessous) ; en mode borne, nom demandé avant |
-| Après une partie jouée seul : rejoindre une partie ouverte ou en créer une | `api.multijoueur.rejouerAvecDautres({ partie, element, seul, rejointe })` (0.87.0, #499, voir « Parties ouvertes ») |
+| Après une partie jouée seul : rejoindre une partie ouverte ou en créer une | `api.multijoueur.rejouerAvecDautres({ partie, element, seul, rejointe })` (0.87.0, #499 ; « Rejoindre avec un code » depuis 0.88.0 ; voir « Parties ouvertes ») |
 | Réponses vérifiées par le serveur (solutions jamais envoyées au navigateur) | épreuve `/enigmes`, `partie.verifier(reponse, { element })` |
 | XP et médailles | `api.gamification.evenement('enigmes.terminees', …)` + règles du manifeste |
 | Thème marque blanche (facultatif) | classes `nv-*`, variables `--nv-*` (`src/styles.css`) |
@@ -108,7 +108,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | `api.difficultes` | **Niveaux de difficulté** au choix du joueur (#572, 0.84.0), réglés par le musée pour chaque placement | `proposes()` → `{ niveaux, defaut, choix }`, `valide(id)`, `declaration()` ; à plusieurs : `partie.regler({ difficulte, figer })`, `figerDifficulte()`, `etat.difficulte` ; voir [ci-dessous](#niveaux-de-difficulté-apidifficultes-0840-572) |
 | `api.texte` | **Textes mis en forme** écrits par le musée (#578, 0.85.0) : gras, italique, listes, images de la médiathèque, mots variables | `afficher(element, texte, { variables })`, `rendre(texte, options)` ; jamais `innerHTML` ; voir [ci-dessous](#textes-mis-en-forme-apitexte-0850-578) |
 | `api.auth` | Le joueur (boîte noire : le mode de connexion ne regarde pas le jeu) | `exigerJoueur()` (rejette `NON_IDENTIFIE` si le joueur ne peut pas être remis : voir ci-dessous) ; borne : `connecter({ pseudo, memoriser: false })`, `deconnecter()` en fin de partie |
-| `api.bandeau` | **Coins Navinum** (#427), en surimpression : retour au portail et plein écran à gauche ; à droite l'avatar, qui ouvre le panneau du profil (XP, médailles, dernières notifications, « Mon profil » en popin au-dessus du jeu, « Ce n'est pas moi ») ; pastille dorée quand il y a du nouveau ; gains animés | `afficher({ avantPortail })`, `notifier({ texte })` ; le jeu garde libres les coins du haut |
+| `api.bandeau` | **Coins Navinum** (#427), en surimpression : retour au portail et plein écran à gauche ; à droite l'avatar, qui ouvre le panneau du profil (XP, médailles, dernières notifications, « Mon profil » en popin au-dessus du jeu, « Ce n'est pas moi », « Crédits ») ; pastille dorée quand il y a du nouveau ; gains animés | `afficher({ avantPortail })`, `notifier({ texte })` ; le jeu garde libres les coins du haut |
 | `api.commandes` | **Clavier et joystick communs** (#427) : flèches, ZQSD, WASD, Entrée ; joystick tactile à droite, sous le pouce | `ecouter({ actif, onAction })` → `direction()`, `onChange()`, `arreter()` ; `NavinumAPI.commandes.directionCardinale(d)` |
 | `api.accessibilite` | **Lecteurs d'écran et clavier** (#454) : annonces `aria-live`, y compris sous un `<dialog>` modal ; focus gardé dans un panneau puis rendu | `annoncer(texte)`, `pieger(panneau, { echap })` → `liberer()` ; liste de contrôle : [Accessibilité](#accessibilité--liste-de-contrôle-de-la-recette-454) |
 | `api.arcade` | **Score façon arcade dans le jeu** (#427) : chiffres à largeur fixe, vies en cœurs | `creer(parent, { vies })` → `score(n)`, `vies(r)` ; `formaterScore(n)` |
@@ -151,6 +151,8 @@ pas de champ qui affiche le lien.
    se montrent (interrupteur, éteint au départ) ; un compte qui ne se montre pas peut le faire là (« Me montrer aux
    autres »). Un joueur arrivé ainsi porte « Par les parties ouvertes » et le créateur peut le retirer. Le lien du
    portail (`?nvouverte=<id>`) mène directement à la salle, ou à l'écran 1 avec la raison du refus.
+   Sur le portail, la partie est montrée à l'accueil, sur la page de son exposition et dans la présentation du jeu, avec
+   « Rejoindre » ; un compte caché ou un invité n'en voit que le nombre (#500).
 
 Règles des invitations (serveur) : une invitation vaut **10 minutes** et **réserve une place** (personne d'autre ne la
 prend par le code) ; refusée ou expirée, la place se libère ; les invitations sans réponse sont **annulées au
@@ -270,7 +272,7 @@ if (e.leader) {
     await partie.exclure('Tom');                           // Tom ne revient plus
     await partie.demarrer();
 }
-partie.onChange((etat) => { if (etat.exclu) afficherMessage('L’hôte vous a retiré du groupe.'); });
+partie.onChange((etat) => { if (etat.exclu) afficherMessage('L’hôte t’a retiré du groupe.'); });
 ```
 
 États nouveaux : `nomGroupe` (à afficher ; `groupe` reste l'identifiant à transmettre, `#<code>` pour un groupe
@@ -283,9 +285,15 @@ de la partie, #572), `exclu` (vrai quand l'hôte vous a retiré, étape `hors`).
 **Parties ouvertes (socle, 0.71.0, #498).** Exception à « jamais listé » : l'hôte qui a un compte et se montre aux autres
 visiteurs peut **ouvrir** sa partie ; elle est alors listée sur le portail et rejointe sans code par d'autres comptes
 qui se montrent. Ce que voit déjà un interactif : `session.ouverte` (`{ id, depuis }` ou null), `ouverte: true` sur
-les joueurs arrivés par la liste, `session.etape` et `session.exposition` (lieu du lancement), le code d'erreur
-`PROFIL_CACHE` (compte qui ne se montre pas) et `parties` (nombre de parties ouvertes) dans les nombres de
+les joueurs arrivés par la liste, `session.etape` et `session.exposition` (lieu du lancement),
+`session.rendezVous` (`{ titre, heure }`, heure en secondes, #501 : partie ouverte par le musée à une heure annoncée ;
+le premier arrivé en est l'hôte, avec les mêmes droits que s'il l'avait créée), le code d'erreur `PROFIL_CACHE` (compte
+qui ne se montre pas), `parties` (nombre de parties ouvertes) et `partiesParEtape` (0.88.0) dans les nombres de
 `api.presence`.
+
+Dans la liste (`api.multijoueur.ouvertes`), la partie d'un rendez-vous porte `rendezVous` (`{ titre, heure }`, date ISO 8601,
+0.88.0). Tant que `joueurs` vaut 0, elle n'a pas de créateur : un écran propre au jeu montre alors ce titre, comme le panneau
+« Rejouer avec d'autres ».
 
 Côté librairie (0.87.0, #499), **un jeu qui utilise les écrans communs n'a rien à écrire** pour ouvrir et rejoindre :
 
@@ -318,7 +326,14 @@ boutons sous ses yeux), hors borne si votre jeu y déconnecte le joueur à la fi
 - un jeu qui tient lui-même sa fin, sans épreuve du serveur, appelle `partie.terminer()` ou `partie.quitter()` : le panneau
   ne s'affiche qu'aux étapes `terminee` et `hors`.
 
-Exemples : `interactifs/quiz/src/App.jsx` (React), `interactifs/rangement/src/ecrans/fin.js`. Le panneau se masque de lui-même dès que le joueur est en salle d'attente. Il couvre tous les cas (compte qui se montre
+- **ce que l'équipe refait** : si votre jeu retient ce que le joueur a déjà réussi (missions, niveaux), il doit pouvoir le
+  refaire avec les autres, sinon il n'a plus rien à jouer (WorldTrip, `suiviDesOffres()`).
+
+Le panneau a aussi « Rejoindre avec un code » (0.88.0) : la saisie se fait dans le panneau, votre jeu n'a rien à prévoir de plus
+que `rejointe`. Ne coupez pas le clavier pendant qu'il est affiché (raccourcis du jeu).
+
+Exemples : `interactifs/quiz/src/App.jsx` (React), `interactifs/rangement/src/ecrans/fin.js`, `interactifs/worldtrip/src/ecrans/fin.js`
+(panneau modal, partie à plusieurs après un voyage seul). Le panneau se masque de lui-même dès que le joueur est en salle d'attente. Il couvre tous les cas (compte qui se montre
 ou non, invité, borne, aucune partie) : n'écrivez pas ces textes dans le jeu. Détail et API sans les écrans :
 README de la librairie, « Parties ouvertes ».
 
@@ -487,7 +502,7 @@ partie.onSignal(({ pilote, moi }) => { if (moi || pilote) return; /* … */ });
   tire lui-même le libellé et anime le bot (voir « Animer le bot » ci-dessous).
 - **Affichage** : le bot est dans `etat.joueurs`, après les joueurs (`bot: true`, `id`, `niveau`, `pilote`) ; montrez-le
   autrement qu'à sa couleur (forme ou marque « bot »). Les coins Navinum le font seuls dans leurs notifications :
-  « Pinceau (bot) joue avec vous » au départ, « Pinceau (bot) marque un point », « Pinceau (bot) gagne la partie ».
+  « Pinceau (bot) joue avec toi » au départ, « Pinceau (bot) marque un point », « Pinceau (bot) gagne la partie ».
 - **Couleurs des joueurs** : `--nv-joueur-1` à `--nv-joueur-6` du thème (`api.theme.variables()` : `joueur1` à
   `joueur6`), dans l'ordre des joueurs, bot compris ; distinctes entre elles et de la progression, de la récompense,
   de l'erreur, de l'accent et du texte, dans les variantes nuit et sable. Prévoyez une couleur de secours par joueur
@@ -942,7 +957,7 @@ partie.onAttente(({ index, joueur, prets, requis, expire, moi }) => {          /
   null : ne rien montrer du secret.
 - Un même joueur ne compte qu'une fois dans la fenêtre (`attente.compte === false`). Seul (mode entraînement) ou
   groupe trop petit (joueurs présents : un joueur parti qui peut revenir ne compte pas, #276) : le même joueur compte de nouveau après `delai` ms (défaut : la moitié de la fenêtre, 1 s au
-  plus) ; le dire au joueur (« actionnez le second levier »).
+  plus) ; le dire au joueur (« actionne le second levier »).
 - Afficher le temps restant avec `api.horloge.restant(expire)` (heure du serveur), jamais `Date.now()`.
 
 ### Informations réparties entre les joueurs (`partie.part`, `partager`, 0.43.0, #257)
@@ -1001,7 +1016,7 @@ deux coins flottants ; tout ce qui concerne la partie est **dans le jeu**.
   partie sur la scène du jeu (#602) : rien à faire dans le jeu, sinon envoyer ses événements **avant** de quitter la page.
 - **Coin droit** : l'avatar du joueur. Il ouvre le panneau du profil : pseudo, XP, médailles et niveau, les 5 dernières
   notifications (gains, arrivées et départs, points des autres, fin de partie), lien « Mon profil », « Ce n'est pas
-  moi ». Une **pastille dorée** signale du nouveau ; rien ne s'affiche en bulle par-dessus le jeu (les notifications
+  moi », « Crédits ». Une **pastille dorée** signale du nouveau ; rien ne s'affiche en bulle par-dessus le jeu (les notifications
   sont annoncées aux lecteurs d'écran). Échap ou un toucher ailleurs referme le panneau.
 - **Profil dans une popin** (0.76.0, #542) : « Mon profil » ouvre la page du profil de Navinum (`/profil/jeu`, sans
   « Mes données ») dans une popin au-dessus du jeu, fermée par son bouton (en haut à droite) ou Échap. **Le jeu reste
@@ -1009,6 +1024,10 @@ deux coins flottants ; tout ce qui concerne la partie est **dans le jeu**.
   fait comme d'habitude (il ne reçoit pas d'événement). Pseudo et avatar modifiés sont redessinés dans les coins
   (`api.auth.onChange` est appelé avec le joueur à jour : un jeu qui affiche le pseudo peut l'écouter). La CSP des
   interactifs hébergés autorise le site Navinum en `frame-src` ; un interactif servi ailleurs doit faire de même.
+- **Crédits** (0.88.0, #614) : « Crédits » ouvre la page des crédits du portail, à la section de votre jeu, dans un nouvel
+  onglet ; **le jeu continue dans le sien**. Rien à coder : remplissez `credits` dans le manifeste (voir « Le manifeste »). Masqué
+  sur une borne partagée (`modeBorne`) : un jeu fait pour la borne garde ses mentions à l'écran (cartel, carte). Un jeu sans
+  coins (`bandeau: false`) pose lui-même un lien vers `api.bandeau.urlCredits()`.
 - **Gains animés**, sans rien à coder : dès qu'un événement rapporte de l'XP ou une médaille
   (`api.gamification.evenement`), un « +N XP » s'envole de l'avatar et chaque nouvelle médaille est célébrée 3,6 s
   sous l'avatar (une à la fois). Avec `prefers-reduced-motion`, rien ne bouge.
@@ -1701,7 +1720,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   médaille de même libellé déjà déclarée par un autre jeu n'est ni recréée ni rattachée (`medaillesPartagees` à
   l'import) : la règle attribuerait la médaille de l'autre jeu (sa description, et « unique » : déjà gagnée là-bas, plus
   jamais ici). Vérifier les libellés existants (`grep -h '"libelle"' public/interactifs/*/navinum.json`) ; WorldTrip
-  a ainsi « Mission sans indice », « Sans un indice » étant aux Archives oubliées.
+  a ainsi « Mission sans indice », « Sans un indice » étant aux Archives oubliées. Exception voulue : une médaille
+  **commune aux jeux** se déclare à l'identique dans chacun, avec `"partagee": true` (#502, « En équipe »).
 - **Épreuve** (`x-navinum.epreuve` du secret) : `partage` (un élément trouvé l'est pour tout le groupe, défaut) ou non
   (chacun joue chaque élément), `essais` (par élément visé), `nombre` (pointeur ou entier), `mode` et `duree`
   (pointeurs, défauts `/mode` et `/duree`), `tirage` et `passer` (#345), `limite` (temps par élément, #586, voir plus haut). Le moteur est **le même pour tous les jeux** : aucun nom de jeu dans le
@@ -1821,6 +1841,13 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   image relative au dossier du jeu). L'import les crée ; ensuite l'admin fait foi (#169).
   Sa `condition` est lue par le visiteur, sur son profil du portail (#603), avec le nom du jeu, tant que la médaille reste à
   gagner ; ensuite, c'est sa `description`. Écrire les deux pour lui, sans détail de réglage (« seuil réglable »).
+  `"partagee": true` (#502) : médaille commune à plusieurs jeux, rattachée à aucun.
+- **Jeu à plusieurs : le bonus et la médaille « En équipe »** (#502). Le modèle les déclare déjà, à garder dans un jeu à
+  plusieurs, avec l'événement de fin du jeu (listé dans `scoreSession`) :
+  `{ "evenement": "enigmes.terminees", "points": "20", "typologie": "En équipe", "si": "termine and joueurs > 1" }`, et la même
+  condition pour la médaille. `termine` n'existe que pour une épreuve. Envoyer l'événement **après** la fin de l'épreuve : le premier
+  envoi qui rapporte est définitif, un envoi trop tôt perdrait le bonus. Un jeu qui affiche les gains peut nommer le bonus
+  par sa typologie (`gains.xp[].typologie`, exemple : le quiz).
 - `credits` (#447) : **les œuvres livrées avec le jeu** (photos, dessins, modèles 3D, sons, données), montrées aux visiteurs
   sur la page « Crédits » du portail (`/credits`). Obligatoire dès qu'une licence demande de citer l'auteur (CC BY,
   CC BY-SA, Licence Ouverte…) :
@@ -1829,7 +1856,10 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   - Le lien vers le texte de la licence est ajouté tout seul pour les noms exacts « CC BY-SA 4.0 » (et la famille CC BY),
     « CC0 » et « Licence Ouverte Etalab 2.0 » ; pour une autre, donner `licenceUrl`.
   - Le manifeste est la seule source : chaque import remplace la liste. **Le titre est public** : ne pas y écrire une réponse.
-  - Le jeu garde ses propres mentions (cartel, carte). Lien direct vers ses crédits : `/credits#interactif-<id>`.
+  - Le jeu garde ses propres mentions (cartel, carte). Le lien « Crédits » des coins Navinum mène à
+    `/credits#interactif-<id>` (#614).
+  - Données ouvertes (Licence Ouverte) : citer la source **et la date de leur dernière mise à jour**, dans `titre`. La noter au
+    téléchargement (édition annoncée par le service), elle ne se retrouve pas toujours après.
   - N'inventez jamais un auteur ni une licence : sans information sûre, n'utilisez pas l'image.
 - `logo` : **l'image du jeu dans le portail** (sur un parcours qui n'a pas d'image, et sur la carte « Reprendre »).
   Un fichier livré dans `public/` du jeu, avec ses crédits, importé dans la médiathèque :
@@ -1849,7 +1879,7 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   } }
   ```
 
-  - `objets` (1 à 5) est la seule clé obligatoire. Une image d'objet est **détourée** (fond transparent), PNG ou WebP.
+  - `objets` : 0 à 5 ; sans objet, `sol` est obligatoire (#604). Une image d'objet est **détourée** (fond transparent), PNG ou WebP.
     Le premier de la liste est devant ; un objet qui `traverse` la scène est dessiné tourné vers la droite.
     Valeurs permises et défauts : `portail.md`, « Scènes du portail animé ».
   - Images : fichiers livrés dans `public/` du jeu, donc dans son build, en chemin relatif. Elles restent dans le
@@ -1858,6 +1888,9 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   - Scène mal formée, fichier absent ou d'un autre type : import refusé, `--dry-run` compris, avec le champ en cause
     (`x-navinum.scene.objets[0].animation : …`).
   - Le jeu n'a rien à faire de cette clé : seul le portail la lit.
+  - À livrer quand le jeu n'a qu'un thème. Un jeu que le musée remplit (quiz, 7 différences, WorldTrip) n'en a pas : chaque
+    étape reçoit la sienne. Exemples : `interactifs/devoilement`, `rangement` et `archives-oubliees` (#605). Objets de 600 px
+    et 150 Ko au plus, 1 à 3 pour une étape ; composition et pièges : `data/jeux/README.md`, « Objets détourés des scènes ».
 
 ### Où déclarer les options d'un champ (#589)
 
@@ -1933,6 +1966,12 @@ import { creerCarte } from '@navinum/carte-moteur';   // dans le jeu, comme n'im
 
 ## Règles à respecter (vérifiées par la CI)
 
+- **On tutoie le joueur** (#610) : écrans, annonces aux lecteurs d'écran, erreurs, textes par défaut du manifeste, descriptions
+  des médailles et jeux de données (« Ton nom », « (toi) », « Le savais-tu ? »). Même à plusieurs, le jeu parle à celui qui tient
+  l'appareil : « Partage tes indices avec ton équipe ». Éviter les accords qui supposent un genre (« la manche s'arrête pour
+  toi » plutôt que « tu es éliminé »). Restent au vouvoiement : ce que l'organisateur lit dans l'admin (`title` et `description`
+  du schéma, éditeur, aperçu) et ce que le joueur dit à un personnage (`choix`). Vérifié par `tests/Unit/TutoiementTest.php`,
+  qui lit les sources de tous les jeux.
 - **Aucun accès direct** au réseau ni au stockage du navigateur : pas de `fetch` (ni `window.fetch`,
   `window['fetch']`), `XMLHttpRequest`, `EventSource`, `WebSocket`, `navigator.sendBeacon`,
   `localStorage`/`sessionStorage`, `indexedDB`, `document.cookie`, `importScripts`. `bin/check-interactifs.sh` les
@@ -2279,17 +2318,17 @@ constantes nommées, aucune valeur cachée dans Blender : les `.blend` ne sont j
 | Occlusion ambiante cuite (couleurs des sommets) | distance 7 m, 64 rayons par sommet, plancher 0,42 | `AO_*` de `outils/blender/ville.py` |
 | Moteur de la cuisson | Cycles sur le processeur, graine fixe, sans débruitage ; cible `VERTEX_COLORS` | `cuire_occlusion()` |
 | Ce qui est cuit | décor fusionné (sol, quais, bâtiments, monuments) ; ni l'eau, ni les pièces répétées (maillages partagés), ni les personnages | idem |
-| Ciel | image équirectangulaire 512 × 256 calculée au chargement, horizon = couleur de la brume, zénith tiré de l'horizon (saturation × 2,4, luminosité × 0,8), nuages 0,4 | `src/logique/ciel.js` |
+| Ciel | image équirectangulaire 512 × 256 calculée au chargement, horizon = couleur de la brume, zénith tiré du bleu de la scène (saturation × 2,4, luminosité × 0,8) et atteint dès 30° de hauteur, disque du soleil net dessiné par le shader (#616) | `src/logique/ciel.js` |
 | Carte d'environnement | cube 6 × 32 × 32 calculé au chargement, sol sous l'horizon | idem, `src/scene/ciel.js` |
-| Lumières | ambiance `midi` : soleil 1,6 (direction `(-0,4, -1, 0,5)`), hémisphérique 0,5 (avant : 0,75), environnement 1,1 | `ambiances` du plan de la scène |
-| Ambiances (#520, partie 3) | `apres-midi` (défaut : soleil à l'ouest-sud-ouest, plus bas, chaud, 1,9 ; ciel un peu chaud ; saturation +18), `midi`, `matin` (soleil bas à l'est, 1,25 ; brume à 0,7 ; ombres douces 0,55 ; saturation +6) | `ambiances` de `src/scenes/marseille/plan.json`, lues par `src/logique/ambiance.js` |
+| Lumières | ambiance `midi` : soleil 2,1 (direction `(-0,4, -1, 0,5)`), hémisphérique 0,5, environnement 1,15 (#616) | `ambiances` du plan de la scène |
+| Ambiances (#520, partie 3) | `apres-midi` (défaut : soleil à l'ouest-sud-ouest, à 27° de hauteur, chaud, 3 ; horizon éclairci de moitié (`clarte` 0,5) ; saturation +26, #616), `midi`, `matin` (ciel gris à lui, `ciel.couleur` ; soleil bas à l'est, 1,25 ; brume à 0,7 ; ombres douces 0,55 ; saturation +6) | `ambiances` de `src/scenes/marseille/plan.json`, lues par `src/logique/ambiance.js` |
 | Textures du décor (#520, partie 3) | motifs dessinés à 128 px rendus à 256 (`FIN` = 2), taches 7 % sur 32 px, grain fin 3,5 % ; pierre et tuiles : 2 m par motif (`MOTIF`) | `texture()` de `outils/blender/ville.py`, `outils/blender/monuments/formes.py` |
 | Eau riche (haute) | miroir à 0,5 de la résolution, niveau 0,8, Fresnel des matières PBR ; miroir flou 16 px, eau copie de la matière du modèle en rugosité 0,12 ; vagues : carte 128 px pour 6 m, répétée dans les deux sens (#584), relief 0,5, 0,12 et 0,05 m/s ; reflet borné à 400 m de la caméra (#593) ; écume : bande de 0,9 m, répétée le long du quai | `src/logique/eau.js`, `src/scene/eau.js`, `ECUME` de `ville.py` |
 | Ombres portées (haute / moyenne) | carte de 2048 / 1024 px, 44 / 32 m de côté autour du joueur, PCF moyen / bas, `setDarkness(0,35)` (0 = ombre noire, 1 = aucune), biais 0,0015, biais normal 0,02, soleil reculé de 80 m | `CRANS` de `src/logique/qualite.js`, `OMBRE` de `src/scene/rendu.js` |
-| Correction tonale (haute et moyenne) | ACES ; exposition, contraste, saturation de l'ambiance (`midi` : 1,15, 1,1, +20) | `tons` des ambiances |
+| Correction tonale (haute et moyenne) | ACES ; exposition, contraste, saturation de l'ambiance (`midi` : 1,4, 1,1, +20 ; `apres-midi` : 1,5, 1,12, +26) | `tons` des ambiances |
 | Anticrénelage | MSAA × 4 en haute, FXAA en moyenne | `CRANS` |
 | Occlusion à l'écran (haute) | SSAO2, demi-résolution, rayon 1,2 m, force 0,7, 8 échantillons, 300 premiers mètres seulement (#593 : taches au-delà) | `SSAO` de `src/scene/rendu.js` |
-| Halo du soleil sur l'eau (haute, sans mouvements réduits) | lueur : seuil 0,82, poids 0,22, noyau 48, échelle 0,5 | `HALO` de `src/scene/rendu.js` |
+| Halo du soleil sur l'eau (haute, sans mouvements réduits) | lueur : seuil 0,95 (#616 : à 0,82, un ciel clair s'y prenait autour du soleil, avec un bord net), poids 0,22, noyau 48, échelle 0,5 | `HALO` de `src/scene/rendu.js` |
 
 - **Occlusion cuite, pas d'ombres du soleil cuites** : l'occlusion ne dépend pas de la direction du soleil, elle reste
   juste pour toutes les ambiances de lumière ; les ombres du soleil sont calculées par le jeu (cran haute et moyenne).
@@ -2320,8 +2359,8 @@ constantes nommées, aucune valeur cachée dans Blender : les `.blend` ne sont j
     `pierre` pour les quais et les monuments). Coordonnées de texture en mètres / taille du motif, calculées à la
     construction. Les mipmaps font les niveaux de détail ; le modèle allégé n'a pas de texture. Pas de KTX2 tant que
     les textures tiennent en quelques Mo : le transcodeur Basis pèse plus que le gain.
-  - **Ambiances dans la configuration** de la scène, jamais en dur : le ciel reste tiré de la couleur du thème
-    (teinte multipliée). L'occlusion cuite ne dépendant pas du soleil, une ambiance n'oblige pas à régénérer les
+  - **Ambiances dans la configuration** de la scène, jamais en dur. **Le ciel est un décor, pas l'interface** (#616) :
+    prenez sa couleur dans la scène, le thème seulement en repli ; une couleur de texte du thème donne un ciel gris. L'occlusion cuite ne dépendant pas du soleil, une ambiance n'oblige pas à régénérer les
     modèles.
   - **Miroir d'eau** (`MirrorTexture`) : plan `Plane(0, -1, 0, hauteur de l'eau)`, liste des maillages par
     `renderListPredicate` (gros maillages seulement : pas d'instances), réservé au cran le plus haut. Le plan d'eau
@@ -2575,7 +2614,7 @@ hauteur manque le plus.
   `env(safe-area-inset-*)` des écrans à encoche. Un petit bouton qui doit le rester à l'écran (pastille d'une carte)
   agrandit sa zone de toucher par un pseudo-élément (`::after { content: ""; position: absolute; inset: -6px; }`).
 - **640 × 360, le plus petit paysage** (#455) : c'est là que tout se serre. Vérifier que le HUD finit avant les
-  boutons qui le suivent, qu'un nom n'est pas coupé (« (vous) », « bot » peuvent n'être lus que par un lecteur
+  boutons qui le suivent, qu'un nom n'est pas coupé (« (toi) », « bot » peuvent n'être lus que par un lecteur
   d'écran), qu'une liste en deux colonnes ne déborde pas (`repeat(2, minmax(0, 1fr))`, pas `1fr 1fr`) et qu'une
   ligne de boutons à côté du joystick passe sur deux lignes en portrait plutôt que de se chevaucher. L'écran commun
   « Jouer à plusieurs » (`nv-entree`) y retire le détail des trois choix pour qu'ils tiennent sans défiler.
@@ -2611,7 +2650,7 @@ hauteur manque le plus.
   - **Archives oubliées** (#321) : la salle et les actions d'équipe (indices, signaux, voix) sont deux zones d'une
     grille, jamais l'une par-dessus l'autre : colonne opaque à droite en paysage (sous l'avatar des coins Navinum),
     barre en bas en portrait, boutons de 56 px ; seuls le HUD (entre les coins, une ligne en paysage), le joystick
-    commun (en bas à droite de la salle) et « Examiner » (en bas à gauche au toucher) restent en surimpression. En portrait sur téléphone, un écran « Tournez votre téléphone » qu'on peut
+    commun (en bas à droite de la salle) et « Examiner » (en bas à gauche au toucher) restent en surimpression. En portrait sur téléphone, un écran « Tourne ton téléphone » qu'on peut
     ignorer (« Jouer quand même ») ; en plein écran, l'orientation est verrouillée en paysage par
     `api.pleinEcran.verrouillerOrientation('landscape')` là où l'appareil le permet (Android).
   - **La malle à ranger** (#346) : plateau en DOM (grille de cases, pions placés par variables CSS), qui tient dans

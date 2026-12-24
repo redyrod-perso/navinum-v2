@@ -19,7 +19,7 @@ export const AIDE_CLAVIER = [
     ['E ou Entrée', 'parler, examiner'],
     ['J', 'carnet de voyage'],
     ['Tab', 'autour de moi'],
-    ['C', 'demander à votre compagnon (voyage seul)'],
+    ['C', 'demander à ton compagnon (voyage seul)'],
     ['Échap', 'menu'],
 ];
 export const AIDE_TACTILE = [
@@ -36,10 +36,11 @@ export const listeAide = (lignes) => el('ul', { class: 'wt-aide' },
  * `compagnon` : vrai quand le compagnon de voyage est là (sa case n'est montrée qu'alors). `titre` : destination en
  * cours, rappelée en tête du menu (elle n'est en grand qu'à l'arrivée, #513), avec le `niveau` de difficulté joué (son
  * nom, ou '' ; il se choisit sur l'écran de chargement, #574). `surQuitterGroupe` : à plusieurs, le
- * bouton « Quitter le groupe » (#532) l'appelle après avoir fermé le menu. `surRevoir` (#582) : rouvre le tutoriel, qui
+ * bouton « Quitter le groupe » (#532) l'appelle après avoir fermé le menu. `surRejouer` (#503) : de même pour « Rejouer avec
+ * d'autres », quand le voyage fait seul est terminé. `surRevoir` (#582) : rouvre le tutoriel, qui
  * ramène ici (`retour` : le focus revient alors sur son bouton) ; null : pas d'écran à revoir. `conseils` : le jeu a des bulles.
  */
-export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true, compagnon = false, titre = '', niveau = '', surQuitterGroupe = null, surRevoir = null, conseils = false, retour = false }) {
+export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true, compagnon = false, titre = '', niveau = '', surQuitterGroupe = null, surRejouer = null, surRevoir = null, conseils = false, retour = false }) {
     const changer = (cle, valeur) => {
         options = { ...options, [cle]: valeur };
         surChanger(options);
@@ -61,7 +62,7 @@ export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true
         titre: 'Menu',
         classe: 'wt-panneau--menu',
         contenu: [
-            titre ? el('p', { class: 'wt-menu__voyage' }, el('span', { class: 'nv-doux' }, 'Vous êtes à : '), el('strong', {}, titre)) : null,
+            titre ? el('p', { class: 'wt-menu__voyage' }, el('span', { class: 'nv-doux' }, 'Tu es à : '), el('strong', {}, titre)) : null,
             niveau ? el('p', { class: 'wt-menu__voyage' }, el('span', { class: 'nv-doux' }, 'Niveau : '), el('strong', {}, niveau)) : null,
             radios('qualite', 'Qualité de l’image', QUALITES, options.qualite, 'qualite'),
             el('label', { class: 'nv-champ wt-menu__groupe' },
@@ -88,7 +89,7 @@ export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true
                 el('input', { type: 'checkbox', checked: options.parleSeul !== false, onchange: (e) => changer('parleSeul', e.target.checked) }),
                 el('span', {}, 'Le compagnon parle de lui-même')) : null,
             // À plusieurs (#406), chaque joueur a la couleur de son rang dans la partie : pas de choix
-            couleurLibre ? radios('couleur', 'Couleur de votre personnage',
+            couleurLibre ? radios('couleur', 'Couleur de ton personnage',
                 [1, 2, 3, 4, 5, 6].map((n) => [n, `Couleur ${n}`, `--wt-pastille: var(--nv-joueur-${n})`]),
                 options.couleur, 'couleur', Number) : null,
             el('h3', { class: 'wt-panneau__sous-titre' }, 'Aide'),
@@ -102,9 +103,12 @@ export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true
                 listeAide(AIDE_CLAVIER),
                 el('h4', { class: 'wt-panneau__sous-titre' }, 'Au doigt'),
                 listeAide(AIDE_TACTILE),
-                el('p', { class: 'nv-petit' }, 'Autour de moi : la liste des lieux proches ; en choisir un y fait marcher votre personnage.')),
+                el('p', { class: 'nv-petit' }, 'Autour de moi : la liste des lieux proches ; en choisir un y fait marcher ton personnage.')),
             el('div', { class: 'wt-panneau__actions' },
                 el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => panneau.fermer() }, 'Reprendre'),
+                surRejouer ? el('button', {
+                    type: 'button', class: 'nv-bouton', onclick: () => { panneau.fermer(); surRejouer(); },
+                }, 'Rejouer avec d’autres') : null,
                 // À plusieurs (#532) : quitter la partie du groupe (plus de reprise) et continuer le voyage seul
                 surQuitterGroupe ? el('button', {
                     type: 'button', class: 'nv-bouton wt-menu__quitter',

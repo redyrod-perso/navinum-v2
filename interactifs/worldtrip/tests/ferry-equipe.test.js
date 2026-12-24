@@ -123,7 +123,7 @@ test('panneau : départ puis route pour les passagers, boutons au lanceur seul, 
     const quai = T0 + 2000;
     const lea = vueFerry(fc, { ferry, moi: 'Léa', maintenant: quai });
     assert.equal(lea.action, 'partir');
-    assert.match(lea.texte, /^Vous êtes à bord · départ dans 6 s vers Place aux Huiles · 2 passagers$/);
+    assert.match(lea.texte, /^Tu es à bord · départ dans 6 s vers Place aux Huiles · 2 passagers$/);
     assert.equal(vueFerry(fc, { ferry, moi: 'Tom', maintenant: quai }).action, null);
     const route = fc.depart + 1000;
     assert.equal(vueFerry(fc, { ferry, moi: 'Léa', maintenant: route }).action, 'passer');

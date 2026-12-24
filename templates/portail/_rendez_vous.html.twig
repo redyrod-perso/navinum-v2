@@ -1,0 +1,9 @@
+{#
+    Prochain rendez-vous programmé (#501), sur la scène de son jeu, dans son <li> : « À 15 h, tous en équipe » et le compte à rebours.
+    Caché sans rendez-vous, et quand une partie est greffée à la même place (`_partie.html.twig`). Rempli par PageChemin
+    (`montrerRendezVous`). Variable : controleur (il étend PageChemin).
+#}
+<div class="portail-greffe portail-greffe--annonce" data-{{ controleur }}-target="annonceRendezVous" hidden>
+    <span class="portail-greffe-qui" data-champ="texte"></span>
+    <span class="portail-greffe-rebours" data-champ="rebours"></span>
+</div>

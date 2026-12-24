@@ -24,7 +24,7 @@ export function ecranDe(etat) {
 export function suiteDuVerdict(verdict, { enigme, total }) {
     const retour = verdict.juste
         ? { type: 'succes', texte: 'Bonne réponse !' }
-        : { type: 'erreur', texte: verdict.revele ? `Raté : la solution était « ${verdict.revele.solution} ».` : 'Ce n’est pas ça, réessayez.' };
+        : { type: 'erreur', texte: verdict.revele ? `Raté : la solution était « ${verdict.revele.solution} ».` : 'Ce n’est pas ça, réessaie.' };
     const passer = Boolean(verdict.juste || verdict.revele || verdict.deja);
     const suivante = passer ? enigme + 1 : enigme;
     return { retour, suivante, terminer: passer && suivante >= total };
@@ -35,7 +35,7 @@ export function titreDeFin(etat) {
     if (etat.epreuve?.mode === 'cooperatif') {
         return etat.epreuve.resultat === 'gagne' ? 'Bravo, le groupe a tout résolu !' : 'Partie terminée : il restait des énigmes…';
     }
-    if (etat.victoire) return 'Vous avez gagné !';
+    if (etat.victoire) return 'Tu as gagné !';
     return etat.gagnant ? `${etat.gagnant} gagne la partie` : 'Égalité !';
 }
 

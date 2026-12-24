@@ -43,8 +43,8 @@ final class EnCeMoment
     /** Clés du cache : présence agrégée, empreinte des derniers nombres publiés. */
     public const CACHE = 'portail.en_ce_moment';
     public const CACHE_PUBLIE = 'portail.en_ce_moment.publie';
-    /** Nombre de parties ouvertes (#498), relu en base au plus toutes les RAFRAICHISSEMENT_PARTIES secondes. */
-    public const CACHE_PARTIES = 'portail.en_ce_moment.parties';
+    /** Nombres de parties ouvertes (#498, #500), relus en base au plus toutes les RAFRAICHISSEMENT_PARTIES secondes. */
+    public const CACHE_PARTIES = 'portail.en_ce_moment.parties_par_etape';
     public const RAFRAICHISSEMENT_PARTIES = 5;
 
     /**
@@ -167,14 +167,19 @@ final class EnCeMoment
 
     /**
      * Nombres seulement, pour tout le monde (connecté ou non, borne comprise) : aucune donnée personnelle. `parties` :
-     * nombre de parties ouvertes (#498, {@see PartiesOuvertes::total()}), lu en base (cache de quelques secondes) même
-     * si le hub ne répond pas.
+     * nombre de parties ouvertes (#498, {@see PartiesOuvertes::nombres()}), `partiesParEtape` : le même par étape (#500) ;
+     * lus en base (cache de quelques secondes) même si le hub ne répond pas.
      *
-     * @return array{disponible: bool, musee: int, expositions: array<string, int>|object, interactifs: array<string, int>|object, parties: int}
+     * @return array{disponible: bool, musee: int, expositions: array<string, int>|object, interactifs: array<string, int>|object, parties: int, partiesParEtape: array<string, int>|object}
      */
     public function nombres(): array
     {
         $etat = $this->etat();
+        $parties = $this->cache->get(self::CACHE_PARTIES, function (ItemInterface $item): array {
+            $item->expiresAfter(self::RAFRAICHISSEMENT_PARTIES); // appel public le plus sollicité : pas une requête à chaque fois
+
+            return $this->partiesOuvertes->nombres();
+        });
 
         return [
             'disponible' => null !== $etat,
@@ -182,12 +187,21 @@ final class EnCeMoment
             // Objets JSON même vides (identifiant → nombre)
             'expositions' => (object) ($etat['expositions'] ?? []),
             'interactifs' => (object) ($etat['interactifs'] ?? []),
-            'parties' => $this->cache->get(self::CACHE_PARTIES, function (ItemInterface $item): int {
-                $item->expiresAfter(self::RAFRAICHISSEMENT_PARTIES); // appel public le plus sollicité : pas une requête à chaque fois
-
-                return $this->partiesOuvertes->total();
-            }),
+            'parties' => $parties['total'],
+            'partiesParEtape' => (object) $parties['parEtape'],
         ];
+    }
+
+    /**
+     * Annonce `partie.ouverte` / `partie.fermee` sur le canal de présence (#498) : où (interactif, exposition), jamais
+     * qui. Les pages prévenues relisent la liste et les nombres, pas ceux d'avant.
+     *
+     * @param array<string, mixed> $session
+     */
+    public function annoncerPartie(string $type, array $session): void
+    {
+        $this->cache->delete(self::CACHE_PARTIES);
+        $this->tempsReel->publier(self::TOPIC, $type, PartiesOuvertes::evenement($session));
     }
 
     /**

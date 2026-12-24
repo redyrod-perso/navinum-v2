@@ -5,12 +5,16 @@
  * @module multijoueur/Rejouer
  */
 import { erreurs } from '../erreurs/Erreurs.js';
+import { CODE_INCONNU, LONGUEUR_CODE, modeleCode, nettoyerCode } from './Entree.js';
 import { VueRejouer } from './VueRejouer.js';
 
 /** Parties affichées au plus (les plus récentes) ; au-delà, le panneau dit combien il en reste. */
 export const PARTIES_AFFICHEES = 4;
 
 const pluriel = (n, un, plusieurs) => (n > 1 ? `${n} ${plusieurs}` : `${n} ${un}`);
+
+/** Rendez-vous (#501) où personne n'est encore arrivé : pas de créateur à nommer. */
+const sansHote = (p) => Boolean(p.rendezVous) && p.joueurs === 0;
 
 /**
  * Logique du panneau : parties ouvertes du même interactif, suivies en direct, et modèle de vue
@@ -20,6 +24,7 @@ const pluriel = (n, un, plusieurs) => (n > 1 ? `${n} ${plusieurs}` : `${n} ${un}
  *   ouverte ».
  * - Compte qui ne se montre pas : le nombre de parties, « Me montrer aux autres » et « Créer une partie » (avec un code).
  * - Invité, ou borne partagée : le nombre, et « Créer une partie ».
+ * - Tous : « Rejoindre avec un code » (0.88.0), qui remplace la liste par la saisie du code, sans quitter l'écran de fin.
  *
  * Dès que le joueur est dans la salle d'attente, le panneau se retire : le jeu y affiche les écrans communs
  * ({@link Entree}).
@@ -58,7 +63,9 @@ export class Rejouer {
         /** Dernière liste reçue ({@link ListeOuvertes}), null avant la première. @private */
         this.liste = null;
         this.erreur = null;
-        /** Bouton en cours : `creer`, `montrer`, identifiant d'une partie, ou null. @private */
+        /** Code en cours de saisie (« Rejoindre avec un code »), ou null : la liste est affichée. @private */
+        this.code = null;
+        /** Bouton en cours : `creer`, `montrer`, `code`, identifiant d'une partie, ou null. @private */
         this.occupe = null;
         this.ecouteurs = [];
         this.vues = [];
@@ -101,9 +108,11 @@ export class Rejouer {
     /**
      * Ce que le panneau affiche.
      * @returns {{visible: boolean, titre: string, texte: string, chargement: boolean, acces: (string|null),
-     *          parties: Array<{id: string, hote: string, initiale: string, titre: string, places: string}>, reste: string,
+     *          parties: Array<{id: string, hote: string, rendezVous: string, initiale: string, titre: string, places: string}>, reste: string,
      *          info: string, montrer: boolean, creer: string, seul: boolean, retour: boolean, occupe: (string|null),
-     *          erreur: (string|null)}} `visible` faux dans une salle d'attente ou pendant une partie
+     *          erreur: (string|null), saisie: (Object|null)}} `visible` faux dans une salle d'attente ou pendant une partie ;
+     *          `rendezVous` : titre du rendez-vous où personne n'est encore arrivé, à montrer à la place de `hote` ; vide sinon ;
+     *          `saisie` : `{ code, cases, complet, reste, peutRejoindre }` pendant la saisie d'un code, à la place de la liste
      */
     modele() {
         const { etape } = this.partie.etat();
@@ -127,7 +136,8 @@ export class Rejouer {
             parties: parties.slice(0, PARTIES_AFFICHEES).map(p => ({
                 id: p.id,
                 hote: p.hote.pseudo,
-                initiale: p.hote.pseudo.charAt(0).toUpperCase(),
+                rendezVous: sansHote(p) ? p.rendezVous.titre : '',
+                initiale: (sansHote(p) ? p.rendezVous.titre : p.hote.pseudo).charAt(0).toUpperCase(),
                 titre: p.titre && p.titre !== p.jeu ? p.titre : '', // même jeu dans plusieurs étapes : laquelle (#591)
                 places: pluriel(p.places, 'place libre', 'places libres'),
             })),
@@ -139,11 +149,12 @@ export class Rejouer {
             retour: typeof this.options.retour === 'function' || (this.options.retour !== false && this.api.auth.memoriser !== false),
             occupe: this.occupe,
             erreur: this.erreur,
+            saisie: this.code === null ? null : modeleCode(this.code, Boolean(this.occupe)),
         };
     }
 
     /** Action en cours : bouton occupé, erreur du catalogue affichée en cas d'échec. @private */
-    async agir(cle, action) {
+    async agir(cle, action, introuvable = 'Cette partie vient de commencer ou de se refermer : choisis-en une autre.') {
         if (this.occupe) return;
         this.occupe = cle;
         this.erreur = null;
@@ -152,7 +163,7 @@ export class Rejouer {
             await action();
         } catch (e) {
             const { code, message } = erreurs.decrire(e);
-            this.erreur = code === 'SESSION_INTROUVABLE' ? 'Cette partie vient de commencer ou de se refermer : choisis-en une autre.' : message;
+            this.erreur = code === 'SESSION_INTROUVABLE' ? introuvable : message;
             // Partie commencée ou complète, profil caché entre-temps : la liste affichée n'est plus à jour
             if (['SESSION_INTROUVABLE', 'GROUPE_COMPLET', 'PROFIL_CACHE', 'EXCLU'].includes(code)) await this.suivi.relire();
         } finally {
@@ -174,6 +185,40 @@ export class Rejouer {
     creer() {
         const ouverte = Boolean(this.liste && this.liste.acces === 'ouvert');
         return this.agir('creer', async () => this.entree(await this.partie.creer(this.nom(), { ...this.options.creer, ouverte })));
+    }
+
+    /** « Rejoindre avec un code » : la saisie du code remplace la liste. */
+    demanderCode() {
+        Object.assign(this, { code: '', erreur: null });
+        this.notifier();
+    }
+
+    /** Retour de la saisie du code à la liste. */
+    fermerCode() {
+        Object.assign(this, { code: null, erreur: null });
+        this.notifier();
+    }
+
+    /** Code saisi (remis en forme par {@link nettoyerCode}). @param {string} saisi */
+    saisirCode(saisi) {
+        const code = nettoyerCode(saisi);
+        if (code === this.code) return;
+        Object.assign(this, { code, erreur: null });
+        this.notifier();
+    }
+
+    /**
+     * « Rejoindre » de la saisie : entre dans la partie de ce code. Refusé (code inconnu, partie complète ou commencée,
+     * réseau…) : la saisie reste, avec le message.
+     * @returns {Promise<void>}
+     */
+    rejoindreParCode() {
+        if (this.code === null || this.code.length !== LONGUEUR_CODE) return Promise.resolve();
+        return this.agir('code', async () => {
+            const etat = await this.partie.rejoindreParCode(this.code, this.nom());
+            this.code = null;
+            this.entree(etat);
+        }, CODE_INCONNU);
     }
 
     /** « Me montrer aux autres » : enregistré dans le profil, puis la liste s'affiche. @returns {Promise<void>} */

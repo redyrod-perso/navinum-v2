@@ -54,7 +54,7 @@ function surPartie(e) {
         return undefined;
     }
     if (e.etape === 'hors' && !r.commencee && e.exclu && jeu.ecran === 'salon') {
-        return ecranAccueilReseau('Vous avez été retiré de la partie.'); // sinon les écrans communs reviennent au choix
+        return ecranAccueilReseau('Tu as été retiré de la partie.'); // sinon les écrans communs reviennent au choix
     }
     majPresents(e);
     return majHote();
@@ -362,7 +362,7 @@ function recevoirInstantane(photo) {
     if (photo.e) appliquerEnnemis(jeu.etat, photo.e, Number.isFinite(photo.t) ? (api.horloge.maintenant() - photo.t) / 1000 : 0);
     r.instantane = null;
     jeu.plateau?.calculerBords(jeu.etat.grille);
-    rappels.annoncer('Partie retrouvée : votre mineur reprend au bord.');
+    rappels.annoncer('Partie retrouvée : ton mineur reprend au bord.');
     majHote();
 }
 
@@ -466,6 +466,6 @@ function commencerMaintenant(numero, bouton) {
         .catch((e) => {
             bouton.disabled = false;
             console.warn('[jeu] départ non avancé :', e);
-            rappels.annoncer('Le départ n’a pas pu être avancé : réessayez.');
+            rappels.annoncer('Le départ n’a pas pu être avancé : réessaie.');
         });
 }

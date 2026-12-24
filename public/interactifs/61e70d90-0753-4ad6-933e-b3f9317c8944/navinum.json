@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Seaman%27s_Chest_Northern_Ostrobothnia_Museum_Oulu_20230707.jpg",
     "licence": "CC0"
   },
-  "version": "0.12.0",
+  "version": "0.13.0",
   "editeur": "Navinum",
   "description": "La malle à ranger : des dockers poussent des caisses dans un entrepôt vu de côté ; chaque marchandise doit finir dans la zone de son pays d'origine, vérifiée par le serveur. De 1 à 4 joueurs en ligne (un bot quand on est seul) ; sans objets configurés (ou hors ligne), un entraînement où chaque caisse porte sa zone.",
   "source_type": "html5",
@@ -32,6 +32,12 @@
           "points": "lotsTrouves * 20",
           "typologie": "Joueur",
           "si": "lotsTrouves > 0"
+        },
+        {
+          "evenement": "rangement.termine",
+          "points": "20",
+          "typologie": "En équipe",
+          "si": "joueurs > 1 and (termine or trouvesEquipe > 0)"
         }
       ],
       "medailles": [
@@ -44,6 +50,11 @@
           "medaille": "Du premier coup",
           "evenement": "rangement.termine",
           "si": "lotsSansErreur >= 1"
+        },
+        {
+          "medaille": "En équipe",
+          "evenement": "rangement.termine",
+          "si": "joueurs > 1 and (termine or trouvesEquipe > 0)"
         }
       ],
       "scoreSession": [
@@ -62,6 +73,13 @@
         "description": "Un entrepôt rangé sans une seule erreur de zone.",
         "condition": "Ranger toutes les caisses d'un entrepôt sans qu'aucune ne soit posée dans une mauvaise zone.",
         "unique": true
+      },
+      {
+        "libelle": "En équipe",
+        "description": "Ta première partie à plusieurs.",
+        "condition": "Termine une partie à plusieurs.",
+        "unique": true,
+        "partagee": true
       }
     ]
   },
@@ -383,6 +401,14 @@
       }
     },
     "x-navinum": {
+      "scene": {
+        "sol": { "image": "scene/sol.webp" },
+        "couleur": "#d9a0e0",
+        "objets": [
+          { "image": "scene/caisse.webp", "taille": 0.7, "animation": "aucune" },
+          { "image": "scene/coffre.webp", "taille": 1.4, "animation": "aucune" }
+        ]
+      },
       "joueurs": { "min": 1, "max": 4, "seul": true },
       "bot": {
         "mode": "navigateur",

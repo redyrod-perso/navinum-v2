@@ -16,12 +16,13 @@
             Fonctionnement de Navinum (#400), toujours publié avec le texte du musée : la présence « En ce moment » est
             une fonction de la plateforme, le musée n'a pas à la décrire lui-même.
         #}
+        {% set sur_place = reglages_portail().mode == 'sur_place' %}
         <article class="nv-carte portail-texte" id="en-ce-moment" aria-labelledby="titre-en-ce-moment">
-            <h2 id="titre-en-ce-moment">«&#160;En ce moment&#160;» : qui est au musée</h2>
-            <p>Navinum montre combien de visiteurs sont au musée, dans chaque exposition et dans chaque jeu, pour donner
+            <h2 id="titre-en-ce-moment">«&#160;En ce moment&#160;» : qui est {{ sur_place ? 'au musée' : 'en ligne' }}</h2>
+            <p>Navinum montre combien de visiteurs sont {{ sur_place ? 'au musée' : 'en ligne' }}, dans chaque exposition et dans chaque jeu, pour donner
                 envie de jouer ensemble.</p>
             <ul>
-                <li><strong>Les nombres</strong> («&#160;12 visiteurs dans l'exposition&#160;») sont calculés à partir des
+                <li><strong>Les nombres</strong> («&#160;{{ phrase_presence('exposition', 12) }}&#160;») sont calculés à partir des
                     pages ouvertes en ce moment. Ils ne disent pas qui est là, et sont visibles de tous.</li>
                 <li><strong>Se montrer aux autres</strong> est un choix : la case «&#160;Me montrer aux autres visiteurs&#160;»
                     du profil est décochée au départ, et seul un compte peut la cocher. Les visiteurs connectés avec un

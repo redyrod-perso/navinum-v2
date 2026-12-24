@@ -52,6 +52,7 @@ export const DUREE_MAINTIEN_PORTAIL = 1500;
  * @property {string} urlProfil - Page du profil sur le portail
  * @property {boolean} profilOuvert - Popin du profil ouverte au-dessus du jeu (#542)
  * @property {string} urlProfilJeu - Page du profil chargée dans la popin (`/profil/jeu`)
+ * @property {string|null} urlCredits - Crédits du jeu sur le portail (#614) ; null : lien masqué (borne partagée)
  */
 
 /** Champs du joueur remis à la popin du profil (ceux que la librairie conserve d'un joueur, rien d'autre). */
@@ -67,12 +68,15 @@ export const NOTIFICATIONS_MAX = 5;
  *   l'appareil ne le permet pas, comme sur iPhone).
  * - **À droite** : l'avatar du joueur. Il ouvre le panneau du profil : pseudo, XP et niveau, médailles, dernières
  *   notifications (gains, autres joueurs du groupe : arrivée, départ, point marqué, élément trouvé, fin de partie ; un
- *   bot y porte la marque « bot »), lien vers le profil et « Ce n'est pas moi ». Une **pastille dorée** signale du
- *   nouveau depuis la dernière ouverture.
+ *   bot y porte la marque « bot »), lien vers le profil, « Ce n'est pas moi » et « Crédits ». Une **pastille dorée**
+ *   signale du nouveau depuis la dernière ouverture.
  * - **Profil** (#542) : le lien « Mon profil » ouvre une **popin** au-dessus du jeu (bouton Fermer, Échap), qui affiche
  *   la page `/profil/jeu` de Navinum ; le jeu reste chargé dessous. Cette page demande le joueur au jeu par
  *   `postMessage` (`navinum:profil-pret`), les coins lui répondent (`navinum:profil-joueur`) et reportent sur le
  *   joueur un profil enregistré (`navinum:profil-modifie`) : pseudo et avatar redessinés, sans appel réseau.
+ * - **Crédits** (#614) : le lien « Crédits » ouvre la page des crédits du portail, à la section de ce jeu, dans un
+ *   nouvel onglet (la partie continue dans le sien). Pas de lien sur une borne partagée (`modeBorne`), où personne ne
+ *   pourrait refermer cet onglet.
  *
  * Chaque nouvelle médaille est célébrée brièvement sous l'avatar, et un « +N XP » s'envole de l'avatar (animations
  * réduites si le visiteur le demande). Les notifications sont annoncées aux lecteurs d'écran (`aria-live`).
@@ -111,7 +115,7 @@ export class Bandeau {
             pseudo: null, avatar: null, score: null, medailles: 0, totalXp: null, niveau: null, xp: [],
             notifications: [], annonce: null, nouveau: false, animer: [], gains: { xp: 0 }, celebration: null, deconnexion: false,
             portail: true, depart: false, pleinEcranPossible: false, pleinEcranActif: false, panneauOuvert: false, urlProfil: '',
-            profilOuvert: false, urlProfilJeu: '',
+            profilOuvert: false, urlProfilJeu: '', urlCredits: null,
         };
         this.fenetre = options.fenetre || null;
         this.celebrations = [];
@@ -158,6 +162,7 @@ export class Bandeau {
         this.courant.portail = options.portail !== false;
         this.courant.urlProfil = this.urlProfil();
         this.courant.urlProfilJeu = this.urlProfilJeu();
+        this.courant.urlCredits = this.api.contexte?.config?.modeBorne === true ? null : this.urlCredits();
         const pleinEcran = this.api.pleinEcran;
         this.courant.pleinEcranPossible = options.pleinEcran !== false && Boolean(pleinEcran && pleinEcran.possible());
         this.courant.pleinEcranActif = Boolean(pleinEcran && pleinEcran.actif());
@@ -174,7 +179,7 @@ export class Bandeau {
             pleinEcran: () => this.basculerPleinEcran(),
             panneau: (ouvert) => this.panneau(ouvert),
             profil: (ouvert) => this.profil(ouvert),
-            indicePortail: () => this.notifier({ texte: 'Maintenez pour revenir au portail', icone: '⌂', discret: true }),
+            indicePortail: () => this.notifier({ texte: 'Maintiens pour revenir au portail', icone: '⌂', discret: true }),
             dureeMaintien: DUREE_MAINTIEN_PORTAIL,
         });
 
@@ -254,6 +259,16 @@ export class Bandeau {
     /** Page du profil affichée dans la popin des coins (#542) : sans en-tête du portail ni « Mes données ». @returns {string} */
     urlProfilJeu() {
         return `${this.base()}/profil/jeu`;
+    }
+
+    /**
+     * Page des crédits du portail (#614), à la section de ce jeu quand il est connu : auteurs, sources et licences des
+     * œuvres montrées. Déjà dans le panneau du profil ; utile à un jeu qui n'affiche pas les coins.
+     * @returns {string}
+     */
+    urlCredits() {
+        const id = this.api.contexte?.interactif?.id ?? this.api.configuration?.manifest?.id;
+        return `${this.base()}/credits${/^[0-9a-f-]{36}$/i.test(String(id)) ? `#interactif-${String(id).toLowerCase()}` : ''}`;
     }
 
     /**
@@ -504,7 +519,7 @@ export class Bandeau {
         // Un bot (#332) porte toujours la marque « bot » : on ne le prend pas pour un visiteur
         const nom = (j, libelle) => (j && j.bot ? `${libelle} (bot)` : libelle);
         maintenant.forEach((j, libelle) => {
-            if (j.bot && !(precedents.get(libelle) || {}).bot) this.notifier({ texte: `${nom(j, libelle)} joue avec vous`, icone: '🤖' });
+            if (j.bot && !(precedents.get(libelle) || {}).bot) this.notifier({ texte: `${nom(j, libelle)} joue avec toi`, icone: '🤖' });
         });
         if (etat.etape === 'lobby') {
             maintenant.forEach((j, nom) => { if (!precedents.has(nom)) this.notifier({ texte: `${nom} a rejoint le groupe`, icone: '👋' }); });
@@ -525,7 +540,7 @@ export class Bandeau {
             }
         }
         if (etat.etape === 'terminee' && avant.etape !== 'terminee') {
-            const texte = etat.victoire ? 'Vous avez gagné !' : (etat.gagnant ? `${nom(maintenant.get(etat.gagnant), etat.gagnant)} gagne la partie` : 'Partie terminée');
+            const texte = etat.victoire ? 'Tu as gagné !' : (etat.gagnant ? `${nom(maintenant.get(etat.gagnant), etat.gagnant)} gagne la partie` : 'Partie terminée');
             this.notifier({ texte, type: etat.victoire ? 'succes' : 'info', icone: etat.victoire ? '🏆' : '🏁' });
         }
     }

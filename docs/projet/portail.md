@@ -2,18 +2,18 @@
 
 > Pages de Navinum en Twig + Stimulus : accueil et expositions sur un chemin animé, connexion, profil, RGPD, QR codes. Index et règles communes : `CLAUDE.md`. À tenir à jour avec le code.
 
+- **On tutoie le visiteur partout** (#610) : pages du portail et de compte (`templates/compte`), e-mails (`templates/emails` et
+  leurs objets), messages d'erreur de l'API, librairie et jeux. `tests/Unit/TutoiementTest.php` échoue si un « vous », un « votre » ou un
+  verbe en « -ez » y revient. L'admin vouvoie l'organisateur ; la page légale vouvoie aussi, tant que le porteur n'a pas tranché.
 - **Portail visiteur (#88)** : pages de Navinum en **Twig + Stimulus** (AssetMapper) — `/` l'accueil (le
   chemin des expositions, plus bas), `/expositions/{exposition}` la page d'une exposition (un carrefour et une ligne par
-  parcours, plus bas), `/expositions/{exposition}/parcours` ses parcours en liste (adresse gardée, sans lien depuis la page
-  de l'exposition depuis #601 : chaque parcours déplié, repliable par son en-tête avec la progression du joueur, « n sur m
-  explorées » et coche, puis le chemin en lacets de ses étapes), `/expositions/{exposition}/{parcours}` la même page avec ce
-  seul parcours (`AccueilController`, gabarits `templates/portail/`, styles `assets/styles/portail.css`, contrôleurs
-  `assets/controllers/portail/`).
-  **Présentation d'un jeu** (#602, plus bas) : en plein écran sur la page de l'exposition, à l'adresse de l'étape. Les étapes
-  des pages en liste sont des liens vers elle (`portail--etapes` n'y montre plus que l'état et la progression).
-  **En-tête compact** `_entete_exposition.html.twig`, sans bandeau : retour, titre, synopsis sur deux lignes au plus sur
-  téléphone ; quand il a défilé, contrôleur `contexte`, le titre et le retour glissent dans l'en-tête du portail (bloc Twig
-  `contexte` du gabarit, partiel `_contexte_exposition.html.twig`). Zones de toucher de 44 px au moins (#455). Le serveur rend le
+  parcours, plus bas) (`AccueilController`, gabarits `templates/portail/`, styles `assets/styles/portail.css`, contrôleurs
+  `assets/controllers/portail/`). L'ancienne liste des parcours, avec son chemin en lacets, est retirée (#606) ; ses deux
+  adresses mènent à la page de l'exposition (« Adresses lisibles », plus bas).
+  **Présentation d'un jeu** (#602, plus bas) : en plein écran sur la page de l'exposition, à l'adresse de l'étape.
+  **Titre d'une exposition** `_entete_exposition.html.twig` : retour, titre, synopsis sur deux lignes au plus sur téléphone ; sur
+  le chemin dessiné, c'est le texte du carrefour ; quand il a défilé, contrôleur `contexte`, le titre et le retour glissent
+  dans l'en-tête du portail (bloc Twig `contexte` du gabarit, partiel `_contexte_exposition.html.twig`). Zones de toucher de 44 px au moins (#455). Le serveur rend le
   catalogue ; tout ce qui dépend du joueur (XP, Reprendre, état des étapes, lancement) est complété dans le navigateur
   via `@navinum/api` (`/build/navinum-api.js`), le joueur étant connu de l'appareil. Transitions entre pages par
   View Transitions. **Prod : `bin/console asset-map:compile`** après chaque déploiement (sinon les modules JS ne sont
@@ -27,7 +27,8 @@
   présentation et un Fermer vers `retour` (nettoyé par `Retour`, sinon l'accueil). **Ordre de l'écran** (#603, maquette
   #596) : le pseudo et « Jouer » d'abord, puis deux rubriques repliées, « J'ai un compte » et « Créer un compte ». Un lien
   en déplie une : `/connexion#connexion-compte` (retour de « Mot de passe oublié ») et `/connexion#connexion-creer`
-  (« Créer un compte » du profil d'un invité). Un interactif hors borne appelle `api.auth.exigerJoueur()` : joueur de l'appareil
+  (« Créer un compte » du profil d'un invité). Les formulaires sont envoyés par le script ; sans lui, ils reviennent au même
+  écran (POST `/connexion`, sans effet), qui dit que JavaScript est nécessaire (#606). Un interactif hors borne appelle `api.auth.exigerJoueur()` : joueur de l'appareil
   repris (tous modes, `api.auth.reprendre()`), sinon écran de connexion du portail puis retour. Interactif hébergé
   ouvert sans `?nv=` (#173) : la connexion crée un lancement sans étape (`POST /api/portail/interactifs/{id}/lancer`,
   Bearer obligatoire) et renvoie avec `?nv=` ; joueur déjà connecté : renvoyé aussitôt ; jamais de boucle
@@ -96,9 +97,8 @@
   refus du serveur (429, 503…) laisse les couleurs mesurées, avec son message. Résultat : « Garder » (= Valider),
   « Retoucher » (retour aux onglets), « Recommencer ». La caméra est coupée et la toile vidée dès qu'on quitte l'étape
   ou le créateur (Échap, Annuler) ; une réponse attendue (état du service, décodage d'une photo choisie, analyse) qui
-  arrive après la sortie, ou après une réouverture, est jetée sans rien dessiner ni afficher (session de l'écran photo). **Borne** : le portail n'a pas de mode borne (`modeBorne` est un réglage du placement
-  d'un interactif, et le joueur d'une borne n'est pas gardé sur l'appareil) ; si une borne affiche un jour le portail,
-  un réglage de l'appareil devra masquer « À partir d'une photo ».
+  arrive après la sortie, ou après une réouverture, est jetée sans rien dessiner ni afficher (session de l'écran photo). **Borne** : le mode
+  « sur place » du portail (#504) ne masque pas encore « À partir d'une photo » ; à faire avec les réglages de l'écran (#583).
   **RGPD (#92)** : pages légales `/conditions`, `/confidentialite` (Markdown rédigé dans Admin › Réglages › Pages
   légales, HTML échappé) ; « Mon profil » › Mes données (comptes seulement : caché pour un invité, #542) : export JSON (`GET /api/visiteur/moi/export`) et
   suppression (`DELETE /api/visiteur/moi {confirmation: "SUPPRIMER"}`) = **anonymisation** (`DonneesPersonnelles`,
@@ -114,9 +114,9 @@
   (`App\Portail\QrCodes`, endroid/qr-code), dans la première exposition du parcours (`ordre`, puis date de début, puis libellé, #598 ;
   une autre au choix sur la planche, `?exposition=<id>`) ; les jetons de lancement (12 h) ne sont jamais imprimés.
   **Adresses lisibles (#399)** : les pages du portail sont désignées par des slugs, jamais par des identifiants :
-  `/expositions/<exposition>` (exposition), `/expositions/<exposition>/parcours` (tous ses parcours),
-  `/expositions/<exposition>/<parcours>` (un parcours : la même page avec lui seul, et « Voir tous les parcours de
-  l'exposition »), `/expositions/<exposition>/<parcours>/<étape>` (étape, celle des QR codes : la page de
+  `/expositions/<exposition>` (exposition), `/expositions/<exposition>/<parcours>` (un parcours : redirige vers la page de
+  l'exposition, devant son premier jeu, ancre `#jeu-<étape>`), `/expositions/<exposition>/parcours` (ancienne liste des
+  parcours : redirige vers la page de l'exposition, #606), `/expositions/<exposition>/<parcours>/<étape>` (étape, celle des QR codes : la page de
   l'exposition, le jeu présenté). Colonne `slug` d'`Exposition`, `Parcours` et `ParcoursInteractif`
   (`App\Portail\Slugs`, écouteur Doctrine) : calculé à la création par `AsciiSlugger` (minuscules ASCII, 80
   caractères au plus) depuis le libellé, ou le titre vu par le visiteur pour une étape (`Portail::titre` : champ
@@ -134,10 +134,10 @@
   parcours. **L'API garde les identifiants** (lancement, progression) ; le catalogue ajoute `slug` à chaque exposition,
   parcours et étape.
   API utilisée par le portail via `api.portail` : `GET /api/portail/catalogue` (public, expositions en cours ou à venir → parcours → étapes, images
-  absolues ; pour chaque interactif `synopsis`, `description` et `images` (image1 à 3), #317 ; `scene` de chaque exposition et étape, #597 ; `joueurs` de chaque étape, #602 ; `ordre`, `question` et `reponse` de chaque exposition, #598), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; 60/min par IP),
+  absolues ; pour chaque interactif `synopsis`, `description` et `images` (image1 à 3), #317 ; `scene` de chaque exposition et étape, #597 ; `joueurs` de chaque étape, #602 ; `ordre`, `question` et `reponse` de chaque exposition, #598), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; corps facultatif `{ exposition: <id> }`, #611, plus bas ; 60/min par IP),
   `GET /api/visiteur/moi/progression` (Bearer ; avec `?lancement=<jeton nv>`, aussi `gains` `{ xp, medailles }` de cette partie, #602 : XP, `xpParTypologie` (#150, bandeau), `niveau` d'après `App\Portail\Niveaux`, médailles, état par
   étape `termine`/`en_cours`, partie à `reprendre` de moins de 7 jours),
-  `GET /api/visiteur/moi/medailles` (Bearer, sinon 401 `NON_IDENTIFIE` ; #603 : médailles du joueur, puis celles à gagner). Service `App\Portail\Portail`.
+  `GET /api/visiteur/moi/medailles` (Bearer, sinon 401 `NON_IDENTIFIE` ; #603 : médailles du joueur, puis celles à gagner ; `interactif` null pour une médaille commune à plusieurs jeux, #502). Service `App\Portail\Portail`.
 - **Ordre, question et nombre de parcours d'une exposition (#598)** :
   - **Ordre** : le catalogue trie par `ordre` (entier de 0 à 9999), puis date de début, puis nom. Sans ordre, une
     exposition vient après celles qui en ont un ; sans date, après celles qui en ont une.
@@ -164,10 +164,11 @@
   | `sol` | facultatif : `image` (obligatoire dans `sol`) et `cadrage` facultatif, en pourcentage de l'image (`x`, `y` de 0 à 100, `largeur`, `hauteur` de 1 à 100, sans en sortir) |
   | `forme` | `plat` (défaut) ou `globe` |
   | `couleur` | facultatif, `#rrggbb` : couleur propre à la scène ; absente, le portail prend celle du thème |
-  | `objets` | **1 à 5**. `image` détourée (PNG ou WebP), `taille` de 0,25 à 2 (défaut 1), `animation` : `aucune` (défaut), `flotte`, `balance`, `tourne`, `brille`, `traverse`. Pas de position : le portail a des emplacements prévus selon le nombre d'objets |
+  | `objets` | **0 à 5** ; sans objet, `sol` est obligatoire (#604). `image` détourée (PNG ou WebP), `taille` de 0,25 à 2 (défaut 1), `animation` : `aucune` (défaut), `flotte`, `balance`, `tourne`, `brille`, `traverse`. Pas de position : le portail a des emplacements prévus selon le nombre d'objets |
 
   - **Contrôle** (contrainte `App\Validator\SceneValide`, donc formulaires et API Platform) : clé inconnue, valeur hors
     liste ou hors bornes, image absente de la médiathèque ; une erreur par champ (`scene.objets[1].animation`).
+  - **Saisie dans l'admin** (#604) : onglet « Scène » d'une exposition et d'une étape (`admin.md`).
   - **Ordre de choix** : une étape prend sa scène, sinon celle de l'interactif (`x-navinum.scene` à la racine de son
     `configSchema`, images du dossier de l'interactif, interactif hébergé seulement), sinon l'image de l'interactif ; une
     exposition prend sa scène, sinon son image. Sans image : scène neutre (boussole). Une scène dont le format n'est plus
@@ -176,7 +177,8 @@
     l'admin (`Scenes::erreursDuSchema()`), fichiers vérifiés à l'import (`Scenes::erreursDesFichiers()` : présents dans le
     dossier du jeu, objet PNG ou WebP d'après son contenu). Ses images restent dans ce dossier, hors de la médiathèque.
   - **Médiathèque** : une image utilisée par une scène ne peut pas être supprimée (`admin.md`). **Jeux de données** : clé
-    `scene` d'une exposition et d'un placement (`data/jeux/README.md`).
+    `scene` d'une exposition et d'un placement (`data/jeux/README.md`). Six expositions livrées et
+    toutes les étapes des jeux montrés aux visiteurs ont la leur (#605) ; règles des objets détourés au même endroit.
   - **Catalogue** : `scene` de chaque exposition et de chaque étape, déjà choisie, toutes les clés présentes et adresses
     absolues : `{ origine, sol: { image, cadrage } | null, forme, couleur, objets }`. `origine` dit d'où elle vient :
     `scene`, `interactif`, `image` (l'image posée au sol, `objets` vide) ou `neutre` (`sol` null, `objets` vide).
@@ -247,6 +249,8 @@
     la même page, la présentation déjà ouverte et remplie par le serveur (`data-ouverte`, lisible avant le script) ; la fermer
     mène à l'exposition, devant ce jeu. Rien n'est lancé tant qu'on n'a pas touché « Jouer » : le lancement (`?nv=`) est créé à
     ce moment, comme avant. Sans JavaScript, elle se lit et le dit, sans bouton.
+  - **Clavier** : le focus arrive sur « Jouer » ; Maj + Tab va au texte, que les flèches font défiler ; Échap ferme et rend le
+    focus au jeu.
   - **Connexion depuis la présentation** : la popin passe devant ; une fois connecté, on revient à la présentation.
   - Pendant ce temps le chemin n'est pas dessiné (`chemin.couvrir(true)`).
 - **Retour d'une partie, avec ses gains (#602)** : on revient devant la scène du jeu, par « Retour au parcours »
@@ -262,6 +266,11 @@
     jeton dans le `sessionStorage` de l'onglet (`assets/portail/retour.js`). La page de l'exposition qui contient ce jeu lit cette
     note une seule fois (`partieDeRetour()`) et demande `progression({ lancement })` : le serveur rend les `gains` de cette partie,
     pour ce joueur seulement (`Portail::gains()`). Recharger ne les montre donc pas deux fois. Rien ne change dans `?nv=`.
+  - **Quelle exposition** (#611) : un parcours peut être dans plusieurs. `ouvrirJeu()` donne au lancement l'exposition affichée
+    (`data-exposition` de la page, ou de la scène sur l'accueil) ; `Parcours::expositionPour()` la garde si elle contient ce
+    parcours et n'est pas terminée. Sinon (absente, étrangère, terminée), le jeu se lance quand même, dans la première qui
+    n'est pas terminée (ordre du portail : `ordre`, date de début, nom) ; à défaut, la première. Cette exposition suit la
+    partie : bouton de retour du bandeau, présence, parties ouvertes, journal de visite et webhook `partie.terminee`.
   - Page ressortie du cache du navigateur (`pageshow`) : rechargée, sinon elle montrerait la progression d'avant la partie.
   - **Limite** : un jeu ouvert dans un autre onglet, ou dont le joueur n'est pas connu du portail, revient sans gains affichés.
 - **Mon profil : le joueur et ses médailles (#603)** : `/profil`, `templates/portail/profil.html.twig`, contrôleur
@@ -287,6 +296,19 @@
     cette rubrique. Sans joueur : écran de connexion, comme avant.
   - Médailles illisibles (réseau) : le joueur et ses formulaires restent, avec un message. Sans canvas : la même page en liste.
   - `/profil/jeu` (popin d'un jeu, #542) garde les formulaires seuls (`profil_jeu.html.twig`), sans chemin ni médailles.
+- **Poids et vitesse de l'accueil (#606)**, mesurés le 24/12/2026 au premier chargement, cache vide, visiteur sans compte,
+  4 expositions (médiane de 5 essais dans Chrome, assets compilés, HTTP/1.1 sur le poste de développement). « 4G lente » :
+  1,6 Mbit/s, 150 ms de latence, processeur 4 fois plus lent. « Avant » : l'accueil en cartes, avant #596.
+
+  | | Avant | Après |
+  |---|---|---|
+  | Poids reçu | 812 Ko, 31 requêtes | 603 Ko, 56 requêtes |
+  | dont images / scripts | 663 / 116 Ko | 363 / 201 Ko |
+  | Premier affichage, 4G lente | 1,2 s | 1,3 s |
+  | Contenu principal, 4G lente | téléphone 4,0 s, ordinateur 1,2 s | première scène ouverte : 2,2 s |
+  | Contenu principal, sans limite | 0,14 s | 0,17 à 0,18 s |
+
+  Les images des scènes lointaines ne sont demandées qu'à leur approche : le poids total dépend du chemin parcouru.
 - **`PageChemin`** (`assets/portail/page_chemin.js`) : ce que l'accueil, la page d'une exposition et le profil ont en commun, étendu par
   leurs contrôleurs. Démarrage et retour à la liste, textes posés à côté des scènes, place gardée dans l'historique, visiteurs
   présents, avatar, « Reprendre », fenêtre « Liste ». Une page remplit `this.scenes`, appelle `demarrer()`, et surcharge
@@ -300,19 +322,20 @@
   | `chemin.js` | `Chemin`, le moteur : taille, défilement, images, arrêt |
   | `trace.js` | `tracerChemin()` rend un **plan** : place des scènes, ligne brisée, pointillés, hauteur de page. Calcul seulement |
   | `carrefour.js` | `tracerCarrefour()` rend un plan à plusieurs lignes, côte à côte ou tour à tour selon l'écran ; `lignesPossibles()`, `carrefourPossible()`. Calcul seulement |
-  | `camera.js` | sol vu de haut : `projeter()` (sol → écran), `versLeSol()` (écran → sol). Calcul seulement |
+  | `camera.js` | cadre de la toile (`cadrer()`, `cadrerPartie()` pour un aperçu) ; sol vu de haut : `projeter()` (sol → écran), `versLeSol()` (écran → sol). Calcul seulement |
   | `scene.js` | place des objets, animations, ouverture, segments de l'anneau, zone à toucher, cadrage du sol. Calcul seulement |
   | `mouvement.js` | la caméra rattrape le défilement ; mouvement réduit. Calcul seulement |
   | `finesse.js` | moins de points dessinés quand l'appareil peine. Calcul seulement |
   | `etiquette.js` | largeur, place et opacité du texte d'une scène (du côté libre `scene.cote`, ou selon `scene.texte`) et du nom d'une ligne. Calcul seulement |
   | `halte.js` | haltes (ronds à toucher entre deux scènes) : avancée, place et largeur de leur texte. Calcul seulement |
   | `visiteurs.js` | visiteurs présents autour d'une scène : combien, où. Calcul seulement |
+  | `partie.js` | partie ouverte ou rendez-vous greffé sur une scène : place de l'hôte, de la place vide, de l'horloge et de ses aiguilles, zone à toucher. Calcul seulement |
   | `images.js` | chargement des images des scènes |
   | `couleurs.js` | couleurs lues dans les variables `--nv-*` |
   | `dessin.js` | sol, pointillés, repère du visiteur, nom et arrivée d'une ligne, cercle, trait de lumière, halo |
   | `dessin-scene.js` | `preparerScene()` (images mises à leur taille, une fois) et `dessinerScene()` |
   | `dessin-medaille.js` | `placerMedailles()` (calcul de la chute), `dessinerMedailles()`, et la médaille d'une scène (`dessinerMedailleDeScene()`) |
-  | `dessin-visiteurs.js` | pion du joueur, sa scène sur le profil, visiteurs présents, haltes |
+  | `dessin-visiteurs.js` | pion du joueur, sa scène sur le profil, visiteurs présents, partie ouverte, horloge d'un rendez-vous, haltes |
 
   ```js
   const chemin = new Chemin(toile, {
@@ -322,10 +345,13 @@
       auToucher(rang) {},                           // scène touchée ou cliquée
       haltes: [{ v: 0.5, ouverte: false }],         // facultatif ; `v` : avanceesDesHaltes(rangs)
       auToucherHalte(rang) {},
+      auToucherPartie(rang) {},                     // facultatif : partie greffée sur la scène `rang`
       depart: 1.4,                                  // facultatif : avancée où commencer (retour sur la page)
   });
   chemin.joueur = toile;                            // jeton du joueur (toile carrée), voir assets/portail/jeton.js
   scenes[0].presents = { autres: 2, visibles: [{ nom, jeton }] };   // voir repartirPresents(), puis chemin.demander()
+  scenes[0].partie = { jeton };                     // partie ouverte greffée sur son bord : avatar de l'hôte ; null : aucune
+  scenes[0].rendezVous = { heures: 15, minutes: 0 };   // sans partie : horloge d'un rendez-vous annoncé ; null : aucun
   chemin.ligneDuJoueur = 1;                         // plusieurs lignes : celle où il avance (0 par défaut)
   chemin.allerAScene(2);   // défile jusqu'à la troisième scène ; allerA(v) : jusqu'à une avancée
   chemin.designer(2);  // met une scène en valeur, comme la souris (lien de la page survolé ou choisi au clavier) ; -1 : aucune
@@ -335,6 +361,11 @@
   chemin.arreter();    // à la déconnexion du contrôleur Stimulus
   ```
 
+  - **Aperçu** (#604, onglet « Scène » de l'admin, `assets/admin/scene-apercu.js`) : l'option `cadreur` remplace `cadrer()` ;
+    `cadrerPartie()` montre en petit une partie d'un écran, aux mêmes proportions. `defileur` : un élément qui ne défile pas.
+    `chemin.changerScene(rang, scene)` remplace une scène sans la refermer, `rejouer(rang)` rejoue son ouverture,
+    `reduire(true)` montre le mouvement réduit, `placeDObjet(rang, objet)` dit où est un objet sur la toile.
+
   - **Avancée** `v` : 0 sur la première scène, 1 sur la deuxième… Le **défilement natif** la donne (`plan.pas` px par
     scène) ; `defileur` remplace la fenêtre par une zone qui défile. Écran tourné ou redimensionné : le visiteur reste
     devant la même scène. Hauteur de la toile : `100%`, puis `100lvh` si le navigateur le connaît, pour que la barre
@@ -342,7 +373,7 @@
   - **Scène** : format du catalogue (plus haut), toutes les clés facultatives. Fermée (cercle en pointillés), elle s'ouvre
     quand le visiteur approche et le reste. `forme: globe` : ciel de la couleur de la scène et objets sous une demi-sphère
     de verre. Sans aucune image, ou si toutes manquent : une boussole.
-  - **Objets** : places prévues pour 1 à 5 objets (`EMPLACEMENTS`), **le premier de la liste est devant**. La taille est
+  - **Objets** : places prévues pour 1 à 5 objets (`EMPLACEMENTS`), **le premier de la liste est devant** ; `nomDePlace(rang, nombre)` en donne le nom (« derrière à gauche »), pour l'admin. La taille est
     bornée pour qu'aucun ne dépasse l'anneau, animation comprise. `traverse` suppose un objet dessiné tourné vers la droite.
   - **Sol** : la zone du `cadrage`, exactement ; sans cadrage, une photo 4:3 est montrée entière, une image haute ou un
     panorama sont recentrés (`cadrerSol()`).
@@ -397,7 +428,8 @@
     0.76.0 : la page ressortie du cache du navigateur gardait le compteur du départ). Les **interactifs** comptent sans rien faire
     (`api.configuration.charger()` s'abonne avec leur identifiant et l'exposition du lancement).
   - **Nombres** (pour tous, borne comprise) : `GET /api/portail/presence` → `{ disponible, musee, expositions: {id: n},
-    interactifs: {id: n}, parties }` (`parties` : parties ouvertes, #498, lu en base même sans hub, cache de 5 s) ; un visiteur connecté compte une fois par lieu (plusieurs onglets ou pages), une page sans
+    interactifs: {id: n}, parties, partiesParEtape: {id: n} }` (`parties` : parties ouvertes, #498, et les mêmes par étape, #500 ;
+    lues en base même sans hub, cache de 5 s, vidé quand une partie s'ouvre ou se ferme) ; un visiteur connecté compte une fois par lieu (plusieurs onglets ou pages), une page sans
     visiteur pour un. Présence relue au hub au plus toutes les 15 s (cache) ; tâche planifiée `app:portail:presence`
     (`src/Schedule.php`, toutes les 15 s) qui publie `presence.nombres` sur le canal quand les nombres changent.
     `disponible: false` si le hub ne répond pas.
@@ -413,30 +445,80 @@
     (nombres seulement). `cle` : désigne le joueur pour une invitation nominative (#426), propre au demandeur.
   - **Parties ouvertes** (#498, #401 1/7 : socle ; pages du portail : #500) : `GET /api/portail/parties-ouvertes?exposition=&interactif=`
     (contrôleur `Api\PartiesOuvertesController`, service `App\Partie\PartiesOuvertes`) → `{ total, parties: [{ id,
-    interactif, etape, exposition, jeu, titre, hote: { pseudo, avatar }, joueurs, max, depuis, lien }] }` : parties en lobby que
+    interactif, etape, exposition, jeu, titre, rendezVous, hote: { pseudo, avatar, avatarReglages }, joueurs, max, depuis, lien }] }` : parties en lobby que
     leur hôte a ouvertes (voir `interactifs.md`), les plus récentes d'abord, 50 au plus, sans celles où le demandeur joue
     déjà. Cercle (décision du 17/12) : **comptes qui se montrent aux autres** seulement ; un compte caché reçoit 403
-    `PROFIL_CACHE` avec `total` (le nombre), un invité ou un visiteur sans jeton 401 `NON_IDENTIFIE` ; 30/min par visiteur
+    `PROFIL_CACHE` avec `total` et `parEtape` (les nombres), un invité ou un visiteur sans jeton 401 `NON_IDENTIFIE` ; 30/min par visiteur
     (limiteur `parties_ouvertes`, 429 `TROP_DE_REQUETES`). Jamais le code de la partie, le nom du groupe ni l'identifiant
     d'un visiteur ; `id` sert à rejoindre (`POST /api/session/ouverte/{id}/join`), `lien` = adresse de l'étape du
     lancement avec `?nvouverte=<id>` (null pour une partie lancée hors d'une étape : elle reste listée, pour « Rejouer
     avec d'autres ») ; la présentation du jeu
     (`portail--presentation`) montre alors « Rejoindre la partie » et transmet ce paramètre au jeu. `titre` = nom de l'étape où se
-    joue la partie (#499). Temps réel : `partie.ouverte` / `partie.fermee` `{ interactif, exposition }` sur `/navinum/presence`.
+    joue la partie (#499). `rendezVous` (#501) = `{ titre, heure }` (ISO 8601) pour la partie d'un rendez-vous programmé, sinon
+    null ; tant que personne n'y est entré, `hote` est null et `joueurs` vaut 0. Temps réel : `partie.ouverte` / `partie.fermee` `{ interactif, exposition }` sur `/navinum/presence`.
+  - **Parties ouvertes sur le chemin** (#500). Trois affichages, tenus à jour en direct, puis chaque minute :
+    - **Greffe sur une scène**, pour un compte qui se montre aux autres : à l'accueil sur la scène de l'exposition, sur la page
+      d'une exposition sur celle du jeu (son étape : le même interactif peut être placé dans plusieurs). L'avatar de l'hôte et une
+      place vide « + » sur le bord, puis, sous le texte, « Tom attend un 2e joueur », le jeu (à l'accueil) et « Rejoindre »
+      (gabarit `_partie.html.twig`, un vrai bouton ; le « + » et l'avatar se touchent aussi). Il lance l'étape de la partie avec
+      `?nvouverte=<id>`. Plusieurs parties sur la même scène : leur nombre et « Choisir », qui ouvre une fenêtre
+      (`_parties_choix.html.twig` : qui attend, jeu, places, depuis quand). La plus récente donne l'avatar.
+    - **Nombre**, pour tous, en bas de l'écran (`_chemin_bas.html.twig`) : « 3 parties à rejoindre ». Touché : toutes les parties de
+      la page dans la même fenêtre ; pour un **compte caché** ou un **invité**, l'invitation `_parties_invitation.html.twig`
+      (« Me montrer aux autres », enregistré dans le profil, ou « Créer un compte »).
+    - **Présentation d'un jeu** : ses parties et « Rejoindre » ; compte caché ou invité : « 3 parties attendent des joueurs : en
+      rejoindre une ? », qui ouvre l'invitation. Rien si la page a été ouverte par le lien d'une partie (`?nvouverte=`, #499).
+
+    **Sur place** (écran partagé du musée, borne) : le nombre seul, sans bouton ni invitation, d'après le mode du portail (#504,
+    ci-dessous).
+
+    Seulement les parties dont l'étape est sur la page et peut être lancée. `PageChemin.suivreParties(filtre)` suit
+    `api.multijoueur.ouvertes` ; `montrerParties()` remplit la page, sans le chemin dessiné aussi. Le nombre vient de `parEtape`,
+    limité aux étapes de la page : un invité le reçoit pour tout le musée. Textes et tri dans `assets/portail/parties.js`.
+  - **Rendez-vous programmés sur le chemin** (#501), pour tous les visiteurs, connectés ou non. Le prochain rendez-vous est greffé
+    sur la scène de son exposition (accueil) ou de son jeu (page d'une exposition), jamais posé seul : une horloge arrêtée sur son
+    heure, à plat sur le bord, et, sous la ligne pointillée, « À 15 h, tous en équipe » puis le compte à rebours
+    (gabarit `_rendez_vous.html.twig`, rien à toucher). « Demain à 15 h », « Samedi à 15 h » dans la semaine, sinon « Le 12 janvier
+    à 15 h ».
+    - **Données** : `App\Portail\RendezVousAVenir::liste()`, écrites dans la page (valeur Stimulus `rendezVous` de `PageChemin`) :
+      les deux prochaines dates de chaque rendez-vous actif, dont le jeu se lance et se joue à plusieurs. Un changement dans
+      l'admin se voit au prochain chargement de la page.
+    - **Compte à rebours** : à partir de 24 h avant, si l'admin l'a coché ; à la seconde la dernière heure (à la minute si
+      l'appareil demande un mouvement réduit). Heure du serveur (`api.horloge`), jours et heures du musée (Europe/Paris) quel que
+      soit le réglage de l'appareil. Textes et calculs : `assets/portail/rendez_vous.js`.
+    - **Partie ouverte** (10 min avant par défaut) : pour un compte qui se montre, elle prend la place de l'annonce, avec le même
+      texte, l'horloge à la place de l'hôte et « Rejoindre ». Dès qu'un joueur est arrivé : « Tom attend un 2e joueur » et
+      « rendez-vous à 15 h ». Les autres visiteurs gardent l'annonce, et le nombre de parties en bas de l'écran.
+    - **Fin de l'annonce** : l'heure passée, ou plus tôt si la partie n'attend plus personne (complète, déjà lancée) ; le rendez-vous
+      suivant prend la place. Une partie d'un visiteur sur la même scène passe avant l'annonce.
+    - Tests : `tests/Portail/rendez_vous.test.mjs`, `tests/Functional/RendezVousTest.php`.
+  - **Mode et textes de présence (#504)** : un seul réglage pour tout le portail, « en ligne » (chacun sur son appareil ; au
+    départ) ou « sur place » (écrans du musée, bornes), dans Admin › Réglages › Portail (`admin.md`). Entité `ReglagesPortail`
+    (une ligne), service `App\Portail\Reglages`.
+    - **Phrases** : « 12 joueurs en ligne » ou « 12 joueurs ici » selon le mode, les mêmes pour le musée, une exposition et un
+      jeu. Le musée peut écrire les siennes, au singulier (0 et 1) et au pluriel, par lieu, avec `{n}`. Aucune n'est écrite dans un
+      gabarit ou un script (vérifié par `tests/Portail/presence.test.mjs`).
+    - **Aux pages** : fonction Twig `reglages_portail()` → `{ mode, presence: { musee|exposition|interactif: { un, plusieurs } } }`,
+      posée en JSON dans `data-reglages` de `<body>` (deux gabarits de base) ; `reglages` de `assets/portail/navinum.js`, puis
+      `phrasePresence()` et `resumePresence()` de `assets/portail/presence.js`. En Twig : `phrase_presence('exposition', 12)`.
+    - **Ce que change le mode** : les phrases, la section « En ce moment » de la confidentialité (« qui est au musée » ou « en
+      ligne ») et le nombre de parties à rejoindre, sans bouton sur place. Il **ne ferme pas la session** du visiteur sur un écran
+      partagé et n'affiche pas de veille : #583.
+    - Un changement se voit au prochain chargement de la page. Tests : `ReglagesPortailTest`.
   - **Pages du portail** (partie 2, maquette validée le 12/12) : contrôleur Stimulus `portail--presence` sur le
     `<body>` de toutes les pages (valeurs `exposition` : celle de la page ; `visibles` : la page lit aussi qui se
     montre, bloc Twig `presence_visibles`). Il remplit ses cibles `nombre` (`data-lieu="musee|exposition:<id>|interactif:<id>"`,
-    enfants `[data-n]` et `[data-mot]` (`data-un`, `data-plusieurs`), cachées quand personne n'est là ou que
+    enfants `[data-n]`, le nombre seul, et `[data-phrase]`, « 12 joueurs ici »), cachées quand personne n'est là ou que
     `disponible` est faux) et partage l'état (`etatPresence()`, événement `portail:presence`, `assets/portail/navinum.js`) ;
     chaque relecture de la librairie (retour sur la page, chaque minute) le met à jour, et donc la présentation d'un jeu
     (`portail--presentation`), la page « En ce moment » et, pour un compte, les avatars (relus au plus toutes les 15 s).
     - **Accueil** (#600) : nombre de visiteurs du musée, lien vers `/en-ce-moment`, nombre dans chaque exposition à côté
       de son nombre de jeux, et visiteurs dessinés autour des scènes (`portail--accueil`).
     - **Exposition** (#601) : visiteurs de l'exposition, joueurs de chaque jeu (en nombre, et dessinés autour des scènes).
-      **Présentation d'un jeu** : « N joueurs en ce moment » (avatars et « Jade et Malo, et 1 autre qui ne se montre pas » pour un
+      **Présentation d'un jeu** : « N joueurs en ligne » ou le texte du musée (avatars et « Jade et Malo, et 1 autre qui ne se montre pas » pour un
       compte ; « Personne n'y joue en ce moment… » sinon). L'index des étapes porte `interactifId`.
-    - **Page `/en-ce-moment`** (`portail_en_ce_moment`, contrôleur `portail--en-ce-moment`) : résumé (« 27 visiteurs,
-      dont 7 qui se montrent aux autres »), filtre par exposition (une ligne qui défile de côté), ligne « Vous » avec
+    - **Page `/en-ce-moment`** (`portail_en_ce_moment`, contrôleur `portail--en-ce-moment`) : résumé (« 27 joueurs en
+      ligne. 7 se montrent aux autres… »), filtre par exposition (une ligne qui défile de côté), ligne « Toi » avec
       « Modifier », une ligne par visiteur qui se montre (exposition, jeu de sa partie, « En partie » ou « Disponible »).
       Liste relue au plus toutes les 15 s, aux changements des nombres. Sans compte : les nombres et l'invitation.
     - **Profil** : rubrique « Être vu des autres visiteurs » (`#etre-vu`, comptes seulement), interrupteur enregistré
@@ -444,13 +526,16 @@
     - **Confidentialité** : section fixe `#en-ce-moment` publiée par Navinum sous le texte du musée
       (`page_legale.html.twig`) : nombres, choix de se montrer, rien gardé, base légale (consentement ; intérêt
       légitime pour les nombres), moins de 15 ans, export et suppression.
-    - La borne n'affiche pas le portail ; si elle l'affichait sans joueur, elle n'aurait que les nombres.
 - **Crédits (#447)** : page `/credits` (`CreditsController`, service `App\Portail\Credits`), titre, auteur, source, licence et
   modifications des œuvres montrées aux visiteurs. Une section par interactif (`#interactif-<id>`), puis « Expositions et
-  parcours ». Lien « Crédits » en pied de toutes les pages.
-  - **Deux sources, rien d'autre à remplir** : la médiathèque (auteur, source, licence de chaque image) et la clé `credits`
+  parcours ». Lien « Crédits » en pied de toutes les pages, et dans les jeux (panneau du profil des coins
+  Navinum, #614 : nouvel onglet, à la section du jeu ; masqué en `modeBorne`).
+  - **Deux sources pour les œuvres** : la médiathèque (auteur, source, licence de chaque image) et la clé `credits`
     du manifeste d'un interactif (`Interactif.credits`, remplacée à chaque import) pour ce qui est livré dans son dossier.
     Pour la même œuvre (même source) dans un jeu, le manifeste l'emporte ; ce qu'un jeu cite n'est pas répété à la fin.
+  - **Navinum lui-même** (logo, avatars ; #614) : `public/theme/credits.json`, même format que la clé `credits`. Vide pour
+    l'instant (décision du porteur, 24/12) : rien n'est affiché. Y ajouter une entrée crée une section « Navinum » à la fin de la
+    page, sans changer le code. Le fichier est vérifié par `tests/Unit/Portail/CreditsTest.php`.
   - **Ce qui y figure** : images du catalogue (expositions en cours ou à venir, parcours, étapes, tout nouveau champ
     image compris), des médailles et des configurations d'étapes. Une image de la médiathèque sans auteur, source ni
     licence n'y est pas : la compléter dans Admin › Médiathèque.

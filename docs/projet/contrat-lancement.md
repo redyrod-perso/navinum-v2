@@ -116,7 +116,7 @@ toujours un objet. Une indisponibilité du hub ne fait jamais échouer une requ�
 | `/navinum/parcours-interactif/{id}/config` | privé | `config` → `{ config }` à chaque enregistrement (parcours, ou configuration de l'interactif) | l'interactif lancé (`ctx.onConfigChange`), jeton du contexte de lancement |
 | `/navinum/parties/{sha256 du nom du groupe}` | privé | `partie.etat` → `{ session }` à chaque changement (lobby, démarrage, scores, départ) ; `session.debut` = début absolu (ms) ; `partie.signal` → `{ joueur, type, donnees }` (signal éphémère d'un joueur, #255) | joueurs du groupe, jeton remis par `create`/`join` |
 | `/navinum/parcours/{id}/events` | privé | `interactif.evenement` → `{ interactif, placement, type, score, session, at }` (sans identité visiteur) | page du parcours dans l'admin (jeton remis à la page, suivi par la librairie) |
-| `/navinum/presence` | privé | `presence.nombres` → `{ musee, expositions: { id: n }, interactifs: { id: n } }` quand les nombres changent (lus toutes les 15 s), jamais de donnée personnelle (#400) | pages du portail et des jeux, jeton de `POST /api/portail/presence/abonnement` (qui porte le visiteur et le lieu : la page compte parmi les présents) |
+| `/navinum/presence` | privé | `presence.nombres` → `{ musee, expositions: { id: n }, interactifs: { id: n }, parties, partiesParEtape: { id: n } }` quand les nombres changent (lus toutes les 15 s), jamais de donnée personnelle (#400) | pages du portail et des jeux, jeton de `POST /api/portail/presence/abonnement` (qui porte le visiteur et le lieu : la page compte parmi les présents) |
 
 **Canaux privés.** Les publications privées ne vont qu'aux abonnés munis d'un jeton d'abonnement (JWT signé par
 Navinum, limité aux topics de l'abonnement, sans droit de publication). L'API le remet dans un bloc `mercure` :
@@ -162,6 +162,7 @@ sur `fetch`), jamais dans l'URL ni dans un cookie (plusieurs parties possibles p
 - Paramètre **`nvouverte`** (#499) : `?nvouverte=<id>` (24 caractères hexadécimaux) désigne une partie ouverte. La présentation
   du jeu sur le portail (« Rejoindre la partie ») le transmet à l'adresse de lancement ; `partie.reprendre()` y fait entrer le joueur
   (`POST /api/session/ouverte/{id}/join`), puis le retire de l'adresse. Jamais dans un lien d'invitation.
+  Ouvert sans joueur, le jeu demande la connexion ; au retour, l'adresse garde ce paramètre, comme `nvgroupe` (#503).
 - « Nouvelle partie » (#540) : le portail ajoute `nvnouvelle=1` à l'adresse de lancement d'une étape en cours ; la
   librairie (`partie.reprendre()`) quitte alors la partie gardée sur l'appareil au lieu d'y revenir, et retire le
   paramètre de l'adresse (`api.multijoueur.nouvellePartieDemandee()` le donne au jeu). Délai d'inactivité :

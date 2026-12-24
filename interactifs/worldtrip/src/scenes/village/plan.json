@@ -2,7 +2,7 @@
     "id": "village",
     "titre": "Le village côtier",
     "description": "Plan du village côtier (#387) : coordonnées du jeu en mètres, y vers le haut, le port au sud (z > 12), le ponton s'avance dans la mer. Lu par le jeu (collisions, départ, emplacements) et par outils/blender/village.py (modèle). Mêmes conventions que src/scenes/marche/plan.json ; « maisons » : couleur des murs et des volets de chaque maison pour le script Blender.",
-    "texte": "Petit port de pêche : un quai de pierre et un ponton en bois qui s'avance dans la mer, des barques, des maisons aux volets colorés au nord, un olivier, des filets qui sèchent et un chemin qui monte entre les maisons. Votre personnage est sur la place, face aux maisons.",
+    "texte": "Petit port de pêche : un quai de pierre et un ponton en bois qui s'avance dans la mer, des barques, des maisons aux volets colorés au nord, un olivier, des filets qui sèchent et un chemin qui monte entre les maisons. Ton personnage est sur la place, face aux maisons.",
     "modele": "modeles/village.glb",
     "couleurs": { "ciel": [158, 204, 237], "eau": [92, 194, 181] },
     "limites": { "minX": -16, "maxX": 16, "minZ": -14, "maxZ": 21 },

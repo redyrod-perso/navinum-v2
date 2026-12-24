@@ -6,6 +6,7 @@ use App\Entity\Exposition;
 use App\Entity\Interactif;
 use App\Entity\Media;
 use App\Entity\Medaille;
+use App\Entity\PageLegale;
 use App\Entity\Parcours;
 use App\Entity\ParcoursInteractif;
 use App\Portail\Portail;
@@ -183,9 +184,16 @@ final class Mediatheque
             }
         };
         $chercher(Medaille::class, ['image'], 'Médaille');
-        $chercher(Interactif::class, ['logo', 'image1', 'image2', 'image3'], 'Interactif');
-        $chercher(Exposition::class, ['logo'], 'Exposition');
+        $chercher(Interactif::class, ['logo', 'image1', 'image2', 'image3', 'url_illustration'], 'Interactif');
+        $chercher(Exposition::class, ['logo', 'url_illustration'], 'Exposition');
         $chercher(Parcours::class, ['image'], 'Parcours');
+
+        // Images citées dans le Markdown des pages légales (#612)
+        foreach ($this->em->getRepository(PageLegale::class)->findAll() as $page) {
+            if ([] !== array_filter($adresses, static fn (string $adresse): bool => str_contains($page->getContenu(), $adresse))) {
+                $resultat[] = \sprintf('Page légale « %s »', $page->getTitre());
+            }
+        }
 
         // Champs `navinum-media` des configurations : celle de l'interactif et celle de chaque étape (#223) ; images citées
         // par leurs textes mis en forme (`navinum-texte`, #578)
@@ -203,7 +211,14 @@ final class Mediatheque
 
             return $trouve;
         };
+        // Valeurs par défaut du schéma d'un interactif : affichées tant que la configuration ne les remplace pas (#612)
+        $dansLesDefauts = static fn (?array $schema): bool => null !== $schema
+            && ([] !== array_intersect(MediasConfiguration::mediasDesDefauts($schema), $adresses)
+                || \in_array($id, TextesConfiguration::mediasDesDefauts($schema), true));
         foreach ($this->em->getRepository(Interactif::class)->findAll() as $interactif) {
+            if ($dansLesDefauts($interactif->getConfigSchema())) {
+                $resultat[] = \sprintf('Valeurs par défaut de l’interactif « %s »', $interactif->getLibelle());
+            }
             if ($dansLaConfiguration($interactif->getConfigSchema(), $interactif->getConfiguration())) {
                 $resultat[] = \sprintf('Configuration de l’interactif « %s »', $interactif->getLibelle());
             }
@@ -262,6 +277,41 @@ final class Mediatheque
         $propre = $sanitizer->sanitize($svg);
 
         return \is_string($propre) && '' !== trim($propre) ? $propre : null;
+    }
+
+    /**
+     * L'image a-t-elle un fond transparent (#604, objets détourés des scènes du portail) ? Au moins un point à moitié
+     * transparent. Regarde la miniature quand il y en a une : elle garde la transparence et se lit vite.
+     *
+     * @return bool|null null si on ne peut pas le savoir (autre format que PNG et WebP, fichier illisible, GD absent)
+     */
+    public function aUnFondTransparent(Media $media): ?bool
+    {
+        $chemin = $this->dossier.'/'.($media->getMiniature() ?? $media->getFichier());
+        if (!\function_exists('imagecreatefromwebp') || !is_file($chemin)) {
+            return null;
+        }
+        $image = match (self::typeReel($chemin)) {
+            'image/png' => @imagecreatefrompng($chemin),
+            'image/webp' => @imagecreatefromwebp($chemin),
+            default => false,
+        };
+        if (false === $image) {
+            return null;
+        }
+        if (!imageistruecolor($image)) {
+            imagepalettetotruecolor($image);
+        }
+        [$largeur, $hauteur] = [imagesx($image), imagesy($image)];
+        for ($y = 0; $y < $hauteur; ++$y) {
+            for ($x = 0; $x < $largeur; ++$x) {
+                if ((imagecolorat($image, $x, $y) >> 24 & 0x7F) >= 64) { // GD : 0 opaque, 127 transparent
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /** Miniature WebP (480 px de large) d'une image plus large ; null si inutile ou impossible (GD absent, GIF, SVG). */

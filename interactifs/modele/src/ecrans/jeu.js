@@ -20,7 +20,7 @@ export function ecranJeu(etat) {
     const total = etat.epreuve ? etat.epreuve.total : 0;
     const enigme = (etatLocal.config.enigmes || [])[etatLocal.enigme];
     if (!enigme || etatLocal.enigme >= total) {
-        afficher(el('p', { class: 'nv-doux', role: 'status' }, 'Bravo, vous avez fini ! En attente des autres joueurs…'));
+        afficher(el('p', { class: 'nv-doux', role: 'status' }, 'Bravo, tu as fini ! En attente des autres joueurs…'));
         return;
     }
     const formulaire = el('form', {
@@ -41,7 +41,7 @@ export function ecranJeu(etat) {
     },
     el('p', { class: 'nv-doux' }, `Énigme ${etatLocal.enigme + 1} sur ${total}`),
     el('p', { class: 'en-question' }, enigme.question),
-    el('label', { class: 'nv-champ' }, el('span', {}, 'Votre réponse'),
+    el('label', { class: 'nv-champ' }, el('span', {}, 'Ta réponse'),
         // data-cle : la saisie survit aux rendus de la même énigme, et repart vide à l'énigme suivante
         el('input', { class: 'nv-saisie', name: 'reponse', 'data-cle': `reponse-${etatLocal.enigme}`, required: true, autocomplete: 'off', maxlength: '100' })),
     etatLocal.retour ? el('p', { class: `nv-alerte nv-alerte--${etatLocal.retour.type} en-retour`, role: 'status' }, etatLocal.retour.texte) : null,

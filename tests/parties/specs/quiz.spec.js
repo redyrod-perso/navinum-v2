@@ -32,11 +32,11 @@ async function repondre(joueur) {
     if (await reponse.count()) await reponse.click({ timeout: 3_000 }).catch(() => {});
 }
 
-/** Classement de l'écran de fin : [nom, points], « Vous » remplacé par le pseudo du joueur. */
+/** Classement de l'écran de fin : [nom, points], « Toi » remplacé par le pseudo du joueur. */
 async function classement(joueur) {
     await expect(joueur.page.getByRole('button', { name: 'Rejouer' })).toBeVisible({ timeout: 30_000 });
     const lignes = await joueur.page.locator('.podium__place, .classement-suite li, .quiz-fin__score').evaluateAll((els) => els.map((e) => e.innerText.replace(/\s+/g, ' ').trim()));
-    return lignes.map((l) => l.replace(/\bVous\b/, joueur.pseudo)).sort();
+    return lignes.map((l) => l.replace(/\bToi\b/, joueur.pseudo)).sort();
 }
 
 /**
@@ -316,6 +316,7 @@ test('#503 : après une partie seul, « Rejouer seul » puis une partie à deux 
     await rejouerADeux(a, b);
     await jouer([a, b], 2);
     // Tout juste des deux côtés : le premier qui finit termine la partie, l'autre réponse, au même instant, est refusée (409)
+    await Promise.all([classement(a), classement(b)]); // ce refus est arrivé : il s'écarte ensuite
     for (const j of [a, b]) j.erreurs = j.erreurs.filter((e) => !/409/.test(e));
     await finIdentique(a, b);
     await expect(a.page.locator('.podium__place'), 'à deux : podium, sans panneau').toHaveCount(2);

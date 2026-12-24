@@ -8,14 +8,14 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.65.1",
+  "version": "0.69.0",
   "editeur": "Navinum",
   "description": "Voyage éducatif en 3D : le joueur visite une à trois destinations (Marseille vers 1880 par défaut, Bordeaux vers 1880, un marché méditerranéen, un village côtier…), parle aux habitants, ramasse des objets, remplit son carnet de voyage (objets, missions, pages des monuments découverts) et accomplit les missions que lui confient les personnages (quiz, dialogues, objets à rapporter, jugés par le serveur), au clavier et à la souris ou au doigt. Destinations, personnages, objets et missions se règlent dans l'admin.",
   "source_type": "html5",
   "pointEntree": "index.html",
   "credits": [
     {
-      "titre": "Plan, relief et bâtiments de Marseille et de Bordeaux (BD TOPO, RGE ALTI, BD ORTHO)",
+      "titre": "Plan, relief et bâtiments de Marseille et de Bordeaux : BD TOPO (édition du 15 septembre 2026), BD ORTHO (photos aériennes de 2023 à 2026), RGE ALTI (consulté en décembre 2026)",
       "auteur": "IGN",
       "source": "https://geoservices.ign.fr/",
       "licence": "Licence Ouverte Etalab 2.0",
@@ -64,6 +64,12 @@
           "points": "20",
           "typologie": "Joueur",
           "si": "termine and indicesEquipe == 0"
+        },
+        {
+          "evenement": "mission.terminee",
+          "points": "20",
+          "typologie": "En équipe",
+          "si": "termine and joueurs > 1"
         }
       ],
       "medailles": [
@@ -96,6 +102,11 @@
           "medaille": "Bordeaux 1880",
           "evenement": "monuments.decouverts.bordeaux",
           "si": "difficulte == 'explorateur'"
+        },
+        {
+          "medaille": "En équipe",
+          "evenement": "mission.terminee",
+          "si": "termine and joueurs > 1"
         }
       ],
       "scoreSession": [
@@ -138,6 +149,13 @@
         "description": "Tous les monuments de Bordeaux vers 1880 dans le carnet de voyage.",
         "condition": "Au niveau Explorateur : s'approcher des 9 monuments de Bordeaux vers 1880.",
         "unique": true
+      },
+      {
+        "libelle": "En équipe",
+        "description": "Ta première partie à plusieurs.",
+        "condition": "Termine une partie à plusieurs.",
+        "unique": true,
+        "partagee": true
       }
     ]
   },

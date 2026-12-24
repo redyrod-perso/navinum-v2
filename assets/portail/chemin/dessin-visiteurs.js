@@ -6,6 +6,7 @@ import { projeter } from './camera.js';
 import { melangerCouleurs, teinte } from './couleurs.js';
 import { cercle, halo, lueur } from './dessin.js';
 import { TOUR, borner } from './outils.js';
+import { HORLOGE, PION_PARTIE, anglesDesAiguilles, placerHorloge, placerPartie } from './partie.js';
 import { rebond } from './scene.js';
 import { placerPresents } from './visiteurs.js';
 
@@ -132,6 +133,79 @@ export function dessinerPresents(ctx, vue, scene, presents, devant, { couleur, c
         ctx.fillText(texte, pion.x, pion.bas + 4);
         ctx.restore();
     }
+    ctx.restore();
+}
+
+/** Horloge d'un rendez-vous (#501), à plat sur le sol, arrêtée sur son heure. */
+function dessinerHorloge(ctx, vue, { x, z }, heure, apparition, { couleurs, temps }) {
+    const r = (HORLOGE / 2) * rebond(apparition);
+    const { k } = projeter(vue, x, 0, z);
+    halo(ctx, vue, x, z, r * 2.2, couleurs.recompense, 0.3 + 0.08 * Math.sin(temps * 3));
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    cercle(ctx, vue, x, z, r);
+    ctx.fillStyle = teinte(couleurs.fond, 0.94);
+    ctx.fill();
+    lueur(ctx, couleurs.recompense, couleurs.eclat, 1, borner((r * k) / 34, 0.5, 1));
+    const trait = (angle, debut, fin, epaisseur) => {
+        const [a, b] = [debut, fin].map((part) => projeter(vue, x + Math.cos(angle) * r * part, 0, z + Math.sin(angle) * r * part));
+        ctx.lineWidth = Math.max(1, epaisseur * r * k);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+    };
+    ctx.strokeStyle = teinte(couleurs.recompense, 0.8);
+    for (let quart = 0; quart < 4; quart++) trait((TOUR * quart) / 4, 0.74, 0.84, 0.07);
+    const angles = anglesDesAiguilles(heure);
+    ctx.strokeStyle = teinte(couleurs.texte);
+    trait(angles.heures, 0, 0.42, 0.14);
+    trait(angles.minutes, 0, 0.66, 0.1);
+    ctx.restore();
+}
+
+/** Rendez-vous annoncé sur le bord d'une scène (#501). */
+export function dessinerRendezVous(ctx, vue, scene, heure, apparition, style) {
+    if (apparition <= 0 || HORLOGE * vue.echelle < 4) return;
+    dessinerHorloge(ctx, vue, placerHorloge(scene), heure, apparition, style);
+}
+
+/**
+ * Partie ouverte greffée sur le bord d'une scène : l'avatar de son hôte, et une place vide, un « + » dans un rond en pointillés.
+ * @param {{jeton: ?HTMLCanvasElement, heure?: {heures: number, minutes: number}}} partie - `jeton` null : avatar pas encore prêt ;
+ *   `heure` : rendez-vous où personne n'est arrivé, son horloge à la place de l'hôte
+ * @param {number} apparition - 0 à 1, voir `etatFerme`
+ */
+export function dessinerPartie(ctx, vue, scene, { jeton, heure }, apparition, { couleurs, temps }) {
+    const diametre = PION_PARTIE * rebond(apparition);
+    if (apparition <= 0 || diametre * vue.echelle < 4) return;
+    const { libre, hote } = placerPartie(scene);
+    if (heure) dessinerHorloge(ctx, vue, hote, heure, apparition, { couleurs, temps });
+    else if (jeton) dessinerPion(ctx, vue, hote.x, 0.04 + 0.04 * Math.sin(temps * 2), hote.z, diametre, jeton, couleurs);
+    const p = projeter(vue, libre.x, 0, libre.z);
+    const r = (diametre * p.k) / 2;
+    const y = p.y - 0.04 * p.k - r;
+    const eclat = 0.8 + 0.2 * Math.sin(temps * 3);
+    halo(ctx, vue, libre.x, libre.z, diametre * 1.1, couleurs.recompense, 0.4 * eclat, diametre / 2);
+    ctx.save();
+    ctx.fillStyle = teinte(couleurs.fond, 0.9);
+    ctx.strokeStyle = teinte(couleurs.recompense, eclat);
+    ctx.lineWidth = Math.max(2, r * 0.12);
+    ctx.setLineDash([r * 0.3, r * 0.26]);
+    ctx.beginPath();
+    ctx.arc(p.x, y, r, 0, TOUR);
+    ctx.fill();
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = teinte(couleurs.texte);
+    ctx.beginPath();
+    ctx.moveTo(p.x - r * 0.4, y);
+    ctx.lineTo(p.x + r * 0.4, y);
+    ctx.moveTo(p.x, y - r * 0.4);
+    ctx.lineTo(p.x, y + r * 0.4);
+    ctx.stroke();
     ctx.restore();
 }
 

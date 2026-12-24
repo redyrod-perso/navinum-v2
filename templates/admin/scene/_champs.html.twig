@@ -1,0 +1,50 @@
+{# Morceaux du formulaire d'une scène (#604) #}
+
+{# Champ avec ses erreurs reliées pour les lecteurs d'écran #}
+{% macro champ(champ, attr = {}) %}
+    {%- set id = champ.vars.id ~ '_erreur' -%}
+    {{- form_widget(champ, {attr: champ.vars.attr|merge(attr)|merge(champ.vars.errors|length ? {'aria-invalid': 'true', 'aria-describedby': id} : {})}) -}}
+    {{- _self.erreurs(champ) -}}
+{% endmacro %}
+
+{% macro erreurs(champ) %}
+    {%- if champ.vars.errors|length %}<div class="invalid-feedback d-block" id="{{ champ.vars.id }}_erreur" data-erreur-de="{{ champ.vars.id }}">{% for e in champ.vars.errors %}{{ e.message }}{{ not loop.last ? ' ' }}{% endfor %}</div>{% endif -%}
+{% endmacro %}
+
+{# Curseur ; sa valeur est écrite à côté, tenue à jour par le script #}
+{% macro curseur(champ, facteur) %}
+    {# Une valeur envoyée à la main peut ne pas être un nombre : l'erreur du champ le dit #}
+    {%- set texte = champ.vars.value matches '/^\\d+(\\.\\d+)?$/' ? (champ.vars.value * facteur)|round ~ ' %' : '' -%}
+    <label class="form-label small mb-0 d-flex" for="{{ champ.vars.id }}">{{ champ.vars.label }}<output class="ms-auto text-secondary" for="{{ champ.vars.id }}" data-facteur="{{ facteur }}">{{ texte }}</output></label>
+    {{- form_widget(champ, {attr: champ.vars.attr|merge({'aria-valuetext': texte})}) -}}
+    {{- _self.erreurs(champ) -}}
+{% endmacro %}
+
+{% macro objet(objet, rang, avec_fond) %}
+{% set numero = rang is same as('__name__') ? '' : rang + 1 %}
+<div class="objet border rounded p-3 mb-3" data-objet role="group" aria-label="Objet {{ numero }}">
+    <div class="d-flex align-items-center gap-1 mb-2">
+        <span class="badge rounded-pill text-bg-primary" data-numero aria-hidden="true">{{ numero }}</span>
+        <span class="me-auto ms-1"><span class="fw-semibold">Objet <span data-numero>{{ numero }}</span></span> <span class="text-secondary small" data-place></span></span>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-monter title="Monter"><i class="bi bi-chevron-up" aria-hidden="true"></i></button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-descendre title="Descendre"><i class="bi bi-chevron-down" aria-hidden="true"></i></button>
+        <button type="button" class="btn btn-sm btn-outline-danger ms-1" data-oter title="Retirer"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    </div>
+    {{ _self.erreurs(objet) }}
+    <label class="form-label mb-1" for="{{ objet.image.vars.id }}">{{ objet.image.vars.label }}</label>
+    {{ _self.champ(objet.image) }}
+    {% if avec_fond %}
+    <div class="alert alert-warning py-2 mt-3 mb-0 small" data-avec-fond>
+        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> <strong>Cette image n'a pas de fond transparent</strong> :
+        son rectangle se verra dans le portail. <a href="#scene-aide-objets" class="alert-link" data-aide>Quelle image choisir ?</a>
+    </div>
+    {% endif %}
+    <div class="row g-3 mt-0">
+        <div class="col-sm-6">{{ _self.curseur(objet.taille, 100) }}</div>
+        <div class="col-sm-6">
+            <label class="form-label small mb-1" for="{{ objet.animation.vars.id }}">{{ objet.animation.vars.label }}</label>
+            {{ _self.champ(objet.animation, {class: 'form-select-sm'}) }}
+        </div>
+    </div>
+</div>
+{% endmacro %}

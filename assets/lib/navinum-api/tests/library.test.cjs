@@ -602,7 +602,7 @@ test('interactifs.chargerManifeste : valeurs par défaut du configSchema', async
 
 test('le message d’erreur du serveur est transmis (et non remplacé par « Données invalides »)', async () => {
     const api = makeApi({
-        'POST /api/session/G/join': { status: 409, body: { error: 'Une partie est en cours dans ce groupe : attendez la fin ou choisissez un autre groupe.' } },
+        'POST /api/session/G/join': { status: 409, body: { error: 'Une partie est en cours dans ce groupe : attends la fin ou choisis un autre groupe.' } },
         'POST /api/session/H/join': { status: 400, body: { error: 'Nom du joueur manquant' } },
         'POST /api/essai': { status: 422, contentType: 'application/problem+json', body: { detail: 'nom: Un élément avec ce nom existe déjà.' } },
     });
@@ -1081,7 +1081,7 @@ function serveurInvitation() {
             return reponse(200, { sessionId: etat.session.id, session: etat.session, mercure: mercure(call.body.playerName) });
         },
         [`POST /api/session/code/${code}/join`]: (call) => {
-            if (etat.session.exclusions.includes(qui(call))) return reponse(403, { error: 'L’hôte vous a retiré de ce groupe.', code: 'EXCLU' });
+            if (etat.session.exclusions.includes(qui(call))) return reponse(403, { error: 'L’hôte t’a retiré de ce groupe.', code: 'EXCLU' });
             etat.session.players.push({ name: call.body.playerName, score: 0, isLeader: false });
             publier();
             return reponse(200, { sessionId: id, session: etat.session, mercure: mercure(call.body.playerName) });
@@ -1363,7 +1363,7 @@ test('auth oauth : départ vers le fournisseur (joueur connecté transmis), reto
         'POST /api/visiteur/oauth/google/demarrer': { status: 200, body: { url: 'https://accounts.google.com/o/oauth2/v2/auth?state=x' } },
         'POST /api/visiteur/oauth/echange': (call) => (call.body.code === 'abc'
             ? { status: 200, body: { visiteur: { id: 'v1', pseudo: 'Tom', anonyme: false }, token: 'nvv2.oauth', expiresAt: new Date(Date.now() + 1800e3).toISOString(), appareil: 'nva1.g', fournisseur: 'google', memoriser: true } }
-            : { status: 401, body: { error: 'Connexion expirée : recommencez.', code: 'NON_IDENTIFIE' } }),
+            : { status: 401, body: { error: 'Connexion expirée : recommence.', code: 'NON_IDENTIFIE' } }),
         [`GET /api/launch/${token}`]: { status: 200, body: { interactif: { id: 'i' }, config: {}, visiteur: null, mercure: null } },
         [`POST /api/launch/${token}/visiteur`]: { status: 200, body: { visiteur: { id: 'v1' } } },
     });
@@ -1497,6 +1497,9 @@ test('portail : catalogue, lancement avec le joueur connecté, progression', asy
 
     await api.auth.connecter({ pseudo: 'Léa' });
     assert.equal(await api.portail.lancer('p1'), 'https://musee.test/quiz/?nv=avecjoueur', 'partie rattachée au joueur');
+    // Exposition affichée (#611) : dans le corps, avec le joueur ou sans ; rien sans elle
+    await api.portail.lancer('p1', { exposition: 'e1' });
+    assert.deepEqual(fetch.calls.filter((c) => c.path.endsWith('/lancer')).map((c) => c.body), [{}, {}, { exposition: 'e1' }]);
     const p = await api.portail.progression();
     assert.equal(p.niveau.numero, 3);
     assert.equal(fetch.calls.find((c) => c.path === '/api/visiteur/moi/progression').headers.Authorization, 'Bearer nvv2.lea');
@@ -1633,7 +1636,7 @@ test('portail : lancerInteractif remet le joueur à un interactif ouvert directe
     const api = makeApi({
         'POST /api/portail/interactifs/abc/lancer': (call) => (call.headers.Authorization === 'Bearer nvv2.l'
             ? { status: 201, body: { url: 'https://jeux.test/interactifs/abc/index.html?nv=x', expiresAt: 'z' } }
-            : { status: 401, body: { error: 'Connectez-vous', code: 'NON_IDENTIFIE' } }),
+            : { status: 401, body: { error: 'Connecte-toi', code: 'NON_IDENTIFIE' } }),
         'POST /api/portail/interactifs/inconnu/lancer': { status: 404, body: { error: 'Introuvable', code: 'INTROUVABLE' } },
     });
     assert.equal(await api.portail.lancerInteractif('abc'), null, 'sans joueur : rien');
@@ -1642,6 +1645,9 @@ test('portail : lancerInteractif remet le joueur à un interactif ouvert directe
     await api.auth.reprendre();
     assert.equal(await api.portail.lancerInteractif('abc'), 'https://jeux.test/interactifs/abc/index.html?nv=x');
     assert.equal(await api.portail.lancerInteractif('inconnu'), null, 'interactif non hébergé : null');
+    // Lien d'invitation ou de partie ouverte (#503) : la demande survit à la connexion, le jeton de lancement est le nouveau
+    assert.equal(await api.portail.lancerInteractif('abc', { depuis: 'https://jeux.test/interactifs/abc/?nvouverte=0a1b&nvgroupe=K7P2&nv=vieux' }),
+        'https://jeux.test/interactifs/abc/index.html?nv=x&nvouverte=0a1b&nvgroupe=K7P2');
 });
 
 // --- #91 : « Mon profil » -------------------------------------------------------------------------
@@ -1972,7 +1978,7 @@ test('coins : joueur, avatar, progression, gains en direct ; notifications gard�
 
     const avant = vue.dernier().notifications.length;
     vue.indicePortail();
-    assert.equal(vue.dernier().annonce.texte, 'Maintenez pour revenir au portail', 'indice annoncé');
+    assert.equal(vue.dernier().annonce.texte, 'Maintiens pour revenir au portail', 'indice annoncé');
     assert.equal(vue.dernier().notifications[0].texte, 'Message 6', 'un indice ne s’ajoute pas au panneau');
     assert.equal(vue.dernier().notifications.length, avant);
     bandeau.notifier({ texte: '' });
@@ -2602,13 +2608,13 @@ test('bandeau (#332) : le bot porte la marque « bot » (arrivée au départ, po
     await partie.rejoindre('BotBandeau', 'Léa');
     await partie.demarrer('salle-1');
     await flush();
-    assert.deepEqual(textes(), ['Pinceau (bot) joue avec vous'], 'le bot est annoncé une fois, marqué « bot »');
+    assert.deepEqual(textes(), ['Pinceau (bot) joue avec toi'], 'le bot est annoncé une fois, marqué « bot »');
     const avecBot = (score) => partie.recevoir({ ...etat.session, bots: [{ ...etat.session.bots[0], score }] });
     avecBot(1);
     assert.ok(textes().includes('Pinceau (bot) marque un point'));
     avecBot(2);
     assert.ok(textes().includes('Pinceau (bot) gagne la partie'), 'victoire du bot, marquée « bot »');
-    assert.equal(textes().filter(t => t.includes('joue avec vous')).length, 1, 'pas annoncé deux fois');
+    assert.equal(textes().filter(t => t.includes('joue avec toi')).length, 1, 'pas annoncé deux fois');
     await partie.quitter();
     api.bandeau.masquer();
 });
@@ -3737,7 +3743,7 @@ test('multijoueur (#257) : part reçue au démarrage, relue quand le serveur la 
     const lectures = [];
     routes['GET /api/session/Indices/part'] = (call) => { lectures.push(qui(call)); return { status: 200, body: { part: parts[qui(call)], partages: [] } }; };
     routes['POST /api/session/Indices/partager'] = (call) => {
-        if (!parts[qui(call)].some((e) => e.element === call.body.element)) return { status: 403, body: { error: 'Cet élément ne fait pas partie de votre part.', code: 'NON_AUTORISE' } };
+        if (!parts[qui(call)].some((e) => e.element === call.body.element)) return { status: 403, body: { error: 'Cet élément ne fait pas partie de ta part.', code: 'NON_AUTORISE' } };
         const partage = { element: call.body.element, joueur: qui(call), valeur: 'IND-1', a: 5 };
         etat.session.repartition = { total: 2, absence: 0, partages: [partage] };
         FakeHub.ouvertes(topic).forEach((es) => es.emit(env('partie.etat', { session: JSON.parse(JSON.stringify(etat.session)) })));
@@ -4815,7 +4821,7 @@ test('entrée en partie (#426) : créer, salle du créateur, lancer à partir du
 
 test('entrée en partie (#426) : rejoindre par le code saisi ou par le lien, salle d’un invité, erreurs', async () => {
     const { routes, code } = serveurInvitation();
-    routes['POST /api/session/code/ZZZZ/join'] = { status: 404, body: { error: 'Aucun groupe avec ce code : vérifiez-le auprès de l’hôte.', code: 'SESSION_INTROUVABLE' } };
+    routes['POST /api/session/code/ZZZZ/join'] = { status: 404, body: { error: 'Aucun groupe avec ce code : vérifie-le auprès de l’hôte.', code: 'SESSION_INTROUVABLE' } };
     const apiH = connecter(makeApi(routes), 'Léa');
     await apiH.multijoueur.partie({ interactif: 'i-9' }).creer('Léa');
 
@@ -5587,7 +5593,7 @@ test('présence (#400) : la page s’abonne avec son lieu et le joueur, reçoit 
     const [hub] = FakeHub.ouvertes('/navinum/presence');
     assert.equal(hub.headers.Authorization, 'Bearer jwt-presence');
     await flush(); await flush();
-    assert.deepEqual(recus.at(-1), { disponible: true, musee: 3, expositions: {}, interactifs: { q1: 2 }, parties: 0 }, 'relu à l’ouverture ; [] vide devient {}');
+    assert.deepEqual(recus.at(-1), { disponible: true, musee: 3, expositions: {}, interactifs: { q1: 2 }, parties: 0, partiesParEtape: {} }, 'relu à l’ouverture ; [] vide devient {}');
     hub.emit(env('presence.nombres', { disponible: true, musee: 5, expositions: { e1: 4 }, interactifs: {}, parties: 2 }));
     hub.emit(env('autre.chose', { musee: 99 }));
     await flush();
@@ -5703,7 +5709,7 @@ test('présence (#400) : sans hub, les nombres seuls ; serveur injoignable, disp
     await attendre(20);
     assert.equal(recus.at(-1).musee, 1);
     stop();
-    assert.deepEqual(await makeApi({}).presence.nombres(), { disponible: false, musee: 0, expositions: {}, interactifs: {}, parties: 0 });
+    assert.deepEqual(await makeApi({}).presence.nombres(), { disponible: false, musee: 0, expositions: {}, interactifs: {}, parties: 0, partiesParEtape: {} });
 });
 
 test('présence (#400) : la liste des visiteurs qui se montrent demande un joueur connecté', async () => {

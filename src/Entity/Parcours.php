@@ -147,6 +147,19 @@ class Parcours
         return $expositions;
     }
 
+    /**
+     * Exposition où se joue ce parcours, qui peut être dans plusieurs (#611) : celle demandée si elle le contient et n'est
+     * pas terminée ; sinon la première qui n'est pas terminée, dans l'ordre du portail ; à défaut, la première. Null s'il
+     * n'est dans aucune.
+     */
+    public function expositionPour(?Exposition $demandee = null): ?Exposition
+    {
+        $toutes = $this->getExpositionsTriees();
+        $ouvertes = array_values(array_filter($toutes, static fn (Exposition $e) => !$e->estTerminee()));
+
+        return \in_array($demandee, $ouvertes, true) ? $demandee : $ouvertes[0] ?? $toutes[0] ?? null;
+    }
+
     public function addExposition(Exposition $exposition): self
     {
         if (!$this->expositions->contains($exposition)) {

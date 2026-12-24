@@ -18,6 +18,19 @@ export const EMPLACEMENTS = [
     [[-0.3, -0.42], [0.44, -0.24], [-0.44, 0.3], [0.32, 0.42]],
     [[0, -0.5], [-0.58, -0.08], [0.58, -0.04], [-0.32, 0.42], [0.32, 0.46]],
 ];
+
+/**
+ * Nom d'une place, dit à qui compose une scène (« devant à gauche ») : déduit de `EMPLACEMENTS`.
+ * @param {number} rang - de l'objet, à partir de 0
+ * @param {number} nombre - d'objets dans la scène
+ */
+export function nomDePlace(rang, nombre) {
+    const [x, z] = EMPLACEMENTS[nombre - 1]?.[rang] ?? [0, 0];
+    const profondeur = z < -0.15 ? 'devant' : z > 0.15 ? 'derrière' : '';
+    const cote = x < -0.15 ? 'à gauche' : x > 0.15 ? 'à droite' : '';
+    return [profondeur, cote].filter(Boolean).join(' ') || 'au centre';
+}
+
 /** Côté d'un objet de taille 1, selon le nombre d'objets. */
 const COTES = [1.1, 0.84, 0.72, 0.64, 0.58];
 /** Hauteur d'un objet : au plus cette part de son côté, et jamais plus de deux rayons. */
@@ -94,18 +107,18 @@ export const rebond = (part) => 1 + 2.25 * (part - 1) ** 3 + 1.25 * (part - 1) *
 /**
  * État d'une scène avant l'arrivée du visiteur. `trace` : part de l'anneau de chargement déjà tracée ; `ouverture` : 0
  * fermée, 1 ouverte ; `age` : secondes depuis son ouverture ; `survol` : mise en valeur, 0 à 1 ; `tour` : élan de sa
- * médaille, 1 quand on vient de la toucher, puis jusqu'à 0.
+ * médaille, 1 quand on vient de la toucher, puis jusqu'à 0 ; `partie` : apparition de la partie ou du rendez-vous greffé sur elle, 0 à 1.
  */
-export const etatFerme = () => ({ vue: false, prete: false, trace: 0, ouverture: 0, age: 0, survol: 0, tour: 0 });
+export const etatFerme = () => ({ vue: false, prete: false, trace: 0, ouverture: 0, age: 0, survol: 0, tour: 0, partie: 0 });
 
 /**
  * Fait avancer l'état d'une scène d'une image : fermée, puis en chargement (l'anneau se trace), puis ouverte. Elle reste
  * ouverte ensuite. Tout est déjà chargé : elle s'ouvre sans attendre.
  * @param {ReturnType<typeof etatFerme>} etat - modifié sur place
  * @param {{proche: boolean, charge: number, survolee: boolean, duree: number, reduit: boolean}} contexte - `charge` :
- *   part des images arrivées, 0 à 1 ; `duree` en secondes
+ *   part des images arrivées, 0 à 1 ; `partie` : une partie ou un rendez-vous est greffé sur elle ; `duree` en secondes
  */
-export function avancerScene(etat, { proche, charge, survolee = false, duree, reduit }) {
+export function avancerScene(etat, { proche, charge, survolee = false, partie = false, duree, reduit }) {
     etat.survol = reduit ? Number(survolee) : borner(etat.survol + (survolee ? duree : -duree) * 6);
     etat.tour = reduit ? 0 : borner(etat.tour - duree / TOUR_MEDAILLE);
     etat.vue ||= proche;
@@ -123,6 +136,8 @@ export function avancerScene(etat, { proche, charge, survolee = false, duree, re
     }
     etat.ouverture = reduit ? 1 : borner(etat.ouverture + duree / OUVERTURE);
     etat.age = reduit ? Infinity : etat.age + duree;
+    if (!partie) etat.partie = 0;
+    else if (etat.ouverture === 1) etat.partie = reduit ? 1 : borner(etat.partie + duree * 2);
 }
 
 /** État d'une halte avant l'arrivée du visiteur : `ouverture` du rond, `levee` de son signe une fois touchée, 0 à 1. */

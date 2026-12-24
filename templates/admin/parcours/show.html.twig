@@ -63,7 +63,7 @@
                 <button class="btn btn-sm btn-outline-success" title="Lancer comme un visiteur anonyme"><i class="bi bi-play-fill"></i> Tester</button>
             </form>
             {% endif %}
-            <form method="post" action="{{ path('admin_parcours_remove_interactif', {id: parcours.id, placement: pi.id}) }}" onsubmit="return confirm('Retirer cet interactif du parcours ? Sa configuration sera perdue.');">
+            <form method="post" action="{{ path('admin_parcours_remove_interactif', {id: parcours.id, placement: pi.id}) }}" onsubmit="return confirm('Retirer cet interactif du parcours ? Sa configuration et ses rendez-vous seront perdus.');">
                 <input type="hidden" name="_token" value="{{ token }}">
                 <button class="btn btn-sm btn-outline-danger" title="Retirer du parcours"><i class="bi bi-x-lg"></i></button>
             </form>

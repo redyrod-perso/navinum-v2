@@ -578,7 +578,7 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `DejaVu` | `NavinumAPI.DejaVu`, `api.dejaVu` | écrans et conseils montrés une seule fois : `vu(cle)`, `marquer(...cles)`, `effacer()` (voir [Écrans déjà vus](#écrans-déjà-vus)) |
 | `Ressources` | `NavinumAPI.Ressources`, `api.ressources` | ressources lourdes hors build : `url(chemin)`, `liste()` (voir [Ressources lourdes](#ressources-lourdes)) |
 | `PleinEcran` | `NavinumAPI.PleinEcran`, `api.pleinEcran` | plein écran : `possible()`, `actif()`, `basculer()`, `onChange(callback)` ; orientation en plein écran : `verrouillerOrientation('landscape')`, `deverrouillerOrientation()` (Android ; `false` sans erreur ailleurs) |
-| `Portail` | `api.portail` | page d'accueil de musée, sans HTML : `catalogue()` (chaque étape porte son interactif : `libelle`, `image`, `synopsis`, `description`, `images`, et `joueurs` `{ min, max, seul }`, null si on ne le sait pas ; expositions et étapes portent leur `scene`, type `ScenePortail` ; expositions déjà triées, avec `ordre`, `question` et `reponse`, null si vides), `lancer(etapeId)`, `lancerInteractif(interactifId)`, `progression({ lancement })` (avec le jeton `?nv=` d'une partie, la réponse porte aussi ses `gains` : `{ xp, medailles }`, pour ce joueur seulement), `medailles()` (celles du joueur, puis celles qu'il peut gagner dans les expositions ouvertes ; null sans joueur), `analysePortrait()` et `analyserPortrait(image, { consentement })` (avatar d'après une photo, #405) |
+| `Portail` | `api.portail` | page d'accueil de musée, sans HTML : `catalogue()` (chaque étape porte son interactif : `libelle`, `image`, `synopsis`, `description`, `images`, et `joueurs` `{ min, max, seul }`, null si on ne le sait pas ; expositions et étapes portent leur `scene`, type `ScenePortail` ; expositions déjà triées, avec `ordre`, `question` et `reponse`, null si vides), `lancer(etapeId, { exposition })` (0.88.0 : l'exposition affichée, où le bouton de retour du jeu ramènera ; un parcours peut être dans plusieurs), `lancerInteractif(interactifId, { depuis })` (garde les paramètres de l'adresse `depuis`), `progression({ lancement })` (avec le jeton `?nv=` d'une partie, la réponse porte aussi ses `gains` : `{ xp, medailles }`, pour ce joueur seulement), `medailles()` (celles du joueur, puis celles qu'il peut gagner dans les expositions ouvertes ; null sans joueur), `analysePortrait()` et `analyserPortrait(image, { consentement })` (avatar d'après une photo, #405) |
 | `creerHooks` | `NavinumAPI.creerHooksReact` | hooks React facultatifs (voir [Avec React](#avec-react)) |
 
 ### Méthodes réservées au portail et à Navinum
@@ -596,11 +596,12 @@ Marquées `@interne` dans la JSDoc : un interactif n'en a pas besoin (il reçoit
 | `api.auth.motDePasseOublie(email, { retour })` | envoie un lien de nouveau mot de passe (1 h, usage unique) ; réponse neutre, que le compte existe ou non |
 | `api.auth.reinitialiserMotDePasse(jeton, motDePasse)` | nouveau mot de passe depuis le lien reçu ; révoque toutes les sessions ; erreurs `LIEN_COMPTE_INVALIDE`, `VALIDATION` |
 | `api.auth.renvoyerVerification()` | renvoie l'e-mail de vérification de l'adresse (3 par 24 h au plus) ; erreur `NON_IDENTIFIE` |
-| `api.presence.suivre({ exposition, interactif }, callback)` | « En ce moment » (#400) : la page compte parmi les présents et reçoit les nombres `{ disponible, musee, expositions: {id: n}, interactifs: {id: n}, parties }` (`parties` : parties ouvertes aux autres visiteurs, #498) (tout de suite, puis à chaque changement publié) ; rend la fonction d'arrêt. Abonnement refermé et rouvert sans identité à la déconnexion ; fermé quand la page est quittée (`pagehide`). Avec `callback`, nombres relus quand la page redevient visible (`visibilitychange`, retour arrière) puis toutes les minutes tant qu'elle l'est, jamais onglet caché (#537) |
+| `api.presence.suivre({ exposition, interactif }, callback)` | « En ce moment » (#400) : la page compte parmi les présents et reçoit les nombres `{ disponible, musee, expositions: {id: n}, interactifs: {id: n}, parties, partiesParEtape: {id: n} }` (`parties` : parties ouvertes aux autres visiteurs, #498 ; `partiesParEtape` : les mêmes par étape, 0.88.0) (tout de suite, puis à chaque changement publié) ; rend la fonction d'arrêt. Abonnement refermé et rouvert sans identité à la déconnexion ; fermé quand la page est quittée (`pagehide`). Avec `callback`, nombres relus quand la page redevient visible (`visibilitychange`, retour arrière) puis toutes les minutes tant qu'elle l'est, jamais onglet caché (#537) |
 | `api.presence.onParties(callback)` | une partie ouverte vient d'apparaître ou de disparaître (#499) : `{ interactif, exposition }`, jamais qui ; relire alors la liste. Appelé tant que la présence est suivie ; rend la fonction d'arrêt. Un interactif utilise plutôt `api.multijoueur.ouvertes.suivre()` |
 | `api.presence.nombres()` | nombres de la présence, publics (borne comprise) ; jamais d'exception (`disponible: false`) |
 | `api.presence.visibles({ exposition, interactif, recherche })` | visiteurs présents qui se montrent (`cle` pour les inviter, pseudo, avatar, lieux, `enPartie`), pour un **compte** connecté ; erreurs `NON_IDENTIFIE` (invité compris), `TROP_DE_REQUETES` |
 | `api.bandeau.urlPortail()` | adresse du retour au portail : page de l'exposition du lancement, sinon accueil du portail |
+| `api.bandeau.urlCredits()` | page des crédits du portail, à la section de ce jeu (#614) ; pour un jeu qui n'affiche pas les coins |
 | `api.bandeau.retourPortail()` | retour au portail une fois confirmé : appelle `avantPortail` (2 s au plus), puis ouvre `urlPortail()` |
 
 Fonctions internes (`@private`, susceptibles de changer, à ne pas appeler) : `Erreurs.codeDe(erreur)`,
@@ -670,7 +671,7 @@ Guide de style : `/theme/index.html`.
 ```javascript
 // Hors borne : le joueur est celui du portail Navinum (même appareil, même jeton)
 const joueur = await api.auth.exigerJoueur();   // sans joueur : écran de connexion du portail, puis retour ici
-afficher(`Vous jouez en tant que ${joueur.pseudo}`);
+afficher(`Tu joues en tant que ${joueur.pseudo}`);
 
 // Changer de joueur
 await api.auth.deconnecter();
@@ -1041,10 +1042,12 @@ panneau.detruire();
 ```
 
   Il montre au plus 4 parties du même jeu, tenues à jour en direct, puis « Créer une partie ouverte ». Compte qui ne se
-  montre pas, invité, borne partagée : le nombre de parties et « Créer une partie », avec un code. Autres options : `nom`,
+  montre pas, invité, borne partagée : le nombre de parties et « Créer une partie », avec un code. Pour tous, « Rejoindre
+  avec un code » (0.88.0) : la saisie du code remplace la liste, dans le panneau. Autres options : `nom`,
   `interactif`, `titre`, `creer` (options de `partie.creer()`), `retour` (`false` pour masquer « Retour au musée », ou une
   fonction). Rendu propre au jeu : sans `element`, `panneau.modele()` / `onChange()` et les actions `rejoindre(id)`,
-  `creer()`, `seMontrer()`, `rejouerSeul()`, `retour()`.
+  `creer()`, `seMontrer()`, `rejouerSeul()`, `retour()` ; code : `demanderCode()`, `saisirCode(texte)`,
+  `rejoindreParCode()`, `fermerCode()` (`modele().saisie` : `{ code, cases, complet, reste, peutRejoindre }` ou null).
   Entrée refusée depuis une partie finie (complète, commencée, réseau…) : l'étape reste `terminee`, donc l'écran de fin
   et le message du panneau aussi (0.87.0).
 - **Sans les écrans communs** :
@@ -1052,11 +1055,17 @@ panneau.detruire();
 ```javascript
 await partie.creer('Léa', { ouverte: true });     // ou, dans le lobby : partie.regler({ ouverte: true })
 partie.etat().ouverte;                            // { id, depuis } ou null
-const { acces, total, parties } = await api.multijoueur.ouvertes.lister({ interactif: manifest.id });
-// acces : 'ouvert' (parties données) | 'cache' (compte qui ne se montre pas) | 'invite' (total : tout le musée)
+const { acces, total, parEtape, parties } = await api.multijoueur.ouvertes.lister({ interactif: manifest.id });
+// acces : 'ouvert' (parties données) | 'cache' (compte qui ne se montre pas) | 'invite' (total et parEtape : tout le musée)
+// parEtape : nombre de parties par identifiant d'étape, pour tous (0.88.0)
 const arret = api.multijoueur.ouvertes.suivre({ interactif: manifest.id }, (liste) => afficher(liste));
 await partie.rejoindreOuverte(parties[0].id, 'Tom');
 ```
+
+  Chaque partie dit qui attend (`hote.pseudo`, `hote.avatar`, `hote.avatarReglages` pour `NavinumAPI.avatar.dessinerAvatar()`),
+  à quoi (`jeu`, `titre`), les places (`joueurs`, `max`, `places`) et depuis quand (`depuis`). `etape`, `exposition` et `lien`
+  (0.88.0) disent où elle se joue : le portail s'en sert, un jeu n'en a pas besoin. `rendezVous` (0.88.0, `{ titre, heure }` ou
+  null) : partie ouverte par le musée à une heure annoncée ; tant que `joueurs` vaut 0, montrer son titre plutôt que l'hôte.
 
 - Erreurs : `PROFIL_CACHE`, `NON_IDENTIFIE` (invité), `SESSION_INTROUVABLE` (partie lancée ou refermée),
   `GROUPE_COMPLET`, `EXCLU`. Au lancement, la partie quitte la liste ; l'interrupteur repart éteint à la partie suivante.
@@ -1274,11 +1283,11 @@ Depuis 0.60.0 (#427), le bandeau laisse la place à **deux coins flottants**, en
 aucune place au jeu, en portrait comme en paysage. L'objet reste `api.bandeau`.
 
 - **Coin gauche** : **retour au portail** (icône maison, confirmé par un **appui maintenu 1,5 s** : un anneau se
-  remplit, un appui bref annonce « Maintenez pour revenir au portail ») et **plein écran** (masqué si l'appareil ne le
+  remplit, un appui bref annonce « Maintiens pour revenir au portail ») et **plein écran** (masqué si l'appareil ne le
   permet pas, comme sur iPhone ; `pleinEcran: false` pour le masquer).
 - **Coin droit** : l'**avatar** du joueur (son avatar dessiné #404, sinon son initiale). Il ouvre le **panneau du
   profil** : pseudo, XP (détail par typologie au survol), médailles et niveau, **dernières notifications** (5 au
-  plus, la plus récente d'abord), lien **Mon profil** et **« Ce n'est pas moi »**. Une
+  plus, la plus récente d'abord), lien **Mon profil**, **« Ce n'est pas moi »** et **Crédits**. Une
   **pastille dorée** signale du nouveau depuis la dernière ouverture ; Échap ou un toucher ailleurs ferme le panneau.
 - **Popin du profil** (0.76.0, #542) : « Mon profil » ouvre une popin **au-dessus du jeu**, qui reste chargé dessous
   et reprend à la fermeture (bouton Fermer, 44 px en haut à droite, ou Échap). Elle affiche la page `/profil/jeu` de
@@ -1290,6 +1299,9 @@ aucune place au jeu, en portrait comme en paysage. L'objet reste `api.bandeau`.
   Ctrl/Cmd + clic sur le lien ouvre la page du portail à part. Par code : `api.bandeau.profil(true|false)`.
   Pour un interactif hébergé hors du sous-domaine des interactifs, sa CSP doit autoriser le site Navinum en
   `frame-src`, et ce site doit l'accepter en `frame-ancestors` (voir le kit).
+- **Crédits** (0.88.0, #614) : le lien ouvre la page des crédits du portail (`/credits#interactif-<id>` : auteurs, sources et
+  licences des œuvres du jeu) dans un nouvel onglet, sans quitter la partie. Visible même sans joueur identifié ; masqué sur
+  une borne partagée (`modeBorne`), où personne ne pourrait refermer l'onglet.
 
 ```javascript
 if (config.bandeau !== false) api.bandeau.afficher();   // réglage « bandeau » de la configuration (manifeste)
@@ -1303,7 +1315,7 @@ api.bandeau.masquer();                                  // borne, écran sans co
 - **Sources** : le joueur (`api.auth`, suivi à chaque changement), sa progression (`api.portail.progression()`), ses
   gains en direct (`api.gamification.onGains()`), et toute partie créée par `api.multijoueur.partie()` (suivie
   automatiquement, `api.bandeau.suivrePartie()`) : arrivées et départs du groupe, points des autres, éléments trouvés
-  d'une épreuve partagée, fin de partie. Un bot porte toujours la marque « bot » (« Pinceau (bot) joue avec vous »).
+  d'une épreuve partagée, fin de partie. Un bot porte toujours la marque « bot » (« Pinceau (bot) joue avec toi »).
 - **Notifications** : `notifier()` les annonce aux lecteurs d'écran (`aria-live="polite"`), les garde dans le panneau
   et allume la pastille ; elles ne masquent jamais le jeu. `{ discret: true }` : annoncée seulement.
 - **Gains animés**, communs à tous les jeux : un « +N XP » s'envole de l'avatar, et chaque **nouvelle médaille** est
@@ -1371,7 +1383,7 @@ commandes.arreter();                       // fin de partie : écouteurs retiré
 ```javascript
 const { annoncer, pieger } = NavinumAPI.accessibilite;
 
-annoncer('Manche 2 sur 5 : à vous de jouer');   // manche, tour, score, fin : en texte, jamais seulement dessiné
+annoncer('Manche 2 sur 5 : à toi de jouer');   // manche, tour, score, fin : en texte, jamais seulement dessiné
 
 const liberer = pieger(panneau, { echap: fermer }); // panneau qui n'est pas un <dialog> modal
 // … à la fermeture
@@ -1573,7 +1585,7 @@ const { texte, rang, reste } = await partie.indice(1);   // CONFLIT quand il n'e
 > Depuis la version 0.44.0 (#258)
 
 Un élément peut exiger que **plusieurs joueurs distincts** donnent la bonne réponse dans une courte fenêtre (deux
-leviers à actionner ensemble, « appuyez ensemble » d'un quiz d'équipe). Dans `x-navinum.epreuve` :
+leviers à actionner ensemble, « appuyer ensemble » d'un quiz d'équipe). Dans `x-navinum.epreuve` :
 `"conjoint": { "joueurs": 2, "fenetre": 3000, "delai": 800, "champ": "ensemble" }` (fenêtre et délai en ms, horloge
 du serveur ; `champ` facultatif : seuls les éléments dont ce champ vaut `true`, ou un entier ≥ 2 qui remplace
 `joueurs`, sont conjoints ; sans lui, tous les éléments le sont).
@@ -1879,7 +1891,7 @@ try {
 } catch (err) {
     const info = NavinumAPI.erreurs.decrire(err);
     // { code: 'PARTIE_EN_COURS', titre: 'Partie en cours',
-    //   message: 'Une partie est en cours dans ce groupe : attendez la fin ou choisissez un autre groupe.',
+    //   message: 'Une partie est en cours dans ce groupe : attends la fin ou choisis un autre groupe.',
     //   reessayable: true, action: 'CHOISIR_AUTRE_GROUPE', status: 409, details: {…}, erreur: err }
     afficherBandeau(info.titre, info.message, info.reessayable);
 }
@@ -2012,7 +2024,7 @@ try {
 } catch (error) {
     if (error instanceof NavinumAPI.NetworkError) {
         // Problème de connexion
-        alert('Vérifiez votre connexion internet');
+        alert('Vérifie ta connexion internet');
     } else if (error instanceof NavinumAPI.NotFoundError) {
         // Session n'existe pas
         console.log('Session introuvable, création...');
@@ -2025,7 +2037,7 @@ try {
         console.error('Données invalides:', error.details);
     } else if (error instanceof NavinumAPI.ServerError) {
         // Erreur serveur
-        alert('Erreur serveur, réessayez plus tard');
+        alert('Erreur serveur, réessaie plus tard');
     } else {
         // Autre erreur
         console.error('Erreur:', error.message);

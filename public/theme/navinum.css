@@ -364,14 +364,16 @@ body.nv {
 .nv-profil__notification--succes { border-left-color: var(--nv-succes); }
 .nv-profil__notification--alerte { border-left-color: var(--nv-erreur); }
 .nv-profil__icone { flex: none; }
-.nv-profil__lien, .nv-profil__pas-moi {
+.nv-profil__pied { display: flex; gap: var(--nv-esp-2); }
+.nv-profil__pied > * { flex: 1 1 auto; }
+.nv-profil__lien, .nv-profil__pas-moi, .nv-profil__credits {
     min-height: 44px; display: flex; align-items: center; justify-content: center;
     border-radius: var(--nv-rayon); border: 1px solid var(--nv-bordure-forte);
     background: transparent; color: var(--nv-texte); font: inherit; font-weight: var(--nv-graisse-forte); text-decoration: none; cursor: pointer;
 }
-.nv-profil__pas-moi { border-color: transparent; color: var(--nv-texte-doux); font-weight: normal; }
-.nv-profil__lien:hover, .nv-profil__pas-moi:hover { background: var(--nv-surface-haute); color: var(--nv-texte); }
-.nv-profil__lien:focus-visible, .nv-profil__pas-moi:focus-visible { outline: none; box-shadow: var(--nv-focus); }
+.nv-profil__pas-moi, .nv-profil__credits { border-color: transparent; color: var(--nv-texte-doux); font-weight: normal; }
+.nv-profil__lien:hover, .nv-profil__pas-moi:hover, .nv-profil__credits:hover { background: var(--nv-surface-haute); color: var(--nv-texte); }
+.nv-profil__lien:focus-visible, .nv-profil__pas-moi:focus-visible, .nv-profil__credits:focus-visible { outline: none; box-shadow: var(--nv-focus); }
 .nv-profil__pas-moi:disabled { opacity: .5; cursor: default; }
 
 /* Popin du profil (#542) : la page /profil/jeu de Navinum au-dessus du jeu, qui reste chargé dessous. 95 % de l'écran
@@ -759,6 +761,8 @@ body.nv {
 .nv-rejouer__rejoindre { flex: none; min-height: 44px; padding: 0 var(--nv-esp-4); border-radius: var(--nv-rayon-rond); font-weight: 800; }
 .nv-rejouer__action { display: inline-flex; align-items: center; justify-content: center; gap: var(--nv-esp-2); min-height: 48px; padding: 0 var(--nv-esp-3); border-radius: var(--nv-rayon-rond); font-weight: 800; }
 .nv-rejouer__creer { border-color: var(--nv-succes); color: var(--nv-succes); }
+.nv-rejouer__code { display: flex; flex-direction: column; gap: var(--nv-esp-3); }
+.nv-rejouer__code .nv-entree__case { flex: 0 1 60px; width: auto; height: 68px; }
 .nv-rejouer__suite { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--nv-esp-2); }
 
 /* ---------------------------------------------------------------- Animations (désactivées si l'utilisateur réduit les animations) */

@@ -18,6 +18,68 @@ image:
     texteAlternatif: Médaille dorée ornée d'un œil et d'une loupe, entourée de lauriers
     auteur: Navinum (illustration générée par IA, FLUX.2 Klein)
     licence: Création Navinum
+  # Objets détourés de la scène du portail (#605)
+  scene-chouette:
+    fichier: images/scene/chouette.webp
+    titre: Le cabinet de curiosités, la chouette détourée
+    texteAlternatif: Une chouette au plumage brun et blanc.
+    auteur: Navinum (illustration générée par IA, FLUX.2 Klein)
+    licence: Création Navinum
+  scene-globe:
+    fichier: images/scene/globe.webp
+    titre: Le cabinet de curiosités, le globe détouré
+    texteAlternatif: Un globe terrestre ancien sur son pied en laiton.
+    auteur: Navinum (illustration générée par IA, FLUX.2 Klein)
+    licence: Création Navinum
+  scene-longue-vue:
+    fichier: images/scene/longue-vue.webp
+    titre: Le cabinet de curiosités, la longue-vue détourée
+    texteAlternatif: Une longue-vue en laiton sur un trépied en bois.
+    auteur: Navinum (illustration générée par IA, FLUX.2 Klein)
+    licence: Création Navinum
+  scene-bougie:
+    fichier: images/scene/bougie.webp
+    titre: Le cabinet de curiosités, la bougie détourée
+    texteAlternatif: Une bougie allumée dans un bougeoir en laiton.
+    auteur: Navinum (illustration générée par IA, FLUX.2 Klein)
+    licence: Création Navinum
+  scene-livres:
+    fichier: images/scene/livres.webp
+    titre: Le cabinet de curiosités, les livres détourés
+    texteAlternatif: Deux gros livres anciens empilés.
+    auteur: Navinum (illustration générée par IA, FLUX.2 Klein)
+    licence: Création Navinum
+  # Scènes des étapes (#605, partie 2/2)
+  scene-chouette-papillon:
+    fichier: images/scene/chouette-papillon.webp
+    titre: Le cabinet de curiosités, la chouette et un papillon détourés
+    texteAlternatif: La même chouette, un papillon orange posé sur la tête.
+    auteur: Navinum (illustration générée par IA, FLUX.2 Klein)
+    licence: Création Navinum
+  scene-loupe:
+    fichier: images/scene/loupe.webp
+    titre: Loupe
+    texteAlternatif: Une loupe cerclée de laiton, au manche en bois.
+    auteur: Navinum
+    licence: Création Navinum
+  scene-chat:
+    fichier: images/scene/chat.webp
+    titre: L'atelier du peintre, le chat détouré
+    texteAlternatif: Un chat roux endormi sur un tabouret.
+    auteur: Navinum (illustration générée par IA, FLUX.2 Klein)
+    licence: Création Navinum
+  scene-chat-papillon:
+    fichier: images/scene/chat-papillon.webp
+    titre: L'atelier du peintre et le cabinet de curiosités, le chat et un papillon détourés
+    texteAlternatif: Le même chat, un papillon orange posé sur le dos.
+    auteur: Navinum (illustration générée par IA, FLUX.2 Klein)
+    licence: Création Navinum
+  scene-sablier:
+    fichier: images/scene/sablier.webp
+    titre: Le cabinet de curiosités, le sablier détouré
+    texteAlternatif: Un sablier dans sa monture en bois.
+    auteur: Navinum (illustration générée par IA, FLUX.2 Klein)
+    licence: Création Navinum
 
 typologie:
   joueur:
@@ -285,10 +347,19 @@ interactif:
 exposition:
   curiosites:
     libelle: Œil de lynx au musée
-    synopsis: Observez, comparez, trouvez les 7 différences… et découvrez les histoires cachées dans les objets.
+    synopsis: Observe, compare, trouve les 7 différences… et découvre les histoires cachées dans les objets.
     description: Un jeu à plusieurs pour regarder les œuvres et les objets de près. Chaque différence trouvée dévoile une anecdote.
     logo: '@image:medaille-lynx'
     illustration: '@image:cabinet'
+    scene:
+      sol: { image: '@image:cabinet', cadrage: { x: 54, y: 70, largeur: 14, hauteur: 19 } }
+      couleur: '#e9a05a'
+      objets:
+        - { image: '@image:scene-chouette', taille: 1.4, animation: balance }
+        - { image: '@image:scene-globe', taille: 1.3, animation: balance }
+        - { image: '@image:scene-longue-vue', taille: 1.3, animation: aucune }
+        - { image: '@image:scene-bougie', taille: 1.2, animation: brille }
+        - { image: '@image:scene-livres', taille: 0.9, animation: aucune }
     publics: Tout public, dès 7 ans
     langues: fr
     debut: '2026-01-01'
@@ -305,6 +376,13 @@ parcours:
       - interactif: '@interactif:differences'
         ordre: 1
         titre: 7 différences, la course
+        scene:
+          sol: { image: '@image:cabinet', cadrage: { x: 54, y: 70, largeur: 14, hauteur: 19 } }
+          couleur: '#e9c46a'
+          objets:
+            - { image: '@image:scene-sablier', taille: 0.8, animation: aucune }
+            - { image: '@image:scene-chat', taille: 1.3, animation: aucune }
+            - { image: '@image:scene-chat-papillon', taille: 1.3, animation: aucune }
         config:
           mode: course
           duree: 180
@@ -317,6 +395,13 @@ parcours:
       - interactif: '@interactif:differences'
         ordre: 1
         titre: 7 différences en équipe
+        scene:
+          sol: { image: '@image:cabinet', cadrage: { x: 54, y: 70, largeur: 14, hauteur: 19 } }
+          couleur: '#e9a05a'
+          objets:
+            - { image: '@image:scene-loupe', taille: 0.9, animation: flotte }
+            - { image: '@image:scene-chouette', taille: 1.3, animation: aucune }
+            - { image: '@image:scene-chouette-papillon', taille: 1.3, animation: aucune }
         config:
           mode: cooperatif
           duree: 240

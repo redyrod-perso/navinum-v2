@@ -20,7 +20,7 @@ export async function ecrire(action) {
         // Épreuve finie par le serveur : l'état partagé ne s'écrit plus, la fin se déduit (rendre)
         if (!(e instanceof Abandon) && !finiParLeServeur()) {
             console.warn('[rangement] état partagé non écrit', e);
-            afficherMessage('Connexion difficile : votre action n\'a pas été enregistrée.');
+            afficherMessage('Connexion difficile : ton action n\'a pas été enregistrée.');
             if (etat.vue) majJeu();
         }
         return null;

@@ -267,7 +267,7 @@ final class InteractifAdminController extends AbstractCrudController
     protected function cascades(): array
     {
         return [
-            [ParcoursInteractif::class, 'interactif', 'étape de parcours', 'étapes de parcours'],
+            [ParcoursInteractif::class, 'interactif', 'étape de parcours (avec ses rendez-vous)', 'étapes de parcours (avec leurs rendez-vous)'],
             [LaunchToken::class, 'interactif', 'jeton de lancement', 'jetons de lancement'],
             [MemoireJoueur::class, 'interactif', 'mémoire de joueur', 'mémoires de joueurs'],
             [Peripherique::class, 'interactif', 'périphérique', 'périphériques'],

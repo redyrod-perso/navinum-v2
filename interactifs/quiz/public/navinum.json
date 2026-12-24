@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Le_jeu_de_l%27oie._Jeux_des_filles_Jeux_des_gar%C3%A7ons._Paris_Mus%C3%A9es_20231013163121.jpg",
     "licence": "CC0"
   },
-  "version": "1.8.0",
+  "version": "1.9.0",
   "editeur": "Navinum",
   "description": "Quiz à choix multiples en groupe : un leader choisit le thème, tous les joueurs du groupe répondent aux mêmes questions et les scores s'affichent en temps réel.",
   "source_type": "html5",
@@ -178,7 +178,7 @@
                     }
                   },
                   "anecdote": {
-                    "title": "Anecdote (« Le saviez-vous ? »)",
+                    "title": "Anecdote (« Le savais-tu ? »)",
                     "description": "Facultatif. Courte anecdote montrée après la réponse, sur un cartel. Secrète comme la bonne réponse : envoyée par le serveur seulement une fois la question répondue (elle pourrait la trahir).",
                     "type": "string",
                     "maxLength": 240,
@@ -563,6 +563,12 @@
           "points": "20",
           "typologie": "Joueur",
           "si": "victoire"
+        },
+        {
+          "evenement": "quiz.completed",
+          "points": "20",
+          "typologie": "En équipe",
+          "si": "termine and joueurs > 1"
         }
       ],
       "medailles": [
@@ -575,6 +581,11 @@
           "medaille": "Champion du quiz",
           "evenement": "quiz.completed",
           "si": "victoire and joueurs > 1"
+        },
+        {
+          "medaille": "En équipe",
+          "evenement": "quiz.completed",
+          "si": "termine and joueurs > 1"
         }
       ],
       "scoreSession": [
@@ -593,6 +604,13 @@
         "description": "Victoire dans une partie à plusieurs joueurs.",
         "condition": "Gagner une partie de quiz contre au moins un autre joueur.",
         "unique": true
+      },
+      {
+        "libelle": "En équipe",
+        "description": "Ta première partie à plusieurs.",
+        "condition": "Termine une partie à plusieurs.",
+        "unique": true,
+        "partagee": true
       }
     ]
   }

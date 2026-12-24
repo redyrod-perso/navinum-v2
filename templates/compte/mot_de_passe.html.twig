@@ -3,7 +3,7 @@
 {% block contenu %}
     {% if etat == 'change' %}
         <h1 class="nv-titre-succes">Mot de passe changé</h1>
-        <p>Vous avez été déconnecté de tous vos appareils. Reconnectez-vous avec votre nouveau mot de passe.</p>
+        <p>Tous tes appareils ont été déconnectés. Reconnecte-toi avec ton nouveau mot de passe.</p>
         <a class="nv-bouton nv-bouton--principal nv-bouton--large" href="{{ path('portail_connexion', retour ? { retour: retour } : {}) }}#connexion-compte">Se connecter</a>
     {% elseif etat == 'invalide' %}
         <h1>Lien plus valable</h1>
@@ -19,7 +19,7 @@
                 <small class="nv-aide" id="aide-mdp">{{ minimum }} caractères au moins.</small>
             </label>
             <label class="nv-champ">
-                <span>Confirmez-le</span>
+                <span>Confirme-le</span>
                 <input class="nv-saisie" type="password" id="confirmation" name="confirmation" minlength="{{ minimum }}" autocomplete="new-password" required>
             </label>
             <button class="nv-bouton nv-bouton--principal nv-bouton--large" type="submit">Enregistrer</button>

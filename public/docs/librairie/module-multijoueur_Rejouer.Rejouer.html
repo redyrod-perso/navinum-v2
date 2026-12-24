@@ -35,6 +35,7 @@
 ouverte ».</li>
 <li>Compte qui ne se montre pas : le nombre de parties, « Me montrer aux autres » et « Créer une partie » (avec un code).</li>
 <li>Invité, ou borne partagée : le nombre, et « Créer une partie ».</li>
+<li>Tous : « Rejoindre avec un code » (0.88.0), qui remplace la liste par la saisie du code, sans quitter l'écran de fin.</li>
 </ul>
 <p>Dès que le joueur est dans la salle d'attente, le panneau se retire : le jeu y affiche les écrans communs
 (<code>Entree</code>).
@@ -560,6 +561,63 @@ l'exposition sur le portail (masqué sur une borne partagée) ; <code>false</cod
 
         
             
+<h4 class="name" id="code"><span class="type-signature"></span>code<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Code en cours de saisie (« Rejoindre avec un code »), ou null : la liste est affichée. @private</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
 <h4 class="name" id="liste"><span class="type-signature"></span>liste<span class="type-signature"></span></h4>
 
 
@@ -623,7 +681,7 @@ l'exposition sur le portail (masqué sur une borne partagée) ; <code>false</cod
 
 
 <div class="description">
-    <p>Bouton en cours : <code>creer</code>, <code>montrer</code>, identifiant d'une partie, ou null. @private</p>
+    <p>Bouton en cours : <code>creer</code>, <code>montrer</code>, <code>code</code>, identifiant d'une partie, ou null. @private</p>
 </div>
 
 
@@ -1023,6 +1081,89 @@ n'a pas de compte.</p>
     
 
     
+    <h4 class="name" id="demanderCode"><span class="type-signature"></span>demanderCode<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>« Rejoindre avec un code » : la saisie du code remplace la liste.</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
     <h4 class="name" id="detruire"><span class="type-signature"></span>detruire<span class="signature">()</span><span class="type-signature"></span></h4>
     
 
@@ -1032,6 +1173,89 @@ n'a pas de compte.</p>
 
 <div class="description">
     <p>Retire le panneau et cesse de suivre la liste et la partie.</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="fermerCode"><span class="type-signature"></span>fermerCode<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Retour de la saisie du code à la liste.</p>
 </div>
 
 
@@ -1182,7 +1406,9 @@ n'a pas de compte.</p>
 
         
 <div class="param-desc">
-    <p><code>visible</code> faux dans une salle d'attente ou pendant une partie</p>
+    <p><code>visible</code> faux dans une salle d'attente ou pendant une partie ;
+<code>rendezVous</code> : titre du rendez-vous où personne n'est encore arrivé, à montrer à la place de <code>hote</code> ; vide sinon ;
+<code>saisie</code> : <code>{ code, cases, complet, reste, peutRejoindre }</code> pendant la saisie d'un code, à la place de la liste</p>
 </div>
 
 
@@ -1448,6 +1674,108 @@ n'a pas de compte.</p>
     
 
     
+    <h4 class="name" id="rejoindreParCode"><span class="type-signature"></span>rejoindreParCode<span class="signature">()</span><span class="type-signature"> &rarr; {Promise.&lt;void>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>« Rejoindre » de la saisie : entre dans la partie de ce code. Refusé (code inconnu, partie complète ou commencée,
+réseau…) : la saisie reste, avec le message.</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Promise.&lt;void></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
     <h4 class="name" id="rejouerSeul"><span class="type-signature"></span>rejouerSeul<span class="signature">()</span><span class="type-signature"></span></h4>
     
 
@@ -1540,6 +1868,89 @@ n'a pas de compte.</p>
 
 <div class="description">
     <p>« Retour au musée ».</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="saisirCode"><span class="type-signature"></span>saisirCode<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Code saisi (remis en forme par <code>nettoyerCode</code>). @param {string} saisi</p>
 </div>
 
 

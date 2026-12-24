@@ -67,7 +67,7 @@ librairie et expose la partie (`window.archivesPartie`) pour les essais à plusi
     (titres d'un objet ou d'une salle, salle des coéquipiers, épreuve, joueur seul) ;
   - `src/ecrans/` : les écrans HTML : `accueil.js` (pseudo, puis les écrans communs d'entrée en partie), `salon.js` (lancement), `salle.js`
     (écran de jeu, lancement de Phaser, briefing), `enigmes.js` (panneau d'une énigme, indices), `tutoriel.js`,
-    `fin.js` (bilan, débriefing), `orientation.js` (« Tournez votre téléphone »), `commun.js` (page, erreur, aide,
+    `fin.js` (bilan, débriefing), `orientation.js` (« Tourne ton téléphone »), `commun.js` (page, erreur, aide,
     journal de la salle) ;
   - `src/jeu/` : `partie.js` (écran selon l'étape, signaux reçus, équipe dans la salle, chronomètre, sortie),
     `salle.js` (portes, objet à portée, examen, panneau de fiche), `voix.js` (messages vocaux, touches des signaux).
@@ -116,14 +116,14 @@ l'une sur l'autre : colonne opaque à droite (ordinateur, téléphone en paysage
 barre en bas en portrait ; boutons de 56 px sur écran tactile. Le HUD (chrono, énigmes, objets examinés) reste en
 haut de la salle, entre les coins Navinum, sur une ligne en paysage ; joystick commun en bas à droite de la salle et
 « Examiner » en bas à gauche sur un écran tactile (#427). En portrait sur
-téléphone : « Tournez votre téléphone », qu'on peut ignorer (« Jouer quand même », pour toute la visite) ; en plein
+téléphone : « Tourne ton téléphone », qu'on peut ignorer (« Jouer quand même », pour toute la visite) ; en plein
 écran, le paysage est verrouillé là où l'appareil le permet (Android, `api.pleinEcran.verrouillerOrientation`).
 
 Appel d'attention (#322, `src/interface/attention.js`, testé) : un bouton qui devient utile se signale (contour
 d'accent, trois pulsations au plus, contour seul si mouvement réduit), s'éteint dès qu'on agit et repart à l'occasion
 suivante : « Examiner » devant un objet pas encore examiné ou devant l'objet d'une énigme à deux où un coéquipier
 attend, « Entrer » devant une porte ouverte (et une flèche au-dessus de la porte dans la salle), « Parler » au premier
-message vocal reçu. Annonce aux lecteurs d'écran (« Objet à examiner : … », « Un coéquipier vous attend : … »).
+message vocal reçu. Annonce aux lecteurs d'écran (« Objet à examiner : … », « Un coéquipier t’attend : … »).
 Pas de vibreur : la librairie ne l'offre pas. « Signaler » un message vocal se confirme (« Oui, signaler » /
 « Annuler ») ; 44 px sur écran tactile.
 
@@ -181,6 +181,8 @@ Parties 1/3 (le vestibule), 2/3 (la salle des chroniques, l'observatoire et les 
   que tous les graphismes du jeu restent sous 3 Mo.
 - Chaque carte Tiled désigne les images de ses tilesets (`tilesets[].image`, relatif à la carte) : le jeu les charge
   salle par salle (`imagesTilesets()` dans `src/monde/carte.js`) ; `generer-carte.py` le reproduit (`graphismes`).
+- **Scène du portail** (#605, `x-navinum.scene` du manifeste) : `blender -b -P outils/blender/scene-portail.py`, puis
+  `python3 outils/blender/assembler.py scene-portail` → `public/scene/*.webp`. Mêmes modèles, rendus 8 fois plus grands.
 - `blender/` (ignoré par git ; lien vers le dépôt séparé des sources Blender, voir le kit) : `<salle>.blend` et
   `personnage.blend` reconstruits par les scripts, `rendus/<salle>/` et `rendus/personnage/` (images brutes).
 
@@ -298,6 +300,7 @@ navigateur ne peut rien gonfler. Les gains s'affichent dans le bandeau Navinum.
 | Coopération | `cooperation × 10` (indice de coopération du serveur) |
 | Découvertes | `objet.examine` 2, `salle.exploree` 10 : une fois par partie et par objet ou salle (`x-navinum.decouvertes`, #587) ; rejouer les rapporte à nouveau. Sans équipe ni énigmes réglées, une fois par lancement. Un objet doit avoir sa fiche dans la configuration (`objets`) pour rapporter ses points |
 | Médailles d'équipe (2 joueurs ou plus) | « Gardiens des archives » (réussite), « Sans un indice », « Contre la montre » (`medailles.rapideSecondes`, 900) |
+| Bonus et médaille « En équipe » (#502) | 20 XP à chacun, mission terminée à plusieurs, réussie ou non ; médaille commune aux jeux, une fois |
 | Médaille de coopération | « Main dans la main » (`cooperation ≥ medailles.cooperationMin`, 2) |
 
 Les seuils se règlent dans la configuration (`medailles`). Médailles sans illustration pour l'instant (🏅 par défaut).

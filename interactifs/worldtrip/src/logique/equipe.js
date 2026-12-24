@@ -177,11 +177,14 @@ export function departDuRang(depart, rang, obstacles, limites) {
 export const DELAI_FORCER = 30 * 1000;
 /** Longueur maximale d'un nom de joueur relu dans l'état partagé. */
 const NOM_MAX = 60;
+/** Missions finies relues au plus (trois destinations de huit missions). */
+const FAITES_MAX = 24;
 const estNom = (n) => typeof n === 'string' && n.length > 0 && n.length <= NOM_MAX;
 
 /**
  * État partagé relu sans confiance : { destination (rang valable), avatars: { nom: réglages }, vie,
- * proposition: { mission, par } | null, prets: { depuis, noms, a } | null }.
+ * proposition: { mission, par } | null, prets: { depuis, noms, a } | null, faites: identifiants des missions finies par
+ * l'équipe avant celle de l'épreuve en cours (#503) }.
  */
 export function lireVoyageCommun(brut, nombreDestinations) {
     const b = brut && typeof brut === 'object' ? brut : {};
@@ -193,7 +196,8 @@ export function lireVoyageCommun(brut, nombreDestinations) {
     const r = b.prets;
     const prets = r && typeof r === 'object' && r.depuis === d && Array.isArray(r.noms) && Number.isFinite(r.a)
         ? { depuis: d, noms: [...new Set(r.noms.filter(estNom))].slice(0, 8), a: r.a } : null;
-    return { destination: d, avatars, vie: Number.isFinite(b.vie) ? b.vie : 0, proposition, prets };
+    const faites = [...new Set((Array.isArray(b.faites) ? b.faites : []).filter((id) => typeof id === 'string' && ID_MISSION.test(id)))].slice(0, FAITES_MAX);
+    return { destination: d, avatars, vie: Number.isFinite(b.vie) ? b.vie : 0, proposition, prets, faites };
 }
 
 /** Erreur levée dans `etatPartage.modifier()` quand il n'y a rien à écrire (l'écriture est abandonnée). */
@@ -278,6 +282,22 @@ export function sansProposition(brut) {
     const { proposition, ...reste } = brut;
     return reste;
 }
+
+/**
+ * Mission lancée par le leader (`etatPartage.modifier()`) : plus de proposition, et la mission `finie` avant elle (son
+ * identifiant, ou null) entre dans les missions faites par l'équipe, que l'état de la partie ne garde pas. Rien à
+ * changer : `RienAEcrire`.
+ */
+export function missionLancee(brut, finie = null) {
+    const { proposition, ...reste } = brut ?? {};
+    const faites = Array.isArray(reste.faites) ? reste.faites : [];
+    if (finie && !faites.includes(finie)) return { ...reste, faites: [...faites, finie] };
+    if (!proposition) throw new RienAEcrire();
+    return reste;
+}
+
+/** Missions déjà faites par l'équipe dans cette partie : celles de l'état partagé, et celle qui vient de finir (`mission`). */
+export const missionsDeLEquipe = (commun, mission) => [...new Set([...commun.faites, ...(mission?.fini ? [mission.mission.id] : [])])];
 
 /* ------------------------------------------------------------------------------------------------------------
  * Missions à plusieurs : une épreuve partagée de la partie de voyage par mission
@@ -419,7 +439,7 @@ export function texteEvenement({ type, nom }) {
 function ligneIndice(mission, moi, sansIndiceSignale) {
     const sansIndice = sansIndiceSignale || mission.plusDIndice === true;
     const dernier = mission.indicesPar?.at(-1);
-    const qui = dernier && (dernier.joueur === moi ? 'Votre indice' : dernier.joueur ? `Indice de ${dernier.joueur}` : 'Indice');
+    const qui = dernier && (dernier.joueur === moi ? 'Ton indice' : dernier.joueur ? `Indice de ${dernier.joueur}` : 'Indice');
     const texte = dernier ? `${qui} : ${dernier.texte}${sansIndice ? ' (plus d’autre indice)' : ''}`
         : sansIndice ? 'Pas d’indice pour cette étape.' : 'Besoin d’aide ? Un indice pour l’équipe\u00a0: −5 XP chacun.';
     return { texte, actions: sansIndice ? [] : ['indice'], aide: true };
@@ -462,7 +482,7 @@ export function consignesDeLEquipe({ commun, membres, mission, maintenant, titre
     const p = commun.proposition;
     const nomMission = p ? titre(p.mission) : null;
     if (p && nomMission && (!mission || mission.fini)) {
-        const qui = p.par === moi?.nom ? 'Vous proposez' : `${p.par} propose`;
+        const qui = p.par === moi?.nom ? 'Tu proposes' : `${p.par} propose`;
         lignes.push(moi?.leader
             ? { texte: `${qui} la mission « ${nomMission} ».`, actions: ['lancer', 'refuser'] }
             : { texte: `${qui} la mission « ${nomMission} » : ${leader ? `${leader.nom} va la lancer` : 'en attente du leader'}.`, actions: [] });
@@ -471,7 +491,7 @@ export function consignesDeLEquipe({ commun, membres, mission, maintenant, titre
     if (prets) {
         const attente = moi?.leader && !prets.forcer ? ` · départ forcé possible dans ${Math.ceil(prets.attente / 1000)} s` : '';
         lignes.push({
-            texte: `Destination suivante : ${texteDesPrets(prets)}${prets.moiPret ? '' : ' (pas vous)'}${attente}.`,
+            texte: `Destination suivante : ${texteDesPrets(prets)}${prets.moiPret ? '' : ' (pas toi)'}${attente}.`,
             actions: [...(prets.moiPret ? [] : ['pret']), ...(prets.forcer ? ['forcer'] : [])],
         });
     }

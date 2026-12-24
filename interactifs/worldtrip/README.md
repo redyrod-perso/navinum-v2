@@ -100,7 +100,7 @@ Lues dans le thème quand une variable `--nv-*` convient (`src/affichage/theme.j
 
 | Élément | Thème | Défaut |
 |---|---|---|
-| Ciel et brume (même couleur : le décor lointain s'y fond) | `--nv-brume` éclaircie de 35 % | bleu ciel |
+| Ciel et brume d'une scène qui ne déclare pas `couleurs.ciel` (#616 : le ciel est un décor, toutes les scènes livrées ont le leur) | `--nv-brume` éclaircie de 35 % | blanc |
 | Reflet de l'eau qui scintille (fontaine, mer) | `--nv-turquoise-clair` | turquoise |
 | T-shirt du joueur | `--nv-joueur-n` (menu) | celui du modèle |
 | Veste et chapeau du compagnon (#484), sa bulle, son bouton | `--nv-turquoise` (variable `--wt-compagnon` de `styles.css`), hors des `--nv-joueur-*` | celle du modèle |
@@ -114,8 +114,8 @@ d'un jeu 2D.
 - **Catalogue** : `src/scenes/<id>/plan.json`, déclaré dans `src/scenes/index.js`. Une scène est choisie par son
   identifiant, jamais par un chemin. Son plan donne : `titre`, `texte` (description de la scène, nom accessible du
   canvas et annonce d'arrivée), `modele` (`.glb` construit par `outils/blender/<id>.py` à partir du même plan),
-  `couleurs` par défaut (ciel et eau, quand le thème n'en donne pas ; `eauPropre: true` : l'eau garde celle du plan malgré
-  le thème, #552), `limites`, `depart`, `obstacles` et
+  `couleurs` (`ciel` : celui de la scène, le thème n'étant qu'un repli, #616 ; `eau` : quand le thème n'en donne pas ;
+  `eauPropre: true` : l'eau garde celle du plan malgré le thème, #552 ; `refletEau` : teinte du reflet de l'eau, #616), `limites`, `depart`, `obstacles` et
   **`emplacements`**.
 - **Emplacements nommés** : 6 à 10 par scène, `{ id, libelle, x, z, angle, pour }`. `libelle` est le texte de l'admin,
   `angle` la direction regardée, `pour` liste `pnj`, `objet` ou les deux. Un PNJ ou un objet de la destination est
@@ -268,8 +268,8 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
 
 - **Étape collecte** (`type: collecte`) : « Rapporte à Rosa ce qui sert à conserver l'huile ». Elle se joue chez un
   PNJ (`emplacement`, vide : celui de la mission) : `texte` est ce qu'il dit quand le joueur revient, « Donner… »
-  propose les objets **de la destination déjà dans le carnet** (dessin et nom ; aucun : « explorez, ramassez, puis
-  revenez »). La réponse envoyée est l'emplacement de l'objet, `scène/emplacement` (`reponsesDeLEtape()`) ; la
+  propose les objets **de la destination déjà dans le carnet** (dessin et nom ; aucun : « explore, ramasse, puis
+  reviens »). La réponse envoyée est l'emplacement de l'objet, `scène/emplacement` (`reponsesDeLEtape()`) ; la
   `solution` secrète en accepte un ou plusieurs. Dans l'admin, la bonne réponse se choisit dans une liste : « Choix 1 »
   à « Choix 4 » (quiz, dialogue), puis les emplacements d'objets. Un mauvais objet est rendu (il reste dans le carnet,
   grisé « déjà essayé ») avec la réaction du PNJ : `reaction` (par défaut, sinon un texte du jeu) ou `reactions:
@@ -288,7 +288,8 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   partie : le serveur y reprend `total` (étapes), `indicesEquipe` (#530 ; seul = `indices`) et `termine`. XP :
   `max(10, total * 15 - indicesEquipe * 5)`,
   plus 20 sans indice ; médailles uniques « Première mission » et « Mission sans indice » (pas « Sans un indice » :
-  ce libellé est celui des Archives oubliées, les médailles sont partagées entre jeux). « Mission réussie » affiche
+  ce libellé est celui des Archives oubliées, les médailles sont partagées entre jeux) ; à plusieurs, 20 XP de plus par mission et la
+  médaille « En équipe » (#502). « Mission réussie » affiche
   « +40 XP » et les médailles gagnées (`role="status"`) ; les XP restent dans la mémoire (`reussies[].x`) pour le
   carnet. La réussite n'est écrite en mémoire qu'après l'événement : une page fermée avant le retrouve au
   rechargement (partie finie : XP comptés à ce moment-là, une seule fois).
@@ -321,12 +322,12 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   (destination), `s` (id de la scène). Relues sans confiance (`lirePosition()` : bornées à la scène, invalides ignorées), interpolées
   (`creerSuivi()` : 350 ms de retard, angle par le plus court chemin, saut au-delà de 4 m, extrapolation 200 ms). Un
   joueur d'une autre destination ou d'une autre scène n'est pas montré (`memeLieu()`, #591).
-- **Équipe** (HUD, pastilles, #513) : avatar (#404) ou initiale dans un rond à sa couleur ; nom (« vous ») et statut
+- **Équipe** (HUD, pastilles, #513) : avatar (#404) ou initiale dans un rond à sa couleur ; nom (« toi ») et statut
   « · parti » (page fermée, ou absent de la présence) et « · de retour » dans l'infobulle et pour les lecteurs
   d'écran. Départs et retours annoncés (zone `#annonce`).
 - **État partagé** (`lireVoyageCommun()`) : `destination` (rang du groupe), `avatars` (nom → réglages #404 : la liste
   des joueurs d'une partie ne porte pas ceux des autres ; chacun écrit le sien à l'entrée), `vie` (battement).
-  - **Partir ensemble** : un joueur qui prend la sortie (« Toute l'équipe partira avec vous ») écrit la destination
+  - **Partir ensemble** : un joueur qui prend la sortie (« Toute l'équipe partira avec toi ») écrit la destination
     suivante (`partirEnsemble()`, une seule fois même si deux partent ensemble) ; chacun la voit, referme son panneau
     et part (annoncé). Reçue pendant un chargement : on y va dès « Entrer ». Depuis la partie 2 : quand tous sont
     prêts (voir ci-dessous).
@@ -335,7 +336,7 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
 - **Reprise** : une page rechargée revient dans la partie (`partie.reprendre()`, délai de 900 s) : écran de chargement
   de la destination du groupe, puis « Entrer » ; les autres la voient « parti » puis « de retour ». Une mission solo en
   cours avant d'entrer dans le groupe est interrompue (elle reprendra au début). Partie finie, abandonnée ou joueur
-  exclu : message « vous continuez le voyage seul ».
+  exclu : message « tu continues le voyage seul ».
 - **Quitter le groupe** (#532, manifeste 0.38.0) : bouton du menu, à plusieurs seulement ; départ voulu de la partie
   (plus de reprise), le joueur continue le voyage seul (`quitterGroupe()` de `src/groupe.js`, `tests/quitter-groupe.test.js`).
 - **Mémoire** : à plusieurs, la destination gardée reste celle du voyage seul (le carnet se remplit comme seul).
@@ -676,13 +677,13 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   agrandie ; **M** aussi (lu par `key` : le M d'un clavier AZERTY compris).
 - **Carte agrandie** (`<dialog>`) : le plan (glisser au doigt ou à la souris, pincer, molette, boutons + et −, flèches
   du clavier quand il a le focus ; de 120 m de large au plan entier), nom et cadenas des quartiers fermés au milieu de
-  leur partie visible ; liste **« Voyage rapide »** : « vous êtes ici » (lieu le plus proche à moins de 30 m), lieux
+  leur partie visible ; liste **« Voyage rapide »** : « tu es ici » (lieu le plus proche à moins de 30 m), lieux
   **découverts** dans un quartier ouvert avec leur distance à vol d'oiseau (un bouton chacun), lieux à découvrir « à
   pied d'abord » (sans bouton), puis une ligne par quartier fermé et la mission qui l'ouvre : **jamais de voyage vers un
   quartier fermé**. Plan à gauche et liste à droite en paysage, l'un sous l'autre en portrait. Le plan est caché aux
   lecteurs d'écran : la liste en tient lieu.
 - **Voyage rapide** : le personnage est posé sur le lieu (`monde.teleporter()`, à côté selon son rang à plusieurs), Lou
-  à côté de lui ; trajet « Autour de moi » et guide de Lou abandonnés ; annonce « Voyage rapide : vous voici à … ». Un
+  à côté de lui ; trajet « Autour de moi » et guide de Lou abandonnés ; annonce « Voyage rapide : te voici à … ». Un
   quartier dont le détail n'est pas chargé montre son écran de chargement (#488).
 - **Plaques de rue** : `plaques.json` (97 carrefours où se croisent au moins deux rues de 1880 de noms différents,
   regroupés à 12 m) ; à moins de 14 m, plaques émaillées empilées au coin, à 2,4 m du sol (HTML par-dessus la scène, aux
@@ -715,7 +716,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   entre deux), le personnage à l'arrière et Lou à côté ; la caméra reste celle du joueur (il peut la tourner). Bandeau
   « En route vers … · 26 s » et bouton **« Passer la traversée »** (44 px, focus dessus au départ) ; **E ou Entrée**
   passent aussi. Pendant la traversée : pas de marche, ni carte agrandie ni voyage rapide. À l'arrivée, le personnage
-  est posé sur le quai d'en face, annonce « Vous descendez du ferry-boat : Place aux Huiles. ».
+  est posé sur le quai d'en face, annonce « Tu descends du ferry-boat : Place aux Huiles. ».
 - **Mouvements réduits** (`prefers-reduced-motion` ou le menu) : pas de traversée animée, on descend tout de suite en
   face (aucun mouvement de caméra imposé).
 - **Tests** (`tests/ferry.test.js`) : plan relu (défauts, bornes, plan abîmé), passeurs (points, verbe, obstacles,
@@ -766,9 +767,9 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   musée.
 - **Carnet** : onglet **« Monuments n/N »** (après « Objets » et « Missions »), une page à la fois (maquette, écran 5) :
   « ‹ » et « › » (44 px, en haut, toujours visibles) et le compteur « 3/8 », puis le lieu et « découvert », le nom, le
-  texte, l'encart **« Le saviez-vous ? »**, « Encore 5 monuments pour la médaille « Marseille 1880 » » et **« Voir sur
+  texte, l'encart **« Le savais-tu ? »**, « Encore 5 monuments pour la médaille « Marseille 1880 » » et **« Voir sur
   la carte »** (ferme le carnet, ouvre la carte agrandie centrée sur le monument ; seulement dans la destination jouée).
-  Page à découvrir : son nom et le lieu où aller, sans le texte. Le carnet s'ouvre sur la première page découverte. Un encart absent (pas de « Le saviez-vous ? », pas de
+  Page à découvrir : son nom et le lieu où aller, sans le texte. Le carnet s'ouvre sur la première page découverte. Un encart absent (pas de « Le savais-tu ? », pas de
   « Voir sur la carte ») n'est simplement pas affiché (#543 : `tests/carnet-null.test.js`).
   Pas d'image « Vue du jeu » pour l'instant (la maquette en montre une).
 - **Annonce** : « Lieu découvert : Consigne sanitaire. … Nouvelle page dans le carnet : La Consigne sanitaire
@@ -1031,7 +1032,7 @@ Maquette validée par le porteur, variante B. Le bloc d'en-tête (titre, compteu
 indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
 
 - **Titre de la destination** : en grand au milieu à l'arrivée seulement (`arrivee()`, 4 s, `DUREE_TITRE`), puis caché
-  à l'œil (il reste le `h1` lu par les lecteurs d'écran) ; rappelé en tête du **Menu** (« Vous êtes à : … »). Un nom
+  à l'œil (il reste le `h1` lu par les lecteurs d'écran) ; rappelé en tête du **Menu** (« Tu es à : … »). Un nom
   long tient sur deux lignes au plus, puis « … » ; la carte laisse libres la colonne des boutons et les boutons de zoom.
   Fondu coupé en mouvements réduits.
 - **Capsule des compteurs**, centrée en haut : icône + nombre, façon arcade : objets de la destination (`objetsDe()`),
@@ -1105,7 +1106,7 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
 - **Ciel** (`src/logique/ciel.js`, `src/scene/ciel.js`) : dôme peint au chargement (dégradé de la brume de l'horizon
   au zénith, halo du soleil, nuages légers), et carte d'environnement (cube 32 px) qui éclaire les matières PBR ; la
   lumière hémisphérique passe de 0,75 à 0,5. Un appel de dessin et 0,5 Mo de textures, dans tous les crans (`ciel`
-  des `CRANS`). Les couleurs viennent de la brume du thème : aucune couleur en dur.
+  des `CRANS`). Les couleurs viennent du plan de la scène (#616 ; du thème à l'origine) : aucune couleur en dur.
 - **Budgets des crans « basse » et « minimale »** (`BUDGETS`, `depassements()` de `src/logique/qualite.js`) :
   250 / 200 appels de dessin, 250 k / 200 k triangles, 24 / 16 Mo de textures (56 / 52 Mo depuis la recette du Sprint 17,
   avec les humains de #519).
@@ -1159,10 +1160,10 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
 - **Ambiances de lumière** (`src/logique/ambiance.js`) déclarées par le plan de la scène (`ambiances`, `ambiance` par
   défaut) : `apres-midi` (fin d'après-midi chaude, défaut), `midi` (réglages des parties 1 et 2), `matin` (matin
   brumeux). Chacune règle le soleil (direction, couleur, intensité), les lumières hémisphérique et d'environnement, le
-  ciel (teinte multipliée à la couleur `--nv-*` du thème, nuages), la brume (début), l'obscurité des ombres et la
+  ciel (couleur ou teinte, clarté de l'horizon, nuages, #616), la brume (début), l'obscurité des ombres et la
   correction tonale. Recette : `?ambiance=matin` (absent en temps normal ; nom inconnu → défaut). Une scène sans
   ambiance garde les réglages neutres d'avant. Valeurs bornées à la lecture.
-- **Tests** : `tests/ambiance.test.js` (choix, valeurs bornées, horizon tiré du thème, recul de caméra avec la brume),
+- **Tests** : `tests/ambiance.test.js` (choix, valeurs bornées, couleurs du ciel, recul de caméra avec la brume),
   `tests/eau.test.js` (eau riche en haute seulement, cartes périodiques et reproductibles, écume), budgets des crans.
   Manifeste **0.34.0**. Socle : rien.
 
@@ -1453,7 +1454,7 @@ sur un bateau vide, puis revenait au départ.
   invités (panneau « Léa part en ferry-boat vers… dans N s · Monter à bord », annonce), et peuvent aussi monter par le
   passeur. Le lanceur seul a **« Partir »** (départ tout de suite) puis **« Passer la traversée »**, qui fait passer
   **tout le bateau** (choix au plus simple, le porteur n'avait pas tranché) ; les autres passagers lisent « Léa peut
-  passer la traversée ». Bateau en route ou qui attend en face : « déjà parti, attendez son retour » ; 8 places
+  passer la traversée ». Bateau en route ou qui attend en face : « déjà parti, attends son retour » ; 8 places
   (`PLACES`, deux par rang derrière le tendelet), au-delà : « complet ».
 - **Même bateau partout** : chacun anime son bateau à l'horloge commune (`api.horloge`) d'après `depart` et `fin` ;
   à bord, chacun à sa place (`placeABord()`), les autres passagers montrés sur le pont (`monde.placeABord()`, plus sur
@@ -1520,7 +1521,7 @@ dans le HUD (Lou n'accompagne que le voyage seul) et le coût ne valait que pour
 - **Consignes d'équipe du HUD** (`consignesDeLEquipe()`, `src/logique/equipe.js`) : pendant une mission de l'équipe,
   une ligne « Besoin d'aide ? Un indice pour l'équipe : −5 XP chacun. » et un bouton **« Indice · −5 XP »** pour
   chaque joueur, où qu'il soit. Le dernier indice révélé de l'étape remplace l'offre : « Indice de Tom : … »
-  (« Votre indice : … » pour celui qui l'a demandé). Plus d'indice : « Pas d'indice pour cette étape. », sans
+  (« Ton indice : … » pour celui qui l'a demandé). Plus d'indice : « Pas d'indice pour cette étape. », sans
   bouton. Le bouton « Indice » du panneau d'étape reste et marche pareil. La ligne se replie depuis #592.
 - **Montré à toute l'équipe** : `missionDuGroupe()` rend aussi `indicesPar` (`[{ texte, joueur }]`) ; un indice
   nouveau est annoncé à chacun (« Indice de Tom : … ») et s'ajoute au panneau d'étape ouvert, avec qui l'a demandé.
@@ -1589,17 +1590,17 @@ téléphone, mais le bouton ne réagissait pas.
   reviennent à la fermeture si le bateau attend encore. La bulle du passager (à bord) reste.
 - **Panneau du passeur** (choix : le garder ouvert plutôt que le refermer sous les doigts du joueur, qui le lit) : à
   plusieurs, une ligne y dit, mise à jour à chaque image, si le bateau de l'équipe attend à ce quai (« Le bateau de
-  Léa attend à quai : départ dans N s. « Monter à bord » vous y fait monter. »), s'il est complet ou parti
+  Léa attend à quai : départ dans N s. « Monter à bord » t’y fait monter. »), s'il est complet ou parti
   (`attenteAuPasseur()`). « Monter à bord » y rejoint ce bateau.
 - **Retour au toucher** : bouton désactivé et libellé **« Embarquement… »** jusqu'à la réponse de l'état partagé (au
-  plus 15 s, puis la bulle redevient active), même pour un bateau lancé depuis le passeur. Réussite : **« Vous êtes à
+  plus 15 s, puis la bulle redevient active), même pour un bateau lancé depuis le passeur. Réussite : **« Tu es à
   bord · départ dans N s vers… »** (texte du passager à quai, lanceur compris). Refus (déjà parti, complet, relu
   après coup si l'état a changé pendant l'écriture) : la raison est affichée dans la bulle (bordure corail) pendant
   6 s, et annoncée. Échec d'écriture (réseau, serveur) : « Embarquement non enregistré » et **« Réessayer »** pendant
   15 s, puis l'invitation revient. `monterAuFerry()` (`src/groupe.js`) rend l'issue (`'ecrit'`, `'rien'`, `'echec'`),
   traduite par `issueEmbarquement()`.
 - **Tests** (`tests/ferry-invitation.test.js`) : pas d'invitation sous un panneau, « Embarquement… » désactivé,
-  « Vous êtes à bord », refus affichés et effacés, « Réessayer » après un échec, ligne du passeur mise à jour.
+  « Tu es à bord », refus affichés et effacés, « Réessayer » après un échec, ligne du passeur mise à jour.
   Manifeste **0.41.1**. Socle et librairie : rien.
 
 ## Téléphone en paysage : coins Navinum en haut à gauche pendant le jeu (#538)
@@ -1989,7 +1990,7 @@ le porteur le 23/12, repris mot pour mot. La scène n'est plus `enPreparation` :
   **Nouvelle ville à monuments** : son événement dans le plan, dans `events` du manifeste, et une règle par niveau.
 - **Ville par ville** : l'événement part quand les monuments de **cette** ville sont complets, sans attendre le reste du voyage, et le
   carnet compte de même ce qui manque pour la médaille. Ville finie, d'autres non : « Tous les monuments de « … » sont dans
-  votre carnet. »
+  ton carnet. »
 - **Médailles** : « Premiers pas à Bordeaux » (4 monuments, Découverte) et « Bordeaux 1880 » (9, Explorateur).
 - **Reste à faire** : la description et le détail des niveaux (`DIFFICULTES`, écran de chargement) ne parlent que de Marseille, durée
   comprise ; des textes valables pour les deux villes sont proposés dans #557.
@@ -2155,7 +2156,7 @@ Le niveau se choisit sur l'écran de chargement, sous la barre, pendant que le d
 - **Capsule et carnet** : objets, missions et monuments du niveau ; une page gagnée à un autre niveau y reste découverte. Les XP sont
   ceux de tout le voyage, tous niveaux réunis.
 - **Médaille du carnet** : `medailles: [{ nom, niveaux }]` du plan, le même nom que dans la règle du manifeste (vérifié par les tests).
-  Une scène à monuments sans `medailles` : « Encore 2 monuments à découvrir. » Carnet complet : « Tous les monuments sont dans votre
+  Une scène à monuments sans `medailles` : « Encore 2 monuments à découvrir. » Carnet complet : « Tous les monuments sont dans ton
   carnet. », sans dire la médaille gagnée, puisque des pages venues d'un autre niveau ne la donnent pas (#573). Elle est annoncée
   quand Navinum la rend.
 - **Menu** : « Niveau : Découverte », sans bouton pour en changer ; rien si le niveau ne change rien au voyage (marché, village).
@@ -2417,4 +2418,49 @@ Téléphone approché (812 × 375, basse) : 30 i/s partout, le plafond du jeu, d
 - **Marseille sans mission** : « Trouve toutes les pages pour gagner une médaille. » ; **Bordeaux** (jeu de données) : « Je
   suis {personnage}, cocher du tramway. » Manifeste **0.65.0**.
 - **Crédits (#447)** : la clé `credits` du manifeste (données IGN, personnages, mouvements) est montrée sur la page `/credits` du
-  portail. Manifeste **0.65.1**.
+  portail. Manifeste **0.65.1**. Depuis **0.69.0** (#614), la date des données IGN y figure, comme le demande leur licence
+  (d'où elle vient : `outils/README.md`, « Crédits »).
+
+## Rejouer avec d'autres après un voyage fait seul (#503)
+
+- **« Voyage terminé »** (`src/ecrans/fin.js`) : à la dernière destination, une fois toutes ses missions réussies et le panneau
+  « Mission réussie » refermé (`voyageFini()`). Bilan (missions, XP), puis le panneau commun de la librairie
+  (`api.multijoueur.rejouerAvecDautres`) : parties ouvertes, créer la sienne, « Rejoindre avec un code ». « Continuer la visite » le
+  ferme ; le menu (« Rejouer avec d'autres ») y ramène. Voyage seul, joueur connecté et hors mode borne seulement. Pas de « Rejouer
+  seul » : le carnet garde un voyage fini. Une dernière destination sans mission n'a pas de fin, donc pas de panneau.
+- **Missions refaites à plusieurs** : une mission déjà réussie seul se rejoue avec l'équipe (`suiviDesOffres()`), et rapporte des XP
+  comme toute nouvelle partie. Le carnet garde la première réussite. Les missions déjà faites par l'équipe dans la partie ne sont plus
+  proposées : la dernière se lit dans l'état de la partie, les précédentes dans l'état partagé (`faites`, écrit au lancement de la
+  suivante, `missionLancee()`).
+- **Plusieurs parties dans la même page** : à la fin d'un groupe, tout ce qui venait de lui est oublié (`finirGroupe()`). Sans cela, les
+  rangs d'épreuves déjà finies resteraient : la première mission du groupe suivant ne se terminerait jamais.
+- **`?nvouverte=<id>`** sans joueur connecté : connexion par le portail, comme avec un lien d'invitation, puis entrée dans la partie.
+- **Tests** : `tests/rejouer.test.js` ; à deux navigateurs, `tests/parties/specs/worldtrip.spec.js` (« #503 »). Manifeste **0.66.0**.
+  Librairie 0.88.0.
+
+## Ciel ensoleillé (#616)
+
+Retour d'essai du porteur (24/12) : « je préfère le soleil ». Le ciel prenait toujours la couleur `--nv-brume` du thème, un gris fait
+pour les textes, au lieu du bleu déclaré par chaque scène.
+
+- **Couleur de la scène** (`couleursCiel()`, `src/logique/ambiance.js`) : `ciel.couleur` de l'ambiance, sinon `couleurs.ciel` du plan,
+  sinon le thème. Le reste du jeu garde les variables `--nv-*`.
+- **Ambiances** : `ciel.clarte` (0 à 1) éclaircit l'horizon, et donc la brume, vers un blanc un peu teinté par le soleil ; le zénith reste
+  tiré du bleu. `ciel.couleur` remplace le bleu : « Matin brumeux » garde un ciel gris. Après-midi et midi : soleil plus fort,
+  exposition plus haute ; l'après-midi, soleil à 27° de hauteur (37° avant), qu'on voit en levant un peu la caméra.
+- **Ciel** (`src/logique/ciel.js`, `src/scene/ciel.js`) : le bleu s'installe plus bas, nuages plus blancs, disque du soleil net dessiné
+  par le shader. Seuil de la lueur (`HALO`) de 0,82 à 0,95 : elle débordait sur le ciel clair avec un bord visible.
+- **Garonne ocre** : `couleurs.refletEau` du plan de Bordeaux teinte le reflet de l'eau, à tous les crans. Marseille n'en a pas.
+- **Tests** : `tests/ambiance.test.js`, `tests/ciel.test.js`. Manifeste **0.67.0**. Socle et librairie : rien.
+
+Mesures du 24/12, ancienne et nouvelle version en alternance (`parcours.mjs --angle gl --mesure 5`, carte intégrée Intel, 1920 × 1080, haute,
+deux séries ; celles de Bordeaux ont été refaites, un autre programme chargeait la machine pendant les premières) :
+
+| Étape | Images par seconde, avant | Après |
+|---|---|---|
+| Marseille, quai des Belges | 59,2 et 55,4 | 55,9 et 57,4 |
+| Marseille, ferry | 51,8 et 51,0 | 54,2 et 52,8 |
+| Bordeaux, quai de la Bourse | 52,0 et 50,2 | 51,6 et 56,3 |
+| Bordeaux, pont de pierre | 54,0 et 53,5 | 54,6 et 58,5 |
+
+Mêmes appels de dessin. Téléphone approché (812 × 375, basse) : 30 i/s, le plafond du jeu, avant comme après.

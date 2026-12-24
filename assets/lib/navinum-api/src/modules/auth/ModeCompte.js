@@ -46,7 +46,7 @@ export class ModeCompte {
     async reprendre(memoriser) {
         const saved = memoriser ? this.stockage.lire() : null;
         if (!saved || saved.mode !== 'compte') {
-            throw erreurs.creer('NON_IDENTIFIE', 'Connectez-vous avec votre adresse e-mail et votre mot de passe.');
+            throw erreurs.creer('NON_IDENTIFIE', 'Connecte-toi avec ton adresse e-mail et ton mot de passe.');
         }
         if (!ModeInvite.expire(saved)) {
             return saved;
@@ -56,7 +56,7 @@ export class ModeCompte {
             return this.conserver({ ...saved, ...res.visiteur, token: res.token, expiresAt: res.expiresAt }, memoriser);
         } catch (error) {
             if (erreurs.est(error, 'NON_IDENTIFIE')) {
-                throw erreurs.creer('NON_IDENTIFIE', 'Session expirée : reconnectez-vous avec votre mot de passe.');
+                throw erreurs.creer('NON_IDENTIFIE', 'Session expirée : reconnecte-toi avec ton mot de passe.');
             }
             throw error;
         }

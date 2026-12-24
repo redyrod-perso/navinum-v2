@@ -78,7 +78,7 @@ async function ecrireDepart() {
     if (plans.some(p => !p) || !lots) {
         afficher(el('p', { class: 'nv-alerte nv-alerte--erreur', role: 'alert' }, etat.entrainement
             ? 'Pas assez de plans ou d\'objets dans le thème pour cette partie.'
-            : 'Les objets tirés ne vont pas avec les entrepôts : vérifiez « Caisses de chaque entrepôt » dans la configuration.'));
+            : 'Les objets tirés ne vont pas avec les entrepôts (réglage « Caisses de chaque entrepôt » à corriger).'));
         return;
     }
     await ecrire((lu) => {

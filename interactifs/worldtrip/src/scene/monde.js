@@ -56,7 +56,7 @@ import { construireVehicule } from './vehicule.js';
 import { creerCiel } from './ciel.js';
 import { creerRendu } from './rendu.js';
 import { reglagesCiel } from '../logique/ciel.js';
-import { choisirAmbiance, horizonTeinte } from '../logique/ambiance.js';
+import { choisirAmbiance, couleursCiel } from '../logique/ambiance.js';
 import { creerEau } from './eau.js';
 import { reglagesEau } from '../logique/eau.js';
 import { cadence, distanceDetail, estEnScene, horsDeVue, modeleDe, modelesNecessaires, niveauDetail } from '../logique/personnages.js';
@@ -75,9 +75,10 @@ const lineaire = (rgb) => Color3.FromInts(...rgb).toLinearSpace();
  * Crée le moteur et charge la scène. `scene` : plan d'une scène du catalogue (src/scenes/) ; `points` et `vehicules` :
  * ses PNJ, ses objets (src/logique/voyage.js) et son véhicule **à tous les niveaux de difficulté** (#574), pour charger
  * tous les modèles possibles ; `contenu()` : appelée une fois tout chargé, promesse de ce qui est posé, une fois le niveau
- * choisi : { points, ramasses, fermes, vehicule } ; `couleurs` : ciel et eau du thème (main.js, variables
- * --nv-*), à défaut ceux de la scène ; le ciel et la brume ont la même couleur (au loin, le décor se fond dans le
- * ciel). `onProgres(fraction)` suit le téléchargement des modèles (src/logique/chargement.js) ; `ramasses` : objets déjà dans le
+ * choisi : { points, ramasses, fermes, vehicule } ; `couleurs` : couleurs du thème (main.js, variables --nv-*) : l'eau et
+ * les barrières le suivent, à défaut celles de la scène ; le ciel, lui, vient de la scène, le thème ne servant que de
+ * repli (#616). L'horizon et la brume ont la même couleur (au loin, le décor se fond dans le ciel).
+ * `onProgres(fraction)` suit le téléchargement des modèles (src/logique/chargement.js) ; `ramasses` : objets déjà dans le
  * carnet (absents de la place) ; `onImage()` est appelée après chaque image rendue (repères, bouton d'action) ; `rang` :
  * rang du joueur dans la partie à plusieurs (#406), qui décale son point de départ. `compagnon` (#484) : { couleur }
  * du compagnon de voyage (voyage seul), ou null ; `onCompagnon(evenements)` reçoit ses événements
@@ -109,8 +110,8 @@ export async function creerMonde(canvas, {
     scene.useRightHandedSystem = true; // mêmes coordonnées que glTF, Blender (outils/blender) et src/logique
     // Ambiance de lumière (#520, partie 3) : celle du plan de la scène, ou `?ambiance=` pour la recette
     const ambiance = choisirAmbiance(planDeBase, ambianceDemandee);
-    const theme = Color3.FromInts(...(couleurs.ciel ?? planDeBase.couleurs.ciel));
-    const ciel = Color3.FromArray(horizonTeinte(theme.asArray(), ambiance));
+    const { bleu, horizon } = couleursCiel(planDeBase, ambiance, couleurs.ciel);
+    const ciel = Color3.FromArray(horizon);
     scene.clearColor = new Color4(ciel.r, ciel.g, ciel.b, 1);
     scene.ambientColor = new Color3(0.3, 0.3, 0.3);
     scene.fogMode = Scene.FOGMODE_LINEAR;
@@ -131,7 +132,7 @@ export async function creerMonde(canvas, {
     // Ciel (#520) : dôme peint au chargement (dégradé accordé à la brume, soleil, nuages légers) et carte
     // d'environnement ; dans tous les crans, ils ne coûtent presque rien au rendu (src/scene/ciel.js)
     const leCiel = creerCiel(scene, reglagesCiel({
-        horizon: [ciel.r, ciel.g, ciel.b], soleil: soleil.direction.scale(-1).asArray(),
+        horizon, bleu, soleil: soleil.direction.scale(-1).asArray(),
         couleurSoleil: soleil.diffuse.asArray(), sol: lumiere.groundColor.asArray(), nuages: ambiance.ciel.nuages,
     }));
     scene.environmentIntensity = ambiance.environnement;
@@ -580,6 +581,11 @@ export async function creerMonde(canvas, {
     // Eau qui scintille (effet du cran de qualité, jamais avec les mouvements réduits), teintée par le thème
     const estEau = (m) => m.name === 'eau' || m.name === 'mer-claire';
     const eaux = decor.materials.filter(estEau);
+    // `refletEau` du plan (#616) : teinte du reflet ; un fleuve limoneux reste ocre sous un ciel bleu, à tous les crans
+    const teinterReflet = (matieres) => {
+        if (plan.couleurs.refletEau) for (const m of matieres.filter(estEau)) m.reflectionColor = lineaire(plan.couleurs.refletEau);
+    };
+    teinterReflet(eaux);
     for (const m of eaux) {
         m.unfreeze?.();
         figees.delete(m);
@@ -686,6 +692,7 @@ export async function creerMonde(canvas, {
             m.doNotSyncBoundingInfo = true;
         }
         rendu.recevoir(conteneur.meshes);
+        teinterReflet(conteneur.materials);
         eau.ajouter(conteneur.meshes);
         await Promise.all(conteneur.meshes.filter((m) => m.material && m.getTotalVertices() > 0)
             .map((m) => m.material.forceCompilationAsync(m).catch(() => {})));

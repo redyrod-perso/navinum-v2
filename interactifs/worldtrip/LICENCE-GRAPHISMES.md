@@ -17,7 +17,9 @@ publiés hors Git, #487) : construite d'après les données ouvertes de l'IGN (e
 `voie_nommee`, extrait `outils/ign/voies.json`)
 ([Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/)). Emprises, hauteurs et relief
 viennent de ces données ; la géométrie, les textures et les couleurs sont écrites par le script (CC0 ci-dessus pour
-cette part). Toute réutilisation doit garder la mention de la source. Il en va de même du **plan de la mini-carte**
+cette part). Données : BD TOPO, édition du
+15 septembre 2026 ; BD ORTHO, photos aériennes de 2023 à 2026 ; RGE ALTI, consulté en décembre 2026 (détail :
+`outils/README.md`, « Crédits »). Toute réutilisation doit garder la mention de la source et de ces dates. Il en va de même du **plan de la mini-carte**
 (`ressources/images/marseille-carte.webp`, dessiné par `outils/ign/carte.py` d'après le même extrait retouché, #492),
 dont la source est rappelée sous la carte agrandie du jeu.
 

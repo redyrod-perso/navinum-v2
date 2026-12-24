@@ -14,12 +14,14 @@ use App\Portail\Portail;
 use App\Portail\Scenes;
 use App\Portail\Slugs;
 use App\Entity\Typologie;
+use App\Gamification\GamificationService;
 use App\Service\ConfigSchema;
 use App\Service\ManifestImporter;
 use App\Service\MediaRefuse;
 use App\Service\MediasConfiguration;
 use App\Service\OngletsConfiguration;
 use App\Service\Mediatheque;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -175,6 +177,15 @@ final class JeuxDeDonnees
             foreach (array_reverse(self::TYPES) as $type) {
                 foreach ($parType[$type] ?? [] as $suivi) {
                     $entite = $this->em->find($suivi->getClasse(), $suivi->getEntiteId());
+                    if ($entite instanceof Medaille && null !== $autre = $this->autreInteractif($entite, $parType['interactif'] ?? [])) {
+                        // Médaille commune (#502) encore donnée par un jeu qui reste : conservée, et suivie avec lui
+                        $repreneur = $repo->findOneBy(['classe' => Interactif::class, 'entiteId' => $autre->getId()]);
+                        if (null !== $repreneur) {
+                            $this->suivreSansRapport($repreneur->getJeu(), $suivi->getCle(), $entite);
+                        }
+                        $this->em->remove($suivi);
+                        continue;
+                    }
                     if ($entite instanceof Media) {
                         $medias[] = $entite;
                     } elseif (null !== $entite) {
@@ -327,6 +338,27 @@ final class JeuxDeDonnees
         $this->rapport['misAJour'][] = $id;
 
         return $entite;
+    }
+
+    /**
+     * Interactif, hors de ceux du jeu retiré, dont les règles donnent encore cette médaille ; null s'il n'y en a pas.
+     *
+     * @param list<JeuDonneesElement> $retires interactifs retirés avec le jeu
+     */
+    private function autreInteractif(Medaille $medaille, array $retires): ?Interactif
+    {
+        $autres = $this->em->getRepository(Interactif::class)->createQueryBuilder('i');
+        if ([] !== $retires) {
+            $ids = array_map(static fn (JeuDonneesElement $s): string => $s->getEntiteId()->toRfc4122(), $retires);
+            $autres->where('i.id NOT IN (:ids)')->setParameter('ids', $ids, ArrayParameterType::STRING);
+        }
+        foreach ($autres->getQuery()->getResult() as $interactif) {
+            if (\in_array($medaille->getLibelle(), GamificationService::medaillesCitees($interactif), true)) {
+                return $interactif;
+            }
+        }
+
+        return null;
     }
 
     /** Suivi d'une entité créée indirectement (par l'import d'un manifeste), retirée avec le jeu. */

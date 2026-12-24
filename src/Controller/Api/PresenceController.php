@@ -20,8 +20,9 @@ use Symfony\Component\Routing\Attribute\Route;
  *   seulement). Bearer visiteur facultatif (sans lui, la page compte pour un visiteur, 100 pages au plus par adresse).
  *   120 par minute et par visiteur connecté ; sans Bearer, 600
  *   par minute et par adresse (les visiteurs d'un musée partagent souvent la même adresse).
- * - GET  /api/portail/presence → { disponible, musee, expositions: {id: n}, interactifs: {id: n}, parties } : nombres
- *   seulement, pour tous (public) ; `parties` = parties ouvertes (#498, liste : `/api/portail/parties-ouvertes`).
+ * - GET  /api/portail/presence → { disponible, musee, expositions: {id: n}, interactifs: {id: n}, parties,
+ *   partiesParEtape: {id: n} } : nombres seulement, pour tous (public) ; `parties` = parties ouvertes (#498, liste :
+ *   `/api/portail/parties-ouvertes`), `partiesParEtape` = les mêmes par étape (#500).
  * - GET  /api/portail/presence/visibles?exposition=&interactif=&q= → { disponible, total, joueurs: [{ cle, pseudo, avatar,
  *   avatarReglages, expositions, interactifs, enPartie, partie }] } : visiteurs qui se montrent aux autres (`cle` : pour
  *   les inviter, #426, propre au demandeur) ; Bearer d'un
@@ -72,7 +73,7 @@ final class PresenceController extends AbstractController
         $visiteur = $this->jetons->fromRequest($request);
         // Comptes seulement (décision du porteur) : un invité, qui ne peut pas se montrer, ne voit que les nombres
         if (null === $visiteur || CompteVisiteur::TYPE !== $visiteur->getType() || !$visiteur->isActive()) {
-            return new JsonResponse(['error' => 'Connectez-vous pour voir qui joue en ce moment.', 'code' => 'NON_IDENTIFIE'], 401);
+            return new JsonResponse(['error' => 'Connecte-toi pour voir qui joue en ce moment.', 'code' => 'NON_IDENTIFIE'], 401);
         }
         if (!$this->limiteVisibles->create($visiteur->getId()->toRfc4122())->consume()->isAccepted()) {
             return self::trop();
@@ -83,6 +84,6 @@ final class PresenceController extends AbstractController
 
     private static function trop(): JsonResponse
     {
-        return new JsonResponse(['error' => 'Trop de demandes : réessayez dans un instant.', 'code' => 'TROP_DE_REQUETES'], 429);
+        return new JsonResponse(['error' => 'Trop de demandes : réessaie dans un instant.', 'code' => 'TROP_DE_REQUETES'], 429);
     }
 }

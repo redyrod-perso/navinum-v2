@@ -2,7 +2,7 @@
   "id": "bordeaux",
   "titre": "Bordeaux, le port de la Lune",
   "description": "Grande scène « Bordeaux vers 1880 » (#548), la ville d'après les données de l'IGN (BD TOPO, RGE ALTI, BD ORTHO ; Licence Ouverte Etalab 2.0), coordonnées du jeu en mètres, origine sur le quai devant la place de la Bourse, x vers l'est, z vers le sud, altitudes au-dessus de la Garonne. Cinq quartiers (polygones de outils/ign/bordeaux/quartiers.json), ressources hors Git construites par outils/blender/bordeaux.py et publiées par bin/publier-ressources (#485). Reconstitution de 1880 (#552) : écarts à l'IGN et sources dans outils/ign/bordeaux/1880.json. « eauPropre » : la Garonne garde sa couleur limoneuse, sans celle du thème. Monuments faits à la main : #553, #554 (outils/blender/monuments/) ; « lointain » : silhouettes de la flèche Saint-Michel, de la tour Pey-Berland et de la cathédrale, vues au-delà de la brume (#554) ; tramway à chevaux (« vehicule », #555) : ligne des Quinconces à Saint-Michel sur les rails de 1880.json, arrêts intermédiaires plausibles, non sourcés (#549), « desserte » : arrêts par niveau de difficulté ; carte, lieux et quartiers à ouvrir : #556. Pages de monuments, médailles, emplacements du voyage et marché des Capucins en plein air : #557. Mêmes ambiances et même portée de vue que Marseille.",
-  "texte": "Le port de Bordeaux vers 1880 : la Garonne en croissant, les quais, la place de la Bourse, le pont de pierre et, sur l'autre rive, La Bastide. Votre personnage est sur le quai, devant la place de la Bourse.",
+  "texte": "Le port de Bordeaux vers 1880 : la Garonne en croissant, les quais, la place de la Bourse, le pont de pierre et, sur l'autre rive, La Bastide. Ton personnage est sur le quai, devant la place de la Bourse.",
   "quartiers": [
     {"id": "q1", "nom": "Le cœur du port", "modele": "modeles/bordeaux-q1.glb", "allege": "modeles/bordeaux-q1-allege.glb", "terrain": "terrains/bordeaux-q1.bin", "polygone": [[-900, -640], [140, -640], [120, -450], [280, 0], [470, 300], [200, 375], [138, 378], [-290, 405], [-290, 240], [-900, 240]]},
     {"id": "q2", "nom": "Les Chartrons", "modele": "modeles/bordeaux-q2.glb", "allege": "modeles/bordeaux-q2-allege.glb", "terrain": "terrains/bordeaux-q2.bin", "ouvreApres": 1, "niveaux": ["explorateur"], "polygone": [[-900, -1800], [650, -1800], [450, -1350], [320, -1100], [140, -640], [-900, -640]]},
@@ -12,12 +12,12 @@
   ],
   "lointain": "modeles/bordeaux-lointain.glb",
   "vue": 7,
-  "couleurs": {"ciel": [158, 204, 237], "eau": [124, 118, 92], "eauPropre": true, "barriere": [178, 74, 58]},
+  "couleurs": {"ciel": [158, 204, 237], "eau": [124, 118, 92], "eauPropre": true, "refletEau": [232, 216, 186], "barriere": [178, 74, 58]},
   "ambiance": "apres-midi",
   "ambiances": {
-    "apres-midi": {"titre": "Fin d'après-midi chaude", "soleil": {"direction": [0.75, -0.6, -0.3], "couleur": [1, 0.88, 0.72], "intensite": 1.9}, "hemisphere": 0.5, "environnement": 1.0, "ciel": {"teinte": [1.03, 1, 0.96], "nuages": 0.35}, "brume": 1, "ombres": {"obscurite": 0.3}, "tons": {"exposition": 1.15, "contraste": 1.12, "saturation": 18}},
-    "midi": {"titre": "Midi neutre", "soleil": {"direction": [-0.4, -1, 0.5], "couleur": [1, 0.95, 0.85], "intensite": 1.6}, "hemisphere": 0.5, "environnement": 1.1, "ciel": {"teinte": [1, 1, 1], "nuages": 0.4}, "brume": 1, "ombres": {"obscurite": 0.35}, "tons": {"exposition": 1.15, "contraste": 1.1, "saturation": 20}},
-    "matin": {"titre": "Matin brumeux", "soleil": {"direction": [-0.8, -0.38, -0.3], "couleur": [1, 0.93, 0.84], "intensite": 1.25}, "hemisphere": 0.65, "environnement": 1.2, "ciel": {"teinte": [0.97, 0.99, 1.02], "nuages": 0.6}, "brume": 0.7, "ombres": {"obscurite": 0.55}, "tons": {"exposition": 1.2, "contraste": 1.0, "saturation": 6}}
+    "apres-midi": {"titre": "Fin d'après-midi chaude", "soleil": {"direction": [0.8, -0.44, -0.32], "couleur": [1, 0.87, 0.68], "intensite": 3}, "hemisphere": 0.45, "environnement": 1.15, "ciel": {"teinte": [1, 1, 1], "clarte": 0.5, "nuages": 0.42}, "brume": 1, "ombres": {"obscurite": 0.25}, "tons": {"exposition": 1.5, "contraste": 1.12, "saturation": 26}},
+    "midi": {"titre": "Midi neutre", "soleil": {"direction": [-0.4, -1, 0.5], "couleur": [1, 0.95, 0.85], "intensite": 2.1}, "hemisphere": 0.5, "environnement": 1.15, "ciel": {"teinte": [1, 1, 1], "clarte": 0.45, "nuages": 0.4}, "brume": 1, "ombres": {"obscurite": 0.3}, "tons": {"exposition": 1.4, "contraste": 1.1, "saturation": 20}},
+    "matin": {"titre": "Matin brumeux", "soleil": {"direction": [-0.8, -0.38, -0.3], "couleur": [1, 0.93, 0.84], "intensite": 1.25}, "hemisphere": 0.65, "environnement": 1.2, "ciel": {"couleur": [204, 207, 212], "teinte": [0.97, 0.99, 1.02], "clarte": 0, "nuages": 0.6}, "brume": 0.7, "ombres": {"obscurite": 0.55}, "tons": {"exposition": 1.2, "contraste": 1.0, "saturation": 6}}
   },
   "limites": {"minX": -760, "maxX": 1300, "minZ": -1300, "maxZ": 1330},
   "depart": {"x": 30, "z": 0, "angle": -1.5708},

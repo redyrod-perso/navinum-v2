@@ -46,7 +46,7 @@ export function surPortee(objet) {
         const { ouverte } = accesPorte(objet);
         examiner.disabled = !cible;
         examiner.textContent = cible ? `${ouverte ? 'Entrer' : 'Fermée'} : ${cible.titre}` : 'Porte';
-        canvas.setAttribute('aria-label', `${etat.salle.titre}. Vous êtes devant la porte : ${cible?.titre ?? 'sans issue'}${ouverte ? '' : ' (fermée)'}.`);
+        canvas.setAttribute('aria-label', `${etat.salle.titre}. Tu es devant la porte : ${cible?.titre ?? 'sans issue'}${ouverte ? '' : ' (fermée)'}.`);
         if (cible) annoncer(`Porte : ${cible.titre}${ouverte ? '. Entrée pour y aller.' : ', fermée.'}`);
         // Une porte ouverte attire l'œil (#322) ; une porte fermée, non (rien à faire)
         majAttentionExaminer(cible && ouverte ? `porte:${objet.vers}:ouverte` : null);
@@ -58,12 +58,12 @@ export function surPortee(objet) {
     examiner.disabled = !fiche;
     examiner.textContent = fiche ? `Examiner : ${fiche.titre}` : 'Examiner';
     canvas.setAttribute('aria-label', fiche
-        ? `${etat.salle.titre}. Vous êtes devant : ${fiche.titre}.`
+        ? `${etat.salle.titre}. Tu es devant : ${fiche.titre}.`
         : `${etat.salle.titre}, vue de dessus en perspective.`);
     // Appel (#322) : objet pas encore examiné, ou énigme à deux qui attend un second joueur ici
     const attend = fiche && attenteConjointeSur(fiche.id);
     const aFaire = fiche && (!etat.suivi.estVu(fiche.id) || attend);
-    if (fiche) annoncer(attend ? `Un coéquipier vous attend : ${fiche.titre}. Entrée pour examiner.` : aFaire ? `Objet à examiner : ${fiche.titre}. Entrée pour examiner.` : `${fiche.titre} à portée. Entrée pour examiner.`);
+    if (fiche) annoncer(attend ? `Un coéquipier t’attend : ${fiche.titre}. Entrée pour examiner.` : aFaire ? `Objet à examiner : ${fiche.titre}. Entrée pour examiner.` : `${fiche.titre} à portée. Entrée pour examiner.`);
     majAttentionExaminer(aFaire ? `objet:${fiche.id}${attend ? `:conjoint:${attend.rang}` : ''}` : null);
 }
 

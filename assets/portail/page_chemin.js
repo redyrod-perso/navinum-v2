@@ -5,13 +5,16 @@ import { seRecouvrent } from './chemin/halte.js';
 import { vueDeScene } from './chemin/scene.js';
 import { repartirPresents } from './chemin/visiteurs.js';
 import { dessinerJeton } from './jeton.js';
-import { api, etatPresence, ouvrirJeu, progressionDuJoueur } from './navinum.js';
+import { api, etapesDeLaPage, etatPresence, ouvrirJeu, pastille, pastilleHorloge, progressionDuJoueur, reglages } from './navinum.js';
+import { aRejoindre, detailPartie, nombreParties, partiesAttendent, partiesDe, quiAttend, rendezVousDe, sansHote, texteParties } from './parties.js';
+import { aiguilles, annonce, compteARebours, prochain } from './rendez_vous.js';
 
 /*
  * Page du portail dessinée comme un chemin (#600, #601) : ce que l'accueil et la page d'une exposition ont en commun. Le
  * serveur rend une liste de liens, complète sans JavaScript ; cette classe dessine le chemin (assets/portail/chemin/) et
  * pose chaque texte (cible `scene`, dans l'ordre des scènes, `data-scene` au format du catalogue) à côté de sa scène.
- * Aussi : place gardée dans l'historique, visiteurs présents, joueur et partie à reprendre, fenêtre « Liste ».
+ * Aussi : place gardée dans l'historique, visiteurs présents, joueur et partie à reprendre, parties ouvertes à rejoindre
+ * (#500), prochains rendez-vous et leur compte à rebours (#501), fenêtre « Liste ».
  *
  * Une page l'étend, remplit `this.scenes` (`lireScenes()`), puis appelle `demarrer()`.
  */
@@ -22,10 +25,16 @@ const PAUSE = 200;
 const SANS_TAILLE = { largeur: 0, hauteur: 0 };
 
 export class PageChemin extends Controller {
-    static targets = ['toile', 'espace', 'scene', 'texteProgression', 'reprendre', 'erreur', 'liste'];
+    static targets = [
+        'toile', 'espace', 'scene', 'texteProgression', 'reprendre', 'erreur', 'liste',
+        'partie', 'partiesNombre', 'choix', 'choixListe', 'invitation', 'invitationTitre', 'invitationErreur', 'annonceRendezVous',
+    ];
     static classes = ['anime', 'simple'];
+    static values = { rendezVous: Array };
 
     disconnect() {
+        this.arretParties?.();
+        clearInterval(this.battement);
         this.arreter();
     }
 
@@ -53,6 +62,7 @@ export class PageChemin extends Controller {
             espace: this.espaceTarget,
             auDessin: (etat) => this.placer(etat),
             auToucher: (rang) => this.toucher(rang),
+            auToucherPartie: (rang) => this.boutonPartie(rang).click(),
             depart: this.placeNotee(),
             ...options,
         });
@@ -86,7 +96,10 @@ export class PageChemin extends Controller {
 
     /** Tailles des textes, relues seulement quand elles changent : les lire à chaque image ralentirait le dessin. */
     mesurer(entrees) {
-        for (const { target } of entrees) this.tailles.set(target, { largeur: target.offsetWidth, hauteur: target.offsetHeight });
+        for (const { target } of entrees) {
+            const greffe = target.querySelector('.portail-greffe:not([hidden])')?.offsetTop ?? null;
+            this.tailles.set(target, { largeur: target.offsetWidth, hauteur: target.offsetHeight, greffe });
+        }
         this.chemin?.demander();
     }
 
@@ -222,6 +235,11 @@ export class PageChemin extends Controller {
         return this.pions.get(cle);
     }
 
+    /** Ce qui attend sur le bord de la scène : l'hôte, ou l'horloge d'un rendez-vous où personne n'est arrivé. */
+    pionDePartie(partie) {
+        return sansHote(partie) ? { jeton: null, heure: aiguilles(partie.rendezVous.heure) } : this.pion(partie.hote);
+    }
+
     /** Progression du joueur connecté ; null : visiteur sans joueur. */
     lireProgression() {
         return api.auth.joueur() ? progressionDuJoueur() : Promise.resolve(null);
@@ -243,18 +261,208 @@ export class PageChemin extends Controller {
     }
 
     /** Reprend la partie en cours. */
-    async reprendre({ currentTarget: bouton }) {
+    reprendre({ currentTarget: bouton }) {
+        return this.lancer(bouton, bouton.dataset.etape);
+    }
+
+    /**
+     * Lance un jeu depuis un bouton de la page, dans l'exposition où il est montré (#611) ; `options` : voir `ouvrirJeu` ;
+     * `erreur` : où écrire un échec.
+     */
+    lancer(bouton, etape, options, erreur = this.erreurTarget) {
+        const exposition = bouton.closest('[data-exposition]')?.dataset.exposition;
+        return this.occuper(bouton, erreur, () => ouvrirJeu(etape, { exposition, ...options }));
+    }
+
+    /** Fait l'action d'un bouton, une fois à la fois ; un échec s'écrit dans `erreur`. */
+    async occuper(bouton, erreur, action) {
         if (bouton.getAttribute('aria-busy') === 'true') return;
         bouton.setAttribute('aria-busy', 'true');
-        this.erreurTarget.hidden = true;
+        erreur.hidden = true;
         try {
-            await ouvrirJeu(bouton.dataset.etape);
+            await action();
         } catch (error) {
             const { titre, message } = window.NavinumAPI.erreurs.decrire(error);
-            this.erreurTarget.textContent = `${titre} : ${message}`;
-            this.erreurTarget.hidden = false;
+            erreur.textContent = `${titre} : ${message}`;
+            erreur.hidden = false;
         }
         bouton.removeAttribute('aria-busy');
+    }
+
+    /**
+     * Suit les parties ouvertes aux autres visiteurs (#500), en direct : leur nombre pour tous, en bas de l'écran ; pour un
+     * compte qui se montre aux autres, chacune est aussi greffée sur la scène de son exposition ou de son jeu.
+     * @param {{exposition?: string}} [filtre]
+     */
+    suivreParties(filtre = {}) {
+        this.arretParties = api.multijoueur.ouvertes.suivre(filtre, (liste) => this.montrerParties(liste));
+        this.suivreRendezVous();
+    }
+
+    /** Annonce les rendez-vous à venir (#501) et fait avancer leur compte à rebours, à l'heure du serveur. */
+    suivreRendezVous() {
+        clearInterval(this.battement);
+        this.montrerRendezVous();
+        // Sans rendez-vous dans la page, une partie de rendez-vous peut encore s'ouvrir : son texte suit la liste, chaque minute
+        if (!this.rendezVousValue.length) return;
+        this.battement = setInterval(() => { if (!document.hidden) this.montrerRendezVous(); }, 1000);
+        api.horloge.synchroniser({ mesures: 1 });
+    }
+
+    /**
+     * Sur chaque scène sans partie à rejoindre, le prochain rendez-vous de son exposition ou de son jeu : une horloge sur le
+     * bord et son annonce. La partie d'un rendez-vous, elle, porte l'heure dans son propre texte.
+     */
+    montrerRendezVous() {
+        this.etapes ??= etapesDeLaPage(); // relue une fois : on repasse ici chaque seconde
+        const { etapes } = this;
+        const maintenant = api.horloge.maintenant();
+        const secondes = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const rebours = ({ heure, compteARebours: montre }) => (montre ? compteARebours(heure, maintenant, secondes) : '');
+        let change = false;
+        this.sceneTargets.forEach((el, rang) => {
+            const cible = this.annonceRendezVousTargets.find((annonceEl) => el.contains(annonceEl));
+            if (!cible) return; // départ d'une exposition
+            const { exposition, etape } = el.dataset;
+            const ici = exposition ? partiesDe(this.rendezVousValue, 'exposition', exposition, etapes) : partiesDe(this.rendezVousValue, 'etape', etape, etapes);
+            const [partie, ...autres] = this.parties?.[rang] ?? [];
+            const choisi = partie ? undefined : prochain(ici, this.partiesParEtape, maintenant);
+            const heure = choisi?.heure ?? null;
+            if (heure !== (cible.dataset.heure ?? null)) {
+                change = true;
+                if (heure) cible.dataset.heure = heure;
+                else delete cible.dataset.heure;
+                this.scenes[rang].rendezVous = heure && aiguilles(heure);
+            }
+            cible.hidden = !choisi;
+            if (choisi) this.ecrireChamps(cible, { texte: annonce(choisi, maintenant), rebours: rebours(choisi) });
+            if (!partie?.rendezVous || autres.length) return;
+            const prevu = ici.find((r) => r.etape === partie.etape && Date.parse(r.heure) === Date.parse(partie.rendezVous.heure));
+            this.ecrireChamps(this.boutonPartie(rang), sansHote(partie)
+                ? { texte: annonce(partie.rendezVous, maintenant), rebours: prevu ? rebours(prevu) : '' }
+                : { rebours: rendezVousDe(partie.rendezVous, maintenant) });
+        });
+        if (change) this.chemin?.demander();
+    }
+
+    /** Écrit des textes dans leurs champs, seulement ceux qui changent : le compte à rebours repasse chaque seconde. */
+    ecrireChamps(el, textes) {
+        for (const [champ, texte] of Object.entries(textes)) {
+            const cible = el.querySelector(`[data-champ="${champ}"]`);
+            if (cible.textContent !== texte) cible.textContent = texte;
+        }
+    }
+
+    montrerParties({ acces, parEtape, parties }) {
+        const etapes = etapesDeLaPage();
+        this.accesParties = acces;
+        this.partiesParEtape = parEtape;
+        this.parties = this.sceneTargets.map((el, rang) => {
+            const { exposition, etape } = el.dataset;
+            const ici = exposition ? partiesDe(parties, 'exposition', exposition, etapes) : partiesDe(parties, 'etape', etape, etapes);
+            const bouton = this.boutonPartie(rang);
+            if (!bouton) return []; // départ d'une exposition
+            this.scenes[rang].partie = ici.length ? this.pionDePartie(ici[0]) : null;
+            bouton.hidden = !ici.length;
+            if (!ici.length) return ici;
+            const textes = { rebours: '', ...texteParties(ici, api.horloge.maintenant()) };
+            if (etape) textes.jeu = ''; // la scène porte déjà le nom du jeu
+            this.ecrireChamps(bouton, textes);
+            if (ici.length > 1) bouton.setAttribute('aria-haspopup', 'dialog');
+            else bouton.removeAttribute('aria-haspopup');
+            return ici;
+        });
+        const montrees = this.sceneTargets.flatMap(({ dataset }) => dataset.etape ?? JSON.parse(dataset.etapes ?? '[]'));
+        const nombre = nombreParties(parEtape, montrees, etapes);
+        this.ecrireNombre(this.partiesNombreTarget, nombre, aRejoindre(nombre));
+        if (nombre) this.invitationTitreTarget.textContent = partiesAttendent(nombre);
+        this.montrerRendezVous();
+        if (this.choixTarget.open) this.remplirChoix();
+        this.chemin?.demander();
+    }
+
+    /** Nombre de parties, dans un bouton (`choisirPartie`) ; sur place (écran partagé du musée, #504), le nombre seul (`simple`), sans bouton. */
+    ecrireNombre(el, nombre, texte, simple = texte) {
+        el.hidden = !nombre;
+        const bouton = el.querySelector('button');
+        if (reglages.mode === 'sur_place' || !bouton) el.textContent = simple;
+        else bouton.textContent = texte;
+    }
+
+    boutonPartie(rang) {
+        return this.partieTargets.find((bouton) => this.sceneTargets[rang].contains(bouton));
+    }
+
+    /** « Rejoindre » : le jeu s'ouvre dans la partie ; plusieurs parties sur la même scène : une fenêtre pour choisir. */
+    rejoindre({ currentTarget: bouton }) {
+        const rang = this.sceneTargets.findIndex((el) => el.contains(bouton));
+        const [partie, ...autres] = this.parties[rang];
+        if (!autres.length) return this.lancer(bouton, partie.etape, { ouverte: partie.id });
+        this.ouvrirChoix(rang);
+    }
+
+    /** Nombre de parties touché : toutes celles de la page, ou comment les voir pour un visiteur qui ne le peut pas. */
+    choisirPartie() {
+        if (this.accesParties === 'ouvert') return this.ouvrirChoix(null);
+        for (const el of this.invitationTarget.querySelectorAll('[data-acces]')) el.hidden = el.dataset.acces !== this.accesParties;
+        this.invitationErreurTarget.hidden = true;
+        this.invitationTarget.showModal();
+    }
+
+    /** @param {?number} rang - scène dont on montre les parties ; null : toutes */
+    ouvrirChoix(rang) {
+        this.rangChoix = rang;
+        this.remplirChoix();
+        this.choixTarget.showModal();
+    }
+
+    /** Parties à choisir, tenues à jour fenêtre ouverte ; plus aucune partie, elle se ferme. */
+    remplirChoix() {
+        const parties = this.rangChoix === null ? this.parties.flat() : this.parties[this.rangChoix];
+        if (!parties.length) return this.fermerChoix();
+        this.listerParties(this.choixListeTarget, parties, (partie) => {
+            this.fermerChoix(); // une erreur s'écrit sur la page, sous la fenêtre
+            this.lancer(this.boutonPartie(this.parties.findIndex((ici) => ici.includes(partie))), partie.etape, { ouverte: partie.id });
+        });
+    }
+
+    /** Remplit une liste de parties, avec leur `detail` ; le bouton choisi au clavier le reste. */
+    listerParties(liste, parties, rejoindre, detail = (partie) => detailPartie(partie)) {
+        const choisie = liste.contains(document.activeElement) ? document.activeElement.dataset.partie : '';
+        liste.replaceChildren(...parties.map((partie) => this.lignePartie(partie, rejoindre, detail)));
+        liste.querySelector(`[data-partie="${CSS.escape(choisie ?? '')}"]`)?.focus();
+    }
+
+    lignePartie(partie, rejoindre, detail) {
+        const creer = (balise, className, textContent) => Object.assign(document.createElement(balise), { className, textContent });
+        const texte = creer('span', 'portail-joueur-texte', '');
+        texte.append(creer('span', 'portail-joueur-pseudo', quiAttend(partie)), creer('span', 'nv-petit nv-doux', detail(partie)));
+        const bouton = creer('button', 'nv-bouton nv-bouton--principal', 'Rejoindre');
+        bouton.type = 'button';
+        bouton.dataset.partie = partie.id;
+        const libre = sansHote(partie);
+        bouton.setAttribute('aria-label', libre ? `Rejoindre : ${partie.rendezVous.titre}` : `Rejoindre la partie de ${partie.hote.pseudo}`);
+        bouton.addEventListener('click', () => rejoindre(partie, bouton));
+        const ligne = creer('li', 'portail-joueur-ligne', '');
+        ligne.append(libre ? pastilleHorloge() : pastille(partie.hote), texte, bouton);
+        return ligne;
+    }
+
+    fermerChoix() {
+        this.choixTarget.close();
+    }
+
+    /** « Me montrer aux autres » : noté dans le profil, puis les parties apparaissent. */
+    seMontrer({ currentTarget: bouton }) {
+        return this.occuper(bouton, this.invitationErreurTarget, async () => {
+            await api.multijoueur.ouvertes.seMontrer();
+            await this.arretParties.relire();
+            this.fermerInvitation();
+        });
+    }
+
+    fermerInvitation() {
+        this.invitationTarget.close();
     }
 
     ouvrirListe() {
@@ -266,7 +474,7 @@ export class PageChemin extends Controller {
     }
 
     /** Clic sur le fond, hors de la fenêtre. */
-    clicFond(event) {
-        if (event.target === this.listeTarget) this.fermerListe();
+    clicFond({ target }) {
+        if (target instanceof HTMLDialogElement) target.close();
     }
 }

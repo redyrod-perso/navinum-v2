@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\PageLegale;
 use App\Portail\Portail;
+use App\Portail\RendezVousAVenir;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Portail\Retour;
 use App\Portail\Slugs;
@@ -16,21 +17,13 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Portail visiteur (#88) : l'accueil (« / », le chemin des expositions, #600), la page d'une exposition (une ligne par
- * parcours, #601) et la liste de ses parcours avec leurs étapes (#317). Rendu par Navinum (Twig) ; ce qui dépend du joueur
- * (progression, reprendre, lancement) est complété dans le navigateur par les contrôleurs Stimulus, via @navinum/api : le
- * joueur est connu de l'appareil, pas du serveur.
+ * Portail visiteur (#88) : l'accueil (« / », le chemin des expositions, #600) et la page d'une exposition (une ligne par
+ * parcours, #601). Rendu par Navinum (Twig) ; ce qui dépend du joueur (progression, reprendre, lancement) est complété dans
+ * le navigateur par les contrôleurs Stimulus, via @navinum/api : le joueur est connu de l'appareil, pas du serveur.
  */
 final class AccueilController extends AbstractController
 {
-    /** Largeur d'un chemin (px) : les positions sont calculées dans ce repère et mises à l'échelle en CSS. */
-    private const LARGEUR = 400;
-    /** Hauteur de la première étape d'un chemin (px), sous l'en-tête du parcours. */
-    private const HAUT = 50;
-    /** Écart vertical entre deux étapes (px) : de quoi placer le titre de l'étape. */
-    private const PAS = 120;
-
-    public function __construct(private readonly Portail $portail)
+    public function __construct(private readonly Portail $portail, private readonly RendezVousAVenir $rendezVous)
     {
     }
 
@@ -50,6 +43,7 @@ final class AccueilController extends AbstractController
         return $this->render('portail/accueil.html.twig', [
             'expositions' => $expositions,
             'index' => $this->index($expositions),
+            'rendezVous' => $this->rendezVous->liste(),
         ]);
     }
 
@@ -90,56 +84,28 @@ final class AccueilController extends AbstractController
             'retour' => \count($expositions) > 1 ? $this->generateUrl('portail_accueil') : null,
             'index' => $this->index($expositions),
             'ouverte' => $ouverte,
+            'rendezVous' => array_values(array_filter($this->rendezVous->liste(), static fn (array $r): bool => \in_array($r['etape'], $expo['etapeIds'], true))),
         ]);
     }
 
     /**
-     * Les parcours d'une exposition en arbre, chacun déplié sur le chemin en lacets de ses étapes (#317). Priorité
-     * sur l'adresse d'un parcours (un parcours ne s'appelle jamais `parcours`, `Slugs::RESERVES_PARCOURS`).
+     * Adresse d'un parcours (#399) : la page de son exposition, devant son premier jeu. `parcours`, qu'aucun parcours ne porte
+     * (`Slugs::RESERVES_PARCOURS`), était l'adresse de leur liste, remplacée par cette page (#606).
      */
-    #[Route('/expositions/{exposition}/parcours', name: 'portail_parcours', requirements: ['exposition' => Slugs::FORMAT], methods: ['GET'], priority: 1)]
-    public function parcours(string $exposition): Response
+    #[Route('/expositions/{exposition}/{parcours}', name: 'portail_parcours', requirements: ['exposition' => Slugs::FORMAT, 'parcours' => Slugs::FORMAT], methods: ['GET'])]
+    public function parcours(string $exposition, string $parcours): Response
     {
-        return $this->listeDesParcours($exposition, null);
-    }
-
-    /** Un parcours d'une exposition (#399) : la même page, avec ce seul parcours. */
-    #[Route('/expositions/{exposition}/{parcours}', name: 'portail_un_parcours', requirements: ['exposition' => Slugs::FORMAT, 'parcours' => Slugs::FORMAT], methods: ['GET'])]
-    public function unParcours(string $exposition, string $parcours): Response
-    {
-        return $this->listeDesParcours($exposition, $parcours);
-    }
-
-    private function listeDesParcours(string $exposition, ?string $seul): Response
-    {
-        $expositions = $this->portail->catalogue()['expositions'];
-        $expo = $this->trouverParSlug($expositions, $exposition);
-        if (null !== $seul) {
-            $expo['parcours'] = array_values(array_filter($expo['parcours'], static fn ($p) => $p['slug'] === $seul))
-                ?: throw new NotFoundHttpException('Parcours introuvable dans cette exposition.');
+        $expo = $this->trouverParSlug($this->portail->catalogue()['expositions'], $exposition);
+        $adresse = $this->generateUrl('portail_exposition', ['exposition' => $expo['slug']]);
+        if (\in_array($parcours, Slugs::RESERVES_PARCOURS, true)) {
+            return new RedirectResponse($adresse);
         }
-
-        // Un chemin en lacets par parcours : positions dans un repère de LARGEUR px, mises à l'échelle en CSS
-        $colonnes = [70, 200, 320, 200];
-        foreach ($expo['parcours'] as &$parcours) {
-            $points = [];
-            foreach ($parcours['etapes'] as $n => &$etape) {
-                $etape['x'] = $colonnes[$n % 4];
-                $etape['y'] = self::HAUT + $n * self::PAS;
-                $points[] = $etape['x'].','.$etape['y'];
+        foreach ($expo['parcours'] as $p) {
+            if ($p['slug'] === $parcours) {
+                return new RedirectResponse($adresse.($p['etapes'] ? '#jeu-'.$p['etapes'][0]['id'] : ''));
             }
-            unset($etape);
-            $parcours['hauteur'] = self::HAUT + max(0, \count($points) - 1) * self::PAS + 70;
-            $parcours['trace'] = implode(' ', array_merge(['20,0'], $points));
         }
-        unset($parcours);
-
-        return $this->render('portail/parcours.html.twig', [
-            'expo' => $expo,
-            'seul' => null !== $seul,
-            'index' => $this->index($expositions),
-            'largeur' => self::LARGEUR,
-        ]);
+        throw new NotFoundHttpException('Parcours introuvable dans cette exposition.');
     }
 
     /** Exposition du catalogue par son slug, ou par son identifiant (redirigé vers le slug). */
@@ -164,9 +130,10 @@ final class AccueilController extends AbstractController
     /**
      * Écran de connexion du portail (#89) : invité, compte, fournisseurs OAuth. Les interactifs ouverts sans joueur y
      * envoient le visiteur (`?retour=` : la page où revenir, sur le même site uniquement, vérifié dans le navigateur).
-     * Depuis les pages du portail, « Se connecter » ouvre plutôt le même écran en popin (#317).
+     * Depuis les pages du portail, « Se connecter » ouvre plutôt le même écran en popin (#317). Le script envoie les
+     * formulaires ; sans lui, ils arrivent ici en POST, sans effet : le même écran revient (#606).
      */
-    #[Route('/connexion', name: 'portail_connexion', methods: ['GET'])]
+    #[Route('/connexion', name: 'portail_connexion', methods: ['GET', 'POST'])]
     public function connexion(Request $request, Retour $retours): Response
     {
         // « Fermer » (#317) : retour à la page d'où l'on vient (ce site ou un interactif), sinon l'accueil
@@ -298,11 +265,11 @@ final class AccueilController extends AbstractController
     }
 
     /**
-     * Index des étapes pour les gabarits et les contrôleurs (titre, exposition, image, présentation du jeu) : le bouton
-     * « Reprendre » et la présentation d'un jeu en ont besoin sans nouvel appel. `description` est null si elle répète
+     * Index des étapes pour les gabarits et les contrôleurs : le bouton « Reprendre » et la présentation d'un jeu en ont
+     * besoin sans nouvel appel. `description` est null si elle répète
      * `synopsis` ; `joueurs` : seul ou à plusieurs, en mots.
      *
-     * @return array<string, array{titre: string, parcours: string, exposition: string, expositionId: string, interactifId: string, image: ?string, lancable: bool, joueurs: ?string, synopsis: ?string, description: ?string, images: list<string>}>
+     * @return array<string, array{titre: string, parcours: string, interactifId: string, lancable: bool, joueurs: ?string, synopsis: ?string, description: ?string, images: list<string>}>
      */
     private function index(array $expositions): array
     {
@@ -315,10 +282,7 @@ final class AccueilController extends AbstractController
                     $index[$etape['id']] = [
                         'titre' => $etape['titre'],
                         'parcours' => $p['libelle'],
-                        'exposition' => $e['libelle'],
-                        'expositionId' => $e['id'],
                         'interactifId' => $etape['interactif']['id'],
-                        'image' => $e['image'],
                         'lancable' => $etape['lancable'],
                         'joueurs' => Portail::texteJoueurs($etape['joueurs']),
                         'synopsis' => $synopsis ?: null,

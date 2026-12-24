@@ -8,6 +8,7 @@ use App\Entity\Interactif;
 use App\Entity\LaunchToken;
 use App\Entity\LogVisite;
 use App\Controller\Api\VisiteurController;
+use App\Entity\Parcours;
 use App\Entity\ParcoursInteractif;
 use App\Entity\Visiteur;
 use App\Entity\VisiteurAppareil;
@@ -61,15 +62,15 @@ final class LaunchService
         ]);
     }
 
-    /** @param Exposition|null $exposition exposition du lancement (par défaut, la première du parcours) */
+    /**
+     * @param Exposition|null $exposition exposition où se trouve le visiteur, gardée si elle convient au parcours de l'étape
+     *                                    ({@see Parcours::expositionPour()}) ; ignorée sans étape
+     */
     public function createToken(Interactif $interactif, ?ParcoursInteractif $placement = null, ?Visiteur $visiteur = null, ?Exposition $exposition = null): LaunchToken
     {
         $token = (new LaunchToken($interactif, $placement))->setVisiteur($visiteur);
         $this->ouvrirRemise($token);
-        $exposition ??= $placement?->getParcours()->getExpositions()->first();
-        if ($exposition) {
-            $token->setExposition($exposition);
-        }
+        $token->setExposition($placement?->getParcours()->expositionPour($exposition));
         $this->em->persist($token);
         $this->em->flush();
 

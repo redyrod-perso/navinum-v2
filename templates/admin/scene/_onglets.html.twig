@@ -1,0 +1,10 @@
+{# Onglets d'une exposition (Fiche, Scène) ou d'une étape (Réglages, Scène), #604. `actif` : fiche ou scene ; `erreurs` : nombre #}
+<ul class="nav nav-tabs mb-3">
+    {% for id, onglet in {fiche: {titre: fiche_titre, adresse: fiche}, scene: {titre: 'Scène', adresse: scene}} %}
+    <li class="nav-item">
+        <a class="nav-link {{ actif == id ? 'active' }}" {{ actif == id ? 'aria-current="page"' }} href="{{ onglet.adresse }}">{{ onglet.titre }}
+            {%- if id == 'scene' and erreurs|default(0) %} <span class="badge rounded-pill text-bg-danger">{{ erreurs }}<span class="visually-hidden"> erreur{{ erreurs > 1 ? 's' }}</span></span>{% endif -%}
+        </a>
+    </li>
+    {% endfor %}
+</ul>

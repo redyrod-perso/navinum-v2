@@ -26,6 +26,7 @@
             <ul class="navbar-nav me-auto">
                 <li class="nav-item"><a class="nav-link {{ route starts with 'admin_exposition_' ? 'active' }}" href="{{ path('admin_exposition_index') }}">Expositions</a></li>
                 <li class="nav-item"><a class="nav-link {{ route starts with 'admin_parcours_' ? 'active' }}" href="{{ path('admin_parcours_index') }}">Parcours</a></li>
+                <li class="nav-item"><a class="nav-link {{ route starts with 'admin_rendez_vous_' ? 'active' }}" href="{{ path('admin_rendez_vous_index') }}">Rendez-vous</a></li>
                 {% if is_granted('ROLE_ADMIN') %}
                 <li class="nav-item"><a class="nav-link {{ route starts with 'admin_interactif_' ? 'active' }}" href="{{ path('admin_interactif_index') }}">Interactifs</a></li>
                 <li class="nav-item"><a class="nav-link {{ route starts with 'admin_visiteur_' ? 'active' }}" href="{{ path('admin_visiteur_index') }}">Visiteurs</a></li>
@@ -56,6 +57,7 @@
                         <li><a class="dropdown-item" href="{{ path('admin_user_index') }}">Comptes</a></li>
                         <li><a class="dropdown-item" href="{{ path('admin_integration_index') }}">Intégrations</a></li>
                         <li><a class="dropdown-item" href="{{ path('admin_sante_index') }}">Santé</a></li>
+                        <li><a class="dropdown-item" href="{{ path('admin_reglages_portail') }}">Portail</a></li>
                         <li><a class="dropdown-item" href="{{ path('admin_pages_legales_index') }}">Pages légales</a></li>
                     </ul>
                 </li>

@@ -1,0 +1,11 @@
+{#
+    Plusieurs parties ouvertes sur la même scène, ou toutes celles de la page (#500) : une fenêtre pour choisir, remplie par PageChemin (`remplirChoix`).
+    Variable : controleur (il étend PageChemin).
+#}
+<dialog class="portail-popin portail-popin--liste" data-{{ controleur }}-target="choix" aria-labelledby="portail-parties-titre" data-action="click->{{ controleur }}#clicFond">
+    <button type="button" class="portail-bulle-fermer" data-action="{{ controleur }}#fermerChoix" aria-label="Fermer"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+    <div class="portail-popin-contenu">
+        <h2 class="portail-popin-titre" id="portail-parties-titre">Parties qui attendent des joueurs</h2>
+        <ul class="portail-joueurs portail-greffe-choix" data-{{ controleur }}-target="choixListe"></ul>
+    </div>
+</dialog>

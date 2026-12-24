@@ -15,7 +15,7 @@ import { api, app, erreurs } from './etat.js';
 import {
     AIDE_DEPLIEE, RienAEcrire, TYPE_POSITION, VOYAGE, avecAvatar, avecProposition, avecVie, consignesDeLEquipe, creerSuivi,
     departSiTousPrets, encoderPosition, estVoyage, lirePosition, lireVoyageCommun, marquerPret, membresDeLEquipe, memeLieu,
-    missionDuGroupe, nomsPresents, partirEnsemble, sansProposition, suivreAide, suivreStatuts, texteEvenement,
+    missionDuGroupe, missionLancee, missionsDeLEquipe, nomsPresents, partirEnsemble, sansProposition, suivreAide, suivreStatuts, texteEvenement,
 } from './logique/equipe.js';
 import { REPETER_LECTURE, TYPE_LECTURE, encoderLecture, lireLecture, texteLecture } from './logique/lecture.js';
 import { embarquerCommun, lireFerryCommun, partirCommun, passerCommun } from './logique/ferry.js';
@@ -39,7 +39,7 @@ const groupe = {
     /** Écran de chargement (#581) : nom → où en est ce coéquipier (src/logique/lecture.js) ; mon signal, répété. */
     lectures: new Map(),
     minuteurLecture: null,
-    commun: { destination: 0, avatars: {}, vie: 0, proposition: null, prets: null },
+    commun: lireVoyageCommun(null, 1),
     /** « rang:étape » de la mission de l'équipe sans autre indice (#530), ou null. */
     sansIndice: null,
     indiceEnCours: false,
@@ -50,6 +50,8 @@ const groupe = {
     /** Mission de l'équipe (`missionDuGroupe()`), ou null ; rangs des épreuves dont la fin a été traitée. */
     mission: null,
     finies: new Set(),
+    /** Rangs des épreuves vues en cours dans cette page (#503) : leur fin compte même si j'avais déjà réussi la mission. */
+    suivies: new Set(),
     /** Envoi de l'événement de fin de la dernière mission finie (le leader l'attend avant d'en lancer une autre). */
     envoiFin: Promise.resolve(null),
     /** Messages vocaux (`api.voix.pour(partie)`, une instance pour la partie), ou null. */
@@ -61,7 +63,7 @@ const groupe = {
     rebours: null,
     /**
      * Branchements du jeu (main.js) : { destination(), voyage(), limites(), avatar(), apparence(reglages), seul(),
-     * niveau() (niveau de la partie reçu ou changé, #574), entrer(rang), suivre(rang), equipe(), fin(message), mission(m), missionFinie(m), consignes(lignes), voix(etat),
+     * niveau() (niveau de la partie reçu ou changé, #574), entrer(rang), suivre(rang), equipe(), offres() (missions à confier, #503), fin(message), mission(m), missionFinie(m), consignes(lignes), voix(etat),
      * message(titre, texte), lecture() (un coéquipier lit, a fini ou est entré, #581) }.
      */
     jeu: null,
@@ -167,7 +169,7 @@ export function afficherEntree(seul = groupe.jeu.seul) {
     retirerEntree();
     const zone = el('div', { class: 'wt-entree' });
     const presentation = el('section', { class: 'nv-panneau wt-entree__presentation' },
-        el('p', {}, 'Voyagez seul, ou à plusieurs (jusqu’à 8), chacun sur son appareil : vous vous voyez explorer et partez ensemble vers la destination suivante.'));
+        el('p', {}, 'Voyage seul, ou à plusieurs (jusqu’à 8), chacun sur son appareil : les voyageurs se voient explorer et partent ensemble vers la destination suivante.'));
     app.classList.add('wt-app--entree');
     app.replaceChildren(zone, presentation);
     const retirerVue = groupe.entree.afficher(zone);
@@ -192,8 +194,8 @@ function surChangement(etat) {
     }
     if (!groupe.actif) return;
     if (etat.etape === 'terminee' || etat.etape === 'hors') {
-        finirGroupe(etat.exclu ? 'Vous avez été retiré de la partie : vous continuez le voyage seul.'
-            : 'La partie à plusieurs est terminée : vous continuez le voyage seul.');
+        finirGroupe(etat.exclu ? 'Tu as été retiré de la partie : tu continues le voyage seul.'
+            : 'La partie à plusieurs est terminée : tu continues le voyage seul.');
         return;
     }
     groupe.jeu.niveau(); // avant la mission : elle se lit dans le voyage du niveau de la partie
@@ -220,6 +222,7 @@ function suivreMission(etat) {
     const m = missionDuGroupe(groupe.jeu.voyage(), etat);
     const avant = groupe.mission;
     groupe.mission = m;
+    if (m && !m.fini) groupe.suivies.add(m.rang);
     if (m && avant?.rang !== m.rang && !m.fini) {
         annoncer(`Mission de l’équipe : ${m.mission.titre}. Étape ${m.etape + 1} : ${m.mission.etapes[m.etape].consigne}.`);
     } else if (m && avant?.rang === m.rang && m.etape > avant.etape && !m.fini) {
@@ -291,7 +294,7 @@ async function indiceDeLEquipe() {
         if (!r) annoncer('Pas d’autre indice pour cette étape.');
     } catch (e) {
         console.warn('Indice non reçu :', e);
-        groupe.jeu.message('Indice non reçu', e?.code ? erreurs.decrire(e).message : 'Vérifiez la connexion, puis réessayez.');
+        groupe.jeu.message('Indice non reçu', e?.code ? erreurs.decrire(e).message : 'Vérifie la connexion, puis réessaie.');
     } finally {
         groupe.indiceEnCours = false;
     }
@@ -324,16 +327,17 @@ async function lancerProposition() {
  * la clé de l'épreuve). La précédente doit être finie (`EPREUVE_EN_COURS`). Rend un message d'erreur, ou null.
  */
 async function lancerMission(mission) {
-    if (groupe.mission && !groupe.mission.fini) return `Finissez d’abord la mission en cours : « ${groupe.mission.mission.titre} ».`;
+    const finie = groupe.mission?.fini ? groupe.mission.mission.id : null;
+    if (groupe.mission && !groupe.mission.fini) return `Finis d’abord la mission en cours : « ${groupe.mission.mission.titre} ».`;
     try {
         // Mes XP de la mission finie d'abord : après epreuveSuivante(), son score repart de zéro (#467)
         await groupe.envoiFin;
         await groupe.partie.epreuveSuivante(cleEpreuve(mission), { variante: VOYAGE });
     } catch (e) {
         console.warn('Mission non lancée :', e);
-        return e?.code ? erreurs.decrire(e).message : 'Vérifiez la connexion, puis réessayez.';
+        return e?.code ? erreurs.decrire(e).message : 'Vérifie la connexion, puis réessaie.';
     }
-    ecrireCommun(sansProposition);
+    ecrireCommun((b) => missionLancee(b, finie));
     return null;
 }
 
@@ -347,6 +351,12 @@ export function sansAutreIndice() {
 
 /** La mission de l'équipe en cours (pas finie), ou null. */
 export const missionDeLEquipe = () => (groupe.actif && groupe.mission && !groupe.mission.fini ? groupe.mission : null);
+
+/** Missions déjà faites par l'équipe dans cette partie (identifiants), ou null hors groupe : voir suiviDesOffres() (#503). */
+export const faitesEnGroupe = () => (groupe.actif ? missionsDeLEquipe(groupe.commun, groupe.mission) : null);
+
+/** L'épreuve de rang `rang` a-t-elle été jouée devant ce joueur (pas retrouvée déjà finie au rechargement) ? */
+export const missionSuivie = (rang) => groupe.suivies.has(rang);
 
 /** Mon « prêt » pour la destination suivante (tous prêts : l'équipe part). */
 function etrePret() {
@@ -406,6 +416,7 @@ function surCommun(brut) {
         const titre = missionsDuVoyage(groupe.jeu.voyage()).find((m) => m.id === p.mission)?.titre;
         if (titre) annoncer(`${p.par} propose la mission « ${titre} ».`);
     }
+    if (avant.faites.length !== groupe.commun.faites.length) groupe.jeu.offres();
     // Un coéquipier est prêt à partir : annoncé (le compteur est dans le HUD)
     const nouveaux = (groupe.commun.prets?.noms ?? []).filter((n) => !(avant.prets?.noms ?? []).includes(n) && n !== groupe.partie.etat().moi);
     if (nouveaux.length) annoncer(`${nouveaux.join(', ')} ${nouveaux.length > 1 ? 'sont prêts' : 'est prêt'} à partir.`);
@@ -577,7 +588,7 @@ function fermerVoix() {
  */
 export async function quitterGroupe() {
     if (!groupe.actif) return;
-    finirGroupe('Vous avez quitté le groupe : vous continuez le voyage seul.');
+    finirGroupe('Tu as quitté le groupe : tu continues le voyage seul.');
     await groupe.partie.quitter().catch((e) => console.warn('Groupe non quitté :', e));
 }
 
@@ -589,6 +600,13 @@ function finirGroupe(message) {
     direMaLecture(null);
     groupe.lectures.clear();
     fermerVoix();
+    // Rien de cette partie ne vaut pour la suivante, dans la même page (#503) : ses épreuves recommencent au rang 1
+    groupe.finies.clear();
+    groupe.suivies.clear();
+    groupe.statuts = new Map();
+    groupe.commun = lireVoyageCommun(null, 1);
+    groupe.brut = null;
+    groupe.sansIndice = null;
     groupe.mission = null;
     groupe.jeu.mission(null);
     groupe.jeu.consignes([]);

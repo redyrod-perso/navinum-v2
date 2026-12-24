@@ -6,7 +6,7 @@
  */
 import { el } from '../affichage/dom.js';
 
-const TITRES = { choix: 'Choisissez votre niveau', attente: 'L’hôte choisit le niveau…' };
+const TITRES = { choix: 'Choisis ton niveau', attente: 'L’hôte choisit le niveau…' };
 
 /** Rend { racine, montrer(vue, note) } ; `surChoisir(id)` : une carte est cochée. `note` : avertissement, ou ''. */
 export function choixDuNiveau({ surChoisir }) {

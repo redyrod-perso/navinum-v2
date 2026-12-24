@@ -63,7 +63,7 @@ les réutilise alors et ne les retire jamais. `--dry-run` montre la liste avant 
 
 | Jeu | Contenu | Environnements |
 |---|---|---|
-| `demo-musee` | Musée fictif : « Impressionnistes » et « Le monde marin », 4 parcours avec le quiz (salles et anecdotes « Le saviez-vous ? » sur le premier, #234), 4 médailles, œuvres du domaine public | dev, prod |
+| `demo-musee` | Musée fictif : « Impressionnistes » et « Le monde marin », 4 parcours avec le quiz (salles et anecdotes « Le savais-tu ? » sur le premier, #234), 4 médailles, œuvres du domaine public | dev, prod |
 | `sept-differences` | Jeu des 7 différences (#100) : interactif, deux scènes en deux niveaux (facile, difficile #166) et leurs différences secrètes, exposition, parcours course et coopératif ; ses 3 médailles illustrées viennent de son manifeste (#169) | dev, prod, test |
 | `devoilement` | Jeu « Dévoilement » (#177) : interactif et ses 8 niveaux (monuments du monde, photos libres de Wikimedia Commons créditées), exposition « Monuments du monde », parcours ; ses 3 médailles viennent de son manifeste | dev, prod, test |
 | `archives-oubliees` | « Les Archives oubliées » (#254), mission « La bibliothèque interdite » (#262, #263) : briefing, trois salles reliées qui s'ouvrent au fil des énigmes, cinq énigmes (une de chaque type : code, ordre, choix, zone, association), solutions, indices et débriefings secrets dans la configuration du placement ; exposition et parcours | dev, prod, test |
@@ -94,7 +94,8 @@ les réutilise alors et ne les retire jamais. `--dry-run` montre la liste avant 
   le niveau par défaut du manifeste, donner aussi `niveauParDefaut`.
 - **Médailles d'un jeu** (#169) : celles que déclare le manifeste d'un interactif sont créées par l'import du manifeste
   (suivies par le jeu qui crée l'interactif, et retirées avec lui) ; un jeu de données ne les redéclare pas (chargement
-  refusé). Il peut en revanche ajouter des médailles propres au musée (ex. « Fidèle »).
+  refusé). Il peut en revanche ajouter des médailles propres au musée (ex. « Fidèle »). Une médaille encore donnée par un
+  autre interactif (« En équipe », commune aux jeux, #502) n'est pas retirée : elle est ensuite suivie avec cet autre jeu.
 - **Transaction** : en cas d'erreur, rien n'est écrit (images comprises).
 - **Environnements** : `environnements: [dev, prod]` limite où le jeu peut être chargé (liste vide : partout).
 
@@ -138,7 +139,7 @@ exposition:
     scene:                            # facultative (#597) : ce que dessine le portail ; sinon scène automatique (le logo)
       sol: { image: '@image:nympheas' }
       couleur: '#5cc2b5'              # entre guillemets, sinon YAML lit un commentaire
-      objets:                         # 1 à 5 images détourées (PNG ou WebP)
+      objets:                         # 0 à 5 images détourées (PNG ou WebP) ; aucune : sol obligatoire
         - { image: '@image:barque', taille: 1.2, animation: flotte }
     publics: Tout public
     langues: fr
@@ -149,7 +150,7 @@ exposition:
 parcours:
   lumiere:
     libelle: La lumière en plein air
-    slug: lumiere                     # facultatif ; jamais « parcours » (adresse de la liste des parcours)
+    slug: lumiere                     # facultatif ; jamais « parcours » (adresse réservée)
     image: '@image:nympheas'          # facultative, ou une adresse ; sinon le portail prend le logo du premier interactif
     ordre: 1
     expositions: ['@exposition:impressionnistes']
@@ -191,3 +192,27 @@ Crédits (#447) : `titre`, `auteur`, `source` et `licence` de chaque image sont 
 « CC0 », « Domaine public ») : le lien vers son texte en dépend. Les œuvres livrées dans le dossier d'un interactif se
 déclarent dans son manifeste, clé `credits` (`docs/projet/kit-developpeur.md`, « Le manifeste »), pas ici. Auteur ou
 licence incertains : ne pas deviner, ne pas utiliser l'image.
+
+### Objets détourés des scènes (#605)
+
+Les expositions « Impressionnistes », « Le monde marin », « Œil de lynx au musée », « Le tour du monde en 3D », « Le port
+de Marseille » et « Monuments du monde » livrent leur scène. Leurs objets sont dans `images/scene/`, déclarés dans
+`image` comme les autres (clé `scene-…`), et contrôlés par `tests/Unit/JeuxDeDonnees/ScenesLivreesTest.php` :
+
+- **WebP transparent, 150 Ko au plus**, 600 px de côté suffisent (720 pour un très grand objet) : un objet est montré sur
+  300 px environ au plus. Image rognée au ras de l'objet : son bas est posé au sol, sa largeur donne sa taille.
+- **Auteur, source et licence de l'œuvre d'origine** sur chaque objet, même tiré d'une image déjà déclarée. Une photo
+  « CC BY-SA » donne un objet « CC BY-SA » de la même version. Le titre dit que l'image est détourée. Au doute, ne pas
+  prendre l'image.
+- **Le premier objet est devant** : y mettre le plus petit ou le plus parlant, les grands derrière. `sol` reprend une zone
+  calme de l'œuvre (l'eau, un mur uni) avec `cadrage` ; un objet du même ton que son sol disparaît.
+- `balance` et `flotte` conviennent à ce qui a un sens (un navire, un animal) ; `traverse` et `tourne` le retournent.
+- Un jeu ne se sert que de ses propres images : le navire de Signac est donc dans deux jeux.
+- **Étapes** : « Impressionnistes », « Le monde marin », « Œil de lynx au musée » et « Le tour du monde en 3D » donnent une
+  `scene` à chaque placement, car le même interactif y sert plusieurs fois. Un jeu à un seul thème (Dévoilement, La malle à
+  ranger, Les Archives oubliées) la porte dans son manifeste (`x-navinum.scene`, `docs/projet/kit-developpeur.md`) : rien à
+  écrire ici.
+- Une étape est dessinée plus petite que son exposition : **1 à 3 objets**, et une autre composition que la sienne.
+- **Sous un globe, un objet haut est coupé** par le verre : le garder plus large que haut, ou prendre `plat`.
+
+Essai rapide sans base : `tests/Portail/essai-chemin.html` (mode d'emploi en tête du fichier).

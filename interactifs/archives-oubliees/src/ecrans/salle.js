@@ -81,7 +81,7 @@ export async function entrer({ multi = false } = {}) {
     // Téléphone en portrait (#321) : le jeu se joue mieux en paysage ; on le propose, sans l'imposer
     const tourner = el('div', { class: 'ao-tourner', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ao-tourner-titre', hidden: true },
         el('p', { class: 'ao-tourner__icone', 'aria-hidden': 'true' }, '📱'),
-        el('h2', { id: 'ao-tourner-titre' }, 'Tournez votre téléphone'),
+        el('h2', { id: 'ao-tourner-titre' }, 'Tourne ton téléphone'),
         el('p', {}, 'Les Archives se jouent mieux en paysage : la salle est plus grande et les commandes ne la cachent pas.'),
         el('button', { type: 'button', class: 'nv-bouton', onclick: () => { etat.portraitAccepte = true; majTourner(); } }, 'Jouer quand même'));
     etat.vues.tourner = tourner;
@@ -198,8 +198,8 @@ function surSallePrete(monde, salle, multi) {
     const texte = salle.texte ? ` ${salle.texte}` : '';
     if (premiere) {
         annoncer(multi
-            ? `La partie commence. Vous êtes dans ${dansLaPhrase(salle.titre)} avec votre équipe : ${objets}.${texte}`
-            : `Vous êtes dans ${dansLaPhrase(salle.titre)} : ${objets}.${texte}`);
+            ? `La partie commence. Tu es dans ${dansLaPhrase(salle.titre)} avec ton équipe : ${objets}.${texte}`
+            : `Tu es dans ${dansLaPhrase(salle.titre)} : ${objets}.${texte}`);
         // Tutoriel (#323) : proposé après le briefing, ou dès l'entrée s'il n'y en a pas
         if (multi && etat.mission.briefing) {
             etat.tutoApresBriefing = true;
@@ -208,7 +208,7 @@ function surSallePrete(monde, salle, multi) {
             proposerTutoriel();
         }
     } else {
-        journal(`Vous entrez dans ${dansLaPhrase(salle.titre)} : ${objets}.${texte}`);
+        journal(`Tu entres dans ${dansLaPhrase(salle.titre)} : ${objets}.${texte}`);
     }
 }
 

@@ -48,7 +48,7 @@ final class EmailsCompte
             return false;
         }
 
-        return $this->envoyer($visiteur, 'Confirmez votre adresse e-mail', 'emails/verification', [
+        return $this->envoyer($visiteur, 'Confirme ton adresse e-mail', 'emails/verification', [
             'lien' => $this->adresse('compte_verifier_email', ['jeton' => $this->liens->creer(LienCompte::VERIFICATION, $visiteur)]),
         ]);
     }
@@ -62,7 +62,7 @@ final class EmailsCompte
     {
         $parametres = ['jeton' => $this->liens->creer(LienCompte::MOT_DE_PASSE, $visiteur)] + (null !== $retour ? ['retour' => $retour] : []);
 
-        return $this->envoyer($visiteur, 'Réinitialisation de votre mot de passe', 'emails/mot_de_passe', [
+        return $this->envoyer($visiteur, 'Réinitialisation de ton mot de passe', 'emails/mot_de_passe', [
             'lien' => $this->adresse('compte_mot_de_passe', $parametres),
         ]);
     }

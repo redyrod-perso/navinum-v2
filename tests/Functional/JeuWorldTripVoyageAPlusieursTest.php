@@ -139,7 +139,7 @@ class JeuWorldTripVoyageAPlusieursTest extends WebTestCase
 
         // Mission de Marco finie : son propre résultat, sans mélange avec Rosa
         $this->assertTrue($this->repondre('Lea', 1, 'village/pres-filets')['juste']);
-        $this->assertSame([30, 20], array_column($this->fin('Tom', 2)['xp'], 'points'));
+        $this->assertSame([30, 20, 20], array_column($this->fin('Tom', 2)['xp'], 'points'));
 
         // Plus de 10 min après la fin de la mission de Rosa : un envoi qui la nomme ne compte plus
         $this->horloge->sleep(600);
@@ -175,8 +175,8 @@ class JeuWorldTripVoyageAPlusieursTest extends WebTestCase
         $this->repondre('Tom', 0, '2');
         $this->assertTrue($this->repondre('Lea', 1, 'village/pres-filets')['juste']);
         $marco = $this->fin('Tom', 2);
-        $this->assertSame([30, 20], array_column($marco['xp'], 'points'));
-        $this->assertSame($total + 50, $marco['totalXp'], 'Rosa une fois, Marco une fois');
+        $this->assertSame([30, 20, 20], array_column($marco['xp'], 'points'));
+        $this->assertSame($total + 70, $marco['totalXp'], 'Rosa une fois, Marco une fois');
         $this->assertSame($marco, $this->fin('Tom', 2));
     }
 
@@ -218,10 +218,11 @@ class JeuWorldTripVoyageAPlusieursTest extends WebTestCase
         // XP pour chacun, avant la mission suivante : 3 étapes × 15 ; l'indice de Tom coûte à toute l'équipe, compté
         // une fois (#530 : `indicesEquipe`) : −5 pour chacun, ni bonus ni « Mission sans indice »
         $lea = $this->fin('Lea');
-        $this->assertSame([40], array_column($lea['xp'], 'points'), 'l\'indice de Tom coûte aussi à Léa');
-        $this->assertSame(['Première mission'], array_column($lea['medailles'], 'libelle'));
+        $this->assertSame([40, 20], array_column($lea['xp'], 'points'), 'l\'indice de Tom coûte aussi à Léa ; bonus « En équipe » (#502)');
+        $this->assertSame(['Joueur', 'En équipe'], array_column($lea['xp'], 'typologie'));
+        $this->assertSame(['Première mission', 'En équipe'], array_column($lea['medailles'], 'libelle'));
         $tom = $this->fin('Tom');
-        $this->assertSame([40], array_column($tom['xp'], 'points'));
+        $this->assertSame([40, 20], array_column($tom['xp'], 'points'));
         $this->assertSame(array_column($lea['medailles'], 'libelle'), array_column($tom['medailles'], 'libelle'));
 
         // Destination suivante, mission de Marco : les compteurs repartent de zéro, chacun ses XP de cette mission
@@ -230,8 +231,10 @@ class JeuWorldTripVoyageAPlusieursTest extends WebTestCase
         $this->assertTrue($this->repondre('Tom', 0, '2')['juste']);
         $this->assertFalse($this->repondre('Lea', 1, 'village/bout-ponton')['juste']);
         $this->assertTrue($this->repondre('Lea', 1, 'village/pres-filets')['juste']);
-        $this->assertSame([30, 20], array_column($this->fin('Tom')['xp'], 'points'), 'sans indice pour cette mission');
-        $this->assertSame([30, 20], array_column($this->fin('Lea')['xp'], 'points'));
+        $this->assertSame([30, 20, 20], array_column($this->fin('Tom')['xp'], 'points'), 'sans indice pour cette mission');
+        $lea = $this->fin('Lea');
+        $this->assertSame([30, 20, 20], array_column($lea['xp'], 'points'));
+        $this->assertNotContains('En équipe', array_column($lea['medailles'], 'libelle'), 'une seule fois par visiteur');
     }
 
     public function testUneMissionNeSeLancePasPendantUneAutre(): void

@@ -103,7 +103,14 @@ fois sans rien changer ne crée aucun nouveau fichier. Après un changement de `
   `raison` et ses `sources`, citées dans `LICENCE-GRAPHISMES.md` ; `provisoire` marque un tracé à valider par le
   musée. Format complet en tête de `ign/retouches.py` ; vérifié par `tests/retouches-1880.test.js`. Après un
   changement : étapes 2 et 3 ci-dessus.
-- **Crédits** : « Source : IGN, BD TOPO, RGE ALTI, BD ORTHO, Licence Ouverte Etalab 2.0 » (`LICENCE-GRAPHISMES.md`).
+- **Crédits** : « Source : IGN, BD TOPO, RGE ALTI, BD ORTHO, Licence Ouverte Etalab 2.0 » (`LICENCE-GRAPHISMES.md`), avec
+  la **date des données**, demandée par la licence (#614). À refaire après chaque nouvel extrait, dans `credits` du manifeste :
+  - BD TOPO : édition écrite dans le titre des couches `BDTOPO_V3` du catalogue du service
+    (`https://data.geopf.fr/wfs/ows?SERVICE=WFS&REQUEST=GetCapabilities`). Extraits du 17/12/2026 (Marseille) et du 22/12/2026
+    (Bordeaux) : édition du **15 septembre 2026**, vérifiée le 24/12 (tous leurs bâtiments s'y retrouvent à l'identique) ;
+  - BD ORTHO : `date_vol` de la couche `ORTHOIMAGERY.ORTHOPHOTOS.GRAPHE-MOSAIQUAGE:graphe_bdortho`. Marseille : 24 juin 2023 et
+    16 avril 2026 ; Bordeaux : 10 et 11 mai 2024 ;
+  - RGE ALTI : le service ne donne **aucune date** pour ces zones ; le crédit porte le mois de l'extraction.
 
 ## Bordeaux vers 1880, et une ville de plus (#551)
 

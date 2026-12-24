@@ -9,6 +9,7 @@
     <li class="breadcrumb-item active" aria-current="page">{{ interactif.libelle }}</li>
 </ol></nav>
 <h1 class="h3">{{ interactif.libelle }} <span class="text-secondary fs-6">dans « {{ parcours.libelle }} »</span></h1>
+{{ include('admin/parcours/_onglets.html.twig', {actif: 'fiche'}) }}
 <p class="text-secondary">
     {% if schema %}Ce formulaire est généré à partir des réglages que l'interactif déclare. Seuls les réglages modifiés ici sont propres au parcours ; les autres suivent la <a href="{{ path('admin_interactif_config', {id: interactif.id}) }}">configuration de l'interactif</a>.
     {% else %}Cet interactif ne déclare pas de JSON Schema : la configuration se saisit directement en JSON.{% endif %}

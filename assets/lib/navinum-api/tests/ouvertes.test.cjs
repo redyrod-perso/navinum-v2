@@ -35,7 +35,7 @@ function stockage() {
  * SessionController et PartiesOuvertesController.
  */
 function serveur() {
-    const s = { profils: {}, parties: [], appels: [], connexions: [], total: 0, session: null, autreEtape: false, refus: null };
+    const s = { profils: {}, parties: [], appels: [], connexions: [], total: 0, parEtape: {}, session: null, autreEtape: false, refus: null };
     const ok = (body) => ({ status: 200, body });
     const non = (status, code, autres = {}) => ({ status, body: { error: `Refus ${code}`, code, ...autres } });
     const entree = () => ok({ sessionId: s.session.id, session: JSON.parse(JSON.stringify(s.session)), mercure: null });
@@ -51,9 +51,9 @@ function serveur() {
         }
         if (chemin === '/api/portail/parties-ouvertes') {
             if (montre === undefined) return non(401, 'NON_IDENTIFIE');
-            return montre ? ok({ total: s.parties.length, parties: s.parties }) : non(403, 'PROFIL_CACHE', { total: s.parties.length });
+            return montre ? ok({ total: s.parties.length, parties: s.parties }) : non(403, 'PROFIL_CACHE', { total: s.parties.length, parEtape: s.parEtape });
         }
-        if (chemin === '/api/portail/presence') return ok({ disponible: true, musee: 5, expositions: {}, interactifs: {}, parties: s.total });
+        if (chemin === '/api/portail/presence') return ok({ disponible: true, musee: 5, expositions: {}, interactifs: {}, parties: s.total, partiesParEtape: s.parEtape });
         if (chemin === '/api/portail/presence/abonnement') return ok({ mercure: { hub: 'http://navinum.test/.well-known/mercure', jeton: 'j', expire: '', topic: TOPIC } });
         if (chemin === '/api/session/create') {
             if (corps.ouverte && !montre) return non(409, 'PROFIL_CACHE');
@@ -67,6 +67,13 @@ function serveur() {
             if (!s.session || !s.session.ouverte || s.session.ouverte.id !== ouverte[1]) return non(404, 'SESSION_INTROUVABLE');
             if (s.autreEtape && corps.launchToken !== 'bon') return non(409, 'AUTRE_ETAPE', { lancement: { url: 'https://jeux.test/i/index.html?nv=bon', expiresAt: '' } });
             s.session.players.push({ name: corps.playerName, score: 0, isLeader: false, ouverte: true });
+            return entree();
+        }
+        const parCode = /^\/api\/session\/code\/(.+)\/join$/.exec(chemin);
+        if (parCode) {
+            if (s.refus) return s.refus;
+            if (!s.session || s.session.code !== parCode[1]) return non(404, 'SESSION_INTROUVABLE');
+            s.session.players.push({ name: corps.playerName, score: 0, isLeader: false });
             return entree();
         }
         if (chemin.endsWith('/reglages')) {
@@ -314,16 +321,28 @@ test('joueur retiré par le créateur : l’écran du choix le dit', async () =>
 
 test('liste : parties pour un compte qui se montre, nombre seulement pour les autres, sans erreur', async () => {
     const s = serveur();
-    s.parties = [partieDe('Malo'), { id: 12 }, partieDe('Inès', { joueurs: 3 })];
+    s.parties = [partieDe('Malo'), { id: 12 }, partieDe('Inès', { joueurs: 3, etape: null })];
     s.total = 7;
+    s.parEtape = { e1: 2, e2: 0 };
     const { api } = page(s, 'Nour');
     const l = await api.multijoueur.ouvertes.lister({ interactif: JEU });
     assert.equal(s.appels.at(-1).params.get('interactif'), JEU);
+    assert.deepEqual(l.parEtape, { e1: 1 }, 'comptées par étape');
     assert.deepEqual([l.acces, l.parties.map((p) => [p.hote.pseudo, p.places])], ['ouvert', [['Malo', 2], ['Inès', 1]]], 'entrée illisible ignorée');
-    assert.deepEqual(await page(s, 'Tom', { montre: false }).api.multijoueur.ouvertes.lister(), { acces: 'cache', total: 3, parties: [] });
+    assert.deepEqual(await page(s, 'Tom', { montre: false }).api.multijoueur.ouvertes.lister(), { acces: 'cache', total: 3, parEtape: { e1: 2 }, parties: [] });
     const avant = s.lectures();
-    assert.deepEqual(await page(s, 'Zoé', { montre: null }).api.multijoueur.ouvertes.lister(), { acces: 'invite', total: 7, parties: [] });
+    assert.deepEqual(await page(s, 'Zoé', { montre: null }).api.multijoueur.ouvertes.lister(), { acces: 'invite', total: 7, parEtape: { e1: 2 }, parties: [] });
     assert.equal(s.lectures(), avant, 'pas d’appel voué au refus pour un invité');
+});
+
+test('liste : où se joue la partie, son lien et l’avatar dessiné de l’hôte ; null si le serveur ne les donne pas', async () => {
+    const s = serveur();
+    const avatarReglages = { coupe: 'boucles' };
+    const lien = 'https://musee.test/expositions/x/p/e?nvouverte=' + ID;
+    s.parties = [partieDe('Malo', { exposition: 'x1', lien, hote: { pseudo: 'Malo', avatar: null, avatarReglages } }), partieDe('Inès', { etape: null, hote: { pseudo: 'Inès', avatar: 'etoile', avatarReglages: 'illisible' } })];
+    const [malo, ines] = (await page(s, 'Nour').api.multijoueur.ouvertes.lister()).parties;
+    assert.deepEqual([malo.etape, malo.exposition, malo.lien, malo.hote], ['e1', 'x1', lien, { pseudo: 'Malo', avatar: null, avatarReglages }]);
+    assert.deepEqual([ines.etape, ines.exposition, ines.lien, ines.hote.avatarReglages], [null, null, null, null]);
 });
 
 test('liste suivie en direct : une seule connexion de présence, relue pour ce jeu seulement, une rafale = une lecture', async () => {
@@ -451,6 +470,78 @@ test('panneau : compte caché → nombre et « Me montrer aux autres » ; invit�
     assert.deepEqual([borne.r.modele().acces, borne.bouton('retour')], ['invite', null]);
 });
 
+test('panneau : « Rejoindre avec un code », sur place ; code inconnu ou partie complète : la saisie reste', async () => {
+    const s = serveur();
+    s.session = s.lobby('Malo', false);
+    s.parties = [partieDe('Zed')];
+    const rejointes = [];
+    const p = page(s, 'Nour');
+    const { element, bouton, dom, r } = panneau(p, { seul: () => {}, rejointe: (e) => rejointes.push(e.code) });
+    const actif = () => dom.window.document.activeElement.getAttribute('data-cle');
+    const saisir = (texte) => {
+        bouton('code').value = texte;
+        bouton('code').dispatchEvent(new dom.window.Event('input'));
+    };
+    const envoyer = async () => {
+        element.querySelector('form').dispatchEvent(new dom.window.Event('submit', { cancelable: true }));
+        await flush();
+    };
+    await flush();
+    assert.equal(r.modele().saisie, null);
+    bouton('par-code').focus();
+    bouton('par-code').click();
+    assert.equal(actif(), 'code', 'le clavier s’ouvre sur la saisie');
+    assert.equal(element.querySelectorAll('li').length, 0, 'la saisie remplace la liste');
+    bouton('annuler-code').focus();
+    bouton('annuler-code').click();
+    assert.deepEqual([actif(), element.querySelectorAll('li').length], ['par-code', 1]);
+
+    bouton('par-code').click();
+    const champ = bouton('code');
+    saisir('k7-');
+    assert.deepEqual([champ.value, bouton('valider').disabled], ['K7', true]);
+    assert.match(element.textContent, /Encore 2 caractères/);
+    await envoyer();
+    s.parties = [];
+    s.publier('partie.ouverte', {}); // la liste change pendant la frappe
+    await attendre(40);
+    assert.equal(bouton('code'), champ, 'même champ : le clavier du téléphone ne se referme pas');
+    assert.equal(s.appels.some((a) => a.chemin.startsWith('/api/session/code/')), false, 'code incomplet : rien n’est envoyé');
+
+    saisir('ZZZZ');
+    await envoyer();
+    assert.match(element.querySelector('[role=status]').textContent, /Aucune partie en attente avec ce code/);
+    saisir('K7P2');
+    s.refus = { status: 409, body: { error: 'Complète', code: 'GROUPE_COMPLET' } };
+    await envoyer();
+    assert.deepEqual([bouton('code'), element.hidden, rejointes], [champ, false, []]);
+    assert.ok(element.querySelector('.nv-entree__etat--erreur').textContent);
+    s.refus = null;
+    await envoyer();
+    assert.deepEqual([rejointes, element.hidden, element.children.length, p.partie.etat().etape], [['K7P2'], true, 0, 'lobby']);
+});
+
+test('panneau : code refusé depuis une partie finie, elle n’est pas quittée ; accepté, elle l’est après', async () => {
+    const s = serveur();
+    const p = page(s, 'Nour');
+    await p.partie.creer('Nour');
+    p.partie.changer({ ...p.partie.courant, etape: 'terminee', groupe: '#FINI' });
+    s.session = s.lobby('Malo', false); // la partie d'un autre, à rejoindre par son code
+    const etapes = [];
+    p.partie.onChange((e, avant) => { if (e.etape !== avant.etape) etapes.push(e.etape); });
+    const { r } = panneau(p);
+    r.demanderCode();
+    r.saisirCode('ZZZZ');
+    await r.rejoindreParCode();
+    assert.deepEqual([p.partie.etat().etape, etapes], ['terminee', []], 'le jeu garde son écran de fin');
+    assert.equal(s.appels.some((a) => a.chemin.endsWith('/leave')), false);
+    r.saisirCode('K7P2');
+    await r.rejoindreParCode();
+    await flush();
+    assert.deepEqual(etapes, ['hors', 'lobby']);
+    assert.equal(s.appels.filter((a) => a.chemin.endsWith('/leave')).length, 1);
+});
+
 test('panneau : au-delà de quatre parties, dit combien il en reste ; masqué pendant une partie, partie obligatoire', async () => {
     const s = serveur();
     s.parties = Array.from({ length: 6 }, (_, i) => partieDe(`J${i}`, { id: String(i).repeat(24) }));
@@ -488,6 +579,24 @@ test('écrans rendus : interrupteur accessible, joueur à retirer nommé, bouton
     retirer.click();
     await flush();
     assert.equal(element.querySelectorAll('.nv-entree__joueur').length, 1);
+});
+
+test('partie d’un rendez-vous (#501) : titre et heure dans la liste ; le panneau l’annonce tant que personne n’est arrivé', async () => {
+    const s = serveur();
+    const rendezVous = { titre: 'Défi du soir', heure: '2026-12-24T18:00:00+01:00' };
+    s.parties = [
+        partieDe('x', { hote: null, joueurs: 0, rendezVous }), partieDe('Tom', { id: 'b'.repeat(24), joueurs: 1, rendezVous }),
+        partieDe('Malo', { id: 'c'.repeat(24) }), partieDe('Inès', { id: 'd'.repeat(24), rendezVous: { titre: 'Sans heure' } }),
+    ];
+    const joueur = page(s, 'Nour');
+    const { parties } = await joueur.api.multijoueur.ouvertes.lister();
+    assert.deepEqual(parties.map((p) => p.rendezVous), [rendezVous, rendezVous, null, null]);
+    assert.deepEqual([parties[0].hote.pseudo, parties[0].joueurs, parties[0].places], ['un visiteur', 0, 4]);
+    const { element } = panneau(joueur);
+    await flush();
+    const lignes = [...element.querySelectorAll('li')].map((li) => li.textContent);
+    assert.match(lignes[0], /^DDéfi du soir4 places libresRejoindre : Défi du soir$/);
+    assert.match(lignes[1], /Partie de Tom.*Rejoindre la partie de Tom/);
 });
 
 test('panneau : « Partie d\'Élio », élision devant une voyelle', async () => {

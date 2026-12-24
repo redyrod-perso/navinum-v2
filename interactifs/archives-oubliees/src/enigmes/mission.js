@@ -79,7 +79,7 @@ export function statut(enigme, epreuve) {
     return 'ouverte';
 }
 
-/** Titres des énigmes requises encore à résoudre (pour « Résolvez d'abord … »). */
+/** Titres des énigmes requises encore à résoudre (pour « Résous d'abord … »). */
 export function requisManquants(enigme, enigmes, epreuve) {
     return enigme.requiert
         .map((id) => enigmes.find((e) => e.id === id))
@@ -128,7 +128,7 @@ export const MISSION_DEFAUT = Object.freeze({
     alertes: Object.freeze([
         { restant: 900, texte: 'Plus que 15 minutes : les lumières des Archives commencent à faiblir.' },
         { restant: 600, texte: 'Plus que 10 minutes : la ventilation s’arrête, les portes vont se refermer.' },
-        { restant: 300, texte: 'Plus que 5 minutes : l’alarme retentit, dépêchez-vous !' },
+        { restant: 300, texte: 'Plus que 5 minutes : l’alarme retentit, dépêche-toi !' },
     ]),
 });
 
@@ -202,7 +202,7 @@ export function issueMission(e, enigmes, { seul }) {
     const gagne = ep?.mode === 'cooperatif' ? ep.resultat === 'gagne' : resolues === total;
     const titre = gagne ? 'Mission accomplie !' : 'Temps écoulé';
     const resume = ep?.mode === 'course' && !seul
-        ? (e.gagnant ? `${e.gagnant === e.moi ? 'Vous gagnez' : `${e.gagnant} gagne`} la course aux énigmes.` : 'Égalité : pas de gagnant.')
+        ? (e.gagnant ? `${e.gagnant === e.moi ? 'Tu gagnes' : `${e.gagnant} gagne`} la course aux énigmes.` : 'Égalité : pas de gagnant.')
         : `${seul ? 'Entraînement' : 'Équipe'} : ${resolues} énigme${resolues > 1 ? 's' : ''} résolue${resolues > 1 ? 's' : ''} sur ${total}.`;
     return { gagne, titre, resume };
 }

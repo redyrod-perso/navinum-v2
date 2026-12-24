@@ -48,21 +48,21 @@ build commité dans `public/interactifs/01a1ff1a-…/` (ne pas modifier à la ma
 aucune couleur en dur, `prefers-reduced-motion`), accessibilité (focus, annonces `aria-live`, réponses au clavier 1–4
 ou A–D, verdict écrit). **Design « Cartel de musée » (#234, partie 2, manifeste 1.4.0)** : la question est le cartel
 d'une œuvre (papier, typographie à empattements du système ; champs facultatifs `oeuvre`, `legende`, `lieu`, `image`
-de chaque question), les réponses de grandes étiquettes, minuteur circulaire, anecdote « Le saviez-vous ? » après la
+de chaque question), les réponses de grandes étiquettes, minuteur circulaire, anecdote « Le savais-tu ? » après la
 réponse (champ **secret** `anecdote`, révélé avec le verdict), podium de fin (le premier au centre) ; paysage : cartel
 à gauche, réponses à droite. Détails et tailles : `interactifs/quiz/README.md`. **Ergonomie téléphone (1.6.0, #427,
 partie 3/4, maquette validée du 12/12)** : score façon arcade entre les coins Navinum (score, question, rang à
 plusieurs), temps en barre fine sous le score (à la place de l'anneau), et **places réservées** : le cartel prend la
 place restante (une ligne pour le surtitre, l'œuvre et la légende, l'énoncé coupé à 3 lignes), quatre réponses de
 hauteur fixe (2 lignes au plus ; 3 en 2 × 2 en paysage, l'une sous l'autre sous 700 px), une zone de retour toujours là
-(« Touchez une réponse » et « Quitter », puis le verdict et l'attente de la question suivante) ; l'anecdote prend la case
+(« Touche une réponse » et « Quitter », puis le verdict et l'attente de la question suivante) ; l'anecdote prend la case
 de l'image (mêmes dimensions) ou la place libre sous l'énoncé : après la réponse, seules les couleurs changent.
 Longueurs limitées par le schéma : énoncé 150 caractères, réponse 60.
 - Lobby multi-joueurs en temps réel (Mercure)
 - Sélection de thème
 - **Coins Navinum** (#427, autrefois bandeau #150, `api.bandeau`) : portail et plein écran en haut à gauche, avatar en
   haut à droite (panneau du profil : XP, médailles, notifications du groupe ; « Mon profil » ouvre une popin au-dessus
-  du jeu, #542) ; le score est affiché par le jeu (façon
+  du jeu, #542 ; « Crédits » ouvre la page des crédits du portail dans un nouvel onglet, #614) ; le score est affiché par le jeu (façon
   arcade, `api.arcade`) ; réglage `bandeau` (booléen, vrai par défaut) dans le manifeste du quiz et des 7 différences pour le
   désactiver. Le quiz (#234) et les 7 différences activent le thème sur `<body class="nv">`.
   Bouton **« Ce n'est pas moi »** (joueur connecté) : quitte la partie, déconnecte le joueur et recharge l'interactif
@@ -187,6 +187,24 @@ la partie à son dernier état annoncé (drapeau interne `ouverteAnnoncee`, reti
 `partie.ouverte` ou `partie.fermee` sur le canal du portail `/navinum/presence`, avec `{ interactif, exposition }`
 seulement (jamais qui) : ouverture, fermeture, démarrage, partie pleine, place libérée, groupe dispersé (partie
 supprimée). Le portail relit alors la liste (`portail.md`, « Parties ouvertes »).
+**Rendez-vous programmés (#501)** : une partie ouverte par le serveur à une heure réglée dans l'admin (`admin.md`, entité
+`RendezVous`). Tâche planifiée `app:parties:rendez-vous` (`App\Partie\RendezVousProgrammes`, toutes les 30 s) : à l'heure
+d'ouverture (10 min avant par défaut), elle crée un groupe privé **sans hôte** (`leader: null`, `players: []`) dans l'étape du
+rendez-vous (lancement propre, donc configuration, places et lien de cette étape), ouvert, avec
+`rendezVous: { id, titre, heure }` (heure en secondes ; les joueurs ne voient que `titre` et `heure`). Une seule partie par
+date (`RendezVousRepository::reserver()`, une requête : deux tâches simultanées n'en créent pas deux).
+- **Liste** : listée sans hôte, exception à la règle « hôte présent », pendant toute l'attente (`AttenteRendezVous`).
+- **Premier arrivé = hôte**, sous verrou ; les suivants entrent comme dans toute partie ouverte. Entrer reste réservé aux
+  comptes qui se montrent.
+- **Tous repartis avant le lancement et avant la fin de l'attente** (départ, ou téléphone éteint vu par `Abandons`) : la partie
+  redevient sans hôte, avec le même identifiant et le même code, sans les options ni les exclusions d'avant.
+- **Personne 15 min après l'heure** : close par `Abandons` (`partie.fermee`). Un joueur présent garde la partie, qui suit
+  alors les règles ordinaires. Une partie lancée n'est jamais remplacée.
+- **Rendez-vous modifié (heure, jours, jeu), désactivé ou supprimé** pendant l'attente : la partie sans joueur est retirée,
+  et rouverte à la nouvelle heure s'il y a lieu. Un nouveau titre ou d'autres places ne valent que pour la partie suivante.
+L'état de départ d'un lobby est dans `App\Partie\Lobbies` (API des sessions et rendez-vous), l'annonce sur le canal du
+portail dans `EnCeMoment::annoncerPartie()`, qui vide aussi le cache des nombres (clôture des abandons comprise).
+Tests : `tests/Functional/RendezVousTest.php`, `tests/Unit/Entity/RendezVousTest.php`.
 **Librairie (0.87.0, #499)** : `modules/multijoueur/PartiesOuvertes.js` (liste, droits d'accès, suivi en direct : relecture
 regroupée après `partie.ouverte` / `partie.fermee`, 4 s au moins entre deux, puis chaque minute), interrupteur et retrait
 d'un joueur dans `Entree`, panneau `Rejouer` / `VueRejouer` (thème : `nv-rejouer`, `nv-entree__ouverte`). « Me montrer aux
@@ -423,7 +441,7 @@ Décision du porteur (05/12/2026) : aucun jeu ne se joue seul. `App\Partie\Bots`
   publié avec le libellé du bot et `bot: <id>`, débit compté à part de celui du joueur.
 - Librairie (0.50.0) : `partie.bots()`, `marquerPoint({ bot })`, `signaler(type, donnees, { bot })`, bot dans
   `etat.joueurs` (`bot: true`). Doc du développeur : `docs/projet/kit-developpeur.md`.
-- **Bandeau** (0.51.0) : le bot porte la marque « bot » dans les notifications (« Pinceau (bot) joue avec vous » au
+- **Bandeau** (0.51.0) : le bot porte la marque « bot » dans les notifications (« Pinceau (bot) joue avec toi » au
   départ, points marqués, victoire). Le bandeau n'a pas d'autre liste des joueurs.
 - **Couleurs des joueurs** (thème, 0.51.0) : `--nv-joueur-1` à `--nv-joueur-6` dans `public/theme/navinum.css`
   (corail, lavande, bleu, rose, vert, sable ; valeurs propres à la variante sable), exposées par
@@ -595,7 +613,8 @@ Lecture :
   seuls les départs notés comptent) → note interne `personneDepuis` (jamais publiée, sans compter comme une activité) ;
   passé le délai de retour, la partie est supprimée comme un groupe vide (vocaux effacés, `partie.fermee` si elle était
   listée). Un joueur revenu entre-temps (abonné, ou `join` avec reprise) efface la note (`Retour::suivreAbandon()`,
-  `Retour::revenir()`) ; une partie finie n'est pas suivie (conservation ordinaire).
+  `Retour::revenir()`) ; une partie finie n'est pas suivie (conservation ordinaire). Partie d'un rendez-vous programmé (#501) :
+  remise en attente au lieu d'être close, jusqu'à 15 min après l'heure.
 - **Librairie** : la partie (code, libellé, interactif, visiteur, délai, dernière activité, heure du départ) est gardée
   sur l'appareil (`navinum.partie`, aucun secret) ; `partie.reprendre()` au démarrage y revient par le code ; une page
   restaurée du cache de navigation (`pageshow` persistant) revient seule. L'état partagé est relu à la reconnexion.
@@ -656,7 +675,7 @@ Lecture :
 - `verifier` : bonne réponse à un élément conjoint pas encore réglé → `Conjoint::activer()` (purge de la fenêtre, règle
   du joueur déjà compté, petit groupe, compté sur les joueurs présents (`Retour::presents`, #276) : même joueur après `delai` ms) ; incomplet → réponse `attente`, rien de révélé ;
   complet → `Verdict::jouer()` comme d'habitude. Publication `epreuve.attente` après l'enregistrement.
-- Tests : `PartieConjointTest` (Archives oubliées : deux leviers ; quiz d'équipe « appuyez ensemble »),
+- Tests : `PartieConjointTest` (Archives oubliées : deux leviers ; quiz d'équipe « appuyer ensemble »),
   `EpreuveTest` (règles, fenêtre, petit groupe).
 
 ### Tirage par lots et éléments passés (#345)
@@ -887,10 +906,10 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
     (`initiales(noms)`, `src/logique/joueurs.js` : « M1 », « M2 » si deux noms commencent pareil). Chaque zone
     capturée garde une **teinte de 30 %** de la couleur de son propriétaire, visible aussi sur l'image entière en fin
     de manche.
-  - **Panneau** (1.7.1) : une carte par joueur (pastille à l'initiale, nom, « bot », % dévoilé, vies ; la vôtre
-    soulignée de votre couleur, contour or quand votre tracé est touché, estompée si éliminé), votre score, une
+  - **Panneau** (1.7.1) : une carte par joueur (pastille à l'initiale, nom, « bot », % dévoilé, vies ; la sienne
+    soulignée de sa couleur, contour or quand son tracé est touché, estompée si éliminé), son score, une
     **jauge commune empilée** par couleur (`partsDevoilees`) avec la marque de l'objectif. Annonces dans une zone
-    `role="status"` (« Pioche a touché votre tracé. Refermez-le avant que la mèche vous rattrape. »).
+    `role="status"` (« Pioche a touché ton tracé. Referme-le avant que la mèche te rattrape. »).
   - **Fin de manche** (1.7.1) : sur l'image dévoilée aux teintes des joueurs, le **classement** (rang, initiale, nom,
     % dévoilé, vies perdues, points de la manche, cause de la fin), le total cumulé, puis « Voir le cartel » (cartel
     et quiz, chacun pour soi). **Fin de partie** : classement au total des scores.
@@ -983,12 +1002,12 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   plateau se place sous le bandeau Navinum au lancement d'un niveau (le bord haut, où ils patrouillent, y était caché).
 - **Plateau maximisé** (1.14.0, #427, partie 2/4, maquette validée du 12/12) : plus de panneau, le plateau prend la
   place, en portrait comme en paysage, sans défilement (`html` en `overflow: hidden` pendant la partie) :
-  - **score façon arcade** (`api.arcade`) : chiffres à largeur fixe et vos vies en cœurs, en haut entre les coins
+  - **score façon arcade** (`api.arcade`) : chiffres à largeur fixe et vies du joueur en cœurs, en haut entre les coins
     Navinum en portrait, en haut de la colonne de droite (sous l'avatar si la place manque) en paysage ;
   - **progression sous le plateau**, à sa largeur : jauge commune empilée (une part par joueur) avec la marque de
     l'objectif, puis « Dévoilé 42 % / 70 % » et « Manche 3/8 · 1:24 » en chiffres à largeur fixe ;
   - **joueurs** : une puce de 36 px par joueur (pastille, nom, %, vies ; deux colonnes à partir de 4 joueurs, la
-    pastille seule en paysage ; sur téléphone en paysage, « (vous) » et « bot » ne sont lus que par un lecteur
+    pastille seule en paysage ; sur téléphone en paysage, « (toi) » et « bot » ne sont lus que par un lecteur
     d'écran, pour que le nom tienne, #455) ;
   - **places réservées** : une ligne pour les effets en cours, deux lignes pour l'annonce (trois en paysage), coupées
     au-delà ; rien ne bouge quand un message arrive ;
@@ -1138,8 +1157,8 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   `tests/dom.test.js`) ; les valeurs chiffrées des résultats ne se coupent plus, les libellés (noms longs) prennent la
   moitié de la largeur au plus.
   Téléphone (#321, manifeste 0.10.0) : actions d'équipe (indices, signaux, voix) hors de la salle, en colonne opaque
-  à droite en paysage et en barre en bas en portrait (boutons de 56 px) ; HUD sur une ligne en paysage ; « Tournez
-  votre téléphone » en portrait, ignorable ; paysage verrouillé en plein écran (librairie 0.49.0,
+  à droite en paysage et en barre en bas en portrait (boutons de 56 px) ; HUD sur une ligne en paysage ; « Tourne
+  ton téléphone » en portrait, ignorable ; paysage verrouillé en plein écran (librairie 0.49.0,
   `api.pleinEcran.verrouillerOrientation`) ; quelques pixels entre les listes des panneaux et le bouton qui suit.
   Corrigé au passage : fermer le panneau du dernier objet d'une salle levait une erreur (`salle` non déclarée) et
   l'annonce « Tous les objets du vestibule ont été examinés » ne partait pas (`phraseSalleExaminee`, testée).
@@ -1155,7 +1174,8 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   (×20) et les siennes (×10), moins 5 par indice demandé par l'équipe ; victoire 50 + 1 par 30 s restantes ; 30 sans
   aucun indice ; 10 par point de coopération. Médailles d'équipe (à deux ou plus) : « Gardiens des archives »
   (mission réussie), « Sans un indice », « Contre la montre » (`medailles.rapideSecondes`, 900 par défaut) ; et « Main
-  dans la main » (indice de coopération ≥ `medailles.cooperationMin`, 2 par défaut). Découvertes : `objet.examine`,
+  dans la main » (indice de coopération ≥ `medailles.cooperationMin`, 2 par défaut). Bonus et médaille « En équipe » (#502,
+  `gamification.md`), même sans réussir. Découvertes : `objet.examine`,
   `salle.exploree`, une fois par partie et par objet ou salle (`x-navinum.decouvertes`, #587, manifeste 0.15.2 ; le jeu
   envoie `groupe`). Test : `JeuArchivesGamificationTest` (vrai jeu de données, valeurs déclarées par le navigateur
   ignorées).
@@ -1269,7 +1289,7 @@ ordinateur). Décrits ci-dessous ; détails dans `interactifs/rangement/README.m
   (« Passées »), avec leur zone et leur fiche révélées par le serveur, complétées à leur arrivée. Fin : événement
   `rangement.termine` (une fois par appareil) ; XP et médailles calculées par le serveur seul (`scoreSession` :
   `trouvesEquipe`, `score`, `erreurs`, `lotsTrouves`, `lotsSansErreur`), médailles « Premier entrepôt » et « Du premier
-  coup ». Inventaire du joueur dans `api.memoire` (noms des marchandises déjà rangées, toutes parties confondues ;
+  coup », bonus et médaille « En équipe » à plusieurs (#502). Inventaire du joueur dans `api.memoire` (noms des marchandises déjà rangées, toutes parties confondues ;
   jamais leur zone ni leur fiche), affiché en fin de partie.
 - **Ergonomie** (#360, jeu seulement, rien dans le socle) :
   - **Plateau de taille fixe** : sa ligne est la seule à hauteur variable de l'écran. Message, blocage, ligne du
@@ -1335,7 +1355,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   **`api.memoire`** (rien sans joueur connecté : le carnet vit alors le temps de la visite) ; **« Autour de moi »**
   (Tab) : liste des points avec leur distance, le personnage marche seul jusqu'à celui choisi (chemin A* sur une grille,
   testé) ; menu (Échap : qualité, vitesse de la caméra, axe vertical, mouvements réduits, couleur du personnage parmi
-  les 6 `--nv-joueur-*`, aide). Panneaux en `<dialog>` modal ; ciel, brume et eau teintés par le thème.
+  les 6 `--nv-joueur-*`, aide). Panneaux en `<dialog>` modal ; eau teintée par le thème (le ciel et la brume viennent de la scène depuis #616).
   Configuration : nom, métier et textes du PNJ, nom et texte de chaque objet.
 - **Lot 2, partie 1/2 (#387)** : **catalogue de scènes** (`src/scenes/<id>/plan.json` : `marche`, et le nouveau
   **village côtier**, port, quai, ponton, barques, maisons aux volets colorés, olivier, filets, construit par
@@ -1385,7 +1405,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   `{ groupe, joueur, mission }` envoyé à la fin de chaque mission, **avant** de quitter la partie ; XP
   `max(10, total * 15 - indicesEquipe * 5)` plus 20 sans indice (`si: termine` ; `indicesEquipe` depuis #530 : à
   plusieurs, l'indice d'un joueur coûte à toute l'équipe, compté une fois ; seul, = `indices`) ; médailles « Première mission » et « Mission
-  sans indice » (uniques ; « Sans un indice » est déjà celle des Archives oubliées). XP et médailles s'affichent dans
+  sans indice » (uniques ; « Sans un indice » est déjà celle des Archives oubliées) ; à plusieurs, bonus de 20 XP par mission et
+  médaille « En équipe » (#502). XP et médailles s'affichent dans
   « Mission réussie », les XP restent dans le carnet (mémoire `reussies[].x`). Jeu de données : la mission de Rosa
   en 3 étapes (quiz, dialogue, collecte de l'amphore) et un second parcours, « Le village côtier », avec la mission de
   Marco : deux placements, deux voyages aux missions différentes. Tests : `tests/missions.test.js` (collecte, repères,
@@ -1548,7 +1569,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   secret public). Manifeste 0.21.0. **Socle : rien.**
 - **Lot 7, partie 7/8 (#493, partie 2/2) : carnet des monuments, Marseille voyage par défaut**. Les `monuments` du plan
   de la scène (huit à Marseille, chacun lié à un lieu nommé de #492) sont découverts avec leur lieu : leur page entre
-  dans l'onglet « Monuments n/N » du carnet (texte, « Le saviez-vous ? », « Voir sur la carte »). La dernière page du
+  dans l'onglet « Monuments n/N » du carnet (texte, « Le savais-tu ? », « Voir sur la carte »). La dernière page du
   voyage envoie l'événement `monuments.decouverts` `{ scene, decouverts, total }`, déclaré au manifeste : médaille
   unique « Marseille 1880 » par une règle du manifeste (sans XP, non contrôlée par le serveur). Voyage par défaut
   (`configSchema`) : Marseille vers 1880, ses PNJ et ses objets, sans les missions (secrètes) ; jeu de données :
@@ -1660,7 +1681,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   ensemble (`tests/ferry-equipe.test.js`). Manifeste 0.36.0. **Socle : rien.**
 - **Invitation au ferry-boat sur téléphone (#535)** : pas d'invitation dans la bulle tant qu'un panneau modal est
   ouvert (il rend la page inerte), elle revient à la fermeture ; le panneau du passeur dit si le bateau de l'équipe
-  attend à ce quai (attente mise à jour). Au toucher : « Embarquement… » (bouton désactivé), puis « Vous êtes à bord ·
+  attend à ce quai (attente mise à jour). Au toucher : « Embarquement… » (bouton désactivé), puis « Tu es à bord ·
   départ dans N s », ou la raison du refus (parti, complet) dans la bulle, ou « Réessayer » après un échec d'écriture
   (`bulleFerry()`, `tests/ferry-invitation.test.js`). Manifeste 0.41.1. **Socle : rien.**
 - **Caméra et obstacles posés (#523)** : les étals, piliers, réverbères… (hauteurs comptées depuis le sol) sont mis à
@@ -1742,6 +1763,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Un décor plus clair (#593)** : à Marseille et à Bordeaux, la vue porte à 1 120 m en « haute » (480 avant) et à 700 m en « basse »
   (240 avant), et la brume ne commence qu'à la moitié. Fluidité gardée en bornant le reflet de l'eau (400 m) et l'occlusion à l'écran
   (300 m) ; pied de la colline de Notre-Dame-de-la-Garde fondu dans l'horizon. Mesures : README du jeu. Manifeste 0.63.0. **Socle : rien.**
+- **Ciel ensoleillé (#616)** : le ciel est un décor, sa couleur vient de la scène (`couleurs.ciel` du plan), le thème n'est plus qu'un
+  repli (`couleursCiel()` de `src/logique/ambiance.js`). Bleu franc, horizon clair, soleil plus bas et visible, façades plus chaudes ;
+  « Matin brumeux » reste gris. Garonne ocre malgré le reflet du ciel (`refletEau`). Manifeste 0.67.0. **Socle : rien.**
 - **Aperçu du tutoriel dans l'admin (#580)** : dans les onglets « Tutoriel » et « Destinations », les vrais écrans du jeu
   (`apercu.html`) suivent la saisie ; les repères d'un écran « zoom » se posent en cliquant sur l'image. README du jeu, « Aperçu dans
   l'admin ».

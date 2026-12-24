@@ -7,17 +7,18 @@
  *   chemin.allerA(1);
  *   chemin.arreter();
  */
-import { cadrer, densite, placerCamera } from './camera.js';
+import { cadrer, densite, placerCamera, projeter } from './camera.js';
 import { LIGNES, lireCouleurs, melangerCouleurs, teinte, versRvb } from './couleurs.js';
 import { CHUTE, dessinerMedailles } from './dessin-medaille.js';
 import { dessinerScene, imagesDe, preparerScene } from './dessin-scene.js';
-import { dessinerHalte, dessinerJoueur, dessinerPresents } from './dessin-visiteurs.js';
+import { dessinerHalte, dessinerJoueur, dessinerPartie, dessinerPresents, dessinerRendezVous } from './dessin-visiteurs.js';
 import { DUREE_ONDE, dessinerArrivee, dessinerLigne, dessinerNom, dessinerRepere, dessinerSol } from './dessin.js';
 import { Finesse } from './finesse.js';
 import { Images } from './images.js';
 import { dureeImage, suivre } from './mouvement.js';
 import { borner } from './outils.js';
-import { avancerHalte, avancerScene, etatFerme, halteFermee, sceneTouchee, segments, toucheScene } from './scene.js';
+import { touchePartie } from './partie.js';
+import { avancerHalte, avancerScene, etatFerme, halteFermee, sceneTouchee, segments, toucheScene, vueDeScene } from './scene.js';
 import { tracerChemin } from './trace.js';
 
 /** Part de la couleur de la scène proche dans le fond. */
@@ -39,6 +40,8 @@ export class Chemin {
      * @param {Array<Object>} options.scenes - dans l'ordre, au format du catalogue (`sol`, `forme`, `couleur`, `objets`,
      *   tous facultatifs), avec en plus `progression` : l'état de chaque jeu, voir `segments`. Relues à chaque image :
      *   changer une progression, puis appeler `demander()`. `presents` : visiteurs autour d'elle, voir `repartirPresents` ;
+     *   `partie` : partie ouverte greffée sur son bord, `{ jeton }` de l'hôte (voir partie.js), ou null ; `rendezVous` :
+     *   sans partie, heure d'un rendez-vous annoncé, `{ heures, minutes }`, ou null ;
      *   `inerte` : rien ne s'ouvre quand on la touche ; `teinte` : sa couleur, un rôle du thème (`recompense`, `doux`…, voir
      *   couleurs.js) plutôt que `couleur`. À la place du sol et des objets (#603) : `medaille` `{ image, obtenue }`, ou
      *   `joueur` `{ jeton, part }`, son avatar et la part d'XP de son niveau
@@ -51,14 +54,17 @@ export class Chemin {
      * @param {HTMLElement} [options.espace] - élément qui reçoit la hauteur nécessaire au défilement
      * @param {(nombre: number, cadre: Object, options: Object) => Object} [options.tracer=tracerChemin] - rend le plan ;
      *   pour plusieurs lignes, voir carrefour.js
+     * @param {(largeur: number, hauteur: number) => Object} [options.cadreur=cadrer] - rend le cadre de la toile ; pour un
+     *   aperçu, voir `cadrerPartie`
      * @param {(etat: {plan: Object, vue: Object, avancee: number, etats: Array}) => void} [options.auDessin] - après chaque
      *   image, pour placer les textes de la page ; `etats` : `{ ouverture, trace, … }` de chaque scène, voir `etatFerme`
      * @param {(rang: number) => void} [options.auToucher] - scène touchée ou cliquée sur la toile. Un lien de la page doit
      *   permettre la même chose au clavier
      * @param {(rang: number) => void} [options.auToucherHalte] - de même pour une halte
+     * @param {(rang: number) => void} [options.auToucherPartie] - de même pour la partie greffée sur la scène `rang`
      */
-    constructor(toile, { scenes, genre, suite, defileur = window, espace = null, tracer = tracerChemin, auDessin = null, auToucher = null, haltes = [], auToucherHalte = null, depart = null }) {
-        Object.assign(this, { toile, scenes, genre, suite, defileur, espace, tracer, auDessin, auToucher, haltes, auToucherHalte, depart });
+    constructor(toile, { scenes, genre, suite, defileur = window, espace = null, tracer = tracerChemin, cadreur = cadrer, auDessin = null, auToucher = null, haltes = [], auToucherHalte = null, auToucherPartie = null, depart = null }) {
+        Object.assign(this, { toile, scenes, genre, suite, defileur, espace, tracer, cadreur, auDessin, auToucher, haltes, auToucherHalte, auToucherPartie, depart });
         /** Jeton du joueur connecté (toile carrée), qui avance sur le chemin ; null : l'anneau de lumière seul. */
         this.joueur = null;
         /** Rang de la ligne où avance ce jeton ; sans effet si elles prennent leur tour (`plan.tourATour`) : il suit celle en cours. */
@@ -82,6 +88,8 @@ export class Chemin {
         this.finesse = new Finesse();
         /** Toile cachée par une fenêtre : rien n'est dessiné dessous. */
         this.couverte = false;
+        /** Mouvement réduit voulu par la page, en plus de la préférence de l'appareil : voir `reduire`. */
+        this.immobile = false;
         if (!this.ctx) return; // sans canvas, la page garde ses liens
         this.images = new Images(() => this.demander());
 
@@ -97,8 +105,10 @@ export class Chemin {
         ecouter(toile, 'click', (e) => {
             const point = this.surLaToile(e);
             const halte = this.halteSous(point);
+            const partie = this.partieSous(point);
             const rang = this.sceneSous(point);
             if (halte >= 0) this.auToucherHalte?.(halte);
+            else if (partie >= 0) this.auToucherPartie(partie);
             else if (rang >= 0) this.auToucher?.(rang);
         });
         this.observateur = new ResizeObserver(() => this.mesurer());
@@ -107,7 +117,7 @@ export class Chemin {
     }
 
     get reduit() {
-        return this.preference.matches;
+        return this.immobile || this.preference.matches;
     }
 
     /** Avancée voulue par le défilement ; un rebond du navigateur au bout de la page ne sort pas du chemin. */
@@ -152,15 +162,13 @@ export class Chemin {
         this.toile.height = Math.round(hauteur * points);
         this.ctx.setTransform(points, 0, 0, points, 0, 0);
         this.points = points;
-        this.cadre = cadrer(largeur, hauteur);
+        this.cadre = this.cadreur(largeur, hauteur);
         this.couleurs = lireCouleurs(this.toile, this.ctx);
         this.police = getComputedStyle(this.toile).fontFamily || 'sans-serif';
         const pas = this.plan?.pas;
         this.plan = this.tracer(this.scenes.length, this.cadre, { genre: this.genre, suite: this.suite, haltes: this.haltes.map((halte) => halte.v) });
         this.couleursDesLignes = this.plan.lignes.map(({ couleur, teinte: rang }) => couleur ?? this.couleurs.lignes[rang % LIGNES] ?? this.couleurs.progression);
-        // Une scène posée sur une ligne de couleur en prend la couleur ; la sienne reste celle de son ciel
-        this.ciels = this.scenes.map((scene) => versRvb(scene.couleur));
-        this.teintes = this.plan.scenes.map(({ ligne }, i) => this.couleursDesLignes[ligne] ?? this.ciels[i] ?? this.couleurs[this.scenes[i].teinte] ?? this.couleurs.progression);
+        this.colorer();
         this.contenus = [];
         this.duFondVersLAvant = this.plan.scenes.map((_, i) => i).sort((a, b) => this.plan.scenes[b].z - this.plan.scenes[a].z);
         if (this.espace) this.espace.style.height = `${this.plan.hauteurPage}px`;
@@ -173,6 +181,52 @@ export class Chemin {
         this.animer(0);
         this.dessiner(); // la nouvelle taille a vidé la toile : pas d'image blanche en attendant la suivante
         this.demander();
+    }
+
+    /** Couleur de chaque scène. Posée sur une ligne de couleur, elle en prend la couleur ; la sienne reste celle de son ciel. */
+    colorer() {
+        this.ciels = this.scenes.map((scene) => versRvb(scene.couleur));
+        this.teintes = this.plan.scenes.map(({ ligne }, i) => this.couleursDesLignes[ligne] ?? this.ciels[i] ?? this.couleurs[this.scenes[i].teinte] ?? this.couleurs.progression);
+    }
+
+    /** Remplace une scène, qui reste ouverte si elle l'était : l'aperçu de l'admin suit ainsi son formulaire (#604). */
+    changerScene(rang, scene) {
+        this.scenes[rang] = scene;
+        if (!this.plan) return; // toile pas encore mesurée : elle sera lue alors
+        this.contenus[rang] = null;
+        this.colorer();
+        this.demander();
+    }
+
+    /** Referme une scène : elle s'ouvre de nouveau si le visiteur est devant. */
+    rejouer(rang) {
+        this.etats[rang] = etatFerme();
+        this.demander();
+    }
+
+    /** Montre le mouvement réduit même si l'appareil ne le demande pas, ou cesse de le montrer. */
+    reduire(oui) {
+        this.immobile = oui;
+        this.temps = 0; // la pose de repos des objets
+        this.demander();
+    }
+
+    /**
+     * Où est posé un objet d'une scène, animation à part.
+     * @param {number} rang - de la scène
+     * @param {number} objet - rang de l'objet dans `scene.objets`
+     * @returns {{x: number, y: number, largeur: number}|null} son pied, en px de la toile ; null : pas dessiné (image absente)
+     */
+    placeDObjet(rang, objet) {
+        const presents = (this.scenes[rang].objets ?? []).map(({ image }) => Boolean(this.images.lire(image)));
+        const contenu = this.contenus[rang];
+        if (!contenu || !presents[objet]) return null;
+        const numero = presents.slice(0, objet).filter(Boolean).length;
+        const place = contenu.objets.find((o) => o.rang === numero);
+        if (!place) return null;
+        const { x, z, rayon } = this.plan.scenes[rang];
+        const p = projeter(vueDeScene(this.vue, { x, z }), x + place.x * rayon, 0, z + place.z * rayon);
+        return { x: p.x, y: p.y, largeur: place.largeur * rayon * p.k };
     }
 
     /** Souris au-dessus de la toile ; le doigt, lui, sert à défiler. */
@@ -241,6 +295,12 @@ export class Chemin {
         return (this.plan.haltes ?? []).findIndex((halte, i) => this.etatsHaltes[i].ouverture > 0.5 && toucheScene(this.vue, halte, 0, point.x, point.y));
     }
 
+    /** Rang de la scène dont la partie greffée est sous un point de la toile, une fois apparue ; -1 : aucune, ou page sans réponse. */
+    partieSous(point) {
+        if (!point || !this.plan || !this.auToucherPartie) return -1;
+        return this.plan.scenes.findIndex((scene, i) => this.scenes[i].partie && this.etats[i].partie > 0.5 && touchePartie(this.vue, scene, point.x, point.y));
+    }
+
     /** Demande une image, une seule à la fois ; rien quand l'onglet ou la toile est caché. */
     demander() {
         if (this.attente !== null || !this.plan || this.couverte || document.hidden) return;
@@ -279,8 +339,9 @@ export class Chemin {
         const { plan, reduit, scenes } = this;
         const approche = APPROCHE[this.cadre.large ? 'large' : 'debout'];
         const halteVisee = this.halteSous(this.pointeur);
-        const visee = halteVisee >= 0 ? -1 : this.sceneSous(this.pointeur);
-        const curseur = (visee >= 0 && this.auToucher) || (halteVisee >= 0 && this.auToucherHalte) ? 'pointer' : '';
+        const partieVisee = halteVisee >= 0 ? -1 : this.partieSous(this.pointeur);
+        const visee = halteVisee >= 0 || partieVisee >= 0 ? -1 : this.sceneSous(this.pointeur);
+        const curseur = (visee >= 0 && this.auToucher) || (halteVisee >= 0 && this.auToucherHalte) || partieVisee >= 0 ? 'pointer' : '';
         if (this.toile.style.cursor !== curseur) this.toile.style.cursor = curseur;
         this.ondes = reduit ? [] : this.ondes.filter((onde) => (onde.age += duree) < DUREE_ONDE);
         (plan.haltes ?? []).forEach((place, i) => {
@@ -295,7 +356,7 @@ export class Chemin {
             if (loin < AVANCE_IMAGES) this.images.demander(adresses);
             const etat = this.etats[i];
             const fermee = etat.ouverture === 0;
-            avancerScene(etat, { proche: loin < approche, charge: this.images.avancement(adresses), survolee: i === visee || i === this.designee, duree, reduit });
+            avancerScene(etat, { proche: loin < approche, charge: this.images.avancement(adresses), survolee: i === visee || i === this.designee, partie: Boolean(scenes[i].partie || scenes[i].rendezVous), duree, reduit });
             if (fermee && etat.ouverture > 0 && !reduit) this.ondes.push({ x: place.x, z: place.z, age: 0, couleur: this.teintes[i] });
             if (loin > OUBLI) this.contenus[i] = null;
             else if (etat.prete) this.preparer(i, adresses);
@@ -340,6 +401,9 @@ export class Chemin {
                 dessinerMedailles(ctx, vue, place, { age: this.recompense.age, images }, { couleurs, temps });
             }
             autour(true);
+            const { partie, rendezVous } = this.scenes[i];
+            if (partie) dessinerPartie(ctx, vue, place, partie, this.etats[i].partie, { couleurs, temps });
+            else if (rendezVous) dessinerRendezVous(ctx, vue, place, rendezVous, this.etats[i].partie, { couleurs, temps });
         }
         this.auDessin?.({ plan, vue, avancee, etats: this.etats });
     }

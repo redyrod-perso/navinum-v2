@@ -32,10 +32,9 @@
         const JEUX = '../../data/jeux/';
         const objet = (image, animation = 'aucune', taille = 1) => ({ image, animation, taille });
         const medaille = (nom, ...reste) => objet(`${JEUX}demo-musee/images/medaille-${nom}.svg`, ...reste);
-        /** Objet détouré dessiné ici : les vraies images détourées arrivent avec #605. */
-        const dessin = (l, h, formes) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${l * 4}" height="${h * 4}" viewBox="0 0 ${l} ${h}">${formes}</svg>`)}`;
-        const bateau = dessin(120, 100, '<path d="M8 72h104l-16 26H26z" fill="#7a4b2b"/><path d="M56 4v64" stroke="#3a2418" stroke-width="4"/><path d="M60 8l42 54H60z" fill="#f2e8cf"/><path d="M52 18v44H20z" fill="#e2d3ad"/>');
-        const bougie = dessin(30, 100, '<ellipse cx="15" cy="96" rx="14" ry="4" fill="#8a6a12"/><path d="M9 34h12v62H9z" fill="#f2e8cf"/><path d="M15 4c8 12 7 24 0 26-7-2-8-14 0-26z" fill="#ffc46b"/>');
+        /** Objets détourés livrés par les jeux de données (#605). */
+        const bateau = `${JEUX}rangement-voyage/images/scene/navire.webp`;
+        const bougie = `${JEUX}sept-differences/images/scene/bougie.webp`;
         const SCENES = [
             { sol: { image: `${JEUX}sept-differences/images/cabinet-de-curiosites.jpg` }, couleur: '#e9a05a', progression: ['termine', 'en_cours', 'dispo'],
               objets: [medaille('oeil-impressionniste', 'flotte'), medaille('explorateur-des-abysses', 'balance'), objet(bougie, 'brille'), medaille('maitre-de-la-lumiere', 'tourne'), medaille('capitaine-au-long-cours')] },

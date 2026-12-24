@@ -13,8 +13,8 @@ interactif:
 exposition:
   archives-oubliees:
     libelle: Les Archives oubliées
-    synopsis: 2049. Les Archives ont fermé leurs portes il y a dix ans. Entrez en équipe et percez leurs secrets.
-    description: Un escape game coopératif de 2 à 8 joueurs, dès 12 ans. Explorez la salle des archives, rassemblez les indices répartis entre vous et résolvez les énigmes avant la fin du chronomètre.
+    synopsis: 2049. Les Archives ont fermé leurs portes il y a dix ans. Entre en équipe et perce leurs secrets.
+    description: Un escape game coopératif de 2 à 8 joueurs, dès 12 ans. Explore la salle des archives, rassemble les indices répartis dans l'équipe et résous les énigmes avant la fin du chronomètre.
     publics: Dès 12 ans, en équipe de 2 à 8
     langues: fr
     debut: '2026-12-01'
@@ -34,7 +34,7 @@ parcours:
           # Mission « La bibliothèque interdite » (#263) : briefing au départ, alertes par défaut à 15, 10 et 5 min
           mission:
             titre: La bibliothèque interdite
-            briefing: "2049. Les Archives ont fermé leurs portes il y a dix ans, et la bibliothèque interdite avec elles. Votre équipe a une nuit pour en percer les secrets : explorez les salles, examinez les objets, partagez vos indices. Les portes ne s'ouvrent qu'au fil des énigmes, et la dernière se résout à deux."
+            briefing: "2049. Les Archives ont fermé leurs portes il y a dix ans, et la bibliothèque interdite avec elles. Ton équipe a une nuit pour en percer les secrets : explore les salles, examine les objets, partage tes indices. Les portes ne s'ouvrent qu'au fil des énigmes, et la dernière se résout à deux."
           # Trois salles reliées : le vestibule (prise en main), la salle des chroniques (histoire, indices répartis)
           # qui s'ouvre avec le registre, l'observatoire (science, finale à deux) quand les chroniques sont résolues
           salles:
@@ -54,7 +54,7 @@ parcours:
                 - L'année se termine par 0 ou par 5.
               indices:
                 - Le XVe siècle va de l'an 1401 à l'an 1500.
-                - Cherchez entre 1450 et 1459.
+                - Cherche entre 1450 et 1459.
                 - Les deux derniers chiffres sont pareils et l'année se termine par 5.
               explication: Vers 1455, à Mayence, Johannes Gutenberg achève la première Bible imprimée en Europe avec des caractères mobiles en métal. Un livre qui demandait des années de copie à la main peut désormais être reproduit en quelques mois.
               anecdote: On connaît encore une cinquantaine d'exemplaires de la Bible de Gutenberg, complets ou en partie. Certains sont imprimés sur parchemin, une peau d'animal préparée.
@@ -63,7 +63,7 @@ parcours:
               objet: chronique
               type: ordre
               titre: Les supports de l'écriture
-              enonce: "Classez ces supports d'écriture du plus ancien au plus récent."
+              enonce: "Classe ces supports d'écriture du plus ancien au plus récent."
               choix: [Le papier, La tablette d'argile, Le parchemin, Le papyrus]
               solution: '2,4,3,1'
               requiert: [registre]
@@ -98,7 +98,7 @@ parcours:
               objet: lunette
               type: zone
               titre: L'étoile du Nord
-              enonce: Une carte du ciel est posée contre la lunette. Autrefois, les marins trouvaient le nord grâce à une étoile, l'étoile Polaire. Touchez la case où elle se trouve.
+              enonce: Une carte du ciel est posée contre la lunette. Autrefois, les marins trouvaient le nord grâce à une étoile, l'étoile Polaire. Touche la case où elle se trouve.
               image: graphismes/enigme-ciel.png
               texteImage: Carte du ciel étoilé. En bas à gauche, sept étoiles reliées dessinent une grande casserole ; d'autres étoiles brillent un peu partout.
               colonnes: 8
@@ -106,11 +106,11 @@ parcours:
               solution: F2
               indicesRepartis:
                 - La Grande Ourse, ce sont sept étoiles en forme de casserole, en bas à gauche.
-                - Prenez les deux étoiles du bord de la casserole, du côté opposé au manche, et suivez leur ligne vers le haut.
+                - Prends les deux étoiles du bord de la casserole, du côté opposé au manche, et suis leur ligne vers le haut.
                 - L'étoile cherchée est la plus brillante sur cette ligne.
               indices:
-                - Repérez d'abord la Grande Ourse, reliée en bas à gauche.
-                - Partez des deux étoiles du bord droit de la casserole et montez tout droit.
+                - Repère d'abord la Grande Ourse, reliée en bas à gauche.
+                - Pars des deux étoiles du bord droit de la casserole et monte tout droit.
                 - Elle est dans la colonne F.
               explication: L'étoile Polaire est presque exactement au-dessus du pôle Nord. Pendant la nuit, toutes les étoiles semblent tourner autour d'elle. Dans le vrai ciel, on la trouve en prolongeant d'environ cinq fois l'écart entre les deux étoiles du bord de la « casserole » (la carte est simplifiée).
               anecdote: La Polaire ne sera pas toujours l'étoile du Nord. L'axe de la Terre se balance lentement, et dans environ 12 000 ans, ce sera l'étoile Véga.
@@ -119,7 +119,7 @@ parcours:
               objet: vitrine
               type: association
               titre: Les trois marques
-              enonce: "La vitrine a deux serrures : deux joueurs doivent donner la bonne réponse presque en même temps. Associez chaque marque à ce qu'elle prouve."
+              enonce: "La vitrine a deux serrures : deux joueurs doivent donner la bonne réponse presque en même temps. Associe chaque marque à ce qu'elle prouve."
               choix: [Le sceau de cire, Le filigrane, La signature]
               associes:
                 - Un dessin dans le papier, visible devant une lampe
@@ -136,4 +136,4 @@ parcours:
                 - Le filigrane fait partie du papier lui-même.
                 - Le sceau protège le secret d'une lettre.
               explication: Un sceau de cire intact prouve qu'un pli n'a pas été ouvert, et son motif dit qui l'envoie. Le filigrane est un dessin pris dans la feuille au moment de sa fabrication. La signature, tracée à la main, engage la personne qui écrit.
-              anecdote: Les billets de banque ont encore un filigrane. Tenez-en un devant la lumière, un portrait apparaît !
+              anecdote: Les billets de banque ont encore un filigrane. Tiens-en un devant la lumière, un portrait apparaît !

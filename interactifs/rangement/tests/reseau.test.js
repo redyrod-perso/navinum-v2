@@ -5,12 +5,12 @@ import { abandonnerAttentes, attendreAnnonce, BATTEMENT, equipeEnLigne, equipeLo
 import { Abandon, annonceAttendue } from '../src/logique/equipe.js';
 
 test('équipe locale : le joueur et son bot ; modifier() applique et prévient les écouteurs ; un abandon ne change rien', async () => {
-    const equipe = equipeLocale({ moi: 'vous', bot: 'Nellie' });
+    const equipe = equipeLocale({ moi: 'toi', bot: 'Nellie' });
     assert.equal(equipe.enLigne, false);
-    assert.deepEqual(equipe.joueurs().map(j => [j.nom, j.bot]), [['vous', false], ['Nellie', true]]);
-    assert.deepEqual(equipe.presents(), ['vous']);
+    assert.deepEqual(equipe.joueurs().map(j => [j.nom, j.bot]), [['toi', false], ['Nellie', true]]);
+    assert.deepEqual(equipe.presents(), ['toi']);
     assert.deepEqual(equipe.bots(), [{ id: 'bot-1', nom: 'Nellie', niveau: 'moyen' }], 'niveau moyen par défaut');
-    assert.equal(equipeLocale({ moi: 'vous', bot: 'Nellie', niveau: 'difficile' }).bots()[0].niveau, 'difficile');
+    assert.equal(equipeLocale({ moi: 'toi', bot: 'Nellie', niveau: 'difficile' }).bots()[0].niveau, 'difficile');
     const recus = [];
     const arret = equipe.onEtat((e) => recus.push(e));
     assert.deepEqual(await equipe.modifier((e) => ({ n: (e?.n ?? 0) + 1 })), { n: 1 });
@@ -133,7 +133,7 @@ test('attente garantie (#428) : état de départ manqué, puis entrepôt ouvert 
 test('attente garantie (#428) : rien à attendre en jeu, à la fin ou hors ligne ; abandon quand l’équipe est débranchée', async () => {
     assert.equal(annonceAttendue({ entrepot: 0, debut: 1000, fin: false }, 5000), null, 'en jeu');
     assert.equal(annonceAttendue({ entrepot: 2, debut: 1000, fin: true }, 0), null, 'partie finie');
-    assert.equal(attendreAnnonce(equipeLocale({ moi: 'vous', bot: 'Nellie' }), new Map(), annonceAttendue(null, 0), () => {}), false, 'hors ligne');
+    assert.equal(attendreAnnonce(equipeLocale({ moi: 'toi', bot: 'Nellie' }), new Map(), annonceAttendue(null, 0), () => {}), false, 'hors ligne');
     const { serveur, equipe } = partieQuiRelit();
     const attentes = new Map();
     const recus = [];
@@ -168,5 +168,5 @@ test('arbitre en veille (#441) : l\'arbitre vient de la librairie ; celui qui se
     vue.arbitre = 'Ada';
     assert.deepEqual([estArbitre(ada), estArbitre(bao)], [true, false]);
     assert.equal(estArbitre(null), false, 'sans équipe');
-    assert.equal(estArbitre(equipeLocale({ moi: 'vous', bot: 'Robot' })), true, 'hors ligne : toujours arbitre');
+    assert.equal(estArbitre(equipeLocale({ moi: 'toi', bot: 'Robot' })), true, 'hors ligne : toujours arbitre');
 });

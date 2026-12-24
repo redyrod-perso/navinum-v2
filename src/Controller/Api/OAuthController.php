@@ -78,7 +78,7 @@ final class OAuthController extends AbstractController
             return new JsonResponse(['error' => \sprintf('La connexion « %s » n’est pas disponible.', $nom), 'code' => 'MODE_INDISPONIBLE'], 404);
         }
         if (!$this->limiter->create((string) $request->getClientIp())->consume()->isAccepted()) {
-            return new JsonResponse(['error' => 'Trop de tentatives : réessayez dans quelques minutes.', 'code' => 'TROP_DE_TENTATIVES'], 429);
+            return new JsonResponse(['error' => 'Trop de tentatives : réessaie dans quelques minutes.', 'code' => 'TROP_DE_TENTATIVES'], 429);
         }
         $data = json_decode($request->getContent(), true);
         $retour = self::retour($request, \is_array($data) ? ($data['retour'] ?? null) : null, $retours);
@@ -208,7 +208,7 @@ final class OAuthController extends AbstractController
         $code = \is_array($data) && \is_string($data['code'] ?? null) && preg_match('/^[0-9a-f]{48}$/', $data['code']) ? $data['code'] : null;
         $item = null !== $code ? $this->cache->getItem('oauth_echange_'.$code) : null;
         if (null === $item || !$item->isHit()) {
-            return new JsonResponse(['error' => 'Connexion expirée : recommencez.', 'code' => 'NON_IDENTIFIE'], 401);
+            return new JsonResponse(['error' => 'Connexion expirée : recommence.', 'code' => 'NON_IDENTIFIE'], 401);
         }
         $this->cache->deleteItem('oauth_echange_'.$code); // usage unique
 

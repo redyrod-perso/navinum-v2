@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Oedipus_and_the_Sphinx_MET_DP-14201-023.jpg",
     "licence": "CC0"
   },
-  "version": "1.5.2",
+  "version": "1.6.0",
   "editeur": "Navinum",
   "description": "Modèle de départ d'un interactif (#101) : un groupe résout des énigmes ; chaque réponse est vérifiée par le serveur, qui tient les scores et désigne le gagnant. À copier avec bin/nouvel-interactif.",
   "source_type": "html5",
@@ -151,6 +151,12 @@
           "points": "20",
           "typologie": "Joueur",
           "si": "victoire"
+        },
+        {
+          "evenement": "enigmes.terminees",
+          "points": "20",
+          "typologie": "En équipe",
+          "si": "termine and joueurs > 1"
         }
       ],
       "medailles": [
@@ -158,6 +164,11 @@
           "medaille": "Énigmes : sans faute",
           "evenement": "enigmes.terminees",
           "si": "total > 0 and score == total and erreurs == 0"
+        },
+        {
+          "medaille": "En équipe",
+          "evenement": "enigmes.terminees",
+          "si": "termine and joueurs > 1"
         }
       ],
       "scoreSession": [
@@ -170,6 +181,13 @@
         "description": "Toutes les énigmes résolues du premier coup.",
         "condition": "Résoudre toutes les énigmes d'une partie sans une seule erreur.",
         "unique": true
+      },
+      {
+        "libelle": "En équipe",
+        "description": "Ta première partie à plusieurs.",
+        "condition": "Termine une partie à plusieurs.",
+        "unique": true,
+        "partagee": true
       }
     ]
   }

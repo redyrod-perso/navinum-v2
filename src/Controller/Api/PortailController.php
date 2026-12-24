@@ -17,7 +17,8 @@ use Symfony\Component\Routing\Attribute\Route;
  *
  * - GET  /api/portail/catalogue             → expositions en cours ou à venir, parcours, étapes (public)
  * - POST /api/portail/etapes/{id}/lancer    → { url, expiresAt } : adresse de l'interactif avec son jeton `?nv=`
- *                                             (Bearer visiteur facultatif : la partie lui est rattachée)
+ *                                             (Bearer visiteur facultatif : la partie lui est rattachée) ;
+ *                                             `{ exposition: <id> }` facultatif : celle où se trouve le visiteur (#611)
  * - POST /api/portail/interactifs/{id}/lancer → { url, expiresAt } : interactif hébergé ouvert directement, sans
  *                                             étape (#173) ; Bearer visiteur obligatoire (le joueur lui est remis)
  * - GET  /api/visiteur/moi/progression      → XP, niveau, médailles, étapes jouées, partie à reprendre (Bearer) ; avec
@@ -48,9 +49,10 @@ final class PortailController extends AbstractController
     public function lancer(Request $request, string $id): JsonResponse
     {
         if (!$this->limiteLancement->create((string) $request->getClientIp())->consume()->isAccepted()) {
-            return new JsonResponse(['error' => 'Trop de lancements : réessayez dans un instant.', 'code' => 'TROP_DE_TENTATIVES'], 429);
+            return new JsonResponse(['error' => 'Trop de lancements : réessaie dans un instant.', 'code' => 'TROP_DE_TENTATIVES'], 429);
         }
-        $lancement = $this->portail->lancer($id, $this->jetons->fromRequest($request));
+        $corps = json_decode($request->getContent(), true);
+        $lancement = $this->portail->lancer($id, $this->jetons->fromRequest($request), \is_array($corps) ? $corps['exposition'] ?? null : null);
 
         return null === $lancement
             ? new JsonResponse(['error' => 'Étape introuvable ou interactif sans adresse.', 'code' => 'INTROUVABLE'], 404)
@@ -61,11 +63,11 @@ final class PortailController extends AbstractController
     public function lancerInteractif(Request $request, string $id): JsonResponse
     {
         if (!$this->limiteLancement->create((string) $request->getClientIp())->consume()->isAccepted()) {
-            return new JsonResponse(['error' => 'Trop de lancements : réessayez dans un instant.', 'code' => 'TROP_DE_TENTATIVES'], 429);
+            return new JsonResponse(['error' => 'Trop de lancements : réessaie dans un instant.', 'code' => 'TROP_DE_TENTATIVES'], 429);
         }
         $joueur = $this->jetons->fromRequest($request);
         if (null === $joueur) {
-            return new JsonResponse(['error' => 'Connectez-vous pour jouer.', 'code' => 'NON_IDENTIFIE'], 401);
+            return new JsonResponse(['error' => 'Connecte-toi pour jouer.', 'code' => 'NON_IDENTIFIE'], 401);
         }
         $lancement = $this->portail->lancerInteractif($id, $joueur);
 
@@ -79,7 +81,7 @@ final class PortailController extends AbstractController
     {
         $joueur = $this->jetons->fromRequest($request);
         if (null === $joueur) {
-            return new JsonResponse(['error' => 'Connectez-vous pour voir votre progression.', 'code' => 'NON_IDENTIFIE'], 401);
+            return new JsonResponse(['error' => 'Connecte-toi pour voir ta progression.', 'code' => 'NON_IDENTIFIE'], 401);
         }
 
         $progression = $this->portail->progression($joueur);
@@ -97,7 +99,7 @@ final class PortailController extends AbstractController
     {
         $joueur = $this->jetons->fromRequest($request);
         if (null === $joueur) {
-            return new JsonResponse(['error' => 'Connectez-vous pour voir vos médailles.', 'code' => 'NON_IDENTIFIE'], 401);
+            return new JsonResponse(['error' => 'Connecte-toi pour voir tes médailles.', 'code' => 'NON_IDENTIFIE'], 401);
         }
 
         return $this->json(['medailles' => $medailles->pour($joueur)]);

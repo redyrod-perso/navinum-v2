@@ -64,7 +64,7 @@ class SanteTest extends WebTestCase
 
     private function email(): SendEmailMessage
     {
-        $email = (new Email())->from('ne-pas-repondre@exemple.test')->to(new Address('lea@exemple.test'))->subject('Confirmez votre adresse e-mail')->text('Bonjour');
+        $email = (new Email())->from('ne-pas-repondre@exemple.test')->to(new Address('lea@exemple.test'))->subject('Confirme ton adresse e-mail')->text('Bonjour');
 
         return new SendEmailMessage($email, EnveloppeMail::create($email));
     }
@@ -110,7 +110,7 @@ class SanteTest extends WebTestCase
 
         $this->login($this->client);
         $crawler = $this->client->request('GET', '/admin/sante');
-        $this->assertSelectorTextContains('main', 'E-mail « Confirmez votre adresse e-mail » à lea@exemple.test');
+        $this->assertSelectorTextContains('main', 'E-mail « Confirme ton adresse e-mail » à lea@exemple.test');
         $this->assertSelectorTextContains('main', 'unrecognised IP address');
         $this->assertSelectorTextContains('main', 'Webhook (envoi supprimé)');
 

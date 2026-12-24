@@ -16,11 +16,12 @@ use Symfony\Component\Routing\Attribute\Route;
  * Parties ouvertes du portail (#401, #498, {@see PartiesOuvertes}).
  *
  * - GET /api/portail/parties-ouvertes?exposition=&interactif= → { total, parties: [{ id, interactif, etape, exposition,
- *   jeu, titre, hote: { pseudo, avatar }, joueurs, max, depuis, lien }] } : parties en lobby ouvertes par leur hôte, les
- *   plus récentes d'abord ; `titre` = nom de l'étape où se joue la partie (#591). Jamais le code de la partie ni
+ *   jeu, titre, rendezVous: { titre, heure }|null, hote: { pseudo, avatar, avatarReglages }|null, joueurs, max, depuis,
+ *   lien }] } : `rendezVous` = partie d'un rendez-vous programmé (#501), `hote` null tant que personne n'y est ; parties en lobby ouvertes par
+ *   leur hôte, les plus récentes d'abord ; `titre` = nom de l'étape où se joue la partie (#591). Jamais le code de la partie ni
  *   l'identifiant d'un visiteur ; `id` sert à la rejoindre (`POST /api/session/ouverte/{id}/join`). Bearer d'un compte
  *   qui se montre aux autres : un visiteur sans compte reçoit 401 `NON_IDENTIFIE`, un compte caché 403 `PROFIL_CACHE`
- *   avec `total` (le nombre, comme pour tous dans `GET /api/portail/presence`). 30 par minute et par visiteur (429
+ *   avec `total` et `parEtape` (les nombres, comme pour tous dans `GET /api/portail/presence`). 30 par minute et par visiteur (429
  *   `TROP_DE_REQUETES`).
  */
 final class PartiesOuvertesController extends AbstractController
@@ -37,19 +38,22 @@ final class PartiesOuvertesController extends AbstractController
     {
         $visiteur = $this->jetons->fromRequest($request);
         if (null === $visiteur || CompteVisiteur::TYPE !== $visiteur->getType() || !$visiteur->isActive()) {
-            return new JsonResponse(['error' => 'Connectez-vous pour voir les parties ouvertes.', 'code' => 'NON_IDENTIFIE'], 401);
+            return new JsonResponse(['error' => 'Connecte-toi pour voir les parties ouvertes.', 'code' => 'NON_IDENTIFIE'], 401);
         }
         $id = $visiteur->getId()->toRfc4122();
         if (!$this->limite->create($id)->consume()->isAccepted()) {
-            return new JsonResponse(['error' => 'Trop de demandes : réessayez dans un instant.', 'code' => 'TROP_DE_REQUETES'], 429);
+            return new JsonResponse(['error' => 'Trop de demandes : réessaie dans un instant.', 'code' => 'TROP_DE_REQUETES'], 429);
         }
         $exposition = $request->query->get('exposition');
         $interactif = $request->query->get('interactif');
         if (!$visiteur->isMontrerAuxAutres()) {
+            $nombres = $this->partiesOuvertes->nombres($exposition, $interactif);
+
             return new JsonResponse([
-                'error' => 'Montrez-vous aux autres visiteurs (réglage du profil) pour voir et rejoindre les parties ouvertes.',
+                'error' => 'Montre-toi aux autres visiteurs (réglage du profil) pour voir et rejoindre les parties ouvertes.',
                 'code' => 'PROFIL_CACHE',
-                'total' => $this->partiesOuvertes->total($exposition, $interactif),
+                'total' => $nombres['total'],
+                'parEtape' => (object) $nombres['parEtape'], // objet JSON même vide
             ], 403);
         }
 

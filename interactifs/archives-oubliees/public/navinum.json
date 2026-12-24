@@ -8,9 +8,9 @@
     "source": "https://commons.wikimedia.org/wiki/File:Austria_-_Admont_Abbey_Library_-_1277.jpg",
     "licence": "CC BY-SA 3.0"
   },
-  "version": "0.16.0",
+  "version": "0.17.0",
   "editeur": "Navinum",
-  "description": "Escape game coopératif en vue isométrique (prototype, mission « La bibliothèque interdite ») : en équipe de 2 à 8 (l'hôte crée l'équipe et partage un code ou un lien) ou seul pour s'entraîner, explorez les trois salles des archives (vestibule, salle des chroniques, observatoire), reliées par des portes qui s'ouvrent au fil des énigmes, rassemblez les indices répartis entre vous et résolvez ensemble les énigmes cachées dans les objets (code, choix, chronologie, association, image), vérifiées par le serveur, avant la fin du chronomètre commun.",
+  "description": "Escape game coopératif en vue isométrique (prototype, mission « La bibliothèque interdite ») : en équipe de 2 à 8 (l'hôte crée l'équipe et partage un code ou un lien) ou seul pour s'entraîner, explore les trois salles des archives (vestibule, salle des chroniques, observatoire), reliées par des portes qui s'ouvrent au fil des énigmes, rassemble les indices répartis dans l'équipe et résous les énigmes cachées dans les objets (code, choix, chronologie, association, image), vérifiées par le serveur, avant la fin du chronomètre commun.",
   "source_type": "html5",
   "pointEntree": "index.html",
   "credits": [
@@ -38,6 +38,15 @@
   ],
   "configSchema": {
     "x-navinum": {
+      "scene": {
+        "sol": { "image": "scene/sol.webp" },
+        "couleur": "#e0b85c",
+        "objets": [
+          { "image": "scene/lutrin.webp", "taille": 1.2, "animation": "aucune" },
+          { "image": "scene/globe.webp", "taille": 1.1, "animation": "balance" },
+          { "image": "scene/etageres.webp", "taille": 1.7, "animation": "aucune" }
+        ]
+      },
       "joueurs": { "min": 1, "seul": true },
       "signaux": {
         "intervalle": 250
@@ -105,7 +114,7 @@
             "type": "string",
             "format": "textarea",
             "maxLength": 1500,
-            "default": "2049. Les Archives ont fermé leurs portes il y a dix ans, et la bibliothèque interdite avec elles. Votre équipe a une nuit pour en percer les secrets : explorez les salles, examinez les objets, partagez vos indices. Les portes ne s'ouvrent qu'au fil des énigmes, et la dernière se résout à deux."
+            "default": "2049. Les Archives ont fermé leurs portes il y a dix ans, et la bibliothèque interdite avec elles. Ton équipe a une nuit pour en percer les secrets : explore les salles, examine les objets, partage tes indices. Les portes ne s'ouvrent qu'au fil des énigmes, et la dernière se résout à deux."
           },
           "alertes": {
             "title": "Alertes avant la fin",
@@ -144,7 +153,7 @@
               },
               {
                 "restant": 300,
-                "texte": "Plus que 5 minutes : l’alarme retentit, dépêchez-vous !"
+                "texte": "Plus que 5 minutes : l’alarme retentit, dépêche-toi !"
               }
             ]
           }
@@ -164,14 +173,14 @@
             "title": "Texte de la proposition",
             "type": "string",
             "maxLength": 300,
-            "default": "Première visite ? Un tutoriel d’une minute vous montre les commandes."
+            "default": "Première visite ? Un tutoriel d’une minute te montre les commandes."
           },
           "avertissement": {
             "title": "Avertissement en équipe",
             "description": "Ajouté à la proposition quand il y a des coéquipiers.",
             "type": "string",
             "maxLength": 300,
-            "default": "La partie continue pour vos coéquipiers et le chronomètre tourne pendant le tutoriel."
+            "default": "La partie continue pour tes coéquipiers et le chronomètre tourne pendant le tutoriel."
           },
           "etapes": {
             "title": "Étapes",
@@ -192,7 +201,7 @@
                     "type": "string",
                     "format": "textarea",
                     "maxLength": 300,
-                    "default": "Le joystick en bas à droite, ou les flèches (ZQSD) du clavier, déplacent votre personnage."
+                    "default": "Le joystick en bas à droite, ou les flèches (ZQSD) du clavier, déplacent ton personnage."
                   }
                 }
               },
@@ -211,7 +220,7 @@
                     "type": "string",
                     "format": "textarea",
                     "maxLength": 300,
-                    "default": "Approchez-vous d’un objet marqué d’une loupe : le bouton « Examiner » s’allume. Touchez-le, ou appuyez sur Entrée."
+                    "default": "Approche-toi d’un objet marqué d’une loupe : le bouton « Examiner » s’allume. Touche-le, ou appuie sur Entrée."
                   }
                 }
               },
@@ -230,7 +239,7 @@
                     "type": "string",
                     "format": "textarea",
                     "maxLength": 300,
-                    "default": "Certains objets cachent une énigme : écrivez votre réponse dans le panneau de l’objet et validez."
+                    "default": "Certains objets cachent une énigme : écris ta réponse dans le panneau de l’objet et valide."
                   }
                 }
               },
@@ -249,7 +258,7 @@
                     "type": "string",
                     "format": "textarea",
                     "maxLength": 300,
-                    "default": "Bloqué ? « Indices » montre ceux que vous détenez, à partager avec l’équipe, et permet d’en demander un."
+                    "default": "Bloqué ? « Indices » montre ceux que tu détiens, à partager avec l’équipe, et permet d’en demander un."
                   }
                 }
               },
@@ -268,7 +277,7 @@
                     "type": "string",
                     "format": "textarea",
                     "maxLength": 300,
-                    "default": "« Viens ici », « J’ai trouvé », « Aide-moi » et « Repère » préviennent vos coéquipiers d’un geste (touches 1 à 4)."
+                    "default": "« Viens ici », « J’ai trouvé », « Aide-moi » et « Repère » préviennent tes coéquipiers d’un geste (touches 1 à 4)."
                   }
                 }
               },
@@ -287,7 +296,7 @@
                     "type": "string",
                     "format": "textarea",
                     "maxLength": 300,
-                    "default": "Les portes s’ouvrent au fil des énigmes résolues. Devant une porte ouverte, le bouton devient « Entrer » : touchez-le pour changer de salle."
+                    "default": "Les portes s’ouvrent au fil des énigmes résolues. Devant une porte ouverte, le bouton devient « Entrer » : touche-le pour changer de salle."
                   }
                 }
               },
@@ -306,7 +315,7 @@
                     "type": "string",
                     "format": "textarea",
                     "maxLength": 300,
-                    "default": "Maintenez « Parler » (ou la touche V) pour envoyer un court message vocal à l’équipe."
+                    "default": "Maintiens « Parler » (ou la touche V) pour envoyer un court message vocal à l’équipe."
                   }
                 }
               }
@@ -733,6 +742,12 @@
           "points": "cooperation * 10",
           "typologie": "Joueur",
           "si": "cooperation > 0"
+        },
+        {
+          "evenement": "mission.terminee",
+          "points": "20",
+          "typologie": "En équipe",
+          "si": "termine and joueurs > 1"
         }
       ],
       "medailles": [
@@ -755,6 +770,11 @@
           "medaille": "Main dans la main",
           "evenement": "mission.terminee",
           "si": "termine and cooperation >= cooperationMin"
+        },
+        {
+          "medaille": "En équipe",
+          "evenement": "mission.terminee",
+          "si": "termine and joueurs > 1"
         }
       ],
       "scoreSession": [
@@ -782,9 +802,16 @@
       },
       {
         "libelle": "Main dans la main",
-        "description": "Vos indices partagés et vos validations à plusieurs ont fait avancer l'équipe.",
+        "description": "Tes indices partagés et tes validations à plusieurs ont fait avancer l'équipe.",
         "condition": "Atteindre un indice de coopération de 2 dans une mission (seuil réglable) : indice réparti partagé qui a servi, énigme validée à plusieurs.",
         "unique": true
+      },
+      {
+        "libelle": "En équipe",
+        "description": "Ta première partie à plusieurs.",
+        "condition": "Termine une partie à plusieurs.",
+        "unique": true,
+        "partagee": true
       }
     ]
   }

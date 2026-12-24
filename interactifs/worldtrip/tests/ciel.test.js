@@ -1,6 +1,6 @@
 /*
- * Ciel et éclairage d'environnement (#520, src/logique/ciel.js) : l'horizon a la couleur de la brume, le zénith en est
- * tiré, le soleil est le point le plus clair, les nuages sont fixes et sans couture, la carte d'environnement est
+ * Ciel et éclairage d'environnement (#520, src/logique/ciel.js) : l'horizon a la couleur de la brume, le zénith est
+ * tiré du bleu de la scène, le soleil est le point le plus clair, les nuages sont fixes et sans couture, la carte d'environnement est
  * plus sombre sous l'horizon.
  */
 import { test } from 'node:test';
@@ -23,12 +23,27 @@ test('ciel : l’horizon a exactement la couleur de la brume, le zénith est plu
     assert.ok(haut[0] < BRUME[0], 'le bleu s’approfondit en montant');
 });
 
+test('ciel : zénith tiré du bleu de la scène, franc dès 25° de hauteur, sous un horizon plus clair (#616)', () => {
+    const bleu = [0.62, 0.8, 0.93];
+    const s = reglagesCiel({ horizon: [0.8, 0.88, 0.89], bleu, soleil: [-0.8, 0.4, 0.3] });
+    assert.deepEqual(s.zenith, zenithDe(bleu));
+    const a = (degres) => couleurCiel([Math.cos((degres * Math.PI) / 180), Math.sin((degres * Math.PI) / 180), 0], s, { avecNuages: false });
+    assert.ok(proche(a(0), s.horizon));
+    assert.ok(a(25)[0] < (s.horizon[0] + s.zenith[0]) / 2, 'plus près du zénith que de l’horizon');
+});
+
 test('ciel : le soleil est le point le plus clair, le halo décroît en s’en éloignant', () => {
     const vers = r.soleil;
     const soleil = couleurCiel(vers, r, { avecNuages: false });
     assert.ok(soleil.every((v) => v > 0.95));
     const loin = couleurCiel([-vers[0], vers[1], -vers[2]], r, { avecNuages: false });
     assert.ok(loin[0] < soleil[0]);
+    // Autour du disque, le bleu n'est jamais saturé avant le rouge : pas de liseré cyan (#616)
+    const face = reglagesCiel({ horizon: BRUME, soleil: [1, 0, 0] });
+    for (let a = 0.02; a < 0.4; a += 0.02) {
+        const [rouge, , bleu] = couleurCiel([Math.cos(a), Math.sin(a), 0], face, { avecNuages: false });
+        assert.ok(bleu < 0.99 || rouge > 0.95, `à ${a.toFixed(2)} rad : rouge ${rouge}, bleu ${bleu}`);
+    }
 });
 
 test('ciel : nuages fixes (graine), sans couture en longitude, effacés à l’horizon', () => {

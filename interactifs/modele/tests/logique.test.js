@@ -31,7 +31,7 @@ test('mauvaise réponse : on reste, sauf si la solution est révélée', () => {
 
 test('titre de fin en coopération et en course', () => {
     assert.equal(titreDeFin({ epreuve: { mode: 'cooperatif', resultat: 'gagne' } }), 'Bravo, le groupe a tout résolu !');
-    assert.equal(titreDeFin({ epreuve: { mode: 'course' }, victoire: true }), 'Vous avez gagné !');
+    assert.equal(titreDeFin({ epreuve: { mode: 'course' }, victoire: true }), 'Tu as gagné !');
     assert.equal(titreDeFin({ epreuve: { mode: 'course' }, gagnant: 'Léa' }), 'Léa gagne la partie');
     assert.equal(titreDeFin({ epreuve: { mode: 'course' } }), 'Égalité !');
 });

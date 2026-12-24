@@ -139,7 +139,7 @@ final class VisiteurController extends AbstractController
     {
         $visiteur = $this->tokens->fromRequest($request);
 
-        return null === $visiteur ? self::nonIdentifie('Connectez-vous pour voir votre profil.') : $this->json($this->profils->lire($visiteur));
+        return null === $visiteur ? self::nonIdentifie('Connecte-toi pour voir ton profil.') : $this->json($this->profils->lire($visiteur));
     }
 
     /** Modification du profil (#91) : seuls les champs envoyés changent. */
@@ -148,7 +148,7 @@ final class VisiteurController extends AbstractController
     {
         $visiteur = $this->tokens->fromRequest($request);
         if (null === $visiteur) {
-            return self::nonIdentifie('Connectez-vous pour modifier votre profil.');
+            return self::nonIdentifie('Connecte-toi pour modifier ton profil.');
         }
         $data = json_decode($request->getContent(), true);
         if (!\is_array($data)) {
@@ -167,7 +167,7 @@ final class VisiteurController extends AbstractController
     {
         $visiteur = $this->tokens->fromRequest($request);
         if (null === $visiteur) {
-            return self::nonIdentifie('Connectez-vous pour télécharger vos données.');
+            return self::nonIdentifie('Connecte-toi pour télécharger tes données.');
         }
         $reponse = new JsonResponse($this->donnees->exporter($visiteur), 200, [], false);
         $reponse->setEncodingOptions(\JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES);
@@ -182,11 +182,11 @@ final class VisiteurController extends AbstractController
     {
         $visiteur = $this->tokens->fromRequest($request);
         if (null === $visiteur) {
-            return self::nonIdentifie('Connectez-vous pour supprimer votre compte.');
+            return self::nonIdentifie('Connecte-toi pour supprimer ton compte.');
         }
         $data = json_decode($request->getContent(), true);
         if (!\is_array($data) || 'SUPPRIMER' !== ($data['confirmation'] ?? null)) {
-            return new JsonResponse(['error' => 'Confirmation manquante : tapez SUPPRIMER.', 'code' => 'VALIDATION'], 400);
+            return new JsonResponse(['error' => 'Confirmation manquante : tape SUPPRIMER.', 'code' => 'VALIDATION'], 400);
         }
         $this->donnees->supprimer($visiteur);
 
@@ -198,7 +198,7 @@ final class VisiteurController extends AbstractController
     {
         $visiteur = $this->tokens->fromRequest($request);
         if (null === $visiteur || CompteVisiteur::TYPE !== $visiteur->getType()) {
-            return self::nonIdentifie('Connectez-vous à votre compte.');
+            return self::nonIdentifie('Connecte-toi à ton compte.');
         }
 
         return new JsonResponse([
@@ -255,24 +255,24 @@ final class VisiteurController extends AbstractController
             return new JsonResponse(['error' => $e->getMessage(), 'code' => $e->codeMetier], 400);
         }
 
-        return $this->json(['message' => 'Mot de passe changé : connectez-vous avec le nouveau.']);
+        return $this->json(['message' => 'Mot de passe changé : connecte-toi avec le nouveau.']);
     }
 
     private static function lienInvalide(): JsonResponse
     {
-        return new JsonResponse(['error' => 'Ce lien n\'est plus valable (expiré ou déjà utilisé) : demandez-en un nouveau.', 'code' => 'LIEN_COMPTE_INVALIDE'], 400);
+        return new JsonResponse(['error' => 'Ce lien n\'est plus valable (expiré ou déjà utilisé) : demandes-en un nouveau.', 'code' => 'LIEN_COMPTE_INVALIDE'], 400);
     }
 
     private static function tropDeTentatives(): JsonResponse
     {
-        return new JsonResponse(['error' => 'Trop de tentatives : réessayez dans quelques minutes.', 'code' => 'TROP_DE_TENTATIVES'], 429);
+        return new JsonResponse(['error' => 'Trop de tentatives : réessaie dans quelques minutes.', 'code' => 'TROP_DE_TENTATIVES'], 429);
     }
 
     #[Route('/invite', name: 'invite', methods: ['POST'])]
     public function invite(Request $request): JsonResponse
     {
         if (!$this->inviteLimiter->create((string) $request->getClientIp())->consume()->isAccepted()) {
-            return $this->json(['error' => 'Trop de tentatives : réessayez dans quelques minutes.', 'code' => 'TROP_DE_TENTATIVES'], 429);
+            return $this->json(['error' => 'Trop de tentatives : réessaie dans quelques minutes.', 'code' => 'TROP_DE_TENTATIVES'], 429);
         }
         $pseudo = self::pseudo($request);
         if (null === $pseudo) {
@@ -312,7 +312,7 @@ final class VisiteurController extends AbstractController
             $appareil = null;
         }
         if (null === $appareil) {
-            return self::nonIdentifie('Visiteur non reconnu sur cet appareil : identifiez-vous à nouveau.');
+            return self::nonIdentifie('Visiteur non reconnu sur cet appareil : identifie-toi à nouveau.');
         }
 
         $session = $this->tokens->issue($appareil);
@@ -326,7 +326,7 @@ final class VisiteurController extends AbstractController
     {
         $session = $this->tokens->renouveler(VisiteurToken::bearer($request));
         if (null === $session) {
-            return self::nonIdentifie('Session expirée : identifiez-vous à nouveau.');
+            return self::nonIdentifie('Session expirée : identifie-toi à nouveau.');
         }
         $this->em->flush();
 

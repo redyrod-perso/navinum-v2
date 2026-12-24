@@ -77,6 +77,44 @@ export class Vue {
         return this.el('span', { class: 'nv-entree__pastille', 'aria-hidden': 'true', style: `--nv-entree-couleur: var(--nv-joueur-${(rang % 6) + 1})` }, initiale);
     }
 
+    /**
+     * Saisie d'un code de partie : cases, champ réel posé dessus, message et « Rejoindre ». Commun à {@link VueEntree} et
+     * {@link VueRejouer} ; ensuite, {@link Vue#mettreAJourCode} sans recréer le champ (le clavier du téléphone reste ouvert).
+     * @param {Object} m - Modèle (`modeleCode()` de `Entree.js`, plus `erreur` et `occupe`)
+     * @param {{classe: string, id: string, saisir: function(string): void, rejoindre: function(): void}} options
+     * @private
+     */
+    formulaireCode(m, { classe, id, saisir, rejoindre }) {
+        const cases = m.cases.map(() => this.el('span', { class: 'nv-entree__case', 'aria-hidden': 'true' }));
+        const saisie = this.el('input', {
+            id, class: 'nv-entree__saisie', 'data-cle': 'code', maxlength: '8', autocomplete: 'off',
+            autocapitalize: 'characters', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'go', 'aria-describedby': `${id}-etat`,
+            oninput: (ev) => saisir(ev.target.value),
+        });
+        const etat = this.el('p', { id: `${id}-etat`, role: 'status' });
+        const valider = this.el('button', { type: 'submit', class: 'nv-bouton nv-bouton--principal nv-entree__action', 'data-cle': 'valider' }, 'Rejoindre');
+        Object.assign(this, { saisie, cases, etat, valider });
+        this.mettreAJourCode(m);
+        return this.el('form', { class: classe, novalidate: true, onsubmit: (ev) => { ev.preventDefault(); rejoindre(); } },
+            this.el('label', { class: 'nv-entree__libelle', for: id }, 'Code de la partie'),
+            this.el('div', { class: 'nv-entree__cases' }, ...cases, saisie),
+            etat,
+            valider);
+    }
+
+    /** Cases, message et bouton de la saisie du code, sans toucher au champ s'il porte déjà le code. @private */
+    mettreAJourCode(m) {
+        this.cases.forEach((c, i) => {
+            c.textContent = m.cases[i];
+            c.className = `nv-entree__case${i === m.code.length && !m.complet ? ' nv-entree__case--active' : ''}${m.complet && m.erreur ? ' nv-entree__case--erreur' : ''}`;
+        });
+        if (this.saisie.value !== m.code) this.saisie.value = m.code;
+        this.etat.textContent = m.erreur || m.reste;
+        this.etat.className = `nv-entree__etat${m.erreur ? ' nv-entree__etat--erreur' : ''}`;
+        this.valider.disabled = !m.peutRejoindre;
+        if (m.occupe) this.valider.setAttribute('aria-busy', 'true'); else this.valider.removeAttribute('aria-busy');
+    }
+
     /** Clé (`data-cle`) du contrôle qui a le focus dans l'élément, ou null. @private */
     cleActive() {
         const actif = this.doc.activeElement;

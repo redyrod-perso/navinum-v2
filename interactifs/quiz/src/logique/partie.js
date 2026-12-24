@@ -96,14 +96,14 @@ export function questionDeReprise(joueur, total) {
  */
 export function annonceVerdict({ choisie, juste, bonne, reponses, anecdote = null }) {
     const laBonne = bonne !== null && reponses?.[bonne] != null ? ` La bonne réponse était : ${reponses[bonne]}.` : '';
-    const leSaviezVous = anecdote ? ` Le saviez-vous ? ${anecdote}` : '';
-    if (choisie === null) return `Temps écoulé.${laBonne}${leSaviezVous}`;
-    return (juste ? 'Bonne réponse !' : `Mauvaise réponse.${laBonne}`) + leSaviezVous;
+    const leSavaisTu = anecdote ? ` Le savais-tu ? ${anecdote}` : '';
+    if (choisie === null) return `Temps écoulé.${laBonne}${leSavaisTu}`;
+    return (juste ? 'Bonne réponse !' : `Mauvaise réponse.${laBonne}`) + leSavaisTu;
 }
 
 /** Annonce d'une nouvelle question : son numéro, l'énoncé et le temps. */
 export function annonceQuestion({ index, total, question, tempsParQuestion }) {
-    const temps = tempsParQuestion > 0 ? ` Vous avez ${tempsParQuestion} seconde${tempsParQuestion > 1 ? 's' : ''}.` : '';
+    const temps = tempsParQuestion > 0 ? ` Tu as ${tempsParQuestion} seconde${tempsParQuestion > 1 ? 's' : ''}.` : '';
     return `Question ${index + 1} sur ${total} : ${question}${temps}`;
 }
 
@@ -145,6 +145,17 @@ export const estLeader = (joueurs, nom) => Boolean(joueurs.find((p) => p.name ==
 
 /** XP gagnés dans la partie (somme des gains). */
 export const xpGagnes = (gains) => (gains?.xp ?? []).reduce((total, gain) => total + (gain.points ?? 0), 0);
+
+/**
+ * Détail des XP quand ils viennent de plusieurs typologies (« Joueur 80, En équipe 20 », #502), sinon null : le total suffit.
+ */
+export function detailXp(gains) {
+    const parTypologie = new Map();
+    for (const { typologie, points } of gains?.xp ?? []) {
+        if (points > 0) parTypologie.set(typologie, (parTypologie.get(typologie) ?? 0) + points);
+    }
+    return parTypologie.size > 1 ? [...parTypologie].map(([typologie, points]) => `${typologie} ${points}`).join(', ') : null;
+}
 
 /** Des gains à montrer ? (XP ou médailles) */
 export const aDesGains = (gains) => Boolean(gains) && ((gains.xp?.length ?? 0) > 0 || (gains.medailles?.length ?? 0) > 0);

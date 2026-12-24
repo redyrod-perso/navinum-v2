@@ -133,7 +133,7 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
         return b;
     });
     if (collecte) {
-        choix.append(el('p', { class: 'wt-etape__donner nv-petit' }, boutons.length ? 'Donner…' : 'Vous n’avez encore aucun objet de ce lieu dans votre carnet : explorez, ramassez, puis revenez.'));
+        choix.append(el('p', { class: 'wt-etape__donner nv-petit' }, boutons.length ? 'Donner…' : 'Tu n’as encore aucun objet de ce lieu dans ton carnet : explore, ramasse, puis reviens.'));
     }
     choix.append(...boutons);
 
@@ -163,9 +163,9 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
                 griser(bouton);
                 const reaction = reponse.reaction || 'Hmm, non… Essaie encore !';
                 statut.replaceChildren(...[
-                    el('p', { class: 'wt-dialogue__joueur' }, el('span', { class: 'nv-doux' }, collecte ? 'Vous donnez : ' : 'Vous : '), reponse.texte),
+                    el('p', { class: 'wt-dialogue__joueur' }, el('span', { class: 'nv-doux' }, collecte ? 'Tu donnes : ' : 'Toi : '), reponse.texte),
                     el('p', { class: 'wt-dialogue__replique' }, el('strong', {}, `${nomPnj} : `), reaction),
-                    collecte ? el('p', { class: 'nv-petit nv-doux' }, 'L’objet vous est rendu.') : null,
+                    collecte ? el('p', { class: 'nv-petit nv-doux' }, 'L’objet t’est rendu.') : null,
                 ].filter(Boolean));
                 occupe(false);
                 (boutons.find((b) => !b.disabled) ?? boutonIndice).focus();
@@ -177,7 +177,7 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
             louDit(compagnon?.reagir(true), 1500);
         } catch (e) {
             console.warn(e);
-            statut.replaceChildren(el('p', { class: 'nv-alerte nv-alerte--erreur' }, 'Réponse non envoyée (connexion ?). Réessayez.'));
+            statut.replaceChildren(el('p', { class: 'nv-alerte nv-alerte--erreur' }, 'Réponse non envoyée (connexion ?). Réessaie.'));
             occupe(false);
         }
     }
@@ -206,7 +206,7 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
             boutonIndice.textContent = indiceSuivant ?? 'Plus d’indice';
         } catch (e) {
             console.warn(e);
-            statut.replaceChildren(el('p', { class: 'nv-alerte nv-alerte--erreur' }, 'Indice non reçu (connexion ?). Réessayez.'));
+            statut.replaceChildren(el('p', { class: 'nv-alerte nv-alerte--erreur' }, 'Indice non reçu (connexion ?). Réessaie.'));
             occupe(false);
         }
     }

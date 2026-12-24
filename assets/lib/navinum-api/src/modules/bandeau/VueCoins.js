@@ -22,7 +22,7 @@ export class VueCoins {
      * @param {Document} options.document
      * @param {function(): void} [options.pasMoi] - « Ce n'est pas moi »
      * @param {function(): void} [options.portail] - Bouton « retour au portail » maintenu jusqu'au bout
-     * @param {function(): void} [options.indicePortail] - Appui trop bref (« Maintenez… »)
+     * @param {function(): void} [options.indicePortail] - Appui trop bref (« Maintiens… »)
      * @param {number} [options.dureeMaintien=1500] - Durée d'appui pour revenir au portail, en ms
      * @param {function(): void} [options.pleinEcran] - Bouton plein écran
      * @param {function(boolean=): void} [options.panneau] - Ouvre ou ferme le panneau du profil (sans argument : bascule)
@@ -44,7 +44,7 @@ export class VueCoins {
         this.portail = creer('button', 'nv-coin nv-coin--portail', this.gauche);
         this.portail.type = 'button';
         this.portail.setAttribute('aria-label', 'Retour au portail : maintenir le bouton appuyé');
-        this.portail.title = 'Maintenez pour revenir au portail';
+        this.portail.title = 'Maintiens pour revenir au portail';
         this.portail.innerHTML = '<svg class="nv-coin__anneau" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"></circle></svg>'
             + '<svg class="nv-coin__icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5M6.5 9.5V20h4.5v-5.5h2V20h4.5V9.5"></path></svg>';
         this.maintien = { debut: null, minuteur: null, image: null };
@@ -108,11 +108,18 @@ export class VueCoins {
             e.preventDefault();
             profil(true);
         });
-        this.boutonPasMoi = creer('button', 'nv-profil__pas-moi', this.panneau);
+        const pied = creer('div', 'nv-profil__pied', this.panneau);
+        this.boutonPasMoi = creer('button', 'nv-profil__pas-moi', pied);
         this.boutonPasMoi.type = 'button';
         this.boutonPasMoi.textContent = 'Ce n’est pas moi';
         this.boutonPasMoi.title = 'Se déconnecter pour laisser la place au joueur suivant';
         this.boutonPasMoi.addEventListener('click', () => { if (pasMoi) pasMoi(); });
+        // Crédits du jeu (#614) : nouvel onglet, pour ne pas quitter la partie
+        this.credits = creer('a', 'nv-profil__credits', pied);
+        this.credits.textContent = 'Crédits';
+        this.credits.target = '_blank';
+        this.credits.rel = 'noopener';
+        this.credits.title = 'Auteurs et licences des images (nouvel onglet)';
         // Fermeture : Échap, ou un toucher ailleurs
         this.fermerDehors = (e) => { if (!this.panneau.hidden && !this.droite.contains(e.target) && panneau) panneau(false); };
         this.fermerEchap = (e) => { if (e.key === 'Escape' && !this.panneau.hidden && panneau) { panneau(false); this.avatar.focus(); } };
@@ -215,6 +222,8 @@ export class VueCoins {
         this.lien.hidden = !etat.pseudo;
         this.boutonPasMoi.hidden = !etat.pseudo;
         this.boutonPasMoi.disabled = Boolean(etat.deconnexion);
+        this.credits.hidden = !etat.urlCredits;
+        if (etat.urlCredits) this.credits.href = etat.urlCredits; else this.credits.removeAttribute('href');
 
         if (etat.annonce && this.cles.annonce !== etat.annonce.id) {
             this.cles.annonce = etat.annonce.id;

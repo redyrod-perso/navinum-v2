@@ -142,6 +142,27 @@ class ManifestImportTest extends KernelTestCase
         $this->assertSame([], $this->importer->import($this->manifeste())[2]['medaillesPartagees']);
     }
 
+    /** #502 : médaille commune à plusieurs jeux (`partagee`), créée par le premier, rattachée à aucun, jamais signalée. */
+    public function testMedailleCommuneAPlusieursJeux(): void
+    {
+        $commune = ['libelle' => 'Commune '.$this->s, 'condition' => 'Jouer.', 'partagee' => true];
+        $manifeste = fn (string $jeu, array $medaille): string => (string) json_encode(['libelle' => "$jeu {$this->s}", 'gamification' => ['medailles' => [$medaille]]]);
+
+        $this->assertSame([$commune['libelle']], $this->importer->import($manifeste('Un', $commune))[2]['medaillesCreees']);
+        $this->em->clear();
+        $medaille = $this->em->getRepository(Medaille::class)->findOneBy(['libelle' => $commune['libelle']]);
+        $this->assertSame([null, 'Jouer.'], [$medaille->getInteractif(), $medaille->getConditionObtention()]);
+        $rapport = $this->importer->import($manifeste('Deux', $commune))[2];
+        $this->assertSame([[], [$commune['libelle']], []], [$rapport['medaillesCreees'], $rapport['medaillesExistantes'], $rapport['medaillesPartagees']]);
+
+        // Rattachée à un jeu dans l'admin : le manifeste dit qu'elle est commune, toujours pas d'alerte ; sinon, si
+        $medaille = $this->em->getRepository(Medaille::class)->findOneBy(['libelle' => $commune['libelle']]);
+        $medaille->setInteractif($this->em->getRepository(Interactif::class)->findOneBy(['libelle' => 'Un '.$this->s]));
+        $this->em->flush();
+        $this->assertSame([], $this->importer->import($manifeste('Deux', $commune))[2]['medaillesPartagees']);
+        $this->assertCount(1, $this->importer->import($manifeste('Deux', ['partagee' => 'oui'] + $commune))[2]['medaillesPartagees'], 'vrai ou rien');
+    }
+
     /** #589 : une option de champ que Navinum ne lirait pas à cet endroit refuse le manifeste, rien n'est enregistré. */
     public function testOptionDeChampHorsDePorteeRefusee(): void
     {

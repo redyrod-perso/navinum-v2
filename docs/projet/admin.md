@@ -13,6 +13,34 @@
   formulaire ne se charge pas, un message le remplace et le JSON brut s'ouvre (configuration et règles de
   gamification), le serveur validant toujours. Sans JavaScript, le JSON complet de la configuration est affiché et reste
   modifiable (#580). Aucune adresse `cdn.` dans `templates/`.
+- **Scène du portail (#604)** : onglet « Scène » de la fiche d'une exposition (`/admin/expositions/<id>/scene`) et de la page
+  d'une étape (`/admin/parcours/<id>/interactifs/<étape>/scene`), avec son propre « Enregistrer ». Format, contrôles et
+  ordre de choix : `portail.md`, « Scènes du portail animé ».
+  - **« Automatique »** (défaut, `scene` à null) ou **« Composée »** : sol, forme, couleur, 0 à 5 objets de la médiathèque
+    (image, taille, animation), à ajouter, retirer, monter et descendre. Le formulaire composé part de l'image actuelle
+    (exposition ou jeu), posée au sol si elle est dans la médiathèque. « Revenir à la scène automatique » supprime la scène
+    composée, après confirmation ; ses images restent dans la médiathèque.
+  - **Étape** : la page dit d'où vient la scène montrée (la sienne, celle du jeu, l'image du jeu).
+  - **Cadrage du sol** : trois curseurs, zoom (100 à 800 %), gauche-droite, haut-bas. `SaisieDeScene` en fait une
+    partie de l'image, enregistrée en pourcentage, aux proportions que le portail choisit lui-même (`cadrerSol()`) : la
+    photo ne saute pas au premier cran. 100 %, centré : aucun cadrage, le portail prend le sien. À 100 %, une photo 4:3
+    est montrée entière : les deux autres curseurs n'ont d'effet qu'en zoomant. Un cadrage plus fin, écrit
+    dans un jeu de données, est gardé tant qu'on ne touche ni l'image ni les curseurs.
+  - **Contrôles** : ceux de `App\Portail\Scenes`, sous chaque champ et résumés en haut avec un lien ; rien n'est enregistré
+    s'il y a une erreur. Un objet PNG ou WebP **sans fond transparent** est enregistré, avec un avertissement
+    (`Mediatheque::aUnFondTransparent()`).
+  - **Aperçu** à côté du formulaire, dessiné par le moteur du portail : écran d'ordinateur et écran de téléphone ensemble à
+    partir de 1200 px, un seul avec une bascule en dessous (au-dessus du formulaire sur un téléphone debout, où il reste
+    visible). Il suit chaque réglage sans rien enregistrer, entoure et numérote l'objet en cours de réglage, rejoue
+    l'ouverture et montre le mouvement réduit. Une image hors de la médiathèque, ou une couleur refusée, n'y est pas dessinée.
+    Un objet sans image n'y prend pas de place : les autres se rangent comme dans le portail. Sans JavaScript ou sans canvas,
+    le formulaire reste seul.
+  - **Cadrage calculé deux fois** : au serveur (`SaisieDeScene`, enregistré) et dans l'aperçu (`cadrageDe()`). Changer l'un,
+    c'est changer l'autre ; les deux tests lisent les mêmes cas, `tests/Portail/cadrages.json`.
+  - **Code** : `SceneAdminTrait` (les deux contrôleurs), `SceneType`, `templates/admin/scene/`, `assets/admin/scene.js`
+    (formulaire) et `scene-apercu.js` (aperçu, aux couleurs de `public/theme/navinum.css`). Les
+    noms des places viennent du moteur du portail (`nomDePlace()`). Droits : ceux de l'exposition ou du parcours.
+    Tests : `AdminSceneTest`, `tests/Portail/scene-admin.test.mjs`.
 - **Titre et adresse d'une étape (#464, #399)** : en haut de la page de configuration d'une étape
   (`/admin/parcours/<id>/interactifs/<étape>/config`), un formulaire « Titre de l'étape » (colonne `titre` de
   `ParcoursInteractif`, 255 caractères au plus ; vide : nom de l'élément unique, sinon libellé de l'interactif, montré
@@ -153,6 +181,12 @@
   utilisée ailleurs). Les entités gardent l'adresse relative `/medias/…` ; ce qui sort de
   Navinum (interactifs, webhooks) passe par `AdressesMedias::absolue()`. `/medias/*` servi avec CSP `sandbox`,
   lisible en CORS par le seul sous-domaine des interactifs (moteurs de jeu, #232).
+  - **Champs comptés comme une utilisation (#612, `Mediatheque::utilisations()`)** : image d'une médaille et d'un
+    parcours, logo et illustration (`url_illustration`) d'une exposition, logo, images 1 à 3 et illustration d'un
+    interactif, valeurs par défaut du schéma d'un interactif (`navinum-media`, `navinum-texte`), images citées dans le
+    Markdown des pages légales. Non comptés, car jamais affichés comme image : `url_studio`, `url_pierre_de_rosette`
+    (liens) et `url_avatar` (nom d'un avatar du portail). **Un nouveau champ d'image s'ajoute à `utilisations()`** :
+    `MediathequeTest::testAucunChampDImageOublie` échoue sinon.
 - **Validation des formulaires (#222)** : chaque champ obligatoire a sa contrainte sur l'entité (`Assert\NotBlank`,
   `Assert\Length`, `UniqueEntity` pour les libellés uniques : expositions, parcours, interactifs, organisateurs,
   flottes, adresse MAC des périphériques, UID des badges RFID) et `'empty_data' => ''` dans le formulaire : un champ
@@ -190,6 +224,21 @@
     échappé par Twig (jamais de `raw` sur cette page), une ligne illisible ou démesurée est passée, et les filtres ne
     servent jamais à construire un nom de fichier. Tests : `tests/Functional/SanteIncidentsTest.php`,
     `tests/Unit/Incidents/LecteurIncidentsTest.php`.
+- **Rendez-vous programmés (#501)** : Admin › Rendez-vous (`/admin/rendez-vous`, `RendezVousAdminController`, entité
+  `RendezVous`). Un organisateur gère ceux des jeux de ses expositions, l'admin tous. Champs : titre (100 caractères), jeu
+  (une étape de parcours dont le jeu se joue à plusieurs, `x-navinum.joueurs` ou `joueursMax`), répétition (« une fois »,
+  « chaque jour d'ouverture », « certains jours »), jour ou jours de la semaine, heure (Paris), ouverture avant l'heure
+  (0 à 60 min, 10 par défaut), places (de 2 au maximum du jeu dans cette étape ; vide : ce maximum), compte à rebours sur
+  le portail (décoché, l'annonce reste, sans le temps restant), actif. La liste montre le prochain rendez-vous. Ce que voit le
+  visiteur : `portail.md`, « Rendez-vous programmés sur le chemin ».
+  - **Jour d'ouverture** = jour où une exposition qui contient l'étape est en cours (dates de l'exposition), quelle que soit
+    la répétition : Navinum ne connaît pas les jours de fermeture du musée. « Une fois » un jour sans exposition est refusé.
+  - Retirer l'étape de son parcours supprime ses rendez-vous. Ce que fait le serveur à l'heure dite : `interactifs.md`,
+    « Rendez-vous programmés ».
+- **Réglages du portail (#504)** : Admin › Réglages › Portail (`/admin/portail`, `ReglagesPortailAdminController`, admin seulement :
+  le réglage vaut pour tout le musée). Mode « en ligne » (au départ) ou « sur place », et textes de présence du musée, d'une
+  exposition et d'un jeu, au singulier et au pluriel : 40 caractères au plus, `{n}` obligatoire à la place du nombre, vide pour le
+  texte du mode. Ce que voit le visiteur : `portail.md`, « Mode et textes de présence ».
 - **Jeux de données (#84)** : `data/jeux/<nom>/jeu.yaml` + images, chargés par `App\JeuxDeDonnees\JeuxDeDonnees`
   (commande `app:jeu`). Éléments suivis (`jeu_donnees_element`) : recharger met à jour, retirer supprime exactement
   ce qui a été créé ; interactif et typologie existants partagés sans modification ; conflit de nom refusé ;

@@ -1,8 +1,9 @@
 import { cadrer } from '../../portail/chemin/camera.js';
 import { carrefourPossible, tracerCarrefour } from '../../portail/chemin/carrefour.js';
 import { largeurNom, placerNom } from '../../portail/chemin/etiquette.js';
-import { etapesDeLaPage } from '../../portail/navinum.js';
+import { api, etapesDeLaPage } from '../../portail/navinum.js';
 import { PageChemin } from '../../portail/page_chemin.js';
+import { nombreParties, partiesAttendent, partiesDe, placesPartie, proposerParties } from '../../portail/parties.js';
 import { etatJeu, progressionExposition, texteGains, texteJeu } from '../../portail/progression.js';
 import { partieDeRetour } from '../../portail/retour.js';
 
@@ -20,7 +21,8 @@ const SUITE = 0.3;
 const PARTI = 0.8;
 
 export default class extends PageChemin {
-    static targets = ['ligne', 'nom', 'etat', 'action', 'gains', 'annonce'];
+    static targets = ['ligne', 'nom', 'etat', 'action', 'gains', 'annonce', 'partiesJeu', 'partiesJeuListe', 'partiesJeuNombre', 'erreurJeu'];
+    static values = { id: String }; // et ceux de PageChemin
 
     connect() {
         this.scenes = this.lireScenes();
@@ -38,6 +40,7 @@ export default class extends PageChemin {
         this.adapter();
         if (this.retour && !this.chemin) this.sceneTargets[this.rangDuJeu(this.retour.etape)].scrollIntoView({ block: 'center' });
         this.afficherProgression();
+        this.suivreParties({ exposition: this.idValue });
     }
 
     disconnect() {
@@ -72,10 +75,14 @@ export default class extends PageChemin {
         }
     }
 
-    /** Page ouverte par l'adresse d'un jeu, ou redessinée sous sa présentation ; à l'arrivée, aussi le jeu dont on revient. */
+    /**
+     * Page ouverte par l'adresse d'un jeu, ou redessinée sous sa présentation. À l'arrivée, aussi le jeu dont on revient, ou
+     * celui de l'ancre (`#jeu-<étape>`, où mène l'adresse d'un parcours) si le visiteur ne retrouve pas déjà sa place.
+     */
     allerDevantLeJeu(arrivee) {
         const { ouverte } = this.element.dataset;
-        const rang = this.rangDuJeu(ouverte ?? (arrivee ? this.retour?.etape : null));
+        const ancre = this.placeNotee() === null ? window.location.hash.replace(/^#jeu-/, '') : null;
+        const rang = this.rangDuJeu(ouverte ?? (arrivee ? this.retour?.etape ?? ancre : null));
         if (rang < 0) return;
         this.chemin.allerA(this.plan.scenes[rang].v, { doux: false });
         this.chemin.couvrir(Boolean(ouverte)); // même découverte, elle est dessinée tout de suite à cette place
@@ -201,6 +208,27 @@ export default class extends PageChemin {
         this.reprendreDepuisLeDepart(progression, index);
         this.montrerGains(progression.gains);
         this.chemin?.demander();
+    }
+
+    montrerParties(liste) {
+        super.montrerParties(liste);
+        this.montrerPartiesDuJeu();
+    }
+
+    /**
+     * Parties ouvertes du jeu présenté (#500), dans sa présentation, qui la demande aussi à son ouverture. Ouverte par le lien
+     * d'une partie, elle ne propose que celle-ci (#499).
+     */
+    montrerPartiesDuJeu() {
+        const { ouverte: etape } = this.element.dataset;
+        const index = etapesDeLaPage();
+        const seule = Boolean(api.multijoueur.idPartieOuverte());
+        const parties = this.parties && etape && !seule ? partiesDe(this.parties.flat(), 'etape', etape, index) : [];
+        const nombre = this.parties && etape && !seule ? nombreParties(this.partiesParEtape, [etape], index) : 0;
+        this.partiesJeuTarget.hidden = !nombre;
+        const rejoindre = (partie, bouton) => this.lancer(bouton, partie.etape, { ouverte: partie.id }, this.erreurJeuTarget);
+        this.listerParties(this.partiesJeuListeTarget, parties, rejoindre, (partie) => placesPartie(partie));
+        this.ecrireNombre(this.partiesJeuNombreTarget, parties.length ? 0 : nombre, proposerParties(nombre), partiesAttendent(nombre));
     }
 
     /** Partie en cours dans cette exposition : proposée dès l'arrivée, et l'avatar avance sur la ligne de ce jeu. */

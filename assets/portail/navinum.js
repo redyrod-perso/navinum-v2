@@ -16,6 +16,12 @@ const stockageDuJeu = {
 // Instance partagée de la librairie @navinum/api pour les contrôleurs du portail (chargée par /build/navinum-api.js).
 export const api = ORIGINE_JEU ? new window.NavinumAPI({ storage: stockageDuJeu }) : new window.NavinumAPI();
 
+/**
+ * Réglages du portail (#504, `App\Portail\Reglages`), écrits par le serveur dans `data-reglages` de <body> : `mode`
+ * (`sur_place` ou `en_ligne`) et `presence`, les phrases du musée par lieu (voir presence.js).
+ */
+export const reglages = JSON.parse(document.body?.dataset.reglages || '{}');
+
 /** Champs du joueur acceptés du jeu (ceux que la librairie conserve d'un joueur, sans rien d'autre). */
 const CHAMPS_JOUEUR = ['id', 'pseudo', 'token', 'expiresAt', 'appareil', 'anonyme', 'mode', 'avatar', 'avatarReglages'];
 
@@ -65,10 +71,7 @@ export function etapesDeLaPage() {
     }
 }
 
-/**
- * Progression du joueur, chargée une seule fois par page et partagée entre contrôleurs : les contrôleurs qui se
- * connectent après le chargement la reçoivent aussi (événement `portail:progression` sur window).
- */
+/** Progression du joueur, chargée une seule fois par page et partagée entre contrôleurs. */
 let progression;
 export function progressionDuJoueur() {
     if (!progression) {
@@ -77,7 +80,6 @@ export function progressionDuJoueur() {
         progression = api.auth.reprendre()
             .then((joueur) => (joueur ? api.portail.progression({ lancement }) : null))
             .catch(() => null);
-        progression.then((p) => window.dispatchEvent(new CustomEvent('portail:progression', { detail: p })));
     }
     return progression;
 }
@@ -85,11 +87,12 @@ export function progressionDuJoueur() {
 /**
  * Lance un jeu avec le joueur de l'appareil, et note la partie : au retour, la page de son exposition montre ses gains (#602).
  * @param {string} etape - identifiant de l'étape
- * @param {{nouvelle?: boolean, ouverte?: ?string}} [options] - `nouvelle` : le jeu quitte la partie gardée au lieu de la
+ * @param {{exposition?: string, nouvelle?: boolean, ouverte?: ?string}} [options] - `exposition` : celle que voit le visiteur,
+ *   où le jeu le ramènera (#611, un parcours peut être dans plusieurs) ; `nouvelle` : le jeu quitte la partie gardée au lieu de la
  *   reprendre (#540) ; `ouverte` : partie ouverte où le jeu fait entrer le joueur (#499), `?nvouverte=` de l'adresse
  */
-export async function ouvrirJeu(etape, { nouvelle = false, ouverte = null } = {}) {
-    const adresse = new URL(await api.portail.lancer(etape), window.location.href);
+export async function ouvrirJeu(etape, { exposition, nouvelle = false, ouverte = null } = {}) {
+    const adresse = new URL(await api.portail.lancer(etape, { exposition }), window.location.href);
     noterPartie(etape, adresse.searchParams.get('nv'));
     if (nouvelle) adresse.searchParams.set('nvnouvelle', '1');
     if (ouverte) {
@@ -143,5 +146,14 @@ export function pastille(joueur, classe = 'portail-pastille') {
     } else {
         el.textContent = (joueur.pseudo || '?').charAt(0).toUpperCase();
     }
+    return el;
+}
+
+/** La même pour la partie d'un rendez-vous où personne n'est arrivé (#501) : une horloge. */
+export function pastilleHorloge() {
+    const el = document.createElement('span');
+    el.className = 'portail-pastille portail-pastille--horloge';
+    el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>';
     return el;
 }

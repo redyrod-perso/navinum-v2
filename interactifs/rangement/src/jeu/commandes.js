@@ -53,7 +53,7 @@ async function pousserCaisse(sens, caisse) {
         mesDockers().forEach(signalerPosition);
         // Seul avec un bot : il vient sur ma case ; la poussée suivante l'emmène (`aides`)
         const bot = (etat.equipe.bots() || [])[0];
-        if (r.evenement === 'tentative') afficherMessage(bot ? `${bot.nom} (bot) arrive : poussez encore quand vous êtes sur la même case.` : textes().lourde);
+        if (r.evenement === 'tentative') afficherMessage(bot ? `${bot.nom} (bot) arrive : pousse encore quand il est sur la même case que toi.` : textes().lourde);
         else etat.message = null;
         majJeu();
         nommerCaisseTouchee(sens, caisse.element);
@@ -112,7 +112,7 @@ export async function faireRevenir() {
         }
         const n = r.defaites;
         afficherMessage(`${n} poussée${n > 1 ? 's' : ''} défaite${n > 1 ? 's' : ''} : −${n * COUT_RETOUR} points.`
-            + (r.trouve ? '' : ' Toujours bloqué ? Revenez encore, ou recommencez.'));
+            + (r.trouve ? '' : ' Toujours bloqué ? Reviens encore, ou recommence.'));
         majJeu();
         etat.vue?.outils.querySelector('button:not(:disabled)')?.focus();
         await jugerCaisses(r.aJuger, entrepot);

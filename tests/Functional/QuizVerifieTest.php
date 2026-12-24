@@ -314,4 +314,58 @@ class QuizVerifieTest extends WebTestCase
         $this->assertArrayNotHasKey('recus', $fin['epreuve']);
         $this->assertSame($premier, $envoi(), 'épreuve finie');
     }
+
+    /**
+     * #502, avec les règles réelles du manifeste : partie terminée à deux, chacun reçoit le bonus « En équipe », même le
+     * perdant ; la médaille une fois par visiteur. Seule, ou avant la fin de la partie : ni l'un ni l'autre.
+     */
+    public function testBonusEtMedailleEnEquipe(): void
+    {
+        $regles = json_decode((string) file_get_contents(\dirname(__DIR__, 2).'/interactifs/quiz/public/navinum.json'), true)['gamification']['regles'];
+        $medaille = 'En équipe '.$this->s;
+        $regles['medailles'] = array_map(static fn (array $r): array => ['medaille' => $r['medaille'].('En équipe' === $r['medaille'] ? substr($medaille, \strlen('En équipe')) : ' (test)')] + $r, $regles['medailles']);
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->persist((new Medaille())->setLibelle($medaille));
+        $this->quiz->setGamification($regles);
+        $lancements = [];
+        foreach (['Léa', 'Tom'] as $joueur) {
+            $em->persist($token = new LaunchToken($this->quiz));
+            $lancements[$joueur] = $token->getToken();
+        }
+        $em->flush();
+        foreach ($lancements as $joueur => $jeton) {
+            $this->post("/api/launch/$jeton/visiteur", [], $joueur);
+        }
+        $fin = fn (string $joueur, string $groupe): array => $this->post("/api/launch/{$lancements[$joueur]}/events", ['type' => 'quiz.completed', 'payload' => ['groupe' => $groupe, 'joueurs' => 2]], $joueur)['body']['gamification'];
+        $xp = static fn (array $gains): array => array_map(static fn (array $x): array => [$x['typologie'], $x['points']], $gains['xp']);
+
+        // Seule : « joueurs: 2 » déclaré par le navigateur ne compte pas
+        $seule = 'Seule '.$this->s;
+        $this->post('/api/session/create', ['playerName' => 'Léa', 'sessionId' => $seule, 'launchToken' => $lancements['Léa']]);
+        $this->post('/api/session/'.rawurlencode($seule).'/start', ['variante' => 'histoire', 'epreuve' => '/themes/0/questions']);
+        foreach ([2, 0] as $rang => $reponse) {
+            $this->post('/api/session/'.rawurlencode($seule).'/verifier', ['element' => $rang, 'reponse' => $reponse]);
+        }
+        $gains = $fin('Léa', $seule);
+        $this->assertSame([['Joueur', 20], ['Joueur', 20]], $xp($gains));
+        $this->assertSame([], $gains['medailles']);
+
+        foreach ([[$medaille], []] as $partie => $medailles) {
+            $g = $this->partie(['launchToken' => $lancements['Léa']]);
+            $this->post("/api/session/$g/start", ['variante' => 'histoire', 'epreuve' => '/themes/0/questions']);
+            $this->assertSame([[], []], [($tot = $fin('Tom', rawurldecode($g)))['xp'], $tot['medailles']], 'partie en cours');
+            foreach (['Léa' => [2, 0], 'Tom' => [1, 1]] as $joueur => $reponses) {
+                foreach ($reponses as $rang => $reponse) {
+                    $r = $this->post("/api/session/$g/verifier", ['element' => $rang, 'reponse' => $reponse], $joueur);
+                }
+            }
+            $this->assertContains($r['body']['session']['status'] ?? 'finished', ['finished']);
+            $lea = $fin('Léa', rawurldecode($g));
+            $this->assertSame([['Joueur', 20], ['Joueur', 20], ['En équipe', 20]], $xp($lea));
+            $this->assertSame($medailles, array_column($lea['medailles'], 'libelle'), 'partie '.($partie + 1));
+            $tom = $fin('Tom', rawurldecode($g));
+            $this->assertSame([['En équipe', 20]], $xp($tom), 'aucune bonne réponse, mais une partie jouée en équipe');
+            $this->assertSame($medailles, array_column($tom['medailles'], 'libelle'));
+        }
+    }
 }

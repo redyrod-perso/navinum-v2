@@ -8,6 +8,10 @@ Ils sont placés dans le **domaine public** : [CC0 1.0 Universel](https://creati
 Chacun peut les copier, modifier, distribuer et utiliser, même à des fins commerciales, sans demander l'autorisation
 ni citer l'auteur.
 
+Scène du portail (`public/scene/`, #605), dessinée par le même script et sous la même licence : `mineur.webp` (le mineur en
+grand) et `sol.webp`, le voile posé sur la photo du Colisée de Jebulon (`public/images/colisee.jpg`, elle aussi CC0, via
+Wikimedia Commons).
+
 Le reste du plateau (bords, tracé, ennemis, objets, effets) est dessiné par le jeu sur le canvas
 (`src/affichage/plateau.js`), sans image. Les photos des monuments (`public/images/`) ne relèvent pas de ce fichier :
 leurs crédits et licences sont dans chaque niveau du manifeste et dans `data/jeux/devoilement/jeu.yaml`.

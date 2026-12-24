@@ -1,0 +1,33 @@
+{# Aperçu de la scène (#604), dessiné par le moteur du portail (assets/admin/scene-apercu.js). Variables : `automatique`,
+   `sol_enregistre` (SceneAdminTrait), `etape`, `apercu` { titre, compte (facultatif), action }. Couleurs : thème du portail. #}
+<div class="scene-apercu" data-scene-apercu data-genre="{{ etape ? 'jeu' : 'exposition' }}" data-medias="{{ constant('App\\Entity\\Media::DOSSIER_PUBLIC') }}"
+     data-automatique="{{ automatique|json_encode }}" data-sol="{{ sol_enregistre|json_encode }}">
+    <div class="d-flex align-items-center gap-2 mb-2">
+        <h2 class="h6 mb-0 me-auto">Aperçu</h2>
+        <div class="btn-group btn-group-sm d-xl-none" role="group" aria-label="Format de l'aperçu">
+            <button type="button" class="btn btn-outline-secondary active" data-format="telephone" aria-pressed="true"><i class="bi bi-phone" aria-hidden="true"></i> Téléphone</button>
+            <button type="button" class="btn btn-outline-secondary" data-format="ordinateur" aria-pressed="false"><i class="bi bi-display" aria-hidden="true"></i> Ordinateur</button>
+        </div>
+    </div>
+    <div class="scene-apercu-vues">
+        {% for format, libelle in {ordinateur: 'Ordinateur', telephone: 'Téléphone'} %}
+        <div data-vue="{{ format }}" class="{{ format == 'telephone' ? 'montree' }}">
+            <div class="scene-ecran scene-ecran--{{ format }}{{ etape ? ' scene-ecran--jeu' }}">
+                <canvas data-format="{{ format }}" role="img" aria-label="Aperçu de la scène"></canvas>
+                <div class="scene-ecran-texte" data-texte aria-hidden="true">
+                    {% if apercu.compte is defined %}<span class="scene-ecran-compte">{{ apercu.compte }}</span>{% endif %}
+                    <span class="scene-ecran-nom">{{ apercu.titre }}</span>
+                    <span class="scene-ecran-action">{{ apercu.action }}&#160;→</span>
+                </div>
+            </div>
+            <div class="small text-secondary mt-1 d-none d-xl-block"><i class="bi {{ format == 'telephone' ? 'bi-phone' : 'bi-display' }}" aria-hidden="true"></i> {{ libelle }}</div>
+        </div>
+        {% endfor %}
+        <div class="scene-apercu-aide small d-none d-xl-block">
+            <p class="text-secondary mb-2" data-aide-apercu></p>
+            <button type="button" class="btn btn-sm btn-outline-secondary mb-3" data-rejouer><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Rejouer l'ouverture</button>
+            <div class="form-check"><input class="form-check-input" type="checkbox" id="scene-reduit" data-reduit autocomplete="off"><label class="form-check-label" for="scene-reduit">Mouvement réduit</label></div>
+            <div class="text-secondary">Ce que voit un visiteur dont l'appareil le demande.</div>
+        </div>
+    </div>
+</div>

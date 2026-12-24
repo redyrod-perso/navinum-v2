@@ -304,6 +304,46 @@ class JeuxDeDonneesTest extends KernelTestCase
     }
 
     /**
+     * #502 : une médaille commune à deux jeux est créée par le premier chargé ; retirer celui-ci la laisse au second, qui
+     * l'emporte à son tour.
+     */
+    public function testMedailleCommuneRetireeAvecLeDernierJeuQuiLaDonne(): void
+    {
+        $racine = static::getContainer()->getParameter('kernel.project_dir');
+        $s = bin2hex(random_bytes(3));
+        $medaille = 'Commune '.$s;
+        $noms = ["tmp-a-$s", "tmp-b-$s"];
+        try {
+            foreach ($noms as $nom) {
+                mkdir("$racine/data/jeux/$nom");
+                file_put_contents("$racine/public/$nom.json", json_encode(['libelle' => 'Interactif '.$nom, 'gamification' => [
+                    'regles' => ['xp' => [], 'medailles' => [['medaille' => $medaille, 'evenement' => 'fin']]],
+                    'medailles' => [['libelle' => $medaille, 'partagee' => true]],
+                ]]));
+                file_put_contents("$racine/data/jeux/$nom/jeu.yaml", "interactif:\n  i: { manifeste: public/$nom.json }\n");
+                $this->jeux->charger($nom);
+            }
+            $this->assertSame(1, $this->compter(Medaille::class, ['libelle' => $medaille]));
+
+            $this->jeux->retirer($noms[0], simuler: true);
+            $this->assertSame(1, $this->compter(JeuDonneesElement::class, ['jeu' => $noms[1]]), 'simulation : rien ne change');
+            $retires = $this->jeux->retirer($noms[0]);
+            $this->assertSame(['interactif:i'], $retires, 'médaille encore donnée par l\'autre jeu');
+            $this->assertSame(1, $this->compter(Medaille::class, ['libelle' => $medaille]));
+
+            $this->assertCount(2, $this->jeux->retirer($noms[1]));
+            $this->assertSame(0, $this->compter(Medaille::class, ['libelle' => $medaille]));
+        } finally {
+            foreach ($noms as $nom) {
+                $this->jeux->retirer($nom);
+                @unlink("$racine/data/jeux/$nom/jeu.yaml");
+                @rmdir("$racine/data/jeux/$nom");
+                @unlink("$racine/public/$nom.json");
+            }
+        }
+    }
+
+    /**
      * #570 : les réglages communs de Navinum (onglet Général) se règlent aussi dans un jeu de données, que l'interactif
      * les déclare ou non, avec les contrôles de l'admin : le niveau par défaut est un des niveaux proposés.
      */

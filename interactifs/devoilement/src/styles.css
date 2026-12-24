@@ -259,7 +259,7 @@ p.dv-aide-clavier { margin: 0; }
     .dv-cartes:has(> :nth-child(4)) .dv-carte__nom { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
     p.dv-annonce { height: 4.05em; -webkit-line-clamp: 3; line-clamp: 3; }
     .dv-actions-jeu { position: fixed; left: calc(var(--nv-coins-marge) + env(safe-area-inset-left)); bottom: var(--nv-esp-2); flex-direction: column; }
-    /* Téléphone en paysage (640 × 360 à 812 × 375, #455) : colonne un peu plus large, « (vous) » et « bot » lus
+    /* Téléphone en paysage (640 × 360 à 812 × 375, #455) : colonne un peu plus large, « (toi) » et « bot » lus
        seulement par un lecteur d'écran (le soulignement de la carte et le classement les disent) : le nom n'est plus
        coupé */
     @media (max-width: 900px) {

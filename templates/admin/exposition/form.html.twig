@@ -1,0 +1,5 @@
+{% extends 'admin/crud/form.html.twig' %}
+{# Fiche d'une exposition : formulaire commun, et l'onglet « Scène » (#604) une fois l'exposition créée #}
+{% block avant_formulaire %}
+{% if entity %}{{ include('admin/exposition/_onglets.html.twig', {exposition: entity, actif: 'fiche'}) }}{% endif %}
+{% endblock %}

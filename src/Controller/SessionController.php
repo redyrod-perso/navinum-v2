@@ -16,6 +16,7 @@ use App\Partie\Epreuve\Limite;
 use App\Partie\Epreuve\Regles;
 use App\Partie\Epreuve\Tirage;
 use App\Partie\Epreuve\Verdict;
+use App\Partie\AttenteRendezVous;
 use App\Partie\Invitation;
 use App\Partie\InvitationsNominatives;
 use App\Partie\TentativesCode;
@@ -24,9 +25,9 @@ use App\Partie\Repartition;
 use App\Service\ConfigSchema;
 use App\TempsReel\Presence;
 use App\Partie\Verification;
-use App\Repository\LaunchTokenRepository;
 use Psr\Clock\ClockInterface;
 use App\Security\VisiteurUser;
+use App\Partie\Lobbies;
 use App\Partie\Parties;
 use App\Partie\PartiesOuvertes;
 use App\Partie\Places;
@@ -106,7 +107,7 @@ class SessionController extends AbstractController
     /** Taille maximale des options d'un groupe (JSON encodé). */
     public const OPTIONS_MAX = 4000;
 
-    private const PARTIE_EN_COURS = 'Une partie est en cours dans ce groupe : attendez la fin ou choisissez un autre groupe.';
+    private const PARTIE_EN_COURS = 'Une partie est en cours dans ce groupe : attends la fin ou choisis un autre groupe.';
 
     /** Longueur maximale d'un identifiant de session (nom du groupe). */
     public const ID_MAX = 100;
@@ -122,7 +123,6 @@ class SessionController extends AbstractController
     public function __construct(
         private readonly TempsReel $tempsReel,
         private readonly LoggerInterface $logger,
-        private readonly LaunchTokenRepository $launchTokens,
         private readonly Parties $sessions,
         private readonly ConfigurationPartie $configurations,
         private readonly ClockInterface $clock,
@@ -139,6 +139,7 @@ class SessionController extends AbstractController
         #[Autowire(service: 'limiter.invitation_reponse')] private readonly RateLimiterFactory $reponseLimiter,
         private readonly PartiesOuvertes $partiesOuvertes,
         private readonly EtapePartie $etapes,
+        private readonly Lobbies $lobbies,
     ) {
     }
 
@@ -193,7 +194,7 @@ class SessionController extends AbstractController
 
     private static function nonIdentifie(): JsonResponse
     {
-        return self::error('Identifiez-vous pour jouer en groupe.', 'NON_IDENTIFIE', 401);
+        return self::error('Identifie-toi pour jouer en groupe.', 'NON_IDENTIFIE', 401);
     }
 
     /** Pseudo du joueur d'index `$index` dans la partie (journal temps réel). */
@@ -233,7 +234,7 @@ class SessionController extends AbstractController
 
     private static function nomDejaPris(): JsonResponse
     {
-        return self::error('Un autre joueur du groupe porte déjà ce nom : choisissez-en un autre.', 'NOM_DEJA_PRIS', 409);
+        return self::error('Un autre joueur du groupe porte déjà ce nom : choisis-en un autre.', 'NOM_DEJA_PRIS', 409);
     }
 
     private static function nonJoueur(): JsonResponse
@@ -283,6 +284,9 @@ class SessionController extends AbstractController
         }
         // L'état partagé a son propre appel et sa propre publication (#256) : hors de l'état de la partie
         unset($session['exclus'], $session['etatPartage'], $session['ouverteAnnoncee']);
+        if (isset($session['rendezVous'])) {
+            $session['rendezVous'] = AttenteRendezVous::publique($session); // #501 : titre et heure
+        }
         // Informations réparties (#257) : jamais l'attribution (qui détient quoi), seulement les éléments partagés
         if (isset($session['repartition']) && \is_array($session['repartition'])) {
             $session['repartition'] = Repartition::publique($session['repartition']);
@@ -343,7 +347,7 @@ class SessionController extends AbstractController
 
     private static function refusExclu(): JsonResponse
     {
-        return self::error('L\'hôte vous a retiré de ce groupe : vous ne pouvez pas le rejoindre.', 'EXCLU', 403);
+        return self::error('L\'hôte t\'a retiré de ce groupe : tu ne peux pas le rejoindre.', 'EXCLU', 403);
     }
 
     private static function isValidId(string $sessionId): bool
@@ -357,31 +361,11 @@ class SessionController extends AbstractController
         return new JsonResponse(['error' => $message, 'code' => $code], $status);
     }
 
-    /**
-     * Places de la partie (#426, {@see Places}) : minimum, maximum et « jouer seul » déclarés par l'interactif
-     * (`x-navinum.joueurs`), maximum réduit par `joueursMax` de la configuration du lancement (jeton `?nv=` transmis par
-     * l'interactif, configuration fixée côté serveur).
-     *
-     * @return array{min: int, max: int, seul: bool}
-     */
-    private function places(mixed $launchToken, ?array $source): array
-    {
-        $configure = null;
-        if (\is_string($launchToken) && '' !== $launchToken && \strlen($launchToken) <= 128) {
-            $token = $this->launchTokens->findOneByToken($launchToken);
-            if (null !== $token && !$token->isExpired()) {
-                $configure = $token->getConfig()['joueursMax'] ?? null;
-            }
-        }
-
-        return Places::reglees($this->configurations->placesDeclarees($source), $configure);
-    }
-
     private static function groupeComplet(array $session): JsonResponse
     {
         $max = $session['maxPlayers'] ?? self::MAX_PLAYERS_DEFAULT;
 
-        return self::error(\sprintf('Ce groupe est complet (%d joueurs maximum) : choisissez-en un autre.', $max), 'GROUPE_COMPLET', 409);
+        return self::error(\sprintf('Ce groupe est complet (%d joueurs maximum) : choisis-en un autre.', $max), 'GROUPE_COMPLET', 409);
     }
 
     /** Plus de place : joueurs et invitations nominatives en attente, qui réservent la leur (#426). */
@@ -402,6 +386,9 @@ class SessionController extends AbstractController
      */
     private function isOver(array $session): bool
     {
+        if (AttenteRendezVous::sansHote($session, time())) {
+            return false; // rendez-vous qui attend son premier joueur (#501)
+        }
         if ('lobby' === ($session['status'] ?? null)) {
             // Lobby dont tous les joueurs sont partis depuis plus que le délai de retour (#480) : abandonné aussi
             return !Retour::occupee($session, time()) || (time() - ($session['lastUpdate'] ?? time())) > self::LOBBY_ABANDON;
@@ -426,7 +413,7 @@ class SessionController extends AbstractController
         $this->sessions->delete($sessionId);
         $this->vocaux->effacer($sessionId); // messages vocaux : conservation courte (#265)
         if (true === ($session['ouverteAnnoncee'] ?? false)) {
-            $this->annoncerOuverte('partie.fermee', $session); // groupe dispersé : plus dans la liste (#498)
+            $this->enCeMoment->annoncerPartie('partie.fermee', $session); // groupe dispersé : plus dans la liste (#498)
         }
     }
 
@@ -443,19 +430,10 @@ class SessionController extends AbstractController
             $this->vocaux->effacer($sessionId); // messages vocaux effacés dès que la partie n'est plus en cours (#265)
         }
         if (null !== $evenement) {
-            $this->annoncerOuverte($evenement, $enregistree);
+            $this->enCeMoment->annoncerPartie($evenement, $enregistree);
         }
 
         return $enregistree;
-    }
-
-    /**
-     * Publie `partie.ouverte` / `partie.fermee` sur le canal de présence du portail (#498) : où (interactif, exposition),
-     * jamais qui ; le portail relit la liste.
-     */
-    private function annoncerOuverte(string $type, array $session): void
-    {
-        $this->tempsReel->publier(EnCeMoment::TOPIC, $type, PartiesOuvertes::evenement($session));
     }
 
     /**
@@ -544,70 +522,12 @@ class SessionController extends AbstractController
 
         // Nouveau lobby (ou partie terminée ou abandonnée : le groupe repart, avec son code et ses exclus ; jamais ouvert
         // d'office, #498)
-        $session = $this->nouveauLobby(array_filter($groupe, static fn ($v) => null !== $v) + array_intersect_key($existante ?? [], array_flip(['code', 'exclus', 'exclusions', 'options', 'maxPlayers', 'minPlayers', 'seul', 'source', 'etape', 'exposition', 'ouverteAnnoncee'])), $playerName, $visiteur, $data);
+        $session = $this->lobbies->nouveau(array_filter($groupe, static fn ($v) => null !== $v) + array_intersect_key($existante ?? [], array_flip(['code', 'exclus', 'exclusions', 'options', 'maxPlayers', 'minPlayers', 'seul', 'source', 'etape', 'exposition', 'ouverteAnnoncee'])), self::joueur($playerName, $visiteur, true), $data);
         if (true === ($data['ouverte'] ?? false)) {
             $session = PartiesOuvertes::ouvrir($session, time()); // ouverte dès la création (#498), compte vérifié avant
         }
 
         return $this->publierEntree($sessionId, $session, $playerName);
-    }
-
-    /**
-     * Nouveau lobby dont le joueur qui arrive est l'hôte (leader). `$groupe` porte ce qui reste d'une partie à l'autre
-     * dans le même groupe : identifiant, nom, confidentialité, code, interactif, options, joueurs exclus. Le nombre
-     * maximum de joueurs et la source de la configuration viennent du lancement du joueur, sinon de la partie précédente.
-     */
-    private function nouveauLobby(array $groupe, string $playerName, string $visiteur, array $data): array
-    {
-        $jeton = $data['launchToken'] ?? null;
-        $lancement = \is_string($jeton) && '' !== $jeton;
-        $source = $this->configurations->source($jeton, $data['interactif'] ?? null) ?? $groupe['source'] ?? null;
-        // Places (#426) : du lancement du joueur, sinon celles de la partie précédente du groupe
-        $places = $lancement || !isset($groupe['maxPlayers'])
-            ? $this->places($jeton, $source)
-            : ['max' => $groupe['maxPlayers'], 'min' => $groupe['minPlayers'] ?? 1, 'seul' => $groupe['seul'] ?? false];
-        // Lieu (#498) : étape et exposition du lancement du joueur, sinon celles de la partie précédente du groupe
-        $lieu = $lancement ? $this->configurations->lieu($jeton) : ['etape' => $groupe['etape'] ?? null, 'exposition' => $groupe['exposition'] ?? null];
-
-        // Niveau de difficulté (#571) : celui par défaut du placement ; rien si l'interactif ne déclare pas de niveaux
-        $niveaux = $this->configurations->difficultes($source);
-
-        return [
-            'id' => $groupe['id'],
-            'nom' => $groupe['nom'] ?? $groupe['id'],
-            'prive' => (bool) ($groupe['prive'] ?? false),
-            'code' => $groupe['code'] ?? $this->nouveauCode(),
-            'interactif' => $groupe['interactif'] ?? null,
-            'rfidGroupeName' => $groupe['rfidGroupeName'] ?? null,
-            'leader' => $playerName, // le joueur qui ouvre le lobby en est l'hôte
-            'status' => 'lobby',
-            'maxPlayers' => $places['max'],
-            // Joueurs nécessaires pour lancer, et partie d'un seul joueur permise (#426, `x-navinum.joueurs`)
-            'minPlayers' => $places['min'],
-            'seul' => $places['seul'],
-            // D'où vient la configuration (secrets compris) : lancement ou interactif, jamais le jeton lui-même
-            'source' => $source,
-            // Signaux éphémères (#255) : intervalle minimal entre deux signaux d'un joueur (ms), connu des joueurs
-            'signaux' => ['intervalle' => $this->signaux->intervalle($this->configurations->intervalleSignaux($source))],
-            // Retour d'un joueur parti en pleine partie (#276) : délai en secondes, connu des joueurs
-            'retour' => ['delai' => Retour::delai($this->configurations->delaiRetour($source))],
-            // Messages vocaux (#265) : permis ou non, durée maximale (s), connus des joueurs (recalculés à chaque envoi)
-            'vocal' => $this->configurations->vocal($source),
-            // Épreuves enchaînées dans la même partie (#467, `x-navinum.partie.enchainement`), connu des joueurs
-            'enchainement' => $this->configurations->enchainement($source),
-            'variante' => null,
-            'options' => $groupe['options'] ?? null,
-            'exclus' => $groupe['exclus'] ?? [],
-            'exclusions' => $groupe['exclusions'] ?? [],
-            'players' => [self::joueur($playerName, $visiteur, true)],
-            // Parties ouvertes (#498) : lieu du lancement (lien de la liste), interrupteur éteint, dernier état annoncé
-            'etape' => $lieu['etape'],
-            'exposition' => $lieu['exposition'],
-            'ouverte' => null,
-            'ouverteAnnoncee' => true === ($groupe['ouverteAnnoncee'] ?? false),
-            'createdAt' => time(),
-            'lastUpdate' => time(),
-        ] + (null === $niveaux ? [] : ['difficulte' => ['id' => $niveaux['defaut'], 'figee' => false]]);
     }
 
     /**
@@ -690,7 +610,7 @@ class SessionController extends AbstractController
             return self::error(\sprintf('Liste des joueurs à inviter invalide (1 à %d).', InvitationsNominatives::MAX), 'VALIDATION', 400);
         }
         if (!$this->invitationLimiter->create($visiteur)->consume(\count($cles))->isAccepted()) {
-            return self::error('Trop d\'invitations envoyées : réessayez dans une minute.', 'TROP_DE_REQUETES', 429);
+            return self::error('Trop d\'invitations envoyées : réessaie dans une minute.', 'TROP_DE_REQUETES', 429);
         }
         $sessionId = $this->cle($sessionId, $request);
 
@@ -772,7 +692,7 @@ class SessionController extends AbstractController
             return self::nonIdentifie();
         }
         if (!$this->reponseLimiter->create($visiteur)->consume()->isAccepted()) {
-            return self::error('Trop de demandes : réessayez dans un instant.', 'TROP_DE_REQUETES', 429);
+            return self::error('Trop de demandes : réessaie dans un instant.', 'TROP_DE_REQUETES', 429);
         }
         $filtre = $request->query->get('interactif');
         $maintenant = time();
@@ -831,7 +751,7 @@ class SessionController extends AbstractController
             }
         }
         if (!$this->reponseLimiter->create($visiteur)->consume()->isAccepted()) {
-            return self::error('Trop de demandes : réessayez dans un instant.', 'TROP_DE_REQUETES', 429);
+            return self::error('Trop de demandes : réessaie dans un instant.', 'TROP_DE_REQUETES', 429);
         }
         $introuvable = self::error('Cette invitation n\'est plus valable : elle a expiré, ou la partie a commencé.', 'INVITATION_INTROUVABLE', 404);
         foreach ($this->sessions->avecInvitation($visiteur, time()) as $sessionId => $trouvee) {
@@ -884,10 +804,10 @@ class SessionController extends AbstractController
         }
         $ip = $request->getClientIp();
         if (!$this->codeLimiter->create(TentativesCode::cleAdresse($ip))->consume()->isAccepted()) {
-            return self::error('Trop de codes essayés : réessayez dans une minute.', 'TROP_DE_TENTATIVES', 429);
+            return self::error('Trop de codes essayés : réessaie dans une minute.', 'TROP_DE_TENTATIVES', 429);
         }
         if ($this->tentativesCode->bloque($visiteur, $ip)) {
-            return self::error('Trop de codes erronés : réessayez plus tard.', 'TROP_DE_TENTATIVES', 429);
+            return self::error('Trop de codes erronés : réessaie plus tard.', 'TROP_DE_TENTATIVES', 429);
         }
         $code = Invitation::normaliser($code);
         $session = null !== $code ? $this->sessions->parCode($code) : null;
@@ -896,7 +816,7 @@ class SessionController extends AbstractController
                 $this->tentativesCode->echec($visiteur, $ip);
             }
 
-            return self::error('Aucun groupe avec ce code : vérifiez-le auprès de l\'hôte.', 'SESSION_INTROUVABLE', 404);
+            return self::error('Aucun groupe avec ce code : vérifie-le auprès de l\'hôte.', 'SESSION_INTROUVABLE', 404);
         }
         $sessionId = Parties::id($session['id'], $session['interactif'] ?? null);
 
@@ -941,11 +861,14 @@ class SessionController extends AbstractController
                 return 'lobby' === ($session['status'] ?? null) && self::isFull($session) && null === self::indexJoueur($session, $visiteur) ? self::groupeComplet($session) : $introuvable;
             }
             $nouveau = null === self::indexJoueur($session, $visiteur);
+            $sansHote = AttenteRendezVous::sansHote($session, time());
             $session = self::entrer($session, trim($playerName), $visiteur);
             if ($session instanceof JsonResponse) {
                 return $session;
             }
-            if ($nouveau) {
+            if ($sansHote) {
+                $session = Retour::revenir($session, 0); // rendez-vous (#501) : le premier arrivé devient l'hôte
+            } elseif ($nouveau) {
                 $session['players'][\count($session['players']) - 1]['ouverte'] = true; // arrivé par les parties ouvertes
             }
 
@@ -983,7 +906,7 @@ class SessionController extends AbstractController
                 return self::refusExclu();
             }
             // Partie terminée ou abandonnée : nouveau lobby, le joueur qui arrive en devient l'hôte
-            $session = $this->nouveauLobby($session, $playerName, $visiteur, $data);
+            $session = $this->lobbies->nouveau($session, self::joueur($playerName, $visiteur, true), $data);
             unset($session['personneDepuis']); // #532 : un joueur arrive, la partie n'est plus abandonnée
 
             return $this->publierEntree($sessionId, $session, $playerName);
@@ -1209,7 +1132,7 @@ class SessionController extends AbstractController
             return self::nonIdentifie();
         }
         if (!$this->journalLimiter->create($visiteur)->consume()->isAccepted()) {
-            return self::error('Journal envoyé trop souvent : réessayez dans une minute.', 'TROP_DE_REQUETES', 429);
+            return self::error('Journal envoyé trop souvent : réessaie dans une minute.', 'TROP_DE_REQUETES', 429);
         }
         $evenements = JournalNavigateur::evenements(json_decode($contenu, true), $this->maintenant());
         if (\is_string($evenements)) {
@@ -1373,7 +1296,7 @@ class SessionController extends AbstractController
                 return self::error(\sprintf('Messages vocaux trop rapprochés : un toutes les %d secondes au plus.', intdiv(Vocaux::INTERVALLE, 1000)), 'TROP_DE_REQUETES', 429);
             }
             if (!$this->vocaux->placePour(\strlen($contenu))) {
-                return self::error('Trop de messages vocaux en ce moment : réessayez dans un instant.', 'TROP_DE_REQUETES', 429);
+                return self::error('Trop de messages vocaux en ce moment : réessaie dans un instant.', 'TROP_DE_REQUETES', 429);
             }
             $joueur = (string) $session['players'][$index]['name'];
             $nomFichier = $this->vocaux->enregistrer($sessionId, $contenu, $extension, ['joueur' => $joueur, 'visiteur' => $visiteur, 'duree' => $duree]);
@@ -1522,7 +1445,7 @@ class SessionController extends AbstractController
                 return self::error('La partie est terminée.', 'PARTIE_TERMINEE', 409);
             }
             if ($version !== self::etatPartage($session)['version']) {
-                return self::error('L\'état partagé a changé depuis votre lecture : relisez-le, puis réessayez.', 'CONFLIT', 409);
+                return self::error('L\'état partagé a changé depuis ta lecture : relis-le, puis réessaie.', 'CONFLIT', 409);
             }
             // Gardé encodé : un objet vide reste un objet, une liste reste une liste
             $session['etatPartage'] = ['json' => $encode, 'version' => $version + 1];
@@ -1609,6 +1532,12 @@ class SessionController extends AbstractController
 
         // Plus personne : la session est supprimée, le groupe est libre pour une nouvelle partie
         if ([] === $session['players']) {
+            if (AttenteRendezVous::enAttente($session, time())) {
+                // Rendez-vous (#501) : la partie attend de nouveau un premier joueur
+                $this->saveSession($sessionId, $this->lobbies->sansHote($session));
+
+                return new JsonResponse(['status' => 'ok', 'session' => null]);
+            }
             $this->deleteSession($sessionId);
 
             return new JsonResponse(['status' => 'ok', 'session' => null]);
@@ -1688,7 +1617,7 @@ class SessionController extends AbstractController
         $data = json_decode($request->getContent(), true);
         $element = \is_array($data) ? ($data['element'] ?? null) : null;
         if (!\is_string($element) || '' === $element || \strlen($element) > 500) {
-            return self::error('Élément à partager attendu (celui reçu dans votre part).', 'VALIDATION', 400);
+            return self::error('Élément à partager attendu (celui reçu dans ta part).', 'VALIDATION', 400);
         }
 
         return $this->sessions->sousVerrou($sessionId, fn () => $this->avecRepartition($sessionId, function (array $session, string $visiteur, ?array $partie) use ($sessionId, $element): JsonResponse {
@@ -1696,7 +1625,7 @@ class SessionController extends AbstractController
                 return self::error('La partie n\'est pas en cours.', 'PARTIE_TERMINEE', 409);
             }
             if (!\in_array($element, Repartition::pointeurs($session['repartition'] ?? [], $visiteur), true) || null === $partie) {
-                return self::error('Cet élément ne fait pas partie de votre part.', 'NON_AUTORISE', 403);
+                return self::error('Cet élément ne fait pas partie de ta part.', 'NON_AUTORISE', 403);
             }
             $index = (int) self::indexJoueur($session, $visiteur);
             $valeur = (ConfigSchema::noeud($partie['schema'], $partie['config'], $element) ?? ['valeur' => null])['valeur'];
@@ -2026,7 +1955,7 @@ class SessionController extends AbstractController
             }
             $verrouilles = Dependances::verrouilles($session, $joueur);
             if (null !== $cible && \in_array($cible, $verrouilles, true)) {
-                return self::error('Cet élément est encore verrouillé : réglez d\'abord ceux qu\'il requiert.', 'VERROUILLE', 409);
+                return self::error('Cet élément est encore verrouillé : règle d\'abord ceux qu\'il requiert.', 'VERROUILLE', 409);
             }
             if (null !== $cible && Limite::active($session)) {
                 $refus = $this->dansLeTemps($sessionId, $session, $joueur, $cible, $elements, $data['reponse'] ?? null);
@@ -2127,7 +2056,7 @@ class SessionController extends AbstractController
             }
             $verrouilles = Dependances::verrouilles($session, $joueur);
             if (null !== $cible && \in_array($cible, $verrouilles, true)) {
-                return self::error('Cet élément est encore verrouillé : réglez d\'abord ceux qu\'il requiert.', 'VERROUILLE', 409);
+                return self::error('Cet élément est encore verrouillé : règle d\'abord ceux qu\'il requiert.', 'VERROUILLE', 409);
             }
             $exclus = [...Verdict::resolus($session, $joueur), ...$verrouilles, ...self::nonTires($session, $elements)];
             $textes = $regles['indices']['textes'] ?? [];
@@ -2183,7 +2112,7 @@ class SessionController extends AbstractController
                 }
             }
             if ([] !== array_intersect($rangs, Dependances::verrouilles($session, $joueur))) {
-                return self::error('Cet élément est encore verrouillé : réglez d\'abord ceux qu\'il requiert.', 'VERROUILLE', 409);
+                return self::error('Cet élément est encore verrouillé : règle d\'abord ceux qu\'il requiert.', 'VERROUILLE', 409);
             }
             $reveles = [];
             foreach ($rangs as $rang) {
@@ -2216,7 +2145,7 @@ class SessionController extends AbstractController
                 return self::error('Élément inconnu pour cette partie.', 'VALIDATION', 400);
             }
             if (\in_array($element, Dependances::verrouilles($session, $joueur), true)) {
-                return self::error('Cet élément est encore verrouillé : réglez d\'abord ceux qu\'il requiert.', 'VERROUILLE', 409);
+                return self::error('Cet élément est encore verrouillé : règle d\'abord ceux qu\'il requiert.', 'VERROUILLE', 409);
             }
             $maintenant = $this->maintenant();
             $r = Deroulement::commencer($session, $joueur, $element, $maintenant);

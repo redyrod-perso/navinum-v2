@@ -172,7 +172,7 @@ body:has(.ao-jeu) { overflow: hidden; }
     .ao-hud { right: calc(var(--ao-coins) + 44px + var(--nv-esp-2)); }
 }
 
-/* « Tournez votre téléphone » (#321) : téléphone en portrait, par-dessus la salle, ignorable (« Jouer quand même ») */
+/* « Tourne ton téléphone » (#321) : téléphone en portrait, par-dessus la salle, ignorable (« Jouer quand même ») */
 .ao-tourner {
     position: absolute;
     inset: 0;

@@ -63,9 +63,9 @@ export function dernierMessage(precedent, message) {
 /** Message à afficher après une erreur de la voix (décrite par `erreurs.decrire`). */
 export function messageErreurVoix(info) {
     if (info?.code === 'MICRO_INDISPONIBLE') {
-        return 'Micro inaccessible : autorisez le micro dans le navigateur pour parler à l’équipe. Le jeu continue sans.';
+        return 'Micro inaccessible : autorise le micro dans le navigateur pour parler à l’équipe. Le jeu continue sans.';
     }
-    if (info?.code === 'TROP_DE_REQUETES') return 'Message vocal non envoyé : attendez quelques secondes entre deux messages.';
+    if (info?.code === 'TROP_DE_REQUETES') return 'Message vocal non envoyé : attends quelques secondes entre deux messages.';
     if (info?.code === 'PARTIE_TERMINEE') return 'Message vocal non envoyé : la partie est terminée.';
     return `Message vocal non envoyé : ${info?.message ?? 'erreur inattendue'}`;
 }

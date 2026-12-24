@@ -1,0 +1,230 @@
+{# Onglet « Scène » (#604), commun à une exposition et à une étape. Variables : SceneAdminTrait::pageDeScene(), `annuler`,
+   `apercu` (_apercu.html.twig), et `fiche` (exposition) ou `jeu` (étape : libellé de l'interactif). Sans script, le formulaire reste utilisable ; seuls
+   l'ajout, le retrait et l'ordre des objets en ont besoin. #}
+{% import 'admin/scene/_champs.html.twig' as c %}
+{% macro retour(classes) %}<button class="btn btn-outline-warning {{ classes }}" type="button" data-si="composee" data-bs-toggle="modal" data-bs-target="#scene-retour"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Revenir à la scène automatique</button>{% endmacro %}
+{% set MAX = constant('App\\Portail\\Scenes::OBJETS_MAX') %}
+<style>
+    /* Le choix « Automatique » ou « Composée » montre sa partie du formulaire, sans script */
+    #scene-form:has([name="scene[mode]"][value="automatique"]:checked) [data-si="composee"],
+    #scene-form:has([name="scene[mode]"][value="composee"]:checked) [data-si="automatique"] { display: none; }
+    .choix { cursor: pointer; }
+    .choix:has(input:checked) { border-color: var(--bs-primary) !important; background: rgba(var(--bs-primary-rgb), .04); }
+    .choix:has(input:focus-visible) { outline: 2px solid var(--bs-primary); outline-offset: 2px; }
+    .objet:focus-within { border-color: var(--bs-primary) !important; }
+    .objet [data-apercu], .damier { background: repeating-conic-gradient(var(--bs-gray-300) 0 25%, var(--bs-white) 0 50%) 0 0 / 14px 14px !important; }
+    .objet [data-retirer] { display: none !important; } /* un objet se retire en entier, par sa croix */
+    #scene-form [data-selecteur-image] > div { min-width: 0; }
+    #scene-form fieldset { min-width: 0; }
+    /* Aperçu : à droite du formulaire ; sur un téléphone debout, au-dessus, et il y reste */
+    .scene-apercu { position: sticky; top: 1rem; }
+    .scene-ecran { position: relative; overflow: hidden; border-radius: .5rem; background: var(--nv-fond); color: var(--nv-texte); font-family: var(--nv-police); }
+    .scene-ecran canvas { display: block; width: 100%; height: 270px; }
+    .scene-ecran-texte {
+        --nom: 1.2rem; --reste: 1rem;
+        position: absolute; transform: translate(-100%, -55%); text-align: right; pointer-events: none; overflow-wrap: anywhere;
+        text-shadow: 0 1px 8px var(--nv-fond-profond), 0 0 3px var(--nv-fond-profond);
+    }
+    .scene-ecran--ordinateur .scene-ecran-texte { --nom: 1.7rem; --reste: 1.1rem; }
+    .scene-ecran--jeu .scene-ecran-texte { --nom: 1.14rem; --reste: 1rem; }
+    .scene-ecran-texte > span { display: block; font-weight: 600; font-size: calc(var(--reste) * var(--facteur, 1)); line-height: 1.4; }
+    .scene-ecran-texte > .scene-ecran-nom { font-weight: 700; font-size: calc(var(--nom) * var(--facteur, 1)); line-height: 1.12; text-wrap: balance; }
+    .scene-ecran-compte { color: var(--nv-progression-texte); }
+    .scene-ecran-action { color: var(--nv-lien); }
+    .scene-apercu[hidden] { display: none; }
+    @media (min-width: 1200px) {
+        .scene-apercu-vues { display: grid; grid-template-columns: 234px 1fr; gap: 1rem; }
+        .scene-apercu-vues > [data-vue="ordinateur"] { grid-column: 1 / -1; }
+    }
+    @media (max-width: 1199.98px) {
+        .scene-apercu-vues > [data-vue]:not(.montree) { display: none; }
+        .scene-ecran canvas { height: min(300px, calc(100vh - 110px)); }
+    }
+    @media (min-width: 768px), (min-width: 576px) and (max-height: 500px) {
+        .scene-page:not(:has(> .scene-apercu[hidden])) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+        .scene-apercu { grid-area: 1 / 2; align-self: start; }
+        .scene-saisie { grid-area: 1 / 1; }
+    }
+    @media (max-width: 575.98px), (max-width: 767.98px) and (min-height: 500.02px) {
+        html { scroll-padding: 270px 0 90px; } /* un champ choisi au clavier, ou par un lien, ne passe pas dessous */
+        .scene-apercu { top: 0; z-index: 7; margin: 0 -1rem 1rem; padding: .5rem 1rem; background: var(--bs-white); border-bottom: 1px solid var(--bs-border-color); }
+        .scene-ecran canvas { height: 196px; }
+    }
+    /* Formulaire étroit, à côté de l'aperçu : un champ par ligne */
+    @media (max-width: 1199.98px) and (min-width: 768px), (max-width: 767.98px) and (max-height: 500px) {
+        .scene-saisie [class*="col-sm-"] { width: 100%; }
+    }
+    .barre { position: sticky; bottom: 0; background: var(--bs-white); z-index: 6; }
+    @media (max-height: 500px) { .barre { position: static; } }
+    @media (max-width: 767.98px) { #scene-form [data-apercu] { width: 64px !important; height: 64px !important; } }
+    /* Au doigt : 44 px au moins */
+    @media (pointer: coarse), (max-width: 767.98px) {
+        .nav-tabs .nav-link, .scene-apercu .btn, #scene-form .btn, #scene-form .form-control, #scene-form .form-select, #scene-form .form-range, #scene-form summary { min-height: 44px; }
+        #scene-form .btn:not([hidden]) { min-width: 44px; display: inline-flex; align-items: center; justify-content: center; gap: .25rem; }
+        #scene-form summary { line-height: 44px; }
+    }
+</style>
+<div class="card"><div class="card-body">
+{% if erreurs %}
+<div class="alert alert-danger" role="alert">
+    <strong>La scène n'est pas enregistrée : {{ erreurs|length }} erreur{{ erreurs|length > 1 ? 's' }} à corriger.</strong>
+    <ul class="mb-0">
+        {% for e in erreurs %}<li>{% if e.id %}<a class="alert-link" href="#{{ e.id }}">{{ e.champ }}</a> : {% endif %}{{ e.message }}</li>{% endfor %}
+    </ul>
+</div>
+{% endif %}
+<noscript><style>.scene-page { display: block !important; } .scene-apercu { display: none; }</style></noscript>
+<div class="scene-page">
+{{ include('admin/scene/_apercu.html.twig') }}
+<div class="scene-saisie">
+<p class="text-secondary small">Ce que le visiteur voit dans l'anneau de lumière de {{ etape ? 'l\'étape' : 'l\'exposition' }}, sur le portail.</p>
+
+{% if etape %}
+{% set livree = automatique.origine == 'interactif' %}
+<section class="mb-4" aria-labelledby="scene-origine">
+    <h2 class="h6" id="scene-origine">D'où vient la scène montrée</h2>
+    <ol class="list-group list-group-numbered">
+        {% for origine, ligne in {
+            scene: ['La scène de l\'étape', montree == 'scene' ? 'Composée ici.' : 'Aucune : rien n\'est composé ici.'],
+            interactif: ['La scène du jeu', livree ? 'Livrée avec « ' ~ jeu ~ ' », la même pour toutes ses étapes.' : '« ' ~ jeu ~ ' » n\'en livre pas.'],
+            image: ['L\'image du jeu', automatique.origine == 'neutre' ? 'Ce jeu n\'a pas d\'image : le portail montre une boussole.' : 'Posée au sol, sans objet.'],
+        } %}
+        {% set ici = montree == origine or (origine == 'image' and montree == 'neutre') %}
+        <li class="list-group-item d-flex gap-2 align-items-start {{ ici ? '' : 'text-secondary' }}">
+            <span class="me-auto"><span class="{{ ici ? 'fw-semibold' }}">{{ ligne[0] }}</span><br><span class="small">{{ ligne[1] }}</span></span>
+            {% if ici %}<span class="badge text-bg-success"><i class="bi bi-eye" aria-hidden="true"></i> Montrée</span>{% endif %}
+        </li>
+        {% endfor %}
+    </ol>
+    <div class="form-text">Le portail prend la première qui existe, dans cet ordre.</div>
+</section>
+{% endif %}
+
+{# `action` écrite : sans elle, l'ancre d'un lien vers une erreur (#scene_couleur) resterait dans l'adresse après l'enregistrement #}
+{{ form_start(form, {action: app.request.pathInfo, attr: {id: 'scene-form', novalidate: 'novalidate', 'data-max': MAX}}) }}
+<fieldset class="mb-4">
+    <legend class="h6">{{ form.mode.vars.label }}</legend>
+    <div class="row g-2">
+        {% for choix in form.mode %}
+        <div class="col-sm-6"><label class="choix border rounded p-3 d-flex gap-2 h-100" for="{{ choix.vars.id }}">
+            <input class="form-check-input flex-shrink-0" type="radio" id="{{ choix.vars.id }}" name="{{ choix.vars.full_name }}" value="{{ choix.vars.value }}" {{ choix.vars.checked ? 'checked' }}>
+            <span><span class="fw-semibold">{{ choix.vars.label }}</span><br><span class="small text-secondary">
+                {%- if choix.vars.value == 'composee' %}Un sol, une couleur et jusqu'à {{ MAX }} objets.
+                {%- else %}{{ etape ? 'La scène du jeu, sinon son image.' : 'L\'image de l\'exposition, posée au sol.' }}{% endif -%}
+            </span></span>
+        </label></div>
+        {% endfor %}
+        {% do form.mode.setRendered() %}
+    </div>
+    {{ c.erreurs(form.mode) }}
+</fieldset>
+
+<div data-si="automatique">
+    <div class="border rounded p-3 mb-3 d-flex gap-3 align-items-start">
+        {% if automatique.origine == 'image' %}<img src="{{ automatique.sol.image }}" alt="" class="border rounded bg-light flex-shrink-0" style="width: 88px; height: 88px; object-fit: contain">{% endif %}
+        <div>
+        {% if etape %}
+            <p class="mb-1">Rien à régler : l'étape montre {{ {interactif: 'la scène du jeu', image: 'l\'image du jeu', neutre: 'une boussole, car le jeu n\'a pas d\'image'}[automatique.origine] }}.</p>
+            <p class="small text-secondary mb-0">Composez une scène si vous voulez distinguer cette étape des autres qui utilisent « {{ jeu }} ».</p>
+        {% elseif automatique.origine == 'neutre' %}
+            <p class="mb-1">Cette exposition n'a pas d'image : le portail montre une boussole.</p>
+            <p class="small text-secondary mb-0">Ajoutez une image dans l'onglet <a href="{{ fiche }}">Fiche</a>, champ « Logo », ou composez une scène.</p>
+        {% else %}
+            <p class="mb-1">Rien à régler : le portail pose l'image de l'exposition au sol.</p>
+            <p class="small text-secondary mb-0">Pour changer d'image : onglet <a href="{{ fiche }}">Fiche</a>, champ « Logo ».</p>
+        {% endif %}
+        </div>
+    </div>
+    {% if composee %}<div class="alert alert-warning">À l'enregistrement, la scène composée sera supprimée.</div>{% endif %}
+</div>
+
+<div data-si="composee">
+<fieldset class="border rounded p-3 mb-3">
+    <legend class="h6 float-none w-auto px-1 mb-1">Sol et anneau</legend>
+    <label class="form-label mb-1" for="{{ form.sol.image.vars.id }}">{{ form.sol.image.vars.label }}</label>
+    <div data-sol>{{ c.champ(form.sol.image) }}</div>
+    {{ c.erreurs(form.sol) }}
+    <div class="form-text">Une photo ou un tableau : le portail la découpe en rond. Facultative s'il y a un objet.</div>
+    <div class="row g-3 mt-0" data-cadrage>
+        <div class="col-sm-4">{{ c.curseur(form.sol.zoom, 100) }}</div>
+        <div class="col-sm-4">{{ c.curseur(form.sol.x, 1) }}</div>
+        <div class="col-sm-4">{{ c.curseur(form.sol.y, 1) }}</div>
+    </div>
+    <div class="row g-3 mt-0">
+        <div class="col-sm-6">
+            <span class="form-label d-block" id="scene-forme-titre">{{ form.forme.vars.label }}</span>
+            <div class="btn-group" role="radiogroup" aria-labelledby="scene-forme-titre">
+                {% for choix in form.forme %}
+                <input type="radio" class="btn-check" id="{{ choix.vars.id }}" name="{{ choix.vars.full_name }}" value="{{ choix.vars.value }}" {{ choix.vars.checked ? 'checked' }}>
+                <label class="btn btn-outline-secondary" for="{{ choix.vars.id }}"><i class="bi {{ choix.vars.value == 'globe' ? 'bi-brightness-alt-high' : 'bi-circle' }}" aria-hidden="true"></i> {{ choix.vars.label }}</label>
+                {% endfor %}
+                {% do form.forme.setRendered() %}
+            </div>
+            {{ c.erreurs(form.forme) }}
+        </div>
+        <div class="col-sm-6">
+            <label class="form-label" for="{{ form.couleur.vars.id }}">{{ form.couleur.vars.label }}</label>
+            <div class="input-group has-validation">
+                <input type="color" class="form-control form-control-color" data-palette aria-label="Choisir la couleur dans une palette" value="{{ form.couleur.vars.value matches '/^#[0-9a-f]{6}$/i' ? form.couleur.vars.value : '#ffffff' }}">
+                {{ c.champ(form.couleur) }}
+            </div>
+            <div class="form-text">Vide : la couleur du thème.</div>
+        </div>
+    </div>
+</fieldset>
+
+<fieldset class="mb-3" id="{{ form.objets.vars.id }}" tabindex="-1">
+    <legend class="h6 mb-2">Objets <span class="badge text-bg-light border"><span data-nombre>{{ form.objets|length }}</span> sur {{ MAX }}</span></legend>
+    {{ c.erreurs(form.objets) }}
+    <details class="border rounded px-3 py-2 mb-3 bg-light small" id="scene-aide-objets">
+        <summary class="fw-semibold">Quelle image pour un objet ?</summary>
+        <ul class="mt-2 mb-1 ps-3">
+            <li>Un seul objet, entier, <strong>sans son fond</strong> : le <span class="damier border rounded px-1">damier</span> doit se voir autour de lui.</li>
+            <li>Format <strong>PNG ou WebP</strong>. Le JPEG ne garde pas la transparence.</li>
+            <li>600 pixels de côté suffisent.</li>
+            <li>Pensez à l'auteur et à la licence dans la médiathèque.</li>
+        </ul>
+    </details>
+    <div data-objets>
+        {% for objet in form.objets %}{{ c.objet(objet, loop.index0, loop.index0 in avec_fond) }}{% endfor %}
+    </div>
+    <template data-modele>{{ c.objet(form.objets.vars.prototype, '__name__', false) }}</template>
+    {% do form.objets.setRendered() %}
+    <button type="button" class="btn btn-outline-primary" data-ajouter><i class="bi bi-plus-lg" aria-hidden="true"></i> Ajouter un objet</button>
+    <span class="small text-secondary ms-2" data-complet hidden>{{ MAX }} objets au plus.</span>
+    <div class="form-text">Le portail place les objets selon leur ordre et leur nombre. Montez ou descendez un objet pour le changer de place.</div>
+</fieldset>
+</div>
+
+<p class="visually-hidden" role="status" data-annonce></p>
+{# Téléphone : hors de la barre du bas, pour qu'elle tienne sur une ligne #}
+{% if composee %}{{ _self.retour('mb-3 d-md-none') }}{% endif %}
+<div class="barre border-top pt-3 pb-2 d-flex flex-wrap align-items-center gap-2">
+    <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg" aria-hidden="true"></i> Enregistrer</button>
+    <a class="btn btn-outline-secondary d-inline-flex align-items-center" href="{{ annuler }}">Annuler</a>
+    <span class="small text-secondary" data-modifie hidden>Modifications non enregistrées</span>
+    {% if composee %}{{ _self.retour('ms-auto d-none d-md-inline-block') }}{% endif %}
+</div>
+{{ form_end(form) }}
+</div></div>
+</div></div>
+
+{% if composee %}
+<div class="modal fade" id="scene-retour" tabindex="-1" aria-labelledby="scene-retour-titre" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><form class="modal-content" method="post" action="{{ app.request.pathInfo }}">
+        <input type="hidden" name="_token" value="{{ csrf_token(jeton) }}">
+        <div class="modal-header">
+            <h2 class="modal-title h5" id="scene-retour-titre">Revenir à la scène automatique ?</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+        </div>
+        <div class="modal-body">
+            <p>{{ etape ? 'L\'étape' : 'L\'exposition' }} montrera de nouveau {{ {interactif: 'la scène du jeu', image: etape ? 'l\'image du jeu, posée au sol' : 'son image, posée au sol', neutre: 'une boussole, faute d\'image'}[automatique.origine] }}.</p>
+            <p class="mb-0">La scène composée sera supprimée. Les images restent dans la médiathèque.</p>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Garder ma scène</button>
+            <button type="submit" class="btn btn-warning" name="automatique" value="1">Revenir à l'automatique</button>
+        </div>
+    </form></div>
+</div>
+{% endif %}
