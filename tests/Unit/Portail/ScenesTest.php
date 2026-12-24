@@ -22,6 +22,8 @@ final class ScenesTest extends TestCase
             'objets' => array_map(static fn (string $a) => self::OBJET + ['taille' => 1.5, 'animation' => $a], \array_slice(Scenes::ANIMATIONS, 0, 5)),
         ]];
         yield 'dernière animation, tailles aux bornes' => [['objets' => [self::OBJET + ['taille' => 0.25, 'animation' => 'traverse'], self::OBJET + ['taille' => 2]]]];
+        yield 'sans objet, avec un sol (#604)' => [['sol' => ['image' => '/medias/2026/12/sol.jpg'], 'objets' => []]];
+        yield 'sol seul (#604)' => [['sol' => ['image' => '/medias/2026/12/sol.jpg']]];
         yield 'facultatifs à null' => [['sol' => null, 'forme' => null, 'couleur' => null, 'objets' => [self::OBJET + ['taille' => null, 'animation' => null]]]];
     }
 
@@ -43,7 +45,9 @@ final class ScenesTest extends TestCase
         yield 'liste' => [[self::OBJET], ['']];
         yield 'clé inconnue' => [$avec(['html' => '<script>']), ['html']];
         yield 'sans objet' => [['couleur' => '#ffffff'], ['objets']];
-        yield 'liste d\'objets vide' => [['objets' => []], ['objets']];
+        yield 'liste d\'objets vide, sans sol' => [['sol' => null, 'objets' => []], ['objets']];
+        yield 'sans objet, sol sans image' => [['sol' => ['image' => '']], ['sol.image']];
+        yield 'objets en texte, avec un sol' => [['sol' => ['image' => '/medias/a.jpg'], 'objets' => 'aucun'], ['objets']];
         yield 'six objets' => [['objets' => array_fill(0, 6, self::OBJET)], ['objets']];
         yield 'objets nommés' => [['objets' => ['a' => self::OBJET]], ['objets']];
         yield 'objet en texte' => [['objets' => ['/medias/a.png']], ['objets[0]']];

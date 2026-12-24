@@ -164,10 +164,11 @@
   | `sol` | facultatif : `image` (obligatoire dans `sol`) et `cadrage` facultatif, en pourcentage de l'image (`x`, `y` de 0 à 100, `largeur`, `hauteur` de 1 à 100, sans en sortir) |
   | `forme` | `plat` (défaut) ou `globe` |
   | `couleur` | facultatif, `#rrggbb` : couleur propre à la scène ; absente, le portail prend celle du thème |
-  | `objets` | **1 à 5**. `image` détourée (PNG ou WebP), `taille` de 0,25 à 2 (défaut 1), `animation` : `aucune` (défaut), `flotte`, `balance`, `tourne`, `brille`, `traverse`. Pas de position : le portail a des emplacements prévus selon le nombre d'objets |
+  | `objets` | **0 à 5** ; sans objet, `sol` est obligatoire (#604). `image` détourée (PNG ou WebP), `taille` de 0,25 à 2 (défaut 1), `animation` : `aucune` (défaut), `flotte`, `balance`, `tourne`, `brille`, `traverse`. Pas de position : le portail a des emplacements prévus selon le nombre d'objets |
 
   - **Contrôle** (contrainte `App\Validator\SceneValide`, donc formulaires et API Platform) : clé inconnue, valeur hors
     liste ou hors bornes, image absente de la médiathèque ; une erreur par champ (`scene.objets[1].animation`).
+  - **Saisie dans l'admin** (#604) : onglet « Scène » d'une exposition et d'une étape (`admin.md`).
   - **Ordre de choix** : une étape prend sa scène, sinon celle de l'interactif (`x-navinum.scene` à la racine de son
     `configSchema`, images du dossier de l'interactif, interactif hébergé seulement), sinon l'image de l'interactif ; une
     exposition prend sa scène, sinon son image. Sans image : scène neutre (boussole). Une scène dont le format n'est plus
@@ -301,7 +302,7 @@
   | `chemin.js` | `Chemin`, le moteur : taille, défilement, images, arrêt |
   | `trace.js` | `tracerChemin()` rend un **plan** : place des scènes, ligne brisée, pointillés, hauteur de page. Calcul seulement |
   | `carrefour.js` | `tracerCarrefour()` rend un plan à plusieurs lignes, côte à côte ou tour à tour selon l'écran ; `lignesPossibles()`, `carrefourPossible()`. Calcul seulement |
-  | `camera.js` | sol vu de haut : `projeter()` (sol → écran), `versLeSol()` (écran → sol). Calcul seulement |
+  | `camera.js` | cadre de la toile (`cadrer()`, `cadrerPartie()` pour un aperçu) ; sol vu de haut : `projeter()` (sol → écran), `versLeSol()` (écran → sol). Calcul seulement |
   | `scene.js` | place des objets, animations, ouverture, segments de l'anneau, zone à toucher, cadrage du sol. Calcul seulement |
   | `mouvement.js` | la caméra rattrape le défilement ; mouvement réduit. Calcul seulement |
   | `finesse.js` | moins de points dessinés quand l'appareil peine. Calcul seulement |
@@ -336,6 +337,11 @@
   chemin.arreter();    // à la déconnexion du contrôleur Stimulus
   ```
 
+  - **Aperçu** (#604, onglet « Scène » de l'admin, `assets/admin/scene-apercu.js`) : l'option `cadreur` remplace `cadrer()` ;
+    `cadrerPartie()` montre en petit une partie d'un écran, aux mêmes proportions. `defileur` : un élément qui ne défile pas.
+    `chemin.changerScene(rang, scene)` remplace une scène sans la refermer, `rejouer(rang)` rejoue son ouverture,
+    `reduire(true)` montre le mouvement réduit, `placeDObjet(rang, objet)` dit où est un objet sur la toile.
+
   - **Avancée** `v` : 0 sur la première scène, 1 sur la deuxième… Le **défilement natif** la donne (`plan.pas` px par
     scène) ; `defileur` remplace la fenêtre par une zone qui défile. Écran tourné ou redimensionné : le visiteur reste
     devant la même scène. Hauteur de la toile : `100%`, puis `100lvh` si le navigateur le connaît, pour que la barre
@@ -343,7 +349,7 @@
   - **Scène** : format du catalogue (plus haut), toutes les clés facultatives. Fermée (cercle en pointillés), elle s'ouvre
     quand le visiteur approche et le reste. `forme: globe` : ciel de la couleur de la scène et objets sous une demi-sphère
     de verre. Sans aucune image, ou si toutes manquent : une boussole.
-  - **Objets** : places prévues pour 1 à 5 objets (`EMPLACEMENTS`), **le premier de la liste est devant**. La taille est
+  - **Objets** : places prévues pour 1 à 5 objets (`EMPLACEMENTS`), **le premier de la liste est devant** ; `nomDePlace(rang, nombre)` en donne le nom (« derrière à gauche »), pour l'admin. La taille est
     bornée pour qu'aucun ne dépasse l'anneau, animation comprise. `traverse` suppose un objet dessiné tourné vers la droite.
   - **Sol** : la zone du `cadrage`, exactement ; sans cadrage, une photo 4:3 est montrée entière, une image haute ou un
     panorama sont recentrés (`cadrerSol()`).

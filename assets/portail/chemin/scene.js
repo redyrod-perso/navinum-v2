@@ -18,6 +18,19 @@ export const EMPLACEMENTS = [
     [[-0.3, -0.42], [0.44, -0.24], [-0.44, 0.3], [0.32, 0.42]],
     [[0, -0.5], [-0.58, -0.08], [0.58, -0.04], [-0.32, 0.42], [0.32, 0.46]],
 ];
+
+/**
+ * Nom d'une place, dit à qui compose une scène (« devant à gauche ») : déduit de `EMPLACEMENTS`.
+ * @param {number} rang - de l'objet, à partir de 0
+ * @param {number} nombre - d'objets dans la scène
+ */
+export function nomDePlace(rang, nombre) {
+    const [x, z] = EMPLACEMENTS[nombre - 1]?.[rang] ?? [0, 0];
+    const profondeur = z < -0.15 ? 'devant' : z > 0.15 ? 'derrière' : '';
+    const cote = x < -0.15 ? 'à gauche' : x > 0.15 ? 'à droite' : '';
+    return [profondeur, cote].filter(Boolean).join(' ') || 'au centre';
+}
+
 /** Côté d'un objet de taille 1, selon le nombre d'objets. */
 const COTES = [1.1, 0.84, 0.72, 0.64, 0.58];
 /** Hauteur d'un objet : au plus cette part de son côté, et jamais plus de deux rayons. */

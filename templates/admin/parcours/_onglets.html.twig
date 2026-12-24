@@ -1,0 +1,5 @@
+{{ include('admin/scene/_onglets.html.twig', {
+    fiche_titre: 'Réglages',
+    fiche: path('admin_parcours_config', {id: placement.parcours.id, placement: placement.id}),
+    scene: path('admin_parcours_scene', {id: placement.parcours.id, placement: placement.id}),
+}) }}

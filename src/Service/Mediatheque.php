@@ -279,6 +279,41 @@ final class Mediatheque
         return \is_string($propre) && '' !== trim($propre) ? $propre : null;
     }
 
+    /**
+     * L'image a-t-elle un fond transparent (#604, objets détourés des scènes du portail) ? Au moins un point à moitié
+     * transparent. Regarde la miniature quand il y en a une : elle garde la transparence et se lit vite.
+     *
+     * @return bool|null null si on ne peut pas le savoir (autre format que PNG et WebP, fichier illisible, GD absent)
+     */
+    public function aUnFondTransparent(Media $media): ?bool
+    {
+        $chemin = $this->dossier.'/'.($media->getMiniature() ?? $media->getFichier());
+        if (!\function_exists('imagecreatefromwebp') || !is_file($chemin)) {
+            return null;
+        }
+        $image = match (self::typeReel($chemin)) {
+            'image/png' => @imagecreatefrompng($chemin),
+            'image/webp' => @imagecreatefromwebp($chemin),
+            default => false,
+        };
+        if (false === $image) {
+            return null;
+        }
+        if (!imageistruecolor($image)) {
+            imagepalettetotruecolor($image);
+        }
+        [$largeur, $hauteur] = [imagesx($image), imagesy($image)];
+        for ($y = 0; $y < $hauteur; ++$y) {
+            for ($x = 0; $x < $largeur; ++$x) {
+                if ((imagecolorat($image, $x, $y) >> 24 & 0x7F) >= 64) { // GD : 0 opaque, 127 transparent
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     /** Miniature WebP (480 px de large) d'une image plus large ; null si inutile ou impossible (GD absent, GIF, SVG). */
     private function miniature(Media $media, string $base): ?string
     {

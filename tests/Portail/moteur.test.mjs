@@ -1,7 +1,7 @@
 // Moteur du chemin animé du portail (#599), avec une page simulée : quand il dessine, quand il se tait.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { projeter } from '../../assets/portail/chemin/camera.js';
+import { cadrerPartie, projeter } from '../../assets/portail/chemin/camera.js';
 import { tracerCarrefour } from '../../assets/portail/chemin/carrefour.js';
 import { Chemin } from '../../assets/portail/chemin/chemin.js';
 import { ATTENTE_MAX } from '../../assets/portail/chemin/images.js';
@@ -492,4 +492,52 @@ test('médaille gagnée en mouvement réduit : posée tout de suite, sans onde, 
     assert.equal(chemin.recompense.age, Infinity);
     assert.deepEqual(chemin.ondes, []);
     assert.equal(p.images.size, 0);
+});
+
+test('aperçu : une scène remplacée reste ouverte, avec ses nouvelles images et sa nouvelle couleur ; elle peut se rejouer', async () => {
+    const p = page();
+    const chemin = new Chemin(p.toile, { scenes: [{ couleur: '#112233', objets: [{ image: 'a' }] }] });
+    p.jouer(1);
+    await p.arriver('a');
+    p.jouer(100);
+    assert.equal(chemin.etats[0].ouverture, 1);
+    assert.ok(chemin.placeDObjet(0, 0).largeur > 0);
+    assert.equal(chemin.placeDObjet(0, 1), null);
+
+    chemin.changerScene(0, { couleur: '#445566', objets: [{ image: null }, { image: 'b' }, { image: 'a' }] });
+    p.jouer(1);
+    assert.equal(chemin.etats[0].ouverture, 1);
+    assert.deepEqual(chemin.teintes[0], [0x44, 0x55, 0x66]);
+    assert.deepEqual([0, 1, 2].map((i) => chemin.placeDObjet(0, i) === null), [true, true, false], 'sans image, pas de place');
+    const seul = chemin.placeDObjet(0, 2);
+    await p.arriver('b');
+    p.jouer(1);
+    assert.ok(chemin.placeDObjet(0, 1).x < chemin.placeDObjet(0, 2).x, 'deux objets : devant à gauche, derrière à droite');
+    assert.notEqual(chemin.placeDObjet(0, 2).x, seul.x);
+
+    chemin.rejouer(0);
+    p.jouer(1);
+    assert.ok(chemin.etats[0].ouverture < 0.1);
+    p.jouer(100);
+    assert.equal(chemin.etats[0].ouverture, 1);
+});
+
+test('aperçu : le mouvement réduit se montre sans changer la préférence de l\'appareil', () => {
+    const p = page();
+    const chemin = new Chemin(p.toile, { scenes: [{}] });
+    p.jouer(50);
+    assert.ok(chemin.temps > 0);
+    chemin.reduire(true);
+    p.jouer(1);
+    assert.deepEqual([chemin.temps, p.jouer(5)], [0, 0], 'pose de repos, puis plus rien ne bouge');
+    chemin.reduire(false);
+    assert.equal(p.jouer(5), 5);
+});
+
+test('aperçu : le cadre peut venir de la page', () => {
+    const p = page({ largeur: 660, hauteur: 270 });
+    const partie = { ecran: [1440, 900], zone: [293, 1393], haut: 450, centre: 0.66 };
+    const chemin = new Chemin(p.toile, { scenes: [{}], cadreur: (l, h) => cadrerPartie(l, h, partie) });
+    assert.ok(Math.abs(chemin.cadre.facteur - 0.6) < 1e-9);
+    assert.ok(chemin.cadre.large);
 });

@@ -13,6 +13,32 @@
   formulaire ne se charge pas, un message le remplace et le JSON brut s'ouvre (configuration et règles de
   gamification), le serveur validant toujours. Sans JavaScript, le JSON complet de la configuration est affiché et reste
   modifiable (#580). Aucune adresse `cdn.` dans `templates/`.
+- **Scène du portail (#604)** : onglet « Scène » de la fiche d'une exposition (`/admin/expositions/<id>/scene`) et de la page
+  d'une étape (`/admin/parcours/<id>/interactifs/<étape>/scene`), avec son propre « Enregistrer ». Format, contrôles et
+  ordre de choix : `portail.md`, « Scènes du portail animé ».
+  - **« Automatique »** (défaut, `scene` à null) ou **« Composée »** : sol, forme, couleur, 0 à 5 objets de la médiathèque
+    (image, taille, animation), à ajouter, retirer, monter et descendre. Le formulaire composé part de l'image actuelle
+    (exposition ou jeu), posée au sol si elle est dans la médiathèque. « Revenir à la scène automatique » supprime la scène
+    composée, après confirmation ; ses images restent dans la médiathèque.
+  - **Étape** : la page dit d'où vient la scène montrée (la sienne, celle du jeu, l'image du jeu).
+  - **Cadrage du sol** : trois curseurs, zoom (100 à 800 %), gauche-droite, haut-bas. `SaisieDeScene` en fait un carré de
+    l'image, enregistré en pourcentage. 100 %, centré : aucun cadrage, le portail prend le sien. Un cadrage plus fin, écrit
+    dans un jeu de données, est gardé tant qu'on ne touche ni l'image ni les curseurs.
+  - **Contrôles** : ceux de `App\Portail\Scenes`, sous chaque champ et résumés en haut avec un lien ; rien n'est enregistré
+    s'il y a une erreur. Un objet PNG ou WebP **sans fond transparent** est enregistré, avec un avertissement
+    (`Mediatheque::aUnFondTransparent()`).
+  - **Aperçu** à côté du formulaire, dessiné par le moteur du portail : écran d'ordinateur et écran de téléphone ensemble à
+    partir de 1200 px, un seul avec une bascule en dessous (au-dessus du formulaire sur un téléphone debout, où il reste
+    visible). Il suit chaque réglage sans rien enregistrer, entoure et numérote l'objet en cours de réglage, rejoue
+    l'ouverture et montre le mouvement réduit. Une image hors de la médiathèque, ou une couleur refusée, n'y est pas dessinée.
+    Un objet sans image n'y prend pas de place : les autres se rangent comme dans le portail. Sans JavaScript ou sans canvas,
+    le formulaire reste seul.
+  - **Cadrage calculé deux fois** : au serveur (`SaisieDeScene`, enregistré) et dans l'aperçu (`cadrageDe()`). Changer l'un,
+    c'est changer l'autre ; les deux tests lisent les mêmes cas, `tests/Portail/cadrages.json`.
+  - **Code** : `SceneAdminTrait` (les deux contrôleurs), `SceneType`, `templates/admin/scene/`, `assets/admin/scene.js`
+    (formulaire) et `scene-apercu.js` (aperçu, aux couleurs de `public/theme/navinum.css`). Les
+    noms des places viennent du moteur du portail (`nomDePlace()`). Droits : ceux de l'exposition ou du parcours.
+    Tests : `AdminSceneTest`, `tests/Portail/scene-admin.test.mjs`.
 - **Titre et adresse d'une étape (#464, #399)** : en haut de la page de configuration d'une étape
   (`/admin/parcours/<id>/interactifs/<étape>/config`), un formulaire « Titre de l'étape » (colonne `titre` de
   `ParcoursInteractif`, 255 caractères au plus ; vide : nom de l'élément unique, sinon libellé de l'interactif, montré
