@@ -2,19 +2,23 @@
  * Point d'entrée de l'admin (#224) : Bootstrap, ses icônes et la police servis par Navinum (AssetMapper), sans CDN, pour
  * que l'admin garde sa mise en page sur un réseau sans Internet. `bootstrap` reste global pour les scripts des pages
  * (déclarés en `type="module"` : ils s'exécutent après ce module). Habillage et outils communs (#621) : styles/admin.css,
- * thème.
+ * barre « Enregistrer », recherche rapide, thème.
  */
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap-icons/font/bootstrap-icons.min.css';
 import '@fontsource-variable/atkinson-hyperlegible-next/index.css';
 import './styles/admin.css';
 import * as bootstrap from 'bootstrap';
+import { brancherAller } from './admin/aller.js';
 
 window.bootstrap = bootstrap;
 
 const racine = document.documentElement;
 
 
+const palette = document.getElementById('aller');
+const boutonAller = document.querySelector('[data-aller]');
+if (palette && boutonAller) brancherAller(palette, boutonAller);
 
 const theme = document.querySelector('[data-theme]');
 if (theme) {
