@@ -34,8 +34,7 @@ final class Reglages
      *
      * @param string|null $mode celui de l'exposition de la page ; null (page commune) : celui du portail
      *
-     * @return array{mode: string, presence: array<string, array<string, array{un: string, plusieurs: string}>>} `presence` :
-     *                                                                                                         par mode, puis par lieu
+     * @return array{mode: string, presence: array<string, array<string, array{un: string, plusieurs: string}>>} phrases par mode, puis par lieu
      */
     #[AsTwigFunction('reglages_portail')]
     public function pourLesPages(?string $mode = null): array

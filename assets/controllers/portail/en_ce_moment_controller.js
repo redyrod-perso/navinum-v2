@@ -48,6 +48,8 @@ export default class extends Controller {
     filtrer(event) {
         this.exposition = event.currentTarget.dataset.exposition;
         this.element.querySelectorAll('.portail-filtre').forEach((b) => b.setAttribute('aria-pressed', String(b === event.currentTarget)));
+        this.visibles = null; // liste de l'autre lieu : le nombre seul jusqu'à la relecture, et toujours sans compte
+        this.resumer();
         this.lu = 0;
         clearTimeout(this.minuterie);
         this.minuterie = null;

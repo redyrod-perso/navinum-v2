@@ -70,7 +70,7 @@ final class ModeExpositionTest extends WebTestCase
         return json_decode((string) $crawler->filter('body')->attr('data-reglages'), true)['mode'];
     }
 
-    public function testSansModeCelleDuPortailALaCreation(): void
+    public function testSansModeCeluiDuPortailALaCreation(): void
     {
         $enLigne = $this->exposition('Sans réglage');
         $this->assertSame('en_ligne', $enLigne->getMode());
