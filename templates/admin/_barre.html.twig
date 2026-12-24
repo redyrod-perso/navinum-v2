@@ -1,8 +1,8 @@
 {# Barre « Enregistrer » toujours visible (#621), dernière partie d'un formulaire `data-enregistrer` (assets/admin/enregistrement.js).
-   Variables : annuler (adresse) ; bouton (texte, facultatif) ; plus (HTML déjà sûr, facultatif). Sans script : les boutons, comme avant. #}
+   Variables : annuler (adresse) ; bouton (texte, facultatif) ; nom (du bouton envoyé avec le formulaire, facultatif) ; plus (HTML déjà sûr, facultatif). Sans script : les boutons, comme avant. #}
 <div class="adm-barre" data-barre>
     <span class="adm-barre-etat" role="status" data-barre-etat></span>
     {{ (plus ?? '')|raw }}
     <a class="btn btn-outline-secondary" href="{{ annuler }}" data-barre-annuler>Annuler</a>
-    <button class="btn btn-primary" type="submit" data-barre-valider><i class="bi bi-check-lg" aria-hidden="true"></i> {{ bouton ?? 'Enregistrer' }}</button>
+    <button class="btn btn-primary" type="submit"{% if nom is defined %} name="{{ nom }}" value="1"{% endif %} data-barre-valider><i class="bi bi-check-lg" aria-hidden="true"></i> {{ bouton ?? 'Enregistrer' }}</button>
 </div>

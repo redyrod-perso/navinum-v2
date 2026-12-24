@@ -235,6 +235,41 @@ kbd { background: var(--adm-creux); color: var(--adm-doux); border: 1px solid va
 .adm-barre--modifiee :focus-visible { outline-color: var(--adm-attente); }
 html:has(.adm-barre) { scroll-padding-bottom: 6rem; } /* un champ atteint au clavier ne passe pas dessous */
 
+/* ---------------------------------------------------------------- Configuration d'un jeu : json-editor allégé */
+.adm-repli { margin-bottom: .75rem; border-block: 1px solid var(--adm-trait); }
+.adm-repli > summary { display: flex; flex-wrap: wrap; gap: 0 .75rem; padding: .55rem 0; cursor: pointer; font-weight: 640; }
+.adm-repli > summary::before { content: ""; align-self: center; width: .45rem; height: .45rem; flex-shrink: 0; border: solid var(--adm-doux); border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.adm-repli[open] > summary::before { transform: rotate(45deg); }
+.adm-repli-valeur { color: var(--adm-doux); font-weight: 400; overflow-wrap: anywhere; }
+.adm-repli > form { padding: .5rem 0 1rem; max-width: 46rem; }
+.adm-repris { color: var(--adm-doux); }
+#config-form [role="tabpanel"] { border: 0 !important; padding: 1rem 0 !important; }
+.adm-nombre { display: grid; grid-template-columns: 6.5rem minmax(0, 24rem); gap: 1rem; align-items: center; }
+.adm-nombre .form-control { font-variant-numeric: tabular-nums; }
+:is(#config-form, #regles-form) .card.card-body { flex: 1 0 100%; padding: 0 0 0 1rem; margin: .5rem 0 !important; background: none !important; border-inline-start: 2px solid var(--adm-trait); border-radius: 0; }
+:is(#config-form, #regles-form) [data-schemapath="root"] > .card.card-body { padding: 0; border: 0; }
+:is(#config-form, #regles-form) [data-schemapath="root"] > .je-object__title { display: none !important; }
+#config-form [data-schemapath="root"] > .card.card-body > div > div > .row { padding: .9rem 0; border-top: 1px solid var(--adm-trait); }
+:is(#config-form, #regles-form) .form-group > :is(.form-control, .form-select), :is(#config-form, #regles-form) .form-group .form-text { max-width: 46rem; }
+:is(#config-form, #regles-form) .btn-secondary, #config-form .je-ready .btn-secondary {
+    --bs-btn-bg: transparent; --bs-btn-border-color: var(--adm-trait); --bs-btn-color: var(--adm-encre); --bs-btn-font-weight: 500;
+    --bs-btn-hover-bg: var(--adm-action-pale); --bs-btn-hover-border-color: var(--adm-action); --bs-btn-hover-color: var(--adm-encre);
+    --bs-btn-active-bg: var(--adm-action-pale); --bs-btn-active-border-color: var(--adm-action); --bs-btn-active-color: var(--adm-encre);
+}
+:is(#config-form, #regles-form) .btn-group:has(> .json-editor-btn-moveup, > .json-editor-btn-movedown, > .json-editor-btn-delete) { display: inline-flex; width: auto; max-width: 100%; flex-wrap: wrap; margin-block: .25rem; }
+:is(#config-form, #regles-form) .btn-group > .btn { flex: 0 0 auto; }
+:is(#config-form, #regles-form) .btn.btn-secondary.json-editor-btn-delete { --bs-btn-color: var(--adm-danger); }
+/* Élément d'une liste : son nom et ses boutons sur une ligne, son contenu dessous */
+:is(#config-form, #regles-form) .je-object__container:has(> .btn-group:not(.je-object__controls) > :is(.json-editor-btntype-delete, .json-editor-btntype-move)) { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; padding: .3rem 0; border-top: 1px solid var(--adm-trait); }
+:where(#config-form, #regles-form) :where(.je-object__container:has(> .btn-group:not(.je-object__controls) > :is(.json-editor-btntype-delete, .json-editor-btntype-move))) > * { order: 2; flex: 1 0 100%; }
+:is(#config-form, #regles-form) .je-object__container > .je-object__title.je-object__title { order: 0; flex: 1 1 18rem; margin: 0; }
+:is(#config-form, #regles-form) .je-object__container > .je-object__controls.je-object__controls { display: none; }
+:is(#config-form, #regles-form) .je-object__container > .btn-group:not(.je-object__controls) { order: 1; flex: 0 0 auto; }
+:is(#config-form, #regles-form) .row { margin-inline: 0; }
+:is(#config-form, #regles-form) .row > [class*="col-"] { padding-inline: 0; }
+#config-form .row > .nv-modifie { padding-inline-start: .75rem; }
+#config-form [data-schematype="array"] > .h3 { font-size: 1.05rem; }
+
 /* ---------------------------------------------------------------- Accueil : le musée */
 .adm-expo { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0 1.25rem; margin-top: 1.75rem; padding-top: 1rem; border-top: 2px solid var(--adm-encre); scroll-margin-top: 1rem; }
 .adm-expo h2 a { color: inherit; text-decoration: none; }
@@ -269,6 +304,8 @@ a.adm-plus:hover { border-style: solid; background: var(--adm-action-pale); }
     .adm-rangee { grid-template-columns: minmax(0, 1fr); }
     .adm-etapes a, a.adm-plus { padding-block: .55rem; }
     .adm-barre .btn { flex: 1 1 auto; }
+    :is(#config-form, #regles-form) .card.card-body { padding-inline-start: .5rem; }
+    .adm-nombre { grid-template-columns: 5rem minmax(0, 1fr); }
     .adm-barre-etat:not(:empty) { flex: 1 1 100%; }
     #config-onglets { flex-wrap: nowrap; overflow-x: auto; }
     #config-onglets .nav-link { white-space: nowrap; }

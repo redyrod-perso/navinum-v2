@@ -162,6 +162,21 @@ final class AdminMuseeTest extends WebTestCase
         $this->assertSame('refuse', $page->filter('form[data-enregistrer]')->attr('data-enregistrer'), 'saisie refusée : la barre dit que rien n\'est enregistré');
     }
 
+    public function testReglagesDUneEtapeEnregistrerPuisEssayerSansQuitterLaPage(): void
+    {
+        $this->login($this->client, User::ROLE_ORGANISATEUR, $this->musee);
+        $etape = $this->parcours->getParcoursInteractifs()->first();
+        $adresse = '/admin/parcours/'.$this->parcours->getId().'/interactifs/'.$etape->getId();
+        $page = $this->client->request('GET', $adresse.'/config?onglet=general');
+        $this->assertSelectorTextContains('h1', 'Étape '.$this->s);
+        $this->assertCount(0, $page->filter('main a[href^="/admin/interactifs/"]'), 'pas de lien vers une page interdite à l\'organisateur');
+
+        $this->client->submit($page->filter('#config-form [data-barre-valider]')->form());
+        $this->assertResponseRedirects($adresse.'/config?onglet=general');
+        $this->client->submit($page->filter('#config-form')->form());
+        $this->assertResponseRedirects('/admin/parcours/'.$this->parcours->getId(), message: 'sans le bouton de la barre : comme avant');
+    }
+
     /** @return list<string> */
     private function lieux(): array
     {

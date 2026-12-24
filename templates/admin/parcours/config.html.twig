@@ -5,36 +5,49 @@
 {% block ariane %}
     {% set exposition_ariane = exposition_du_parcours(parcours) %}{% if exposition_ariane %}<li class="breadcrumb-item"><a href="{{ path('admin_exposition_edit', {id: exposition_ariane.id}) }}">{{ exposition_ariane.libelle }}</a></li>{% else %}<li class="breadcrumb-item"><a href="{{ path('admin_parcours_index') }}">Parcours</a></li>{% endif %}
     <li class="breadcrumb-item"><a href="{{ path('admin_parcours_show', {id: parcours.id}) }}">{{ parcours.libelle }}</a></li>
-    <li class="breadcrumb-item active" aria-current="page">{{ interactif.libelle }}</li>
+    <li class="breadcrumb-item active" aria-current="page">{{ placement.titre ?: titre_repli }}</li>
 {% endblock %}
 {% block body %}
-<h1 class="h3">{{ interactif.libelle }} <span class="text-secondary fs-6">dans « {{ parcours.libelle }} »</span></h1>
+{% set titre_etape = placement.titre ?: titre_repli %}
+{% set exposition = parcours.expositionsTriees|first %}
+{% set jeton = csrf_token('placement' ~ parcours.id) %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+    <h1 class="h3 mb-0 me-auto">{{ titre_etape }}{% if titre_etape != interactif.libelle %} <span class="text-secondary fs-6 fw-normal">{{ interactif.libelle }}</span>{% endif %}</h1>
+    <a class="btn btn-outline-secondary" href="{{ path('admin_parcours_qr', {id: parcours.id, placement: placement.id}) }}" target="_blank"><i class="bi bi-qr-code" aria-hidden="true"></i> QR code</a>
+    {% if interactif.adresseLancement %}
+    <form method="post" action="{{ path('admin_parcours_launch', {id: parcours.id, placement: placement.id}) }}" target="_blank">
+        <input type="hidden" name="_token" value="{{ jeton }}">
+        <button class="btn btn-outline-primary" title="Ouvre le jeu comme un visiteur, avec les réglages enregistrés"><i class="bi bi-play-fill" aria-hidden="true"></i> Essayer le jeu</button>
+    </form>
+    {% endif %}
+</div>
 {{ include('admin/parcours/_onglets.html.twig', {actif: 'fiche'}) }}
-<p class="text-secondary">
-    {% if schema %}Ce formulaire est généré à partir des réglages que l'interactif déclare. Seuls les réglages modifiés ici sont propres au parcours ; les autres suivent la <a href="{{ path('admin_interactif_config', {id: interactif.id}) }}">configuration de l'interactif</a>.
-    {% else %}Cet interactif ne déclare pas de JSON Schema : la configuration se saisit directement en JSON.{% endif %}
-</p>
 
 {# Titre (#464) et adresse (#399) de l'étape dans le portail : l'adresse reste stable quand le titre change #}
-{% set exposition = parcours.expositionsTriees|first %}
-<form class="card card-body mb-4" method="post" action="{{ path('admin_parcours_adresse', {id: parcours.id, placement: placement.id}) }}">
-    <input type="hidden" name="_token" value="{{ csrf_token('placement' ~ parcours.id) }}">
-    <h2 class="h5">Étape</h2>
-    <div class="mb-3">
-        <label class="form-label fw-semibold" for="titre-etape">Titre de l'étape</label>
-        <input class="form-control" id="titre-etape" name="titre" value="{{ placement.titre }}" maxlength="255" placeholder="{{ titre_repli }}" aria-describedby="titre-aide">
-        <div class="form-text" id="titre-aide">Vide : nom de l'élément unique, sinon libellé de l'interactif (ici : « {{ titre_repli }} »).</div>
-    </div>
-    <label class="form-label fw-semibold" for="adresse-etape">Adresse de l'étape dans le portail</label>
-    <div class="input-group">
-        <span class="input-group-text text-truncate">{{ exposition ? '/expositions/' ~ exposition.slug ~ '/' ~ parcours.slug ~ '/' : '…/' ~ parcours.slug ~ '/' }}</span>
-        <input class="form-control" id="adresse-etape" name="slug" value="{{ placement.slug }}" maxlength="80" pattern="[a-z0-9]+(-[a-z0-9]+)*" aria-describedby="adresse-aide">
-    </div>
-    <div class="form-text mb-3" id="adresse-aide">Minuscules sans accent, chiffres et tirets. Vide : recalculée depuis le titre. Changer l'adresse rend invalides les liens partagés et les QR codes déjà imprimés.</div>
-    <div><button class="btn btn-outline-primary">Enregistrer le titre et l'adresse</button></div>
-</form>
+<details class="adm-repli">
+    <summary><span>Titre et adresse dans le portail</span> <span class="adm-repli-valeur">{{ exposition ? '/expositions/' ~ exposition.slug ~ '/' ~ parcours.slug ~ '/' ~ placement.slug : '…/' ~ parcours.slug ~ '/' ~ placement.slug }}</span></summary>
+    <form method="post" action="{{ path('admin_parcours_adresse', {id: parcours.id, placement: placement.id}) }}">
+        <input type="hidden" name="_token" value="{{ jeton }}">
+        <div class="mb-3">
+            <label class="form-label" for="titre-etape">Titre de l'étape</label>
+            <input class="form-control" id="titre-etape" name="titre" value="{{ placement.titre }}" maxlength="255" placeholder="{{ titre_repli }}" aria-describedby="titre-aide">
+            <div class="form-text" id="titre-aide">Vide : nom de l'élément unique, sinon libellé de l'interactif (ici : « {{ titre_repli }} »).</div>
+        </div>
+        <label class="form-label" for="adresse-etape">Adresse de l'étape dans le portail</label>
+        <div class="input-group">
+            <span class="input-group-text text-truncate">{{ exposition ? '/expositions/' ~ exposition.slug ~ '/' ~ parcours.slug ~ '/' : '…/' ~ parcours.slug ~ '/' }}</span>
+            <input class="form-control" id="adresse-etape" name="slug" value="{{ placement.slug }}" maxlength="80" pattern="[a-z0-9]+(-[a-z0-9]+)*" aria-describedby="adresse-aide">
+        </div>
+        <div class="form-text mb-3" id="adresse-aide">Minuscules sans accent, chiffres et tirets. Vide : recalculée depuis le titre. Changer l'adresse rend invalides les liens partagés et les QR codes déjà imprimés.</div>
+        <button class="btn btn-outline-primary">Enregistrer le titre et l'adresse</button>
+    </form>
+</details>
 
 {{ include('admin/_config_formulaire.html.twig', {csrf_id: 'config' ~ placement.id, annuler: path('admin_parcours_show', {id: parcours.id}), reinitialiser: 'Revenir à la configuration de l\'interactif pour tous les réglages ?', reprise: 'de l\'interactif'}) }}
+<p class="text-secondary small mt-3">
+    {% if schema %}Ce formulaire vient des réglages que le jeu déclare. Seuls les réglages modifiés ici sont propres à cette étape ; les autres suivent {% if is_granted('ROLE_ADMIN') %}la <a href="{{ path('admin_interactif_config', {id: interactif.id}) }}">configuration de l'interactif</a>{% else %}la configuration de l'interactif{% endif %}.
+    {% else %}Cet interactif ne déclare pas de JSON Schema : la configuration se saisit directement en JSON.{% endif %}
+</p>
 {% endblock %}
 
 {% block javascripts %}

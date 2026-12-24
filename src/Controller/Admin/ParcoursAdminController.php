@@ -232,7 +232,10 @@ final class ParcoursAdminController extends AbstractCrudController
                 $this->launch->publishConfig($pi);
                 $this->addFlash('success', 'Configuration enregistrée.');
 
-                return $this->redirectToRoute('admin_parcours_show', ['id' => $id]);
+                // « Enregistrer » de la barre (#621) : on reste sur les réglages, pour essayer puis régler encore
+                return $request->request->has('rester')
+                    ? $this->redirectToRoute('admin_parcours_config', ['id' => $id, 'placement' => $placement] + array_filter(['onglet' => $request->query->getString('onglet')]))
+                    : $this->redirectToRoute('admin_parcours_show', ['id' => $id]);
             }
         }
 

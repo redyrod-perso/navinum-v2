@@ -1,6 +1,6 @@
 /**
  * Interface de l'admin (#621) : barre « Enregistrer » (assets/admin/enregistrement.js) et recherche rapide
- * (assets/admin/aller.js), modules de l'admin sans dépendance.
+ * (assets/admin/aller.js), champs adaptés d'un jeu (assets/admin/champs.js), modules de l'admin sans dépendance.
  */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -115,4 +115,57 @@ test('recherche rapide : clavier, liste annoncée, échec dit clairement', async
     touche(champ, 'Enter');
     assert.equal(suivi, '/p1');
     assert.equal(dialogue.open, false);
+});
+
+test('champs : oui/non en case, longue liste repliée et résumée, sans toucher à ce que le manifeste règle', async () => {
+    const { adapter } = await module_('champs.js');
+    const question = { type: 'object', title: 'Question', properties: { id: { type: 'string' }, solution: { type: 'string', 'x-navinum': { secret: true } }, texte: { type: 'string' }, reponses: { type: 'array', items: { type: 'string' } } } };
+    const schema = {
+        type: 'object',
+        properties: {
+            type: { type: 'boolean', title: 'Un réglage nommé « type »' },
+            choisi: { type: 'boolean', format: 'select' },
+            questions: { type: 'array', items: question },
+            reglee: { type: 'array', items: { ...question, headerTemplate: 'Moi', options: { collapsed: false } } },
+            manifeste: { type: 'array', 'x-navinum': { ui: { replie: false } }, items: question },
+            points: { type: 'array', items: { type: 'object', properties: { x: { type: 'number' }, y: { type: 'number' } } } },
+        },
+    };
+    const avant = JSON.stringify(schema);
+    const s = adapter(schema).properties;
+    assert.equal(JSON.stringify(schema), avant, 'schéma reçu inchangé');
+    assert.equal(s.type.format, 'checkbox');
+    assert.equal(s.choisi.format, 'select');
+    assert.equal(s.questions.items.headerTemplate, 'Question {{ i1 }} · {{ self.texte }}', 'ni identifiant ni secret dans le résumé');
+    assert.deepEqual(s.questions.items.options, { collapsed: true });
+    assert.equal(s.reglee.items.headerTemplate, 'Moi');
+    assert.deepEqual(s.reglee.items.options, { collapsed: false });
+    assert.equal(s.manifeste.items.headerTemplate, undefined);
+    assert.equal(s.points.items.options, undefined, 'petit élément : ouvert');
+});
+
+test('champs : curseur pour un nombre borné, le champ garde la valeur', async () => {
+    const { bornes, monterCurseurs } = await module_('champs.js');
+    assert.deepEqual(bornes({ type: 'integer', minimum: 5, maximum: 60 }), { min: 5, max: 60, pas: 1 });
+    assert.deepEqual(bornes({ type: 'number', minimum: 0, maximum: 1 }), { min: 0, max: 1, pas: 0.01 });
+    for (const s of [{ type: 'integer', minimum: 0 }, { type: 'integer', minimum: 0, maximum: 100000 }, { type: 'integer', minimum: 0, maximum: 3, enum: [0, 3] }, { type: 'string' }, undefined]) assert.equal(bornes(s), null);
+
+    const window = page('<div><label for="n">Temps</label><input id="n" value="20"><small></small></div>');
+    const input = document.getElementById('n');
+    let valeur = 20;
+    let changements = 0;
+    const editor = { editors: { root: null, 'root.n': { input, schema: { type: 'integer', minimum: 5, maximum: 60 }, getValue: () => valeur, setValue: (v) => { valeur = v; input.value = String(v); }, onChange: () => { changements += 1; } } } };
+    monterCurseurs(editor);
+    monterCurseurs(editor);
+    const curseurs = document.querySelectorAll('input[type="range"]');
+    assert.equal(curseurs.length, 1, 'une seule fois');
+    assert.equal(curseurs[0].value, '20');
+    curseurs[0].value = '35';
+    curseurs[0].dispatchEvent(new window.Event('input'));
+    assert.strictEqual(valeur, 35, 'un nombre, pas un texte');
+    assert.equal(changements, 1);
+    valeur = 12;
+    monterCurseurs(editor);
+    assert.equal(curseurs[0].value, '12', 'suit une valeur changée ailleurs');
+    assert.equal(curseurs[0].name, '', 'jamais envoyé au serveur');
 });

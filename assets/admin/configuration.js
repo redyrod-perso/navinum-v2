@@ -15,10 +15,13 @@
  *
  * Aperçu du jeu à côté des onglets (#580) si le manifeste en déclare un : apercu.js.
  *
+ * Champs adaptés (#621) : curseurs, cases à cocher, longues listes repliées ; champs.js.
+ *
  * Textes mis en forme (`navinum-texte`, #580) : éditeur Tiptap (texte.js), chargé seulement si la page en a (`donnees.textes`).
  */
 import { JSONEditor } from '@json-editor/json-editor';
 import { monterApercu, pourLeJeu } from './apercu.js';
+import { adapter, monterCurseurs } from './champs.js';
 import { brancherEditeur, choisirDansMediatheque } from './editeur.js';
 import { demasquer, masquer, toucheUnSecret } from './schema.js';
 import { brancherTextes, finirSaisies } from './texte.js';
@@ -202,7 +205,7 @@ export function configurer(form, donnees) {
         const section = panneau(o.id);
         const editor = new JSONEditor(section.querySelector('[data-editeur]'), {
             // Racine sans titre ni bouton « Replier » : l'onglet la nomme déjà
-            schema: { ...o.schema, options: { ...(o.schema.options ?? {}), compact: true, disable_collapse: true } },
+            schema: { ...adapter(o.schema), options: { ...(o.schema.options ?? {}), compact: true, disable_collapse: true } },
             startval: garder(initiale, o.champs),
             theme: 'bootstrap5',
             disable_properties: true,
@@ -224,7 +227,7 @@ export function configurer(form, donnees) {
                 if (!marque) continue;
                 const repris = Object.hasOwn(base, champ) ? egal(valeur[champ], base[champ]) : undefined === valeur[champ];
                 modifies += repris ? 0 : 1;
-                marque.etat.className = `badge ${repris ? 'adm-puce' : 'text-bg-warning'}`;
+                marque.etat.className = repris ? 'adm-repris' : 'badge text-bg-warning';
                 marque.etat.textContent = repris ? `Repris ${reprise}` : 'Modifié ici';
                 marque.bouton.hidden = repris || !Object.hasOwn(base, champ);
                 marque.boite.closest('[data-schemapath]')?.classList.toggle('nv-modifie', !repris);
@@ -249,15 +252,19 @@ export function configurer(form, donnees) {
                 marques[champ] = { boite, etat, bouton };
             }
             marquer();
+            monterCurseurs(editor);
             prets += 1;
             if (prets === onglets.length) demarrer();
         });
         editor.on('change', () => {
             if (prets === onglets.length) synchroniser();
             marquer();
+            monterCurseurs(editor);
             annoncer();
             apercu?.actualiser();
         });
+        // Élément ajouté : ouvert, prêt à être rempli
+        editor.on('addRow', (ligne) => { if (ligne?.collapsed && prets === onglets.length) (ligne.toggle_button ?? ligne.collapse_control)?.click(); });
         section.querySelector('[data-revenir-onglet]').addEventListener('click', () => {
             const valeur = { ...editor.getValue() };
             for (const champ of o.champs) {

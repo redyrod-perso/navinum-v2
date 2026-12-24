@@ -5,7 +5,7 @@
 {% block ariane %}
     {% set exposition_ariane = exposition_du_parcours(parcours) %}{% if exposition_ariane %}<li class="breadcrumb-item"><a href="{{ path('admin_exposition_edit', {id: exposition_ariane.id}) }}">{{ exposition_ariane.libelle }}</a></li>{% else %}<li class="breadcrumb-item"><a href="{{ path('admin_parcours_index') }}">Parcours</a></li>{% endif %}
     <li class="breadcrumb-item"><a href="{{ path('admin_parcours_show', {id: parcours.id}) }}">{{ parcours.libelle }}</a></li>
-    <li class="breadcrumb-item active" aria-current="page">{{ placement.interactif.libelle }}</li>
+    <li class="breadcrumb-item active" aria-current="page">{{ titre }}</li>
 {% endblock %}
 {% block body %}
 <h1 class="h3 mb-3">{{ titre }} <span class="text-secondary fs-6">dans « {{ parcours.libelle }} »</span></h1>

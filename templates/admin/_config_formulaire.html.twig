@@ -65,9 +65,9 @@
         (function (json) { json.className = 'd-none'; json.setAttribute('aria-hidden', 'true'); json.tabIndex = -1; })(document.getElementById('config-json'));
         </script>
         {# Recherche d'un champ ou d'un élément (#465) : ouvre son onglet ; index dans config-donnees #}
-        <div class="mb-3 d-none" id="config-recherche">
-            <label class="form-label small mb-1" for="config-recherche-texte">Rechercher un réglage ou un élément</label>
-            <input class="form-control" type="search" id="config-recherche-texte" autocomplete="off" placeholder="Ex. : un réglage, un titre…" aria-describedby="config-recherche-etat">
+        <div class="mb-2 d-none" id="config-recherche">
+            <label class="visually-hidden" for="config-recherche-texte">Rechercher un réglage ou un élément</label>
+            <input class="form-control" type="search" id="config-recherche-texte" autocomplete="off" placeholder="Chercher un réglage ou un élément de ce jeu" aria-describedby="config-recherche-etat">
             <div class="small text-secondary mt-1" id="config-recherche-etat" role="status"></div>
             <div class="list-group mt-1" id="config-recherche-resultats"></div>
         </div>
@@ -177,5 +177,5 @@
         <div class="mb-3">{{ echange }}</div>
     {% endif %}
     <button class="btn btn-outline-warning mb-3" type="submit" name="reset" value="1" formnovalidate onclick="return confirm('{{ reinitialiser|e('js') }}');"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Tout revenir aux valeurs {{ reprise }}</button>
-    {{ include('admin/_barre.html.twig', {annuler: annuler}) }}
+    {{ include('admin/_barre.html.twig', {annuler: annuler, nom: 'rester'}) }}
 </form>

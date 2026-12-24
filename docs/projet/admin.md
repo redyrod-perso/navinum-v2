@@ -2,6 +2,31 @@
 
 > Médiathèque, santé, jeux de données, rôles de l'admin, nettoyage de l'héritage V1. Index et règles communes : `CLAUDE.md`. À tenir à jour avec le code.
 
+- **Interface (#621), « L'établi »** : habillage de Bootstrap par ses variables, sans changer ses composants
+  (`assets/styles/admin.css`). Tout écran d'admin suit ces règles :
+  - **Couleurs** : variables `--adm-*` seulement, jamais une couleur en dur dans un gabarit ; ni `bg-white`, ni `table-light`, ni
+    `--bs-white`, qui ne suivent pas le thème sombre. Turquoise : agir ; or : pas encore enregistré ; corail : vous êtes ici.
+    Clair ou sombre d'après le système, ou le choix fait par le bouton du haut (gardé sur l'appareil). Contrastes AA dans les deux.
+  - **Police** : Atkinson Hyperlegible Next (licence OFL 1.1, `@fontsource-variable`, par `importmap.php`), servie par Navinum.
+  - **Menu** (`App\Admin\Menu`, `templates/admin/_menu.html.twig`) : une section s'ajoute à `Menu::GROUPES`, une seule fois, avec
+    son rôle et ses mots de recherche. Le rôle montre ou cache l'entrée ; le contrôle reste `#[IsGranted]` du contrôleur.
+    Au-dessus, le musée en arbre (`App\Admin\ArbreMusee`, mêmes limites que les listes : un organisateur ne voit que ses
+    expositions), 15 expositions au plus et celle où l'on est.
+  - **Accueil** : expositions, parcours et étapes ; chaque étape mène à ses réglages. « Ajouter un parcours » ouvre la création avec
+    l'exposition cochée (`?exposition=<id>`, ignoré hors du périmètre).
+  - **Fil d'Ariane** : bloc Twig `ariane` (des `<li class="breadcrumb-item">`), dans la barre du haut ; par défaut, la section du menu.
+  - **Recherche rapide** « Aller à… » (Ctrl+K ou « / ») : `/admin/aller`, `assets/admin/aller.js`. Pages, expositions, parcours,
+    étapes et interactifs de l'utilisateur ; jamais de visiteur ni de donnée personnelle.
+  - **Barre « Enregistrer »** : `include('admin/_barre.html.twig', {annuler: …})` en dernier dans un formulaire `data-enregistrer`
+    (`assets/admin/enregistrement.js`). Toujours visible, elle compte les modifications non enregistrées, les annule, et la page
+    prévient avant d'être quittée ; Ctrl+S enregistre. `data-enregistrer="refuse"` quand le serveur vient de refuser la saisie.
+    La configuration d'un jeu compte elle-même ses réglages (`annonce`, évènement `modifications`).
+  - **Réglages d'un jeu** (`assets/admin/champs.js`) : curseur à côté d'un nombre borné (`minimum` et `maximum`), case à cocher
+    pour un oui/non, longues listes repliées et résumées. Présentation seulement : ni noms, ni format, ni contrôles changés ; ce que le
+    manifeste règle (`format`, `options`, `headerTemplate`, `x-navinum.ui.replie`, même à `false`) l'emporte. « Essayer le jeu » ouvre
+    le jeu avec les réglages enregistrés ; « Enregistrer » reste sur la page (`rester`).
+  - Sans JavaScript : liens, `<details>` et boutons marchent ; seuls la recherche rapide, le compteur et le thème sombre manquent.
+  - Tests : `AdminMuseeTest`, `interface-admin.test.cjs` (librairie).
 - **Sans CDN (#224)** : Bootstrap 5.3.3 (CSS et JS, avec Popper), Bootstrap Icons 1.11.3 (polices comprises) et
   json-editor 2.15.1 sont servis par Navinum via AssetMapper (`importmap.php`, point d'entrée `assets/admin.js`,
   `{{ importmap('admin') }}` dans `templates/admin/layout.html.twig`). L'admin garde donc sa mise en page sans accès à

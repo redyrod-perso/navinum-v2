@@ -1657,7 +1657,10 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
 
   - `replie` (sur une liste) : éléments repliés, chacun résumé par « Question 3 · <valeur de `texte`> » ; `true` :
     le numéro seul. Le nom du champ résumé : lettres, chiffres, `_`. Utile dès qu'une liste dépasse quelques éléments.
+    Sans cette déclaration, l'admin replie de lui-même une liste d'objets longs, résumée par leur premier texte (jamais un secret)
+    (#621) ; `false` la laisse ouverte.
   - `ordre` (entier) : place du champ parmi ses voisins (les plus petits d'abord).
+  - Un nombre avec `minimum` et `maximum` reçoit un curseur dans l'admin (300 crans au plus) : déclarer les deux bornes (#621).
   - `aide` (texte) : affichée sous le champ à la place de `description` (qui reste la doc du schéma).
 
   L'admin a aussi une **recherche** (titre, nom, aide d'un champ, texte des éléments ; jamais un secret) qui ouvre le
