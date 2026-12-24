@@ -153,7 +153,7 @@ export class Rfid {
             if (annulation.aborted) return;
             try { surEtape?.(nom); } catch (e) { /* un affichage en erreur n'arrête pas l'activation */ }
         };
-        // Réservée jusqu'au bout : un second passage pendant l'envoi ou la question ne va à personne
+        // Réservée jusqu'au bout : un second passage pendant l’envoi ou la confirmation ne va à personne
         const ecoute = { reservee: true, surBadge: () => {}, surIllisible: () => {} };
         const arreter = this.lecteur.ecouter(ecoute);
         try {
