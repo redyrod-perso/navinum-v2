@@ -145,11 +145,11 @@ class RendezVous
         return $this->actif && $this->leJour(self::aParis(new \DateTimeImmutable('@'.$instant)))?->getTimestamp() === $instant;
     }
 
-    /** Exposition en cours ce jour-là qui contient l'étape, ou null. */
+    /** Exposition en cours ce jour-là qui contient l'étape, la première dans l'ordre du portail, ou null. */
     public function expositionLe(\DateTimeInterface $jour): ?Exposition
     {
         $jour = $jour->format('Y-m-d');
-        foreach ($this->etape?->getParcours()->getExpositions() ?? [] as $exposition) {
+        foreach ($this->etape?->getParcours()->getExpositionsTriees() ?? [] as $exposition) {
             if ((null === $exposition->getStartAt() || $exposition->getStartAt()->format('Y-m-d') <= $jour)
                 && (null === $exposition->getEndAt() || $exposition->getEndAt()->format('Y-m-d') >= $jour)) {
                 return $exposition;

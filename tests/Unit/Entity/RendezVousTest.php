@@ -61,6 +61,17 @@ final class RendezVousTest extends TestCase
         $this->assertNull($r->setActif(false)->prochain(self::paris('2027-03-01 09:00')));
     }
 
+    /** Parcours dans plusieurs expositions en cours : la première dans l'ordre du portail (#611), pas la première rattachée. */
+    public function testExpositionDansLOrdreDuPortail(): void
+    {
+        $r = $this->rendezVous();
+        $this->expo->setOrdre(2);
+        $premiere = (new Exposition())->setLibelle('Première')->setOrdre(1)->setEndAt(new \DateTimeImmutable('2027-03-10'));
+        $r->getEtape()->getParcours()->addExposition($premiere);
+        $this->assertSame($premiere, $r->expositionLe(self::paris('2027-03-10 15:00')));
+        $this->assertSame($this->expo, $r->expositionLe(self::paris('2027-03-11 15:00')), 'la première est finie');
+    }
+
     public function testCertainsJoursEtUneFois(): void
     {
         $r = $this->rendezVous()->setRepetition(RendezVous::CERTAINS_JOURS)->setJours([6, 3]);
