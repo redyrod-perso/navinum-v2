@@ -303,6 +303,12 @@ button.portail-scene-lien:focus-visible { outline: none; border-radius: var(--nv
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 7; line-clamp: 7; overflow: hidden; font-size: 0.95rem; line-height: 1.3;
 }
 .portail-accueil--anime .portail-medaille-lieu { font-size: 0.9rem; }
+/* Texte plus long que celui d'une exposition : le chemin passe dessous, le même fond doux que la première ligne le garde lisible */
+.portail-accueil--anime .portail-medaille :is(.portail-scene-nom, .portail-scene-texte) {
+    width: fit-content; border-radius: var(--nv-rayon-petit); background: color-mix(in srgb, var(--nv-fond) 80%, transparent);
+    box-shadow: 0 0 6px 5px color-mix(in srgb, var(--nv-fond) 80%, transparent);
+}
+.portail-accueil--anime .portail-medaille.portail-scene--gauche :is(.portail-scene-nom, .portail-scene-texte) { margin-left: auto; }
 .portail-accueil--profil.portail-accueil--anime :is(.portail-medaille-lieu, .portail-scene-entrer) { opacity: 0; transition: opacity var(--nv-duree-lente); }
 .portail-accueil--profil.portail-accueil--anime .portail-scene--devant :is(.portail-medaille-lieu, .portail-scene-entrer) { opacity: 1; }
 @media (min-width: 62rem) and (min-height: 40rem) { .portail-accueil--profil.portail-accueil--anime .portail-scene-texte { font-size: 1.05rem; } }
