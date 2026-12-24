@@ -21,6 +21,7 @@ use App\Service\MediaRefuse;
 use App\Service\MediasConfiguration;
 use App\Service\OngletsConfiguration;
 use App\Service\Mediatheque;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -346,9 +347,13 @@ final class JeuxDeDonnees
      */
     private function autreInteractif(Medaille $medaille, array $retires): ?Interactif
     {
-        $ids = array_map(static fn (JeuDonneesElement $s): string => $s->getEntiteId()->toRfc4122(), $retires);
-        foreach ($this->em->getRepository(Interactif::class)->findAll() as $interactif) {
-            if (!\in_array($interactif->getId()->toRfc4122(), $ids, true) && \in_array($medaille->getLibelle(), GamificationService::medaillesCitees($interactif), true)) {
+        $autres = $this->em->getRepository(Interactif::class)->createQueryBuilder('i');
+        if ([] !== $retires) {
+            $ids = array_map(static fn (JeuDonneesElement $s): string => $s->getEntiteId()->toRfc4122(), $retires);
+            $autres->where('i.id NOT IN (:ids)')->setParameter('ids', $ids, ArrayParameterType::STRING);
+        }
+        foreach ($autres->getQuery()->getResult() as $interactif) {
+            if (\in_array($medaille->getLibelle(), GamificationService::medaillesCitees($interactif), true)) {
                 return $interactif;
             }
         }
