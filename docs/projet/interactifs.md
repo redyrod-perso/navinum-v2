@@ -187,6 +187,11 @@ la partie à son dernier état annoncé (drapeau interne `ouverteAnnoncee`, reti
 `partie.ouverte` ou `partie.fermee` sur le canal du portail `/navinum/presence`, avec `{ interactif, exposition }`
 seulement (jamais qui) : ouverture, fermeture, démarrage, partie pleine, place libérée, groupe dispersé (partie
 supprimée). Le portail relit alors la liste (`portail.md`, « Parties ouvertes »).
+**Librairie (0.87.0, #499)** : `modules/multijoueur/PartiesOuvertes.js` (liste, droits d'accès, suivi en direct : relecture
+regroupée après `partie.ouverte` / `partie.fermee`, 4 s au moins entre deux, puis chaque minute), interrupteur et retrait
+d'un joueur dans `Entree`, panneau `Rejouer` / `VueRejouer` (thème : `nv-rejouer`, `nv-entree__ouverte`). « Me montrer aux
+autres » coche la case du profil (`montrerAuxAutres`), sur un geste du joueur et sous l'explication. Une borne partagée est
+traitée comme un invité. Le panneau est à brancher dans l'écran de fin de chaque jeu (#503).
 
 Les sessions (service `Parties`) sont des lignes de la table `partie` (#96) : état JSON de la partie, clé = hachage
 de **interactif + nom du groupe** (#146, `Parties::id()` : un groupe « Classe 4B » du quiz et un des 7 différences

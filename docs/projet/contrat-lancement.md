@@ -157,8 +157,11 @@ sur `fetch`), jamais dans l'URL ni dans un cookie (plusieurs parties possibles p
   l'étape est en mode borne. Lancements limités par visiteur (`limiter.lancement_portail`, 429 `TROP_DE_TENTATIVES`). Un
   appel sans `launchToken` ni `interactif` n'est pas contrôlé (page inconnue) ; la librairie envoie toujours l'un des deux.
 - Paramètre **`nventree`** (librairie seulement, #591) : ajouté à `lancement.url` pour finir l'entrée dans la nouvelle page
-  (`code:<code>`, `invitation:<id>`, `groupe:<nom>`, `reprise`), lu une fois par `partie.reprendre()` puis retiré de
+  (`code:<code>`, `invitation:<id>`, `groupe:<nom>`, `ouverte:<id>`, `reprise`), lu une fois par `partie.reprendre()` puis retiré de
   l'adresse ; jamais dans un lien partagé.
+- Paramètre **`nvouverte`** (#499) : `?nvouverte=<id>` (24 caractères hexadécimaux) désigne une partie ouverte. La présentation
+  du jeu sur le portail (« Rejoindre la partie ») le transmet à l'adresse de lancement ; `partie.reprendre()` y fait entrer le joueur
+  (`POST /api/session/ouverte/{id}/join`), puis le retire de l'adresse. Jamais dans un lien d'invitation.
 - « Nouvelle partie » (#540) : le portail ajoute `nvnouvelle=1` à l'adresse de lancement d'une étape en cours ; la
   librairie (`partie.reprendre()`) quitte alors la partie gardée sur l'appareil au lieu d'y revenir, et retire le
   paramètre de l'adresse (`api.multijoueur.nouvellePartieDemandee()` le donne au jeu). Délai d'inactivité :

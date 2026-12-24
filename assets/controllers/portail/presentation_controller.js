@@ -2,7 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 import { SINUS } from '../../portail/chemin/camera.js';
 import { rayonCouvrant } from '../../portail/chemin/scene.js';
 import { api, estUnCompte, etapesDeLaPage, etatPresence, ouvrirJeu, pastille, progressionDuJoueur } from '../../portail/navinum.js';
-import { detailJeu, etatJeu, quiJoue, texteGains, texteJeu } from '../../portail/progression.js';
+import { boutonsJeu, detailJeu, etatJeu, quiJoue, texteGains } from '../../portail/progression.js';
 import { partieDeRetour } from '../../portail/retour.js';
 
 /*
@@ -12,6 +12,7 @@ import { partieDeRetour } from '../../portail/retour.js';
  *
  * Ouverte, la page a l'adresse de l'étape, celle des QR codes : on peut la partager et la recharger, et Précédent la ferme.
  * Arrivé par cette adresse (`data-ouverte`), le visiteur trouve la présentation déjà ouverte et remplie par le serveur.
+ * Lien d'une partie ouverte (#499, `?nvouverte=<id>`) : le bouton devient « Rejoindre la partie », et le jeu y fait entrer le joueur.
  */
 /** Anneau de départ quand le jeu n'a pas de scène dessinée (liste), en px. */
 const RAYON_LIEN = 22;
@@ -172,12 +173,18 @@ export default class extends Controller {
         cible.hidden = !texte;
     }
 
+    /** Partie ouverte désignée par l'adresse ; elle n'y est plus dès qu'un autre jeu est choisi ou la présentation fermée. */
+    get partieOuverte() {
+        return api.multijoueur.idPartieOuverte();
+    }
+
     /** Ce qui dépend du joueur : ses parties, « Jouer », « Reprendre » ou « Rejouer ». */
     montrerEtat() {
         const etat = etatJeu(this.choisie, this.index[this.choisie], this.progression);
         this.ecrire(this.detailTarget, detailJeu(etat, this.progression?.etapes[this.choisie]));
-        this.ecrire(this.actionTarget, texteJeu(etat).action);
-        this.nouvelleTarget.hidden = etat !== 'en_cours';
+        const { action, nouvelle } = boutonsJeu(etat, Boolean(this.partieOuverte));
+        this.ecrire(this.actionTarget, action);
+        this.nouvelleTarget.hidden = !nouvelle;
     }
 
     /**
@@ -214,7 +221,7 @@ export default class extends Controller {
         this.erreurTarget.hidden = true;
         try {
             await api.auth.reprendre().catch(() => null);
-            await ouvrirJeu(this.choisie, { nouvelle });
+            await ouvrirJeu(this.choisie, { nouvelle, ouverte: this.partieOuverte });
         } catch (error) {
             const { titre, message } = window.NavinumAPI.erreurs.decrire(error);
             this.ecrire(this.erreurTarget, `${titre} : ${message}`);

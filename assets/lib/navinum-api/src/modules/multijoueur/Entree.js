@@ -17,6 +17,9 @@
  * - `rejoindre` : saisie du code (4 cases) ;
  * - `salle` du créateur (`createur: true`) : code, « Partager » (Web Share API, masqué si l'appareil ne l'a pas),
  *   « Copier le lien », joueurs arrivés, places, « Lancer la partie » actif à partir du minimum de joueurs ;
+ *   Interrupteur « Partie ouverte » (#499), éteint par défaut : les visiteurs qui se montrent aux autres voient la partie
+ *   dans le portail et la rejoignent sans code ; le créateur peut retirer un joueur arrivé ainsi. Réservé à un compte qui
+ *   se montre : sinon « Me montrer aux autres » à la place, et rien pour un invité ou sur une borne partagée ;
  * - `salle` d'un invité : joueurs, code (sans partage : seul le créateur partage), « Quitter la partie » ;
  * - `inviter` (créateur connecté avec un compte) : joueurs présents sur cet interactif qui se montrent aux autres, à
  *   cocher (`mode: 'liste'`, {@link SEUIL_RECHERCHE} joueurs au plus) ou à chercher par leur pseudo, avec suggestions
@@ -24,7 +27,8 @@
  * - `invitation` : invitation reçue (fenêtre par-dessus le choix) : qui invite, dans quelle étape (#591), joueurs, temps restant, « Accepter »,
  *   « Refuser », « Ne plus me montrer disponible ». Les invitations reçues sont aussi listées sur l'écran `choix`.
  * - `null` : la partie est commencée ou finie, le jeu affiche ses propres écrans.
- * Ouvrir le lien partagé (`?nvgroupe=<code>`) fait entrer directement dans la partie ({@link Entree#demarrer}).
+ * Ouvrir le lien partagé (`?nvgroupe=<code>`), ou une partie ouverte depuis le portail (`?nvouverte=<id>`, #499), fait
+ * entrer directement dans la partie ({@link Entree#demarrer}).
  *
  * Dans la salle d'attente, le départ est attendu avec relecture ({@link Partie#attendre}, nom `depart`, #428) : un
  * téléphone dont le flux temps réel est muet ne reste pas dans la salle quand la partie a été lancée.
@@ -222,16 +226,44 @@ export class Entree {
         this.ignorees = new Set();
         /** Invitation reçue affichée (écran `invitation`), ou null. @private */
         this.ouverte = null;
+        /** Partie ouverte (#499) : accès du joueur (`ouvert`, `cache`, `invite`), null tant qu'il n'est pas lu. @private */
+        this.acces = null;
+        this.accesDemande = false;
+        /** Interrupteur « Partie ouverte » touché, le temps de l'appel. @private */
+        this.ouvertureDemandee = null;
+        /** Partie ouverte refusée parce que le joueur ne se montre pas : proposée après « Me montrer aux autres ». @private */
+        this.ouverteRefusee = null;
         /** Écran « Inviter des joueurs » ouvert : joueurs disponibles, recherche, sélection ; null sinon. @private */
         this.choixInviter = null;
         this.arret = partie.onChange((etat, avant) => {
             if (etat.etape !== avant.etape) this.erreur = null;
             if (etat.etape !== 'lobby') this.choixInviter = null;
             if (etat.etape === 'hors' && avant.etape !== 'hors') Object.assign(this, { ecranLocal: 'choix', code: '', copie: false, message: '' });
+            if (etat.etape === 'hors' && etat.exclu && !avant.exclu) this.erreur = 'Le créateur t\'a retiré de cette partie.';
+            if (etat.etape !== 'hors') this.ouverteRefusee = null;
+            this.lireAcces(etat);
             this.attendreDepart(etat);
             this.notifier();
         });
+        this.lireAcces(partie.etat());
         this.attendreDepart(partie.etat());
+    }
+
+    /**
+     * Partie ouverte (#499) : le créateur peut-il l'ouvrir ? Lu une fois dans son profil, à son entrée dans la salle.
+     * Profil illisible : l'interrupteur n'est pas proposé.
+     * @private
+     */
+    lireAcces(etat) {
+        if (etat.etape !== 'lobby' || !etat.leader || this.accesDemande || !this.estCompte() || !this.api.multijoueur.ouvertes) return;
+        this.accesDemande = true;
+        this.api.multijoueur.ouvertes.acces().then((acces) => {
+            this.acces = acces;
+            this.notifier();
+        }, (e) => {
+            this.accesDemande = false; // relu au prochain changement de la partie
+            this.api.config.log('Profil illisible : « Partie ouverte » non proposé', e);
+        });
     }
 
     /**
@@ -319,7 +351,7 @@ export class Entree {
                     complet: reste === 0, reste: reste ? `Encore ${pluriel(reste, 'caractère')}.` : '', peutRejoindre: reste === 0 && !this.occupe,
                 };
             }
-            const choix = { ...base, ecran: 'choix', seul: this.seulPropose(), message: this.message, invitations: this.invitationsRecues().map(i => this.vueInvitation(i)) };
+            const choix = { ...base, ecran: 'choix', seul: this.seulPropose(), message: this.message, montrer: Boolean(this.ouverteRefusee), invitations: this.invitationsRecues().map(i => this.vueInvitation(i)) };
             const ouverte = this.ouverte && this.invitationsRecues().find(i => i.id === this.ouverte);
             return ouverte ? { ...choix, ecran: 'invitation', invitation: this.vueInvitation(ouverte) } : choix;
         }
@@ -330,10 +362,12 @@ export class Entree {
         const presence = etat.presents.length > 0;
         const joueurs = humains.map((j, rang) => ({
             nom: j.moi ? `${j.nom} (toi)` : j.nom,
+            pseudo: j.nom,
+            retirable: etat.leader && !j.moi && j.ouverte === true, // arrivé sans invitation ni code (#499)
             initiale: (j.nom || '?').charAt(0).toUpperCase(),
             rang,
             moi: j.moi,
-            etat: j.leader ? 'Crée la partie' : (presence && !j.moi && !etat.presents.includes(j.nom) ? 'Connexion…' : 'Dans la partie'),
+            etat: j.leader ? 'Crée la partie' : (presence && !j.moi && !etat.presents.includes(j.nom) ? 'Connexion…' : (j.ouverte ? 'Par les parties ouvertes' : 'Dans la partie')),
         }));
         // Invités qui n'ont pas encore répondu (#426) : leur place est réservée
         const invitations = (etat.invitations || []).filter(i => i.expire > Date.now());
@@ -350,13 +384,77 @@ export class Entree {
         const manque = Math.max(0, (etat.joueursMin || 1) - humains.length);
         const annulees = invitations.length === 0 ? ''
             : (invitations.length === 1 ? ` · l'invitation de ${invitations[0].pseudo} sera annulée` : ` · ${invitations.length} invitations seront annulées`);
+        const seuls = humains.length === 1 ? 'Tu joueras seul' : `${pluriel(humains.length, 'joueur')} dans la partie`;
         return {
-            ...salle, partage: partageDisponible(), copie: this.copie, message: this.message,
+            ...salle, ouverte: this.modeleOuverte(etat), partage: partageDisponible(), copie: this.copie, message: this.message,
             peutLancer: ok && !this.occupe,
-            aideLancer: ok ? `${humains.length === 1 ? 'Tu joueras seul' : `${pluriel(humains.length, 'joueur')} dans la partie`}${annulees}.` : `Encore ${pluriel(manque, 'joueur')} pour lancer.`,
+            aideLancer: ok ? `${seuls}${annulees}.${etat.ouverte ? ' Au lancement, la partie quitte la liste du portail.' : ''}` : `Encore ${pluriel(manque, 'joueur')} pour lancer.`,
             // Inviter des joueurs présents (#426) : réservé à un compte (la présence ne montre les joueurs qu'aux comptes)
             inviter: this.estCompte() && (salle.placesLibres === null || salle.placesLibres > 0),
         };
+    }
+
+    /**
+     * Interrupteur « Partie ouverte » de la salle du créateur (#499) : `{ active, texte, etat }`, `{ cache: true, texte }`
+     * pour un compte qui ne se montre pas, null pour un invité, sur une borne, ou tant que le profil n'est pas lu.
+     * @private
+     */
+    modeleOuverte(etat) {
+        if (this.acces === 'cache') return { cache: true, texte: 'Pour ouvrir ta partie aux autres visiteurs, montre-toi : les visiteurs connectés verront ton pseudo et ton avatar.' };
+        if (this.acces !== 'ouvert') return null;
+        const active = this.ouvertureDemandee ?? etat.ouverte;
+        const libres = etat.places === null ? '' : ` · ${etat.places > 1 ? `${etat.places} places libres` : `${etat.places} place libre`}`;
+        return {
+            active,
+            texte: 'Les visiteurs qui se montrent la voient dans le portail et peuvent la rejoindre.',
+            etat: !etat.ouverte || !active ? '' : (etat.places === 0 ? 'Complète : elle n\'est plus affichée' : `Affichée dans le portail${libres}`),
+        };
+    }
+
+    /** Interrupteur « Partie ouverte » (créateur, #499). @param {boolean} ouverte @returns {Promise<void>} */
+    async ouvrir(ouverte) {
+        if (this.occupe) return this.notifier(); // l'interrupteur touché revient à l'état connu
+        this.ouvertureDemandee = ouverte;
+        await this.agir(async () => {
+            try {
+                await this.partie.regler({ ouverte });
+            } catch (e) {
+                if (erreurs.est(e, 'PROFIL_CACHE')) this.acces = 'cache'; // case décochée depuis, dans le profil
+                throw e;
+            } finally {
+                this.ouvertureDemandee = null;
+            }
+        });
+        return undefined;
+    }
+
+    /** « Me montrer aux autres » (#499) : enregistré dans le profil ; l'interrupteur apparaît, éteint. @returns {Promise<void>} */
+    seMontrer() {
+        return this.agir(async () => {
+            await this.api.multijoueur.ouvertes.seMontrer();
+            this.acces = 'ouvert';
+        });
+    }
+
+    /**
+     * « Me montrer aux autres et rejoindre » (écran `choix`, #499) : après une arrivée par `?nvouverte=` refusée parce que
+     * le compte ne se montrait pas.
+     * @returns {Promise<void>}
+     */
+    seMontrerEtRejoindre() {
+        const id = this.ouverteRefusee;
+        if (!id) return Promise.resolve();
+        return this.agir(async () => {
+            await this.api.multijoueur.ouvertes.seMontrer();
+            this.acces = 'ouvert';
+            this.ouverteRefusee = null;
+            await this.partie.rejoindreOuverte(id, this.nom());
+        });
+    }
+
+    /** Retire un joueur arrivé par les parties ouvertes (créateur, #499) : il ne peut pas revenir. @param {string} pseudo @returns {Promise<void>} */
+    retirerJoueur(pseudo) {
+        return this.agir(() => this.partie.exclure(pseudo));
     }
 
     /** Invitations reçues encore valables, sans celles déjà traitées ici. @private */
@@ -724,7 +822,8 @@ export class Entree {
      * Au démarrage, une fois le joueur connecté : retour dans la partie gardée sur l'appareil après un rechargement
      * ({@link Partie#reprendre}, #480 : salle d'attente du créateur comprise, avec le même code), sinon entrée directe
      * par le lien partagé (`?nvgroupe=<code>`). Ni l'un ni l'autre : rien. Code inconnu : écran de saisie, avec le code
-     * et l'erreur.
+     * et l'erreur. Partie ouverte (`?nvouverte=<id>`, #499) : entrée directe aussi, avant toute partie gardée ; refus dit
+     * sur l'écran du choix, avec « Me montrer aux autres et rejoindre » si c'en est la raison.
      * @returns {Promise<boolean>} vrai si le joueur est entré dans une partie
      */
     async demarrer() {
@@ -741,6 +840,7 @@ export class Entree {
         const refus = typeof this.partie.refusEntree === 'function' ? this.partie.refusEntree() : null;
         if (refus) {
             this.erreur = refus.message;
+            if (refus.ouverte && refus.code === 'PROFIL_CACHE') this.refuserOuverte(refus.ouverte);
             this.notifier();
         }
         const code = nettoyerCode(this.api.multijoueur.codeInvitation(this.options.adresse) || '');
@@ -749,6 +849,14 @@ export class Entree {
         this.ecranLocal = 'rejoindre';
         await this.rejoindre();
         return this.partie.etat().etape !== 'hors';
+    }
+
+    /** Arrivée dans une partie ouverte sans se montrer aux autres (#499) : dit pourquoi, et quoi faire. @private */
+    refuserOuverte(id) {
+        if (this.estCompte()) this.ouverteRefusee = id;
+        this.erreur = this.estCompte()
+            ? 'Pour rejoindre une partie ouverte, montre-toi aux autres : les visiteurs connectés verront ton pseudo et ton avatar.'
+            : 'Les parties ouvertes sont réservées aux visiteurs qui ont un compte et se montrent aux autres. Demande son code au créateur de la partie.';
     }
 
     /** Lien à partager (sans le jeton de lancement). @returns {string|null} */

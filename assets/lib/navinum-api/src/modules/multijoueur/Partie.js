@@ -2,6 +2,8 @@ import { ValidationError } from '../../core/Errors.js';
 import { NotFoundError } from '../../core/Errors.js';
 import { erreurs } from '../erreurs/Erreurs.js';
 import { Entree } from './Entree.js';
+import { PartiesOuvertes } from './PartiesOuvertes.js';
+import { Rejouer } from './Rejouer.js';
 import { Invitations } from './Invitations.js';
 import { arbitre, equipe, Positions, presentsDe } from './Equipe.js';
 import { Stockage, PARTIE_STORAGE_KEY } from '../auth/Stockage.js';
@@ -14,6 +16,7 @@ import { nomDuVerrou, prendreOnglet } from './Onglet.js';
  * @property {number} score - Score
  * @property {boolean} leader - Leader du groupe (choisit la variante, démarre)
  * @property {boolean} moi - C'est le joueur de cette page
+ * @property {boolean} [ouverte] - Arrivé par la liste des parties ouvertes (#499), sans code
  * @property {number} erreurs - Réponses fausses (épreuve)
  * @property {number} indices - Indices demandés (épreuve)
  * @property {number[]} verrouilles - Épreuve avec dépendances (#256) : rangs des éléments encore verrouillés pour ce
@@ -144,6 +147,9 @@ import { nomDuVerrou, prendreOnglet } from './Onglet.js';
  * @property {number|null} places - Places restantes (joueursMax − joueurs − invitations en attente), null si inconnu
  * @property {Array<{pseudo: string, expire: number}>} invitations - Invitations nominatives en attente (#426) : pseudo
  *           de l'invité et fin de validité (horloge de l'appareil, en ms) ; chacune réserve une place
+ * @property {boolean} ouverte - Partie ouverte aux autres visiteurs (#499) : les comptes qui se montrent aux autres la
+ *           voient dans le portail et la rejoignent sans code, tant qu'elle est au lobby et a une place libre
+ *           (`regler({ ouverte })`, éteint par défaut)
  * @property {Object} options - Options réglées par l'hôte dans le lobby ({@link Partie#regler}), `{}` sans réglage
  * @property {{id: string, figee: boolean}|null} difficulte - Niveau de difficulté de la partie (#572) : `id` du niveau,
  *           `figee` vrai quand il ne change plus ; null si le jeu ne déclare pas de niveaux (`x-navinum.difficultes`)
@@ -240,11 +246,15 @@ export const PARAM_INVITATION = 'nvgroupe';
  * la librairie quand elle y conduit la page, lu une fois puis retiré de l'adresse.
  */
 export const PARAM_ENTREE = 'nventree';
+/** Paramètre d'adresse d'une partie ouverte aux autres visiteurs (#499) : `?nvouverte=<id>`, posé par le portail. */
+export const PARAM_OUVERTE = 'nvouverte';
+/** Identifiant opaque d'une partie ouverte, comme le serveur (#498). */
+const MOTIF_OUVERTE = /^[0-9a-f]{24}$/;
 /** Au-delà (ms), une page qui n'a pas pu s'ouvrir dans l'étape de la partie rend la main au joueur (`RESEAU`, #591). */
 export const DELAI_CONDUITE = 15000;
 
 const ETAT_INITIAL = Object.freeze({
-    etape: 'hors', groupe: null, nomGroupe: null, code: null, prive: false, places: null, invitations: [], options: {}, difficulte: null, exclu: false,
+    etape: 'hors', groupe: null, nomGroupe: null, code: null, prive: false, places: null, invitations: [], ouverte: false, options: {}, difficulte: null, exclu: false,
     ailleurs: false, moi: null, joueurs: [], leader: false, joueursMax: null, joueursMin: 1, seul: false,
     variante: null, objectif: null, score: 0, gagnant: null, victoire: false, debut: null, presents: [], epreuve: null,
     partages: [], enchainement: false, epreuves: [], reprise: false,
@@ -259,6 +269,8 @@ const ETAT_INITIAL = Object.freeze({
  *   listé), au nom généré s'il n'en choisit pas ; il partage le code (`etat.code`) ou le lien
  *   ({@link Partie#lienInvitation}) ;
  * - {@link Partie#rejoindreParCode} : les invités entrent avec ce code (lien : {@link Multijoueur#codeInvitation}) ;
+ * - {@link Partie#rejoindreOuverte} : partie que son hôte a **ouverte aux autres visiteurs** (#499,
+ *   `regler({ ouverte: true })`), sans code ; réservé aux comptes qui se montrent aux autres ;
  * - {@link Partie#rejoindre} : groupe **public** désigné par son nom, créé s'il n'existe pas (borne, classe au musée).
  *
  * Règles communes à tous les jeux :
@@ -384,6 +396,8 @@ export class Partie {
         this.conduite = false;
         /** Refus de cette entrée, à montrer au joueur ({@link Partie#refusEntree}). @private */
         this.refus = null;
+        /** Partie ouverte que ce refus concerne (#499), ou null. @private */
+        this.refusOuverte = null;
         /** Délai de retour de la partie (s), donné par le serveur (#276). @private */
         this.delaiRetour = null;
         this.ecouteursPart = [];
@@ -499,9 +513,11 @@ export class Partie {
      * @param {boolean} [options.prive=true] - Groupe privé
      * @param {string} [options.nomGroupe] - Nom du groupe (généré sinon, ex. « Les Castors curieux »)
      * @param {Object} [options.options] - Options du groupe, réglées tout de suite (voir {@link Partie#regler})
+     * @param {boolean} [options.ouverte=false] - Ouverte aux autres visiteurs dès la création (#499) ; le joueur doit
+     *        avoir un compte et se montrer aux autres
      * @returns {Promise<EtatPartie>}
      * @throws {NavinumAPIError} `VALIDATION`, `NON_IDENTIFIE`, `SESSION_INVALIDE` (nom de groupe), `JEU_OUVERT_AILLEURS`,
-     *         `RESEAU`…
+     *         `PROFIL_CACHE` (`ouverte`), `RESEAU`…
      *
      * @example
      * const etat = await partie.creer('Léa');               // groupe privé, nom généré
@@ -517,7 +533,7 @@ export class Partie {
         const nomGroupe = typeof options.nomGroupe === 'string' && options.nomGroupe.trim() ? options.nomGroupe.trim() : undefined;
         const etat = await this.dansCetOnglet(async () => {
             const data = await this.versSonEtape(`groupe:${nomGroupe}`, () => this.api.sessions.create({
-                ...this.entree(n), prive, ...(nomGroupe ? { nom: nomGroupe } : {}), ...(!prive && nomGroupe ? { rfidGroupeName: nomGroupe } : {}),
+                ...this.entree(n), prive, ...(options.ouverte === true ? { ouverte: true } : {}), ...(nomGroupe ? { nom: nomGroupe } : {}), ...(!prive && nomGroupe ? { rfidGroupeName: nomGroupe } : {}),
             }, this.joueur())); // groupe public de ce nom déjà ouvert dans une autre étape (#591)
             return this.entrer(data, n, data && data.sessionId);
         });
@@ -551,6 +567,31 @@ export class Partie {
     }
 
     /**
+     * Entre dans une partie ouverte aux autres visiteurs (#499), sans code : `id` vient de la liste
+     * ({@link PartiesOuvertes#lister}) ou de l'adresse (`?nvouverte=`, lue par {@link Partie#reprendre}). Réservé à un
+     * compte qui se montre aux autres.
+     *
+     * @param {string} id - Identifiant de la partie ouverte (jamais son code)
+     * @param {string} nom - Nom du joueur
+     * @returns {Promise<EtatPartie>}
+     * @throws {NavinumAPIError} `PROFIL_CACHE` (invité, ou compte qui ne se montre pas), `SESSION_INTROUVABLE` (plus
+     *         ouverte : commencée, refermée, hôte parti), `GROUPE_COMPLET`, `NOM_DEJA_PRIS`, `EXCLU`,
+     *         `ETAPE_INACCESSIBLE`, `JEU_OUVERT_AILLEURS`, `NON_IDENTIFIE`, `VALIDATION`…
+     */
+    async rejoindreOuverte(id, nom) {
+        const n = typeof nom === 'string' ? nom.trim() : '';
+        if (!n) throw erreurs.creer('VALIDATION', 'Veuillez entrer votre nom.');
+        if (typeof id !== 'string' || !MOTIF_OUVERTE.test(id)) throw erreurs.creer('SESSION_INTROUVABLE', 'Cette partie n\'est plus ouverte.');
+        if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifiez-vous pour jouer en groupe.');
+        if (this.courant.etape !== 'hors') await this.quitter();
+
+        return this.dansCetOnglet(async () => {
+            const data = await this.versSonEtape(`ouverte:${id}`, () => this.api.sessions.rejoindreOuverte(id, this.entree(n), { visiteurToken: this.jeton() }));
+            return this.entrer(data, n, data && data.sessionId);
+        });
+    }
+
+    /**
      * Revient dans la dernière partie de ce joueur sur cet appareil (#276), après un rechargement ou une fermeture de
      * la page : à appeler au démarrage, une fois le joueur connecté. Le serveur rend sa place au même visiteur (rang,
      * libellé, score) si la partie est encore en cours et le délai de retour pas écoulé (`x-navinum.retour.delai`) ;
@@ -579,6 +620,10 @@ export class Partie {
      * entrée. Refusée entre-temps (partie commencée, groupe complet…) : null, et {@link Partie#refusEntree} dit pourquoi
      * (les écrans communs l'affichent). Une partie gardée d'une autre étape : la page y est conduite.
      *
+     * Partie ouverte aux autres visiteurs (#499) : page ouverte avec `?nvouverte=<id>` (« Rejoindre » du portail), le
+     * joueur entre dans cette partie, avant toute partie gardée. L'identifiant est lu une fois, joueur connecté, puis
+     * retiré de l'adresse. Refus (commencée, complète, profil caché…) : null, et {@link Partie#refusEntree}.
+     *
      * @param {Object} [options]
      * @param {boolean} [options.forcer=false] - Reprendre même après le délai d'inactivité (choix du joueur)
      * @returns {Promise<EtatPartie|null>} L'état de la partie retrouvée (lobby ou en cours), ou null
@@ -597,6 +642,8 @@ export class Partie {
         }
         const demandee = this.jeton() && this.api.multijoueur ? this.api.multijoueur.entreeDemandee() : null;
         if (demandee) return this.terminerEntree(demandee);
+        const ouverte = this.jeton() && this.api.multijoueur ? this.api.multijoueur.ouverteDemandee() : null;
+        if (ouverte) return this.entrerDansOuverte(ouverte);
         const r = this.repriseLisible();
         if (!r) return null;
         // Partie déjà jouée dans un autre onglet (#506) : la reprise y reste ; null et `ailleurs: true` (#540), les écrans
@@ -679,7 +726,7 @@ export class Partie {
     /**
      * Appel d'entrée dans une partie (#591), commun à tous les chemins : si la partie se joue dans une autre étape
      * (`AUTRE_ETAPE`), le serveur donne un lancement pour elle et la page y est conduite ; `demande` (`code:K7P2`,
-     * `invitation:<id>`, `groupe:<nom>`, `reprise`) y sera terminée par {@link Partie#reprendre}. La promesse reste alors en
+     * `invitation:<id>`, `groupe:<nom>`, `ouverte:<id>`, `reprise`) y sera terminée par {@link Partie#reprendre}. La promesse reste alors en
      * attente jusqu'au départ de la page : le jeu ne montre pas d'écran entre les deux.
      * @param {string} demande
      * @param {function(): Promise<*>} appel
@@ -708,7 +755,7 @@ export class Partie {
     /**
      * Termine l'entrée pour laquelle la page a été conduite dans l'étape de la partie (#591). Prend la main sur le verrou
      * « un seul onglet » : c'est la page d'avant qui le tenait. Refus : null, gardé pour {@link Partie#refusEntree}.
-     * @param {string} demande - `code:<code>`, `invitation:<id>`, `groupe:<nom>` ou `reprise`
+     * @param {string} demande - `code:<code>`, `invitation:<id>`, `groupe:<nom>`, `ouverte:<id>` ou `reprise`
      * @returns {Promise<EtatPartie|null>}
      * @private
      */
@@ -720,6 +767,7 @@ export class Partie {
             code: () => this.rejoindreParCode(valeur, nom),
             invitation: () => this.accepterInvitation(valeur, nom),
             groupe: () => this.rejoindre(valeur, nom),
+            ouverte: () => this.rejoindreOuverte(valeur, nom),
             reprise: () => this.reprendre({ forcer: true }),
         }[chemin];
         if (!entrer) return null;
@@ -728,6 +776,7 @@ export class Partie {
             return await this.dansCetOnglet(entrer, { prendreLaMain: true });
         } catch (error) {
             this.refus = error;
+            if (chemin === 'ouverte') this.refusOuverte = valeur;
             this.api.config.log('Entrée dans la partie refusée', error);
             return null;
         } finally {
@@ -736,15 +785,36 @@ export class Partie {
     }
 
     /**
+     * Entrée par `?nvouverte=<id>` (#499). Contrairement à {@link Partie#terminerEntree}, la page n'a pas encore été
+     * conduite : elle peut l'être, et le verrou « un seul onglet » n'est pas pris à un autre onglet.
+     * @param {string} id
+     * @returns {Promise<EtatPartie|null>}
+     * @private
+     */
+    async entrerDansOuverte(id) {
+        const joueur = this.api.auth.joueur();
+        try {
+            return await this.rejoindreOuverte(id, (joueur && joueur.pseudo) || '');
+        } catch (error) {
+            // Jeu ouvert dans un autre onglet : l'état le dit (`ailleurs`, #540)
+            if (!erreurs.est(error, 'JEU_OUVERT_AILLEURS')) Object.assign(this, { refus: error, refusOuverte: id });
+            this.api.config.log('Entrée dans la partie ouverte refusée', error);
+            return null;
+        }
+    }
+
+    /**
      * Pourquoi {@link Partie#reprendre} n'a pas fait entrer le joueur dans la partie pour laquelle sa page a été ouverte
-     * (#591) : partie commencée ou complète entre-temps, étape inaccessible… Donné une seule fois, null sinon. Les écrans
-     * communs l'affichent ; un jeu qui a ses propres écrans le montre lui-même.
-     * @returns {ErreurDecrite|null}
+     * (#591) : partie commencée ou complète entre-temps, étape inaccessible, profil caché (#499)… Donné une seule fois,
+     * null sinon. Les écrans communs l'affichent ; un jeu qui a ses propres écrans le montre lui-même. Partie ouverte aux
+     * autres visiteurs : `ouverte` porte son identifiant ({@link Partie#rejoindreOuverte}).
+     * @returns {(ErreurDecrite|null)}
      */
     refusEntree() {
-        const refus = this.refus;
-        this.refus = null;
-        return refus ? erreurs.decrire(refus) : null;
+        const { refus, refusOuverte } = this;
+        Object.assign(this, { refus: null, refusOuverte: null });
+        if (!refus) return null;
+        return { ...erreurs.decrire(refus), ...(refusOuverte ? { ouverte: refusOuverte } : {}) };
     }
 
     /**
@@ -842,10 +912,12 @@ export class Partie {
      * @param {Object} reglages
      * @param {string} [reglages.nomGroupe] - Nouveau nom (groupe privé ; celui d'un groupe public ne change pas)
      * @param {(Object|null)} [reglages.options] - Options du groupe (remplacent les précédentes ; null les efface)
+     * @param {boolean} [reglages.ouverte] - Partie ouverte aux autres visiteurs (#499), ou refermée ; l'hôte doit avoir un
+     *        compte et se montrer aux autres (`PROFIL_CACHE` sinon)
      * @param {string} [reglages.difficulte] - `id` d'un niveau proposé (`api.difficultes.proposes()`)
      * @param {boolean} [reglages.figer] - true : le niveau ne change plus (sans effet s'il est déjà figé)
      * @returns {Promise<EtatPartie>}
-     * @throws {NavinumAPIError} `NON_LEADER`, `PARTIE_DEMARREE`, `VALIDATION`, `SESSION_INVALIDE` ; niveau :
+     * @throws {NavinumAPIError} `NON_LEADER`, `PARTIE_DEMARREE`, `VALIDATION`, `SESSION_INVALIDE`, `PROFIL_CACHE` ; niveau :
      *         `DIFFICULTE_INVALIDE` (non proposé, ou jeu sans niveaux), `DIFFICULTE_FIGEE`, `PARTIE_TERMINEE`
      * @example
      * await partie.regler({ difficulte: 'niveau-2' });               // chaque joueur le voit dans etat.difficulte
@@ -855,6 +927,7 @@ export class Partie {
         const groupe = {
             ...(typeof reglages.nomGroupe === 'string' ? { nom: reglages.nomGroupe } : {}),
             ...('options' in reglages ? { options: reglages.options } : {}),
+            ...(reglages.ouverte !== undefined ? { ouverte: reglages.ouverte === true } : {}),
         };
         const niveau = {
             ...(reglages.difficulte !== undefined ? { difficulte: reglages.difficulte } : {}),
@@ -913,7 +986,7 @@ export class Partie {
         const base = adresse || (typeof window !== 'undefined' && window.location ? window.location.href : null);
         if (!this.courant.code || !base) return null;
         const url = new URL(base);
-        ['nv', PARAM_ENTREE, PARAM_NOUVELLE].forEach(p => url.searchParams.delete(p));
+        ['nv', PARAM_ENTREE, PARAM_NOUVELLE, PARAM_OUVERTE].forEach(p => url.searchParams.delete(p));
         url.searchParams.set(PARAM_INVITATION, this.courant.code);
         url.hash = '';
         return url.toString();
@@ -1039,7 +1112,7 @@ export class Partie {
         if (!data || !data.session || !Array.isArray(data.session.players)) {
             throw erreurs.creer('SERVEUR', 'Réponse inattendue du serveur.');
         }
-        this.refus = null;
+        Object.assign(this, { refus: null, refusOuverte: null });
         const g = data.sessionId || data.session.id || groupe;
         // Partie = interactif + groupe (#146) : l'interactif retenu par le serveur est repassé aux appels suivants
         this.interactifPartie = data.session.interactif || null;
@@ -2246,7 +2319,7 @@ export class Partie {
         const r = session.repartition && typeof session.repartition === 'object' ? session.repartition : null;
         this.absenceRepartition = r && Number.isInteger(r.absence) ? r.absence : null;
         const partages = Partie.partagesDe(session, []);
-        const humains = (session.players || []).map(p => ({ nom: p.name, score: p.score || 0, leader: Boolean(p.isLeader), moi: p.name === moi, erreurs: p.erreurs || 0, indices: p.indices || 0, verrouilles: Array.isArray(p.verrouilles) ? p.verrouilles : [], parti: p.parti === true, cooperation: Number.isInteger(p.cooperation) ? p.cooperation : 0, bot: false }));
+        const humains = (session.players || []).map(p => ({ nom: p.name, score: p.score || 0, leader: Boolean(p.isLeader), moi: p.name === moi, erreurs: p.erreurs || 0, indices: p.indices || 0, verrouilles: Array.isArray(p.verrouilles) ? p.verrouilles : [], parti: p.parti === true, ouverte: p.ouverte === true, cooperation: Number.isInteger(p.cooperation) ? p.cooperation : 0, bot: false }));
         const joueurs = [...humains, ...Partie.botsDe(session, moi, this.courant.joueurs)];
         const joueursMax = Number.isInteger(session.maxPlayers) ? session.maxPlayers : this.courant.joueursMax;
         // Invitations nominatives (#426) : temps restant donné par le serveur, ramené à l'horloge de l'appareil
@@ -2262,6 +2335,7 @@ export class Partie {
             seul: typeof session.seul === 'boolean' ? session.seul : this.courant.seul,
             places: Number.isInteger(joueursMax) ? Math.max(0, joueursMax - humains.length - invitations.length) : null,
             invitations,
+            ouverte: Boolean(session.ouverte),
             nomGroupe: session.nom || session.id || this.courant.nomGroupe,
             code: session.code || this.courant.code,
             prive: session.prive === undefined ? this.courant.prive : Boolean(session.prive),
@@ -2414,6 +2488,8 @@ export class Multijoueur {
         this.equipe = equipe;
         /** Invitations nominatives reçues (#426) : lister, suivre en direct, refuser (voir {@link Invitations}). */
         this.invitations = new Invitations(api);
+        /** Parties ouvertes aux autres visiteurs (#499) : lister, suivre en direct (voir {@link PartiesOuvertes}). */
+        this.ouvertes = new PartiesOuvertes(api);
     }
 
     /**
@@ -2479,6 +2555,59 @@ export class Multijoueur {
         } catch (e) {
             return null;
         }
+    }
+
+    /**
+     * Partie ouverte aux autres visiteurs désignée par l'adresse de la page (#499, `?nvouverte=<id>`), ou null.
+     * {@link Partie#reprendre} y entre de lui-même, une fois le joueur connecté ; un jeu qui laisse jouer sans joueur s'en
+     * sert pour demander la connexion (`api.auth.exigerJoueur()`), comme avec {@link Multijoueur#codeInvitation}.
+     * @param {string} [adresse] - Adresse à lire (par défaut, celle de la page)
+     * @returns {string|null}
+     */
+    idPartieOuverte(adresse) {
+        const base = adresse || (typeof window !== 'undefined' && window.location ? window.location.href : null);
+        try {
+            const id = new URL(base).searchParams.get(PARAM_OUVERTE);
+            return id && MOTIF_OUVERTE.test(id) ? id : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    /**
+     * {@link Multijoueur#idPartieOuverte}, lu une seule fois puis retiré de l'adresse (un rechargement revient dans la
+     * partie par la reprise). Réservé à {@link Partie#reprendre}.
+     * @returns {string|null}
+     * @private
+     */
+    ouverteDemandee() {
+        const id = this.idPartieOuverte();
+        if (!id || this.ouverteLue) return null;
+        this.ouverteLue = true;
+        if (typeof history !== 'undefined' && history.replaceState) {
+            const url = new URL(window.location.href);
+            url.searchParams.delete(PARAM_OUVERTE);
+            history.replaceState(history.state, '', url.href);
+        }
+        return id;
+    }
+
+    /**
+     * Panneau « Rejouer avec d'autres » (#499), à afficher par le jeu après une partie jouée seul : parties ouvertes du
+     * même interactif, « Rejoindre » ou « Créer une partie ouverte ». Voir {@link Rejouer}. La partie rejointe ou créée est
+     * `options.partie` : elle passe au lobby, le panneau se retire et le jeu montre sa salle d'attente (écrans communs,
+     * {@link Multijoueur#entree}).
+     * @param {Object} options - Voir {@link Rejouer}
+     * @param {Partie} options.partie - Partie de la page
+     * @param {HTMLElement} [options.element] - Où afficher le panneau (sinon, {@link Rejouer#afficher})
+     * @returns {Rejouer} À libérer par `detruire()` quand le jeu quitte son écran de fin
+     * @example
+     * const panneau = api.multijoueur.rejouerAvecDautres({ partie, element: document.querySelector('#suite'), seul: () => rejouer() });
+     */
+    rejouerAvecDautres(options = {}) {
+        const panneau = new Rejouer(this.api, options);
+        if (options.element) panneau.afficher(options.element);
+        return panneau;
     }
 
     /**

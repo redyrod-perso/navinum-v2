@@ -622,6 +622,32 @@ body.nv {
 .nv-entree__recue .nv-entree__joueur-texte { flex: 1; }
 .nv-entree__voir { min-height: 44px; min-width: 44px; padding: 0 var(--nv-esp-3); border-radius: var(--nv-rayon-rond); font-weight: 800; }
 
+/* Partie ouverte aux autres visiteurs (#499) : interrupteur de la salle du créateur, ou « Me montrer aux autres » */
+.nv-entree__ouverte {
+    display: flex; flex-direction: column; gap: var(--nv-esp-2); padding: var(--nv-esp-3) var(--nv-esp-4);
+    border: 2px solid var(--nv-bordure); border-radius: var(--nv-rayon-grand); background: var(--nv-surface);
+}
+.nv-entree__ouverte--active { border-color: var(--nv-succes); }
+.nv .nv-entree__ouverte-titre { margin: 0; font-size: var(--nv-taille); font-weight: 800; color: var(--nv-texte); }
+.nv-entree__interrupteur { display: flex; align-items: center; justify-content: space-between; gap: var(--nv-esp-3); min-height: 44px; cursor: pointer; }
+.nv-entree__interrupteur input {
+    appearance: none; flex: none; position: relative; width: 52px; height: 32px; margin: 0; border-radius: var(--nv-rayon-rond);
+    background: var(--nv-surface-haute); border: 2px solid var(--nv-bordure-forte); cursor: pointer; transition: background var(--nv-duree-rapide);
+}
+.nv-entree__interrupteur input::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%;
+    background: var(--nv-texte-doux); transition: transform var(--nv-duree-rapide);
+}
+.nv-entree__interrupteur input:checked { background: var(--nv-succes); border-color: var(--nv-succes); }
+.nv-entree__interrupteur input:checked::after { transform: translateX(20px); background: var(--nv-fond); }
+.nv-entree__interrupteur input:focus-visible { box-shadow: var(--nv-focus); outline: none; }
+.nv-entree__ouverte-etat { display: flex; align-items: center; gap: var(--nv-esp-2); font-size: var(--nv-taille-petite); font-weight: 700; color: var(--nv-succes); }
+.nv-entree__ouverte-etat:empty { display: none; }
+.nv-entree__ouverte-etat .nv-entree__icone { width: 16px; height: 16px; }
+.nv-entree__montrer { display: inline-flex; align-items: center; justify-content: center; gap: var(--nv-esp-2); }
+.nv-entree__retirer--joueur { flex: none; margin-left: auto; margin-right: calc(-1 * var(--nv-esp-2)); }
+.nv-entree__retirer--joueur .nv-entree__icone { width: 18px; height: 18px; }
+
 /* Écrans 4 et 5 : inviter des joueurs présents (liste à cocher, ou recherche avec suggestions) */
 .nv-entree--inviter { height: 100dvh; }
 .nv-entree--inviter .nv-entree__col--joueurs { min-height: 0; }
@@ -708,6 +734,30 @@ body.nv {
     .nv-entree__code { font-size: 2.25rem; }
     .nv-entree__inviter { min-height: 44px; white-space: nowrap; font-size: var(--nv-taille-petite); }
 }
+
+/* ---------------------------------------------------------------- Rejouer avec d'autres (#499, `api.multijoueur.rejouerAvecDautres`)
+   Panneau de la librairie, placé par le jeu dans son écran de fin d'une partie jouée seul. */
+.nv-rejouer {
+    display: flex; flex-direction: column; gap: var(--nv-esp-3); width: 100%; min-width: 0; padding: var(--nv-esp-4);
+    border-radius: var(--nv-rayon-grand); background: var(--nv-surface); color: var(--nv-texte); font-family: var(--nv-police); line-height: 1.4; text-align: left;
+}
+.nv-rejouer[hidden] { display: none; }
+.nv-rejouer p { margin: 0; }
+.nv-rejouer .nv-rejouer__titre { margin: 0; font-size: var(--nv-taille-titre-3); font-weight: 800; line-height: 1.2; }
+.nv-rejouer__titre:focus { outline: none; box-shadow: none; }
+.nv-rejouer__texte { font-size: var(--nv-taille-petite); color: var(--nv-texte-doux); }
+.nv-rejouer__texte:empty { display: none; }
+.nv-rejouer__liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--nv-esp-2); }
+.nv-rejouer__partie {
+    display: flex; align-items: center; gap: var(--nv-esp-3); min-height: 60px; padding: var(--nv-esp-1) var(--nv-esp-2) var(--nv-esp-1) var(--nv-esp-3);
+    border: 1px solid var(--nv-bordure); border-radius: var(--nv-rayon); background: var(--nv-fond);
+}
+.nv-rejouer__detail { flex: 1; }
+.nv-rejouer__places { font-size: var(--nv-taille-petite); font-weight: 700; color: var(--nv-succes); }
+.nv-rejouer__rejoindre { flex: none; min-height: 44px; padding: 0 var(--nv-esp-4); border-radius: var(--nv-rayon-rond); font-weight: 800; }
+.nv-rejouer__action { display: inline-flex; align-items: center; justify-content: center; gap: var(--nv-esp-2); min-height: 48px; padding: 0 var(--nv-esp-3); border-radius: var(--nv-rayon-rond); font-weight: 800; }
+.nv-rejouer__creer { border-color: var(--nv-succes); color: var(--nv-succes); }
+.nv-rejouer__suite { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--nv-esp-2); }
 
 /* ---------------------------------------------------------------- Animations (désactivées si l'utilisateur réduit les animations) */
 @keyframes nv-apparition { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }

@@ -85,12 +85,14 @@ export function progressionDuJoueur() {
 /**
  * Lance un jeu avec le joueur de l'appareil, et note la partie : au retour, la page de son exposition montre ses gains (#602).
  * @param {string} etape - identifiant de l'étape
- * @param {{nouvelle?: boolean}} [options] - `nouvelle` : le jeu quitte la partie gardée au lieu de la reprendre (#540)
+ * @param {{nouvelle?: boolean, ouverte?: ?string}} [options] - `nouvelle` : le jeu quitte la partie gardée au lieu de la
+ *   reprendre (#540) ; `ouverte` : partie ouverte où le jeu fait entrer le joueur (#499), `?nvouverte=` de l'adresse
  */
-export async function ouvrirJeu(etape, { nouvelle = false } = {}) {
+export async function ouvrirJeu(etape, { nouvelle = false, ouverte = null } = {}) {
     const adresse = new URL(await api.portail.lancer(etape), window.location.href);
     noterPartie(etape, adresse.searchParams.get('nv'));
     if (nouvelle) adresse.searchParams.set('nvnouvelle', '1');
+    if (ouverte) adresse.searchParams.set('nvouverte', ouverte);
     window.location.assign(adresse);
 }
 

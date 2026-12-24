@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SINUS } from '../../assets/portail/chemin/camera.js';
 import { rayonCouvrant } from '../../assets/portail/chemin/scene.js';
-import { detailJeu, etatJeu, quiJoue } from '../../assets/portail/progression.js';
+import { boutonsJeu, detailJeu, etatJeu, quiJoue } from '../../assets/portail/progression.js';
 
 test('l\'anneau grandit jusqu\'à couvrir les quatre coins, d\'où qu\'il parte, même hors de l\'écran', () => {
     for (const [largeur, hauteur] of [[390, 844], [844, 390], [320, 568], [1440, 900]]) {
@@ -31,6 +31,14 @@ test('ce que la présentation dit des parties du joueur', () => {
     assert.equal(detailJeu('en_cours', { meilleurScore: null, parties: 1 }), 'En cours · 1 partie');
     assert.equal(detailJeu('termine', { meilleurScore: 0, parties: 3 }), 'Exploré · meilleur score : 0 · 3 parties');
     assert.equal(detailJeu('termine', { meilleurScore: null, parties: 1 }), 'Exploré · 1 partie');
+});
+
+test('boutons : ceux de l\'état du jeu ; par le lien d\'une partie ouverte, la rejoindre (#499)', () => {
+    assert.deepEqual(boutonsJeu('dispo'), { action: 'Jouer', nouvelle: false });
+    assert.deepEqual(boutonsJeu('en_cours'), { action: 'Reprendre', nouvelle: true });
+    assert.deepEqual(boutonsJeu('termine'), { action: 'Rejouer', nouvelle: false });
+    assert.deepEqual(boutonsJeu('en_cours', true), { action: 'Rejoindre la partie', nouvelle: false });
+    assert.equal(boutonsJeu('verrou', true).action, '', 'jeu pas encore jouable');
 });
 
 test('qui joue : ceux qui se montrent, et le nombre des autres', () => {

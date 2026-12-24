@@ -71,6 +71,28 @@ export class Presence {
      */
     constructor(api) {
         this.api = api;
+        /** Écouteurs des parties ouvertes ({@link Presence#onParties}). @private */
+        this.ecouteursParties = [];
+        /** Nombre de suivis en cours : la page suit-elle déjà le canal ? @private */
+        this.suivis = 0;
+    }
+
+    /**
+     * Parties ouvertes aux autres visiteurs (#499) : prévient quand une partie entre dans la liste ou en sort
+     * (`partie.ouverte`, `partie.fermee`), par le canal que la page suit déjà ({@link Presence#suivre}) ; n'ouvre rien.
+     * L'événement dit où (interactif, exposition), jamais qui : relire la liste
+     * (`api.multijoueur.ouvertes.lister()`), ou laisser faire `api.multijoueur.ouvertes.suivre()`.
+     * @param {function({interactif: (string|null), exposition: (string|null), ouverte: boolean}): void} callback
+     * @returns {function(): void} Désabonnement
+     */
+    onParties(callback) {
+        this.ecouteursParties.push(callback);
+        return () => { this.ecouteursParties = this.ecouteursParties.filter(c => c !== callback); };
+    }
+
+    /** La page suit-elle le canal de présence ? @returns {boolean} @private */
+    suivie() {
+        return this.suivis > 0;
     }
 
     /**
@@ -169,6 +191,10 @@ export class Presence {
             arret = subscribe(mercure.hub, mercure.topic || (mercure.topics && mercure.topics[0]), (message) => {
                 const e = enveloppe(message);
                 if (e && e.type === 'presence.nombres') signaler(normaliserNombres(e.donnees));
+                if (e && (e.type === 'partie.ouverte' || e.type === 'partie.fermee')) {
+                    const ou = { interactif: e.donnees.interactif ?? null, exposition: e.donnees.exposition ?? null, ouverte: e.type === 'partie.ouverte' };
+                    this.ecouteursParties.forEach(c => c(ou));
+                }
             }, {
                 jeton: mercure.jeton,
                 renouveler: async () => ((await jeton().catch(() => null)) || {}).jeton || null,
@@ -202,10 +228,12 @@ export class Presence {
             fenetre.addEventListener('pageshow', revenir);
         }
         if (doc && affiche) doc.addEventListener('visibilitychange', visibilite);
+        this.suivis++;
         ouvrir();
         return () => {
             if (fini) return;
             fini = true;
+            this.suivis--;
             fermer();
             arretAuth();
             if (fenetre) {

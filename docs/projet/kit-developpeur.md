@@ -86,6 +86,7 @@ Il montre, dans `src/main.js`, `src/ecrans/` et `src/jeu/` :
 | Mémoire du joueur d'une partie à l'autre (record) | `api.memoire.lire()` / `ecrire()` |
 | Partie de groupe : créateur, démarrage commun, temps réel ; retour après un rechargement | `api.multijoueur.partie()`, `demarrer`, `partie.reprendre()` |
 | Écrans d'entrée en partie à plusieurs (créer, rejoindre par code ou lien, jouer seul, salle d'attente, lancer), communs à tous les jeux ; places déclarées dans `x-navinum.joueurs` | `api.multijoueur.entree(partie, { lancer, seulChoisi })`, `entree.afficher(element)`, `entree.demarrer()` (`src/ecrans/accueil.js`, #426, #433, voir ci-dessous) ; en mode borne, nom demandé avant |
+| Après une partie jouée seul : rejoindre une partie ouverte ou en créer une | `api.multijoueur.rejouerAvecDautres({ partie, element, seul, rejointe })` (0.87.0, #499, voir « Parties ouvertes ») |
 | Réponses vérifiées par le serveur (solutions jamais envoyées au navigateur) | épreuve `/enigmes`, `partie.verifier(reponse, { element })` |
 | XP et médailles | `api.gamification.evenement('enigmes.terminees', …)` + règles du manifeste |
 | Thème marque blanche (facultatif) | classes `nv-*`, variables `--nv-*` (`src/styles.css`) |
@@ -146,6 +147,11 @@ pas de champ qui affiche le lien.
    reçues », « Voir ») ; une invitation qui arrive pendant ce choix s'ouvre d'elle-même : qui invite, joueurs déjà là,
    étape où se joue la partie (#591), temps restant, « Accepter » (il entre dans la salle), « Refuser », « Ne plus me montrer disponible ».
 
+7. **Partie ouverte** (0.87.0, #499) : dans sa salle, le créateur connecté avec un compte ouvre sa partie aux visiteurs qui
+   se montrent (interrupteur, éteint au départ) ; un compte qui ne se montre pas peut le faire là (« Me montrer aux
+   autres »). Un joueur arrivé ainsi porte « Par les parties ouvertes » et le créateur peut le retirer. Le lien du
+   portail (`?nvouverte=<id>`) mène directement à la salle, ou à l'écran 1 avec la raison du refus.
+
 Règles des invitations (serveur) : une invitation vaut **10 minutes** et **réserve une place** (personne d'autre ne la
 prend par le code) ; refusée ou expirée, la place se libère ; les invitations sans réponse sont **annulées au
 lancement** (la salle du créateur le rappelle sous « Lancer la partie »). Rien à faire dans le jeu : les écrans
@@ -165,7 +171,7 @@ const entree = api.multijoueur.entree(partie, {
     seulChoisi: () => jouerSeul(),                // « Jouer seul » (si x-navinum.joueurs.seul)
 });
 entree.afficher(document.querySelector('#entree'));   // un élément vide de la page
-await entree.demarrer();   // retour après un rechargement (partie.reprendre()), sinon lien partagé ?nvgroupe=
+await entree.demarrer();   // retour après un rechargement (partie.reprendre()), lien ?nvouverte= ou ?nvgroupe=
 partie.onChange((etat) => montrer(NavinumAPI.equipe.ecranDe(etat)));   // salon : les écrans communs
 ```
 
@@ -279,8 +285,31 @@ visiteurs peut **ouvrir** sa partie ; elle est alors listée sur le portail et r
 qui se montrent. Ce que voit déjà un interactif : `session.ouverte` (`{ id, depuis }` ou null), `ouverte: true` sur
 les joueurs arrivés par la liste, `session.etape` et `session.exposition` (lieu du lancement), le code d'erreur
 `PROFIL_CACHE` (compte qui ne se montre pas) et `parties` (nombre de parties ouvertes) dans les nombres de
-`api.presence`. L'interrupteur « Partie ouverte » dans les écrans communs et l'entrée par `?nvouverte=` arrivent avec la
-librairie (#499) : rien à faire dans le jeu d'ici là.
+`api.presence`.
+
+Côté librairie (0.87.0, #499), **un jeu qui utilise les écrans communs n'a rien à écrire** pour ouvrir et rejoindre :
+
+- la salle du créateur a l'interrupteur « Partie ouverte », éteint au départ ;
+- le lien du portail (`?nvouverte=<id>`) est traité par `entree.demarrer()` / `partie.reprendre()`. Appelez-la une fois le
+  joueur connecté. Un jeu qui n'exige la connexion que pour certains liens (`codeInvitation()`) doit aussi tester
+  `api.multijoueur.idPartieOuverte()` ;
+- un joueur peut arriver à tout moment dans le lobby, sans être attendu : ne supposez pas que tous se connaissent. Le
+  créateur peut le retirer (chez lui : `etape: 'hors'`, `exclu: true`).
+
+Ce que le jeu ajoute : le **panneau « Rejouer avec d'autres »** dans l'écran de fin d'une partie **jouée seul** :
+
+```js
+const panneau = api.multijoueur.rejouerAvecDautres({
+    partie, element: document.querySelector('#suite'),   // un élément vide de l'écran de fin
+    seul: () => recommencer(),                           // « Rejouer seul »
+    rejointe: () => montrerSalle(),                      // cacher l'écran de fin : les écrans communs prennent la suite
+});
+panneau.detruire();                                      // en quittant l'écran de fin
+```
+
+Le panneau se masque de lui-même dès que le joueur est en salle d'attente. Il couvre tous les cas (compte qui se montre
+ou non, invité, borne, aucune partie) : n'écrivez pas ces textes dans le jeu. Détail et API sans les écrans :
+README de la librairie, « Parties ouvertes ».
 
 ### Positions des joueurs, signaux, réactions (`partie.signaler`, 0.41.0, #255)
 

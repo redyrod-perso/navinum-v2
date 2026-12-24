@@ -12,6 +12,20 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 Une seule version pour les tickets du lot (portail animé #596, #499, #503).
 
 ### Added
+- **Parties ouvertes** (#499, socle #498) : interrupteur « Partie ouverte » dans la salle d'attente du créateur (écrans
+  communs), éteint au départ. Un compte qui ne se montre pas aux autres y trouve l'explication et « Me montrer aux
+  autres » ; un invité et une borne partagée ne le voient pas. Le créateur peut retirer un joueur arrivé par la liste.
+- **Arrivée par `?nvouverte=<id>`** : `partie.reprendre()` (donc `entree.demarrer()`) fait entrer le joueur connecté
+  dans la partie ouverte. Compte qui ne se montre pas : « Me montrer aux autres et rejoindre ». Un jeu qui appelle déjà
+  l'une de ces méthodes au démarrage n'a rien à écrire.
+- **Panneau « Rejouer avec d'autres »** : `api.multijoueur.rejouerAvecDautres({ partie, element, seul, rejointe })`, à
+  poser dans l'écran de fin d'une partie jouée seul (composant de thème `nv-rejouer`).
+- `api.multijoueur.ouvertes` : `lister(filtre)`, `suivre(filtre, callback)`, `acces()`, `seMontrer()` ;
+  `api.multijoueur.idPartieOuverte()`.
+- `partie.creer(nom, { ouverte: true })`, `partie.regler({ ouverte })`, `partie.rejoindreOuverte(id, nom)` ; état
+  `ouverte` (vrai ou faux) et `joueurs[].ouverte`.
+- `api.presence.onParties(callback)` : une partie ouverte vient d'apparaître ou de disparaître.
+- Ressources : `session.rejoindreOuverte()`, `portail.partiesOuvertes()`.
 - `api.portail.catalogue()` :
   - `scene` pour chaque exposition et chaque étape (#597), type `ScenePortail` : ce que le portail dessine (sol, forme,
     couleur, objets et leur animation), déjà choisie par le serveur, adresses absolues ;
@@ -26,6 +40,10 @@ Une seule version pour les tickets du lot (portail animé #596, #499, #503).
   (`{ libelle, description, image, condition, interactif, exposition, obtenue, obtenueLe }`) ; null sans joueur.
 
 ### Changed
+- `partie.refusEntree()` donne aussi `ouverte` (identifiant de la partie ouverte refusée, absent sinon).
+- `partie.lienInvitation()` retire `nvouverte` de l'adresse.
+- `PROFIL_CACHE` n'est pas noté comme incident : c'est un choix du joueur.
+- « Partie d'Inès » : élision devant une voyelle dans les écrans communs.
 - `api.portail.catalogue()` : expositions triées par `ordre`, puis date de début, puis nom ; sans ordre, une exposition
   vient après celles qui en ont un (#598).
 - Documentation : « Nouvelle partie » (`?nvnouvelle=1`) est sur la présentation du jeu, qui remplace la bulle du portail (#602).

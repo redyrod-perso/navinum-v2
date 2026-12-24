@@ -30,6 +30,17 @@ const JEUX = {
 /** Texte d'un jeu et de son bouton, sur la page d'une exposition ; vide quand il n'y a rien à dire. */
 export const texteJeu = (etat) => JEUX[etat] ?? { texte: '', action: 'Jouer' };
 
+/**
+ * Boutons de la présentation d'un jeu. Lien d'une partie ouverte (#499) : la rejoindre, et rien d'autre.
+ * @param {string} etat - voir `etatJeu`
+ * @param {boolean} [ouverte] - la page a été ouverte par ce lien
+ * @returns {{action: string, nouvelle: boolean}} `action` : vide si le jeu n'est pas jouable ; `nouvelle` : « Nouvelle partie »
+ */
+export function boutonsJeu(etat, ouverte = false) {
+    if (ouverte && etat !== 'verrou') return { action: 'Rejoindre la partie', nouvelle: false };
+    return { action: texteJeu(etat).action, nouvelle: etat === 'en_cours' };
+}
+
 /** État d'une étape pour le joueur. `etape` : son entrée dans l'index de la page ; `progression` : null sans joueur. */
 export const etatJeu = (id, etape, progression) => (etape?.lancable ? progression?.etapes[id]?.etat ?? 'dispo' : 'verrou');
 
