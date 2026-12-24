@@ -1704,12 +1704,6 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   à épreuve, une partie lancée sans épreuve (entraînement) a un `score` de 0.
 - `gamification.medailles` : **la seule déclaration des médailles du jeu** (libellé, description, condition, unique,
   image relative au dossier du jeu). L'import les crée ; ensuite l'admin fait foi (#169).
-- `logo` : **l'image du jeu dans le portail** (sur un parcours qui n'a pas d'image, et sur la carte « Reprendre »).
-  Un fichier livré dans `public/` du jeu, avec ses crédits, importé dans la médiathèque :
-  `"logo": { "fichier": "logo.jpg", "texteAlternatif": "…", "auteur": "…", "source": "https://…", "licence": "CC0" }`.
-  L'import ne le fait que si l'interactif n'a pas encore de logo : ensuite l'admin fait foi (Admin › Interactifs).
-  Image carrée (affichée en rond), 800 px suffisent ; une image libre de droits, toujours créditée. Une adresse
-  (`"logo": "https://…"`) reste reprise telle quelle. `bin/nouvel-interactif` retire le logo du modèle : à remplacer.
 - `credits` (#447) : **les œuvres livrées avec le jeu** (photos, dessins, modèles 3D, sons, données), montrées aux visiteurs
   sur la page « Crédits » du portail (`/credits`). Obligatoire dès qu'une licence demande de citer l'auteur (CC BY,
   CC BY-SA, Licence Ouverte…) :
@@ -1720,6 +1714,12 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   - Le manifeste est la seule source : chaque import remplace la liste. **Le titre est public** : ne pas y écrire une réponse.
   - Le jeu garde ses propres mentions (cartel, carte). Lien direct vers ses crédits : `/credits#interactif-<id>`.
   - N'inventez jamais un auteur ni une licence : sans information sûre, n'utilisez pas l'image.
+- `logo` : **l'image du jeu dans le portail** (sur un parcours qui n'a pas d'image, et sur la carte « Reprendre »).
+  Un fichier livré dans `public/` du jeu, avec ses crédits, importé dans la médiathèque :
+  `"logo": { "fichier": "logo.jpg", "texteAlternatif": "…", "auteur": "…", "source": "https://…", "licence": "CC0" }`.
+  L'import ne le fait que si l'interactif n'a pas encore de logo : ensuite l'admin fait foi (Admin › Interactifs).
+  Image carrée (affichée en rond), 800 px suffisent ; une image libre de droits, toujours créditée. Une adresse
+  (`"logo": "https://…"`) reste reprise telle quelle. `bin/nouvel-interactif` retire le logo du modèle : à remplacer.
 
 ## Un moteur partagé par plusieurs jeux (ex. jeux de carte, #192)
 
