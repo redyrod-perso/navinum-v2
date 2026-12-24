@@ -6,7 +6,7 @@
 import { cadrer, cadrerPartie, projeter } from '../portail/chemin/camera.js';
 import { Chemin } from '../portail/chemin/chemin.js';
 import { ECART_TEXTE, largeurEtiquette } from '../portail/chemin/etiquette.js';
-import { nomDePlace } from '../portail/chemin/scene.js';
+import { cadrerSol, nomDePlace } from '../portail/chemin/scene.js';
 import { detours, pointiller, tracerChemin } from '../portail/chemin/trace.js';
 
 /** Partie de l'écran montrée par format et par genre de scène, voir `cadrerPartie` : la scène et son texte. */
@@ -33,7 +33,7 @@ export function tracerApercu(nombre, cadre, options) {
 }
 
 /**
- * Cadrage du sol d'après les curseurs : le même calcul que `App\Portail\SaisieDeScene::cadrage()`, qui l'enregistre
+ * Cadrage du sol d'après les curseurs, aux proportions que le portail choisit lui-même : le même calcul que `App\Portail\SaisieDeScene::cadrage()`, qui l'enregistre
  * (mêmes cas d'essai : tests/Portail/cadrages.json).
  * @param {{zoom: number, x: number, y: number}} curseurs
  * @param {number} largeur - de l'image, px
@@ -42,10 +42,10 @@ export function tracerApercu(nombre, cadre, options) {
  */
 export function cadrageDe({ zoom, x, y }, largeur, hauteur) {
     if (zoom === 1 && x === 50 && y === 50) return null;
-    const carre = Math.min(largeur, hauteur) / zoom;
-    const cote = (total) => Math.max(1, Math.round((10000 * carre) / total) / 100);
+    const entier = cadrerSol(largeur, hauteur);
+    const cote = (partie, total) => Math.max(1, Math.round((100 * ((100 * partie) / total)) / zoom) / 100);
     const debut = (place, part) => Math.floor(place * (100 - part)) / 100;
-    const [l, h] = [cote(largeur), cote(hauteur)];
+    const [l, h] = [cote(entier.largeur, largeur), cote(entier.hauteur, hauteur)];
     return { x: debut(x, l), y: debut(y, h), largeur: l, hauteur: h };
 }
 

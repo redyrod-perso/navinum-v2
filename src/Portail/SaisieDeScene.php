@@ -12,8 +12,9 @@ use Doctrine\ORM\EntityManagerInterface;
  * Scène du portail saisie dans l'admin (#604) : passage entre la donnée enregistrée (format et contrôles : `Scenes`) et
  * les valeurs du formulaire `App\Form\SceneType`.
  *
- * Le cadrage du sol se règle par trois curseurs : `zoom` (1 : le plus grand carré de l'image), `x` et `y` (place du
- * carré, de 0 à 100 %). 100 %, centré : aucun cadrage enregistré, le portail prend le sien, comme en automatique.
+ * Le cadrage du sol se règle par trois curseurs : `zoom` (1 : la partie que le portail montre de lui-même), `x` et `y`
+ * (sa place dans l'image, de 0 à 100 %). Les proportions restent celles du portail à tous les zooms : rien ne saute au
+ * premier cran. 100 %, centré : aucun cadrage enregistré, comme en automatique.
  */
 final class SaisieDeScene
 {
@@ -23,6 +24,8 @@ final class SaisieDeScene
     public const ZOOM_MAX = 8;
     public const PAS_ZOOM = 0.05;
     public const PAS_PLACE = 5;
+    /** Écrasement d'un cercle au sol, vu par la caméra du portail : `SINUS` de assets/portail/chemin/camera.js. */
+    private const INCLINAISON = 0.68;
     private const SANS_CADRAGE = ['zoom' => 1.0, 'x' => 50, 'y' => 50];
 
     public function __construct(
@@ -131,10 +134,10 @@ final class SaisieDeScene
             return self::SANS_CADRAGE;
         }
         $c = $sol['cadrage'];
-        [$largeur, $hauteur] = $this->dimensions($sol['image']);
+        [$largeur, $hauteur] = $this->partieEntiere($sol['image']);
         $place = static fn (int|float $debut, int|float $cote): int => $cote >= 100 ? 50
             : (int) (self::PAS_PLACE * round(min(100, 100 * $debut / (100 - $cote)) / self::PAS_PLACE));
-        $zoom = min($largeur, $hauteur) / min($c['largeur'] * $largeur / 100, $c['hauteur'] * $hauteur / 100);
+        $zoom = min($largeur / $c['largeur'], $hauteur / $c['hauteur']);
 
         return [
             'zoom' => round(self::PAS_ZOOM * round(max(1, min(self::ZOOM_MAX, $zoom)) / self::PAS_ZOOM), 2),
@@ -144,7 +147,7 @@ final class SaisieDeScene
     }
 
     /**
-     * Cadrage d'après les curseurs : un carré de l'image, en pourcentage de ses côtés ; null pour laisser faire le portail.
+     * Cadrage d'après les curseurs : une partie de l'image, en pourcentage de ses côtés ; null pour laisser faire le portail.
      *
      * @return array{x: int|float, y: int|float, largeur: int|float, hauteur: int|float}|null
      */
@@ -163,13 +166,25 @@ final class SaisieDeScene
         if ($saisis == self::SANS_CADRAGE) {
             return null;
         }
-        [$largeur, $hauteur] = $this->dimensions($image);
-        $carre = min($largeur, $hauteur) / $saisis['zoom'];
-        $cote = static fn (int $total): float => max(1, round(100 * $carre / $total, 2));
+        $cote = static fn (float $entier): float => max(1, round($entier / $saisis['zoom'], 2));
         $debut = static fn (float $place, float $cote): float => floor($place * (100 - $cote)) / 100;
-        [$l, $h] = [$cote($largeur), $cote($hauteur)];
+        [$l, $h] = array_map($cote, $this->partieEntiere($image));
 
         return ['x' => $debut($saisis['x'], $l), 'y' => $debut($saisis['y'], $h), 'largeur' => $l, 'hauteur' => $h];
+    }
+
+    /**
+     * Partie de l'image que le portail montre sans cadrage, en pourcentage de ses côtés : `cadrerSol()` de
+     * assets/portail/chemin/scene.js.
+     *
+     * @return array{float, float}
+     */
+    private function partieEntiere(string $image): array
+    {
+        [$largeur, $hauteur] = $this->dimensions($image);
+        $rapport = max(1, min(1 / sin(self::INCLINAISON), $largeur / $hauteur));
+
+        return [100 * min($largeur, $hauteur * $rapport) / $largeur, 100 * min($hauteur, $largeur / $rapport) / $hauteur];
     }
 
     /** @return array{int, int} côtés de l'image ; inconnus (SVG, image retirée) : comme un carré */

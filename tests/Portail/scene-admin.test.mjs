@@ -7,7 +7,7 @@ import { PARTIES, cadrageDe, decrire, sceneSaisie, tracerApercu } from '../../as
 import { cadrer, cadrerPartie, placerCamera, projeter } from '../../assets/portail/chemin/camera.js';
 import { ECART_TEXTE, largeurEtiquette } from '../../assets/portail/chemin/etiquette.js';
 import { tracerChemin } from '../../assets/portail/chemin/trace.js';
-import { EMPLACEMENTS, nomDePlace } from '../../assets/portail/chemin/scene.js';
+import { EMPLACEMENTS, cadrerSol, nomDePlace } from '../../assets/portail/chemin/scene.js';
 
 test('chaque place a son nom, celui de sa position dans le moteur', () => {
     const noms = EMPLACEMENTS.map((places) => places.map((_, rang) => nomDePlace(rang, places.length)));
@@ -51,6 +51,14 @@ test('aperçu : le cadrage du sol est celui que le serveur enregistrera (mêmes 
     for (const { image, curseurs, cadrage } of lire('./cadrages.json')) assert.deepEqual(cadrageDe(curseurs, ...image), cadrage, JSON.stringify([image, curseurs]));
 });
 
+test('aperçu : au premier cran de zoom, le sol garde les proportions et le centre que le portail lui donne', () => {
+    for (const [l, h] of [[1600, 1200], [1920, 1080], [900, 1600], [1000, 1000], [6000, 1000]]) {
+        const [avant, apres] = [cadrerSol(l, h), cadrerSol(l, h, cadrageDe({ zoom: 1.05, x: 50, y: 50 }, l, h))];
+        for (const cote of ['largeur', 'hauteur']) assert.ok(Math.abs(avant[cote] / apres[cote] - 1.05) < 0.002, `${l} × ${h}, ${cote}`);
+        assert.ok(Math.abs(apres.x + apres.largeur / 2 - l / 2) < l / 1000 && Math.abs(apres.y + apres.hauteur / 2 - h / 2) < h / 1000, `${l} × ${h}, centre`);
+    }
+});
+
 test('aperçu : scène automatique, ou celle que donnent les valeurs du formulaire', () => {
     assert.equal(sceneSaisie(saisie({ mode: 'automatique', couleur: '#112233' }), contexte()), AUTO);
     assert.deepEqual(sceneSaisie(saisie({
@@ -58,7 +66,7 @@ test('aperçu : scène automatique, ou celle que donnent les valeurs du formulai
         'objets][0][image': '/medias/a.png', 'objets][0][taille': '1.15', 'objets][0][animation': 'flotte',
         'objets][1][image': '', 'objets][1][taille': '1', 'objets][1][animation': 'aucune',
     }), contexte()), {
-        sol: { image: '/medias/sol.jpg', cadrage: { x: 0, y: 50, largeur: 25, hauteur: 50 } },
+        sol: { image: '/medias/sol.jpg', cadrage: { x: 0, y: 50, largeur: 39.76, hauteur: 50 } },
         forme: 'globe',
         couleur: '#E9a05a',
         objets: [{ image: '/medias/a.png', taille: 1.15, animation: 'flotte' }, { image: null, taille: 1, animation: 'aucune' }],
@@ -75,8 +83,8 @@ test('aperçu : ce que le serveur refusera n\'est pas dessiné, ni demandé à u
 
 test('aperçu : un cadrage écrit à la main reste tant que ni l\'image ni les curseurs ne bougent', () => {
     const cadrage = { x: 9.5, y: 52, largeur: 81, hauteur: 45 };
-    const sol = { image: '/medias/sol.jpg', cadrage, zoom: 1.65, x: 50, y: 95 };
-    const avec = (plus) => sceneSaisie(saisie({ 'sol][image': sol.image, 'sol][zoom': '1.65', 'sol][x': '50', 'sol][y': '95', ...plus }), contexte({ sol })).sol.cadrage;
+    const sol = { image: '/medias/sol.jpg', cadrage, zoom: 1.25, x: 50, y: 95 };
+    const avec = (plus) => sceneSaisie(saisie({ 'sol][image': sol.image, 'sol][zoom': '1.25', 'sol][x': '50', 'sol][y': '95', ...plus }), contexte({ sol })).sol.cadrage;
     assert.deepEqual(avec({}), cadrage);
     assert.notDeepEqual(avec({ 'sol][x': '55' }), cadrage);
     assert.notDeepEqual(avec({ 'sol][image': '/medias/autre.jpg' }), cadrage);

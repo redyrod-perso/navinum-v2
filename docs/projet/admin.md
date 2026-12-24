@@ -21,8 +21,10 @@
     (exposition ou jeu), posée au sol si elle est dans la médiathèque. « Revenir à la scène automatique » supprime la scène
     composée, après confirmation ; ses images restent dans la médiathèque.
   - **Étape** : la page dit d'où vient la scène montrée (la sienne, celle du jeu, l'image du jeu).
-  - **Cadrage du sol** : trois curseurs, zoom (100 à 800 %), gauche-droite, haut-bas. `SaisieDeScene` en fait un carré de
-    l'image, enregistré en pourcentage. 100 %, centré : aucun cadrage, le portail prend le sien. Un cadrage plus fin, écrit
+  - **Cadrage du sol** : trois curseurs, zoom (100 à 800 %), gauche-droite, haut-bas. `SaisieDeScene` en fait une
+    partie de l'image, enregistrée en pourcentage, aux proportions que le portail choisit lui-même (`cadrerSol()`) : la
+    photo ne saute pas au premier cran. 100 %, centré : aucun cadrage, le portail prend le sien. À 100 %, une photo 4:3
+    est montrée entière : les deux autres curseurs n'ont d'effet qu'en zoomant. Un cadrage plus fin, écrit
     dans un jeu de données, est gardé tant qu'on ne touche ni l'image ni les curseurs.
   - **Contrôles** : ceux de `App\Portail\Scenes`, sous chaque champ et résumés en haut avec un lien ; rien n'est enregistré
     s'il y a une erreur. Un objet PNG ou WebP **sans fond transparent** est enregistré, avec un avertissement

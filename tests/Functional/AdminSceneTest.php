@@ -146,8 +146,8 @@ final class AdminSceneTest extends WebTestCase
         ]);
         $this->assertSame('Scène enregistrée.', $this->message());
         $this->assertEquals([
-            // Carré de 10 px de côté dans une image de 40 × 20
-            'sol' => ['image' => $sol, 'cadrage' => ['x' => 0, 'y' => 50, 'largeur' => 25, 'hauteur' => 50]],
+            // Moitié de ce que le portail montre d'une image de 40 × 20, à ses proportions (1,59 pour 1)
+            'sol' => ['image' => $sol, 'cadrage' => ['x' => 0, 'y' => 50, 'largeur' => 39.76, 'hauteur' => 50]],
             'forme' => 'globe',
             'couleur' => '#E9a05a',
             'objets' => [['image' => $a, 'taille' => 1.15, 'animation' => 'flotte'], ['image' => $b, 'taille' => 0.25, 'animation' => 'aucune']],
@@ -235,7 +235,7 @@ final class AdminSceneTest extends WebTestCase
                         $scene = $saisie->scene(['sol' => $curseurs]);
                         $this->assertSame([], Scenes::erreursDeFormat($scene), json_encode([$largeur, $hauteur, $scene]));
                         if (470 === $largeur || !isset($scene['sol']['cadrage'])) {
-                            continue; // panorama extrême : un carré d'au moins 1 % de l'image, le zoom ne se relit pas
+                            continue; // panorama extrême : au moins 1 % de l'image, le zoom ne se relit pas
                         }
                         $relu = $saisie->valeurs($this->exposition->setScene($scene))['sol'];
                         $this->assertEqualsWithDelta($zoom, $relu['zoom'], 0.051);
