@@ -108,6 +108,8 @@
   mais pas par les champs de l'admin, qui reçoivent les caractères tapés : régler le lecteur sur la langue du poste. Web NFC en
   complément (Chrome sur Android) ; le numéro lu par un téléphone peut différer de celui d'un lecteur USB (ordre des octets) :
   à vérifier avec les badges du musée avant de mélanger les deux.
+- **Dans un jeu (#619)** : `api.rfid.surBadge()` donne un identifiant opaque, jamais le numéro ; ce n'est pas une connexion
+  (`kit-developpeur.md`, « Réagir à un badge »).
 - **Dans le profil** : rubrique « Mon badge » (`portail.md`, « Mon profil »).
 - **Pas encore fait** : connexion en badgeant (postes, #128).
 

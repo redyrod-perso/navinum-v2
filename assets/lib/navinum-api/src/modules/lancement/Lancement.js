@@ -58,6 +58,7 @@ export class Lancement {
             medias: data?.medias ?? {},
             visiteur: data?.visiteur ?? null,
             expiresAt: data?.expiresAt ?? null,
+            apercu: data?.apercu === true,
             ressources: data?.ressources ?? {},
             mercure,
             track: (type, payload = {}) => launches.sendEvent(token, type, payload, { visiteurToken: jetonJoueur() }),

@@ -1,6 +1,6 @@
 /**
  * Badges des visiteurs (#5), sur le bundle construit (dist/navinum-api.js) : lecteur USB en émulation clavier et Web NFC
- * simulés, activation du badge sur le compte du joueur.
+ * simulés, activation du badge sur le compte du joueur, passages remis aux jeux (#619) et badges simulés de « Aperçu ».
  *
  *   npm run build:dev && npm test
  */
@@ -336,4 +336,207 @@ test('badge : le numéro n’apparaît ni dans la console (mode debug), ni dans 
     console.log = consoleNode;
     assert.ok(lignes.some((l) => l.includes(BADGE)), 'la requête est bien journalisée');
     assert.doesNotMatch(lignes.join('\n') + JSON.stringify(resultat) + JSON.stringify(erreur) + erreur.message, /a1b2c3/i);
+});
+
+// --- Badge lu par un jeu (#619)
+
+const AUTRE = 'D4E5F6';
+/** Écoute d'un jeu : `recus` garde les événements. */
+function ecouter(p, options) {
+    const recus = [];
+    return { recus, arreter: p.api.rfid.surBadge((e) => recus.push(e), options) };
+}
+
+test('badge lu (#619) : événement opaque, le même badge reconnu, deux badges distingués, joueur inchangé', () => {
+    const p = page();
+    const { recus } = ecouter(p, { antiRebond: 0 });
+    p.taper('a1b2c3');
+    p.taper('A1:B2:C3');
+    p.taper(AUTRE);
+    const [un, deux, trois] = recus;
+    assert.deepEqual(Object.keys(un).sort(), ['badge', 'premier', 'source']);
+    assert.match(un.badge, /^badge-[0-9a-f]{16}$/);
+    assert.deepEqual([un.source, un.premier, deux.premier, trois.premier], ['usb', true, false, true]);
+    assert.equal(deux.badge, un.badge);
+    assert.notEqual(trois.badge, un.badge);
+    assert.equal(p.appels.length, 0, 'rien n’est envoyé au serveur');
+    assert.equal(p.api.auth.joueur().id, 'v1');
+
+    const ailleurs = page();
+    const autrePage = ecouter(ailleurs);
+    ailleurs.taper(NUMERO);
+    assert.notEqual(autrePage.recus[0].badge, un.badge, 'autre page, autre identifiant');
+});
+
+test('badge lu : un badge laissé sur le lecteur ne compte qu’une fois, puis de nouveau une fois retiré', async () => {
+    const p = page();
+    const court = ecouter(p, { antiRebond: 200 });
+    const defaut = ecouter(p);
+    for (let i = 0; i < 5; i += 1) {
+        p.taper(NUMERO);
+        await new Promise((r) => { setTimeout(r, 50); }); // 250 ms en tout, plus que l'anti-rebond : relu sans cesse
+    }
+    p.taper(AUTRE);
+    assert.equal(court.recus.length, 2, 'un autre badge compte tout de suite');
+    await new Promise((r) => { setTimeout(r, 260); });
+    p.taper(NUMERO);
+    assert.equal(court.recus.length, 3);
+    assert.equal(court.recus[2].premier, false);
+    assert.equal(defaut.recus.length, 2, 'délai par défaut plus long');
+    const invalide = page();
+    const parDefaut = ecouter(invalide, { antiRebond: -5 });
+    invalide.taper(NUMERO);
+    invalide.taper(NUMERO);
+    assert.equal(parDefaut.recus.length, 1, 'délai invalide : celui par défaut');
+});
+
+test('badge lu : plusieurs écoutes, erreur de l’une sans effet sur les autres, arrêt', () => {
+    const p = page();
+    const erreurs = [];
+    const consoleErreur = console.error;
+    console.error = (...args) => erreurs.push(args);
+    try {
+        const premiere = ecouter(p, { antiRebond: 0 });
+        const arreterFautive = p.api.rfid.surBadge(() => { throw new Error('jeu en panne'); });
+        const seconde = ecouter(p, { antiRebond: 0 });
+        p.taper(NUMERO);
+        assert.deepEqual([premiere.recus.length, seconde.recus.length, erreurs.length], [1, 1, 1]);
+        assert.deepEqual(premiere.recus, seconde.recus);
+        premiere.arreter();
+        premiere.arreter();
+        arreterFautive();
+        p.taper(AUTRE);
+        assert.deepEqual([premiere.recus.length, seconde.recus.length], [1, 2]);
+        seconde.arreter();
+        assert.equal(p.taper(NUMERO).defaultPrevented, false, 'clavier plus écouté');
+        assert.equal(seconde.recus.length, 2);
+
+        const recus = [];
+        let arreterVoisine = null;
+        p.api.rfid.surBadge(() => arreterVoisine(), { antiRebond: 0 });
+        arreterVoisine = p.api.rfid.surBadge((e) => recus.push(e), { antiRebond: 0 });
+        p.taper(NUMERO);
+        assert.equal(recus.length, 0, 'arrêtée par sa voisine pendant le même passage');
+    } finally { console.error = consoleErreur; }
+});
+
+test('badge lu : frappe humaine et saisie dans un champ ignorées ; sans fonction ou sans lecteur déclaré, rien', () => {
+    const p = page();
+    const { recus } = ecouter(p);
+    p.taper(NUMERO, { ecart: 90 });
+    p.taper(NUMERO, { cible: p.doc.getElementById('champ') });
+    assert.equal(recus.length, 0);
+    assert.doesNotThrow(() => page().api.rfid.surBadge()());
+    const sans = page({ options: { lecteurBadge: false } });
+    const ecoute = ecouter(sans);
+    assert.equal(sans.taper(NUMERO).defaultPrevented, false);
+    assert.equal(ecoute.recus.length, 0);
+    ecoute.arreter();
+});
+
+test('badge lu : pendant une activation, le jeu ne reçoit rien, même si le badge reste sur le lecteur ensuite', async () => {
+    const p = page();
+    const { recus } = ecouter(p);
+    const activation = p.api.rfid.activer();
+    p.taper(NUMERO);
+    await activation;
+    p.taper(NUMERO); // toujours sur le lecteur
+    assert.equal(recus.length, 0);
+    p.taper(AUTRE);
+    assert.equal(recus.length, 1, 'le jeu écoute de nouveau');
+    assert.equal(p.envois().length, 1);
+});
+
+test('badge lu : Web NFC ouvert sur un geste, refusé ou absent sans bloquer, fermé avec la dernière écoute', async () => {
+    const nfc = nfcSimule();
+    const p = page({ souris: false, nfc });
+    const { recus, arreter } = ecouter(p, { antiRebond: 0 });
+    assert.equal(nfc.ouvertures, 0, 'jamais sans geste');
+    const ouverture = p.api.rfid.ouvrirNfc();
+    assert.equal(nfc.ouvertures, 1, 'ouvert pendant le geste');
+    await ouverture;
+    nfc.presenter('a1:b2:c3');
+    assert.equal(recus[0].source, 'nfc');
+    p.taper(NUMERO);
+    assert.equal(recus[1].badge, recus[0].badge, 'même numéro, même badge, quel que soit le lecteur');
+    arreter();
+    assert.equal(nfc.actif(), false);
+
+    const refus = page({ souris: false, nfc: nfcSimule({ refus: 'NotAllowedError' }) });
+    const jeu = ecouter(refus);
+    const erreur = await refus.api.rfid.ouvrirNfc().catch((e) => NavinumAPI.erreurs.decrire(e));
+    assert.equal(erreur.code, 'LECTEUR_INDISPONIBLE');
+    assert.match(erreur.message, /Autorise/);
+    refus.taper(NUMERO);
+    assert.equal(jeu.recus.length, 1, 'l’écoute continue');
+    assert.equal(await codeDe(page().api.rfid.ouvrirNfc()), 'LECTEUR_INDISPONIBLE', 'appareil sans NFC');
+    const parti = page({ souris: false, nfc: nfcSimule({ refus: 'AbortError' }) });
+    assert.equal(await parti.api.rfid.ouvrirNfc(), undefined, 'écran quitté pendant la demande d’accord');
+});
+
+test('badge lu : le numéro n’est ni dans l’événement, ni dans la console, ni sur l’appareil', () => {
+    const lignes = [];
+    const { error, warn, info, debug } = console;
+    const noter = (...args) => lignes.push(args.map((a) => (typeof a === 'string' ? a : `${a?.message} ${JSON.stringify(a)}`)).join(' '));
+    Object.assign(console, { log: noter, error: noter, warn: noter, info: noter, debug: noter });
+    try {
+        const p = page({ options: { debug: true } });
+        const { recus } = ecouter(p);
+        p.api.rfid.surBadge(() => { throw new Error('jeu en panne'); });
+        p.taper(NUMERO);
+        assert.equal(recus.length, 1);
+        assert.ok(lignes.some((l) => l.includes('jeu en panne')));
+        const garde = JSON.stringify([p.window.localStorage, p.window.sessionStorage]) + p.doc.cookie;
+        assert.doesNotMatch(lignes.join('\n') + JSON.stringify(recus) + garde + p.doc.documentElement.outerHTML, /a1b2c3/i);
+    } finally { Object.assign(console, { log: consoleNode, error, warn, info, debug }); }
+});
+
+test('badges simulés : seulement dans « Aperçu » de l’admin, et tant qu’un jeu écoute', async () => {
+    const panneau = (p) => p.doc.querySelector('.nv-simulateur');
+    /** Lance la page comme `api.launch()`, `apercu` venant du serveur. */
+    const lancer = (p, apercu) => {
+        const fetchPage = global.fetch;
+        global.fetch = async (url, init) => (String(url).includes('/api/launch/')
+            ? { ok: true, status: 200, headers: { get: () => 'application/json' }, json: async () => ({ interactif: { id: 'i' }, config: {}, apercu }), text: async () => '' }
+            : fetchPage(url, init));
+        return p.api.launch('a'.repeat(48));
+    };
+    for (const apercu of [false, undefined, 'oui']) {
+        const visiteur = page({ souris: false });
+        ecouter(visiteur);
+        assert.equal((await lancer(visiteur, apercu)).apercu, false);
+        assert.equal(panneau(visiteur), null, 'jamais chez un visiteur');
+        assert.equal(visiteur.api.rfid.disponible(), false);
+    }
+
+    const p = page({ souris: false });
+    const { recus, arreter } = ecouter(p, { antiRebond: 0 }); // écoute posée avant ou après le lancement
+    assert.equal((await lancer(p, true)).apercu, true);
+    assert.equal(p.api.rfid.disponible(), true);
+    const [a, b, nouveau] = panneau(p).querySelectorAll('button');
+    assert.deepEqual([a, b, nouveau].map((x) => x.textContent), ['Badge A', 'Badge B', 'Nouveau badge']);
+    [a, a, b, nouveau, nouveau].forEach((x) => x.click());
+    assert.deepEqual(recus.map((e) => [e.source, e.premier]), [['simule', true], ['simule', false], ['simule', true], ['simule', true], ['simule', true]]);
+    assert.equal(new Set(recus.map((e) => e.badge)).size, 4);
+
+    // Une activation en cours : un badge inventé n'est jamais envoyé au serveur
+    const q = page();
+    ecouter(q);
+    await lancer(q, true);
+    const activation = q.api.rfid.activer({ delai: 10 });
+    panneau(q).querySelector('button').click();
+    assert.equal(await codeDe(activation), 'BADGE_NON_LU');
+    assert.equal(q.envois().length, 0);
+
+    arreter();
+    assert.equal(panneau(p), null, 'retiré avec la dernière écoute');
+    const reprise = ecouter(p);
+    assert.equal(p.doc.querySelectorAll('.nv-simulateur').length, 1);
+    reprise.arreter();
+
+    const sans = page({ options: { lecteurBadge: false } });
+    ecouter(sans);
+    await lancer(sans, true);
+    assert.equal(panneau(sans), null, 'pour essayer le jeu sans lecteur');
+    assert.equal(sans.api.rfid.disponible(), false);
 });

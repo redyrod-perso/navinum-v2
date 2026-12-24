@@ -189,6 +189,7 @@ class PortailTest extends WebTestCase
         $contexte = $this->json('GET', '/api/launch/'.$lancement->getToken());
         $this->assertSame(200, $contexte['status']);
         $this->assertSame('Noé', $contexte['body']['visiteur']['pseudo'] ?? null);
+        $this->assertFalse($contexte['body']['apercu'], 'sans étape non plus, un visiteur n\'a jamais les outils d\'essai (#619)');
 
         foreach (['00000000-0000-0000-0000-000000000000', 'pas-un-uuid'] as $inconnu) {
             $r = $this->json('POST', "/api/portail/interactifs/$inconnu/lancer", [], $invite['body']['token']);

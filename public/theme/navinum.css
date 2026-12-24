@@ -473,6 +473,19 @@ body.nv {
 .nv-joystick--tenu .nv-joystick__bouton { opacity: 1; }
 @media (orientation: landscape) and (max-height: 500px) { .nv-joystick { --nv-joystick-taille: 112px; } }
 
+/* ---------------------------------------------------------------- Badges simulés (#619, `api.rfid`)
+   Dans « Aperçu » de l'admin seulement, en bas à gauche : replié, il ne couvre presque rien du jeu. */
+.nv-simulateur {
+    position: fixed; z-index: 950; box-sizing: border-box;
+    left: calc(var(--nv-esp-2) + env(safe-area-inset-left)); bottom: calc(var(--nv-esp-2) + env(safe-area-inset-bottom));
+    max-width: calc(100vw - 2 * var(--nv-esp-2)); padding: 0 var(--nv-esp-3);
+    border: 2px dashed var(--nv-bordure-forte); border-radius: var(--nv-rayon);
+    background: var(--nv-fond); color: var(--nv-texte); font-size: var(--nv-taille-petite);
+}
+.nv-simulateur > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; }
+.nv-simulateur__boutons { display: flex; flex-wrap: wrap; gap: var(--nv-esp-2); padding-bottom: var(--nv-esp-3); }
+.nv-simulateur__boutons > .nv-bouton { min-height: 44px; }
+
 /* ---------------------------------------------------------------- Score façon arcade (#427, `api.arcade`)
    Dans le jeu, sans bloc : chiffres à largeur fixe (`012480`), libellé discret, vies en cœurs. */
 .nv-arcade {

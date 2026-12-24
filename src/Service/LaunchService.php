@@ -65,10 +65,11 @@ final class LaunchService
     /**
      * @param Exposition|null $exposition exposition où se trouve le visiteur, gardée si elle convient au parcours de l'étape
      *                                    ({@see Parcours::expositionPour()}) ; ignorée sans étape
+     * @param bool            $apercu     « Aperçu » de l'admin seulement (#619) : outils d'essai de la librairie
      */
-    public function createToken(Interactif $interactif, ?ParcoursInteractif $placement = null, ?Visiteur $visiteur = null, ?Exposition $exposition = null): LaunchToken
+    public function createToken(Interactif $interactif, ?ParcoursInteractif $placement = null, ?Visiteur $visiteur = null, ?Exposition $exposition = null, bool $apercu = false): LaunchToken
     {
-        $token = (new LaunchToken($interactif, $placement))->setVisiteur($visiteur);
+        $token = (new LaunchToken($interactif, $placement))->setVisiteur($visiteur)->setApercu($apercu);
         $this->ouvrirRemise($token);
         $token->setExposition($placement?->getParcours()->expositionPour($exposition));
         $this->em->persist($token);
@@ -118,6 +119,8 @@ final class LaunchService
             'medias' => (object) $this->medias->adressesDesTextes($interactif, $config), // images des textes mis en forme (#578)
             'visiteur' => $visiteur ? VisiteurController::profile($visiteur) : null,
             'expiresAt' => $token->getExpiresAt()->format(\DATE_ATOM),
+            // « Aperçu » de l'admin (#619) : la librairie montre ses outils d'essai (badges simulés)
+            'apercu' => $token->isApercu(),
             // Ressources lourdes déclarées par l'interactif (#485) : chemin logique → adresse (api.ressources.url())
             'ressources' => (object) $this->ressources->urls($interactif),
             // Temps réel (hub Mercure intégré à FrankenPHP, canal privé #95) : la config peut être mise à jour à chaud ;

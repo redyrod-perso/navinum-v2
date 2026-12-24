@@ -51,6 +51,7 @@ export const LAUNCH_TOKEN_PARAM = 'nv';
  *           (#578) : identifiant → adresse, tenu à jour par `onConfigChange`. Voir {@link TexteMisEnForme}.
  * @property {LaunchVisiteur|null} visiteur - Visiteur identifié, ou null
  * @property {string} expiresAt - Date d'expiration du jeton (ISO-8601)
+ * @property {boolean} apercu - Ouvert par « Aperçu » dans l'admin (#619), jamais par un visiteur : outils d'essai montrés
  * @property {Object<string, string>} ressources - Ressources lourdes déclarées par l'interactif (#485) : chemin
  *           logique → adresse. Voir {@link Ressources#url}.
  * @property {LaunchMercure|null} mercure - Hub et topics Mercure, ou null (aperçu hors parcours)

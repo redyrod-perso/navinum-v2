@@ -49,7 +49,7 @@ class ModeleInteractifTest extends WebTestCase
 
             $epreuve = Regles::resoudre($interactif->getConfigSchema(), $interactif->getConfigurationEffective(), '/enigmes');
             $this->assertNotNull($epreuve, 'épreuve vérifiable');
-            $this->assertSame(['partage' => false, 'essais' => 3, 'nombre' => 3, 'mode' => 'course', 'duree' => 0, 'requiert' => [], 'conjoint' => null, 'indices' => null, 'tirage' => null, 'passer' => false, 'limite' => null], $epreuve['regles']);
+            $this->assertSame(['partage' => false, 'essais' => 3, 'nombre' => 4, 'mode' => 'course', 'duree' => 0, 'requiert' => [], 'conjoint' => null, 'indices' => null, 'tirage' => null, 'passer' => false, 'limite' => null], $epreuve['regles']);
         } finally {
             foreach ($rapport['medaillesCreees'] as $libelle) {
                 $em->remove($em->getRepository(Medaille::class)->findOneBy(['libelle' => $libelle]));
@@ -95,7 +95,7 @@ class ModeleInteractifTest extends WebTestCase
 
         $fin = fn (): array => $post("/api/launch/$jeton/events", ['type' => 'enigmes.terminees', 'payload' => ['groupe' => $groupe, 'joueur' => 'Léa']])['gamification'];
         $premier = $fin();
-        $this->assertSame([30, 20], array_column($premier['xp'], 'points'), '3 énigmes et la victoire ; seule, pas de bonus « En équipe »');
+        $this->assertSame([40, 20], array_column($premier['xp'], 'points'), '4 énigmes et la victoire ; seule, pas de bonus « En équipe »');
         $this->assertSame($premier, $fin());
     }
 }

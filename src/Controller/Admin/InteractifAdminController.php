@@ -253,7 +253,7 @@ final class InteractifAdminController extends AbstractCrudController
         /** @var Interactif $interactif */
         $interactif = $this->findEntity($id);
         $this->checkCsrf($request, 'preview'.$id);
-        $url = $this->launch->launchUrl($this->launch->createToken($interactif));
+        $url = $this->launch->launchUrl($this->launch->createToken($interactif, apercu: true));
         if (null === $url) {
             $this->addFlash('warning', 'Cet interactif n\'a pas d\'URL de lancement (champ « URL fichier interactif »).');
 

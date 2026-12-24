@@ -42,6 +42,7 @@ Navinum ouvre `<url>?nv=<jeton>` (jeton : 48 caractères hexadécimaux, valable 
   "medias":     { "<identifiant>": "https://<navinum>/medias/… (images citées par les textes mis en forme de config, #578 ; {} sinon)" },
   "visiteur":   { "id": "uuid", "pseudo": "Alice", "anonyme": false, "avatarReglages": { "v": 1, … } | null } | null,
   "expiresAt":  "2026-11-22T06:00:00+00:00",
+  "apercu":     false,
   "ressources": { "modeles/port.glb": "https://…/ressources/{uuid de l'interactif}/port-1a2b3c4d.glb" },
   "mercure":    { "hub": "https://…/.well-known/mercure", "jeton": "<JWT d'abonnement>", "expire": "2026-11-22T06:00:00+00:00",
                   "topics": { "config": "/navinum/parcours-interactif/{uuid}/config" } } | null
@@ -51,6 +52,9 @@ Navinum ouvre `<url>?nv=<jeton>` (jeton : 48 caractères hexadécimaux, valable 
 
 Fusion de la configuration (`App\Service\ConfigSchema::merge`) : récursive, les objets sont fusionnés clé par clé,
 les listes et les valeurs simples sont remplacées. `visiteur` ne porte jamais l'identité civile du visiteur.
+
+`apercu` (#619) : vrai seulement pour un lancement ouvert par « Aperçu » dans l'admin (Interactifs), jamais pour un visiteur. La
+librairie y montre ses outils d'essai (badges simulés).
 
 `ressources` (#485) : ressources lourdes déclarées par l'interactif (`x-navinum.ressources` du manifeste), chemin
 logique → adresse sous `RESSOURCES_URL` ; `[]` s'il n'en déclare pas. Lues par `api.ressources.url(chemin)`.

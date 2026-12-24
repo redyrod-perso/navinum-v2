@@ -235,6 +235,8 @@
     la répétition : Navinum ne connaît pas les jours de fermeture du musée. « Une fois » un jour sans exposition est refusé.
   - Retirer l'étape de son parcours supprime ses rendez-vous. Ce que fait le serveur à l'heure dite : `interactifs.md`,
     « Rendez-vous programmés ».
+- **Essayer un jeu à badges sans lecteur (#619)** : Interactifs › « Aperçu » (triangle vert) ; le jeu montre « Simuler un badge »
+  tant qu'il en attend un. « Lancer » depuis un parcours montre le jeu comme un visiteur le voit, sans ces boutons.
 - **Badges (#5)** : Admin › Matériel › « Badges RFID » et « Groupes de badges » (admin seulement). Le numéro d'un badge se
   saisit ou se lit (lecteur USB) mais ne s'affiche jamais : le champ « Repère » (« Badge 12 ») sert à le reconnaître.
   « Retrouver », en haut de la liste, ouvre la fiche du badge passé sur le lecteur (en POST : le numéro ne va pas dans une

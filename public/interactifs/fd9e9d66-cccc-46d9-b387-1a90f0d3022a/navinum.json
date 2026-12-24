@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Oedipus_and_the_Sphinx_MET_DP-14201-023.jpg",
     "licence": "CC0"
   },
-  "version": "1.6.1",
+  "version": "1.7.0",
   "editeur": "Navinum",
   "description": "Modèle de départ d'un interactif (#101) : un groupe résout des énigmes ; chaque réponse est vérifiée par le serveur, qui tient les scores et désigne le gagnant. À copier avec bin/nouvel-interactif.",
   "source_type": "html5",
@@ -50,7 +50,7 @@
         "type": "integer",
         "minimum": 1,
         "maximum": 50,
-        "default": 3
+        "default": 4
       },
       "joueursMax": {
         "title": "Joueurs maximum par partie",
@@ -89,6 +89,12 @@
               "type": "string",
               "minLength": 1
             },
+            "badge": {
+              "title": "Se règle en passant un badge",
+              "description": "Le joueur passe un badge devant le lecteur, ou touche « Continuer sans badge ». Solution à saisir : badge.",
+              "type": "boolean",
+              "default": false
+            },
             "solution": {
               "title": "Solution",
               "description": "Secret : jamais envoyé au navigateur ; comparée sans tenir compte des majuscules ni des espaces autour.",
@@ -123,6 +129,11 @@
           {
             "question": "J'ai des dents, mais je ne mords jamais. Qui suis-je ?",
             "solution": "peigne"
+          },
+          {
+            "question": "La dernière porte n'a pas de serrure. Passe un badge pour l'ouvrir.",
+            "badge": true,
+            "solution": "badge"
           }
         ]
       }

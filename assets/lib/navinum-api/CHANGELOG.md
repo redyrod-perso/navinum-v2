@@ -7,6 +7,19 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.91.0] - 2026-12-25
+
+### Added
+- **Un jeu réagit au passage d'un badge** (#619) : `api.rfid.surBadge(({ badge, source, premier }) => …, { antiRebond })`.
+  `badge` est un identifiant opaque, tiré au hasard à chaque page ; le numéro du badge n'est jamais donné au jeu. Ce n'est pas une
+  connexion. Un badge laissé sur le lecteur ne compte qu'une fois. Pendant l'activation d'un badge, le jeu ne reçoit rien.
+- `api.rfid.ouvrirNfc()` : lecture par le téléphone (Web NFC), sur un geste du joueur. `api.rfid.sources()` est ouvert aux jeux.
+- **Badges simulés** (« Badge A », « Badge B », « Nouveau badge ») dans « Aperçu » de l'admin, tant que le jeu écoute les badges.
+  Contexte de lancement : `ctx.apercu`, dit par le serveur, toujours faux chez un visiteur.
+
+### Changed
+- `api.rfid.disponible()` répond aussi « oui » dans « Aperçu » de l'admin, où les badges se simulent.
+
 ## [0.90.0] - 2026-12-24
 
 ### Added

@@ -30,6 +30,15 @@ export function suiteDuVerdict(verdict, { enigme, total }) {
     return { retour, suivante, terminer: passer && suivante >= total };
 }
 
+/**
+ * Réponse envoyée quand une énigme à badge est réglée : la solution à saisir dans l'admin. Ni le jeu ni le serveur ne
+ * reconnaissent un badge précis : l'énigme montre comment réagir à un passage, elle ne prouve rien.
+ */
+export const REPONSE_BADGE = 'badge';
+
+/** Cette énigme se règle-t-elle en passant un badge (`badge` dans la configuration), au lieu d'une réponse saisie ? */
+export const attendBadge = (enigme) => enigme?.badge === true;
+
 /** Titre de l'écran de fin, selon le mode de l'épreuve. */
 export function titreDeFin(etat) {
     if (etat.epreuve?.mode === 'cooperatif') {
