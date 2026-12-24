@@ -1,0 +1,246 @@
+/*
+ * Moteur du chemin animé du portail (#599) : une toile, une caméra que le défilement natif fait avancer, et le dessin
+ * d'un plan (voir trace.js). Il ne connaît ni les pages ni l'API : une page lui donne ses scènes et place elle-même ses
+ * liens et ses textes, en HTML, par-dessus la toile. Sert aussi à un aperçu, dans une zone qui défile.
+ *
+ *   const chemin = new Chemin(toile, { scenes: [exposition.scene, …], espace, auDessin(etat) { … }, auToucher(rang) { … } });
+ *   chemin.allerA(1);
+ *   chemin.arreter();
+ */
+import { cadrer, densite, placerCamera } from './camera.js';
+import { lireCouleurs, melangerCouleurs, teinte, versRvb } from './couleurs.js';
+import { dessinerScene, imagesDe, preparerScene } from './dessin-scene.js';
+import { DUREE_ONDE, dessinerLigne, dessinerRepere, dessinerSol } from './dessin.js';
+import { Finesse } from './finesse.js';
+import { Images } from './images.js';
+import { dureeImage, suivre } from './mouvement.js';
+import { borner } from './outils.js';
+import { avancerScene, etatFerme, sceneTouchee, segments } from './scene.js';
+import { tracerChemin } from './trace.js';
+
+/** Part de la couleur de la scène proche dans le fond. */
+const TEINTE_FOND = 0.07;
+/** Avancée qui sépare le visiteur d'une scène quand elle s'ouvre : elle est alors entrée dans l'écran. */
+const APPROCHE = { debout: 0.95, large: 0.75 };
+/** Avancée où ses images sont demandées, et où son dessin préparé est libéré. */
+const AVANCE_IMAGES = 2.2;
+const OUBLI = 4;
+
+export class Chemin {
+    /**
+     * @param {HTMLCanvasElement} toile - sa taille vient de la feuille de style
+     * @param {Object} options
+     * @param {Array<Object>} options.scenes - dans l'ordre, au format du catalogue (`sol`, `forme`, `couleur`, `objets`,
+     *   tous facultatifs), avec en plus `progression` : l'état de chaque jeu, voir `segments`. Relues à chaque image :
+     *   changer une progression, puis appeler `demander()`
+     * @param {string} [options.genre] - taille des scènes, clé de `RAYONS`
+     * @param {number} [options.suite] - avancée possible après la dernière scène
+     * @param {Window|Element} [options.defileur=window] - ce que le visiteur fait défiler
+     * @param {HTMLElement} [options.espace] - élément qui reçoit la hauteur nécessaire au défilement
+     * @param {(nombre: number, cadre: Object, options: Object) => Object} [options.tracer=tracerChemin] - rend le plan
+     * @param {(etat: {plan: Object, vue: Object, avancee: number, etats: Array}) => void} [options.auDessin] - après chaque
+     *   image, pour placer les textes de la page ; `etats` : `{ ouverture, trace, … }` de chaque scène, voir `etatFerme`
+     * @param {(rang: number) => void} [options.auToucher] - scène touchée ou cliquée sur la toile. Un lien de la page doit
+     *   permettre la même chose au clavier
+     */
+    constructor(toile, { scenes, genre, suite, defileur = window, espace = null, tracer = tracerChemin, auDessin = null, auToucher = null }) {
+        Object.assign(this, { toile, scenes, genre, suite, defileur, espace, tracer, auDessin, auToucher });
+        this.ctx = toile.getContext('2d');
+        this.plan = null;
+        this.avancee = 0;
+        this.temps = 0;
+        this.avant = null;
+        this.attente = null;
+        this.pointeur = null;
+        this.designee = -1;
+        this.ondes = [];
+        this.etats = scenes.map(etatFerme);
+        this.contenus = [];
+        this.finesse = new Finesse();
+        if (!this.ctx) return; // sans canvas, la page garde ses liens
+        this.images = new Images(() => this.demander());
+
+        this.preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+        this.ecoutes = new AbortController();
+        const ecouter = (cible, type, action) => cible.addEventListener(type, action, { passive: true, signal: this.ecoutes.signal });
+        ecouter(defileur, 'scroll', () => this.demander());
+        ecouter(this.preference, 'change', () => this.demander());
+        ecouter(document, 'visibilitychange', () => (document.hidden ? this.suspendre() : this.demander()));
+        ecouter(window, 'pointermove', (e) => this.viser(e));
+        ecouter(document.documentElement, 'pointerleave', () => this.viser(null));
+        ecouter(toile, 'click', (e) => {
+            const rang = this.sceneSous(this.surLaToile(e));
+            if (rang >= 0) this.auToucher?.(rang);
+        });
+        this.observateur = new ResizeObserver(() => this.mesurer());
+        this.observateur.observe(toile);
+        this.mesurer();
+    }
+
+    get reduit() {
+        return this.preference.matches;
+    }
+
+    /** Avancée voulue par le défilement ; un rebond du navigateur au bout de la page ne sort pas du chemin. */
+    get cible() {
+        const px = this.defileur === window ? window.scrollY : this.defileur.scrollTop;
+        return borner(px / this.plan.pas, 0, this.plan.fin);
+    }
+
+    /** Fait défiler jusqu'à l'avancée `v` (le rang d'une scène). */
+    allerA(v, { doux = true } = {}) {
+        if (!this.plan) return;
+        this.defileur.scrollTo({ top: v * this.plan.pas, behavior: doux && !this.reduit ? 'smooth' : 'instant' });
+    }
+
+    /** Relit la taille de la toile et le thème, puis refait le plan en gardant la place du visiteur. */
+    mesurer() {
+        if (!this.ctx) return;
+        const { clientWidth: largeur, clientHeight: hauteur } = this.toile;
+        if (!largeur || !hauteur) return; // toile cachée (onglet fermé) : remesurée quand elle s'affiche
+        const place = this.plan ? this.cible : null;
+        const points = densite(largeur, hauteur, window.devicePixelRatio) * this.finesse.valeur;
+        this.toile.width = Math.round(largeur * points);
+        this.toile.height = Math.round(hauteur * points);
+        this.ctx.setTransform(points, 0, 0, points, 0, 0);
+        this.points = points;
+        this.cadre = cadrer(largeur, hauteur);
+        this.couleurs = lireCouleurs(this.toile, this.ctx);
+        this.teintes = this.scenes.map((scene) => versRvb(scene.couleur) ?? this.couleurs.progression);
+        const pas = this.plan?.pas;
+        this.plan = this.tracer(this.scenes.length, this.cadre, { genre: this.genre, suite: this.suite });
+        this.contenus = [];
+        this.duFondVersLAvant = this.plan.scenes.map((_, i) => i).sort((a, b) => this.plan.scenes[b].z - this.plan.scenes[a].z);
+        if (this.espace) this.espace.style.height = `${this.plan.hauteurPage}px`;
+        if (place === null) this.avancee = this.cible;
+        else if (pas !== this.plan.pas) this.allerA(place, { doux: false });
+        this.animer(0);
+        this.dessiner(); // la nouvelle taille a vidé la toile : pas d'image blanche en attendant la suivante
+        this.demander();
+    }
+
+    /** Souris au-dessus de la toile ; le doigt, lui, sert à défiler. */
+    viser(evenement) {
+        const avant = this.pointeur;
+        this.pointeur = evenement?.pointerType === 'mouse' ? this.surLaToile(evenement) : null;
+        if (avant || this.pointeur) this.demander();
+    }
+
+    /** Met une scène en valeur, comme la souris : lien de la page survolé ou choisi au clavier ; -1 : aucune. */
+    designer(rang) {
+        this.designee = rang;
+        this.demander();
+    }
+
+    surLaToile({ clientX, clientY }) {
+        const cadre = this.toile.getBoundingClientRect();
+        return { x: clientX - cadre.left, y: clientY - cadre.top };
+    }
+
+    /** Rang de la scène sous un point de la toile ; -1 : aucune. */
+    sceneSous(point) {
+        if (!point || !this.plan) return -1;
+        return sceneTouchee(this.vue, this.plan.scenes, this.plan.scenes.map((_, i) => this.contenus[i]?.haut ?? 0), point.x, point.y);
+    }
+
+    /** Demande une image, une seule à la fois ; rien quand l'onglet est caché. */
+    demander() {
+        if (this.attente !== null || !this.plan || document.hidden) return;
+        this.attente = requestAnimationFrame((heure) => this.image(heure));
+    }
+
+    suspendre() {
+        if (this.attente !== null) cancelAnimationFrame(this.attente);
+        this.attente = null;
+        this.avant = null;
+    }
+
+    image(heure) {
+        this.attente = null;
+        const duree = dureeImage(this.avant, heure);
+        if (!this.reduit) {
+            this.temps += duree;
+            if (this.avant !== null && this.finesse.noter((heure - this.avant) / 1000)) this.mesurer();
+        }
+        this.avant = heure;
+        this.avancee = suivre(this.avancee, this.cible, duree, this.reduit);
+        this.animer(duree);
+        this.dessiner();
+        // En mouvement réduit, rien ne bouge tout seul : la prochaine image attend un geste, ou une image qui arrive
+        if (this.reduit) this.avant = null;
+        else this.demander();
+    }
+
+    get vue() {
+        return placerCamera(this.cadre, 0, -this.plan.ecart * this.avancee);
+    }
+
+    /** Images à charger, ouverture et mise en valeur des scènes. */
+    animer(duree) {
+        const { plan, reduit, scenes } = this;
+        const approche = APPROCHE[this.cadre.large ? 'large' : 'debout'];
+        const visee = this.sceneSous(this.pointeur);
+        const curseur = visee >= 0 && this.auToucher ? 'pointer' : '';
+        if (this.toile.style.cursor !== curseur) this.toile.style.cursor = curseur;
+        this.ondes = reduit ? [] : this.ondes.filter((onde) => (onde.age += duree) < DUREE_ONDE);
+        plan.scenes.forEach((place, i) => {
+            const loin = Math.abs(this.avancee - place.v);
+            const adresses = imagesDe(scenes[i]);
+            if (loin < AVANCE_IMAGES) this.images.demander(adresses);
+            const etat = this.etats[i];
+            const fermee = etat.ouverture === 0;
+            avancerScene(etat, { proche: loin < approche, charge: this.images.avancement(adresses), survolee: i === visee || i === this.designee, duree, reduit });
+            if (fermee && etat.ouverture > 0 && !reduit) this.ondes.push({ x: place.x, z: place.z, age: 0, couleur: this.teintes[i] });
+            if (loin > OUBLI) this.contenus[i] = null;
+            else if (etat.prete) this.preparer(i, adresses);
+        });
+    }
+
+    /** Prépare le dessin d'une scène, et le refait si une image en retard est arrivée. */
+    preparer(i, adresses) {
+        const lire = (adresse) => this.images.lire(adresse);
+        const presentes = adresses.filter(lire).length;
+        if (this.contenus[i]?.presentes === presentes) return;
+        this.contenus[i] = { presentes, ...preparerScene(this.scenes[i], lire, this.cadre.echelle * this.points, this.plan.scenes[i].rayon) };
+    }
+
+    dessiner() {
+        const { ctx, plan, cadre, couleurs, avancee, teintes, temps, vue } = this;
+        ctx.fillStyle = teinte(this.fond());
+        ctx.fillRect(0, 0, cadre.largeur, cadre.hauteur);
+        dessinerSol(ctx, vue, { couleurs, scenes: plan.scenes, pointeur: this.reduit ? null : this.pointeur, ondes: this.ondes });
+        for (const ligne of plan.lignes) {
+            const couleur = ligne.couleur ?? couleurs.progression;
+            dessinerLigne(ctx, vue, ligne, couleur, avancee);
+            dessinerRepere(ctx, vue, plan, ligne, { couleur, eclat: couleurs.eclat, avancee, temps });
+        }
+        for (const i of this.duFondVersLAvant) {
+            const place = plan.scenes[i];
+            dessinerScene(ctx, vue, place, this.contenus[i], this.etats[i], {
+                couleur: teintes[i], couleurs, temps, segments: segments(this.scenes[i].progression), loin: Math.abs(avancee - place.v),
+            });
+        }
+        this.auDessin?.({ plan, vue, avancee, etats: this.etats });
+    }
+
+    /** Fond du thème, à peine teinté par la scène la plus proche. */
+    fond() {
+        const { teintes, avancee, couleurs } = this;
+        if (!teintes.length) return couleurs.fond;
+        const rang = Math.min(Math.floor(avancee), teintes.length - 1);
+        const suivante = teintes[Math.min(rang + 1, teintes.length - 1)];
+        return melangerCouleurs(couleurs.fond, melangerCouleurs(teintes[rang], suivante, borner(avancee - rang)), TEINTE_FOND);
+    }
+
+    /** Arrête le dessin et toutes les écoutes (page quittée, aperçu fermé). */
+    arreter() {
+        if (!this.ctx) return;
+        this.suspendre();
+        this.ecoutes.abort();
+        this.observateur.disconnect();
+        this.images.arreter();
+        this.contenus = [];
+        this.plan = null;
+        this.ctx = null;
+    }
+}

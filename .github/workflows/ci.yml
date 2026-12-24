@@ -202,6 +202,10 @@ jobs:
         working-directory: .
         run: node --test tests/Outils/*.test.cjs
 
+      - name: Chemin animé du portail (assets/portail/chemin, #599) - tests du calcul et du moteur
+        working-directory: .
+        run: node --test tests/Portail/*.test.mjs
+
       - name: Les interactifs passent uniquement par la librairie (pas de fetch/EventSource/localStorage directs)
         working-directory: .
         run: bin/check-interactifs.sh

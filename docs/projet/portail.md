@@ -182,6 +182,68 @@
   - **Catalogue** : `scene` de chaque exposition et de chaque étape, déjà choisie, toutes les clés présentes et adresses
     absolues : `{ origine, sol: { image, cadrage } | null, forme, couleur, objets }`. `origine` dit d'où elle vient :
     `scene`, `interactif`, `image` (l'image posée au sol, `objets` vide) ou `neutre` (`sol` null, `objets` vide).
+- **Moteur du chemin animé (#596, #599)** : `assets/portail/chemin/`, modules JavaScript sans librairie ni lien avec les pages
+  (il servira aussi à l'aperçu de l'admin). Dessin sur un `canvas` 2D ; les liens et les textes restent du HTML posé
+  par-dessus par la page. Aucune page ne l'utilise encore (accueil : #600).
+
+  | Module | Rôle |
+  |---|---|
+  | `chemin.js` | `Chemin`, le moteur : taille, défilement, images, arrêt |
+  | `trace.js` | `tracerChemin()` rend un **plan** : place des scènes, ligne brisée, pointillés, hauteur de page. Calcul seulement |
+  | `camera.js` | sol vu de haut : `projeter()` (sol → écran), `versLeSol()` (écran → sol). Calcul seulement |
+  | `scene.js` | place des objets, animations, ouverture, segments de l'anneau, zone à toucher, cadrage du sol. Calcul seulement |
+  | `mouvement.js` | la caméra rattrape le défilement ; mouvement réduit. Calcul seulement |
+  | `finesse.js` | moins de points dessinés quand l'appareil peine. Calcul seulement |
+  | `images.js` | chargement des images des scènes |
+  | `couleurs.js` | couleurs lues dans les variables `--nv-*` |
+  | `dessin.js` | sol, pointillés, repère du visiteur, cercle, trait de lumière, halo |
+  | `dessin-scene.js` | `preparerScene()` (images mises à leur taille, une fois) et `dessinerScene()` |
+
+  ```js
+  const chemin = new Chemin(toile, {
+      scenes: [{ ...exposition.scene, progression: ['termine', 'en_cours', 'dispo'] }, {}],   // `scene` du catalogue
+      espace,                                       // élément qui reçoit la hauteur nécessaire au défilement
+      auDessin({ plan, vue, avancee, etats }) {},   // après chaque image : placer les textes avec projeter(vue, x, y, z)
+      auToucher(rang) {},                           // scène touchée ou cliquée
+  });
+  chemin.allerA(2);    // défile jusqu'à la troisième scène
+  chemin.designer(2);  // met une scène en valeur, comme la souris (lien de la page survolé ou choisi au clavier) ; -1 : aucune
+  chemin.arreter();    // à la déconnexion du contrôleur Stimulus
+  ```
+
+  - **Avancée** `v` : 0 sur la première scène, 1 sur la deuxième… Le **défilement natif** la donne (`plan.pas` px par
+    scène) ; `defileur` remplace la fenêtre par une zone qui défile. Écran tourné ou redimensionné : le visiteur reste
+    devant la même scène. Hauteur de la toile : `100%`, puis `100lvh` si le navigateur le connaît, pour que la barre
+    d'adresse d'un téléphone ne la redimensionne pas à chaque défilement.
+  - **Scène** : format du catalogue (plus haut), toutes les clés facultatives. Fermée (cercle en pointillés), elle s'ouvre
+    quand le visiteur approche et le reste. `forme: globe` : ciel de la couleur de la scène et objets sous une demi-sphère
+    de verre. Sans aucune image, ou si toutes manquent : une boussole.
+  - **Objets** : places prévues pour 1 à 5 objets (`EMPLACEMENTS`), **le premier de la liste est devant**. La taille est
+    bornée pour qu'aucun ne dépasse l'anneau, animation comprise. `traverse` suppose un objet dessiné tourné vers la droite.
+  - **Sol** : la zone du `cadrage`, exactement ; sans cadrage, une photo 4:3 est montrée entière, une image haute ou un
+    panorama sont recentrés (`cadrerSol()`).
+  - **Anneau de progression** : `progression` donne l'état de chaque jeu (valeurs de `/api/visiteur/moi/progression`), un
+    segment chacun sur l'avant de l'anneau : `termine` plein, `en_cours` à moitié tracé, autre valeur à faire ; tout
+    terminé : couleur de la récompense. Vide, ou un seul jeu jamais ouvert : anneau simple. Pour la changer en cours de
+    visite : `scenes[i].progression = […]`, puis `chemin.demander()`. La page dit la même chose en texte.
+  - **Chargement** : les images sont demandées quand le visiteur est à environ deux scènes ; l'anneau se trace avec elles
+    (`etats[i].trace`, 0 à 1), puis la scène s'ouvre (`etats[i].ouverture`). Tout est déjà là : aucune attente ajoutée.
+    Une image absente, ou plus lente que 8 s, ne bloque pas la scène ; en retard, elle y est ajoutée.
+  - **Zone à toucher** : le rond et ce qui se dresse au-dessus, 44 px au moins. La toile n'est pas accessible au clavier :
+    chaque scène a aussi son lien dans la page.
+  - **Performance** : sols et objets préparés une fois à leur taille, libérés loin du visiteur. Sous 38 images par seconde
+    environ, la toile perd des points par paliers (`chemin.finesse.valeur`, de 1 à 0,56) ; si cela ne change rien (écran
+    limité à 30 images par seconde), la finesse est rendue.
+  - **Tailles validées** (`RAYONS`, testées) : exposition 206 px à 390 × 844 et 381 px à 1440 × 900, jeu 133 et 239 px.
+  - **Autre disposition** : l'option `tracer` accepte toute fonction qui rend un plan de même forme (plusieurs lignes,
+    chacune avec sa `couleur` `[r, v, b]`).
+  - **Mouvement réduit** (`prefers-reduced-motion`, suivi même s'il change pendant la visite) : aucune image tant que le
+    visiteur ne fait rien et que rien n'arrive, caméra tout de suite à sa place, scènes ouvertes d'un coup, objets au
+    repos, même contenu. **Onglet caché** : rien ne tourne.
+  - **Thème** : `--nv-ligne-1` à `--nv-ligne-5`, une couleur par parcours d'une exposition (dans les deux variantes ;
+    distinctes et lisibles en texte, testé par `CouleursJoueursThemeTest`). Thème changé page ouverte : `chemin.mesurer()`.
+  - **Tests** : `node --test tests/Portail/*.test.mjs` (CI et `bin/verifier-pr.sh`). Page d'essai sans Symfony, avec les
+    images par seconde : `tests/Portail/essai-chemin.html` (mode d'emploi en tête du fichier).
 - **« En ce moment » : présence du portail (#400)** : service `App\Portail\EnCeMoment`, sans table.
   - **Collecte** : chaque page (portail, jeu) demande `POST /api/portail/presence/abonnement` `{ exposition?, interactif? }`
     (Bearer facultatif ; 120/min par visiteur connecté, sinon 600/min par adresse : les visiteurs d'un musée sortent souvent

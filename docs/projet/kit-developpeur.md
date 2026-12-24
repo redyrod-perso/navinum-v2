@@ -1723,6 +1723,7 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   ```
 
   - `objets` (1 à 5) est la seule clé obligatoire. Une image d'objet est **détourée** (fond transparent), PNG ou WebP.
+    Le premier de la liste est devant ; un objet qui `traverse` la scène est dessiné tourné vers la droite.
     Valeurs permises et défauts : `portail.md`, « Scènes du portail animé ».
   - Images : fichiers livrés dans `public/` du jeu, donc dans son build, en chemin relatif. Elles restent dans le
     dossier du jeu, sans passer par la médiathèque. Un jeu externe (`url`) ne peut donc pas livrer de scène.

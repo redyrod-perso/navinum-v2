@@ -1,0 +1,303 @@
+// Moteur du chemin animé du portail (#599), avec une page simulée : quand il dessine, quand il se tait.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { projeter } from '../../assets/portail/chemin/camera.js';
+import { Chemin } from '../../assets/portail/chemin/chemin.js';
+import { ATTENTE_MAX } from '../../assets/portail/chemin/images.js';
+
+/** Page simulée : images demandées à la main, défilement et préférences réglables. */
+function page({ reduit = false, largeur = 390, hauteur = 844 } = {}) {
+    const images = new Map();
+    let numero = 0;
+    const appels = {};
+    const ctx = new Proxy({ fillStyle: '', globalAlpha: 1 }, {
+        get: (o, cle) => o[cle] ?? ((...args) => {
+            (appels[cle] ??= []).push(args);
+            return String(cle).startsWith('create') ? { addColorStop() {} } : undefined;
+        }),
+    });
+    const demandees = new Map();
+    const preference = Object.assign(new EventTarget(), { matches: reduit });
+    const fenetre = Object.assign(new EventTarget(), {
+        scrollY: 0,
+        devicePixelRatio: 2,
+        matchMedia: () => preference,
+        scrollTo({ top, behavior }) { fenetre.dernier = { top, behavior }; fenetre.scrollY = top; },
+    });
+    const observateur = { actif: false, prevenir: null };
+    Object.assign(globalThis, {
+        window: fenetre,
+        document: Object.assign(new EventTarget(), {
+            hidden: false,
+            documentElement: new EventTarget(),
+            createElement: () => ({ getContext: () => ctx }),
+        }),
+        Image: class {
+            set src(adresse) { demandees.set(adresse, this); }
+            decode() { return Promise.resolve(); }
+        },
+        getComputedStyle: () => ({ color: 'rgb(1, 2, 3)', getPropertyValue: () => '#5cc2b5' }),
+        ResizeObserver: class {
+            constructor(action) { observateur.prevenir = action; }
+            observe() { observateur.actif = true; }
+            disconnect() { observateur.actif = false; }
+        },
+        requestAnimationFrame: (action) => { images.set(++numero, action); return numero; },
+        cancelAnimationFrame: (n) => images.delete(n),
+    });
+    const toile = Object.assign(new EventTarget(), {
+        style: {}, clientWidth: largeur, clientHeight: hauteur, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0 }),
+    });
+    let heure = 0;
+    return {
+        toile, fenetre, preference, images, observateur, appels, demandees,
+        espace: { style: {} },
+        /** Une image demandée au réseau arrive (ou échoue). */
+        async arriver(adresse, { largeur: naturalWidth = 400, hauteur: naturalHeight = 300, echec = false } = {}) {
+            const image = Object.assign(demandees.get(adresse), { naturalWidth, naturalHeight });
+            if (echec) image.onerror(); else image.onload();
+            await new Promise((suite) => { setImmediate(suite); });
+        },
+        souris(type, x, y, cible = fenetre) { cible.dispatchEvent(Object.assign(new Event(type), { pointerType: 'mouse', clientX: x, clientY: y })); },
+        /** Joue les images demandées, `n` fois ; rend le nombre d'images vraiment dessinées. */
+        jouer(n = 1, duree = 16) {
+            let jouees = 0;
+            for (let i = 0; i < n; i++) {
+                heure += duree;
+                for (const [cle, action] of [...images]) { images.delete(cle); action(heure); jouees++; }
+            }
+            return jouees;
+        },
+        defiler(px) { fenetre.scrollY = px; fenetre.dispatchEvent(new Event('scroll')); },
+        cacher(oui) { document.hidden = oui; document.dispatchEvent(new Event('visibilitychange')); },
+    };
+}
+const TROIS = [{ couleur: '#e9a05a' }, {}, { couleur: null }];
+
+test('le défilement de la page fait avancer la caméra, sans saut', () => {
+    const p = page();
+    const etats = [];
+    const chemin = new Chemin(p.toile, { scenes: TROIS, espace: p.espace, auDessin: (e) => etats.push(e.avancee) });
+    assert.equal(p.espace.style.height, `${chemin.plan.hauteurPage}px`);
+    assert.equal(p.toile.width, 780);
+    p.jouer(2);
+    p.defiler(chemin.plan.pas);
+    p.jouer(1);
+    assert.ok(etats.at(-1) > 0 && etats.at(-1) < 0.5);
+    p.jouer(200);
+    assert.equal(etats.at(-1), 1);
+});
+
+test('mouvement réduit : une image par geste, puis plus rien ; le même contenu, à la bonne place', () => {
+    const p = page({ reduit: true });
+    let dernier;
+    const chemin = new Chemin(p.toile, { scenes: TROIS, auDessin: (e) => { dernier = e; } });
+    p.jouer(5);
+    assert.equal(p.images.size, 0, 'aucune image en attente');
+    p.defiler(2 * chemin.plan.pas);
+    assert.equal(p.jouer(5), 1);
+    assert.equal(dernier.avancee, 2);
+    assert.equal(dernier.plan.scenes.length, 3);
+    assert.equal(chemin.temps, 0);
+    chemin.allerA(1);
+    assert.equal(p.fenetre.dernier.behavior, 'instant');
+});
+
+test('mouvement réduit demandé ou levé pendant la visite : suivi aussitôt', () => {
+    const p = page();
+    new Chemin(p.toile, { scenes: TROIS });
+    p.jouer(3);
+    assert.equal(p.images.size, 1);
+    p.preference.matches = true;
+    p.jouer(2);
+    assert.equal(p.images.size, 0);
+    p.preference.matches = false;
+    p.preference.dispatchEvent(new Event('change'));
+    p.jouer(3);
+    assert.equal(p.images.size, 1);
+});
+
+test('onglet caché : rien ne tourne, puis le dessin reprend', () => {
+    const p = page();
+    const chemin = new Chemin(p.toile, { scenes: TROIS });
+    p.jouer(3);
+    p.cacher(true);
+    assert.equal(p.images.size, 0);
+    p.defiler(500);
+    p.observateur.prevenir();
+    assert.equal(p.images.size, 0);
+    p.cacher(false);
+    assert.equal(p.jouer(3), 3);
+    assert.ok(chemin.avancee > 0);
+});
+
+test('taille changée (téléphone tourné) : le visiteur reste devant la même scène', () => {
+    const p = page();
+    const chemin = new Chemin(p.toile, { scenes: TROIS });
+    p.defiler(chemin.plan.pas);
+    p.jouer(200);
+    const avant = chemin.plan.pas;
+    Object.assign(p.toile, { clientWidth: 1440, clientHeight: 900 });
+    p.observateur.prevenir();
+    assert.notEqual(chemin.plan.pas, avant);
+    assert.equal(p.fenetre.dernier.top, chemin.plan.pas);
+    assert.equal(chemin.cible, 1);
+    // Toile cachée : le plan reste celui d'avant
+    Object.assign(p.toile, { clientWidth: 0, clientHeight: 0 });
+    p.observateur.prevenir();
+    assert.equal(chemin.cadre.largeur, 1440);
+});
+
+test('rebond au bout de la page, chemin vide : jamais hors du chemin', () => {
+    const p = page();
+    const chemin = new Chemin(p.toile, { scenes: TROIS });
+    p.defiler(-80);
+    assert.equal(chemin.cible, 0);
+    p.defiler(1e6);
+    assert.equal(chemin.cible, chemin.plan.fin);
+    const vide = new Chemin(p.toile, { scenes: [] });
+    p.jouer(3);
+    assert.equal(vide.avancee, 0);
+});
+
+const COMPOSEE = { sol: { image: '/sol.jpg', cadrage: null }, forme: 'plat', couleur: null, objets: [{ image: '/a.webp', taille: 1, animation: 'flotte' }, { image: '/b.webp' }] };
+
+test('scène : son anneau se trace pendant le chargement, puis elle s’ouvre et le reste', async () => {
+    const p = page();
+    const chemin = new Chemin(p.toile, { scenes: [COMPOSEE, {}, {}, { sol: { image: '/loin.jpg' } }] });
+    const [etat, voisine] = chemin.etats;
+    p.jouer(30);
+    assert.deepEqual([...p.demandees.keys()], ['/sol.jpg', '/a.webp', '/b.webp'], 'les images lointaines attendent');
+    assert.deepEqual([etat.vue, etat.ouverture, etat.trace], [true, 0, 0]);
+    assert.equal(voisine.vue, false);
+    await p.arriver('/sol.jpg');
+    p.jouer(60);
+    assert.ok(Math.abs(etat.trace - 1 / 3) < 1e-9, 'l’anneau montre la part arrivée');
+    await p.arriver('/a.webp');
+    await p.arriver('/b.webp');
+    p.jouer(120);
+    assert.equal(etat.ouverture, 1);
+    assert.deepEqual(chemin.contenus[0].objets.map((o) => o.rang), [1, 0], 'du fond vers l’avant');
+    p.defiler(3 * chemin.plan.pas);
+    p.jouer(200);
+    assert.ok(p.demandees.has('/loin.jpg'));
+    assert.equal(etat.ouverture, 1);
+    assert.equal(chemin.etats[1].ouverture, 1, 'ouverte au passage');
+    chemin.arreter();
+});
+
+test('scène : images déjà là, elle s’ouvre à la première image, sans anneau de chargement', () => {
+    const p = page();
+    const chemin = new Chemin(p.toile, { scenes: [{}] });
+    p.jouer(2);
+    assert.ok(chemin.etats[0].ouverture > 0);
+    assert.equal(chemin.etats[0].trace, 0);
+    assert.equal(chemin.contenus[0].neutre, true);
+});
+
+test('scène : une image absente ne bloque rien ; en retard, elle est ajoutée ; sans aucune, la scène est neutre', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const p = page();
+    const chemin = new Chemin(p.toile, { scenes: [COMPOSEE] });
+    p.jouer(2);
+    await p.arriver('/sol.jpg', { echec: true });
+    await p.arriver('/a.webp', { largeur: 0 });
+    p.jouer(100);
+    assert.equal(chemin.etats[0].ouverture, 0);
+    t.mock.timers.tick(ATTENTE_MAX);
+    p.jouer(100);
+    assert.equal(chemin.etats[0].ouverture, 1);
+    assert.equal(chemin.contenus[0].neutre, true);
+    await p.arriver('/b.webp');
+    p.jouer(1);
+    assert.deepEqual([chemin.contenus[0].neutre, chemin.contenus[0].objets.length], [false, 1]);
+    chemin.arreter();
+});
+
+test('scène : mouvement réduit, elle s’ouvre d’un coup dès que ses images sont là, puis plus rien ne bouge', async () => {
+    const p = page({ reduit: true });
+    const etats = [];
+    const chemin = new Chemin(p.toile, { scenes: [COMPOSEE], auDessin: (e) => etats.push(e.etats[0].ouverture) });
+    p.jouer(5);
+    assert.equal(p.images.size, 0);
+    for (const adresse of ['/sol.jpg', '/a.webp', '/b.webp']) await p.arriver(adresse);
+    p.jouer(5);
+    assert.equal(etats.at(-1), 1);
+    assert.equal(p.images.size, 0);
+    assert.equal(chemin.contenus[0].objets.length, 2, 'même contenu');
+    assert.deepEqual(chemin.ondes, []);
+});
+
+test('scène : dessin préparé une seule fois, refait à la nouvelle taille, libéré quand elle est loin', () => {
+    const p = page();
+    const chemin = new Chemin(p.toile, { scenes: Array.from({ length: 7 }, () => ({})) });
+    p.jouer(5);
+    const contenu = chemin.contenus[0];
+    p.jouer(50);
+    assert.equal(chemin.contenus[0], contenu);
+    Object.assign(p.toile, { clientWidth: 844, clientHeight: 390 });
+    p.observateur.prevenir();
+    assert.ok(chemin.contenus[0] && chemin.contenus[0] !== contenu, 'prêt dès l’image qui suit la rotation');
+    p.defiler(6 * chemin.plan.pas);
+    p.jouer(200);
+    assert.equal(chemin.contenus[0], null);
+    p.defiler(0);
+    p.jouer(200);
+    assert.ok(chemin.contenus[0]);
+});
+
+test('scène touchée ou survolée : la bonne, même en mouvement réduit ; à côté, rien', () => {
+    for (const reduit of [false, true]) {
+        const p = page({ reduit });
+        const touchees = [];
+        const chemin = new Chemin(p.toile, { scenes: TROIS, auToucher: (rang) => touchees.push(rang) });
+        p.jouer(100);
+        const { x, z } = chemin.plan.scenes[0];
+        const centre = projeter(chemin.vue, x, 0, z);
+        p.souris('click', centre.x, centre.y, p.toile);
+        p.souris('click', 5, centre.y, p.toile);
+        assert.deepEqual(touchees, [0]);
+        p.souris('pointermove', centre.x, centre.y);
+        p.jouer(60);
+        assert.equal(chemin.etats[0].survol, 1);
+        assert.equal(p.toile.style.cursor, 'pointer');
+        p.souris('pointermove', 5, centre.y);
+        p.jouer(60);
+        assert.equal(chemin.etats[0].survol, 0);
+        assert.equal(p.toile.style.cursor, '');
+        chemin.designer(1);
+        p.jouer(60);
+        assert.equal(chemin.etats[1].survol, 1, 'mise en valeur depuis un lien de la page');
+    }
+});
+
+test('appareil qui peine : toile moins fine ; écran limité à 30 images par seconde : finesse rendue', () => {
+    const p = page();
+    const chemin = new Chemin(p.toile, { scenes: TROIS });
+    p.jouer(100);
+    assert.equal(p.toile.width, 780);
+    p.jouer(50, 40);
+    assert.equal(p.toile.width, 585);
+    p.jouer(100, 16);
+    assert.equal(p.toile.width, 585);
+    p.jouer(150, 33);
+    assert.equal(p.toile.width, 585, 'la seconde baisse, sans effet, est annulée');
+    assert.equal(chemin.finesse.valeur, 0.75);
+});
+
+test('arrêt : plus d’image, plus d’écoute ; et sans canvas, aucune erreur', () => {
+    const p = page();
+    const chemin = new Chemin(p.toile, { scenes: TROIS });
+    p.jouer(2);
+    chemin.arreter();
+    p.defiler(300);
+    p.cacher(false);
+    chemin.mesurer();
+    chemin.arreter();
+    assert.equal(p.images.size, 0);
+    assert.equal(p.observateur.actif, false);
+    const sans = new Chemin(Object.assign(new EventTarget(), { getContext: () => null }), { scenes: TROIS });
+    sans.mesurer();
+    sans.allerA(1);
+    sans.arreter();
+});
