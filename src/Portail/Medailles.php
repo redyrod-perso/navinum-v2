@@ -44,6 +44,7 @@ final class Medailles
         $rangs = [];
         $jeux = [];
         $citees = [];
+        $communes = []; // citées par plusieurs jeux (#502) : aucun n'est nommé
         foreach ($this->portail->expositions() as $rang => $exposition) {
             $rangs[$exposition->getId()->toRfc4122()] = $rang;
             foreach ($exposition->getParcours() as $parcours) {
@@ -55,6 +56,7 @@ final class Medailles
                     }
                     $jeux[$id] = $rang;
                     foreach (GamificationService::medaillesCitees($interactif) as $libelle) {
+                        $communes[$libelle] = isset($citees[$libelle]);
                         $citees[$libelle] ??= $interactif;
                     }
                 }
@@ -75,7 +77,7 @@ final class Medailles
         }
         ksort($aGagner);
 
-        return array_map(function (Medaille $m) use ($dates, $citees) {
+        return array_map(function (Medaille $m) use ($dates, $citees, $communes) {
             $date = $dates[$m->getId()->toRfc4122()] ?? null;
 
             return [
@@ -83,7 +85,7 @@ final class Medailles
                 'description' => $m->getDescription(),
                 'image' => $this->adresses->absolue($m->getImage()),
                 'condition' => $m->getConditionObtention(),
-                'interactif' => ($m->getInteractif() ?? $citees[$m->getLibelle()] ?? null)?->getLibelle(),
+                'interactif' => ($m->getInteractif() ?? (($communes[$m->getLibelle()] ?? false) ? null : $citees[$m->getLibelle()] ?? null))?->getLibelle(),
                 'exposition' => $m->getExposition()?->getLibelle(),
                 'obtenue' => null !== $date,
                 'obtenueLe' => $date,

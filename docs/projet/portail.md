@@ -136,7 +136,7 @@
   absolues ; pour chaque interactif `synopsis`, `description` et `images` (image1 à 3), #317 ; `scene` de chaque exposition et étape, #597 ; `joueurs` de chaque étape, #602 ; `ordre`, `question` et `reponse` de chaque exposition, #598), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; 60/min par IP),
   `GET /api/visiteur/moi/progression` (Bearer ; avec `?lancement=<jeton nv>`, aussi `gains` `{ xp, medailles }` de cette partie, #602 : XP, `xpParTypologie` (#150, bandeau), `niveau` d'après `App\Portail\Niveaux`, médailles, état par
   étape `termine`/`en_cours`, partie à `reprendre` de moins de 7 jours),
-  `GET /api/visiteur/moi/medailles` (Bearer, sinon 401 `NON_IDENTIFIE` ; #603 : médailles du joueur, puis celles à gagner). Service `App\Portail\Portail`.
+  `GET /api/visiteur/moi/medailles` (Bearer, sinon 401 `NON_IDENTIFIE` ; #603 : médailles du joueur, puis celles à gagner ; `interactif` null pour une médaille commune à plusieurs jeux, #502). Service `App\Portail\Portail`.
 - **Ordre, question et nombre de parcours d'une exposition (#598)** :
   - **Ordre** : le catalogue trie par `ordre` (entier de 0 à 9999), puis date de début, puis nom. Sans ordre, une
     exposition vient après celles qui en ont un ; sans date, après celles qui en ont une.

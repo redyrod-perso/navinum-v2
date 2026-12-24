@@ -117,6 +117,22 @@
     30 jours par `app:rgpd:purger`, et avec le visiteur. Code : `App\Gamification\Decouvertes`.
   - Un événement non déclaré garde son comportement. Premier jeu : les Archives oubliées. Tests : `DecouvertesTest`,
     `JeuArchivesGamificationTest`.
+- **« En équipe »** (#502) : une partie terminée à plusieurs rapporte à chaque joueur 20 XP de plus (typologie « En équipe »,
+  pour que le bonus se lise à part) et, la première fois, la médaille « En équipe », la même pour tous les jeux.
+  - **Règles** des manifestes : `"si": "termine and joueurs > 1"`, `joueurs` et `termine` venant du serveur. Un robot ne
+    compte pas ; un joueur qui a quitté la partie non plus. Gagner n'est pas nécessaire.
+  - **Jeux** : Quiz, 7 différences, Archives oubliées, malle à ranger, WorldTrip et le modèle. WorldTrip : bonus à chaque
+    mission de l'équipe. Malle : `joueurs > 1 and (termine or trouvesEquipe > 0)`, sa fin étant parfois envoyée juste avant la
+    clôture de l'épreuve (le premier envoi qui rapporte est définitif, #577).
+  - **Pas Dévoilement** : ses résultats sont calculés dans le navigateur (#477) et ses événements ne nomment pas la partie.
+  - **Interactif déjà installé** : l'import crée la médaille et ajoute sa règle ; la règle d'XP, elle, est signalée « non
+    appliquée » (l'événement a déjà les siennes) et se reporte dans l'admin (Interactifs › 🏆).
+  - Tests : `QuizVerifieTest`, `JeuSeptDifferencesTest`, `JeuArchivesGamificationTest`, `JeuMalleARangerGamificationTest`,
+    `JeuWorldTripVoyageAPlusieursTest`.
+- **Médaille commune à plusieurs jeux** (#502) : `"partagee": true` dans sa déclaration (`gamification.medailles`). Chaque jeu qui
+  la donne la déclare à l'identique ; le premier importé la crée, sans la rattacher à un interactif, et l'import des autres
+  ne la signale pas dans `medaillesPartagees`. Le profil du portail ne nomme alors aucun jeu. Un jeu de données retiré la
+  laisse tant qu'un autre interactif la cite dans ses règles.
 - **Niveau de difficulté** (#571, jeux qui déclarent `x-navinum.difficultes`, voir `interactifs.md`) : variable
   `difficulte` des règles, l'`id` du niveau (texte). Ex. : `"si": "termine and difficulte == 'decouverte'"`, ou
   `"points": "score * (difficulte == 'aventure' ? 20 : 10)"`.

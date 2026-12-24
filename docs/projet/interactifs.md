@@ -1174,7 +1174,8 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   (×20) et les siennes (×10), moins 5 par indice demandé par l'équipe ; victoire 50 + 1 par 30 s restantes ; 30 sans
   aucun indice ; 10 par point de coopération. Médailles d'équipe (à deux ou plus) : « Gardiens des archives »
   (mission réussie), « Sans un indice », « Contre la montre » (`medailles.rapideSecondes`, 900 par défaut) ; et « Main
-  dans la main » (indice de coopération ≥ `medailles.cooperationMin`, 2 par défaut). Découvertes : `objet.examine`,
+  dans la main » (indice de coopération ≥ `medailles.cooperationMin`, 2 par défaut). Bonus et médaille « En équipe » (#502,
+  `gamification.md`), même sans réussir. Découvertes : `objet.examine`,
   `salle.exploree`, une fois par partie et par objet ou salle (`x-navinum.decouvertes`, #587, manifeste 0.15.2 ; le jeu
   envoie `groupe`). Test : `JeuArchivesGamificationTest` (vrai jeu de données, valeurs déclarées par le navigateur
   ignorées).
@@ -1288,7 +1289,7 @@ ordinateur). Décrits ci-dessous ; détails dans `interactifs/rangement/README.m
   (« Passées »), avec leur zone et leur fiche révélées par le serveur, complétées à leur arrivée. Fin : événement
   `rangement.termine` (une fois par appareil) ; XP et médailles calculées par le serveur seul (`scoreSession` :
   `trouvesEquipe`, `score`, `erreurs`, `lotsTrouves`, `lotsSansErreur`), médailles « Premier entrepôt » et « Du premier
-  coup ». Inventaire du joueur dans `api.memoire` (noms des marchandises déjà rangées, toutes parties confondues ;
+  coup », bonus et médaille « En équipe » à plusieurs (#502). Inventaire du joueur dans `api.memoire` (noms des marchandises déjà rangées, toutes parties confondues ;
   jamais leur zone ni leur fiche), affiché en fin de partie.
 - **Ergonomie** (#360, jeu seulement, rien dans le socle) :
   - **Plateau de taille fixe** : sa ligne est la seule à hauteur variable de l'écran. Message, blocage, ligne du
@@ -1404,7 +1405,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   `{ groupe, joueur, mission }` envoyé à la fin de chaque mission, **avant** de quitter la partie ; XP
   `max(10, total * 15 - indicesEquipe * 5)` plus 20 sans indice (`si: termine` ; `indicesEquipe` depuis #530 : à
   plusieurs, l'indice d'un joueur coûte à toute l'équipe, compté une fois ; seul, = `indices`) ; médailles « Première mission » et « Mission
-  sans indice » (uniques ; « Sans un indice » est déjà celle des Archives oubliées). XP et médailles s'affichent dans
+  sans indice » (uniques ; « Sans un indice » est déjà celle des Archives oubliées) ; à plusieurs, bonus de 20 XP par mission et
+  médaille « En équipe » (#502). XP et médailles s'affichent dans
   « Mission réussie », les XP restent dans le carnet (mémoire `reussies[].x`). Jeu de données : la mission de Rosa
   en 3 étapes (quiz, dialogue, collecte de l'amphore) et un second parcours, « Le village côtier », avec la mission de
   Marco : deux placements, deux voyages aux missions différentes. Tests : `tests/missions.test.js` (collecte, repères,

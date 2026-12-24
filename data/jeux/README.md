@@ -94,7 +94,8 @@ les réutilise alors et ne les retire jamais. `--dry-run` montre la liste avant 
   le niveau par défaut du manifeste, donner aussi `niveauParDefaut`.
 - **Médailles d'un jeu** (#169) : celles que déclare le manifeste d'un interactif sont créées par l'import du manifeste
   (suivies par le jeu qui crée l'interactif, et retirées avec lui) ; un jeu de données ne les redéclare pas (chargement
-  refusé). Il peut en revanche ajouter des médailles propres au musée (ex. « Fidèle »).
+  refusé). Il peut en revanche ajouter des médailles propres au musée (ex. « Fidèle »). Une médaille encore donnée par un
+  autre interactif (« En équipe », commune aux jeux, #502) n'est pas retirée : elle est ensuite suivie avec cet autre jeu.
 - **Transaction** : en cas d'erreur, rien n'est écrit (images comprises).
 - **Environnements** : `environnements: [dev, prod]` limite où le jeu peut être chargé (liste vide : partout).
 

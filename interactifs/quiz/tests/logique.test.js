@@ -5,7 +5,7 @@ import {
     cartelDe, entierBorne, epreuveDuTheme, libelleTheme, normaliserConfig, questionsDuTheme, surtitreCartel, themesProposes,
 } from '../src/logique/config.js';
 import {
-    DELAI_ANECDOTE, DELAI_SUIVANTE, aDesGains, anecdoteRevelee, annonceQuestion, annonceVerdict, apresVerdict, bonneReponseRevelee, dureeQuestion, secondesAvant, suiteEchec,
+    DELAI_ANECDOTE, DELAI_SUIVANTE, aDesGains, anecdoteRevelee, annonceQuestion, annonceVerdict, apresVerdict, bonneReponseRevelee, detailXp, dureeQuestion, secondesAvant, suiteEchec,
     classement, compteurArcade, delaiSuivante, estLeader, etatReponse, initiale, joueursAffiches, lettreReponse, minuteurActif, minuteurUrgent,
     ordinal, partRestante, progression, questionDeReprise, rangDe, unitePoints, reponseDeLaTouche, tempsDeReponse, tempsRestant, texteMinuteur, verdictAffiche, xpGagnes,
 } from '../src/logique/partie.js';
@@ -106,6 +106,12 @@ test('scores : progression, joueurs, leader, gains', () => {
     assert.ok(estLeader(joueursAffiches(etat), 'Ana'));
     assert.ok(!estLeader(joueursAffiches(etat), 'Bob'));
     assert.equal(xpGagnes({ xp: [{ points: 10 }, { points: 5 }] }), 15);
+    // Détail seulement si les XP viennent de plusieurs typologies (bonus « En équipe », #502)
+    const joueur = [{ typologie: 'Joueur', points: 60 }, { typologie: 'Joueur', points: 20 }];
+    assert.equal(detailXp({ xp: [...joueur, { typologie: 'En équipe', points: 20 }] }), 'Joueur 80, En équipe 20');
+    assert.equal(detailXp({ xp: joueur }), null);
+    assert.equal(detailXp({ xp: [...joueur, { typologie: 'En équipe', points: 0 }] }), null);
+    assert.equal(detailXp(null), null);
     assert.ok(aDesGains({ xp: [], medailles: [{ libelle: 'M' }] }));
     assert.ok(!aDesGains({ xp: [], medailles: [] }));
     assert.ok(!aDesGains(null));

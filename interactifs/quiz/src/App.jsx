@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { epreuveDuTheme, libelleTheme, normaliserConfig, questionsDuTheme, surtitreCartel, themesProposes } from './logique/config.js';
 import {
-    DELAI_RENVOI, SECONDES_URGENCE, aDesGains, anecdoteRevelee, annonceQuestion, annonceVerdict, apresVerdict, bonneReponseRevelee,
+    DELAI_RENVOI, SECONDES_URGENCE, aDesGains, anecdoteRevelee, annonceQuestion, annonceVerdict, apresVerdict, bonneReponseRevelee, detailXp,
     classement, compteurArcade, delaiSuivante, dureeQuestion, etatReponse, initiale, joueursAffiches, lettreReponse, minuteurActif,
     minuteurUrgent, partRestante, questionDeReprise, rangDe, reponseDeLaTouche, cleReponse, secondesAvant, suiteEchec, tempsDeReponse, tempsRestant, unitePoints, verdictAffiche, xpGagnes,
 } from './logique/partie.js';
@@ -907,6 +907,7 @@ function QuizApp() {
         const aPlusieurs = liste.length > 1;
         const nom = (joueur) => (joueur.name === playerName ? 'Vous' : joueur.name);
         const xp = xpGagnes(gains);
+        const detail = detailXp(gains);
         // Jouée seul : rejouer avec d'autres (#503) ; borne : le joueur est déjà déconnecté, « Rejouer » pour le suivant
         // Lu une fois : le coéquipier qui quitte ensuite l'écran de fin ne change pas les boutons de celui qui reste
         finieSeul.current ??= api.multijoueur.equipe.joueeSeul(etat);
@@ -964,7 +965,7 @@ function QuizApp() {
                                 : <strong>Votre partie</strong>}
                             <span>
                                 {myScore} bonne{myScore > 1 ? 's' : ''} réponse{myScore > 1 ? 's' : ''} sur {questions.length}
-                                {xp > 0 && ` · + ${xp} XP`} · total {gains.totalXp} XP
+                                {xp > 0 && ` · + ${xp} XP${detail ? ` (${detail})` : ''}`} · total {gains.totalXp} XP
                             </span>
                         </div>
                     </div>

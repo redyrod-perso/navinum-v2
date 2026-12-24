@@ -204,7 +204,7 @@ Les bonnes zones sont **secrètes** : ni le build ni la configuration envoyée a
 - **Récompenses** : à la fin, chaque appareil envoie une fois `rangement.termine` (`{ groupe, joueur }`). XP et
   médailles sont calculées par le serveur seul (`scoreSession`) : XP `trouvesEquipe × 5 + score × 10 − erreurs × 2`
   (au moins 0), plus `lotsTrouves × 20` ; médailles « Premier entrepôt » (`lotsTrouves >= 1`) et « Du premier coup »
-  (`lotsSansErreur >= 1`). Le bot n'a pas de visiteur : il n'est jamais crédité. Le score affiché (100 par caisse,
+  (`lotsSansErreur >= 1`). À plusieurs : 20 XP « En équipe » et la médaille du même nom, commune aux jeux (#502). Le bot n'a pas de visiteur : il n'est jamais crédité. Le score affiché (100 par caisse,
   +50 du premier coup, bonus de temps) reste un affichage du jeu.
 - **Inventaire du joueur** : `api.memoire` garde `{ inventaire: [noms] }` (marchandises déjà rangées, toutes parties
   confondues ; 60 noms et 3,5 Ko au plus, les plus anciens oubliés ; jamais leur zone ni leur fiche) ; l'écran de fin dit combien de marchandises de la

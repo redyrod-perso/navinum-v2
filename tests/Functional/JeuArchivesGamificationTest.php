@@ -143,19 +143,20 @@ class JeuArchivesGamificationTest extends WebTestCase
             50 + 900 / 30,   // victoire et temps restant
             30,              // sans indice
             10,              // coopération 1
+            20,              // bonus « En équipe » (#502)
         ], self::points($alice), 'valeurs reprises de la partie, pas du navigateur');
-        $this->assertSame(['Gardiens des archives', 'Sans un indice', 'Contre la montre'], self::medailles($alice));
+        $this->assertSame(['Gardiens des archives', 'Sans un indice', 'Contre la montre', 'En équipe'], self::medailles($alice));
 
         $bob = $this->fin('Bob');
-        $this->assertSame([5 * 20 + 4 * 10, 80, 30, 20], self::points($bob));
-        $this->assertSame(['Gardiens des archives', 'Sans un indice', 'Contre la montre', 'Main dans la main'], self::medailles($bob));
+        $this->assertSame([5 * 20 + 4 * 10, 80, 30, 20, 20], self::points($bob));
+        $this->assertSame(['Gardiens des archives', 'Sans un indice', 'Contre la montre', 'Main dans la main', 'En équipe'], self::medailles($bob));
 
         // #577 : le même résultat envoyé de nouveau rend la réponse du premier envoi, sans rien compter de plus
         $this->assertSame($alice, $this->fin('Alice'));
         $this->assertSame($bob, $this->fin('Bob'));
     }
 
-    /** Un indice demandé et le temps écoulé : moins d'XP, aucune médaille d'équipe ; le seuil de coopération se règle. */
+    /** Un indice demandé et le temps écoulé : moins d'XP, aucune médaille de réussite ; le seuil de coopération se règle. */
     public function testTempsEcouleAvecIndiceEtSeuilsDeLaConfiguration(): void
     {
         $em = static::getContainer()->get(EntityManagerInterface::class);
@@ -173,8 +174,21 @@ class JeuArchivesGamificationTest extends WebTestCase
         $this->appel('fin', 'Alice'); // échéance passée : le jeu demande la fin, le serveur décide du résultat
 
         $alice = $this->fin('Alice');
-        $this->assertSame([max(0, 2 * 20 + 1 * 10 - 1 * 5)], self::points($alice), 'ni victoire, ni bonus');
-        $this->assertSame([], self::medailles($alice), 'aucune coopération vérifiable');
+        $this->assertSame([max(0, 2 * 20 + 1 * 10 - 1 * 5), 20], self::points($alice), 'pas de victoire, mais une partie terminée en équipe (#502)');
+        $this->assertSame(['En équipe'], self::medailles($alice), 'aucune coopération vérifiable');
+    }
+
+    /** #502 : le bonus et la médaille « En équipe » demandent une partie terminée à plusieurs ; seul, rien. */
+    public function testSeulPasDeBonusEnEquipe(): void
+    {
+        $this->appel('create', 'Alice', ['sessionId' => $this->groupe]);
+        $this->appel('start', 'Alice', ['variante' => 'salle-archives', 'epreuve' => '/enigmes']);
+        $this->resoudre('Alice', 'registre', '1455');
+        $this->horloge->sleep(1501);
+        $this->appel('fin', 'Alice');
+
+        $alice = $this->fin('Alice');
+        $this->assertSame([[1 * 20 + 1 * 10], []], [self::points($alice), self::medailles($alice)]);
     }
 
     /** Ce que le jeu envoie pour un objet examiné ou une salle explorée (`donneesDecouverte`). @return list<int> */

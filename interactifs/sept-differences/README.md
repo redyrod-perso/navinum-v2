@@ -13,6 +13,7 @@ npm run dev     # serveur Vite ; /build et /theme sont relayés vers le Navinum 
 - `public/scenes/` : images (d'origine et modifiée) générées par IA (FLUX.2 Klein) pour Navinum.
 - `public/medailles/` : images des médailles « Œil de lynx », « Éclair », « Esprit d'équipe », déclarées dans le
   manifeste (`gamification.medailles`, #169) : l'import les crée en base, l'admin fait foi ensuite.
+  « En équipe » (#502, partie terminée à plusieurs, avec 20 XP de bonus) est commune aux jeux et n'a pas d'image.
 - Les différences (positions, anecdotes) ne sont **jamais** dans ce dossier : elles sont dans la configuration en base,
   chargée par le jeu de données `data/jeux/sept-differences` (`bin/console app:jeu charger sept-differences`).
 - **Entrée en partie (1.5.0, #426)** : créer, rejoindre par le code à 4 caractères ou le lien partagé, « Jouer seul »
