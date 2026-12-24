@@ -11,7 +11,7 @@ use Doctrine\Migrations\AbstractMigration;
  * Portail animé (#602) : partie où des XP ont été gagnés, comme pour les médailles (`visiteur_medaille.connection`). Le
  * portail montre au retour d'un jeu ce que cette partie a rapporté. Les XP d'avant gardent une valeur vide.
  */
-final class Version20261224030000 extends AbstractMigration
+final class Version20261224040000 extends AbstractMigration
 {
     public function getDescription(): string
     {
