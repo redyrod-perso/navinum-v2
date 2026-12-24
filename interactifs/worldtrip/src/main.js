@@ -18,7 +18,8 @@
  *
  * Tutoriel (#531, #581) : écrans courts pendant le chargement, réglés dans l'admin, puis choix du niveau, puis « Entrer »
  * (src/logique/tutoriel.js, src/ecrans/tutoriel.js). Chaque écran se montre une fois par joueur (`api.dejaVu`) ; à plusieurs,
- * chacun lit à son rythme (src/logique/lecture.js).
+ * chacun lit à son rythme (src/logique/lecture.js). Dans le jeu (#582), trois bulles la première fois (src/logique/conseils.js) ;
+ * « Revoir le tutoriel » et « Conseils dans le jeu » dans le menu.
  *
  * Organisation :
  * - src/scenes/ : catalogue des scènes (plan de chaque destination : obstacles, départ, emplacements nommés, #387) ;
@@ -83,7 +84,8 @@ import {
     lireQuartiers, quartierFermeProche, quartiersFermes, texteChargementQuartier, texteFerme,
 } from './logique/quartiers.js';
 import { monumentsDuCarnet, pagesNouvelles } from './logique/monuments.js';
-import { clesDesEcrans, ecransDuTutoriel, lireTutoriel } from './logique/tutoriel.js';
+import { suiviConseils } from './logique/conseils.js';
+import { CLES, MOMENTS, clesDesEcrans, ecransDuTutoriel, lireTutoriel } from './logique/tutoriel.js';
 import { altitudeRepere, lireVoyage } from './logique/voyage.js';
 import {
     commencerMission, demanderIndice, epreuveFinie, preparerPartie, quitterPartie, repondre, reprendrePartie, signalerFin,
@@ -104,8 +106,10 @@ api.onError((info) => console.warn(`[${etatLocal.nom}] ${info.code} :`, info.mes
 const jeu = {
     /** Voyage au niveau joué ; `complet` : tous niveaux réunis, pour la mémoire et le carnet (src/logique/choix-niveau.js). */
     voyage: [], complet: [], destination: 0, carnet: null, options: null, garde: false, monde: null, commandes: null, ecran: null, aPortee: null,
-    /** Tutoriel (#581) : { actif, ecrans } de la configuration (src/logique/tutoriel.js). */
+    /** Tutoriel (#581) : { actif, ecrans, bulles } de la configuration (src/logique/tutoriel.js). */
     tutoriel: lireTutoriel(null),
+    /** Bulles de la première fois (#582) : leur suivi, et le nom du premier objet ramassé tant que sa bulle n'est pas vue. */
+    conseils: { suivi: suiviConseils(), objet: null },
     /**
      * Niveau de difficulté (#574) : `niveaux` = { declares, proposes, voyages (id → voyage), differents } (lireLesNiveaux()) ;
      * `niveau` joué, ou coché sur l'écran de chargement (null : le jeu n'en déclare pas) ; `niveauFixe` : choisi pour tout
@@ -584,7 +588,7 @@ async function chargerDestination() {
         // Le canvas doit avoir sa taille pour créer le moteur : l'écran d'exploration est posé, caché derrière
         jeu.carte = preparerCarte(ici());
         choix.destination = ici(); // au niveau coché pour l'instant ; contenuAuNiveau() la refait s'il change
-        const exploration = ecranExploration({ autour, carnet, menu, interagir, compagnon: demanderAuCompagnon, carte: voirSurLaCarte, zoomer: (sens) => jeu.commandes?.zoomer(sens) }, destination,
+        const exploration = ecranExploration({ autour, carnet, menu, interagir, compagnon: demanderAuCompagnon, carte: voirSurLaCarte, zoomer: (sens) => jeu.commandes?.zoomer(sens), compris: conseilVu, couper: couperConseils }, destination,
             jeu.compagnon.present ? { nom: jeu.compagnon.reglage.nom } : null, jeu.carte?.mini ?? null,
             { touchesOuvertes: !jeu.options.touchesVues && !etatLocal.mobile });
         // Rappel des touches déplié au premier lancement seulement (#513) : gardé à la prochaine sauvegarde
@@ -665,31 +669,115 @@ async function proposerTutoriel(choix, destination) {
  * passé, il ne revient plus de lui-même (`api.dejaVu`) ; fermé par un chargement en échec, il reviendra.
  */
 function montrerTutoriel(choix, destination, vus = []) {
+    let total = 0;
+    const tutoriel = ouvrirEcrans(destination, vus, {
+        surEcran: (ou) => {
+            total = ou.total;
+            direMaLecture(ou);
+        },
+        surFermer: ({ lu }) => {
+            choix.lecture = false;
+            if (lu) choix.ecran.tutoriel({ lu });
+            direMaLecture({ ecran: 0, total });
+            choix.ecran.lecture(null);
+        },
+    });
+    if (!tutoriel) return;
+    choix.lecture = true;
+    choix.ecran.lecture((avancement) => (avancement.erreur ? tutoriel.fermer() : tutoriel.avancement(avancement)));
+}
+
+/** Ouvre les écrans du tutoriel de `destination`, retenus comme vus à la fermeture ; null s'il n'y en a pas. */
+function ouvrirEcrans(destination, vus, { enJeu = false, surEcran, surFermer }) {
     const ecrans = ecransIci(destination, vus);
     const appareil = monAppareil();
-    if (!ecrans[appareil].length) return;
-    let total = 0;
-    choix.lecture = true;
-    const tutoriel = ouvrirTutoriel({
+    if (!ecrans[appareil].length) return null;
+    return ouvrirTutoriel({
         ecrans,
         appareil,
         destination: destination.titre,
         personnage: destination.accueilTutoriel?.personnage?.nom,
         missions: destination.missions.length,
         reduit: mouvementsReduits(jeu.options, etatLocal.reduit),
-        surEcran: (ou) => {
-            total = ou.total;
-            direMaLecture(ou);
-        },
-        surFermer: ({ lu, vu }) => {
-            choix.lecture = false;
-            if (vu) api.dejaVu.marquer(...clesDesEcrans(ecrans[appareil]));
-            if (lu) choix.ecran.tutoriel({ lu });
-            direMaLecture({ ecran: 0, total });
-            choix.ecran.lecture(null);
+        enJeu,
+        surEcran,
+        surFermer: (fin) => {
+            if (fin.vu) api.dejaVu.marquer(...clesDesEcrans(ecrans[appareil]));
+            surFermer(fin);
         },
     });
-    choix.ecran.lecture((avancement) => (avancement.erreur ? tutoriel.fermer() : tutoriel.avancement(avancement)));
+}
+
+/**
+ * « Revoir le tutoriel » du menu (#582) : tout ce qui était déjà vu est oublié (`api.dejaVu`, rien d'autre dans la mémoire),
+ * bulles comprises ; tous les écrans se montrent, puis on revient au menu. Le jeu continue comme quand le menu est ouvert.
+ */
+function revoirTutoriel() {
+    const { monde } = jeu;
+    api.dejaVu.effacer();
+    jeu.conseils.suivi.oublier();
+    jeu.conseils.objet = null;
+    avantPanneau();
+    ouvrirEcrans(ici(), [], {
+        enJeu: true,
+        surFermer: () => {
+            if (jeu.monde !== monde) return; // le groupe est parti ailleurs pendant la lecture
+            apresPanneau();
+            menu({ retour: true }); // sauf si un autre panneau a pris la place
+        },
+    });
+}
+
+/* ------------------------------------------------------------------------------------------------------------
+ * Conseils dans le jeu (#582, src/logique/conseils.js)
+ * ---------------------------------------------------------------------------------------------------------- */
+
+/** Texte de la bulle de `moment` pour l'appareil du joueur ; '' : pas de bulle. */
+const texteConseil = (moment) => jeu.tutoriel.bulles[moment][monAppareil()];
+
+/** À la première destination : bulles déjà vues par ce joueur (`?tutoriel` : aucune ; `?tutoriel=non` : jamais de bulle). */
+async function preparerConseils() {
+    if (etatLocal.tutoriel === 'non') return;
+    const vus = [];
+    if (!etatLocal.tutoriel) {
+        for (const moment of Object.keys(MOMENTS)) if (await api.dejaVu.vu(CLES.bulle(moment))) vus.push(moment);
+    }
+    jeu.conseils.suivi.connaitre(vus);
+}
+
+/** Bulle vue (« Compris », geste fait, temps écoulé) : elle ne reviendra pas. */
+function conseilVu(moment) {
+    if (jeu.conseils.suivi.fait(moment)) retenirConseil(moment);
+}
+function retenirConseil(moment) {
+    if (moment === 'objet') jeu.conseils.objet = null;
+    api.dejaVu.marquer(CLES.bulle(moment));
+}
+
+/** « Plus de conseils » : coupe aussi les bulles suivantes, jusqu'à ce que le menu les remette. */
+function couperConseils(moment) {
+    conseilVu(moment);
+    jeu.options = { ...jeu.options, conseils: false };
+    sauver();
+    annoncer('Conseils coupés. Pour les remettre : Menu, Aide.');
+}
+
+/** Après chaque image : la bulle du moment. `proche` : point à portée, ou null ; `libre` : rien d'autre à sa place. */
+function majConseil(proche, libre) {
+    const { suivi, objet } = jeu.conseils;
+    const mission = jeu.missions.enCours?.etape === 0 ? missionEnCours() : null;
+    const candidats = jeu.options.conseils === false ? [] : [
+        objet ? { moment: 'objet', variables: { objet } } : null,
+        proche?.type === 'pnj' ? { moment: 'personnage', variables: { personnage: proche.donnees.nom } } : null,
+        mission ? { moment: 'mission', variables: { mission: mission.titre } } : null,
+    ].filter((c) => c && texteConseil(c.moment));
+    const { montrer, finis } = suivi.pas({ candidats, libre, maintenant: performance.now() });
+    finis.forEach(retenirConseil);
+    jeu.ecran.conseil(montrer && {
+        moment: montrer.moment,
+        cle: JSON.stringify(montrer),
+        contenu: () => api.texte.rendre(texteConseil(montrer.moment), { variables: montrer.variables }),
+    });
 }
 
 function entrer(exploration, monde) {
@@ -733,6 +821,7 @@ function entrer(exploration, monde) {
     exploration.equipe(membres());
     if (enGroupe()) jeu.debrancherVoix = brancherVoix(exploration.voix);
     majBandeau();
+    preparerConseils();
     // Lieux de la carte autour du départ (#492) : découverts sans annonce (celle de l'arrivée les remplacerait)
     jeu.carrefour = null;
     decouvrirAutour({ annoncer: false });
@@ -1061,6 +1150,7 @@ function miseAJourInterface() {
     })));
     jeu.ecran.action(proche && !panneauOuvert() ? `${verbe(proche)} · ${libelle(proche)}` : null);
     if (proche) jeu.compagnon.vus.add(proche.id);
+    majConseil(proche, !panneauOuvert() && !enTraversee() && !jeu.bulleFerry && !bulleFerme);
     placerCompagnon();
     // Joueur immobile 45 s hors d'un panneau (et sans guide en cours) : le compagnon propose de lui montrer le chemin
     const lou = jeu.monde.compagnon;
@@ -1446,6 +1536,7 @@ function interagir() {
     if (!point || panneauOuvert()) return;
     avantPanneau();
     jeu.monde.occuper(point);
+    if (point.type === 'pnj') conseilVu('personnage');
     if (point.type === 'ferry') {
         parlerAuPasseur(point);
         return;
@@ -1492,6 +1583,7 @@ function interagir() {
             majBandeau(); // compteurs compris // l'objet de l'étape en cours a pu quitter la scène (étape jouée avec le PNJ de la mission)
             sauver();
             jeu.aPortee = null;
+            jeu.conseils.objet ??= libelle(objet);
             const bravo = direCompagnon('objet', {}, { spontanee: true });
             annoncer([`${libelle(objet)} : dans votre carnet. Objets trouvés : ${compteObjets(jeu.carnet, ici())}.`, bravo].filter(Boolean).join(' '));
         },
@@ -1715,6 +1807,7 @@ const texteTraversee = (tr, secondes) => `En route vers ${tr.arrivee.nom} · ${r
 
 function carnet() {
     if (panneauOuvert()) return;
+    if (jeu.conseils.objet) conseilVu('objet');
     avantPanneau();
     ouvrirCarnet(jeu.carnet, jeu.voyage, {
         garde: jeu.garde,
@@ -1749,7 +1842,8 @@ function autour() {
     });
 }
 
-function menu() {
+/** Menu ; `retour` : on y revient après « Revoir le tutoriel ». */
+function menu({ retour = false } = {}) {
     if (panneauOuvert()) return;
     avantPanneau();
     const avant = jeu.options;
@@ -1760,6 +1854,9 @@ function menu() {
         couleurLibre: !enGroupe(), // à plusieurs, la couleur est celle du rang dans la partie
         compagnon: Boolean(jeu.monde?.compagnon),
         surQuitterGroupe: enGroupe() ? quitterGroupe : null, // #532 : sortie du groupe pendant le voyage
+        surRevoir: ecransIci(ici())[monAppareil()].length ? revoirTutoriel : null,
+        conseils: Object.keys(MOMENTS).some(texteConseil),
+        retour,
         surChanger: (options) => {
             const ancien = jeu.options;
             jeu.options = options;

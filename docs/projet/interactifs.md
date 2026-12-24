@@ -1720,6 +1720,10 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   est déjà sur place (signal éphémère `lecture`). Mémoire du jeu bornée à 3 000 octets pour laisser 1 Ko aux écrans vus. Captures et
   portraits livrés avec le jeu (`outils/portraits/`). Tests : `tests/tutoriel.test.js`, `tests/lecture.test.js`. Manifeste 0.60.0.
   **Socle : rien.**
+- **Conseils dans le jeu (#582)** : trois bulles, la première fois seulement (premier habitant à portée, première mission, premier objet),
+  réglées dans l'onglet « Tutoriel » (`tutoriel.bulles`, un texte par appareil). Jamais bloquantes ; « Plus de conseils » les coupe. Menu,
+  Aide : « Revoir le tutoriel » (`api.dejaVu.effacer()`) et « Conseils dans le jeu ». Placement pur et testé
+  (`src/logique/conseils.js`). Tests : `tests/conseils.test.js`. Manifeste 0.61.0. **Socle : rien.**
 
 ### Poids et premier écran sur téléphone (#450)
 

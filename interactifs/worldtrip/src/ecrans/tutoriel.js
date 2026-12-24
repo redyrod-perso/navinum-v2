@@ -1,5 +1,5 @@
 /*
- * Tutoriel (#581, maquette de #531) : un dialogue modal par-dessus l'écran de chargement, un écran à la fois (quatre
+ * Tutoriel (#581, maquette de #531) : un dialogue modal par-dessus l'écran de chargement, ou en jeu depuis le menu (#582), un écran à la fois (quatre
  * modèles : src/logique/tutoriel.js), « Passer », « Précédent », « Suivant ». Clavier : flèches et Entrée, Échap passe.
  * Textes de la configuration : `api.texte`, jamais de HTML inséré. Les images sont décoratives (le texte dit tout).
  */
@@ -33,10 +33,10 @@ function vignette({ element, legende }, missions) {
 /**
  * Ouvre le tutoriel. `ecrans` : { clavier: [...], toucher: [...] } (ecransDuTutoriel()) ; `appareil` : celui du joueur ;
  * `destination` : son titre ; `personnage` : le nom de celui qui accueille ; `missions` : leur nombre ; `reduit` : mouvements
- * réduits ; `surEcran({ ecran, total })` : écran montré (dès 1) ; `surFermer({ lu, vu })` : « Terminer » (lu), « Passer » (vu), ou
+ * réduits ; `enJeu` : sans l'avancement du chargement ; `surEcran({ ecran, total })` : écran montré (dès 1) ; `surFermer({ lu, vu })` : « Terminer » (lu), « Passer » (vu), ou
  * fermé par le jeu (ni l'un ni l'autre). Rend { avancement({ fraction, texte, equipe }), fermer() }.
  */
-export function ouvrirTutoriel({ ecrans, appareil, destination, personnage, missions = 0, reduit = false, surEcran, surFermer }) {
+export function ouvrirTutoriel({ ecrans, appareil, destination, personnage, missions = 0, reduit = false, enJeu = false, surEcran, surFermer }) {
     const etat = { appareil, rang: 0, lu: false, interrompu: false };
     const variables = { destination, ...(personnage ? { personnage } : {}) };
     const segments = el('div', { class: 'wt-tutoriel__etapes', 'aria-hidden': 'true' });
@@ -124,7 +124,7 @@ export function ouvrirTutoriel({ ecrans, appareil, destination, personnage, miss
             rang,
             zone,
             el('div', { class: 'wt-tutoriel__pied' },
-                el('div', { class: 'wt-tutoriel__avancement' }, chargement, barre), precedent, suivant),
+                el('div', { class: 'wt-tutoriel__avancement' }, enJeu ? null : [chargement, barre]), precedent, suivant),
         ],
         decrit: rang.id,
         focus: suivant,

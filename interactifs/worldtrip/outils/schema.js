@@ -16,7 +16,7 @@
  * L'exemple de Rosa est donc dans le jeu de données `data/jeux/worldtrip`, pas dans les valeurs par défaut.
  *
  * Tutoriel (#581) : écran « Ta mission » dans chaque destination (`accueilTutoriel`), écrans des commandes dans l'onglet
- * « Tutoriel » (`tutoriel.ecrans`) ; textes mis en forme (`navinum-texte`), par défaut ceux de la maquette validée.
+ * « Tutoriel » (`tutoriel.ecrans`), bulles dans le jeu (`tutoriel.bulles`, #582) ; textes mis en forme (`navinum-texte`), par défaut ceux de la maquette validée.
  *
  * Niveaux de difficulté (#573) : DIFFICULTES (`x-navinum.difficultes`) ; `niveaux` d'un personnage, d'un objet ou d'une
  * mission est pris dans ses identifiants, comme ceux des plans (src/logique/niveaux.js).
@@ -24,7 +24,7 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { COMPAGNON_PAR_DEFAUT, NOM_MAX } from '../src/logique/compagnon.js';
 import { BORNES_MISSIONS, TYPES_ETAPES } from '../src/logique/missions.js';
-import { APPAREILS, BORNES_TUTORIEL, ELEMENTS, MODELES } from '../src/logique/tutoriel.js';
+import { APPAREILS, BORNES_TUTORIEL, ELEMENTS, MODELES, MOMENTS } from '../src/logique/tutoriel.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT, FORMES, LIMITES } from '../src/logique/voyage.js';
 
 const racine = new URL('../', import.meta.url);
@@ -177,6 +177,14 @@ export const ECRANS_PAR_DEFAUT = [
         texteVoix: enForme([], ['<strong>La voix</strong> : maintiens le bouton micro.']),
     }),
 ];
+
+/** Bulles de la première fois (#582) : un texte par appareil, la bulle montre l'élément dont elle parle. */
+const bulle = (toucher, clavier = toucher) => ({ active: true, toucher: enForme(toucher), clavier: enForme(clavier) });
+export const BULLES_PAR_DEFAUT = {
+    personnage: bulle(['<strong>{personnage}</strong> veut te parler : touche ce bouton.'], ['<strong>{personnage}</strong> veut te parler : appuie sur E.']),
+    mission: bulle(['<strong>Ta mission est en haut.</strong>', 'En bas, la barre avance à chaque mission réussie.']),
+    objet: bulle(['<strong>{objet}</strong> : c\'est dans ton carnet.', 'Pour l\'ouvrir, touche ce bouton.'], ['<strong>{objet}</strong> : c\'est dans ton carnet.', 'Pour l\'ouvrir, appuie sur J.']),
+};
 
 /**
  * Voyage par défaut (#493) : Marseille vers 1880, ses personnages et ses objets comme dans le jeu de données
@@ -555,14 +563,31 @@ const accueilTutoriel = () => {
     };
 };
 
-/** Tutoriel (#581) : écrans des commandes, dans l'ordre d'affichage. */
+/** Une bulle de la première fois (#582) : { active, toucher, clavier }. `variables` : ses mots variables. */
+const reglageBulle = (moment, variables) => {
+    const champ = (title, appareil) => chaine(title, 0, BORNES_TUTORIEL.bulle, {
+        format: 'navinum-texte', 'x-navinum': { variables }, default: BULLES_PAR_DEFAUT[moment][appareil],
+    });
+    return {
+        title: MOMENTS[moment],
+        type: 'object',
+        default: BULLES_PAR_DEFAUT[moment],
+        properties: {
+            active: { title: 'Montrer cette bulle', type: 'boolean', default: true },
+            toucher: champ('Texte sur écran tactile', 'toucher'),
+            clavier: champ('Texte au clavier et à la souris', 'clavier'),
+        },
+    };
+};
+
+/** Tutoriel (#581) : écrans des commandes, dans l'ordre d'affichage ; bulles dans le jeu (#582). */
 const tutoriel = () => ({
     title: 'Tutoriel',
     description: 'Écrans courts lus pendant le chargement. Le premier, « Ta mission », se règle dans chaque destination (Accueil du tutoriel).',
     type: 'object',
-    default: { actif: true, ecrans: ECRANS_PAR_DEFAUT },
+    default: { actif: true, ecrans: ECRANS_PAR_DEFAUT, bulles: BULLES_PAR_DEFAUT },
     properties: {
-        actif: { title: 'Montrer le tutoriel', description: 'Décoché : aucun écran, ni celui des destinations.', type: 'boolean', default: true },
+        actif: { title: 'Montrer le tutoriel', description: 'Décoché : aucun écran, ni celui des destinations, et aucune bulle.', type: 'boolean', default: true },
         ecrans: {
             title: 'Écrans des commandes',
             description: `${BORNES_TUTORIEL.ecrans} au plus, dans l'ordre d'affichage.`,
@@ -603,6 +628,17 @@ const tutoriel = () => ({
                     }),
                     aPlusieurs: { title: 'À plusieurs seulement', type: 'boolean', default: false },
                 },
+            },
+        },
+        bulles: {
+            title: 'Bulles dans le jeu',
+            description: 'Un conseil court, la première fois seulement, à côté de l\'élément dont il parle. Le joueur peut les couper (« Plus de conseils », ou dans le menu).',
+            type: 'object',
+            default: BULLES_PAR_DEFAUT,
+            properties: {
+                personnage: reglageBulle('personnage', { personnage: 'Nom du personnage à portée' }),
+                mission: reglageBulle('mission', { mission: 'Titre de la mission' }),
+                objet: reglageBulle('objet', { objet: 'Nom de l\'objet ramassé' }),
             },
         },
     },

@@ -16,13 +16,14 @@ import { bulleTraversee, rappelPendantTraversee } from '../logique/ferry.js';
 import { echelleRepere, texteDistance } from '../logique/proximite.js';
 import { dureeCss, gainsDuScore } from '../logique/score.js';
 import { boutonCompagnon, bulleCompagnon } from './compagnon.js';
+import { bulleConseil } from './conseil.js';
 
 /** Durée d'affichage du titre de la destination à l'arrivée (#513, variante B). */
 export const DUREE_TITRE = 4000;
 
 /**
  * Construit l'écran de `destination` (src/logique/voyage.js : son titre ; le texte de sa scène, plan.json, est le nom
- * accessible du canvas). `actions` : { autour(), carnet(), menu(), interagir(), compagnon(), carte(), zoomer(sens) (boutons + / −, #517) }. `compagnon` (#484) : { nom }
+ * accessible du canvas). `actions` : { autour(), carnet(), menu(), interagir(), compagnon(), carte(), zoomer(sens) (boutons + / −, #517), compris(moment), couper(moment) (bulle de conseil, #582) }. `compagnon` (#484) : { nom }
  * du compagnon de voyage, ou null (absent : ni bouton ni bulle). `mini` (#492) : mini-carte d'une grande scène
  * (src/ecrans/carte.js, miniCarte()), ou null. `touchesOuvertes` (#513) : rappel des touches déplié (premier lancement).
  * Rend { racine, canvas, zone, joystick, ips, voix, arrivee(), compteurs(c), action(point, texte), reperes(liste),
@@ -93,6 +94,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     const bouton = (nom, texte, onclick, raccourci) => el('button', {
         type: 'button', class: 'nv-bouton wt-hud__bouton', onclick, 'aria-keyshortcuts': raccourci, title: texte,
     }, icone(nom), el('span', { class: 'wt-hud__libelle' }, texte));
+    const boutonCarnet = bouton('carnet', 'Carnet', actions.carnet, 'J');
     const boutonAction = el('button', {
         type: 'button', class: 'nv-bouton nv-bouton--principal wt-action', hidden: true, onclick: actions.interagir,
         'aria-keyshortcuts': 'E',
@@ -182,19 +184,35 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         el('div', { class: 'wt-traversee__boutons' }, boutonPasser, boutonContinuer, boutonDescendre));
     // La scène prend le focus à l'entrée (main.js) : les raccourcis Tab et Entrée y sont ceux du jeu
     const zone = el('div', { class: 'wt-scene', tabindex: '-1' }, canvas, calque);
+    let noeudMini = mini?.noeud ?? null;
+    // Mission en cours, consignes d'équipe et guide, sous la capsule
+    const infos = el('div', { class: 'wt-hud__infos' }, bandeau, guide, consignes, voix.parle, ips);
+    const boutonsHud = el('nav', { class: 'wt-hud__boutons', 'aria-label': 'Exploration' },
+        compagnon ? boutonCompagnon(compagnon.nom, actions.compagnon) : null,
+        bouton('autour', 'Autour de moi', actions.autour, 'Tab'),
+        boutonCarnet,
+        voix.ecouter, voix.parler, voix.son,
+        bouton('menu', 'Menu', actions.menu, 'Escape'));
+    // Conseils de la première fois (#582) : la bulle de la mission se pose sous sa ligne (la barre, tout en bas, n'a pas de
+    // place au-dessus d'elle sur un téléphone), le halo montre la mission et la barre
+    const conseil = bulleConseil({
+        cibles: {
+            personnage: { halos: [boutonAction], ancre: boutonAction, cotes: ['dessus'] },
+            mission: { halos: [bandeau, progression], ancre: bandeau, cotes: ['dessous'] },
+            objet: { halos: [boutonCarnet], ancre: boutonCarnet, cotes: ['dessous', 'gauche'] },
+        },
+        obstacles: () => [capsule, bandeau, guide, consignes, voix.parle, ...boutonsHud.children, equipe, boutonAction, noeudMini, zooms, joystick, ...document.querySelectorAll('.nv-coins')],
+        actions: { compris: actions.compris, couper: actions.couper, quitter: () => zone.focus({ preventScroll: true }) },
+    });
     const racine = el('section', { class: mini ? 'wt-jeu wt-jeu--carte' : 'wt-jeu', 'aria-label': titre },
+        conseil.noeud, // avant la scène : Maj + Tab y mène (Tab est un raccourci du jeu)
         zone,
         // Éléments du HUD indépendants (#513), placés chacun par styles.css selon le format (grille .wt-hud)
         el('header', { class: 'wt-hud' },
             carteTitre,
             capsule,
-            el('div', { class: 'wt-hud__infos' }, bandeau, guide, consignes, voix.parle, ips),
-            el('nav', { class: 'wt-hud__boutons', 'aria-label': 'Exploration' },
-                compagnon ? boutonCompagnon(compagnon.nom, actions.compagnon) : null,
-                bouton('autour', 'Autour de moi', actions.autour, 'Tab'),
-                bouton('carnet', 'Carnet', actions.carnet, 'J'),
-                voix.ecouter, voix.parler, voix.son,
-                bouton('menu', 'Menu', actions.menu, 'Escape')),
+            infos,
+            boutonsHud,
             equipe),
         boutonAction,
         ferme,
@@ -206,7 +224,8 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         joystick,
         touches,
         progression,
-        annonceScore);
+        annonceScore,
+        conseil.annonce);
 
     /**
      * Traversée en ferry-boat (#492) : { texte, passer(), bouton, role, reste } ; null : cachée. À plusieurs (#527),
@@ -265,7 +284,6 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     const noms = new Map();
     const STATUTS = { present: '', parti: ' · parti', revenu: ' · de retour' };
 
-    let noeudMini = mini?.noeud ?? null;
     return {
         racine,
         canvas,
@@ -471,6 +489,8 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         },
         /** Bulle de la traversée en ferry-boat : voir afficherTraversee() ci-dessus. */
         traversee: afficherTraversee,
+        /** Bulle de conseil (#582) : { cle, moment, contenu() } (nœuds du texte), à chaque image ; null : cachée. */
+        conseil: conseil.montrer,
         /** Bouton « Passer la traversée » (le focus y va au départ du bateau). */
         boutonPasser,
         /** Bouton d'action : « Parler · Rosa » quand un point est à portée, caché sinon. */

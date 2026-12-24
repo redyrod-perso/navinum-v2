@@ -10,7 +10,7 @@ import { OPTIONS_PAR_DEFAUT, TAILLE_MEMOIRE, clesDuVoyage, memoireAEcrire } from
 import { missionsDuVoyage, tailleJson } from '../src/logique/missions.js';
 import { APPARENCES } from '../src/logique/voyage.js';
 import {
-    BORNES_TUTORIEL, CLES, clesDesEcrans, ecransDuTutoriel, gesteClavier, lireAccueilTutoriel, lireTutoriel, rangAutreAppareil,
+    BORNES_TUTORIEL, CLES, MOMENTS, clesDesEcrans, ecransDuTutoriel, gesteClavier, lireAccueilTutoriel, lireTutoriel, rangAutreAppareil,
 } from '../src/logique/tutoriel.js';
 import { lireVoyage } from '../src/logique/voyage.js';
 
@@ -64,7 +64,7 @@ test('carnet plein : il reste la place des écrans vus dans la mémoire du joueu
     }, SCENES, { parDefaut: 'marche' });
     const missions = missionsDuVoyage(voyage);
     assert.equal(missions.length, 9);
-    const cles = [...Object.keys(SCENES).map(CLES.lieu), CLES.commandes, CLES.plusieurs];
+    const cles = [...Object.keys(SCENES).map(CLES.lieu), CLES.commandes, CLES.plusieurs, ...Object.keys(MOMENTS).map(CLES.bulle)];
     // Des explications de toutes longueurs : la mémoire est remplie jusqu'à sa limite
     for (let longueur = 0; longueur <= 60; longueur += 4) {
         const etat = memoireAEcrire({
