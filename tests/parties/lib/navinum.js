@@ -18,10 +18,11 @@ const PARAM_INVITATION = 'nvgroupe';
  *
  * @param {import('@playwright/test').Browser} browser
  * @param {string} pseudo
- * @param {{ largeur?: number, hauteur?: number, compte?: boolean }} [options] - Téléphone en portrait par défaut ;
- *        `compte` : l'invité crée un compte et se montre aux autres visiteurs (parties ouvertes, #499)
+ * @param {{ largeur?: number, hauteur?: number, compte?: boolean, portail?: boolean }} [options] - Téléphone en portrait
+ *        par défaut ; `compte` : l'invité crée un compte et se montre aux autres visiteurs (parties ouvertes, #499) ;
+ *        `portail` : connecté sur le portail seulement, inconnu du jeu tant qu'il n'est pas passé par la connexion (#503)
  */
-export async function creerJoueur(browser, pseudo, { largeur = 390, hauteur = 844, compte = false } = {}) {
+export async function creerJoueur(browser, pseudo, { largeur = 390, hauteur = 844, compte = false, portail = false } = {}) {
     const context = await browser.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: true, locale: 'fr-FR' });
     ouverts.add(context);
     context.on('close', () => ouverts.delete(context));
@@ -30,12 +31,12 @@ export async function creerJoueur(browser, pseudo, { largeur = 390, hauteur = 84
     const invite = await reponse.json();
     if (compte) Object.assign(invite, await devenirCompte(context, pseudo, invite.token));
     const conserve = { ...invite.visiteur, pseudo, token: invite.token, expiresAt: invite.expiresAt, appareil: invite.appareil };
-    const hoteInteractifs = new URL(INTERACTIFS_URL).hostname;
+    const hote = new URL(portail ? NAVINUM_URL : INTERACTIFS_URL).hostname;
     await context.addInitScript(({ hote, joueur }) => {
         if (location.hostname === hote && !localStorage.getItem('navinum.visiteur')) {
             localStorage.setItem('navinum.visiteur', JSON.stringify(joueur));
         }
-    }, { hote: hoteInteractifs, joueur: conserve });
+    }, { hote, joueur: conserve });
     const page = await context.newPage();
     const joueur = { pseudo, context, page, token: invite.token, session: conserve, erreurs: [], horsLigne: false };
     page.on('console', (m) => {

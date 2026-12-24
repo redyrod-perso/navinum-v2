@@ -271,6 +271,23 @@ export function progressionDuVoyage(voyage, suivi) {
     return { segments, faites, total: segments.length, pourcent: segments.length ? Math.floor((100 * somme) / segments.length) : 0 };
 }
 
+/**
+ * Voyage terminé (#503) : à la dernière destination, toutes ses missions sont réussies. Celles d'une destination déjà
+ * quittée ne comptent pas (on n'y revient pas). Une dernière destination sans mission n'a pas de fin.
+ */
+export function voyageFini(voyage, rang, suivi) {
+    const missions = voyage[rang]?.missions ?? [];
+    const reussies = new Set(suivi.reussies.map((r) => r.id));
+    return rang === voyage.length - 1 && missions.length > 0 && !suivi.enCours && missions.every((m) => reussies.has(m.id));
+}
+
+/**
+ * Suivi d'après lequel les personnages confient leurs missions (missionAuPoint(), marquesDeMission()). Seul : le mien. À
+ * plusieurs (#503, `equipe` : identifiants des missions déjà faites par l'équipe dans cette partie) : toutes les autres sont à
+ * faire ensemble, même celles que j'ai déjà réussies seul.
+ */
+export const suiviDesOffres = (suivi, equipe = null) => (equipe ? { ...suivi, reussies: equipe.map((id) => ({ id })) } : suivi);
+
 /** XP gagnés d'après les gains rendus par Navinum (`api.gamification.evenement`), ou null (rien de compté). */
 export function xpDesGains(gains) {
     if (!gains || !Array.isArray(gains.xp)) return null;
@@ -391,6 +408,9 @@ export function missionReussie(suivi) {
     const c = suivi.enCours;
     return { reussies: [...suivi.reussies.filter((r) => r.id !== c.id), { id: c.id, i: c.n, e: [...c.e] }], enCours: null };
 }
+
+/** Mission déjà réussie, refaite avec l'équipe (#503) : le carnet garde la première réussite, plus de mission en cours. */
+export const missionRefaite = (suivi) => ({ ...suivi, enCours: null });
 
 /** XP gagnés par une mission réussie (rendus par Navinum) : gardés pour le carnet. Sans XP comptés (null) : inchangé. */
 export function xpDeMission(suivi, id, xp) {

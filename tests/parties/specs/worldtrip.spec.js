@@ -1,6 +1,7 @@
 // WorldTrip : parties automatiques à 2 joueurs (#456), plan dans plans/worldtrip.md.
 import { test, expect } from '../lib/test.js';
-import { creerJoueur, lancerEtape, creerPartie, rejoindreParCode, rejoindreParLien, chargements, ecart, tempsReel, deplacementVu, fermer } from '../lib/navinum.js';
+import { INTERACTIFS_URL, NAVINUM_URL } from '../lib/adresses.js';
+import { creerJoueur, lancerEtape, creerPartie, rejoindreParCode, rejoindreParLien, chargements, ecart, tempsReel, deplacementVu, panneauRejouer, rejouerADeux, rienDeCoupe, capture, fermer } from '../lib/navinum.js';
 import { mesurer } from '../lib/rapport.js';
 
 /** Première étape « WorldTrip » du jeu de données `worldtrip` (le marché). */
@@ -344,3 +345,128 @@ for (const [chemin, entrer591] of [
         await fermer(a, b);
     });
 }
+
+/* ------------------------------------------------------------------------------------------------------------
+ * Rejouer avec d'autres (#503) : le marché, un voyage d'une seule mission. Les voyageurs sont posés près de chaque point par
+ * `?debug` ; tout le reste passe par l'interface.
+ * ---------------------------------------------------------------------------------------------------------- */
+
+const MARCHE = { parcours: 'Le marché méditerranéen', query: 'debug&tutoriel=non' };
+
+/** Pose le voyageur près du point `id` et touche le bouton d'action ; rend le panneau ouvert. */
+async function allerVoir({ page }, id) {
+    await page.waitForFunction(() => window.worldtrip?.jeu?.monde, null, { timeout: 15_000 });
+    const pose = await page.evaluate((point) => {
+        const { jeu } = window.worldtrip;
+        const p = jeu.voyage[jeu.destination].points.find((q) => q.id === point);
+        return jeu.monde.teleporterPres({ x: p.x, z: p.z, angle: p.angle ?? 0 });
+    }, id);
+    expect(pose, `place libre près de ${id}`).toBe(true);
+    const action = page.locator('.wt-action');
+    await expect(action).toBeVisible();
+    await action.click();
+    return page.getByRole('dialog');
+}
+
+/** Rosa confie sa mission à `joueur`, qui l'accepte ; `equipe` : tous ceux qui voient la mission commencer. */
+async function accepter(joueur, equipe = [joueur]) {
+    await (await allerVoir(joueur, 'etal-poissons')).getByRole('button', { name: 'Accepter' }).click();
+    for (const j of equipe) await expect.poll(() => j.page.evaluate(() => window.worldtrip.jeu.missions.enCours?.id), { message: `mission en cours chez ${j.pseudo}` }).toBe('etal-de-rosa');
+}
+
+/** Les trois étapes de la mission de Rosa, jusqu'à « Mission réussie » ; `amphore` : à ramasser d'abord. */
+async function finirMission(joueur, { amphore = true } = {}) {
+    if (amphore) await (await allerVoir(joueur, 'pres-fontaine')).getByRole('button', { name: 'Mettre dans le carnet' }).click();
+    const etapes = [['devant-citrons', /Il n'y gèle presque jamais/], ['etal-poissons', /Sur de la glace pilée/], ['etal-poissons', /amphore/]];
+    for (const [i, [point, reponse]] of etapes.entries()) {
+        const panneau = await allerVoir(joueur, point);
+        await panneau.getByRole('button', { name: reponse }).click();
+        await panneau.getByRole('button', { name: i < 2 ? 'Étape suivante' : 'Terminer la mission' }).click();
+    }
+    await expect(joueur.page.getByRole('heading', { name: 'Mission réussie' })).toBeVisible();
+}
+
+const continuerLeVoyage = (j) => j.page.getByRole('button', { name: 'Continuer le voyage' }).click();
+const voyageTermine = (page) => page.getByRole('dialog', { name: 'Voyage terminé' });
+const xpGagnes = (page) => page.locator('.wt-reussite__xp');
+
+test('#503 : voyage fini seul, puis deux parties de suite dans la même page ; la mission se refait à deux', async ({ browser }) => {
+    const a = await creerJoueur(browser, 'Alice', { largeur: 375, hauteur: 812 });
+    const b = await creerJoueur(browser, 'Bruno', { largeur: 375, hauteur: 812 });
+    await Promise.all([lancerEtape(a, ETAPE, MARCHE), lancerEtape(b, ETAPE, MARCHE)]);
+    await a.page.getByRole('button', { name: /Jouer seul/ }).click();
+    await entrer(a);
+    await accepter(a);
+    await finirMission(a);
+    await expect(voyageTermine(a.page), 'après la réussite, pas par-dessus').toHaveCount(0);
+    await continuerLeVoyage(a);
+    await expect(voyageTermine(a.page)).toContainText('la mission est réussie');
+    await expect(panneauRejouer(a.page)).toBeVisible();
+    await rienDeCoupe(a.page);
+    await capture(a.page, 'worldtrip-fin');
+    // La visite continue ; le menu ramène au panneau
+    await a.page.getByRole('button', { name: 'Continuer la visite' }).click();
+    await a.page.getByRole('button', { name: 'Menu' }).click();
+    await a.page.getByRole('button', { name: 'Rejouer avec d’autres' }).click();
+    // Code inconnu : la saisie reste, avec le message
+    await a.page.getByRole('button', { name: 'Rejoindre avec un code' }).click();
+    await a.page.getByRole('textbox', { name: 'Code de la partie' }).fill('ZZZZ');
+    await a.page.getByRole('button', { name: /^Rejoindre$/ }).click();
+    await expect(voyageTermine(a.page)).toContainText('Aucune partie en attente avec ce code');
+    await rienDeCoupe(a.page);
+    await capture(a.page, 'worldtrip-fin-code');
+    await a.page.getByRole('button', { name: 'Retour', exact: true }).click();
+
+    // Première partie : créée par A, la mission déjà réussie seul se refait et rapporte aux deux
+    await rejouerADeux(a, b);
+    for (const j of [a, b]) await entrer(j);
+    await vusDansLaScene(a, b);
+    await accepter(a, [a, b]);
+    await finirMission(a, { amphore: false });
+    for (const j of [a, b]) await expect(xpGagnes(j.page), `XP de ${j.pseudo}`).toBeVisible();
+    await capture(a.page, 'worldtrip-mission-refaite');
+    for (const j of [a, b]) await continuerLeVoyage(j);
+    await expect(voyageTermine(a.page), 'à deux : pas de panneau').toHaveCount(0);
+    expect(await a.page.evaluate(() => window.worldtrip.jeu.marques.offres.size), 'mission faite par l’équipe').toBe(0);
+
+    // Seconde partie, sans recharger : créée par B, A y entre avec le code depuis le panneau
+    for (const j of [a, b]) {
+        await j.page.getByRole('button', { name: 'Menu' }).click();
+        await j.page.getByRole('button', { name: 'Quitter le groupe' }).click();
+        await j.page.getByRole('dialog', { name: 'Voyage à plusieurs' }).locator('.wt-panneau__actions button').click();
+        await j.page.getByRole('button', { name: 'Menu' }).click();
+        await j.page.getByRole('button', { name: 'Rejouer avec d’autres' }).click();
+    }
+    const code = await creerPartie(b);
+    await a.page.getByRole('button', { name: 'Rejoindre avec un code' }).click();
+    await a.page.getByRole('textbox', { name: 'Code de la partie' }).fill(code);
+    await a.page.getByRole('button', { name: /^Rejoindre$/ }).click();
+    await expect(a.page.getByText(/Tu es dans la partie/i)).toBeVisible();
+    await b.page.getByRole('button', { name: 'Lancer la partie' }).click();
+    for (const j of [b, a]) await entrer(j);
+    await vusDansLaScene(a, b);
+    await accepter(b, [a, b]);
+    await finirMission(a, { amphore: false });
+    for (const j of [a, b]) await expect(xpGagnes(j.page), `XP de ${j.pseudo}, seconde partie`).toBeVisible();
+    for (const j of [a, b]) expect(j.erreurs.filter((e) => !/404/.test(e)), `console de ${j.pseudo}`).toEqual([]); // 404 : le code inconnu
+    await fermer(a, b);
+});
+
+test('#503 : lien d\'une partie ouverte sans être connu du jeu : connexion par le portail, puis entrée dans la partie', async ({ browser }) => {
+    const malo = await creerJoueur(browser, 'Malo', { compte: true });
+    const nour = await creerJoueur(browser, 'Nour', { compte: true, portail: true, largeur: 375, hauteur: 812 });
+    await lancerEtape(malo, ETAPE, MARCHE);
+    await creerPartie(malo);
+    await malo.page.getByRole('switch', { name: 'Partie ouverte' }).click();
+    await expect(malo.page.getByText(/Affichée dans le portail/)).toBeVisible();
+    const reponse = await nour.context.request.get(`${NAVINUM_URL}/api/portail/parties-ouvertes`, { headers: { Authorization: `Bearer ${nour.token}` } });
+    const { id } = (await reponse.json()).parties.find((p) => p.hote.pseudo === 'Malo');
+    const pages = chargements(nour);
+    await nour.page.goto(`${INTERACTIFS_URL}/interactifs/${WORLDTRIP}/?nvouverte=${id}`);
+    await expect(nour.page.getByText(/Tu es dans la partie/i)).toBeVisible({ timeout: 30_000 });
+    expect(pages.adresses.some((u) => u.startsWith(NAVINUM_URL)), 'passage par la connexion du portail').toBe(true);
+    expect(nour.page.url(), 'demande retirée de l\'adresse').not.toContain('nvouverte');
+    await expect(malo.page.getByText('Nour', { exact: true }).first()).toBeVisible();
+    await capture(nour.page, 'worldtrip-ouverte');
+    await fermer(malo, nour);
+});

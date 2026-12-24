@@ -759,6 +759,8 @@ body.nv {
 .nv-rejouer__rejoindre { flex: none; min-height: 44px; padding: 0 var(--nv-esp-4); border-radius: var(--nv-rayon-rond); font-weight: 800; }
 .nv-rejouer__action { display: inline-flex; align-items: center; justify-content: center; gap: var(--nv-esp-2); min-height: 48px; padding: 0 var(--nv-esp-3); border-radius: var(--nv-rayon-rond); font-weight: 800; }
 .nv-rejouer__creer { border-color: var(--nv-succes); color: var(--nv-succes); }
+.nv-rejouer__code { display: flex; flex-direction: column; gap: var(--nv-esp-3); }
+.nv-rejouer__code .nv-entree__case { flex: 0 1 60px; width: auto; height: 68px; }
 .nv-rejouer__suite { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--nv-esp-2); }
 
 /* ---------------------------------------------------------------- Animations (désactivées si l'utilisateur réduit les animations) */

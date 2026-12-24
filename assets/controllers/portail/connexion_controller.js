@@ -107,10 +107,11 @@ export default class extends Controller {
                 // Jamais bloquant : l'interactif proposera de se connecter
             }
         } else if (this.estInteractif(destination)) {
-            // Interactif ouvert directement, sans lancement (#173) : un lancement sans étape lui remet le joueur
+            // Interactif ouvert directement, sans lancement (#173) : un lancement sans étape lui remet le joueur, et
+            // l'adresse garde ses paramètres (invitation, partie ouverte, #503)
             const id = new URL(destination).pathname.match(/\/interactifs\/([0-9a-f-]{36})\//i)?.[1];
             try {
-                adresse = (id && await api.portail.lancerInteractif(id)) || destination;
+                adresse = (id && await api.portail.lancerInteractif(id, { depuis: destination })) || destination;
             } catch {
                 // Jamais bloquant : l'interactif s'arrête (exigerJoueur) au lieu de boucler
             }

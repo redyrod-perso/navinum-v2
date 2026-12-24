@@ -86,7 +86,7 @@ Il montre, dans `src/main.js`, `src/ecrans/` et `src/jeu/` :
 | Mémoire du joueur d'une partie à l'autre (record) | `api.memoire.lire()` / `ecrire()` |
 | Partie de groupe : créateur, démarrage commun, temps réel ; retour après un rechargement | `api.multijoueur.partie()`, `demarrer`, `partie.reprendre()` |
 | Écrans d'entrée en partie à plusieurs (créer, rejoindre par code ou lien, jouer seul, salle d'attente, lancer), communs à tous les jeux ; places déclarées dans `x-navinum.joueurs` | `api.multijoueur.entree(partie, { lancer, seulChoisi })`, `entree.afficher(element)`, `entree.demarrer()` (`src/ecrans/accueil.js`, #426, #433, voir ci-dessous) ; en mode borne, nom demandé avant |
-| Après une partie jouée seul : rejoindre une partie ouverte ou en créer une | `api.multijoueur.rejouerAvecDautres({ partie, element, seul, rejointe })` (0.87.0, #499, voir « Parties ouvertes ») |
+| Après une partie jouée seul : rejoindre une partie ouverte ou en créer une | `api.multijoueur.rejouerAvecDautres({ partie, element, seul, rejointe })` (0.87.0, #499 ; « Rejoindre avec un code » depuis 0.88.0 ; voir « Parties ouvertes ») |
 | Réponses vérifiées par le serveur (solutions jamais envoyées au navigateur) | épreuve `/enigmes`, `partie.verifier(reponse, { element })` |
 | XP et médailles | `api.gamification.evenement('enigmes.terminees', …)` + règles du manifeste |
 | Thème marque blanche (facultatif) | classes `nv-*`, variables `--nv-*` (`src/styles.css`) |
@@ -318,7 +318,14 @@ boutons sous ses yeux), hors borne si votre jeu y déconnecte le joueur à la fi
 - un jeu qui tient lui-même sa fin, sans épreuve du serveur, appelle `partie.terminer()` ou `partie.quitter()` : le panneau
   ne s'affiche qu'aux étapes `terminee` et `hors`.
 
-Exemples : `interactifs/quiz/src/App.jsx` (React), `interactifs/rangement/src/ecrans/fin.js`. Le panneau se masque de lui-même dès que le joueur est en salle d'attente. Il couvre tous les cas (compte qui se montre
+- **ce que l'équipe refait** : si votre jeu retient ce que le joueur a déjà réussi (missions, niveaux), il doit pouvoir le
+  refaire avec les autres, sinon il n'a plus rien à jouer (WorldTrip, `suiviDesOffres()`).
+
+Le panneau a aussi « Rejoindre avec un code » (0.88.0) : la saisie se fait dans le panneau, votre jeu n'a rien à prévoir de plus
+que `rejointe`. Ne coupez pas le clavier pendant qu'il est affiché (raccourcis du jeu).
+
+Exemples : `interactifs/quiz/src/App.jsx` (React), `interactifs/rangement/src/ecrans/fin.js`, `interactifs/worldtrip/src/ecrans/fin.js`
+(panneau modal, partie à plusieurs après un voyage seul). Le panneau se masque de lui-même dès que le joueur est en salle d'attente. Il couvre tous les cas (compte qui se montre
 ou non, invité, borne, aucune partie) : n'écrivez pas ces textes dans le jeu. Détail et API sans les écrans :
 README de la librairie, « Parties ouvertes ».
 

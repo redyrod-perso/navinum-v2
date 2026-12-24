@@ -49,6 +49,7 @@ import {
     issueEmbarquement, lireVehicule, phaseFerry, resteTraversee, texteRefus, traversee, traverseePermise, vueFerry,
 } from './logique/ferry.js';
 import { raccourci } from './logique/ligne.js';
+import { ouvrirFin } from './ecrans/fin.js';
 import { ouvrirMenu } from './ecrans/menu.js';
 import { ouvrirDemande } from './ecrans/compagnon.js';
 import { miniCarte, ouvrirCarte } from './ecrans/carte.js';
@@ -72,8 +73,8 @@ import { quartiersHorsNiveau } from './logique/niveaux.js';
 import { rejoindrePermis } from './logique/equipe.js';
 import {
     bandeauDeMission, choixEssaye, etapeDeLaPartie, etapeReussie, indiceRevele, marquesDeMission, missionAcceptee,
-    missionAuPoint, missionDeLaPartie, missionReussie, missionsDuCarnet, missionsDuVoyage, reponsesDeLEtape,
-    texteDeLaReponse, xpDeMission, xpDesGains, xpDuVoyage, progressionDuVoyage,
+    missionAuPoint, missionDeLaPartie, missionRefaite, missionReussie, missionsDuCarnet, missionsDuVoyage, reponsesDeLEtape,
+    suiviDesOffres, texteDeLaReponse, voyageFini, xpDeMission, xpDesGains, xpDuVoyage, progressionDuVoyage,
 } from './logique/missions.js';
 import { PORTEE, RAYON_AUTOUR, aPortee, autourDeMoi, distance, pointsPresents, texteDistance } from './logique/proximite.js';
 import {
@@ -92,8 +93,8 @@ import {
 } from './partie.js';
 import { SCENES, SCENE_PAR_DEFAUT } from './scenes/index.js';
 import {
-    afficherEntree, apresImage, autresJoueurs, brancherGroupe, coequipiersVus, brancherVoix, direMaLecture, enGroupe, ferryDuGroupe, horlogeCommune, lectureDeLEquipe,
-    maCouleur, membres, missionDeLEquipe, monNom, monRang, monterAuFerry, niveauDuGroupe, oublierPositions, partirAuFerry, passerAuFerry,
+    afficherEntree, apresImage, autresJoueurs, brancherGroupe, coequipiersVus, brancherVoix, direMaLecture, enGroupe, ferryDuGroupe, faitesEnGroupe, horlogeCommune, lectureDeLEquipe,
+    maCouleur, membres, missionDeLEquipe, missionSuivie, monNom, monRang, monterAuFerry, niveauDuGroupe, oublierPositions, partirAuFerry, passerAuFerry,
     pretAPartir, proposerMission, quitterGroupe, reglerNiveau, reprendreGroupe, sansAutreIndice, suisLeader,
 } from './groupe.js';
 
@@ -303,12 +304,13 @@ async function demarrer() {
 
 /**
  * Voyage à plusieurs (#406) : avec un joueur connecté (pas sur une borne, appareil partagé), les écrans communs
- * d'entrée en partie (créer, rejoindre, jouer seul). Ouvert par un lien d'invitation sans joueur : connexion par le
+ * d'entrée en partie (créer, rejoindre, jouer seul). Ouvert sans joueur par un lien d'invitation ou celui d'une partie ouverte
+ * (`?nvouverte=`, #503) : connexion par le
  * portail. Page rechargée : la partie de voyage reprend (sinon la mission solo en cours, comme avant).
  */
 async function entrerDansLeVoyage(config) {
     const aPlusieurs = !config.modeBorne;
-    if (aPlusieurs && !jeu.joueur && api.multijoueur.codeInvitation()) {
+    if (aPlusieurs && !jeu.joueur && (api.multijoueur.codeInvitation() || api.multijoueur.idPartieOuverte())) {
         jeu.joueur = await api.auth.exigerJoueur().catch(() => null);
         jeu.garde = Boolean(jeu.joueur);
         if (jeu.garde) relireMemoire(await api.memoire.lire().catch(() => null));
@@ -361,6 +363,7 @@ const branchements = {
         majLectures();
     },
     lecture: () => majLectures(),
+    offres: () => { if (jeu.monde) majBandeau(); },
     mission: suivreMissionDuGroupe,
     /**
      * Fin de la mission de l'équipe : l'événement de fin (XP) part tout de suite, avant que le leader ne lance la
@@ -368,9 +371,11 @@ const branchements = {
      * fermeture d'un panneau d'étape ouvert. Rend la promesse de l'envoi (le leader l'attend avant d'en lancer une autre).
      */
     missionFinie: (m) => {
-        if (jeu.missions.reussies.some((r) => r.id === m.mission.id)) return Promise.resolve(null);
+        const refaite = jeu.missions.reussies.some((r) => r.id === m.mission.id);
+        // Déjà comptée avant un rechargement ; refaite avec l'équipe (#503), elle rapporte comme toute nouvelle partie
+        if (refaite && !missionSuivie(m.rang)) return Promise.resolve(null);
         const gains = signalerFin(m.mission, m.rang);
-        jeu.finEnAttente = { m, gains };
+        jeu.finEnAttente = { m, gains, refaite };
         if (!jeu.etapeOuverte) terminerMissionDuGroupe();
         return gains;
     },
@@ -881,15 +886,20 @@ function allerA(rang) {
         jeu.missions = { ...jeu.missions, enCours: null };
         quitterPartie();
     }
+    quitterLaScene();
+    jeu.destination = rang;
+    oublierPositions();
+    sauver();
+    chargerDestination();
+}
+
+/** Arrête la scène jouée : voix, commandes et monde 3D. */
+function quitterLaScene() {
     jeu.debrancherVoix?.();
     jeu.debrancherVoix = null;
     jeu.commandes.arreter();
     jeu.monde.arreter();
     jeu.monde = null;
-    jeu.destination = rang;
-    oublierPositions();
-    sauver();
-    chargerDestination();
 }
 
 const pointsDuJeu = () => pointsPresents(ici().points, ramassesDe(jeu.carnet, ici()));
@@ -1339,7 +1349,7 @@ function majCompteurs() {
 function majBandeau() {
     jeu.ecran?.mission(bandeauDeMission(missionEnCours(), jeu.missions.enCours?.etape ?? 0));
     majCompteurs();
-    jeu.marques = marquesDeMission(ici(), jeu.missions, ramassesDe(jeu.carnet, ici()));
+    jeu.marques = marquesDeMission(ici(), suiviDesOffres(jeu.missions, faitesEnGroupe()), ramassesDe(jeu.carnet, ici()));
 }
 
 /** « Accepter » : la partie solo de la mission démarre (le serveur prend les étapes de la configuration). */
@@ -1470,27 +1480,28 @@ function suivreMissionDuGroupe(m) {
 /**
  * Mission de l'équipe finie (fin de l'épreuve, vue par chacun) : réussie dans le carnet de chacun, événement
  * `mission.terminee` de chacun (XP pour chacun : le serveur reprend l'épreuve, ses étapes et MES indices). Sans
- * quitter la partie de voyage. Déjà réussie (rechargement) : rien.
+ * quitter la partie de voyage.
  */
 function terminerMissionDuGroupe() {
     const attente = jeu.finEnAttente;
     jeu.finEnAttente = null;
-    if (!attente || jeu.missions.reussies.some((r) => r.id === attente.m.mission.id)) return;
-    const { m, gains } = attente;
+    if (!attente) return;
+    const { m, gains, refaite } = attente;
     jeu.missions = { ...jeu.missions, enCours: { id: m.mission.id, etape: m.mission.etapes.length, essais: [], indices: [], e: m.explications, n: m.n } };
-    finirMission(m.mission, gains);
+    finirMission(m.mission, gains, refaite);
 }
 
 /**
  * Toutes les étapes réussies : le serveur a fini la partie ; la mission passe dans les réussies. Gamification : l'événement
  * `mission.terminee` (le serveur reprend étapes et indices de la partie, règles du manifeste), puis on quitte le groupe ;
- * XP et médailles gagnés s'affichent dans le panneau de réussite et les XP restent dans le carnet.
+ * XP et médailles gagnés s'affichent dans le panneau de réussite et les XP restent dans le carnet. `refaite` (#503) : déjà
+ * réussie avant, refaite avec l'équipe ; le carnet garde la première fois.
  */
-async function finirMission(mission, gainsEnvoyes = null) {
+async function finirMission(mission, gainsEnvoyes = null, refaite = false) {
     const { e: explications, n: indices } = jeu.missions.enCours;
     // Gardée en mémoire après l'événement seulement : une page fermée avant le retrouve au rechargement
     // (retrouverMission() : partie finie, XP comptés à ce moment-là)
-    jeu.missions = missionReussie(jeu.missions);
+    jeu.missions = refaite ? missionRefaite(jeu.missions) : missionReussie(jeu.missions);
     majBandeau();
     // Compagnon (#484, voyage seul) : il danse (un signe de tête avec les mouvements réduits) et le dit
     const lou = !enGroupe() ? jeu.monde?.compagnon : null;
@@ -1498,11 +1509,14 @@ async function finirMission(mission, gainsEnvoyes = null) {
     const bravo = lou ? phraseCompagnon('missionReussie', { pnj: pointDe(mission.pnj)?.donnees.nom }, { spontanee: true, cadence: false }) : null;
     annoncer([`Mission réussie : ${mission.titre}.`, bravo ? `${jeu.compagnon.reglage.nom} : ${bravo}` : ''].filter(Boolean).join(' '));
     let reussite = null;
+    let lue = null; // panneau de réussite refermé
     if (!panneauOuvert()) {
         avantPanneau();
         jeu.monde.occuper(pointDe(mission.pnj));
+        let fermer = null;
+        lue = new Promise((r) => { fermer = r; });
         reussite = ouvrirReussite(mission, pointDe(mission.pnj), {
-            explications, indices, surFermer: apresPanneau, compagnon: lou ? { nom: jeu.compagnon.reglage.nom, phrase: bravo } : null,
+            explications, indices, surFermer: () => { apresPanneau(); fermer(); }, compagnon: lou ? { nom: jeu.compagnon.reglage.nom, phrase: bravo } : null,
         });
     }
     // À plusieurs, l'événement est déjà parti à la fin de l'épreuve (branchements.missionFinie)
@@ -1510,9 +1524,38 @@ async function finirMission(mission, gainsEnvoyes = null) {
     if (!enGroupe()) await quitterPartie();
     const xp = xpDesGains(gains);
     reussite?.gains(gains, xp);
-    jeu.missions = xpDeMission(jeu.missions, mission.id, xp);
+    if (!refaite) jeu.missions = xpDeMission(jeu.missions, mission.id, xp);
     majCompteurs();
     sauver();
+    // Dernière mission du voyage : le bilan, une fois la réussite lue et la partie de la mission quittée
+    await lue;
+    finDuVoyage();
+}
+
+/** Voyage fait seul et terminé (#503) : « Rejouer avec d'autres » a-t-il un sens ici ? Jamais en mode borne (seul). */
+const finAProposer = () => !enGroupe() && jeu.garde && !etatLocal.config.modeBorne && voyageFini(jeu.voyage, jeu.destination, jeu.missions);
+
+/** Panneau « Voyage terminé » : bilan, et suite avec d'autres joueurs (librairie). Aussi ouvert par le menu. */
+function finDuVoyage() {
+    if (!finAProposer() || !jeu.monde || panneauOuvert()) return;
+    avantPanneau();
+    annoncer('Voyage terminé.');
+    ouvrirFin(ici().titre || etatLocal.nom, { missions: missionsDuVoyage(jeu.voyage).length, xp: xpDuVoyage(jeu.missions) }, {
+        rejouer: (element) => api.multijoueur.rejouerAvecDautres({ partie: preparerPartie(etatLocal.interactif), element, rejointe: entrerEnSalle }),
+        surFermer: apresPanneau,
+    });
+}
+
+/**
+ * Entré dans une salle d'attente depuis le panneau de fin (#503) : la scène s'arrête, les écrans communs prennent la page.
+ * Le niveau est à choisir de nouveau (par l'hôte) ; « Jouer seul » y ramène dans le voyage.
+ */
+function entrerEnSalle() {
+    fermerPanneau();
+    quitterLaScene();
+    jeu.repriseSeul = jeu.destination;
+    Object.assign(jeu, { choix: null, choixHote: null, niveauFixe: false });
+    afficherEntree();
 }
 
 /** Ce qui empêche d'accepter une mission, ou null. */
@@ -1542,7 +1585,7 @@ function interagir() {
         return;
     }
     // Mission : l'étape en cours se joue ici, ou ce personnage en a une à confier
-    const suite = point.type === 'sortie' ? null : missionAuPoint(ici(), point, jeu.missions, ramassesDe(jeu.carnet, ici()));
+    const suite = point.type === 'sortie' ? null : missionAuPoint(ici(), point, suiviDesOffres(jeu.missions, faitesEnGroupe()), ramassesDe(jeu.carnet, ici()));
     if (suite?.mission) {
         jouerEtape(point, suite.mission, suite.etape);
         return;
@@ -1853,6 +1896,7 @@ function menu({ retour = false } = {}) {
         niveau: (jeu.niveaux.differents && jeu.niveaux.declares.find((n) => n.id === niveauJoue())?.nom) || '',
         couleurLibre: !enGroupe(), // à plusieurs, la couleur est celle du rang dans la partie
         compagnon: Boolean(jeu.monde?.compagnon),
+        surRejouer: finAProposer() ? finDuVoyage : null, // #503 : voyage fini seul, le panneau de fin y revient
         surQuitterGroupe: enGroupe() ? quitterGroupe : null, // #532 : sortie du groupe pendant le voyage
         surRevoir: ecransIci(ici())[monAppareil()].length ? revoirTutoriel : null,
         conseils: Object.keys(MOMENTS).some(texteConseil),
