@@ -80,6 +80,19 @@ class AccueilTest extends WebTestCase
      * Question à découvrir (#598, #600) : un <details> lisible sans JavaScript, avant son exposition ; rien ne mène à la
      * première, sa question est juste après elle.
      */
+    /** Les textes de l'admin sont dans une balise <script> : aucun ne peut la fermer, ni ouvrir un commentaire (#596). */
+    public function testTextesDesJeuxDansLaPageSansBaliseActive(): void
+    {
+        $piege = '</script><!--<script>essai</script>';
+        $this->reglerParcours(static fn (Parcours $p) => $p->setLibelle($piege), function () use ($piege): void {
+            $crawler = $this->client->request('GET', '/expositions/exposition-de-test');
+            $this->assertResponseIsSuccessful();
+            $this->assertStringNotContainsString('<!--<script>', (string) $this->client->getResponse()->getContent());
+            $index = json_decode($crawler->filter('#portail-etapes')->text(null, false), true);
+            $this->assertContains($piege, array_column($index, 'parcours'));
+        });
+    }
+
     public function testQuestionADecouvrir(): void
     {
         $this->autreExposition();
