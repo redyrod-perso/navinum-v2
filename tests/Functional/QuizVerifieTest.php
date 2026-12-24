@@ -192,6 +192,27 @@ class QuizVerifieTest extends WebTestCase
         $this->assertNull($fin['body']['session']['epreuve']['gagnant'], '1 partout : pas de gagnant');
     }
 
+    /** Sans temps par question (#590, schéma réel du manifeste) : chaque réponse indique sa question, sinon elle ne compte pas. */
+    public function testSansTempsParQuestionChaqueReponseIndiqueSaQuestion(): void
+    {
+        $manifeste = json_decode((string) file_get_contents(\dirname(__DIR__, 2).'/interactifs/quiz/public/navinum.json'), true);
+        $question = fn (string $q, int $correcte) => ['question' => $q, 'reponses' => ['a', 'b', 'c', 'd'], 'correcte' => $correcte];
+        $this->quiz->setVariable((string) json_encode($manifeste['configSchema']))->setConfiguration(['tempsParQuestion' => 0, 'themes' => [['id' => 'art', 'libelle' => 'Art', 'questions' => [
+            $question('Q1', 1), $question('Q2', 0),
+        ]]]]);
+        static::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $g = $this->partie(['interactif' => $this->id()]);
+        $depart = $this->post("/api/session/$g/start", ['variante' => 'art', 'epreuve' => '/themes/0/questions']);
+        $this->assertArrayNotHasKey('limite', $depart['body']['session']['epreuve']);
+        $sans = $this->post("/api/session/$g/verifier", ['reponse' => 3]);
+        $this->assertSame([400, 'VALIDATION'], [$sans['status'], $sans['body']['code']]);
+
+        $juste = $this->post("/api/session/$g/verifier", ['element' => 0, 'reponse' => 1]);
+        $lea = array_column($juste['body']['session']['players'], null, 'name')['Léa'];
+        $this->assertSame([true, 1, 0], [$juste['body']['juste'], $lea['score'], $lea['erreurs']]);
+    }
+
     /** #105 : groupe privé créé par l'hôte, l'invité entre par le code ; l'épreuve est vérifiée comme d'habitude. */
     public function testGroupePriveRejointParCode(): void
     {

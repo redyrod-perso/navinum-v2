@@ -7,6 +7,15 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [Non publié]
+
+Règle du serveur : le code de la librairie ne change pas (documentation seulement).
+
+### Changed
+- **`partie.verifier()` : `element` obligatoire quand chaque joueur a ses propres essais** (#590, `partage: false` avec
+  `essais`), avec ou sans temps limité (il l'était déjà avec `limite`). Sans lui : `VALIDATION`, et la réponse ne compte ni
+  erreur ni essai. Les autres épreuves ne changent pas.
+
 ## [0.85.0] - 2026-12-23
 
 Première moitié du tutoriel (#531) : une seule version pour les tickets du lot.

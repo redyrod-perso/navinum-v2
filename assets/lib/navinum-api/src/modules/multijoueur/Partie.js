@@ -1175,6 +1175,9 @@ export class Partie {
      * - avec `element` : elle vise cet élément (ex. la réponse à l'élément de rang 2) ; une fois les essais épuisés,
      *   l'élément est réglé pour le joueur.
      *
+     * `element` est obligatoire quand chaque joueur a ses propres essais ou son propre temps par élément (`partage: false`
+     * avec `essais` ou `limite`, #590) : sans lui, `VALIDATION`, et la réponse ne compte ni erreur ni essai.
+     *
      * `revele` : champs publics de l'élément (`x-navinum.revele`), donnés une fois l'élément réglé pour le joueur
      * (trouvé, ou essais épuisés) ; dans une épreuve partagée, ils sont aussi révélés à tout le groupe (`epreuve.resolus`).
      *
@@ -1186,14 +1189,14 @@ export class Partie {
      * `attente.prets < attente.requis`, la réponse est juste mais l'élément n'est pas encore trouvé (`revele: null`).
      * Null pour un élément ordinaire.
      *
-     * Temps limité par élément (#586, `x-navinum.epreuve.limite`) : `element` est obligatoire. Une réponse arrivée après le
+     * Temps limité par élément (#586, `x-navinum.epreuve.limite`) : une réponse arrivée après le
      * temps et la tolérance est refusée (`TEMPS_ECOULE`) et l'élément est réglé sans point, comme avec
      * `verifier(null, { element })` ; ce que le verdict aurait révélé est dans `erreurs.decrire(err).details.revele`.
      * Élément dont le serveur ne connaît pas le début (appel à {@link Partie#commencerElement} perdu ou encore en route) :
      * la librairie le commence, puis renvoie la réponse.
      *
      * @returns {Promise<{juste: boolean, deja: boolean, index: (number|null), revele: (Object|null), debloques: number[], attente: (AttenteEpreuve|null)}>}
-     * @throws {NavinumAPIError} `PARTIE_TERMINEE` (temps écoulé), `VALIDATION` (élément hors partie), `VERROUILLE`
+     * @throws {NavinumAPIError} `PARTIE_TERMINEE` (temps écoulé), `VALIDATION` (élément hors partie, ou absent alors qu'il est obligatoire), `VERROUILLE`
      *         (élément visé encore verrouillé), `TEMPS_ECOULE` (réponse trop tard pour cet élément), `CONFLIT`…
      */
     async verifier(reponse, options = {}) {

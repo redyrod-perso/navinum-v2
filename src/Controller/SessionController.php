@@ -1968,17 +1968,19 @@ class SessionController extends AbstractController
      * Épreuve : la réponse d'un joueur est-elle juste ? Le secret ne quitte jamais le serveur.
      *
      * Corps `{ reponse, element? }` : `element` vise un élément (rang) ; sans lui, la réponse vaut pour n'importe quel
-     * élément. → `{ juste, deja, index, revele, session }` : `index` = élément trouvé ; `revele` = champs publics de
-     * l'élément (`x-navinum.revele`), donnés une fois l'élément réglé pour le joueur (trouvé, ou essais épuisés). Une
-     * épreuve partagée les révèle à tout le groupe (publication `partie.etat`).
+     * élément, sauf quand chaque joueur a ses propres essais ou son propre temps par élément (#590,
+     * `Verdict::elementRequis()`) : 400 `VALIDATION`, rien n'est compté. → `{ juste, deja, index, revele, session }` :
+     * `index` = élément trouvé ; `revele` = champs publics de l'élément (`x-navinum.revele`), donnés une fois l'élément
+     * réglé pour le joueur (trouvé, ou essais épuisés). Une épreuve partagée les révèle à tout le groupe (publication
+     * `partie.etat`).
      *
      * Élément conjoint (#258, `x-navinum.epreuve.conjoint`) : une bonne réponse n'est qu'une **activation** tant que
      * le nombre de joueurs requis n'est pas atteint dans la fenêtre : `juste: true`, `revele: null`, `attente: { index,
      * joueur, prets, requis, joueurs, compte, expire }`, publiée au groupe (`epreuve.attente`) ; la dernière activation trouve
      * l'élément (réponse habituelle, avec `attente`).
      *
-     * Temps limité par élément (#586, `x-navinum.epreuve.limite`, voir `Limite`) : `element` est obligatoire. Réponse
-     * arrivée après le temps et la tolérance : 409 `TEMPS_ECOULE` `{ error, code, index, revele, session }`, l'élément
+     * Temps limité par élément (#586, `x-navinum.epreuve.limite`, voir `Limite`) : réponse arrivée
+     * après le temps et la tolérance : 409 `TEMPS_ECOULE` `{ error, code, index, revele, session }`, l'élément
      * est réglé sans point, comme avec `reponse: null` (temps écoulé dit par le jeu, jamais refusé). Élément que le
      * joueur n'a pas commencé (`/commencer`) : 409 `ELEMENT_NON_COMMENCE`, rien ne change.
      */
@@ -1992,11 +1994,14 @@ class SessionController extends AbstractController
             if (null !== $cible && (!\is_int($cible) || !isset($elements[$cible]) || !Tirage::joue($session, $cible))) {
                 return self::error('Élément inconnu pour cette partie.', 'VALIDATION', 400);
             }
+            if (null === $cible && Verdict::elementRequis($session)) {
+                return self::error('Dans cette épreuve, chaque réponse doit indiquer son élément.', 'VALIDATION', 400);
+            }
             $verrouilles = Dependances::verrouilles($session, $joueur);
             if (null !== $cible && \in_array($cible, $verrouilles, true)) {
                 return self::error('Cet élément est encore verrouillé : réglez d\'abord ceux qu\'il requiert.', 'VERROUILLE', 409);
             }
-            if (Limite::active($session)) {
+            if (null !== $cible && Limite::active($session)) {
                 $refus = $this->dansLeTemps($sessionId, $session, $joueur, $cible, $elements, $data['reponse'] ?? null);
                 if (null !== $refus) {
                     return $refus;
@@ -2042,11 +2047,8 @@ class SessionController extends AbstractController
      * Épreuve au temps limité par élément (#586) : null si la réponse peut être vérifiée ; sinon la réponse à rendre
      * (élément réglé sans réponse, ou erreur). Un élément déjà réglé suit le chemin habituel (`deja`).
      */
-    private function dansLeTemps(string $sessionId, array $session, int $joueur, ?int $cible, array $elements, mixed $reponse): ?JsonResponse
+    private function dansLeTemps(string $sessionId, array $session, int $joueur, int $cible, array $elements, mixed $reponse): ?JsonResponse
     {
-        if (null === $cible) {
-            return self::error('Le temps de chaque élément est limité : la réponse doit viser un élément.', 'VALIDATION', 400);
-        }
         $regle = Verdict::resolu($session, $joueur, $cible);
         $revele = (object) Verification::revele($elements[$cible]['schema'], $elements[$cible]['element']);
         $refus = ['error' => 'Temps écoulé : cette réponse n\'est pas prise en compte.', 'code' => 'TEMPS_ECOULE', 'index' => $cible, 'revele' => $revele];

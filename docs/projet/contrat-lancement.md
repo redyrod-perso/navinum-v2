@@ -244,7 +244,9 @@ indices texte, ou `{ champ?, equipe? }`, défaut champ `indices`), `tirage` (#34
   `VALIDATION`. La partie reçoit `epreuve = { cle, total, mode, partage, essais, echeance, resolus, fin, resultat,
   gagnant }` (`echeance` en ms, horloge du serveur) et chaque joueur `erreurs`, `indices`, `resolus`, `essais`.
 - `POST /api/session/{id}/verifier` `{ reponse, element? }` → `{ juste, deja, index, revele, session }` : `element` vise
-  un élément (hors épreuve : 400 `VALIDATION`), sinon la réponse vaut pour n'importe lequel. Faux : `erreurs` +1 (et un
+  un élément (hors épreuve : 400 `VALIDATION`), sinon la réponse vaut pour n'importe lequel. `element` est
+  obligatoire quand chaque joueur a ses propres essais ou son propre temps par élément (#590, `partage: false` avec
+  `essais` ou `limite`) : 400 `VALIDATION` sans lui, rien n'est compté. Faux : `erreurs` +1 (et un
   essai de l'élément visé) ; trouvé : `score` +1 ; `revele` donné une fois l'élément réglé pour le joueur (trouvé ou
   essais épuisés), publié à tout le groupe si l'épreuve est partagée ; `deja` : rien ne change. Tout réglé → fin.
 - Dépendances (#256) : la partie reçoit `epreuve.requiert` (objet rang → rangs requis, seulement s'il y en a) et l'état
@@ -297,7 +299,7 @@ indices texte, ou `{ champ?, equipe? }`, défaut champ `indices`), `tirage` (#34
   verrouillé : 409 `VERROUILLE` ; après la fin : 409 `PARTIE_TERMINEE`.
 - Temps limité par élément (#586) : `limite.duree` et `limite.tolerance`, en secondes (nombre ou pointeur ; tolérance 3 par
   défaut, 30 au plus ; durée absente ou 0 : pas de limite ; épreuve partagée : ignorée). Fixé au `start` : la partie
-  reçoit `epreuve.limite` (secondes). `verifier` exige alors `element` (400 `VALIDATION`) et compte le temps depuis
+  reçoit `epreuve.limite` (secondes). `verifier` compte alors le temps depuis
   `commencer`, à l'heure du serveur. Dans la durée et la tolérance : réponse habituelle. Après : 409 `TEMPS_ECOULE`
   `{ error, code, index, revele, session }`, l'élément est réglé sans point (`erreurs` +1), l'épreuve se termine si tout
   est réglé ; le même envoi répété rend la même erreur, sans rien recompter. `reponse: null` (temps écoulé dit par le jeu) :
