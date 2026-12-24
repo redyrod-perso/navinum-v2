@@ -47,15 +47,13 @@
     }
     @media (max-width: 575.98px), (max-width: 767.98px) and (min-height: 500.02px) {
         html { scroll-padding: 270px 0 90px; } /* un champ choisi au clavier, ou par un lien, ne passe pas dessous */
-        .scene-apercu { top: 0; z-index: 7; margin: 0 -1rem 1rem; padding: .5rem 1rem; background: var(--bs-white); border-bottom: 1px solid var(--bs-border-color); }
+        .scene-apercu { top: 0; z-index: 7; margin: 0 -1rem 1rem; padding: .5rem 1rem; background: var(--adm-surface); border-bottom: 1px solid var(--bs-border-color); }
         .scene-ecran canvas { height: 196px; }
     }
     /* Formulaire étroit, à côté de l'aperçu : un champ par ligne */
     @media (max-width: 1199.98px) and (min-width: 768px), (max-width: 767.98px) and (max-height: 500px) {
         .scene-saisie [class*="col-sm-"] { width: 100%; }
     }
-    .barre { position: sticky; bottom: 0; background: var(--bs-white); z-index: 6; }
-    @media (max-height: 500px) { .barre { position: static; } }
     @media (max-width: 767.98px) { #scene-form [data-apercu] { width: 64px !important; height: 64px !important; } }
     /* Au doigt : 44 px au moins */
     @media (pointer: coarse), (max-width: 767.98px) {
@@ -101,7 +99,7 @@
 {% endif %}
 
 {# `action` écrite : sans elle, l'ancre d'un lien vers une erreur (#scene_couleur) resterait dans l'adresse après l'enregistrement #}
-{{ form_start(form, {action: app.request.pathInfo, attr: {id: 'scene-form', novalidate: 'novalidate', 'data-max': MAX}}) }}
+{{ form_start(form, {action: app.request.pathInfo, attr: {id: 'scene-form', novalidate: 'novalidate', 'data-max': MAX, 'data-enregistrer': erreurs ? 'refuse' : ''}}) }}
 <fieldset class="mb-4">
     <legend class="h6">{{ form.mode.vars.label }}</legend>
     <div class="row g-2">
@@ -174,7 +172,7 @@
 </fieldset>
 
 <fieldset class="mb-3" id="{{ form.objets.vars.id }}" tabindex="-1">
-    <legend class="h6 mb-2">Objets <span class="badge text-bg-light border"><span data-nombre>{{ form.objets|length }}</span> sur {{ MAX }}</span></legend>
+    <legend class="h6 mb-2">Objets <span class="badge adm-puce"><span data-nombre>{{ form.objets|length }}</span> sur {{ MAX }}</span></legend>
     {{ c.erreurs(form.objets) }}
     <details class="border rounded px-3 py-2 mb-3 bg-light small" id="scene-aide-objets">
         <summary class="fw-semibold">Quelle image pour un objet ?</summary>
@@ -199,12 +197,8 @@
 <p class="visually-hidden" role="status" data-annonce></p>
 {# Téléphone : hors de la barre du bas, pour qu'elle tienne sur une ligne #}
 {% if composee %}{{ _self.retour('mb-3 d-md-none') }}{% endif %}
-<div class="barre border-top pt-3 pb-2 d-flex flex-wrap align-items-center gap-2">
-    <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg" aria-hidden="true"></i> Enregistrer</button>
-    <a class="btn btn-outline-secondary d-inline-flex align-items-center" href="{{ annuler }}">Annuler</a>
-    <span class="small text-secondary" data-modifie hidden>Modifications non enregistrées</span>
-    {% if composee %}{{ _self.retour('ms-auto d-none d-md-inline-block') }}{% endif %}
-</div>
+<span data-modifie hidden></span>
+{{ include('admin/_barre.html.twig', {annuler: annuler, plus: composee ? _self.retour('d-none d-md-inline-block') : ''}) }}
 {{ form_end(form) }}
 </div></div>
 </div></div>

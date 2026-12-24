@@ -4,76 +4,53 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Administration{% endblock %} · Navinum</title>
-    {# Bootstrap, Bootstrap Icons et json-editor servis par Navinum (AssetMapper, #224) : aucun CDN #}
+    {# Thème clair ou sombre (#621), avant l'affichage : choix gardé sur l'appareil, sinon celui du système #}
+    <script>
+    (function (racine) {
+        var choix = null;
+        try { choix = localStorage.getItem('navinum-admin-theme'); } catch (e) { /* stockage refusé : thème du système */ }
+        if ('dark' !== choix && 'light' !== choix) choix = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        racine.setAttribute('data-bs-theme', choix);
+        racine.classList.add('js');
+    })(document.documentElement);
+    </script>
+    {# Bootstrap, Bootstrap Icons, police et json-editor servis par Navinum (AssetMapper, #224) : aucun CDN #}
     {{ importmap('admin') }}
-    <style>
-        body { background: #f5f6f8; }
-        .navbar-brand { font-weight: 600; letter-spacing: .02em; }
-        .table td, .table th { vertical-align: middle; }
-        .card { border: 0; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
-        .placeholder-dash { color: #adb5bd; }
-    </style>
     {% block stylesheets %}{% endblock %}
 </head>
-<body>
+<body class="adm">
 {% block navigation %}
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="{{ path('admin_dashboard') }}"><i class="bi bi-compass"></i> Navinum</a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#adminNav" aria-label="Menu"><span class="navbar-toggler-icon"></span></button>
-        <div class="collapse navbar-collapse" id="adminNav">
-            {% set route = app.request.attributes.get('_route') ?? '' %}
-            <ul class="navbar-nav me-auto">
-                <li class="nav-item"><a class="nav-link {{ route starts with 'admin_exposition_' ? 'active' }}" href="{{ path('admin_exposition_index') }}">Expositions</a></li>
-                <li class="nav-item"><a class="nav-link {{ route starts with 'admin_parcours_' ? 'active' }}" href="{{ path('admin_parcours_index') }}">Parcours</a></li>
-                <li class="nav-item"><a class="nav-link {{ route starts with 'admin_rendez_vous_' ? 'active' }}" href="{{ path('admin_rendez_vous_index') }}">Rendez-vous</a></li>
-                {% if is_granted('ROLE_ADMIN') %}
-                <li class="nav-item"><a class="nav-link {{ route starts with 'admin_interactif_' ? 'active' }}" href="{{ path('admin_interactif_index') }}">Interactifs</a></li>
-                <li class="nav-item"><a class="nav-link {{ route starts with 'admin_visiteur_' ? 'active' }}" href="{{ path('admin_visiteur_index') }}">Visiteurs</a></li>
-                <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Matériel</a>
-                    <ul class="dropdown-menu">
-                        <li><a class="dropdown-item" href="{{ path('admin_rfid_index') }}">Badges RFID</a></li>
-                        <li><a class="dropdown-item" href="{{ path('admin_rfid_groupe_index') }}">Groupes de badges</a></li>
-                        <li><a class="dropdown-item" href="{{ path('admin_flotte_index') }}">Flottes</a></li>
-                        <li><a class="dropdown-item" href="{{ path('admin_peripherique_index') }}">Périphériques</a></li>
-                    </ul>
-                </li>
-                <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Gamification</a>
-                    <ul class="dropdown-menu">
-                        <li><a class="dropdown-item" href="{{ path('admin_medaille_index') }}">Médailles</a></li>
-                        <li><a class="dropdown-item" href="{{ path('admin_typologie_index') }}">Typologies</a></li>
-                    </ul>
-                </li>
-                {% endif %}
-                {% if is_granted('ROLE_ORGANISATEUR') %}
-                <li class="nav-item"><a class="nav-link {{ route starts with 'admin_media_' ? 'active' }}" href="{{ path('admin_media_index') }}">Médiathèque</a></li>
-                {% endif %}
-                {% if is_granted('ROLE_ADMIN') %}
-                <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Réglages</a>
-                    <ul class="dropdown-menu">
-                        <li><a class="dropdown-item" href="{{ path('admin_organisateur_index') }}">Organisateurs</a></li>
-                        <li><a class="dropdown-item" href="{{ path('admin_user_index') }}">Comptes</a></li>
-                        <li><a class="dropdown-item" href="{{ path('admin_integration_index') }}">Intégrations</a></li>
-                        <li><a class="dropdown-item" href="{{ path('admin_sante_index') }}">Santé</a></li>
-                        <li><a class="dropdown-item" href="{{ path('admin_reglages_portail') }}">Portail</a></li>
-                        <li><a class="dropdown-item" href="{{ path('admin_pages_legales_index') }}">Pages légales</a></li>
-                    </ul>
-                </li>
-                {% endif %}
-            </ul>
-            {% if app.user %}
-            <span class="navbar-text me-3 small"><i class="bi bi-person-circle"></i> {{ app.user }}</span>
-            <a class="btn btn-outline-light btn-sm" href="{{ path('app_logout') }}">Déconnexion</a>
-            {% endif %}
-        </div>
+<a class="adm-evitement" href="#contenu">Aller au contenu</a>
+<div class="adm-colonne offcanvas-lg offcanvas-start" tabindex="-1" id="adminNav" aria-label="Menu">
+    <div class="adm-marque">
+        <a href="{{ path('admin_dashboard') }}">Navinum</a>
+        <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#adminNav" aria-label="Fermer le menu"></button>
     </div>
-</nav>
+    {{ include('admin/_menu.html.twig') }}
+    {% if app.user %}
+    <div class="adm-compte">
+        <span class="text-truncate" title="{{ app.user }}">{{ app.user }}</span>
+        <a href="{{ path('app_logout') }}">Déconnexion</a>
+    </div>
+    {% endif %}
+</div>
 {% endblock %}
-
-<main class="container-fluid px-4 pb-5">
+<div class="adm-page">
+{% block haut %}
+<header class="adm-haut">
+    <button class="btn btn-outline-secondary d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#adminNav" aria-controls="adminNav"><i class="bi bi-list" aria-hidden="true"></i> <span class="adm-haut-texte">Menu</span></button>
+    <nav class="adm-ariane" aria-label="Fil d'Ariane"><ol class="breadcrumb">
+        {% block ariane %}
+        {% set section = null %}
+        {% for groupe in menu_admin(app.request.attributes.get('_route') ?? '') %}{% for entree in groupe.entrees %}{% if entree.ici %}{% set section = entree.libelle %}{% endif %}{% endfor %}{% endfor %}
+        <li class="breadcrumb-item active" aria-current="page">{{ section ?? 'Le musée' }}</li>
+        {% endblock %}
+    </ol></nav>
+    <button class="adm-aller" type="button" data-aller hidden><i class="bi bi-search" aria-hidden="true"></i> <span>Aller à…</span> <kbd>Ctrl K</kbd></button>
+    <button class="btn btn-outline-secondary" type="button" data-theme hidden aria-label="Thème sombre" title="Changer de thème"><i class="bi bi-circle-half" aria-hidden="true"></i></button>
+</header>
+{% endblock %}
+<main id="contenu" class="adm-contenu" tabindex="-1">
     {% for label, messages in app.flashes %}
         {% for message in messages %}
             <div class="alert alert-{{ label == 'error' ? 'danger' : label }} alert-dismissible fade show" role="alert">
@@ -84,6 +61,15 @@
     {% endfor %}
     {% block body %}{% endblock %}
 </main>
+</div>
+{% block recherche_rapide %}
+<dialog class="adm-palette" id="aller" aria-label="Aller à une page, une exposition, un parcours ou un jeu" data-adresse="{{ path('admin_aller') }}">
+    <input type="search" role="combobox" aria-expanded="true" aria-controls="aller-lieux" aria-autocomplete="list" aria-label="Aller à…" placeholder="Une exposition, un jeu, un réglage…" autocomplete="off" spellcheck="false">
+    <ul id="aller-lieux" role="listbox" aria-label="Lieux trouvés"></ul>
+    <p role="status"></p>
+</dialog>
+{% endblock %}
+<noscript><style>@media (max-width: 991.98px) { .adm-colonne { position: static !important; visibility: visible !important; transform: none !important; width: auto !important; } .adm-colonne .btn-close { display: none; } }</style></noscript>
 
 {% if is_granted('ROLE_ORGANISATEUR') %}{% include 'admin/media/_selecteur.html.twig' %}{% endif %}
 {% block javascripts %}{% endblock %}

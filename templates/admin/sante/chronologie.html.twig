@@ -1,6 +1,10 @@
 {% extends 'admin/layout.html.twig' %}
 {% block title %}Chronologie d'une partie{% endblock %}
 {% set couleursSource = { navigateur: 'info', serveur: 'primary', hub: 'secondary' } %}
+{% block ariane %}
+    <li class="breadcrumb-item"><a href="{{ path('admin_sante_index') }}">Santé</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Chronologie d'une partie</li>
+{% endblock %}
 {% block body %}
 <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
     <h1 class="h3 mb-0 me-auto">Chronologie d'une partie</h1>
@@ -26,12 +30,12 @@
 
 {% if partie is empty %}
 <div class="card">
-    <div class="card-header bg-white fw-semibold">Parties des dernières 24 h <span class="text-secondary fw-normal">({{ recentes|length }})</span></div>
+    <div class="card-header fw-semibold">Parties des dernières 24 h <span class="text-secondary fw-normal">({{ recentes|length }})</span></div>
     {% if recentes is empty %}
         <div class="card-body text-secondary">Aucune partie active depuis 24 h.</div>
     {% else %}
     <div class="table-responsive"><table class="table align-middle mb-0">
-        <thead class="table-light"><tr><th>Code</th><th>Groupe</th><th>Joueurs</th><th>Dernière activité</th><th class="text-end">Chronologie</th></tr></thead>
+        <thead><tr><th>Code</th><th>Groupe</th><th>Joueurs</th><th>Dernière activité</th><th class="text-end">Chronologie</th></tr></thead>
         <tbody>
         {% for p in recentes %}
             <tr>
@@ -71,7 +75,7 @@
 </form>
 <div class="card">
     <div class="table-responsive"><table class="table table-sm align-middle mb-0">
-        <thead class="table-light"><tr><th>Heure</th><th>Joueur ou appareil</th><th>Source</th><th>Événement</th></tr></thead>
+        <thead><tr><th>Heure</th><th>Joueur ou appareil</th><th>Source</th><th>Événement</th></tr></thead>
         <tbody>
         {% for e in evenements %}
             <tr>

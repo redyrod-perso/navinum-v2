@@ -1,12 +1,11 @@
 {% extends 'admin/layout.html.twig' %}
 {% block title %}{{ parcours.libelle }}{% endblock %}
+{% block ariane %}
+    {% set exposition_ariane = exposition_du_parcours(parcours) %}{% if exposition_ariane %}<li class="breadcrumb-item"><a href="{{ path('admin_exposition_edit', {id: exposition_ariane.id}) }}">{{ exposition_ariane.libelle }}</a></li>{% else %}<li class="breadcrumb-item"><a href="{{ path('admin_parcours_index') }}">Parcours</a></li>{% endif %}
+    <li class="breadcrumb-item active" aria-current="page">{{ parcours.libelle }}</li>
+{% endblock %}
 {% block body %}
 {% set token = csrf_token('placement' ~ parcours.id) %}
-<nav aria-label="Fil d'Ariane"><ol class="breadcrumb">
-    <li class="breadcrumb-item"><a href="{{ path('admin_parcours_index') }}">Parcours</a></li>
-    <li class="breadcrumb-item active" aria-current="page">{{ parcours.libelle }}</li>
-</ol></nav>
-
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
     <div class="me-auto">
         <h1 class="h3 mb-1">{{ parcours.libelle }}</h1>
@@ -21,7 +20,7 @@
 </div>
 
 <div class="card mb-4">
-    <div class="card-header bg-white fw-semibold">Interactifs du parcours</div>
+    <div class="card-header fw-semibold">Interactifs du parcours</div>
     <ul class="list-group list-group-flush">
     {% for pi in parcours.parcoursInteractifs %}
         {% set i = pi.interactif %}
@@ -34,7 +33,7 @@
                 </form>
                 {% endfor %}
             </div>
-            <span class="badge rounded-pill text-bg-light border">{{ loop.index }}</span>
+            <span class="badge rounded-pill adm-puce">{{ loop.index }}</span>
             <div class="me-auto">
                 <div class="fw-semibold">{{ i.libelle }} {% if i.version %}<span class="text-secondary small">v{{ i.version }}</span>{% endif %}</div>
                 <div class="small text-secondary">Adresse : <code>…/{{ parcours.slug }}/{{ pi.slug }}</code></div>
@@ -72,7 +71,7 @@
         <li class="list-group-item text-secondary py-4 text-center">Aucun interactif dans ce parcours pour l'instant.</li>
     {% endfor %}
     </ul>
-    <div class="card-footer bg-white">
+    <div class="card-footer">
         <form class="row g-2 align-items-center" method="post" action="{{ path('admin_parcours_add_interactif', {id: parcours.id}) }}">
             <input type="hidden" name="_token" value="{{ token }}">
             <div class="col-auto"><label class="col-form-label" for="add-interactif">Ajouter</label></div>
@@ -88,7 +87,7 @@
 </div>
 
 <div class="card">
-    <div class="card-header bg-white fw-semibold d-flex align-items-center">
+    <div class="card-header fw-semibold d-flex align-items-center">
         <span class="me-auto"><i class="bi bi-broadcast"></i> En direct</span>
         <span class="badge text-bg-secondary" id="live-status">connexion…</span>
     </div>

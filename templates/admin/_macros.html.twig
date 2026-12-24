@@ -12,7 +12,7 @@
         {%- set first = v|first -%}
         {%- if v|length == 0 -%}<span class="placeholder-dash">—</span>
         {%- elseif first is not iterable and first.id is not defined -%}{{ v|join(', ') }}
-        {%- else -%}<span class="badge text-bg-light border">{{ v|length }}</span>{%- endif -%}
+        {%- else -%}<span class="badge adm-puce">{{ v|length }}</span>{%- endif -%}
     {%- elseif v.libelle is defined -%}
         {{ v.libelle }}
     {%- else -%}

@@ -42,6 +42,7 @@ abstract class AbstractCrudController extends AbstractController
      *   sort?: array<string, \SortDirection>,
      *   readonly?: bool,
      *   templates?: string,
+     *   principal?: string,
      * }
      */
     abstract protected function config(): array;

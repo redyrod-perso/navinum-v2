@@ -1,10 +1,10 @@
 {% extends 'admin/layout.html.twig' %}
 {% block title %}Gamification · {{ interactif.libelle }}{% endblock %}
-{% block body %}
-<nav aria-label="Fil d'Ariane"><ol class="breadcrumb">
+{% block ariane %}
     <li class="breadcrumb-item"><a href="{{ path('admin_interactif_index') }}">Interactifs</a></li>
     <li class="breadcrumb-item active" aria-current="page">{{ interactif.libelle }} · gamification</li>
-</ol></nav>
+{% endblock %}
+{% block body %}
 <h1 class="h3">Règles de gamification <span class="text-secondary fs-6">{{ interactif.libelle }}</span></h1>
 
 <div class="row g-3 mb-3">
@@ -31,7 +31,7 @@
         {% endif %}
         <div class="small mt-2">
             Médailles disponibles :
-            {% for m in medailles %}<span class="badge text-bg-light border">{{ m }}</span> {% else %}<em>aucune</em>{% endfor %}
+            {% for m in medailles %}<span class="badge adm-puce">{{ m }}</span> {% else %}<em>aucune</em>{% endfor %}
             · <a href="{{ path('admin_medaille_new') }}">créer une médaille</a>
         </div>
     </div>
@@ -43,7 +43,7 @@
 </div>
 {% endif %}
 
-<form method="post" id="regles-form">
+<form method="post" id="regles-form" data-enregistrer="{{ errors is not empty ? 'refuse' }}">
     <input type="hidden" name="_token" value="{{ csrf_token('gamification' ~ interactif.id) }}">
     <div class="card mb-3"><div class="card-body"><div id="regles-editor"></div></div></div>
     <details class="mb-3">
@@ -51,10 +51,7 @@
         <textarea class="form-control font-monospace mt-2" name="regles" id="regles-json" rows="14" spellcheck="false">{{ regles }}</textarea>
         <button type="button" class="btn btn-sm btn-outline-secondary mt-2" id="apply-json">Appliquer le JSON au formulaire</button>
     </details>
-    <div class="d-flex gap-2">
-        <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> Enregistrer</button>
-        <a class="btn btn-outline-secondary" href="{{ path('admin_interactif_index') }}">Annuler</a>
-    </div>
+    {{ include('admin/_barre.html.twig', {annuler: path('admin_interactif_index')}) }}
 </form>
 {% endblock %}
 

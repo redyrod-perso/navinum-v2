@@ -15,7 +15,7 @@
         <li class="list-group-item d-flex gap-2">
             <div class="flex-grow-1">
                 <h3 class="h6 d-inline">{{ niveau.nom }}</h3>
-                {% if niveau.duree %}<span class="badge text-bg-light border">{{ niveau.duree }}</span>{% endif %}
+                {% if niveau.duree %}<span class="badge adm-puce">{{ niveau.duree }}</span>{% endif %}
                 {% if niveau.id == difficultes.defaut %}<span class="badge text-bg-primary">Par défaut</span>{% endif %}
                 {% if niveau.description %}<p class="mb-1">{{ niveau.description }}</p>{% endif %}
                 {% if niveau.details %}

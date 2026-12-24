@@ -1,6 +1,10 @@
 {% extends 'admin/layout.html.twig' %}
 {% block title %}Incidents des interactifs{% endblock %}
 {# Le journal est écrit d'après ce qu'envoient des navigateurs : tout reste échappé, jamais de filtre raw ici (#564). #}
+{% block ariane %}
+    <li class="breadcrumb-item"><a href="{{ path('admin_sante_index') }}">Santé</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Incidents des interactifs</li>
+{% endblock %}
 {% block body %}
 <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
     <h1 class="h3 mb-0 me-auto">Incidents des interactifs</h1>
@@ -40,7 +44,7 @@
 {% endif %}
 
 <div class="card">
-    <div class="card-header bg-white fw-semibold">Derniers incidents <span class="text-secondary fw-normal">({{ lecture.total }}{% if lecture.total != lecture.lus %} sur {{ lecture.lus }}{% endif %})</span>
+    <div class="card-header fw-semibold">Derniers incidents <span class="text-secondary fw-normal">({{ lecture.total }}{% if lecture.total != lecture.lus %} sur {{ lecture.lus }}{% endif %})</span>
         {% if lecture.total > max %}<span class="small text-secondary fw-normal">· les {{ max }} plus récents sont affichés : filtrez pour voir les autres</span>{% endif %}
         {% if lecture.perdus %}<div class="small text-secondary fw-normal">{{ lecture.perdus }} autre(s) incident(s) de la période n'ont pas été gardés (trop nombreux dans le navigateur, ou mal formés).</div>{% endif %}
     </div>
@@ -48,7 +52,7 @@
         <div class="card-body text-secondary">{{ lecture.lus ? 'Aucun incident ne correspond à ces filtres.' : 'Aucun incident sur cette période.' }}</div>
     {% else %}
     <div class="table-responsive"><table class="table align-middle mb-0">
-        <thead class="table-light"><tr><th>Reçu le</th><th class="d-none d-md-table-cell">Interactif</th><th class="d-none d-md-table-cell">Type</th><th>Code</th><th class="d-none d-md-table-cell">Message</th><th class="text-end">Détail</th></tr></thead>
+        <thead><tr><th>Reçu le</th><th class="d-none d-md-table-cell">Interactif</th><th class="d-none d-md-table-cell">Type</th><th>Code</th><th class="d-none d-md-table-cell">Message</th><th class="text-end">Détail</th></tr></thead>
         <tbody>
         {% for i in lecture.incidents %}
             {% set nom = i.interactif is null ? 'Inconnu' : (noms[i.interactif] ?? 'Inconnu') %}
@@ -57,7 +61,7 @@
                 <td class="small text-break d-none d-md-table-cell">{{ nom }}</td>
                 <td class="d-none d-md-table-cell"><span class="badge text-bg-secondary text-wrap text-break">{{ i.type }}</span></td>
                 <td class="small text-break">
-                    <span class="font-monospace">{{ i.code }}</span>{% if i.nombre > 1 %} <span class="badge text-bg-light border" title="Nombre de fois">× {{ i.nombre }}</span>{% endif %}
+                    <span class="font-monospace">{{ i.code }}</span>{% if i.nombre > 1 %} <span class="badge adm-puce" title="Nombre de fois">× {{ i.nombre }}</span>{% endif %}
                     <div class="d-md-none">
                         <div class="text-secondary">{{ nom }} · {{ i.type }}</div>
                         {{ i.message }}

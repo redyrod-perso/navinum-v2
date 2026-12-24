@@ -26,13 +26,13 @@
 </div>
 
 <div class="card">
-    <div class="card-header bg-white fw-semibold">Envois en échec <span class="text-secondary fw-normal">({{ echecs|length }})</span></div>
+    <div class="card-header fw-semibold">Envois en échec <span class="text-secondary fw-normal">({{ echecs|length }})</span></div>
     {% if echecs is empty %}
         <div class="card-body text-secondary">Aucun envoi en échec : tous les e-mails et webhooks sont partis.</div>
     {% else %}
     <div class="card-body small text-secondary pb-0">Ces messages ont été abandonnés après plusieurs essais. Corrigez la cause (par ex. une adresse IP à autoriser chez le fournisseur d'e-mails), puis réessayez.</div>
     <div class="table-responsive"><table class="table align-middle mb-0">
-        <thead class="table-light"><tr><th>Envoi</th><th>Erreur</th><th>Dernier essai</th><th class="text-end">Actions</th></tr></thead>
+        <thead><tr><th>Envoi</th><th>Erreur</th><th>Dernier essai</th><th class="text-end">Actions</th></tr></thead>
         <tbody>
         {% for e in echecs %}
             <tr>

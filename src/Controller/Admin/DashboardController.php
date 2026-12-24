@@ -2,6 +2,7 @@
 
 namespace App\Controller\Admin;
 
+use App\Admin\ArbreMusee;
 use App\Entity\Exposition;
 use App\Entity\Interactif;
 use App\Entity\LogVisite;
@@ -20,7 +21,7 @@ final class DashboardController extends AbstractController
     use OrganisateurScopeTrait;
 
     #[Route('/admin', name: 'admin_dashboard', methods: ['GET'])]
-    public function __invoke(EntityManagerInterface $em, Sante $sante): Response
+    public function __invoke(EntityManagerInterface $em, Sante $sante, ArbreMusee $arbre): Response
     {
         $count = fn (string $class, ?callable $scope = null) => (int) ($scope ? $scope($em->getRepository($class)->createQueryBuilder('e')) : $em->getRepository($class)->createQueryBuilder('e'))
             ->select('COUNT(DISTINCT e.id)')->getQuery()->getSingleScalarResult();
@@ -42,6 +43,23 @@ final class DashboardController extends AbstractController
         // Alertes rapides (sans appel réseau) : envois en échec, worker arrêté (#86)
         $alertes = $this->isFullAdmin() ? $sante->alertes() : [];
 
-        return $this->render('admin/dashboard.html.twig', ['stats' => $stats, 'recent' => $recent, 'alertes' => $alertes]);
+        // Le musée en arbre (#621) : chaque étape est à un clic
+        $expositions = $arbre->expositions();
+        $libres = $arbre->sansExposition();
+        $parcours = [];
+        foreach ([$libres, ...array_map($arbre->parcours(...), $expositions)] as $liste) {
+            foreach ($liste as $p) {
+                $parcours[(string) $p->getId()] = $p; // un parcours peut être dans plusieurs expositions
+            }
+        }
+
+        return $this->render('admin/dashboard.html.twig', [
+            'stats' => $stats,
+            'recent' => $recent,
+            'alertes' => $alertes,
+            'expositions' => $expositions,
+            'parcours_libres' => $libres,
+            'etapes' => $arbre->etapes(array_values($parcours)),
+        ]);
     }
 }

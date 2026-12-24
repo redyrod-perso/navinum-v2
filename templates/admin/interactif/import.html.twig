@@ -1,10 +1,10 @@
 {% extends 'admin/layout.html.twig' %}
 {% block title %}Importer un manifeste{% endblock %}
-{% block body %}
-<nav aria-label="Fil d'Ariane"><ol class="breadcrumb">
+{% block ariane %}
     <li class="breadcrumb-item"><a href="{{ path('admin_interactif_index') }}">Interactifs</a></li>
     <li class="breadcrumb-item active" aria-current="page">Importer un manifeste</li>
-</ol></nav>
+{% endblock %}
+{% block body %}
 <h1 class="h3">Importer un manifeste <code>navinum.json</code></h1>
 <p class="text-secondary" style="max-width: 70ch">
     Chaque interactif publie un manifeste qui le décrit (libellé, version, URL de lancement, événements émis)

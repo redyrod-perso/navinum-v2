@@ -1,9 +1,12 @@
 {% extends 'admin/layout.html.twig' %}
 {% block title %}Portail{% endblock %}
 {% block body %}
-<h1 class="h3 mb-3">Portail</h1>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0 me-auto">Portail</h1>
+    <a class="btn btn-outline-secondary" href="{{ path('portail_accueil') }}" target="_blank">Voir le portail</a>
+</div>
 <div class="card"><div class="card-body">
-    {{ form_start(form) }}
+    {{ form_start(form, {attr: {'data-enregistrer': form.vars.submitted and not form.vars.valid ? 'refuse' : ''}}) }}
         {{ form_errors(form) }}
         {{ form_row(form.mode) }}
         <h2 class="h5 mt-4">Textes de présence</h2>
@@ -17,10 +20,7 @@
             </div>
         </fieldset>
         {% endfor %}
-        <div class="d-flex gap-2 mt-3">
-            <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> Enregistrer</button>
-            <a class="btn btn-outline-secondary" href="{{ path('portail_accueil') }}" target="_blank">Voir le portail</a>
-        </div>
+        {{ include('admin/_barre.html.twig', {annuler: path('admin_reglages_portail')}) }}
     {{ form_end(form) }}
 </div></div>
 {% endblock %}

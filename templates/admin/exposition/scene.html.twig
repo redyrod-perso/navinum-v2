@@ -1,11 +1,11 @@
 {% extends 'admin/layout.html.twig' %}
 {% block title %}Scène · {{ exposition.libelle }}{% endblock %}
 {% block stylesheets %}<link rel="stylesheet" href="/theme/navinum.css">{% endblock %}
-{% block body %}
-<nav aria-label="Fil d'Ariane"><ol class="breadcrumb">
+{% block ariane %}
     <li class="breadcrumb-item"><a href="{{ path('admin_exposition_index') }}">Expositions</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Modifier</li>
-</ol></nav>
+    <li class="breadcrumb-item active" aria-current="page">{{ exposition.libelle }}</li>
+{% endblock %}
+{% block body %}
 <h1 class="h3 mb-3">{{ exposition.libelle }}</h1>
 {{ include('admin/exposition/_onglets.html.twig', {actif: 'scene', erreurs: erreurs|length}) }}
 {% set jeux = exposition.parcours|reduce((n, p) => n + p.parcoursInteractifs|length, 0) %}

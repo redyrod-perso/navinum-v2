@@ -65,6 +65,8 @@ final class ParcoursAdminController extends AbstractCrudController
             'liens' => ['parcoursInteractifs' => $this->isFullAdmin()
                 ? ['route' => 'admin_interactif_index', 'parametre' => 'parcours']
                 : ['route' => 'admin_parcours_show', 'parametre' => 'id']],
+            // Le nom d'un parcours mène à ses étapes, pas à sa fiche (#621)
+            'principal' => 'admin_parcours_show',
             'search' => ['libelle'],
             'filtres' => ['exposition' => ['relation' => 'expositions', 'libelle' => 'Exposition']],
             'sort' => ['ordre' => \SortDirection::Ascending, 'libelle' => \SortDirection::Ascending],
@@ -108,6 +110,19 @@ final class ParcoursAdminController extends AbstractCrudController
         if (!$this->canManageParcours($entity)) {
             throw $this->createAccessDeniedException();
         }
+    }
+
+    /** `?exposition=<id>` (#621, « Ajouter un parcours » d'une exposition) : la coche d'avance, si l'utilisateur la gère. */
+    protected function createEntity(): object
+    {
+        $parcours = new Parcours();
+        $id = (string) $this->container->get('request_stack')->getCurrentRequest()?->query->get('exposition', '');
+        $exposition = Uuid::isValid($id) ? $this->em->find(Exposition::class, Uuid::fromString($id)) : null;
+        if (null !== $exposition && $this->canManageExposition($exposition)) {
+            $parcours->addExposition($exposition);
+        }
+
+        return $parcours;
     }
 
     protected function formOptions(object $entity): array

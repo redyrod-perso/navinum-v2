@@ -46,6 +46,11 @@ return [
         'version' => '1.11.3',
         'type' => 'css',
     ],
+    // Police de l'admin (#621) : Atkinson Hyperlegible Next, licence OFL 1.1, dessinée pour être lisible par tous
+    '@fontsource-variable/atkinson-hyperlegible-next/index.css' => [
+        'version' => '5.3.1',
+        'type' => 'css',
+    ],
     '@json-editor/json-editor' => [
         'version' => '2.15.1',
     ],

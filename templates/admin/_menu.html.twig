@@ -1,0 +1,43 @@
+{# Colonne de gauche (#621) : le musée en arbre, puis les sections (App\Admin\Menu). Sans script : tout reste en liens et en
+   <details> ; sur un écran étroit, la colonne s'ouvre par le bouton « Menu » (offcanvas de Bootstrap). #}
+{% set route = app.request.attributes.get('_route') ?? '' %}
+{% set ici = app.request.attributes.get('id') ?? '' %}
+{% set expositions = expositions_admin() %}
+{% set MAX = 15 %}
+<nav class="adm-menu" aria-label="Menu de l'administration">
+    <a class="adm-lien adm-lien--accueil" href="{{ path('admin_dashboard') }}" {{ route == 'admin_dashboard' ? 'aria-current="page"' }}>Le musée</a>
+    <ul class="adm-arbre">
+    {% for e in expositions %}
+        {% set liste = parcours_admin(e) %}
+        {% set dedans = liste|filter(p => p.id ~ '' == ici and route starts with 'admin_parcours_') is not empty %}
+        {% if loop.index <= MAX or dedans or e.id ~ '' == ici %}{# au-delà, seulement celle où l'on est #}
+        <li>
+            {% if liste is empty %}
+            <a class="adm-lien adm-lien--expo" href="{{ path('admin_exposition_edit', {id: e.id}) }}" {{ e.id ~ '' == ici ? 'aria-current="page"' }}>{{ e.libelle }}</a>
+            {% else %}
+            <details {{ dedans or e.id ~ '' == ici or expositions|length <= 3 ? 'open' }}>
+                <summary><a class="adm-lien adm-lien--expo" href="{{ path('admin_exposition_edit', {id: e.id}) }}" {{ e.id ~ '' == ici ? 'aria-current="page"' }}>{{ e.libelle }}</a></summary>
+                <ul>
+                {% for p in liste %}
+                    {% set courant = p.id ~ '' == ici and route starts with 'admin_parcours_' %}
+                    <li><a class="adm-lien" href="{{ path('admin_parcours_show', {id: p.id}) }}" {{ courant ? (route == 'admin_parcours_show' ? 'aria-current="page"' : 'aria-current="true"') }}>{{ p.libelle }}</a></li>
+                {% endfor %}
+                </ul>
+            </details>
+            {% endif %}
+        </li>
+        {% endif %}
+    {% endfor %}
+    {% if expositions|length > MAX %}<li><a class="adm-lien" href="{{ path('admin_exposition_index') }}">Les {{ expositions|length }} expositions</a></li>{% endif %}
+    </ul>
+    {% for groupe in menu_admin(route) %}
+    <details class="adm-groupe" {{ groupe.ouvert ? 'open' }}>
+        <summary>{{ groupe.titre }}</summary>
+        <ul>
+        {% for entree in groupe.entrees %}
+            <li><a class="adm-lien" href="{{ entree.adresse }}" {{ entree.ici ? 'aria-current="true"' }}>{{ entree.libelle }}</a></li>
+        {% endfor %}
+        </ul>
+    </details>
+    {% endfor %}
+</nav>

@@ -35,7 +35,7 @@
     </div>
 </div>
 
-<table class="table table-sm align-middle">
+<div class="table-responsive"><table class="table table-sm align-middle">
     <thead><tr><th>Nom</th><th>Clé</th><th>Droits</th><th>Créée</th><th>Dernière utilisation</th><th>État</th><th></th></tr></thead>
     <tbody>
     {% for cle in cles %}
@@ -59,7 +59,7 @@
         <tr><td colspan="7" class="text-muted">Aucune clé.</td></tr>
     {% endfor %}
     </tbody>
-</table>
+</table></div>
 
 <h2 class="h4 mt-5">Webhooks sortants</h2>
 <p class="text-muted">Navinum envoie ses événements (médaille obtenue, partie terminée, visiteur inscrit) à ces adresses,
@@ -92,7 +92,7 @@
     </div>
 </div>
 
-<table class="table table-sm align-middle">
+<div class="table-responsive"><table class="table table-sm align-middle">
     <thead><tr><th>Nom</th><th>Adresse</th><th>Événements</th><th>Secret</th><th>État</th><th></th></tr></thead>
     <tbody>
     {% for webhook in webhooks %}
@@ -116,10 +116,10 @@
         <tr><td colspan="6" class="text-muted">Aucun webhook.</td></tr>
     {% endfor %}
     </tbody>
-</table>
+</table></div>
 
 <h3 class="h5 mt-4">Derniers envois</h3>
-<table class="table table-sm small">
+<div class="table-responsive"><table class="table table-sm small">
     <thead><tr><th>Date</th><th>Webhook</th><th>Événement</th><th>Statut</th><th>Tentatives</th><th>Réponse</th></tr></thead>
     <tbody>
     {% for envoi in envois %}
@@ -135,5 +135,5 @@
         <tr><td colspan="6" class="text-muted">Aucun envoi.</td></tr>
     {% endfor %}
     </tbody>
-</table>
+</table></div>
 {% endblock %}

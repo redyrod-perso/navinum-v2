@@ -52,7 +52,7 @@
 </div>
 {% endif %}
 
-<form method="post" id="config-form" enctype="multipart/form-data">
+<form method="post" id="config-form" data-enregistrer="annonce{{ errors is not empty ? ' refuse' }}" enctype="multipart/form-data">
     <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
     {% if schema %}
         {# Configuration composée à partir des onglets (valeurs réelles, secrets compris) : c'est elle qui est envoyée #}
@@ -176,9 +176,6 @@
         <textarea class="form-control font-monospace mb-3" name="config" id="config-json" rows="18" spellcheck="false">{{ config }}</textarea>
         <div class="mb-3">{{ echange }}</div>
     {% endif %}
-    <div class="d-flex flex-wrap gap-2">
-        <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> Enregistrer</button>
-        <a class="btn btn-outline-secondary" href="{{ annuler }}">Annuler</a>
-        <button class="btn btn-outline-warning ms-auto" type="submit" name="reset" value="1" formnovalidate onclick="return confirm('{{ reinitialiser|e('js') }}');"><i class="bi bi-arrow-counterclockwise"></i> Tout revenir aux valeurs {{ reprise }}</button>
-    </div>
+    <button class="btn btn-outline-warning mb-3" type="submit" name="reset" value="1" formnovalidate onclick="return confirm('{{ reinitialiser|e('js') }}');"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Tout revenir aux valeurs {{ reprise }}</button>
+    {{ include('admin/_barre.html.twig', {annuler: annuler}) }}
 </form>

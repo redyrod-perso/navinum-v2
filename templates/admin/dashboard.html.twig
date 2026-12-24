@@ -1,39 +1,81 @@
 {% extends 'admin/layout.html.twig' %}
-{% block title %}Tableau de bord{% endblock %}
+{% block title %}Le musée{% endblock %}
+{# Accueil de l'admin (#621) : le musée tel qu'il est rangé, chaque étape à un clic. Variables : expositions, parcours_libres,
+   etapes (App\Admin\ArbreMusee), stats, recent, alertes. #}
+{% macro parcours(p, etapes) %}
+<div class="adm-rangee">
+    <a class="adm-rangee-nom" href="{{ path('admin_parcours_show', {id: p.id}) }}">{{ p.libelle }}</a>
+    <ol class="adm-etapes">
+        {% for etape in etapes[p.id ~ ''] ?? [] %}
+        <li><a href="{{ path('admin_parcours_config', {id: p.id, placement: etape.id}) }}" title="Régler « {{ etape.titre }} »"><span aria-hidden="true">{{ loop.index }}</span> {{ etape.titre }}</a></li>
+        {% endfor %}
+        <li><a class="adm-plus" href="{{ path('admin_parcours_show', {id: p.id}) }}#add-interactif">Ajouter un jeu</a></li>
+    </ol>
+</div>
+{% endmacro %}
 {% block body %}
-<h1 class="h3 mb-4">Bonjour {{ app.user }}</h1>
+<div class="d-flex flex-wrap align-items-end gap-2 mb-2">
+    <div class="me-auto">
+        <h1 class="h3 mb-1">Le musée</h1>
+        <p class="text-secondary mb-0">
+            {% set noms = {
+                expositions: ['exposition', 'expositions', 'admin_exposition_index'], parcours: ['parcours', 'parcours', 'admin_parcours_index'],
+                interactifs: ['interactif', 'interactifs', 'admin_interactif_index'], visiteurs: ['visiteur', 'visiteurs', 'admin_visiteur_index'],
+                visites: ['partie jouée', 'parties jouées', null],
+            } %}
+            {% for cle, nombre in stats %}{% set n = noms[cle] %}{% set texte = nombre ~ ' ' ~ n[nombre > 1 ? 1 : 0] %}{% if n[2] %}<a class="link-secondary" href="{{ path(n[2]) }}">{{ texte }}</a>{% else %}{{ texte }}{% endif %}{{ not loop.last ? ', ' }}{% endfor %}
+        </p>
+    </div>
+    <a class="btn btn-outline-secondary" href="{{ path('portail_accueil') }}" target="_blank">Voir le portail</a>
+    <a class="btn btn-primary" href="{{ path('admin_exposition_new') }}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Nouvelle exposition</a>
+</div>
 {% if alertes is not empty %}
-<div class="alert alert-danger d-flex flex-wrap align-items-center gap-2" role="alert">
+<div class="alert alert-danger d-flex flex-wrap align-items-center gap-2 mt-3" role="alert">
     <i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i>
     <div class="me-auto">{% for a in alertes %}<div>{{ a }}</div>{% endfor %}</div>
     <a class="btn btn-sm btn-outline-danger" href="{{ path('admin_sante_index') }}">Voir la santé</a>
 </div>
 {% endif %}
-{% set cards = {
-    expositions: ['Expositions', 'bi-building', 'admin_exposition_index'],
-    parcours: ['Parcours', 'bi-signpost-split', 'admin_parcours_index'],
-    interactifs: ['Interactifs', 'bi-joystick', 'admin_interactif_index'],
-    visiteurs: ['Visiteurs', 'bi-people', 'admin_visiteur_index'],
-    visites: ['Sessions d\'interactifs', 'bi-activity', null],
-} %}
-<div class="row g-3 mb-4">
-{% for key, value in stats %}
-    {% set c = cards[key] %}
-    <div class="col-6 col-md-4 col-xl">
-        <div class="card h-100"><div class="card-body">
-            <div class="text-secondary small"><i class="bi {{ c[1] }}"></i> {{ c[0] }}</div>
-            <div class="fs-2 fw-semibold">{{ value }}</div>
-            {% if c[2] %}<a class="stretched-link" href="{{ path(c[2]) }}" aria-label="{{ c[0] }}"></a>{% endif %}
-        </div></div>
+
+{% for e in expositions %}
+<section class="adm-expo" id="exposition-{{ e.id }}" aria-labelledby="titre-{{ e.id }}">
+    <div class="adm-expo-image">{% if e.logo %}<img src="{{ e.logo }}" alt="" loading="lazy">{% endif %}</div>
+    <div>
+        <div class="d-flex flex-wrap align-items-baseline gap-3 mb-2">
+            <h2 class="h5 mb-0" id="titre-{{ e.id }}"><a href="{{ path('admin_exposition_edit', {id: e.id}) }}">{{ e.libelle }}</a></h2>
+            <span class="text-secondary small me-auto">
+                {%- if e.estTerminee %}Terminée le {{ e.endAt|date('d/m/Y') }}
+                {%- elseif e.startAt and e.endAt %}Du {{ e.startAt|date('d/m/Y') }} au {{ e.endAt|date('d/m/Y') }}
+                {%- elseif e.startAt %}Depuis le {{ e.startAt|date('d/m/Y') }}
+                {%- elseif e.endAt %}Jusqu'au {{ e.endAt|date('d/m/Y') }}
+                {%- else %}Sans dates{% endif -%}
+            </span>
+            <a class="small" href="{{ path('admin_exposition_scene', {id: e.id}) }}">Scène</a>
+            {% if e.slug and not e.estTerminee %}<a class="small" href="{{ path('portail_exposition', {exposition: e.slug}) }}" target="_blank">Voir dans le portail</a>{% endif %}
+        </div>
+        {% for p in parcours_admin(e) %}{{ _self.parcours(p, etapes) }}{% endfor %}
+        <div class="adm-rangee"><a class="adm-plus" href="{{ path('admin_parcours_new', {exposition: e.id}) }}">Ajouter un parcours</a></div>
     </div>
+</section>
+{% else %}
+<p class="adm-vide">Aucune exposition pour l'instant. Une exposition contient des parcours, et un parcours contient des jeux.</p>
 {% endfor %}
-</div>
+{% if parcours_libres is not empty %}
+<section class="adm-expo" aria-labelledby="titre-libres">
+    <div class="adm-expo-image"></div>
+    <div>
+        <h2 class="h5 mb-1" id="titre-libres">Dans aucune exposition</h2>
+        <p class="text-secondary small mb-2">Le portail ne montre pas ces parcours.</p>
+        {% for p in parcours_libres %}{{ _self.parcours(p, etapes) }}{% endfor %}
+    </div>
+</section>
+{% endif %}
 
 {% if recent is not empty %}
-<div class="card">
-    <div class="card-header bg-white fw-semibold">Dernières sessions d'interactifs</div>
+<div class="card mt-5">
+    <div class="card-header fw-semibold">Dernières sessions d'interactifs</div>
     <div class="table-responsive"><table class="table mb-0">
-        <thead class="table-light"><tr><th>Interactif</th><th>Exposition</th><th>Début</th><th>Fin</th><th>Score</th></tr></thead>
+        <thead><tr><th>Interactif</th><th>Exposition</th><th>Début</th><th>Fin</th><th>Score</th></tr></thead>
         <tbody>
         {% for log in recent %}
             <tr>
