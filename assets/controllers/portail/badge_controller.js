@@ -15,7 +15,7 @@ const ATTENTE = 30;
 
 export default class extends Controller {
     static targets = ['repos', 'etat', 'activer', 'remplacer', 'retirer', 'attente', 'etape', 'reste', 'annuler',
-        'question', 'questionTexte', 'oui', 'non', 'succes', 'erreur'];
+        'confirmation', 'confirmationTexte', 'oui', 'non', 'succes', 'erreur'];
 
     connect() {
         this.badge = null;
@@ -108,10 +108,10 @@ export default class extends Controller {
 
     /** @returns {Promise<?boolean>} null : ni oui ni non (panneau fermé) */
     demander(texte, oui, non) {
-        this.questionTexteTarget.textContent = texte;
+        this.confirmationTexteTarget.textContent = texte;
         this.ouiTarget.textContent = oui;
         this.nonTarget.textContent = non;
-        this.montrer(this.questionTarget, this.questionTexteTarget);
+        this.montrer(this.confirmationTarget, this.confirmationTexteTarget);
         return new Promise((resoudre) => { this.repondre = resoudre; });
     }
 
@@ -156,7 +156,7 @@ export default class extends Controller {
     montrer(partie, texte) {
         const actif = document.activeElement;
         const suivre = this.element.contains(actif) && actif.localName !== 'summary';
-        for (const el of [this.reposTarget, this.attenteTarget, this.questionTarget]) el.hidden = el !== partie;
+        for (const el of [this.reposTarget, this.attenteTarget, this.confirmationTarget]) el.hidden = el !== partie;
         if (!suivre) return;
         texte.focus();
         this.element.scrollIntoView({ block: 'nearest' }); // petit écran : boutons visibles aussi
