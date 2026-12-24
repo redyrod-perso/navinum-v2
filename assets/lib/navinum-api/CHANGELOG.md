@@ -7,6 +7,16 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.88.0] - 2026-12-24
+
+### Added
+- `api.portail.catalogue()` : `ordre`, `question` et `reponse` de chaque exposition (#598), null si vides. `question` et
+  `reponse` sont du texte simple, toujours remplies ensemble.
+
+### Changed
+- `api.portail.catalogue()` : expositions triées par `ordre`, puis date de début, puis nom ; sans ordre, une exposition
+  vient après celles qui en ont un (#598).
+
 ## [0.87.0] - 2026-12-24
 
 ### Added

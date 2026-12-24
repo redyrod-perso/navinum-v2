@@ -41,7 +41,10 @@ export class Portail {
     }
 
     /**
-     * Expositions, parcours et étapes à afficher. Chaque exposition et chaque étape porte sa `scene` ({@link ScenePortail}).
+     * Expositions, parcours et étapes à afficher, déjà dans l'ordre du portail (`ordre`, puis date de début, puis nom).
+     * Chaque exposition et chaque étape porte sa `scene` ({@link ScenePortail}). Une exposition porte aussi `ordre`
+     * (null : aucun), `question` et `reponse` (#598) : une petite surprise à montrer avant elle, texte simple, les deux
+     * remplies ou les deux null.
      * @returns {Promise<Array<Object>>} les expositions
      *
      * @example

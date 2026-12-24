@@ -45,15 +45,20 @@ final class Portail
             ->leftJoin('pi.interactif', 'i')->addSelect('i')
             ->where('e.end_at IS NULL OR e.end_at >= :aujourdhui')
             ->setParameter('aujourdhui', new \DateTimeImmutable('today'))
-            ->orderBy('e.start_at', \SortDirection::Ascending)->addOrderBy('e.libelle', \SortDirection::Ascending)
+            // Sans ordre (#598) ou sans date : en dernier (PostgreSQL range les valeurs vides à la fin)
+            ->orderBy('e.ordre', \SortDirection::Ascending)->addOrderBy('e.start_at', \SortDirection::Ascending)->addOrderBy('e.libelle', \SortDirection::Ascending)
             ->getQuery()->getResult();
 
         return ['expositions' => array_map(fn (Exposition $e) => [
             'id' => $e->getId()->toRfc4122(),
             'slug' => $e->getSlug(),
+            'ordre' => $e->getOrdre(),
             'libelle' => $e->getLibelle(),
             'synopsis' => $e->getSynopsis(),
             'description' => $e->getDescription(),
+            // Petite surprise du chemin (#598) : les deux, ou aucune
+            'question' => $e->getQuestion(),
+            'reponse' => $e->getReponse(),
             'image' => $this->adresses->absolue($e->getLogo()),
             'illustration' => $this->adresses->absolue($e->getUrlIllustration()),
             // Ce que le portail dessine (#597), déjà choisie et complète

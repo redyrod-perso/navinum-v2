@@ -185,7 +185,8 @@
   chargement (message avec la commande `app:interactif:import` à lancer ; le jeu n'importe jamais un interactif
   partagé) ; un champ de configuration absent du schéma de l'interactif est refusé
   (`ConfigSchema::champsInconnus()`, objets libres du schéma non contrôlés) ; une scène du portail (`scene` d'une
-  exposition ou d'un placement, #597) a les mêmes contrôles que dans l'admin (`App\Portail\Scenes`). Un jeu par interactif (`devoilement`, `sept-differences`, `archives-oubliees`,
+  exposition ou d'un placement, #597) a les mêmes contrôles que dans l'admin (`App\Portail\Scenes`), comme `ordre`, `question` et `reponse` d'une exposition ; une exposition du jeu
+  ne dépasse pas 5 parcours, ceux ajoutés dans l'admin compris (#598). Un jeu par interactif (`devoilement`, `sept-differences`, `archives-oubliees`,
   `rangement-voyage`, `worldtrip`) plus `demo-musee` (dev, prod) et `test-minimal` (tests : `$this->chargerJeu()` du
   `DatabaseTestTrait`).
   **Rôle (#446)** : installer un contenu jouable d'un coup. Il crée une exposition et un parcours parce qu'un visiteur
@@ -205,6 +206,13 @@
   organisateur (pas de champ éditeur) ; il ne change pas l'éditeur d'une exposition existante. Le diffuseur se choisit
   parmi son organisateur et celui déjà enregistré par un admin (`ExpositionType`, options `organisateur`,
   `diffuseurActuel`, `restreint`). Seul l'admin choisit librement l'éditeur et le diffuseur.
+- **Exposition dans le portail (#598)** : « Ordre dans le portail », « Question à découvrir » et « Réponse à la question »
+  (la question sans la réponse, ou l'inverse, est refusée) ; détail dans `portail.md`.
+- **5 parcours au plus par exposition (#598)** : le contrôle est sur le parcours (contrainte
+  `App\Validator\ExpositionsNonPleines`), puisque le lien se règle dans son formulaire ; le message nomme l'exposition
+  pleine. Seul un **nouveau** lien est refusé : une exposition à 5 parcours, ou qui en avait déjà plus avant la règle, et
+  ses parcours restent modifiables. Expositions au-dessus du maximum :
+  `SELECT e.libelle, COUNT(*) FROM exposition e JOIN exposition_parcours ep ON ep.exposition_id = e.id GROUP BY e.id HAVING COUNT(*) > 5;`
 - **Suppression d'une exposition (#475)** : le diffuseur gère l'exposition (modification, parcours, étapes) mais ne
   la supprime pas ; seuls son éditeur et l'admin la suppriment. Point d'extension générique du CRUD :
   `canDelete()` (`AbstractCrudController`, vrai par défaut) refuse la suppression (403) et retire le bouton de la liste.
