@@ -7,14 +7,28 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
-## [Non publié]
+## [0.86.0] - 2026-12-23
 
-Règle du serveur : le code de la librairie ne change pas (documentation seulement).
+### Fixed
+- **Une partie se joue avec la configuration de son étape** (#591), quel que soit le chemin d'entrée : code, lien ou QR,
+  nom, invitation, retour. Un joueur dont la page vient d'une autre étape, ou d'aucune, est conduit dans
+  l'étape de la partie (un seul changement de page), puis y entre de lui-même. Même étape : rien ne change. Le jeu n'a
+  rien à écrire s'il appelle `partie.reprendre()` ou `entree.demarrer()` au démarrage.
+- « Nouvelle partie » (`abandonnerReprise()`) quitte bien l'ancienne partie depuis une page qui vient de s'ouvrir.
+- `partie.lienInvitation()` retire aussi de l'adresse les paramètres propres à la page (`nventree`, `nvnouvelle`).
+
+### Added
+- Codes d'erreur `AUTRE_ETAPE` (traité par la librairie) et `ETAPE_INACCESSIBLE` (l'étape de la partie n'est pas
+  accessible depuis cet appareil : le joueur n'entre pas).
+- `partie.refusEntree()` : refus d'une entrée terminée après un changement de page, donné une fois ; les écrans communs
+  l'affichent.
+- `etape` dans les invitations reçues : le nom de l'étape où se joue la partie, affiché par les écrans communs.
 
 ### Changed
 - **`partie.verifier()` : `element` obligatoire quand chaque joueur a ses propres essais** (#590, `partage: false` avec
   `essais`), avec ou sans temps limité (il l'était déjà avec `limite`). Sans lui : `VALIDATION`, et la réponse ne compte ni
   erreur ni essai. Les autres épreuves ne changent pas.
+- `create`, `join` et `accepter` envoient toujours l'interactif de la page (option `interactif`, sinon le manifeste).
 
 ## [0.85.0] - 2026-12-23
 

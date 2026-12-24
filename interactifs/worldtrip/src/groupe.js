@@ -14,7 +14,7 @@ import { couleurTheme } from './affichage/theme.js';
 import { api, app, erreurs } from './etat.js';
 import {
     RienAEcrire, TYPE_POSITION, VOYAGE, avecAvatar, avecProposition, avecVie, consignesDeLEquipe, creerSuivi,
-    departSiTousPrets, encoderPosition, estVoyage, lirePosition, lireVoyageCommun, marquerPret, membresDeLEquipe,
+    departSiTousPrets, encoderPosition, estVoyage, lirePosition, lireVoyageCommun, marquerPret, membresDeLEquipe, memeLieu,
     missionDuGroupe, nomsPresents, partirEnsemble, sansProposition, suivreStatuts, texteEvenement,
 } from './logique/equipe.js';
 import { embarquerCommun, lireFerryCommun, partirCommun, passerCommun } from './logique/ferry.js';
@@ -397,10 +397,11 @@ function recevoirPosition(joueur, donnees) {
     if (!groupe.actif) return;
     const p = lirePosition(donnees, groupe.jeu.limites());
     if (!p) return;
-    if (!groupe.autres.has(joueur)) groupe.autres.set(joueur, { suivi: creerSuivi(), destination: p.destination });
+    if (!groupe.autres.has(joueur)) groupe.autres.set(joueur, { suivi: creerSuivi(), destination: p.destination, scene: p.scene });
     const autre = groupe.autres.get(joueur);
-    if (p.destination !== autre.destination) autre.suivi.oublier();
+    if (!memeLieu(p, autre)) autre.suivi.oublier();
     autre.destination = p.destination;
+    autre.scene = p.scene;
     autre.suivi.recevoir(p, performance.now());
 }
 
@@ -456,17 +457,17 @@ export function oublierPositions() {
     for (const autre of groupe.autres.values()) autre.suivi.oublier();
 }
 
-/** Source des autres joueurs pour le monde 3D (`monde.suivreAutres`) : ceux de ma destination, interpolés. */
+/** Source des autres joueurs pour le monde 3D (`monde.suivreAutres`) : ceux de ma destination et de ma scène, interpolés. */
 export function autresJoueurs(maintenant) {
     if (!groupe.actif) {
         groupe.vus = [];
         return groupe.vus;
     }
-    const ici = groupe.jeu.destination();
+    const ici = { destination: groupe.jeu.destination(), scene: groupe.jeu.scene() };
     groupe.vus = [];
     for (const m of membres()) {
         const autre = groupe.autres.get(m.nom);
-        if (m.moi || !autre || autre.destination !== ici) continue;
+        if (m.moi || !autre || !memeLieu(autre, ici)) continue;
         const p = autre.suivi.position(maintenant);
         if (!p) continue;
         groupe.vus.push({
@@ -483,7 +484,7 @@ export const coequipiersVus = () => (groupe.actif ? groupe.vus : []);
 /** Après chaque image : ma position aux autres, et les noms au-dessus des autres (projetés par le monde). */
 export function apresImage(monde, ecran) {
     if (!groupe.actif) return;
-    groupe.positions.envoyer(encoderPosition(monde.etat, groupe.jeu.destination()));
+    groupe.positions.envoyer(encoderPosition(monde.etat, groupe.jeu.destination(), groupe.jeu.scene()));
     ecran.noms(groupe.vus.map((v) => ({
         nom: v.nom, initiale: v.initiale, couleur: v.rang, estompe: v.estompe, ecran: monde.projeter({ x: v.x, y: (v.y ?? monde.sol(v.x, v.z)) + HAUTEUR_NOM, z: v.z }),
     })));

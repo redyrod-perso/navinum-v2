@@ -317,9 +317,9 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   sans traverser d'obstacle ; testé à 8 joueurs dans chaque scène). On se traverse (pas de collision entre joueurs).
 - **Positions** : `partie.positions({ type: 'pos', battement: 3000 })` à chaque image (seul ce qui change part, 4 par
   seconde au plus) : `{ x, z }` en centimètres, `a` (angle, milliradians), `m` (0 repos, 1 marche, 2 course), `d`
-  (destination). Relues sans confiance (`lirePosition()` : bornées à la scène, invalides ignorées), interpolées
+  (destination), `s` (id de la scène). Relues sans confiance (`lirePosition()` : bornées à la scène, invalides ignorées), interpolées
   (`creerSuivi()` : 350 ms de retard, angle par le plus court chemin, saut au-delà de 4 m, extrapolation 200 ms). Un
-  joueur d'une autre destination n'est pas montré.
+  joueur d'une autre destination ou d'une autre scène n'est pas montré (`memeLieu()`, #591).
 - **Équipe** (HUD, pastilles, #513) : avatar (#404) ou initiale dans un rond à sa couleur ; nom (« vous ») et statut
   « · parti » (page fermée, ou absent de la présence) et « · de retour » dans l'infobulle et pour les lecteurs
   d'écran. Départs et retours annoncés (zone `#annonce`).
@@ -2221,6 +2221,13 @@ Aucun surcoût visible : les écarts sont ceux d'une série à l'autre.
   l'IGN ne date pas, gardaient 22 à 25 m derrière le quai ; ils prennent la hauteur de leurs voisins d'avant 1880 (clé `avant` de
   `retouches.py`). Seul le quartier `q2` est reconstruit.
 - Manifeste **0.58.0**.
+
+## Coéquipier d'une autre scène (#591)
+
+- **Règle** : la position d'un coéquipier qui n'est pas dans la même scène n'est jamais dessinée. Le signal `pos` ne donnait que le
+  rang de la destination, et un même rang désigne des villes différentes d'un voyage à l'autre ; il donne aussi l'id de la scène.
+- L'entrée d'un joueur venu d'une autre ville est corrigée dans le socle (`docs/projet/interactifs.md`, #591), sans rien ici.
+- Tests : `tests/equipe.test.js` ; à deux navigateurs, `tests/parties/specs/worldtrip.spec.js`. Manifeste **0.58.1**.
 
 ## Recette des niveaux et durées (#575)
 

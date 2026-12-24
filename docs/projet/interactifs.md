@@ -599,6 +599,17 @@ Lecture :
   d'attente). En HTTP/2 (production), pas de blocage, mais le joueur aurait joué en double. Sans Web Locks (cadre
   isolé, navigateur ancien) : aucune vérification. Un onglet ouvert directement et un autre dans le cadre du portail
   ont des verrous séparés (stockage partitionné par site) : non couvert.
+- **Une partie se joue dans son étape** (#591, librairie 0.86.0) : une partie est désignée par l'interactif et le groupe,
+  sa configuration vient du lancement de l'hôte (`source`). Un joueur venu d'une autre étape, ou d'un lien sans lancement,
+  jouait avec la configuration de sa propre page. Le contrôle est au même endroit pour tous les chemins
+  (`SessionController::accueillir()` et `EtapePartie::refus()`, avant tout enregistrement) ; la librairie remplace la page
+  par le lancement reçu, puis `partie.reprendre()` termine l'entrée. Garanties : jamais deux changements de page de suite
+  (`AUTRE_ETAPE` reçu une seconde fois est rendu comme une erreur), une seule place, verrou « un seul onglet » repris par
+  la nouvelle page, gains et progression dans l'étape de la partie. Pendant le changement de page, la place n'est réservée
+  que pour une invitation nominative ; par code, un refus éventuel (partie complète) s'affiche dans la nouvelle page. Le
+  nom d'étape donné au joueur est son titre, sinon celui de son parcours. Appareil partagé : une borne ne quitte pas son
+  étape, et un téléphone n'entre pas dans une partie jouée en mode borne depuis une autre étape. Tests :
+  `PartieAutreEtapeTest`, `tests/parties` (quiz et WorldTrip).
 - **Reprendre ou Nouvelle partie** (#540, librairie seulement) : le retour n'est silencieux que pendant le **délai
   d'inactivité** (`x-navinum.retour.inactivite`, 15 s par défaut, depuis le départ ou la dernière activité notée) ;
   au-delà, `partie.reprendre()` rend null en gardant la partie (`partie.repriseEnAttente()`) et l'entrée commune

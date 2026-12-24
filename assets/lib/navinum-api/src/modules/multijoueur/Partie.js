@@ -235,6 +235,13 @@ const ESSAIS_MODIFIER = 5;
 
 /** Paramètre d'adresse du lien d'invitation (#105) : `?nvgroupe=<code>`. */
 export const PARAM_INVITATION = 'nvgroupe';
+/**
+ * Paramètre d'adresse de l'entrée à terminer dans l'étape de la partie (#591) : `?nventree=<chemin>[:<valeur>]`, posé par
+ * la librairie quand elle y conduit la page, lu une fois puis retiré de l'adresse.
+ */
+export const PARAM_ENTREE = 'nventree';
+/** Au-delà (ms), une page qui n'a pas pu s'ouvrir dans l'étape de la partie rend la main au joueur (`RESEAU`, #591). */
+export const DELAI_CONDUITE = 15000;
 
 const ETAT_INITIAL = Object.freeze({
     etape: 'hors', groupe: null, nomGroupe: null, code: null, prive: false, places: null, invitations: [], options: {}, difficulte: null, exclu: false,
@@ -308,6 +315,11 @@ const ETAT_INITIAL = Object.freeze({
  * ({@link Partie#repriseEnAttente}, {@link Partie#abandonnerReprise}). Ouvert avec `?nvnouvelle=1` (« Nouvelle partie »
  * du portail), le jeu quitte la partie gardée au lieu de la reprendre.
    *
+ * Étape de la partie (#591) : un joueur joue toujours avec la configuration de la partie, celle de l'étape d'où l'hôte l'a
+ * lancée. S'il arrive d'une autre étape du même jeu, ou par un lien sans lancement, la librairie conduit sa page dans la
+ * bonne étape (un seul chargement, avec un lancement à son nom), puis {@link Partie#reprendre}, appelé par le jeu à son
+ * démarrage, termine l'entrée. Étape inaccessible : `ETAPE_INACCESSIBLE`, sans entrer. Rien à faire dans le jeu.
+ *
  * Informations réparties (#257) : avec des listes `x-navinum.repartition` dans la configuration, chaque joueur reçoit
  * sa part au démarrage ({@link Partie#part}, {@link Partie#onPart}), jamais celle d'un autre, et peut en partager un
  * élément ({@link Partie#partager} → `etat.partages`). La part d'un joueur parti ou absent est redistribuée par le
@@ -368,6 +380,10 @@ export class Partie {
         this.reprise = new Stockage(api.config, PARTIE_STORAGE_KEY);
         /** Reprise laissée au choix du joueur (délai d'inactivité passé, #540). @private */
         this.repriseProposee = false;
+        /** Entrée en train d'être terminée dans l'étape de la partie (#591) : la page n'est pas conduite deux fois. @private */
+        this.conduite = false;
+        /** Refus de cette entrée, à montrer au joueur ({@link Partie#refusEntree}). @private */
+        this.refus = null;
         /** Délai de retour de la partie (s), donné par le serveur (#276). @private */
         this.delaiRetour = null;
         this.ecouteursPart = [];
@@ -460,10 +476,10 @@ export class Partie {
             const entree = this.entree(n);
             let data;
             try {
-                data = await this.api.sessions.join(g, entree, this.joueur());
+                data = await this.versSonEtape(`groupe:${g}`, () => this.api.sessions.join(g, entree, this.joueur()));
             } catch (error) {
                 if (!(error instanceof NotFoundError)) throw error;
-                data = await this.api.sessions.create({ ...entree, sessionId: g, rfidGroupeName: g }, this.joueur());
+                data = await this.versSonEtape(`groupe:${g}`, () => this.api.sessions.create({ ...entree, sessionId: g, rfidGroupeName: g }, this.joueur()));
             }
             return this.entrer(data, n, g);
         });
@@ -500,9 +516,9 @@ export class Partie {
         const prive = options.prive !== false;
         const nomGroupe = typeof options.nomGroupe === 'string' && options.nomGroupe.trim() ? options.nomGroupe.trim() : undefined;
         const etat = await this.dansCetOnglet(async () => {
-            const data = await this.api.sessions.create({
+            const data = await this.versSonEtape(`groupe:${nomGroupe}`, () => this.api.sessions.create({
                 ...this.entree(n), prive, ...(nomGroupe ? { nom: nomGroupe } : {}), ...(!prive && nomGroupe ? { rfidGroupeName: nomGroupe } : {}),
-            }, this.joueur());
+            }, this.joueur())); // groupe public de ce nom déjà ouvert dans une autre étape (#591)
             return this.entrer(data, n, data && data.sessionId);
         });
         if (options.options && typeof options.options === 'object') return this.regler({ options: options.options });
@@ -517,6 +533,7 @@ export class Partie {
      * @param {string} nom - Nom du joueur
      * @returns {Promise<EtatPartie>}
      * @throws {NavinumAPIError} `SESSION_INTROUVABLE` (code inconnu), `EXCLU`, `GROUPE_COMPLET`, `PARTIE_EN_COURS`,
+     *         `ETAPE_INACCESSIBLE` (#591 : partie d'une autre étape, qui ne s'ouvre pas depuis cet appareil),
      *         `JEU_OUVERT_AILLEURS`, `NOM_DEJA_PRIS`, `TROP_DE_TENTATIVES`, `NON_IDENTIFIE`, `VALIDATION`…
      */
     async rejoindreParCode(code, nom) {
@@ -528,7 +545,7 @@ export class Partie {
         if (this.courant.etape !== 'hors') await this.quitter();
 
         return this.dansCetOnglet(async () => {
-            const data = await this.api.sessions.rejoindreParCode(c, this.entree(n), this.joueur());
+            const data = await this.versSonEtape(`code:${c}`, () => this.api.sessions.rejoindreParCode(c, this.entree(n), this.joueur()));
             return this.entrer(data, n, data && data.sessionId);
         });
     }
@@ -558,6 +575,10 @@ export class Partie {
      * « Reprendre » (`reprendre({ forcer: true })`) ou « Nouvelle partie » ({@link Partie#abandonnerReprise}). Page ouverte
      * avec `?nvnouvelle=1` (« Nouvelle partie » du portail) : la partie gardée est quittée, null.
      *
+     * Étape de la partie (#591) : la page conduite ici pour entrer dans une partie (invitation, code, lien…) termine cette
+     * entrée. Refusée entre-temps (partie commencée, groupe complet…) : null, et {@link Partie#refusEntree} dit pourquoi
+     * (les écrans communs l'affichent). Une partie gardée d'une autre étape : la page y est conduite.
+     *
      * @param {Object} [options]
      * @param {boolean} [options.forcer=false] - Reprendre même après le délai d'inactivité (choix du joueur)
      * @returns {Promise<EtatPartie|null>} L'état de la partie retrouvée (lobby ou en cours), ou null
@@ -574,6 +595,8 @@ export class Partie {
             await this.abandonnerReprise().catch((error) => { if (!erreurs.est(error, 'JEU_OUVERT_AILLEURS')) throw error; });
             return null;
         }
+        const demandee = this.jeton() && this.api.multijoueur ? this.api.multijoueur.entreeDemandee() : null;
+        if (demandee) return this.terminerEntree(demandee);
         const r = this.repriseLisible();
         if (!r) return null;
         // Partie déjà jouée dans un autre onglet (#506) : la reprise y reste ; null et `ailleurs: true` (#540), les écrans
@@ -589,8 +612,12 @@ export class Partie {
             this.repriseProposee = false;
             let data;
             try {
-                data = await this.api.sessions.rejoindreParCode(r.code, { ...this.entree(r.nom), reprendre: true }, this.joueur());
+                data = await this.versSonEtape('reprise', () => this.api.sessions.rejoindreParCode(r.code, { ...this.entree(r.nom), reprendre: true }, this.joueur()));
             } catch (error) {
+                if (erreurs.est(error, 'AUTRE_ETAPE', 'ETAPE_INACCESSIBLE')) {
+                    this.refus = error; // la partie reste gardée : elle se reprend depuis son étape
+                    return null;
+                }
                 if (!erreurs.est(error, 'SESSION_INTROUVABLE', 'PARTIE_EN_COURS', 'EXCLU', 'GROUPE_COMPLET', 'NOM_DEJA_PRIS', 'NON_IDENTIFIE')) throw error;
                 this.reprise.effacer();
                 return null;
@@ -634,13 +661,90 @@ export class Partie {
         await this.dansCetOnglet(async () => {
             this.reprise.effacer();
             try {
-                const data = await this.api.sessions.rejoindreParCode(r.code, { ...this.entree(r.nom), reprendre: true }, this.joueur());
+                const data = await this.api.sessions.rejoindreParCode(r.code, { ...this.entree(r.nom), reprendre: true }, this.joueur())
+                    .catch((error) => {
+                        // Partie d'une autre étape (#591) : on n'y va pas pour la quitter, le serveur dit laquelle c'est
+                        if (erreurs.est(error, 'AUTRE_ETAPE', 'ETAPE_INACCESSIBLE') && error.body && error.body.sessionId) return error.body;
+                        throw error;
+                    });
                 const groupe = (data && (data.sessionId || (data.session && data.session.id))) || null;
-                if (groupe) await this.api.sessions.leave(groupe, { playerName: r.nom }, this.joueur());
+                // Partie = interactif + groupe (#146) : cette page n'y est pas entrée, l'interactif vient de la reprise
+                if (groupe) await this.api.sessions.leave(groupe, { playerName: r.nom }, { visiteurToken: this.jeton(), interactif: r.interactif || undefined });
             } catch (error) {
                 this.api.config.log('Ancienne partie non quittée', error);
             }
         });
+    }
+
+    /**
+     * Appel d'entrée dans une partie (#591), commun à tous les chemins : si la partie se joue dans une autre étape
+     * (`AUTRE_ETAPE`), le serveur donne un lancement pour elle et la page y est conduite ; `demande` (`code:K7P2`,
+     * `invitation:<id>`, `groupe:<nom>`, `reprise`) y sera terminée par {@link Partie#reprendre}. La promesse reste alors en
+     * attente jusqu'au départ de la page : le jeu ne montre pas d'écran entre les deux.
+     * @param {string} demande
+     * @param {function(): Promise<*>} appel
+     * @returns {Promise<*>}
+     * @private
+     */
+    async versSonEtape(demande, appel) {
+        try {
+            return await appel();
+        } catch (error) {
+            const adresse = erreurs.est(error, 'AUTRE_ETAPE') && error.body && error.body.lancement && error.body.lancement.url;
+            const page = typeof window !== 'undefined' ? window.location : null;
+            // Déjà conduite ici : jamais deux fois de suite (pas de boucle), le joueur voit le message
+            if (!adresse || this.conduite || !page || typeof page.replace !== 'function') throw error;
+            const url = new URL(adresse);
+            if (url.protocol !== 'https:' && url.protocol !== 'http:') throw error;
+            url.searchParams.set(PARAM_ENTREE, demande);
+            return new Promise((_, refuser) => {
+                const minuterie = setTimeout(() => refuser(erreurs.creer('RESEAU')), Partie.DELAI_CONDUITE);
+                if (minuterie && typeof minuterie.unref === 'function') minuterie.unref(); // Node (tests)
+                page.replace(url.href); // à la place de cette page : le retour arrière mène où il menait
+            });
+        }
+    }
+
+    /**
+     * Termine l'entrée pour laquelle la page a été conduite dans l'étape de la partie (#591). Prend la main sur le verrou
+     * « un seul onglet » : c'est la page d'avant qui le tenait. Refus : null, gardé pour {@link Partie#refusEntree}.
+     * @param {string} demande - `code:<code>`, `invitation:<id>`, `groupe:<nom>` ou `reprise`
+     * @returns {Promise<EtatPartie|null>}
+     * @private
+     */
+    async terminerEntree(demande) {
+        const [, chemin, valeur = ''] = /^([a-z]+)(?::(.*))?$/s.exec(demande) || [];
+        const joueur = this.api.auth.joueur();
+        const nom = (joueur && joueur.pseudo) || '';
+        const entrer = {
+            code: () => this.rejoindreParCode(valeur, nom),
+            invitation: () => this.accepterInvitation(valeur, nom),
+            groupe: () => this.rejoindre(valeur, nom),
+            reprise: () => this.reprendre({ forcer: true }),
+        }[chemin];
+        if (!entrer) return null;
+        this.conduite = true;
+        try {
+            return await this.dansCetOnglet(entrer, { prendreLaMain: true });
+        } catch (error) {
+            this.refus = error;
+            this.api.config.log('Entrée dans la partie refusée', error);
+            return null;
+        } finally {
+            this.conduite = false;
+        }
+    }
+
+    /**
+     * Pourquoi {@link Partie#reprendre} n'a pas fait entrer le joueur dans la partie pour laquelle sa page a été ouverte
+     * (#591) : partie commencée ou complète entre-temps, étape inaccessible… Donné une seule fois, null sinon. Les écrans
+     * communs l'affichent ; un jeu qui a ses propres écrans le montre lui-même.
+     * @returns {ErreurDecrite|null}
+     */
+    refusEntree() {
+        const refus = this.refus;
+        this.refus = null;
+        return refus ? erreurs.decrire(refus) : null;
     }
 
     /**
@@ -722,7 +826,7 @@ export class Partie {
         if (this.courant.etape !== 'hors') await this.quitter();
 
         return this.dansCetOnglet(async () => {
-            const data = await this.api.sessions.accepterInvitation(id, { playerName: n }, { visiteurToken: this.jeton() });
+            const data = await this.versSonEtape(`invitation:${id}`, () => this.api.sessions.accepterInvitation(id, this.entree(n), { visiteurToken: this.jeton() }));
             return this.entrer(data, n, data && data.sessionId);
         });
     }
@@ -809,7 +913,7 @@ export class Partie {
         const base = adresse || (typeof window !== 'undefined' && window.location ? window.location.href : null);
         if (!this.courant.code || !base) return null;
         const url = new URL(base);
-        url.searchParams.delete('nv');
+        ['nv', PARAM_ENTREE, PARAM_NOUVELLE].forEach(p => url.searchParams.delete(p));
         url.searchParams.set(PARAM_INVITATION, this.courant.code);
         url.hash = '';
         return url.toString();
@@ -915,12 +1019,15 @@ export class Partie {
 
     /**
      * Corps commun de l'entrée dans un groupe : nom, jeton de lancement éventuel (`api.launch()`, le serveur impose
-     * le nombre maximum de joueurs du parcours), interactif en mode autonome (le serveur y lit la configuration).
+     * le nombre maximum de joueurs du parcours), interactif en mode autonome (le serveur y lit la configuration). La page
+     * dit toujours d'où elle vient (#591) : sans lancement ni option `interactif`, celui de son manifeste.
      * @private
      */
     entree(nom) {
         const launchToken = this.api.contexte ? this.api.contexte.token : undefined;
-        const interactif = (typeof this.options.interactif === 'function' ? this.options.interactif() : this.options.interactif) || undefined;
+        const manifeste = this.api.configuration && this.api.configuration.manifest;
+        const interactif = (typeof this.options.interactif === 'function' ? this.options.interactif() : this.options.interactif)
+            || (!launchToken && manifeste && manifeste.id) || undefined;
         return { playerName: nom, launchToken, interactif };
     }
 
@@ -932,6 +1039,7 @@ export class Partie {
         if (!data || !data.session || !Array.isArray(data.session.players)) {
             throw erreurs.creer('SERVEUR', 'Réponse inattendue du serveur.');
         }
+        this.refus = null;
         const g = data.sessionId || data.session.id || groupe;
         // Partie = interactif + groupe (#146) : l'interactif retenu par le serveur est repassé aux appels suivants
         this.interactifPartie = data.session.interactif || null;
@@ -2291,6 +2399,9 @@ Partie.RETRAIT_CACHEE = 0;
  */
 Partie.INTERVALLES_ATTENTE = [2000, 4000, 8000];
 
+/** Délai de {@link DELAI_CONDUITE}, réglable par les tests. @type {number} */
+Partie.DELAI_CONDUITE = DELAI_CONDUITE;
+
 /**
  * Module multijoueur : crée des parties, invitations nominatives et briques d'équipe.
  * @class
@@ -2346,6 +2457,28 @@ export class Multijoueur {
         }
         if (!adresse) this.nouvelle = oui;
         return oui;
+    }
+
+    /**
+     * Entrée à terminer dans l'étape de la partie (#591), lue une seule fois pour la page puis retirée de l'adresse (un
+     * rechargement ne la refait pas). Réservé à {@link Partie#reprendre}.
+     * @returns {string|null}
+     * @private
+     */
+    entreeDemandee() {
+        if (this.entreeLue || typeof window === 'undefined' || !window.location) return null;
+        this.entreeLue = true;
+        try {
+            const url = new URL(window.location.href);
+            const demande = url.searchParams.get(PARAM_ENTREE);
+            if (demande && typeof history !== 'undefined' && history.replaceState) {
+                url.searchParams.delete(PARAM_ENTREE);
+                history.replaceState(history.state, '', url.href);
+            }
+            return demande || null;
+        } catch (e) {
+            return null;
+        }
     }
 
     /**

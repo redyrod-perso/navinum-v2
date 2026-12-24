@@ -324,6 +324,7 @@ const branchements = {
     destination: () => jeu.destination,
     voyage: () => jeu.voyage,
     limites: () => ici().scene.limites,
+    scene: () => ici().scene.id,
     avatar: () => jeu.joueur?.avatarReglages ?? null,
     /** Apparence 3D de l'avatar d'un coéquipier (#519), ou null. */
     apparence: (reglages) => apparenceDe(reglages),

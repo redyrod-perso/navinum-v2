@@ -44,19 +44,23 @@ export function normaliserAngle(a) {
     return r;
 }
 
-/** Données du signal `pos` : { x, z (cm), a (milliradians), m (0 repos, 1 marche, 2 course), d (destination) }. */
-export function encoderPosition({ x, z, angle, allure }, destination) {
+/**
+ * Données du signal `pos` : { x, z (cm), a (milliradians), m (0 repos, 1 marche, 2 course), d (destination), s (id de la
+ * scène) }.
+ */
+export function encoderPosition({ x, z, angle, allure }, destination, scene) {
     return {
         x: Math.round(x * 100),
         z: Math.round(z * 100),
         a: Math.round(normaliserAngle(angle) * 1000),
         m: Math.max(0, ALLURES.indexOf(allure)),
         d: destination,
+        s: scene,
     };
 }
 
 /**
- * Lit un signal `pos` reçu (jamais de confiance) : { x, z, angle, allure, destination }, la position ramenée dans les
+ * Lit un signal `pos` reçu (jamais de confiance) : { x, z, angle, allure, destination, scene }, la position ramenée dans les
  * `limites` de la scène ; null si les données sont invalides.
  */
 export function lirePosition(donnees, limites) {
@@ -72,8 +76,12 @@ export function lirePosition(donnees, limites) {
         angle: normaliserAngle(angle),
         allure: ALLURES[donnees.m] ?? 'repos',
         destination: donnees.d,
+        scene: typeof donnees.s === 'string' ? donnees.s : null,
     };
 }
+
+/** Même lieu : même destination ET même scène (#591 : un même rang ne désigne pas la même ville dans tous les voyages). */
+export const memeLieu = (a, b) => a.destination === b.destination && a.scene !== null && a.scene === b.scene;
 
 /** Réglages de l'interpolation (ms, mètres). */
 export const INTERPOLATION = Object.freeze({

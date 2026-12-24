@@ -21,7 +21,7 @@
  * - `inviter` (créateur connecté avec un compte) : joueurs présents sur cet interactif qui se montrent aux autres, à
  *   cocher (`mode: 'liste'`, {@link SEUIL_RECHERCHE} joueurs au plus) ou à chercher par leur pseudo, avec suggestions
  *   (`mode: 'recherche'`, au-delà) ; « Inviter » envoie les invitations nominatives ({@link Partie#inviter}) ;
- * - `invitation` : invitation reçue (fenêtre par-dessus le choix) : qui invite, joueurs, temps restant, « Accepter »,
+ * - `invitation` : invitation reçue (fenêtre par-dessus le choix) : qui invite, dans quelle étape (#591), joueurs, temps restant, « Accepter »,
  *   « Refuser », « Ne plus me montrer disponible ». Les invitations reçues sont aussi listées sur l'écran `choix`.
  * - `null` : la partie est commencée ou finie, le jeu affiche ses propres écrans.
  * Ouvrir le lien partagé (`?nvgroupe=<code>`) fait entrer directement dans la partie ({@link Entree#demarrer}).
@@ -368,11 +368,13 @@ export class Entree {
     /** Invitation reçue, mise en forme pour l'affichage. @private */
     vueInvitation(i) {
         const n = i.joueurs.length;
+        const jeu = !i.interactif || i.interactif === this.interactif() ? this.jeu() : '';
         return {
             id: i.id,
             de: i.de || 'Un joueur',
             initiale: (i.de || '?').charAt(0).toUpperCase(),
-            jeu: !i.interactif || i.interactif === this.interactif() ? this.jeu() : '',
+            jeu,
+            etape: i.etape && i.etape !== jeu ? i.etape : '', // étape de la partie (#591), ex. « Bordeaux vers 1880 »
             detail: `${pluriel(n, 'joueur')}${i.joueursMax ? ` sur ${i.joueursMax}` : ''} · pas encore lancée`,
             initiales: i.joueurs.slice(0, 6).map(j => (j || '?').charAt(0).toUpperCase()),
             restant: `L'invitation expire dans ${tempsRestant(i.expire - Date.now())}`,
@@ -650,6 +652,8 @@ export class Entree {
     reprendre() {
         return this.agir(async () => {
             const etat = await this.partie.reprendre({ forcer: true });
+            const refus = etat ? null : this.partie.refusEntree();
+            if (refus) throw refus.erreur; // partie d'une étape inaccessible (#591)
             if (!etat) throw erreurs.creer('SESSION_INTROUVABLE', 'Cette partie n\'est plus disponible : elle est finie, ou tu es parti trop longtemps.');
         });
     }
@@ -732,6 +736,12 @@ export class Entree {
                 this.api.config.log('Retour dans la partie impossible', e); // réseau : l'accueil reste proposé
             }
             if (this.partie.etat().etape !== 'hors') return true;
+        }
+        // Page conduite dans l'étape de la partie (#591), mais l'entrée a été refusée entre-temps : dit sur l'écran du choix
+        const refus = typeof this.partie.refusEntree === 'function' ? this.partie.refusEntree() : null;
+        if (refus) {
+            this.erreur = refus.message;
+            this.notifier();
         }
         const code = nettoyerCode(this.api.multijoueur.codeInvitation(this.options.adresse) || '');
         if (!code) return false;
