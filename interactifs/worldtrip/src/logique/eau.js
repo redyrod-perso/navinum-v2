@@ -15,8 +15,16 @@ export const TAILLE_VAGUES = 128;
 export const TAILLE_ECUME = 128;
 /** Mètres couverts par une répétition de la carte de vagues, et sa vitesse (m/s) dans deux directions. */
 export const VAGUES = { motif: 6, vitesse: [0.12, 0.05], force: 0.45, relief: 0.5 };
-/** Reflet : part de la résolution de rendu du miroir, intensité, flou (px) et rugosité de l'eau. */
-export const REFLET = { ratio: 0.5, niveau: 0.8, flou: 16, rugosite: 0.12 };
+/** Reflet : part de la résolution de rendu du miroir, intensité, flou (px), rugosité de l'eau et portée (m). */
+export const REFLET = { ratio: 0.5, niveau: 0.8, flou: 16, rugosite: 0.12, portee: 400 };
+
+/**
+ * Un maillage dont la sphère est à `distance` m de la caméra (`rayon` m) se reflète-t-il ? Au-delà de REFLET.portee, son reflet
+ * ridé ne se remarque plus, alors que le redessiner coûte autant que le maillage lui-même (#593).
+ */
+export function dansLeReflet(distance, rayon) {
+    return distance - rayon < REFLET.portee;
+}
 
 /** Réglages de l'eau pour un cran et les mouvements réduits : { riche, animee } (riche : cran qui a `eau`). */
 export function reglagesEau(cran, mouvementsReduits = false) {

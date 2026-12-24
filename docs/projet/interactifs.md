@@ -1727,6 +1727,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Indice de l'équipe repliable (#592)** : à plusieurs, la ligne « Un indice pour l'équipe : −5 XP chacun » se replie par une croix en
   un bouton « Aide », chez ce joueur seulement ; un nouvel indice d'un coéquipier la déplie une fois. Croix « Fermer » commune à
   tous les panneaux du jeu, sauf le tutoriel (« Passer »). Tests : `tests/aide-equipe.test.js`. Manifeste 0.62.0. **Socle : rien.**
+- **Un décor plus clair (#593)** : à Marseille et à Bordeaux, la vue porte à 1 120 m en « haute » (480 avant) et à 700 m en « basse »
+  (240 avant), et la brume ne commence qu'à la moitié. Fluidité gardée en bornant le reflet de l'eau (400 m) et l'occlusion à l'écran
+  (300 m) ; pied de la colline de Notre-Dame-de-la-Garde fondu dans l'horizon. Mesures : README du jeu. Manifeste 0.63.0. **Socle : rien.**
 
 ### Poids et premier écran sur téléphone (#450)
 

@@ -32,11 +32,11 @@ export const CRANS = [
         post: { aces: true, msaa: 4, fxaa: false, ssao: true, halo: true },
     },
     {
-        nom: 'moyenne', densite: 1.5, distance: 110, effets: true, recul: 75, ciel: true, eau: false,
+        nom: 'moyenne', densite: 1.5, distance: 125, effets: true, recul: 75, ciel: true, eau: false,
         ombres: { taille: 1024, etendue: 32, filtre: 'bas' },
         post: { aces: true, msaa: 1, fxaa: true, ssao: false, halo: false },
     },
-    { nom: 'basse', densite: 1, distance: 80, effets: false, recul: 55, ciel: true, eau: false, ombres: null, post: null },
+    { nom: 'basse', densite: 1, distance: 100, effets: false, recul: 55, ciel: true, eau: false, ombres: null, post: null },
     { nom: 'minimale', densite: 0.75, distance: 55, effets: false, recul: 40, ciel: true, eau: false, ombres: null, post: null },
 ];
 
@@ -90,8 +90,8 @@ export function depassements(nomCran, releve) {
     return Object.keys(budget).filter((k) => releve[k] > budget[k]);
 }
 
-/** La brume commence à cette part de la distance d'affichage (monde.js : fogStart). */
-export const DEBUT_BRUME = 0.45;
+/** La brume commence à cette part de la distance d'affichage (monde.js : fogStart) : rien n'est voilé avant (#593). */
+export const DEBUT_BRUME = 0.5;
 /** Le personnage reste à cette part au plus du début de la brume : bien net, même sur une petite scène (#521). */
 export const PART_NETTE = 0.6;
 /** Recul maximal minimal : la vue d'ensemble (#521) reste possible même dans une petite scène (#525). */

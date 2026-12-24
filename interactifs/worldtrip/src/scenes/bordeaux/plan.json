@@ -11,7 +11,7 @@
     {"id": "q5", "nom": "Saint-André", "modele": "modeles/bordeaux-q5.glb", "allege": "modeles/bordeaux-q5-allege.glb", "terrain": "terrains/bordeaux-q5.bin", "ouvreApres": 2, "niveaux": ["explorateur"], "polygone": [[-900, 240], [-290, 240], [-290, 405], [-290, 900], [-900, 900]]}
   ],
   "lointain": "modeles/bordeaux-lointain.glb",
-  "vue": 3,
+  "vue": 7,
   "couleurs": {"ciel": [158, 204, 237], "eau": [124, 118, 92], "eauPropre": true, "barriere": [178, 74, 58]},
   "ambiance": "apres-midi",
   "ambiances": {
