@@ -1,9 +1,9 @@
 /*
- * Portail visiteur (#88) — maquette retenue (#85) : carte à explorer + récapitulatif de progression.
+ * Portail visiteur (#88) — accueil : chemin des expositions (#600) ; page d'une exposition : arbre de ses parcours (#317).
  * S'appuie sur le thème (/theme/navinum.css) : uniquement des variables --nv-*.
  */
 
-/* Transition fluide d'une page à l'autre (l'île « zoome » vers le bandeau de l'exposition) */
+/* Transition fluide d'une page à l'autre */
 @view-transition { navigation: auto; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--nv-duree-lente); }
 
@@ -68,7 +68,7 @@ body.portail {
 .portail-plein-ecran svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .portail-plein-ecran .sortir, .portail-plein-ecran--actif .entrer { display: none; }
 .portail-plein-ecran--actif .sortir { display: inline; }
-.portail-connexion { min-height: 40px; border-color: var(--nv-bordure-forte); }
+.portail-connexion { min-height: 44px; border-color: var(--nv-bordure-forte); }
 
 .portail-page { width: min(100% - 2 * var(--nv-esp-4), 30rem); margin-inline: auto; padding-bottom: var(--nv-esp-6); }
 .portail-intro { margin: var(--nv-esp-3) 0 0; }
@@ -76,10 +76,105 @@ body.portail {
 .portail-page--large { width: min(100% - 2 * var(--nv-esp-4), 46rem); padding-bottom: var(--nv-esp-3); }
 .portail-intro h1 { margin-bottom: var(--nv-esp-1); }
 .portail-surtitre { margin: 0; font-size: 0.75rem; color: var(--nv-texte-doux); text-transform: uppercase; letter-spacing: 0.08em; }
-.portail-or { color: var(--nv-recompense); }
-.portail-turquoise { color: var(--nv-progression-texte); }
 
-/* ------------------------------------------------------------------ Carte du musée (accueil) */
+/* ------------------------------------------------------------------ Accueil : le chemin des expositions (#600) */
+/* Sans JavaScript, ou sans canvas : la liste des expositions */
+.portail-accueil { width: min(100% - 2 * var(--nv-esp-4), 46rem); margin-inline: auto; }
+.portail-toile, .portail-accueil-bas, .portail-pied .portail-depart { display: none; }
+.portail-scenes { list-style: none; margin: 0; padding: 0; }
+.portail-scene { padding: var(--nv-esp-2) 0; }
+.portail-scene-lien { display: block; min-height: 44px; padding: var(--nv-esp-1) var(--nv-esp-2); color: var(--nv-texte); text-decoration: none; overflow-wrap: anywhere; }
+.portail-scene-lien > span { display: block; }
+.portail-scene-compte { color: var(--nv-progression-texte); font-weight: 600; font-size: 0.95rem; line-height: 1.4; }
+.portail-scene-presents { display: inline-flex; align-items: center; gap: 5px; margin-left: var(--nv-esp-2); }
+.portail-scene-nom { font-weight: 700; font-size: 1.2rem; line-height: 1.12; text-wrap: balance; }
+.portail-scene-texte { margin-top: var(--nv-esp-1); color: var(--nv-texte-doux); line-height: 1.4; }
+.portail-scene-entrer { margin-top: 2px; color: var(--nv-lien); font-weight: 600; }
+.portail-scene-lien:hover .portail-scene-entrer { text-decoration: underline; text-underline-offset: 3px; }
+.portail-scene .nv-bouton { margin: var(--nv-esp-1) var(--nv-esp-2) 0; border-radius: var(--nv-rayon-rond); }
+.portail-scene--en-cours .portail-scene-entrer { display: none; }
+/* La liste ne se montre pas le temps que le chemin arrive ; s'il n'arrive pas, elle revient d'elle-même */
+@media (scripting: enabled) {
+    .portail-accueil:not(.portail-accueil--anime, .portail-accueil--simple) > :is(.portail-accueil-titre, nav) { animation: portail-secours 0s 4s backwards; }
+}
+@keyframes portail-secours { from { visibility: hidden; } }
+
+/* Chemin dessiné : la toile remplit l'écran, l'espace donne la hauteur à faire défiler, chaque lien suit sa scène */
+.portail-accueil--anime { width: auto; }
+.portail-accueil--anime .portail-toile { display: block; position: fixed; inset: 0; width: 100%; height: 100%; height: 100lvh; }
+.portail-accueil--anime .portail-accueil-titre { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.portail-accueil--anime .portail-scene {
+    position: fixed; left: 0; top: 0; display: flex; flex-direction: column; align-items: flex-start; padding: 0; pointer-events: none;
+    text-shadow: 0 1px 8px var(--nv-fond-profond), 0 0 3px var(--nv-fond-profond);
+}
+.portail-accueil--anime .portail-scene > * { pointer-events: auto; }
+.portail-accueil--anime .portail-scene--cachee > * { pointer-events: none; }
+.portail-accueil--anime .portail-scene--gauche { align-items: flex-end; text-align: right; }
+.portail-accueil--anime .portail-scene .nv-bouton { text-shadow: none; }
+.portail-accueil--anime .portail-scene-texte { opacity: 0; transition: opacity var(--nv-duree-lente); }
+.portail-accueil--anime .portail-scene--devant .portail-scene-texte { opacity: 1; }
+/* Les pointillés du chemin passent derrière cette ligne : un fond doux la garde lisible */
+.portail-accueil--anime .portail-scene-compte {
+    width: fit-content; border-radius: var(--nv-rayon-petit); background: color-mix(in srgb, var(--nv-fond) 80%, transparent);
+    box-shadow: 0 0 6px 5px color-mix(in srgb, var(--nv-fond) 80%, transparent);
+}
+.portail-accueil--anime .portail-scene--gauche .portail-scene-compte { margin-left: auto; }
+/* Écran debout : la place manque à côté d'une scène, le nom et « Entrer » suffisent */
+@media (max-aspect-ratio: 21/20) { .portail-accueil--anime .portail-scene-texte { display: none; } }
+@media (min-width: 62rem) and (min-height: 40rem) {
+    .portail-accueil--anime .portail-scene-nom { font-size: 1.7rem; }
+    .portail-accueil--anime :is(.portail-scene-compte, .portail-scene-texte, .portail-scene-entrer) { font-size: 1.1rem; }
+}
+
+/* En-tête posé sur le chemin */
+.portail:has(.portail-accueil--anime) .portail-entete {
+    position: fixed; inset: 0 0 auto; padding-bottom: var(--nv-esp-5); backdrop-filter: none; pointer-events: none;
+    background: linear-gradient(var(--nv-fond-profond), transparent);
+}
+.portail:has(.portail-accueil--anime) .portail-entete > * { pointer-events: auto; }
+
+/* Bas de l'écran : visiteurs présents, « Fais défiler », liste */
+.portail-accueil--anime .portail-accueil-bas {
+    position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: var(--nv-esp-3); pointer-events: none;
+    padding: 0 var(--nv-esp-4) calc(var(--nv-esp-2) + env(safe-area-inset-bottom)); font-size: var(--nv-taille-petite); font-weight: 600;
+    text-shadow: 0 1px 6px var(--nv-fond-profond);
+}
+.portail-accueil-presents, .portail-accueil-liste { display: inline-flex; align-items: center; gap: var(--nv-esp-2); min-height: 44px; pointer-events: auto; }
+.portail-accueil-presents { color: var(--nv-progression-texte); text-decoration: none; }
+.portail-accueil-presents:hover { text-decoration: underline; text-underline-offset: 3px; }
+.portail-accueil-liste { margin-left: auto; padding: 0 var(--nv-esp-2); border: 0; background: none; color: var(--nv-texte); font: inherit; text-shadow: inherit; cursor: pointer; }
+.portail-accueil-bas svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.portail-accueil-geste {
+    position: absolute; left: 50%; bottom: calc(var(--nv-esp-3) + env(safe-area-inset-bottom)); display: grid; justify-items: center;
+    transform: translateX(-50%); transition: opacity var(--nv-duree-lente);
+}
+.portail-accueil-geste svg { animation: portail-descend 1.5s ease-in-out infinite; }
+.portail-accueil--parti .portail-accueil-geste { opacity: 0; }
+@keyframes portail-descend { 50% { transform: translateY(5px); } }
+.portail-accueil--anime .portail-accueil-erreur {
+    position: fixed; z-index: 6; left: 50%; bottom: calc(64px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 2 * var(--nv-esp-4));
+}
+.portail-accueil-erreur { margin: 0; padding: var(--nv-esp-3) var(--nv-esp-4); border: 1px solid var(--nv-erreur); border-radius: var(--nv-rayon); background: var(--nv-surface); color: var(--nv-erreur); }
+
+/* Pied de page au bout du chemin, au-dessus des boutons du bas */
+.portail:has(.portail-accueil--anime) { position: relative; padding-bottom: 0; }
+.portail:has(.portail-accueil--anime) .portail-pied { position: absolute; left: var(--nv-esp-4); right: var(--nv-esp-4); bottom: max(30vh, 64px + env(safe-area-inset-bottom)); margin: 0; }
+.portail:has(.portail-accueil--anime) .portail-pied .portail-depart { display: flex; justify-content: center; width: max-content; margin-inline: auto; padding: 0 var(--nv-esp-3); color: var(--nv-texte); font-size: 1rem; font-weight: 600; text-decoration: none; }
+
+/* « Liste » : toutes les expositions en texte, en bas de l'écran sur un téléphone debout */
+.portail-popin--liste ul { list-style: none; padding: 0; }
+.portail-liste-lien { display: flex; align-items: center; justify-content: space-between; gap: var(--nv-esp-3); min-height: 48px; color: var(--nv-texte); font-weight: 600; text-decoration: none; }
+.portail-liste-lien:hover { text-decoration: underline; text-underline-offset: 3px; }
+.portail-liste-lien > span { flex: none; color: var(--nv-progression-texte); font-weight: 500; font-size: var(--nv-taille-petite); }
+@media (max-aspect-ratio: 21/20) and (max-width: 48rem) {
+    .portail-popin.portail-popin--liste { width: 100%; max-width: none; margin: auto 0 0; border-radius: var(--nv-rayon-grand) var(--nv-rayon-grand) 0 0; padding-bottom: env(safe-area-inset-bottom); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .portail-accueil-geste svg { animation: none; }
+    .portail-accueil-geste, .portail-accueil--anime .portail-scene-texte { transition: none; }
+}
+
+/* ------------------------------------------------------------------ Page d'une exposition : carte de ses parcours */
 .portail-carte, .portail-chemin { position: relative; margin-top: var(--nv-esp-3); }
 .portail-trace { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .portail-trace polyline {
@@ -137,31 +232,6 @@ button.portail-ile { background: none; border: 0; padding: 0; font: inherit; col
 .portail:has(.portail-page--large) .portail-pied { margin-top: var(--nv-esp-2); }
 /* Zone de toucher de 44 px (smartphone) */
 .portail-liste-parcours a { color: var(--nv-texte-doux); display: inline-flex; align-items: center; min-height: 44px; }
-
-/* ------------------------------------------------------------------ Récapitulatif du joueur */
-.portail-recap { position: sticky; bottom: var(--nv-esp-3); margin-top: var(--nv-esp-4); display: grid; gap: var(--nv-esp-2); z-index: 5; }
-.portail-recap > div { display: grid; gap: var(--nv-esp-2); }
-/* Téléphone en paysage : le récapitulatif collé en bas cacherait la carte */
-@media (max-height: 30rem) { .portail-recap { position: static; } }
-.portail-invite { padding: var(--nv-esp-4); }
-.portail-invite-titre { font-weight: 700; margin-bottom: var(--nv-esp-1); }
-.portail-reprendre {
-    display: flex; align-items: center; gap: var(--nv-esp-3); padding: var(--nv-esp-3) var(--nv-esp-4);
-    text-decoration: none; color: var(--nv-texte);
-}
-.portail-reprendre img { width: 60px; height: 60px; border-radius: var(--nv-rayon); object-fit: cover; flex: none; }
-.portail-reprendre-texte { flex: 1; min-width: 0; display: grid; }
-.portail-reprendre-titre { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.portail-lecture {
-    flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
-    background: var(--nv-accent); color: var(--nv-sur-accent); font-size: 18px;
-    animation: portail-pouls 1.8s infinite;
-}
-.portail-chiffres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--nv-esp-2); }
-.portail-chiffre { padding: var(--nv-esp-3); border-radius: var(--nv-rayon-grand); background: var(--nv-surface); border: 1px solid var(--nv-bordure); }
-.portail-chiffre strong { display: block; font-size: 1.4rem; font-family: var(--nv-police-chiffres); }
-.portail-chiffre span { font-size: 0.75rem; color: var(--nv-texte-doux); }
-.portail-chiffre .nv-jauge { height: 4px; margin-top: var(--nv-esp-2); }
 
 /* ------------------------------------------------------------------ Exposition : parcours en arbre, chemin des étapes */
 /* En-tête compact des pages d'une exposition (#317) : retour, titre et synopsis sur peu de hauteur */
@@ -285,7 +355,7 @@ button.portail-ile { background: none; border: 0; padding: 0; font: inherit; col
 @keyframes portail-fondu { from { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-    .portail-ile, .portail-lecture, .portail-etape--dispo, .portail-etape--en_cours, .portail-bulle, .portail-bulle > *,
+    .portail-ile, .portail-etape--dispo, .portail-etape--en_cours, .portail-bulle, .portail-bulle > *,
     .portail-popin[open], .portail-popin[open]::backdrop, .portail-popin-images img { animation: none; }
     .portail-branche > summary::before { transition: none; }
     .portail-marque-nom, .portail-contexte { transition: none; }
@@ -496,15 +566,7 @@ video.portail-photo-video { transform: scaleX(-1); }
     border-radius: var(--nv-rayon-rond); background: color-mix(in srgb, var(--nv-progression-texte) 12%, transparent);
     font-size: var(--nv-taille-petite); font-weight: var(--nv-graisse-forte); color: var(--nv-progression-texte);
 }
-.portail-presents-nombre[hidden], .portail-badge-presents[hidden], .portail-badge-joueurs[hidden] { display: none; }
-/* Badge d'une île de l'accueil : visiteurs dans l'exposition */
-.portail-ile { --portail-badge-decalage: -4px; }
-.portail-badge-presents {
-    position: absolute; top: var(--portail-badge-decalage); right: 4%; display: inline-flex; align-items: center; gap: 5px;
-    padding: 3px 9px; border-radius: var(--nv-rayon-rond); background: var(--nv-fond); border: 2px solid var(--nv-progression-texte);
-    font-size: 0.8rem; font-weight: 700; color: var(--nv-progression-texte);
-}
-.portail-badge-presents .portail-point { width: 7px; height: 7px; }
+.portail-presents-nombre[hidden], .portail-badge-joueurs[hidden] { display: none; }
 /* Badge d'un jeu sur l'arbre de l'exposition : joueurs en ce moment */
 .portail-badge-joueurs {
     position: absolute; top: -10px; right: -14px; display: inline-flex; align-items: center; gap: 2px; padding: 1px 6px;
@@ -524,23 +586,13 @@ li:nth-child(5n+3) > .portail-pastille { background: var(--nv-joueur-3); }
 li:nth-child(5n+4) > .portail-pastille { background: var(--nv-joueur-4); }
 li:nth-child(5n+5) > .portail-pastille { background: var(--nv-joueur-5); }
 .portail-pastille--petite { width: 28px; height: 28px; font-size: 0.8rem; border: 2px solid var(--nv-surface); }
-.portail-pastille--autres { background: none !important; border: 2px dashed var(--nv-bordure-forte); color: var(--nv-texte-doux); font-size: 0.85rem; }
 
-/* Accueil : « Ils se montrent en ce moment » ou l'invitation à se connecter */
+/* Page « En ce moment » : invitation à se connecter */
 .portail-presents { display: grid; gap: var(--nv-esp-2); margin-top: var(--nv-esp-4); }
 .portail-presents[hidden] { display: none; }
 .portail-presents > * { margin: 0; }
 .portail-presents .nv-bouton { justify-self: start; }
-.portail-presents-tete { display: flex; align-items: baseline; justify-content: space-between; gap: var(--nv-esp-2); }
 .portail-presents h2 { margin: 0; font-size: 1rem; }
-.portail-presents-tete a { white-space: nowrap; display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; font-size: var(--nv-taille-petite); }
-.portail-presents-liste { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--nv-esp-2); overflow: hidden; }
-.portail-presents-liste > li:not(.portail-presents-vide) { width: 54px; flex: none; display: grid; justify-items: center; gap: 4px; }
-.portail-presents-pseudo { max-width: 54px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; }
-.portail-presents-moi { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.portail-presents-moi a { display: inline-flex; align-items: center; min-height: 44px; }
-.portail-oeil { fill: none; stroke: var(--nv-progression-texte); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.portail-presents-moi[data-visible="false"] .portail-oeil { stroke: var(--nv-texte-discret); }
 
 /* Bulle d'un jeu : joueurs en ce moment */
 .portail-bulle-presents { display: grid; gap: 4px; padding: var(--nv-esp-2); border-radius: var(--nv-rayon); background: var(--nv-surface-haute); }
@@ -611,19 +663,4 @@ li:nth-child(5n+5) > .portail-pastille { background: var(--nv-joueur-5); }
 .portail-garanties { margin: 0; padding-left: var(--nv-esp-5); display: grid; gap: 4px; }
 @media (prefers-reduced-motion: reduce) {
     .portail-interrupteur input, .portail-interrupteur input::after { transition: none; }
-}
-/* Accueil d'un téléphone en paysage (maquette #400) : la carte à gauche ; le titre, « En ce moment » et le
-   récapitulatif à droite, sans défiler pour les voir */
-@media (orientation: landscape) and (max-height: 32rem) and (min-width: 36rem) {
-    .portail-page.portail-page--accueil {
-        width: min(100% - 2 * var(--nv-esp-4), 60rem); display: grid; align-items: start;
-        grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); column-gap: var(--nv-esp-5);
-    }
-    .portail-page--accueil > .portail-carte, .portail-page--accueil > .nv-carte:not(.portail-presents) { grid-column: 1; grid-row: 1 / span 4; }
-    .portail-page--accueil > :not(.portail-carte) { grid-column: 2; }
-    .portail-page--accueil .portail-intro { margin-top: var(--nv-esp-2); }
-    .portail-page--accueil .portail-intro h1 { font-size: var(--nv-taille-titre-2); margin-bottom: 0; }
-    .portail-page--accueil .portail-intro > .nv-doux { display: none; }
-    .portail-page--accueil .portail-recap { position: static; margin-top: var(--nv-esp-3); }
-    .portail-page--accueil .portail-presents { margin-top: var(--nv-esp-3); }
 }

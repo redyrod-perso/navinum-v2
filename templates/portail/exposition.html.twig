@@ -1,11 +1,11 @@
 {% extends 'portail/_layout.html.twig' %}
 {% block title %}{{ expo.libelle }} · Navinum{% endblock %}
 {% block description %}{{ expo.synopsis ?? expo.libelle }}{% endblock %}
-{% block contexte %}{% include 'portail/_contexte_exposition.html.twig' with { retour: path('portail_accueil'), retourLibelle: 'Retour à la carte du musée' } %}{% endblock %}
+{% block contexte %}{% include 'portail/_contexte_exposition.html.twig' with { retourLibelle: 'Retour aux expositions' } %}{% endblock %}
 {% block presence_visibles %}true{% endblock %}
 {% block contenu %}
 <div class="portail-page portail-page--large">
-    {% include 'portail/_entete_exposition.html.twig' with { retour: path('portail_accueil'), retourLibelle: 'Retour à la carte du musée' } %}
+    {% include 'portail/_entete_exposition.html.twig' with { retourLibelle: 'Retour aux expositions' } %}
     {% include 'portail/_presents_nombre.html.twig' with { lieu: 'exposition:' ~ expo.id, un: "visiteur dans l'exposition", plusieurs: "visiteurs dans l'exposition" } %}
 
     {% if expo.parcours is empty %}
