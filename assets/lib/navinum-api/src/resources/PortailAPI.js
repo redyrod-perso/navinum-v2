@@ -49,11 +49,13 @@ export class PortailAPI {
     /**
      * Progression du joueur connecté.
      * @param {string} token - Jeton visiteur
+     * @param {string} [lancement] - Jeton de lancement (`?nv=`) d'une partie : la réponse porte aussi ses `gains`
      * @returns {Promise<Progression>}
      * @throws {UnauthorizedError} code `NON_IDENTIFIE`
      */
-    async progression(token) {
-        return this.client.get('/api/visiteur/moi/progression', { headers: { Authorization: `Bearer ${token}` } });
+    async progression(token, lancement) {
+        const requete = lancement ? `?lancement=${encodeURIComponent(lancement)}` : '';
+        return this.client.get(`/api/visiteur/moi/progression${requete}`, { headers: { Authorization: `Bearer ${token}` } });
     }
 
     /**

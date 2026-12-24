@@ -185,7 +185,7 @@ du choix. « Reprendre » y revient (`partie.reprendre({ forcer: true })`) ; « 
 (`partie.abandonnerReprise()`) et montre le choix. Rien à écrire dans le jeu : le schéma ci-dessus suffit (afficher
 l'entrée quand `reprendre()` rend null). Un jeu qui reprend sans passer par l'entrée (mission solo, par exemple) règle
 `"retour": { "delai": 900, "inactivite": 900 }` pour rester silencieux pendant tout le délai ; `inactivite: 0` : jamais
-en silence. Le bouton « Nouvelle partie » de la bulle du portail (étape en cours) ouvre le jeu avec `?nvnouvelle=1` :
+en silence. Le bouton « Nouvelle partie » de la présentation du jeu sur le portail (étape en cours) ouvre le jeu avec `?nvnouvelle=1` :
 `reprendre()` quitte alors la partie gardée et rend null ; `api.multijoueur.nouvellePartieDemandee()` le dit au jeu
 (pour sa propre mémoire, s'il en a une).
 
@@ -942,6 +942,8 @@ Objectif : **la plus grande place possible pour le plateau**, en portrait comme 
 deux coins flottants ; tout ce qui concerne la partie est **dans le jeu**.
 
 - **Coin gauche** : retour au portail (appui maintenu) et plein écran (masqué sur iPhone, qui ne le permet pas).
+  Au retour (ce bouton, `api.bandeau.retourPortail()` ou Précédent), le portail montre lui-même les XP et médailles de la
+  partie sur la scène du jeu (#602) : rien à faire dans le jeu, sinon envoyer ses événements **avant** de quitter la page.
 - **Coin droit** : l'avatar du joueur. Il ouvre le panneau du profil : pseudo, XP, médailles et niveau, les 5 dernières
   notifications (gains, arrivées et départs, points des autres, fin de partie), lien « Mon profil », « Ce n'est pas
   moi ». Une **pastille dorée** signale du nouveau ; rien ne s'affiche en bulle par-dessus le jeu (les notifications

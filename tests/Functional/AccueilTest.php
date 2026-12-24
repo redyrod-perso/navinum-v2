@@ -4,6 +4,7 @@ namespace App\Tests\Functional;
 
 use App\Entity\Exposition;
 use App\Entity\Interactif;
+use App\Entity\LaunchToken;
 use App\Entity\Parcours;
 use App\Service\AvatarReglages;
 use App\Tests\Traits\DatabaseTestTrait;
@@ -219,14 +220,17 @@ class AccueilTest extends WebTestCase
         $this->assertSame($etapes, json_decode((string) $nom->filter('.portail-voie-compte')->attr('data-etapes'), true));
         $this->assertSame($etapes, [$jeu->attr('data-etape')]);
 
-        // Un jeu : son lien le lance (sans JavaScript, ou dans un autre onglet) ; au clic, sa présentation s'ouvre
+        // Un jeu : son lien mène à sa présentation (#602), qui s'ouvre sur place au clic ; fermée à l'arrivée
         $lien = $jeu->filter('a');
         $this->assertStringStartsWith('/expositions/exposition-de-test/', (string) $lien->attr('href'));
         $this->assertSame('Quiz : Thème de test', $lien->filter('.portail-scene-nom')->text());
         $this->assertSame('Jouer', $lien->filter('.portail-scene-entrer')->text());
-        $this->assertStringStartsWith('portail--etapes#choisir', (string) $lien->attr('data-action'));
-        $this->assertSelectorExists('.portail-accueil--expo [data-portail--etapes-target="bulle"][hidden]');
-        $this->assertSelectorExists('.portail-accueil--expo dialog[data-portail--etapes-target="popin"]');
+        $this->assertStringEndsWith('portail--presentation#choisir', (string) $lien->attr('data-action'));
+        $this->assertSelectorExists('.portail-accueil--expo:not([data-ouverte]) dialog.portail-presentation:not([open])');
+        // Retour d'une partie (#602) : place de ses gains, cachée tant que le script n'a rien à y montrer
+        $this->assertSelectorExists('.portail-gains[hidden] a[href="/profil#medailles"]');
+        $this->assertSelectorExists('[role="status"][data-portail--exposition-target="annonce"]:empty');
+        $this->assertSelectorTextSame('title', 'Exposition de test · Navinum');
 
         // « Liste » : le même jeu, avec le nom de son parcours
         $liste = $crawler->filter('dialog.portail-popin--liste li a');
@@ -235,14 +239,63 @@ class AccueilTest extends WebTestCase
         $this->assertSame($jeu->attr('id'), $liste->attr('data-jeu'));
         $this->assertSame('Quiz : Thème de test Parcours découverte (test)', $liste->text());
 
-        // Présentation de l'étape pour la bulle et la popin « Voir plus », sans nouvel appel
+        // De quoi présenter chaque jeu, sans nouvel appel
         $presentation = json_decode($crawler->filter('#portail-etapes')->text(), true)[$lien->attr('data-etape-id')];
         $this->assertStringStartsWith('Quiz à choix multiples', (string) $presentation['description']);
         $this->assertIsList($presentation['images']);
 
-        // L'adresse du jeu, celle des QR codes, répond
-        $this->client->request('GET', (string) $lien->attr('href'));
+        // L'adresse du jeu, celle des QR codes : la même page, sa présentation ouverte
+        $crawler = $this->client->request('GET', (string) $lien->attr('href'));
         $this->assertResponseIsSuccessful();
+        $this->assertCount(1, $crawler->filter('.portail-ligne .portail-scene'));
+        $this->assertSame($jeu->attr('data-etape'), $crawler->filter('.portail-accueil--expo')->attr('data-ouverte'));
+        $this->assertCount(1, $crawler->filter('dialog.portail-presentation[open]'));
+    }
+
+    /** Présentation d'un jeu par son lien direct (#602) : complète dans la page, et rien n'est lancé tant qu'on n'a pas touché « Jouer ». */
+    public function testPresentationDUnJeuParSonLien(): void
+    {
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $etape = $em->getRepository(Parcours::class)->findOneBy(['libelle' => 'Parcours découverte (test)'])->getParcoursInteractifs()->first();
+        $interactif = $etape->getInteractif();
+        $connexion = $em->getConnection();
+        $etapeId = $etape->getId()->toRfc4122();
+        $id = $interactif->getId()->toRfc4122();
+        $avant = $connexion->fetchAssociative('SELECT synopsis, description, variable FROM interactif WHERE id = ?', [$id]);
+        $regler = static function (array $valeurs) use ($em, $connexion, $id): void {
+            $connexion->update('interactif', $valeurs, ['id' => $id]);
+            $em->clear();
+        };
+        $lancements = $em->getRepository(LaunchToken::class)->count([]);
+        $adresse = '/expositions/exposition-de-test/parcours-decouverte-test/'.$etape->getSlug();
+        $texte = fn (Crawler $page, string $cible): ?string => null === ($champ = $page->filter("dialog[open] [data-portail--presentation-target=\"$cible\"]"))->attr('hidden') ? $champ->text() : null;
+        try {
+            $schema = $interactif->getConfigSchema();
+            $schema['x-navinum']['joueurs'] = ['min' => 2, 'max' => 4, 'seul' => true];
+            $regler(['synopsis' => 'Joue <b>vite</b>.', 'description' => "Première ligne.\nSeconde ligne.", 'variable' => json_encode($schema)]);
+            $page = $this->client->request('GET', $adresse);
+            $this->assertSelectorTextSame('title', 'Quiz : Thème de test · Navinum');
+            $this->assertSame('Joue <b>vite</b>.', $page->filter('meta[name="description"]')->attr('content'));
+            $this->assertSame(['Parcours découverte (test)', 'Quiz : Thème de test', "Seul ou à plusieurs, jusqu'à 4 joueurs", 'Joue <b>vite</b>.', 'Première ligne. Seconde ligne.', null, 'Jouer', null, null], array_map(
+                static fn (string $cible) => $texte($page, $cible),
+                ['parcours', 'titre', 'joueurs', 'synopsis', 'description', 'detail', 'action', 'nouvelle', 'erreur'],
+            ));
+            $this->assertCount(0, $page->filter('dialog[open] b'), 'texte de l\'admin échappé');
+            $this->assertSame('/connexion', $page->filter('dialog[open] .portail-presentation-compte a')->attr('href'));
+
+            // Le catalogue de l'API le dit aussi
+            $this->client->request('GET', '/api/portail/catalogue');
+            $etapes = array_merge(...array_map(static fn (array $e) => array_merge(...array_column($e['parcours'], 'etapes')), json_decode((string) $this->client->getResponse()->getContent(), true)['expositions']));
+            $this->assertEquals(['min' => 2, 'max' => 4, 'seul' => true], array_column($etapes, 'joueurs', 'id')[$etapeId]);
+
+            // Un seul texte, ou deux fois le même : montré une fois
+            $regler(['synopsis' => 'Le même texte.', 'description' => ' Le même texte. ', 'variable' => null]);
+            $page = $this->client->request('GET', $adresse);
+            $this->assertSame(['Le même texte.', null, null], [$texte($page, 'synopsis'), $texte($page, 'description'), $texte($page, 'joueurs')]);
+            $this->assertSame($lancements, $em->getRepository(LaunchToken::class)->count([]), 'aucun lancement créé');
+        } finally {
+            $regler($avant);
+        }
     }
 
     /** Un parcours d'un seul jeu, qui porte le nom de ce jeu (#601) : ce nom n'est pas montré deux fois. */
@@ -332,7 +385,6 @@ class AccueilTest extends WebTestCase
 
         $this->assertSame($expo, $this->client->request('GET', $expo.'/parcours')->filter('.portail-expo-entete a.portail-expo-entete-retour')->attr('href'));
         $this->assertSelectorNotExists('.portail-bandeau');
-        $this->assertSelectorExists('dialog[data-portail--etapes-target="popin"]');
         $crawler = $this->client->getCrawler();
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('h1', 'Exposition de test');
@@ -348,7 +400,7 @@ class AccueilTest extends WebTestCase
         $this->assertSame('Quiz : Thème de test', $etape->attr('aria-label'));
         $this->assertStringContainsString('portail-etape--dispo', (string) $etape->attr('class'));
         $this->assertSame([(string) $etape->attr('data-etape-id')], json_decode((string) $branche->filter('[data-portail--etapes-target="compte"]')->attr('data-etapes'), true));
-        $this->assertSelectorExists('[data-portail--etapes-target="bulle"][hidden]');
+        $this->assertSame($expo.'/parcours-decouverte-test/quiz-theme-de-test', $etape->attr('href'), 'mène à la présentation du jeu (#602)');
     }
 
     public function testEcranDeConnexion(): void
@@ -489,8 +541,8 @@ class AccueilTest extends WebTestCase
         $jeu = $crawler->filter('.portail-ligne .portail-scene [data-portail--presence-target="nombre"]');
         $this->assertCount(1, $jeu);
         $index = json_decode($crawler->filter('#portail-etapes')->text(), true);
-        $this->assertSame('interactif:'.current($index)['interactifId'], $jeu->attr('data-lieu'), 'badge et bulle du jeu');
-        $this->assertSelectorExists('.portail-bulle [data-portail--etapes-target="bullePresents"][hidden]');
+        $this->assertSame('interactif:'.current($index)['interactifId'], $jeu->attr('data-lieu'), 'badge et présentation du jeu');
+        $this->assertSelectorExists('.portail-presentation [data-portail--presentation-target="presents"][hidden]');
 
         $crawler = $this->client->request('GET', '/en-ce-moment');
         $this->assertResponseIsSuccessful();

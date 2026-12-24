@@ -65,7 +65,8 @@ final class GamificationService
             $this->em->persist((new Xp())
                 ->setVisiteur($visiteur)
                 ->setTypologie($this->typologie($gain['typologie']))
-                ->setScore($gain['points']));
+                ->setScore($gain['points'])
+                ->setConnection($connection));
             $xp[] = $gain;
         }
 

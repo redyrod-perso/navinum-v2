@@ -9,6 +9,8 @@ use App\Entity\LogVisite;
 use App\Entity\ParcoursInteractif;
 use App\Entity\Visiteur;
 use App\Entity\VisiteurMedaille;
+use App\Entity\Xp;
+use App\Partie\Places;
 use App\Service\AdressesMedias;
 use App\Service\LaunchService;
 use App\Service\XpService;
@@ -105,10 +107,54 @@ final class Portail
                             [$pi->getInteractif()->getImage1(), $pi->getInteractif()->getImage2(), $pi->getInteractif()->getImage3()],
                         ))),
                     ],
+                    'joueurs' => self::joueurs($pi),
                     'lancable' => null !== $pi->getInteractif()->getAdresseLancement(),
                 ], $etapes),
             ];
         }, $parcours);
+    }
+
+    /**
+     * Joueurs d'une partie de l'étape (#602), avec la règle des parties ({@see Places}) ; null si ni l'interactif ni la
+     * configuration de l'étape n'en disent rien.
+     *
+     * @return array{min: int, max: int, seul: bool}|null `seul` : une personne peut jouer seule
+     */
+    public static function joueurs(ParcoursInteractif $etape): ?array
+    {
+        $schema = $etape->getInteractif()->getConfigSchema();
+        $declarees = Places::declarees($schema);
+        $configure = $etape->getEffectiveConfig()['joueursMax'] ?? null;
+        if (!\is_array($schema['x-navinum']['joueurs'] ?? null) && !is_numeric($configure)) {
+            return null;
+        }
+        $places = Places::reglees($declarees, $configure);
+
+        return ['seul' => $places['seul'] || 1 === $places['max'] || 1 === $declarees['min']] + $places;
+    }
+
+    /**
+     * Seul ou à plusieurs, en mots ; null si on ne le sait pas.
+     *
+     * @param array{min: int, max: int, seul: bool}|null $joueurs `joueurs` d'une étape du catalogue
+     */
+    public static function texteJoueurs(?array $joueurs): ?string
+    {
+        if (null === $joueurs) {
+            return null;
+        }
+        ['min' => $min, 'max' => $max, 'seul' => $seul] = $joueurs;
+        if (1 === $max) {
+            return 'Se joue seul';
+        }
+        if ($seul) {
+            return "Seul ou à plusieurs, jusqu'à $max joueurs";
+        }
+        if (1 === $min) {
+            return "À plusieurs, jusqu'à $max joueurs";
+        }
+
+        return $min === $max ? "À $max joueurs" : "De $min à $max joueurs";
     }
 
     /**
@@ -286,6 +332,32 @@ final class Portail
             'etapesJouees' => \count($etapes),
             'etapes' => (object) $etapes,
             'reprendre' => $reprendre,
+        ];
+    }
+
+    /**
+     * Ce qu'une partie a rapporté à ce joueur (#602), pour le montrer à son retour sur le portail : seulement ses propres
+     * gains, même si d'autres ont joué avec le même lancement. Tout à zéro pour un lancement inconnu ou sans gain.
+     *
+     * @param string $lancement jeton du lancement (`?nv=`), même expiré
+     *
+     * @return array{xp: int, medailles: list<array{libelle: string, description: ?string, image: ?string}>}
+     */
+    public function gains(Visiteur $joueur, string $lancement): array
+    {
+        $partie = 'launch:'.substr($lancement, 0, 16);
+        $xp = $this->em->createQuery('SELECT COALESCE(SUM(x.score), 0) FROM '.Xp::class.' x WHERE x.visiteur = :joueur AND x.connection = :partie')
+            ->setParameter('joueur', $joueur->getId(), 'uuid')->setParameter('partie', $partie)->getSingleScalarResult();
+        $medailles = $this->em->getRepository(VisiteurMedaille::class)
+            ->findBy(['visiteur' => $joueur, 'connection' => $partie], ['createdAt' => \SortDirection::Ascending]);
+
+        return [
+            'xp' => (int) $xp,
+            'medailles' => array_map(fn (VisiteurMedaille $m) => [
+                'libelle' => (string) $m->getMedaille()->getLibelle(),
+                'description' => $m->getMedaille()->getDescription(),
+                'image' => $this->adresses->absolue($m->getMedaille()->getImage()),
+            ], $medailles),
         ];
     }
 }

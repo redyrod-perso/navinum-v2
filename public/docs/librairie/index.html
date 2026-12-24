@@ -674,7 +674,7 @@ sont attachés à <code>NavinumAPI</code> quand une colonne « Accès » l'indiq
 <tr>
 <td><code>Portail</code></td>
 <td><code>api.portail</code></td>
-<td>page d'accueil de musée, sans HTML : <code>catalogue()</code> (chaque étape porte son interactif : <code>libelle</code>, <code>image</code>, <code>synopsis</code>, <code>description</code>, <code>images</code> ; expositions et étapes portent leur <code>scene</code>, type <code>ScenePortail</code> ; expositions déjà triées, avec <code>ordre</code>, <code>question</code> et <code>reponse</code>, null si vides), <code>lancer(etapeId)</code>, <code>lancerInteractif(interactifId)</code>, <code>progression()</code>, <code>analysePortrait()</code> et <code>analyserPortrait(image, { consentement })</code> (avatar d'après une photo, #405)</td>
+<td>page d'accueil de musée, sans HTML : <code>catalogue()</code> (chaque étape porte son interactif : <code>libelle</code>, <code>image</code>, <code>synopsis</code>, <code>description</code>, <code>images</code>, et <code>joueurs</code> <code>{ min, max, seul }</code>, null si on ne le sait pas ; expositions et étapes portent leur <code>scene</code>, type <code>ScenePortail</code> ; expositions déjà triées, avec <code>ordre</code>, <code>question</code> et <code>reponse</code>, null si vides), <code>lancer(etapeId)</code>, <code>lancerInteractif(interactifId)</code>, <code>progression({ lancement })</code> (avec le jeton <code>?nv=</code> d'une partie, la réponse porte aussi ses <code>gains</code> : <code>{ xp, medailles }</code>, pour ce joueur seulement), <code>analysePortrait()</code> et <code>analyserPortrait(image, { consentement })</code> (avatar d'après une photo, #405)</td>
 </tr>
 <tr>
 <td><code>creerHooks</code></td>
@@ -1848,7 +1848,7 @@ joueur n'est là depuis plus que le délai.</li>
 <code>api.multijoueur.partie()</code>). Au-delà, <code>reprendre()</code> rend null <strong>et garde la partie</strong> : <code>partie.repriseEnAttente()</code>
 la décrit (<code>{ code, nom, depuis }</code>), les écrans communs affichent l'écran <code>reprise</code> (« Reprendre » →
 <code>reprendre({ forcer: true })</code>, « Nouvelle partie » → <code>abandonnerReprise()</code>, qui quitte proprement l'ancienne partie
-sans y entrer côté page). Ouvert avec <code>?nvnouvelle=1</code> (« Nouvelle partie » de la bulle du portail), le jeu quitte la
+sans y entrer côté page). Ouvert avec <code>?nvnouvelle=1</code> (« Nouvelle partie » de la présentation du jeu sur le portail), le jeu quitte la
 partie gardée au lieu d'y revenir ; <code>api.multijoueur.nouvellePartieDemandee()</code> le lit (une fois, puis le retire de
 l'adresse).</li>
 <li><code>quitter()</code> reste définitif. L'hôte qui part passe la main au premier joueur présent ; il revient comme joueur.

@@ -1,0 +1,42 @@
+// Présentation d'un jeu (#602) : anneau qui couvre l'écran, et ce qu'elle dit des parties et des joueurs.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { SINUS } from '../../assets/portail/chemin/camera.js';
+import { rayonCouvrant } from '../../assets/portail/chemin/scene.js';
+import { detailJeu, etatJeu, quiJoue } from '../../assets/portail/progression.js';
+
+test('l\'anneau grandit jusqu\'à couvrir les quatre coins, d\'où qu\'il parte, même hors de l\'écran', () => {
+    for (const [largeur, hauteur] of [[390, 844], [844, 390], [320, 568], [1440, 900]]) {
+        for (const [x, y] of [[largeur / 2, hauteur / 2], [0, 0], [largeur, hauteur], [30, hauteur - 10], [-60, hauteur + 200]]) {
+            const rayon = rayonCouvrant(x, y, largeur, hauteur);
+            for (const [cx, cy] of [[0, 0], [largeur, 0], [0, hauteur], [largeur, hauteur]]) {
+                assert.ok(((cx - x) / rayon) ** 2 + ((cy - y) / (rayon * SINUS)) ** 2 <= 1, `${largeur} × ${hauteur} depuis ${x}, ${y}`);
+            }
+        }
+    }
+});
+
+test('état d\'un jeu : celui du joueur, sauf s\'il n\'est pas encore jouable', () => {
+    const progression = { etapes: { a: { etat: 'en_cours' } } };
+    assert.equal(etatJeu('a', { lancable: true }, progression), 'en_cours');
+    assert.equal(etatJeu('b', { lancable: true }, progression), 'dispo');
+    assert.equal(etatJeu('a', { lancable: true }, null), 'dispo', 'visiteur sans joueur');
+    assert.equal(etatJeu('a', { lancable: false }, progression), 'verrou');
+    assert.equal(etatJeu('a', undefined, progression), 'verrou');
+});
+
+test('ce que la présentation dit des parties du joueur', () => {
+    assert.equal(detailJeu('dispo'), '', 'jamais ouvert : le bouton suffit');
+    assert.equal(detailJeu('verrou'), 'Bientôt disponible');
+    assert.equal(detailJeu('en_cours', { meilleurScore: null, parties: 1 }), 'En cours · 1 partie');
+    assert.equal(detailJeu('termine', { meilleurScore: 0, parties: 3 }), 'Exploré · meilleur score : 0 · 3 parties');
+    assert.equal(detailJeu('termine', { meilleurScore: null, parties: 1 }), 'Exploré · 1 partie');
+});
+
+test('qui joue : ceux qui se montrent, et le nombre des autres', () => {
+    assert.equal(quiJoue([], 0), '');
+    assert.equal(quiJoue([], 2), 'Aucun ne se montre aux autres.');
+    assert.equal(quiJoue(['Jade'], 0), 'Jade');
+    assert.equal(quiJoue(['Jade', 'Malo'], 1), 'Jade et Malo, et 1 autre qui ne se montre pas');
+    assert.equal(quiJoue(['Jade', 'Malo', 'Lina'], 2), 'Jade, Malo et Lina, et 2 autres qui ne se montrent pas');
+});

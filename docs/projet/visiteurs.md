@@ -129,6 +129,7 @@ const expositions = await api.portail.catalogue();      // [{ id, libelle, image
 const p = await api.portail.progression();              // null sans joueur connecté
 // p.niveau.pourcentage, p.medailles, p.etapes[etape.id]?.etat ('termine' | 'en_cours'), p.reprendre?.etape
 location.href = await api.portail.lancer(etape.id);     // partie rattachée au joueur connecté
+const { gains } = await api.portail.progression({ lancement });   // retour d'une partie (#602, jeton ?nv=) : { xp, medailles }
 ```
 
 #### Comptes en ligne (e-mail + mot de passe)

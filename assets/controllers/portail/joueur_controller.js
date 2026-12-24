@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { borner, melanger } from '../../portail/chemin/outils.js';
 import { api, progressionDuJoueur } from '../../portail/navinum.js';
 
 /*
@@ -6,6 +7,10 @@ import { api, progressionDuJoueur } from '../../portail/navinum.js';
  * est celui conservé sur l'appareil par @navinum/api ; sans joueur, la page reste celle d'un visiteur non connecté,
  * déjà rendue par le serveur.
  */
+/** Au retour d'une partie (#602), l'XP monte quand la médaille est tombée : attente, puis durée (ms). */
+const ATTENTE_XP = 1600;
+const DUREE_XP = 1000;
+
 export default class extends Controller {
     static targets = ['xp', 'avatar', 'menu', 'menuNom', 'connexion', 'salut'];
 
@@ -16,7 +21,7 @@ export default class extends Controller {
         this.menuTarget.hidden = false;
 
         if (this.hasSalutTarget) this.salutTarget.textContent = `Bonjour ${joueur.pseudo}`;
-        this.xpTarget.textContent = `${progression.totalXp} XP`;
+        this.afficherXp(progression);
         this.xpTarget.hidden = false;
         this.afficherAvatar(joueur);
         // Avatar ou pseudo changés depuis « Mon profil » (#404) : l'en-tête suit
@@ -26,6 +31,20 @@ export default class extends Controller {
 
     disconnect() {
         this.desabonner?.();
+        cancelAnimationFrame(this.montee);
+    }
+
+    /** XP du joueur ; au retour d'une partie, il monte depuis sa valeur d'avant. */
+    afficherXp({ totalXp, gains }) {
+        const avant = totalXp - (gains?.xp ?? 0);
+        const depart = performance.now() + ATTENTE_XP;
+        const image = (heure) => {
+            const part = borner((heure - depart) / DUREE_XP);
+            this.xpTarget.textContent = `${Math.round(melanger(avant, totalXp, part))} XP`;
+            if (part < 1) this.montee = requestAnimationFrame(image);
+        };
+        const direct = avant === totalXp || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        image(direct ? Infinity : performance.now());
     }
 
     /** Avatar de l'en-tête : dessiné d'après ses réglages (#404), sinon l'avatar de la galerie, sinon l'initiale. */

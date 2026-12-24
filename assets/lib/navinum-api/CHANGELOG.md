@@ -7,6 +7,22 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.90.0] - 2026-12-24
+
+### Added
+- `api.portail.progression({ lancement })` (#602) : avec le jeton `?nv=` d'une partie, la réponse porte aussi `gains`
+  `{ xp, medailles: [{ libelle, description, image }] }`, ce que cette partie a rapporté au joueur connecté. Le portail le
+  montre au retour d'un jeu. Sans option, rien ne change.
+
+## [0.89.0] - 2026-12-24
+
+### Added
+- `api.portail.catalogue()` : `joueurs` `{ min, max, seul }` de chaque étape (#602), la règle des parties ; null si ni
+  l'interactif ni la configuration de l'étape ne disent combien de joueurs.
+
+### Changed
+- Documentation : « Nouvelle partie » (`?nvnouvelle=1`) est sur la présentation du jeu, qui remplace la bulle du portail.
+
 ## [0.88.0] - 2026-12-24
 
 ### Added

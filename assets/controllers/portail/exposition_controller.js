@@ -3,19 +3,24 @@ import { carrefourPossible, tracerCarrefour } from '../../portail/chemin/carrefo
 import { largeurNom, placerNom } from '../../portail/chemin/etiquette.js';
 import { etapesDeLaPage } from '../../portail/navinum.js';
 import { PageChemin } from '../../portail/page_chemin.js';
-import { progressionExposition, texteJeu } from '../../portail/progression.js';
+import { etatJeu, progressionExposition, texteGains, texteJeu } from '../../portail/progression.js';
+import { partieDeRetour } from '../../portail/retour.js';
 
 /*
  * Page d'une exposition (#601) : un carrefour d'où part une ligne de couleur par parcours, dessiné par PageChemin
  * (assets/portail/page_chemin.js) à partir de la liste rendue par le serveur. Première scène : l'exposition ; puis les jeux,
- * parcours par parcours. Un jeu touché ouvre sa présentation (portail--etapes, sur le même élément).
+ * parcours par parcours. Un jeu touché ouvre sa présentation (portail--presentation, sur le même élément) ; `data-ouverte`
+ * désigne celui qui est présenté, et le visiteur est alors devant lui.
+ * Au retour d'une partie (#602), il est devant ce jeu aussi, et la scène montre ce qu'elle a rapporté.
  * Fenêtre minuscule : la page reste la liste, et change si la fenêtre change.
  */
 /** Avancée possible après la dernière arrivée : elle laisse la place au pied de page. */
 const SUITE = 0.3;
+/** Avancée au-delà de laquelle le visiteur a quitté la scène où ses gains sont montrés. */
+const PARTI = 0.8;
 
 export default class extends PageChemin {
-    static targets = ['ligne', 'nom', 'etat', 'action'];
+    static targets = ['ligne', 'nom', 'etat', 'action', 'gains', 'annonce'];
 
     connect() {
         this.scenes = this.lireScenes();
@@ -25,9 +30,13 @@ export default class extends PageChemin {
             nomme: this.nomTargets.some((el) => ligne.contains(el)),
         }));
         this.largeur = null;
+        this.gagne = null;
+        this.retour = partieDeRetour();
+        if (this.retour) this.ligneDuJoueur = this.ligneDe(this.rangDuJeu(this.retour.etape));
         this.ecouteur = new AbortController();
         window.addEventListener('resize', () => this.adapter(), { signal: this.ecouteur.signal });
         this.adapter();
+        if (this.retour && !this.chemin) this.sceneTargets[this.rangDuJeu(this.retour.etape)].scrollIntoView({ block: 'center' });
         this.afficherProgression();
     }
 
@@ -47,16 +56,80 @@ export default class extends PageChemin {
         this.largeur = window.innerWidth;
         const possible = carrefourPossible(cadrer(window.innerWidth, window.innerHeight));
         if (possible && !this.chemin) {
+            const arrivee = this.avancee === undefined;
             this.demarrer({
                 tracer: (nombre, cadre, options) => tracerCarrefour(this.parcours, cadre, options),
                 suite: SUITE,
                 depart: this.avancee ?? this.placeNotee(),
             });
-            if (this.chemin) this.chemin.ligneDuJoueur = this.ligneDuJoueur ?? 0;
+            if (!this.chemin) return;
+            this.chemin.ligneDuJoueur = this.ligneDuJoueur ?? 0;
+            this.allerDevantLeJeu(arrivee);
+            if (this.gagne) this.chemin.recompenser(this.gagne.rang, this.gagne.images);
         } else if (!possible) {
             this.arreter();
             this.rendreLaListe();
         }
+    }
+
+    /** Page ouverte par l'adresse d'un jeu, ou redessinée sous sa présentation ; à l'arrivée, aussi le jeu dont on revient. */
+    allerDevantLeJeu(arrivee) {
+        const { ouverte } = this.element.dataset;
+        const rang = this.rangDuJeu(ouverte ?? (arrivee ? this.retour?.etape : null));
+        if (rang < 0) return;
+        this.chemin.allerA(this.plan.scenes[rang].v, { doux: false });
+        this.chemin.couvrir(Boolean(ouverte)); // même découverte, elle est dessinée tout de suite à cette place
+    }
+
+    placer(etat) {
+        super.placer(etat);
+        // Le défilement voulu, et non la caméra, qui le rattrape encore quand on arrive
+        if (this.gagne && this.chemin && Math.abs(this.chemin.cible - etat.plan.scenes[this.gagne.rang].v) > PARTI) this.rangerGains();
+    }
+
+    /**
+     * Gains de la partie dont on revient : la médaille tombe dans l'anneau du jeu, et son texte les nomme, à la place du jeu.
+     * Sans médaille, les XP seulement, au-dessus du jeu. Le visiteur parti plus loin, la scène redevient comme les autres.
+     */
+    montrerGains(gains) {
+        const textes = texteGains(gains);
+        const rang = this.rangDuJeu(this.retour?.etape);
+        if (!textes || rang < 0) return;
+        const scene = this.sceneTargets[rang];
+        const medaille = gains.medailles.length > 0;
+        for (const el of this.gainsTarget.querySelectorAll('[data-gain]')) {
+            el.textContent = textes[el.dataset.gain];
+            el.hidden = !el.textContent;
+        }
+        this.gainsTarget.querySelector('a').hidden = !medaille;
+        this.gainsTarget.hidden = false;
+        scene.prepend(this.gainsTarget);
+        scene.querySelector('.portail-scene-lien').hidden = medaille;
+        this.annonceTarget.textContent = textes.annonce;
+        this.gagne = { rang, images: gains.medailles.map(({ image }) => image) };
+        this.chemin?.recompenser(rang, this.gagne.images);
+    }
+
+    rangerGains() {
+        const { rang } = this.gagne;
+        this.gagne = null;
+        this.gainsTarget.hidden = true;
+        this.sceneTargets[rang].querySelector('.portail-scene-lien').hidden = false;
+        this.chemin.recompenser(-1);
+    }
+
+    rangDuJeu(id) {
+        return id ? this.sceneTargets.findIndex((el) => el.dataset.etape === id) : -1;
+    }
+
+    /** Rang de la ligne (parcours) d'une scène. */
+    ligneDe(rang) {
+        return this.ligneTargets.findIndex((el) => el.contains(this.sceneTargets[rang]));
+    }
+
+    /** Anneau de la scène d'un jeu à l'écran ; null si elle n'est pas dessinée. */
+    cercleDe(id) {
+        return this.cercle(this.rangDuJeu(id));
     }
 
     placerAutres({ plan, vue }, nouveauPlan) {
@@ -87,14 +160,13 @@ export default class extends PageChemin {
         this.chemin.allerA(this.plan.lignes[ligne].nom.v);
     }
 
-    /** Jeu choisi : on va devant lui, sa présentation s'ouvre au même moment (portail--etapes). */
+    /** Jeu choisi : on va devant lui, sa présentation s'ouvre au même moment (portail--presentation). */
     approcher({ currentTarget }) {
-        this.chemin?.allerAScene(this.sceneTargets.findIndex((el) => el.contains(currentTarget)));
-    }
-
-    /** Après le clic en cours : la présentation, qui se ferme par un clic à côté, se refermerait aussitôt. */
-    ouvrirScene(rang) {
-        setTimeout(() => super.ouvrirScene(rang));
+        if (!this.chemin) return;
+        const rang = this.sceneTargets.findIndex((el) => el.contains(currentTarget));
+        this.chemin.allerAScene(rang);
+        clearTimeout(this.pause);
+        this.noterPlace(this.plan.scenes[rang].v); // à la fermeture, Précédent ramène devant ce jeu
     }
 
     /** Jeu choisi dans la « Liste » : la même présentation, au même endroit. */
@@ -113,7 +185,7 @@ export default class extends PageChemin {
         this.sceneTargets.forEach((el, rang) => {
             const id = el.dataset.etape;
             if (!id) return;
-            const etat = index[id]?.lancable ? progression?.etapes[id]?.etat ?? 'dispo' : 'verrou';
+            const etat = etatJeu(id, index[id], progression);
             const { texte, action } = texteJeu(etat);
             const [champ, bouton] = [this.etatTargets, this.actionTargets].map((cibles) => cibles.find((cible) => el.contains(cible)));
             champ.textContent = texte;
@@ -127,15 +199,16 @@ export default class extends PageChemin {
             el.textContent = progressionExposition(JSON.parse(el.dataset.etapes), progression).texte;
         });
         this.reprendreDepuisLeDepart(progression, index);
+        this.montrerGains(progression.gains);
         this.chemin?.demander();
     }
 
     /** Partie en cours dans cette exposition : proposée dès l'arrivée, et l'avatar avance sur la ligne de ce jeu. */
     reprendreDepuisLeDepart({ reprendre }, index) {
-        const rang = this.sceneTargets.findIndex((el) => el.dataset.etape && el.dataset.etape === reprendre?.etape);
+        const rang = this.rangDuJeu(reprendre?.etape);
         if (rang < 0 || !index[reprendre.etape]?.lancable) return;
         this.proposerDeReprendre(this.reprendreTarget, reprendre.etape, index[reprendre.etape]);
-        this.ligneDuJoueur = this.ligneTargets.findIndex((el) => el.contains(this.sceneTargets[rang]));
+        this.ligneDuJoueur = this.ligneDe(rang);
         if (this.chemin) this.chemin.ligneDuJoueur = this.ligneDuJoueur;
     }
 }
