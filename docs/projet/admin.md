@@ -144,7 +144,8 @@
 - **Médiathèque (#83)** : Admin › Médiathèque (`MediaAdminController`, service `Mediatheque`, entité `Media`).
   Fichiers dans `public/medias/AAAA/MM/<uuid>.<ext>` (**hors git**, à sauvegarder avec la base), contrôlés d'après
   leur contenu (JPEG, PNG, WebP, GIF, SVG nettoyé par `enshrined/svg-sanitize`), 8 Mo et 6 000 px au plus,
-  miniature WebP 480 px (extension PHP **gd**, image Docker). Titre, texte alternatif, auteur, source, licence.
+  miniature WebP 480 px (extension PHP **gd**, image Docker). Titre, texte alternatif, auteur, source, licence : ces trois
+  derniers, et le titre, sont publiés sur la page « Crédits » du portail dès que l'image est montrée (#447, `portail.md`).
   Champs image des formulaires : `ImageMediaType` (aperçu + sélecteur), dont l'image d'un parcours (donnée par l'API du portail). Suppression réservée à ROLE_ADMIN et
   refusée tant que l'image est utilisée (médaille, interactif, exposition, parcours, champs `navinum-media` et images
   citées par les textes `navinum-texte` des configurations d'un interactif ou d'une étape, où que le champ soit déclaré,

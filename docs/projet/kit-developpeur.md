@@ -307,7 +307,7 @@ const panneau = api.multijoueur.rejouerAvecDautres({
 panneau.detruire();                                      // en quittant l'écran de fin
 ```
 
-Quand l'afficher : `NavinumAPI.equipe.joueeSeul(partie.etat())` (0.88.0 ; les bots ne comptent pas), hors borne si votre jeu
+Quand l'afficher : `NavinumAPI.equipe.joueeSeul(partie.etat())` (0.87.0 ; les bots ne comptent pas), hors borne si votre jeu
 y déconnecte le joueur à la fin. Il remplace vos boutons de fin (« Rejouer », « Retour »). À prévoir dans le jeu :
 
 - **réussite** : l'étape passe à `hors` puis `lobby` ; votre `partie.onChange()` ferme ce qui reste de la partie finie
@@ -1820,6 +1820,16 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   image relative au dossier du jeu). L'import les crée ; ensuite l'admin fait foi (#169).
   Sa `condition` est lue par le visiteur, sur son profil du portail (#603), avec le nom du jeu, tant que la médaille reste à
   gagner ; ensuite, c'est sa `description`. Écrire les deux pour lui, sans détail de réglage (« seuil réglable »).
+- `credits` (#447) : **les œuvres livrées avec le jeu** (photos, dessins, modèles 3D, sons, données), montrées aux visiteurs
+  sur la page « Crédits » du portail (`/credits`). Obligatoire dès qu'une licence demande de citer l'auteur (CC BY,
+  CC BY-SA, Licence Ouverte…) :
+  `"credits": [{ "titre": "Le Colisée", "auteur": "…", "source": "https://…", "licence": "CC BY-SA 4.0", "modifications": "Photo recadrée." }]`.
+  - `titre` et `licence` obligatoires ; `auteur` aussi avec une licence CC BY. Champ inconnu ou manquant : import refusé.
+  - Le lien vers le texte de la licence est ajouté tout seul pour les noms exacts « CC BY-SA 4.0 » (et la famille CC BY),
+    « CC0 » et « Licence Ouverte Etalab 2.0 » ; pour une autre, donner `licenceUrl`.
+  - Le manifeste est la seule source : chaque import remplace la liste. **Le titre est public** : ne pas y écrire une réponse.
+  - Le jeu garde ses propres mentions (cartel, carte). Lien direct vers ses crédits : `/credits#interactif-<id>`.
+  - N'inventez jamais un auteur ni une licence : sans information sûre, n'utilisez pas l'image.
 - `logo` : **l'image du jeu dans le portail** (sur un parcours qui n'a pas d'image, et sur la carte « Reprendre »).
   Un fichier livré dans `public/` du jeu, avec ses crédits, importé dans la médiathèque :
   `"logo": { "fichier": "logo.jpg", "texteAlternatif": "…", "auteur": "…", "source": "https://…", "licence": "CC0" }`.

@@ -41,8 +41,7 @@
     <main>{% block contenu %}{% endblock %}</main>
     <footer class="portail-pied">
         {% block pied_debut %}{% endblock %}
-        {# Les crédits des images (#447) prendront place à la suite de ces liens #}
-        <a href="{{ path('portail_conditions') }}">Conditions d'utilisation</a> · <a href="{{ path('portail_confidentialite') }}">Confidentialité</a>
+        <a href="{{ path('portail_conditions') }}">Conditions d'utilisation</a> · <a href="{{ path('portail_confidentialite') }}">Confidentialité</a> · <a href="{{ path('portail_credits') }}">Crédits</a>
     </footer>
     {#
         « Se connecter » en popin (#317) : l'écran de connexion n'est créé qu'à l'ouverture (modèle), pour ne pas

@@ -196,7 +196,7 @@ traitée comme un invité.
 **Dans les jeux (#503)** : quiz 1.8.0, 7 différences 1.10.0, Dévoilement 1.16.0, Archives oubliées 0.16.0 et malle à ranger
 0.12.0 affichent ce panneau à la fin d'une partie **jouée seul** (`NavinumAPI.equipe.joueeSeul()`, bots non comptés), à la
 place de leurs boutons de fin ; à plusieurs, l'écran de fin ne change pas. « Rejouer seul » relance tout de suite une partie
-seul. En **borne**, l'écran de fin d'avant reste (« Joueur suivant » : le joueur y est déjà déconnecté). Librairie 0.88.0 :
+seul. En **borne**, l'écran de fin d'avant reste (« Joueur suivant » : le joueur y est déjà déconnecté). Librairie 0.87.0 :
 une entrée refusée laisse le jeu sur son écran de fin, avec le message. WorldTrip : partie 2/2. Scénario de chaque jeu dans
 `tests/parties/specs/` (« #503 »).
 

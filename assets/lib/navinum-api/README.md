@@ -1026,7 +1026,7 @@ Seuls les **comptes qui se montrent aux autres** ouvrent, voient et rejoignent c
   l'appareil. Refus : `partie.refusEntree()` → `{ code, message…, ouverte }`, affiché par les écrans communs.
   `api.multijoueur.idPartieOuverte()` dit si la page a été ouverte ainsi (identifiant ou null).
 - **Panneau « Rejouer avec d'autres »**, dans l'écran de fin d'une partie jouée seul
-  (`NavinumAPI.equipe.joueeSeul(partie.etat())`, bots non comptés, 0.88.0) :
+  (`NavinumAPI.equipe.joueeSeul(partie.etat())`, bots non comptés, 0.87.0) :
 
 ```javascript
 const panneau = api.multijoueur.rejouerAvecDautres({
@@ -1046,7 +1046,7 @@ panneau.detruire();
   fonction). Rendu propre au jeu : sans `element`, `panneau.modele()` / `onChange()` et les actions `rejoindre(id)`,
   `creer()`, `seMontrer()`, `rejouerSeul()`, `retour()`.
   Entrée refusée depuis une partie finie (complète, commencée, réseau…) : l'étape reste `terminee`, donc l'écran de fin
-  et le message du panneau aussi (0.88.0).
+  et le message du panneau aussi (0.87.0).
 - **Sans les écrans communs** :
 
 ```javascript

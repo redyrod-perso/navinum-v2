@@ -204,8 +204,8 @@
     px : elle reste bonne si le téléphone a été tourné entre-temps. Un lien vers l'accueil (le logo) mène au départ.
   - **Une seule exposition** : `/` redirige vers elle (302), et sa page n'a plus de bouton retour. Sa question à
     découvrir, posée sur le chemin de l'accueil, n'est alors pas montrée. **Aucune** : un message.
-  - **Pied de page** au bout du chemin, avec « Revenir au départ » (bloc Twig `pied_debut`) ; les crédits des images (#447)
-    viendront à la suite des liens, dans `_layout.html.twig`.
+  - **Pied de page** au bout du chemin, avec « Revenir au départ » (bloc Twig `pied_debut`) et, comme sur toutes les pages,
+    le lien « Crédits » (#447, `_layout.html.twig`).
   - Le récapitulatif (étapes jouées, médailles, niveau) et la liste « Ils se montrent en ce moment » ont quitté l'accueil.
 - **Page d'une exposition : un carrefour, une ligne de couleur par parcours (#601)** : `templates/portail/exposition.html.twig`,
   contrôleur `portail--exposition`.
@@ -442,5 +442,17 @@
       (`page_legale.html.twig`) : nombres, choix de se montrer, rien gardé, base légale (consentement ; intérêt
       légitime pour les nombres), moins de 15 ans, export et suppression.
     - La borne n'affiche pas le portail ; si elle l'affichait sans joueur, elle n'aurait que les nombres.
+- **Crédits (#447)** : page `/credits` (`CreditsController`, service `App\Portail\Credits`), titre, auteur, source, licence et
+  modifications des œuvres montrées aux visiteurs. Une section par interactif (`#interactif-<id>`), puis « Expositions et
+  parcours ». Lien « Crédits » en pied de toutes les pages.
+  - **Deux sources, rien d'autre à remplir** : la médiathèque (auteur, source, licence de chaque image) et la clé `credits`
+    du manifeste d'un interactif (`Interactif.credits`, remplacée à chaque import) pour ce qui est livré dans son dossier.
+    Pour la même œuvre (même source) dans un jeu, le manifeste l'emporte ; ce qu'un jeu cite n'est pas répété à la fin.
+  - **Ce qui y figure** : images du catalogue (expositions en cours ou à venir, parcours, étapes, tout nouveau champ
+    image compris), des médailles et des configurations d'étapes. Une image de la médiathèque sans auteur, source ni
+    licence n'y est pas : la compléter dans Admin › Médiathèque.
+  - **Jamais les images secrètes** d'une configuration (leur titre serait un indice) : le jeu les crédite lui-même quand il
+    les montre.
+  - `App\Portail\Licences` donne l'adresse du texte d'une licence connue ; sinon le nom est affiché sans lien.
 - **Plein écran** (#197) : bouton `.portail-plein-ecran` dans l'en-tête (contrôleur Stimulus `portail--plein-ecran`, `api.pleinEcran` de la librairie), affiché seulement
   si l'appareil le permet (pas sur iPhone) ; le même bouton existe dans le bandeau des jeux.

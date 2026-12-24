@@ -67,7 +67,7 @@ class AccueilTest extends WebTestCase
         $adresses = static fn ($liens) => $liens->each(static fn ($a) => $a->attr('href'));
         $this->assertSame($adresses($scenes->filter('a')), $adresses($crawler->filter('dialog.portail-popin--liste li a')));
         $this->assertSelectorExists('button[aria-haspopup="dialog"][data-action="portail--accueil#ouvrirListe"]');
-        $this->assertSame(['/conditions', '/confidentialite'], $adresses($crawler->filter('.portail-pied a:not(.portail-depart)')));
+        $this->assertSame(['/conditions', '/confidentialite', '/credits'], $adresses($crawler->filter('.portail-pied a:not(.portail-depart)')));
 
         // Étapes connues de la page, pour « Reprendre »
         $index = json_decode($crawler->filter('#portail-etapes')->text(), true);
