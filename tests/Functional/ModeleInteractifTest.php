@@ -36,7 +36,12 @@ class ModeleInteractifTest extends WebTestCase
         [$interactif, $cree, $rapport] = static::getContainer()->get(ManifestImporter::class)->import((string) json_encode($manifeste), null, false, $racine.self::DOSSIER);
         try {
             $this->assertTrue($cree);
-            $this->assertCount(1, $rapport['medaillesCreees'], 'médaille déclarée dans le manifeste');
+            $propre = $manifeste['gamification']['medailles'][0]['libelle'];
+            $this->assertContains($propre, $rapport['medaillesCreees'], 'médaille déclarée dans le manifeste');
+            // « En équipe » (#502) est commune aux jeux : créée si aucun ne l'a encore fait, rattachée à aucun
+            $commune = $em->getRepository(Medaille::class)->findOneBy(['libelle' => 'En équipe']);
+            $this->assertNull($commune?->getInteractif());
+            $this->assertSame([], $rapport['medaillesPartagees']);
 
             $public = json_encode($interactif->configurationPublique($interactif->getConfigurationEffective()), \JSON_UNESCAPED_UNICODE);
             $this->assertStringContainsString('Qui suis-je', $public);
@@ -46,8 +51,8 @@ class ModeleInteractifTest extends WebTestCase
             $this->assertNotNull($epreuve, 'épreuve vérifiable');
             $this->assertSame(['partage' => false, 'essais' => 3, 'nombre' => 3, 'mode' => 'course', 'duree' => 0, 'requiert' => [], 'conjoint' => null, 'indices' => null, 'tirage' => null, 'passer' => false, 'limite' => null], $epreuve['regles']);
         } finally {
-            foreach ($em->getRepository(Medaille::class)->findBy(['interactif' => $interactif]) as $medaille) {
-                $em->remove($medaille);
+            foreach ($rapport['medaillesCreees'] as $libelle) {
+                $em->remove($em->getRepository(Medaille::class)->findOneBy(['libelle' => $libelle]));
             }
             $em->remove($em->find(Interactif::class, $interactif->getId()));
             $em->flush();
@@ -90,7 +95,7 @@ class ModeleInteractifTest extends WebTestCase
 
         $fin = fn (): array => $post("/api/launch/$jeton/events", ['type' => 'enigmes.terminees', 'payload' => ['groupe' => $groupe, 'joueur' => 'Léa']])['gamification'];
         $premier = $fin();
-        $this->assertSame([30, 20], array_column($premier['xp'], 'points'), '3 énigmes et la victoire');
+        $this->assertSame([30, 20], array_column($premier['xp'], 'points'), '3 énigmes et la victoire ; seule, pas de bonus « En équipe »');
         $this->assertSame($premier, $fin());
     }
 }

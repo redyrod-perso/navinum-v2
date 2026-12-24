@@ -148,18 +148,18 @@ class JeuMalleARangerGamificationTest extends WebTestCase
 
         // Équipe : 8 caisses rangées, 2 entrepôts tout rangés dont 1 sans erreur ; Alice 5 caisses, Bob 3 et 1 erreur
         $alice = $this->fin('Alice');
-        $this->assertSame([8 * 5 + 5 * 10, 2 * 20], self::points($alice), 'valeurs reprises de la partie, pas du navigateur');
-        $this->assertSame(self::MEDAILLES, self::medailles($alice));
+        $this->assertSame([8 * 5 + 5 * 10, 2 * 20, 20], self::points($alice), 'valeurs reprises de la partie, pas du navigateur');
+        $this->assertSame([...self::MEDAILLES, 'En équipe'], self::medailles($alice));
         $bob = $this->fin('Bob');
-        $this->assertSame([8 * 5 + 3 * 10 - 1 * 2, 2 * 20], self::points($bob));
-        $this->assertSame(self::MEDAILLES, self::medailles($bob), 'médailles d\'équipe');
+        $this->assertSame([8 * 5 + 3 * 10 - 1 * 2, 2 * 20, 20], self::points($bob));
+        $this->assertSame([...self::MEDAILLES, 'En équipe'], self::medailles($bob), 'médailles d\'équipe');
 
         // #577 : le même résultat envoyé de nouveau rend la réponse du premier envoi, sans rien compter de plus
         $this->assertSame($alice, $this->fin('Alice'));
         $this->assertSame($bob, $this->fin('Bob'));
     }
 
-    /** Aucun entrepôt tout rangé : seule l'XP des caisses, aucune médaille, malgré ce que déclare le navigateur. */
+    /** Aucun entrepôt tout rangé : l'XP des caisses et le bonus « En équipe » (#502), aucune médaille d'entrepôt, malgré ce que déclare le navigateur. */
     public function testAucunEntrepotRangeNiXpDEntrepotNiMedaille(): void
     {
         $lots = $this->demarrer();
@@ -170,8 +170,25 @@ class JeuMalleARangerGamificationTest extends WebTestCase
         $this->assertSame('finished', $this->appel('passer', 'Bob', ['elements' => $restants])['session']['status']);
 
         $alice = $this->fin('Alice');
-        $this->assertSame([1 * 5 + 1 * 10 - 1 * 2], self::points($alice));
-        $this->assertSame([], self::medailles($alice));
+        $this->assertSame([1 * 5 + 1 * 10 - 1 * 2, 20], self::points($alice));
+        $this->assertSame(['En équipe'], self::medailles($alice));
+    }
+
+    /** #502 : seul avec le robot, la partie ne se joue pas « en équipe » : ni bonus ni médaille. */
+    public function testSeulAvecLeRobotPasDeBonusEnEquipe(): void
+    {
+        $this->appel('create', 'Alice', ['sessionId' => $this->groupe]);
+        $session = $this->appel('start', 'Alice', ['variante' => 'rangement', 'epreuve' => '/objets'])['session'];
+        $this->assertCount(1, $session['bots']);
+        $lots = $session['epreuve']['lots'];
+        foreach ($lots[0]['elements'] as $rang) {
+            $this->poser('Alice', $rang);
+        }
+        $this->appel('passer', 'Alice', ['elements' => [...$lots[1]['elements'], ...$lots[2]['elements']]]);
+
+        $alice = $this->fin('Alice');
+        $this->assertSame([3 * 5 + 3 * 10, 1 * 20], self::points($alice));
+        $this->assertSame(self::MEDAILLES, self::medailles($alice));
     }
 
     /**
@@ -185,13 +202,13 @@ class JeuMalleARangerGamificationTest extends WebTestCase
             $this->poser('Alice', $rang);
         }
         $alice = $this->fin('Alice');
-        $this->assertSame([3 * 5 + 3 * 10, 1 * 20], self::points($alice));
+        $this->assertSame([3 * 5 + 3 * 10, 1 * 20, 20], self::points($alice), 'bonus « En équipe » compris (#502)');
         $this->assertSame($alice, $this->fin('Alice'));
 
         $restants = array_merge($lots[1]['elements'], $lots[2]['elements']);
         $this->assertSame('finished', $this->appel('passer', 'Bob', ['elements' => $restants])['session']['status']);
         $this->assertSame($alice, $this->fin('Alice'), 'épreuve close entre-temps');
-        $this->assertSame([3 * 5, 1 * 20], self::points($this->fin('Bob')), 'Bob, lui, a encore son résultat');
+        $this->assertSame([3 * 5, 1 * 20, 20], self::points($this->fin('Bob')), 'Bob, lui, a encore son résultat');
     }
 
     public function testMedaillesDuManifesteCreeesAvecLeJeu(): void

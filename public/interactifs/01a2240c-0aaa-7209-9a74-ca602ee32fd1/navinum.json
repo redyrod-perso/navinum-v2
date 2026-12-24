@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Paul_C%C3%A9zanne_-_Les_Joueurs_de_cartes.jpg",
     "licence": "Domaine public"
   },
-  "version": "1.10.0",
+  "version": "1.11.0",
   "editeur": "Navinum",
   "description": "Deux images côte à côte : le groupe cherche les 7 différences, en course (le premier qui trouve marque) ou en coopération contre le chrono. Chaque différence trouvée dévoile une anecdote.",
   "source_type": "html5",
@@ -258,6 +258,12 @@
           "points": "20",
           "typologie": "Joueur",
           "si": "victoire"
+        },
+        {
+          "evenement": "differences.completed",
+          "points": "20",
+          "typologie": "En équipe",
+          "si": "termine and joueurs > 1"
         }
       ],
       "medailles": [
@@ -275,6 +281,11 @@
           "medaille": "Esprit d'équipe",
           "evenement": "differences.completed",
           "si": "mode == 'cooperatif' and victoire and joueurs > 1"
+        },
+        {
+          "medaille": "En équipe",
+          "evenement": "differences.completed",
+          "si": "termine and joueurs > 1"
         }
       ],
       "scoreSession": [
@@ -305,6 +316,13 @@
         "unique": true,
         "image": "medailles/esprit-d-equipe.jpg",
         "texteAlternatif": "Médaille en bronze où deux mains entourent une loupe turquoise"
+      },
+      {
+        "libelle": "En équipe",
+        "description": "Ta première partie à plusieurs.",
+        "condition": "Termine une partie à plusieurs.",
+        "unique": true,
+        "partagee": true
       }
     ]
   }

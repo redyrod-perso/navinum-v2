@@ -158,8 +158,12 @@ class PortailTest extends WebTestCase
         $medaille('Jeu ailleurs', null, $ailleurs);
         $citee = $medaille('Citée');
         $ancienne = $medaille('Ancienne', $fermee);
+        $commune = $medaille('Commune'); // citée par deux jeux (#502) : aucun n'est nommé
         $regles = $quiz->getGamification();
-        $quiz->setGamification(['attribuables' => [$citee->getLibelle()]] + ($regles ?? []));
+        $quiz->setGamification(['attribuables' => [$citee->getLibelle(), $commune->getLibelle()]] + ($regles ?? []));
+        $second = (new Interactif())->setLibelle("Second jeu $s")->setGamification(['attribuables' => [$commune->getLibelle()]]);
+        $em->persist($second);
+        $em->persist($ouverte->getParcours()->first()->addInteractif($second));
 
         $em->flush();
         [$quizId, $quizNom, $duJeuId, $ancienneId] = [$quiz->getId(), $quiz->getLibelle(), $duJeu->getId(), $ancienne->getId()];
@@ -184,9 +188,10 @@ class PortailTest extends WebTestCase
         };
         $medailles = $lire($invite['token']);
         $this->assertSame(['Du jeu', 'Ancienne'], \array_slice(array_keys($medailles), 0, 2), 'obtenues d\'abord, la plus récente en tête, chacune une fois');
-        $this->assertEqualsCanonicalizing(['Du jeu', 'Ancienne', 'De l\'exposition', 'Du musée', 'Citée'], array_keys($medailles), 'ni exposition finie, ni jeu sans parcours, ni médaille sans condition écrite');
+        $this->assertEqualsCanonicalizing(['Du jeu', 'Ancienne', 'De l\'exposition', 'Du musée', 'Citée', 'Commune'], array_keys($medailles), 'ni exposition finie, ni jeu sans parcours, ni médaille sans condition écrite');
         $this->assertSame('Du musée', array_key_last($medailles), 'celles du musée en dernier');
         $this->assertSame([true, true, false, null], [$medailles['Du jeu']['obtenue'], \is_string($medailles['Du jeu']['obtenueLe']), $medailles['Citée']['obtenue'], $medailles['Citée']['obtenueLe']]);
+        $this->assertNull($medailles['Commune']['interactif'], 'commune à plusieurs jeux');
         $this->assertSame(['Condition.', $quizNom, null], [$medailles['Citée']['condition'], $medailles['Citée']['interactif'], $medailles['Citée']['exposition']]);
         $this->assertSame([null, 'Exposition de test'], [$medailles['De l\'exposition']['interactif'], $medailles['De l\'exposition']['exposition']]);
 
@@ -198,7 +203,7 @@ class PortailTest extends WebTestCase
         // La base de test n'est pas vidée entre deux tests : rien ne doit rester
         $em->clear();
         $em->createQuery('DELETE FROM '.Medaille::class.' m WHERE m.libelle LIKE :s')->setParameter('s', '%'.$s)->execute();
-        foreach ([[Exposition::class, 'Exposition finie (test)'], [Interactif::class, 'Jeu sans parcours (test)']] as [$classe, $libelle]) {
+        foreach ([[Exposition::class, 'Exposition finie (test)'], [Interactif::class, 'Jeu sans parcours (test)'], [Interactif::class, "Second jeu $s"]] as [$classe, $libelle]) {
             $em->remove($em->getRepository($classe)->findOneBy(['libelle' => $libelle]));
         }
         $em->find(Interactif::class, $quizId)->setGamification($regles);

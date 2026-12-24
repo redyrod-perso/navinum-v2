@@ -288,7 +288,8 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   partie : le serveur y reprend `total` (étapes), `indicesEquipe` (#530 ; seul = `indices`) et `termine`. XP :
   `max(10, total * 15 - indicesEquipe * 5)`,
   plus 20 sans indice ; médailles uniques « Première mission » et « Mission sans indice » (pas « Sans un indice » :
-  ce libellé est celui des Archives oubliées, les médailles sont partagées entre jeux). « Mission réussie » affiche
+  ce libellé est celui des Archives oubliées, les médailles sont partagées entre jeux) ; à plusieurs, 20 XP de plus par mission et la
+  médaille « En équipe » (#502). « Mission réussie » affiche
   « +40 XP » et les médailles gagnées (`role="status"`) ; les XP restent dans la mémoire (`reussies[].x`) pour le
   carnet. La réussite n'est écrite en mémoire qu'après l'événement : une page fermée avant le retrouve au
   rechargement (partie finie : XP comptés à ce moment-là, une seule fois).

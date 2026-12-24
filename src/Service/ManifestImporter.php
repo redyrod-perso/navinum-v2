@@ -81,6 +81,9 @@ final class ManifestImporter
      * n'est ni recréée ni rattachée à celui-ci) et `configurationsInvalides` (configuration de l'interactif ou d'une
      * étape qui ne respecte plus le nouveau schéma ; rien n'est modifié).
      *
+     * Médaille commune à plusieurs jeux (#502, `partagee: true`) : chacun la déclare, le premier importé la crée, sans la
+     * rattacher à un interactif ; elle n'est donc pas signalée dans `medaillesPartagees`.
+     *
      * @return array{0: ?Interactif, 1: bool, 2: array{libelle: string, reglesAjoutees: list<string>, reglesNonAppliquees: list<string>, medaillesCreees: list<string>, medaillesExistantes: list<string>, medaillesPartagees: list<string>, imagesImportees: list<string>, configurationsInvalides: list<string>, avertissements: list<string>}}
      *         l'interactif (null en simulation d'une création), true s'il est (ou serait) créé, et le rapport
      *
@@ -158,7 +161,7 @@ final class ManifestImporter
             }
             $medaillesExistantes[] = $nom; // déjà en base : laissée telle quelle
             $autre = $medaille->getInteractif();
-            if (null !== $autre && (null === $interactif || !$autre->getId()->equals($interactif->getId()))) {
+            if (true !== ($definition['partagee'] ?? null) && null !== $autre && (null === $interactif || !$autre->getId()->equals($interactif->getId()))) {
                 $medaillesPartagees[] = \sprintf('%s (interactif « %s »)', $nom, $autre->getLibelle());
             }
         }
@@ -260,7 +263,7 @@ final class ManifestImporter
             if (null !== $reglesFusionnees && [] !== $reglesAjoutees) {
                 $interactif->setGamification($reglesFusionnees);
             }
-            // Médailles déclarées : créées si absentes (rattachées à l'interactif)
+            // Médailles déclarées : créées si absentes (rattachées à l'interactif, sauf une médaille commune aux jeux)
             foreach ($gamification['medailles'] ?? [] as $definition) {
                 $nom = \is_array($definition) ? trim((string) ($definition['libelle'] ?? '')) : '';
                 if (!\in_array($nom, $medaillesCreees, true)) {
@@ -273,7 +276,7 @@ final class ManifestImporter
                     ->setConditionObtention(isset($definition['condition']) ? (string) $definition['condition'] : null)
                     ->setIsUnique((bool) ($definition['unique'] ?? true))
                     ->setImage(isset($medias[$nom]) ? $medias[$nom]->getAdresse() : null)
-                    ->setInteractif($interactif));
+                    ->setInteractif(true === ($definition['partagee'] ?? null) ? null : $interactif));
             }
         }
 

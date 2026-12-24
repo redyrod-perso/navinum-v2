@@ -3,6 +3,7 @@
 namespace App\Tests\Functional;
 
 use App\Entity\Interactif;
+use App\Entity\LaunchToken;
 use App\Entity\Medaille;
 use App\Service\ManifestImporter;
 use App\Tests\Traits\DatabaseTestTrait;
@@ -112,6 +113,65 @@ class JeuSeptDifferencesTest extends WebTestCase
             $trouve = $appel($url('verifier'), ['reponse' => ['x' => 300, 'y' => 586]], 'Tom');
             $this->assertTrue($trouve['juste']);
             $this->assertCount(1, $trouve['session']['epreuve']['resolus'], 'trouvée pour tout le groupe');
+        } finally {
+            $this->retirerJeu('sept-differences');
+        }
+    }
+
+    /** #502 : une partie terminée à deux rapporte à chacun le bonus et la médaille « En équipe » ; seule, rien de tel. */
+    public function testBonusEtMedailleEnEquipe(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $this->chargerJeu('sept-differences');
+        try {
+            $em = static::getContainer()->get(EntityManagerInterface::class);
+            $jeu = $em->find(Interactif::class, self::ID);
+            $differences = $jeu->getConfiguration()['scenes'][0]['differences'];
+            $lancements = [];
+            foreach (['Léa', 'Tom'] as $joueur) {
+                $em->persist($lancement = new LaunchToken($jeu));
+                $lancements[$joueur] = $lancement->getToken();
+            }
+            $em->flush();
+            $appel = function (string $url, array $corps, string $joueur) use ($client, &$lancements): array {
+                $client->jsonRequest('POST', $url, $corps + ['launchToken' => $lancements[$joueur]], $this->enTetesJoueur($client, $joueur));
+                $this->assertResponseIsSuccessful((string) $client->getResponse()->getContent());
+
+                return json_decode((string) $client->getResponse()->getContent(), true);
+            };
+            foreach ($lancements as $joueur => $jeton) {
+                $appel("/api/launch/$jeton/visiteur", [], $joueur);
+            }
+            $jouer = function (array $joueurs) use ($appel, $differences, &$lancements): array {
+                $groupe = 'Equipe '.bin2hex(random_bytes(3));
+                $g = '/api/session/'.rawurlencode($groupe);
+                $appel('/api/session/create', ['playerName' => $joueurs[0], 'sessionId' => $groupe], $joueurs[0]);
+                foreach (\array_slice($joueurs, 1) as $joueur) {
+                    $appel("$g/join", ['playerName' => $joueur], $joueur);
+                }
+                $appel("$g/start", ['variante' => 'cabinet', 'epreuve' => '/scenes/0/differences'], $joueurs[0]);
+                foreach ($differences as $d) {
+                    $r = $appel("$g/verifier", ['reponse' => ['x' => $d['x'], 'y' => $d['y']]], $joueurs[0]);
+                }
+                $this->assertSame('finished', $r['session']['status']);
+                $gains = [];
+                foreach ($joueurs as $joueur) {
+                    $gains[$joueur] = $appel("/api/launch/{$lancements[$joueur]}/events", ['type' => 'differences.completed', 'payload' => ['groupe' => $groupe, 'joueur' => $joueur]], $joueur)['gamification'];
+                }
+
+                return $gains;
+            };
+
+            $seule = $jouer(['Léa'])['Léa'];
+            $this->assertNotContains('En équipe', array_column($seule['xp'], 'typologie'));
+            $this->assertNotContains('En équipe', array_column($seule['medailles'], 'libelle'));
+            foreach ($jouer(['Léa', 'Tom']) as $joueur => $gains) {
+                $this->assertSame(20, array_column($gains['xp'], 'points', 'typologie')['En équipe'] ?? null, $joueur);
+                $this->assertContains('En équipe', array_column($gains['medailles'], 'libelle'), $joueur);
+            }
+            $em->createQuery('DELETE FROM '.LaunchToken::class.' l WHERE l.token IN (:jetons)')->setParameter('jetons', array_values($lancements))->execute();
+            $em->clear();
         } finally {
             $this->retirerJeu('sept-differences');
         }

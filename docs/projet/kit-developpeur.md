@@ -1709,7 +1709,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   médaille de même libellé déjà déclarée par un autre jeu n'est ni recréée ni rattachée (`medaillesPartagees` à
   l'import) : la règle attribuerait la médaille de l'autre jeu (sa description, et « unique » : déjà gagnée là-bas, plus
   jamais ici). Vérifier les libellés existants (`grep -h '"libelle"' public/interactifs/*/navinum.json`) ; WorldTrip
-  a ainsi « Mission sans indice », « Sans un indice » étant aux Archives oubliées.
+  a ainsi « Mission sans indice », « Sans un indice » étant aux Archives oubliées. Exception voulue : une médaille
+  **commune aux jeux** se déclare à l'identique dans chacun, avec `"partagee": true` (#502, « En équipe »).
 - **Épreuve** (`x-navinum.epreuve` du secret) : `partage` (un élément trouvé l'est pour tout le groupe, défaut) ou non
   (chacun joue chaque élément), `essais` (par élément visé), `nombre` (pointeur ou entier), `mode` et `duree`
   (pointeurs, défauts `/mode` et `/duree`), `tirage` et `passer` (#345), `limite` (temps par élément, #586, voir plus haut). Le moteur est **le même pour tous les jeux** : aucun nom de jeu dans le
@@ -1829,6 +1830,13 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   image relative au dossier du jeu). L'import les crée ; ensuite l'admin fait foi (#169).
   Sa `condition` est lue par le visiteur, sur son profil du portail (#603), avec le nom du jeu, tant que la médaille reste à
   gagner ; ensuite, c'est sa `description`. Écrire les deux pour lui, sans détail de réglage (« seuil réglable »).
+  `"partagee": true` (#502) : médaille commune à plusieurs jeux, rattachée à aucun.
+- **Jeu à plusieurs : le bonus et la médaille « En équipe »** (#502). Le modèle les déclare déjà, à garder dans un jeu à
+  plusieurs, avec l'événement de fin du jeu (listé dans `scoreSession`) :
+  `{ "evenement": "enigmes.terminees", "points": "20", "typologie": "En équipe", "si": "termine and joueurs > 1" }`, et la même
+  condition pour la médaille. `termine` n'existe que pour une épreuve. Envoyer l'événement **après** la fin de l'épreuve : le premier
+  envoi qui rapporte est définitif, un envoi trop tôt perdrait le bonus. Un jeu qui affiche les gains peut nommer le bonus
+  par sa typologie (`gains.xp[].typologie`, exemple : le quiz).
 - `credits` (#447) : **les œuvres livrées avec le jeu** (photos, dessins, modèles 3D, sons, données), montrées aux visiteurs
   sur la page « Crédits » du portail (`/credits`). Obligatoire dès qu'une licence demande de citer l'auteur (CC BY,
   CC BY-SA, Licence Ouverte…) :
