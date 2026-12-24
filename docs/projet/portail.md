@@ -176,8 +176,8 @@
     l'admin (`Scenes::erreursDuSchema()`), fichiers vérifiés à l'import (`Scenes::erreursDesFichiers()` : présents dans le
     dossier du jeu, objet PNG ou WebP d'après son contenu). Ses images restent dans ce dossier, hors de la médiathèque.
   - **Médiathèque** : une image utilisée par une scène ne peut pas être supprimée (`admin.md`). **Jeux de données** : clé
-    `scene` d'une exposition et d'un placement (`data/jeux/README.md`). Six expositions livrées ont la leur
-    (#605) ; règles des objets détourés au même endroit.
+    `scene` d'une exposition et d'un placement (`data/jeux/README.md`). Six expositions livrées et
+    toutes les étapes des jeux montrés aux visiteurs ont la leur (#605) ; règles des objets détourés au même endroit.
   - **Catalogue** : `scene` de chaque exposition et de chaque étape, déjà choisie, toutes les clés présentes et adresses
     absolues : `{ origine, sol: { image, cadrage } | null, forme, couleur, objets }`. `origine` dit d'où elle vient :
     `scene`, `interactif`, `image` (l'image posée au sol, `objets` vide) ou `neutre` (`sol` null, `objets` vide).

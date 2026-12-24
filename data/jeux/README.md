@@ -201,5 +201,11 @@ de Marseille » et « Monuments du monde » livrent leur scène. Leurs objets so
   calme de l'œuvre (l'eau, un mur uni) avec `cadrage` ; un objet du même ton que son sol disparaît.
 - `balance` et `flotte` conviennent à ce qui a un sens (un navire, un animal) ; `traverse` et `tourne` le retournent.
 - Un jeu ne se sert que de ses propres images : le navire de Signac est donc dans deux jeux.
+- **Étapes** : « Impressionnistes », « Le monde marin », « Œil de lynx au musée » et « Le tour du monde en 3D » donnent une
+  `scene` à chaque placement, car le même interactif y sert plusieurs fois. Un jeu à un seul thème (Dévoilement, La malle à
+  ranger, Les Archives oubliées) la porte dans son manifeste (`x-navinum.scene`, `docs/projet/kit-developpeur.md`) : rien à
+  écrire ici.
+- Une étape est dessinée plus petite que son exposition : **1 à 3 objets**, et une autre composition que la sienne.
+- **Sous un globe, un objet haut est coupé** par le verre : le garder plus large que haut, ou prendre `plat`.
 
 Essai rapide sans base : `tests/Portail/essai-chemin.html` (mode d'emploi en tête du fichier).

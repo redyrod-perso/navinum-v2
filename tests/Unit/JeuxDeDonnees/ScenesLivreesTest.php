@@ -82,6 +82,36 @@ class ScenesLivreesTest extends TestCase
         }
     }
 
+    /**
+     * Chaque étape des jeux montrés aux visiteurs a sa scène (#605) : la sienne, ou celle du manifeste de son interactif quand
+     * le jeu n'a qu'un thème. Les images d'un manifeste sont livrées dans le dossier du jeu, détourées et légères.
+     */
+    public function testChaqueEtapeASaScene(): void
+    {
+        $racine = \dirname(self::DOSSIER, 2);
+        $etapes = 0;
+        foreach (['demo-musee', 'sept-differences', 'worldtrip', 'rangement-voyage', 'devoilement', 'archives-oubliees'] as $jeu) {
+            $def = Yaml::parseFile(self::DOSSIER."/$jeu/jeu.yaml");
+            foreach ($def['parcours'] as $cle => $parcours) {
+                foreach ($parcours['interactifs'] as $etape) {
+                    ++$etapes;
+                    if (isset($etape['scene'])) {
+                        continue; // contrôlée par testScenesValidesEtImagesDetourees
+                    }
+                    $manifeste = $racine.'/'.$def['interactif'][substr($etape['interactif'], \strlen('@interactif:'))]['manifeste'];
+                    $scene = json_decode((string) file_get_contents($manifeste), true)['configSchema']['x-navinum']['scene'] ?? null;
+                    $this->assertNotNull($scene, "$jeu, $cle : ni scène d'étape, ni scène du manifeste");
+                    $this->assertSame([], Scenes::erreursDeFormat($scene, true), "$jeu, $cle");
+                    $this->assertFileExists(\dirname($manifeste).'/'.$scene['sol']['image']);
+                    foreach ($scene['objets'] as $objet) {
+                        $this->assertObjetDetoure(\dirname($manifeste).'/'.$objet['image']);
+                    }
+                }
+            }
+        }
+        $this->assertSame(13, $etapes);
+    }
+
     private function assertObjetDetoure(string $fichier): void
     {
         $this->assertSame('image/webp', getimagesize($fichier)['mime'] ?? null, $fichier);

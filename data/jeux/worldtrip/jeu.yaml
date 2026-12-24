@@ -62,6 +62,47 @@ image:
     auteur: Paul Signac
     source: https://commons.wikimedia.org/wiki/File:1887_Signac_Blick_auf_Collioure_anagoria.JPG
     licence: Domaine public
+  # Scènes des étapes (#605, partie 2/2)
+  scene-oranges:
+    fichier: images/scene/oranges.webp
+    titre: Pile d'oranges
+    texteAlternatif: Une pile d'oranges.
+    auteur: Navinum
+    licence: Création Navinum
+  scene-fort:
+    fichier: images/scene/fort-saint-jean.webp
+    titre: Entrée du port de Marseille (1898), le fort Saint-Jean détouré
+    texteAlternatif: La tour carrée du fort Saint-Jean et les maisons du quai.
+    auteur: Paul Signac
+    source: https://commons.wikimedia.org/wiki/File:Signac_-_Entr%C3%A9e_du_port_de_Marseille,_1898,_KM_103.185.jpg
+    licence: Domaine public
+  scene-mer:
+    fichier: images/scene/mer-marseille.webp
+    titre: Entrée du port de Marseille (1898), détail de l'eau
+    texteAlternatif: L'eau du port, peinte en petites touches bleues, roses et jaunes.
+    auteur: Paul Signac
+    source: https://commons.wikimedia.org/wiki/File:Signac_-_Entr%C3%A9e_du_port_de_Marseille,_1898,_KM_103.185.jpg
+    licence: Domaine public
+  scene-trois-mats:
+    fichier: images/scene/trois-mats-bordeaux.webp
+    titre: Le port de Bordeaux, le trois-mâts détouré et éclairci
+    texteAlternatif: Un trois-mâts sombre, ses voiles à demi levées.
+    auteur: Eugène Boudin (photo de René Hourdry)
+    source: https://commons.wikimedia.org/wiki/File:Honfleur_-_Mus%C3%A9e_Eug%C3%A8ne_Boudin_-_Eug%C3%A8ne_Boudin_(1824-1898)_-_Le_port_de_Bordeaux.jpg
+    licence: CC0
+  scene-garonne:
+    fichier: images/scene/garonne.webp
+    titre: Le port de Bordeaux, détail de l'eau éclairci
+    texteAlternatif: L'eau grise et rose de la Garonne.
+    auteur: Eugène Boudin (photo de René Hourdry)
+    source: https://commons.wikimedia.org/wiki/File:Honfleur_-_Mus%C3%A9e_Eug%C3%A8ne_Boudin_-_Eug%C3%A8ne_Boudin_(1824-1898)_-_Le_port_de_Bordeaux.jpg
+    licence: CC0
+  scene-barrique:
+    fichier: images/scene/barrique.webp
+    titre: Barrique
+    texteAlternatif: Une barrique en bois cerclée de fer.
+    auteur: Navinum
+    licence: Création Navinum
 
 interactif:
   worldtrip:
@@ -94,6 +135,12 @@ parcours:
     interactifs:
       - interactif: '@interactif:worldtrip'
         ordre: 1
+        scene:
+          sol: { image: '@image:carte-du-monde', cadrage: { x: 2.5, y: 12, largeur: 95, hauteur: 75 } }
+          couleur: '#e9a05a'
+          objets:
+            - { image: '@image:scene-oranges', taille: 1, animation: aucune }
+            - { image: '@image:scene-marchande', taille: 1.6, animation: aucune }
         config:
           bandeau: true
           destinations:
@@ -186,6 +233,12 @@ parcours:
     interactifs:
       - interactif: '@interactif:worldtrip'
         ordre: 1
+        scene:
+          sol: { image: '@image:collioure', cadrage: { x: 10, y: 62, largeur: 75, hauteur: 28 } }
+          forme: globe
+          couleur: '#5cc2b5'
+          objets:
+            - { image: '@image:scene-collioure', taille: 1.7, animation: aucune }
         config:
           bandeau: true
           destinations:
@@ -262,6 +315,12 @@ parcours:
     interactifs:
       - interactif: '@interactif:worldtrip'
         ordre: 1
+        scene:
+          sol: { image: '@image:scene-mer' }
+          couleur: '#d9a0e0'
+          objets:
+            - { image: '@image:scene-navire', taille: 1.6, animation: balance }
+            - { image: '@image:scene-fort', taille: 1.4, animation: aucune }
         config:
           bandeau: true
           destinations:
@@ -658,6 +717,12 @@ parcours:
     interactifs:
       - interactif: '@interactif:worldtrip'
         ordre: 1
+        scene:
+          sol: { image: '@image:scene-garonne' }
+          couleur: '#c98f9f'
+          objets:
+            - { image: '@image:scene-barrique', taille: 0.7, animation: aucune }
+            - { image: '@image:scene-trois-mats', taille: 2, animation: balance }
         config:
           bandeau: true
           destinations:

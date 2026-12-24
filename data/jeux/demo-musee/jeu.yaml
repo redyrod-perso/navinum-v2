@@ -131,6 +131,28 @@ image:
     auteur: Claude Monet
     source: https://commons.wikimedia.org/wiki/File:Monet_-_Impression,_Sunrise.jpg
     licence: Domaine public
+  # Scènes des étapes (#605, partie 2/2)
+  scene-couple:
+    fichier: images/scene/couple-au-parapluie.webp
+    titre: Rue de Paris, temps de pluie, le couple détouré
+    texteAlternatif: Un homme en haut-de-forme et une femme en robe sombre marchent sous un même parapluie.
+    auteur: Gustave Caillebotte
+    source: https://commons.wikimedia.org/wiki/File:Gustave_Caillebotte_-_Paris_Street;_Rainy_Day_-_Google_Art_Project.jpg
+    licence: Domaine public
+  scene-meduse-doree:
+    fichier: images/scene/meduse-doree.webp
+    titre: Discomedusae, la méduse dorée détourée
+    texteAlternatif: Une méduse dorée aux longs bras roses.
+    auteur: Ernst Haeckel
+    source: https://commons.wikimedia.org/wiki/File:Haeckel_Discomedusae_8.jpg
+    licence: Domaine public
+  scene-meduse-bleue:
+    fichier: images/scene/meduse-bleue.webp
+    titre: Discomedusae, la méduse bleue détourée
+    texteAlternatif: Une méduse bleue aux filaments rouges enroulés.
+    auteur: Ernst Haeckel
+    source: https://commons.wikimedia.org/wiki/File:Haeckel_Discomedusae_8.jpg
+    licence: Domaine public
 
 typologie:
   joueur:
@@ -200,6 +222,11 @@ parcours:
     interactifs:
       - interactif: '@interactif:quiz'
         ordre: 1
+        scene:
+          sol: { image: '@image:nympheas' }
+          couleur: '#f0835f'
+          objets:
+            - { image: '@image:scene-soleil', taille: 0.8, animation: brille }
         config:
           nbQuestions: 5
           tempsParQuestion: 20
@@ -246,6 +273,11 @@ parcours:
     interactifs:
       - interactif: '@interactif:quiz'
         ordre: 1
+        scene:
+          sol: { image: '@image:rue-de-paris', cadrage: { x: 2, y: 68, largeur: 48, hauteur: 30 } }
+          couleur: '#8fb4c9'
+          objets:
+            - { image: '@image:scene-couple', taille: 1.7, animation: aucune }
         config:
           nbQuestions: 5
           tempsParQuestion: 20
@@ -275,6 +307,12 @@ parcours:
     interactifs:
       - interactif: '@interactif:quiz'
         ordre: 1
+        scene:
+          sol: { image: '@image:grande-vague', cadrage: { x: 75, y: 81, largeur: 25, hauteur: 19 } }
+          couleur: '#6fb2ef'
+          objets:
+            - { image: '@image:scene-barque', taille: 1.4, animation: balance }
+            - { image: '@image:scene-vague', taille: 1.6, animation: balance }
         config:
           nbQuestions: 5
           tempsParQuestion: 20
@@ -304,6 +342,12 @@ parcours:
     interactifs:
       - interactif: '@interactif:quiz'
         ordre: 1
+        scene:
+          sol: { image: '@image:nympheas', cadrage: { x: 12, y: 45, largeur: 60, hauteur: 20 } }
+          couleur: '#5b7fd6'
+          objets:
+            - { image: '@image:scene-meduse-doree', taille: 1.1, animation: flotte }
+            - { image: '@image:scene-meduse-bleue', taille: 1.2, animation: flotte }
         config:
           nbQuestions: 5
           tempsParQuestion: 15

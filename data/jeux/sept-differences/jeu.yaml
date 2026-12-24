@@ -49,6 +49,37 @@ image:
     texteAlternatif: Deux gros livres anciens empilés.
     auteur: Navinum (illustration générée par IA, FLUX.2 Klein)
     licence: Création Navinum
+  # Scènes des étapes (#605, partie 2/2)
+  scene-chouette-papillon:
+    fichier: images/scene/chouette-papillon.webp
+    titre: Le cabinet de curiosités, la chouette et un papillon détourés
+    texteAlternatif: La même chouette, un papillon orange posé sur la tête.
+    auteur: Navinum (illustration générée par IA, FLUX.2 Klein)
+    licence: Création Navinum
+  scene-loupe:
+    fichier: images/scene/loupe.webp
+    titre: Loupe
+    texteAlternatif: Une loupe cerclée de laiton, au manche en bois.
+    auteur: Navinum
+    licence: Création Navinum
+  scene-chat:
+    fichier: images/scene/chat.webp
+    titre: L'atelier du peintre, le chat détouré
+    texteAlternatif: Un chat roux endormi sur un tabouret.
+    auteur: Navinum (illustration générée par IA, FLUX.2 Klein)
+    licence: Création Navinum
+  scene-chat-papillon:
+    fichier: images/scene/chat-papillon.webp
+    titre: L'atelier du peintre et le cabinet de curiosités, le chat et un papillon détourés
+    texteAlternatif: Le même chat, un papillon orange posé sur le dos.
+    auteur: Navinum (illustration générée par IA, FLUX.2 Klein)
+    licence: Création Navinum
+  scene-sablier:
+    fichier: images/scene/sablier.webp
+    titre: Le cabinet de curiosités, le sablier détouré
+    texteAlternatif: Un sablier dans sa monture en bois.
+    auteur: Navinum (illustration générée par IA, FLUX.2 Klein)
+    licence: Création Navinum
 
 typologie:
   joueur:
@@ -345,6 +376,13 @@ parcours:
       - interactif: '@interactif:differences'
         ordre: 1
         titre: 7 différences, la course
+        scene:
+          sol: { image: '@image:cabinet', cadrage: { x: 54, y: 70, largeur: 14, hauteur: 19 } }
+          couleur: '#e9c46a'
+          objets:
+            - { image: '@image:scene-sablier', taille: 0.8, animation: aucune }
+            - { image: '@image:scene-chat', taille: 1.3, animation: aucune }
+            - { image: '@image:scene-chat-papillon', taille: 1.3, animation: aucune }
         config:
           mode: course
           duree: 180
@@ -357,6 +395,13 @@ parcours:
       - interactif: '@interactif:differences'
         ordre: 1
         titre: 7 différences en équipe
+        scene:
+          sol: { image: '@image:cabinet', cadrage: { x: 54, y: 70, largeur: 14, hauteur: 19 } }
+          couleur: '#e9a05a'
+          objets:
+            - { image: '@image:scene-loupe', taille: 0.9, animation: flotte }
+            - { image: '@image:scene-chouette', taille: 1.3, animation: aucune }
+            - { image: '@image:scene-chouette-papillon', taille: 1.3, animation: aucune }
         config:
           mode: cooperatif
           duree: 240
