@@ -20,6 +20,34 @@ export function progressionExposition(etapes, progression) {
     return { etats, texte, reprendre: etapes.includes(enCours) ? enCours : null };
 }
 
+/**
+ * Ordre des expositions sur l'accueil : celle de la partie à reprendre d'abord, puis l'ordre du serveur (réglé dans l'admin).
+ * @param {string[][]} expositions - identifiants des étapes de chaque exposition, dans l'ordre du serveur
+ * @param {?string} enCours - étape de la partie à reprendre
+ * @returns {number[]} rangs d'origine, dans l'ordre à montrer
+ */
+export function ordreDesExpositions(expositions, enCours) {
+    const rangs = expositions.map((_, rang) => rang);
+    const premier = expositions.findIndex((etapes) => etapes.includes(enCours));
+    return premier > 0 ? [premier, ...rangs.filter((rang) => rang !== premier)] : rangs;
+}
+
+/**
+ * Suite des éléments de la liste, donc du clavier : la question d'une exposition est avant elle, sauf pour la première, où
+ * elle est juste après (rien n'y mène), comme dans `templates/portail/accueil.html.twig`.
+ * @template T
+ * @param {number[]} ordre - voir `ordreDesExpositions`
+ * @param {T[]} scenes - éléments des expositions, dans l'ordre du serveur
+ * @param {Map<number, T>} questions - éléments des questions, par rang d'origine de leur exposition
+ * @returns {T[]}
+ */
+export function suiteDeLAccueil(ordre, scenes, questions) {
+    return ordre.flatMap((origine, rang) => {
+        const question = questions.has(origine) ? [questions.get(origine)] : [];
+        return rang ? [...question, scenes[origine]] : [scenes[origine], ...question];
+    });
+}
+
 /** Un jeu, d'après son état (`termine`, `en_cours`, `dispo`, ou `verrou` : pas encore jouable). */
 const JEUX = {
     termine: { texte: 'Exploré', action: 'Rejouer' },

@@ -1,30 +1,68 @@
 import { avanceesDesHaltes, largeurHalte, placerTexteHalte } from '../../portail/chemin/halte.js';
-import { etapesDeLaPage } from '../../portail/navinum.js';
+import { api, etapesDeLaPage } from '../../portail/navinum.js';
 import { PageChemin } from '../../portail/page_chemin.js';
-import { progressionExposition } from '../../portail/progression.js';
+import { ordreDesExpositions, progressionExposition, suiteDeLAccueil } from '../../portail/progression.js';
 
 /*
  * Accueil du portail (#600) : le chemin des expositions, dessiné par PageChemin (assets/portail/page_chemin.js) à partir
  * de la liste de liens rendue par le serveur. Ici, ce qui est propre à l'accueil : progression de chaque exposition et
  * bouton « Reprendre » de la partie en cours ; question à découvrir (#598), un <details> rendu par le serveur, posé sur
  * le chemin avant son exposition.
+ *
+ * L'exposition où le joueur a une partie à reprendre passe en premier. Elle est rangée avant le premier dessin, quand la
+ * page ne montre encore que son fond (la liste du serveur est cachée, voir `portail-secours` dans portail.css) : rien ne
+ * se déplace sous les yeux du visiteur.
  */
 /** Avancée possible après la dernière scène : elle laisse la place au pied de page. */
 const SUITE = 0.95;
+/** Attente au plus de la progression avant de dessiner (ms), moins que les 4 s de `portail-secours` ; en retard : ordre du serveur. */
+const ATTENTE = 1500;
 
 export default class extends PageChemin {
     static targets = ['question'];
 
-    connect() {
+    async connect() {
+        this.haltes = [];
+        const place = await this.rangerExpositions();
+        if (!this.element.isConnected) return;
         this.scenes = this.lireScenes();
         const avancees = avanceesDesHaltes(this.questionTargets.map((el) => Number(el.dataset.rang)));
         this.haltes = this.questionTargets.map((el, i) => ({ v: avancees[i], ouverte: this.details(el).open }));
         this.demarrer({
             suite: SUITE,
             haltes: this.haltes,
+            ...place,
             auToucherHalte: (rang) => { const d = this.details(this.questionTargets[rang]); d.open = !d.open; },
         });
         this.afficherProgression();
+    }
+
+    /**
+     * Met en premier l'exposition de la partie à reprendre, dans la liste de la page (que suit le clavier) et dans « Liste ».
+     * @returns {Promise<{depart?: null}>} options du chemin : la place notée ne vaut plus si une autre exposition est
+     *   passée en premier depuis, le visiteur est alors au départ, devant elle
+     */
+    async rangerExpositions() {
+        const scenes = [...this.sceneTargets];
+        if (scenes.length > 1 && api.auth.joueur()) {
+            const progression = await Promise.race([this.lireProgression(), new Promise((fin) => { setTimeout(fin, ATTENTE, null); })]);
+            const enCours = progression?.reprendre?.etape;
+            const ordre = ordreDesExpositions(scenes.map((el) => JSON.parse(el.dataset.etapes)), etapesDeLaPage()[enCours]?.lancable ? enCours : null);
+            if (ordre[0] !== 0) this.ranger(ordre, scenes);
+        }
+        const premiere = this.sceneTargets[0].dataset.exposition;
+        const { premiere: avant = premiere } = window.history.state ?? {};
+        window.history.replaceState({ ...window.history.state, premiere }, '');
+        return avant === premiere ? {} : { depart: null };
+    }
+
+    ranger(ordre, scenes) {
+        const questions = new Map(this.questionTargets.map((el) => [Number(el.dataset.rang), el]));
+        questions.forEach((el, origine) => { el.dataset.rang = ordre.indexOf(origine); });
+        scenes[0].parentElement.append(...suiteDeLAccueil(ordre, scenes, questions));
+        const liste = this.listeTarget.querySelector('ul');
+        const lignes = [...liste.children];
+        liste.append(...ordre.map((origine) => lignes[origine]));
     }
 
     get textes() {
@@ -54,6 +92,7 @@ export default class extends PageChemin {
     /** Question ouverte ou refermée : son texte change de taille, sa halte s'éclaire. */
     basculerQuestion({ currentTarget }) {
         const rang = this.questionTargets.findIndex((el) => el.contains(currentTarget));
+        if (!this.haltes[rang]) return; // chemin pas encore dessiné : il lira l'état de la question
         this.haltes[rang].ouverte = currentTarget.open;
         this.chemin?.demander();
     }

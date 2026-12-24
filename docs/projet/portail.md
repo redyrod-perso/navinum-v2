@@ -190,6 +190,9 @@
     la galerie, ou initiale) ; « 2 sur 7 explorés » ou « Tout exploré », segments de l'anneau (`assets/portail/progression.js`),
     et « Reprendre » à la place d'« Entrer » si sa partie en cours est dans l'exposition (elle lance le jeu ; en cas
     d'échec, message en bas de l'écran).
+  - **Partie à reprendre** (décision du 24/12) : l'exposition où le joueur en a une passe en premier, puis l'ordre de l'admin.
+    Le serveur rend toujours l'ordre de l'admin ; le contrôleur range la liste (que suit le clavier) et « Liste » avant le premier
+    dessin, en attendant la progression 1,5 s au plus. En retard ou sans JavaScript : l'ordre de l'admin.
   - **« Liste »** : toutes les expositions en texte, dans une fenêtre (Échap, × ou un clic à côté la ferme).
   - **Visiteurs présents** (#400) : nombre du musée en bas à gauche, lien vers `/en-ce-moment` ; nombre par exposition à
     côté de son nombre de jeux. Autour de chaque scène, une lumière anonyme par visiteur (6 au plus) et, pour un compte

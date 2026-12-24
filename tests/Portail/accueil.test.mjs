@@ -6,7 +6,7 @@ import { largeurEtiquette, placerEtiquette } from '../../assets/portail/chemin/e
 import { avanceesDesHaltes, largeurHalte, placerTexteHalte } from '../../assets/portail/chemin/halte.js';
 import { tracerChemin } from '../../assets/portail/chemin/trace.js';
 import { placerPresents, repartirPresents } from '../../assets/portail/chemin/visiteurs.js';
-import { progressionExposition } from '../../assets/portail/progression.js';
+import { ordreDesExpositions, progressionExposition, suiteDeLAccueil } from '../../assets/portail/progression.js';
 
 const ECRANS = [[320, 568], [375, 812], [390, 844], [640, 360], [812, 375], [844, 390], [1024, 960], [1440, 900]];
 
@@ -128,4 +128,20 @@ test('visiteurs présents : autour de la scène, pions devant elle et entiers à
             });
         }
     }
+});
+
+test('l\'exposition de la partie à reprendre passe en premier, les autres gardent l\'ordre de l\'admin', () => {
+    const expositions = [['a1', 'a2'], [], ['c1'], ['d1', 'c1']];
+    assert.deepEqual(ordreDesExpositions(expositions, 'c1'), [2, 0, 1, 3], 'étape dans deux expositions : la première');
+    assert.deepEqual(ordreDesExpositions(expositions, 'd1'), [3, 0, 1, 2]);
+    for (const etape of ['a2', 'ailleurs', null, undefined]) assert.deepEqual(ordreDesExpositions(expositions, etape), [0, 1, 2, 3], `${etape}`);
+});
+
+test('clavier : une question reste avec son exposition, avant elle sauf pour la première', () => {
+    const scenes = ['A', 'B', 'C'];
+    const questions = new Map([[0, 'a?'], [2, 'c?']]);
+    assert.deepEqual(suiteDeLAccueil([0, 1, 2], scenes, questions), ['A', 'a?', 'B', 'c?', 'C'], 'comme le serveur');
+    assert.deepEqual(suiteDeLAccueil([2, 0, 1], scenes, questions), ['C', 'c?', 'a?', 'A', 'B']);
+    assert.deepEqual(suiteDeLAccueil([1, 0, 2], scenes, questions), ['B', 'a?', 'A', 'c?', 'C']);
+    assert.deepEqual(suiteDeLAccueil([1, 0, 2], scenes, new Map()), ['B', 'A', 'C']);
 });
