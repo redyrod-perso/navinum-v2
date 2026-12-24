@@ -132,6 +132,11 @@ if touche '^(src|templates|assets|interactifs)/' && ! touche '^docs/projet/|READ
     avert "code modifié sans doc touchée (docs/projet/<domaine>.md, README du jeu)"
 fi
 
+if touche '^(assets|tests)/[Pp]ortail/'; then
+    titre "JavaScript du portail"
+    if node --test tests/Portail/*.test.mjs >/dev/null 2>&1; then ok "tests du chemin animé du portail"; else echec "tests du portail (node --test tests/Portail/*.test.mjs)"; fi
+fi
+
 lib_touchee=false
 if touche '^assets/lib/navinum-api/(src|package\.json)'; then lib_touchee=true; fi
 if $lib_touchee; then

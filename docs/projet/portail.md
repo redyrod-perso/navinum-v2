@@ -182,6 +182,43 @@
   - **Catalogue** : `scene` de chaque exposition et de chaque étape, déjà choisie, toutes les clés présentes et adresses
     absolues : `{ origine, sol: { image, cadrage } | null, forme, couleur, objets }`. `origine` dit d'où elle vient :
     `scene`, `interactif`, `image` (l'image posée au sol, `objets` vide) ou `neutre` (`sol` null, `objets` vide).
+- **Moteur du chemin animé (#596, #599)** : `assets/portail/chemin/`, modules JavaScript sans librairie ni lien avec les pages
+  (il servira aussi à l'aperçu de l'admin). Dessin sur un `canvas` 2D ; les liens et les textes restent du HTML posé
+  par-dessus par la page. **Partie 1 : sol, chemin, caméra** ; les scènes et l'anneau viennent en partie 2 (en attendant,
+  un cercle en pointillés à leur place). Aucune page ne l'utilise encore (accueil : #600).
+
+  | Module | Rôle |
+  |---|---|
+  | `chemin.js` | `Chemin`, le moteur : taille, défilement, images, arrêt |
+  | `trace.js` | `tracerChemin()` rend un **plan** : place des scènes, ligne brisée, pointillés, hauteur de page. Calcul seulement |
+  | `camera.js` | sol vu de haut : `projeter()` (sol → écran), `versLeSol()` (écran → sol). Calcul seulement |
+  | `mouvement.js` | la caméra rattrape le défilement ; mouvement réduit. Calcul seulement |
+  | `couleurs.js` | couleurs lues dans les variables `--nv-*` |
+  | `dessin.js` | sol, pointillés, repère du visiteur, cercle, trait de lumière, halo |
+
+  ```js
+  const chemin = new Chemin(toile, {
+      scenes: [{ couleur: '#5cc2b5' }, {}],   // dans l'ordre ; sans couleur : celle de la progression
+      espace,                                 // élément qui reçoit la hauteur nécessaire au défilement
+      auDessin({ plan, vue, avancee }) {},    // après chaque image : placer les textes avec projeter(vue, x, y, z)
+  });
+  chemin.allerA(2);    // défile jusqu'à la troisième scène
+  chemin.arreter();    // à la déconnexion du contrôleur Stimulus
+  ```
+
+  - **Avancée** `v` : 0 sur la première scène, 1 sur la deuxième… Le **défilement natif** la donne (`plan.pas` px par
+    scène) ; `defileur` remplace la fenêtre par une zone qui défile. Écran tourné ou redimensionné : le visiteur reste
+    devant la même scène. Hauteur de la toile : `100%`, puis `100lvh` si le navigateur le connaît, pour que la barre
+    d'adresse d'un téléphone ne la redimensionne pas à chaque défilement.
+  - **Tailles validées** (`RAYONS`, testées) : exposition 206 px à 390 × 844 et 381 px à 1440 × 900, jeu 133 et 239 px.
+  - **Autre disposition** : l'option `tracer` accepte toute fonction qui rend un plan de même forme (plusieurs lignes,
+    chacune avec sa `couleur` `[r, v, b]`).
+  - **Mouvement réduit** (`prefers-reduced-motion`, suivi même s'il change pendant la visite) : aucune image tant que le
+    visiteur ne fait rien, caméra tout de suite à sa place, même contenu. **Onglet caché** : rien ne tourne.
+  - **Thème** : `--nv-ligne-1` à `--nv-ligne-5`, une couleur par parcours d'une exposition (dans les deux variantes ;
+    distinctes et lisibles en texte, testé par `CouleursJoueursThemeTest`). Thème changé page ouverte : `chemin.mesurer()`.
+  - **Tests** : `node --test tests/Portail/*.test.mjs` (CI et `bin/verifier-pr.sh`). Page d'essai sans Symfony, avec les
+    images par seconde : `tests/Portail/essai-chemin.html` (mode d'emploi en tête du fichier).
 - **« En ce moment » : présence du portail (#400)** : service `App\Portail\EnCeMoment`, sans table.
   - **Collecte** : chaque page (portail, jeu) demande `POST /api/portail/presence/abonnement` `{ exposition?, interactif? }`
     (Bearer facultatif ; 120/min par visiteur connecté, sinon 600/min par adresse : les visiteurs d'un musée sortent souvent

@@ -2,10 +2,11 @@
 
 namespace App\Tests\Unit\Kit;
 
+use App\Entity\Exposition;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Couleurs des joueurs du thème (#332) : `--nv-joueur-1` à `6`, dans la variante nuit (par défaut) et sable. Chacune
+ * Couleurs des lignes de parcours (#599) : voir la seconde méthode. Couleurs des joueurs du thème (#332) : `--nv-joueur-1` à `6`, dans la variante nuit (par défaut) et sable. Chacune
  * doit se distinguer des autres joueurs et des couleurs qui ont déjà un sens dans les jeux (progression, récompense,
  * erreur, accent, texte), et rester visible sur le fond et la surface.
  *
@@ -16,6 +17,7 @@ final class CouleursJoueursThemeTest extends TestCase
     private const ECART_ROLES = 30.0;
     private const ECART_JOUEURS = 25.0;
     private const CONTRASTE = 3.0;
+    private const CONTRASTE_TEXTE = 4.5;
     private const ROLES = ['progression', 'progression-texte', 'recompense', 'erreur', 'accent', 'texte'];
 
     public function testCouleursDesJoueursDistinctesEtLisiblesDansLesDeuxVariantes(): void
@@ -43,6 +45,31 @@ final class CouleursJoueursThemeTest extends TestCase
                 for ($autre = $k + 1; $autre <= 6; ++$autre) {
                     $ecart = self::ecart($joueur, $joueurs[$autre]);
                     self::assertGreaterThanOrEqual(self::ECART_JOUEURS, $ecart, \sprintf('%s : joueurs %d et %d trop proches (ΔE %.1f)', $nom, $k, $autre, $ecart));
+                }
+            }
+        }
+    }
+
+    /** Lignes des parcours (#599) : distinctes entre elles et de la récompense, lisibles en texte (le nom du parcours). */
+    public function testCouleursDesLignesDistinctesEtLisiblesDansLesDeuxVariantes(): void
+    {
+        $css = (string) preg_replace('#/\*.*?\*/#s', '', (string) file_get_contents(\dirname(__DIR__, 3).'/public/theme/navinum.css'));
+        $racine = $this->variables($css, ':root');
+        foreach (['nuit' => $racine, 'sable' => [...$racine, ...$this->variables($css, '[data-nv-theme="sable"]')]] as $nom => $variables) {
+            $couleur = fn (string $variable): array => $this->rgb($this->resoudre($variables, $variable), "$nom : --nv-$variable");
+            for ($k = 1; $k <= Exposition::PARCOURS_MAX; ++$k) {
+                $ligne = $couleur("ligne-$k");
+                foreach (['fond', 'surface'] as $fond) {
+                    $contraste = self::contraste($ligne, $couleur($fond));
+                    self::assertGreaterThanOrEqual(self::CONTRASTE_TEXTE, $contraste, \sprintf('%s : ligne %d peu lisible sur %s (%.2f)', $nom, $k, $fond, $contraste));
+                }
+                $voisines = ['recompense'];
+                for ($autre = $k + 1; $autre <= Exposition::PARCOURS_MAX; ++$autre) {
+                    $voisines[] = "ligne-$autre";
+                }
+                foreach ($voisines as $voisine) {
+                    $ecart = self::ecart($ligne, $couleur($voisine));
+                    self::assertGreaterThanOrEqual(self::ECART_ROLES, $ecart, \sprintf('%s : ligne %d trop proche de %s (ΔE %.1f)', $nom, $k, $voisine, $ecart));
                 }
             }
         }

@@ -74,6 +74,14 @@
     --nv-joueur-5: #9add78;
     --nv-joueur-6: #88783a;
 
+    /* Lignes des parcours d'une exposition (#599), dans l'ordre des parcours : turquoise, corail, lavande, bleu, rose.
+       Distinctes entre elles et de la récompense, lisibles en texte sur le fond et la surface (4,5:1, même test). */
+    --nv-ligne-1: var(--nv-turquoise-clair);
+    --nv-ligne-2: var(--nv-corail-clair);
+    --nv-ligne-3: #a78bea;
+    --nv-ligne-4: #78a7dd;
+    --nv-ligne-5: #e28ac0;
+
     /* Typographie (polices du système : aucune dépendance en ligne) */
     --nv-police: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, "Helvetica Neue", Arial, sans-serif;
     --nv-police-titre: var(--nv-police);
@@ -150,6 +158,11 @@
     --nv-joueur-4: #a72a73;
     --nv-joueur-5: #5b923f;
     --nv-joueur-6: #98783a;
+    --nv-ligne-1: var(--nv-turquoise-fonce);
+    --nv-ligne-2: #a8412a;
+    --nv-ligne-3: #5e2aa7;
+    --nv-ligne-4: #2a64a7;
+    --nv-ligne-5: #a72a73;
 }
 
 /* ---------------------------------------------------------------- Base */
