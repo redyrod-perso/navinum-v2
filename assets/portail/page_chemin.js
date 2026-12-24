@@ -6,7 +6,7 @@ import { vueDeScene } from './chemin/scene.js';
 import { repartirPresents } from './chemin/visiteurs.js';
 import { dessinerJeton } from './jeton.js';
 import { api, etapesDeLaPage, etatPresence, ouvrirJeu, pastille, progressionDuJoueur } from './navinum.js';
-import { detailPartie, partiesDe, quiAttend, texteParties } from './parties.js';
+import { aRejoindre, detailPartie, nombreParties, partiesAttendent, partiesDe, quiAttend, texteParties } from './parties.js';
 
 /*
  * Page du portail dessinée comme un chemin (#600, #601) : ce que l'accueil et la page d'une exposition ont en commun. Le
@@ -24,7 +24,10 @@ const PAUSE = 200;
 const SANS_TAILLE = { largeur: 0, hauteur: 0 };
 
 export class PageChemin extends Controller {
-    static targets = ['toile', 'espace', 'scene', 'texteProgression', 'reprendre', 'erreur', 'liste', 'partie', 'choix', 'choixListe'];
+    static targets = [
+        'toile', 'espace', 'scene', 'texteProgression', 'reprendre', 'erreur', 'liste',
+        'partie', 'partiesNombre', 'choix', 'choixListe', 'invitation', 'invitationTitre', 'invitationErreur',
+    ];
     static classes = ['anime', 'simple'];
 
     disconnect() {
@@ -254,48 +257,68 @@ export class PageChemin extends Controller {
         return this.lancer(bouton, bouton.dataset.etape);
     }
 
-    /** Lance un jeu depuis un bouton de la page ; `options` : voir `ouvrirJeu`. */
-    async lancer(bouton, etape, options) {
+    /** Lance un jeu depuis un bouton de la page ; `options` : voir `ouvrirJeu` ; `erreur` : où écrire un échec. */
+    lancer(bouton, etape, options, erreur = this.erreurTarget) {
+        return this.occuper(bouton, erreur, () => ouvrirJeu(etape, options));
+    }
+
+    /** Fait l'action d'un bouton, une fois à la fois ; un échec s'écrit dans `erreur`. */
+    async occuper(bouton, erreur, action) {
         if (bouton.getAttribute('aria-busy') === 'true') return;
         bouton.setAttribute('aria-busy', 'true');
-        this.erreurTarget.hidden = true;
+        erreur.hidden = true;
         try {
-            await ouvrirJeu(etape, options);
+            await action();
         } catch (error) {
             const { titre, message } = window.NavinumAPI.erreurs.decrire(error);
-            this.erreurTarget.textContent = `${titre} : ${message}`;
-            this.erreurTarget.hidden = false;
+            erreur.textContent = `${titre} : ${message}`;
+            erreur.hidden = false;
         }
         bouton.removeAttribute('aria-busy');
     }
 
     /**
-     * Suit les parties ouvertes aux autres visiteurs (#500), en direct : chacune est greffée sur la scène de son exposition ou
-     * de son jeu. Elles ne sont lues que pour un compte qui se montre aux autres.
+     * Suit les parties ouvertes aux autres visiteurs (#500), en direct : leur nombre pour tous, en bas de l'écran ; pour un
+     * compte qui se montre aux autres, chacune est aussi greffée sur la scène de son exposition ou de son jeu.
      * @param {{exposition?: string}} [filtre]
      */
     suivreParties(filtre = {}) {
-        this.arretParties = api.multijoueur.ouvertes.suivre(filtre, ({ parties }) => this.montrerParties(parties));
+        this.arretParties = api.multijoueur.ouvertes.suivre(filtre, (liste) => this.montrerParties(liste));
     }
 
-    montrerParties(parties) {
+    montrerParties({ acces, parEtape, parties }) {
         const etapes = etapesDeLaPage();
+        this.accesParties = acces;
+        this.partiesParEtape = parEtape;
         this.parties = this.sceneTargets.map((el, rang) => {
-            const [lieu, id] = el.dataset.exposition ? ['exposition', el.dataset.exposition] : ['interactif', el.dataset.interactif];
-            const ici = partiesDe(parties, lieu, id, etapes);
+            const { exposition, etape } = el.dataset;
+            const ici = exposition ? partiesDe(parties, 'exposition', exposition, etapes) : partiesDe(parties, 'etape', etape, etapes);
             const bouton = this.boutonPartie(rang);
-            this.scenes[rang].partie = bouton && ici.length ? this.pion(ici[0].hote) : null;
-            if (!bouton) return ici;
+            if (!bouton) return []; // départ d'une exposition
+            this.scenes[rang].partie = ici.length ? this.pion(ici[0].hote) : null;
             bouton.hidden = !ici.length;
             if (!ici.length) return ici;
             const textes = texteParties(ici);
+            if (etape) textes.jeu = ''; // la scène porte déjà le nom du jeu
             for (const champ of bouton.querySelectorAll('[data-champ]')) champ.textContent = textes[champ.dataset.champ];
             if (ici.length > 1) bouton.setAttribute('aria-haspopup', 'dialog');
             else bouton.removeAttribute('aria-haspopup');
             return ici;
         });
-        if (this.hasChoixTarget && this.choixTarget.open) this.remplirChoix();
+        const montrees = this.sceneTargets.flatMap(({ dataset }) => dataset.etape ?? JSON.parse(dataset.etapes ?? '[]'));
+        const nombre = nombreParties(parEtape, montrees, etapes);
+        this.ecrireNombre(this.partiesNombreTarget, nombre, aRejoindre(nombre));
+        if (nombre) this.invitationTitreTarget.textContent = partiesAttendent(nombre);
+        if (this.choixTarget.open) this.remplirChoix();
         this.chemin?.demander();
+    }
+
+    /** Nombre de parties, dans un bouton (`choisirPartie`) ; sur un appareil partagé (borne), le nombre seul (`simple`), sans bouton. */
+    ecrireNombre(el, nombre, texte, simple = texte) {
+        el.hidden = !nombre;
+        const bouton = el.querySelector('button');
+        if (api.auth.memoriser === false || !bouton) el.textContent = simple;
+        else bouton.textContent = texte;
     }
 
     boutonPartie(rang) {
@@ -307,32 +330,50 @@ export class PageChemin extends Controller {
         const rang = this.sceneTargets.findIndex((el) => el.contains(bouton));
         const [partie, ...autres] = this.parties[rang];
         if (!autres.length) return this.lancer(bouton, partie.etape, { ouverte: partie.id });
+        this.ouvrirChoix(rang);
+    }
+
+    /** Nombre de parties touché : toutes celles de la page, ou comment les voir pour un visiteur qui ne le peut pas. */
+    choisirPartie() {
+        if (this.accesParties === 'ouvert') return this.ouvrirChoix(null);
+        for (const el of this.invitationTarget.querySelectorAll('[data-acces]')) el.hidden = el.dataset.acces !== this.accesParties;
+        this.invitationErreurTarget.hidden = true;
+        this.invitationTarget.showModal();
+    }
+
+    /** @param {?number} rang - scène dont on montre les parties ; null : toutes */
+    ouvrirChoix(rang) {
         this.rangChoix = rang;
         this.remplirChoix();
         this.choixTarget.showModal();
     }
 
-    /** Parties à choisir, tenues à jour fenêtre ouverte : le bouton choisi au clavier le reste ; plus aucune partie, elle se ferme. */
+    /** Parties à choisir, tenues à jour fenêtre ouverte ; plus aucune partie, elle se ferme. */
     remplirChoix() {
-        const parties = this.parties[this.rangChoix];
+        const parties = this.rangChoix === null ? this.parties.flat() : this.parties[this.rangChoix];
         if (!parties.length) return this.fermerChoix();
-        const choisie = document.activeElement?.dataset.partie;
-        this.choixListeTarget.replaceChildren(...parties.map((partie) => this.lignePartie(partie)));
-        this.choixListeTarget.querySelector(`[data-partie="${CSS.escape(choisie ?? '')}"]`)?.focus();
+        this.listerParties(this.choixListeTarget, parties, (partie) => {
+            this.fermerChoix(); // une erreur s'écrit sur la page, sous la fenêtre
+            this.lancer(this.boutonPartie(this.parties.findIndex((ici) => ici.includes(partie))), partie.etape, { ouverte: partie.id });
+        });
     }
 
-    lignePartie(partie) {
+    /** Remplit une liste de parties, avec leur `detail` ; le bouton choisi au clavier le reste. */
+    listerParties(liste, parties, rejoindre, detail = (partie) => detailPartie(partie)) {
+        const choisie = liste.contains(document.activeElement) ? document.activeElement.dataset.partie : '';
+        liste.replaceChildren(...parties.map((partie) => this.lignePartie(partie, rejoindre, detail)));
+        liste.querySelector(`[data-partie="${CSS.escape(choisie ?? '')}"]`)?.focus();
+    }
+
+    lignePartie(partie, rejoindre, detail) {
         const creer = (balise, className, textContent) => Object.assign(document.createElement(balise), { className, textContent });
         const texte = creer('span', 'portail-joueur-texte', '');
-        texte.append(creer('span', 'portail-joueur-pseudo', quiAttend(partie)), creer('span', 'nv-petit nv-doux', detailPartie(partie)));
+        texte.append(creer('span', 'portail-joueur-pseudo', quiAttend(partie)), creer('span', 'nv-petit nv-doux', detail(partie)));
         const bouton = creer('button', 'nv-bouton nv-bouton--principal', 'Rejoindre');
         bouton.type = 'button';
         bouton.dataset.partie = partie.id;
         bouton.setAttribute('aria-label', `Rejoindre la partie de ${partie.hote.pseudo}`);
-        bouton.addEventListener('click', () => {
-            this.fermerChoix(); // une erreur s'écrit sur la page, sous la fenêtre
-            this.lancer(this.boutonPartie(this.rangChoix), partie.etape, { ouverte: partie.id });
-        });
+        bouton.addEventListener('click', () => rejoindre(partie, bouton));
         const ligne = creer('li', 'portail-joueur-ligne', '');
         ligne.append(pastille(partie.hote), texte, bouton);
         return ligne;
@@ -340,6 +381,19 @@ export class PageChemin extends Controller {
 
     fermerChoix() {
         this.choixTarget.close();
+    }
+
+    /** « Me montrer aux autres » : noté dans le profil, puis les parties apparaissent. */
+    seMontrer({ currentTarget: bouton }) {
+        return this.occuper(bouton, this.invitationErreurTarget, async () => {
+            await api.multijoueur.ouvertes.seMontrer();
+            await this.arretParties.relire();
+            this.fermerInvitation();
+        });
+    }
+
+    fermerInvitation() {
+        this.invitationTarget.close();
     }
 
     ouvrirListe() {

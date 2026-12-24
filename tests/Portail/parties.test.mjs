@@ -2,12 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cadrer, placerCamera, projeter } from '../../assets/portail/chemin/camera.js';
+import { tracerCarrefour } from '../../assets/portail/chemin/carrefour.js';
 import { largeurEtiquette, placerEtiquette } from '../../assets/portail/chemin/etiquette.js';
 import { PION_PARTIE, placerPartie, touchePartie } from '../../assets/portail/chemin/partie.js';
 import { avancerScene, etatFerme } from '../../assets/portail/chemin/scene.js';
 import { tracerChemin } from '../../assets/portail/chemin/trace.js';
 import { placerPresents, repartirPresents } from '../../assets/portail/chemin/visiteurs.js';
-import { depuisQuand, detailPartie, partiesDe, quiAttend, texteParties } from '../../assets/portail/parties.js';
+import { aRejoindre, depuisQuand, detailPartie, nombreParties, partiesAttendent, partiesDe, placesPartie, proposerParties, quiAttend, texteParties } from '../../assets/portail/parties.js';
 
 const ECRANS = [[320, 568], [375, 812], [390, 844], [640, 360], [812, 375], [844, 390], [1024, 960], [1440, 900]];
 const partie = (autres = {}) => ({ id: 'p', etape: 'e1', exposition: 'x', interactif: 'j', jeu: 'WorldTrip', titre: 'Autour du monde', hote: { pseudo: 'Tom' }, joueurs: 1, max: 4, depuis: '2026-12-24T10:00:00+00:00', ...autres });
@@ -17,8 +18,20 @@ test('parties d\'une scène : celles de son exposition ou de son jeu, si le port
     const [a, b, c, d, e] = [partie({ id: 'a' }), partie({ id: 'b', exposition: 'y' }), partie({ id: 'c', etape: 'e2' }), partie({ id: 'd', etape: null }), partie({ id: 'e', etape: 'ailleurs' })];
     const toutes = [a, b, c, d, e];
     assert.deepEqual(partiesDe(toutes, 'exposition', 'x', etapes), [a], 'ni étape fermée, ni partie hors du portail, ni étape inconnue');
-    assert.deepEqual(partiesDe(toutes, 'interactif', 'j', etapes), [a, b], 'dans l\'ordre reçu');
+    assert.deepEqual(partiesDe(toutes, 'etape', 'e1', etapes), [a, b], 'dans l\'ordre reçu');
+    assert.deepEqual(partiesDe([partie({ etape: 'e3' })], 'etape', 'e1', { ...etapes, e3: { lancable: true } }), [], 'même interactif, placé dans une autre étape');
     assert.deepEqual(partiesDe([], 'exposition', 'x', etapes), []);
+});
+
+test('nombre de parties de la page : celles qu\'elle peut lancer, comme pour un compte qui les voit', () => {
+    const etapes = { e1: { lancable: true }, e2: { lancable: false }, e3: { lancable: true } };
+    const parEtape = { e1: 2, e2: 4, e3: 1, ailleurs: 5 };
+    assert.equal(nombreParties(parEtape, ['e1', 'e2', 'e3', 'inconnue', 'e1'], etapes), 3, 'ni étape fermée, ni étape comptée deux fois');
+    assert.equal(nombreParties(parEtape, ['e1'], etapes), 2, 'page d\'une exposition : pas les parties des autres');
+    assert.equal(nombreParties({}, ['e1'], etapes), 0);
+    assert.deepEqual([1, 3].map(aRejoindre), ['1 partie à rejoindre', '3 parties à rejoindre']);
+    assert.deepEqual([1, 3].map(partiesAttendent), ['1 partie attend des joueurs', '3 parties attendent des joueurs']);
+    assert.deepEqual([1, 3].map(proposerParties), ['1 partie attend des joueurs\u00a0: la rejoindre\u00a0?', '3 parties attendent des joueurs\u00a0: en rejoindre une\u00a0?']);
 });
 
 test('une partie en mots : qui attend, combien de joueurs, depuis quand', () => {
@@ -30,6 +43,7 @@ test('une partie en mots : qui attend, combien de joueurs, depuis quand', () => 
     assert.deepEqual([-5, 0.5, 1, 59, 60, 150].map((m) => depuisQuand(depuis, a(m))), ['à l\'instant', 'à l\'instant', 'depuis\u00a01\u00a0min', 'depuis\u00a059\u00a0min', 'depuis\u00a01\u00a0h', 'depuis\u00a02\u00a0h'], 'espaces insécables');
     assert.deepEqual([depuisQuand(null), depuisQuand('hier')], ['', '']);
     assert.equal(detailPartie(partie(), a(3)), 'Autour du monde · 1 joueur sur 4 · depuis\u00a03\u00a0min');
+    assert.equal(placesPartie(partie({ joueurs: 2 }), a(3)), '2 joueurs sur 4 · depuis\u00a03\u00a0min', 'dans la présentation du jeu, sans son nom');
     assert.equal(detailPartie(partie({ titre: null, joueurs: 2, depuis: null }), a(3)), 'WorldTrip · 2 joueurs sur 4');
 });
 
@@ -93,6 +107,28 @@ test('devant la scène, le texte avec sa partie reste entre l\'en-tête et les b
             }
         }
     }
+});
+
+test('page d\'une exposition : la partie d\'un jeu tient à l\'écran, quelle que soit la disposition des parcours', () => {
+    const places = new Set();
+    for (const [largeur, hauteur] of [...ECRANS, [900, 500], [1024, 768], [1440, 700]]) {
+        for (const parcours of [1, 2, 3, 5]) {
+            const cadre = cadrer(largeur, hauteur);
+            const ou = `${largeur} × ${hauteur}, ${parcours} parcours`;
+            for (const scene of tracerCarrefour(Array.from({ length: parcours }, () => ({ jeux: 3, nomme: true })), cadre).scenes.slice(1)) {
+                places.add(scene.texte.place);
+                const vue = placerCamera(cadre, 0, scene.z);
+                const pions = Object.values(placerPartie(scene)).map(({ x, z }) => projeter(vue, x, 0, z));
+                for (const { x, k } of pions) assert.ok(x - (PION_PARTIE * k) / 2 >= 0 && x + (PION_PARTIE * k) / 2 <= largeur, `${ou} : pion à ${x.toFixed(0)} px`);
+                const taille = { largeur: largeurEtiquette(cadre, scene), hauteur: 160, greffe: 85 };
+                const { x, y, opacite } = placerEtiquette(vue, scene, taille);
+                assert.ok(opacite > 0.9, `${ou} : opacité ${opacite.toFixed(2)}`);
+                assert.ok(x >= 0 && x + taille.largeur <= largeur && y >= 52 && y + taille.hauteur <= hauteur, `${ou} : texte de ${y.toFixed(0)} à ${(y + taille.hauteur).toFixed(0)}`);
+                if (scene.texte.place === 'dessous' && hauteur >= 700) assert.ok(pions.every((p) => p.y <= y), `${ou} : pions au-dessus du texte`);
+            }
+        }
+    }
+    assert.deepEqual([...places].sort(), ['cote', 'dessous'], 'les deux dispositions sont essayées');
 });
 
 test('le texte avec sa partie suit sa scène sans glisser, et s\'efface comme les autres', () => {

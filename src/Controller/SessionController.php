@@ -455,6 +455,7 @@ class SessionController extends AbstractController
      */
     private function annoncerOuverte(string $type, array $session): void
     {
+        $this->enCeMoment->partiesChangees();
         $this->tempsReel->publier(EnCeMoment::TOPIC, $type, PartiesOuvertes::evenement($session));
     }
 

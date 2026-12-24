@@ -406,7 +406,8 @@
     0.76.0 : la page ressortie du cache du navigateur gardait le compteur du départ). Les **interactifs** comptent sans rien faire
     (`api.configuration.charger()` s'abonne avec leur identifiant et l'exposition du lancement).
   - **Nombres** (pour tous, borne comprise) : `GET /api/portail/presence` → `{ disponible, musee, expositions: {id: n},
-    interactifs: {id: n}, parties }` (`parties` : parties ouvertes, #498, lu en base même sans hub, cache de 5 s) ; un visiteur connecté compte une fois par lieu (plusieurs onglets ou pages), une page sans
+    interactifs: {id: n}, parties, partiesParEtape: {id: n} }` (`parties` : parties ouvertes, #498, et les mêmes par étape, #500 ;
+    lues en base même sans hub, cache de 5 s, vidé quand une partie s'ouvre ou se ferme) ; un visiteur connecté compte une fois par lieu (plusieurs onglets ou pages), une page sans
     visiteur pour un. Présence relue au hub au plus toutes les 15 s (cache) ; tâche planifiée `app:portail:presence`
     (`src/Schedule.php`, toutes les 15 s) qui publie `presence.nombres` sur le canal quand les nombres changent.
     `disponible: false` si le hub ne répond pas.
@@ -425,21 +426,33 @@
     interactif, etape, exposition, jeu, titre, hote: { pseudo, avatar, avatarReglages }, joueurs, max, depuis, lien }] }` : parties en lobby que
     leur hôte a ouvertes (voir `interactifs.md`), les plus récentes d'abord, 50 au plus, sans celles où le demandeur joue
     déjà. Cercle (décision du 17/12) : **comptes qui se montrent aux autres** seulement ; un compte caché reçoit 403
-    `PROFIL_CACHE` avec `total` (le nombre), un invité ou un visiteur sans jeton 401 `NON_IDENTIFIE` ; 30/min par visiteur
+    `PROFIL_CACHE` avec `total` et `parEtape` (les nombres), un invité ou un visiteur sans jeton 401 `NON_IDENTIFIE` ; 30/min par visiteur
     (limiteur `parties_ouvertes`, 429 `TROP_DE_REQUETES`). Jamais le code de la partie, le nom du groupe ni l'identifiant
     d'un visiteur ; `id` sert à rejoindre (`POST /api/session/ouverte/{id}/join`), `lien` = adresse de l'étape du
     lancement avec `?nvouverte=<id>` (null pour une partie lancée hors d'une étape : elle reste listée, pour « Rejouer
     avec d'autres ») ; la présentation du jeu
     (`portail--presentation`) montre alors « Rejoindre la partie » et transmet ce paramètre au jeu. `titre` = nom de l'étape où se
     joue la partie (#499). Temps réel : `partie.ouverte` / `partie.fermee` `{ interactif, exposition }` sur `/navinum/presence`.
-  - **Parties ouvertes sur le chemin** (#500, partie 1/2 : accueil) : la partie est greffée sur la scène de son exposition,
-    l'avatar de l'hôte et une place vide « + » sur le bord, puis, sous le texte de la scène, « Tom attend un 2e joueur », le jeu
-    et « Rejoindre » (gabarit `_partie.html.twig`, un vrai bouton ; le « + » et l'avatar se touchent aussi). Il lance l'étape
-    de la partie avec `?nvouverte=<id>`. Plusieurs parties sur la même scène : leur nombre et « Choisir », qui ouvre une
-    fenêtre (`_parties_choix.html.twig` : qui attend, jeu, places, depuis quand). La plus récente donne l'avatar.
-    `PageChemin.suivreParties(filtre)` suit `api.multijoueur.ouvertes` (en direct, puis chaque minute) ; `montrerParties()`
-    remplit la page, sans le chemin dessiné aussi ; textes et tri dans `assets/portail/parties.js`. Seulement les parties dont
-    l'étape est sur la page et peut être lancée. Compte caché, invité, borne : rien pour l'instant (partie 2).
+  - **Parties ouvertes sur le chemin** (#500). Trois affichages, tenus à jour en direct, puis chaque minute :
+    - **Greffe sur une scène**, pour un compte qui se montre aux autres : à l'accueil sur la scène de l'exposition, sur la page
+      d'une exposition sur celle du jeu (son étape : le même interactif peut être placé dans plusieurs). L'avatar de l'hôte et une
+      place vide « + » sur le bord, puis, sous le texte, « Tom attend un 2e joueur », le jeu (à l'accueil) et « Rejoindre »
+      (gabarit `_partie.html.twig`, un vrai bouton ; le « + » et l'avatar se touchent aussi). Il lance l'étape de la partie avec
+      `?nvouverte=<id>`. Plusieurs parties sur la même scène : leur nombre et « Choisir », qui ouvre une fenêtre
+      (`_parties_choix.html.twig` : qui attend, jeu, places, depuis quand). La plus récente donne l'avatar.
+    - **Nombre**, pour tous, en bas de l'écran (`_chemin_bas.html.twig`) : « 3 parties à rejoindre ». Touché : toutes les parties de
+      la page dans la même fenêtre ; pour un **compte caché** ou un **invité**, l'invitation `_parties_invitation.html.twig`
+      (« Me montrer aux autres », enregistré dans le profil, ou « Créer un compte »).
+    - **Présentation d'un jeu** : ses parties et « Rejoindre » ; compte caché ou invité : « 3 parties attendent des joueurs : en
+      rejoindre une ? », qui ouvre l'invitation. Rien si la page a été ouverte par le lien d'une partie (`?nvouverte=`, #499).
+
+    **Appareil partagé (borne)** : le nombre seul, sans bouton ni invitation. Le portail le reconnaît à
+    `api.auth.memoriser === false`, que rien ne règle encore sur le portail (il n'a pas de mode borne) : à brancher avec le mode
+    sur place (#504, #583).
+
+    Seulement les parties dont l'étape est sur la page et peut être lancée. `PageChemin.suivreParties(filtre)` suit
+    `api.multijoueur.ouvertes` ; `montrerParties()` remplit la page, sans le chemin dessiné aussi. Le nombre vient de `parEtape`,
+    limité aux étapes de la page : un invité le reçoit pour tout le musée. Textes et tri dans `assets/portail/parties.js`.
   - **Pages du portail** (partie 2, maquette validée le 12/12) : contrôleur Stimulus `portail--presence` sur le
     `<body>` de toutes les pages (valeurs `exposition` : celle de la page ; `visibles` : la page lit aussi qui se
     montre, bloc Twig `presence_visibles`). Il remplit ses cibles `nombre` (`data-lieu="musee|exposition:<id>|interactif:<id>"`,

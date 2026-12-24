@@ -39,6 +39,9 @@ export function largeurEtiquette(cadre, { x, rayon, cote, texte }) {
 /** Opacité d'un texte de l'écran : 0 sous l'en-tête ou sous les boutons du bas, en fondu. */
 const effacer = (vue, haut, bas) => borner((haut - HAUT) / FONDU_HAUT) * borner((vue.hauteur - BAS - bas) / FONDU_BAS);
 
+/** De combien remonter (px, négatif) un texte qui commence à `haut` devant sa scène, pour qu'il ne s'efface pas en bas de l'écran. */
+const remonter = (vue, haut, hauteur) => Math.min(0, vue.hauteur - BAS - FONDU_BAS - haut - hauteur * 0.7);
+
 /**
  * Haut d'un texte qui porte une partie ouverte, mesuré depuis le centre de sa scène, en px. Devant la scène, il reste entier
  * et lisible entre l'en-tête et les boutons du bas, quitte à s'écarter de la place vide ; s'il est trop haut, son début passe
@@ -48,8 +51,7 @@ function hauteurGreffee(vue, scene, centre, { hauteur, greffe }) {
     const { libre } = placerPartie(scene);
     const ecart = projeter(vue, libre.x, 0, libre.z).y - centre.y - greffe;
     const haut = vue.centreY + ecart;
-    const trop = Math.min(0, vue.hauteur - BAS - FONDU_BAS - haut - hauteur * 0.7);
-    return ecart + Math.max(HAUT + FONDU_HAUT - haut, trop);
+    return ecart + Math.max(HAUT + FONDU_HAUT - haut, remonter(vue, haut, hauteur));
 }
 
 /**
@@ -58,7 +60,7 @@ function hauteurGreffee(vue, scene, centre, { hauteur, greffe }) {
  * @param {{x: number, z: number, rayon: number, cote: number, texte?: {place: string}}} scene - scène d'un plan ;
  *   `texte.place` : `cote` (défaut), `dessus` ou `dessous`
  * @param {{largeur: number, hauteur: number, greffe?: ?number}} taille - taille du texte, en px ; `greffe` : hauteur où y
- *   commence celui d'une partie ouverte, posé en face de sa place vide (texte à côté de la scène seulement)
+ *   commence celui d'une partie ouverte, posé en face de sa place vide quand le texte est à côté de la scène
  * @returns {{x: number, y: number, opacite: number}} coin en haut à gauche, en px ; `opacite` 0 : hors de l'écran, ou sous
  *   l'en-tête ou les boutons du bas
  */
@@ -72,7 +74,9 @@ export function placerEtiquette(vue, scene, { largeur, hauteur, greffe = null })
     }
     if (place === 'dessous') {
         const p = projeter(vue, scene.x, 0, scene.z - scene.rayon - ECART_DESSOUS);
-        return { x: dansLEcran(p.x - largeur / 2), y: p.y, opacite: effacer(vue, p.y, p.y + hauteur * 0.7) };
+        // Une partie en plus, dans une fenêtre basse : le texte remonte sur le bas de sa scène pour rester lisible
+        const y = p.y + (greffe === null ? 0 : remonter(vue, vue.centreY + p.y - projeter(vue, scene.x, 0, scene.z).y, hauteur));
+        return { x: dansLEcran(p.x - largeur / 2), y, opacite: effacer(vue, y, y + hauteur * 0.7) };
     }
     const p = projeter(vue, scene.x + scene.cote * (scene.rayon + ECART_TEXTE), 0, scene.z);
     const y = greffe === null ? p.y - hauteur / 2 - HAUSSE * p.k : p.y + hauteurGreffee(vue, scene, p, { hauteur, greffe });

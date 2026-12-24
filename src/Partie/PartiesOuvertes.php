@@ -17,7 +17,7 @@ use Symfony\Component\Uid\Uuid;
  * et rejointe sans code. Générique : aucun nom ni comportement de jeu.
  *
  * - Cercle (décision du porteur, 17/12) : seuls les **comptes qui se montrent aux autres** (#400) ouvrent une partie, la
- *   voient dans la liste et la rejoignent. Les autres ne connaissent que le nombre ({@see total()}).
+ *   voient dans la liste et la rejoignent. Les autres ne connaissent que le nombre ({@see nombres()}).
  * - La partie porte `ouverte: { id, depuis }` tant qu'elle est ouverte : `id` est un identifiant opaque, tiré au hasard,
  *   qui désigne la partie dans la liste et pour la rejoindre (`?nvouverte=<id>`). Jamais le code ni l'identifiant d'un
  *   visiteur dans la liste.
@@ -129,10 +129,17 @@ final class PartiesOuvertes
         return null;
     }
 
-    /** Nombre de parties listées (pour tous, borne comprise), filtré par exposition ou interactif. */
-    public function total(mixed $exposition = null, mixed $interactif = null): int
+    /**
+     * Nombre de parties listées (pour tous, borne comprise), filtré par exposition ou interactif : en tout, et par étape
+     * (#500 ; une partie lancée hors d'une étape ne compte que dans `total`).
+     *
+     * @return array{total: int, parEtape: array<string, int>}
+     */
+    public function nombres(mixed $exposition = null, mixed $interactif = null): array
     {
-        return \count($this->filtrees($exposition, $interactif));
+        $parties = $this->filtrees($exposition, $interactif);
+
+        return ['total' => \count($parties), 'parEtape' => array_count_values(array_filter(array_column($parties, 'etape'), \is_string(...)))];
     }
 
     /**

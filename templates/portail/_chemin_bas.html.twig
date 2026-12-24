@@ -1,11 +1,15 @@
 {#
-    Bas de l'écran d'une page dessinée comme un chemin (#600, #601) : visiteurs présents (cachés quand personne n'est là),
-    « Fais défiler » et « Liste ». Variables : controleur (il étend PageChemin), lieu (musee, exposition:<id> ; null : pas de visiteurs).
+    Bas de l'écran d'une page dessinée comme un chemin (#600, #601) : visiteurs présents et parties à rejoindre (#500), cachés
+    quand il n'y en a pas, « Fais défiler » et « Liste ».
+    Variables : controleur (il étend PageChemin), lieu (musee, exposition:<id> ; null : ni visiteurs ni parties).
 #}
 <div class="portail-accueil-bas">
-    {% if lieu %}<a class="portail-accueil-presents" href="{{ path('portail_en_ce_moment') }}" data-portail--presence-target="nombre" data-lieu="{{ lieu }}" hidden>
+    {% if lieu %}<div class="portail-accueil-ici">
+    <a class="portail-accueil-presents" href="{{ path('portail_en_ce_moment') }}" data-portail--presence-target="nombre" data-lieu="{{ lieu }}" hidden>
         <span class="portail-point" aria-hidden="true"></span><span><span data-n></span> <span data-mot data-un="visiteur ici" data-plusieurs="visiteurs ici"></span></span>
-    </a>{% endif %}
+    </a>
+    <span data-{{ controleur }}-target="partiesNombre" hidden><button type="button" class="portail-accueil-parties" data-action="{{ controleur }}#choisirPartie" aria-haspopup="dialog"></button></span>
+    </div>{% endif %}
     <span class="portail-accueil-geste" aria-hidden="true">Fais défiler<svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 9l6 6 6-6" /></svg></span>
     <button type="button" class="portail-accueil-liste" data-action="{{ controleur }}#ouvrirListe" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" /></svg>Liste

@@ -166,6 +166,7 @@ export default class extends Controller {
         this.compteTarget.hidden = Boolean(api.auth.joueur()) || !jeu.lancable;
         this.montrerEtat();
         this.montrerPresents();
+        this.page?.montrerPartiesDuJeu();
     }
 
     ecrire(cible, texte) {

@@ -176,12 +176,23 @@ body.portail {
 
 /* Bas de l'écran : visiteurs présents, « Fais défiler », liste */
 .portail-accueil--anime .portail-accueil-bas {
-    position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: var(--nv-esp-3); pointer-events: none;
+    position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; gap: var(--nv-esp-3); pointer-events: none;
     padding: 0 var(--nv-esp-4) calc(var(--nv-esp-2) + env(safe-area-inset-bottom)); font-size: var(--nv-taille-petite); font-weight: 600;
     text-shadow: 0 1px 6px var(--nv-fond-profond);
 }
 .portail-accueil-presents, .portail-accueil-liste { display: inline-flex; align-items: center; gap: var(--nv-esp-2); min-height: 44px; pointer-events: auto; }
 .portail-accueil-presents { color: var(--nv-progression-texte); text-decoration: none; }
+/* Parties à rejoindre (#500), sous les visiteurs et alignées sur eux ; à la borne, le nombre sans bouton */
+.portail-accueil-ici { display: grid; justify-items: start; }
+.portail-accueil-ici > span { pointer-events: auto; color: var(--nv-texte-doux); }
+.portail-accueil-ici > a:not([hidden]) + span { padding-left: calc(var(--nv-esp-2) + 8px); }
+.portail-accueil-parties { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-shadow: inherit; cursor: pointer; }
+/* Téléphone debout : « Fais défiler » passe au-dessus de ces textes, qui vont jusqu'au milieu */
+@media (max-width: 30rem) {
+    .portail-accueil-bas:has(.portail-accueil-ici > span:not([hidden])) .portail-accueil-geste { bottom: calc(var(--nv-esp-2) + 46px + env(safe-area-inset-bottom)); }
+    .portail-accueil-bas:has(.portail-accueil-ici > a:not([hidden]) + span:not([hidden])) .portail-accueil-geste { bottom: calc(var(--nv-esp-2) + 90px + env(safe-area-inset-bottom)); }
+}
+.portail-accueil-parties:hover { text-decoration: underline; text-underline-offset: 3px; }
 .portail-accueil-presents:hover { text-decoration: underline; text-underline-offset: 3px; }
 .portail-accueil-liste { margin-left: auto; padding: 0 var(--nv-esp-2); border: 0; background: none; color: var(--nv-texte); font: inherit; text-shadow: inherit; cursor: pointer; }
 .portail-accueil-bas svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -755,6 +766,20 @@ li:nth-child(5n+3) > .portail-pastille { background: var(--nv-joueur-3); }
 li:nth-child(5n+4) > .portail-pastille { background: var(--nv-joueur-4); }
 li:nth-child(5n+5) > .portail-pastille { background: var(--nv-joueur-5); }
 .portail-pastille--petite { width: 28px; height: 28px; font-size: 0.8rem; border: 2px solid var(--nv-surface); }
+
+/* Présentation d'un jeu : ses parties ouvertes (#500), ou leur nombre */
+.portail-presentation-parties { display: grid; gap: 6px; }
+.portail-presentation-parties[hidden] { display: none; }
+.portail-presentation-parties .portail-joueur-ligne { gap: var(--nv-esp-2); padding-inline: var(--nv-esp-2); border: 1px solid var(--nv-bordure-forte); background: var(--nv-surface-haute); }
+.portail-presentation-parties .nv-bouton { padding-inline: var(--nv-esp-3); }
+.portail-presentation-parties-nombre {
+    min-height: 44px; padding: 0; border: 0; background: none; color: var(--nv-lien); font: inherit; font-weight: 600; text-align: inherit;
+    text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.portail-presentation-parties-nombre:focus-visible, .portail-accueil-parties:focus-visible { outline: none; border-radius: var(--nv-rayon-petit); box-shadow: var(--nv-focus); }
+.portail-invitation { display: grid; gap: var(--nv-esp-3); justify-items: start; }
+.portail-invitation[hidden] { display: none; }
+.portail-invitation > p { margin: 0; }
 
 /* Page « En ce moment » : invitation à se connecter */
 .portail-presents { display: grid; gap: var(--nv-esp-2); margin-top: var(--nv-esp-4); }

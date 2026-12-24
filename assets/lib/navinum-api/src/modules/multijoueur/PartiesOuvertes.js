@@ -1,4 +1,5 @@
 import { erreurs } from '../erreurs/Erreurs.js';
+import { compte } from '../presence/Presence.js';
 
 /**
  * Partie ouverte aux autres visiteurs, vue dans la liste.
@@ -25,6 +26,8 @@ import { erreurs } from '../erreurs/Erreurs.js';
  *           en ouvrir une ; `cache` : compte qui ne se montre pas, le nombre seulement
  *           ({@link PartiesOuvertes#seMontrer}) ; `invite` : sans compte, ou borne partagée, le nombre seulement
  * @property {number} total - Nombre de parties ouvertes (`invite` : dans tout le musée, sans le filtre)
+ * @property {Object<string, number>} parEtape - Nombre de parties ouvertes par identifiant d'étape (0.89.0), sans celles
+ *           lancées hors d'une étape (`invite` : dans tout le musée, sans le filtre)
  * @property {PartieOuverte[]} parties - Les plus récentes d'abord ; vide si `acces` n'est pas `ouvert`
  */
 
@@ -124,13 +127,19 @@ export class PartiesOuvertes {
             try {
                 const r = await this.api.portails.partiesOuvertes({ interactif: filtre.interactif, exposition: filtre.exposition }, jeton);
                 const parties = (r && Array.isArray(r.parties) ? r.parties : []).map(normaliser).filter(Boolean);
-                return { acces: 'ouvert', total: Number(r && r.total) || parties.length, parties };
+                const parEtape = {};
+                for (const { etape } of parties) if (etape) parEtape[etape] = (parEtape[etape] || 0) + 1;
+                return { acces: 'ouvert', total: Number(r && r.total) || parties.length, parEtape, parties };
             } catch (error) {
-                if (erreurs.est(error, 'PROFIL_CACHE')) return { acces: 'cache', total: Number(error.body && error.body.total) || 0, parties: [] };
+                if (erreurs.est(error, 'PROFIL_CACHE')) {
+                    const { total, parEtape } = error.body || {};
+                    return { acces: 'cache', total: Number(total) || 0, parEtape: compte(parEtape), parties: [] };
+                }
                 if (!erreurs.est(error, 'NON_IDENTIFIE')) throw error;
             }
         }
-        return { acces: 'invite', total: (await this.api.presence.nombres()).parties, parties: [] };
+        const { parties: total, partiesParEtape: parEtape } = await this.api.presence.nombres();
+        return { acces: 'invite', total, parEtape, parties: [] };
     }
 
     /**
