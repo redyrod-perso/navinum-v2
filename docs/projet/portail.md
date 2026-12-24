@@ -96,9 +96,8 @@
   refus du serveur (429, 503…) laisse les couleurs mesurées, avec son message. Résultat : « Garder » (= Valider),
   « Retoucher » (retour aux onglets), « Recommencer ». La caméra est coupée et la toile vidée dès qu'on quitte l'étape
   ou le créateur (Échap, Annuler) ; une réponse attendue (état du service, décodage d'une photo choisie, analyse) qui
-  arrive après la sortie, ou après une réouverture, est jetée sans rien dessiner ni afficher (session de l'écran photo). **Borne** : le portail n'a pas de mode borne (`modeBorne` est un réglage du placement
-  d'un interactif, et le joueur d'une borne n'est pas gardé sur l'appareil) ; si une borne affiche un jour le portail,
-  un réglage de l'appareil devra masquer « À partir d'une photo ».
+  arrive après la sortie, ou après une réouverture, est jetée sans rien dessiner ni afficher (session de l'écran photo). **Borne** : le mode
+  « sur place » du portail (#504) ne masque pas encore « À partir d'une photo » ; à faire avec les réglages de l'écran (#583).
   **RGPD (#92)** : pages légales `/conditions`, `/confidentialite` (Markdown rédigé dans Admin › Réglages › Pages
   légales, HTML échappé) ; « Mon profil » › Mes données (comptes seulement : caché pour un invité, #542) : export JSON (`GET /api/visiteur/moi/export`) et
   suppression (`DELETE /api/visiteur/moi {confirmation: "SUPPRIMER"}`) = **anonymisation** (`DonneesPersonnelles`,
@@ -448,9 +447,8 @@
     - **Présentation d'un jeu** : ses parties et « Rejoindre » ; compte caché ou invité : « 3 parties attendent des joueurs : en
       rejoindre une ? », qui ouvre l'invitation. Rien si la page a été ouverte par le lien d'une partie (`?nvouverte=`, #499).
 
-    **Appareil partagé (borne)** : le nombre seul, sans bouton ni invitation. Le portail le reconnaît à
-    `api.auth.memoriser === false`, que rien ne règle encore sur le portail (il n'a pas de mode borne) : à brancher avec le mode
-    sur place (#504, #583).
+    **Sur place** (écran partagé du musée, borne) : le nombre seul, sans bouton ni invitation, d'après le mode du portail (#504,
+    ci-dessous).
 
     Seulement les parties dont l'étape est sur la page et peut être lancée. `PageChemin.suivreParties(filtre)` suit
     `api.multijoueur.ouvertes` ; `montrerParties()` remplit la page, sans le chemin dessiné aussi. Le nombre vient de `parEtape`,
@@ -472,20 +470,33 @@
     - **Fin de l'annonce** : l'heure passée, ou plus tôt si la partie n'attend plus personne (complète, déjà lancée) ; le rendez-vous
       suivant prend la place. Une partie d'un visiteur sur la même scène passe avant l'annonce.
     - Tests : `tests/Portail/rendez_vous.test.mjs`, `tests/Functional/RendezVousTest.php`.
+  - **Mode et textes de présence (#504)** : un seul réglage pour tout le portail, « en ligne » (chacun sur son appareil ; au
+    départ) ou « sur place » (écrans du musée, bornes), dans Admin › Réglages › Portail (`admin.md`). Entité `ReglagesPortail`
+    (une ligne), service `App\Portail\Reglages`.
+    - **Phrases** : « 12 joueurs en ligne » ou « 12 joueurs ici » selon le mode, les mêmes pour le musée, une exposition et un
+      jeu. Le musée peut écrire les siennes, au singulier (0 et 1) et au pluriel, par lieu, avec `{n}`. Aucune n'est écrite dans un
+      gabarit ou un script (vérifié par `tests/Portail/presence.test.mjs`).
+    - **Aux pages** : fonction Twig `reglages_portail()` → `{ mode, presence: { musee|exposition|interactif: { un, plusieurs } } }`,
+      posée en JSON dans `data-reglages` de `<body>` (deux gabarits de base) ; `reglages` de `assets/portail/navinum.js`, puis
+      `phrasePresence()` et `resumePresence()` de `assets/portail/presence.js`. En Twig : `phrase_presence('exposition', 12)`.
+    - **Ce que change le mode** : les phrases, la section « En ce moment » de la confidentialité (« qui est au musée » ou « en
+      ligne ») et le nombre de parties à rejoindre, sans bouton sur place. Il **ne ferme pas la session** du visiteur sur un écran
+      partagé et n'affiche pas de veille : #583.
+    - Un changement se voit au prochain chargement de la page. Tests : `ReglagesPortailTest`.
   - **Pages du portail** (partie 2, maquette validée le 12/12) : contrôleur Stimulus `portail--presence` sur le
     `<body>` de toutes les pages (valeurs `exposition` : celle de la page ; `visibles` : la page lit aussi qui se
     montre, bloc Twig `presence_visibles`). Il remplit ses cibles `nombre` (`data-lieu="musee|exposition:<id>|interactif:<id>"`,
-    enfants `[data-n]` et `[data-mot]` (`data-un`, `data-plusieurs`), cachées quand personne n'est là ou que
+    enfants `[data-n]`, le nombre seul, et `[data-phrase]`, « 12 joueurs ici »), cachées quand personne n'est là ou que
     `disponible` est faux) et partage l'état (`etatPresence()`, événement `portail:presence`, `assets/portail/navinum.js`) ;
     chaque relecture de la librairie (retour sur la page, chaque minute) le met à jour, et donc la présentation d'un jeu
     (`portail--presentation`), la page « En ce moment » et, pour un compte, les avatars (relus au plus toutes les 15 s).
     - **Accueil** (#600) : nombre de visiteurs du musée, lien vers `/en-ce-moment`, nombre dans chaque exposition à côté
       de son nombre de jeux, et visiteurs dessinés autour des scènes (`portail--accueil`).
     - **Exposition** (#601) : visiteurs de l'exposition, joueurs de chaque jeu (en nombre, et dessinés autour des scènes).
-      **Présentation d'un jeu** : « N joueurs en ce moment » (avatars et « Jade et Malo, et 1 autre qui ne se montre pas » pour un
+      **Présentation d'un jeu** : « N joueurs en ligne » ou le texte du musée (avatars et « Jade et Malo, et 1 autre qui ne se montre pas » pour un
       compte ; « Personne n'y joue en ce moment… » sinon). L'index des étapes porte `interactifId`.
-    - **Page `/en-ce-moment`** (`portail_en_ce_moment`, contrôleur `portail--en-ce-moment`) : résumé (« 27 visiteurs,
-      dont 7 qui se montrent aux autres »), filtre par exposition (une ligne qui défile de côté), ligne « Vous » avec
+    - **Page `/en-ce-moment`** (`portail_en_ce_moment`, contrôleur `portail--en-ce-moment`) : résumé (« 27 joueurs en
+      ligne. 7 se montrent aux autres… »), filtre par exposition (une ligne qui défile de côté), ligne « Vous » avec
       « Modifier », une ligne par visiteur qui se montre (exposition, jeu de sa partie, « En partie » ou « Disponible »).
       Liste relue au plus toutes les 15 s, aux changements des nombres. Sans compte : les nombres et l'invitation.
     - **Profil** : rubrique « Être vu des autres visiteurs » (`#etre-vu`, comptes seulement), interrupteur enregistré
@@ -493,7 +504,6 @@
     - **Confidentialité** : section fixe `#en-ce-moment` publiée par Navinum sous le texte du musée
       (`page_legale.html.twig`) : nombres, choix de se montrer, rien gardé, base légale (consentement ; intérêt
       légitime pour les nombres), moins de 15 ans, export et suppression.
-    - La borne n'affiche pas le portail ; si elle l'affichait sans joueur, elle n'aurait que les nombres.
 - **Crédits (#447)** : page `/credits` (`CreditsController`, service `App\Portail\Credits`), titre, auteur, source, licence et
   modifications des œuvres montrées aux visiteurs. Une section par interactif (`#interactif-<id>`), puis « Expositions et
   parcours ». Lien « Crédits » en pied de toutes les pages.

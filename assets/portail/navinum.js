@@ -16,6 +16,12 @@ const stockageDuJeu = {
 // Instance partagée de la librairie @navinum/api pour les contrôleurs du portail (chargée par /build/navinum-api.js).
 export const api = ORIGINE_JEU ? new window.NavinumAPI({ storage: stockageDuJeu }) : new window.NavinumAPI();
 
+/**
+ * Réglages du portail (#504, `App\Portail\Reglages`), écrits par le serveur dans `data-reglages` de <body> : `mode`
+ * (`sur_place` ou `en_ligne`) et `presence`, les phrases du musée par lieu (voir presence.js).
+ */
+export const reglages = JSON.parse(document.body?.dataset.reglages || '{}');
+
 /** Champs du joueur acceptés du jeu (ceux que la librairie conserve d'un joueur, sans rien d'autre). */
 const CHAMPS_JOUEUR = ['id', 'pseudo', 'token', 'expiresAt', 'appareil', 'anonyme', 'mode', 'avatar', 'avatarReglages'];
 

@@ -1,0 +1,26 @@
+{% extends 'admin/layout.html.twig' %}
+{% block title %}Portail{% endblock %}
+{% block body %}
+<h1 class="h3 mb-3">Portail</h1>
+<div class="card"><div class="card-body">
+    {{ form_start(form) }}
+        {{ form_errors(form) }}
+        {{ form_row(form.mode) }}
+        <h2 class="h5 mt-4">Textes de présence</h2>
+        <p class="text-secondary">Combien de joueurs sont là, sur les pages du portail. <code>{n}</code> est remplacé par le nombre&#160;; un champ vide garde le texte du mode.</p>
+        {% for lieu, titre in { musee: 'Tout le musée', exposition: 'Une exposition', interactif: 'Un jeu' } %}
+        <fieldset class="mb-2">
+            <legend class="h6">{{ titre }}</legend>
+            <div class="row">
+                <div class="col-md-6">{{ form_row(form[lieu ~ '_un']) }}</div>
+                <div class="col-md-6">{{ form_row(form[lieu ~ '_plusieurs']) }}</div>
+            </div>
+        </fieldset>
+        {% endfor %}
+        <div class="d-flex gap-2 mt-3">
+            <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> Enregistrer</button>
+            <a class="btn btn-outline-secondary" href="{{ path('portail_accueil') }}" target="_blank">Voir le portail</a>
+        </div>
+    {{ form_end(form) }}
+</div></div>
+{% endblock %}

@@ -185,14 +185,15 @@ body.portail {
 }
 .portail-accueil-presents, .portail-accueil-liste { display: inline-flex; align-items: center; gap: var(--nv-esp-2); min-height: 44px; pointer-events: auto; }
 .portail-accueil-presents { color: var(--nv-progression-texte); text-decoration: none; }
-/* Parties à rejoindre (#500), sous les visiteurs et alignées sur eux ; à la borne, le nombre sans bouton */
+/* Parties à rejoindre (#500), sous les visiteurs et alignées sur eux ; sur place, le nombre sans bouton */
 .portail-accueil-ici { display: grid; justify-items: start; }
 .portail-accueil-ici > span { pointer-events: auto; color: var(--nv-texte-doux); }
 .portail-accueil-ici > a:not([hidden]) + span { padding-left: calc(var(--nv-esp-2) + 8px); }
 .portail-accueil-parties { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-shadow: inherit; cursor: pointer; }
-/* Téléphone debout : « Fais défiler » passe au-dessus de ces textes, qui vont jusqu'au milieu */
+/* « Fais défiler » reste libre : ces textes s'arrêtent avant lui ; téléphone debout, il passe au-dessus d'eux */
+@media (min-width: 30.01rem) { .portail-accueil-ici { max-width: calc(50% - 4rem); } }
 @media (max-width: 30rem) {
-    .portail-accueil-bas:has(.portail-accueil-ici > span:not([hidden])) .portail-accueil-geste { bottom: calc(var(--nv-esp-2) + 46px + env(safe-area-inset-bottom)); }
+    .portail-accueil-bas:has(.portail-accueil-ici > :not([hidden])) .portail-accueil-geste { bottom: calc(var(--nv-esp-2) + 46px + env(safe-area-inset-bottom)); }
     .portail-accueil-bas:has(.portail-accueil-ici > a:not([hidden]) + span:not([hidden])) .portail-accueil-geste { bottom: calc(var(--nv-esp-2) + 90px + env(safe-area-inset-bottom)); }
 }
 .portail-accueil-parties:hover { text-decoration: underline; text-underline-offset: 3px; }

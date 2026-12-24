@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
-import { api, joueurDuJeu, pastille, profilModifiePourLeJeu } from '../../portail/navinum.js';
+import { api, joueurDuJeu, pastille, profilModifiePourLeJeu, reglages } from '../../portail/navinum.js';
+import { phrasePresence } from '../../portail/presence.js';
 
 /*
  * « Mon profil » (#91) : chargé et enregistré via @navinum/api. Un invité ne règle que son pseudo et son avatar ;
@@ -55,7 +56,7 @@ export default class extends Controller {
         this.montrerTarget.checked = visible;
         this.etreVuExplicationTarget.textContent = visible
             ? 'Les visiteurs connectés voient ton pseudo et ton avatar dans « En ce moment », et peuvent t’inviter à jouer.'
-            : 'Pour l’instant, tu ne comptes que dans les nombres (« 12 visiteurs dans l’exposition »). Personne ne voit ton pseudo.';
+            : `Pour l’instant, tu ne comptes que dans les nombres (« ${phrasePresence(reglages.presence, 'exposition', 12)} »). Personne ne voit ton pseudo.`;
         this.apercuTarget.hidden = !visible;
         if (visible) {
             const nouvelle = pastille(this.profil);
