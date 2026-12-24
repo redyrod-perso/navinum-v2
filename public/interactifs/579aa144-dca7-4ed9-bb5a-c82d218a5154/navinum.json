@@ -13,6 +13,64 @@
   "description": "Jeu à plusieurs de capture de zones : chaque mineur trace des lignes pour découper le voile et dévoiler une image du musée ; la plus grande surface dévoilée gagne la manche. Huit monuments du monde par défaut.",
   "source_type": "html5",
   "pointEntree": "index.html",
+  "credits": [
+    {
+      "titre": "La tour Eiffel",
+      "auteur": "Jorge Royan (www.royan.com.ar)",
+      "source": "https://commons.wikimedia.org/wiki/File:Paris_-_The_Eiffel_Tower_in_spring_-_2307.jpg",
+      "licence": "CC BY-SA 3.0",
+      "modifications": "Photo recadrée."
+    },
+    {
+      "titre": "Le Colisée",
+      "auteur": "Jebulon",
+      "source": "https://commons.wikimedia.org/wiki/File:Colosseo_Rome_2.jpg",
+      "licence": "CC0",
+      "modifications": "Photo recadrée."
+    },
+    {
+      "titre": "Le palais de Westminster et Big Ben",
+      "auteur": "Colin (Wikimedia Commons)",
+      "source": "https://commons.wikimedia.org/wiki/File:Palace_of_Westminster_from_the_dome_on_Methodist_Central_Hall.jpg",
+      "licence": "CC BY-SA 4.0",
+      "modifications": "Photo recadrée."
+    },
+    {
+      "titre": "Les pyramides de Gizeh",
+      "auteur": "Ricardo Liberato",
+      "source": "https://commons.wikimedia.org/wiki/File:All_Gizah_Pyramids.jpg",
+      "licence": "CC BY-SA 2.0",
+      "modifications": "Photo recadrée."
+    },
+    {
+      "titre": "Le Taj Mahal",
+      "auteur": "Yann Forget (Wikimedia Commons), retouchée par King of Hearts",
+      "source": "https://commons.wikimedia.org/wiki/File:Taj_Mahal,_Agra,_India_edit2.jpg",
+      "licence": "CC BY-SA 4.0",
+      "modifications": "Photo recadrée."
+    },
+    {
+      "titre": "Le Machu Picchu",
+      "auteur": "Diego Delso",
+      "source": "https://commons.wikimedia.org/wiki/File:Machu_Picchu,_Per%C3%BA,_2015-07-30,_DD_47.JPG",
+      "licence": "CC BY-SA 4.0",
+      "modifications": "Photo recadrée."
+    },
+    {
+      "titre": "La Grande Muraille de Chine",
+      "auteur": "Velatrix",
+      "source": "https://commons.wikimedia.org/wiki/File:Great_Wall_of_China_July_2006.JPG",
+      "licence": "CC0",
+      "modifications": "Photo recadrée."
+    },
+    {
+      "titre": "La statue de la Liberté",
+      "auteur": "Dietmar Rabich",
+      "source": "https://commons.wikimedia.org/wiki/File:New_York_City_(New_York,_USA),_Statue_of_Liberty_--_2012_--_6660.jpg",
+      "licence": "CC BY-SA 4.0",
+      "modifications": "Photo recadrée."
+    }
+  ],
   "events": [
     {
       "type": "niveau.termine",

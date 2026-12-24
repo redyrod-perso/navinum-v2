@@ -13,6 +13,15 @@
   "description": "Escape game coopératif en vue isométrique (prototype, mission « La bibliothèque interdite ») : en équipe de 2 à 8 (l'hôte crée l'équipe et partage un code ou un lien) ou seul pour s'entraîner, explorez les trois salles des archives (vestibule, salle des chroniques, observatoire), reliées par des portes qui s'ouvrent au fil des énigmes, rassemblez les indices répartis entre vous et résolvez ensemble les énigmes cachées dans les objets (code, choix, chronologie, association, image), vérifiées par le serveur, avant la fin du chronomètre commun.",
   "source_type": "html5",
   "pointEntree": "index.html",
+  "credits": [
+    {
+      "titre": "La bibliothèque de l'abbaye d'Admont",
+      "auteur": "Jorge Royan (www.royan.com.ar)",
+      "source": "https://commons.wikimedia.org/wiki/File:Austria_-_Admont_Abbey_Library_-_1277.jpg",
+      "licence": "CC BY-SA 3.0",
+      "modifications": "Photo recadrée."
+    }
+  ],
   "events": [
     {
       "type": "objet.examine",

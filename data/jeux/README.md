@@ -168,3 +168,9 @@ de l'interactif déclare lui-même un réglage `titre` (la malle à ranger), qui
 
 Images : domaine public ou droits acquis, source et licence toujours renseignées ; 1 600 px au plus pour garder le
 dépôt léger.
+
+Crédits (#447) : `titre`, `auteur`, `source` et `licence` de chaque image sont **montrés aux visiteurs** sur la page
+« Crédits » du portail (`/credits`), sans rien déclarer de plus. Écrire la licence sous son nom exact (« CC BY-SA 4.0 »,
+« CC0 », « Domaine public ») : le lien vers son texte en dépend. Les œuvres livrées dans le dossier d'un interactif se
+déclarent dans son manifeste, clé `credits` (`docs/projet/kit-developpeur.md`, « Le manifeste »), pas ici. Auteur ou
+licence incertains : ne pas deviner, ne pas utiliser l'image.

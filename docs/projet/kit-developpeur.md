@@ -1710,6 +1710,16 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   L'import ne le fait que si l'interactif n'a pas encore de logo : ensuite l'admin fait foi (Admin › Interactifs).
   Image carrée (affichée en rond), 800 px suffisent ; une image libre de droits, toujours créditée. Une adresse
   (`"logo": "https://…"`) reste reprise telle quelle. `bin/nouvel-interactif` retire le logo du modèle : à remplacer.
+- `credits` (#447) : **les œuvres livrées avec le jeu** (photos, dessins, modèles 3D, sons, données), montrées aux visiteurs
+  sur la page « Crédits » du portail (`/credits`). Obligatoire dès qu'une licence demande de citer l'auteur (CC BY,
+  CC BY-SA, Licence Ouverte…) :
+  `"credits": [{ "titre": "Le Colisée", "auteur": "…", "source": "https://…", "licence": "CC BY-SA 4.0", "modifications": "Photo recadrée." }]`.
+  - `titre` et `licence` obligatoires ; `auteur` aussi avec une licence CC BY. Champ inconnu ou manquant : import refusé.
+  - Le lien vers le texte de la licence est ajouté tout seul pour les noms exacts « CC BY-SA 4.0 » (et la famille CC BY),
+    « CC0 » et « Licence Ouverte Etalab 2.0 » ; pour une autre, donner `licenceUrl`.
+  - Le manifeste est la seule source : chaque import remplace la liste. **Le titre est public** : ne pas y écrire une réponse.
+  - Le jeu garde ses propres mentions (cartel, carte). Lien direct vers ses crédits : `/credits#interactif-<id>`.
+  - N'inventez jamais un auteur ni une licence : sans information sûre, n'utilisez pas l'image.
 
 ## Un moteur partagé par plusieurs jeux (ex. jeux de carte, #192)
 

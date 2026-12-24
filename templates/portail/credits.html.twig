@@ -1,0 +1,42 @@
+{% extends 'portail/_layout.html.twig' %}
+{% block title %}Crédits · Navinum{% endblock %}
+{% block description %}Auteurs, sources et licences des images et des œuvres montrées dans Navinum.{% endblock %}
+
+{# Titre, auteur, source, licence : ce que demandent les licences Creative Commons (#447) #}
+{% macro liste(credits) %}
+    <ul>
+        {% for c in credits %}
+            <li>
+                <cite>{{ c.titre }}</cite>{% if c.auteur %}, {{ c.auteur }}{% endif %}
+                {% if c.licence %}· {% if c.licenceUrl %}<a href="{{ c.licenceUrl }}" rel="license">{{ c.licence }}</a>{% else %}{{ c.licence }}{% endif %}{% endif %}
+                {% if c.sourceUrl %}· <a href="{{ c.sourceUrl }}" aria-label="Source : {{ c.titre }}">Source</a>{% elseif c.source %}· Source : {{ c.source }}{% endif %}
+                {% if c.modifications %}<br><span class="nv-doux">{{ c.modifications }}</span>{% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+{% endmacro %}
+
+{% block contenu %}
+<div class="portail-page portail-connexion-page">
+    <h1>Crédits</h1>
+    <article class="nv-carte portail-texte">
+        <p>Les images que tu vois dans Navinum ont des auteurs : les voici, avec la source et la licence de chaque œuvre.</p>
+        <p>Certaines images ont été recadrées ou réduites pour l'écran. Une image sous licence CC BY-SA reste sous la même
+            licence une fois modifiée.</p>
+        {% if interactifs is empty and expositions is empty %}<p>Aucun crédit à afficher pour le moment.</p>{% endif %}
+        {% for interactif in interactifs %}
+            <section id="interactif-{{ interactif.id }}" aria-labelledby="titre-{{ interactif.id }}">
+                <h2 id="titre-{{ interactif.id }}">{{ interactif.libelle }}</h2>
+                {{ _self.liste(interactif.credits) }}
+            </section>
+        {% endfor %}
+        {% if expositions is not empty %}
+            <section id="expositions" aria-labelledby="titre-expositions">
+                <h2 id="titre-expositions">Expositions et parcours</h2>
+                {{ _self.liste(expositions) }}
+            </section>
+        {% endif %}
+    </article>
+    <a class="nv-bouton nv-bouton--discret" href="{{ path('portail_accueil') }}">← Retour à l'accueil</a>
+</div>
+{% endblock %}

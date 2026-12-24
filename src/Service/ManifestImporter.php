@@ -6,6 +6,7 @@ use App\Entity\Interactif;
 use App\Entity\Media;
 use App\Entity\Medaille;
 use App\Gamification\RulesSchema;
+use App\Portail\Credits;
 use App\Repository\InteractifRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -22,6 +23,7 @@ use Symfony\Component\Uid\Uuid;
  *   "source_type": "html5",
  *   "pointEntree": "index.html",       // interactif hébergé : public/interactifs/<id>/<pointEntree>
  *   "url": "https://jeu.exemple.org/", // OU interactif externe : adresse de lancement
+ *   "credits": [{"titre": "…", "auteur": "…", "source": "https://…", "licence": "CC BY-SA 4.0"}], // voir App\Portail\Credits
  *   "events": [{"type": "jeu.termine", "description": "…"}],
  *   "configSchema": { JSON Schema avec valeurs default },
  *   "gamification": {
@@ -92,6 +94,11 @@ final class ManifestImporter
         $schema = $manifest['configSchema'] ?? null;
         if (null !== $schema && [] !== ($erreursSchema = ConfigSchema::erreursDuSchema($schema))) {
             throw new \InvalidArgumentException('"configSchema" : '.implode(' ; ', $erreursSchema));
+        }
+
+        $credits = $manifest['credits'] ?? null;
+        if (null !== $credits && [] !== ($erreursCredits = Credits::erreurs($credits))) {
+            throw new \InvalidArgumentException('"credits" : '.implode(' ; ', $erreursCredits));
         }
 
         $gamification = $manifest['gamification'] ?? null;
@@ -217,6 +224,7 @@ final class ManifestImporter
                 $interactif->$setter($manifest[$key]);
             }
         }
+        $interactif->setCredits($credits); // #447 : le manifeste est la seule source, crédits retirés compris
         if (null !== $mediaLogo) {
             $interactif->setLogo($mediaLogo->getAdresse());
         }
