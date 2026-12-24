@@ -65,11 +65,11 @@ async function finDeManche(joueurs, derniere) {
     }));
 }
 
-/** Classement final, « (vous) » remplacé par rien : identique chez tous, sans erreur dans la console. */
+/** Classement final, « (toi) » remplacé par rien : identique chez tous, sans erreur dans la console. */
 async function finIdentique(joueurs) {
     const classements = await Promise.all(joueurs.map(async (j) => {
         await expect(j.page.getByRole('button', { name: 'Nouvelle partie' })).toBeVisible({ timeout: 30_000 });
-        return (await j.page.locator('.dv-rangs li').allInnerTexts()).map((l) => l.replace(/\s*\(vous\)/, '').replace(/\s+/g, ' ').trim());
+        return (await j.page.locator('.dv-rangs li').allInnerTexts()).map((l) => l.replace(/\s*\(toi\)/, '').replace(/\s+/g, ' ').trim());
     }));
     for (const c of classements.slice(1)) expect(c).toEqual(classements[0]);
     for (const j of joueurs) expect(j.erreurs, `erreurs console de ${j.pseudo}`).toEqual([]);

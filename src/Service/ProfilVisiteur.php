@@ -79,7 +79,7 @@ final class ProfilVisiteur
     {
         $compte = CompteVisiteur::TYPE === $visiteur->getType();
         if (!$compte && [] !== array_intersect(array_keys($donnees), self::CHAMPS_COMPTE)) {
-            throw new CompteRefuse('VALIDATION', 'Créez un compte pour compléter votre profil (prénom, newsletter…).');
+            throw new CompteRefuse('VALIDATION', 'Crée un compte pour compléter ton profil (prénom, newsletter…).');
         }
         $modifies = [];
         $texte = static function (string $champ, int $max) use ($donnees): ?string {

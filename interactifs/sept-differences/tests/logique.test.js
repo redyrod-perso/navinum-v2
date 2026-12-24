@@ -130,7 +130,7 @@ test('fin d’une course à plusieurs : gagnant, classement par trouvailles puis
     assert.equal(perdu.succes, false);
     assert.deepEqual(perdu.classement.map((j) => [j.nom, j.points]), [['Tom', 31], ['Léa', 30], ['Zoé', 28]]);
     assert.equal(joueurs[0].nom, 'Léa', 'la liste reçue n’est pas modifiée');
-    assert.equal(bilanFin({ joueurs, epreuve: epreuve(), gagnant: 'Léa', victoire: true }).titre, 'Vous avez gagné la course !');
+    assert.equal(bilanFin({ joueurs, epreuve: epreuve(), gagnant: 'Léa', victoire: true }).titre, 'Tu as gagné la course !');
     assert.equal(bilanFin({ joueurs, epreuve: epreuve() }).titre, 'Égalité !');
 });
 

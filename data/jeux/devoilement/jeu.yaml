@@ -65,8 +65,8 @@ interactif:
 exposition:
   monuments:
     libelle: Monuments du monde
-    synopsis: Huit monuments cachés sous un voile, de Paris à New York. À vous de les dévoiler !
-    description: Un jeu d'arcade pour tous les âges. Tracez des lignes pour découper le voile, évitez les rôdeurs et les gardiens, et découvrez l'histoire de chaque monument.
+    synopsis: Huit monuments cachés sous un voile, de Paris à New York. À toi de les dévoiler !
+    description: Un jeu d'arcade pour tous les âges. Trace des lignes pour découper le voile, évite les rôdeurs et les gardiens, et découvre l'histoire de chaque monument.
     logo: '@image:tour-eiffel'
     illustration: '@image:tour-eiffel'
     scene:

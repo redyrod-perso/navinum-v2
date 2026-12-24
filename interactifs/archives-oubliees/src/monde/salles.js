@@ -87,5 +87,5 @@ function deLaSalle(titre) {
 /** Phrase d'une porte fermée (accordée à la porte, quel que soit le titre de la salle). */
 export function phrasePorteFermee(salle, manquantes) {
     const vers = `La porte vers ${dansLaPhrase(salle.titre)} est fermée`;
-    return manquantes.length ? `${vers} : résolvez d’abord ${manquantes.map((t) => `« ${t} »`).join(', ')}.` : `${vers}.`;
+    return manquantes.length ? `${vers} : résous d’abord ${manquantes.map((t) => `« ${t} »`).join(', ')}.` : `${vers}.`;
 }

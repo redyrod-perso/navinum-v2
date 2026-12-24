@@ -51,21 +51,21 @@ export function encoderReponse(enigme, saisie) {
     switch (enigme.type) {
         case 'code': {
             const t = typeof saisie === 'string' ? saisie.trim() : '';
-            return t ? { reponse: t.slice(0, 120) } : { erreur: 'Saisissez une réponse.' };
+            return t ? { reponse: t.slice(0, 120) } : { erreur: 'Saisis une réponse.' };
         }
         case 'choix':
             return Number.isInteger(saisie) && enigme.choix[saisie] !== undefined
                 ? { reponse: enigme.choix[saisie] }
-                : { erreur: 'Choisissez une réponse.' };
+                : { erreur: 'Choisis une réponse.' };
         case 'ordre':
             return permutation(saisie, enigme.choix.length)
                 ? { reponse: saisie.map((i) => i + 1).join(',') }
-                : { erreur: 'Classez tous les éléments.' };
+                : { erreur: 'Classe tous les éléments.' };
         case 'association': {
             const n = enigme.choix.length;
             const complet = Array.isArray(saisie) && saisie.length === n
                 && saisie.every((v) => Number.isInteger(v) && v >= 0 && v < enigme.associes.length);
-            if (!complet) return { erreur: 'Reliez chaque élément.' };
+            if (!complet) return { erreur: 'Relie chaque élément.' };
             if (new Set(saisie).size !== n) return { erreur: 'Chaque élément de droite ne sert qu’une fois.' };
             return { reponse: saisie.map((i) => i + 1).join(',') };
         }
@@ -73,7 +73,7 @@ export function encoderReponse(enigme, saisie) {
             return saisie && Number.isInteger(saisie.colonne) && Number.isInteger(saisie.ligne)
                 && saisie.colonne >= 0 && saisie.colonne < enigme.colonnes && saisie.ligne >= 0 && saisie.ligne < enigme.lignes
                 ? { reponse: nomCase(saisie.colonne, saisie.ligne) }
-                : { erreur: 'Touchez une case de l’image.' };
+                : { erreur: 'Touche une case de l’image.' };
         default:
             return { erreur: 'Type d’énigme inconnu.' };
     }
@@ -84,13 +84,13 @@ export function encoderReponse(enigme, saisie) {
  * une énigme « à deux » se valide en deux temps).
  */
 export function messageVerification(resultat, { seul = false } = {}) {
-    if (!resultat.juste) return { ton: 'erreur', texte: 'Ce n’est pas la bonne réponse. Cherchez encore !' };
+    if (!resultat.juste) return { ton: 'erreur', texte: 'Ce n’est pas la bonne réponse. Cherche encore !' };
     const a = resultat.attente;
     if (a && a.prets < a.requis) {
         return {
             ton: 'attente',
             texte: seul
-                ? 'Bonne réponse ! C’est un mécanisme à deux mains : validez une seconde fois dans quelques secondes.'
+                ? 'Bonne réponse ! C’est un mécanisme à deux mains : valide une seconde fois dans quelques secondes.'
                 : `Bonne réponse ! Il faut qu’un coéquipier valide aussi (${a.prets} sur ${a.requis}), vite !`,
         };
     }

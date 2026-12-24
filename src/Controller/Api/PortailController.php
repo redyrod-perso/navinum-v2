@@ -49,7 +49,7 @@ final class PortailController extends AbstractController
     public function lancer(Request $request, string $id): JsonResponse
     {
         if (!$this->limiteLancement->create((string) $request->getClientIp())->consume()->isAccepted()) {
-            return new JsonResponse(['error' => 'Trop de lancements : réessayez dans un instant.', 'code' => 'TROP_DE_TENTATIVES'], 429);
+            return new JsonResponse(['error' => 'Trop de lancements : réessaie dans un instant.', 'code' => 'TROP_DE_TENTATIVES'], 429);
         }
         $corps = json_decode($request->getContent(), true);
         $lancement = $this->portail->lancer($id, $this->jetons->fromRequest($request), \is_array($corps) ? $corps['exposition'] ?? null : null);
@@ -63,11 +63,11 @@ final class PortailController extends AbstractController
     public function lancerInteractif(Request $request, string $id): JsonResponse
     {
         if (!$this->limiteLancement->create((string) $request->getClientIp())->consume()->isAccepted()) {
-            return new JsonResponse(['error' => 'Trop de lancements : réessayez dans un instant.', 'code' => 'TROP_DE_TENTATIVES'], 429);
+            return new JsonResponse(['error' => 'Trop de lancements : réessaie dans un instant.', 'code' => 'TROP_DE_TENTATIVES'], 429);
         }
         $joueur = $this->jetons->fromRequest($request);
         if (null === $joueur) {
-            return new JsonResponse(['error' => 'Connectez-vous pour jouer.', 'code' => 'NON_IDENTIFIE'], 401);
+            return new JsonResponse(['error' => 'Connecte-toi pour jouer.', 'code' => 'NON_IDENTIFIE'], 401);
         }
         $lancement = $this->portail->lancerInteractif($id, $joueur);
 
@@ -81,7 +81,7 @@ final class PortailController extends AbstractController
     {
         $joueur = $this->jetons->fromRequest($request);
         if (null === $joueur) {
-            return new JsonResponse(['error' => 'Connectez-vous pour voir votre progression.', 'code' => 'NON_IDENTIFIE'], 401);
+            return new JsonResponse(['error' => 'Connecte-toi pour voir ta progression.', 'code' => 'NON_IDENTIFIE'], 401);
         }
 
         $progression = $this->portail->progression($joueur);
@@ -99,7 +99,7 @@ final class PortailController extends AbstractController
     {
         $joueur = $this->jetons->fromRequest($request);
         if (null === $joueur) {
-            return new JsonResponse(['error' => 'Connectez-vous pour voir vos médailles.', 'code' => 'NON_IDENTIFIE'], 401);
+            return new JsonResponse(['error' => 'Connecte-toi pour voir tes médailles.', 'code' => 'NON_IDENTIFIE'], 401);
         }
 
         return $this->json(['medailles' => $medailles->pour($joueur)]);

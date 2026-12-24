@@ -178,7 +178,7 @@
                     }
                   },
                   "anecdote": {
-                    "title": "Anecdote (« Le saviez-vous ? »)",
+                    "title": "Anecdote (« Le savais-tu ? »)",
                     "description": "Facultatif. Courte anecdote montrée après la réponse, sur un cartel. Secrète comme la bonne réponse : envoyée par le serveur seulement une fois la question répondue (elle pourrait la trahir).",
                     "type": "string",
                     "maxLength": 240,

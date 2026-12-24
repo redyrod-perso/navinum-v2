@@ -670,7 +670,7 @@ Guide de style : `/theme/index.html`.
 ```javascript
 // Hors borne : le joueur est celui du portail Navinum (même appareil, même jeton)
 const joueur = await api.auth.exigerJoueur();   // sans joueur : écran de connexion du portail, puis retour ici
-afficher(`Vous jouez en tant que ${joueur.pseudo}`);
+afficher(`Tu joues en tant que ${joueur.pseudo}`);
 
 // Changer de joueur
 await api.auth.deconnecter();
@@ -1282,7 +1282,7 @@ Depuis 0.60.0 (#427), le bandeau laisse la place à **deux coins flottants**, en
 aucune place au jeu, en portrait comme en paysage. L'objet reste `api.bandeau`.
 
 - **Coin gauche** : **retour au portail** (icône maison, confirmé par un **appui maintenu 1,5 s** : un anneau se
-  remplit, un appui bref annonce « Maintenez pour revenir au portail ») et **plein écran** (masqué si l'appareil ne le
+  remplit, un appui bref annonce « Maintiens pour revenir au portail ») et **plein écran** (masqué si l'appareil ne le
   permet pas, comme sur iPhone ; `pleinEcran: false` pour le masquer).
 - **Coin droit** : l'**avatar** du joueur (son avatar dessiné #404, sinon son initiale). Il ouvre le **panneau du
   profil** : pseudo, XP (détail par typologie au survol), médailles et niveau, **dernières notifications** (5 au
@@ -1311,7 +1311,7 @@ api.bandeau.masquer();                                  // borne, écran sans co
 - **Sources** : le joueur (`api.auth`, suivi à chaque changement), sa progression (`api.portail.progression()`), ses
   gains en direct (`api.gamification.onGains()`), et toute partie créée par `api.multijoueur.partie()` (suivie
   automatiquement, `api.bandeau.suivrePartie()`) : arrivées et départs du groupe, points des autres, éléments trouvés
-  d'une épreuve partagée, fin de partie. Un bot porte toujours la marque « bot » (« Pinceau (bot) joue avec vous »).
+  d'une épreuve partagée, fin de partie. Un bot porte toujours la marque « bot » (« Pinceau (bot) joue avec toi »).
 - **Notifications** : `notifier()` les annonce aux lecteurs d'écran (`aria-live="polite"`), les garde dans le panneau
   et allume la pastille ; elles ne masquent jamais le jeu. `{ discret: true }` : annoncée seulement.
 - **Gains animés**, communs à tous les jeux : un « +N XP » s'envole de l'avatar, et chaque **nouvelle médaille** est
@@ -1379,7 +1379,7 @@ commandes.arreter();                       // fin de partie : écouteurs retiré
 ```javascript
 const { annoncer, pieger } = NavinumAPI.accessibilite;
 
-annoncer('Manche 2 sur 5 : à vous de jouer');   // manche, tour, score, fin : en texte, jamais seulement dessiné
+annoncer('Manche 2 sur 5 : à toi de jouer');   // manche, tour, score, fin : en texte, jamais seulement dessiné
 
 const liberer = pieger(panneau, { echap: fermer }); // panneau qui n'est pas un <dialog> modal
 // … à la fermeture
@@ -1581,7 +1581,7 @@ const { texte, rang, reste } = await partie.indice(1);   // CONFLIT quand il n'e
 > Depuis la version 0.44.0 (#258)
 
 Un élément peut exiger que **plusieurs joueurs distincts** donnent la bonne réponse dans une courte fenêtre (deux
-leviers à actionner ensemble, « appuyez ensemble » d'un quiz d'équipe). Dans `x-navinum.epreuve` :
+leviers à actionner ensemble, « appuyer ensemble » d'un quiz d'équipe). Dans `x-navinum.epreuve` :
 `"conjoint": { "joueurs": 2, "fenetre": 3000, "delai": 800, "champ": "ensemble" }` (fenêtre et délai en ms, horloge
 du serveur ; `champ` facultatif : seuls les éléments dont ce champ vaut `true`, ou un entier ≥ 2 qui remplace
 `joueurs`, sont conjoints ; sans lui, tous les éléments le sont).
@@ -1887,7 +1887,7 @@ try {
 } catch (err) {
     const info = NavinumAPI.erreurs.decrire(err);
     // { code: 'PARTIE_EN_COURS', titre: 'Partie en cours',
-    //   message: 'Une partie est en cours dans ce groupe : attendez la fin ou choisissez un autre groupe.',
+    //   message: 'Une partie est en cours dans ce groupe : attends la fin ou choisis un autre groupe.',
     //   reessayable: true, action: 'CHOISIR_AUTRE_GROUPE', status: 409, details: {…}, erreur: err }
     afficherBandeau(info.titre, info.message, info.reessayable);
 }
@@ -2020,7 +2020,7 @@ try {
 } catch (error) {
     if (error instanceof NavinumAPI.NetworkError) {
         // Problème de connexion
-        alert('Vérifiez votre connexion internet');
+        alert('Vérifie ta connexion internet');
     } else if (error instanceof NavinumAPI.NotFoundError) {
         // Session n'existe pas
         console.log('Session introuvable, création...');
@@ -2033,7 +2033,7 @@ try {
         console.error('Données invalides:', error.details);
     } else if (error instanceof NavinumAPI.ServerError) {
         // Erreur serveur
-        alert('Erreur serveur, réessayez plus tard');
+        alert('Erreur serveur, réessaie plus tard');
     } else {
         // Autre erreur
         console.error('Erreur:', error.message);

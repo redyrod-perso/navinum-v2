@@ -73,7 +73,7 @@ final class PresenceController extends AbstractController
         $visiteur = $this->jetons->fromRequest($request);
         // Comptes seulement (décision du porteur) : un invité, qui ne peut pas se montrer, ne voit que les nombres
         if (null === $visiteur || CompteVisiteur::TYPE !== $visiteur->getType() || !$visiteur->isActive()) {
-            return new JsonResponse(['error' => 'Connectez-vous pour voir qui joue en ce moment.', 'code' => 'NON_IDENTIFIE'], 401);
+            return new JsonResponse(['error' => 'Connecte-toi pour voir qui joue en ce moment.', 'code' => 'NON_IDENTIFIE'], 401);
         }
         if (!$this->limiteVisibles->create($visiteur->getId()->toRfc4122())->consume()->isAccepted()) {
             return self::trop();
@@ -84,6 +84,6 @@ final class PresenceController extends AbstractController
 
     private static function trop(): JsonResponse
     {
-        return new JsonResponse(['error' => 'Trop de demandes : réessayez dans un instant.', 'code' => 'TROP_DE_REQUETES'], 429);
+        return new JsonResponse(['error' => 'Trop de demandes : réessaie dans un instant.', 'code' => 'TROP_DE_REQUETES'], 429);
     }
 }

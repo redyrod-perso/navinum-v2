@@ -50,7 +50,7 @@ export function finDePartie(e) {
             b.duree !== null && gagne ? [el('dt', {}, 'Temps'), el('dd', { class: 'ao-resultats__nombre' }, formaterDuree(b.duree))] : null,
             el('dt', {}, 'Indices demandés'), el('dd', { class: 'ao-resultats__nombre' }, String(b.indices)),
             el('dt', {}, 'Réponses fausses'), el('dd', { class: 'ao-resultats__nombre' }, String(b.erreurs)),
-            seul() ? null : b.parJoueur.map((j) => [el('dt', {}, j.moi ? `${j.nom} (vous)` : j.nom), el('dd', {}, j.resolues.length ? j.resolues.join(', ') : '—')])),
+            seul() ? null : b.parJoueur.map((j) => [el('dt', {}, j.moi ? `${j.nom} (toi)` : j.nom), el('dd', {}, j.resolues.length ? j.resolues.join(', ') : '—')])),
         // Débriefing : explication et anecdote de chaque énigme résolue, à déplier
         el('ul', { class: 'ao-bilan' }, etat.enigmes.map((enigme) => {
             const d = debriefing(enigme, ep);

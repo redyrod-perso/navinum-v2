@@ -7,36 +7,30 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
-## [0.90.0] - 2026-12-24
+## [0.88.0] - 2026-12-24
+
+Une seule version pour les tickets du lot (#500, #501, #503 partie 2/2, #610, #611, #614).
 
 ### Added
 - **Rendez-vous programmés** (#501) : chaque partie de `api.multijoueur.ouvertes.lister()` et `suivre()` porte
   `rendezVous` (`{ titre, heure }`, ou null) quand le musée l'a ouverte à une heure annoncée. Tant que personne n'y est
   entré (`joueurs` : 0), le panneau « Rejouer avec d'autres » montre le titre du rendez-vous à la place de « Partie de… ».
   Rien à changer dans un interactif.
-
-## [0.89.0] - 2026-12-24
-
-### Added
-- **Parties ouvertes** (#500) : `api.multijoueur.ouvertes.lister()` et `suivre()` rendent aussi `parEtape`, le nombre de
-  parties par étape, même pour un compte caché ou un invité ; `api.presence` le donne dans `partiesParEtape`. Le portail
-  s'en sert pour dire combien de parties attendent dans une exposition ou un jeu. Rien à changer dans un interactif.
-
-## [0.88.0] - 2026-12-24
-
-### Added
 - **Parties ouvertes** (#500) : chaque partie de `api.multijoueur.ouvertes.lister()` et `suivre()` porte aussi `etape`,
-  `exposition`, `lien` (adresse de l'étape sur le portail, avec `?nvouverte=`) et `hote.avatarReglages` (avatar dessiné).
-  Le portail s'en sert pour montrer la partie sur la scène de son exposition. Rien à changer dans un interactif.
-
-## [0.88.0] - 2026-12-24
-
-### Added
+  `exposition`, `lien` (adresse de l'étape sur le portail, avec `?nvouverte=`) et `hote.avatarReglages` (avatar dessiné) ;
+  `parEtape` donne le nombre de parties par étape, même pour un compte caché ou un invité, et `api.presence` le donne dans
+  `partiesParEtape`. Le portail s'en sert pour montrer les parties sur ses scènes. Rien à changer dans un interactif.
 - **« Rejoindre avec un code »** dans le panneau « Rejouer avec d'autres » (#503), pour tous les joueurs (invité et borne
   compris) : la saisie du code remplace la liste, sans quitter l'écran de fin. Rien à écrire dans le jeu. Rendu propre au
   jeu : `modele().saisie`, `demanderCode()`, `saisirCode(texte)`, `rejoindreParCode()`, `fermerCode()`.
+- `api.portail.lancer(etapeId, { exposition })` (#611) : identifiant de l'exposition affichée, gardée avec le lancement. Au
+  retour, le visiteur retrouve cette exposition même si le parcours est dans plusieurs. Sans l'option, le serveur prend la
+  première exposition ouverte du parcours. Rien ne change pour les jeux (`?nv=`, contexte de lancement).
 
 ### Changed
+- **La librairie tutoie le joueur** (#610) : catalogue d'erreurs, connexion et compte, bandeau (« joue avec toi », « Tu as gagné ! »,
+  « Maintiens pour revenir au portail »), présence, invitations, parties. Codes d'erreur et API inchangés. Un jeu qui compare le
+  **texte** d'un message (et non son code) est à revoir.
 - **Depuis une partie finie**, `partie.rejoindreParCode()` ne quitte l'ancienne partie qu'une fois entré dans la nouvelle,
   comme `creer()` et `rejoindreOuverte()`. Code refusé (inconnu, partie complète, réseau…) : l'étape reste `terminee`, le
   jeu garde son écran de fin.
@@ -45,13 +39,6 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 - **Lien d'invitation (`?nvgroupe=`) ou de partie ouverte (`?nvouverte=`) ouvert sans être connecté** : la demande se perdait au
   retour de la connexion du portail, le joueur arrivait sur l'accueil du jeu. `portail.lancerInteractif(id, { depuis })` garde les
   paramètres de l'adresse de départ (#503).
-
-## [0.88.0] - 2026-12-24
-
-### Added
-- `api.portail.lancer(etapeId, { exposition })` (#611) : identifiant de l'exposition affichée, gardée avec le lancement. Au
-  retour, le visiteur retrouve cette exposition même si le parcours est dans plusieurs. Sans l'option, le serveur prend la
-  première exposition ouverte du parcours. Rien ne change pour les jeux (`?nv=`, contexte de lancement).
 
 ## [0.87.0] - 2026-12-24
 

@@ -22,7 +22,7 @@ export function ecranPseudo() {
             }
         },
     },
-    el('label', { class: 'nv-champ' }, el('span', {}, 'Votre nom'),
+    el('label', { class: 'nv-champ' }, el('span', {}, 'Ton nom'),
         el('input', { class: 'nv-saisie', name: 'pseudo', required: true, maxlength: '40', autocomplete: 'off' })),
     el('button', { class: 'nv-bouton nv-bouton--principal nv-bouton--large' }, 'Jouer'));
     afficher(formulaire);
@@ -49,8 +49,8 @@ export function ecranAccueil(message = null) {
     const intro = el('section', { class: 'nv-panneau nv-pile' },
         etat.enigmes.length ? el('h2', {}, `Mission : ${etat.mission.titre}`) : null,
         el('p', {}, etat.enigmes.length
-            ? `2049. Les Archives ont fermé leurs portes il y a dix ans. Entrez en équipe : ${etat.enigmes.length} énigmes se cachent dans les objets de ses ${etat.salles.length} salles, et les portes ne s’ouvrent qu’au fil des énigmes. Chacun de vous détient une partie des indices : partagez-les !`
-            : '2049. Les Archives ont fermé leurs portes il y a dix ans. Entrez en équipe dans les archives : des objets y attendent quelqu’un pour raconter leur histoire.'),
+            ? `2049. Les Archives ont fermé leurs portes il y a dix ans. Entre en équipe : ${etat.enigmes.length} énigmes se cachent dans les objets de ses ${etat.salles.length} salles, et les portes ne s’ouvrent qu’au fil des énigmes. Chaque coéquipier détient une partie des indices : partage les tiens !`
+            : '2049. Les Archives ont fermé leurs portes il y a dix ans. Entre en équipe dans les archives : des objets y attendent quelqu’un pour raconter leur histoire.'),
         aide());
     const zone = el('div', { class: 'ao-entree' });
     // Les écrans communs occupent la page (ni titre ni marges du jeu au-dessus) ; la mission suit, sous le choix

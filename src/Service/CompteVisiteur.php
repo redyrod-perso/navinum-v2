@@ -45,7 +45,7 @@ final class CompteVisiteur
     public function inscrire(string $email, string $motDePasse, ?string $pseudo, bool $newsletter, ?Visiteur $invite = null, bool $conditions = false): Visiteur
     {
         if (!$conditions) {
-            throw new CompteRefuse('VALIDATION', 'Acceptez les conditions d\'utilisation pour créer un compte.');
+            throw new CompteRefuse('VALIDATION', 'Accepte les conditions d\'utilisation pour créer un compte.');
         }
         $email = mb_strtolower(trim($email));
         if (!filter_var($email, \FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 180) {
@@ -60,7 +60,7 @@ final class CompteVisiteur
         }
         $existant = $this->visiteurs->findOneBy(['email' => $email]);
         if (null !== $existant && $existant !== $invite) {
-            throw new CompteRefuse('EMAIL_DEJA_UTILISE', 'Un compte existe déjà avec cette adresse : connectez-vous.');
+            throw new CompteRefuse('EMAIL_DEJA_UTILISE', 'Un compte existe déjà avec cette adresse : connecte-toi.');
         }
 
         // Seul un invité peut devenir un compte ; sinon, nouveau visiteur

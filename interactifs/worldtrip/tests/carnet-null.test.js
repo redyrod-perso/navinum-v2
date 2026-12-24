@@ -1,6 +1,6 @@
 /*
  * Pages de monuments du carnet (#543) : sur une page à découvrir (pas de « Voir sur la carte ») ou une page découverte
- * sans « Le saviez-vous ? », le texte « null » s'affichait, car `replaceChildren()` écrit un enfant `null` comme texte.
+ * sans « Le savais-tu ? », le texte « null » s'affichait, car `replaceChildren()` écrit un enfant `null` comme texte.
  * Faux DOM minimal qui reproduit ce comportement du navigateur : pas de navigateur ici.
  */
 import { test } from 'node:test';
@@ -44,12 +44,12 @@ function pages(voirSurLaCarte) {
     return textes;
 }
 
-test('aucune page de monument n’affiche « null » (à découvrir, sans « Le saviez-vous ? »)', () => {
+test('aucune page de monument n’affiche « null » (à découvrir, sans « Le savais-tu ? »)', () => {
     for (const voir of [() => () => {}, () => null]) {
         const [sansSaviez, aDecouvrir, complete] = pages(voir);
         for (const texte of [sansSaviez, aDecouvrir, complete]) assert.ok(!texte.includes('null'), texte);
-        assert.ok(sansSaviez.includes('Texte a') && !sansSaviez.includes('Le saviez-vous'));
-        assert.ok(aDecouvrir.includes('Approchez-vous') && !aDecouvrir.includes('Voir sur la carte'));
+        assert.ok(sansSaviez.includes('Texte a') && !sansSaviez.includes('Le savais-tu'));
+        assert.ok(aDecouvrir.includes('Approche-toi') && !aDecouvrir.includes('Voir sur la carte'));
         assert.ok(complete.includes('Anecdote c'));
     }
 });

@@ -91,7 +91,7 @@ function ecranPseudo() {
             }
         },
     },
-    el('label', { class: 'nv-champ' }, el('span', {}, 'Votre nom'),
+    el('label', { class: 'nv-champ' }, el('span', {}, 'Ton nom'),
         el('input', { class: 'nv-saisie', name: 'pseudo', required: true, maxlength: '40', autocomplete: 'off' })),
     el('button', { class: 'nv-bouton nv-bouton--principal nv-bouton--large' }, 'Jouer'));
     afficher(regles(), formulaire);
@@ -100,13 +100,13 @@ function ecranPseudo() {
 
 function regles() {
     return el('div', { class: 'nv-pile dv-regles' },
-        el('p', {}, 'Tracez des lignes dans le voile pour découper le plateau : chaque zone fermée sans ennemi dévoile un morceau de l’image.'),
+        el('p', {}, 'Trace des lignes dans le voile pour découper le plateau : chaque zone fermée sans ennemi dévoile un morceau de l’image.'),
         el('ul', { class: 'nv-doux' },
             el('li', {}, 'Le mineur avance tant que la flèche est tenue ; pendant un tracé, il est vulnérable.'),
             el('li', {}, 'Rôdeurs (étoiles) : leur zone reste voilée et ils coupent les tracés ; si chaque côté en abrite un, la plus petite zone se dévoile et ses rôdeurs s’enfuient. Gardiens (carrés) : ils patrouillent sur les bords.'),
-            el('li', {}, 'Ne restez pas immobile dans le voile : une mèche remonte votre tracé.'),
-            el('li', {}, 'À plusieurs : toucher le tracé d’un autre mineur y allume une mèche ; refermez le vôtre avant qu’elle vous rattrape. Le plus de surface dévoilée gagne la manche.'),
-            el('li', {}, 'Touchez ou entourez les bonus (ronds) pour les prendre ; les pièges (triangles) gênent un moment.')));
+            el('li', {}, 'Ne reste pas immobile dans le voile : une mèche remonte ton tracé.'),
+            el('li', {}, 'À plusieurs : toucher le tracé d’un autre mineur y allume une mèche ; referme le tien avant qu’elle te rattrape. Le plus de surface dévoilée gagne la manche.'),
+            el('li', {}, 'Touche ou entoure les bonus (ronds) pour les prendre ; les pièges (triangles) gênent un moment.')));
 }
 
 function ecranAccueil() {
@@ -138,7 +138,7 @@ function ecranFin({ terminee, rang = null }) {
     const { partie } = jeu;
     const nouveauRecord = partie.score > 0 && partie.score >= jeu.memoire.record;
     const titre = terminee
-        ? (rang === 1 ? 'Tout est dévoilé, bravo : vous gagnez !' : `Tout est dévoilé : vous finissez ${rang}e`)
+        ? (rang === 1 ? 'Tout est dévoilé, bravo : tu gagnes !' : `Tout est dévoilé : tu finis ${rang}e`)
         : 'Partie abandonnée';
     const niveauReprise = jeu.memoire.niveau;
     // En réseau, jouée seul (avec son bot) : rejouer avec d'autres (#503)
@@ -167,7 +167,7 @@ function ecranFin({ terminee, rang = null }) {
         },
         el('span', { class: 'dv-rang__numero dv-chiffre' }, totaux[k]),
         pastille(k),
-        el('span', { class: 'dv-rang__nom' }, k === MOI ? `${partie.noms[k]} (vous)` : partie.noms[k],
+        el('span', { class: 'dv-rang__nom' }, k === MOI ? `${partie.noms[k]} (toi)` : partie.noms[k],
             partie.bots[k] ? el('span', { class: 'dv-carte__bot' }, ' bot') : null),
         el('span', { class: 'dv-rang__points dv-chiffre' }, `${nombre(partie.scores[k])} pts`))))
         : null;
@@ -191,7 +191,7 @@ function ecranFin({ terminee, rang = null }) {
  * joueur de cette page (rang 0) affronte un bot (#334) : son nom est tiré parmi ceux du manifeste, sauf celui du joueur.
  */
 function joueursDeLaPartie(pseudo) {
-    const nom = pseudo || 'Vous';
+    const nom = pseudo || 'Toi';
     const libres = (jeu.bot?.noms ?? []).filter((n) => n.toLocaleLowerCase('fr') !== nom.toLocaleLowerCase('fr'));
     const nomBot = libres.length ? libres[Math.floor(Math.random() * libres.length)] : 'Bot';
     return [{ nom, bot: false }, { nom: nomBot, bot: true }];
@@ -270,7 +270,7 @@ async function lancerNiveau() {
 
 /**
  * Carte d'un joueur dans le panneau (#333) : pastille à son initiale (ronde, carrée pour un bot), nom, « bot »,
- * pourcentage dévoilé et vies. La vôtre est soulignée de votre couleur.
+ * pourcentage dévoilé et vies. La sienne est soulignée de sa couleur.
  */
 function carteJoueur(rang) {
     const { partie } = jeu;
@@ -285,7 +285,7 @@ function carteJoueur(rang) {
     },
     pastille(rang),
     el('span', { class: 'dv-carte__nom' }, partie.noms[rang],
-        rang === MOI ? el('span', { class: 'dv-carte__vous' }, ' (vous)') : null,
+        rang === MOI ? el('span', { class: 'dv-carte__vous' }, ' (toi)') : null,
         bot ? el('span', { class: 'dv-carte__bot' }, ' bot') : null),
     vues.pourcentage,
     vues.vies);
@@ -331,20 +331,20 @@ function construireEcranJeu(niveau) {
         pause: el('div', { class: 'nv-voile-pause', hidden: true },
             el('button', { type: 'button', class: 'nv-voile-pause__reprendre', 'aria-label': 'Reprendre la partie', onclick: () => basculerPause(false) }, '▶'),
             el('p', { class: 'nv-voile-pause__titre' }, 'Pause'),
-            // En réseau, la manche continue pour les autres : seul votre mineur s'arrête (attention à la mèche)
-            enReseau() ? el('p', { class: 'nv-petit' }, 'Les autres mineurs continuent : le vôtre reste immobile.') : null,
+            // En réseau, la manche continue pour les autres : seul mon mineur s'arrête (attention à la mèche)
+            enReseau() ? el('p', { class: 'nv-petit' }, 'Les autres mineurs continuent : le tien reste immobile.') : null,
             el('button', { type: 'button', class: 'nv-bouton nv-bouton--discret dv-abandonner', onclick: () => abandonner() }, 'Abandonner')),
         cartel: el('div', { class: 'dv-voile-pause', hidden: true }),
         // Revenu en cours de manche sans pouvoir retrouver la grille (#394) : il attend la manche suivante
         reprise: el('div', { class: 'dv-voile-pause', hidden: true },
             el('div', { class: 'nv-panneau nv-pile dv-reprise', role: 'status' },
                 el('h2', {}, 'Reprise à la manche suivante'),
-                el('p', {}, 'La grille de cette manche n’a pas pu être retrouvée après le rechargement : votre mineur rejoint les autres à la manche suivante.'))),
+                el('p', {}, 'La grille de cette manche n’a pas pu être retrouvée après le rechargement : ton mineur rejoint les autres à la manche suivante.'))),
         son: boutonIcone(jeu.sons.actif ? 'son' : 'muet', { 'aria-label': 'Son', 'aria-pressed': String(jeu.sons.actif), onclick: () => basculerSon() }),
         affiche: { score: null, vies: null },
     };
     jeu.vues = v;
-    // Score façon arcade (api.arcade) : chiffres à largeur fixe, vos vies en cœurs
+    // Score façon arcade (api.arcade) : chiffres à largeur fixe, vies du joueur en cœurs
     jeu.hud = api.arcade.creer(v.hud, { vies: jeu.config.vies });
     const marque = el('span', { class: 'dv-objectif', style: `left: ${niveau.objectif}%` });
     app.className = 'dv-jeu';
@@ -400,7 +400,7 @@ function mettreAJourPanneau() {
     // Jusqu'à la fin de la manche : le classement et le cartel passent devant
     v.reprise.hidden = !(enReseau() && repriseALaMancheSuivante() && !etat.fini);
     afficherScore(j.score);
-    // Vos vies en cœurs (une vie gagnée au-delà du départ ajoute un cœur) ; seulement quand elles changent
+    // Vies du joueur en cœurs (une vie gagnée au-delà du départ ajoute un cœur) ; seulement quand elles changent
     const vies = `${j.vies}/${Math.max(jeu.config.vies, j.vies)}`;
     if (vies !== v.affiche.vies) {
         v.affiche.vies = vies;
@@ -523,7 +523,7 @@ function traiter(e) {
             annoncer(`${e.fuites.length > 1 ? 'Les rôdeurs s’enfuient' : 'Le rôdeur s’enfuit'} dans l’autre zone ! +${nombre(e.points)} points, ${Math.floor(e.pourcentage)} %`);
         } else {
             annoncer(e.zone === 0
-                ? 'Seul le tracé est dévoilé : fermez une zone pour dévoiler l’image.'
+                ? 'Seul le tracé est dévoilé : ferme une zone pour dévoiler l’image.'
                 : `Zone dévoilée : +${nombre(e.points)} points, ${Math.floor(e.pourcentage)} %${e.elimines.length ? ' (rôdeur éliminé !)' : ''}`);
         }
     } else if (e.type === 'vie-perdue') {
@@ -531,26 +531,26 @@ function traiter(e) {
         if (!miens) return;
         sons.jouer('vie');
         annoncer({
-            meche: 'La mèche vous a rattrapé !', traqueur: 'Le traqueur vous a rattrapé !', gardien: 'Touché par un gardien !',
-            contact: `La mèche allumée par ${partie.noms[e.par] ?? 'un autre mineur'} vous a rattrapé !`,
+            meche: 'La mèche t’a rattrapé !', traqueur: 'Le traqueur t’a rattrapé !', gardien: 'Touché par un gardien !',
+            contact: `La mèche allumée par ${partie.noms[e.par] ?? 'un autre mineur'} t’a rattrapé !`,
         }[e.cause] ?? 'Touché par un rôdeur !');
     } else if (e.type === 'contact' && e.joueur === MOI) {
         sons.jouer('piege');
-        annoncer(`${partie.noms[e.par]} a touché votre tracé. Refermez-le avant que la mèche vous rattrape.`);
+        annoncer(`${partie.noms[e.par]} a touché ton tracé. Referme-le avant que la mèche te rattrape.`);
     } else if (e.type === 'toucher-distant' && e.par === MOI) {
         // En réseau : son appareil allume la mèche (et l'annonce) ; elle apparaît ici un instant après
-        annoncer(`Vous avez touché le tracé de ${partie.noms[e.joueur]} : sa mèche s’allume.`);
+        annoncer(`Tu as touché le tracé de ${partie.noms[e.joueur]} : sa mèche s’allume.`);
     } else if (e.type === 'contact' && e.par === MOI) {
-        annoncer(`Vous avez touché le tracé de ${partie.noms[e.joueur]} : sa mèche est allumée.`);
+        annoncer(`Tu as touché le tracé de ${partie.noms[e.joueur]} : sa mèche est allumée.`);
     } else if (e.type === 'elimine') {
         if (miens) {
             sons.jouer('perdu');
-            annoncer('Plus de vies : vous êtes éliminé de cette manche, votre surface compte toujours.');
+            annoncer('Plus de vies : la manche s’arrête pour toi, ta surface compte toujours.');
         } else {
             annoncer(`${partie.noms[e.joueur]} est éliminé de la manche.`);
         }
     } else if (e.type === 'bouclier' && miens) {
-        annoncer('Le bouclier vous a protégé.');
+        annoncer('Le bouclier t’a protégé.');
     } else if (e.type === 'objet' && miens) {
         sons.jouer(e.piege ? 'piege' : 'objet');
         annoncer(ANNONCES_OBJETS[e.objet]);
@@ -680,8 +680,8 @@ function pastille(rang) {
 function ecranClassement(etat, rang, voirCartel) {
     const { partie } = jeu;
     const lignes = classement(etat);
-    const titre = rang === 1 ? (lignes.filter((c) => c.rang === 1).length > 1 ? 'Ex aequo en tête de la manche' : 'Vous gagnez la manche')
-        : `Vous finissez ${rang}e de la manche`;
+    const titre = rang === 1 ? (lignes.filter((c) => c.rang === 1).length > 1 ? 'Ex aequo en tête de la manche' : 'Tu gagnes la manche')
+        : `Tu finis ${rang}e de la manche`;
     const totaux = rangsAuTotal(partie.scores);
     return el('article', { class: 'nv-panneau nv-pile dv-cartel dv-classement', 'aria-labelledby': 'dv-classement-titre' },
         el('p', { class: 'nv-petit nv-doux' }, `Manche ${partie.numero + 1} / ${jeu.niveaux.length} · ${CAUSES_FIN[etat.fini] ?? 'terminée'}`),
@@ -692,7 +692,7 @@ function ecranClassement(etat, rang, voirCartel) {
         },
         el('span', { class: 'dv-rang__numero dv-chiffre' }, c.rang),
         pastille(c.joueur),
-        el('span', { class: 'dv-rang__nom' }, c.joueur === MOI ? `${partie.noms[c.joueur]} (vous)` : partie.noms[c.joueur],
+        el('span', { class: 'dv-rang__nom' }, c.joueur === MOI ? `${partie.noms[c.joueur]} (toi)` : partie.noms[c.joueur],
             partie.bots[c.joueur] ? el('span', { class: 'dv-carte__bot' }, ' bot') : null,
             el('span', { class: 'dv-rang__detail' }, `${Math.floor(c.pourcentage)} % dévoilés · ${c.viesPerdues} vie${c.viesPerdues > 1 ? 's' : ''} perdue${c.viesPerdues > 1 ? 's' : ''}${c.elimine ? ' · éliminé' : ''}`)),
         el('span', { class: 'dv-rang__points dv-chiffre' }, `+${nombre(c.points)} pts`)))),

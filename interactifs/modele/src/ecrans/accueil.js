@@ -42,7 +42,7 @@ function ecranNom() {
             });
         },
     },
-    el('label', { class: 'nv-champ' }, el('span', {}, 'Votre nom'),
+    el('label', { class: 'nv-champ' }, el('span', {}, 'Ton nom'),
         el('input', { class: 'nv-saisie', name: 'pseudo', required: true, maxlength: '40', autocomplete: 'off' })),
     alerte(),
     el('button', { class: 'nv-bouton nv-bouton--principal nv-bouton--large', disabled: etatLocal.occupe }, 'Continuer')));
@@ -62,8 +62,8 @@ export function ecranAccueil() {
     if (entreeAffichee()) return undefined;
     const zone = el('div', { class: 'en-entree' });
     const presentation = el('section', { class: 'nv-panneau nv-pile en-presentation' },
-        el('p', {}, 'Résolvez les énigmes avant les autres, ou tous ensemble.'),
-        etatLocal.memoire.record > 0 ? el('p', { class: 'nv-doux' }, `Votre record : ${etatLocal.memoire.record}`) : null);
+        el('p', {}, 'Résous les énigmes avant les autres, ou avec les autres.'),
+        etatLocal.memoire.record > 0 ? el('p', { class: 'nv-doux' }, `Ton record : ${etatLocal.memoire.record}`) : null);
     afficherPage(zone, presentation);
     app.classList.add('en-page--entree'); // les écrans communs occupent toute la page, sans titre ni marges du jeu
     const commun = entree();

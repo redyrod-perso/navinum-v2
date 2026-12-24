@@ -2,6 +2,9 @@
 
 > Pages de Navinum en Twig + Stimulus : accueil et expositions sur un chemin animé, connexion, profil, RGPD, QR codes. Index et règles communes : `CLAUDE.md`. À tenir à jour avec le code.
 
+- **On tutoie le visiteur partout** (#610) : pages du portail et de compte (`templates/compte`), e-mails (`templates/emails` et
+  leurs objets), messages d'erreur de l'API, librairie et jeux. `tests/Unit/TutoiementTest.php` échoue si un « vous », un « votre » ou un
+  verbe en « -ez » y revient. L'admin vouvoie l'organisateur ; la page légale vouvoie aussi, tant que le porteur n'a pas tranché.
 - **Portail visiteur (#88)** : pages de Navinum en **Twig + Stimulus** (AssetMapper) — `/` l'accueil (le
   chemin des expositions, plus bas), `/expositions/{exposition}` la page d'une exposition (un carrefour et une ligne par
   parcours, plus bas) (`AccueilController`, gabarits `templates/portail/`, styles `assets/styles/portail.css`, contrôleurs
@@ -515,7 +518,7 @@
       **Présentation d'un jeu** : « N joueurs en ligne » ou le texte du musée (avatars et « Jade et Malo, et 1 autre qui ne se montre pas » pour un
       compte ; « Personne n'y joue en ce moment… » sinon). L'index des étapes porte `interactifId`.
     - **Page `/en-ce-moment`** (`portail_en_ce_moment`, contrôleur `portail--en-ce-moment`) : résumé (« 27 joueurs en
-      ligne. 7 se montrent aux autres… »), filtre par exposition (une ligne qui défile de côté), ligne « Vous » avec
+      ligne. 7 se montrent aux autres… »), filtre par exposition (une ligne qui défile de côté), ligne « Toi » avec
       « Modifier », une ligne par visiteur qui se montre (exposition, jeu de sa partie, « En partie » ou « Disponible »).
       Liste relue au plus toutes les 15 s, aux changements des nombres. Sans compte : les nombres et l'invitation.
     - **Profil** : rubrique « Être vu des autres visiteurs » (`#etre-vu`, comptes seulement), interrupteur enregistré

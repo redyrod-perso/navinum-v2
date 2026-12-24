@@ -104,7 +104,7 @@ function texteEquipe() {
     }
     // Plan allégé (seul avec le bot, #360) : pas de caisse lourde, donc rien à dire sur elles
     const allege = Boolean(etat.partage?.plans[etat.partage.entrepot]?.allege);
-    const aide = allege ? `${bot.nom} (bot) vous suit.` : `${bot.nom} (bot) vous suit. Poussez une ${textes().caisseLourde} : le bot vient la pousser avec vous.`;
+    const aide = allege ? `${bot.nom} (bot) te suit.` : `${bot.nom} (bot) te suit. Pousse une ${textes().caisseLourde} : le bot vient la pousser avec toi.`;
     if (bot.niveau === 'difficile') {
         const element = conseilDuBot();
         if (element !== null) return `${bot.nom} (bot) : « On fait tomber ${objet(element).nom} d'abord ? » ${aide}`;

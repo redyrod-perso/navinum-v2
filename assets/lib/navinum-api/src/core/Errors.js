@@ -81,7 +81,7 @@ export class NotFoundError extends NavinumAPIError {
  *     const ctx = await api.launch();
  * } catch (error) {
  *     if (error instanceof NavinumAPI.GoneError) {
- *         alert('Ce lien a expiré, relancez l\'interactif depuis la borne.');
+ *         alert('Ce lien a expiré, relance l\'interactif depuis la borne.');
  *     }
  * }
  */

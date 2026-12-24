@@ -107,7 +107,7 @@ class SessionController extends AbstractController
     /** Taille maximale des options d'un groupe (JSON encodé). */
     public const OPTIONS_MAX = 4000;
 
-    private const PARTIE_EN_COURS = 'Une partie est en cours dans ce groupe : attendez la fin ou choisissez un autre groupe.';
+    private const PARTIE_EN_COURS = 'Une partie est en cours dans ce groupe : attends la fin ou choisis un autre groupe.';
 
     /** Longueur maximale d'un identifiant de session (nom du groupe). */
     public const ID_MAX = 100;
@@ -194,7 +194,7 @@ class SessionController extends AbstractController
 
     private static function nonIdentifie(): JsonResponse
     {
-        return self::error('Identifiez-vous pour jouer en groupe.', 'NON_IDENTIFIE', 401);
+        return self::error('Identifie-toi pour jouer en groupe.', 'NON_IDENTIFIE', 401);
     }
 
     /** Pseudo du joueur d'index `$index` dans la partie (journal temps réel). */
@@ -234,7 +234,7 @@ class SessionController extends AbstractController
 
     private static function nomDejaPris(): JsonResponse
     {
-        return self::error('Un autre joueur du groupe porte déjà ce nom : choisissez-en un autre.', 'NOM_DEJA_PRIS', 409);
+        return self::error('Un autre joueur du groupe porte déjà ce nom : choisis-en un autre.', 'NOM_DEJA_PRIS', 409);
     }
 
     private static function nonJoueur(): JsonResponse
@@ -347,7 +347,7 @@ class SessionController extends AbstractController
 
     private static function refusExclu(): JsonResponse
     {
-        return self::error('L\'hôte vous a retiré de ce groupe : vous ne pouvez pas le rejoindre.', 'EXCLU', 403);
+        return self::error('L\'hôte t\'a retiré de ce groupe : tu ne peux pas le rejoindre.', 'EXCLU', 403);
     }
 
     private static function isValidId(string $sessionId): bool
@@ -365,7 +365,7 @@ class SessionController extends AbstractController
     {
         $max = $session['maxPlayers'] ?? self::MAX_PLAYERS_DEFAULT;
 
-        return self::error(\sprintf('Ce groupe est complet (%d joueurs maximum) : choisissez-en un autre.', $max), 'GROUPE_COMPLET', 409);
+        return self::error(\sprintf('Ce groupe est complet (%d joueurs maximum) : choisis-en un autre.', $max), 'GROUPE_COMPLET', 409);
     }
 
     /** Plus de place : joueurs et invitations nominatives en attente, qui réservent la leur (#426). */
@@ -610,7 +610,7 @@ class SessionController extends AbstractController
             return self::error(\sprintf('Liste des joueurs à inviter invalide (1 à %d).', InvitationsNominatives::MAX), 'VALIDATION', 400);
         }
         if (!$this->invitationLimiter->create($visiteur)->consume(\count($cles))->isAccepted()) {
-            return self::error('Trop d\'invitations envoyées : réessayez dans une minute.', 'TROP_DE_REQUETES', 429);
+            return self::error('Trop d\'invitations envoyées : réessaie dans une minute.', 'TROP_DE_REQUETES', 429);
         }
         $sessionId = $this->cle($sessionId, $request);
 
@@ -692,7 +692,7 @@ class SessionController extends AbstractController
             return self::nonIdentifie();
         }
         if (!$this->reponseLimiter->create($visiteur)->consume()->isAccepted()) {
-            return self::error('Trop de demandes : réessayez dans un instant.', 'TROP_DE_REQUETES', 429);
+            return self::error('Trop de demandes : réessaie dans un instant.', 'TROP_DE_REQUETES', 429);
         }
         $filtre = $request->query->get('interactif');
         $maintenant = time();
@@ -751,7 +751,7 @@ class SessionController extends AbstractController
             }
         }
         if (!$this->reponseLimiter->create($visiteur)->consume()->isAccepted()) {
-            return self::error('Trop de demandes : réessayez dans un instant.', 'TROP_DE_REQUETES', 429);
+            return self::error('Trop de demandes : réessaie dans un instant.', 'TROP_DE_REQUETES', 429);
         }
         $introuvable = self::error('Cette invitation n\'est plus valable : elle a expiré, ou la partie a commencé.', 'INVITATION_INTROUVABLE', 404);
         foreach ($this->sessions->avecInvitation($visiteur, time()) as $sessionId => $trouvee) {
@@ -804,10 +804,10 @@ class SessionController extends AbstractController
         }
         $ip = $request->getClientIp();
         if (!$this->codeLimiter->create(TentativesCode::cleAdresse($ip))->consume()->isAccepted()) {
-            return self::error('Trop de codes essayés : réessayez dans une minute.', 'TROP_DE_TENTATIVES', 429);
+            return self::error('Trop de codes essayés : réessaie dans une minute.', 'TROP_DE_TENTATIVES', 429);
         }
         if ($this->tentativesCode->bloque($visiteur, $ip)) {
-            return self::error('Trop de codes erronés : réessayez plus tard.', 'TROP_DE_TENTATIVES', 429);
+            return self::error('Trop de codes erronés : réessaie plus tard.', 'TROP_DE_TENTATIVES', 429);
         }
         $code = Invitation::normaliser($code);
         $session = null !== $code ? $this->sessions->parCode($code) : null;
@@ -816,7 +816,7 @@ class SessionController extends AbstractController
                 $this->tentativesCode->echec($visiteur, $ip);
             }
 
-            return self::error('Aucun groupe avec ce code : vérifiez-le auprès de l\'hôte.', 'SESSION_INTROUVABLE', 404);
+            return self::error('Aucun groupe avec ce code : vérifie-le auprès de l\'hôte.', 'SESSION_INTROUVABLE', 404);
         }
         $sessionId = Parties::id($session['id'], $session['interactif'] ?? null);
 
@@ -1132,7 +1132,7 @@ class SessionController extends AbstractController
             return self::nonIdentifie();
         }
         if (!$this->journalLimiter->create($visiteur)->consume()->isAccepted()) {
-            return self::error('Journal envoyé trop souvent : réessayez dans une minute.', 'TROP_DE_REQUETES', 429);
+            return self::error('Journal envoyé trop souvent : réessaie dans une minute.', 'TROP_DE_REQUETES', 429);
         }
         $evenements = JournalNavigateur::evenements(json_decode($contenu, true), $this->maintenant());
         if (\is_string($evenements)) {
@@ -1296,7 +1296,7 @@ class SessionController extends AbstractController
                 return self::error(\sprintf('Messages vocaux trop rapprochés : un toutes les %d secondes au plus.', intdiv(Vocaux::INTERVALLE, 1000)), 'TROP_DE_REQUETES', 429);
             }
             if (!$this->vocaux->placePour(\strlen($contenu))) {
-                return self::error('Trop de messages vocaux en ce moment : réessayez dans un instant.', 'TROP_DE_REQUETES', 429);
+                return self::error('Trop de messages vocaux en ce moment : réessaie dans un instant.', 'TROP_DE_REQUETES', 429);
             }
             $joueur = (string) $session['players'][$index]['name'];
             $nomFichier = $this->vocaux->enregistrer($sessionId, $contenu, $extension, ['joueur' => $joueur, 'visiteur' => $visiteur, 'duree' => $duree]);
@@ -1445,7 +1445,7 @@ class SessionController extends AbstractController
                 return self::error('La partie est terminée.', 'PARTIE_TERMINEE', 409);
             }
             if ($version !== self::etatPartage($session)['version']) {
-                return self::error('L\'état partagé a changé depuis votre lecture : relisez-le, puis réessayez.', 'CONFLIT', 409);
+                return self::error('L\'état partagé a changé depuis ta lecture : relis-le, puis réessaie.', 'CONFLIT', 409);
             }
             // Gardé encodé : un objet vide reste un objet, une liste reste une liste
             $session['etatPartage'] = ['json' => $encode, 'version' => $version + 1];
@@ -1617,7 +1617,7 @@ class SessionController extends AbstractController
         $data = json_decode($request->getContent(), true);
         $element = \is_array($data) ? ($data['element'] ?? null) : null;
         if (!\is_string($element) || '' === $element || \strlen($element) > 500) {
-            return self::error('Élément à partager attendu (celui reçu dans votre part).', 'VALIDATION', 400);
+            return self::error('Élément à partager attendu (celui reçu dans ta part).', 'VALIDATION', 400);
         }
 
         return $this->sessions->sousVerrou($sessionId, fn () => $this->avecRepartition($sessionId, function (array $session, string $visiteur, ?array $partie) use ($sessionId, $element): JsonResponse {
@@ -1625,7 +1625,7 @@ class SessionController extends AbstractController
                 return self::error('La partie n\'est pas en cours.', 'PARTIE_TERMINEE', 409);
             }
             if (!\in_array($element, Repartition::pointeurs($session['repartition'] ?? [], $visiteur), true) || null === $partie) {
-                return self::error('Cet élément ne fait pas partie de votre part.', 'NON_AUTORISE', 403);
+                return self::error('Cet élément ne fait pas partie de ta part.', 'NON_AUTORISE', 403);
             }
             $index = (int) self::indexJoueur($session, $visiteur);
             $valeur = (ConfigSchema::noeud($partie['schema'], $partie['config'], $element) ?? ['valeur' => null])['valeur'];
@@ -1955,7 +1955,7 @@ class SessionController extends AbstractController
             }
             $verrouilles = Dependances::verrouilles($session, $joueur);
             if (null !== $cible && \in_array($cible, $verrouilles, true)) {
-                return self::error('Cet élément est encore verrouillé : réglez d\'abord ceux qu\'il requiert.', 'VERROUILLE', 409);
+                return self::error('Cet élément est encore verrouillé : règle d\'abord ceux qu\'il requiert.', 'VERROUILLE', 409);
             }
             if (null !== $cible && Limite::active($session)) {
                 $refus = $this->dansLeTemps($sessionId, $session, $joueur, $cible, $elements, $data['reponse'] ?? null);
@@ -2056,7 +2056,7 @@ class SessionController extends AbstractController
             }
             $verrouilles = Dependances::verrouilles($session, $joueur);
             if (null !== $cible && \in_array($cible, $verrouilles, true)) {
-                return self::error('Cet élément est encore verrouillé : réglez d\'abord ceux qu\'il requiert.', 'VERROUILLE', 409);
+                return self::error('Cet élément est encore verrouillé : règle d\'abord ceux qu\'il requiert.', 'VERROUILLE', 409);
             }
             $exclus = [...Verdict::resolus($session, $joueur), ...$verrouilles, ...self::nonTires($session, $elements)];
             $textes = $regles['indices']['textes'] ?? [];
@@ -2112,7 +2112,7 @@ class SessionController extends AbstractController
                 }
             }
             if ([] !== array_intersect($rangs, Dependances::verrouilles($session, $joueur))) {
-                return self::error('Cet élément est encore verrouillé : réglez d\'abord ceux qu\'il requiert.', 'VERROUILLE', 409);
+                return self::error('Cet élément est encore verrouillé : règle d\'abord ceux qu\'il requiert.', 'VERROUILLE', 409);
             }
             $reveles = [];
             foreach ($rangs as $rang) {
@@ -2145,7 +2145,7 @@ class SessionController extends AbstractController
                 return self::error('Élément inconnu pour cette partie.', 'VALIDATION', 400);
             }
             if (\in_array($element, Dependances::verrouilles($session, $joueur), true)) {
-                return self::error('Cet élément est encore verrouillé : réglez d\'abord ceux qu\'il requiert.', 'VERROUILLE', 409);
+                return self::error('Cet élément est encore verrouillé : règle d\'abord ceux qu\'il requiert.', 'VERROUILLE', 409);
             }
             $maintenant = $this->maintenant();
             $r = Deroulement::commencer($session, $joueur, $element, $maintenant);

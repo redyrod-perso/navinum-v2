@@ -347,7 +347,7 @@ interactif:
 exposition:
   curiosites:
     libelle: Œil de lynx au musée
-    synopsis: Observez, comparez, trouvez les 7 différences… et découvrez les histoires cachées dans les objets.
+    synopsis: Observe, compare, trouve les 7 différences… et découvre les histoires cachées dans les objets.
     description: Un jeu à plusieurs pour regarder les œuvres et les objets de près. Chaque différence trouvée dévoile une anecdote.
     logo: '@image:medaille-lynx'
     illustration: '@image:cabinet'

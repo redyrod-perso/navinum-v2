@@ -39,7 +39,7 @@ export function vueEnigme({ enigme, enigmes, epreuve, saisie, maj, message, indi
         const d = debriefing(enigme, epreuve);
         return [titre,
             el('p', { class: 'nv-alerte nv-alerte--succes' }, d.joueur ? `Énigme résolue par ${d.joueur}.` : 'Énigme résolue.'),
-            d.explication ? el('section', { class: 'ao-debrief', 'aria-label': 'Explication' }, el('h3', {}, 'Le saviez-vous ?'), el('p', {}, d.explication)) : null,
+            d.explication ? el('section', { class: 'ao-debrief', 'aria-label': 'Explication' }, el('h3', {}, 'Le savais-tu ?'), el('p', {}, d.explication)) : null,
             d.anecdote ? el('p', { class: 'ao-debrief__anecdote' }, el('strong', {}, 'Anecdote : '), d.anecdote) : null,
             el('div', { class: 'ao-choix' }, retour)];
     }
@@ -48,8 +48,8 @@ export function vueEnigme({ enigme, enigmes, epreuve, saisie, maj, message, indi
         return [titre,
             el('p', { class: 'nv-alerte' }, '🔒 Cette énigme est encore fermée.'),
             el('p', {}, manquants.length
-                ? `Résolvez d’abord : ${manquants.map((t) => `« ${t} »`).join(', ')}.`
-                : 'Résolvez d’abord les autres énigmes de la mission.'),
+                ? `Résous d’abord : ${manquants.map((t) => `« ${t} »`).join(', ')}.`
+                : 'Résous d’abord les autres énigmes de la mission.'),
             el('div', { class: 'ao-choix' }, retour)];
     }
 
@@ -73,7 +73,7 @@ export function vueEnigme({ enigme, enigmes, epreuve, saisie, maj, message, indi
 function blocIndices({ miens, equipe }, partager) {
     if (!miens.length && !equipe.length) return null;
     return el('section', { class: 'ao-indices', 'aria-label': 'Indices pour cette énigme' },
-        miens.length ? el('h3', {}, 'Vos indices') : null,
+        miens.length ? el('h3', {}, 'Tes indices') : null,
         miens.length ? listeMiens(miens, partager) : null,
         equipe.length ? el('h3', {}, 'Indices de l’équipe') : null,
         equipe.length ? listeEquipe(equipe, false) : null);
@@ -110,7 +110,7 @@ function reponse(enigme, saisie, maj) {
 }
 
 function reponseCode(enigme, saisie, maj) {
-    return el('label', { class: 'nv-champ' }, el('span', {}, 'Votre réponse'),
+    return el('label', { class: 'nv-champ' }, el('span', {}, 'Ta réponse'),
         el('input', {
             class: 'nv-saisie ao-code', name: `code-${enigme.rang}`, autocomplete: 'off', spellcheck: 'false', maxlength: '120',
             value: typeof saisie === 'string' ? saisie : '',
@@ -119,7 +119,7 @@ function reponseCode(enigme, saisie, maj) {
 }
 
 function reponseChoix(enigme, saisie, maj) {
-    return el('fieldset', { class: 'ao-reponse' }, el('legend', {}, 'Votre réponse'),
+    return el('fieldset', { class: 'ao-reponse' }, el('legend', {}, 'Ta réponse'),
         enigme.choix.map((texte, i) => el('label', { class: 'ao-reponse__option' },
             el('input', { type: 'radio', name: `choix-${enigme.rang}`, value: String(i), checked: saisie === i, onchange: () => maj(i) }),
             ` ${texte}`)));
@@ -140,7 +140,7 @@ function reponseOrdre(enigme, saisie, maj) {
 
 function reponseAssociation(enigme, saisie, maj) {
     const liens = Array.isArray(saisie) ? saisie : enigme.choix.map(() => null);
-    return el('fieldset', { class: 'ao-reponse ao-association' }, el('legend', {}, 'Reliez chaque élément'),
+    return el('fieldset', { class: 'ao-reponse ao-association' }, el('legend', {}, 'Relie chaque élément'),
         enigme.choix.map((gauche, i) => el('label', { class: 'nv-champ ao-association__ligne' },
             el('span', { class: 'ao-association__gauche' }, gauche),
             el('select', {
@@ -170,7 +170,7 @@ function reponseZone(enigme, saisie, maj) {
     }
     const repere = (n, f) => Array.from({ length: n }, (_, i) => el('span', {}, f(i)));
     return el('fieldset', { class: 'ao-reponse ao-zone' },
-        el('legend', {}, choisie ? `Case choisie : ${nomCase(choisie.colonne, choisie.ligne)}` : 'Touchez une case de l’image'),
+        el('legend', {}, choisie ? `Case choisie : ${nomCase(choisie.colonne, choisie.ligne)}` : 'Touche une case de l’image'),
         el('div', { class: 'ao-zone__cadre', style: `--ao-colonnes: ${enigme.colonnes}; --ao-lignes: ${enigme.lignes}` },
             el('div', { class: 'ao-zone__colonnes', 'aria-hidden': 'true' }, repere(enigme.colonnes, lettreColonne)),
             el('div', { class: 'ao-zone__lignes', 'aria-hidden': 'true' }, repere(enigme.lignes, (i) => String(i + 1))),

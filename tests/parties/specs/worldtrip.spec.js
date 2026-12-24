@@ -200,7 +200,7 @@ async function verifierTelephone(joueur) {
  * lanceur fait descendre tout le bateau en face.
  */
 async function traverserEnsemble(a, b, testInfo) {
-    await expect(bulle(b.page)).toContainText('Vous êtes à bord');
+    await expect(bulle(b.page)).toContainText('Tu es à bord');
     await expect(bulle(a.page)).toContainText('2 passagers');
     await expect(boutonBulle(a.page)).toHaveText('Partir');
     await boutonBulle(a.page).tap();
@@ -292,7 +292,7 @@ test('tramway à deux : A choisit l\'arrêt, B (téléphone) monte par le pannea
     await expect(panneaux[1]).toContainText('vers Saint-Michel');
     await expect(panneaux[1].getByRole('radio').first()).toBeHidden();
     await panneaux[1].getByRole('button', { name: 'Monter' }).tap();
-    await expect(bulle(b.page)).toContainText('Vous êtes à bord');
+    await expect(bulle(b.page)).toContainText('Tu es à bord');
     await expect(bulle(a.page)).toContainText('2 passagers');
     await boutonBulle(a.page).tap(); // « Partir »
     await expect(bulle(b.page)).toContainText('En route vers Saint-Michel');

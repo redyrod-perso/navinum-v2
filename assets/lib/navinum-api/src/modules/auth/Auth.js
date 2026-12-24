@@ -284,7 +284,7 @@ export class Auth {
     async renvoyerVerification() {
         const joueur = this.joueurCourant;
         if (!joueur || joueur.mode !== 'compte' || !joueur.token) {
-            throw erreurs.creer('NON_IDENTIFIE', 'Connectez-vous à votre compte.');
+            throw erreurs.creer('NON_IDENTIFIE', 'Connecte-toi à ton compte.');
         }
         return this.api.visiteurs.renvoyerVerification(joueur.token);
     }
@@ -386,7 +386,7 @@ export class Auth {
      *
      * @example
      * const joueur = await api.auth.exigerJoueur();
-     * afficher(`Vous jouez en tant que ${joueur.pseudo}`);
+     * afficher(`Tu joues en tant que ${joueur.pseudo}`);
      */
     async exigerJoueur({ retour } = {}) {
         const joueur = await this.reprendre();
@@ -398,7 +398,7 @@ export class Auth {
         if (joueur) return joueur;
         if (demandee && Date.now() - demandee < DELAI_RETOUR_CONNEXION) {
             throw erreurs.creer('NON_IDENTIFIE',
-                'Le joueur connecté au portail n’a pas pu être transmis au jeu. Ouvrez-le depuis le portail Navinum.');
+                'Le joueur connecté au portail n’a pas pu être transmis au jeu. Ouvre-le depuis le portail Navinum.');
         }
         let changer = false;
         try {
@@ -437,7 +437,7 @@ export class Auth {
      */
     async modifierProfil(donnees) {
         const joueur = await this.reprendre();
-        if (!joueur) throw erreurs.creer('NON_IDENTIFIE', 'Connectez-vous pour modifier votre profil.');
+        if (!joueur) throw erreurs.creer('NON_IDENTIFIE', 'Connecte-toi pour modifier ton profil.');
         const profil = await this.api.visiteurs.modifierProfil(joueur.token, donnees);
         const reglages = profil.avatarReglages ?? null;
         if (profil.pseudo !== joueur.pseudo || profil.avatar !== joueur.avatar
@@ -487,7 +487,7 @@ export class Auth {
      */
     async exporterDonnees() {
         const joueur = await this.reprendre();
-        if (!joueur) throw erreurs.creer('NON_IDENTIFIE', 'Connectez-vous pour télécharger vos données.');
+        if (!joueur) throw erreurs.creer('NON_IDENTIFIE', 'Connecte-toi pour télécharger tes données.');
         return this.api.visiteurs.exporter(joueur.token);
     }
 
@@ -500,7 +500,7 @@ export class Auth {
      */
     async supprimerCompte() {
         const joueur = await this.reprendre();
-        if (!joueur) throw erreurs.creer('NON_IDENTIFIE', 'Connectez-vous pour supprimer votre compte.');
+        if (!joueur) throw erreurs.creer('NON_IDENTIFIE', 'Connecte-toi pour supprimer ton compte.');
         await this.api.visiteurs.supprimer(joueur.token);
         this.stockage.effacer();
         this.joueurCourant = null;

@@ -20,16 +20,16 @@ const ETAPES = [
 /** Textes par défaut (les mêmes que les `default` du manifeste). */
 export const TUTORIEL_DEFAUT = {
     proposer: true,
-    proposition: 'Première visite ? Un tutoriel d’une minute vous montre les commandes.',
-    avertissement: 'La partie continue pour vos coéquipiers et le chronomètre tourne pendant le tutoriel.',
+    proposition: 'Première visite ? Un tutoriel d’une minute te montre les commandes.',
+    avertissement: 'La partie continue pour tes coéquipiers et le chronomètre tourne pendant le tutoriel.',
     etapes: {
-        deplacer: { titre: 'Se déplacer', texte: 'Le joystick en bas à droite, ou les flèches (ZQSD) du clavier, déplacent votre personnage.' },
-        examiner: { titre: 'Examiner un objet', texte: 'Approchez-vous d’un objet marqué d’une loupe : le bouton « Examiner » s’allume. Touchez-le, ou appuyez sur Entrée.' },
-        enigme: { titre: 'Répondre à une énigme', texte: 'Certains objets cachent une énigme : écrivez votre réponse dans le panneau de l’objet et validez.' },
-        indice: { titre: 'Les indices', texte: 'Bloqué ? « Indices » montre ceux que vous détenez, à partager avec l’équipe, et permet d’en demander un.' },
-        signaux: { titre: 'Signaux à l’équipe', texte: '« Viens ici », « J’ai trouvé », « Aide-moi » et « Repère » préviennent vos coéquipiers d’un geste (touches 1 à 4).' },
-        portes: { titre: 'Les portes', texte: 'Les portes s’ouvrent au fil des énigmes résolues. Devant une porte ouverte, le bouton devient « Entrer » : touchez-le pour changer de salle.' },
-        voix: { titre: 'Parler', texte: 'Maintenez « Parler » (ou la touche V) pour envoyer un court message vocal à l’équipe.' },
+        deplacer: { titre: 'Se déplacer', texte: 'Le joystick en bas à droite, ou les flèches (ZQSD) du clavier, déplacent ton personnage.' },
+        examiner: { titre: 'Examiner un objet', texte: 'Approche-toi d’un objet marqué d’une loupe : le bouton « Examiner » s’allume. Touche-le, ou appuie sur Entrée.' },
+        enigme: { titre: 'Répondre à une énigme', texte: 'Certains objets cachent une énigme : écris ta réponse dans le panneau de l’objet et valide.' },
+        indice: { titre: 'Les indices', texte: 'Bloqué ? « Indices » montre ceux que tu détiens, à partager avec l’équipe, et permet d’en demander un.' },
+        signaux: { titre: 'Signaux à l’équipe', texte: '« Viens ici », « J’ai trouvé », « Aide-moi » et « Repère » préviennent tes coéquipiers d’un geste (touches 1 à 4).' },
+        portes: { titre: 'Les portes', texte: 'Les portes s’ouvrent au fil des énigmes résolues. Devant une porte ouverte, le bouton devient « Entrer » : touche-le pour changer de salle.' },
+        voix: { titre: 'Parler', texte: 'Maintiens « Parler » (ou la touche V) pour envoyer un court message vocal à l’équipe.' },
     },
 };
 

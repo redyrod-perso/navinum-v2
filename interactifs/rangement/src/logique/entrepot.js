@@ -173,7 +173,7 @@ export const ETATS_COINCEES = 20000;
  * la déplace seule (`coincee()`) peut encore être libérée par la poussée d'une autre (plans à fosses : elle attend
  * que la fosse soit remplie) : elle n'est signalée que si l'entrepôt ne peut plus être rangé du tout. Dans le doute
  * (recherche arrêtée à `ETATS_COINCEES` ou à l'`echeance`, ms selon `horloge()`), rien n'est signalé : mieux vaut
- * se taire que dire à tort « annulez ou recommencez ».
+ * se taire que dire à tort « annule ou recommence ».
  */
 export function coincees(entrepot, { echeance = null, horloge = Date.now } = {}) {
     const seules = entrepot.monde.caisses.filter(c => !c.fixee && coincee(entrepot.monde, c.id)).map(c => c.id);

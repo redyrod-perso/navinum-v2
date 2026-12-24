@@ -55,7 +55,7 @@ final class AnalysePortraitController extends AbstractController
     {
         $joueur = $this->jetons->fromRequest($request);
         if (null === $joueur) {
-            return self::refus('Connectez-vous pour composer votre avatar.', 'NON_IDENTIFIE', 401);
+            return self::refus('Connecte-toi pour composer ton avatar.', 'NON_IDENTIFIE', 401);
         }
         if (!$this->analyse->disponible()) {
             return self::refus('La composition à partir d\'une photo n\'est pas disponible.', 'SERVEUR', 503);

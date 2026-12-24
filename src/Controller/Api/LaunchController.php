@@ -219,10 +219,10 @@ final class LaunchController extends AbstractController
         }
         $visiteur = $launchToken->getVisiteur();
         if (null === $visiteur) {
-            return $this->json(['error' => 'Identifiez le joueur avant de lui attribuer une médaille', 'code' => 'NON_IDENTIFIE'], 401);
+            return $this->json(['error' => 'Joueur à identifier avant de lui attribuer une médaille', 'code' => 'NON_IDENTIFIE'], 401);
         }
         if (!$this->joueurRattache($launchToken, $request)) {
-            return $this->json(['error' => 'Ce lancement est rattaché à un autre joueur : la médaille ne peut pas vous être attribuée', 'code' => 'DEJA_RATTACHE'], 409);
+            return $this->json(['error' => 'Ce lancement est rattaché à un autre joueur : la médaille ne peut pas t\'être attribuée', 'code' => 'DEJA_RATTACHE'], 409);
         }
         $body = json_decode($request->getContent(), true);
         $libelle = \is_array($body) && \is_string($body['medaille'] ?? null) ? trim($body['medaille']) : '';

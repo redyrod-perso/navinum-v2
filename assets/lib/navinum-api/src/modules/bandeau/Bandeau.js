@@ -174,7 +174,7 @@ export class Bandeau {
             pleinEcran: () => this.basculerPleinEcran(),
             panneau: (ouvert) => this.panneau(ouvert),
             profil: (ouvert) => this.profil(ouvert),
-            indicePortail: () => this.notifier({ texte: 'Maintenez pour revenir au portail', icone: '⌂', discret: true }),
+            indicePortail: () => this.notifier({ texte: 'Maintiens pour revenir au portail', icone: '⌂', discret: true }),
             dureeMaintien: DUREE_MAINTIEN_PORTAIL,
         });
 
@@ -504,7 +504,7 @@ export class Bandeau {
         // Un bot (#332) porte toujours la marque « bot » : on ne le prend pas pour un visiteur
         const nom = (j, libelle) => (j && j.bot ? `${libelle} (bot)` : libelle);
         maintenant.forEach((j, libelle) => {
-            if (j.bot && !(precedents.get(libelle) || {}).bot) this.notifier({ texte: `${nom(j, libelle)} joue avec vous`, icone: '🤖' });
+            if (j.bot && !(precedents.get(libelle) || {}).bot) this.notifier({ texte: `${nom(j, libelle)} joue avec toi`, icone: '🤖' });
         });
         if (etat.etape === 'lobby') {
             maintenant.forEach((j, nom) => { if (!precedents.has(nom)) this.notifier({ texte: `${nom} a rejoint le groupe`, icone: '👋' }); });
@@ -525,7 +525,7 @@ export class Bandeau {
             }
         }
         if (etat.etape === 'terminee' && avant.etape !== 'terminee') {
-            const texte = etat.victoire ? 'Vous avez gagné !' : (etat.gagnant ? `${nom(maintenant.get(etat.gagnant), etat.gagnant)} gagne la partie` : 'Partie terminée');
+            const texte = etat.victoire ? 'Tu as gagné !' : (etat.gagnant ? `${nom(maintenant.get(etat.gagnant), etat.gagnant)} gagne la partie` : 'Partie terminée');
             this.notifier({ texte, type: etat.victoire ? 'succes' : 'info', icone: etat.victoire ? '🏆' : '🏁' });
         }
     }

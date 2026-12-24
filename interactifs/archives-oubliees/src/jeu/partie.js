@@ -50,7 +50,7 @@ export function surPartie(e, avant) {
         return finDePartie(e);
     }
     if (ecran === 'accueil' && avant.etape !== 'hors' && !etat.multi) {
-        return ecranAccueil(e.exclu ? 'L’hôte vous a retiré de l’équipe.' : null);
+        return ecranAccueil(e.exclu ? 'L’hôte t’a retiré de l’équipe.' : null);
     }
     return undefined;
 }
@@ -78,7 +78,7 @@ export function surSignal({ joueur, type, donnees, moi }) {
     if (!signal) return;
     const ailleurs = signal.salle && signal.salle !== etat.salle?.id; // posé dans une autre salle : annoncé, pas dessiné
     const avatar = avatars(etat.partie.etat().joueurs).get(joueur) ?? 0;
-    if (!ailleurs) scene.afficherSignal(moi ? `${joueur} (vous)` : joueur, signal, avatar);
+    if (!ailleurs) scene.afficherSignal(moi ? `${joueur} (toi)` : joueur, signal, avatar);
     if (!moi) {
         const objet = signal.objet ? titreObjet(signal.objet) : null;
         journal(`${joueur}${ailleurs ? ` (${titreSalle(signal.salle)})` : ''} : ${signal.libelle}${objet ? ` (${objet})` : ''}.`);
@@ -100,7 +100,7 @@ export function majEquipeHud(e) {
 export function envoyerSignal(type, point = null) {
     if (!etat.multi || !etat.scene || etat.finie) return;
     if (!etat.limiteur.autoriser(type, performance.now())) {
-        annoncer('Signal déjà envoyé, patientez un instant.');
+        annoncer('Signal déjà envoyé, patiente un instant.');
         return;
     }
     const ou = point || etat.scene.positionJoueur();
@@ -117,7 +117,7 @@ export function basculerRepere(oui = !etat.repere) {
     const { canvas, boutonsSignaux } = etat.vues;
     canvas.classList.toggle('ao-canvas--repere', oui);
     boutonsSignaux.get('repere')?.setAttribute('aria-pressed', String(oui));
-    if (oui) journal('Touchez la salle pour poser le repère (Entrée : à vos pieds, Échap : annuler).');
+    if (oui) journal('Touche la salle pour poser le repère (Entrée : à tes pieds, Échap : annuler).');
 }
 
 export function chronometre() {

@@ -22,7 +22,7 @@ export class VueCoins {
      * @param {Document} options.document
      * @param {function(): void} [options.pasMoi] - « Ce n'est pas moi »
      * @param {function(): void} [options.portail] - Bouton « retour au portail » maintenu jusqu'au bout
-     * @param {function(): void} [options.indicePortail] - Appui trop bref (« Maintenez… »)
+     * @param {function(): void} [options.indicePortail] - Appui trop bref (« Maintiens… »)
      * @param {number} [options.dureeMaintien=1500] - Durée d'appui pour revenir au portail, en ms
      * @param {function(): void} [options.pleinEcran] - Bouton plein écran
      * @param {function(boolean=): void} [options.panneau] - Ouvre ou ferme le panneau du profil (sans argument : bascule)
@@ -44,7 +44,7 @@ export class VueCoins {
         this.portail = creer('button', 'nv-coin nv-coin--portail', this.gauche);
         this.portail.type = 'button';
         this.portail.setAttribute('aria-label', 'Retour au portail : maintenir le bouton appuyé');
-        this.portail.title = 'Maintenez pour revenir au portail';
+        this.portail.title = 'Maintiens pour revenir au portail';
         this.portail.innerHTML = '<svg class="nv-coin__anneau" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"></circle></svg>'
             + '<svg class="nv-coin__icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5M6.5 9.5V20h4.5v-5.5h2V20h4.5V9.5"></path></svg>';
         this.maintien = { debut: null, minuteur: null, image: null };

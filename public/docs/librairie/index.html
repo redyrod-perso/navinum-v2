@@ -704,6 +704,9 @@ sont attachés à <code>NavinumAPI</code> quand une colonne « Accès » l'indiq
 <td><code>Portail</code></td>
 <td><code>api.portail</code></td>
 <td>page d'accueil de musée, sans HTML : <code>catalogue()</code> (chaque étape porte son interactif : <code>libelle</code>, <code>image</code>, <code>synopsis</code>, <code>description</code>, <code>images</code>, et <code>joueurs</code> <code>{ min, max, seul }</code>, null si on ne le sait pas ; expositions et étapes portent leur <code>scene</code>, type <code>ScenePortail</code> ; expositions déjà triées, avec <code>ordre</code>, <code>question</code> et <code>reponse</code>, null si vides), <code>lancer(etapeId)</code>, <code>lancerInteractif(interactifId, { depuis })</code> (garde les paramètres de l'adresse <code>depuis</code>), <code>progression({ lancement })</code> (avec le jeton <code>?nv=</code> d'une partie, la réponse porte aussi ses <code>gains</code> : <code>{ xp, medailles }</code>, pour ce joueur seulement), <code>medailles()</code> (celles du joueur, puis celles qu'il peut gagner dans les expositions ouvertes ; null sans joueur), <code>analysePortrait()</code> et <code>analyserPortrait(image, { consentement })</code> (avatar d'après une photo, #405)</td>
+=======
+<td>page d'accueil de musée, sans HTML : <code>catalogue()</code> (chaque étape porte son interactif : <code>libelle</code>, <code>image</code>, <code>synopsis</code>, <code>description</code>, <code>images</code>, et <code>joueurs</code> <code>{ min, max, seul }</code>, null si on ne le sait pas ; expositions et étapes portent leur <code>scene</code>, type <code>ScenePortail</code> ; expositions déjà triées, avec <code>ordre</code>, <code>question</code> et <code>reponse</code>, null si vides), <code>lancer(etapeId, { exposition })</code> (0.88.0 : l'exposition affichée, où le bouton de retour du jeu ramènera ; un parcours peut être dans plusieurs), <code>lancerInteractif(interactifId, { depuis })</code> (garde les paramètres de l'adresse <code>depuis</code>), <code>progression({ lancement })</code> (avec le jeton <code>?nv=</code> d'une partie, la réponse porte aussi ses <code>gains</code> : <code>{ xp, medailles }</code>, pour ce joueur seulement), <code>medailles()</code> (celles du joueur, puis celles qu'il peut gagner dans les expositions ouvertes ; null sans joueur), <code>analysePortrait()</code> et <code>analyserPortrait(image, { consentement })</code> (avatar d'après une photo, #405)</td>
+>>>>>>> origin/lead/610-tutoiement
 </tr>
 <tr>
 <td><code>creerHooks</code></td>
@@ -829,7 +832,7 @@ Guide de style : <code>/theme/index.html</code>.</p>
 <h3>Joueur obligatoire : connexion par le portail</h3>
 <pre class="prettyprint source lang-javascript"><code>// Hors borne : le joueur est celui du portail Navinum (même appareil, même jeton)
 const joueur = await api.auth.exigerJoueur();   // sans joueur : écran de connexion du portail, puis retour ici
-afficher(`Vous jouez en tant que ${joueur.pseudo}`);
+afficher(`Tu joues en tant que ${joueur.pseudo}`);
 
 // Changer de joueur
 await api.auth.deconnecter();
@@ -1397,7 +1400,7 @@ lecture automatique, <code>lectureBloquee</code> passe à <code>true</code> : ap
 aucune place au jeu, en portrait comme en paysage. L'objet reste <code>api.bandeau</code>.</p>
 <ul>
 <li><strong>Coin gauche</strong> : <strong>retour au portail</strong> (icône maison, confirmé par un <strong>appui maintenu 1,5 s</strong> : un anneau se
-remplit, un appui bref annonce « Maintenez pour revenir au portail ») et <strong>plein écran</strong> (masqué si l'appareil ne le
+remplit, un appui bref annonce « Maintiens pour revenir au portail ») et <strong>plein écran</strong> (masqué si l'appareil ne le
 permet pas, comme sur iPhone ; <code>pleinEcran: false</code> pour le masquer).</li>
 <li><strong>Coin droit</strong> : l'<strong>avatar</strong> du joueur (son avatar dessiné #404, sinon son initiale). Il ouvre le <strong>panneau du
 profil</strong> : pseudo, XP (détail par typologie au survol), médailles et niveau, <strong>dernières notifications</strong> (5 au
@@ -1425,7 +1428,7 @@ api.bandeau.masquer();                                  // borne, écran sans co
 <li><strong>Sources</strong> : le joueur (<code>api.auth</code>, suivi à chaque changement), sa progression (<code>api.portail.progression()</code>), ses
 gains en direct (<code>api.gamification.onGains()</code>), et toute partie créée par <code>api.multijoueur.partie()</code> (suivie
 automatiquement, <code>api.bandeau.suivrePartie()</code>) : arrivées et départs du groupe, points des autres, éléments trouvés
-d'une épreuve partagée, fin de partie. Un bot porte toujours la marque « bot » (« Pinceau (bot) joue avec vous »).</li>
+d'une épreuve partagée, fin de partie. Un bot porte toujours la marque « bot » (« Pinceau (bot) joue avec toi »).</li>
 <li><strong>Notifications</strong> : <code>notifier()</code> les annonce aux lecteurs d'écran (<code>aria-live=&quot;polite&quot;</code>), les garde dans le panneau
 et allume la pastille ; elles ne masquent jamais le jeu. <code>{ discret: true }</code> : annoncée seulement.</li>
 <li><strong>Gains animés</strong>, communs à tous les jeux : un « +N XP » s'envole de l'avatar, et chaque <strong>nouvelle médaille</strong> est
@@ -1498,7 +1501,7 @@ la fenêtre relâche tout. Le joystick tenu l'emporte sur le clavier.</p>
 #454) : ce que tous les jeux refaisaient chacun, sans instance.</p>
 <pre class="prettyprint source lang-javascript"><code>const { annoncer, pieger } = NavinumAPI.accessibilite;
 
-annoncer('Manche 2 sur 5 : à vous de jouer');   // manche, tour, score, fin : en texte, jamais seulement dessiné
+annoncer('Manche 2 sur 5 : à toi de jouer');   // manche, tour, score, fin : en texte, jamais seulement dessiné
 
 const liberer = pieger(panneau, { echap: fermer }); // panneau qui n'est pas un &lt;dialog> modal
 // … à la fermeture
@@ -1704,7 +1707,7 @@ celui-ci, 0 = plus d'indice pour l'étape, chez tous les joueurs. Sinon chaque j
 <p>Depuis la version 0.44.0 (#258)</p>
 </blockquote>
 <p>Un élément peut exiger que <strong>plusieurs joueurs distincts</strong> donnent la bonne réponse dans une courte fenêtre (deux
-leviers à actionner ensemble, « appuyez ensemble » d'un quiz d'équipe). Dans <code>x-navinum.epreuve</code> :
+leviers à actionner ensemble, « appuyer ensemble » d'un quiz d'équipe). Dans <code>x-navinum.epreuve</code> :
 <code>&quot;conjoint&quot;: { &quot;joueurs&quot;: 2, &quot;fenetre&quot;: 3000, &quot;delai&quot;: 800, &quot;champ&quot;: &quot;ensemble&quot; }</code> (fenêtre et délai en ms, horloge
 du serveur ; <code>champ</code> facultatif : seuls les éléments dont ce champ vaut <code>true</code>, ou un entier ≥ 2 qui remplace
 <code>joueurs</code>, sont conjoints ; sans lui, tous les éléments le sont).</p>
@@ -1976,7 +1979,7 @@ HTML ni design</strong> : chaque interactif choisit sa présentation.</p>
 } catch (err) {
     const info = NavinumAPI.erreurs.decrire(err);
     // { code: 'PARTIE_EN_COURS', titre: 'Partie en cours',
-    //   message: 'Une partie est en cours dans ce groupe : attendez la fin ou choisissez un autre groupe.',
+    //   message: 'Une partie est en cours dans ce groupe : attends la fin ou choisis un autre groupe.',
     //   reessayable: true, action: 'CHOISIR_AUTRE_GROUPE', status: 409, details: {…}, erreur: err }
     afficherBandeau(info.titre, info.message, info.reessayable);
 }
@@ -2264,7 +2267,7 @@ import {
 } catch (error) {
     if (error instanceof NavinumAPI.NetworkError) {
         // Problème de connexion
-        alert('Vérifiez votre connexion internet');
+        alert('Vérifie ta connexion internet');
     } else if (error instanceof NavinumAPI.NotFoundError) {
         // Session n'existe pas
         console.log('Session introuvable, création...');
@@ -2277,7 +2280,7 @@ import {
         console.error('Données invalides:', error.details);
     } else if (error instanceof NavinumAPI.ServerError) {
         // Erreur serveur
-        alert('Erreur serveur, réessayez plus tard');
+        alert('Erreur serveur, réessaie plus tard');
     } else {
         // Autre erreur
         console.error('Erreur:', error.message);

@@ -35,7 +35,7 @@ export const DEMI_EMPATTEMENT = 3;
 /** Mots de l'interface pour une voiture d'arrêt en arrêt (MOTS_FERRY de ferry.js : un bateau d'un quai à l'autre). */
 export const MOTS_LIGNE = Object.freeze({
     monter: 'Monter', rester: 'Rester ici', passer: 'Passer le trajet', trajet: 'le trajet', court: 'Trajet',
-    vehicule: 'La voiture', complet: 'est complète', retour: 'attendez son arrivée', attend: 'attend à l’arrêt', enCours: 'Trajet en cours',
+    vehicule: 'La voiture', complet: 'est complète', retour: 'attends son arrivée', attend: 'attend à l’arrêt', enCours: 'Trajet en cours',
 });
 
 const point = (p) => p && Number.isFinite(p.x) && Number.isFinite(p.z);
