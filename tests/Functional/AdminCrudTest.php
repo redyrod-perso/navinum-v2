@@ -137,7 +137,7 @@ class AdminCrudTest extends WebTestCase
         $crawler = $client->request('GET', '/admin');
         $this->assertResponseIsSuccessful();
         foreach (['/admin/expositions', '/admin/parcours', '/admin/interactifs', '/admin/visiteurs', '/admin/rfid', '/admin/comptes'] as $href) {
-            $this->assertCount(1, $crawler->filter('nav a[href="'.$href.'"]'), "Lien de menu manquant : $href");
+            $this->assertCount(1, $crawler->filter('nav .adm-groupe a[href="'.$href.'"]'), "Lien de menu manquant : $href");
         }
     }
 

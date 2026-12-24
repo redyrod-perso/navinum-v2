@@ -10,11 +10,13 @@ import '@fontsource-variable/atkinson-hyperlegible-next/index.css';
 import './styles/admin.css';
 import * as bootstrap from 'bootstrap';
 import { brancherAller } from './admin/aller.js';
+import { surveiller } from './admin/enregistrement.js';
 
 window.bootstrap = bootstrap;
 
 const racine = document.documentElement;
 
+document.querySelectorAll('form[data-enregistrer]').forEach(surveiller);
 
 const palette = document.getElementById('aller');
 const boutonAller = document.querySelector('[data-aller]');

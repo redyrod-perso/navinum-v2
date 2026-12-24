@@ -22,6 +22,7 @@ import { monterApercu, pourLeJeu } from './apercu.js';
 import { brancherEditeur, choisirDansMediatheque } from './editeur.js';
 import { demasquer, masquer, toucheUnSecret } from './schema.js';
 import { brancherTextes, finirSaisies } from './texte.js';
+import { normaliser } from './texte-simple.js';
 
 JSONEditor.defaults.languages.fr = {
     error_notset: 'Ce champ est obligatoire', error_notempty: 'Valeur obligatoire', error_enum: 'Valeur non autorisée',
@@ -186,7 +187,16 @@ export function configurer(form, donnees) {
         return { valeur, erreurs };
     };
 
+    /** Dit à la barre « Enregistrer » (enregistrement.js, #621) combien de réglages diffèrent de ce qui est enregistré. */
+    const annoncer = () => {
+        if (null === reference) return;
+        const [avant, apres] = [JSON.parse(reference), JSON.parse(cache.value)];
+        const nombre = new Set([...Object.keys(avant), ...Object.keys(apres)].filter((k) => !egal(avant[k], apres[k]))).size;
+        form.dispatchEvent(new CustomEvent('modifications', { detail: { nombre } }));
+    };
+
     // --- Un éditeur par onglet ---
+    let reference = null; // configuration à l'ouverture de la page, une fois les onglets prêts
     let prets = 0;
     for (const o of onglets) {
         const section = panneau(o.id);
@@ -214,7 +224,7 @@ export function configurer(form, donnees) {
                 if (!marque) continue;
                 const repris = Object.hasOwn(base, champ) ? egal(valeur[champ], base[champ]) : undefined === valeur[champ];
                 modifies += repris ? 0 : 1;
-                marque.etat.className = `badge ${repris ? 'text-bg-light border' : 'text-bg-warning'}`;
+                marque.etat.className = `badge ${repris ? 'adm-puce' : 'text-bg-warning'}`;
                 marque.etat.textContent = repris ? `Repris ${reprise}` : 'Modifié ici';
                 marque.bouton.hidden = repris || !Object.hasOwn(base, champ);
                 marque.boite.closest('[data-schemapath]')?.classList.toggle('nv-modifie', !repris);
@@ -245,6 +255,7 @@ export function configurer(form, donnees) {
         editor.on('change', () => {
             if (prets === onglets.length) synchroniser();
             marquer();
+            annoncer();
             apercu?.actualiser();
         });
         section.querySelector('[data-revenir-onglet]').addEventListener('click', () => {
@@ -441,11 +452,11 @@ export function configurer(form, donnees) {
     liste.dataset.pret = '1';
 
     // --- Démarrage, enregistrement, modifications non enregistrées ---
-    let reference = null;
     let envoi = false;
     function demarrer() {
         synchroniser();
         reference = cache.value;
+        annoncer();
         const enErreur = boutons.find((b) => Number(donnees.erreurs?.[b.dataset.onglet] ?? 0) > 0);
         if (enErreur) {
             ouvrir(enErreur.dataset.onglet, true); // erreurs du serveur : focus sur le premier onglet en erreur
@@ -462,6 +473,7 @@ export function configurer(form, donnees) {
             e.returnValue = '';
         }
     });
+    form.addEventListener('abandon', () => { envoi = true; }); // « Annuler les modifications » (enregistrement.js) : déjà confirmé
     form.addEventListener('submit', (event) => {
         // Retour aux valeurs reprises, ou fichier importé (#465) : le serveur valide le fichier, pas les onglets
         if (['reset', 'importer'].includes(event.submitter?.name)) { envoi = true; return; }
@@ -491,8 +503,8 @@ export function configurer(form, donnees) {
     });
 }
 
-/** Texte comparable : minuscules, sans accents ni espaces superflus. */
-export const normaliser = (texte) => String(texte).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+export { normaliser };
 
 /**
  * Entrées de l'index dont le libellé propre ou le texte (titre, nom, aide, valeurs d'un élément) contient tous les
@@ -525,7 +537,7 @@ function rechercher(form, index, titreDe, atteindre) {
             b.type = 'button';
             b.className = 'list-group-item list-group-item-action py-2';
             const onglet = document.createElement('span');
-            onglet.className = 'badge text-bg-light border me-2';
+            onglet.className = 'badge adm-puce me-2';
             onglet.textContent = titreDe[e.onglet] ?? e.onglet;
             b.append(onglet, document.createTextNode(e.libelle));
             b.addEventListener('click', () => {

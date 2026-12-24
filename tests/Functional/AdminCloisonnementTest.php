@@ -39,6 +39,7 @@ final class AdminCloisonnementTest extends WebTestCase
 
     private const REGLES = [
         'admin_dashboard' => 'commun',
+        'admin_aller' => 'commun', // limites vérifiées dans AdminMuseeTest
         'admin_exposition_index' => 'liste',
         'admin_exposition_new' => 'creation',
         'admin_exposition_edit' => 'ressource',
@@ -347,7 +348,7 @@ final class AdminCloisonnementTest extends WebTestCase
 
         $this->login($this->client);
         $this->client->request('GET', '/admin/parcours?exposition='.$monde['expoB']->getId()->toRfc4122());
-        $page = (string) $this->client->getResponse()->getContent();
+        $page = $this->client->getCrawler()->filter('main')->html(); // la liste : le menu, lui, montre tout le musée (#621)
         $this->assertStringContainsString($monde['parcoursB']->getLibelle(), $page);
         $this->assertStringNotContainsString($monde['parcoursA']->getLibelle(), $page, 'filtré sur l\'exposition');
         // Admin : le nombre d'interactifs mène au catalogue filtré sur le parcours
@@ -359,7 +360,7 @@ final class AdminCloisonnementTest extends WebTestCase
         $page = (string) $this->client->getResponse()->getContent();
         $this->assertStringContainsString('<option value="'.$idB.'" selected>', $page, 'filtre Parcours appliqué');
         $edition = 'href="/admin/interactifs/'.$monde['interactif']->getId()->toRfc4122().'/edit"';
-        $this->assertSame(1, substr_count($page, $edition), 'placé deux fois dans le parcours, listé une fois');
+        $this->assertSame(1, substr_count($page, 'class="adm-principal" '.$edition), 'placé deux fois dans le parcours, listé une fois');
         $this->assertStringContainsString('href="/admin/parcours/'.$idB.'"', $page, 'ordre et configuration dans le parcours');
         $this->assertStringContainsString('(1)', $page, 'un seul interactif dans ce parcours');
 
