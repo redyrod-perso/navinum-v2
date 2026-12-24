@@ -64,6 +64,13 @@ final class CreditsTest extends TestCase
         $this->assertStringContainsString($message, implode("\n", Credits::erreurs($credits)));
     }
 
+    /** Lien « Crédits » d'un jeu (`#interactif-<id>`, #614) : le titre de la section n'est pas caché par l'en-tête collant. */
+    public function testAncreDUnJeuSousLEntete(): void
+    {
+        $css = (string) file_get_contents(\dirname(__DIR__, 3).'/assets/styles/portail.css');
+        $this->assertMatchesRegularExpression('/\.portail-texte section\[id\] \{ scroll-margin-top: 5rem;/', $css);
+    }
+
     /** Mention du logo ou des avatars (#614) : un fichier à remplir, sans changer le code. */
     public function testCreditsDeNavinum(): void
     {
