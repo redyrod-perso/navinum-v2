@@ -3,23 +3,18 @@
 > Pages de Navinum en Twig + Stimulus : carte, expositions, connexion, profil, RGPD, QR codes. Index et règles communes : `CLAUDE.md`. À tenir à jour avec le code.
 
 - **Portail visiteur (#88)** : pages de Navinum en **Twig + Stimulus** (AssetMapper) — `/` l'accueil (le
-  chemin des expositions, plus bas), `/expositions/{exposition}` la page d'une exposition en arbre (#317 : elle
-  au centre, ses parcours en ellipse autour d'elle (image du parcours, sinon celle de son premier interactif, sinon celle
-  de l'exposition), leurs interactifs en éventail autour de chacun ; un clic sur un
-  parcours replie ou déplie ses interactifs, un clic sur l'exposition ses parcours, contrôleur `constellation`, bordure
-  pointillée quand c'est replié ; un clic sur un interactif fait grandir sa bulle depuis le bouton ▶ (texte court, état s'il apporte quelque chose
-  (rien pour une étape simplement à jouer), Jouer ; partiel `_bulle.html.twig`, sur les deux pages, fermée par ×,
-  Échap ou un clic à côté), « Voir plus » ouvre une popin `<dialog>` (texte complet,
-  images) quand le texte dépasse 140 caractères ou que l'interactif a des images ; page élargie à 46rem pour tablette et
-  paysage ; en-tête compact `_entete_exposition.html.twig` sur les deux pages, sans bandeau : retour, titre, synopsis sur
-  deux lignes au plus sur téléphone, pour voir l'arbre sans faire défiler ; quand il a défilé, contrôleur `contexte`,
-  le titre et le retour glissent dans l'en-tête du portail, bloc Twig `contexte` du gabarit, partiel
-  `_contexte_exposition.html.twig` ; zones de toucher de 44 px au moins, #455 : boutons retour, logo, liens du pied,
-  « Voir plus », et les petits boutons ▶ de l'arbre par un pseudo-élément sans changer leur taille à l'écran),
-  `/expositions/{exposition}/parcours` les mêmes parcours en liste (lien « Voir les parcours
-  en liste » : chaque parcours déplié, repliable par son en-tête avec la progression du joueur, « n sur m explorées »
-  et coche, puis le chemin en lacets de ses étapes) (`AccueilController`, gabarits `templates/portail/`, styles
-  `assets/styles/portail.css`, contrôleurs `assets/controllers/portail/` : joueur, carte, étapes, constellation). Le serveur rend le
+  chemin des expositions, plus bas), `/expositions/{exposition}` la page d'une exposition (un carrefour et une ligne par
+  parcours, plus bas), `/expositions/{exposition}/parcours` ses parcours en liste (adresse gardée, sans lien depuis la page
+  de l'exposition depuis #601 : chaque parcours déplié, repliable par son en-tête avec la progression du joueur, « n sur m
+  explorées » et coche, puis le chemin en lacets de ses étapes), `/expositions/{exposition}/{parcours}` la même page avec ce
+  seul parcours (`AccueilController`, gabarits `templates/portail/`, styles `assets/styles/portail.css`, contrôleurs
+  `assets/controllers/portail/`).
+  **Présentation d'un jeu** (`_bulle.html.twig`, contrôleur `portail--etapes`, sur ces pages) : une bulle grandit depuis le
+  jeu choisi (texte court, état s'il apporte quelque chose, Jouer), fermée par ×, Échap ou un clic à côté ; « Voir plus »
+  ouvre une popin `<dialog>` (texte complet, images) quand le texte dépasse 140 caractères ou que l'interactif a des images.
+  **En-tête compact** `_entete_exposition.html.twig`, sans bandeau : retour, titre, synopsis sur deux lignes au plus sur
+  téléphone ; quand il a défilé, contrôleur `contexte`, le titre et le retour glissent dans l'en-tête du portail (bloc Twig
+  `contexte` du gabarit, partiel `_contexte_exposition.html.twig`). Zones de toucher de 44 px au moins (#455). Le serveur rend le
   catalogue ; tout ce qui dépend du joueur (XP, Reprendre, état des étapes, lancement) est complété dans le navigateur
   via `@navinum/api` (`/build/navinum-api.js`), le joueur étant connu de l'appareil. Transitions entre pages par
   View Transitions. **Prod : `bin/console asset-map:compile`** après chaque déploiement (sinon les modules JS ne sont
@@ -208,24 +203,52 @@
   - **Pied de page** au bout du chemin, avec « Revenir au départ » (bloc Twig `pied_debut`) ; les crédits des images (#447)
     viendront à la suite des liens, dans `_layout.html.twig`.
   - Le récapitulatif (étapes jouées, médailles, niveau) et la liste « Ils se montrent en ce moment » ont quitté l'accueil.
+- **Page d'une exposition : un carrefour, une ligne de couleur par parcours (#601)** : `templates/portail/exposition.html.twig`,
+  contrôleur `portail--exposition`.
+  - **Le serveur rend la liste des jeux par parcours** (`nav` « Jeux de l'exposition »), complète sans JavaScript : le lien
+    d'un jeu est son adresse permanente `/expositions/{exposition}/{parcours}/{etape}` (celle des QR codes), qui le lance.
+    Dans le navigateur, toucher le jeu ouvre sa bulle, fixe au milieu de l'écran ; Ctrl + clic garde le lien.
+  - **Carrefour** : la scène de l'exposition, son nom et sa phrase au-dessus ; il en part une ligne par parcours
+    (`--nv-ligne-1` à `5`, dans l'ordre des parcours), avec le nom du parcours et son avancement, ses jeux, puis un petit anneau
+    d'arrivée, **allumé quand tout est exploré**. Toucher le nom d'un parcours mène à son premier jeu.
+  - **Un parcours d'un seul jeu qui porte le même nom que lui** (casse et espaces ignorés, `nomme` faux) n'a pas de panneau.
+  - **Ordinateur, lignes côte à côte**, de deux façons : 1 à 3 parcours, texte à côté de chaque scène ; 4 ou 5 (ou une fenêtre
+    où ce texte aurait moins de 130 px), jeux en quinconce, texte dessous, nom posé sur la ligne.
+  - **Téléphone, debout ou couché, tour à tour** : la ligne en cours est au centre, les suivantes longent le bord gauche et
+    viennent chacune à leur tour, la prochaine étant la plus près du centre. Aussi dans une fenêtre trop étroite ou trop
+    basse pour des lignes côte à côte (`lignesPossibles()` : moins de 175 px par ligne, ou moins de 480 px de haut). Couché,
+    le texte de l'exposition est à gauche de sa scène. Quand la hauteur manque, sa phrase est coupée ou cachée ; elle est
+    entière dans « Liste ».
+  - **Fenêtre minuscule** (`carrefourPossible()` : moins de 300 px de large ou de 260 px de haut) : la page reste la liste. Le
+    choix est refait quand la largeur change, et pas pour la hauteur seule : la barre d'adresse d'un téléphone va et vient.
+  - **Joueur connecté** : « 2 sur 4 explorés » pour l'exposition et chaque parcours, « Exploré » ou « En cours » pour un jeu ;
+    son avatar avance sur la ligne de sa partie en cours (sinon la première ; tour à tour, sur
+    celle que l'on suit), et « Reprendre » est proposé dès l'arrivée.
+  - **« Liste »** : tous les jeux avec le nom de leur parcours, sous la phrase de l'exposition. **Visiteurs présents** (#400) :
+    nombre de l'exposition et de chaque jeu, pions et lumières autour des scènes, comme à l'accueil.
+- **`PageChemin`** (`assets/portail/page_chemin.js`) : ce que l'accueil et la page d'une exposition ont en commun, étendu par
+  leurs contrôleurs. Démarrage et retour à la liste, textes posés à côté des scènes, place gardée dans l'historique, visiteurs
+  présents, avatar, « Reprendre », fenêtre « Liste ». Une page remplit `this.scenes`, appelle `demarrer()`, et surcharge
+  `textes` et `placerAutres()` pour ses propres textes. Bas de l'écran commun : `_chemin_bas.html.twig`.
 - **Moteur du chemin animé (#596, #599)** : `assets/portail/chemin/`, modules JavaScript sans librairie ni lien avec les pages
   (il servira aussi à l'aperçu de l'admin). Dessin sur un `canvas` 2D ; les liens et les textes restent du HTML posé
-  par-dessus par la page. Utilisé par l'accueil (#600).
+  par-dessus par la page. Utilisé par l'accueil (#600) et la page d'une exposition (#601).
 
   | Module | Rôle |
   |---|---|
   | `chemin.js` | `Chemin`, le moteur : taille, défilement, images, arrêt |
   | `trace.js` | `tracerChemin()` rend un **plan** : place des scènes, ligne brisée, pointillés, hauteur de page. Calcul seulement |
+  | `carrefour.js` | `tracerCarrefour()` rend un plan à plusieurs lignes, côte à côte ou tour à tour selon l'écran ; `lignesPossibles()`, `carrefourPossible()`. Calcul seulement |
   | `camera.js` | sol vu de haut : `projeter()` (sol → écran), `versLeSol()` (écran → sol). Calcul seulement |
   | `scene.js` | place des objets, animations, ouverture, segments de l'anneau, zone à toucher, cadrage du sol. Calcul seulement |
   | `mouvement.js` | la caméra rattrape le défilement ; mouvement réduit. Calcul seulement |
   | `finesse.js` | moins de points dessinés quand l'appareil peine. Calcul seulement |
-  | `etiquette.js` | largeur, place et opacité du texte d'une scène, du côté libre (`scene.cote`). Calcul seulement |
+  | `etiquette.js` | largeur, place et opacité du texte d'une scène (du côté libre `scene.cote`, ou selon `scene.texte`) et du nom d'une ligne. Calcul seulement |
   | `halte.js` | haltes (ronds à toucher entre deux scènes) : avancée, place et largeur de leur texte. Calcul seulement |
   | `visiteurs.js` | visiteurs présents autour d'une scène : combien, où. Calcul seulement |
   | `images.js` | chargement des images des scènes |
   | `couleurs.js` | couleurs lues dans les variables `--nv-*` |
-  | `dessin.js` | sol, pointillés, repère du visiteur, cercle, trait de lumière, halo |
+  | `dessin.js` | sol, pointillés, repère du visiteur, nom et arrivée d'une ligne, cercle, trait de lumière, halo |
   | `dessin-scene.js` | `preparerScene()` (images mises à leur taille, une fois) et `dessinerScene()` |
   | `dessin-visiteurs.js` | pion du joueur, visiteurs présents, haltes |
 
@@ -241,7 +264,8 @@
   });
   chemin.joueur = toile;                            // jeton du joueur (toile carrée), voir assets/portail/jeton.js
   scenes[0].presents = { autres: 2, visibles: [{ nom, jeton }] };   // voir repartirPresents(), puis chemin.demander()
-  chemin.allerA(2);    // défile jusqu'à la troisième scène
+  chemin.ligneDuJoueur = 1;                         // plusieurs lignes : celle où il avance (0 par défaut)
+  chemin.allerAScene(2);   // défile jusqu'à la troisième scène ; allerA(v) : jusqu'à une avancée
   chemin.designer(2);  // met une scène en valeur, comme la souris (lien de la page survolé ou choisi au clavier) ; -1 : aucune
   chemin.arreter();    // à la déconnexion du contrôleur Stimulus
   ```
@@ -270,8 +294,14 @@
     environ, la toile perd des points par paliers (`chemin.finesse.valeur`, de 1 à 0,56) ; si cela ne change rien (écran
     limité à 30 images par seconde), la finesse est rendue.
   - **Tailles validées** (`RAYONS`, testées) : exposition 206 px à 390 × 844 et 381 px à 1440 × 900, jeu 133 et 239 px.
-  - **Autre disposition** : l'option `tracer` accepte toute fonction qui rend un plan de même forme (plusieurs lignes,
-    chacune avec sa `couleur` `[r, v, b]`).
+  - **Plusieurs lignes** : l'option `tracer` accepte toute fonction qui rend un plan de même forme, comme
+    `(nombre, cadre, options) => tracerCarrefour(parcours, cadre, options)`, avec `parcours` : `[{ jeux, nomme }]`. En plus :
+    `scenes[i].ligne` (-1 : le départ ; la scène prend la couleur de sa ligne, son ciel garde la sienne) et `scenes[i].texte`
+    (`place` : `cote`, `dessus` ou `dessous`) ; `lignes[j]` : `teinte` (rang de couleur ; ou `couleur` `[r, v, b]`), `rangs`
+    (ses scènes), `debut` et `fin` (avancées de son tour ; avant `debut`, son pointillé reste pâle), `nom` et `arrivee`.
+    `tourATour` : une ligne en cours à la fois, le joueur avance sur elle et `ligneDuJoueur` est sans effet. L'arrivée
+    s'allume quand la `progression` de toutes ses scènes est `termine`.
+  - **Scène `inerte`** (`scenes[i].inerte`) : la toucher ne fait rien.
   - **Mouvement réduit** (`prefers-reduced-motion`, suivi même s'il change pendant la visite) : aucune image tant que le
     visiteur ne fait rien et que rien n'arrive, caméra tout de suite à sa place, scènes ouvertes d'un coup, objets au
     repos, même contenu. **Onglet caché** : rien ne tourne.
@@ -332,8 +362,8 @@
     (`portail--etapes`), la page « En ce moment » et, pour un compte, les avatars (relus au plus toutes les 15 s).
     - **Accueil** (#600) : nombre de visiteurs du musée, lien vers `/en-ce-moment`, nombre dans chaque exposition à côté
       de son nombre de jeux, et visiteurs dessinés autour des scènes (`portail--accueil`).
-    - **Exposition et parcours** : « N visiteurs dans l'exposition », badge des joueurs sur chaque jeu, et dans la
-      bulle d'un jeu « N joueurs en ce moment » (avatars et « Jade et Malo, et 1 autre qui ne se montre pas » pour un
+    - **Exposition** (#601) : visiteurs de l'exposition, joueurs de chaque jeu (en nombre, et dessinés autour des scènes).
+      **Bulle d'un jeu** : « N joueurs en ce moment » (avatars et « Jade et Malo, et 1 autre qui ne se montre pas » pour un
       compte ; « Personne n'y joue en ce moment… » sinon). L'index des étapes porte `interactifId`.
     - **Page `/en-ce-moment`** (`portail_en_ce_moment`, contrôleur `portail--en-ce-moment`) : résumé (« 27 visiteurs,
       dont 7 qui se montrent aux autres »), filtre par exposition (une ligne qui défile de côté), ligne « Vous » avec

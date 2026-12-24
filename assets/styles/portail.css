@@ -1,5 +1,5 @@
 /*
- * Portail visiteur (#88) — accueil : chemin des expositions (#600) ; page d'une exposition : arbre de ses parcours (#317).
+ * Portail visiteur (#88) — accueil : chemin des expositions (#600) ; page d'une exposition : une ligne par parcours (#601).
  * S'appuie sur le thème (/theme/navinum.css) : uniquement des variables --nv-*.
  */
 
@@ -72,7 +72,7 @@ body.portail {
 
 .portail-page { width: min(100% - 2 * var(--nv-esp-4), 30rem); margin-inline: auto; padding-bottom: var(--nv-esp-6); }
 .portail-intro { margin: var(--nv-esp-3) 0 0; }
-/* Page d'une exposition (#317) : l'arbre profite de la largeur d'une tablette ou d'un téléphone en paysage */
+/* Page d'une exposition qui n'a pas encore de parcours */
 .portail-page--large { width: min(100% - 2 * var(--nv-esp-4), 46rem); padding-bottom: var(--nv-esp-3); }
 .portail-intro h1 { margin-bottom: var(--nv-esp-1); }
 .portail-surtitre { margin: 0; font-size: 0.75rem; color: var(--nv-texte-doux); text-transform: uppercase; letter-spacing: 0.08em; }
@@ -95,7 +95,7 @@ body.portail {
 .portail-scene--en-cours .portail-scene-entrer { display: none; }
 /* La liste ne se montre pas le temps que le chemin arrive ; s'il n'arrive pas, elle revient d'elle-même */
 @media (scripting: enabled) {
-    .portail-accueil:not(.portail-accueil--anime, .portail-accueil--simple) > :is(.portail-accueil-titre, nav) { animation: portail-secours 0s 4s backwards; }
+    .portail-accueil:not(.portail-accueil--anime, .portail-accueil--simple) > :is(.portail-accueil-titre, .portail-carrefour, nav) { animation: portail-secours 0s 4s backwards; }
 }
 @keyframes portail-secours { from { visibility: hidden; } }
 
@@ -119,6 +119,8 @@ body.portail {
     box-shadow: 0 0 6px 5px color-mix(in srgb, var(--nv-fond) 80%, transparent);
 }
 .portail-accueil--anime .portail-scene--gauche .portail-scene-compte { margin-left: auto; }
+.portail-accueil--anime .portail-scene--centre { align-items: center; text-align: center; }
+.portail-accueil--anime .portail-scene--centre .portail-scene-compte { margin-inline: auto; }
 /* Écran debout : la place manque à côté d'une scène, le nom et « Entrer » suffisent */
 @media (max-aspect-ratio: 21/20) { .portail-accueil--anime .portail-scene-texte { display: none; } }
 @media (min-width: 62rem) and (min-height: 40rem) {
@@ -192,59 +194,95 @@ body.portail {
     .portail-accueil-geste, .portail-accueil--anime .portail-scene-texte { transition: none; }
 }
 
-/* ------------------------------------------------------------------ Page d'une exposition : carte de ses parcours */
-.portail-carte, .portail-chemin { position: relative; margin-top: var(--nv-esp-3); }
+/* ------------------------------------------------------------------ Page d'une exposition : un carrefour (#601) */
+/* Liste des jeux par parcours : sans JavaScript, ou dans une fenêtre minuscule. Chaque parcours a sa
+   couleur, `--portail-ligne` ; la bulle d'un jeu se place dans ce bloc. */
+.portail-accueil--expo { position: relative; padding-bottom: var(--nv-esp-6); }
+.portail-carrefour .portail-scene-compte { margin: var(--nv-esp-2) 0 0; }
+.portail-lignes { list-style: none; margin: var(--nv-esp-3) 0 0; padding: 0; }
+.portail-ligne .portail-scene { scroll-margin-top: 5rem; }
+.portail-ligne { margin-top: var(--nv-esp-4); padding-left: var(--nv-esp-3); border-left: 4px dotted var(--portail-ligne); }
+.nv .portail-voie { margin: 0; font-size: 1.05rem; line-height: 1.2; }
+.portail-voie-lien { display: flex; flex-direction: column; justify-content: center; min-height: 44px; padding: var(--nv-esp-1) var(--nv-esp-2); color: var(--portail-ligne); text-decoration: none; }
+a.portail-voie-lien:hover .portail-voie-nom { text-decoration: underline; text-underline-offset: 3px; }
+.portail-voie-nom { overflow-wrap: break-word; }
+.portail-voie-compte { color: var(--nv-texte-doux); font-size: 0.85rem; font-weight: 500; }
+/* Ligne d'état d'un jeu : rien à dire, rien à montrer */
+.portail-scene-lien .portail-scene-compte:not(:has(> :not([hidden]))) { display: none; }
+.portail-scene-compte > [hidden] { display: none; }
+.portail-accueil--expo .portail-scene-entrer > :not(:empty)::after { content: "\00a0→"; content: "\00a0→" / ""; }
+.portail-scene--reprendre .portail-scene-entrer > span {
+    display: inline-block; margin-top: var(--nv-esp-1); padding: var(--nv-esp-2) min(var(--nv-esp-3), 6cqi); border-radius: var(--nv-rayon-rond);
+    background: var(--nv-accent); color: var(--nv-sur-accent); text-shadow: none;
+}
+.portail-scene--reprendre .portail-scene-lien:hover .portail-scene-entrer { text-decoration: none; }
+.portail-liste-parcours-nom { text-align: right; }
+.nv .portail-liste-parcours-nom { color: var(--portail-ligne); }
+
+/* Carrefour dessiné : nom et phrase de l'exposition au-dessus de sa scène */
+.portail-accueil--expo.portail-accueil--anime { padding: 0; }
+.portail-accueil--anime .portail-carrefour .portail-expo-entete { display: block; margin: 0; }
+.portail-accueil--anime .portail-carrefour :is(.portail-expo-entete-retour, .portail-scene-presents) { display: none; }
+.portail-accueil--anime .portail-carrefour .portail-scene-compte { order: -1; margin-block: 0 var(--nv-esp-1); }
+.nv .portail-accueil--anime .portail-expo-entete-titre { font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.4rem); line-height: 1.08; text-wrap: balance; }
+.portail-accueil--anime .portail-expo-entete-synopsis { margin-top: var(--nv-esp-1); font-size: 1.05rem; text-wrap: balance; }
+/* Téléphone : ce texte tient au-dessus de la scène (debout) ou à côté (couché), entre l'en-tête et les boutons du bas. La
+   phrase est coupée si elle est longue, ou laissée de côté ; elle est entière dans « Liste » */
+@media (max-width: 48rem), (max-height: 30rem) {
+    .portail-accueil--anime .portail-expo-entete-synopsis { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; line-height: 1.35; }
+    .portail-accueil--anime .portail-carrefour .nv-bouton { max-width: 100%; margin-inline: 0; padding-inline: var(--nv-esp-4); }
+    .portail-accueil--anime .portail-carrefour .nv-bouton > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (max-height: 30rem) {
+    .nv .portail-accueil--anime .portail-expo-entete-titre { font-size: 1.4rem; }
+    .portail-accueil--anime .portail-expo-entete-synopsis { font-size: 1rem; }
+}
+@media (max-height: 42rem) and (max-aspect-ratio: 21/20), (max-height: 21.5rem) { .portail-accueil--anime .portail-expo-entete-synopsis { display: none; } }
+@media (max-width: 23rem) { .portail-accueil--expo .portail-accueil-geste { bottom: calc(60px + env(safe-area-inset-bottom)); } }
+/* Texte d'un jeu : sa taille suit la place qu'il a à côté de sa scène, pour qu'un mot long y tienne */
+.portail-accueil--anime .portail-ligne .portail-scene { container-type: inline-size; }
+.portail-accueil--expo.portail-accueil--anime .portail-scene-nom { font-size: clamp(0.8rem, 11.5cqi, 1.14rem); line-height: 1.15; hyphens: auto; }
+.portail-accueil--expo.portail-accueil--anime .portail-scene-lien { max-width: 100%; padding-inline: 0; overflow-wrap: break-word; }
+.portail-accueil--expo.portail-accueil--anime .portail-scene-lien :is(.portail-scene-compte, .portail-scene-entrer) { font-size: 1rem; }
+/* Texte posé sous sa scène : la ligne passe derrière, un fond doux le garde lisible */
+.portail-accueil--anime .portail-ligne .portail-scene--centre .portail-scene-lien {
+    border-radius: var(--nv-rayon); background: color-mix(in srgb, var(--nv-fond) 78%, transparent);
+    box-shadow: 0 0 8px 6px color-mix(in srgb, var(--nv-fond) 78%, transparent);
+}
+/* Nom d'un parcours : à côté du point de sa ligne, ou posé dessus */
+.portail-accueil--anime .portail-lignes { margin: 0; }
+.portail-accueil--anime .portail-ligne { margin: 0; padding: 0; border: 0; }
+.nv .portail-accueil--anime .portail-voie {
+    position: fixed; left: 0; top: 0; width: max-content; border-radius: 18px; font-size: 0.94rem;
+    background: color-mix(in srgb, var(--nv-fond) 92%, transparent); box-shadow: inset 0 0 0 2px var(--portail-ligne);
+}
+.portail-accueil--anime .portail-voie-lien { padding: 5px 8px; }
+.portail-accueil--anime .portail-voie--sur { text-align: center; }
+.portail-accueil--anime .portail-voie--cachee { pointer-events: none; }
+/* Des lignes passent derrière « Fais défiler » et le nombre de visiteurs */
+.portail-accueil--expo.portail-accueil--anime :is(.portail-accueil-geste, .portail-accueil-presents) { padding: 0 var(--nv-esp-2); border-radius: var(--nv-rayon-petit); background: color-mix(in srgb, var(--nv-fond) 85%, transparent); }
+/* Présentation d'un jeu : fixe, au-dessus du chemin */
+.portail-accueil--expo > .portail-bulle { position: fixed; z-index: 11; max-height: calc(100dvh - 16px); overflow-y: auto; }
+/* Le retour reste dans l'en-tête ; le nom de l'exposition y vient quand sa scène a défilé */
+.portail:has(.portail-accueil--anime) .portail-contexte { visibility: visible; opacity: 1; transform: none; }
+.portail:has(.portail-accueil--anime) .portail-contexte-titre { opacity: 0; transition: opacity var(--nv-duree); }
+.portail--contexte:has(.portail-accueil--anime) .portail-contexte-titre { opacity: 1; }
+.portail:has(.portail-accueil--anime):has(.portail-contexte-retour) .portail-marque-nom { max-width: 0; opacity: 0; }
+
+/* ------------------------------------------------------------------ Parcours d'une exposition : chemin en lacets de ses étapes */
+.portail-chemin { position: relative; margin-top: var(--nv-esp-3); }
 .portail-trace { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .portail-trace polyline {
     fill: none; stroke: var(--nv-progression); stroke-width: 3; stroke-dasharray: 2 9; stroke-linecap: round;
     vector-effect: non-scaling-stroke;
 }
 
-@keyframes portail-flotte { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 @keyframes portail-pouls {
     0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--nv-accent) 70%, transparent); }
     70% { box-shadow: 0 0 0 14px transparent; }
     100% { box-shadow: 0 0 0 0 transparent; }
 }
 
-.portail-ile {
-    position: absolute; width: 40.5%; text-align: center; text-decoration: none; color: var(--nv-texte);
-    animation: portail-flotte 4s ease-in-out infinite;
-}
-.portail-ile:focus-visible { box-shadow: var(--nv-focus); border-radius: var(--nv-rayon); }
-.portail-ile-image {
-    display: block; width: min(116px, 100%); aspect-ratio: 1; margin-inline: auto; border-radius: 50%; overflow: hidden;
-    border: 4px solid var(--nv-texte); background: var(--nv-surface); box-shadow: var(--nv-ombre);
-    transition: transform var(--nv-duree) var(--nv-courbe-rebond);
-}
-.portail-ile:hover .portail-ile-image { transform: scale(1.06); }
-.portail-ile-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.portail-ile-titre { display: block; margin-top: var(--nv-esp-2); font-weight: 700; line-height: 1.2; }
-.portail-ile-progression { display: block; font-size: var(--nv-taille-petite); color: var(--nv-progression-texte); }
-/* Exposition au centre, parcours autour (#317) : îles placées par leur centre (left, top = centre de l'image) */
-.portail-ile--exposition, .portail-ile--parcours { z-index: 1; }
-.portail-ile--exposition { width: 44%; margin: -62px 0 0 -22%; }
-.portail-ile--parcours { width: 32%; margin: -40px 0 0 -16%; }
-.portail-ile--parcours .portail-ile-image { width: min(72px, 100%); border-width: 3px; }
-.portail-ile--parcours .portail-ile-titre { font-size: 0.85rem; }
-/* Page d'une exposition (#317) : îles en boutons qui replient leur branche, interactifs autour de leur parcours */
-button.portail-ile { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
-.portail-constellation .portail-ile--exposition { width: 40%; margin: -46px 0 0 -20%; }
-.portail-constellation .portail-ile--exposition .portail-ile-image { width: min(92px, 100%); }
-.portail-constellation .portail-ile--parcours { width: 30%; margin: -30px 0 0 -15%; }
-.portail-constellation .portail-ile--parcours .portail-ile-image { width: min(60px, 100%); }
-.portail-ile[aria-expanded="false"] .portail-ile-image { border-style: dashed; }
-.portail-trace .portail-trace-fine { stroke-width: 2; stroke-dasharray: 1 6; }
-.portail-etape.portail-etape--petite { width: 36px; height: 36px; margin: -18px 0 0 -18px; border-width: 2px; font-size: 13px; }
-/* Cible tactile de 44 px (#455) autour du petit bouton, sans l'agrandir à l'écran */
-.portail-etape.portail-etape--petite::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; }
-.portail-etape-libelle.portail-etape-libelle--petit { max-width: 80px; padding: 1px 4px; font-size: 0.7rem; line-height: 1.2; hyphens: auto; }
-/* Nom du parcours sur le même fond que les noms d'interactifs : les traits de l'arbre ne le coupent pas */
-.portail-constellation .portail-ile-titre {
-    display: table; margin-inline: auto; padding: 1px 6px; border-radius: var(--nv-rayon);
-    background: color-mix(in srgb, var(--nv-fond) 80%, transparent);
-}
-.portail-replie { display: none !important; }
 .nv .portail-liste-parcours { text-align: center; font-size: var(--nv-taille-petite); margin-bottom: 0; }
 /* Page d'une exposition : le pied de page suit de près le lien de la liste */
 .portail:has(.portail-page--large) .portail-pied { margin-top: var(--nv-esp-2); }
@@ -373,7 +411,7 @@ button.portail-ile { background: none; border: 0; padding: 0; font: inherit; col
 @keyframes portail-fondu { from { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-    .portail-ile, .portail-etape--dispo, .portail-etape--en_cours, .portail-bulle, .portail-bulle > *,
+    .portail-etape--dispo, .portail-etape--en_cours, .portail-bulle, .portail-bulle > *,
     .portail-popin[open], .portail-popin[open]::backdrop, .portail-popin-images img { animation: none; }
     .portail-branche > summary::before { transition: none; }
     .portail-marque-nom, .portail-contexte { transition: none; }
@@ -584,15 +622,7 @@ video.portail-photo-video { transform: scaleX(-1); }
     border-radius: var(--nv-rayon-rond); background: color-mix(in srgb, var(--nv-progression-texte) 12%, transparent);
     font-size: var(--nv-taille-petite); font-weight: var(--nv-graisse-forte); color: var(--nv-progression-texte);
 }
-.portail-presents-nombre[hidden], .portail-badge-joueurs[hidden] { display: none; }
-/* Badge d'un jeu sur l'arbre de l'exposition : joueurs en ce moment */
-.portail-badge-joueurs {
-    position: absolute; top: -10px; right: -14px; display: inline-flex; align-items: center; gap: 2px; padding: 1px 6px;
-    border-radius: var(--nv-rayon-rond); background: var(--nv-fond); border: 2px solid var(--nv-progression-texte);
-    font-size: 11px; font-weight: 700; line-height: 1.3; color: var(--nv-progression-texte); pointer-events: none;
-}
-.portail-badge-joueurs svg { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
-
+.portail-presents-nombre[hidden] { display: none; }
 /* Pastille d'un visiteur : avatar dessiné, de la galerie ou initiale, couleurs de joueurs du thème */
 .portail-pastille {
     flex: none; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; display: inline-grid; place-items: center;

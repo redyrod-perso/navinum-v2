@@ -19,7 +19,7 @@ export const RAYONS = {
 export const PAS_POINTS = 0.27;
 export const MARGE_SCENE = 0.12;
 /** Défilement minimal d'une scène à la suivante, en px. */
-const PAS_MIN = 250;
+export const PAS_MIN = 250;
 /** Écarts au centre, variés pour que les scènes ne s'alignent pas (écran large). */
 const ECARTS_LARGES = [1, 0.8, 1.15, 0.9];
 

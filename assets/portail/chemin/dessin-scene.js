@@ -190,14 +190,14 @@ function tracerGlobe(ctx, vue, place, rayon) {
     ctx.closePath();
 }
 
-function dessinerSousGlobe(ctx, vue, place, rayon, { couleur, couleurs }, contenu) {
+function dessinerSousGlobe(ctx, vue, place, rayon, { couleur, ciel: teinteDuCiel = couleur, couleurs }, contenu) {
     const [x, y, r] = [vue.centreX, vue.centreY, rayon * vue.echelle];
     ctx.save();
     tracerGlobe(ctx, vue, place, rayon);
     ctx.clip();
     const ciel = ctx.createLinearGradient(0, y - r, 0, y);
-    ciel.addColorStop(0, teinte(melangerCouleurs(couleurs.fond, couleur, 0.35)));
-    ciel.addColorStop(1, teinte(melangerCouleurs(couleur, couleurs.eclat, 0.35)));
+    ciel.addColorStop(0, teinte(melangerCouleurs(couleurs.fond, teinteDuCiel, 0.35)));
+    ciel.addColorStop(1, teinte(melangerCouleurs(teinteDuCiel, couleurs.eclat, 0.35)));
     ctx.fillStyle = ciel;
     ctx.fillRect(x - r, y - r, 2 * r, r);
     contenu();
@@ -265,8 +265,8 @@ function dessinerEtincelles(ctx, vue, place, age, couleur, eclat) {
  * @param {{x: number, z: number, rayon: number}} place - la scène dans le plan
  * @param {Object|null} contenu - voir `preparerScene` ; null tant qu'elle n'est pas prête
  * @param {Object} etat - voir `etatFerme`
- * @param {{couleur: number[], couleurs: Object, temps: number, segments: Array, loin: number}} style - `loin` : avancée
- *   qui sépare le visiteur de la scène
+ * @param {{couleur: number[], ciel?: number[], couleurs: Object, temps: number, segments: Array, loin: number}} style -
+ *   `ciel` : couleur sous un globe, sinon `couleur` ; `loin` : avancée qui sépare le visiteur de la scène
  */
 export function dessinerScene(ctx, vue, place, contenu, etat, style) {
     const ici = vueDeScene(vue, place);

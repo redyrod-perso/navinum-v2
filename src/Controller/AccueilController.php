@@ -16,9 +16,10 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Portail visiteur (#88) : l'accueil (« / », le chemin des expositions, #600), la page d'une exposition (au centre de
- * ses parcours) et ses parcours en arbre avec leurs étapes (#317). Rendu par Navinum (Twig) ; ce qui dépend du joueur (progression, reprendre, lancement) est complété dans
- * le navigateur par les contrôleurs Stimulus, via @navinum/api : le joueur est connu de l'appareil, pas du serveur.
+ * Portail visiteur (#88) : l'accueil (« / », le chemin des expositions, #600), la page d'une exposition (une ligne par
+ * parcours, #601) et la liste de ses parcours avec leurs étapes (#317). Rendu par Navinum (Twig) ; ce qui dépend du joueur
+ * (progression, reprendre, lancement) est complété dans le navigateur par les contrôleurs Stimulus, via @navinum/api : le
+ * joueur est connu de l'appareil, pas du serveur.
  */
 final class AccueilController extends AbstractController
 {
@@ -28,15 +29,6 @@ final class AccueilController extends AbstractController
     private const HAUT = 50;
     /** Écart vertical entre deux étapes (px) : de quoi placer le titre de l'étape. */
     private const PAS = 120;
-    /**
-     * Page d'une exposition : son centre (repère de LARGEUR px), puis les distances, horizontale et verticale, de ses
-     * parcours et de leurs interactifs. Ellipses plus hautes que larges : la carte est étroite sur un téléphone.
-     */
-    private const CENTRE_X = 200;
-    private const RAYON = [110, 150];
-    private const RAYON_INTERACTIFS = [75, 130];
-    /** Écart maximal (degrés) entre deux interactifs d'un même parcours, disposés en éventail. */
-    private const ECART = 66;
 
     public function __construct(private readonly Portail $portail)
     {
@@ -61,9 +53,7 @@ final class AccueilController extends AbstractController
         ]);
     }
 
-    /**
-     * Une exposition : elle au centre, ses parcours en cercle autour d'elle, leurs interactifs autour de chacun (#317).
-     */
+    /** Une exposition (#601) : un carrefour, une ligne par parcours et ses jeux (dessinés par portail--exposition). */
     #[Route('/expositions/{exposition}', name: 'portail_exposition', requirements: ['exposition' => Slugs::FORMAT], methods: ['GET'])]
     public function exposition(string $exposition): Response
     {
@@ -75,47 +65,18 @@ final class AccueilController extends AbstractController
             return new RedirectResponse($this->generateUrl('portail_exposition', ['exposition' => $expo['slug']]));
         }
 
-        // Arbre en étoile : parcours en cercle autour de l'exposition, interactifs en éventail autour de chaque parcours.
-        // Positions calculées autour de (0, 0), puis décalées pour que l'arbre commence en haut de la carte.
-        $nombre = \count($expo['parcours']);
-        $ys = [0];
-        foreach ($expo['parcours'] as $i => &$parcours) {
-            $angle = -90 + $i * 360 / max(1, $nombre);
-            [$parcours['x'], $parcours['y']] = self::point(0, 0, self::RAYON, $angle);
-            $ys[] = $parcours['y'];
-            // Éventail vertical (vers le haut au-dessus de l'exposition, sinon vers le bas) : la place manque en largeur
-            $direction = $parcours['y'] < 0 ? -90 : 90;
-            $n = \count($parcours['etapes']);
-            $ecart = $n > 1 ? min(self::ECART, 120 / ($n - 1)) : 0;
-            foreach ($parcours['etapes'] as $k => &$etape) {
-                [$etape['x'], $etape['y']] = self::point($parcours['x'], $parcours['y'], self::RAYON_INTERACTIFS, $direction + ($k - ($n - 1) / 2) * $ecart);
-                $ys[] = $etape['y'];
-            }
-            unset($etape);
-        }
-        unset($parcours);
-
-        $decalage = 30 - min($ys);
-        $centre = ['x' => self::CENTRE_X, 'y' => $decalage, 'hauteur' => max($ys) + $decalage + 70];
         foreach ($expo['parcours'] as &$parcours) {
-            $parcours['x'] = self::borne($parcours['x'] + self::CENTRE_X, 60);
-            $parcours['y'] += $decalage;
-            foreach ($parcours['etapes'] as &$etape) {
-                $etape['x'] = self::borne($etape['x'] + self::CENTRE_X, 40);
-                $etape['y'] += $decalage;
-                $etape['trace'] = $parcours['x'].','.$parcours['y'].' '.$etape['x'].','.$etape['y'];
-            }
-            unset($etape);
-            $parcours['trace'] = $centre['x'].','.$centre['y'].' '.$parcours['x'].','.$parcours['y'];
+            // Un seul jeu, du même nom que son parcours : ce nom n'est pas montré deux fois
+            $parcours['nomme'] = 1 !== \count($parcours['etapes'])
+                || mb_strtolower(trim($parcours['libelle'])) !== mb_strtolower(trim($parcours['etapes'][0]['titre']));
         }
         unset($parcours);
+        $expo['etapeIds'] = self::etapeIds($expo);
 
         return $this->render('portail/exposition.html.twig', [
             'expo' => $expo,
             // Seule exposition du musée (#600) : l'accueil ramènerait ici, donc pas de retour
             'retour' => \count($expositions) > 1 ? $this->generateUrl('portail_accueil') : null,
-            'centre' => $centre,
-            'largeur' => self::LARGEUR,
             'index' => $this->index($expositions),
         ]);
     }
@@ -167,22 +128,6 @@ final class AccueilController extends AbstractController
             'index' => $this->index($expositions),
             'largeur' => self::LARGEUR,
         ]);
-    }
-
-    /**
-     * @param array{int, int} $rayon distances horizontale et verticale
-     *
-     * @return array{int, int} point de l'ellipse de centre (x, y) dans la direction `angle` (degrés, 0 = droite, -90 = haut)
-     */
-    private static function point(float $x, float $y, array $rayon, float $angle): array
-    {
-        return [(int) round($x + $rayon[0] * cos(deg2rad($angle))), (int) round($y + $rayon[1] * sin(deg2rad($angle)))];
-    }
-
-    /** Abscisse gardée à `marge` des bords de la carte, pour que l'île et son titre restent visibles. */
-    private static function borne(int $x, int $marge): int
-    {
-        return max($marge, min(self::LARGEUR - $marge, $x));
     }
 
     /** Exposition du catalogue par son slug, ou par son identifiant (redirigé vers le slug). */

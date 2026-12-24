@@ -2,9 +2,11 @@ import { Controller } from '@hotwired/stimulus';
 import { api, estUnCompte, etapesDeLaPage, etatPresence, pastille, progressionDuJoueur } from '../../portail/navinum.js';
 
 /*
- * Étapes d'une exposition, en arbre par parcours ou autour de leur parcours (#88, #317) : état de chaque étape pour le
- * joueur (terminée ✓, en cours, à jouer ▶, bientôt ?), progression de chaque parcours et lancement de l'interactif
- * (partie rattachée au joueur connecté).
+ * Étapes d'une exposition, dans la liste de ses parcours (#88, #317) : état de chaque étape pour le joueur (terminée ✓, en
+ * cours, à jouer ▶, bientôt ?), progression de chaque parcours et lancement de l'interactif (partie rattachée au joueur
+ * connecté).
+ *
+ * Page d'une exposition (#601) : les cibles `etape` sont les liens des jeux, et la bulle s'ouvre au milieu de l'écran.
  *
  * Présentation d'une étape : un clic sur son bouton fait grandir une bulle depuis ce bouton (texte court, état,
  * Jouer ; « Reprendre » et « Nouvelle partie » pour une étape en cours, #540) ; « Voir plus » ouvre une popin quand le texte est long ou que l'interactif a des images. La bulle se ferme
@@ -15,6 +17,8 @@ const ETATS = { termine: ['✓', 'Terminée'], en_cours: ['▶', 'Partie en cour
 const TEXTE_COURT = 140;
 /** Rayon du bouton d'où naît la bulle (px), point de départ de l'animation. */
 const RAYON_BOUTON = 18;
+/** Hauteur d'écran (px) en dessous de laquelle la bulle s'élargit. */
+const ECRAN_BAS = 480;
 
 /** « Jade et Malo, et 1 autre qui ne se montre pas » : qui joue, pour la bulle d'une étape (#400). */
 function qui(pseudos, caches) {
@@ -49,7 +53,8 @@ export default class extends Controller {
         window.addEventListener('portail:presence', this.presenceRecue);
 
         this.progression = api.auth.joueur() ? await progressionDuJoueur() : null;
-        this.etapeTargets.forEach((bouton) => this.afficherEtat(bouton));
+        // Les boutons ronds seulement : un lien du chemin (#601) dit son état en mots, écrit par portail--exposition
+        this.etapeTargets.filter((el) => el.classList.contains('portail-etape')).forEach((bouton) => this.afficherEtat(bouton));
         if (!this.progression) return;
         // Progression de chaque parcours : « n sur m explorées », coche quand tout est exploré
         this.compteTargets.forEach((compte) => {
@@ -124,6 +129,10 @@ export default class extends Controller {
 
     choisir(event) {
         const bouton = event.currentTarget;
+        if (bouton.tagName === 'A') {
+            if (event.ctrlKey || event.metaKey || event.shiftKey) return; // ouvert dans un autre onglet
+            event.preventDefault();
+        }
         if (this.choisie === bouton.dataset.etapeId && !this.bulleTarget.hidden) {
             this.fermer();
             return;
@@ -131,11 +140,16 @@ export default class extends Controller {
         this.ouvrir(bouton);
     }
 
+    /** Dit quelle étape est ouverte (aucune : null). */
+    marquer(choisi) {
+        this.etapeTargets.forEach((el) => el.setAttribute(el.tagName === 'A' ? 'aria-expanded' : 'aria-pressed', String(el === choisi)));
+    }
+
     ouvrir(bouton) {
         const id = bouton.dataset.etapeId;
         const etape = this.index[id];
         const etat = this.etat(id);
-        this.etapeTargets.forEach((b) => b.setAttribute('aria-pressed', String(b === bouton)));
+        this.marquer(bouton);
         this.choisie = id;
         this.bouton = bouton;
 
@@ -154,12 +168,12 @@ export default class extends Controller {
         this.bulleErreurTarget.hidden = true;
         this.afficherPresents(id);
 
-        this.placer(bouton);
         const bulle = this.bulleTarget;
         // Rouverte pendant sa fermeture : la fin de l'animation de fermeture ne doit plus la cacher
         if (this.finFermeture) bulle.removeEventListener('animationend', this.finFermeture);
         bulle.classList.remove('portail-bulle--ferme');
         bulle.hidden = false;
+        this.placer(bouton);
         // Relancer l'animation d'ouverture, même si la bulle passe d'un bouton à un autre
         bulle.style.animation = 'none';
         void bulle.offsetWidth;
@@ -170,6 +184,7 @@ export default class extends Controller {
 
     /** Bulle posée sur le bouton, dans le même repère que lui, gardée dans la largeur de la carte. */
     placer(bouton) {
+        if (this.element.classList.contains('portail-accueil--expo')) return this.placerAuMilieu(bouton);
         const parent = bouton.offsetParent;
         const bulle = this.bulleTarget;
         if (bulle.parentElement !== parent) parent.appendChild(bulle);
@@ -183,11 +198,29 @@ export default class extends Controller {
         bulle.style.setProperty('--portail-bulle-y', `${centreY - haut}px`);
     }
 
+    /**
+     * Page d'une exposition (#601) : la bulle reste fixe, à mi-hauteur de l'écran. Sur le chemin animé, la scène choisie y
+     * arrive ; dans la liste, la bulle tient ainsi en entier sur un téléphone couché.
+     */
+    placerAuMilieu(bouton) {
+        const bulle = this.bulleTarget;
+        if (bulle.parentElement !== this.element) this.element.appendChild(bulle);
+        const [ecran, lien] = [document.documentElement, bouton.getBoundingClientRect()];
+        // Écran bas : plus large, donc moins haute, pour que « Jouer » reste visible
+        const largeur = Math.min(ecran.clientHeight < ECRAN_BAS ? 480 : 320, ecran.clientWidth - 16);
+        const centreX = lien.left + lien.width / 2;
+        const gauche = Math.max(8, Math.min(ecran.clientWidth - largeur - 8, centreX - largeur / 2));
+        bulle.style.width = `${largeur}px`;
+        Object.assign(bulle.style, { left: `${gauche}px`, top: `${Math.max(8, (ecran.clientHeight - bulle.offsetHeight) / 2)}px` });
+        bulle.style.setProperty('--portail-bulle-x', `${centreX - gauche}px`);
+        bulle.style.setProperty('--portail-bulle-y', '50%');
+    }
+
     fermer() {
         const bulle = this.bulleTarget;
         if (bulle.hidden) return;
         const bouton = this.bouton;
-        this.etapeTargets.forEach((b) => b.setAttribute('aria-pressed', 'false'));
+        this.marquer(null);
         this.choisie = null;
         const cacher = () => {
             bulle.hidden = true;

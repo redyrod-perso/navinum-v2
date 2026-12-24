@@ -43,7 +43,7 @@ class ParcoursType extends AbstractType
             ->add('image', ImageMediaType::class, [
                 'label' => 'Image',
                 'required' => false,
-                'help' => 'Affichée dans le portail. Sans image : celle du premier interactif, sinon celle de l\'exposition.',
+                'help' => 'Donnée par l\'API du portail. La page d\'une exposition, elle, montre la scène de chaque jeu.',
             ])
             ->add('ordre', IntegerType::class, [
                 'label' => 'Ordre',
