@@ -54,8 +54,8 @@ export default class extends Controller {
         const visible = this.profil.montrerAuxAutres === true;
         this.montrerTarget.checked = visible;
         this.etreVuExplicationTarget.textContent = visible
-            ? 'Les visiteurs connectés voient votre pseudo et votre avatar dans « En ce moment », et peuvent vous inviter à jouer.'
-            : 'Pour l’instant, vous ne comptez que dans les nombres (« 12 visiteurs dans l’exposition »). Personne ne voit votre pseudo.';
+            ? 'Les visiteurs connectés voient ton pseudo et ton avatar dans « En ce moment », et peuvent t’inviter à jouer.'
+            : 'Pour l’instant, tu ne comptes que dans les nombres (« 12 visiteurs dans l’exposition »). Personne ne voit ton pseudo.';
         this.apercuTarget.hidden = !visible;
         if (visible) {
             const nouvelle = pastille(this.profil);

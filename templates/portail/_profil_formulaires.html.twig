@@ -38,7 +38,7 @@
         <button class="nv-bouton nv-bouton--principal nv-bouton--large" type="submit">Enregistrer</button>
 
         <div class="portail-rubrique portail-rubrique--fixe" data-portail--profil-target="invite" hidden>
-            <p>Vous jouez en invité : créez un compte pour garder votre progression sur tous vos appareils et compléter votre profil.</p>
+            <p>Tu joues en invité : crée un compte pour garder ta progression sur tous tes appareils et compléter ton profil.</p>
             {# Dans un jeu, l'écran de connexion ne s'affiche pas dans la popin : il s'ouvre à côté, le jeu reste chargé #}
             <a class="nv-bouton nv-bouton--large" href="{{ path('portail_connexion', { retour: path('portail_profil') }) }}#connexion-creer"{% if dans_jeu %} target="_blank" rel="noopener"{% endif %}>Créer un compte</a>
         </div>
@@ -67,8 +67,8 @@
             </div>
         </div>
         <ul class="nv-petit nv-doux portail-garanties">
-            <li>Jamais votre nom ni votre e-mail.</li>
-            <li>Rien n'est gardé : vous disparaissez dès que vous quittez Navinum. <a href="{{ path('portail_confidentialite') }}#en-ce-moment"{% if dans_jeu %} target="_blank" rel="noopener"{% endif %}>En savoir plus</a></li>
+            <li>Jamais ton nom ni ton e-mail.</li>
+            <li>Rien n'est gardé : tu disparais dès que tu quittes Navinum. <a href="{{ path('portail_confidentialite') }}#en-ce-moment"{% if dans_jeu %} target="_blank" rel="noopener"{% endif %}>En savoir plus</a></li>
         </ul>
     </details>
 
@@ -76,13 +76,13 @@
     {% if not dans_jeu %}
     <details class="portail-rubrique" data-portail--profil-target="donnees" hidden>
         <summary>Mes données</summary>
-        <p class="nv-petit nv-doux">Vous pouvez récupérer toutes vos données ou supprimer votre compte. Voir la <a href="{{ path('portail_confidentialite') }}">politique de confidentialité</a>.</p>
+        <p class="nv-petit nv-doux">Tu peux récupérer toutes tes données ou supprimer ton compte. Voir la <a href="{{ path('portail_confidentialite') }}">politique de confidentialité</a>.</p>
         <button type="button" class="nv-bouton nv-bouton--large" data-action="portail--profil#telecharger">Télécharger mes données</button>
         <details class="portail-suppression">
             <summary class="nv-bouton nv-bouton--discret">Supprimer mon compte</summary>
             <form class="nv-pile" data-action="portail--profil#supprimer">
-                <p class="nv-alerte nv-alerte--erreur">Définitif : vos données personnelles sont effacées et vous ne pourrez plus vous connecter. Vos points et médailles ne vous seront plus attribués.</p>
-                <label class="nv-champ"><span>Tapez SUPPRIMER pour confirmer</span>
+                <p class="nv-alerte nv-alerte--erreur">Définitif : tes données personnelles sont effacées et tu ne pourras plus te connecter. Tes points et médailles ne te seront plus attribués.</p>
+                <label class="nv-champ"><span>Tape SUPPRIMER pour confirmer</span>
                     <input class="nv-saisie" name="confirmation" required pattern="SUPPRIMER" autocomplete="off"></label>
                 <button class="nv-bouton nv-bouton--large portail-bouton-danger" type="submit">Supprimer définitivement</button>
             </form>

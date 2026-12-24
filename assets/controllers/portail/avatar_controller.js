@@ -87,7 +87,7 @@ export default class extends Controller {
         this.reglages = reglages;
         this.modifies = reglages;
         this.afficherCarte();
-        this.noteTarget.textContent = `${note} Enregistrez le profil pour le garder.`;
+        this.noteTarget.textContent = `${note} Enregistre le profil pour le garder.`;
     }
 
     choisirModele(event) {

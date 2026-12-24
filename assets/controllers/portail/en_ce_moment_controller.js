@@ -30,7 +30,7 @@ export default class extends Controller {
             this.connexionTarget.hidden = false;
             if (joueur) {
                 this.connexionTitreTarget.textContent = 'Un compte pour jouer avec les autres';
-                this.connexionTexteTarget.textContent = 'Les invités ne comptent que dans les nombres. Créez un compte pour voir qui joue en ce moment et être invité à une partie.';
+                this.connexionTexteTarget.textContent = 'Les invités ne comptent que dans les nombres. Crée un compte pour voir qui joue en ce moment et être invité à une partie.';
                 this.connexionLienTarget.textContent = 'Créer un compte';
             }
             return;
@@ -120,10 +120,10 @@ export default class extends Controller {
 
     async afficherMoi(joueur) {
         this.moiPastilleTarget.replaceWith(pastille(joueur));
-        this.moiPseudoTarget.textContent = `Vous, ${joueur.pseudo}`;
+        this.moiPseudoTarget.textContent = `Toi, ${joueur.pseudo}`;
         try {
             const profil = await api.auth.profil();
-            this.moiEtatTarget.textContent = profil?.montrerAuxAutres ? 'Visible des autres visiteurs' : 'Les autres ne vous voient pas';
+            this.moiEtatTarget.textContent = profil?.montrerAuxAutres ? 'Visible des autres visiteurs' : 'Les autres ne te voient pas';
             this.moiTarget.hidden = false;
         } catch (e) {
             // Sans profil, pas de ligne « Vous »
