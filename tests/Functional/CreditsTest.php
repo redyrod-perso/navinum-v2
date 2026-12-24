@@ -180,8 +180,6 @@ final class CreditsTest extends WebTestCase
     /** Jeu livré avec des photos sous licence CC BY-SA : chacune est citée, une seule fois. */
     public function testPhotosDUnJeuLivre(): void
     {
-        static::getContainer()->get(ManifestImporter::class)->import((string) file_get_contents(static::getContainer()->getParameter('kernel.project_dir').'/public/interactifs/579aa144-dca7-4ed9-bb5a-c82d218a5154/navinum.json'));
-        $this->retirerJeu('devoilement');
         $this->chargerJeu('devoilement');
         try {
             $section = $this->page()->filter('#interactif-579aa144-dca7-4ed9-bb5a-c82d218a5154');
