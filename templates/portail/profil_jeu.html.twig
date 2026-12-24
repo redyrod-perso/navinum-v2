@@ -1,0 +1,6 @@
+{# « Mon profil » affiché dans un interactif (#542, /profil/jeu) : les formulaires seuls, sans en-tête du portail ni chemin. #}
+{% extends 'portail/_layout_jeu.html.twig' %}
+{% block title %}Mon profil · Navinum{% endblock %}
+{% block contenu %}
+{% include 'portail/_profil_formulaires.html.twig' with { dans_jeu: true } %}
+{% endblock %}

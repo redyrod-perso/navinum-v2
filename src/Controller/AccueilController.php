@@ -200,16 +200,16 @@ final class AccueilController extends AbstractController
         ]);
     }
 
-    /** « Mon profil » (#91) : rempli et enregistré dans le navigateur via @navinum/api (le joueur est sur l'appareil). */
+    /** « Mon profil » (#91) et ses médailles (#603) : rempli et enregistré dans le navigateur via @navinum/api (le joueur est sur l'appareil). */
     #[Route('/profil', name: 'portail_profil', methods: ['GET'])]
     public function profil(): Response
     {
-        return $this->render('portail/profil.html.twig', ['index' => [], 'dans_jeu' => false]);
+        return $this->render('portail/profil.html.twig', ['index' => []]);
     }
 
     /**
      * « Mon profil » ouvert depuis un interactif (#542) : la popin de la librairie l'affiche dans une iframe. Sans
-     * en-tête du portail ni bloc « Mes données ». Le joueur est celui du jeu, envoyé par postMessage depuis l'origine
+     * en-tête du portail, ni médailles, ni bloc « Mes données ». Le joueur est celui du jeu, envoyé par postMessage depuis l'origine
      * des interactifs seulement (`assets/portail/navinum.js`, joueurDuJeu), gardé en mémoire. Seule page du site que
      * le sous-domaine des interactifs peut encadrer (`frame-ancestors` ici ; le Caddyfile n'y pose pas
      * `X-Frame-Options: SAMEORIGIN`).
@@ -218,7 +218,7 @@ final class AccueilController extends AbstractController
     public function profilDansUnJeu(#[Autowire('%env(INTERACTIFS_URL)%')] string $interactifsUrl): Response
     {
         $origine = self::origine($interactifsUrl);
-        $reponse = $this->render('portail/profil.html.twig', ['index' => [], 'dans_jeu' => true, 'origine_jeu' => $origine]);
+        $reponse = $this->render('portail/profil_jeu.html.twig', ['origine_jeu' => $origine]);
         $reponse->headers->set('Content-Security-Policy', "frame-ancestors 'self'".('' !== $origine ? ' '.$origine : ''));
 
         return $reponse;

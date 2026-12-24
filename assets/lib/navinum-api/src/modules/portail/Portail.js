@@ -29,6 +29,19 @@ import { ModeInvite } from '../auth/ModeInvite.js';
  */
 
 /**
+ * Médaille d'un joueur, obtenue ou à gagner (#603).
+ * @typedef {Object} MedailleDuJoueur
+ * @property {string} libelle
+ * @property {?string} description
+ * @property {?string} image - Adresse absolue
+ * @property {?string} condition - Façon de la gagner, en clair
+ * @property {?string} interactif - Nom de l'interactif qui la donne ; null : aucun en particulier
+ * @property {?string} exposition - Nom de son exposition ; null : aucune en particulier
+ * @property {boolean} obtenue
+ * @property {?string} obtenueLe - Date ISO 8601 de la dernière fois ; null si elle reste à gagner
+ */
+
+/**
  * Module portail (#88) : ce dont a besoin une page d'accueil de musée — catalogue, lancement des étapes avec le
  * joueur connecté, progression. Sans HTML ni design.
  *
@@ -118,6 +131,25 @@ export class Portail {
         if (!joueur || !joueur.token || ModeInvite.expire(joueur)) return null;
         try {
             return await this.api.portails.progression(joueur.token, lancement);
+        } catch (error) {
+            if (erreurs.est(error, 'NON_IDENTIFIE')) return null;
+            throw error;
+        }
+    }
+
+    /**
+     * Médailles du joueur connecté (#603) : celles qu'il a, la plus récente d'abord, puis celles qu'il peut encore gagner dans
+     * les expositions ouvertes. Pour les médailles du seul interactif en cours, voir `api.gamification.medailles()`.
+     * @returns {Promise<Array<MedailleDuJoueur>|null>} null sans joueur connecté
+     *
+     * @example
+     * const aGagner = (await api.portail.medailles() ?? []).filter((m) => !m.obtenue);
+     */
+    async medailles() {
+        const joueur = this.api.auth.joueur();
+        if (!joueur || !joueur.token || ModeInvite.expire(joueur)) return null; // comme progression()
+        try {
+            return (await this.api.portails.medailles(joueur.token)).medailles || [];
         } catch (error) {
             if (erreurs.est(error, 'NON_IDENTIFIE')) return null;
             throw error;

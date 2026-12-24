@@ -1513,6 +1513,16 @@ test('portail : progression au retour d’une partie, avec ses gains (#602)', as
     assert.equal(fetch.calls.at(-1).search, '');
 });
 
+test('portail : médailles du joueur, obtenues et à gagner (#603)', async () => {
+    const medailles = [{ libelle: 'Sans faute', obtenue: true }, { libelle: 'Éclair', obtenue: false }];
+    const api = makeApi({ 'GET /api/visiteur/moi/medailles': { status: 200, body: { medailles } } });
+    assert.equal(await api.portail.medailles(), null, 'sans joueur');
+    assert.equal(fetch.calls.length, 0);
+    api.auth.joueurCourant = { id: 'v1', pseudo: 'Léa', token: 'nvv2.lea', expiresAt: new Date(Date.now() + 1800e3).toISOString() };
+    assert.deepEqual(await api.portail.medailles(), medailles);
+    assert.equal(fetch.calls.at(-1).headers.Authorization, 'Bearer nvv2.lea');
+});
+
 test('portail : jeton conservé expiré, pas d’appel de progression (401) avant le renouvellement de la session', async () => {
     const api = makeApi({
         'GET /api/visiteur/moi/progression': { status: 401, body: { error: 'Session expirée', code: 'NON_IDENTIFIE' } },

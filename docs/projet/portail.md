@@ -36,7 +36,7 @@
   ville, newsletter (`App\Service\ProfilVisiteur`, `GET|PATCH /api/visiteur/moi/profil`, webhook
   `visiteur.modifie`). Écartés : genre, CSP, adresse postale, mobile ; langue en attente (#111).
   **Profil ouvert depuis un jeu (#542)** : `/profil/jeu` (`portail_profil_jeu`) = la même page (pseudo, avatar,
-  compte, « Être vu ») dans un gabarit sans en-tête, pied, présence ni popin de connexion (`_layout_jeu.html.twig`,
+  compte, « Être vu ») sans les médailles, dans un gabarit sans en-tête, pied, présence ni popin de connexion (`_layout_jeu.html.twig`,
   `body.portail--jeu`), et **sans bloc « Mes données »** (export et suppression du compte restent sur le portail).
   Faite pour la popin de la librairie (iframe dans l'interactif) : seule page du site encadrable par le sous-domaine
   des interactifs (`Content-Security-Policy: frame-ancestors 'self' <origine de INTERACTIFS_URL>` posé par
@@ -133,7 +133,8 @@
   API utilisée par le portail via `api.portail` : `GET /api/portail/catalogue` (public, expositions en cours ou à venir → parcours → étapes, images
   absolues ; pour chaque interactif `synopsis`, `description` et `images` (image1 à 3), #317 ; `scene` de chaque exposition et étape, #597 ; `joueurs` de chaque étape, #602 ; `ordre`, `question` et `reponse` de chaque exposition, #598), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; 60/min par IP),
   `GET /api/visiteur/moi/progression` (Bearer ; avec `?lancement=<jeton nv>`, aussi `gains` `{ xp, medailles }` de cette partie, #602 : XP, `xpParTypologie` (#150, bandeau), `niveau` d'après `App\Portail\Niveaux`, médailles, état par
-  étape `termine`/`en_cours`, partie à `reprendre` de moins de 7 jours). Service `App\Portail\Portail`.
+  étape `termine`/`en_cours`, partie à `reprendre` de moins de 7 jours),
+  `GET /api/visiteur/moi/medailles` (Bearer, sinon 401 `NON_IDENTIFIE` ; #603 : médailles du joueur, puis celles à gagner). Service `App\Portail\Portail`.
 - **Ordre, question et nombre de parcours d'une exposition (#598)** :
   - **Ordre** : le catalogue trie par `ordre` (entier de 0 à 9999), puis date de début, puis nom. Sans ordre, une
     exposition vient après celles qui en ont un ; sans date, après celles qui en ont une.
@@ -256,13 +257,29 @@
     pour ce joueur seulement (`Portail::gains()`). Recharger ne les montre donc pas deux fois. Rien ne change dans `?nv=`.
   - Page ressortie du cache du navigateur (`pageshow`) : rechargée, sinon elle montrerait la progression d'avant la partie.
   - **Limite** : un jeu ouvert dans un autre onglet, ou dont le joueur n'est pas connu du portail, revient sans gains affichés.
-- **`PageChemin`** (`assets/portail/page_chemin.js`) : ce que l'accueil et la page d'une exposition ont en commun, étendu par
+- **Mon profil : le joueur et ses médailles (#603)** : `/profil`, `templates/portail/profil.html.twig`, contrôleur
+  `portail--medailles`. Le joueur n'est connu que du navigateur : le serveur ne rend que la première scène, vide, et des modèles.
+  - **Première scène** : son avatar, « Niveau 4 » (« Invité, niveau 1 » sans compte), l'XP qui reste avant le niveau suivant, en
+    mots et en anneau d'or, et son nombre de médailles. « Modifier mon profil », ou la scène touchée, ouvre le **panneau des
+    formulaires** (`_profil_formulaires.html.twig`, contrôleur `portail--profil`, plus haut), une fenêtre. Pseudo ou avatar
+    enregistrés : la scène suit.
+  - **Puis ses médailles, une scène chacune** : obtenues (la plus récente d'abord, avec sa date et ce qu'elle récompense), puis à
+    gagner (contour en pointillés, façon de la gagner, jeu ou exposition où la gagner). Touchée, une médaille tourne sur
+    elle-même. « Liste » les donne toutes en texte, et mène devant celle qu'on choisit.
+  - **À gagner** (`App\Portail\Medailles`) : celles des expositions en cours ou à venir et des jeux de leurs parcours (rattachées au
+    jeu, ou citées par ses règles) ; à la fin, celles du musée (sans exposition ni interactif) si leur condition est écrite.
+    Jamais une médaille d'une exposition finie ou d'un jeu qui n'est dans aucun parcours, sauf si le joueur l'a déjà.
+  - **Ancres** : `/profil#medailles` (retour d'un jeu) arrive devant la première médaille, `/profil#etre-vu` ouvre le panneau à
+    cette rubrique. Sans joueur : écran de connexion, comme avant.
+  - Médailles illisibles (réseau) : le joueur et ses formulaires restent, avec un message. Sans canvas : la même page en liste.
+  - `/profil/jeu` (popin d'un jeu, #542) garde les formulaires seuls (`profil_jeu.html.twig`), sans chemin ni médailles.
+- **`PageChemin`** (`assets/portail/page_chemin.js`) : ce que l'accueil, la page d'une exposition et le profil ont en commun, étendu par
   leurs contrôleurs. Démarrage et retour à la liste, textes posés à côté des scènes, place gardée dans l'historique, visiteurs
   présents, avatar, « Reprendre », fenêtre « Liste ». Une page remplit `this.scenes`, appelle `demarrer()`, et surcharge
   `textes` et `placerAutres()` pour ses propres textes. Bas de l'écran commun : `_chemin_bas.html.twig`.
 - **Moteur du chemin animé (#596, #599)** : `assets/portail/chemin/`, modules JavaScript sans librairie ni lien avec les pages
   (il servira aussi à l'aperçu de l'admin). Dessin sur un `canvas` 2D ; les liens et les textes restent du HTML posé
-  par-dessus par la page. Utilisé par l'accueil (#600) et la page d'une exposition (#601).
+  par-dessus par la page. Utilisé par l'accueil (#600), la page d'une exposition (#601) et le profil (#603).
 
   | Module | Rôle |
   |---|---|
@@ -280,8 +297,8 @@
   | `couleurs.js` | couleurs lues dans les variables `--nv-*` |
   | `dessin.js` | sol, pointillés, repère du visiteur, nom et arrivée d'une ligne, cercle, trait de lumière, halo |
   | `dessin-scene.js` | `preparerScene()` (images mises à leur taille, une fois) et `dessinerScene()` |
-  | `dessin-medaille.js` | `placerMedailles()` (calcul de la chute) et `dessinerMedailles()` |
-  | `dessin-visiteurs.js` | pion du joueur, visiteurs présents, haltes |
+  | `dessin-medaille.js` | `placerMedailles()` (calcul de la chute), `dessinerMedailles()`, et la médaille d'une scène (`dessinerMedailleDeScene()`) |
+  | `dessin-visiteurs.js` | pion du joueur, sa scène sur le profil, visiteurs présents, haltes |
 
   ```js
   const chemin = new Chemin(toile, {
@@ -299,6 +316,7 @@
   chemin.allerAScene(2);   // défile jusqu'à la troisième scène ; allerA(v) : jusqu'à une avancée
   chemin.designer(2);  // met une scène en valeur, comme la souris (lien de la page survolé ou choisi au clavier) ; -1 : aucune
   chemin.recompenser(2, [adresse, null]);   // médailles qui tombent dans une scène ouverte (null : une étoile) ; -1 : les retire
+  chemin.tourner(2);      // fait tourner sur elle-même la médaille d'une scène
   chemin.couvrir(true);   // une fenêtre recouvre la toile : plus de dessin ; `false` le reprend, tout de suite à la bonne place
   chemin.arreter();    // à la déconnexion du contrôleur Stimulus
   ```
@@ -335,6 +353,9 @@
     `tourATour` : une ligne en cours à la fois, le joueur avance sur elle et `ligneDuJoueur` est sans effet. L'arrivée
     s'allume quand la `progression` de toutes ses scènes est `termine`.
   - **Scène `inerte`** (`scenes[i].inerte`) : la toucher ne fait rien.
+  - **Scène d'une médaille ou du joueur** (#603), à la place du sol et des objets : `medaille: { image, obtenue }` (sans image : une
+    étoile) ou `joueur: { jeton, part }` (avatar, part d'XP du niveau de 0 à 1). `teinte` (`recompense`, `doux`…) donne à une scène
+    une couleur du thème. Taille : `genre: 'medaille'`.
   - **Mouvement réduit** (`prefers-reduced-motion`, suivi même s'il change pendant la visite) : aucune image tant que le
     visiteur ne fait rien et que rien n'arrive, caméra tout de suite à sa place, scènes ouvertes d'un coup, objets au
     repos, même contenu. **Onglet caché** : rien ne tourne.

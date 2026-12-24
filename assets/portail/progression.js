@@ -1,4 +1,4 @@
-/* Progression d'un joueur dans une exposition (#600) et dans un jeu (#601, #602), en mots. Calcul seulement. */
+/* Progression d'un joueur dans une exposition (#600) et dans un jeu (#601, #602), son profil (#603), en mots. Calcul seulement. */
 
 /** Nombre de jeux, comme l'écrit le serveur (`templates/portail/accueil.html.twig`). */
 const nombreDeJeux = (n) => (n ? `${n} jeu${n > 1 ? 'x' : ''}` : 'Jeux à venir');
@@ -67,4 +67,36 @@ export function quiJoue(pseudos, caches) {
     const noms = pseudos.length > 1 ? `${pseudos.slice(0, -1).join(', ')} et ${pseudos.at(-1)}` : pseudos[0];
     if (!caches) return noms;
     return `${noms}, et ${caches} autre${caches > 1 ? 's' : ''} qui ne se montre${caches > 1 ? 'nt' : ''} pas`;
+}
+
+/**
+ * Le joueur en mots, sur son profil (#603) : « Niveau 3 », « 420 XP, encore 80 pour le niveau 4 ».
+ * @param {{totalXp: number, niveau: {numero: number, xpSuivant: ?number}}} progression
+ * @param {boolean} compte - faux : joueur invité
+ */
+export function texteJoueur({ totalXp, niveau }, compte) {
+    const { numero, xpSuivant } = niveau;
+    const reste = xpSuivant === null ? '' : `, encore ${xpSuivant - totalXp} pour le niveau ${numero + 1}`;
+    return { niveau: compte ? `Niveau ${numero}` : `Invité, niveau ${numero}`, xp: `${totalXp} XP${reste}` };
+}
+
+/** « 2 médailles sur 14 » */
+export function compteMedailles(medailles) {
+    const obtenues = medailles.filter(({ obtenue }) => obtenue).length;
+    return medailles.length ? `${obtenues} médaille${obtenues > 1 ? 's' : ''} sur ${medailles.length}` : 'Aucune médaille à gagner pour le moment';
+}
+
+/**
+ * Une médaille en mots : obtenue, ce qu'elle récompense ; sinon, la façon de la gagner.
+ * @param {Object} medaille - voir `api.portail.medailles()`
+ * @returns {{etat: string, nom: string, texte: string, lieu: string}} `lieu` : le jeu ou l'exposition où la gagner
+ */
+export function texteMedaille({ libelle, description, condition, interactif, exposition, obtenue, obtenueLe }) {
+    const date = obtenueLe && new Date(obtenueLe).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+    return {
+        etat: obtenue ? `Obtenue${date ? ` le ${date}` : ''}` : 'À gagner',
+        nom: libelle,
+        texte: (obtenue ? description || condition : condition || description) || '',
+        lieu: obtenue ? '' : interactif || exposition || '',
+    };
 }

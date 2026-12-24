@@ -35,13 +35,14 @@ final class Portail
     }
 
     /**
-     * Expositions en cours ou à venir (les terminées sont masquées), leurs parcours et leurs étapes.
+     * Expositions en cours ou à venir (les terminées sont masquées), dans l'ordre du portail ; leurs parcours, étapes et
+     * interactifs sont déjà chargés.
      *
-     * @return array{expositions: list<array<string, mixed>>}
+     * @return list<Exposition>
      */
-    public function catalogue(): array
+    public function expositions(): array
     {
-        $expositions = $this->em->getRepository(Exposition::class)->createQueryBuilder('e')
+        return $this->em->getRepository(Exposition::class)->createQueryBuilder('e')
             ->leftJoin('e.parcours', 'p')->addSelect('p')
             ->leftJoin('p.parcoursInteractifs', 'pi')->addSelect('pi')
             ->leftJoin('pi.interactif', 'i')->addSelect('i')
@@ -50,7 +51,15 @@ final class Portail
             // Sans ordre (#598) ou sans date : en dernier (PostgreSQL range les valeurs vides à la fin)
             ->orderBy('e.ordre', \SortDirection::Ascending)->addOrderBy('e.start_at', \SortDirection::Ascending)->addOrderBy('e.libelle', \SortDirection::Ascending)
             ->getQuery()->getResult();
+    }
 
+    /**
+     * Les mêmes expositions, leurs parcours et leurs étapes, pour l'affichage.
+     *
+     * @return array{expositions: list<array<string, mixed>>}
+     */
+    public function catalogue(): array
+    {
         return ['expositions' => array_map(fn (Exposition $e) => [
             'id' => $e->getId()->toRfc4122(),
             'slug' => $e->getSlug(),
@@ -70,7 +79,7 @@ final class Portail
             'fin' => $e->getEndAt()?->format('Y-m-d'),
             'organisateur' => $e->getOrganisateurDiffuseur()?->getLibelle() ?? $e->getOrganisateurEditeur()?->getLibelle(),
             'parcours' => $this->parcours($e),
-        ], $expositions)];
+        ], $this->expositions())];
     }
 
     /** @return list<array<string, mixed>> */

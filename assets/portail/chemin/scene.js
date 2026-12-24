@@ -84,15 +84,19 @@ export function poserObjet(objet, temps) {
     return { x, y, rotation, eclat, miroir: Math.abs(miroir) < 0.08 ? (miroir < 0 ? -0.08 : 0.08) : miroir };
 }
 
+/** Durée d'un tour de médaille touchée (s). */
+const TOUR_MEDAILLE = 1.6;
+
 /** Rayon pendant l'ouverture (part du rayon final) : dépasse un peu, puis revient. */
 export const RAYON_MAX = 1.06;
 export const rebond = (part) => 1 + 2.25 * (part - 1) ** 3 + 1.25 * (part - 1) ** 2;
 
 /**
  * État d'une scène avant l'arrivée du visiteur. `trace` : part de l'anneau de chargement déjà tracée ; `ouverture` : 0
- * fermée, 1 ouverte ; `age` : secondes depuis son ouverture ; `survol` : mise en valeur, 0 à 1.
+ * fermée, 1 ouverte ; `age` : secondes depuis son ouverture ; `survol` : mise en valeur, 0 à 1 ; `tour` : élan de sa
+ * médaille, 1 quand on vient de la toucher, puis jusqu'à 0.
  */
-export const etatFerme = () => ({ vue: false, prete: false, trace: 0, ouverture: 0, age: 0, survol: 0 });
+export const etatFerme = () => ({ vue: false, prete: false, trace: 0, ouverture: 0, age: 0, survol: 0, tour: 0 });
 
 /**
  * Fait avancer l'état d'une scène d'une image : fermée, puis en chargement (l'anneau se trace), puis ouverte. Elle reste
@@ -103,6 +107,7 @@ export const etatFerme = () => ({ vue: false, prete: false, trace: 0, ouverture:
  */
 export function avancerScene(etat, { proche, charge, survolee = false, duree, reduit }) {
     etat.survol = reduit ? Number(survolee) : borner(etat.survol + (survolee ? duree : -duree) * 6);
+    etat.tour = reduit ? 0 : borner(etat.tour - duree / TOUR_MEDAILLE);
     etat.vue ||= proche;
     if (!etat.vue) return;
     if (!etat.prete) {

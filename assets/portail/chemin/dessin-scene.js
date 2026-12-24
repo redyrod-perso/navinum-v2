@@ -5,6 +5,8 @@
 import { SINUS, projeter, versLeSol } from './camera.js';
 import { melangerCouleurs, teinte } from './couleurs.js';
 import { cercle, dessinerEmplacement, halo, lueur } from './dessin.js';
+import { dessinerMedailleDeScene } from './dessin-medaille.js';
+import { dessinerJoueurDeScene } from './dessin-visiteurs.js';
 import { TOUR, borner, melanger } from './outils.js';
 import { RAYON_MAX, cadrerSol, corde, placerObjets, poserObjet, rebond, vueDeScene } from './scene.js';
 
@@ -52,15 +54,16 @@ function reduire(image, largeur, hauteur) {
 }
 
 /** Adresses des images d'une scène. */
-export const imagesDe = ({ sol, objets }) => [...new Set([sol?.image, ...(objets ?? []).map((o) => o.image)].filter(Boolean))];
+export const imagesDe = ({ sol, objets, medaille }) => [...new Set([sol?.image, medaille?.image, ...(objets ?? []).map((o) => o.image)].filter(Boolean))];
 
 /**
  * Prépare ce qu'une scène dessine. Une image qui manque est laissée de côté ; sans aucune image, la scène est neutre.
- * @param {Object} scene - format du catalogue : `{ sol, forme, objets }`
+ * @param {Object} scene - format du catalogue : `{ sol, forme, objets }` ; ou celle d'une médaille, ou du joueur : `medaille`,
+ *   `joueur` (voir `Chemin`)
  * @param {(adresse: string) => HTMLImageElement|null} lire
  * @param {number} echelle - points de la toile pour une unité du sol
  * @param {number} rayon - en unités du sol
- * @returns {{globe: boolean, sol: Object|null, objets: Array, neutre: boolean, haut: number}} `haut` : voir `toucheScene`
+ * @returns {{globe: boolean, sol: Object|null, objets: Array, neutre: boolean, uni: boolean, haut: number}} `haut` : voir `toucheScene`
  */
 export function preparerScene(scene, lire, echelle, rayon) {
     const imageDuSol = scene.sol && lire(scene.sol.image);
@@ -73,12 +76,16 @@ export function preparerScene(scene, lire, echelle, rayon) {
         return { ...place, toile: reduire(presents[place.rang].source, place.largeur * taille, place.hauteur * taille) };
     });
     const globe = scene.forme === 'globe';
+    const uni = Boolean(scene.medaille || scene.joueur);
     return {
         globe,
+        uni,
+        medaille: scene.medaille && { ...scene.medaille, image: scene.medaille.image ? lire(scene.medaille.image) : null },
+        joueur: scene.joueur, // relu à chaque image : son avatar arrive après
         sol: imageDuSol ? coucher(imageDuSol, scene.sol.cadrage, echelle, rayon) : null,
         objets,
-        neutre: !imageDuSol && !objets.length,
-        haut: globe ? 1 : Math.max(SINUS, ...objets.map((o) => o.z * SINUS + o.hauteur)),
+        neutre: !uni && !imageDuSol && !objets.length,
+        haut: globe ? 1 : uni ? 1.2 : Math.max(SINUS, ...objets.map((o) => o.z * SINUS + o.hauteur)),
     };
 }
 
@@ -126,7 +133,7 @@ function dessinerSolDeScene(ctx, vue, place, rayon, contenu, { couleur, couleurs
         ctx.setLineDash([4, 8]);
         ctx.lineWidth = 2;
         ctx.strokeStyle = teinte(couleur, 0.5);
-        for (const part of [0.3, 0.55, 0.8]) {
+        for (const part of contenu.uni ? [] : [0.3, 0.55, 0.8]) {
             cercle(ctx, vue, place.x, place.z, rayon * part);
             ctx.stroke();
         }
@@ -291,6 +298,9 @@ export function dessinerScene(ctx, vue, place, contenu, etat, style) {
     };
     if (contenu.globe) dessinerSousGlobe(ctx, ici, place, rayon, style, dedans);
     else dedans();
+    const pose = { ...etat, part: rebond(etat.ouverture) };
+    if (contenu.medaille) dessinerMedailleDeScene(ctx, ici, place, contenu.medaille, pose, style);
+    if (contenu.joueur) dessinerJoueurDeScene(ctx, ici, place, contenu.joueur, pose, style);
     dessinerAnneau(ctx, ici, place, rayon, etat, style);
     dessinerEtincelles(ctx, ici, place, etat.age, couleur, couleurs.eclat);
     ctx.restore();
