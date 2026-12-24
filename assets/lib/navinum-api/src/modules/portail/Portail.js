@@ -98,14 +98,21 @@ export class Portail {
      * Adresse de lancement d'un interactif hébergé ouvert directement (sans `?nv=`, #173) : le joueur connecté lui
      * est remis par un lancement sans étape. Rend null sans joueur, ou si l'interactif n'est pas hébergé par Navinum.
      * @param {string} interactifId - Identifiant de l'interactif
+     * @param {Object} [options]
+     * @param {string} [options.depuis] - Adresse où le joueur avait ouvert l'interactif : ses paramètres sont gardés (invitation
+     *   `?nvgroupe=`, partie ouverte `?nvouverte=`, 0.88.0)
      * @returns {Promise<string|null>} l'adresse avec `?nv=`, ou null
      * @interne Réservé au portail (retour de la connexion vers un interactif).
      */
-    async lancerInteractif(interactifId) {
+    async lancerInteractif(interactifId, { depuis } = {}) {
         const joueur = this.api.auth.joueur();
         if (!joueur || !joueur.token) return null;
         try {
-            return (await this.api.portails.lancerInteractif(interactifId, joueur.token)).url;
+            const { url } = await this.api.portails.lancerInteractif(interactifId, joueur.token);
+            if (!depuis) return url;
+            const adresse = new URL(url);
+            for (const [cle, valeur] of new URL(depuis).searchParams) if (!adresse.searchParams.has(cle)) adresse.searchParams.set(cle, valeur);
+            return adresse.href;
         } catch (error) {
             if (erreurs.est(error, 'NON_IDENTIFIE') || erreurs.est(error, 'INTROUVABLE')) return null;
             throw error;

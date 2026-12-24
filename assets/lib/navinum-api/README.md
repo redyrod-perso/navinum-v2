@@ -578,7 +578,7 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `DejaVu` | `NavinumAPI.DejaVu`, `api.dejaVu` | écrans et conseils montrés une seule fois : `vu(cle)`, `marquer(...cles)`, `effacer()` (voir [Écrans déjà vus](#écrans-déjà-vus)) |
 | `Ressources` | `NavinumAPI.Ressources`, `api.ressources` | ressources lourdes hors build : `url(chemin)`, `liste()` (voir [Ressources lourdes](#ressources-lourdes)) |
 | `PleinEcran` | `NavinumAPI.PleinEcran`, `api.pleinEcran` | plein écran : `possible()`, `actif()`, `basculer()`, `onChange(callback)` ; orientation en plein écran : `verrouillerOrientation('landscape')`, `deverrouillerOrientation()` (Android ; `false` sans erreur ailleurs) |
-| `Portail` | `api.portail` | page d'accueil de musée, sans HTML : `catalogue()` (chaque étape porte son interactif : `libelle`, `image`, `synopsis`, `description`, `images`, et `joueurs` `{ min, max, seul }`, null si on ne le sait pas ; expositions et étapes portent leur `scene`, type `ScenePortail` ; expositions déjà triées, avec `ordre`, `question` et `reponse`, null si vides), `lancer(etapeId)`, `lancerInteractif(interactifId)`, `progression({ lancement })` (avec le jeton `?nv=` d'une partie, la réponse porte aussi ses `gains` : `{ xp, medailles }`, pour ce joueur seulement), `medailles()` (celles du joueur, puis celles qu'il peut gagner dans les expositions ouvertes ; null sans joueur), `analysePortrait()` et `analyserPortrait(image, { consentement })` (avatar d'après une photo, #405) |
+| `Portail` | `api.portail` | page d'accueil de musée, sans HTML : `catalogue()` (chaque étape porte son interactif : `libelle`, `image`, `synopsis`, `description`, `images`, et `joueurs` `{ min, max, seul }`, null si on ne le sait pas ; expositions et étapes portent leur `scene`, type `ScenePortail` ; expositions déjà triées, avec `ordre`, `question` et `reponse`, null si vides), `lancer(etapeId)`, `lancerInteractif(interactifId, { depuis })` (garde les paramètres de l'adresse `depuis`), `progression({ lancement })` (avec le jeton `?nv=` d'une partie, la réponse porte aussi ses `gains` : `{ xp, medailles }`, pour ce joueur seulement), `medailles()` (celles du joueur, puis celles qu'il peut gagner dans les expositions ouvertes ; null sans joueur), `analysePortrait()` et `analyserPortrait(image, { consentement })` (avatar d'après une photo, #405) |
 | `creerHooks` | `NavinumAPI.creerHooksReact` | hooks React facultatifs (voir [Avec React](#avec-react)) |
 
 ### Méthodes réservées au portail et à Navinum
@@ -1041,10 +1041,12 @@ panneau.detruire();
 ```
 
   Il montre au plus 4 parties du même jeu, tenues à jour en direct, puis « Créer une partie ouverte ». Compte qui ne se
-  montre pas, invité, borne partagée : le nombre de parties et « Créer une partie », avec un code. Autres options : `nom`,
+  montre pas, invité, borne partagée : le nombre de parties et « Créer une partie », avec un code. Pour tous, « Rejoindre
+  avec un code » (0.88.0) : la saisie du code remplace la liste, dans le panneau. Autres options : `nom`,
   `interactif`, `titre`, `creer` (options de `partie.creer()`), `retour` (`false` pour masquer « Retour au musée », ou une
   fonction). Rendu propre au jeu : sans `element`, `panneau.modele()` / `onChange()` et les actions `rejoindre(id)`,
-  `creer()`, `seMontrer()`, `rejouerSeul()`, `retour()`.
+  `creer()`, `seMontrer()`, `rejouerSeul()`, `retour()` ; code : `demanderCode()`, `saisirCode(texte)`,
+  `rejoindreParCode()`, `fermerCode()` (`modele().saisie` : `{ code, cases, complet, reste, peutRejoindre }` ou null).
   Entrée refusée depuis une partie finie (complète, commencée, réseau…) : l'étape reste `terminee`, donc l'écran de fin
   et le message du panneau aussi (0.87.0).
 - **Sans les écrans communs** :

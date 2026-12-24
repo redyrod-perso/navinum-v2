@@ -703,7 +703,7 @@ sont attachés à <code>NavinumAPI</code> quand une colonne « Accès » l'indiq
 <tr>
 <td><code>Portail</code></td>
 <td><code>api.portail</code></td>
-<td>page d'accueil de musée, sans HTML : <code>catalogue()</code> (chaque étape porte son interactif : <code>libelle</code>, <code>image</code>, <code>synopsis</code>, <code>description</code>, <code>images</code>, et <code>joueurs</code> <code>{ min, max, seul }</code>, null si on ne le sait pas ; expositions et étapes portent leur <code>scene</code>, type <code>ScenePortail</code> ; expositions déjà triées, avec <code>ordre</code>, <code>question</code> et <code>reponse</code>, null si vides), <code>lancer(etapeId)</code>, <code>lancerInteractif(interactifId)</code>, <code>progression({ lancement })</code> (avec le jeton <code>?nv=</code> d'une partie, la réponse porte aussi ses <code>gains</code> : <code>{ xp, medailles }</code>, pour ce joueur seulement), <code>medailles()</code> (celles du joueur, puis celles qu'il peut gagner dans les expositions ouvertes ; null sans joueur), <code>analysePortrait()</code> et <code>analyserPortrait(image, { consentement })</code> (avatar d'après une photo, #405)</td>
+<td>page d'accueil de musée, sans HTML : <code>catalogue()</code> (chaque étape porte son interactif : <code>libelle</code>, <code>image</code>, <code>synopsis</code>, <code>description</code>, <code>images</code>, et <code>joueurs</code> <code>{ min, max, seul }</code>, null si on ne le sait pas ; expositions et étapes portent leur <code>scene</code>, type <code>ScenePortail</code> ; expositions déjà triées, avec <code>ordre</code>, <code>question</code> et <code>reponse</code>, null si vides), <code>lancer(etapeId)</code>, <code>lancerInteractif(interactifId, { depuis })</code> (garde les paramètres de l'adresse <code>depuis</code>), <code>progression({ lancement })</code> (avec le jeton <code>?nv=</code> d'une partie, la réponse porte aussi ses <code>gains</code> : <code>{ xp, medailles }</code>, pour ce joueur seulement), <code>medailles()</code> (celles du joueur, puis celles qu'il peut gagner dans les expositions ouvertes ; null sans joueur), <code>analysePortrait()</code> et <code>analyserPortrait(image, { consentement })</code> (avatar d'après une photo, #405)</td>
 </tr>
 <tr>
 <td><code>creerHooks</code></td>
@@ -1153,10 +1153,12 @@ l'appareil. Refus : <code>partie.refusEntree()</code> → <code>{ code, message�
 panneau.detruire();
 </code></pre>
 <p>Il montre au plus 4 parties du même jeu, tenues à jour en direct, puis « Créer une partie ouverte ». Compte qui ne se
-montre pas, invité, borne partagée : le nombre de parties et « Créer une partie », avec un code. Autres options : <code>nom</code>,
+montre pas, invité, borne partagée : le nombre de parties et « Créer une partie », avec un code. Pour tous, « Rejoindre
+avec un code » (0.88.0) : la saisie du code remplace la liste, dans le panneau. Autres options : <code>nom</code>,
 <code>interactif</code>, <code>titre</code>, <code>creer</code> (options de <code>partie.creer()</code>), <code>retour</code> (<code>false</code> pour masquer « Retour au musée », ou une
 fonction). Rendu propre au jeu : sans <code>element</code>, <code>panneau.modele()</code> / <code>onChange()</code> et les actions <code>rejoindre(id)</code>,
-<code>creer()</code>, <code>seMontrer()</code>, <code>rejouerSeul()</code>, <code>retour()</code>.
+<code>creer()</code>, <code>seMontrer()</code>, <code>rejouerSeul()</code>, <code>retour()</code> ; code : <code>demanderCode()</code>, <code>saisirCode(texte)</code>,
+<code>rejoindreParCode()</code>, <code>fermerCode()</code> (<code>modele().saisie</code> : <code>{ code, cases, complet, reste, peutRejoindre }</code> ou null).
 Entrée refusée depuis une partie finie (complète, commencée, réseau…) : l'étape reste <code>terminee</code>, donc l'écran de fin
 et le message du panneau aussi (0.87.0).</p>
 <ul>

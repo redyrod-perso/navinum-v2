@@ -7,6 +7,23 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.88.0] - 2026-12-24
+
+### Added
+- **« Rejoindre avec un code »** dans le panneau « Rejouer avec d'autres » (#503), pour tous les joueurs (invité et borne
+  compris) : la saisie du code remplace la liste, sans quitter l'écran de fin. Rien à écrire dans le jeu. Rendu propre au
+  jeu : `modele().saisie`, `demanderCode()`, `saisirCode(texte)`, `rejoindreParCode()`, `fermerCode()`.
+
+### Changed
+- **Depuis une partie finie**, `partie.rejoindreParCode()` ne quitte l'ancienne partie qu'une fois entré dans la nouvelle,
+  comme `creer()` et `rejoindreOuverte()`. Code refusé (inconnu, partie complète, réseau…) : l'étape reste `terminee`, le
+  jeu garde son écran de fin.
+
+### Fixed
+- **Lien d'invitation (`?nvgroupe=`) ou de partie ouverte (`?nvouverte=`) ouvert sans être connecté** : la demande se perdait au
+  retour de la connexion du portail, le joueur arrivait sur l'accueil du jeu. `portail.lancerInteractif(id, { depuis })` garde les
+  paramètres de l'adresse de départ (#503).
+
 ## [0.87.0] - 2026-12-24
 
 Une seule version pour les tickets du lot (portail animé #596, #499, #503).

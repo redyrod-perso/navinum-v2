@@ -162,6 +162,7 @@ sur `fetch`), jamais dans l'URL ni dans un cookie (plusieurs parties possibles p
 - Paramètre **`nvouverte`** (#499) : `?nvouverte=<id>` (24 caractères hexadécimaux) désigne une partie ouverte. La présentation
   du jeu sur le portail (« Rejoindre la partie ») le transmet à l'adresse de lancement ; `partie.reprendre()` y fait entrer le joueur
   (`POST /api/session/ouverte/{id}/join`), puis le retire de l'adresse. Jamais dans un lien d'invitation.
+  Ouvert sans joueur, le jeu demande la connexion ; au retour, l'adresse garde ce paramètre, comme `nvgroupe` (#503).
 - « Nouvelle partie » (#540) : le portail ajoute `nvnouvelle=1` à l'adresse de lancement d'une étape en cours ; la
   librairie (`partie.reprendre()`) quitte alors la partie gardée sur l'appareil au lieu d'y revenir, et retire le
   paramètre de l'adresse (`api.multijoueur.nouvellePartieDemandee()` le donne au jeu). Délai d'inactivité :
