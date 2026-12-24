@@ -216,6 +216,16 @@
     échappé par Twig (jamais de `raw` sur cette page), une ligne illisible ou démesurée est passée, et les filtres ne
     servent jamais à construire un nom de fichier. Tests : `tests/Functional/SanteIncidentsTest.php`,
     `tests/Unit/Incidents/LecteurIncidentsTest.php`.
+- **Rendez-vous programmés (#501)** : Admin › Rendez-vous (`/admin/rendez-vous`, `RendezVousAdminController`, entité
+  `RendezVous`). Un organisateur gère ceux des jeux de ses expositions, l'admin tous. Champs : titre (100 caractères), jeu
+  (une étape de parcours dont le jeu se joue à plusieurs, `x-navinum.joueurs` ou `joueursMax`), répétition (« une fois »,
+  « chaque jour d'ouverture », « certains jours »), jour ou jours de la semaine, heure (Paris), ouverture avant l'heure
+  (0 à 60 min, 10 par défaut), places (de 2 au maximum du jeu dans cette étape ; vide : ce maximum), compte à rebours sur
+  le portail, actif. La liste montre le prochain rendez-vous.
+  - **Jour d'ouverture** = jour où une exposition qui contient l'étape est en cours (dates de l'exposition), quelle que soit
+    la répétition : Navinum ne connaît pas les jours de fermeture du musée. « Une fois » un jour sans exposition est refusé.
+  - Retirer l'étape de son parcours supprime ses rendez-vous. Ce que fait le serveur à l'heure dite : `interactifs.md`,
+    « Rendez-vous programmés ».
 - **Jeux de données (#84)** : `data/jeux/<nom>/jeu.yaml` + images, chargés par `App\JeuxDeDonnees\JeuxDeDonnees`
   (commande `app:jeu`). Éléments suivis (`jeu_donnees_element`) : recharger met à jour, retirer supprime exactement
   ce qui a été créé ; interactif et typologie existants partagés sans modification ; conflit de nom refusé ;

@@ -192,10 +192,16 @@ final class EnCeMoment
         ];
     }
 
-    /** Une partie s'est ouverte ou fermée : les pages prévenues relisent les nombres, pas ceux d'avant. */
-    public function partiesChangees(): void
+    /**
+     * Annonce `partie.ouverte` / `partie.fermee` sur le canal de présence (#498) : où (interactif, exposition), jamais
+     * qui. Les pages prévenues relisent la liste et les nombres, pas ceux d'avant.
+     *
+     * @param array<string, mixed> $session
+     */
+    public function annoncerPartie(string $type, array $session): void
     {
         $this->cache->delete(self::CACHE_PARTIES);
+        $this->tempsReel->publier(self::TOPIC, $type, PartiesOuvertes::evenement($session));
     }
 
     /**

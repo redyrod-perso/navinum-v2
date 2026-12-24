@@ -143,7 +143,7 @@ class PartiesOuvertesTest extends WebTestCase
         $vue = $this->liste($lea);
         $this->assertSame(1, $vue['total']);
         $partie = $vue['parties'][0];
-        $this->assertSame(['id', 'interactif', 'etape', 'exposition', 'jeu', 'titre', 'hote', 'joueurs', 'max', 'depuis', 'lien'], array_keys($partie));
+        $this->assertSame(['id', 'interactif', 'etape', 'exposition', 'jeu', 'titre', 'rendezVous', 'hote', 'joueurs', 'max', 'depuis', 'lien'], array_keys($partie));
         $this->assertSame([$ouverte['id'], $this->jeu->getLibelle(), 'Hôte', 1, 8, null], [$partie['id'], $partie['jeu'], $partie['hote']['pseudo'], $partie['joueurs'], $partie['max'], $partie['lien']]);
         $this->assertSame(['pseudo', 'avatar', 'avatarReglages'], array_keys($partie['hote']), 'de quoi dessiner son avatar (#500), rien d\'autre');
         $code = static::getContainer()->get(Parties::class)->get($this->parties[0])['code'];

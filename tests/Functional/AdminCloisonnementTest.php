@@ -8,6 +8,7 @@ use App\Entity\Organisateur;
 use App\Entity\PageLegale;
 use App\Entity\Parcours;
 use App\Entity\ParcoursInteractif;
+use App\Entity\RendezVous;
 use App\Entity\User;
 use App\Tests\Traits\DatabaseTestTrait;
 use Doctrine\ORM\EntityManagerInterface;
@@ -94,6 +95,10 @@ final class AdminCloisonnementTest extends WebTestCase
         'admin_peripherique_new' => 'admin',
         'admin_peripherique_edit' => 'admin',
         'admin_peripherique_delete' => 'admin',
+        'admin_rendez_vous_index' => 'liste',
+        'admin_rendez_vous_new' => 'creation',
+        'admin_rendez_vous_edit' => 'ressource',
+        'admin_rendez_vous_delete' => 'ressource',
         'admin_rfid_index' => 'admin',
         'admin_rfid_new' => 'admin',
         'admin_rfid_edit' => 'admin',
@@ -256,7 +261,11 @@ final class AdminCloisonnementTest extends WebTestCase
         $this->assertLessThan(400, $this->client->getResponse()->getStatusCode(), "$methode $url : sa propre ressource");
         if (str_ends_with($nom, '_delete')) { // la suppression a eu lieu : le jeton était valide (sinon 302 sans rien faire)
             $this->em()->clear();
-            $classe = str_starts_with($nom, 'admin_exposition_') ? Exposition::class : Parcours::class;
+            $classe = match (true) {
+                str_starts_with($nom, 'admin_exposition_') => Exposition::class,
+                str_starts_with($nom, 'admin_rendez_vous_') => RendezVous::class,
+                default => Parcours::class,
+            };
             $this->assertNull($this->em()->find($classe, Uuid::fromString($parametres['id'])), "$url : sa propre ressource supprimée");
         }
 
@@ -279,6 +288,10 @@ final class AdminCloisonnementTest extends WebTestCase
             $this->assertStringContainsString($monde[$cle.'A']->getLibelle(), $page, "$url : les siens");
             $this->assertStringNotContainsString($monde[$cle.'B']->getLibelle(), $page, "$url : rien d'un autre organisateur");
         }
+        $this->client->request('GET', '/admin/rendez-vous?q='.$monde['suffixe']);
+        $page = (string) $this->client->getResponse()->getContent();
+        $this->assertStringContainsString($monde['rendezVousA']->getTitre(), $page);
+        $this->assertStringNotContainsString($monde['rendezVousB']->getTitre(), $page, 'rendez-vous d\'un autre organisateur');
 
         $this->login($this->client);
         foreach (['/admin/expositions' => 'expo', '/admin/parcours' => 'parcours'] as $url => $cle) {
@@ -379,6 +392,32 @@ final class AdminCloisonnementTest extends WebTestCase
                 $this->assertNull($cree, 'parcours rattaché à l\'exposition d\'un autre organisateur');
             }
         }
+    }
+
+    /** Rendez-vous (#501) : seulement sur les jeux de ses expositions, à la création comme à la modification. */
+    public function testRendezVousLimitesASesJeux(): void
+    {
+        $monde = $this->monde();
+        $this->login($this->client, User::ROLE_ORGANISATEUR, $monde['orgA']);
+        $crawler = $this->client->request('GET', '/admin/rendez-vous/new');
+        $this->assertResponseIsSuccessful();
+        $options = $crawler->filter('select[name="rendez_vous[etape]"] option')->each(fn ($o) => $o->attr('value'));
+        $this->assertContains($monde['placementA']->getId()->toRfc4122(), $options);
+        $this->assertNotContains($monde['placementB']->getId()->toRfc4122(), $options, 'jeu d\'un autre organisateur proposé');
+
+        $modifier = '/admin/rendez-vous/'.$monde['rendezVousA']->getId()->toRfc4122().'/edit';
+        foreach (['/admin/rendez-vous/new', $modifier] as $url) {
+            foreach (['B' => 422, 'A' => 302] as $c => $statut) {
+                $formulaire = $this->client->request('GET', $url)->filter('form[name="rendez_vous"]')->form();
+                $valeurs = $formulaire->getPhpValues();
+                $valeurs['rendez_vous'] = ['titre' => "Saisi $c ".$monde['suffixe'], 'heure' => '18:30', 'etape' => $monde["placement$c"]->getId()->toRfc4122()] + $valeurs['rendez_vous'];
+                $this->client->request('POST', $url, $valeurs);
+                $this->assertResponseStatusCodeSame($statut, "$url, jeu de $c");
+            }
+        }
+        $this->em()->clear();
+        $this->assertCount(2, $this->em()->getRepository(RendezVous::class)->findBy(['titre' => 'Saisi A '.$monde['suffixe']]));
+        $this->assertSame([], $this->em()->getRepository(RendezVous::class)->findBy(['titre' => 'Saisi B '.$monde['suffixe']]));
     }
 
     /**
@@ -536,7 +575,8 @@ final class AdminCloisonnementTest extends WebTestCase
         $em = $this->em();
         $suffixe = bin2hex(random_bytes(4));
         $monde = ['suffixe' => $suffixe];
-        $interactif = (new Interactif())->setLibelle('Cloison '.$suffixe);
+        $interactif = (new Interactif())->setLibelle('Cloison '.$suffixe)
+            ->setVariable((string) json_encode(['type' => 'object', 'properties' => [], 'x-navinum' => ['joueurs' => ['max' => 4]]])); // à plusieurs : rendez-vous possible
         $em->persist($interactif);
         foreach (['A', 'B'] as $c) {
             $org = (new Organisateur())->setLibelle("Org $c $suffixe");
@@ -548,6 +588,8 @@ final class AdminCloisonnementTest extends WebTestCase
             $em->persist($org);
             $em->persist($expo);
             $em->persist($parcours);
+            $em->persist($rendezVous = (new RendezVous())->setTitre("Rendez-vous $c $suffixe")->setEtape($placement)->setHeure(new \DateTimeImmutable('18:00'))->setActif(false));
+            $monde += ["rendezVous$c" => $rendezVous];
             $monde += ["org$c" => $org, "expo$c" => $expo, "parcours$c" => $parcours, "placement$c" => $placement];
         }
         $monde['interactif'] = $interactif;
@@ -563,7 +605,11 @@ final class AdminCloisonnementTest extends WebTestCase
         $parametres = [];
         foreach ($route->compile()->getPathVariables() as $variable) {
             $parametres[$variable] = match ($variable) {
-                'id' => (str_starts_with($nom, 'admin_exposition_') ? $expo : $parcours)->getId()->toRfc4122(),
+                'id' => (match (true) {
+                    str_starts_with($nom, 'admin_exposition_') => $expo,
+                    str_starts_with($nom, 'admin_rendez_vous_') => $this->em()->getRepository(RendezVous::class)->findOneBy(['etape' => $placement->getId()]),
+                    default => $parcours,
+                })->getId()->toRfc4122(),
                 'placement' => $placement->getId()->toRfc4122(),
                 'direction' => 'down',
             };
@@ -621,6 +667,7 @@ final class AdminCloisonnementTest extends WebTestCase
         $this->assertCount(2, $etapes, 'étapes du parcours de B modifiées');
         $premiere = array_values(array_filter($etapes, fn (ParcoursInteractif $pi) => $pi->getId()->equals($monde['placementB']->getId())));
         $this->assertSame(0, $premiere[0]->getOrdre(), 'ordre des étapes de B modifié');
+        $this->assertNotNull($em->find(RendezVous::class, $monde['rendezVousB']->getId()), 'rendez-vous de B supprimé');
         $this->assertSame([$monde['expoB']->getId()->toRfc4122()], array_map(fn (Exposition $x) => $x->getId()->toRfc4122(), $parcours->getExpositions()->toArray()), 'expositions du parcours de B modifiées');
     }
 }

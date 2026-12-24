@@ -423,7 +423,7 @@
     (nombres seulement). `cle` : désigne le joueur pour une invitation nominative (#426), propre au demandeur.
   - **Parties ouvertes** (#498, #401 1/7 : socle ; pages du portail : #500) : `GET /api/portail/parties-ouvertes?exposition=&interactif=`
     (contrôleur `Api\PartiesOuvertesController`, service `App\Partie\PartiesOuvertes`) → `{ total, parties: [{ id,
-    interactif, etape, exposition, jeu, titre, hote: { pseudo, avatar, avatarReglages }, joueurs, max, depuis, lien }] }` : parties en lobby que
+    interactif, etape, exposition, jeu, titre, rendezVous, hote: { pseudo, avatar, avatarReglages }, joueurs, max, depuis, lien }] }` : parties en lobby que
     leur hôte a ouvertes (voir `interactifs.md`), les plus récentes d'abord, 50 au plus, sans celles où le demandeur joue
     déjà. Cercle (décision du 17/12) : **comptes qui se montrent aux autres** seulement ; un compte caché reçoit 403
     `PROFIL_CACHE` avec `total` et `parEtape` (les nombres), un invité ou un visiteur sans jeton 401 `NON_IDENTIFIE` ; 30/min par visiteur
@@ -432,7 +432,8 @@
     lancement avec `?nvouverte=<id>` (null pour une partie lancée hors d'une étape : elle reste listée, pour « Rejouer
     avec d'autres ») ; la présentation du jeu
     (`portail--presentation`) montre alors « Rejoindre la partie » et transmet ce paramètre au jeu. `titre` = nom de l'étape où se
-    joue la partie (#499). Temps réel : `partie.ouverte` / `partie.fermee` `{ interactif, exposition }` sur `/navinum/presence`.
+    joue la partie (#499). `rendezVous` (#501) = `{ titre, heure }` (ISO 8601) pour la partie d'un rendez-vous programmé, sinon
+    null ; tant que personne n'y est entré, `hote` est null et `joueurs` vaut 0. Temps réel : `partie.ouverte` / `partie.fermee` `{ interactif, exposition }` sur `/navinum/presence`.
   - **Parties ouvertes sur le chemin** (#500). Trois affichages, tenus à jour en direct, puis chaque minute :
     - **Greffe sur une scène**, pour un compte qui se montre aux autres : à l'accueil sur la scène de l'exposition, sur la page
       d'une exposition sur celle du jeu (son étape : le même interactif peut être placé dans plusieurs). L'avatar de l'hôte et une

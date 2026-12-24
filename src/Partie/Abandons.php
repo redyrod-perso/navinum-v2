@@ -5,13 +5,15 @@ namespace App\Partie;
 use App\Controller\SessionController;
 use App\Portail\EnCeMoment;
 use App\TempsReel\Presence;
-use App\TempsReel\TempsReel;
 
 /**
  * Parties abandonnées (#532) : une partie dont plus aucun joueur humain n'est là depuis plus que son délai de retour
  * ({@see Retour::suivreAbandon()}) est close, c'est-à-dire supprimée comme un groupe vide (messages vocaux effacés,
  * `partie.fermee` annoncée si elle était listée parmi les parties ouvertes, #498). Un joueur qui tente d'y revenir
  * reçoit `SESSION_INTROUVABLE` et sa reprise est effacée (librairie).
+ *
+ * Partie d'un rendez-vous programmé (#501) : pas close tant qu'elle attend des joueurs ({@see AttenteRendezVous}) ; sans
+ * joueur à la fin de l'attente, elle l'est au passage suivant.
  *
  * « Là » : abonné au canal de la partie sur le hub (et pas parti). Hub muet : seuls les départs notés (`parti`)
  * comptent. Tâche planifiée `app:parties:abandons` (`src/Schedule.php`), toutes les INTERVALLE secondes.
@@ -25,7 +27,8 @@ final class Abandons
         private readonly Parties $parties,
         private readonly Presence $presence,
         private readonly Vocaux $vocaux,
-        private readonly TempsReel $tempsReel,
+        private readonly EnCeMoment $enCeMoment,
+        private readonly Lobbies $lobbies,
     ) {
     }
 
@@ -41,6 +44,9 @@ final class Abandons
                 if (null === $session) {
                     return false;
                 }
+                if (AttenteRendezVous::sansHote($session, $maintenant ?? time())) {
+                    return false; // rendez-vous qui attend son premier joueur (#501)
+                }
                 [$session, $decision] = Retour::suivreAbandon($session, $noms, $maintenant ?? time());
                 if (Retour::NOTER === $decision) {
                     $this->parties->annoter($sessionId, $session);
@@ -48,10 +54,20 @@ final class Abandons
                 if (Retour::CLORE !== $decision) {
                     return false;
                 }
+                if (AttenteRendezVous::enAttente($session, $maintenant ?? time())) {
+                    // Rendez-vous (#501) dont les joueurs sont partis avant la fin de l'attente : il attend de nouveau
+                    [$session, $evenement] = PartiesOuvertes::suivre($this->lobbies->sansHote($session), $maintenant ?? time());
+                    $this->parties->save($sessionId, $session);
+                    if (null !== $evenement) {
+                        $this->enCeMoment->annoncerPartie($evenement, $session);
+                    }
+
+                    return false;
+                }
                 $this->parties->delete($sessionId);
                 $this->vocaux->effacer($sessionId);
                 if (true === ($session['ouverteAnnoncee'] ?? false)) {
-                    $this->tempsReel->publier(EnCeMoment::TOPIC, 'partie.fermee', PartiesOuvertes::evenement($session));
+                    $this->enCeMoment->annoncerPartie('partie.fermee', $session);
                 }
 
                 return true;

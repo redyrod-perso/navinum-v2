@@ -193,7 +193,7 @@ après la mise à jour du code. Ordre (détail des commandes : procédure de dé
 3. `bin/console doctrine:migrations:migrate -n`, puis `bin/console cache:clear` et **`bin/console asset-map:compile`**.
 4. **Redémarrer l'application et le worker** (`docker restart navinum_app navinum_worker`) : l'ancien code reste en
    mémoire sinon (worker FrankenPHP et `messenger:consume`).
-5. Vérifier : Admin › Santé tout au vert (worker « Actif »), `bin/console debug:scheduler` (purge RGPD et présence du portail, #400, planifiées), une
+5. Vérifier : Admin › Santé tout au vert (worker « Actif »), `bin/console debug:scheduler` (purge RGPD, présence du portail, #400, parties abandonnées, #532, et rendez-vous, #501, planifiés), une
    connexion à l'admin, un interactif lancé depuis « Aperçu ».
 
 Retour arrière : restaurer la sauvegarde, revenir au commit noté, `composer install`, vider le cache, redémarrer.
