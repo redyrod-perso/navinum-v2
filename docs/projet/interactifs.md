@@ -1355,7 +1355,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   **`api.memoire`** (rien sans joueur connecté : le carnet vit alors le temps de la visite) ; **« Autour de moi »**
   (Tab) : liste des points avec leur distance, le personnage marche seul jusqu'à celui choisi (chemin A* sur une grille,
   testé) ; menu (Échap : qualité, vitesse de la caméra, axe vertical, mouvements réduits, couleur du personnage parmi
-  les 6 `--nv-joueur-*`, aide). Panneaux en `<dialog>` modal ; ciel, brume et eau teintés par le thème.
+  les 6 `--nv-joueur-*`, aide). Panneaux en `<dialog>` modal ; eau teintée par le thème (le ciel et la brume viennent de la scène depuis #616).
   Configuration : nom, métier et textes du PNJ, nom et texte de chaque objet.
 - **Lot 2, partie 1/2 (#387)** : **catalogue de scènes** (`src/scenes/<id>/plan.json` : `marche`, et le nouveau
   **village côtier**, port, quai, ponton, barques, maisons aux volets colorés, olivier, filets, construit par
@@ -1763,6 +1763,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Un décor plus clair (#593)** : à Marseille et à Bordeaux, la vue porte à 1 120 m en « haute » (480 avant) et à 700 m en « basse »
   (240 avant), et la brume ne commence qu'à la moitié. Fluidité gardée en bornant le reflet de l'eau (400 m) et l'occlusion à l'écran
   (300 m) ; pied de la colline de Notre-Dame-de-la-Garde fondu dans l'horizon. Mesures : README du jeu. Manifeste 0.63.0. **Socle : rien.**
+- **Ciel ensoleillé (#616)** : le ciel est un décor, sa couleur vient de la scène (`couleurs.ciel` du plan), le thème n'est plus qu'un
+  repli (`couleursCiel()` de `src/logique/ambiance.js`). Bleu franc, horizon clair, soleil plus bas et visible, façades plus chaudes ;
+  « Matin brumeux » reste gris. Garonne ocre malgré le reflet du ciel (`refletEau`). Manifeste 0.67.0. **Socle : rien.**
 - **Aperçu du tutoriel dans l'admin (#580)** : dans les onglets « Tutoriel » et « Destinations », les vrais écrans du jeu
   (`apercu.html`) suivent la saisie ; les repères d'un écran « zoom » se posent en cliquant sur l'image. README du jeu, « Aperçu dans
   l'admin ».

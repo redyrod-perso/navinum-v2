@@ -13,9 +13,9 @@
   "couleurs": {"ciel": [158, 204, 237], "eau": [63, 143, 168], "barriere": [178, 74, 58], "ferry": [72, 58, 46], "tendelet": [232, 224, 204], "vapeur": [38, 34, 32], "superstructure": [226, 218, 200], "cheminee": [168, 52, 40], "fumee": [128, 124, 120], "mouette": [240, 240, 236], "pavillon": [40, 70, 150]},
   "ambiance": "apres-midi",
   "ambiances": {
-    "apres-midi": {"titre": "Fin d'après-midi chaude", "soleil": {"direction": [0.75, -0.6, -0.3], "couleur": [1, 0.88, 0.72], "intensite": 1.9}, "hemisphere": 0.5, "environnement": 1.0, "ciel": {"teinte": [1.03, 1, 0.96], "nuages": 0.35}, "brume": 1, "ombres": {"obscurite": 0.3}, "tons": {"exposition": 1.15, "contraste": 1.12, "saturation": 18}},
-    "midi": {"titre": "Midi neutre", "soleil": {"direction": [-0.4, -1, 0.5], "couleur": [1, 0.95, 0.85], "intensite": 1.6}, "hemisphere": 0.5, "environnement": 1.1, "ciel": {"teinte": [1, 1, 1], "nuages": 0.4}, "brume": 1, "ombres": {"obscurite": 0.35}, "tons": {"exposition": 1.15, "contraste": 1.1, "saturation": 20}},
-    "matin": {"titre": "Matin brumeux", "soleil": {"direction": [-0.8, -0.38, -0.3], "couleur": [1, 0.93, 0.84], "intensite": 1.25}, "hemisphere": 0.65, "environnement": 1.2, "ciel": {"teinte": [0.97, 0.99, 1.02], "nuages": 0.6}, "brume": 0.7, "ombres": {"obscurite": 0.55}, "tons": {"exposition": 1.2, "contraste": 1.0, "saturation": 6}}
+    "apres-midi": {"titre": "Fin d'après-midi chaude", "soleil": {"direction": [0.8, -0.44, -0.32], "couleur": [1, 0.87, 0.68], "intensite": 3}, "hemisphere": 0.45, "environnement": 1.15, "ciel": {"teinte": [1, 1, 1], "clarte": 0.5, "nuages": 0.42}, "brume": 1, "ombres": {"obscurite": 0.25}, "tons": {"exposition": 1.5, "contraste": 1.12, "saturation": 26}},
+    "midi": {"titre": "Midi neutre", "soleil": {"direction": [-0.4, -1, 0.5], "couleur": [1, 0.95, 0.85], "intensite": 2.1}, "hemisphere": 0.5, "environnement": 1.15, "ciel": {"teinte": [1, 1, 1], "clarte": 0.45, "nuages": 0.4}, "brume": 1, "ombres": {"obscurite": 0.3}, "tons": {"exposition": 1.4, "contraste": 1.1, "saturation": 20}},
+    "matin": {"titre": "Matin brumeux", "soleil": {"direction": [-0.8, -0.38, -0.3], "couleur": [1, 0.93, 0.84], "intensite": 1.25}, "hemisphere": 0.65, "environnement": 1.2, "ciel": {"couleur": [204, 207, 212], "teinte": [0.97, 0.99, 1.02], "clarte": 0, "nuages": 0.6}, "brume": 0.7, "ombres": {"obscurite": 0.55}, "tons": {"exposition": 1.2, "contraste": 1.0, "saturation": 6}}
   },
   "limites": {"minX": -1239, "maxX": 460, "minZ": -601, "maxZ": 508},
   "depart": {"x": 6, "z": 0, "angle": -1.5708},

@@ -3,9 +3,10 @@
  *
  * Le ciel est une image équirectangulaire calculée une fois au chargement (aucune ressource) : dégradé de l'horizon
  * au zénith, halo et disque du soleil, nuages légers. L'horizon a exactement la couleur de la brume (le décor se fond
- * dans le ciel au loin) ; le zénith en est tiré (plus sombre et plus saturé) : aucune couleur en dur, le ciel suit le
- * thème (marque blanche). La même fonction remplit la petite carte d'environnement (cube) qui éclaire et fait refléter
- * les matières PBR. Couleurs en sRGB, de 0 à 1.
+ * dans le ciel au loin) ; le zénith est tiré du bleu de la scène (plus sombre et plus saturé). Aucune couleur en dur : le
+ * ciel fait partie du décor, ses couleurs viennent du plan de la scène et de son ambiance, le thème ne servant que de
+ * repli (#616, couleursCiel() de src/logique/ambiance.js). La même fonction remplit la
+ * petite carte d'environnement (cube) qui éclaire et fait refléter les matières PBR. Couleurs en sRGB, de 0 à 1.
  */
 
 /** Largeur et hauteur de l'image du ciel (équirectangulaire) : 512 × 256, 0,5 Mo, sans niveaux de détail. */
@@ -24,21 +25,22 @@ const normer = (v) => {
     return v.map((c) => c / n);
 };
 
-/** Zénith tiré de l'horizon : plus sombre et plus saturé (le bleu du ciel s'approfondit en montant). */
-export function zenithDe(horizon) {
-    const moyenne = (horizon[0] + horizon[1] + horizon[2]) / 3;
-    return horizon.map((c) => borne((moyenne + (c - moyenne) * 2.4) * 0.8));
+/** Zénith tiré du bleu de la scène : plus sombre et plus saturé (le bleu du ciel s'approfondit en montant). */
+export function zenithDe(bleu) {
+    const moyenne = (bleu[0] + bleu[1] + bleu[2]) / 3;
+    return bleu.map((c) => borne((moyenne + (c - moyenne) * 2.4) * 0.8));
 }
 
 /**
- * Réglages du ciel. `horizon` : couleur de la brume (sRGB 0-1) ; `soleil` : direction VERS le soleil (vecteur, y vers
+ * Réglages du ciel. `horizon` : couleur de la brume (sRGB 0-1) ; `bleu` : couleur dont on tire le zénith (l'horizon à
+ * défaut) ; `soleil` : direction VERS le soleil (vecteur, y vers
  * le haut) et sa couleur ; `nuages` : part du ciel couverte, de 0 à 1 (0,4 : quelques nuages légers) ; `sol` :
  * couleur vue sous l'horizon dans la carte d'environnement (lumière renvoyée par le sol).
  */
-export function reglagesCiel({ horizon, soleil, couleurSoleil = [1, 0.95, 0.85], nuages = 0.4, sol }) {
+export function reglagesCiel({ horizon, bleu = horizon, soleil, couleurSoleil = [1, 0.95, 0.85], nuages = 0.4, sol }) {
     return {
         horizon,
-        zenith: zenithDe(horizon),
+        zenith: zenithDe(bleu),
         soleil: normer(soleil),
         couleurSoleil,
         nuages,
@@ -87,20 +89,20 @@ export function nuageEn(u, v) {
 export function couleurCiel(d, r, { avecNuages = true, avecSol = false } = {}) {
     const hauteur = d[1];
     if (hauteur < 0) return avecSol ? melange(r.horizon, r.sol, lisse(0, 0.25, -hauteur)) : [...r.horizon];
-    // Dégradé : la brume tient près de l'horizon, le bleu s'installe vers 30° de hauteur
-    let c = melange(r.horizon, r.zenith, Math.pow(lisse(0, 1, hauteur), 0.6));
+    // Dégradé : l'horizon clair tient sur quelques degrés, le bleu est franc dès 20° (le haut de l'écran, caméra droite)
+    let c = melange(r.horizon, r.zenith, Math.pow(lisse(0, 0.5, hauteur), 0.6));
     const vers = Math.max(0, d[0] * r.soleil[0] + d[1] * r.soleil[1] + d[2] * r.soleil[2]);
     if (avecNuages && r.nuages > 0) {
         const u = Math.atan2(d[2], d[0]) / (2 * Math.PI) + 0.5;
         // Nuages plus fins vers le zénith (perspective) et effacés dans la brume de l'horizon
         const n = nuageEn(u, Math.asin(borne(hauteur, -1, 1)) * 2);
         const couvert = lisse(1 - r.nuages, 1 - r.nuages + 0.25, n) * lisse(0.02, 0.2, hauteur) * 0.85;
-        const blanc = melange(r.horizon, [1, 1, 1], 0.6).map((v, i) => v * (0.85 + 0.15 * r.couleurSoleil[i]));
+        const blanc = melange(r.horizon, [1, 1, 1], 0.8).map((v, i) => v * (0.85 + 0.15 * r.couleurSoleil[i]));
         c = melange(c, blanc, couvert);
     }
-    // Halo large autour du soleil, puis son disque
-    const halo = Math.pow(vers, 24) * 0.35 + Math.pow(vers, 400) * 0.6 + (vers > 0.9995 ? 1 : 0);
-    return c.map((v, i) => borne(v + halo * r.couleurSoleil[i]));
+    // Halo large autour du soleil, puis son disque : mélangé et non ajouté (le bleu, saturé le premier, ferait un liseré cyan)
+    const halo = borne(Math.pow(vers, 32) * 0.35 + Math.pow(vers, 400) * 0.65 + (vers > 0.9995 ? 1 : 0));
+    return melange(c, melange(r.couleurSoleil, [1, 1, 1], halo), halo).map((v) => borne(v));
 }
 
 const octet = (v) => Math.round(borne(v) * 255);

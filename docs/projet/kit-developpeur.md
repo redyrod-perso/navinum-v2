@@ -2311,17 +2311,17 @@ constantes nommées, aucune valeur cachée dans Blender : les `.blend` ne sont j
 | Occlusion ambiante cuite (couleurs des sommets) | distance 7 m, 64 rayons par sommet, plancher 0,42 | `AO_*` de `outils/blender/ville.py` |
 | Moteur de la cuisson | Cycles sur le processeur, graine fixe, sans débruitage ; cible `VERTEX_COLORS` | `cuire_occlusion()` |
 | Ce qui est cuit | décor fusionné (sol, quais, bâtiments, monuments) ; ni l'eau, ni les pièces répétées (maillages partagés), ni les personnages | idem |
-| Ciel | image équirectangulaire 512 × 256 calculée au chargement, horizon = couleur de la brume, zénith tiré de l'horizon (saturation × 2,4, luminosité × 0,8), nuages 0,4 | `src/logique/ciel.js` |
+| Ciel | image équirectangulaire 512 × 256 calculée au chargement, horizon = couleur de la brume, zénith tiré du bleu de la scène (saturation × 2,4, luminosité × 0,8) et atteint dès 30° de hauteur, disque du soleil net dessiné par le shader (#616) | `src/logique/ciel.js` |
 | Carte d'environnement | cube 6 × 32 × 32 calculé au chargement, sol sous l'horizon | idem, `src/scene/ciel.js` |
-| Lumières | ambiance `midi` : soleil 1,6 (direction `(-0,4, -1, 0,5)`), hémisphérique 0,5 (avant : 0,75), environnement 1,1 | `ambiances` du plan de la scène |
-| Ambiances (#520, partie 3) | `apres-midi` (défaut : soleil à l'ouest-sud-ouest, plus bas, chaud, 1,9 ; ciel un peu chaud ; saturation +18), `midi`, `matin` (soleil bas à l'est, 1,25 ; brume à 0,7 ; ombres douces 0,55 ; saturation +6) | `ambiances` de `src/scenes/marseille/plan.json`, lues par `src/logique/ambiance.js` |
+| Lumières | ambiance `midi` : soleil 2,1 (direction `(-0,4, -1, 0,5)`), hémisphérique 0,5, environnement 1,15 (#616) | `ambiances` du plan de la scène |
+| Ambiances (#520, partie 3) | `apres-midi` (défaut : soleil à l'ouest-sud-ouest, à 27° de hauteur, chaud, 3 ; horizon éclairci de moitié (`clarte` 0,5) ; saturation +26, #616), `midi`, `matin` (ciel gris à lui, `ciel.couleur` ; soleil bas à l'est, 1,25 ; brume à 0,7 ; ombres douces 0,55 ; saturation +6) | `ambiances` de `src/scenes/marseille/plan.json`, lues par `src/logique/ambiance.js` |
 | Textures du décor (#520, partie 3) | motifs dessinés à 128 px rendus à 256 (`FIN` = 2), taches 7 % sur 32 px, grain fin 3,5 % ; pierre et tuiles : 2 m par motif (`MOTIF`) | `texture()` de `outils/blender/ville.py`, `outils/blender/monuments/formes.py` |
 | Eau riche (haute) | miroir à 0,5 de la résolution, niveau 0,8, Fresnel des matières PBR ; miroir flou 16 px, eau copie de la matière du modèle en rugosité 0,12 ; vagues : carte 128 px pour 6 m, répétée dans les deux sens (#584), relief 0,5, 0,12 et 0,05 m/s ; reflet borné à 400 m de la caméra (#593) ; écume : bande de 0,9 m, répétée le long du quai | `src/logique/eau.js`, `src/scene/eau.js`, `ECUME` de `ville.py` |
 | Ombres portées (haute / moyenne) | carte de 2048 / 1024 px, 44 / 32 m de côté autour du joueur, PCF moyen / bas, `setDarkness(0,35)` (0 = ombre noire, 1 = aucune), biais 0,0015, biais normal 0,02, soleil reculé de 80 m | `CRANS` de `src/logique/qualite.js`, `OMBRE` de `src/scene/rendu.js` |
-| Correction tonale (haute et moyenne) | ACES ; exposition, contraste, saturation de l'ambiance (`midi` : 1,15, 1,1, +20) | `tons` des ambiances |
+| Correction tonale (haute et moyenne) | ACES ; exposition, contraste, saturation de l'ambiance (`midi` : 1,4, 1,1, +20 ; `apres-midi` : 1,5, 1,12, +26) | `tons` des ambiances |
 | Anticrénelage | MSAA × 4 en haute, FXAA en moyenne | `CRANS` |
 | Occlusion à l'écran (haute) | SSAO2, demi-résolution, rayon 1,2 m, force 0,7, 8 échantillons, 300 premiers mètres seulement (#593 : taches au-delà) | `SSAO` de `src/scene/rendu.js` |
-| Halo du soleil sur l'eau (haute, sans mouvements réduits) | lueur : seuil 0,82, poids 0,22, noyau 48, échelle 0,5 | `HALO` de `src/scene/rendu.js` |
+| Halo du soleil sur l'eau (haute, sans mouvements réduits) | lueur : seuil 0,95 (#616 : à 0,82, un ciel clair s'y prenait autour du soleil, avec un bord net), poids 0,22, noyau 48, échelle 0,5 | `HALO` de `src/scene/rendu.js` |
 
 - **Occlusion cuite, pas d'ombres du soleil cuites** : l'occlusion ne dépend pas de la direction du soleil, elle reste
   juste pour toutes les ambiances de lumière ; les ombres du soleil sont calculées par le jeu (cran haute et moyenne).
@@ -2352,8 +2352,8 @@ constantes nommées, aucune valeur cachée dans Blender : les `.blend` ne sont j
     `pierre` pour les quais et les monuments). Coordonnées de texture en mètres / taille du motif, calculées à la
     construction. Les mipmaps font les niveaux de détail ; le modèle allégé n'a pas de texture. Pas de KTX2 tant que
     les textures tiennent en quelques Mo : le transcodeur Basis pèse plus que le gain.
-  - **Ambiances dans la configuration** de la scène, jamais en dur : le ciel reste tiré de la couleur du thème
-    (teinte multipliée). L'occlusion cuite ne dépendant pas du soleil, une ambiance n'oblige pas à régénérer les
+  - **Ambiances dans la configuration** de la scène, jamais en dur. **Le ciel est un décor, pas l'interface** (#616) :
+    prenez sa couleur dans la scène, le thème seulement en repli ; une couleur de texte du thème donne un ciel gris. L'occlusion cuite ne dépendant pas du soleil, une ambiance n'oblige pas à régénérer les
     modèles.
   - **Miroir d'eau** (`MirrorTexture`) : plan `Plane(0, -1, 0, hauteur de l'eau)`, liste des maillages par
     `renderListPredicate` (gros maillages seulement : pas d'instances), réservé au cran le plus haut. Le plan d'eau
