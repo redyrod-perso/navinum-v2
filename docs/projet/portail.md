@@ -114,7 +114,7 @@
   6 h, #265, découvertes comptées de plus de 30 jours, #587).
   **QR codes (#94)** : adresse permanente d'une étape `/expositions/{exposition}/{parcours}/{etape}` (crée le
   lancement au scan, joueur repris), QR code SVG/PNG par étape et planche imprimable par parcours dans l'admin
-  (`App\Portail\QrCodes`, endroid/qr-code), dans la première exposition du parcours (date de début, puis libellé ;
+  (`App\Portail\QrCodes`, endroid/qr-code), dans la première exposition du parcours (`ordre`, puis date de début, puis libellé, #598 ;
   une autre au choix sur la planche, `?exposition=<id>`) ; les jetons de lancement (12 h) ne sont jamais imprimés.
   **Adresses lisibles (#399)** : les pages du portail sont désignées par des slugs, jamais par des identifiants :
   `/expositions/<exposition>` (exposition), `/expositions/<exposition>/parcours` (tous ses parcours),
@@ -137,9 +137,17 @@
   parcours. **L'API garde les identifiants** (lancement, progression) ; le catalogue ajoute `slug` à chaque exposition,
   parcours et étape.
   API utilisée par le portail via `api.portail` : `GET /api/portail/catalogue` (public, expositions en cours ou à venir → parcours → étapes, images
-  absolues ; pour chaque interactif `synopsis`, `description` et `images` (image1 à 3), #317 ; `scene` de chaque exposition et étape, #597), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; 60/min par IP),
+  absolues ; pour chaque interactif `synopsis`, `description` et `images` (image1 à 3), #317 ; `scene` de chaque exposition et étape, #597 ; `ordre`, `question` et `reponse` de chaque exposition, #598), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; 60/min par IP),
   `GET /api/visiteur/moi/progression` (Bearer : XP, `xpParTypologie` (#150, bandeau), `niveau` d'après `App\Portail\Niveaux`, médailles, état par
   étape `termine`/`en_cours`, partie à `reprendre` de moins de 7 jours). Service `App\Portail\Portail`.
+- **Ordre, question et nombre de parcours d'une exposition (#598)** :
+  - **Ordre** : le catalogue trie par `ordre` (entier de 0 à 9999), puis date de début, puis nom. Sans ordre, une
+    exposition vient après celles qui en ont un ; sans date, après celles qui en ont une.
+  - **Question à découvrir** : `question` (150 caractères au plus) et `reponse` (400 au plus), petite surprise posée sur le
+    chemin avant l'exposition (« D'où vient ce mot ? »). Les deux ou aucune ; texte simple, à afficher échappé.
+    La réponse est dans le catalogue public : ce n'est pas une épreuve, elle ne rapporte rien.
+  - **5 parcours au plus** par exposition (`Exposition::PARCOURS_MAX`), contrôlés dans l'admin et les jeux de données
+    (`admin.md`). Le portail doit quand même afficher une exposition qui en a plus : les liens d'avant la règle restent.
 - **Scènes du portail animé (#596, #597)** : une scène est ce que le portail dessinera dans l'anneau d'une exposition ou
   d'une étape. C'est une **donnée** (colonne JSON facultative `scene` d'`Exposition` et de `ParcoursInteractif`, même
   format), jamais du HTML ni un script. Service `App\Portail\Scenes`.

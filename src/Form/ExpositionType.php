@@ -10,6 +10,7 @@ use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
+use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -30,6 +31,12 @@ class ExpositionType extends AbstractType
                 'required' => false,
                 'help' => 'Minuscules sans accent, chiffres et tirets (ex. « jardin-des-sculptures »). Vide : calculée depuis le libellé. Changer le libellé ne la change pas ; la changer rend invalides les liens partagés et les QR codes déjà imprimés.',
                 'attr' => ['maxlength' => 80, 'pattern' => '[a-z0-9]+(-[a-z0-9]+)*'],
+            ])
+            ->add('ordre', IntegerType::class, [
+                'label' => 'Ordre dans le portail',
+                'required' => false,
+                'help' => 'De la plus petite valeur à la plus grande. Vide : après les expositions qui ont un ordre, par date de début puis par nom.',
+                'attr' => ['min' => 0, 'max' => 9999],
             ])
             ->add('contexte', EntityType::class, [
                 'class' => Contexte::class,
@@ -77,6 +84,18 @@ class ExpositionType extends AbstractType
                 'label' => 'Description',
                 'required' => false,
                 'attr' => ['rows' => 8],
+            ])
+            ->add('question', TextType::class, [
+                'label' => 'Question à découvrir',
+                'required' => false,
+                'help' => 'Petite surprise posée sur le chemin du portail avant l\'exposition (ex. « D\'où vient ce mot ? »). Texte simple, 150 caractères au plus.',
+                'attr' => ['maxlength' => 150],
+            ])
+            ->add('reponse', TextareaType::class, [
+                'label' => 'Réponse à la question',
+                'required' => false,
+                'help' => 'Obligatoire avec une question. Texte simple, 400 caractères au plus.',
+                'attr' => ['rows' => 3, 'maxlength' => 400],
             ])
             ->add('logo', ImageMediaType::class, [
                 'label' => 'Logo',

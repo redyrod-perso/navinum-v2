@@ -39,6 +39,9 @@ class Exposition
 {
     use EntityTrait;
 
+    /** Parcours au plus par exposition (#598) : au-delà, le portail animé ne peut plus tous les dessiner. */
+    public const PARCOURS_MAX = 5;
+
     #[Assert\NotBlank(message: 'Le libellé est obligatoire.')]
     #[Assert\Length(max: 255, maxMessage: 'Ce champ est trop long ({{ limit }} caractères au plus).')]
     #[ORM\Column(length: 255)]
@@ -49,6 +52,11 @@ class Exposition
     #[Assert\Length(max: Slugs::LONGUEUR, maxMessage: 'Ce champ est trop long ({{ limit }} caractères au plus).')]
     #[ORM\Column(length: 80)]
     private ?string $slug = null;
+
+    /** Place dans le portail (#598), de la plus petite à la plus grande ; sans ordre : après les autres, par date. */
+    #[Assert\Range(min: 0, max: 9999, notInRangeMessage: 'L\'ordre est un nombre entier de {{ min }} à {{ max }}.')]
+    #[ORM\Column(type: 'integer', nullable: true)]
+    private ?int $ordre = null;
 
     #[ORM\ManyToOne(targetEntity: Contexte::class)]
     #[ORM\JoinColumn(name: 'contexte_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
@@ -67,6 +75,17 @@ class Exposition
 
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $description = null;
+
+    /** Petite surprise posée sur le chemin du portail avant l'exposition (#598) : texte simple, jamais sans sa réponse. */
+    #[Assert\Length(max: 150, maxMessage: 'La question est trop longue ({{ limit }} caractères au plus).')]
+    #[Assert\Expression('value !== null or this.getReponse() === null', message: 'Écrivez la question qui va avec cette réponse, ou videz les deux champs.')]
+    #[ORM\Column(length: 150, nullable: true)]
+    private ?string $question = null;
+
+    #[Assert\Length(max: 400, maxMessage: 'La réponse est trop longue ({{ limit }} caractères au plus).')]
+    #[Assert\Expression('value !== null or this.getQuestion() === null', message: 'Écrivez la réponse à cette question, ou videz les deux champs.')]
+    #[ORM\Column(length: 400, nullable: true)]
+    private ?string $reponse = null;
 
     #[ORM\Column(length: 128, nullable: true)]
     private ?string $logo = null;
@@ -136,6 +155,18 @@ class Exposition
         return $this;
     }
 
+    public function getOrdre(): ?int
+    {
+        return $this->ordre;
+    }
+
+    public function setOrdre(?int $ordre): self
+    {
+        $this->ordre = $ordre;
+
+        return $this;
+    }
+
     public function getContexte(): ?Contexte
     {
         return $this->contexte;
@@ -189,6 +220,38 @@ class Exposition
     {
         $this->description = $description;
         return $this;
+    }
+
+    public function getQuestion(): ?string
+    {
+        return $this->question;
+    }
+
+    public function setQuestion(?string $question): self
+    {
+        $this->question = self::texteSimple($question);
+
+        return $this;
+    }
+
+    public function getReponse(): ?string
+    {
+        return $this->reponse;
+    }
+
+    public function setReponse(?string $reponse): self
+    {
+        $this->reponse = self::texteSimple($reponse);
+
+        return $this;
+    }
+
+    /** Vide : null. Un retour à la ligne compte pour un caractère, comme dans le compteur du navigateur. */
+    private static function texteSimple(?string $texte): ?string
+    {
+        $texte = trim(str_replace(["\r\n", "\r"], "\n", $texte ?? ''));
+
+        return '' === $texte ? null : $texte;
     }
 
     public function getLogo(): ?string

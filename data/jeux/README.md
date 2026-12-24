@@ -128,8 +128,11 @@ exposition:
   impressionnistes:
     libelle: Impressionnistes
     slug: impressionnistes            # adresse dans le portail (#399), facultative : sinon calculée depuis le libellé
+    ordre: 1                          # facultatif (#598) : place dans le portail ; sinon après les autres, par date
     synopsis: …
     description: …
+    question: D'où vient ce mot ?     # facultative (#598), 150 caractères au plus, jamais sans `reponse`
+    reponse: …                        # 400 caractères au plus
     logo: '@image:nympheas'           # ou une adresse
     illustration: '@image:nympheas'
     scene:                            # facultative (#597) : ce que dessine le portail ; sinon scène automatique (le logo)
@@ -171,6 +174,9 @@ medaille:
 Titre d'une étape (#464) : clé `titre` du placement, à côté de `config`. Une ancienne `config.titre` est encore
 acceptée : elle est déplacée dans le titre de l'étape et le chargement affiche un avertissement, sauf si le JSON Schema
 de l'interactif déclare lui-même un réglage `titre` (la malle à ranger), qui reste alors dans `config`.
+
+5 parcours au plus par exposition (#598) : comptés une fois tout le jeu chargé, parcours ajoutés à la main dans l'admin
+compris. Au-delà, le chargement est refusé et rien n'est écrit.
 
 Scènes du portail (#597) : format complet dans `docs/projet/portail.md`, « Scènes du portail animé ». Les images sont
 des références `@image:cle` (ou des adresses de la médiathèque). Une scène refusée bloque le chargement, avec le champ en
