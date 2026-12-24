@@ -50,7 +50,7 @@ export function presentsDe(joueurs, presents = [], moi = null) {
 /**
  * Partie jouée seul (#503), avec ou sans bot : à la fin, le jeu propose alors de rejouer avec d'autres
  * ({@link Multijoueur#rejouerAvecDautres}). Un joueur dont la page s'est fermée compte encore ; un joueur qui a quitté la
- * partie n'y est plus. Faux hors d'une partie.
+ * partie n'y est plus : à lire une seule fois, quand la partie finit. Faux hors d'une partie.
  * @param {{joueurs: Array<{bot?: boolean}>}|null} etat - `partie.etat()`
  * @returns {boolean}
  * @example

@@ -37,7 +37,7 @@ export async function creerJoueur(browser, pseudo, { largeur = 390, hauteur = 84
         }
     }, { hote: hoteInteractifs, joueur: conserve });
     const page = await context.newPage();
-    const joueur = { pseudo, context, page, token: invite.token, erreurs: [], horsLigne: false };
+    const joueur = { pseudo, context, page, token: invite.token, session: conserve, erreurs: [], horsLigne: false };
     page.on('console', (m) => {
         // Erreurs pendant une coupure réseau voulue : attendues, pas comptées
         if (m.type() === 'error' && !joueur.horsLigne) joueur.erreurs.push(m.text());

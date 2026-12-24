@@ -307,8 +307,9 @@ const panneau = api.multijoueur.rejouerAvecDautres({
 panneau.detruire();                                      // en quittant l'écran de fin
 ```
 
-Quand l'afficher : `NavinumAPI.equipe.joueeSeul(partie.etat())` (0.87.0 ; les bots ne comptent pas), hors borne si votre jeu
-y déconnecte le joueur à la fin. Il remplace vos boutons de fin (« Rejouer », « Retour »). À prévoir dans le jeu :
+Quand l'afficher : `NavinumAPI.equipe.joueeSeul(partie.etat())` (0.87.0 ; les bots ne comptent pas), **lu une
+seule fois, quand la partie finit** (ensuite, un coéquipier qui s'en va laisserait l'autre « seul », et le panneau remplacerait ses
+boutons sous ses yeux), hors borne si votre jeu y déconnecte le joueur à la fin. Il remplace vos boutons de fin (« Rejouer », « Retour »). À prévoir dans le jeu :
 
 - **réussite** : l'étape passe à `hors` puis `lobby` ; votre `partie.onChange()` ferme ce qui reste de la partie finie
   (scène, minuteurs, manches et réponses gardées en mémoire), comme si le joueur arrivait. Essayez **deux parties de suite

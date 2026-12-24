@@ -393,7 +393,8 @@ function ScoreFinal({ points }) {
  */
 function Fin({ etat, gains, partie, lance, borne, joueurSuivant, rejouerSeul }) {
     const bilan = bilanFin({ joueurs: etat.joueurs, epreuve: etat.epreuve, debut: etat.debut, gagnant: etat.gagnant, victoire: etat.victoire });
-    const avecDautres = !borne && api.multijoueur.equipe.joueeSeul(etat);
+    // Lu une fois : le coéquipier qui quitte ensuite l'écran de fin ne change pas les boutons de celui qui reste
+    const [avecDautres] = useState(() => !borne && api.multijoueur.equipe.joueeSeul(etat));
     const suite = useRef(null);
     useEffect(() => suite.current?.querySelector(avecDautres ? '[data-cle="seul"]' : 'button')?.focus({ preventScroll: avecDautres }), []);
     return (

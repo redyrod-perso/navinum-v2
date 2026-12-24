@@ -63,9 +63,12 @@ async function finIdentique(a, b) {
         await expect(j.page.getByRole('button', { name: 'Rejouer' })).toBeVisible({ timeout: 30_000 });
         return (await j.page.locator('.sd-classement tbody tr').allInnerTexts()).map((l) => l.replace(/\s*\((vous|toi)\)/i, '').replace(/\s+/g, ' ').trim());
     };
-    const [ca, cb] = await Promise.all([lire(a), lire(b)]);
-    expect(ca.length).toBe(2);
-    expect(ca).toEqual(cb);
+    // Un téléphone lent reçoit le dernier état un peu après l'autre
+    await expect(async () => {
+        const [ca, cb] = await Promise.all([lire(a), lire(b)]);
+        expect(ca.length).toBe(2);
+        expect(ca).toEqual(cb);
+    }).toPass({ timeout: 10_000 });
     expect(a.erreurs, 'erreurs console de A').toEqual([]);
     expect(b.erreurs, 'erreurs console de B').toEqual([]);
 }

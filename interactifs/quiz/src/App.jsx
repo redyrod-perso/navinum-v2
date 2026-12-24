@@ -224,6 +224,9 @@ function QuizApp() {
     const partie = partieRef.current;
     const etat = usePartie(partie);
     const stage = { hors: 'home', lobby: 'lobby', en_cours: 'playing', terminee: 'finished' }[etat.etape];
+    /** La partie qui vient de finir a-t-elle été jouée seul (#503) ? null hors de l'écran de fin. */
+    const finieSeul = useRef(null);
+    if (stage !== 'finished') finieSeul.current = null;
     const sessionId = etat.groupe || '';
     const players = joueursAffiches(etat);
     const scores = Object.fromEntries(players.map(j => [j.name, j.score]));
@@ -905,7 +908,9 @@ function QuizApp() {
         const nom = (joueur) => (joueur.name === playerName ? 'Vous' : joueur.name);
         const xp = xpGagnes(gains);
         // Jouée seul : rejouer avec d'autres (#503) ; borne : le joueur est déjà déconnecté, « Rejouer » pour le suivant
-        const avecDautres = !config.modeBorne && api.multijoueur.equipe.joueeSeul(etat);
+        // Lu une fois : le coéquipier qui quitte ensuite l'écran de fin ne change pas les boutons de celui qui reste
+        finieSeul.current ??= api.multijoueur.equipe.joueeSeul(etat);
+        const avecDautres = !config.modeBorne && finieSeul.current;
         return (
             <div className="quiz-fin">
                 <header className="quiz-fin__entete">

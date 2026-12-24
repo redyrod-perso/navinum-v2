@@ -173,7 +173,7 @@ test('seul (#541) : « Commencer maintenant » lance la manche 2 aussitôt', asy
     await mesurer(testInfo, 'manche 2 chargée après le clic (seul)', Date.now() - clic, { seuil: 3_000 });
     await expect(a.page.getByText(/^Départ dans/)).toHaveCount(0);
     await finDeManche([a], true);
-    await expect(a.page.getByRole('button', { name: 'Nouvelle partie' })).toBeVisible({ timeout: 30_000 });
+    await expect(panneauRejouer(a.page), 'jouée seul : « Rejouer avec d\'autres » (#503)').toBeVisible({ timeout: 30_000 });
     expect(a.erreurs, 'erreurs console').toEqual([]);
     await fermer(a);
 });
