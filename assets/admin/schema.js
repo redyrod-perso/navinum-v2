@@ -4,8 +4,8 @@
  */
 export const MASQUE = '•••';
 
-const estObjet = (v) => null !== v && 'object' === typeof v && !Array.isArray(v);
-const estSecret = (noeud) => true === noeud['x-navinum']?.secret;
+export const estObjet = (v) => null !== v && 'object' === typeof v && !Array.isArray(v);
+export const estSecret = (noeud) => true === noeud['x-navinum']?.secret;
 
 /** Ce que désigne une `$ref` interne (« #/definitions/… »), sinon undefined. */
 function cible(racine, ref) {
@@ -16,8 +16,8 @@ function cible(racine, ref) {
     }, racine);
 }
 
-/** Suit la `$ref` d'un nœud ; un secret déclaré à côté de la `$ref` ou dans la définition vaut. */
-function resoudre(racine, noeud) {
+/** Suit la `$ref` d'un nœud (`{}` sans schéma) ; un secret déclaré à côté de la `$ref` ou dans la définition vaut. */
+export function resoudre(racine, noeud) {
     let secret = false;
     const vues = new Set();
     let ici = estObjet(noeud) ? noeud : {};
@@ -45,7 +45,7 @@ function enfant(noeud, valeur, cle) {
 }
 
 /** Applique `f(cle, schéma)` à chaque élément d'une liste ou d'un objet ; une autre valeur est inchangée. */
-function surEnfants(noeud, valeur, f) {
+export function surEnfants(noeud, valeur, f) {
     if (Array.isArray(valeur)) return valeur.map((v, i) => f(i, enfant(noeud, valeur, i)));
     if (estObjet(valeur)) return Object.fromEntries(Object.keys(valeur).map((cle) => [cle, f(cle, enfant(noeud, valeur, cle))]));
     return valeur;
@@ -63,4 +63,33 @@ export function demasquer(schema, valeur, reelle, racine = schema) {
     const noeud = resoudre(racine, schema);
     if (estSecret(noeud)) return MASQUE === valeur ? reelle : valeur;
     return surEnfants(noeud, valeur, (cle, sous) => demasquer(sous ?? {}, valeur[cle], null !== reelle && 'object' === typeof reelle ? reelle[cle] : undefined, racine));
+}
+
+/** Le champ est-il un secret, ou en contient-il un, d'après son schéma seul ? */
+export function contientSecret(schema, racine = schema, vus = new Set()) {
+    const noeud = resoudre(racine, schema);
+    if (estSecret(noeud)) return true;
+    const ref = schema?.$ref;
+    if ('string' === typeof ref) {
+        if (vus.has(ref)) return false; // définition récursive : déjà lue
+        vus.add(ref);
+    }
+    return [noeud.items, noeud.additionalProperties, ...Object.values(noeud.properties ?? {})].flat()
+        .some((sous) => estObjet(sous) && contientSecret(sous, racine, vus));
+}
+
+/**
+ * Le champ (`ecrans.2.titre`) est-il un secret, dans un secret, ou en contient-il un ? Sans la valeur, un segment peut être
+ * le rang d'une liste ou le nom d'un champ : les deux sont suivis.
+ */
+export function toucheUnSecret(schema, champ) {
+    let noeuds = [resoudre(schema, schema)];
+    for (const s of champ.split('.')) {
+        noeuds = noeuds.flatMap((n) => [
+            Array.isArray(n.items) ? n.items[s] : n.items,
+            estObjet(n.properties) && Object.hasOwn(n.properties, s) ? n.properties[s] : n.additionalProperties,
+        ]).filter(estObjet).map((n) => resoudre(schema, n));
+        if (noeuds.some(estSecret)) return true;
+    }
+    return noeuds.some((n) => contientSecret(n, schema));
 }

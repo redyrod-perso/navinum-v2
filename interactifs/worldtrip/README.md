@@ -154,8 +154,8 @@ départ, ses emplacements, sa sortie et leurs chemins, et que le manifeste est �
   dessin de la forme). Par défaut, le voyage du lot 1 (le marché, Rosa, les citrons et l'amphore, aux mêmes places) ;
   **Marseille vers 1880 depuis #493** (voir « Lot 7, partie 7/8 (2/2) »).
 - **Emplacements** : une seule liste pour toutes les scènes, valeur `scène/emplacement`, libellé « Le marché · derrière
-  l'étal aux poissons ». Pas de `oneOf` par scène : Navinum ne vérifie ni ne change en adresse absolue une image
-  `navinum-media` placée dans un `oneOf` (voir le kit). Un emplacement d'une autre scène que celle de la destination
+  l'étal aux poissons ». Pas de `oneOf` par scène : Navinum refuse une image `navinum-media` placée
+  dans un `oneOf` (voir le kit, #594). Un emplacement d'une autre scène que celle de la destination
   passe le formulaire ; le jeu l'ignore.
 - **Le jeu revérifie** (`lireVoyage()` de `src/logique/voyage.js`) : scène connue, emplacement de cette scène et réservé
   au bon type, un seul élément par emplacement, forme et apparence connues, textes bornés, au plus 3 destinations,
@@ -2408,3 +2408,11 @@ haute, deux séries chacune) :
 | Bordeaux, pont de pierre | 53,6 et 54,2 | 57,5 et 57,6 | 469 → 292 |
 
 Téléphone approché (812 × 375, basse) : 30 i/s partout, le plafond du jeu, dans les deux villes ; 3 à 6 ms de processeur par image.
+
+## Textes du tutoriel après relecture (#581)
+
+- **Commandes au doigt** (écran de chargement et menu) : « Bouton « Parler », en bas », au lieu de « Bouton en bas à
+  gauche » : sa place dépend de l'orientation (au-dessus de la mini-carte en portrait, à sa droite en paysage) et son
+  libellé de l'endroit (« Examiner », « Monter à bord »).
+- **Marseille sans mission** : « Trouve toutes les pages pour gagner une médaille. » ; **Bordeaux** (jeu de données) : « Je
+  suis {personnage}, cocher du tramway. » Manifeste **0.65.0**.

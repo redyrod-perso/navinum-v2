@@ -93,7 +93,8 @@ test('aperçu : un réglage changé dans la page est reporté par l’admin ; re
 });
 
 test('aperçu (admin) : configuration comme le jeu la recevrait, sans secrets, images en adresse absolue', async () => {
-    const { pourLeJeu, contientSecret } = await module_('apercu.js');
+    const { pourLeJeu } = await module_('apercu.js');
+    const { contientSecret } = await module_('schema.js');
     const image = { type: 'string', 'x-navinum': { media: true } };
     const secret = { type: 'string', 'x-navinum': { secret: true } };
     const schema = { properties: {
@@ -110,7 +111,7 @@ test('aperçu (admin) : configuration comme le jeu la recevrait, sans secrets, i
     };
     const copie = structuredClone(saisie);
     assert.deepEqual(pourLeJeu(schema, saisie, images), {
-        titre: '/medias/a.webp', logo: `${JEUX}/interactifs/x/images/logo.webp`, horsSchema: 1, codes: [],
+        titre: '/medias/a.webp', logo: `${JEUX}/interactifs/x/images/logo.webp`, horsSchema: 1, codes: [null],
         ecrans: [{ image: `${ADMIN}/medias/a.webp`, reperes: [{ x: 1 }] }, { image: '' }, { image: 'https://ailleurs.example/i.png' }],
     });
     assert.deepEqual(saisie, copie, 'la saisie n’est pas modifiée');
@@ -128,4 +129,33 @@ test('aperçu (admin) : champ de json-editor, échelle de l’écran simulé', a
     assert.equal(echelle(FORMATS.portrait, 750, 406), 0.5);
     assert.equal(echelle(FORMATS.ordinateur, 640, 5000), 0.5);
     assert.equal(echelle(FORMATS.portrait, 5000, 5000), 1, 'jamais agrandi');
+});
+
+// Mêmes formes de déclaration que le serveur (tests/Unit/Service/ParcoursSchemaTest.php, #589) : `$ref`, clés libres, rangs…
+for (const { nom, schema, config } of require('../../../../tests/Fixtures/parcours-schema.json')) {
+    test(`aperçu (admin) : secret jamais donné au jeu ni changé, ${nom}`, async () => {
+        const [{ pourLeJeu }, { contientSecret, toucheUnSecret }] = [await module_('apercu.js'), await module_('schema.js')];
+        const texte = JSON.stringify(pourLeJeu(schema, config, { adresses: {}, dossier: null }));
+        assert.ok(!texte.includes('"S"'), texte);
+        assert.equal(contientSecret(schema), true);
+        const chemins = (v, chemin = []) => ('S' === v ? [chemin] : null !== v && 'object' === typeof v ? Object.entries(v).flatMap(([k, x]) => chemins(x, [...chemin, k])) : []);
+        for (const chemin of chemins(config)) {
+            if (chemin.length) assert.equal(toucheUnSecret(schema, chemin.join('.')), true, chemin.join('.'));
+        }
+    });
+}
+
+test('aperçu (admin) : image déclarée par une $ref, définition récursive sans secret', async () => {
+    const [{ pourLeJeu }, { contientSecret, toucheUnSecret }] = [await module_('apercu.js'), await module_('schema.js')];
+    const schema = {
+        properties: { logo: { $ref: '#/definitions/image' }, arbre: { $ref: '#/definitions/noeud' } },
+        definitions: {
+            image: { type: 'string', 'x-navinum': { media: true } },
+            noeud: { type: 'object', properties: { nom: { type: 'string' }, enfants: { type: 'array', items: { $ref: '#/definitions/noeud' } } } },
+        },
+    };
+    const arbre = { nom: 'a', enfants: [{ nom: 'b' }] };
+    assert.deepEqual(pourLeJeu(schema, { logo: 'i.webp', arbre }, { adresses: {}, dossier: `${JEUX}/interactifs/x/` }), { logo: `${JEUX}/interactifs/x/i.webp`, arbre });
+    assert.equal(contientSecret(schema), false);
+    assert.equal(toucheUnSecret(schema, 'arbre.enfants.0.nom'), false);
 });

@@ -18,9 +18,9 @@
  * Textes mis en forme (`navinum-texte`, #580) : éditeur Tiptap (texte.js), chargé seulement si la page en a (`donnees.textes`).
  */
 import { JSONEditor } from '@json-editor/json-editor';
-import { contientSecret, monterApercu, pourLeJeu } from './apercu.js';
+import { monterApercu, pourLeJeu } from './apercu.js';
 import { brancherEditeur, choisirDansMediatheque } from './editeur.js';
-import { demasquer, masquer } from './schema.js';
+import { demasquer, masquer, toucheUnSecret } from './schema.js';
 import { brancherTextes, finirSaisies } from './texte.js';
 
 JSONEditor.defaults.languages.fr = {
@@ -428,8 +428,7 @@ export function configurer(form, donnees) {
                 const editor = donnees.apercu.onglets.includes(id) ? editeurs[id] : null;
                 const cible = editor?.getEditor(`root.${champ}`);
                 if (!cible) throw new Error(`« ${champ} » : réglage inconnu, ou hors des onglets de l’aperçu.`);
-                const secret = champ.split('.').some((_, i, segments) => true === editor.getEditor(`root.${segments.slice(0, i + 1).join('.')}`)?.schema?.['x-navinum']?.secret);
-                if (secret || contientSecret(cible.schema)) throw new Error(`« ${champ} » : un réglage secret ne se change pas depuis l’aperçu.`);
+                if (toucheUnSecret(schemaComplet, champ)) throw new Error(`« ${champ} » : un réglage secret ne se change pas depuis l’aperçu.`);
                 cible.setValue(valeur);
                 cible.onChange(true); // sinon les niveaux au-dessus ne voient pas une liste raccourcie
                 return { erreurs: aCorriger(id, editor.validate(editor.getValue())) };

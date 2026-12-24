@@ -8,6 +8,7 @@
  * « Enregistrer ». Testé dans assets/lib/navinum-api/tests/apercu-admin.test.cjs.
  */
 import { repondreALaPage } from './editeur.js';
+import { estObjet, estSecret, resoudre, surEnfants } from './schema.js';
 
 /** Marque des messages, identique à `PROTOCOLE` de la librairie (vérifié par ses tests). */
 export const PROTOCOLE = 'navinum-apercu';
@@ -24,32 +25,27 @@ const FRAPPE = 300;
 /** Bas du panneau en plein écran (px). */
 const MARGE = 20;
 
-const estObjet = (v) => null !== v && 'object' === typeof v && !Array.isArray(v);
-
-/** Le champ est-il un secret, ou en contient-il un ? */
-export function contientSecret(schema) {
-    if (!estObjet(schema)) return false;
-    return true === schema['x-navinum']?.secret || contientSecret(schema.items) || Object.values(schema.properties ?? {}).some(contientSecret);
-}
-
 /**
- * La configuration telle que le jeu la recevrait (`MediasConfiguration::publique()` côté serveur) : sans les secrets,
- * images (`x-navinum.media`, posé par `MediasConfiguration::schemaEditeur()`) en adresse absolue.
+ * La configuration telle que le jeu la recevrait (`MediasConfiguration::publique()` côté serveur) : sans les secrets, où
+ * qu'ils soient déclarés (schema.js : `$ref`, clés libres, listes par rang ; dans une liste, `null` à leur place), images
+ * (`x-navinum.media`, posé par `MediasConfiguration::schemaEditeur()`) en adresse absolue.
  *
  * @param {Object} schema - Schéma du formulaire
  * @param {*} valeur
  * @param {{adresses: Object<string, string>, dossier: ?string}} images - Valeur → adresse ; dossier du jeu, pour une image livrée
+ * @param {Object} [racine] - Schéma complet, où mènent les `$ref`
  */
-export function pourLeJeu(schema, valeur, images) {
-    if (true === schema?.['x-navinum']?.media) return adresseImage(valeur, images);
-    if (Array.isArray(valeur)) return true === schema?.items?.['x-navinum']?.secret ? [] : valeur.map((v) => pourLeJeu(schema?.items, v, images));
-    if (!estObjet(valeur) || !estObjet(schema?.properties)) return valeur;
-    return Object.fromEntries(Object.entries(valeur)
-        .filter(([nom]) => true !== proprieteDe(schema, nom)?.['x-navinum']?.secret)
-        .map(([nom, v]) => [nom, pourLeJeu(proprieteDe(schema, nom), v, images)]));
+export function pourLeJeu(schema, valeur, images, racine = schema) {
+    const noeud = resoudre(racine, schema);
+    if (estSecret(noeud)) return null;
+    if (true === noeud['x-navinum']?.media) return adresseImage(valeur, images);
+    const secrets = new Set();
+    const copie = surEnfants(noeud, valeur, (cle, sous) => {
+        if (estSecret(resoudre(racine, sous))) secrets.add(cle);
+        return pourLeJeu(sous ?? {}, valeur[cle], images, racine);
+    });
+    return estObjet(copie) ? Object.fromEntries(Object.entries(copie).filter(([cle]) => !secrets.has(cle))) : copie;
 }
-
-const proprieteDe = (schema, nom) => (Object.hasOwn(schema.properties, nom) ? schema.properties[nom] : undefined);
 
 function adresseImage(valeur, { adresses, dossier }) {
     if ('string' !== typeof valeur || '' === valeur) return valeur;

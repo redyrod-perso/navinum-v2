@@ -26,7 +26,7 @@ export const AIDE_TACTILE = [
     ['Joystick en bas à droite', 'se déplacer (à fond : courir)'],
     ['Glisser sur la scène', 'tourner la caméra'],
     ['Pincer, ou boutons + et − à droite', 'zoomer (même joystick tenu)'],
-    ['Bouton en bas à gauche', 'parler, examiner'],
+    ['Bouton « Parler », en bas', 'parler ; « Examiner » ou « Monter » selon l’endroit'],
 ];
 
 export const listeAide = (lignes) => el('ul', { class: 'wt-aide' },

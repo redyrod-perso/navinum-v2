@@ -7,9 +7,8 @@
  *
  * Emplacements : une liste unique (`enum`) des emplacements de toutes les scènes, valeur « scène/emplacement », libellé
  * « Le marché · derrière l'étal aux poissons » ; le jeu ignore (et signale) un emplacement d'une autre scène que celle
- * de sa destination. Pas de `oneOf` par scène (#387) : Navinum ne cherche les images de la médiathèque
- * (`navinum-media`) que dans `properties` et `items`, pas dans un `oneOf` (elles n'y seraient ni vérifiées ni
- * changées en adresses absolues).
+ * de sa destination. Pas de `oneOf` par scène (#387) : Navinum n'y lit ni les images de la médiathèque (`navinum-media`)
+ * ni les options `x-navinum`, et refuse le manifeste (#589, #594).
  *
  * Missions (#392) : leurs étapes forment l'épreuve d'une partie solo. `solution`, `indices` et `explication` sont des
  * champs secrets (`x-navinum.secret`) : jamais envoyés au navigateur, jamais de `default` (le manifeste est public).
@@ -204,7 +203,7 @@ export const VOYAGE_PAR_DEFAUT = [
             portrait: '',
             texte: enForme(
                 ['<strong>Bienvenue à Marseille, en 1880 !</strong>', 'Je suis {personnage}, je fais traverser le Vieux-Port. Toi, tu es un voyageur venu découvrir la ville.', '<strong>Ce qu\'on attend de toi</strong>'],
-                ['Parle aux habitants : ils te racontent leur ville.', 'Approche-toi des monuments : chacun ajoute sa page à ton carnet de voyage.', 'Toutes les pages trouvées rapportent une médaille.'],
+                ['Parle aux habitants : ils te racontent leur ville.', 'Approche-toi des monuments : chacun ajoute sa page à ton carnet de voyage.', 'Trouve toutes les pages pour gagner une médaille.'],
             ),
             zooms: [{ element: 'carnet', legende: 'Carnet' }, { element: 'xp', legende: 'XP et médailles' }],
         },
