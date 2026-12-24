@@ -71,10 +71,7 @@ export function etapesDeLaPage() {
     }
 }
 
-/**
- * Progression du joueur, chargée une seule fois par page et partagée entre contrôleurs : les contrôleurs qui se
- * connectent après le chargement la reçoivent aussi (événement `portail:progression` sur window).
- */
+/** Progression du joueur, chargée une seule fois par page et partagée entre contrôleurs. */
 let progression;
 export function progressionDuJoueur() {
     if (!progression) {
@@ -83,7 +80,6 @@ export function progressionDuJoueur() {
         progression = api.auth.reprendre()
             .then((joueur) => (joueur ? api.portail.progression({ lancement }) : null))
             .catch(() => null);
-        progression.then((p) => window.dispatchEvent(new CustomEvent('portail:progression', { detail: p })));
     }
     return progression;
 }

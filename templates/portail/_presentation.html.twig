@@ -7,7 +7,8 @@
 <dialog class="portail-presentation" data-portail--presentation-target="fenetre" aria-labelledby="portail-presentation-titre"{{ jeu ? ' open' }}
         data-action="cancel->portail--presentation#annuler close->portail--presentation#fermee animationend->portail--presentation#finAnimation">
     <a class="portail-bulle-fermer" href="{{ fermer }}" data-action="portail--presentation#fermer" aria-label="Fermer, retour à l'exposition"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></a>
-    <div class="portail-presentation-defile">
+    {# Le texte défile quand il dépasse : atteignable au clavier, pour le faire défiler aux flèches #}
+    <div class="portail-presentation-defile" tabindex="0" role="group" aria-labelledby="portail-presentation-titre">
         <div class="portail-presentation-images" data-portail--presentation-target="images"{{ jeu and jeu.images ? '' : ' hidden' }}>
             {% for image in jeu ? jeu.images : [] %}<img src="{{ image }}" alt="">{% endfor %}
         </div>

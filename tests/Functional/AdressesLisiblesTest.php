@@ -137,16 +137,12 @@ class AdressesLisiblesTest extends WebTestCase
         // Chaque jeu y a son adresse permanente (#601), celle des QR codes
         $this->assertSame([self::ETAPE], $crawler->filter('.portail-ligne .portail-scene a')->each(static fn ($a) => $a->attr('href')));
 
-        // Un parcours : la même page, avec lui seul, et le lien vers tous
-        $crawler = $this->client->request('GET', self::EXPO.'/parcours-decouverte-test');
-        $this->assertResponseIsSuccessful();
-        $this->assertCount(1, $crawler->filter('details.portail-branche'));
-        $this->assertSelectorTextContains('title', 'Parcours découverte (test) · Exposition de test');
-        $this->assertSame(self::EXPO.'/parcours', $crawler->selectLink('Voir tous les parcours de l\'exposition')->attr('href'));
-        $this->assertSame(self::EXPO, $crawler->filter('.portail-expo-entete a.portail-expo-entete-retour')->attr('href'));
-
-        // Ses étapes mènent à la présentation de leur jeu (#602)
-        $this->assertSame([self::ETAPE], $crawler->filter('a.portail-etape')->each(static fn ($a) => $a->attr('href')));
+        // Un parcours : la même page, devant son premier jeu ; l'ancienne adresse de la liste des parcours y mène aussi (#606)
+        $jeu = (string) $crawler->filter('.portail-ligne .portail-scene')->attr('id');
+        $this->client->request('GET', self::EXPO.'/parcours-decouverte-test');
+        $this->assertResponseRedirects(self::EXPO.'#'.$jeu);
+        $this->client->request('GET', self::EXPO.'/parcours');
+        $this->assertResponseRedirects(self::EXPO);
 
         // Une étape (adresse des QR codes) : la page de l'exposition, son jeu déjà présenté
         $crawler = $this->client->request('GET', self::ETAPE);

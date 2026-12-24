@@ -74,7 +74,7 @@ class AccueilTest extends WebTestCase
 
         // Étapes connues de la page, pour « Reprendre »
         $index = json_decode($crawler->filter('#portail-etapes')->text(), true);
-        $etape = current(array_filter($index, static fn ($e) => 'Exposition de test' === $e['exposition']));
+        $etape = $index[json_decode((string) $scene->attr('data-etapes'), true)[0]];
         $this->assertSame('Quiz : Thème de test', $etape['titre']);
         $this->assertTrue($etape['lancable']);
     }
@@ -400,31 +400,6 @@ class AccueilTest extends WebTestCase
         return basename((string) $scene->filter('a')->attr('href'));
     }
 
-    /** Les parcours d'une exposition en arbre, dépliés sur leurs étapes (#317). */
-    public function testParcoursEnArbre(): void
-    {
-        $expo = '/expositions/exposition-de-test';
-
-        $this->assertSame($expo, $this->client->request('GET', $expo.'/parcours')->filter('.portail-expo-entete a.portail-expo-entete-retour')->attr('href'));
-        $this->assertSelectorNotExists('.portail-bandeau');
-        $crawler = $this->client->getCrawler();
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('h1', 'Exposition de test');
-        $branche = $crawler->filter('details.portail-branche');
-        $this->assertCount(1, $branche, 'un parcours');
-        $this->assertNotNull($branche->attr('open'), 'parcours déplié');
-        $this->assertMatchesRegularExpression('#^parcours-[0-9a-f-]{36}$#', (string) $branche->attr('id'), 'ancre de chaque parcours');
-        $this->assertStringContainsString('Parcours découverte (test)', $branche->filter('summary')->text());
-        $this->assertStringContainsString('1 étape', $branche->filter('summary')->text());
-
-        $etape = $branche->filter('.portail-chemin .portail-etape');
-        $this->assertCount(1, $etape, 'les étapes sont dans la branche de leur parcours');
-        $this->assertSame('Quiz : Thème de test', $etape->attr('aria-label'));
-        $this->assertStringContainsString('portail-etape--dispo', (string) $etape->attr('class'));
-        $this->assertSame([(string) $etape->attr('data-etape-id')], json_decode((string) $branche->filter('[data-portail--etapes-target="compte"]')->attr('data-etapes'), true));
-        $this->assertSame($expo.'/parcours-decouverte-test/quiz-theme-de-test', $etape->attr('href'), 'mène à la présentation du jeu (#602)');
-    }
-
     public function testEcranDeConnexion(): void
     {
         $crawler = $this->client->request('GET', '/connexion?retour=/interactifs/demo/index.html');
@@ -436,6 +411,13 @@ class AccueilTest extends WebTestCase
         // Maquette #596 : jouer avec un pseudo d'abord, puis deux rubriques repliées, qu'un lien peut déplier (#603)
         $this->assertSame(['portail--connexion#invite', 'portail--connexion#compte', 'portail--connexion#creer'], $crawler->filter('main form')->each(static fn ($f) => $f->attr('data-action')));
         $this->assertSame(['connexion-compte', 'connexion-creer'], $crawler->filter('main details.portail-rubrique:not([open])')->each(static fn ($d) => $d->attr('id')));
+
+        // Formulaire envoyé sans le script (#606) : en POST, l'écran revient et l'adresse ne porte aucune saisie
+        $this->assertSame(['post'], array_values(array_unique($crawler->filter('main form')->each(static fn ($f) => $f->attr('method')))));
+        $this->client->request('POST', '/connexion?retour=/profil', ['email' => 'lea@exemple.test', 'motDePasse' => 'mot-de-passe-de-test']);
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorExists('main form[data-action="portail--connexion#compte"]');
+        $this->assertStringNotContainsString('mot-de-passe-de-test', (string) $this->client->getResponse()->getContent());
 
         // Le lien « Se connecter » de l'en-tête ramène à la page où l'on était
         $this->autreExposition();
@@ -618,7 +600,7 @@ class AccueilTest extends WebTestCase
     {
         $this->client->request('GET', '/expositions/00000000-0000-0000-0000-000000000000');
         $this->assertResponseStatusCodeSame(404);
-        $this->client->request('GET', '/expositions/00000000-0000-0000-0000-000000000000/parcours');
+        $this->client->request('GET', '/expositions/inconnue/parcours');
         $this->assertResponseStatusCodeSame(404);
     }
 

@@ -4,16 +4,13 @@
 
 - **Portail visiteur (#88)** : pages de Navinum en **Twig + Stimulus** (AssetMapper) — `/` l'accueil (le
   chemin des expositions, plus bas), `/expositions/{exposition}` la page d'une exposition (un carrefour et une ligne par
-  parcours, plus bas), `/expositions/{exposition}/parcours` ses parcours en liste (adresse gardée, sans lien depuis la page
-  de l'exposition depuis #601 : chaque parcours déplié, repliable par son en-tête avec la progression du joueur, « n sur m
-  explorées » et coche, puis le chemin en lacets de ses étapes), `/expositions/{exposition}/{parcours}` la même page avec ce
-  seul parcours (`AccueilController`, gabarits `templates/portail/`, styles `assets/styles/portail.css`, contrôleurs
-  `assets/controllers/portail/`).
-  **Présentation d'un jeu** (#602, plus bas) : en plein écran sur la page de l'exposition, à l'adresse de l'étape. Les étapes
-  des pages en liste sont des liens vers elle (`portail--etapes` n'y montre plus que l'état et la progression).
-  **En-tête compact** `_entete_exposition.html.twig`, sans bandeau : retour, titre, synopsis sur deux lignes au plus sur
-  téléphone ; quand il a défilé, contrôleur `contexte`, le titre et le retour glissent dans l'en-tête du portail (bloc Twig
-  `contexte` du gabarit, partiel `_contexte_exposition.html.twig`). Zones de toucher de 44 px au moins (#455). Le serveur rend le
+  parcours, plus bas) (`AccueilController`, gabarits `templates/portail/`, styles `assets/styles/portail.css`, contrôleurs
+  `assets/controllers/portail/`). L'ancienne liste des parcours, avec son chemin en lacets, est retirée (#606) ; ses deux
+  adresses mènent à la page de l'exposition (« Adresses lisibles », plus bas).
+  **Présentation d'un jeu** (#602, plus bas) : en plein écran sur la page de l'exposition, à l'adresse de l'étape.
+  **Titre d'une exposition** `_entete_exposition.html.twig` : retour, titre, synopsis sur deux lignes au plus sur téléphone ; sur
+  le chemin dessiné, c'est le texte du carrefour ; quand il a défilé, contrôleur `contexte`, le titre et le retour glissent
+  dans l'en-tête du portail (bloc Twig `contexte` du gabarit, partiel `_contexte_exposition.html.twig`). Zones de toucher de 44 px au moins (#455). Le serveur rend le
   catalogue ; tout ce qui dépend du joueur (XP, Reprendre, état des étapes, lancement) est complété dans le navigateur
   via `@navinum/api` (`/build/navinum-api.js`), le joueur étant connu de l'appareil. Transitions entre pages par
   View Transitions. **Prod : `bin/console asset-map:compile`** après chaque déploiement (sinon les modules JS ne sont
@@ -27,7 +24,8 @@
   présentation et un Fermer vers `retour` (nettoyé par `Retour`, sinon l'accueil). **Ordre de l'écran** (#603, maquette
   #596) : le pseudo et « Jouer » d'abord, puis deux rubriques repliées, « J'ai un compte » et « Créer un compte ». Un lien
   en déplie une : `/connexion#connexion-compte` (retour de « Mot de passe oublié ») et `/connexion#connexion-creer`
-  (« Créer un compte » du profil d'un invité). Un interactif hors borne appelle `api.auth.exigerJoueur()` : joueur de l'appareil
+  (« Créer un compte » du profil d'un invité). Les formulaires sont envoyés par le script ; sans lui, ils reviennent au même
+  écran (POST `/connexion`, sans effet), qui dit que JavaScript est nécessaire (#606). Un interactif hors borne appelle `api.auth.exigerJoueur()` : joueur de l'appareil
   repris (tous modes, `api.auth.reprendre()`), sinon écran de connexion du portail puis retour. Interactif hébergé
   ouvert sans `?nv=` (#173) : la connexion crée un lancement sans étape (`POST /api/portail/interactifs/{id}/lancer`,
   Bearer obligatoire) et renvoie avec `?nv=` ; joueur déjà connecté : renvoyé aussitôt ; jamais de boucle
@@ -113,9 +111,9 @@
   (`App\Portail\QrCodes`, endroid/qr-code), dans la première exposition du parcours (`ordre`, puis date de début, puis libellé, #598 ;
   une autre au choix sur la planche, `?exposition=<id>`) ; les jetons de lancement (12 h) ne sont jamais imprimés.
   **Adresses lisibles (#399)** : les pages du portail sont désignées par des slugs, jamais par des identifiants :
-  `/expositions/<exposition>` (exposition), `/expositions/<exposition>/parcours` (tous ses parcours),
-  `/expositions/<exposition>/<parcours>` (un parcours : la même page avec lui seul, et « Voir tous les parcours de
-  l'exposition »), `/expositions/<exposition>/<parcours>/<étape>` (étape, celle des QR codes : la page de
+  `/expositions/<exposition>` (exposition), `/expositions/<exposition>/<parcours>` (un parcours : redirige vers la page de
+  l'exposition, devant son premier jeu, ancre `#jeu-<étape>`), `/expositions/<exposition>/parcours` (ancienne liste des
+  parcours : redirige vers la page de l'exposition, #606), `/expositions/<exposition>/<parcours>/<étape>` (étape, celle des QR codes : la page de
   l'exposition, le jeu présenté). Colonne `slug` d'`Exposition`, `Parcours` et `ParcoursInteractif`
   (`App\Portail\Slugs`, écouteur Doctrine) : calculé à la création par `AsciiSlugger` (minuscules ASCII, 80
   caractères au plus) depuis le libellé, ou le titre vu par le visiteur pour une étape (`Portail::titre` : champ
@@ -248,6 +246,8 @@
     la même page, la présentation déjà ouverte et remplie par le serveur (`data-ouverte`, lisible avant le script) ; la fermer
     mène à l'exposition, devant ce jeu. Rien n'est lancé tant qu'on n'a pas touché « Jouer » : le lancement (`?nv=`) est créé à
     ce moment, comme avant. Sans JavaScript, elle se lit et le dit, sans bouton.
+  - **Clavier** : le focus arrive sur « Jouer » ; Maj + Tab va au texte, que les flèches font défiler ; Échap ferme et rend le
+    focus au jeu.
   - **Connexion depuis la présentation** : la popin passe devant ; une fois connecté, on revient à la présentation.
   - Pendant ce temps le chemin n'est pas dessiné (`chemin.couvrir(true)`).
 - **Retour d'une partie, avec ses gains (#602)** : on revient devant la scène du jeu, par « Retour au parcours »
@@ -288,6 +288,19 @@
     cette rubrique. Sans joueur : écran de connexion, comme avant.
   - Médailles illisibles (réseau) : le joueur et ses formulaires restent, avec un message. Sans canvas : la même page en liste.
   - `/profil/jeu` (popin d'un jeu, #542) garde les formulaires seuls (`profil_jeu.html.twig`), sans chemin ni médailles.
+- **Poids et vitesse de l'accueil (#606)**, mesurés le 24/12/2026 au premier chargement, cache vide, visiteur sans compte,
+  4 expositions (médiane de 5 essais dans Chrome, assets compilés, HTTP/1.1 sur le poste de développement). « 4G lente » :
+  1,6 Mbit/s, 150 ms de latence, processeur 4 fois plus lent. « Avant » : l'accueil en cartes, avant #596.
+
+  | | Avant | Après |
+  |---|---|---|
+  | Poids reçu | 812 Ko, 31 requêtes | 603 Ko, 56 requêtes |
+  | dont images / scripts | 663 / 116 Ko | 363 / 201 Ko |
+  | Premier affichage, 4G lente | 1,2 s | 1,3 s |
+  | Contenu principal, 4G lente | téléphone 4,0 s, ordinateur 1,2 s | première scène ouverte : 2,2 s |
+  | Contenu principal, sans limite | 0,14 s | 0,17 à 0,18 s |
+
+  Les images des scènes lointaines ne sont demandées qu'à leur approche : le poids total dépend du chemin parcouru.
 - **`PageChemin`** (`assets/portail/page_chemin.js`) : ce que l'accueil, la page d'une exposition et le profil ont en commun, étendu par
   leurs contrôleurs. Démarrage et retour à la liste, textes posés à côté des scènes, place gardée dans l'historique, visiteurs
   présents, avatar, « Reprendre », fenêtre « Liste ». Une page remplit `this.scenes`, appelle `demarrer()`, et surcharge

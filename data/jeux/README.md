@@ -150,7 +150,7 @@ exposition:
 parcours:
   lumiere:
     libelle: La lumière en plein air
-    slug: lumiere                     # facultatif ; jamais « parcours » (adresse de la liste des parcours)
+    slug: lumiere                     # facultatif ; jamais « parcours » (adresse réservée)
     image: '@image:nympheas'          # facultative, ou une adresse ; sinon le portail prend le logo du premier interactif
     ordre: 1
     expositions: ['@exposition:impressionnistes']

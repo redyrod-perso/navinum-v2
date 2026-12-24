@@ -75,10 +75,14 @@ export default class extends PageChemin {
         }
     }
 
-    /** Page ouverte par l'adresse d'un jeu, ou redessinée sous sa présentation ; à l'arrivée, aussi le jeu dont on revient. */
+    /**
+     * Page ouverte par l'adresse d'un jeu, ou redessinée sous sa présentation. À l'arrivée, aussi le jeu dont on revient, ou
+     * celui de l'ancre (`#jeu-<étape>`, où mène l'adresse d'un parcours) si le visiteur ne retrouve pas déjà sa place.
+     */
     allerDevantLeJeu(arrivee) {
         const { ouverte } = this.element.dataset;
-        const rang = this.rangDuJeu(ouverte ?? (arrivee ? this.retour?.etape : null));
+        const ancre = this.placeNotee() === null ? window.location.hash.replace(/^#jeu-/, '') : null;
+        const rang = this.rangDuJeu(ouverte ?? (arrivee ? this.retour?.etape ?? ancre : null));
         if (rang < 0) return;
         this.chemin.allerA(this.plan.scenes[rang].v, { doux: false });
         this.chemin.couvrir(Boolean(ouverte)); // même découverte, elle est dessinée tout de suite à cette place
