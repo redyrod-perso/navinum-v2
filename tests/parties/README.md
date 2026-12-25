@@ -80,10 +80,14 @@ DevTools, la page n'est pas modifiée).
 | WorldTrip | `plans/worldtrip.md` | `worldtrip` | 4 min |
 | Tous : partie fermée pendant une veille (#609) | `plans/fermeture.md` | `parties-test`, `archives-oubliees`, `worldtrip` | 2 min |
 
-Échec attendu (ticket ouvert) : #506 (Malle, même joueur dans deux
-onglets). Échec intermittent connu : #507 (7 différences, téléphone ralenti : le temps réel n'arrive plus chez B).
+Échec attendu (ticket ouvert) : #506 (Malle, même joueur dans deux onglets).
 
 #507 (7 différences, téléphone ralenti : la différence trouvée par A n'apparaissait jamais chez B) n'était pas un
 artefact de l'émulation réseau : la relecture de l'état faite à l'ouverture du flux revenait après la publication de
 la différence et l'effaçait (corrigé dans la librairie 0.75.1). Pour lire un tel cas, `app:temps-reel:chronologie
 <code>` montre l'ordre `evenement.recu` → `etat.relu` côté navigateur.
+
+#624 (même jeu, même téléphone ralenti, scores finaux différents) : même famille. La réponse au toucher de B revenait après la
+différence suivante de A et l'effaçait (corrigé dans la librairie 0.95.1). Dans la chronologie, `differences.recues` recule juste
+après `clic.verdict`. Pour rejouer un tel retard sans hasard, retenir la réponse avec `page.route()` : partie « #624 » de
+`specs/sept-differences.spec.js`.

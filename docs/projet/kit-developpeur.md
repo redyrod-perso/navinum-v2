@@ -713,6 +713,10 @@ statut), `partie.etape` à chaque changement d'étape (0.67.0 : `{ etape, avant 
 les relectures (`etat.relu`, `etat-partage.relu` ; 0.76.0, #507 : `perimee: true` quand la réponse arrive après un
 état plus récent reçu par le flux, et qu'elle est donc ignorée), la page cachée ou revenue, les connexions au hub.
 
+**L'état ne revient jamais en arrière** (0.95.1, #624) : sur un réseau lent, la réponse à `verifier()` peut arriver après
+l'action suivante d'un autre joueur, et même après la fin de la partie. `partie.etat()` garde alors le plus récent, qui contient
+aussi votre action. Pour le verdict, lire ce que rend `verifier()` ; pour les scores et les éléments trouvés, lire l'état.
+
 **À noter par le jeu**, nommé `domaine.evenement` (ex. `manche.depart`, `question.debut`, `enigme.verdict`) :
 
 - le début et la fin de chaque manche ou question (numéro, délai mesuré par l'horloge commune) ;

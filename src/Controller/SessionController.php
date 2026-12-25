@@ -426,7 +426,8 @@ class SessionController extends AbstractController
     }
 
     /**
-     * Enregistre la partie ; rend la partie telle qu'enregistrée (avec `lastUpdate`), à publier sans la relire (#452).
+     * Enregistre la partie ; rend la partie telle qu'enregistrée (avec `lastUpdate` et le numéro de l'état, `revision`), à
+     * publier et à rendre au joueur sans la relire (#452, #624).
      * Parties ouvertes (#498) : annonce l'entrée de la partie dans la liste ou sa sortie ({@see PartiesOuvertes::suivre()}).
      */
     private function saveSession(string $sessionId, array $session): array
@@ -568,7 +569,8 @@ class SessionController extends AbstractController
     /** Enregistre la partie où le joueur vient d'entrer, l'annonce au groupe et lui répond. */
     private function publierEntree(string $sessionId, array $session, string $playerName): JsonResponse
     {
-        $this->notifySessionUpdate($sessionId, $this->saveSession($sessionId, $session), $playerName);
+        $session = $this->saveSession($sessionId, $session);
+        $this->notifySessionUpdate($sessionId, $session, $playerName);
 
         return $this->entree($sessionId, $session, $playerName);
     }
@@ -668,7 +670,8 @@ class SessionController extends AbstractController
         foreach ($invites as $invite => $pseudo) {
             [$session, $envoyees[]] = InvitationsNominatives::ajouter($session, (string) $invite, $pseudo, $maintenant);
         }
-        $this->notifySessionUpdate($sessionId, $this->saveSession($sessionId, $session), self::nomDuJoueur($session, $index));
+        $session = $this->saveSession($sessionId, $session);
+        $this->notifySessionUpdate($sessionId, $session, self::nomDuJoueur($session, $index));
         foreach ($envoyees as $invitation) {
             $this->tempsReel->publier(InvitationsNominatives::topic($invitation['visiteur']), 'invitation.recue', ['invitation' => $this->invitationRecue($session, $invitation, $maintenant)], journal: ['partie' => $session['code'] ?? null, 'emetteur' => self::nomDuJoueur($session, $index)]);
         }
@@ -1550,7 +1553,8 @@ class SessionController extends AbstractController
             if (Deroulement::plusPersonneAttendu($session, time())) {
                 $session = Deroulement::terminer($session, $this->maintenant(), departs: true);
             }
-            $this->notifySessionUpdate($sessionId, $this->saveSession($sessionId, $session), $playerName);
+            $session = $this->saveSession($sessionId, $session);
+            $this->notifySessionUpdate($sessionId, $session, $playerName);
             $this->prevenirParts($sessionId, $session, $changes);
 
             return new JsonResponse(['status' => 'ok', 'session' => self::publique($session)]);
@@ -1594,7 +1598,8 @@ class SessionController extends AbstractController
             $session = Deroulement::terminer($session, $this->maintenant(), departs: true);
         }
 
-        $this->notifySessionUpdate($sessionId, $this->saveSession($sessionId, $session), $playerName);
+        $session = $this->saveSession($sessionId, $session);
+        $this->notifySessionUpdate($sessionId, $session, $playerName);
         $this->prevenirParts($sessionId, $session, $changes);
 
         return new JsonResponse(['status' => 'ok', 'session' => self::publique($session)]);
@@ -1713,7 +1718,7 @@ class SessionController extends AbstractController
         $r = Repartition::redistribuer($avant, array_column($session['players'], 'visiteur'), $presents, $this->maintenant());
         if ($r['repartition'] != $avant) {
             $session['repartition'] = $r['repartition'];
-            $this->saveSession($sessionId, $session);
+            $session = $this->saveSession($sessionId, $session);
             $this->prevenirParts($sessionId, $session, $r['changes']);
         }
 
@@ -1809,7 +1814,8 @@ class SessionController extends AbstractController
         $session['startedAt'] = time();
         // Horloge commune : début absolu en millisecondes (les échéances d'un jeu s'en déduisent)
         $session['debut'] = $this->maintenant();
-        $this->notifySessionUpdate($sessionId, $this->saveSession($sessionId, $session), self::nomDuJoueur($session, $index));
+        $session = $this->saveSession($sessionId, $session);
+        $this->notifySessionUpdate($sessionId, $session, self::nomDuJoueur($session, $index));
         foreach ($annulees as $invitation) {
             $this->tempsReel->publier(InvitationsNominatives::topic($invitation['visiteur']), 'invitation.annulee', ['id' => $invitation['id']], journal: ['partie' => $session['code'] ?? null]);
         }
@@ -1889,7 +1895,8 @@ class SessionController extends AbstractController
                 return $suite;
             }
             $suite = self::repartir($suite, $this->configurations->resoudre($suite));
-            $this->notifySessionUpdate($sessionId, $this->saveSession($sessionId, $suite), $emetteur);
+            $suite = $this->saveSession($sessionId, $suite);
+            $this->notifySessionUpdate($sessionId, $suite, $emetteur);
 
             return new JsonResponse(['status' => 'ok', 'session' => self::publique($suite)]);
         }));
@@ -1908,7 +1915,8 @@ class SessionController extends AbstractController
 
         return $this->sessions->sousVerrou($sessionId, fn () => $this->parLeLeader($sessionId, function (array $session, int $index) use ($sessionId): JsonResponse {
             $session = Enchainement::terminerPartie($session, $this->maintenant());
-            $this->notifySessionUpdate($sessionId, $this->saveSession($sessionId, $session), self::nomDuJoueur($session, $index));
+            $session = $this->saveSession($sessionId, $session);
+            $this->notifySessionUpdate($sessionId, $session, self::nomDuJoueur($session, $index));
 
             return new JsonResponse(['status' => 'ok', 'session' => self::publique($session)]);
         }));
@@ -2329,7 +2337,8 @@ class SessionController extends AbstractController
             return self::error('Score refusé : il ne peut augmenter que d\'un point par bonne réponse.', 'SCORE_REFUSE', 409);
         }
         $session[$liste][$index]['score'] = $score;
-        $this->notifySessionUpdate($sessionId, $this->saveSession($sessionId, $session), \is_string($session[$liste][$index]['name'] ?? null) ? $session[$liste][$index]['name'] : null);
+        $session = $this->saveSession($sessionId, $session);
+        $this->notifySessionUpdate($sessionId, $session, \is_string($session[$liste][$index]['name'] ?? null) ? $session[$liste][$index]['name'] : null);
 
         return new JsonResponse(['status' => 'ok', 'session' => self::publique($session)]);
     }

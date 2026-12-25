@@ -95,12 +95,43 @@ test('A trouve pendant que B dort ; B réveillé la voit, puis continue', async 
     await fermer(a, b);
 });
 
-// #507 : échouait par intermittence (relecture de l'état revenue après la 1re différence, qui l'effaçait chez B)
+// Échouait par intermittence : une réponse du serveur, revenue après un état plus récent, effaçait chez B la dernière
+// différence trouvée par A (#507 : relecture de l'état ; #624 : réponse au toucher de B)
 test('téléphone d\'entrée de gamme (B) : 4G simulée, processeur ×4', async ({ browser }, testInfo) => {
     const { a, b } = await ensemble(browser, testInfo, { lent: true });
     const { mediane, max } = resume(await trouverTout(a, b));
     await mesurer(testInfo, 'différence vue par les deux (médiane)', mediane, { seuil: SEUILS.propagation });
     await mesurer(testInfo, 'différence vue par les deux (max)', max);
+    await finIdentique(a, b);
+    await fermer(a, b);
+});
+
+/**
+ * Réseau lent, sans hasard (#624) : la réponse au toucher de B est retenue jusqu'à ce qu'il ait appris par le temps réel
+ * la différence trouvée ensuite par A. Avant le correctif, cette réponse périmée effaçait la dernière différence chez B.
+ */
+test('#624 : la réponse au toucher de B arrive après la différence suivante de A ; B ne perd rien', async ({ browser }, testInfo) => {
+    const { a, b } = await ensemble(browser, testInfo);
+    for (let i = 0; i < 5; i++) {
+        await toucher(i % 2 === 0 ? a : b, i);
+        await ecart([a, b], trouvees(i + 1));
+    }
+    let laisserPartir;
+    const retenue = new Promise((r) => { laisserPartir = r; });
+    await b.page.route('**/api/session/*/verifier*', async (route) => {
+        const reponse = await route.fetch(); // le serveur a répondu : il manque encore la différence de A
+        await retenue;
+        await route.fulfill({ response: reponse });
+    });
+    await toucher(b, 5);
+    await ecart([a, b], trouvees(6));
+    await toucher(a, 6);
+    await ecart([a, b], trouvees(7));
+    const arrivee = b.page.waitForResponse(/\/api\/session\/[^/]+\/verifier/);
+    laisserPartir();
+    await arrivee;
+    await expect(b.page.locator('.sd-annonce')).toHaveText(/^Trouvé/); // le verdict de son toucher est lu : réponse traitée
+    await expect(trouvees(7)(b.page), 'le compteur de B ne recule pas').toBeVisible();
     await finIdentique(a, b);
     await fermer(a, b);
 });

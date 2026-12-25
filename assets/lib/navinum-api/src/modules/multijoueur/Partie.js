@@ -439,8 +439,13 @@ export class Partie {
         /** Relecture de la session et de l'état partagé de la partie suivie (null hors partie). @private */
         this.relecture = null;
         /**
-         * États de la session (`partie.etat`) reçus par le temps réel : une relecture partie avant le dernier reçu est
-         * périmée et ignorée (#507). @private
+         * Numéro (`session.revision`) du dernier état de la session appliqué (#624), null s'il n'en portait pas : un état
+         * plus ancien, arrivé en retard, est ignoré ({@link Partie#estPerime}). @private
+         */
+        this.revision = null;
+        /**
+         * États de la session (`partie.etat`) reçus par le temps réel : une relecture d'un état sans numéro, partie avant le
+         * dernier reçu, est périmée et ignorée (#507). @private
          */
         this.etatsRecus = 0;
         /**
@@ -1135,6 +1140,7 @@ export class Partie {
         Object.assign(this, { refus: null, refusOuverte: null });
         const g = data.sessionId || data.session.id || groupe;
         this.quitterFinie(g);
+        this.revision = Partie.revisionDe(data.session); // les états suivants de ce groupe se comparent à celui-ci (#624)
         // Partie = interactif + groupe (#146) : l'interactif retenu par le serveur est repassé aux appels suivants
         this.interactifPartie = data.session.interactif || null;
         // Signaux (#255) : rythme permis par le serveur pour ce groupe
@@ -2079,12 +2085,14 @@ export class Partie {
         const relire = (cause = 'connexion') => {
             const lectures = [];
             // Réseau lent (#507) : la réponse peut arriver après un état plus récent reçu par le flux (un point marqué
-            // pendant la relecture) ; elle est alors périmée et ne doit pas l'écraser. Le flux étant ouvert
-            // quand la relecture part, tout ce qu'elle aurait apporté de plus arrive aussi par lui.
+            // pendant la relecture) ; elle est alors périmée et ne doit pas l'écraser. Le numéro de l'état le dit (#624) ;
+            // sans numéro, tout état reçu entre-temps suffit : le flux étant ouvert quand la relecture part, ce
+            // qu'elle aurait apporté de plus arrive aussi par lui.
             const recusAvant = this.etatsRecus;
             lectures.push(this.api.sessions.get(groupe, this.joueur())
                 .then(res => {
-                    const perimee = this.etatsRecus !== recusAvant;
+                    const session = res && res.session;
+                    const perimee = Partie.revisionDe(session) === null ? this.etatsRecus !== recusAvant : this.courant.groupe === groupe && this.estPerime(session);
                     journal.noter('etat.relu', { statut: (res && res.session && res.session.status) || null, cause, ...(perimee ? { perimee: true } : {}) });
                     if (res && res.session && this.courant.groupe === groupe && !perimee) this.recevoir(res.session);
                 })
@@ -2301,13 +2309,27 @@ export class Partie {
         });
     }
 
+    /** Numéro d'un état de la session (#624), ou null s'il n'en porte pas. @private */
+    static revisionDe(session) {
+        return session && Number.isInteger(session.revision) ? session.revision : null;
+    }
+
+    /** Cet état est-il plus ancien que le dernier appliqué (#624) ? @private */
+    estPerime(session) {
+        const revision = Partie.revisionDe(session);
+        return revision !== null && this.revision !== null && revision < this.revision;
+    }
+
     /**
-     * État reçu du serveur (Mercure, ou relecture à la connexion).
+     * État reçu du serveur : publication du flux, réponse à une action ou relecture. Sur un réseau lent, ils n'arrivent pas
+     * dans l'ordre où le serveur les a faits : un état plus ancien que le dernier appliqué est ignoré (#624), sinon la
+     * réponse à une action effacerait ce qu'un autre joueur a fait depuis.
      * @private
      */
     recevoir(session) {
         const c = this.courant;
-        if (c.etape === 'hors') return;
+        if (c.etape === 'hors' || this.estPerime(session)) return;
+        this.revision = Partie.revisionDe(session) ?? this.revision;
         if (c.etape === 'lobby' && Partie.estExclu(session, c.moi)) {
             this.reprise.effacer();
             this.sortir({ exclu: true });

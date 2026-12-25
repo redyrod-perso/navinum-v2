@@ -95,6 +95,50 @@ class SessionMercureTest extends WebTestCase
         $this->assertEqualsWithDelta(microtime(true) * 1000, $session['debut'], 60_000);
     }
 
+    /**
+     * États numérotés (#624) : sur un réseau lent, la réponse à une action peut arriver après un état publié plus récent.
+     * Le numéro croît à chaque enregistrement, et la réponse porte celui de l'état qu'elle décrit : le navigateur garde
+     * le plus récent.
+     */
+    public function testChaqueEtatPorteUnNumeroCroissantLeMemeDansLaReponseEtLaPublication(): void
+    {
+        $client = $this->client();
+        $id = 'Ordre '.bin2hex(random_bytes(4));
+        $url = '/api/session/'.rawurlencode($id);
+        $appels = [
+            ['/api/session/create', ['playerName' => 'Alice', 'sessionId' => $id]],
+            ["$url/join", ['playerName' => 'Bob']],
+            ["$url/reglages", ['playerName' => 'Alice', 'options' => ['carte' => 2]]],
+            ["$url/start", ['playerName' => 'Alice']],
+            ["$url/score", ['playerName' => 'Bob', 'score' => 1]],
+            ["$url/score", ['playerName' => 'Alice', 'score' => 1]],
+            ["$url/leave", ['playerName' => 'Bob', 'revenir' => true]],
+            ["$url/join", ['playerName' => 'Bob']],
+            ["$url/leave", ['playerName' => 'Bob']],
+        ];
+        $numeros = [];
+        foreach ($appels as $n => [$adresse, $donnees]) {
+            $this->poster($client, $adresse, $donnees);
+            $this->assertResponseIsSuccessful($adresse);
+            $this->assertCount($n + 1, $this->publiees, $adresse);
+            $publie = json_decode($this->publiees[$n]->getData(), true)['donnees']['session'];
+            $this->assertIsInt($publie['revision'] ?? null, $adresse);
+            $this->assertSame($publie['revision'], self::donnees($client)['session']['revision'] ?? null, "$adresse : réponse et publication décrivent le même état");
+            $numeros[] = $publie['revision'];
+        }
+        $croissants = array_values(array_unique($numeros));
+        sort($croissants);
+        $this->assertSame($croissants, $numeros, 'numéros strictement croissants');
+
+        $client->request('GET', $url, server: $this->enTetesJoueur($client, 'Alice'));
+        $this->assertSame(end($numeros), self::donnees($client)['session']['revision'], 'une lecture ne change pas le numéro');
+
+        // Groupe vidé puis rouvert sous le même nom : le numéro ne repart pas en arrière
+        $this->poster($client, "$url/leave", ['playerName' => 'Alice']);
+        $this->poster($client, '/api/session/create', ['playerName' => 'Bob', 'sessionId' => $id]);
+        $this->assertGreaterThan(end($numeros), self::donnees($client)['session']['revision']);
+    }
+
     public function testLeJoueurRecoitUneAutorisationLimiteeASaPartieEtASaPresence(): void
     {
         $client = $this->client();
