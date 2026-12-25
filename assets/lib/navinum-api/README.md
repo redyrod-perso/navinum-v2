@@ -1606,6 +1606,8 @@ Module `api.tempsReel` (et `api.horloge`), sans affichage. Tout passe par le hub
   sans nom ni texte saisi : le serveur ajoute le pseudo). Chaque appel à l'API porte l'en-tête `X-Navinum-Connexion`
   et chaque abonnement le topic marqueur `/navinum/connexions/<id>` : la commande `app:temps-reel:chronologie` du
   serveur relie ainsi navigateur, publications et hub. Désactivable : `new NavinumAPI({ journalTempsReel: false })`.
+  En quittant une partie (0.99.1, #637), le dernier lot part avant le départ du joueur, qui l'attend 1 s au plus ; rien n'est
+  envoyé à une partie que le serveur a fermée.
   Repère générique (0.67.0, #440) : `partie.etape` à chaque changement d'étape d'une partie (`{ etape, avant }`,
   plus `retard` en ms par rapport au `debut` du serveur au départ, `duree` à la fin), pour tous les jeux.
 

@@ -400,6 +400,8 @@ export class Partie {
         // a son propre intervalle, comme côté serveur
         this.filesSignaux = new Map();
         this.intervalleSignaux = INTERVALLE_SIGNAUX_DEFAUT;
+        /** Départ qui attend le dernier lot du journal ({@link Partie#quitter}, #637). @private */
+        this.departRetenu = null;
         /** Réglages des envois de signaux (#609), des attributs pour les tests. @private */
         this.delaiSignal = DELAI_SIGNAL;
         this.pauseSignaux = PAUSE_SIGNAUX;
@@ -1059,6 +1061,7 @@ export class Partie {
             }
         }
         try {
+            await this.departRetenu; // départ précédent pas encore envoyé (#637) : après l'entrée, il en retirerait le joueur
             return await action();
         } finally {
             if (this.courant.etape === 'hors') this.libererOnglet();
@@ -2028,18 +2031,24 @@ export class Partie {
     }
 
     /**
-     * Quitte le groupe (abonnements arrêtés, départ envoyé au serveur). Jamais bloquant.
+     * Quitte le groupe (abonnements arrêtés, départ envoyé au serveur). Jamais bloquant : l'état passe à `hors` tout de
+     * suite ; le départ suit le dernier lot du journal temps réel, attendu 1 s au plus (#637).
      * @returns {Promise<void>}
      */
     async quitter() {
         const { groupe, moi, etape } = this.courant;
+        // Lus maintenant : pendant l'attente du journal, la page peut changer de joueur ou entrer dans une autre partie
+        // Écran du musée (#5) : la session a pu être reprise sur un autre écran ; le lancement prouve alors qui jouait ici
+        const launchToken = this.api.poste?.actif ? this.api.contexte.token : undefined;
+        const joueur = this.joueur(etape === 'terminee' ? PARTIE_FINIE : null);
         this.reprise.effacer(); // départ voulu : rien à reprendre (#276)
         this.sortir();
         if (etape !== 'hors' && groupe && moi) {
             try {
-                // Écran du musée (#5) : la session a pu être reprise sur un autre écran ; le lancement prouve alors qui jouait ici
-                const launchToken = this.api.poste?.actif ? this.api.contexte.token : undefined;
-                await this.api.sessions.leave(groupe, { playerName: moi, ...(launchToken ? { launchToken } : {}) }, this.joueur(etape === 'terminee' ? PARTIE_FINIE : null));
+                // Un lot du journal arrivé après le départ trouverait une partie supprimée (#637)
+                this.departRetenu = this.api.tempsReel.journal.finirEnvois(groupe);
+                const { pageQuittee } = await this.departRetenu;
+                await this.api.sessions.leave(groupe, { playerName: moi, ...(launchToken ? { launchToken } : {}) }, { ...joueur, keepalive: pageQuittee });
             } catch (error) {
                 this.api.config.log('Départ non enregistré', error);
             }
@@ -2116,7 +2125,9 @@ export class Partie {
         this.partConnue = null;
         this.minuteursPart.splice(0).forEach(clearTimeout);
         [...this.attentes].forEach(abandonner => abandonner('sortie'));
-        if (this.courant.etape !== 'hors') this.api.tempsReel.journal.noter('partie.sortie', { exclu: Boolean(suite.exclu), ...(suite.fermee ? { fermee: true } : {}) });
+        // Partie fermée par le serveur (#637) : il refuserait le dernier lot
+        if (suite.fermee) this.api.tempsReel.journal.abandonner();
+        else if (this.courant.etape !== 'hors') this.api.tempsReel.journal.noter('partie.sortie', { exclu: Boolean(suite.exclu) });
         this.arrets.splice(0).forEach(arret => { try { arret(); } catch (e) { /* déjà arrêté */ } });
         this.retrait = false;
         this.changer({ ...ETAT_INITIAL, ...suite });
