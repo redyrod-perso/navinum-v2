@@ -289,3 +289,6 @@ p.dv-aide-clavier { margin: 0; }
     .dv-regles ul { display: none; }
     .dv-page { padding-block: var(--nv-esp-3); padding-inline-start: calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge)); }
 }
+
+/* Entre « Jouer seul » et la réponse du serveur : au milieu de l'écran */
+.dv-attente { display: grid; place-items: center; min-height: 60dvh; margin: 0; padding: var(--nv-esp-4); text-align: center; }

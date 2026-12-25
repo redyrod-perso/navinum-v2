@@ -49,7 +49,14 @@ function entree() {
         nom: nomDuJoueur,
         // Lu à chaque création : le niveau à reprendre change après une partie
         get creer() { return { options: { niveau: niveauDeDepart() } }; },
-        lancer: (partie) => partie.demarrer('devoilement'),
+        lancer: async (partie) => {
+            r.departDemande = true; // sans réponse du serveur, la partie n'est pas commencée (src/partie/reseau.js)
+            try {
+                return await partie.demarrer('devoilement');
+            } finally {
+                r.departDemande = false;
+            }
+        },
         // Seul : la partie se crée et se lance aussitôt ; le serveur ajoute un mineur bot (x-navinum.bot)
         seulChoisi: () => jouerSeul(),
     });

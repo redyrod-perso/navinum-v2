@@ -11,7 +11,8 @@ import {
 } from '../logique/reseau.js';
 import { initiales } from '../logique/joueurs.js';
 import { el } from '../affichage/dom.js';
-import { MOI, api, fixerMoi, jeu, moi, rappels } from '../contexte.js';
+import { attendreLeRobot, attenteDuDepart } from '../affichage/attente.js';
+import { MOI, api, app, fixerMoi, jeu, moi, rappels } from '../contexte.js';
 import { ecranAccueilReseau, entrerParLien } from '../ecrans/salle.js';
 
 /**
@@ -45,12 +46,18 @@ export async function entrerEnReseau(manifest) {
 /** Changement d'état de la partie (serveur, temps réel) : salle d'attente, départ, présence (hôte). */
 function surPartie(e) {
     const r = jeu.reseau;
+    attenteDuDepart(app, e.etape === 'en_cours' && !r.commencee, () => el('p', { class: 'nv-doux dv-attente', role: 'status' }, 'La partie se prépare…'));
+    if (e.etape !== 'en_cours') oublierLeRobot();
     if (e.etape === 'lobby') return undefined; // salle d'attente : écrans communs (src/ecrans/salle.js)
     if (e.etape === 'en_cours' && !r.commencee) {
         // Seul : le bot vient avec la réponse du serveur au départ (la librairie montre la partie partie avant elle)
         const seulSansBot = e.joueurs.filter((j) => !j.bot).length === 1 && !e.joueurs.some((j) => j.bot);
         if (!seulSansBot) return commencerPartieReseau(e);
-        r.attenteBot ??= setTimeout(() => { if (!r.commencee) commencerPartieReseau(r.partie.etat()); }, 3000);
+        r.attenteBot ??= attendreLeRobot({
+            enCours: () => !r.commencee && r.partie.etat().etape === 'en_cours',
+            sansReponse: () => Boolean(r.departDemande),
+            commencer: () => commencerPartieReseau(r.partie.etat()),
+        });
         return undefined;
     }
     if (e.etape === 'hors' && !r.commencee && e.exclu && jeu.ecran === 'salon') {
@@ -60,6 +67,12 @@ function surPartie(e) {
     if (e.etape === 'hors' && r.commencee && e.fermee) return partieFermee();
     majPresents(e);
     return majHote();
+}
+
+/** Départ fait ou manqué : le robot n'est plus attendu. */
+function oublierLeRobot() {
+    jeu.reseau.attenteBot?.();
+    jeu.reseau.attenteBot = null;
 }
 
 /** La partie n'existe plus : boucle, quiz et attentes arrêtés, retour à l'accueil. */
@@ -76,8 +89,7 @@ function partieFermee() {
 /** Départ de la partie : joueurs dans l'ordre du serveur (humains, puis le bot), même rang et couleur partout. */
 async function commencerPartieReseau(e) {
     const r = jeu.reseau;
-    clearTimeout(r.attenteBot);
-    r.attenteBot = null;
+    oublierLeRobot();
     r.commencee = true;
     jeu.ecran = 'jeu';
     const noms = e.joueurs.map((j) => j.nom);
