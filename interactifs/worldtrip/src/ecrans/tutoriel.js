@@ -1,11 +1,13 @@
 /*
  * Tutoriel (#581, maquette de #531) : un dialogue modal par-dessus l'écran de chargement, ou en jeu depuis le menu (#582), un écran à la fois (quatre
  * modèles : src/logique/tutoriel.js), « Passer », « Précédent », « Suivant ». Clavier : flèches et Entrée, Échap passe.
- * Textes de la configuration : `api.texte`, jamais de HTML inséré. Les images sont décoratives (le texte dit tout).
+ * Textes de la configuration : `api.texte`, jamais de HTML inséré. Les images sont décoratives (le texte dit tout),
+ * chargées un écran d'avance (src/affichage/images.js).
  */
 import { el } from '../affichage/dom.js';
 import { annoncer } from '../affichage/annonce.js';
 import { icone } from '../affichage/icones.js';
+import { RATIO_PAR_DEFAUT, chargerImage, imageConnue, placeDansLeCadre, prechargerDansLOrdre } from '../affichage/images.js';
 import { api } from '../etat.js';
 import { gesteClavier, rangAutreAppareil } from '../logique/tutoriel.js';
 import { ouvrirPanneau } from './panneau.js';
@@ -15,11 +17,51 @@ const AUTRE = { clavier: 'toucher', toucher: 'clavier' };
 /** Segments dessinés dans le zoom sur la progression, quand la destination n'a pas de mission (ou trop pour la vignette). */
 const SEGMENTS = { min: 3, max: 6 };
 
-/** Image qui disparaît si elle ne se charge pas ; `contenu` : posé dessus (repères). */
-function illustration(adresse, classe, contenu = []) {
-    if (!adresse) return null;
-    const cadre = el('div', { class: classe }, el('img', { src: adresse, alt: '', onerror: () => cadre.remove() }), contenu);
+/**
+ * Image d'un écran dans `cadre`, avec son `contenu` posé dessus (repères) : cachés tant qu'elle n'est pas là (#622). Le cadre
+ * disparaît si elle ne se charge pas ; null si on sait déjà qu'elle a échoué. `surPrete(image)` : elle est là.
+ */
+function poserImage(adresse, { cadre, support, contenu = [], surPrete = () => {} }) {
+    if (!adresse || imageConnue(adresse)?.etat === 'erreur') return null;
+    const image = chargerImage(adresse);
+    support.append(image.noeud, ...contenu);
+    if (image.etat === 'prete') surPrete(image);
+    else {
+        cadre.classList.add('wt-tutoriel--attente');
+        image.fin.then((la) => {
+            if (!la) {
+                cadre.remove();
+                return;
+            }
+            surPrete(image);
+            cadre.classList.remove('wt-tutoriel--attente');
+        });
+    }
     return cadre;
+}
+
+/** Portrait : par-dessus le dessin du personnage, qui reste visible en attendant. */
+function photo(adresse) {
+    const cadre = el('div', { class: 'wt-tutoriel__photo' });
+    return poserImage(adresse, { cadre, support: cadre });
+}
+
+/**
+ * Illustration : sa place est réservée avant qu'elle arrive, et ne change plus ensuite (le texte ne bouge pas). Aux
+ * proportions de l'image si elle est déjà chargée, sinon à celles par défaut : elle s'y place alors entière. Le support
+ * épouse l'image : les repères sont placés en % de celle-ci.
+ */
+function illustration(adresse, reperes = []) {
+    const { largeur = 0, hauteur = 0 } = imageConnue(adresse) ?? {};
+    const ratio = largeur > 0 && hauteur > 0 ? largeur / hauteur : RATIO_PAR_DEFAUT;
+    const support = el('div', { class: 'wt-tutoriel__image' });
+    const cadre = el('div', { class: 'wt-tutoriel__cadre', style: `--wt-ratio: ${ratio}${largeur > 0 ? `; --wt-large: ${largeur}px` : ''}` }, support);
+    const placer = (image) => {
+        const place = placeDansLeCadre(ratio, image);
+        // Jamais agrandie au-delà de sa taille
+        support.setAttribute('style', `width: ${image.largeur > 0 ? `min(${place.largeur}%, ${image.largeur}px)` : `${place.largeur}%`}; aspect-ratio: ${place.ratio}`);
+    };
+    return poserImage(adresse, { cadre, support, contenu: reperes, surPrete: placer });
 }
 
 function vignette({ element, legende }, missions) {
@@ -38,7 +80,7 @@ function vignette({ element, legende }, missions) {
  * fermé par le jeu (ni l'un ni l'autre). Rend { avancement({ fraction, texte, equipe }), fermer() }.
  */
 export function ouvrirTutoriel({ ecrans, appareil, destination, personnage, missions = 0, reduit = false, enJeu = false, apercu = null, surEcran, surFermer }) {
-    const etat = { appareil, rang: 0, lu: false, interrompu: false };
+    const etat = { appareil, rang: 0, lu: false, interrompu: false, tour: 0 };
     const options = { variables: { destination, ...(personnage ? { personnage } : {}) }, ...(apercu ? { medias: apercu.medias } : {}) };
     const segments = el('div', { class: 'wt-tutoriel__etapes', 'aria-hidden': 'true' });
     const rang = el('p', { class: 'wt-tutoriel__rang nv-doux', id: 'wt-tutoriel-rang' });
@@ -70,7 +112,7 @@ export function ouvrirTutoriel({ ecrans, appareil, destination, personnage, miss
     function contenu(ecran) {
         if (ecran.modele === 'portrait') {
             const { personnage: p } = ecran;
-            const rond = el('div', { class: 'wt-tutoriel__portrait' }, icone('personnage'), illustration(ecran.image, 'wt-tutoriel__photo'));
+            const rond = el('div', { class: 'wt-tutoriel__portrait' }, icone('personnage'), photo(ecran.image));
             return [
                 el('div', { class: 'wt-tutoriel__personnage' }, rond,
                     p ? el('p', {}, el('strong', {}, p.nom), p.metier ? el('span', { class: 'nv-doux' }, p.metier) : null) : null),
@@ -81,7 +123,7 @@ export function ouvrirTutoriel({ ecrans, appareil, destination, personnage, miss
         const reperes = ecran.modele === 'zoom' ? ecran.reperes.map(({ x, y }, i) => el('span', {
             class: 'wt-tutoriel__repere', style: `left: ${x}%; top: ${y}%; --wt-n: ${i}`, 'aria-hidden': 'true',
         }, i + 1)) : [];
-        return [illustration(ecran.image, 'wt-tutoriel__image', reperes), el('div', { class: 'wt-tutoriel__parole' }, texteDe(ecran), lien())];
+        return [illustration(ecran.image, reperes), el('div', { class: 'wt-tutoriel__parole' }, texteDe(ecran), lien())];
     }
 
     function aller(n) {
@@ -94,6 +136,9 @@ export function ouvrirTutoriel({ ecrans, appareil, destination, personnage, miss
         zone.className = `wt-tutoriel__ecran wt-tutoriel__ecran--${ecran.modele}`;
         const focusDansZone = zone.contains(document.activeElement);
         zone.replaceChildren(...contenu(ecran).filter(Boolean));
+        // Pendant la lecture, les images des écrans suivants (#622) ; plus rien une fois ailleurs, ou le tutoriel fermé
+        const tour = ++etat.tour;
+        prechargerDansLOrdre(liste().slice(etat.rang).map((e) => e.image), () => etat.tour === tour);
         // Le lien qui avait le focus vient de disparaître : sans cela, plus aucune touche n'arriverait au dialogue
         if (focusDansZone) suivant.focus();
         zone.scrollTop = 0;
@@ -131,7 +176,10 @@ export function ouvrirTutoriel({ ecrans, appareil, destination, personnage, miss
         focus: suivant,
         croix: false, // « Passer » est à cette place
         modal: !apercu,
-        surFermer: () => surFermer({ lu: etat.lu, vu: !etat.interrompu }),
+        surFermer: () => {
+            etat.tour += 1;
+            surFermer({ lu: etat.lu, vu: !etat.interrompu });
+        },
     });
     panneau.racine.tabIndex = -1; // un clic sur le texte garde le focus dans le dialogue, donc les touches
     panneau.racine.addEventListener('keydown', (e) => {
