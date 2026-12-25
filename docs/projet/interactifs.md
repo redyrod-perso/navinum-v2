@@ -879,7 +879,7 @@ servis par Navinum. La CI reconstruit et vérifie que le build publié correspon
 - Données : jeu `data/jeux/sept-differences` (interactif, deux scènes avec leurs 7 différences secrètes, exposition
   « Œil de lynx au musée », parcours course et coopératif, médailles). Images générées par IA (FLUX.2 Klein), puis
   composées : image d'origine = médiane des retouches, image modifiée = zones changées collées (zones vérifiées à l'œil).
-  Deux scènes de plus (1.11.2, #409), des tableaux du domaine public retouchés par `outils/retouches.py`, sont livrées dans le
+  Deux scènes de plus (1.11.3, #409), des tableaux du domaine public retouchés par `outils/retouches.py`, sont livrées dans le
   dossier du jeu et réglées par le jeu de données `passion-cuisine` (`JeuPassionCuisineTest` compare leurs pixels hors des zones).
 - **Éditeur des scènes et des zones dans l'admin (1.7.0, #412)** : onglet « Éditeur du jeu » de la configuration
   (`x-navinum.editeur`, `"secrets": true` pour voir les zones) : images de la médiathèque, zones posées et déplacées

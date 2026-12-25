@@ -27,7 +27,7 @@ npm run tournoi                       # bot (#334) : centaines de manches simul�
   points, total cumulé), puis « Voir le cartel ». Fin de partie : classement au total des scores ; jouée
   seul en ligne (finie ou abandonnée), panneau « Rejouer avec d'autres » de la librairie (1.16.0, #503).
 - `public/images/` : les huit monuments par défaut (photos libres de Wikimedia Commons, crédits dans chaque niveau
-  et dans `data/jeux/devoilement/jeu.yaml`), recadrées en 1600 × 1000. `public/images/cuisine/` (1.16.3, #409) : les huit images
+  et dans `data/jeux/devoilement/jeu.yaml`), recadrées en 1600 × 1000. `public/images/cuisine/` (1.16.4, #409) : les huit images
   de la passion « Cuisine », réglées par l'étape du jeu de données `passion-cuisine`, en 1440 × 900 (WebP, crédits dans
   le manifeste). Le jeu seul ne les charge pas.
 - `src/logique/` : grille (propriétaire de chaque case), capture par diffusion, mineurs (départs, contacts, mèches,
@@ -86,7 +86,7 @@ npm run tournoi                       # bot (#334) : centaines de manches simul�
     niveau ; l'hôte « Commence ». `joueursMax` du placement (1 à 6, 6 par défaut), imposé par le serveur.
   - **Positions** : chaque appareil fait avancer son mineur ; un signal `mineur` (`{ m: manche, n, p: [[x, y], …] }`)
     porte les coins du chemin (changements de direction) et la position, au plus un par intervalle des signaux (250 ms),
-    rien à l'arrêt. Réseau lent (1.16.3, #609) : tant que le serveur n'a pas répondu au signal précédent, les coins
+    rien à l'arrêt. Réseau lent (1.16.4, #609) : tant que le serveur n'a pas répondu au signal précédent, les coins
     s'accumulent et partent ensuite, 16 par signal au plus : ni virage ni capture perdus. Une vie perdue est un point « saut » `[x, y, 1, vies]` (tracé effacé chez les autres). Les autres
     appareils font suivre ce chemin au mineur distant par le moteur (`distant` : ni ennemi, ni mèche, ni vie perdue
     calculés chez eux), à sa vitesse, jusqu'à 2 fois plus vite s'il a du retard : ses tracés et ses captures se refont

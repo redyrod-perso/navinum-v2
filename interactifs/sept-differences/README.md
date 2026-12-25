@@ -11,7 +11,7 @@ npm run dev     # serveur Vite ; /build et /theme sont relayés vers le Navinum 
 
 - `public/navinum.json` : manifeste (schéma de configuration, champ **secret** `differences`, règles de gamification).
 - `public/scenes/` : images (d'origine et modifiée). `cabinet-*` et `atelier-*` sont générées par IA (FLUX.2 Klein) pour
-  Navinum. `laitiere-*` (Vermeer, facile) et `marchande-*` (Louise Moillon, difficile), ajoutées en 1.11.2 (#409), sont des
+  Navinum. `laitiere-*` (Vermeer, facile) et `marchande-*` (Louise Moillon, difficile), ajoutées en 1.11.3 (#409), sont des
   tableaux du domaine public (crédits dans le manifeste) ; seule la passion « Cuisine » s'en sert (jeu de données
   `passion-cuisine`, qui porte leurs différences secrètes).
 - `public/medailles/` : images des médailles « Œil de lynx », « Éclair », « Esprit d'équipe », déclarées dans le
