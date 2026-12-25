@@ -1,0 +1,247 @@
+[
+  {
+    "op": "teinte",
+    "libelle": "Le nœud rouge du corsage est devenu bleu",
+    "cx": 574,
+    "cy": 240,
+    "r": 14,
+    "decalage": 220,
+    "plage": [
+      330,
+      30
+    ],
+    "smin": 90,
+    "adoucir": 2
+  },
+  {
+    "op": "colorer",
+    "libelle": "Une pomme rouge est devenue verte",
+    "cx": 582,
+    "cy": 428,
+    "r": 40,
+    "couleur": [
+      140,
+      190,
+      70
+    ],
+    "force": 0.88,
+    "eclaircir": 1.9,
+    "polygone": [
+      [
+        555.25,
+        431.75
+      ],
+      [
+        556.5,
+        422.5
+      ],
+      [
+        562.75,
+        413.75
+      ],
+      [
+        572.0,
+        407.5
+      ],
+      [
+        585.75,
+        405.5
+      ],
+      [
+        594.0,
+        409.0
+      ],
+      [
+        596.5,
+        419.25
+      ],
+      [
+        604.0,
+        428.75
+      ],
+      [
+        606.0,
+        434.5
+      ],
+      [
+        600.75,
+        437.0
+      ],
+      [
+        592.0,
+        435.75
+      ],
+      [
+        582.0,
+        437.5
+      ],
+      [
+        569.5,
+        443.75
+      ],
+      [
+        561.25,
+        452.5
+      ],
+      [
+        556.5,
+        443.5
+      ]
+    ]
+  },
+  {
+    "op": "colorer",
+    "libelle": "Les grains de raisin tombés sur la table sont devenus noirs",
+    "cx": 74.7,
+    "cy": 652.7,
+    "r": 5,
+    "couleur": [
+      62,
+      40,
+      84
+    ],
+    "force": 0.9,
+    "eclaircir": 1.1,
+    "adoucir": 1
+  },
+  {
+    "op": "colorer",
+    "libelle": "Les grains de raisin tombés sur la table sont devenus noirs",
+    "cx": 70.3,
+    "cy": 661.7,
+    "r": 5,
+    "couleur": [
+      62,
+      40,
+      84
+    ],
+    "force": 0.9,
+    "eclaircir": 1.1,
+    "adoucir": 1
+  },
+  {
+    "op": "colorer",
+    "libelle": "Les grains de raisin tombés sur la table sont devenus noirs",
+    "cx": 70.0,
+    "cy": 670.3,
+    "r": 5,
+    "couleur": [
+      62,
+      40,
+      84
+    ],
+    "force": 0.9,
+    "eclaircir": 1.1,
+    "adoucir": 1
+  },
+  {
+    "op": "colorer",
+    "libelle": "Les grains de raisin tombés sur la table sont devenus noirs",
+    "cx": 81.0,
+    "cy": 671.0,
+    "r": 5,
+    "couleur": [
+      62,
+      40,
+      84
+    ],
+    "force": 0.9,
+    "eclaircir": 1.1,
+    "adoucir": 1
+  },
+  {
+    "op": "colorer",
+    "libelle": "Les grains de raisin tombés sur la table sont devenus noirs",
+    "cx": 90.0,
+    "cy": 665.0,
+    "r": 5,
+    "couleur": [
+      62,
+      40,
+      84
+    ],
+    "force": 0.9,
+    "eclaircir": 1.1,
+    "adoucir": 1
+  },
+  {
+    "op": "colorer",
+    "libelle": "Une prune violette est devenue jaune",
+    "cx": 282,
+    "cy": 697,
+    "r": 17,
+    "couleur": [
+      240,
+      190,
+      60
+    ],
+    "force": 0.85,
+    "eclaircir": 1.7,
+    "adoucir": 2
+  },
+  {
+    "op": "combler",
+    "libelle": "Le morceau de pomme a disparu",
+    "trou": [
+      [
+        555,
+        688
+      ],
+      [
+        566,
+        686
+      ],
+      [
+        590,
+        692
+      ],
+      [
+        597,
+        708
+      ],
+      [
+        594,
+        718
+      ],
+      [
+        575,
+        717
+      ],
+      [
+        555,
+        705
+      ]
+    ],
+    "bruit": 2.0
+  },
+  {
+    "op": "colorer",
+    "libelle": "Un grain de raisin blanc est devenu rouge",
+    "cx": 71.5,
+    "cy": 153,
+    "r": 8.5,
+    "couleur": [
+      190,
+      40,
+      50
+    ],
+    "force": 0.85,
+    "adoucir": 1.5,
+    "eclaircir": 2.0
+  },
+  {
+    "op": "colorer",
+    "libelle": "Un abricot est devenu vert",
+    "cx": 707,
+    "cy": 636,
+    "r": 17,
+    "couleur": [
+      165,
+      175,
+      85
+    ],
+    "force": 0.8,
+    "eclaircir": 1.7,
+    "adoucir": 2
+  }
+]

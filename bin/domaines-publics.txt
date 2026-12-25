@@ -51,7 +51,7 @@ makehumancommunity.org
 mocap.cs.cmu.edu
 
 # Sources des textes de la passion « Cuisine » (#409), en commentaire de data/jeux/passion-cuisine/jeu.yaml : dictionnaires,
-# UNESCO, musées, sociétés savantes
+# UNESCO, musées, sociétés savantes, sites consacrés à Vermeer et aux femmes artistes
 cnrtl.fr
 dictionnaire-academie.fr
 merriam-webster.com
@@ -71,3 +71,5 @@ vangoghmuseum.nl
 vangoghletters.org
 kmska.be
 fondazionezeri.unibo.it
+essentialvermeer.com
+awarewomenartists.com

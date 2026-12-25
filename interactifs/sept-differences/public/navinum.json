@@ -18,6 +18,20 @@
       "titre": "Scènes et médailles du jeu",
       "auteur": "Navinum (illustrations générées par IA, FLUX.2 Klein)",
       "licence": "Création Navinum"
+    },
+    {
+      "titre": "La Laitière (vers 1660)",
+      "auteur": "Johannes Vermeer",
+      "source": "https://commons.wikimedia.org/wiki/File:Johannes_Vermeer_-_Het_melkmeisje_-_Google_Art_Project.jpg",
+      "licence": "Domaine public",
+      "modifications": "Image recadrée ; dans la seconde image, sept détails retouchés."
+    },
+    {
+      "titre": "La Marchande de fruits (1629)",
+      "auteur": "Louise Moillon",
+      "source": "https://commons.wikimedia.org/wiki/File:Louise_Moillon_-_Marchande_de_fruits,_1629.jpg",
+      "licence": "Domaine public",
+      "modifications": "Image recadrée ; dans la seconde image, sept détails retouchés."
     }
   ],
   "events": [

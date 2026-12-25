@@ -109,7 +109,7 @@ class ScenesLivreesTest extends TestCase
                 }
             }
         }
-        $this->assertSame(15, $etapes);
+        $this->assertSame(16, $etapes);
     }
 
     private function assertObjetDetoure(string $fichier): void

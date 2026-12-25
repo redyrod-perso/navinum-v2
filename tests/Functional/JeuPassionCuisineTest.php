@@ -14,7 +14,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Yaml\Yaml;
 
 /**
- * Jeu de données « Passion cuisine » (#409) : le quiz et Dévoilement déclinés sur un thème par leur seule configuration.
+ * Jeu de données « Passion cuisine » (#409) : le quiz, Dévoilement et les 7 différences déclinés sur un thème par leur seule
+ * configuration.
  * Contenu complet et sourcé, configuration acceptée par le schéma de chaque jeu, aucune bonne réponse envoyée d'avance.
  */
 class JeuPassionCuisineTest extends WebTestCase
@@ -24,6 +25,8 @@ class JeuPassionCuisineTest extends WebTestCase
 
     private const JEU = 'passion-cuisine';
     private const DEVOILEMENT = '579aa144-dca7-4ed9-bb5a-c82d218a5154';
+
+    private const DIFFERENCES = '01a2240c-0aaa-7209-9a74-ca602ee32fd1';
 
     private KernelBrowser $client;
 
@@ -97,6 +100,63 @@ class JeuPassionCuisineTest extends WebTestCase
         }
     }
 
+    public function testSeptDifferencesUneSceneFacileUneDifficileSourcees(): void
+    {
+        $scenes = self::config(2)['scenes'];
+        $this->assertSame(['laitiere' => 'facile', 'marchande' => 'difficile'], array_column($scenes, 'niveau', 'id'));
+        foreach ($scenes as $scene) {
+            $differences = $scene['differences'];
+            $this->assertCount(7, $differences, $scene['id']);
+            $this->assertCount(7, array_unique(array_column($differences, 'libelle')), $scene['id']);
+            foreach ($differences as $i => $d) {
+                $this->assertNotEmpty($d['anecdote'], $d['libelle']);
+                // Mêmes règles que les scènes d'origine : objets entiers en facile, petits détails en difficile
+                'facile' === $scene['niveau'] ? $this->assertGreaterThan(50, $d['r'], $d['libelle']) : $this->assertLessThanOrEqual(30, $d['r'], $d['libelle']);
+                foreach (\array_slice($differences, $i + 1) as $autre) {
+                    $this->assertGreaterThan($d['r'] + $autre['r'], hypot($d['x'] - $autre['x'], $d['y'] - $autre['y']), $d['libelle'].' / '.$autre['libelle'].' : zones séparées');
+                }
+            }
+        }
+        $lignes = file(self::dossier().'/jeu.yaml', \FILE_IGNORE_NEW_LINES);
+        $sourcees = 0;
+        foreach ($lignes as $i => $ligne) {
+            if (preg_match('/^ +- (\{ x: |id: (laitiere|marchande)$)/', $ligne)) {
+                $this->assertStringContainsString('# source : ', $lignes[$i - 1], $ligne);
+                ++$sourcees;
+            }
+        }
+        $this->assertSame(16, $sourcees);
+    }
+
+    /** Les deux images d'une scène ne diffèrent que dans les zones, et nettement dans chacune. */
+    public function testSeptDifferencesRienNeChangeHorsDesZones(): void
+    {
+        $dossier = \dirname(__DIR__, 2).'/public/interactifs/'.self::DIFFERENCES.'/';
+        $pas = 4; // moyenne par carré de 4 pixels : efface le bruit de la compression
+        foreach (self::config(2)['scenes'] as $scene) {
+            $vues = [];
+            foreach (['image', 'imageModifiee'] as $champ) {
+                $this->assertSame([$scene['largeur'], $scene['hauteur']], \array_slice(getimagesize($dossier.$scene[$champ]), 0, 2), $scene[$champ]);
+                [$l, $h] = [intdiv($scene['largeur'], $pas), intdiv($scene['hauteur'], $pas)];
+                imagecopyresampled($vues[$champ] = imagecreatetruecolor($l, $h), imagecreatefromwebp($dossier.$scene[$champ]), 0, 0, 0, 0, $l, $h, $scene['largeur'], $scene['hauteur']);
+            }
+            $dehors = 0;
+            $dedans = array_fill(0, 7, 0);
+            for ($x = 0; $x < $l; ++$x) {
+                for ($y = 0; $y < $h; ++$y) {
+                    [$a, $b] = [imagecolorat($vues['image'], $x, $y), imagecolorat($vues['imageModifiee'], $x, $y)];
+                    $ecart = max(array_map(static fn (int $d): int => abs(($a >> $d & 255) - ($b >> $d & 255)), [0, 8, 16]));
+                    $zone = array_find_key($scene['differences'], static fn (array $d): bool => hypot(($x + 0.5) * $pas - $d['x'], ($y + 0.5) * $pas - $d['y']) <= $d['r']);
+                    null === $zone ? $dehors = max($dehors, $ecart) : $dedans[$zone] = max($dedans[$zone], $ecart);
+                }
+            }
+            $this->assertLessThan(20, $dehors, $scene['id'].' : rien ne change hors des zones');
+            foreach ($dedans as $zone => $ecart) {
+                $this->assertGreaterThan(50, $ecart, $scene['differences'][$zone]['libelle'].' : différence nette');
+            }
+        }
+    }
+
     public function testImagesLibresLegeresEtCreditees(): void
     {
         $licences = (string) file_get_contents(self::dossier().'/LICENCE.md');
@@ -115,6 +175,18 @@ class JeuPassionCuisineTest extends WebTestCase
             $this->assertLessThan(350_000, filesize($dossier.'/'.$niveau['image']), $niveau['titre'].' : poids');
             $this->assertSame(1, preg_match('/^\| `'.preg_quote($niveau['image'], '/').'` \| (.+?) \| (.+?) \| (Domaine public|CC0) \| <(.+?)> \|$/m', $licences, $ligne), $niveau['titre'].' : LICENCE.md');
             $this->assertContains(['titre' => $ligne[1], 'auteur' => $ligne[2], 'source' => $ligne[4], 'licence' => $ligne[3], 'modifications' => 'Image recadrée.'], $credits, $niveau['titre'].' : manifeste');
+        }
+
+        // Scènes des 7 différences : de même, dans le dossier de leur jeu
+        $dossier = \dirname(__DIR__, 2).'/public/interactifs/'.self::DIFFERENCES;
+        $credits = array_column(json_decode((string) file_get_contents($dossier.'/navinum.json'), true)['credits'], null, 'titre');
+        foreach (self::config(2)['scenes'] as $scene) {
+            foreach (['image' => '', 'imageModifiee' => ', retouchée'] as $champ => $suffixe) {
+                $this->assertLessThan(350_000, filesize($dossier.'/'.$scene[$champ]), $scene[$champ].' : poids');
+                $this->assertSame(1, preg_match('/^\| `'.preg_quote($scene[$champ], '/').'` \| (.+?)'.$suffixe.' \| (.+?) \| (Domaine public) \| <(.+?)> \|$/m', $licences, $ligne), $scene[$champ].' : LICENCE.md');
+                $credit = $credits[$ligne[1]] ?? [];
+                $this->assertSame([$ligne[2], $ligne[4], $ligne[3]], [$credit['auteur'] ?? null, $credit['source'] ?? null, $credit['licence'] ?? null], $scene[$champ].' : manifeste');
+            }
         }
     }
 
@@ -136,7 +208,7 @@ class JeuPassionCuisineTest extends WebTestCase
             $em = static::getContainer()->get(EntityManagerInterface::class);
             $etapes = $em->getRepository(Parcours::class)->findOneBy(['slug' => 'a-table'])->getParcoursInteractifs()->toArray();
             usort($etapes, static fn (ParcoursInteractif $a, ParcoursInteractif $b): int => $a->getOrdre() <=> $b->getOrdre());
-            $this->assertCount(2, $etapes);
+            $this->assertCount(3, $etapes);
             foreach ($etapes as $etape) {
                 $em->persist($lancement = new LaunchToken($etape->getInteractif(), $etape));
                 $jetons[] = $lancement->getToken();
@@ -170,6 +242,32 @@ class JeuPassionCuisineTest extends WebTestCase
             $this->assertCount(8, $niveaux);
             foreach ($niveaux as $niveau) {
                 $this->assertStringContainsString('/interactifs/'.self::DEVOILEMENT.'/images/cuisine/', $niveau['image'], $niveau['titre']);
+            }
+
+            // 7 différences : ni zone, ni libellé, ni anecdote avant la trouvaille ; vérifiées par le serveur
+            $publique = $this->configurationLancee($jetons[2]);
+            $this->assertSame(['laitiere', 'marchande'], array_column($publique['scenes'], 'id'));
+            $visible = json_encode($publique, \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES);
+            $l = ['launchToken' => $jetons[2]];
+            $this->appel("/api/launch/{$jetons[2]}/visiteur", [], $joueur);
+            foreach (self::config(2)['scenes'] as $rang => $scene) {
+                $this->assertSame($scene['imageModifiee'], $publique['scenes'][$rang]['imageModifiee'], 'chemin relatif au jeu');
+                foreach ($scene['differences'] as $d) {
+                    $this->assertStringNotContainsString($d['libelle'], $visible);
+                    $this->assertStringNotContainsString($d['anecdote'], $visible);
+                }
+                $groupe = 'Coup d œil '.bin2hex(random_bytes(3));
+                $url = '/api/session/'.rawurlencode($groupe);
+                $this->appel('/api/session/create', ['playerName' => 'Léa', 'sessionId' => $groupe] + $l, $joueur);
+                $depart = $this->appel($url.'/start', ['variante' => $scene['id'], 'epreuve' => "/scenes/$rang/differences"] + $l, $joueur);
+                $this->assertSame(7, $depart['session']['epreuve']['total']);
+                $this->assertFalse($this->appel($url.'/verifier', ['reponse' => ['x' => 1000, 'y' => 20]] + $l, $joueur)['juste'], 'à côté');
+                foreach ($scene['differences'] as $d) {
+                    $verdict = $this->appel($url.'/verifier', ['reponse' => ['x' => $d['x'], 'y' => $d['y']]] + $l, $joueur);
+                    $this->assertTrue($verdict['juste'], $d['libelle']);
+                    $this->assertSame($d['anecdote'], $verdict['revele']['anecdote']);
+                }
+                $this->assertSame('finished', $verdict['session']['status']);
             }
         } finally {
             // Les lancements du test d'abord : le retrait du jeu emporte ses étapes

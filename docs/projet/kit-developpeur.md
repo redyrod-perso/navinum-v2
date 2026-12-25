@@ -2762,7 +2762,8 @@ hauteur manque le plus.
 - **Générique d'abord** : un besoin propre au jeu devient une option de configuration (épreuve, niveaux de scènes,
   médailles du manifeste), jamais une branche « si c'est tel jeu » dans le socle.
 - **Images** : générées par IA (Cloudflare Workers AI) pour les scènes d'origine ; pour des différences fines et
-  exactes, la retouche programmée (`interactifs/sept-differences/outils/retouches.py`) fait mieux que l'IA.
+  exactes, la retouche programmée (`interactifs/sept-differences/outils/retouches.py`) fait mieux que l'IA. Un tableau du
+  domaine public fait aussi une bonne scène (#409) : y choisir des objets bien séparés, posés sur un fond uni.
 - **Niveaux** : plutôt que de remplacer du contenu, ajouter des variantes (scènes facile / difficile) choisies dans le
   lobby.
 - **Zones cliquables sur mobile** : un détail de 10 px avec 12 px de tolérance fait environ 20 px à l'écran ; prévoir
