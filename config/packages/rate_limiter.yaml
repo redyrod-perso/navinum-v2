@@ -99,6 +99,11 @@ framework:
             policy: sliding_window
             limit: 10
             interval: '15 minutes'
+        # Badges non reconnus à l'activation, tous visiteurs confondus ; à part de ceux des écrans, qui n'en dépendent pas
+        badge_activation_echecs:
+            policy: sliding_window
+            limit: 100
+            interval: '1 hour'
         # Badges passés devant un écran du musée (#5) : passages de toute sorte par poste ; passages non reconnus par poste
         # et pour toute l'installation. Au-delà, refus même avec un bon badge : contre la recherche de numéros
         badge_passages:
@@ -159,6 +164,10 @@ when@test:
                 limit: 100000
                 interval: '1 hour'
             badge_echecs:
+                policy: sliding_window
+                limit: 100000
+                interval: '1 hour'
+            badge_activation_echecs:
                 policy: sliding_window
                 limit: 100000
                 interval: '1 hour'

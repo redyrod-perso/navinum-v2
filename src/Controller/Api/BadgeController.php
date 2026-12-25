@@ -8,6 +8,7 @@ use App\Service\BadgeRefuse;
 use App\Service\Badges;
 use App\Service\CompteVisiteur;
 use App\Service\VisiteurToken;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -34,6 +35,8 @@ final class BadgeController
         private readonly VisiteurToken $jetons,
         private readonly Badges $badges,
         #[Autowire(service: 'limiter.badge_activation')] private readonly RateLimiterFactory $limite,
+        #[Autowire(service: 'limiter.badge_activation_echecs')] private readonly RateLimiterFactory $echecs,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -52,7 +55,8 @@ final class BadgeController
         if (!$visiteur instanceof Visiteur) {
             return $visiteur;
         }
-        if (!$this->limite->create($visiteur->getId()->toRfc4122())->consume()->isAccepted()) {
+        $echecs = $this->echecs->create('tous');
+        if (!$this->limite->create($visiteur->getId()->toRfc4122())->consume()->isAccepted() || 0 === $echecs->consume(0)->getRemainingTokens()) {
             return new JsonResponse(['error' => 'Trop de tentatives : réessaie dans quelques minutes.', 'code' => 'TROP_DE_TENTATIVES'], 429);
         }
         $data = json_decode($request->getContent(), true);
@@ -62,6 +66,10 @@ final class BadgeController
         try {
             $resultat = $this->badges->attribuer($visiteur, $data['numero'], true === ($data['remplacer'] ?? false));
         } catch (BadgeRefuse $e) {
+            if ('BADGE_INCONNU' === $e->codeMetier && 0 === $echecs->consume()->getRemainingTokens()) {
+                $this->logger->warning('Trop de badges non reconnus dans les profils : activations refusées un moment.');
+            }
+
             return new JsonResponse(['error' => $e->getMessage(), 'code' => $e->codeMetier], $e->statut());
         }
 

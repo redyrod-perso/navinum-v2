@@ -21,6 +21,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Console\Messenger\RunCommandMessage;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
+use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 use Symfony\Component\Scheduler\Generator\MessageContext;
 use Symfony\Component\Uid\Uuid;
 
@@ -189,6 +191,19 @@ final class BadgeTest extends WebTestCase
         }
         $r = $this->json('POST', self::URL, ['numero' => self::numero()], $jeton);
         $this->assertSame([429, 'TROP_DE_TENTATIVES'], [$r['status'], $r['body']['code']]);
+    }
+
+    /** Badges non reconnus, tous comptes confondus : créer des comptes en série ne donne pas d'essais en plus. */
+    public function testNombreDEssaisLimitePourTous(): void
+    {
+        $limite = new RateLimiterFactory(['id' => 'essai', 'policy' => 'sliding_window', 'limit' => 3, 'interval' => '1 hour'], new InMemoryStorage());
+        static::getContainer()->set('limiter.badge_activation_echecs', $limite);
+        $bon = $this->badgeDuMusee();
+        foreach ([$this->compte()['jeton'], $this->compte()['jeton'], $this->compte()['jeton']] as $jeton) {
+            $this->assertSame(404, $this->json('POST', self::URL, ['numero' => self::numero()], $jeton)['status']);
+        }
+        $r = $this->json('POST', self::URL, ['numero' => $bon], $this->compte()['jeton']);
+        $this->assertSame([429, 'TROP_DE_TENTATIVES'], [$r['status'], $r['body']['code']], 'même avec un bon badge');
     }
 
     /** Un badge peut être prêté à un invité, qui le garde s'il crée un compte. */

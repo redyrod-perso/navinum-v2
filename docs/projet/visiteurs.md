@@ -101,7 +101,8 @@
   les badges enregistrés par le musée sont acceptés, sinon 404 `BADGE_INCONNU` ; le badge déjà actif du joueur est accepté sans rien changer, `identifiant` null) ; `DELETE` → 204.
   Refus 409 : `BADGE_DEJA_ENREGISTRE` (un autre badge est actif : renvoyer avec `remplacer: true`), `BADGE_DEJA_UTILISE`,
   `BADGE_DESACTIVE`, `BADGE_RESERVE` (badge du personnel) ; 400 `VALIDATION` ; 429 `TROP_DE_TENTATIVES` (limiteur
-  `badge_activation`, 10 essais par quart d'heure et par visiteur).
+  `badge_activation`, 10 essais par quart d'heure et par visiteur ; `badge_activation_echecs`, 100 badges non reconnus par
+  heure, tous visiteurs confondus, avec une alerte au journal).
 - **Remise à zéro chaque nuit** à 4 h, heure de Paris (`app:badges:remettre-a-zero`, `src/Schedule.php`) : seulement les
   badges de type `visiteur` marqués « Remis à zéro chaque nuit », et prêtés avant 4 h (une tâche rattrapée en journée ne
   retire pas les badges du matin). Jamais les badges `animateur` et `admin`. Même règle pour la remise à zéro d'un groupe.
@@ -161,7 +162,8 @@ Côté pages : `portail.md`, « Écran du musée » ; côté jeux : `kit-develop
   réponse, la place est laissée. La session ne change qu'ensuite (`remplacer: true`) : le jeu a pu envoyer ses derniers événements et
   quitter la partie à plusieurs. La page est alors remplacée par `/poste`. Sans hub Mercure, le jeu vérifie son jeton toutes les 20 s.
 - **Place rendue dans une partie à plusieurs** quand le joueur est repris par un autre écran : son jeton ne vaut plus, le lancement de
-  l'ancien écran le remplace pour `leave`, et pour cela seulement (`ConfigurationPartie::joueurDuPoste()`).
+  l'ancien écran le remplace pour `leave`, et pour cela seulement, dans la partie où il est entré depuis cet écran
+  (`ConfigurationPartie::joueurDuPoste()`). Une place prise ailleurs entre-temps n'est pas touchée.
 - **Joueur remis au jeu** : au lancement, ou si le jeu ouvert sans joueur l'envoie se connecter au portail du même écran
   (`LaunchService::identify()`, prouvé par le cookie). Jamais pour une connexion faite ailleurs.
 - **Canal privé** `/navinum/poste/{id}` : `session.fermee` `{motif}`, `autre_ecran` ou `terminee`, sans identité. Publié seulement si la
