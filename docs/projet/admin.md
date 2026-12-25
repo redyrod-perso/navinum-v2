@@ -20,7 +20,7 @@
     (image, taille, animation), à ajouter, retirer, monter et descendre. Le formulaire composé part de l'image actuelle
     (exposition ou jeu), posée au sol si elle est dans la médiathèque. « Revenir à la scène automatique » supprime la scène
     composée, après confirmation ; ses images restent dans la médiathèque.
-  - **Étape** : la page dit d'où vient la scène montrée (la sienne, celle du jeu, l'image du jeu).
+  - **Étape** : la page dit d'où vient la scène montrée (la sienne, l'image de l'étape, la scène du jeu, l'image du jeu).
   - **Cadrage du sol** : trois curseurs, zoom (100 à 800 %), gauche-droite, haut-bas. `SaisieDeScene` en fait une
     partie de l'image, enregistrée en pourcentage, aux proportions que le portail choisit lui-même (`cadrerSol()`) : la
     photo ne saute pas au premier cran. 100 %, centré : aucun cadrage, le portail prend le sien. À 100 %, une photo 4:3
@@ -41,10 +41,12 @@
     (formulaire) et `scene-apercu.js` (aperçu, aux couleurs de `public/theme/navinum.css`). Les
     noms des places viennent du moteur du portail (`nomDePlace()`). Droits : ceux de l'exposition ou du parcours.
     Tests : `AdminSceneTest`, `tests/Portail/scene-admin.test.mjs`.
-- **Titre et adresse d'une étape (#464, #399)** : en haut de la page de configuration d'une étape
+- **Titre, image et adresse d'une étape (#464, #650, #399)** : en haut de la page de configuration d'une étape
   (`/admin/parcours/<id>/interactifs/<étape>/config`), un formulaire « Titre de l'étape » (colonne `titre` de
   `ParcoursInteractif`, 255 caractères au plus ; vide : nom de l'élément unique, sinon libellé de l'interactif, montré
-  en exemple) et « Adresse de l'étape dans le portail » (slug), enregistrés ensemble (route `admin_parcours_adresse`).
+  en exemple), « Image de l'étape » (colonne `image`, `ImageMediaType` : choisir, remplacer ou retirer ; vide : l'image du
+  jeu, `portail.md`, « Image d'une étape ») et « Adresse de l'étape dans le portail » (slug), enregistrés ensemble (route
+  `admin_parcours_adresse`) ; un champ refusé, rien n'est enregistré.
   Changer le titre ne change pas l'adresse ; vider l'adresse la recalcule depuis le nouveau titre. Le titre n'est pas
   un réglage du jeu : il n'est pas dans la configuration (JSON) de l'étape.
 - **Configuration en onglets (#410)** : pages de configuration d'un interactif (`/admin/interactifs/<id>/configuration`)
@@ -175,15 +177,15 @@
   leur contenu (JPEG, PNG, WebP, GIF, SVG nettoyé par `enshrined/svg-sanitize`), 8 Mo et 6 000 px au plus,
   miniature WebP 480 px (extension PHP **gd**, image Docker). Titre, texte alternatif, auteur, source, licence : ces trois
   derniers, et le titre, sont publiés sur la page « Crédits » du portail dès que l'image est montrée (#447, `portail.md`).
-  Champs image des formulaires : `ImageMediaType` (aperçu + sélecteur), dont l'image d'un parcours (donnée par l'API du portail). Suppression réservée à ROLE_ADMIN et
-  refusée tant que l'image est utilisée (médaille, interactif, exposition, parcours, champs `navinum-media` et images
+  Champs image des formulaires : `ImageMediaType` (aperçu + sélecteur), dont l'image d'un parcours (donnée par l'API du portail) et celle d'une étape (#650). Suppression réservée à ROLE_ADMIN et
+  refusée tant que l'image est utilisée (médaille, interactif, exposition, parcours, étape, champs `navinum-media` et images
   citées par les textes `navinum-texte` des configurations d'un interactif ou d'une étape, où que le champ soit déclaré,
   #223, #578, #594 ; scène du portail d'une exposition ou d'une étape, #597 ; `app:jeu retirer` garde aussi une image
   utilisée ailleurs). Les entités gardent l'adresse relative `/medias/…` ; ce qui sort de
   Navinum (interactifs, webhooks) passe par `AdressesMedias::absolue()`. `/medias/*` servi avec CSP `sandbox`,
   lisible en CORS par le seul sous-domaine des interactifs (moteurs de jeu, #232).
-  - **Champs comptés comme une utilisation (#612, `Mediatheque::utilisations()`)** : image d'une médaille et d'un
-    parcours, logo et illustration (`url_illustration`) d'une exposition, logo, images 1 à 3 et illustration d'un
+  - **Champs comptés comme une utilisation (#612, `Mediatheque::utilisations()`)** : image d'une médaille, d'un
+    parcours et d'une étape (#650), logo et illustration (`url_illustration`) d'une exposition, logo, images 1 à 3 et illustration d'un
     interactif, valeurs par défaut du schéma d'un interactif (`navinum-media`, `navinum-texte`), images citées dans le
     Markdown des pages légales. Non comptés, car jamais affichés comme image : `url_studio`, `url_pierre_de_rosette`
     (liens) et `url_avatar` (nom d'un avatar du portail). **Un nouveau champ d'image s'ajoute à `utilisations()`** :

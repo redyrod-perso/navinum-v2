@@ -6,6 +6,7 @@ use App\Entity\Exposition;
 use App\Entity\Interactif;
 use App\Entity\LaunchToken;
 use App\Entity\LogVisite;
+use App\Entity\Media;
 use App\Entity\ParcoursInteractif;
 use App\Entity\Poste;
 use App\Entity\Visiteur;
@@ -62,6 +63,9 @@ final class Portail
      */
     public function catalogue(): array
     {
+        $expositions = $this->expositions();
+        $textes = $this->textesDesImages($expositions);
+
         return ['expositions' => array_map(fn (Exposition $e) => [
             'id' => $e->getId()->toRfc4122(),
             'slug' => $e->getSlug(),
@@ -82,17 +86,52 @@ final class Portail
             'debut' => $e->getStartAt()?->format('Y-m-d'),
             'fin' => $e->getEndAt()?->format('Y-m-d'),
             'organisateur' => $e->getOrganisateurDiffuseur()?->getLibelle() ?? $e->getOrganisateurEditeur()?->getLibelle(),
-            'parcours' => $this->parcours($e),
-        ], $this->expositions())];
+            'parcours' => $this->parcours($e, $textes),
+        ], $expositions)];
     }
 
-    /** @return list<array<string, mixed>> */
-    private function parcours(Exposition $exposition): array
+    /**
+     * Textes alternatifs des images propres aux étapes (#650), pris dans la médiathèque en une seule requête.
+     *
+     * @param list<Exposition> $expositions
+     *
+     * @return array<string, string> par adresse d'image (ou de miniature), seulement ceux qui sont renseignés
+     */
+    private function textesDesImages(array $expositions): array
+    {
+        $fichiers = [];
+        foreach ($expositions as $exposition) {
+            foreach ($exposition->getParcours() as $parcours) {
+                foreach ($parcours->getParcoursInteractifs() as $etape) {
+                    if (str_starts_with((string) $etape->getImage(), Media::DOSSIER_PUBLIC)) {
+                        $fichiers[] = substr($etape->getImage(), \strlen(Media::DOSSIER_PUBLIC));
+                    }
+                }
+            }
+        }
+        $textes = [];
+        foreach ([] === $fichiers ? [] : $this->em->getRepository(Media::class)->createQueryBuilder('m')
+            ->where('m.fichier IN (:fichiers) OR m.miniature IN (:fichiers)')->setParameter('fichiers', array_values(array_unique($fichiers)))
+            ->getQuery()->getResult() as $media) {
+            if (null !== $media->getTexteAlternatif()) {
+                $textes[$media->getAdresse()] = $textes[$media->getAdresseMiniature()] = $media->getTexteAlternatif();
+            }
+        }
+
+        return $textes;
+    }
+
+    /**
+     * @param array<string, string> $textes textes alternatifs, voir `textesDesImages()`
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function parcours(Exposition $exposition, array $textes): array
     {
         $parcours = $exposition->getParcours()->toArray();
         usort($parcours, static fn ($a, $b) => [$a->getOrdre() ?? PHP_INT_MAX, $a->getLibelle()] <=> [$b->getOrdre() ?? PHP_INT_MAX, $b->getLibelle()]);
 
-        return array_map(function ($p) {
+        return array_map(function ($p) use ($textes) {
             $etapes = $p->getParcoursInteractifs()->toArray();
             usort($etapes, static fn (ParcoursInteractif $a, ParcoursInteractif $b) => $a->getOrdre() <=> $b->getOrdre());
 
@@ -106,6 +145,7 @@ final class Portail
                     'slug' => $pi->getSlug(),
                     'ordre' => $pi->getOrdre(),
                     'titre' => self::titre($pi),
+                    'image' => $this->imageDEtape($pi, $textes),
                     'scene' => $this->scenes->pourEtape($pi),
                     'interactif' => [
                         'id' => $pi->getInteractif()->getId()->toRfc4122(),
@@ -125,6 +165,25 @@ final class Portail
                 ], $etapes),
             ];
         }, $parcours);
+    }
+
+    /**
+     * Image à montrer pour une étape (#650) : la sienne, avec le texte alternatif de la médiathèque, sinon celle de son
+     * interactif, décorative comme les autres images d'un jeu (texte vide).
+     *
+     * @param array<string, string> $textes voir `textesDesImages()`
+     *
+     * @return array{adresse: string, texteAlternatif: string, origine: 'etape'|'interactif'}|null null : aucune image
+     */
+    private function imageDEtape(ParcoursInteractif $etape, array $textes): ?array
+    {
+        $adresse = $this->adresses->absolue($etape->getImageMontree());
+
+        return null === $adresse ? null : [
+            'adresse' => $adresse,
+            'texteAlternatif' => null === $etape->getImage() ? '' : $textes[$etape->getImage()] ?? '',
+            'origine' => null === $etape->getImage() ? 'interactif' : 'etape',
+        ];
     }
 
     /**

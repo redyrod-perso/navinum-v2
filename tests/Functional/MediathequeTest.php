@@ -280,7 +280,8 @@ class MediathequeTest extends WebTestCase
     public function testAucunChampDImageOublie(): void
     {
         $ecartes = [Visiteur::class.'.url_avatar']; // nom d'un avatar du portail (ProfilVisiteur::AVATARS), pas une image
-        $attendus = [...array_map(static fn (array $c): string => $c[0].'.'.$c[1], self::CHAMPS_IMAGE), ...$ecartes];
+        // Étape (#650) : elle a besoin d'un parcours et d'un interactif, voir testImageDUneEtapeNonSupprimee
+        $attendus = [ParcoursInteractif::class.'.image', ...array_map(static fn (array $c): string => $c[0].'.'.$c[1], self::CHAMPS_IMAGE), ...$ecartes];
 
         $trouves = [];
         foreach (static::getContainer()->get(EntityManagerInterface::class)->getMetadataFactory()->getAllMetadata() as $meta) {
@@ -388,6 +389,34 @@ class MediathequeTest extends WebTestCase
         }
         // Hors requête (worker, commande) : adresse du site (DEFAULT_URI)
         $this->assertMatchesRegularExpression('#^https?://[^/]+/medias/c\.png$#', $adresses->absolue('/medias/c.png'));
+    }
+
+    /** #650 : l'image propre à une étape, même citée par sa miniature, ne peut pas être supprimée. */
+    public function testImageDUneEtapeNonSupprimee(): void
+    {
+        $this->login($this->client);
+        $id = $this->envoyer($this->fichier('etape.png', $this->png(600, 400)))['body']['media']['id'];
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $s = bin2hex(random_bytes(3));
+        $jeu = (new Interactif())->setLibelle('Jeu '.$s);
+        $parcours = (new Parcours())->setLibelle('Parcours '.$s);
+        $etape = (new ParcoursInteractif($parcours, $jeu))->setTitre('Étape '.$s);
+        array_map($em->persist(...), [$jeu, $parcours, $etape]);
+        $em->flush();
+        $adresses = [$this->media($id)->getAdresse(), $this->media($id)->getAdresseMiniature()];
+
+        foreach ($adresses as $adresse) {
+            $em = static::getContainer()->get(EntityManagerInterface::class);
+            $em->find(ParcoursInteractif::class, $etape->getId())->setImage($adresse);
+            $em->flush();
+            $this->assertSame(['Image de l’étape « Étape '.$s.' » du parcours « Parcours '.$s.' »'], static::getContainer()->get(Mediatheque::class)->utilisations($this->media($id)));
+            $this->assertTrue($this->gardeeApresSuppression($id), 'image utilisée : non supprimée');
+        }
+
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->find(ParcoursInteractif::class, $etape->getId())->setImage(null);
+        $em->flush();
+        $this->assertFalse($this->gardeeApresSuppression($id), 'image libérée : supprimée');
     }
 
     /** #597 : une image utilisée par la scène d'une exposition ou d'une étape ne peut pas être supprimée. */

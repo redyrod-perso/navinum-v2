@@ -200,7 +200,7 @@ class AdressesLisiblesTest extends WebTestCase
         $crawler = $this->client->request('GET', "/admin/parcours/$id/interactifs/$etape/config");
         $this->assertSelectorTextContains('.input-group-text', '/expositions/exposition-de-test/parcours-decouverte-test/');
         $this->assertSame('Quiz : Thème de test', $crawler->filter('#titre-etape')->attr('placeholder'), 'titre vide : celui de repli');
-        $formulaire = $crawler->selectButton('Enregistrer le titre et l\'adresse')->form();
+        $formulaire = $crawler->selectButton('Enregistrer l\'étape')->form();
         $this->client->submit($formulaire, ['slug' => 'Mauvais Format']);
         $this->client->followRedirect();
         $this->assertSelectorTextContains('.alert', 'Étape non modifiée');

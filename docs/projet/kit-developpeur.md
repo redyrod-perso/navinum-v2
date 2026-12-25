@@ -1990,7 +1990,7 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   - Données ouvertes (Licence Ouverte) : citer la source **et la date de leur dernière mise à jour**, dans `titre`. La noter au
     téléchargement (édition annoncée par le service), elle ne se retrouve pas toujours après.
   - N'inventez jamais un auteur ni une licence : sans information sûre, n'utilisez pas l'image.
-- `logo` : **l'image du jeu dans le portail** (sur un parcours qui n'a pas d'image, et sur la carte « Reprendre »).
+- `logo` : **l'image du jeu dans le portail** (présentation d'une étape sans image à elle, #650, si le jeu n'a pas d'images 1 à 3).
   Un fichier livré dans `public/` du jeu, avec ses crédits, importé dans la médiathèque :
   `"logo": { "fichier": "logo.jpg", "texteAlternatif": "…", "auteur": "…", "source": "https://…", "licence": "CC0" }`.
   L'import ne le fait que si l'interactif n'a pas encore de logo : ensuite l'admin fait foi (Admin › Interactifs).
