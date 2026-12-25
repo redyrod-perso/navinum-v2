@@ -19,7 +19,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  *
  * Suppression = **anonymisation** : toutes les données personnelles sont effacées (adresse, mot de passe, nom,
  * prénom, date de naissance, lieu, avatar, comptes Google/…, appareils), le visiteur est désactivé et ne peut plus
- * se connecter, la mémoire de ses interactifs est effacée ; ses parties, XP et médailles restent comptés dans les statistiques sans pouvoir être reliés à lui.
+ * se connecter, son badge est remis à zéro, la mémoire de ses interactifs est effacée ; ses parties, XP et médailles restent comptés dans les statistiques sans pouvoir être reliés à lui.
  */
 final class DonneesPersonnelles
 {
@@ -32,6 +32,7 @@ final class DonneesPersonnelles
         private readonly VisiteurToken $jetons,
         private readonly Webhooks $webhooks,
         private readonly MemoireJoueurs $memoires,
+        private readonly Badges $badges,
         #[Autowire('%env(int:RGPD_INVITES_JOURS)%')] private readonly int $joursInvites,
         #[Autowire('%env(int:RGPD_JOURNAUX_JOURS)%')] private readonly int $joursJournaux,
     ) {
@@ -75,6 +76,8 @@ final class DonneesPersonnelles
                     'ajouteLe' => $date($a->getCreatedAt()), 'derniereActivite' => $date($a->getLastSeenAt()), 'revoqueLe' => $date($a->getRevokedAt()),
                 ], $this->em->getRepository(VisiteurAppareil::class)->findBy(['visiteur' => $visiteur], ['createdAt' => \SortDirection::Ascending])),
             ],
+            // Badge du musée (#5) : jamais son numéro, que Navinum ne garde pas
+            'badge' => null === ($badge = $this->badges->duVisiteur($visiteur)) ? null : ['depuis' => $date($badge->getAttribueAt())],
             'xp' => array_map(static fn (Xp $x) => [
                 'date' => $date($x->getCreatedAt()), 'typologie' => $x->getTypologie()?->getLibelle(), 'points' => $x->getScore(),
             ], $this->em->getRepository(Xp::class)->findBy(['visiteur' => $visiteur], ['createdAt' => \SortDirection::Ascending])),
@@ -96,6 +99,7 @@ final class DonneesPersonnelles
         foreach ($this->em->getRepository(VisiteurIdentite::class)->findBy(['visiteur' => $visiteur]) as $identite) {
             $this->em->remove($identite);
         }
+        $this->badges->retirer($visiteur); // #5 : plus aucun lien entre le badge et la personne
         $this->memoires->effacerTout($visiteur); // progression gardée par les interactifs (#176)
         // Tous les champs personnels, y compris ceux de l'ancien modèle de données (réseaux sociaux, adresse…) ;
         // RgpdTest::testSuppressionEffaceTousLesChampsPersonnels échoue si un nouveau champ n'est pas traité ici.

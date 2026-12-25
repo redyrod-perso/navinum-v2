@@ -118,7 +118,7 @@ abstract class AbstractCrudController extends AbstractController
             return $this->redirectAfterSave($entity);
         }
 
-        return $this->render($this->template('form'), ['crud' => $this->config(), 'form' => $form, 'entity' => $entity]);
+        return $this->render($this->template('form'), ['crud' => $this->config(), 'form' => $form, 'entity' => $entity] + $this->donneesFiche($entity));
     }
 
     #[Route('/{id}/delete', name: 'delete', requirements: ['id' => '[0-9a-f-]{36}'], methods: ['POST'])]
@@ -223,6 +223,16 @@ abstract class AbstractCrudController extends AbstractController
     }
 
     protected function formOptions(object $entity): array
+    {
+        return [];
+    }
+
+    /**
+     * Données de plus pour le gabarit de la fiche d'une entité existante (gabarit spécifique).
+     *
+     * @return array<string, mixed>
+     */
+    protected function donneesFiche(object $entity): array
     {
         return [];
     }

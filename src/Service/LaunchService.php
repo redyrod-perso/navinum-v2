@@ -10,6 +10,7 @@ use App\Entity\LogVisite;
 use App\Controller\Api\VisiteurController;
 use App\Entity\Parcours;
 use App\Entity\ParcoursInteractif;
+use App\Entity\Poste;
 use App\Entity\Visiteur;
 use App\Entity\VisiteurAppareil;
 use Doctrine\ORM\EntityManagerInterface;
@@ -46,31 +47,42 @@ final class LaunchService
         return "/navinum/parcours/$parcoursId/events";
     }
 
-    /** Topic Mercure de la configuration d'un interactif placé (poussée aux interactifs ouverts). */
-    public static function configTopic(string $placementId): string
+    /**
+     * Topic Mercure de la configuration d'un interactif placé (poussée aux interactifs ouverts). Une étape ouverte dans une
+     * exposition sur place a le sien : sa configuration n'est pas la même (mode borne, #313).
+     */
+    public static function configTopic(string $placementId, ?Exposition $exposition = null): string
     {
-        return "/navinum/parcours-interactif/$placementId/config";
+        return "/navinum/parcours-interactif/$placementId/config".(true === $exposition?->estSurPlace() ? '/sur-place' : '');
     }
 
     /** Publie la nouvelle configuration effective d'un placement aux interactifs en cours. */
     public function publishConfig(ParcoursInteractif $placement): void
     {
-        $config = $this->medias->publique($placement->getInteractif(), $placement->getEffectiveConfig());
-        $this->tempsReel->publier(self::configTopic((string) $placement->getId()), 'config', [
-            'config' => (object) $config,
-            'medias' => (object) $this->medias->adressesDesTextes($placement->getInteractif(), $config), // images des textes (#578)
-        ]);
+        $lieux = [];
+        foreach ($placement->getParcours()->getExpositions()->toArray() ?: [null] as $exposition) {
+            $lieux[self::configTopic((string) $placement->getId(), $exposition)] = $exposition; // une fois par mode de visite
+        }
+        foreach ($lieux as $topic => $exposition) {
+            $config = $this->medias->publique($placement->getInteractif(), ModeBorne::selon($exposition, $placement->getEffectiveConfig()));
+            $this->tempsReel->publier($topic, 'config', [
+                'config' => (object) $config,
+                'medias' => (object) $this->medias->adressesDesTextes($placement->getInteractif(), $config), // images des textes (#578)
+            ]);
+        }
     }
 
     /**
      * @param Exposition|null $exposition exposition où se trouve le visiteur, gardée si elle convient au parcours de l'étape
      *                                    ({@see Parcours::expositionPour()}) ; ignorée sans étape
+     * @param bool            $apercu     « Aperçu » de l'admin seulement (#619) : outils d'essai de la librairie
+     * @param Poste|null      $poste      écran du musée d'où vient la demande (#128, {@see PosteCourant}), jamais donné par l'appelant
      */
-    public function createToken(Interactif $interactif, ?ParcoursInteractif $placement = null, ?Visiteur $visiteur = null, ?Exposition $exposition = null): LaunchToken
+    public function createToken(Interactif $interactif, ?ParcoursInteractif $placement = null, ?Visiteur $visiteur = null, ?Exposition $exposition = null, bool $apercu = false, ?Poste $poste = null): LaunchToken
     {
-        $token = (new LaunchToken($interactif, $placement))->setVisiteur($visiteur);
+        $token = (new LaunchToken($interactif, $placement))->setVisiteur($visiteur)->setApercu($apercu)->setPoste($poste);
+        $token->setExposition($placement?->getParcours()->expositionPour($exposition)); // avant la remise : elle dépend du mode
         $this->ouvrirRemise($token);
-        $token->setExposition($placement?->getParcours()->expositionPour($exposition));
         $this->em->persist($token);
         $this->em->flush();
 
@@ -113,17 +125,22 @@ final class LaunchService
                 'version' => $interactif->getVersion(),
             ],
             'parcours' => $parcours ? ['id' => (string) $parcours->getId(), 'libelle' => $parcours->getLibelle()] : null,
-            'exposition' => $exposition ? ['id' => (string) $exposition->getId(), 'libelle' => $exposition->getLibelle()] : null,
+            // `mode` (#313) : en ligne ou sur place ; sur place, `config.modeBorne` est toujours vrai
+            'exposition' => $exposition ? ['id' => (string) $exposition->getId(), 'libelle' => $exposition->getLibelle(), 'mode' => $exposition->getMode()] : null,
             'config' => (object) $config,
             'medias' => (object) $this->medias->adressesDesTextes($interactif, $config), // images des textes mis en forme (#578)
             'visiteur' => $visiteur ? VisiteurController::profile($visiteur) : null,
             'expiresAt' => $token->getExpiresAt()->format(\DATE_ATOM),
+            // « Aperçu » de l'admin (#619) : la librairie montre ses outils d'essai (badges simulés)
+            'apercu' => $token->isApercu(),
+            // Écran du musée d'où le jeu est ouvert (#128), reconnu par le serveur ; null ailleurs ou s'il est révoqué
+            'poste' => null !== ($poste = $token->getPoste()) ? ['id' => (string) $poste->getId(), 'nom' => $poste->getNom()] : null,
             // Ressources lourdes déclarées par l'interactif (#485) : chemin logique → adresse (api.ressources.url())
             'ressources' => (object) $this->ressources->urls($interactif),
             // Temps réel (hub Mercure intégré à FrankenPHP, canal privé #95) : la config peut être mise à jour à chaud ;
             // autorisation d'abonnement valable jusqu'à l'expiration du lancement
             'mercure' => $token->getParcoursInteractif() ? $this->tempsReel->abonnement(
-                [$topic = self::configTopic((string) $token->getParcoursInteractif()->getId())],
+                [$topic = self::configTopic((string) $token->getParcoursInteractif()->getId(), $exposition)],
                 expire: \DateTimeImmutable::createFromInterface($token->getExpiresAt()),
             ) + ['topics' => ['config' => $topic]] : null,
         ];
@@ -134,8 +151,8 @@ final class LaunchService
      *
      * Le même lancement peut servir à plusieurs joueurs successifs ; le nouveau joueur le reprend
      * (ses événements partent dans un nouveau LogVisite) :
-     * - toujours en **mode borne** (`modeBorne` dans la configuration du placement, fixée par l'admin) : un
-     *   joueur parti sans se déconnecter ne doit ni bloquer la borne ni recevoir les gains des suivants ;
+     * - toujours en **mode borne** (exposition sur place, {@see ModeBorne}) : un joueur parti sans se
+     *   déconnecter ne doit ni bloquer la borne ni recevoir les gains des suivants ;
      * - sinon, dès que le précédent n'est plus actif (déconnecté, ou 30 min sans activité).
      *
      * @return bool false si le lancement appartient à un autre visiteur encore actif (hors mode borne)
@@ -144,8 +161,7 @@ final class LaunchService
     {
         $current = $token->getVisiteur();
         if (null !== $current && !$current->getId()->equals($visiteur->getId())) {
-            $borne = true === ($token->getConfig()['modeBorne'] ?? false);
-            if (!$borne && $this->isActive($current)) {
+            if (!$token->estBorne() && $this->isActive($current)) {
                 return false;
             }
             $token->setLogVisite(null); // la partie du joueur précédent reste à son nom
@@ -166,8 +182,7 @@ final class LaunchService
      */
     private function ouvrirRemise(LaunchToken $token): void
     {
-        $borne = true === ($token->getConfig()['modeBorne'] ?? false);
-        $token->setRemiseJoueurAvant(null !== $token->getVisiteur() && !$borne ? $this->clock->now()->modify(self::REMISE_JOUEUR) : null);
+        $token->setRemiseJoueurAvant(null !== $token->getVisiteur() && !$token->estBorne() ? $this->clock->now()->modify(self::REMISE_JOUEUR) : null);
     }
 
     /**
@@ -181,7 +196,7 @@ final class LaunchService
         $visiteur = $token->getVisiteur();
         $avant = $token->getRemiseJoueurAvant();
         if (null === $visiteur || null === $avant || $avant <= $this->clock->now() || !$visiteur->isActive()
-            || true === ($token->getConfig()['modeBorne'] ?? false)) {
+            || $token->estBorne()) {
             return null;
         }
         $token->setRemiseJoueurAvant(null);

@@ -1,0 +1,27 @@
+{#
+    « Mon badge » dans « Mon profil » (#5) : badge prêté pour la visite, activé, remplacé ou retiré par portail--badge. Montré par
+    portail--profil à un compte, si l'appareil sait lire un badge ou si un badge est déjà actif. Trois parties, une à la fois :
+    au repos, attente du badge, confirmation.
+#}
+<details class="portail-rubrique portail-badge" id="mon-badge" data-controller="portail--badge" data-action="toggle->portail--badge#replier" hidden>
+    <summary>Mon badge</summary>
+    <div class="portail-badge-partie" data-portail--badge-target="repos">
+        <p tabindex="-1" data-portail--badge-target="etat"></p>
+        <p class="nv-petit nv-doux">Le musée te prête un badge pour ta visite. Rends-le à l'accueil en partant, tes gains restent sur ton compte.</p>
+        <button type="button" class="nv-bouton nv-bouton--large" data-portail--badge-target="activer" data-action="portail--badge#activer" hidden>Activer mon badge</button>
+        <button type="button" class="nv-bouton nv-bouton--large" data-portail--badge-target="remplacer" data-action="portail--badge#activer" hidden>Remplacer</button>
+        <button type="button" class="nv-bouton nv-bouton--large" data-portail--badge-target="retirer" data-action="portail--badge#retirer" hidden>Retirer mon badge</button>
+    </div>
+    <div class="portail-badge-partie" data-portail--badge-target="attente" hidden>
+        <p class="portail-badge-consigne" tabindex="-1" role="status" data-portail--badge-target="etape"></p>
+        <p class="nv-petit nv-doux" data-portail--badge-target="reste"></p>
+        <button type="button" class="nv-bouton nv-bouton--large" data-portail--badge-target="annuler" data-action="portail--badge#annuler">Annuler</button>
+    </div>
+    <div class="portail-badge-partie" data-portail--badge-target="confirmation" hidden>
+        <p class="portail-badge-consigne" tabindex="-1" data-portail--badge-target="confirmationTexte"></p>
+        <button type="button" class="nv-bouton nv-bouton--large" data-portail--badge-target="oui" data-action="portail--badge#accepter"></button>
+        <button type="button" class="nv-bouton nv-bouton--large" data-portail--badge-target="non" data-action="portail--badge#refuser"></button>
+    </div>
+    <div class="nv-alerte nv-alerte--succes" role="status" data-portail--badge-target="succes"></div>
+    <div class="nv-alerte nv-alerte--erreur" role="alert" data-portail--badge-target="erreur" hidden></div>
+</details>

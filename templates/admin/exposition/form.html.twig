@@ -2,4 +2,11 @@
 {# Fiche d'une exposition : formulaire commun, et l'onglet « Scène » (#604) une fois l'exposition créée #}
 {% block avant_formulaire %}
 {% if entity %}{{ include('admin/exposition/_onglets.html.twig', {exposition: entity, actif: 'fiche'}) }}{% endif %}
+{% if sans_borne|default([]) is not empty %}
+<div class="alert alert-warning" id="sans-borne">
+    <i class="bi bi-exclamation-triangle"></i> Exposition sur place : ses jeux s'ouvrent en mode borne (appareil partagé).
+    {{ sans_borne|length > 1 ? 'Ces jeux ne savent pas le faire' : 'Ce jeu ne sait pas le faire' }} : {% for j in sans_borne %}« {{ j }} »{{ not loop.last ? ', ' }}{% endfor %}.
+    Un joueur peut y rester connecté après sa partie. À vérifier sur l'écran du musée.
+</div>
+{% endif %}
 {% endblock %}

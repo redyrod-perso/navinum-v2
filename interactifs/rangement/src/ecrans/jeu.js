@@ -104,12 +104,12 @@ function texteEquipe() {
     }
     // Plan allégé (seul avec le bot, #360) : pas de caisse lourde, donc rien à dire sur elles
     const allege = Boolean(etat.partage?.plans[etat.partage.entrepot]?.allege);
-    const aide = allege ? `${bot.nom} (bot) te suit.` : `${bot.nom} (bot) te suit. Pousse une ${textes().caisseLourde} : le bot vient la pousser avec toi.`;
+    const aide = allege ? `${bot.nom} (robot) te suit.` : `${bot.nom} (robot) te suit. Pousse une ${textes().caisseLourde} : le robot vient la pousser avec toi.`;
     if (bot.niveau === 'difficile') {
         const element = conseilDuBot();
-        if (element !== null) return `${bot.nom} (bot) : « On fait tomber ${objet(element).nom} d'abord ? » ${aide}`;
+        if (element !== null) return `${bot.nom} (robot) : « On fait tomber ${objet(element).nom} d'abord ? » ${aide}`;
     }
-    return bot.niveau === 'facile' ? aide : `${aide} Le bot rapproche aussi des caisses, sans jamais les ranger.`;
+    return bot.niveau === 'facile' ? aide : `${aide} Le robot rapproche aussi des caisses, sans jamais les ranger.`;
 }
 
 /** Conseil du bot difficile (ordre des chutes), recalculé quand les caisses ou ma case changent, borné à 150 ms. */

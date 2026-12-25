@@ -38,7 +38,7 @@ export function rendreCarnet() {
     remplacer(etat.vue.carnet,
         el('h2', { id: 'en-carnet-titre' }, 'Carnet'),
         c.bot ? el('section', { class: 'en-carnet__bot' },
-            el('h3', {}, `Carnet de ${c.bot.nom} (bot)`),
+            el('h3', {}, `Carnet de ${c.bot.nom} (robot)`),
             c.indices.length
                 ? el('ul', { class: 'en-carnet__pages' }, c.indices.map(i => page(`${objet(i.element).nom} : ${i.textes.join(' ')}`)))
                 : el('p', { class: 'nv-doux' }, `${c.bot.nom} peut te donner un indice sur une marchandise de cet ${textes().entrepot}.`),

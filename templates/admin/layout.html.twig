@@ -30,14 +30,20 @@
                 {% if is_granted('ROLE_ADMIN') %}
                 <li class="nav-item"><a class="nav-link {{ route starts with 'admin_interactif_' ? 'active' }}" href="{{ path('admin_interactif_index') }}">Interactifs</a></li>
                 <li class="nav-item"><a class="nav-link {{ route starts with 'admin_visiteur_' ? 'active' }}" href="{{ path('admin_visiteur_index') }}">Visiteurs</a></li>
+                {% endif %}
+                {% if is_granted('ROLE_ORGANISATEUR') %}
                 <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Matériel</a>
+                    <a class="nav-link dropdown-toggle {{ route starts with 'admin_poste_' ? 'active' }}" href="#" role="button" data-bs-toggle="dropdown">Matériel</a>
                     <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="{{ path('admin_poste_index') }}">Postes</a></li>
+                        {% if is_granted('ROLE_ADMIN') %}
                         <li><a class="dropdown-item" href="{{ path('admin_rfid_index') }}">Badges RFID</a></li>
-                        <li><a class="dropdown-item" href="{{ path('admin_flotte_index') }}">Flottes</a></li>
-                        <li><a class="dropdown-item" href="{{ path('admin_peripherique_index') }}">Périphériques</a></li>
+                        <li><a class="dropdown-item" href="{{ path('admin_rfid_groupe_index') }}">Groupes de badges</a></li>
+                        {% endif %}
                     </ul>
                 </li>
+                {% endif %}
+                {% if is_granted('ROLE_ADMIN') %}
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Gamification</a>
                     <ul class="dropdown-menu">

@@ -128,7 +128,7 @@ class CompteVisiteurTest extends WebTestCase
         $id = $this->post('/api/visiteur/inscription', ['conditionsAcceptees' => true, 'email' => $this->email, 'motDePasse' => 'oublie-123'])['body']['visiteur']['id'];
         $this->login($this->client);
         $crawler = $this->client->request('GET', "/admin/visiteurs/$id/edit");
-        $form = $crawler->filter('form')->form();
+        $form = $crawler->filter('form[name="visiteur"]')->form();
         $this->client->submit($form, ['visiteur[nouveauMotDePasse]' => 'nouveau-456']);
         $this->assertResponseRedirects();
 

@@ -11,7 +11,7 @@
     <div class="me-auto">
         <h1 class="h3 mb-1">{{ parcours.libelle }}</h1>
         <div class="text-secondary small">
-            {% for e in parcours.expositions %}<span class="badge text-bg-secondary">{{ e.libelle }}</span> {% else %}Rattaché à aucune exposition{% endfor %}
+            {% for e in parcours.expositions %}<span class="badge text-bg-secondary">{{ e.libelle }} · {{ e.estSurPlace ? 'sur place' : 'en ligne' }}</span> {% else %}Rattaché à aucune exposition{% endfor %}
         </div>
     </div>
     {% if parcours.parcoursInteractifs is not empty %}
@@ -47,6 +47,7 @@
                         <span class="text-success"><i class="bi bi-sliders"></i> Configuration personnalisée</span>
                     {% endif %}
                 </div>
+                {{ include('admin/parcours/_sans_borne.html.twig', {expositions: sans_borne[pi.id ~ ""]}) }}
                 {% if onglets[pi.id ~ "" ] is defined %}
                 <nav class="small" aria-label="Onglets de la configuration de « {{ i.libelle }} »">Onglets :
                     {% for o in onglets[pi.id ~ "" ]|merge([{id: 'complet', titre: 'Configuration complète'}]) %}

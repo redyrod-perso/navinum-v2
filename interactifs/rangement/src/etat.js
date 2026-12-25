@@ -69,7 +69,7 @@ function revele(element) {
 /** Bonne zone d'un objet : écrite sur la caisse à l'entraînement, sinon révélée par le serveur (null avant). */
 export const zoneDe = (element) => (etat.entrainement ? etat.objets[element]?.zone : revele(element)?.zone) ?? null;
 export const ficheDe = (element) => (etat.entrainement ? null : revele(element)?.fiche) || '';
-export const nomBot = () => textes().bots?.[0] || 'Bot';
+export const nomBot = () => textes().bots?.[0] || 'Robot';
 /** Niveau du bot hors ligne (en ligne, le serveur le donne avec le bot) : `niveauBot` de la configuration. */
 export const niveauBot = () => (NIVEAUX.includes(etat.config.niveauBot) ? etat.config.niveauBot : 'moyen');
 export const maintenant = () => api.horloge.maintenant();

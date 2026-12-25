@@ -1,7 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { SINUS } from '../../portail/chemin/camera.js';
 import { rayonCouvrant } from '../../portail/chemin/scene.js';
-import { api, estUnCompte, etapesDeLaPage, etatPresence, ouvrirJeu, pastille, progressionDuJoueur, reglages } from '../../portail/navinum.js';
+import { api, estUnCompte, etapesDeLaPage, etatPresence, ouvrirJeu, pastille, progressionDuJoueur, textesPresence } from '../../portail/navinum.js';
 import { phrasePresence } from '../../portail/presence.js';
 import { boutonsJeu, detailJeu, etatJeu, quiJoue, texteGains } from '../../portail/progression.js';
 import { partieDeRetour } from '../../portail/retour.js';
@@ -203,7 +203,7 @@ export default class extends Controller {
         const liste = estUnCompte() && visibles ? visibles.joueurs.filter((joueur) => joueur.interactifs?.includes(interactifId)) : null;
         this.pastillesTarget.replaceChildren(...(liste ?? []).slice(0, 3).map((joueur) => pastille(joueur, 'portail-pastille portail-pastille--petite')));
         this.pastillesTarget.hidden = !liste?.length;
-        this.ecrire(this.nombreTarget, nombre && phrasePresence(reglages.presence, 'interactif', nombre));
+        this.ecrire(this.nombreTarget, nombre && phrasePresence(textesPresence(), 'interactif', nombre));
         const invitation = "Personne n'y joue en ce moment. Lance une partie, d'autres pourront te rejoindre.";
         this.ecrire(this.quiTarget, nombre ? liste && quiJoue(liste.map((joueur) => joueur.pseudo), Math.max(0, nombre - liste.length)) : invitation);
     }

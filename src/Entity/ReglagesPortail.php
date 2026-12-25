@@ -9,7 +9,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
- * Réglages du portail (#504) : une seule ligne pour tout le musée, créée au premier enregistrement (Admin › Réglages ›
+ * Réglages du portail (#504) : pages communes et nouvelles expositions (chaque exposition a son mode, #313). Une seule ligne, créée au premier enregistrement (Admin › Réglages ›
  * Portail). Lus par {@see \App\Portail\Reglages}, qui complète les textes vides.
  */
 #[ORM\Entity]
@@ -26,6 +26,8 @@ class ReglagesPortail
     public const SUR_PLACE = 'sur_place';
     /** Chacun sur son appareil. */
     public const EN_LIGNE = 'en_ligne';
+    /** Modes du portail et d'une exposition (#313). */
+    public const MODES = [self::EN_LIGNE, self::SUR_PLACE];
 
     /** Lieux dont le portail dit le nombre de joueurs. */
     public const LIEUX = ['musee', 'exposition', 'interactif'];
@@ -35,7 +37,7 @@ class ReglagesPortail
     public const TEXTE_MAX = 40;
 
     #[Assert\NotNull(message: 'Choisissez le mode du portail.')]
-    #[Assert\Choice(choices: [self::SUR_PLACE, self::EN_LIGNE], message: 'Mode inconnu.')]
+    #[Assert\Choice(choices: self::MODES, message: 'Mode inconnu.')]
     #[ORM\Column(length: 20)]
     private ?string $mode = self::EN_LIGNE;
 

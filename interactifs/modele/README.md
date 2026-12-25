@@ -11,7 +11,8 @@ npm run dev                               # Vite ; /build, /theme et /config.js 
 
 - `public/navinum.json` : manifeste (configuration, énigmes avec solution **secrète**, épreuve, gamification et
   médaille, places de la partie, onglets du formulaire de l'admin `x-navinum.ui.onglets` : « Partie » et « Énigmes »,
-  #410 ; `joueursMax`, `modeBorne` et `bandeau` vont d'eux-mêmes dans l'onglet Général).
+  #410 ; `joueursMax`, `modeBorne` et `bandeau` vont d'eux-mêmes dans l'onglet Général ; déclarer `modeBorne` dit que le jeu
+  sait tourner sur une borne, l'exposition décide s'il y tourne, #313).
   Sa `version` est aussi celle de `package.json` et de `package-lock.json` : les monter ensemble
   (`npm version <version> --no-git-tag-version`, #569).
 - **Éditeur du jeu** (#411, `x-navinum.editeur`) : `editeur/index.html` et `src/editeur/main.js`, seconde page du
@@ -40,7 +41,10 @@ npm run dev                               # Vite ; /build, /theme et /config.js 
 - `src/ecrans/` : un fichier par écran (`accueil.js`, `jeu.js`, `fin.js`), `commun.js` pour ce qu'ils
   partagent, `rendre.js` qui choisit l'écran d'après l'état de la partie (`ecranDe()`).
 - `src/jeu/` : actions du joueur (`actions.js` : appel avec bouton désactivé et erreur affichée, mémoire, actions du
-  bandeau) et déroulement de la partie (`partie.js` : fin, événement de fin, record).
+  bandeau), déroulement de la partie (`partie.js` : fin, événement de fin, record) et réponse à l'énigme (`reponse.js`).
+- **Énigme à badge** (#619, `badge: true` dans la configuration, solution « badge ») : se règle en passant un badge
+  (`api.rfid.surBadge`, `src/jeu/reponse.js`) ou par le bouton « Continuer sans badge ». Sans matériel : « Aperçu » dans
+  l'admin, puis « Simuler un badge ».
 - `src/main.js` : le démarrage et le branchement sur Navinum (configuration, joueur, bandeau, mémoire du joueur,
   partie de groupe).
 - `src/styles.css` : styles propres au jeu, uniquement avec les variables `--nv-*` du thème, avec une version sans

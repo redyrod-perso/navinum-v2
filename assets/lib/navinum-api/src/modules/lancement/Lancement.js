@@ -11,6 +11,9 @@ import { suivreEnveloppes } from '../tempsReel/Enveloppes.js';
  * @class
  */
 export class Lancement {
+    /** Entre deux signes de vie d'un poste (ms). */
+    static ECART_POSTE = 5 * 60 * 1000;
+
     /**
      * Résout un jeton (explicite, sinon `?nv=` de la page) et construit le contexte de lancement.
      *
@@ -58,6 +61,8 @@ export class Lancement {
             medias: data?.medias ?? {},
             visiteur: data?.visiteur ?? null,
             expiresAt: data?.expiresAt ?? null,
+            apercu: data?.apercu === true,
+            poste: data?.poste ?? null,
             ressources: data?.ressources ?? {},
             mercure,
             track: (type, payload = {}) => launches.sendEvent(token, type, payload, { visiteurToken: jetonJoueur() }),
@@ -76,7 +81,27 @@ export class Lancement {
                 return ctx.visiteur;
             },
         };
+        if (ctx.poste) Lancement.signalerPoste(launches, token);
         return ctx;
+    }
+
+    /**
+     * Sur un poste du musée (#128), signale toutes les 5 minutes que l'écran est toujours là : un jeu laissé sur son accueil
+     * ne fait plus de requête. S'arrête quand le lancement ne vaut plus (expiré ou inconnu).
+     *
+     * @param {LaunchAPI} launches - Ressource des lancements (appels HTTP)
+     * @param {string} token - Jeton de lancement
+     * @returns {function(): void} Arrête de signaler
+     * @interne
+     */
+    static signalerPoste(launches, token) {
+        const minuterie = setInterval(() => {
+            launches.contactDuPoste(token).catch((erreur) => {
+                if (erreur?.status === 404 || erreur?.status === 410) clearInterval(minuterie);
+            });
+        }, Lancement.ECART_POSTE);
+        minuterie.unref?.(); // Node (tests) : ne retient pas le processus
+        return () => clearInterval(minuterie);
     }
 
     /**

@@ -33,7 +33,7 @@
   ouvert sans `?nv=` (#173) : la connexion crée un lancement sans étape (`POST /api/portail/interactifs/{id}/lancer`,
   Bearer obligatoire) et renvoie avec `?nv=` ; joueur déjà connecté : renvoyé aussitôt ; jamais de boucle
   (`exigerJoueur()` rejette `NON_IDENTIFIE` au second retour sans joueur). Le quiz ne demande
-  plus de pseudo (sauf `modeBorne`, saisie sur place).
+  plus de pseudo (sauf en mode borne, exposition sur place : saisie sur place).
   **Inscription courte et « Mon profil » (#91)** : création de compte = e-mail, mot de passe, pseudo, conditions
   d'utilisation obligatoires (`conditionsAcceptees`, date dans `Visiteur.conditionsAccepteesAt`) ; `/profil` :
   pseudo, avatar, et pour un compte prénom, nom, date de naissance, code postal,
@@ -41,7 +41,7 @@
   `visiteur.modifie`). Écartés : genre, CSP, adresse postale, mobile ; langue en attente (#111).
   **Profil ouvert depuis un jeu (#542)** : `/profil/jeu` (`portail_profil_jeu`) = la même page (pseudo, avatar,
   compte, « Être vu ») sans les médailles, dans un gabarit sans en-tête, pied, présence ni popin de connexion (`_layout_jeu.html.twig`,
-  `body.portail--jeu`), et **sans bloc « Mes données »** (export et suppression du compte restent sur le portail).
+  `body.portail--jeu`), et **sans « Mon badge » ni « Mes données »** (export et suppression du compte restent sur le portail).
   Faite pour la popin de la librairie (iframe dans l'interactif) : seule page du site encadrable par le sous-domaine
   des interactifs (`Content-Security-Policy: frame-ancestors 'self' <origine de INTERACTIFS_URL>` posé par
   `AccueilController` ; le Caddyfile n'y met pas `X-Frame-Options` ; la CSP des interactifs a `frame-src` vers le site
@@ -134,7 +134,7 @@
   parcours. **L'API garde les identifiants** (lancement, progression) ; le catalogue ajoute `slug` à chaque exposition,
   parcours et étape.
   API utilisée par le portail via `api.portail` : `GET /api/portail/catalogue` (public, expositions en cours ou à venir → parcours → étapes, images
-  absolues ; pour chaque interactif `synopsis`, `description` et `images` (image1 à 3), #317 ; `scene` de chaque exposition et étape, #597 ; `joueurs` de chaque étape, #602 ; `ordre`, `question` et `reponse` de chaque exposition, #598), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; corps facultatif `{ exposition: <id> }`, #611, plus bas ; 60/min par IP),
+  absolues ; pour chaque interactif `synopsis`, `description` et `images` (image1 à 3), #317 ; `scene` de chaque exposition et étape, #597 ; `joueurs` de chaque étape, #602 ; `ordre`, `question` et `reponse` de chaque exposition, #598 ; son `mode`, #313), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; corps facultatif `{ exposition: <id> }`, #611, plus bas ; 60/min par IP),
   `GET /api/visiteur/moi/progression` (Bearer ; avec `?lancement=<jeton nv>`, aussi `gains` `{ xp, medailles }` de cette partie, #602 : XP, `xpParTypologie` (#150, bandeau), `niveau` d'après `App\Portail\Niveaux`, médailles, état par
   étape `termine`/`en_cours`, partie à `reprendre` de moins de 7 jours),
   `GET /api/visiteur/moi/medailles` (Bearer, sinon 401 `NON_IDENTIFIE` ; #603 : médailles du joueur, puis celles à gagner ; `interactif` null pour une médaille commune à plusieurs jeux, #502). Service `App\Portail\Portail`.
@@ -280,9 +280,16 @@
     formulaires** (`_profil_formulaires.html.twig`, contrôleur `portail--profil`, plus haut), une fenêtre. Pseudo ou avatar
     enregistrés : la scène suit.
   - **Panneau des formulaires** : pseudo et avatar toujours visibles, puis des rubriques repliées, « Mon compte », « Être vu des
-    autres visiteurs » et « Mes données » (comptes seulement). « Enregistrer » vaut pour le pseudo, l'avatar et « Mon compte » ;
+    autres visiteurs », « Mon badge » et « Mes données » (comptes seulement). « Enregistrer » vaut pour le pseudo, l'avatar et « Mon compte » ;
     un champ refusé par le navigateur (date incomplète) rouvre sa rubrique. Après un enregistrement ou une erreur, le panneau
     défile jusqu'au message.
+  - **« Mon badge » (#5)** : `_badge.html.twig`, contrôleur `portail--badge`, textes dans `assets/portail/badge.js`. État (« Badge
+    actif depuis le… »), « Activer mon badge », « Remplacer », « Retirer mon badge », par `api.rfid` ; attente de 30 s avec
+    « Annuler », confirmation avant de remplacer ou de retirer. **Montré si** un badge est déjà actif, ou si l'appareil peut en lire un :
+    Web NFC, ou lecteur USB **en mode « sur place »** seulement (#504), car la librairie suppose un lecteur sur tout ordinateur.
+    Jamais dans `/profil/jeu` ni pour un invité. Pendant l'attente, le focus est sur la consigne, pas sur un champ ni un bouton
+    (le lecteur USB est un clavier) ; fermer le panneau, replier la rubrique ou aller dans un champ annule. Tests :
+    `tests/Portail/badge.test.mjs`, `AccueilTest`.
   - **Un seul habillage** pour ce panneau, « Se connecter », `/connexion` et mot de passe oublié : classes
     `portail-connexion-page`, `portail-rubrique` (un `<details>`, filet au-dessus) et `portail-feuille` (le panneau posé sur une
     page). Téléphone debout : en bas de l'écran, comme « Liste » ; ailleurs : fenêtre centrée.
@@ -469,8 +476,10 @@
     - **Présentation d'un jeu** : ses parties et « Rejoindre » ; compte caché ou invité : « 3 parties attendent des joueurs : en
       rejoindre une ? », qui ouvre l'invitation. Rien si la page a été ouverte par le lien d'une partie (`?nvouverte=`, #499).
 
-    **Sur place** (écran partagé du musée, borne) : le nombre seul, sans bouton ni invitation, d'après le mode du portail (#504,
-    ci-dessous).
+    **Sur place** (écran partagé du musée, borne) : le nombre seul, sans bouton ni invitation : sur la page d'une exposition
+    d'après son mode, à l'accueil d'après celui du portail (#504, #313, ci-dessous). L'accueil d'un portail en ligne montre
+    aussi le nombre seul quand toutes les parties sont dans des expositions sur place (`nombreOuvrable()`). Une partie
+    greffée sur sa scène garde « Rejoindre » dans les deux modes : seul un compte qui se montre la voit.
 
     Seulement les parties dont l'étape est sur la page et peut être lancée. `PageChemin.suivreParties(filtre)` suit
     `api.multijoueur.ouvertes` ; `montrerParties()` remplit la page, sans le chemin dessiné aussi. Le nombre vient de `parEtape`,
@@ -492,19 +501,28 @@
     - **Fin de l'annonce** : l'heure passée, ou plus tôt si la partie n'attend plus personne (complète, déjà lancée) ; le rendez-vous
       suivant prend la place. Une partie d'un visiteur sur la même scène passe avant l'annonce.
     - Tests : `tests/Portail/rendez_vous.test.mjs`, `tests/Functional/RendezVousTest.php`.
-  - **Mode et textes de présence (#504)** : un seul réglage pour tout le portail, « en ligne » (chacun sur son appareil ; au
-    départ) ou « sur place » (écrans du musée, bornes), dans Admin › Réglages › Portail (`admin.md`). Entité `ReglagesPortail`
-    (une ligne), service `App\Portail\Reglages`.
+  - **Mode et textes de présence (#504, #313)** : « en ligne » (chacun sur son appareil) ou « sur place » (écrans du musée,
+    bornes), `ReglagesPortail::EN_LIGNE` et `SUR_PLACE` partout.
+    - **Chaque exposition a le sien** (`Exposition::mode`, réglé dans sa fiche) : il vaut pour sa page et la présentation de ses
+      jeux. À l'accueil, chaque scène suit son exposition (`data-mode`) ; dans « En ce moment », le filtre d'une exposition aussi.
+    - **Celui du portail** (Admin › Réglages › Portail, `admin.md` ; en ligne au départ ; entité `ReglagesPortail`, une ligne ;
+      service `App\Portail\Reglages`) vaut pour les pages communes : accueil, « En ce moment » pour tout le musée, profil,
+      confidentialité. Il est aussi proposé pour une nouvelle exposition, et donné à celle qu'on enregistre sans mode par l'API ou
+      un jeu de données (`App\Portail\ModeDesExpositions`). Le changer ne change pas les expositions existantes.
     - **Phrases** : « 12 joueurs en ligne » ou « 12 joueurs ici » selon le mode, les mêmes pour le musée, une exposition et un
-      jeu. Le musée peut écrire les siennes, au singulier (0 et 1) et au pluriel, par lieu, avec `{n}`. Aucune n'est écrite dans un
+      jeu. Le musée peut écrire les siennes, communes aux deux modes, au singulier (0 et 1) et au pluriel, par lieu, avec `{n}`. Aucune n'est écrite dans un
       gabarit ou un script (vérifié par `tests/Portail/presence.test.mjs`).
-    - **Aux pages** : fonction Twig `reglages_portail()` → `{ mode, presence: { musee|exposition|interactif: { un, plusieurs } } }`,
-      posée en JSON dans `data-reglages` de `<body>` (deux gabarits de base) ; `reglages` de `assets/portail/navinum.js`, puis
-      `phrasePresence()` et `resumePresence()` de `assets/portail/presence.js`. En Twig : `phrase_presence('exposition', 12)`.
+    - **Aux pages** : fonction Twig `reglages_portail(mode)` (mode de l'exposition de la page ; sans lui, celui du portail) →
+      `{ mode, presence: { en_ligne|sur_place: { musee|exposition|interactif: { un, plusieurs } } } }`, posée en JSON dans
+      `data-reglages` de `<body>` (deux gabarits de base) ; `reglages` et `textesPresence(mode)` de `assets/portail/navinum.js`,
+      puis `phrasePresence()` et `resumePresence()` de `assets/portail/presence.js`. En Twig, dans le mode du portail :
+      `phrase_presence('exposition', 12)`.
     - **Ce que change le mode** : les phrases, la section « En ce moment » de la confidentialité (« qui est au musée » ou « en
-      ligne ») et le nombre de parties à rejoindre, sans bouton sur place. Il **ne ferme pas la session** du visiteur sur un écran
+      ligne »), le nombre de parties à rejoindre, sans bouton sur place, et, pour celui d'une exposition, le mode borne de ses
+      jeux (`visiteurs.md`, « Borne partagée »). Il **ne ferme pas la session** du visiteur sur un écran
       partagé et n'affiche pas de veille : #583.
-    - Un changement se voit au prochain chargement de la page. Tests : `ReglagesPortailTest`.
+    - Un changement se voit au prochain chargement de la page. Tests : `ReglagesPortailTest`, `ModeExpositionTest`,
+      `tests/Portail/parties.test.mjs`.
   - **Pages du portail** (partie 2, maquette validée le 12/12) : contrôleur Stimulus `portail--presence` sur le
     `<body>` de toutes les pages (valeurs `exposition` : celle de la page ; `visibles` : la page lit aussi qui se
     montre, bloc Twig `presence_visibles`). Il remplit ses cibles `nombre` (`data-lieu="musee|exposition:<id>|interactif:<id>"`,
@@ -544,3 +562,17 @@
   - `App\Portail\Licences` donne l'adresse du texte d'une licence connue ; sinon le nom est affiché sans lien.
 - **Plein écran** (#197) : bouton `.portail-plein-ecran` dans l'en-tête (contrôleur Stimulus `portail--plein-ecran`, `api.pleinEcran` de la librairie), affiché seulement
   si l'appareil le permet (pas sur iPhone) ; le même bouton existe dans le bandeau des jeux.
+- **Écran du musée (#128)** : un écran enregistré dans l'admin (`admin.md`, « Postes ») est reconnu par son cookie `navinum_poste`
+  (`HttpOnly`, `Secure`, `SameSite=Lax`, sans domaine : jamais envoyé au sous-domaine des interactifs), et par rien d'autre.
+  - **Lire le poste** : `App\Service\PosteCourant::pour($request)`, ou `poste_courant()` dans un gabarit ; null sur un écran
+    ordinaire, un cookie inconnu ou un poste révoqué, sans erreur. **Jamais** un paramètre d'adresse ni un en-tête.
+  - **`/poste/enregistrer/{code}`** : ouvrir le lien ne l'utilise pas (un aperçu de lien le consommerait) ; la page envoie
+    d'elle-même son formulaire, ou par un bouton sans script. Lien expiré, déjà utilisé, remplacé ou inconnu : même page, 410.
+  - **`/poste`** : renvoie à la destination du poste, et prolonge son cookie (400 jours). Étape retirée : la page de l'exposition ;
+    exposition terminée, ou écran ordinaire : l'accueil.
+  - **Mode** : les pages communes (accueil, profil…) prennent, sur un poste, le mode de son exposition ; la page d'une exposition
+    garde le sien (#313). Un jeu lancé sans dire l'exposition l'est dans celle du poste.
+  - **Présence** : le dernier contact est écrit après la réponse, à chaque requête du poste, au plus une fois par minute
+    (`PosteCourant::noterContact()`), sans compter `/admin`. `portail--poste` appelle `POST /api/portail/poste/contact` toutes les
+    5 minutes, sur un poste seulement.
+  - **Jeux** : le lancement garde le poste (`LaunchToken.poste`), donné au jeu dans `ctx.poste` (`contrat-lancement.md`).

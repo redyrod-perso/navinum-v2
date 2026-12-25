@@ -1278,7 +1278,7 @@ export class Partie {
     /** @private */
     marquerPointBot(id) {
         const bot = this.courant.joueurs.find(j => j.bot && j.pilote && j.id === id);
-        if (!bot) throw erreurs.creer('NON_AUTORISE', 'Ce bot n’est pas animé par cet appareil.');
+        if (!bot) throw erreurs.creer('NON_AUTORISE', 'Ce robot n’est pas animé par cet appareil.');
         const score = bot.score + 1;
         const joueurs = this.courant.joueurs.map(j => (j === bot ? { ...j, score } : j));
         const gagne = this.courant.objectif !== null && score >= this.courant.objectif;
@@ -1287,7 +1287,7 @@ export class Partie {
             ...(gagne ? { etape: 'terminee', gagnant: bot.nom, victoire: false } : {}),
         });
         this.api.sessions.updateScore(this.courant.groupe, { score, bot: id }, this.joueur())
-            .catch(error => this.api.config.log('Score du bot non enregistré', error));
+            .catch(error => this.api.config.log('Score du robot non enregistré', error));
         return this.etat();
     }
 
@@ -1606,7 +1606,7 @@ export class Partie {
         if (this.courant.etape === 'hors' || !this.courant.groupe) return false;
         const emetteur = options.bot === undefined ? '' : options.bot;
         if (emetteur !== '' && !this.courant.joueurs.some(j => j.bot && j.pilote && j.id === emetteur)) {
-            throw erreurs.creer('NON_AUTORISE', 'Ce bot n’est pas animé par cet appareil.');
+            throw erreurs.creer('NON_AUTORISE', 'Ce robot n’est pas animé par cet appareil.');
         }
         if (!this.filesSignaux.has(emetteur)) this.filesSignaux.set(emetteur, { attente: new Map(), minuteur: null, dernier: -Infinity });
         this.filesSignaux.get(emetteur).attente.set(type, valeur);

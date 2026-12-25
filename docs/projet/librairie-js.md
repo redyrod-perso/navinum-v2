@@ -132,6 +132,16 @@ api.interactifs.getByParcours()
 // Messages vocaux d'une partie (#265) : bouton « parler », lecture à la suite
 api.voix.pour(partie, { touche }) // → brancher(bouton), onEtat, onMessageVocal, onErreur, ecouter(), signaler(), fermer()
 
+// Badges (#5, #619) : lecteur USB en émulation clavier, Web NFC en complément
+api.rfid.surBadge(({ badge, source, premier }) => …, { antiRebond })  // un jeu réagit à un badge ; identifiant opaque, pas une connexion
+api.rfid.ouvrirNfc() / sources()     // Web NFC : sur un geste du joueur
+api.rfid.disponible()                // toujours « oui » avec une souris : un lecteur USB ressemble à un clavier ; option lecteurBadge
+api.rfid.activer({ delai, confirmer, surEtape }) / annuler() / etat() / retirer()  // portail seulement (@interne)
+// Un seul lecteur par page : modules/rfid/Lecteur.js (écoutes, écoute réservée pendant une activation). S'y brancher, ne pas
+// relire le matériel ailleurs. Passages.js : numéro → identifiant opaque, anti-rebond. Simulateur.js : badges simulés, seulement si
+// ctx.apercu (lancement par « Aperçu » de l'admin, LaunchToken::isApercu()). Le numéro ne sort pas du module ; forme unique : mêmes règles que App\Service\Badges (à changer ensemble)
+// Appel avec des données à ne jamais écrire dans la console, même en mode debug : option `discret: true` du client
+
 // Temps réel (#95) : canaux privés, reprise (Last-Event-ID), présence, horloge commune
 api.tempsReel.suivre(abonnement, { onEvenement, presence, onPresence, onOpen, renouveler })
 api.horloge.synchroniser() / maintenant() / restant(echeance) / ecoule(instant)

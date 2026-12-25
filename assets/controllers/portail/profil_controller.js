@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { api, joueurDuJeu, pastille, profilModifiePourLeJeu, reglages } from '../../portail/navinum.js';
+import { api, joueurDuJeu, pastille, profilModifiePourLeJeu, textesPresence } from '../../portail/navinum.js';
 import { phrasePresence } from '../../portail/presence.js';
 
 /*
@@ -14,7 +14,7 @@ export default class extends Controller {
     static targets = ['chargement', 'formulaire', 'succes', 'erreur', 'compte', 'invite', 'email', 'donnees',
         'etreVu', 'etreVuExplication', 'apercu', 'apercuPastille', 'apercuPseudo', 'montrer'];
     static values = { connexion: String };
-    static outlets = ['portail--avatar'];
+    static outlets = ['portail--avatar', 'portail--badge'];
 
     async connect() {
         let profil = null;
@@ -46,6 +46,7 @@ export default class extends Controller {
         f.hidden = false;
         // Mes données (export, suppression) : comptes seulement ; absent de la page ouverte depuis un jeu (#542)
         if (this.hasDonneesTarget) this.donneesTarget.hidden = !profil.compte;
+        if (profil.compte && this.hasPortailBadgeOutlet) this.portailBadgeOutlet.initialiser(); // « Mon badge » (#5)
         // Lien « Modifier » de l'accueil ou de « En ce moment » : la rubrique, une fois affichée
         if (window.location.hash === '#etre-vu' && profil.compte) this.etreVuTarget.scrollIntoView({ block: 'start' });
     }
@@ -56,7 +57,7 @@ export default class extends Controller {
         this.montrerTarget.checked = visible;
         this.etreVuExplicationTarget.textContent = visible
             ? 'Les visiteurs connectés voient ton pseudo et ton avatar dans « En ce moment », et peuvent t’inviter à jouer.'
-            : `Pour l’instant, tu ne comptes que dans les nombres (« ${phrasePresence(reglages.presence, 'exposition', 12)} »). Personne ne voit ton pseudo.`;
+            : `Pour l’instant, tu ne comptes que dans les nombres (« ${phrasePresence(textesPresence(), 'exposition', 12)} »). Personne ne voit ton pseudo.`;
         this.apercuTarget.hidden = !visible;
         if (visible) {
             const nouvelle = pastille(this.profil);

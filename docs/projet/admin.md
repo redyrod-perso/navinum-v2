@@ -52,7 +52,7 @@
   `assets/admin/configuration.js`, service `App\Service\OngletsConfiguration`, `OngletsConfigurationTrait`). Onglets
   ARIA (`tablist`, flèches, Début, Fin) : **Général** (réglages communs construits par Navinum d'après les déclarations
   `x-navinum` : joueurs maximum, niveau du bot, niveaux de difficulté (#570), messages vocaux, et pour tous les jeux
-  mode borne et bandeau), les
+  le bandeau, plus le mode borne pour un interactif, #313), les
   onglets du jeu (`x-navinum.ui.onglets`, sinon « Jeu »), **Configuration complète** (le JSON entier). `?onglet=<id>` ouvre un onglet (inconnu : Général) et l'adresse suit l'onglet
   ouvert ; la page du parcours donne, sous chaque étape, une ligne « Onglets : » qui y mène. Un éditeur json-editor par
   onglet ; vue JSON par onglet (« Vérifier », « Appliquer », clé d'un autre onglet refusée). Chaque champ dit s'il est
@@ -165,7 +165,8 @@
     requête groupée par cascade, pour toute la page. Les cascades déclarées :
     - typologie : lignes d'XP ;
     - médaille : médailles gagnées ;
-    - interactif : étapes de parcours, jetons de lancement, mémoires de joueurs, périphériques ;
+    - exposition : postes ;
+    - interactif : étapes de parcours, jetons de lancement, mémoires de joueurs ;
     - parcours : étapes ;
     - visiteur : XP, médailles gagnées, mémoires, visites.
 
@@ -189,12 +190,38 @@
     `MediathequeTest::testAucunChampDImageOublie` échoue sinon.
 - **Validation des formulaires (#222)** : chaque champ obligatoire a sa contrainte sur l'entité (`Assert\NotBlank`,
   `Assert\Length`, `UniqueEntity` pour les libellés uniques : expositions, parcours, interactifs, organisateurs,
-  flottes, adresse MAC des périphériques, UID des badges RFID) et `'empty_data' => ''` dans le formulaire : un champ
+  numéro des badges, nom des groupes de badges) et `'empty_data' => ''` dans le formulaire : un champ
   vide ou en double réaffiche le formulaire avec un message (422), jamais une erreur 500 (`AdminCrudTest`).
 - **Héritage V1 supprimé (nettoyage)** : entités et tables sans usage retirées (synchronisation `DeleteLog`/`SyncLog`,
   `Rulerz*`, `Notification`, `SentMessage`, `TemplateMail`, `Evenement`, `ExpositionVisiteurNeeds`), anciennes pages
-  publiques et `base.html.twig`. Restent à traiter à part : champs `is_tosync`, `Visite`, `Peripherique`/`Flotte`
-  (refonte en postes connectés).
+  publiques et `base.html.twig`. `Peripherique` et `Flotte` (adresse MAC, adresse IP) sont remplacés par les postes (#128). Restent à
+  traiter à part : champs `is_tosync`, `Visite`.
+
+- **Postes (#128)** : Admin › Matériel › Postes (`/admin/postes`, `PosteAdminController`, entité `Poste`, service
+  `App\Service\Postes`). Un poste est un écran du musée : nom, exposition (obligatoire) et **destination**, ce qu'il
+  ouvre : le portail, la page de l'exposition, ou une étape de cette exposition. Son mode, en ligne ou sur place, est celui
+  de son exposition (#313) : rien à régler sur le poste.
+  - **Droits** : un organisateur voit et gère les postes de ses expositions (éditeur ou diffuseur), et ne choisit que ces
+    expositions et leurs étapes ; l'admin, tous. Pas de ressource API.
+  - **Liste** : nom, exposition, ce qu'il ouvre, « Vu » (dernier contact : « jamais », « il y a 5 min »…), état.
+  - **Secret** : `nvp1.…`, donné à la création et montré dans cette seule réponse (sans cache) ; la base ne garde que son
+    empreinte SHA-256, comme pour une clé d'intégration. Personne n'a à le copier : l'enregistrement de l'écran en donne un autre.
+  - **Enregistrer cet écran** (liste, et page du secret) : un lien et un QR code à ouvrir sur l'écran du musée, dans le
+    navigateur qu'il utilisera. Usage unique, 10 minutes (`Postes::LIEN_MINUTES`) ; en demander un autre annule le précédent ; seule
+    l'empreinte du code est gardée. L'écran reçoit un nouveau secret dans un cookie : celui qui était enregistré avant pour ce
+    poste redevient un visiteur ordinaire. Refusé pour un poste révoqué. Côté écran : `portail.md`, « Écran du musée ».
+  - **Page d'accueil du navigateur de l'écran** : la régler sur `/poste`, qui ouvre la destination du moment. Un changement dans
+    l'admin vaut alors au démarrage suivant.
+  - **« Vu »** : dernière requête d'une page du portail ou d'un jeu ouverts sur l'écran, à la minute près ; une page laissée
+    ouverte fait signe toutes les 5 minutes. Au-delà de quelques minutes, l'écran est éteint, hors ligne ou sur un autre site. Un
+    interactif externe qui n'utilise pas la librairie ne fait pas signe.
+  - **Révoquer** garde le poste dans la liste, « Révoqué », sans retour ; **supprimer** l'efface.
+  - **Exposition supprimée** : ses postes partent avec elle, la confirmation les compte. **Étape supprimée, ou retirée de
+    l'exposition** : le poste reste et ouvre la page de l'exposition (`Poste::getEtapeOuverte()` renvoie null).
+  - **Migration** : elle s'arrête sans rien changer si `peripherique` ou `flotte` contient des lignes ; les vérifier et
+    vider la table avant de la relancer.
+  - **Pas encore fait** : la connexion par badge (#5) et l'écran de veille (#583).
+  - Tests : `PostesTest`, `PosteEcranTest`, `AdminCloisonnementTest`.
 
 - **Santé (#86)** : Admin › Réglages › Santé (`App\Sante\Sante`, ROLE_ADMIN) — base, worker (signal de vie en cache
   écrit par `SignalWorker` à chaque tour de boucle, muet au-delà de 2 min), hub Mercure, file d'envoi, envois en
@@ -235,10 +262,30 @@
     la répétition : Navinum ne connaît pas les jours de fermeture du musée. « Une fois » un jour sans exposition est refusé.
   - Retirer l'étape de son parcours supprime ses rendez-vous. Ce que fait le serveur à l'heure dite : `interactifs.md`,
     « Rendez-vous programmés ».
+- **Essayer un jeu à badges sans lecteur (#619)** : Interactifs › « Aperçu » (triangle vert) ; le jeu montre « Simuler un badge »
+  tant qu'il en attend un. « Lancer » depuis un parcours montre le jeu comme un visiteur le voit, sans ces boutons.
+- **Badges (#5)** : Admin › Matériel › « Badges RFID » et « Groupes de badges » (admin seulement). Le numéro d'un badge se
+  saisit ou se lit (lecteur USB) mais ne s'affiche jamais : le champ « Repère » (« Badge 12 ») sert à le reconnaître.
+  « Retrouver », en haut de la liste, ouvre la fiche du badge passé sur le lecteur (en POST : le numéro ne va pas dans une
+  adresse). « Remettre à zéro » détache le badge de son joueur : sur un badge, ou sur tout un groupe (jamais ceux du
+  personnel ni ceux marqués à garder, à retirer depuis la fiche du visiteur). Fiche d'un visiteur : associer, remplacer
+  ou retirer son badge. Supprimer un groupe garde ses badges, sans groupe. Règles : `visiteurs.md`, « Badges des visiteurs ».
+- **Données de plus sur une fiche** : `donneesFiche()` (`AbstractCrudController`) les passe au gabarit spécifique.
 - **Réglages du portail (#504)** : Admin › Réglages › Portail (`/admin/portail`, `ReglagesPortailAdminController`, admin seulement :
-  le réglage vaut pour tout le musée). Mode « en ligne » (au départ) ou « sur place », et textes de présence du musée, d'une
+  le réglage vaut pour tout le musée). Mode « en ligne » (au départ) ou « sur place » des pages communes (accueil, « En ce
+  moment », profil), proposé aussi à la création d'une exposition, et textes de présence du musée, d'une
   exposition et d'un jeu, au singulier et au pluriel : 40 caractères au plus, `{n}` obligatoire à la place du nombre, vide pour le
-  texte du mode. Ce que voit le visiteur : `portail.md`, « Mode et textes de présence ».
+  texte du mode. Ce que voit le visiteur : `portail.md`, « Mode et textes de présence » ; pour ses jeux : ci-dessous.
+- **Mode borne d'après l'exposition (#313)** : dans une exposition sur place, une étape s'ouvre toujours en mode borne ; en
+  ligne, jamais (`App\Service\ModeBorne`, règle complète dans `visiteurs.md`). Le réglage n'est plus dans le formulaire d'une
+  étape. Une valeur enregistrée avant n'est plus lue et disparaît au prochain enregistrement ; dans un JSON importé ou saisi à la
+  main, elle est acceptée, sans effet, et un message le dit. Il reste dans la configuration de l'**interactif**, pour un
+  lancement hors exposition (« Aperçu », jeu ouvert seul).
+  - **Avertissement, jamais un blocage** : un interactif qui ne déclare pas `modeBorne` dans son `configSchema` ne sait pas
+    tourner sur un appareil partagé. S'il est dans une exposition sur place, l'admin le dit dans la fiche de l'exposition (et après
+    son enregistrement), sur la page du parcours et dans la configuration de l'étape.
+  - « Tester », sur la page du parcours, prend la première exposition ouverte du parcours, donc son mode.
+  - Tests : `tests/Functional/ModeBorneTest.php`.
 - **Jeux de données (#84)** : `data/jeux/<nom>/jeu.yaml` + images, chargés par `App\JeuxDeDonnees\JeuxDeDonnees`
   (commande `app:jeu`). Éléments suivis (`jeu_donnees_element`) : recharger met à jour, retirer supprime exactement
   ce qui a été créé ; interactif et typologie existants partagés sans modification ; conflit de nom refusé ;
@@ -270,6 +317,10 @@
   organisateur (pas de champ éditeur) ; il ne change pas l'éditeur d'une exposition existante. Le diffuseur se choisit
   parmi son organisateur et celui déjà enregistré par un admin (`ExpositionType`, options `organisateur`,
   `diffuseurActuel`, `restreint`). Seul l'admin choisit librement l'éditeur et le diffuseur.
+- **Mode de visite d'une exposition (#313)** : « en ligne » ou « sur place », dans sa fiche (`Exposition::mode`, mots et constantes
+  de `ReglagesPortail`). Obligatoire dans le formulaire ; à la création, celui du portail est proposé. Un organisateur le règle
+  pour ses expositions. Migration `Version20261225010000` : les expositions existantes ont pris le mode du portail. Effet pour
+  le visiteur : `portail.md`, « Mode et textes de présence ».
 - **Exposition dans le portail (#598)** : « Ordre dans le portail », « Question à découvrir » et « Réponse à la question »
   (la question sans la réponse, ou l'inverse, est refusée) ; détail dans `portail.md`.
 - **5 parcours au plus par exposition (#598)** : le contrôle est sur le parcours (contrainte

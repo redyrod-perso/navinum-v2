@@ -18,9 +18,13 @@ export const api = ORIGINE_JEU ? new window.NavinumAPI({ storage: stockageDuJeu 
 
 /**
  * Réglages du portail (#504, `App\Portail\Reglages`), écrits par le serveur dans `data-reglages` de <body> : `mode`
- * (`sur_place` ou `en_ligne`) et `presence`, les phrases du musée par lieu (voir presence.js).
+ * (`sur_place` ou `en_ligne`), celui de l'exposition sur sa page (#313), sinon celui du portail, et `presence`, les phrases
+ * du musée par mode puis par lieu (voir presence.js).
  */
 export const reglages = JSON.parse(document.body?.dataset.reglages || '{}');
+
+/** Phrases de présence d'un mode : celui de la page, ou celui d'une exposition dont parle une page commune (#313). */
+export const textesPresence = (mode = reglages.mode) => reglages.presence?.[mode];
 
 /** Champs du joueur acceptés du jeu (ceux que la librairie conserve d'un joueur, sans rien d'autre). */
 const CHAMPS_JOUEUR = ['id', 'pseudo', 'token', 'expiresAt', 'appareil', 'anonyme', 'mode', 'avatar', 'avatarReglages'];

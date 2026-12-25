@@ -1,0 +1,13 @@
+{% extends 'admin/crud/form.html.twig' %}
+{% block avant_formulaire %}
+{% if entity %}
+<div class="card mb-3"><div class="card-body d-flex flex-wrap align-items-center gap-2">
+    {% if entity.visiteur %}
+        <span class="me-auto">Prêté à <a href="{{ path('admin_visiteur_edit', {id: entity.visiteur.id}) }}">{{ entity.joueur ?: 'un visiteur' }}</a>{% if entity.attribueAt %} depuis le {{ entity.attribueAt|date('d/m/Y à H:i', 'Europe/Paris') }}{% endif %}.</span>
+        {% if entity.reinitialisable %}{{ include('admin/rfid/_remettre_a_zero.html.twig', {badge: entity, court: false}) }}{% endif %}
+    {% else %}
+        <span>{{ entity.active ? 'Libre : prêt à être remis à un visiteur.' : 'Désactivé.' }}</span>
+    {% endif %}
+</div></div>
+{% endif %}
+{% endblock %}

@@ -7,6 +7,8 @@ use App\Entity\Interactif;
 use App\Entity\LaunchToken;
 use App\Entity\Parcours;
 use App\Entity\ParcoursInteractif;
+use App\Entity\Poste;
+use App\Entity\ReglagesPortail;
 use App\Entity\Visiteur;
 use App\Partie\InvitationsNominatives;
 use App\Partie\Parties;
@@ -68,6 +70,11 @@ class PartieAutreEtapeTest extends WebTestCase
     {
         try {
             array_map(static::getContainer()->get(Parties::class)->delete(...), $this->parties);
+            // Une exposition oubliée ici s'afficherait dans les pages que testent les autres classes
+            $restes = ['%'.substr($this->groupe, \strlen('Groupe'))];
+            $base = $this->em()->getConnection();
+            $base->executeStatement('DELETE FROM exposition_parcours WHERE exposition_id IN (SELECT id FROM exposition WHERE libelle LIKE ?)', $restes);
+            $base->executeStatement('DELETE FROM exposition WHERE libelle LIKE ?', $restes);
         } finally {
             parent::tearDown();
         }
@@ -253,6 +260,23 @@ class PartieAutreEtapeTest extends WebTestCase
         $this->assertSame(['aucune', null, $leaId], [$contexte['body']['config']['ville'], $contexte['body']['parcours'], $contexte['body']['visiteur']['id']]);
     }
 
+    /** Joueur d'un écran du musée (#128) : le lancement qu'il reçoit pour l'étape de la partie garde son poste. */
+    public function testLePosteSuitLeJoueur(): void
+    {
+        [$creee] = $this->partie(null);
+        [$lea, $leaId] = $this->invite('Léa');
+        $corps = $this->depuis($this->villeB, $leaId, 'Léa');
+        $page = $this->em()->getRepository(LaunchToken::class)->findOneBy(['token' => $corps['launchToken']]);
+        $poste = (new Poste())->setNom('Écran')->setExposition($page->getExposition());
+        $this->em()->persist($poste);
+        $page->setPoste($poste);
+        $this->em()->flush();
+        $r = $this->appel('POST', '/api/session/code/'.$creee['session']['code'].'/join', $lea, $corps);
+        $this->assertSame([409, 'AUTRE_ETAPE'], [$r['status'], $r['body']['code']], $r['brut']);
+        parse_str((string) parse_url($r['body']['lancement']['url'], \PHP_URL_QUERY), $q);
+        $this->assertSame((string) $poste->getId(), $this->appel('GET', '/api/launch/'.$q['nv'])['body']['poste']['id']);
+    }
+
     public function testCodeDUnAutreInteractif(): void
     {
         $autre = (new Interactif())->setLibelle('Autre jeu '.bin2hex(random_bytes(3)))->setEmplacement(Interactif::EMPLACEMENT_NAVINUM);
@@ -286,14 +310,22 @@ class PartieAutreEtapeTest extends WebTestCase
         $this->assertSame($avant, $lancements(), 'aucun lancement créé pour un joueur qui ne peut pas entrer');
     }
 
+    /** Une autre exposition du même parcours (#313), placée avant : c'est elle que prennent les lancements suivants. */
+    private function autreExposition(string $mode): void
+    {
+        $autre = (new Exposition())->setLibelle('Autre '.$this->groupe)->setMode($mode)->setOrdre(0);
+        $this->em()->persist($autre);
+        $this->villeA->getParcours()->addExposition($autre);
+    }
+
     /** @return iterable<string, array{0: callable(self): void}> */
     public static function inaccessibles(): iterable
     {
         yield 'exposition terminée' => [static function (self $t): void { $t->expo->setEndAt(new \DateTime('-2 days')); }];
         yield 'étape hors de toute exposition' => [static function (self $t): void { $t->villeA->getParcours()->removeExposition($t->expo); }];
         yield 'interactif sans adresse' => [static function (self $t): void { $t->jeu->setEmplacement(Interactif::EMPLACEMENT_EXTERNE); }];
-        yield 'partie sur une borne' => [static function (self $t): void { $t->villeA->setConfig(['ville' => 'A', 'modeBorne' => true]); }];
-        yield 'joueur sur une borne' => [static function (self $t): void { $t->villeB->setConfig(['ville' => 'B', 'modeBorne' => true]); }];
+        yield 'partie sur une borne' => [static function (self $t): void { $t->autreExposition(ReglagesPortail::EN_LIGNE); $t->expo->setMode(ReglagesPortail::SUR_PLACE); }];
+        yield 'joueur sur une borne' => [static function (self $t): void { $t->autreExposition(ReglagesPortail::SUR_PLACE); }];
     }
 
     #[DataProvider('inaccessibles')]
@@ -319,8 +351,7 @@ class PartieAutreEtapeTest extends WebTestCase
     /** Page ouverte depuis plus longtemps que la durée d'un lancement (une borne du musée) : elle est toujours dans son étape. */
     public function testLancementExpireLaPageResteDansSonEtape(): void
     {
-        $this->villeA->setConfig(['ville' => 'A', 'modeBorne' => true]);
-        $this->villeB->setConfig(['ville' => 'B', 'modeBorne' => true]);
+        $this->expo->setMode(ReglagesPortail::SUR_PLACE);
         $this->em()->flush();
         [$creee] = $this->partie($this->villeA);
         [$horsEtape] = $this->partie(null);

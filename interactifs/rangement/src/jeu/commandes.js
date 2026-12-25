@@ -53,7 +53,7 @@ async function pousserCaisse(sens, caisse) {
         mesDockers().forEach(signalerPosition);
         // Seul avec un bot : il vient sur ma case ; la poussée suivante l'emmène (`aides`)
         const bot = (etat.equipe.bots() || [])[0];
-        if (r.evenement === 'tentative') afficherMessage(bot ? `${bot.nom} (bot) arrive : pousse encore quand il est sur la même case que toi.` : textes().lourde);
+        if (r.evenement === 'tentative') afficherMessage(bot ? `${bot.nom} (robot) arrive : pousse encore quand il est sur la même case que toi.` : textes().lourde);
         else etat.message = null;
         majJeu();
         nommerCaisseTouchee(sens, caisse.element);

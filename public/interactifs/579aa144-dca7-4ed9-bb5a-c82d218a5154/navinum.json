@@ -8,9 +8,9 @@
     "source": "https://commons.wikimedia.org/wiki/File:Paris_-_The_Eiffel_Tower_in_spring_-_2307.jpg",
     "licence": "CC BY-SA 3.0"
   },
-  "version": "1.16.1",
+  "version": "1.16.2",
   "editeur": "Navinum",
-  "description": "Jeu à plusieurs de capture de zones : chaque mineur trace des lignes pour découper le voile et dévoiler une image du musée ; la plus grande surface dévoilée gagne la manche. Huit monuments du monde par défaut.",
+  "description": "Une image se cache sous un voile. Trace des lignes pour le découper, évite les rôdeurs et dévoile plus de surface que les autres. En solo contre un robot, ou à plusieurs.",
   "source_type": "html5",
   "pointEntree": "index.html",
   "credits": [
@@ -585,31 +585,31 @@
       {
         "libelle": "Premier coup de pinceau",
         "description": "Une première manche gagnée au jeu Dévoilement.",
-        "condition": "Finir premier de la première manche de Dévoilement (ex aequo compris).",
+        "condition": "Termine en tête de la première manche. Même à égalité, ça compte.",
         "unique": true
       },
       {
         "libelle": "Sans une égratignure",
         "description": "Une manche de Dévoilement gagnée sans perdre une seule vie.",
-        "condition": "Finir premier d'une manche de Dévoilement sans perdre de vie (ex aequo compris).",
+        "condition": "Termine en tête d'une manche sans perdre une seule vie.",
         "unique": true
       },
       {
         "libelle": "Grand dévoilement",
         "description": "La dernière manche de Dévoilement gagnée, au bout de toutes les images.",
-        "condition": "Finir premier de la dernière manche de Dévoilement (ex aequo compris).",
+        "condition": "Va jusqu'à la dernière manche et termine en tête.",
         "unique": true
       },
       {
         "libelle": "Petit voyageur",
         "description": "Un monument reconnu au quiz de Dévoilement.",
-        "condition": "Répondre juste au quiz d'un cartel de Dévoilement.",
+        "condition": "Après une manche, réponds juste à la question sur le monument.",
         "unique": true
       },
       {
         "libelle": "Globe-trotteur",
         "description": "Tous les monuments de Dévoilement reconnus dans une même partie.",
-        "condition": "Répondre juste à tous les quiz d'une partie de Dévoilement.",
+        "condition": "Dans une même partie, réponds juste à toutes les questions sur les monuments.",
         "unique": true
       }
     ]

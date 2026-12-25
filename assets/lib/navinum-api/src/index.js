@@ -45,6 +45,7 @@ import { Apercu } from './modules/apercu/Apercu.js';
 import { Editeur } from './modules/editeur/Editeur.js';
 import { TempsReel, Horloge } from './modules/tempsReel/TempsReel.js';
 import { Voix, MessagesVocaux } from './modules/voix/Voix.js';
+import { Rfid } from './modules/rfid/Rfid.js';
 import { avatar } from './modules/avatar/Avatar.js';
 import { commandes, Commandes } from './modules/commandes/Commandes.js';
 import { accessibilite } from './modules/accessibilite/Accessibilite.js';
@@ -84,6 +85,8 @@ export class NavinumAPI {
      *        du moment, présence du portail (défaut : true ; false : ne compte pas, voir {@link Presence})
      * @param {boolean} options.incidents - Erreurs de la librairie (API, temps réel) et incidents signalés par le jeu
      *        remontés au serveur (défaut : true ; false : rien n'est gardé ni envoyé, voir {@link Incidents})
+     * @param {boolean} options.lecteurBadge - Cet appareil a (ou n'a pas) un lecteur de badges USB (défaut : supposé d'après
+     *        l'appareil, voir {@link Rfid#disponible})
      */
     constructor(options = {}) {
         this.config = new Config(options);
@@ -118,6 +121,8 @@ export class NavinumAPI {
         this.multijoueur = new Multijoueur(this);
         /** Messages vocaux d'une partie : bouton « parler », lecture à la suite (voir {@link MessagesVocaux}, #265). */
         this.voix = new Voix(this);
+        /** Badges : lecteur USB, Web NFC (voir {@link Rfid}, #5, #619) : `api.rfid.surBadge(({ badge }) => …)`. */
+        this.rfid = new Rfid(this, options);
 
         /** Thème graphique Navinum (voir {@link Theme}) : `await api.theme.appliquer()`. */
         this.theme = new Theme(this);
@@ -202,6 +207,7 @@ export class NavinumAPI {
     async launch(token) {
         // Les événements portent le jeton du joueur connecté dans cette page (gains jamais crédités à un autre)
         this.contexte = await this.launches.resolve(token, { jetonJoueur: () => this.auth.joueurCourant?.token ?? null });
+        this.rfid.actualiserSimulateur(); // « Aperçu » de l'admin : badges simulés
         if (this.contexte) {
             // Chaque événement de la partie compte comme activité du joueur : sa session est prolongée
             const track = this.contexte.track;
@@ -313,6 +319,8 @@ NavinumAPI.TexteMisEnForme = TexteMisEnForme;
 /** Écrans déjà vus (#579) : `api.dejaVu` ; la classe sert aux tests. */
 NavinumAPI.DejaVu = DejaVu;
 NavinumAPI.Voix = Voix;
+/** Badges (#5, #619) : `api.rfid` ; la classe sert aux tests. */
+NavinumAPI.Rfid = Rfid;
 /** Remontée des incidents (#546) : `api.incidents` ; la classe sert aux tests. */
 NavinumAPI.Incidents = Incidents;
 /** Version de la librairie (posée au build depuis `package.json`). */
@@ -363,6 +371,7 @@ export {
     Apercu,
     Voix,
     MessagesVocaux,
+    Rfid,
     Incidents,
     Portail,
     Presence,

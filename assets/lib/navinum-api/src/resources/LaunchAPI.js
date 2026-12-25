@@ -15,6 +15,14 @@ export const LAUNCH_TOKEN_PARAM = 'nv';
  */
 
 /**
+ * @typedef {Object} LaunchExposition
+ * @property {string} id - UUID de l'exposition
+ * @property {string} libelle - Libellé affichable
+ * @property {('en_ligne'|'sur_place')} mode - `en_ligne` (chacun sur son appareil) ou `sur_place` (écrans partagés du
+ *           musée, #313). Pour adapter le jeu à un appareil partagé, lire `config.modeBorne`, qui vaut aussi sans exposition
+ */
+
+/**
  * @typedef {Object} LaunchInteractif
  * @property {string} id - UUID de l'interactif
  * @property {string} libelle - Libellé de l'interactif
@@ -45,12 +53,16 @@ export const LAUNCH_TOKEN_PARAM = 'nv';
  * @property {string} token - Jeton de lancement utilisé
  * @property {LaunchInteractif} interactif - Interactif lancé
  * @property {LaunchRef|null} parcours - Parcours dans lequel l'interactif est lancé
- * @property {LaunchRef|null} exposition - Exposition du parcours
- * @property {Object} config - Configuration fusionnée (valeurs du parcours par-dessus les `default` du configSchema)
+ * @property {LaunchExposition|null} exposition - Exposition d'où le jeu est lancé, avec son mode de visite
+ * @property {Object} config - Configuration fusionnée (valeurs du parcours par-dessus les `default` du configSchema).
+ *           `config.modeBorne` suit l'exposition (#313) : vrai sur place, faux en ligne
  * @property {Object<string, string>} medias - Images de la médiathèque citées par les textes mis en forme de `config`
  *           (#578) : identifiant → adresse, tenu à jour par `onConfigChange`. Voir {@link TexteMisEnForme}.
  * @property {LaunchVisiteur|null} visiteur - Visiteur identifié, ou null
  * @property {string} expiresAt - Date d'expiration du jeton (ISO-8601)
+ * @property {boolean} apercu - Ouvert par « Aperçu » dans l'admin (#619), jamais par un visiteur : outils d'essai montrés
+ * @property {{id: string, nom: string}|null} poste - Écran du musée d'où le jeu est ouvert (#128), reconnu par le serveur ;
+ *           null sur l'appareil d'un visiteur
  * @property {Object<string, string>} ressources - Ressources lourdes déclarées par l'interactif (#485) : chemin
  *           logique → adresse. Voir {@link Ressources#url}.
  * @property {LaunchMercure|null} mercure - Hub et topics Mercure, ou null (aperçu hors parcours)
@@ -82,6 +94,7 @@ export const LAUNCH_TOKEN_PARAM = 'nv';
  * - `GET  /api/launch/{token}` : contexte de lancement (404 inconnu, 410 expiré)
  * - `POST /api/launch/{token}/visiteur` : rattachement du visiteur (Authorization: Bearer)
  * - `POST /api/launch/{token}/events` : envoi d’un événement (202)
+ * - `POST /api/launch/{token}/poste` : l'écran du musée est toujours là (204)
  *
  * En pratique on utilise le raccourci {@link NavinumAPI#launch}.
  *
@@ -213,6 +226,19 @@ export class LaunchAPI {
      */
     async recupererJoueur(token) {
         return this.client.post(`${this.tokenPath(token)}/joueur`, {});
+    }
+
+    /**
+     * Signale que l'écran du musée d'où le jeu est ouvert est toujours là (#128). La librairie l'appelle d'elle-même.
+     *
+     * @param {string} token - Jeton de lancement
+     * @returns {Promise<string>} réponse vide (204)
+     * @throws {NotFoundError} Si le jeton est inconnu (404)
+     * @throws {GoneError} Si le jeton a expiré (410)
+     * @interne
+     */
+    async contactDuPoste(token) {
+        return this.client.post(`${this.tokenPath(token)}/poste`);
     }
 
     /**

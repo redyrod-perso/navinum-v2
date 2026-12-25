@@ -2,7 +2,6 @@
 
 namespace App\Controller\Admin;
 
-use App\Entity\Peripherique;
 use App\Entity\MemoireJoueur;
 use App\Entity\LaunchToken;
 use App\Entity\ParcoursInteractif;
@@ -253,7 +252,7 @@ final class InteractifAdminController extends AbstractCrudController
         /** @var Interactif $interactif */
         $interactif = $this->findEntity($id);
         $this->checkCsrf($request, 'preview'.$id);
-        $url = $this->launch->launchUrl($this->launch->createToken($interactif));
+        $url = $this->launch->launchUrl($this->launch->createToken($interactif, apercu: true));
         if (null === $url) {
             $this->addFlash('warning', 'Cet interactif n\'a pas d\'URL de lancement (champ « URL fichier interactif »).');
 
@@ -270,7 +269,6 @@ final class InteractifAdminController extends AbstractCrudController
             [ParcoursInteractif::class, 'interactif', 'étape de parcours (avec ses rendez-vous)', 'étapes de parcours (avec leurs rendez-vous)'],
             [LaunchToken::class, 'interactif', 'jeton de lancement', 'jetons de lancement'],
             [MemoireJoueur::class, 'interactif', 'mémoire de joueur', 'mémoires de joueurs'],
-            [Peripherique::class, 'interactif', 'périphérique', 'périphériques'],
         ];
     }
 }

@@ -8,7 +8,7 @@ import { PION_PARTIE, placerPartie, touchePartie } from '../../assets/portail/ch
 import { avancerScene, etatFerme } from '../../assets/portail/chemin/scene.js';
 import { tracerChemin } from '../../assets/portail/chemin/trace.js';
 import { placerPresents, repartirPresents } from '../../assets/portail/chemin/visiteurs.js';
-import { aRejoindre, depuisQuand, detailPartie, nombreParties, partiesAttendent, partiesDe, placesPartie, proposerParties, quiAttend, texteParties } from '../../assets/portail/parties.js';
+import { aRejoindre, depuisQuand, detailPartie, nombreOuvrable, nombreParties, partiesAttendent, partiesDe, placesPartie, proposerParties, quiAttend, texteParties } from '../../assets/portail/parties.js';
 
 const ECRANS = [[320, 568], [375, 812], [390, 844], [640, 360], [812, 375], [844, 390], [1024, 960], [1440, 900]];
 const partie = (autres = {}) => ({ id: 'p', etape: 'e1', exposition: 'x', interactif: 'j', jeu: 'WorldTrip', titre: 'Autour du monde', hote: { pseudo: 'Tom' }, joueurs: 1, max: 4, depuis: '2026-12-24T10:00:00+00:00', ...autres });
@@ -32,6 +32,16 @@ test('nombre de parties de la page : celles qu\'elle peut lancer, comme pour un 
     assert.deepEqual([1, 3].map(aRejoindre), ['1 partie à rejoindre', '3 parties à rejoindre']);
     assert.deepEqual([1, 3].map(partiesAttendent), ['1 partie attend des joueurs', '3 parties attendent des joueurs']);
     assert.deepEqual([1, 3].map(proposerParties), ['1 partie attend des joueurs\u00a0: la rejoindre\u00a0?', '3 parties attendent des joueurs\u00a0: en rejoindre une\u00a0?']);
+});
+
+test('nombre de parties sur place : seul, sans bouton, selon le mode de chaque exposition', () => {
+    const [ici, chezSoi, sansPartie] = [{ mode: 'sur_place', nombre: 2 }, { mode: 'en_ligne', nombre: 1 }, { mode: 'en_ligne', nombre: 0 }];
+    assert.equal(nombreOuvrable('en_ligne', [ici, chezSoi]), true, 'accueil : une partie dans une exposition en ligne suffit');
+    assert.equal(nombreOuvrable('en_ligne', [ici, sansPartie]), false, 'des parties seulement dans une exposition sur place');
+    assert.equal(nombreOuvrable('sur_place', [chezSoi]), false, 'accueil sur un écran du musée');
+    assert.equal(nombreOuvrable('en_ligne', [{ nombre: 2 }]), true, 'page d\'une exposition : ses jeux ont son mode');
+    assert.equal(nombreOuvrable('sur_place', [{ nombre: 2 }]), false);
+    assert.equal(nombreOuvrable('en_ligne', []), false);
 });
 
 test('une partie en mots : qui attend, combien de joueurs, depuis quand', () => {

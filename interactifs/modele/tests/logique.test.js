@@ -2,7 +2,8 @@
 // Un nouveau jeu garde ce fichier et y ajoute les tests de ses propres règles.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { classement, ecranDe, memoireApresPartie, memoireDepart, suiteDuVerdict, titreDeFin } from '../src/logique/enigmes.js';
+import { readFileSync } from 'node:fs';
+import { attendBadge, classement, ecranDe, memoireApresPartie, memoireDepart, REPONSE_BADGE, suiteDuVerdict, titreDeFin } from '../src/logique/enigmes.js';
 import { abandonnerAttentes, attendreAnnonce, departDeLaPartie } from '../src/logique/attente.js';
 
 test('écran selon l\'étape de la partie', () => {
@@ -101,4 +102,13 @@ test('éditeur des énigmes (#411) : ajouter, retirer (jamais la dernière), dé
     assert.equal(deplacer(liste, 1, 1), liste);
     assert.equal(modifier(liste, 1, 'question', 'C')[1].question, 'C');
     assert.equal(liste[1].question, 'B', 'liste d’origine intacte');
+});
+
+test('énigme à badge (#619) : reconnue à son réglage, et la solution livrée est celle que le jeu envoie', () => {
+    assert.equal(attendBadge({ question: 'A', badge: true }), true);
+    for (const autre of [{ question: 'A' }, { badge: false }, { badge: 'oui' }, null, undefined]) assert.equal(attendBadge(autre), false);
+    const { default: livrees } = JSON.parse(readFileSync(new URL('../public/navinum.json', import.meta.url))).configSchema.properties.enigmes;
+    const aBadge = livrees.filter(attendBadge);
+    assert.ok(aBadge.length > 0);
+    assert.ok(aBadge.every((e) => e.solution === REPONSE_BADGE));
 });

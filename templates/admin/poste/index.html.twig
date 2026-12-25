@@ -1,0 +1,10 @@
+{% extends 'admin/crud/index.html.twig' %}
+{% block row_actions %}
+{% if not item.revoked %}
+{{ include('admin/poste/_enregistrer.html.twig', {poste: item, classe: 'btn-sm btn-outline-primary'}) }}
+<form class="d-inline" method="post" action="{{ path('admin_poste_revoquer', {id: item.id}) }}" onsubmit="return confirm('Révoquer ce poste ? Son secret ne vaudra plus : l’écran redeviendra un visiteur ordinaire.')">
+    <input type="hidden" name="_token" value="{{ csrf_token('revoquer' ~ item.id) }}">
+    <button class="btn btn-sm btn-outline-secondary">Révoquer</button>
+</form>
+{% endif %}
+{% endblock %}

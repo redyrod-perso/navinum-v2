@@ -1,0 +1,22 @@
+{% extends 'portail/_layout.html.twig' %}
+{# Lien d'enregistrement d'un écran (#128), ouvert par le musée. `futur` : le poste, ou null si le lien ne vaut plus #}
+{% block title %}{{ futur ? 'Enregistrer cet écran' : 'Lien expiré' }} · Navinum{% endblock %}
+{% block popin_connexion %}{% endblock %}
+{% block contenu %}
+<div class="portail-page portail-connexion-page">
+    {% if futur %}
+    <h1>Enregistrer cet écran</h1>
+    <form class="nv-carte portail-texte" method="post" action="{{ app.request.pathInfo }}" data-controller="portail--envoi">
+        <p>Cet écran devient le poste «&#160;{{ futur.nom }}&#160;» du musée.</p>
+        <button class="nv-bouton nv-bouton--large">Enregistrer cet écran</button>
+    </form>
+    {% else %}
+    <h1>Ce lien ne vaut plus</h1>
+    <article class="nv-carte portail-texte">
+        <p>Un lien d'enregistrement sert une seule fois, dans les {{ constant('App\\Service\\Postes::LIEN_MINUTES') }} minutes. Il faut en créer un nouveau dans
+            l'administration, sur la liste des postes.</p>
+        <a class="nv-bouton nv-bouton--large" href="{{ path('portail_poste') }}">Ouvrir Navinum</a>
+    </article>
+    {% endif %}
+</div>
+{% endblock %}

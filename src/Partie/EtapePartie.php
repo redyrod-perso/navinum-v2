@@ -11,6 +11,7 @@ use App\Portail\Portail;
 use App\Repository\LaunchTokenRepository;
 use App\Service\AdressesMedias;
 use App\Service\LaunchService;
+use App\Service\ModeBorne;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
@@ -27,8 +28,8 @@ use Symfony\Component\Uid\Uuid;
  * gardé dans la partie, publié ni mis dans un lien. Ses gains et sa progression comptent donc dans la bonne étape.
  *
  * Étape accessible : dans une exposition en cours ou à venir (comme au catalogue du portail), interactif lançable, ni la
- * page du joueur ni l'étape en mode borne (appareil partagé : une borne ne quitte pas son étape, et un appareil personnel
- * ne devient pas une borne).
+ * page du joueur ni l'étape en mode borne (exposition sur place, #313 ; appareil partagé : une borne ne quitte pas son
+ * étape, et un appareil personnel ne devient pas une borne).
  */
 final class EtapePartie
 {
@@ -77,7 +78,7 @@ final class EtapePartie
             return ['error' => 'Trop de lancements : attends un instant avant de recommencer.', 'code' => 'TROP_DE_TENTATIVES'];
         }
         [$jeu, $placement, $exposition] = $lancement;
-        $cree = $this->lancements->createToken($jeu, $placement, $this->em->find(Visiteur::class, Uuid::fromString($visiteur)), $exposition);
+        $cree = $this->lancements->createToken($jeu, $placement, $this->em->find(Visiteur::class, Uuid::fromString($visiteur)), $exposition, poste: $page?->getPoste());
 
         return [
             'error' => "Cette partie se joue dans $nom.",
@@ -112,20 +113,20 @@ final class EtapePartie
     private function lancable(array $session, ?LaunchToken $origine, ?string $etape, ?LaunchToken $page): ?array
     {
         $jeu = $origine?->getInteractif() ?? $this->interactif($session);
-        if (null === $jeu || null === $jeu->getAdresseLancement() || self::borne($page?->getConfig())) {
+        if (null === $jeu || null === $jeu->getAdresseLancement() || true === $page?->estBorne()) {
             return null;
         }
         $placement = $origine?->getParcoursInteractif();
         if (null === $placement) {
-            return null === $etape && !self::borne($jeu->getConfigurationEffective()) ? [$jeu, null, null] : null;
+            return null === $etape && !ModeBorne::actif($jeu->getConfigurationEffective()) ? [$jeu, null, null] : null;
         }
-        if (self::borne($placement->getEffectiveConfig())) {
+        if ($origine->estBorne()) {
             return null;
         }
         // Exposition du lancement de la partie si elle est ouverte, sinon une autre qui contient ce parcours
         $exposition = $placement->getParcours()->expositionPour($origine->getExposition());
 
-        return null === $exposition || $exposition->estTerminee() ? null : [$jeu, $placement, $exposition];
+        return null === $exposition || $exposition->estTerminee() || $exposition->estSurPlace() ? null : [$jeu, $placement, $exposition];
     }
 
     /** Lancement d'où vient la configuration de la partie, même expiré depuis ; null sans lancement. */
@@ -150,12 +151,6 @@ final class EtapePartie
     private function jeton(mixed $jeton): ?LaunchToken
     {
         return \is_string($jeton) && '' !== $jeton && \strlen($jeton) <= 128 ? $this->jetons->findOneByToken($jeton) : null;
-    }
-
-    /** @param array<string, mixed>|null $config */
-    private static function borne(?array $config): bool
-    {
-        return true === ($config['modeBorne'] ?? null);
     }
 
     private static function id(Interactif|ParcoursInteractif|null $entite): ?string

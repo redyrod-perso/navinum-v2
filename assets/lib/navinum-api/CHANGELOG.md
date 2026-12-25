@@ -7,6 +7,67 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.94.0] - 2026-12-25
+
+### Added
+- **Poste du musée** (#128) : `ctx.poste`, `{ id, nom }` quand le jeu est ouvert depuis un écran enregistré dans l'admin, sinon `null`.
+  Le serveur le reconnaît seul : rien dans l'adresse ni dans les appels du jeu. Sur un poste, la librairie signale toutes les
+  5 minutes que l'écran est toujours là. Rien à faire dans un jeu.
+
+## [0.93.0] - 2026-12-25
+
+### Added
+- **Mode de visite au lancement** (#313) : `ctx.exposition.mode`, `en_ligne` ou `sur_place`.
+
+### Changed
+- **`config.modeBorne` suit l'exposition d'où le jeu est lancé** (#313) : toujours vrai si elle est sur place, toujours faux si elle
+  est en ligne. Il ne se règle plus étape par étape. Sans exposition (« Aperçu » de l'interactif, jeu ouvert seul), c'est le réglage de
+  l'interactif. Rien à changer dans un jeu qui lit déjà `config.modeBorne` ; le **déclarer** dans son `configSchema` dit qu'il
+  sait tourner sur une borne, et évite un avertissement dans l'admin.
+- `api.voix` : indisponible (`desactive`) sur une borne, même dans une partie ouverte depuis une exposition en ligne.
+
+## [0.92.0] - 2026-12-25
+
+### Added
+- `api.portail.catalogue()` : chaque exposition porte son `mode`, `en_ligne` ou `sur_place` (#313). Rien à changer dans un interactif.
+
+## [0.91.0] - 2026-12-25
+
+### Added
+- **Un jeu réagit au passage d'un badge** (#619) : `api.rfid.surBadge(({ badge, source, premier }) => …, { antiRebond })`.
+  `badge` est un identifiant opaque, tiré au hasard à chaque page ; le numéro du badge n'est jamais donné au jeu. Ce n'est pas une
+  connexion. Un badge laissé sur le lecteur ne compte qu'une fois. Pendant l'activation d'un badge, le jeu ne reçoit rien.
+- `api.rfid.ouvrirNfc()` : lecture par le téléphone (Web NFC), sur un geste du joueur. `api.rfid.sources()` est ouvert aux jeux.
+- **Badges simulés** (« Badge A », « Badge B », « Nouveau badge ») dans « Aperçu » de l'admin, tant que le jeu écoute les badges.
+  Contexte de lancement : `ctx.apercu`, dit par le serveur, toujours faux chez un visiteur.
+
+### Changed
+- `api.rfid.disponible()` répond aussi « oui » dans « Aperçu » de l'admin, où les badges se simulent.
+
+## [0.90.0] - 2026-12-24
+
+### Added
+- **Module `rfid`** (#5) : lecture des badges par un lecteur USB en émulation clavier, et par Web NFC sur Android en complément.
+  `api.rfid.disponible()` dit si l'appareil peut lire un badge. Réservé au portail : `activer()`, `annuler()`, `etat()`,
+  `retirer()`. Le numéro lu ne sort jamais du module, et n'est pas écrit dans la console en mode debug. Rien à changer dans un
+  interactif.
+- Option `lecteurBadge` de `new NavinumAPI()` : dit que l'appareil a (ou n'a pas) un lecteur USB, que le navigateur ne sait pas
+  reconnaître.
+- Codes d'erreur `BADGE_NON_LU` et `LECTEUR_INDISPONIBLE`.
+
+## [0.89.0] - 2026-12-24
+
+### Added
+- Codes d'erreur des badges de visiteurs (#5) : `BADGE_DEJA_ENREGISTRE`, `BADGE_DEJA_UTILISE`, `BADGE_DESACTIVE`,
+  `BADGE_RESERVE`. Réponses normales du serveur, jamais envoyées comme incidents. Rien à changer dans un interactif.
+
+## [0.88.1] - 2026-12-24
+
+### Changed
+- **« robot » au lieu de « bot »** dans ce que lit le joueur (#618) : notifications des coins Navinum (« Pinceau (robot) joue
+  avec toi », points, victoire) et message d'erreur d'un robot animé par un autre appareil. Noms techniques inchangés
+  (`partie.bots()`, `joueur.bot`, `x-navinum.bot`).
+
 ## [0.88.0] - 2026-12-24
 
 Une seule version pour les tickets du lot (#500, #501, #503 partie 2/2, #610, #611, #614).

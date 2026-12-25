@@ -50,7 +50,7 @@ Règles de « La malle à ranger » en fonctions pures, sans DOM (de la librairi
 | `savoir.js` | savoir (#348 partie 2) : `verdictDeja()` (réponse `deja` d'un verdict : trouvé ou passé), `pagesDuCarnet()` (ma part et les pages partagées par les autres), `indicesRevele()` (carnet du bot), `fusionnerInventaire()` / `inventaireDe()` (inventaire du joueur dans `api.memoire`) |
 | `plan.js` | format des plans (11 lignes de 8 caractères), `lirePlan()`, `miroir()` |
 | `solveur.js` | `resoudre()` (largeur, deux dockers supposés ; `affectation` : chaque caisse dans sa zone ; `livree` : une seule caisse poussée ; `echeance` : arrêt à l'heure donnée), `nonLivrables()` (affectations sans ordre de livraison caisse par caisse ; en cours de partie, une caisse fixée garde sa zone), `coincee()`, `replacement()`, `validerPlan()` (affectations vérifiées sur le plan, le miroir par symétrie ; accès ; `erreursDeDifficulte()`) |
-| `plans.js` | les 20 plans embarqués (5 faciles, 8 moyens, 7 difficiles), validés par `tests/plans.test.js` |
+| `plans.js` | les 50 plans embarqués (15 faciles, 18 moyens, 17 difficiles, #362), validés un par un par `tests/bibliotheque-<lot>.test.js` (contrôles communs dans `tests/bibliotheque.js`, huit lots joués en parallèle) ; un plan ajouté y entre seul, et a au moins 12 cases d'architecture différentes de chaque autre plan, miroir compris |
 | `configuration.js` | contrôles de la configuration (entrepôts, temps, annulations), `validerPlansDuMusee()` (au chargement, un plan par image ; le solveur s'arrête à 2 s, le plan est alors écarté avec un message en console), `reglagesBruts()` (entrepôts de la configuration complétés par les valeurs du jeu, pour les contrôler) |
 
 Le verdict d'une caisse vient du serveur (#348, voir « Savoir ») ; à l'entraînement, `verdictLocal(table, element,
@@ -154,9 +154,9 @@ l'anime (`animerBots()` de `src/jeu/bot.js`, à chaque battement de 250 ms) avec
 - « Changer de docker » (#346) a disparu : le bot se déplace seul, et le prendre en main ferait deux cerveaux pour un
   docker. Le joueur l'appelle en tentant la caisse lourde.
 
-Tests : `tests/bot.test.js` (chemin, rythme, aide aux caisses lourdes, poussées sans risque, conseil, et sur les 20
-plans et leurs miroirs aux trois niveaux : aucune poussée du bot dans une zone, inventaire et score vides, chaque
-affectation encore livrable).
+Tests : `tests/bot.test.js` (chemin, rythme, aide aux caisses lourdes, poussées sans risque, conseil) ; et, dans les
+lots de `tests/bibliotheque-<lot>.test.js` (`tests/partie-bot.js`), sur chaque plan embarqué et son miroir, aux trois
+niveaux : aucune poussée du bot dans une zone, inventaire et score vides, chaque affectation encore livrable.
 
 ## Savoir : verdict par le serveur (#348 partie 1)
 
@@ -240,12 +240,12 @@ Les bonnes zones sont **secrètes** : ni le build ni la configuration envoyée a
   (`validerPlansDuMusee()`) ne jouent pas : la configuration n'en a pas.
 - **Seul avec le bot** : les plans tirés sont **allégés** (`tirerPlans(…, { allege: true })`, `plans[n].allege` dans
   l'état partagé, `alleger()` de `plan.js`) : leurs caisses lourdes deviennent ordinaires, on ne pousse jamais à deux, et
-  le bot ne parle plus des caisses lourdes. Chacun des 20 plans allégé reste soluble, en miroir aussi, pour chaque
+  le bot ne parle plus des caisses lourdes. Chaque plan embarqué allégé reste soluble, en miroir aussi, pour chaque
   affectation (testé). À deux joueurs humains ou plus, rien ne change.
 
 Tests : `tests/equipe.test.js` (retour avant le blocage, coût et bilan, abandon, deux clics simultanés ; entrepôt
-suivant à la demande et après la pause, plateau réglé ; plans allégés), `tests/plans.test.js` (20 plans allégés
-solubles), `tests/jeu.test.js` (textes `ordre`, `plancher` ; plus aucun « Textes de démonstration »).
+suivant à la demande et après la pause, plateau réglé ; plans allégés), `tests/bibliotheque-<lot>.test.js` (plans
+allégés solubles), `tests/jeu.test.js` (textes `ordre`, `plancher` ; plus aucun « Textes de démonstration »).
 
 ## Design du tableau (#361)
 
@@ -267,7 +267,7 @@ solubles), `tests/jeu.test.js` (textes `ordre`, `plancher` ; plus aucun « Texte
   - Une zone ajoutée par le musée sans dessin garde sa lettre seule (`dessinZone()` rend `null`).
 - **Dockers** : petit personnage (`dessinDocker()`), casquette et maillot à la couleur du joueur (`--nv-joueur-N`,
   par `currentColor`), initiale sur le maillot, anneau aux pieds du docker du joueur ; le **bot** porte une marinière
-  (maillot rayé) et l'étiquette « bot » au-dessus de la tête. Il tient dans sa colonne (82,5 % de la
+  (maillot rayé) et l'étiquette « robot » au-dessus de la tête. Il tient dans sa colonne (82,5 % de la
   largeur d'une case) et ne dépasse que de 10 % vers le haut ; deux dockers sur une case se partagent la colonne, plus
   petits (#366). **Animé** (`Plateau.animer()`) : à chaque mise à jour, un docker qui a bougé marche, grimpe
   (case d'échelle) ou pousse (une caisse a avancé devant lui), tourné du côté où il va ; classe posée 320 ms.

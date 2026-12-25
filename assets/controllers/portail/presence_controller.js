@@ -1,12 +1,13 @@
 import { Controller } from '@hotwired/stimulus';
-import { api, estUnCompte, publierPresence, reglages } from '../../portail/navinum.js';
+import { api, estUnCompte, publierPresence, textesPresence } from '../../portail/navinum.js';
 import { phrasePresence } from '../../portail/presence.js';
 
 /*
  * « En ce moment » (#400) : la page compte parmi les présents (api.presence.suivre, avec son exposition) et affiche
  * les nombres reçus dans ses cibles `nombre` :
  *   data-lieu="musee" | "exposition:<id>" | "interactif:<id>" ; un enfant [data-n] reçoit le nombre, un enfant
- *   [data-phrase] « 12 joueurs ici » dans les mots du musée (#504). La cible est cachée quand personne n'est là ou que le serveur ne
+ *   [data-phrase] « 12 joueurs ici » dans les mots du musée (#504), dans le mode de la page ou celui de son exposition
+ *   (`data-mode`, à l'accueil, #313). La cible est cachée quand personne n'est là ou que le serveur ne
  *   sait pas (disponible: false).
  * Pour un compte connecté (et seulement si la page en a l'usage, valeur `visibles`), elle lit aussi les visiteurs qui
  * se montrent, au plus toutes les 15 s, pour la présentation des jeux. Les contrôleurs des pages lisent l'état partagé
@@ -40,7 +41,7 @@ export default class extends Controller {
             const nombre = el.querySelector('[data-n]');
             if (nombre) nombre.textContent = String(n);
             const phrase = el.querySelector('[data-phrase]');
-            if (phrase) phrase.textContent = phrasePresence(reglages.presence, type, n);
+            if (phrase) phrase.textContent = phrasePresence(textesPresence(el.dataset.mode), type, n);
         });
     }
 

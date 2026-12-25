@@ -17,6 +17,7 @@ use App\Service\LaunchService;
 use App\Service\ApercuInteractif;
 use App\Service\EditeurInteractif;
 use App\Service\MediasConfiguration;
+use App\Service\ModeBorne;
 use App\Service\OngletsConfiguration;
 use App\TempsReel\TempsReel;
 use Doctrine\ORM\EntityManagerInterface;
@@ -130,7 +131,9 @@ final class ParcoursAdminController extends AbstractCrudController
 
         // Onglets de la configuration de chaque étape (#410), chacun ouvert directement par `?onglet=`
         $onglets = [];
+        $etapes = [];
         foreach ($parcours->getParcoursInteractifs() as $pi) {
+            $etapes[(string) $pi->getId()] = $pi;
             $schema = $pi->getInteractif()->getConfigSchema();
             if (null !== $schema && ConfigSchema::isSchema($schema)) {
                 $onglets[(string) $pi->getId()] = [...OngletsConfiguration::onglets($schema), ...(null !== EditeurInteractif::page($schema) ? [['id' => 'editeur', 'titre' => 'Éditeur du jeu']] : [])];
@@ -141,6 +144,7 @@ final class ParcoursAdminController extends AbstractCrudController
             'parcours' => $parcours,
             'catalogue' => $catalogue,
             'onglets' => $onglets,
+            'sans_borne' => array_map(self::sansBorne(...), $etapes),
             // Fil en direct (canal privé, #95) : autorisation limitée au topic du parcours, envoyée au hub par la
             // librairie dans l'en-tête Authorization (pas de cookie : le hub peut être sur un autre domaine)
             'fil' => $this->tempsReel->abonnement([$topic = LaunchService::parcoursEventsTopic((string) $parcours->getId())]) + ['topics' => ['evenements' => $topic]],
@@ -166,15 +170,46 @@ final class ParcoursAdminController extends AbstractCrudController
         return $this->redirectToRoute('admin_parcours_show', ['id' => $id]);
     }
 
+    /**
+     * Schéma et valeurs reprises de l'interactif pour une de ses étapes, avec les défauts des réglages communs (#410),
+     * jamais enregistrées dans l'étape. Sans le mode borne : l'exposition décide (#313).
+     *
+     * @return array{0: ?array, 1: bool, 2: array} schéma, est-ce un JSON Schema, valeurs reprises
+     */
+    private function reglagesDEtape(ParcoursInteractif $pi): array
+    {
+        $schema = $pi->getInteractif()->getConfigSchema();
+        $base = ModeBorne::sans($pi->getInteractif()->getConfigurationEffective());
+        if (null === $schema || !ConfigSchema::isSchema($schema)) {
+            return [$schema, false, $base];
+        }
+        $schema = ModeBorne::schemaDEtape($schema);
+
+        return [$schema, true, OngletsConfiguration::base($schema, $base)];
+    }
+
+    /**
+     * Expositions sur place, non terminées, où cette étape s'ouvre en mode borne alors que son interactif ne sait pas le
+     * faire (#313) : avertissement, jamais un blocage.
+     *
+     * @return list<string> libellés
+     */
+    private static function sansBorne(ParcoursInteractif $pi): array
+    {
+        if (ModeBorne::declare($pi->getInteractif()->getConfigSchema())) {
+            return [];
+        }
+        $expositions = array_filter($pi->getParcours()->getExpositionsTriees(), static fn (Exposition $e): bool => $e->estSurPlace() && !$e->estTerminee());
+
+        return array_values(array_map(static fn (Exposition $e): string => $e->getLibelle(), $expositions));
+    }
+
     /** Formulaire générique de configuration d'un interactif placé dans le parcours. */
     #[Route('/{id}/interactifs/{placement}/config', name: 'config', requirements: ['id' => self::ID, 'placement' => self::ID], methods: ['GET', 'POST'])]
     public function configure(Request $request, string $id, string $placement): Response
     {
         $pi = $this->findPlacement($id, $placement);
-        $schema = $pi->getInteractif()->getConfigSchema();
-        $isSchema = null !== $schema && ConfigSchema::isSchema($schema);
-        // Valeurs reprises de l'interactif, avec les défauts des réglages communs (#410) : jamais enregistrées ici
-        $base = $isSchema ? OngletsConfiguration::base($schema, $pi->getInteractif()->getConfigurationEffective()) : $pi->getInteractif()->getConfigurationEffective();
+        [$schema, $isSchema, $base] = $this->reglagesDEtape($pi);
         $errors = [];
         $parOnglet = [];
         $submitted = null;
@@ -193,6 +228,8 @@ final class ParcoursAdminController extends AbstractCrudController
             // Configuration des onglets, ou fichier JSON importé (#465) : validés de la même façon
             $submitted = $this->configSoumise($request, $errors);
             $config = json_decode($submitted, true);
+            $borneDemandee = \is_array($config) && ModeBorne::actif($config);
+            $config = \is_array($config) ? ModeBorne::sans($config) : $config; // ancien export, ou saisie à la main : sans effet
             if ([] !== $errors) {
                 $submitted = null;
             } elseif (!\is_array($config) || ([] !== $config && array_is_list($config))) {
@@ -216,15 +253,19 @@ final class ParcoursAdminController extends AbstractCrudController
                 $this->em->flush();
                 $this->launch->publishConfig($pi);
                 $this->addFlash('success', 'Configuration enregistrée.');
+                if ($borneDemandee) {
+                    $this->addFlash('info', 'Le mode borne ne se règle pas dans une étape : il suit le mode de visite de l\'exposition.');
+                }
 
                 return $this->redirectToRoute('admin_parcours_show', ['id' => $id]);
             }
         }
 
-        [$affichee, $anciens] = $this->sansAnciensReglages($isSchema ? $schema : null, ConfigSchema::merge($base, $pi->getConfig() ?? []));
+        [$affichee, $anciens] = $this->sansAnciensReglages($isSchema ? $schema : null, ConfigSchema::merge($base, ModeBorne::sans($pi->getConfig() ?? [])));
 
         return $this->render('admin/parcours/config.html.twig', [
             'placement' => $pi,
+            'sans_borne' => self::sansBorne($pi),
             'titre_repli' => Portail::titreDepuis(null, $pi->getEffectiveConfig(), $schema ?? [], $pi->getInteractif()->getLibelle()), // titre vide
             'config' => $submitted ?? json_encode((object) $affichee, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES),
             'errors' => $errors,
@@ -253,12 +294,10 @@ final class ParcoursAdminController extends AbstractCrudController
     public function exportConfig(string $id, string $placement): Response
     {
         $pi = $this->findPlacement($id, $placement);
-        $schema = $pi->getInteractif()->getConfigSchema();
-        $isSchema = null !== $schema && ConfigSchema::isSchema($schema);
-        $base = $isSchema ? OngletsConfiguration::base($schema, $pi->getInteractif()->getConfigurationEffective()) : $pi->getInteractif()->getConfigurationEffective();
+        [$schema, $isSchema, $base] = $this->reglagesDEtape($pi);
 
         return $this->exportJson(
-            ConfigSchema::merge($base, $pi->getConfig() ?? []),
+            ConfigSchema::merge($base, ModeBorne::sans($pi->getConfig() ?? [])),
             $isSchema ? $schema : null,
             $this->isFullAdmin(),
             $pi->getParcours()->getLibelle().' '.$pi->getInteractif()->getLibelle(),

@@ -8,6 +8,8 @@ use App\Entity\VisiteurMedaille;
 use App\Entity\Xp;
 use App\Entity\Visiteur;
 use App\Form\VisiteurType;
+use App\Service\BadgeRefuse;
+use App\Service\Badges;
 use App\Service\CompteRefuse;
 use App\Service\CompteVisiteur;
 use App\Service\VisiteurToken;
@@ -27,6 +29,7 @@ final class VisiteurAdminController extends AbstractCrudController
         EntityManagerInterface $em,
         private readonly VisiteurToken $tokens,
         private readonly CompteVisiteur $comptes,
+        private readonly Badges $badges,
     ) {
         parent::__construct($em);
     }
@@ -78,6 +81,53 @@ final class VisiteurAdminController extends AbstractCrudController
         $this->addFlash('success', \sprintf('« %s » est déconnecté de %d appareil(s).', VisiteurToken::pseudo($visiteur), $count));
 
         return $this->redirectToRoute('admin_visiteur_index');
+    }
+
+    /** Fiche : badge du visiteur (#5). */
+    protected function donneesFiche(object $entity): array
+    {
+        /** @var Visiteur $entity */
+        return ['badge' => $this->badges->duVisiteur($entity)];
+    }
+
+    /** Remet un badge au visiteur (invité ou compte) ; `remplacer` : la fiche montrait déjà un badge. */
+    #[Route('/{id}/badge', name: 'badge_associer', requirements: ['id' => '[0-9a-f-]{36}'], methods: ['POST'])]
+    public function associerBadge(Request $request, string $id): Response
+    {
+        /** @var Visiteur $visiteur */
+        $visiteur = $this->findEntity($id);
+        $this->checkCsrf($request, 'badge'.$id);
+        if (!$visiteur->isActive()) {
+            $this->addFlash('danger', 'Ce visiteur est désactivé : pas de badge.');
+        } else {
+            try {
+                $this->badges->attribuer($visiteur, (string) $request->request->get('numero'), $request->request->getBoolean('remplacer'), accueil: true);
+                $this->addFlash('success', \sprintf('Badge remis à « %s ».', VisiteurToken::pseudo($visiteur)));
+            } catch (BadgeRefuse $e) {
+                $this->addFlash('danger', match ($e->codeMetier) {
+                    'VALIDATION' => 'Numéro de badge illisible : passez le badge à nouveau (6 caractères au moins, chiffres et lettres de A à F).',
+                    'BADGE_DESACTIVE' => 'Ce badge est désactivé.',
+                    'BADGE_DEJA_ENREGISTRE' => 'Ce visiteur a déjà un badge : confirmez son remplacement.',
+                    'BADGE_DEJA_UTILISE' => 'Ce badge est prêté à un autre visiteur : remettez-le à zéro d’abord (Matériel › Badges RFID).',
+                    default => $e->getMessage(),
+                });
+            }
+        }
+
+        return $this->redirectToRoute('admin_visiteur_edit', ['id' => $id]);
+    }
+
+    #[Route('/{id}/badge/retirer', name: 'badge_retirer', requirements: ['id' => '[0-9a-f-]{36}'], methods: ['POST'])]
+    public function retirerBadge(Request $request, string $id): Response
+    {
+        /** @var Visiteur $visiteur */
+        $visiteur = $this->findEntity($id);
+        $this->checkCsrf($request, 'badge'.$id);
+        if ($this->badges->retirer($visiteur)) {
+            $this->addFlash('success', \sprintf('Badge retiré à « %s ».', VisiteurToken::pseudo($visiteur)));
+        }
+
+        return $this->redirectToRoute('admin_visiteur_edit', ['id' => $id]);
     }
 
     /** Supprimé en cascade avec l'élément : chiffré dans la confirmation de suppression (#227). */

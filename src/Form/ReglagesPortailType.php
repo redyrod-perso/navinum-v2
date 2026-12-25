@@ -13,18 +13,21 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 /** Réglages du portail (#504) : mode, et un champ `<lieu>_<un|plusieurs>` par texte de présence. */
 class ReglagesPortailType extends AbstractType
 {
+    /** Les deux modes en mots, les mêmes pour le portail et pour une exposition (#313). */
+    public const MODES = [
+        'En ligne : chacun sur son appareil' => ReglagesPortail::EN_LIGNE,
+        'Sur place : au musée, sur ses écrans partagés (bornes)' => ReglagesPortail::SUR_PLACE,
+    ];
+
     private const NOMBRES = ['un' => 'Un seul joueur', 'plusieurs' => 'Plusieurs joueurs'];
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder->add('mode', ChoiceType::class, [
-            'choices' => [
-                'En ligne : chacun sur son appareil' => ReglagesPortail::EN_LIGNE,
-                'Sur place : au musée, sur ses écrans partagés (bornes)' => ReglagesPortail::SUR_PLACE,
-            ],
+            'choices' => self::MODES,
             'expanded' => true,
             'label' => 'Mode du portail',
-            'help' => 'Le même pour tout le portail. Sur place, le nombre de parties à rejoindre s\'affiche seul, sans bouton.',
+            'help' => 'Pour les pages communes (accueil, « En ce moment », profil), et proposé à la création d\'une exposition. Chaque exposition a ensuite son propre mode, dans sa fiche : le changer ici ne change pas les expositions existantes.',
         ]);
         foreach (ReglagesPortail::LIEUX as $lieu) {
             foreach (self::NOMBRES as $nombre => $libelle) {

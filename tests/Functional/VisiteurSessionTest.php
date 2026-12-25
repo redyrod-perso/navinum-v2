@@ -2,10 +2,12 @@
 
 namespace App\Tests\Functional;
 
+use App\Entity\Exposition;
 use App\Entity\Interactif;
 use App\Entity\LaunchToken;
 use App\Entity\LogVisite;
 use App\Entity\Parcours;
+use App\Entity\ReglagesPortail;
 use App\Entity\Visiteur;
 use App\Entity\VisiteurAppareil;
 use App\Tests\Traits\DatabaseTestTrait;
@@ -194,8 +196,9 @@ class VisiteurSessionTest extends WebTestCase
         $s = bin2hex(random_bytes(3));
         $quiz = (new Interactif())->setLibelle('Quiz borne '.$s);
         $parcours = (new Parcours())->setLibelle('Parcours borne '.$s);
-        $launch = new LaunchToken($quiz, $parcours->addInteractif($quiz, ['modeBorne' => true]));
-        foreach ([$quiz, $parcours, $launch] as $e) {
+        $exposition = (new Exposition())->setLibelle('Exposition borne '.$s)->setMode(ReglagesPortail::SUR_PLACE);
+        $launch = (new LaunchToken($quiz, $parcours->addInteractif($quiz)))->setExposition($exposition);
+        foreach ([$quiz, $exposition, $parcours, $launch] as $e) {
             $em->persist($e);
         }
         $em->flush();

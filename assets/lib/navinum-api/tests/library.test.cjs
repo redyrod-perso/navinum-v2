@@ -175,7 +175,9 @@ test('ressources saisies dans l’admin : lecture seule (aucune création, modif
 // #216 : méthodes qui appelaient des routes inexistantes, et alias obsolètes, retirés
 test('aucune méthode vers une route inexistante ni alias obsolète', () => {
     const api = makeApi({});
-    for (const nom of ['parcours', 'rfid', 'logVisites']) assert.equal(api[nom], undefined, `api.${nom} retiré`);
+    // `api.rfid` désigne depuis #5 la lecture des badges, plus l'ancienne ressource de l'admin
+    assert.equal(api.rfid.getAll, undefined);
+    for (const nom of ['parcours', 'logVisites']) assert.equal(api[nom], undefined, `api.${nom} retiré`);
     assert.equal(api.expositions.getActive, undefined);
     assert.equal(api.interactifs.logInteraction, undefined);
     for (const m of ['identifier', 'courant', 'oublier', 'getByRfid', 'register', 'auth']) {
@@ -554,11 +556,12 @@ test('memoire : l’interactif du lancement passe avant celui du manifeste', asy
 test('launch : contexte, identify et configuration à chaud', async () => {
     const token = 'a'.repeat(48);
     const api = makeApi({
-        [`GET /api/launch/${token}`]: { status: 200, body: { interactif: { id: 'i' }, config: { duree: 20 }, visiteur: null, mercure: { hub: 'http://navinum.test/.well-known/mercure', jeton: 'jwt-config', topics: { config: '/navinum/parcours-interactif/p/config' } } } },
+        [`GET /api/launch/${token}`]: { status: 200, body: { interactif: { id: 'i' }, exposition: { id: 'e', libelle: 'Expo', mode: 'sur_place' }, config: { duree: 20 }, visiteur: null, mercure: { hub: 'http://navinum.test/.well-known/mercure', jeton: 'jwt-config', topics: { config: '/navinum/parcours-interactif/p/config' } } } },
         [`POST /api/launch/${token}/visiteur`]: { status: 200, body: { visiteur: { id: 'v1', pseudo: 'Léa', anonyme: true } } },
     });
     const ctx = await api.launch(token);
     assert.equal(ctx.config.duree, 20);
+    assert.equal(ctx.exposition.mode, 'sur_place', 'mode de visite de l’exposition (#313)');
 
     assert.equal((await ctx.identify('nvv1.v1.sig')).pseudo, 'Léa');
     assert.equal(ctx.visiteur.id, 'v1');
@@ -576,6 +579,36 @@ test('launch : contexte, identify et configuration à chaud', async () => {
     assert.deepEqual(configs, [45]);
     stop();
     assert.equal(es.closed, true);
+});
+
+test('launch : sur un poste du musée, le contexte le dit et l’écran signale qu’il est là (#128)', async (t) => {
+    const token = 'b'.repeat(48);
+    const contexte = (poste) => ({ status: 200, body: { interactif: { id: 'i' }, config: {}, ...poste } });
+    const signes = () => fetch.calls.filter((c) => c.path.endsWith('/poste') || c.path.endsWith('/poste/contact')).length;
+    const tic = async () => { t.mock.timers.tick(5 * 60 * 1000); await new Promise((r) => { setImmediate(r); }); };
+    t.mock.timers.enable({ apis: ['setInterval'] });
+
+    assert.equal((await makeApi({ [`GET /api/launch/${token}`]: contexte({}) }).launch(token)).poste, null);
+    await tic();
+    assert.equal(signes(), 0, 'rien sur l’appareil d’un visiteur');
+
+    let reponse = { status: 204, body: null };
+    const api = makeApi({
+        [`GET /api/launch/${token}`]: contexte({ poste: { id: 'p', nom: 'Entrée' } }),
+        [`POST /api/launch/${token}/poste`]: () => reponse,
+        'POST /api/portail/poste/contact': { status: 204, body: null },
+    });
+    assert.deepEqual((await api.launch(token)).poste, { id: 'p', nom: 'Entrée' });
+    await tic();
+    reponse = { status: 503, body: { error: 'Indisponible' } };
+    await tic();
+    assert.equal(signes(), 2, 'une panne n’arrête pas');
+    reponse = { status: 410, body: { error: 'Jeton de lancement expiré', code: 'LIEN_EXPIRE' } };
+    await tic();
+    await tic();
+    assert.equal(signes(), 3, 'arrêté : le lancement ne vaut plus');
+    await api.portails.contactDuPoste();
+    assert.equal(signes(), 4, 'page du portail');
 });
 
 test('launch sans jeton : null (mode autonome)', async () => {
@@ -2608,12 +2641,12 @@ test('bandeau (#332) : le bot porte la marque « bot » (arrivée au départ, po
     await partie.rejoindre('BotBandeau', 'Léa');
     await partie.demarrer('salle-1');
     await flush();
-    assert.deepEqual(textes(), ['Pinceau (bot) joue avec toi'], 'le bot est annoncé une fois, marqué « bot »');
+    assert.deepEqual(textes(), ['Pinceau (robot) joue avec toi'], 'le bot est annoncé une fois, marqué « robot »');
     const avecBot = (score) => partie.recevoir({ ...etat.session, bots: [{ ...etat.session.bots[0], score }] });
     avecBot(1);
-    assert.ok(textes().includes('Pinceau (bot) marque un point'));
+    assert.ok(textes().includes('Pinceau (robot) marque un point'));
     avecBot(2);
-    assert.ok(textes().includes('Pinceau (bot) gagne la partie'), 'victoire du bot, marquée « bot »');
+    assert.ok(textes().includes('Pinceau (robot) gagne la partie'), 'victoire du bot, marquée « robot »');
     assert.equal(textes().filter(t => t.includes('joue avec toi')).length, 1, 'pas annoncé deux fois');
     await partie.quitter();
     api.bandeau.masquer();
@@ -3986,6 +4019,18 @@ async function partieVocale(groupe, { vocal = { actif: true, duree: 20 }, demarr
     await flush(); await flush();
     return { etat, routes, apiA, apiB, alice, bob };
 }
+
+test('voix : jamais sur une borne, même dans une partie qui permet les messages (#313)', async () => {
+    const { apiA, apiB, alice, bob } = await partieVocale('Voix borne');
+    apiA.contexte = { config: { modeBorne: true } };
+    apiB.contexte = { config: { modeBorne: false } };
+    const borne = apiA.voix.pour(alice, { media: fauxMedia().media });
+    const telephone = apiB.voix.pour(bob, { media: fauxMedia().media });
+    assert.deepEqual([borne.disponible(), borne.etat().raison], [false, 'desactive']);
+    assert.equal(telephone.disponible(), true);
+    borne.fermer();
+    telephone.fermer();
+});
 
 test('voix (#265) : micro demandé seulement à l’appui, enregistrement envoyé au groupe, lu chez les autres, micro rendu', async () => {
     const { etat, apiA, apiB, alice, bob } = await partieVocale('Voix');

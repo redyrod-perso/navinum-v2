@@ -3,9 +3,13 @@
 namespace App\Controller\Admin;
 
 use App\Entity\Exposition;
+use App\Entity\Poste;
 use App\Form\ExpositionType;
+use App\Portail\Reglages;
 use App\Portail\SaisieDeScene;
 use App\Portail\Scenes;
+use App\Service\ModeBorne;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -19,6 +23,11 @@ final class ExpositionAdminController extends AbstractCrudController
 {
     use OrganisateurScopeTrait;
     use SceneAdminTrait;
+
+    public function __construct(EntityManagerInterface $em, private readonly Reglages $reglages)
+    {
+        parent::__construct($em);
+    }
 
     protected function config(): array
     {
@@ -54,6 +63,30 @@ final class ExpositionAdminController extends AbstractCrudController
         return $this->pageDeScene($request, $exposition, $scenes, $saisie, 'admin/exposition/scene.html.twig', ['exposition' => $exposition]);
     }
 
+    /** Nouvelle exposition : le mode du portail est proposé (#313). */
+    protected function createEntity(): object
+    {
+        return (new Exposition())->setMode($this->reglages->lire()->getMode());
+    }
+
+    /** Exposition sur place (#313) : ses jeux qui ne savent pas tourner sur une borne. */
+    protected function donneesFiche(object $entity): array
+    {
+        /** @var Exposition $entity */
+        return ['sans_borne' => ModeBorne::incompatibles($entity)];
+    }
+
+    /** Le même avertissement une fois l'exposition enregistrée : rien n'est bloqué. */
+    protected function redirectAfterSave(object $entity): Response
+    {
+        /** @var Exposition $entity */
+        if ([] !== ($jeux = ModeBorne::incompatibles($entity))) {
+            $this->addFlash('warning', \sprintf('Exposition sur place : « %s » ne %s pas tourner sur un appareil partagé (mode borne).', implode(' », « ', $jeux), 1 === \count($jeux) ? 'sait' : 'savent'));
+        }
+
+        return parent::redirectAfterSave($entity);
+    }
+
     protected function listQueryBuilder(): QueryBuilder
     {
         return $this->scopeExpositions(parent::listQueryBuilder(), 'e');
@@ -77,6 +110,12 @@ final class ExpositionAdminController extends AbstractCrudController
         $org = $this->currentOrganisateur();
 
         return null !== $org && $entity->getOrganisateurEditeur() === $org;
+    }
+
+    /** Supprimé en cascade avec l'exposition : chiffré dans la confirmation de suppression (#227). */
+    protected function cascades(): array
+    {
+        return [[Poste::class, 'exposition', 'poste', 'postes']];
     }
 
     protected function formOptions(object $entity): array

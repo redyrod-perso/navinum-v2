@@ -8,9 +8,9 @@
     "source": "https://commons.wikimedia.org/wiki/File:Le_jeu_de_l%27oie._Jeux_des_filles_Jeux_des_gar%C3%A7ons._Paris_Mus%C3%A9es_20231013163121.jpg",
     "licence": "CC0"
   },
-  "version": "1.9.0",
+  "version": "1.9.1",
   "editeur": "Navinum",
-  "description": "Quiz à choix multiples en groupe : un leader choisit le thème, tous les joueurs du groupe répondent aux mêmes questions et les scores s'affichent en temps réel.",
+  "description": "Choisis un thème et réponds avant la fin du temps. Seul ou à plusieurs, tout le monde a les mêmes questions : qui aura le meilleur score ?",
   "source_type": "html5",
   "pointEntree": "index.html",
   "events": [
@@ -596,13 +596,13 @@
       {
         "libelle": "Sans faute",
         "description": "Toutes les réponses justes dans une partie de quiz.",
-        "condition": "Répondre juste à toutes les questions d'une partie.",
+        "condition": "Réponds juste à toutes les questions d'une partie.",
         "unique": true
       },
       {
         "libelle": "Champion du quiz",
         "description": "Victoire dans une partie à plusieurs joueurs.",
-        "condition": "Gagner une partie de quiz contre au moins un autre joueur.",
+        "condition": "Gagne une partie de quiz contre au moins un autre joueur.",
         "unique": true
       },
       {

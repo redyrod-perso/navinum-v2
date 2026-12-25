@@ -58,6 +58,14 @@ class Exposition
     #[ORM\Column(type: 'integer', nullable: true)]
     private ?int $ordre = null;
 
+    /**
+     * Mode de visite (#313), dans les mots du portail : `ReglagesPortail::EN_LIGNE` ou `SUR_PLACE`. Null jusqu'à
+     * l'enregistrement si personne ne l'a choisi : il devient alors celui du portail ({@see \App\Portail\ModeDesExpositions}).
+     */
+    #[Assert\Choice(choices: ReglagesPortail::MODES, message: 'Mode inconnu.')]
+    #[ORM\Column(length: 20)]
+    private ?string $mode = null;
+
     #[ORM\ManyToOne(targetEntity: Contexte::class)]
     #[ORM\JoinColumn(name: 'contexte_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?Contexte $contexte = null;
@@ -165,6 +173,25 @@ class Exposition
         $this->ordre = $ordre;
 
         return $this;
+    }
+
+    public function getMode(): ?string
+    {
+        return $this->mode;
+    }
+
+    /** Null : celui du portail, à l'enregistrement. */
+    public function setMode(?string $mode): self
+    {
+        $this->mode = $mode;
+
+        return $this;
+    }
+
+    /** Visitée sur les écrans partagés du musée : ses jeux s'ouvrent en mode borne ({@see \App\Service\ModeBorne}). */
+    public function estSurPlace(): bool
+    {
+        return ReglagesPortail::SUR_PLACE === $this->mode;
     }
 
     public function getContexte(): ?Contexte

@@ -303,7 +303,7 @@ Interactifs → Configurer). Plus de fichiers `.txt`.
     images citées par un texte secret n'y sont pas. Une image citée ne peut pas être supprimée de la médiathèque.
 - Lancement : `<url>?nv=<jeton>` (`LaunchToken`, 12 h) → `GET /api/launch/{jeton}` (contexte + config),
   `POST /api/launch/{jeton}/events` (→ `LogVisite`, base de la gamification). Côté JS : `await api.launch()`.
-- Temps réel (Mercure) : topic `/navinum/parcours-interactif/{id}/config` (config à chaud),
+- Temps réel (Mercure) : topic `/navinum/parcours-interactif/{id}/config` (config à chaud ; `…/config/sur-place` dans une exposition sur place, #313),
   `/navinum/parcours/{id}/events` (fil en direct de l'admin).
 - Nouvel interactif = un manifeste `navinum.json` importé (admin → Interactifs → Importer, ou `app:interactif:import`).
 - Contrat complet : `docs/projet/contrat-lancement.md`.
@@ -441,7 +441,7 @@ Décision du porteur (05/12/2026) : aucun jeu ne se joue seul. `App\Partie\Bots`
   publié avec le libellé du bot et `bot: <id>`, débit compté à part de celui du joueur.
 - Librairie (0.50.0) : `partie.bots()`, `marquerPoint({ bot })`, `signaler(type, donnees, { bot })`, bot dans
   `etat.joueurs` (`bot: true`). Doc du développeur : `docs/projet/kit-developpeur.md`.
-- **Bandeau** (0.51.0) : le bot porte la marque « bot » dans les notifications (« Pinceau (bot) joue avec toi » au
+- **Bandeau** (0.51.0) : le bot porte la marque « robot » dans les notifications (« Pinceau (robot) joue avec toi » au
   départ, points marqués, victoire). Le bandeau n'a pas d'autre liste des joueurs.
 - **Couleurs des joueurs** (thème, 0.51.0) : `--nv-joueur-1` à `--nv-joueur-6` dans `public/theme/navinum.css`
   (corail, lavande, bleu, rose, vert, sable ; valeurs propres à la variante sable), exposées par
@@ -520,7 +520,8 @@ dans `SessionController`, tests `PartieVocalTest`. Librairie : module `api.voix`
   et le jouera), `Cache-Control: private, no-store`, `nosniff` ; nom de fichier contrôlé (UUID + extension).
 - **Réglages** : le jeu, à la racine de son `configSchema` : `"x-navinum": { "vocal": false }` (aucun message) ou
   `{ "vocal": { "duree": 15 } }` (défaut 20 s, 30 s au plus) ; le musée : `vocal: false` dans la configuration du
-  placement ou de l'interactif, et `modeBorne: true` les coupe aussi (403 `NON_AUTORISE`).
+  placement ou de l'interactif, et le mode borne les coupe aussi (403 `NON_AUTORISE`). Dans une partie ouverte depuis une
+  exposition en ligne, la librairie les coupe sur la page d'une borne (#313).
 - **Conservation courte** : fichiers dans `var/vocaux/<env>/<partie>/` (hors `public/`, hors base : jamais dans ses
   sauvegardes) ; effacés dès que la partie n'est plus en cours (fin, nouveau lobby, suppression, groupe dispersé) ;
   filet de sécurité au-delà de 6 h (`Vocaux::purger()`), appelé par l'application à chaque envoi et création de partie,
@@ -639,7 +640,8 @@ Lecture :
   la nouvelle page, gains et progression dans l'étape de la partie. Pendant le changement de page, la place n'est réservée
   que pour une invitation nominative ; par code, un refus éventuel (partie complète) s'affiche dans la nouvelle page. Le
   nom d'étape donné au joueur est son titre, sinon celui de son parcours. Appareil partagé : une borne ne quitte pas son
-  étape, et un téléphone n'entre pas dans une partie jouée en mode borne depuis une autre étape. Tests :
+  étape, et un téléphone n'entre pas dans une partie jouée en mode borne depuis une autre étape (le mode vient de
+  l'exposition du lancement, #313 ; la même étape ouverte dans deux expositions reste la même étape, chacun garde son mode). Tests :
   `PartieAutreEtapeTest`, `tests/parties` (quiz et WorldTrip).
 - **Reprendre ou Nouvelle partie** (#540, librairie seulement) : le retour n'est silencieux que pendant le **délai
   d'inactivité** (`x-navinum.retour.inactivite`, 15 s par défaut, depuis le départ ou la dernière activité notée) ;
@@ -906,7 +908,7 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
     (`initiales(noms)`, `src/logique/joueurs.js` : « M1 », « M2 » si deux noms commencent pareil). Chaque zone
     capturée garde une **teinte de 30 %** de la couleur de son propriétaire, visible aussi sur l'image entière en fin
     de manche.
-  - **Panneau** (1.7.1) : une carte par joueur (pastille à l'initiale, nom, « bot », % dévoilé, vies ; la sienne
+  - **Panneau** (1.7.1) : une carte par joueur (pastille à l'initiale, nom, « robot », % dévoilé, vies ; la sienne
     soulignée de sa couleur, contour or quand son tracé est touché, estompée si éliminé), son score, une
     **jauge commune empilée** par couleur (`partsDevoilees`) avec la marque de l'objectif. Annonces dans une zone
     `role="status"` (« Pioche a touché ton tracé. Referme-le avant que la mèche te rattrape. »).
@@ -1007,7 +1009,7 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   - **progression sous le plateau**, à sa largeur : jauge commune empilée (une part par joueur) avec la marque de
     l'objectif, puis « Dévoilé 42 % / 70 % » et « Manche 3/8 · 1:24 » en chiffres à largeur fixe ;
   - **joueurs** : une puce de 36 px par joueur (pastille, nom, %, vies ; deux colonnes à partir de 4 joueurs, la
-    pastille seule en paysage ; sur téléphone en paysage, « (toi) » et « bot » ne sont lus que par un lecteur
+    pastille seule en paysage ; sur téléphone en paysage, « (toi) » et « robot » ne sont lus que par un lecteur
     d'écran, pour que le nom tienne, #455) ;
   - **places réservées** : une ligne pour les effets en cours, deux lignes pour l'annonce (trois en paysage), coupées
     au-delà ; rien ne bouge quand un message arrive ;
@@ -1248,8 +1250,11 @@ ordinateur). Décrits ci-dessous ; détails dans `interactifs/rangement/README.m
     au départ et après chaque poussée de la solution ;
   - règles de difficulté : poussées (facile ≤ 8, moyen 8 à 14, difficile ≥ 14) ; échelle continue en facile ; échelles
     en zigzag, muret de deux briques et poussées sur deux étages en difficile.
-  20 plans embarqués « à fosses » : une zone sous le niveau où roulent les caisses forme une fosse ; remplie, elle sert
-  de pont, ce qui permet toutes les affectations. `configuration.js` : contrôles de la configuration, et
+  50 plans embarqués (15 faciles, 18 moyens, 17 difficiles, #362). Chaque plan ajouté à la bibliothèque a au moins 12
+  cases d'architecture (vide, bloc, échelle, zone) différentes de chaque autre plan, miroir compris (testé), et le
+  conseil du bot vient au départ. Plans « à fosses » : une zone sous le niveau où roulent les caisses forme une fosse ;
+  remplie, elle sert de pont, ce qui permet toutes les affectations. `configuration.js` : contrôles de la
+  configuration, et
   `validerPlansDuMusee()` : plans du musée validés au chargement, un par image, écartés (message en console) s'ils
   sont invalides ; le solveur reçoit une **échéance** (2 s) et s'arrête de lui-même. Toutes les affectations ne sont
   vérifiées que sur le plan : les règles sont symétriques, le miroir donne le même résultat (contrôlé par un test).
@@ -1307,7 +1312,7 @@ ordinateur). Décrits ci-dessous ; détails dans `interactifs/rangement/README.m
     bilan, le score et « Entrepôt suivant » : n'importe quel joueur ouvre le suivant (`entrepotSuivant()`), sinon il
     s'ouvre seul après 30 s. Le premier entrepôt a « Commencer » ; seul avec le bot, son annonce dure 2 s au lieu de 6
     (mesure : aucun calcul ne retardait le premier plateau, seulement cette préparation).
-  - **Seul avec le bot** : plans allégés (caisses lourdes ordinaires), chacun des 20 plans restant soluble en miroir
+  - **Seul avec le bot** : plans allégés (caisses lourdes ordinaires), chaque plan embarqué restant soluble en miroir
     pour chaque affectation (testé) ; à deux humains ou plus, rien ne change.
 - **Design du tableau** (#361, jeu seulement, rien dans le socle) : dessins SVG embarqués (`src/affichage/dessins.js`,
   faits pour le jeu, aucune ressource en ligne) choisis d'après l'emoji `icone` des objets et l'`id` des zones, sans
@@ -1321,7 +1326,7 @@ ordinateur). Décrits ci-dessous ; détails dans `interactifs/rangement/README.m
   (textes à valider par le musée), exposition et parcours. Contrôles de cohérence (entrepôts, zones connues, zones assez nombreuses) dans le test PHP ; le
   serveur refuse aussi de démarrer une partie dont le tirage est impossible (400 `VALIDATION`).
 - Tests : `npm test` (node --test, comme les autres jeux), un test par règle des sections 2 et 3 ; chaque plan et
-  son miroir validés, allégés aussi ; retour avant le blocage et entrepôt suivant (#360) ; dessins (#361) ; tailles des caisses et dockers dans leur case (#366, règles de `styles.css`) ; `PartieMalleARangerTest` (PHP : vrai manifeste et vrai jeu de données, partie complète par
+  son miroir validés, allégés aussi (`tests/bibliotheque-<lot>.test.js`, huit lots joués en parallèle, avec le contrôle du bot sur chaque plan) ; retour avant le blocage et entrepôt suivant (#360) ; dessins (#361) ; tailles des caisses et dockers dans leur case (#366, règles de `styles.css`) ; `PartieMalleARangerTest` (PHP : vrai manifeste et vrai jeu de données, partie complète par
   l'API, rien de secret publié, carnets répartis et partagés, indices d'équipe, deux parties aux objets différents,
   chargement et retrait du jeu de données) ; `JeuMalleARangerGamificationTest` (XP et médailles sur les valeurs du
   serveur, jamais celles du navigateur).

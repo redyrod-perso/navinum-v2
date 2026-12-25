@@ -13,7 +13,9 @@
 <p class="text-secondary">
     {% if schema %}Ce formulaire est généré à partir des réglages que l'interactif déclare. Seuls les réglages modifiés ici sont propres au parcours ; les autres suivent la <a href="{{ path('admin_interactif_config', {id: interactif.id}) }}">configuration de l'interactif</a>.
     {% else %}Cet interactif ne déclare pas de JSON Schema : la configuration se saisit directement en JSON.{% endif %}
+    Le mode borne (appareil partagé) ne se règle pas ici : une exposition sur place l'active, une exposition en ligne jamais.
 </p>
+{{ include('admin/parcours/_sans_borne.html.twig', {expositions: sans_borne}) }}
 
 {# Titre (#464) et adresse (#399) de l'étape dans le portail : l'adresse reste stable quand le titre change #}
 {% set exposition = parcours.expositionsTriees|first %}

@@ -27,7 +27,8 @@ final class ReglagesProductionTest extends TestCase
     /** @param array<string, string> $valeurs */
     private function reglages(array $valeurs, string $environnement = 'prod'): ReglagesProduction
     {
-        return new ReglagesProduction($environnement, $this->racine, $valeurs);
+        // Clé des badges (#5) : correcte, sauf dans les tests qui la donnent
+        return new ReglagesProduction($environnement, $this->racine, $valeurs + ['BADGE_CLE' => str_repeat('c3', 32)]);
     }
 
     public function testHorsProductionRienNEstControle(): void
@@ -79,8 +80,8 @@ final class ReglagesProductionTest extends TestCase
         $racine = \dirname(__DIR__, 3);
         foreach (['.env', '.env.prod'] as $fichier) {
             $valeurs = (new \Symfony\Component\Dotenv\Dotenv())->parse((string) file_get_contents($racine.'/'.$fichier));
-            $reglages = new ReglagesProduction('prod', $racine, ['APP_SECRET' => $valeurs['APP_SECRET'] ?? '', 'MERCURE_JWT_SECRET' => $valeurs['MERCURE_JWT_SECRET'] ?? '']);
-            $this->assertCount(2, $reglages->problemes(), $fichier);
+            $reglages = new ReglagesProduction('prod', $racine, ['APP_SECRET' => $valeurs['APP_SECRET'] ?? '', 'MERCURE_JWT_SECRET' => $valeurs['MERCURE_JWT_SECRET'] ?? '', 'BADGE_CLE' => $valeurs['BADGE_CLE'] ?? '']);
+            $this->assertCount(3, $reglages->problemes(), $fichier);
         }
     }
 }

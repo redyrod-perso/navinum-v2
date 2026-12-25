@@ -41,7 +41,7 @@ vérifiées par le serveur, les événements et l'XP ou les médailles attendus.
 `PartieArchivesEnigmesTest.php` (partie complète jouée par l'API).
 
 Puis, dans l'admin : **Interactifs › « Aperçu »** lance le jeu avec sa configuration par défaut, sans parcours ni
-exposition (le **bac à sable**). Pour le placer dans un parcours : admin › Parcours.
+exposition (le **bac à sable**). Un jeu qui attend un badge y montre « Simuler un badge » (#619). Pour le placer dans un parcours : admin › Parcours.
 
 Pendant le développement, `npm run dev` sert le jeu avec Vite (rechargement à chaud) ; la librairie, le thème et
 `/config.js` viennent du Navinum local. Pour tester avec un vrai lancement, ajouter à l'adresse de Vite le paramètre
@@ -88,6 +88,7 @@ Il montre, dans `src/main.js`, `src/ecrans/` et `src/jeu/` :
 | Écrans d'entrée en partie à plusieurs (créer, rejoindre par code ou lien, jouer seul, salle d'attente, lancer), communs à tous les jeux ; places déclarées dans `x-navinum.joueurs` | `api.multijoueur.entree(partie, { lancer, seulChoisi })`, `entree.afficher(element)`, `entree.demarrer()` (`src/ecrans/accueil.js`, #426, #433, voir ci-dessous) ; en mode borne, nom demandé avant |
 | Après une partie jouée seul : rejoindre une partie ouverte ou en créer une | `api.multijoueur.rejouerAvecDautres({ partie, element, seul, rejointe })` (0.87.0, #499 ; « Rejoindre avec un code » depuis 0.88.0 ; voir « Parties ouvertes ») |
 | Réponses vérifiées par le serveur (solutions jamais envoyées au navigateur) | épreuve `/enigmes`, `partie.verifier(reponse, { element })` |
+| Énigme réglée en passant un badge, ou par un bouton sans lecteur | `api.rfid.surBadge()` (`src/jeu/reponse.js`, #619) ; `badge: true` dans la configuration |
 | XP et médailles | `api.gamification.evenement('enigmes.terminees', …)` + règles du manifeste |
 | Thème marque blanche (facultatif) | classes `nv-*`, variables `--nv-*` (`src/styles.css`) |
 | Animation avec sa version sans mouvement | `@media (prefers-reduced-motion: reduce)` (`src/styles.css`) |
@@ -119,6 +120,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | `api.gamification` | Événements de jeu → XP et médailles (règles du manifeste) | `evenement(type, payload)`, `medailles()` |
 | **`api.memoire`** | **Retenir quelque chose d'une partie à l'autre** (niveau atteint, record personnel, options) | voir ci-dessous |
 | `api.dejaVu` | **Montrer une seule fois** un tutoriel, un conseil, une nouveauté (#579, 0.85.0) | `vu(cle)`, `marquer(...cles)`, `effacer()` ; voir [ci-dessous](#écrans-déjà-vus-apidejavu-0850-579) |
+| `api.rfid` | **Réagir à un badge** passé devant le lecteur (#619, 0.91.0) : valider, désigner un joueur, ouvrir une étape. Pas une connexion ; le numéro du badge n'est jamais donné au jeu | `surBadge(({ badge, source, premier }) => …)` → `arreter()` ; `disponible()` ; téléphone : `ouvrirNfc()` sur un geste ; toujours prévoir un bouton ; voir [ci-dessous](#réagir-à-un-badge-apirfidsurbadge-0910-619) |
 | `api.theme` | Thème Navinum (facultatif) | `appliquer()`, `variables()` (dont `joueur1` à `joueur6` : couleurs des joueurs d'une partie, #332) |
 | `api.erreurs` | Messages d'erreur prêts à afficher | `decrire(err)` → `{ titre, message, action }` |
 | `api.incidents` | **Erreurs remontées au serveur** (#546, 0.76.0) : les erreurs de la librairie (API, temps réel) partent **sans rien faire** ; une erreur propre au jeu se signale | `signaler(err, { module, code })`, `ignorer(code)` ; voir ci-dessous |
@@ -501,8 +503,8 @@ partie.onSignal(({ pilote, moi }) => { if (moi || pilote) return; /* … */ });
   `api.configuration.charger()` (`manifest.configSchema['x-navinum'].bot`) et le niveau dans `config[champ]` ; le jeu
   tire lui-même le libellé et anime le bot (voir « Animer le bot » ci-dessous).
 - **Affichage** : le bot est dans `etat.joueurs`, après les joueurs (`bot: true`, `id`, `niveau`, `pilote`) ; montrez-le
-  autrement qu'à sa couleur (forme ou marque « bot »). Les coins Navinum le font seuls dans leurs notifications :
-  « Pinceau (bot) joue avec toi » au départ, « Pinceau (bot) marque un point », « Pinceau (bot) gagne la partie ».
+  autrement qu'à sa couleur (forme ou marque « robot »). Les coins Navinum le font seuls dans leurs notifications :
+  « Pinceau (robot) joue avec toi » au départ, « Pinceau (robot) marque un point », « Pinceau (robot) gagne la partie ».
 - **Couleurs des joueurs** : `--nv-joueur-1` à `--nv-joueur-6` du thème (`api.theme.variables()` : `joueur1` à
   `joueur6`), dans l'ordre des joueurs, bot compris ; distinctes entre elles et de la progression, de la récompense,
   de l'erreur, de l'accent et du texte, dans les variantes nuit et sable. Prévoyez une couleur de secours par joueur
@@ -1005,6 +1007,42 @@ try {
     return;
 }
 ```
+
+### Réagir à un badge (`api.rfid.surBadge`, 0.91.0, #619)
+
+Sur une borne avec un lecteur USB, ou un téléphone Android, passer un badge déclenche un événement dont le jeu fait ce qu'il
+veut : valider une réponse, désigner un joueur, ouvrir une étape, lancer une animation. **Ce n'est pas une connexion** : le joueur
+ne change pas.
+
+```javascript
+const arreter = api.rfid.surBadge(({ badge, source, premier }) => {
+    if (premier) ajouterEquipier(badge); else designer(badge);
+});
+arreter();   // à la fin de la partie
+```
+
+- `badge` : identifiant opaque, le même à chaque passage du même badge **tant que la page est ouverte**. Ce n'est pas le numéro du
+  badge, et il change à la page suivante : ne pas l'enregistrer.
+- `source` : `usb`, `nfc` ou `simule`. `premier` : premier passage de ce badge remis à un jeu depuis l'ouverture de la page.
+- **Toujours une autre action** (un bouton) : `api.rfid.disponible()` répond « oui » sur tout appareil à souris, car un lecteur USB
+  ressemble à un clavier. Le jeu doit pouvoir continuer sans badge.
+- **Pas de focus dans un champ** pendant l'attente : le lecteur y écrirait le numéro, et rien ne serait déclenché.
+- **Un lecteur USB tape le numéro au clavier** : les chiffres et les lettres A à F passent aussi par les raccourcis du jeu. Ne pas
+  s'en servir comme commandes sur un écran qui attend un badge. La touche Entrée du lecteur, elle, est retenue.
+- **Badge laissé sur le lecteur** : un seul événement. Il compte de nouveau après 2 s sans être lu (`{ antiRebond: 500 }` pour
+  changer).
+- **Téléphone Android** : montrer un bouton si `api.rfid.sources().includes('nfc')`, et appeler `api.rfid.ouvrirNfc()` dans le clic.
+  Refus ou NFC éteint : erreur `LECTEUR_INDISPONIBLE`, à afficher sans bloquer. La lecture se ferme avec la dernière écoute :
+  garder une seule écoute du début à la fin de la partie.
+- **Aucun gain sur la seule foi d'un badge** : le serveur ne sait pas s'il est vraiment passé.
+- Le jeu ne reçoit rien pendant qu'un visiteur active son badge.
+
+**Sans matériel** : Interactifs › « Aperçu » dans l'admin. Dès que le jeu écoute, « Simuler un badge », en bas à gauche, propose
+« Badge A », « Badge B » et « Nouveau badge ». L'adresse de cet aperçu (`?nv=…`) marche aussi avec `npm run dev`. Pour essayer le
+jeu sans lecteur : `new NavinumAPI({ lecteurBadge: false })`. Un visiteur ne voit jamais ces boutons ; ils sont cachés par un
+`<dialog>` ouvert avec `showModal()`.
+
+**Exemple** : la dernière énigme du modèle (`interactifs/modele/src/jeu/reponse.js` et `src/ecrans/jeu.js`).
 
 ### Coins Navinum, score et commandes du jeu (`api.bandeau`, 0.60.0, #427)
 
@@ -1669,7 +1707,7 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
 - **Aperçu du jeu (`x-navinum.apercu`, #580)** : `{ "page": "apercu.html", "onglets": ["textes"] }`, page du build montrée à côté
   du formulaire (voir « Aperçu du jeu à côté du formulaire de l'admin »).
 - **Réglages communs et noms réservés (onglet Général, #410)** : Navinum fournit lui-même, avec un titre et une aide
-  écrits une fois, les réglages que lit le socle ; **un jeu n'a plus à les déclarer**. S'il les déclare encore, sa
+  écrits une fois, les réglages que lit le socle ; **un jeu n'a plus à les déclarer** (sauf `modeBorne`, voir ci-dessous). S'il les déclare encore, sa
   déclaration l'emporte (bornes, titre) et le champ reste dans Général. Ces noms sont réservés : ne les employez pas
   pour autre chose.
   - `joueursMax` (si `x-navinum.joueurs` est déclaré) : joueurs au plus dans une partie, entre `min` et `max` de la
@@ -1681,10 +1719,15 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
     niveau par défaut. Un jeu qui les déclare lui-même leur garde ce sens, avec un `enum` pris dans les `id` des
     niveaux (`items.enum` pour la liste) : tout autre emploi est refusé à l'import.
   - `vocal` (si `x-navinum.vocal` est déclaré) : `false` coupe les messages vocaux pour cette étape.
-  - `modeBorne` (**tous les jeux**) : appareil partagé. Le joueur saisit son pseudo sur place, il est déconnecté à la
+  - `modeBorne` (**tous les jeux**) : appareil partagé. **L'exposition décide** (#313) : toujours vrai si elle est sur place,
+    toujours faux si elle est en ligne ; il ne se règle que pour l'interactif ouvert seul, hors d'une exposition. **Déclarez-le**
+    (`{ "type": "boolean", "default": false }`) si votre jeu sait tourner sur une borne : sans cette déclaration, l'admin
+    avertit le musée qui place le jeu dans une exposition sur place. Le joueur saisit son pseudo sur place, il est déconnecté à la
     fin de chaque partie, rien n'est conservé sur l'appareil, et un nouveau joueur reprend le même lancement sans
     hériter des gains du précédent ; les messages vocaux sont coupés. Le jeu le lit dans `config.modeBorne` s'il doit
-    adapter son écran de fin (« Joueur suivant »).
+    adapter son écran de fin (« Joueur suivant »). `ctx.exposition.mode` (`en_ligne` ou `sur_place`, librairie 0.93.0) dit
+    le mode de visite lui-même ; `ctx.poste` (`{ id, nom }` ou `null`, librairie 0.94.0, #128) dit de quel écran enregistré du musée le
+    jeu est ouvert. Pour l'appareil partagé, lisez `config.modeBorne`.
   - `bandeau` (**tous les jeux**, défaut `true`) : le jeu affiche le bandeau Navinum (`api.bandeau.afficher()`) sauf
     si `config.bandeau === false` (affichage plein écran). Le socle ne l'affiche pas à sa place : un jeu qui ne lit
     pas `bandeau` doit le faire pour que le réglage serve.
@@ -1840,7 +1883,10 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
 - `gamification.medailles` : **la seule déclaration des médailles du jeu** (libellé, description, condition, unique,
   image relative au dossier du jeu). L'import les crée ; ensuite l'admin fait foi (#169).
   Sa `condition` est lue par le visiteur, sur son profil du portail (#603), avec le nom du jeu, tant que la médaille reste à
-  gagner ; ensuite, c'est sa `description`. Écrire les deux pour lui, sans détail de réglage (« seuil réglable »).
+  gagner ; ensuite, c'est sa `description`. Écrire les deux pour lui, à l'impératif et en le tutoyant (« Réponds juste à… »),
+  sans détail de réglage (« seuil réglable ») ni de fabrication (« vérifié par le serveur »). Même règle pour la `description` du
+  manifeste : c'est la présentation du jeu, avant « Jouer ». Un seuil chiffré est celui livré : le texte ne suit pas une
+  configuration changée. Dire « robot » au joueur, jamais « bot » (#618, garde-fou : `tests/Unit/TextesVisiteurTest.php`).
   `"partagee": true` (#502) : médaille commune à plusieurs jeux, rattachée à aucun.
 - **Jeu à plusieurs : le bonus et la médaille « En équipe »** (#502). Le modèle les déclare déjà, à garder dans un jeu à
   plusieurs, avec l'événement de fin du jeu (listé dans `scoreSession`) :
@@ -2614,7 +2660,7 @@ hauteur manque le plus.
   `env(safe-area-inset-*)` des écrans à encoche. Un petit bouton qui doit le rester à l'écran (pastille d'une carte)
   agrandit sa zone de toucher par un pseudo-élément (`::after { content: ""; position: absolute; inset: -6px; }`).
 - **640 × 360, le plus petit paysage** (#455) : c'est là que tout se serre. Vérifier que le HUD finit avant les
-  boutons qui le suivent, qu'un nom n'est pas coupé (« (toi) », « bot » peuvent n'être lus que par un lecteur
+  boutons qui le suivent, qu'un nom n'est pas coupé (« (toi) », « robot » peuvent n'être lus que par un lecteur
   d'écran), qu'une liste en deux colonnes ne déborde pas (`repeat(2, minmax(0, 1fr))`, pas `1fr 1fr`) et qu'une
   ligne de boutons à côté du joystick passe sur deux lignes en portrait plutôt que de se chevaucher. L'écran commun
   « Jouer à plusieurs » (`nv-entree`) y retire le détail des trois choix pour qu'ils tiennent sans défiler.
@@ -2685,5 +2731,6 @@ hauteur manque le plus.
   lobby.
 - **Zones cliquables sur mobile** : un détail de 10 px avec 12 px de tolérance fait environ 20 px à l'écran ; prévoir
   un zoom.
-- **Tester tôt dans le bac à sable** (« Aperçu ») puis dans un parcours lancé depuis le portail (`?nv=`), en mode borne
-  et hors borne, à deux joueurs.
+- **Tester tôt dans le bac à sable** (« Aperçu ») puis dans un parcours lancé depuis le portail (`?nv=`), dans une
+  exposition sur place (mode borne) et dans une exposition en ligne, à deux joueurs. Pour voir le mode borne dans « Aperçu »,
+  activez-le dans la configuration de l'interactif.
