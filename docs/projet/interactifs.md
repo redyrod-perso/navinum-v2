@@ -186,7 +186,7 @@ autres (vérifié à la lecture). `POST /api/session/ouverte/{id}/join` `{ playe
 réservée aux comptes qui se montrent (403 `PROFIL_CACHE`, 401 `NON_IDENTIFIE`) ; partie inconnue ou plus listée : 404
 `SESSION_INTROUVABLE` ; remplie entre-temps : 409 `GROUPE_COMPLET`. Le joueur entré ainsi porte `ouverte: true` dans
 `players[]`. La partie garde le **lieu de son lancement** (`etape` = ParcoursInteractif, `exposition`, du jeton `?nv=`,
-repris d'un lobby à l'autre) pour le lien de la liste. **Temps réel** : à chaque enregistrement, `saveSession` compare
+repris d'un lobby à l'autre) pour le lien de la liste. **Temps réel** : à chaque enregistrement, `EnregistrementPartie::enregistrer()` compare
 la partie à son dernier état annoncé (drapeau interne `ouverteAnnoncee`, retiré de l'état publié) et publie
 `partie.ouverte` ou `partie.fermee` sur le canal du portail `/navinum/presence`, avec `{ interactif, exposition }`
 seulement (jamais qui) : ouverture, fermeture, démarrage, partie pleine, place libérée, groupe dispersé (partie
@@ -334,8 +334,8 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
   délivré et par lecture de la présence ; chaque ligne porte la route et l'identifiant de connexion de l'en-tête
   `X-Navinum-Connexion` (`[A-Za-z0-9_-]{6,40}`, sinon ignoré), envoyé par la librairie (0.57.0) sur chaque appel, avec
   le topic marqueur `/navinum/connexions/<id>` dans ses abonnements au hub. Ni e-mail, ni IP, ni jeton.
-  `TempsReel::publier(..., journal: ['partie' => code, 'emetteur' => pseudo])` ; dans `SessionController`,
-  `publierPartie()` le fait pour le topic de la partie. **Journal du navigateur** : `api.tempsReel.journal` (connexions
+  `TempsReel::publier(..., journal: ['partie' => code, 'emetteur' => pseudo])` ; dans les routes des parties,
+  `CanalPartie::publier()` le fait pour le topic de la partie. **Journal du navigateur** : `api.tempsReel.journal` (connexions
   au hub, relectures, page cachée ou revenue, repères du jeu) envoyé par lots à `POST /api/session/{id}/journal`
   (`App\TempsReel\JournalNavigateur` : forme et limites ; débit `journal_navigateur`), lignes `navigateur.<événement>`
   datées de l'événement (horloge commune). Lecture : `app:temps-reel:chronologie` (voir `environnements.md`).
@@ -366,7 +366,7 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
   après un état plus récent. Elle effaçait la dernière trouvaille d'un autre joueur, pour de bon si la partie était finie :
   30 points sur un écran, 40 sur l'autre. `Parties::save()` donne à chaque état un numéro croissant, `session.revision`, et
   `Partie.recevoir()` ignore tout état plus ancien que le dernier appliqué (réponse, publication, événement rejoué,
-  relecture). Une route qui rend `session` rend l'état **enregistré** (retour de `saveSession()`), jamais celui d'avant :
+  relecture). Une route qui rend `session` rend l'état **enregistré** (retour de `EnregistrementPartie::enregistrer()`), jamais celui d'avant :
   il porterait un ancien numéro. Lire un tel cas : dans la chronologie, un compteur du jeu qui recule juste après le verdict.
 - **Attente garantie** (#428, librairie 0.64.0) : `partie.attendre(condition, { delaiMax, signal, nom })` attend le
   départ ou une annonce de l'état partagé en relisant l'état de la session et l'état partagé à intervalle croissant
@@ -514,7 +514,7 @@ niveaux, ce qu'ils changent est l'affaire de l'interactif.
 
 Un joueur maintient un bouton, sa voix (20 s au plus) part à son groupe, qui l'entend à la fin de l'enregistrement :
 pas de conversation continue, aucun service extérieur (décision du porteur). Serveur : `App\Partie\Vocaux`, routes
-dans `SessionController`, tests `PartieVocalTest`. Librairie : module `api.voix` (0.48.0 ; micro demandé à l'appui,
+dans `Api\PartieVocalController`, tests `PartieVocalTest`. Librairie : module `api.voix` (0.48.0 ; micro demandé à l'appui,
 `MediaRecorder`, lecture à la suite, clavier), voir le kit du développeur et le README de la librairie.
 
 - **Réglages connus des joueurs** : la session porte `vocal` → `{ actif, duree }` (calculé à l'ouverture du lobby
@@ -593,7 +593,7 @@ Lecture :
   élément liste les identifiants (champ `identifiant`, défaut `id`) ou rangs des éléments requis. Calculées au
   démarrage et gardées dans `epreuve.requiert` (rang → rangs, objet JSON, seulement s'il y en a) ; entrées inconnues,
   hors des éléments joués ou en cycle (tri de Kahn) ignorées. `verrouilles` est **déduit** à chaque publication
-  (`SessionController::publique()`, par joueur, à partir des éléments réglés) : rien à écrire par le client.
+  (`LecturePartie::publique()`, par joueur, à partir des éléments réglés) : rien à écrire par le client.
   `verifier` : élément visé fermé → 409 `VERROUILLE` ; sans cible, les éléments fermés sont exclus de la recherche (une
   bonne réponse à une étape fermée ne fuit pas) ; réponse avec `debloques`. `indice` saute les éléments fermés.
 - **État partagé** : `session.etatPartage = { json, version }` (gardé **encodé** pour qu'un objet vide reste un objet),
@@ -626,9 +626,9 @@ Lecture :
   gagnant et XP affichés 5 à 6 min après ce départ ; les XP sont comptés même s'ils s'en vont). Un départ par « Quitter » ne
   fait jamais attendre.
 - **Léger pour le serveur** : le délai est comparé à la date de départ à chaque demande. Une partie dont tous les
-  joueurs sont partis reste fermée aux nouveaux venus pendant le délai, puis est abandonnée (`isOver()` : personne de
+  joueurs sont partis reste fermée aux nouveaux venus pendant le délai, puis est abandonnée (`LecturePartie::estFinie()` : personne de
   présent ni de revenable ; de même pour un lobby, #480 : le suivant qui arrive ouvre un nouveau lobby, qu'il entre par
-  `join`, par le code ou en « créant » le groupe public du même nom : `SessionController::entrer()` fait le retour, #609). Les joueurs partis ne bloquent pas la fin d'une épreuve (« chacun a tout réglé »,
+  `join`, par le code ou en « créant » le groupe public du même nom : `EntreePartie::entrer()` fait le retour, #609). Les joueurs partis ne bloquent pas la fin d'une épreuve (« chacun a tout réglé »,
   `Deroulement::enJeu()`).
 - **Le dernier joueur attendu s'en va** (#609, épreuve `partage: false`, `Deroulement::plusPersonneAttendu()`) : les autres ont
   fini leur part, la fin et le vainqueur sont calculés. Départ volontaire : tout de suite. Page fermée : une fois le délai de
@@ -671,7 +671,7 @@ Lecture :
 - **Une partie se joue dans son étape** (#591, librairie 0.86.0) : une partie est désignée par l'interactif et le groupe,
   sa configuration vient du lancement de l'hôte (`source`). Un joueur venu d'une autre étape, ou d'un lien sans lancement,
   jouait avec la configuration de sa propre page. Le contrôle est au même endroit pour tous les chemins
-  (`SessionController::accueillir()` et `EtapePartie::refus()`, avant tout enregistrement) ; la librairie remplace la page
+  (`EntreePartie::accueillir()` et `EtapePartie::refus()`, avant tout enregistrement) ; la librairie remplace la page
   par le lancement reçu, puis `partie.reprendre()` termine l'entrée. Garanties : jamais deux changements de page de suite
   (`AUTRE_ETAPE` reçu une seconde fois est rendu comme une erreur), une seule place, verrou « un seul onglet » repris par
   la nouvelle page, gains et progression dans l'étape de la partie. Pendant le changement de page, la place n'est réservée
@@ -748,13 +748,13 @@ Lecture :
   publiée). `Deroulement::terminer()` ne passe plus la partie à `finished` quand elle est active : l'épreuve est figée
   (`epreuve.fin`), la partie reste `playing` (donc rien à changer pour la présence, les signaux, l'état partagé, les
   messages vocaux, le retour ni « En partie » du portail).
-- `POST /api/session/{id}/epreuve` (`SessionController::epreuveSuivante()`, contrôles communs `parLeLeader()`) :
+- `POST /api/session/{id}/epreuve` (`PartieEpreuveController::epreuveSuivante()`, contrôles communs `parLeLeader()`) :
   `Enchainement::suivante()` archive l'épreuve finie dans `session.epreuves` (50 au plus : rang, clé, résultat,
   gagnant, fin, scores par libellé), efface `indicesVus` et `passes` des joueurs, redémarre l'épreuve
   (`Deroulement::demarrer()` remet `score`, `erreurs`, `indices`, `resolus`, `essais`) avec `rang` +1 et son `debut`,
   puis la répartition est refaite (`repartir()`). Le tirage passe par `lancerEpreuve()`, commun avec `start`.
 - `POST /api/session/{id}/terminer` : `Enchainement::terminerPartie()` (épreuve en cours terminée, puis `finished`).
-  Sans appel, `isOver()` libère le groupe après `ABANDON_DELAY` comme pour toute partie en cours.
+  Sans appel, `LecturePartie::estFinie()` libère le groupe après `ABANDON_DELAY` comme pour toute partie en cours.
 - Gamification : `SessionScoreVerifier` lit l'épreuve courante (en cours ou juste terminée), `duree` depuis
   `epreuve.debut`, et ajoute `epreuveRang`. Résultat envoyé en retard (#481) : `suivante()` garde aussi les 3 dernières
   épreuves telles qu'à leur fin (`session.epreuvesRecentes` : épreuve, score / erreurs / indices des joueurs, éléments
@@ -777,13 +777,13 @@ Lecture :
   d'être révélés. `Indices::indiceTexte()` : progression par joueur (`players[].indicesVus`) ou commune
   (`epreuve.indices`, textes révélés publiés avec `reste`, le nombre d'indices encore disponibles) avec `equipe` dans
   une épreuve partagée ; compte `indices` +1.
-- `SessionController::indice()` : `{ element? }` ; zone élargie d'abord (comportement d'origine), puis texte.
+- `PartieEpreuveController::indice()` : `{ element? }` ; zone élargie d'abord (comportement d'origine), puis texte.
 - Tests : `PartieIndicesTest` (Archives oubliées : indices d'équipe, ordre, fin de liste, rien d'exposé avant la
   demande ; quiz : chacun les siens ; liste non secrète ignorée ; élément verrouillé) ; zone : `PartieTrouvaillesTest`.
 
 ### Indice de coopération (#283)
 
-- `Cooperation::cooperation()` : déduit à chaque publication (`SessionController::publique()`, `players[].cooperation`),
+- `Cooperation::cooperation()` : déduit à chaque publication (`LecturePartie::publique()`, `players[].cooperation`),
   rien de stocké en plus. +1 par élément réparti partagé (`repartition.partages`, pointeur sous `<cle>/<rang>/`) avant
   la résolution de l'élément `rang` ; +1 par élément conjoint résolu dont le joueur est un des `participants` (au moins
   deux). Les participants sont gardés dans la résolution (`Conjoint::noterParticipants()`, au moment où l'élément
@@ -848,10 +848,11 @@ Lecture :
   | `Indices` | `indices` (#259), compte des indices | `indicesTexte()`, `indiceTexte()`, `compterIndice()` |
   | `Cooperation` | indice de coopération (#283) | `cooperation()` |
 
-  Appelants : `SessionController` (routes `start`, `verifier`, `indice`, `passer`, `fin`, publication) et
-  `SessionScoreVerifier` (score contrôlé). Tests : `tests/Unit/Partie/EpreuveTest.php` et les `Partie*Test` fonctionnels ;
-  garde-fou `EpreuveDecoupeTest` (300 lignes au plus par fichier, classes finales sans propriété, méthodes statiques).
-- **Socle générique** : le moteur (`src/Partie`, `SessionController`, gamification, portail, `ConfigSchema`, module
+  Appelants : `Api\PartieEpreuveController` (routes `start`, `verifier`, `indice`, `passer`, `commencer`, `fin`),
+  `SessionController` (départ d'un joueur) et `SessionScoreVerifier` (score contrôlé). Tests :
+  `tests/Unit/Partie/EpreuveTest.php` et les `Partie*Test` fonctionnels ; garde-fou `EpreuveDecoupeTest` (300 lignes au
+  plus par fichier, classes finales sans propriété, méthodes statiques).
+- **Socle générique** : le moteur (`src/Partie`, contrôleurs des parties, gamification, portail, `ConfigSchema`, module
   `multijoueur`) ne contient aucun nom ni comportement propre à un jeu (vérifié par
   `tests/Unit/Partie/SocleGeneriqueTest.php`) ; un besoin d'un jeu devient une option générique de la déclaration. Les
   tests, eux, ont un scénario par jeu.

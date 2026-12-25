@@ -2,7 +2,7 @@
 
 namespace App\Tests\Functional;
 
-use App\Controller\SessionController;
+use App\Partie\CanalPartie;
 use App\TempsReel\JournalNavigateur;
 use App\TempsReel\JournalTempsReel;
 use App\Tests\Traits\JoueursTrait;
@@ -81,7 +81,7 @@ class JournalNavigateurTest extends WebTestCase
 
         $lignes = $this->lignesNavigateur();
         $this->assertSame(['navigateur.connexion.ouverte', 'navigateur.manche.depart', 'navigateur.page.cachee', 'navigateur.etat.relu'], array_column($lignes, 'message'));
-        $cle = substr(SessionController::sessionTopic($id), \strlen('/navinum/parties/'));
+        $cle = substr(CanalPartie::sessionTopic($id), \strlen('/navinum/parties/'));
         foreach ($lignes as $ligne) {
             $this->assertSame($cle, $ligne['cle']);
             $this->assertSame($code, $ligne['partie']);

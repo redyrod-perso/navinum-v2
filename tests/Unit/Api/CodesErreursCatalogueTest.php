@@ -28,7 +28,7 @@ final class CodesErreursCatalogueTest extends TestCase
     ];
 
     /** Contrôleurs qui répondent en JSON : toute réponse `['error' => …]` y porte un `code`. */
-    private const CONTROLEURS_JSON = ['src/Controller/Api', 'src/Controller/SessionController.php', 'src/Security'];
+    private const CONTROLEURS_JSON = ['src/Controller/Api', 'src/Controller/SessionController.php', 'src/Partie', 'src/Security'];
 
     public function testTousLesCodesEmisCoteSymfonySontAuCatalogue(): void
     {

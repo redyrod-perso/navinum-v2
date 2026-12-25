@@ -2,7 +2,7 @@
 
 namespace App\Tests\Functional;
 
-use App\Controller\SessionController;
+use App\Partie\CanalPartie;
 use App\TempsReel\JournalTempsReel;
 use App\TempsReel\Presence;
 use App\Tests\Traits\JoueursTrait;
@@ -70,7 +70,7 @@ class JournalTempsReelTest extends WebTestCase
         $this->poster($client, "/api/session/$id/start", ['playerName' => 'Alice'], 'pas valable !');
         $this->assertResponseIsSuccessful();
 
-        $cle = substr(SessionController::sessionTopic($id), \strlen('/navinum/parties/'));
+        $cle = substr(CanalPartie::sessionTopic($id), \strlen('/navinum/parties/'));
         $publications = $this->lignes('publication');
         $this->assertCount(3, $publications);
         $this->assertSame(['Alice', 'Bob', 'Alice'], array_column($publications, 'emetteur'), 'pseudo de l\'auteur de chaque changement');

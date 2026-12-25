@@ -2,7 +2,7 @@
 
 namespace App\Tests\Functional;
 
-use App\Controller\SessionController;
+use App\Partie\CanalPartie;
 use App\Partie\Abandons;
 use App\Partie\Parties;
 use App\Partie\Retour;
@@ -77,7 +77,7 @@ class PartieAbandonTest extends WebTestCase
 
     private function aliceLa(): void
     {
-        $this->abonnes[SessionController::sessionTopic($this->groupe)] = ['Alice'];
+        $this->abonnes[CanalPartie::sessionTopic($this->groupe)] = ['Alice'];
     }
 
     public function testPartieQuitteeSansPrevenirCloseApresLeDelaiDeRetour(): void
@@ -149,7 +149,7 @@ class PartieAbandonTest extends WebTestCase
     public function testPartieFinieNestPlusRelue(): void
     {
         $this->partieSolo();
-        $canal = SessionController::sessionTopic($this->groupe);
+        $canal = CanalPartie::sessionTopic($this->groupe);
         $this->suivre(time());
         $this->assertContains($canal, $this->lus, 'partie en cours : suivie');
 
@@ -168,7 +168,7 @@ class PartieAbandonTest extends WebTestCase
         $this->assertSame(200, $this->post('/api/session/'.rawurlencode($this->groupe).'/reglages', 'Alice', ['options' => ['status' => 'finished']])['status']);
         $this->assertSame(200, $this->post('/api/session/'.rawurlencode($this->groupe).'/start', 'Alice')['status']);
         $this->suivre(time());
-        $this->assertContains(SessionController::sessionTopic($this->groupe), $this->lus);
+        $this->assertContains(CanalPartie::sessionTopic($this->groupe), $this->lus);
     }
 
     /** #609 : salle d'attente dont le téléphone de l'hôte dort (il envoie le code par une autre application) : gardée. */

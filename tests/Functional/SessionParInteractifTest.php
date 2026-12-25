@@ -2,7 +2,7 @@
 
 namespace App\Tests\Functional;
 
-use App\Controller\SessionController;
+use App\Partie\CanalPartie;
 use App\Entity\Interactif;
 use App\Entity\LaunchToken;
 use App\Partie\Parties;
@@ -80,6 +80,6 @@ class SessionParInteractifTest extends WebTestCase
     {
         $this->assertSame('Classe 4B', Parties::id('Classe 4B', null));
         $this->assertNotSame(Parties::cle(Parties::id('Classe 4B', $this->quiz)), Parties::cle(Parties::id('Classe 4B', $this->sept)));
-        $this->assertMatchesRegularExpression('#^/navinum/parties/[0-9a-f]{64}$#', SessionController::sessionTopic(Parties::id('Classe 4B', $this->quiz)));
+        $this->assertMatchesRegularExpression('#^/navinum/parties/[0-9a-f]{64}$#', CanalPartie::sessionTopic(Parties::id('Classe 4B', $this->quiz)));
     }
 }
