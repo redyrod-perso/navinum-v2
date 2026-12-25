@@ -69,6 +69,7 @@ les réutilise alors et ne les retire jamais. `--dry-run` montre la liste avant 
 | `archives-oubliees` | « Les Archives oubliées » (#254), mission « La bibliothèque interdite » (#262, #263) : briefing, trois salles reliées qui s'ouvrent au fil des énigmes, cinq énigmes (une de chaque type : code, ordre, choix, zone, association), solutions, indices et débriefings secrets dans la configuration du placement ; exposition et parcours | dev, prod, test |
 | `rangement-voyage` | « La malle à ranger » (#348), le port de Marseille vers 1880 : interactif, 8 zones, 15 marchandises et 8 pages de carnet dans la configuration du placement (zone, fiche, indices et pages secrets : le serveur tire les objets de chaque entrepôt, juge chaque caisse et répartit les pages ; textes à valider par le musée), exposition et parcours | dev, prod, test |
 | `worldtrip` | « WorldTrip » (#373, missions #392) : interactif, exposition « Le tour du monde en 3D » et quatre parcours, quatre voyages : le marché (Rosa, deux objets) et la mission de Rosa (un quiz devant les citrons, un dialogue, l'amphore à rapporter), puis le village côtier et la mission de Marco (un dialogue, son filet à rapporter) ; Marseille vers 1880 (#493 : premier parcours, 7 PNJ en costumes de 1880, 6 objets, 4 missions au niveau Explorateur et 2 plus courtes en Découverte (#573), textes à relire par le musée ; médailles des monuments du carnet, une par niveau, déclarées par le manifeste) ; Bordeaux vers 1880 (#557 : 7 personnages, 6 objets, 4 missions au niveau Explorateur et 2 en Découverte, ses deux médailles) ; bonne réponse, indices et explication de chaque étape secrets, réplique du compagnon (#484) publique aux étapes de Rosa | dev, prod, test |
+| `passion-cuisine` | Passion « Cuisine » (#409) : les jeux existants déclinés sur un thème, sans changement de code. Exposition « Cuisine » et un parcours « À table ! » : le quiz (3 thèmes de 10 questions, une anecdote par question) et Dévoilement (8 tableaux et photos du domaine public ou CC0) ; source de chaque fait en commentaire, textes à valider ; licences dans `LICENCE.md` ; les images de Dévoilement sont livrées dans son dossier (`images/cuisine/`) | dev, prod, test |
 | `test-minimal` | Une exposition, un parcours avec le quiz, deux médailles, une image | test, dev |
 | `parties-test` | Parties automatiques à 2 joueurs (#456, `bin/parties-test`) : un parcours où Dévoilement (2 manches de 20 s), 7 différences (une scène, course de 90 s) et la Malle à ranger (un entrepôt de 30 s) sont placés en configuration courte, et le quiz deux fois avec un thème différent (#591) ; interactifs partagés, jamais modifiés | dev, test |
 
@@ -142,7 +143,7 @@ exposition:
       couleur: '#5cc2b5'              # entre guillemets, sinon YAML lit un commentaire
       objets:                         # 0 à 5 images détourées (PNG ou WebP) ; aucune : sol obligatoire
         - { image: '@image:barque', taille: 1.2, animation: flotte }
-    publics: Tout public
+    publics: Tout public              # pas de clé pour le mode (#313) : l'exposition prend celui du portail, puis l'admin
     langues: fr
     debut: '2026-01-15'
     fin: '2027-06-30'
@@ -188,6 +189,9 @@ revient à la scène automatique. `retirer` supprime les images des scènes du j
 Images : domaine public ou droits acquis, source et licence toujours renseignées ; 1 600 px au plus pour garder le
 dépôt léger.
 
+`@image:cle` vaut pour `logo`, `illustration`, `image` et `scene`, **pas dans la `config`** d'une étape. Une image de niveau ou
+de scène de jeu y est un fichier livré dans le dossier de l'interactif (`images/…`), crédité dans son manifeste.
+
 Crédits (#447) : `titre`, `auteur`, `source` et `licence` de chaque image sont **montrés aux visiteurs** sur la page
 « Crédits » du portail (`/credits`), sans rien déclarer de plus. Écrire la licence sous son nom exact (« CC BY-SA 4.0 »,
 « CC0 », « Domaine public ») : le lien vers son texte en dépend. Les œuvres livrées dans le dossier d'un interactif se
@@ -197,7 +201,7 @@ licence incertains : ne pas deviner, ne pas utiliser l'image.
 ### Objets détourés des scènes (#605)
 
 Les expositions « Impressionnistes », « Le monde marin », « Œil de lynx au musée », « Le tour du monde en 3D », « Le port
-de Marseille » et « Monuments du monde » livrent leur scène. Leurs objets sont dans `images/scene/`, déclarés dans
+de Marseille », « Monuments du monde » et « Cuisine » livrent leur scène. Leurs objets sont dans `images/scene/`, déclarés dans
 `image` comme les autres (clé `scene-…`), et contrôlés par `tests/Unit/JeuxDeDonnees/ScenesLivreesTest.php` :
 
 - **WebP transparent, 150 Ko au plus**, 600 px de côté suffisent (720 pour un très grand objet) : un objet est montré sur
@@ -209,7 +213,7 @@ de Marseille » et « Monuments du monde » livrent leur scène. Leurs objets so
   calme de l'œuvre (l'eau, un mur uni) avec `cadrage` ; un objet du même ton que son sol disparaît.
 - `balance` et `flotte` conviennent à ce qui a un sens (un navire, un animal) ; `traverse` et `tourne` le retournent.
 - Un jeu ne se sert que de ses propres images : le navire de Signac est donc dans deux jeux.
-- **Étapes** : « Impressionnistes », « Le monde marin », « Œil de lynx au musée » et « Le tour du monde en 3D » donnent une
+- **Étapes** : « Impressionnistes », « Le monde marin », « Œil de lynx au musée », « Le tour du monde en 3D » et « Cuisine » donnent une
   `scene` à chaque placement, car le même interactif y sert plusieurs fois. Un jeu à un seul thème (Dévoilement, La malle à
   ranger, Les Archives oubliées) la porte dans son manifeste (`x-navinum.scene`, `docs/projet/kit-developpeur.md`) : rien à
   écrire ici.
