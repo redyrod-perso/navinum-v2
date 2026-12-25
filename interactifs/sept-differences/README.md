@@ -31,6 +31,8 @@ npm run dev     # serveur Vite ; /build et /theme sont relayés vers le Navinum 
   réservée (aucun saut de mise en page), outils (agrandir, réduire, indice) en boutons-icônes ronds : sous les images
   en portrait, en bas de la bande des coins à gauche en paysage. Sur téléphone, le titre de la scène n'est lu que par
   les lecteurs d'écran pendant la partie. Règles `nv-avec-bandeau` retirées.
+- **Fin de partie (1.14.0)** : les images restent seules 1,5 s, puis le résultat se pose dessus. « Revoir les différences » le
+  replie (images, repères et zoom), « Voir mon résultat » le ramène. Sous le résultat, le jeu est `inert`.
 - **Éditeur des scènes et des zones (1.7.0, #412)** : page `editeur/index.html` (`src/editeur/`, React), ouverte par
   l'admin dans l'onglet « Éditeur du jeu » de la configuration (déclarée par `x-navinum.editeur`, avec
   `"secrets": true` pour recevoir les zones en clair). Choix des deux images dans la médiathèque ; un appui pose une

@@ -13,9 +13,13 @@ test('outils du jeu : un bouton « Quitter la partie » pendant le jeu', () => {
     assert.match(app, /quitter: <>/, 'son icône');
 });
 
-test('fin de partie : le résultat seul, sans les images, les outils ni la liste des trouvailles', () => {
-    const fin = app.match(/if \(termine\) \{\s*return \(([\s\S]*?)<\/main>/)?.[1] ?? '';
+test('fin de partie : le résultat par-dessus les images, qu’on peut revoir avec leurs repères', () => {
+    const rendu = app.match(/<main className="sd-jeu"[\s\S]*?\n {8}<\/>/)?.[0] ?? '';
+    const [plateau, fin] = rendu.split('</main>');
+    assert.equal(plateau.match(/<Scene [^>]*trouvees=\{trouvees\}[^>]*desactive=\{termine\}/g)?.length, 2, 'images gardées, sans effet au toucher');
     assert.match(fin, /<Fin /);
-    assert.doesNotMatch(fin, /<Scene|sd-outils|sd-hud/);
+    assert.match(app, /onClick=\{revoir\}[^\n]*Revoir les différences/);
+    assert.match(plateau, /Voir mon résultat/);
+    assert.match(app, /setTimeout\(\(\) => setVue\('bilan'\), PAUSE_AVANT_BILAN\)/, 'les images seules un instant');
     assert.doesNotMatch(app, /Ce que tu as découvert/);
 });

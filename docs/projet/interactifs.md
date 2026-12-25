@@ -876,7 +876,8 @@ servis par Navinum. La CI reconstruit et vérifie que le build publié correspon
   rougit sous 20 s, mauvais clics), une ligne d'annonce réservée (aucun saut quand un résultat s'affiche), outils (zoom,
   indice) en boutons-icônes ronds : sous les images en portrait, dans la bande des coins à gauche en paysage. Le titre de
   la scène n'est plus affiché pendant la partie sur téléphone (il reste lu par les lecteurs d'écran).
-- **Écran de fin** (1.8.0, #453) : seul à l'écran depuis la 1.13.0, comme dans les autres jeux (ni images, ni outils, ni
+- **Écran de fin** (1.8.0, #453) : posé sur les images depuis la 1.14.0, après 1,5 s où elles restent seules ; « Revoir les
+  différences » le replie (images et repères, zoom), « Voir mon résultat » le ramène (pas de
   liste « Ce que tu as découvert » ; les anecdotes restent dans la configuration mais ne sont plus montrées), et le jeu tient dans
   l'écran sans défilement, ordinateur compris : résultat, points en compteur arcade (`api.arcade`,
   barème de la règle d'XP : 10 par trouvaille, -2 par mauvais clic, -5 par indice), trouvées (les siennes en course à

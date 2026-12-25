@@ -18,6 +18,9 @@ api.onError((info) => console.warn(`[7 différences] ${info.code} :`, info.messa
 /** Envoie un événement de partie (lancé par Navinum seulement) ; gains renvoyés, jamais bloquant. */
 const suivre = (type, payload) => api.gamification.evenement(type, payload).catch(() => null);
 
+/** Dernière différence trouvée (ou temps écoulé) : les images restent seules ce temps-là avant le résultat (ms). */
+const PAUSE_AVANT_BILAN = 1500;
+
 export default function App() {
     const [chargement, setChargement] = useState({ config: null, ctx: null, manifest: null, duPoste: false, erreur: null });
     const partieRef = useRef(null);
@@ -255,6 +258,20 @@ function Jeu({ partie, etat, scene, config, agir, erreur, duPoste, joueurSuivant
     const [gains, setGains] = useState(undefined);
     const jeu = etat.epreuve;
     const termine = etat.etape === 'terminee';
+    // Fin de partie : 'jeu' (images seules, un instant), puis 'bilan' (résultat par-dessus) ⇄ 'images' (revoir les différences)
+    const [vue, setVue] = useState(termine ? 'bilan' : 'jeu'); // page rechargée après la fin : le résultat tout de suite
+    const plateau = useRef(null);
+    const voirResultat = useRef(null);
+    useEffect(() => {
+        if (!termine) { setVue('jeu'); return undefined; }
+        setZoom(1); // toutes les différences à l'écran
+        const minuteur = setTimeout(() => setVue('bilan'), PAUSE_AVANT_BILAN);
+        return () => clearTimeout(minuteur);
+    }, [termine]);
+    useEffect(() => {
+        plateau.current.inert = vue === 'bilan'; // sous le résultat : ni clavier ni lecteur d'écran
+        if (vue === 'images') voirResultat.current?.focus();
+    }, [vue]);
 
     useEffect(() => {
         if (termine) return undefined;
@@ -307,21 +324,13 @@ function Jeu({ partie, etat, scene, config, agir, erreur, duPoste, joueurSuivant
     const compteur = compteurArcade({ trouvees: trouvees.length, total: jeu ? jeu.total : 7, restant, erreurs: moi.erreurs, termine });
 
     const alerte = erreur && <p className="nv-alerte nv-alerte--erreur sd-erreur" role="alert">{erreur}</p>;
-    // Fin de partie : le résultat seul, comme dans les autres jeux (ni images ni outils)
-    if (termine) {
-        return (
-            <main className="sd-fini">
-                {alerte}
-                <Fin etat={etat} gains={gains} partie={partie} borne={Boolean(config.modeBorne)} duPoste={duPoste} joueurSuivant={joueurSuivant} rejouerSeul={rejouerSeul} />
-                {scene.credit && <p className="nv-petit nv-doux sd-credit">{scene.credit}</p>}
-            </main>
-        );
-    }
 
     // Écran de jeu (#427, partie 3/4) : score façon arcade entre les coins Navinum, une ligne d'annonce réservée, les
     // deux images, les outils (zoom, indice) en boutons-icônes. Tout tient dans l'écran, sans défilement.
+    // Fin de partie : le résultat se pose sur les images, qu'on peut revoir avec leurs repères.
     return (
-        <main className="sd-jeu">
+        <>
+        <main className="sd-jeu" ref={plateau}>
             <header className="sd-hud">
                 <p className={`nv-arcade sd-arcade${compteur.urgent ? ' sd-arcade--urgent' : ''}`} role="img" aria-label={compteur.libelle}>
                     <BlocArcade libelle="Trouvées" valeur={compteur.trouvees} />
@@ -330,29 +339,38 @@ function Jeu({ partie, etat, scene, config, agir, erreur, duPoste, joueurSuivant
                 </p>
             </header>
             <h1 className="sd-titre sd-titre-scene">{scene.titre}{scene.niveau === 'difficile' && <span className="nv-badge sd-badge-niveau">Difficile</span>}</h1>
-            <p className="sd-annonce" aria-live="polite">{annonce}</p>
+            <p className="sd-annonce" aria-live="polite">{vue === 'jeu' ? annonce : ''}</p>
             <p className="sd-position nv-lecteur" aria-live="polite">{position}</p>
             <p className="sd-consigne nv-doux">{config.mode === 'cooperatif'
                 ? 'Avec ton équipe, touche les différences sur l’une ou l’autre image. Un mauvais clic coûte des points.'
                 : 'Touche une différence sur l’une ou l’autre image : le premier qui la trouve marque. Un mauvais clic coûte des points.'}</p>
             <p id="sd-aide-clavier" className="nv-petit nv-doux sd-aide-clavier">Au clavier : flèches pour déplacer le viseur (Maj pour un pas fin, Origine pour le recentrer), Entrée ou Espace pour désigner une différence.</p>
-            {alerte}
 
             <div className="sd-images" style={{ '--sd-zoom': zoom }}>
-                <Scene image={scene.image} alt={`Image d'origine : ${scene.texteAlternatif || scene.titre}`} scene={scene} trouvees={trouvees} rate={rate} indice={indice} onPoint={cliquer}
+                <Scene image={scene.image} alt={`Image d'origine : ${scene.texteAlternatif || scene.titre}`} scene={scene} trouvees={trouvees} rate={rate} indice={termine ? null : indice} onPoint={cliquer} desactive={termine}
                     viseur={viseur} onViseur={deplacerViseur} aide="sd-aide-clavier" />
-                <Scene image={scene.imageModifiee} alt={`Image modifiée : ${scene.texteAlternatif || scene.titre}`} scene={scene} trouvees={trouvees} rate={rate} indice={indice} onPoint={cliquer}
+                <Scene image={scene.imageModifiee} alt={`Image modifiée : ${scene.texteAlternatif || scene.titre}`} scene={scene} trouvees={trouvees} rate={rate} indice={termine ? null : indice} onPoint={cliquer} desactive={termine}
                     viseur={viseur} onViseur={deplacerViseur} aide="sd-aide-clavier" />
             </div>
             <div className="sd-outils" role="group" aria-label="Outils">
                 <button type="button" className="sd-outil" onClick={() => setZoom((z) => Math.min(2.5, z + 0.5))} disabled={zoom >= 2.5} aria-label="Agrandir les images"><Icone nom="plus" /></button>
                 <button type="button" className="sd-outil" onClick={() => setZoom((z) => Math.max(1, z - 0.5))} disabled={zoom <= 1} aria-label="Réduire les images"><Icone nom="moins" /></button>
-                <button type="button" className="sd-outil" onClick={demanderIndice} aria-label="Indice (coûte des points)" title="Un indice coûte des points"><Icone nom="indice" /></button>
+                {!termine && <button type="button" className="sd-outil" onClick={demanderIndice} aria-label="Indice (coûte des points)" title="Un indice coûte des points"><Icone nom="indice" /></button>}
                 {/* Sortie pendant le jeu (#532) : la partie est quittée (plus de reprise), retour à l'entrée */}
-                <button type="button" className="sd-outil" onClick={() => agir(() => partie.quitter())} aria-label="Quitter la partie" title="Quitter la partie"><Icone nom="quitter" /></button>
+                {!termine && <button type="button" className="sd-outil" onClick={() => agir(() => partie.quitter())} aria-label="Quitter la partie" title="Quitter la partie"><Icone nom="quitter" /></button>}
+                {vue === 'images' && <button type="button" ref={voirResultat} className="nv-bouton nv-bouton--principal sd-voir-resultat" onClick={() => setVue('bilan')} aria-label="Voir mon résultat">
+                    <span className="sd-voir-resultat__long">Voir mon résultat</span><span className="sd-voir-resultat__court">Résultat</span>
+                </button>}
             </div>
             {scene.credit && <p className="nv-petit nv-doux sd-credit">{scene.credit}</p>}
         </main>
+        {alerte}
+        {termine && vue !== 'jeu' && (
+            <div className="sd-fini" hidden={vue === 'images'}>
+                <Fin etat={etat} gains={gains} partie={partie} visible={vue === 'bilan'} revoir={() => setVue('images')} borne={Boolean(config.modeBorne)} duPoste={duPoste} joueurSuivant={joueurSuivant} rejouerSeul={rejouerSeul} credit={scene.credit} />
+            </div>
+        )}
+        </>
     );
 }
 
@@ -393,15 +411,15 @@ function ScoreFinal({ points }) {
  * trouvées et durée, classement à plusieurs, « Rejouer » (« Joueur suivant » en borne) et « Autres jeux »
  * (« Terminer » pour le joueur d'un écran du musée, #5), puis les gains (sous les boutons :
  * leur arrivée ne décale rien). Partie jouée seul (hors borne) : panneau « Rejouer avec d'autres » (#503) à la place des
- * boutons. Résultat annoncé (`role="status"`), focus sur « Rejouer » (« Rejouer seul »), sans faire défiler le résultat.
+ * boutons. « Revoir les différences » replie le résultat (`revoir`). Résultat annoncé (`role="status"`), focus sur « Rejouer » (« Rejouer seul »), sans faire défiler le résultat.
  */
-function Fin({ etat, gains, partie, borne, duPoste, joueurSuivant, rejouerSeul }) {
+function Fin({ etat, gains, partie, visible, revoir, borne, duPoste, joueurSuivant, rejouerSeul, credit }) {
     const bilan = bilanFin({ joueurs: etat.joueurs, epreuve: etat.epreuve, debut: etat.debut, gagnant: etat.gagnant, victoire: etat.victoire });
     // Lu une fois : le coéquipier qui quitte ensuite l'écran de fin ne change pas les boutons de celui qui reste
     const [avecDautres] = useState(() => !borne && api.multijoueur.equipe.joueeSeul(etat));
     const suivant = borne && !duPoste;
     const suite = useRef(null);
-    useEffect(() => suite.current?.querySelector(avecDautres ? '[data-cle="seul"]' : 'button')?.focus({ preventScroll: avecDautres }), []);
+    useEffect(() => { if (visible) suite.current?.querySelector(avecDautres ? '[data-cle="seul"]' : 'button')?.focus({ preventScroll: avecDautres }); }, [visible]);
     return (
         <section className="nv-panneau nv-pile sd-fin nv-pop" aria-labelledby="sd-fin-titre">
             <p className="nv-lecteur" role="status">{bilan.annonce}</p>
@@ -413,6 +431,7 @@ function Fin({ etat, gains, partie, borne, duPoste, joueurSuivant, rejouerSeul }
                     {bilan.duree && <BlocArcade libelle="Durée" valeur={bilan.duree} />}
                 </p>
             </div>
+            <button type="button" className="nv-bouton sd-fin__revoir" onClick={revoir}>{bilan.trouvees > 0 ? 'Revoir les différences' : 'Revoir les images'}</button>
             {bilan.plusieurs && (
                 <table className="sd-classement">
                     <caption className="nv-lecteur">Classement</caption>
@@ -451,6 +470,7 @@ function Fin({ etat, gains, partie, borne, duPoste, joueurSuivant, rejouerSeul }
                     </>
                 )}
             </div>
+            {credit && <p className="nv-petit nv-doux sd-fin__credit">{credit}</p>}
         </section>
     );
 }
