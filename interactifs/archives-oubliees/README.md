@@ -113,7 +113,9 @@ la présentation de la mission s'affiche sous le premier choix. Places dans le m
 
 Écran de jeu (#321) : la salle et les actions d'équipe (Indices, signaux, voix) sont deux zones distinctes, jamais
 l'une sur l'autre : colonne opaque à droite (ordinateur, téléphone en paysage, sous l'avatar des coins Navinum),
-barre en bas en portrait ; boutons de 56 px sur écran tactile. Le HUD (chrono, énigmes, objets examinés) reste en
+barre en bas en portrait ; boutons de 56 px sur écran tactile. « Quitter » est sous les autres boutons, sauf sur un
+téléphone en paysage : en haut de la colonne, à gauche de l'avatar, toujours visible ; seules les autres actions défilent
+si elles dépassent (#622). Le HUD (chrono, énigmes, objets examinés) reste en
 haut de la salle, entre les coins Navinum, sur une ligne en paysage ; joystick commun en bas à droite de la salle et
 « Examiner » en bas à gauche sur un écran tactile (#427). En portrait sur
 téléphone : « Tourne ton téléphone », qu'on peut ignorer (« Jouer quand même », pour toute la visite) ; en plein

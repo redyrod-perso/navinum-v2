@@ -252,6 +252,7 @@ body:has(.ao-jeu) { overflow: hidden; }
     background: var(--nv-surface);
     border-left: 1px solid var(--nv-bordure);
 }
+.ao-actions__jeu { display: contents; }
 /* Rien à montrer (entraînement seul, avant les énigmes) : la salle prend toute la place */
 .ao-actions:not(:has(> :not([hidden]))) { display: none; }
 .ao-signaux { display: grid; gap: var(--nv-esp-1); }
@@ -287,7 +288,12 @@ body:has(.ao-jeu) { overflow: hidden; }
 }
 /* Téléphone en paysage : colonne d'actions sur deux colonnes de boutons, pour tenir dans la hauteur */
 @media (orientation: landscape) and (max-height: 500px) {
-    .ao-actions { width: clamp(9.5rem, 26vw, 12rem); justify-content: flex-start; padding-bottom: var(--nv-esp-1); gap: var(--nv-esp-1); }
+    .ao-actions { width: clamp(9.5rem, 26vw, 12rem); justify-content: flex-start; padding-top: calc(var(--nv-coins-marge) + env(safe-area-inset-top)); padding-bottom: 0; gap: 0; overflow: hidden; }
+    /* « Quitter » (#622) : en haut, à gauche de l'avatar, dans la bande qu'il laissait vide. Seul le reste défile, s'il dépasse
+       (message vocal reçu) : sous les autres boutons, « Quitter » était coupé en bas de l'écran */
+    .ao-actions > .ao-quitter { order: -1; flex: none; min-height: 44px; margin-right: calc(var(--nv-coins-taille) + var(--nv-coins-marge)); padding-inline: var(--nv-esp-2); }
+    .ao-actions__jeu { display: flex; flex-direction: column; gap: var(--nv-esp-1); flex: 1; min-height: 0; overflow-y: auto; margin-inline: calc(-1 * var(--nv-esp-2)); padding: var(--nv-esp-1) var(--nv-esp-2) 2px; } /* marge : les contours de focus ne sont pas coupés */
+    .ao-actions__jeu > * { flex: none; }
     .ao-signaux, .ao-voix { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; }
     .ao-vocal { grid-column: 1 / -1; }
 }
