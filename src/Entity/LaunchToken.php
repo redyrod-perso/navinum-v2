@@ -62,9 +62,9 @@ class LaunchToken
     #[ORM\Column(options: ['default' => false])]
     private bool $apercu = false;
 
-    /** Écran du musée d'où le jeu a été ouvert (#128), reconnu par le serveur ; null ailleurs. */
+    /** Écran du musée d'où le jeu a été ouvert (#128), reconnu par le serveur ; null ailleurs. Effacé avec lui. */
     #[ORM\ManyToOne(targetEntity: Poste::class)]
-    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
     private ?Poste $poste = null;
 
     public function __construct(Interactif $interactif, ?ParcoursInteractif $parcoursInteractif = null, string $ttl = self::DEFAULT_TTL)

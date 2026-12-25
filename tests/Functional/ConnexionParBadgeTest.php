@@ -467,8 +467,24 @@ final class ConnexionParBadgeTest extends WebTestCase
             $action($relu($poste), $relu($joueur), $badge);
             $this->assertSame([[SessionsDePoste::topic($poste), 'terminee']], $this->fermees, $nom);
             $this->assertFalse($this->vaut($r['token']), $nom);
-            $this->refus($this->appel(null, "/api/launch/$lancement/joueur"), 'poste réenregistré' === $nom ? 410 : 401, 'poste réenregistré' === $nom ? 'LIEN_EXPIRE' : 'NON_IDENTIFIE', $nom);
+            [$statut, $code] = match ($nom) {
+                'poste réenregistré' => [410, 'LIEN_EXPIRE'],
+                'poste supprimé' => [404, 'LIEN_INVALIDE'],
+                default => [401, 'NON_IDENTIFIE'],
+            };
+            $this->refus($this->appel(null, "/api/launch/$lancement/joueur"), $statut, $code, $nom);
         }
+    }
+
+    /** Poste effacé avec son exposition : les jeux qui y étaient ouverts partent avec lui, ils ne remettent plus de joueur. */
+    public function testLancementEffaceAvecLePoste(): void
+    {
+        [$poste, $ecran] = $this->poste(mode: ReglagesPortail::EN_LIGNE);
+        $jeton = $this->passer($ecran, $this->badge($this->compte()['joueur']))['token'];
+        $jeu = $this->lancer($ecran, $poste, $jeton);
+        $this->sql('DELETE FROM poste WHERE id = ?', [$poste->getId()->toRfc4122()]);
+        $this->refus($this->appel(null, "/api/launch/$jeu/joueur"), 404, 'LIEN_INVALIDE');
+        $this->assertFalse($this->vaut($jeton));
     }
 
     /** Badge effacé ou désactivé sans passer par le service : la session ne vaut plus, et ne revit pas si on le lui redonne. */
