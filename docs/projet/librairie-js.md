@@ -153,6 +153,7 @@ api.interactifs.chargerManifeste()   // { manifest, defaults }
 
 // Modules réutilisables (sans HTML ni design ; points d'entrée @navinum/api/erreurs|auth|gamification)
 api.gamification.evenement(type, payload)  // gains { xp, medailles, totalXp } ou null, jamais bloquant
+api.gamification.resultat(partie, type)    // fin d'une partie : gains définitifs, attend les autres joueurs (#609)
 api.gamification.onGains(cb) / demanderMedaille() / bilan()
 api.multijoueur.partie({ objectif })      // rejoindre(), demarrer(), marquerPoint(), terminer(), quitter(), onChange()
                                           // reprendre() : retour après un rechargement (#276, x-navinum.retour.delai), etat.reprise

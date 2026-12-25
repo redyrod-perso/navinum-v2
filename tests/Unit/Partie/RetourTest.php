@@ -113,5 +113,28 @@ final class RetourTest extends TestCase
         $partie = Retour::suivreAbandon(self::partie(), [], 1000)[0];
         $this->assertArrayNotHasKey('personneDepuis', Retour::revenir($partie, 0));
     }
-}
 
+    /** #609 : un joueur sans temps réel (flux bloqué par son réseau) n'est pas abonné, mais ses réponses comptent. */
+    public function testAbandonCompteDepuisLaDerniereActivite(): void
+    {
+        $partie = Retour::suivreAbandon(['lastUpdate' => 900] + self::partie(), [], 1000)[0];
+        $this->assertSame(1000, $partie['personneDepuis']);
+        $partie['lastUpdate'] = 1050; // il a joué
+        [$partie, $decision] = Retour::suivreAbandon($partie, [], 1070);
+        $this->assertSame([Retour::NOTER, 1050], [$decision, $partie['personneDepuis']]);
+        $this->assertSame(Retour::RIEN, Retour::suivreAbandon($partie, [], 1110)[1]);
+        $this->assertSame(Retour::CLORE, Retour::suivreAbandon($partie, [], 1111)[1]);
+    }
+
+    /** #609 : salle d'attente : délai plus long si aucun départ n'est noté, délai de retour si tous sont partis. */
+    public function testAbandonDUneSalleDAttente(): void
+    {
+        $lobby = ['status' => 'lobby'] + self::partie();
+        $note = Retour::suivreAbandon($lobby, [], 1000)[0];
+        $this->assertSame(Retour::RIEN, Retour::suivreAbandon($note, [], 1000 + Retour::DELAI_LOBBY)[1]);
+        $this->assertSame(Retour::CLORE, Retour::suivreAbandon($note, [], 1001 + Retour::DELAI_LOBBY)[1]);
+
+        $partis = Retour::partir(Retour::partir(Retour::partir($lobby, 0, 1000), 1, 1000), 2, 1000);
+        $this->assertSame(Retour::CLORE, Retour::suivreAbandon($partis, [], 1061)[1]);
+    }
+}

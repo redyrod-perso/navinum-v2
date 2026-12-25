@@ -10,7 +10,10 @@ npm run dev     # serveur Vite ; /build et /theme sont relayés vers le Navinum 
 ```
 
 - `public/navinum.json` : manifeste (schéma de configuration, champ **secret** `differences`, règles de gamification).
-- `public/scenes/` : images (d'origine et modifiée) générées par IA (FLUX.2 Klein) pour Navinum.
+- `public/scenes/` : images (d'origine et modifiée). `cabinet-*` et `atelier-*` sont générées par IA (FLUX.2 Klein) pour
+  Navinum. `laitiere-*` (Vermeer, facile) et `marchande-*` (Louise Moillon, difficile), ajoutées en 1.11.3 (#409), sont des
+  tableaux du domaine public (crédits dans le manifeste) ; seule la passion « Cuisine » s'en sert (jeu de données
+  `passion-cuisine`, qui porte leurs différences secrètes).
 - `public/medailles/` : images des médailles « Œil de lynx », « Éclair », « Esprit d'équipe », déclarées dans le
   manifeste (`gamification.medailles`, #169) : l'import les crée en base, l'admin fait foi ensuite.
   « En équipe » (#502, partie terminée à plusieurs, avec 20 XP de bonus) est commune aux jeux et n'a pas d'image.
@@ -58,5 +61,17 @@ python3 outils/retouches.py public/scenes/cabinet-original.jpg public/scenes/cab
 
 Opérations, chacune sur un petit disque adouci : `teinte` (décalage de teinte, limité aux pixels d'une plage de teintes,
 de luminosité ou de saturation), `colorer` (teinter une zone sombre), `miroir` (retourner le contenu), `effacer`
-(remplir à partir du décor voisin, verticalement ou horizontalement, d'un côté ou des deux). Vérifier chaque retouche à
+(remplir à partir du décor voisin, verticalement ou horizontalement, d'un côté ou des deux), `combler` (effacer un contour
+quelconque par un dégradé tiré de tout son pourtour : mieux qu'`effacer` sur un mur ou une table), `coller` (poser un objet
+détouré d'une autre image, avec son ombre). `polygone` limite une opération à un contour, pour suivre le bord d'un objet.
+Un quatrième argument règle la qualité de l'image (92 par défaut).
+
+La scène facile de la passion « Cuisine » est faite avec le même outil. Partir toujours de l'image d'origine publiée :
+
+```bash
+python3 outils/retouches.py public/scenes/laitiere-original.webp public/scenes/laitiere-modifiee.webp outils/laitiere-modifiee.json 86
+python3 outils/retouches.py public/scenes/marchande-original.webp public/scenes/marchande-difficile.webp outils/marchande-difficile.json 86
+```
+
+Rien d'autre ne doit changer entre les deux images : `JeuPassionCuisineTest` compare leurs pixels hors des zones. Vérifier chaque retouche à
 l'œil (avant/après zoomé), puis reporter `x`, `y`, `r`, `libelle` et une `anecdote` dans le jeu de données.

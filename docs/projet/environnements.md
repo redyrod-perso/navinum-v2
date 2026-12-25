@@ -82,6 +82,20 @@
     Servi par Navinum, `public/ressources/` du serveur n'est pas dans Git : à recopier par `bin/publier-ressources
     <jeu> --cible <dossier>` lors d'un déploiement qui change une ressource (le manifeste importé l'exige). Le script
     refuse de publier si un fichier du manifeste manque sur le poste (#568, voir `docs/projet/kit-developpeur.md`).
+  - **Versions compressées d'avance (#622)** : `bin/publier-ressources` écrit, à côté de chaque modèle, relief ou JSON,
+    `<fichier>.br` et `<fichier>.zst`, que Caddy envoie tels quels (`file_server` avec `precompressed br zstd`, sous
+    `/ressources` seulement) avec le type, le cache et le CORS du fichier. Le plus gros quartier de Marseille passe de
+    11,7 Mo à 2,5 Mo, contre plus de 3 Mo compressé à la volée, et le serveur ne recalcule plus rien. Elles sont
+    facultatives : un fichier sans version compressée est compressé à la volée comme avant (rien à faire sur un clone
+    neuf). Pas de `.gz` : tous les navigateurs actuels prennent `br`, les autres clients gardent le gzip à la volée.
+    - **Ressources déjà en place** : `bin/publier-ressources --compresser [<dossier>]` (par défaut `public/ressources`)
+      prépare celles que déclarent les manifestes de `public/interactifs/`, ne refait pas ce qui est à jour et retire les
+      versions dont le fichier a disparu ; `--tout` : aussi les anciennes ressources gardées pour un retour arrière.
+      Environ 1 min de calcul sur 4 cœurs pour les 80 Mo de WorldTrip. À lancer après chaque copie de ressources faite
+      autrement que par ce script, et après en avoir supprimé.
+    - **Serveur sans Node.js** (22.15 ou plus récent ; sans lui, pas de `.zst`) : rien à y installer. Lancer la commande
+      sur le poste qui publie, puis copier les `.br` et `.zst` avec les ressources, dans le même dossier. Le serveur les
+      prend aussitôt, sans redémarrage (sauf la première fois, pour le nouveau `Caddyfile`).
   - **Stockage objet R2 (API S3)** : `bin/publier-ressources <jeu> --cible r2` envoie par l'outil `aws` (`aws s3 cp`,
     `Cache-Control: public, max-age=31536000, immutable`, type MIME selon l'extension). Réglages dans
     l'environnement du poste qui publie, jamais dans le dépôt : `R2_ENDPOINT`, `R2_BUCKET`, `AWS_ACCESS_KEY_ID`,
@@ -92,8 +106,13 @@
     '{"CORSRules":[{"AllowedOrigins":["https://<domaine des interactifs>"],"AllowedMethods":["GET","HEAD"],"AllowedHeaders":["*"],"MaxAgeSeconds":86400}]}'`.
   - **Contrôles** : `app:interactif:import … --strict` (échec si une ressource déclarée est absente, de mauvaise taille
     ou sans CORS ; disque si servie par Navinum, sinon requête `HEAD` avec l'`Origin` des interactifs) et page Santé
-    (« Ressources lourdes des interactifs »). `bin/check-entetes-http.sh` vérifie cache et CORS de `/ressources`.
-- Mercure est intégré à FrankenPHP : plus de conteneur `mercure` ; `MERCURE_URL` interne = `http://localhost/.well-known/mercure`.
+    (« Ressources lourdes des interactifs »). `bin/check-entetes-http.sh` vérifie cache et CORS de `/ressources`, et les
+    versions compressées d'avance.
+- Mercure est intégré à FrankenPHP : plus de conteneur `mercure` ; `MERCURE_URL` interne = `http://localhost/.well-known/mercure`
+  pour l'application. **Le worker a la sienne** (#609) : le hub n'est pas dans son conteneur, il le joint par le réseau
+  Docker (`MERCURE_URL_WORKER`, défaut `http://navinum_app/.well-known/mercure` dans `.env` et `docker-compose.yaml`).
+  C'est un réglage du conteneur : le changer demande de le recréer (`up -d worker`), un `docker restart` ne suffit
+  pas. Admin › Santé, « Temps réel vu du worker », dit si le worker joint le hub.
 - `MERCURE_PUBLIC_URL` = `/.well-known/mercure` (relatif, même domaine que le site, identique partout) ; l'API de lancement
   le rend absolu pour les interactifs hébergés ailleurs.
 - `MERCURE_JWT_SECRET` : **32 caractères minimum** (sinon la publication échoue : « Key provided is shorter than 256 bits »).
@@ -330,7 +349,12 @@ pas un départ, une reconnexion qui ne rejoue rien). Trois sources, reliées par
   publication Mercure (type, code de la partie, émetteur, taille, durée, id rendu par le hub, réussite), par jeton
   d'abonnement délivré et par lecture de la présence, avec la route et l'identifiant de connexion du navigateur. Ni
   e-mail, ni IP, ni jeton. Le dossier de l'application étant monté depuis l'hôte, le fichier est sur son disque, dans
-  `var/log/` du dépôt déployé.
+  `var/log/` du dépôt déployé. **Signaux des joueurs** (positions…, #609, `App\Partie\JournalSignaux`) : pas une ligne
+  chacun, mais un **bilan par joueur et par minute** (`signaux` : `de`, `a`, `acceptes`, `types`, et s'il y en a `refus`,
+  `echecs`, `lentes`), écrit au signal suivant la minute, au départ du joueur ou à la fin de la partie. Le premier refus
+  pour débit de la minute (`signal.refuse`) et la première publication en échec ou de plus d'une seconde (`publication`)
+  sont écrits tout de suite. Un joueur disparu sans prévenir peut manquer son dernier bilan : ses appels sont dans le
+  journal d'accès de l'API.
 - **Logs du hub** : sortie de FrankenPHP (`docker logs navinum_app`), lignes `http.handlers.mercure` « New
   subscriber » / « Subscriber disconnected » (identifiant d'abonné, topics, `last_event_id` demandé). Heures en UTC.
 - **Journal des navigateurs** (librairie 0.57.0) : envoyé par lots par chaque appareil pendant une partie, écrit dans
@@ -344,7 +368,7 @@ son code : toutes ses parties sont reprises), la clé de son topic ou un début 
 bin/console app:temps-reel:chronologie ABC123                                  # journal temps_reel seul
 docker logs navinum_app --since 3h 2>&1 | docker exec -i navinum_app php bin/console app:temps-reel:chronologie ABC123 --hub=-
 bin/console app:temps-reel:chronologie ABC123 --journal=var/log/temps_reel-2026-12-11.log --hub=hub.log
-bin/console app:temps-reel:chronologie ABC123 --sans-signaux                    # sans les publications partie.signal
+bin/console app:temps-reel:chronologie ABC123 --sans-signaux                    # sans les bilans des signaux
 ```
 
 Le tableau donne heure, source (`serveur`, `hub`, `navigateur`), connexion, joueur et événement : publications avec
@@ -355,8 +379,8 @@ ses abonnements ; la même connexion est dans l'en-tête `X-Navinum-Connexion` d
 
 **Conservation** : rotation quotidienne, **7 jours** en prod, 5 en dev (`max_files` du handler `temps_reel` dans
 `config/packages/monolog.yaml`), les fichiers plus anciens sont supprimés par Monolog. Une ligne pèse environ 500
-octets : quelques centaines de Ko par jour pour des parties de quiz ; une partie en temps réel à signaux (jusqu'à 4
-par seconde et par joueur) écrit environ 7 Mo par heure et par joueur. Les logs du hub suivent la rotation de Docker
+octets : quelques centaines de Ko par jour pour des parties de quiz ; les signaux d'une partie en temps réel ajoutent une
+ligne par minute et par joueur (#609 ; environ 7 Mo par heure et par joueur auparavant). Les logs du hub suivent la rotation de Docker
 (réglage du démon).
 
 ### Journal d'accès de l'API (#545)

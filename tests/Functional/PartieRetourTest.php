@@ -257,6 +257,31 @@ class PartieRetourTest extends WebTestCase
         $this->assertArrayNotHasKey('parti', $alice['body']['session']['players'][0]);
     }
 
+    /** #609 : revenir en recréant un groupe public du même nom vaut un vrai retour. */
+    public function testRevenirParCreerEffaceLeDepart(): void
+    {
+        $this->post('/api/session/create', 'Alice', ['playerName' => 'Alice', 'sessionId' => $this->groupe]);
+        $this->post($this->chemin('leave'), 'Alice', ['playerName' => 'Alice', 'revenir' => true]);
+        $partie = static::getContainer()->get(Parties::class);
+        $partie->annoter($this->groupe, ['personneDepuis' => time()] + $partie->get($this->groupe));
+
+        $retour = $this->post('/api/session/create', 'Alice', ['playerName' => 'Alice', 'sessionId' => $this->groupe]);
+        $this->assertSame(200, $retour['status']);
+        $this->assertArrayNotHasKey('parti', $retour['body']['session']['players'][0]);
+        $this->assertArrayNotHasKey('personneDepuis', $partie->get($this->groupe));
+    }
+
+    /** #609 : entrer en « créant » le même groupe pendant l'absence de l'hôte donne la main, comme `join`. */
+    public function testUnArrivantParCreerPendantLAbsenceDevientLHote(): void
+    {
+        $this->post('/api/session/create', 'Alice', ['playerName' => 'Alice', 'sessionId' => $this->groupe]);
+        $this->post($this->chemin('leave'), 'Alice', ['playerName' => 'Alice', 'revenir' => true]);
+
+        $bob = $this->post('/api/session/create', 'Bob', ['playerName' => 'Bob', 'sessionId' => $this->groupe]);
+        $this->assertSame([200, 'Bob', [false, true]], [$bob['status'], $bob['body']['session']['leader'], array_column($bob['body']['session']['players'], 'isLeader')]);
+        $this->assertSame(200, $this->post($this->chemin('start'), 'Bob')['status']);
+    }
+
     public function testDepartVolontaireDuCreateurSeulDissoutLeGroupe(): void
     {
         $this->post('/api/session/create', 'Alice', ['playerName' => 'Alice', 'sessionId' => $this->groupe]);

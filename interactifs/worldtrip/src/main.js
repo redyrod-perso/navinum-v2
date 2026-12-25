@@ -52,6 +52,7 @@ import { raccourci } from './logique/ligne.js';
 import { ouvrirFin } from './ecrans/fin.js';
 import { ouvrirMenu } from './ecrans/menu.js';
 import { ouvrirDemande } from './ecrans/compagnon.js';
+import { chargerImage } from './affichage/images.js';
 import { miniCarte, ouvrirCarte } from './ecrans/carte.js';
 import {
     ouvrirEtape, ouvrirMessage, ouvrirMission, ouvrirReussite,
@@ -388,6 +389,17 @@ const branchements = {
         avantPanneau();
         ouvrirMessage(titre, texte, { surFermer: apresPanneau });
     },
+    missionFermee: () => {
+        const mission = missionEnCours();
+        if (!mission) return;
+        const pnj = pointDe(mission.pnj)?.donnees.nom;
+        const message = `La mission « ${mission.titre} » s’est arrêtée pendant ton absence. ${pnj ? `Reparle à ${pnj}` : 'Reparle au personnage'} pour la recommencer.`;
+        fermerPanneau(); // une étape ouverte n'a plus de partie pour la juger
+        jeu.missions = { ...jeu.missions, enCours: null };
+        sauver();
+        majBandeau();
+        branchements.message('Mission arrêtée', message);
+    },
     fin: (message) => {
         jeu.repriseSeul = jeu.destination;
         jeu.attendue = null;
@@ -585,6 +597,9 @@ async function chargerDestination() {
         direMaLecture({ ecran: 0, total: 0 });
         majLectures();
         proposerTutoriel(choix, destination);
+        // Demandé avant les modèles 3D (#622) : sinon il arrive après eux, et la mini-carte est vide à l'entrée
+        const fond = adresseCarte(lireCarte(destination.scene));
+        if (fond) chargerImage(fond);
 
         // Le moteur 3D (3 Mo, déjà là après la première destination), puis les modèles (barre : src/logique/chargement.js)
         const { creerMonde } = await import('./scene/monde.js');
@@ -939,18 +954,23 @@ function voirSurLaCarte() {
  * Carte, voyage rapide et plaques de rue (#492)
  * ---------------------------------------------------------------------------------------------------------- */
 
-/** Carte de `destination` : { carte, url, mini, lieux, nommes, ligne (trait de sa ligne, #556) }, ou null (petite scène, ou image de la carte non publiée). */
-function preparerCarte(destination) {
-    const carte = lireCarte(destination.scene);
+/** Adresse de l'image de `carte` (lireCarte()), ou null : petite scène, ou image non publiée. */
+function adresseCarte(carte) {
     if (!carte) return null;
-    let url = null;
     try {
-        url = api.ressources.url(carte.image);
+        return api.ressources.url(carte.image);
     } catch (e) {
         // Ressource non déclarée (manifeste pas à jour) : pas de carte plutôt qu'un plan vide
         console.warn(`[${etatLocal.nom}] carte indisponible :`, e);
         return null;
     }
+}
+
+/** Carte de `destination` : { carte, url, mini, lieux, nommes, ligne (trait de sa ligne, #556) }, ou null (petite scène, ou image de la carte non publiée). */
+function preparerCarte(destination) {
+    const carte = lireCarte(destination.scene);
+    const url = adresseCarte(carte);
+    if (!url) return null;
     // Arrêts et trait limités à la desserte du niveau, comme le véhicule (vehiculeIci())
     const vehicule = lireVehicule(destination.plan, { niveau: niveauJoue() });
     const ligne = traitDeLigne(vehicule);

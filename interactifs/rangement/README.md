@@ -15,7 +15,8 @@ npm run dev     # Vite ; /build, /theme et /config.js relayés vers le Navinum l
 - `src/logique/` : règles du jeu en fonctions pures, testées par `npm test` ; `src/affichage/` : rendu ;
   `src/themes/<thème>/` : pack du thème ; le reste est rangé par rôle (voir « Organisation des sources »).
 - Scénario PHP du jeu : `tests/Functional/PartieMalleARangerTest.php` (vrai manifeste, vrai jeu de données
-  `data/jeux/rangement-voyage` : tirage, verdicts, erreurs, objets passés, fin, rien de secret publié).
+  `data/jeux/rangement-voyage` : tirage, verdicts, erreurs, objets passés, fin, rien de secret publié) ; les mêmes tests
+  sur chaque autre thème (`PartieMalleARangerEpicesTest`).
 
 ## Organisation des sources (#370)
 
@@ -188,7 +189,8 @@ Les bonnes zones sont **secrètes** : ni le build ni la configuration envoyée a
 - **Entraînement** : sans `objets` dans la configuration, ou hors ligne, chaque caisse porte la lettre de sa zone
   (« pour Brésil », `objetsEntrainement()`), le jeu tire les lots et juge lui-même ; aucune marchandise réelle.
 - **Jeu de données** `data/jeux/rangement-voyage` : 8 zones, 15 marchandises du port de Marseille vers 1880 avec deux
-  indices chacune, 8 pages du carnet du contremaître (textes à valider par le musée), exposition et parcours.
+  indices chacune, 8 pages du carnet du contremaître (textes à valider par le musée), exposition et parcours. Second
+  thème : `data/jeux/rangement-epices`, Venise vers 1490 (#362), mêmes tailles.
 
 ## Savoir : carnets, indices et récompenses (#348 partie 2)
 
@@ -264,6 +266,10 @@ allégés solubles), `tests/jeu.test.js` (textes `ordre`, `plancher` ; plus aucu
     puissance coloniale dirait « France » ou « Royaume-Uni » et non le pays d'origine, et inventer un drapeau serait
     faux ; un paysage ou une plante du lieu reste juste et ne reprend aucune marchandise du jeu (pas d'indice) ;
   - Dahomey, royaume indépendant en 1880 : la tête de lion, emblème du roi Glèlè, dans un cartouche.
+  - Thème « epices » (**vers 1490**, #362) : un **emblème neutre pour toutes les zones**, aucun drapeau (Inde :
+    lagune et cocotier ; Ceylan : le pic d'Adam ; Moluques : volcans ; Chine des Ming : pagode ; Perse : portail et
+    cyprès ; Syrie : dromadaire ; Chypre : forteresse sur la mer ; Abruzzes : montagnes enneigées). Une zone au même nom
+    qu'une zone d'un autre thème prend un **autre identifiant** (`malabar`, `chine-ming`), sinon elle en reprendrait le drapeau.
   - Une zone ajoutée par le musée sans dessin garde sa lettre seule (`dessinZone()` rend `null`).
 - **Dockers** : petit personnage (`dessinDocker()`), casquette et maillot à la couleur du joueur (`--nv-joueur-N`,
   par `currentColor`), initiale sur le maillot, anneau aux pieds du docker du joueur ; le **bot** porte une marinière
@@ -301,15 +307,26 @@ ou à deux). Le rendu se vérifie au navigateur (captures du ticket).
 marge intérieure est en `cqw` (le cadre est un conteneur, une case vaut 12,5cqw). Mesures en 375 × 812 : case 32 px,
 caisse 45 px et personnage 52 × 70 px avant ; caisse 32 px et personnage 26 × 35 px après.
 
-## Pack du thème (`src/themes/voyage/`)
+## Packs de thème (`src/themes/<thème>/`)
+
+| Thème | Lieu et date | Jeu de données |
+|---|---|---|
+| `voyage` (par défaut) | le port de Marseille vers 1880 | `rangement-voyage` |
+| `epices` (#362) | la route des épices, Venise vers 1490 | `rangement-epices` |
+
+Le thème se choisit dans la configuration du placement (`theme`). Chaque pack contient :
 
 - `textes.json` : titre, consigne, accueil, mots du thème (docker, caisse, entrepôt…), messages (temps écoulé,
   « Ce n'est pas sa place ! », caisse lourde, caisse coincée), lieux par difficulté, noms du bot.
 - `zones.json` : zones (pays ou régions) de l'**entraînement** seulement. Aucune marchandise ni bonne zone dans le
-  build : les objets sont dans la configuration (jeu de données `rangement-voyage`).
+  build : les objets sont dans la configuration (jeu de données du thème).
 - Tuiles et caisses sont dessinées en CSS avec les variables du thème Navinum ; marchandises, drapeaux, emblèmes et
   dockers sont des SVG embarqués (`src/affichage/dessins.js`, voir « Design du tableau ») ; aucune image chargée ; pas
-  de son (coupé par défaut). Un autre thème = un autre dossier, déclaré dans `PACKS` (`src/etat.js`) et
-  dans l'`enum` du champ `theme` du manifeste.
+  de son (coupé par défaut). **Ajouter un thème** : un dossier déclaré dans
+  `PACKS` (`src/etat.js`) et dans l'`enum` du champ `theme` du manifeste (avec son nom dans `enum_titles`) ; les dessins
+  de ses marchandises (un emoji libre chacune) et de ses zones ; son jeu de données `data/jeux/rangement-<thème>` ; le
+  thème dans `THEMES` des tests (`jeu.test.js`, `dessins.test.js`) et une classe PHP comme `PartieMalleARangerEpicesTest`.
+- Le nom du bot vient du pack à l'entraînement ; en ligne, le serveur le donne d'après le manifeste (`x-navinum.bot.noms`),
+  le même pour tous les thèmes.
 
 Guide : `docs/projet/kit-developpeur.md`.

@@ -43,7 +43,8 @@ final class JournalTempsReel
 
     /**
      * Note un événement. `$champs` : ce qui le décrit (sans donnée personnelle) ; le `topic` d'une partie est remplacé
-     * par sa `cle` (les autres topics sont gardés tels quels).
+     * par sa `cle` (les autres topics sont gardés tels quels). `connexion` donnée (même null) : à la place de celle de la
+     * requête, pour une ligne sur un autre joueur que l'appelant (#609).
      *
      * @param array<string, mixed> $champs
      */
@@ -56,7 +57,7 @@ final class JournalTempsReel
         }
         $request = $this->requests->getCurrentRequest();
         if (null !== $request) {
-            $ligne['connexion'] = self::connexion($request->headers->get(self::EN_TETE_CONNEXION));
+            $ligne['connexion'] = \array_key_exists('connexion', $champs) ? $champs['connexion'] : self::connexion($request->headers->get(self::EN_TETE_CONNEXION));
             $route = $request->attributes->get('_route');
             $ligne['route'] = \is_string($route) ? $route : null;
         }

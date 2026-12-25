@@ -47,8 +47,12 @@ Chaque appareil appelle les routes de session à chaque geste : leur nombre de r
 - **Une partie = une ligne JSON** (`partie.donnees`) : le nombre de requêtes ne dépend pas du nombre de joueurs (testé
   à 4 et 16). Index : clé primaire `cle`, `code` unique, `maj_le` (nettoyage, présence, invitations).
 - **Lecture courante** (`GET /api/session/{id}`, `GET …/etat`, `…/signal`, `…/abonnement`) : 3 requêtes
-  (authentification, interactif de la partie, partie). **Action sous verrou** (`verifier`, `PUT …/etat`, `join`,
-  `start`…) : 6 à 7 (+ transaction, verrou consultatif de la partie, enregistrement).
+  (authentification, existence de l'interactif, partie). **Action sous verrou** (`verifier`, `PUT …/etat`, `join`,
+  `start`…) : 7 à 8 (+ transaction, verrou consultatif de la partie, enregistrement).
+- **La fiche de l'interactif n'est lue que par les routes qui s'en servent** (#609) : son schéma et ses réglages pèsent
+  jusqu'à plusieurs centaines de Ko. Pour retrouver une partie, `ConfigurationPartie::interactif()` ne demande que son
+  existence (`InteractifRepository::existe()`) ; `create`, `start`, `verifier` et `indice` lisent en plus la fiche, une
+  fois. Le nombre de requêtes ne le montre pas : le test regarde les colonnes lues.
 - **Authentification du visiteur** (`VisiteurToken::session()`) : appareil et visiteur dans une seule requête (jointure).
 - **Jamais de relecture après enregistrement** : `Parties::save()` rend la partie telle qu'enregistrée (avec
   `lastUpdate`) ; `SessionController::notifySessionUpdate()` publie cette version et les réponses la rendent.
@@ -56,6 +60,8 @@ Chaque appareil appelle les routes de session à chaque geste : leur nombre de r
   lectures (`GET` de la partie, de l'état partagé, signal) n'en prennent pas.
 
 Mesure du #452 (environnement de test, profileur, 4 et 16 joueurs, mêmes nombres) :
+
+Depuis #609, une de plus pour `create` (deux), `start`, `verifier` et `indice` : l'existence de l'interactif, une ligne.
 
 | Route | Requêtes avant | Requêtes après |
 |---|---|---|

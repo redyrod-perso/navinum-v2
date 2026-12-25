@@ -100,8 +100,10 @@ export async function entrer({ multi = false } = {}) {
         el('div', { class: 'ao-hud' }, el('h1', { class: 'ao-titre' }, etat.nom), chrono, enigmesHud, progression, equipe, fps),
         journalZone, touches, joystick, examiner, aideTuto, tuto);
     app.replaceChildren(scene,
-        el('div', { class: 'ao-actions' }, boutonIndices, signaux, voix,
-            // Sortie pendant le jeu (#532) : retour à l'accueil, la partie est quittée (plus de reprise)
+        el('div', { class: 'ao-actions' },
+            el('div', { class: 'ao-actions__jeu' }, boutonIndices, signaux, voix),
+            // Sortie pendant le jeu (#532) : retour à l'accueil, la partie est quittée (plus de reprise). Hors de la partie
+            // qui défile (#622) : toujours visible, à côté de l'avatar sur un téléphone en paysage
             el('button', { type: 'button', class: 'nv-bouton nv-bouton--discret ao-quitter', 'aria-label': 'Quitter la partie', title: 'Quitter la partie', onclick: quitterSalle }, 'Quitter')), tourner, panneau, indices, briefing, fin);
     suivreOrientation();
     mettreAJourProgression();

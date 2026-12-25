@@ -77,6 +77,9 @@ Longueurs limitées par le schéma : énoncé 150 caractères, réponse 60.
   fin et gagnant sont tenus par le serveur (plus de `/score`). En mode
   autonome, le quiz désigne son interactif (id du manifeste). Les questions par défaut du manifeste restent lisibles
   dans `navinum.json` (public) : ce sont des exemples ; les vraies questions se règlent dans l'admin.
+- **Fini avant les autres** (#609) : le résultat part dès la dernière réponse (`api.gamification.resultat()`), l'écran de fin dit
+  « Les autres jouent encore », et les gains (victoire et bonus d'équipe compris) s'affichent à la fin de la partie. Le
+  joueur qui part avant les reçoit aussi.
 - Scores en temps réel
 - Gestion des déconnexions. **Retour après un rechargement** (#505, manifeste 1.6.3) : au démarrage, une fois le
   joueur connu, le quiz appelle `partie.reprendre()` avant les écrans d'entrée en partie ; revenu dans une partie en
@@ -412,9 +415,14 @@ et `partie.onSignal()` (0.41.0). Contrat : `docs/projet/contrat-lancement.md` §
   jeton par intervalle, à la milliseconde) dans le pool `cache.signaux` : rien en mémoire du service (mode worker).
   Le limiteur de Symfony n'est pas utilisé : il ne connaît que des intervalles en secondes entières. Au-delà : 429
   `TROP_DE_REQUETES`, signal ignoré, autres routes non touchées.
+- **Journal** (#609, `App\Partie\JournalSignaux`) : un bilan par joueur et par minute dans `temps_reel`, tenu dans l'état du
+  limiteur (aucune écriture de plus), avec les refus et les échecs ; voir `environnements.md`, « Logs du temps réel ».
 - `type` `^[a-z][a-z0-9._-]{0,31}$`, `donnees` ≤ 512 octets en JSON (corps > 2 048 octets refusé avant décodage).
 - La librairie regroupe : un signal trop tôt attend son tour, un nouveau du même type le remplace (seul le dernier
-  part), les types en attente partent chacun leur tour.
+  part), les types en attente partent chacun leur tour. **Un seul envoi en cours par joueur** (#609) : quand le serveur
+  ralentit, les positions se remplacent chez le joueur au lieu de s'empiler dans la file du serveur ; une position ratée
+  n'est jamais renvoyée si une plus récente existe, et un refus (429) ou une coupure impose une seconde de pause. Un jeu
+  dont les signaux se complètent attend `partie.signalEnCours(type)` (Dévoilement).
 - **Historique du hub** : les signaux passent dans l'historique bolt (5 000 événements, partagé par tous les topics).
   Avec des parties en temps réel, il ne couvre plus que quelques dizaines de secondes : à une reconnexion plus longue,
   `Last-Event-ID` ne rejoue plus tout, mais la librairie relit l'état complet à chaque (re)connexion (rien de perdu
@@ -606,16 +614,31 @@ Lecture :
   900 = abandon d'une partie), fixé à l'ouverture du lobby dans `session.retour.delai` (connu des joueurs).
 - **Léger pour le serveur** : le délai est comparé à la date de départ à chaque demande. Une partie dont tous les
   joueurs sont partis reste fermée aux nouveaux venus pendant le délai, puis est abandonnée (`isOver()` : personne de
-  présent ni de revenable ; de même pour un lobby, #480 : le suivant qui arrive ouvre un nouveau lobby). Les joueurs partis ne bloquent pas la fin d'une épreuve (« chacun a tout réglé »,
+  présent ni de revenable ; de même pour un lobby, #480 : le suivant qui arrive ouvre un nouveau lobby, qu'il entre par
+  `join`, par le code ou en « créant » le groupe public du même nom : `SessionController::entrer()` fait le retour, #609). Les joueurs partis ne bloquent pas la fin d'une épreuve (« chacun a tout réglé »,
   `Deroulement::enJeu()`).
+- **Le dernier joueur attendu s'en va** (#609, épreuve `partage: false`, `Deroulement::plusPersonneAttendu()`) : les autres ont
+  fini leur part, la fin et le vainqueur sont calculés. Départ volontaire : tout de suite. Page fermée : une fois le délai de
+  retour passé, par la tâche des abandons (à une minute près) ; un joueur qui recharge sa page reste attendu et continue. Si
+  personne n'a fini sa part, la partie continue pour ceux qui restent. Un robot n'est jamais attendu. Un téléphone en veille
+  n'est pas un départ : son joueur reste attendu. Un joueur qui a fini sa part et quitte la partie garde sa place au
+  classement (`sorti`, interne au serveur ; publié `parti: true`), sans pouvoir revenir. Test : `PartieDernierAttenduTest`.
 - **Parties abandonnées closes** (#532, `App\Partie\Abandons`, tâche `app:parties:abandons` toutes les 60 s dans
   `src/Schedule.php`) : `pagehide` manque souvent sur téléphone, le départ n'arrive alors jamais. La tâche relit la
   présence du hub sur le canal de chaque partie active : plus aucun joueur humain là (abonné et non parti ; hub muet :
   seuls les départs notés comptent) → note interne `personneDepuis` (jamais publiée, sans compter comme une activité) ;
   passé le délai de retour, la partie est supprimée comme un groupe vide (vocaux effacés, `partie.fermee` si elle était
   listée). Un joueur revenu entre-temps (abonné, ou `join` avec reprise) efface la note (`Retour::suivreAbandon()`,
-  `Retour::revenir()`) ; une partie finie n'est pas suivie (conservation ordinaire). Partie d'un rendez-vous programmé (#501) :
+  `Retour::revenir()`) ; une partie finie n'est pas suivie, ni relue (conservation ordinaire, `Parties::aSuivre()`).
+  **Réglages de #609** : le délai part de la dernière activité enregistrée si elle est plus récente (un joueur dont le réseau
+  bloque le temps réel n'est pas abonné, mais il joue) ; une **salle d'attente** où personne n'est noté parti est gardée
+  15 min (`Retour::DELAI_LOBBY` : l'hôte dont le téléphone dort, ou qui envoie le code), sauf celle d'un rendez-vous. Partie d'un rendez-vous programmé (#501) :
   remise en attente au lieu d'être close, jusqu'à 15 min après l'heure.
+- **Retour après la fermeture** (#609, librairie 0.95.0) : la relecture au retour de veille (ou l'action suivante) reçoit
+  `SESSION_INTROUVABLE` ; la librairie sort le joueur (`etat.fermee`, étape `hors`, `Partie#constaterFermeture`) et les écrans
+  communs disent « Ta partie s'est arrêtée pendant ton absence ». Un 404 sans code (déploiement) ne ferme rien. Archives et
+  Dévoilement ferment leur salle ou leur manche ; WorldTrip continue seul, et une mission solo est à recommencer auprès du
+  même personnage.
 - **Librairie** : la partie (code, libellé, interactif, visiteur, délai, dernière activité, heure du départ) est gardée
   sur l'appareil (`navinum.partie`, aucun secret) ; `partie.reprendre()` au démarrage y revient par le code ; une page
   restaurée du cache de navigation (`pageshow` persistant) revient seule. L'état partagé est relu à la reconnexion.
@@ -856,6 +879,8 @@ servis par Navinum. La CI reconstruit et vérifie que le build publié correspon
 - Données : jeu `data/jeux/sept-differences` (interactif, deux scènes avec leurs 7 différences secrètes, exposition
   « Œil de lynx au musée », parcours course et coopératif, médailles). Images générées par IA (FLUX.2 Klein), puis
   composées : image d'origine = médiane des retouches, image modifiée = zones changées collées (zones vérifiées à l'œil).
+  Deux scènes de plus (1.11.3, #409), des tableaux du domaine public retouchés par `outils/retouches.py`, sont livrées dans le
+  dossier du jeu et réglées par le jeu de données `passion-cuisine` (`JeuPassionCuisineTest` compare leurs pixels hors des zones).
 - **Éditeur des scènes et des zones dans l'admin (1.7.0, #412)** : onglet « Éditeur du jeu » de la configuration
   (`x-navinum.editeur`, `"secrets": true` pour voir les zones) : images de la médiathèque, zones posées et déplacées
   à la souris, au doigt ou au clavier, contrôle, aperçu jouable sans partie ni score. Détails : README du jeu et kit.
@@ -1263,7 +1288,7 @@ ordinateur). Décrits ci-dessous ; détails dans `interactifs/rangement/README.m
   et nommées dans une légende, croix de 52 px et clavier (flèches, ZQSD, U), fiche (verdict) dans une zone réservée
   hors du plateau, bilan d'entrepôt, fin de partie avec inventaire ; paysage : outils et zone réservée à gauche, croix
   à droite. Pack du thème
-  dans `src/themes/voyage/` (textes et zones de l'entraînement ; tuiles dessinées en CSS avec les variables du thème).
+  dans `src/themes/<thème>/` (`voyage`, `epices` ; textes et zones de l'entraînement ; tuiles dessinées en CSS avec les variables du thème).
 - **À plusieurs** (#347, `src/logique/equipe.js`, `src/reseau/equipe.js`) : tout passe par l'état partagé
   (`partie.etatPartage.modifier()`, moins de 4 Ko) ; chaque action est rejouée sur l'état relu et abandonnée si ce
   qu'a vu le joueur ne tient plus (deux poussées simultanées d'une caisse : une seule compte). Caisse lourde : deux
@@ -1284,7 +1309,7 @@ ordinateur). Décrits ci-dessous ; détails dans `interactifs/rangement/README.m
   l'épreuve : l'état partagé ne s'écrit plus, chaque appareil en déduit la même fin (`finParLeServeur()`). L'écran de
   fin ne dit jamais « perdu » ; une ligne par joueur (caisses rangées et erreurs du serveur, bot sans résultat). Sans
   `objets` (ou hors ligne) : entraînement, chaque caisse porte la lettre de sa zone. **Aucune bonne zone dans le
-  build** : le pack du thème ne garde que les zones de l'entraînement (`src/themes/voyage/zones.json`).
+  build** : le pack du thème ne garde que les zones de l'entraînement (`src/themes/<thème>/zones.json`).
 - **Carnets, indices, récompenses** (#348 partie 2, `src/logique/savoir.js`) : bouton « Carnet » (touche C) pendant le
   jeu, panneau modal. Pages du carnet (`carnets`, liste secrète répartie, `absence` 30 s) : chacun voit sa part
   (`partie.onPart`) et la partage (`partie.partager`, « Pages de l'équipe » chez les autres, en direct). Seul avec le
@@ -1323,12 +1348,14 @@ ordinateur). Décrits ci-dessous ; détails dans `interactifs/rangement/README.m
   `prefers-reduced-motion`. Décor d'entrepôt en CSS (couleurs tirées des variables du thème), titres ramenés d'un cran
   sur téléphone, plateau sur toute la hauteur à gauche sur grand écran. Choix et crédits : README du jeu.
 - Jeu de données `data/jeux/rangement-voyage` : 8 zones, 15 marchandises avec deux indices chacune, 8 pages de carnet
-  (textes à valider par le musée), exposition et parcours. Contrôles de cohérence (entrepôts, zones connues, zones assez nombreuses) dans le test PHP ; le
+  (textes à valider par le musée), exposition et parcours. **Second thème** (#362) : `data/jeux/rangement-epices`, « La route
+  des épices », Venise vers 1490, mêmes tailles, source de chaque fait en commentaire ; choisi par `theme: epices`, avec un
+  emblème neutre pour chaque zone (aucun drapeau). Contrôles de cohérence (entrepôts, zones connues, zones assez nombreuses) dans le test PHP ; le
   serveur refuse aussi de démarrer une partie dont le tirage est impossible (400 `VALIDATION`).
 - Tests : `npm test` (node --test, comme les autres jeux), un test par règle des sections 2 et 3 ; chaque plan et
-  son miroir validés, allégés aussi (`tests/bibliotheque-<lot>.test.js`, huit lots joués en parallèle, avec le contrôle du bot sur chaque plan) ; retour avant le blocage et entrepôt suivant (#360) ; dessins (#361) ; tailles des caisses et dockers dans leur case (#366, règles de `styles.css`) ; `PartieMalleARangerTest` (PHP : vrai manifeste et vrai jeu de données, partie complète par
+  son miroir validés, allégés aussi (`tests/bibliotheque-<lot>.test.js`, huit lots joués en parallèle, avec le contrôle du bot sur chaque plan) ; retour avant le blocage et entrepôt suivant (#360) ; dessins de chaque thème (#361, #362) ; tailles des caisses et dockers dans leur case (#366, règles de `styles.css`) ; `PartieMalleARangerTest` (PHP : vrai manifeste et vrai jeu de données, partie complète par
   l'API, rien de secret publié, carnets répartis et partagés, indices d'équipe, deux parties aux objets différents,
-  chargement et retrait du jeu de données) ; `JeuMalleARangerGamificationTest` (XP et médailles sur les valeurs du
+  chargement et retrait du jeu de données) et `PartieMalleARangerEpicesTest` (les mêmes sur le thème « epices ») ; `JeuMalleARangerGamificationTest` (XP et médailles sur les valeurs du
   serveur, jamais celles du navigateur).
 
 ### WorldTrip (#373, lots 1 à 5 ; lot 7 en cours)

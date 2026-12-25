@@ -10,6 +10,8 @@ import { NIVEAUX } from './logique/bot.js';
 import { planDe } from './logique/equipe.js';
 import { reglages } from './logique/jeu.js';
 import { PLANS } from './logique/plans.js';
+import textesEpices from './themes/epices/textes.json';
+import zonesEpices from './themes/epices/zones.json';
 import textesVoyage from './themes/voyage/textes.json';
 import zonesVoyage from './themes/voyage/zones.json';
 
@@ -17,7 +19,7 @@ import zonesVoyage from './themes/voyage/zones.json';
  * Packs de thème embarqués : un autre thème = un autre pack (textes, zones de l'entraînement) et une autre configuration.
  * Les objets et leurs zones (secrètes) sont dans la configuration, jamais dans le build.
  */
-export const PACKS = { voyage: { textes: textesVoyage, ...zonesVoyage } };
+export const PACKS = { voyage: { textes: textesVoyage, ...zonesVoyage }, epices: { textes: textesEpices, ...zonesEpices } };
 
 const { NavinumAPI } = window;
 export const api = new NavinumAPI({ debug: /[?&]debug\b/.test(window.location.search), mercureHub: window.APP_CONFIG?.MERCURE_PUBLIC_URL });

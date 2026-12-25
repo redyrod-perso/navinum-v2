@@ -53,9 +53,10 @@ export const secondesAvant = (fin, maintenant) => Math.max(0, Math.ceil((fin - m
 
 /**
  * Que faire quand l'envoi d'une réponse échoue (#586), selon le code d'erreur : `temps-ecoule` (arrivée trop tard, même
- * résultat que sans réponse), `renvoyer` (réseau coupé : la question n'est pas perdue), `fin` (partie finie) ou `erreur`.
+ * résultat que sans réponse), `renvoyer` (réseau coupé : la question n'est pas perdue), `fin` (partie finie), `fermee` (la
+ * partie n'existe plus, #609) ou `erreur`.
  */
-export const suiteEchec = (code) => ({ TEMPS_ECOULE: 'temps-ecoule', RESEAU: 'renvoyer', PARTIE_TERMINEE: 'fin' })[code] ?? 'erreur';
+export const suiteEchec = (code) => ({ TEMPS_ECOULE: 'temps-ecoule', RESEAU: 'renvoyer', PARTIE_TERMINEE: 'fin', SESSION_INTROUVABLE: 'fermee' })[code] ?? 'erreur';
 
 /** Délai avant de renvoyer une réponse que le réseau a perdue (ms). */
 export const DELAI_RENVOI = 1000;

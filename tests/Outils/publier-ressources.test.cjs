@@ -8,7 +8,8 @@ const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 const { execFileSync } = require('child_process');
-const { publier, nomPublie } = require('../../bin/publier-ressources');
+const zlib = require('zlib');
+const { publier, nomPublie, compresser } = require('../../bin/publier-ressources');
 
 const ID = '0000aaaa-bbbb-4ccc-8ddd-eeeeffff0000';
 
@@ -153,4 +154,57 @@ test('ligne de commande : refus en code 1, --sec compris, avant tout envoi ; --r
     const sortie = execFileSync(script, [jeu, '--retirer-absents', '--cible', cible], { encoding: 'utf8', env });
     assert.match(sortie, /Retiré\(s\) du manifeste : relief\.bin/);
     assert.equal(fs.readFileSync(manifeste, 'utf8').includes('relief.bin'), false);
+});
+
+/** Dossier publié : un modèle, un relief, une image. */
+function dossierPublie() {
+    const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'compresser-ressources-'));
+    fs.mkdirSync(path.join(dossier, ID));
+    const modele = path.join(dossier, ID, 'port-1a2b3c4d.glb');
+    fs.writeFileSync(modele, 'sommet '.repeat(500));
+    fs.writeFileSync(path.join(dossier, ID, 'relief-1a2b3c4d.bin'), Buffer.alloc(900, 3));
+    fs.writeFileSync(path.join(dossier, ID, 'plan-1a2b3c4d.webp'), Buffer.alloc(900, 3));
+    return { dossier, modele };
+}
+const VERSIONS = zlib.zstdCompress ? ['.br', '.zst'] : ['.br'];
+
+test('versions compressées (#622) : à côté du fichier, contenu identique, rien pour une image, rien à refaire ensuite', async () => {
+    const { dossier, modele } = dossierPublie();
+    const { ecrites } = await compresser(dossier);
+    assert.deepEqual(ecrites, ['port-1a2b3c4d.glb', 'relief-1a2b3c4d.bin'].flatMap((f) => VERSIONS.map((v) => `${ID}/${f}${v}`)));
+    assert.deepEqual(zlib.brotliDecompressSync(fs.readFileSync(`${modele}.br`)), fs.readFileSync(modele));
+    if (zlib.zstdCompress) assert.deepEqual(zlib.zstdDecompressSync(fs.readFileSync(`${modele}.zst`)), fs.readFileSync(modele));
+    assert.equal(fs.readdirSync(path.join(dossier, ID)).filter((f) => f.startsWith('.')).length, 0, 'aucun fichier provisoire');
+    assert.deepEqual(await compresser(dossier), { ecrites: [], retirees: [] });
+});
+
+test('versions compressées (#622) : seulement les fichiers demandés ; pas gardées si elles ne gagnent rien', async () => {
+    const { dossier, modele } = dossierPublie();
+    fs.writeFileSync(path.join(dossier, ID, 'bruit-1a2b3c4d.bin'), crypto.randomBytes(400));
+    const { ecrites } = await compresser(dossier, [`${ID}/port-1a2b3c4d.glb`, `${ID}/bruit-1a2b3c4d.bin`, `${ID}/absent-1a2b3c4d.glb`]);
+    assert.deepEqual(ecrites, VERSIONS.map((v) => `${ID}/${path.basename(modele)}${v}`));
+});
+
+test('versions compressées (#622) : refaites si le fichier est plus récent, retirées avec lui', async () => {
+    const { dossier, modele } = dossierPublie();
+    await compresser(dossier);
+    fs.writeFileSync(modele, 'autre '.repeat(500));
+    const demain = new Date(Date.now() + 86_400_000);
+    fs.utimesSync(modele, demain, demain);
+    await compresser(dossier);
+    assert.equal(zlib.brotliDecompressSync(fs.readFileSync(`${modele}.br`)).toString(), 'autre '.repeat(500));
+    fs.rmSync(modele);
+    const { retirees } = await compresser(dossier, []);
+    assert.deepEqual(retirees, VERSIONS.map((v) => `${ID}/${path.basename(modele)}${v}`));
+    assert.ok(!fs.existsSync(`${modele}.br`));
+});
+
+test('publication qui remplace un fichier : ses anciennes versions compressées sont retirées (#622)', () => {
+    const { racine, jeu, cible } = jeuEssai();
+    const { fichier } = publier(jeu, { cible, racine }).declaration['modeles/port.glb'];
+    const publie = path.join(cible, ID, fichier);
+    fs.writeFileSync(publie, 'copie coupée'); // autre taille : recopié
+    for (const s of ['.br', '.zst']) fs.writeFileSync(publie + s, 'périmé');
+    assert.deepEqual(publier(jeu, { cible, racine }).copies, [fichier]);
+    for (const s of ['.br', '.zst']) assert.ok(!fs.existsSync(publie + s), s);
 });

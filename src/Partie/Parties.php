@@ -177,21 +177,19 @@ final class Parties
     }
 
     /**
-     * Parties actives depuis CONSERVATION (#532, suivi des abandons) : identifiant de partie → partie.
+     * Parties à suivre pour les abandons (#532) : identifiants des parties actives depuis CONSERVATION et pas finies. Une
+     * partie finie n'est jamais close par ce suivi : inutile de relire son état et sa présence à chaque passage (#609).
      *
-     * @return array<string, array<string, mixed>>
+     * @return list<string>
      */
-    public function toutes(): array
+    public function aSuivre(): array
     {
-        $parties = [];
-        foreach ($this->connexion->fetchFirstColumn('SELECT donnees FROM partie WHERE maj_le >= ?', [(new \DateTimeImmutable(self::CONSERVATION))->format('Y-m-d H:i:s')]) as $donnees) {
-            $session = json_decode((string) $donnees, true);
-            if (\is_array($session) && \is_string($session['id'] ?? null)) {
-                $parties[self::id($session['id'], \is_string($session['interactif'] ?? null) ? $session['interactif'] : null)] = $session;
-            }
-        }
+        $lignes = $this->connexion->fetchAllAssociative(
+            "SELECT donnees->>'id' AS id, donnees->>'interactif' AS interactif FROM partie WHERE maj_le >= ? AND donnees->>'status' IS DISTINCT FROM 'finished' AND donnees->>'id' IS NOT NULL",
+            [(new \DateTimeImmutable(self::CONSERVATION))->format('Y-m-d H:i:s')],
+        );
 
-        return $parties;
+        return array_map(static fn (array $l): string => self::id((string) $l['id'], $l['interactif']), $lignes);
     }
 
     /**

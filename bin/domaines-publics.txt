@@ -18,7 +18,7 @@ mapeditor.org
 
 # Sources de médias libres
 commons.wikimedia.org
-fr.wikipedia.org
+wikipedia.org
 
 # Données ouvertes (WorldTrip, Marseille #487, Bordeaux #551) : Géoplateforme de l'IGN, Licence Ouverte Etalab
 data.geopf.fr
@@ -49,3 +49,45 @@ api.cloudflare.com
 # Ressources libres des humains réalistes de WorldTrip (#519 : licences citées)
 makehumancommunity.org
 mocap.cs.cmu.edu
+
+# Sources des textes de la passion « Cuisine » (#409), en commentaire de data/jeux/passion-cuisine/jeu.yaml : dictionnaires,
+# UNESCO, musées, sociétés savantes, sites consacrés à Vermeer et aux femmes artistes
+cnrtl.fr
+dictionnaire-academie.fr
+merriam-webster.com
+wiktionary.org
+wordorigins.org
+ich.unesco.org
+internationaloliveoil.org
+amnh.org
+linnean.org
+pubmed.ncbi.nlm.nih.gov
+mathshistory.st-andrews.ac.uk
+wellcomecollection.org
+musee-orsay.fr
+khm.at
+rijksmuseum.nl
+vangoghmuseum.nl
+vangoghletters.org
+kmska.be
+fondazionezeri.unibo.it
+essentialvermeer.com
+awarewomenartists.com
+
+# Sources des textes de « La route des épices » (#362), en commentaire de data/jeux/rangement-epices/jeu.yaml : revues et
+# encyclopédies d'histoire, musées, universités
+smithsonianmag.com
+daily.jstor.org
+muse.jhu.edu
+dsr.nii.ac.jp
+openedition.org
+metmuseum.org
+iranicaonline.org
+depts.washington.edu
+gia.edu
+archive.org
+economics.utoronto.ca
+ngv.vic.gov.au
+cvar.severis.org
+giornaledistoria.net
+serena.atcult.it

@@ -39,6 +39,8 @@ import { VueEntree } from './VueEntree.js';
 
 /** Message du catalogue pour `JEU_OUVERT_AILLEURS` : déjà dit par l'écran `ailleurs` (#540). */
 const MESSAGE_AILLEURS = erreurs.decrire(erreurs.creer('JEU_OUVERT_AILLEURS')).message;
+/** Partie fermée faute de joueurs (#609, `etat.fermee`) : le joueur revient à l'accueil et sait pourquoi. */
+const MESSAGE_FERMEE = 'Ta partie s\'est arrêtée pendant ton absence. Tu peux en commencer une autre.';
 
 /** Caractères d'un code de partie : ni 0, O, 1 ni I (#426, comme le serveur). */
 export const ALPHABET_CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -253,11 +255,14 @@ export class Entree {
         this.ouverteRefusee = null;
         /** Écran « Inviter des joueurs » ouvert : joueurs disponibles, recherche, sélection ; null sinon. @private */
         this.choixInviter = null;
+        // Écrans créés après la fermeture de la partie (#609, jeu rechargé en pleine partie) : le message aussi
+        if (partie.etat().fermee) this.erreur = MESSAGE_FERMEE;
         this.arret = partie.onChange((etat, avant) => {
             if (etat.etape !== avant.etape) this.erreur = null;
             if (etat.etape !== 'lobby') this.choixInviter = null;
             if (etat.etape === 'hors' && avant.etape !== 'hors') Object.assign(this, { ecranLocal: 'choix', code: '', copie: false, message: '' });
             if (etat.etape === 'hors' && etat.exclu && !avant.exclu) this.erreur = 'Le créateur t\'a retiré de cette partie.';
+            if (etat.fermee && !avant.fermee) this.erreur = MESSAGE_FERMEE;
             if (etat.etape !== 'hors') this.ouverteRefusee = null;
             this.lireAcces(etat);
             this.attendreDepart(etat);

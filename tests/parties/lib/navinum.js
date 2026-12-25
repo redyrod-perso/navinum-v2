@@ -158,9 +158,10 @@ export async function ecart(joueurs, repere, { timeout = 15_000 } = {}) {
 /**
  * Mise en veille simulée : page cachée (`visibilitychange`) et réseau coupé pendant `duree` ms, puis réveil.
  * `geler` : la page est aussi gelée (minuteurs et scripts arrêtés, comme un téléphone qui met l'onglet en sommeil ;
- * protocole DevTools, `Page.setWebLifecycleState`).
+ * protocole DevTools, `Page.setWebLifecycleState`). `pendant` : ce qui se passe ailleurs pendant la veille (#609),
+ * attendu avant le réveil.
  */
-export async function veille(joueur, duree = 5_000, { geler = false } = {}) {
+export async function veille(joueur, duree = 5_000, { geler = false, pendant = null } = {}) {
     joueur.horsLigne = true;
     await joueur.page.evaluate(() => {
         Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
@@ -171,6 +172,7 @@ export async function veille(joueur, duree = 5_000, { geler = false } = {}) {
     const cdp = geler ? await joueur.context.newCDPSession(joueur.page) : null;
     if (cdp) await cdp.send('Page.setWebLifecycleState', { state: 'frozen' });
     await new Promise((r) => setTimeout(r, duree));
+    if (pendant) await pendant();
     if (cdp) {
         await cdp.send('Page.setWebLifecycleState', { state: 'active' });
         await cdp.detach();
@@ -185,6 +187,33 @@ export async function veille(joueur, duree = 5_000, { geler = false } = {}) {
     // Le temps que la reconnexion se fasse : les erreurs réseau de la coupure ne comptent pas
     await joueur.page.waitForTimeout(1_500);
     joueur.horsLigne = false;
+}
+
+/**
+ * Session (API) où joue la page, lue dans les réponses de ses entrées en partie : `{ adresse }`. À appeler avant d'ouvrir
+ * le jeu.
+ */
+export function suivreSession(joueur) {
+    const suivi = { adresse: null };
+    joueur.page.on('response', async (r) => {
+        if (!/\/api\/session\/(.+\/)?(create|join)(\?|$)/.test(r.url()) || !r.ok()) return;
+        const { sessionId } = await r.json().catch(() => ({}));
+        if (sessionId) suivi.adresse = `${NAVINUM_URL}/api/session/${encodeURIComponent(sessionId)}`;
+    });
+    return suivi;
+}
+
+/**
+ * Appel de sa session par le joueur, hors de sa page (elle dort peut-être) ; rend la réponse. `chemin` : `''` pour la
+ * lire, `/leave` pour en partir…
+ */
+export function appelSession(joueur, suivi, chemin = '', { methode = chemin ? 'POST' : 'GET' } = {}) {
+    const interactif = joueur.page.url().match(/\/interactifs\/([^/]+)/)[1];
+    return fetch(`${suivi.adresse}${chemin}?interactif=${interactif}`, {
+        method: methode,
+        headers: { Authorization: `Bearer ${joueur.token}`, 'Content-Type': 'application/json' },
+        ...(methode === 'POST' ? { body: JSON.stringify({ interactif }) } : {}),
+    });
 }
 
 /** Téléphone d'entrée de gamme : 4G simulée et processeur ralenti ×4 (protocole DevTools, Chrome seulement). */

@@ -5,6 +5,7 @@ namespace App\Partie;
 use App\Entity\Interactif;
 use App\Entity\LaunchToken;
 use App\Partie\Epreuve\Enchainement;
+use App\Repository\InteractifRepository;
 use App\Repository\LaunchTokenRepository;
 use App\Service\ConfigSchema;
 use Doctrine\ORM\EntityManagerInterface;
@@ -21,6 +22,7 @@ final class ConfigurationPartie
 {
     public function __construct(
         private readonly LaunchTokenRepository $lancements,
+        private readonly InteractifRepository $interactifs,
         private readonly EntityManagerInterface $em,
     ) {
     }
@@ -64,7 +66,8 @@ final class ConfigurationPartie
 
     /**
      * Interactif d'une partie (#146, clé de la partie) : celui du lancement s'il est valide, sinon l'interactif désigné
-     * (mode autonome) s'il existe ; null si rien n'est connu.
+     * (mode autonome) s'il existe ; null si rien n'est connu. Appelé à chaque requête d'un joueur : ne lit jamais la fiche
+     * de l'interactif, seulement son existence (#609).
      */
     public function interactif(mixed $jetonLancement, mixed $interactifId): ?string
     {
@@ -74,7 +77,7 @@ final class ConfigurationPartie
                 return $token->getInteractif()->getId()->toRfc4122();
             }
         }
-        if (\is_string($interactifId) && Uuid::isValid($interactifId) && null !== $this->em->find(Interactif::class, Uuid::fromString($interactifId))) {
+        if (\is_string($interactifId) && Uuid::isValid($interactifId) && $this->interactifs->existe(Uuid::fromString($interactifId))) {
             return Uuid::fromString($interactifId)->toRfc4122();
         }
 

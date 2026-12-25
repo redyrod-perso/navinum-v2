@@ -13,7 +13,8 @@ namespace App\Partie;
  *
  * Délai réglé par l'interactif à la racine de son `configSchema` : `"x-navinum": { "retour": { "delai": 120 } }`
  * (secondes, défaut DELAI_DEFAUT, 0 : pas de retour), borné à DELAI_MAX (au-delà, la partie serait de toute façon
- * abandonnée faute d'activité). Le départ volontaire (`partie.quitter()`) retire le joueur comme avant.
+ * abandonnée faute d'activité). Le départ volontaire (`partie.quitter()`) retire le joueur comme avant, sauf s'il a fini sa
+ * part d'une épreuve que d'autres jouent encore (#609) : il reste au classement, marqué `sorti` en plus, sans retour possible.
  *
  * Abandon (#532) : une page fermée sans `pagehide` (téléphone) ne prévient pas. La tâche planifiée `app:parties:abandons`
  * ({@see Abandons}) relit la présence du hub : quand plus aucun joueur humain n'est là (ni abonné au canal de la partie,
@@ -28,6 +29,12 @@ final class Retour
 
     /** Délai maximal (secondes) : celui d'abandon d'une partie sans activité. */
     public const DELAI_MAX = 15 * 60;
+
+    /**
+     * Salle d'attente où plus personne n'est abonné sans qu'aucun départ soit noté (secondes, #609) : gardée plus longtemps
+     * qu'une partie en cours. L'hôte dont le téléphone dort, ou qui envoie le code par une autre application, la retrouve.
+     */
+    public const DELAI_LOBBY = 15 * 60;
 
     /** Délai déclaré par le `configSchema` d'un interactif (`x-navinum.retour.delai`), ou null. */
     public static function delaiDeclare(?array $schema): ?int
@@ -57,9 +64,13 @@ final class Retour
         return \is_int($joueur['parti'] ?? null);
     }
 
-    /** Le joueur parti peut-il encore revenir à l'heure `$maintenant` (secondes) ? Un joueur présent : oui. */
+    /** Le joueur parti peut-il encore revenir à l'heure `$maintenant` (secondes) ? Un joueur présent : oui ; sorti pour de bon (#609) : non. */
     public static function peutRevenir(array $session, array $joueur, int $maintenant): bool
     {
+        if (true === ($joueur['sorti'] ?? null)) {
+            return false;
+        }
+
         return !self::parti($joueur) || $maintenant - $joueur['parti'] <= self::delaiPartie($session);
     }
 
@@ -81,10 +92,16 @@ final class Retour
         return false;
     }
 
-    /** Départ en gardant la place : date de départ, et l'hôte passe au premier joueur présent s'il en reste un. */
-    public static function partir(array $session, int $index, int $maintenant): array
+    /**
+     * Départ en gardant la place : date de départ, et l'hôte passe au premier joueur présent s'il en reste un. `$definitif`
+     * (#609) : la place reste au classement, mais le joueur ne peut plus revenir.
+     */
+    public static function partir(array $session, int $index, int $maintenant, bool $definitif = false): array
     {
         $session['players'][$index]['parti'] = $maintenant;
+        if ($definitif) {
+            $session['players'][$index]['sorti'] = true;
+        }
         $presents = self::presents($session);
         if (($session['leader'] ?? null) === $session['players'][$index]['name'] && [] !== $presents) {
             $session['leader'] = $session['players'][$presents[0]]['name'];
@@ -146,7 +163,9 @@ final class Retour
     /**
      * Suivi de l'abandon d'une partie (#532), à chaque passage de la tâche planifiée : rend la partie (avec ou sans la
      * note `personneDepuis`) et la décision, RIEN, NOTER (partie à enregistrer : note posée ou effacée) ou CLORE (plus
-     * personne depuis plus que le délai de retour). La note part du dernier départ connu si tous sont partis.
+     * personne depuis plus que le délai de retour ; DELAI_LOBBY au moins dans une salle d'attente sans départ noté). La
+     * note part du dernier départ connu si tous sont partis, et jamais d'avant la dernière activité enregistrée (#609 : un
+     * joueur dont le réseau bloque le temps réel n'est pas abonné, mais il joue).
      *
      * @param list<string>|null $abonnes noms des joueurs abonnés au canal de la partie (null : hub muet)
      *
@@ -168,12 +187,19 @@ final class Retour
 
             return [$session, self::NOTER];
         }
+        $departs = array_filter(array_map(static fn (array $j): mixed => $j['parti'] ?? null, $session['players']), 'is_int');
+        $tousPartis = \count($departs) === \count($session['players']);
         $depuis = $session['personneDepuis'] ?? null;
         if (!\is_int($depuis)) {
-            $departs = array_filter(array_map(static fn (array $j): mixed => $j['parti'] ?? null, $session['players']), 'is_int');
-            $depuis = \count($departs) === \count($session['players']) ? max($departs) : $maintenant;
+            $depuis = $tousPartis ? max($departs) : $maintenant;
         }
-        if ($maintenant - $depuis > self::delaiPartie($session)) {
+        $depuis = max($depuis, \is_int($session['lastUpdate'] ?? null) ? $session['lastUpdate'] : 0);
+        $delai = self::delaiPartie($session);
+        // Sauf rendez-vous (#501) : la partie n'est pas perdue, elle attend de nouveau et d'autres peuvent y entrer
+        if ('lobby' === ($session['status'] ?? null) && !$tousPartis && !AttenteRendezVous::enAttente($session, $maintenant)) {
+            $delai = max($delai, self::DELAI_LOBBY);
+        }
+        if ($maintenant - $depuis > $delai) {
             return [$session, self::CLORE];
         }
         if (($session['personneDepuis'] ?? null) === $depuis) {

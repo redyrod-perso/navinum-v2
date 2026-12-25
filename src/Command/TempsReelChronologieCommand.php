@@ -20,7 +20,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  *   bin/console app:temps-reel:chronologie ABC123
  *   docker logs navinum_app --since 3h 2>&1 | bin/console app:temps-reel:chronologie ABC123 --hub=-
  *   bin/console app:temps-reel:chronologie ABC123 --hub=hub.log --journal=var/log/temps_reel-2026-12-11.log
- *   bin/console app:temps-reel:chronologie ABC123 --sans-signaux    # sans les publications partie.signal
+ *   bin/console app:temps-reel:chronologie ABC123 --sans-signaux    # sans les bilans des signaux
  */
 #[AsCommand(name: 'app:temps-reel:chronologie', description: 'Chronologie temps réel d\'une partie (publications, abonnements, hub), à l\'heure de Paris')]
 final class TempsReelChronologieCommand extends Command
@@ -37,7 +37,7 @@ final class TempsReelChronologieCommand extends Command
             ->addArgument('partie', InputArgument::REQUIRED, 'Code de la partie, clé de son topic, ou début de clé (8 caractères au moins)')
             ->addOption('journal', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Fichier du journal temps_reel (par défaut : var/log/temps_reel*.log)')
             ->addOption('hub', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Logs de FrankenPHP (ex. `docker logs navinum_app`), « - » pour l\'entrée standard')
-            ->addOption('sans-signaux', null, InputOption::VALUE_NONE, 'Sans les publications des signaux éphémères (partie.signal), très nombreuses dans un jeu en temps réel');
+            ->addOption('sans-signaux', null, InputOption::VALUE_NONE, 'Sans les signaux éphémères des joueurs (bilans de chaque minute) ; leurs refus restent affichés');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int

@@ -247,9 +247,10 @@ async function lancerNiveau() {
     const { partie } = jeu;
     const niveau = jeu.niveaux[partie.numero];
     afficher(el('p', { class: 'nv-doux' }, `Niveau ${partie.numero + 1} : chargement…`));
-    const image = await chargerImage(imageDuNiveau(niveau));
-    // Vies remises au départ de chaque manche ; scores cumulés
     const reseau = enReseau();
+    const image = await chargerImage(imageDuNiveau(niveau));
+    if (reseau && !enReseau()) return; // partie quittée ou fermée pendant le chargement (#609)
+    // Vies remises au départ de chaque manche ; scores cumulés
     // En réseau, la même graine partout : mêmes rôdeurs au départ sur tous les appareils
     const graine = reseau ? graineCommune(jeu.reseau.partie.etat().groupe, partie.numero) : Math.floor(Math.random() * 2 ** 31);
     jeu.etat = creerNiveau(niveau, { joueurs: partie.noms.length, vies: jeu.config.vies, scores: partie.scores, graine });
@@ -490,6 +491,7 @@ function demarrerBoucle() {
         }
         jeu.plateau.dessiner(etat, jeu.pause ? 0 : dt, total);
         if (fin) {
+            if (r && !r.finEnvoyee) emettre(r); // réseau lent (#609) : dernier signal retenu par le précédent
             fin.depuis += dt;
             // En réseau, le classement attend les derniers totaux de chacun (3,5 s au plus)
             if (fin.depuis >= (reduit ? 0.4 : 1.4) && (!r || totauxPrets(fin.depuis))) {

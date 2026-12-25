@@ -30,7 +30,10 @@ class PartieMalleARangerTest extends WebTestCase
 
     private const ID = '61e70d90-0753-4ad6-933e-b3f9317c8944';
     private const MANIFESTE = 'public/interactifs/'.self::ID.'/navinum.json';
-    private const JEU = 'data/jeux/rangement-voyage/jeu.yaml';
+    /** Jeu de données, son parcours et le nom du parcours : un autre thème les change (PartieMalleARangerEpicesTest). */
+    protected const JEU = 'rangement-voyage';
+    protected const PARCOURS = 'entrepots-du-port';
+    protected const LIBELLE_PARCOURS = 'Les entrepôts du port';
     /** Champs secrets d'un objet : jamais dans la configuration publique. */
     private const SECRETS = ['zone', 'fiche', 'indices'];
 
@@ -38,7 +41,7 @@ class PartieMalleARangerTest extends WebTestCase
     private string $s;
     private Interactif $jeu;
     /** @var array<string, mixed> configuration du placement du jeu de données */
-    private array $config;
+    protected array $config;
 
     /** @var list<Update> */
     private array $publiees = [];
@@ -58,7 +61,7 @@ class PartieMalleARangerTest extends WebTestCase
             },
         ));
         $this->s = bin2hex(random_bytes(4));
-        $this->config = Yaml::parseFile($this->racine().'/'.self::JEU)['parcours']['entrepots-du-port']['interactifs'][0]['config'];
+        $this->config = Yaml::parseFile($this->racine().'/data/jeux/'.static::JEU.'/jeu.yaml')['parcours'][static::PARCOURS]['interactifs'][0]['config'];
         $em = static::getContainer()->get(EntityManagerInterface::class);
         $this->jeu = (new Interactif())->setLibelle('Malle '.$this->s)
             ->setVariable((string) json_encode($this->manifeste()['configSchema']))
@@ -130,7 +133,11 @@ class PartieMalleARangerTest extends WebTestCase
         $this->assertGreaterThanOrEqual(max($this->config['caissesParEntrepot']), \count($parZone), 'assez de zones pour le plus grand entrepôt');
         foreach ($this->config['objets'] as $o) {
             $this->assertNotEmpty($o['fiche'], $o['nom']);
+            $this->assertLessThanOrEqual(170, mb_strlen($o['fiche']), $o['nom'].' : la fiche se lit pendant le jeu, dans une petite zone');
+            $this->assertCount(2, $o['indices'], $o['nom']);
         }
+        $this->assertCount(8, $this->config['carnets']);
+        $this->assertContains($this->config['theme'], $this->manifeste()['configSchema']['properties']['theme']['enum']);
 
         // Configuration envoyée au navigateur : les noms, jamais la zone, la fiche ni les indices
         $publique = $this->jeu->configurationPublique($this->config);
@@ -142,6 +149,9 @@ class PartieMalleARangerTest extends WebTestCase
         $sortie = json_encode($publique, \JSON_UNESCAPED_UNICODE);
         foreach ($this->config['objets'] as $o) {
             $this->assertStringNotContainsString($o['fiche'], $sortie);
+        }
+        foreach ([...array_merge(...array_column($this->config['objets'], 'indices')), ...$this->config['carnets']] as $secret) {
+            $this->assertStringNotContainsString($secret, $sortie);
         }
 
         // Manifeste public : aucun objet par défaut (un secret n'a jamais de valeur par défaut)
@@ -299,10 +309,10 @@ class PartieMalleARangerTest extends WebTestCase
     {
         $em = static::getContainer()->get(EntityManagerInterface::class);
         $existait = null !== $em->find(Interactif::class, self::ID);
-        $this->chargerJeu('rangement-voyage');
+        $this->chargerJeu(static::JEU);
         try {
             $this->assertNotNull($em->find(Interactif::class, self::ID));
-            $parcours = $em->getRepository(Parcours::class)->findOneBy(['libelle' => 'Les entrepôts du port']);
+            $parcours = $em->getRepository(Parcours::class)->findOneBy(['libelle' => static::LIBELLE_PARCOURS]);
             $this->assertNotNull($parcours);
             $placements = $parcours->getParcoursInteractifs();
             $this->assertCount(1, $placements);
@@ -311,10 +321,10 @@ class PartieMalleARangerTest extends WebTestCase
             $publique = $em->find(Interactif::class, self::ID)->configurationPublique($config);
             $this->assertSame([], array_intersect(self::SECRETS, array_keys($publique['objets'][0])));
         } finally {
-            $this->retirerJeu('rangement-voyage');
+            $this->retirerJeu(static::JEU);
         }
         $em->clear();
-        $this->assertNull($em->getRepository(Parcours::class)->findOneBy(['libelle' => 'Les entrepôts du port']), 'parcours retiré');
+        $this->assertNull($em->getRepository(Parcours::class)->findOneBy(['libelle' => static::LIBELLE_PARCOURS]), 'parcours retiré');
         $this->assertSame($existait, null !== $em->find(Interactif::class, self::ID), 'interactif retiré s\'il a été créé par le jeu');
     }
 }

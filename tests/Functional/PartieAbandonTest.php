@@ -30,6 +30,8 @@ class PartieAbandonTest extends WebTestCase
     private string $groupe;
     /** @var array<string, list<string>>|null noms abonnés par canal de partie (null : hub muet) */
     private ?array $abonnes = [];
+    /** @var list<string> canaux dont la présence a été lue au hub */
+    private array $lus = [];
 
     protected function setUp(): void
     {
@@ -42,6 +44,7 @@ class PartieAbandonTest extends WebTestCase
                 return new MockResponse('', ['http_code' => 503]);
             }
             $topic = rawurldecode(substr($url, \strlen('http://hub.test/.well-known/mercure/subscriptions/')));
+            $this->lus[] = $topic;
             $noms = $this->abonnes[$topic] ?? [];
 
             return new MockResponse((string) json_encode(['subscriptions' => array_map(static fn (string $n) => ['active' => true, 'payload' => ['joueur' => $n]], $noms)]));
@@ -140,6 +143,44 @@ class PartieAbandonTest extends WebTestCase
         $this->post('/api/session/'.rawurlencode($this->groupe).'/leave', 'Alice', ['playerName' => 'Alice', 'revenir' => true]);
         $this->suivre($t + Retour::DELAI_DEFAUT + 2);
         $this->assertNull($this->partie(), 'parti depuis plus que le délai : close');
+    }
+
+    /** #609 : une partie finie n'est jamais close par la tâche ; sa présence n'est donc plus lue au hub à chaque passage. */
+    public function testPartieFinieNestPlusRelue(): void
+    {
+        $this->partieSolo();
+        $canal = SessionController::sessionTopic($this->groupe);
+        $this->suivre(time());
+        $this->assertContains($canal, $this->lus, 'partie en cours : suivie');
+
+        $parties = static::getContainer()->get(Parties::class);
+        $parties->save($this->groupe, ['status' => 'finished'] + $parties->get($this->groupe));
+        $this->lus = [];
+        $this->suivre(time() + 10 * Retour::DELAI_MAX);
+        $this->assertNotContains($canal, $this->lus);
+        $this->assertNotNull($this->partie(), 'gardée pour l\'écran de fin');
+    }
+
+    /** #609 : `status` ne se lit qu'à la racine de la partie, pas dans les options libres de l'hôte. */
+    public function testOptionsDeLHoteSansEffetSurLeSuivi(): void
+    {
+        $this->post('/api/session/create', 'Alice', ['playerName' => 'Alice', 'sessionId' => $this->groupe]);
+        $this->assertSame(200, $this->post('/api/session/'.rawurlencode($this->groupe).'/reglages', 'Alice', ['options' => ['status' => 'finished']])['status']);
+        $this->assertSame(200, $this->post('/api/session/'.rawurlencode($this->groupe).'/start', 'Alice')['status']);
+        $this->suivre(time());
+        $this->assertContains(SessionController::sessionTopic($this->groupe), $this->lus);
+    }
+
+    /** #609 : salle d'attente dont le téléphone de l'hôte dort (il envoie le code par une autre application) : gardée. */
+    public function testSalleDAttenteSansDepartNoteGardeePlusLongtemps(): void
+    {
+        $this->post('/api/session/create', 'Alice', ['playerName' => 'Alice', 'sessionId' => $this->groupe]);
+        $t = time();
+        $this->suivre($t);
+        $this->suivre($t + Retour::DELAI_DEFAUT + 60);
+        $this->assertNotNull($this->partie());
+        $this->suivre($t + Retour::DELAI_LOBBY + 1);
+        $this->assertNull($this->partie());
     }
 
     public function testTachePlanifiee(): void

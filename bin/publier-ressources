@@ -25,6 +25,8 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
+const { promisify } = require('util');
 const { execFileSync } = require('child_process');
 
 const RACINE = path.resolve(__dirname, '..');
@@ -34,6 +36,23 @@ const FICHIER = /^[A-Za-z0-9_-][A-Za-z0-9._-]{0,150}-[0-9a-f]{8}(\.[A-Za-z0-9]{1
 const TYPES = { '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json', '.bin': 'application/octet-stream',
     '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ktx2': 'image/ktx2',
     '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.mp4': 'video/mp4', '.webm': 'video/webm', '.json': 'application/json' };
+
+/** Types qui gagnent à être compressés (images, sons et vidéos le sont déjà). */
+const COMPRESSIBLES = new Set(['.glb', '.gltf', '.bin', '.json']);
+const Z = zlib.constants;
+/** Suffixe attendu par Caddy → calcul. zstd : absent des versions de Node.js d'avant 22.15, la version .zst manque alors. */
+const COMPRESSIONS = {
+    '.br': (contenu) => promisify(zlib.brotliCompress)(contenu, { params: {
+        [Z.BROTLI_PARAM_QUALITY]: 11, [Z.BROTLI_PARAM_LGWIN]: 24, [Z.BROTLI_PARAM_SIZE_HINT]: contenu.length,
+    } }),
+    // Fenêtre de 8 Mo (2^23) : le plus qu'un navigateur accepte en zstd
+    ...(zlib.zstdCompress ? { '.zst': (contenu) => promisify(zlib.zstdCompress)(contenu, { params: {
+        [Z.ZSTD_c_compressionLevel]: 19, [Z.ZSTD_c_windowLog]: 23,
+    } }) } : {}),
+};
+const SUFFIXES = ['.br', '.zst'];
+/** Fichiers traités en même temps (calculs sur les 4 fils de Node.js, mémoire bornée). */
+const EN_PARALLELE = 4;
 
 /** Fichiers de <dossier>, chemins relatifs avec « / », triés. */
 function fichiers(dossier, prefixe = '') {
@@ -136,10 +155,67 @@ function copier(cible, id, declaration, sources) {
     for (const [chemin, r] of Object.entries(declaration)) {
         const destination = path.join(dossier, r.fichier);
         if (fs.existsSync(destination) && fs.statSync(destination).size === r.taille) continue;
+        // Fichier remplacé (copie incomplète) : ses versions compressées ne valent plus rien
+        for (const suffixe of SUFFIXES) fs.rmSync(destination + suffixe, { force: true });
         fs.copyFileSync(sources[chemin], destination);
         copies.push(r.fichier);
     }
     return copies;
+}
+
+/**
+ * Versions compressées des fichiers de <dossier> (chemins relatifs `noms`, ou tous), si elles manquent ou sont plus
+ * anciennes que leur fichier ; retire celles dont le fichier n'existe plus, dans tout le dossier. Une version pas plus
+ * petite que son fichier n'est pas gardée.
+ *
+ * @returns {Promise<{ ecrites: string[], retirees: string[] }>} chemins relatifs, triés
+ */
+async function compresser(dossier, noms = null) {
+    const presents = new Set(fichiers(dossier));
+    const retirees = [...presents].filter((f) => SUFFIXES.includes(path.extname(f))
+        && COMPRESSIBLES.has(path.extname(f.slice(0, -path.extname(f).length)).toLowerCase())
+        && !presents.has(f.slice(0, -path.extname(f).length)));
+    for (const f of retirees) fs.rmSync(path.join(dossier, f), { force: true });
+    const file = (noms ?? [...presents]).filter((f) => presents.has(f) && COMPRESSIBLES.has(path.extname(f).toLowerCase())).sort();
+    const ecrites = [];
+    const traiter = async () => {
+        for (let f = file.shift(); f !== undefined; f = file.shift()) {
+            const source = path.join(dossier, f);
+            const date = fs.statSync(source).mtimeMs;
+            const aFaire = Object.keys(COMPRESSIONS).filter((s) => !fs.existsSync(source + s) || fs.statSync(source + s).mtimeMs < date);
+            if (aFaire.length === 0) continue;
+            const contenu = fs.readFileSync(source);
+            for (const suffixe of aFaire) {
+                const compresse = await COMPRESSIONS[suffixe](contenu);
+                if (compresse.length >= contenu.length) {
+                    fs.rmSync(source + suffixe, { force: true });
+                    continue;
+                }
+                // Le serveur ne doit jamais lire une version à moitié écrite : nom provisoire (caché), puis renommage
+                const provisoire = path.join(path.dirname(source), `.${path.basename(source)}${suffixe}.${process.pid}`);
+                fs.writeFileSync(provisoire, compresse);
+                fs.renameSync(provisoire, source + suffixe);
+                ecrites.push(f + suffixe);
+            }
+        }
+    };
+    await Promise.all(Array.from({ length: EN_PARALLELE }, traiter));
+    return { ecrites: ecrites.sort(), retirees: retirees.sort() };
+}
+
+/** Fichiers déclarés par les manifestes de public/interactifs/ : « <id>/<fichier publié> ». */
+function declares(racine = RACINE) {
+    const dossier = path.join(racine, 'public/interactifs');
+    return fichiers(dossier).filter((f) => /^[^/]+\/navinum\.json$/.test(f)).flatMap((f) => {
+        const { id, configSchema } = JSON.parse(fs.readFileSync(path.join(dossier, f), 'utf8'));
+        return Object.values(configSchema?.['x-navinum']?.ressources ?? {}).map((r) => `${id}/${r.fichier}`);
+    });
+}
+
+/** Compte rendu d'une compression. */
+function direCompression({ ecrites, retirees }) {
+    console.log(`${ecrites.length} version(s) compressée(s) écrite(s), ${retirees.length} retirée(s) (fichier disparu).`);
+    if (!COMPRESSIONS['.zst']) console.log('Versions .zst non calculées : Node.js 22.15 ou plus récent est nécessaire (les .br suffisent).');
 }
 
 /** Envoi vers le stockage objet (API S3 de R2, outil aws), en-têtes de cache d'un fichier immuable. */
@@ -181,11 +257,20 @@ function publier(jeu, { cible = path.join(RACINE, 'public/ressources'), sec = fa
     return rapport;
 }
 
-function main(args) {
+/** `--compresser [<dossier>] [--tout]` : ressources déjà en place. */
+async function mainCompresser(args) {
+    const dossier = path.resolve(args.find((a) => !a.startsWith('--')) ?? path.join(RACINE, 'public/ressources'));
+    if (!fs.existsSync(dossier)) throw new Error(`${dossier} introuvable`);
+    direCompression(await compresser(dossier, args.includes('--tout') ? null : declares()));
+    return 0;
+}
+
+async function main(args) {
+    if (args.includes('--compresser')) return mainCompresser(args);
     const jeu = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--cible');
     const i = args.indexOf('--cible');
     if (!jeu || (i >= 0 && !args[i + 1])) {
-        console.error('Usage : bin/publier-ressources <dossier du jeu> [--cible <dossier>|r2] [--sec] [--retirer-absents]');
+        console.error('Usage : bin/publier-ressources <dossier du jeu> [--cible <dossier>|r2] [--sec] [--retirer-absents]\n        bin/publier-ressources --compresser [<dossier>] [--tout]');
         return 1;
     }
     const cible = i >= 0 ? (args[i + 1] === 'r2' ? 'r2' : path.resolve(args[i + 1])) : undefined;
@@ -197,6 +282,10 @@ function main(args) {
     }
     if (Object.keys(rapport.declaration).length === 0) console.log('Aucune ressource dans ressources/.');
     if (rapport.copies.length > 0) console.log(`${rapport.copies.length} fichier(s) copié(s).`);
+    if (!sec && cible !== 'r2') {
+        const publies = Object.values(rapport.declaration).map((r) => `${rapport.id}/${r.fichier}`);
+        direCompression(await compresser(cible ?? path.join(RACINE, 'public/ressources'), publies));
+    }
     for (const m of rapport.manifestes) console.log(`Manifeste mis à jour : ${path.relative(process.cwd(), m)}`);
     if (rapport.absents.length > 0) {
         // --sec sans l'option : même refus que la vraie publication, après l'affichage du calcul
@@ -207,12 +296,10 @@ function main(args) {
 }
 
 if (require.main === module) {
-    try {
-        process.exitCode = main(process.argv.slice(2));
-    } catch (e) {
+    main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (e) => {
         console.error(e.message);
         process.exitCode = 1;
-    }
+    });
 }
 
-module.exports = { publier, calculer, nomPublie };
+module.exports = { publier, calculer, nomPublie, compresser };

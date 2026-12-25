@@ -98,4 +98,57 @@ class ModeleInteractifTest extends WebTestCase
         $this->assertSame([40, 20], array_column($premier['xp'], 'points'), '4 énigmes et la victoire ; seule, pas de bonus « En équipe »');
         $this->assertSame($premier, $fin());
     }
+
+    /**
+     * #609 : Léa finit avant Tom et ferme la page. À la fin de Tom, elle reçoit sa victoire et le bonus « En équipe », sans
+     * rien renvoyer ; revenue sur la page, elle lit les mêmes gains.
+     */
+    public function testLePremierQuiFinitRecoitSaVictoireEtLeBonusDEquipe(): void
+    {
+        $client = static::createClient();
+        $manifeste = json_decode((string) file_get_contents(\dirname(__DIR__, 2).'/interactifs/modele/public/navinum.json'), true);
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->persist($jeu = (new Interactif())->setLibelle('Modèle '.bin2hex(random_bytes(3)))
+            ->setVariable((string) json_encode($manifeste['configSchema']))
+            ->setGamification(['medailles' => []] + $manifeste['gamification']['regles']));
+        $lancements = [];
+        foreach (['Léa', 'Tom'] as $joueur) {
+            $em->persist($lancement = new LaunchToken($jeu));
+            $lancements[$joueur] = $lancement->getToken();
+        }
+        $em->flush();
+        $id = $jeu->getId()->toRfc4122();
+        $post = function (string $joueur, string $url, array $data = []) use ($client): array {
+            $client->jsonRequest('POST', $url, $data, $this->enTetesJoueur($client, $joueur));
+            $this->assertResponseIsSuccessful((string) $client->getResponse()->getContent());
+
+            return json_decode((string) $client->getResponse()->getContent(), true);
+        };
+        foreach ($lancements as $joueur => $jeton) {
+            $post($joueur, "/api/launch/$jeton/visiteur");
+        }
+        $session = $post('Léa', '/api/session/create', ['playerName' => 'Léa', 'prive' => true, 'launchToken' => $lancements['Léa']])['session'];
+        $post('Tom', '/api/session/code/'.$session['code'].'/join', ['playerName' => 'Tom', 'launchToken' => $lancements['Tom']]);
+        $g = '/api/session/'.rawurlencode($session['id']);
+        $post('Léa', "$g/start?interactif=$id", ['epreuve' => '/enigmes', 'launchToken' => $lancements['Léa']]);
+        $enigmes = $manifeste['configSchema']['properties']['enigmes']['default'];
+        // Épreuve de course : le premier qui trouve tout l'arrête. Chacun rate donc au moins une énigme (tous ses essais)
+        $jouer = function (string $joueur, int $ratees) use ($post, $g, $id, $enigmes): void {
+            foreach ($enigmes as $rang => $enigme) {
+                do {
+                    $r = $post($joueur, "$g/verifier?interactif=$id", ['element' => $rang, 'reponse' => $rang < $ratees ? 'raté' : $enigme['solution']]);
+                } while (!$r['juste'] && !isset($r['revele']));
+            }
+        };
+        $fin = fn (string $joueur): array => $post($joueur, '/api/launch/'.$lancements[$joueur].'/events', ['type' => 'enigmes.terminees', 'payload' => ['groupe' => $session['id'], 'joueur' => $joueur]]);
+
+        $jouer('Léa', 1);
+        $this->assertTrue($fin('Léa')['enAttente']);
+        $post('Léa', "$g/leave?interactif=$id", ['playerName' => 'Léa', 'revenir' => true]);
+        $jouer('Tom', 2);
+
+        $this->assertSame([30, 20, 20], array_column($fin('Léa')['gamification']['xp'], 'points'), '3 énigmes, la victoire et le bonus « En équipe »');
+        $this->assertSame([20, 20], array_column($fin('Tom')['gamification']['xp'], 'points'), '2 énigmes et le bonus « En équipe »');
+        $this->assertSame(70, $fin('Léa')['gamification']['totalXp'], 'une seule fois');
+    }
 }

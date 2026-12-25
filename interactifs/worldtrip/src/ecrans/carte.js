@@ -15,6 +15,7 @@
  *   (caché aux lecteurs d'écran) : la liste en tient lieu.
  */
 import { el } from '../affichage/dom.js';
+import { chargerImage } from '../affichage/images.js';
 import { etatLocal } from '../etat.js';
 import {
     TAILLE_NOM_LIEU, VUE_MINI, cadre as cadreDe, centreDe, glisser, lieuxANommer, nomsLisibles, pastilleDansCadre, rotationSurCarte,
@@ -161,6 +162,23 @@ function dessinCarte(carte, url, { noms = false, rond = false, ligne = [] } = {}
 }
 
 /**
+ * « Chargement… » posé sur le plan de `zone` tant que son image n'est pas là (#622) : sans lui, le joueur voit un plan vide.
+ * L'image en erreur : le mot disparaît aussi, repères et quartiers restent utiles sans elle.
+ */
+function attendrePlan(zone, url) {
+    if (!url) return;
+    const image = chargerImage(url);
+    if (image.etat !== 'attente') return;
+    const mot = el('span', { class: 'wt-carte__attente', 'aria-hidden': 'true' }, 'Chargement…');
+    zone.append(mot);
+    zone.classList.add('wt-carte--attente');
+    image.fin.then(() => {
+        mot.remove();
+        zone.classList.remove('wt-carte--attente');
+    });
+}
+
+/**
  * Mini-carte du HUD : { noeud, poser(etat) } (`etat` : voir dessinCarte()). `actions` : { carte() } (ouvrir la carte
  * agrandie), { voyage() } (la même, liste « Voyage rapide » en tête, souris seulement) ; `ligne` : traitDeLigne().
  */
@@ -170,6 +188,7 @@ export function miniCarte(carte, url, actions, ligne = []) {
     const vue = el('button', {
         type: 'button', class: 'wt-mini__vue', onclick: actions.carte, 'aria-keyshortcuts': 'M', 'aria-label': 'Carte (touche M)',
     }, dessin.svg, el('span', { class: 'wt-mini__nord', 'aria-hidden': 'true' }, 'N'), el('span', { class: 'wt-mini__legende', 'aria-hidden': 'true' }, 'Carte'));
+    attendrePlan(vue, url);
     const noeud = el('section', { class: 'wt-mini', 'aria-label': 'Mini-carte' },
         vue,
         el('div', { class: 'wt-mini__pied' },
@@ -242,6 +261,7 @@ export function ouvrirCarte(carte, url, {
         dessin.svg,
         el('span', { class: 'wt-mini__nord wt-carte__nord', 'aria-hidden': 'true' }, 'N'),
         el('div', { class: 'wt-carte__zooms' }, plus, moins));
+    attendrePlan(zone, url);
 
     // Glisser (un doigt ou la souris) et pincer (deux doigts) ; molette ; flèches du clavier
     const doigts = new Map();

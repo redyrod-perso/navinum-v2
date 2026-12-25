@@ -39,8 +39,12 @@ export const REPONSE_BADGE = 'badge';
 /** Cette énigme se règle-t-elle en passant un badge (`badge` dans la configuration), au lieu d'une réponse saisie ? */
 export const attendBadge = (enigme) => enigme?.badge === true;
 
+/** Le joueur a fini sa part, d'autres jouent encore : ni gagnant ni gains définitifs pour l'instant. */
+export const resteAJouer = (etat) => etat.etape === 'terminee' && etat.epreuve?.fin === null;
+
 /** Titre de l'écran de fin, selon le mode de l'épreuve. */
 export function titreDeFin(etat) {
+    if (resteAJouer(etat)) return 'Tu as fini ! Les autres jouent encore…';
     if (etat.epreuve?.mode === 'cooperatif') {
         return etat.epreuve.resultat === 'gagne' ? 'Bravo, le groupe a tout résolu !' : 'Partie terminée : il restait des énigmes…';
     }

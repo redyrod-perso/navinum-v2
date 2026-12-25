@@ -78,6 +78,10 @@ services:
         command: ["php", "bin/console", "messenger:consume", "async", "scheduler_default", "--time-limit=3600", "--memory-limit=256M", "-v"]
         ports: !reset []
         labels: !reset []
+        environment:
+            # Le hub Mercure est dans le conteneur de l'application, pas dans celui-ci (#609) : `localhost`, hérité de
+            # l'application, ne répondrait pas. Nom du conteneur (unique sur le serveur), par le réseau navinum_network.
+            MERCURE_URL: ${MERCURE_URL_WORKER:-http://navinum_app/.well-known/mercure}
         healthcheck:
             disable: true
         depends_on:

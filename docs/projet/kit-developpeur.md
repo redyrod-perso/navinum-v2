@@ -89,7 +89,7 @@ Il montre, dans `src/main.js`, `src/ecrans/` et `src/jeu/` :
 | Après une partie jouée seul : rejoindre une partie ouverte ou en créer une | `api.multijoueur.rejouerAvecDautres({ partie, element, seul, rejointe })` (0.87.0, #499 ; « Rejoindre avec un code » depuis 0.88.0 ; voir « Parties ouvertes ») |
 | Réponses vérifiées par le serveur (solutions jamais envoyées au navigateur) | épreuve `/enigmes`, `partie.verifier(reponse, { element })` |
 | Énigme réglée en passant un badge, ou par un bouton sans lecteur | `api.rfid.surBadge()` (`src/jeu/reponse.js`, #619) ; `badge: true` dans la configuration |
-| XP et médailles | `api.gamification.evenement('enigmes.terminees', …)` + règles du manifeste |
+| XP et médailles, à la fin de la partie, même pour qui finit avant les autres | `api.gamification.resultat(partie, 'enigmes.terminees', …)` (`src/jeu/partie.js`, #609) + règles du manifeste |
 | Thème marque blanche (facultatif) | classes `nv-*`, variables `--nv-*` (`src/styles.css`) |
 | Animation avec sa version sans mouvement | `@media (prefers-reduced-motion: reduce)` (`src/styles.css`) |
 | Logique testée | `npm test` (`tests/logique.test.js`), lancé par la CI |
@@ -117,7 +117,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | `api.multijoueur` | Partie de groupe : lobby, hôte (leader), invitation par code ou lien, démarrage, scores, épreuve vérifiée par le serveur, **signaux éphémères** (positions, signaux prédéfinis, réactions) | `partie()`, `creer`, `rejoindreParCode`, `rejoindre`, `regler`, `figerDifficulte`, `exclure`, `demarrer`, `verifier`, `commencerElement`, `terminer`, `signaler`, `onSignal`, `etatPartage` (`lire`, `ecrire`, `modifier`, `actuel`), `onEtatPartage`, `attendre` (attente garantie), `part`, `onPart`, `partager` ; `codeInvitation()` |
 | `api.horloge` | Heure du serveur, chrono commun | `synchroniser()`, temps restant avant une échéance |
 | `api.tempsReel.journal` | **Repères du journal temps réel** (#425) : ce qui s'est passé sur chaque appareil pendant une partie (le reste est noté seul) | `noter('manche.depart', { manche: 3 })`, voir ci-dessous |
-| `api.gamification` | Événements de jeu → XP et médailles (règles du manifeste) | `evenement(type, payload)`, `medailles()` |
+| `api.gamification` | Événements de jeu → XP et médailles (règles du manifeste) | `evenement(type, payload)`, fin de partie : `resultat(partie, type, donnees, { surAttente })` (0.95.0), `medailles()` |
 | **`api.memoire`** | **Retenir quelque chose d'une partie à l'autre** (niveau atteint, record personnel, options) | voir ci-dessous |
 | `api.dejaVu` | **Montrer une seule fois** un tutoriel, un conseil, une nouveauté (#579, 0.85.0) | `vu(cle)`, `marquer(...cles)`, `effacer()` ; voir [ci-dessous](#écrans-déjà-vus-apidejavu-0850-579) |
 | `api.rfid` | **Réagir à un badge** passé devant le lecteur (#619, 0.91.0) : valider, désigner un joueur, ouvrir une étape. Pas une connexion ; le numéro du badge n'est jamais donné au jeu | `surBadge(({ badge, source, premier }) => …)` → `arreter()` ; `disponible()` ; téléphone : `ouvrirNfc()` sur un geste ; toujours prévoir un bouton ; voir [ci-dessous](#réagir-à-un-badge-apirfidsurbadge-0910-619) |
@@ -184,9 +184,21 @@ délai de retour n'est pas écoulé depuis son départ ou sa dernière activité
 l'effacent, et le serveur clôt (supprime) une partie où plus personne n'est là depuis ce délai (tâche
 `app:parties:abandons`, chaque minute). « Là » = abonné au canal temps réel de la partie, ce que fait la librairie tant
 que la page garde la partie ouverte : ne fermez pas ce canal pendant le jeu, sinon la partie est close au bout de
-`retour.delai` (120 s par défaut). Prévoyez un bouton **« Quitter la
+`retour.delai` (120 s par défaut ; 15 min au moins dans la salle d'attente). Un téléphone en veille n'est plus « là » :
+réglez un `retour.delai` à la mesure de votre jeu. Prévoyez un bouton **« Quitter la
 partie » pendant le jeu** (`partie.quitter()`, retour à l'écran de choix) et pas seulement à l'écran de fin : sinon le
 joueur ne peut plus créer ni inviter tant que la partie se reprend.
+
+**Partie fermée pendant une veille** (#609, librairie 0.95.0) : le joueur qui revient trop tard passe à l'étape **`hors`, en
+pleine partie**, avec `etat.fermee: true`. Les écrans communs affichent « Ta partie s'est arrêtée pendant ton absence » ; votre
+jeu doit seulement **revenir à son accueil dès l'étape `hors`**, quelle que soit l'étape d'avant : arrêter sa boucle, ses
+minuteries et ses attentes, fermer ses panneaux. Un jeu qui n'écoute que `lobby`, `en_cours` et `terminee` laisse un écran
+mort. À essayer : lancer seul, supprimer la partie, revenir dans la page (`tests/parties/specs/fermeture.spec.js`).
+```js
+partie.onChange((etat) => {
+    if (etat.etape === 'hors') { arreterLeJeu(); afficherAccueil(); }   // quitté, retiré par l'hôte, ou partie fermée
+});
+```
 
 **« Reprendre » ou « Nouvelle partie »** (#540, librairie 0.76.0) : `partie.reprendre()` ne revient **en silence** que
 si la page a été quittée depuis peu (rechargement, retour arrière : délai d'inactivité `x-navinum.retour.inactivite`,
@@ -279,7 +291,7 @@ partie.onChange((etat) => { if (etat.exclu) afficherMessage('L’hôte t’a ret
 
 États nouveaux : `nomGroupe` (à afficher ; `groupe` reste l'identifiant à transmettre, `#<code>` pour un groupe
 privé), `code`, `prive`, `places` (places restantes), `options` (réglées par l'hôte, `{}` sinon), `difficulte` (niveau
-de la partie, #572), `exclu` (vrai quand l'hôte vous a retiré, étape `hors`). Erreurs : `SESSION_INTROUVABLE` (code inconnu), `EXCLU`, `TROP_DE_TENTATIVES`,
+de la partie, #572), `exclu` (vrai quand l'hôte vous a retiré, étape `hors`), `fermee` (la partie s'est arrêtée sans vous, étape `hors`, #609). Erreurs : `SESSION_INTROUVABLE` (code inconnu), `EXCLU`, `TROP_DE_TENTATIVES`,
 `NON_LEADER`, `PARTIE_DEMARREE`. `rejoindre(nomDuGroupe, pseudo)` reste le chemin des groupes **publics** nommés
 (borne, classe au musée) ; il ne passe plus par un catalogue des groupes : `api.rfidGroupes` et
 `api.multijoueur.groupes` sont retirés (0.77.0, #476), il n'y a ni liste ni annonce des groupes. Le QR code du lien est à la charge du jeu (aucun générateur dans la librairie).
@@ -362,6 +374,9 @@ partie.onSignal(({ joueur, type, donnees, moi, a }) => {
   attend : appeler `signaler('position', …)` souvent ne coûte rien.
 - `type` : minuscules, chiffres, `.`, `_`, `-` (32 caractères) ; `donnees` : 512 octets de JSON au plus (sinon
   `VALIDATION`, levée tout de suite). Coordonnées arrondies : moins d'octets, autant de précision à l'écran.
+- **Un seul envoi à la fois** (0.95.0, #609) : sur un réseau lent, les positions partent au rythme des réponses du serveur
+  (moins de 4 par seconde), toujours avec la dernière donnée connue ; celles d'avant sont oubliées. Interpoler chez les
+  autres sans supposer un rythme fixe. Un signal unique (« Viens ici ») perdu repart pendant 5 s au plus.
 - Jamais bloquant ; `signaler()` rend `false` hors d'un groupe. Refus du serveur (`TROP_DE_REQUETES`) journalisé.
 - Chiffres mesurés (8 joueurs à 4 signaux par seconde) : `docs/projet/interactifs.md`, « Signaux éphémères ».
 - **Présence** (`etat.presents`, 0.41.1) : liste des joueurs connectés, lue à l'entrée et **relue à chaque
@@ -376,7 +391,8 @@ partie.onSignal(({ joueur, type, donnees, moi, a }) => {
   envoi des positions, signaux prédéfinis, chronomètre commun ; tout est testé sans navigateur).
 - **Un chemin n'est pas une position** (Dévoilement, #335) : quand l'autre appareil doit refaire le même trajet case par
   case (un tracé qui capture), le remplacement « seul le dernier part » ferait perdre des virages. Envoyer soi-même, au
-  plus une fois par intervalle, **tous les coins** depuis le dernier envoi et la position actuelle, numérotés (ignorer
+  plus une fois par intervalle **et seulement si `partie.signalEnCours(type)` est faux** (0.95.0, #609 : sinon les coins
+  attendent et partent ensemble au tour suivant, en restant sous 512 octets), **tous les coins** depuis le dernier envoi et la position actuelle, numérotés (ignorer
   un numéro déjà vu) ; chez les autres, faire suivre ce chemin par le moteur du jeu (`interactifs/devoilement/src/logique/reseau.js`,
   testé avec deux moteurs qui jouent la même manche).
 - **Ne pas déduire un saut de la distance parcourue en une image** : sur un appareil lent (ou un onglet ralenti), le
@@ -1535,6 +1551,10 @@ toujours l'historique du dépôt public. Il vit **hors Git** et Navinum le sert 
    l'admin fait le même contrôle. La CI vérifie la forme de la déclaration, pas la présence des fichiers ; les
    plafonds de poids du build ne changent pas.
 
+Les modèles, reliefs et JSON sont publiés avec leurs versions compressées (`.br`, `.zst`, #622) : rien à faire dans le jeu,
+le navigateur reçoit la plus petite qu'il accepte. Un fichier compressé arrive toujours sans taille connue
+(`lengthComputable` faux) : une barre de chargement avance alors d'un pas par fichier.
+
 Un fichier modifié prend un nouveau nom ; l'ancien reste publié : revenir à l'ancien manifeste suffit à revenir en
 arrière.
 
@@ -1769,6 +1789,16 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   (chacun joue chaque élément), `essais` (par élément visé), `nombre` (pointeur ou entier), `mode` et `duree`
   (pointeurs, défauts `/mode` et `/duree`), `tirage` et `passer` (#345), `limite` (temps par élément, #586, voir plus haut). Le moteur est **le même pour tous les jeux** : aucun nom de jeu dans le
   socle (règle de `CLAUDE.md`).
+- **Chacun joue de son côté : fin de partie et gains** (0.95.0, #609, `partage: false`). Un joueur peut finir avant les autres ; à ce
+  moment, ni le gagnant ni le bonus d'équipe ne sont connus.
+  - Envoyez le résultat par **`api.gamification.resultat(partie, type, donnees, { surAttente })`**, dès la dernière réponse
+    réglée. Elle attend la fin et rend les vrais gains. Avec `evenement()`, le jeu reçoit `enAttente: true` et ne peut pas les
+    afficher.
+  - Le serveur compte les gains à la fin de l'épreuve, **même si le joueur est parti**. Dites-le lui (« Tes XP arrivent à la fin
+    de la partie, même si tu quittes cet écran »).
+  - Tant que `etat.epreuve.fin` est `null`, n'annoncez ni gagnant ni égalité (`resteAJouer()` du modèle).
+  - Quand le dernier joueur attendu s'en va, l'épreuve finit pour les autres ; s'il a fermé sa page, après le délai de retour. Un
+    joueur qui a fini et quitte la partie reste dans `etat.joueurs`, avec `parti: true` (épreuves enchaînées : il n'est plus dans la suivante).
 - **Indiquer l'élément de chaque réponse** (#590) : `partie.verifier(reponse, { element: rang })`. C'est **obligatoire** quand
   chaque joueur a ses propres essais ou son propre temps par élément (`partage: false` avec `essais` ou `limite`), avec ou
   sans temps limité. Sans `element` (ou si ce n'est pas un nombre entier, que la librairie n'envoie pas) : erreur
@@ -2579,6 +2609,10 @@ Dévoilement (`interactifs/devoilement/src/main.js`).
   du module de jeu, moteur isolé par `manualChunks`, et pour Vite l'aide `vite/preload-helper` hors du moteur, comme
   dans `interactifs/worldtrip/vite.config.js`), images d'un niveau chargées à ce niveau, ressources lourdes à la
   demande (« Ressources lourdes »). La librairie demande déjà le manifeste et le lancement ensemble (0.76.0).
+- **Images montrées pendant un gros chargement** (WorldTrip, #622) : une image demandée à son affichage passe après les
+  modèles 3D et arrive plusieurs secondes plus tard sur un téléphone. Demandez-la d'avance avec
+  `fetchpriority="high"`, une à la fois ; réservez sa place (`aspect-ratio`) pour que le texte ne bouge pas ; cachez ce
+  qui se pose dessus (repères) jusqu'à `load` ; prévoyez l'échec. Exemple : `interactifs/worldtrip/src/affichage/images.js`.
 - **Exemple complet** : « Les Archives oubliées » (`interactifs/archives-oubliees`, #260) : salle isométrique (carte
   Tiled), logique du monde séparée et testée (`src/monde/` : projection, collisions, profondeur), Phaser chargé à
   la demande (`import()` à l'entrée dans la salle), aucune entrée Phaser (clavier et joystick écoutés dans la page),
@@ -2651,6 +2685,8 @@ hauteur manque le plus.
 - **Les commandes sont toujours visibles, sans faire défiler la page**. Ce sont la base du jeu : joystick commun,
   boutons de réponse, « Valider ». En paysage, elles se placent sur le côté, ou en surimpression au bord du plateau.
   Retour de recette : dans Dévoilement, les flèches sortaient de l'écran (#198).
+  Une colonne d'actions qui peut dépasser (message vocal reçu, libellés sur deux lignes) garde « Quitter » **hors** de sa
+  partie qui défile (Archives oubliées, #622).
 - **La page ne défile jamais pendant une partie** :
   - hauteur en `100dvh` (et non `100vh`, faussé par la barre d'adresse des téléphones) ;
   - le plateau se dimensionne sur la place restante.
@@ -2726,7 +2762,8 @@ hauteur manque le plus.
 - **Générique d'abord** : un besoin propre au jeu devient une option de configuration (épreuve, niveaux de scènes,
   médailles du manifeste), jamais une branche « si c'est tel jeu » dans le socle.
 - **Images** : générées par IA (Cloudflare Workers AI) pour les scènes d'origine ; pour des différences fines et
-  exactes, la retouche programmée (`interactifs/sept-differences/outils/retouches.py`) fait mieux que l'IA.
+  exactes, la retouche programmée (`interactifs/sept-differences/outils/retouches.py`) fait mieux que l'IA. Un tableau du
+  domaine public fait aussi une bonne scène (#409) : y choisir des objets bien séparés, posés sur un fond uni.
 - **Niveaux** : plutôt que de remplacer du contenu, ajouter des variantes (scènes facile / difficile) choisies dans le
   lobby.
 - **Zones cliquables sur mobile** : un détail de 10 px avec 12 px de tolérance fait environ 20 px à l'écran ; prévoir

@@ -64,7 +64,11 @@ function fakeFetch(routes) {
         const call = { method, path: decodeURIComponent(u.pathname), search: u.search, headers: init.headers || {}, keepalive: Boolean(init.keepalive), body: typeof init.body === 'string' ? JSON.parse(init.body) : (init.body ?? null) };
         calls.push(call);
         let route = routes[`${method} ${call.path}`];
-        if (typeof route === 'function') route = await route(call);   // une route peut répondre plus tard
+        if (typeof route === 'function') {   // une route peut répondre plus tard, ou jamais : l'appel s'arrête alors à son délai
+            route = await Promise.race([route(call), new Promise((_, rejeter) => {
+                init.signal?.addEventListener('abort', () => rejeter(Object.assign(new Error('AbortError'), { name: 'AbortError' })));
+            })]);
+        }
         if (!route) route = { status: 404, body: { error: 'introuvable' } };
         if (route.throw) throw route.throw;
         const contentType = route.contentType || 'application/json';
@@ -864,6 +868,60 @@ test('gamification : un même résultat renvoyé (réseau, double appui) est cum
 
     await api.gamification.evenement('epreuve.terminee', { groupe: 'G', epreuveRang: 2 });
     assert.deepEqual([annonces, api.gamification.bilan().xp], [[30, 60], 90], 'épreuve suivante : un autre résultat');
+});
+
+/** Partie dont Alice a fini sa part, Bob non ; le serveur garde son résultat jusqu'à la fin de l'épreuve (#609). */
+async function partieFinieAvantLesAutres(groupe) {
+    const token = 'a'.repeat(48);
+    const { etat, routes } = serveurPartie(groupe);
+    const envois = [];
+    const juge = { fini: false };
+    const gains = { xp: [{ typologie: 'Joueur', points: 40 }], medailles: [], totalXp: 40 };
+    routes[`GET /api/launch/${token}`] = { status: 200, body: { interactif: { id: 'i' }, config: {}, visiteur: null, mercure: null } };
+    routes[`POST /api/launch/${token}/visiteur`] = { status: 200, body: {} };
+    routes[`POST /api/launch/${token}/events`] = (call) => {
+        envois.push(call.body);
+        return { status: 202, body: juge.fini ? { accepted: true, resultat: 'r1', gamification: gains }
+            : { accepted: true, enAttente: true, gamification: { xp: [], medailles: [], totalXp: 0 } } };
+    };
+    const api = connecter(makeApi(routes), 'Alice');
+    await api.launch(token);
+    const partie = api.multijoueur.partie();
+    await partie.rejoindre(groupe, 'Alice');
+    await flush();
+    const epreuve = (fin) => ({ cle: '/questions', total: 2, mode: 'course', partage: false, resolus: {}, fin, resultat: fin ? 'termine' : null, gagnant: fin ? 'Alice' : null });
+    const session = (fin) => ({ ...etat.session, status: fin ? 'finished' : 'playing', epreuve: epreuve(fin) });
+    partie.recevoir(session(null));
+    await partie.terminer();
+    return { api, partie, envois, gains, finir: () => { juge.fini = true; partie.recevoir(session(9000)); } };
+}
+
+test('gamification (#609) : fini avant les autres, resultat() attend la fin de l’épreuve et rend les vrais gains', async () => {
+    const { api, partie, envois, gains, finir } = await partieFinieAvantLesAutres('Attente');
+    const annonces = [];
+    const attentes = [];
+    api.gamification.onGains((g) => annonces.push(g.totalXp));
+    let rendu = null;
+    const promesse = api.gamification.resultat(partie, 'quiz.completed', (e) => ({ gagnant: e.gagnant }), { surAttente: (g) => attentes.push(g.enAttente) }).then((g) => { rendu = g; });
+    await flush();
+    assert.deepEqual([attentes, rendu, annonces, envois], [[true], null, [], [{ type: 'quiz.completed', payload: { gagnant: null, groupe: 'Attente' } }]]);
+
+    finir();
+    await promesse;
+    assert.deepEqual(rendu, gains);
+    assert.deepEqual(envois[1], { type: 'quiz.completed', payload: { gagnant: 'Alice', groupe: 'Attente' } }, 'données relues à la fin');
+    assert.deepEqual([annonces, api.gamification.bilan().xp, envois.length], [[40], 40, 2], 'annoncé une fois');
+    assert.deepEqual(await api.gamification.resultat(partie, 'quiz.completed'), gains, 'partie finie : tout de suite');
+});
+
+test('gamification (#609) : resultat() ne renvoie rien quand le joueur sort avant la fin, le serveur le crédite', async () => {
+    const { api, partie, envois } = await partieFinieAvantLesAutres('Sortie');
+    const promesse = api.gamification.resultat(partie, 'quiz.completed');
+    await flush();
+    await partie.quitter();
+    assert.equal((await promesse).enAttente, true);
+    assert.equal(envois.length, 1);
+    assert.equal(partie.ecouteurs.length, 0, 'plus d’écoute');
 });
 
 test('auth : la logique de session est dans le module, pas dans api.visiteurs', async () => {
@@ -2563,6 +2621,136 @@ test('multijoueur (#255) : signaler regroupe les envois trop rapprochés, onSign
     await attendre(60);
     assert.ok(etat.signaux.length <= avant + 1, 'rien ne part après le départ');
     assert.ok(!etat.signaux.some((s) => s.donnees && s.donnees.x === 11));
+});
+
+/** Groupe d'Alice seule, dont les signaux passent par `repondre(call, n)` (n : 1 pour le premier) ; rend les envois reçus. */
+async function signauxDe(groupe, repondre, extra = {}) {
+    const { etat, routes } = serveurPartie(groupe);
+    const route = `POST /api/session/${groupe}/signal`;
+    const accepter = routes[route];
+    const envois = [];
+    let enCours = 0;
+    routes[route] = async (call) => {
+        const envoi = { x: call.body.donnees?.x, type: call.body.type, bot: call.body.bot, t: Date.now(), ensemble: ++enCours };
+        envois.push(envoi);
+        try {
+            return (await repondre(call, envois.length)) || accepter(call);
+        } finally {
+            enCours -= 1;
+        }
+    };
+    const api = connecter(makeApi(routes, extra), 'Alice');
+    const partie = api.multijoueur.partie();
+    await partie.rejoindre(groupe, 'Alice');
+    await flush();
+    return { api, partie, envois, etat };
+}
+
+test('multijoueur (#609) : un seul signal en cours par joueur, la dernière position remplace celles qui attendent', async () => {
+    // Le serveur met 150 ms à répondre, bien plus que l'intervalle du groupe (40 ms)
+    const { partie, envois } = await signauxDe('Lent', async () => { await attendre(150); });
+    const marche = (async () => { for (let x = 1; x <= 20; x++) { partie.signaler('position', { x }); await attendre(20); } })();
+    await marche;
+    await attendre(350);
+    assert.ok(envois.every((e) => e.ensemble === 1), `jamais deux envois ensemble (${envois.map((e) => e.ensemble)})`);
+    assert.ok(envois.length >= 3 && envois.length <= 5, `au rythme des réponses : ${envois.length} envois`);
+    assert.equal(envois.at(-1).x, 20, 'la dernière position arrive toujours');
+    assert.ok(envois.every((e, i) => i === 0 || e.x > envois[i - 1].x), 'jamais une position plus ancienne');
+    await partie.quitter();
+});
+
+test('multijoueur (#609) : après une coupure, seule la position actuelle part, jamais les anciennes', async () => {
+    let coupe = true;
+    const { api, partie, envois, etat } = await signauxDe('Coupure', () => (coupe ? { throw: new TypeError('fetch failed') } : null), { retryAttempts: 3, retryDelay: 60 });
+    partie.pauseSignaux = 80;
+    const erreurs = [];
+    api.onError((e) => erreurs.push(e));
+    for (let x = 1; x <= 10; x++) { partie.signaler('position', { x }); await attendre(25); }
+    const pendant = envois.length;
+    assert.ok(pendant <= 5, `une pause après chaque échec, pas de rafale : ${pendant} envois en 250 ms`);
+    coupe = false;
+    await attendre(300);
+    assert.deepEqual(etat.signaux.map((s) => s.donnees.x), [10], 'le serveur ne reçoit que la dernière');
+    assert.ok(envois.every((e, i) => i === 0 || e.x >= envois[i - 1].x), `jamais une position plus ancienne : ${envois.map((e) => e.x)}`);
+    assert.ok(erreurs.length >= 1 && erreurs.every((e) => e.code === 'RESEAU'), 'échecs signalés à api.onError()');
+    await partie.quitter();
+});
+
+test('multijoueur (#609) : un signal unique perdu repart, puis est abandonné s’il est trop vieux', async () => {
+    const { partie, envois, etat } = await signauxDe('Unique', (call, n) => (n === 1 || call.body.type === 'perdu' ? { throw: new TypeError('fetch failed') } : null));
+    partie.pauseSignaux = 50;
+    partie.peremptionSignal = 180;
+    partie.signaler('viens-ici', { x: 1 });
+    await attendre(120);
+    assert.deepEqual(etat.signaux.map((s) => s.type), ['viens-ici'], 'rien de plus récent : le même repart, une fois reçu il s’arrête');
+    partie.signaler('perdu', { x: 2 });
+    await attendre(450);
+    const essais = envois.filter((e) => e.type === 'perdu').length;
+    assert.ok(essais >= 2 && essais <= 5, `abandonné après sa péremption : ${essais} essais`);
+    assert.equal(partie.signalEnCours('perdu'), false);
+    partie.signaler('viens-ici', { x: 3 });
+    await flush(); await flush();
+    assert.equal(etat.signaux.at(-1).donnees.x, 3, 'les suivants passent');
+    // Refus définitif (ex. joueur retiré) : jamais renvoyé
+    await partie.quitter();
+});
+
+test('multijoueur (#609) : un refus pour débit impose une pause, puis la position actuelle part', async () => {
+    const { partie, envois, etat } = await signauxDe('Debit', (call, n) => (n === 1 ? { status: 429, body: { error: 'Signaux trop rapprochés', code: 'TROP_DE_REQUETES' } } : null));
+    for (let x = 1; x <= 30; x++) { partie.signaler('position', { x }); await attendre(20); }
+    assert.equal(envois.length, 1, 'rien pendant la pause (1 s)');
+    await attendre(600);
+    assert.deepEqual(etat.signaux.map((s) => s.donnees.x), [30]);
+    assert.ok(envois[1].t - envois[0].t >= 990, 'une seconde de pause');
+    await partie.quitter();
+});
+
+test('multijoueur (#609) : un refus définitif ne repart jamais', async () => {
+    const { partie, envois } = await signauxDe('Refus', () => ({ status: 403, body: { error: 'Seuls les joueurs du groupe…', code: 'NON_AUTORISE' } }));
+    partie.pauseSignaux = 40;
+    partie.signaler('viens-ici');
+    await attendre(200);
+    assert.equal(envois.length, 1);
+    await partie.quitter();
+});
+
+test('multijoueur (#609) : un envoi sans réponse ne bloque pas les suivants', async () => {
+    const { partie, envois, etat } = await signauxDe('Muet', (call, n) => (n === 1 ? new Promise(() => {}) : null));
+    partie.pauseSignaux = 40;
+    partie.delaiSignal = 150;
+    partie.signaler('position', { x: 1 });
+    await flush();
+    partie.signaler('position', { x: 2 });
+    await attendre(80);
+    assert.equal(envois.length, 1, 'le premier attend encore sa réponse');
+    await attendre(250);
+    assert.deepEqual(etat.signaux.map((s) => s.donnees.x), [2], 'abandonné à son délai ; la position actuelle part');
+    await partie.quitter();
+});
+
+test('multijoueur (#609) : signalEnCours, pour un jeu qui ne doit rien perdre', async () => {
+    let liberer = null;
+    const { partie, etat } = await signauxDe('Cumul', (call, n) => (n === 1 ? new Promise((r) => { liberer = r; }) : null));
+    assert.equal(partie.signalEnCours('chemin'), false);
+    partie.signaler('chemin', { x: 1 });
+    assert.equal(partie.signalEnCours('chemin'), true, 'parti, pas encore reçu');
+    assert.equal(partie.signalEnCours('autre'), false);
+    partie.signaler('autre', { x: 9 });
+    assert.equal(partie.signalEnCours('autre'), true, 'attend son tour');
+    await flush();
+    liberer(null);
+    await attendre(80);
+    assert.equal(partie.signalEnCours('chemin'), false);
+    assert.equal(partie.signalEnCours('autre'), false);
+    assert.deepEqual(etat.signaux.map((s) => s.type), ['chemin', 'autre']);
+
+    // Quitter pendant un envoi : la réponse tardive ne relance rien
+    partie.signaler('chemin', { x: 2 });
+    partie.signaler('chemin', { x: 3 });
+    await partie.quitter();
+    assert.equal(partie.signalEnCours('chemin'), false);
+    await attendre(80);
+    assert.ok(!etat.signaux.some((s) => s.donnees.x === 3));
 });
 
 test('multijoueur (#332) : un bot joue avec le joueur seul, animé par son appareil (score, signaux)', async () => {
@@ -5161,6 +5349,98 @@ test('retour de la page (#428) : annonce de l’état partagé manquée pendant 
         await partie.quitter();
         assert.deepEqual([page.fenetre.nombre('pageshow'), page.fenetre.nombre('online'), global.document.nombre('visibilitychange')], [0, 0, 0],
             'écouteurs retirés en quittant');
+    } finally {
+        nettoyer();
+    }
+});
+
+/** Le serveur a fermé la partie (#609) : tout appel répond 404 `SESSION_INTROUVABLE`. */
+function fermerPartie(routes, groupe) {
+    const absente = () => ({ status: 404, body: { error: 'Session non trouvée', code: 'SESSION_INTROUVABLE' } });
+    for (const cle of Object.keys(routes)) if (cle.includes(`/api/session/${groupe}`) && !cle.endsWith('/journal')) routes[cle] = absente;
+}
+
+test('partie fermée (#609) : au retour de veille, sortie propre et message des écrans communs ; rien à reprendre', async () => {
+    const { routes, topic, page, api, partie, nettoyer } = await partieEnVeille('Fermee');
+    try {
+        const entree = api.multijoueur.entree(partie);
+        await partie.creer('Léa', { prive: false, nomGroupe: 'Fermee' });
+        await partie.demarrer('niveau-1');
+        await flush(); await flush();
+        const etapes = [];
+        partie.onChange((e, avant) => { if (e.etape !== avant.etape) etapes.push([e.etape, e.fermee]); });
+
+        page.cacher();
+        fermerPartie(routes, 'Fermee');
+        page.montrer();
+        await attendre(20);
+        assert.deepEqual(etapes, [['hors', true]], 'une seule sortie, même si plusieurs lectures échouent');
+        assert.deepEqual([partie.etat().groupe, partie.etat().exclu], [null, false]);
+        assert.equal(FakeHub.ouvertes(topic).length, 0, 'plus abonné');
+        assert.equal(partie.reprise.lire(), null, 'rien à reprendre');
+        assert.ok(!global.fetch.calls.some((c) => c.path.endsWith('/leave')), 'aucun départ envoyé à une partie disparue');
+        assert.equal(entree.modele().ecran, 'choix');
+        assert.match(entree.modele().erreur, /s'est arrêtée pendant ton absence/);
+        assert.match(api.multijoueur.entree(partie).modele().erreur, /pendant ton absence/, 'écrans créés après la fermeture');
+
+        // Une nouvelle partie repart sans la marque
+        Object.assign(routes, serveurPartie('Suite').routes);
+        await partie.creer('Léa', { prive: false, nomGroupe: 'Suite' });
+        assert.equal(partie.etat().fermee, false);
+        assert.equal(entree.modele().erreur, null);
+        entree.detruire();
+        await partie.quitter();
+    } finally {
+        nettoyer();
+    }
+});
+
+test('partie fermée (#609) : constatée aussi par une action, l’appelant reçoit son erreur ; pas par une panne ni après la fin', async () => {
+    const { routes, partie, nettoyer } = await partieEnVeille('Action');
+    try {
+        await partie.rejoindre('Action', 'Léa');
+        await partie.demarrer('niveau-1');
+        await flush(); await flush();
+        const lire = routes['GET /api/session/Action/etat'];
+        for (const reponse of [{ status: 404, body: {} }, { status: 403, body: { error: 'Refusé', code: 'NON_AUTORISE' } }]) {
+            routes['GET /api/session/Action/etat'] = () => reponse;
+            await assert.rejects(partie.etatPartage.lire());
+            await attendre(10);
+            assert.equal(partie.etat().etape, 'en_cours', 'ni page absente (déploiement), ni action refusée');
+        }
+        routes['GET /api/session/Action/etat'] = lire;
+        await partie.terminer();
+        fermerPartie(routes, 'Action');
+        await assert.rejects(partie.etatPartage.lire());
+        await attendre(10);
+        assert.equal(partie.etat().etape, 'terminee', 'l’écran de fin reste');
+        await partie.quitter();
+
+        Object.assign(routes, serveurPartie('Action').routes);
+        await partie.rejoindre('Action', 'Léa');
+        await partie.demarrer('niveau-1');
+        await flush();
+        fermerPartie(routes, 'Action');
+        await assert.rejects(partie.etatPartage.lire(), (e) => NavinumAPI.erreurs.est(e, 'SESSION_INTROUVABLE'));
+        await attendre(10);
+        assert.deepEqual([partie.etat().etape, partie.etat().fermee], ['hors', true]);
+    } finally {
+        nettoyer();
+    }
+});
+
+test('partie fermée (#609) : salle d’attente disparue, « Lancer la partie » ramène au choix avec le message', async () => {
+    const { routes, api, partie, nettoyer } = await partieEnVeille('Salle609');
+    try {
+        const entree = api.multijoueur.entree(partie);
+        await partie.creer('Léa', { prive: false, nomGroupe: 'Salle609' });
+        await flush();
+        fermerPartie(routes, 'Salle609');
+        await entree.lancer();
+        await attendre(10);
+        assert.deepEqual([partie.etat().etape, entree.modele().ecran], ['hors', 'choix']);
+        assert.match(entree.modele().erreur, /pendant ton absence/);
+        entree.detruire();
     } finally {
         nettoyer();
     }
