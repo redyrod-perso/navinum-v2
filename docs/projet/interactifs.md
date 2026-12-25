@@ -933,8 +933,9 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   - **Fin de manche** : objectif atteint (bonus de fin à chaque joueur en jeu), temps limite, ou dernier joueur en jeu
     (`etat.fini` = `objectif`, `temps`, `dernier`) ; événement `fin` avec le **classement à la surface** (ex aequo au
     même rang). Plus de « partie perdue » : tout le monde passe au cartel, au quiz, puis à la manche suivante.
-  - Ennemis à plusieurs moins nombreux : `rodeursAPlusieurs`, `gardiensAPlusieurs` par niveau (par défaut la moitié,
-    arrondie au-dessus) ; gardiens partis du milieu d'arcs égaux du pourtour, entre les départs (`departsGardiens`,
+  - Ennemis moins nombreux à plusieurs humains : `rodeursAPlusieurs`, `gardiensAPlusieurs` par niveau (par défaut la
+    moitié, arrondie au-dessus). Seul face au robot, tous ceux du niveau (1.17.3 ; avant, le robot comptait et les
+    niveaux 2 à 5 avaient les mêmes ennemis) ; gardiens partis du milieu d'arcs égaux du pourtour, entre les départs (`departsGardiens`,
     1.7.2), jamais sur un mineur. Gel : pour tous ; ralenti, brouillard, pinceau, bouclier, vie : pour celui qui les
     prend.
   - **Gardien englobé par une capture** (1.8.0, décision du porteur) : il est replacé sur le bord **le plus éloigné du

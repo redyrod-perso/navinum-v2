@@ -32,6 +32,7 @@ import { initiales, partsDevoilees } from './logique/joueurs.js';
 import { Plateau } from './affichage/plateau.js';
 import { Commandes } from './affichage/commandes.js';
 import { afficher, el, mascotte, nombre } from './affichage/dom.js';
+import { focusCartel } from './affichage/focus.js';
 import { MOI, api, app, erreurs, fixerMoi, jeu, moi, rappels, reduit } from './contexte.js';
 import { panneauRejouer, quitterLaPartie } from './ecrans/salle.js';
 import {
@@ -258,7 +259,7 @@ async function lancerNiveau() {
     // Vies remises au départ de chaque manche ; scores cumulés
     // En réseau, la même graine partout : mêmes rôdeurs au départ sur tous les appareils
     const graine = reseau ? graineCommune(jeu.reseau.partie.etat().groupe, partie.numero) : Math.floor(Math.random() * 2 ** 31);
-    jeu.etat = creerNiveau(niveau, { joueurs: partie.noms.length, vies: jeu.config.vies, scores: partie.scores, graine });
+    jeu.etat = creerNiveau(niveau, { joueurs: partie.noms.length, humains: partie.bots.filter((bot) => !bot).length, vies: jeu.config.vies, scores: partie.scores, graine });
     // Un cerveau par bot animé par cette page, au niveau réglé dans l'admin (un changement à chaud vaut à la manche
     // suivante) ; en réseau, le serveur a choisi le bot et son niveau
     jeu.cerveaux = partie.bots.map((bot, k) => (bot && (!reseau || partie.pilotes[k])
@@ -659,12 +660,12 @@ function niveauGagne() {
     const voirCartel = () => {
         cartel.replaceChildren(el('article', { class: 'nv-panneau nv-pile dv-cartel' },
             el('p', { class: 'nv-petit nv-doux' }, `Manche ${partie.numero + 1} · ${rang}${rang === 1 ? 'er' : 'e'} sur ${etat.joueurs.length} · +${nombre(pointsNiveau)} points`),
-            el('h2', {}, niveau.titre),
+            el('h2', { tabindex: '-1' }, niveau.titre),
             niveau.legende ? el('p', { class: 'dv-legende' }, niveau.legende) : null,
             niveau.anecdote ? el('p', {}, niveau.anecdote) : null,
             quiz ? blocQuiz(quiz, () => { terminer(); return [credit, suivant]; }) : [credit, suivant]));
         if (!quiz) terminer();
-        cartel.querySelector('button').focus();
+        focusCartel(cartel, Boolean(quiz));
         annoncer(`Cartel : ${niveau.titre}`);
     };
     // D'abord le classement de la manche, sur l'image dévoilée aux teintes des joueurs ; puis le cartel et son quiz
@@ -776,9 +777,9 @@ function blocQuiz(quiz, apres) {
             secondes: Math.round(DUREE_QUIZ - r), bonnes: partie.bonnes,
         });
         resultat.replaceChildren(
-            el('p', { class: `nv-alerte nv-alerte--${juste ? 'succes' : 'info'}` },
-                juste ? `Bonne réponse ! +${nombre(points)} points.`
-                    : `${choix === null ? 'Temps écoulé.' : 'Raté.'} La bonne réponse : ${quiz.reponse}.`),
+            el('p', { class: `nv-alerte nv-alerte--${juste ? 'succes' : 'erreur'} dv-quiz__verdict` },
+                ...(juste ? [`Bonne réponse ! +${nombre(points)} points.`]
+                    : [`${choix === null ? 'Temps écoulé.' : 'Raté.'} La bonne réponse : `, el('strong', {}, quiz.reponse), '.'])),
             ...apres().filter(Boolean));
         resultat.querySelector('button')?.focus();
     }

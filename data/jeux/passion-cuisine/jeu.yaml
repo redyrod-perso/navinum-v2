@@ -444,7 +444,7 @@ parcours:
               texteAlternatif: 'Une estampe : un plat bleu et blanc garni de sushis, avec une crevette et un gros rouleau jaune.'
               credit: 'Domaine public, via Wikimedia Commons'
               objectif: 72
-              rodeurs: 1
+              rodeurs: 2
               gardiens: 1
               traqueur: false
               vitesse: 1
@@ -467,7 +467,7 @@ parcours:
               credit: 'Photo : DimiTalen, CC0, via Wikimedia Commons'
               objectif: 75
               rodeurs: 2
-              gardiens: 1
+              gardiens: 2
               traqueur: false
               vitesse: 1
               vitesseGardiens: 1
@@ -488,7 +488,7 @@ parcours:
               texteAlternatif: 'Un homme au chapeau de paille mange un bol de haricots, la cuillère en l''air, devant du pain, des oignons et une cruche.'
               credit: 'Domaine public, via Wikimedia Commons'
               objectif: 75
-              rodeurs: 2
+              rodeurs: 3
               gardiens: 2
               traqueur: false
               vitesse: 1
@@ -510,7 +510,7 @@ parcours:
               texteAlternatif: 'Dans une grange pleine de monde, deux hommes apportent des assiettes de bouillie aux invités d''un mariage.'
               credit: 'Domaine public, via Wikimedia Commons'
               objectif: 78
-              rodeurs: 2
+              rodeurs: 3
               gardiens: 2
               traqueur: false
               vitesse: 1.4

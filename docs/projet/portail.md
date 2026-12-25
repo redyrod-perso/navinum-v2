@@ -354,7 +354,7 @@
       haltes: [{ v: 0.5, ouverte: false }],         // facultatif ; `v` : avanceesDesHaltes(rangs)
       auToucherHalte(rang) {},
       auToucherPartie(rang) {},                     // facultatif : partie greffée sur la scène `rang`
-      depart: 1.4,                                  // facultatif : avancée où commencer (retour sur la page)
+      depart: 1.4,                                  // facultatif : avancée où commencer (retour sur la page) ; les scènes d'avant s'ouvrent aussi
   });
   chemin.joueur = toile;                            // jeton du joueur (toile carrée), voir assets/portail/jeton.js
   scenes[0].presents = { autres: 2, visibles: [{ nom, jeton }] };   // voir repartirPresents(), puis chemin.demander()
