@@ -1802,7 +1802,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
     réglée. Elle attend la fin et rend les vrais gains. Avec `evenement()`, le jeu reçoit `enAttente: true` et ne peut pas les
     afficher.
   - Le serveur compte les gains à la fin de l'épreuve, **même si le joueur est parti**. Dites-le lui (« Tes XP arrivent à la fin
-    de la partie, même si tu quittes cet écran »).
+    de la partie, même si tu quittes cet écran »), mais **seulement depuis `surAttente`** : un joueur non identifié, ou un jeu
+    ouvert sans Navinum, ne gagne pas d'XP et cette fonction n'est pas appelée (#629, `gainsEnAttente` du modèle).
   - Tant que `etat.epreuve.fin` est `null`, n'annoncez ni gagnant ni égalité (`resteAJouer()` du modèle).
   - Quand le dernier joueur attendu s'en va, l'épreuve finit pour les autres ; s'il a fermé sa page, après le délai de retour. Un
     joueur qui a fini et quitte la partie reste dans `etat.joueurs`, avec `parti: true` (épreuves enchaînées : il n'est plus dans la suivante).
