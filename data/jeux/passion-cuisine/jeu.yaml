@@ -6,8 +6,8 @@
 # commentaire (`# source :`), jamais affichée au joueur ; pages ou extraits consultés le 2026-12-25. Images : domaine public ou CC0,
 # sources et licences ci-dessous et dans LICENCE.md.
 #
-# Les huit images de Dévoilement sont livrées dans le dossier du jeu (interactifs/devoilement/public/images/cuisine/, crédits
-# dans son manifeste), les deux scènes des 7 différences dans interactifs/sept-differences/public/scenes/ : la configuration d'une étape ne peut pas désigner une image d'un jeu de données (`@image:cle`).
+# Toutes les images sont dans ce jeu de données, section `image` : Dévoilement et les 7 différences les prennent dans la médiathèque
+# (`@image:cle` dans la configuration de l'étape, #631). Rien de « Cuisine » n'est livré dans le dossier d'un jeu.
 #
 # Secrets : la bonne réponse et l'anecdote d'une question du quiz restent sur le serveur jusqu'à la réponse, comme les zones des
 # 7 différences, leur libellé et leur anecdote jusqu'à la trouvaille. Le quiz du cartel
@@ -66,6 +66,92 @@ image:
     fichier: images/scene/grappe-de-raisin.webp
     titre: 'La Marchande de fruits (1629), la grappe de raisin détourée et éclaircie'
     texteAlternatif: 'Une grappe de raisin blanc.'
+    auteur: 'Louise Moillon'
+    source: https://commons.wikimedia.org/wiki/File:Louise_Moillon_-_Marchande_de_fruits,_1629.jpg
+    licence: Domaine public
+  # Tableaux et photos de Dévoilement, un par niveau (1440 × 900)
+  niveau-cezanne:
+    fichier: images/devoilement/cezanne-pommes-et-oranges.webp
+    titre: 'Pommes et oranges (vers 1899)'
+    texteAlternatif: 'Des pommes et des oranges sur une nappe blanche froissée, avec une coupe et un pichet à fleurs.'
+    auteur: 'Paul Cézanne'
+    source: https://commons.wikimedia.org/wiki/File:Paul_C%C3%A9zanne_179.jpg
+    licence: Domaine public
+  niveau-hiroshige:
+    fichier: images/devoilement/hiroshige-bol-de-sushis.webp
+    titre: 'Bol de sushis (XIXe siècle)'
+    texteAlternatif: 'Une estampe : un plat bleu et blanc garni de sushis, avec une crevette et un gros rouleau jaune.'
+    auteur: 'Utagawa Hiroshige'
+    source: https://commons.wikimedia.org/wiki/File:Hiroshige_Bowl_of_Sushi.jpg
+    licence: Domaine public
+  niveau-epices:
+    fichier: images/devoilement/epices-marche-ramatuelle.webp
+    titre: 'Épices au marché de Ramatuelle (2004)'
+    texteAlternatif: 'Des sacs de toile blanche remplis d''épices de toutes les couleurs, chacun avec son étiquette écrite à la main.'
+    auteur: 'DimiTalen'
+    source: https://commons.wikimedia.org/wiki/File:Spices_at_the_market,_Ramatuelle,_2004.jpg
+    licence: CC0
+  niveau-carracci:
+    fichier: images/devoilement/carracci-mangeur-de-haricots.webp
+    titre: 'Le Mangeur de haricots (vers 1584)'
+    texteAlternatif: 'Un homme au chapeau de paille mange un bol de haricots, la cuillère en l''air, devant du pain, des oignons et une cruche.'
+    auteur: 'Annibale Carracci'
+    source: https://commons.wikimedia.org/wiki/File:Carracci_-_Der_Bohnenesser.jpeg
+    licence: Domaine public
+  niveau-bruegel:
+    fichier: images/devoilement/bruegel-repas-de-noce.webp
+    titre: 'Le Repas de noce (vers 1568)'
+    texteAlternatif: 'Dans une grange pleine de monde, deux hommes apportent des assiettes de bouillie aux invités d''un mariage.'
+    auteur: 'Pieter Bruegel l''Ancien'
+    source: https://commons.wikimedia.org/wiki/File:Pieter_Bruegel_the_Elder_-_Peasant_Wedding_-_Google_Art_Project_2.jpg
+    licence: Domaine public
+  niveau-claesz:
+    fichier: images/devoilement/claesz-table-a-la-tourte.webp
+    titre: 'Nature morte à la tourte à la dinde (1627)'
+    texteAlternatif: 'Une table couverte de mets : une grande tourte décorée d''une dinde, du pain, des fruits et des coquillages.'
+    auteur: 'Pieter Claesz'
+    source: https://commons.wikimedia.org/wiki/File:Pieter_Claesz._-_Stilleven_met_kalkoenpastei_-_Google_Art_Project.jpg
+    licence: Domaine public
+  niveau-van-gogh:
+    fichier: images/devoilement/van-gogh-mangeurs-de-pommes-de-terre.webp
+    titre: 'Les Mangeurs de pommes de terre (1885)'
+    texteAlternatif: 'Cinq paysans partagent un plat de pommes de terre dans une pièce sombre, sous une lampe à huile.'
+    auteur: 'Vincent van Gogh'
+    source: https://commons.wikimedia.org/wiki/File:De_aardappeleters_-_s0005V1962_-_Van_Gogh_Museum.jpg
+    licence: Domaine public
+  niveau-beuckelaer:
+    fichier: images/devoilement/beuckelaer-marche-aux-legumes.webp
+    titre: 'Le Marché aux légumes (1567)'
+    texteAlternatif: 'Une marchande assise au milieu d''un étal débordant de légumes, de fruits et de volailles.'
+    auteur: 'Joachim Beuckelaer'
+    source: https://commons.wikimedia.org/wiki/File:Joachim_Beuckelaer_-_Groentemarkt_-_5045_-_Royal_Museum_of_Fine_Arts_Antwerp.jpg
+    licence: Domaine public
+  # Scènes des 7 différences (1024 × 768) : image d'origine, puis image retouchée
+  laitiere-original:
+    fichier: images/differences/laitiere-original.webp
+    titre: 'La Laitière (vers 1660)'
+    texteAlternatif: 'Dans une cuisine, près d''une fenêtre, une femme en bonnet blanc et tablier bleu verse du lait. Autour d''elle : du pain, une corbeille, un pichet, un panier et un seau accrochés au mur.'
+    auteur: 'Johannes Vermeer'
+    source: https://commons.wikimedia.org/wiki/File:Johannes_Vermeer_-_Het_melkmeisje_-_Google_Art_Project.jpg
+    licence: Domaine public
+  laitiere-modifiee:
+    fichier: images/differences/laitiere-modifiee.webp
+    titre: 'La Laitière (vers 1660), retouchée'
+    texteAlternatif: 'Dans une cuisine, près d''une fenêtre, une femme en bonnet blanc et tablier bleu verse du lait. Autour d''elle : du pain, une corbeille, un pichet, un panier et un seau accrochés au mur.'
+    auteur: 'Johannes Vermeer'
+    source: https://commons.wikimedia.org/wiki/File:Johannes_Vermeer_-_Het_melkmeisje_-_Google_Art_Project.jpg
+    licence: Domaine public
+  marchande-original:
+    fichier: images/differences/marchande-original.webp
+    titre: 'La Marchande de fruits (1629)'
+    texteAlternatif: 'Derrière un étal, une jeune femme verse des pommes dans une corbeille. Autour d''elle : du raisin, des pêches, des prunes sur un plat, des abricots et des cerises.'
+    auteur: 'Louise Moillon'
+    source: https://commons.wikimedia.org/wiki/File:Louise_Moillon_-_Marchande_de_fruits,_1629.jpg
+    licence: Domaine public
+  marchande-difficile:
+    fichier: images/differences/marchande-difficile.webp
+    titre: 'La Marchande de fruits (1629), retouchée'
+    texteAlternatif: 'Derrière un étal, une jeune femme verse des pommes dans une corbeille. Autour d''elle : du raisin, des pêches, des prunes sur un plat, des abricots et des cerises.'
     auteur: 'Louise Moillon'
     source: https://commons.wikimedia.org/wiki/File:Louise_Moillon_-_Marchande_de_fruits,_1629.jpg
     licence: Domaine public
@@ -329,7 +415,7 @@ parcours:
         config:
           niveaux:
             # source : https://www.musee-orsay.fr/fr/oeuvres/pommes-et-oranges-1470
-            - image: images/cuisine/cezanne-pommes-et-oranges.webp
+            - image: '@image:niveau-cezanne'
               titre: 'Pommes et oranges'
               legende: 'Paul Cézanne, vers 1899'
               anecdote: 'Cézanne a peint six tableaux avec les mêmes objets : des assiettes de faïence et ce pichet à fleurs. À toi de les comparer !'
@@ -351,7 +437,7 @@ parcours:
                 leurres: ['Un paysage', 'Un autoportrait']
             # source : https://en.wikipedia.org/wiki/Sushi
             # source : https://en.wikipedia.org/wiki/Hiroshige
-            - image: images/cuisine/hiroshige-bol-de-sushis.webp
+            - image: '@image:niveau-hiroshige'
               titre: 'Bol de sushis'
               legende: 'Utagawa Hiroshige, XIXe siècle'
               anecdote: 'Une crevette rayée, un gros rouleau jaune, des feuilles vertes en décor : tu reconnais ce plat ? L''image est une estampe, imprimée avec des planches de bois gravées.'
@@ -373,7 +459,7 @@ parcours:
                 leurres: ['En Chine', 'Au Vietnam']
             # source : https://fr.wikipedia.org/wiki/Ras_el-hanout
             # source : étiquettes lisibles sur la photo
-            - image: images/cuisine/epices-marche-ramatuelle.webp
+            - image: '@image:niveau-epices'
               titre: 'Les épices du marché'
               legende: 'Photographie, 2004'
               anecdote: 'Lis les étiquettes : chaque sac a sa recette, du pain d''épice au poisson. Certains ne contiennent pas d''épices, comme l''argile verte, vendue pour faire des emplâtres.'
@@ -395,7 +481,7 @@ parcours:
                 leurres: ['Le tandoori', 'Le colombo']
             # source : https://fr.wikipedia.org/wiki/Le_Mangeur_de_haricots
             # source : https://catalogo.fondazionezeri.unibo.it/scheda/opera/57607/Carracci%20Annibale%2C%20Contadino%20che%20mangia
-            - image: images/cuisine/carracci-mangeur-de-haricots.webp
+            - image: '@image:niveau-carracci'
               titre: 'Le Mangeur de haricots'
               legende: 'Annibale Carracci, vers 1584'
               anecdote: 'Surpris en plein repas, il s''arrête la cuillère en l''air et te regarde. Sur la table : du pain, des oignons, une tourte et un verre de vin.'
@@ -417,7 +503,7 @@ parcours:
                 leurres: ['Madrid (Espagne)', 'Londres (Royaume-Uni)']
             # source : https://www.khm.at/en/artworks/peasant-wedding-330
             # source : https://en.wikipedia.org/wiki/The_Peasant_Wedding
-            - image: images/cuisine/bruegel-repas-de-noce.webp
+            - image: '@image:niveau-bruegel'
               titre: 'Le Repas de noce'
               legende: 'Pieter Bruegel l''Ancien, vers 1568'
               anecdote: 'La mariée est assise devant le tissu vert, sous une couronne de papier. Le marié, lui, n''est peut-être pas là : on en discute encore.'
@@ -438,7 +524,7 @@ parcours:
                 reponse: 'Une porte sortie de ses gonds'
                 leurres: ['Une échelle', 'Un banc retourné']
             # source : https://www.rijksmuseum.nl/en/collection/SK-A-4646/catalogue-entry
-            - image: images/cuisine/claesz-table-a-la-tourte.webp
+            - image: '@image:niveau-claesz'
               titre: 'La table à la tourte'
               legende: 'Pieter Claesz, 1627'
               anecdote: 'Le peintre a signé sur la lame du couteau. Le poivre est servi dans une page d''almanach roulée, et la coupe dorée est faite d''un coquillage, le nautile.'
@@ -460,7 +546,7 @@ parcours:
                 leurres: ['Des moules', 'Des coquilles Saint-Jacques']
             # source : https://www.vangoghmuseum.nl/en/collection/s0005v1962
             # source : https://vangoghletters.org/en/let497
-            - image: images/cuisine/van-gogh-mangeurs-de-pommes-de-terre.webp
+            - image: '@image:niveau-van-gogh'
               titre: 'Les Mangeurs de pommes de terre'
               legende: 'Vincent van Gogh, 1885'
               anecdote: 'Ces paysans, écrit le peintre à son frère, ont travaillé la terre avec les mains qu''ils tendent vers le plat : ils ont honnêtement gagné leur repas.'
@@ -481,7 +567,7 @@ parcours:
                 reponse: 'Aux Pays-Bas'
                 leurres: ['En France', 'En Belgique']
             # source : https://kmska.be/en/gleaming-vegetables-and-fruit
-            - image: images/cuisine/beuckelaer-marche-aux-legumes.webp
+            - image: '@image:niveau-beuckelaer'
               titre: 'Le Marché aux légumes'
               legende: 'Joachim Beuckelaer, 1567'
               anecdote: 'Beuckelaer a fait de ces étals sa spécialité. Celui-ci a longtemps été caché sous un vernis très assombri : une restauration lui a rendu ses couleurs.'
@@ -519,8 +605,8 @@ parcours:
             - id: laitiere
               titre: 'La Laitière de Vermeer'
               niveau: facile
-              image: scenes/laitiere-original.webp
-              imageModifiee: scenes/laitiere-modifiee.webp
+              image: '@image:laitiere-original'
+              imageModifiee: '@image:laitiere-modifiee'
               largeur: 1024
               hauteur: 768
               texteAlternatif: 'Dans une cuisine, près d''une fenêtre, une femme en bonnet blanc et tablier bleu verse du lait. Autour d''elle : du pain, une corbeille, un pichet, un panier et un seau accrochés au mur.'
@@ -555,8 +641,8 @@ parcours:
             - id: marchande
               titre: 'La Marchande de fruits de Louise Moillon'
               niveau: difficile
-              image: scenes/marchande-original.webp
-              imageModifiee: scenes/marchande-difficile.webp
+              image: '@image:marchande-original'
+              imageModifiee: '@image:marchande-difficile'
               largeur: 1024
               hauteur: 768
               texteAlternatif: 'Derrière un étal, une jeune femme verse des pommes dans une corbeille. Autour d''elle : du raisin, des pêches, des prunes sur un plat, des abricots et des cerises.'

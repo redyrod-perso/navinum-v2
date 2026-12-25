@@ -276,6 +276,7 @@ Interactifs → Configurer). Plus de fichiers `.txt`.
   une liste des images de la médiathèque (titre, aperçu), validée côté serveur (adresse d'une image existante, ou vide ;
   aussi au chargement d'un jeu de données). La configuration garde l'adresse relative `/medias/…` ; ce qui part vers
   les interactifs (lancement, mode autonome, mise à jour à chaud) reçoit l'adresse absolue (`App\Service\MediasConfiguration`).
+  Un jeu de données y écrit `@image:cle`, remplacé par l'adresse de son image au chargement (#631, `data/jeux/README.md`).
   Champs trouvés par le parcours commun du schéma (#594, `App\Service\ParcoursSchema`) ; déclaré ailleurs (`oneOf`…) ou à
   côté d'une `$ref` : schéma refusé.
 - **Image livrée avec le jeu** (#183) : la valeur d'un champ `navinum-media` peut aussi être un chemin relatif au dossier
@@ -285,7 +286,7 @@ Interactifs → Configurer). Plus de fichiers `.txt`.
   symbolique), s'il contient `\`, `?` ou `#`, ou si le fichier n'existe pas dans `public/interactifs/<id>/`. Il est
   aussi refusé pour un interactif externe. La même validation s'applique à l'import du manifeste (valeurs par défaut),
   dans l'admin et au chargement d'un jeu de données. L'admin propose « Image livrée avec le jeu : … » (les chemins des
-  valeurs par défaut) avant les images de la médiathèque. Les interactifs reçoivent l'adresse absolue
+  valeurs par défaut, et ceux déjà choisis dans la configuration ouverte, #631) avant les images de la médiathèque. Les interactifs reçoivent l'adresse absolue
   `<INTERACTIFS_URL>/interactifs/<id>/<chemin>`.
 - **Texte mis en forme** (#578) : champ `{ "type": "string", "format": "navinum-texte" }`, générique. Liste blanche
   `p`, `br`, `strong`, `em`, `ul`, `ol`, `li` (sans attribut) et `img` réduite à `data-media` (identifiant de la
@@ -879,8 +880,9 @@ servis par Navinum. La CI reconstruit et vérifie que le build publié correspon
 - Données : jeu `data/jeux/sept-differences` (interactif, deux scènes avec leurs 7 différences secrètes, exposition
   « Œil de lynx au musée », parcours course et coopératif, médailles). Images générées par IA (FLUX.2 Klein), puis
   composées : image d'origine = médiane des retouches, image modifiée = zones changées collées (zones vérifiées à l'œil).
-  Deux scènes de plus (1.11.3, #409), des tableaux du domaine public retouchés par `outils/retouches.py`, sont livrées dans le
-  dossier du jeu et réglées par le jeu de données `passion-cuisine` (`JeuPassionCuisineTest` compare leurs pixels hors des zones).
+  Deux scènes de plus (#409), des tableaux du domaine public retouchés par `outils/retouches.py`, sont dans le jeu de données
+  `passion-cuisine` (`JeuPassionCuisineTest` compare leurs pixels hors des zones). Les deux images d'une scène sont des champs
+  `navinum-media` (1.12.1, #631) : médiathèque, ou fichier du dossier du jeu.
 - **Éditeur des scènes et des zones dans l'admin (1.7.0, #412)** : onglet « Éditeur du jeu » de la configuration
   (`x-navinum.editeur`, `"secrets": true` pour voir les zones) : images de la médiathèque, zones posées et déplacées
   à la souris, au doigt ou au clavier, contrôle, aperçu jouable sans partie ni score. Détails : README du jeu et kit.

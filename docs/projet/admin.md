@@ -296,7 +296,8 @@
   `--dry-run` : un interactif en base dans une version plus ancienne que le manifeste désigné par le jeu bloque le
   chargement (message avec la commande `app:interactif:import` à lancer ; le jeu n'importe jamais un interactif
   partagé) ; un champ de configuration absent du schéma de l'interactif est refusé
-  (`ConfigSchema::champsInconnus()`, objets libres du schéma non contrôlés) ; une scène du portail (`scene` d'une
+  (`ConfigSchema::champsInconnus()`, objets libres du schéma non contrôlés) ; `@image:cle` dans une configuration (#631) vaut
+  dans les champs `navinum-media` du schéma, et une clé inconnue ou un autre champ est refusé avec son chemin ; une scène du portail (`scene` d'une
   exposition ou d'un placement, #597) a les mêmes contrôles que dans l'admin (`App\Portail\Scenes`), comme `ordre`, `question` et `reponse` d'une exposition ; une exposition du jeu
   ne dépasse pas 5 parcours, ceux ajoutés dans l'admin compris (#598). Un jeu par interactif (`devoilement`, `sept-differences`, `archives-oubliees`,
   `rangement-voyage`, `worldtrip`) plus `rangement-epices` (second thème de « La malle à ranger », #362), `demo-musee` (dev, prod), `passion-cuisine` (un thème décliné sur plusieurs jeux, #409) et `test-minimal` (tests : `$this->chargerJeu()` du

@@ -6,6 +6,7 @@ use App\Entity\LaunchToken;
 use App\Entity\Parcours;
 use App\Entity\ParcoursInteractif;
 use App\JeuxDeDonnees\JeuxDeDonnees;
+use App\Portail\Credits;
 use App\Tests\Traits\DatabaseTestTrait;
 use App\Tests\Traits\JoueursTrait;
 use Doctrine\ORM\EntityManagerInterface;
@@ -24,9 +25,6 @@ class JeuPassionCuisineTest extends WebTestCase
     use JoueursTrait;
 
     private const JEU = 'passion-cuisine';
-    private const DEVOILEMENT = '579aa144-dca7-4ed9-bb5a-c82d218a5154';
-
-    private const DIFFERENCES = '01a2240c-0aaa-7209-9a74-ca602ee32fd1';
 
     private KernelBrowser $client;
 
@@ -50,6 +48,12 @@ class JeuPassionCuisineTest extends WebTestCase
     private static function config(int $rang): array
     {
         return self::jeu()['parcours']['a-table']['interactifs'][$rang]['config'];
+    }
+
+    /** Fichier d'une image du jeu de données, par sa référence `@image:cle`. */
+    private static function fichier(string $reference): string
+    {
+        return self::dossier().'/'.self::jeu()['image'][substr($reference, \strlen('@image:'))]['fichier'];
     }
 
     public function testQuizTroisThemesDeDixQuestionsSourcees(): void
@@ -131,14 +135,13 @@ class JeuPassionCuisineTest extends WebTestCase
     /** Les deux images d'une scène ne diffèrent que dans les zones, et nettement dans chacune. */
     public function testSeptDifferencesRienNeChangeHorsDesZones(): void
     {
-        $dossier = \dirname(__DIR__, 2).'/public/interactifs/'.self::DIFFERENCES.'/';
         $pas = 4; // moyenne par carré de 4 pixels : efface le bruit de la compression
         foreach (self::config(2)['scenes'] as $scene) {
             $vues = [];
             foreach (['image', 'imageModifiee'] as $champ) {
-                $this->assertSame([$scene['largeur'], $scene['hauteur']], \array_slice(getimagesize($dossier.$scene[$champ]), 0, 2), $scene[$champ]);
+                $this->assertSame([$scene['largeur'], $scene['hauteur']], \array_slice(getimagesize(self::fichier($scene[$champ])), 0, 2), $scene[$champ]);
                 [$l, $h] = [intdiv($scene['largeur'], $pas), intdiv($scene['hauteur'], $pas)];
-                imagecopyresampled($vues[$champ] = imagecreatetruecolor($l, $h), imagecreatefromwebp($dossier.$scene[$champ]), 0, 0, 0, 0, $l, $h, $scene['largeur'], $scene['hauteur']);
+                imagecopyresampled($vues[$champ] = imagecreatetruecolor($l, $h), imagecreatefromwebp(self::fichier($scene[$champ])), 0, 0, 0, 0, $l, $h, $scene['largeur'], $scene['hauteur']);
             }
             $dehors = 0;
             $dedans = array_fill(0, 7, 0);
@@ -167,26 +170,11 @@ class JeuPassionCuisineTest extends WebTestCase
             $this->assertLessThan(350_000, filesize(self::dossier().'/'.$image['fichier']), "$cle : poids");
         }
 
-        // Images de Dévoilement : livrées dans le dossier du jeu, créditées par son manifeste
-        $dossier = \dirname(__DIR__, 2).'/public/interactifs/'.self::DEVOILEMENT;
-        $credits = json_decode((string) file_get_contents($dossier.'/navinum.json'), true)['credits'];
-        foreach (self::config(1)['niveaux'] as $niveau) {
-            $this->assertFileExists($dossier.'/'.$niveau['image']);
-            $this->assertLessThan(350_000, filesize($dossier.'/'.$niveau['image']), $niveau['titre'].' : poids');
-            $this->assertSame(1, preg_match('/^\| `'.preg_quote($niveau['image'], '/').'` \| (.+?) \| (.+?) \| (Domaine public|CC0) \| <(.+?)> \|$/m', $licences, $ligne), $niveau['titre'].' : LICENCE.md');
-            $this->assertContains(['titre' => $ligne[1], 'auteur' => $ligne[2], 'source' => $ligne[4], 'licence' => $ligne[3], 'modifications' => 'Image recadrée.'], $credits, $niveau['titre'].' : manifeste');
-        }
-
-        // Scènes des 7 différences : de même, dans le dossier de leur jeu
-        $dossier = \dirname(__DIR__, 2).'/public/interactifs/'.self::DIFFERENCES;
-        $credits = array_column(json_decode((string) file_get_contents($dossier.'/navinum.json'), true)['credits'], null, 'titre');
-        foreach (self::config(2)['scenes'] as $scene) {
-            foreach (['image' => '', 'imageModifiee' => ', retouchée'] as $champ => $suffixe) {
-                $this->assertLessThan(350_000, filesize($dossier.'/'.$scene[$champ]), $scene[$champ].' : poids');
-                $this->assertSame(1, preg_match('/^\| `'.preg_quote($scene[$champ], '/').'` \| (.+?)'.$suffixe.' \| (.+?) \| (Domaine public) \| <(.+?)> \|$/m', $licences, $ligne), $scene[$champ].' : LICENCE.md');
-                $credit = $credits[$ligne[1]] ?? [];
-                $this->assertSame([$ligne[2], $ligne[4], $ligne[3]], [$credit['auteur'] ?? null, $credit['source'] ?? null, $credit['licence'] ?? null], $scene[$champ].' : manifeste');
-            }
+        // Les images des étapes viennent toutes du jeu de données (#631) : rien de « Cuisine » dans le dossier d'un interactif
+        $references = [...array_column(self::config(1)['niveaux'], 'image'), ...array_column(self::config(2)['scenes'], 'image'), ...array_column(self::config(2)['scenes'], 'imageModifiee')];
+        $this->assertCount(12, array_unique($references));
+        foreach ($references as $reference) {
+            $this->assertFileExists(self::fichier($reference), $reference);
         }
     }
 
@@ -237,12 +225,17 @@ class JeuPassionCuisineTest extends WebTestCase
             $this->assertTrue($verdict['juste']);
             $this->assertSame($attendue['anecdote'], $verdict['revele']['anecdote']);
 
-            // Dévoilement : adresse complète de ses huit images, livrées avec le jeu
+            // Dévoilement : adresse complète de ses huit images, dans la médiathèque
             $niveaux = $this->configurationLancee($jetons[1])['niveaux'];
             $this->assertCount(8, $niveaux);
             foreach ($niveaux as $niveau) {
-                $this->assertStringContainsString('/interactifs/'.self::DEVOILEMENT.'/images/cuisine/', $niveau['image'], $niveau['titre']);
+                $this->assertMatchesRegularExpression('#^https?://[^/]+/medias/.+\.webp$#', $niveau['image'], $niveau['titre']);
             }
+
+            // Crédits des images d'une étape : ceux de la médiathèque, avec le jeu qui les montre (#631)
+            $credits = array_column(static::getContainer()->get(Credits::class)->visibles()['interactifs'], 'credits', 'libelle');
+            $this->assertSame([], array_diff(['Pommes et oranges (vers 1899)', 'Les Mangeurs de pommes de terre (1885)', 'Épices au marché de Ramatuelle (2004)'], array_column($credits['Dévoilement'], 'titre')));
+            $this->assertSame([], array_diff(['La Laitière (vers 1660)', 'La Marchande de fruits (1629)'], array_column($credits['7 différences'], 'titre')));
 
             // 7 différences : ni zone, ni libellé, ni anecdote avant la trouvaille ; vérifiées par le serveur
             $publique = $this->configurationLancee($jetons[2]);
@@ -251,7 +244,7 @@ class JeuPassionCuisineTest extends WebTestCase
             $l = ['launchToken' => $jetons[2]];
             $this->appel("/api/launch/{$jetons[2]}/visiteur", [], $joueur);
             foreach (self::config(2)['scenes'] as $rang => $scene) {
-                $this->assertSame($scene['imageModifiee'], $publique['scenes'][$rang]['imageModifiee'], 'chemin relatif au jeu');
+                $this->assertMatchesRegularExpression('#^https?://[^/]+/medias/.+\.webp$#', $publique['scenes'][$rang]['imageModifiee'], $scene['id']);
                 foreach ($scene['differences'] as $d) {
                     $this->assertStringNotContainsString($d['libelle'], $visible);
                     $this->assertStringNotContainsString($d['anecdote'], $visible);

@@ -118,11 +118,12 @@ final class Credits
             $adressesExpositions[] = $e;
         }
 
-        // Images des configurations publiques : celle de chaque étape, sans ses secrets
+        // Images des configurations publiques : celle de chaque étape, sans ses secrets. Avant les scènes du portail : l'œuvre
+        // montrée dans le jeu donne son titre, pas un détail détouré de la même œuvre (#631)
         foreach ($this->em->getRepository(ParcoursInteractif::class)->findBy(['id' => $idsEtapes]) as $etape) {
             $interactif = $etape->getInteractif();
             $config = $this->medias->publique($interactif, $etape->getEffectiveConfig());
-            $parInteractif[$interactif->getId()->toRfc4122()][] = [$config, $this->medias->adressesDesTextes($interactif, $config)];
+            array_unshift($parInteractif[$interactif->getId()->toRfc4122()], [$config, $this->medias->adressesDesTextes($interactif, $config)]);
         }
         // Médailles : avec leur interactif, sinon avec les expositions (celles du musée entier, sans rattachement, comprises)
         foreach ($this->em->getRepository(Medaille::class)->findAll() as $medaille) {
