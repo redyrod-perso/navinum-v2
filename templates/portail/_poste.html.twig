@@ -1,0 +1,34 @@
+{#
+    Fenêtres d'un écran du musée (#5), pilotées par portail--poste (sur <body>) et portail--pseudo : premier passage, badge non
+    reconnu, message bref, fin de session.
+#}
+<dialog class="portail-pseudo" data-controller="portail--pseudo" aria-labelledby="portail-pseudo-titre"
+        data-action="portail:pseudo@window->portail--pseudo#ouvrir cancel->portail--pseudo#abandonner">
+    <h2 class="portail-pseudo-titre" id="portail-pseudo-titre">Choisis ton pseudo</h2>
+    <div class="portail-pseudo-saisie">
+        <p class="portail-pseudo-zone" data-portail--pseudo-target="zone" tabindex="-1" role="status" aria-label="Ton pseudo"></p>
+        <span class="nv-petit nv-doux" data-portail--pseudo-target="compte" aria-hidden="true"></span>
+    </div>
+    <p class="nv-alerte nv-alerte--erreur" data-portail--pseudo-target="erreur" role="alert" hidden></p>
+    <div class="portail-clavier" role="group" aria-label="Clavier">
+        <div class="portail-clavier-touches" data-portail--pseudo-target="touches" data-action="click->portail--pseudo#taper"></div>
+        <div class="portail-clavier-bas">
+            <button type="button" class="portail-touche" data-portail--pseudo-target="page" data-action="portail--pseudo#changerPage"></button>
+            <button type="button" class="portail-touche portail-touche--espace" data-action="portail--pseudo#espace">Espace</button>
+            <button type="button" class="portail-touche" data-action="portail--pseudo#effacer">Effacer</button>
+        </div>
+    </div>
+    <div class="portail-pseudo-actions">
+        <button type="button" class="nv-bouton" data-action="portail--pseudo#abandonner">Annuler</button>
+        <button type="button" class="nv-bouton nv-bouton--principal" data-portail--pseudo-target="valider" data-action="portail--pseudo#valider">C'est moi</button>
+    </div>
+</dialog>
+<dialog class="portail-popin portail-poste-refus" data-portail--poste-target="refus" aria-labelledby="portail-refus-texte">
+    <div class="portail-popin-contenu">
+        <p id="portail-refus-texte" data-portail--poste-target="refusTexte"></p>
+        <button type="button" class="nv-bouton nv-bouton--principal" data-action="portail--poste#sansBadge">Jouer sans badge</button>
+        <button type="button" class="nv-bouton" data-action="portail--poste#fermerRefus">Fermer</button>
+    </div>
+</dialog>
+<p class="portail-avis" popover="manual" role="status" data-portail--poste-target="avis"></p>
+<div class="portail-poste-fin" popover="manual" role="status" data-portail--poste-target="fin"><p data-portail--poste-target="finTexte"></p></div>

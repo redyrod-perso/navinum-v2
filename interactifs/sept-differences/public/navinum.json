@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Paul_C%C3%A9zanne_-_Les_Joueurs_de_cartes.jpg",
     "licence": "Domaine public"
   },
-  "version": "1.11.3",
+  "version": "1.12.0",
   "editeur": "Navinum",
   "description": "Deux images presque pareilles : trouve ce qui a changé. Fais la course avec les autres ou cherche avec ton équipe contre le chrono. Chaque différence trouvée cache une anecdote.",
   "source_type": "html5",
@@ -59,6 +59,7 @@
   "configSchema": {
     "x-navinum": {
       "joueurs": { "min": 1, "max": 50, "seul": true },
+      "retour": { "delai": 300 },
       "editeur": { "page": "editeur/index.html", "secrets": true }
     },
     "$schema": "http://json-schema.org/draft-07/schema#",

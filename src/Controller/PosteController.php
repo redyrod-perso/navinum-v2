@@ -6,6 +6,7 @@ use App\Entity\Poste;
 use App\Portail\Portail;
 use App\Service\PosteCourant;
 use App\Service\Postes;
+use App\Service\SessionsDePoste;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -34,12 +35,15 @@ final class PosteController extends AbstractController
         return $reponse;
     }
 
-    /** Page d'accueil d'un poste : ouvre sa destination du moment ; sur un autre écran, le portail. */
+    /**
+     * Page d'accueil d'un poste : ouvre sa destination du moment ; sur un autre écran, le portail. Un joueur est en place et la
+     * destination est une étape : le jeu, sans repasser par sa présentation (#5).
+     */
     #[Route('/poste', name: 'portail_poste', methods: ['GET'])]
-    public function ouvrir(Request $request, PosteCourant $courant, Portail $portail): Response
+    public function ouvrir(Request $request, PosteCourant $courant, Portail $portail, SessionsDePoste $sessions): Response
     {
         $poste = $courant->pour($request);
-        $reponse = $this->redirect(null === $poste ? $this->generateUrl('portail_accueil') : $this->destination($poste, $portail->catalogue()['expositions']));
+        $reponse = $this->redirect(null === $poste ? $this->generateUrl('portail_accueil') : $this->destination($poste, $portail, $sessions));
         if (null !== $cookie = $courant->cookieRenouvele($request)) {
             $reponse->headers->setCookie($cookie);
         }
@@ -50,18 +54,20 @@ final class PosteController extends AbstractController
 
     /**
      * Étape retirée : la page de l'exposition. Exposition terminée, absente du catalogue : le portail.
-     *
-     * @param list<array<string, mixed>> $expositions celles du catalogue
      */
-    private function destination(Poste $poste, array $expositions): string
+    private function destination(Poste $poste, Portail $portail, SessionsDePoste $sessions): string
     {
-        $expo = array_find($expositions, static fn (array $e): bool => $e['id'] === $poste->getExposition()?->getId()->toRfc4122());
+        $expo = array_find($portail->catalogue()['expositions'], static fn (array $e): bool => $e['id'] === $poste->getExposition()?->getId()->toRfc4122());
         if (null === $expo || Poste::PORTAIL === $poste->getDestination()) {
             return $this->generateUrl('portail_accueil');
         }
         $etape = $poste->getEtapeOuverte();
         if (null === $etape) {
             return $this->generateUrl('portail_exposition', ['exposition' => $expo['slug']]);
+        }
+        $joueur = $sessions->enCours($poste)?->getVisiteur();
+        if (null !== $joueur && null !== $jeu = $portail->lancer($etape->getId()->toRfc4122(), $joueur, $expo['id'], $poste)) {
+            return $jeu['url'];
         }
 
         return $this->generateUrl('portail_etape', ['exposition' => $expo['slug'], 'parcours' => $etape->getParcours()->getSlug(), 'etape' => $etape->getSlug()]);

@@ -22,6 +22,7 @@ import { ValidationError } from '../core/Errors.js';
  *           qui le renvoie au moment de l'appel (jeton renouvelé entre-temps)
  * @property {(string|null)} [interactif] - Interactif de la partie (`session.interactif`), pour les appels qui suivent
  *           `create` / `join`
+ * @property {string[]} [attendus] - Codes d'erreur normaux pour cet appel (#628) : levés, jamais remontés comme incidents
  */
 export class SessionAPI extends BaseResource {
     constructor(client) {
@@ -45,6 +46,7 @@ export class SessionAPI extends BaseResource {
         return {
             ...(jeton ? { headers: { Authorization: `Bearer ${jeton}` } } : {}),
             ...(options.interactif ? { params: { interactif: options.interactif } } : {}),
+            ...(options.attendus ? { attendus: options.attendus } : {}),
         };
     }
 
@@ -228,7 +230,8 @@ export class SessionAPI extends BaseResource {
      * Quitte une session (le joueur désigné par le jeton visiteur)
      * @param {string} sessionId - Identifiant de la session
      * @param {Object} [data] - { playerName (facultatif, ignoré par le serveur), revenir? } — `revenir: true` (#276) :
-     *        départ involontaire (page fermée), le joueur d'une partie en cours garde sa place pendant le délai de retour
+     *        départ involontaire (page fermée), le joueur d'une partie en cours garde sa place pendant le délai de retour ;
+     *        launchToken? (#5) : sur un écran du musée, prouve le joueur quand son jeton ne vaut plus
      * @param {OptionsSession} [options]
      */
     async leave(sessionId, data = {}, options = {}) {

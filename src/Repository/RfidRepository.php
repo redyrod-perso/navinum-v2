@@ -15,18 +15,16 @@ class RfidRepository extends ServiceEntityRepository
     }
 
     /**
-     * Remet à zéro en une requête les badges prêtés à des visiteurs, d'un groupe ou tous : jamais ceux du personnel ni
+     * Remet à zéro en lot les badges prêtés à des visiteurs, d'un groupe ou tous : jamais ceux du personnel ni
      * ceux marqués à garder (mêmes règles que {@see Rfid::isReinitialisable()}).
      *
      * @param \DateTimeImmutable|null $avant seulement les badges attribués avant cette date
      *
-     * @return int nombre de badges remis à zéro
+     * @return list<string> identifiants des joueurs dont le badge est remis à zéro (un par badge)
      */
-    public function remettreAZero(?RfidGroupe $groupe = null, ?\DateTimeImmutable $avant = null): int
+    public function remettreAZero(?RfidGroupe $groupe = null, ?\DateTimeImmutable $avant = null): array
     {
-        $qb = $this->getEntityManager()->createQueryBuilder()->update(Rfid::class, 'r')
-            ->set('r.visiteur', 'NULL')->set('r.identifiantHash', 'NULL')->set('r.attribueAt', 'NULL')
-            ->set('r.updatedAt', ':maintenant')->setParameter('maintenant', new \DateTimeImmutable(), 'datetime_immutable')
+        $qb = $this->getEntityManager()->createQueryBuilder()->select('IDENTITY(r.visiteur) AS joueur')->from(Rfid::class, 'r')
             ->where('r.visiteur IS NOT NULL AND r.isResettable = true AND r.type = :type')
             ->setParameter('type', Rfid::TYPE_VISITEUR);
         if (null !== $groupe) {
@@ -35,7 +33,20 @@ class RfidRepository extends ServiceEntityRepository
         if (null !== $avant) {
             $qb->andWhere('r.attribueAt < :avant')->setParameter('avant', $avant, 'datetime_immutable');
         }
+        $joueurs = array_map(strval(...), $qb->getQuery()->getSingleColumnResult());
+        if ([] !== $joueurs) {
+            $this->getEntityManager()->createQueryBuilder()->update(Rfid::class, 'r')
+                ->set('r.visiteur', 'NULL')->set('r.identifiantHash', 'NULL')->set('r.attribueAt', 'NULL')
+                ->set('r.updatedAt', ':maintenant')->setParameter('maintenant', new \DateTimeImmutable(), 'datetime_immutable')
+                ->where('r.visiteur IN (:joueurs)')->setParameter('joueurs', $joueurs)->getQuery()->execute();
+        }
 
-        return (int) $qb->getQuery()->execute();
+        return $joueurs;
+    }
+
+    /** Numéro du prochain repère « Badge N ». */
+    public function prochainRepere(): int
+    {
+        return 1 + (int) $this->getEntityManager()->getConnection()->fetchOne("SELECT MAX(CAST(SUBSTRING(libelle FROM '^Badge ([0-9]{1,6})$') AS INTEGER)) FROM rfid");
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Controller\Api;
 
 use App\Entity\Interactif;
+use App\Security\PorteeDeSession;
 use App\Service\MediasConfiguration;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -19,7 +20,7 @@ use Symfony\Component\Uid\Uuid;
  */
 final class InteractifConfigurationController extends AbstractController
 {
-    #[Route('/api/interactifs/{id}/configuration', name: 'api_interactif_configuration', requirements: ['id' => '[0-9a-fA-F-]{36}'], methods: ['GET'], priority: 10)]
+    #[Route('/api/interactifs/{id}/configuration', name: 'api_interactif_configuration', requirements: ['id' => '[0-9a-fA-F-]{36}'], methods: ['GET'], priority: 10, defaults: PorteeDeSession::JEU)]
     public function configuration(string $id, EntityManagerInterface $em, MediasConfiguration $medias): JsonResponse
     {
         $interactif = Uuid::isValid($id) ? $em->find(Interactif::class, Uuid::fromString($id)) : null;

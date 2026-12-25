@@ -74,6 +74,7 @@ permet aux développeurs tiers de créer un interactif sans connaître les déta
 <li><a href="#commandes-de-d%C3%A9placement">Commandes de déplacement</a></li>
 <li><a href="#accessibilit%C3%A9">Accessibilité</a></li>
 <li><a href="#badges">Badges</a></li>
+<li><a href="#%C3%A9cran-du-mus%C3%A9e">Écran du musée</a></li>
 <li><a href="#score-arcade">Score arcade</a></li>
 <li><a href="#temps-r%C3%A9el">Temps réel</a></li>
 <li><a href="#gestion-des-erreurs">Gestion des erreurs</a></li>
@@ -327,7 +328,7 @@ if (ctx) {
     console.log(ctx.config);      // { tempsParQuestion: 20, nbQuestions: 10, ... }
     console.log(ctx.visiteur);    // { id, pseudo, anonyme, avatarReglages } | null
     console.log(ctx.expiresAt);   // '2026-11-21T18:00:00+01:00'
-    console.log(ctx.poste);       // { id, nom } sur un écran enregistré du musée, null ailleurs (0.94.0)
+    console.log(ctx.poste);       // { id, nom, … } sur un écran enregistré du musée, null ailleurs (0.94.0)
     console.log(ctx.mercure);     // { hub, jeton, expire, topics: { config } } | null (jeton : 0.24.0+)
 } else {
     // Aucun ?nv= : interactif lancé hors Navinum (mode autonome / dev)
@@ -451,6 +452,11 @@ n'en est qu'un exemple) :</p>
 <td>temps réel</td>
 <td><code>api.tempsReel</code>, <code>api.horloge</code></td>
 <td>canaux privés, reprise après coupure, présence, horloge commune</td>
+</tr>
+<tr>
+<td>poste</td>
+<td><code>api.poste</code></td>
+<td>écran enregistré du musée : session tenue par le serveur, inactivité (voir <a href="#%C3%A9cran-du-mus%C3%A9e">Écran du musée</a>)</td>
 </tr>
 <tr>
 <td>rfid</td>
@@ -704,6 +710,11 @@ sont attachés à <code>NavinumAPI</code> quand une colonne « Accès » l'indiq
 <td>badges : <code>surBadge()</code>, <code>ouvrirNfc()</code>, <code>disponible()</code>, <code>sources()</code> ; le reste est réservé au portail (voir <a href="#badges">Badges</a>)</td>
 </tr>
 <tr>
+<td><code>PosteDeJeu</code>, <code>Poste</code></td>
+<td><code>api.poste</code></td>
+<td>écran enregistré du musée : <code>actif</code>, <code>terminer()</code>, <code>surFermeture()</code>, <code>signalerActivite()</code> ; <code>Poste</code> : pages de Navinum (voir <a href="#%C3%A9cran-du-mus%C3%A9e">Écran du musée</a>)</td>
+</tr>
+<tr>
 <td><code>Ressources</code></td>
 <td><code>NavinumAPI.Ressources</code>, <code>api.ressources</code></td>
 <td>ressources lourdes hors build : <code>url(chemin)</code>, <code>liste()</code> (voir <a href="#ressources-lourdes">Ressources lourdes</a>)</td>
@@ -781,6 +792,18 @@ sont attachés à <code>NavinumAPI</code> quand une colonne « Accès » l'indiq
 <td>badge du compte connecté (<code>{ depuis }</code> ou <code>null</code>) ; le détacher ; erreurs <code>NON_IDENTIFIE</code>, <code>NON_AUTORISE</code> (invité)</td>
 </tr>
 <tr>
+<td><code>api.poste.demarrer({ surEtat })</code>, <code>arreter()</code></td>
+<td>sur un écran du musée : lit la session, puis écoute les badges, le canal de l'écran et l'inactivité (voir <a href="#%C3%A9cran-du-mus%C3%A9e">Écran du musée</a>)</td>
+</tr>
+<tr>
+<td><code>api.poste.sur(evenement, rappel)</code></td>
+<td><code>lecture</code>, <code>connecte</code>, <code>pseudo</code>, <code>refuse</code>, <code>hors-ligne</code>, <code>presence</code>, <code>ferme</code> ; rend la fonction d'arrêt</td>
+</tr>
+<tr>
+<td><code>api.poste.choisirPseudo(pseudo)</code></td>
+<td>premier passage d'un badge</td>
+</tr>
+<tr>
 <td><code>api.presence.suivre({ exposition, interactif }, callback)</code></td>
 <td>« En ce moment » (#400) : la page compte parmi les présents et reçoit les nombres <code>{ disponible, musee, expositions: {id: n}, interactifs: {id: n}, parties, partiesParEtape: {id: n} }</code> (<code>parties</code> : parties ouvertes aux autres visiteurs, #498 ; <code>partiesParEtape</code> : les mêmes par étape, 0.88.0) (tout de suite, puis à chaque changement publié) ; rend la fonction d'arrêt. Abonnement refermé et rouvert sans identité à la déconnexion ; fermé quand la page est quittée (<code>pagehide</code>). Avec <code>callback</code>, nombres relus quand la page redevient visible (<code>visibilitychange</code>, retour arrière) puis toutes les minutes tant qu'elle l'est, jamais onglet caché (#537)</td>
 </tr>
@@ -821,12 +844,12 @@ joueur (ses événements alimentent son parcours, ses XP et ses médailles).</p>
 <pre class="prettyprint source lang-javascript"><code>// Hors borne : le joueur du portail (sans joueur : écran de connexion du portail, puis retour ici)
 const joueur = await api.auth.exigerJoueur();   // { id, pseudo, anonyme, avatarReglages, token, … }
 
-// Borne partagée : pseudo saisi sur place, rien n'est conservé sur l'appareil
-const joueur = await api.auth.connecter({ pseudo: 'Léa', memoriser: false });
+// Borne partagée : le joueur déjà en place sur l'écran du musée (badge…), sinon un pseudo saisi sur place ; rien n'est conservé
+const joueur = await api.auth.joueurDeBorne() ?? await api.auth.connecter({ pseudo: 'Léa', memoriser: false });
 
 api.auth.joueur();          // joueur connecté, sans appel réseau
 api.auth.onChange(j => …);  // connexion / déconnexion ; retourne la fonction de désabonnement
-await api.auth.deconnecter(); // fin de partie sur une borne : révoque la session et oublie le joueur
+await api.auth.deconnecter(); // fin de partie sur une borne, si le joueur a donné son nom dans le jeu (pas celui de joueurDeBorne())
 </code></pre>
 <p><strong>Session :</strong> le jeton expire après <strong>30 minutes d'inactivité</strong> et au plus <strong>12 heures</strong> ; la librairie le prolonge
 toute seule à chaque événement de la partie. Sur une borne, c'est l'exposition qui décide
@@ -1121,7 +1144,7 @@ partie.onChange((etat, avant) => {
 await api.auth.exigerJoueur();                  // ou api.auth.connecter({ pseudo }) : le joueur est ce visiteur
 await partie.rejoindre('Classe 4B', 'Léa');     // groupe public : sa partie ouverte si besoin ; lobby (GROUPE_COMPLET, NOM_DEJA_PRIS…)
 if (partie.etat().leader) await partie.demarrer('histoire'); // tous les joueurs démarrent ensemble
-await partie.marquerPoint();                    // bonne réponse : +1 (contrôlé par le serveur)
+await partie.marquerPoint();                    // bonne réponse : +1 (contrôlé par le serveur ; envoi perdu : renvoyé au point suivant, 0.99.0)
 partie.terminer();                              // fini sans atteindre l'objectif
 await partie.quitter();                         // départ définitif ; page fermée : place gardée (reprendre())
 </code></pre>
@@ -1287,7 +1310,8 @@ refus met l'état à <strong><code>ailleurs: true</code></strong> (<code>partie.
 <li>
 <p>Temps réel sur le canal <strong>privé</strong> de la partie (jeton remis par le serveur, renouvelé s'il expire), état relu à
 chaque (re)connexion, reprise sans perte après une coupure ; une relecture dont la réponse arrive après un état plus
-récent reçu par le flux (réseau lent) est ignorée (0.76.0, #507 ; journal <code>etat.relu</code> avec <code>perimee: true</code>) ;
+récent reçu par le flux (réseau lent) est ignorée (0.76.0, #507 ; journal <code>etat.relu</code> avec <code>perimee: true</code>), comme la
+réponse à une action arrivée en retard (0.95.1, #624) : l'état d'une partie ne revient jamais en arrière ;
 <strong>retour de la page</strong> (0.63.0, #428) : quand la page redevient visible (sortie de veille), est restaurée ou retrouve
 le réseau, l'état de la session et l'état partagé sont relus tout de suite (journal <code>etat.relu</code>, cause <code>retour</code>,
 <code>restauree</code> ou <code>en-ligne</code>) ; si le flux n'a toujours rien reçu 4 s plus tard, il est relancé
@@ -1447,6 +1471,9 @@ aucune place au jeu, en portrait comme en paysage. L'objet reste <code>api.bande
 <li><strong>Coin gauche</strong> : <strong>retour au portail</strong> (icône maison, confirmé par un <strong>appui maintenu 1,5 s</strong> : un anneau se
 remplit, un appui bref annonce « Maintiens pour revenir au portail ») et <strong>plein écran</strong> (masqué si l'appareil ne le
 permet pas, comme sur iPhone ; <code>pleinEcran: false</code> pour le masquer).</li>
+<li><strong>Écran du musée</strong> (0.98.0, #5) : à gauche, <strong>« Terminer »</strong> tant qu'un joueur est en place (<code>api.poste.terminer()</code>), avec son texte sur
+un grand écran, en icône à la place du plein écran sur une page étroite. Le panneau n'a alors ni « Mon profil », ni « Ce n'est pas
+moi », ni « Crédits ». Sans les coins (<code>bandeau: false</code>), le jeu montre « Terminer » lui-même ; l'inactivité ferme de toute façon.</li>
 <li><strong>Coin droit</strong> : l'<strong>avatar</strong> du joueur (son avatar dessiné #404, sinon son initiale). Il ouvre le <strong>panneau du
 profil</strong> : pseudo, XP (détail par typologie au survol), médailles et niveau, <strong>dernières notifications</strong> (5 au
 plus, la plus récente d'abord), lien <strong>Mon profil</strong>, <strong>« Ce n'est pas moi »</strong> et <strong>Crédits</strong>. Une
@@ -1625,9 +1652,61 @@ de même qu'un lecteur réglé en clavier américain sur un poste en AZERTY.</li
 enregistré), rien à écrire (<code>null</code>, toujours le cas avec un lecteur USB). Pendant l'étape <code>ecriture</code>, le visiteur garde son badge
 contre le téléphone.</li>
 <li>Erreurs : <code>BADGE_NON_LU</code>, <code>LECTEUR_INDISPONIBLE</code>, <code>BADGE_DEJA_ENREGISTRE</code> (sans <code>confirmer</code>), <code>BADGE_DEJA_UTILISE</code>,
-<code>BADGE_DESACTIVE</code>, <code>BADGE_RESERVE</code>, <code>NON_IDENTIFIE</code>, <code>NON_AUTORISE</code>, <code>TROP_DE_TENTATIVES</code>. NFC refusé sur un appareil qui peut
+<code>BADGE_INCONNU</code>, <code>BADGE_DESACTIVE</code>, <code>BADGE_RESERVE</code>, <code>NON_IDENTIFIE</code>, <code>NON_AUTORISE</code>, <code>TROP_DE_TENTATIVES</code>. NFC refusé sur un appareil qui peut
 avoir un lecteur USB : pas d'erreur, l'attente continue.</li>
 </ul>
+<h2>Écran du musée</h2>
+<p><code>api.poste</code> (#5, 0.97.0 ; dans les jeux, 0.98.0) : la page est-elle sur un écran enregistré dans l'admin ? Un joueur y joue à la fois, et sa session est tenue
+par le serveur : <strong>rien du joueur n'est gardé dans le navigateur</strong>, qu'il soit venu par badge, pseudo ou compte.</p>
+<pre class="prettyprint source lang-javascript"><code>const { config } = await api.configuration.charger();
+const joueur = await api.auth.joueurDeBorne();         // en place sur l'écran, ou null (toujours null ailleurs)
+if (config.modeBorne && !joueur) demanderLeNom();      // comme sur toute borne : connecter({ pseudo, memoriser: false })
+
+api.poste.actif;                                       // true sur un écran du musée (`ctx.poste`)
+api.poste.terminer();                                  // bouton « Terminer » de l'écran de fin : la page est quittée
+api.poste.signalerActivite();                          // une séquence se joue seule (film, récit) : quelqu'un est là
+api.poste.surFermeture(({ motif }) => api.memoire.ecrire(etat)); // s'arrêter proprement ; rend la fonction d'arrêt
+</code></pre>
+<ul>
+<li><strong>Fin de partie</strong> : le joueur de <code>joueurDeBorne()</code> n'est <strong>pas déconnecté</strong> ; lui proposer « Rejouer » et « Terminer ». Celui qui a donné
+son nom dans le jeu : <code>deconnecter()</code>, puis « Joueur suivant », comme sur toute borne.</li>
+<li><strong>Fait par la librairie</strong>, sans code dans le jeu :
+<ul>
+<li>« Terminer » dans le bandeau ; « Toujours là ? », puis fin sans réponse ;</li>
+<li>badge d'un autre visiteur : « Laisser la place ? », 10 s, le jeu continue dessous ; sans réponse, la place est laissée. Personne en
+place : le badge prend l'écran aussitôt. Un jeu qui écoute les badges (<code>surBadge</code>) les reçoit tous, aucun ne change le joueur ;</li>
+<li>joueur parti sur un autre écran, session fermée par le musée ;</li>
+<li>à la fin : page couverte tout de suite, <code>surFermeture</code>, parties à plusieurs quittées, session fermée (nouvel essai toutes les 5 s
+sans réseau), puis <code>/poste</code> remplace la page.</li>
+</ul>
+</li>
+<li><strong><code>surFermeture</code></strong> : <code>motif</code> vaut <code>terminee</code>, <code>inactivite</code>, <code>autre_badge</code> ou <code>autre_ecran</code> (la session est alors déjà fermée : les appels
+au nom du joueur sont refusés). Une promesse rendue est attendue 2 s au plus.</li>
+<li>Page rechargée : plus de joueur, comme en mode borne ; ne pas recharger la page entre deux parties. Pour adapter le jeu à un appareil
+partagé, lire <code>config.modeBorne</code>.</li>
+</ul>
+<p><strong>Portail</strong> (<code>@interne</code>) : le serveur dit à la page qu'elle est sur un tel écran.</p>
+<pre class="prettyprint source lang-javascript"><code>const api = new NavinumAPI({ poste: true });
+api.poste.sur('lecture', () => dire('Badge lu…'));              // avant la réponse du serveur
+api.poste.sur('connecte', ({ joueur, nouveau }) => …);          // nouveau : false, le badge du joueur déjà en place
+api.poste.sur('pseudo', ({ precedent }) => …);                  // badge sans joueur : demander un pseudo, puis choisirPseudo()
+api.poste.sur('refuse', ({ code, message }) => …);              // rien n'a changé
+api.poste.sur('hors-ligne', () => …);                           // pas de réponse en 5 s : repasser le badge
+api.poste.sur('presence', ({ reste }) => …);                    // « Toujours là ? » est affiché par la librairie ; null : réponse
+api.poste.sur('ferme', async ({ motif, pret }) => { vider(); await pret; location.replace('/poste'); });
+const joueur = await api.poste.demarrer();                      // null : écran libre
+</code></pre>
+<ul>
+<li><strong>Badges</strong> : un seul lecteur par page. Un badge passé va d'abord à une activation, puis à un jeu qui écoute (<code>surBadge</code>), enfin à
+l'écran. Le même badge laissé sur le lecteur ne compte qu'une fois. <code>connecter({ mode: 'rfid' })</code> attend le prochain badge.</li>
+<li><strong>Inactivité</strong> : toucher, souris, clavier, manette et badge comptent ; un signal du réseau, non. « Toujours là ? » après
+<code>delaiPresence</code> secondes, fin après <code>delaiFermeture</code> de plus (réglages de l'écran). Écran libre : pas de question, mais <code>ferme</code> si
+quelqu'un y a touché puis est parti, pour ne pas laisser un formulaire commencé.</li>
+<li><strong>Fin</strong> : <code>terminer()</code> vide l'écran tout de suite, même sans réseau, et réessaie toutes les 5 s de fermer la session ; <code>pret</code> est
+tenue quand c'est fait. <code>motif</code> : <code>terminee</code>, <code>inactivite</code>, <code>autre_ecran</code>.</li>
+<li><strong>Sans hub Mercure</strong>, la session est relue toutes les 20 s, seulement si un joueur est en place.</li>
+</ul>
+<hr>
 <h2>Score arcade</h2>
 <p>Le score s'affiche <strong>dans le jeu</strong>, façon arcade (#427) : chiffres à largeur fixe (<code>012480</code>), libellé discret, vies
 en cœurs. Pas de bloc qui change de taille : la largeur ne bouge pas quand le score monte.</p>
@@ -1660,7 +1739,9 @@ relue à chaque reconnexion, puis arrivées et départs en direct (événements 
 réponse) : la connexion qui suit part de là avec <code>Last-Event-ID</code>, rien n'est manqué entre les deux (corrigé en
 0.56.1 : le hub de FrankenPHP 1.14 ne le met plus dans le corps).</li>
 <li><strong>Horloge commune</strong> : les échéances sont absolues ; <code>api.horloge</code> corrige le décalage de l'appareil.</li>
-<li>Rien n'est jamais levé : erreurs dans <code>onError</code>, jeton refusé deux fois → arrêt signalé.</li>
+<li>Rien n'est jamais levé : erreurs dans <code>onError</code>. Jeton expiré : redemandé par <code>renouveler()</code>. Si cette demande échoue à
+cause d'une coupure, d'une panne ou du débit du serveur, elle se retente au rythme des reconnexions (0.99.0, #628) ; un vrai
+refus (de la demande, ou du nouveau jeton) arrête l'écoute. <code>renouveler()</code> doit donc laisser passer ses erreurs.</li>
 <li><strong>Journal temps réel</strong> (0.57.0, #425) : pendant une partie, <code>api.tempsReel.journal</code> note connexions et reconnexions
 au hub (avec ou sans <code>Last-Event-ID</code>), jeton renouvelé ou refusé, présence lue, événements reçus (sauf les signaux),
 relectures de l'état, page cachée ou revenue, et l'envoie par lots au serveur (<code>POST /api/session/{id}/journal</code>, au
@@ -2312,6 +2393,24 @@ Le serveur peut imposer le code : <code>{ &quot;error&quot;: &quot;…&quot;, &q
 <td><code>AUCUNE</code></td>
 </tr>
 <tr>
+<td><code>BADGE_INCONNU</code></td>
+<td>pas un badge du musée ; sur un écran du musée, aussi un badge désactivé ou réservé (0.96.0)</td>
+<td style="text-align:center">non</td>
+<td><code>AUCUNE</code></td>
+</tr>
+<tr>
+<td><code>BADGE_A_REPASSER</code></td>
+<td>premier passage d'un badge trop ancien, ou badge attribué entre-temps (0.96.0)</td>
+<td style="text-align:center">oui</td>
+<td><code>REESSAYER</code></td>
+</tr>
+<tr>
+<td><code>POSTE_REQUIS</code></td>
+<td>la page n'est pas ouverte sur un écran enregistré du musée (0.96.0)</td>
+<td style="text-align:center">non</td>
+<td><code>AUCUNE</code></td>
+</tr>
+<tr>
 <td><code>BADGE_NON_LU</code></td>
 <td>aucun badge lu avant la fin du délai</td>
 <td style="text-align:center">oui</td>
@@ -2325,7 +2424,7 @@ Le serveur peut imposer le code : <code>{ &quot;error&quot;: &quot;…&quot;, &q
 </tr>
 <tr>
 <td><code>MODE_INDISPONIBLE</code></td>
-<td>mode de connexion pas encore disponible</td>
+<td>mode de connexion indisponible ici (badge hors d'un écran du musée)</td>
 <td style="text-align:center">non</td>
 <td><code>AUCUNE</code></td>
 </tr>
@@ -2372,7 +2471,11 @@ incidents attendent (bornés) qu'il y en ait un.</li>
 <code>incident</code>), et l'identifiant de connexion relie les deux journaux.</li>
 <li><strong>Désactivable</strong> : <code>new NavinumAPI({ incidents: false })</code> ; ignorés par défaut (saisies du joueur, pas des pannes) :
 <code>IDENTIFIANTS_INVALIDES</code>, <code>EMAIL_DEJA_UTILISE</code>, <code>NOM_DEJA_PRIS</code>, <code>LIEN_COMPTE_INVALIDE</code>,
-et les refus d'un badge (<code>BADGE_…</code>).</li>
+les refus d'un badge (<code>BADGE_…</code>) et le débit dépassé (<code>TROP_DE_REQUETES</code>, 0.99.0, #628).</li>
+<li><strong>Situations normales</strong> (0.99.0, #628) : une requête ou une connexion coupée parce que la page est quittée ne remonte pas
+(une coupure est retenue si la page est encore là 3 s plus tard, tout de suite si l'appareil se sait hors ligne) ;
+<code>SESSION_INTROUVABLE</code> non plus quand on relance, reprend ou quitte une partie finie. Une vraie coupure et une partie perdue
+en plein jeu remontent toujours. <code>api.onError</code> reçoit tout, comme avant.</li>
 </ul>
 <p>Serveur : <code>POST /api/incidents</code> (jeton visiteur ; 202 <code>{ recus }</code>, 400 <code>VALIDATION</code>, 401 <code>NON_IDENTIFIE</code>, 429
 <code>TROP_DE_REQUETES</code>), une ligne JSON par incident dans le journal <code>incidents</code> (fichier à part).</p>
@@ -2478,6 +2581,8 @@ import {
 
     // Cet appareil a (true) ou n'a pas (false) un lecteur de badges USB (défaut : supposé, voir « Badges »)
     lecteurBadge: true
+
+    // `poste` : réservé aux pages de Navinum (voir « Écran du musée »)
 });
 </code></pre>
 <h3>Intercepteurs</h3>
@@ -2739,7 +2844,7 @@ open http://interactif.localhost:8002/interactifs/01a1ff1a-e2c7-7a84-a105-14bce9
 </div>
 
 <nav aria-label="Sommaire de la librairie">
-    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-arcade_Arcade.html">arcade/Arcade</a></li><li><a href="module-avatar_Avatar.html">avatar/Avatar</a></li><li><a href="module-commandes_Commandes.html">commandes/Commandes</a></li><li><a href="module-core_Realtime.html">core/Realtime</a></li><li><a href="module-incidents_Incidents.html">incidents/Incidents</a></li><li><a href="module-multijoueur_Entree.html">multijoueur/Entree</a></li><li><a href="module-multijoueur_Equipe.html">multijoueur/Equipe</a></li><li><a href="module-multijoueur_Onglet.html">multijoueur/Onglet</a></li><li><a href="module-multijoueur_Rejouer.html">multijoueur/Rejouer</a></li><li><a href="module-tempsReel_Journal.html">tempsReel/Journal</a></li></ul><h3>Classes</h3><ul><li><a href="Apercu.html">Apercu</a></li><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Collections.html">Collections</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="DejaVu.html">DejaVu</a></li><li><a href="DialogueAdmin.html">DialogueAdmin</a></li><li><a href="Difficultes.html">Difficultes</a></li><li><a href="Editeur.html">Editeur</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="Invitations.html">Invitations</a></li><li><a href="Lancement.html">Lancement</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="MessagesVocaux.html">MessagesVocaux</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PartiesOuvertes.html">PartiesOuvertes</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="Presence.html">Presence</a></li><li><a href="Ressources.html">Ressources</a></li><li><a href="Rfid.html">Rfid</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="TexteMisEnForme.html">TexteMisEnForme</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li><li><a href="Voix.html">Voix</a></li><li><a href="VueEntree_VueEntree.html">VueEntree</a></li><li><a href="VueRejouer.html">VueRejouer</a></li><li><a href="module-arcade_Arcade.CompteurArcade.html">CompteurArcade</a></li><li><a href="module-commandes_Commandes.Commandes.html">Commandes</a></li><li><a href="module-incidents_Incidents.Incidents.html">Incidents</a></li><li><a href="module-multijoueur_Entree.Entree.html">Entree</a></li><li><a href="module-multijoueur_Equipe.Positions.html">Positions</a></li><li><a href="module-multijoueur_Rejouer.Rejouer.html">Rejouer</a></li><li><a href="module-tempsReel_Journal.Journal.html">Journal</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#ACTIVITE_REPRISE">ACTIVITE_REPRISE</a></li><li><a href="global.html#ANTI_REBOND">ANTI_REBOND</a></li><li><a href="global.html#ATTENTE_ANNONCE">ATTENTE_ANNONCE</a></li><li><a href="global.html#ATTENTE_LECTURE">ATTENTE_LECTURE</a></li><li><a href="global.html#CHAMPS_DEFAUT">CHAMPS_DEFAUT</a></li><li><a href="global.html#CHAMPS_JOUEUR_PROFIL">CHAMPS_JOUEUR_PROFIL</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CLE_RESERVEE">CLE_RESERVEE</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DEBIT_VOIX">DEBIT_VOIX</a></li><li><a href="global.html#DELAI">DELAI</a></li><li><a href="global.html#DELAI_BADGE">DELAI_BADGE</a></li><li><a href="global.html#DELAI_CONDUITE">DELAI_CONDUITE</a></li><li><a href="global.html#DELAI_ECRITURE">DELAI_ECRITURE</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DELAI_RETOUR_DEFAUT">DELAI_RETOUR_DEFAUT</a></li><li><a href="global.html#DELAI_SIGNAL">DELAI_SIGNAL</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#DUREE_MIN_VOIX">DUREE_MIN_VOIX</a></li><li><a href="global.html#DUREE_VOCAL_DEFAUT">DUREE_VOCAL_DEFAUT</a></li><li><a href="global.html#ESSAIS_MODIFIER">ESSAIS_MODIFIER</a></li><li><a href="global.html#FILE_MAX_VOIX">FILE_MAX_VOIX</a></li><li><a href="global.html#FORMATS_VOIX">FORMATS_VOIX</a></li><li><a href="global.html#GARDEES">GARDEES</a></li><li><a href="global.html#ICONES">ICONES</a></li><li><a href="global.html#INACTIVITE_DEFAUT">INACTIVITE_DEFAUT</a></li><li><a href="global.html#INTERVALLE_SIGNAUX_DEFAUT">INTERVALLE_SIGNAUX_DEFAUT</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#MOTIF_OUVERTE">MOTIF_OUVERTE</a></li><li><a href="global.html#MOTIF_TYPE_SIGNAL">MOTIF_TYPE_SIGNAL</a></li><li><a href="global.html#NOTIFICATIONS_MAX">NOTIFICATIONS_MAX</a></li><li><a href="global.html#PARAM_ENTREE">PARAM_ENTREE</a></li><li><a href="global.html#PARAM_INVITATION">PARAM_INVITATION</a></li><li><a href="global.html#PARAM_NOUVELLE">PARAM_NOUVELLE</a></li><li><a href="global.html#PARAM_OUVERTE">PARAM_OUVERTE</a></li><li><a href="global.html#PAUSE_SIGNAUX">PAUSE_SIGNAUX</a></li><li><a href="global.html#PEREMPTION_SIGNAL">PEREMPTION_SIGNAL</a></li><li><a href="global.html#PROFONDEUR_MAX">PROFONDEUR_MAX</a></li><li><a href="global.html#PROTOCOLE">PROTOCOLE</a></li><li><a href="global.html#RETIREES">RETIREES</a></li><li><a href="global.html#TAILLE_MAX_ETAT_PARTAGE">TAILLE_MAX_ETAT_PARTAGE</a></li><li><a href="global.html#TAILLE_MAX_SIGNAL">TAILLE_MAX_SIGNAL</a></li><li><a href="global.html#TAILLE_MEMOIRE">TAILLE_MEMOIRE</a></li><li><a href="global.html#TAILLE_VUS">TAILLE_VUS</a></li><li><a href="global.html#annoncer">annoncer</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#compte">compte</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#deNom">deNom</a></li><li><a href="global.html#defautsDuSchema">defautsDuSchema</a></li><li><a href="global.html#dialogModalOuvert">dialogModalOuvert</a></li><li><a href="global.html#enAttente">enAttente</a></li><li><a href="global.html#erreurNfc">erreurNfc</a></li><li><a href="global.html#erreurs">erreurs</a></li><li><a href="global.html#estModal">estModal</a></li><li><a href="global.html#focusables">focusables</a></li><li><a href="global.html#normaliser">normaliser</a></li><li><a href="global.html#normaliserInvitation">normaliserInvitation</a></li><li><a href="global.html#normaliserNombres">normaliserNombres</a></li><li><a href="global.html#octets">octets</a></li><li><a href="global.html#pieger">pieger</a></li><li><a href="global.html#recreer">recreer</a></li><li><a href="global.html#recreerImage">recreerImage</a></li><li><a href="global.html#remplacer">remplacer</a></li><li><a href="global.html#suivreEnveloppes">suivreEnveloppes</a></li><li><a href="global.html#tirer">tirer</a></li><li><a href="global.html#zoneAnnonce">zoneAnnonce</a></li></ul>
+    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-arcade_Arcade.html">arcade/Arcade</a></li><li><a href="module-avatar_Avatar.html">avatar/Avatar</a></li><li><a href="module-commandes_Commandes.html">commandes/Commandes</a></li><li><a href="module-core_Realtime.html">core/Realtime</a></li><li><a href="module-incidents_Incidents.html">incidents/Incidents</a></li><li><a href="module-multijoueur_Entree.html">multijoueur/Entree</a></li><li><a href="module-multijoueur_Equipe.html">multijoueur/Equipe</a></li><li><a href="module-multijoueur_Onglet.html">multijoueur/Onglet</a></li><li><a href="module-multijoueur_Rejouer.html">multijoueur/Rejouer</a></li><li><a href="module-tempsReel_Journal.html">tempsReel/Journal</a></li></ul><h3>Classes</h3><ul><li><a href="Apercu.html">Apercu</a></li><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Collections.html">Collections</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="DejaVu.html">DejaVu</a></li><li><a href="DialogueAdmin.html">DialogueAdmin</a></li><li><a href="Difficultes.html">Difficultes</a></li><li><a href="Editeur.html">Editeur</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="Invitations.html">Invitations</a></li><li><a href="Lancement.html">Lancement</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="MessagesVocaux.html">MessagesVocaux</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PartiesOuvertes.html">PartiesOuvertes</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="Poste.html">Poste</a></li><li><a href="PosteAPI.html">PosteAPI</a></li><li><a href="PosteDeJeu.html">PosteDeJeu</a></li><li><a href="Presence.html">Presence</a></li><li><a href="Ressources.html">Ressources</a></li><li><a href="Rfid.html">Rfid</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="TexteMisEnForme.html">TexteMisEnForme</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li><li><a href="Voix.html">Voix</a></li><li><a href="VueEntree_VueEntree.html">VueEntree</a></li><li><a href="VueRejouer.html">VueRejouer</a></li><li><a href="module-arcade_Arcade.CompteurArcade.html">CompteurArcade</a></li><li><a href="module-commandes_Commandes.Commandes.html">Commandes</a></li><li><a href="module-incidents_Incidents.Incidents.html">Incidents</a></li><li><a href="module-multijoueur_Entree.Entree.html">Entree</a></li><li><a href="module-multijoueur_Equipe.Positions.html">Positions</a></li><li><a href="module-multijoueur_Rejouer.Rejouer.html">Rejouer</a></li><li><a href="module-tempsReel_Journal.Journal.html">Journal</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#ACTIVITE_REPRISE">ACTIVITE_REPRISE</a></li><li><a href="global.html#ANTI_REBOND">ANTI_REBOND</a></li><li><a href="global.html#ATTENTE_ANNONCE">ATTENTE_ANNONCE</a></li><li><a href="global.html#ATTENTE_LECTURE">ATTENTE_LECTURE</a></li><li><a href="global.html#CHAMPS_DEFAUT">CHAMPS_DEFAUT</a></li><li><a href="global.html#CHAMPS_JOUEUR_PROFIL">CHAMPS_JOUEUR_PROFIL</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CLE_RESERVEE">CLE_RESERVEE</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DEBIT_VOIX">DEBIT_VOIX</a></li><li><a href="global.html#DELAI">DELAI</a></li><li><a href="global.html#DELAIS">DELAIS</a></li><li><a href="global.html#DELAI_BADGE">DELAI_BADGE</a></li><li><a href="global.html#DELAI_CONDUITE">DELAI_CONDUITE</a></li><li><a href="global.html#DELAI_ECRITURE">DELAI_ECRITURE</a></li><li><a href="global.html#DELAI_FERMETURE">DELAI_FERMETURE</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DELAI_RETOUR_DEFAUT">DELAI_RETOUR_DEFAUT</a></li><li><a href="global.html#DELAI_SIGNAL">DELAI_SIGNAL</a></li><li><a href="global.html#DUREE_AUTRE_ECRAN">DUREE_AUTRE_ECRAN</a></li><li><a href="global.html#DUREE_AVIS">DUREE_AVIS</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#DUREE_MIN_VOIX">DUREE_MIN_VOIX</a></li><li><a href="global.html#DUREE_PLACE">DUREE_PLACE</a></li><li><a href="global.html#DUREE_VOCAL_DEFAUT">DUREE_VOCAL_DEFAUT</a></li><li><a href="global.html#ESSAIS_MODIFIER">ESSAIS_MODIFIER</a></li><li><a href="global.html#ESSAI_FIN">ESSAI_FIN</a></li><li><a href="global.html#FILE_MAX_VOIX">FILE_MAX_VOIX</a></li><li><a href="global.html#FORMATS_VOIX">FORMATS_VOIX</a></li><li><a href="global.html#GARDEES">GARDEES</a></li><li><a href="global.html#GESTES">GESTES</a></li><li><a href="global.html#ICONES">ICONES</a></li><li><a href="global.html#INACTIVITE_DEFAUT">INACTIVITE_DEFAUT</a></li><li><a href="global.html#INTERVALLE_SIGNAUX_DEFAUT">INTERVALLE_SIGNAUX_DEFAUT</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MOTIF_OUVERTE">MOTIF_OUVERTE</a></li><li><a href="global.html#MOTIF_TYPE_SIGNAL">MOTIF_TYPE_SIGNAL</a></li><li><a href="global.html#NOTIFICATIONS_MAX">NOTIFICATIONS_MAX</a></li><li><a href="global.html#PARAM_ENTREE">PARAM_ENTREE</a></li><li><a href="global.html#PARAM_INVITATION">PARAM_INVITATION</a></li><li><a href="global.html#PARAM_NOUVELLE">PARAM_NOUVELLE</a></li><li><a href="global.html#PARAM_OUVERTE">PARAM_OUVERTE</a></li><li><a href="global.html#PAUSE_SIGNAUX">PAUSE_SIGNAUX</a></li><li><a href="global.html#PEREMPTION_SIGNAL">PEREMPTION_SIGNAL</a></li><li><a href="global.html#PERIME">PERIME</a></li><li><a href="global.html#PROFONDEUR_MAX">PROFONDEUR_MAX</a></li><li><a href="global.html#PROTOCOLE">PROTOCOLE</a></li><li><a href="global.html#RELECTURE">RELECTURE</a></li><li><a href="global.html#RELEVE">RELEVE</a></li><li><a href="global.html#REPONSE_COURTE">REPONSE_COURTE</a></li><li><a href="global.html#RETIREES">RETIREES</a></li><li><a href="global.html#SEUIL_STICK">SEUIL_STICK</a></li><li><a href="global.html#TAILLE_MAX_ETAT_PARTAGE">TAILLE_MAX_ETAT_PARTAGE</a></li><li><a href="global.html#TAILLE_MAX_SIGNAL">TAILLE_MAX_SIGNAL</a></li><li><a href="global.html#TAILLE_MEMOIRE">TAILLE_MEMOIRE</a></li><li><a href="global.html#TAILLE_VUS">TAILLE_VUS</a></li><li><a href="global.html#annoncer">annoncer</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#compte">compte</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#deNom">deNom</a></li><li><a href="global.html#defautsDuSchema">defautsDuSchema</a></li><li><a href="global.html#dialogModalOuvert">dialogModalOuvert</a></li><li><a href="global.html#enAttente">enAttente</a></li><li><a href="global.html#erreurNfc">erreurNfc</a></li><li><a href="global.html#erreurs">erreurs</a></li><li><a href="global.html#estModal">estModal</a></li><li><a href="global.html#focusables">focusables</a></li><li><a href="global.html#injoignable">injoignable</a></li><li><a href="global.html#normaliser">normaliser</a></li><li><a href="global.html#normaliserInvitation">normaliserInvitation</a></li><li><a href="global.html#normaliserNombres">normaliserNombres</a></li><li><a href="global.html#octets">octets</a></li><li><a href="global.html#pieger">pieger</a></li><li><a href="global.html#recreer">recreer</a></li><li><a href="global.html#recreerImage">recreerImage</a></li><li><a href="global.html#remplacer">remplacer</a></li><li><a href="global.html#suivreEnveloppes">suivreEnveloppes</a></li><li><a href="global.html#tirer">tirer</a></li><li><a href="global.html#zoneAnnonce">zoneAnnonce</a></li></ul>
 </nav>
 
 <br class="clear">

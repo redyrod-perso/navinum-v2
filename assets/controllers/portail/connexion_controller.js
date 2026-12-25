@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
-import { api } from '../../portail/navinum.js';
+import { api, SUR_POSTE } from '../../portail/navinum.js';
+import { demanderPseudo, suites } from '../../portail/poste.js';
 
 /*
  * Écran de connexion du portail (#89) : invité (pseudo), compte (e-mail + mot de passe, création), fournisseurs
@@ -7,6 +8,9 @@ import { api } from '../../portail/navinum.js';
  * #118) ou à l'accueil. Retour vers un interactif lancé (`?nv=`) : le joueur est d'abord rattaché au lancement, pour
  * que l'interactif puisse le récupérer (il ne voit pas le stockage de ce site). Interactif ouvert directement, sans
  * `?nv=` (#173) : un lancement sans étape est créé pour lui remettre le joueur.
+ *
+ * Écran du musée (#5) : badge, pseudo au clavier de l'écran ou compte par e-mail. Les fournisseurs n'y sont pas proposés : ils
+ * garderaient leur propre session dans ce navigateur partagé.
  */
 export default class extends Controller {
     static targets = ['erreur', 'fournisseurs'];
@@ -20,11 +24,14 @@ export default class extends Controller {
         // puis la page se recharge sans le paramètre (en-tête du portail à jour)
         const adresse = new URL(window.location.href);
         if (adresse.searchParams.get('changer') === '1') {
-            try { await api.auth.deconnecter(); } catch { /* déjà déconnecté */ }
             adresse.searchParams.delete('changer');
+            suites.fin = adresse.toString();
+            try { await api.auth.deconnecter(); } catch { /* déjà déconnecté */ }
             window.location.replace(adresse.toString());
             return;
         }
+        // Envoyé par un interactif : un badge passé ici y ramène, au lieu d'ouvrir la destination de l'écran
+        if (SUR_POSTE && this.estInteractif(this.cheminDeRetour(this.retourDemande()))) suites.connexion = () => this.partir();
         try {
             // Retour d'un fournisseur OAuth (#navinum-oauth=…) : terminer la connexion
             if (await api.auth.retourConnexion()) return this.partir();
@@ -34,6 +41,7 @@ export default class extends Controller {
         } catch (error) {
             this.afficherErreur(error);
         }
+        if (SUR_POSTE) return;
         try {
             for (const f of await api.auth.fournisseursOAuth()) {
                 const bouton = document.createElement('button');
@@ -52,6 +60,16 @@ export default class extends Controller {
         event.preventDefault();
         const pseudo = new FormData(event.target).get('pseudo');
         this.essayer(() => api.auth.connecter({ pseudo }));
+    }
+
+    /** « Jouer sans badge » : un pseudo, tapé au clavier de l'écran. */
+    sansBadge() {
+        demanderPseudo({
+            valider: async (pseudo) => {
+                await api.auth.connecter({ pseudo });
+                await this.partir();
+            },
+        });
     }
 
     compte(event) {
@@ -116,7 +134,9 @@ export default class extends Controller {
                 // Jamais bloquant : l'interactif s'arrête (exigerJoueur) au lieu de boucler
             }
         }
-        window.location.assign(adresse);
+        // Écran du musée : « Retour » ne ramène pas à l'écran de connexion
+        if (SUR_POSTE) window.location.replace(adresse);
+        else window.location.assign(adresse);
     }
 
     /** Page où revenir demandée : celle de la popin (#317, page en cours), sinon `?retour=` de l'adresse. */

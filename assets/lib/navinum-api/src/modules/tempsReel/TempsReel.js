@@ -25,7 +25,7 @@ import { Journal, idCourt } from './Journal.js';
  * - **Reprise** : reconnexion automatique avec `Last-Event-ID` (le hub rejoue l'historique manqué) et `onOpen`
  *   à chaque (re)connexion pour relire l'état complet.
  * - **Canaux privés** : le jeton de l'abonnement est envoyé au hub ; refusé (expiré), il est renouvelé par
- *   `renouveler()` puis la connexion reprend.
+ *   `renouveler()` puis la connexion reprend ; une coupure pendant ce renouvellement se retente (#628).
  * - **Présence** : qui est connecté au canal, avec le `payload` de son jeton (le nom du joueur).
  * - **Horloge commune** : `api.horloge` (voir {@link Horloge}).
  *
@@ -60,6 +60,7 @@ export class TempsReel {
      * @param {function(): void} [options.onOpen] - À chaque (re)connexion : relire l'état
      * @param {function(Error): void} [options.onError] - Erreur de connexion (jamais levée)
      * @param {function(): Promise<Abonnement>} [options.renouveler] - Nouvel abonnement quand le jeton est refusé
+     *        (à laisser échouer : une coupure se retente, un refus arrête l'écoute)
      * @param {Function} [options.fetch] - Implémentation de `fetch` (tests)
      * @returns {function(): void} Fonction d'arrêt (idempotente), avec deux méthodes (#428) : `relancer()` (reconnexion
      *          immédiate avec `Last-Event-ID`, pour un flux muet au retour de veille) et `derniereReception()` (heure

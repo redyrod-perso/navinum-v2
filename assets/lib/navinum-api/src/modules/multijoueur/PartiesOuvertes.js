@@ -91,7 +91,8 @@ export class PartiesOuvertes {
     jetonCompte() {
         const auth = this.api.auth;
         const joueur = auth ? auth.joueur() : null;
-        return joueur && joueur.token && joueur.anonyme === false && auth.memoriser !== false ? joueur.token : null;
+        const partage = (this.api.poste && this.api.poste.actif) || (auth && auth.memoriser === false);
+        return joueur && joueur.token && joueur.anonyme === false && !partage ? joueur.token : null;
     }
 
     /**

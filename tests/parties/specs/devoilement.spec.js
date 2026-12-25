@@ -163,7 +163,7 @@ test('« Commencer maintenant » (#541) : l\'hôte avance la manche 2, les deux 
 test('seul (#541) : « Commencer maintenant » lance la manche 2 aussitôt', async ({ browser }, testInfo) => {
     const a = await creerJoueur(browser, 'Alice');
     await mesurer(testInfo, 'chargement Alice', await lancerEtape(a, ETAPE), { seuil: SEUILS.chargement });
-    await a.page.getByRole('button', { name: 'Jouer seul' }).click();
+    await a.page.getByRole('button', { name: /Jouer seul/ }).click();
     await expect(manche(1)(a.page)).toBeVisible({ timeout: 10_000 });
     await finDeManche([a], false);
     await a.page.screenshot({ path: testInfo.outputPath('attente-seul-portrait.png') });

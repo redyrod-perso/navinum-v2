@@ -85,6 +85,28 @@ final class ConfigurationPartie
     }
 
     /**
+     * Joueur (visiteur) d'un jeu ouvert sur un écran du musée (#5) et empreinte de son lancement ; `[null, null]` ailleurs. Quand il
+     * a repris sa session sur un autre écran, son jeton ne vaut plus ici : la page peut encore rendre sa place, rien d'autre.
+     *
+     * @return array{?string, ?string}
+     */
+    public function joueurDuPoste(mixed $jetonLancement): array
+    {
+        $token = \is_string($jetonLancement) && '' !== $jetonLancement && \strlen($jetonLancement) <= 128 ? $this->lancements->findOneByToken($jetonLancement) : null;
+        $joueur = true === $token?->vientDUnPoste() && !$token->isExpired() ? $token->getVisiteur()?->getId()->toRfc4122() : null;
+
+        return null === $joueur ? [null, null] : [$joueur, hash('sha256', $token->getToken())];
+    }
+
+    /** Empreinte du lancement si ce visiteur joue depuis un écran du musée, sinon null. */
+    public function ecranDuJoueur(mixed $jetonLancement, string $visiteur): ?string
+    {
+        [$joueur, $ecran] = $this->joueurDuPoste($jetonLancement);
+
+        return $joueur === $visiteur ? $ecran : null;
+    }
+
+    /**
      * Intervalle des signaux (#255) déclaré par l'interactif de cette source (`x-navinum.signaux.intervalle` à la
      * racine de son `configSchema`), ou null.
      */

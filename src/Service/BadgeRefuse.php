@@ -9,4 +9,15 @@ final class BadgeRefuse extends \RuntimeException
     {
         parent::__construct($message);
     }
+
+    public function statut(): int
+    {
+        return match ($this->codeMetier) {
+            'VALIDATION' => 400,
+            'POSTE_REQUIS' => 403,
+            'BADGE_INCONNU' => 404,
+            'TROP_DE_TENTATIVES' => 429,
+            default => 409,
+        };
+    }
 }

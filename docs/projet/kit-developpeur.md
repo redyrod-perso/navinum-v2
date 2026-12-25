@@ -80,7 +80,8 @@ Il montre, dans `src/main.js`, `src/ecrans/` et `src/jeu/` :
 | Besoin | Dans le modèle |
 |---|---|
 | Configuration réglée dans l'admin (sans les champs secrets) | `api.configuration.charger()` |
-| Joueur connecté par le portail, ou pseudo saisi sur une borne | `api.auth.exigerJoueur()` / `api.auth.connecter({ pseudo, memoriser: false })` |
+| Joueur connecté par le portail, en place sur un écran du musée, ou pseudo saisi sur une borne | `api.auth.exigerJoueur()` / `api.auth.joueurDeBorne()` / `api.auth.connecter({ pseudo, memoriser: false })` |
+| Fin de partie d'un joueur de l'écran du musée : « Rejouer » et « Terminer » | `api.poste.terminer()` (`src/ecrans/fin.js`, #5) |
 | Coins Navinum (portail et plein écran à gauche ; avatar, profil, « Ce n'est pas moi » à droite) | `api.bandeau.afficher()` |
 | Commande générale du jeu (bascule « Règles ») dans l'écran du jeu ; score façon arcade | bouton du jeu ; classes `nv-arcade`, `api.arcade.formaterScore()` |
 | Mémoire du joueur d'une partie à l'autre (record) | `api.memoire.lire()` / `ecrire()` |
@@ -108,7 +109,8 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | `api.configuration` | Réglages de l'admin (par interactif, par placement), **nom du jeu** | `charger()` → `{ config, ctx, manifest, interactif }` (`interactif.libelle` : nom saisi dans l'admin, à afficher) ; `ctx.onConfigChange()` à chaud |
 | `api.difficultes` | **Niveaux de difficulté** au choix du joueur (#572, 0.84.0), réglés par le musée pour chaque placement | `proposes()` → `{ niveaux, defaut, choix }`, `valide(id)`, `declaration()` ; à plusieurs : `partie.regler({ difficulte, figer })`, `figerDifficulte()`, `etat.difficulte` ; voir [ci-dessous](#niveaux-de-difficulté-apidifficultes-0840-572) |
 | `api.texte` | **Textes mis en forme** écrits par le musée (#578, 0.85.0) : gras, italique, listes, images de la médiathèque, mots variables | `afficher(element, texte, { variables })`, `rendre(texte, options)` ; jamais `innerHTML` ; voir [ci-dessous](#textes-mis-en-forme-apitexte-0850-578) |
-| `api.auth` | Le joueur (boîte noire : le mode de connexion ne regarde pas le jeu) | `exigerJoueur()` (rejette `NON_IDENTIFIE` si le joueur ne peut pas être remis : voir ci-dessous) ; borne : `connecter({ pseudo, memoriser: false })`, `deconnecter()` en fin de partie |
+| `api.auth` | Le joueur (boîte noire : le mode de connexion ne regarde pas le jeu) | `exigerJoueur()` (rejette `NON_IDENTIFIE` si le joueur ne peut pas être remis : voir ci-dessous) ; borne : `joueurDeBorne()` (0.98.0), sinon `connecter({ pseudo, memoriser: false })` et `deconnecter()` en fin de partie |
+| `api.poste` | **Écran du musée** (#5, 0.98.0), où un joueur est peut-être déjà en place (badge) | `actif`, `terminer()`, `surFermeture(rappel)`, `signalerActivite()` ; voir [ci-dessous](#écran-du-musée-apiposte-0980-5) |
 | `api.bandeau` | **Coins Navinum** (#427), en surimpression : retour au portail et plein écran à gauche ; à droite l'avatar, qui ouvre le panneau du profil (XP, médailles, dernières notifications, « Mon profil » en popin au-dessus du jeu, « Ce n'est pas moi », « Crédits ») ; pastille dorée quand il y a du nouveau ; gains animés | `afficher({ avantPortail })`, `notifier({ texte })` ; le jeu garde libres les coins du haut |
 | `api.commandes` | **Clavier et joystick communs** (#427) : flèches, ZQSD, WASD, Entrée ; joystick tactile à droite, sous le pouce | `ecouter({ actif, onAction })` → `direction()`, `onChange()`, `arreter()` ; `NavinumAPI.commandes.directionCardinale(d)` |
 | `api.accessibilite` | **Lecteurs d'écran et clavier** (#454) : annonces `aria-live`, y compris sous un `<dialog>` modal ; focus gardé dans un panneau puis rendu | `annoncer(texte)`, `pieger(panneau, { echap })` → `liberer()` ; liste de contrôle : [Accessibilité](#accessibilité--liste-de-contrôle-de-la-recette-454) |
@@ -123,7 +125,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | `api.rfid` | **Réagir à un badge** passé devant le lecteur (#619, 0.91.0) : valider, désigner un joueur, ouvrir une étape. Pas une connexion ; le numéro du badge n'est jamais donné au jeu | `surBadge(({ badge, source, premier }) => …)` → `arreter()` ; `disponible()` ; téléphone : `ouvrirNfc()` sur un geste ; toujours prévoir un bouton ; voir [ci-dessous](#réagir-à-un-badge-apirfidsurbadge-0910-619) |
 | `api.theme` | Thème Navinum (facultatif) | `appliquer()`, `variables()` (dont `joueur1` à `joueur6` : couleurs des joueurs d'une partie, #332) |
 | `api.erreurs` | Messages d'erreur prêts à afficher | `decrire(err)` → `{ titre, message, action }` |
-| `api.incidents` | **Erreurs remontées au serveur** (#546, 0.76.0) : les erreurs de la librairie (API, temps réel) partent **sans rien faire** ; une erreur propre au jeu se signale | `signaler(err, { module, code })`, `ignorer(code)` ; voir ci-dessous |
+| `api.incidents` | **Erreurs remontées au serveur** (#546, 0.76.0) : les erreurs de la librairie (API, temps réel) partent **sans rien faire** ; une erreur propre au jeu se signale | `signaler(err, { module, code })`, `ignorer(code)` ; page quittée, partie finie relancée et débit dépassé ne remontent pas (0.99.0, #628) ; voir ci-dessous |
 | **`NavinumAPI.avatar`** | **Avatar dessiné du joueur** (#404), sans image ni ressource en ligne | voir ci-dessous |
 | `api.presence` | **« En ce moment »** du portail (#400, 0.59.0) : le jeu compte parmi les « joueurs en ce moment » **sans rien faire** (dès `api.configuration.charger()`, jusqu'à la fermeture de la page ; la déconnexion le recompte sans identité). Un jeu qui affiche lui-même les nombres (`api.presence.suivre(lieu, callback)`) les reçoit aussi au retour sur l'onglet puis chaque minute (#537) | rien à appeler ; `new NavinumAPI({ presence: false })` pour ne pas compter (page de test, écran d'attente) |
 
@@ -140,7 +142,7 @@ pas de champ qui affiche le lien.
 3. **Saisie du code** : 4 cases ; minuscules, espaces et tirets tolérés.
 4. **Salle d'attente d'un invité** : joueurs, code, « Quitter la partie ». Ouvrir le lien partagé (`?nvgroupe=<code>`)
    y mène directement, sans saisie.
-5. **Inviter des joueurs présents** (0.68.0, #426 partie 3) : depuis sa salle, le créateur **connecté avec un compte**
+5. **Inviter des joueurs présents** (0.68.0, #426 partie 3) : depuis sa salle, le créateur **connecté avec un compte** (jamais sur un écran enregistré du musée, #5)
    ouvre la liste des joueurs présents **sur ce jeu** qui ont coché « Me montrer aux autres visiteurs » (présence du
    portail). Jusqu'à 20 joueurs : liste à cocher (« Déjà dans ta partie », « Invité · attend sa réponse », « Joue une
    autre partie » ne se cochent pas) ; au-delà : recherche par le début du pseudo, avec suggestions, et joueurs
@@ -247,7 +249,8 @@ la partie les donne : `joueursMax`, `joueursMin`, `seul`.
   `get creer() { return { options: { niveau: niveauAReprendre() } }; }`.
 - **« Jouer seul »** : `seulChoisi: async () => { await entree.creer(); if (partie.etat().etape === 'lobby') await
   entree.lancer(); }` (erreurs affichées par les écrans communs) ; le serveur ajoute le bot éventuel (`x-navinum.bot`).
-- **Mode borne** : demandez le nom (`api.auth.connecter({ pseudo, memoriser: false })`) **avant** les écrans communs.
+- **Mode borne** : demandez le nom (`api.auth.connecter({ pseudo, memoriser: false })`) **avant** les écrans communs, sauf si
+  `api.auth.joueurDeBorne()` rend un joueur.
 
 **Exemple le plus court** : le modèle (`interactifs/modele/src/ecrans/accueil.js`, #433), donc tout jeu créé par
 `bin/nouvel-interactif`. Il montre les écrans en pleine page (classe `en-page--entree` de `src/styles.css`), la
@@ -510,6 +513,10 @@ partie.marquerPoint({ bot: bot.id });                         // partie sans ép
 partie.onSignal(({ pilote, moi }) => { if (moi || pilote) return; /* … */ });
 ```
 
+- **Point perdu par le réseau** (0.99.0, #628) : `marquerPoint()`, pour le joueur ou un bot, renvoie les points manquants dès que le
+  serveur refuse le suivant. Le serveur reste juge : s'il refuse encore, `etat.score` **redescend** à son score. Afficher
+  `etat.score`, ne pas tenir un compte à part.
+
 - **Quand** : au départ seulement. Deux joueurs dans le lobby au départ : pas de bot. Un joueur parti avant le départ
   ne compte pas.
 - **Niveau** : réglé par placement dans l'admin, par le champ `champ` (`niveauBot` par défaut) ; l'`enum` de ce
@@ -713,6 +720,10 @@ statut), `partie.etape` à chaque changement d'étape (0.67.0 : `{ etape, avant 
 les relectures (`etat.relu`, `etat-partage.relu` ; 0.76.0, #507 : `perimee: true` quand la réponse arrive après un
 état plus récent reçu par le flux, et qu'elle est donc ignorée), la page cachée ou revenue, les connexions au hub.
 
+**L'état ne revient jamais en arrière** (0.95.1, #624) : sur un réseau lent, la réponse à `verifier()` peut arriver après
+l'action suivante d'un autre joueur, et même après la fin de la partie. `partie.etat()` garde alors le plus récent, qui contient
+aussi votre action. Pour le verdict, lire ce que rend `verifier()` ; pour les scores et les éléments trouvés, lire l'état.
+
 **À noter par le jeu**, nommé `domaine.evenement` (ex. `manche.depart`, `question.debut`, `enigme.verdict`) :
 
 - le début et la fin de chaque manche ou question (numéro, délai mesuré par l'horloge commune) ;
@@ -782,6 +793,9 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange reçoit 
 
 - **Délai** : 120 s par défaut ; pour un autre, à la racine du `configSchema` :
   `"x-navinum": { "retour": { "delai": 300 } }` (secondes, 900 au plus, 0 : pas de retour).
+  Les jeux livrés prennent 300 (WorldTrip : 900) ; 5 min est un bon départ (#629). Plus long, un joueur retrouve sa partie
+  après une vraie coupure ; mais dans une épreuve `partage: false`, ceux qui ont fini attendent aussi longtemps le résultat
+  quand le dernier joueur attendu a fermé sa page.
 - `reprendre()` rend null sans erreur s'il n'y a rien à reprendre (aucune partie, délai passé, partie finie, autre
   interactif) : afficher l'accueil. Une erreur réseau est levée comme ailleurs.
 - Les autres joueurs voient `joueurs[].parti` (vrai tant qu'il n'est pas revenu) : estomper son personnage plutôt que
@@ -1023,6 +1037,33 @@ try {
     return;
 }
 ```
+
+### Écran du musée (`api.poste`, 0.98.0, #5)
+
+Le musée enregistre ses écrans dans l'admin. Un visiteur y passe son badge, et le jeu s'ouvre avec **son joueur déjà en place**. Dans votre
+jeu, trois choses à faire :
+
+```javascript
+const { config } = await api.configuration.charger();
+const joueurDuPoste = await api.auth.joueurDeBorne();          // null ailleurs, ou si personne n'est en place
+if (config.modeBorne && !joueurDuPoste) return demanderLeNom(); // borne : connecter({ pseudo, memoriser: false })
+const joueur = joueurDuPoste ?? await api.auth.exigerJoueur();
+
+// Écran de fin : ce joueur n'est pas déconnecté
+if (joueurDuPoste) montrer(bouton('Rejouer', rejouer), bouton('Terminer', () => api.poste.terminer()));
+else if (config.modeBorne) montrer(bouton('Joueur suivant', joueurSuivant)); // après api.auth.deconnecter()
+```
+
+- **Le reste est fait par la librairie**, par-dessus le jeu : « Terminer » dans le bandeau, « Toujours là ? » après 45 s sans action (réglage
+  du musée), « Laisser la place ? » quand un autre badge passe (10 s, le jeu continue dessous), joueur parti sur un autre écran. La page est
+  ensuite quittée : ne gardez rien pour après.
+- **S'arrêter proprement** : `api.poste.surFermeture(({ motif }) => …)`, pour enregistrer une progression ou envoyer un dernier événement ;
+  2 s au plus. `autre_ecran` : la session est déjà fermée, les appels au nom du joueur sont refusés.
+- **Séquence qui se joue seule** (film, récit de plus de 30 s) : appelez `api.poste.signalerActivite()` de temps en temps, sinon « Toujours
+  là ? » s'affiche par-dessus. Toucher, souris, clavier, manette et badge comptent déjà.
+- **Un jeu qui écoute les badges** (`surBadge`) les reçoit tous : aucun ne change le joueur. Arrêtez l'écoute dès qu'elle ne sert plus.
+- Ne rechargez pas la page entre deux parties : le joueur n'est gardé qu'en mémoire.
+- Tout est sans effet ailleurs : pas de condition à écrire sur `api.poste.actif`.
 
 ### Réagir à un badge (`api.rfid.surBadge`, 0.91.0, #619)
 
@@ -1740,14 +1781,16 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
     niveaux (`items.enum` pour la liste) : tout autre emploi est refusé à l'import.
   - `vocal` (si `x-navinum.vocal` est déclaré) : `false` coupe les messages vocaux pour cette étape.
   - `modeBorne` (**tous les jeux**) : appareil partagé. **L'exposition décide** (#313) : toujours vrai si elle est sur place,
-    toujours faux si elle est en ligne ; il ne se règle que pour l'interactif ouvert seul, hors d'une exposition. **Déclarez-le**
+    toujours faux si elle est en ligne (sauf sur un écran du musée dont l'exposition est sur place, #5) ; il ne se règle que pour l'interactif ouvert seul, hors d'une exposition. **Déclarez-le**
     (`{ "type": "boolean", "default": false }`) si votre jeu sait tourner sur une borne : sans cette déclaration, l'admin
-    avertit le musée qui place le jeu dans une exposition sur place. Le joueur saisit son pseudo sur place, il est déconnecté à la
+    avertit le musée qui place le jeu dans une exposition sur place. Le joueur saisit son pseudo sur place, sauf s'il est déjà
+    en place sur l'écran du musée (`api.auth.joueurDeBorne()`) ; celui qui a donné son nom dans le jeu est déconnecté à la
     fin de chaque partie, rien n'est conservé sur l'appareil, et un nouveau joueur reprend le même lancement sans
     hériter des gains du précédent ; les messages vocaux sont coupés. Le jeu le lit dans `config.modeBorne` s'il doit
     adapter son écran de fin (« Joueur suivant »). `ctx.exposition.mode` (`en_ligne` ou `sur_place`, librairie 0.93.0) dit
-    le mode de visite lui-même ; `ctx.poste` (`{ id, nom }` ou `null`, librairie 0.94.0, #128) dit de quel écran enregistré du musée le
-    jeu est ouvert. Pour l'appareil partagé, lisez `config.modeBorne`.
+    le mode de visite lui-même ; `ctx.poste` (`{ id, nom, … }` ou `null`, librairie 0.94.0, #128) dit de quel écran enregistré du musée le
+    jeu est ouvert. Pour l'appareil partagé, lisez `config.modeBorne`. Sur un tel écran, voir
+    [Écran du musée](#écran-du-musée-apiposte-0980-5).
   - `bandeau` (**tous les jeux**, défaut `true`) : le jeu affiche le bandeau Navinum (`api.bandeau.afficher()`) sauf
     si `config.bandeau === false` (affichage plein écran). Le socle ne l'affiche pas à sa place : un jeu qui ne lit
     pas `bandeau` doit le faire pour que le réglage serve.
@@ -1795,7 +1838,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
     réglée. Elle attend la fin et rend les vrais gains. Avec `evenement()`, le jeu reçoit `enAttente: true` et ne peut pas les
     afficher.
   - Le serveur compte les gains à la fin de l'épreuve, **même si le joueur est parti**. Dites-le lui (« Tes XP arrivent à la fin
-    de la partie, même si tu quittes cet écran »).
+    de la partie, même si tu quittes cet écran »), mais **seulement depuis `surAttente`** : un joueur non identifié, ou un jeu
+    ouvert sans Navinum, ne gagne pas d'XP et cette fonction n'est pas appelée (#629, `gainsEnAttente` du modèle).
   - Tant que `etat.epreuve.fin` est `null`, n'annoncez ni gagnant ni égalité (`resteAJouer()` du modèle).
   - Quand le dernier joueur attendu s'en va, l'épreuve finit pour les autres ; s'il a fermé sa page, après le délai de retour. Un
     joueur qui a fini et quitte la partie reste dans `etat.joueurs`, avec `parti: true` (épreuves enchaînées : il n'est plus dans la suivante).

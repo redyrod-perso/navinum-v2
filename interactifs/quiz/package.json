@@ -1,7 +1,7 @@
 {
   "name": "@navinum/interactif-quiz",
   "private": true,
-  "version": "1.9.2",
+  "version": "1.10.0",
   "description": "Quiz multijoueur : React + Vite (#18), n'accède à Navinum que par @navinum/api",
   "type": "module",
   "scripts": {

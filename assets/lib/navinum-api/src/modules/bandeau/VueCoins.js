@@ -4,8 +4,8 @@ import { dessinerAvatar } from '../avatar/Avatar.js';
  * Rendu DOM des coins Navinum (#427), sans framework : aucune logique ici (voir {@link Bandeau}).
  *
  * Éléments ajoutés à la fin de `<body>`, en surimpression (ils ne réservent aucune place au jeu) :
- * - le coin gauche (`.nv-coins--gauche`) : retour au portail (appui maintenu, anneau `--nv-maintien` de 0 à 1) et
- *   plein écran ;
+ * - le coin gauche (`.nv-coins--gauche`) : retour au portail (appui maintenu, anneau `--nv-maintien` de 0 à 1),
+ *   « Terminer » (`.nv-coin--terminer`, écran du musée seulement) et plein écran ;
  * - le coin droit (`.nv-coins--droite`) : l'avatar (`.nv-coin--avatar`, pastille dorée `.nv-coin__pastille`) qui ouvre
  *   le panneau du profil (`.nv-profil`), et la célébration d'une nouvelle médaille (`.nv-celebration`), décorative ;
  * - la popin du profil (`dialog.nv-popin-profil`, #542) : la page `/profil/jeu` de Navinum dans un cadre
@@ -21,6 +21,7 @@ export class VueCoins {
      * @param {Object} options
      * @param {Document} options.document
      * @param {function(): void} [options.pasMoi] - « Ce n'est pas moi »
+     * @param {function(): void} [options.terminer] - « Terminer », sur un écran du musée (#5)
      * @param {function(): void} [options.portail] - Bouton « retour au portail » maintenu jusqu'au bout
      * @param {function(): void} [options.indicePortail] - Appui trop bref (« Maintiens… »)
      * @param {number} [options.dureeMaintien=1500] - Durée d'appui pour revenir au portail, en ms
@@ -28,7 +29,7 @@ export class VueCoins {
      * @param {function(boolean=): void} [options.panneau] - Ouvre ou ferme le panneau du profil (sans argument : bascule)
      * @param {function(boolean): void} [options.profil] - Ouvre ou ferme la popin du profil (#542)
      */
-    constructor({ document: doc, pasMoi, portail, indicePortail, dureeMaintien = 1500, pleinEcran, panneau, profil }) {
+    constructor({ document: doc, pasMoi, terminer, portail, indicePortail, dureeMaintien = 1500, pleinEcran, panneau, profil }) {
         this.doc = doc && doc.body ? doc : null;
         if (!this.doc) return;
         const creer = (balise, classe, parent) => {
@@ -66,6 +67,15 @@ export class VueCoins {
         ['pointerup', 'pointerleave', 'pointercancel', 'keyup', 'blur'].forEach(t => this.portail.addEventListener(t, arreter));
         this.portail.addEventListener('click', (e) => e.preventDefault()); // un clic seul ne fait rien
         this.portail.addEventListener('contextmenu', (e) => e.preventDefault()); // appui long tactile : pas de menu
+
+        // Écran du musée (#5) : icône, avec son texte quand la page est assez large. Sur une page étroite, elle prend la place
+        // du plein écran : les jeux ne réservent que deux coins à gauche
+        this.terminer = creer('button', 'nv-coin nv-coin--terminer', this.gauche);
+        this.terminer.type = 'button';
+        this.terminer.title = 'Terminer';
+        this.terminer.innerHTML = '<svg class="nv-coin__icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M14 8l4 4-4 4M9 12h9"></path></svg><span class="nv-coin__texte">Terminer</span>';
+        this.terminer.hidden = true;
+        this.terminer.addEventListener('click', () => { if (terminer) terminer(); });
 
         // Plein écran (#197) : masqué si l'appareil ne le permet pas (iPhone)
         this.pleinEcran = creer('button', 'nv-coin nv-coin--plein-ecran', this.gauche);
@@ -192,6 +202,7 @@ export class VueCoins {
         this.avatar.setAttribute('aria-expanded', String(Boolean(etat.panneauOuvert)));
         this.pastille.hidden = !etat.nouveau;
         this.panneau.hidden = !etat.panneauOuvert;
+        this.terminer.hidden = !etat.terminer;
 
         this.nom.textContent = pseudo;
         this.xp.textContent = xp;
@@ -219,8 +230,8 @@ export class VueCoins {
         this.liste.hidden = etat.notifications.length === 0;
         this.vide.hidden = etat.notifications.length > 0;
         this.lien.href = etat.urlProfil || '/profil';
-        this.lien.hidden = !etat.pseudo;
-        this.boutonPasMoi.hidden = !etat.pseudo;
+        this.lien.hidden = !etat.pseudo || etat.urlProfil === null;
+        this.boutonPasMoi.hidden = !etat.pseudo || etat.pasMoi === false;
         this.boutonPasMoi.disabled = Boolean(etat.deconnexion);
         this.credits.hidden = !etat.urlCredits;
         if (etat.urlCredits) this.credits.href = etat.urlCredits; else this.credits.removeAttribute('href');

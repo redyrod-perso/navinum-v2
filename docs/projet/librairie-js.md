@@ -142,6 +142,15 @@ api.rfid.activer({ delai, confirmer, surEtape }) / annuler() / etat() / retirer(
 // ctx.apercu (lancement par « Aperçu » de l'admin, LaunchToken::isApercu()). Le numéro ne sort pas du module ; forme unique : mêmes règles que App\Service\Badges (à changer ensemble)
 // Appel avec des données à ne jamais écrire dans la console, même en mode debug : option `discret: true` du client
 
+// Écran du musée (#5) : session tenue par le serveur, rien dans le navigateur (config.storage à null)
+api.auth.joueurDeBorne()                             // jeux : joueur en place sur l'écran, ou null
+api.poste.actif / terminer() / surFermeture(rappel) / signalerActivite()  // jeux
+api.poste.demarrer() / sur(evenement, rappel) / choisirPseudo()           // portail seulement (@interne)
+// Poste.js : portail (option `poste`), session, badges (Rfid.surPassage), canal ; PosteDeJeu.js : le même dans un jeu, démarré par
+// api.launch() si ctx.poste, avec les routes du lancement (badge, fin). Inactivite.js : temps sans action
+// VuePresence.js : « Toujours là ? » ; VuePlace.js : « Laisser la place ? » ; VueMessages.js : message bref, page couverte à la fin
+// Réponse attendue tout de suite : options `delai` (ms) et `tentatives` du client, à la place des réglages communs
+
 // Temps réel (#95) : canaux privés, reprise (Last-Event-ID), présence, horloge commune
 api.tempsReel.suivre(abonnement, { onEvenement, presence, onPresence, onOpen, renouveler })
 api.horloge.synchroniser() / maintenant() / restant(echeance) / ecoule(instant)
@@ -254,12 +263,16 @@ l'action conseillée. Côté Symfony, toute réponse d'erreur d'API destinée au
 "code": "…" }` avec un code du catalogue (`assets/lib/navinum-api/src/modules/Erreurs.js`).
 
 **Remontée des incidents (#546)** : `api.incidents` (module `modules/incidents/Incidents.js`, ressource
-`resources/IncidentAPI.js`) écoute `api.client.addErrorListener` (qui reçoit aussi `{ method, endpoint }`) et
+`resources/IncidentAPI.js`) écoute `api.client.addErrorListener` (qui reçoit aussi `{ method, endpoint, attendus }`) et
 `onError` des connexions de `api.tempsReel`, groupe et borne les incidents, et les envoie à `POST /api/incidents`
 (contrôleur `App\Controller\Api\IncidentsController`, forme validée par `App\Incidents\LotIncidents`, canal Monolog
 `incidents`). L'envoi passe par `executeRequest` (ni nouvelles tentatives ni `notifyError`) : jamais de boucle.
 Version de la librairie : `__NAVINUM_API_VERSION__`, posée par le `DefinePlugin` de `webpack.config.js` depuis
 `package.json` (`NavinumAPI.VERSION`). Tests : `tests/incidents.test.cjs`.
+**Refus normal pour un appel** (#628) : l'option `attendus: ['CODE']` d'un appel de `api.client` (ou d'`OptionsSession`) garde
+l'erreur mais ne la remonte pas ; à préférer à `CODES_IGNORES`, qui fait taire le code partout. `RESEAU` n'est
+retenu que si la page est encore là 3 s plus tard (`Incidents.noterCoupure()`) : Firefox coupe les requêtes dès le clic sur un
+lien, avant `pagehide` (mesuré) ; Chrome les garde en attente avec la page.
 
 ### Modification de l'API Client
 

@@ -39,12 +39,12 @@ final class VisiteurAuthenticator extends AbstractAuthenticator implements Authe
         $jeton = (string) VisiteurToken::bearer($request);
 
         return new SelfValidatingPassport(new UserBadge($jeton, function () use ($jeton) {
-            $visiteur = $this->tokens->resolve($jeton);
-            if (null === $visiteur) {
+            $session = $this->tokens->session($jeton);
+            if (null === $session) {
                 throw new CustomUserMessageAuthenticationException('Jeton visiteur absent ou invalide');
             }
 
-            return new VisiteurUser($visiteur);
+            return new VisiteurUser($session['appareil']->getVisiteur(), $session['jeu']);
         }));
     }
 

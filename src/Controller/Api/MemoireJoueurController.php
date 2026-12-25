@@ -4,6 +4,7 @@ namespace App\Controller\Api;
 
 use App\Entity\Interactif;
 use App\Entity\MemoireJoueur;
+use App\Security\PorteeDeSession;
 use App\Service\MemoireJoueurs;
 use App\Service\VisiteurToken;
 use Doctrine\ORM\EntityManagerInterface;
@@ -31,7 +32,7 @@ final class MemoireJoueurController extends AbstractController
     ) {
     }
 
-    #[Route('', name: 'lire', methods: ['GET'])]
+    #[Route('', name: 'lire', methods: ['GET'], defaults: PorteeDeSession::JEU)]
     public function lire(Request $request, string $interactif): JsonResponse
     {
         [$visiteur, $jeu, $erreur] = $this->resoudre($request, $interactif);
@@ -42,7 +43,7 @@ final class MemoireJoueurController extends AbstractController
         return new JsonResponse(self::vue($this->memoires->trouver($visiteur, $jeu)));
     }
 
-    #[Route('', name: 'ecrire', methods: ['PUT'])]
+    #[Route('', name: 'ecrire', methods: ['PUT'], defaults: PorteeDeSession::JEU)]
     public function ecrire(Request $request, string $interactif): JsonResponse
     {
         [$visiteur, $jeu, $erreur] = $this->resoudre($request, $interactif);
@@ -60,7 +61,7 @@ final class MemoireJoueurController extends AbstractController
         }
     }
 
-    #[Route('', name: 'effacer', methods: ['DELETE'])]
+    #[Route('', name: 'effacer', methods: ['DELETE'], defaults: PorteeDeSession::JEU)]
     public function effacer(Request $request, string $interactif): Response
     {
         [$visiteur, $jeu, $erreur] = $this->resoudre($request, $interactif);

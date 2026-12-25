@@ -281,7 +281,8 @@ que la mission se résout de salle en salle sans blocage.
 
 Mission jouée seul (0.16.0, #503) : le bilan finit par le panneau « Rejouer avec d'autres » de la librairie (« Rejouer
 seul » relance l'entraînement) ; une salle d'attente créée ou rejointe de là ferme la salle (`fermerSalle()`). En borne :
-« Revenir à l'accueil », comme à plusieurs.
+« Revenir à l'accueil », comme à plusieurs ; joueur en place sur l'écran du musée (`api.auth.joueurDeBorne()`, #5) : « Rejouer » et
+« Terminer ».
 
 Résultats de fin : mission réussie ou temps écoulé, temps mis, indices demandés, réponses fausses, énigmes de chaque
 joueur, et le débriefing de chaque énigme à déplier. Grille des résultats : libellés (noms des joueurs) sur la moitié de la largeur au plus,

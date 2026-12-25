@@ -23,20 +23,31 @@ export function surChangement(etat, avant) {
     // qui finit avant les autres attend ses gains, comptés à la fin de l'épreuve même s'il s'en va (#609, `resultat()`)
     if (ecran === 'fin' && !etatLocal.finEnvoyee) {
         etatLocal.finEnvoyee = true;
-        api.gamification.resultat(etatLocal.partie, 'enigmes.terminees', { joueur: etat.moi });
+        api.gamification.resultat(etatLocal.partie, 'enigmes.terminees', { joueur: etat.moi }, {
+            // Seulement si le joueur peut gagner des XP (identifié, jeu lancé par Navinum) : l'écran de fin le lui dit
+            surAttente: () => {
+                if (!resteAJouer(etatLocal.partie.etat())) return; // partie quittée ou finie entre-temps
+                etatLocal.gainsEnAttente = true;
+                rendre();
+            },
+        });
         const apres = memoireApresPartie(etatLocal.memoire, etat.score);
         etatLocal.memoire = apres.memoire;
         etatLocal.recordBattu = apres.battu;
-        if (!etatLocal.config.modeBorne) memoriser();
+        if (!etatLocal.config.modeBorne || etatLocal.joueurDuPoste) memoriser();
         annoncer(titreDeFin(etat));
     } else if (ecran === 'fin' && resteAJouer(avant) && !resteAJouer(etat)) {
         annoncer(titreDeFin(etat)); // les autres ont fini : le vrai résultat
     }
     if (ecran === 'accueil') {
         // Borne : après une partie, le joueur suivant donne son nom avant les écrans communs
-        if (etatLocal.finEnvoyee && etatLocal.config.modeBorne) etatLocal.pseudo = '';
+        if (etatLocal.finEnvoyee && etatLocal.config.modeBorne && !etatLocal.joueurDuPoste) {
+            etatLocal.pseudo = '';
+            api.auth.deconnecter();
+        }
         etatLocal.finEnvoyee = false;
         etatLocal.recordBattu = false;
+        etatLocal.gainsEnAttente = false;
     }
     rendre();
 }

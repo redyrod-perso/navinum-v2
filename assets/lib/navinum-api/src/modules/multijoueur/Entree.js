@@ -325,8 +325,13 @@ export class Entree {
         return this.options.interactif || (manifeste && manifeste.id) || null;
     }
 
-    /** Le joueur connecté a-t-il un compte (seul un compte voit les joueurs présents et peut être invité) ? @private */
+    /**
+     * Le joueur connecté a-t-il un compte (seul un compte voit les joueurs présents et peut être invité) ? Jamais sur un
+     * écran du musée (#5) : la session n'y sert qu'à jouer.
+     * @private
+     */
     estCompte() {
+        if (this.api.poste && this.api.poste.actif) return false;
         const joueur = this.api.auth && this.api.auth.joueur ? this.api.auth.joueur() : null;
         return Boolean(joueur && joueur.token && joueur.anonyme === false);
     }

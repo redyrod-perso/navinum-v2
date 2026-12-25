@@ -8,6 +8,9 @@ import { Lancement } from '../modules/lancement/Lancement.js';
  */
 export const LAUNCH_TOKEN_PARAM = 'nv';
 
+/** Écran du musée : une réponse tout de suite ou pas du tout, rien n'est renvoyé tout seul. */
+const REPONSE_COURTE = { delai: 5000, tentatives: 1 };
+
 /**
  * @typedef {Object} LaunchRef
  * @property {string} id - UUID de l'entité
@@ -95,6 +98,7 @@ export const LAUNCH_TOKEN_PARAM = 'nv';
  * - `POST /api/launch/{token}/visiteur` : rattachement du visiteur (Authorization: Bearer)
  * - `POST /api/launch/{token}/events` : envoi d’un événement (202)
  * - `POST /api/launch/{token}/poste` : l'écran du musée est toujours là (204)
+ * - `POST /api/launch/{token}/badge`, `/fin` : badge passé, joueur parti, sur un écran du musée (#5)
  *
  * En pratique on utilise le raccourci {@link NavinumAPI#launch}.
  *
@@ -239,6 +243,31 @@ export class LaunchAPI {
      */
     async contactDuPoste(token) {
         return this.client.post(`${this.tokenPath(token)}/poste`);
+    }
+
+    /**
+     * Badge passé pendant un jeu ouvert sur un écran du musée (#5). Un seul essai, 5 s au plus ; le numéro n'est jamais écrit dans
+     * la console. Passer par `api.poste`, qui s'en charge.
+     *
+     * @param {string} token - Jeton de lancement
+     * @param {{numero: string, remplacer?: boolean}} passage - `remplacer` : le joueur en place a laissé l'écran
+     * @returns {Promise<{etat: ('connecte'|'pseudo'|'occupe')}>} `occupe` : un autre joueur est en place, rien n'a changé
+     * @throws {NavinumAPIError} `BADGE_INCONNU` (404), `TROP_DE_TENTATIVES` (429), `POSTE_REQUIS` (403)
+     * @interne
+     */
+    async badge(token, passage) {
+        return this.client.post(`${this.tokenPath(token)}/badge`, passage, { discret: true, ...REPONSE_COURTE });
+    }
+
+    /**
+     * Le joueur quitte l'écran du musée (#5) : sa session y est fermée, si c'est encore la sienne. Passer par `api.poste.terminer()`.
+     *
+     * @param {string} token - Jeton de lancement
+     * @returns {Promise<string>} réponse vide (204)
+     * @interne
+     */
+    async fin(token) {
+        return this.client.post(`${this.tokenPath(token)}/fin`, {}, { keepalive: true, ...REPONSE_COURTE }); // aboutit même si la page est quittée
     }
 
     /**
