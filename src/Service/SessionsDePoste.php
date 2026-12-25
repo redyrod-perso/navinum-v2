@@ -103,15 +103,14 @@ final class SessionsDePoste
     }
 
     /**
-     * Le joueur prend l'écran. Se ferment : la session précédente du poste, et celle ouverte par le badge du même visiteur
-     * sur un autre poste. Son téléphone n'est pas touché. Sous verrou.
+     * Le joueur prend l'écran. Se ferment : la session précédente du poste, et celle du même visiteur sur un autre poste,
+     * ouverte par badge ou par e-mail : un joueur n'est que sur un écran à la fois. Son téléphone n'est pas touché. Sous verrou.
      */
     public function installer(VisiteurAppareil $appareil, Poste $poste, Fermetures $fermetures): void
     {
         $this->fermer($poste, sauf: $appareil);
-        $ailleurs = $this->ouvertes()->andWhere('a.visiteur = :visiteur AND a.poste IS NOT NULL AND a.poste <> :poste AND a.portee = :jeu')
-            ->setParameter('visiteur', $appareil->getVisiteur()->getId(), 'uuid')->setParameter('poste', $poste->getId(), 'uuid')
-            ->setParameter('jeu', VisiteurAppareil::PORTEE_JEU);
+        $ailleurs = $this->ouvertes()->andWhere('a.visiteur = :visiteur AND a.poste IS NOT NULL AND a.poste <> :poste')
+            ->setParameter('visiteur', $appareil->getVisiteur()->getId(), 'uuid')->setParameter('poste', $poste->getId(), 'uuid');
         $this->revoquer($ailleurs, $fermetures, self::AUTRE_ECRAN);
         $poste->oublierAttente();
         $this->em->persist($appareil->installer($poste, $this->clock->now()));

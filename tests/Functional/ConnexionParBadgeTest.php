@@ -380,6 +380,24 @@ final class ConnexionParBadgeTest extends WebTestCase
         $this->assertSame([false, true, true], [$this->vaut($ancien['token']), $this->vaut($nouveau['token']), $this->vaut($telephone)]);
     }
 
+    /** Un joueur n'est que sur un écran à la fois, aussi quand il s'y est connecté par e-mail ; son téléphone reste connecté. */
+    public function testCompteReprisSurUnAutreEcran(): void
+    {
+        [$a, $ecranA] = $this->poste();
+        [, $ecranB] = $this->poste('B');
+        ['joueur' => $zoe, 'jeton' => $telephone, 'email' => $email] = $this->compte();
+        $numero = $this->badge($zoe);
+        $parEmail = fn (string $ecran): array => $this->appel($ecran, '/api/visiteur/connexion', ['email' => $email, 'motDePasse' => 'secret-123']);
+        foreach (['par e-mail' => $parEmail, 'par badge' => fn (string $ecran): array => $this->passer($ecran, $numero)] as $cas => $connexion) {
+            $ancien = $parEmail($ecranA)['token'];
+            $this->fermees = [];
+            $nouveau = $connexion($ecranB)['token'];
+            $this->assertSame([[SessionsDePoste::topic($a), 'autre_ecran']], $this->fermees, $cas);
+            $this->assertSame(['libre', 'connecte'], [$this->etat($ecranA)['etat'], $this->etat($ecranB)['etat']], $cas);
+            $this->assertSame([false, true, true], [$this->vaut($ancien), $this->vaut($nouveau), $this->vaut($telephone)], $cas);
+        }
+    }
+
     /** Partie à plusieurs : joueur parti sur un autre écran, son jeton ne vaut plus ici ; le lancement de l'écran rend sa place. */
     public function testPlaceRendueApresRepriseSurUnAutreEcran(): void
     {

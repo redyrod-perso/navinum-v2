@@ -151,6 +151,8 @@ Côté pages : `portail.md`, « Écran du musée » ; côté jeux : `kit-develop
   contrôleur. Sont aussi fermées celles qui montrent d'autres visiteurs (invitations, parties ouvertes, visiteurs présents).
   `PorteeDeSessionTest` tient la liste et lit toutes les routes. Un joueur remis à un jeu sur un poste a toujours cette portée,
   même connecté par e-mail (elle est alors dans le jeton).
+- **Un joueur n'est que sur un écran à la fois**, connecté par badge ou par e-mail : arriver sur un autre écran ferme aussitôt le
+  premier (`autre_ecran`). Son téléphone reste connecté.
 - **Fin d'une session** : `fin`, un autre joueur, un autre écran, badge remis à zéro, retiré, remplacé, désactivé ou supprimé, poste
   révoqué, réenregistré ou supprimé, « Fermer la session » et « Déconnecter partout » dans l'admin, compte supprimé. Le jeton ne
   vaut plus aussitôt. Une session par badge dépend en plus du prêt lui-même (`VisiteurToken::BADGE_VALABLE`) : rendu puis prêté
