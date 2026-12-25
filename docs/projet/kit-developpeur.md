@@ -41,7 +41,7 @@ vérifiées par le serveur, les événements et l'XP ou les médailles attendus.
 `PartieArchivesEnigmesTest.php` (partie complète jouée par l'API).
 
 Puis, dans l'admin : **Interactifs › « Aperçu »** lance le jeu avec sa configuration par défaut, sans parcours ni
-exposition (le **bac à sable**). Pour le placer dans un parcours : admin › Parcours.
+exposition (le **bac à sable**). Un jeu qui attend un badge y montre « Simuler un badge » (#619). Pour le placer dans un parcours : admin › Parcours.
 
 Pendant le développement, `npm run dev` sert le jeu avec Vite (rechargement à chaud) ; la librairie, le thème et
 `/config.js` viennent du Navinum local. Pour tester avec un vrai lancement, ajouter à l'adresse de Vite le paramètre
@@ -88,6 +88,7 @@ Il montre, dans `src/main.js`, `src/ecrans/` et `src/jeu/` :
 | Écrans d'entrée en partie à plusieurs (créer, rejoindre par code ou lien, jouer seul, salle d'attente, lancer), communs à tous les jeux ; places déclarées dans `x-navinum.joueurs` | `api.multijoueur.entree(partie, { lancer, seulChoisi })`, `entree.afficher(element)`, `entree.demarrer()` (`src/ecrans/accueil.js`, #426, #433, voir ci-dessous) ; en mode borne, nom demandé avant |
 | Après une partie jouée seul : rejoindre une partie ouverte ou en créer une | `api.multijoueur.rejouerAvecDautres({ partie, element, seul, rejointe })` (0.87.0, #499 ; « Rejoindre avec un code » depuis 0.88.0 ; voir « Parties ouvertes ») |
 | Réponses vérifiées par le serveur (solutions jamais envoyées au navigateur) | épreuve `/enigmes`, `partie.verifier(reponse, { element })` |
+| Énigme réglée en passant un badge, ou par un bouton sans lecteur | `api.rfid.surBadge()` (`src/jeu/reponse.js`, #619) ; `badge: true` dans la configuration |
 | XP et médailles | `api.gamification.evenement('enigmes.terminees', …)` + règles du manifeste |
 | Thème marque blanche (facultatif) | classes `nv-*`, variables `--nv-*` (`src/styles.css`) |
 | Animation avec sa version sans mouvement | `@media (prefers-reduced-motion: reduce)` (`src/styles.css`) |
@@ -119,7 +120,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | `api.gamification` | Événements de jeu → XP et médailles (règles du manifeste) | `evenement(type, payload)`, `medailles()` |
 | **`api.memoire`** | **Retenir quelque chose d'une partie à l'autre** (niveau atteint, record personnel, options) | voir ci-dessous |
 | `api.dejaVu` | **Montrer une seule fois** un tutoriel, un conseil, une nouveauté (#579, 0.85.0) | `vu(cle)`, `marquer(...cles)`, `effacer()` ; voir [ci-dessous](#écrans-déjà-vus-apidejavu-0850-579) |
-| `api.rfid` | **Badges des visiteurs** (#5, 0.90.0) : le visiteur active le sien depuis son profil, sur le portail | rien à appeler ; `disponible()` dit si l'appareil peut lire un badge (« oui » sur tout appareil à souris : un lecteur USB ressemble à un clavier). Le numéro d'un badge n'est jamais donné au jeu |
+| `api.rfid` | **Réagir à un badge** passé devant le lecteur (#619, 0.91.0) : valider, désigner un joueur, ouvrir une étape. Pas une connexion ; le numéro du badge n'est jamais donné au jeu | `surBadge(({ badge, source, premier }) => …)` → `arreter()` ; `disponible()` ; téléphone : `ouvrirNfc()` sur un geste ; toujours prévoir un bouton ; voir [ci-dessous](#réagir-à-un-badge-apirfidsurbadge-0910-619) |
 | `api.theme` | Thème Navinum (facultatif) | `appliquer()`, `variables()` (dont `joueur1` à `joueur6` : couleurs des joueurs d'une partie, #332) |
 | `api.erreurs` | Messages d'erreur prêts à afficher | `decrire(err)` → `{ titre, message, action }` |
 | `api.incidents` | **Erreurs remontées au serveur** (#546, 0.76.0) : les erreurs de la librairie (API, temps réel) partent **sans rien faire** ; une erreur propre au jeu se signale | `signaler(err, { module, code })`, `ignorer(code)` ; voir ci-dessous |
@@ -1006,6 +1007,42 @@ try {
     return;
 }
 ```
+
+### Réagir à un badge (`api.rfid.surBadge`, 0.91.0, #619)
+
+Sur une borne avec un lecteur USB, ou un téléphone Android, passer un badge déclenche un événement dont le jeu fait ce qu'il
+veut : valider une réponse, désigner un joueur, ouvrir une étape, lancer une animation. **Ce n'est pas une connexion** : le joueur
+ne change pas.
+
+```javascript
+const arreter = api.rfid.surBadge(({ badge, source, premier }) => {
+    if (premier) ajouterEquipier(badge); else designer(badge);
+});
+arreter();   // à la fin de la partie
+```
+
+- `badge` : identifiant opaque, le même à chaque passage du même badge **tant que la page est ouverte**. Ce n'est pas le numéro du
+  badge, et il change à la page suivante : ne pas l'enregistrer.
+- `source` : `usb`, `nfc` ou `simule`. `premier` : premier passage de ce badge remis à un jeu depuis l'ouverture de la page.
+- **Toujours une autre action** (un bouton) : `api.rfid.disponible()` répond « oui » sur tout appareil à souris, car un lecteur USB
+  ressemble à un clavier. Le jeu doit pouvoir continuer sans badge.
+- **Pas de focus dans un champ** pendant l'attente : le lecteur y écrirait le numéro, et rien ne serait déclenché.
+- **Un lecteur USB tape le numéro au clavier** : les chiffres et les lettres A à F passent aussi par les raccourcis du jeu. Ne pas
+  s'en servir comme commandes sur un écran qui attend un badge. La touche Entrée du lecteur, elle, est retenue.
+- **Badge laissé sur le lecteur** : un seul événement. Il compte de nouveau après 2 s sans être lu (`{ antiRebond: 500 }` pour
+  changer).
+- **Téléphone Android** : montrer un bouton si `api.rfid.sources().includes('nfc')`, et appeler `api.rfid.ouvrirNfc()` dans le clic.
+  Refus ou NFC éteint : erreur `LECTEUR_INDISPONIBLE`, à afficher sans bloquer. La lecture se ferme avec la dernière écoute :
+  garder une seule écoute du début à la fin de la partie.
+- **Aucun gain sur la seule foi d'un badge** : le serveur ne sait pas s'il est vraiment passé.
+- Le jeu ne reçoit rien pendant qu'un visiteur active son badge.
+
+**Sans matériel** : Interactifs › « Aperçu » dans l'admin. Dès que le jeu écoute, « Simuler un badge », en bas à gauche, propose
+« Badge A », « Badge B » et « Nouveau badge ». L'adresse de cet aperçu (`?nv=…`) marche aussi avec `npm run dev`. Pour essayer le
+jeu sans lecteur : `new NavinumAPI({ lecteurBadge: false })`. Un visiteur ne voit jamais ces boutons ; ils sont cachés par un
+`<dialog>` ouvert avec `showModal()`.
+
+**Exemple** : la dernière énigme du modèle (`interactifs/modele/src/jeu/reponse.js` et `src/ecrans/jeu.js`).
 
 ### Coins Navinum, score et commandes du jeu (`api.bandeau`, 0.60.0, #427)
 

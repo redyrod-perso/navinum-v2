@@ -121,7 +121,7 @@ export class NavinumAPI {
         this.multijoueur = new Multijoueur(this);
         /** Messages vocaux d'une partie : bouton « parler », lecture à la suite (voir {@link MessagesVocaux}, #265). */
         this.voix = new Voix(this);
-        /** Badges des visiteurs : lecteur USB, Web NFC (voir {@link Rfid}, #5) : `api.rfid.disponible()`. */
+        /** Badges : lecteur USB, Web NFC (voir {@link Rfid}, #5, #619) : `api.rfid.surBadge(({ badge }) => …)`. */
         this.rfid = new Rfid(this, options);
 
         /** Thème graphique Navinum (voir {@link Theme}) : `await api.theme.appliquer()`. */
@@ -207,6 +207,7 @@ export class NavinumAPI {
     async launch(token) {
         // Les événements portent le jeton du joueur connecté dans cette page (gains jamais crédités à un autre)
         this.contexte = await this.launches.resolve(token, { jetonJoueur: () => this.auth.joueurCourant?.token ?? null });
+        this.rfid.actualiserSimulateur(); // « Aperçu » de l'admin : badges simulés
         if (this.contexte) {
             // Chaque événement de la partie compte comme activité du joueur : sa session est prolongée
             const track = this.contexte.track;
@@ -318,7 +319,7 @@ NavinumAPI.TexteMisEnForme = TexteMisEnForme;
 /** Écrans déjà vus (#579) : `api.dejaVu` ; la classe sert aux tests. */
 NavinumAPI.DejaVu = DejaVu;
 NavinumAPI.Voix = Voix;
-/** Badges des visiteurs (#5) : `api.rfid` ; la classe sert aux tests. */
+/** Badges (#5, #619) : `api.rfid` ; la classe sert aux tests. */
 NavinumAPI.Rfid = Rfid;
 /** Remontée des incidents (#546) : `api.incidents` ; la classe sert aux tests. */
 NavinumAPI.Incidents = Incidents;

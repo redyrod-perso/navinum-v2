@@ -54,6 +54,7 @@ class LaunchApiTest extends WebTestCase
         $this->assertStringStartsWith('Quiz test', $data['interactif']['libelle']);
         $this->assertStringStartsWith('Parcours test', $data['parcours']['libelle']);
         $this->assertNull($data['visiteur']);
+        $this->assertFalse($data['apercu'], 'outils d\'essai jamais montrés à un visiteur (#619)');
         $this->assertStringContainsString('/navinum/parcours-interactif/', $data['mercure']['topics']['config']);
 
         // Canal privé (#95) : autorisation d'abonnement limitée au topic de config, jusqu'à l'expiration du lancement

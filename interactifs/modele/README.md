@@ -40,7 +40,10 @@ npm run dev                               # Vite ; /build, /theme et /config.js 
 - `src/ecrans/` : un fichier par écran (`accueil.js`, `jeu.js`, `fin.js`), `commun.js` pour ce qu'ils
   partagent, `rendre.js` qui choisit l'écran d'après l'état de la partie (`ecranDe()`).
 - `src/jeu/` : actions du joueur (`actions.js` : appel avec bouton désactivé et erreur affichée, mémoire, actions du
-  bandeau) et déroulement de la partie (`partie.js` : fin, événement de fin, record).
+  bandeau), déroulement de la partie (`partie.js` : fin, événement de fin, record) et réponse à l'énigme (`reponse.js`).
+- **Énigme à badge** (#619, `badge: true` dans la configuration, solution « badge ») : se règle en passant un badge
+  (`api.rfid.surBadge`, `src/jeu/reponse.js`) ou par le bouton « Continuer sans badge ». Sans matériel : « Aperçu » dans
+  l'admin, puis « Simuler un badge ».
 - `src/main.js` : le démarrage et le branchement sur Navinum (configuration, joueur, bandeau, mémoire du joueur,
   partie de groupe).
 - `src/styles.css` : styles propres au jeu, uniquement avec les variables `--nv-*` du thème, avec une version sans

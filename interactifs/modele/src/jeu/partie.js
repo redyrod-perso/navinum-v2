@@ -5,6 +5,7 @@ import { ecranDe, memoireApresPartie, titreDeFin } from '../logique/enigmes.js';
 import { api, etatLocal } from '../etat.js';
 import { rendre } from '../ecrans/rendre.js';
 import { memoriser } from './actions.js';
+import { suivreBadges } from './reponse.js';
 
 /** Changement d'état de la partie (le joueur, un autre joueur ou le serveur). */
 export function surChangement(etat, avant) {
@@ -17,6 +18,7 @@ export function surChangement(etat, avant) {
         etatLocal.retour = null;
         etatLocal.enigmeFocalisee = null;
     }
+    suivreBadges(ecran === 'jeu');
     // Fin de partie : une fois ; le serveur reprend score, total et victoire de la partie
     if (ecran === 'fin' && !etatLocal.finEnvoyee) {
         etatLocal.finEnvoyee = true;

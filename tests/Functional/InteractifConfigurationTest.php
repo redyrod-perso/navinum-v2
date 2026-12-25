@@ -117,4 +117,25 @@ final class InteractifConfigurationTest extends WebTestCase
         $em->clear();
         $this->assertNull($em->find(Interactif::class, $interactif->getId())->getConfiguration());
     }
+
+    /** « Aperçu » (#619) : lancement marqué comme tel, la librairie y montre ses outils d'essai (badges simulés). */
+    public function testApercuMarqueSonLancement(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $em = $client->getContainer()->get(EntityManagerInterface::class);
+        $id = Uuid::v7()->toRfc4122();
+        [$interactif] = $client->getContainer()->get(ManifestImporter::class)->import($this->manifeste($id));
+        $interactif->setUrlFichierInteractif('https://jeu.test/index.html');
+        $em->flush();
+        $this->login($client);
+        $crawler = $client->request('GET', '/admin/interactifs?q='.$id);
+        $client->submit($crawler->filter('form[action="/admin/interactifs/'.$id.'/apercu"]')->form());
+
+        $adresse = (string) $client->getResponse()->headers->get('Location');
+        $this->assertMatchesRegularExpression('#\?nv=[a-f0-9]{48}$#', $adresse);
+        $client->request('GET', '/logout');
+        $client->request('GET', '/api/launch/'.substr($adresse, -48));
+        $this->assertTrue(json_decode((string) $client->getResponse()->getContent(), true)['apercu']);
+    }
 }

@@ -460,7 +460,7 @@ n'en est qu'un exemple) :
 | dejaVu | `api.dejaVu` | écrans et conseils montrés une seule fois à chaque joueur (voir [Écrans déjà vus](#écrans-déjà-vus)) |
 | voix | `api.voix` | messages vocaux d'une partie : bouton « parler », envoi, lecture à la suite |
 | temps réel | `api.tempsReel`, `api.horloge` | canaux privés, reprise après coupure, présence, horloge commune |
-| rfid | `api.rfid` | badges des visiteurs : lecteur USB en émulation clavier, Web NFC sur Android (voir [Badges](#badges)) |
+| rfid | `api.rfid` | badges : réagir au passage d'un badge ; lecteur USB en émulation clavier, Web NFC sur Android (voir [Badges](#badges)) |
 | incidents | `api.incidents` | erreurs de la librairie (API, temps réel) remontées d'elles-mêmes au serveur, groupées et bornées ; `signaler()` pour une erreur du jeu (voir [Remontée des incidents](#remontée-des-incidents-546)) |
 | bandeau | `api.bandeau` | coins Navinum : portail et plein écran à gauche, avatar et panneau du profil à droite (rendu DOM isolé dans `VueCoins`) |
 | commandes | `api.commandes`, `NavinumAPI.commandes` | clavier et joystick virtuel communs (`nv-joystick`) |
@@ -579,7 +579,7 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `Apercu` | `NavinumAPI.Apercu`, `api.apercu` | aperçu du jeu à côté du formulaire de l'admin : `disponible()`, `suivre(rappel)`, `changer(champ, valeur)`, `aide(texte)` (voir [Aperçu](#aperçu-dun-interactif-dans-ladmin)) |
 | `Memoire` | `api.memoire` | mémoire du joueur par interactif : `lire()`, `ecrire(etat)`, `effacer()` (voir [Mémoire](#mémoire-du-joueur)) |
 | `DejaVu` | `NavinumAPI.DejaVu`, `api.dejaVu` | écrans et conseils montrés une seule fois : `vu(cle)`, `marquer(...cles)`, `effacer()` (voir [Écrans déjà vus](#écrans-déjà-vus)) |
-| `Rfid` | `NavinumAPI.Rfid`, `api.rfid` | badges : `disponible()` ; le reste est réservé au portail (voir [Badges](#badges)) |
+| `Rfid` | `NavinumAPI.Rfid`, `api.rfid` | badges : `surBadge()`, `ouvrirNfc()`, `disponible()`, `sources()` ; le reste est réservé au portail (voir [Badges](#badges)) |
 | `Ressources` | `NavinumAPI.Ressources`, `api.ressources` | ressources lourdes hors build : `url(chemin)`, `liste()` (voir [Ressources lourdes](#ressources-lourdes)) |
 | `PleinEcran` | `NavinumAPI.PleinEcran`, `api.pleinEcran` | plein écran : `possible()`, `actif()`, `basculer()`, `onChange(callback)` ; orientation en plein écran : `verrouillerOrientation('landscape')`, `deverrouillerOrientation()` (Android ; `false` sans erreur ailleurs) |
 | `Portail` | `api.portail` | page d'accueil de musée, sans HTML : `catalogue()` (chaque étape porte son interactif : `libelle`, `image`, `synopsis`, `description`, `images`, et `joueurs` `{ min, max, seul }`, null si on ne le sait pas ; expositions et étapes portent leur `scene`, type `ScenePortail` ; expositions déjà triées, avec `ordre`, `question` et `reponse`, null si vides), `lancer(etapeId, { exposition })` (0.88.0 : l'exposition affichée, où le bouton de retour du jeu ramènera ; un parcours peut être dans plusieurs), `lancerInteractif(interactifId, { depuis })` (garde les paramètres de l'adresse `depuis`), `progression({ lancement })` (avec le jeton `?nv=` d'une partie, la réponse porte aussi ses `gains` : `{ xp, medailles }`, pour ce joueur seulement), `medailles()` (celles du joueur, puis celles qu'il peut gagner dans les expositions ouvertes ; null sans joueur), `analysePortrait()` et `analyserPortrait(image, { consentement })` (avatar d'après une photo, #405) |
@@ -603,7 +603,6 @@ Marquées `@interne` dans la JSDoc : un interactif n'en a pas besoin (il reçoit
 | `api.rfid.activer({ delai, confirmer, surEtape })` | attend un badge et le rattache au compte connecté (voir [Badges](#badges)) ; `{ badge: { depuis }, ecrit }`, ou `null` si rien n'a changé |
 | `api.rfid.annuler()` | annule l'activation en cours (panneau fermé, bouton « Annuler ») |
 | `api.rfid.etat()`, `api.rfid.retirer()` | badge du compte connecté (`{ depuis }` ou `null`) ; le détacher ; erreurs `NON_IDENTIFIE`, `NON_AUTORISE` (invité) |
-| `api.rfid.sources()` | façons de lire un badge sur cet appareil : `usb`, `nfc` |
 | `api.presence.suivre({ exposition, interactif }, callback)` | « En ce moment » (#400) : la page compte parmi les présents et reçoit les nombres `{ disponible, musee, expositions: {id: n}, interactifs: {id: n}, parties, partiesParEtape: {id: n} }` (`parties` : parties ouvertes aux autres visiteurs, #498 ; `partiesParEtape` : les mêmes par étape, 0.88.0) (tout de suite, puis à chaque changement publié) ; rend la fonction d'arrêt. Abonnement refermé et rouvert sans identité à la déconnexion ; fermé quand la page est quittée (`pagehide`). Avec `callback`, nombres relus quand la page redevient visible (`visibilitychange`, retour arrière) puis toutes les minutes tant qu'elle l'est, jamais onglet caché (#537) |
 | `api.presence.onParties(callback)` | une partie ouverte vient d'apparaître ou de disparaître (#499) : `{ interactif, exposition }`, jamais qui ; relire alors la liste. Appelé tant que la présence est suivie ; rend la fonction d'arrêt. Un interactif utilise plutôt `api.multijoueur.ouvertes.suivre()` |
 | `api.presence.nombres()` | nombres de la présence, publics (borne comprise) ; jamais d'exception (`disponible: false`) |
@@ -1413,24 +1412,50 @@ liberer();                                          // le focus revient à l'él
 
 ## Badges
 
-`api.rfid` (#5) lit le badge prêté au visiteur, par un **lecteur USB** en émulation clavier d'abord, et par **Web NFC** (Chrome
-sur Android, page en HTTPS, hors `<iframe>`) en complément. Le visiteur l'active depuis son profil, sur le portail : un
-interactif n'a rien à faire.
+`api.rfid` (#5, #619) lit les badges, par un **lecteur USB** en émulation clavier d'abord, et par **Web NFC** (Chrome sur
+Android, page en HTTPS, hors `<iframe>`) en complément. Un jeu réagit au passage d'un badge ; le portail, lui, rattache au
+compte le badge prêté au visiteur.
+
+**Dans un jeu** : `surBadge(rappel, { antiRebond })`. Ce n'est **pas une connexion** : le joueur ne change pas.
 
 ```javascript
-if (api.rfid.disponible()) { /* cet appareil peut lire un badge */ }
+const arreter = api.rfid.surBadge(({ badge, source, premier }) => {
+    // badge   : 'badge-5f0c…', le même à chaque passage du même badge tant que la page est ouverte
+    // source  : 'usb' | 'nfc' | 'simule'
+    // premier : vrai au premier passage de ce badge remis à un jeu depuis l'ouverture de la page
+    if (premier) accueillir(badge); else ouvrirLaPorte(badge);
+});
+arreter(); // en quittant l'écran
+
+// Téléphone Android : la lecture s'ouvre sur un geste du joueur
+bouton.hidden = !api.rfid.sources().includes('nfc');
+bouton.addEventListener('click', () => api.rfid.ouvrirNfc().catch((e) => afficher(api.erreurs.decrire(e).message)));
 ```
+
+- **`badge` n'est pas le numéro du badge** : il est tiré au hasard, gardé en mémoire, et change à chaque page. Il ne sert donc pas
+  à reconnaître un badge d'une partie à l'autre, ni d'un appareil à l'autre.
+- **Badge laissé sur le lecteur** : un seul événement. Il compte de nouveau après `antiRebond` ms (2000 par défaut) sans être lu.
+- **Plusieurs écoutes** possibles ; une erreur dans l'une est écrite dans la console et n'arrête pas les autres.
+- **Pendant l'activation d'un badge**, le passage est réservé : le jeu ne reçoit rien.
+- **`ouvrirNfc()`** rejette avec `LECTEUR_INDISPONIBLE` (pas de Web NFC, NFC éteint ou refusé), sans gêner l'écoute. La lecture se
+  ferme avec la dernière écoute : en garder une seule du début à la fin de la partie.
+- **Rien ne prouve au serveur qu'un badge est passé** : ne pas donner de gain sur cette seule foi.
+- **« Aperçu » de l'admin** : trois boutons simulent des badges (`source: 'simule'`) tant que le jeu écoute. Le serveur dit qu'il
+  s'agit d'un aperçu (`ctx.apercu`) : un visiteur ne les voit jamais.
+
+Lecture, pour les jeux comme pour le portail :
 
 - **`disponible()`** : le navigateur ne distingue pas un lecteur USB d'un clavier. La réponse est donc `true` sur tout appareil
   à souris (ordinateur, borne), même sans lecteur branché ; sur un téléphone ou une tablette, seulement avec Web NFC. Pour une
-  borne tactile sans souris : `new NavinumAPI({ lecteurBadge: true })` ; `false` pour ne jamais proposer de badge.
+  borne tactile sans souris : `new NavinumAPI({ lecteurBadge: true })` ; `false` pour ne jamais lire de badge. `true` aussi dans
+  « Aperçu ». `sources()` donne le détail : `usb` (supposé), `nfc` (sûr).
 - **Lecteur USB** : reconnu à sa vitesse (50 ms au plus entre deux touches, une personne met 80 ms et plus) et à la touche Entrée
   qui termine le numéro. Une saisie dans un champ n'est jamais prise pour un badge. L'Entrée du lecteur est retenue : elle
   n'active pas le bouton qui a le focus.
 - **Numéros** : 6 à 32 caractères, hexadécimaux ou décimaux. Majuscules, minuscules, espaces, `:` et `-` donnent le même badge,
   de même qu'un lecteur réglé en clavier américain sur un poste en AZERTY.
 - **Le numéro ne sort jamais du module** : ni rendu à la page, ni écrit dans la console, ni gardé sur l'appareil.
-- Le clavier et le NFC ne sont écoutés que pendant une activation.
+- Le clavier et le NFC ne sont écoutés que pendant une activation, ou tant qu'un jeu écoute.
 
 **Activation, sur le portail** (un compte, pas un invité ; à appeler dans un clic, le navigateur l'exige pour le NFC) :
 
@@ -2320,7 +2345,7 @@ navinum-api/
 │   │   ├── difficultes/        # api.difficultes : niveaux proposés au joueur
 │   │   ├── texte/              # api.texte : textes mis en forme de la configuration
 │   │   ├── dejaVu/             # api.dejaVu : écrans et conseils montrés une seule fois
-│   │   ├── rfid/               # api.rfid : LecteurUsb, LecteurNfc, Lecteur (le seul de la page), Rfid (activation)
+│   │   ├── rfid/               # api.rfid : LecteurUsb, LecteurNfc, Lecteur (le seul de la page), Passages, Simulateur, Rfid
 │   │   ├── lancement/          # contexte de api.launch() (Lancement), configuration à chaud
 │   │   ├── collections/        # collections paginées d'API Platform (Collections.toutesLesPages)
 │   │   └── tempsReel/          # api.tempsReel (canaux privés, présence), api.horloge ; Enveloppes.js

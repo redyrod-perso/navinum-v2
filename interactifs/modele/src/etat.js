@@ -15,7 +15,7 @@ export const app = document.getElementById('app');
 export const etatLocal = {
     nom: document.title.split(' — ')[0], config: null, partie: null, pseudo: '', entree: null, zoneEntree: null, retirerEntree: null, erreur: null, occupe: false,
     enigme: 0, retour: null, finEnvoyee: false, memoire: memoireDepart(null), recordBattu: false, regles: false,
-    enigmeFocalisee: null,
+    enigmeFocalisee: null, nfcOuvert: false,
     /** Attentes garanties en cours (#428, `logique/attente.js`) : nom → AbortController. */
     attentes: new Map(),
 };

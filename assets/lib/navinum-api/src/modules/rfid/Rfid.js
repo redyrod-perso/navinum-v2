@@ -1,5 +1,7 @@
 import { erreurs } from '../erreurs/Erreurs.js';
 import { Lecteur } from './Lecteur.js';
+import { ANTI_REBOND, creerPassages } from './Passages.js';
+import { Simulateur } from './Simulateur.js';
 
 /** Attente d'un badge, par défaut (ms). */
 export const DELAI_BADGE = 30000;
@@ -16,13 +18,30 @@ export const DELAI_ECRITURE = 10000;
  */
 
 /**
- * Badges des visiteurs (#5) : lecteur USB en émulation clavier d'abord, Web NFC sur Android en complément.
+ * Badge passé devant le lecteur, tel que le reçoit un jeu ({@link Rfid#surBadge}).
+ * @typedef {Object} BadgeLu
+ * @property {string} badge - Identifiant opaque, tiré au hasard : le même à chaque passage du même badge tant que la page
+ *           est ouverte, un autre à la page suivante. Ce n'est pas le numéro du badge
+ * @property {('usb'|'nfc'|'simule')} source - `simule` : bouton de « Aperçu », dans l'admin
+ * @property {boolean} premier - Premier passage de ce badge remis à un jeu depuis l'ouverture de la page
+ */
+
+/** Erreur du catalogue pour une lecture NFC refusée par le navigateur. */
+function erreurNfc(e) {
+    return erreurs.creer('LECTEUR_INDISPONIBLE', e?.name === 'NotAllowedError'
+        ? 'Autorise la lecture NFC dans le navigateur, puis réessaie.'
+        : 'Active le NFC dans les réglages de ton téléphone, puis réessaie.');
+}
+
+/**
+ * Badges (#5, #619) : lecteur USB en émulation clavier d'abord, Web NFC sur Android en complément.
  *
- * Le badge est **prêté** pour la visite et rattaché au compte du joueur depuis son profil, sur le portail. Un interactif
- * n'a rien à faire : seul {@link Rfid#disponible} le concerne. **Le numéro d'un badge ne sort jamais de ce module** : ni
- * rendu à la page, ni écrit dans la console, ni gardé sur l'appareil.
+ * - **Pour un jeu** : {@link Rfid#surBadge} réagit au passage d'un badge. Ce n'est pas une connexion : le joueur ne change pas.
+ * - **Pour le portail** : le badge est **prêté** pour la visite et rattaché au compte du joueur depuis son profil
+ *   ({@link Rfid#activer}). Pendant ce temps, les jeux ne reçoivent rien.
  *
- * La page n'écoute les lecteurs que pendant une activation.
+ * **Le numéro d'un badge ne sort jamais de ce module** : ni rendu à la page, ni écrit dans la console, ni gardé sur
+ * l'appareil. La page n'écoute les lecteurs que pendant une activation, ou tant qu'un jeu écoute.
  *
  * @class
  */
@@ -39,6 +58,114 @@ export class Rfid {
         this.lecteurBadge = options.lecteurBadge;
         this.lecteur = new Lecteur(this.fenetre);
         this.activation = null;
+        // Écoutes des jeux (surBadge)
+        this.ecoutesJeu = new Set();
+        this.noter = creerPassages(() => globalThis.performance.now());
+        this.arreterLecteur = null;
+        this.simulateur = null;
+    }
+
+    /**
+     * Appelle `rappel` à chaque badge passé devant le lecteur (#619) : valider une réponse, désigner un joueur, ouvrir une
+     * étape… **Ce n'est pas une connexion** : le joueur connecté ne change pas.
+     *
+     * - Un badge laissé sur le lecteur ne compte qu'une fois : il compte de nouveau après `antiRebond` ms sans être lu.
+     * - Une saisie dans un champ n'est jamais prise pour un badge : ne pas laisser le focus dans un champ en attendant un badge.
+     * - Pendant l'activation d'un badge sur le portail, le jeu ne reçoit rien.
+     * - Téléphone Android : la lecture commence après {@link Rfid#ouvrirNfc}, sur un geste du joueur.
+     * - Rien ne prouve au serveur qu'un badge est passé : un jeu ne donne pas de gain sur cette seule foi.
+     *
+     * Plusieurs écoutes sont possibles ; l'erreur de l'une n'arrête pas les autres.
+     *
+     * @param {function(BadgeLu): void} rappel
+     * @param {Object} [options]
+     * @param {number} [options.antiRebond=2000] - Temps sans lecture après lequel le même badge compte de nouveau (ms)
+     * @returns {function(): void} Arrêt de l'écoute
+     *
+     * @example
+     * const arreter = api.rfid.surBadge(({ badge, premier }) => {
+     *     if (premier) accueillir(badge); else ouvrirLaPorte(badge);
+     * });
+     * // en quittant l'écran
+     * arreter();
+     */
+    surBadge(rappel, { antiRebond = ANTI_REBOND } = {}) {
+        if (typeof rappel !== 'function' || this.lecteurBadge === false) return () => {};
+        const ecoute = { rappel, antiRebond: antiRebond >= 0 ? Number(antiRebond) : ANTI_REBOND };
+        this.ecoutesJeu.add(ecoute);
+        this.arreterLecteur ??= this.lecteur.ecouter({
+            surBadge: (passage) => this.distribuer(passage),
+            // Badge resté sur le lecteur après une activation : pas un nouveau passage pour le jeu
+            surReserve: ({ numero }) => { this.noter(numero); },
+        });
+        this.actualiserSimulateur();
+        return () => {
+            if (!this.ecoutesJeu.delete(ecoute) || this.ecoutesJeu.size) return;
+            this.arreterLecteur?.();
+            this.arreterLecteur = null;
+            this.actualiserSimulateur();
+        };
+    }
+
+    /**
+     * Ouvre la lecture NFC du téléphone (Chrome sur Android) pour les écoutes de {@link Rfid#surBadge}. **À appeler sur un
+     * geste du joueur** (clic) : le navigateur l'exige, et demande son accord la première fois. La lecture se ferme avec la
+     * dernière écoute. Inutile avec un lecteur USB.
+     *
+     * @returns {Promise<void>}
+     * @throws {NavinumAPIError} `LECTEUR_INDISPONIBLE` : pas de Web NFC sur cet appareil, NFC éteint ou refusé. Le jeu
+     *         continue : afficher le message et garder l'autre action (bouton)
+     *
+     * @example
+     * if (api.rfid.sources().includes('nfc')) bouton.hidden = false;
+     * bouton.addEventListener('click', () => api.rfid.ouvrirNfc().catch((e) => afficher(api.erreurs.decrire(e).message)));
+     */
+    async ouvrirNfc() {
+        if (!this.sources().includes('nfc')) throw erreurs.creer('LECTEUR_INDISPONIBLE');
+        try {
+            await this.lecteur.nfc.demarrer();
+        } catch (e) {
+            if (e?.name !== 'AbortError') throw erreurNfc(e); // écoute arrêtée pendant la demande d'accord : pas une erreur
+        }
+    }
+
+    /**
+     * Remet un passage aux jeux, sans son numéro.
+     * @param {PassageBadge} passage
+     * @private
+     */
+    distribuer({ numero, source }) {
+        const fiche = this.noter(numero);
+        const { badge, ecart } = fiche;
+        const premier = !fiche.livre;
+        for (const ecoute of [...this.ecoutesJeu]) {
+            // Arrêtée par une écoute précédente, ou badge resté sur le lecteur
+            if (!this.ecoutesJeu.has(ecoute) || ecart < ecoute.antiRebond) continue;
+            fiche.livre = true;
+            try { ecoute.rappel({ badge, source, premier }); } catch (e) { console.error('[navinum] rappel en erreur :', e); }
+        }
+    }
+
+    /**
+     * Lancé par « Aperçu », dans l'admin (jamais par un visiteur) ?
+     * @private
+     */
+    enApercu() {
+        return this.lecteurBadge !== false && this.api.contexte?.apercu === true;
+    }
+
+    /**
+     * Montre les badges simulés dans « Aperçu » tant qu'un jeu écoute, sinon les retire.
+     * @private
+     */
+    actualiserSimulateur() {
+        const montrer = this.ecoutesJeu.size > 0 && this.enApercu() && Boolean(this.fenetre?.document?.body);
+        if (montrer) {
+            this.simulateur ??= new Simulateur(this.fenetre.document, (numero) => this.lecteur.simuler(numero));
+        } else {
+            this.simulateur?.retirer();
+            this.simulateur = null;
+        }
     }
 
     /**
@@ -47,6 +174,7 @@ export class Rfid {
      * Le navigateur ne distingue pas un lecteur USB d'un clavier : la réponse est « oui » sur tout appareil à souris
      * (ordinateur, borne), même sans lecteur branché. Téléphone ou tablette : seulement avec Web NFC (Chrome sur Android).
      * `new NavinumAPI({ lecteurBadge: true })` (ou `false`) le dit à la place, par exemple pour une borne tactile.
+     * « Oui » aussi dans « Aperçu » de l'admin, où les badges se simulent. Un jeu garde toujours une autre action (bouton).
      *
      * @returns {boolean}
      *
@@ -54,13 +182,12 @@ export class Rfid {
      * if (api.rfid.disponible()) afficherInvitationAuBadge();
      */
     disponible() {
-        return this.sources().length > 0;
+        return this.sources().length > 0 || this.enApercu();
     }
 
     /**
-     * Façons de lire un badge sur cet appareil : `usb`, `nfc`.
+     * Façons de lire un badge sur cet appareil : `usb` (supposé, voir {@link Rfid#disponible}), `nfc` (sûr).
      * @returns {Array<('usb'|'nfc')>}
-     * @interne
      */
     sources() {
         if (this.lecteurBadge === false) return [];
@@ -188,11 +315,7 @@ export class Rfid {
             if (sources.includes('nfc')) {
                 this.lecteur.nfc.demarrer().catch((e) => {
                     // Le lecteur USB peut encore servir : le NFC n'est qu'un complément
-                    if (!sources.includes('usb')) {
-                        reject(erreurs.creer('LECTEUR_INDISPONIBLE', e?.name === 'NotAllowedError'
-                            ? 'Autorise la lecture NFC dans le navigateur, puis réessaie.'
-                            : 'Active le NFC dans les réglages de ton téléphone, puis réessaie.'));
-                    }
+                    if (!sources.includes('usb')) reject(erreurNfc(e));
                 });
             }
             etape('attente');

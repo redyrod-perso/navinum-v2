@@ -1,9 +1,9 @@
 /** Jeu : l'énigme en cours, la réponse vérifiée par le serveur, le score ; les règles à la demande. */
-import { annoncer, el } from '../affichage/dom.js';
-import { suiteDuVerdict } from '../logique/enigmes.js';
-import { repereVerdict } from '../logique/reperes.js';
+import { el } from '../affichage/dom.js';
+import { attendBadge } from '../logique/enigmes.js';
 import { api, etatLocal } from '../etat.js';
-import { agir, basculerRegles } from '../jeu/actions.js';
+import { basculerRegles } from '../jeu/actions.js';
+import { ouvrirNfc, repondre, repondreAuBadge } from '../jeu/reponse.js';
 import { afficher, alerte } from './commun.js';
 
 function panneauRegles(etat) {
@@ -16,6 +16,44 @@ function panneauRegles(etat) {
         el('p', { class: 'nv-doux' }, 'Le serveur vérifie chaque réponse (les majuscules ne comptent pas).'));
 }
 
+const numero = (total) => el('p', { class: 'nv-doux' }, `Énigme ${etatLocal.enigme + 1} sur ${total}`);
+const retour = () => (etatLocal.retour ? el('p', { class: `nv-alerte nv-alerte--${etatLocal.retour.type} en-retour`, role: 'status' }, etatLocal.retour.texte) : null);
+
+/** Énigme à réponse saisie. */
+function panneauReponse(enigme, total) {
+    return el('form', {
+        class: 'nv-panneau nv-pile en-reponse',
+        onsubmit: (e) => {
+            e.preventDefault();
+            repondre(String(new FormData(e.target).get('reponse') || '').trim());
+        },
+    },
+    numero(total),
+    el('p', { class: 'en-question' }, enigme.question),
+    el('label', { class: 'nv-champ' }, el('span', {}, 'Ta réponse'),
+        // data-cle : la saisie survit aux rendus de la même énigme, et repart vide à l'énigme suivante
+        el('input', { class: 'nv-saisie', name: 'reponse', 'data-cle': `reponse-${etatLocal.enigme}`, required: true, autocomplete: 'off', maxlength: '100' })),
+    retour(),
+    alerte(),
+    el('button', { class: 'nv-bouton nv-bouton--principal', disabled: etatLocal.occupe }, 'Valider'));
+}
+
+/**
+ * Énigme à badge (#619) : passer un badge la règle (`suivreBadges()`), et un bouton aussi, car rien ne dit qu'un lecteur est
+ * vraiment branché. Aucun champ : un badge passé pendant que le focus est dans un champ y serait écrit.
+ */
+function panneauBadge(enigme, total) {
+    const nfc = api.rfid.sources().includes('nfc') && !etatLocal.nfcOuvert;
+    return el('div', { class: 'nv-panneau nv-pile en-badge' },
+        numero(total),
+        el('p', { class: 'en-question' }, enigme.question),
+        api.rfid.disponible() ? el('p', {}, etatLocal.nfcOuvert ? 'Passe un badge contre le dos de ton téléphone.' : 'Passe un badge devant le lecteur.') : null,
+        retour(),
+        alerte(),
+        nfc ? el('button', { type: 'button', name: 'nfc', class: 'nv-bouton', disabled: etatLocal.occupe, onclick: ouvrirNfc }, 'Lire avec mon téléphone') : null,
+        el('button', { type: 'button', name: 'sans-badge', class: 'nv-bouton nv-bouton--principal', disabled: etatLocal.occupe, onclick: repondreAuBadge }, 'Continuer sans badge'));
+}
+
 export function ecranJeu(etat) {
     const total = etat.epreuve ? etat.epreuve.total : 0;
     const enigme = (etatLocal.config.enigmes || [])[etatLocal.enigme];
@@ -23,30 +61,7 @@ export function ecranJeu(etat) {
         afficher(el('p', { class: 'nv-doux', role: 'status' }, 'Bravo, tu as fini ! En attente des autres joueurs…'));
         return;
     }
-    const formulaire = el('form', {
-        class: 'nv-panneau nv-pile en-reponse',
-        onsubmit: (e) => {
-            e.preventDefault();
-            const reponse = String(new FormData(e.target).get('reponse') || '').trim();
-            agir(async () => {
-                const verdict = await etatLocal.partie.verifier(reponse, { element: etatLocal.enigme });
-                repereVerdict(api, { enigme: etatLocal.enigme, juste: verdict.juste }); // journal temps réel (#440)
-                const suite = suiteDuVerdict(verdict, { enigme: etatLocal.enigme, total });
-                etatLocal.retour = suite.retour;
-                etatLocal.enigme = suite.suivante;
-                if (suite.terminer) etatLocal.partie.terminer();
-                else annoncer(suite.retour.texte); // à la dernière énigme, c'est le titre de fin qui est annoncé
-            });
-        },
-    },
-    el('p', { class: 'nv-doux' }, `Énigme ${etatLocal.enigme + 1} sur ${total}`),
-    el('p', { class: 'en-question' }, enigme.question),
-    el('label', { class: 'nv-champ' }, el('span', {}, 'Ta réponse'),
-        // data-cle : la saisie survit aux rendus de la même énigme, et repart vide à l'énigme suivante
-        el('input', { class: 'nv-saisie', name: 'reponse', 'data-cle': `reponse-${etatLocal.enigme}`, required: true, autocomplete: 'off', maxlength: '100' })),
-    etatLocal.retour ? el('p', { class: `nv-alerte nv-alerte--${etatLocal.retour.type} en-retour`, role: 'status' }, etatLocal.retour.texte) : null,
-    alerte(),
-    el('button', { class: 'nv-bouton nv-bouton--principal', disabled: etatLocal.occupe }, 'Valider'));
+    const formulaire = attendBadge(enigme) ? panneauBadge(enigme, total) : panneauReponse(enigme, total);
     afficher(
         formulaire,
         // Commandes générales du jeu : dans le jeu (#427), les coins Navinum ne gardent que portail, plein écran et profil
@@ -57,9 +72,9 @@ export function ecranJeu(etat) {
             el('span', { class: 'nv-arcade__libelle', 'aria-hidden': 'true' }, 'Score'),
             el('span', { class: 'nv-arcade__chiffres', 'aria-hidden': 'true' }, api.arcade.formaterScore(etat.score))),
     );
-    // Focus sur le champ à chaque NOUVELLE énigme seulement (jamais volé pendant que le joueur fait autre chose)
+    // Focus sur le champ (ou le bouton, sans champ) à chaque NOUVELLE énigme seulement (jamais volé pendant que le joueur fait autre chose)
     if (etatLocal.enigmeFocalisee !== etatLocal.enigme) {
         etatLocal.enigmeFocalisee = etatLocal.enigme;
-        formulaire.querySelector('input').focus();
+        (formulaire.querySelector('input') ?? formulaire.querySelector('[name="sans-badge"]')).focus();
     }
 }

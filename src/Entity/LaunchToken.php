@@ -57,6 +57,10 @@ class LaunchToken
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $remiseJoueurAvant = null;
 
+    /** Ouvert par « Aperçu » dans l'admin (#619), jamais par un visiteur : la librairie y propose ses outils d'essai. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $apercu = false;
+
     public function __construct(Interactif $interactif, ?ParcoursInteractif $parcoursInteractif = null, string $ttl = self::DEFAULT_TTL)
     {
         $this->initializeEntity();
@@ -125,6 +129,18 @@ class LaunchToken
     public function setRemiseJoueurAvant(?\DateTimeImmutable $remiseJoueurAvant): self
     {
         $this->remiseJoueurAvant = $remiseJoueurAvant;
+
+        return $this;
+    }
+
+    public function isApercu(): bool
+    {
+        return $this->apercu;
+    }
+
+    public function setApercu(bool $apercu): self
+    {
+        $this->apercu = $apercu;
 
         return $this;
     }
