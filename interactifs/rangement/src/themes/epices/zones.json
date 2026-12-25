@@ -1,0 +1,36 @@
+{
+  "zones": [
+    {
+      "id": "malabar",
+      "nom": "Côte de Malabar"
+    },
+    {
+      "id": "ceylan",
+      "nom": "Ceylan"
+    },
+    {
+      "id": "moluques",
+      "nom": "Moluques"
+    },
+    {
+      "id": "chine-ming",
+      "nom": "Chine"
+    },
+    {
+      "id": "perse",
+      "nom": "Perse"
+    },
+    {
+      "id": "syrie",
+      "nom": "Syrie"
+    },
+    {
+      "id": "chypre",
+      "nom": "Chypre"
+    },
+    {
+      "id": "abruzzes",
+      "nom": "Abruzzes"
+    }
+  ]
+}

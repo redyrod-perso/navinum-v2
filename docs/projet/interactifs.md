@@ -1265,7 +1265,7 @@ ordinateur). Décrits ci-dessous ; détails dans `interactifs/rangement/README.m
   et nommées dans une légende, croix de 52 px et clavier (flèches, ZQSD, U), fiche (verdict) dans une zone réservée
   hors du plateau, bilan d'entrepôt, fin de partie avec inventaire ; paysage : outils et zone réservée à gauche, croix
   à droite. Pack du thème
-  dans `src/themes/voyage/` (textes et zones de l'entraînement ; tuiles dessinées en CSS avec les variables du thème).
+  dans `src/themes/<thème>/` (`voyage`, `epices` ; textes et zones de l'entraînement ; tuiles dessinées en CSS avec les variables du thème).
 - **À plusieurs** (#347, `src/logique/equipe.js`, `src/reseau/equipe.js`) : tout passe par l'état partagé
   (`partie.etatPartage.modifier()`, moins de 4 Ko) ; chaque action est rejouée sur l'état relu et abandonnée si ce
   qu'a vu le joueur ne tient plus (deux poussées simultanées d'une caisse : une seule compte). Caisse lourde : deux
@@ -1286,7 +1286,7 @@ ordinateur). Décrits ci-dessous ; détails dans `interactifs/rangement/README.m
   l'épreuve : l'état partagé ne s'écrit plus, chaque appareil en déduit la même fin (`finParLeServeur()`). L'écran de
   fin ne dit jamais « perdu » ; une ligne par joueur (caisses rangées et erreurs du serveur, bot sans résultat). Sans
   `objets` (ou hors ligne) : entraînement, chaque caisse porte la lettre de sa zone. **Aucune bonne zone dans le
-  build** : le pack du thème ne garde que les zones de l'entraînement (`src/themes/voyage/zones.json`).
+  build** : le pack du thème ne garde que les zones de l'entraînement (`src/themes/<thème>/zones.json`).
 - **Carnets, indices, récompenses** (#348 partie 2, `src/logique/savoir.js`) : bouton « Carnet » (touche C) pendant le
   jeu, panneau modal. Pages du carnet (`carnets`, liste secrète répartie, `absence` 30 s) : chacun voit sa part
   (`partie.onPart`) et la partage (`partie.partager`, « Pages de l'équipe » chez les autres, en direct). Seul avec le
@@ -1325,12 +1325,14 @@ ordinateur). Décrits ci-dessous ; détails dans `interactifs/rangement/README.m
   `prefers-reduced-motion`. Décor d'entrepôt en CSS (couleurs tirées des variables du thème), titres ramenés d'un cran
   sur téléphone, plateau sur toute la hauteur à gauche sur grand écran. Choix et crédits : README du jeu.
 - Jeu de données `data/jeux/rangement-voyage` : 8 zones, 15 marchandises avec deux indices chacune, 8 pages de carnet
-  (textes à valider par le musée), exposition et parcours. Contrôles de cohérence (entrepôts, zones connues, zones assez nombreuses) dans le test PHP ; le
+  (textes à valider par le musée), exposition et parcours. **Second thème** (#362) : `data/jeux/rangement-epices`, « La route
+  des épices », Venise vers 1490, mêmes tailles, source de chaque fait en commentaire ; choisi par `theme: epices`, avec un
+  emblème neutre pour chaque zone (aucun drapeau). Contrôles de cohérence (entrepôts, zones connues, zones assez nombreuses) dans le test PHP ; le
   serveur refuse aussi de démarrer une partie dont le tirage est impossible (400 `VALIDATION`).
 - Tests : `npm test` (node --test, comme les autres jeux), un test par règle des sections 2 et 3 ; chaque plan et
-  son miroir validés, allégés aussi (`tests/bibliotheque-<lot>.test.js`, huit lots joués en parallèle, avec le contrôle du bot sur chaque plan) ; retour avant le blocage et entrepôt suivant (#360) ; dessins (#361) ; tailles des caisses et dockers dans leur case (#366, règles de `styles.css`) ; `PartieMalleARangerTest` (PHP : vrai manifeste et vrai jeu de données, partie complète par
+  son miroir validés, allégés aussi (`tests/bibliotheque-<lot>.test.js`, huit lots joués en parallèle, avec le contrôle du bot sur chaque plan) ; retour avant le blocage et entrepôt suivant (#360) ; dessins de chaque thème (#361, #362) ; tailles des caisses et dockers dans leur case (#366, règles de `styles.css`) ; `PartieMalleARangerTest` (PHP : vrai manifeste et vrai jeu de données, partie complète par
   l'API, rien de secret publié, carnets répartis et partagés, indices d'équipe, deux parties aux objets différents,
-  chargement et retrait du jeu de données) ; `JeuMalleARangerGamificationTest` (XP et médailles sur les valeurs du
+  chargement et retrait du jeu de données) et `PartieMalleARangerEpicesTest` (les mêmes sur le thème « epices ») ; `JeuMalleARangerGamificationTest` (XP et médailles sur les valeurs du
   serveur, jamais celles du navigateur).
 
 ### WorldTrip (#373, lots 1 à 5 ; lot 7 en cours)

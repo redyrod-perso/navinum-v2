@@ -61,13 +61,17 @@ function tirerUneFois(objets, lots, hasard) {
     return tirages;
 }
 
+/** Objets de l'entraînement, au moins : 6 entrepôts de 5 caisses, avec de la marge pour des zones différentes par entrepôt. */
+const OBJETS_ENTRAINEMENT = 36;
+
 /**
- * Objets de l'entraînement : `parZone` caisses par zone du thème, chacune marquée de sa zone. Aucune marchandise réelle :
+ * Objets de l'entraînement : `parZone` caisses par zone du thème (d'autant plus que le thème a peu de zones), chacune
+ * marquée de sa zone. Aucune marchandise réelle :
  * le build ne contient aucune bonne réponse (les objets du musée et leurs zones secrètes sont dans la configuration).
  * @param {Array<{id: string, nom: string}>} zones
  * @returns {Array<{nom: string, zone: string}>}
  */
-export function objetsEntrainement(zones, parZone = 3) {
+export function objetsEntrainement(zones, parZone = Math.ceil(OBJETS_ENTRAINEMENT / zones.length)) {
     return Array.from({ length: parZone }, () => zones.map(z => ({ nom: `pour ${z.nom}`, zone: z.id }))).flat();
 }
 

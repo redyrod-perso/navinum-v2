@@ -1,0 +1,239 @@
+# Jeu « La malle à ranger » (#362), thème « La route des épices » : Venise vers 1490. Même interactif et même format que
+# `rangement-voyage` : une exposition et un parcours dont le placement porte les 8 zones (régions d'origine), les
+# 15 marchandises et 8 pages du carnet. La zone, la fiche et les indices de chaque marchandise, et les pages du carnet, sont
+# des champs secrets : ils restent sur le serveur (jamais dans le manifeste public ni dans la configuration envoyée au
+# navigateur). Format : data/jeux/README.md.
+#
+# TEXTES À VALIDER PAR LE MUSÉE : origine et conditions de production vers 1490, y compris les monopoles, la conquête, le
+# travail forcé et l'esclavage quand c'est le cas.
+#
+# Lieu et date : Venise un peu avant 1492 et 1498 (Colomb, Vasco de Gama). Les épices d'Asie passent par la mer Rouge, Le Caire
+# et Alexandrie, ou par les caravanes jusqu'en Syrie ; Venise tient Chypre depuis 1489. Aucun drapeau : les zones ont un
+# emblème neutre (paysage, animal ou bâtiment), dessiné pour le jeu.
+#
+# La source de chaque fait est notée en commentaire (`# source :`), jamais affichée au joueur ; articles, pages ou extraits de
+# recherche consultés le 2026-12-25. Cadre général :
+# source : https://fr.wikipedia.org/wiki/Histoire_du_commerce_des_%C3%A9pices (routes, sultan Barsbay, galères, marchands allemands)
+# source : https://fr.wikipedia.org/wiki/Punta_della_Dogana (douane de mer au XVe siècle)
+# source : https://en.wikipedia.org/wiki/Fondaco_dei_Tedeschi (entrepôt des marchands allemands, près du Rialto)
+#
+# Contrôles (test PartieMalleARangerEpicesTest) : ceux du thème voyage, appliqués à ce jeu.
+titre: La malle à ranger, la route des épices
+description: Casse-tête coopératif, Venise vers 1490 (8 zones, 15 marchandises) ; une exposition et un parcours.
+environnements: [dev, prod, test]
+
+# Images du portail : œuvres du domaine public (Wikimedia Commons), recadrées au carré en 800 px
+image:
+  rialto:
+    fichier: images/expo-rialto.jpg
+    titre: Le Miracle de la relique de la Croix au pont du Rialto (vers 1496), le pont et les gondoles
+    texteAlternatif: Le pont du Rialto, encore en bois, au-dessus d'un canal sombre plein de gondoles et de rameurs en costume.
+    auteur: Vittore Carpaccio
+    source: https://commons.wikimedia.org/wiki/File:Accademia_-_Miracle_of_the_Holy_Cross_at_Rialto_by_Vittore_Carpaccio.jpg
+    licence: Domaine public
+  vue-de-venise:
+    fichier: images/parcours-vue-de-venise.jpg
+    titre: Vue de Venise (1500), le bassin de Saint-Marc
+    texteAlternatif: Venise gravée vue du ciel, avec ses toits serrés, la place Saint-Marc et des voiliers à l'ancre.
+    auteur: Jacopo de' Barbari
+    source: https://commons.wikimedia.org/wiki/File:Jacopo_de%27_Barbari_-_View_of_Venice_-_Google_Art_Project.jpg
+    licence: Domaine public
+  # Objets détourés de la scène du portail (#605)
+  scene-tour:
+    fichier: images/scene/tour.webp
+    titre: Le Retour des ambassadeurs (vers 1495), la tour détourée
+    texteAlternatif: Une haute tour carrée en brique, au toit de tuiles sombres.
+    auteur: Vittore Carpaccio
+    source: https://commons.wikimedia.org/wiki/File:Vittore_Carpaccio_-_Sant%27Orsola_polyptich_-_Ritorno_Degli_ambasciatori-detail.jpeg
+    licence: Domaine public
+  scene-galere:
+    fichier: images/scene/galere.webp
+    titre: Galère marchande
+    texteAlternatif: Une galère à une grande voile rayée, avec ses rames.
+    auteur: Navinum
+    licence: Création Navinum
+  scene-sac:
+    fichier: images/scene/sac-de-poivre.webp
+    titre: Sac de poivre et bâtons de cannelle
+    texteAlternatif: Un sac de toile plein de grains de poivre, à côté de deux bâtons de cannelle.
+    auteur: Navinum
+    licence: Création Navinum
+  scene-caisse:
+    fichier: images/scene/caisse.webp
+    titre: Caisse de marchandises
+    texteAlternatif: Une caisse en bois marquée d'un rond bleu.
+    auteur: Navinum
+    licence: Création Navinum
+
+interactif:
+  malle:
+    manifeste: public/interactifs/61e70d90-0753-4ad6-933e-b3f9317c8944/navinum.json
+
+exposition:
+  route-des-epices:
+    libelle: La route des épices, Venise vers 1490
+    synopsis: Poivre, cannelle, soie, porcelaine… D'où viennent les trésors déchargés à Venise ?
+    description: Un casse-tête coopératif de 1 à 4 joueurs, dès 9 ans. Pousse les caisses jusqu'à la zone de leur région d'origine et découvre, à chaque caisse rangée, d'où vient la marchandise et qui l'a produite.
+    publics: Dès 9 ans, seul ou en équipe de 2 à 4
+    langues: fr
+    debut: '2026-12-01'
+    fin: '2027-12-31'
+    logo: '@image:rialto'
+    scene:
+      sol: { image: '@image:vue-de-venise' }
+      forme: globe
+      couleur: '#e0a04a'
+      objets:
+        - { image: '@image:scene-caisse', taille: 0.6, animation: aucune }
+        - { image: '@image:scene-sac', taille: 0.9, animation: aucune }
+        - { image: '@image:scene-tour', taille: 1.5, animation: aucune }
+        - { image: '@image:scene-galere', taille: 1.7, animation: balance }
+
+parcours:
+  entrepots-du-rialto:
+    libelle: Les entrepôts du Rialto
+    image: '@image:vue-de-venise'
+    ordre: 1
+    expositions: ['@exposition:route-des-epices']
+    interactifs:
+      - interactif: '@interactif:malle'
+        ordre: 1
+        scene:
+          sol: { image: '@image:vue-de-venise' }
+          couleur: '#e0a04a'
+          objets:
+            - { image: '@image:scene-caisse', taille: 0.7, animation: aucune }
+            - { image: '@image:scene-sac', taille: 1.3, animation: aucune }
+        config:
+          mode: cooperatif
+          theme: epices
+          difficultes: [facile, moyen, difficile]
+          caissesParEntrepot: [3, 4, 5]
+          # `chine-ming` : l'identifiant choisit l'emblème, et `chine` porte le drapeau du thème voyage (vers 1880)
+          zones:
+            - { id: malabar, nom: Côte de Malabar }
+            - { id: ceylan, nom: Ceylan }
+            - { id: moluques, nom: Moluques }
+            - { id: chine-ming, nom: Chine }
+            - { id: perse, nom: Perse }
+            - { id: syrie, nom: Syrie }
+            - { id: chypre, nom: Chypre }
+            - { id: abruzzes, nom: Abruzzes }
+          objets:
+            # source : https://fr.wikipedia.org/wiki/Histoire_du_commerce_des_%C3%A9pices (Calicut, mer Rouge, mesures de Barsbay)
+            # source : https://www.smithsonianmag.com/travel/spice-trade-pepper-venice-180956856/
+            - nom: Poivre
+              icone: 🫙
+              zone: malabar
+              fiche: C'est l'épice la plus vendue. Des marchands musulmans la portent de Calicut à la mer Rouge. Le sultan d'Égypte en contrôle la vente et la taxe ; Venise l'achète à Alexandrie, puis la revend très cher dans toute l'Europe.
+              indices: ["De petits grains noirs, les plus vendus de toutes les épices.", "Il est chargé au port de Calicut, en Inde."]
+            # source : https://fr.wikipedia.org/wiki/Histoire_du_commerce_des_%C3%A9pices (Calicut, citation de Nicolò de' Conti)
+            # source : https://en.wikipedia.org/wiki/Ginger (épave du Gribshunden, 1495)
+            - nom: Gingembre
+              icone: 🫚
+              zone: malabar
+              fiche: Nicolò de' Conti, un marchand de Venise, en a vu de grandes quantités à Calicut au XVe siècle. On le vend jusque dans le nord de l'Europe ; des archéologues en ont retrouvé dans l'épave d'un navire du roi de Danemark, coulé en 1495.
+              indices: ["On mange sa tige souterraine, qui pique la langue.", "Un marchand de Venise l'a vu en Inde, dans le même port que le poivre."]
+            # source : https://en.wikipedia.org/wiki/Salagama
+            # source : https://daily.jstor.org/plant-of-the-month-cinnamon/
+            - nom: Cannelle
+              icone: 🪵
+              zone: ceylan
+              fiche: C'est l'écorce d'un arbre, roulée en bâtons. À Ceylan, les familles de la caste des Salagama doivent la récolter pour le roi. Ce travail est obligatoire ; plus tard, les Portugais puis les Hollandais l'imposeront à leur tour.
+              indices: ["C'est l'écorce d'un arbre, qui s'enroule en séchant.", "Elle vient d'une grande île, juste au sud de l'Inde."]
+            # source : https://dsr.nii.ac.jp/toyobunko/III-2-F-c-30/V-2/page/0371.html.en (Marco Polo, édition Yule)
+            # source : https://en.wikipedia.org/wiki/Gems_of_Sri_Lanka
+            - nom: Saphirs
+              icone: 💎
+              zone: ceylan
+              fiche: Marco Polo vantait déjà les pierres précieuses de Ceylan. La pluie les arrache à la montagne, et on les ramasse dans le sable et le gravier des rivières.
+              indices: ["Des pierres bleues que la pluie entraîne dans les rivières.", "Marco Polo vantait l'île d'où elles viennent, celle de la cannelle."]
+            # source : https://fr.wikipedia.org/wiki/Clou_de_girofle
+            # source : https://en.wikipedia.org/wiki/Banda_Islands (relais du girofle ; premiers Portugais en 1512)
+            - nom: Clous de girofle
+              icone: 🌺
+              zone: moluques
+              fiche: Ce sont les boutons des fleurs d'un arbre, cueillis avant de s'ouvrir, puis séchés. Vers 1490, il ne pousse que dans quelques îles, dont Ternate et Tidore. Les premiers navires portugais n'arriveront dans la région qu'en 1512.
+              indices: ["On dirait un petit clou, mais c'est un bouton de fleur séché.", "Il pousse au pied des volcans, sur de petites îles loin à l'est de Java."]
+            # source : https://en.wikipedia.org/wiki/Nutmeg
+            # source : https://en.wikipedia.org/wiki/Banda_Islands (conquête de 1621)
+            - nom: Noix de muscade
+              icone: 🌰
+              zone: moluques
+              fiche: Vers 1490, elle ne vient que des minuscules îles Banda. Son enveloppe rouge, le macis, est une autre épice. En 1621, pour garder ce commerce, les Hollandais tueront, chasseront ou réduiront au travail forcé presque tous les habitants.
+              indices: ["Une graine brune qu'on râpe ; son enveloppe rouge est une autre épice.", "Elle ne pousse que sur les îles Banda, loin à l'est de Java."]
+            # source : https://books.openedition.org/momeditions/10289 (cadeaux du sultan : 20 pièces en 1461, 33 en 1490)
+            # source : https://www.metmuseum.org/essays/commercial-exchange-diplomacy-and-religious-difference-between-venice-and-the-islamic-world
+            - nom: Porcelaine
+              icone: 🏺
+              zone: chine-ming
+              fiche: L'Europe ne sait pas encore en fabriquer. Elle est si rare que le sultan d'Égypte en offre aux doges, les chefs de Venise ; vingt pièces en 1461, trente-trois en 1490.
+              indices: ["Une céramique blanche et fine que l'Europe ne sait pas encore imiter.", "Elle vient de l'empire des Ming."]
+            # source : https://en.wikipedia.org/wiki/Rhubarb (prix, Marco Polo, ambassade de Clavijo)
+            # source : https://muse.jhu.edu/book/34244
+            - nom: Rhubarbe
+              icone: 🌿
+              zone: chine-ming
+              fiche: Ce n'est pas un dessert, mais un médicament. On achète sa racine séchée, plus chère que la cannelle. Vers 1404, un ambassadeur espagnol la voit arriver à Samarcande, avec la soie et le musc.
+              indices: ["Sa racine séchée est un médicament, plus cher que la cannelle.", "Les caravanes l'apportent de l'est jusqu'à Samarcande, avec le musc."]
+            # source : https://www.iranicaonline.org/articles/abrisam-silk-index/silk-ii-trade-and-production-of-silk-and-its-use-in-crafts/
+            # source : https://depts.washington.edu/silkroad/cities/turkey/bursa/bursasilk.html
+            - nom: Soie grège
+              icone: 🧵
+              zone: perse
+              fiche: Toute la soie ne vient pas de Chine. Celle-ci est produite au bord de la mer Caspienne, dans le Gilan et le Mazandéran, deux noms que les marchands italiens connaissent depuis le XIIIe siècle. Ils l'achètent à Bursa, chez les Ottomans.
+              indices: ["Un fil tiré d'un cocon ; celui-ci ne vient pas de Chine.", "On le produit au sud de la mer Caspienne, près de Tabriz."]
+            # source : https://fr.wikipedia.org/wiki/Turquoise_(min%C3%A9ral)
+            # source : https://www.gia.edu/reading-list-persian-turquoise
+            - nom: Turquoises
+              icone: 🔹
+              zone: perse
+              fiche: Les plus célèbres viennent des mines de Nichapour. Leur nom est un malentendu ; elles arrivaient en Europe par la Turquie, alors on les a appelées « pierres turques ».
+              indices: ["Une pierre bleu-vert dont le nom se trompe de pays.", "Elle vient des mines de Nichapour, sur la route des caravanes."]
+            # source : https://archive.org/details/Book_1656 (E. Ashtor, Levant Trade in the Middle Ages : achats vénitiens en Syrie, navires du coton)
+            # source : https://www.economics.utoronto.ca/munro5/MunroItalianTextilesSMRH9.pdf (futaines)
+            - nom: Coton
+              icone: ☁️
+              zone: syrie
+              fiche: Venise l'achète brut et envoie des navires entiers le chercher. Une partie repart vers l'Allemagne, où les tisserands le mêlent au lin pour faire une étoffe solide, la futaine.
+              indices: ["Une fibre blanche, achetée brute et mêlée ensuite au lin.", "Il vient d'un pays des sultans mamelouks, du côté de Damas."]
+            # source : https://en.wikipedia.org/wiki/Cristallo
+            # source : https://www.ngv.vic.gov.au/essay/portrait-of-venice-majestic-murano/
+            - nom: Cendres de soude
+              icone: 🪨
+              zone: syrie
+              fiche: On brûle des plantes qui poussent près de la mer, et on garde la cendre. Mêlée à du sable ou à des galets broyés, elle les aide à fondre pour devenir du verre. Les verriers de Murano recherchent celle de Syrie pour leur verre transparent, le cristallo.
+              indices: ["Ce qui reste de plantes brûlées ; les verriers de Murano l'attendent.", "Elles viennent du même pays que le coton, du côté de Damas."]
+            # source : https://en.wikipedia.org/wiki/Cornaro_family
+            # source : https://en.wikipedia.org/wiki/Catherine_Cornaro
+            - nom: Sucre de canne
+              icone: 🍭
+              zone: chypre
+              fiche: Près d'Épiskopi, les Cornaro, une famille de Venise, exploitent une grande plantation. Des esclaves syriens ou arabes et des paysans non libres y travaillent. En 1489, Venise prend l'île à sa reine, Catherine Cornaro.
+              indices: ["Il est moulé en grands pains blancs et pointus.", "Il vient d'une île que Venise gouverne depuis 1489."]
+            # source : https://cvar.severis.org/en/history-today/9/2066-13-september-1518 (récit de Jacques le Saige)
+            # source : https://books.openedition.org/cidehus/18210 (paysans dépendants, taxe sur le sel)
+            - nom: Sel
+              icone: 🧂
+              zone: chypre
+              fiche: On le récolte sur un lac salé, près de Larnaca. Un voyageur raconte en 1518 que personne ne peut en prendre sans payer Venise. Les paysans non libres de l'île doivent même une taxe sur le sel.
+              indices: ["Il se dépose quand l'eau d'un lac s'évapore au soleil.", "Ce lac est près de Larnaca, sur une île de la Méditerranée."]
+            # source : https://en.wikipedia.org/wiki/L%27Aquila_saffron (récolte, 200 000 fleurs pour un kilo)
+            # source : https://www.giornaledistoria.net/wp-content/uploads/2018/09/nardecchia-DEF_16718.pdf (rue des Allemands)
+            # source : https://serena.atcult.it/index.php/schola/article/download/10576/10895/39327 (commerce, communauté allemande)
+            - nom: Safran
+              icone: 🌷
+              zone: abruzzes
+              fiche: Trois fils rouges par fleur, cueillis à la main ; il faut environ 200 000 fleurs pour un kilo. La ville de L'Aquila s'enrichit de ce commerce, et des marchands allemands s'y installent.
+              indices: ["Les fils rouges d'une fleur violette, cueillis à la main en octobre.", "Celui-ci vient d'Italie, des montagnes autour de L'Aquila."]
+          # Pages de carnet réparties entre les joueurs (secret) : chacun ne voit que les siennes et peut les partager.
+          # Mêmes sources que les fiches. TEXTES À VALIDER PAR LE MUSÉE.
+          carnets:
+            - "Le poivre et le gingembre sont chargés dans le même port d'Inde, Calicut."
+            - "La cannelle et les saphirs viennent de la même grande île, au sud de l'Inde."
+            - "Le girofle et la muscade poussent sur des îles lointaines, à l'est de Java."
+            - "La porcelaine et la rhubarbe viennent de l'empire des Ming."
+            - "La soie de la mer Caspienne et les turquoises de Nichapour viennent du même pays."
+            - "Le coton et les cendres pour le verre s'achètent du côté de Damas."
+            - "Le sucre et le sel viennent d'une île que Venise gouverne depuis 1489."
+            - "Le safran n'a pas traversé la mer ; il vient des montagnes d'Italie."
