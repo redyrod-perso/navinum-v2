@@ -776,7 +776,7 @@ test('auth : rattachement refusé non bloquant ; modes à venir et personnalisé
 
     const rfid = await api.auth.connecter({ mode: 'rfid' }).catch((e) => e);
     assert.equal(NavinumAPI.erreurs.decrire(rfid).code, 'MODE_INDISPONIBLE');
-    assert.match(rfid.message, /pas encore disponible/);
+    assert.match(rfid.message, /que sur un écran du musée/);
 
     api.auth.ajouterMode('borne', async () => ({ id: 'b', pseudo: 'Borne', anonyme: true, token: 'tb' }));
     assert.equal((await api.auth.connecter({ mode: 'borne' })).pseudo, 'Borne');

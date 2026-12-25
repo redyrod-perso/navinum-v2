@@ -18,7 +18,7 @@
 {# data-reglages (#504) : mode de la page (celui de l'exposition sur la sienne, #313 ; sinon celui du portail) et phrases de
    présence, lus par assets/portail/navinum.js.
    « En ce moment » (#400) : chaque page du portail compte parmi les présents, avec son exposition #}
-<body class="nv portail" data-reglages="{{ reglages_portail(expo is defined ? expo.mode : poste ? poste.exposition.mode : null)|json_encode }}" data-controller="portail--joueur portail--fenetre portail--presence{{ poste ? ' portail--poste' }}"
+<body class="nv portail" data-reglages="{{ reglages_portail(expo is defined ? expo.mode : poste ? poste.exposition.mode : null)|json_encode }}" data-controller="portail--joueur portail--fenetre portail--presence{{ poste ? ' portail--poste' }}"{{ poste ? ' data-poste' }}
       data-portail--presence-exposition-value="{{ expo is defined ? expo.id : '' }}"
       data-portail--presence-visibles-value="{% block presence_visibles %}false{% endblock %}">
     <header class="portail-entete">
@@ -36,10 +36,15 @@
                 <div class="portail-menu-contenu nv-carte">
                     <p class="nv-petit nv-doux" data-portail--joueur-target="menuNom"></p>
                     <a class="nv-bouton nv-bouton--large" href="{{ path('portail_profil') }}">Mon profil</a>
-                    <button type="button" class="nv-bouton nv-bouton--large" data-action="portail--joueur#deconnecter">Se déconnecter</button>
+                    {% if not poste %}<button type="button" class="nv-bouton nv-bouton--large" data-action="portail--joueur#deconnecter">Se déconnecter</button>{% endif %}
                 </div>
             </details>
-            <a class="nv-bouton nv-bouton--discret portail-connexion" href="{{ path('portail_connexion', { retour: app.request.requestUri }) }}" data-portail--joueur-target="connexion" data-action="portail--fenetre#ouvrirConnexion">Se connecter</a>
+            {# Écran du musée (#5) : qui joue, et « Terminer » toujours visible #}
+            {% if poste %}
+            <span class="portail-poste-joueur" data-portail--poste-target="joueur" hidden></span>
+            <button type="button" class="nv-bouton portail-connexion" data-portail--poste-target="terminer" data-action="portail--poste#terminer" hidden>Terminer</button>
+            {% endif %}
+            <a class="nv-bouton nv-bouton--discret portail-connexion" href="{{ path('portail_connexion', { retour: app.request.requestUri }) }}" data-portail--joueur-target="connexion"{{ poste ? ' data-portail--poste-target="connexion"' }} data-action="portail--fenetre#ouvrirConnexion">{{ poste and poste.lecteurBadge ? 'Passe ton badge' : 'Se connecter' }}</a>
         </div>
     </header>
     <main>{% block contenu %}{% endblock %}</main>
@@ -60,6 +65,7 @@
         </div>
     </dialog>
     {% endblock %}
+    {% if poste %}{% include 'portail/_poste.html.twig' only %}{% endif %}
     {# Étapes connues de la page (titre, exposition…), pour « Reprendre » et la présentation d'un jeu ; « < » et « > » codés : un texte saisi dans l'admin ne peut pas fermer ni fausser la balise #}
     <script type="application/json" id="portail-etapes">{{ index|json_encode(constant('JSON_HEX_TAG'))|raw }}</script>
 </body>

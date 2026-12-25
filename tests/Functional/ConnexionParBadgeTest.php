@@ -186,6 +186,7 @@ final class ConnexionParBadgeTest extends WebTestCase
         $this->assertSame([200, 'connecte', (string) $zoe->getId(), 'Zoé'], [$r['statut'], $r['etat'], $r['visiteur']['id'], $r['visiteur']['pseudo']]);
         $this->assertStringContainsString('no-store', $r['cache']);
         $this->assertSame(['id', 'pseudo', 'anonyme', 'avatarReglages'], array_keys($r['visiteur']));
+        $this->assertSame('jeu', $r['portee']);
         $this->assertArrayNotHasKey('appareil', $r, 'aucun secret d\'appareil');
         $this->assertStringNotContainsString($email, end($this->reponses));
         $this->assertTrue($this->vaut($r['token']));
@@ -539,6 +540,44 @@ final class ConnexionParBadgeTest extends WebTestCase
             $this->appel($ecran, '/api/visiteur/invite', ['pseudo' => 'Suivant']);
             $this->refus($this->appel(null, "/api/launch/$jeu/joueur"), 401, 'NON_IDENTIFIE', 'le joueur de l\'écran a changé');
         }
+    }
+
+    /** Jeu ouvert sans joueur, qui envoie se connecter au portail de l'écran : au retour, le joueur lui est remis, et à lui seul. */
+    public function testJoueurConnecteAuPortailPendantLeLancement(): void
+    {
+        [$poste, $ecran] = $this->poste(mode: ReglagesPortail::EN_LIGNE);
+        [, $autreEcran] = $this->poste('B');
+        $jeu = $this->lancer($ecran, $poste);
+        $numero = $this->badge($this->compte()['joueur']);
+        $jeton = $this->passer($ecran, $numero)['token'];
+        foreach ([null, $autreEcran] as $ailleurs) {
+            $this->appel($ailleurs, "/api/launch/$jeu/visiteur", jeton: $jeton);
+            $this->refus($this->appel(null, "/api/launch/$jeu/joueur"), 401, 'NON_IDENTIFIE', 'pas depuis cet écran');
+        }
+        $this->assertSame(200, $this->appel($ecran, "/api/launch/$jeu/visiteur", jeton: $jeton)['statut']);
+        $this->assertSame('Zoé', $this->appel(null, "/api/launch/$jeu/joueur")['visiteur']['pseudo'] ?? null);
+        $this->refus($this->appel(null, "/api/launch/$jeu/joueur"), 401, 'NON_IDENTIFIE', 'une seule fois');
+    }
+
+    /** Badge passé sur un écran qui ouvre une étape : le jeu se lance, avec le joueur ; écran libre : la page de l'étape. */
+    public function testBadgePuisJeuDirectement(): void
+    {
+        [$poste, $ecran] = $this->poste();
+        $this->em()->clear();
+        $poste = $this->em()->find(Poste::class, $poste->getId());
+        $poste->setDestination(Poste::ETAPE)->setEtape($poste->getExposition()->getParcours()->first()->getParcoursInteractifs()->first());
+        $this->em()->flush();
+        $ouvre = function () use ($ecran): string {
+            $this->appel($ecran, '/poste', methode: 'GET');
+            $this->assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
+
+            return (string) $this->client->getResponse()->headers->get('Location');
+        };
+        $this->assertStringStartsWith('/expositions/', $ouvre());
+        $this->passer($ecran, $this->badge($this->compte()['joueur']));
+        $this->assertStringStartsWith('https://jeu.test/?nv=', $jeu = $ouvre());
+        parse_str((string) parse_url($jeu, \PHP_URL_QUERY), $requete);
+        $this->assertSame('Zoé', $this->appel(null, "/api/launch/{$requete['nv']}/joueur")['visiteur']['pseudo'] ?? null);
     }
 
     /** Un nom donné dans le jeu prend l'écran, comme sur le portail ; la session d'un téléphone, jamais. */

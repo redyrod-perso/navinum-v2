@@ -160,8 +160,9 @@ export class ApiClient {
             return await this.executeRequest(method, endpoint, data, options);
         } catch (error) {
             // Retry seulement pour les erreurs réseau
-            if (error instanceof NetworkError && attempt < this.config.retryAttempts) {
-                this.config.log(`Retry ${attempt}/${this.config.retryAttempts - 1} après ${this.config.retryDelay}ms...`);
+            const essais = options.essais ?? this.config.retryAttempts;
+            if (error instanceof NetworkError && attempt < essais) {
+                this.config.log(`Retry ${attempt}/${essais - 1} après ${this.config.retryDelay}ms...`);
                 await new Promise(resolve => setTimeout(resolve, this.config.retryDelay));
                 return this.requestWithRetry(method, endpoint, data, options, attempt + 1);
             }
@@ -176,7 +177,10 @@ export class ApiClient {
     async executeRequest(method, endpoint, data = null, options = {}) {
         // `reponse: 'blob'` : corps d'une réponse réussie lu en binaire (fichier audio…), erreurs toujours en JSON
         // `discret: true` : données jamais écrites dans la console, même en mode debug (numéro de badge)
-        const { params = {}, headers = {}, reponse: typeReponse = null, discret = false, ...fetchOptions } = options;
+        // `delai` (ms) et `essais` : à la place des réglages communs, pour une réponse attendue tout de suite
+        const {
+            params = {}, headers = {}, reponse: typeReponse = null, discret = false, delai = this.config.timeout, essais, ...fetchOptions
+        } = options;
 
         // Configuration de la requête
         let requestConfig = {
@@ -205,7 +209,7 @@ export class ApiClient {
 
         // AbortController pour le timeout (minuteur toujours libéré, même si fetch échoue)
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), this.config.timeout);
+        const timeoutId = setTimeout(() => controller.abort(), delai);
 
         try {
             const response = await fetch(url, {
@@ -241,7 +245,7 @@ export class ApiClient {
 
         } catch (error) {
             if (error.name === 'AbortError') {
-                throw new NetworkError(`Timeout après ${this.config.timeout}ms`, error);
+                throw new NetworkError(`Timeout après ${delai}ms`, error);
             }
 
             if (error instanceof NavinumAPIError) {

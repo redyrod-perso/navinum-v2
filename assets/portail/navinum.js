@@ -13,8 +13,16 @@ const stockageDuJeu = {
     removeItem: (cle) => { memoireDuJeu.delete(cle); },
 };
 
+/**
+ * Page ouverte sur un écran du musée (#5, `data-poste` sur <body>, posé par le serveur) : la session du joueur est tenue par le
+ * serveur, rien de lui n'est écrit dans le navigateur.
+ */
+export const SUR_POSTE = document.body?.dataset.poste !== undefined;
+
 // Instance partagée de la librairie @navinum/api pour les contrôleurs du portail (chargée par /build/navinum-api.js).
-export const api = ORIGINE_JEU ? new window.NavinumAPI({ storage: stockageDuJeu }) : new window.NavinumAPI();
+export const api = ORIGINE_JEU ? new window.NavinumAPI({ storage: stockageDuJeu }) : new window.NavinumAPI({ poste: SUR_POSTE });
+// Qui joue ? Attendu avant les contrôleurs, qui lisent le joueur en arrivant ; sans réponse, l'écran est montré libre
+if (SUR_POSTE) await api.poste.demarrer();
 
 /**
  * Réglages du portail (#504, `App\Portail\Reglages`), écrits par le serveur dans `data-reglages` de <body> : `mode`
@@ -97,7 +105,8 @@ export function progressionDuJoueur() {
  */
 export async function ouvrirJeu(etape, { exposition, nouvelle = false, ouverte = null } = {}) {
     const adresse = new URL(await api.portail.lancer(etape, { exposition }), window.location.href);
-    noterPartie(etape, adresse.searchParams.get('nv'));
+    // Écran du musée : le jeu seulement, sans le jeton de la partie d'un joueur
+    noterPartie(etape, SUR_POSTE ? null : adresse.searchParams.get('nv'));
     if (nouvelle) adresse.searchParams.set('nvnouvelle', '1');
     if (ouverte) {
         adresse.searchParams.set('nvouverte', ouverte);
@@ -111,7 +120,8 @@ export async function ouvrirJeu(etape, { exposition, nouvelle = false, ouverte =
 
 // Page ressortie du cache du navigateur au retour d'un jeu : relue, sinon elle montrerait la progression d'avant la partie
 window.addEventListener('pageshow', ({ persisted }) => {
-    if (persisted && partieAttendue()) window.location.reload();
+    // Écran du musée : le joueur a pu changer entre-temps
+    if (persisted && (SUR_POSTE || partieAttendue())) window.location.reload();
 });
 
 /**
@@ -127,9 +137,9 @@ export function publierPresence(maj) {
     window.dispatchEvent(new CustomEvent('portail:presence', { detail: presence }));
 }
 
-/** Le joueur de l'appareil a un compte (seuls les comptes voient qui se montre, #400). */
+/** Le joueur est connecté à son compte (seuls les comptes voient qui se montre, #400) ; un badge n'ouvre pas le compte (#5). */
 export function estUnCompte(joueur = api.auth.joueur()) {
-    return Boolean(joueur && joueur.token && joueur.anonyme === false);
+    return Boolean(joueur && joueur.token && joueur.anonyme === false && joueur.portee !== 'jeu');
 }
 
 /**

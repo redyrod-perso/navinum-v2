@@ -244,6 +244,9 @@ final class PosteEcranTest extends WebTestCase
         $this->assertStringContainsString('portail--poste', (string) $corps->attr('data-controller'));
         $this->assertSame(ReglagesPortail::SUR_PLACE, json_decode((string) $corps->attr('data-reglages'), true)['mode'], 'mode de l\'exposition du poste');
 
+        $this->assertStringContainsString('no-store', $cache = (string) $this->client->getResponse()->headers->get('Cache-Control'), '« Retour » ne ramène pas le joueur précédent');
+        $this->assertStringContainsString('private', $cache);
+
         $ordinaire = function (string $cas, string $url = '/conditions', array $entetes = []): void {
             $this->em()->clear();
             $page = $this->client->request('GET', $url, server: $entetes);

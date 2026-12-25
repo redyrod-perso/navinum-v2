@@ -21,7 +21,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * Joueur en place sur un écran du musée (#5), pour les pages du portail ouvertes sur cet écran. Le poste est reconnu par son
  * cookie ({@see PosteCourant}) ; un jeu passe par son lancement ({@see LaunchController::badge()}).
  *
- * Réponse `EtatPoste` : `{ etat, visiteur?, token?, expiresAt? }`, `etat` parmi `libre`, `connecte`, `pseudo`, `occupe`.
+ * Réponse `EtatPoste` : `{ etat, visiteur?, portee?, token?, expiresAt? }`, `etat` parmi `libre`, `connecte`, `pseudo`, `occupe` ;
+ * `portee` : `jeu` (session ouverte par un badge) ou `compte`.
  * - POST /api/poste/session                     → état du poste, avec un jeton pour le joueur en place, et `poste` : ses
  *                                                 réglages (`delaiPresence`, `delaiFermeture`, `lecteurBadge`, `mercure`)
  * - POST /api/poste/badge  {numero, remplacer?} → passage d'un badge ; `remplacer: true` prend la place du joueur
@@ -107,7 +108,7 @@ final class PosteController
         $jeton = $this->jetons->issue($session, $session->getPosteDepuis()->getTimestamp());
         $this->em->flush();
 
-        return ['etat' => $resultat['etat'], 'visiteur' => VisiteurController::profile($session->getVisiteur())] + $jeton;
+        return ['etat' => $resultat['etat'], 'visiteur' => VisiteurController::profile($session->getVisiteur()), 'portee' => $session->getPortee()] + $jeton;
     }
 
     /** Un jeu, sur son sous-domaine, est du même site : le cookie du poste partirait avec sa requête. */

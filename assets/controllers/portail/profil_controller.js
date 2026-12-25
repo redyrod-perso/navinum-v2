@@ -17,6 +17,7 @@ export default class extends Controller {
     static outlets = ['portail--avatar', 'portail--badge'];
 
     async connect() {
+        if (api.auth.joueur()?.portee === 'jeu') return; // session par badge (#5) : progression et médailles seulement
         let profil = null;
         try {
             // Depuis un jeu (#542) : le joueur de l'interactif, reçu par postMessage, jamais celui du portail

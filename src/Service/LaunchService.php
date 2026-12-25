@@ -38,6 +38,7 @@ final class LaunchService
         private readonly RessourcesLourdes $ressources,
         private readonly SessionsDePoste $sessions,
         private readonly Security $security,
+        private readonly PosteCourant $posteCourant,
         #[Autowire('%env(INTERACTIFS_URL)%')] private readonly string $interactifsUrl,
     ) {
     }
@@ -183,7 +184,8 @@ final class LaunchService
         if (null !== ($log = $token->getLogVisite()) && null === $log->getVisiteur()) {
             $log->setVisiteur($visiteur);
         }
-        if (!$token->vientDUnPoste()) {
+        // Écran du musée : seulement si le joueur s'est connecté sur le portail de cet écran (cookie), pas dans le jeu
+        if (!$token->vientDUnPoste() || true === $this->posteCourant->actuel()?->getId()->equals($token->getPoste()?->getId())) {
             $this->ouvrirRemise($token);
         }
         $this->em->flush();

@@ -825,3 +825,20 @@ body.nv {
 @media (orientation: landscape) and (max-height: 500px) {
     .nv-voile-pause { gap: var(--nv-esp-2); padding: var(--nv-esp-2); }
 }
+
+/* ---------------------------------------------------------------- « Toujours là ? » (#5)
+   Écran du musée laissé sans action : fenêtre posée par la librairie (`api.poste`) par-dessus la page ou le jeu. */
+.nv-presence {
+    box-sizing: border-box; width: min(100% - 2 * var(--nv-esp-4), 30rem); max-height: calc(100dvh - 2 * var(--nv-esp-3)); overflow: auto;
+    padding: var(--nv-esp-5); border: 1px solid var(--nv-bordure-forte); border-radius: var(--nv-rayon-grand);
+    background: var(--nv-surface); color: var(--nv-texte); box-shadow: var(--nv-ombre); text-align: center;
+}
+.nv-presence::backdrop { background: color-mix(in srgb, var(--nv-fond) 80%, transparent); }
+.nv-presence__titre { margin: 0; font-size: var(--nv-taille-titre-1); }
+.nv-presence__texte { margin: var(--nv-esp-3) 0 var(--nv-esp-5); font-size: 1.15rem; }
+.nv-presence__nombre { display: inline-block; min-width: 2ch; color: var(--nv-recompense); font-size: 1.6em; font-variant-numeric: tabular-nums; }
+.nv-presence__oui { width: 100%; min-height: 72px; font-size: 1.35rem; }
+@media (max-height: 30rem) {
+    .nv-presence { padding: var(--nv-esp-4); }
+    .nv-presence__texte { margin-block: var(--nv-esp-2) var(--nv-esp-3); }
+}

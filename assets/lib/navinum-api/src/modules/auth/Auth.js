@@ -48,9 +48,6 @@ function changementDemande() {
  *           (facultatif : par défaut, révocation du jeton visiteur, `POST /api/visiteur/deconnexion`)
  */
 
-/** Modes prévus par la feuille de route, pas encore branchés côté serveur. */
-const MODES_A_VENIR = ['rfid'];
-
 /**
  * Module d'authentification des joueurs, partagé par tous les interactifs.
  *
@@ -110,7 +107,19 @@ export class Auth {
     }
 
     /**
-     * Modes de connexion utilisables maintenant.
+     * Garder le joueur sur cet appareil ? Jamais sur un écran du musée (#5), quoi que demande la page.
+     * @type {boolean|undefined}
+     */
+    get memoriser() {
+        return this.api.poste?.actif ? false : this.conserver;
+    }
+
+    set memoriser(valeur) {
+        this.conserver = valeur;
+    }
+
+    /**
+     * Modes de connexion utilisables maintenant. `rfid` (badge) : seulement sur un écran enregistré du musée ({@link Poste}).
      * @returns {string[]}
      *
      * @example
@@ -168,8 +177,8 @@ export class Auth {
         const mode = options.mode || 'invite';
         const contrat = this.fournisseurs.get(mode);
         if (!contrat) {
-            throw erreurs.creer('MODE_INDISPONIBLE', MODES_A_VENIR.includes(mode)
-                ? `La connexion « ${mode} » n’est pas encore disponible.`
+            throw erreurs.creer('MODE_INDISPONIBLE', mode === 'rfid'
+                ? 'La connexion par badge n’est disponible que sur un écran du musée.'
                 : `Mode de connexion inconnu : « ${mode} ».`);
         }
 
@@ -293,6 +302,7 @@ export class Auth {
      * Reprend le joueur conservé sur cet appareil, quel que soit son mode (invité, compte, OAuth) : session encore
      * valide, sinon reprise par le secret d'appareil (même profil) ; à défaut, le joueur remis par le lancement (interactif
      * servi sur son sous-domaine, #118). Rattache aussi la partie lancée (`?nv=`).
+     * Sur un écran enregistré du musée, rien n'est conservé : le serveur dit qui joue.
      *
      * @param {Object} [options]
      * @param {Object} [options.lancement] - Contexte de lancement (par défaut celui de `api.launch()`)
@@ -303,7 +313,8 @@ export class Auth {
      */
     async reprendre(options = {}) {
         // Après « Ce n'est pas moi », le joueur du lancement n'est jamais repris : c'est un autre joueur qui arrive
-        const conserve = this.stockage.lire() ?? (changementDemande() ? null : await this.joueurDuLancement(options));
+        const connu = this.api.poste?.actif ? await this.api.poste.joueur() : this.stockage.lire();
+        const conserve = connu ?? (changementDemande() ? null : await this.joueurDuLancement(options));
         if (!conserve || !conserve.pseudo) return null;
         let joueur = conserve;
         if (!conserve.token || ModeInvite.expire(conserve)) {
@@ -547,12 +558,28 @@ export class Auth {
     }
 
     /**
+     * Joueur donné par le serveur sur un écran du musée, ou null. Les écouteurs ne sont prévenus que si ce qu'ils montrent change.
+     * @param {Joueur|null} joueur
+     * @interne Réservé à {@link Poste}.
+     */
+    placer(joueur) {
+        const montre = (j) => JSON.stringify(j && [j.id, j.pseudo, j.avatar ?? null, j.avatarReglages ?? null, j.portee]);
+        const avant = montre(this.joueurCourant);
+        this.joueurCourant = joueur;
+        if (montre(joueur) !== avant) this.notifier(joueur);
+    }
+
+    /**
      * Déconnecte le joueur : sa session est révoquée côté serveur (jetons invalides immédiatement) et il est
      * oublié sur cet appareil. À appeler en fin de partie sur une borne partagée. Jamais bloquant.
      *
      * @returns {Promise<void>}
      */
     async deconnecter() {
+        if (this.api.poste?.surPortail) {
+            await this.api.poste.terminer();
+            return;
+        }
         const joueur = this.joueur();
         this.oublier();
         if (joueur && joueur.token) {

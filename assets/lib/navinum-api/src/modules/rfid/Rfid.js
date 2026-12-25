@@ -130,6 +130,34 @@ export class Rfid {
     }
 
     /**
+     * Passages d'un écran du musée (#5) : chacun est remis **sans son numéro**, avec de quoi l'envoyer au serveur. Cède la place à
+     * une activation et à un jeu qui écoute ({@link Rfid#surBadge}) ; un badge laissé sur le lecteur ne compte qu'une fois.
+     * NFC : ouvert aussitôt si le visiteur l'a déjà permis ici, sinon par {@link Rfid#ouvrirNfc}.
+     *
+     * @param {function({envoyer: function({remplacer: boolean}): Promise<EtatPoste>}): void} rappel
+     * @returns {function(): void} Arrêt de l'écoute
+     * @interne Réservé à {@link Poste}.
+     */
+    surPassage(rappel) {
+        const noter = creerPassages(() => globalThis.performance.now());
+        const arreter = this.lecteur.ecouter({
+            surBadge: ({ numero, source }) => {
+                const { ecart } = noter(numero);
+                if (this.ecoutesJeu.size || source === 'simule' || ecart < ANTI_REBOND) return;
+                rappel({ envoyer: ({ remplacer }) => this.api.postes.badge({ numero, remplacer }) });
+            },
+            surReserve: ({ numero }) => { noter(numero); },
+        });
+        let arrete = false;
+        if (this.sources().includes('nfc')) {
+            Promise.resolve(this.fenetre.navigator.permissions?.query({ name: 'nfc' }))
+                .then((permission) => (permission?.state === 'granted' && !arrete ? this.lecteur.nfc.demarrer() : null))
+                .catch(() => { /* NFC éteint, ou permission inconnue de ce navigateur */ });
+        }
+        return () => { arrete = true; arreter(); };
+    }
+
+    /**
      * Remet un passage aux jeux, sans son numéro.
      * @param {PassageBadge} passage
      * @private
