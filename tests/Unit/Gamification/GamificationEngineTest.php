@@ -4,6 +4,8 @@ namespace App\Tests\Unit\Gamification;
 
 use App\Gamification\GamificationEngine;
 use App\Gamification\RulesSchema;
+use App\Partie\Difficultes;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class GamificationEngineTest extends TestCase
@@ -108,5 +110,61 @@ class GamificationEngineTest extends TestCase
         $errors = RulesSchema::validate(['xp' => [['evenement' => 'e', 'points' => 'score * (2']]]);
         $this->assertCount(1, $errors);
         $this->assertStringStartsWith('xp[0].points : expression invalide', $errors[0]);
+    }
+
+    /** #641 : une médaille n'est gagnable que si une règle peut la donner avec les valeurs que le serveur connaît. */
+    #[DataProvider('reglesDeMedaille')]
+    public function testMedaillesPossibles(bool $attendu, array $regle, array $scoreSession = [], bool $niveaux = false): void
+    {
+        $regles = ['medailles' => [['medaille' => 'M'] + $regle], 'scoreSession' => $scoreSession];
+
+        $this->assertSame($attendu ? ['M'] : [], $this->engine->medaillesPossibles($regles, $niveaux));
+    }
+
+    public static function reglesDeMedaille(): iterable
+    {
+        $si = static fn (string $condition, string $evenement = 'jeu.fini'): array => ['evenement' => $evenement, 'si' => $condition];
+
+        yield 'sans condition' => [true, ['evenement' => 'jeu.fini']];
+        yield 'condition vide' => [true, $si(' ')];
+        yield 'valeur déclarée par le jeu' => [false, $si('victoire')];
+        yield 'valeur déclarée, en partie' => [false, $si("evenement == 'jeu.fini' and rang == 1")];
+        yield 'evenement seul' => [true, $si("evenement == 'jeu.fini'", 'jeu.*')];
+        yield 'niveau, jeu avec niveaux' => [true, $si("difficulte == 'facile'"), [], true];
+        yield 'niveau, jeu sans niveaux' => [false, $si("difficulte == 'facile'")];
+        yield 'niveau et valeur déclarée' => [false, $si("difficulte == 'facile' and victoire"), [], true];
+        yield 'événement contrôlé' => [true, $si('victoire'), ['jeu.fini']];
+        yield 'autre événement contrôlé' => [false, $si('victoire'), ['jeu.fini.bis', 'quiz.*']];
+        yield 'motif du côté contrôlé' => [true, $si('victoire'), ['jeu.*']];
+        yield 'motif du côté de la règle' => [true, $si('victoire', 'jeu.*'), ['jeu.fini']];
+        yield 'motifs des deux côtés' => [true, $si('victoire', 'jeu.*'), ['jeu.fin.*']];
+        yield 'motifs des deux côtés, dans l\'autre sens' => [true, $si('victoire', 'jeu.fin.*'), ['jeu.*']];
+        yield 'motifs sans événement commun' => [false, $si('victoire', 'jeu.*'), ['quiz.*']];
+        yield 'condition invalide' => [false, $si('victoire and'), ['jeu.fini']];
+        yield 'condition trop longue' => [false, $si('victoire'.str_repeat(' or victoire', 20)), ['jeu.fini']];
+        yield 'sans événement' => [false, []];
+    }
+
+    public function testMedaillesPossiblesAttribuablesEtReglesMalFormees(): void
+    {
+        $this->assertSame([], $this->engine->medaillesPossibles(null, true));
+        $this->assertSame(['A', 'B'], $this->engine->medaillesPossibles([
+            'attribuables' => ['A', 3, ''],
+            'medailles' => ['texte', ['evenement' => 'jeu.fini'], ['medaille' => 'A', 'evenement' => 'jeu.fini', 'si' => 'victoire'], ['medaille' => ' B ', 'evenement' => 'jeu.fini']],
+        ], false));
+    }
+
+    /** Manifestes livrés : seul le jeu qui calcule ses résultats dans le navigateur a des médailles impossibles (#477). */
+    public function testMedaillesPossiblesDesManifestesLivres(): void
+    {
+        $impossibles = [];
+        foreach (glob(\dirname(__DIR__, 3).'/public/interactifs/*/navinum.json') as $fichier) {
+            $manifeste = json_decode((string) file_get_contents($fichier), true, flags: \JSON_THROW_ON_ERROR);
+            $regles = $manifeste['gamification']['regles'] ?? null;
+            $possibles = $this->engine->medaillesPossibles($regles, null !== Difficultes::declaration($manifeste['configSchema'] ?? null));
+            array_push($impossibles, ...array_diff(array_column($regles['medailles'] ?? [], 'medaille'), $possibles));
+        }
+
+        $this->assertEqualsCanonicalizing(['Premier coup de pinceau', 'Sans une égratignure', 'Grand dévoilement', 'Petit voyageur', 'Globe-trotteur'], $impossibles);
     }
 }
