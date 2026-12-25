@@ -241,6 +241,10 @@ class PartieEnchainementTest extends WebTestCase
         $this->post("/api/session/$g/epreuve", ['epreuve' => self::MANCHE_2]);
         $this->post("/api/session/$g/verifier", ['element' => 0, 'reponse' => 2]);
         $this->post("/api/session/$g/verifier", ['element' => 1, 'reponse' => 1]);
+        $this->assertTrue($evenement()['body']['enAttente'], 'Tom joue encore : jugé à la fin de la manche (#609)');
+        foreach ([0, 1] as $rang) {
+            $this->post("/api/session/$g/verifier", ['element' => $rang, 'reponse' => null], 'Tom');
+        }
         $this->assertSame(10, $evenement()['body']['gamification']['xp'][0]['points'], 'manche 2 : 1 seule, sans les points de la 1');
     }
 

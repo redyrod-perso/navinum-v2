@@ -876,6 +876,7 @@ await api.auth.connecter({ pseudo: 'Léa' });         // joueur identifié
 api.gamification.onGains(gains => afficher(gains));  // à chaque XP ou nouvelle médaille
 const gains = await api.gamification.evenement('quiz.completed', { score: 8, total: 10 });
 // { xp: [{ typologie: 'Joueur', points: 80 }], medailles: [{ libelle: 'Sans faute', … }], totalXp: 240 }
+const gainsFinaux = await api.gamification.resultat(partie, 'quiz.completed'); // fin d'une partie : attend les autres joueurs
 await api.gamification.demanderMedaille('Explorateur'); // médaille « attribuable » par l'interactif
 api.gamification.bilan();                            // { xp, medailles, totalXp } depuis l'ouverture de la page
 const medailles = await api.gamification.medailles(); // catalogue de l'interactif : [{ libelle, description, image,
@@ -884,6 +885,11 @@ const medailles = await api.gamification.medailles(); // catalogue de l'interact
 
 - `evenement()` est **jamais bloquant** : en mode autonome (sans `?nv=`), sans joueur identifié ou en cas d'erreur
   réseau, il rend `null` et le jeu continue. Chaque appel prolonge aussi la session du joueur.
+- **Résultat d'une partie : `resultat(partie, type, donnees, { surAttente })`** (0.95.0, #609). Quand chacun joue de son côté
+  (`partage: false`), un joueur peut finir avant les autres : la victoire et la fin ne sont pas encore connues. Le serveur
+  garde son résultat et compte ses gains à la fin de l'épreuve, **même s'il a quitté l'écran ou fermé la page**. `resultat()`
+  attend cette fin et rend les vrais gains ; `surAttente()` est appelée si le joueur doit patienter. Avec `evenement()`, le
+  serveur fait la même chose, mais le jeu reçoit seulement `{ …, enAttente: true }`. Une épreuve partagée répond tout de suite.
 - **Niveaux de difficulté** (0.84.0, #571, jeu qui déclare `x-navinum.difficultes`) : les règles lisent `difficulte`,
   l'`id` du niveau. Événement de `scoreSession` : niveau de la partie, contrôlé par le serveur, rien à envoyer. Autre
   événement : `evenement('salle.exploree', { difficulte: 'balade' })`, et `groupe` à plusieurs (le niveau de la partie
@@ -964,7 +970,7 @@ libellé unique dans le groupe. Sans visiteur connecté, `rejoindre()` lève `NO
 const partie = api.multijoueur.partie({ objectif: theme => questions(theme).length }); // ou un nombre
 
 partie.onChange((etat, avant) => {
-    // etat : { etape: 'hors'|'lobby'|'en_cours'|'terminee', groupe, nomGroupe, code, prive, places, options, exclu,
+    // etat : { etape: 'hors'|'lobby'|'en_cours'|'terminee', groupe, nomGroupe, code, prive, places, options, exclu, fermee,
     //          moi, joueurs: [{ nom, score, leader, moi, parti }], leader, joueursMax, joueursMin, seul, variante, objectif, score, gagnant,
     //          victoire, debut, presents, epreuve }
     if (avant.etape === 'lobby' && etat.etape === 'en_cours') afficherQuestions(etat.theme);
@@ -1104,6 +1110,10 @@ await partie.rejoindreParCode(code || saisie, 'Tom');   // espaces, tirets, minu
   partie, voir [Niveaux de difficulté](#niveaux-de-difficulté)).
 - Erreurs : `SESSION_INTROUVABLE` (code inconnu), `EXCLU`, `TROP_DE_TENTATIVES` (trop de codes essayés),
   `NON_LEADER`, `PARTIE_DEMARREE` (réglages et exclusion : dans le lobby seulement, sauf le niveau de difficulté).
+- **Partie fermée sans le joueur** (0.95.0, #609) : plus personne n'est là depuis le délai de retour (`x-navinum.retour.delai` ;
+  15 minutes au moins dans une salle d'attente), le serveur ferme la partie. Le joueur qui sort de veille passe à l'étape
+  `hors` avec **`etat.fermee: true`**, en pleine partie comme dans la salle d'attente, sans reprise possible ; les écrans
+  communs lui disent pourquoi. Un jeu qui dessine ses propres écrans revient à son accueil dès l'étape `hors`.
 - **Partie d'une autre étape** (0.86.0, #591) : le même jeu peut être placé dans plusieurs étapes réglées différemment. Une
   partie se joue toujours avec la configuration de **son** étape. Si la page du joueur vient d'ailleurs, toute entrée
   (`rejoindre()`, `rejoindreParCode()`, `accepterInvitation()`, `creer()` d'un groupe public déjà
@@ -1200,10 +1210,15 @@ partie.onSignal(({ joueur, type, donnees, moi }) => {
   trop tôt attend son tour ; un nouveau signal **du même type remplace** celui qui attend (seul le dernier part) ; les
   types en attente partent chacun leur tour.
 - `type` : `^[a-z][a-z0-9._-]{0,31}$` ; `donnees` : JSON, **512 octets** au plus. Sinon `signaler()` lève `VALIDATION`.
-- Jamais bloquant : erreurs réseau et refus du serveur (`TROP_DE_REQUETES`, 429) journalisés ; hors d'un groupe,
-  `signaler()` rend `false`.
+- **Un seul envoi à la fois** (#609) : si le serveur met plus d'un intervalle à répondre (réseau lent, serveur chargé), la
+  suite attend sa réponse, 5 s au plus, et seule la dernière donnée de chaque type part. Un signal perdu (réseau,
+  `TROP_DE_REQUETES`) est suivi d'une seconde de pause ; il ne repart que si rien de plus récent du même type ne l'a
+  remplacé, et pas au-delà de 5 s.
+- **Signaux qui se complètent** (un chemin, des annonces : en perdre un fausse la suite) : tant que
+  `partie.signalEnCours(type)` est vrai, garder les nouvelles données et les mettre toutes dans le signal suivant.
+- Jamais bloquant : erreurs réseau et refus du serveur journalisés ; hors d'un groupe, `signaler()` rend `false`.
 - Pour des positions : envoyer quand la direction ou la vitesse change (pas à chaque image), interpoler chez les autres.
-- Sans le module : `api.sessions.signal(groupe, { type, donnees }, { visiteurToken })` (`POST /api/session/{id}/signal`
+- Sans le module (jamais renvoyé si le réseau manque) : `api.sessions.signal(groupe, { type, donnees }, { visiteurToken })` (`POST /api/session/{id}/signal`
   → 202), publié sur le canal de la partie (`partie.signal` → `{ joueur, type, donnees }`).
 
 ### Bot : un joueur seul ne joue jamais seul (#332)

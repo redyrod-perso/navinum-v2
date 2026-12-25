@@ -103,4 +103,23 @@ class ChronologieTest extends TestCase
         ]);
         $this->assertSame(['Léa', 'Léa', 'tom-tel', null], array_column($evenements, 'acteur'));
     }
+
+    /** #609 : les signaux ne sont plus écrits un par un ; leur bilan, leurs refus et leurs échecs restent lisibles. */
+    public function testBilanEtRefusDesSignaux(): void
+    {
+        $lignes = [
+            self::journal('2026-12-11T19:46:00.100000+00:00', 'signaux', ['cle' => self::CLE, 'partie' => 'ABC123', 'emetteur' => 'Léa', 'connexion' => 'lea-tel', 'route' => 'api_session_signal',
+                'de' => '2026-12-11T19:45:00.000+00:00', 'a' => '2026-12-11T19:45:59.750+00:00', 'acceptes' => 230, 'types' => ['position' => 228, 'viens-ici' => 2], 'refus' => 3, 'echecs' => 1, 'lentes' => 2]),
+            self::journal('2026-12-11T19:46:30.000000+00:00', 'signaux', ['cle' => self::CLE, 'emetteur' => 'Tom', 'de' => '2026-12-11T19:46:29.000+00:00', 'a' => '2026-12-11T19:46:29.000+00:00', 'acceptes' => 1, 'types' => ['position' => 1]]),
+            self::journal('2026-12-11T19:45:10.000000+00:00', 'signal.refuse', ['cle' => self::CLE, 'emetteur' => 'Léa', 'type' => 'position', 'intervalle' => 250]),
+        ];
+        $this->assertSame([
+            'signal position refusé : plus d\'un par 250 ms',
+            'signaux de 20:45:00 à 20:45:59 : 230 (position 228, viens-ici 2), 3 refusés, 1 en échec, 2 lents',
+            'signaux de 20:46:29 à 20:46:29 : 1 (position 1)',
+        ], array_column(Chronologie::assembler('ABC123', $lignes), 'texte'));
+
+        // « Sans les signaux » : les refus restent, ce sont eux qu'on cherche
+        $this->assertSame(['signal position refusé : plus d\'un par 250 ms'], array_column(Chronologie::assembler('ABC123', $lignes, [], ['partie.signal']), 'texte'));
+    }
 }

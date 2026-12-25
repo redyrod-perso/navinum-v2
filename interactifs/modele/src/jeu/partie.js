@@ -1,7 +1,7 @@
 /** Déroulement de la partie : chaque changement (le joueur, un autre joueur ou le serveur) redessine l'écran. */
 import { annoncer } from '../affichage/dom.js';
 import { attendreAnnonce, departDeLaPartie } from '../logique/attente.js';
-import { ecranDe, memoireApresPartie, titreDeFin } from '../logique/enigmes.js';
+import { ecranDe, memoireApresPartie, resteAJouer, titreDeFin } from '../logique/enigmes.js';
 import { api, etatLocal } from '../etat.js';
 import { rendre } from '../ecrans/rendre.js';
 import { memoriser } from './actions.js';
@@ -19,15 +19,18 @@ export function surChangement(etat, avant) {
         etatLocal.enigmeFocalisee = null;
     }
     suivreBadges(ecran === 'jeu');
-    // Fin de partie : une fois ; le serveur reprend score, total et victoire de la partie
+    // Fin de partie : une fois ; le serveur reprend score, total et victoire de la partie. Chacun joue de son côté : celui
+    // qui finit avant les autres attend ses gains, comptés à la fin de l'épreuve même s'il s'en va (#609, `resultat()`)
     if (ecran === 'fin' && !etatLocal.finEnvoyee) {
         etatLocal.finEnvoyee = true;
-        api.gamification.evenement('enigmes.terminees', { groupe: etat.groupe, joueur: etat.moi }).catch(() => null);
+        api.gamification.resultat(etatLocal.partie, 'enigmes.terminees', { joueur: etat.moi });
         const apres = memoireApresPartie(etatLocal.memoire, etat.score);
         etatLocal.memoire = apres.memoire;
         etatLocal.recordBattu = apres.battu;
         if (!etatLocal.config.modeBorne) memoriser();
         annoncer(titreDeFin(etat));
+    } else if (ecran === 'fin' && resteAJouer(avant) && !resteAJouer(etat)) {
+        annoncer(titreDeFin(etat)); // les autres ont fini : le vrai résultat
     }
     if (ecran === 'accueil') {
         // Borne : après une partie, le joueur suivant donne son nom avant les écrans communs

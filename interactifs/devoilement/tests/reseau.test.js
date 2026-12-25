@@ -448,3 +448,30 @@ test('« Commencer maintenant » (#541) : proposé à l’hôte ou au joueur seu
     // Un joueur qui a manqué la publication relit l'état partagé (#428) : il y trouve le départ avancé, comme les autres
     assert.equal(annonceDeManche(1)(null, avance), 13_000);
 });
+
+// #609 : la librairie n'a qu'un signal en cours par joueur ; ceux qui attendent se remplaceraient, chemin et captures perdus
+test('réseau lent : les points attendent la réponse du signal précédent, puis partent tous, en plusieurs signaux courts', () => {
+    const em = creerEmetteur(250);
+    noter(em, { x: 0, y: 0 }, 'droite');
+    assert.deepEqual(aEnvoyer(em, 0).p, [[0, 0]]);
+    // Zigzag pendant 5 s sans réponse du serveur : 40 changements de direction
+    const coins = [];
+    for (let k = 1; k <= 40; k += 1) {
+        noter(em, { x: k, y: k % 2 }, k % 2 ? 'bas' : 'droite');
+        if (k > 1) coins.push([k - 1, (k - 1) % 2]);
+        assert.equal(aEnvoyer(em, k * 125, { f: 1 }, { enCours: true, forcer: true }), null, 'rien ne part, même forcé');
+    }
+    coins.push([40, 0]);
+    const envoyes = [];
+    for (let t = 6000; envoyes.length < 10; t += 1) {
+        const d = aEnvoyer(em, t, { f: 1, c: [1, 1000], s: [16000, 123456, 123456] }, { forcer: true });
+        if (!d) break;
+        envoyes.push(d);
+        if (d.f) break;
+    }
+    const recus = envoyes.flatMap((d) => d.p);
+    for (const c of coins) assert.ok(recus.some((p) => p[0] === c[0] && p[1] === c[1]), `point ${c} reçu`);
+    assert.ok(envoyes.length > 1 && envoyes.every((d) => JSON.stringify(d).length <= 500), 'chaque signal tient dans 512 octets');
+    assert.deepEqual(envoyes.map((d) => d.f), [...Array(envoyes.length - 1).fill(undefined), 1], 'la fin de manche avec le dernier point seulement');
+    assert.deepEqual(envoyes.map((d) => d.n), envoyes.map((_, i) => 2 + i), 'numéros à la suite : rien de manqué chez les autres');
+});

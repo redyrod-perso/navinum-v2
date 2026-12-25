@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { attendBadge, classement, ecranDe, memoireApresPartie, memoireDepart, REPONSE_BADGE, suiteDuVerdict, titreDeFin } from '../src/logique/enigmes.js';
+import { attendBadge, classement, ecranDe, memoireApresPartie, memoireDepart, REPONSE_BADGE, resteAJouer, suiteDuVerdict, titreDeFin } from '../src/logique/enigmes.js';
 import { abandonnerAttentes, attendreAnnonce, departDeLaPartie } from '../src/logique/attente.js';
 
 test('écran selon l\'étape de la partie', () => {
@@ -35,6 +35,15 @@ test('titre de fin en coopération et en course', () => {
     assert.equal(titreDeFin({ epreuve: { mode: 'course' }, victoire: true }), 'Tu as gagné !');
     assert.equal(titreDeFin({ epreuve: { mode: 'course' }, gagnant: 'Léa' }), 'Léa gagne la partie');
     assert.equal(titreDeFin({ epreuve: { mode: 'course' } }), 'Égalité !');
+});
+
+test('fini avant les autres : ni gagnant ni égalité tant que l\'épreuve n\'est pas finie (#609)', () => {
+    const attente = { etape: 'terminee', epreuve: { mode: 'course', fin: null } };
+    assert.equal(resteAJouer(attente), true);
+    assert.equal(titreDeFin(attente), 'Tu as fini ! Les autres jouent encore…');
+    const fini = { ...attente, epreuve: { mode: 'course', fin: 1796112000 }, victoire: true };
+    assert.equal(resteAJouer(fini), false);
+    assert.equal(titreDeFin(fini), 'Tu as gagné !');
 });
 
 test('classement du meilleur score au moins bon, sans modifier l\'état', () => {

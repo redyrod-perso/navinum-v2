@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Gamification\ResultatsEnAttente;
 use App\Partie\ConfigurationPartie;
 use App\Partie\EtapePartie;
 use App\Partie\Bots;
@@ -19,6 +20,7 @@ use App\Partie\Epreuve\Verdict;
 use App\Partie\AttenteRendezVous;
 use App\Partie\Invitation;
 use App\Partie\InvitationsNominatives;
+use App\Partie\JournalSignaux;
 use App\Partie\TentativesCode;
 use App\Portail\EnCeMoment;
 use App\Partie\Repartition;
@@ -129,6 +131,7 @@ class SessionController extends AbstractController
         #[Autowire(service: 'limiter.code_groupe')] private readonly RateLimiterFactory $codeLimiter,
         private readonly TentativesCode $tentativesCode,
         private readonly Signaux $signaux,
+        private readonly JournalSignaux $journalSignaux,
         private readonly Presence $presence,
         private readonly Vocaux $vocaux,
         #[Autowire(service: 'monolog.logger.moderation')] private readonly LoggerInterface $moderation,
@@ -140,6 +143,7 @@ class SessionController extends AbstractController
         private readonly PartiesOuvertes $partiesOuvertes,
         private readonly EtapePartie $etapes,
         private readonly Lobbies $lobbies,
+        private readonly ResultatsEnAttente $resultats,
     ) {
     }
 
@@ -262,12 +266,13 @@ class SessionController extends AbstractController
         $dependances = isset($session['epreuve']['requiert']);
         // Suivi de l'abandon (#532), épreuves figées (#481), réponses aux résultats reçus (#563, #587) : internes au serveur
         unset($session['personneDepuis'], $session['epreuvesRecentes'], $session['epreuve']['recus'], $session['recus']);
+        unset($session['epreuve']['aCrediter']); // résultats gardés jusqu'à la fin (#609)
         unset($session['epreuve']['tolerance']); // #586 : le jeu ne connaît que la durée (`epreuve.limite`)
         if (isset($session['bots'])) {
             $session['bots'] = Bots::publics($session); // #332 : jamais le visiteur qui pilote le bot
         }
         foreach ($session['players'] ?? [] as $i => $player) {
-            unset($session['players'][$i]['visiteur'], $session['players'][$i]['debuts'], $session['players'][$i]['horsDelai']); // débuts (#566) : rendus au seul joueur
+            unset($session['players'][$i]['visiteur'], $session['players'][$i]['sorti'], $session['players'][$i]['debuts'], $session['players'][$i]['horsDelai']); // débuts (#566) : rendus au seul joueur
             if (Retour::parti($player)) {
                 $session['players'][$i]['parti'] = true; // parti en gardant sa place (#276) : il peut revenir
             }
@@ -296,8 +301,10 @@ class SessionController extends AbstractController
     }
 
     /**
-     * Entrée du visiteur dans le lobby : déjà joueur (même visiteur, nom éventuellement mis à jour), ou nouveau
-     * joueur. Renvoie la partie à jour, ou une réponse d'erreur.
+     * Entrée du visiteur dans le lobby, quel que soit le chemin (nom, création du même groupe, code, invitation, partie
+     * ouverte) : déjà joueur (même visiteur, nom éventuellement mis à jour), ou nouveau joueur. Dans tous les cas c'est un
+     * vrai retour (#480, #609, {@see Retour::revenir()}) : plus marqué parti, partie plus abandonnée, et hôte si l'hôte
+     * est parti ou s'il n'y en a pas (rendez-vous, #501). Renvoie la partie à jour, ou une réponse d'erreur.
      */
     private static function entrer(array $session, string $nom, string $visiteur): array|JsonResponse
     {
@@ -315,7 +322,7 @@ class SessionController extends AbstractController
                 $session['leader'] = $nom;
             }
 
-            return $session;
+            return Retour::revenir($session, $index);
         }
         // Invité (#426) qui entre, par son invitation ou par le code : sa place réservée devient la sienne
         $invitation = InvitationsNominatives::de($session, $visiteur, time());
@@ -327,7 +334,7 @@ class SessionController extends AbstractController
         }
         $session['players'][] = self::joueur($nom, $visiteur, false);
 
-        return $session;
+        return Retour::revenir($session, array_key_last($session['players']));
     }
 
     /** Ce visiteur a-t-il été exclu du groupe par l'hôte ? */
@@ -410,6 +417,7 @@ class SessionController extends AbstractController
     private function deleteSession(string $sessionId): void
     {
         $session = $this->getSession($sessionId);
+        $this->resultats->solderAvantCloture($sessionId, $session, $this->maintenant());
         $this->sessions->delete($sessionId);
         $this->vocaux->effacer($sessionId); // messages vocaux : conservation courte (#265)
         if (true === ($session['ouverteAnnoncee'] ?? false)) {
@@ -429,11 +437,14 @@ class SessionController extends AbstractController
         if ('playing' !== ($session['status'] ?? null)) {
             $this->vocaux->effacer($sessionId); // messages vocaux effacés dès que la partie n'est plus en cours (#265)
         }
+        if ('finished' === ($session['status'] ?? null)) {
+            $this->journalSignaux->solder(Parties::cle($sessionId), $session); // derniers bilans des signaux (#609)
+        }
         if (null !== $evenement) {
             $this->enCeMoment->annoncerPartie($evenement, $enregistree);
         }
 
-        return $enregistree;
+        return $this->resultats->solder($sessionId, $enregistree); // joueurs qui avaient fini avant les autres (#609)
     }
 
     /**
@@ -449,12 +460,15 @@ class SessionController extends AbstractController
 
     /**
      * Publie sur le canal de la partie ; le journal temps réel note le code de la partie et l'émetteur (#425).
+     *
+     * @param (callable(array<string, mixed>): bool)|null $aNoter Publications trop nombreuses pour une ligne chacune (#609)
      */
-    private function publierPartie(string $sessionId, array $session, string $type, array $donnees, ?string $emetteur = null): void
+    private function publierPartie(string $sessionId, array $session, string $type, array $donnees, ?string $emetteur = null, ?callable $aNoter = null): void
     {
         $this->tempsReel->publier(self::sessionTopic($sessionId), $type, $donnees, journal: [
             'partie' => \is_string($session['code'] ?? null) ? $session['code'] : null,
             'emetteur' => $emetteur,
+            'aNoter' => $aNoter,
         ]);
     }
 
@@ -520,6 +534,7 @@ class SessionController extends AbstractController
             return self::refusExclu();
         }
 
+        $this->resultats->solderAvantCloture($sessionId, $existante, $this->maintenant());
         // Nouveau lobby (ou partie terminée ou abandonnée : le groupe repart, avec son code et ses exclus ; jamais ouvert
         // d'office, #498)
         $session = $this->lobbies->nouveau(array_filter($groupe, static fn ($v) => null !== $v) + array_intersect_key($existante ?? [], array_flip(['code', 'exclus', 'exclusions', 'options', 'maxPlayers', 'minPlayers', 'seul', 'source', 'etape', 'exposition', 'ouverteAnnoncee'])), self::joueur($playerName, $visiteur, true), $data);
@@ -866,9 +881,7 @@ class SessionController extends AbstractController
             if ($session instanceof JsonResponse) {
                 return $session;
             }
-            if ($sansHote) {
-                $session = Retour::revenir($session, 0); // rendez-vous (#501) : le premier arrivé devient l'hôte
-            } elseif ($nouveau) {
+            if ($nouveau && !$sansHote) { // rendez-vous (#501) : le premier arrivé est l'hôte
                 $session['players'][\count($session['players']) - 1]['ouverte'] = true; // arrivé par les parties ouvertes
             }
 
@@ -905,6 +918,7 @@ class SessionController extends AbstractController
             if (self::exclu($session, $visiteur)) {
                 return self::refusExclu();
             }
+            $this->resultats->solderAvantCloture($sessionId, $session, $this->maintenant());
             // Partie terminée ou abandonnée : nouveau lobby, le joueur qui arrive en devient l'hôte
             $session = $this->lobbies->nouveau($session, self::joueur($playerName, $visiteur, true), $data);
             unset($session['personneDepuis']); // #532 : un joueur arrive, la partie n'est plus abandonnée
@@ -918,9 +932,6 @@ class SessionController extends AbstractController
         if ($session instanceof JsonResponse) {
             return $session;
         }
-        // Retour dans le lobby (#480) : le joueur parti reprend sa place ; un arrivant devient l'hôte si l'hôte est parti
-        $session = Retour::revenir($session, (int) self::indexJoueur($session, $visiteur));
-        unset($session['personneDepuis']); // #532
 
         return $this->accueillir($sessionId, $session, $playerName, $visiteur, $data);
     }
@@ -1163,7 +1174,8 @@ class SessionController extends AbstractController
      * `{ joueur, type, donnees }`, joueur = son libellé), jamais gardé (ni en base, ni dans l'état de la partie). Pour
      * les positions des joueurs d'un jeu en temps réel, des signaux prédéfinis, des réactions. Joueurs de la partie
      * seulement ; `type` court (Signaux::MOTIF_TYPE), `donnees` ≤ Signaux::TAILLE_MAX octets en JSON. Au-delà du débit
-     * permis (`session.signaux.intervalle`) : 429 `TROP_DE_REQUETES`, le signal est ignoré. → 202.
+     * permis (`session.signaux.intervalle`) : 429 `TROP_DE_REQUETES`, le signal est ignoré. Journal : un bilan par
+     * minute ({@see JournalSignaux}, #609). → 202.
      */
     #[Route('/api/session/{sessionId}/signal', name: 'api_session_signal', methods: ['POST'])]
     public function signal(string $sessionId, Request $request): JsonResponse
@@ -1203,17 +1215,18 @@ class SessionController extends AbstractController
                 return self::refusBot();
             }
         }
-        $emetteur = null === $bot ? $visiteur : 'bot|'.$session['bots'][$bot]['id'];
+        $emetteur = null === $bot ? $visiteur : JournalSignaux::bot((string) $session['bots'][$bot]['id']);
+        $joueurSignal = (string) (null === $bot ? $session['players'][$index]['name'] : $session['bots'][$bot]['name']);
+        $partie = Parties::cle($sessionId);
         $intervalle = $this->signaux->intervalle($session['signaux']['intervalle'] ?? null);
-        if (!$this->signaux->accepter(Parties::cle($sessionId).'|'.$emetteur, $intervalle)) {
+        if (!$this->journalSignaux->accepter($partie, $session, $emetteur, $joueurSignal, $intervalle, $type)) {
             return self::error(\sprintf('Signaux trop rapprochés : un toutes les %d ms au plus.', $intervalle), 'TROP_DE_REQUETES', 429);
         }
-        $joueurSignal = (string) (null === $bot ? $session['players'][$index]['name'] : $session['bots'][$bot]['name']);
         $this->publierPartie($sessionId, $session, 'partie.signal', [
             'joueur' => $joueurSignal,
             'type' => $type,
             'donnees' => $donnees,
-        ] + (null === $bot ? [] : ['bot' => (string) $session['bots'][$bot]['id']]), $joueurSignal);
+        ] + (null === $bot ? [] : ['bot' => (string) $session['bots'][$bot]['id']]), $joueurSignal, fn (array $ligne): bool => $this->journalSignaux->aNoter($partie, $emetteur, $ligne));
 
         return new JsonResponse(['status' => 'ok'], 202);
     }
@@ -1501,7 +1514,8 @@ class SessionController extends AbstractController
      * Départ du joueur. `$revenir` (page fermée ou rechargée, #276) : dans une partie en cours, le joueur garde sa place
      * pendant le délai de retour ; de même dans un lobby dont il est le dernier joueur présent (#480 : le créateur seul
      * qui recharge retrouve sa salle d'attente et son code) ; sinon (départ volontaire, lobby où d'autres restent,
-     * partie finie) il est retiré du groupe.
+     * partie finie) il est retiré du groupe. Un joueur qui a fini sa part d'une épreuve encore en cours (#609) reste au
+     * classement, sans pouvoir revenir.
      */
     private function quitter(string $sessionId, bool $revenir = false): JsonResponse
     {
@@ -1519,10 +1533,25 @@ class SessionController extends AbstractController
             return self::nonJoueur();
         }
         $playerName = $session['players'][$index]['name'];
+        $this->journalSignaux->solder(Parties::cle($sessionId), $session, $index); // son dernier bilan de signaux (#609)
 
-        if ($revenir && Retour::delaiPartie($session) > 0 && ('playing' === ($session['status'] ?? null) || self::seulDansLeLobby($session, $index))) {
-            $session = Retour::partir($session, $index, time());
+        $reviendra = $revenir && Retour::delaiPartie($session) > 0 && ('playing' === ($session['status'] ?? null) || self::seulDansLeLobby($session, $index));
+        // Il a fini sa part et d'autres jouent encore (#609) : il reste au classement, et son résultat sera jugé à la fin
+        $aFini = \count($session['players']) > 1 && Deroulement::enCours($session) && Deroulement::aFiniSaPart($session, $session['players'][$index]);
+        if ($reviendra || $aFini) {
+            $session = Retour::partir($session, $index, time(), !$reviendra);
+            $changes = [];
+            if (!$reviendra && isset($session['repartition'])) {
+                $restants = array_filter($session['players'], static fn (array $j): bool => true !== ($j['sorti'] ?? null));
+                $r = Repartition::redistribuer($session['repartition'], array_column($restants, 'visiteur'), null, $this->maintenant());
+                $session['repartition'] = $r['repartition'];
+                $changes = $r['changes'];
+            }
+            if (Deroulement::plusPersonneAttendu($session, time())) {
+                $session = Deroulement::terminer($session, $this->maintenant(), departs: true);
+            }
             $this->notifySessionUpdate($sessionId, $this->saveSession($sessionId, $session), $playerName);
+            $this->prevenirParts($sessionId, $session, $changes);
 
             return new JsonResponse(['status' => 'ok', 'session' => self::publique($session)]);
         }
@@ -1558,6 +1587,11 @@ class SessionController extends AbstractController
             $r = Repartition::redistribuer($session['repartition'], array_column($session['players'], 'visiteur'), null, $this->maintenant());
             $session['repartition'] = $r['repartition'];
             $changes = $r['changes'];
+        }
+
+        // Les autres ont fini leur part, et ce joueur était le dernier attendu (#609) : fin et vainqueur maintenant
+        if (Deroulement::plusPersonneAttendu($session, time())) {
+            $session = Deroulement::terminer($session, $this->maintenant(), departs: true);
         }
 
         $this->notifySessionUpdate($sessionId, $this->saveSession($sessionId, $session), $playerName);
@@ -1844,7 +1878,7 @@ class SessionController extends AbstractController
 
         return $this->sessions->sousVerrou($sessionId, fn () => $this->parLeLeader($sessionId, function (array $session, int $index) use ($sessionId, $data, $variante): JsonResponse {
             if (Deroulement::echue($session, $this->maintenant())) {
-                $session = Deroulement::terminer($session, $this->maintenant());
+                $session = $this->saveSession($sessionId, Deroulement::terminer($session, $this->maintenant()));
             }
             if (Deroulement::enCours($session)) {
                 return self::error('L\'épreuve en cours n\'est pas terminée.', 'EPREUVE_EN_COURS', 409);

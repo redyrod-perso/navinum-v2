@@ -98,6 +98,9 @@ Corps : `{ "type": "quiz.completed", "payload": { "score": 8 } }` →
 - résultat d'une épreuve (#563, #577, événement de `scoreSession`), finie ou qui a déjà rapporté un gain : la réponse
   porte en plus `resultat` (UUID). Le même résultat envoyé de nouveau (même joueur, partie, épreuve et `type`) reçoit
   exactement la même réponse, sans rien compter ni publier de plus ;
+- résultat d'un joueur qui a fini sa part avant les autres (#609, épreuve `partage: false` encore en cours) : la réponse porte
+  `enAttente: true`, des gains vides et `logVisite: null`. Il est jugé et enregistré à la fin de l'épreuve, même si le joueur
+  est parti ; le même envoi rend alors les gains, sans les compter de nouveau ;
 - événement de `scoreSession` sans partie commencée où joue le joueur (#587) : gardé au journal, aucun gain ;
 - découverte (#587, événement déclaré dans `x-navinum.decouvertes`) : comptée une fois par partie (`payload.groupe`), sinon
   une fois par lancement ; la réponse porte en plus `decouverte` (`nouvelle`, `deja`, ou `inconnue` si l'identifiant n'est
@@ -347,11 +350,13 @@ indices texte, ou `{ champ?, equipe? }`, défaut champ `indices`), `tirage` (#34
 - `POST /score` refusé pendant une épreuve (409 `SCORE_REFUSE`) : le serveur tient le score.
 - Course : meilleur score gagnant (égalité : aucun ; sans partage, le premier qui trouve tout termine) ; coopératif :
   `resultat` `gagne` ou `perdu`. Après la fin ou l'échéance : 409 `PARTIE_TERMINEE`. Joueur hors du groupe : 403
-  `NON_AUTORISE`.
+  `NON_AUTORISE`. Sans partage, quand le dernier joueur attendu s'en va (#609), l'épreuve finit pour ceux qui ont fini leur
+  part : tout de suite après `leave`, ou une fois le délai de retour passé après `leave` avec `revenir`.
 - Retour (#276) : `POST /api/session/{id}/leave` avec `{ revenir: true }` (page fermée) garde le joueur d'une partie en
   cours (`players[].parti: true`, rang, libellé et score conservés) pendant `session.retour.delai` secondes
   (`x-navinum.retour.delai` à la racine du `configSchema`, défaut 120, 0..900) ; sans `revenir`, ou hors d'une partie
-  en cours, il est retiré. `join` (nom ou code) par le même visiteur pendant le délai → 200, sa place ; après, ou autre
+  en cours, il est retiré ; exception (#609) : un joueur qui a fini sa part d'une épreuve sans partage que d'autres jouent
+  encore reste au classement (`parti: true`), sans pouvoir revenir. `join` (nom ou code) par le même visiteur pendant le délai → 200, sa place ; après, ou autre
   visiteur → 409 `PARTIE_EN_COURS`. `{ reprendre: true }` dans `join` : partie finie ou abandonnée → 404
   `SESSION_INTROUVABLE` (aucun nouveau lobby). Mode borne : pas de retour (visiteur non gardé).
 - État partagé (#256) : `GET /api/session/{id}/etat` → `{ etat, version }` (`null`, 0 au départ) ; `PUT` même chemin

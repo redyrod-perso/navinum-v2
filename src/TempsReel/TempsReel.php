@@ -64,8 +64,9 @@ final class TempsReel
     /**
      * Publie un événement (privé par défaut). Ne lève jamais d'exception.
      *
-     * @param array{partie?: ?string, emetteur?: ?string} $journal Pour le journal temps réel : code de la partie,
-     *                                                             émetteur (pseudo du joueur dans la partie)
+     * @param array{partie?: ?string, emetteur?: ?string, aNoter?: ?callable(array<string, mixed>): bool} $journal
+     *        Pour le journal temps réel : code de la partie, émetteur (pseudo du joueur dans la partie), et `aNoter` pour des
+     *        publications très nombreuses (#609) : reçoit la ligne prête (`ok`, `duree_ms`…), dit s'il faut l'écrire
      *
      * @return string|null Identifiant de l'événement, ou null si le hub n'a pas pu être joint
      */
@@ -78,14 +79,21 @@ final class TempsReel
             $corps = json_encode($enveloppe, \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR);
             $ligne['taille'] = \strlen($corps);
             $id = $this->hub->publish(new Update($topic, $corps, $prive, $enveloppe['id']));
-            $this->journal->noter('publication', $ligne + ['id' => $id, 'duree_ms' => self::depuis($debut), 'ok' => true]);
+            $this->noter($ligne + ['id' => $id, 'duree_ms' => self::depuis($debut), 'ok' => true], $journal['aNoter'] ?? null);
 
             return $enveloppe['id'];
         } catch (\Throwable $e) {
             $this->logger->warning('Publication Mercure impossible', ['topic' => $topic, 'type' => $type, 'error' => $e->getMessage()]);
-            $this->journal->noter('publication', $ligne + ['duree_ms' => self::depuis($debut), 'ok' => false, 'erreur' => $e::class]);
+            $this->noter($ligne + ['duree_ms' => self::depuis($debut), 'ok' => false, 'erreur' => $e::class], $journal['aNoter'] ?? null);
 
             return null;
+        }
+    }
+
+    private function noter(array $ligne, ?callable $aNoter): void
+    {
+        if (null === $aNoter || $aNoter($ligne)) {
+            $this->journal->noter('publication', $ligne);
         }
     }
 

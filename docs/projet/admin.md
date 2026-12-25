@@ -224,11 +224,12 @@
   - Tests : `PostesTest`, `PosteEcranTest`, `AdminCloisonnementTest`.
 
 - **Santé (#86)** : Admin › Réglages › Santé (`App\Sante\Sante`, ROLE_ADMIN) — base, worker (signal de vie en cache
-  écrit par `SignalWorker` à chaque tour de boucle, muet au-delà de 2 min), hub Mercure, file d'envoi, envois en
+  écrit par `SignalWorker` à chaque tour de boucle, muet au-delà de 2 min), hub Mercure vu de l'application, puis **vu du worker** (#609 : autre conteneur, autre adresse ; lui
+  seul suit la présence, les parties abandonnées et les rendez-vous), file d'envoi, envois en
   échec (file `failed` : réessayer ou supprimer depuis l'admin), webhooks en échec, espace disque, réglages de
   production (secrets propres au serveur, en `prod` seulement, #474, `App\Sante\ReglagesProduction`), ressources
   lourdes déclarées par les interactifs (en ligne, bonne taille, CORS, #485, `App\Service\RessourcesLourdes`). Alerte sur le
-  tableau de bord (échecs, worker arrêté).
+  tableau de bord (échecs, worker arrêté ou sans temps réel).
   - **Chronologie d'une partie (#448)** : Admin › Santé › « Chronologie d'une partie » (`/admin/sante/chronologie`,
     ROLE_ADMIN). Un champ « code de partie » (code des joueurs, clé du topic ou début de clé) ; sans code, les parties
     actives depuis 24 h (`Parties::recentes()` : code, groupe, nombre de joueurs, dernière activité) mènent chacune à
@@ -236,7 +237,7 @@
     long se replie) vient du service de la commande `app:temps-reel:chronologie` (`App\TempsReel\Chronologie` :
     `journaux()`, `lignes()`, `assembler()`, `avecActeurs()`), sans logique propre au contrôleur hors filtres.
     Filtres par joueur (pseudo dans la partie ; un appareil sans pseudo connu apparaît par son identifiant de
-    connexion) et par source, case « sans les signaux » (`partie.signal`) ; 2 000 événements affichés au plus. Seul
+    connexion) et par source, case « sans les signaux » (bilans par minute, #609 ; les refus restent) ; 2 000 événements affichés au plus. Seul
     le journal `temps_reel` est lu : les connexions vues par le hub restent en ligne de commande (`--hub`). Aucune
     donnée personnelle au-delà du pseudo. Tests : `tests/Functional/SanteChronologieTest.php`.
   - **Incidents des interactifs (#564)** : Admin › Santé › « Incidents des interactifs » (`/admin/sante/incidents`,

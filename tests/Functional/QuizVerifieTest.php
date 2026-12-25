@@ -7,6 +7,7 @@ use App\Entity\LaunchToken;
 use App\Entity\Medaille;
 use App\Tests\Traits\JoueursTrait;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\MockClock;
@@ -367,5 +368,60 @@ class QuizVerifieTest extends WebTestCase
             $this->assertSame([['En équipe', 20]], $xp($tom), 'aucune bonne réponse, mais une partie jouée en équipe');
             $this->assertSame($medailles, array_column($tom['medailles'], 'libelle'));
         }
+    }
+
+    /**
+     * #609, avec les règles réelles du manifeste : Léa finit la première et gagne. Elle reçoit la victoire et le bonus « En
+     * équipe » à la fin de Tom, qu'elle reste sur l'écran de fin, le quitte ou ferme la page.
+     *
+     * @param array<string, bool>|null $depart corps du départ de Léa, null : elle reste
+     */
+    #[DataProvider('departsDuPremier')]
+    public function testLePremierQuiFinitRecoitTousSesGains(?array $depart): void
+    {
+        $regles = json_decode((string) file_get_contents(\dirname(__DIR__, 2).'/interactifs/quiz/public/navinum.json'), true)['gamification']['regles'];
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        foreach ($regles['medailles'] as $i => $regle) {
+            $regles['medailles'][$i]['medaille'] .= ' '.$this->s;
+            if ('Sans faute' !== $regle['medaille']) {
+                $em->persist((new Medaille())->setLibelle($regles['medailles'][$i]['medaille']));
+            }
+        }
+        $this->quiz->setGamification($regles);
+        $lancements = [];
+        foreach (['Léa', 'Tom'] as $joueur) {
+            $em->persist($token = new LaunchToken($this->quiz));
+            $lancements[$joueur] = $token->getToken();
+        }
+        $em->flush();
+        foreach ($lancements as $joueur => $jeton) {
+            $this->post("/api/launch/$jeton/visiteur", [], $joueur);
+        }
+        $g = $this->partie(['launchToken' => $lancements['Léa']]);
+        $this->post("/api/session/$g/start", ['variante' => 'histoire', 'epreuve' => '/themes/0/questions']);
+        $repondre = fn (string $joueur, array $reponses): array => array_map(fn (int $rang): array => $this->post("/api/session/$g/verifier", ['element' => $rang, 'reponse' => $reponses[$rang]], $joueur), array_keys($reponses));
+        $fin = fn (string $joueur): array => $this->post("/api/launch/{$lancements[$joueur]}/events", ['type' => 'quiz.completed', 'payload' => ['groupe' => rawurldecode($g)]], $joueur)['body'];
+        $gains = static fn (array $r): array => [array_column($r['gamification']['xp'], 'points'), array_column($r['gamification']['medailles'], 'libelle')];
+
+        $repondre('Léa', [2, 3]);
+        $this->assertTrue($fin('Léa')['enAttente'], 'Tom joue encore');
+        if (null !== $depart) {
+            $this->post("/api/session/$g/leave", ['playerName' => 'Léa'] + $depart);
+        }
+        $repondre('Tom', [1, 1]);
+
+        $attendus = [[10, 20, 20], ['Champion du quiz '.$this->s, 'En équipe '.$this->s]];
+        $this->assertSame($attendus, $gains($lea = $fin('Léa')));
+        $this->assertSame($lea, $fin('Léa'), 'jamais deux fois');
+        $this->assertSame(50, $lea['gamification']['totalXp']);
+        $this->assertSame([[20], ['En équipe '.$this->s]], $gains($fin('Tom')), 'le perdant a le bonus d\'équipe');
+    }
+
+    /** @return iterable<string, array{array<string, bool>|null}> */
+    public static function departsDuPremier(): iterable
+    {
+        yield 'reste sur l\'écran de fin' => [null];
+        yield 'quitte l\'écran de fin' => [[]];
+        yield 'ferme la page' => [['revenir' => true]];
     }
 }

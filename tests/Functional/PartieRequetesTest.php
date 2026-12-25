@@ -3,6 +3,7 @@
 namespace App\Tests\Functional;
 
 use App\Entity\Interactif;
+use App\Partie\ConfigurationPartie;
 use App\Tests\Traits\JoueursTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -11,6 +12,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Mercure\Jwt\StaticTokenProvider;
 use Symfony\Component\Mercure\MockHub;
 use Symfony\Component\Mercure\Update;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * Garde-fou des performances de l'API des parties (#452) : nombre de requêtes SQL de chaque route de session, à 4 et
@@ -28,18 +30,20 @@ class PartieRequetesTest extends WebTestCase
     /**
      * Requêtes au plus par route : authentification 1, interactif 1, partie 1 ; sous verrou + transaction (début,
      * verrou, fin) 3 ; enregistrement 1. `create` : + nettoyage des vieilles parties et code d'invitation libre.
+     * Interactif : son existence seulement (une ligne, #609) ; les routes qui se servent de sa configuration (`create`,
+     * `start`, `verifier`, `indice`) la lisent en plus, une fois.
      */
     private const BORNES = [
-        'create' => 9,
+        'create' => 11,
         'join' => 7,
-        'start' => 7,
+        'start' => 8,
         'get' => 3,
         'abonnement' => 3,
         'etat.lire' => 3,
         'etat.ecrire' => 7,
         'signal' => 3,
-        'verifier' => 7,
-        'indice' => 6,
+        'verifier' => 8,
+        'indice' => 7,
         'part' => 6,
         'leave' => 7,
     ];
@@ -146,5 +150,42 @@ class PartieRequetesTest extends WebTestCase
             $visiteur = array_filter($sql, static fn (string $r): bool => (bool) preg_match('/\bFROM (visiteur_appareil|visiteur)\b/', $r));
             $this->assertCount(1, $visiteur, "$route : authentification en plus d'une requête\n".implode("\n", $sql));
         }
+    }
+
+    /**
+     * #609 : la fiche de l'interactif (schéma et réglages, jusqu'à plusieurs centaines de Ko) n'est lue que par les routes
+     * qui s'en servent. Les autres, dont les positions envoyées plusieurs fois par seconde, vérifient seulement qu'il
+     * existe. Contrôle sur les colonnes demandées à la base : le nombre de requêtes ne le verrait pas.
+     */
+    public function testLaConfigurationDeLInteractifNEstPasLueSansBesoin(): void
+    {
+        $this->jouer(4);
+        $table = static::getContainer()->get(EntityManagerInterface::class)->getClassMetadata(Interactif::class);
+        $lourdes = array_map($table->getColumnName(...), ['variable', 'configuration']);
+        $lisent = [];
+        foreach ($this->requetes as $route => $sql) {
+            foreach ($sql as $requete) {
+                // « SELECT … FROM interactif » ou une jointure : une colonne lourde, ou toutes (« * »)
+                if (preg_match('/\b(FROM|JOIN) interactif\b/', $requete) && preg_match('/\b('.implode('|', $lourdes).')\b|\*/', $requete)) {
+                    $lisent[$route] = $requete;
+                }
+            }
+        }
+        $this->assertArrayHasKey('verifier', $lisent, 'témoin : la route qui compare la réponse au secret lit bien la configuration');
+        foreach (['get', 'abonnement', 'etat.lire', 'etat.ecrire', 'signal', 'leave'] as $route) {
+            $this->assertArrayNotHasKey($route, $lisent, $route.' : '.($lisent[$route] ?? ''));
+        }
+    }
+
+    /** #609 : l'existence de l'interactif compte toujours. Inconnu ou mal formé : la partie n'a que le nom de son groupe. */
+    public function testUnInteractifInconnuNeDesigneAucunePartie(): void
+    {
+        $configurations = static::getContainer()->get(ConfigurationPartie::class);
+        $id = $this->quiz->getId()->toRfc4122();
+        $this->assertSame($id, $configurations->interactif(null, $id));
+        $this->assertSame($id, $configurations->interactif(null, strtoupper($id)), 'toujours la même écriture');
+        $this->assertNull($configurations->interactif(null, Uuid::v7()->toRfc4122()));
+        $this->assertNull($configurations->interactif(null, 'pas-un-identifiant'));
+        $this->assertNull($configurations->interactif('jeton-inconnu', null));
     }
 }

@@ -5,6 +5,7 @@ namespace App\TempsReel;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
+use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
  * Présence vue par le serveur (#257) : qui est abonné en ce moment au canal privé d'un topic, d'après l'API des
@@ -26,17 +27,36 @@ final class Presence
     ) {
     }
 
+    /**
+     * Le hub répond-il d'ici à une lecture de présence (adresse, clé et API des abonnements) ? Contrôle de la page Santé
+     * depuis le worker (#609) : rien au journal temps réel.
+     */
+    public function lisible(string $topic): bool
+    {
+        try {
+            return 200 === $this->demander($topic)->getStatusCode();
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    private function demander(string $topic): ResponseInterface
+    {
+        $jeton = $this->tempsReel->abonnement([$topic], [], true, journal: false)['jeton'];
+
+        return $this->http->request('GET', rtrim($this->hub->getUrl(), '/').'/subscriptions/'.rawurlencode($topic), [
+            'headers' => ['Authorization' => 'Bearer '.$jeton, 'Accept' => 'application/ld+json'],
+            'timeout' => self::DELAI,
+            'max_duration' => self::DELAI,
+        ]);
+    }
+
     /** @return list<array<string, mixed>>|null payloads des abonnés actifs, null si inconnu */
     public function abonnes(string $topic): ?array
     {
         $debut = hrtime(true);
         try {
-            $jeton = $this->tempsReel->abonnement([$topic], [], true, journal: false)['jeton'];
-            $reponse = $this->http->request('GET', rtrim($this->hub->getUrl(), '/').'/subscriptions/'.rawurlencode($topic), [
-                'headers' => ['Authorization' => 'Bearer '.$jeton, 'Accept' => 'application/ld+json'],
-                'timeout' => self::DELAI,
-                'max_duration' => self::DELAI,
-            ]);
+            $reponse = $this->demander($topic);
             if (200 !== $statut = $reponse->getStatusCode()) {
                 $this->journal->noter('presence', ['topic' => $topic, 'ok' => false, 'statut' => $statut, 'duree_ms' => TempsReel::depuis($debut)]);
 
