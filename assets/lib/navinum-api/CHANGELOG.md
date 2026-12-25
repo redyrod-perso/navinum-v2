@@ -7,6 +7,74 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.99.0] - 2026-12-25
+
+### Added
+- Option `attendus` des appels de `api.client` et de `api.sessions` (#628) : codes d'erreur normaux pour cet appel, levés comme les
+  autres mais jamais remontés comme incidents.
+
+### Changed
+- **`partie.marquerPoint()`** (#628) : après un envoi perdu, le serveur refusait tous les points suivants. La librairie relit
+  maintenant son score et lui renvoie les points manquants, un par un. S'il les refuse encore, `etat.score` redescend au sien.
+  **À vérifier dans un jeu qui tient son propre compte** : afficher `etat.score`.
+- **Incidents** (#628) : ne remontent plus une requête ou une connexion coupée par le départ de la page, `SESSION_INTROUVABLE` quand
+  on relance, reprend ou quitte une partie finie, ni `TROP_DE_REQUETES`. `api.onError` est inchangé.
+
+### Fixed
+- **Temps réel arrêté pour de bon** (#628) : une coupure pendant le renouvellement du jeton se retente au rythme des
+  reconnexions, au lieu d'arrêter l'écoute jusqu'au rechargement de la page. Même correction pour `api.presence.suivre()` et les
+  invitations. Un vrai refus arrête toujours l'écoute.
+- Une page suspendue pendant ce renouvellement n'ouvre plus deux connexions à son retour (#628).
+
+## [0.98.0] - 2026-12-25
+
+### Added
+- **Jeu ouvert sur un écran du musée** (#5), dès `api.launch()` et sans code dans le jeu : badge passé en pleine partie (« Laisser la
+  place ? », 10 s), badge non reconnu ou réseau coupé (message bref), « Toujours là ? », session reprise sur un autre écran. À la fin, la
+  page est couverte, la partie à plusieurs quittée, la session fermée, puis `/poste` remplace la page.
+- `api.auth.joueurDeBorne()` : le joueur en place sur l'écran, ou null. **À appeler au démarrage d'un jeu en mode borne**, avant de
+  demander un nom ; ce joueur n'est pas à déconnecter en fin de partie.
+- `api.poste.terminer()`, pour le bouton « Terminer » d'un écran de fin, et `api.poste.surFermeture(rappel)`, prévenu avant la fermeture.
+- Bandeau : « Terminer » sur un écran du musée, tant qu'un joueur est en place. « Mon profil », « Ce n'est pas moi » et « Crédits » n'y sont
+  pas proposés. Sur une page étroite, « Terminer » prend la place du plein écran.
+- Thème : `nv-avis`, `nv-fin-session`, `nv-presence__choix`, `nv-coin--terminer`.
+
+### Changed
+- `api.poste.signalerActivite()` a maintenant un effet dans un jeu ouvert sur un écran du musée.
+- Avant de fermer la session du joueur, la librairie attend la réponse des événements déjà envoyés (`api.gamification`), 2 s au plus en
+  tout. Rien à changer dans un jeu.
+- Sur un écran du musée, un jeu efface à son ouverture le joueur et la partie qu'un ancien réglage de l'appareil y avait gardés.
+- Sur un écran du musée, les parties à plusieurs ne proposent plus ce qui demande un compte (invitations reçues, « Inviter des joueurs
+  présents », parties ouvertes), comme sur une borne partagée.
+
+## [0.97.0] - 2026-12-25
+
+### Added
+- **Écran enregistré du musée** (#5) : module `api.poste`. `actif` dit si la page est sur un tel écran (dans un jeu : `ctx.poste`). Pour
+  les pages de Navinum (`new NavinumAPI({ poste })`, dit par le serveur) : session tenue par le serveur, badges, canal de l'écran,
+  « Toujours là ? » (`nv-presence` du thème) et fin de session. `signalerActivite()`, pour une séquence qui se joue seule : sans
+  effet dans un jeu pour l'instant, l'inactivité n'y est pas encore suivie.
+- Mode `rfid` d'`api.auth`, sur un écran du musée seulement ; ailleurs, `MODE_INDISPONIBLE` comme avant.
+
+### Changed
+- **Sur un écran du musée, rien du joueur n'est gardé dans le navigateur**, dans un jeu non plus, même si l'exposition est en ligne :
+  `api.auth.reprendre()` rend le joueur gardé en mémoire, ou remis par le lancement. Une page rechargée n'a donc plus de joueur, et une
+  partie n'est pas proposée à la reprise, comme en mode borne. Rien à changer dans un jeu.
+
+## [0.96.0] - 2026-12-25
+
+### Added
+- **Connexion par badge, partie serveur** (#5) : codes d'erreur `BADGE_INCONNU`, `BADGE_A_REPASSER` et `POSTE_REQUIS`. Les deux premiers
+  sont des réponses normales, jamais envoyées comme incidents.
+- `ctx.poste` porte aussi `delaiPresence`, `delaiFermeture`, `lecteurBadge` et `mercure` (canal du poste), pour la librairie.
+
+### Changed
+- `api.rfid.activer()` : seuls les badges enregistrés par le musée sont acceptés, sinon `BADGE_INCONNU`.
+- **Sur un écran enregistré du musée**, le serveur tient la session : une connexion n'y rend plus de secret d'appareil, elle ferme
+  celle du joueur précédent, et le joueur remis au jeu a un jeton limité au jeu (`NON_AUTORISE` pour ce qui touche à son compte).
+  Un écran dont l'exposition est sur place est toujours en `config.modeBorne`, même pour un jeu d'une exposition en ligne. Rien à
+  changer dans un jeu.
+
 ## [0.95.1] - 2026-12-25
 
 ### Fixed

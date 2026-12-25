@@ -568,11 +568,29 @@
     ordinaire, un cookie inconnu ou un poste révoqué, sans erreur. **Jamais** un paramètre d'adresse ni un en-tête.
   - **`/poste/enregistrer/{code}`** : ouvrir le lien ne l'utilise pas (un aperçu de lien le consommerait) ; la page envoie
     d'elle-même son formulaire, ou par un bouton sans script. Lien expiré, déjà utilisé, remplacé ou inconnu : même page, 410.
-  - **`/poste`** : renvoie à la destination du poste, et prolonge son cookie (400 jours). Étape retirée : la page de l'exposition ;
+  - **`/poste`** : renvoie à la destination du poste, et prolonge son cookie (400 jours). Destination « étape » avec un joueur en
+    place : lance le jeu, sans repasser par sa présentation. Étape retirée : la page de l'exposition ;
     exposition terminée, ou écran ordinaire : l'accueil.
   - **Mode** : les pages communes (accueil, profil…) prennent, sur un poste, le mode de son exposition ; la page d'une exposition
     garde le sien (#313). Un jeu lancé sans dire l'exposition l'est dans celle du poste.
   - **Présence** : le dernier contact est écrit après la réponse, à chaque requête du poste, au plus une fois par minute
     (`PosteCourant::noterContact()`), sans compter `/admin`. `portail--poste` appelle `POST /api/portail/poste/contact` toutes les
     5 minutes, sur un poste seulement.
+  - **Joueur en place** (#5) : la session est tenue par le serveur, `POST /api/poste/session` dit qui joue. Une connexion faite
+    depuis l'écran (badge, invité, e-mail) ferme celle du joueur précédent, et sa réponse n'a pas `appareil`. Règles : `visiteurs.md`,
+    « Connexion par badge sur un écran du musée ».
+  - **Pages sur un poste** (`data-poste` sur `<body>`, `SUR_POSTE` de `assets/portail/navinum.js`) : le joueur est lu au serveur avant
+    les contrôleurs (`await api.poste.demarrer()`), et rien de lui n'est écrit dans le navigateur ; `sessionStorage` ne garde que
+    le jeu lancé, sans son jeton (au retour, les gains de la partie ne sont donc pas animés), et se vide à chaque changement. Pages
+    en `no-store` (`PosteCourant::nePasGarder()`) et rechargées si le navigateur les ressort : « Retour » ne ramène pas le joueur.
+  - **`portail--poste`** réagit à `api.poste` : pseudo et « Terminer » toujours visibles (aussi dans la présentation d'un jeu), badge lu,
+    refusé (avec « Jouer sans badge » si l'écran est libre, simple message sinon), hors ligne, fin. Nouveau joueur ou fin :
+    `location.replace('/poste')`. Une page qui a mieux à ouvrir le dit dans `suites` (`assets/portail/poste.js`) : `/connexion`
+    ouverte par un jeu y ramène. Fenêtres : `_poste.html.twig`.
+  - **`portail--pseudo`** : « Choisis ton pseudo » au clavier de l'écran (AZERTY, accents, 64 px ; 44 px sur un téléphone couché),
+    calculs dans `assets/portail/clavier.js`. La zone n'est pas un champ : un badge n'y écrit rien. Premier passage : 2 minutes.
+    L'ouvrir : `demanderPseudo({ valider, abandonner, delai })`.
+  - **Connexion** (`_connexion.html.twig`) : badge, « Jouer sans badge », compte par e-mail (qui sert à activer son badge). Pas de
+    fournisseur (Google…) : il garderait sa propre session dans ce navigateur. L'e-mail et le mot de passe demandent un clavier.
+  - **« Mon profil » d'une session par badge** (`joueur.portee === 'jeu'`) : progression et médailles, sans le panneau du compte.
   - **Jeux** : le lancement garde le poste (`LaunchToken.poste`), donné au jeu dans `ctx.poste` (`contrat-lancement.md`).

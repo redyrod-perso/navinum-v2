@@ -34,14 +34,17 @@ export function surChangement(etat, avant) {
         const apres = memoireApresPartie(etatLocal.memoire, etat.score);
         etatLocal.memoire = apres.memoire;
         etatLocal.recordBattu = apres.battu;
-        if (!etatLocal.config.modeBorne) memoriser();
+        if (!etatLocal.config.modeBorne || etatLocal.joueurDuPoste) memoriser();
         annoncer(titreDeFin(etat));
     } else if (ecran === 'fin' && resteAJouer(avant) && !resteAJouer(etat)) {
         annoncer(titreDeFin(etat)); // les autres ont fini : le vrai résultat
     }
     if (ecran === 'accueil') {
         // Borne : après une partie, le joueur suivant donne son nom avant les écrans communs
-        if (etatLocal.finEnvoyee && etatLocal.config.modeBorne) etatLocal.pseudo = '';
+        if (etatLocal.finEnvoyee && etatLocal.config.modeBorne && !etatLocal.joueurDuPoste) {
+            etatLocal.pseudo = '';
+            api.auth.deconnecter();
+        }
         etatLocal.finEnvoyee = false;
         etatLocal.recordBattu = false;
         etatLocal.gainsEnAttente = false;

@@ -273,6 +273,114 @@ test('tempsReel : jeton refusé → renouvelé une fois puis reconnexion ; sinon
     stop2();
 });
 
+/** Abonnement ouvert sur un hub simulé qui se reconnecte vite, avec les réponses imposées à chaque renouvellement (#628). */
+async function ecouteRapide(reponses) {
+    const api = makeApi({});
+    const vu = { ouvertures: 0, renouvellements: 0, erreurs: [] };
+    const stop = api.tempsReel.suivre(ABONNEMENT, {
+        onOpen: () => vu.ouvertures++,
+        onError: (e) => vu.erreurs.push(e.name),
+        renouveler: async () => {
+            vu.renouvellements++;
+            const reponse = reponses.shift();
+            if (reponse instanceof Error) throw reponse;
+            return { ...ABONNEMENT, jeton: reponse };
+        },
+    });
+    await flush();
+    FakeHub.instances[0].ecrire('retry: 5\n\n');
+    await flush();
+    return { vu, stop };
+}
+const reseauCoupe = () => new NavinumAPI.NetworkError('Erreur de connexion au serveur');
+
+test('tempsReel (#628) : réseau coupé pendant le renouvellement du jeton → retenté, l’écoute reprend et l’état est relu', async () => {
+    const panne = new NavinumAPI.NavinumAPIError('Trop de demandes', 429);
+    const { vu, stop } = await ecouteRapide([reseauCoupe(), panne, 'jwt-2', reseauCoupe(), 'jwt-3']);
+    FakeHub.statuts = [401, 401, 401];
+    FakeHub.instances[0].couper();
+    await attendre(120);
+    assert.equal(vu.renouvellements, 3, 'deux échecs passagers, puis le nouveau jeton');
+    assert.equal(FakeHub.instances.length, 2);
+    assert.equal(FakeHub.instances[1].headers.Authorization, 'Bearer jwt-2');
+    assert.equal(vu.ouvertures, 2, 'état relu');
+
+    // Plus tard dans la journée, le second jeton expire à son tour
+    FakeHub.statuts = [401, 401];
+    FakeHub.instances[1].couper();
+    await attendre(120);
+    assert.equal(vu.renouvellements, 5);
+    assert.equal(FakeHub.instances[2].headers.Authorization, 'Bearer jwt-3');
+    assert.equal(vu.ouvertures, 3);
+    stop();
+});
+
+test('tempsReel (#628) : hub en panne juste après le renouvellement, puis jeton expiré → redemandé', async () => {
+    const { vu, stop } = await ecouteRapide(['jwt-2', 'jwt-3']);
+    FakeHub.statuts = [401, 503, 401];
+    FakeHub.instances[0].couper();
+    await attendre(120);
+    assert.equal(vu.renouvellements, 2);
+    assert.equal(FakeHub.instances[1].headers.Authorization, 'Bearer jwt-3');
+    stop();
+});
+
+test('tempsReel (#628) : vrai refus du renouvellement → écoute arrêtée, sans boucle', async () => {
+    const { vu, stop } = await ecouteRapide([new NavinumAPI.NavinumAPIError('Interdit', 403), 'jwt-2']);
+    FakeHub.statuts = [401];
+    FakeHub.instances[0].couper();
+    await attendre(120);
+    assert.equal(vu.renouvellements, 1);
+    assert.equal(FakeHub.instances.length, 1, 'aucune nouvelle connexion');
+    assert.deepEqual(vu.erreurs, ['NavinumAPIError']);
+    stop();
+});
+
+test('tempsReel (#628) : page suspendue pendant le renouvellement → une seule connexion au retour', async () => {
+    const api = makeApi({});
+    const attentes = [];
+    FakeHub.statuts = [401];
+    const stop = api.tempsReel.suivre(ABONNEMENT, { renouveler: () => new Promise((r) => attentes.push(r)) });
+    await flush(); await flush();
+    assert.equal(attentes.length, 1);
+    stop.suspendre();
+    stop.relancer();
+    await flush();
+    attentes[0]({ ...ABONNEMENT, jeton: 'jwt-2' });
+    await flush(); await flush();
+    assert.equal(FakeHub.ouvertes().length, 1);
+    stop();
+});
+
+test('presence et invitations (#628) : réseau coupé pendant le renouvellement → l’écoute reprend', async () => {
+    let coupures = 0;   // prochains appels qui échouent
+    let demandes = 0;
+    const mercure = (topic) => ({ hub: 'http://navinum.test/.well-known/mercure', jeton: `jwt-${++demandes}`, topic, topics: [topic] });
+    const reponse = (corps) => () => (coupures-- > 0 ? { throw: new TypeError('Failed to fetch') } : { status: 200, body: corps() });
+    const api = connecter(makeApi({
+        'GET /api/portail/presence': { status: 200, body: { disponible: true, musee: 1 } },
+        'POST /api/portail/presence/abonnement': reponse(() => ({ mercure: mercure('/presence') })),
+        'GET /api/invitations': reponse(() => ({ invitations: [], mercure: mercure('/invitations') })),
+    }), 'Léa');
+    for (const [topic, suivre] of [
+        ['/presence', () => api.presence.suivre({})],
+        ['/invitations', () => api.multijoueur.invitations.suivre({}, () => {})],
+    ]) {
+        FakeHub.reset();
+        const stop = suivre();
+        await attendre(20);
+        assert.equal(FakeHub.ouvertes(topic).length, 1, topic);
+        FakeHub.instances[0].ecrire('retry: 5\n\n');
+        await flush();
+        coupures = 1;
+        FakeHub.statuts = [401, 401];
+        FakeHub.instances[0].couper();
+        await attendre(100);
+        assert.equal(FakeHub.ouvertes(topic).length, 1, `${topic} : écoute reprise`);
+        stop();
+    }
+});
+
 test('tempsReel : présence initiale lue sur le hub puis suivie en direct (même connexion)', async () => {
     const api = makeApi({});
     const topic = ABONNEMENT.topics.partie;
@@ -780,7 +888,7 @@ test('auth : rattachement refusé non bloquant ; modes à venir et personnalisé
 
     const rfid = await api.auth.connecter({ mode: 'rfid' }).catch((e) => e);
     assert.equal(NavinumAPI.erreurs.decrire(rfid).code, 'MODE_INDISPONIBLE');
-    assert.match(rfid.message, /pas encore disponible/);
+    assert.match(rfid.message, /que sur un écran du musée/);
 
     api.auth.ajouterMode('borne', async () => ({ id: 'b', pseudo: 'Borne', anonyme: true, token: 'tb' }));
     assert.equal((await api.auth.connecter({ mode: 'borne' })).pseudo, 'Borne');
@@ -1279,6 +1387,109 @@ test('multijoueur : démarrage refusé → retour au lobby ; notre score jamais 
     assert.equal(partie.etat().etape, 'terminee');
     assert.equal(partie.etat().gagnant, null);
     await assert.rejects(() => partie.rejoindre('', 'Léa'), (e) => NavinumAPI.erreurs.est(e, 'VALIDATION'));
+});
+
+/** Score tenu comme le vrai serveur (#628) : le même ou le suivant, rien d'autre ; `pannes` : prochains envois perdus. */
+function scoreStrict(groupe) {
+    const serveur = serveurPartie(groupe);
+    const { etat, routes } = serveur;
+    etat.pannes = 0;
+    etat.recus = [];
+    routes[`POST /api/session/${groupe}/score`] = async (call) => {
+        if (etat.pannes > 0) { etat.pannes--; return { throw: new TypeError('Failed to fetch') }; }
+        const joueur = call.body.bot ? etat.session.bots.find((b) => b.id === call.body.bot) : etat.session.players.find((j) => j.name === qui(call));
+        etat.recus.push(call.body.score);
+        if (etat.plafond === joueur.score || call.body.score < joueur.score || call.body.score > joueur.score + 1) {
+            return { status: 409, body: { error: 'Score refusé', code: 'SCORE_REFUSE' } };
+        }
+        joueur.score = call.body.score;
+        return { status: 200, body: { status: 'ok' } };
+    };
+    return serveur;
+}
+
+test('multijoueur (#628) : envoi d’un point perdu → les points suivants passent, le score du serveur rattrape', async () => {
+    const { etat, routes } = scoreStrict('Perdu');
+    const api = connecter(makeApi(routes), 'Léa');
+    const partie = api.multijoueur.partie({ objectif: 9 });
+    await partie.rejoindre('Perdu', 'Léa');
+    await partie.demarrer('a');
+    await partie.marquerPoint();
+    await flush();
+
+    etat.pannes = 1;
+    await partie.marquerPoint();
+    await flush();
+    assert.equal(etat.session.players[0].score, 1, 'point 2 perdu');
+    await partie.marquerPoint();
+    await attendre(10);
+    assert.deepEqual(etat.recus, [1, 3, 2, 3], 'le 3 est refusé, puis 2 et 3 passent un par un');
+    assert.equal(etat.session.players[0].score, 3);
+    assert.equal(partie.etat().score, 3);
+
+    // Plusieurs points d'affilée après une perte : un seul recalage, tout arrive
+    etat.pannes = 1;
+    for (let i = 0; i < 4; i++) await partie.marquerPoint();
+    await attendre(30);
+    assert.equal(etat.session.players[0].score, 7);
+    assert.equal(partie.etat().score, 7);
+    await partie.marquerPoint();
+    await flush();
+    assert.equal(etat.session.players[0].score, 8, 'la suite est normale');
+    await partie.quitter();
+});
+
+test('multijoueur (#628) : le serveur reste juge : point refusé pour de bon → son score, sans boucle', async () => {
+    const { etat, routes } = scoreStrict('Juge');
+    const api = connecter(makeApi(routes), 'Léa');
+    const partie = api.multijoueur.partie({ objectif: 9 });
+    await partie.rejoindre('Juge', 'Léa');
+    await partie.demarrer('a');
+    await partie.marquerPoint();
+    await flush();
+    etat.plafond = 1; // n'accepte plus rien au-delà de 1
+    await partie.marquerPoint();
+    await partie.marquerPoint();
+    await attendre(30);
+    assert.equal(partie.etat().score, 1);
+    assert.equal(partie.etat().joueurs[0].score, 1);
+    assert.ok(etat.recus.length <= 5, `sans boucle (${etat.recus.length} envois)`);
+    etat.plafond = undefined;
+    await partie.marquerPoint();
+    await flush();
+    assert.deepEqual([etat.session.players[0].score, partie.etat().score], [2, 2], 'les points suivants passent');
+
+    // Partie quittée ou finie côté serveur : rien n'est renvoyé
+    etat.session.status = 'finished';
+    etat.session.players[0].score = 0;
+    const avant = etat.recus.length;
+    await partie.marquerPoint();
+    await attendre(10);
+    assert.equal(etat.recus.length, avant + 1);
+    await partie.quitter();
+});
+
+test('multijoueur (#628) : point d’un bot perdu → recalé comme celui du joueur', async () => {
+    const { etat, routes } = scoreStrict('BotPerdu');
+    const demarrer = routes['POST /api/session/BotPerdu/start'];
+    routes['POST /api/session/BotPerdu/start'] = (call) => {
+        etat.session.bots = [{ id: 'bot-1', name: 'Pinceau', bot: true, niveau: 'moyen', score: 0, pilotePar: 'Léa' }];
+        return demarrer(call);
+    };
+    const api = connecter(makeApi(routes), 'Léa');
+    const partie = api.multijoueur.partie({ objectif: 9 });
+    await partie.rejoindre('BotPerdu', 'Léa');
+    await partie.demarrer('a');
+    await flush();
+    etat.pannes = 1;
+    await partie.marquerPoint({ bot: 'bot-1' });
+    await flush();
+    await partie.marquerPoint({ bot: 'bot-1' });
+    await attendre(10);
+    assert.equal(etat.session.bots[0].score, 2);
+    assert.equal(partie.bots()[0].score, 2);
+    assert.equal(partie.etat().score, 0, 'le joueur n’a rien gagné');
+    await partie.quitter();
 });
 
 test('react : usePartie suit les changements d’état (React simulé)', async () => {
@@ -3050,7 +3261,7 @@ test('multijoueur (#276) : page rechargée en pleine partie, le joueur reprend s
         await vue.quitter();
         assert.deepEqual(etat.departs.at(-1), { playerName: 'Léa' });
         assert.equal(stockage.getItem('navinum.partie'), null);
-        assert.deepEqual([fenetre2.nombre('pagehide'), fenetre2.nombre('pageshow')], [0, 0]);
+        assert.deepEqual([fenetre2.nombre('pagehide'), fenetre2.nombre('pageshow')], [1, 1], 'reste celui des incidents, gardé toute la page (#628)');
         assert.equal(await api2.multijoueur.partie({ interactif: 'i-7' }).reprendre(), null);
     } finally {
         delete global.window;
@@ -5277,6 +5488,54 @@ test('journal (#425) : jeton renouvelé ou refusé noté par le lecteur du hub',
     stop();
 });
 
+// --- Fausses alertes (#628) ----------------------------------------------------------------------
+
+/** Codes en attente d'envoi dans `api.incidents`. */
+const codesIncidents = (api) => [...api.incidents.groupes.values()].map((i) => i.code);
+
+test('incidents (#628) : relancer une partie finie ne remonte rien ; une partie perdue en plein jeu, si', async () => {
+    const { etat, routes } = serveurPartie('Relance');
+    const perdue = { status: 404, body: { error: 'Session non trouvée', code: 'SESSION_INTROUVABLE' } };
+    const api = connecter(makeApi(routes), 'Léa');
+    const partie = api.multijoueur.partie({ objectif: 1 });
+    await partie.rejoindre('Relance', 'Léa');   // personne n'y joue : 404, puis création
+    assert.deepEqual(codesIncidents(api), []);
+    await partie.demarrer('a');
+    await partie.marquerPoint();
+    await flush();
+    assert.equal(partie.etat().etape, 'terminee');
+
+    // La partie finie a disparu du serveur : départ refusé, puis nouvelle partie du même groupe
+    etat.session = null;
+    const depart = routes['POST /api/session/Relance/leave'];
+    routes['POST /api/session/Relance/leave'] = perdue;
+    await partie.rejoindre('Relance', 'Léa');
+    assert.equal(partie.etat().etape, 'lobby');
+    assert.deepEqual(codesIncidents(api), [], 'rien d’anormal');
+
+    // La même réponse en plein jeu est une panne
+    await partie.demarrer('a');
+    routes['POST /api/session/Relance/verifier'] = perdue;
+    await assert.rejects(() => partie.verifier('x'), (e) => NavinumAPI.erreurs.est(e, 'SESSION_INTROUVABLE'));
+    assert.deepEqual(codesIncidents(api), ['SESSION_INTROUVABLE']);
+    routes['POST /api/session/Relance/leave'] = depart;
+    await partie.quitter();
+});
+
+test('incidents (#628) : reprendre une partie finie entre-temps ne remonte rien', async () => {
+    const { routes, code } = serveurRetour();
+    routes[`POST /api/session/code/${code}/join`] = { status: 404, body: { error: 'Cette partie est terminée.', code: 'SESSION_INTROUVABLE' } };
+    const stockage = memoryStorage();
+    stockage.setItem('navinum.partie', JSON.stringify({ code, nom: 'Léa', interactif: 'i-7', visiteur: 'v-Léa', delai: 90, vu: Date.now() }));
+    const api = connecter(makeApi(routes, { storage: stockage }), 'Léa');
+    assert.equal(await api.multijoueur.partie({ interactif: 'i-7' }).reprendre(), null);
+    assert.equal(fetch.calls.length, 1, 'reprise tentée');
+    assert.deepEqual(codesIncidents(api), []);
+    // Un code inconnu, lui, remonte toujours
+    await assert.rejects(() => api.multijoueur.partie({ interactif: 'i-7' }).rejoindreParCode(code, 'Léa'));
+    assert.deepEqual(codesIncidents(api), ['SESSION_INTROUVABLE']);
+});
+
 // --- Retour de la page : relecture et flux relancé (#428) ---------------------------------------
 
 /** Page simulée : `window` (pageshow, online) et `document` (visibilitychange), déclenchables par le test. */
@@ -5347,8 +5606,8 @@ test('retour de la page (#428) : annonce de l’état partagé manquée pendant 
         assert.deepEqual(evenements.find((e) => e.evenement === 'connexion.coupee').donnees.relance, true);
         assert.ok(!evenements.some((e) => e.evenement === 'connexion.erreur'), 'relance sans erreur');
         await partie.quitter();
-        assert.deepEqual([page.fenetre.nombre('pageshow'), page.fenetre.nombre('online'), global.document.nombre('visibilitychange')], [0, 0, 0],
-            'écouteurs retirés en quittant');
+        assert.deepEqual([page.fenetre.nombre('pageshow'), page.fenetre.nombre('online'), global.document.nombre('visibilitychange')], [1, 0, 0],
+            'écouteurs retirés en quittant (reste celui des incidents, gardé toute la page, #628)');
     } finally {
         nettoyer();
     }

@@ -1,5 +1,5 @@
 import { dessinerJeton } from '../../portail/jeton.js';
-import { api, estUnCompte } from '../../portail/navinum.js';
+import { api } from '../../portail/navinum.js';
 import { PageChemin } from '../../portail/page_chemin.js';
 import { compteMedailles, texteJoueur, texteMedaille } from '../../portail/progression.js';
 
@@ -7,22 +7,24 @@ import { compteMedailles, texteJoueur, texteMedaille } from '../../portail/progr
  * « Mon profil » (#603) : le joueur, puis ses médailles le long du chemin, dessiné par PageChemin. Première scène : son avatar
  * et l'XP de son niveau, qui ouvre le panneau des formulaires (portail--profil). Les suivantes : les médailles obtenues, la
  * plus récente d'abord, puis celles à gagner. `#medailles` mène à la première, `#etre-vu` ouvre le panneau à cette rubrique.
- * Sans joueur, portail--profil mène à l'écran de connexion.
+ * Sans joueur, portail--profil mène à l'écran de connexion. Session par badge (#5) : pas de panneau, le compte n'est pas ouvert.
  */
 /** Avancée possible après la dernière médaille : elle laisse la place au pied de page. */
 const SUITE = 0.95;
 
 export default class extends PageChemin {
-    static targets = ['attente', 'chemin', 'niveau', 'pseudo', 'xp', 'modele', 'compte', 'lignes', 'modeleLigne', 'panneau'];
+    static targets = ['attente', 'chemin', 'niveau', 'pseudo', 'xp', 'modele', 'compte', 'lignes', 'modeleLigne', 'panneau', 'modifier'];
 
     async connect() {
         this.quittee = false;
+        this.parBadge = api.auth.joueur()?.portee === 'jeu';
+        this.modifierTarget.hidden = this.parBadge;
         this.suivreAncre();
         const progression = await this.lireProgression(); // d'abord : elle reprend la session du joueur
         const medailles = await api.portail.medailles().catch((error) => this.signaler(error));
         const joueur = api.auth.joueur();
         if (!joueur || this.quittee) return;
-        const textes = progression && texteJoueur(progression, estUnCompte(joueur));
+        const textes = progression && texteJoueur(progression, joueur.anonyme === false);
         this.niveauTarget.textContent = textes?.niveau ?? '';
         this.xpTarget.textContent = textes ? `${textes.xp}. ${medailles ? `${compteMedailles(medailles)}.` : ''}` : '';
         this.portrait = { jeton: null, part: (progression?.niveau.pourcentage ?? 0) / 100 };
@@ -96,6 +98,7 @@ export default class extends PageChemin {
         const { hash } = window.location;
         if (hash === '#etre-vu') {
             this.ouvrirPanneau();
+            if (this.parBadge) return;
             const rubrique = document.getElementById('etre-vu');
             rubrique.open = true;
             rubrique.scrollIntoView({ block: 'start' });
@@ -112,7 +115,7 @@ export default class extends PageChemin {
     }
 
     ouvrirPanneau() {
-        if (!this.panneauTarget.open) this.panneauTarget.showModal();
+        if (!this.parBadge && !this.panneauTarget.open) this.panneauTarget.showModal();
     }
 
     fermerPanneau() {

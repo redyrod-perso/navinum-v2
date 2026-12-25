@@ -16,6 +16,7 @@ import { InteractifAPI } from './resources/InteractifAPI.js';
 import { VisiteurAPI } from './resources/VisiteurAPI.js';
 import { PortailAPI } from './resources/PortailAPI.js';
 import { LaunchAPI, LAUNCH_TOKEN_PARAM } from './resources/LaunchAPI.js';
+import { PosteAPI } from './resources/PosteAPI.js';
 import { HorlogeAPI } from './resources/HorlogeAPI.js';
 import { IncidentAPI } from './resources/IncidentAPI.js';
 import { Incidents } from './modules/incidents/Incidents.js';
@@ -46,6 +47,8 @@ import { Editeur } from './modules/editeur/Editeur.js';
 import { TempsReel, Horloge } from './modules/tempsReel/TempsReel.js';
 import { Voix, MessagesVocaux } from './modules/voix/Voix.js';
 import { Rfid } from './modules/rfid/Rfid.js';
+import { Poste } from './modules/poste/Poste.js';
+import { PosteDeJeu } from './modules/poste/PosteDeJeu.js';
 import { avatar } from './modules/avatar/Avatar.js';
 import { commandes, Commandes } from './modules/commandes/Commandes.js';
 import { accessibilite } from './modules/accessibilite/Accessibilite.js';
@@ -87,6 +90,8 @@ export class NavinumAPI {
      *        remontés au serveur (défaut : true ; false : rien n'est gardé ni envoyé, voir {@link Incidents})
      * @param {boolean} options.lecteurBadge - Cet appareil a (ou n'a pas) un lecteur de badges USB (défaut : supposé d'après
      *        l'appareil, voir {@link Rfid#disponible})
+     * @param {boolean} options.poste - Pages de Navinum seulement : cette page est (ou n'est pas) sur un écran enregistré du
+     *        musée, dit par le serveur (voir {@link Poste}). Un interactif ne le règle pas
      */
     constructor(options = {}) {
         this.config = new Config(options);
@@ -99,6 +104,7 @@ export class NavinumAPI {
         this.visiteurs = new VisiteurAPI(this.client);
         this.launches = new LaunchAPI(this.client);
         this.portails = new PortailAPI(this.client);
+        this.postes = new PosteAPI(this.client);
         this.horlogeServeur = new HorlogeAPI(this.client);
         this.incidentsServeur = new IncidentAPI(this.client);
 
@@ -123,6 +129,8 @@ export class NavinumAPI {
         this.voix = new Voix(this);
         /** Badges : lecteur USB, Web NFC (voir {@link Rfid}, #5, #619) : `api.rfid.surBadge(({ badge }) => …)`. */
         this.rfid = new Rfid(this, options);
+        /** Écran enregistré du musée (#5) : `api.poste.actif`, `terminer()`, `surFermeture()` (voir {@link PosteDeJeu} ; portail : {@link Poste}). */
+        this.poste = options.poste === undefined ? new PosteDeJeu(this, options) : new Poste(this, options);
 
         /** Thème graphique Navinum (voir {@link Theme}) : `await api.theme.appliquer()`. */
         this.theme = new Theme(this);
@@ -207,6 +215,7 @@ export class NavinumAPI {
     async launch(token) {
         // Les événements portent le jeton du joueur connecté dans cette page (gains jamais crédités à un autre)
         this.contexte = await this.launches.resolve(token, { jetonJoueur: () => this.auth.joueurCourant?.token ?? null });
+        this.poste.surLancement(); // écran du musée : badges, inactivité, rien du joueur dans le navigateur
         this.rfid.actualiserSimulateur(); // « Aperçu » de l'admin : badges simulés
         if (this.contexte) {
             // Chaque événement de la partie compte comme activité du joueur : sa session est prolongée
@@ -321,6 +330,9 @@ NavinumAPI.DejaVu = DejaVu;
 NavinumAPI.Voix = Voix;
 /** Badges (#5, #619) : `api.rfid` ; la classe sert aux tests. */
 NavinumAPI.Rfid = Rfid;
+/** Écran du musée (#5) : `api.poste` ; la classe sert aux tests. */
+NavinumAPI.Poste = Poste;
+NavinumAPI.PosteDeJeu = PosteDeJeu;
 /** Remontée des incidents (#546) : `api.incidents` ; la classe sert aux tests. */
 NavinumAPI.Incidents = Incidents;
 /** Version de la librairie (posée au build depuis `package.json`). */
@@ -372,6 +384,8 @@ export {
     Voix,
     MessagesVocaux,
     Rfid,
+    Poste,
+    PosteDeJeu,
     Incidents,
     Portail,
     Presence,

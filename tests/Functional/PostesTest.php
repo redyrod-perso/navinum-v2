@@ -14,7 +14,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
-/** Postes (#128) : création avec un secret montré une fois, destination, révocation, exposition ou étape supprimée. */
+/** Postes (#128) : création, réglages, destination, révocation, exposition ou étape supprimée. */
 final class PostesTest extends WebTestCase
 {
     use DatabaseTestTrait;
@@ -72,29 +72,31 @@ final class PostesTest extends WebTestCase
         return $texte;
     }
 
-    public function testSecretMontreUneSeuleFois(): void
+    /** Créer un poste ne montre aucun secret : seul l'enregistrement de l'écran lui en donne un. */
+    public function testCreationEtReglages(): void
     {
         [$expo] = $this->exposition('A');
         $this->login($this->client);
         $nom = 'Entrée '.$this->suffixe;
-        $this->soumettre('/admin/postes/new', ['nom' => "  $nom ", 'exposition' => (string) $expo->getId(), 'destination' => Poste::PORTAIL]);
-        $this->assertResponseIsSuccessful();
-        $this->assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
-        $secret = (string) $this->client->getCrawler()->filter('#secret')->attr('value');
-        $this->assertMatchesRegularExpression('/^nvp1\.[0-9a-f]{64}$/', $secret);
-
-        $poste = $this->poste($nom);
-        $this->assertSame(hash('sha256', $secret), $poste?->getSecretHash(), 'seule l\'empreinte est gardée');
-
-        // Ni la liste, ni la fiche, ni une modification ne le remontrent ou ne le changent
-        $this->liste();
-        $this->assertStringNotContainsString($secret, (string) $this->client->getResponse()->getContent());
-        $fiche = '/admin/postes/'.$poste->getId().'/edit';
-        $this->soumettre($fiche, ['destination' => Poste::EXPOSITION]);
+        $creation = ['nom' => "  $nom ", 'exposition' => (string) $expo->getId(), 'destination' => Poste::PORTAIL];
+        foreach (['delaiPresence' => ['19', '601', ''], 'delaiFermeture' => ['9', '61', '']] as $champ => $valeurs) {
+            foreach ($valeurs as $valeur) {
+                $this->soumettre('/admin/postes/new', [$champ => $valeur] + $creation);
+                $this->assertResponseStatusCodeSame(422, "$champ : « $valeur »");
+            }
+        }
+        $this->soumettre('/admin/postes/new', $creation);
         $this->assertResponseRedirects('/admin/postes');
-        $this->client->request('GET', $fiche);
-        $this->assertStringNotContainsString($secret, (string) $this->client->getResponse()->getContent());
-        $this->assertSame(hash('sha256', $secret), $this->poste($nom)->getSecretHash());
+        $poste = $this->poste($nom);
+        $this->assertSame([null, 45, 15, true], [$poste->getSecretHash(), $poste->getDelaiPresence(), $poste->getDelaiFermeture(), $poste->hasLecteurBadge()]);
+
+        $fiche = '/admin/postes/'.$poste->getId().'/edit';
+        $donnees = $this->client->request('GET', $fiche)->filter('form[name="poste"]')->form()->getPhpValues();
+        unset($donnees['poste']['lecteurBadge']);
+        $this->client->request('POST', $fiche, ['poste' => ['delaiPresence' => '600', 'delaiFermeture' => '10'] + $donnees['poste']]);
+        $this->assertResponseRedirects('/admin/postes');
+        $poste = $this->poste($nom);
+        $this->assertSame([600, 10, false], [$poste->getDelaiPresence(), $poste->getDelaiFermeture(), $poste->hasLecteurBadge()]);
     }
 
     public function testChampsObligatoiresEtEtapeDeLExposition(): void
@@ -117,7 +119,7 @@ final class PostesTest extends WebTestCase
         $this->assertNull($this->poste($bon['nom']));
 
         $this->soumettre('/admin/postes/new', $bon);
-        $this->assertResponseIsSuccessful();
+        $this->assertResponseRedirects('/admin/postes');
         $this->assertTrue($this->poste($bon['nom'])?->getEtapeOuverte()?->getId()->equals($etape->getId()));
 
         // Une autre destination oublie l'étape
@@ -144,7 +146,7 @@ final class PostesTest extends WebTestCase
         $this->assertResponseStatusCodeSame(422);
         $this->assertNull($this->poste($nom));
         $this->soumettre('/admin/postes/new', ['nom' => $nom, 'exposition' => (string) $expoA->getId()]);
-        $this->assertResponseIsSuccessful();
+        $this->assertResponseRedirects('/admin/postes');
         $this->soumettre('/admin/postes/'.$this->poste($nom)->getId().'/edit', ['exposition' => (string) $expoB->getId()]);
         $this->assertResponseStatusCodeSame(422);
         $this->assertTrue($this->poste($nom)->getExposition()->getId()->equals($expoA->getId()));

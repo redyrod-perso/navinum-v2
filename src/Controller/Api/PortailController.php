@@ -4,6 +4,7 @@ namespace App\Controller\Api;
 
 use App\Portail\Medailles;
 use App\Portail\Portail;
+use App\Security\PorteeDeSession;
 use App\Service\PosteCourant;
 use App\Service\VisiteurToken;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -42,7 +43,7 @@ final class PortailController extends AbstractController
     ) {
     }
 
-    #[Route('/api/portail/catalogue', name: 'api_portail_catalogue', methods: ['GET'])]
+    #[Route('/api/portail/catalogue', name: 'api_portail_catalogue', methods: ['GET'], defaults: PorteeDeSession::JEU)]
     public function catalogue(): JsonResponse
     {
         $reponse = $this->json($this->portail->catalogue());
@@ -51,7 +52,7 @@ final class PortailController extends AbstractController
         return $reponse;
     }
 
-    #[Route('/api/portail/etapes/{id}/lancer', name: 'api_portail_lancer', methods: ['POST'])]
+    #[Route('/api/portail/etapes/{id}/lancer', name: 'api_portail_lancer', methods: ['POST'], defaults: PorteeDeSession::JEU)]
     public function lancer(Request $request, string $id): JsonResponse
     {
         if (!$this->limiteLancement->create((string) $request->getClientIp())->consume()->isAccepted()) {
@@ -65,7 +66,7 @@ final class PortailController extends AbstractController
             : $this->json($lancement, 201);
     }
 
-    #[Route('/api/portail/interactifs/{id}/lancer', name: 'api_portail_lancer_interactif', methods: ['POST'])]
+    #[Route('/api/portail/interactifs/{id}/lancer', name: 'api_portail_lancer_interactif', methods: ['POST'], defaults: PorteeDeSession::JEU)]
     public function lancerInteractif(Request $request, string $id): JsonResponse
     {
         if (!$this->limiteLancement->create((string) $request->getClientIp())->consume()->isAccepted()) {
@@ -83,13 +84,13 @@ final class PortailController extends AbstractController
     }
 
     /** Le contact est noté pour toute requête du poste ({@see PosteCourant::noterContact()}) : rien d'autre à faire ici. */
-    #[Route('/api/portail/poste/contact', name: 'api_portail_poste_contact', methods: ['POST'])]
+    #[Route('/api/portail/poste/contact', name: 'api_portail_poste_contact', methods: ['POST'], defaults: PorteeDeSession::JEU)]
     public function contactDuPoste(): Response
     {
         return new Response(status: 204);
     }
 
-    #[Route('/api/visiteur/moi/progression', name: 'api_visiteur_progression', methods: ['GET'])]
+    #[Route('/api/visiteur/moi/progression', name: 'api_visiteur_progression', methods: ['GET'], defaults: PorteeDeSession::JEU)]
     public function progression(Request $request): JsonResponse
     {
         $joueur = $this->jetons->fromRequest($request);
@@ -107,7 +108,7 @@ final class PortailController extends AbstractController
         return $this->json($progression);
     }
 
-    #[Route('/api/visiteur/moi/medailles', name: 'api_visiteur_medailles', methods: ['GET'])]
+    #[Route('/api/visiteur/moi/medailles', name: 'api_visiteur_medailles', methods: ['GET'], defaults: PorteeDeSession::JEU)]
     public function medailles(Request $request, Medailles $medailles): JsonResponse
     {
         $joueur = $this->jetons->fromRequest($request);

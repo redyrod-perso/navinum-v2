@@ -177,11 +177,14 @@ final class TexteMisEnFormeTest extends WebTestCase
         $this->em()->flush();
         $this->publies = [];
         static::getContainer()->get(LaunchService::class)->publishConfig($etape);
-        $this->assertCount(1, $this->publies);
-        $donnees = json_decode($this->publies[0], true)['donnees'];
-        $this->assertSame($image, $donnees['config']['accueil']);
-        $this->assertSame([(string) $this->media->getId()], array_keys($donnees['medias']));
-        $this->assertMatchesRegularExpression('#^https?://[^/]+'.preg_quote((string) $this->media->getAdresse(), '#').'$#', $donnees['medias'][(string) $this->media->getId()], 'adresse absolue');
+        $this->assertCount(2, $this->publies, 'l\'étape, et sa variante sur un écran du musée (#5)');
+        foreach ($this->publies as $publie) {
+            $donnees = json_decode($publie, true)['donnees'];
+            $this->assertSame($image, $donnees['config']['accueil']);
+            $this->assertSame([(string) $this->media->getId()], array_keys($donnees['medias']));
+            $this->assertMatchesRegularExpression('#^https?://[^/]+'.preg_quote((string) $this->media->getAdresse(), '#').'$#', $donnees['medias'][(string) $this->media->getId()], 'adresse absolue');
+        }
+        $this->assertSame([false, true], array_map(static fn (string $p): bool => json_decode($p, true)['donnees']['config']['modeBorne'] ?? false, $this->publies));
     }
 
     /** #580 : l'éditeur et ses images ne partent qu'avec une page qui a un texte mis en forme ; le JSON reste là sans JavaScript. */

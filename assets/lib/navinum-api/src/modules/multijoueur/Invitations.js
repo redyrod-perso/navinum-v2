@@ -43,8 +43,12 @@ export class Invitations {
         this.api = api;
     }
 
-    /** @private */
+    /**
+     * Jeton d'un joueur qui peut être invité : jamais sur un écran du musée, où la session ne sert qu'à jouer (#5).
+     * @private
+     */
     jeton() {
+        if (this.api.poste && this.api.poste.actif) return null;
         const joueur = this.api.auth ? this.api.auth.joueur() : null;
         return joueur && joueur.token ? joueur.token : null;
     }
@@ -144,7 +148,7 @@ export class Invitations {
                 publier();
             }, {
                 jeton: mercure.jeton,
-                renouveler: async () => ((await this.lire(filtre).catch(() => null)) || { mercure: {} }).mercure.jeton || null,
+                renouveler: async () => ((await this.lire(filtre)).mercure || {}).jeton || null, // erreurs laissées passer : un échec passager se retente (#628)
                 // Reconnexion : des invitations ont pu arriver pendant la coupure
                 onOpen: () => {
                     if (ouvertures++ === 0) return;

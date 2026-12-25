@@ -4,6 +4,7 @@ namespace App\Controller\Admin;
 
 use App\Entity\Rfid;
 use App\Entity\RfidGroupe;
+use App\Entity\Visiteur;
 use App\Form\RfidType;
 use App\Service\Badges;
 use Doctrine\ORM\EntityManagerInterface;
@@ -14,6 +15,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Uid\Uuid;
 
 /** Badges du musée (#5). Le numéro d'un badge se saisit (ou se lit) mais ne s'affiche jamais : seule son empreinte est gardée. */
 #[Route('/admin/rfid', name: 'admin_rfid_')]
@@ -57,6 +59,29 @@ final class RfidAdminController extends AbstractCrudController
         return $this->redirectToRoute('admin_rfid_edit', ['id' => $badge->getId()]);
     }
 
+    /** « Enregistrer des badges » : on les passe l'un après l'autre, chacun rejoint le groupe choisi avec un repère numéroté. */
+    #[Route('/enregistrer', name: 'enregistrer', methods: ['GET', 'POST'])]
+    public function enregistrer(Request $request): Response
+    {
+        $groupes = $this->choixFiltre('groupe');
+        $choisi = $request->isMethod('POST') ? $request->request->getString('groupe') : $request->query->getString('groupe');
+        $choisi = isset($groupes[$choisi]) ? $choisi : '';
+        if ($request->isMethod('GET')) {
+            return $this->render('admin/rfid/enregistrer.html.twig', ['groupes' => $groupes, 'choisi' => $choisi]);
+        }
+        $this->checkCsrf($request, 'badge_enregistrer');
+        $groupe = '' === $choisi ? null : $this->em->find(RfidGroupe::class, Uuid::fromString($choisi));
+        $resultat = $this->badges->enregistrer($request->request->getString('numero'), $groupe);
+        $repere = ($resultat['badge'] ?? null)?->getLibelle() ?? 'sans repère';
+        match ($resultat['nouveau'] ?? null) {
+            null => $this->addFlash('danger', 'Numéro de badge illisible : passez le badge à nouveau.'),
+            true => $this->addFlash('success', \sprintf('« %s » enregistré%s.', $repere, null === $groupe ? '' : \sprintf(' dans « %s »', $groupe->getNom()))),
+            false => $this->addFlash('warning', \sprintf('Badge déjà enregistré (%s) : rien n’a changé.', $repere)),
+        };
+
+        return $this->redirectToRoute('admin_rfid_enregistrer', '' === $choisi ? [] : ['groupe' => $choisi]);
+    }
+
     /** « Remettre à zéro » : le badge est rendu, son joueur garde son compte et ses gains. */
     #[Route('/{id}/remettre-a-zero', name: 'remettre_a_zero', requirements: ['id' => '[0-9a-f-]{36}'], methods: ['POST'])]
     public function remettreAZero(Request $request, string $id): Response
@@ -84,6 +109,8 @@ final class RfidAdminController extends AbstractCrudController
         /** @var Rfid $entity */
         $numero = trim((string) $form->get('numero')->getData());
         if ('' === $numero && null !== $entity->getEmpreinte()) {
+            $this->fermerSiRetire($entity);
+
             return true;
         }
         $empreinte = $this->badges->empreinte($numero);
@@ -100,8 +127,26 @@ final class RfidAdminController extends AbstractCrudController
             return false;
         }
         $entity->setEmpreinte($empreinte);
+        $this->fermerSiRetire($entity);
 
         return true;
+    }
+
+    /** Badge désactivé dans la fiche : son joueur, déjà détaché, est celui d'avant la saisie. */
+    private function fermerSiRetire(Rfid $badge): void
+    {
+        $avant = $this->em->getUnitOfWork()->getOriginalEntityData($badge)['visiteur'] ?? null;
+        if ($avant instanceof Visiteur && null === $badge->getVisiteur()) {
+            $this->badges->fermerSessions($avant);
+        }
+    }
+
+    protected function beforeDelete(object $entity): void
+    {
+        /** @var Rfid $entity */
+        if (null !== $visiteur = $entity->getVisiteur()) {
+            $this->badges->fermerSessions($visiteur);
+        }
     }
 
     /** Joueur et groupe avec la liste, sans une requête par ligne. */

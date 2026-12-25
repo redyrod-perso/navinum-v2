@@ -34,6 +34,7 @@ export class Gamification {
         this.ecouteurs = [];
         this.cumul = { xp: 0, medailles: [], totalXp: null };
         this.resultats = new Set(); // résultats d'épreuve déjà cumulés (#563)
+        this.envois = new Set(); // événements partis, sans réponse encore (#5)
     }
 
     /**
@@ -68,7 +69,9 @@ export class Gamification {
             return null;
         }
         try {
-            const res = await ctx.track(type, payload);
+            const envoi = ctx.track(type, payload);
+            this.envois.add(envoi);
+            const res = await envoi.finally(() => this.envois.delete(envoi));
             if (res && res.rattache === false) {
                 // Lancement rattaché à un autre joueur : personne n'est crédité (voir api.auth, joueur.motif)
                 this.api.config.log(`Événement ${type} : gains non comptés (lancement rattaché à un autre joueur)`);
@@ -88,6 +91,15 @@ export class Gamification {
             this.api.config.log(`Événement ${type} non envoyé`, error);
             return null;
         }
+    }
+
+    /**
+     * Événements déjà partis, une fois tous arrivés au serveur ou refusés. Jamais en erreur.
+     * @returns {Promise<void>}
+     * @interne Réservé à {@link PosteDeJeu}.
+     */
+    async envoisFinis() {
+        await Promise.allSettled([...this.envois]);
     }
 
     /**

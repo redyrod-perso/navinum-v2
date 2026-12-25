@@ -3,6 +3,7 @@
 namespace App\Controller\Api;
 
 use App\Portail\EnCeMoment;
+use App\Security\PorteeDeSession;
 use App\Service\CompteVisiteur;
 use App\Service\VisiteurToken;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -41,7 +42,7 @@ final class PresenceController extends AbstractController
     ) {
     }
 
-    #[Route('/api/portail/presence/abonnement', name: 'api_portail_presence_abonnement', methods: ['POST'])]
+    #[Route('/api/portail/presence/abonnement', name: 'api_portail_presence_abonnement', methods: ['POST'], defaults: PorteeDeSession::JEU)]
     public function abonnement(Request $request): JsonResponse
     {
         // Par visiteur s'il est connecté ; sinon par adresse, plus largement (tout un musée sort par la même adresse)
@@ -60,7 +61,7 @@ final class PresenceController extends AbstractController
         return $this->json(['mercure' => $this->enCeMoment->abonnement($visiteur, $corps['exposition'] ?? null, $corps['interactif'] ?? null, $request->getClientIp())]);
     }
 
-    #[Route('/api/portail/presence', name: 'api_portail_presence', methods: ['GET'])]
+    #[Route('/api/portail/presence', name: 'api_portail_presence', methods: ['GET'], defaults: PorteeDeSession::JEU)]
     public function nombres(): JsonResponse
     {
         // json_encode direct : le sérialiseur de $this->json() rendrait [] pour les objets vides (identifiant → nombre)

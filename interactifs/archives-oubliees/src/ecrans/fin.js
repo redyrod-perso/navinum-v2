@@ -2,7 +2,7 @@
 import { annoncer, el } from '../affichage/dom.js';
 import { bilan, debriefing, formaterDuree, issueMission } from '../enigmes/mission.js';
 import { api, DELAI_VICTOIRE, etat, seul } from '../etat.js';
-import { basculerRepere, quitterSalle } from '../jeu/partie.js';
+import { basculerRepere, quitterSalle, suiteDePartie } from '../jeu/partie.js';
 import { fermerVoix } from '../jeu/voix.js';
 import { evenement } from './commun.js';
 import { majTourner } from './orientation.js';
@@ -59,7 +59,7 @@ export function finDePartie(e) {
                 ? el('details', {}, el('summary', {}, ...ligne), d.explication ? el('p', {}, d.explication) : null, d.anecdote ? el('p', { class: 'ao-debrief__anecdote' }, d.anecdote) : null)
                 : ligne);
         })),
-        avecDautres ? panneauRejouer() : el('button', { class: 'nv-bouton nv-bouton--principal', onclick: quitterSalle }, 'Revenir à l’accueil'));
+        avecDautres ? panneauRejouer() : suiteDePartie());
     // Mission gagnée (#264) : les personnages sautent de joie un instant, puis le bilan s'ouvre (sauf salle quittée)
     const scene = etat.scene;
     const montrer = () => {

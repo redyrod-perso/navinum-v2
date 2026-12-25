@@ -71,8 +71,10 @@ async function demarrer() {
         document.title = `${etat.nom} — Navinum`;
         if (config.bandeau !== false) api.bandeau.afficher();
         // Pas de pause dans ce jeu (le jeu final est en direct, #253)
-        if (config.modeBorne) return ecranPseudo();
-        etat.joueur = await api.auth.exigerJoueur();
+        etat.joueur = await api.auth.joueurDeBorne(); // écran du musée (#5) ; null ailleurs
+        etat.joueurDuPoste = Boolean(etat.joueur);
+        if (config.modeBorne && !etat.joueur) return ecranPseudo();
+        etat.joueur ??= await api.auth.exigerJoueur();
         // Page rechargée ou fermée en pleine partie : le joueur reprend sa place (#276) ; surPartie montre la salle
         if (await etat.partie.reprendre()) return undefined;
         return apresIdentification();
