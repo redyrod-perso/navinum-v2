@@ -2700,6 +2700,8 @@ hauteur manque le plus.
   d'écran), qu'une liste en deux colonnes ne déborde pas (`repeat(2, minmax(0, 1fr))`, pas `1fr 1fr`) et qu'une
   ligne de boutons à côté du joystick passe sur deux lignes en portrait plutôt que de se chevaucher. L'écran commun
   « Jouer à plusieurs » (`nv-entree`) y retire le détail des trois choix pour qu'ils tiennent sans défiler.
+  Un texte à lire ne se contente pas de la hauteur qui reste : il prend un moment la place d'éléments secondaires, en
+  gardant son bouton de fermeture fixe et sans déplacer les boutons encore à l'écran (malle à ranger 0.16.1, #630).
 - **Tous les écrans** sont concernés, pas seulement le plateau :
   - accueil ;
   - cartel et quiz, dont les boutons doivent rester atteignables en paysage ;

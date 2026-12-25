@@ -219,6 +219,12 @@ Les bonnes zones sont **secrètes** : ni le build ni la configuration envoyée a
   du message passait de 0 à 49 px quand un message apparaissait (plateau de 233 × 320 à 198 × 272 en 375 × 812), et la
   ligne du coéquipier et celle des outils (deux rangées de boutons en portrait) variaient avec leur texte. Les outils
   tiennent sur une rangée (question d'un vote sur deux lignes au plus).
+- **Fiche en paysage sur téléphone (0.16.1, #630)** : sous les outils en colonne, il ne lui restait que 18 à 33 px de
+  haut en 640 × 360. Elle prend la place des outils le temps de la lire (9 s, ou ×), sans changement en portrait ni sur
+  ordinateur ; le titre et × (44 px) sont fixes, seul le texte défile. Jusqu'à 740 px de large, le verdict faux fait de
+  même, et la légende cède aussi la place si une question (vote, confirmation) ou un blocage reste à l'écran ; la
+  question y est en bas de la colonne, « Oui » et « Non » côte à côte, pour qu'une fiche qui s'ouvre ou se ferme ne les
+  déplace pas sous le doigt. Test : `tests/styles.test.js`.
 - **Nom d'une marchandise** : quand le docker du joueur touche une caisse (voisine sur sa rangée, ou celle qu'il vient
   de pousser), ou quand le joueur tape ou clique sa case, son nom s'affiche 2,5 s près d'elle et il est annoncé
   (« caisse : Sucre de canne ») ; une fois tant que la caisse et le docker ne bougent pas.

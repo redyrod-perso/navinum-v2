@@ -1286,8 +1286,8 @@ ordinateur). Décrits ci-dessous ; détails dans `interactifs/rangement/README.m
 - Affichage (`src/affichage/`, écrans dans `src/ecrans/`, #370 : voir l'organisation des sources dans le README du
   jeu) : grille DOM 8 × 11 (container queries), zones repérées par une lettre
   et nommées dans une légende, croix de 52 px et clavier (flèches, ZQSD, U), fiche (verdict) dans une zone réservée
-  hors du plateau, bilan d'entrepôt, fin de partie avec inventaire ; paysage : outils et zone réservée à gauche, croix
-  à droite. Pack du thème
+  hors du plateau, bilan d'entrepôt, fin de partie avec inventaire ; paysage : outils et zone réservée à gauche (la
+  fiche y prend la place des outils le temps de la lire, #630), croix à droite. Pack du thème
   dans `src/themes/<thème>/` (`voyage`, `epices` ; textes et zones de l'entraînement ; tuiles dessinées en CSS avec les variables du thème).
 - **À plusieurs** (#347, `src/logique/equipe.js`, `src/reseau/equipe.js`) : tout passe par l'état partagé
   (`partie.etatPartage.modifier()`, moins de 4 Ko) ; chaque action est rejouée sur l'état relu et abandonnée si ce

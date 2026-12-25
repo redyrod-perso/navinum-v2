@@ -423,9 +423,30 @@ body > #annonce { position: fixed; }
     .en-outils__question { flex: none; font-size: var(--nv-taille-petite); }
     .en-commandes { align-items: flex-end; padding-top: var(--en-coins); }
     .en-message { font-size: var(--nv-taille-petite); }
+    /* Fiche d'une marchandise (#630) : elle prend la place des outils, le temps de la lire ; le texte défile sous le
+       titre, × ne bouge pas. La question d'un vote ou d'une confirmation reste affichée. */
+    .en-jeu:has(.en-verdict:not([hidden], .en-verdict--fausse)) .en-outils:not(:has(.en-outils__question)) { display: none; }
+    .en-verdict { display: flex; flex-direction: column; overflow: hidden; padding: 0 var(--nv-esp-2); }
+    .en-verdict__titre { flex: none; min-height: 44px; padding-right: 44px; }
+    .en-verdict__fiche { flex: 0 1 auto; min-height: 0; overflow: auto; line-height: 1.35; }
     .en-carnet { padding: var(--nv-esp-3); }
     .en-carnet form { bottom: calc(-1 * var(--nv-esp-3)); margin: var(--nv-esp-2) calc(-1 * var(--nv-esp-3)) calc(-1 * var(--nv-esp-3)); padding: var(--nv-esp-1) var(--nv-esp-3); }
     .en-carnet h2 { font-size: var(--nv-taille-titre-3); margin-bottom: var(--nv-esp-1); }
+}
+/* Petit téléphone en paysage (#630) : même le verdict faux ne tient pas sous les outils ; avec une question ou un blocage à
+   garder sous les yeux, la fiche prend aussi la place de la légende */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 740px) {
+    .en-jeu:has(.en-verdict:not([hidden])) .en-outils:not(:has(.en-outils__question)) { display: none; }
+    .en-jeu:has(.en-verdict:not([hidden])):has(.en-outils__question, .en-blocage:not([hidden])) .en-legende { display: none; }
+    /* La question est en bas de la colonne, « Oui » et « Non » côte à côte : une fiche qui s'ouvre ou se ferme pendant
+       un vote ne les déplace pas sous le doigt */
+    .en-jeu:has(.en-outils__question) {
+        grid-template-rows: auto auto minmax(0, 1fr) auto;
+        grid-template-areas: "entete centre commandes" "legende centre commandes" "infos centre commandes" "outils centre commandes";
+    }
+    .en-outils:has(.en-outils__question) { flex-flow: row wrap; }
+    .en-outils:has(.en-outils__question) .en-outils__question { flex: 1 0 100%; }
+    .en-outils:has(.en-outils__question) .nv-bouton { flex: 1 1 0; }
 }
 
 @keyframes en-apparition { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
