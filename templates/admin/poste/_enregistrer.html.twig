@@ -1,0 +1,4 @@
+<form class="d-inline" method="post" action="{{ path('admin_poste_enregistrer', {id: poste.id}) }}">
+    <input type="hidden" name="_token" value="{{ csrf_token('enregistrer' ~ poste.id) }}">
+    <button class="btn {{ classe }}">Enregistrer cet écran</button>
+</form>

@@ -562,3 +562,17 @@
   - `App\Portail\Licences` donne l'adresse du texte d'une licence connue ; sinon le nom est affiché sans lien.
 - **Plein écran** (#197) : bouton `.portail-plein-ecran` dans l'en-tête (contrôleur Stimulus `portail--plein-ecran`, `api.pleinEcran` de la librairie), affiché seulement
   si l'appareil le permet (pas sur iPhone) ; le même bouton existe dans le bandeau des jeux.
+- **Écran du musée (#128)** : un écran enregistré dans l'admin (`admin.md`, « Postes ») est reconnu par son cookie `navinum_poste`
+  (`HttpOnly`, `Secure`, `SameSite=Lax`, sans domaine : jamais envoyé au sous-domaine des interactifs), et par rien d'autre.
+  - **Lire le poste** : `App\Service\PosteCourant::pour($request)`, ou `poste_courant()` dans un gabarit ; null sur un écran
+    ordinaire, un cookie inconnu ou un poste révoqué, sans erreur. **Jamais** un paramètre d'adresse ni un en-tête.
+  - **`/poste/enregistrer/{code}`** : ouvrir le lien ne l'utilise pas (un aperçu de lien le consommerait) ; la page envoie
+    d'elle-même son formulaire, ou par un bouton sans script. Lien expiré, déjà utilisé, remplacé ou inconnu : même page, 410.
+  - **`/poste`** : renvoie à la destination du poste, et prolonge son cookie (400 jours). Étape retirée : la page de l'exposition ;
+    exposition terminée, ou écran ordinaire : l'accueil.
+  - **Mode** : les pages communes (accueil, profil…) prennent, sur un poste, le mode de son exposition ; la page d'une exposition
+    garde le sien (#313). Un jeu lancé sans dire l'exposition l'est dans celle du poste.
+  - **Présence** : le dernier contact est écrit après la réponse, à chaque requête du poste, au plus une fois par minute
+    (`PosteCourant::noterContact()`), sans compter `/admin`. `portail--poste` appelle `POST /api/portail/poste/contact` toutes les
+    5 minutes, sur un poste seulement.
+  - **Jeux** : le lancement garde le poste (`LaunchToken.poste`), donné au jeu dans `ctx.poste` (`contrat-lancement.md`).

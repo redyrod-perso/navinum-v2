@@ -1,0 +1,21 @@
+{% extends 'admin/layout.html.twig' %}
+{% block title %}Enregistrer cet écran{% endblock %}
+{% block body %}
+<nav aria-label="Fil d'Ariane"><ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ path('admin_poste_index') }}">Postes</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Enregistrer cet écran</li>
+</ol></nav>
+<h1 class="h3 mb-3">{{ poste.nom }}</h1>
+<p>Ouvrez ce lien <strong>sur l'écran du musée</strong>, dans le navigateur qu'il utilisera, ou scannez le QR code avec lui. Il sert une seule fois,
+    dans les {{ minutes }} minutes.</p>
+{% if poste.dernierContact %}<div class="alert alert-warning">Un écran a déjà été enregistré pour ce poste : le nouveau le remplacera.</div>{% endif %}
+<div class="card mb-3"><div class="card-body">
+    <div class="mb-3" style="max-width: 240px" id="qr">{{ svg|replace({'<?xml version="1.0"?>': ''})|raw }}</div>
+    <label class="form-label" for="lien">Lien d'enregistrement</label>
+    <input type="text" id="lien" class="form-control font-monospace mb-3" value="{{ adresse }}" readonly onclick="this.select()">
+    <a class="btn btn-primary" href="{{ adresse }}">Je suis sur l'écran : l'enregistrer</a>
+</div></div>
+<p>Réglez ensuite la page d'accueil du navigateur de l'écran sur <code>{{ accueil }}</code> : elle ouvre toujours ce que le poste doit ouvrir.</p>
+<p class="text-secondary">Si vous êtes connecté à l'administration sur cet écran, déconnectez-vous avant de le laisser au public.</p>
+<a class="btn btn-outline-secondary" href="{{ path('admin_poste_index') }}">Retour aux postes</a>
+{% endblock %}

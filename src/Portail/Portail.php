@@ -7,6 +7,7 @@ use App\Entity\Interactif;
 use App\Entity\LaunchToken;
 use App\Entity\LogVisite;
 use App\Entity\ParcoursInteractif;
+use App\Entity\Poste;
 use App\Entity\Visiteur;
 use App\Entity\VisiteurMedaille;
 use App\Entity\Xp;
@@ -246,11 +247,13 @@ final class Portail
      * l'interactif. Null si l'étape n'existe pas ou n'a pas d'adresse.
      *
      * @param mixed $expositionId exposition où se trouve le visiteur (#611) : le jeu l'y ramène. Le parcours peut être dans
-     *                            plusieurs ; absente, inconnue, terminée ou sans ce parcours, le serveur choisit
+     *                            plusieurs ; absente ou inconnue, celle du poste s'il y en a un ; terminée ou sans
+     *                            ce parcours, le serveur choisit
+     * @param Poste|null $poste écran du musée d'où vient la demande (#128), reconnu par le serveur
      *
      * @return array{url: string, expiresAt: string}|null
      */
-    public function lancer(string $etapeId, ?Visiteur $joueur, mixed $expositionId = null): ?array
+    public function lancer(string $etapeId, ?Visiteur $joueur, mixed $expositionId = null, ?Poste $poste = null): ?array
     {
         if (!Uuid::isValid($etapeId)) {
             return null;
@@ -260,7 +263,7 @@ final class Portail
             return null;
         }
         $exposition = \is_string($expositionId) && Uuid::isValid($expositionId) ? $this->em->find(Exposition::class, Uuid::fromString($expositionId)) : null;
-        $jeton = $this->lancements->createToken($etape->getInteractif(), $etape, $joueur, $exposition);
+        $jeton = $this->lancements->createToken($etape->getInteractif(), $etape, $joueur, $exposition ?? $poste?->getExposition(), poste: $poste);
         $url = $this->lancements->launchUrl($jeton);
         if (null === $url) {
             return null;
@@ -276,13 +279,13 @@ final class Portail
      *
      * @return array{url: string, expiresAt: string}|null null : interactif inconnu ou non hébergé par Navinum
      */
-    public function lancerInteractif(string $interactifId, Visiteur $joueur): ?array
+    public function lancerInteractif(string $interactifId, Visiteur $joueur, ?Poste $poste = null): ?array
     {
         $interactif = Uuid::isValid($interactifId) ? $this->em->find(Interactif::class, Uuid::fromString($interactifId)) : null;
         if (null === $interactif || !$interactif->isHeberge()) {
             return null;
         }
-        $jeton = $this->lancements->createToken($interactif, null, $joueur);
+        $jeton = $this->lancements->createToken($interactif, null, $joueur, poste: $poste);
         $url = $this->lancements->launchUrl($jeton);
 
         return null === $url ? null : ['url' => $this->adresses->absolue($url), 'expiresAt' => $jeton->getExpiresAt()->format(\DATE_ATOM)];

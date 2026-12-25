@@ -4,11 +4,13 @@ namespace App\Controller\Api;
 
 use App\Portail\Medailles;
 use App\Portail\Portail;
+use App\Service\PosteCourant;
 use App\Service\VisiteurToken;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -24,6 +26,9 @@ use Symfony\Component\Routing\Attribute\Route;
  * - GET  /api/visiteur/moi/progression      → XP, niveau, médailles, étapes jouées, partie à reprendre (Bearer) ; avec
  *   `?lancement=<jeton>`, aussi les gains de cette partie (#602)
  * - GET  /api/visiteur/moi/medailles        → { medailles } : celles du joueur, puis celles qu'il peut gagner (Bearer, #603)
+ * - POST /api/portail/poste/contact       → 204 : une page ouverte sur un poste est toujours là (#128)
+ *
+ * Un lancement demandé depuis un poste (#128) porte ce poste, reconnu par son cookie seulement.
  *
  * Refus : 404 `INTROUVABLE` (étape inconnue ou sans adresse), 401 `NON_IDENTIFIE`, 429 `TROP_DE_TENTATIVES`.
  */
@@ -32,6 +37,7 @@ final class PortailController extends AbstractController
     public function __construct(
         private readonly Portail $portail,
         private readonly VisiteurToken $jetons,
+        private readonly PosteCourant $postes,
         #[Autowire(service: 'limiter.lancement_portail')] private readonly RateLimiterFactory $limiteLancement,
     ) {
     }
@@ -52,7 +58,7 @@ final class PortailController extends AbstractController
             return new JsonResponse(['error' => 'Trop de lancements : réessaie dans un instant.', 'code' => 'TROP_DE_TENTATIVES'], 429);
         }
         $corps = json_decode($request->getContent(), true);
-        $lancement = $this->portail->lancer($id, $this->jetons->fromRequest($request), \is_array($corps) ? $corps['exposition'] ?? null : null);
+        $lancement = $this->portail->lancer($id, $this->jetons->fromRequest($request), \is_array($corps) ? $corps['exposition'] ?? null : null, $this->postes->pour($request));
 
         return null === $lancement
             ? new JsonResponse(['error' => 'Étape introuvable ou interactif sans adresse.', 'code' => 'INTROUVABLE'], 404)
@@ -69,11 +75,18 @@ final class PortailController extends AbstractController
         if (null === $joueur) {
             return new JsonResponse(['error' => 'Connecte-toi pour jouer.', 'code' => 'NON_IDENTIFIE'], 401);
         }
-        $lancement = $this->portail->lancerInteractif($id, $joueur);
+        $lancement = $this->portail->lancerInteractif($id, $joueur, $this->postes->pour($request));
 
         return null === $lancement
             ? new JsonResponse(['error' => 'Interactif introuvable ou non hébergé par Navinum.', 'code' => 'INTROUVABLE'], 404)
             : $this->json($lancement, 201);
+    }
+
+    /** Le contact est noté pour toute requête du poste ({@see PosteCourant::noterContact()}) : rien d'autre à faire ici. */
+    #[Route('/api/portail/poste/contact', name: 'api_portail_poste_contact', methods: ['POST'])]
+    public function contactDuPoste(): Response
+    {
+        return new Response(status: 204);
     }
 
     #[Route('/api/visiteur/moi/progression', name: 'api_visiteur_progression', methods: ['GET'])]

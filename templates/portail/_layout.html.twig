@@ -13,10 +13,12 @@
     <script src="/build/navinum-api.js"></script>
     {{ importmap('portail') }}
 </head>
+{# Écran du musée (#128) : ses pages communes prennent le mode de son exposition, et signalent qu'il est allumé #}
+{% set poste = poste_courant() %}
 {# data-reglages (#504) : mode de la page (celui de l'exposition sur la sienne, #313 ; sinon celui du portail) et phrases de
    présence, lus par assets/portail/navinum.js.
    « En ce moment » (#400) : chaque page du portail compte parmi les présents, avec son exposition #}
-<body class="nv portail" data-reglages="{{ reglages_portail(expo is defined ? expo.mode : null)|json_encode }}" data-controller="portail--joueur portail--fenetre portail--presence"
+<body class="nv portail" data-reglages="{{ reglages_portail(expo is defined ? expo.mode : poste ? poste.exposition.mode : null)|json_encode }}" data-controller="portail--joueur portail--fenetre portail--presence{{ poste ? ' portail--poste' }}"
       data-portail--presence-exposition-value="{{ expo is defined ? expo.id : '' }}"
       data-portail--presence-visibles-value="{% block presence_visibles %}false{% endblock %}">
     <header class="portail-entete">

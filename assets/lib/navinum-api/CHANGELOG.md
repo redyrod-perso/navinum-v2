@@ -7,6 +7,13 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.94.0] - 2026-12-25
+
+### Added
+- **Poste du musée** (#128) : `ctx.poste`, `{ id, nom }` quand le jeu est ouvert depuis un écran enregistré dans l'admin, sinon `null`.
+  Le serveur le reconnaît seul : rien dans l'adresse ni dans les appels du jeu. Sur un poste, la librairie signale toutes les
+  5 minutes que l'écran est toujours là. Rien à faire dans un jeu.
+
 ## [0.93.0] - 2026-12-25
 
 ### Added

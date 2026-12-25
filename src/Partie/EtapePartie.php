@@ -78,7 +78,7 @@ final class EtapePartie
             return ['error' => 'Trop de lancements : attends un instant avant de recommencer.', 'code' => 'TROP_DE_TENTATIVES'];
         }
         [$jeu, $placement, $exposition] = $lancement;
-        $cree = $this->lancements->createToken($jeu, $placement, $this->em->find(Visiteur::class, Uuid::fromString($visiteur)), $exposition);
+        $cree = $this->lancements->createToken($jeu, $placement, $this->em->find(Visiteur::class, Uuid::fromString($visiteur)), $exposition, poste: $page?->getPoste());
 
         return [
             'error' => "Cette partie se joue dans $nom.",

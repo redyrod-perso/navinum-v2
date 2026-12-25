@@ -43,6 +43,7 @@ Navinum ouvre `<url>?nv=<jeton>` (jeton : 48 caractères hexadécimaux, valable 
   "visiteur":   { "id": "uuid", "pseudo": "Alice", "anonyme": false, "avatarReglages": { "v": 1, … } | null } | null,
   "expiresAt":  "2026-11-22T06:00:00+00:00",
   "apercu":     false,
+  "poste":      { "id": "uuid", "nom": "Écran de l'entrée" } | null,
   "ressources": { "modeles/port.glb": "https://…/ressources/{uuid de l'interactif}/port-1a2b3c4d.glb" },
   "mercure":    { "hub": "https://…/.well-known/mercure", "jeton": "<JWT d'abonnement>", "expire": "2026-11-22T06:00:00+00:00",
                   "topics": { "config": "/navinum/parcours-interactif/{uuid}/config" } } | null
@@ -57,6 +58,11 @@ les listes et les valeurs simples sont remplacées. `visiteur` ne porte jamais l
 (écrans partagés du musée). Il décide de `config.modeBorne`, toujours présent dans une exposition : `true` sur place, `false` en
 ligne, quel que soit le réglage de l'étape ou de l'interactif. Sans exposition, `modeBorne` est celui de l'interactif. Un jeu
 s'adapte à l'appareil partagé d'après `config.modeBorne`.
+
+`poste` (#128) : écran du musée d'où le jeu est ouvert, enregistré dans l'admin ; `null` sur l'appareil d'un visiteur, ou si le poste a
+été révoqué. Le serveur le reconnaît au moment du lancement : aucun paramètre ni en-tête ne permet de le prétendre. Sur un poste, la
+librairie appelle `POST /api/launch/{jeton}/poste` (204) toutes les 5 minutes pour dire que l'écran est toujours là. Pour adapter le
+jeu à un appareil partagé, lire `config.modeBorne`, pas `poste`.
 
 `apercu` (#619) : vrai seulement pour un lancement ouvert par « Aperçu » dans l'admin (Interactifs), jamais pour un visiteur. La
 librairie y montre ses outils d'essai (badges simulés).

@@ -1726,7 +1726,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
     fin de chaque partie, rien n'est conservé sur l'appareil, et un nouveau joueur reprend le même lancement sans
     hériter des gains du précédent ; les messages vocaux sont coupés. Le jeu le lit dans `config.modeBorne` s'il doit
     adapter son écran de fin (« Joueur suivant »). `ctx.exposition.mode` (`en_ligne` ou `sur_place`, librairie 0.93.0) dit
-    le mode de visite lui-même ; pour l'appareil partagé, lisez `config.modeBorne`.
+    le mode de visite lui-même ; `ctx.poste` (`{ id, nom }` ou `null`, librairie 0.94.0, #128) dit de quel écran enregistré du musée le
+    jeu est ouvert. Pour l'appareil partagé, lisez `config.modeBorne`.
   - `bandeau` (**tous les jeux**, défaut `true`) : le jeu affiche le bandeau Navinum (`api.bandeau.afficher()`) sauf
     si `config.bandeau === false` (affichage plein écran). Le socle ne l'affiche pas à sa place : un jeu qui ne lit
     pas `bandeau` doit le faire pour que le réglage serve.

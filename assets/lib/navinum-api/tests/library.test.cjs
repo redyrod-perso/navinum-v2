@@ -581,6 +581,36 @@ test('launch : contexte, identify et configuration à chaud', async () => {
     assert.equal(es.closed, true);
 });
 
+test('launch : sur un poste du musée, le contexte le dit et l’écran signale qu’il est là (#128)', async (t) => {
+    const token = 'b'.repeat(48);
+    const contexte = (poste) => ({ status: 200, body: { interactif: { id: 'i' }, config: {}, ...poste } });
+    const signes = () => fetch.calls.filter((c) => c.path.endsWith('/poste') || c.path.endsWith('/poste/contact')).length;
+    const tic = async () => { t.mock.timers.tick(5 * 60 * 1000); await new Promise((r) => { setImmediate(r); }); };
+    t.mock.timers.enable({ apis: ['setInterval'] });
+
+    assert.equal((await makeApi({ [`GET /api/launch/${token}`]: contexte({}) }).launch(token)).poste, null);
+    await tic();
+    assert.equal(signes(), 0, 'rien sur l’appareil d’un visiteur');
+
+    let reponse = { status: 204, body: null };
+    const api = makeApi({
+        [`GET /api/launch/${token}`]: contexte({ poste: { id: 'p', nom: 'Entrée' } }),
+        [`POST /api/launch/${token}/poste`]: () => reponse,
+        'POST /api/portail/poste/contact': { status: 204, body: null },
+    });
+    assert.deepEqual((await api.launch(token)).poste, { id: 'p', nom: 'Entrée' });
+    await tic();
+    reponse = { status: 503, body: { error: 'Indisponible' } };
+    await tic();
+    assert.equal(signes(), 2, 'une panne n’arrête pas');
+    reponse = { status: 410, body: { error: 'Jeton de lancement expiré', code: 'LIEN_EXPIRE' } };
+    await tic();
+    await tic();
+    assert.equal(signes(), 3, 'arrêté : le lancement ne vaut plus');
+    await api.portails.contactDuPoste();
+    assert.equal(signes(), 4, 'page du portail');
+});
+
 test('launch sans jeton : null (mode autonome)', async () => {
     const api = makeApi({});
     assert.equal(await api.launches.resolve(null), null);

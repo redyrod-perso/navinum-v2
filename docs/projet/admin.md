@@ -205,15 +205,23 @@
     expositions et leurs étapes ; l'admin, tous. Pas de ressource API.
   - **Liste** : nom, exposition, ce qu'il ouvre, « Vu » (dernier contact : « jamais », « il y a 5 min »…), état.
   - **Secret** : `nvp1.…`, donné à la création et montré dans cette seule réponse (sans cache) ; la base ne garde que son
-    empreinte SHA-256, comme pour une clé d'intégration.
+    empreinte SHA-256, comme pour une clé d'intégration. Personne n'a à le copier : l'enregistrement de l'écran en donne un autre.
+  - **Enregistrer cet écran** (liste, et page du secret) : un lien et un QR code à ouvrir sur l'écran du musée, dans le
+    navigateur qu'il utilisera. Usage unique, 10 minutes (`Postes::LIEN_MINUTES`) ; en demander un autre annule le précédent ; seule
+    l'empreinte du code est gardée. L'écran reçoit un nouveau secret dans un cookie : celui qui était enregistré avant pour ce
+    poste redevient un visiteur ordinaire. Refusé pour un poste révoqué. Côté écran : `portail.md`, « Écran du musée ».
+  - **Page d'accueil du navigateur de l'écran** : la régler sur `/poste`, qui ouvre la destination du moment. Un changement dans
+    l'admin vaut alors au démarrage suivant.
+  - **« Vu »** : dernière requête d'une page du portail ou d'un jeu ouverts sur l'écran, à la minute près ; une page laissée
+    ouverte fait signe toutes les 5 minutes. Au-delà de quelques minutes, l'écran est éteint, hors ligne ou sur un autre site. Un
+    interactif externe qui n'utilise pas la librairie ne fait pas signe.
   - **Révoquer** garde le poste dans la liste, « Révoqué », sans retour ; **supprimer** l'efface.
   - **Exposition supprimée** : ses postes partent avec elle, la confirmation les compte. **Étape supprimée, ou retirée de
     l'exposition** : le poste reste et ouvre la page de l'exposition (`Poste::getEtapeOuverte()` renvoie null).
   - **Migration** : elle s'arrête sans rien changer si `peripherique` ou `flotte` contient des lignes ; les vérifier et
     vider la table avant de la relancer.
-  - **Pas encore fait** : enregistrer un écran (lien et QR code à usage unique) et noter son dernier contact (partie 2) :
-    d'ici là, « Vu » reste à « jamais » et le secret ne sert à rien. Ensuite, la connexion par badge (#5).
-  - Tests : `PostesTest`, `AdminCloisonnementTest`.
+  - **Pas encore fait** : la connexion par badge (#5) et l'écran de veille (#583).
+  - Tests : `PostesTest`, `PosteEcranTest`, `AdminCloisonnementTest`.
 
 - **Santé (#86)** : Admin › Réglages › Santé (`App\Sante\Sante`, ROLE_ADMIN) — base, worker (signal de vie en cache
   écrit par `SignalWorker` à chaque tour de boucle, muet au-delà de 2 min), hub Mercure, file d'envoi, envois en
