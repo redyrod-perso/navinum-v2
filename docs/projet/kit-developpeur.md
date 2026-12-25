@@ -80,6 +80,7 @@ Il montre, dans `src/main.js`, `src/ecrans/` et `src/jeu/` :
 | Besoin | Dans le modèle |
 |---|---|
 | Configuration réglée dans l'admin (sans les champs secrets) | `api.configuration.charger()` |
+| Lancement inconnu ou expiré (`?nv=`) : « Ce jeu doit être relancé » et « Retour au portail » | rien à faire : la librairie l'affiche dès `api.launch()` ou `api.configuration.charger()` (0.100.0), et lève toujours l'erreur |
 | Joueur connecté par le portail, en place sur un écran du musée, ou pseudo saisi sur une borne | `api.auth.exigerJoueur()` / `api.auth.joueurDeBorne()` / `api.auth.connecter({ pseudo, memoriser: false })` |
 | Fin de partie d'un joueur de l'écran du musée : « Rejouer » et « Terminer » | `api.poste.terminer()` (`src/ecrans/fin.js`, #5) |
 | Coins Navinum (portail et plein écran à gauche ; avatar, profil, « Ce n'est pas moi » à droite) | `api.bandeau.afficher()` |

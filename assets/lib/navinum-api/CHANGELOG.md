@@ -7,6 +7,13 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.100.0] - 2026-12-25
+
+### Added
+- **Lancement qui ne vaut plus** (`LIEN_INVALIDE`, `LIEN_EXPIRE`, jeton mal recopié) : `api.launch()` affiche « Ce jeu doit être
+  relancé » avec un bouton « Retour au portail » (page de l'exposition d'où il a été lancé dans cet onglet, sinon l'accueil). Avant,
+  la plupart des jeux montraient une erreur sans aucune sortie. L'erreur est toujours levée ; rien à changer dans les jeux.
+
 ## [0.99.1] - 2026-12-25
 
 ### Fixed

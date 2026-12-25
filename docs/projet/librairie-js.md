@@ -158,6 +158,7 @@ api.sessions.abonnement(groupe, {}, { visiteurToken }) // renouvelle le jeton d'
 
 // Lancement et manifeste
 api.launch()                         // ctx.track(), ctx.identify(), ctx.onConfigChange()
+                                     // jeton inconnu ou expiré : « Ce jeu doit être relancé », retour au portail (0.100.0)
 api.interactifs.chargerManifeste()   // { manifest, defaults }
 
 // Modules réutilisables (sans HTML ni design ; points d'entrée @navinum/api/erreurs|auth|gamification)

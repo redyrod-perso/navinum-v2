@@ -372,6 +372,9 @@ if (ctx) {
 ```
 
 `api.launch()` retourne `null` (sans appel réseau) quand aucun jeton n'est présent.
+
+Jeton inconnu ou expiré (0.100.0) : la librairie affiche elle-même « Ce jeu doit être relancé » et un bouton « Retour au portail »,
+puis lève l'erreur (`LIEN_INVALIDE`, `LIEN_EXPIRE`). Le jeu n'a rien à proposer de plus.
 Pour simplement tester la présence d'un jeton : `NavinumAPI.getLaunchToken()` (retourne le jeton ou `null`).
 
 #### Envoyer des événements
