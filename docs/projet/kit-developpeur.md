@@ -1798,7 +1798,7 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
     de la partie, même si tu quittes cet écran »).
   - Tant que `etat.epreuve.fin` est `null`, n'annoncez ni gagnant ni égalité (`resteAJouer()` du modèle).
   - Quand le dernier joueur attendu s'en va, l'épreuve finit pour les autres ; s'il a fermé sa page, après le délai de retour. Un
-    joueur qui a fini et quitte la partie reste dans `etat.joueurs`, avec `parti: true`.
+    joueur qui a fini et quitte la partie reste dans `etat.joueurs`, avec `parti: true` (épreuves enchaînées : il n'est plus dans la suivante).
 - **Indiquer l'élément de chaque réponse** (#590) : `partie.verifier(reponse, { element: rang })`. C'est **obligatoire** quand
   chaque joueur a ses propres essais ou son propre temps par élément (`partage: false` avec `essais` ou `limite`), avec ou
   sans temps limité. Sans `element` (ou si ce n'est pas un nombre entier, que la librairie n'envoie pas) : erreur

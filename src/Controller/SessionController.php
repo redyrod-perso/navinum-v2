@@ -1883,12 +1883,13 @@ class SessionController extends AbstractController
             if (Deroulement::enCours($session)) {
                 return self::error('L\'épreuve en cours n\'est pas terminée.', 'EPREUVE_EN_COURS', 409);
             }
+            $emetteur = self::nomDuJoueur($session, $index); // avant : les rangs changent si un joueur sorti est retiré (#609)
             $suite = $this->lancerEpreuve($session, $data['epreuve'] ?? null, $variante);
             if ($suite instanceof JsonResponse) {
                 return $suite;
             }
             $suite = self::repartir($suite, $this->configurations->resoudre($suite));
-            $this->notifySessionUpdate($sessionId, $this->saveSession($sessionId, $suite), self::nomDuJoueur($suite, $index));
+            $this->notifySessionUpdate($sessionId, $this->saveSession($sessionId, $suite), $emetteur);
 
             return new JsonResponse(['status' => 'ok', 'session' => self::publique($suite)]);
         }));

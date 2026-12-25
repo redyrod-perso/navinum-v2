@@ -29,7 +29,9 @@ final class ResultatsEnAttente
 
     /**
      * Juge les résultats gardés si l'épreuve est finie. À appeler sous le verrou de la partie, une fois celle-ci enregistrée ;
-     * rend la partie à jour. N'interrompt jamais le jeu : un résultat en erreur est journalisé et reste à juger.
+     * rend la partie à jour. N'interrompt jamais le jeu : un résultat en erreur est journalisé (niveau erreur) et gardé. Il
+     * est compté si le joueur, encore là, l'envoie de nouveau, ou si la partie est enregistrée encore une fois ; rien ne le
+     * rejoue tout seul pour un joueur parti.
      *
      * @param array<string, mixed> $session
      *

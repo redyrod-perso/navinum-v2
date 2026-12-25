@@ -49,7 +49,9 @@ final class Enchainement
 
     /**
      * Épreuve suivante (ou première, au démarrage de la partie) : l'épreuve terminée (s'il y en a une) va dans
-     * l'historique, la nouvelle démarre (`Deroulement`) avec le rang suivant et son propre `debut` (ms). Ce qui était propre à l'épreuve précédente chez les joueurs est effacé.
+     * l'historique, la nouvelle démarre (`Deroulement`) avec le rang suivant et son propre `debut` (ms). Ce qui était propre
+     * à l'épreuve précédente chez les joueurs est effacé, et un joueur sorti pour de bon après avoir fini sa part (#609, il
+     * ne restait que pour le classement) n'est plus dans la partie : les rangs des joueurs peuvent changer.
      *
      * @param list<array{elements: list<int>, propositions?: list<mixed>}>|null $lots
      */
@@ -61,6 +63,8 @@ final class Enchainement
             $session['epreuves'] = \array_slice([...($session['epreuves'] ?? []), self::resume($session)], -self::HISTORIQUE_MAX);
             $session['epreuvesRecentes'] = \array_slice([...($session['epreuvesRecentes'] ?? []), self::figer($session)], -self::RECENTES_MAX);
         }
+        $restants = array_filter($session['players'], static fn (array $j): bool => true !== ($j['sorti'] ?? null));
+        $session['players'] = array_values($restants ?: $session['players']);
         foreach ($session['players'] as $i => $joueur) {
             unset($session['players'][$i]['indicesVus'], $session['players'][$i]['passes']);
         }

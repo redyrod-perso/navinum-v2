@@ -356,7 +356,7 @@ indices texte, ou `{ champ?, equipe? }`, défaut champ `indices`), `tirage` (#34
   cours (`players[].parti: true`, rang, libellé et score conservés) pendant `session.retour.delai` secondes
   (`x-navinum.retour.delai` à la racine du `configSchema`, défaut 120, 0..900) ; sans `revenir`, ou hors d'une partie
   en cours, il est retiré ; exception (#609) : un joueur qui a fini sa part d'une épreuve sans partage que d'autres jouent
-  encore reste au classement (`parti: true`), sans pouvoir revenir. `join` (nom ou code) par le même visiteur pendant le délai → 200, sa place ; après, ou autre
+  encore reste au classement (`parti: true`), sans pouvoir revenir ; épreuves enchaînées : retiré à la suivante. `join` (nom ou code) par le même visiteur pendant le délai → 200, sa place ; après, ou autre
   visiteur → 409 `PARTIE_EN_COURS`. `{ reprendre: true }` dans `join` : partie finie ou abandonnée → 404
   `SESSION_INTROUVABLE` (aucun nouveau lobby). Mode borne : pas de retour (visiteur non gardé).
 - État partagé (#256) : `GET /api/session/{id}/etat` → `{ etat, version }` (`null`, 0 au départ) ; `PUT` même chemin

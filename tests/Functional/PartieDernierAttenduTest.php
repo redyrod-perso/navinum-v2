@@ -488,6 +488,26 @@ class PartieDernierAttenduTest extends WebTestCase
         $this->assertSame([20, 20, 100, 100, 1000, 1000], $this->points('Léa'));
     }
 
+    /** Un joueur sorti pour de bon reste au classement de son épreuve, pas dans la suivante : ni place, ni bonus d'équipe. */
+    public function testEpreuvesEnchaineesLeJoueurSortiNestPlusDansLaSuivante(): void
+    {
+        $this->jeu = $this->interactif('course', 0, ['partie' => ['enchainement' => true]]);
+        $this->lancer('Léa', 'Tom');
+        $this->finirSaPart('Léa', 2);
+        $this->assertTrue($this->resultat('Léa')['enAttente']);
+        $this->assertSame(200, $this->partie('leave', 'Léa')['status']);
+        $this->finirSaPart('Tom', 1);
+        $this->assertCount(2, $this->etat()['players'], 'encore au classement de la première épreuve');
+        $this->assertCount(3, $this->points('Léa'), 'ses gains à la fin de sa part');
+
+        $suite = $this->partie('epreuve', 'Tom', ['epreuve' => '/elements']);
+        $this->assertSame(200, $suite['status']);
+        $this->assertCount(1, $suite['body']['session']['players']);
+        $this->finirSaPart('Tom', 2);
+        $this->resultat('Tom');
+        $this->assertNotContains(1000, $this->points('Tom'), 'seul dans la seconde épreuve : pas de bonus d\'équipe');
+    }
+
     /** Borne : le lancement passe au joueur suivant avant la fin ; les gains vont à celle qui a joué. */
     public function testLancementPasseAuJoueurSuivant(): void
     {

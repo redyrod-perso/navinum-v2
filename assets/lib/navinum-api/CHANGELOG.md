@@ -34,7 +34,8 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 - `api.gamification.evenement()` rend `enAttente: true`, sans gain, pour le résultat d'un joueur qui a fini avant les autres dans
   une épreuve `partage: false` (#609). Avant, ses gains du moment étaient définitifs, sans la victoire ni le bonus d'équipe.
-- Un joueur qui a fini sa part et quitte la partie reste dans `etat.joueurs`, `parti: true`, jusqu'à la fin de l'épreuve (#609).
+- Un joueur qui a fini sa part et quitte la partie reste dans `etat.joueurs`, `parti: true`, jusqu'à la fin de l'épreuve (#609) ;
+  épreuves enchaînées : il n'est plus dans la suivante.
 - Épreuve `partage: false` : elle finit quand le dernier joueur attendu s'en va, au lieu de rester en cours (#609). Une page
   fermée compte comme un départ après le délai de retour.
 
