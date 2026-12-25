@@ -84,6 +84,11 @@ framework:
             policy: sliding_window
             limit: 60
             interval: '1 minute'
+        # QR code du lien d'invitation (#649) : images demandées par visiteur
+        invitation_qr:
+            policy: sliding_window
+            limit: 20
+            interval: '1 minute'
         # Avatar composé à partir d'une photo (#405) : analyses par visiteur et par jour, et par IP (invités créés en
         # série) ; coût et abus de l'analyse d'images
         analyse_portrait:

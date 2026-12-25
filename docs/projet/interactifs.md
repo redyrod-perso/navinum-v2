@@ -165,6 +165,13 @@ propre au jeu) ; WorldTrip 0.9.0 (#406 : « Jouer seul » y garde le voyage solo
 de la scène (7 différences) ou du thème (Quiz) dans un panneau ouvert par « Lancer la partie », le niveau de départ
 (Dévoilement), « Jouer seul » (bot ajouté par le serveur, ou entraînement des Archives).
 
+**QR code du lien d'invitation (#649).** `GET /api/session/{id}/invitation-qr` → `{ lien, image }` (SVG en `data:`), réservé au
+créateur, dans le lobby ; 20 par minute et par visiteur. Jamais un générateur libre : le serveur construit le lien
+(`EtapePartie::lienInvitation()`) à partir de la partie enregistrée (adresse de l'interactif et `?nvgroupe=<code>`) et n'accepte
+aucune adresse. Partie injouable depuis un autre appareil (borne, exposition terminée, interactif sans adresse) : 409
+`ETAPE_INACCESSIBLE`, plutôt qu'un QR code qui mènerait à un refus. Autres refus : `NON_IDENTIFIE`, `NON_AUTORISE`, `NON_LEADER`,
+`SESSION_INTROUVABLE`, `PARTIE_DEMARREE`, `TROP_DE_REQUETES`.
+
 **Invitations nominatives (#426, partie 3).** Le créateur, dans le lobby, invite des joueurs présents qui se montrent
 aux autres : `POST /api/session/{id}/inviter` `{ cles }` (clés de `GET /api/portail/presence/visibles`, propres à
 celui qui invite : jamais l'identifiant du visiteur ; 20 au plus ; 30 invitations par minute et par visiteur). Les

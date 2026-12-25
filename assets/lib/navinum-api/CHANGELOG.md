@@ -7,6 +7,14 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.101.0] - 2026-12-25
+
+### Added
+- Salle d'attente du créateur : bouton « QR code » (#649). Quelqu'un à côté scanne le lien d'invitation et entre dans la partie ; le
+  QR code s'ouvre à la demande, par-dessus la salle, avec le code et le nombre de joueurs arrivés. Pas de bouton sur une borne
+  (`modeBorne`) : sa partie ne se rejoint pas depuis un téléphone. Rien à changer dans les jeux.
+- `partie.qrInvitation()` et `api.sessions.invitationQr()` : le même QR code (`{ lien, image }`) pour un écran propre au jeu.
+
 ## [0.100.0] - 2026-12-25
 
 ### Added

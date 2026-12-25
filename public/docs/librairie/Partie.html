@@ -8280,6 +8280,148 @@ positions.envoyer({ x: bot.x, y: bot.y }, { bot: bot.id }); // bot animé par ce
     
 
     
+    <h4 class="name" id="qrInvitation"><span class="type-signature">(async) </span>qrInvitation<span class="signature">()</span><span class="type-signature"> &rarr; {Promise.&lt;{lien: string, image: string}>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Créateur seulement, dans le lobby (#649) : QR code du lien d'invitation, à montrer à quelqu'un à côté, qui le
+scanne et entre dans la partie. Les écrans communs (<code>Entree</code>) le proposent déjà.</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Throws:</h5>
+
+        
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p><code>NON_LEADER</code>, <code>PARTIE_DEMARREE</code>, <code>ETAPE_INACCESSIBLE</code> (partie injouable depuis un autre
+appareil : borne, exposition terminée), <code>TROP_DE_REQUETES</code></p>
+        </div>
+    </dt>
+    <dd></dd>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type"><a href="NavinumAPIError.html">NavinumAPIError</a></span>
+
+
+            </dd>
+        </dl>
+    </dt>
+    <dd></dd>
+</dl>
+
+
+    
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p><code>image</code> : à donner au <code>src</code> d'une image</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Promise.&lt;{lien: string, image: string}></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+    <h5>Example</h5>
+    
+    <pre class="prettyprint"><code>const { image } = await partie.qrInvitation();
+document.querySelector('#qr').src = image;</code></pre>
+
+
+
+        
+            
+
+    
+
+    
     <h4 class="name" id="quitter"><span class="type-signature">(async) </span>quitter<span class="signature">()</span><span class="type-signature"> &rarr; {Promise.&lt;void>}</span></h4>
     
 

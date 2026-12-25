@@ -106,7 +106,16 @@ final class LaunchService
      */
     public function launchUrl(LaunchToken $token): ?string
     {
-        $interactif = $token->getInteractif();
+        return $this->adresse($token->getInteractif(), ['nv' => $token->getToken()]);
+    }
+
+    /**
+     * Adresse de l'interactif avec ces paramètres, sans lancement ; null s'il n'est pas lançable (externe sans adresse).
+     *
+     * @param array<string, string> $parametres
+     */
+    public function adresse(Interactif $interactif, array $parametres): ?string
+    {
         $url = $interactif->getAdresseLancement();
         if (null === $url) {
             return null;
@@ -115,9 +124,8 @@ final class LaunchService
             // Interactifs hébergés : servis sur leur sous-domaine (#118), jamais sur le site principal
             $url = rtrim($this->interactifsUrl, '/').$url;
         }
-        $separator = str_contains($url, '?') ? '&' : '?';
 
-        return $url.$separator.'nv='.$token->getToken();
+        return $url.(str_contains($url, '?') ? '&' : '?').http_build_query($parametres);
     }
 
     /** Contexte renvoyé par GET /api/launch/{token}. */

@@ -998,7 +998,7 @@ await partie.quitter();                         // départ définitif ; page fer
 
 Tous les jeux à plusieurs entrent en partie par les **mêmes écrans**, fournis par la librairie (thème : composant
 `nv-entree`) : « Créer une partie » / « Rejoindre une partie » (/ « Jouer seul » si le jeu le déclare), salle
-d'attente du créateur (code à 4 caractères, « Partager » par les applications du téléphone, « Envoyer par e-mail » sur un ordinateur (0.100.0), « Copier le lien »,
+d'attente du créateur (code à 4 caractères, « Partager » par les applications du téléphone, « Envoyer par e-mail » sur un ordinateur (0.100.0), « Copier le lien », « QR code » à scanner (0.101.0, pas sur une borne),
 joueurs, « Lancer la partie » à partir du minimum de joueurs), saisie du code, salle d'attente d'un invité. Le lien
 partagé fait entrer directement. Seul le créateur partage. Une partie gardée sur l'appareil mais quittée depuis plus
 que le délai d'inactivité (#540) donne d'abord l'écran « Une partie t'attend » : « Reprendre » ou « Nouvelle partie ».
@@ -1033,6 +1033,8 @@ await entree.demarrer();   // retour après un rechargement (partie.reprendre())
 ```javascript
 const { joueurs } = await api.presence.visibles({ interactif: manifest.id });
 await partie.inviter(joueurs.map(j => j.cle));       // NON_LEADER, GROUPE_COMPLET, JOUEUR_INDISPONIBLE
+// QR code du lien (créateur, dans le lobby, 0.101.0) : image SVG en `data:`, lien construit par le serveur
+const { image, lien } = await partie.qrInvitation(); // NON_LEADER, PARTIE_DEMARREE, ETAPE_INACCESSIBLE (borne…)
 const arret = api.multijoueur.invitations.suivre({ interactif: manifest.id }, (invitations) => afficher(invitations));
 await partie.accepterInvitation(invitation.id, pseudo); // entre dans la partie ; INVITATION_INTROUVABLE
 await api.multijoueur.invitations.refuser(invitation.id);

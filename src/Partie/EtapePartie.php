@@ -58,11 +58,7 @@ final class EtapePartie
         }
         $page = $this->jeton($jeton);
         $origine = $this->origine($session);
-        // Lancement disparu (étape supprimée) : la partie garde l'identifiant de son étape
-        $etape = null !== $origine ? self::id($origine->getParcoursInteractif()) : ($session['etape'] ?? null);
-        if (null === $origine && !isset($session['source']['lancement'])) {
-            $etape = null; // configuration de l'interactif, sans étape
-        }
+        $etape = self::etape($session, $origine);
         $jeuDeLaPage = null !== $page ? self::id($page->getInteractif()) : (\is_string($interactif) && Uuid::isValid($interactif) ? Uuid::fromString($interactif)->toRfc4122() : null);
         if ($jeuDeLaPage === $session['interactif'] && self::id($page?->getParcoursInteractif()) === $etape) {
             return null;
@@ -86,6 +82,31 @@ final class EtapePartie
             'etape' => $titre ?? $jeu->getLibelle(),
             'lancement' => ['url' => (string) $this->adresses->absolue($this->lancements->launchUrl($cree)), 'expiresAt' => $cree->getExpiresAt()->format(\DATE_ATOM)],
         ];
+    }
+
+    /**
+     * Lien d'invitation (#649) : adresse de l'interactif de la partie avec son code (`?nvgroupe=<code>`), pour l'appareil
+     * personnel d'un invité. Tout vient de la partie enregistrée, rien de l'appelant. Null si l'étape ne lui serait pas
+     * accessible (borne, exposition terminée, interactif sans adresse…) : le lien ne mènerait qu'à un refus.
+     */
+    public function lienInvitation(array $session): ?string
+    {
+        $code = $session['code'] ?? null;
+        $origine = $this->origine($session);
+        $lancement = $this->lancable($session, $origine, self::etape($session, $origine), null);
+
+        return null === $lancement || !\is_string($code) || '' === $code ? null
+            : $this->adresses->absolue($this->lancements->adresse($lancement[0], ['nvgroupe' => $code]));
+    }
+
+    /** Étape de la partie ; lancement disparu (étape supprimée) : la partie garde l'identifiant de son étape. */
+    private static function etape(array $session, ?LaunchToken $origine): ?string
+    {
+        if (null !== $origine) {
+            return self::id($origine->getParcoursInteractif());
+        }
+
+        return isset($session['source']['lancement']) ? ($session['etape'] ?? null) : null; // sinon configuration de l'interactif, sans étape
     }
 
     /**

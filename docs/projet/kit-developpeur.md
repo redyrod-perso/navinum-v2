@@ -141,7 +141,9 @@ pas de champ qui affiche le lien.
    **jamais** à la salle d'attente : `entree.versPortail()`, texte `entree.sortie()` (null sur une borne : `partie.quitter()`).
 2. **Salle d'attente du créateur** : code à 4 caractères (sans 0, O, 1 ni I), « Partager » (applications du téléphone,
    Web Share API ; sans elle, « Envoyer par e-mail », sauf sur une borne ou un écran du musée) et « Copier le lien », joueurs arrivés, places libres, « Lancer la
-   partie » actif à partir du minimum de joueurs. **Seul le créateur partage.**
+   partie » actif à partir du minimum de joueurs. **Seul le créateur partage.** « QR code » (0.101.0, #649) ouvre par-dessus la salle
+   le lien à scanner par quelqu'un à côté, avec le code et le nombre de joueurs arrivés. Il mène à l'adresse du jeu **sur Navinum**,
+   même depuis le bac à sable. Pas de bouton sur une borne (`modeBorne`) : un téléphone n'entre pas dans sa partie.
 3. **Saisie du code** : 4 cases ; minuscules, espaces et tirets tolérés.
 4. **Salle d'attente d'un invité** : joueurs, code, « Quitter la partie ». Ouvrir le lien partagé (`?nvgroupe=<code>`)
    y mène directement, sans saisie.
@@ -269,7 +271,7 @@ méthodes (`jouerIci`, `reprendre`, `nouvellePartie`, `creer`, `choisirRejoindre
 `quitter`, `jouerSeul`, `retour` ;
 invitations : `ouvrirInviter`, `basculer`, `chercher`, `choisir`, `retirerChoix`, `envoyerInvitations`,
 `fermerInviter`, `voirInvitation`, `accepterInvitation`, `refuserInvitation`, `plusDisponible`, `fermerInvitation`).
-Sans les écrans communs : `partie.inviter(cles)` (clés de `api.presence.visibles({ interactif })`),
+Sans les écrans communs : QR code du lien par `partie.qrInvitation()` (`{ lien, image }`, 0.101.0) ; `partie.inviter(cles)` (clés de `api.presence.visibles({ interactif })`),
 `api.multijoueur.invitations.suivre({ interactif }, callback)`, `partie.accepterInvitation(id, nom)`,
 `api.multijoueur.invitations.refuser(id)` ; l'état de la partie donne `invitations` (`{ pseudo, expire }`) et des
 `places` qui les déduisent.

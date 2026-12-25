@@ -5241,6 +5241,44 @@ test('entrée en partie : versPortail quitte la partie, sans attendre plus de 2 
     entree.detruire();
 });
 
+test('entrée en partie (#649) : QR code du lien à la demande, lu une fois, fermé au lancement ; refus dit avec le code', async () => {
+    const { etat, routes, code, id } = serveurInvitation();
+    let refus = { status: 409, body: { error: 'Non.', code: 'ETAPE_INACCESSIBLE' } };
+    const image = 'data:image/svg+xml;base64,AAAA';
+    routes[`GET /api/session/${id}/invitation-qr`] = () => refus || { status: 200, body: { lien: `https://jeux.test/?nvgroupe=${code}`, image } };
+    const api = connecter(makeApi(routes), 'Léa');
+    const partie = api.multijoueur.partie({ interactif: 'i-9' });
+    const entree = api.multijoueur.entree(partie);
+    const appels = () => fetch.calls.filter((c) => c.path.endsWith('/invitation-qr')).length;
+    await assert.rejects(partie.qrInvitation(), { code: 'PARTIE_DEMARREE' }, 'hors du lobby : pas d’appel');
+    await entree.creer();
+    assert.deepEqual([entree.modele().qrPropose, entree.modele().qr, appels()], [true, null, 0], 'rien avant la demande');
+
+    await entree.ouvrirQr();
+    assert.deepEqual([entree.modele().qr, entree.modele().erreur], [null, `QR code indisponible : donne le code ${code} à voix haute.`]);
+    refus = null;
+    await entree.ouvrirQr();
+    assert.deepEqual([entree.modele().ecran, entree.modele().qr, entree.modele().erreur], ['salle', { image }, null]);
+    etat.session.players.push({ name: 'Malo', score: 0, isLeader: false });
+    partie.recevoir(JSON.parse(JSON.stringify(etat.session)));
+    assert.deepEqual([entree.modele().qr, entree.modele().compte], [{ image }, '2 / 4'], 'reste ouvert quand un joueur arrive');
+    entree.fermerQr();
+    assert.equal(entree.modele().qr, null);
+    const lus = appels();
+    await entree.ouvrirQr();
+    assert.deepEqual([entree.modele().qr, appels()], [{ image }, lus], 'rouvert sans nouvel appel');
+
+    const contexte = api.contexte;
+    api.contexte = { ...contexte, config: { modeBorne: true } };
+    assert.equal(entree.modele().qrPropose, false, 'borne : un téléphone n’entrerait pas');
+    api.contexte = contexte;
+
+    etat.session.status = 'playing';
+    partie.recevoir(JSON.parse(JSON.stringify(etat.session)));
+    assert.equal(entree.qr, null, 'oublié au lancement');
+    entree.detruire();
+});
+
 test('entrée en partie (#426) : créer, salle du créateur, lancer à partir du minimum ; « jouer seul » si déclaré', async () => {
     const { etat, routes, code, id } = serveurInvitation();
     let demarree = null;
