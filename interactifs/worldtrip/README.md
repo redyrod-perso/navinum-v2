@@ -2517,5 +2517,9 @@ personnage court à 12 m/s (au lieu de 4,6) pendant 3,9 s, avec le son bionique 
   dépasser 54° (`TANGAGE_MONTEE`) ; son regard se relève d'autant (`regardReleve()`, 20° au plus) : on voit les lieux, pas le sol.
 - **Puis elle se rapproche en ~0,2 s** (`VITESSE_APPROCHE`). Pendant ce temps elle peut être dans le mur, dont les faces se dessinent des
   deux côtés : `planProche()` repousse le plan proche jusqu'à la sortie du mur, qui n'est donc pas dessiné.
+- **Petits objets** (réverbères, piles, étals : `estPetit()`) : ils ne rapprochent plus la caméra, qui passe au-dessus si elle
+  devait finir dedans. Frôler une pile de barriques, 10 cm plus haute que le point visé, la ramenait de 5 m à 0,6 m.
+- **Tentes et baraques** (`toits` du plan de Bordeaux, tirés de `abris` de `1880.json`) : la caméra suit leur toit en pente, et non le
+  bloc droit de l'obstacle, qui dressait un mur invisible au bord des tentes.
 - **Mouvements réduits** : aussitôt en place, comme avant.
-- **Tests** : `tests/murs.test.js`. Manifeste **0.70.1**. Socle et librairie : rien.
+- **Tests** : `tests/murs.test.js`, `tests/obstacles-poses.test.js`. Manifeste **0.70.2**. Socle et librairie : rien.

@@ -25,7 +25,7 @@ export function estCache(oeil, point, obstacles) {
     if (longueur <= MARGE_POINT) return false;
     const direction = { x: v.x / longueur, y: v.y / longueur, z: v.z / longueur };
     const fin = longueur - MARGE_POINT;
-    return obstaclesDuSegment(obstacles, oeil, point).some((o) => o.min && !o.mer && !o.cercle
+    return obstaclesDuSegment(obstacles, oeil, point).some((o) => o.min && !o.mer && !o.cercle && !o.petit
         && o.max[1] - o.min[1] >= HAUTEUR_BATIMENT && distanceObstacle(oeil, direction, o, fin) < fin);
 }
 

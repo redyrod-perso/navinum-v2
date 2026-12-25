@@ -6,6 +6,7 @@
  * ne reste jamais derrière un mur : son recul est raccourci, en ~0,2 s, jusqu'au premier obstacle (boîte, cercle ou polygone exact)
  * sur un faisceau de cinq rayons, revient avec un délai (hystérésis), et la caméra monte si le recul devient trop court.
  */
+import { touche } from './deplacement.js';
 import { obstaclesPres } from './grille.js';
 import { dansPolygone } from './terrain.js';
 
@@ -188,6 +189,7 @@ export function distanceCylindre(origine, direction, { min, max, cercle }) {
 /** Distance avant d'entrer dans un obstacle selon sa forme (polygone, cercle, boîte) ; la mer n'arrête pas la caméra. */
 export function distanceObstacle(origine, direction, o, longueur = Infinity) {
     if (!o.min || o.mer) return Infinity;
+    if (o.faces) return distanceFaces(origine, direction, o.faces);
     if (o.polygone || o.cercle) {
         // Rejet rapide : le rayon (jusqu'à `longueur`) ne croise pas la boîte englobante
         if (!croiseBoite(origine, direction, o, longueur)) return Infinity;
@@ -197,20 +199,88 @@ export function distanceObstacle(origine, direction, o, longueur = Infinity) {
 }
 
 /**
- * Obstacles mis à l'altitude du monde pour la caméra (#523). Les hauteurs d'un obstacle dont le bas est à 0 ou plus
+ * Faces { x, y, z, d } (dedans : x·X + y·Y + z·Z ≤ d) d'une tente ou d'une baraque : murs du rectangle `polygone`, toit à deux
+ * pans de `bas` (au bord) à `haut` (au faîte, dans la longueur), hauteurs depuis le sol `y`.
+ */
+function facesDuToit(polygone, y, { bas, haut }) {
+    const [a, b, c] = polygone;
+    const cotes = [[a, b], [b, c]].map(([p, q]) => ({ x: q[0] - p[0], z: q[1] - p[1], l: Math.hypot(q[0] - p[0], q[1] - p[1]) }));
+    const centre = { x: (a[0] + c[0]) / 2, z: (a[1] + c[1]) / 2 };
+    const court = cotes[0].l < cotes[1].l ? cotes[0] : cotes[1];
+    const faces = [];
+    for (const cote of cotes) {
+        for (const s of [1, -1]) {
+            const n = { x: (s * cote.x) / cote.l, z: (s * cote.z) / cote.l };
+            const milieu = n.x * centre.x + n.z * centre.z;
+            faces.push({ x: n.x, y: 0, z: n.z, d: milieu + cote.l / 2 });
+            if (cote !== court) continue;
+            const pente = (haut - bas) / (cote.l / 2);
+            faces.push({ x: n.x * pente, y: 1, z: n.z * pente, d: milieu * pente + y + haut });
+        }
+    }
+    return faces;
+}
+
+/** Distance avant d'entrer dans un volume convexe `faces` (facesDuToit()), ou Infinity ; origine dedans : Infinity. */
+export function distanceFaces(origine, direction, faces) {
+    let entree = 0;
+    let sortie = Infinity;
+    for (const f of faces) {
+        const ecart = f.d - (f.x * origine.x + f.y * origine.y + f.z * origine.z);
+        const v = f.x * direction.x + f.y * direction.y + f.z * direction.z;
+        if (Math.abs(v) < 1e-9) {
+            if (ecart < 0) return Infinity;
+        } else if (v < 0) entree = Math.max(entree, ecart / v);
+        else sortie = Math.min(sortie, ecart / v);
+        if (entree > sortie) return Infinity;
+    }
+    return entree > 0 ? entree : Infinity;
+}
+
+/** Un petit objet : poteau plus mince que RAYON_POTEAU, ou objet plus bas que HAUTEUR_PETIT et plus étroit que COTE_PETIT (m). */
+const RAYON_POTEAU = 0.5;
+const HAUTEUR_PETIT = 2.5;
+const COTE_PETIT = 8;
+
+/**
+ * Petit objet (réverbère, pile de barriques, étal, charrette), posé sur un sol à l'altitude `y` ? Il ne raccourcit pas le
+ * recul : à peine plus haut que le point visé, une pile frôlée ramenait la caméra de 5 m à 0,6 m. Le bord d'un quai (rien
+ * au-dessus du sol) n'en est pas un.
+ */
+function estPetit(o, y) {
+    if (o.cercle && o.cercle.r < RAYON_POTEAU) return true;
+    const haut = o.min[1] < 0 ? o.max[1] - y : o.max[1] - o.min[1];
+    return haut > 0.3 && haut <= HAUTEUR_PETIT && Math.max(o.max[0] - o.min[0], o.max[2] - o.min[2]) <= COTE_PETIT;
+}
+
+/** La caméra en `p` est-elle dans un petit objet (à MARGE près) ? Les poteaux ne comptent pas : ils ne cachent rien. */
+function dansPetitObjet(p, obstacles) {
+    return obstaclesPres(obstacles, p.x, p.z, MARGE).some((o) => o.petit && !(o.cercle && o.cercle.r < RAYON_POTEAU)
+        && p.y > o.min[1] - MARGE && p.y < o.max[1] + MARGE && touche(p.x, p.z, MARGE, o));
+}
+
+/**
+ * Obstacles mis à l'altitude du monde pour la caméra (#523), les petits marqués (`petit`, estPetit()).
+ * `toits` (plan, `toits` : { x, z, bas, haut }) : tentes et baraques, dont le toit en pente remplace le bloc droit du terrain (la
+ * caméra butait au bord d'une tente contre un mur invisible). Les hauteurs d'un obstacle dont le bas est à 0 ou plus
  * (boîte, cercle, polygone posé : étal, pile, charrette, réverbère, pilier, objet d'un emplacement) se comptent depuis
  * le sol, comme pour le personnage (deplacement.js obstaclesAuSol()) : elles sont relevées de l'altitude `sol(x, z)`
  * au centre de l'obstacle. Sans cela, sur le relief d'une grande scène, un étal haut de 2,3 m posé à 18 m d'altitude
  * restait « sous terre » pour la caméra, qui le traversait. Un obstacle dont le bas est négatif (polygone d'un terrain :
- * bâtiment, bord de quai, de -1000 m à son haut absolu) et la mer restent tels quels. Copie : la liste d'origine sert
+ * bâtiment, bord de quai, de -1000 m à son haut absolu) et la mer restent à leur hauteur. Copie : la liste d'origine sert
  * au personnage. À faire une fois par liste (pas à chaque image).
  */
-export function obstaclesPourCamera(obstacles, sol) {
+export function obstaclesPourCamera(obstacles, sol, toits = []) {
     return obstacles.map((o) => {
-        if (!o.min || !o.max || o.mer || o.min[1] < 0) return o;
+        if (!o.min || !o.max || o.mer) return o;
+        const toit = o.polygone?.length === 4 && toits.find((t) => t.x > o.min[0] && t.x < o.max[0] && t.z > o.min[2] && t.z < o.max[2]
+            && Math.hypot(t.x - (o.min[0] + o.max[0]) / 2, t.z - (o.min[2] + o.max[2]) / 2) < 1);
+        if (toit) return { ...o, faces: facesDuToit(o.polygone, sol(toit.x, toit.z), toit) };
         const y = sol((o.min[0] + o.max[0]) / 2, (o.min[2] + o.max[2]) / 2);
-        if (!y) return o;
-        return { ...o, min: [o.min[0], o.min[1] + y, o.min[2]], max: [o.max[0], o.max[1] + y, o.max[2]] };
+        const petit = estPetit(o, y);
+        if (o.min[1] < 0) return petit ? { ...o, petit } : o;
+        if (!y && !petit) return o;
+        return { ...o, ...(petit ? { petit } : {}), min: [o.min[0], o.min[1] + y, o.min[2]], max: [o.max[0], o.max[1] + y, o.max[2]] };
     });
 }
 
@@ -250,7 +320,7 @@ export const RAYON_FAISCEAU = 0.3;
  */
 export function reculLibre(depuis, direction, distance, obstacles, mobiles = []) {
     const pres = obstaclesPres(obstacles, depuis.x, depuis.z, distance + MARGE + RAYON_FAISCEAU);
-    const proches = mobiles.length ? [...pres, ...mobiles] : pres;
+    const proches = [...pres, ...mobiles].filter((o) => !o.petit); // un petit objet n'arrête pas la caméra
     let libre = distance;
     for (const rayon of faisceau(direction, distance)) {
         for (const o of proches) {
@@ -363,7 +433,12 @@ const PAS_MONTEE = 0.15;
  */
 export function monteeVoulue(depuis, camera, distance, obstacles, mobiles = []) {
     const assez = Math.min(distance, Math.max(RECUL_COURT, distance * PART_RECUL));
-    const recul = (tangage) => reculLibre(depuis, directionRecul({ ...camera, tangage }), distance, obstacles, mobiles);
+    // Recul laissé par un tangage ; 0 si la caméra finirait dans un petit objet (étal, pile) : elle passe au-dessus
+    const recul = (tangage) => {
+        const d = directionRecul({ ...camera, tangage });
+        const r = reculLibre(depuis, d, distance, obstacles, mobiles);
+        return dansPetitObjet({ x: depuis.x + d.x * r, y: depuis.y + d.y * r, z: depuis.z + d.z * r }, obstacles) ? 0 : r;
+    };
     let meilleur = { montee: 0, recul: recul(camera.tangage) };
     if (meilleur.recul >= assez) return 0;
     for (let tangage = camera.tangage + PAS_MONTEE; tangage <= TANGAGE_PAR_DESSUS + 1e-9; tangage += PAS_MONTEE) {

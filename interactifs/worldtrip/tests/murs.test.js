@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
     DELAI_RETOUR, MARGE, PLAN_PROCHE, RECUL_COURT, RECUL_MIN, REGARD_MAX, TANGAGE_MAX, TANGAGE_MONTEE, directionRecul, distanceCylindre, distanceObstacle,
-    distancePrisme, monteeVoulue, placerCamera, planProche, reculDepart, reculLibre, regardReleve, suivreRecul, visee,
+    distancePrisme, monteeVoulue, obstaclesPourCamera, placerCamera, planProche, reculDepart, reculLibre, regardReleve, suivreRecul, visee,
 } from '../src/logique/camera.js';
 import { PAS_MAX, RAYON, avancer, degager, libre, obstaclesAuSol, pasPersonnage } from '../src/logique/deplacement.js';
 import { departDuRang } from '../src/logique/equipe.js';
@@ -274,4 +274,41 @@ test('Marseille : en longeant les façades (quai des Belges, Canebière, halles)
     }
     assert.ok(gene > 0, 'le parcours a bien longé des murs');
     assert.ok(pas > 0);
+});
+
+test('place de la Bourse : frôler un réverbère ou une pile de barriques ne bouge pas la caméra', () => {
+    // La pile : 1,6 m de haut, 10 cm de plus que le point visé
+    const pile = { ...polygone([[1, 0], [4, 0], [4, 3], [1, 3]], 1.6) };
+    const reverbere = { cercle: { x: 0, z: 8, r: 0.2 }, min: [-0.2, 0, 7.8], max: [0.2, 4.5, 8.2] };
+    const camera = indexer(obstaclesPourCamera([pile, reverbere], () => 0));
+    for (let z = -4; z < 12; z += 0.05) {
+        const depuis = visee({ x: 0.5, z });
+        for (let k = 0; k < 24; k++) {
+            const vue = { lacet: (k * Math.PI) / 12, tangage: 0.35 };
+            assert.equal(monteeVoulue(depuis, vue, 5, camera), 0);
+            assert.equal(reculLibre(depuis, directionRecul(vue), 5, camera), 5);
+        }
+    }
+});
+
+test('tentes du quai : la caméra suit la toile en pente, sans mur invisible au bord', () => {
+    const lire = (f) => JSON.parse(readFileSync(new URL(f, import.meta.url)));
+    const { toits } = lire('../src/scenes/bordeaux/plan.json');
+    const { abris } = lire('../outils/ign/bordeaux/1880.json');
+    assert.deepEqual(toits.map(({ id, x, z }) => [id, x, z]), abris.map(({ id, x, z }) => [id, x, z]), 'plan à jour');
+    // Tente de 15 × 8 m, faîte le long de z, en terrain à 3 m ; le personnage au pied du long côté (x = 4)
+    const tente = { polygone: [[-4, -7.5], [-4, 7.5], [4, 7.5], [4, -7.5]], min: [-4, -1000, -7.5], max: [4, 7.8, 7.5] };
+    const [pente] = obstaclesPourCamera([tente], () => 3, [{ x: 0, z: 0, bas: 0.35, haut: 4.8 }]);
+    const depuis = visee({ x: 4.4, y: 3, z: 0 });
+    const vers = (lacet, tangage) => reculLibre(depuis, directionRecul({ lacet, tangage }), 5, [pente]);
+    assert.ok(reculLibre(depuis, directionRecul({ lacet: Math.PI / 2, tangage: 0.35 }), 5, [tente]) < 0.7, 'avant : collée au dos');
+    assert.ok(vers(Math.PI / 2, 0.35) > 1.5, `dos à la tente : ${vers(Math.PI / 2, 0.35)}`);
+    assert.equal(vers(Math.PI / 2, 0.95), 5, 'un peu plus haut, elle passe au-dessus de la toile');
+    assert.equal(vers(-Math.PI / 2, 0.35), 5, 'face à la tente, rien ne la gêne');
+    // Un pignon, lui, est droit
+    const pignon = visee({ x: 0, y: 3, z: 8 });
+    assert.ok(reculLibre(pignon, directionRecul({ lacet: 0, tangage: 0.35 }), 5, [pente]) < 0.7);
+    // La hauteur du toit est juste : sous la toile à 2 m du bord (2,6 m), pas au-dessus
+    const a = distanceObstacle({ x: 2, y: 9, z: 0 }, { x: 0, y: -1, z: 0 }, pente);
+    proche(9 - a, 3 + 0.35 + 4.45 / 2);
 });

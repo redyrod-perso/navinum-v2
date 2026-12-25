@@ -154,5 +154,11 @@
       {"x": 330, "z": -380, "rayon": 22, "hauteur": 8}
     ]
   },
+  "toits": [
+    {"id": "tente-de-la-bourse", "x": 28.6, "z": -24.9, "bas": 0.35, "haut": 4.8},
+    {"id": "tente-du-chapeau-rouge", "x": 22.3, "z": -44.9, "bas": 0.35, "haut": 4.8},
+    {"id": "baraque-de-la-douane", "x": 57.0, "z": 32.2, "bas": 2.5, "haut": 4.3},
+    {"id": "abri-de-la-chevre", "x": -42.3, "z": -269.9, "bas": 2.5, "haut": 4.4}
+  ],
   "obstacles": []
 }

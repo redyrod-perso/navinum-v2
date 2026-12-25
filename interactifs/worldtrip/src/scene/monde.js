@@ -250,7 +250,7 @@ export async function creerMonde(canvas, {
 
     const obstaclesScene = obstaclesDeDestination(plan, points);
     // Pour la caméra, les obstacles posés (étals, réverbères…) sont mis à l'altitude du relief (#523)
-    const obstaclesSceneCamera = obstaclesPourCamera(obstaclesScene, sol);
+    const obstaclesSceneCamera = obstaclesPourCamera(obstaclesScene, sol, plan.toits);
     let obstacles = [];
     let obstaclesCamera = [];
     let retires = ramasses;
