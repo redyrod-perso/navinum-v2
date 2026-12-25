@@ -124,6 +124,16 @@ export async function partagerLien({ lien, titre, texte }, nav = typeof navigato
 }
 
 /**
+ * Adresse `mailto:` d'un message déjà écrit, pour un appareil sans applications de partage (la plupart des ordinateurs) :
+ * le joueur choisit lui-même le destinataire dans sa messagerie, rien ne passe par Navinum.
+ * @param {{lien: string, titre?: string, texte?: string}} contenu
+ * @returns {string}
+ */
+export function lienCourriel({ lien, titre = '', texte = '' }) {
+    return `mailto:?subject=${encodeURIComponent(titre)}&body=${encodeURIComponent(`${texte}\r\n\r\n${lien}`)}`;
+}
+
+/**
  * La partie peut-elle être lancée ? À partir de `joueursMin` joueurs (humains), ou seul si le jeu le permet ; comme
  * le serveur, qui refuse sinon (`JOUEURS_INSUFFISANTS`).
  * @param {{joueurs: Array<{bot?: boolean}>, joueursMin?: number, seul?: boolean}} etat - `partie.etat()`
@@ -410,7 +420,7 @@ export class Entree {
             : (invitations.length === 1 ? ` · l'invitation de ${invitations[0].pseudo} sera annulée` : ` · ${invitations.length} invitations seront annulées`);
         const seuls = humains.length === 1 ? 'Tu joueras seul' : `${pluriel(humains.length, 'joueur')} dans la partie`;
         return {
-            ...salle, ouverte: this.modeleOuverte(etat), partage: partageDisponible(), copie: this.copie, message: this.message,
+            ...salle, ouverte: this.modeleOuverte(etat), partage: partageDisponible(), courriel: this.courriel(), copie: this.copie, message: this.message,
             peutLancer: ok && !this.occupe,
             aideLancer: ok ? `${seuls}${annulees}.${etat.ouverte ? ' Au lancement, la partie quitte la liste du portail.' : ''}` : `Encore ${pluriel(manque, 'joueur')} pour lancer.`,
             // Inviter des joueurs présents (#426) : réservé à un compte (la présence ne montre les joueurs qu'aux comptes)
@@ -890,10 +900,19 @@ export class Entree {
 
     /** « Partager » : applications du téléphone, sinon copie du lien. @returns {Promise<void>} */
     async partager() {
-        const code = this.partie.etat().code;
+        this.afficherPartage(await partagerLien(this.invitation()));
+    }
+
+    /** Message d'invitation. @private */
+    invitation() {
         const jeu = this.jeu();
-        const resultat = await partagerLien({ lien: this.lien(), titre: jeu, texte: `Rejoins ma partie${jeu ? ` de ${jeu}` : ''} (code ${code})` });
-        this.afficherPartage(resultat);
+        return { lien: this.lien(), titre: jeu, texte: `Rejoins ma partie${jeu ? ` de ${jeu}` : ''} (code ${this.partie.etat().code})` };
+    }
+
+    /** « Envoyer par e-mail » : à la place de « Partager » s'il manque, jamais sur une borne ni un écran du musée. @private */
+    courriel() {
+        const partagee = this.api.auth.memoriser === false || this.api.poste.actif;
+        return partageDisponible() || partagee || !this.lien() ? null : lienCourriel(this.invitation());
     }
 
     /** « Copier le lien ». @returns {Promise<void>} */
@@ -954,6 +973,6 @@ export class Entree {
  * Fonctions du module, sans instance (`NavinumAPI.Entree.outils`) : remise en forme du code, partage et copie du lien,
  * partie lançable.
  */
-Entree.outils = Object.freeze({ nettoyerCode, partagerLien, partageDisponible, copierLien, lancable, surligner, tempsRestant, depuisQuand, ALPHABET_CODE, LONGUEUR_CODE, SEUIL_RECHERCHE });
+Entree.outils = Object.freeze({ nettoyerCode, partagerLien, lienCourriel, partageDisponible, copierLien, lancable, surligner, tempsRestant, depuisQuand, ALPHABET_CODE, LONGUEUR_CODE, SEUIL_RECHERCHE });
 
 export default Entree;

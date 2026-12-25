@@ -138,7 +138,7 @@ pas de champ qui affiche le lien.
 
 1. **Créer ou rejoindre** : « Créer une partie », « Rejoindre une partie » et, si le jeu le déclare, « Jouer seul ».
 2. **Salle d'attente du créateur** : code à 4 caractères (sans 0, O, 1 ni I), « Partager » (applications du téléphone,
-   Web Share API ; masqué si l'appareil ne l'a pas) et « Copier le lien », joueurs arrivés, places libres, « Lancer la
+   Web Share API ; sans elle, « Envoyer par e-mail », sauf sur une borne ou un écran du musée) et « Copier le lien », joueurs arrivés, places libres, « Lancer la
    partie » actif à partir du minimum de joueurs. **Seul le créateur partage.**
 3. **Saisie du code** : 4 cases ; minuscules, espaces et tirets tolérés.
 4. **Salle d'attente d'un invité** : joueurs, code, « Quitter la partie ». Ouvrir le lien partagé (`?nvgroupe=<code>`)

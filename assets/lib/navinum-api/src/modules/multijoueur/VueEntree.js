@@ -364,6 +364,7 @@ export class VueEntree extends Vue {
                     this.el('p', { class: 'nv-entree__texte nv-entree__texte--petit' }, 'Les autres touchent « Rejoindre une partie » et saisissent ce code, ou ouvrent ton lien.'),
                     this.el('div', { class: 'nv-entree__partage' },
                         m.partage ? this.bouton('partager', 'nv-bouton nv-bouton--principal nv-entree__action', () => e.partager(), this.icone('partager'), 'Partager') : null,
+                        m.courriel ? this.el('a', { class: 'nv-bouton nv-entree__action', 'data-cle': 'courriel', href: m.courriel }, this.icone('courriel'), 'Envoyer par e-mail') : null,
                         this.bouton('copier', 'nv-bouton nv-entree__action', () => e.copier(), this.icone(m.copie ? 'coche' : 'copier'), m.copie ? 'Lien copié' : 'Copier le lien')),
                     this.el('p', { class: 'nv-entree__message', role: 'status' }, m.message || '')),
                 this.ouverte(m),

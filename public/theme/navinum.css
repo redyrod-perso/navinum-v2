@@ -599,7 +599,7 @@ body > .nv-lecteur { position: fixed; top: 0; left: 0; }
     border: 1px solid var(--nv-bordure); border-radius: var(--nv-rayon-grand); background: var(--nv-surface);
 }
 .nv-entree__code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 3.25rem; line-height: 1; font-weight: 800; letter-spacing: 0.22em; }
-.nv-entree__partage { display: flex; gap: var(--nv-esp-2); }
+.nv-entree__partage { display: flex; flex-wrap: wrap; gap: var(--nv-esp-2); }
 .nv-entree__partage > .nv-bouton { flex: 1; padding: 0 var(--nv-esp-3); white-space: nowrap; }
 .nv-entree__carte-code { container-type: inline-size; }
 /* Carte étroite (téléphone couché) : « Partager » et « Copier le lien » sans icône, sur une ligne */

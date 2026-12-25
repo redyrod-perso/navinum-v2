@@ -998,7 +998,7 @@ await partie.quitter();                         // départ définitif ; page fer
 
 Tous les jeux à plusieurs entrent en partie par les **mêmes écrans**, fournis par la librairie (thème : composant
 `nv-entree`) : « Créer une partie » / « Rejoindre une partie » (/ « Jouer seul » si le jeu le déclare), salle
-d'attente du créateur (code à 4 caractères, « Partager » par les applications du téléphone, « Copier le lien »,
+d'attente du créateur (code à 4 caractères, « Partager » par les applications du téléphone, « Envoyer par e-mail » sur un ordinateur (0.100.0), « Copier le lien »,
 joueurs, « Lancer la partie » à partir du minimum de joueurs), saisie du code, salle d'attente d'un invité. Le lien
 partagé fait entrer directement. Seul le créateur partage. Une partie gardée sur l'appareil mais quittée depuis plus
 que le délai d'inactivité (#540) donne d'abord l'écran « Une partie t'attend » : « Reprendre » ou « Nouvelle partie ».

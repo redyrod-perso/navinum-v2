@@ -5248,6 +5248,15 @@ test('entrée en partie (#426) : créer, salle du créateur, lancer à partir du
     partie.recevoir(JSON.parse(JSON.stringify(etat.session)));
     m = entree.modele();
     assert.deepEqual([m.ecran, m.createur, m.code, m.compte, m.placesLibres], ['salle', true, code, '1 / 4', 3]);
+    // Sans applications de partage : un e-mail déjà écrit, sauf sur un appareil que plusieurs personnes utilisent
+    const surOrdinateur = api.multijoueur.entree(partie, { adresse: 'https://jeux.test/i/' });
+    const courriel = new URL(surOrdinateur.modele().courriel);
+    assert.deepEqual([surOrdinateur.modele().partage, courriel.protocol, courriel.pathname], [false, 'mailto:', '']);
+    assert.match(courriel.searchParams.get('body'), new RegExp(`Jeu test \\(code ${code}\\)\\r\\n\\r\\nhttps://jeux\\.test/i/\\?.*${code}`));
+    const memoriser = api.auth.memoriser;
+    api.auth.memoriser = false;
+    assert.equal(surOrdinateur.modele().courriel, null, 'borne partagée');
+    api.auth.memoriser = memoriser;
     assert.deepEqual(m.joueurs.map((j) => [j.nom, j.etat]), [['Léa (toi)', 'Crée la partie']]);
     assert.deepEqual([m.peutLancer, m.aideLancer], [false, 'Encore 1 joueur pour lancer.']);
     await entree.lancer();

@@ -13,6 +13,8 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 - **Lancement qui ne vaut plus** (`LIEN_INVALIDE`, `LIEN_EXPIRE`, jeton mal recopié) : `api.launch()` affiche « Ce jeu doit être
   relancé » avec un bouton « Retour à l'accueil » (page de l'exposition d'où il a été lancé dans cet onglet, sinon l'accueil). Avant,
   la plupart des jeux montraient une erreur sans aucune sortie. L'erreur est toujours levée ; rien à changer dans les jeux.
+- Salle d'attente : « Envoyer par e-mail » (message et lien déjà écrits) quand l'appareil n'a pas « Partager », sauf sur une borne ou
+  un écran du musée.
 - `api.bandeau.libelleRetour()` : texte du bouton de retour en fin de partie, le même dans tous les jeux.
 
 ### Changed
