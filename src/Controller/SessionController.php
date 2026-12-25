@@ -296,8 +296,10 @@ class SessionController extends AbstractController
     }
 
     /**
-     * Entrée du visiteur dans le lobby : déjà joueur (même visiteur, nom éventuellement mis à jour), ou nouveau
-     * joueur. Renvoie la partie à jour, ou une réponse d'erreur.
+     * Entrée du visiteur dans le lobby, quel que soit le chemin (nom, création du même groupe, code, invitation, partie
+     * ouverte) : déjà joueur (même visiteur, nom éventuellement mis à jour), ou nouveau joueur. Dans tous les cas c'est un
+     * vrai retour (#480, #609, {@see Retour::revenir()}) : plus marqué parti, partie plus abandonnée, et hôte si l'hôte
+     * est parti ou s'il n'y en a pas (rendez-vous, #501). Renvoie la partie à jour, ou une réponse d'erreur.
      */
     private static function entrer(array $session, string $nom, string $visiteur): array|JsonResponse
     {
@@ -315,7 +317,7 @@ class SessionController extends AbstractController
                 $session['leader'] = $nom;
             }
 
-            return $session;
+            return Retour::revenir($session, $index);
         }
         // Invité (#426) qui entre, par son invitation ou par le code : sa place réservée devient la sienne
         $invitation = InvitationsNominatives::de($session, $visiteur, time());
@@ -327,7 +329,7 @@ class SessionController extends AbstractController
         }
         $session['players'][] = self::joueur($nom, $visiteur, false);
 
-        return $session;
+        return Retour::revenir($session, array_key_last($session['players']));
     }
 
     /** Ce visiteur a-t-il été exclu du groupe par l'hôte ? */
@@ -866,9 +868,7 @@ class SessionController extends AbstractController
             if ($session instanceof JsonResponse) {
                 return $session;
             }
-            if ($sansHote) {
-                $session = Retour::revenir($session, 0); // rendez-vous (#501) : le premier arrivé devient l'hôte
-            } elseif ($nouveau) {
+            if ($nouveau && !$sansHote) { // rendez-vous (#501) : le premier arrivé est l'hôte
                 $session['players'][\count($session['players']) - 1]['ouverte'] = true; // arrivé par les parties ouvertes
             }
 
@@ -918,9 +918,6 @@ class SessionController extends AbstractController
         if ($session instanceof JsonResponse) {
             return $session;
         }
-        // Retour dans le lobby (#480) : le joueur parti reprend sa place ; un arrivant devient l'hôte si l'hôte est parti
-        $session = Retour::revenir($session, (int) self::indexJoueur($session, $visiteur));
-        unset($session['personneDepuis']); // #532
 
         return $this->accueillir($sessionId, $session, $playerName, $visiteur, $data);
     }
