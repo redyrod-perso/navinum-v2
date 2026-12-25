@@ -158,12 +158,13 @@ class JournalSignauxTest extends WebTestCase
     public function testUnePublicationLenteEstEcrite(): void
     {
         $journal = static::getContainer()->get(JournalSignaux::class);
+        $partie = 'partie-'.bin2hex(random_bytes(4)); // le cache garde ses clés d'une exécution à l'autre
         $ligne = ['type' => 'partie.signal', 'ok' => true, 'duree_ms' => 12.5];
-        $this->assertFalse($journal->aNoter('partie-x', 'v1', $ligne), 'cas courant : rien');
+        $this->assertFalse($journal->aNoter($partie, 'v1', $ligne), 'cas courant : rien');
         $lente = ['duree_ms' => JournalSignaux::LENTE_MS + 1.0] + $ligne;
-        $this->assertTrue($journal->aNoter('partie-x', 'v1', $lente), 'la première de la minute');
-        $this->assertFalse($journal->aNoter('partie-x', 'v1', $lente), 'puis comptée seulement');
-        $this->assertTrue($journal->aNoter('partie-x', 'v2', $lente), 'chaque joueur à part');
+        $this->assertTrue($journal->aNoter($partie, 'v1', $lente), 'la première de la minute');
+        $this->assertFalse($journal->aNoter($partie, 'v1', $lente), 'puis comptée seulement');
+        $this->assertTrue($journal->aNoter($partie, 'v2', $lente), 'chaque joueur à part');
     }
 
     public function testLesBilansSontEcritsALaFinDeLaPartie(): void
