@@ -165,7 +165,8 @@
     requête groupée par cascade, pour toute la page. Les cascades déclarées :
     - typologie : lignes d'XP ;
     - médaille : médailles gagnées ;
-    - interactif : étapes de parcours, jetons de lancement, mémoires de joueurs, périphériques ;
+    - exposition : postes ;
+    - interactif : étapes de parcours, jetons de lancement, mémoires de joueurs ;
     - parcours : étapes ;
     - visiteur : XP, médailles gagnées, mémoires, visites.
 
@@ -189,12 +190,30 @@
     `MediathequeTest::testAucunChampDImageOublie` échoue sinon.
 - **Validation des formulaires (#222)** : chaque champ obligatoire a sa contrainte sur l'entité (`Assert\NotBlank`,
   `Assert\Length`, `UniqueEntity` pour les libellés uniques : expositions, parcours, interactifs, organisateurs,
-  flottes, adresse MAC des périphériques, numéro des badges, nom des groupes de badges) et `'empty_data' => ''` dans le formulaire : un champ
+  numéro des badges, nom des groupes de badges) et `'empty_data' => ''` dans le formulaire : un champ
   vide ou en double réaffiche le formulaire avec un message (422), jamais une erreur 500 (`AdminCrudTest`).
 - **Héritage V1 supprimé (nettoyage)** : entités et tables sans usage retirées (synchronisation `DeleteLog`/`SyncLog`,
   `Rulerz*`, `Notification`, `SentMessage`, `TemplateMail`, `Evenement`, `ExpositionVisiteurNeeds`), anciennes pages
-  publiques et `base.html.twig`. Restent à traiter à part : champs `is_tosync`, `Visite`, `Peripherique`/`Flotte`
-  (refonte en postes connectés).
+  publiques et `base.html.twig`. `Peripherique` et `Flotte` (adresse MAC, adresse IP) sont remplacés par les postes (#128). Restent à
+  traiter à part : champs `is_tosync`, `Visite`.
+
+- **Postes (#128)** : Admin › Matériel › Postes (`/admin/postes`, `PosteAdminController`, entité `Poste`, service
+  `App\Service\Postes`). Un poste est un écran du musée : nom, exposition (obligatoire) et **destination**, ce qu'il
+  ouvre : le portail, la page de l'exposition, ou une étape de cette exposition. Son mode, en ligne ou sur place, est celui
+  de son exposition (#313) : rien à régler sur le poste.
+  - **Droits** : un organisateur voit et gère les postes de ses expositions (éditeur ou diffuseur), et ne choisit que ces
+    expositions et leurs étapes ; l'admin, tous. Pas de ressource API.
+  - **Liste** : nom, exposition, ce qu'il ouvre, « Vu » (dernier contact : « jamais », « il y a 5 min »…), état.
+  - **Secret** : `nvp1.…`, donné à la création et montré dans cette seule réponse (sans cache) ; la base ne garde que son
+    empreinte SHA-256, comme pour une clé d'intégration.
+  - **Révoquer** garde le poste dans la liste, « Révoqué », sans retour ; **supprimer** l'efface.
+  - **Exposition supprimée** : ses postes partent avec elle, la confirmation les compte. **Étape supprimée, ou retirée de
+    l'exposition** : le poste reste et ouvre la page de l'exposition (`Poste::getEtapeOuverte()` renvoie null).
+  - **Migration** : elle s'arrête sans rien changer si `peripherique` ou `flotte` contient des lignes ; les vérifier et
+    vider la table avant de la relancer.
+  - **Pas encore fait** : enregistrer un écran (lien et QR code à usage unique) et noter son dernier contact (partie 2) :
+    d'ici là, « Vu » reste à « jamais » et le secret ne sert à rien. Ensuite, la connexion par badge (#5).
+  - Tests : `PostesTest`, `AdminCloisonnementTest`.
 
 - **Santé (#86)** : Admin › Réglages › Santé (`App\Sante\Sante`, ROLE_ADMIN) — base, worker (signal de vie en cache
   écrit par `SignalWorker` à chaque tour de boucle, muet au-delà de 2 min), hub Mercure, file d'envoi, envois en

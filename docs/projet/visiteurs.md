@@ -114,14 +114,14 @@
 - **Dans un jeu (#619)** : `api.rfid.surBadge()` donne un identifiant opaque, jamais le numéro ; ce n'est pas une connexion
   (`kit-developpeur.md`, « Réagir à un badge »).
 - **Dans le profil** : rubrique « Mon badge » (`portail.md`, « Mon profil »).
-- **Pas encore fait** : connexion en badgeant (postes, #128).
+- **Pas encore fait** : connexion en badgeant sur un poste (#5 ; les postes : `admin.md`, « Postes »).
 
 ### Sécurité de l'API
 
 - Pare-feu `api` (`^/api`) **sans session** ; les futurs modes d'authentification (clé d'intégration n8n, jeton visiteur,
   RFID) s'y brancheront.
-- API Platform : catalogue en lecture publique (expositions, interactifs, organisateurs) ; visiteurs, badges RFID,
-  flottes, périphériques réservés à `ROLE_ADMIN` ; toute écriture réservée à `ROLE_ADMIN`. Groupes de visiteurs
+- API Platform : catalogue en lecture publique (expositions, interactifs, organisateurs) ; visiteurs, badges RFID
+  réservés à `ROLE_ADMIN` ; les postes (#128) n'ont pas de ressource API ; toute écriture réservée à `ROLE_ADMIN`. Groupes de visiteurs
   (`/api/rfid_groupes`) : toutes les opérations réservées à `ROLE_ADMIN` (#476) ; les jeux entrent en partie par l'API
   des parties (code, lien ou nom d'un groupe public), sans liste des groupes. Routes historiques du journal des visites
   (`/api/log_visite/*`) : `ROLE_ADMIN` ; un visiteur lit sa progression par `/api/visiteur/moi/progression`.
