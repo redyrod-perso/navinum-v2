@@ -85,6 +85,8 @@
   `joueurs`, et pour un tirage par lots d'une épreuve partagée `lotsTrouves` (lots tout trouvés par le groupe) et
   `lotsSansErreur` (ceux-là sans aucune réponse fausse) (#348, null sinon), plus les **seuils** `medailles.*` de la configuration du lancement (une
   règle `score >= lynxMin` est ainsi réglable par `configSchema`, jamais par le navigateur).
+  Si le jeu envoie `gagnant` (Quiz), le journal et le webhook `partie.terminee` ont celui du serveur, calculé à la fin, même
+  pour le joueur qui a fini le premier (#629) ; null à égalité, en coopératif ou avant la fin.
 - **Épreuves enchaînées** (#467, #481) : valeurs de l'épreuve en cours ou juste terminée (`epreuveRang`, `duree` de
   l'épreuve seule). Un événement qui nomme son épreuve (`payload.epreuveRang`, entier) est jugé sur elle : une épreuve
   déjà remplacée par la suivante l'est telle qu'à sa fin (`session.epreuvesRecentes`, les 3 dernières, interne au

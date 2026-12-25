@@ -29,7 +29,7 @@ use Symfony\Component\Uid\Uuid;
  *   `lotsSansErreur` (tirage par lots d'une épreuve partagée, #348 : lots tout trouvés par le groupe, et ceux-là sans
  *   aucune réponse fausse ; null sans lots), et les seuils
  *   `medailles.*` de la configuration du lancement (les règles de médailles peuvent ainsi être réglées par
- *   `configSchema`) ;
+ *   `configSchema`) ; `gagnant` (libellé, null à égalité, en coopératif ou avant la fin), seulement si le jeu l'envoie (#629) ;
  * - partie sans épreuve : seuls `score` (contrôlé point par point, +1 au plus par appel) et `joueurs` sont fiables ;
  *   `total` (null) et `victoire` (false) déclarés par le navigateur sont ignorés, `verifie` false. Un jeu qui veut des
  *   récompenses au total ou à la victoire déclare une épreuve ; si sa configuration déclare des éléments à trouver, une
@@ -199,7 +199,7 @@ final class SessionScoreVerifier
             return null;
         }
         if (\strlen((string) json_encode($payload)) > self::GARDE_OCTETS) {
-            $payload = array_intersect_key($payload, ['groupe' => 1, 'epreuveRang' => 1]); // l'état de la partie reste léger
+            $payload = array_intersect_key($payload, ['groupe' => 1, 'epreuveRang' => 1, 'gagnant' => 1]); // l'état de la partie reste léger
         }
         $session['epreuve']['aCrediter'][$visiteur][$type] = ['lancement' => $token->getId()->toRfc4122(), 'donnees' => $payload];
 
@@ -252,7 +252,10 @@ final class SessionScoreVerifier
 
         $score = max(0, (int) ($joueur['score'] ?? 0));
         if (isset($session['epreuve']) && \is_array($session['epreuve'])) {
-            return $this->epreuve($token, $session, $joueur, (int) $rang, $score);
+            // Le gagnant qu'un jeu écrit au journal est celui du serveur, null tant que l'épreuve n'est pas finie (#629)
+            $gagnant = \array_key_exists('gagnant', $payload) ? ['gagnant' => $session['epreuve']['gagnant'] ?? null] : [];
+
+            return $gagnant + $this->epreuve($token, $session, $joueur, (int) $rang, $score);
         }
 
         // Sans épreuve, seul le score est contrôlé : ni total ni victoire déclarés par le navigateur ne sont crus. Si le jeu

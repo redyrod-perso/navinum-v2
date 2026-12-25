@@ -9,6 +9,8 @@ use App\Entity\LogVisite;
 use App\Entity\Medaille;
 use App\Entity\Visiteur;
 use App\Entity\VisiteurMedaille;
+use App\Entity\Webhook;
+use App\Entity\WebhookEnvoi;
 use App\Entity\Xp;
 use App\Gamification\SessionScoreVerifier;
 use App\Partie\Abandons;
@@ -296,9 +298,10 @@ class PartieDernierAttenduTest extends WebTestCase
 
     // --- Résultat d'un joueur qui finit avant les autres ---
 
-    private function resultat(string $joueur): array
+    /** @param array<string, mixed> $donnees */
+    private function resultat(string $joueur, array $donnees = [], string $type = 'jeu.fini'): array
     {
-        $r = $this->appel('/api/launch/'.$this->lancements[$joueur].'/events', $joueur, ['type' => 'jeu.fini', 'payload' => ['groupe' => $this->groupe]]);
+        $r = $this->appel('/api/launch/'.$this->lancements[$joueur].'/events', $joueur, ['type' => $type, 'payload' => ['groupe' => $this->groupe] + $donnees]);
         $this->assertSame(202, $r['status']);
 
         return $r['body'];
@@ -352,6 +355,38 @@ class PartieDernierAttenduTest extends WebTestCase
         $this->assertSame([10, 1000], array_column($tom['gamification']['xp'], 'points'));
         $this->assertSame([[20, 100, 1000], [10, 1000]], [$this->points('Léa'), $this->points('Tom')], 'jamais deux fois');
         $this->assertSame([1, 1], [$this->medailles('Léa'), $this->medailles('Tom')]);
+    }
+
+    /** Premier arrivé (#629) : il ne connaît pas encore le gagnant ; le journal et le webhook de fin ont celui du serveur. */
+    public function testLeGagnantEstCeluiDeLaFin(): void
+    {
+        $regles = $this->jeu->getGamification();
+        $regles['scoreSession'][] = 'jeu.completed';
+        $this->jeu->setGamification($regles);
+        $this->em()->persist($webhook = new Webhook('Fin '.$this->s, 'https://exemple.test/fin', ['partie.terminee'], 'secret'));
+        $this->em()->flush();
+
+        $this->lancer('Léa', 'Tom');
+        $this->finirSaPart('Léa', 2);
+        $this->assertTrue($this->resultat('Léa', ['gagnant' => null, 'theme' => 'art'], 'jeu.completed')['enAttente']);
+        $this->finirSaPart('Tom', 1);
+        $this->resultat('Tom', ['gagnant' => 'Tom'], 'jeu.completed');
+
+        $this->assertSame(['Léa', 'art'], [$this->journal('Léa')[0]['gagnant'], $this->journal('Léa')[0]['theme']]);
+        $this->assertSame(['Léa'], array_column($this->journal('Tom'), 'gagnant'), 'jamais celui déclaré par le navigateur');
+        $envois = $this->em()->getRepository(WebhookEnvoi::class)->findBy(['webhook' => $webhook->getId()]);
+        $this->assertSame(['Léa', 'Léa'], array_map(static fn (WebhookEnvoi $e): ?string => $e->getDonnees()['donnees']['gagnant'], $envois));
+        $this->em()->find(Webhook::class, $webhook->getId())->setActif(false); // rien pour les autres tests
+        $this->em()->flush();
+    }
+
+    public function testUnJeuSansGagnantNEnRecoitPas(): void
+    {
+        $this->lancer('Léa', 'Tom');
+        $this->finirSaPart('Léa', 2);
+        $this->finirSaPart('Tom', 1);
+        $this->resultat('Léa');
+        $this->assertArrayNotHasKey('gagnant', $this->journal('Léa')[0]);
     }
 
     public function testRienDesResultatsGardesNEstPublie(): void
