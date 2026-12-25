@@ -7,6 +7,8 @@ import { mesurer } from '../lib/rapport.js';
 const ETAPE = 'Malle à ranger (parties de test)';
 /** Signal de position des dockers (`src/jeu/positions.js`). */
 const POSITION = 'pos';
+/** Les places de départ sont tirées au sort : un docker contre le bord droit part à gauche. */
+const VERS_LA_DROITE = { touche: 'ArrowRight', secours: 'ArrowLeft' };
 
 const SEUILS = { chargement: 3_000, entree: 1_500, depart: 500, propagation: 1_000 };
 
@@ -39,8 +41,8 @@ async function ouvrirEntrepot(a, b, testInfo) {
 test('à 2 : ouverture commune, chaque docker vu par l\'autre, même fin', async ({ browser }, testInfo) => {
     const { a, b } = await ensemble(browser, testInfo);
     await ouvrirEntrepot(a, b, testInfo);
-    await mesurer(testInfo, 'déplacement de A vu par B', await deplacementVu(a, b.suivi, { type: POSITION }), { seuil: SEUILS.propagation });
-    await mesurer(testInfo, 'déplacement de B vu par A', await deplacementVu(b, a.suivi, { type: POSITION, touche: 'ArrowLeft' }), { seuil: SEUILS.propagation });
+    await mesurer(testInfo, 'déplacement de A vu par B', await deplacementVu(a, b.suivi, { type: POSITION, ...VERS_LA_DROITE }), { seuil: SEUILS.propagation });
+    await mesurer(testInfo, 'déplacement de B vu par A', await deplacementVu(b, a.suivi, { type: POSITION, touche: 'ArrowLeft', secours: 'ArrowRight' }), { seuil: SEUILS.propagation });
     // Fin au temps (30 s) : même score d'équipe chez les deux
     await expect(scoreFinal(a.page)).toBeVisible({ timeout: 60_000 });
     await expect(scoreFinal(b.page)).toBeVisible({ timeout: 10_000 });
@@ -56,7 +58,7 @@ test('l\'arbitre (A) ferme sa page : B prend la main, l\'entrepôt se termine qu
     // A, hôte et arbitre (joueur présent de plus petit rang), ferme son onglet en pleine partie
     await a.context.close();
     const parti = Date.now();
-    await mesurer(testInfo, 'déplacement de B après le départ de A', await deplacementVu(b, b.suivi, { type: POSITION }), { seuil: SEUILS.propagation });
+    await mesurer(testInfo, 'déplacement de B après le départ de A', await deplacementVu(b, b.suivi, { type: POSITION, ...VERS_LA_DROITE }), { seuil: SEUILS.propagation });
     // Seul l'arbitre règle la fin d'un entrepôt au temps : si B n'a pas pris la main, la partie reste bloquée
     await expect(scoreFinal(b.page)).toBeVisible({ timeout: 60_000 });
     await mesurer(testInfo, 'fin de l\'entrepôt après le départ de l\'arbitre', Date.now() - parti, { unite: 'ms' });
