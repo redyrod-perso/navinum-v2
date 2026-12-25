@@ -23,8 +23,9 @@ Application de quiz en temps réel permettant à plusieurs joueurs de s'affronte
 
 Le serveur tient les parties (groupe, lobby, démarrage) et **vérifie les réponses** (#149) : la bonne réponse et
 l'anecdote sont des champs secrets du manifeste, jamais envoyés au navigateur avant la réponse ; il compte le score,
-décide de la fin et du gagnant. Contrôleur : `src/Controller/SessionController.php` ; temps réel par le hub Mercure
-(voir `docs/projet/interactifs.md`).
+décide de la fin et du gagnant. Contrôleurs : `src/Controller/SessionController.php` (groupe) et
+`src/Controller/Api/PartieEpreuveController.php` (réponses, #633) ; temps réel par le hub Mercure (voir
+`docs/projet/interactifs.md`).
 
 ### Frontend (React)
 
@@ -250,7 +251,8 @@ Les thèmes et questions font partie de la configuration (`themes`) :
 /
 ├── src/
 │   └── Controller/
-│       └── SessionController.php    # Gestion des sessions
+│       ├── SessionController.php    # Groupe : créer, rejoindre, régler, quitter
+│       └── Api/PartieEpreuveController.php  # Départ, réponses, score (#633)
 ├── interactifs/quiz/                # Sources (React + Vite, #18)
 │   ├── index.html                   # Point d'entrée
 │   ├── src/App.jsx                  # Application React (état, affichage)

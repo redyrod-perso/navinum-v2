@@ -2,7 +2,7 @@
   {
     "op": "coller",
     "libelle": "Une grappe de raisin est accrochée au clou",
-    "source": "../public/scenes/marchande-original.webp",
+    "source": "../../../data/jeux/passion-cuisine/images/differences/marchande-original.webp",
     "decoupe": [
       [
         82.2,
@@ -136,7 +136,7 @@
   {
     "op": "coller",
     "libelle": "Le pain de la corbeille est devenu un tas de pommes",
-    "source": "../public/scenes/marchande-original.webp",
+    "source": "../../../data/jeux/passion-cuisine/images/differences/marchande-original.webp",
     "decoupe": [
       [
         328.7,
@@ -600,7 +600,7 @@
   {
     "op": "coller",
     "libelle": "Un morceau de pain est devenu une pêche",
-    "source": "../public/scenes/marchande-original.webp",
+    "source": "../../../data/jeux/passion-cuisine/images/differences/marchande-original.webp",
     "decoupe": [
       [
         98.6,

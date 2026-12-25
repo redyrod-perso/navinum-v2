@@ -58,6 +58,13 @@
   description, image, condition, interactif, exposition, obtenue, obtenueLe }] }`, montrées sur le profil du portail
   (`portail.md`, « Mon profil »). JS : `api.portail.medailles()`. La **condition** y est lue par le visiteur : l'écrire pour lui,
   sans détail de réglage. Une médaille du musée (sans exposition ni interactif) sans condition n'est montrée qu'une fois obtenue.
+  - **Médaille impossible** (#641) : une médaille citée par des règles n'est proposée « à gagner » que si un jeu du portail peut
+    la donner (`GamificationEngine::medaillesPossibles()`) : elle est dans ses `attribuables`, ou une de ses règles la donne sur un
+    événement de `scoreSession` (motifs `jeu.*` compris), sans condition, ou avec une condition qui ne lit que `evenement` et, si
+    le jeu déclare des niveaux, `difficulte`. Le jeu nommé est celui qui peut la donner. Déjà obtenue, elle reste affichée.
+    Une médaille qu'aucune règle ne cite peut être donnée autrement (admin, clé d'intégration) : elle reste proposée. Aujourd'hui
+    absentes : les cinq de Dévoilement (#477) ; elles reviendront d'elles-mêmes si le jeu passe par une épreuve.
+    `GET /api/launch/{jeton}/medailles` (catalogue d'un jeu) ne fait pas ce tri.
 - Totaux d'XP hérités de la V1 : espace admin uniquement (`/admin/api/xp/total`, `/admin/api/xp/totalBestVisiteur`,
   ROLE_ADMIN).
 - **Scores contrôlés par le serveur** (#57) : règle `scoreSession` (ex. `["quiz.completed"]`) — pour ces événements,

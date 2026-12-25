@@ -72,22 +72,33 @@ final class MediasConfiguration
     /**
      * Applique `$f` à chaque valeur d'un champ image de la configuration (le reste est inchangé).
      *
-     * @param array                  $schema schéma de `$valeur`
-     * @param callable(mixed): mixed $f
-     * @param array|null             $racine schéma complet, pour suivre les `$ref` (défaut : `$schema`)
+     * @param array                          $schema schéma de `$valeur`
+     * @param callable(mixed, string): mixed $f      reçoit la valeur et son chemin (`scenes[0].image`)
+     * @param array|null                     $racine schéma complet, pour suivre les `$ref` (défaut : `$schema`)
+     * @param string                         $chemin chemin de `$valeur`, vide pour toute la configuration
      */
-    public static function parcourir(array $schema, mixed $valeur, callable $f, ?array $racine = null): mixed
+    public static function parcourir(array $schema, mixed $valeur, callable $f, ?array $racine = null, string $chemin = ''): mixed
     {
         $racine ??= $schema;
         $schema = ParcoursSchema::resoudre($racine, $schema);
         if (self::estMedia($schema)) {
-            return $f($valeur);
+            return $f($valeur, $chemin);
         }
         foreach (\is_array($valeur) ? ParcoursSchema::enfants($racine, $schema, $valeur) : [] as $cle => $sous) {
-            $valeur[$cle] = self::parcourir($sous, $valeur[$cle], $f, $racine);
+            $valeur[$cle] = self::parcourir($sous, $valeur[$cle], $f, $racine, self::sousChemin($chemin, $cle));
         }
 
         return $valeur;
+    }
+
+    /** Chemin d'un enfant : `scenes`, puis `scenes[0]`, puis `scenes[0].image`. */
+    public static function sousChemin(string $chemin, int|string $cle): string
+    {
+        return match (true) {
+            \is_int($cle) => $chemin."[$cle]",
+            '' === $chemin => $cle,
+            default => "$chemin.$cle",
+        };
     }
 
     /**
@@ -329,13 +340,26 @@ final class MediasConfiguration
 
     /**
      * Schéma pour l'éditeur de l'admin : chaque champ image devient une liste : les images livrées avec le jeu (citées
-     * par les valeurs par défaut du manifeste, #183), puis celles de la médiathèque (titre), avec un aperçu de l'image
-     * choisie. Le schéma enregistré n'est pas modifié.
+     * par les valeurs par défaut du manifeste, #183, ou déjà choisies dans `$config`, #631 : absentes de la liste, elles
+     * seraient perdues à l'enregistrement), puis celles de la médiathèque (titre), avec un aperçu de l'image choisie. Le
+     * schéma enregistré n'est pas modifié.
+     *
+     * @param array $config configuration montrée par le formulaire
      */
-    public function schemaEditeur(array $schema, ?Interactif $interactif = null): array
+    public function schemaEditeur(array $schema, ?Interactif $interactif = null, array $config = []): array
     {
         $medias = null;
-        $livrees = null !== $this->dossier($interactif) ? self::imagesLivrees($schema) : [];
+        $dossier = $this->dossier($interactif);
+        $livrees = null !== $dossier ? self::imagesLivrees($schema) : [];
+        if (null !== $dossier) {
+            self::parcourir($schema, $config, function (mixed $v) use (&$livrees, $dossier): mixed {
+                if (\is_string($v) && '' !== $v && !\in_array($v, $livrees, true) && null === $this->erreurLivree($v, $dossier)) {
+                    $livrees[] = $v;
+                }
+
+                return $v;
+            });
+        }
         $transformer = function (array $noeud) use (&$transformer, &$medias, $livrees): array {
             if (self::estMedia($noeud)) {
                 $medias ??= $this->em->getRepository(Media::class)->findBy([], ['titre' => \SortDirection::Ascending]);

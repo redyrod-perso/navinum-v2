@@ -2,7 +2,6 @@
 
 namespace App\Partie;
 
-use App\Controller\SessionController;
 use App\Gamification\ResultatsEnAttente;
 use App\Partie\Epreuve\Deroulement;
 use App\Portail\EnCeMoment;
@@ -52,7 +51,7 @@ final class Abandons
     {
         $closes = 0;
         foreach ($this->parties->aSuivre() as $sessionId) {
-            $abonnes = $this->presence->abonnes(SessionController::sessionTopic($sessionId));
+            $abonnes = $this->presence->abonnes(CanalPartie::sessionTopic($sessionId));
             $noms = null === $abonnes ? null : array_values(array_filter(array_map(static fn (array $p): mixed => $p['joueur'] ?? null, $abonnes), 'is_string'));
             $close = $this->parties->sousVerrou($sessionId, function () use ($sessionId, $noms, $maintenant): bool {
                 $session = $this->parties->get($sessionId); // relue sous le verrou : un joueur a pu revenir
@@ -114,7 +113,7 @@ final class Abandons
             $this->vocaux->effacer($sessionId);
             $this->journalSignaux->solder(Parties::cle($sessionId), $session);
         }
-        $this->tempsReel->publier(SessionController::sessionTopic($sessionId), 'partie.etat', ['session' => SessionController::publique($session)], journal: [
+        $this->tempsReel->publier(CanalPartie::sessionTopic($sessionId), 'partie.etat', ['session' => LecturePartie::publique($session)], journal: [
             'partie' => \is_string($session['code'] ?? null) ? $session['code'] : null,
             'emetteur' => null,
         ]);

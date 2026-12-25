@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Paul_C%C3%A9zanne_-_Les_Joueurs_de_cartes.jpg",
     "licence": "Domaine public"
   },
-  "version": "1.12.0",
+  "version": "1.12.1",
   "editeur": "Navinum",
   "description": "Deux images presque pareilles : trouve ce qui a changé. Fais la course avec les autres ou cherche avec ton équipe contre le chrono. Chaque différence trouvée cache une anecdote.",
   "source_type": "html5",
@@ -18,20 +18,6 @@
       "titre": "Scènes et médailles du jeu",
       "auteur": "Navinum (illustrations générées par IA, FLUX.2 Klein)",
       "licence": "Création Navinum"
-    },
-    {
-      "titre": "La Laitière (vers 1660)",
-      "auteur": "Johannes Vermeer",
-      "source": "https://commons.wikimedia.org/wiki/File:Johannes_Vermeer_-_Het_melkmeisje_-_Google_Art_Project.jpg",
-      "licence": "Domaine public",
-      "modifications": "Image recadrée ; dans la seconde image, sept détails retouchés."
-    },
-    {
-      "titre": "La Marchande de fruits (1629)",
-      "auteur": "Louise Moillon",
-      "source": "https://commons.wikimedia.org/wiki/File:Louise_Moillon_-_Marchande_de_fruits,_1629.jpg",
-      "licence": "Domaine public",
-      "modifications": "Image recadrée ; dans la seconde image, sept détails retouchés."
     }
   ],
   "events": [
@@ -164,13 +150,17 @@
               "default": "facile"
             },
             "image": {
-              "title": "Image d'origine (chemin relatif à l'interactif ou adresse)",
+              "title": "Image d'origine",
+              "description": "Une image de la médiathèque, ou une image livrée dans le dossier du jeu.",
               "type": "string",
+              "format": "navinum-media",
               "minLength": 1
             },
             "imageModifiee": {
               "title": "Image modifiée",
+              "description": "La même image avec ses différences, aux mêmes dimensions.",
               "type": "string",
+              "format": "navinum-media",
               "minLength": 1
             },
             "largeur": {

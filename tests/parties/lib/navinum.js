@@ -277,17 +277,24 @@ export async function attendreEvenement(suivi, filtre, { depuis = 0, timeout = 1
 /**
  * Déplacement vu par un autre joueur (jeux en canvas) : `emetteur` tient la touche `touche` pendant `duree` ms ; rend
  * le délai (ms) entre l'appui et la première position **nouvelle** de l'émetteur reçue par `suivi` (le temps réel
- * d'un autre joueur, {@link tempsReel}). `type` : type du signal de position du jeu (`pos`, `position`…).
+ * d'un autre joueur, {@link tempsReel}). `type` : type du signal de position du jeu (`pos`, `position`…). `secours` :
+ * touche à essayer ensuite, quand le plateau est tiré au sort et que le joueur peut partir contre un bord ; elle ne sert
+ * que si rien n'est arrivé 2 s après la première, délai alors mesuré depuis cette seconde touche.
  */
-export async function deplacementVu(emetteur, suivi, { type, touche = 'ArrowRight', duree = 800 } = {}) {
+export async function deplacementVu(emetteur, suivi, { type, touche = 'ArrowRight', duree = 800, secours = null } = {}) {
     const deLui = (ev) => ev.type === 'partie.signal' && ev.donnees?.joueur === emetteur.pseudo && ev.donnees?.type === type;
     const avant = JSON.stringify(suivi.evenements.filter(deLui).at(-1)?.donnees?.donnees ?? null);
     const debut = Date.now();
     await emetteur.page.keyboard.down(touche);
     await emetteur.page.waitForTimeout(duree);
     await emetteur.page.keyboard.up(touche);
-    const recu = await attendreEvenement(suivi, (ev) => deLui(ev) && JSON.stringify(ev.donnees.donnees) !== avant, { depuis: debut });
-    return recu - debut;
+    const nouvelle = (ev) => deLui(ev) && JSON.stringify(ev.donnees.donnees) !== avant;
+    if (!secours) return await attendreEvenement(suivi, nouvelle, { depuis: debut }) - debut;
+    try {
+        return await attendreEvenement(suivi, nouvelle, { depuis: debut, timeout: 2_000 }) - debut;
+    } catch {
+        return deplacementVu(emetteur, suivi, { type, touche: secours, duree });
+    }
 }
 
 /**

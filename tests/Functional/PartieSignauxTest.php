@@ -2,7 +2,7 @@
 
 namespace App\Tests\Functional;
 
-use App\Controller\SessionController;
+use App\Partie\CanalPartie;
 use App\Entity\Interactif;
 use App\Partie\Parties;
 use App\Partie\Signaux;
@@ -111,7 +111,7 @@ class PartieSignauxTest extends WebTestCase
         $this->assertSame(['status' => 'ok'], $reponse);
 
         $publie = end($this->publiees);
-        $this->assertSame([SessionController::sessionTopic(Parties::id('Salle '.$this->s, $this->jeu->getId()->toRfc4122()))], $publie->getTopics(), 'topic de la partie');
+        $this->assertSame([CanalPartie::sessionTopic(Parties::id('Salle '.$this->s, $this->jeu->getId()->toRfc4122()))], $publie->getTopics(), 'topic de la partie');
         $this->assertTrue($publie->isPrivate(), 'canal privé de la partie');
         $this->assertStringContainsString('"vide":{}', $publie->getData(), 'un objet vide reste un objet');
         $signal = $this->signaux()[0];

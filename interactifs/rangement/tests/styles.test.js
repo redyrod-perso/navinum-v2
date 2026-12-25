@@ -90,6 +90,7 @@ function blocsMedia(texte, requete) {
     const blocs = [];
     for (let i = texte.indexOf(requete); i >= 0; i = texte.indexOf(requete, i + 1)) {
         const debut = texte.indexOf('{', i) + 1;
+        if (texte.slice(i, debut - 1).trim() !== requete) continue; // requête plus précise (« and … »)
         let profondeur = 1;
         let j = debut;
         for (; j < texte.length && profondeur; j++) profondeur += texte[j] === '{' ? 1 : texte[j] === '}' ? -1 : 0;
@@ -126,4 +127,25 @@ test('#378 : en paysage, la question du vote n\'a pas une base flex de 0 dans la
     assert.notEqual(basis ?? baseFlex(flex), '0px');
     // La question reste limitée à deux lignes
     assert.equal(derniere(base, '.en-outils__question', '-webkit-line-clamp'), '2');
+});
+
+// #630 : sur un petit téléphone en paysage, la fiche d'une marchandise n'avait que 31 px de haut sous les outils. Elle
+// prend leur place le temps de la lire, sans jamais masquer la question d'un vote ; portrait et ordinateur inchangés.
+test('#630 : en paysage, la fiche prend la place des outils, pas celle de la question d\'un vote', () => {
+    const sansCommentaires = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    const masques = liste => liste.filter(r => r.declarations.some(([p, v]) => p === 'display' && v === 'none')).map(r => r.selecteurs.join(', '));
+    const fiche = s => s.includes(':has(.en-verdict:not([hidden]');
+    const paysage = blocsMedia(sansCommentaires, PAYSAGE).flatMap(regles);
+    const outils = masques(paysage).filter(s => fiche(s) && s.includes('.en-outils:not(:has(.en-outils__question))'));
+    assert.equal(outils.length, 1, 'outils masqués pendant la fiche, sauf une question');
+    // Titre et × fixes (44 px), seul le texte défile
+    assert.equal(derniere(paysage, '.en-verdict', 'overflow'), 'hidden');
+    assert.equal(derniere(paysage, '.en-verdict__fiche', 'overflow'), 'auto');
+    assert.equal(derniere(paysage, '.en-verdict__titre', 'min-height'), '44px');
+    // Petit téléphone : le verdict faux aussi, et la légende cède la place avec une question ou un blocage
+    const petit = blocsMedia(sansCommentaires, `${PAYSAGE} and (max-width: 740px)`).flatMap(regles);
+    assert.equal(masques(petit).filter(fiche).length, 2);
+    // Rien de tel hors du paysage de téléphone
+    const total = masques(regles(sansCommentaires)).filter(fiche).length;
+    assert.equal(total, outils.length + 2, 'aucune autre règle ne masque un élément pendant la fiche');
 });

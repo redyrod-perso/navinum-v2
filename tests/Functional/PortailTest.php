@@ -276,6 +276,61 @@ class PortailTest extends WebTestCase
         $em->flush();
     }
 
+    /** #641 : une médaille qu'aucun jeu du portail ne peut donner n'est pas proposée ; déjà obtenue, elle reste affichée. */
+    public function testMedaillesAGagnerSeulementSiUneReglePeutLesDonner(): void
+    {
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $parcours = $em->getRepository(Exposition::class)->findOneBy(['libelle' => 'Exposition de test'])->getParcours()->first();
+        $s = bin2hex(random_bytes(3));
+        $regle = static fn (string $nom, ?string $si = null, string $evenement = 'jeu.fini'): array => ['medaille' => "$nom $s", 'evenement' => $evenement] + (null === $si ? [] : ['si' => $si]);
+        $niveaux = ['type' => 'object', 'properties' => [], 'x-navinum' => ['difficultes' => ['niveaux' => [['id' => 'facile', 'nom' => 'Facile'], ['id' => 'expert', 'nom' => 'Expert']]]]];
+        $jeu = static function (string $nom, array $gamification, ?array $schema = null, bool $surLePortail = true) use ($em, $parcours, $s): Interactif {
+            $em->persist($i = (new Interactif())->setLibelle("$nom $s")->setGamification($gamification)->setVariable(null === $schema ? null : json_encode($schema)));
+            if ($surLePortail) {
+                $em->persist($parcours->addInteractif($i));
+            }
+
+            return $i;
+        };
+        // Résultats calculés dans le navigateur : aucun événement contrôlé
+        $declaratif = $jeu('Déclaratif', ['medailles' => [
+            $regle('Impossible', 'victoire'), $regle('Impossible, obtenue', 'rang == 1'), $regle('Fixe'), $regle('Niveau, sans niveaux', "difficulte == 'facile'"),
+            $regle('Deux jeux', 'victoire'), $regle('Au musée, impossible', 'victoire'), $regle('Demandée', 'victoire'),
+        ], 'attribuables' => ["Demandée $s"]]);
+        $jeu('Contrôlé', ['medailles' => [$regle('Deux jeux', 'victoire'), $regle('Niveau', "difficulte == 'facile'", 'lieu.vu')], 'scoreSession' => ['jeu.*']], $niveaux);
+        $jeu('Hors portail', ['medailles' => [$regle('Jeu hors portail', 'victoire')], 'scoreSession' => ['jeu.*']], surLePortail: false);
+        foreach (['Impossible', 'Impossible, obtenue', 'Fixe', 'Niveau, sans niveaux', 'Demandée', 'Non citée'] as $nom) {
+            $em->persist((new Medaille())->setLibelle("$nom $s")->setInteractif($declaratif));
+        }
+        foreach (['Deux jeux', 'Niveau', 'Au musée, impossible', 'Jeu hors portail'] as $nom) {
+            $em->persist((new Medaille())->setLibelle("$nom $s")->setConditionObtention('Condition.'));
+        }
+        $em->flush();
+
+        $invite = $this->json('POST', '/api/visiteur/invite', ['pseudo' => 'Léa'])['body'];
+        $em->persist((new VisiteurMedaille())->setVisiteur($em->find(Visiteur::class, $invite['visiteur']['id']))
+            ->setMedaille($em->getRepository(Medaille::class)->findOneBy(['libelle' => "Impossible, obtenue $s"]))->setConnection('test'));
+        $em->flush();
+        $em->clear();
+
+        $medailles = array_filter($this->json('GET', '/api/visiteur/moi/medailles', [], $invite['token'])['body']['medailles'], static fn ($m) => str_ends_with($m['libelle'], $s));
+        $parNom = array_combine(array_map(static fn ($m) => substr($m['libelle'], 0, -7), $medailles), $medailles);
+        try {
+            $this->assertEqualsCanonicalizing(['Impossible, obtenue', 'Fixe', 'Demandée', 'Non citée', 'Deux jeux', 'Niveau'], array_keys($parNom));
+            $this->assertSame('Impossible, obtenue', array_key_first($parNom));
+            $this->assertSame([true, "Déclaratif $s"], [$parNom['Impossible, obtenue']['obtenue'], $parNom['Impossible, obtenue']['interactif']]);
+            $this->assertSame("Contrôlé $s", $parNom['Deux jeux']['interactif'], 'le jeu qui peut la donner, pas l\'autre');
+        } finally {
+            // La base de test n'est pas vidée entre deux tests : rien ne doit rester
+            $em->clear();
+            $em->createQuery('DELETE FROM '.Medaille::class.' m WHERE m.libelle LIKE :s')->setParameter('s', '%'.$s)->execute();
+            foreach (['Déclaratif', 'Contrôlé', 'Hors portail'] as $nom) {
+                $em->remove($em->getRepository(Interactif::class)->findOneBy(['libelle' => "$nom $s"]));
+            }
+            $em->flush();
+        }
+    }
+
     public function testProgression(): void
     {
         $this->assertSame(401, $this->json('GET', '/api/visiteur/moi/progression')['status']);

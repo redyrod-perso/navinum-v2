@@ -426,4 +426,42 @@ class PartieVocalTest extends WebTestCase
         $this->lire($url, 'Alice');
         $this->assertResponseIsSuccessful('le message reste lisible jusqu\'à la fin de la partie');
     }
+
+    /** Refus de chaque route, dans l'ordre : pas de jeton, partie inconnue, pas joueur, message inconnu (#633). */
+    public function testRefusDeChaqueRoute(): void
+    {
+        $this->interactif();
+        $this->partie();
+        $inconnue = '/api/session/Inconnue-'.$this->s;
+        $message = '/vocal/01234567-89ab-cdef-0123-456789abcdef.webm';
+        $ecoute = 'Seuls les joueurs du groupe peuvent écouter ses messages vocaux.';
+        $cas = [
+            // [chemin de la partie, joueur, statut, code, message d'erreur]
+            [$this->chemin, null, 401, 'NON_IDENTIFIE', 'Identifie-toi pour jouer en groupe.'],
+            [$inconnue, 'Alice', 404, 'SESSION_INTROUVABLE', 'Session non trouvée'],
+            [$this->chemin, 'Intrus', 403, 'NON_AUTORISE', $ecoute],
+            [$this->chemin, 'Alice', 404, 'INTROUVABLE', 'Message vocal introuvable (effacé à la fin de la partie).'],
+        ];
+        foreach ($cas as [$partie, $joueur, $statut, $code, $erreur]) {
+            $this->lire($partie.$message.$this->suffixe, $joueur);
+            $this->assertRefus($statut, $code, $erreur);
+            $this->post("$partie$message/signaler$this->suffixe", $joueur);
+            $this->assertRefus($statut, $code, $erreur);
+        }
+
+        $chemin = $this->chemin;
+        $this->envoyer('Intrus');
+        $this->assertRefus(403, 'NON_AUTORISE', 'Seuls les joueurs du groupe peuvent envoyer un message vocal.');
+        $this->chemin = $inconnue;
+        $this->envoyer('Alice');
+        $this->assertRefus(404, 'SESSION_INTROUVABLE', 'Session non trouvée');
+        $this->chemin = $chemin;
+        $this->assertSame([], $this->vocaux());
+    }
+
+    private function assertRefus(int $statut, string $code, string $erreur): void
+    {
+        $this->assertResponseStatusCodeSame($statut);
+        $this->assertSame(['error' => $erreur, 'code' => $code], json_decode((string) $this->client->getResponse()->getContent(), true));
+    }
 }

@@ -11,8 +11,11 @@ use App\Entity\Parcours;
 use App\JeuxDeDonnees\JeuInvalide;
 use App\JeuxDeDonnees\JeuxDeDonnees;
 use App\Portail\Portail;
+use App\Service\MediasConfiguration;
+use App\Service\Mediatheque;
 use App\Tests\Traits\DatabaseTestTrait;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -25,6 +28,7 @@ class JeuxDeDonneesTest extends KernelTestCase
     private EntityManagerInterface $em;
     private JeuxDeDonnees $jeux;
     private ?string $jeuTemporaire = null;
+    private ?string $manifesteTemporaire = null;
 
     protected function setUp(): void
     {
@@ -42,6 +46,9 @@ class JeuxDeDonneesTest extends KernelTestCase
             $this->jeux->retirer(basename($this->jeuTemporaire));
             array_map('unlink', glob($this->jeuTemporaire.'/*') ?: []);
             @rmdir($this->jeuTemporaire);
+        }
+        if (null !== $this->manifesteTemporaire) {
+            @unlink($this->manifesteTemporaire);
         }
         parent::tearDown();
     }
@@ -300,6 +307,126 @@ class JeuxDeDonneesTest extends KernelTestCase
         } catch (JeuInvalide $e) {
             $this->assertStringContainsString('champs inconnus du schéma', $e->getMessage());
             $this->assertStringContainsString('nbQuestionz, themes[0].couleur', $e->getMessage());
+        }
+    }
+
+    /**
+     * Jeu temporaire dont l'interactif, propre au test, a des champs image dans une liste, une définition et un secret (#631).
+     *
+     * @param string $config configuration de l'étape, en YAML sur une ligne
+     */
+    private function jeuAvecImages(string $config, string $configuration = '{}'): string
+    {
+        $racine = (string) static::getContainer()->getParameter('kernel.project_dir');
+        $nom = 'tmp-'.bin2hex(random_bytes(3));
+        $this->jeuTemporaire = "$racine/data/jeux/$nom";
+        mkdir($this->jeuTemporaire);
+        copy("$racine/data/jeux/test-minimal/images/medaille-test.svg", $this->jeuTemporaire.'/a.svg');
+        copy("$racine/data/jeux/test-minimal/images/medaille-test.svg", $this->jeuTemporaire.'/b.svg');
+        $image = ['type' => 'string', 'title' => 'Image', 'format' => 'navinum-media'];
+        // Interactif propre au test : créé, puis retiré, par le jeu
+        $this->manifesteTemporaire = "$racine/public/$nom.json";
+        file_put_contents($this->manifesteTemporaire, json_encode(['libelle' => 'Interactif '.$nom, 'configSchema' => [
+            'type' => 'object',
+            'definitions' => ['image' => $image],
+            'properties' => [
+                'titre' => ['type' => 'string', 'title' => 'Titre'],
+                'fond' => ['$ref' => '#/definitions/image'],
+                'solution' => $image + ['x-navinum' => ['secret' => true]],
+                'scenes' => ['type' => 'array', 'title' => 'Scènes', 'items' => ['type' => 'object', 'title' => 'Scène', 'properties' => ['image' => $image, 'legende' => ['type' => 'string', 'title' => 'Légende']]]],
+            ],
+        ]]));
+        file_put_contents($this->jeuTemporaire.'/jeu.yaml', <<<YAML
+            image:
+              a: { fichier: a.svg, titre: 'Image A $nom' }
+              b: { fichier: b.svg, titre: 'Image B $nom' }
+            interactif:
+              i: { manifeste: public/$nom.json, configuration: $configuration }
+            parcours:
+              p:
+                libelle: Parcours $nom
+                interactifs:
+                  - { interactif: '@interactif:i', config: $config }
+            YAML);
+
+        return $nom;
+    }
+
+    private function image(string $titre): ?Media
+    {
+        return $this->em->getRepository(Media::class)->findOneBy(['titre' => $titre]);
+    }
+
+    /** #631 : `@image:cle` dans une configuration devient l'adresse de l'image, là où le schéma attend une image. */
+    public function testImagesDeLaMediathequeDansLaConfiguration(): void
+    {
+        $nom = $this->jeuAvecImages(
+            "{ fond: '@image:a', solution: '@image:b', scenes: [{ image: '@image:b', legende: 'Écrire à @image' }, { image: '' }] }",
+            "{ fond: '@image:b' }",
+        );
+        $this->jeux->charger($nom);
+
+        $adresses = [$this->image("Image A $nom")->getAdresse(), $this->image("Image B $nom")->getAdresse()];
+        $etape = $this->em->getRepository(Parcours::class)->findOneBy(['libelle' => "Parcours $nom"])->getParcoursInteractifs()->first();
+        $this->assertSame(['fond' => $adresses[0], 'solution' => $adresses[1], 'scenes' => [['image' => $adresses[1], 'legende' => 'Écrire à @image'], ['image' => '']]], $etape->getConfig());
+        $this->assertSame(['fond' => $adresses[1]], $etape->getInteractif()->getConfiguration(), 'configuration de l\'interactif aussi');
+        $publique = static::getContainer()->get(MediasConfiguration::class)->publique($etape->getInteractif(), $etape->getEffectiveConfig());
+        $this->assertMatchesRegularExpression('#^https?://[^/]+'.preg_quote($adresses[0], '#').'$#', $publique['fond'], 'adresse absolue pour le jeu');
+        $this->assertArrayNotHasKey('solution', $publique, 'image secrète : jamais envoyée');
+
+        // Rechargement : mêmes images, rien en double
+        $this->jeux->charger($nom);
+        $this->assertSame(1, $this->compter(Media::class, ['titre' => "Image A $nom"]));
+
+        // Retrait : les images partent avec le jeu, sauf celle qu'une étape hors du jeu utilise encore
+        $autre = (new Interactif())->setLibelle('Autre '.$nom)->setVariable(json_encode(['type' => 'object', 'properties' => ['fond' => ['type' => 'string', 'format' => 'navinum-media']]]));
+        $parcours = (new Parcours())->setLibelle('Autre '.$nom);
+        $this->em->persist($autre);
+        $this->em->persist($parcours);
+        $parcours->addInteractif($autre, ['fond' => $adresses[0]]);
+        $this->em->flush();
+        $fichiers = array_map(fn (string $a): string => $this->dossierMedias().substr($a, \strlen('/medias')), $adresses);
+        try {
+            $this->jeux->retirer($nom);
+            $this->assertFileExists($fichiers[0], 'encore utilisée par une étape hors du jeu : conservée');
+            $this->assertFileDoesNotExist($fichiers[1]);
+            $this->assertNull($this->image("Image B $nom"));
+        } finally {
+            $this->em->remove($this->em->getRepository(Parcours::class)->findOneBy(['libelle' => 'Autre '.$nom]));
+            $this->em->flush();
+            $this->em->remove($this->em->getRepository(Interactif::class)->findOneBy(['libelle' => 'Autre '.$nom]));
+            if (null !== $reste = $this->image("Image A $nom")) {
+                static::getContainer()->get(Mediatheque::class)->supprimer($reste);
+            }
+            $this->em->flush();
+        }
+    }
+
+    /** @return iterable<string, array{string, string, string}> */
+    public static function referencesRefusees(): iterable
+    {
+        yield 'clé inconnue' => ["{ scenes: [{ image: '@image:a' }, { image: '@image:absente' }] }", '{}', 'scenes[1].image : Référence « @image:absente » inconnue'];
+        yield 'clé inconnue, par $ref' => ["{ fond: '@image:absente' }", '{}', 'fond : Référence « @image:absente » inconnue'];
+        yield 'autre type' => ["{ fond: '@parcours:p' }", '{}', 'fond : Référence « @parcours:p » invalide (attendu : @image:cle)'];
+        yield 'hors d\'un champ image' => ["{ scenes: [{ legende: '@image:a' }] }", '{}', 'scenes[0].legende : « @image:a » : le schéma de l\'interactif n\'attend pas une image'];
+        yield 'configuration de l\'interactif' => ['{}', "{ solution: '@image:absente' }", 'solution : Référence « @image:absente » inconnue'];
+    }
+
+    /** #631 : une référence refusée bloque le chargement, avec le champ en cause ; ni donnée ni fichier ne reste. */
+    #[DataProvider('referencesRefusees')]
+    public function testImageDeConfigurationRefusee(string $config, string $configuration, string $message): void
+    {
+        $nom = $this->jeuAvecImages($config, $configuration);
+        $fichiers = \count(glob($this->dossierMedias().'/*/*/*') ?: []);
+        foreach ([true, false] as $simuler) {
+            try {
+                $this->jeux->charger($nom, simuler: $simuler);
+                $this->fail('chargement refusé attendu');
+            } catch (JeuInvalide $e) {
+                $this->assertStringContainsString("configuration de « Interactif $nom » : $message", $e->getMessage());
+            }
+            $this->assertNull($this->image("Image A $nom"));
+            $this->assertSame($fichiers, \count(glob($this->dossierMedias().'/*/*/*') ?: []), 'aucun fichier laissé');
         }
     }
 

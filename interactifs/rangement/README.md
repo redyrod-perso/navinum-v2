@@ -219,6 +219,12 @@ Les bonnes zones sont **secrètes** : ni le build ni la configuration envoyée a
   du message passait de 0 à 49 px quand un message apparaissait (plateau de 233 × 320 à 198 × 272 en 375 × 812), et la
   ligne du coéquipier et celle des outils (deux rangées de boutons en portrait) variaient avec leur texte. Les outils
   tiennent sur une rangée (question d'un vote sur deux lignes au plus).
+- **Fiche en paysage sur téléphone (0.16.1, #630)** : sous les outils en colonne, il ne lui restait que 18 à 33 px de
+  haut en 640 × 360. Elle prend la place des outils le temps de la lire (9 s, ou ×), sans changement en portrait ni sur
+  ordinateur ; le titre et × (44 px) sont fixes, seul le texte défile. Jusqu'à 740 px de large, le verdict faux fait de
+  même, et la légende cède aussi la place si une question (vote, confirmation) ou un blocage reste à l'écran ; la
+  question y est en bas de la colonne, « Oui » et « Non » côte à côte, pour qu'une fiche qui s'ouvre ou se ferme ne les
+  déplace pas sous le doigt. Test : `tests/styles.test.js`.
 - **Nom d'une marchandise** : quand le docker du joueur touche une caisse (voisine sur sa rangée, ou celle qu'il vient
   de pousser), ou quand le joueur tape ou clique sa case, son nom s'affiche 2,5 s près d'elle et il est annoncé
   (« caisse : Sucre de canne ») ; une fois tant que la caisse et le docker ne bougent pas.
@@ -234,6 +240,9 @@ Les bonnes zones sont **secrètes** : ni le build ni la configuration envoyée a
   `entrepotRegle()` redonne ce plateau, affiché avec le bilan, le score et « Entrepôt suivant ». N'importe quel joueur
   l'ouvre tout de suite (`entrepotSuivant()`, par l'état partagé) ; sans clic, il s'ouvre seul après 30 s (`PAUSE`),
   pour qu'un joueur absent ne bloque pas l'équipe. L'écran de fin ne change pas.
+- **Écran du musée (0.16.2, #638)** : pas de « Toujours là ? » pendant cette pause ni pendant le compte à rebours du premier
+  entrepôt (`src/logique/activite.js`, appelé par le battement). Rien pendant le jeu : un écran abandonné se libère. Test :
+  `tests/activite.test.js`.
 - **Premier plateau** : mesuré (profil du processeur, processeur ralenti six fois) : aucun calcul ne le retarde
   (une tâche de 56 ms, plateau peint 64 ms après sa construction) ; il attendait la préparation de 6 s (le temps que
   chaque appareil reçoive l'état) et le battement de 250 ms. Seul (avec le bot), la préparation passe à 2 s

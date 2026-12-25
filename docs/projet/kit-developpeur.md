@@ -803,6 +803,8 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange reçoit 
 - Une page restaurée par le bouton « retour » du navigateur revient seule. L'état partagé est relu à la reconnexion ;
   ce que le jeu garde côté serveur (épreuve, informations du joueur) arrive avec l'état de la partie.
 - `partie.quitter()` (bouton « Quitter ») reste **définitif** : pas de retour.
+  L'état passe à `hors` tout de suite. La promesse, elle, attend l'envoi du départ, jusqu'à 1 s de plus sur un réseau lent
+  (dernier lot du journal, 0.99.1, #637) : change d'écran d'après l'état, sans attendre la promesse.
 - **Un seul onglet par jeu et par joueur** (0.76.0, #506) : tant qu'une page est dans une partie, le même joueur qui
   ouvre le même jeu dans un autre onglet du navigateur n'y entre pas : `reprendre()`, `creer()`, `rejoindre()`,
   `rejoindreParCode()` et `accepterInvitation()` y lèvent `JEU_OUVERT_AILLEURS` (« Ce jeu est déjà ouvert dans un
@@ -1059,8 +1061,12 @@ else if (config.modeBorne) montrer(bouton('Joueur suivant', joueurSuivant)); // 
   ensuite quittée : ne gardez rien pour après.
 - **S'arrêter proprement** : `api.poste.surFermeture(({ motif }) => …)`, pour enregistrer une progression ou envoyer un dernier événement ;
   2 s au plus. `autre_ecran` : la session est déjà fermée, les appels au nom du joueur sont refusés.
-- **Séquence qui se joue seule** (film, récit de plus de 30 s) : appelez `api.poste.signalerActivite()` de temps en temps, sinon « Toujours
-  là ? » s'affiche par-dessus. Toucher, souris, clavier, manette et badge comptent déjà.
+- **Séquence qui se joue seule** (film, récit, trajet, compte à rebours, chargement long) : appelez `api.poste.signalerActivite()` dès
+  qu'elle commence, puis toutes les 10 s, sinon « Toujours là ? » s'affiche par-dessus : le musée peut le régler à 20 s. Toucher,
+  souris, clavier, manette et badge comptent déjà.
+  - **Arrêtez avec la séquence**, en pause aussi : un écran abandonné doit se libérer.
+  - **Jamais pour une attente** (question, choix, tour d'un autre joueur) : personne n'est peut-être devant l'écran.
+  - Exemple : `rappelerActivite()` dans `src/logique/activite.js` de WorldTrip, de La malle à ranger et de Dévoilement (#638).
 - **Un jeu qui écoute les badges** (`surBadge`) les reçoit tous : aucun ne change le joueur. Arrêtez l'écoute dès qu'elle ne sert plus.
 - Ne rechargez pas la page entre deux parties : le joueur n'est gardé qu'en mémoire.
 - Tout est sans effet ailleurs : pas de condition à écrire sur `api.poste.actif`.
@@ -1962,6 +1968,9 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   manifeste : c'est la présentation du jeu, avant « Jouer ». Un seuil chiffré est celui livré : le texte ne suit pas une
   configuration changée. Dire « robot » au joueur, jamais « bot » (#618, garde-fou : `tests/Unit/TextesVisiteurTest.php`).
   `"partagee": true` (#502) : médaille commune à plusieurs jeux, rattachée à aucun.
+  Une médaille n'est proposée sur le profil que si une règle peut la donner (#641) : événement de `scoreSession`, ou condition
+  absente ou qui ne lit que `evenement` et `difficulte` (jeu à niveaux), ou médaille d'`attribuables`. Médaille absente du
+  profil : c'est sans doute que sa condition lit une valeur que le serveur ne contrôle pas (#477).
 - **Jeu à plusieurs : le bonus et la médaille « En équipe »** (#502). Le modèle les déclare déjà, à garder dans un jeu à
   plusieurs, avec l'événement de fin du jeu (listé dans `scoreSession`) :
   `{ "evenement": "enigmes.terminees", "points": "20", "typologie": "En équipe", "si": "termine and joueurs > 1" }`, et la même
@@ -2226,6 +2235,13 @@ Phaser 3). Passer à Phaser 4 se fera pour tous les jeux à la fois.
   `default` à côté de la `$ref`, ou dans celui d'un parent (liste, objet). Dans la définition, il est vérifié et proposé
   dans l'admin, mais il n'entre pas dans la configuration par défaut du jeu.
   Inutile de prévoir un second champ pour l'image livrée.
+- **Images d'un thème** (#631) : ne livrez avec le jeu que ses images par défaut. Celles d'un musée ou d'un thème vont dans la
+  médiathèque, ou dans un jeu de données (`@image:cle` dans la `config` de l'étape, `data/jeux/README.md`) : le jeu ne grossit
+  pas et n'est pas à reconstruire. Condition : déclarer le champ `"format": "navinum-media"` ; dans un simple champ texte, la
+  référence est refusée au chargement.
+- **Lire les pixels d'une image de la médiathèque** (`getImageData`, texture WebGL) : elle vient d'une autre origine que le jeu ;
+  mettre `image.crossOrigin = 'anonymous'` avant `image.src`, sinon le canvas est verrouillé. La dessiner ou l'afficher (`<img>`,
+  `drawImage`) ne demande rien.
 - **Tester le build sur le sous-domaine**, pas seulement `npm run dev` : le serveur de Vite n'applique pas la CSP.
   Console ouverte : aucune erreur `Content Security Policy`.
 
@@ -2744,6 +2760,8 @@ hauteur manque le plus.
   d'écran), qu'une liste en deux colonnes ne déborde pas (`repeat(2, minmax(0, 1fr))`, pas `1fr 1fr`) et qu'une
   ligne de boutons à côté du joystick passe sur deux lignes en portrait plutôt que de se chevaucher. L'écran commun
   « Jouer à plusieurs » (`nv-entree`) y retire le détail des trois choix pour qu'ils tiennent sans défiler.
+  Un texte à lire ne se contente pas de la hauteur qui reste : il prend un moment la place d'éléments secondaires, en
+  gardant son bouton de fermeture fixe et sans déplacer les boutons encore à l'écran (malle à ranger 0.16.1, #630).
 - **Tous les écrans** sont concernés, pas seulement le plateau :
   - accueil ;
   - cartel et quiz, dont les boutons doivent rester atteignables en paysage ;

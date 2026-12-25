@@ -2,7 +2,7 @@
 
 namespace App\Tests\Functional;
 
-use App\Controller\SessionController;
+use App\Partie\CanalPartie;
 use App\Entity\Exposition;
 use App\Entity\Interactif;
 use App\Entity\Parcours;
@@ -296,7 +296,7 @@ final class RendezVousTest extends WebTestCase
         $this->passer();
         $this->entrer($lea, 'Léa');
         $partie = $this->parties()[0];
-        $this->abonnes[SessionController::sessionTopic(Parties::id($partie['id'], $partie['interactif']))] = ['Léa'];
+        $this->abonnes[CanalPartie::sessionTopic(Parties::id($partie['id'], $partie['interactif']))] = ['Léa'];
         $this->abandons(AttenteRendezVous::DELAI + 600);
         $this->assertCount(1, $this->parties());
     }

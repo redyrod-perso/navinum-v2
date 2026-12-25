@@ -41,7 +41,8 @@ use Symfony\Component\Yaml\Yaml;
  *   chargement (aucune prise de contrôle de données existantes).
  * - Tout se fait dans une transaction ; `simuler` calcule le rapport sans rien écrire.
  *
- * Références entre éléments : `@type:cle` (ex. `@exposition:impressionnistes`, `@image:nympheas`).
+ * Références entre éléments : `@type:cle` (ex. `@exposition:impressionnistes`, `@image:nympheas`). Dans une configuration,
+ * `@image:cle` vaut pour les champs que le schéma de l'interactif déclare `navinum-media` (#631).
  */
 final class JeuxDeDonnees
 {
@@ -460,6 +461,7 @@ final class JeuxDeDonnees
         }
         $config = (array) $v['configuration'];
         $schema = $interactif->getConfigSchema();
+        $config = $this->imagesDeConfiguration($schema, $config, $id, $interactif);
         if (\is_array($schema) && ConfigSchema::isSchema($schema)) {
             $erreurs = $this->erreursDeConfiguration($schema, $config, $interactif->getDefaultConfig(), $id, $interactif);
             if ([] !== $erreurs) {
@@ -517,6 +519,43 @@ final class JeuxDeDonnees
     }
 
     /**
+     * `@image:cle` dans une configuration (#631) : remplacée par l'adresse de l'image, dans les champs que le schéma de
+     * l'interactif déclare `navinum-media`. Clé inconnue, ou référence ailleurs que dans un champ image : chargement refusé,
+     * avec le chemin du champ.
+     *
+     * @param array<string, mixed> $config
+     *
+     * @return array<string, mixed>
+     */
+    private function imagesDeConfiguration(mixed $schema, array $config, string $id, Interactif $interactif): array
+    {
+        $refuser = static fn (string $chemin, string $raison): never => throw new JeuInvalide(\sprintf('%s : configuration de « %s » : %s : %s', $id, $interactif->getLibelle(), $chemin, $raison));
+        if (\is_array($schema) && ConfigSchema::isSchema($schema)) {
+            $config = MediasConfiguration::parcourir($schema, $config, function (mixed $valeur, string $chemin) use ($refuser): mixed {
+                if (!\is_string($valeur) || !str_starts_with($valeur, '@')) {
+                    return $valeur;
+                }
+                try {
+                    return $this->adresseImage($valeur);
+                } catch (JeuInvalide $e) {
+                    $refuser($chemin, $e->getMessage());
+                }
+            });
+        }
+        $chercher = static function (mixed $valeur, string $chemin) use (&$chercher, $refuser): void {
+            if (\is_string($valeur) && str_starts_with($valeur, '@image:')) {
+                $refuser($chemin, \sprintf('« %s » : le schéma de l\'interactif n\'attend pas une image de la médiathèque ici (« format » : « %s »).', $valeur, MediasConfiguration::FORMAT));
+            }
+            foreach (\is_array($valeur) ? $valeur : [] as $cle => $sous) {
+                $chercher($sous, MediasConfiguration::sousChemin($chemin, $cle));
+            }
+        };
+        $chercher($config, '');
+
+        return $config;
+    }
+
+    /**
      * Champ de configuration que le schéma de l'interactif ne déclare pas (#483) : refusé plutôt qu'ignoré.
      *
      * @param array<string, mixed> $schema
@@ -550,6 +589,7 @@ final class JeuxDeDonnees
                 $config = $sansTitre;
             }
             $titre = isset($p['titre']) ? (string) $p['titre'] : $ancienTitre;
+            $config = null === $config ? null : $this->imagesDeConfiguration($schema, $config, $id, $interactif);
             if (null !== $config && \is_array($schema) && ConfigSchema::isSchema($schema)) {
                 $erreurs = $this->erreursDeConfiguration($schema, $config, $interactif->getConfigurationEffective(), $id, $interactif);
                 if ([] !== $erreurs) {

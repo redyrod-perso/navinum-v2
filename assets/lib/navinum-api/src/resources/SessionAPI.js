@@ -233,9 +233,12 @@ export class SessionAPI extends BaseResource {
      *        départ involontaire (page fermée), le joueur d'une partie en cours garde sa place pendant le délai de retour ;
      *        launchToken? (#5) : sur un écran du musée, prouve le joueur quand son jeton ne vaut plus
      * @param {OptionsSession} [options]
+     * @param {boolean} [options.keepalive=false] - Envoi qui survit à la page (page en train de se fermer)
      */
     async leave(sessionId, data = {}, options = {}) {
-        return this.client.post(`${this.path(sessionId)}/leave`, data, SessionAPI.bearer(options));
+        return this.client.post(`${this.path(sessionId)}/leave`, data, {
+            ...(options.keepalive ? { keepalive: true } : {}), ...SessionAPI.bearer(options),
+        });
     }
 
     /**
@@ -419,13 +422,14 @@ export class SessionAPI extends BaseResource {
      * @param {{evenements: Array<{evenement: string, date: number, donnees?: Object}>}} data - 50 événements au plus
      * @param {Object} [options] - Jeton visiteur du joueur et interactif (comme {@link OptionsSession})
      * @param {boolean} [options.keepalive=false] - Envoi qui survit à la page (page cachée ou quittée)
+     * @param {AbortSignal} [options.signal] - Pour abandonner l'envoi
      * @returns {Promise<{recus: number}>} 202
      * @throws {NavinumAPIError} `VALIDATION` (400), `NON_IDENTIFIE` (401), `NON_AUTORISE` (403),
      *         `SESSION_INTROUVABLE` (404), `TROP_DE_REQUETES` (429)
      */
     async journal(sessionId, data, options = {}) {
         return this.client.executeRequest('POST', `${this.path(sessionId)}/journal`, data, {
-            ...(options.keepalive ? { keepalive: true } : {}), ...SessionAPI.bearer(options),
+            ...(options.keepalive ? { keepalive: true } : {}), ...(options.signal ? { signal: options.signal } : {}), ...SessionAPI.bearer(options),
         });
     }
 

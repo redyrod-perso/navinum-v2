@@ -28,7 +28,7 @@ trait OngletsConfigurationTrait
 
     /**
      * @param array<string, list<string>> $parOnglet erreurs du serveur rangées par onglet
-     * @param array                       $config    configuration affichée (index de la recherche, #465)
+     * @param array                       $config    configuration affichée (index de la recherche, #465 ; images livrées déjà choisies, #631)
      *
      * @return array<string, mixed>
      */
@@ -39,7 +39,7 @@ trait OngletsConfigurationTrait
         }
         // Schéma du formulaire : réglages communs ajoutés, images livrées (#183) et médiathèque (#148), indications
         // d'affichage `x-navinum.ui` des champs (#465)
-        $complet = FormulaireConfiguration::schemaFormulaire($this->medias->schemaEditeur(OngletsConfiguration::schemaComplet($schema), $interactif));
+        $complet = FormulaireConfiguration::schemaFormulaire($this->medias->schemaEditeur(OngletsConfiguration::schemaComplet($schema), $interactif, $config));
         $onglets = array_map(static fn (array $o): array => $o + ['schema' => OngletsConfiguration::schemaOnglet($complet, $o)], OngletsConfiguration::onglets($schema));
         $editeur = $this->editeurs->vue($interactif, $schema, $request->getSchemeAndHttpHost());
         $ids = array_column($onglets, 'id');

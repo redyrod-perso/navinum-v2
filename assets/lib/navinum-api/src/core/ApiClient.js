@@ -181,7 +181,8 @@ export class ApiClient {
         // `reponse: 'blob'` : corps d'une réponse réussie lu en binaire (fichier audio…), erreurs toujours en JSON
         // `discret: true` : données jamais écrites dans la console, même en mode debug (numéro de badge)
         // `delai` : temps laissé au serveur pour répondre (ms), à la place de `config.timeout` ; `tentatives`, `attendus` : requestWithRetry
-        const { params = {}, headers = {}, reponse: typeReponse = null, discret = false, delai = this.config.timeout, tentatives, attendus, ...fetchOptions } = options;
+        // `signal` : AbortSignal de l'appelant, pour abandonner la requête avant ce délai
+        const { params = {}, headers = {}, reponse: typeReponse = null, discret = false, delai = this.config.timeout, tentatives, attendus, signal = null, ...fetchOptions } = options;
 
         // Configuration de la requête
         let requestConfig = {
@@ -211,6 +212,9 @@ export class ApiClient {
         // AbortController pour le timeout (minuteur toujours libéré, même si fetch échoue)
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), delai);
+        const abandonner = () => controller.abort();
+        if (signal?.aborted) abandonner();
+        else signal?.addEventListener('abort', abandonner);
 
         try {
             const response = await fetch(url, {
@@ -246,7 +250,7 @@ export class ApiClient {
 
         } catch (error) {
             if (error.name === 'AbortError') {
-                throw new NetworkError(`Timeout après ${delai}ms`, error);
+                throw new NetworkError(signal?.aborted ? 'Requête abandonnée' : `Timeout après ${delai}ms`, error);
             }
 
             if (error instanceof NavinumAPIError) {
@@ -256,6 +260,7 @@ export class ApiClient {
             throw new NetworkError('Erreur de connexion au serveur', error);
         } finally {
             clearTimeout(timeoutId);
+            signal?.removeEventListener('abort', abandonner);
         }
     }
 
