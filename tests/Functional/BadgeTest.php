@@ -9,7 +9,12 @@ use App\Schedule;
 use App\Service\Badges;
 use App\Service\DonneesPersonnelles;
 use App\Tests\Traits\DatabaseTestTrait;
+use Doctrine\DBAL\Schema\Schema;
+use Doctrine\Migrations\Exception\AbortMigration;
 use Doctrine\ORM\EntityManagerInterface;
+use DoctrineMigrations\Version20261224220000;
+use PHPUnit\Framework\Attributes\TestWith;
+use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -285,6 +290,38 @@ final class BadgeTest extends WebTestCase
         $this->em->getConnection()->executeStatement("UPDATE visiteur_appareil SET last_seen_at = '2020-01-01' WHERE visiteur_id = ?", [$invite->getId()->toRfc4122()]);
         static::getContainer()->get(DonneesPersonnelles::class)->purger();
         $this->assertNull($this->badge($garde)->getVisiteur(), 'purge');
+    }
+
+    /** En production, la clé d'exemple du dépôt public ne protège rien : des badges à convertir arrêtent la migration. */
+    #[TestWith(['prod', null, true])]
+    #[TestWith(['prod', 'une-cle-propre-au-serveur-de-32-caracteres', false])]
+    #[TestWith(['test', null, false])]
+    public function testMigrationRefuseLaCleDExempleEnProduction(string $environnement, ?string $cle, bool $refus): void
+    {
+        require_once \dirname(__DIR__, 2).'/migrations/Version20261224220000.php';
+        $base = $this->em->getConnection();
+        $avant = $_SERVER;
+        $base->beginTransaction();
+        try {
+            $descente = new Version20261224220000($base, new NullLogger());
+            $descente->down(new Schema());
+            foreach ($descente->getSql() as $requete) {
+                $base->executeStatement($requete->getStatement());
+            }
+            $base->executeStatement("INSERT INTO rfid (id, valeur1, is_active, is_resettable, is_tosync, created_at, updated_at) VALUES (gen_random_uuid(), 'A1B2C3', true, true, true, now(), now())");
+            $_SERVER['APP_ENV'] = $environnement;
+            $_SERVER['BADGE_CLE'] = $cle ?? $avant['BADGE_CLE'];
+            $montee = new Version20261224220000($base, new NullLogger());
+            if ($refus) {
+                $this->expectException(AbortMigration::class);
+                $this->expectExceptionMessage('BADGE_CLE');
+            }
+            $montee->up(new Schema());
+            $this->assertNotEmpty($montee->getSql());
+        } finally {
+            $_SERVER = $avant;
+            $base->rollBack();
+        }
     }
 
     public function testFicheDuVisiteurDansLAdmin(): void

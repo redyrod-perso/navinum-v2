@@ -34,6 +34,9 @@ final class Version20261224220000 extends AbstractMigration
 
         $cle = $_SERVER['BADGE_CLE'] ?? $_ENV['BADGE_CLE'] ?? getenv('BADGE_CLE');
         $this->abortIf([] !== $badges && (!\is_string($cle) || '' === $cle), 'BADGE_CLE est vide : la définir avant de migrer les badges.');
+        // La valeur d'exemple de .env est publique : les numéros courts se retrouveraient en les essayant tous
+        $production = 'prod' === ($_SERVER['APP_ENV'] ?? $_ENV['APP_ENV'] ?? getenv('APP_ENV'));
+        $this->abortIf([] !== $badges && $production && str_starts_with((string) $cle, 'dev-seulement'), 'BADGE_CLE a la valeur d\'exemple du dépôt : en mettre une propre au serveur dans .env.prod.local avant de migrer les badges.');
         $vues = [];
         foreach ($badges as $badge) {
             $numero = Badges::normaliser((string) $badge['valeur1']);
