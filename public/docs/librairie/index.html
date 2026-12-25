@@ -1105,7 +1105,7 @@ libellé unique dans le groupe. Sans visiteur connecté, <code>rejoindre()</code
 <pre class="prettyprint source lang-javascript"><code>const partie = api.multijoueur.partie({ objectif: theme => questions(theme).length }); // ou un nombre
 
 partie.onChange((etat, avant) => {
-    // etat : { etape: 'hors'|'lobby'|'en_cours'|'terminee', groupe, nomGroupe, code, prive, places, options, exclu,
+    // etat : { etape: 'hors'|'lobby'|'en_cours'|'terminee', groupe, nomGroupe, code, prive, places, options, exclu, fermee,
     //          moi, joueurs: [{ nom, score, leader, moi, parti }], leader, joueursMax, joueursMin, seul, variante, objectif, score, gagnant,
     //          victoire, debut, presents, epreuve }
     if (avant.etape === 'lobby' && etat.etape === 'en_cours') afficherQuestions(etat.theme);
@@ -1235,6 +1235,12 @@ partie, voir <a href="#niveaux-de-difficult%C3%A9">Niveaux de difficulté</a>).<
 <li>
 <p>Erreurs : <code>SESSION_INTROUVABLE</code> (code inconnu), <code>EXCLU</code>, <code>TROP_DE_TENTATIVES</code> (trop de codes essayés),
 <code>NON_LEADER</code>, <code>PARTIE_DEMARREE</code> (réglages et exclusion : dans le lobby seulement, sauf le niveau de difficulté).</p>
+</li>
+<li>
+<p><strong>Partie fermée sans le joueur</strong> (0.95.0, #609) : plus personne n'est là depuis le délai de retour (<code>x-navinum.retour.delai</code> ;
+15 minutes au moins dans une salle d'attente), le serveur ferme la partie. Le joueur qui sort de veille passe à l'étape
+<code>hors</code> avec <strong><code>etat.fermee: true</code></strong>, en pleine partie comme dans la salle d'attente, sans reprise possible ; les écrans
+communs lui disent pourquoi. Un jeu qui dessine ses propres écrans revient à son accueil dès l'étape <code>hors</code>.</p>
 </li>
 <li>
 <p><strong>Partie d'une autre étape</strong> (0.86.0, #591) : le même jeu peut être placé dans plusieurs étapes réglées différemment. Une

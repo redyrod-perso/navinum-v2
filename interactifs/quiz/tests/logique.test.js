@@ -210,6 +210,7 @@ test('temps par question (#586) : celui du serveur, lu sur l’horloge', () => {
 
 test('envoi d’une réponse qui échoue (#586) : trop tard = temps écoulé, réseau coupé = renvoi', () => {
     assert.deepEqual(['TEMPS_ECOULE', 'RESEAU', 'PARTIE_TERMINEE', 'SERVEUR', 'CONFLIT'].map(suiteEchec), ['temps-ecoule', 'renvoyer', 'fin', 'erreur', 'erreur']);
+    assert.equal(suiteEchec('SESSION_INTROUVABLE'), 'fermee', 'partie fermée pendant une veille (#609) : dite par l’accueil');
     // Réponse arrivée trop tard : le quiz efface le choix, l'écran et l'annonce sont ceux du temps écoulé
     assert.deepEqual(verdictAffiche({ choisie: null, juste: false }), { classe: 'faux', titre: 'Temps écoulé' });
     assert.match(annonceVerdict({ choisie: null, juste: false, bonne: 1, reponses: ['a', 'b'] }), /^Temps écoulé\. La bonne réponse était : b\.$/);

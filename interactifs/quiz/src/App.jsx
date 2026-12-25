@@ -574,6 +574,8 @@ function QuizApp() {
             } catch (err) {
                 const { code, details } = erreurs.decrire(err);
                 const suite = suiteEchec(code);
+                // Partie fermée pendant une veille (#609) : la page en sort, l'accueil le dit déjà
+                if (suite === 'fermee' || partie.etat().fermee) return;
                 if (suite === 'temps-ecoule') {
                     answerIndex = null;
                     setSelectedAnswer(null);
@@ -668,6 +670,13 @@ function QuizApp() {
     };
     // Entré dans une salle d'attente depuis l'écran de fin (« Rejouer avec d'autres », #503)
     useEffect(() => { if (stage === 'lobby') oublierPartie(); }, [stage]);
+    // Partie fermée par le serveur pendant une veille (#609) : l'accueil le dit (écrans communs), sans l'erreur de l'action
+    useEffect(() => {
+        if (!etat.fermee) return;
+        clearTimeout(gameRef.current.nextTimeout);
+        setErreur(null);
+        oublierPartie();
+    }, [etat.fermee]);
 
     const disconnect = async () => {
         if (gameRef.current.nextTimeout) {

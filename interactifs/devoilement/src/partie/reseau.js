@@ -56,8 +56,21 @@ function surPartie(e) {
     if (e.etape === 'hors' && !r.commencee && e.exclu && jeu.ecran === 'salon') {
         return ecranAccueilReseau('Tu as été retiré de la partie.'); // sinon les écrans communs reviennent au choix
     }
+    // Partie fermée par le serveur pendant une veille (#609) : plus de manche à jouer ; l'accueil dit pourquoi (écrans communs)
+    if (e.etape === 'hors' && r.commencee && e.fermee) return partieFermee();
     majPresents(e);
     return majHote();
+}
+
+/** La partie n'existe plus : boucle, quiz et attentes arrêtés, retour à l'accueil. */
+function partieFermee() {
+    const r = jeu.reseau;
+    rappels.arreterBoucle();
+    jeu.quiz?.pause();
+    clearInterval(r.attente);
+    arreterAttentes();
+    r.commencee = false;
+    return ecranAccueilReseau();
 }
 
 /** Départ de la partie : joueurs dans l'ordre du serveur (humains, puis le bot), même rang et couleur partout. */

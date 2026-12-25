@@ -184,9 +184,21 @@ délai de retour n'est pas écoulé depuis son départ ou sa dernière activité
 l'effacent, et le serveur clôt (supprime) une partie où plus personne n'est là depuis ce délai (tâche
 `app:parties:abandons`, chaque minute). « Là » = abonné au canal temps réel de la partie, ce que fait la librairie tant
 que la page garde la partie ouverte : ne fermez pas ce canal pendant le jeu, sinon la partie est close au bout de
-`retour.delai` (120 s par défaut). Prévoyez un bouton **« Quitter la
+`retour.delai` (120 s par défaut ; 15 min au moins dans la salle d'attente). Un téléphone en veille n'est plus « là » :
+réglez un `retour.delai` à la mesure de votre jeu. Prévoyez un bouton **« Quitter la
 partie » pendant le jeu** (`partie.quitter()`, retour à l'écran de choix) et pas seulement à l'écran de fin : sinon le
 joueur ne peut plus créer ni inviter tant que la partie se reprend.
+
+**Partie fermée pendant une veille** (#609, librairie 0.95.0) : le joueur qui revient trop tard passe à l'étape **`hors`, en
+pleine partie**, avec `etat.fermee: true`. Les écrans communs affichent « Ta partie s'est arrêtée pendant ton absence » ; votre
+jeu doit seulement **revenir à son accueil dès l'étape `hors`**, quelle que soit l'étape d'avant : arrêter sa boucle, ses
+minuteries et ses attentes, fermer ses panneaux. Un jeu qui n'écoute que `lobby`, `en_cours` et `terminee` laisse un écran
+mort. À essayer : lancer seul, supprimer la partie, revenir dans la page (`tests/parties/specs/fermeture.spec.js`).
+```js
+partie.onChange((etat) => {
+    if (etat.etape === 'hors') { arreterLeJeu(); afficherAccueil(); }   // quitté, retiré par l'hôte, ou partie fermée
+});
+```
 
 **« Reprendre » ou « Nouvelle partie »** (#540, librairie 0.76.0) : `partie.reprendre()` ne revient **en silence** que
 si la page a été quittée depuis peu (rechargement, retour arrière : délai d'inactivité `x-navinum.retour.inactivite`,
@@ -279,7 +291,7 @@ partie.onChange((etat) => { if (etat.exclu) afficherMessage('L’hôte t’a ret
 
 États nouveaux : `nomGroupe` (à afficher ; `groupe` reste l'identifiant à transmettre, `#<code>` pour un groupe
 privé), `code`, `prive`, `places` (places restantes), `options` (réglées par l'hôte, `{}` sinon), `difficulte` (niveau
-de la partie, #572), `exclu` (vrai quand l'hôte vous a retiré, étape `hors`). Erreurs : `SESSION_INTROUVABLE` (code inconnu), `EXCLU`, `TROP_DE_TENTATIVES`,
+de la partie, #572), `exclu` (vrai quand l'hôte vous a retiré, étape `hors`), `fermee` (la partie s'est arrêtée sans vous, étape `hors`, #609). Erreurs : `SESSION_INTROUVABLE` (code inconnu), `EXCLU`, `TROP_DE_TENTATIVES`,
 `NON_LEADER`, `PARTIE_DEMARREE`. `rejoindre(nomDuGroupe, pseudo)` reste le chemin des groupes **publics** nommés
 (borne, classe au musée) ; il ne passe plus par un catalogue des groupes : `api.rfidGroupes` et
 `api.multijoueur.groupes` sont retirés (0.77.0, #476), il n'y a ni liste ni annonce des groupes. Le QR code du lien est à la charge du jeu (aucun générateur dans la librairie).

@@ -63,7 +63,7 @@ const groupe = {
     rebours: null,
     /**
      * Branchements du jeu (main.js) : { destination(), voyage(), limites(), avatar(), apparence(reglages), seul(),
-     * niveau() (niveau de la partie reçu ou changé, #574), entrer(rang), suivre(rang), equipe(), offres() (missions à confier, #503), fin(message), mission(m), missionFinie(m), consignes(lignes), voix(etat),
+     * niveau() (niveau de la partie reçu ou changé, #574), entrer(rang), suivre(rang), equipe(), offres() (missions à confier, #503), fin(message), missionFermee() (mission solo dont la partie n'existe plus, #609), mission(m), missionFinie(m), consignes(lignes), voix(etat),
      * message(titre, texte), lecture() (un coéquipier lit, a fini ou est entré, #581) }.
      */
     jeu: null,
@@ -186,7 +186,9 @@ function retirerEntree() {
     groupe.retirerEntree = null;
 }
 
-function surChangement(etat) {
+function surChangement(etat, avant) {
+    // Partie fermée par le serveur pendant une veille (#609), en mission seul : la mission s'arrête
+    if (!groupe.actif && etat.fermee && !avant?.fermee) groupe.jeu.missionFermee();
     if (!estVoyage(etat) && !groupe.actif) return;
     if (!groupe.actif && etat.etape === 'en_cours' && estVoyage(etat)) {
         entrerEnGroupe();
@@ -195,6 +197,7 @@ function surChangement(etat) {
     if (!groupe.actif) return;
     if (etat.etape === 'terminee' || etat.etape === 'hors') {
         finirGroupe(etat.exclu ? 'Tu as été retiré de la partie : tu continues le voyage seul.'
+            : etat.fermee ? 'La partie à plusieurs s’est arrêtée pendant ton absence : tu continues le voyage seul.'
             : 'La partie à plusieurs est terminée : tu continues le voyage seul.');
         return;
     }

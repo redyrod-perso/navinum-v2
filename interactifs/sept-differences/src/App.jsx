@@ -150,6 +150,9 @@ function Partie({ partie, config, pseudo, lance, joueurSuivant }) {
         }
     }, [lancement, etat.etape]);
 
+    // Partie fermée par le serveur pendant une veille (#609) : l'accueil le dit (écrans communs), sans l'erreur de l'action
+    useEffect(() => { if (etat.fermee) setErreur(null); }, [etat.fermee]);
+
     /** « Rejouer seul » (#503) : nouvelle partie seul, tout de suite (choix de la scène s'il y en a plusieurs). */
     const rejouerSeul = () => partie.quitter().then(() => entree.jouerSeul());
 
@@ -158,7 +161,7 @@ function Partie({ partie, config, pseudo, lance, joueurSuivant }) {
         try {
             return await action();
         } catch (e) {
-            setErreur(erreurs.decrire(e).message);
+            if (!erreurs.est(e, 'SESSION_INTROUVABLE') && !partie.etat().fermee) setErreur(erreurs.decrire(e).message); // sinon, l'accueil le dit (#609)
             return null;
         }
     };

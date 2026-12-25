@@ -5166,6 +5166,98 @@ test('retour de la page (#428) : annonce de l’état partagé manquée pendant 
     }
 });
 
+/** Le serveur a fermé la partie (#609) : tout appel répond 404 `SESSION_INTROUVABLE`. */
+function fermerPartie(routes, groupe) {
+    const absente = () => ({ status: 404, body: { error: 'Session non trouvée', code: 'SESSION_INTROUVABLE' } });
+    for (const cle of Object.keys(routes)) if (cle.includes(`/api/session/${groupe}`) && !cle.endsWith('/journal')) routes[cle] = absente;
+}
+
+test('partie fermée (#609) : au retour de veille, sortie propre et message des écrans communs ; rien à reprendre', async () => {
+    const { routes, topic, page, api, partie, nettoyer } = await partieEnVeille('Fermee');
+    try {
+        const entree = api.multijoueur.entree(partie);
+        await partie.creer('Léa', { prive: false, nomGroupe: 'Fermee' });
+        await partie.demarrer('niveau-1');
+        await flush(); await flush();
+        const etapes = [];
+        partie.onChange((e, avant) => { if (e.etape !== avant.etape) etapes.push([e.etape, e.fermee]); });
+
+        page.cacher();
+        fermerPartie(routes, 'Fermee');
+        page.montrer();
+        await attendre(20);
+        assert.deepEqual(etapes, [['hors', true]], 'une seule sortie, même si plusieurs lectures échouent');
+        assert.deepEqual([partie.etat().groupe, partie.etat().exclu], [null, false]);
+        assert.equal(FakeHub.ouvertes(topic).length, 0, 'plus abonné');
+        assert.equal(partie.reprise.lire(), null, 'rien à reprendre');
+        assert.ok(!global.fetch.calls.some((c) => c.path.endsWith('/leave')), 'aucun départ envoyé à une partie disparue');
+        assert.equal(entree.modele().ecran, 'choix');
+        assert.match(entree.modele().erreur, /s'est arrêtée pendant ton absence/);
+        assert.match(api.multijoueur.entree(partie).modele().erreur, /pendant ton absence/, 'écrans créés après la fermeture');
+
+        // Une nouvelle partie repart sans la marque
+        Object.assign(routes, serveurPartie('Suite').routes);
+        await partie.creer('Léa', { prive: false, nomGroupe: 'Suite' });
+        assert.equal(partie.etat().fermee, false);
+        assert.equal(entree.modele().erreur, null);
+        entree.detruire();
+        await partie.quitter();
+    } finally {
+        nettoyer();
+    }
+});
+
+test('partie fermée (#609) : constatée aussi par une action, l’appelant reçoit son erreur ; pas par une panne ni après la fin', async () => {
+    const { routes, partie, nettoyer } = await partieEnVeille('Action');
+    try {
+        await partie.rejoindre('Action', 'Léa');
+        await partie.demarrer('niveau-1');
+        await flush(); await flush();
+        const lire = routes['GET /api/session/Action/etat'];
+        for (const reponse of [{ status: 404, body: {} }, { status: 403, body: { error: 'Refusé', code: 'NON_AUTORISE' } }]) {
+            routes['GET /api/session/Action/etat'] = () => reponse;
+            await assert.rejects(partie.etatPartage.lire());
+            await attendre(10);
+            assert.equal(partie.etat().etape, 'en_cours', 'ni page absente (déploiement), ni action refusée');
+        }
+        routes['GET /api/session/Action/etat'] = lire;
+        await partie.terminer();
+        fermerPartie(routes, 'Action');
+        await assert.rejects(partie.etatPartage.lire());
+        await attendre(10);
+        assert.equal(partie.etat().etape, 'terminee', 'l’écran de fin reste');
+        await partie.quitter();
+
+        Object.assign(routes, serveurPartie('Action').routes);
+        await partie.rejoindre('Action', 'Léa');
+        await partie.demarrer('niveau-1');
+        await flush();
+        fermerPartie(routes, 'Action');
+        await assert.rejects(partie.etatPartage.lire(), (e) => NavinumAPI.erreurs.est(e, 'SESSION_INTROUVABLE'));
+        await attendre(10);
+        assert.deepEqual([partie.etat().etape, partie.etat().fermee], ['hors', true]);
+    } finally {
+        nettoyer();
+    }
+});
+
+test('partie fermée (#609) : salle d’attente disparue, « Lancer la partie » ramène au choix avec le message', async () => {
+    const { routes, api, partie, nettoyer } = await partieEnVeille('Salle609');
+    try {
+        const entree = api.multijoueur.entree(partie);
+        await partie.creer('Léa', { prive: false, nomGroupe: 'Salle609' });
+        await flush();
+        fermerPartie(routes, 'Salle609');
+        await entree.lancer();
+        await attendre(10);
+        assert.deepEqual([partie.etat().etape, entree.modele().ecran], ['hors', 'choix']);
+        assert.match(entree.modele().erreur, /pendant ton absence/);
+        entree.detruire();
+    } finally {
+        nettoyer();
+    }
+});
+
 test('retour de la page (#428) : passage au jeu manqué hors ligne, relu quand le réseau revient ; flux vivant gardé', async () => {
     const { etat, topic, page, partie, nettoyer } = await partieEnVeille('Reseau');
     try {

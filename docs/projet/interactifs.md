@@ -606,7 +606,8 @@ Lecture :
   900 = abandon d'une partie), fixé à l'ouverture du lobby dans `session.retour.delai` (connu des joueurs).
 - **Léger pour le serveur** : le délai est comparé à la date de départ à chaque demande. Une partie dont tous les
   joueurs sont partis reste fermée aux nouveaux venus pendant le délai, puis est abandonnée (`isOver()` : personne de
-  présent ni de revenable ; de même pour un lobby, #480 : le suivant qui arrive ouvre un nouveau lobby). Les joueurs partis ne bloquent pas la fin d'une épreuve (« chacun a tout réglé »,
+  présent ni de revenable ; de même pour un lobby, #480 : le suivant qui arrive ouvre un nouveau lobby, qu'il entre par
+  `join`, par le code ou en « créant » le groupe public du même nom : `SessionController::entrer()` fait le retour, #609). Les joueurs partis ne bloquent pas la fin d'une épreuve (« chacun a tout réglé »,
   `Deroulement::enJeu()`).
 - **Parties abandonnées closes** (#532, `App\Partie\Abandons`, tâche `app:parties:abandons` toutes les 60 s dans
   `src/Schedule.php`) : `pagehide` manque souvent sur téléphone, le départ n'arrive alors jamais. La tâche relit la
@@ -614,8 +615,16 @@ Lecture :
   seuls les départs notés comptent) → note interne `personneDepuis` (jamais publiée, sans compter comme une activité) ;
   passé le délai de retour, la partie est supprimée comme un groupe vide (vocaux effacés, `partie.fermee` si elle était
   listée). Un joueur revenu entre-temps (abonné, ou `join` avec reprise) efface la note (`Retour::suivreAbandon()`,
-  `Retour::revenir()`) ; une partie finie n'est pas suivie (conservation ordinaire). Partie d'un rendez-vous programmé (#501) :
+  `Retour::revenir()`) ; une partie finie n'est pas suivie, ni relue (conservation ordinaire, `Parties::aSuivre()`).
+  **Réglages de #609** : le délai part de la dernière activité enregistrée si elle est plus récente (un joueur dont le réseau
+  bloque le temps réel n'est pas abonné, mais il joue) ; une **salle d'attente** où personne n'est noté parti est gardée
+  15 min (`Retour::DELAI_LOBBY` : l'hôte dont le téléphone dort, ou qui envoie le code), sauf celle d'un rendez-vous. Partie d'un rendez-vous programmé (#501) :
   remise en attente au lieu d'être close, jusqu'à 15 min après l'heure.
+- **Retour après la fermeture** (#609, librairie 0.95.0) : la relecture au retour de veille (ou l'action suivante) reçoit
+  `SESSION_INTROUVABLE` ; la librairie sort le joueur (`etat.fermee`, étape `hors`, `Partie#constaterFermeture`) et les écrans
+  communs disent « Ta partie s'est arrêtée pendant ton absence ». Un 404 sans code (déploiement) ne ferme rien. Archives et
+  Dévoilement ferment leur salle ou leur manche ; WorldTrip continue seul, et une mission solo est à recommencer auprès du
+  même personnage.
 - **Librairie** : la partie (code, libellé, interactif, visiteur, délai, dernière activité, heure du départ) est gardée
   sur l'appareil (`navinum.partie`, aucun secret) ; `partie.reprendre()` au démarrage y revient par le code ; une page
   restaurée du cache de navigation (`pageshow` persistant) revient seule. L'état partagé est relu à la reconnexion.

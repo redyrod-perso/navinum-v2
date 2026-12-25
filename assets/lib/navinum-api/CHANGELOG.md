@@ -7,6 +7,16 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.95.0] - 2026-12-25
+
+### Added
+- **`etat.fermee`** (#609) : quand plus personne n'est dans une partie depuis le délai de retour (téléphone en veille…), le
+  serveur la ferme. Le joueur qui revient passe maintenant à l'étape `hors` avec `fermee: true`, au lieu de rester devant un jeu
+  où chaque action échoue. C'est constaté à la relecture de l'état, ou à son action suivante ; une partie déjà finie reste à
+  l'écran de fin. Rien n'est gardé à reprendre. Les écrans communs affichent « Ta partie s'est arrêtée pendant ton absence ».
+  **À vérifier dans un jeu qui dessine ses propres écrans** : l'étape `hors` peut arriver en pleine partie, il revient alors
+  à son accueil.
+
 ## [0.94.0] - 2026-12-25
 
 ### Added

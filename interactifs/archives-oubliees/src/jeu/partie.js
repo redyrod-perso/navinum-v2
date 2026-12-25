@@ -49,6 +49,8 @@ export function surPartie(e, avant) {
         majEnigmes(e, avant);
         return finDePartie(e);
     }
+    // Partie fermée par le serveur pendant une veille (#609) : la salle se ferme, l'accueil dit pourquoi (écrans communs)
+    if (ecran === 'accueil' && e.fermee && etat.multi) fermerSalle();
     if (ecran === 'accueil' && avant.etape !== 'hors' && !etat.multi) {
         return ecranAccueil(e.exclu ? 'L’hôte t’a retiré de l’équipe.' : null);
     }

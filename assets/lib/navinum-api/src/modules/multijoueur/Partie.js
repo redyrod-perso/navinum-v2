@@ -154,6 +154,8 @@ import { nomDuVerrou, prendreOnglet } from './Onglet.js';
  * @property {{id: string, figee: boolean}|null} difficulte - Niveau de difficulté de la partie (#572) : `id` du niveau,
  *           `figee` vrai quand il ne change plus ; null si le jeu ne déclare pas de niveaux (`x-navinum.difficultes`)
  * @property {boolean} exclu - Le joueur de cette page vient d'être exclu par l'hôte (étape `hors`)
+ * @property {boolean} fermee - La partie s'est arrêtée sans le joueur (#609, étape `hors`) : plus personne n'y était depuis le
+ *           délai de retour (téléphone en veille…), elle n'existe plus sur le serveur. Les écrans communs le disent
  * @property {boolean} ailleurs - Le jeu est ouvert pour ce joueur dans un autre onglet de ce navigateur (#540, étape `hors`) :
  *           entrée refusée (`JEU_OUVERT_AILLEURS`), ou un autre onglet a pris la main ({@link Partie#jouerIci})
  * @property {string|null} moi - Nom du joueur de cette page
@@ -254,7 +256,7 @@ const MOTIF_OUVERTE = /^[0-9a-f]{24}$/;
 export const DELAI_CONDUITE = 15000;
 
 const ETAT_INITIAL = Object.freeze({
-    etape: 'hors', groupe: null, nomGroupe: null, code: null, prive: false, places: null, invitations: [], ouverte: false, options: {}, difficulte: null, exclu: false,
+    etape: 'hors', groupe: null, nomGroupe: null, code: null, prive: false, places: null, invitations: [], ouverte: false, options: {}, difficulte: null, exclu: false, fermee: false,
     ailleurs: false, moi: null, joueurs: [], leader: false, joueursMax: null, joueursMin: 1, seul: false,
     variante: null, objectif: null, score: 0, gagnant: null, victoire: false, debut: null, presents: [], epreuve: null,
     partages: [], enchainement: false, epreuves: [], reprise: false,
@@ -327,6 +329,11 @@ const ETAT_INITIAL = Object.freeze({
  * ({@link Partie#repriseEnAttente}, {@link Partie#abandonnerReprise}). Ouvert avec `?nvnouvelle=1` (« Nouvelle partie »
  * du portail), le jeu quitte la partie gardée au lieu de la reprendre.
    *
+ * Partie fermée sans le joueur (#609) : quand plus personne n'est là depuis le délai de retour, le serveur ferme la partie.
+ * Un joueur qui sort de veille l'apprend à la relecture de l'état (ou à son action suivante) : il passe à l'étape `hors` avec
+ * `fermee: true`, et les écrans communs affichent « Ta partie s'est arrêtée pendant ton absence ». Un jeu qui dessine ses
+ * propres écrans revient à son accueil dès l'étape `hors`, quelle que soit l'étape d'avant.
+ *
  * Étape de la partie (#591) : un joueur joue toujours avec la configuration de la partie, celle de l'étape d'où l'hôte l'a
  * lancée. S'il arrive d'une autre étape du même jeu, ou par un lien sans lancement, la librairie conduit sa page dans la
  * bonne étape (un seul chargement, avec un lancement à son nom), puis {@link Partie#reprendre}, appelé par le jeu à son
@@ -874,7 +881,7 @@ export class Partie {
         if (!this.courant.leader) throw erreurs.creer('NON_LEADER');
         const liste = (Array.isArray(cles) ? cles : []).filter(c => typeof c === 'string' && c);
         if (liste.length === 0) throw erreurs.creer('VALIDATION', 'Choisis au moins un joueur.');
-        const res = await this.api.sessions.inviter(this.courant.groupe, { cles: liste }, this.joueur());
+        const res = await this.surveiller(this.api.sessions.inviter(this.courant.groupe, { cles: liste }, this.joueur()));
         if (res && res.session) this.recevoir(res.session);
         return { invites: Number(res && res.invites) || 0, indisponibles: Number(res && res.indisponibles) || 0 };
     }
@@ -942,7 +949,7 @@ export class Partie {
         }
         if (!this.courant.leader) throw erreurs.creer('NON_LEADER');
         const data = { ...groupe, ...niveau };
-        const res = await this.api.sessions.reglages(this.courant.groupe, data, this.joueur());
+        const res = await this.surveiller(this.api.sessions.reglages(this.courant.groupe, data, this.joueur()));
         if (res && res.session) this.recevoir(res.session);
         return this.etat();
     }
@@ -970,7 +977,7 @@ export class Partie {
     async exclure(joueur) {
         if (this.courant.etape !== 'lobby') throw erreurs.creer('PARTIE_DEMARREE');
         if (!this.courant.leader) throw erreurs.creer('NON_LEADER');
-        const res = await this.api.sessions.exclure(this.courant.groupe, { joueur }, this.joueur());
+        const res = await this.surveiller(this.api.sessions.exclure(this.courant.groupe, { joueur }, this.joueur()));
         if (res && res.session) this.recevoir(res.session);
         return this.etat();
     }
@@ -1214,7 +1221,10 @@ export class Partie {
         if (!code || !moi || this.courant.etape === 'hors') return;
         this.api.sessions.rejoindreParCode(code, { ...this.entree(moi), reprendre: true }, this.joueur())
             .then(res => { if (res && res.session && this.courant.groupe === groupe) this.recevoir(res.session); })
-            .catch(error => this.api.config.log('Retour dans la partie impossible', error));
+            .catch(error => {
+                this.api.config.log('Retour dans la partie impossible', error);
+                this.constaterFermeture(error, groupe);
+            });
     }
 
     /**
@@ -1237,7 +1247,7 @@ export class Partie {
         this.lancer(v);
         this.demarrageLocal = false;
         try {
-            const res = await this.api.sessions.start(this.courant.groupe, { variante: v, ...(options.epreuve ? { epreuve: options.epreuve } : {}) }, this.joueur());
+            const res = await this.surveiller(this.api.sessions.start(this.courant.groupe, { variante: v, ...(options.epreuve ? { epreuve: options.epreuve } : {}) }, this.joueur()));
             if (res && res.session) this.recevoir(res.session);
             this.relirePart();
         } catch (error) {
@@ -1270,7 +1280,7 @@ export class Partie {
             ...this.courant, score, joueurs,
             ...(gagne ? { etape: 'terminee', gagnant: this.courant.moi, victoire: true } : {}),
         });
-        this.api.sessions.updateScore(this.courant.groupe, { score }, this.joueur())
+        this.surveiller(this.api.sessions.updateScore(this.courant.groupe, { score }, this.joueur()))
             .catch(error => this.api.config.log('Score non enregistré', error));
         return this.etat();
     }
@@ -1286,7 +1296,7 @@ export class Partie {
             ...this.courant, joueurs,
             ...(gagne ? { etape: 'terminee', gagnant: bot.nom, victoire: false } : {}),
         });
-        this.api.sessions.updateScore(this.courant.groupe, { score, bot: id }, this.joueur())
+        this.surveiller(this.api.sessions.updateScore(this.courant.groupe, { score, bot: id }, this.joueur()))
             .catch(error => this.api.config.log('Score du robot non enregistré', error));
         return this.etat();
     }
@@ -1385,7 +1395,7 @@ export class Partie {
     async verifier(reponse, options = {}) {
         if (this.courant.etape !== 'en_cours') throw erreurs.creer('PARTIE_TERMINEE');
         const data = { reponse: reponse ?? null, ...(Number.isInteger(options.element) ? { element: options.element } : {}) };
-        const envoyer = () => this.api.sessions.verifier(this.courant.groupe, data, this.joueur());
+        const envoyer = () => this.surveiller(this.api.sessions.verifier(this.courant.groupe, data, this.joueur()));
         let res;
         try {
             res = await envoyer().catch(async (err) => {
@@ -1454,7 +1464,7 @@ export class Partie {
      * bulle.afficher(`Indice ${rang} : ${texte}`); boutonIndice.disabled = reste === 0;
      */
     async indice(element) {
-        const res = await this.api.sessions.indice(this.courant.groupe, Number.isInteger(element) ? { element } : {}, this.joueur());
+        const res = await this.surveiller(this.api.sessions.indice(this.courant.groupe, Number.isInteger(element) ? { element } : {}, this.joueur()));
         if (res && res.session) this.recevoir(res.session);
         return res.indice;
     }
@@ -1478,7 +1488,7 @@ export class Partie {
     async passer(rangs) {
         if (!Array.isArray(rangs) || !rangs.length || !rangs.every(Number.isInteger)) throw erreurs.creer('VALIDATION', 'Éléments à passer : une liste de rangs est attendue.');
         if (this.courant.etape !== 'en_cours') throw erreurs.creer('PARTIE_TERMINEE');
-        const res = await this.api.sessions.passer(this.courant.groupe, { elements: rangs }, this.joueur());
+        const res = await this.surveiller(this.api.sessions.passer(this.courant.groupe, { elements: rangs }, this.joueur()));
         if (res && res.session) this.recevoir(res.session);
         return { passes: res && Array.isArray(res.passes) ? res.passes : [], revele: res && res.revele && typeof res.revele === 'object' ? res.revele : {} };
     }
@@ -1504,7 +1514,7 @@ export class Partie {
     async commencerElement(element) {
         if (!Number.isInteger(element)) throw erreurs.creer('VALIDATION', 'Élément à commencer : un rang est attendu.');
         if (this.courant.etape !== 'en_cours') throw erreurs.creer('PARTIE_TERMINEE');
-        const res = await this.api.sessions.commencer(this.courant.groupe, { element }, this.joueur());
+        const res = await this.surveiller(this.api.sessions.commencer(this.courant.groupe, { element }, this.joueur()));
         const debut = res && Number.isFinite(res.debut) ? res.debut : this.api.horloge.maintenant();
         return { element, debut, ecoule: res && Number.isFinite(res.ecoule) ? Math.max(0, res.ecoule) : 0 };
     }
@@ -1524,7 +1534,7 @@ export class Partie {
             return this.etat();
         }
         if (!this.courant.leader) throw erreurs.creer('NON_LEADER');
-        const res = await this.api.sessions.terminer(this.courant.groupe, this.joueur());
+        const res = await this.surveiller(this.api.sessions.terminer(this.courant.groupe, this.joueur()));
         if (res && res.session) this.recevoir(res.session);
         return this.etat();
     }
@@ -1553,7 +1563,7 @@ export class Partie {
         if (this.courant.etape !== 'en_cours') throw erreurs.creer('PARTIE_TERMINEE');
         if (!this.courant.leader) throw erreurs.creer('NON_LEADER');
         const data = { epreuve: cle, ...(options.variante !== undefined ? { variante: options.variante } : {}) };
-        const res = await this.api.sessions.epreuve(this.courant.groupe, data, this.joueur());
+        const res = await this.surveiller(this.api.sessions.epreuve(this.courant.groupe, data, this.joueur()));
         if (res && res.session) this.recevoir(res.session);
         return this.etat();
     }
@@ -1645,7 +1655,7 @@ export class Partie {
         const [type, donnees] = file.attente.entries().next().value;
         file.attente.delete(type);
         file.dernier = Date.now();
-        this.api.sessions.signal(this.courant.groupe, { type, donnees, ...(emetteur === '' ? {} : { bot: emetteur }) }, this.joueur())
+        this.surveiller(this.api.sessions.signal(this.courant.groupe, { type, donnees, ...(emetteur === '' ? {} : { bot: emetteur }) }, this.joueur()))
             .catch(error => this.api.config.log('Signal non envoyé', error));
         this.envoyerSignaux(emetteur);
     }
@@ -1704,7 +1714,7 @@ export class Partie {
     async part() {
         if (!this.courant.groupe) throw erreurs.creer('CONFLIT');
         const groupe = this.courant.groupe;
-        const res = await this.api.sessions.part(groupe, this.joueur());
+        const res = await this.surveiller(this.api.sessions.part(groupe, this.joueur()));
         const part = Array.isArray(res && res.part) ? res.part.map(e => ({ element: e.element, valeur: e.valeur ?? null })) : [];
         if (this.courant.groupe === groupe) {
             const change = JSON.stringify(part) !== JSON.stringify(this.partConnue);
@@ -1727,7 +1737,7 @@ export class Partie {
      */
     async partager(element) {
         if (typeof element !== 'string' || element === '') throw new ValidationError('Élément à partager attendu (celui reçu dans la part).');
-        const res = await this.api.sessions.partager(this.courant.groupe, { element }, this.joueur());
+        const res = await this.surveiller(this.api.sessions.partager(this.courant.groupe, { element }, this.joueur()));
         if (res && res.session) this.recevoir(res.session);
         return res.partage;
     }
@@ -1857,7 +1867,7 @@ export class Partie {
     async lireEtatPartage() {
         if (!this.courant.groupe) throw erreurs.creer('CONFLIT');
         const groupe = this.courant.groupe;
-        const res = await this.api.sessions.lireEtat(groupe, this.joueur());
+        const res = await this.surveiller(this.api.sessions.lireEtat(groupe, this.joueur()));
         if (this.courant.groupe === groupe) this.recevoirEtatPartage(res, null);
         return { etat: res.etat ?? null, version: res.version };
     }
@@ -1871,7 +1881,7 @@ export class Partie {
             throw new ValidationError(`État partagé trop volumineux (${TAILLE_MAX_ETAT_PARTAGE} octets au plus).`);
         }
         const groupe = this.courant.groupe;
-        const res = await this.api.sessions.ecrireEtat(groupe, { etat: etat ?? null, version }, this.joueur());
+        const res = await this.surveiller(this.api.sessions.ecrireEtat(groupe, { etat: etat ?? null, version }, this.joueur()));
         if (this.courant.groupe === groupe) this.recevoirEtatPartage(res, this.courant.moi);
         return { etat: res.etat ?? null, version: res.version };
     }
@@ -1951,7 +1961,36 @@ export class Partie {
     }
 
     /**
-     * Sortie du groupe côté page : minuteur et abonnements arrêtés, état initial (avec `exclu` si l'hôte nous a exclu).
+     * Joint à un appel de la partie en cours (#609) : si le serveur répond que la partie n'existe plus, la page en sort
+     * ({@link Partie#constaterFermeture}). Rend la même promesse : l'appelant reçoit l'erreur comme d'habitude.
+     * @private
+     */
+    surveiller(promesse) {
+        const { groupe } = this.courant;
+        Promise.resolve(promesse).catch(error => this.constaterFermeture(error, groupe));
+        return promesse;
+    }
+
+    /**
+     * La partie `groupe` n'existe plus sur le serveur (#609, fermée faute de joueurs : téléphone en veille plus longtemps que
+     * le délai de retour) : sortie propre, étape `hors` avec `fermee: true`, rien à reprendre. Avec `lecture`, le refus de
+     * lire une partie en cours vaut aussi sortie : un autre groupe a repris ce nom. Une partie finie reste à l'écran de fin.
+     * Fait juste après l'erreur reçue par l'appelant, qui peut encore toucher à l'état (démarrage refusé).
+     * @private
+     */
+    constaterFermeture(error, groupe, { lecture = false } = {}) {
+        const fermee = erreurs.est(error, 'SESSION_INTROUVABLE') || (lecture && this.courant.etape === 'en_cours' && erreurs.est(error, 'NON_AUTORISE'));
+        if (!fermee || !groupe) return;
+        setTimeout(() => {
+            if (this.courant.groupe !== groupe || !['lobby', 'en_cours'].includes(this.courant.etape)) return;
+            this.reprise.effacer();
+            this.sortir({ fermee: true });
+        }, 0);
+    }
+
+    /**
+     * Sortie du groupe côté page : minuteur et abonnements arrêtés, état initial (avec `exclu` si l'hôte nous a exclu,
+     * `fermee` si la partie n'existe plus).
      * @private
      */
     sortir(suite = {}) {
@@ -1962,7 +2001,7 @@ export class Partie {
         this.partConnue = null;
         this.minuteursPart.splice(0).forEach(clearTimeout);
         [...this.attentes].forEach(abandonner => abandonner('sortie'));
-        if (this.courant.etape !== 'hors') this.api.tempsReel.journal.noter('partie.sortie', { exclu: Boolean(suite.exclu) });
+        if (this.courant.etape !== 'hors') this.api.tempsReel.journal.noter('partie.sortie', { exclu: Boolean(suite.exclu), ...(suite.fermee ? { fermee: true } : {}) });
         this.arrets.splice(0).forEach(arret => { try { arret(); } catch (e) { /* déjà arrêté */ } });
         this.retrait = false;
         this.changer({ ...ETAT_INITIAL, ...suite });
@@ -2001,6 +2040,7 @@ export class Partie {
                 .catch(error => {
                     journal.noter('etat.echec', { code: (error && error.code) || null, statut: (error && error.status) || null });
                     log('Relecture de la session impossible', error);
+                    this.constaterFermeture(error, groupe, { lecture: true });
                 }));
             // État partagé (#256) : relu seulement si le jeu s'en sert (écouteur, ou déjà lu)
             if (this.ecouteursEtatPartage.length > 0 || this.etatPartageConnu) {
@@ -2339,7 +2379,7 @@ export class Partie {
         const groupe = this.courant.groupe;
         this.minuteur = setTimeout(() => {
             this.minuteur = null;
-            this.api.sessions.fin(groupe, this.joueur())
+            this.surveiller(this.api.sessions.fin(groupe, this.joueur()))
                 .then(res => { if (res && res.session && this.courant.groupe === groupe) this.recevoir(res.session); })
                 .catch(error => this.api.config.log('Fin de partie non obtenue', error));
         }, this.api.horloge.restant(echeance) + 300);

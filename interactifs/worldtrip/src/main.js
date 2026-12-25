@@ -388,6 +388,17 @@ const branchements = {
         avantPanneau();
         ouvrirMessage(titre, texte, { surFermer: apresPanneau });
     },
+    missionFermee: () => {
+        const mission = missionEnCours();
+        if (!mission) return;
+        const pnj = pointDe(mission.pnj)?.donnees.nom;
+        const message = `La mission « ${mission.titre} » s’est arrêtée pendant ton absence. ${pnj ? `Reparle à ${pnj}` : 'Reparle au personnage'} pour la recommencer.`;
+        fermerPanneau(); // une étape ouverte n'a plus de partie pour la juger
+        jeu.missions = { ...jeu.missions, enCours: null };
+        sauver();
+        majBandeau();
+        branchements.message('Mission arrêtée', message);
+    },
     fin: (message) => {
         jeu.repriseSeul = jeu.destination;
         jeu.attendue = null;

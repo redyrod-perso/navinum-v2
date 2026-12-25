@@ -56,6 +56,7 @@ DevTools, la page n'est pas modifiée).
 | Malle à ranger | `plans/malle.md` | `parties-test` | 2 min |
 | Archives oubliées | `plans/archives.md` | `archives-oubliees`, `parties-test` | 1 min |
 | WorldTrip | `plans/worldtrip.md` | `worldtrip` | 2 min |
+| Tous : partie fermée pendant une veille (#609) | `plans/fermeture.md` | `parties-test`, `archives-oubliees`, `worldtrip` | 2 min |
 
 Échec attendu (ticket ouvert) : #506 (Malle, même joueur dans deux
 onglets). Échec intermittent connu : #507 (7 différences, téléphone ralenti : le temps réel n'arrive plus chez B).

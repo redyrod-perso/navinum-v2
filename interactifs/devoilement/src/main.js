@@ -247,9 +247,10 @@ async function lancerNiveau() {
     const { partie } = jeu;
     const niveau = jeu.niveaux[partie.numero];
     afficher(el('p', { class: 'nv-doux' }, `Niveau ${partie.numero + 1} : chargement…`));
-    const image = await chargerImage(imageDuNiveau(niveau));
-    // Vies remises au départ de chaque manche ; scores cumulés
     const reseau = enReseau();
+    const image = await chargerImage(imageDuNiveau(niveau));
+    if (reseau && !enReseau()) return; // partie quittée ou fermée pendant le chargement (#609)
+    // Vies remises au départ de chaque manche ; scores cumulés
     // En réseau, la même graine partout : mêmes rôdeurs au départ sur tous les appareils
     const graine = reseau ? graineCommune(jeu.reseau.partie.etat().groupe, partie.numero) : Math.floor(Math.random() * 2 ** 31);
     jeu.etat = creerNiveau(niveau, { joueurs: partie.noms.length, vies: jeu.config.vies, scores: partie.scores, graine });

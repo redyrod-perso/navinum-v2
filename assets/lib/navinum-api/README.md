@@ -964,7 +964,7 @@ libellé unique dans le groupe. Sans visiteur connecté, `rejoindre()` lève `NO
 const partie = api.multijoueur.partie({ objectif: theme => questions(theme).length }); // ou un nombre
 
 partie.onChange((etat, avant) => {
-    // etat : { etape: 'hors'|'lobby'|'en_cours'|'terminee', groupe, nomGroupe, code, prive, places, options, exclu,
+    // etat : { etape: 'hors'|'lobby'|'en_cours'|'terminee', groupe, nomGroupe, code, prive, places, options, exclu, fermee,
     //          moi, joueurs: [{ nom, score, leader, moi, parti }], leader, joueursMax, joueursMin, seul, variante, objectif, score, gagnant,
     //          victoire, debut, presents, epreuve }
     if (avant.etape === 'lobby' && etat.etape === 'en_cours') afficherQuestions(etat.theme);
@@ -1104,6 +1104,10 @@ await partie.rejoindreParCode(code || saisie, 'Tom');   // espaces, tirets, minu
   partie, voir [Niveaux de difficulté](#niveaux-de-difficulté)).
 - Erreurs : `SESSION_INTROUVABLE` (code inconnu), `EXCLU`, `TROP_DE_TENTATIVES` (trop de codes essayés),
   `NON_LEADER`, `PARTIE_DEMARREE` (réglages et exclusion : dans le lobby seulement, sauf le niveau de difficulté).
+- **Partie fermée sans le joueur** (0.95.0, #609) : plus personne n'est là depuis le délai de retour (`x-navinum.retour.delai` ;
+  15 minutes au moins dans une salle d'attente), le serveur ferme la partie. Le joueur qui sort de veille passe à l'étape
+  `hors` avec **`etat.fermee: true`**, en pleine partie comme dans la salle d'attente, sans reprise possible ; les écrans
+  communs lui disent pourquoi. Un jeu qui dessine ses propres écrans revient à son accueil dès l'étape `hors`.
 - **Partie d'une autre étape** (0.86.0, #591) : le même jeu peut être placé dans plusieurs étapes réglées différemment. Une
   partie se joue toujours avec la configuration de **son** étape. Si la page du joueur vient d'ailleurs, toute entrée
   (`rejoindre()`, `rejoindreParCode()`, `accepterInvitation()`, `creer()` d'un groupe public déjà

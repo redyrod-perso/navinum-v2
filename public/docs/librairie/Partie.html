@@ -87,6 +87,10 @@ arrière : <code>x-navinum.retour.inactivite</code>, 15 s par défaut). Au-delà
 partie : les écrans communs (<code>Entree</code>) proposent « Reprendre » ou « Nouvelle partie »
 (<a href="Partie.html#repriseEnAttente"><code>Partie#repriseEnAttente</code></a>, <a href="Partie.html#abandonnerReprise"><code>Partie#abandonnerReprise</code></a>). Ouvert avec <code>?nvnouvelle=1</code> (« Nouvelle partie »
 du portail), le jeu quitte la partie gardée au lieu de la reprendre.</p>
+<p>Partie fermée sans le joueur (#609) : quand plus personne n'est là depuis le délai de retour, le serveur ferme la partie.
+Un joueur qui sort de veille l'apprend à la relecture de l'état (ou à son action suivante) : il passe à l'étape <code>hors</code> avec
+<code>fermee: true</code>, et les écrans communs affichent « Ta partie s'est arrêtée pendant ton absence ». Un jeu qui dessine ses
+propres écrans revient à son accueil dès l'étape <code>hors</code>, quelle que soit l'étape d'avant.</p>
 <p>Étape de la partie (#591) : un joueur joue toujours avec la configuration de la partie, celle de l'étape d'où l'hôte l'a
 lancée. S'il arrive d'une autre étape du même jeu, ou par un lien sans lancement, la librairie conduit sa page dans la
 bonne étape (un seul chargement, avec un lancement à son nom), puis <a href="Partie.html#reprendre"><code>Partie#reprendre</code></a>, appelé par le jeu à son
