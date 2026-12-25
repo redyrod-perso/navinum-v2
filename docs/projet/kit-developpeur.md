@@ -1962,6 +1962,9 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   manifeste : c'est la présentation du jeu, avant « Jouer ». Un seuil chiffré est celui livré : le texte ne suit pas une
   configuration changée. Dire « robot » au joueur, jamais « bot » (#618, garde-fou : `tests/Unit/TextesVisiteurTest.php`).
   `"partagee": true` (#502) : médaille commune à plusieurs jeux, rattachée à aucun.
+  Une médaille n'est proposée sur le profil que si une règle peut la donner (#641) : événement de `scoreSession`, ou condition
+  absente ou qui ne lit que `evenement` et `difficulte` (jeu à niveaux), ou médaille d'`attribuables`. Médaille absente du
+  profil : c'est sans doute que sa condition lit une valeur que le serveur ne contrôle pas (#477).
 - **Jeu à plusieurs : le bonus et la médaille « En équipe »** (#502). Le modèle les déclare déjà, à garder dans un jeu à
   plusieurs, avec l'événement de fin du jeu (listé dans `scoreSession`) :
   `{ "evenement": "enigmes.terminees", "points": "20", "typologie": "En équipe", "si": "termine and joueurs > 1" }`, et la même

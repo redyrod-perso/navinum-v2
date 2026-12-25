@@ -4,6 +4,8 @@ namespace App\Gamification;
 
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use Symfony\Component\ExpressionLanguage\Parser;
+use Symfony\Component\ExpressionLanguage\SyntaxError;
 
 /**
  * Évalue les règles de gamification d'un interactif pour un événement donné.
@@ -59,6 +61,63 @@ final class GamificationEngine
         }
 
         return $result;
+    }
+
+    /**
+     * Médailles que ces règles peuvent donner (#641), quoi que fasse le joueur : celles d'`attribuables`, et celles d'une
+     * règle dont la condition ne lit que des valeurs connues. Un événement de `scoreSession` a les valeurs contrôlées par le
+     * serveur ({@see SessionScoreVerifier}) ; un autre n'a que `evenement`, et `difficulte` si le jeu déclare des niveaux
+     * (#477, #571) : une condition qui lit autre chose y est toujours fausse.
+     *
+     * @param bool $niveaux le jeu déclare des niveaux de difficulté
+     *
+     * @return list<string> libellés, chacun une fois
+     */
+    public function medaillesPossibles(?array $rules, bool $niveaux): array
+    {
+        $possibles = array_filter((array) ($rules['attribuables'] ?? []), 'is_string');
+        $controles = array_filter((array) ($rules['scoreSession'] ?? []), 'is_string');
+        foreach ((array) ($rules['medailles'] ?? []) as $rule) {
+            if (!\is_array($rule)) {
+                continue;
+            }
+            $evenement = (string) ($rule['evenement'] ?? '');
+            $controle = array_any($controles, static fn (string $motif): bool => self::seCroisent($motif, $evenement));
+            $connues = $controle ? null : ['evenement', ...($niveaux ? ['difficulte'] : [])];
+            if ('' !== trim($evenement) && $this->evaluable((string) ($rule['si'] ?? ''), $connues)) {
+                $possibles[] = trim((string) ($rule['medaille'] ?? ''));
+            }
+        }
+
+        return array_values(array_unique(array_filter($possibles, static fn (string $libelle): bool => '' !== $libelle)));
+    }
+
+    /** Un même événement peut-il correspondre aux deux motifs ? `jeu.*` et `jeu.termine`, `jeu.*` et `jeu.fin.*`. */
+    private static function seCroisent(string $a, string $b): bool
+    {
+        return self::matches($a, rtrim(trim($b), '*')) || self::matches($b, rtrim(trim($a), '*'));
+    }
+
+    /**
+     * La condition peut-elle être évaluée avec ces variables ? Vide : oui. Trop longue ou invalide : jamais.
+     *
+     * @param list<string>|null $variables null : variables non vérifiées
+     */
+    private function evaluable(string $condition, ?array $variables): bool
+    {
+        if ('' === trim($condition)) {
+            return true;
+        }
+        if (mb_strlen($condition) > SafeExpressionLanguage::MAX_LENGTH) {
+            return false;
+        }
+        try {
+            $this->language->lint($condition, $variables ?? [], null === $variables ? Parser::IGNORE_UNKNOWN_VARIABLES : 0);
+
+            return true;
+        } catch (SyntaxError) {
+            return false;
+        }
     }
 
     /** `jeu.termine` correspond à `jeu.termine` et à `jeu.*`. */

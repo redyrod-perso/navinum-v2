@@ -298,7 +298,8 @@
     elle-même. « Liste » les donne toutes en texte, et mène devant celle qu'on choisit.
   - **À gagner** (`App\Portail\Medailles`) : celles des expositions en cours ou à venir et des jeux de leurs parcours (rattachées au
     jeu, ou citées par ses règles) ; à la fin, celles du musée (sans exposition ni interactif) si leur condition est écrite.
-    Jamais une médaille d'une exposition finie ou d'un jeu qui n'est dans aucun parcours, sauf si le joueur l'a déjà.
+    Jamais une médaille d'une exposition finie, d'un jeu qui n'est dans aucun parcours, ou qu'aucune règle ne peut donner (#641,
+    `gamification.md`), sauf si le joueur l'a déjà.
   - **Ancres** : `/profil#medailles` (retour d'un jeu) arrive devant la première médaille, `/profil#etre-vu` ouvre le panneau et
     cette rubrique. Sans joueur : écran de connexion, comme avant.
   - Médailles illisibles (réseau) : le joueur et ses formulaires restent, avec un message. Sans canvas : la même page en liste.
