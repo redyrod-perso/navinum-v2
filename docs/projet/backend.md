@@ -16,8 +16,24 @@
   worker) dans `src/Partie/`. Les règles de l'épreuve sont dans `src/Partie/Epreuve/`, une classe par règle (#368) :
   `Regles` (lecture de la configuration), `Deroulement`, `Verdict`, `Tirage`, `Dependances`, `Conjoint`, `Indices`,
   `Cooperation`. Une nouvelle règle va dans la classe de son domaine (tableau dans `interactifs.md`, « Champs secrets
-  et vérification par le serveur ») ; aucun fichier de plus de 300 lignes. `SessionController` garde le HTTP (contrôles
-  et codes d'erreur), le verrou de la partie, l'enregistrement et les publications temps réel, et appelle ces classes.
+  et vérification par le serveur ») ; aucun fichier de plus de 300 lignes. Les contrôleurs des parties gardent le HTTP
+  (contrôles et codes d'erreur) et le verrou de la partie, et appellent ces classes.
+- **Contrôleurs des parties** (#633, découpage de `SessionController` en cours, sans changement de comportement) :
+  `Api\PartieVocalController` (messages vocaux) ; le reste est encore dans `SessionController`. Pas de classe mère : ils
+  se partagent des services sans état de `src/Partie/`, un rôle chacun :
+
+  | Classe | Rôle |
+  |---|---|
+  | `AccesPartie` | visiteur du jeton (`visiteurId()`), clé de la partie visée (`cle()`), contrôles communs d'une route réservée aux joueurs (`joueur()` : 401, 404, 403) |
+  | `LecturePartie` (statique) | rang et nom d'un joueur, partie finie ou abandonnée (`estFinie()`), état vu par les joueurs (`publique()`) |
+  | `EnregistrementPartie` | `enregistrer()`, `repondre()` (enregistre, publie, répond), `supprimer()`, avec leurs suites |
+  | `CanalPartie` | topic (`sessionTopic()`), abonnement d'un joueur, publications (`publierEtat()`, `publier()`) |
+  | `Refus` (statique) | réponses d'erreur communes, et `erreur()` pour celles d'une seule route |
+  | `Horloge` | heure du serveur en millisecondes |
+
+  Ordre d'une action, à garder : verrou (`Parties::sousVerrou()`), état relu sous le verrou, enregistrement, publication de
+  l'état enregistré, réponse ; le tout sous le verrou, pour que les joueurs reçoivent les états dans l'ordre. Une nouvelle
+  route va dans `src/Controller/Api/`, lu par les garde-fous des erreurs et du tutoiement.
 
 - **Base de tests à recréer de temps en temps** (#596) : les tests n'effacent pas tout ce qu'ils créent (comptes de
   l'admin, organisateurs, parcours…). La CI part d'une base vide : la suite y tient en 200 Mo environ. Sur une base
@@ -55,7 +71,7 @@ Chaque appareil appelle les routes de session à chaque geste : leur nombre de r
   fois. Le nombre de requêtes ne le montre pas : le test regarde les colonnes lues.
 - **Authentification du visiteur** (`VisiteurToken::session()`) : appareil et visiteur dans une seule requête (jointure).
 - **Jamais de relecture après enregistrement** : `Parties::save()` rend la partie telle qu'enregistrée (avec
-  `lastUpdate` et son numéro, `revision`) ; `SessionController::notifySessionUpdate()` publie cette version et les réponses la
+  `lastUpdate` et son numéro, `revision`) ; `CanalPartie::publierEtat()` publie cette version et les réponses la
   rendent. Le numéro croît à chaque enregistrement : le navigateur ignore un état plus ancien que le sien (#624).
 - Verrou : consultatif, par partie (`Parties::sousVerrou()`), pris seulement par les routes qui écrivent ; les
   lectures (`GET` de la partie, de l'état partagé, signal) n'en prennent pas.

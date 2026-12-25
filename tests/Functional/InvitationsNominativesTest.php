@@ -2,7 +2,7 @@
 
 namespace App\Tests\Functional;
 
-use App\Controller\SessionController;
+use App\Partie\CanalPartie;
 use App\Partie\InvitationsNominatives;
 use App\Partie\Parties;
 use App\Portail\EnCeMoment;
@@ -126,7 +126,7 @@ class InvitationsNominativesTest extends WebTestCase
         $this->assertSame('Léa', $r['body']['session']['invitations'][0]['pseudo']);
         $this->assertEqualsWithDelta(600, $r['body']['session']['invitations'][0]['expireDans'], 2);
         $this->assertStringNotContainsString($leaId, $r['brut'], 'l\'état publié ne porte pas le visiteur invité');
-        $publies = $this->publications(SessionController::sessionTopic($id), 'partie.etat');
+        $publies = $this->publications(CanalPartie::sessionTopic($id), 'partie.etat');
         $this->assertSame(end($publies)['session']['revision'], $r['body']['session']['revision'], 'la réponse porte le numéro de l\'état publié (#624)');
 
         // Temps réel : l'invitation arrive sur le canal privé de Léa

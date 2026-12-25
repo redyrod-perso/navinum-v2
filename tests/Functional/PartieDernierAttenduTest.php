@@ -2,7 +2,7 @@
 
 namespace App\Tests\Functional;
 
-use App\Controller\SessionController;
+use App\Partie\CanalPartie;
 use App\Entity\Interactif;
 use App\Entity\LaunchToken;
 use App\Entity\LogVisite;
@@ -66,7 +66,7 @@ class PartieDernierAttenduTest extends WebTestCase
         static::getContainer()->set('http_client', new MockHttpClient(fn (string $methode, string $url): MockResponse => new MockResponse((string) json_encode([
             'subscriptions' => array_map(
                 static fn (string $n): array => ['active' => true, 'payload' => ['joueur' => $n]],
-                str_ends_with(rawurldecode($url), SessionController::sessionTopic($this->id())) ? $this->abonnes : [],
+                str_ends_with(rawurldecode($url), CanalPartie::sessionTopic($this->id())) ? $this->abonnes : [],
             ),
         ]))));
         $this->s = bin2hex(random_bytes(4));

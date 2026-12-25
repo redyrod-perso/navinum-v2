@@ -2,7 +2,7 @@
 
 namespace App\Tests\Functional;
 
-use App\Controller\SessionController;
+use App\Partie\CanalPartie;
 use App\TempsReel\TempsReel;
 use App\Tests\Traits\JoueursTrait;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -74,7 +74,7 @@ class SessionMercureTest extends WebTestCase
         $this->assertResponseIsSuccessful();
 
         $this->assertCount(3, $this->publiees);
-        $topic = SessionController::sessionTopic($id);
+        $topic = CanalPartie::sessionTopic($id);
         $this->assertMatchesRegularExpression('#^/navinum/parties/[0-9a-f]{64}$#', $topic, 'le nom du groupe n\'apparaît pas dans le topic');
         foreach ($this->publiees as $update) {
             $this->assertSame([$topic], $update->getTopics());
@@ -148,7 +148,7 @@ class SessionMercureTest extends WebTestCase
         $this->poster($client, "/api/session/$id/join", ['playerName' => 'Bob']);
         $bob = self::donnees($client)['mercure'];
 
-        $topic = SessionController::sessionTopic($id);
+        $topic = CanalPartie::sessionTopic($id);
         $this->assertSame(['partie' => $topic], $alice['topics']);
         $this->assertSame('http://hub.test/.well-known/mercure', $alice['hub']);
         $claims = self::claims($alice['jeton']);
@@ -169,7 +169,7 @@ class SessionMercureTest extends WebTestCase
 
         $this->poster($client, "/api/session/$id/abonnement", ['playerName' => 'Alice']);
         $this->assertResponseIsSuccessful();
-        $this->assertSame(SessionController::sessionTopic($id), self::claims(self::donnees($client)['mercure']['jeton'])['mercure']['subscribe'][0]);
+        $this->assertSame(CanalPartie::sessionTopic($id), self::claims(self::donnees($client)['mercure']['jeton'])['mercure']['subscribe'][0]);
 
         $this->poster($client, "/api/session/$id/abonnement", ['playerName' => 'Intrus']);
         $this->assertResponseStatusCodeSame(403);
