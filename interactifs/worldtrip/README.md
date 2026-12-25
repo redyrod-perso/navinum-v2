@@ -2427,6 +2427,10 @@ Téléphone approché (812 × 375, basse) : 30 i/s partout, le plafond du jeu, d
   (`src/affichage/images.js`), en priorité haute : elles passaient après les modèles 3D. Plus rien n'est demandé une fois
   le tutoriel fermé. Une image en retard a sa place réservée (à ses proportions si elles sont connues, sinon 4/3) : le
   texte ne bouge pas, et les repères restent cachés jusqu'à son arrivée. Une image en erreur laisse le texte seul.
+- **Carte** : le plan (480 Ko pour Bordeaux) n'était demandé qu'une fois le moteur 3D chargé, en priorité basse, et rien ne
+  l'attendait : sur un réseau lent, la mini-carte était vide à l'entrée. Il est maintenant demandé avant les modèles, en
+  priorité haute, et décodé d'avance. S'il manque encore à l'entrée (elle ne l'attend pas), la mini-carte et la carte
+  agrandie écrivent « Chargement… » dessus.
 
 ## Rejouer avec d'autres après un voyage fait seul (#503)
 
