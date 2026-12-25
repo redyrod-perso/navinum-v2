@@ -76,7 +76,7 @@ export class PosteDeJeu extends Poste {
     surLancement() {
         if (!this.actif || this.fermeture) return;
         const { api } = this;
-        api.config.storage = null;
+        this.viderNavigateur();
         this.arreter();
         this.reglages = { ...this.reglages, ...api.contexte.poste };
         const arrets = [];
@@ -219,12 +219,16 @@ export class PosteDeJeu extends Poste {
         return this.fermeture;
     }
 
-    /** Le jeu, puis la partie à plusieurs : {@link DELAI_FERMETURE} au plus en tout. @private */
+    /**
+     * Le jeu, ses derniers gains, puis la partie à plusieurs : {@link DELAI_FERMETURE} au plus en tout.
+     * @private
+     */
     async prevenir(motif) {
         const arreter = async () => {
             await Promise.all([...this.rappelsFermeture].map(async (rappel) => {
                 try { await rappel({ motif }); } catch (e) { console.error('[navinum] rappel en erreur :', e); }
             }));
+            await this.api.gamification.envoisFinis(); // un résultat tout juste envoyé compte encore pour ce joueur
             await this.api.bandeau.quitterParties();
         };
         await Promise.race([arreter(), new Promise((suite) => { setTimeout(suite, DELAI_FERMETURE); })]);

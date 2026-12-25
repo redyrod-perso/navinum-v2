@@ -68,11 +68,7 @@ export class Poste {
             surFin: () => this.terminer('inactivite'),
         }, options.horloge);
         if (this.declare !== true) return;
-        // Écran enregistré après avoir servi : ce qu'un visiteur y avait laissé est effacé
-        for (const cle of [VISITEUR_STORAGE_KEY, PARTIE_STORAGE_KEY]) {
-            try { api.config.storage?.removeItem(cle); } catch (e) { /* stockage indisponible */ }
-        }
-        api.config.storage = null;
+        this.viderNavigateur();
         api.auth.ajouterMode('rfid', {
             connecter: () => this.attendreBadge(),
             entretenir: (joueur) => api.auth.modeInvite.entretenir(joueur, { memoriser: false }),
@@ -96,6 +92,18 @@ export class Poste {
     /** Page de Navinum sur un écran du musée (et non un jeu). @private */
     get surPortail() {
         return this.declare === true;
+    }
+
+    /**
+     * Rien du joueur dans le navigateur. Écran enregistré après avoir servi : ce qu'un visiteur y avait laissé est effacé.
+     * @private
+     */
+    viderNavigateur() {
+        const { config } = this.api;
+        for (const cle of [VISITEUR_STORAGE_KEY, PARTIE_STORAGE_KEY]) {
+            try { config.storage?.removeItem(cle); } catch (e) { /* stockage indisponible */ }
+        }
+        config.storage = null;
     }
 
     /** Un jeu connaît son lancement ({@link PosteDeJeu}) ; sans objet sur une page de Navinum. @private */
