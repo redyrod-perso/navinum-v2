@@ -8,8 +8,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    DELAI_RETOUR, MARGE, RECUL_COURT, RECUL_MIN, TANGAGE_MAX, directionRecul, distanceCylindre, distanceObstacle,
-    distancePrisme, monteeVoulue, placerCamera, reculDepart, reculLibre, suivreRecul, visee,
+    DELAI_RETOUR, MARGE, PLAN_PROCHE, RECUL_COURT, RECUL_MIN, REGARD_MAX, TANGAGE_MAX, TANGAGE_MONTEE, directionRecul, distanceCylindre, distanceObstacle,
+    distancePrisme, monteeVoulue, placerCamera, planProche, reculDepart, reculLibre, regardReleve, suivreRecul, visee,
 } from '../src/logique/camera.js';
 import { PAS_MAX, RAYON, avancer, degager, libre, obstaclesAuSol, pasPersonnage } from '../src/logique/deplacement.js';
 import { departDuRang } from '../src/logique/equipe.js';
@@ -93,11 +93,11 @@ test('caméra le long d’un mur : le recul ne fait pas d’aller-retour (hysté
     for (let i = 0; i < 132; i++) {
         const voulu = Math.floor(i / 12) % 2 === 0 ? 2 : 5;
         etat = suivreRecul(etat, voulu, 5, dt);
-        assert.ok(etat.recul <= voulu + 1e-9, 'jamais plus loin que le mur');
-        if (i >= 1) vus.push(etat.recul);
+        if (i >= 60) vus.push(etat.recul); // une fois l'approche finie
     }
-    assert.ok(Math.max(...vus) - Math.min(...vus) < 1e-9, `recul entre ${Math.min(...vus)} et ${Math.max(...vus)}`);
+    assert.ok(Math.max(...vus) - Math.min(...vus) < 1e-2, `recul entre ${Math.min(...vus)} et ${Math.max(...vus)}`);
     // Une fois le mur passé, le recul revient après le délai, en douceur, jusqu'au zoom du joueur
+    etat = { ...etat, recul: 2 };
     let t = 0;
     while (etat.recul < 5 && t < 5) {
         const avant = etat.recul;
@@ -115,6 +115,45 @@ test('caméra le long d’un mur : le recul ne fait pas d’aller-retour (hysté
     for (let k = 0; k * dt < DELAI_RETOUR + dt; k++) r = suivreRecul(r, 5, 5, dt, { reduit: true });
     r = suivreRecul(r, 5, 5, dt, { reduit: true });
     assert.equal(r.recul, 5);
+});
+
+test('caméra : un mur qui surgit la rapproche en douceur, sans bond dans le dos du personnage', () => {
+    const dt = 1 / 60;
+    let etat = reculDepart(5);
+    let i = 0;
+    for (; etat.recul > 1.05 && i < 60; i++) {
+        const avant = etat.recul;
+        etat = suivreRecul(etat, 1, 5, dt);
+        assert.ok(avant - etat.recul < 0.75, 'quelques dizaines de centimètres par image au plus');
+        // Pendant ce temps, le mur traversé n'est pas dessiné, le personnage si
+        const proche = planProche(etat.recul, 1);
+        assert.ok(proche >= etat.recul - 1 && proche <= etat.recul - 0.5);
+    }
+    assert.ok(i * dt < 0.5, 'dégagée en moins d’une demi-seconde');
+    assert.equal(planProche(3, 3), PLAN_PROCHE);
+    assert.equal(suivreRecul(reculDepart(5), 1, 5, dt, { reduit: true }).recul, 1, 'mouvements réduits : aussitôt');
+});
+
+test('caméra : dos à une haute façade, elle monte, garde du recul et regarde les lieux, pas le sol', () => {
+    const facade = polygone([[-10, 2.5], [10, 2.5], [10, 12], [-10, 12]], 15);
+    const cam = { lacet: Math.PI, tangage: 0.35 };
+    const depuis = visee({ x: 0, z: 0 });
+    for (const distance of [5, 9]) {
+        const montee = monteeVoulue(depuis, cam, distance, [facade]);
+        const recul = reculLibre(depuis, directionRecul({ ...cam, tangage: cam.tangage + montee }), distance, [facade]);
+        assert.ok(montee > 0 && recul >= RECUL_COURT, `${distance} m : recul ${recul}`);
+    }
+    // Collé à la façade : montée bornée, regard relevé, la caméra ne change pas de place
+    const collee = polygone([[-10, 0.6], [10, 0.6], [10, 12], [-10, 12]], 15);
+    const montee = monteeVoulue(depuis, cam, 5, [collee]);
+    assert.ok(cam.tangage + montee <= TANGAGE_MONTEE + 1e-9);
+    const haute = { ...cam, tangage: cam.tangage + montee };
+    const sans = placerCamera({ x: 0, z: 0 }, haute, 2);
+    const avec = placerCamera({ x: 0, z: 0 }, haute, 2, regardReleve(montee));
+    assert.deepEqual(avec.position, sans.position);
+    const pente = ({ position, cible }) => Math.asin((position.y - cible.y) / 2);
+    proche(pente(sans) - pente(avec), REGARD_MAX);
+    assert.equal(regardReleve(0), 0);
 });
 
 test('caméra : recul trop court contre un mur bas → elle monte au lieu de se coller au dos', () => {

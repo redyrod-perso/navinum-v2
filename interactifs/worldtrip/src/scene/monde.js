@@ -26,7 +26,7 @@ import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 
 import { PAS_MAX, VITESSE_COURSE, degager, obstaclesAuSol, pasPersonnage, sansObjetsRamasses } from '../logique/deplacement.js';
 import {
-    DISTANCE_MAX, TANGAGE_MAX, directionRecul, lisserMontee, lisserZoom, monteeVoulue, obstaclesPourCamera, placerCamera, reculDepart, reculLibre, suivreRecul, tangageVue,
+    DISTANCE_MAX, PLAN_PROCHE, TANGAGE_MAX, directionRecul, lisserMontee, lisserZoom, monteeVoulue, obstaclesPourCamera, placerCamera, planProche, reculDepart, regardReleve, reculLibre, suivreRecul, tangageVue,
     visee,
 } from '../logique/camera.js';
 import {
@@ -144,7 +144,7 @@ export async function creerMonde(canvas, {
     scene.environmentIntensity = ambiance.environnement;
 
     const camera = new TargetCamera('camera', new Vector3(0, 3, 15), scene);
-    camera.minZ = 0.1;
+    camera.minZ = PLAN_PROCHE;
     camera.fov = CHAMP;
     // Ombres portées et post-traitement selon le cran (#520, partie 2, src/scene/rendu.js) ; `figees` : matières
     // figées du décor, dégelées une image à chaque changement de réglage
@@ -675,7 +675,7 @@ export async function creerMonde(canvas, {
         for (const lointain of lointains) {
             const { racine, monument, centre, ors } = lointain;
             const { k, position, visible = true, recul = 0 } = monument
-                ? silhouette(camera.position, centre, { debut: scene.fogStart, fin: scene.fogEnd }, { proche: camera.minZ, distance: camera.maxZ })
+                ? silhouette(camera.position, centre, { debut: scene.fogStart, fin: scene.fogEnd }, { proche: PLAN_PROCHE, distance: camera.maxZ })
                 : homothetie(camera.position, centre, camera.maxZ);
             if (racine.isEnabled() !== visible) racine.setEnabled(visible);
             if (!visible) continue;
@@ -853,16 +853,17 @@ export async function creerMonde(canvas, {
         // À bord du ferry-boat, le tendelet arrête aussi la caméra (#521)
         const mobiles = aBordIci() ? [toitDuBateau(bateauIci(), gabarit.toit)] : [];
         // Contre un mur, la caméra monte plutôt que de se coller au dos du personnage (#518) ; le recul est toujours
-        // recalculé pour le tangage affiché (jamais de mur entre la caméra et le personnage)
+        // recalculé pour le tangage affiché, et raccourci en douceur (camera.js VITESSE_APPROCHE)
         const depuis = visee(etat);
         const dt = precedente ?? 0;
         montee = lisserMontee(montee, monteeVoulue(depuis, vue, zoom, obstaclesCamera, mobiles), dt, { reduit: mouvementsReduits });
         const cam = { ...vue, tangage: Math.min(TANGAGE_MAX, vue.tangage + montee) };
         const voulu = reculLibre(depuis, directionRecul(cam), zoom, obstaclesCamera, mobiles);
         recul = suivreRecul(recul, voulu, zoom, dt, { reduit: mouvementsReduits });
+        camera.minZ = planProche(recul.recul, voulu);
         // Vue de dessus (#525) : la brume et la distance d'affichage reculent avec la caméra au-delà du recul net
         poserBrume(decalageBrume(recul.recul, cranCourant, plan.vue ?? 1, ambiance.brume));
-        const { position, cible } = placerCamera(etat, cam, recul.recul);
+        const { position, cible } = placerCamera(etat, cam, recul.recul, regardReleve(montee));
         camera.position.set(position.x, position.y, position.z);
         camera.setTarget(new Vector3(cible.x, cible.y, cible.z));
     }

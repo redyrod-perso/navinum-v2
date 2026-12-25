@@ -3,7 +3,7 @@
  *
  * La caméra tourne autour d'un point au-dessus des épaules du personnage : `lacet` est la direction horizontale dans
  * laquelle elle regarde, `tangage` sa hauteur (0 = à l'horizontale, vers π/2 = au-dessus), `distance` son recul. Elle
- * ne passe jamais derrière un mur : son recul est raccourci jusqu'au premier obstacle (boîte, cercle ou polygone exact)
+ * ne reste jamais derrière un mur : son recul est raccourci, en ~0,2 s, jusqu'au premier obstacle (boîte, cercle ou polygone exact)
  * sur un faisceau de cinq rayons, revient avec un délai (hystérésis), et la caméra monte si le recul devient trop court.
  */
 import { obstaclesPres } from './grille.js';
@@ -295,18 +295,26 @@ function faisceau(direction, distance) {
 /** Délai (s) avant que le recul raccourci par un mur revienne, et vitesse de ce retour (par seconde) (#518). */
 export const DELAI_RETOUR = 0.5;
 export const VITESSE_RETOUR = 3;
+/**
+ * Vitesse (par seconde) à laquelle un mur raccourcit le recul : en ~0,2 s, jamais d'un coup (la caméra fonçait dans le dos
+ * du personnage et l'on perdait les lieux de vue). Le temps du mouvement, elle peut être dans le mur :
+ * planProche() ne dessine rien avant la sortie du mur, le personnage reste visible.
+ */
+export const VITESSE_APPROCHE = 10;
 
 /**
  * Recul affiché, d'une image à l'autre (#518). `etat` = { recul, attente, retour } (départ : reculDepart()) ; `voulu` :
- * reculLibre() ; `distance` : le recul choisi par le joueur (zoom lissé). Un mur raccourcit le recul d'un coup (jamais
- * de mur entre la caméra et le personnage) ; il ne revient qu'après DELAI_RETOUR sans nouveau raccourcissement, puis en
+ * reculLibre() ; `distance` : le recul choisi par le joueur (zoom lissé). Un mur raccourcit le recul en douceur
+ * (VITESSE_APPROCHE ; aussitôt en mouvements réduits) ; il ne revient qu'après DELAI_RETOUR sans nouveau raccourcissement, puis en
  * douceur (aussitôt en mouvements réduits) : le long d'une façade ou d'un coin, plus d'aller-retour du zoom. Sans mur,
  * le recul suit le zoom du joueur sans délai.
  */
 export function suivreRecul(etat, voulu, distance, dt, { reduit = false } = {}) {
     const gene = voulu < distance - 1e-6;
     if (voulu <= etat.recul) {
-        return gene ? { recul: voulu, attente: DELAI_RETOUR, retour: true } : { recul: voulu, attente: 0, retour: false };
+        if (!gene) return { recul: voulu, attente: 0, retour: false };
+        const suite = reduit ? voulu : etat.recul + (voulu - etat.recul) * Math.min(1, Math.max(dt, 0) * VITESSE_APPROCHE);
+        return { recul: suite - voulu < 1e-3 ? voulu : suite, attente: DELAI_RETOUR, retour: true };
     }
     if (!etat.retour) return { recul: voulu, attente: 0, retour: false };
     if (etat.attente > 0) return { ...etat, attente: Math.max(0, etat.attente - Math.max(dt, 0)) };
@@ -314,44 +322,84 @@ export function suivreRecul(etat, voulu, distance, dt, { reduit = false } = {}) 
     return Math.abs(voulu - recul) < 1e-3 ? { recul: voulu, attente: 0, retour: false } : { recul, attente: 0, retour: true };
 }
 
+/** Plan proche de la caméra (m) : rien n'est dessiné plus près d'elle. */
+export const PLAN_PROCHE = 0.1;
+/** Place gardée devant le personnage (m) : le plan proche ne le coupe jamais. */
+const DEVANT_PERSONNAGE = 0.5;
+
+/**
+ * Plan proche pendant que la caméra sort d'un mur (suivreRecul()) : `recul` affiché, `libre` : reculLibre(). Repoussé
+ * jusqu'à la face du mur, il fait disparaître ce mur au lieu de le montrer de l'intérieur ; PLAN_PROCHE sinon.
+ */
+export function planProche(recul, libre) {
+    const dedans = recul - libre;
+    if (dedans < 1e-3) return PLAN_PROCHE;
+    return Math.max(PLAN_PROCHE, Math.min(dedans + MARGE, recul - DEVANT_PERSONNAGE));
+}
+
 export function reculDepart(distance) {
     return { recul: distance, attente: 0, retour: false };
 }
 
-/** Recul en dessous duquel la caméra monte plutôt que de se coller au dos du personnage (#518), et pas de la montée. */
-export const RECUL_COURT = 1.6;
+/**
+ * Recul que la caméra garde en montant, plutôt que de se rapprocher du personnage (#518) : RECUL_COURT, ou PART_RECUL du
+ * recul choisi par le joueur s'il a dézoomé. Près d'un mur, on voit ainsi toujours les lieux. Et pas de la montée.
+ */
+export const RECUL_COURT = 3;
+export const PART_RECUL = 0.6;
+/** Tangage que la montée ne dépasse pas : plus haut, on ne verrait plus que le sol. */
+export const TANGAGE_MONTEE = 0.95;
+/** Un peu plus haut quand même si la caméra passe alors par-dessus l'obstacle (muret, étal) et garde tout son recul. */
+export const TANGAGE_PAR_DESSUS = 1.1;
+/** Regard relevé pendant la montée (radians au plus, et part de la montée) : on voit les lieux devant, pas le sol. */
+export const REGARD_MAX = 0.35;
+const PART_REGARD = 0.7;
 const PAS_MONTEE = 0.15;
 
 /**
  * Supplément de tangage (radians, ≥ 0) qui dégage la vue quand un mur raccourcit trop le recul (#518) : la caméra monte
- * par pas jusqu'à TANGAGE_MAX, jusqu'au premier tangage qui laisse au moins RECUL_COURT (ou le recul voulu s'il est plus
- * court) ; sinon celui qui laisse le plus de recul. 0 si le recul est déjà assez long.
+ * par pas jusqu'à TANGAGE_MONTEE, jusqu'au premier tangage qui laisse au moins RECUL_COURT ou PART_RECUL (ou le recul voulu s'il est
+ * plus court) ; sinon celui qui laisse le plus de recul. 0 si le recul est déjà assez long.
  */
 export function monteeVoulue(depuis, camera, distance, obstacles, mobiles = []) {
-    const assez = Math.min(distance, RECUL_COURT);
+    const assez = Math.min(distance, Math.max(RECUL_COURT, distance * PART_RECUL));
     const recul = (tangage) => reculLibre(depuis, directionRecul({ ...camera, tangage }), distance, obstacles, mobiles);
     let meilleur = { montee: 0, recul: recul(camera.tangage) };
     if (meilleur.recul >= assez) return 0;
-    for (let tangage = camera.tangage + PAS_MONTEE; tangage <= TANGAGE_MAX + 1e-9; tangage += PAS_MONTEE) {
+    for (let tangage = camera.tangage + PAS_MONTEE; tangage <= TANGAGE_PAR_DESSUS + 1e-9; tangage += PAS_MONTEE) {
         const r = recul(tangage);
+        if (tangage > TANGAGE_MONTEE + 1e-9 && r < distance) continue;
         if (r >= assez) return tangage - camera.tangage;
         if (r > meilleur.recul + 0.05) meilleur = { montee: tangage - camera.tangage, recul: r };
     }
     return meilleur.montee;
 }
 
-/** Montée affichée, lissée vers la montée voulue (~0,4 s) ; mouvements réduits : aussitôt. */
+/** Vitesses (par seconde) de la montée, puis du retour, plus lent. */
+const VITESSE_MONTEE = 8;
+const VITESSE_DESCENTE = 2.5;
+
+/** Montée affichée, lissée vers la montée voulue ; mouvements réduits : aussitôt. */
 export function lisserMontee(actuelle, voulue, dt, { reduit = false } = {}) {
     if (reduit) return voulue;
-    const suite = actuelle + (voulue - actuelle) * Math.min(1, Math.max(dt, 0) * 6);
+    const suite = actuelle + (voulue - actuelle) * Math.min(1, Math.max(dt, 0) * (voulue > actuelle ? VITESSE_MONTEE : VITESSE_DESCENTE));
     return Math.abs(voulue - suite) < 1e-3 ? voulue : suite;
 }
 
-/** Position de la caméra et point visé, pour un personnage en { x, z } et un recul donné. */
-export function placerCamera(personnage, camera, recul) {
+/** De combien le regard se relève (radians) pour une `montee` affichée : le personnage descend dans l'image. */
+export const regardReleve = (montee) => Math.min(REGARD_MAX, Math.max(0, montee) * PART_REGARD);
+
+/**
+ * Position de la caméra et point visé, pour un personnage en { x, z } et un recul donné. `releve` (regardReleve()) : la
+ * caméra garde sa place mais regarde d'autant plus haut que le personnage.
+ */
+export function placerCamera(personnage, camera, recul, releve = 0) {
     const cible = visee(personnage);
     const d = directionRecul(camera);
-    return { position: { x: cible.x + d.x * recul, y: cible.y + d.y * recul, z: cible.z + d.z * recul }, cible };
+    const position = { x: cible.x + d.x * recul, y: cible.y + d.y * recul, z: cible.z + d.z * recul };
+    if (!releve) return { position, cible };
+    const r = directionRecul({ ...camera, tangage: camera.tangage - releve });
+    return { position, cible: { x: position.x - r.x * recul, y: position.y - r.y * recul, z: position.z - r.z * recul } };
 }
 
 /**

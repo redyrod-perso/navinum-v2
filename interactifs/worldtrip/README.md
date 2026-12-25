@@ -2508,3 +2508,14 @@ personnage court à 12 m/s (au lieu de 4,6) pendant 3,9 s, avec le son bionique 
 - **À plusieurs**, les autres le voient passer sans saut (`INTERPOLATION.teleport` de 4 à 6 m) ; le son n'est joué que chez lui.
 - **Menu** : « Sons du jeu » (gardé dans les réglages). Son CC0 de LaSonotheque.org, crédité dans le manifeste.
 - **Code** : `src/logique/elan.js`, `src/affichage/sons.js`. **Tests** : `tests/elan.test.js`. Manifeste **0.70.0**. Socle et librairie : rien.
+
+## Caméra près d'un mur : plus de zoom brusque
+
+- **Cause** : un mur raccourcissait le recul en une seule image (jusqu'à 5 m d'un coup) et la caméra ne montait qu'une fois à moins de
+  1,6 m du personnage : on perdait les lieux de vue.
+- **Elle monte d'abord** (`monteeVoulue()`) pour garder 3 m de recul (`RECUL_COURT`), ou 60 % du recul choisi (`PART_RECUL`), sans
+  dépasser 54° (`TANGAGE_MONTEE`) ; son regard se relève d'autant (`regardReleve()`, 20° au plus) : on voit les lieux, pas le sol.
+- **Puis elle se rapproche en ~0,2 s** (`VITESSE_APPROCHE`). Pendant ce temps elle peut être dans le mur, dont les faces se dessinent des
+  deux côtés : `planProche()` repousse le plan proche jusqu'à la sortie du mur, qui n'est donc pas dessiné.
+- **Mouvements réduits** : aussitôt en place, comme avant.
+- **Tests** : `tests/murs.test.js`. Manifeste **0.70.1**. Socle et librairie : rien.
