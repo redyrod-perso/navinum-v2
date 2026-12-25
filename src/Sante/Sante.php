@@ -57,6 +57,7 @@ final class Sante
             $this->base(),
             $this->worker(),
             $this->tempsReel(),
+            $this->tempsReelDuWorker(),
             $this->fileAttente(),
             $this->fileEchecs(),
             $this->webhooks(),
@@ -87,6 +88,8 @@ final class Sante
         }
         if (self::ERREUR === $this->worker()['etat']) {
             $alertes[] = 'Le worker ne répond plus : les e-mails et webhooks ne partent plus.';
+        } elseif (self::ERREUR === $this->tempsReelDuWorker()['etat']) {
+            $alertes[] = 'Le worker ne joint pas le temps réel : présence, parties abandonnées et rendez-vous ne sont plus suivis.';
         }
 
         return $alertes;
@@ -217,6 +220,25 @@ final class Sante
         } catch (\Throwable $e) {
             return ['nom' => 'Temps réel (Mercure)', 'etat' => self::ERREUR, 'texte' => 'Hub injoignable : parties à plusieurs et mises à jour en direct indisponibles.'];
         }
+    }
+
+    /**
+     * Le hub vu du worker (#609), d'après son dernier contrôle ({@see SignalWorker}) : le contrôle ci-dessus ne dit que ce
+     * que voit l'application.
+     *
+     * @return array{nom: string, etat: string, texte: string}
+     */
+    private function tempsReelDuWorker(): array
+    {
+        $nom = 'Temps réel vu du worker';
+        $hub = $this->cacheApp->getItem(SignalWorker::CLE_HUB)->get();
+        if (!\is_array($hub) || time() - (int) ($hub['a'] ?? 0) > self::WORKER_MUET) {
+            return ['nom' => $nom, 'etat' => self::ALERTE, 'texte' => 'Inconnu : aucun contrôle récent du worker.'];
+        }
+
+        return true === ($hub['ok'] ?? false)
+            ? ['nom' => $nom, 'etat' => self::OK, 'texte' => 'Le worker joint le hub.']
+            : ['nom' => $nom, 'etat' => self::ERREUR, 'texte' => 'Le worker ne joint pas le hub : présence du portail, parties abandonnées et rendez-vous ne sont plus suivis. Vérifier MERCURE_URL dans le conteneur worker.'];
     }
 
     /** @return array{nom: string, etat: string, texte: string} */

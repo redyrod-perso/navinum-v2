@@ -171,6 +171,18 @@ class PartieAbandonTest extends WebTestCase
         $this->assertContains(SessionController::sessionTopic($this->groupe), $this->lus);
     }
 
+    /** #609 : salle d'attente dont le téléphone de l'hôte dort (il envoie le code par une autre application) : gardée. */
+    public function testSalleDAttenteSansDepartNoteGardeePlusLongtemps(): void
+    {
+        $this->post('/api/session/create', 'Alice', ['playerName' => 'Alice', 'sessionId' => $this->groupe]);
+        $t = time();
+        $this->suivre($t);
+        $this->suivre($t + Retour::DELAI_DEFAUT + 60);
+        $this->assertNotNull($this->partie());
+        $this->suivre($t + Retour::DELAI_LOBBY + 1);
+        $this->assertNull($this->partie());
+    }
+
     public function testTachePlanifiee(): void
     {
         $taches = array_filter(static::getContainer()->get(Schedule::class)->getSchedule()->getRecurringMessages(), static function ($r): bool {

@@ -93,7 +93,11 @@
   - **Contrôles** : `app:interactif:import … --strict` (échec si une ressource déclarée est absente, de mauvaise taille
     ou sans CORS ; disque si servie par Navinum, sinon requête `HEAD` avec l'`Origin` des interactifs) et page Santé
     (« Ressources lourdes des interactifs »). `bin/check-entetes-http.sh` vérifie cache et CORS de `/ressources`.
-- Mercure est intégré à FrankenPHP : plus de conteneur `mercure` ; `MERCURE_URL` interne = `http://localhost/.well-known/mercure`.
+- Mercure est intégré à FrankenPHP : plus de conteneur `mercure` ; `MERCURE_URL` interne = `http://localhost/.well-known/mercure`
+  pour l'application. **Le worker a la sienne** (#609) : le hub n'est pas dans son conteneur, il le joint par le réseau
+  Docker (`MERCURE_URL_WORKER`, défaut `http://navinum_app/.well-known/mercure` dans `.env` et `docker-compose.yaml`).
+  C'est un réglage du conteneur : le changer demande de le recréer (`up -d worker`), un `docker restart` ne suffit
+  pas. Admin › Santé, « Temps réel vu du worker », dit si le worker joint le hub.
 - `MERCURE_PUBLIC_URL` = `/.well-known/mercure` (relatif, même domaine que le site, identique partout) ; l'API de lancement
   le rend absolu pour les interactifs hébergés ailleurs.
 - `MERCURE_JWT_SECRET` : **32 caractères minimum** (sinon la publication échoue : « Key provided is shorter than 256 bits »).

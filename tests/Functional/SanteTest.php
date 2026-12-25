@@ -6,12 +6,19 @@ use App\Entity\User;
 use App\Message\EnvoyerWebhook;
 use App\Sante\Sante;
 use App\Sante\SignalWorker;
+use App\TempsReel\JournalTempsReel;
+use App\TempsReel\Presence;
+use App\TempsReel\TempsReel;
 use App\Tests\Traits\DatabaseTestTrait;
 use Psr\Cache\CacheItemPoolInterface;
+use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\Mailer\Messenger\SendEmailMessage;
 use Symfony\Component\Mailer\Envelope as EnveloppeMail;
+use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Event\WorkerRunningEvent;
 use Symfony\Component\Messenger\Stamp\ErrorDetailsStamp;
@@ -100,6 +107,43 @@ class SanteTest extends WebTestCase
         $cache->save($cache->getItem(SignalWorker::CLE)->set(time() - 600));
         $this->client->request('GET', '/admin');
         $this->assertSelectorTextContains('.alert-danger', 'Le worker ne répond plus');
+    }
+
+    /** #609 : l'application joint le hub mais pas le worker (autre conteneur) : la page Santé et le tableau de bord le disent. */
+    public function testHubInjoignableDepuisLeWorker(): void
+    {
+        $statut = 200;
+        $demandes = [];
+        $http = new MockHttpClient(function (string $methode, string $url) use (&$statut, &$demandes): MockResponse {
+            $demandes[] = $url;
+
+            return 0 === $statut ? new MockResponse('', ['error' => 'Connection refused']) : new MockResponse('{"subscriptions":[]}', ['http_code' => $statut]);
+        });
+        $c = static::getContainer();
+        $cache = $c->get(CacheItemPoolInterface::class);
+        $presence = new Presence($c->get(HubInterface::class), $c->get(TempsReel::class), $http, new NullLogger(), $c->get(JournalTempsReel::class));
+        $cache->deleteItem(SignalWorker::CLE_HUB);
+        $this->login($this->client);
+        $this->client->request('GET', '/admin/sante');
+        $this->assertSelectorTextContains('main', 'Inconnu : aucun contrôle récent du worker');
+
+        $worker = new Worker([], static::getContainer()->get('messenger.default_bus'));
+        $signaler = static function () use ($worker, $cache, $presence): void {
+            (new SignalWorker($cache, $presence))(new WorkerRunningEvent($worker, true));
+        };
+        $signaler();
+        $this->assertStringContainsString('/.well-known/mercure/subscriptions/', end($demandes), 'lecture de la présence, pas seulement une réponse');
+        $this->client->request('GET', '/admin/sante');
+        $this->assertSelectorTextContains('main', 'Le worker joint le hub.');
+
+        foreach ([0, 401] as $statut) { // injoignable, puis clé refusée
+            $signaler();
+            $this->client->request('GET', '/admin/sante');
+            $this->assertSelectorTextContains('main', 'Le worker ne joint pas le hub');
+            $this->client->request('GET', '/admin');
+            $this->assertSelectorTextContains('.alert-danger', 'Le worker ne joint pas le temps réel');
+        }
+        $cache->deleteItem(SignalWorker::CLE_HUB);
     }
 
     public function testEnvoisEnEchecReessayerEtSupprimer(): void
