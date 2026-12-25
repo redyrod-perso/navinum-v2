@@ -3,7 +3,7 @@ import { SINUS } from '../../portail/chemin/camera.js';
 import { rayonCouvrant } from '../../portail/chemin/scene.js';
 import { api, estUnCompte, etapesDeLaPage, etatPresence, ouvrirJeu, pastille, progressionDuJoueur, textesPresence } from '../../portail/navinum.js';
 import { phrasePresence } from '../../portail/presence.js';
-import { boutonsJeu, detailJeu, etatJeu, quiJoue, texteGains } from '../../portail/progression.js';
+import { boutonsJeu, detailJeu, etatJeu, memesImages, quiJoue, texteGains } from '../../portail/progression.js';
 import { partieDeRetour } from '../../portail/retour.js';
 
 /*
@@ -158,8 +158,8 @@ export default class extends Controller {
     remplir(id) {
         const jeu = this.index[id];
         for (const champ of ['parcours', 'titre', 'joueurs', 'synopsis', 'description']) this.ecrire(this[`${champ}Target`], jeu[champ]);
-        const adresses = [...this.imagesTarget.children].map((image) => image.getAttribute('src'));
-        if (adresses.join() !== jeu.images.map(({ adresse }) => adresse).join()) {
+        const vues = [...this.imagesTarget.children].map((image) => ({ adresse: image.getAttribute('src'), texteAlternatif: image.alt }));
+        if (!memesImages(vues, jeu.images)) {
             this.imagesTarget.replaceChildren(...jeu.images.map(({ adresse, texteAlternatif }) => Object.assign(document.createElement('img'), { src: adresse, alt: texteAlternatif })));
         }
         this.imagesTarget.hidden = !jeu.images.length;

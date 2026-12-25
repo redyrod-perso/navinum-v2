@@ -139,3 +139,12 @@ export function texteMedaille({ libelle, description, condition, interactif, exp
         lieu: obtenue ? '' : interactif || exposition || '',
     };
 }
+
+/**
+ * Images de la présentation déjà affichées ? Le texte compte aussi : une même image a le sien pour une étape qui l'a choisie, et
+ * aucun quand c'est celle du jeu (#650).
+ * @param {Array<{adresse: string, texteAlternatif: string}>} vues
+ * @param {Array<{adresse: string, texteAlternatif: string}>} images
+ */
+export const memesImages = (vues, images) => vues.length === images.length
+    && images.every(({ adresse, texteAlternatif }, i) => adresse === vues[i].adresse && texteAlternatif === vues[i].texteAlternatif);
