@@ -273,6 +273,114 @@ test('tempsReel : jeton refusé → renouvelé une fois puis reconnexion ; sinon
     stop2();
 });
 
+/** Abonnement ouvert sur un hub simulé qui se reconnecte vite, avec les réponses imposées à chaque renouvellement (#628). */
+async function ecouteRapide(reponses) {
+    const api = makeApi({});
+    const vu = { ouvertures: 0, renouvellements: 0, erreurs: [] };
+    const stop = api.tempsReel.suivre(ABONNEMENT, {
+        onOpen: () => vu.ouvertures++,
+        onError: (e) => vu.erreurs.push(e.name),
+        renouveler: async () => {
+            vu.renouvellements++;
+            const reponse = reponses.shift();
+            if (reponse instanceof Error) throw reponse;
+            return { ...ABONNEMENT, jeton: reponse };
+        },
+    });
+    await flush();
+    FakeHub.instances[0].ecrire('retry: 5\n\n');
+    await flush();
+    return { vu, stop };
+}
+const reseauCoupe = () => new NavinumAPI.NetworkError('Erreur de connexion au serveur');
+
+test('tempsReel (#628) : réseau coupé pendant le renouvellement du jeton → retenté, l’écoute reprend et l’état est relu', async () => {
+    const panne = new NavinumAPI.NavinumAPIError('Trop de demandes', 429);
+    const { vu, stop } = await ecouteRapide([reseauCoupe(), panne, 'jwt-2', reseauCoupe(), 'jwt-3']);
+    FakeHub.statuts = [401, 401, 401];
+    FakeHub.instances[0].couper();
+    await attendre(120);
+    assert.equal(vu.renouvellements, 3, 'deux échecs passagers, puis le nouveau jeton');
+    assert.equal(FakeHub.instances.length, 2);
+    assert.equal(FakeHub.instances[1].headers.Authorization, 'Bearer jwt-2');
+    assert.equal(vu.ouvertures, 2, 'état relu');
+
+    // Plus tard dans la journée, le second jeton expire à son tour
+    FakeHub.statuts = [401, 401];
+    FakeHub.instances[1].couper();
+    await attendre(120);
+    assert.equal(vu.renouvellements, 5);
+    assert.equal(FakeHub.instances[2].headers.Authorization, 'Bearer jwt-3');
+    assert.equal(vu.ouvertures, 3);
+    stop();
+});
+
+test('tempsReel (#628) : hub en panne juste après le renouvellement, puis jeton expiré → redemandé', async () => {
+    const { vu, stop } = await ecouteRapide(['jwt-2', 'jwt-3']);
+    FakeHub.statuts = [401, 503, 401];
+    FakeHub.instances[0].couper();
+    await attendre(120);
+    assert.equal(vu.renouvellements, 2);
+    assert.equal(FakeHub.instances[1].headers.Authorization, 'Bearer jwt-3');
+    stop();
+});
+
+test('tempsReel (#628) : vrai refus du renouvellement → écoute arrêtée, sans boucle', async () => {
+    const { vu, stop } = await ecouteRapide([new NavinumAPI.NavinumAPIError('Interdit', 403), 'jwt-2']);
+    FakeHub.statuts = [401];
+    FakeHub.instances[0].couper();
+    await attendre(120);
+    assert.equal(vu.renouvellements, 1);
+    assert.equal(FakeHub.instances.length, 1, 'aucune nouvelle connexion');
+    assert.deepEqual(vu.erreurs, ['NavinumAPIError']);
+    stop();
+});
+
+test('tempsReel (#628) : page suspendue pendant le renouvellement → une seule connexion au retour', async () => {
+    const api = makeApi({});
+    const attentes = [];
+    FakeHub.statuts = [401];
+    const stop = api.tempsReel.suivre(ABONNEMENT, { renouveler: () => new Promise((r) => attentes.push(r)) });
+    await flush(); await flush();
+    assert.equal(attentes.length, 1);
+    stop.suspendre();
+    stop.relancer();
+    await flush();
+    attentes[0]({ ...ABONNEMENT, jeton: 'jwt-2' });
+    await flush(); await flush();
+    assert.equal(FakeHub.ouvertes().length, 1);
+    stop();
+});
+
+test('presence et invitations (#628) : réseau coupé pendant le renouvellement → l’écoute reprend', async () => {
+    let coupures = 0;   // prochains appels qui échouent
+    let demandes = 0;
+    const mercure = (topic) => ({ hub: 'http://navinum.test/.well-known/mercure', jeton: `jwt-${++demandes}`, topic, topics: [topic] });
+    const reponse = (corps) => () => (coupures-- > 0 ? { throw: new TypeError('Failed to fetch') } : { status: 200, body: corps() });
+    const api = connecter(makeApi({
+        'GET /api/portail/presence': { status: 200, body: { disponible: true, musee: 1 } },
+        'POST /api/portail/presence/abonnement': reponse(() => ({ mercure: mercure('/presence') })),
+        'GET /api/invitations': reponse(() => ({ invitations: [], mercure: mercure('/invitations') })),
+    }), 'Léa');
+    for (const [topic, suivre] of [
+        ['/presence', () => api.presence.suivre({})],
+        ['/invitations', () => api.multijoueur.invitations.suivre({}, () => {})],
+    ]) {
+        FakeHub.reset();
+        const stop = suivre();
+        await attendre(20);
+        assert.equal(FakeHub.ouvertes(topic).length, 1, topic);
+        FakeHub.instances[0].ecrire('retry: 5\n\n');
+        await flush();
+        coupures = 1;
+        FakeHub.statuts = [401, 401];
+        FakeHub.instances[0].couper();
+        await attendre(100);
+        assert.equal(FakeHub.ouvertes(topic).length, 1, `${topic} : écoute reprise`);
+        stop();
+    }
+});
+
 test('tempsReel : présence initiale lue sur le hub puis suivie en direct (même connexion)', async () => {
     const api = makeApi({});
     const topic = ABONNEMENT.topics.partie;

@@ -199,7 +199,7 @@ export class Presence {
                 }
             }, {
                 jeton: mercure.jeton,
-                renouveler: async () => ((await jeton().catch(() => null)) || {}).jeton || null,
+                renouveler: async () => ((await jeton()) || {}).jeton || null, // erreurs laissées passer : un échec passager se retente (#628)
                 // Reconnexion : des changements ont pu être publiés pendant la coupure
                 onOpen: () => { if (ouvertures++ > 0) this.nombres().then(signaler); },
                 log,
