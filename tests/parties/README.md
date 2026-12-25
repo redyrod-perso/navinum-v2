@@ -17,6 +17,13 @@ NAVINUM_URL=http://localhost:8013 bin/parties-test quiz                    # un 
 cd tests/parties && npx playwright test -g "veille"                        # une partie
 ```
 
+**Fichiers du portail** (#626) : certaines parties passent par le portail. Avant la première, un contrôle
+(`lib/portail-servi.js`) demande sa page d'accueil et tous ses fichiers (styles, scripts, modules) ; s'il en manque, tout
+s'arrête avec la liste et la commande à lancer dans le conteneur : `bin/console importmap:install`, puis
+`bin/console asset-map:compile`. Sans débogage (`APP_DEBUG=0`), Symfony ne sert pas ces fichiers tant qu'ils ne sont pas
+compilés : la page s'affiche quand même, sans style ni script, et l'échec arrivait plus loin, sur un bouton innocent. Une fois
+compilés, ils sont figés : recompiler après chaque changement du portail, le contrôle ne voit pas une ancienne version.
+
 Toute adresse qui n'est ni locale (`localhost`, `127.0.0.1`, `*.localhost`) ni de test (`*.test`) est refusée.
 Aucune ressource en ligne à l'exécution : `npm ci` une fois, et le Chrome installé sur la machine (`NAVINUM_CHROME`
 pour un autre exécutable).
@@ -38,6 +45,9 @@ pour un autre exécutable).
    qui est propre au jeu (lancer, jouer un tour, lire la fin) reste dans le script du jeu. `lancerEtape(joueur, titre,
    { parcours, query })` : `parcours` choisit l'étape quand plusieurs parcours en ont une du même titre, `query` ajoute
    des paramètres à l'adresse du jeu (ex. `debug` pour lire ou régler l'état du jeu depuis le script).
+   **Nom d'un bouton** : `getByRole('button', { name: 'Rejouer' })` trouve aussi « Rejouer seul », et même « Jouer seul »
+   trouve « Rejouer seul » (partie du nom, majuscules ignorées). Quand un nom est contenu dans un autre, demander le nom
+   exact (`exact: true`), sinon le script contrôle un autre bouton que le sien (#626).
 3. Une configuration courte et prévisible (manches de quelques secondes, une seule scène) : une étape de plus dans le
    jeu de données `parties-test` (`data/jeux/parties-test/jeu.yaml`), lancée par `lancerEtape(joueur, titre)`.
 4. Le jeu de données qui l'installe dans `bin/parties-test` (`donnees`).
@@ -55,7 +65,7 @@ DevTools, la page n'est pas modifiée).
 | 7 différences | `plans/sept-differences.md` | `parties-test` | 1 min |
 | Malle à ranger | `plans/malle.md` | `parties-test` | 2 min |
 | Archives oubliées | `plans/archives.md` | `archives-oubliees`, `parties-test` | 1 min |
-| WorldTrip | `plans/worldtrip.md` | `worldtrip` | 2 min |
+| WorldTrip | `plans/worldtrip.md` | `worldtrip` | 4 min |
 | Tous : partie fermée pendant une veille (#609) | `plans/fermeture.md` | `parties-test`, `archives-oubliees`, `worldtrip` | 2 min |
 
 Échec attendu (ticket ouvert) : #506 (Malle, même joueur dans deux

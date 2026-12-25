@@ -60,7 +60,7 @@ async function trouverTout(a, b, pendant = async () => {}) {
 /** Même classement des deux côtés à la fin, sans erreur dans la console. */
 async function finIdentique(a, b) {
     const lire = async (j) => {
-        await expect(j.page.getByRole('button', { name: 'Rejouer' })).toBeVisible({ timeout: 30_000 });
+        await expect(j.page.getByRole('button', { name: 'Rejouer', exact: true })).toBeVisible({ timeout: 30_000 });
         return (await j.page.locator('.sd-classement tbody tr').allInnerTexts()).map((l) => l.replace(/\s*\((toi)\)/i, '').replace(/\s+/g, ' ').trim());
     };
     // Un téléphone lent reçoit le dernier état un peu après l'autre
