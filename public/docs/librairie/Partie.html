@@ -811,6 +811,63 @@ await partie.quitter();</code></pre>
 
         
             
+<h4 class="name" id="departRetenu"><span class="type-signature"></span>departRetenu<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Départ qui attend le dernier lot du journal (<a href="Partie.html#quitter"><code>Partie#quitter</code></a>, #637). @private</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
 <h4 class="name" id="ecouteursEpreuve"><span class="type-signature"></span>ecouteursEpreuve<span class="type-signature"></span></h4>
 
 
@@ -8231,7 +8288,8 @@ positions.envoyer({ x: bot.x, y: bot.y }, { bot: bot.id }); // bot animé par ce
 
 
 <div class="description">
-    <p>Quitte le groupe (abonnements arrêtés, départ envoyé au serveur). Jamais bloquant.</p>
+    <p>Quitte le groupe (abonnements arrêtés, départ envoyé au serveur). Jamais bloquant : l'état passe à <code>hors</code> tout de
+suite ; le départ suit le dernier lot du journal temps réel, attendu 1 s au plus (#637).</p>
 </div>
 
 

@@ -7,6 +7,19 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.99.1] - 2026-12-25
+
+### Fixed
+- **Erreur 404 en console en quittant une partie à plusieurs** (#637) : le dernier lot du journal temps réel partait en même temps
+  que le départ du joueur, qui peut supprimer la partie. `partie.quitter()` envoie maintenant le lot d'abord et attend sa réponse
+  1 s au plus ; au-delà, l'envoi est abandonné. L'état passe toujours à `hors` tout de suite.
+- Page fermée ou quittée : plus aucun lot du journal ne part après le départ du joueur (#637).
+- Partie fermée par le serveur : le journal s'arrête au premier refus, et le reste n'est plus envoyé à la sortie (#637).
+
+### Added
+- `api.sessions.leave()` : option `keepalive`. `api.sessions.journal()` et les appels de `api.client` : option `signal` (`AbortSignal`), pour
+  abandonner une requête (#637).
+
 ## [0.99.0] - 2026-12-25
 
 ### Added

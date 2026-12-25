@@ -5613,6 +5613,160 @@ test('retour de la page (#428) : annonce de l’état partagé manquée pendant 
     }
 });
 
+// --- Dernier lot du journal et départ du joueur (#637) -------------------------------------------
+
+/**
+ * Partie de Léa finie, dont le départ supprime la partie : un lot du journal traité après lui reçoit 404. `delai` : temps
+ * mis par un lot pour arriver au serveur (ms). `serveur` : ce qu'il a traité, dans l'ordre.
+ */
+async function partieFinie(groupe) {
+    const contexte = await partieEnVeille(groupe);
+    const { etat, routes, api, partie } = contexte;
+    const reglage = { delai: 0 };
+    const serveur = [];
+    const refus = { status: 404, body: { error: 'Session non trouvée', code: 'SESSION_INTROUVABLE' } };
+    let supprimee = false;
+    routes[`POST /api/session/${groupe}/journal`] = async (call) => {
+        if (reglage.delai) await attendre(reglage.delai);
+        serveur.push(supprimee ? 'journal refusé' : `journal ${call.body.evenements.map((e) => e.evenement).at(-1)}`);
+        return supprimee ? refus : { status: 202, body: { recus: call.body.evenements.length } };
+    };
+    routes[`POST /api/session/${groupe}/leave`] = () => { supprimee = true; etat.session = null; serveur.push('départ'); return { status: 200, body: { status: 'ok', session: null } }; };
+    await partie.rejoindre(groupe, 'Léa');
+    await partie.demarrer('a');
+    await partie.terminer();
+    await flush(); await flush();
+    await api.tempsReel.journal.envoyer();
+    serveur.length = 0;
+    const appels = (fin) => global.fetch.calls.filter((c) => c.path === `/api/session/${groupe}/${fin}`);
+    return { ...contexte, reglage, serveur, appels };
+}
+
+test('départ (#637) : le dernier lot du journal, retardé, est traité avant le départ ; l’écran, lui, n’attend pas', async () => {
+    const { partie, api, reglage, serveur, nettoyer } = await partieFinie('Ordre637');
+    try {
+        reglage.delai = 60;
+        // Un lot précédent attend encore sa réponse : le dernier part quand même, et les deux sont attendus
+        api.tempsReel.journal.noter('manche.fin');
+        api.tempsReel.journal.envoyer();
+        const depart = partie.quitter();
+        assert.equal(partie.etat().etape, 'hors', 'sortie immédiate pour le joueur');
+        await depart;
+        assert.deepEqual(serveur, ['journal manche.fin', 'journal partie.sortie', 'départ']);
+    } finally {
+        nettoyer();
+    }
+});
+
+test('départ (#637) : réseau lent, le lot est abandonné après une attente courte, sans nouvel essai ni incident', async () => {
+    const { partie, api, reglage, appels, nettoyer } = await partieFinie('Lent637');
+    try {
+        const journal = api.tempsReel.journal;
+        assert.equal(journal.delaiDepart, 1000, 'attente par défaut');
+        journal.delaiDepart = 40;
+        reglage.delai = 5000;
+        const signalees = [];
+        api.onError((e) => signalees.push(e.code));
+        const avant = appels('journal').length;
+        const debut = Date.now();
+        await partie.quitter();
+        assert.ok(Date.now() - debut < 1000, 'le joueur ne reste pas bloqué');
+        assert.equal(appels('leave').length, 1);
+        assert.equal(journal.lots.size, 0, 'requête abandonnée : aucune réponse 404 à venir');
+        await attendre(50);
+        assert.equal(appels('journal').length, avant + 1, 'pas de nouvel essai');
+        assert.deepEqual([signalees, codesIncidents(api)], [[], []]);
+    } finally {
+        nettoyer();
+    }
+});
+
+test('départ (#637) : page fermée pendant l’attente du lot, le départ part tout de suite et survit à la page', async () => {
+    const { partie, api, page, reglage, appels, nettoyer } = await partieFinie('Ferme637');
+    try {
+        reglage.delai = 5000;
+        const depart = partie.quitter();
+        await flush();
+        assert.equal(appels('leave').length, 0, 'attend le lot');
+        page.fenetre.declencher('pagehide');
+        await flush();
+        assert.deepEqual(appels('leave').map((c) => c.keepalive), [true]);
+        await depart;
+        assert.equal(api.tempsReel.journal.lots.size, 0, 'lot abandonné');
+    } finally {
+        nettoyer();
+    }
+});
+
+test('départ (#637) : page fermée en partie, le dernier lot précède le départ et rien ne le suit ; page restaurée, le journal reprend', async () => {
+    const { partie, api, page, serveur, routes, nettoyer } = await partieFinie('Page637');
+    try {
+        page.fenetre.declencher('pagehide', { persisted: true });
+        page.cacher();   // le navigateur la dit cachée juste après
+        await flush();
+        assert.deepEqual(serveur, ['journal page.quittee', 'départ']);
+
+        routes['POST /api/session/Page637/journal'] = (call) => { serveur.push(call.body.evenements.map((e) => e.evenement)); return { status: 202, body: {} }; };
+        page.fenetre.declencher('pageshow', { persisted: true });
+        await api.tempsReel.journal.envoyer();
+        assert.deepEqual(serveur.at(-1).slice(0, 2), ['page.cachee', 'page.restauree']);
+        await partie.quitter();
+    } finally {
+        nettoyer();
+    }
+});
+
+test('départ (#637) : partie déjà fermée par le serveur, le journal s’arrête au premier refus et la sortie n’envoie rien', async () => {
+    const { partie, api, appels, serveur, routes, nettoyer } = await partieFinie('Close637');
+    try {
+        const journal = api.tempsReel.journal;
+        fermerPartie(routes, 'Close637');
+        routes['POST /api/session/Close637/journal'] = { status: 404, body: { error: 'Session non trouvée', code: 'SESSION_INTROUVABLE' } };
+        const avant = appels('journal').length;
+        journal.noter('essai');
+        await journal.envoyer();
+        assert.equal(journal.noter('essai'), false, 'plus rien à noter pour elle');
+        await partie.quitter();
+        assert.equal(appels('journal').length, avant + 1, 'un seul refus');
+    } finally {
+        nettoyer();
+    }
+});
+
+test('départ (#637) : fermeture constatée en pleine partie par une autre lecture, le reste du journal n’est pas envoyé', async () => {
+    const { routes, partie, api, nettoyer } = await partieEnVeille('Autre637');
+    try {
+        await partie.rejoindre('Autre637', 'Léa');
+        await partie.demarrer('a');
+        await flush(); await flush();
+        assert.ok(api.tempsReel.journal.tampon.length > 0, 'des événements attendent');
+        fermerPartie(routes, 'Autre637');
+        await assert.rejects(partie.etatPartage.lire());
+        await attendre(10);
+        assert.equal(partie.etat().fermee, true);
+        assert.ok(!global.fetch.calls.some((c) => c.path.endsWith('/journal')));
+    } finally {
+        nettoyer();
+    }
+});
+
+test('départ (#637) : changement de joueur ou retour dans le même groupe pendant l’attente', async () => {
+    const { partie, api, reglage, appels, nettoyer } = await partieFinie('Retour637');
+    try {
+        reglage.delai = 60;
+        partie.quitter();   // sans attendre, comme le font certains jeux
+        connecter(api, 'Tom');
+        await partie.rejoindre('Retour637', 'Tom');
+        const ordre = global.fetch.calls.filter((c) => /\/(leave|join)$/.test(c.path)).map((c) => [c.path.split('/').at(-1), c.headers.Authorization]);
+        assert.deepEqual(ordre.slice(-2), [['leave', 'Bearer nvv2.Léa'], ['join', 'Bearer nvv2.Tom']], 'départ de Léa, puis entrée de Tom');
+        assert.equal(partie.etat().etape, 'lobby');
+        await partie.quitter();
+        assert.equal(appels('leave').length, 2);
+    } finally {
+        nettoyer();
+    }
+});
+
 /** Le serveur a fermé la partie (#609) : tout appel répond 404 `SESSION_INTROUVABLE`. */
 function fermerPartie(routes, groupe) {
     const absente = () => ({ status: 404, body: { error: 'Session non trouvée', code: 'SESSION_INTROUVABLE' } });

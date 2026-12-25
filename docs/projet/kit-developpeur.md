@@ -803,6 +803,8 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange reçoit 
 - Une page restaurée par le bouton « retour » du navigateur revient seule. L'état partagé est relu à la reconnexion ;
   ce que le jeu garde côté serveur (épreuve, informations du joueur) arrive avec l'état de la partie.
 - `partie.quitter()` (bouton « Quitter ») reste **définitif** : pas de retour.
+  L'état passe à `hors` tout de suite. La promesse, elle, attend l'envoi du départ, jusqu'à 1 s de plus sur un réseau lent
+  (dernier lot du journal, 0.99.1, #637) : change d'écran d'après l'état, sans attendre la promesse.
 - **Un seul onglet par jeu et par joueur** (0.76.0, #506) : tant qu'une page est dans une partie, le même joueur qui
   ouvre le même jeu dans un autre onglet du navigateur n'y entre pas : `reprendre()`, `creer()`, `rejoindre()`,
   `rejoindreParCode()` et `accepterInvitation()` y lèvent `JEU_OUVERT_AILLEURS` (« Ce jeu est déjà ouvert dans un

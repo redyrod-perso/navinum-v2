@@ -306,6 +306,120 @@ api.tempsReel.journal.noter('manche.depart', { manche: 3, attente: 1200 });</cod
 
         
             
+<h4 class="name" id="delaiDepart"><span class="type-signature"></span>delaiDepart<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Attente du dernier lot avant un départ, un attribut pour les tests. @private</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id="lots"><span class="type-signature"></span>lots<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Lots envoyés, réponse attendue : <code>{ partie, abandon, fini }</code>. @private</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
 <h4 class="name" id="partie"><span class="type-signature"></span>partie<span class="type-signature"></span></h4>
 
 
@@ -482,7 +596,9 @@ api.tempsReel.journal.noter('manche.depart', { manche: 3, attente: 1200 });</cod
 
 
 <div class="description">
-    <p>Envoie maintenant ce qui attend (un lot). <code>depart</code> : page cachée ou quittée, requête <code>keepalive</code>.</p>
+    <p>Envoie maintenant ce qui attend (un lot). <code>depart</code> : page cachée ou quittée, ou partie quittée ; requête
+<code>keepalive</code>, sans attendre la réponse du lot précédent. Page quittée, le joueur est parti : plus rien n'est envoyé,
+sauf si le navigateur la restaure (#637).</p>
 </div>
 
 

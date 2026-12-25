@@ -339,6 +339,8 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
   au hub, relectures, page cachée ou revenue, repères du jeu) envoyé par lots à `POST /api/session/{id}/journal`
   (`App\TempsReel\JournalNavigateur` : forme et limites ; débit `journal_navigateur`), lignes `navigateur.<événement>`
   datées de l'événement (horloge commune). Lecture : `app:temps-reel:chronologie` (voir `environnements.md`).
+  **Au départ du joueur** (0.99.1, #637), le dernier lot précède `leave`, qui l'attend 1 s au plus (`Journal.finirEnvois`) puis
+  l'abandonne : `leave` peut supprimer la partie, et un lot arrivé après lui donnerait un 404 en console.
 - **Repères des jeux** (#440) : la librairie (0.67.0) note `partie.etape` (`{ etape, avant }`, `retard` au départ
   par rapport au `debut` du serveur, `duree` à la fin) pour tous les jeux ; chaque jeu y ajoute les siens, dans un
   module `reperes.js` testé avec un journal simulé (sans nom ni texte saisi, voir le kit, « Repères du journal ») :
