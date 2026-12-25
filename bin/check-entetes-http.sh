@@ -12,6 +12,7 @@
 #   - un fichier compilé par AssetMapper (public/assets), s'il y en a → cache d'un an, immutable
 #   - un média (public/medias), s'il y en a                    → cache d'un an, type MIME selon l'extension
 #   - une ressource lourde .glb (public/ressources), s'il y en a → cache d'un an, CORS des interactifs (#485)
+#   - une ressource compressée d'avance (.br ou .zst à côté), s'il y en a → servie telle quelle (#622)
 # Texte (HTML, JS, CSS, JSON, SVG) : compressé en zstd, br ou gzip selon ce que le client accepte.
 set -euo pipefail
 
@@ -125,6 +126,23 @@ if [ -n "$ressource" ]; then
 else
     echo "Ressources lourdes : public/ressources vide, non vérifié"
 fi
+
+# Versions compressées d'avance (#622, bin/publier-ressources) : le corps reçu est, octet pour octet, le fichier .br ou .zst ;
+# type, cache et CORS sont ceux de la ressource.
+for couple in br:br zst:zstd; do
+    version="$(find "$PUBLIC/ressources" -type f -name "*-????????.glb.${couple%%:*}" 2>/dev/null | sort | head -n 1 || true)"
+    if [ -z "$version" ]; then
+        echo "Ressource compressée d'avance (.${couple%%:*}) : aucune, non vérifié"
+        continue
+    fi
+    source="${version%.*}"
+    url="$INTERACTIFS${source#"$PUBLIC"}"
+    verifier "Ressource compressée d'avance (.${couple%%:*})" "$url" immuable "model/gltf-binary" oui
+    curl -s --max-time 30 -H "Accept-Encoding: ${couple##*:}" "$url" | cmp -s - "$version" \
+        || echec "Accept-Encoding: ${couple##*:} → le corps n'est pas $(basename "$version")"
+    acao="$(valeur "$(entetes "$url" "${couple##*:}")" access-control-allow-origin)"
+    [ "$acao" = "$INTERACTIFS" ] || echec "Access-Control-Allow-Origin « $acao » ($INTERACTIFS attendu)"
+done
 
 if [ "$ECHECS" -gt 0 ]; then
     echo "$ECHECS écart(s)"

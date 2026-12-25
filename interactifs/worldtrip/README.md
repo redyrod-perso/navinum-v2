@@ -1388,7 +1388,7 @@ src/partie.js     partie solo d'une mission (api.multijoueur.partie) : démarrer
                   (mission.terminee), quitter
 src/groupe.js     voyage à plusieurs (#406) : écrans communs d'entrée, partie de voyage, positions des autres joueurs,
                   état partagé, statuts de l'équipe, missions de l'équipe, « prêts », vocaux (branché sur main.js)
-src/affichage/    dom (el), annonce (aria-live), theme (couleurs --nv-* pour la scène)
+src/affichage/    dom (el), annonce (aria-live), theme (couleurs --nv-* pour la scène), images (chargées d'avance, #622)
 outils/blender/   scripts des modèles (commun.py, marche.py, village.py, objets.py ; humains.py et mocap.py pour les
                   humains réalistes, #519 : joueur, PNJ, passants et Lou)
 outils/mocap/cmu/ captures de mouvement CMU d'origine (ASF/AMC) de la marche et de la course
@@ -2420,6 +2420,17 @@ Téléphone approché (812 × 375, basse) : 30 i/s partout, le plafond du jeu, d
 - **Crédits (#447)** : la clé `credits` du manifeste (données IGN, personnages, mouvements) est montrée sur la page `/credits` du
   portail. Manifeste **0.65.1**. Depuis **0.69.0** (#614), la date des données IGN y figure, comme le demande leur licence
   (d'où elle vient : `outils/README.md`, « Crédits »).
+
+## Images prêtes à temps (#622)
+
+- **Tutoriel** : l'image de l'écran montré, puis celles des écrans suivants, sont chargées une par une pendant la lecture
+  (`src/affichage/images.js`), en priorité haute : elles passaient après les modèles 3D. Plus rien n'est demandé une fois
+  le tutoriel fermé. Une image en retard a sa place réservée (à ses proportions si elles sont connues, sinon 4/3) : le
+  texte ne bouge pas, et les repères restent cachés jusqu'à son arrivée. Une image en erreur laisse le texte seul.
+- **Carte** : le plan (480 Ko pour Bordeaux) n'était demandé qu'une fois le moteur 3D chargé, en priorité basse, et rien ne
+  l'attendait : sur un réseau lent, la mini-carte était vide à l'entrée. Il est maintenant demandé avant les modèles, en
+  priorité haute, et décodé d'avance. S'il manque encore à l'entrée (elle ne l'attend pas), la mini-carte et la carte
+  agrandie écrivent « Chargement… » dessus.
 
 ## Rejouer avec d'autres après un voyage fait seul (#503)
 

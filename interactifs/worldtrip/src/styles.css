@@ -1006,6 +1006,22 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     pointer-events: none;
 }
 .wt-mini__legende { display: none; }
+/* Fond du plan en route (#622) : « Chargement… » en bas du plan ; « Carte » (mini-carte ronde) attend */
+.wt-carte__attente {
+    display: block;
+    position: absolute;
+    bottom: 6px;
+    left: 50%;
+    translate: -50% 0;
+    padding: 0 var(--nv-esp-1);
+    border-radius: var(--nv-rayon-petit);
+    background: color-mix(in srgb, var(--nv-fond-profond) 75%, transparent);
+    color: var(--nv-texte);
+    font-size: var(--nv-taille-petite);
+    white-space: nowrap;
+    pointer-events: none;
+}
+.wt-carte--attente > .wt-mini__legende { visibility: hidden; }
 .wt-mini__pied { display: flex; align-items: center; justify-content: space-between; gap: var(--nv-esp-1); margin-top: var(--nv-esp-1); }
 .wt-mini__voyage { min-height: 44px; padding-inline: var(--nv-esp-2); }
 /* Plan : fond hors de l'image, joueur, lieux, but de la mission, quartiers fermés */
@@ -1058,6 +1074,7 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
         font-size: var(--nv-taille-petite);
         pointer-events: none;
     }
+    .wt-mini__vue > .wt-carte__attente { bottom: 20%; } /* plus haut, là où le cercle est assez large */
     .wt-mini__pied { display: none; }
     .wt-jeu--carte .wt-action { bottom: calc(max(var(--nv-esp-3), env(safe-area-inset-bottom)) + var(--wt-mini-ronde) + var(--nv-esp-2)); }
     .wt-jeu--carte .wt-ferme, .wt-jeu--carte .wt-traversee, .wt-jeu--carte .wt-traversee-rappel { bottom: calc(max(var(--nv-esp-3), env(safe-area-inset-bottom)) + var(--wt-mini-ronde) + 56px + 2 * var(--nv-esp-2)); }
@@ -1223,9 +1240,14 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 .wt-tutoriel__texte :is(ul, ol) { padding-inline-start: var(--nv-esp-4); display: grid; gap: var(--nv-esp-1); }
 .wt-tutoriel__texte img { max-width: 100%; height: auto; border-radius: var(--nv-rayon); }
 .wt-tutoriel__lien { min-height: 44px; padding: 0; border: 0; background: none; font: inherit; color: var(--nv-lien); text-decoration: underline; cursor: pointer; }
-/* Le cadre épouse l'image : les repères sont placés en % de celle-ci */
-.wt-tutoriel__image { position: relative; width: fit-content; margin-inline: auto; }
-.wt-tutoriel__image > img { display: block; max-width: 100%; max-height: 46dvh; border-radius: var(--nv-rayon); }
+/* Place réservée avant que l'image arrive (#622) : `--wt-ratio` et `--wt-large` (sa largeur, px) posés par src/ecrans/tutoriel.js */
+.wt-panneau--tutoriel { --wt-image-haut: 46dvh; }
+.wt-tutoriel__cadre { display: grid; place-items: center; width: min(100%, var(--wt-image-haut) * var(--wt-ratio), var(--wt-large, 55rem)); aspect-ratio: var(--wt-ratio); margin-inline: auto; border-radius: var(--nv-rayon); }
+.wt-tutoriel__cadre.wt-tutoriel--attente { background: var(--nv-surface-haute); }
+/* Le support épouse l'image : les repères sont placés en % de celle-ci */
+.wt-tutoriel__image { position: relative; }
+.wt-tutoriel__image > img { display: block; width: 100%; height: 100%; border-radius: var(--nv-rayon); }
+.wt-tutoriel__photo.wt-tutoriel--attente, .wt-tutoriel--attente > .wt-tutoriel__image { visibility: hidden; }
 .wt-tutoriel__repere {
     position: absolute;
     translate: -50% -50%;
@@ -1270,7 +1292,7 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 @media (max-width: 600px) {
     .wt-panneau--tutoriel { width: calc(100% - 2 * var(--nv-esp-2)); height: calc(100dvh - 2 * var(--nv-esp-2)); max-height: none; padding: var(--nv-esp-3); }
     .wt-tutoriel__ecran--portrait { grid-template-columns: minmax(0, 1fr); }
-    .wt-tutoriel__image > img { max-height: 36dvh; }
+    .wt-panneau--tutoriel { --wt-image-haut: 36dvh; }
     .wt-tutoriel__personnage { display: flex; align-items: center; gap: var(--nv-esp-3); text-align: start; }
     .wt-tutoriel__personnage > p { margin: 0; }
     .wt-tutoriel__portrait { width: 80px; margin: 0; flex: none; }
@@ -1296,8 +1318,8 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     .wt-tutoriel__ecran--portrait .wt-tutoriel__parole { padding: var(--nv-esp-1) var(--nv-esp-3); }
     .wt-tutoriel__ecran--portrait .wt-tutoriel__parole::before { top: 1.5rem; }
     .wt-tutoriel__texte :is(ul, ol) { gap: 0; }
-    .wt-tutoriel__image > img { max-height: calc(100dvh - 9rem); }
-    .wt-tutoriel__ecran--grande-image .wt-tutoriel__image > img { max-height: calc(100dvh - 13rem); }
+    .wt-panneau--tutoriel { --wt-image-haut: calc(100dvh - 9rem); }
+    .wt-tutoriel__ecran--grande-image { --wt-image-haut: calc(100dvh - 13rem); }
     .wt-tutoriel__zooms { grid-column: 3; width: 6.5rem; align-self: center; }
     .wt-tutoriel__zoom:nth-child(n + 2) { display: none; }
 }
