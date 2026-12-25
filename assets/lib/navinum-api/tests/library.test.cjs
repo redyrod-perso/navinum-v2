@@ -3158,7 +3158,7 @@ test('multijoueur (#276) : page rechargée en pleine partie, le joueur reprend s
         await vue.quitter();
         assert.deepEqual(etat.departs.at(-1), { playerName: 'Léa' });
         assert.equal(stockage.getItem('navinum.partie'), null);
-        assert.deepEqual([fenetre2.nombre('pagehide'), fenetre2.nombre('pageshow')], [0, 0]);
+        assert.deepEqual([fenetre2.nombre('pagehide'), fenetre2.nombre('pageshow')], [1, 1], 'reste celui des incidents, gardé toute la page (#628)');
         assert.equal(await api2.multijoueur.partie({ interactif: 'i-7' }).reprendre(), null);
     } finally {
         delete global.window;
@@ -5385,6 +5385,54 @@ test('journal (#425) : jeton renouvelé ou refusé noté par le lecteur du hub',
     stop();
 });
 
+// --- Fausses alertes (#628) ----------------------------------------------------------------------
+
+/** Codes en attente d'envoi dans `api.incidents`. */
+const codesIncidents = (api) => [...api.incidents.groupes.values()].map((i) => i.code);
+
+test('incidents (#628) : relancer une partie finie ne remonte rien ; une partie perdue en plein jeu, si', async () => {
+    const { etat, routes } = serveurPartie('Relance');
+    const perdue = { status: 404, body: { error: 'Session non trouvée', code: 'SESSION_INTROUVABLE' } };
+    const api = connecter(makeApi(routes), 'Léa');
+    const partie = api.multijoueur.partie({ objectif: 1 });
+    await partie.rejoindre('Relance', 'Léa');   // personne n'y joue : 404, puis création
+    assert.deepEqual(codesIncidents(api), []);
+    await partie.demarrer('a');
+    await partie.marquerPoint();
+    await flush();
+    assert.equal(partie.etat().etape, 'terminee');
+
+    // La partie finie a disparu du serveur : départ refusé, puis nouvelle partie du même groupe
+    etat.session = null;
+    const depart = routes['POST /api/session/Relance/leave'];
+    routes['POST /api/session/Relance/leave'] = perdue;
+    await partie.rejoindre('Relance', 'Léa');
+    assert.equal(partie.etat().etape, 'lobby');
+    assert.deepEqual(codesIncidents(api), [], 'rien d’anormal');
+
+    // La même réponse en plein jeu est une panne
+    await partie.demarrer('a');
+    routes['POST /api/session/Relance/verifier'] = perdue;
+    await assert.rejects(() => partie.verifier('x'), (e) => NavinumAPI.erreurs.est(e, 'SESSION_INTROUVABLE'));
+    assert.deepEqual(codesIncidents(api), ['SESSION_INTROUVABLE']);
+    routes['POST /api/session/Relance/leave'] = depart;
+    await partie.quitter();
+});
+
+test('incidents (#628) : reprendre une partie finie entre-temps ne remonte rien', async () => {
+    const { routes, code } = serveurRetour();
+    routes[`POST /api/session/code/${code}/join`] = { status: 404, body: { error: 'Cette partie est terminée.', code: 'SESSION_INTROUVABLE' } };
+    const stockage = memoryStorage();
+    stockage.setItem('navinum.partie', JSON.stringify({ code, nom: 'Léa', interactif: 'i-7', visiteur: 'v-Léa', delai: 90, vu: Date.now() }));
+    const api = connecter(makeApi(routes, { storage: stockage }), 'Léa');
+    assert.equal(await api.multijoueur.partie({ interactif: 'i-7' }).reprendre(), null);
+    assert.equal(fetch.calls.length, 1, 'reprise tentée');
+    assert.deepEqual(codesIncidents(api), []);
+    // Un code inconnu, lui, remonte toujours
+    await assert.rejects(() => api.multijoueur.partie({ interactif: 'i-7' }).rejoindreParCode(code, 'Léa'));
+    assert.deepEqual(codesIncidents(api), ['SESSION_INTROUVABLE']);
+});
+
 // --- Retour de la page : relecture et flux relancé (#428) ---------------------------------------
 
 /** Page simulée : `window` (pageshow, online) et `document` (visibilitychange), déclenchables par le test. */
@@ -5455,8 +5503,8 @@ test('retour de la page (#428) : annonce de l’état partagé manquée pendant 
         assert.deepEqual(evenements.find((e) => e.evenement === 'connexion.coupee').donnees.relance, true);
         assert.ok(!evenements.some((e) => e.evenement === 'connexion.erreur'), 'relance sans erreur');
         await partie.quitter();
-        assert.deepEqual([page.fenetre.nombre('pageshow'), page.fenetre.nombre('online'), global.document.nombre('visibilitychange')], [0, 0, 0],
-            'écouteurs retirés en quittant');
+        assert.deepEqual([page.fenetre.nombre('pageshow'), page.fenetre.nombre('online'), global.document.nombre('visibilitychange')], [1, 0, 0],
+            'écouteurs retirés en quittant (reste celui des incidents, gardé toute la page, #628)');
     } finally {
         nettoyer();
     }

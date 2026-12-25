@@ -21,8 +21,9 @@ export class ApiClient {
 
     /**
      * Ajoute un écouteur appelé pour chaque erreur levée par une requête (après les tentatives), avec la requête
-     * en cause `{ method, endpoint }` (remontée des incidents, #546).
-     * @param {function(Error, {method: string, endpoint: string}): void} fn
+     * en cause `{ method, endpoint, attendus }` (remontée des incidents, #546 ; `attendus` : codes d'erreur que l'appelant
+     * attend, #628).
+     * @param {function(Error, {method: string, endpoint: string, attendus: (string[]|undefined)}): void} fn
      * @returns {function(): void} Fonction de retrait
      */
     addErrorListener(fn) {
@@ -154,7 +155,8 @@ export class ApiClient {
 
     /**
      * Effectue une requête HTTP avec retry. `options.tentatives` : nombre d'essais de cet appel si le réseau manque
-     * (`config.retryAttempts` par défaut ; 1 : jamais renvoyé, pour une donnée vite périmée).
+     * (`config.retryAttempts` par défaut ; 1 : jamais renvoyé, pour une donnée vite périmée). `options.attendus` :
+     * codes d'erreur normaux pour cet appel (#628), levés comme les autres mais jamais remontés comme incidents.
      */
     async requestWithRetry(method, endpoint, data = null, options = {}, attempt = 1) {
         try {
@@ -167,7 +169,7 @@ export class ApiClient {
                 await new Promise(resolve => setTimeout(resolve, this.config.retryDelay));
                 return this.requestWithRetry(method, endpoint, data, options, attempt + 1);
             }
-            this.notifyError(error, { method, endpoint });
+            this.notifyError(error, { method, endpoint, attendus: options.attendus });
             throw error;
         }
     }
@@ -178,8 +180,8 @@ export class ApiClient {
     async executeRequest(method, endpoint, data = null, options = {}) {
         // `reponse: 'blob'` : corps d'une réponse réussie lu en binaire (fichier audio…), erreurs toujours en JSON
         // `discret: true` : données jamais écrites dans la console, même en mode debug (numéro de badge)
-        // `delai` : temps laissé au serveur pour répondre (ms), à la place de `config.timeout` ; `tentatives` : requestWithRetry
-        const { params = {}, headers = {}, reponse: typeReponse = null, discret = false, delai = this.config.timeout, tentatives, ...fetchOptions } = options;
+        // `delai` : temps laissé au serveur pour répondre (ms), à la place de `config.timeout` ; `tentatives`, `attendus` : requestWithRetry
+        const { params = {}, headers = {}, reponse: typeReponse = null, discret = false, delai = this.config.timeout, tentatives, attendus, ...fetchOptions } = options;
 
         // Configuration de la requête
         let requestConfig = {

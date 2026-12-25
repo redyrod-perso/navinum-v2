@@ -226,6 +226,8 @@ export const DELAI_SIGNAL = 5000;
 export const PAUSE_SIGNAUX = 1000;
 /** Âge au-delà duquel un signal perdu n'est plus renvoyé, même si rien ne l'a remplacé (ms, #609). */
 export const PEREMPTION_SIGNAL = 5000;
+// Refus normal quand la partie est finie, ou qu'on la relance (#628) : jamais remonté comme incident
+const PARTIE_FINIE = ['SESSION_INTROUVABLE'];
 // Échecs passagers d'un signal : il peut repartir. Tout autre refus est définitif.
 const SIGNAL_A_REPRENDRE = ['RESEAU', 'TROP_DE_REQUETES', 'TROP_DE_TENTATIVES', 'SERVEUR'];
 
@@ -509,7 +511,7 @@ export class Partie {
             const entree = this.entree(n);
             let data;
             try {
-                data = await this.versSonEtape(`groupe:${g}`, () => this.api.sessions.join(g, entree, this.joueur()));
+                data = await this.versSonEtape(`groupe:${g}`, () => this.api.sessions.join(g, entree, this.joueur(PARTIE_FINIE))); // 404 : personne n'y joue, on l'ouvre
             } catch (error) {
                 if (!(error instanceof NotFoundError)) throw error;
                 data = await this.versSonEtape(`groupe:${g}`, () => this.api.sessions.create({ ...entree, sessionId: g, rfidGroupeName: g }, this.joueur()));
@@ -679,7 +681,7 @@ export class Partie {
             this.repriseProposee = false;
             let data;
             try {
-                data = await this.versSonEtape('reprise', () => this.api.sessions.rejoindreParCode(r.code, { ...this.entree(r.nom), reprendre: true }, this.joueur()));
+                data = await this.versSonEtape('reprise', () => this.api.sessions.rejoindreParCode(r.code, { ...this.entree(r.nom), reprendre: true }, this.joueur(PARTIE_FINIE)));
             } catch (error) {
                 if (erreurs.est(error, 'AUTRE_ETAPE', 'ETAPE_INACCESSIBLE')) {
                     this.refus = error; // la partie reste gardée : elle se reprend depuis son étape
@@ -728,7 +730,7 @@ export class Partie {
         await this.dansCetOnglet(async () => {
             this.reprise.effacer();
             try {
-                const data = await this.api.sessions.rejoindreParCode(r.code, { ...this.entree(r.nom), reprendre: true }, this.joueur())
+                const data = await this.api.sessions.rejoindreParCode(r.code, { ...this.entree(r.nom), reprendre: true }, this.joueur(PARTIE_FINIE))
                     .catch((error) => {
                         // Partie d'une autre étape (#591) : on n'y va pas pour la quitter, le serveur dit laquelle c'est
                         if (erreurs.est(error, 'AUTRE_ETAPE', 'ETAPE_INACCESSIBLE') && error.body && error.body.sessionId) return error.body;
@@ -1975,7 +1977,7 @@ export class Partie {
         this.sortir();
         if (etape !== 'hors' && groupe && moi) {
             try {
-                await this.api.sessions.leave(groupe, { playerName: moi }, this.joueur());
+                await this.api.sessions.leave(groupe, { playerName: moi }, this.joueur(etape === 'terminee' ? PARTIE_FINIE : null));
             } catch (error) {
                 this.api.config.log('Départ non enregistré', error);
             }
@@ -2286,9 +2288,14 @@ export class Partie {
         return joueur && joueur.token ? joueur.token : undefined;
     }
 
-    /** Options d'un appel de session : le joueur connecté et l'interactif de la partie (#146). @private */
-    joueur() {
-        return { visiteurToken: this.jeton(), interactif: this.interactifPartie || undefined };
+    /**
+     * Options d'un appel de session : le joueur connecté, l'interactif de la partie (#146), et les refus normaux pour cet
+     * appel (#628). Une partie finie peut disparaître du serveur pendant l'écran de fin : normal aussi.
+     * @param {string[]|null} [attendus]
+     * @private
+     */
+    joueur(attendus = this.courant.etape === 'terminee' ? PARTIE_FINIE : null) {
+        return { visiteurToken: this.jeton(), interactif: this.interactifPartie || undefined, ...(attendus ? { attendus } : {}) };
     }
 
     /** @private */

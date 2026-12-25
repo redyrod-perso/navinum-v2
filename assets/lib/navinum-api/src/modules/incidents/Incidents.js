@@ -14,6 +14,9 @@
  *   {@link DELAI_PREMIER_ENVOI} ms après l'incident, pour grouper une rafale), tout de suite quand la page est cachée
  *   ou quittée (`keepalive` ; page cachée : pendant une partie) ; {@link MAX_ENVOIS} envois par page au plus ; pause de {@link PAUSE_APRES_REFUS} ms
  *   si le serveur limite le débit.
+ * - **Situations normales jamais remontées** (#628) : requête ou connexion coupée parce que la page est quittée, débit
+ *   autorisé dépassé (`TROP_DE_REQUETES`), et refus que l'appelant attend (option `attendus` d'un appel de `api.client`,
+ *   ex. `SESSION_INTROUVABLE` quand on relance une partie finie). Les mêmes codes remontent partout ailleurs.
  * - **Pas de boucle** : l'envoi ne passe ni par les nouvelles tentatives ni par `api.onError` ; un envoi qui échoue ne
  *   crée jamais d'incident.
  * - **Joueurs identifiés seulement** : l'envoi porte le jeton visiteur du joueur (`api.auth.joueur()`) ; sans joueur
@@ -51,12 +54,14 @@ export const TAILLE_MESSAGE = 200;
 export const MOTIF_CODE = /^[A-Z][A-Z0-9_]{1,47}$/;
 /** Module d'un incident signalé par un jeu : minuscules, chiffres, « . », « _ », « - », 32 caractères au plus. */
 export const MOTIF_MODULE = /^[a-z][a-z0-9._-]{0,31}$/;
+/** Page revenue du cache du navigateur : temps pendant lequel une coupure vient encore du départ (ms, #628). */
+export const DELAI_RETOUR_PAGE = 2000;
 /**
- * Codes de l'API jamais remontés : refus attendus d'une saisie du joueur, pas des pannes.
+ * Codes de l'API jamais remontés : refus attendus d'une saisie du joueur ou débit dépassé, pas des pannes.
  * `api.incidents.ignorer(code…)` en ajoute.
  */
 export const CODES_IGNORES = Object.freeze(['IDENTIFIANTS_INVALIDES', 'EMAIL_DEJA_UTILISE', 'NOM_DEJA_PRIS', 'LIEN_COMPTE_INVALIDE', 'AUTRE_ETAPE', 'ETAPE_INACCESSIBLE', 'PROFIL_CACHE',
-    'BADGE_DEJA_ENREGISTRE', 'BADGE_DEJA_UTILISE', 'BADGE_DESACTIVE', 'BADGE_RESERVE']);
+    'BADGE_DEJA_ENREGISTRE', 'BADGE_DEJA_UTILISE', 'BADGE_DESACTIVE', 'BADGE_RESERVE', 'TROP_DE_REQUETES']);
 
 /** Version de la librairie, posée au build (webpack, `package.json`). */
 const VERSION_LIBRAIRIE = typeof __NAVINUM_API_VERSION__ !== 'undefined' ? __NAVINUM_API_VERSION__ : null; // eslint-disable-line no-undef
@@ -145,6 +150,11 @@ export class Incidents {
         this.enCours = false;
         /** @private */
         this.pageEcoutee = false;
+        /** Page quittée (`pagehide`), pas revenue. @private */
+        this.pageQuittee = false;
+        /** Heure du dernier retour de la page (cache du navigateur). @private */
+        this.pageRevenue = -Infinity;
+        this.ecouterPage(); // dès maintenant : une requête peut être coupée par le départ de la page sans incident avant
         // Erreurs de l'API, après les nouvelles tentatives (comme api.onError)
         api.client.addErrorListener((erreur, requete) => this.depuisApi(erreur, requete));
     }
@@ -202,6 +212,7 @@ export class Incidents {
             const statut = erreur && Number.isInteger(erreur.status) ? erreur.status : null;
             const code = statut === 401 || statut === 403 ? 'NON_AUTORISE' : statut && statut >= 500 ? 'SERVEUR'
                 : statut ? 'INCONNU' : 'RESEAU';
+            if (code === 'RESEAU' && this.coupeeParDepart()) return false;
             return this.noter({ module: 'temps-reel', code, message: (erreur && erreur.message) || '', statut });
         } catch (e) {
             return false;
@@ -212,7 +223,19 @@ export class Incidents {
     depuisApi(erreur, requete) {
         const decrite = erreurs.decrire(erreur);
         if (this.ignores.has(decrite.code)) return false;
+        if (requete && Array.isArray(requete.attendus) && requete.attendus.includes(decrite.code)) return false;
+        if (decrite.code === 'RESEAU' && this.coupeeParDepart()) return false;
         return this.noter({ module: 'api', code: decrite.code, message: erreur && erreur.message, statut: decrite.status ?? (erreur && erreur.status) ?? null, requete: requeteDe(requete) });
+    }
+
+    /**
+     * La page est quittée, ou vient de revenir du cache du navigateur : le navigateur a coupé lui-même les requêtes en
+     * cours, ce n'est pas une panne du réseau (#628).
+     * @returns {boolean}
+     * @private
+     */
+    coupeeParDepart() {
+        return this.pageQuittee || Date.now() - this.pageRevenue < DELAI_RETOUR_PAGE;
     }
 
     /**
@@ -349,7 +372,8 @@ export class Incidents {
     }
 
     /**
-     * Page quittée : envoi immédiat en `keepalive`. Écoutée dès le premier incident, une fois par page. Page cachée
+     * Page quittée : envoi immédiat en `keepalive`, et coupures ignorées jusqu'à son retour éventuel. Écoutée une fois par
+     * page, dès la création (ou au premier incident si `window` n'existait pas encore). Page cachée
      * pendant une partie : le journal temps réel déclenche aussi l'envoi ({@link module:tempsReel/Journal}) ; hors
      * partie, une page mise en veille envoie à son retour.
      * @private
@@ -357,7 +381,14 @@ export class Incidents {
     ecouterPage() {
         if (this.pageEcoutee || typeof window === 'undefined' || !window.addEventListener) return;
         this.pageEcoutee = true;
-        window.addEventListener('pagehide', () => this.envoyer({ depart: true }));
+        window.addEventListener('pagehide', () => {
+            this.pageQuittee = true;
+            this.envoyer({ depart: true });
+        });
+        window.addEventListener('pageshow', () => {
+            if (this.pageQuittee) this.pageRevenue = Date.now();
+            this.pageQuittee = false;
+        });
     }
 }
 
