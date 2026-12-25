@@ -3,6 +3,7 @@
 namespace App\Controller\Admin;
 
 use App\Entity\Exposition;
+use App\Entity\Poste;
 use App\Form\ExpositionType;
 use App\Portail\Reglages;
 use App\Portail\SaisieDeScene;
@@ -109,6 +110,12 @@ final class ExpositionAdminController extends AbstractCrudController
         $org = $this->currentOrganisateur();
 
         return null !== $org && $entity->getOrganisateurEditeur() === $org;
+    }
+
+    /** Supprimé en cascade avec l'exposition : chiffré dans la confirmation de suppression (#227). */
+    protected function cascades(): array
+    {
+        return [[Poste::class, 'exposition', 'poste', 'postes']];
     }
 
     protected function formOptions(object $entity): array

@@ -18,8 +18,6 @@ class ApiSecurityTest extends WebTestCase
     {
         yield 'visiteurs (données personnelles)' => ['/api/visiteurs'];
         yield 'badges RFID' => ['/api/rfids'];
-        yield 'flottes' => ['/api/flottes'];
-        yield 'périphériques' => ['/api/peripheriques'];
         yield 'groupes de visiteurs (#476)' => ['/api/rfid_groupes'];
     }
 

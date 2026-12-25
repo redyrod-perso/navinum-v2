@@ -2,7 +2,6 @@
 
 namespace App\Controller\Admin;
 
-use App\Entity\Peripherique;
 use App\Entity\MemoireJoueur;
 use App\Entity\LaunchToken;
 use App\Entity\ParcoursInteractif;
@@ -270,7 +269,6 @@ final class InteractifAdminController extends AbstractCrudController
             [ParcoursInteractif::class, 'interactif', 'étape de parcours (avec ses rendez-vous)', 'étapes de parcours (avec leurs rendez-vous)'],
             [LaunchToken::class, 'interactif', 'jeton de lancement', 'jetons de lancement'],
             [MemoireJoueur::class, 'interactif', 'mémoire de joueur', 'mémoires de joueurs'],
-            [Peripherique::class, 'interactif', 'périphérique', 'périphériques'],
         ];
     }
 }

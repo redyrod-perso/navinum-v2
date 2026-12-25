@@ -29,12 +29,7 @@ class AdminCrudTest extends WebTestCase
         yield 'parcours' => ['/admin/parcours', 'app_parcours', 'libelle', fn (string $v) => ['app_parcours[libelle]' => $v]];
         yield 'interactifs' => ['/admin/interactifs', 'interactif', 'libelle', fn (string $v) => ['interactif[libelle]' => $v, 'interactif[date_diff]' => '2026-04-01']];
         yield 'organisateurs' => ['/admin/organisateurs', 'organisateur', 'libelle', fn (string $v) => ['organisateur[libelle]' => $v]];
-        yield 'flottes' => ['/admin/flottes', 'flotte', 'libelle', fn (string $v) => ['flotte[libelle]' => $v]];
         yield 'visiteurs' => ['/admin/visiteurs', 'visiteur', 'nom', fn (string $v) => ['visiteur[nom]' => $v, 'visiteur[date_naissance]' => '2001-05-12']];
-        yield 'peripheriques' => ['/admin/peripheriques', 'peripherique', 'adresse_mac', fn (string $v, KernelBrowser $c) => [
-            'peripherique[adresse_mac]' => $v,
-            'peripherique[interactif]' => (string) self::anyInteractif($c)->getId(),
-        ]];
         yield 'médailles' => ['/admin/medailles', 'medaille', 'libelle', fn (string $v) => ['medaille[libelle]' => $v]];
         yield 'typologies' => ['/admin/typologies', 'typologie', 'libelle', fn (string $v) => ['typologie[libelle]' => $v]];
         yield 'comptes' => ['/admin/comptes', 'user', 'nom', fn (string $v) => [
@@ -43,16 +38,6 @@ class AdminCrudTest extends WebTestCase
             'user[storedRoles]' => ['ROLE_ADMIN'],
             'user[plainPassword]' => 'motdepasse-test',
         ]];
-    }
-
-    private static function anyInteractif(KernelBrowser $client): Interactif
-    {
-        $em = $client->getContainer()->get(EntityManagerInterface::class);
-        $i = (new Interactif())->setLibelle('Pour périphérique '.bin2hex(random_bytes(3)));
-        $em->persist($i);
-        $em->flush();
-
-        return $i;
     }
 
     #[DataProvider('sections')]
@@ -207,7 +192,6 @@ class AdminCrudTest extends WebTestCase
         yield 'parcours' => ['/admin/parcours', 'app_parcours', 'libelle', 'Un parcours porte déjà ce libellé.', true];
         yield 'interactifs' => ['/admin/interactifs', 'interactif', 'libelle', 'Un interactif porte déjà ce libellé.', true];
         yield 'organisateurs' => ['/admin/organisateurs', 'organisateur', 'libelle', 'Un organisateur porte déjà ce libellé.', true];
-        yield 'flottes' => ['/admin/flottes', 'flotte', 'libelle', 'Une flotte porte déjà ce libellé.', true];
         yield 'rfid' => ['/admin/rfid', 'rfid', 'numero', '', false];
         yield 'groupes de badges' => ['/admin/groupes-badges', 'rfid_groupe', 'nom', 'Un groupe avec ce nom existe déjà.', true];
     }
