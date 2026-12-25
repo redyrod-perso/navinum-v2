@@ -1,10 +1,10 @@
 {#
-    Formulaires de « Mon profil » (#91) : pseudo et avatar, puis compte, « Être vu » et données en rubriques repliées (#603). Dans un panneau sur le portail
-    (profil.html.twig), seuls dans une page ouverte depuis un jeu (profil_jeu.html.twig, #542). Variable : dans_jeu, vrai sans le
-    bloc « Mes données » (export et suppression du compte restent sur le portail).
+    Formulaires de « Mon profil » (#91) : pseudo et avatar, puis compte, « Être vu », badge et données en rubriques repliées (#603). Dans un panneau sur le portail
+    (profil.html.twig), seuls dans une page ouverte depuis un jeu (profil_jeu.html.twig, #542). Variable : dans_jeu, vrai sans les
+    rubriques « Mon badge » (#5) et « Mes données » (export et suppression du compte), qui restent sur le portail.
 #}
 <div class="portail-page portail-connexion-page" data-controller="portail--profil"
-     data-portail--profil-portail--avatar-outlet="#avatar-joueur"
+     data-portail--profil-portail--avatar-outlet="#avatar-joueur" data-portail--profil-portail--badge-outlet="#mon-badge"
      data-portail--profil-connexion-value="{{ dans_jeu ? '' : path('portail_connexion', { retour: path('portail_profil') }) }}">
     <h1 id="portail-profil-titre">Mon profil</h1>
     <p class="nv-doux" data-portail--profil-target="chargement">Chargement…</p>
@@ -71,6 +71,9 @@
             <li>Rien n'est gardé : tu disparais dès que tu quittes Navinum. <a href="{{ path('portail_confidentialite') }}#en-ce-moment"{% if dans_jeu %} target="_blank" rel="noopener"{% endif %}>En savoir plus</a></li>
         </ul>
     </details>
+
+    {# Mon badge (#5) : jamais dans un jeu, dont le cadre n'a pas droit au NFC #}
+    {% if not dans_jeu %}{% include 'portail/_badge.html.twig' %}{% endif %}
 
     {# Mes données : comptes seulement (affiché par portail--profil), jamais dans un jeu (#542) #}
     {% if not dans_jeu %}

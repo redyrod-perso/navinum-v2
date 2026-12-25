@@ -7,6 +7,23 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.90.0] - 2026-12-24
+
+### Added
+- **Module `rfid`** (#5) : lecture des badges par un lecteur USB en émulation clavier, et par Web NFC sur Android en complément.
+  `api.rfid.disponible()` dit si l'appareil peut lire un badge. Réservé au portail : `activer()`, `annuler()`, `etat()`,
+  `retirer()`. Le numéro lu ne sort jamais du module, et n'est pas écrit dans la console en mode debug. Rien à changer dans un
+  interactif.
+- Option `lecteurBadge` de `new NavinumAPI()` : dit que l'appareil a (ou n'a pas) un lecteur USB, que le navigateur ne sait pas
+  reconnaître.
+- Codes d'erreur `BADGE_NON_LU` et `LECTEUR_INDISPONIBLE`.
+
+## [0.89.0] - 2026-12-24
+
+### Added
+- Codes d'erreur des badges de visiteurs (#5) : `BADGE_DEJA_ENREGISTRE`, `BADGE_DEJA_UTILISE`, `BADGE_DESACTIVE`,
+  `BADGE_RESERVE`. Réponses normales du serveur, jamais envoyées comme incidents. Rien à changer dans un interactif.
+
 ## [0.88.1] - 2026-12-24
 
 ### Changed

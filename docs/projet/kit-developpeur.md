@@ -119,6 +119,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | `api.gamification` | Événements de jeu → XP et médailles (règles du manifeste) | `evenement(type, payload)`, `medailles()` |
 | **`api.memoire`** | **Retenir quelque chose d'une partie à l'autre** (niveau atteint, record personnel, options) | voir ci-dessous |
 | `api.dejaVu` | **Montrer une seule fois** un tutoriel, un conseil, une nouveauté (#579, 0.85.0) | `vu(cle)`, `marquer(...cles)`, `effacer()` ; voir [ci-dessous](#écrans-déjà-vus-apidejavu-0850-579) |
+| `api.rfid` | **Badges des visiteurs** (#5, 0.90.0) : le visiteur active le sien depuis son profil, sur le portail | rien à appeler ; `disponible()` dit si l'appareil peut lire un badge (« oui » sur tout appareil à souris : un lecteur USB ressemble à un clavier). Le numéro d'un badge n'est jamais donné au jeu |
 | `api.theme` | Thème Navinum (facultatif) | `appliquer()`, `variables()` (dont `joueur1` à `joueur6` : couleurs des joueurs d'une partie, #332) |
 | `api.erreurs` | Messages d'erreur prêts à afficher | `decrire(err)` → `{ titre, message, action }` |
 | `api.incidents` | **Erreurs remontées au serveur** (#546, 0.76.0) : les erreurs de la librairie (API, temps réel) partent **sans rien faire** ; une erreur propre au jeu se signale | `signaler(err, { module, code })`, `ignorer(code)` ; voir ci-dessous |

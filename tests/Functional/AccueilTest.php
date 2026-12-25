@@ -512,7 +512,7 @@ class AccueilTest extends WebTestCase
         // Rubriques repliées ; « Mon compte » reste dans le formulaire, l'interrupteur et les données en dehors
         $rubriques = 'dialog [data-controller="portail--profil"] > ';
         $this->assertSame(['Mon compte'], $page->filter($rubriques.'form > details.portail-rubrique > summary')->each(static fn ($s) => $s->text()));
-        $this->assertSame(['Être vu des autres visiteurs', 'Mes données'], $page->filter($rubriques.'details.portail-rubrique[hidden] > summary')->each(static fn ($s) => $s->text()));
+        $this->assertSame(['Être vu des autres visiteurs', 'Mon badge', 'Mes données'], $page->filter($rubriques.'details.portail-rubrique[hidden] > summary')->each(static fn ($s) => $s->text()));
         $this->assertCount(0, $page->filter('details.portail-rubrique[open]'));
         $this->assertSame('/connexion?retour=/profil#connexion-creer', $page->filter('[data-portail--profil-target="invite"] a')->attr('href'));
         $this->assertSelectorExists('.portail-contexte a[href="/"]');
@@ -595,6 +595,20 @@ class AccueilTest extends WebTestCase
         $this->client->request('GET', '/profil');
         $this->assertSelectorExists('#etre-vu[hidden] input[type="checkbox"][role="switch"][name="montrerAuxAutres"]');
         $this->assertSelectorExists('#etre-vu a[href="/confidentialite#en-ce-moment"]');
+    }
+
+    /** « Mon badge » (#5) : caché tant que le script n'a rien à y montrer, relié au profil, absent de la page ouverte depuis un jeu. */
+    public function testMonBadgeDansLeProfil(): void
+    {
+        $this->client->request('GET', '/profil');
+        $this->assertSelectorExists('dialog details#mon-badge[hidden][data-controller="portail--badge"]');
+        $this->assertSelectorExists('[data-controller="portail--profil"][data-portail--profil-portail--badge-outlet="#mon-badge"]');
+        $this->assertSelectorTextContains('#mon-badge', "Rends-le à l'accueil en partant, tes gains restent sur ton compte.");
+        $this->assertSelectorCount(3, '#mon-badge [data-portail--badge-target="repos"] button[hidden]');
+
+        $this->client->request('GET', '/profil/jeu');
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorNotExists('#mon-badge');
     }
 
     public function testExpositionInconnue(): void

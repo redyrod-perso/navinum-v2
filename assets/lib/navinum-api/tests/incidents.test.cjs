@@ -117,6 +117,15 @@ test('incidents (#546) : rien gardé ni envoyé si désactivé (option incidents
     assert.equal(lots.length, 0);
 });
 
+test('badges (#5) : refus décrits par le catalogue, jamais remontés comme incidents', async () => {
+    for (const code of ['BADGE_DEJA_ENREGISTRE', 'BADGE_DEJA_UTILISE', 'BADGE_DESACTIVE', 'BADGE_RESERVE']) {
+        const { api } = creer({ routes: { 'POST /api/visiteur/moi/badge': { status: 409, body: { error: 'Refusé', code } } } });
+        const erreur = await api.client.post('/api/visiteur/moi/badge', {}).catch((e) => e);
+        assert.equal(NavinumAPI.erreurs.decrire(erreur).code, code);
+        assert.equal(api.incidents.enAttente, 0, code);
+    }
+});
+
 test('incidents (#546) : refus attendus d’une saisie ignorés ; ignorer() en ajoute', async () => {
     const { api } = creer({ routes: {
         'POST /api/session/G/join': { status: 409, body: { error: 'Nom déjà pris', code: 'NOM_DEJA_PRIS' } },

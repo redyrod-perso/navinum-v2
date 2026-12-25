@@ -15,6 +15,8 @@ use ApiPlatform\Metadata\QueryParameter;
 use App\Dto\RfidGroupeOutput;
 use App\Repository\RfidGroupeRepository;
 use App\State\Provider\RfidGroupeProvider;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Serializer\Attribute\Groups;
@@ -60,10 +62,11 @@ class RfidGroupe
     public function __construct()
     {
         $this->initializeEntity();
+        $this->badges = new ArrayCollection();
     }
 
     #[ORM\Column(length: 255, nullable: false)]
-    #[Assert\NotBlank(message: 'Le nom ne peut pas être vide.', groups: ['rfid_groupe:create'])]
+    #[Assert\NotBlank(message: 'Le nom ne peut pas être vide.', groups: ['Default', 'rfid_groupe:create'])]
     #[Assert\Length(
         max: 255,
         maxMessage: 'Le nom ne peut pas dépasser {{ limit }} caractères.'
@@ -74,6 +77,10 @@ class RfidGroupe
     #[ORM\Column(type: 'boolean', options: ['default' => 1])]
     #[Groups(['rfid_groupe:write'])]
     private bool $isTosync = true;
+
+    /** @var Collection<int, Rfid> Badges du groupe (comptés sans les charger). */
+    #[ORM\OneToMany(targetEntity: Rfid::class, mappedBy: 'groupe', fetch: 'EXTRA_LAZY')]
+    private Collection $badges;
 
     public function getNom(): ?string
     {
@@ -95,5 +102,16 @@ class RfidGroupe
     {
         $this->isTosync = $isTosync;
         return $this;
+    }
+
+    /** @return Collection<int, Rfid> */
+    public function getBadges(): Collection
+    {
+        return $this->badges;
+    }
+
+    public function getNombreBadges(): int
+    {
+        return $this->badges->count();
     }
 }

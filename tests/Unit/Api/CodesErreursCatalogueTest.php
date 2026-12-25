@@ -20,10 +20,11 @@ final class CodesErreursCatalogueTest extends TestCase
     private const PAS_DES_CODES = [
         'ASC', 'DESC',          // tri Doctrine
         'CASCADE',              // onDelete Doctrine
+        'EXTRA_LAZY', 'NULL',   // chargement d'une relation, valeur DQL
         'SUPPRIMER',            // mot de confirmation de la suppression de compte (RGPD)
-        'UID', 'CSP',           // libellés de formulaires de l'admin
+        'CSP',                  // libellés de formulaires de l'admin
         'RIFF', 'WEBP',         // signature d'une image WebP (analyse de portrait, #405)
-        'NAVINUM_URL', 'INTERACTIFS_URL', 'DEFAULT_URI', 'APP_SECRET', 'MERCURE_JWT_SECRET', // variables d'environnement (#474)
+        'NAVINUM_URL', 'INTERACTIFS_URL', 'DEFAULT_URI', 'APP_SECRET', 'MERCURE_JWT_SECRET', 'BADGE_CLE', // variables d'environnement (#474)
     ];
 
     /** Contrôleurs qui répondent en JSON : toute réponse `['error' => …]` y porte un `code`. */

@@ -202,6 +202,36 @@ export class VisiteurAPI extends BaseResource {
     }
 
     /**
+     * Badge du compte connecté (#5) : `GET /api/visiteur/moi/badge`.
+     * @param {string} token
+     * @returns {Promise<{badge: ({depuis: string}|null)}>}
+     */
+    async badge(token) {
+        return this.client.get('/api/visiteur/moi/badge', { headers: { Authorization: `Bearer ${token}` } });
+    }
+
+    /**
+     * Rattache un badge au compte connecté : `POST /api/visiteur/moi/badge`. Passer par `api.rfid.activer()`, qui lit le badge.
+     * @param {string} token
+     * @param {{numero: string, remplacer?: boolean}} donnees - `remplacer: true` exigé si un autre badge est actif
+     * @returns {Promise<{badge: {depuis: string}, identifiant: (string|null)}>} `identifiant` : à écrire sur le badge (Web
+     *          NFC), donné cette seule fois ; null si ce badge était déjà celui du compte
+     * @throws {NavinumAPIError} `BADGE_DEJA_ENREGISTRE`, `BADGE_DEJA_UTILISE`, `BADGE_DESACTIVE`, `BADGE_RESERVE` (409)…
+     */
+    async activerBadge(token, donnees) {
+        return this.client.post('/api/visiteur/moi/badge', donnees, { discret: true, headers: { Authorization: `Bearer ${token}` } });
+    }
+
+    /**
+     * Détache le badge du compte connecté : `DELETE /api/visiteur/moi/badge`.
+     * @param {string} token
+     * @returns {Promise<void>}
+     */
+    async retirerBadge(token) {
+        await this.client.delete('/api/visiteur/moi/badge', { headers: { Authorization: `Bearer ${token}` } });
+    }
+
+    /**
      * Renvoie le lien de vérification de l'adresse du compte connecté (3 e-mails par 24 h au plus).
      * @param {string} token - Jeton visiteur d'un compte
      * @returns {Promise<{emailVerifie: boolean, envoye: boolean}>}

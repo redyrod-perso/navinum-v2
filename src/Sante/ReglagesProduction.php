@@ -18,6 +18,7 @@ final class ReglagesProduction
     public const SECRETS = [
         'APP_SECRET' => 'jetons des visiteurs, liens de compte, état OAuth',
         'MERCURE_JWT_SECRET' => 'jetons du temps réel',
+        'BADGE_CLE' => 'empreintes des numéros de badges',
     ];
     /** Fichiers versionnés dont les valeurs ne doivent pas servir en production. */
     public const FICHIERS_EXEMPLE = ['.env', '.env.prod'];

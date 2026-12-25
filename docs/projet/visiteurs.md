@@ -81,6 +81,36 @@
   (liste de textes, 1 Ko au plus) ; aucune route ni règle côté serveur. Ils sont donc dans l'export RGPD.
 - RGPD : dans l'export (`memoireDesInteractifs`), effacée à la suppression du compte et donc à la purge des invités.
 
+### Badges des visiteurs (#5)
+
+- **Le badge est prêté** : l'accueil le remet, le visiteur le rend, et il est **remis à zéro** (détaché de son joueur, qui
+  garde son compte et ses gains). Entité `Rfid`, service `App\Service\Badges`. Un badge a un joueur au plus, un joueur
+  un badge au plus (contraintes uniques, verrou consultatif pendant l'attribution) ; ce joueur est un compte **ou un
+  invité**. Désactiver un badge (perdu, volé) le retire aussi à son joueur.
+- **Le numéro n'est jamais gardé, affiché ni journalisé** : seulement son empreinte (HMAC-SHA256, clé `BADGE_CLE`). Forme
+  unique avant l'empreinte : sans espaces, `:` ni `-`, en majuscules ; 6 à 32 caractères de `0-9A-F`, hexadécimal ou
+  décimal selon le lecteur. Un même badge lu en hexadécimal par un lecteur et en décimal par un autre donne deux
+  numéros différents : régler tous les lecteurs du musée de la même façon.
+- **Identifiant Navinum** (`nvb1.…`, aléatoire) : à écrire sur le badge par Web NFC. Donné une seule fois, à
+  l'attribution ; seule son empreinte est gardée ; il change à chaque prêt.
+- **API**, pour un compte connecté (Bearer ; invité : 403 `NON_AUTORISE`), `App\Controller\Api\BadgeController` :
+  `GET /api/visiteur/moi/badge` → `{badge: {depuis}|null}` ; `POST` `{numero, remplacer?}` → `{badge, identifiant}` (un badge
+  inconnu est enregistré ; le badge déjà actif du joueur est accepté sans rien changer, `identifiant` null) ; `DELETE` → 204.
+  Refus 409 : `BADGE_DEJA_ENREGISTRE` (un autre badge est actif : renvoyer avec `remplacer: true`), `BADGE_DEJA_UTILISE`,
+  `BADGE_DESACTIVE`, `BADGE_RESERVE` (badge du personnel) ; 400 `VALIDATION` ; 429 `TROP_DE_TENTATIVES` (limiteur
+  `badge_activation`, 10 essais par quart d'heure et par visiteur).
+- **Remise à zéro chaque nuit** à 4 h, heure de Paris (`app:badges:remettre-a-zero`, `src/Schedule.php`) : seulement les
+  badges de type `visiteur` marqués « Remis à zéro chaque nuit », et prêtés avant 4 h (une tâche rattrapée en journée ne
+  retire pas les badges du matin). Jamais les badges `animateur` et `admin`. Même règle pour la remise à zéro d'un groupe.
+- **RGPD** : `badge` dans l'export (date du prêt) ; le badge est détaché à la suppression du compte et à la purge.
+- **Lecture dans le navigateur** : `api.rfid` de la librairie (README, « Badges »). Lecteur USB en mode clavier d'abord, réglé
+  pour envoyer le numéro puis **Entrée** ; un réglage en clavier américain sur un poste en AZERTY est compris par la librairie,
+  mais pas par les champs de l'admin, qui reçoivent les caractères tapés : régler le lecteur sur la langue du poste. Web NFC en
+  complément (Chrome sur Android) ; le numéro lu par un téléphone peut différer de celui d'un lecteur USB (ordre des octets) :
+  à vérifier avec les badges du musée avant de mélanger les deux.
+- **Dans le profil** : rubrique « Mon badge » (`portail.md`, « Mon profil »).
+- **Pas encore fait** : connexion en badgeant (postes, #128).
+
 ### Sécurité de l'API
 
 - Pare-feu `api` (`^/api`) **sans session** ; les futurs modes d'authentification (clé d'intégration n8n, jeton visiteur,

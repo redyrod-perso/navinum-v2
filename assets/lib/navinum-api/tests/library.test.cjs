@@ -175,7 +175,9 @@ test('ressources saisies dans l’admin : lecture seule (aucune création, modif
 // #216 : méthodes qui appelaient des routes inexistantes, et alias obsolètes, retirés
 test('aucune méthode vers une route inexistante ni alias obsolète', () => {
     const api = makeApi({});
-    for (const nom of ['parcours', 'rfid', 'logVisites']) assert.equal(api[nom], undefined, `api.${nom} retiré`);
+    // `api.rfid` désigne depuis #5 la lecture des badges, plus l'ancienne ressource de l'admin
+    assert.equal(api.rfid.getAll, undefined);
+    for (const nom of ['parcours', 'logVisites']) assert.equal(api[nom], undefined, `api.${nom} retiré`);
     assert.equal(api.expositions.getActive, undefined);
     assert.equal(api.interactifs.logInteraction, undefined);
     for (const m of ['identifier', 'courant', 'oublier', 'getByRfid', 'register', 'auth']) {

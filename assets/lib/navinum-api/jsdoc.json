@@ -11,6 +11,9 @@
       "src/modules/auth/Stockage.js",
       "src/modules/bandeau/VueCoins.js",
       "src/modules/portail",
+      "src/modules/rfid/Lecteur.js",
+      "src/modules/rfid/LecteurNfc.js",
+      "src/modules/rfid/LecteurUsb.js",
       "src/resources/PortailAPI.js",
       "src/resources/VisiteurAPI.js"
     ]
