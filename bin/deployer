@@ -7,11 +7,11 @@
 #   bin/deployer --retour <dossier de sauvegarde>  # revenir au commit et aux images d'avant ce déploiement
 #   bin/deployer --retour <dossier> --avec-base    # … et restaurer la base (demande de taper « oui »)
 #
-# Étapes : contrôles préalables, plan, sauvegarde (base, .env*, médias), mise à jour (code, image si le Dockerfile
-# change, conteneurs si leur configuration change, puis toujours composer, migrations, asset-map:compile,
-# cache:clear et redémarrage de l'application et du worker), imports des manifestes modifiés, vérifications, résumé.
-# Le script s'arrête à la première erreur et dit à quelle étape. Le journal va aussi dans deploiement.log du dossier
-# de sauvegarde. Documentation : docs/projet/environnements.md (« Déployer »).
+# Étapes : contrôles préalables, plan, sauvegarde (base, .env*, médias), arrêt du worker, mise à jour (code, image si
+# le Dockerfile change, conteneurs si leur configuration change, puis toujours composer, migrations, asset-map:compile,
+# cache:clear, redémarrage de l'application et du worker), imports des manifestes modifiés, vérifications, résumé.
+# Le script s'arrête à la première erreur et dit à quelle étape, et si le worker est resté arrêté. Le journal va aussi
+# dans deploiement.log du dossier de sauvegarde. Documentation : docs/projet/environnements.md (« Déployer »).
 #
 # Dépôt public : aucune adresse, aucun hôte, aucun secret ici. Le script lit l'environnement du serveur (adresses
 # publiques dans le conteneur de l'application, identifiants de la base dans le sien) et n'affiche jamais une valeur
@@ -41,6 +41,9 @@ echec() { printf "\nÉCHEC à l'étape « %s » : %s\n" "$ETAPE" "$*" >&2; exit 
 # shellcheck disable=SC2317,SC2329 # appelée par le trap ERR
 sur_erreur() { local code=$?; printf "\nÉCHEC à l'étape « %s » (commande en erreur ligne %s, code %s).\n" "$ETAPE" "$1" "$code" >&2; }
 trap 'sur_erreur $LINENO' ERR
+# Sortie recopiée dans le journal du dossier de sauvegarde. tee ignore l'interruption (Ctrl-C, connexion SSH coupée) :
+# sinon il s'arrêterait le premier, et ce que dit le script en sortant serait perdu.
+journaliser() { exec > >(trap '' INT HUP TERM; exec tee -a "$DOSSIER/deploiement.log") 2>&1; }
 
 aide() { sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; }
 
@@ -80,6 +83,56 @@ dans_app() { docker exec "$(conteneur app)" "$@"; }
 outil() { compose run --rm --no-deps -T --label traefik.enable=false app "$@"; }
 console() { outil php bin/console --no-interaction "$@"; }
 court() { git rev-parse --short "$1"; }
+
+# --- Worker arrêté pendant la mise à jour (#632) ----------------------------------------------------------------------
+# Entre la mise à jour du code et cache:clear, il démarrerait avec le nouveau code et l'ancien cache compilé (plantage en
+# boucle), ou traiterait une tâche avant les migrations. Il n'est relancé qu'une fois tout en place.
+WORKER=""          # son conteneur (« compose ps -q » ne montre plus un conteneur arrêté)
+WORKER_ARRETE=""   # moment de l'arrêt (SECONDS), vide quand il n'est pas arrêté par ce script
+COHERENT=1         # 0 tant que le code, les dépendances, la base et le cache ne vont pas ensemble
+# Commande qui le relance : par défaut Compose, qui le recrée si son image ou sa configuration a changé
+RELANCE=("${COMPOSE[@]}" up -d --no-deps --no-build worker)
+# arreter_worker [garder] : « garder » relancera le même conteneur, sans relire la configuration de Compose
+arreter_worker() {
+    WORKER=$(compose ps -q worker)
+    WORKER_ARRETE=$SECONDS
+    if [ -z "$WORKER" ]; then
+        # Déjà arrêté (mise à jour précédente restée en route) : pas question de le relancer avant la fin de celle-ci
+        COHERENT=0
+        WORKER=$(compose ps -a -q worker)
+    fi
+    WORKER=${WORKER%%$'\n'*}
+    if [ -z "$WORKER" ]; then info "Aucun conteneur worker : il sera créé après la mise à jour"; return 0; fi
+    if [ "${1:-}" = garder ]; then RELANCE=(docker start "$WORKER"); fi
+    docker stop "$WORKER" > /dev/null
+    info "Worker arrêté : e-mails, webhooks et tâches planifiées attendent la fin de la mise à jour"
+}
+relancer_worker() {
+    "${RELANCE[@]}" > /dev/null
+    info "Worker relancé, arrêté pendant $((SECONDS - WORKER_ARRETE)) s"
+    FAIT+=("worker arrêté pendant $((SECONDS - WORKER_ARRETE)) s, puis relancé")
+    WORKER_ARRETE=""
+}
+# Toute sortie du script (erreur, Ctrl-C, connexion coupée) avec le worker arrêté : relancé si tout va ensemble (rien
+# n'a encore changé, ou la mise à jour est finie), sinon laissé arrêté, et c'est dit.
+# shellcheck disable=SC2317,SC2329 # appelée par le trap EXIT
+a_la_sortie() {
+    local code=$?
+    [ -n "$WORKER_ARRETE" ] || return 0
+    trap - ERR
+    trap '' INT HUP TERM PIPE
+    set +e
+    if [ "$COHERENT" = 1 ] && "${RELANCE[@]}" > /dev/null; then
+        printf '\nWorker relancé malgré cet arrêt du script (arrêté pendant %s s).\n' "$((SECONDS - WORKER_ARRETE))" >&2
+    else
+        printf '\nATTENTION : LE WORKER EST ARRÊTÉ (e-mails, webhooks et tâches planifiées en attente).\n' >&2
+        [ "$COHERENT" = 1 ] || printf '  Pas relancé : la mise à jour est restée en route, il planterait ou travaillerait sur une base pas à jour.\n' >&2
+        printf '  Revenir en arrière (le worker est relancé) : bin/deployer --retour %s\n' "$DOSSIER" >&2
+        printf '  Ou finir la mise à jour (composer install, migrations, asset-map:compile, cache:clear), puis : %s\n' "${RELANCE[*]}" >&2
+    fi
+    exit "$code"
+}
+trap a_la_sortie EXIT
 
 arbre_propre() {
     local modifies
@@ -147,7 +200,7 @@ afficher_plan() {
     printf '\n'
     if [ "$IMAGE" = 1 ]; then info "Image : le Dockerfile change → images actuelles étiquetées avant-$(court "$de"), puis build de app et worker"
     else info "Image : inchangée"; fi
-    if [ "$IMAGE" = 1 ] || [ "$RECREER" = 1 ]; then info "Conteneurs : recréés (up -d app worker)"
+    if [ "$IMAGE" = 1 ] || [ "$RECREER" = 1 ]; then info "Conteneurs : recréés (up -d app, puis worker à la fin)"
     else info "Conteneurs : gardés (Caddyfile, docker-compose*, .env inchangés)"; fi
     if [ ${#MIGRATIONS[@]} -gt 0 ]; then info "Migrations nouvelles (${#MIGRATIONS[@]}) :"; for m in "${MIGRATIONS[@]}"; do info "  $m"; done
     else info "Migrations : aucune nouvelle"; fi
@@ -155,6 +208,8 @@ afficher_plan() {
     else info "Manifestes : aucun modifié"; fi
     if [ ${#JEUX_MODIFIES[@]} -gt 0 ]; then info "Jeux de données modifiés (non chargés sans --jeu <nom>) : ${JEUX_MODIFIES[*]}"; fi
     if [ ${#JEUX[@]} -gt 0 ]; then info "Jeux de données à charger (--jeu) : ${JEUX[*]}"; fi
+    info "Worker : arrêté avant la mise à jour du code, relancé après les migrations et cache:clear (durée affichée ;"
+    info "  pendant ce temps, tâches planifiées sautées, e-mails et webhooks en attente)"
     info "Toujours : composer install --no-dev, migrations, asset-map:compile, cache:clear, redémarrage app et worker"
 }
 
@@ -180,9 +235,11 @@ mettre_a_jour_app() {
     console asset-map:compile
     console cache:clear
     FAIT+=("asset-map:compile" "cache:clear")
+    COHERENT=1
     etape "Redémarrage de l'application et du worker"
-    docker restart "$(conteneur app)" "$(conteneur worker)" > /dev/null
-    FAIT+=("redémarrage app et worker")
+    docker restart "$(conteneur app)" > /dev/null
+    FAIT+=("redémarrage app")
+    relancer_worker
     info "Attente de l'application (healthy, ${ATTENTE} s au plus)…"
     attendre_app || echec "l'application n'est pas « healthy » après ${ATTENTE} s (docker logs $(conteneur app))"
     info "Application prête"
@@ -266,7 +323,7 @@ resume() {
 retour() {
     DOSSIER=${RETOUR%/}
     [ -f "$DOSSIER/commit" ] || echec "$DOSSIER n'est pas une sauvegarde de bin/deployer (fichier commit absent)"
-    exec > >(tee -a "$DOSSIER/deploiement.log") 2>&1
+    journaliser
     printf '\n##### Retour arrière du %s\n' "$(date '+%d/%m/%Y %H:%M')"
     etape "Contrôles du retour"
     arbre_propre
@@ -276,8 +333,16 @@ retour() {
     info "Commit actuel : $(git log -1 --format='%h %s' HEAD)"
     info "Retour à : $(git log -1 --format='%h %s' "$avant")"
 
+    etape "Arrêt du worker"
+    if [ -f "$DOSSIER/images" ]; then RELANCE=("${COMPOSE[@]}" up -d --no-deps --no-build --force-recreate worker); fi
+    # La configuration à défaire peut être celle qui empêche Compose de répondre : le retour ne doit pas en dépendre
+    if compose ps -q worker > /dev/null 2>&1; then arreter_worker
+    else avertir "Compose ne répond pas avec le code actuel : worker arrêté juste après le retour du code"; fi
+
     etape "Retour au commit d'avant"
     git reset --keep "$avant"
+    [ -n "$WORKER_ARRETE" ] || arreter_worker
+    COHERENT=0
     FAIT+=("code remis à $(court "$avant")")
     if [ -f "$DOSSIER/images" ]; then
         while read -r service image sauvee; do
@@ -285,10 +350,10 @@ retour() {
             docker tag "$sauvee" "$image"
             info "$service : $image ← $sauvee"
         done < "$DOSSIER/images"
-        compose up -d --no-build --force-recreate app worker
+        compose up -d --no-build --force-recreate app
         FAIT+=("images d'avant remises, conteneurs recréés")
     else
-        compose up -d --no-build app worker
+        compose up -d --no-build app
     fi
     mettre_a_jour_app
 
@@ -304,9 +369,11 @@ retour() {
         [ -s "$DOSSIER/base.dump" ] || echec "$DOSSIER/base.dump absent ou vide"
         read -r -p "  Restaurer la base maintenant ? Tapez « oui » : " reponse < /dev/tty || reponse=""
         if [ "$reponse" = oui ]; then
-            docker stop "$(conteneur worker)" > /dev/null
+            arreter_worker
+            COHERENT=0
             docker exec -i "$(conteneur database)" "${restaurer[@]}" < "$DOSSIER/base.dump"
-            compose up -d --no-build worker
+            COHERENT=1
+            relancer_worker
             docker restart "$(conteneur app)" > /dev/null
             attendre_app || echec "l'application n'est pas « healthy » après la restauration"
             FAIT+=("base restaurée")
@@ -328,7 +395,7 @@ deployer() {
         local n=2 base=$DOSSIER
         while [ -e "$DOSSIER" ]; do DOSSIER="$base-$n"; n=$((n + 1)); done
         ( umask 077; mkdir -p "$DOSSIER" && : > "$DOSSIER/deploiement.log" ) || echec "impossible de créer $DOSSIER"
-        exec > >(tee -a "$DOSSIER/deploiement.log") 2>&1
+        journaliser
         printf '##### Déploiement du %s\n' "$(date '+%d/%m/%Y %H:%M')"
     fi
 
@@ -378,15 +445,22 @@ deployer() {
     umask "$masque"
     FAIT+=("sauvegarde (base, .env*, médias)")
 
+    etape "Arrêt du worker"
+    # Conteneur gardé si sa configuration ne change pas, sinon recréé au moment de le relancer
+    if [ "$IMAGE" = 1 ] || [ "$RECREER" = 1 ]; then arreter_worker; else arreter_worker garder; fi
+
     etape "Mise à jour du code"
     git merge --ff-only --quiet "$cible"
+    COHERENT=0
     info "Code : $(git log -1 --format='%h %s' HEAD)"
     if [ "$avant" = "$cible" ]; then FAIT+=("code inchangé ($(court "$cible"))")
     else FAIT+=("code mis à jour : $(court "$avant") → $(court "$cible")"); fi
     if [ "$IMAGE" = 1 ]; then
         etape "Image (le Dockerfile change)"
         for service in app worker; do
-            image=$(docker inspect -f '{{.Config.Image}}' "$(conteneur "$service")")
+            id=$WORKER
+            if [ "$service" = app ] || [ -z "$id" ]; then id=$(conteneur "$service"); fi
+            image=$(docker inspect -f '{{.Config.Image}}' "$id")
             sauvee="${image%:*}:avant-$(court "$avant")"
             docker tag "$image" "$sauvee"
             printf '%s %s %s\n' "$service" "$image" "$sauvee" >> "$DOSSIER/images"
@@ -397,7 +471,7 @@ deployer() {
     fi
     if [ "$IMAGE" = 1 ] || [ "$RECREER" = 1 ]; then
         etape "Conteneurs"
-        compose up -d app worker
+        compose up -d app
         FAIT+=("conteneurs recréés")
     fi
     mettre_a_jour_app migrations
