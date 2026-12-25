@@ -120,7 +120,9 @@ final class RendezVousTest extends WebTestCase
     /** Parties du jeu en base. @return list<array<string, mixed>> */
     private function parties(): array
     {
-        return array_values(array_filter(static::getContainer()->get(Parties::class)->toutes(), fn (array $s): bool => ($s['interactif'] ?? null) === $this->jeu));
+        $parties = static::getContainer()->get(Parties::class);
+
+        return array_values(array_filter(array_map($parties->get(...), $parties->aSuivre()), fn (?array $s): bool => null !== $s && ($s['interactif'] ?? null) === $this->jeu));
     }
 
     private function appel(string $methode, string $url, ?string $jeton = null, ?array $corps = null): array

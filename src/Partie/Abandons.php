@@ -32,11 +32,11 @@ final class Abandons
     ) {
     }
 
-    /** Passe en revue les parties actives ; rend le nombre de parties closes. */
+    /** Passe en revue les parties actives, sauf celles qui sont finies ; rend le nombre de parties closes. */
     public function suivre(?int $maintenant = null): int
     {
         $closes = 0;
-        foreach (array_keys($this->parties->toutes()) as $sessionId) {
+        foreach ($this->parties->aSuivre() as $sessionId) {
             $abonnes = $this->presence->abonnes(SessionController::sessionTopic($sessionId));
             $noms = null === $abonnes ? null : array_values(array_filter(array_map(static fn (array $p): mixed => $p['joueur'] ?? null, $abonnes), 'is_string'));
             $close = $this->parties->sousVerrou($sessionId, function () use ($sessionId, $noms, $maintenant): bool {
