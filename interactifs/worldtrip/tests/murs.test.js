@@ -6,7 +6,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import {
     DELAI_RETOUR, MARGE, PLAN_PROCHE, RECUL_COURT, RECUL_MIN, REGARD_MAX, TANGAGE_MAX, TANGAGE_MONTEE, directionRecul, distanceCylindre, distanceObstacle,
     distancePrisme, monteeVoulue, obstaclesPourCamera, placerCamera, planProche, reculDepart, reculLibre, regardReleve, suivreRecul, visee,
@@ -291,11 +291,23 @@ test('place de la Bourse : frôler un réverbère ou une pile de barriques ne bo
     }
 });
 
+test('toute ville : chaque tente ou baraque de ses règles (`abris`) a son toit en pente dans son plan (`toits`)', () => {
+    const lire = (url) => JSON.parse(readFileSync(url));
+    const ign = new URL('../outils/ign/', import.meta.url);
+    // La première ville, Marseille, a ses règles à la racine ; les autres, dans un dossier à leur nom
+    const villes = [['marseille', new URL('1880.json', ign)], ...readdirSync(ign, { withFileTypes: true })
+        .filter((d) => d.isDirectory() && existsSync(new URL(`${d.name}/1880.json`, ign)))
+        .map((d) => [d.name, new URL(`${d.name}/1880.json`, ign)])];
+    assert.ok(villes.some(([ville]) => ville === 'bordeaux'));
+    for (const [ville, regles] of villes) {
+        const places = (liste = []) => liste.map(({ id, x, z }) => [id, x, z]);
+        const { toits } = lire(new URL(`../src/scenes/${ville}/plan.json`, import.meta.url));
+        assert.deepEqual(places(toits), places(lire(regles).abris), `${ville} : recopiez \`abris\` dans \`toits\` du plan (outils/README.md)`);
+        for (const t of toits ?? []) assert.ok(t.bas > 0 && t.haut > t.bas, `${ville}, ${t.id} : bas et haut du toit`);
+    }
+});
+
 test('tentes du quai : la caméra suit la toile en pente, sans mur invisible au bord', () => {
-    const lire = (f) => JSON.parse(readFileSync(new URL(f, import.meta.url)));
-    const { toits } = lire('../src/scenes/bordeaux/plan.json');
-    const { abris } = lire('../outils/ign/bordeaux/1880.json');
-    assert.deepEqual(toits.map(({ id, x, z }) => [id, x, z]), abris.map(({ id, x, z }) => [id, x, z]), 'plan à jour');
     // Tente de 15 × 8 m, faîte le long de z, en terrain à 3 m ; le personnage au pied du long côté (x = 4)
     const tente = { polygone: [[-4, -7.5], [-4, 7.5], [4, 7.5], [4, -7.5]], min: [-4, -1000, -7.5], max: [4, 7.8, 7.5] };
     const [pente] = obstaclesPourCamera([tente], () => 3, [{ x: 0, z: 0, bas: 0.35, haut: 4.8 }]);

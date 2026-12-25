@@ -1681,6 +1681,13 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   tenez-vous-y partout. Un étal haut de 2,3 m « depuis le sol », comparé tel quel à l'altitude de la caméra, reste sous
   terre dès que le sol monte : la caméra le traverse. Dans WorldTrip, les obstacles posés (bas à 0) sont relevés du sol
   une fois pour la caméra (`obstaclesPourCamera()`, `src/logique/camera.js`) ; testez-le sur un sol en hauteur.
+- **Caméra à la 3e personne près des obstacles** (WorldTrip 0.70.1 et 0.70.2, `src/logique/camera.js`) : l'obstacle qui arrête le
+  personnage n'est pas toujours celui qui doit arrêter la caméra.
+  - Un **petit objet** (poteau, pile, étal) ne la rapproche pas ; elle passe au-dessus si elle devait finir dedans.
+  - Un **toit en pente** (tente) a sa vraie forme, pas un bloc droit : sinon, un mur invisible à son bord.
+  - Un **mur** la fait d'abord monter un peu, le regard relevé vers les lieux, puis se rapprocher en ~0,2 s, jamais en une image.
+  - **À tester en jeu** : buter contre chaque sorte d'objet, le longer, tourner la caméra autour. Une course en ligne droite ne montre
+    presque rien ; rejouer la caméra hors du jeu, avec des virages, sur les vrais obstacles désigne vite les fautifs.
 - **Un décor tiré au sort par un script doit connaître les trajets du jeu** (#516) : le ferry-boat de WorldTrip
   traversait un voilier posé au hasard. Faites lire au script le plan de la scène (routes, points d'intérêt), laissez
   la place vide sans changer les tirages suivants, et écrivez les emprises posées dans un petit fichier versionné que
