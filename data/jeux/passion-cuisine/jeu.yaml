@@ -1,19 +1,21 @@
 # Passion « Cuisine » (#409) : les jeux existants déclinés sur un thème, sans rien changer à leur code. Partie 1 : le quiz
-# (3 thèmes de 10 questions, de la plus facile à la plus difficile) et Dévoilement (8 images). Format : data/jeux/README.md.
+# (3 thèmes de 10 questions, de la plus facile à la plus difficile) et Dévoilement (8 images). Partie 2 : les 7 différences
+# (deux tableaux, un facile et un difficile). Format : data/jeux/README.md.
 #
 # TEXTES À VALIDER par le porteur ou le musée : questions, réponses et anecdotes. La source de chaque fait est notée en
 # commentaire (`# source :`), jamais affichée au joueur ; pages ou extraits consultés le 2026-12-25. Images : domaine public ou CC0,
 # sources et licences ci-dessous et dans LICENCE.md.
 #
 # Les huit images de Dévoilement sont livrées dans le dossier du jeu (interactifs/devoilement/public/images/cuisine/, crédits
-# dans son manifeste) : la configuration d'une étape ne peut pas désigner une image d'un jeu de données (`@image:cle`).
+# dans son manifeste), les deux scènes des 7 différences dans interactifs/sept-differences/public/scenes/ : la configuration d'une étape ne peut pas désigner une image d'un jeu de données (`@image:cle`).
 #
-# Secrets : la bonne réponse et l'anecdote d'une question du quiz restent sur le serveur jusqu'à la réponse. Le quiz du cartel
+# Secrets : la bonne réponse et l'anecdote d'une question du quiz restent sur le serveur jusqu'à la réponse, comme les zones des
+# 7 différences, leur libellé et leur anecdote jusqu'à la trouvaille. Le quiz du cartel
 # de Dévoilement est lu par le navigateur (réglage du jeu) : il ne rapporte rien, et rien n'y est secret.
 # Exposition « en ligne » (#313) : un jeu de données ne règle pas le mode, l'exposition prend celui du portail (en ligne par
 # défaut) ; sur un portail « sur place », le choisir dans la fiche de l'exposition.
 titre: Passion cuisine
-description: Exposition « Cuisine », un parcours avec le quiz (3 thèmes, 30 questions) et Dévoilement (8 tableaux et photos).
+description: Exposition « Cuisine », un parcours avec le quiz (3 thèmes, 30 questions), Dévoilement (8 tableaux et photos) et les 7 différences (2 tableaux).
 environnements: [dev, prod, test]
 
 image:
@@ -60,6 +62,13 @@ image:
     auteur: 'Franz Eugen Köhler'
     source: https://commons.wikimedia.org/wiki/File:Capsicum_annuum_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-027.jpg
     licence: Domaine public
+  scene-raisin:
+    fichier: images/scene/grappe-de-raisin.webp
+    titre: 'La Marchande de fruits (1629), la grappe de raisin détourée'
+    texteAlternatif: 'Une grappe de raisin blanc suspendue par sa tige.'
+    auteur: 'Louise Moillon'
+    source: https://commons.wikimedia.org/wiki/File:Louise_Moillon_-_Marchande_de_fruits,_1629.jpg
+    licence: Domaine public
 
 typologie:
   joueur:
@@ -74,6 +83,8 @@ interactif:
     manifeste: public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/navinum.json
   devoilement:
     manifeste: public/interactifs/579aa144-dca7-4ed9-bb5a-c82d218a5154/navinum.json
+  differences:
+    manifeste: public/interactifs/01a2240c-0aaa-7209-9a74-ca602ee32fd1/navinum.json
 
 exposition:
   cuisine:
@@ -81,8 +92,8 @@ exposition:
     slug: cuisine
     synopsis: Épices, recettes du monde et tables de peintres. Passe en cuisine, on t'attend !
     description: >-
-      D'où vient la tomate ? Que mange-t-on à une noce de village en 1568 ? Réponds au quiz, puis dévoile huit images où l'on
-      cuisine, où l'on vend et où l'on se régale, de Bruegel à Van Gogh.
+      D'où vient la tomate ? Que mange-t-on à une noce de village en 1568 ? Réponds au quiz, dévoile huit images où l'on
+      cuisine, où l'on vend et où l'on se régale, de Bruegel à Van Gogh, puis cherche ce qui a changé dans deux tableaux.
     logo: '@image:cezanne'
     illustration: '@image:marche'
     scene:
@@ -490,3 +501,90 @@ parcours:
                 question: 'Quel gros légume blanc est posé tout devant, au milieu ?'
                 reponse: 'Un chou-fleur'
                 leurres: ['Un navet', 'Un céleri-rave']
+      - interactif: '@interactif:differences'
+        ordre: 3
+        titre: Le coup d'œil du chef
+        slug: coup-d-oeil-du-chef
+        scene:
+          sol: { image: '@image:nappe' }
+          couleur: '#e0894f'
+          objets:
+            - { image: '@image:scene-piment', taille: 0.7, animation: aucune }
+            - { image: '@image:scene-raisin', taille: 1, animation: balance }
+        config:
+          mode: cooperatif
+          duree: 240
+          scenes:
+            # source : https://commons.wikimedia.org/wiki/File:Johannes_Vermeer_-_Het_melkmeisje_-_Google_Art_Project.jpg
+            - id: laitiere
+              titre: 'La Laitière de Vermeer'
+              niveau: facile
+              image: scenes/laitiere-original.webp
+              imageModifiee: scenes/laitiere-modifiee.webp
+              largeur: 1024
+              hauteur: 768
+              texteAlternatif: 'Dans une cuisine, près d''une fenêtre, une femme en bonnet blanc et tablier bleu verse du lait. Autour d''elle : du pain, une corbeille, un pichet, un panier et un seau accrochés au mur.'
+              credit: 'Johannes Vermeer, vers 1660, domaine public, via Wikimedia Commons ; image recadrée, différences ajoutées par Navinum'
+              differences:
+                # source : https://en.wikipedia.org/wiki/Verjuice
+                # source : https://fr.wikipedia.org/wiki/Verjus
+                - { x: 833, y: 238, r: 105, libelle: 'Une grappe de raisin est accrochée au mur',
+                    anecdote: 'Avec du raisin encore vert, on faisait au Moyen Âge le verjus : un jus très acide qui relevait les sauces.' }
+                # source : https://en.wikipedia.org/wiki/The_Milkmaid_(Vermeer)
+                # source : https://www.essentialvermeer.com/catalogue/milkmaid.html
+                - { x: 213, y: 631, r: 88, libelle: 'Le pain de la corbeille est devenu un tas de pommes',
+                    anecdote: 'Regarde la croûte du vrai pain : Vermeer l''a peinte avec une foule de petits points clairs, comme des grains de lumière.' }
+                # source : https://www.essentialvermeer.com/catalogue/milkmaid.html
+                - { x: 284, y: 230, r: 92, libelle: 'Le seau de métal a disparu',
+                    anecdote: 'On voit des seaux de ce genre dans beaucoup de tableaux hollandais de l''époque. Celui de Vermeer est plus petit et plus décoré que la plupart.' }
+                # source : https://www.rijksmuseum.nl/en/press/press-releases/rijksmuseum-reveals-major-discoveries-on-vermeer-s-painting-the-milkmaid
+                - { x: 356, y: 488, r: 72, libelle: 'La cruche rouge est devenue verte',
+                    anecdote: 'En 2022, des chercheurs ont trouvé un porte-cruches caché sous la peinture, derrière la tête de la servante. Vermeer l''avait esquissé, puis recouvert.' }
+                # source : https://www.essentialvermeer.com/catalogue/milkmaid.html
+                - { x: 668, y: 388, r: 70, libelle: 'La manche verte est devenue violette',
+                    anecdote: 'Ce sont de fausses manches : on les enfilait par-dessus les vraies pour ne pas les tacher en travaillant.' }
+                # source : https://www.essentialvermeer.com/catalogue/milkmaid.html
+                # source : https://en.wikipedia.org/wiki/The_Milkmaid_(Vermeer)
+                - { x: 20, y: 99, r: 64, libelle: 'Deux carreaux de la fenêtre sont devenus rouges',
+                    anecdote: 'À l''époque, une fenêtre était faite de petits morceaux de verre tenus par du plomb. Cherche bien : Vermeer a peint un carreau fendu.' }
+                # source : https://en.wikipedia.org/wiki/The_Milkmaid_(Vermeer)
+                # source : https://www.essentialvermeer.com/catalogue/milkmaid.html
+                - { x: 431, y: 643, r: 57, libelle: 'Un morceau de pain est devenu une pêche',
+                    anecdote: 'Du lait et du pain en morceaux : elle prépare peut-être un pudding, une bonne façon de ne pas gaspiller le pain rassis.' }
+            # source : https://commons.wikimedia.org/wiki/File:Louise_Moillon_-_Marchande_de_fruits,_1629.jpg
+            - id: marchande
+              titre: 'La Marchande de fruits de Louise Moillon'
+              niveau: difficile
+              image: scenes/marchande-original.webp
+              imageModifiee: scenes/marchande-difficile.webp
+              largeur: 1024
+              hauteur: 768
+              texteAlternatif: 'Derrière un étal, une jeune femme verse des pommes dans une corbeille. Autour d''elle : du raisin, des pêches, des prunes sur un plat, des abricots et des cerises.'
+              credit: 'Louise Moillon, 1629, domaine public, via Wikimedia Commons ; image recadrée, différences ajoutées par Navinum'
+              differences:
+                # source : https://commons.wikimedia.org/wiki/File:Louise_Moillon_-_Marchande_de_fruits,_1629.jpg
+                # source : https://fr.wikipedia.org/wiki/Louise_Moillon
+                - { x: 574, y: 239, r: 19, libelle: 'Le nœud rouge du corsage est devenu bleu',
+                    anecdote: 'Louise Moillon a signé ce tableau en 1629. Elle avait environ dix-neuf ans !' }
+                # source : https://fr.wikipedia.org/wiki/Pomme
+                # source : https://fr.wikipedia.org/wiki/Pectine
+                - { x: 578, y: 431, r: 30, libelle: 'Une pomme rouge est devenue verte',
+                    anecdote: 'Les pommes contiennent de la pectine, surtout dans leurs pépins. C''est elle qui aide les confitures à prendre.' }
+                # source : https://awarewomenartists.com/artiste/louise-moillon
+                # source : https://en.wikipedia.org/wiki/Louise_Moillon
+                - { x: 80, y: 663, r: 21, libelle: 'Les grains de raisin tombés sur la table sont devenus noirs',
+                    anecdote: 'Chez les Moillon, on peignait en famille : le père, le beau-père et un frère de Louise étaient peintres eux aussi.' }
+                # source : https://fr.wikipedia.org/wiki/Pruine
+                - { x: 281, y: 697, r: 22, libelle: 'Une prune violette est devenue jaune',
+                    anecdote: 'Le voile bleuté des prunes s''appelle la pruine. Cette fine couche de cire protège le fruit.' }
+                # source : https://awarewomenartists.com/artiste/louise-moillon
+                # source : https://en.wikipedia.org/wiki/Louise_Moillon
+                - { x: 577, y: 705, r: 24, libelle: 'Le petit morceau de pomme a disparu',
+                    anecdote: 'Le roi d''Angleterre Charles Ier possédait cinq tableaux de Louise Moillon.' }
+                # source : https://en.wikipedia.org/wiki/Louise_Moillon
+                # source : https://fr.wikipedia.org/wiki/Louise_Moillon
+                - { x: 72, y: 153, r: 14, libelle: 'Un grain de raisin blanc est devenu rouge',
+                    anecdote: 'Louise Moillon est l''une des premières en France à réunir des personnages et une nature morte dans un même tableau.' }
+                # source : https://fr.wikipedia.org/wiki/Abricot
+                - { x: 707, y: 636, r: 22, libelle: 'Un abricot est devenu vert',
+                    anecdote: 'Le nom savant de l''abricotier, Prunus armeniaca, veut dire « prune d''Arménie ».' }
