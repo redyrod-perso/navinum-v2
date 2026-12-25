@@ -2523,3 +2523,14 @@ personnage court à 12 m/s (au lieu de 4,6) pendant 3,9 s, avec le son bionique 
   bloc droit de l'obstacle, qui dressait un mur invisible au bord des tentes.
 - **Mouvements réduits** : aussitôt en place, comme avant.
 - **Tests** : `tests/murs.test.js`, `tests/obstacles-poses.test.js`. Manifeste **0.70.2**. Socle et librairie : rien.
+
+## Super course : plan de drone
+
+- **La caméra vient derrière le personnage**, dans la direction où il court (`src/logique/drone.js`).
+- **Vue dégagée** (`vueDegagee()` : 14 m libres derrière, aucun bâtiment sur 60 m devant) : elle recule à 14 m, monte et regarde
+  l'horizon en 1 s, puis revient au zoom du joueur. Dans une rue étroite ou sinueuse, elle se place seulement derrière lui.
+- **Le cap est gardé** pendant qu'elle tourne : « droite » tenue continue tout droit, au lieu de faire courir en rond, jusqu'à ce que
+  le joueur change de direction.
+- **Le joueur garde la main** : s'il tourne la caméra, elle ne bouge plus seule jusqu'à la super course suivante. Mouvements
+  réduits : pas de plan de drone.
+- **Tests** : `tests/drone.test.js`. Manifeste **0.71.0**. Socle et librairie : rien.

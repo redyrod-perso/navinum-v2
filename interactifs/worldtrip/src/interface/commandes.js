@@ -27,7 +27,7 @@ function focusSurUneSaisie(cible) {
  * (son toucher dit que la direction vient du doigt et non du clavier, #515) ; `camera` : réglage de départ ; `options()` rend
  * { sensibilite, inverser, reculMax } (réglages du menu, recul maximal du cran, #521) ; `actif()` dit si le jeu accepte les commandes (aucun panneau ouvert) ;
  * `raccourcis` : { interagir, carnet, autour, menu }, fonctions appelées par E ou Entrée, J, Tab et Échap.
- * Rend { direction(), course(), camera: { etat() }, zoomer(sens), relacher(), arreter() } ; `zoomer(1)` recule d'un
+ * Rend { direction(), course(), camera: { etat(), orienter(lacet) }, zoomer(sens), relacher(), arreter() } ; `zoomer(1)` recule d'un
  * pas, `zoomer(-1)` avance (boutons + / − de l'écran).
  */
 export function ecouterCommandes({ zone, deplacement, joystick = null, camera, options = () => ({}), actif = () => true, raccourcis = {} }) {
@@ -122,7 +122,8 @@ export function ecouterCommandes({ zone, deplacement, joystick = null, camera, o
         course() {
             return demande().course;
         },
-        camera: { etat: () => cam },
+        /** `orienter(lacet)` : le jeu tourne la caméra (plan de drone de la super course, src/logique/drone.js). */
+        camera: { etat: () => cam, orienter: (lacet) => { cam = { ...cam, lacet }; } },
         zoomer: pas,
         /** Un panneau s'ouvre : Maj et doigts sur la caméra relâchés (le déplacement s'arrête seul, `actif()` étant faux). */
         relacher: toutRelacher,
