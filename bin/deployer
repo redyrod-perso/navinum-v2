@@ -340,9 +340,10 @@ retour() {
     else avertir "Compose ne répond pas avec le code actuel : worker arrêté juste après le retour du code"; fi
 
     etape "Retour au commit d'avant"
-    git reset --keep "$avant"
+    local coherent=$COHERENT
+    COHERENT=0 # avant git, comme pour un déploiement
+    git reset --keep "$avant" || { COHERENT=$coherent; echec "git refuse le retour du code"; }
     [ -n "$WORKER_ARRETE" ] || arreter_worker
-    COHERENT=0
     FAIT+=("code remis à $(court "$avant")")
     if [ -f "$DOSSIER/images" ]; then
         while read -r service image sauvee; do
@@ -450,8 +451,11 @@ deployer() {
     if [ "$IMAGE" = 1 ] || [ "$RECREER" = 1 ]; then arreter_worker; else arreter_worker garder; fi
 
     etape "Mise à jour du code"
-    git merge --ff-only --quiet "$cible"
+    # Avant git, pas après : une interruption pendant qu'il écrit laisse déjà le nouveau code en place. Refusée par git,
+    # la mise à jour n'a rien changé.
+    local coherent=$COHERENT
     COHERENT=0
+    git merge --ff-only --quiet "$cible" || { COHERENT=$coherent; echec "git refuse la mise à jour du code"; }
     info "Code : $(git log -1 --format='%h %s' HEAD)"
     if [ "$avant" = "$cible" ]; then FAIT+=("code inchangé ($(court "$cible"))")
     else FAIT+=("code mis à jour : $(court "$avant") → $(court "$cible")"); fi

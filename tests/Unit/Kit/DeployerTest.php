@@ -368,6 +368,30 @@ final class DeployerTest extends TestCase
         yield 'interruption au clavier' => ['cache:clear=kill -INT $PPID; kill -INT $$'];
     }
 
+    /**
+     * Coupure juste après l'arrivée du nouveau code, avant que le script reprenne la main : le worker ne doit pas être
+     * relancé avec l'ancien cache.
+     */
+    public function testCoupurePendantLaMiseAJourDuCodeLeWorkerResteArrete(): void
+    {
+        $this->ecrire('README.md', "Modifié\n");
+        $this->publier('Texte');
+        $crochets = $this->racine.'/prod/.git/hooks';
+        if (!is_dir($crochets)) {
+            mkdir($crochets);
+        }
+        // git lance ce crochet une fois le code en place ; son parent est git, dont le parent est le script
+        file_put_contents($crochets.'/post-merge', "#!/bin/sh\nkill -HUP \"\$(ps -o ppid= -p \"\$PPID\" | tr -d ' ')\"\n");
+        chmod($crochets.'/post-merge', 0o755);
+
+        [$code, $sortie] = $this->lancerAvecFauxDocker();
+
+        $this->assertNotSame(0, $code, $sortie);
+        $this->assertSame($this->tete('dev'), $this->tete('prod'), 'nouveau code en place');
+        $this->assertStringContainsString('ATTENTION : LE WORKER EST ARRÊTÉ', $sortie);
+        $this->assertFalse($this->workerEnMarche(), $sortie);
+    }
+
     /** Le retour arrière doit marcher même si c'est la nouvelle configuration de Compose qui est cassée. */
     public function testLeRetourMarcheQuandComposeNeRepondPlusAvecLeNouveauCode(): void
     {
