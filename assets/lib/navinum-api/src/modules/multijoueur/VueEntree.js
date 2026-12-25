@@ -130,6 +130,7 @@ export class VueEntree extends Vue {
                 m.seul ? carte('seul', false, 'seul', 'Jouer seul', 'Une partie rien que pour toi.', () => e.jouerSeul()) : null,
                 this.erreur(m),
                 m.montrer ? this.seMontrer(m, 'Me montrer aux autres et rejoindre', () => e.seMontrerEtRejoindre()) : null,
+                m.sortie ? this.bouton('sortie', 'nv-bouton nv-entree__sortie', () => e.versPortail(), m.sortie) : null,
                 m.message ? this.el('p', { class: 'nv-entree__message', role: 'status' }, m.message) : null),
         ];
     }

@@ -5218,6 +5218,29 @@ test('entrée en partie (#426) : code nettoyé, partage et copie du lien, partie
     assert.equal(lancable({ joueurs: [{}] }), true, 'minimum 1 par défaut');
 });
 
+test('entrée en partie : versPortail quitte la partie, sans attendre plus de 2 s un réseau lent', async (t) => {
+    const { routes } = serveurInvitation();
+    const api = connecter(makeApi(routes), 'Léa');
+    const visites = [];
+    api.bandeau.naviguer = (url) => visites.push(url);
+    let quittee = 0;
+    let etape = 'lobby';
+    const partie = { etat: () => ({ etape }), onChange: () => () => {}, quitter: () => { quittee += 1; return new Promise(() => {}); } };
+    const entree = new NavinumAPI.Entree(api, partie);
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const depart = entree.versPortail();
+    await new Promise(setImmediate); // setTimeout est simulé
+    assert.deepEqual([quittee, visites], [1, []], 'la partie est quittée d’abord');
+    t.mock.timers.tick(2000);
+    await depart;
+    assert.equal(visites.length, 1, 'puis le portail, même sans réponse');
+    etape = 'hors';
+    api.bandeau.courant = { ...api.bandeau.courant, depart: false };
+    await entree.versPortail();
+    assert.deepEqual([quittee, visites.length], [1, 2], 'hors d’une partie : tout de suite');
+    entree.detruire();
+});
+
 test('entrée en partie (#426) : créer, salle du créateur, lancer à partir du minimum ; « jouer seul » si déclaré', async () => {
     const { etat, routes, code, id } = serveurInvitation();
     let demarree = null;
@@ -5239,6 +5262,11 @@ test('entrée en partie (#426) : créer, salle du créateur, lancer à partir du
     assert.equal(api.multijoueur.entree(partie).modele().seul, false, 'sans seulChoisi, pas de « Jouer seul »');
     entree.jouerSeul();
     assert.equal(seul.length, 1);
+    assert.equal(m.sortie, 'Retour à l’accueil', 'une sortie vers le portail');
+    const enregistrement = api.auth.memoriser;
+    api.auth.memoriser = false;
+    assert.equal(entree.modele().sortie, null, 'pas sur une borne');
+    api.auth.memoriser = enregistrement;
 
     await entree.creer();
     const creation = fetch.calls.find((c) => c.path === '/api/session/create');

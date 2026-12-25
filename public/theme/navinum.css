@@ -638,6 +638,7 @@ body > .nv-lecteur { position: fixed; top: 0; left: 0; }
 .nv-entree__statut-titre { font-size: var(--nv-taille-titre-3); font-weight: 800; }
 .nv-entree__code-petit { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-weight: 800; letter-spacing: 0.15em; color: var(--nv-texte); }
 .nv-entree__quitter { margin-top: auto; }
+.nv-entree__sortie { align-self: center; min-height: 44px; }
 
 /* Invitations nominatives (#426) : bouton de la salle, invités en attente, invitations reçues */
 .nv-entree__inviter { display: inline-flex; align-items: center; justify-content: center; gap: var(--nv-esp-2); }

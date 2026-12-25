@@ -1597,6 +1597,89 @@ partie lançable.</p>
     
 
     
+    <h4 class="name" id="appareilPartage"><span class="type-signature"></span>appareilPartage<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Borne ou écran du musée : ni lien personnel, ni retour au portail. @private</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
     <h4 class="name" id="basculer"><span class="type-signature"></span>basculer<span class="signature">()</span><span class="type-signature"></span></h4>
     
 
@@ -5394,6 +5477,111 @@ le compte ne se montrait pas.</p>
     
 
     
+    <h4 class="name" id="sortie"><span class="type-signature"></span>sortie<span class="signature">()</span><span class="type-signature"> &rarr; {string|null}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Texte du bouton qui ramène au portail depuis l'entrée (0.100.0) : « Autres jeux », ou « Retour à l'accueil » sans exposition ;
+null sur une borne ou un écran du musée (pas de bouton).</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">string</span>
+|
+
+<span class="param-type">null</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
     <h4 class="name" id="suivreInvitations"><span class="type-signature"></span>suivreInvitations<span class="signature">()</span><span class="type-signature"></span></h4>
     
 
@@ -5469,6 +5657,115 @@ le choix s'ouvre (écran <code>invitation</code>). Appelé par <code>Entree#affi
 
 
 
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="versPortail"><span class="type-signature">(async) </span>versPortail<span class="signature">()</span><span class="type-signature"> &rarr; {Promise.&lt;void>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Quitte la partie éventuelle (attendu 2 s au plus : jamais bloquant sur un réseau lent), puis retour au portail. À appeler aussi
+depuis un écran du jeu ouvert par « Jouer seul » (choix du niveau…) : la salle d'attente n'y a pas de sens.</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Promise.&lt;void></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+    <h5>Example</h5>
+    
+    <pre class="prettyprint"><code>const texte = entree.sortie();
+bouton.textContent = texte ?? 'Retour';
+bouton.onclick = () => (texte ? entree.versPortail() : partie.quitter());</code></pre>
 
 
 

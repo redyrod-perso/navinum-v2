@@ -136,7 +136,9 @@ Tous les jeux multijoueurs utilisent les **mêmes écrans** pour entrer en parti
 le thème (composant `nv-entree`, variables `--nv-*`) : pas de salle d'attente propre au jeu, pas de liste de groupes,
 pas de champ qui affiche le lien.
 
-1. **Créer ou rejoindre** : « Créer une partie », « Rejoindre une partie » et, si le jeu le déclare, « Jouer seul ».
+1. **Créer ou rejoindre** : « Créer une partie », « Rejoindre une partie » et, si le jeu le déclare, « Jouer seul » ; « Autres jeux »
+   ramène au portail (0.100.0, pas sur une borne). Un écran de votre jeu ouvert par « Jouer seul » (choix du niveau) ne revient
+   **jamais** à la salle d'attente : `entree.versPortail()`, texte `entree.sortie()` (null sur une borne : `partie.quitter()`).
 2. **Salle d'attente du créateur** : code à 4 caractères (sans 0, O, 1 ni I), « Partager » (applications du téléphone,
    Web Share API ; sans elle, « Envoyer par e-mail », sauf sur une borne ou un écran du musée) et « Copier le lien », joueurs arrivés, places libres, « Lancer la
    partie » actif à partir du minimum de joueurs. **Seul le créateur partage.**

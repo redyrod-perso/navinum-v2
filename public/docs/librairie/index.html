@@ -1172,7 +1172,7 @@ await entree.demarrer();   // retour après un rechargement (partie.reprendre())
 <code>joueursMax</code> de la configuration de l'étape réduit <code>max</code>. État : <code>joueursMax</code>, <code>joueursMin</code>, <code>seul</code>. Lancer sous le
 minimum : <code>JOUEURS_INSUFFISANTS</code>.</li>
 <li>Rendu propre au jeu : <code>entree.modele()</code> / <code>entree.onChange(modele =&gt; …)</code> et les actions (<code>creer</code>, <code>saisir</code>,
-<code>rejoindre</code>, <code>partager</code>, <code>copier</code>, <code>lancer</code>, <code>quitter</code>…). Fonctions seules : <code>NavinumAPI.Entree.outils</code>.</li>
+<code>rejoindre</code>, <code>partager</code>, <code>copier</code>, <code>lancer</code>, <code>quitter</code>, <code>versPortail</code>…). Fonctions seules : <code>NavinumAPI.Entree.outils</code>.</li>
 <li><strong>Départ garanti</strong> (0.65.0, #428) : dans la salle d'attente, les écrans communs attendent le départ par
 <code>partie.attendre()</code> (nom <code>depart</code> dans le journal) : un téléphone dont le flux est muet passe quand même au jeu,
 la relecture déclenchant <code>onChange</code> comme une publication. Le jeu n'a rien à ajouter ; <code>entree.detruire()</code>

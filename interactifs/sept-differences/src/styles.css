@@ -13,7 +13,7 @@ body { margin: 0; background: var(--nv-fond); color: var(--nv-texte); font-famil
 .sd-lancement__tete .sd-titre, .sd-lancement__tete p { margin: 0; }
 .sd-lancement .sd-scenes { flex: 1; align-content: start; }
 .sd-lancement__actions { position: sticky; bottom: 0; display: flex; gap: var(--nv-esp-2); padding-block: var(--nv-esp-2); background: var(--nv-fond); }
-.sd-lancement__actions .nv-bouton { min-height: 48px; flex: 1; }
+.sd-lancement__actions .nv-bouton { min-height: 48px; flex: 1; padding-inline: var(--nv-esp-3); white-space: nowrap; }
 .sd-lancement__actions .sd-lancer { flex: 2; }
 .sd-intro { padding-block: var(--nv-esp-3); }
 .sd-scenes { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--nv-esp-3); }

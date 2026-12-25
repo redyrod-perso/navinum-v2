@@ -385,7 +385,7 @@ export class Entree {
             if (this.ecranLocal === 'rejoindre') {
                 return { ...base, ecran: 'rejoindre', ...modeleCode(this.code, Boolean(this.occupe)) };
             }
-            const choix = { ...base, ecran: 'choix', seul: this.seulPropose(), message: this.message, montrer: Boolean(this.ouverteRefusee), invitations: this.invitationsRecues().map(i => this.vueInvitation(i)) };
+            const choix = { ...base, ecran: 'choix', seul: this.seulPropose(), sortie: this.sortie(), message: this.message, montrer: Boolean(this.ouverteRefusee), invitations: this.invitationsRecues().map(i => this.vueInvitation(i)) };
             const ouverte = this.ouverte && this.invitationsRecues().find(i => i.id === this.ouverte);
             return ouverte ? { ...choix, ecran: 'invitation', invitation: this.vueInvitation(ouverte) } : choix;
         }
@@ -911,8 +911,7 @@ export class Entree {
 
     /** « Envoyer par e-mail » : à la place de « Partager » s'il manque, jamais sur une borne ni un écran du musée. @private */
     courriel() {
-        const partagee = this.api.auth.memoriser === false || this.api.poste.actif;
-        return partageDisponible() || partagee || !this.lien() ? null : lienCourriel(this.invitation());
+        return partageDisponible() || this.appareilPartage() || !this.lien() ? null : lienCourriel(this.invitation());
     }
 
     /** « Copier le lien ». @returns {Promise<void>} */
@@ -942,6 +941,37 @@ export class Entree {
     /** « Quitter la partie » : retour au choix. @returns {Promise<void>} */
     quitter() {
         return this.agir(() => this.partie.quitter());
+    }
+
+    /** Borne ou écran du musée : ni lien personnel, ni retour au portail. @private */
+    appareilPartage() {
+        return this.api.auth.memoriser === false || this.api.poste.actif;
+    }
+
+    /**
+     * Texte du bouton qui ramène au portail depuis l'entrée (0.100.0) : « Autres jeux », ou « Retour à l'accueil » sans exposition ;
+     * null sur une borne ou un écran du musée (pas de bouton).
+     * @returns {string|null}
+     */
+    sortie() {
+        return this.appareilPartage() ? null : this.api.bandeau.libelleRetour();
+    }
+
+    /**
+     * Quitte la partie éventuelle (attendu 2 s au plus : jamais bloquant sur un réseau lent), puis retour au portail. À appeler aussi
+     * depuis un écran du jeu ouvert par « Jouer seul » (choix du niveau…) : la salle d'attente n'y a pas de sens.
+     * @returns {Promise<void>}
+     *
+     * @example
+     * const texte = entree.sortie();
+     * bouton.textContent = texte ?? 'Retour';
+     * bouton.onclick = () => (texte ? entree.versPortail() : partie.quitter());
+     */
+    async versPortail() {
+        if (this.partie.etat().etape !== 'hors') {
+            await Promise.race([Promise.resolve().then(() => this.partie.quitter()).catch(() => {}), new Promise(r => setTimeout(r, 2000))]);
+        }
+        return this.api.bandeau.retourPortail();
     }
 
     /**

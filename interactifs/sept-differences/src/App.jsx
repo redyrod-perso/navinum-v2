@@ -126,9 +126,10 @@ function Partie({ partie, config, pseudo, duPoste, joueurSuivant }) {
         await partie.demarrer(s.id, { epreuve: `/scenes/${index}/differences` });
         suivre('differences.started', { scene: s.id, mode: config.mode, joueurs: partie.etat().joueurs.length, groupe: partie.etat().groupe });
     };
+    const seul = useRef(false); // « Jouer seul » : le « Retour » du choix de la scène ne mène pas à la salle d'attente
     const actions = useRef({});
     actions.current = {
-        lancer: () => (scenes.length > 1 ? new Promise((resolve) => setLancement({ resolve })) : demarrerScene(scenes[0])),
+        lancer: () => (scenes.length > 1 ? new Promise((resolve) => setLancement({ resolve, seul: seul.current })) : demarrerScene(scenes[0])),
     };
     const entree = useMemo(() => api.multijoueur.entree(partie, {
         nom: () => pseudo,
@@ -136,8 +137,13 @@ function Partie({ partie, config, pseudo, duPoste, joueurSuivant }) {
         lancer: () => actions.current.lancer(),
         // « Jouer seul » : une partie créée, puis lancée comme par le créateur (choix de la scène compris)
         seulChoisi: async () => {
-            await entreeRef.current.creer();
-            if (partie.etat().etape === 'lobby') await entreeRef.current.lancer();
+            seul.current = true;
+            try {
+                await entreeRef.current.creer();
+                if (partie.etat().etape === 'lobby') await entreeRef.current.lancer();
+            } finally {
+                seul.current = false;
+            }
         },
     }), [partie, pseudo]);
     const entreeRef = useRef(entree);
@@ -180,7 +186,7 @@ function Partie({ partie, config, pseudo, duPoste, joueurSuivant }) {
         return (
             <>
                 <div hidden={Boolean(lancement) && etat.etape === 'lobby'}><VueEntree entree={entree} /></div>
-                {lancement && etat.etape === 'lobby' && <ChoixScene scenes={scenes} config={config} onLancer={(s) => fermer(demarrerScene(s))} onRetour={() => fermer()} />}
+                {lancement && etat.etape === 'lobby' && <ChoixScene scenes={scenes} config={config} onLancer={(s) => fermer(demarrerScene(s))} {...retourDuChoix(entree, partie, lancement.seul, fermer)} />}
                 {ecranEntree === 'choix' && !lancement && (
                     <main className="nv-conteneur sd-ecran sd-intro">
                         <p className="nv-doux">Compare les deux images et trouve les différences, seul contre le chrono ou à plusieurs.</p>
@@ -195,8 +201,15 @@ function Partie({ partie, config, pseudo, duPoste, joueurSuivant }) {
     return <Jeu partie={partie} etat={etat} scene={scenes[indexScene]} config={config} agir={agir} erreur={erreur} duPoste={duPoste} joueurSuivant={joueurSuivant} rejouerSeul={rejouerSeul} />;
 }
 
+/** « Retour » du choix : la salle d'attente à plusieurs ; seul, les autres jeux (l'entrée du jeu sur une borne). */
+function retourDuChoix(entree, partie, seul, fermer) {
+    if (!seul) return { retour: 'Retour', onRetour: () => fermer() };
+    const sortie = entree.sortie();
+    return { retour: sortie ?? 'Retour', onRetour: () => (sortie ? entree.versPortail() : partie.quitter()) };
+}
+
 /** Choix de la scène au lancement (créateur) : niveau (#166, s'il existe des scènes difficiles) puis scène. */
-function ChoixScene({ scenes, config, onLancer, onRetour }) {
+function ChoixScene({ scenes, config, onLancer, onRetour, retour }) {
     const niveauDe = (s) => (s.niveau === 'difficile' ? 'difficile' : 'facile');
     const niveaux = [...new Set(scenes.map(niveauDe))];
     const [niveau, setNiveau] = useState(niveauDe(scenes[0]));
@@ -235,7 +248,7 @@ function ChoixScene({ scenes, config, onLancer, onRetour }) {
                 ))}
             </div>
             <div className="sd-lancement__actions">
-                <button type="button" className="nv-bouton" onClick={onRetour}>Retour</button>
+                <button type="button" className="nv-bouton" onClick={onRetour}>{retour}</button>
                 <button type="button" className="nv-bouton nv-bouton--principal sd-lancer" onClick={() => onLancer(scene)}>Lancer la partie</button>
             </div>
         </main>

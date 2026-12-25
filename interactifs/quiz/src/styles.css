@@ -475,7 +475,7 @@ html:has(.quiz-partie) { overflow: hidden; }
 .quiz-lancement { display: flex; flex-direction: column; gap: var(--nv-esp-3); }
 .quiz-lancement .theme-selection { margin-bottom: 0; }
 .quiz-lancement__actions { position: sticky; bottom: 0; display: flex; gap: var(--nv-esp-2); padding-block: var(--nv-esp-2); background: var(--nv-surface); }
-.quiz-lancement__actions .nv-bouton { min-height: 48px; flex: 1; }
+.quiz-lancement__actions .nv-bouton { min-height: 48px; flex: 1; padding-inline: var(--nv-esp-3); white-space: nowrap; }
 .quiz-lancement__actions .nv-bouton--principal { flex: 2; }
 
 /* Écrans communs d'entrée en partie (#426) : toute la page, sans les marges de #root ; le reste centré */

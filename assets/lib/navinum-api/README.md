@@ -1019,7 +1019,7 @@ await entree.demarrer();   // retour après un rechargement (partie.reprendre())
   `joueursMax` de la configuration de l'étape réduit `max`. État : `joueursMax`, `joueursMin`, `seul`. Lancer sous le
   minimum : `JOUEURS_INSUFFISANTS`.
 - Rendu propre au jeu : `entree.modele()` / `entree.onChange(modele => …)` et les actions (`creer`, `saisir`,
-  `rejoindre`, `partager`, `copier`, `lancer`, `quitter`…). Fonctions seules : `NavinumAPI.Entree.outils`.
+  `rejoindre`, `partager`, `copier`, `lancer`, `quitter`, `versPortail`…). Fonctions seules : `NavinumAPI.Entree.outils`.
 - **Départ garanti** (0.65.0, #428) : dans la salle d'attente, les écrans communs attendent le départ par
   `partie.attendre()` (nom `depart` dans le journal) : un téléphone dont le flux est muet passe quand même au jeu,
   la relecture déclenchant `onChange` comme une publication. Le jeu n'a rien à ajouter ; `entree.detruire()`

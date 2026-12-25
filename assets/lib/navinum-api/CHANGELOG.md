@@ -15,6 +15,8 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
   la plupart des jeux montraient une erreur sans aucune sortie. L'erreur est toujours levée ; rien à changer dans les jeux.
 - Salle d'attente : « Envoyer par e-mail » (message et lien déjà écrits) quand l'appareil n'a pas « Partager », sauf sur une borne ou
   un écran du musée.
+- Écran d'entrée en partie : bouton « Autres jeux » (pas sur une borne ni un écran du musée). `entree.sortie()` en donne le texte et
+  `entree.versPortail()` quitte la partie puis y ramène, pour un écran du jeu ouvert par « Jouer seul ».
 - `api.bandeau.libelleRetour()` : texte du bouton de retour en fin de partie, le même dans tous les jeux.
 
 ### Changed
