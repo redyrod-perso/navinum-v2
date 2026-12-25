@@ -19,6 +19,9 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 - Libellés valables en ligne comme sur place : le panneau « Rejouer avec d'autres » dit « Autres jeux » (« Retour à l'accueil » sans
   exposition) au lieu de « Retour au musée » ; le bouton maison dit « Retour à l'accueil » au lieu de « Retour au portail ».
 
+### Fixed
+- Thème : la zone d'annonce des lecteurs d'écran n'allonge plus d'un pixel un jeu qui occupe tout l'écran.
+
 ## [0.99.1] - 2026-12-25
 
 ### Fixed

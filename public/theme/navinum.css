@@ -199,6 +199,8 @@ body.nv {
 .nv-pile > * + * { margin-top: var(--nv-esp-4); }
 .nv-rangee { display: flex; flex-wrap: wrap; gap: var(--nv-esp-2); align-items: center; }
 .sr-only, .nv-lecteur { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* Zone d'annonce posée à la fin de la page par la librairie : en haut, sinon elle allonge d'un pixel un jeu plein écran */
+body > .nv-lecteur { position: fixed; top: 0; left: 0; }
 
 /* ---------------------------------------------------------------- Mise en page */
 .nv-conteneur { width: min(100% - 2 * var(--nv-esp-4), 72rem); margin-inline: auto; }
