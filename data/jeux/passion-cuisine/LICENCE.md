@@ -17,7 +17,7 @@ les fruits ajoutés dans la scène de Vermeer viennent du tableau de Louise Moil
 | `images/scene/bouilloire.webp` | Bouilloire en cuivre de Norvège (XVIIIe siècle), détourée | Hardyplants | CC0 | <https://commons.wikimedia.org/wiki/File:Copper_Pot.jpg> |
 | `images/scene/coupe-d-oranges.webp` | Pommes et oranges (vers 1899), la coupe d'oranges détourée | Paul Cézanne | Domaine public | <https://commons.wikimedia.org/wiki/File:Paul_C%C3%A9zanne_179.jpg> |
 | `images/scene/piment.webp` | Capsicum annuum, planche des « Medizinal-Pflanzen » de Köhler (1897), le piment détouré | Franz Eugen Köhler | Domaine public | <https://commons.wikimedia.org/wiki/File:Capsicum_annuum_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-027.jpg> |
-| `images/scene/grappe-de-raisin.webp` | La Marchande de fruits (1629), la grappe de raisin détourée | Louise Moillon | Domaine public | <https://commons.wikimedia.org/wiki/File:Louise_Moillon_-_Marchande_de_fruits,_1629.jpg> |
+| `images/scene/grappe-de-raisin.webp` | La Marchande de fruits (1629), la grappe de raisin détourée et éclaircie | Louise Moillon | Domaine public | <https://commons.wikimedia.org/wiki/File:Louise_Moillon_-_Marchande_de_fruits,_1629.jpg> |
 | `images/cuisine/cezanne-pommes-et-oranges.webp` | Pommes et oranges (vers 1899) | Paul Cézanne | Domaine public | <https://commons.wikimedia.org/wiki/File:Paul_C%C3%A9zanne_179.jpg> |
 | `images/cuisine/hiroshige-bol-de-sushis.webp` | Bol de sushis (XIXe siècle) | Utagawa Hiroshige | Domaine public | <https://commons.wikimedia.org/wiki/File:Hiroshige_Bowl_of_Sushi.jpg> |
 | `images/cuisine/epices-marche-ramatuelle.webp` | Épices au marché de Ramatuelle (2004) | DimiTalen | CC0 | <https://commons.wikimedia.org/wiki/File:Spices_at_the_market,_Ramatuelle,_2004.jpg> |

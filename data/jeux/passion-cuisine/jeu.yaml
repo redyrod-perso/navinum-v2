@@ -64,8 +64,8 @@ image:
     licence: Domaine public
   scene-raisin:
     fichier: images/scene/grappe-de-raisin.webp
-    titre: 'La Marchande de fruits (1629), la grappe de raisin détourée'
-    texteAlternatif: 'Une grappe de raisin blanc suspendue par sa tige.'
+    titre: 'La Marchande de fruits (1629), la grappe de raisin détourée et éclaircie'
+    texteAlternatif: 'Une grappe de raisin blanc.'
     auteur: 'Louise Moillon'
     source: https://commons.wikimedia.org/wiki/File:Louise_Moillon_-_Marchande_de_fruits,_1629.jpg
     licence: Domaine public
@@ -509,8 +509,8 @@ parcours:
           sol: { image: '@image:nappe' }
           couleur: '#e0894f'
           objets:
-            - { image: '@image:scene-piment', taille: 0.7, animation: aucune }
-            - { image: '@image:scene-raisin', taille: 1, animation: balance }
+            - { image: '@image:scene-piment', taille: 0.6, animation: aucune }
+            - { image: '@image:scene-raisin', taille: 1.5, animation: balance }
         config:
           mode: cooperatif
           duree: 240
