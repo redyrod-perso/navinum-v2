@@ -367,5 +367,5 @@ test('jeu lancé depuis un écran du musée : joueur gardé en mémoire seulemen
     assert.equal((await e.api.auth.reprendre()).pseudo, 'Léa');
     e.api.contexte.recupererJoueur = async () => { throw new Error('remis une seule fois'); };
     assert.equal((await e.api.auth.reprendre()).pseudo, 'Léa');
-    assert.deepEqual([...e.donnees.values()], ['{"pseudo":"Ancien","token":"x"}'], 'ni lu, ni écrit, ni effacé');
+    assert.deepEqual([...e.donnees.values()], [], 'rien d\'écrit, et l\'ancien joueur de l\'appareil est effacé');
 });
