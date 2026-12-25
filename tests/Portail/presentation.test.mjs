@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SINUS } from '../../assets/portail/chemin/camera.js';
 import { rayonCouvrant } from '../../assets/portail/chemin/scene.js';
-import { boutonsJeu, detailJeu, etatJeu, quiJoue } from '../../assets/portail/progression.js';
+import { boutonsJeu, detailJeu, etatJeu, memesImages, quiJoue } from '../../assets/portail/progression.js';
 
 test('l\'anneau grandit jusqu\'à couvrir les quatre coins, d\'où qu\'il parte, même hors de l\'écran', () => {
     for (const [largeur, hauteur] of [[390, 844], [844, 390], [320, 568], [1440, 900]]) {
@@ -47,4 +47,14 @@ test('qui joue : ceux qui se montrent, et le nombre des autres', () => {
     assert.equal(quiJoue(['Jade'], 0), 'Jade');
     assert.equal(quiJoue(['Jade', 'Malo'], 1), 'Jade et Malo, et 1 autre qui ne se montre pas');
     assert.equal(quiJoue(['Jade', 'Malo', 'Lina'], 2), 'Jade, Malo et Lina, et 2 autres qui ne se montrent pas');
+});
+
+test('images : redessinées si l\'adresse ou le texte alternatif change (#650)', () => {
+    const [propre, duJeu] = ['Des pommes', ''].map((texteAlternatif) => ({ adresse: '/medias/a.webp', texteAlternatif }));
+    assert.ok(memesImages([propre], [{ ...propre, origine: 'etape' }]));
+    assert.ok(memesImages([], []));
+    assert.ok(!memesImages([propre], [duJeu]), 'même image, mais celle du jeu : sans texte');
+    assert.ok(!memesImages([propre], [{ ...propre, adresse: '/medias/b.webp' }]));
+    assert.ok(!memesImages([propre], []));
+    assert.ok(!memesImages([propre], [propre, duJeu]));
 });

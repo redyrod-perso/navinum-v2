@@ -402,6 +402,43 @@ class JeuxDeDonneesTest extends KernelTestCase
         }
     }
 
+    /** #650 : clé `image` d'une étape, facultative ; relue à chaque chargement, image retirée avec le jeu. */
+    public function testImageDUneEtape(): void
+    {
+        $nom = $this->jeuAvecImages('{}');
+        $fichier = $this->jeuTemporaire.'/jeu.yaml';
+        $yaml = (string) file_get_contents($fichier);
+        $avec = fn (string $image): int|false => file_put_contents($fichier, str_replace("'@interactif:i', config", "'@interactif:i', image: $image, config", $yaml));
+        $image = function () use ($nom): ?string {
+            $this->em->clear();
+
+            return $this->em->getRepository(Parcours::class)->findOneBy(['libelle' => "Parcours $nom"])->getParcoursInteractifs()->first()->getImage();
+        };
+        $avec("'@image:a'");
+        $this->jeux->charger($nom);
+        $adresse = $this->image("Image A $nom")->getAdresse();
+        $this->assertSame($adresse, $image());
+
+        $avec("'@image:absente'");
+        try {
+            $this->jeux->charger($nom);
+            $this->fail('référence inconnue acceptée');
+        } catch (JeuInvalide $e) {
+            $this->assertStringContainsString('@image:absente', $e->getMessage());
+        }
+        static::getContainer()->get('doctrine')->resetManager();
+        $this->assertSame($adresse, $image(), 'chargement refusé : rien n\'est changé');
+
+        file_put_contents($fichier, $yaml);
+        $this->jeux->charger($nom);
+        $this->assertNull($image(), 'clé retirée : l\'étape reprend l\'image du jeu');
+
+        $avec("'@image:a'");
+        $this->jeux->charger($nom);
+        $this->jeux->retirer($nom);
+        $this->assertNull($this->image("Image A $nom"), 'retirée avec le jeu');
+    }
+
     /** @return iterable<string, array{string, string, string}> */
     public static function referencesRefusees(): iterable
     {
