@@ -876,6 +876,7 @@ await api.auth.connecter({ pseudo: 'Léa' });         // joueur identifié
 api.gamification.onGains(gains => afficher(gains));  // à chaque XP ou nouvelle médaille
 const gains = await api.gamification.evenement('quiz.completed', { score: 8, total: 10 });
 // { xp: [{ typologie: 'Joueur', points: 80 }], medailles: [{ libelle: 'Sans faute', … }], totalXp: 240 }
+const gainsFinaux = await api.gamification.resultat(partie, 'quiz.completed'); // fin d'une partie : attend les autres joueurs
 await api.gamification.demanderMedaille('Explorateur'); // médaille « attribuable » par l'interactif
 api.gamification.bilan();                            // { xp, medailles, totalXp } depuis l'ouverture de la page
 const medailles = await api.gamification.medailles(); // catalogue de l'interactif : [{ libelle, description, image,
@@ -884,6 +885,11 @@ const medailles = await api.gamification.medailles(); // catalogue de l'interact
 
 - `evenement()` est **jamais bloquant** : en mode autonome (sans `?nv=`), sans joueur identifié ou en cas d'erreur
   réseau, il rend `null` et le jeu continue. Chaque appel prolonge aussi la session du joueur.
+- **Résultat d'une partie : `resultat(partie, type, donnees, { surAttente })`** (0.95.0, #609). Quand chacun joue de son côté
+  (`partage: false`), un joueur peut finir avant les autres : la victoire et la fin ne sont pas encore connues. Le serveur
+  garde son résultat et compte ses gains à la fin de l'épreuve, **même s'il a quitté l'écran ou fermé la page**. `resultat()`
+  attend cette fin et rend les vrais gains ; `surAttente()` est appelée si le joueur doit patienter. Avec `evenement()`, le
+  serveur fait la même chose, mais le jeu reçoit seulement `{ …, enAttente: true }`. Une épreuve partagée répond tout de suite.
 - **Niveaux de difficulté** (0.84.0, #571, jeu qui déclare `x-navinum.difficultes`) : les règles lisent `difficulte`,
   l'`id` du niveau. Événement de `scoreSession` : niveau de la partie, contrôlé par le serveur, rien à envoyer. Autre
   événement : `evenement('salle.exploree', { difficulte: 'balade' })`, et `groupe` à plusieurs (le niveau de la partie

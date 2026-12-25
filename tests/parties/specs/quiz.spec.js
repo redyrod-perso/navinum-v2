@@ -379,3 +379,49 @@ test('#499 : lien d\'une partie ouverte sur le portail ; la présentation du jeu
     expect(nour.page.url(), 'adresse du portail').not.toContain('nvouverte');
     await fermer(malo, nour);
 });
+
+/** Répond à la question affichée : dans « Quiz A », la première réponse est la bonne. */
+const choisir = (joueur, rang) => joueur.page.locator('button.etiquette:not([disabled])').nth(rang).click();
+
+test('#609 : A finit la première ; ses gains arrivent à la fin de B, puis elle quitte l\'écran avant la fin de la partie suivante', async ({ browser }) => {
+    const a = await creerJoueur(browser, 'Alice', { largeur: 375, hauteur: 812 });
+    const b = await creerJoueur(browser, 'Bruno', { largeur: 375, hauteur: 812 });
+    await Promise.all([lancerEtape(a, ETAPE_A), lancerEtape(b, ETAPE_A)]);
+    const attente = a.page.getByText('Les autres jouent encore');
+    const commencer = async () => {
+        await rejoindreParCode(b, await creerPartie(a), a);
+        await a.page.getByRole('button', { name: /Lancer la partie/ }).click();
+        // A : une bonne réponse sur deux (un sans-faute terminerait la partie pour tous)
+        for (const [n, reponse] of [[1, 0], [2, 1]]) {
+            await expect(compteur(n, 2)(a.page)).toBeVisible({ timeout: 20_000 });
+            await choisir(a, reponse);
+        }
+        await expect(attente).toBeVisible({ timeout: 20_000 });
+    };
+    const finirB = async () => {
+        for (const n of [1, 2]) {
+            await expect(compteur(n, 2)(b.page)).toBeVisible({ timeout: 30_000 });
+            await choisir(b, 1);
+        }
+        await expect(b.page.locator('.quiz-gains').getByText(/En équipe 20/)).toBeVisible({ timeout: 20_000 });
+    };
+
+    await commencer();
+    await rienDeCoupe(a.page);
+    await capture(a.page, 'quiz-fini-avant-les-autres', { entiere: true });
+    await finirB();
+    await expect(a.page.locator('.quiz-gains').getByText(/\+ 50 XP .*En équipe 20.* total 50 XP/), 'victoire et bonus d\'équipe').toBeVisible();
+    await expect(attente).toHaveCount(0);
+    await rienDeCoupe(a.page);
+    await capture(a.page, 'quiz-gains-du-premier', { entiere: true });
+    await finIdentique(a, b);
+
+    // Partie suivante : A quitte l'écran de fin pendant que B joue encore ; elle reste au classement de B
+    for (const j of [a, b]) await j.page.getByRole('button', { name: 'Rejouer', exact: true }).click();
+    await commencer();
+    await a.page.getByRole('button', { name: 'Rejouer', exact: true }).click();
+    await finirB();
+    await expect(b.page.locator('.podium__place--1')).toContainText('Alice');
+    await capture(b.page, 'quiz-classement-du-dernier', { entiere: true });
+    await fermer(a, b);
+});

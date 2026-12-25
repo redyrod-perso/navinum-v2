@@ -870,6 +870,60 @@ test('gamification : un même résultat renvoyé (réseau, double appui) est cum
     assert.deepEqual([annonces, api.gamification.bilan().xp], [[30, 60], 90], 'épreuve suivante : un autre résultat');
 });
 
+/** Partie dont Alice a fini sa part, Bob non ; le serveur garde son résultat jusqu'à la fin de l'épreuve (#609). */
+async function partieFinieAvantLesAutres(groupe) {
+    const token = 'a'.repeat(48);
+    const { etat, routes } = serveurPartie(groupe);
+    const envois = [];
+    const juge = { fini: false };
+    const gains = { xp: [{ typologie: 'Joueur', points: 40 }], medailles: [], totalXp: 40 };
+    routes[`GET /api/launch/${token}`] = { status: 200, body: { interactif: { id: 'i' }, config: {}, visiteur: null, mercure: null } };
+    routes[`POST /api/launch/${token}/visiteur`] = { status: 200, body: {} };
+    routes[`POST /api/launch/${token}/events`] = (call) => {
+        envois.push(call.body);
+        return { status: 202, body: juge.fini ? { accepted: true, resultat: 'r1', gamification: gains }
+            : { accepted: true, enAttente: true, gamification: { xp: [], medailles: [], totalXp: 0 } } };
+    };
+    const api = connecter(makeApi(routes), 'Alice');
+    await api.launch(token);
+    const partie = api.multijoueur.partie();
+    await partie.rejoindre(groupe, 'Alice');
+    await flush();
+    const epreuve = (fin) => ({ cle: '/questions', total: 2, mode: 'course', partage: false, resolus: {}, fin, resultat: fin ? 'termine' : null, gagnant: fin ? 'Alice' : null });
+    const session = (fin) => ({ ...etat.session, status: fin ? 'finished' : 'playing', epreuve: epreuve(fin) });
+    partie.recevoir(session(null));
+    await partie.terminer();
+    return { api, partie, envois, gains, finir: () => { juge.fini = true; partie.recevoir(session(9000)); } };
+}
+
+test('gamification (#609) : fini avant les autres, resultat() attend la fin de l’épreuve et rend les vrais gains', async () => {
+    const { api, partie, envois, gains, finir } = await partieFinieAvantLesAutres('Attente');
+    const annonces = [];
+    const attentes = [];
+    api.gamification.onGains((g) => annonces.push(g.totalXp));
+    let rendu = null;
+    const promesse = api.gamification.resultat(partie, 'quiz.completed', (e) => ({ gagnant: e.gagnant }), { surAttente: (g) => attentes.push(g.enAttente) }).then((g) => { rendu = g; });
+    await flush();
+    assert.deepEqual([attentes, rendu, annonces, envois], [[true], null, [], [{ type: 'quiz.completed', payload: { gagnant: null, groupe: 'Attente' } }]]);
+
+    finir();
+    await promesse;
+    assert.deepEqual(rendu, gains);
+    assert.deepEqual(envois[1], { type: 'quiz.completed', payload: { gagnant: 'Alice', groupe: 'Attente' } }, 'données relues à la fin');
+    assert.deepEqual([annonces, api.gamification.bilan().xp, envois.length], [[40], 40, 2], 'annoncé une fois');
+    assert.deepEqual(await api.gamification.resultat(partie, 'quiz.completed'), gains, 'partie finie : tout de suite');
+});
+
+test('gamification (#609) : resultat() ne renvoie rien quand le joueur sort avant la fin, le serveur le crédite', async () => {
+    const { api, partie, envois } = await partieFinieAvantLesAutres('Sortie');
+    const promesse = api.gamification.resultat(partie, 'quiz.completed');
+    await flush();
+    await partie.quitter();
+    assert.equal((await promesse).enAttente, true);
+    assert.equal(envois.length, 1);
+    assert.equal(partie.ecouteurs.length, 0, 'plus d’écoute');
+});
+
 test('auth : la logique de session est dans le module, pas dans api.visiteurs', async () => {
     const api = makeApi({ 'POST /api/visiteur/invite': (call) => ({ status: 201, body: { visiteur: { id: 'v1', pseudo: call.body.pseudo }, token: 't', expiresAt: new Date(Date.now() + 1800e3).toISOString(), appareil: 'nva1.x' } }) });
     const joueur = await api.auth.connecter({ pseudo: 'Ana' });

@@ -13,7 +13,8 @@ namespace App\Partie;
  *
  * Délai réglé par l'interactif à la racine de son `configSchema` : `"x-navinum": { "retour": { "delai": 120 } }`
  * (secondes, défaut DELAI_DEFAUT, 0 : pas de retour), borné à DELAI_MAX (au-delà, la partie serait de toute façon
- * abandonnée faute d'activité). Le départ volontaire (`partie.quitter()`) retire le joueur comme avant.
+ * abandonnée faute d'activité). Le départ volontaire (`partie.quitter()`) retire le joueur comme avant, sauf s'il a fini sa
+ * part d'une épreuve que d'autres jouent encore (#609) : il reste au classement, marqué `sorti` en plus, sans retour possible.
  *
  * Abandon (#532) : une page fermée sans `pagehide` (téléphone) ne prévient pas. La tâche planifiée `app:parties:abandons`
  * ({@see Abandons}) relit la présence du hub : quand plus aucun joueur humain n'est là (ni abonné au canal de la partie,
@@ -63,9 +64,13 @@ final class Retour
         return \is_int($joueur['parti'] ?? null);
     }
 
-    /** Le joueur parti peut-il encore revenir à l'heure `$maintenant` (secondes) ? Un joueur présent : oui. */
+    /** Le joueur parti peut-il encore revenir à l'heure `$maintenant` (secondes) ? Un joueur présent : oui ; sorti pour de bon (#609) : non. */
     public static function peutRevenir(array $session, array $joueur, int $maintenant): bool
     {
+        if (true === ($joueur['sorti'] ?? null)) {
+            return false;
+        }
+
         return !self::parti($joueur) || $maintenant - $joueur['parti'] <= self::delaiPartie($session);
     }
 
@@ -87,10 +92,16 @@ final class Retour
         return false;
     }
 
-    /** Départ en gardant la place : date de départ, et l'hôte passe au premier joueur présent s'il en reste un. */
-    public static function partir(array $session, int $index, int $maintenant): array
+    /**
+     * Départ en gardant la place : date de départ, et l'hôte passe au premier joueur présent s'il en reste un. `$definitif`
+     * (#609) : la place reste au classement, mais le joueur ne peut plus revenir.
+     */
+    public static function partir(array $session, int $index, int $maintenant, bool $definitif = false): array
     {
         $session['players'][$index]['parti'] = $maintenant;
+        if ($definitif) {
+            $session['players'][$index]['sorti'] = true;
+        }
         $presents = self::presents($session);
         if (($session['leader'] ?? null) === $session['players'][$index]['name'] && [] !== $presents) {
             $session['leader'] = $session['players'][$presents[0]]['name'];

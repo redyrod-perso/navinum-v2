@@ -4,13 +4,13 @@ namespace App\Controller\Api;
 
 use App\Entity\LaunchToken;
 use App\Gamification\Decouvertes;
+use App\Gamification\EvenementsDeJeu;
 use App\Gamification\GamificationService;
 use App\Gamification\MedailleRefusee;
 use App\Gamification\SessionScoreVerifier;
 use App\Repository\LaunchTokenRepository;
 use App\Service\LaunchService;
 use App\Service\VisiteurToken;
-use App\Webhook\Webhooks;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -41,7 +41,7 @@ final class LaunchController extends AbstractController
         private readonly GamificationService $gamification,
         private readonly SessionScoreVerifier $scores,
         private readonly Decouvertes $decouvertes,
-        private readonly Webhooks $webhooks,
+        private readonly EvenementsDeJeu $evenements,
     ) {
     }
 
@@ -137,65 +137,19 @@ final class LaunchController extends AbstractController
         $visiteur = $rattache ? $launchToken->getVisiteur()?->getId()->toRfc4122() : null;
         ['payload' => $payload, 'controle' => $controle] = $this->scores->controler($launchToken, $type, $payload, $visiteur);
 
-        $traiter = fn (bool $compte): array => $this->enregistrer($launchToken, $type, $payload, $controle, $compte, $rattache, $request);
+        $credite = $rattache ? $launchToken->getVisiteur() : null;
+        $autreJoueur = $rattache ? null : ['visiteur' => $this->visiteurTokens->fromRequest($request)];
+        $traiter = fn (bool $compte, array $payload, array $controle): array => $this->evenements->enregistrer($launchToken, $type, $payload, $controle, $compte, $credite, $autreJoueur);
 
         // Découverte déclarée par l'interactif (#587) : comptée une fois par partie et par élément
         $decouverte = Decouvertes::declaration($launchToken->getInteractif()->getConfigSchema(), $type);
         if (null !== $decouverte) {
-            return $this->json($this->decouvertes->compter($launchToken, $type, $decouverte, $payload, $visiteur, $traiter), 202);
+            return $this->json($this->decouvertes->compter($launchToken, $type, $decouverte, $payload, $visiteur, static fn (bool $compte): array => $traiter($compte, $payload, $controle)), 202);
         }
 
-        // Même résultat envoyé plusieurs fois (nouvel essai du réseau, double appui…) : compté une fois (#563, #577)
-        return $this->json($this->scores->uneFois($launchToken, $type, $payload, $controle, $visiteur, $traiter), 202);
-    }
-
-    /**
-     * Journal, gamification et webhook d'un événement accepté ; rend la réponse à l'interactif.
-     *
-     * @param bool $compte l'événement peut rapporter (faux : gardé au journal seulement)
-     *
-     * @return array{accepted: true, logVisite: string, gamification: ?array, rattache: bool}
-     */
-    private function enregistrer(LaunchToken $launchToken, string $type, array $payload, array $controle, bool $compte, bool $rattache, Request $request): array
-    {
-        $log = $this->launch->recordEvent(
-            $launchToken,
-            $type,
-            $payload,
-            $rattache ? null : ['visiteur' => $this->visiteurTokens->fromRequest($request)],
-            \is_int($controle['score'] ?? null),
-        );
-
-        // Gamification : XP et médailles selon les règles de l'interactif (null sans visiteur identifié), sur les seules
-        // valeurs contrôlées par le serveur (#477) : les données déclarées par le jeu restent au journal
-        $gamification = $this->gamification->apply(
-            $launchToken->getInteractif(),
-            $rattache ? $launchToken->getVisiteur() : null,
-            $type,
-            $controle,
-            'launch:'.substr($launchToken->getToken(), 0, 16),
-            $compte,
-        );
-
-        // Webhook « partie.terminee » (#10) : fin de partie, avec le score contrôlé et les gains
-        if (str_ends_with($type, '.completed')) {
-            $this->webhooks->publier('partie.terminee', [
-                'evenement' => $type,
-                'interactif' => $launchToken->getInteractif()->getLibelle(),
-                'parcours' => $launchToken->getParcoursInteractif()?->getParcours()?->getLibelle(),
-                'exposition' => $launchToken->getExposition()?->getLibelle(),
-                'donnees' => $payload,
-                'visiteur' => Webhooks::visiteur($rattache ? $launchToken->getVisiteur() : null),
-                'gains' => $gamification,
-            ]);
-        }
-
-        return [
-            'accepted' => true,
-            'logVisite' => (string) $log->getId(),
-            'gamification' => $gamification,
-            'rattache' => $rattache,
-        ];
+        // Même résultat envoyé plusieurs fois (nouvel essai du réseau, double appui…) : compté une fois (#563, #577) ;
+        // joueur qui a fini avant les autres : `enAttente`, jugé à la fin de l'épreuve (#609)
+        return $this->json($this->scores->uneFois($launchToken, $type, $payload, $controle, $visiteur, $traiter, fn (): array => $this->evenements->patienter($launchToken, $type, $credite)), 202);
     }
 
     /**

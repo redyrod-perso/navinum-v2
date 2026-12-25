@@ -98,6 +98,18 @@
   gain est définitif ; sans gain, il est oublié et le résultat final compte. Une nouvelle partie, même dans le même
   groupe, est un nouveau résultat. Tests : `QuizVerifieTest`, `PartieTrouvaillesTest`, `JeuArchivesGamificationTest`,
   `JeuMalleARangerGamificationTest`, `ModeleInteractifTest`, `JeuWorldTripVoyageAPlusieursTest`.
+- **Joueur qui finit avant les autres** (#609, épreuve `partage: false`) : `victoire` et `termine` ne sont vrais qu'à la fin de
+  l'épreuve. Son résultat est donc **gardé dans la partie** (`epreuve.aCrediter`, interne au serveur), la réponse porte
+  `enAttente: true` et rien n'est encore compté.
+  - **Jugement** à la fin de l'épreuve, quelle qu'en soit la cause (dernière réponse, temps écoulé, dernier joueur attendu parti,
+    partie close ou groupe reparti) : `App\Gamification\ResultatsEnAttente`, sous le verrou de la partie, sur les valeurs
+    contrôlées de la fin, toujours une seule fois (`uneFois()`).
+  - **Joueur parti** : il est crédité quand même, qu'il ait quitté l'écran de fin ou fermé la page. Il reste au classement et
+    compte dans `joueurs`. Un joueur qui quitte la partie **sans avoir fini sa part** ne compte pas, comme avant.
+  - **Borne** : les gains vont au joueur qui a joué, même si le lancement est passé au joueur suivant.
+  - Le résultat d'un joueur qui n'a pas fini sa part, ou d'une épreuve partagée, suit la règle d'avant (premier gain définitif).
+  - Jeux : Quiz et modèle du kit (`api.gamification.resultat()`). Les autres ont une épreuve partagée, que le serveur termine pour
+    tous. Tests : `PartieDernierAttenduTest`, `QuizVerifieTest`, `ModeleInteractifTest`.
 - **Partie sans épreuve** (#587) : même règle, un résultat (`scoreSession`) qui a rapporté compte une fois par partie
   (réponse gardée dans `session.recus`, interne au serveur). Test : `DecouvertesTest`.
 - **Découvertes** (#587, décision du porteur du 23/12) : un objet examiné, une salle explorée rapportent leurs points
@@ -120,7 +132,7 @@
 - **« En équipe »** (#502) : une partie terminée à plusieurs rapporte à chaque joueur 20 XP de plus (typologie « En équipe »,
   pour que le bonus se lise à part) et, la première fois, la médaille « En équipe », la même pour tous les jeux.
   - **Règles** des manifestes : `"si": "termine and joueurs > 1"`, `joueurs` et `termine` venant du serveur. Un robot ne
-    compte pas ; un joueur qui a quitté la partie non plus. Gagner n'est pas nécessaire.
+    compte pas ; un joueur qui a quitté la partie sans avoir fini sa part non plus (#609). Gagner n'est pas nécessaire.
   - **Jeux** : Quiz, 7 différences, Archives oubliées, malle à ranger, WorldTrip et le modèle. WorldTrip : bonus à chaque
     mission de l'équipe. Malle : `joueurs > 1 and (termine or trouvesEquipe > 0)`, sa fin étant parfois envoyée juste avant la
     clôture de l'épreuve (le premier envoi qui rapporte est définitif, #577).

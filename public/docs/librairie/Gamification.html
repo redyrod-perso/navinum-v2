@@ -483,7 +483,8 @@ celle qu'il nomme, telle qu'à sa fin, dans les 10 min qui suivent cette fin (au
 <p>Toute partie avec une épreuve : le même résultat envoyé deux fois (nouvel essai du réseau, double appui) n'est
 compté qu'une fois par le serveur, qui rend la même réponse : les gains sont rendus à chaque appel, mais cumulés
 (<code>bilan()</code>) et annoncés (<code>onGains()</code>) une seule fois. Envoyer l'événement une fois l'épreuve finie : le premier
-envoi qui rapporte est définitif.</p>
+envoi qui rapporte est définitif. Pour le résultat d'une partie, préférer <a href="Gamification.html#resultat"><code>Gamification#resultat</code></a>, qui attend la
+fin quand le joueur a fini avant les autres.</p>
 <p>Niveaux de difficulté (<code>x-navinum.difficultes</code>) : la variable <code>difficulte</code> des règles est le niveau de la partie
 pour un événement de <code>scoreSession</code> ; pour un autre, celui de <code>payload.difficulte</code> s'il est proposé par le
 placement, sinon le niveau par défaut (avec <code>payload.groupe</code>, le niveau de la partie du joueur l'emporte).</p>
@@ -948,6 +949,371 @@ const aGagner = (medailles || []).filter(m => !m.obtenue);</code></pre>
     
 
 
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="resultat"><span class="type-signature">(async) </span>resultat<span class="signature">(partie, type, donnees<span class="signature-attributes">opt</span>, options<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;(<a href="global.html#Gains">Gains</a>|null)>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Envoie le résultat d'une partie (événement de <code>scoreSession</code>) et rend ses gains définitifs (0.95.0, #609).</p>
+<p>À utiliser quand chacun joue de son côté (<code>partage: false</code>) : un joueur peut finir avant les autres. À ce moment, la
+victoire et la fin de la partie ne sont pas connues. Le serveur garde alors son résultat et le juge à la fin de
+l'épreuve, <strong>même si le joueur a quitté l'écran ou fermé la page</strong>. Tant qu'il est là, cette méthode attend la fin et
+rend les vrais gains. Dans les autres cas, elle les rend tout de suite, comme <a href="Gamification.html#evenement"><code>Gamification#evenement</code></a>.</p>
+<p>À appeler une fois par partie, dès que le joueur a fini sa part. Le groupe (et <code>epreuveRang</code> pour des épreuves
+enchaînées) est ajouté aux données. Jamais bloquant.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+        <th>Default</th>
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>partie</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="Partie.html">Partie</a></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>Partie du joueur (<code>api.multijoueur.partie()</code>)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>type</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>Type d'événement, listé dans <code>scoreSession</code> des règles</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>donnees</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+|
+
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    {}
+                
+                </td>
+            
+
+            <td class="description last"><p>Données de l'événement, ou fonction qui les donne au moment
+de l'envoi</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>options</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last">
+                <h6>Properties</h6>
+                
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>surAttente</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Appelée une fois si le résultat attend la fin : le moment de dire
+au joueur que ses gains arrivent</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+            </td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Les gains définitifs ; <code>enAttente: true</code> si le joueur est sorti de la partie avant la fin
+(le serveur les comptera) ; null (mode autonome, joueur non identifié, erreur)</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Promise.&lt;(<a href="global.html#Gains">Gains</a>|null)></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+    <h5>Example</h5>
+    
+    <pre class="prettyprint"><code>partie.onChange(async (etat, avant) => {
+    if (etat.etape !== 'terminee' || avant.etape === 'terminee') return;
+    const gains = await api.gamification.resultat(partie, 'jeu.termine', {}, {
+        surAttente: () => afficher('Les autres finissent leur partie : tes XP arrivent juste après.'),
+    });
+    if (gains &amp;&amp; !gains.enAttente) afficherGains(gains);
+});</code></pre>
 
 
 

@@ -174,15 +174,23 @@ final class Deroulement
     /**
      * Fin de l'épreuve (tout réglé, ou échéance) : résultat et gagnant. La partie passe à `finished`, sauf si elle
      * enchaîne ses épreuves (#467, `Enchainement`) : elle reste alors `playing`, l'épreuve figée (`epreuve.fin`).
+     *
+     * @param bool $departs fin due au départ des joueurs attendus (#609) : ceux qui sont partis sans finir ne font pas perdre
+     *                      ceux qui ont fini leur part
      */
-    public static function terminer(array $session, int $maintenant): array
+    public static function terminer(array $session, int $maintenant, bool $departs = false): array
     {
         $epreuve = $session['epreuve'];
         $epreuve['fin'] = $maintenant;
         if ('cooperatif' === $epreuve['mode']) {
+            $comptes = self::enJeu($session);
+            if ($departs) {
+                $finis = static fn (array $joueurs): array => array_filter($joueurs, static fn (array $j): bool => self::aFiniSaPart($session, $j));
+                $comptes = $finis($comptes) ?: $finis($session['players']);
+            }
             $toutTrouve = $epreuve['partage']
                 ? \count((array) $epreuve['resolus']) >= $epreuve['total']
-                : [] === array_filter(self::enJeu($session), static fn (array $j): bool => ($j['score'] ?? 0) < $epreuve['total']);
+                : [] === array_filter($comptes, static fn (array $j): bool => ($j['score'] ?? 0) < $epreuve['total']);
             $epreuve['resultat'] = $toutTrouve ? 'gagne' : 'perdu';
             $epreuve['gagnant'] = null;
         } else {

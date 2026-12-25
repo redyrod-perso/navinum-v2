@@ -77,6 +77,9 @@ Longueurs limitées par le schéma : énoncé 150 caractères, réponse 60.
   fin et gagnant sont tenus par le serveur (plus de `/score`). En mode
   autonome, le quiz désigne son interactif (id du manifeste). Les questions par défaut du manifeste restent lisibles
   dans `navinum.json` (public) : ce sont des exemples ; les vraies questions se règlent dans l'admin.
+- **Fini avant les autres** (#609) : le résultat part dès la dernière réponse (`api.gamification.resultat()`), l'écran de fin dit
+  « Les autres jouent encore », et les gains (victoire et bonus d'équipe compris) s'affichent à la fin de la partie. Le
+  joueur qui part avant les reçoit aussi.
 - Scores en temps réel
 - Gestion des déconnexions. **Retour après un rechargement** (#505, manifeste 1.6.3) : au démarrage, une fois le
   joueur connu, le quiz appelle `partie.reprendre()` avant les écrans d'entrée en partie ; revenu dans une partie en
@@ -618,7 +621,8 @@ Lecture :
   fini leur part, la fin et le vainqueur sont calculés. Départ volontaire : tout de suite. Page fermée : une fois le délai de
   retour passé, par la tâche des abandons (à une minute près) ; un joueur qui recharge sa page reste attendu et continue. Si
   personne n'a fini sa part, la partie continue pour ceux qui restent. Un robot n'est jamais attendu. Un téléphone en veille
-  n'est pas un départ : son joueur reste attendu. Test : `PartieDernierAttenduTest`.
+  n'est pas un départ : son joueur reste attendu. Un joueur qui a fini sa part et quitte la partie garde sa place au
+  classement (`sorti`, interne au serveur ; publié `parti: true`), sans pouvoir revenir. Test : `PartieDernierAttenduTest`.
 - **Parties abandonnées closes** (#532, `App\Partie\Abandons`, tâche `app:parties:abandons` toutes les 60 s dans
   `src/Schedule.php`) : `pagehide` manque souvent sur téléphone, le départ n'arrive alors jamais. La tâche relit la
   présence du hub sur le canal de chaque partie active : plus aucun joueur humain là (abonné et non parti ; hub muet :

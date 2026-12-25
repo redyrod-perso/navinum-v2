@@ -7,12 +7,15 @@ use App\Entity\Interactif;
 use App\Entity\LaunchToken;
 use App\Entity\Medaille;
 use App\Entity\Visiteur;
+use App\Entity\VisiteurMedaille;
 use App\Entity\Xp;
+use App\Gamification\SessionScoreVerifier;
 use App\Partie\Abandons;
 use App\Partie\Parties;
 use App\Partie\Retour;
 use App\Tests\Traits\JoueursTrait;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -20,6 +23,7 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\Mercure\Jwt\StaticTokenProvider;
 use Symfony\Component\Mercure\MockHub;
 use Symfony\Component\Mercure\Update;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * Épreuve où chacun répond de son côté (`partage: false`) et dont les joueurs ne finissent pas ensemble (#609) :
@@ -279,5 +283,251 @@ class PartieDernierAttenduTest extends WebTestCase
         $this->partie('leave', 'Tom');
         $this->assertFinie('Léa');
         $this->assertLessThan($this->etat()['epreuve']['echeance'], $this->etat()['epreuve']['fin']);
+    }
+
+    // --- Résultat d'un joueur qui finit avant les autres ---
+
+    private function resultat(string $joueur): array
+    {
+        $r = $this->appel('/api/launch/'.$this->lancements[$joueur].'/events', $joueur, ['type' => 'jeu.fini', 'payload' => ['groupe' => $this->groupe]]);
+        $this->assertSame(202, $r['status']);
+
+        return $r['body'];
+    }
+
+    /** @return list<int> points gagnés par le joueur dans ce jeu, du plus petit au plus grand */
+    private function points(string $joueur): array
+    {
+        $visiteur = $this->visiteurDe($joueur);
+        $points = array_map(static fn (Xp $x): int => (int) $x->getScore(), $this->em()->getRepository(Xp::class)->findBy(['visiteur' => $visiteur]));
+        sort($points);
+
+        return $points;
+    }
+
+    private function visiteurDe(string $joueur): Visiteur
+    {
+        $this->em()->clear();
+        $token = $this->em()->getRepository(LaunchToken::class)->findOneBy(['token' => $this->lancements[$joueur]]);
+
+        return $token->getVisiteur();
+    }
+
+    private function medailles(string $joueur): int
+    {
+        return $this->em()->getRepository(VisiteurMedaille::class)->count(['visiteur' => $this->visiteurDe($joueur)]);
+    }
+
+    public function testLePremierQuiFinitRecoitSesGainsALaFin(): void
+    {
+        $this->lancer('Léa', 'Tom');
+        $this->finirSaPart('Léa', 2);
+        $attente = $this->resultat('Léa');
+        $this->assertTrue($attente['enAttente']);
+        $this->assertSame([[], [], 0], [$attente['gamification']['xp'], $attente['gamification']['medailles'], $attente['gamification']['totalXp']]);
+        $this->assertArrayNotHasKey('resultat', $attente);
+        $this->assertTrue($this->resultat('Léa')['enAttente'], 'renvoyé avant la fin : toujours en attente');
+        $this->assertSame([], $this->points('Léa'));
+
+        $fin = $this->finirSaPart('Tom', 1);
+        $this->assertArrayNotHasKey('aCrediter', $fin['epreuve']);
+        $this->assertFinie('Léa');
+        $this->assertSame([20, 100, 1000], $this->points('Léa'), 'sans rien renvoyer');
+        $this->assertSame(1, $this->medailles('Léa'));
+
+        $reponse = $this->resultat('Léa');
+        $this->assertSame([[20, 100, 1000], 1120], [array_column($reponse['gamification']['xp'], 'points'), $reponse['gamification']['totalXp']], 'le jeu lit ses gains');
+        $this->assertNotEmpty($reponse['resultat']);
+        $this->assertSame($reponse, $this->resultat('Léa'));
+        $tom = $this->resultat('Tom');
+        $this->assertSame([10, 1000], array_column($tom['gamification']['xp'], 'points'));
+        $this->assertSame([[20, 100, 1000], [10, 1000]], [$this->points('Léa'), $this->points('Tom')], 'jamais deux fois');
+        $this->assertSame([1, 1], [$this->medailles('Léa'), $this->medailles('Tom')]);
+    }
+
+    public function testRienDesResultatsGardesNEstPublie(): void
+    {
+        $this->lancer('Léa', 'Tom');
+        $this->finirSaPart('Léa', 2);
+        $this->resultat('Léa');
+        $this->partie('leave', 'Léa');
+        $etat = (string) json_encode($this->partie('verifier', 'Tom', ['element' => 0, 'reponse' => 2])['body']);
+        $this->assertStringNotContainsString('aCrediter', $etat);
+        $this->assertStringNotContainsString('sorti', $etat);
+        $this->assertStringContainsString('"parti":true', $etat);
+    }
+
+    /** @return iterable<string, array{array<string, bool>}> corps du départ */
+    public static function departs(): iterable
+    {
+        yield 'quitte l\'écran de fin' => [[]];
+        yield 'ferme la page' => [['revenir' => true]];
+    }
+
+    /** @param array<string, bool> $corps */
+    #[DataProvider('departs')]
+    public function testLePremierPartAvantLaFin(array $corps): void
+    {
+        $this->lancer('Léa', 'Tom');
+        $this->finirSaPart('Léa', 2);
+        $this->resultat('Léa');
+        $this->partie('leave', 'Léa', $corps);
+        $this->assertSame(['Léa', 'Tom'], array_column($this->etat()['players'], 'name'), 'Léa reste au classement');
+
+        $this->finirSaPart('Tom', 1);
+        $this->assertFinie('Léa');
+        $this->assertSame([20, 100, 1000], $this->points('Léa'));
+        $this->assertSame([10, 1000], array_column($this->resultat('Tom')['gamification']['xp'], 'points'));
+    }
+
+    public function testLeDepartArriveAvantLeResultat(): void
+    {
+        $this->lancer('Léa', 'Tom');
+        $this->finirSaPart('Léa', 2);
+        $this->partie('leave', 'Léa');
+        $this->assertTrue($this->resultat('Léa')['enAttente']);
+        $this->finirSaPart('Tom', 1);
+        $this->assertSame([20, 100, 1000], $this->points('Léa'));
+    }
+
+    public function testQuitterApresAvoirFiniNePermetPasDeRevenir(): void
+    {
+        $this->lancer('Léa', 'Tom');
+        $this->finirSaPart('Léa', 2);
+        $this->partie('leave', 'Léa');
+        $this->assertSame('PARTIE_EN_COURS', $this->partie('join', 'Léa', ['playerName' => 'Léa'])['body']['code']);
+        $this->assertSame('Tom', $this->etat()['leader'], 'l\'hôte passe à celui qui joue encore');
+    }
+
+    /** Bugs 3 et 7 ensemble : le dernier attendu s'en va, celui qui attend sur son écran de fin est crédité. */
+    public function testLeDernierAttenduSEnVa(): void
+    {
+        $this->lancer('Léa', 'Tom');
+        $this->finirSaPart('Léa', 2);
+        $this->resultat('Léa');
+        $this->partie('leave', 'Tom');
+        $this->assertSame([20, 100], $this->points('Léa'), 'victoire, sans le bonus d\'équipe : Tom a quitté la partie sans finir');
+    }
+
+    public function testATroisChacunRecoitSesGains(): void
+    {
+        $this->lancer('Léa', 'Tom', 'Zoé');
+        $this->finirSaPart('Léa', 1);
+        $this->resultat('Léa');
+        $this->partie('leave', 'Léa', ['revenir' => true]);
+        $this->finirSaPart('Tom', 2);
+        $this->resultat('Tom');
+        $this->assertSame([[], []], [$this->points('Léa'), $this->points('Tom')]);
+        $this->finirSaPart('Zoé', 1);
+        $this->resultat('Zoé');
+        $this->assertSame([[10, 1000], [20, 100, 1000], [10, 1000]], [$this->points('Léa'), $this->points('Tom'), $this->points('Zoé')]);
+    }
+
+    public function testToutLeMondeFermeSaPage(): void
+    {
+        $this->lancer('Léa', 'Tom');
+        $this->finirSaPart('Léa', 2);
+        $this->resultat('Léa');
+        $this->partie('leave', 'Léa', ['revenir' => true]);
+        $this->partie('leave', 'Tom', ['revenir' => true]);
+        $this->vieillirDepart('Tom', Retour::DELAI_DEFAUT + 1);
+        $this->suivre();
+        $this->assertSame([20, 100, 1000], $this->points('Léa'));
+    }
+
+    /** Téléphones éteints : aucun départ noté, la partie est close faute de joueurs. */
+    public function testPartieCloseFauteDeJoueurs(): void
+    {
+        $this->lancer('Léa', 'Tom');
+        $this->finirSaPart('Léa', 2);
+        $this->resultat('Léa');
+        $this->suivre();
+        $this->suivre(time() + Retour::DELAI_DEFAUT + 2);
+        $this->assertNull($this->etat());
+        $this->assertSame([20, 100, 1000], $this->points('Léa'));
+    }
+
+    /** Le groupe public est repris par un autre après une longue inactivité, avant le passage de la tâche planifiée. */
+    public function testGroupeRepartiSansPerdreLeResultat(): void
+    {
+        $this->lancer('Léa', 'Tom');
+        $this->finirSaPart('Léa', 2);
+        $this->resultat('Léa');
+        $this->partie('leave', 'Léa');
+        $this->partie('leave', 'Tom', ['revenir' => true]);
+        $this->vieillirDepart('Tom', Retour::DELAI_DEFAUT + 1);
+        $this->assertSame('lobby', $this->partie('join', 'Max', ['playerName' => 'Max'])['body']['session']['status']);
+        $this->assertSame([20, 100, 1000], $this->points('Léa'));
+    }
+
+    public function testCooperatifLePremierParti(): void
+    {
+        $this->jeu = $this->interactif('cooperatif');
+        $this->lancer('Léa', 'Tom');
+        $this->finirSaPart('Léa', 3);
+        $this->resultat('Léa');
+        $this->partie('leave', 'Léa');
+        $this->partie('leave', 'Tom', ['revenir' => true]);
+        $this->vieillirDepart('Tom', Retour::DELAI_DEFAUT + 1);
+        $this->suivre();
+        $this->assertSame('gagne', $this->etat()['epreuve']['resultat'], 'celui qui est parti sans finir ne fait pas perdre l\'autre');
+        $this->assertSame([30, 100, 1000], $this->points('Léa'));
+    }
+
+    public function testEpreuvesEnchaineesChaqueEpreuveComptee(): void
+    {
+        $this->jeu = $this->interactif('course', 0, ['partie' => ['enchainement' => true]]);
+        $this->lancer('Léa', 'Tom');
+        foreach ([1, 2] as $rang) {
+            $this->finirSaPart('Léa', 2);
+            $this->assertTrue($this->resultat('Léa')['enAttente'], 'épreuve '.$rang);
+            $this->finirSaPart('Tom', 1);
+            $this->assertCount(3 * $rang, $this->points('Léa'));
+            $this->assertSame(200, $this->partie('epreuve', 'Léa', ['epreuve' => '/elements'])['status']);
+        }
+        $this->assertSame([20, 20, 100, 100, 1000, 1000], $this->points('Léa'));
+    }
+
+    /** Borne : le lancement passe au joueur suivant avant la fin ; les gains vont à celle qui a joué. */
+    public function testLancementPasseAuJoueurSuivant(): void
+    {
+        $this->lancer('Léa', 'Tom');
+        $this->finirSaPart('Léa', 2);
+        $this->resultat('Léa');
+        $lea = $this->visiteurDe('Léa')->getId();
+        $max = $this->visiteurNeuf('Max');
+        $token = $this->em()->getRepository(LaunchToken::class)->findOneBy(['token' => $this->lancements['Léa']]);
+        $token->setVisiteur($this->em()->getReference(Visiteur::class, $max));
+        $this->em()->flush();
+
+        $this->finirSaPart('Tom', 1);
+        $this->em()->clear();
+        $this->assertCount(3, $this->em()->getRepository(Xp::class)->findBy(['visiteur' => $lea]));
+        $this->assertSame([], $this->points('Léa'), 'rien pour le joueur suivant, à qui est maintenant ce lancement');
+    }
+
+    private function visiteurNeuf(string $nom): Uuid
+    {
+        $this->em()->persist($token = new LaunchToken($this->em()->find(Interactif::class, $this->jeu->getId())));
+        $this->em()->flush();
+        $this->appel('/api/launch/'.$token->getToken().'/visiteur', $nom);
+        $this->em()->clear();
+
+        return $this->em()->find(LaunchToken::class, $token->getId())->getVisiteur()->getId();
+    }
+
+    /** L'épreuve finit entre la lecture et l'enregistrement d'un résultat : les valeurs sont relues sous le verrou. */
+    public function testResultatArriveJusteAlaFin(): void
+    {
+        $this->lancer('Léa', 'Tom');
+        $this->finirSaPart('Léa', 2);
+        $visiteur = $this->visiteurDe('Léa')->getId()->toRfc4122();
+        $token = $this->em()->getRepository(LaunchToken::class)->findOneBy(['token' => $this->lancements['Léa']]);
+        $scores = static::getContainer()->get(SessionScoreVerifier::class);
+        ['payload' => $payload, 'controle' => $perime] = $scores->controler($token, 'jeu.fini', ['groupe' => $this->groupe], $visiteur);
+        $this->finirSaPart('Tom', 1);
+
+        $recu = $scores->uneFois($token, 'jeu.fini', $payload, $perime, $visiteur, static fn (bool $compte, array $p, array $controle): array => ['termine' => $controle['termine'], 'victoire' => $controle['victoire']]);
+        $this->assertSame([true, true], [$recu['termine'], $recu['victoire']]);
     }
 }

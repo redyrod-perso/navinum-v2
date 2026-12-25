@@ -263,6 +263,41 @@ function QuizApp() {
     const [busy, setBusy] = useState(false);
     // Gains de la partie (XP, médailles), renvoyés par Navinum à la fin
     const [gains, setGains] = useState(null);
+    // Fini avant les autres (#609) : victoire et bonus d'équipe connus à la fin de la partie, comptés par le serveur
+    const [gainsEnAttente, setGainsEnAttente] = useState(false);
+    const resultatRef = useRef(null);
+    /**
+     * Résultat de la partie, envoyé une fois, dès que le serveur a la dernière réponse : le joueur qui ferme la page juste
+     * après reçoit quand même ses gains.
+     */
+    const envoyerResultat = () => {
+        if (resultatRef.current) return;
+        const envoi = {};
+        resultatRef.current = envoi;
+        // Borne : le joueur suivant ne doit pas jouer sous ce nom
+        const liberer = () => { if (configRef.current && configRef.current.modeBorne) api.auth.deconnecter(); };
+        api.gamification.resultat(partie, 'quiz.completed', (e) => ({
+            theme: e.variante,
+            score: e.score,
+            total: e.epreuve ? e.epreuve.total : null,
+            gagnant: e.gagnant,
+            victoire: e.victoire,
+            joueurs: e.joueurs.length,
+            duree: e.debut ? Math.round(api.horloge.ecoule(e.debut) / 1000) : null,
+            // Le serveur reprend score, total et victoire de cette session (règle scoreSession)
+            joueur: e.moi
+        }), {
+            surAttente: () => {
+                if (resultatRef.current === envoi) setGainsEnAttente(true);
+                liberer();
+            }
+        }).then(recus => {
+            if (resultatRef.current !== envoi) return; // le joueur est déjà passé à autre chose
+            setGainsEnAttente(Boolean(recus && recus.enAttente));
+            setGains(recus);
+            liberer();
+        });
+    };
 
     const afficherErreur = (err, retry = null) => {
         retryRef.current = retry;
@@ -398,6 +433,10 @@ function QuizApp() {
 
     // Événements de début et de fin de partie (envoyés seulement avec un jeton)
     useEffect(() => {
+        if (stage !== 'finished') {
+            resultatRef.current = null;
+            setGainsEnAttente(false);
+        }
         // Partie reprise après un rechargement (#505) : elle a déjà commencé, pas de second « started »
         if (stage === 'playing' && !etat.reprise) {
             track('quiz.started', {
@@ -413,23 +452,7 @@ function QuizApp() {
                 clearTimeout(gameRef.current.nextTimeout);
                 gameRef.current.nextTimeout = null;
             }
-            setGains(null);
-            track('quiz.completed', {
-                theme: etat.variante,
-                score: etat.score,
-                total: etat.epreuve ? etat.epreuve.total : null,
-                gagnant: etat.gagnant,
-                victoire: etat.victoire,
-                joueurs: etat.joueurs.length,
-                duree: etat.debut ? Math.round(api.horloge.ecoule(etat.debut) / 1000) : null,
-                // Le serveur reprend score, total et victoire de cette session (règle scoreSession)
-                groupe: etat.groupe,
-                joueur: etat.moi
-            }).then(gains => {
-                setGains(gains);
-                // Borne : le joueur suivant ne doit pas jouer sous ce nom
-                if (configRef.current && configRef.current.modeBorne) api.auth.deconnecter();
-            });
+            envoyerResultat();
         }
     }, [stage]);
 
@@ -613,6 +636,9 @@ function QuizApp() {
             correcte: isCorrect,
             tempsReponse: tempsDeReponse(duree, answerIndex === null ? 0 : timeLeft)
         });
+
+        // Dernière réponse reçue par le serveur : résultat envoyé sans attendre l'écran de fin (#609)
+        if (verdict && apresVerdict(currentQuestionIndex, questions.length) === 'fin') envoyerResultat();
 
         // Bonne réponse : +1 compté par le serveur ; un sans-faute termine la partie (décidé par le serveur)
         if (partie.etat().etape !== 'en_cours') return;
@@ -976,6 +1002,15 @@ function QuizApp() {
                                 {myScore} bonne{myScore > 1 ? 's' : ''} réponse{myScore > 1 ? 's' : ''} sur {questions.length}
                                 {xp > 0 && ` · + ${xp} XP${detail ? ` (${detail})` : ''}`} · total {gains.totalXp} XP
                             </span>
+                        </div>
+                    </div>
+                )}
+
+                {gainsEnAttente && (
+                    <div className="cartel quiz-gains" role="status">
+                        <div className="quiz-gains__texte">
+                            <strong>Les autres jouent encore</strong>
+                            <span>Tes XP arrivent à la fin de la partie, même si tu quittes cet écran.</span>
                         </div>
                     </div>
                 )}

@@ -89,7 +89,7 @@ Il montre, dans `src/main.js`, `src/ecrans/` et `src/jeu/` :
 | Après une partie jouée seul : rejoindre une partie ouverte ou en créer une | `api.multijoueur.rejouerAvecDautres({ partie, element, seul, rejointe })` (0.87.0, #499 ; « Rejoindre avec un code » depuis 0.88.0 ; voir « Parties ouvertes ») |
 | Réponses vérifiées par le serveur (solutions jamais envoyées au navigateur) | épreuve `/enigmes`, `partie.verifier(reponse, { element })` |
 | Énigme réglée en passant un badge, ou par un bouton sans lecteur | `api.rfid.surBadge()` (`src/jeu/reponse.js`, #619) ; `badge: true` dans la configuration |
-| XP et médailles | `api.gamification.evenement('enigmes.terminees', …)` + règles du manifeste |
+| XP et médailles, à la fin de la partie, même pour qui finit avant les autres | `api.gamification.resultat(partie, 'enigmes.terminees', …)` (`src/jeu/partie.js`, #609) + règles du manifeste |
 | Thème marque blanche (facultatif) | classes `nv-*`, variables `--nv-*` (`src/styles.css`) |
 | Animation avec sa version sans mouvement | `@media (prefers-reduced-motion: reduce)` (`src/styles.css`) |
 | Logique testée | `npm test` (`tests/logique.test.js`), lancé par la CI |
@@ -117,7 +117,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | `api.multijoueur` | Partie de groupe : lobby, hôte (leader), invitation par code ou lien, démarrage, scores, épreuve vérifiée par le serveur, **signaux éphémères** (positions, signaux prédéfinis, réactions) | `partie()`, `creer`, `rejoindreParCode`, `rejoindre`, `regler`, `figerDifficulte`, `exclure`, `demarrer`, `verifier`, `commencerElement`, `terminer`, `signaler`, `onSignal`, `etatPartage` (`lire`, `ecrire`, `modifier`, `actuel`), `onEtatPartage`, `attendre` (attente garantie), `part`, `onPart`, `partager` ; `codeInvitation()` |
 | `api.horloge` | Heure du serveur, chrono commun | `synchroniser()`, temps restant avant une échéance |
 | `api.tempsReel.journal` | **Repères du journal temps réel** (#425) : ce qui s'est passé sur chaque appareil pendant une partie (le reste est noté seul) | `noter('manche.depart', { manche: 3 })`, voir ci-dessous |
-| `api.gamification` | Événements de jeu → XP et médailles (règles du manifeste) | `evenement(type, payload)`, `medailles()` |
+| `api.gamification` | Événements de jeu → XP et médailles (règles du manifeste) | `evenement(type, payload)`, fin de partie : `resultat(partie, type, donnees, { surAttente })` (0.95.0), `medailles()` |
 | **`api.memoire`** | **Retenir quelque chose d'une partie à l'autre** (niveau atteint, record personnel, options) | voir ci-dessous |
 | `api.dejaVu` | **Montrer une seule fois** un tutoriel, un conseil, une nouveauté (#579, 0.85.0) | `vu(cle)`, `marquer(...cles)`, `effacer()` ; voir [ci-dessous](#écrans-déjà-vus-apidejavu-0850-579) |
 | `api.rfid` | **Réagir à un badge** passé devant le lecteur (#619, 0.91.0) : valider, désigner un joueur, ouvrir une étape. Pas une connexion ; le numéro du badge n'est jamais donné au jeu | `surBadge(({ badge, source, premier }) => …)` → `arreter()` ; `disponible()` ; téléphone : `ouvrirNfc()` sur un geste ; toujours prévoir un bouton ; voir [ci-dessous](#réagir-à-un-badge-apirfidsurbadge-0910-619) |
@@ -1785,6 +1785,16 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   (chacun joue chaque élément), `essais` (par élément visé), `nombre` (pointeur ou entier), `mode` et `duree`
   (pointeurs, défauts `/mode` et `/duree`), `tirage` et `passer` (#345), `limite` (temps par élément, #586, voir plus haut). Le moteur est **le même pour tous les jeux** : aucun nom de jeu dans le
   socle (règle de `CLAUDE.md`).
+- **Chacun joue de son côté : fin de partie et gains** (0.95.0, #609, `partage: false`). Un joueur peut finir avant les autres ; à ce
+  moment, ni le gagnant ni le bonus d'équipe ne sont connus.
+  - Envoyez le résultat par **`api.gamification.resultat(partie, type, donnees, { surAttente })`**, dès la dernière réponse
+    réglée. Elle attend la fin et rend les vrais gains. Avec `evenement()`, le jeu reçoit `enAttente: true` et ne peut pas les
+    afficher.
+  - Le serveur compte les gains à la fin de l'épreuve, **même si le joueur est parti**. Dites-le lui (« Tes XP arrivent à la fin
+    de la partie, même si tu quittes cet écran »).
+  - Tant que `etat.epreuve.fin` est `null`, n'annoncez ni gagnant ni égalité (`resteAJouer()` du modèle).
+  - Quand le dernier joueur attendu s'en va, l'épreuve finit pour les autres ; s'il a fermé sa page, après le délai de retour. Un
+    joueur qui a fini et quitte la partie reste dans `etat.joueurs`, avec `parti: true`.
 - **Indiquer l'élément de chaque réponse** (#590) : `partie.verifier(reponse, { element: rang })`. C'est **obligatoire** quand
   chaque joueur a ses propres essais ou son propre temps par élément (`partage: false` avec `essais` ou `limite`), avec ou
   sans temps limité. Sans `element` (ou si ce n'est pas un nombre entier, que la librairie n'envoie pas) : erreur

@@ -18,6 +18,10 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
   à son accueil.
 - **`partie.signalEnCours(type, { bot })`** (#609) : vrai tant qu'un signal de ce type n'est pas arrivé au serveur. Pour un jeu dont
   les signaux se complètent (chemin, annonces) : il garde ses données tant que c'est vrai et les envoie ensemble ensuite.
+- **`api.gamification.resultat(partie, type, donnees, { surAttente })`** (#609) : envoie le résultat d'une partie et rend ses gains
+  définitifs. Si le joueur a fini avant les autres (épreuve `partage: false`), elle attend la fin de l'épreuve, où la victoire et
+  le bonus d'équipe sont connus. Le serveur compte ces gains même si le joueur est parti. **À faire dans un jeu où chacun
+  joue de son côté** : remplacer l'appel à `evenement()` de fin de partie.
 - `api.client` : options `tentatives` (essais d'un appel si le réseau manque) et `delai` (temps laissé au serveur, ms).
 
 ### Changed
@@ -27,6 +31,12 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 - Un jeu voit donc, sur un réseau lent, moins de positions par seconde, mais jamais en retard. **À vérifier dans un jeu qui envoie
   autre chose que des positions** : un signal qui attend était déjà remplacé par le suivant du même type ; cela arrive maintenant
   aussi quand le serveur tarde. Voir `signalEnCours()`.
+
+- `api.gamification.evenement()` rend `enAttente: true`, sans gain, pour le résultat d'un joueur qui a fini avant les autres dans
+  une épreuve `partage: false` (#609). Avant, ses gains du moment étaient définitifs, sans la victoire ni le bonus d'équipe.
+- Un joueur qui a fini sa part et quitte la partie reste dans `etat.joueurs`, `parti: true`, jusqu'à la fin de l'épreuve (#609).
+- Épreuve `partage: false` : elle finit quand le dernier joueur attendu s'en va, au lieu de rester en cours (#609). Une page
+  fermée compte comme un départ après le délai de retour.
 
 ### Fixed
 - Après une coupure, les anciennes positions n'étaient pas oubliées : elles repartaient en plus des nouvelles (#609).

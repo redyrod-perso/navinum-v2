@@ -3,6 +3,7 @@
 namespace App\Partie;
 
 use App\Controller\SessionController;
+use App\Gamification\ResultatsEnAttente;
 use App\Partie\Epreuve\Deroulement;
 use App\Portail\EnCeMoment;
 use App\TempsReel\Presence;
@@ -39,6 +40,7 @@ final class Abandons
         private readonly TempsReel $tempsReel,
         private readonly JournalSignaux $journalSignaux,
         private readonly ClockInterface $clock,
+        private readonly ResultatsEnAttente $resultats,
     ) {
     }
 
@@ -79,6 +81,7 @@ final class Abandons
 
                     return false;
                 }
+                $this->resultats->solderAvantCloture($sessionId, $session, $this->heure());
                 $this->parties->delete($sessionId);
                 $this->vocaux->effacer($sessionId);
                 if (true === ($session['ouverteAnnoncee'] ?? false)) {
@@ -93,10 +96,16 @@ final class Abandons
         return $closes;
     }
 
+    /** Heure du serveur (ms). */
+    private function heure(): int
+    {
+        return (int) $this->clock->now()->format('Uv');
+    }
+
     /** Fin de l'épreuve, décidée sans action d'un joueur : enregistrée et annoncée au groupe. */
     private function finir(string $sessionId, array $session): void
     {
-        $session = $this->parties->save($sessionId, Deroulement::terminer($session, (int) $this->clock->now()->format('Uv')));
+        $session = $this->resultats->solder($sessionId, $this->parties->save($sessionId, Deroulement::terminer($session, $this->heure(), departs: true)));
         if ('playing' !== $session['status']) {
             $this->vocaux->effacer($sessionId);
             $this->journalSignaux->solder(Parties::cle($sessionId), $session);

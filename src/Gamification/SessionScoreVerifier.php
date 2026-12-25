@@ -41,6 +41,7 @@ use Symfony\Component\Uid\Uuid;
  *   elle. Une épreuve déjà remplacée par la suivante l'est telle qu'à sa fin si elle a fini depuis moins de
  *   `Enchainement::RETARD_MAX` (10 min) ; plus ancienne, inconnue ou pas encore commencée : score 0, `verifie` false.
  *   Sans `epreuveRang`, l'épreuve en cours ou juste terminée, comme avant ;
+ * - joueur qui a fini avant les autres (#609) : son résultat est jugé à la fin de l'épreuve ({@see ResultatsEnAttente}) ;
  * - même résultat envoyé plusieurs fois (#563, #577, #587) : compté une fois ({@see self::uneFois()}) ;
  * - session ou joueur introuvable : score 0, pas de victoire, `verifie` false, et rien n'est rapporté, même par une règle
  *   fixe (#587).
@@ -61,6 +62,10 @@ use Symfony\Component\Uid\Uuid;
  */
 final class SessionScoreVerifier
 {
+    /** Résultats gardés par joueur jusqu'à la fin de l'épreuve (#609), et taille des données gardées de chacun. */
+    private const GARDES_MAX = 5;
+    private const GARDE_OCTETS = 4096;
+
     public function __construct(
         private readonly Parties $sessions,
         private readonly ClockInterface $clock,
@@ -119,39 +124,54 @@ final class SessionScoreVerifier
      * Traite un résultat **une seule fois** (#563 ; #577 : épreuve unique comprise ; #587 : partie sans épreuve comprise) :
      * le même résultat (même visiteur, même partie, même épreuve, même type d'événement) envoyé de nouveau n'est pas
      * retraité, il reçoit la réponse du premier envoi. Tout se fait sous le verrou de la partie : deux envois simultanés ne
-     * comptent qu'une fois. Un envoi arrivé avant la fin de l'épreuve (jeu un peu en avance sur le serveur), ou dans une
-     * partie sans épreuve, est retenu seulement s'il a rapporté : le premier gain est définitif, un envoi trop tôt qui ne
-     * donne rien n'empêche pas le résultat final.
-     * Hors de ce cas (événement absent de `scoreSession`, personne à créditer), `$traiter` est simplement appelé.
-     * Résultat sans partie où joue le visiteur (#587) : gardé au journal, il ne rapporte rien (`$traiter(false)`).
+     * comptent qu'une fois, et les valeurs contrôlées sont relues sous ce verrou (l'épreuve a pu finir entre-temps).
      *
-     * @param array                                $controle valeurs contrôlées ({@see self::controler()})
-     * @param callable(bool): array<string, mixed> $traiter  enregistre l'événement (vrai : il peut rapporter) et rend la
-     *                                                       réponse à l'interactif
+     * Avant la fin de l'épreuve :
+     * - joueur qui a fini sa part alors que d'autres jouent encore (épreuve sans partage, #609) : victoire et fin ne sont pas
+     *   connues. Le résultat est gardé (`$patienter`) et jugé à la fin de l'épreuve ({@see ResultatsEnAttente}), même si le
+     *   joueur est parti ;
+     * - sinon (jeu un peu en avance sur le serveur), ou dans une partie sans épreuve : retenu seulement s'il a rapporté. Le
+     *   premier gain est définitif, un envoi trop tôt qui ne donne rien n'empêche pas le résultat final.
+     *
+     * Hors de ce cas (événement absent de `scoreSession`, personne à créditer), `$traiter` est simplement appelé.
+     * Résultat sans partie où joue le visiteur (#587) : gardé au journal, il ne rapporte rien (`$traiter(false, …)`).
+     *
+     * @param array                                              $payload   données de l'événement (`payload` de {@see self::controler()})
+     * @param array                                              $controle  valeurs contrôlées ({@see self::controler()})
+     * @param callable(bool, array, array): array<string, mixed> $traiter   enregistre l'événement (vrai : il peut rapporter)
+     *                                                                      avec ses données et ses valeurs contrôlées, et rend
+     *                                                                      la réponse à l'interactif
+     * @param (callable(): array<string, mixed>)|null            $patienter réponse à un résultat gardé jusqu'à la fin
      *
      * @return array<string, mixed> la réponse, avec `resultat` (identifiant, le même à chaque envoi) pour un résultat retenu
      */
-    public function uneFois(LaunchToken $token, string $type, array $payload, array $controle, ?string $visiteur, callable $traiter): array
+    public function uneFois(LaunchToken $token, string $type, array $payload, array $controle, ?string $visiteur, callable $traiter, ?callable $patienter = null): array
     {
         if (null === $visiteur || !self::controle($token, $type)) {
-            return $traiter(true);
+            return $traiter(true, $payload, $controle);
         }
         $partie = self::partie($token, $payload);
         if (null === $partie || !isset($controle['joueurs'])) {
-            return $traiter(false); // joueur introuvable dans une partie : rien à récompenser
+            return $traiter(false, $payload, $controle); // joueur introuvable dans une partie : rien à récompenser
         }
-        $rang = $controle['epreuveRang'] ?? null; // null : partie sans épreuve
-        $termine = true === ($controle['termine'] ?? null);
 
-        return $this->sessions->sousVerrou($partie, function () use ($partie, $rang, $termine, $visiteur, $type, $traiter): array {
+        return $this->sessions->sousVerrou($partie, function () use ($token, $payload, $partie, $visiteur, $type, $traiter, $patienter): array {
+            ['payload' => $payload, 'controle' => $controle] = $this->controler($token, $type, $payload, $visiteur);
+            $rang = $controle['epreuveRang'] ?? null; // null : partie sans épreuve
             $session = $this->sessions->get($partie) ?? []; // relue sous le verrou
             if (null !== $recu = Enchainement::resultatRecu($session, $rang, $visiteur, $type)) {
                 return $recu;
             }
-            if (!isset($session['debut'])) {
-                return $traiter(false); // partie pas encore commencée : aucun résultat
+            if (!isset($session['debut'], $controle['joueurs'])) {
+                return $traiter(false, $payload, $controle); // partie pas encore commencée, ou joueur retiré : aucun résultat
             }
-            $reponse = $traiter(true);
+            $termine = true === ($controle['termine'] ?? null);
+            if (!$termine && null !== $patienter && null !== $gardee = self::garder($session, $rang, $visiteur, $type, $token, $payload)) {
+                $this->sessions->annoter($partie, $gardee);
+
+                return $patienter();
+            }
+            $reponse = $traiter(true, $payload, $controle);
             if (!$termine && [] === ($reponse['gamification']['xp'] ?? []) && [] === ($reponse['gamification']['medailles'] ?? [])) {
                 return $reponse; // trop tôt et sans gain : le résultat final reste à venir
             }
@@ -162,6 +182,28 @@ final class SessionScoreVerifier
 
             return $reponse;
         });
+    }
+
+    /**
+     * La partie avec ce résultat gardé jusqu'à la fin de l'épreuve (#609), ou null s'il n'a pas à attendre : autre épreuve
+     * que celle en cours, ou joueur qui n'a pas fini sa part. Un nouvel envoi remplace le précédent.
+     */
+    private static function garder(array $session, ?int $rang, string $visiteur, string $type, LaunchToken $token, array $payload): ?array
+    {
+        if (!Deroulement::enCours($session) || $rang !== (int) ($session['epreuve']['rang'] ?? 1)) {
+            return null;
+        }
+        $joueur = array_find($session['players'], static fn (array $j): bool => $visiteur === ($j['visiteur'] ?? null));
+        $gardes = $session['epreuve']['aCrediter'][$visiteur] ?? [];
+        if (null === $joueur || !Deroulement::aFiniSaPart($session, $joueur) || (!isset($gardes[$type]) && \count($gardes) >= self::GARDES_MAX)) {
+            return null;
+        }
+        if (\strlen((string) json_encode($payload)) > self::GARDE_OCTETS) {
+            $payload = array_intersect_key($payload, ['groupe' => 1, 'epreuveRang' => 1]); // l'état de la partie reste léger
+        }
+        $session['epreuve']['aCrediter'][$visiteur][$type] = ['lancement' => $token->getId()->toRfc4122(), 'donnees' => $payload];
+
+        return $session;
     }
 
     /**
