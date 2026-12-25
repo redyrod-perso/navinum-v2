@@ -10,6 +10,8 @@ use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormInterface;
+use Symfony\Component\Form\FormView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class RfidType extends AbstractType
@@ -57,6 +59,12 @@ class RfidType extends AbstractType
                 'required' => false,
             ])
         ;
+    }
+
+    /** Fiche refusée : le numéro saisi n'est pas renvoyé dans la page, il est à lire de nouveau. */
+    public function finishView(FormView $view, FormInterface $form, array $options): void
+    {
+        $view['numero']->vars['value'] = '';
     }
 
     public function configureOptions(OptionsResolver $resolver): void

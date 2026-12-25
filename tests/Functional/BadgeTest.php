@@ -381,6 +381,8 @@ final class BadgeTest extends WebTestCase
         $this->client->submit($page->filter('form[name="rfid"]')->form(), ['rfid[numero]' => implode(' ', str_split($numero, 2))]);
         $this->assertResponseStatusCodeSame(422);
         $this->assertSelectorTextContains('body', 'Ce badge est déjà enregistré.');
+        $this->assertSame('', (string) $this->client->getCrawler()->filter('#rfid_numero')->attr('value'), 'numéro jamais réaffiché, même refusé');
+        $this->assertStringNotContainsStringIgnoringCase(implode(' ', str_split($numero, 2)), (string) $this->client->getResponse()->getContent());
 
         // Retrouver un badge en le passant sur le lecteur
         $page = $this->client->request('GET', '/admin/rfid');
