@@ -90,6 +90,8 @@ jobs:
           { echo '<svg xmlns="http://www.w3.org/2000/svg">'; for i in $(seq 60); do echo "<rect x=\"$i\" y=\"$i\" width=\"10\" height=\"10\"/>"; done; echo '</svg>'; } > public/medias/essai-ci/essai.svg
           for ext in webp png jpg mp3 ogg webm mp4 glb; do head -c 4096 /dev/urandom > "public/medias/essai-ci/essai.$ext"; done
           mkdir -p public/ressources/essai-ci && head -c 4096 /dev/urandom > public/ressources/essai-ci/essai-1a2b3c4d.glb
+          # Une ressource compressée d'avance (#622) : .br et .zst à côté (.zst seulement si Node.js sait le calculer)
+          seq 4000 > public/ressources/essai-ci/prepare-1a2b3c4d.glb && node bin/publier-ressources --compresser --tout
           printf '%s\n' '<?php' 'while (frankenphp_handle_request(static function (): void { http_response_code(404); })) {' '}' > "$RUNNER_TEMP/worker.php"
           docker run -d --name entetes -p 8080:80 \
             -e MERCURE_JWT_SECRET="$(openssl rand -hex 32)" \

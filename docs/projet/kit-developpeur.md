@@ -1535,6 +1535,10 @@ toujours l'historique du dépôt public. Il vit **hors Git** et Navinum le sert 
    l'admin fait le même contrôle. La CI vérifie la forme de la déclaration, pas la présence des fichiers ; les
    plafonds de poids du build ne changent pas.
 
+Les modèles, reliefs et JSON sont publiés avec leurs versions compressées (`.br`, `.zst`, #622) : rien à faire dans le jeu,
+le navigateur reçoit la plus petite qu'il accepte. Un fichier compressé arrive toujours sans taille connue
+(`lengthComputable` faux) : une barre de chargement avance alors d'un pas par fichier.
+
 Un fichier modifié prend un nouveau nom ; l'ancien reste publié : revenir à l'ancien manifeste suffit à revenir en
 arrière.
 
@@ -2579,6 +2583,10 @@ Dévoilement (`interactifs/devoilement/src/main.js`).
   du module de jeu, moteur isolé par `manualChunks`, et pour Vite l'aide `vite/preload-helper` hors du moteur, comme
   dans `interactifs/worldtrip/vite.config.js`), images d'un niveau chargées à ce niveau, ressources lourdes à la
   demande (« Ressources lourdes »). La librairie demande déjà le manifeste et le lancement ensemble (0.76.0).
+- **Images montrées pendant un gros chargement** (WorldTrip, #622) : une image demandée à son affichage passe après les
+  modèles 3D et arrive plusieurs secondes plus tard sur un téléphone. Demandez-la d'avance avec
+  `fetchpriority="high"`, une à la fois ; réservez sa place (`aspect-ratio`) pour que le texte ne bouge pas ; cachez ce
+  qui se pose dessus (repères) jusqu'à `load` ; prévoyez l'échec. Exemple : `interactifs/worldtrip/src/affichage/images.js`.
 - **Exemple complet** : « Les Archives oubliées » (`interactifs/archives-oubliees`, #260) : salle isométrique (carte
   Tiled), logique du monde séparée et testée (`src/monde/` : projection, collisions, profondeur), Phaser chargé à
   la demande (`import()` à l'entrée dans la salle), aucune entrée Phaser (clavier et joystick écoutés dans la page),
@@ -2651,6 +2659,8 @@ hauteur manque le plus.
 - **Les commandes sont toujours visibles, sans faire défiler la page**. Ce sont la base du jeu : joystick commun,
   boutons de réponse, « Valider ». En paysage, elles se placent sur le côté, ou en surimpression au bord du plateau.
   Retour de recette : dans Dévoilement, les flèches sortaient de l'écran (#198).
+  Une colonne d'actions qui peut dépasser (message vocal reçu, libellés sur deux lignes) garde « Quitter » **hors** de sa
+  partie qui défile (Archives oubliées, #622).
 - **La page ne défile jamais pendant une partie** :
   - hauteur en `100dvh` (et non `100vh`, faussé par la barre d'adresse des téléphones) ;
   - le plateau se dimensionne sur la place restante.

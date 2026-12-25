@@ -82,6 +82,20 @@
     Servi par Navinum, `public/ressources/` du serveur n'est pas dans Git : à recopier par `bin/publier-ressources
     <jeu> --cible <dossier>` lors d'un déploiement qui change une ressource (le manifeste importé l'exige). Le script
     refuse de publier si un fichier du manifeste manque sur le poste (#568, voir `docs/projet/kit-developpeur.md`).
+  - **Versions compressées d'avance (#622)** : `bin/publier-ressources` écrit, à côté de chaque modèle, relief ou JSON,
+    `<fichier>.br` et `<fichier>.zst`, que Caddy envoie tels quels (`file_server` avec `precompressed br zstd`, sous
+    `/ressources` seulement) avec le type, le cache et le CORS du fichier. Le plus gros quartier de Marseille passe de
+    11,7 Mo à 2,5 Mo, contre plus de 3 Mo compressé à la volée, et le serveur ne recalcule plus rien. Elles sont
+    facultatives : un fichier sans version compressée est compressé à la volée comme avant (rien à faire sur un clone
+    neuf). Pas de `.gz` : tous les navigateurs actuels prennent `br`, les autres clients gardent le gzip à la volée.
+    - **Ressources déjà en place** : `bin/publier-ressources --compresser [<dossier>]` (par défaut `public/ressources`)
+      prépare celles que déclarent les manifestes de `public/interactifs/`, ne refait pas ce qui est à jour et retire les
+      versions dont le fichier a disparu ; `--tout` : aussi les anciennes ressources gardées pour un retour arrière.
+      Environ 1 min de calcul sur 4 cœurs pour les 80 Mo de WorldTrip. À lancer après chaque copie de ressources faite
+      autrement que par ce script, et après en avoir supprimé.
+    - **Serveur sans Node.js** (22.15 ou plus récent ; sans lui, pas de `.zst`) : rien à y installer. Lancer la commande
+      sur le poste qui publie, puis copier les `.br` et `.zst` avec les ressources, dans le même dossier. Le serveur les
+      prend aussitôt, sans redémarrage (sauf la première fois, pour le nouveau `Caddyfile`).
   - **Stockage objet R2 (API S3)** : `bin/publier-ressources <jeu> --cible r2` envoie par l'outil `aws` (`aws s3 cp`,
     `Cache-Control: public, max-age=31536000, immutable`, type MIME selon l'extension). Réglages dans
     l'environnement du poste qui publie, jamais dans le dépôt : `R2_ENDPOINT`, `R2_BUCKET`, `AWS_ACCESS_KEY_ID`,
@@ -92,7 +106,8 @@
     '{"CORSRules":[{"AllowedOrigins":["https://<domaine des interactifs>"],"AllowedMethods":["GET","HEAD"],"AllowedHeaders":["*"],"MaxAgeSeconds":86400}]}'`.
   - **Contrôles** : `app:interactif:import … --strict` (échec si une ressource déclarée est absente, de mauvaise taille
     ou sans CORS ; disque si servie par Navinum, sinon requête `HEAD` avec l'`Origin` des interactifs) et page Santé
-    (« Ressources lourdes des interactifs »). `bin/check-entetes-http.sh` vérifie cache et CORS de `/ressources`.
+    (« Ressources lourdes des interactifs »). `bin/check-entetes-http.sh` vérifie cache et CORS de `/ressources`, et les
+    versions compressées d'avance.
 - Mercure est intégré à FrankenPHP : plus de conteneur `mercure` ; `MERCURE_URL` interne = `http://localhost/.well-known/mercure`.
 - `MERCURE_PUBLIC_URL` = `/.well-known/mercure` (relatif, même domaine que le site, identique partout) ; l'API de lancement
   le rend absolu pour les interactifs hébergés ailleurs.

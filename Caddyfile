@@ -136,7 +136,14 @@
 			Cache-Control "public, max-age=31536000, immutable"
 			Access-Control-Allow-Origin "{$INTERACTIFS_URL:http://interactif.localhost}"
 		}
-		@fichiers path /interactifs/* /build/* /theme/* /ressources/*
+		# Versions compressées d'avance (#622, bin/publier-ressources) : <fichier>.br ou .zst, à côté du fichier, envoyée telle
+		# quelle avec le type et les en-têtes du fichier lui-même. Sans elle : compression à la volée (encode, plus haut).
+		handle @ressources {
+			file_server {
+				precompressed br zstd
+			}
+		}
+		@fichiers path /interactifs/* /build/* /theme/*
 		handle @fichiers {
 			file_server
 		}
