@@ -2475,3 +2475,14 @@ deux séries ; celles de Bordeaux ont été refaites, un autre programme chargea
 | Bordeaux, pont de pierre | 54,0 et 53,5 | 54,6 et 58,5 |
 
 Mêmes appels de dessin. Téléphone approché (812 × 375, basse) : 30 i/s, le plafond du jeu, avant comme après.
+
+## Écran du musée : pas de « Toujours là ? » pendant un trajet (#638)
+
+Sur un écran du musée, « Toujours là ? » s'affiche après 45 s sans action (de 20 à 600 s, réglage de l'écran). Le tramway de Bordeaux
+roule de 25 à 138 s : le message coupait 10 trajets sur 12, et la session se fermait 15 s plus tard.
+
+- **Le jeu signale le joueur** (`src/logique/activite.js`, `api.poste.signalerActivite()`) toutes les 10 s quand il avance seul : à bord
+  (ferry, tramway), en marche vers un point d'« Autour de moi », pendant le chargement du décor tant qu'il progresse.
+- **Il s'arrête** à l'arrivée, avec un panneau ouvert ou un chargement bloqué : un écran abandonné se libère.
+- **Rien pour les textes** (dialogues, fiches, tutoriel) : le jeu ne sait pas si quelqu'un lit.
+- **Tests** : `tests/activite.test.js`. Manifeste **0.69.4**. Socle et librairie : rien.

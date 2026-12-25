@@ -1061,8 +1061,12 @@ else if (config.modeBorne) montrer(bouton('Joueur suivant', joueurSuivant)); // 
   ensuite quittée : ne gardez rien pour après.
 - **S'arrêter proprement** : `api.poste.surFermeture(({ motif }) => …)`, pour enregistrer une progression ou envoyer un dernier événement ;
   2 s au plus. `autre_ecran` : la session est déjà fermée, les appels au nom du joueur sont refusés.
-- **Séquence qui se joue seule** (film, récit de plus de 30 s) : appelez `api.poste.signalerActivite()` de temps en temps, sinon « Toujours
-  là ? » s'affiche par-dessus. Toucher, souris, clavier, manette et badge comptent déjà.
+- **Séquence qui se joue seule** (film, récit, trajet, compte à rebours, chargement long) : appelez `api.poste.signalerActivite()` dès
+  qu'elle commence, puis toutes les 10 s, sinon « Toujours là ? » s'affiche par-dessus : le musée peut le régler à 20 s. Toucher,
+  souris, clavier, manette et badge comptent déjà.
+  - **Arrêtez avec la séquence**, en pause aussi : un écran abandonné doit se libérer.
+  - **Jamais pour une attente** (question, choix, tour d'un autre joueur) : personne n'est peut-être devant l'écran.
+  - Exemple : `rappelerActivite()` dans `src/logique/activite.js` de WorldTrip, de La malle à ranger et de Dévoilement (#638).
 - **Un jeu qui écoute les badges** (`surBadge`) les reçoit tous : aucun ne change le joueur. Arrêtez l'écoute dès qu'elle ne sert plus.
 - Ne rechargez pas la page entre deux parties : le joueur n'est gardé qu'en mémoire.
 - Tout est sans effet ailleurs : pas de condition à écrire sur `api.poste.actif`.
@@ -2756,6 +2760,8 @@ hauteur manque le plus.
   d'écran), qu'une liste en deux colonnes ne déborde pas (`repeat(2, minmax(0, 1fr))`, pas `1fr 1fr`) et qu'une
   ligne de boutons à côté du joystick passe sur deux lignes en portrait plutôt que de se chevaucher. L'écran commun
   « Jouer à plusieurs » (`nv-entree`) y retire le détail des trois choix pour qu'ils tiennent sans défiler.
+  Un texte à lire ne se contente pas de la hauteur qui reste : il prend un moment la place d'éléments secondaires, en
+  gardant son bouton de fermeture fixe et sans déplacer les boutons encore à l'écran (malle à ranger 0.16.1, #630).
 - **Tous les écrans** sont concernés, pas seulement le plateau :
   - accueil ;
   - cartel et quiz, dont les boutons doivent rester atteignables en paysage ;

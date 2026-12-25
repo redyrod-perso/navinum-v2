@@ -5,8 +5,9 @@
 import { annoncer } from '../affichage/dom.js';
 import { majuscule } from '../logique/libelles.js';
 import { abandonnerAttentes, attendreAnnonce, equipeEnLigne, equipeLocale } from '../reseau/equipe.js';
+import { rappelerActivite } from '../logique/activite.js';
 import { annonceAttendue } from '../logique/equipe.js';
-import { api, etat, maintenant, mesBots, moi, nomBot, niveauBot, textes } from '../etat.js';
+import { api, etat, finiParLeServeur, maintenant, mesBots, moi, nomBot, niveauBot, textes } from '../etat.js';
 import { ecranAccueil, ecranAccueilHorsLigne, entreeAffichee } from '../ecrans/accueil.js';
 import { afficherMessage, fermerVue, majAttente } from '../ecrans/commun.js';
 import { majTemps, majVerdictOuvert, montrerVerdict } from '../ecrans/jeu.js';
@@ -135,10 +136,14 @@ function annoncerChangements(avant, apres) {
     }
 }
 
+/** Écran du musée (#638) : pas de « Toujours là ? » pendant le compte à rebours d'un entrepôt, bilan affiché. */
+const activite = rappelerActivite(() => api.poste.signalerActivite());
+
 /** Battement (250 ms) : ouverture de l'entrepôt, temps restant, positions, tâches de l'arbitre, bots. */
 function tic() {
     if (!etat.equipe) return;
     const p = etat.partage;
+    activite(Boolean(p && !p.fin && !finiParLeServeur() && maintenant() < p.debut), performance.now());
     if (p && !p.fin) {
         if (maintenant() >= p.debut && !etat.ecran?.startsWith('jeu-')) rendre();
         else if (etat.vue) majTemps();

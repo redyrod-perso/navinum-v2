@@ -1137,6 +1137,8 @@ export async function creerMonde(canvas, {
         get traversee() {
             return aBordIci() ? (performance.now() - traversee.debut) / 1000 : null;
         },
+        /** Le personnage marche-t-il seul vers un point (allerVers()) ? */
+        get enMarche() { return trajet !== null; },
         /** Marche jusqu'à `cible` par `etapes` (src/logique/trajet.js) ; `fin(arrive)` à l'arrivée ou à l'abandon. */
         allerVers(etapes, cible, fin) {
             if (trajet) finTrajet(false);
