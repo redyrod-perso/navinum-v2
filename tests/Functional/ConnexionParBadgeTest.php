@@ -402,6 +402,29 @@ final class ConnexionParBadgeTest extends WebTestCase
         $this->assertSame(['Ami'], $noms());
     }
 
+    /** Le lancement d'un écran ne rend que la place prise depuis cet écran : ni celle reprise ailleurs, ni une autre partie. */
+    public function testPlacePriseAilleursGardee(): void
+    {
+        [$poste, $ecranA] = $this->poste();
+        [, $ecranB] = $this->poste('B');
+        ['joueur' => $zoe, 'jeton' => $telephone] = $this->compte();
+        $numero = $this->badge($zoe);
+        $jeton = $this->passer($ecranA, $numero)['token'];
+        $jeu = $this->lancer($ecranA, $poste, $jeton);
+        $creer = fn (string $lancement, string $jeton): array => $this->appel(null, '/api/session/create', ['playerName' => 'Zoé', 'launchToken' => $lancement, 'prive' => true], $jeton);
+        $premiere = $creer($jeu, $jeton);
+        $this->assertArrayNotHasKey('ecran', $premiere['session']['players'][0], 'interne au serveur');
+        $autre = $creer($this->lancer(null, $poste, $telephone), $telephone);
+
+        $suite = $this->passer($ecranB, $numero)['token'];
+        $jeuB = $this->lancer($ecranB, $poste, $suite);
+        $this->assertSame(200, $this->appel(null, "/api/session/code/{$premiere['session']['code']}/join", ['playerName' => 'Zoé', 'launchToken' => $jeuB], $suite)['statut']);
+        foreach (['reprise sur l\'autre écran' => $premiere, 'jouée sur son téléphone' => $autre] as $cas => $groupe) {
+            $this->refus($this->appel(null, '/api/session/'.rawurlencode($groupe['sessionId']).'/leave', ['launchToken' => $jeu], $jeton), 401, 'NON_IDENTIFIE', $cas);
+        }
+        $this->assertSame(200, $this->appel(null, '/api/session/'.rawurlencode($premiere['sessionId']).'/leave', ['launchToken' => $jeuB], $suite)['statut']);
+    }
+
     /** Tout ce qui retire le badge ou le poste ferme la session au serveur, et prévient l'écran. */
     public function testFinDecideeParLeMusee(): void
     {

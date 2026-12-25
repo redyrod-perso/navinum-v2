@@ -101,7 +101,7 @@ Ferme la session de l'écran, si c'est encore celle du joueur de ce lancement ; 
 `/poste`. La librairie appelle `badge` et `fin` d'elle-même (0.98.0).
 
 Partie à plusieurs : `POST /api/session/{id}/leave` accepte `launchToken` à la place du jeton du joueur, pour un jeu ouvert sur un écran du
-musée seulement. Le joueur repris par un autre écran y rend ainsi sa place.
+musée seulement, et dans la seule partie où le joueur est entré depuis cet écran. Le joueur repris par un autre écran y rend ainsi sa place.
 
 ### `POST /api/launch/{jeton}/events` → 202
 Corps : `{ "type": "quiz.completed", "payload": { "score": 8 } }` →

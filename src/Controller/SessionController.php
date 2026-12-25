@@ -273,7 +273,7 @@ class SessionController extends AbstractController
             $session['bots'] = Bots::publics($session); // #332 : jamais le visiteur qui pilote le bot
         }
         foreach ($session['players'] ?? [] as $i => $player) {
-            unset($session['players'][$i]['visiteur'], $session['players'][$i]['sorti'], $session['players'][$i]['debuts'], $session['players'][$i]['horsDelai']); // débuts (#566) : rendus au seul joueur
+            unset($session['players'][$i]['visiteur'], $session['players'][$i]['ecran'], $session['players'][$i]['sorti'], $session['players'][$i]['debuts'], $session['players'][$i]['horsDelai']); // débuts (#566) : rendus au seul joueur
             if (Retour::parti($player)) {
                 $session['players'][$i]['parti'] = true; // parti en gardant sa place (#276) : il peut revenir
             }
@@ -543,7 +543,7 @@ class SessionController extends AbstractController
             $session = PartiesOuvertes::ouvrir($session, time()); // ouverte dès la création (#498), compte vérifié avant
         }
 
-        return $this->publierEntree($sessionId, $session, $playerName);
+        return $this->publierEntree($sessionId, $session, $playerName, $visiteur, $data);
     }
 
     /**
@@ -563,12 +563,24 @@ class SessionController extends AbstractController
             return new JsonResponse($refus + ($dejaJoueur ? ['sessionId' => $session['id'] ?? null] : []), 'TROP_DE_TENTATIVES' === $refus['code'] ? 429 : 409);
         }
 
-        return $this->publierEntree($sessionId, $session, $playerName);
+        return $this->publierEntree($sessionId, $session, $playerName, $visiteur, $data);
     }
 
-    /** Enregistre la partie où le joueur vient d'entrer, l'annonce au groupe et lui répond. */
-    private function publierEntree(string $sessionId, array $session, string $playerName): JsonResponse
+    /**
+     * Enregistre la partie où le joueur vient d'entrer, l'annonce au groupe et lui répond. Entré ou revenu depuis un écran du
+     * musée (#5) : la partie retient lequel, seul autorisé à rendre sa place sans jeton ({@see leaveSession()}).
+     *
+     * @param array<string, mixed> $data Corps de l'appel (`launchToken`)
+     */
+    private function publierEntree(string $sessionId, array $session, string $playerName, string $visiteur, array $data): JsonResponse
     {
+        $index = self::indexJoueur($session, $visiteur);
+        if (null !== $index) {
+            unset($session['players'][$index]['ecran']);
+            if (null !== $ecran = $this->configurations->ecranDuJoueur($data['launchToken'] ?? null, $visiteur)) {
+                $session['players'][$index]['ecran'] = $ecran;
+            }
+        }
         $this->notifySessionUpdate($sessionId, $this->saveSession($sessionId, $session), $playerName);
 
         return $this->entree($sessionId, $session, $playerName);
@@ -924,7 +936,7 @@ class SessionController extends AbstractController
             $session = $this->lobbies->nouveau($session, self::joueur($playerName, $visiteur, true), $data);
             unset($session['personneDepuis']); // #532 : un joueur arrive, la partie n'est plus abandonnée
 
-            return $this->publierEntree($sessionId, $session, $playerName);
+            return $this->publierEntree($sessionId, $session, $playerName, $visiteur, $data);
         }
         if ('lobby' !== $session['status']) {
             return $this->retourEnPartie($sessionId, $session, $visiteur, $data);
@@ -1508,9 +1520,20 @@ class SessionController extends AbstractController
         $data = json_decode($request->getContent(), true);
         $revenir = \is_array($data) && true === ($data['revenir'] ?? false);
 
-        $visiteur = $this->visiteurId() ?? $this->configurations->joueurDuPoste(\is_array($data) ? $data['launchToken'] ?? null : null);
+        $visiteur = $this->visiteurId();
+        if (null !== $visiteur) {
+            return $this->sessions->sousVerrou($sessionId, fn () => $this->quitter($sessionId, $visiteur, $revenir));
+        }
+        // Écran du musée (#5) dont le joueur a repris sa session ailleurs : son jeton ne vaut plus ici, le lancement rend sa place,
+        // seulement dans la partie où il est entré depuis cet écran
+        [$joueur, $ecran] = $this->configurations->joueurDuPoste(\is_array($data) ? $data['launchToken'] ?? null : null);
 
-        return $this->sessions->sousVerrou($sessionId, fn () => $this->quitter($sessionId, $visiteur, $revenir));
+        return $this->sessions->sousVerrou($sessionId, function () use ($sessionId, $joueur, $ecran, $revenir): JsonResponse {
+            $session = $this->getSession($sessionId);
+            $index = null === $session ? null : self::indexJoueur($session, $joueur);
+
+            return $this->quitter($sessionId, null !== $index && $ecran === ($session['players'][$index]['ecran'] ?? null) ? $joueur : null, $revenir);
+        });
     }
 
     /**
