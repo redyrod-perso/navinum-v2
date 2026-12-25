@@ -980,7 +980,7 @@ partie.onChange((etat, avant) => {
 await api.auth.exigerJoueur();                  // ou api.auth.connecter({ pseudo }) : le joueur est ce visiteur
 await partie.rejoindre('Classe 4B', 'Léa');     // groupe public : sa partie ouverte si besoin ; lobby (GROUPE_COMPLET, NOM_DEJA_PRIS…)
 if (partie.etat().leader) await partie.demarrer('histoire'); // tous les joueurs démarrent ensemble
-await partie.marquerPoint();                    // bonne réponse : +1 (contrôlé par le serveur)
+await partie.marquerPoint();                    // bonne réponse : +1 (contrôlé par le serveur ; envoi perdu : renvoyé au point suivant, 0.99.0)
 partie.terminer();                              // fini sans atteindre l'objectif
 await partie.quitter();                         // départ définitif ; page fermée : place gardée (reprendre())
 ```
@@ -1530,7 +1530,9 @@ Module `api.tempsReel` (et `api.horloge`), sans affichage. Tout passe par le hub
   réponse) : la connexion qui suit part de là avec `Last-Event-ID`, rien n'est manqué entre les deux (corrigé en
   0.56.1 : le hub de FrankenPHP 1.14 ne le met plus dans le corps).
 - **Horloge commune** : les échéances sont absolues ; `api.horloge` corrige le décalage de l'appareil.
-- Rien n'est jamais levé : erreurs dans `onError`, jeton refusé deux fois → arrêt signalé.
+- Rien n'est jamais levé : erreurs dans `onError`. Jeton expiré : redemandé par `renouveler()`. Si cette demande échoue à
+  cause d'une coupure, d'une panne ou du débit du serveur, elle se retente au rythme des reconnexions (0.99.0, #628) ; un vrai
+  refus (de la demande, ou du nouveau jeton) arrête l'écoute. `renouveler()` doit donc laisser passer ses erreurs.
 - **Journal temps réel** (0.57.0, #425) : pendant une partie, `api.tempsReel.journal` note connexions et reconnexions
   au hub (avec ou sans `Last-Event-ID`), jeton renouvelé ou refusé, présence lue, événements reçus (sauf les signaux),
   relectures de l'état, page cachée ou revenue, et l'envoie par lots au serveur (`POST /api/session/{id}/journal`, au
@@ -2074,7 +2076,10 @@ api.incidents.ignorer('PARTIE_EN_COURS');                      // un refus atten
   `incident`), et l'identifiant de connexion relie les deux journaux.
 - **Désactivable** : `new NavinumAPI({ incidents: false })` ; ignorés par défaut (saisies du joueur, pas des pannes) :
   `IDENTIFIANTS_INVALIDES`, `EMAIL_DEJA_UTILISE`, `NOM_DEJA_PRIS`, `LIEN_COMPTE_INVALIDE`,
-  et les refus d'un badge (`BADGE_…`).
+  les refus d'un badge (`BADGE_…`) et le débit dépassé (`TROP_DE_REQUETES`, 0.99.0, #628).
+- **Situations normales** (0.99.0, #628) : une requête ou une connexion coupée parce que la page est quittée ne remonte pas ;
+  `SESSION_INTROUVABLE` non plus quand on relance, reprend ou quitte une partie finie. Une vraie coupure et une partie perdue
+  en plein jeu remontent toujours. `api.onError` reçoit tout, comme avant.
 
 Serveur : `POST /api/incidents` (jeton visiteur ; 202 `{ recus }`, 400 `VALIDATION`, 401 `NON_IDENTIFIE`, 429
 `TROP_DE_REQUETES`), une ligne JSON par incident dans le journal `incidents` (fichier à part).

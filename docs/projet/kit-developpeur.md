@@ -123,7 +123,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | `api.rfid` | **Réagir à un badge** passé devant le lecteur (#619, 0.91.0) : valider, désigner un joueur, ouvrir une étape. Pas une connexion ; le numéro du badge n'est jamais donné au jeu | `surBadge(({ badge, source, premier }) => …)` → `arreter()` ; `disponible()` ; téléphone : `ouvrirNfc()` sur un geste ; toujours prévoir un bouton ; voir [ci-dessous](#réagir-à-un-badge-apirfidsurbadge-0910-619) |
 | `api.theme` | Thème Navinum (facultatif) | `appliquer()`, `variables()` (dont `joueur1` à `joueur6` : couleurs des joueurs d'une partie, #332) |
 | `api.erreurs` | Messages d'erreur prêts à afficher | `decrire(err)` → `{ titre, message, action }` |
-| `api.incidents` | **Erreurs remontées au serveur** (#546, 0.76.0) : les erreurs de la librairie (API, temps réel) partent **sans rien faire** ; une erreur propre au jeu se signale | `signaler(err, { module, code })`, `ignorer(code)` ; voir ci-dessous |
+| `api.incidents` | **Erreurs remontées au serveur** (#546, 0.76.0) : les erreurs de la librairie (API, temps réel) partent **sans rien faire** ; une erreur propre au jeu se signale | `signaler(err, { module, code })`, `ignorer(code)` ; page quittée, partie finie relancée et débit dépassé ne remontent pas (0.99.0, #628) ; voir ci-dessous |
 | **`NavinumAPI.avatar`** | **Avatar dessiné du joueur** (#404), sans image ni ressource en ligne | voir ci-dessous |
 | `api.presence` | **« En ce moment »** du portail (#400, 0.59.0) : le jeu compte parmi les « joueurs en ce moment » **sans rien faire** (dès `api.configuration.charger()`, jusqu'à la fermeture de la page ; la déconnexion le recompte sans identité). Un jeu qui affiche lui-même les nombres (`api.presence.suivre(lieu, callback)`) les reçoit aussi au retour sur l'onglet puis chaque minute (#537) | rien à appeler ; `new NavinumAPI({ presence: false })` pour ne pas compter (page de test, écran d'attente) |
 
@@ -509,6 +509,10 @@ partie.signaler('position', { x, y }, { bot: bot.id });       // les autres page
 partie.marquerPoint({ bot: bot.id });                         // partie sans épreuve : point au nom du bot
 partie.onSignal(({ pilote, moi }) => { if (moi || pilote) return; /* … */ });
 ```
+
+- **Point perdu par le réseau** (0.99.0, #628) : `marquerPoint()`, pour le joueur ou un bot, renvoie les points manquants dès que le
+  serveur refuse le suivant. Le serveur reste juge : s'il refuse encore, `etat.score` **redescend** à son score. Afficher
+  `etat.score`, ne pas tenir un compte à part.
 
 - **Quand** : au départ seulement. Deux joueurs dans le lobby au départ : pas de bot. Un joueur parti avant le départ
   ne compte pas.

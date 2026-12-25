@@ -1389,6 +1389,109 @@ test('multijoueur : démarrage refusé → retour au lobby ; notre score jamais 
     await assert.rejects(() => partie.rejoindre('', 'Léa'), (e) => NavinumAPI.erreurs.est(e, 'VALIDATION'));
 });
 
+/** Score tenu comme le vrai serveur (#628) : le même ou le suivant, rien d'autre ; `pannes` : prochains envois perdus. */
+function scoreStrict(groupe) {
+    const serveur = serveurPartie(groupe);
+    const { etat, routes } = serveur;
+    etat.pannes = 0;
+    etat.recus = [];
+    routes[`POST /api/session/${groupe}/score`] = async (call) => {
+        if (etat.pannes > 0) { etat.pannes--; return { throw: new TypeError('Failed to fetch') }; }
+        const joueur = call.body.bot ? etat.session.bots.find((b) => b.id === call.body.bot) : etat.session.players.find((j) => j.name === qui(call));
+        etat.recus.push(call.body.score);
+        if (etat.plafond === joueur.score || call.body.score < joueur.score || call.body.score > joueur.score + 1) {
+            return { status: 409, body: { error: 'Score refusé', code: 'SCORE_REFUSE' } };
+        }
+        joueur.score = call.body.score;
+        return { status: 200, body: { status: 'ok' } };
+    };
+    return serveur;
+}
+
+test('multijoueur (#628) : envoi d’un point perdu → les points suivants passent, le score du serveur rattrape', async () => {
+    const { etat, routes } = scoreStrict('Perdu');
+    const api = connecter(makeApi(routes), 'Léa');
+    const partie = api.multijoueur.partie({ objectif: 9 });
+    await partie.rejoindre('Perdu', 'Léa');
+    await partie.demarrer('a');
+    await partie.marquerPoint();
+    await flush();
+
+    etat.pannes = 1;
+    await partie.marquerPoint();
+    await flush();
+    assert.equal(etat.session.players[0].score, 1, 'point 2 perdu');
+    await partie.marquerPoint();
+    await attendre(10);
+    assert.deepEqual(etat.recus, [1, 3, 2, 3], 'le 3 est refusé, puis 2 et 3 passent un par un');
+    assert.equal(etat.session.players[0].score, 3);
+    assert.equal(partie.etat().score, 3);
+
+    // Plusieurs points d'affilée après une perte : un seul recalage, tout arrive
+    etat.pannes = 1;
+    for (let i = 0; i < 4; i++) await partie.marquerPoint();
+    await attendre(30);
+    assert.equal(etat.session.players[0].score, 7);
+    assert.equal(partie.etat().score, 7);
+    await partie.marquerPoint();
+    await flush();
+    assert.equal(etat.session.players[0].score, 8, 'la suite est normale');
+    await partie.quitter();
+});
+
+test('multijoueur (#628) : le serveur reste juge : point refusé pour de bon → son score, sans boucle', async () => {
+    const { etat, routes } = scoreStrict('Juge');
+    const api = connecter(makeApi(routes), 'Léa');
+    const partie = api.multijoueur.partie({ objectif: 9 });
+    await partie.rejoindre('Juge', 'Léa');
+    await partie.demarrer('a');
+    await partie.marquerPoint();
+    await flush();
+    etat.plafond = 1; // n'accepte plus rien au-delà de 1
+    await partie.marquerPoint();
+    await partie.marquerPoint();
+    await attendre(30);
+    assert.equal(partie.etat().score, 1);
+    assert.equal(partie.etat().joueurs[0].score, 1);
+    assert.ok(etat.recus.length <= 5, `sans boucle (${etat.recus.length} envois)`);
+    etat.plafond = undefined;
+    await partie.marquerPoint();
+    await flush();
+    assert.deepEqual([etat.session.players[0].score, partie.etat().score], [2, 2], 'les points suivants passent');
+
+    // Partie quittée ou finie côté serveur : rien n'est renvoyé
+    etat.session.status = 'finished';
+    etat.session.players[0].score = 0;
+    const avant = etat.recus.length;
+    await partie.marquerPoint();
+    await attendre(10);
+    assert.equal(etat.recus.length, avant + 1);
+    await partie.quitter();
+});
+
+test('multijoueur (#628) : point d’un bot perdu → recalé comme celui du joueur', async () => {
+    const { etat, routes } = scoreStrict('BotPerdu');
+    const demarrer = routes['POST /api/session/BotPerdu/start'];
+    routes['POST /api/session/BotPerdu/start'] = (call) => {
+        etat.session.bots = [{ id: 'bot-1', name: 'Pinceau', bot: true, niveau: 'moyen', score: 0, pilotePar: 'Léa' }];
+        return demarrer(call);
+    };
+    const api = connecter(makeApi(routes), 'Léa');
+    const partie = api.multijoueur.partie({ objectif: 9 });
+    await partie.rejoindre('BotPerdu', 'Léa');
+    await partie.demarrer('a');
+    await flush();
+    etat.pannes = 1;
+    await partie.marquerPoint({ bot: 'bot-1' });
+    await flush();
+    await partie.marquerPoint({ bot: 'bot-1' });
+    await attendre(10);
+    assert.equal(etat.session.bots[0].score, 2);
+    assert.equal(partie.bots()[0].score, 2);
+    assert.equal(partie.etat().score, 0, 'le joueur n’a rien gagné');
+    await partie.quitter();
+});
+
 test('react : usePartie suit les changements d’état (React simulé)', async () => {
     const { routes } = serveurPartie('R');
     const api = connecter(makeApi(routes), 'Zoé');

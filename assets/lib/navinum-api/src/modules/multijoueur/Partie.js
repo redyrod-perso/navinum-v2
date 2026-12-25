@@ -405,6 +405,8 @@ export class Partie {
         this.pauseSignaux = PAUSE_SIGNAUX;
         this.peremptionSignal = PEREMPTION_SIGNAL;
         this.ecouteursEtatPartage = [];
+        /** Scores en train d'être recalés sur le serveur (#628) : '' pour le joueur, sinon l'identifiant d'un bot. @private */
+        this.recalages = new Set();
         /** Messages vocaux reçus (#265), pour `api.voix`. @private */
         this.ecouteursVocaux = [];
         /** Réglages des messages vocaux donnés par le serveur (#265). @private */
@@ -1279,6 +1281,10 @@ export class Partie {
      *
      * Avec `options.bot` (#332) : le point va au bot de cet identifiant, animé par cette page ({@link Partie#bots}) ;
      * s'il atteint l'objectif, il gagne la partie.
+     *
+     * Le serveur n'accepte que le score suivant. Si un envoi s'est perdu (réseau), il refuse le point d'après : la librairie
+     * relit alors son score et lui renvoie les points manquants, un par un (#628). S'il les refuse encore, c'est son score
+     * qui vaut, et `etat.score` peut redescendre.
      * @param {Object} [options={}]
      * @param {string} [options.bot] - Identifiant du bot qui marque
      * @returns {Promise<EtatPartie>}
@@ -1295,8 +1301,56 @@ export class Partie {
             ...(gagne ? { etape: 'terminee', gagnant: this.courant.moi, victoire: true } : {}),
         });
         this.surveiller(this.api.sessions.updateScore(this.courant.groupe, { score }, this.joueur()))
-            .catch(error => this.api.config.log('Score non enregistré', error));
+            .catch(error => this.scoreNonEnregistre(error));
         return this.etat();
+    }
+
+    /**
+     * Point refusé par le serveur : un envoi précédent s'est perdu, ou est arrivé après celui-ci. Un seul recalage à la
+     * fois par joueur ou bot : il tient compte des points marqués pendant qu'il travaille.
+     * @private
+     */
+    scoreNonEnregistre(error, bot) {
+        this.api.config.log('Score non enregistré', error);
+        const cle = bot ?? '';
+        if (!erreurs.est(error, 'SCORE_REFUSE') || this.recalages.has(cle)) return;
+        this.recalages.add(cle);
+        this.recalerScore(bot)
+            .catch(e => this.api.config.log('Score non recalé', e)) // réseau : le prochain point refusé recommence
+            .then(() => this.recalages.delete(cle));
+    }
+
+    /**
+     * Recale le score sur celui du serveur (#628), seul juge : chaque point manquant lui est proposé à son tour. Un point
+     * refusé alors que son score n'a pas bougé depuis la lecture l'est pour de bon : le score local redescend.
+     * @private
+     */
+    async recalerScore(bot) {
+        const { groupe, moi } = this.courant;
+        const local = () => (bot === undefined ? this.courant.score : (this.courant.joueurs.find(j => j.bot && j.id === bot) || { score: 0 }).score);
+        const lire = async () => {
+            const { session } = await this.surveiller(this.api.sessions.get(groupe, this.joueur()));
+            const joueur = ((bot === undefined ? session.players : session.bots) || []).find(j => (bot === undefined ? j.name === moi : j.id === bot));
+            return joueur && session.status === 'playing' && !session.epreuve ? joueur.score || 0 : null;
+        };
+        let score = await lire();
+        while (score !== null && this.courant.groupe === groupe && score < local()) {
+            try {
+                await this.surveiller(this.api.sessions.updateScore(groupe, { score: score + 1, ...(bot === undefined ? {} : { bot }) }, this.joueur()));
+                score += 1;
+            } catch (error) {
+                if (!erreurs.est(error, 'SCORE_REFUSE')) throw error;
+                const relu = await lire();
+                if (relu === score && this.courant.groupe === groupe) this.fixerScore(relu, bot);
+                score = relu;
+            }
+        }
+    }
+
+    /** Score du joueur (ou d'un bot) remplacé par celui du serveur, même plus bas (#628). @private */
+    fixerScore(score, bot) {
+        const joueurs = this.courant.joueurs.map(j => ((bot === undefined ? j.moi : j.bot && j.id === bot) ? { ...j, score } : j));
+        this.changer({ ...this.courant, joueurs, ...(bot === undefined ? { score } : {}) });
     }
 
     /** @private */
@@ -1311,7 +1365,7 @@ export class Partie {
             ...(gagne ? { etape: 'terminee', gagnant: bot.nom, victoire: false } : {}),
         });
         this.surveiller(this.api.sessions.updateScore(this.courant.groupe, { score, bot: id }, this.joueur()))
-            .catch(error => this.api.config.log('Score du robot non enregistré', error));
+            .catch(error => this.scoreNonEnregistre(error, id));
         return this.etat();
     }
 

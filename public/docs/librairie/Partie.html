@@ -1406,6 +1406,63 @@ périmée et ignorée (#507). @private</p>
 
         
             
+<h4 class="name" id="recalages"><span class="type-signature"></span>recalages<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Scores en train d'être recalés sur le serveur (#628) : '' pour le joueur, sinon l'identifiant d'un bot. @private</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
 <h4 class="name" id="refus"><span class="type-signature"></span>refus<span class="type-signature"></span></h4>
 
 
@@ -4811,6 +4868,89 @@ avant une épreuve vérifiée par le serveur : son lancement fige le niveau.</p>
     
 
     
+    <h4 class="name" id="fixerScore"><span class="type-signature"></span>fixerScore<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Score du joueur (ou d'un bot) remplacé par celui du serveur, même plus bas (#628). @private</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
     <h4 class="name" id="indice"><span class="type-signature">(async) </span>indice<span class="signature">(element<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;({texte: string, rang: number, reste: number, index: number}|{x: number, y: number, r: number, index: number})>}</span></h4>
     
 
@@ -5338,89 +5478,6 @@ même et null est renvoyé (le joueur choisit alors une partie ici).</p>
     
 
     
-    <h4 class="name" id="joueur"><span class="type-signature"></span>joueur<span class="signature">()</span><span class="type-signature"></span></h4>
-    
-
-    
-
-
-
-<div class="description">
-    <p>Options d'un appel de session : le joueur connecté et l'interactif de la partie (#146). @private</p>
-</div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        
-            
-
-    
-
-    
     <h4 class="name" id="libererOnglet"><span class="type-signature"></span>libererOnglet<span class="signature">()</span><span class="type-signature"></span></h4>
     
 
@@ -5687,6 +5744,9 @@ afficher, copier ou montrer en QR code.</p>
 Avec une épreuve, utiliser <a href="Partie.html#verifier"><code>Partie#verifier</code></a> (le serveur refuse les points déclarés, <code>SCORE_REFUSE</code>).</p>
 <p>Avec <code>options.bot</code> (#332) : le point va au bot de cet identifiant, animé par cette page (<a href="Partie.html#bots"><code>Partie#bots</code></a>) ;
 s'il atteint l'objectif, il gagne la partie.</p>
+<p>Le serveur n'accepte que le score suivant. Si un envoi s'est perdu (réseau), il refuse le point d'après : la librairie
+relit alors son score et lui renvoie les points manquants, un par un (#628). S'il les refuse encore, c'est son score
+qui vaut, et <code>etat.score</code> peut redescendre.</p>
 </div>
 
 

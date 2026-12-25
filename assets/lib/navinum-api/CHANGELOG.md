@@ -7,6 +7,25 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.99.0] - 2026-12-25
+
+### Added
+- Option `attendus` des appels de `api.client` et de `api.sessions` (#628) : codes d'erreur normaux pour cet appel, levés comme les
+  autres mais jamais remontés comme incidents.
+
+### Changed
+- **`partie.marquerPoint()`** (#628) : après un envoi perdu, le serveur refusait tous les points suivants. La librairie relit
+  maintenant son score et lui renvoie les points manquants, un par un. S'il les refuse encore, `etat.score` redescend au sien.
+  **À vérifier dans un jeu qui tient son propre compte** : afficher `etat.score`.
+- **Incidents** (#628) : ne remontent plus une requête ou une connexion coupée par le départ de la page, `SESSION_INTROUVABLE` quand
+  on relance, reprend ou quitte une partie finie, ni `TROP_DE_REQUETES`. `api.onError` est inchangé.
+
+### Fixed
+- **Temps réel arrêté pour de bon** (#628) : une coupure pendant le renouvellement du jeton se retente au rythme des
+  reconnexions, au lieu d'arrêter l'écoute jusqu'au rechargement de la page. Même correction pour `api.presence.suivre()` et les
+  invitations. Un vrai refus arrête toujours l'écoute.
+- Une page suspendue pendant ce renouvellement n'ouvre plus deux connexions à son retour (#628).
+
 ## [0.95.0] - 2026-12-25
 
 ### Added
