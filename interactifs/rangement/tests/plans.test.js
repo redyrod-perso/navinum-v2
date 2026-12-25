@@ -1,9 +1,12 @@
-// Plans et solveur (section 7) : format, validation des 20 plans embarqués et de leurs miroirs, solveur.
+// Plans et solveur (section 7) : format, solveur, règles de validation, variété de la bibliothèque. Chaque plan embarqué
+// est validé dans bibliotheque-<lot>.test.js (lots joués en parallèle, #362).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { alleger, erreursDeFormat, lirePlan, miroir } from '../src/logique/plan.js';
 import { PLANS } from '../src/logique/plans.js';
 import { atteignables, erreursDAcces, erreursDeDifficulte, nonLivrables, permutations, POUSSEES, resoudre, validerPlan } from '../src/logique/solveur.js';
+import { differences, DIFFERENCES_MIN, LOTS, lot, PREMIERS_PLANS } from './bibliotheque.js';
 
 const bas = (lignes) => [...Array(11 - lignes.length).fill('........'), ...lignes];
 
@@ -106,21 +109,33 @@ test('validation : une caisse calée sur une caisse mobile à portée reste à p
     assert.match(erreursDAcces(fixee, pile.departs[0]).join(), /caisse 0 hors d'atteinte/);
 });
 
-test('bibliothèque : 5 faciles, 8 moyens, 7 difficiles, identifiants uniques', () => {
+test('bibliothèque : 15 faciles, 13 moyens, 7 difficiles, identifiants uniques', () => {
     const compte = (d) => PLANS.filter(p => p.difficulte === d).length;
-    assert.deepEqual([compte('facile'), compte('moyen'), compte('difficile')], [5, 8, 7]);
-    assert.equal(new Set(PLANS.map(p => p.id)).size, 20);
-    assert.equal(new Set(PLANS.map(p => p.plan.join())).size, 20, 'plans tous différents');
+    assert.deepEqual([compte('facile'), compte('moyen'), compte('difficile')], [15, 13, 7]);
+    assert.equal(new Set(PLANS.map(p => p.id)).size, PLANS.length);
+    assert.equal(new Set(PLANS.map(p => p.plan.join())).size, PLANS.length, 'plans tous différents');
 });
 
-for (const p of PLANS) {
-    test(`plan ${p.id} (${p.difficulte}) et son miroir passent la validation`, () => {
-        const debut = Date.now();
-        assert.deepEqual(validerPlan(p.plan, p.difficulte), [], 'toutes les affectations, miroir, règles de difficulté');
-        assert.ok(Date.now() - debut < 2000, 'validation en moins de 2 s (limite des plans du musée au chargement)');
-        assert.equal(resoudre(lirePlan(p.plan)).poussees, p.poussees, 'nombre minimal de poussées (affectation la plus favorable) noté dans la bibliothèque');
-    });
-}
+test('#362 : chaque plan de la bibliothèque est dans un lot, et chaque lot a son fichier de test', () => {
+    const numeros = Array.from({ length: LOTS }, (_, i) => i + 1);
+    assert.deepEqual(numeros.flatMap(lot).map(p => p.id).sort(), PLANS.map(p => p.id).sort());
+    for (const n of numeros) assert.ok(existsSync(new URL(`./bibliotheque-${n}.test.js`, import.meta.url)), `lot ${n}`);
+});
+
+test('#362 : différences entre deux plans : miroir, objets déplacés et briques ne font pas un nouveau plan', () => {
+    const { plan } = PLANS.find(p => p.id === 'm05');
+    assert.equal(differences(plan, miroir(plan)), 0, 'miroir');
+    assert.equal(differences(plan, plan.map(l => l.replace(/[cd]/g, '.').replaceAll('B', '#'))), 0, 'caisses, départ, briques');
+    assert.equal(differences(plan, plan.map((l, y) => (y === 0 ? 'HH......' : l))), 2, 'deux cases d\'échelle en plus');
+});
+
+test('#362 : aucun plan ajouté n\'est un quasi-doublon d\'un autre plan', () => {
+    const proches = PLANS.flatMap((p, i) => PLANS.slice(i + 1)
+        .filter(q => !(PREMIERS_PLANS.has(p.id) && PREMIERS_PLANS.has(q.id)))
+        .map(q => ({ paire: `${p.id} et ${q.id}`, ecart: differences(p.plan, q.plan) })))
+        .filter(x => x.ecart < DIFFERENCES_MIN);
+    assert.deepEqual(proches, []);
+});
 
 test('échéance : le solveur et la validation s\'arrêtent dès qu\'elle est passée (horloge simulée)', () => {
     const difficile = PLANS.find(p => p.difficulte === 'difficile');
@@ -136,19 +151,7 @@ test('échéance : le solveur et la validation s\'arrêtent dès qu\'elle est pa
     assert.ok(t <= 33);
 });
 
-test('miroir : toutes les affectations restent solubles (validerPlan ne les vérifie que sur le plan, par symétrie)', () => {
-    for (const d of ['facile', 'moyen', 'difficile']) {
-        const p = PLANS.find(k => k.difficulte === d);
-        assert.deepEqual(nonLivrables(lirePlan(miroir(p.plan))), { manquantes: [], complete: true }, p.id);
-    }
-});
-
-test('#360 : seul avec le bot, chaque plan allégé (caisses lourdes ordinaires) reste soluble, en miroir, pour chaque affectation', () => {
+test('#360 : un plan allégé n\'a plus de caisse lourde', () => {
     assert.deepEqual(alleger(['.c=d', 'XXXX']), ['.ccd', 'XXXX']);
-    const avecLourdes = PLANS.filter(p => p.plan.some(l => l.includes('=')));
-    assert.ok(avecLourdes.length >= 7, 'les plans difficiles et deux moyens ont des caisses lourdes');
-    for (const p of avecLourdes) {
-        // Sans difficulté : un plan difficile allégé n'a plus de caisse lourde, le reste de la validation s'applique
-        assert.deepEqual(validerPlan(alleger(p.plan)), [], `${p.id} allégé`);
-    }
+    assert.ok(PLANS.filter(p => p.plan.some(l => l.includes('='))).length >= 7, 'les plans difficiles et des moyens ont des caisses lourdes');
 });

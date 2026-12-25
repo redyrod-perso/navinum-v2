@@ -50,7 +50,7 @@ Règles de « La malle à ranger » en fonctions pures, sans DOM (de la librairi
 | `savoir.js` | savoir (#348 partie 2) : `verdictDeja()` (réponse `deja` d'un verdict : trouvé ou passé), `pagesDuCarnet()` (ma part et les pages partagées par les autres), `indicesRevele()` (carnet du bot), `fusionnerInventaire()` / `inventaireDe()` (inventaire du joueur dans `api.memoire`) |
 | `plan.js` | format des plans (11 lignes de 8 caractères), `lirePlan()`, `miroir()` |
 | `solveur.js` | `resoudre()` (largeur, deux dockers supposés ; `affectation` : chaque caisse dans sa zone ; `livree` : une seule caisse poussée ; `echeance` : arrêt à l'heure donnée), `nonLivrables()` (affectations sans ordre de livraison caisse par caisse ; en cours de partie, une caisse fixée garde sa zone), `coincee()`, `replacement()`, `validerPlan()` (affectations vérifiées sur le plan, le miroir par symétrie ; accès ; `erreursDeDifficulte()`) |
-| `plans.js` | les 20 plans embarqués (5 faciles, 8 moyens, 7 difficiles), validés par `tests/plans.test.js` |
+| `plans.js` | les 35 plans embarqués (15 faciles, 13 moyens, 7 difficiles, #362), validés un par un par `tests/bibliotheque-<lot>.test.js` (contrôles communs dans `tests/bibliotheque.js`, lots joués en parallèle) ; un plan ajouté y entre seul, et a au moins 12 cases d'architecture différentes de chaque autre plan, miroir compris |
 | `configuration.js` | contrôles de la configuration (entrepôts, temps, annulations), `validerPlansDuMusee()` (au chargement, un plan par image ; le solveur s'arrête à 2 s, le plan est alors écarté avec un message en console), `reglagesBruts()` (entrepôts de la configuration complétés par les valeurs du jeu, pour les contrôler) |
 
 Le verdict d'une caisse vient du serveur (#348, voir « Savoir ») ; à l'entraînement, `verdictLocal(table, element,
@@ -240,12 +240,12 @@ Les bonnes zones sont **secrètes** : ni le build ni la configuration envoyée a
   (`validerPlansDuMusee()`) ne jouent pas : la configuration n'en a pas.
 - **Seul avec le bot** : les plans tirés sont **allégés** (`tirerPlans(…, { allege: true })`, `plans[n].allege` dans
   l'état partagé, `alleger()` de `plan.js`) : leurs caisses lourdes deviennent ordinaires, on ne pousse jamais à deux, et
-  le bot ne parle plus des caisses lourdes. Chacun des 20 plans allégé reste soluble, en miroir aussi, pour chaque
+  le bot ne parle plus des caisses lourdes. Chaque plan embarqué allégé reste soluble, en miroir aussi, pour chaque
   affectation (testé). À deux joueurs humains ou plus, rien ne change.
 
 Tests : `tests/equipe.test.js` (retour avant le blocage, coût et bilan, abandon, deux clics simultanés ; entrepôt
-suivant à la demande et après la pause, plateau réglé ; plans allégés), `tests/plans.test.js` (20 plans allégés
-solubles), `tests/jeu.test.js` (textes `ordre`, `plancher` ; plus aucun « Textes de démonstration »).
+suivant à la demande et après la pause, plateau réglé ; plans allégés), `tests/bibliotheque-<lot>.test.js` (plans
+allégés solubles), `tests/jeu.test.js` (textes `ordre`, `plancher` ; plus aucun « Textes de démonstration »).
 
 ## Design du tableau (#361)
 
