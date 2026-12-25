@@ -220,6 +220,14 @@ const MOTIF_TYPE_SIGNAL = /^[a-z][a-z0-9._-]{0,31}$/;
 export const TAILLE_MAX_SIGNAL = 512;
 /** Intervalle entre deux signaux si le serveur n'en donne pas (ms). */
 export const INTERVALLE_SIGNAUX_DEFAUT = 250;
+/** Temps laissé au serveur pour répondre à un signal (ms, #609) : au-delà, l'envoi est abandonné et le suivant part. */
+export const DELAI_SIGNAL = 5000;
+/** Pause après un signal refusé (débit) ou perdu (réseau), ms (#609). */
+export const PAUSE_SIGNAUX = 1000;
+/** Âge au-delà duquel un signal perdu n'est plus renvoyé, même si rien ne l'a remplacé (ms, #609). */
+export const PEREMPTION_SIGNAL = 5000;
+// Échecs passagers d'un signal : il peut repartir. Tout autre refus est définitif.
+const SIGNAL_A_REPRENDRE = ['RESEAU', 'TROP_DE_REQUETES', 'TROP_DE_TENTATIVES', 'SERVEUR'];
 
 /** Taille maximale de l'état partagé (JSON, octets), comme le serveur (#256). */
 export const TAILLE_MAX_ETAT_PARTAGE = 16384;
@@ -390,6 +398,10 @@ export class Partie {
         // a son propre intervalle, comme côté serveur
         this.filesSignaux = new Map();
         this.intervalleSignaux = INTERVALLE_SIGNAUX_DEFAUT;
+        /** Réglages des envois de signaux (#609), des attributs pour les tests. @private */
+        this.delaiSignal = DELAI_SIGNAL;
+        this.pauseSignaux = PAUSE_SIGNAUX;
+        this.peremptionSignal = PEREMPTION_SIGNAL;
         this.ecouteursEtatPartage = [];
         /** Messages vocaux reçus (#265), pour `api.voix`. @private */
         this.ecouteursVocaux = [];
@@ -1589,8 +1601,11 @@ export class Partie {
      * Jamais bloquant : un signal part tout de suite si l'intervalle du groupe est écoulé (`x-navinum.signaux.intervalle`
      * de l'interactif, 250 ms par défaut, borné par le serveur) ; sinon il attend son tour, et un nouveau signal du même
      * type **remplace** celui qui attend (seul le dernier part : appeler `signaler('position', …)` à chaque image ne
-     * coûte rien). Les types en attente partent chacun leur tour. Erreurs (réseau, `TROP_DE_REQUETES`) : journalisées,
-     * jamais levées.
+     * coûte rien). Les types en attente partent chacun leur tour. **Un seul envoi à la fois** (#609) : si le serveur met
+     * plus d'un intervalle à répondre, la suite attend sa réponse (5 s au plus). Un signal perdu (réseau,
+     * `TROP_DE_REQUETES`) est suivi d'une seconde de pause ; il ne repart que si aucun signal plus récent du même type ne
+     * l'a remplacé, et pas au-delà de 5 s. Erreurs journalisées, jamais levées. Des signaux qui se complètent (chemin,
+     * annonces) : voir {@link Partie#signalEnCours}.
      *
      * @param {string} type - Libre côté jeu, court : `^[a-z][a-z0-9._-]{0,31}$` (ex. `position`, `viens-ici`)
      * @param {*} [donnees=null] - Données JSON, 512 octets au plus (ex. `{ x, y, dir }`)
@@ -1618,8 +1633,8 @@ export class Partie {
         if (emetteur !== '' && !this.courant.joueurs.some(j => j.bot && j.pilote && j.id === emetteur)) {
             throw erreurs.creer('NON_AUTORISE', 'Ce robot n’est pas animé par cet appareil.');
         }
-        if (!this.filesSignaux.has(emetteur)) this.filesSignaux.set(emetteur, { attente: new Map(), minuteur: null, dernier: -Infinity });
-        this.filesSignaux.get(emetteur).attente.set(type, valeur);
+        if (!this.filesSignaux.has(emetteur)) this.filesSignaux.set(emetteur, { attente: new Map(), minuteur: null, dernier: -Infinity, enCours: null, pause: -Infinity });
+        this.filesSignaux.get(emetteur).attente.set(type, { donnees: valeur, depuis: Date.now() });
         this.envoyerSignaux(emetteur);
         return true;
     }
@@ -1641,23 +1656,59 @@ export class Partie {
     }
 
     /**
-     * Envoie le plus ancien type en attente de cet émetteur si l'intervalle est écoulé, sinon programme l'envoi.
+     * Un signal de ce type n'est pas encore arrivé au serveur (#609) : il attend son tour, ou il est parti et la réponse
+     * manque encore. Pour un jeu dont les signaux **se complètent** (un chemin, des annonces) au lieu de se remplacer :
+     * tant que c'est vrai, il garde ses nouvelles données et les met toutes dans le signal suivant. Inutile pour des
+     * positions, où seule la dernière compte.
+     * @param {string} type
+     * @param {Object} [options={}]
+     * @param {string} [options.bot] - Pour ce bot animé par cette page
+     * @returns {boolean}
+     * @example
+     * if (!partie.signalEnCours('chemin')) partie.signaler('chemin', points.splice(0));
+     */
+    signalEnCours(type, options = {}) {
+        const file = this.filesSignaux.get(options.bot ?? '');
+        return Boolean(file && (file.enCours === type || file.attente.has(type)));
+    }
+
+    /**
+     * Envoie le plus ancien type en attente de cet émetteur, sinon programme l'envoi. Un seul envoi en cours par émetteur
+     * (#609) : quand le serveur ralentit, les données qui attendent se remplacent au lieu de s'accumuler chez lui.
      * @private
      */
     envoyerSignaux(emetteur = '') {
         const file = this.filesSignaux.get(emetteur);
-        if (!file || file.minuteur || file.attente.size === 0) return;
-        const attente = file.dernier + this.intervalleSignaux - Date.now();
+        if (!file || file.minuteur || file.enCours !== null || file.attente.size === 0) return;
+        const attente = Math.max(file.dernier + this.intervalleSignaux, file.pause) - Date.now();
         if (attente > 0) {
             file.minuteur = setTimeout(() => { file.minuteur = null; this.envoyerSignaux(emetteur); }, attente);
             return;
         }
-        const [type, donnees] = file.attente.entries().next().value;
+        const [type, signal] = file.attente.entries().next().value;
         file.attente.delete(type);
         file.dernier = Date.now();
-        this.surveiller(this.api.sessions.signal(this.courant.groupe, { type, donnees, ...(emetteur === '' ? {} : { bot: emetteur }) }, this.joueur()))
-            .catch(error => this.api.config.log('Signal non envoyé', error));
-        this.envoyerSignaux(emetteur);
+        file.enCours = type;
+        this.surveiller(this.api.sessions.signal(this.courant.groupe, { type, donnees: signal.donnees, ...(emetteur === '' ? {} : { bot: emetteur }) },
+            { ...this.joueur(), delai: this.delaiSignal }))
+            .catch(error => this.signalEnEchec(file, type, signal, error))
+            .then(() => {
+                file.enCours = null;
+                if (this.filesSignaux.get(emetteur) === file) this.envoyerSignaux(emetteur); // sinon : sorti du groupe entre-temps
+            });
+    }
+
+    /**
+     * Envoi raté (#609) : une pause, pour ne pas insister auprès d'un serveur chargé ou d'un réseau coupé. Le signal n'est
+     * remis en attente que s'il vaut encore quelque chose : rien de plus récent du même type, pas trop vieux, et un échec
+     * passager (réseau, débit, serveur en panne).
+     * @private
+     */
+    signalEnEchec(file, type, signal, error) {
+        this.api.config.log('Signal non envoyé', error);
+        if (!erreurs.est(error, ...SIGNAL_A_REPRENDRE)) return;
+        file.pause = Date.now() + this.pauseSignaux;
+        if (!file.attente.has(type) && file.pause - signal.depuis <= this.peremptionSignal) file.attente.set(type, signal);
     }
 
     /** @private */

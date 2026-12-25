@@ -64,7 +64,11 @@ function fakeFetch(routes) {
         const call = { method, path: decodeURIComponent(u.pathname), search: u.search, headers: init.headers || {}, keepalive: Boolean(init.keepalive), body: typeof init.body === 'string' ? JSON.parse(init.body) : (init.body ?? null) };
         calls.push(call);
         let route = routes[`${method} ${call.path}`];
-        if (typeof route === 'function') route = await route(call);   // une route peut répondre plus tard
+        if (typeof route === 'function') {   // une route peut répondre plus tard, ou jamais : l'appel s'arrête alors à son délai
+            route = await Promise.race([route(call), new Promise((_, rejeter) => {
+                init.signal?.addEventListener('abort', () => rejeter(Object.assign(new Error('AbortError'), { name: 'AbortError' })));
+            })]);
+        }
         if (!route) route = { status: 404, body: { error: 'introuvable' } };
         if (route.throw) throw route.throw;
         const contentType = route.contentType || 'application/json';
@@ -2563,6 +2567,136 @@ test('multijoueur (#255) : signaler regroupe les envois trop rapprochés, onSign
     await attendre(60);
     assert.ok(etat.signaux.length <= avant + 1, 'rien ne part après le départ');
     assert.ok(!etat.signaux.some((s) => s.donnees && s.donnees.x === 11));
+});
+
+/** Groupe d'Alice seule, dont les signaux passent par `repondre(call, n)` (n : 1 pour le premier) ; rend les envois reçus. */
+async function signauxDe(groupe, repondre, extra = {}) {
+    const { etat, routes } = serveurPartie(groupe);
+    const route = `POST /api/session/${groupe}/signal`;
+    const accepter = routes[route];
+    const envois = [];
+    let enCours = 0;
+    routes[route] = async (call) => {
+        const envoi = { x: call.body.donnees?.x, type: call.body.type, bot: call.body.bot, t: Date.now(), ensemble: ++enCours };
+        envois.push(envoi);
+        try {
+            return (await repondre(call, envois.length)) || accepter(call);
+        } finally {
+            enCours -= 1;
+        }
+    };
+    const api = connecter(makeApi(routes, extra), 'Alice');
+    const partie = api.multijoueur.partie();
+    await partie.rejoindre(groupe, 'Alice');
+    await flush();
+    return { api, partie, envois, etat };
+}
+
+test('multijoueur (#609) : un seul signal en cours par joueur, la dernière position remplace celles qui attendent', async () => {
+    // Le serveur met 150 ms à répondre, bien plus que l'intervalle du groupe (40 ms)
+    const { partie, envois } = await signauxDe('Lent', async () => { await attendre(150); });
+    const marche = (async () => { for (let x = 1; x <= 20; x++) { partie.signaler('position', { x }); await attendre(20); } })();
+    await marche;
+    await attendre(350);
+    assert.ok(envois.every((e) => e.ensemble === 1), `jamais deux envois ensemble (${envois.map((e) => e.ensemble)})`);
+    assert.ok(envois.length >= 3 && envois.length <= 5, `au rythme des réponses : ${envois.length} envois`);
+    assert.equal(envois.at(-1).x, 20, 'la dernière position arrive toujours');
+    assert.ok(envois.every((e, i) => i === 0 || e.x > envois[i - 1].x), 'jamais une position plus ancienne');
+    await partie.quitter();
+});
+
+test('multijoueur (#609) : après une coupure, seule la position actuelle part, jamais les anciennes', async () => {
+    let coupe = true;
+    const { api, partie, envois, etat } = await signauxDe('Coupure', () => (coupe ? { throw: new TypeError('fetch failed') } : null), { retryAttempts: 3, retryDelay: 60 });
+    partie.pauseSignaux = 80;
+    const erreurs = [];
+    api.onError((e) => erreurs.push(e));
+    for (let x = 1; x <= 10; x++) { partie.signaler('position', { x }); await attendre(25); }
+    const pendant = envois.length;
+    assert.ok(pendant <= 5, `une pause après chaque échec, pas de rafale : ${pendant} envois en 250 ms`);
+    coupe = false;
+    await attendre(300);
+    assert.deepEqual(etat.signaux.map((s) => s.donnees.x), [10], 'le serveur ne reçoit que la dernière');
+    assert.ok(envois.every((e, i) => i === 0 || e.x >= envois[i - 1].x), `jamais une position plus ancienne : ${envois.map((e) => e.x)}`);
+    assert.ok(erreurs.length >= 1 && erreurs.every((e) => e.code === 'RESEAU'), 'échecs signalés à api.onError()');
+    await partie.quitter();
+});
+
+test('multijoueur (#609) : un signal unique perdu repart, puis est abandonné s’il est trop vieux', async () => {
+    const { partie, envois, etat } = await signauxDe('Unique', (call, n) => (n === 1 || call.body.type === 'perdu' ? { throw: new TypeError('fetch failed') } : null));
+    partie.pauseSignaux = 50;
+    partie.peremptionSignal = 180;
+    partie.signaler('viens-ici', { x: 1 });
+    await attendre(120);
+    assert.deepEqual(etat.signaux.map((s) => s.type), ['viens-ici'], 'rien de plus récent : le même repart, une fois reçu il s’arrête');
+    partie.signaler('perdu', { x: 2 });
+    await attendre(450);
+    const essais = envois.filter((e) => e.type === 'perdu').length;
+    assert.ok(essais >= 2 && essais <= 5, `abandonné après sa péremption : ${essais} essais`);
+    assert.equal(partie.signalEnCours('perdu'), false);
+    partie.signaler('viens-ici', { x: 3 });
+    await flush(); await flush();
+    assert.equal(etat.signaux.at(-1).donnees.x, 3, 'les suivants passent');
+    // Refus définitif (ex. joueur retiré) : jamais renvoyé
+    await partie.quitter();
+});
+
+test('multijoueur (#609) : un refus pour débit impose une pause, puis la position actuelle part', async () => {
+    const { partie, envois, etat } = await signauxDe('Debit', (call, n) => (n === 1 ? { status: 429, body: { error: 'Signaux trop rapprochés', code: 'TROP_DE_REQUETES' } } : null));
+    for (let x = 1; x <= 30; x++) { partie.signaler('position', { x }); await attendre(20); }
+    assert.equal(envois.length, 1, 'rien pendant la pause (1 s)');
+    await attendre(600);
+    assert.deepEqual(etat.signaux.map((s) => s.donnees.x), [30]);
+    assert.ok(envois[1].t - envois[0].t >= 990, 'une seconde de pause');
+    await partie.quitter();
+});
+
+test('multijoueur (#609) : un refus définitif ne repart jamais', async () => {
+    const { partie, envois } = await signauxDe('Refus', () => ({ status: 403, body: { error: 'Seuls les joueurs du groupe…', code: 'NON_AUTORISE' } }));
+    partie.pauseSignaux = 40;
+    partie.signaler('viens-ici');
+    await attendre(200);
+    assert.equal(envois.length, 1);
+    await partie.quitter();
+});
+
+test('multijoueur (#609) : un envoi sans réponse ne bloque pas les suivants', async () => {
+    const { partie, envois, etat } = await signauxDe('Muet', (call, n) => (n === 1 ? new Promise(() => {}) : null));
+    partie.pauseSignaux = 40;
+    partie.delaiSignal = 150;
+    partie.signaler('position', { x: 1 });
+    await flush();
+    partie.signaler('position', { x: 2 });
+    await attendre(80);
+    assert.equal(envois.length, 1, 'le premier attend encore sa réponse');
+    await attendre(250);
+    assert.deepEqual(etat.signaux.map((s) => s.donnees.x), [2], 'abandonné à son délai ; la position actuelle part');
+    await partie.quitter();
+});
+
+test('multijoueur (#609) : signalEnCours, pour un jeu qui ne doit rien perdre', async () => {
+    let liberer = null;
+    const { partie, etat } = await signauxDe('Cumul', (call, n) => (n === 1 ? new Promise((r) => { liberer = r; }) : null));
+    assert.equal(partie.signalEnCours('chemin'), false);
+    partie.signaler('chemin', { x: 1 });
+    assert.equal(partie.signalEnCours('chemin'), true, 'parti, pas encore reçu');
+    assert.equal(partie.signalEnCours('autre'), false);
+    partie.signaler('autre', { x: 9 });
+    assert.equal(partie.signalEnCours('autre'), true, 'attend son tour');
+    await flush();
+    liberer(null);
+    await attendre(80);
+    assert.equal(partie.signalEnCours('chemin'), false);
+    assert.equal(partie.signalEnCours('autre'), false);
+    assert.deepEqual(etat.signaux.map((s) => s.type), ['chemin', 'autre']);
+
+    // Quitter pendant un envoi : la réponse tardive ne relance rien
+    partie.signaler('chemin', { x: 2 });
+    partie.signaler('chemin', { x: 3 });
+    await partie.quitter();
+    assert.equal(partie.signalEnCours('chemin'), false);
+    await attendre(80);
+    assert.ok(!etat.signaux.some((s) => s.donnees.x === 3));
 });
 
 test('multijoueur (#332) : un bot joue avec le joueur seul, animé par son appareil (score, signaux)', async () => {

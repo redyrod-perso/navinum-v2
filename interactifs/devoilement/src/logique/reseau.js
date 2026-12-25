@@ -35,6 +35,8 @@ export const DECOMPTE = 3000;
 export const PAUSE_ENTRE_MANCHES = 50000;
 /** Type du signal de chaque mineur (positions ; ennemis en plus pour l'hôte). */
 export const SIGNAL = 'mineur';
+/** Points du chemin par signal, au plus (512 octets avec les annonces) : au-delà, la suite part dans le suivant (#609). */
+export const POINTS_MAX = 16;
 
 const OBJETS = [...BONUS, ...PIEGES];
 
@@ -83,19 +85,24 @@ function ajouter(points, [x, y]) {
 
 /**
  * Données du prochain signal, ou null : pas encore l'heure (au plus un par intervalle), ou rien de nouveau (mineur
- * immobile). `n` numérote les signaux (les anciens, rejoués après une coupure, sont ignorés).
+ * immobile). `n` numérote les signaux (les anciens, rejoués après une coupure, sont ignorés). `enCours` : le serveur n'a
+ * pas encore répondu au précédent (réseau lent, #609) ; rien ne part et les points s'accumulent, car la librairie
+ * remplacerait un signal qui attend et son chemin serait perdu. La fin de manche (`f`) part avec le dernier point.
  */
-export function aEnvoyer(em, maintenant, extra = {}, { forcer = false } = {}) {
+export function aEnvoyer(em, maintenant, extra = {}, { forcer = false, enCours = false } = {}) {
+    if (enCours) return null;
     if ((!forcer && maintenant - em.dernierEnvoi < em.intervalle) || !em.position) return null;
     const points = em.points;
     const envoye = em.envoye;
     if (!envoye || envoye[0] !== em.position[0] || envoye[1] !== em.position[1]) ajouter(points, em.position);
     if (!points.length && !Object.keys(extra).length) return null;
-    em.points = [];
+    em.points = points.splice(POINTS_MAX);
     em.envoye = [...em.position];
     em.dernierEnvoi = maintenant;
     em.n += 1;
-    return { n: em.n, p: points, ...extra };
+    const donnees = { n: em.n, p: points, ...extra };
+    if (em.points.length) delete donnees.f;
+    return donnees;
 }
 
 // --- Réception : un mineur distant suit le chemin reçu -------------------------------------------------------------

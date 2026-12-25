@@ -36,10 +36,11 @@ function directionA(script, t) {
 
 /**
  * Joue `duree` secondes : chaque appareil avance sa manche, envoie ses signaux (au plus un par intervalle) avec ses
- * annonces et ses totaux ; ils arrivent aux autres après `latence`. `filtre` modifie un signal avant l'envoi.
+ * annonces et ses totaux ; ils arrivent aux autres après `latence`, et le serveur met `reponse` s à répondre (un seul signal en cours, #609). `filtre` modifie un signal avant l'envoi.
  */
-function jouer(liste, scripts, { duree, latence = 0.12, filtre = (d) => d, observer = () => {} }) {
+function jouer(liste, scripts, { duree, latence = 0.12, reponse = 0, filtre = (d) => d, observer = () => {} }) {
     const enRoute = [];
+    for (const d of liste) d.libre = 0; // l'heure repart de zéro à chaque appel
     for (let t = 0; t < duree; t += DT) {
         for (const d of liste) {
             const { etat, moi } = d;
@@ -62,8 +63,9 @@ function jouer(liste, scripts, { duree, latence = 0.12, filtre = (d) => d, obser
             noter(d.em, j.curseur, direction, j.vies);
             noterEvenements(d.annonces, evenements, moi);
             const dernier = Boolean(etat.fini) && !d.finEnvoye;
-            const donnees = aEnvoyer(d.em, t * 1000, { ...champsAnnonces(d.annonces, j), ...(dernier ? { f: 1 } : {}) }, { forcer: dernier });
+            const donnees = aEnvoyer(d.em, t * 1000, { ...champsAnnonces(d.annonces, j), ...(dernier ? { f: 1 } : {}) }, { forcer: dernier, enCours: t < (d.libre ?? 0) });
             if (donnees) {
+                d.libre = t + reponse;
                 annoncesEnvoyees(d.annonces, donnees);
                 donnees.s = totauxDe(j);
                 if (donnees.f) d.finEnvoye = true;
@@ -100,6 +102,16 @@ test('capture annoncée : même zone gagnée partout, même si les rôdeurs ne s
     const sans = appareils(2, rodeurs);
     jouer(sans, scripts, { duree: 2, filtre: ({ k, ...reste }) => reste });
     assert.notDeepEqual(grilleDe(sans[1]), grilleDe(sans[0]));
+});
+
+test('réseau lent (#609) : la capture et le chemin arrivent quand même, même grille partout', () => {
+    // Le serveur met 0,9 s à répondre : plus de trois intervalles
+    const liste = appareils(2, [[{ x: 10.5, y: 12 }], [{ x: 30.5, y: 12 }]]);
+    jouer(liste, { 0: [['bas', 0.4], ['gauche', 0.2], ['bas', 0.9]] }, { duree: 5, latence: 0.9, reponse: 0.9 });
+    const [a, b] = liste;
+    assert.ok(a.etat.joueurs[0].surface > 100, `zone capturée sur A (${a.etat.joueurs[0].surface})`);
+    assert.ok(a.vus.length <= 6, `au rythme des réponses : ${a.vus.length} signaux`);
+    assert.deepEqual(grilleDe(b), grilleDe(a));
 });
 
 /** B trace un U depuis le bas ; A descend et bute sur son tracé (contact). `fermer` : B referme son U à temps. */

@@ -491,6 +491,7 @@ function demarrerBoucle() {
         }
         jeu.plateau.dessiner(etat, jeu.pause ? 0 : dt, total);
         if (fin) {
+            if (r && !r.finEnvoyee) emettre(r); // réseau lent (#609) : dernier signal retenu par le précédent
             fin.depuis += dt;
             // En réseau, le classement attend les derniers totaux de chacun (3,5 s au plus)
             if (fin.depuis >= (reduit ? 0.4 : 1.4) && (!r || totauxPrets(fin.depuis))) {

@@ -16,6 +16,20 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
   l'écran de fin. Rien n'est gardé à reprendre. Les écrans communs affichent « Ta partie s'est arrêtée pendant ton absence ».
   **À vérifier dans un jeu qui dessine ses propres écrans** : l'étape `hors` peut arriver en pleine partie, il revient alors
   à son accueil.
+- **`partie.signalEnCours(type, { bot })`** (#609) : vrai tant qu'un signal de ce type n'est pas arrivé au serveur. Pour un jeu dont
+  les signaux se complètent (chemin, annonces) : il garde ses données tant que c'est vrai et les envoie ensemble ensuite.
+- `api.client` : options `tentatives` (essais d'un appel si le réseau manque) et `delai` (temps laissé au serveur, ms).
+
+### Changed
+- **`partie.signaler()` et `partie.positions()` : un seul envoi à la fois par joueur** (#609). Quand le serveur ou le réseau
+  ralentit, la dernière donnée remplace celle qui attend au lieu de s'y ajouter. Un envoi sans réponse est abandonné après 5 s.
+  Après un refus (`TROP_DE_REQUETES`) ou une coupure : une seconde de pause.
+- Un jeu voit donc, sur un réseau lent, moins de positions par seconde, mais jamais en retard. **À vérifier dans un jeu qui envoie
+  autre chose que des positions** : un signal qui attend était déjà remplacé par le suivant du même type ; cela arrive maintenant
+  aussi quand le serveur tarde. Voir `signalEnCours()`.
+
+### Fixed
+- Après une coupure, les anciennes positions n'étaient pas oubliées : elles repartaient en plus des nouvelles (#609).
 
 ## [0.94.0] - 2026-12-25
 

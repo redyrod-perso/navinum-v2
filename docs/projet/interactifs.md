@@ -414,7 +414,10 @@ et `partie.onSignal()` (0.41.0). Contrat : `docs/projet/contrat-lancement.md` §
   `TROP_DE_REQUETES`, signal ignoré, autres routes non touchées.
 - `type` `^[a-z][a-z0-9._-]{0,31}$`, `donnees` ≤ 512 octets en JSON (corps > 2 048 octets refusé avant décodage).
 - La librairie regroupe : un signal trop tôt attend son tour, un nouveau du même type le remplace (seul le dernier
-  part), les types en attente partent chacun leur tour.
+  part), les types en attente partent chacun leur tour. **Un seul envoi en cours par joueur** (#609) : quand le serveur
+  ralentit, les positions se remplacent chez le joueur au lieu de s'empiler dans la file du serveur ; une position ratée
+  n'est jamais renvoyée si une plus récente existe, et un refus (429) ou une coupure impose une seconde de pause. Un jeu
+  dont les signaux se complètent attend `partie.signalEnCours(type)` (Dévoilement).
 - **Historique du hub** : les signaux passent dans l'historique bolt (5 000 événements, partagé par tous les topics).
   Avec des parties en temps réel, il ne couvre plus que quelques dizaines de secondes : à une reconnexion plus longue,
   `Last-Event-ID` ne rejoue plus tout, mais la librairie relit l'état complet à chaque (re)connexion (rien de perdu

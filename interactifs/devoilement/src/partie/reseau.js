@@ -276,7 +276,8 @@ export function directionDistante(j, dt) {
 
 /**
  * Après chaque image : signal du mineur (au plus un par intervalle), avec l'état des ennemis pour l'hôte. À la fin de
- * la manche, le dernier chemin part tout de suite (la capture qui finit la manche).
+ * la manche, le dernier chemin part tout de suite (la capture qui finit la manche), ou dès que le serveur a répondu au
+ * signal précédent (#609 : la boucle rappelle `emettre` jusque-là).
  */
 export function emettre(r) {
     majHote();
@@ -291,7 +292,7 @@ export function emettre(r) {
     if (r.instantane && !r.instantane.manche && maintenant - r.instantane.demande > 2000) extra.q = 1;
     const dernier = Boolean(jeu.etat.fini) && !r.finEnvoyee;
     if (dernier) extra.f = 1;
-    const donnees = aEnvoyer(r.emetteur, maintenant, extra, { forcer: dernier });
+    const donnees = aEnvoyer(r.emetteur, maintenant, extra, { forcer: dernier, enCours: Boolean(r.partie.signalEnCours?.(SIGNAL)) });
     if (!donnees) return;
     annoncesEnvoyees(r.annonces, donnees);
     if (donnees.e) r.dernierEnnemis = maintenant;

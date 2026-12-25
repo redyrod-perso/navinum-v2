@@ -374,6 +374,9 @@ partie.onSignal(({ joueur, type, donnees, moi, a }) => {
   attend : appeler `signaler('position', …)` souvent ne coûte rien.
 - `type` : minuscules, chiffres, `.`, `_`, `-` (32 caractères) ; `donnees` : 512 octets de JSON au plus (sinon
   `VALIDATION`, levée tout de suite). Coordonnées arrondies : moins d'octets, autant de précision à l'écran.
+- **Un seul envoi à la fois** (0.95.0, #609) : sur un réseau lent, les positions partent au rythme des réponses du serveur
+  (moins de 4 par seconde), toujours avec la dernière donnée connue ; celles d'avant sont oubliées. Interpoler chez les
+  autres sans supposer un rythme fixe. Un signal unique (« Viens ici ») perdu repart pendant 5 s au plus.
 - Jamais bloquant ; `signaler()` rend `false` hors d'un groupe. Refus du serveur (`TROP_DE_REQUETES`) journalisé.
 - Chiffres mesurés (8 joueurs à 4 signaux par seconde) : `docs/projet/interactifs.md`, « Signaux éphémères ».
 - **Présence** (`etat.presents`, 0.41.1) : liste des joueurs connectés, lue à l'entrée et **relue à chaque
@@ -388,7 +391,8 @@ partie.onSignal(({ joueur, type, donnees, moi, a }) => {
   envoi des positions, signaux prédéfinis, chronomètre commun ; tout est testé sans navigateur).
 - **Un chemin n'est pas une position** (Dévoilement, #335) : quand l'autre appareil doit refaire le même trajet case par
   case (un tracé qui capture), le remplacement « seul le dernier part » ferait perdre des virages. Envoyer soi-même, au
-  plus une fois par intervalle, **tous les coins** depuis le dernier envoi et la position actuelle, numérotés (ignorer
+  plus une fois par intervalle **et seulement si `partie.signalEnCours(type)` est faux** (0.95.0, #609 : sinon les coins
+  attendent et partent ensemble au tour suivant, en restant sous 512 octets), **tous les coins** depuis le dernier envoi et la position actuelle, numérotés (ignorer
   un numéro déjà vu) ; chez les autres, faire suivre ce chemin par le moteur du jeu (`interactifs/devoilement/src/logique/reseau.js`,
   testé avec deux moteurs qui jouent la même manche).
 - **Ne pas déduire un saut de la distance parcourue en une image** : sur un appareil lent (ou un onglet ralenti), le

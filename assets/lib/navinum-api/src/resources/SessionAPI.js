@@ -388,19 +388,23 @@ export class SessionAPI extends BaseResource {
 
     /**
      * Signal éphémère au groupe (#255) : publié aux joueurs (`partie.signal` → `{ joueur, type, donnees }`), jamais
-     * gardé. Préférer `partie.signaler()` (module multijoueur), qui respecte l'intervalle du groupe.
+     * gardé. Préférer `partie.signaler()` (module multijoueur), qui respecte l'intervalle du groupe. Jamais renvoyé par
+     * cette méthode si le réseau manque (#609) : une position est vite périmée.
      *
      * @param {string} sessionId - Identifiant de la session (nom du groupe)
      * @param {{type: string, donnees: *, bot: (string|undefined)}} data - `type` : `^[a-z][a-z0-9._-]{0,31}$` ;
      *        `donnees` : 512 octets au plus en JSON ; `bot` (#332) : au nom de ce bot, animé par l'appareil du joueur
      *        (publié avec son libellé et `bot`)
      * @param {OptionsSession} [options] - Jeton visiteur du joueur
+     * @param {number} [options.delai] - Temps laissé au serveur pour répondre (ms), `config.timeout` par défaut
      * @returns {Promise<{status: string}>} 202
      * @throws {NavinumAPIError} `VALIDATION` (400), `NON_AUTORISE` (403), `SESSION_INTROUVABLE` (404),
-     *         `TROP_DE_REQUETES` (429, signal ignoré)
+     *         `TROP_DE_REQUETES` (429, signal ignoré), `RESEAU`
      */
     async signal(sessionId, data, options = {}) {
-        return this.client.post(`${this.path(sessionId)}/signal`, data, SessionAPI.bearer(options));
+        return this.client.post(`${this.path(sessionId)}/signal`, data, {
+            tentatives: 1, ...(options.delai ? { delai: options.delai } : {}), ...SessionAPI.bearer(options),
+        });
     }
 
     /**

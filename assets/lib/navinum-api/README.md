@@ -1204,10 +1204,15 @@ partie.onSignal(({ joueur, type, donnees, moi }) => {
   trop tôt attend son tour ; un nouveau signal **du même type remplace** celui qui attend (seul le dernier part) ; les
   types en attente partent chacun leur tour.
 - `type` : `^[a-z][a-z0-9._-]{0,31}$` ; `donnees` : JSON, **512 octets** au plus. Sinon `signaler()` lève `VALIDATION`.
-- Jamais bloquant : erreurs réseau et refus du serveur (`TROP_DE_REQUETES`, 429) journalisés ; hors d'un groupe,
-  `signaler()` rend `false`.
+- **Un seul envoi à la fois** (#609) : si le serveur met plus d'un intervalle à répondre (réseau lent, serveur chargé), la
+  suite attend sa réponse, 5 s au plus, et seule la dernière donnée de chaque type part. Un signal perdu (réseau,
+  `TROP_DE_REQUETES`) est suivi d'une seconde de pause ; il ne repart que si rien de plus récent du même type ne l'a
+  remplacé, et pas au-delà de 5 s.
+- **Signaux qui se complètent** (un chemin, des annonces : en perdre un fausse la suite) : tant que
+  `partie.signalEnCours(type)` est vrai, garder les nouvelles données et les mettre toutes dans le signal suivant.
+- Jamais bloquant : erreurs réseau et refus du serveur journalisés ; hors d'un groupe, `signaler()` rend `false`.
 - Pour des positions : envoyer quand la direction ou la vitesse change (pas à chaque image), interpoler chez les autres.
-- Sans le module : `api.sessions.signal(groupe, { type, donnees }, { visiteurToken })` (`POST /api/session/{id}/signal`
+- Sans le module (jamais renvoyé si le réseau manque) : `api.sessions.signal(groupe, { type, donnees }, { visiteurToken })` (`POST /api/session/{id}/signal`
   → 202), publié sur le canal de la partie (`partie.signal` → `{ joueur, type, donnees }`).
 
 ### Bot : un joueur seul ne joue jamais seul (#332)
