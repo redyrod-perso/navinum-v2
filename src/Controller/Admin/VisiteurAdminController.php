@@ -12,6 +12,7 @@ use App\Service\BadgeRefuse;
 use App\Service\Badges;
 use App\Service\CompteRefuse;
 use App\Service\CompteVisiteur;
+use App\Service\SessionsDePoste;
 use App\Service\VisiteurToken;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
@@ -30,6 +31,7 @@ final class VisiteurAdminController extends AbstractCrudController
         private readonly VisiteurToken $tokens,
         private readonly CompteVisiteur $comptes,
         private readonly Badges $badges,
+        private readonly SessionsDePoste $sessions,
     ) {
         parent::__construct($em);
     }
@@ -76,7 +78,7 @@ final class VisiteurAdminController extends AbstractCrudController
         /** @var Visiteur $visiteur */
         $visiteur = $this->findEntity($id);
         $this->checkCsrf($request, 'deconnecter'.$id);
-        $count = $this->tokens->revoquerTout($visiteur);
+        $count = $this->sessions->fermerDuVisiteur($visiteur) + $this->tokens->revoquerTout($visiteur);
         $this->em->flush();
         $this->addFlash('success', \sprintf('« %s » est déconnecté de %d appareil(s).', VisiteurToken::pseudo($visiteur), $count));
 

@@ -85,6 +85,8 @@
   `joueurs`, et pour un tirage par lots d'une épreuve partagée `lotsTrouves` (lots tout trouvés par le groupe) et
   `lotsSansErreur` (ceux-là sans aucune réponse fausse) (#348, null sinon), plus les **seuils** `medailles.*` de la configuration du lancement (une
   règle `score >= lynxMin` est ainsi réglable par `configSchema`, jamais par le navigateur).
+  Si le jeu envoie `gagnant` (Quiz), le journal et le webhook `partie.terminee` ont celui du serveur, calculé à la fin, même
+  pour le joueur qui a fini le premier (#629) ; null à égalité, en coopératif ou avant la fin.
 - **Épreuves enchaînées** (#467, #481) : valeurs de l'épreuve en cours ou juste terminée (`epreuveRang`, `duree` de
   l'épreuve seule). Un événement qui nomme son épreuve (`payload.epreuveRang`, entier) est jugé sur elle : une épreuve
   déjà remplacée par la suivante l'est telle qu'à sa fin (`session.epreuvesRecentes`, les 3 dernières, interne au
@@ -106,6 +108,12 @@
     contrôlées de la fin, toujours une seule fois (`uneFois()`).
   - **Joueur parti** : il est crédité quand même, qu'il ait quitté l'écran de fin ou fermé la page. Il reste au classement et
     compte dans `joueurs`. Un joueur qui quitte la partie **sans avoir fini sa part** ne compte pas, comme avant.
+  - **Enregistrement en erreur** (#629) : rien de l'essai manqué ne reste en base, l'erreur est au journal, et le résultat est
+    retenté par la tâche `app:parties:abandons`, même dans une partie finie et sans le joueur. Premier nouvel essai après
+    1 min, puis l'attente double à chaque échec, tant que la partie est gardée (2 jours). S'il l'envoie de nouveau entre-temps,
+    il est compté tout de suite, et toujours une seule fois. Tant qu'un résultat attend, un joueur qui quitte la partie finie
+    reste au classement (`sorti`) : `joueurs` et `victoire` ne changent pas. Groupe qui rejoue ou partie close pendant la panne : la
+    partie jouée est mise de côté sous le nom `resultats-<uuid>`, sans code, et le résultat y est jugé.
   - **Borne** : les gains vont au joueur qui a joué, même si le lancement est passé au joueur suivant.
   - Le résultat d'un joueur qui n'a pas fini sa part, ou d'une épreuve partagée, suit la règle d'avant (premier gain définitif).
   - Jeux : Quiz et modèle du kit (`api.gamification.resultat()`). Les autres ont une épreuve partagée, que le serveur termine pour

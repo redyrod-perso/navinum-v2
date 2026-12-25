@@ -13,7 +13,8 @@
  * Il montre tout ce dont un jeu a besoin, toujours par la librairie @navinum/api (SEUL accès à Navinum : aucun fetch,
  * EventSource ou localStorage direct, vérifié par la CI) :
  * - la configuration (réglée dans l'admin, sans les champs secrets) : api.configuration.charger() ;
- * - le joueur : connecté par le portail (api.auth.exigerJoueur), ou pseudo saisi sur place en mode borne ;
+ * - le joueur : connecté par le portail (api.auth.exigerJoueur), en place sur un écran du musée (api.auth.joueurDeBorne),
+ *   ou pseudo saisi sur place en mode borne ;
  * - les coins Navinum (portail, plein écran, profil) : api.bandeau.afficher() ; score arcade : api.arcade ;
  * - la mémoire du joueur d'une partie à l'autre (son record) : api.memoire ;
  * - l'entrée en partie par les écrans communs à tous les jeux (créer, code à 4 caractères, lien partagé, jouer seul,
@@ -47,13 +48,17 @@ async function demarrer() {
         etatLocal.partie = api.multijoueur.partie({ interactif: manifest?.id });
         etatLocal.partie.onChange(surChangement);
         if (config.bandeau !== false) api.bandeau.afficher();
-        if (!config.modeBorne) {
-            etatLocal.pseudo = (await api.auth.exigerJoueur()).pseudo;
+        // Écran du musée : le joueur qui y est en place (badge…), sinon null ; sur une borne, le jeu demande alors le nom
+        const surPlace = await api.auth.joueurDeBorne();
+        etatLocal.joueurDuPoste = Boolean(surPlace);
+        const joueur = surPlace ?? (config.modeBorne ? null : await api.auth.exigerJoueur());
+        if (joueur) {
+            etatLocal.pseudo = joueur.pseudo;
             // Mémoire du joueur : son record (null au premier passage)
             etatLocal.memoire = memoireDepart(await api.memoire.lire().catch(() => null));
-            // Page rechargée en pleine partie ou en salle d'attente : le joueur reprend sa place (onChange l'affiche)
-            if (await etatLocal.partie.reprendre()) return;
         }
+        // Page rechargée en pleine partie ou en salle d'attente : le joueur reprend sa place (onChange l'affiche)
+        if (!config.modeBorne && await etatLocal.partie.reprendre()) return;
         rendre();
         // Lien partagé (`?nvgroupe=<code>`) : directement dans la salle d'attente (pas sur une borne, appareil partagé)
         if (!config.modeBorne) await entrerParLien();

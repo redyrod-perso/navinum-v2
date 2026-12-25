@@ -41,6 +41,8 @@
             <button type="button" class="nv-bouton nv-bouton--principal" data-portail--presentation-target="action" data-action="portail--presentation#jouer" autofocus{{ jeu and not jeu.lancable ? ' hidden' }}>Jouer</button>
             {# Partie en cours (#540) : « Reprendre » ou « Nouvelle partie » (le jeu quitte l'ancienne, ?nvnouvelle=1) #}
             <button type="button" class="nv-bouton" data-portail--presentation-target="nouvelle" data-action="portail--presentation#nouvellePartie" hidden>Nouvelle partie</button>
+            {# Écran du musée (#5) : la présentation couvre l'en-tête, « Terminer » reste visible #}
+            {% if poste_courant() %}<button type="button" class="nv-bouton" data-portail--poste-target="terminer" data-action="portail--poste#terminer" hidden>Terminer</button>{% endif %}
         </div>
         {# Visiteur sans joueur : le jeu lui demandera un pseudo #}
         <p class="portail-presentation-compte" data-portail--presentation-target="compte" hidden>Un pseudo suffit pour jouer.

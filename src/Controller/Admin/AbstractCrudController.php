@@ -67,6 +67,7 @@ abstract class AbstractCrudController extends AbstractController
         $total = (int) (clone $qb)->select('COUNT(DISTINCT e.id)')->resetDQLPart('orderBy')->getQuery()->getSingleScalarResult();
         $page = max(1, $request->query->getInt('page', 1));
         $items = $qb->setFirstResult(($page - 1) * static::PER_PAGE)->setMaxResults(static::PER_PAGE)->getQuery()->getResult();
+        $this->preparerListe($items);
 
         return $this->render($this->template('index'), [
             'crud' => $config,
@@ -130,6 +131,7 @@ abstract class AbstractCrudController extends AbstractController
         if (!$this->canDelete($entity)) {
             throw $this->createAccessDeniedException();
         }
+        $this->beforeDelete($entity);
         $this->em->remove($entity);
         $this->em->flush();
         $this->addFlash('success', $this->config()['label'].' supprimé(e).');
@@ -199,6 +201,20 @@ abstract class AbstractCrudController extends AbstractController
     protected function listQueryBuilder(): QueryBuilder
     {
         return $this->em->getRepository($this->config()['entity'])->createQueryBuilder('e');
+    }
+
+    /**
+     * Complète les éléments de la page affichée, en une fois (ce que la requête de liste ne peut pas donner).
+     *
+     * @param list<object> $items
+     */
+    protected function preparerListe(array $items): void
+    {
+    }
+
+    /** Appelé juste avant une suppression permise. */
+    protected function beforeDelete(object $entity): void
+    {
     }
 
     /** Vérifie que l'utilisateur peut accéder à cette entité (lève une 403 sinon). */

@@ -2,6 +2,7 @@
 
 namespace App\Service;
 
+use App\Entity\Rfid;
 use App\Entity\Visiteur;
 use App\Entity\VisiteurAppareil;
 use App\Repository\VisiteurRepository;
@@ -24,6 +25,9 @@ use Symfony\Component\Uid\Uuid;
  * Après expiration, le visiteur retrouve son profil sur le même appareil en redonnant son pseudo et le
  * secret de l'appareil (`POST /api/visiteur/reprendre`), conservé par la librairie.
  *
+ * Portée (#5) : un jeton « de jeu » (badge, joueur remis à un jeu sur un écran du musée) n'ouvre que les routes marquées
+ * pour lui ({@see \App\Security\PorteeDeSession}). C'est la portée de l'appareil, ou celle écrite dans le jeton.
+ *
  * Changement de APP_SECRET : renseigner l'ancien dans VISITEUR_SECRET_PRECEDENT pendant au moins 30 min
  * (les jetons en cours restent valides) ; les secrets d'appareil ne dépendent pas de APP_SECRET.
  */
@@ -37,6 +41,13 @@ final class VisiteurToken
     public const INACTIVITE = 30 * 60;
     /** Durée maximale d'une session, même en activité continue. */
     public const DUREE_MAX = 12 * 3600;
+
+    /**
+     * Condition DQL sur l'appareil `a` : une session ouverte par un badge vaut tant que ce badge est prêté au même joueur,
+     * sans interruption. Badge désactivé, supprimé ou rendu : elle ne vaut plus, par quelque chemin que ce soit.
+     */
+    public const BADGE_VALABLE = "(a.portee = '".VisiteurAppareil::PORTEE_COMPTE."' OR EXISTS (SELECT r.id FROM ".Rfid::class.' r'
+        .' WHERE r.visiteur = a.visiteur AND r.isActive = true AND r.attribueAt <= a.posteDepuis))';
 
     public function __construct(
         #[Autowire('%kernel.secret%')] private readonly string $secret,
@@ -64,9 +75,11 @@ final class VisiteurToken
     /**
      * Délivre un jeton d'accès pour l'appareil (nouvelle session, ou renouvellement d'une session ouverte à `$debut`).
      *
+     * @param bool $jeu limite ce jeton au jeu, même si la session a tous les droits du compte
+     *
      * @return array{token: string, expiresAt: string}
      */
-    public function issue(VisiteurAppareil $appareil, ?int $debut = null): array
+    public function issue(VisiteurAppareil $appareil, ?int $debut = null, bool $jeu = false): array
     {
         $now = $this->now()->getTimestamp();
         $debut ??= $now;
@@ -76,7 +89,7 @@ final class VisiteurToken
             'a' => $appareil->getId()->toRfc4122(),
             'st' => $debut,
             'exp' => $exp,
-        ]));
+        ] + ($jeu ? ['p' => VisiteurAppareil::PORTEE_JEU] : [])));
         $appareil->touch($this->now());
 
         return [
@@ -88,7 +101,7 @@ final class VisiteurToken
     /**
      * Session correspondant à un jeton d'accès valide (signature, expiration, appareil non révoqué, visiteur actif).
      *
-     * @return array{appareil: VisiteurAppareil, debut: int, exp: int}|null
+     * @return array{appareil: VisiteurAppareil, debut: int, exp: int, jeu: bool}|null `jeu` : session limitée au jeu
      */
     public function session(?string $token): ?array
     {
@@ -104,14 +117,19 @@ final class VisiteurToken
             return null;
         }
         // Appareil et visiteur en une seule requête (#452) : appelée à chaque appel authentifié de l'API
-        $appareil = $this->em->createQuery('SELECT a, v FROM '.VisiteurAppareil::class.' a JOIN a.visiteur v WHERE a.id = :id')
+        $appareil = $this->em->createQuery('SELECT a, v, p FROM '.VisiteurAppareil::class.' a JOIN a.visiteur v LEFT JOIN a.poste p WHERE a.id = :id AND '.self::BADGE_VALABLE)
             ->setParameter('id', Uuid::fromString($data['a']), 'uuid')
             ->getOneOrNullResult();
         if (!$appareil instanceof VisiteurAppareil || $appareil->isRevoked() || !$appareil->getVisiteur()->isActive()) {
             return null;
         }
 
-        return ['appareil' => $appareil, 'debut' => $data['st'], 'exp' => $data['exp']];
+        $parBadge = VisiteurAppareil::PORTEE_JEU === $appareil->getPortee();
+        if (true === $appareil->getPoste()?->isRevoked() || ($parBadge && null === $appareil->getPoste())) {
+            return null; // écran révoqué, ou supprimé
+        }
+
+        return ['appareil' => $appareil, 'debut' => $data['st'], 'exp' => $data['exp'], 'jeu' => $parBadge || VisiteurAppareil::PORTEE_JEU === ($data['p'] ?? null)];
     }
 
     /** Visiteur d'un jeton d'accès valide, ou null. */
@@ -148,7 +166,7 @@ final class VisiteurToken
             return null;
         }
 
-        return $this->issue($session['appareil'], $session['debut']);
+        return $this->issue($session['appareil'], $session['debut'], $session['jeu']);
     }
 
     /** Appareil (non révoqué) d'un visiteur actif dont le secret et le pseudo correspondent. */

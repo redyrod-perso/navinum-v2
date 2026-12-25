@@ -2,6 +2,7 @@
 
 namespace App\Controller\Api;
 
+use App\Security\PorteeDeSession;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -18,7 +19,7 @@ final class HorlogeController extends AbstractController
     {
     }
 
-    #[Route('/api/horloge', name: 'api_horloge', methods: ['GET'])]
+    #[Route('/api/horloge', name: 'api_horloge', methods: ['GET'], defaults: PorteeDeSession::JEU)]
     public function __invoke(): JsonResponse
     {
         $maintenant = $this->clock->now();

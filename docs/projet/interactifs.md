@@ -66,7 +66,8 @@ Longueurs limitées par le schéma : énoncé 150 caractères, réponse 60.
   arcade, `api.arcade`) ; réglage `bandeau` (booléen, vrai par défaut) dans le manifeste du quiz et des 7 différences pour le
   désactiver. Le quiz (#234) et les 7 différences activent le thème sur `<body class="nv">`.
   Bouton **« Ce n'est pas moi »** (joueur connecté) : quitte la partie, déconnecte le joueur et recharge l'interactif
-  (borne : pseudo à saisir ; sinon connexion du portail) ; gardé en mode borne (décision du porteur, 29/11).
+  (borne : pseudo à saisir ; sinon connexion du portail) ; gardé en mode borne (décision du porteur, 29/11). Sur un écran enregistré du
+  musée (#5), **« Terminer »** le remplace, toujours visible en haut à gauche.
 - Les thèmes livrés avec le quiz sont des **exemples** (bonnes réponses publiques dans le manifeste) : la description
   du champ `themes`, affichée dans l'éditeur de configuration de l'admin, invite à les remplacer.
 - Questions à choix multiples, **vérifiées par le serveur** (#149) : `correcte` est un champ secret du manifeste
@@ -217,7 +218,8 @@ traitée comme un invité.
 **Dans les jeux (#503)** : quiz 1.8.0, 7 différences 1.10.0, Dévoilement 1.16.0, Archives oubliées 0.16.0 et malle à ranger
 0.12.0 affichent ce panneau à la fin d'une partie **jouée seul** (`NavinumAPI.equipe.joueeSeul()`, bots non comptés), à la
 place de leurs boutons de fin ; à plusieurs, l'écran de fin ne change pas. « Rejouer seul » relance tout de suite une partie
-seul. En **borne**, l'écran de fin d'avant reste (« Joueur suivant » : le joueur y est déjà déconnecté). Librairie 0.87.0 :
+seul. En **borne**, l'écran de fin d'avant reste (« Joueur suivant » : le joueur y est déjà déconnecté ; joueur en place sur un écran du
+musée, #5 : « Rejouer » et « Terminer », il n'est pas déconnecté). Librairie 0.87.0 :
 une entrée refusée laisse le jeu sur son écran de fin, avec le message. WorldTrip : partie 2/2. Scénario de chaque jeu dans
 `tests/parties/specs/` (« #503 »).
 
@@ -319,7 +321,7 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
 
 - **Enveloppe unique** `{ id, type, version, date, donnees }` ; `id` = identifiant SSE (`Last-Event-ID`).
 - **Canaux privés** (publication privée par défaut) : jeton d'abonnement JWT limité aux topics, remis par l'API
-  (`mercure` de `create`/`join`, renouvelé par `POST /api/session/{id}/abonnement` ; contexte de lancement pour la
+  (`mercure` de `create`/`join`, renouvelé par `POST /api/session/{id}/abonnement`, retenté après une coupure (#628) ; contexte de lancement pour la
   config ; jeton remis à la page du parcours pour le fil de l'admin, suivi par la librairie : pas de cookie, le hub
   public peut être sur un autre domaine). Aucun topic public n'est plus publié (#476). Côté librairie : lecteur SSE
   maison sur `fetch` (`core/Realtime.js`), jeton dans `Authorization`, aucune dépendance.
@@ -361,6 +363,12 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
   pendant la relecture faite à l'ouverture du flux). Elle l'écrasait par l'état d'avant, et le jeu restait en retard
   jusqu'à la publication suivante. Elle est désormais ignorée (`etat.relu` avec `perimee: true`) : le flux étant
   ouvert quand elle part, tout ce qu'elle aurait apporté arrive aussi par lui.
+- **États numérotés** (#624, librairie 0.95.1) : la réponse à une action (`verifier`, `start`, `passer`…) peut aussi arriver
+  après un état plus récent. Elle effaçait la dernière trouvaille d'un autre joueur, pour de bon si la partie était finie :
+  30 points sur un écran, 40 sur l'autre. `Parties::save()` donne à chaque état un numéro croissant, `session.revision`, et
+  `Partie.recevoir()` ignore tout état plus ancien que le dernier appliqué (réponse, publication, événement rejoué,
+  relecture). Une route qui rend `session` rend l'état **enregistré** (retour de `saveSession()`), jamais celui d'avant :
+  il porterait un ancien numéro. Lire un tel cas : dans la chronologie, un compteur du jeu qui recule juste après le verdict.
 - **Attente garantie** (#428, librairie 0.64.0) : `partie.attendre(condition, { delaiMax, signal, nom })` attend le
   départ ou une annonce de l'état partagé en relisant l'état de la session et l'état partagé à intervalle croissant
   (2 s, 4 s, puis 8 s, `Partie.INTERVALLES_ATTENTE`) tant que la condition n'est pas remplie ; `null` si le jeu
@@ -613,6 +621,11 @@ Lecture :
   abandonnée → 404 `SESSION_INTROUVABLE`, pas de nouveau lobby).
 - **Délai** : `x-navinum.retour.delai` à la racine du `configSchema` (secondes, défaut 120, 0 : pas de retour, borné à
   900 = abandon d'une partie), fixé à l'ouverture du lobby dans `session.retour.delai` (connu des joueurs).
+  **Jeux livrés** (#629) : 300 dans Quiz, 7 différences, Dévoilement, Archives et la malle ; 900 dans WorldTrip. Ce délai règle
+  tout ensemble : la place gardée d'un joueur parti, la fermeture d'une partie sans personne, le temps où un groupe public garde
+  son nom pris par une partie quittée, et l'attente de ceux qui ont fini quand le dernier joueur attendu a fermé sa page (Quiz :
+  gagnant et XP affichés 5 à 6 min après ce départ ; les XP sont comptés même s'ils s'en vont). Un départ par « Quitter » ne
+  fait jamais attendre.
 - **Léger pour le serveur** : le délai est comparé à la date de départ à chaque demande. Une partie dont tous les
   joueurs sont partis reste fermée aux nouveaux venus pendant le délai, puis est abandonnée (`isOver()` : personne de
   présent ni de revenable ; de même pour un lobby, #480 : le suivant qui arrive ouvre un nouveau lobby, qu'il entre par
@@ -630,7 +643,8 @@ Lecture :
   seuls les départs notés comptent) → note interne `personneDepuis` (jamais publiée, sans compter comme une activité) ;
   passé le délai de retour, la partie est supprimée comme un groupe vide (vocaux effacés, `partie.fermee` si elle était
   listée). Un joueur revenu entre-temps (abonné, ou `join` avec reprise) efface la note (`Retour::suivreAbandon()`,
-  `Retour::revenir()`) ; une partie finie n'est pas suivie, ni relue (conservation ordinaire, `Parties::aSuivre()`).
+  `Retour::revenir()`) ; une partie finie n'est pas suivie, ni relue (conservation ordinaire, `Parties::aSuivre()`), sauf
+  si un gain y attend un nouvel essai (#629, `gamification.md`).
   **Réglages de #609** : le délai part de la dernière activité enregistrée si elle est plus récente (un joueur dont le réseau
   bloque le temps réel n'est pas abonné, mais il joue) ; une **salle d'attente** où personne n'est noté parti est gardée
   15 min (`Retour::DELAI_LOBBY` : l'hôte dont le téléphone dort, ou qui envoie le code), sauf celle d'un rendez-vous. Partie d'un rendez-vous programmé (#501) :
@@ -697,11 +711,13 @@ Lecture :
   trouvé que quand `joueurs` joueurs distincts ont donné la bonne réponse dans `fenetre` ms. Les activations en
   attente sont dans la ligne de la partie (`epreuve.attentes`, rang → `[{ joueur, a }]`), écrites sous le verrou de la
   partie : **jamais** dans une propriété de service (mode worker de FrankenPHP). Horloge du serveur seulement
-  (`ClockInterface`), aucune heure du client.
+  (`ClockInterface`), aucune heure du client. `joueur` y est l'**identifiant du visiteur**, pas son rang, qui se décale quand un
+  autre s'en va (#628) ; il n'est jamais publié (`Conjoint::attentesPubliques()` rend le rang). Les activations d'un joueur
+  parti sont écartées (`Conjoint::valables()`).
 - `verifier` : bonne réponse à un élément conjoint pas encore réglé → `Conjoint::activer()` (purge de la fenêtre, règle
   du joueur déjà compté, petit groupe, compté sur les joueurs présents (`Retour::presents`, #276) : même joueur après `delai` ms) ; incomplet → réponse `attente`, rien de révélé ;
   complet → `Verdict::jouer()` comme d'habitude. Publication `epreuve.attente` après l'enregistrement.
-- Tests : `PartieConjointTest` (Archives oubliées : deux leviers ; quiz d'équipe « appuyer ensemble »),
+- Tests : `PartieConjointTest` (Archives oubliées : deux leviers ; quiz d'équipe « appuyer ensemble » ; départs et retour),
   `EpreuveTest` (règles, fenêtre, petit groupe).
 
 ### Tirage par lots et éléments passés (#345)

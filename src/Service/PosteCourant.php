@@ -12,6 +12,7 @@ use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\Event\TerminateEvent;
 use Twig\Attribute\AsTwigFunction;
 
@@ -68,6 +69,17 @@ final class PosteCourant
     public function cookieRenouvele(Request $request): ?Cookie
     {
         return null === $this->pour($request) ? null : $this->cookie((string) self::secret($request));
+    }
+
+    /** Page montrée sur un poste (#5) : jamais gardée par le navigateur, « Retour » ne doit pas ramener le joueur précédent. */
+    #[AsEventListener]
+    public function nePasGarder(ResponseEvent $event): void
+    {
+        $reponse = $event->getResponse();
+        if ($event->isMainRequest() && null !== $event->getRequest()->attributes->get(self::ATTRIBUT)
+            && str_starts_with($reponse->headers->get('Content-Type') ?? 'text/html', 'text/html')) {
+            $reponse->headers->set('Cache-Control', 'no-store, private');
+        }
     }
 
     /**

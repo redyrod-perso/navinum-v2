@@ -4,6 +4,7 @@ namespace App\Controller\Api;
 
 use App\Incidents\JournalIncidents;
 use App\Incidents\LotIncidents;
+use App\Security\PorteeDeSession;
 use App\Service\VisiteurToken;
 use App\TempsReel\JournalTempsReel;
 use Psr\Clock\ClockInterface;
@@ -43,7 +44,7 @@ final class IncidentsController extends AbstractController
     ) {
     }
 
-    #[Route('/api/incidents', name: 'api_incidents', methods: ['POST'])]
+    #[Route('/api/incidents', name: 'api_incidents', methods: ['POST'], defaults: PorteeDeSession::JEU)]
     public function recevoir(Request $request): JsonResponse
     {
         $contenu = $request->getContent();

@@ -9,7 +9,12 @@ use App\Gamification\GamificationService;
 use App\Gamification\MedailleRefusee;
 use App\Gamification\SessionScoreVerifier;
 use App\Repository\LaunchTokenRepository;
+use App\Security\PorteeDeSession;
+use App\Service\BadgeRefuse;
+use App\Service\Fermetures;
 use App\Service\LaunchService;
+use App\Service\PassagesDeBadge;
+use App\Service\SessionsDePoste;
 use App\Service\VisiteurToken;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -27,11 +32,13 @@ use Symfony\Component\Routing\Attribute\Route;
  * - GET  /api/launch/{token}/medailles catalogue des médailles de l'interactif (obtenues ou non par le joueur)
  * - POST /api/launch/{token}/medailles médaille demandée par l'interactif {medaille} (visiteur rattaché requis,
  *                                    médaille listée dans `attribuables` des règles de l'interactif)
+ * - POST /api/launch/{token}/badge  badge passé pendant un jeu, sur un écran du musée (#5) {numero, remplacer?} → {etat}
+ * - POST /api/launch/{token}/fin    204 : le joueur de ce lancement quitte l'écran du musée (#5)
  * - POST /api/launch/{token}/poste   204 : un jeu ouvert sur un poste est toujours là (#128), appelé par la librairie
  *
  * Codes : 404 jeton inconnu, 410 jeton expiré, 400 requête invalide.
  */
-#[Route('/api/launch/{token}', name: 'api_launch_', requirements: ['token' => '[a-f0-9]{48}'])]
+#[Route('/api/launch/{token}', name: 'api_launch_', requirements: ['token' => '[a-f0-9]{48}'], defaults: PorteeDeSession::JEU)]
 final class LaunchController extends AbstractController
 {
     public function __construct(
@@ -42,6 +49,8 @@ final class LaunchController extends AbstractController
         private readonly SessionScoreVerifier $scores,
         private readonly Decouvertes $decouvertes,
         private readonly EvenementsDeJeu $evenements,
+        private readonly PassagesDeBadge $passages,
+        private readonly SessionsDePoste $sessionsDePoste,
     ) {
     }
 
@@ -68,11 +77,11 @@ final class LaunchController extends AbstractController
         if ($error = $this->tokenError($launchToken)) {
             return $error;
         }
-        $visiteur = $this->visiteurTokens->fromRequest($request);
-        if (null === $visiteur) {
+        $session = $this->visiteurTokens->session(VisiteurToken::bearer($request));
+        if (null === $session) {
             return $this->json(['error' => 'Jeton visiteur absent ou invalide', 'code' => 'NON_IDENTIFIE'], 401);
         }
-        if (!$this->launch->identify($launchToken, $visiteur)) {
+        if (!$this->launch->identify($launchToken, $session['appareil'])) {
             return $this->json(['error' => 'Ce lancement est déjà rattaché à un autre visiteur', 'code' => 'DEJA_RATTACHE'], 409);
         }
 
@@ -84,6 +93,7 @@ final class LaunchController extends AbstractController
      * joueur conservé par le navigateur sur le site principal : le joueur rattaché au lancement (lancé depuis le
      * portail, ou rattaché après la connexion) lui est remis **une seule fois, dans les 15 minutes**, jamais en mode
      * borne. Réponse comme une connexion : `{visiteur, token, expiresAt, appareil}`.
+     * Sur un écran du musée (#5) : le joueur en place, dans les 2 minutes, avec un jeton limité au jeu et sans `appareil`.
      * 401 `NON_IDENTIFIE` : aucun joueur à remettre (déjà remis, délai dépassé, lancement anonyme ou de borne).
      */
     #[Route('/joueur', name: 'joueur', methods: ['POST'])]
@@ -106,6 +116,54 @@ final class LaunchController extends AbstractController
     public function contactDuPoste(string $token): Response
     {
         return $this->tokenError($this->tokens->findOneByToken($token)) ?? new Response(status: 204);
+    }
+
+    /**
+     * Badge passé pendant un jeu ouvert sur un écran du musée (#5) : mêmes effets et refus que `POST /api/poste/badge`, mais la
+     * réponse est `{etat}` seul. Après un changement de joueur, le jeu quitte la page pour `/poste`, qui lit la session.
+     * 403 `POSTE_REQUIS` : lancement d'ailleurs, ou plus le dernier ouvert sur son poste.
+     */
+    #[Route('/badge', name: 'badge', methods: ['POST'])]
+    public function badge(string $token, Request $request): JsonResponse
+    {
+        $launchToken = $this->tokens->findOneByToken($token);
+        if ($error = $this->tokenError($launchToken)) {
+            return $error;
+        }
+        $corps = json_decode($request->getContent(), true);
+        try {
+            $poste = $this->launch->posteProuve($launchToken) ?? throw new BadgeRefuse('POSTE_REQUIS', 'Ce jeu n\'est pas ouvert sur un poste du musée.');
+            if (!\is_array($corps) || !\is_string($corps['numero'] ?? null)) {
+                throw new BadgeRefuse('VALIDATION', 'Champ "numero" obligatoire (texte).');
+            }
+            $reponse = $this->json(['etat' => $this->passages->passer($poste, $corps['numero'], true === ($corps['remplacer'] ?? false))['etat']]);
+        } catch (BadgeRefuse $e) {
+            $reponse = $this->json(['error' => $e->getMessage(), 'code' => $e->codeMetier], $e->statut());
+        }
+        $reponse->headers->set('Cache-Control', 'no-store, private');
+
+        return $reponse;
+    }
+
+    /** « Terminer » ou inactivité dans un jeu : ferme la session de l'écran si c'est encore celle du joueur de ce lancement. */
+    #[Route('/fin', name: 'fin', methods: ['POST'])]
+    public function fin(string $token): Response
+    {
+        $launchToken = $this->tokens->findOneByToken($token);
+        if ($error = $this->tokenError($launchToken)) {
+            return $error;
+        }
+        $poste = $this->launch->posteProuve($launchToken);
+        $joueur = $launchToken->getVisiteur()?->getId();
+        if (null !== $poste && null !== $joueur) {
+            $this->sessionsDePoste->sousVerrou(function (Fermetures $f) use ($poste, $joueur): void {
+                if (true === $this->sessionsDePoste->enCours($poste)?->getVisiteur()->getId()->equals($joueur)) {
+                    $this->sessionsDePoste->fermer($poste);
+                }
+            });
+        }
+
+        return new Response(status: 204);
     }
 
     #[Route('/events', name: 'events', methods: ['POST'])]

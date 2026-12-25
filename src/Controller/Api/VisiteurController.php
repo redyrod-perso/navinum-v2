@@ -4,12 +4,15 @@ namespace App\Controller\Api;
 
 use App\Entity\Visiteur;
 use App\Portail\Retour;
+use App\Security\PorteeDeSession;
 use App\Service\CompteRefuse;
 use App\Service\CompteVisiteur;
 use App\Service\DonneesPersonnelles;
 use App\Service\EmailsCompte;
 use App\Service\LienCompte;
+use App\Service\PosteCourant;
 use App\Service\ProfilVisiteur;
+use App\Service\SessionsDePoste;
 use App\Service\VisiteurToken;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -34,6 +37,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * - POST /api/visiteur/connexion   {email, motDePasse}  → profil + jeton + appareil
  * - GET|PATCH /api/visiteur/moi/profil (Bearer)       → profil privé du visiteur (#91), modification partielle
  * - GET /api/visiteur/moi/export, DELETE /api/visiteur/moi {confirmation: "SUPPRIMER"} (Bearer) → RGPD (#92)
+ *
+ * Sur un écran du musée (#5), la session ouverte est celle de l'écran et la réponse n'a pas `appareil` : rien ne s'y garde.
  *
  * E-mails de compte (#71, envoyés en arrière-plan ; liens vers les pages /compte/… de Navinum) :
  * - inscription, puis connexion d'un compte non vérifié : lien de vérification de l'adresse
@@ -64,6 +69,8 @@ final class VisiteurController extends AbstractController
         private readonly DonneesPersonnelles $donnees,
         #[Autowire(service: 'limiter.mot_de_passe_oublie_ip')] private readonly RateLimiterFactory $oublieIpLimiter,
         #[Autowire(service: 'limiter.mot_de_passe_oublie_email')] private readonly RateLimiterFactory $oublieEmailLimiter,
+        private readonly PosteCourant $postes,
+        private readonly SessionsDePoste $sessionsDePoste,
     ) {
     }
 
@@ -94,11 +101,13 @@ final class VisiteurController extends AbstractController
 
         if (null !== $session && $session['appareil']->getVisiteur() === $visiteur) {
             // Même appareil, même visiteur : nouvelle session, le client garde son secret d'appareil
+            $surPoste = $this->sessionsDePoste->accueillir($session['appareil'], $this->postes->pour($request));
             $reponse = $this->tokens->issue($session['appareil']);
         } else {
             [$appareil, $secret] = $this->tokens->creerAppareil($visiteur);
             $this->em->flush();
-            $reponse = $this->tokens->issue($appareil) + ['appareil' => $secret];
+            $surPoste = $this->sessionsDePoste->accueillir($appareil, $this->postes->pour($request));
+            $reponse = $this->tokens->issue($appareil) + ($surPoste ? [] : ['appareil' => $secret]);
         }
         $this->em->flush();
         $this->emails->verification($visiteur, forcer: true);
@@ -127,10 +136,11 @@ final class VisiteurController extends AbstractController
 
         [$appareil, $secret] = $this->tokens->creerAppareil($visiteur);
         $this->em->flush();
+        $surPoste = $this->sessionsDePoste->accueillir($appareil, $this->postes->pour($request));
         $reponse = $this->tokens->issue($appareil);
         $this->em->flush();
 
-        return $this->json(['visiteur' => self::profile($visiteur), ...$reponse, 'appareil' => $secret]);
+        return $this->json(['visiteur' => self::profile($visiteur), ...$reponse] + ($surPoste ? [] : ['appareil' => $secret]));
     }
 
     /** Profil du visiteur connecté (#91) : lu par lui seul (« Mon profil »). */
@@ -287,10 +297,11 @@ final class VisiteurController extends AbstractController
         $this->em->flush(); // identifiant du visiteur nécessaire à l'appareil
         [$appareil, $secret] = $this->tokens->creerAppareil($visiteur);
         $this->em->flush();
+        $surPoste = $this->sessionsDePoste->accueillir($appareil, $this->postes->pour($request));
         $session = $this->tokens->issue($appareil);
         $this->em->flush();
 
-        return $this->json(['visiteur' => self::profile($visiteur), ...$session, 'appareil' => $secret], 201);
+        return $this->json(['visiteur' => self::profile($visiteur), ...$session] + ($surPoste ? [] : ['appareil' => $secret]), 201);
     }
 
     #[Route('/reprendre', name: 'reprendre', methods: ['POST'])]
@@ -315,13 +326,14 @@ final class VisiteurController extends AbstractController
             return self::nonIdentifie('Visiteur non reconnu sur cet appareil : identifie-toi à nouveau.');
         }
 
+        $surPoste = $this->sessionsDePoste->accueillir($appareil, $this->postes->pour($request));
         $session = $this->tokens->issue($appareil);
         $this->em->flush();
 
-        return $this->json(['visiteur' => self::profile($appareil->getVisiteur()), ...$session] + (null !== $secret ? ['appareil' => $secret] : []));
+        return $this->json(['visiteur' => self::profile($appareil->getVisiteur()), ...$session] + (null !== $secret && !$surPoste ? ['appareil' => $secret] : []));
     }
 
-    #[Route('/renouveler', name: 'renouveler', methods: ['POST'])]
+    #[Route('/renouveler', name: 'renouveler', methods: ['POST'], defaults: PorteeDeSession::JEU)]
     public function renouveler(Request $request): JsonResponse
     {
         $session = $this->tokens->renouveler(VisiteurToken::bearer($request));
@@ -333,7 +345,7 @@ final class VisiteurController extends AbstractController
         return $this->json($session);
     }
 
-    #[Route('/moi', name: 'moi', methods: ['GET'])]
+    #[Route('/moi', name: 'moi', methods: ['GET'], defaults: PorteeDeSession::JEU)]
     public function moi(Request $request): JsonResponse
     {
         $visiteur = $this->tokens->fromRequest($request);
@@ -344,7 +356,7 @@ final class VisiteurController extends AbstractController
         return $this->json(['visiteur' => self::profile($visiteur)]);
     }
 
-    #[Route('/deconnexion', name: 'deconnexion', methods: ['POST'])]
+    #[Route('/deconnexion', name: 'deconnexion', methods: ['POST'], defaults: PorteeDeSession::JEU)]
     public function deconnexion(Request $request): Response
     {
         $session = $this->tokens->session(VisiteurToken::bearer($request));

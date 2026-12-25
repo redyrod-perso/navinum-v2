@@ -68,6 +68,32 @@ class Poste
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $revokedAt = null;
 
+    /** Badge sans joueur passé sur cet écran (#5) : il attend le pseudo de son futur joueur, jusqu'à l'échéance. */
+    #[ORM\ManyToOne(targetEntity: Rfid::class)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?Rfid $badgeEnAttente = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $attenteExpireAt = null;
+
+    /** Secondes sans action avant « Toujours là ? ». */
+    #[Assert\NotNull(message: 'Indiquez une durée.')]
+    #[Assert\Range(notInRangeMessage: 'Entre {{ min }} et {{ max }} secondes.', min: 20, max: 600)]
+    #[ORM\Column(options: ['default' => 45])]
+    private ?int $delaiPresence = 45;
+
+    /** Secondes entre « Toujours là ? » et la fermeture de la session. */
+    #[Assert\NotNull(message: 'Indiquez une durée.')]
+    #[Assert\Range(notInRangeMessage: 'Entre {{ min }} et {{ max }} secondes.', min: 10, max: 60)]
+    #[ORM\Column(options: ['default' => 15])]
+    private ?int $delaiFermeture = 15;
+
+    #[ORM\Column(options: ['default' => true])]
+    private bool $lecteurBadge = true;
+
+    /** Un joueur est en place ; posé par la liste de l'admin ({@see \App\Service\SessionsDePoste::occupes()}), non enregistré. */
+    private bool $occupe = false;
+
     public function __construct()
     {
         $this->initializeEntity();
@@ -128,6 +154,28 @@ class Poste
     public function getEtat(): string
     {
         return $this->isRevoked() ? 'Révoqué' : 'En service';
+    }
+
+    /** Jamais le nom du joueur : la liste se lit par-dessus l'épaule. */
+    public function getJoueurTexte(): string
+    {
+        return match (true) {
+            $this->isRevoked() => '—',
+            $this->occupe => 'Un joueur en place',
+            default => 'Libre',
+        };
+    }
+
+    public function isOccupe(): bool
+    {
+        return $this->occupe;
+    }
+
+    public function setOccupe(bool $occupe): self
+    {
+        $this->occupe = $occupe;
+
+        return $this;
     }
 
     // --- Accès -----------------------------------------------------------------------
@@ -238,5 +286,60 @@ class Poste
         $this->revokedAt ??= $now;
         $this->lienHash = null;
         $this->lienExpireAt = null;
+        $this->oublierAttente();
+    }
+
+    /** Badge en attente d'un pseudo ; null aussi une fois l'échéance passée. */
+    public function getBadgeEnAttente(\DateTimeImmutable $maintenant): ?Rfid
+    {
+        return $this->attenteExpireAt > $maintenant ? $this->badgeEnAttente : null;
+    }
+
+    public function attendrePseudo(Rfid $badge, \DateTimeImmutable $expireAt): void
+    {
+        $this->badgeEnAttente = $badge;
+        $this->attenteExpireAt = $expireAt;
+    }
+
+    public function oublierAttente(): void
+    {
+        $this->badgeEnAttente = null;
+        $this->attenteExpireAt = null;
+    }
+
+    public function getDelaiPresence(): ?int
+    {
+        return $this->delaiPresence;
+    }
+
+    public function setDelaiPresence(?int $delaiPresence): self
+    {
+        $this->delaiPresence = $delaiPresence;
+
+        return $this;
+    }
+
+    public function getDelaiFermeture(): ?int
+    {
+        return $this->delaiFermeture;
+    }
+
+    public function setDelaiFermeture(?int $delaiFermeture): self
+    {
+        $this->delaiFermeture = $delaiFermeture;
+
+        return $this;
+    }
+
+    public function hasLecteurBadge(): bool
+    {
+        return $this->lecteurBadge;
+    }
+
+    public function setLecteurBadge(bool $lecteurBadge): self
+    {
+        $this->lecteurBadge = $lecteurBadge;
+
+        return $this;
     }
 }

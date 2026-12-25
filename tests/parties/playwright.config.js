@@ -6,6 +6,7 @@ verifierAdresses(); // refuse toute adresse qui n'est ni locale ni de test
 
 export default defineConfig({
     testDir: './specs',
+    globalSetup: './lib/portail-servi.js', // portail servi avec ses fichiers, sinon arrêt avec un message clair (#626)
     // Un dossier par lancement : relancer n'efface pas les traces d'un échec intermittent
     // (heure fixée une fois dans l'environnement : les processus de test relisent cette configuration)
     outputDir: `./resultats/traces/${(process.env.NAVINUM_LANCEMENT ??= new Date().toISOString().slice(0, 16).replace(/[-:T]/g, ''))}`,

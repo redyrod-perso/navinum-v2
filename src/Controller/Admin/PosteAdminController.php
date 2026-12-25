@@ -6,6 +6,7 @@ use App\Entity\Poste;
 use App\Form\PosteType;
 use App\Portail\QrCodes;
 use App\Service\Postes;
+use App\Service\SessionsDePoste;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -22,7 +23,7 @@ final class PosteAdminController extends AbstractCrudController
 {
     use OrganisateurScopeTrait;
 
-    public function __construct(EntityManagerInterface $em, private readonly Postes $postes)
+    public function __construct(EntityManagerInterface $em, private readonly Postes $postes, private readonly SessionsDePoste $sessions)
     {
         parent::__construct($em);
     }
@@ -35,7 +36,7 @@ final class PosteAdminController extends AbstractCrudController
             'route' => 'admin_poste_',
             'label' => 'Poste',
             'labelPlural' => 'Postes',
-            'columns' => ['nom' => 'Nom', 'exposition' => 'Exposition', 'destinationTexte' => 'Ouvre', 'vuTexte' => 'Vu', 'etat' => 'État'],
+            'columns' => ['nom' => 'Nom', 'exposition' => 'Exposition', 'destinationTexte' => 'Ouvre', 'joueurTexte' => 'Joueur', 'vuTexte' => 'Vu', 'etat' => 'État'],
             'search' => ['nom'],
             'sort' => ['nom' => \SortDirection::Ascending],
             'templates' => 'poste',
@@ -50,6 +51,19 @@ final class PosteAdminController extends AbstractCrudController
         $this->checkCsrf($request, 'revoquer'.$id);
         $this->postes->revoquer($poste);
         $this->addFlash('success', \sprintf('Poste « %s » révoqué : son secret ne vaut plus.', $poste->getNom()));
+
+        return $this->redirectToRoute('admin_poste_index');
+    }
+
+    /** « Fermer la session » : le joueur en place garde ses gains, l'écran revient à son accueil. */
+    #[Route('/{id}/fermer-session', name: 'fermer_session', requirements: ['id' => '[0-9a-f-]{36}'], methods: ['POST'])]
+    public function fermerSession(Request $request, string $id): Response
+    {
+        /** @var Poste $poste */
+        $poste = $this->findEntity($id);
+        $this->checkCsrf($request, 'fermer_session'.$id);
+        $this->postes->fermerSession($poste);
+        $this->addFlash('success', \sprintf('Session fermée sur « %s ».', $poste->getNom()));
 
         return $this->redirectToRoute('admin_poste_index');
     }
@@ -118,13 +132,19 @@ final class PosteAdminController extends AbstractCrudController
         return true;
     }
 
-    /** Nouveau poste : son secret, montré dans cette seule réponse (ni redirection, ni session, ni cache). */
-    protected function redirectAfterSave(object $entity): Response
+    protected function preparerListe(array $items): void
+    {
+        $occupes = $this->sessions->occupes($items);
+        /** @var Poste $poste */
+        foreach ($items as $poste) {
+            $poste->setOccupe(isset($occupes[$poste->getId()->toRfc4122()]));
+        }
+    }
+
+    /** Sans son poste, une session ouverte par e-mail redeviendrait celle d'un appareil ordinaire. */
+    protected function beforeDelete(object $entity): void
     {
         /** @var Poste $entity */
-        if (null !== $entity->getSecretHash()) {
-            return parent::redirectAfterSave($entity);
-        }
-        return self::sansCache($this->render('admin/poste/secret.html.twig', ['poste' => $entity, 'secret' => $this->postes->donnerSecret($entity)]));
+        $this->postes->fermerSession($entity);
     }
 }

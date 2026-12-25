@@ -33,6 +33,7 @@ final class DonneesPersonnelles
         private readonly Webhooks $webhooks,
         private readonly MemoireJoueurs $memoires,
         private readonly Badges $badges,
+        private readonly SessionsDePoste $sessions,
         #[Autowire('%env(int:RGPD_INVITES_JOURS)%')] private readonly int $joursInvites,
         #[Autowire('%env(int:RGPD_JOURNAUX_JOURS)%')] private readonly int $joursJournaux,
     ) {
@@ -95,6 +96,7 @@ final class DonneesPersonnelles
     public function supprimer(Visiteur $visiteur): void
     {
         $id = $visiteur->getId()->toRfc4122();
+        $this->sessions->fermerDuVisiteur($visiteur); // écrans du musée, prévenus
         $this->jetons->revoquerTout($visiteur);
         foreach ($this->em->getRepository(VisiteurIdentite::class)->findBy(['visiteur' => $visiteur]) as $identite) {
             $this->em->remove($identite);
