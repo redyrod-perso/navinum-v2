@@ -71,10 +71,10 @@ class ScenesLivreesTest extends TestCase
         }
     }
 
-    /** Les six expositions de la maquette ont leur scène (#605). */
+    /** Les six expositions de la maquette (#605) et celle de la passion « Cuisine » (#409) ont leur scène. */
     public function testExpositionsAvecScene(): void
     {
-        foreach (['demo-musee' => ['impressionnistes', 'monde-marin'], 'sept-differences' => ['curiosites'], 'worldtrip' => ['tour-du-monde'], 'rangement-voyage' => ['port-de-marseille'], 'devoilement' => ['monuments']] as $jeu => $expositions) {
+        foreach (['demo-musee' => ['impressionnistes', 'monde-marin'], 'sept-differences' => ['curiosites'], 'worldtrip' => ['tour-du-monde'], 'rangement-voyage' => ['port-de-marseille'], 'devoilement' => ['monuments'], 'passion-cuisine' => ['cuisine']] as $jeu => $expositions) {
             $def = Yaml::parseFile(self::DOSSIER."/$jeu/jeu.yaml");
             foreach ($expositions as $cle) {
                 $this->assertNotEmpty($def['exposition'][$cle]['scene']['objets'] ?? null, "$jeu, $cle");
@@ -90,7 +90,7 @@ class ScenesLivreesTest extends TestCase
     {
         $racine = \dirname(self::DOSSIER, 2);
         $etapes = 0;
-        foreach (['demo-musee', 'sept-differences', 'worldtrip', 'rangement-voyage', 'devoilement', 'archives-oubliees'] as $jeu) {
+        foreach (['demo-musee', 'sept-differences', 'worldtrip', 'rangement-voyage', 'devoilement', 'archives-oubliees', 'passion-cuisine'] as $jeu) {
             $def = Yaml::parseFile(self::DOSSIER."/$jeu/jeu.yaml");
             foreach ($def['parcours'] as $cle => $parcours) {
                 foreach ($parcours['interactifs'] as $etape) {
@@ -109,7 +109,7 @@ class ScenesLivreesTest extends TestCase
                 }
             }
         }
-        $this->assertSame(13, $etapes);
+        $this->assertSame(15, $etapes);
     }
 
     private function assertObjetDetoure(string $fichier): void

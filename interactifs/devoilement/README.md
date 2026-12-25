@@ -27,7 +27,9 @@ npm run tournoi                       # bot (#334) : centaines de manches simul�
   points, total cumulé), puis « Voir le cartel ». Fin de partie : classement au total des scores ; jouée
   seul en ligne (finie ou abandonnée), panneau « Rejouer avec d'autres » de la librairie (1.16.0, #503).
 - `public/images/` : les huit monuments par défaut (photos libres de Wikimedia Commons, crédits dans chaque niveau
-  et dans `data/jeux/devoilement/jeu.yaml`), recadrées en 1600 × 1000.
+  et dans `data/jeux/devoilement/jeu.yaml`), recadrées en 1600 × 1000. `public/images/cuisine/` (1.16.3, #409) : les huit images
+  de la passion « Cuisine », réglées par l'étape du jeu de données `passion-cuisine`, en 1440 × 900 (WebP, crédits dans
+  le manifeste). Le jeu seul ne les charge pas.
 - `src/logique/` : grille (propriétaire de chaque case), capture par diffusion, mineurs (départs, contacts, mèches,
   élimination, classement), ennemis, objets, score. **Sans DOM**, testée par `npm test`
   (`tests/logique.test.js`, grilles réduites ; `tests/palette.test.js` pour la palette ; `tests/joueurs.test.js` pour

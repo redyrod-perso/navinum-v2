@@ -190,16 +190,16 @@ final class CreditsTest extends WebTestCase
         $this->assertStringNotContainsString('Aucun crédit', $page->text());
     }
 
-    /** Jeu livré avec des photos sous licence CC BY-SA : chacune est citée, une seule fois. */
+    /** Jeu livré avec des images de plusieurs auteurs : chacune est citée, une seule fois ; le domaine public n'a pas de lien. */
     public function testPhotosDUnJeuLivre(): void
     {
         $this->chargerJeu('devoilement');
         try {
             $section = $this->page()->filter('#interactif-579aa144-dca7-4ed9-bb5a-c82d218a5154');
-            foreach (['Jorge Royan', 'Jebulon', 'Colin', 'Ricardo Liberato', 'Yann Forget', 'Diego Delso', 'Velatrix', 'Dietmar Rabich'] as $auteur) {
+            foreach (['Jorge Royan', 'Jebulon', 'Colin', 'Ricardo Liberato', 'Yann Forget', 'Diego Delso', 'Velatrix', 'Dietmar Rabich', 'DimiTalen', 'Paul Cézanne', 'Vincent van Gogh'] as $auteur) {
                 $this->assertSame(1, substr_count($section->text(), $auteur), $auteur);
             }
-            $this->assertCount(8, $section->filter('a[rel="license"]'));
+            $this->assertCount(9, $section->filter('a[rel="license"]'), 'huit monuments et une photo CC0 (#409)');
             $this->assertCount(0, $this->page()->filter('#expositions li:contains("Jorge Royan")'), 'déjà citée avec le jeu');
         } finally {
             $this->retirerJeu('devoilement');
