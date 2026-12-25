@@ -421,6 +421,8 @@ indices texte, ou `{ champ?, equipe? }`, défaut champ `indices`), `tirage` (#34
   épreuve : seuls `score` et `difficulte` sont contrôlés (`total` null, `victoire` false). Épreuves enchaînées :
   valeurs de l'épreuve **en cours ou juste terminée** (`duree` depuis son début) ; le jeu envoie l'événement de fin
   d'épreuve avant de lancer la suivante.
+- `gagnant` : si l'événement en envoie un, le serveur le remplace par celui qu'il a calculé à la fin de l'épreuve (#629). Le jeu
+  n'attend donc pas la fin pour envoyer son résultat.
 
 ## 4. Côté interactif (librairie `@navinum/api`)
 

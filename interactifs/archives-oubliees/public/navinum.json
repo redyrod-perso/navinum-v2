@@ -48,6 +48,7 @@
         ]
       },
       "joueurs": { "min": 1, "seul": true },
+      "retour": { "delai": 300 },
       "signaux": {
         "intervalle": 250
       },

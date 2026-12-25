@@ -34,6 +34,7 @@
   "configSchema": {
     "x-navinum": {
       "joueurs": { "min": 1, "max": 50, "seul": true },
+      "retour": { "delai": 300 },
       "ui": {
         "onglets": [
           { "id": "partie", "titre": "Partie", "champs": ["tempsParQuestion", "toleranceReponse", "nbQuestions"] },

@@ -75,6 +75,15 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
   Un écran dont l'exposition est sur place est toujours en `config.modeBorne`, même pour un jeu d'une exposition en ligne. Rien à
   changer dans un jeu.
 
+## [0.95.1] - 2026-12-25
+
+### Fixed
+- **Réseau lent : ce qu'un autre joueur vient de faire ne disparaît plus** (#624). La réponse à une action (`verifier()`,
+  `demarrer()`, `passer()`…) pouvait arriver après un état plus récent reçu par le temps réel. La partie revenait alors en arrière,
+  jusqu'à l'action suivante, ou pour de bon à la fin : scores différents d'un écran à l'autre. Le serveur numérote maintenant
+  chaque état (`session.revision`) et la librairie ignore un état plus ancien que celui qu'elle a déjà, d'où qu'il vienne :
+  réponse, publication ou relecture. Rien à changer dans un jeu : `verifier()` rend toujours le verdict de son action.
+
 ## [0.95.0] - 2026-12-25
 
 ### Added

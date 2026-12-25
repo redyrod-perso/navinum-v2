@@ -5730,6 +5730,115 @@ test('retour de la page (#428) : passage au jeu manqué hors ligne, relu quand l
     }
 });
 
+/** Partie à épreuve partagée de trois éléments, à deux : états numérotés par le serveur, réponses retenues à volonté (#624). */
+async function epreuveADeux(groupe) {
+    const { etat, routes, topic } = partieJournal(groupe);
+    let revision = 1_000;
+    const copie = () => JSON.parse(JSON.stringify(etat.session));
+    const enregistrer = () => { etat.session.revision = ++revision; };
+    const publier = () => FakeHub.ouvertes(topic).forEach((es) => es.emit(env('partie.etat', { session: copie() })));
+    const retenues = {};
+    /** La réponse (état du serveur à cet instant) attend `retenues[nom].partir()` si le joueur est sur un réseau lent. */
+    const repondre = (nom, body) => {
+        const reponse = { status: 200, body: { ...body, session: copie() } };
+        if (!retenues[nom]) return reponse;
+        return new Promise((r) => { retenues[nom].partir = () => r(reponse); });
+    };
+    routes[`POST /api/session/${groupe}/start`] = (call) => {
+        Object.assign(etat.session, { status: 'playing', variante: null, debut: 1_700_000_000_000,
+            epreuve: { cle: '/zones', total: 3, mode: 'course', partage: true, essais: null, echeance: null, resolus: {}, fin: null, resultat: null, gagnant: null } });
+        enregistrer(); publier();
+        return repondre(qui(call), { status: 'ok' });
+    };
+    routes[`POST /api/session/${groupe}/verifier`] = (call) => {
+        const index = call.body.reponse;
+        const e = etat.session.epreuve;
+        etat.session.players.find((j) => j.name === qui(call)).score++;
+        e.resolus[index] = { joueur: qui(call), a: Object.keys(e.resolus).length + 1, revele: {} };
+        if (Object.keys(e.resolus).length === e.total) {
+            Object.assign(e, { fin: 1_700_000_009_000, resultat: 'termine', gagnant: 'Alice' });
+            etat.session.status = 'finished';
+        }
+        enregistrer(); publier();
+        return repondre(qui(call), { juste: true, deja: false, index, revele: {}, debloques: [] });
+    };
+    const apis = [connecter(makeApi(routes), 'Alice'), connecter(new NavinumAPI({ baseURL: 'http://navinum.test', retryAttempts: 1, storage: null }), 'Bob')];
+    const [alice, bob] = apis.map((api) => api.multijoueur.partie());
+    await alice.rejoindre(groupe, 'Alice');
+    await bob.rejoindre(groupe, 'Bob');
+    await flush(); await flush();
+    return { etat, alice, bob, retenues, copie, topic };
+}
+
+test('réseau lent (#624) : la réponse à une action, revenue après un état plus récent reçu par le flux, ne l’efface pas', async () => {
+    const { alice, bob, retenues } = await epreuveADeux('Retard');
+    await alice.demarrer(null, { epreuve: '/zones' });
+    await alice.verifier(0);
+    await flush();
+    const vues = [];
+    bob.onChange((e) => vues.push(e.epreuve ? e.epreuve.resolus.length : 0));
+
+    // Bob trouve ; pendant que la réponse traîne sur le réseau, Alice trouve le dernier élément : la partie est finie
+    retenues.Bob = {};
+    const reponse = bob.verifier(1);
+    await flush();
+    await alice.verifier(2);
+    await flush();
+    assert.equal(bob.etat().etape, 'terminee', 'fin apprise par le flux');
+    assert.equal(bob.etat().epreuve.resolus.length, 3);
+
+    retenues.Bob.partir();
+    const verdict = await reponse;
+    await flush();
+    assert.deepEqual([verdict.juste, verdict.index], [true, 1], 'Bob apprend toujours le verdict de son action');
+    const resume = (e) => ({ etape: e.etape, scores: e.joueurs.map((j) => [j.nom, j.score]), resolus: e.epreuve.resolus.map((t) => t.index), resultat: e.epreuve.resultat, gagnant: e.gagnant });
+    assert.deepEqual(resume(bob.etat()), resume(alice.etat()), 'même fin chez les deux joueurs');
+    assert.deepEqual(resume(bob.etat()).scores, [['Alice', 2], ['Bob', 1]]);
+    assert.deepEqual(vues, [...vues].sort((a, b) => a - b), 'le compteur ne recule jamais');
+    await alice.quitter(); await bob.quitter();
+});
+
+test('états numérotés (#624) : départ en retard, relecture plus récente, événement rejoué, puis nouveau groupe', async () => {
+    const { etat, alice, bob, retenues, copie, topic } = await epreuveADeux('Ordre');
+    // La réponse au départ de l'hôte revient après la première trouvaille de l'autre
+    retenues.Alice = {};
+    const depart = alice.demarrer(null, { epreuve: '/zones' });
+    await flush();
+    const auDepart = copie();
+    await bob.verifier(0);
+    await flush();
+    retenues.Alice.partir();
+    await depart;
+    await flush();
+    assert.equal(alice.etat().epreuve.resolus.length, 1, 'le départ en retard n’efface pas la trouvaille');
+    delete retenues.Alice;
+
+    // Événement ancien rejoué par le hub après une reconnexion : ignoré
+    FakeHub.ouvertes(topic).forEach((es) => es.emit(env('partie.etat', { session: auDepart })));
+    await flush();
+    assert.equal(alice.etat().epreuve.resolus.length, 1);
+
+    // Une relecture plus récente que tout ce qui a été reçu s'applique, même si un état ancien arrive pendant qu'elle est en route
+    etat.session.players.find((j) => j.name === 'Bob').erreurs = 4; // publication manquée
+    etat.session.revision += 10;
+    const relecture = alice.relecture('attente');
+    FakeHub.ouvertes(topic).forEach((es) => es.emit(env('partie.etat', { session: auDepart })));
+    await relecture;
+    assert.equal(alice.etat().joueurs.find((j) => j.nom === 'Bob').erreurs, 4);
+
+    // Autre partie ensuite : le numéro repart de celle-ci, même plus petit
+    await alice.quitter(); await bob.quitter();
+    etat.session = { id: 'Ordre', status: 'lobby', players: [], maxPlayers: 8, revision: 5 };
+    await alice.rejoindre('Ordre', 'Alice');
+    await flush(); await flush();
+    etat.session.players.push({ name: 'Zoé', score: 0, isLeader: false });
+    etat.session.revision = 6;
+    FakeHub.ouvertes(topic).forEach((es) => es.emit(env('partie.etat', { session: copie() })));
+    await flush();
+    assert.deepEqual(alice.etat().joueurs.map((j) => j.nom), ['Alice', 'Zoé']);
+    await alice.quitter();
+});
+
 test('réseau lent (#507) : la relecture de la connexion, revenue après un état plus récent reçu par le flux, ne l’écrase pas', async () => {
     const { etat, routes, topic } = partieJournal('Lente');
     const apiA = connecter(makeApi(routes), 'Alice');

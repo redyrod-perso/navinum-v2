@@ -23,7 +23,14 @@ export function surChangement(etat, avant) {
     // qui finit avant les autres attend ses gains, comptés à la fin de l'épreuve même s'il s'en va (#609, `resultat()`)
     if (ecran === 'fin' && !etatLocal.finEnvoyee) {
         etatLocal.finEnvoyee = true;
-        api.gamification.resultat(etatLocal.partie, 'enigmes.terminees', { joueur: etat.moi });
+        api.gamification.resultat(etatLocal.partie, 'enigmes.terminees', { joueur: etat.moi }, {
+            // Seulement si le joueur peut gagner des XP (identifié, jeu lancé par Navinum) : l'écran de fin le lui dit
+            surAttente: () => {
+                if (!resteAJouer(etatLocal.partie.etat())) return; // partie quittée ou finie entre-temps
+                etatLocal.gainsEnAttente = true;
+                rendre();
+            },
+        });
         const apres = memoireApresPartie(etatLocal.memoire, etat.score);
         etatLocal.memoire = apres.memoire;
         etatLocal.recordBattu = apres.battu;
@@ -40,6 +47,7 @@ export function surChangement(etat, avant) {
         }
         etatLocal.finEnvoyee = false;
         etatLocal.recordBattu = false;
+        etatLocal.gainsEnAttente = false;
     }
     rendre();
 }

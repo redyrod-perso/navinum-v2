@@ -362,6 +362,12 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
   pendant la relecture faite à l'ouverture du flux). Elle l'écrasait par l'état d'avant, et le jeu restait en retard
   jusqu'à la publication suivante. Elle est désormais ignorée (`etat.relu` avec `perimee: true`) : le flux étant
   ouvert quand elle part, tout ce qu'elle aurait apporté arrive aussi par lui.
+- **États numérotés** (#624, librairie 0.95.1) : la réponse à une action (`verifier`, `start`, `passer`…) peut aussi arriver
+  après un état plus récent. Elle effaçait la dernière trouvaille d'un autre joueur, pour de bon si la partie était finie :
+  30 points sur un écran, 40 sur l'autre. `Parties::save()` donne à chaque état un numéro croissant, `session.revision`, et
+  `Partie.recevoir()` ignore tout état plus ancien que le dernier appliqué (réponse, publication, événement rejoué,
+  relecture). Une route qui rend `session` rend l'état **enregistré** (retour de `saveSession()`), jamais celui d'avant :
+  il porterait un ancien numéro. Lire un tel cas : dans la chronologie, un compteur du jeu qui recule juste après le verdict.
 - **Attente garantie** (#428, librairie 0.64.0) : `partie.attendre(condition, { delaiMax, signal, nom })` attend le
   départ ou une annonce de l'état partagé en relisant l'état de la session et l'état partagé à intervalle croissant
   (2 s, 4 s, puis 8 s, `Partie.INTERVALLES_ATTENTE`) tant que la condition n'est pas remplie ; `null` si le jeu
@@ -614,6 +620,11 @@ Lecture :
   abandonnée → 404 `SESSION_INTROUVABLE`, pas de nouveau lobby).
 - **Délai** : `x-navinum.retour.delai` à la racine du `configSchema` (secondes, défaut 120, 0 : pas de retour, borné à
   900 = abandon d'une partie), fixé à l'ouverture du lobby dans `session.retour.delai` (connu des joueurs).
+  **Jeux livrés** (#629) : 300 dans Quiz, 7 différences, Dévoilement, Archives et la malle ; 900 dans WorldTrip. Ce délai règle
+  tout ensemble : la place gardée d'un joueur parti, la fermeture d'une partie sans personne, le temps où un groupe public garde
+  son nom pris par une partie quittée, et l'attente de ceux qui ont fini quand le dernier joueur attendu a fermé sa page (Quiz :
+  gagnant et XP affichés 5 à 6 min après ce départ ; les XP sont comptés même s'ils s'en vont). Un départ par « Quitter » ne
+  fait jamais attendre.
 - **Léger pour le serveur** : le délai est comparé à la date de départ à chaque demande. Une partie dont tous les
   joueurs sont partis reste fermée aux nouveaux venus pendant le délai, puis est abandonnée (`isOver()` : personne de
   présent ni de revenable ; de même pour un lobby, #480 : le suivant qui arrive ouvre un nouveau lobby, qu'il entre par
@@ -631,7 +642,8 @@ Lecture :
   seuls les départs notés comptent) → note interne `personneDepuis` (jamais publiée, sans compter comme une activité) ;
   passé le délai de retour, la partie est supprimée comme un groupe vide (vocaux effacés, `partie.fermee` si elle était
   listée). Un joueur revenu entre-temps (abonné, ou `join` avec reprise) efface la note (`Retour::suivreAbandon()`,
-  `Retour::revenir()`) ; une partie finie n'est pas suivie, ni relue (conservation ordinaire, `Parties::aSuivre()`).
+  `Retour::revenir()`) ; une partie finie n'est pas suivie, ni relue (conservation ordinaire, `Parties::aSuivre()`), sauf
+  si un gain y attend un nouvel essai (#629, `gamification.md`).
   **Réglages de #609** : le délai part de la dernière activité enregistrée si elle est plus récente (un joueur dont le réseau
   bloque le temps réel n'est pas abonné, mais il joue) ; une **salle d'attente** où personne n'est noté parti est gardée
   15 min (`Retour::DELAI_LOBBY` : l'hôte dont le téléphone dort, ou qui envoie le code), sauf celle d'un rendez-vous. Partie d'un rendez-vous programmé (#501) :

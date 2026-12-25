@@ -567,6 +567,7 @@
         "objets": [{ "image": "scene/mineur.webp", "taille": 0.7, "animation": "traverse" }]
       },
       "joueurs": { "min": 1, "max": 6, "seul": true },
+      "retour": { "delai": 300 },
       "signaux": {
         "intervalle": 250
       },
