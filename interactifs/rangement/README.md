@@ -266,10 +266,10 @@ allégés solubles), `tests/jeu.test.js` (textes `ordre`, `plancher` ; plus aucu
     puissance coloniale dirait « France » ou « Royaume-Uni » et non le pays d'origine, et inventer un drapeau serait
     faux ; un paysage ou une plante du lieu reste juste et ne reprend aucune marchandise du jeu (pas d'indice) ;
   - Dahomey, royaume indépendant en 1880 : la tête de lion, emblème du roi Glèlè, dans un cartouche.
-  - Thème « epices » (**vers 1490**, #362) : un **emblème neutre pour toutes les zones**, aucun drapeau (côte de Malabar :
+  - Thème « epices » (**vers 1490**, #362) : un **emblème neutre pour toutes les zones**, aucun drapeau (Inde :
     lagune et cocotier ; Ceylan : le pic d'Adam ; Moluques : volcans ; Chine des Ming : pagode ; Perse : portail et
     cyprès ; Syrie : dromadaire ; Chypre : forteresse sur la mer ; Abruzzes : montagnes enneigées). Une zone au même nom
-    qu'une zone d'un autre thème prend un **autre identifiant** (`chine-ming`), sinon elle en reprendrait le drapeau.
+    qu'une zone d'un autre thème prend un **autre identifiant** (`malabar`, `chine-ming`), sinon elle en reprendrait le drapeau.
   - Une zone ajoutée par le musée sans dessin garde sa lettre seule (`dessinZone()` rend `null`).
 - **Dockers** : petit personnage (`dessinDocker()`), casquette et maillot à la couleur du joueur (`--nv-joueur-N`,
   par `currentColor`), initiale sur le maillot, anneau aux pieds du docker du joueur ; le **bot** porte une marinière

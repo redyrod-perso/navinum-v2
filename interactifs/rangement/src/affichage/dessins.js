@@ -72,7 +72,7 @@ const cartouche = (contenu) => `<svg viewBox="0 0 30 20" aria-hidden="true" focu
  * - colonies, emblème neutre dans un cartouche : Antilles (palmier sur la mer), Sénégal (baobab), Inde (lotus),
  *   Indochine (pitons calcaires sur une baie), La Réunion (volcan) ; Dahomey, royaume indépendant : le lion, emblème
  *   du roi Glèlè.
- * Vers 1490 (thème « epices »), emblème neutre partout : côte de Malabar (lagune et cocotier), Ceylan (pic d'Adam),
+ * Vers 1490 (thème « epices »), emblème neutre partout : Inde (`malabar` : lagune et cocotier), Ceylan (pic d'Adam),
  * Moluques (volcans sur la mer), Chine des Ming (pagode ; `chine-ming`, car `chine` porte le drapeau des Qing), Perse
  * (portail, coupole et cyprès), Syrie (dromadaire), Chypre (forteresse sur la mer), Abruzzes (montagnes enneigées).
  */

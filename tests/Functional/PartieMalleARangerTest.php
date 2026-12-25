@@ -133,6 +133,7 @@ class PartieMalleARangerTest extends WebTestCase
         $this->assertGreaterThanOrEqual(max($this->config['caissesParEntrepot']), \count($parZone), 'assez de zones pour le plus grand entrepôt');
         foreach ($this->config['objets'] as $o) {
             $this->assertNotEmpty($o['fiche'], $o['nom']);
+            $this->assertLessThanOrEqual(170, mb_strlen($o['fiche']), $o['nom'].' : la fiche se lit pendant le jeu, dans une petite zone');
             $this->assertCount(2, $o['indices'], $o['nom']);
         }
         $this->assertCount(8, $this->config['carnets']);
