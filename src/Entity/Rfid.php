@@ -105,7 +105,13 @@ class Rfid
     public function setEmpreinte(?string $empreinte): self { $this->empreinte = $empreinte; return $this; }
 
     public function getVisiteur(): ?Visiteur { return $this->visiteur; }
-    public function getAttribueAt(): ?\DateTimeImmutable { return $this->attribueAt; }
+
+    /** Date du prêt ; aucune sans joueur (un joueur supprimé est détaché par la base, qui laisse la date). */
+    public function getAttribueAt(): ?\DateTimeImmutable
+    {
+        return null === $this->visiteur ? null : $this->attribueAt;
+    }
+
     public function getIdentifiantHash(): ?string { return $this->identifiantHash; }
 
     /** Pseudo du joueur qui a le badge, pour les listes de l'admin. */

@@ -203,6 +203,22 @@ final class BadgeTest extends WebTestCase
         $this->assertNull($this->badge($numero)->getVisiteur());
     }
 
+    /** Joueur supprimé depuis l'admin : la base détache le badge, sans date de prêt restée dans la liste. */
+    public function testJoueurSupprimeDansLAdmin(): void
+    {
+        $visiteur = $this->invite();
+        $id = $visiteur->getId()->toRfc4122();
+        $numero = $this->badgeDuMusee();
+        $this->badges()->attribuer($visiteur, $numero, accueil: true);
+        $this->assertNotNull($this->badge($numero)->getAttribueAt());
+
+        $this->em->getConnection()->executeStatement('DELETE FROM visiteur_appareil WHERE visiteur_id = ?', [$id]);
+        $this->em->getConnection()->executeStatement('DELETE FROM visiteur WHERE id = ?', [$id]);
+        $badge = $this->badge($numero);
+        $this->assertSame([null, null], [$badge->getVisiteur(), $badge->getAttribueAt()]);
+        $this->assertNotNull($this->badges()->attribuer($this->invite(), $numero, accueil: true)['identifiant'], 'le badge se prête de nouveau');
+    }
+
     public function testRemiseAZeroDeLaNuit(): void
     {
         $paris = new \DateTimeZone('Europe/Paris');
