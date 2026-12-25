@@ -62,10 +62,14 @@ class LaunchToken
     #[ORM\Column(options: ['default' => false])]
     private bool $apercu = false;
 
-    /** Écran du musée d'où le jeu a été ouvert (#128), reconnu par le serveur ; null ailleurs. Effacé avec lui. */
+    /** Écran du musée d'où le jeu a été ouvert (#128), reconnu par le serveur ; null ailleurs. */
     #[ORM\ManyToOne(targetEntity: Poste::class)]
-    #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?Poste $poste = null;
+
+    /** Reste vrai quand le poste est supprimé : le jeu continue, sans devenir celui d'un appareil ordinaire (#5). */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $ouvertSurPoste = false;
 
     public function __construct(Interactif $interactif, ?ParcoursInteractif $parcoursInteractif = null, string $ttl = self::DEFAULT_TTL)
     {
@@ -160,6 +164,7 @@ class LaunchToken
     public function setPoste(?Poste $poste): self
     {
         $this->poste = $poste;
+        $this->ouvertSurPoste = null !== $poste;
 
         return $this;
     }
@@ -189,10 +194,10 @@ class LaunchToken
         return true === ModeBorne::surPlace($this->exposition, $this->poste);
     }
 
-    /** Ouvert depuis un écran du musée, même révoqué depuis. */
+    /** Ouvert depuis un écran du musée, même révoqué ou supprimé depuis. */
     public function vientDUnPoste(): bool
     {
-        return null !== $this->poste;
+        return $this->ouvertSurPoste;
     }
 
     /** Ouvert sur un appareil partagé du musée ? */
