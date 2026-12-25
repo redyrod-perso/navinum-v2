@@ -154,7 +154,7 @@ parcours:
   lumiere:
     libelle: La lumière en plein air
     slug: lumiere                     # facultatif ; jamais « parcours » (adresse réservée)
-    image: '@image:nympheas'          # facultative, ou une adresse ; sinon le portail prend le logo du premier interactif
+    image: '@image:nympheas'          # facultative, ou une adresse ; donnée par l'API du portail
     ordre: 1
     expositions: ['@exposition:impressionnistes']
     interactifs:                      # placements, remplacés à chaque chargement
@@ -162,7 +162,8 @@ parcours:
         ordre: 1
         titre: Le quiz de la lumière  # facultatif : titre de l'étape (#464) ; sinon nom de l'élément unique ou libellé
         slug: quiz-lumiere            # facultatif, unique dans le parcours ; sinon calculé depuis le titre de l'étape
-        scene: { objets: [ … ] }      # facultative, même format que celle de l'exposition ; sinon celle de l'interactif
+        image: '@image:nympheas'      # facultative (#650), ou une adresse : image de l'étape ; sinon celle de l'interactif
+        scene: { objets: [ … ] }      # facultative, même format que celle de l'exposition ; sinon l'image de l'étape, ou la scène de l'interactif
         config: { nbQuestions: 5, themes: [ … ] }   # validée par le JSON Schema de l'interactif ; images : '@image:cle'
 medaille:
   maitre-lumiere:
@@ -178,6 +179,10 @@ medaille:
 Titre d'une étape (#464) : clé `titre` du placement, à côté de `config`. Une ancienne `config.titre` est encore
 acceptée : elle est déplacée dans le titre de l'étape et le chargement affiche un avertissement, sauf si le JSON Schema
 de l'interactif déclare lui-même un réglage `titre` (la malle à ranger), qui reste alors dans `config`.
+
+Image d'une étape (#650) : clé `image` du placement. À donner quand un même jeu sert dans plusieurs expositions, sinon toutes
+ses étapes montrent celle du jeu. Le visiteur la voit avant de jouer : elle ne doit pas donner une réponse. Clé retirée du
+fichier : le rechargement revient à l'image du jeu.
 
 5 parcours au plus par exposition (#598) : comptés une fois tout le jeu chargé, parcours ajoutés à la main dans l'admin
 compris. Au-delà, le chargement est refusé et rien n'est écrit.

@@ -159,8 +159,8 @@ export default class extends Controller {
         const jeu = this.index[id];
         for (const champ of ['parcours', 'titre', 'joueurs', 'synopsis', 'description']) this.ecrire(this[`${champ}Target`], jeu[champ]);
         const adresses = [...this.imagesTarget.children].map((image) => image.getAttribute('src'));
-        if (adresses.join() !== jeu.images.join()) {
-            this.imagesTarget.replaceChildren(...jeu.images.map((src) => Object.assign(document.createElement('img'), { src, alt: '' })));
+        if (adresses.join() !== jeu.images.map(({ adresse }) => adresse).join()) {
+            this.imagesTarget.replaceChildren(...jeu.images.map(({ adresse, texteAlternatif }) => Object.assign(document.createElement('img'), { src: adresse, alt: texteAlternatif })));
         }
         this.imagesTarget.hidden = !jeu.images.length;
         this.erreurTarget.hidden = true;

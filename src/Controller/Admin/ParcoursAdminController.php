@@ -6,6 +6,7 @@ use App\Entity\Interactif;
 use App\Entity\Exposition;
 use App\Entity\Parcours;
 use App\Entity\ParcoursInteractif;
+use App\Form\ImageMediaType;
 use App\Form\ParcoursType;
 use App\Portail\Portail;
 use App\Portail\QrCodes;
@@ -22,6 +23,7 @@ use App\Service\OngletsConfiguration;
 use App\TempsReel\TempsReel;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -266,6 +268,7 @@ final class ParcoursAdminController extends AbstractCrudController
         return $this->render('admin/parcours/config.html.twig', [
             'placement' => $pi,
             'sans_borne' => self::sansBorne($pi),
+            'image' => $this->champImage($pi)->createView(),
             'titre_repli' => Portail::titreDepuis(null, $pi->getEffectiveConfig(), $schema ?? [], $pi->getInteractif()->getLibelle()), // titre vide
             'config' => $submitted ?? json_encode((object) $affichee, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES),
             'errors' => $errors,
@@ -355,7 +358,7 @@ final class ParcoursAdminController extends AbstractCrudController
     }
 
     /**
-     * Titre (#464) et adresse de l'étape dans le portail (#399) : le slug est modifiable à la main (vide : recalculé
+     * Titre (#464), image (#650) et adresse de l'étape dans le portail (#399) : le slug est modifiable à la main (vide : recalculé
      * depuis le titre). Un lien déjà partagé ou un QR code déjà imprimé ne mène plus à l'étape après un changement.
      */
     #[Route('/{id}/interactifs/{placement}/adresse', name: 'adresse', requirements: ['id' => self::ID, 'placement' => self::ID], methods: ['POST'])]
@@ -363,14 +366,20 @@ final class ParcoursAdminController extends AbstractCrudController
     {
         $pi = $this->findPlacement($id, $placement);
         $this->checkCsrf($request, 'placement'.$id);
-        [$titreAvant, $avant] = [$pi->getTitre(), $pi->getSlug()];
+        [$titreAvant, $imageAvant, $avant] = [$pi->getTitre(), $pi->getImage(), $pi->getSlug()];
         if ($request->request->has('titre')) {
             $pi->setTitre((string) $request->request->get('titre', ''));
         }
         $pi->setSlug((string) $request->request->get('slug', ''));
-        $erreurs = $validateur->validate($pi, groups: ['Default']);
-        if (\count($erreurs) > 0) {
-            $pi->setTitre($titreAvant)->setSlug($avant);
+        $erreurs = [];
+        if ($request->request->has('image')) {
+            $champ = $this->champImage($pi)->submit($request->request->all()['image']);
+            $erreurs = iterator_to_array($champ->getErrors(), false);
+            $pi->setImage($champ->getData());
+        }
+        $erreurs = [...$erreurs, ...$validateur->validate($pi, groups: ['Default'])];
+        if ([] !== $erreurs) {
+            $pi->setTitre($titreAvant)->setImage($imageAvant)->setSlug($avant);
             $this->addFlash('danger', 'Étape non modifiée : '.$erreurs[0]->getMessage());
         } else {
             $this->em->flush();
@@ -378,6 +387,12 @@ final class ParcoursAdminController extends AbstractCrudController
         }
 
         return $this->redirectToRoute('admin_parcours_config', ['id' => $id, 'placement' => $placement]);
+    }
+
+    /** Champ « Image de l'étape » (#650) : celui des autres images de l'admin, avec ses contrôles. */
+    private function champImage(ParcoursInteractif $pi): FormInterface
+    {
+        return $this->container->get('form.factory')->createNamed('image', ImageMediaType::class, $pi->getImage(), ['label' => 'Image de l\'étape']);
     }
 
     /**

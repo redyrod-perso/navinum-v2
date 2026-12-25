@@ -165,7 +165,7 @@ final class Mediatheque
     }
 
     /**
-     * Où l'image est utilisée (médailles, interactifs, expositions, parcours, configurations, scènes du portail), pour prévenir avant suppression.
+     * Où l'image est utilisée (médailles, interactifs, expositions, parcours, étapes, configurations, scènes du portail), pour prévenir avant suppression.
      *
      * @return list<string> ex. « Médaille « Œil de lynx » »
      */
@@ -231,6 +231,9 @@ final class Mediatheque
             }
         }
         foreach ($this->em->getRepository(ParcoursInteractif::class)->findAll() as $etape) {
+            if (\in_array($etape->getImage(), $adresses, true)) {
+                $resultat[] = \sprintf('Image de l’étape « %s » du parcours « %s »', Portail::titre($etape), $etape->getParcours()->getLibelle());
+            }
             if ($dansLaScene($etape->getScene())) {
                 $resultat[] = \sprintf('Scène de l’étape « %s » du parcours « %s »', Portail::titre($etape), $etape->getParcours()->getLibelle());
             }
