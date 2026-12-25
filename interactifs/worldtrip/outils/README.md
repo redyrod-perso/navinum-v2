@@ -148,6 +148,13 @@ Ce que la chaîne sait faire de plus que pour Marseille, réglé par les donnée
   voisins d'alors), `sols`, `arbres`, `rails`, pont `decor` (dessiné, hors du contour). Le lanceur de la ville dessine ce
   qui n'est qu'à elle : `lancer(habiller, amarres)`, où `habiller(lots, obstacles, detail)` pose le mobilier et `amarres`
   donne les navires à quai, dont les barques tirées au sort s'écartent.
+- **Tentes et baraques** (`abris` de `1880.json`) : recopiez chacune dans **`toits`** de `src/scenes/<ville>/plan.json`,
+  `{ id, x, z, bas, haut }` (hauteurs du bord et du faîte, en m depuis le sol, celles du dessin). Le terrain n'en garde qu'un bloc
+  droit : sans `toits`, la caméra bute au bord de la toile contre un mur invisible. `tests/murs.test.js` échoue si l'une manque.
+
+**Recette de la caméra dans une ville nouvelle** (les murs, réverbères, étals et piles sont réglés par le code commun) : depuis le
+départ, courir jusqu'à chaque sorte d'objet (tente, pile, étal, grue, coin d'immeuble), buter dedans, le longer, puis tourner la
+caméra autour. Elle ne doit ni bondir vers le personnage, ni se rapprocher quand rien de visible ne la gêne.
 - **Haut de quai** (`combler()` de `terrain.py`, #552) : au bord, le relief de l'IGN mêle l'eau et la terre. Un point à terre
   au niveau de l'eau est comblé (le sol manquait), un point du bord est relevé à la hauteur de l'intérieur.
 - **Couleur de l'eau** : `couleur_eau` de `ign/villes.py` dans les modèles, `couleurs.eau` et `eauPropre` du plan dans le jeu.

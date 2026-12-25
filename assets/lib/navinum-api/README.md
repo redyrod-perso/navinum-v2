@@ -372,6 +372,9 @@ if (ctx) {
 ```
 
 `api.launch()` retourne `null` (sans appel réseau) quand aucun jeton n'est présent.
+
+Jeton inconnu ou expiré (0.100.0) : la librairie affiche elle-même « Ce jeu doit être relancé » et un bouton « Retour à l'accueil »,
+puis lève l'erreur (`LIEN_INVALIDE`, `LIEN_EXPIRE`). Le jeu n'a rien à proposer de plus.
 Pour simplement tester la présence d'un jeton : `NavinumAPI.getLaunchToken()` (retourne le jeton ou `null`).
 
 #### Envoyer des événements
@@ -995,7 +998,7 @@ await partie.quitter();                         // départ définitif ; page fer
 
 Tous les jeux à plusieurs entrent en partie par les **mêmes écrans**, fournis par la librairie (thème : composant
 `nv-entree`) : « Créer une partie » / « Rejoindre une partie » (/ « Jouer seul » si le jeu le déclare), salle
-d'attente du créateur (code à 4 caractères, « Partager » par les applications du téléphone, « Copier le lien »,
+d'attente du créateur (code à 4 caractères, « Partager » par les applications du téléphone, « Envoyer par e-mail » sur un ordinateur (0.100.0), « Copier le lien »,
 joueurs, « Lancer la partie » à partir du minimum de joueurs), saisie du code, salle d'attente d'un invité. Le lien
 partagé fait entrer directement. Seul le créateur partage. Une partie gardée sur l'appareil mais quittée depuis plus
 que le délai d'inactivité (#540) donne d'abord l'écran « Une partie t'attend » : « Reprendre » ou « Nouvelle partie ».
@@ -1016,7 +1019,7 @@ await entree.demarrer();   // retour après un rechargement (partie.reprendre())
   `joueursMax` de la configuration de l'étape réduit `max`. État : `joueursMax`, `joueursMin`, `seul`. Lancer sous le
   minimum : `JOUEURS_INSUFFISANTS`.
 - Rendu propre au jeu : `entree.modele()` / `entree.onChange(modele => …)` et les actions (`creer`, `saisir`,
-  `rejoindre`, `partager`, `copier`, `lancer`, `quitter`…). Fonctions seules : `NavinumAPI.Entree.outils`.
+  `rejoindre`, `partager`, `copier`, `lancer`, `quitter`, `versPortail`…). Fonctions seules : `NavinumAPI.Entree.outils`.
 - **Départ garanti** (0.65.0, #428) : dans la salle d'attente, les écrans communs attendent le départ par
   `partie.attendre()` (nom `depart` dans le journal) : un téléphone dont le flux est muet passe quand même au jeu,
   la relecture déclenchant `onChange` comme une publication. Le jeu n'a rien à ajouter ; `entree.detruire()`
@@ -1065,7 +1068,7 @@ panneau.detruire();
   Il montre au plus 4 parties du même jeu, tenues à jour en direct, puis « Créer une partie ouverte ». Compte qui ne se
   montre pas, invité, borne partagée : le nombre de parties et « Créer une partie », avec un code. Pour tous, « Rejoindre
   avec un code » (0.88.0) : la saisie du code remplace la liste, dans le panneau. Autres options : `nom`,
-  `interactif`, `titre`, `creer` (options de `partie.creer()`), `retour` (`false` pour masquer « Retour au musée », ou une
+  `interactif`, `titre`, `creer` (options de `partie.creer()`), `retour` (`false` pour masquer « Autres jeux », ou une
   fonction). Rendu propre au jeu : sans `element`, `panneau.modele()` / `onChange()` et les actions `rejoindre(id)`,
   `creer()`, `seMontrer()`, `rejouerSeul()`, `retour()` ; code : `demanderCode()`, `saisirCode(texte)`,
   `rejoindreParCode()`, `fermerCode()` (`modele().saisie` : `{ code, cases, complet, reste, peutRejoindre }` ou null).
@@ -1315,7 +1318,7 @@ Depuis 0.60.0 (#427), le bandeau laisse la place à **deux coins flottants**, en
 aucune place au jeu, en portrait comme en paysage. L'objet reste `api.bandeau`.
 
 - **Coin gauche** : **retour au portail** (icône maison, confirmé par un **appui maintenu 1,5 s** : un anneau se
-  remplit, un appui bref annonce « Maintiens pour revenir au portail ») et **plein écran** (masqué si l'appareil ne le
+  remplit, un appui bref annonce « Maintiens pour revenir à l'accueil ») et **plein écran** (masqué si l'appareil ne le
   permet pas, comme sur iPhone ; `pleinEcran: false` pour le masquer).
 - **Écran du musée** (0.98.0, #5) : à gauche, **« Terminer »** tant qu'un joueur est en place (`api.poste.terminer()`), avec son texte sur
   un grand écran, en icône à la place du plein écran sur une page étroite. Le panneau n'a alors ni « Mon profil », ni « Ce n'est pas
@@ -1363,7 +1366,8 @@ api.bandeau.masquer();                                  // borne, écran sans co
   joueur (session révoquée, oublié sur l'appareil) puis recharge l'interactif, qui repart de zéro. Autre comportement :
   `api.bandeau.afficher({ apresPasMoi: () => retourAccueil() })` ; aussi par code : `await api.bandeau.pasMoi()`.
 - **Retour au portail** : `urlPortail()` est la page de l'exposition du lancement (`?nv=`), sinon l'accueil du
-  portail ; `avantPortail` est attendu 2 s au plus et ne bloque jamais.
+  portail ; `libelleRetour()` donne le texte du bouton de fin de partie (« Autres jeux », ou « Retour à l'accueil » sans
+  exposition, 0.100.0) ; `avantPortail` est attendu 2 s au plus et ne bloque jamais.
 - **Plein écran** : le même service est disponible pour un jeu (`api.pleinEcran.possible()`, `basculer()`,
   `onChange()`). Un jeu peut verrouiller l'orientation en plein écran :
   `api.pleinEcran.onChange(actif => { if (actif) api.pleinEcran.verrouillerOrientation('landscape'); })`. Seul Android

@@ -7,6 +7,25 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.100.0] - 2026-12-25
+
+### Added
+- **Lancement qui ne vaut plus** (`LIEN_INVALIDE`, `LIEN_EXPIRE`, jeton mal recopié) : `api.launch()` affiche « Ce jeu doit être
+  relancé » avec un bouton « Retour à l'accueil » (page de l'exposition d'où il a été lancé dans cet onglet, sinon l'accueil). Avant,
+  la plupart des jeux montraient une erreur sans aucune sortie. L'erreur est toujours levée ; rien à changer dans les jeux.
+- Salle d'attente : « Envoyer par e-mail » (message et lien déjà écrits) quand l'appareil n'a pas « Partager », sauf sur une borne ou
+  un écran du musée.
+- Écran d'entrée en partie : bouton « Autres jeux » (pas sur une borne ni un écran du musée). `entree.sortie()` en donne le texte et
+  `entree.versPortail()` quitte la partie puis y ramène, pour un écran du jeu ouvert par « Jouer seul ».
+- `api.bandeau.libelleRetour()` : texte du bouton de retour en fin de partie, le même dans tous les jeux.
+
+### Changed
+- Libellés valables en ligne comme sur place : le panneau « Rejouer avec d'autres » dit « Autres jeux » (« Retour à l'accueil » sans
+  exposition) au lieu de « Retour au musée » ; le bouton maison dit « Retour à l'accueil » au lieu de « Retour au portail ».
+
+### Fixed
+- Thème : la zone d'annonce des lecteurs d'écran n'allonge plus d'un pixel un jeu qui occupe tout l'écran.
+
 ## [0.99.1] - 2026-12-25
 
 ### Fixed

@@ -52,7 +52,7 @@ export class Rejouer {
      * @param {Object} [options.creer] - Options de {@link Partie#creer} (ex. `{ options: { niveau: 2 } }`)
      * @param {function(EtatPartie): void} [options.rejointe] - Le joueur vient d'entrer dans une salle d'attente
      * @param {function(): void} [options.seul] - Bouton « Rejouer seul » ; masqué sans cette option
-     * @param {(boolean|function(): void)} [options.retour] - Bouton « Retour au musée » : par défaut, la page de
+     * @param {(boolean|function(): void)} [options.retour] - Bouton « Autres jeux » : par défaut, la page de
      *        l'exposition sur le portail (masqué sur une borne partagée) ; `false` : masqué ; fonction : à la place
      */
     constructor(api, options = {}) {
@@ -109,7 +109,7 @@ export class Rejouer {
      * Ce que le panneau affiche.
      * @returns {{visible: boolean, titre: string, texte: string, chargement: boolean, acces: (string|null),
      *          parties: Array<{id: string, hote: string, rendezVous: string, initiale: string, titre: string, places: string}>, reste: string,
-     *          info: string, montrer: boolean, creer: string, seul: boolean, retour: boolean, occupe: (string|null),
+     *          info: string, montrer: boolean, creer: string, seul: boolean, retour: boolean, libelleRetour: string, occupe: (string|null),
      *          erreur: (string|null), saisie: (Object|null)}} `visible` faux dans une salle d'attente ou pendant une partie ;
      *          `rendezVous` : titre du rendez-vous où personne n'est encore arrivé, à montrer à la place de `hote` ; vide sinon ;
      *          `saisie` : `{ code, cases, complet, reste, peutRejoindre }` pendant la saisie d'un code, à la place de la liste
@@ -147,6 +147,7 @@ export class Rejouer {
             creer: acces === 'ouvert' ? 'Créer une partie ouverte' : 'Créer une partie',
             seul: typeof this.options.seul === 'function',
             retour: typeof this.options.retour === 'function' || (this.options.retour !== false && this.api.auth.memoriser !== false),
+            libelleRetour: this.api.bandeau.libelleRetour(),
             occupe: this.occupe,
             erreur: this.erreur,
             saisie: this.code === null ? null : modeleCode(this.code, Boolean(this.occupe)),
@@ -239,7 +240,7 @@ export class Rejouer {
         if (typeof this.options.seul === 'function') this.options.seul();
     }
 
-    /** « Retour au musée ». */
+    /** « Autres jeux ». */
     retour() {
         if (typeof this.options.retour === 'function') this.options.retour();
         else this.api.bandeau.retourPortail();

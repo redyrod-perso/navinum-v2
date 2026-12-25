@@ -508,3 +508,9 @@ curl -X POST http://localhost:8002/api/session/create \
   -H "Content-Type: application/json" -H "Authorization: Bearer $JETON" \
   -d '{"playerName":"Test"}'
 ```
+
+### Local : un jeu reste bloqué ou vide avec plusieurs onglets de jeux ouverts
+
+Le site local est en HTTP/1.1 : le navigateur n'ouvre que 6 connexions à la fois vers `localhost:8002`, tous onglets confondus, et chaque
+onglet de jeu en garde plusieurs pour le temps réel. Deux onglets de jeux peuvent suffire : les appels attendent sans fin. Fermer les
+autres onglets, ou utiliser un autre navigateur (ou une fenêtre privée) par joueur. En production (HTTP/2), cette limite n'existe pas.

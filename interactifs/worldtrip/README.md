@@ -2486,3 +2486,51 @@ roule de 25 à 138 s : le message coupait 10 trajets sur 12, et la session se fe
 - **Il s'arrête** à l'arrivée, avec un panneau ouvert ou un chargement bloqué : un écran abandonné se libère.
 - **Rien pour les textes** (dialogues, fiches, tutoriel) : le jeu ne sait pas si quelqu'un lit.
 - **Tests** : `tests/activite.test.js`. Manifeste **0.69.4**. Socle et librairie : rien.
+
+## Repères cachés par un bâtiment
+
+Un losange jaune posé sur une façade semblait la désigner, alors que le point était dans une rue derrière.
+
+- **Losange en contour** quand un bâtiment coupe la ligne de vue de la caméra au point, plein dès qu'on le voit.
+- **« Derrière · 35 m »** sur le plus proche des points cachés à l'écran (un seul à la fois, à toute distance) ; la cible d'une mission
+  garde son étiquette, avec « derrière ». Le nom du point n'est pas donné : au joueur de le découvrir.
+- **Calcul** (`src/logique/vue.js`) sur les emprises et hauteurs qui arrêtent déjà la caméra ; les étals (moins de 3 m) et les
+  cercles (réverbères, arbres) ne cachent rien. Quatre points au plus par image, chacun revu tous les quarts de seconde.
+- **Tests** : `tests/vue.test.js`. Manifeste **0.69.5**. Socle et librairie : rien.
+
+## Super course
+
+Traverser une grande ville en courant était long. Au bout de **5 s de course sans s'arrêter**, si la voie est libre sur 15 m, le
+personnage court à 12 m/s (au lieu de 4,6) pendant 3,9 s, avec le son bionique ; il peut recommencer 5 s plus tard.
+
+- **Il ralentit** à 5 m d'un obstacle, et aussitôt que le joueur s'arrête (le son est alors coupé en fondu).
+- **Le champ de la caméra s'élargit** un peu, sauf en mouvements réduits. Le compagnon suit au même rythme.
+- **À plusieurs**, les autres le voient passer sans saut (`INTERPOLATION.teleport` de 4 à 6 m) ; le son n'est joué que chez lui.
+- **Menu** : « Sons du jeu » (gardé dans les réglages). Son CC0 de LaSonotheque.org, crédité dans le manifeste.
+- **Code** : `src/logique/elan.js`, `src/affichage/sons.js`. **Tests** : `tests/elan.test.js`. Manifeste **0.70.0**. Socle et librairie : rien.
+
+## Caméra près d'un mur : plus de zoom brusque
+
+- **Cause** : un mur raccourcissait le recul en une seule image (jusqu'à 5 m d'un coup) et la caméra ne montait qu'une fois à moins de
+  1,6 m du personnage : on perdait les lieux de vue.
+- **Elle monte d'abord** (`monteeVoulue()`) pour garder 3 m de recul (`RECUL_COURT`), ou 60 % du recul choisi (`PART_RECUL`), sans
+  dépasser 54° (`TANGAGE_MONTEE`) ; son regard se relève d'autant (`regardReleve()`, 20° au plus) : on voit les lieux, pas le sol.
+- **Puis elle se rapproche en ~0,2 s** (`VITESSE_APPROCHE`). Pendant ce temps elle peut être dans le mur, dont les faces se dessinent des
+  deux côtés : `planProche()` repousse le plan proche jusqu'à la sortie du mur, qui n'est donc pas dessiné.
+- **Petits objets** (réverbères, piles, étals : `estPetit()`) : ils ne rapprochent plus la caméra, qui passe au-dessus si elle
+  devait finir dedans. Frôler une pile de barriques, 10 cm plus haute que le point visé, la ramenait de 5 m à 0,6 m.
+- **Tentes et baraques** (`toits` du plan de Bordeaux, tirés de `abris` de `1880.json`) : la caméra suit leur toit en pente, et non le
+  bloc droit de l'obstacle, qui dressait un mur invisible au bord des tentes.
+- **Mouvements réduits** : aussitôt en place, comme avant.
+- **Tests** : `tests/murs.test.js`, `tests/obstacles-poses.test.js`. Manifeste **0.70.2**. Socle et librairie : rien.
+
+## Super course : plan de drone
+
+- **La caméra vient derrière le personnage**, dans la direction où il court (`src/logique/drone.js`).
+- **Vue dégagée** (`vueDegagee()` : 14 m libres derrière, aucun bâtiment sur 60 m devant) : elle recule à 14 m, monte et regarde
+  l'horizon en 1 s, puis revient au zoom du joueur. Dans une rue étroite ou sinueuse, elle se place seulement derrière lui.
+- **Le cap est gardé** pendant qu'elle tourne : « droite » tenue continue tout droit, au lieu de faire courir en rond, jusqu'à ce que
+  le joueur change de direction.
+- **Le joueur garde la main** : s'il tourne la caméra, elle ne bouge plus seule jusqu'à la super course suivante. Mouvements
+  réduits : pas de plan de drone.
+- **Tests** : `tests/drone.test.js`. Manifeste **0.71.0**. Socle et librairie : rien.

@@ -1,6 +1,7 @@
 // Tests de la logique du jeu (modules purs), sur des grilles réduites : `npm test` (node --test).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { CAPTURE, TRACE, VOILE, creerGrille, estBord, fermerTrace, indice, pourcentage } from '../src/logique/grille.js';
 import { bonusFin, multiplicateur, pointsCapture, POINTS_ELIMINATION } from '../src/logique/score.js';
 import { normaliserNiveau, normaliserNiveaux, imageDuNiveau, niveauDeDepart } from '../src/logique/niveaux.js';
@@ -453,6 +454,24 @@ test('bonus et pièges : le gel vaut pour tous, le ralenti pour celui qui le pre
     assert.equal(normaliserNiveau({ rodeurs: 5, rodeursAPlusieurs: 4 }).rodeursAPlusieurs, 4);
     assert.equal(creerNiveau(n, { graine: 3 }).rodeurs.length, 3);
     assert.equal(creerNiveau(n, { graine: 3, joueurs: 1 }).rodeurs.length, 5);
+});
+
+test('seul face au robot : tous les ennemis du niveau ; deux humains et un robot : moins', () => {
+    const n = normaliserNiveau({ rodeurs: 5, gardiens: 3 });
+    const ennemis = (options) => { const e = creerNiveau(n, { graine: 3, ...options }); return [e.rodeurs.length, e.gardiens.length]; };
+    assert.deepEqual(ennemis({ joueurs: 2, humains: 1 }), [5, 3]);
+    assert.deepEqual(ennemis({ joueurs: 3, humains: 2 }), [3, 2]);
+});
+
+test('niveaux livrés : chacun est plus difficile que le précédent, dès le niveau 2', () => {
+    const manifeste = JSON.parse(readFileSync(new URL('../public/navinum.json', import.meta.url), 'utf8'));
+    const niveaux = normaliserNiveaux(manifeste.configSchema.properties.niveaux.default);
+    niveaux.slice(1).forEach((n, i) => {
+        const avant = niveaux[i];
+        const poids = (x) => x.rodeurs + x.gardiens + Number(x.traqueur);
+        assert.ok(poids(n) >= poids(avant) && n.objectif >= avant.objectif, `niveau ${i + 2}`);
+    });
+    assert.ok(niveaux[1].rodeurs > niveaux[0].rodeurs && niveaux[1].gardiens > niveaux[0].gardiens);
 });
 
 // --- Quiz du cartel ------------------------------------------------------------------------------------------------

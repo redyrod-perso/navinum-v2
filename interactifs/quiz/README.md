@@ -47,7 +47,7 @@ décide de la fin et du gagnant. Contrôleurs : `src/Controller/SessionControlle
   clavier (1 à 4 ou A à D) ; verdict écrit (« ✓ Bonne réponse », « ✗ Ta réponse »), pas seulement en couleur ;
   boutons à bascule `aria-pressed` (groupe, thème), champs étiquetés.
 - **Design « Cartel de musée » (#234, partie 2, manifeste 1.4.0)** :
-  - **question** : barre (numéro, minuteur circulaire `role="timer"`, « Quitter »), cartel papier (image, surtitre
+  - **question** : barre (numéro, minuteur circulaire `role="timer"`, « Quitter »), cartel (image, surtitre
     « lieu · thème », œuvre en italique, légende, énoncé à empattements, qui est le titre de l'écran), quatre étiquettes
     de réponse (64 px, lettre A à D), pied (points et rang « 1er sur 3 ») ;
   - **réponse** : pastille du verdict (« + 1 pt », « Raté », « Temps écoulé ») à la place du minuteur, la bonne réponse
@@ -55,11 +55,11 @@ décide de la fin et du gagnant. Contrôleurs : `src/Controller/SessionControlle
     cartel si le serveur en révèle une, barre « Question suivante dans N s » ; avec une anecdote, la question suivante
     vient après 7 s au lieu de 2 s (le temps de la lire) ;
   - **fin** : podium des trois premiers (le premier au centre, avec la couronne ; égalités au même rang), suite du
-    classement, cartel des gains (médailles, XP, dont le détail « Joueur 40, En équipe 20 » s'il y a un bonus, #502 ; fini avant les autres : « Les autres jouent encore », puis les gains à la fin de la partie, #609), « Rejouer » et « Retour au parcours » (`api.bandeau.urlPortail()`) ;
+    classement, cartel des gains (médailles, XP, dont le détail « Joueur 40, En équipe 20 » s'il y a un bonus, #502 ; fini avant les autres : « Les autres jouent encore », puis les gains à la fin de la partie, #609), « Rejouer » et « Autres jeux » (`api.bandeau.urlPortail()`) ;
     seul, « Ton score », puis le panneau « Rejouer avec d'autres » de la librairie à la place des boutons (1.8.0, #503 ;
     pas en borne, où le joueur est déjà déconnecté) ;
   - **paysage** (téléphone) : cartel à gauche, réponses en 2 × 2 à droite (l'une sous l'autre sous 700 px de large) ;
-  - couleurs : variables `--nv-*` uniquement (papier du cartel : `--nv-sable-50`, encre `--nv-nuit-800`) ; polices
+  - couleurs : variables `--nv-*` uniquement (cartel : surface et textes du thème, 1.10.1 ; avant, un papier clair) ; polices
     du système (empattements : Iowan Old Style, Palatino, Georgia…) ; sans `prefers-reduced-motion` seulement :
     anneau du minuteur, barre d'attente, apparition de l'anecdote, montée des marches du podium.
 - **Ergonomie téléphone (1.6.0, #427, partie 3/4, maquette validée du 12/12)** : remplace la barre, le minuteur

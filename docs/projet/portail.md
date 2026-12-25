@@ -253,7 +253,7 @@
     focus au jeu.
   - **Connexion depuis la présentation** : la popin passe devant ; une fois connecté, on revient à la présentation.
   - Pendant ce temps le chemin n'est pas dessiné (`chemin.couvrir(true)`).
-- **Retour d'une partie, avec ses gains (#602)** : on revient devant la scène du jeu, par « Retour au parcours »
+- **Retour d'une partie, avec ses gains (#602)** : on revient devant la scène du jeu, par « Autres jeux »
   (adresse de l'exposition) comme par Précédent.
   - **Médaille** : elle tombe dans l'anneau (3 au plus sont dessinées, avec leur image ou une étoile), et le texte du jeu laisse
     la place à « Nouvelle médaille », son nom, « +60 XP » et « Voir mes médailles » (`/profil#medailles`). Le visiteur parti plus
@@ -354,7 +354,7 @@
       haltes: [{ v: 0.5, ouverte: false }],         // facultatif ; `v` : avanceesDesHaltes(rangs)
       auToucherHalte(rang) {},
       auToucherPartie(rang) {},                     // facultatif : partie greffée sur la scène `rang`
-      depart: 1.4,                                  // facultatif : avancée où commencer (retour sur la page)
+      depart: 1.4,                                  // facultatif : avancée où commencer (retour sur la page) ; les scènes d'avant s'ouvrent aussi
   });
   chemin.joueur = toile;                            // jeton du joueur (toile carrée), voir assets/portail/jeton.js
   scenes[0].presents = { autres: 2, visibles: [{ nom, jeton }] };   // voir repartirPresents(), puis chemin.demander()

@@ -54,6 +54,7 @@ import { commandes, Commandes } from './modules/commandes/Commandes.js';
 import { accessibilite } from './modules/accessibilite/Accessibilite.js';
 import { arcade, CompteurArcade } from './modules/arcade/Arcade.js';
 import { creerHooks } from './react/hooks.js';
+import { Relance } from './modules/lancement/Relance.js';
 
 /**
  * Navinum API Client
@@ -167,6 +168,8 @@ export class NavinumAPI {
         this.arcade = arcade;
         /** Avatar dessiné du joueur (#404) : réglages et dessin SVG, voir {@link module:avatar/Avatar}. */
         this.avatar = avatar;
+        /** Lancement qui ne vaut plus : retour au portail proposé par la librairie. @private */
+        this.relance = new Relance(this, options.fenetre);
         /** Dernier contexte de lancement résolu par {@link NavinumAPI#launch} (null en mode autonome). */
         this.contexte = null;
     }
@@ -194,6 +197,9 @@ export class NavinumAPI {
      * des événements (`POST /api/launch/{token}/events`) et `onConfigChange()` pour
      * suivre les modifications de configuration publiées sur Mercure.
      *
+     * Jeton inconnu ou expiré : la librairie affiche « Ce jeu doit être relancé » et un retour au portail (0.100.0), puis
+     * lève l'erreur.
+     *
      * @param {string|null} [token] - Jeton explicite ; à défaut, lu dans `window.location.search` (`nv`)
      * @returns {Promise<LaunchContext|null>} `{ token, interactif, parcours, exposition, config, visiteur, expiresAt, mercure, track(type, payload), onConfigChange(callback) }`,
      *          ou null si aucun jeton n'est présent (mode autonome / développement)
@@ -214,7 +220,13 @@ export class NavinumAPI {
      */
     async launch(token) {
         // Les événements portent le jeton du joueur connecté dans cette page (gains jamais crédités à un autre)
-        this.contexte = await this.launches.resolve(token, { jetonJoueur: () => this.auth.joueurCourant?.token ?? null });
+        try {
+            this.contexte = await this.launches.resolve(token, { jetonJoueur: () => this.auth.joueurCourant?.token ?? null });
+        } catch (erreur) {
+            this.relance.surErreur(erreur);
+            throw erreur;
+        }
+        this.relance.retenir();
         this.poste.surLancement(); // écran du musée : badges, inactivité, rien du joueur dans le navigateur
         this.rfid.actualiserSimulateur(); // « Aperçu » de l'admin : badges simulés
         if (this.contexte) {

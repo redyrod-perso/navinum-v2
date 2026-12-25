@@ -1,20 +1,20 @@
 /*
  * Quiz (#234) : styles propres au quiz, sur le thème Navinum (/theme/navinum.css). Uniquement des variables --nv-* :
  * aucune couleur en dur (marque blanche). Les animations ne jouent que sans prefers-reduced-motion.
- * Design « Cartel de musée » (partie 2/2) : la question est le cartel d'une œuvre (papier, typographie à empattements
- * du système), les réponses de grandes étiquettes, la fin un podium. Ergonomie téléphone (#427, partie 3/4) : score
+ * Design « Cartel de musée » (partie 2/2) : la question est le cartel d'une œuvre (surface du thème, typographie à
+ * empattements du système), les réponses de grandes étiquettes, la fin un podium. Ergonomie téléphone (#427, partie 3/4) : score
  * façon arcade entre les coins Navinum, temps en barre fine, places réservées (aucun saut de mise en page).
  */
 
 :root {
     /* Coins Navinum (#427) : bande du haut (portrait) ou de gauche (téléphone couché) que le jeu laisse libre */
     --quiz-coins: calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge));
-    /* Cartel : papier clair et encre, quel que soit le thème (variables de la palette Navinum) */
-    --quiz-papier: var(--nv-sable-50);
-    --quiz-papier-filet: var(--nv-sable-300);
-    --quiz-encre: var(--nv-nuit-800);
-    --quiz-encre-douce: var(--nv-nuit-600);
-    --quiz-encre-surtitre: var(--nv-or-fonce);
+    /* Cartel : surface et textes du thème (nuit ou sable), sans fond clair sur un écran sombre */
+    --quiz-papier: var(--nv-surface);
+    --quiz-papier-filet: var(--nv-bordure);
+    --quiz-encre: var(--nv-texte);
+    --quiz-encre-douce: var(--nv-texte-doux);
+    --quiz-encre-surtitre: var(--nv-progression-texte);
     /* Polices du système uniquement (aucune ressource en ligne) */
     --quiz-police-cartel: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
 }
@@ -124,11 +124,12 @@ html:has(.quiz-partie) { overflow: hidden; }
 
 .quiz-quitter { min-height: 44px; padding-inline: var(--nv-esp-3); font-size: var(--nv-taille-petite); }
 
-/* Cartel : papier, surtitre en capitales, œuvre en italique, énoncé à empattements */
+/* Cartel : surtitre en capitales, œuvre en italique, énoncé à empattements */
 .cartel {
     background: var(--quiz-papier);
     color: var(--quiz-encre);
-    border-radius: 4px;
+    border: 1px solid var(--quiz-papier-filet);
+    border-radius: var(--nv-rayon);
     padding: 18px 20px 20px;
     box-shadow: var(--nv-ombre);
     display: flex;
@@ -141,10 +142,8 @@ html:has(.quiz-partie) { overflow: hidden; }
     width: 100%;
     height: 150px;
     object-fit: cover;
-    border-radius: 2px;
+    border-radius: var(--nv-rayon-petit);
     background: var(--quiz-papier-filet);
-    outline: 6px solid var(--nv-sable-100);
-    outline-offset: -6px;
 }
 .cartel__surtitre { font-size: 0.6875rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--quiz-encre-surtitre); }
 .cartel__titre { font-family: var(--quiz-police-cartel); font-size: 1.1875rem; font-weight: var(--nv-graisse-forte); }
@@ -296,7 +295,7 @@ html:has(.quiz-partie) { overflow: hidden; }
     gap: 2px;
     padding-top: var(--nv-esp-3);
     background: var(--nv-corail-fonce);
-    color: var(--quiz-papier);
+    color: var(--nv-sable-50);
     transform-origin: bottom;
 }
 .podium__place--1 .podium__marche { --quiz-marche: 180px; background: var(--nv-recompense); color: var(--nv-sur-recompense); }
@@ -308,7 +307,7 @@ html:has(.quiz-partie) { overflow: hidden; }
 .classement-suite li { display: flex; align-items: center; gap: var(--nv-esp-3); padding: var(--nv-esp-3) 14px; border-radius: var(--nv-rayon); background: var(--nv-surface); }
 .classement-suite__rang { width: 24px; color: var(--nv-texte-doux); font-weight: 700; }
 .classement-suite__nom { flex: 1; min-width: 0; }
-.quiz-fin__score { align-items: center; text-align: center; gap: 2px; }
+.quiz-fin__score { align-items: center; justify-content: center; text-align: center; gap: 2px; }
 .quiz-fin__score .quiz-chiffres { font-size: 3rem; line-height: 1.1; }
 .quiz-fin__score .quiz-sur { color: var(--quiz-encre-douce); }
 .quiz-gains { flex-direction: row; align-items: center; gap: 14px; padding: 14px 18px; }
@@ -476,7 +475,7 @@ html:has(.quiz-partie) { overflow: hidden; }
 .quiz-lancement { display: flex; flex-direction: column; gap: var(--nv-esp-3); }
 .quiz-lancement .theme-selection { margin-bottom: 0; }
 .quiz-lancement__actions { position: sticky; bottom: 0; display: flex; gap: var(--nv-esp-2); padding-block: var(--nv-esp-2); background: var(--nv-surface); }
-.quiz-lancement__actions .nv-bouton { min-height: 48px; flex: 1; }
+.quiz-lancement__actions .nv-bouton { min-height: 48px; flex: 1; padding-inline: var(--nv-esp-3); white-space: nowrap; }
 .quiz-lancement__actions .nv-bouton--principal { flex: 2; }
 
 /* Écrans communs d'entrée en partie (#426) : toute la page, sans les marges de #root ; le reste centré */

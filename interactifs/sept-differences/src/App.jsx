@@ -18,6 +18,9 @@ api.onError((info) => console.warn(`[7 différences] ${info.code} :`, info.messa
 /** Envoie un événement de partie (lancé par Navinum seulement) ; gains renvoyés, jamais bloquant. */
 const suivre = (type, payload) => api.gamification.evenement(type, payload).catch(() => null);
 
+/** Dernière différence trouvée (ou temps écoulé) : les images restent seules ce temps-là avant le résultat (ms). */
+const PAUSE_AVANT_BILAN = 1500;
+
 export default function App() {
     const [chargement, setChargement] = useState({ config: null, ctx: null, manifest: null, duPoste: false, erreur: null });
     const partieRef = useRef(null);
@@ -52,7 +55,7 @@ export default function App() {
     if (!pseudo) return <Ecran><p className="nv-doux" aria-live="polite">Chargement…</p></Ecran>;
 
     // Borne : le joueur qui a donné son nom est déconnecté en fin de partie ; « Joueur suivant » ramène à la saisie du nom
-    return <Partie partie={partieRef.current} config={config} pseudo={pseudo} lance={Boolean(chargement.ctx)} duPoste={chargement.duPoste} joueurSuivant={() => setPseudo('')} />;
+    return <Partie partie={partieRef.current} config={config} pseudo={pseudo} duPoste={chargement.duPoste} joueurSuivant={() => setPseudo('')} />;
 }
 
 function Ecran({ children }) {
@@ -110,7 +113,7 @@ function PanneauRejouer({ partie, seul }) {
     return <div ref={ref} />;
 }
 
-function Partie({ partie, config, pseudo, lance, duPoste, joueurSuivant }) {
+function Partie({ partie, config, pseudo, duPoste, joueurSuivant }) {
     const etat = usePartie(partie);
     const scenes = config.scenes;
     const [erreur, setErreur] = useState(null);
@@ -123,9 +126,10 @@ function Partie({ partie, config, pseudo, lance, duPoste, joueurSuivant }) {
         await partie.demarrer(s.id, { epreuve: `/scenes/${index}/differences` });
         suivre('differences.started', { scene: s.id, mode: config.mode, joueurs: partie.etat().joueurs.length, groupe: partie.etat().groupe });
     };
+    const seul = useRef(false); // « Jouer seul » : le « Retour » du choix de la scène ne mène pas à la salle d'attente
     const actions = useRef({});
     actions.current = {
-        lancer: () => (scenes.length > 1 ? new Promise((resolve) => setLancement({ resolve })) : demarrerScene(scenes[0])),
+        lancer: () => (scenes.length > 1 ? new Promise((resolve) => setLancement({ resolve, seul: seul.current })) : demarrerScene(scenes[0])),
     };
     const entree = useMemo(() => api.multijoueur.entree(partie, {
         nom: () => pseudo,
@@ -133,8 +137,13 @@ function Partie({ partie, config, pseudo, lance, duPoste, joueurSuivant }) {
         lancer: () => actions.current.lancer(),
         // « Jouer seul » : une partie créée, puis lancée comme par le créateur (choix de la scène compris)
         seulChoisi: async () => {
-            await entreeRef.current.creer();
-            if (partie.etat().etape === 'lobby') await entreeRef.current.lancer();
+            seul.current = true;
+            try {
+                await entreeRef.current.creer();
+                if (partie.etat().etape === 'lobby') await entreeRef.current.lancer();
+            } finally {
+                seul.current = false;
+            }
         },
     }), [partie, pseudo]);
     const entreeRef = useRef(entree);
@@ -177,7 +186,7 @@ function Partie({ partie, config, pseudo, lance, duPoste, joueurSuivant }) {
         return (
             <>
                 <div hidden={Boolean(lancement) && etat.etape === 'lobby'}><VueEntree entree={entree} /></div>
-                {lancement && etat.etape === 'lobby' && <ChoixScene scenes={scenes} config={config} onLancer={(s) => fermer(demarrerScene(s))} onRetour={() => fermer()} />}
+                {lancement && etat.etape === 'lobby' && <ChoixScene scenes={scenes} config={config} onLancer={(s) => fermer(demarrerScene(s))} {...retourDuChoix(entree, partie, lancement.seul, fermer)} />}
                 {ecranEntree === 'choix' && !lancement && (
                     <main className="nv-conteneur sd-ecran sd-intro">
                         <p className="nv-doux">Compare les deux images et trouve les différences, seul contre le chrono ou à plusieurs.</p>
@@ -189,11 +198,18 @@ function Partie({ partie, config, pseudo, lance, duPoste, joueurSuivant }) {
     }
 
     const indexScene = Math.max(0, scenes.findIndex((s) => s.id === etat.variante));
-    return <Jeu partie={partie} etat={etat} scene={scenes[indexScene]} config={config} agir={agir} erreur={erreur} lance={lance} duPoste={duPoste} joueurSuivant={joueurSuivant} rejouerSeul={rejouerSeul} />;
+    return <Jeu partie={partie} etat={etat} scene={scenes[indexScene]} config={config} agir={agir} erreur={erreur} duPoste={duPoste} joueurSuivant={joueurSuivant} rejouerSeul={rejouerSeul} />;
+}
+
+/** « Retour » du choix : la salle d'attente à plusieurs ; seul, les autres jeux (l'entrée du jeu sur une borne). */
+function retourDuChoix(entree, partie, seul, fermer) {
+    if (!seul) return { retour: 'Retour', onRetour: () => fermer() };
+    const sortie = entree.sortie();
+    return { retour: sortie ?? 'Retour', onRetour: () => (sortie ? entree.versPortail() : partie.quitter()) };
 }
 
 /** Choix de la scène au lancement (créateur) : niveau (#166, s'il existe des scènes difficiles) puis scène. */
-function ChoixScene({ scenes, config, onLancer, onRetour }) {
+function ChoixScene({ scenes, config, onLancer, onRetour, retour }) {
     const niveauDe = (s) => (s.niveau === 'difficile' ? 'difficile' : 'facile');
     const niveaux = [...new Set(scenes.map(niveauDe))];
     const [niveau, setNiveau] = useState(niveauDe(scenes[0]));
@@ -232,14 +248,14 @@ function ChoixScene({ scenes, config, onLancer, onRetour }) {
                 ))}
             </div>
             <div className="sd-lancement__actions">
-                <button type="button" className="nv-bouton" onClick={onRetour}>Retour</button>
+                <button type="button" className="nv-bouton" onClick={onRetour}>{retour}</button>
                 <button type="button" className="nv-bouton nv-bouton--principal sd-lancer" onClick={() => onLancer(scene)}>Lancer la partie</button>
             </div>
         </main>
     );
 }
 
-function Jeu({ partie, etat, scene, config, agir, erreur, lance, duPoste, joueurSuivant, rejouerSeul }) {
+function Jeu({ partie, etat, scene, config, agir, erreur, duPoste, joueurSuivant, rejouerSeul }) {
     const [maintenant, setMaintenant] = useState(() => api.horloge.maintenant());
     const [rate, setRate] = useState(null);
     const [indice, setIndice] = useState(null);
@@ -255,6 +271,20 @@ function Jeu({ partie, etat, scene, config, agir, erreur, lance, duPoste, joueur
     const [gains, setGains] = useState(undefined);
     const jeu = etat.epreuve;
     const termine = etat.etape === 'terminee';
+    // Fin de partie : 'jeu' (images seules, un instant), puis 'bilan' (résultat par-dessus) ⇄ 'images' (revoir les différences)
+    const [vue, setVue] = useState(termine ? 'bilan' : 'jeu'); // page rechargée après la fin : le résultat tout de suite
+    const plateau = useRef(null);
+    const voirResultat = useRef(null);
+    useEffect(() => {
+        if (!termine) { setVue('jeu'); return undefined; }
+        setZoom(1); // toutes les différences à l'écran
+        const minuteur = setTimeout(() => setVue('bilan'), PAUSE_AVANT_BILAN);
+        return () => clearTimeout(minuteur);
+    }, [termine]);
+    useEffect(() => {
+        plateau.current.inert = vue === 'bilan'; // sous le résultat : ni clavier ni lecteur d'écran
+        if (vue === 'images') voirResultat.current?.focus();
+    }, [vue]);
 
     useEffect(() => {
         if (termine) return undefined;
@@ -306,10 +336,14 @@ function Jeu({ partie, etat, scene, config, agir, erreur, lance, duPoste, joueur
     const moi = etat.joueurs.find((j) => j.moi) || { score: 0, erreurs: 0, indices: 0 };
     const compteur = compteurArcade({ trouvees: trouvees.length, total: jeu ? jeu.total : 7, restant, erreurs: moi.erreurs, termine });
 
+    const alerte = erreur && <p className="nv-alerte nv-alerte--erreur sd-erreur" role="alert">{erreur}</p>;
+
     // Écran de jeu (#427, partie 3/4) : score façon arcade entre les coins Navinum, une ligne d'annonce réservée, les
-    // deux images, les outils (zoom, indice) en boutons-icônes. Consigne, crédit et anecdotes sous les images.
+    // deux images, les outils (zoom, indice) en boutons-icônes. Tout tient dans l'écran, sans défilement.
+    // Fin de partie : le résultat se pose sur les images, qu'on peut revoir avec leurs repères.
     return (
-        <main className={`sd-jeu${termine ? ' sd-jeu--termine' : ''}`}>
+        <>
+        <main className="sd-jeu" ref={plateau}>
             <header className="sd-hud">
                 <p className={`nv-arcade sd-arcade${compteur.urgent ? ' sd-arcade--urgent' : ''}`} role="img" aria-label={compteur.libelle}>
                     <BlocArcade libelle="Trouvées" valeur={compteur.trouvees} />
@@ -318,18 +352,17 @@ function Jeu({ partie, etat, scene, config, agir, erreur, lance, duPoste, joueur
                 </p>
             </header>
             <h1 className="sd-titre sd-titre-scene">{scene.titre}{scene.niveau === 'difficile' && <span className="nv-badge sd-badge-niveau">Difficile</span>}</h1>
-            <p className="sd-annonce" aria-live="polite">{annonce}</p>
+            <p className="sd-annonce" aria-live="polite">{vue === 'jeu' ? annonce : ''}</p>
             <p className="sd-position nv-lecteur" aria-live="polite">{position}</p>
-            <p className="sd-consigne nv-doux">{termine ? '' : (config.mode === 'cooperatif'
+            <p className="sd-consigne nv-doux">{config.mode === 'cooperatif'
                 ? 'Avec ton équipe, touche les différences sur l’une ou l’autre image. Un mauvais clic coûte des points.'
-                : 'Touche une différence sur l’une ou l’autre image : le premier qui la trouve marque. Un mauvais clic coûte des points.')}</p>
-            {!termine && <p id="sd-aide-clavier" className="nv-petit nv-doux sd-aide-clavier">Au clavier : flèches pour déplacer le viseur (Maj pour un pas fin, Origine pour le recentrer), Entrée ou Espace pour désigner une différence.</p>}
-            {erreur && <p className="nv-alerte nv-alerte--erreur sd-erreur" role="alert">{erreur}</p>}
+                : 'Touche une différence sur l’une ou l’autre image : le premier qui la trouve marque. Un mauvais clic coûte des points.'}</p>
+            <p id="sd-aide-clavier" className="nv-petit nv-doux sd-aide-clavier">Au clavier : flèches pour déplacer le viseur (Maj pour un pas fin, Origine pour le recentrer), Entrée ou Espace pour désigner une différence.</p>
 
             <div className="sd-images" style={{ '--sd-zoom': zoom }}>
-                <Scene image={scene.image} alt={`Image d'origine : ${scene.texteAlternatif || scene.titre}`} scene={scene} trouvees={trouvees} rate={rate} indice={indice} onPoint={cliquer} desactive={termine}
+                <Scene image={scene.image} alt={`Image d'origine : ${scene.texteAlternatif || scene.titre}`} scene={scene} trouvees={trouvees} rate={rate} indice={termine ? null : indice} onPoint={cliquer} desactive={termine}
                     viseur={viseur} onViseur={deplacerViseur} aide="sd-aide-clavier" />
-                <Scene image={scene.imageModifiee} alt={`Image modifiée : ${scene.texteAlternatif || scene.titre}`} scene={scene} trouvees={trouvees} rate={rate} indice={indice} onPoint={cliquer} desactive={termine}
+                <Scene image={scene.imageModifiee} alt={`Image modifiée : ${scene.texteAlternatif || scene.titre}`} scene={scene} trouvees={trouvees} rate={rate} indice={termine ? null : indice} onPoint={cliquer} desactive={termine}
                     viseur={viseur} onViseur={deplacerViseur} aide="sd-aide-clavier" />
             </div>
             <div className="sd-outils" role="group" aria-label="Outils">
@@ -338,24 +371,19 @@ function Jeu({ partie, etat, scene, config, agir, erreur, lance, duPoste, joueur
                 {!termine && <button type="button" className="sd-outil" onClick={demanderIndice} aria-label="Indice (coûte des points)" title="Un indice coûte des points"><Icone nom="indice" /></button>}
                 {/* Sortie pendant le jeu (#532) : la partie est quittée (plus de reprise), retour à l'entrée */}
                 {!termine && <button type="button" className="sd-outil" onClick={() => agir(() => partie.quitter())} aria-label="Quitter la partie" title="Quitter la partie"><Icone nom="quitter" /></button>}
+                {vue === 'images' && <button type="button" ref={voirResultat} className="nv-bouton nv-bouton--principal sd-voir-resultat" onClick={() => setVue('bilan')} aria-label="Voir mon résultat">
+                    <span className="sd-voir-resultat__long">Voir mon résultat</span><span className="sd-voir-resultat__court">Résultat</span>
+                </button>}
             </div>
             {scene.credit && <p className="nv-petit nv-doux sd-credit">{scene.credit}</p>}
-
-            {termine && <Fin etat={etat} gains={gains} partie={partie} lance={lance} borne={Boolean(config.modeBorne)} duPoste={duPoste} joueurSuivant={joueurSuivant} rejouerSeul={rejouerSeul} />}
-
-            <section className="nv-panneau sd-anecdotes" aria-label="Différences trouvées">
-                <h2>Ce que tu as découvert</h2>
-                {trouvees.length === 0 && <p className="nv-doux">Chaque différence trouvée dévoile une anecdote.</p>}
-                <ol>
-                    {trouvees.map((t) => (
-                        <li key={t.index} className="nv-apparition">
-                            <strong>{t.revele.libelle}</strong> <span className="nv-petit nv-doux">— trouvée par {t.joueur}</span>
-                            {t.revele.anecdote && <p>{t.revele.anecdote}</p>}
-                        </li>
-                    ))}
-                </ol>
-            </section>
         </main>
+        {alerte}
+        {termine && vue !== 'jeu' && (
+            <div className="sd-fini" hidden={vue === 'images'}>
+                <Fin etat={etat} gains={gains} partie={partie} visible={vue === 'bilan'} revoir={() => setVue('images')} borne={Boolean(config.modeBorne)} duPoste={duPoste} joueurSuivant={joueurSuivant} rejouerSeul={rejouerSeul} credit={scene.credit} />
+            </div>
+        )}
+        </>
     );
 }
 
@@ -393,18 +421,18 @@ function ScoreFinal({ points }) {
 
 /**
  * Écran de fin (#453), comme les autres jeux après #427 : résultat, score final en compteur arcade, différences
- * trouvées et durée, classement à plusieurs, « Rejouer » (« Joueur suivant » en borne) et « Retour au parcours »
+ * trouvées et durée, classement à plusieurs, « Rejouer » (« Joueur suivant » en borne) et « Autres jeux »
  * (« Terminer » pour le joueur d'un écran du musée, #5), puis les gains (sous les boutons :
  * leur arrivée ne décale rien). Partie jouée seul (hors borne) : panneau « Rejouer avec d'autres » (#503) à la place des
- * boutons. Résultat annoncé (`role="status"`), focus sur « Rejouer » (« Rejouer seul »), sans faire défiler le résultat.
+ * boutons. « Revoir les différences » replie le résultat (`revoir`). Résultat annoncé (`role="status"`), focus sur « Rejouer » (« Rejouer seul »), sans faire défiler le résultat.
  */
-function Fin({ etat, gains, partie, lance, borne, duPoste, joueurSuivant, rejouerSeul }) {
+function Fin({ etat, gains, partie, visible, revoir, borne, duPoste, joueurSuivant, rejouerSeul, credit }) {
     const bilan = bilanFin({ joueurs: etat.joueurs, epreuve: etat.epreuve, debut: etat.debut, gagnant: etat.gagnant, victoire: etat.victoire });
     // Lu une fois : le coéquipier qui quitte ensuite l'écran de fin ne change pas les boutons de celui qui reste
     const [avecDautres] = useState(() => !borne && api.multijoueur.equipe.joueeSeul(etat));
     const suivant = borne && !duPoste;
     const suite = useRef(null);
-    useEffect(() => suite.current?.querySelector(avecDautres ? '[data-cle="seul"]' : 'button')?.focus({ preventScroll: avecDautres }), []);
+    useEffect(() => { if (visible) suite.current?.querySelector(avecDautres ? '[data-cle="seul"]' : 'button')?.focus({ preventScroll: avecDautres }); }, [visible]);
     return (
         <section className="nv-panneau nv-pile sd-fin nv-pop" aria-labelledby="sd-fin-titre">
             <p className="nv-lecteur" role="status">{bilan.annonce}</p>
@@ -416,6 +444,7 @@ function Fin({ etat, gains, partie, lance, borne, duPoste, joueurSuivant, rejoue
                     {bilan.duree && <BlocArcade libelle="Durée" valeur={bilan.duree} />}
                 </p>
             </div>
+            <button type="button" className="nv-bouton sd-fin__revoir" onClick={revoir}>{bilan.trouvees > 0 ? 'Revoir les différences' : 'Revoir les images'}</button>
             {bilan.plusieurs && (
                 <table className="sd-classement">
                     <caption className="nv-lecteur">Classement</caption>
@@ -429,7 +458,7 @@ function Fin({ etat, gains, partie, lance, borne, duPoste, joueurSuivant, rejoue
                         <button type="button" className="nv-bouton nv-bouton--principal" onClick={() => partie.quitter().then(() => suivant && joueurSuivant())}>{suivant ? 'Joueur suivant' : 'Rejouer'}</button>
                         {duPoste
                             ? <button type="button" className="nv-bouton" onClick={() => api.poste.terminer()}>Terminer</button>
-                            : <button type="button" className="nv-bouton" onClick={() => api.bandeau.retourPortail()}>{lance ? 'Retour au parcours' : 'Retour au portail'}</button>}
+                            : <button type="button" className="nv-bouton" onClick={() => api.bandeau.retourPortail()}>{api.bandeau.libelleRetour()}</button>}
                     </>
                 )}
             </div>
@@ -454,6 +483,7 @@ function Fin({ etat, gains, partie, lance, borne, duPoste, joueurSuivant, rejoue
                     </>
                 )}
             </div>
+            {credit && <p className="nv-petit nv-doux sd-fin__credit">{credit}</p>}
         </section>
     );
 }

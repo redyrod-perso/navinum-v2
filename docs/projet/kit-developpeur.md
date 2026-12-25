@@ -80,6 +80,7 @@ Il montre, dans `src/main.js`, `src/ecrans/` et `src/jeu/` :
 | Besoin | Dans le modèle |
 |---|---|
 | Configuration réglée dans l'admin (sans les champs secrets) | `api.configuration.charger()` |
+| Lancement inconnu ou expiré (`?nv=`) : « Ce jeu doit être relancé » et « Retour à l'accueil » | rien à faire : la librairie l'affiche dès `api.launch()` ou `api.configuration.charger()` (0.100.0), et lève toujours l'erreur |
 | Joueur connecté par le portail, en place sur un écran du musée, ou pseudo saisi sur une borne | `api.auth.exigerJoueur()` / `api.auth.joueurDeBorne()` / `api.auth.connecter({ pseudo, memoriser: false })` |
 | Fin de partie d'un joueur de l'écran du musée : « Rejouer » et « Terminer » | `api.poste.terminer()` (`src/ecrans/fin.js`, #5) |
 | Coins Navinum (portail et plein écran à gauche ; avatar, profil, « Ce n'est pas moi » à droite) | `api.bandeau.afficher()` |
@@ -135,9 +136,11 @@ Tous les jeux multijoueurs utilisent les **mêmes écrans** pour entrer en parti
 le thème (composant `nv-entree`, variables `--nv-*`) : pas de salle d'attente propre au jeu, pas de liste de groupes,
 pas de champ qui affiche le lien.
 
-1. **Créer ou rejoindre** : « Créer une partie », « Rejoindre une partie » et, si le jeu le déclare, « Jouer seul ».
+1. **Créer ou rejoindre** : « Créer une partie », « Rejoindre une partie » et, si le jeu le déclare, « Jouer seul » ; « Autres jeux »
+   ramène au portail (0.100.0, pas sur une borne). Un écran de votre jeu ouvert par « Jouer seul » (choix du niveau) ne revient
+   **jamais** à la salle d'attente : `entree.versPortail()`, texte `entree.sortie()` (null sur une borne : `partie.quitter()`).
 2. **Salle d'attente du créateur** : code à 4 caractères (sans 0, O, 1 ni I), « Partager » (applications du téléphone,
-   Web Share API ; masqué si l'appareil ne l'a pas) et « Copier le lien », joueurs arrivés, places libres, « Lancer la
+   Web Share API ; sans elle, « Envoyer par e-mail », sauf sur une borne ou un écran du musée) et « Copier le lien », joueurs arrivés, places libres, « Lancer la
    partie » actif à partir du minimum de joueurs. **Seul le créateur partage.**
 3. **Saisie du code** : 4 cases ; minuscules, espaces et tirets tolérés.
 4. **Salle d'attente d'un invité** : joueurs, code, « Quitter la partie ». Ouvrir le lien partagé (`?nvgroupe=<code>`)
@@ -1232,11 +1235,13 @@ coins ni le thème n'affichent de pause d'eux-mêmes.
 
 Le coin gauche a une icône maison : **maintenue 1,5 s**, elle ramène le joueur au portail (page de l'exposition du
 lancement, sinon accueil). Pas de boîte « oui / non » : l'appui maintenu est la confirmation ; un appui bref affiche
-« Maintenez pour revenir au portail ».
+« Maintiens pour revenir à l'accueil ».
 
 - **À faire dans le jeu** : rien, sauf s'il doit enregistrer quelque chose avant le départ :
   `api.bandeau.afficher({ avantPortail: () => api.memoire.ecrire(etat) })` (attendu 2 s au plus, jamais bloquant).
 - **États** : bouton affiché par défaut, désactivé pendant le départ ; `portail: false` le masque (borne dédiée).
+- **Bouton de votre écran de fin** : texte `api.bandeau.libelleRetour()` (« Autres jeux », ou « Retour à l'accueil » sans exposition,
+  0.100.0), action `api.bandeau.retourPortail()`. Jamais « musée », « visite » ou « parcours » : le jeu se joue aussi en ligne.
 - **Comportements** : relâcher avant 1,5 s annule ; au clavier, maintenir Entrée ou Espace.
 
 ### Avatar dessiné du joueur (`NavinumAPI.avatar`, 0.55.0, #404)
@@ -1676,6 +1681,15 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   tenez-vous-y partout. Un étal haut de 2,3 m « depuis le sol », comparé tel quel à l'altitude de la caméra, reste sous
   terre dès que le sol monte : la caméra le traverse. Dans WorldTrip, les obstacles posés (bas à 0) sont relevés du sol
   une fois pour la caméra (`obstaclesPourCamera()`, `src/logique/camera.js`) ; testez-le sur un sol en hauteur.
+- **Caméra à la 3e personne près des obstacles** (WorldTrip 0.70.1 et 0.70.2, `src/logique/camera.js`) : l'obstacle qui arrête le
+  personnage n'est pas toujours celui qui doit arrêter la caméra.
+  - Un **petit objet** (poteau, pile, étal) ne la rapproche pas ; elle passe au-dessus si elle devait finir dedans.
+  - Un **toit en pente** (tente) a sa vraie forme, pas un bloc droit : sinon, un mur invisible à son bord.
+  - Un **mur** la fait d'abord monter un peu, le regard relevé vers les lieux, puis se rapprocher en ~0,2 s, jamais en une image.
+  - **Une caméra qui tourne seule change le sens des commandes** (« droite » dépend d'où elle regarde) : gardez le cap de la touche
+    tenue, sinon le personnage court en rond (`src/logique/drone.js`). Et si le joueur la tourne, elle lui obéit.
+  - **À tester en jeu** : buter contre chaque sorte d'objet, le longer, tourner la caméra autour. Une course en ligne droite ne montre
+    presque rien ; rejouer la caméra hors du jeu, avec des virages, sur les vrais obstacles désigne vite les fautifs.
 - **Un décor tiré au sort par un script doit connaître les trajets du jeu** (#516) : le ferry-boat de WorldTrip
   traversait un voilier posé au hasard. Faites lire au script le plan de la scène (routes, points d'intérêt), laissez
   la place vide sans changer les tirages suivants, et écrivez les emprises posées dans un petit fichier versionné que
@@ -2785,7 +2799,7 @@ hauteur manque le plus.
     paysage) : deux images qui se partagent la place restante, côte à côte en paysage et l'une sous l'autre
     en portrait, grâce aux *container queries*
     (`container-type: size` puis `width: min(100cqw, 100cqh * ratio)`). Le zoom agrandit l'image dans son cadre, qui
-    défile seul. Le choix de la scène au lancement garde ses boutons en bas de l'écran. En fin de partie, le résultat s'affiche avant les images ;
+    défile seul. Le choix de la scène au lancement garde ses boutons en bas de l'écran. En fin de partie, le résultat se pose sur les images, qu'on peut revoir (1.14.0) ;
   - **quiz** (1.6.0, #427) : **places réservées**, l'exemple pour un jeu riche en texte. Chaque bloc a une hauteur
     fixe (lignes coupées, `line-clamp`), la réponse s'écrit dans une zone déjà en place, l'anecdote prend la case de
     l'image : rien ne bouge quand la réponse arrive. Score arcade rendu par React avec les classes `nv-arcade`. En

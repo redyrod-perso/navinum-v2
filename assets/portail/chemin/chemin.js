@@ -173,7 +173,11 @@ export class Chemin {
         this.duFondVersLAvant = this.plan.scenes.map((_, i) => i).sort((a, b) => this.plan.scenes[b].z - this.plan.scenes[a].z);
         if (this.espace) this.espace.style.height = `${this.plan.hauteurPage}px`;
         if (place === null) {
-            if (this.depart !== null) this.allerA(this.depart, { doux: false });
+            if (this.depart !== null) {
+                this.allerA(this.depart, { doux: false });
+                // Déjà dépassées, encore à l'écran : elles s'ouvrent dès que leurs images sont là, sans qu'on y retourne
+                this.plan.scenes.forEach(({ v }, i) => { this.etats[i].vue ||= v <= this.depart; });
+            }
             this.avancee = this.cible;
         }
         else if (pas !== this.plan.pas) this.allerA(place, { doux: false });

@@ -1,5 +1,5 @@
 /*
- * Menu (Échap ou bouton « Menu ») : qualité, vitesse de la caméra, axe vertical, mouvements réduits, couleur du
+ * Menu (Échap ou bouton « Menu ») : qualité, vitesse de la caméra, axe vertical, mouvements réduits, sons, couleur du
  * personnage, « Le compagnon parle de lui-même » (voyage seul avec compagnon, #484), aide (« Revoir le tutoriel », « Conseils
  * dans le jeu », #582, toutes les commandes), « Reprendre ». Chaque réglage s'applique aussitôt (`surChanger(options)`) ; il est gardé à la
  * fermeture du menu (api.memoire, voir main.js).
@@ -13,7 +13,7 @@ const QUALITES = [['auto', 'Auto'], ['basse', 'Basse'], ['haute', 'Haute']];
 
 export const AIDE_CLAVIER = [
     ['ZQSD, WASD ou flèches', 'se déplacer'],
-    ['Maj', 'courir'],
+    ['Maj', 'courir (très vite au bout de 5 s, si la voie est libre)'],
     ['Souris, bouton enfoncé', 'tourner la caméra'],
     ['Molette, pincer au pavé tactile, + et −', 'zoomer (de tout près à la vue de dessus)'],
     ['E ou Entrée', 'parler, examiner'],
@@ -23,7 +23,7 @@ export const AIDE_CLAVIER = [
     ['Échap', 'menu'],
 ];
 export const AIDE_TACTILE = [
-    ['Joystick en bas à droite', 'se déplacer (à fond : courir)'],
+    ['Joystick en bas à droite', 'se déplacer (à fond : courir, puis très vite au bout de 5 s si la voie est libre)'],
     ['Glisser sur la scène', 'tourner la caméra'],
     ['Pincer, ou boutons + et − à droite', 'zoomer (même joystick tenu)'],
     ['Bouton « Parler », en bas', 'parler ; « Examiner » ou « Monter » selon l’endroit'],
@@ -84,6 +84,9 @@ export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true
                     onchange: (e) => changer('reduit', e.target.checked),
                 }),
                 el('span', {}, 'Réduire les mouvements')),
+            el('label', { class: 'wt-menu__case' },
+                el('input', { type: 'checkbox', checked: options.sons !== false, onchange: (e) => changer('sons', e.target.checked) }),
+                el('span', {}, 'Sons du jeu')),
             // Décoché : il ne parle que quand on le lui demande (réponses, indices, répliques d'étape)
             compagnon ? el('label', { class: 'wt-menu__case' },
                 el('input', { type: 'checkbox', checked: options.parleSeul !== false, onchange: (e) => changer('parleSeul', e.target.checked) }),

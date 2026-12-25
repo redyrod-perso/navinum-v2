@@ -133,8 +133,9 @@ function nouveauJoueur(rang, depart, vies, score) {
 
 /**
  * @param {ReturnType<import('./niveaux.js').normaliserNiveau>} niveau
- * @param {{joueurs?: number, vies?: number, scores?: number[], graine?: number, largeur?: number, hauteur?: number}} [options]
- *        `joueurs` : nombre de joueurs (2 par défaut, 6 au plus) ; `scores` : score de chacun au départ (cumulé)
+ * @param {{joueurs?: number, humains?: number, vies?: number, scores?: number[], graine?: number, largeur?: number, hauteur?: number}} [options]
+ *        `joueurs` : nombre de joueurs (2 par défaut, 6 au plus) ; `scores` : score de chacun au départ (cumulé) ;
+ *        `humains` : joueurs qui ne sont pas des robots (tous par défaut)
  */
 export function creerNiveau(niveau, options = {}) {
     const largeur = options.largeur ?? LARGEUR;
@@ -159,9 +160,11 @@ export function creerNiveau(niveau, options = {}) {
         /** Ennemis et objets suivis (#335) : simulés par l'hôte, avancés ici sans hasard entre deux de ses états. */
         suivi: false,
     };
-    // Ennemis moins nombreux à plusieurs (réglages `rodeursAPlusieurs`, `gardiensAPlusieurs` du niveau)
-    const nbRodeurs = n > 1 ? niveau.rodeursAPlusieurs ?? niveau.rodeurs : niveau.rodeurs;
-    const nbGardiens = n > 1 ? niveau.gardiensAPlusieurs ?? niveau.gardiens : niveau.gardiens;
+    // Ennemis moins nombreux à plusieurs (réglages `rodeursAPlusieurs`, `gardiensAPlusieurs` du niveau) ; seul face à des
+    // robots, le joueur a tous ceux du niveau
+    const aPlusieurs = Math.min(n, options.humains ?? n) > 1;
+    const nbRodeurs = aPlusieurs ? niveau.rodeursAPlusieurs ?? niveau.rodeurs : niveau.rodeurs;
+    const nbGardiens = aPlusieurs ? niveau.gardiensAPlusieurs ?? niveau.gardiens : niveau.gardiens;
     for (let k = 0; k < nbRodeurs; k += 1) {
         const angle = (Math.PI / 4) * (1 + 2 * Math.floor(aleatoire() * 4)) + (aleatoire() - 0.5) * 0.4;
         etat.rodeurs.push({

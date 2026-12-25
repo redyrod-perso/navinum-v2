@@ -199,6 +199,8 @@ body.nv {
 .nv-pile > * + * { margin-top: var(--nv-esp-4); }
 .nv-rangee { display: flex; flex-wrap: wrap; gap: var(--nv-esp-2); align-items: center; }
 .sr-only, .nv-lecteur { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* Zone d'annonce posée à la fin de la page par la librairie : en haut, sinon elle allonge d'un pixel un jeu plein écran */
+body > .nv-lecteur { position: fixed; top: 0; left: 0; }
 
 /* ---------------------------------------------------------------- Mise en page */
 .nv-conteneur { width: min(100% - 2 * var(--nv-esp-4), 72rem); margin-inline: auto; }
@@ -597,7 +599,7 @@ body.nv {
     border: 1px solid var(--nv-bordure); border-radius: var(--nv-rayon-grand); background: var(--nv-surface);
 }
 .nv-entree__code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 3.25rem; line-height: 1; font-weight: 800; letter-spacing: 0.22em; }
-.nv-entree__partage { display: flex; gap: var(--nv-esp-2); }
+.nv-entree__partage { display: flex; flex-wrap: wrap; gap: var(--nv-esp-2); }
 .nv-entree__partage > .nv-bouton { flex: 1; padding: 0 var(--nv-esp-3); white-space: nowrap; }
 .nv-entree__carte-code { container-type: inline-size; }
 /* Carte étroite (téléphone couché) : « Partager » et « Copier le lien » sans icône, sur une ligne */
@@ -636,6 +638,7 @@ body.nv {
 .nv-entree__statut-titre { font-size: var(--nv-taille-titre-3); font-weight: 800; }
 .nv-entree__code-petit { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-weight: 800; letter-spacing: 0.15em; color: var(--nv-texte); }
 .nv-entree__quitter { margin-top: auto; }
+.nv-entree__sortie { align-self: center; min-height: 44px; }
 
 /* Invitations nominatives (#426) : bouton de la salle, invités en attente, invitations reçues */
 .nv-entree__inviter { display: inline-flex; align-items: center; justify-content: center; gap: var(--nv-esp-2); }

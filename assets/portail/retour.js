@@ -1,6 +1,6 @@
 /*
  * Retour d'une partie (#602) : le portail note, dans l'onglet, le jeu qu'il lance. La page de l'exposition qui le montre
- * ensuite (« Retour au parcours », Précédent, rechargement) sait ainsi devant quelle scène revenir, et quels gains demander.
+ * ensuite (« Autres jeux », Précédent, rechargement) sait ainsi devant quelle scène revenir, et quels gains demander.
  * Rien n'est ajouté à l'adresse du jeu : le contrat de lancement ne change pas.
  */
 const CLE = 'navinum.portail.partie';

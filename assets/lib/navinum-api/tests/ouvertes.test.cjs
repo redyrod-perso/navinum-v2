@@ -408,7 +408,7 @@ test('panneau : parties ouvertes du jeu, rejoindre, puis il laisse la place à l
     assert.match(lignes[1], /Partie de <b>Inès<\/b>.*Ville A.*1 place libre/, 'pseudo inséré comme texte ; étape dite si elle a son nom');
     assert.equal(element.querySelector('b'), null);
     assert.equal(bouton('creer').textContent, 'Créer une partie ouverte');
-    assert.ok(bouton('retour'));
+    assert.equal(bouton('retour').textContent, 'Retour à l’accueil', 'sans exposition');
     bouton('seul').click();
     assert.equal(seul.length, 1);
 

@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    MARGE, RECUL_MIN, TANGAGE_MAX, TANGAGE_MIN, directionRecul, monteeVoulue, obstaclesPourCamera, placerCamera, reculLibre,
+    RECUL_MIN, TANGAGE_MAX, TANGAGE_MIN, directionRecul, monteeVoulue, obstaclesPourCamera, placerCamera, reculLibre,
     visee,
 } from '../src/logique/camera.js';
 import { RAYON, libre } from '../src/logique/deplacement.js';
@@ -75,11 +75,16 @@ test('obstaclesPourCamera : boîte, cercle et polygone posés relevés du sol à
     assert.equal(m, mer);
     // La liste d'origine (celle du personnage) n'est pas touchée
     assert.deepEqual(boite.min, [0, 0, 0]);
-    // Petite scène (sol plat à 0) : rien ne change
-    assert.equal(obstaclesPourCamera([boite], () => 0)[0], boite);
+    // Petite scène (sol plat à 0) : mêmes hauteurs
+    assert.deepEqual(obstaclesPourCamera([boite], () => 0)[0].max, boite.max);
+    // Petits objets marqués : ni le bâtiment, ni la colonne, ni le bord d'un quai
+    assert.deepEqual([b, c, p, bat, m].map((o) => Boolean(o.petit)), [true, false, true, false, false]);
+    const reverbere = { cercle: { x: 0, z: 0, r: 0.2 }, min: [-0.2, 0, -0.2], max: [0.2, 4.5, 0.2] };
+    const pile = { ...batiment, max: [2, 13.6, 2] }; // polygone d'un terrain, 1,6 m au-dessus du sol
+    assert.deepEqual(obstaclesPourCamera([reverbere, pile], sol).map((o) => o.petit), [true, true]);
 });
 
-test('caméra : un étal posé sur un relief à 18 m l’arrête ; au-dessus, elle passe', () => {
+test('caméra : un étal posé sur un relief à 18 m ne la rapproche pas ; elle passe au-dessus plutôt que dedans', () => {
     const sol = () => 18;
     const etal = { min: [-2, 0, -1.5], max: [0, 2.3, 1.5] };
     const personnage = { x: 2.5, y: 18, z: 0 };
@@ -89,15 +94,18 @@ test('caméra : un étal posé sur un relief à 18 m l’arrête ; au-dessus, el
     // Sans être posé, l'étal est « sous terre » : la caméra le traversait
     assert.equal(reculLibre(depuis, bas, 8, [etal]), 8);
     const poses = obstaclesPourCamera([etal], sol);
-    const recul = reculLibre(depuis, bas, 8, poses);
-    assert.ok(recul <= 2.5 - MARGE + 1e-6, `recul ${recul}`);
-    const { position } = placerCamera(personnage, { lacet, tangage: TANGAGE_MIN }, recul);
-    assert.equal(traverse(depuis, position, poses), null);
+    assert.equal(reculLibre(depuis, bas, 8, poses), 8);
+    // À 3,5 m, elle finirait dans l'étal : elle monte
+    const vue = { lacet, tangage: TANGAGE_MIN };
+    const montee = monteeVoulue(depuis, vue, 3.5, poses);
+    assert.ok(montee > 0);
+    const { position } = placerCamera(personnage, { lacet, tangage: TANGAGE_MIN + montee }, 3.5);
+    assert.ok(!poses.some((o) => dedans(position, o)));
     // Vue plongeante : la caméra passe au-dessus de l'étal (3,8 m au plus haut ici)
     assert.equal(reculLibre(depuis, directionRecul({ lacet, tangage: 0.9 }), 8, poses), 8);
 });
 
-test('quai des Belges (extrait versionné) : caméra basse tournée vers un étal, arrêtée avant lui ; libre au-dessus', () => {
+test('quai des Belges (extrait versionné) : caméra basse tournée vers un étal, ni rapprochée ni dedans', () => {
     const sol = (x, z) => hauteurSol(essai.relief, x, z);
     const obstacles = indexer(essai.obstacles);
     const poses = indexer(obstaclesPourCamera(essai.obstacles, sol));
@@ -107,19 +115,22 @@ test('quai des Belges (extrait versionné) : caméra basse tournée vers un éta
     personnage.y = sol(personnage.x, personnage.z);
     const depuis = visee(personnage);
     const camera = { lacet: lacetVers(depuis, -39.5, -42), tangage: TANGAGE_MIN };
-    const direction = directionRecul(camera);
-    assert.equal(reculLibre(depuis, direction, 6, obstacles), 6, 'sans le correctif, l’étal ne l’arrêtait pas');
-    const recul = reculLibre(depuis, direction, 6, poses);
-    assert.ok(recul <= 2.1 - MARGE + 1e-6, `recul ${recul}`);
-    assert.equal(traverse(depuis, placerCamera(personnage, camera, recul).position, poses), null);
+    const montee = monteeVoulue(depuis, camera, 3, poses);
+    assert.ok(montee > 0);
+    const haute = { ...camera, tangage: camera.tangage + montee };
+    assert.equal(reculLibre(depuis, directionRecul(haute), 3, poses), 3);
+    assert.ok(![...poses].some((o) => dedans(placerCamera(personnage, haute, 3).position, o)));
     assert.equal(reculLibre(depuis, directionRecul({ ...camera, tangage: 0.9 }), 6, poses), 6);
 });
 
-test('quai des Belges (extrait versionné) : la caméra ne traverse aucun étal, réverbère ni bord de quai, et reste au-dessus du quai', () => {
+test('quai des Belges (extrait versionné) : la caméra ne finit dans aucun étal, ne traverse aucun bord de quai, et reste au-dessus du quai', () => {
     const sol = (x, z) => hauteurSol(essai.relief, x, z);
     const obstacles = indexer(essai.obstacles);
     const poses = obstaclesPourCamera(essai.obstacles, sol);
     const index = indexer(poses);
+    const grands = poses.filter((o) => !o.petit);
+    const etals = poses.filter((o) => o.petit && !o.cercle);
+    assert.ok(etals.length > 0);
     let essais = 0;
     for (let x = -50; x <= 30; x += 4) {
         for (let z = -50; z <= 30; z += 4) {
@@ -129,7 +140,7 @@ test('quai des Belges (extrait versionné) : la caméra ne traverse aucun étal,
             for (let k = 0; k < 16; k++) {
                 const vue = placer(personnage, (k * Math.PI) / 8, 10, index);
                 if (!vue) continue;
-                const o = traverse(depuis, vue.position, poses);
+                const o = traverse(depuis, vue.position, grands) ?? etals.find((e) => dedans(vue.position, e)) ?? null;
                 assert.equal(o, null, `caméra dans ${JSON.stringify(o?.min)} depuis (${x}, ${z}), lacet ${k}`);
                 // Au-dessus de l'eau comme du quai, jamais sous le niveau du quai d'où l'on regarde
                 assert.ok(vue.position.y >= personnage.y, `caméra sous le quai depuis (${x}, ${z})`);
@@ -176,7 +187,7 @@ test('halles de Noailles (terrains générés) : étals et piliers au-dessus du 
         const lu = poses.find((o) => o.cercle && Math.hypot(o.cercle.x - p.cercle.x, o.cercle.z - p.cercle.z) < 0.01);
         assert.ok(lu.min[1] > 1 && lu.max[1] > lu.min[1] + 5, `${p.nom} : ${lu.min[1]} → ${lu.max[1]}`);
     }
-    // Depuis les allées des halles, caméra basse dans toutes les directions : jamais dans un pilier ni un étal
+    // Depuis les allées des halles, caméra basse dans toutes les directions : jamais derrière un gros pilier ni dans un étal
     const marche3D = poses.filter((o) => o.min[1] >= 0 || (o.polygone && o.max[1] < 100));
     let essais = 0;
     for (const id of ['halle-des-capucins', 'etal-des-capucins', 'halles-delacroix', 'etal-delacroix']) {
@@ -186,7 +197,8 @@ test('halles de Noailles (terrains générés) : étals et piliers au-dessus du 
         for (let k = 0; k < 32; k++) {
             const vue = placer(personnage, (k * Math.PI) / 16, 12, index);
             if (!vue) continue;
-            const o = traverse(vue.depuis, vue.position, voisins);
+            const o = traverse(vue.depuis, vue.position, voisins.filter((v) => !v.petit))
+                ?? voisins.find((v) => v.petit && !v.cercle && dedans(vue.position, v)) ?? null;
             assert.equal(o, null, `${id}, lacet ${k} : caméra dans ${JSON.stringify(o?.min)}`);
             essais++;
         }

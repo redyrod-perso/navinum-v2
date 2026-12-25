@@ -52,8 +52,8 @@ class JeuDevoilementTest extends WebTestCase
         $this->assertCount(8, $niveaux);
         // Progression du ticket (§ 3)
         $this->assertSame([70, 72, 75, 75, 78, 80, 82, 85], array_column($niveaux, 'objectif'));
-        $this->assertSame([1, 1, 2, 2, 2, 3, 3, 4], array_column($niveaux, 'rodeurs'));
-        $this->assertSame([0, 1, 1, 2, 2, 2, 3, 3], array_column($niveaux, 'gardiens'));
+        $this->assertSame([1, 2, 2, 3, 3, 3, 3, 4], array_column($niveaux, 'rodeurs'));
+        $this->assertSame([0, 1, 2, 2, 2, 2, 3, 3], array_column($niveaux, 'gardiens'));
         $this->assertSame([false, false, false, false, false, true, true, true], array_column($niveaux, 'traqueur'));
         $this->assertSame([false, false, false, false, true, true, true, true], array_column($niveaux, 'pieges'));
         $this->assertSame([0, 0, 0, 180, 180, 150, 150, 120], array_column($niveaux, 'duree'));

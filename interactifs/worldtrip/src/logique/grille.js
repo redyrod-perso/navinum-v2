@@ -60,6 +60,30 @@ export function obstaclesPres(obstacles, x, z, rayon) {
 }
 
 /**
+ * Obstacles des cases traversées par le segment `a` → `b` ({ x, z }), chacun une fois, et ceux sans emprise ; sans
+ * grille, tous. Pour une longue ligne de vue : le cercle d'obstaclesPres() prendrait toute la ville.
+ */
+export function obstaclesDuSegment(obstacles, a, b) {
+    const g = obstacles.grille;
+    if (!g) return obstacles;
+    const [debut, fin] = a.x <= b.x ? [a, b] : [b, a];
+    const pente = fin.x - debut.x > 1e-9 ? (fin.z - debut.z) / (fin.x - debut.x) : null;
+    const resultat = new Set(g.partout);
+    for (let i = Math.floor(debut.x / g.taille); i <= Math.floor(fin.x / g.taille); i++) {
+        // Part du segment dans cette colonne de cases
+        const x0 = Math.max(debut.x, i * g.taille);
+        const x1 = Math.min(fin.x, (i + 1) * g.taille);
+        const z0 = pente === null ? debut.z : debut.z + (x0 - debut.x) * pente;
+        const z1 = pente === null ? fin.z : debut.z + (x1 - debut.x) * pente;
+        for (let j = Math.floor(Math.min(z0, z1) / g.taille); j <= Math.floor(Math.max(z0, z1) / g.taille); j++) {
+            const c = g.cases.get(cle(i, j));
+            if (c) for (const o of c) resultat.add(o);
+        }
+    }
+    return [...resultat];
+}
+
+/**
  * `obstacles` avec `o` en plus, testé partout, sans refaire la grille (#558) : un véhicule qui s'arrête et repart n'est
  * qu'un obstacle de plus parmi des milliers.
  */

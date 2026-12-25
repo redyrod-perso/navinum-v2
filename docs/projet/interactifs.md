@@ -876,10 +876,13 @@ servis par Navinum. La CI reconstruit et vérifie que le build publié correspon
   rougit sous 20 s, mauvais clics), une ligne d'annonce réservée (aucun saut quand un résultat s'affiche), outils (zoom,
   indice) en boutons-icônes ronds : sous les images en portrait, dans la bande des coins à gauche en paysage. Le titre de
   la scène n'est plus affiché pendant la partie sur téléphone (il reste lu par les lecteurs d'écran).
-- **Écran de fin** (1.8.0, #453) : en tête de page, sous le score : résultat, points en compteur arcade (`api.arcade`,
+- **Écran de fin** (1.8.0, #453) : posé sur les images depuis la 1.14.0, après 1,5 s où elles restent seules ; « Revoir les
+  différences » le replie (images et repères, zoom), « Voir mon résultat » le ramène (pas de
+  liste « Ce que tu as découvert » ; les anecdotes restent dans la configuration mais ne sont plus montrées), et le jeu tient dans
+  l'écran sans défilement, ordinateur compris : résultat, points en compteur arcade (`api.arcade`,
   barème de la règle d'XP : 10 par trouvaille, -2 par mauvais clic, -5 par indice), trouvées (les siennes en course à
   plusieurs, celles du groupe sinon) et durée de la partie (heures du serveur), classement à plusieurs avec les points,
-  puis « Rejouer » (« Joueur suivant » en borne, qui ramène à la saisie du nom) et « Retour au parcours » (portail hors
+  puis « Rejouer » (« Joueur suivant » en borne, qui ramène à la saisie du nom) et « Autres jeux » (portail hors
   lancement). Gains sous les boutons (rien ne se décale à leur arrivée), résultat annoncé (`role="status"`), focus sur
   le premier bouton. Jouée seul (1.10.0, #503) : panneau « Rejouer avec d'autres » à la place des boutons. Logique pure : `bilanFin()` et `pointsJoueur()` (`src/logique/partie.js`, testées).
 - Deux images côte à côte (l'une sous l'autre sur mobile), zoom (boutons, pincement autorisé), toucher une différence sur
@@ -933,8 +936,9 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   - **Fin de manche** : objectif atteint (bonus de fin à chaque joueur en jeu), temps limite, ou dernier joueur en jeu
     (`etat.fini` = `objectif`, `temps`, `dernier`) ; événement `fin` avec le **classement à la surface** (ex aequo au
     même rang). Plus de « partie perdue » : tout le monde passe au cartel, au quiz, puis à la manche suivante.
-  - Ennemis à plusieurs moins nombreux : `rodeursAPlusieurs`, `gardiensAPlusieurs` par niveau (par défaut la moitié,
-    arrondie au-dessus) ; gardiens partis du milieu d'arcs égaux du pourtour, entre les départs (`departsGardiens`,
+  - Ennemis moins nombreux à plusieurs humains : `rodeursAPlusieurs`, `gardiensAPlusieurs` par niveau (par défaut la
+    moitié, arrondie au-dessus). Seul face au robot, tous ceux du niveau (1.17.3 ; avant, le robot comptait et les
+    niveaux 2 à 5 avaient les mêmes ennemis) ; gardiens partis du milieu d'arcs égaux du pourtour, entre les départs (`departsGardiens`,
     1.7.2), jamais sur un mineur. Gel : pour tous ; ralenti, brouillard, pinceau, bouclier, vie : pour celui qui les
     prend.
   - **Gardien englobé par une capture** (1.8.0, décision du porteur) : il est replacé sur le bord **le plus éloigné du
@@ -1394,6 +1398,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   à son arrêt), course à pleine vitesse (4,6 m/s contre 2,2 m/s en marche, animation `course`). Avant, l'intensité 1
   du clavier dépassait le seuil du joystick (0,95) : on courait toujours à l'ordinateur, et jamais au doigt sans sortir
   du joystick. Décision dans `allureDemandee()` (`src/logique/commandes.js`), testée. Socle : rien.
+- **Super course (0.70.0)** : après 5 s de course, si la voie est libre, 12 m/s pendant 3,9 s avec un son (`src/logique/elan.js`,
+  `src/affichage/sons.js` ; « Sons du jeu » dans le menu). La caméra passe derrière lui et, si la vue est dégagée, fait un plan de
+  drone (0.71.0, `src/logique/drone.js`).
 
 - **Partie 1/2** : scène du marché et personnage en `.glb` construits par des scripts Blender
   (`outils/blender/`), caméra à la 3e personne qui ne passe jamais derrière un mur, commandes clavier, souris et
@@ -1403,7 +1410,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Partie 2/2** : Rosa, la marchande (une copie du personnage, à sa place derrière l'étal aux poissons) et son
   dialogue (réplique, 2 choix, 2 réponses) ; 2 objets à examiner (fiche : nom, dessin, texte) et à « Mettre dans le
   carnet » (`objets.glb`, un nœud par objet, caché une fois ramassé) ; repères jaunes en losange au-dessus des points
-  d'intérêt, qui grossissent à l'approche, avec l'étiquette « nom · distance » à portée ; bouton d'action (« Parler »,
+  d'intérêt, qui grossissent à l'approche, avec l'étiquette « nom · distance » à portée (en contour, avec « Derrière ·
+  35 m » sur le plus proche, quand un bâtiment les cache : `src/logique/vue.js`) ; bouton d'action (« Parler »,
   « Examiner ») ; **carnet de voyage** (lieux visités, objets trouvés, cases « à trouver ») et réglages gardés par
   **`api.memoire`** (rien sans joueur connecté : le carnet vit alors le temps de la visite) ; **« Autour de moi »**
   (Tab) : liste des points avec leur distance, le personnage marche seul jusqu'à celui choisi (chemin A* sur une grille,

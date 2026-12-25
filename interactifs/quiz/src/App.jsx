@@ -61,8 +61,15 @@ function PanneauRejouer({ partie, seul }) {
     return <div ref={ref} />;
 }
 
+/** « Retour » du choix : la salle d'attente à plusieurs ; seul, les autres jeux (l'entrée du quiz sur une borne). */
+function retourDuChoix(entree, partie, seul, fermer) {
+    if (!seul) return { retour: 'Retour', onRetour: () => fermer() };
+    const sortie = entree.sortie();
+    return { retour: sortie ?? 'Retour', onRetour: () => (sortie ? entree.versPortail() : partie.quitter()) };
+}
+
 /** Choix du thème au lancement (créateur) : remplace la salle d'attente le temps du choix. */
-function ChoixTheme({ themes, onLancer, onRetour }) {
+function ChoixTheme({ themes, onLancer, onRetour, retour }) {
     const [choisi, setChoisi] = useState(themes[0]?.id ?? null);
     const titre = useRef(null);
     useEffect(() => { titre.current?.focus(); }, []);
@@ -77,7 +84,7 @@ function ChoixTheme({ themes, onLancer, onRetour }) {
                 ))}
             </div>
             <div className="quiz-lancement__actions">
-                <button type="button" className="nv-bouton" onClick={onRetour}>Retour</button>
+                <button type="button" className="nv-bouton" onClick={onRetour}>{retour}</button>
                 <button type="button" className="nv-bouton nv-bouton--principal" disabled={!choisi} onClick={() => onLancer(choisi)}>Lancer la partie</button>
             </div>
         </div>
@@ -256,7 +263,6 @@ function QuizApp() {
     const [suivanteDans, setSuivanteDans] = useState(0);
     const [delaiEnCours, setDelaiEnCours] = useState(0);
     // Lancé depuis un parcours (jeton) : le retour mène au parcours, sinon au portail
-    const [lance, setLance] = useState(false);
     const [showResult, setShowResult] = useState(false);
     const [notification, setNotification] = useState(null);
     // Erreur affichée (décrite par NavinumAPI.erreurs) et action « Réessayer » associée
@@ -333,7 +339,6 @@ function QuizApp() {
                     setPlayerName(surPlace.pseudo);
                     setBorneConnecte(true);
                 }
-                setLance(Boolean(ctx));
                 console.log(ctx ? '[Quiz] Lancé par Navinum :' : '[Quiz] Mode autonome : configuration de l’interactif (Navinum, à défaut navinum.json)', ctx ? ctx.interactif : '');
                 // Hors borne, le joueur est celui du portail Navinum : repris sur l'appareil, sinon le portail
                 // demande la connexion puis ramène ici (#89). Sur une borne, le pseudo se saisit sur place.
@@ -522,10 +527,11 @@ function QuizApp() {
 
     // Écrans communs d'entrée en partie (#426) : créer, rejoindre par code ou lien, jouer seul, salle d'attente ; à
     // « Lancer la partie », le créateur choisit le thème (sauté s'il n'y en a qu'un)
+    const seulRef = useRef(false); // « Jouer seul » : le « Retour » du choix du thème ne mène pas à la salle d'attente
     const actionsRef = useRef({});
     actionsRef.current = {
         nom: () => playerName,
-        lancer: () => (themes.length > 1 ? new Promise(resolve => setLancement({ resolve })) : demarrerTheme(themes[0].id)),
+        lancer: () => (themes.length > 1 ? new Promise(resolve => setLancement({ resolve, seul: seulRef.current })) : demarrerTheme(themes[0].id)),
     };
     const entree = useMemo(() => {
         const e = api.multijoueur.entree(partie, {
@@ -533,8 +539,13 @@ function QuizApp() {
             jeu: 'Quiz',
             lancer: () => actionsRef.current.lancer(),
             seulChoisi: async () => {
-                await e.creer();
-                if (partie.etat().etape === 'lobby') await e.lancer();
+                seulRef.current = true;
+                try {
+                    await e.creer();
+                    if (partie.etat().etape === 'lobby') await e.lancer();
+                } finally {
+                    seulRef.current = false;
+                }
             },
         });
         return e;
@@ -826,7 +837,7 @@ function QuizApp() {
                 {bandeauErreur}
                 <div className="quiz-entree" hidden={choixTheme}><VueEntree entree={entree} /></div>
                 {choixTheme && (
-                    <ChoixTheme themes={themes} onLancer={(id) => fermerLancement(demarrerTheme(id))} onRetour={() => fermerLancement()} />
+                    <ChoixTheme themes={themes} onLancer={(id) => fermerLancement(demarrerTheme(id))} {...retourDuChoix(entree, partie, lancement.seul, fermerLancement)} />
                 )}
                 {ecranEntree === 'choix' && !config.modeBorne && !joueurDuPoste.current && (
                     <div className="quiz-container joueur-connecte">
@@ -1034,7 +1045,7 @@ function QuizApp() {
                         <button type="button" className="nv-bouton nv-bouton--principal" onClick={restart}>Rejouer</button>
                         {joueurDuPoste.current
                             ? <button type="button" className="nv-bouton" onClick={() => api.poste.terminer()}>Terminer</button>
-                            : <a className="nv-bouton" href={api.bandeau.urlPortail()}>{lance ? 'Retour au parcours' : 'Retour au portail'}</a>}
+                            : <a className="nv-bouton" href={api.bandeau.urlPortail()}>{api.bandeau.libelleRetour()}</a>}
                     </div>
                 )}
             </div>
