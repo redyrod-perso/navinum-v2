@@ -1,8 +1,9 @@
 // WorldTrip : parties automatiques à 2 joueurs (#456), plan dans plans/worldtrip.md.
 import { test, expect } from '../lib/test.js';
 import { INTERACTIFS_URL, NAVINUM_URL } from '../lib/adresses.js';
-import { creerJoueur, lancerEtape, creerPartie, rejoindreParCode, rejoindreParLien, chargements, ecart, tempsReel, deplacementVu, panneauRejouer, rejouerADeux, rienDeCoupe, capture, fermer } from '../lib/navinum.js';
+import { creerJoueur, lancerEtape, creerPartie, rejoindreParCode, rejoindreParLien, chargements, ecart, tempsReel, deplacementVu, imagesRegulieres, panneauRejouer, rejouerADeux, rienDeCoupe, capture, fermer } from '../lib/navinum.js';
 import { mesurer } from '../lib/rapport.js';
+import { lireTutoriel, tutoriel } from '../lib/worldtrip.js';
 
 /** Première étape « WorldTrip » du jeu de données `worldtrip` (le marché). */
 const ETAPE = 'WorldTrip';
@@ -27,6 +28,14 @@ const enScene = (page) => page.getByRole('button', { name: 'Autour de moi' });
 /** Carte d'un niveau de difficulté sur l'écran de chargement (#574). */
 const carteNiveau = (page, nom) => page.getByRole('radio', { name: new RegExp(nom) });
 
+/** Nouveaux joueurs : chacun lit le tutoriel jusqu'au bout, pendant que la destination charge (#531). */
+const lireTutoriels = (...joueurs) => Promise.all(joueurs.map(async (j) => {
+    expect(await lireTutoriel(j.page), `écrans du tutoriel lus par ${j.pseudo}`).toBeGreaterThan(1);
+}));
+
+/** Étape ouverte sans le tutoriel (`?tutoriel=non`), pour les parties qui contrôlent autre chose. */
+const sansTutoriel = (etape) => ({ ...etape, query: [etape.query, 'tutoriel=non'].filter(Boolean).join('&') });
+
 /** Écran de chargement de la destination : « Entrer » quand elle est prête. */
 async function entrer(joueur) {
     const debut = Date.now();
@@ -50,15 +59,16 @@ async function vusDansLaScene(a, b) {
 /**
  * A et B dans la même partie, scène 3D prête chez les deux. `etape` : options de lancerEtape() (autre parcours,
  * `?debug`…) ; `mesures` faux : les mesures de chargement ne vont pas au rapport (déjà prises par la première partie) ;
- * `niveau` (#574) : celui que l'hôte choisit sur l'écran de chargement, sinon celui coché d'avance.
+ * `niveau` (#574) : celui que l'hôte choisit sur l'écran de chargement, sinon celui coché d'avance ; `lire` : chacun lit le
+ * tutoriel, comme un nouveau joueur (sinon l'étape est ouverte sans lui).
  */
-async function ensemble(browser, testInfo, { etape = {}, mesures = true, niveau = null } = {}) {
+async function ensemble(browser, testInfo, { etape = {}, mesures = true, niveau = null, lire = false } = {}) {
     const noter = (nom, valeur, options) => (mesures ? mesurer(testInfo, nom, valeur, options) : null);
     const joueurs = [];
     for (const pseudo of ['Alice', 'Bruno']) {
         const j = await creerJoueur(browser, pseudo);
         j.suivi = await tempsReel(j);
-        await noter(`chargement ${pseudo}`, await lancerEtape(j, ETAPE, etape), { seuil: SEUILS.chargement });
+        await noter(`chargement ${pseudo}`, await lancerEtape(j, ETAPE, lire ? etape : sansTutoriel(etape)), { seuil: SEUILS.chargement });
         joueurs.push(j);
     }
     const [a, b] = joueurs;
@@ -66,13 +76,15 @@ async function ensemble(browser, testInfo, { etape = {}, mesures = true, niveau 
     await noter('entrée de B vue par A', await rejoindreParCode(b, code, a), { seuil: SEUILS.entree });
     await a.page.getByRole('button', { name: 'Lancer la partie' }).click();
     await noter('écart de départ (destination)', await ecart([a, b], (page) => page.getByRole('button', { name: 'Entrer' }), { timeout: 30_000 }), { seuil: SEUILS.depart });
+    if (lire) await lireTutoriels(a, b);
     if (niveau) await carteNiveau(a.page, niveau).check();
     for (const j of [a, b]) await noter(`scène 3D de ${j.pseudo} prête`, await entrer(j), { seuil: SEUILS.scene });
+    await imagesRegulieres([a, b]);
     return { a, b };
 }
 
 test('à 2 : départ commun, chaque voyageur vu par l\'autre', async ({ browser }, testInfo) => {
-    const { a, b } = await ensemble(browser, testInfo);
+    const { a, b } = await ensemble(browser, testInfo, { lire: true });
     // Chacun voit l'autre dans la liste de l'équipe
     await expect(a.page.getByText('Bruno', { exact: true }).first()).toBeVisible();
     await expect(b.page.getByText('Alice', { exact: true }).first()).toBeVisible();
@@ -85,13 +97,15 @@ test('à 2 : départ commun, chaque voyageur vu par l\'autre', async ({ browser 
 });
 
 test('rechargement de B en plein voyage : il revient dans le groupe, positions rétablies', async ({ browser }, testInfo) => {
-    const { a, b } = await ensemble(browser, testInfo);
+    const { a, b } = await ensemble(browser, testInfo, { lire: true });
     const debut = Date.now();
     await b.page.reload();
     // B revient dans le voyage du groupe, pas sur l'écran d'entrée en partie
     await expect(b.page.getByRole('button', { name: /Créer une partie/ })).toBeHidden({ timeout: 10_000 });
     await entrer(b);
+    await expect(tutoriel(b.page), 'tutoriel déjà lu : il ne revient pas').toHaveCount(0);
     await mesurer(testInfo, 'retour de B dans la scène après rechargement', Date.now() - debut, { seuil: SEUILS.scene });
+    await imagesRegulieres([a, b]);
     await mesurer(testInfo, 'déplacement de B (revenu) vu par A', await deplacementVu(b, a.suivi, { type: POSITION, touche: 'ArrowUp' }), { seuil: SEUILS.propagation });
     await mesurer(testInfo, 'déplacement de A vu par B (revenu)', await deplacementVu(a, b.suivi, { type: POSITION, touche: 'ArrowUp' }), { seuil: SEUILS.propagation });
     await vusDansLaScene(a, b);
@@ -122,7 +136,7 @@ test('#532 : B quitte le groupe par le menu ; il continue seul, et ne revient pa
 
 test('#574 : l\'hôte choisit le niveau, son coéquipier voit le choix en direct et n\'entre qu\'une fois le niveau figé', async ({ browser }) => {
     const [a, b] = [await creerJoueur(browser, 'Alice'), await creerJoueur(browser, 'Bruno')];
-    for (const j of [a, b]) await lancerEtape(j, ETAPE, MARSEILLE);
+    for (const j of [a, b]) await lancerEtape(j, ETAPE, sansTutoriel(MARSEILLE));
     await rejoindreParCode(b, await creerPartie(a), a);
     await a.page.getByRole('button', { name: 'Lancer la partie' }).click();
     // Décor chargé chez les deux : l'hôte peut entrer, pas son coéquipier
@@ -142,7 +156,7 @@ test('#574 : l\'hôte choisit le niveau, son coéquipier voit le choix en direct
     const menu = b.page.getByRole('dialog');
     await expect(menu.getByText('Niveau : Explorateur')).toBeVisible();
     await expect(menu.getByRole('radio', { name: /Découverte|Explorateur/ })).toHaveCount(0);
-    await menu.getByRole('button', { name: 'Reprendre' }).click();
+    await menu.getByRole('button', { name: 'Reprendre', exact: true }).click();
     // Page rechargée : le niveau de la partie, sans choix
     await b.page.reload();
     await expect(b.page.getByText('Niveau choisi par l’hôte : Explorateur')).toBeVisible({ timeout: 30_000 });
@@ -249,7 +263,7 @@ test('ferry-boat à deux, #535 : B a le carnet ouvert quand l\'invitation arrive
     await expect(bulle(a.page)).toBeVisible();
     await b.page.waitForTimeout(1_000);
     await expect(bulle(b.page), 'pas d\'invitation sous un panneau ouvert').toBeHidden();
-    await carnet.getByRole('button', { name: 'Fermer' }).tap();
+    await carnet.locator('.wt-panneau__croix').tap(); // la croix (#592), pas le bouton « Fermer » du bas
     await expect(carnet).toBeHidden();
     // Fermé : l'invitation revient, et le bouton répond au toucher
     await expect(bulle(b.page)).toContainText('Alice part en ferry-boat vers');
@@ -286,12 +300,12 @@ test('tramway à deux : A choisit l\'arrêt, B (téléphone) monte par le pannea
         panneaux.push(panneau);
     }
     await panneaux[0].getByRole('radio', { name: /Saint-Michel/ }).check();
-    await panneaux[0].getByRole('button', { name: 'Monter' }).tap();
+    await panneaux[0].getByRole('button', { name: 'Monter', exact: true }).tap();
     // Le panneau ouvert de B suit la voiture de A : l'arrêt est celui de A, il n'y a plus rien à choisir
     await expect(panneaux[1]).toContainText('La voiture de Alice attend à l’arrêt');
     await expect(panneaux[1]).toContainText('vers Saint-Michel');
     await expect(panneaux[1].getByRole('radio').first()).toBeHidden();
-    await panneaux[1].getByRole('button', { name: 'Monter' }).tap();
+    await panneaux[1].getByRole('button', { name: 'Monter', exact: true }).tap();
     await expect(bulle(b.page)).toContainText('Tu es à bord');
     await expect(bulle(a.page)).toContainText('2 passagers');
     await boutonBulle(a.page).tap(); // « Partir »
@@ -335,6 +349,7 @@ for (const [chemin, entrer591] of [
         const code = await creerPartie(a);
         await entrer591(b, code, a);
         await a.page.getByRole('button', { name: 'Lancer la partie' }).click();
+        await lireTutoriels(a, b);
         for (const j of [a, b]) {
             await expect(j.page.getByText(/Bordeaux vers 1880/).first(), `ville de ${j.pseudo}`).toBeVisible({ timeout: 30_000 });
             await expect(j.page.getByText(/Marseille vers 1880/)).toHaveCount(0);

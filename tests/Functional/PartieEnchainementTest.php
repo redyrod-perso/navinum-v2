@@ -217,6 +217,27 @@ class PartieEnchainementTest extends WebTestCase
         $this->assertSame([409, 'PARTIE_TERMINEE'], [$apres['status'], $apres['body']['code']]);
     }
 
+    /** États numérotés (#624) : réponse, épreuve suivante, fin et publications portent le numéro de l'état enregistré. */
+    public function testLesReponsesPortentLeNumeroDeLEtatPublie(): void
+    {
+        $base = '/api/session/'.$this->partie();
+        $numeros = [];
+        $controler = function (array $reponse, string $action) use (&$numeros): void {
+            $this->assertSame(200, $reponse['status'], $action);
+            $publie = json_decode(end($this->publications)->getData(), true)['donnees']['session']['revision'];
+            $this->assertSame($publie, $reponse['body']['session']['revision'], $action);
+            $this->assertGreaterThan(end($numeros) ?: 0, $publie, $action);
+            $numeros[] = $publie;
+        };
+        foreach (['Léa', 'Tom'] as $joueur) {
+            foreach ([0, 1] as $element) {
+                $controler($this->post("$base/verifier", ['element' => $element, 'reponse' => 0], $joueur), "réponse $element de $joueur");
+            }
+        }
+        $controler($this->post("$base/epreuve", ['epreuve' => self::MANCHE_2]), 'épreuve suivante');
+        $controler($this->post("$base/terminer"), 'fin de la partie');
+    }
+
     public function testLeLobbyNeLancePasDEpreuveSuivante(): void
     {
         $g = 'Lobby '.$this->s;

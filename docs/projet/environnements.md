@@ -327,7 +327,8 @@ CI**. Détails, lecture du rapport et ajout d'un jeu : `tests/parties/README.md`
 - **Serveur d'essai** : conteneur jetable de l'image de l'application sur le worktree (`--user`, base dédiée, jamais
   la base de dev), comme pour les autres essais ; `NAVINUM_URL` donne son adresse (port 8012 par défaut) et
   `NAVINUM_CONTENEUR` son nom, pour charger les jeux de données nécessaires. Une adresse qui n'est ni locale ni de test
-  est refusée.
+  est refusée. Les fichiers du portail doivent être servis (`asset-map:compile` sur un serveur sans débogage) : contrôlé au
+  démarrage, avec un message clair (#626).
 - **Joueurs** : des invités créés par l'API, remis au jeu comme par le portail (joueur conservé par la librairie sur le
   sous-domaine des interactifs) ; aucun passage par la page de connexion.
 - **Lire un échec** : `tests/parties/resultats/rapport-<date>.md` (un tableau par jeu, mesures hors seuil marquées

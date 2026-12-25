@@ -360,6 +360,12 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
   pendant la relecture faite à l'ouverture du flux). Elle l'écrasait par l'état d'avant, et le jeu restait en retard
   jusqu'à la publication suivante. Elle est désormais ignorée (`etat.relu` avec `perimee: true`) : le flux étant
   ouvert quand elle part, tout ce qu'elle aurait apporté arrive aussi par lui.
+- **États numérotés** (#624, librairie 0.95.1) : la réponse à une action (`verifier`, `start`, `passer`…) peut aussi arriver
+  après un état plus récent. Elle effaçait la dernière trouvaille d'un autre joueur, pour de bon si la partie était finie :
+  30 points sur un écran, 40 sur l'autre. `Parties::save()` donne à chaque état un numéro croissant, `session.revision`, et
+  `Partie.recevoir()` ignore tout état plus ancien que le dernier appliqué (réponse, publication, événement rejoué,
+  relecture). Une route qui rend `session` rend l'état **enregistré** (retour de `saveSession()`), jamais celui d'avant :
+  il porterait un ancien numéro. Lire un tel cas : dans la chronologie, un compteur du jeu qui recule juste après le verdict.
 - **Attente garantie** (#428, librairie 0.64.0) : `partie.attendre(condition, { delaiMax, signal, nom })` attend le
   départ ou une annonce de l'état partagé en relisant l'état de la session et l'état partagé à intervalle croissant
   (2 s, 4 s, puis 8 s, `Partie.INTERVALLES_ATTENTE`) tant que la condition n'est pas remplie ; `null` si le jeu

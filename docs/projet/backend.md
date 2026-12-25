@@ -55,7 +55,8 @@ Chaque appareil appelle les routes de session à chaque geste : leur nombre de r
   fois. Le nombre de requêtes ne le montre pas : le test regarde les colonnes lues.
 - **Authentification du visiteur** (`VisiteurToken::session()`) : appareil et visiteur dans une seule requête (jointure).
 - **Jamais de relecture après enregistrement** : `Parties::save()` rend la partie telle qu'enregistrée (avec
-  `lastUpdate`) ; `SessionController::notifySessionUpdate()` publie cette version et les réponses la rendent.
+  `lastUpdate` et son numéro, `revision`) ; `SessionController::notifySessionUpdate()` publie cette version et les réponses la
+  rendent. Le numéro croît à chaque enregistrement : le navigateur ignore un état plus ancien que le sien (#624).
 - Verrou : consultatif, par partie (`Parties::sousVerrou()`), pris seulement par les routes qui écrivent ; les
   lectures (`GET` de la partie, de l'état partagé, signal) n'en prennent pas.
 

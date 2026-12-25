@@ -39,13 +39,19 @@ final class Parties
     }
 
     /**
-     * Enregistre la partie (date d'activité `lastUpdate` mise à jour) et la rend telle qu'enregistrée.
+     * Enregistre la partie (date d'activité `lastUpdate` mise à jour) et la rend telle qu'enregistrée : c'est elle qu'il
+     * faut publier et rendre aux joueurs, avec son numéro.
+     *
+     * `revision` (#624) : numéro de l'état, plus grand à chaque enregistrement. Sur un réseau lent, une réponse peut arriver
+     * après un état publié plus récent : le navigateur ignore le plus ancien des deux. L'heure en millisecondes, pour ne
+     * pas repartir en arrière quand le groupe rouvre après avoir été vidé ; jamais moins que le précédent plus un.
      *
      * @return array<string, mixed>
      */
     public function save(string $sessionId, array $session): array
     {
         $session['lastUpdate'] = time();
+        $session['revision'] = max((int) (microtime(true) * 1000), (int) ($session['revision'] ?? 0) + 1);
         $this->connexion->executeStatement(
             'INSERT INTO partie (cle, groupe, code, donnees, maj_le) VALUES (:cle, :groupe, :code, :donnees, :maj)
              ON CONFLICT (cle) DO UPDATE SET donnees = EXCLUDED.donnees, code = EXCLUDED.code, maj_le = EXCLUDED.maj_le',

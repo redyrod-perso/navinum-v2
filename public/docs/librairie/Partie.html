@@ -1069,8 +1069,8 @@ await partie.etatPartage.modifier((etat) => ({ ...etat, objets: { ...etat?.objet
 
 
 <div class="description">
-    <p>États de la session (<code>partie.etat</code>) reçus par le temps réel : une relecture partie avant le dernier reçu est
-périmée et ignorée (#507). @private</p>
+    <p>États de la session (<code>partie.etat</code>) reçus par le temps réel : une relecture d'un état sans numéro, partie avant le
+dernier reçu, est périmée et ignorée (#507). @private</p>
 </div>
 
 
@@ -1756,6 +1756,64 @@ périmée et ignorée (#507). @private</p>
 <div class="description">
     <p>Page en retrait (#441) : cachée pendant la partie, elle a quitté la présence et cédé l'arbitrage ; revenue, elle
 ne le reprend qu'une fois l'état relu (voir <code>Partie#relireAuRetour</code>). @private</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id="revision"><span class="type-signature"></span>revision<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Numéro (<code>session.revision</code>) du dernier état de la session appliqué (#624), null s'il n'en portait pas : un état
+plus ancien, arrivé en retard, est ignoré (<a href="Partie.html#estPerime"><code>Partie#estPerime</code></a>). @private</p>
 </div>
 
 
@@ -4407,6 +4465,89 @@ de lancer la suivante : le serveur le juge sur l'épreuve en cours ou juste term
     
     <pre class="prettyprint"><code>await api.gamification.evenement('epreuve.terminee', { groupe: etat.groupe });  // d'abord : score de cette épreuve
 await partie.epreuveSuivante('/niveaux/1/elements', { variante: 'niveau-2' });</code></pre>
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="estPerime"><span class="type-signature"></span>estPerime<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Cet état est-il plus ancien que le dernier appliqué (#624) ? @private</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -11408,6 +11549,89 @@ disponibles après celui-ci, null si le serveur ne le dit pas), entrées mal for
 
 <div class="description">
     <p>Éléments partagés d'un état reçu (#257), ou <code>defaut</code>. @private</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".revisionDe"><span class="type-signature">(static) </span>revisionDe<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Numéro d'un état de la session (#624), ou null s'il n'en porte pas. @private</p>
 </div>
 
 

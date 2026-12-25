@@ -34,7 +34,7 @@ async function repondre(joueur) {
 
 /** Classement de l'écran de fin : [nom, points], « Toi » remplacé par le pseudo du joueur. */
 async function classement(joueur) {
-    await expect(joueur.page.getByRole('button', { name: 'Rejouer' })).toBeVisible({ timeout: 30_000 });
+    await expect(joueur.page.getByRole('button', { name: 'Rejouer', exact: true })).toBeVisible({ timeout: 30_000 });
     const lignes = await joueur.page.locator('.podium__place, .classement-suite li, .quiz-fin__score').evaluateAll((els) => els.map((e) => e.innerText.replace(/\s+/g, ' ').trim()));
     return lignes.map((l) => l.replace(/\bToi\b/, joueur.pseudo)).sort();
 }
@@ -364,7 +364,8 @@ test('#499 : lien d\'une partie ouverte sur le portail ; la présentation du jeu
         if (location.hostname === hote) localStorage.setItem('navinum.visiteur', JSON.stringify(joueur));
     }, { hote: new URL(NAVINUM_URL).hostname, joueur: nour.session });
     await nour.page.goto(lien);
-    const rejoindre = nour.page.getByRole('button', { name: 'Rejoindre la partie' });
+    // Nom exact : la liste des parties ouvertes (#500) a aussi « Rejoindre la partie de Malo »
+    const rejoindre = nour.page.getByRole('button', { name: 'Rejoindre la partie', exact: true });
     await expect(rejoindre).toBeVisible();
     await expect(nour.page.getByRole('button', { name: 'Nouvelle partie' })).toBeHidden();
     await capture(nour.page, 'portail-partie-ouverte');
@@ -372,10 +373,11 @@ test('#499 : lien d\'une partie ouverte sur le portail ; la présentation du jeu
     await expect(nour.page.getByText(/Tu es dans la partie/i)).toBeVisible({ timeout: 20_000 });
     expect(nour.page.url(), 'demande retirée de l\'adresse').not.toContain('nvouverte');
     await expect(malo.page.getByText('Nour', { exact: true }).first()).toBeVisible();
-    // Précédent : la présentation ne propose plus une partie déjà rejointe
+    // Précédent : le bouton principal n'entre plus dans la partie déjà rejointe ; toujours ouverte, elle reste dans la liste
     await nour.page.goBack();
     await expect(nour.page.getByRole('button', { name: /^(Jouer|Reprendre)$/ }).first()).toBeVisible();
     await expect(rejoindre).toHaveCount(0);
+    await expect(nour.page.getByRole('button', { name: 'Rejoindre la partie de Malo', exact: true }).first()).toBeVisible();
     expect(nour.page.url(), 'adresse du portail').not.toContain('nvouverte');
     await fermer(malo, nour);
 });

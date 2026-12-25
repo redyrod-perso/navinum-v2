@@ -1287,7 +1287,8 @@ refus met l'état à <strong><code>ailleurs: true</code></strong> (<code>partie.
 <li>
 <p>Temps réel sur le canal <strong>privé</strong> de la partie (jeton remis par le serveur, renouvelé s'il expire), état relu à
 chaque (re)connexion, reprise sans perte après une coupure ; une relecture dont la réponse arrive après un état plus
-récent reçu par le flux (réseau lent) est ignorée (0.76.0, #507 ; journal <code>etat.relu</code> avec <code>perimee: true</code>) ;
+récent reçu par le flux (réseau lent) est ignorée (0.76.0, #507 ; journal <code>etat.relu</code> avec <code>perimee: true</code>), comme la
+réponse à une action arrivée en retard (0.95.1, #624) : l'état d'une partie ne revient jamais en arrière ;
 <strong>retour de la page</strong> (0.63.0, #428) : quand la page redevient visible (sortie de veille), est restaurée ou retrouve
 le réseau, l'état de la session et l'état partagé sont relus tout de suite (journal <code>etat.relu</code>, cause <code>retour</code>,
 <code>restauree</code> ou <code>en-ligne</code>) ; si le flux n'a toujours rien reçu 4 s plus tard, il est relancé
