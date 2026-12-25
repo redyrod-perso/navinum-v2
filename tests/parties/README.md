@@ -24,6 +24,14 @@ s'arrête avec la liste et la commande à lancer dans le conteneur : `bin/consol
 compilés : la page s'affiche quand même, sans style ni script, et l'échec arrivait plus loin, sur un bouton innocent. Une fois
 compilés, ils sont figés : recompiler après chaque changement du portail, le contrôle ne voit pas une ancienne version.
 
+Deux autres échecs viennent du serveur d'essai, pas des jeux :
+
+- **Bonus « En équipe » absent** (Quiz, #609 : « + 20 XP » jamais affiché) : sur une copie d'une base où le Quiz était
+  déjà installé, l'import n'ajoute pas la règle d'XP du manifeste (« Règles du manifeste non appliquées »). La reporter dans
+  l'admin du serveur d'essai (Interactifs › 🏆).
+- **« compte … » refusé en 429** : 20 inscriptions par heure et par adresse, et le fichier du Quiz en fait 4. Quand on
+  relance souvent : `bin/console cache:pool:clear cache.rate_limiter` dans le conteneur d'essai.
+
 Toute adresse qui n'est ni locale (`localhost`, `127.0.0.1`, `*.localhost`) ni de test (`*.test`) est refusée.
 Aucune ressource en ligne à l'exécution : `npm ci` une fois, et le Chrome installé sur la machine (`NAVINUM_CHROME`
 pour un autre exécutable).
@@ -51,6 +59,10 @@ pour un autre exécutable).
 3. Une configuration courte et prévisible (manches de quelques secondes, une seule scène) : une étape de plus dans le
    jeu de données `parties-test` (`data/jeux/parties-test/jeu.yaml`), lancée par `lancerEtape(joueur, titre)`.
 4. Le jeu de données qui l'installe dans `bin/parties-test` (`donnees`).
+
+Scène 3D ou animée jouée au clavier : `imagesRegulieres([a, b])` avant de tenir une touche. Les deux joueurs partagent la même
+carte graphique ; la scène de l'un, en démarrant, fige celle de l'autre une seconde, et une touche tenue moins longtemps n'est
+jamais vue par le jeu (#625).
 
 Jeu dessiné dans un canvas (position d'un autre joueur, objet déplacé) : ce qui ne se lit pas dans la page se lit
 dans le temps réel reçu, `tempsReel(joueur)` puis `attendreEvenement(suivi, filtre)` (flux du hub lu par le protocole

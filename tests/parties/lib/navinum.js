@@ -314,6 +314,26 @@ export async function imagesParSeconde(page, duree = 2_000) {
     }), duree);
 }
 
+/**
+ * Attend une animation régulière sur chaque page : aucune image ne tarde plus de `trou` ms pendant une seconde. Une scène 3D
+ * qui démarre chez un joueur peut figer celle de l'autre (même navigateur, même carte graphique) : une touche tenue
+ * moins longtemps que ce trou serait lâchée avant que le jeu ne la voie (#625).
+ */
+export async function imagesRegulieres(joueurs, { trou = 400, timeout = 20_000 } = {}) {
+    await expect.poll(async () => Math.max(...await Promise.all(joueurs.map(({ page }) => page.evaluate(() => new Promise((resolve) => {
+        const debut = performance.now();
+        let [avant, pire] = [debut, 0];
+        const tour = () => {
+            const ici = performance.now();
+            pire = Math.max(pire, ici - avant);
+            avant = ici;
+            if (ici - debut < 1_000) requestAnimationFrame(tour);
+            else resolve(Math.round(pire));
+        };
+        requestAnimationFrame(tour);
+    }))))), { message: 'plus long trou entre deux images (ms)', timeout, intervals: [100] }).toBeLessThan(trou);
+}
+
 /** Tas JavaScript utilisé (Mo), après un ramasse-miettes forcé (protocole DevTools). */
 export async function tasJs(joueur) {
     const cdp = await joueur.context.newCDPSession(joueur.page);
