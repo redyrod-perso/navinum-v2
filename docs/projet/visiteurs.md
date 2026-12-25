@@ -67,8 +67,8 @@
   joueur qui joue : la librairie joint son jeton (Bearer) aux événements et médailles demandées ; s'il ne désigne pas
   le visiteur rattaché au lancement, personne n'est crédité (`rattache: false`).
 - `POST /api/launch/{jeton}/visiteur` (Bearer) rattache le visiteur au lancement : ses événements alimentent son `LogVisite`.
-- Côté JS (lib 0.6.0) : **module `api.auth`** — `api.auth.connecter({ pseudo })` (mode invité ; `compte`, `oauth`,
-  `rfid` à venir derrière la même API) rattache aussi la partie lancée : visiteur conservé sur l'appareil (clé
+- Côté JS (lib 0.6.0) : **module `api.auth`** — `api.auth.connecter({ pseudo })` (mode invité, `compte` ou `oauth` ;
+  `rfid` sur un écran du musée, fourni par `api.poste`) rattache aussi la partie lancée : visiteur conservé sur l'appareil (clé
   `navinum.visiteur`) ou nouvel invité ; `api.auth.joueur()` et `api.auth.oublier()`. Les anciens alias
   `api.visiteurs.identifier()`, `courant()` et `oublier()` sont retirés (lib 0.38.0, #216). Le quiz ne touche jamais au stockage lui-même.
 - Tous les modes de connexion (pseudo, compte, fournisseur, **badge** sur un écran du musée) délivrent le même jeton : un
@@ -279,16 +279,16 @@ for (const f of await api.auth.fournisseursOAuth()) {   // seulement les fournis
 
 #### Ajouter un mode de connexion
 
-Chaque mode (invité aujourd'hui ; compte en ligne, OAuth, badge RFID à venir) suit le même contrat et délivre le
+Chaque mode (invité, compte, OAuth, et `rfid` sur un écran du musée, ajouté par `api.poste`) suit le même contrat et délivre le
 même **jeton visiteur** : l'interactif n'a rien à changer.
 
 ```javascript
-api.auth.ajouterMode('rfid', {
+api.auth.ajouterMode('mon-mode', {
     connecter: async (options, api) => ({ id, pseudo, anonyme, token, expiresAt }), // obligatoire
     entretenir: async (joueur, { memoriser }, api) => joueurProlonge,                 // facultatif
     deconnecter: async (joueur, api) => { /* révoquer */ },                            // facultatif (défaut : révocation du jeton)
 });
-await api.auth.connecter({ mode: 'rfid', badge: '042' });
+await api.auth.connecter({ mode: 'mon-mode', code: '042' });
 ```
 
 `connecter()` peut aussi être une simple fonction (mode sans prolongation de session). Le mode invité

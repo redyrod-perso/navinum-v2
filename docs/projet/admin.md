@@ -224,7 +224,7 @@
     l'exposition** : le poste reste et ouvre la page de l'exposition (`Poste::getEtapeOuverte()` renvoie null).
   - **Migration** : elle s'arrête sans rien changer si `peripherique` ou `flotte` contient des lignes ; les vérifier et
     vider la table avant de la relancer.
-  - **Pas encore fait** : dans les jeux, « Terminer » et « Toujours là ? » (#5 ; le portail les a), et l'écran de veille (#583).
+  - **Pas encore fait** : l'écran de veille (#583).
   - Tests : `PostesTest`, `PosteEcranTest`, `ConnexionParBadgeTest`, `AdminCloisonnementTest`.
 
 - **Santé (#86)** : Admin › Réglages › Santé (`App\Sante\Sante`, ROLE_ADMIN) — base, worker (signal de vie en cache

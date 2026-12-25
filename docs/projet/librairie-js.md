@@ -149,7 +149,7 @@ api.poste.demarrer() / sur(evenement, rappel) / choisirPseudo()           // por
 // Poste.js : portail (option `poste`), session, badges (Rfid.surPassage), canal ; PosteDeJeu.js : le même dans un jeu, démarré par
 // api.launch() si ctx.poste, avec les routes du lancement (badge, fin). Inactivite.js : temps sans action
 // VuePresence.js : « Toujours là ? » ; VuePlace.js : « Laisser la place ? » ; VueMessages.js : message bref, page couverte à la fin
-// Réponse attendue tout de suite : options `delai` (ms) et `essais` du client, à la place des réglages communs
+// Réponse attendue tout de suite : options `delai` (ms) et `tentatives` du client, à la place des réglages communs
 
 // Temps réel (#95) : canaux privés, reprise (Last-Event-ID), présence, horloge commune
 api.tempsReel.suivre(abonnement, { onEvenement, presence, onPresence, onOpen, renouveler })
