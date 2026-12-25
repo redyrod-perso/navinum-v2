@@ -6,6 +6,7 @@ use App\Partie\Epreuve\Deroulement;
 use App\Partie\Epreuve\Regles;
 use App\Partie\Epreuve\Verdict;
 use App\Partie\Retour;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -136,5 +137,27 @@ final class RetourTest extends TestCase
 
         $partis = Retour::partir(Retour::partir(Retour::partir($lobby, 0, 1000), 1, 1000), 2, 1000);
         $this->assertSame(Retour::CLORE, Retour::suivreAbandon($partis, [], 1061)[1]);
+    }
+
+    /** @return iterable<string, array{string, int}> jeu livré → minutes avant la fermeture d'une partie sans personne (#629) */
+    public static function jeuxLivres(): iterable
+    {
+        foreach (['quiz' => 5, 'sept-differences' => 5, 'devoilement' => 5, 'archives-oubliees' => 5, 'rangement' => 5, 'worldtrip' => 15] as $jeu => $minutes) {
+            yield $jeu => [$jeu, $minutes];
+        }
+    }
+
+    #[DataProvider('jeuxLivres')]
+    public function testUnePartieSansPersonneEstGardeeCinqMinutes(string $jeu, int $minutes): void
+    {
+        $manifeste = json_decode((string) file_get_contents(\dirname(__DIR__, 3).'/interactifs/'.$jeu.'/public/navinum.json'), true);
+        $livre = json_decode((string) file_get_contents(\dirname(__DIR__, 3).'/public/interactifs/'.$manifeste['id'].'/navinum.json'), true);
+        $this->assertSame(60 * $minutes, Retour::delaiDeclare($livre['configSchema']));
+
+        // Plus personne : close une fois ce délai passé, pas avant
+        $partie = self::partie(Retour::delai(Retour::delaiDeclare($livre['configSchema'])));
+        [$partie] = Retour::suivreAbandon($partie, [], 10_000);
+        $this->assertSame(Retour::RIEN, Retour::suivreAbandon($partie, [], 10_000 + 60 * $minutes)[1]);
+        $this->assertSame(Retour::CLORE, Retour::suivreAbandon($partie, [], 10_001 + 60 * $minutes)[1]);
     }
 }

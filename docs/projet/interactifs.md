@@ -618,6 +618,11 @@ Lecture :
   abandonnée → 404 `SESSION_INTROUVABLE`, pas de nouveau lobby).
 - **Délai** : `x-navinum.retour.delai` à la racine du `configSchema` (secondes, défaut 120, 0 : pas de retour, borné à
   900 = abandon d'une partie), fixé à l'ouverture du lobby dans `session.retour.delai` (connu des joueurs).
+  **Jeux livrés** (#629) : 300 dans Quiz, 7 différences, Dévoilement, Archives et la malle ; 900 dans WorldTrip. Ce délai règle
+  tout ensemble : la place gardée d'un joueur parti, la fermeture d'une partie sans personne, le temps où un groupe public garde
+  son nom pris par une partie quittée, et l'attente de ceux qui ont fini quand le dernier joueur attendu a fermé sa page (Quiz :
+  gagnant et XP affichés 5 à 6 min après ce départ ; les XP sont comptés même s'ils s'en vont). Un départ par « Quitter » ne
+  fait jamais attendre.
 - **Léger pour le serveur** : le délai est comparé à la date de départ à chaque demande. Une partie dont tous les
   joueurs sont partis reste fermée aux nouveaux venus pendant le délai, puis est abandonnée (`isOver()` : personne de
   présent ni de revenable ; de même pour un lobby, #480 : le suivant qui arrive ouvre un nouveau lobby, qu'il entre par

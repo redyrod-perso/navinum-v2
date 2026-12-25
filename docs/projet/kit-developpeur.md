@@ -786,6 +786,9 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange reçoit 
 
 - **Délai** : 120 s par défaut ; pour un autre, à la racine du `configSchema` :
   `"x-navinum": { "retour": { "delai": 300 } }` (secondes, 900 au plus, 0 : pas de retour).
+  Les jeux livrés prennent 300 (WorldTrip : 900) ; 5 min est un bon départ (#629). Plus long, un joueur retrouve sa partie
+  après une vraie coupure ; mais dans une épreuve `partage: false`, ceux qui ont fini attendent aussi longtemps le résultat
+  quand le dernier joueur attendu a fermé sa page.
 - `reprendre()` rend null sans erreur s'il n'y a rien à reprendre (aucune partie, délai passé, partie finie, autre
   interactif) : afficher l'accueil. Une erreur réseau est levée comme ailleurs.
 - Les autres joueurs voient `joueurs[].parti` (vrai tant qu'il n'est pas revenu) : estomper son personnage plutôt que
