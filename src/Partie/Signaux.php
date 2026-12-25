@@ -2,6 +2,7 @@
 
 namespace App\Partie;
 
+use Psr\Cache\CacheItemInterface;
 use Psr\Cache\CacheItemPoolInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -32,6 +33,13 @@ final class Signaux
     public const RAFALE = 3;
     /** Durée minimale de conservation de l'état d'un joueur dans le cache (secondes de temps réel). */
     public const GARDE_ETAT = 60;
+    /** Idem quand l'état porte un bilan pas encore écrit (#609). */
+    public const GARDE_BILAN = 900;
+
+    /** Durée couverte par un bilan (ms, #609). */
+    public const PERIODE = 60_000;
+    /** Types de signal comptés à part dans un bilan. */
+    public const TYPES_MAX = 8;
 
     /** Taille maximale des données d'un signal (JSON encodé, octets). */
     public const TAILLE_MAX = 512;
@@ -68,21 +76,109 @@ final class Signaux
      */
     public function accepter(string $cle, int $intervalle): bool
     {
-        $maintenant = (float) $this->clock->now()->format('U.u') * 1000;
-        $item = $this->cache->getItem('signal_'.hash('xxh128', $cle));
-        $prevu = $item->isHit() ? (float) $item->get() : $maintenant; // heure théorique du prochain signal (GCRA)
-        $prevu = max($prevu, $maintenant);
-        if ($prevu - $maintenant > (self::RAFALE - 1) * $intervalle) {
+        [$item, $etat] = $this->lire($cle);
+        $suivant = $this->prochain($etat, $intervalle);
+        if (null === $suivant) {
             return false;
         }
-        $suivant = $prevu + $intervalle;
-        $item->set($suivant);
-        // L'expiration du cache se compte en temps réel, pas avec l'horloge du serveur : on garde l'état au moins une
-        // minute pour qu'il ne dépende pas de la vitesse de la machine (un état plus ancien ne change rien au calcul,
-        // l'heure prévue étant bornée par l'heure actuelle).
-        $item->expiresAfter(max(self::GARDE_ETAT, (int) ceil(($suivant - $maintenant) / 1000)));
-        $this->cache->save($item);
+        $this->garder($item, ['prevu' => $suivant] + $etat);
 
         return true;
+    }
+
+    /**
+     * Comme `accepter()`, et tient le bilan de l'émetteur pour le journal (#609, {@see JournalSignaux}) dans le même état :
+     * ni lecture ni écriture de plus par signal accepté. `bilan` : celui de la période qui vient de finir (PERIODE), à
+     * écrire maintenant ; `premierRefus` : ce refus est le premier de la période.
+     *
+     * @return array{accepte: bool, premierRefus: bool, bilan: array<string, mixed>|null}
+     */
+    public function compter(string $cle, int $intervalle, string $type): array
+    {
+        [$item, $etat] = $this->lire($cle);
+        $maintenant = $this->maintenant();
+        $bilan = $etat['bilan'] ?? null;
+        $fini = null !== $bilan && $maintenant - $bilan['de'] >= self::PERIODE ? $bilan : null;
+        if (null === $bilan || null !== $fini) {
+            $bilan = ['de' => $maintenant, 'a' => $maintenant, 'acceptes' => 0, 'types' => [], 'refus' => 0, 'echecs' => 0, 'lentes' => 0];
+        }
+        $suivant = $this->prochain($etat, $intervalle);
+        if (null === $suivant) {
+            ++$bilan['refus'];
+        } else {
+            $etat['prevu'] = $suivant;
+            ++$bilan['acceptes'];
+            // Le type vient du jeu : nombre borné, les suivants ensemble
+            $type = isset($bilan['types'][$type]) || \count($bilan['types']) < self::TYPES_MAX ? $type : 'autres';
+            $bilan['types'][$type] = ($bilan['types'][$type] ?? 0) + 1;
+        }
+        $bilan['a'] = $maintenant;
+        $this->garder($item, ['bilan' => $bilan] + $etat);
+
+        return ['accepte' => null !== $suivant, 'premierRefus' => null === $suivant && 1 === $bilan['refus'], 'bilan' => $fini];
+    }
+
+    /** Ajoute au bilan un signal accepté mais mal publié (`echecs` ou `lentes`) ; true si c'est le premier de la période. */
+    public function incident(string $cle, string $genre): bool
+    {
+        [$item, $etat] = $this->lire($cle);
+        $maintenant = $this->maintenant();
+        $etat['bilan'] ??= ['de' => $maintenant, 'a' => $maintenant, 'acceptes' => 0, 'types' => [], 'refus' => 0, 'echecs' => 0, 'lentes' => 0];
+        $nombre = ++$etat['bilan'][$genre];
+        $this->garder($item, $etat);
+
+        return 1 === $nombre;
+    }
+
+    /**
+     * Bilan en cours de cet émetteur, remis à zéro (joueur parti, partie finie) ; null s'il n'a rien envoyé.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function solder(string $cle): ?array
+    {
+        [$item, $etat] = $this->lire($cle);
+        $bilan = $etat['bilan'] ?? null;
+        if (null !== $bilan) {
+            unset($etat['bilan']);
+            $this->garder($item, $etat);
+        }
+
+        return $bilan;
+    }
+
+    /** Heure du serveur, en millisecondes. */
+    private function maintenant(): float
+    {
+        return (float) $this->clock->now()->format('U.u') * 1000;
+    }
+
+    /** Heure théorique du signal d'après (GCRA) si celui-ci respecte l'intervalle, sinon null. */
+    private function prochain(array $etat, int $intervalle): ?float
+    {
+        $maintenant = $this->maintenant();
+        $prevu = max($etat['prevu'] ?? $maintenant, $maintenant);
+
+        return $prevu - $maintenant > (self::RAFALE - 1) * $intervalle ? null : $prevu + $intervalle;
+    }
+
+    /** @return array{CacheItemInterface, array{prevu?: float, bilan?: array<string, mixed>}} */
+    private function lire(string $cle): array
+    {
+        $item = $this->cache->getItem('signal_'.hash('xxh128', $cle));
+        $etat = $item->isHit() ? $item->get() : null;
+
+        return [$item, \is_array($etat) ? $etat : []]; // autre forme (avant #609) : comme un premier signal
+    }
+
+    private function garder(CacheItemInterface $item, array $etat): void
+    {
+        $item->set($etat);
+        // L'expiration du cache se compte en temps réel, pas avec l'horloge du serveur : on garde l'état au moins une
+        // minute pour qu'il ne dépende pas de la vitesse de la machine (un état plus ancien ne change rien au calcul,
+        // l'heure prévue étant bornée par l'heure actuelle). Avec un bilan : le temps qu'un joueur arrêté reparte.
+        $reste = (int) ceil((($etat['prevu'] ?? 0) - $this->maintenant()) / 1000);
+        $item->expiresAfter(max(isset($etat['bilan']) ? self::GARDE_BILAN : self::GARDE_ETAT, $reste));
+        $this->cache->save($item);
     }
 }

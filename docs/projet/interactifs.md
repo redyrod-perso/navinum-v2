@@ -412,6 +412,8 @@ et `partie.onSignal()` (0.41.0). Contrat : `docs/projet/contrat-lancement.md` §
   jeton par intervalle, à la milliseconde) dans le pool `cache.signaux` : rien en mémoire du service (mode worker).
   Le limiteur de Symfony n'est pas utilisé : il ne connaît que des intervalles en secondes entières. Au-delà : 429
   `TROP_DE_REQUETES`, signal ignoré, autres routes non touchées.
+- **Journal** (#609, `App\Partie\JournalSignaux`) : un bilan par joueur et par minute dans `temps_reel`, tenu dans l'état du
+  limiteur (aucune écriture de plus), avec les refus et les échecs ; voir `environnements.md`, « Logs du temps réel ».
 - `type` `^[a-z][a-z0-9._-]{0,31}$`, `donnees` ≤ 512 octets en JSON (corps > 2 048 octets refusé avant décodage).
 - La librairie regroupe : un signal trop tôt attend son tour, un nouveau du même type le remplace (seul le dernier
   part), les types en attente partent chacun leur tour. **Un seul envoi en cours par joueur** (#609) : quand le serveur

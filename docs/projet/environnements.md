@@ -334,7 +334,12 @@ pas un départ, une reconnexion qui ne rejoue rien). Trois sources, reliées par
   publication Mercure (type, code de la partie, émetteur, taille, durée, id rendu par le hub, réussite), par jeton
   d'abonnement délivré et par lecture de la présence, avec la route et l'identifiant de connexion du navigateur. Ni
   e-mail, ni IP, ni jeton. Le dossier de l'application étant monté depuis l'hôte, le fichier est sur son disque, dans
-  `var/log/` du dépôt déployé.
+  `var/log/` du dépôt déployé. **Signaux des joueurs** (positions…, #609, `App\Partie\JournalSignaux`) : pas une ligne
+  chacun, mais un **bilan par joueur et par minute** (`signaux` : `de`, `a`, `acceptes`, `types`, et s'il y en a `refus`,
+  `echecs`, `lentes`), écrit au signal suivant la minute, au départ du joueur ou à la fin de la partie. Le premier refus
+  pour débit de la minute (`signal.refuse`) et la première publication en échec ou de plus d'une seconde (`publication`)
+  sont écrits tout de suite. Un joueur disparu sans prévenir peut manquer son dernier bilan : ses appels sont dans le
+  journal d'accès de l'API.
 - **Logs du hub** : sortie de FrankenPHP (`docker logs navinum_app`), lignes `http.handlers.mercure` « New
   subscriber » / « Subscriber disconnected » (identifiant d'abonné, topics, `last_event_id` demandé). Heures en UTC.
 - **Journal des navigateurs** (librairie 0.57.0) : envoyé par lots par chaque appareil pendant une partie, écrit dans
@@ -348,7 +353,7 @@ son code : toutes ses parties sont reprises), la clé de son topic ou un début 
 bin/console app:temps-reel:chronologie ABC123                                  # journal temps_reel seul
 docker logs navinum_app --since 3h 2>&1 | docker exec -i navinum_app php bin/console app:temps-reel:chronologie ABC123 --hub=-
 bin/console app:temps-reel:chronologie ABC123 --journal=var/log/temps_reel-2026-12-11.log --hub=hub.log
-bin/console app:temps-reel:chronologie ABC123 --sans-signaux                    # sans les publications partie.signal
+bin/console app:temps-reel:chronologie ABC123 --sans-signaux                    # sans les bilans des signaux
 ```
 
 Le tableau donne heure, source (`serveur`, `hub`, `navigateur`), connexion, joueur et événement : publications avec
@@ -359,8 +364,8 @@ ses abonnements ; la même connexion est dans l'en-tête `X-Navinum-Connexion` d
 
 **Conservation** : rotation quotidienne, **7 jours** en prod, 5 en dev (`max_files` du handler `temps_reel` dans
 `config/packages/monolog.yaml`), les fichiers plus anciens sont supprimés par Monolog. Une ligne pèse environ 500
-octets : quelques centaines de Ko par jour pour des parties de quiz ; une partie en temps réel à signaux (jusqu'à 4
-par seconde et par joueur) écrit environ 7 Mo par heure et par joueur. Les logs du hub suivent la rotation de Docker
+octets : quelques centaines de Ko par jour pour des parties de quiz ; les signaux d'une partie en temps réel ajoutent une
+ligne par minute et par joueur (#609 ; environ 7 Mo par heure et par joueur auparavant). Les logs du hub suivent la rotation de Docker
 (réglage du démon).
 
 ### Journal d'accès de l'API (#545)

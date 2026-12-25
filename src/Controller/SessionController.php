@@ -19,6 +19,7 @@ use App\Partie\Epreuve\Verdict;
 use App\Partie\AttenteRendezVous;
 use App\Partie\Invitation;
 use App\Partie\InvitationsNominatives;
+use App\Partie\JournalSignaux;
 use App\Partie\TentativesCode;
 use App\Portail\EnCeMoment;
 use App\Partie\Repartition;
@@ -129,6 +130,7 @@ class SessionController extends AbstractController
         #[Autowire(service: 'limiter.code_groupe')] private readonly RateLimiterFactory $codeLimiter,
         private readonly TentativesCode $tentativesCode,
         private readonly Signaux $signaux,
+        private readonly JournalSignaux $journalSignaux,
         private readonly Presence $presence,
         private readonly Vocaux $vocaux,
         #[Autowire(service: 'monolog.logger.moderation')] private readonly LoggerInterface $moderation,
@@ -431,6 +433,9 @@ class SessionController extends AbstractController
         if ('playing' !== ($session['status'] ?? null)) {
             $this->vocaux->effacer($sessionId); // messages vocaux effacés dès que la partie n'est plus en cours (#265)
         }
+        if ('finished' === ($session['status'] ?? null)) {
+            $this->journalSignaux->solder(Parties::cle($sessionId), $session); // derniers bilans des signaux (#609)
+        }
         if (null !== $evenement) {
             $this->enCeMoment->annoncerPartie($evenement, $enregistree);
         }
@@ -451,12 +456,15 @@ class SessionController extends AbstractController
 
     /**
      * Publie sur le canal de la partie ; le journal temps réel note le code de la partie et l'émetteur (#425).
+     *
+     * @param (callable(array<string, mixed>): bool)|null $aNoter Publications trop nombreuses pour une ligne chacune (#609)
      */
-    private function publierPartie(string $sessionId, array $session, string $type, array $donnees, ?string $emetteur = null): void
+    private function publierPartie(string $sessionId, array $session, string $type, array $donnees, ?string $emetteur = null, ?callable $aNoter = null): void
     {
         $this->tempsReel->publier(self::sessionTopic($sessionId), $type, $donnees, journal: [
             'partie' => \is_string($session['code'] ?? null) ? $session['code'] : null,
             'emetteur' => $emetteur,
+            'aNoter' => $aNoter,
         ]);
     }
 
@@ -1160,7 +1168,8 @@ class SessionController extends AbstractController
      * `{ joueur, type, donnees }`, joueur = son libellé), jamais gardé (ni en base, ni dans l'état de la partie). Pour
      * les positions des joueurs d'un jeu en temps réel, des signaux prédéfinis, des réactions. Joueurs de la partie
      * seulement ; `type` court (Signaux::MOTIF_TYPE), `donnees` ≤ Signaux::TAILLE_MAX octets en JSON. Au-delà du débit
-     * permis (`session.signaux.intervalle`) : 429 `TROP_DE_REQUETES`, le signal est ignoré. → 202.
+     * permis (`session.signaux.intervalle`) : 429 `TROP_DE_REQUETES`, le signal est ignoré. Journal : un bilan par
+     * minute ({@see JournalSignaux}, #609). → 202.
      */
     #[Route('/api/session/{sessionId}/signal', name: 'api_session_signal', methods: ['POST'])]
     public function signal(string $sessionId, Request $request): JsonResponse
@@ -1200,17 +1209,18 @@ class SessionController extends AbstractController
                 return self::refusBot();
             }
         }
-        $emetteur = null === $bot ? $visiteur : 'bot|'.$session['bots'][$bot]['id'];
+        $emetteur = null === $bot ? $visiteur : JournalSignaux::bot((string) $session['bots'][$bot]['id']);
+        $joueurSignal = (string) (null === $bot ? $session['players'][$index]['name'] : $session['bots'][$bot]['name']);
+        $partie = Parties::cle($sessionId);
         $intervalle = $this->signaux->intervalle($session['signaux']['intervalle'] ?? null);
-        if (!$this->signaux->accepter(Parties::cle($sessionId).'|'.$emetteur, $intervalle)) {
+        if (!$this->journalSignaux->accepter($partie, $session, $emetteur, $joueurSignal, $intervalle, $type)) {
             return self::error(\sprintf('Signaux trop rapprochés : un toutes les %d ms au plus.', $intervalle), 'TROP_DE_REQUETES', 429);
         }
-        $joueurSignal = (string) (null === $bot ? $session['players'][$index]['name'] : $session['bots'][$bot]['name']);
         $this->publierPartie($sessionId, $session, 'partie.signal', [
             'joueur' => $joueurSignal,
             'type' => $type,
             'donnees' => $donnees,
-        ] + (null === $bot ? [] : ['bot' => (string) $session['bots'][$bot]['id']]), $joueurSignal);
+        ] + (null === $bot ? [] : ['bot' => (string) $session['bots'][$bot]['id']]), $joueurSignal, fn (array $ligne): bool => $this->journalSignaux->aNoter($partie, $emetteur, $ligne));
 
         return new JsonResponse(['status' => 'ok'], 202);
     }
@@ -1516,6 +1526,7 @@ class SessionController extends AbstractController
             return self::nonJoueur();
         }
         $playerName = $session['players'][$index]['name'];
+        $this->journalSignaux->solder(Parties::cle($sessionId), $session, $index); // son dernier bilan de signaux (#609)
 
         if ($revenir && Retour::delaiPartie($session) > 0 && ('playing' === ($session['status'] ?? null) || self::seulDansLeLobby($session, $index))) {
             $session = Retour::partir($session, $index, time());

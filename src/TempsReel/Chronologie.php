@@ -25,7 +25,8 @@ final class Chronologie
     /**
      * @param iterable<string> $journal Lignes JSON du canal `temps_reel`
      * @param iterable<string> $hub     Lignes de logs de FrankenPHP (JSON, éventuellement précédées d'un horodatage)
-     * @param list<string>     $ignorer Types de publication à ne pas montrer (ex. `partie.signal`, très nombreux)
+     * @param list<string>     $ignorer Types de publication à ne pas montrer (ex. `partie.signal`, avec les bilans des
+     *                                  signaux de chaque minute, #609 ; leurs refus restent)
      *
      * @return list<array{date: \DateTimeImmutable, source: string, connexion: ?string, joueur: ?string, texte: string}>
      */
@@ -43,7 +44,12 @@ final class Chronologie
         $evenements = [];
         foreach ($lignes as $ligne) {
             $c = $ligne['context'];
-            if (!\in_array($c['cle'] ?? null, $cles, true) || ('publication' === ($c['evenement'] ?? null) && \in_array($c['type'] ?? null, $ignorer, true))) {
+            $publie = match ($c['evenement'] ?? null) {
+                'publication' => $c['type'] ?? null,
+                'signaux' => 'partie.signal',
+                default => null,
+            };
+            if (!\in_array($c['cle'] ?? null, $cles, true) || (null !== $publie && \in_array($publie, $ignorer, true))) {
                 continue;
             }
             $navigateur = str_starts_with((string) ($ligne['message'] ?? ''), self::PREFIXE_NAVIGATEUR);
@@ -202,8 +208,32 @@ final class Chronologie
                 isset($c['id']) ? ', id '.self::court((string) $c['id']) : '', $route).$echec,
             'abonnement' => 'jeton d\'abonnement délivré'.(true === ($c['presence'] ?? null) ? ' (avec présence)' : '').$route,
             'presence' => 'présence lue'.(\is_array($c['abonnes'] ?? null) ? ' : '.(implode(', ', array_map('strval', $c['abonnes'])) ?: 'personne') : '').$duree.$route.$echec,
+            'signaux' => self::decrireBilan($c),
+            'signal.refuse' => \sprintf('signal %s refusé : plus d\'un par %s ms', $c['type'] ?? '?', $c['intervalle'] ?? '?'),
             default => (string) ($c['evenement'] ?? '?').self::details($c).$echec,
         };
+    }
+
+    /** Bilan des signaux d'un joueur sur une minute (#609, {@see \App\Partie\JournalSignaux}). */
+    private static function decrireBilan(array $c): string
+    {
+        $heure = static function (mixed $date): string {
+            try {
+                return \is_string($date) ? (new \DateTimeImmutable($date))->setTimezone(new \DateTimeZone(self::FUSEAU))->format('H:i:s') : '?';
+            } catch (\Exception) {
+                return '?';
+            }
+        };
+        $types = [];
+        foreach (\is_array($c['types'] ?? null) ? $c['types'] : [] as $type => $nombre) {
+            $types[] = $type.' '.$nombre;
+        }
+
+        return \sprintf('signaux de %s à %s : %d%s%s%s%s', $heure($c['de'] ?? null), $heure($c['a'] ?? null), $c['acceptes'] ?? 0,
+            [] === $types ? '' : ' ('.implode(', ', $types).')',
+            isset($c['refus']) ? \sprintf(', %d refusé%s', $c['refus'], $c['refus'] > 1 ? 's' : '') : '',
+            isset($c['echecs']) ? \sprintf(', %d en échec', $c['echecs']) : '',
+            isset($c['lentes']) ? \sprintf(', %d lent%s', $c['lentes'], $c['lentes'] > 1 ? 's' : '') : '');
     }
 
     /** Champs propres à un événement inconnu. */

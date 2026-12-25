@@ -237,7 +237,7 @@
     long se replie) vient du service de la commande `app:temps-reel:chronologie` (`App\TempsReel\Chronologie` :
     `journaux()`, `lignes()`, `assembler()`, `avecActeurs()`), sans logique propre au contrôleur hors filtres.
     Filtres par joueur (pseudo dans la partie ; un appareil sans pseudo connu apparaît par son identifiant de
-    connexion) et par source, case « sans les signaux » (`partie.signal`) ; 2 000 événements affichés au plus. Seul
+    connexion) et par source, case « sans les signaux » (bilans par minute, #609 ; les refus restent) ; 2 000 événements affichés au plus. Seul
     le journal `temps_reel` est lu : les connexions vues par le hub restent en ligne de commande (`--hub`). Aucune
     donnée personnelle au-delà du pseudo. Tests : `tests/Functional/SanteChronologieTest.php`.
   - **Incidents des interactifs (#564)** : Admin › Santé › « Incidents des interactifs » (`/admin/sante/incidents`,
