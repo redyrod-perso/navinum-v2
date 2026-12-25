@@ -2375,7 +2375,8 @@ incidents attendent (bornés) qu'il y en ait un.</li>
 <li><strong>Désactivable</strong> : <code>new NavinumAPI({ incidents: false })</code> ; ignorés par défaut (saisies du joueur, pas des pannes) :
 <code>IDENTIFIANTS_INVALIDES</code>, <code>EMAIL_DEJA_UTILISE</code>, <code>NOM_DEJA_PRIS</code>, <code>LIEN_COMPTE_INVALIDE</code>,
 les refus d'un badge (<code>BADGE_…</code>) et le débit dépassé (<code>TROP_DE_REQUETES</code>, 0.99.0, #628).</li>
-<li><strong>Situations normales</strong> (0.99.0, #628) : une requête ou une connexion coupée parce que la page est quittée ne remonte pas ;
+<li><strong>Situations normales</strong> (0.99.0, #628) : une requête ou une connexion coupée parce que la page est quittée ne remonte pas
+(une coupure est retenue si la page est encore là 3 s plus tard, tout de suite si l'appareil se sait hors ligne) ;
 <code>SESSION_INTROUVABLE</code> non plus quand on relance, reprend ou quitte une partie finie. Une vraie coupure et une partie perdue
 en plein jeu remontent toujours. <code>api.onError</code> reçoit tout, comme avant.</li>
 </ul>

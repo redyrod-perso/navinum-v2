@@ -2077,7 +2077,8 @@ api.incidents.ignorer('PARTIE_EN_COURS');                      // un refus atten
 - **Désactivable** : `new NavinumAPI({ incidents: false })` ; ignorés par défaut (saisies du joueur, pas des pannes) :
   `IDENTIFIANTS_INVALIDES`, `EMAIL_DEJA_UTILISE`, `NOM_DEJA_PRIS`, `LIEN_COMPTE_INVALIDE`,
   les refus d'un badge (`BADGE_…`) et le débit dépassé (`TROP_DE_REQUETES`, 0.99.0, #628).
-- **Situations normales** (0.99.0, #628) : une requête ou une connexion coupée parce que la page est quittée ne remonte pas ;
+- **Situations normales** (0.99.0, #628) : une requête ou une connexion coupée parce que la page est quittée ne remonte pas
+  (une coupure est retenue si la page est encore là 3 s plus tard, tout de suite si l'appareil se sait hors ligne) ;
   `SESSION_INTROUVABLE` non plus quand on relance, reprend ou quitte une partie finie. Une vraie coupure et une partie perdue
   en plein jeu remontent toujours. `api.onError` reçoit tout, comme avant.
 

@@ -261,8 +261,9 @@ l'action conseillée. Côté Symfony, toute réponse d'erreur d'API destinée au
 Version de la librairie : `__NAVINUM_API_VERSION__`, posée par le `DefinePlugin` de `webpack.config.js` depuis
 `package.json` (`NavinumAPI.VERSION`). Tests : `tests/incidents.test.cjs`.
 **Refus normal pour un appel** (#628) : l'option `attendus: ['CODE']` d'un appel de `api.client` (ou d'`OptionsSession`) garde
-l'erreur mais ne la remonte pas ; à préférer à `CODES_IGNORES`, qui fait taire le code partout. `RESEAU` est ignoré quand
-la page est quittée ou vient de revenir (`Incidents.coupeeParDepart()`).
+l'erreur mais ne la remonte pas ; à préférer à `CODES_IGNORES`, qui fait taire le code partout. `RESEAU` n'est
+retenu que si la page est encore là 3 s plus tard (`Incidents.noterCoupure()`) : Firefox coupe les requêtes dès le clic sur un
+lien, avant `pagehide` (mesuré) ; Chrome les garde en attente avec la page.
 
 ### Modification de l'API Client
 

@@ -285,9 +285,32 @@ test('incidents (#628) : page quittée pendant une requête ou une connexion au 
 
     // Page revenue depuis un moment, ou jamais quittée : une vraie coupure remonte
     api.incidents.pageRevenue = Date.now() - 3000;
+    api.incidents.delaiDepart = 30;
+    const avant = Date.now();
     await requete(() => {});
     api.incidents.depuisTempsReel(new TypeError('network error'));
+    assert.deepEqual(incidents(), [], 'pas encore retenue : la page est peut-être en train d’être quittée');
+    await new Promise((r) => setTimeout(r, 60));
     assert.deepEqual(incidents(), ['api RESEAU', 'temps-reel RESEAU']);
+    assert.ok(api.incidents.groupes.values().next().value.premiere < avant + 25, 'datée de la coupure');
+
+    // Firefox : la requête est coupée dès le clic, avant `pagehide`
+    api.incidents.groupes.clear();
+    await requete(() => {});
+    declencher('pagehide');
+    await new Promise((r) => setTimeout(r, 60));
+    assert.deepEqual(incidents(), []);
+
+    // Appareil hors ligne : vraie coupure, retenue tout de suite même si le joueur s'en va
+    const navigateur = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    Object.defineProperty(globalThis, 'navigator', { value: { onLine: false }, configurable: true });
+    try {
+        await requete(() => {});
+        assert.deepEqual(incidents(), ['api RESEAU']);
+    } finally {
+        if (navigateur) Object.defineProperty(globalThis, 'navigator', navigateur); else delete globalThis.navigator;
+    }
+    declencher('pageshow');
     // Panne du serveur pendant le départ : ce n'est pas la page qui l'a causée
     declencher('pagehide');
     api.incidents.depuisTempsReel(Object.assign(new Error('Hub Mercure indisponible'), { status: 503 }));

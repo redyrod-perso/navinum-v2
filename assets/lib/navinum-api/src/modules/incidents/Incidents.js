@@ -54,6 +54,11 @@ export const TAILLE_MESSAGE = 200;
 export const MOTIF_CODE = /^[A-Z][A-Z0-9_]{1,47}$/;
 /** Module d'un incident signalé par un jeu : minuscules, chiffres, « . », « _ », « - », 32 caractères au plus. */
 export const MOTIF_MODULE = /^[a-z][a-z0-9._-]{0,31}$/;
+/**
+ * Attente avant de retenir une coupure du réseau (ms, #628). Firefox coupe les requêtes en cours dès le clic sur un lien,
+ * bien avant `pagehide` : si la page est quittée d'ici là, ce n'était pas une panne.
+ */
+export const DELAI_DEPART = 3000;
 /** Page revenue du cache du navigateur : temps pendant lequel une coupure vient encore du départ (ms, #628). */
 export const DELAI_RETOUR_PAGE = 2000;
 /**
@@ -150,6 +155,10 @@ export class Incidents {
         this.enCours = false;
         /** @private */
         this.pageEcoutee = false;
+        /** Attente avant de retenir une coupure, un attribut pour les tests. @private */
+        this.delaiDepart = DELAI_DEPART;
+        /** Minuteries des coupures pas encore retenues. @private */
+        this.coupures = new Set();
         /** Page quittée (`pagehide`), pas revenue. @private */
         this.pageQuittee = false;
         /** Heure du dernier retour de la page (cache du navigateur). @private */
@@ -212,8 +221,8 @@ export class Incidents {
             const statut = erreur && Number.isInteger(erreur.status) ? erreur.status : null;
             const code = statut === 401 || statut === 403 ? 'NON_AUTORISE' : statut && statut >= 500 ? 'SERVEUR'
                 : statut ? 'INCONNU' : 'RESEAU';
-            if (code === 'RESEAU' && this.coupeeParDepart()) return false;
-            return this.noter({ module: 'temps-reel', code, message: (erreur && erreur.message) || '', statut });
+            const incident = { module: 'temps-reel', code, message: (erreur && erreur.message) || '', statut };
+            return code === 'RESEAU' ? this.noterCoupure(incident) : this.noter(incident);
         } catch (e) {
             return false;
         }
@@ -224,30 +233,53 @@ export class Incidents {
         const decrite = erreurs.decrire(erreur);
         if (this.ignores.has(decrite.code)) return false;
         if (requete && Array.isArray(requete.attendus) && requete.attendus.includes(decrite.code)) return false;
-        if (decrite.code === 'RESEAU' && this.coupeeParDepart()) return false;
-        return this.noter({ module: 'api', code: decrite.code, message: erreur && erreur.message, statut: decrite.status ?? (erreur && erreur.status) ?? null, requete: requeteDe(requete) });
+        const incident = { module: 'api', code: decrite.code, message: erreur && erreur.message, statut: decrite.status ?? (erreur && erreur.status) ?? null, requete: requeteDe(requete) };
+        return decrite.code === 'RESEAU' ? this.noterCoupure(incident) : this.noter(incident);
     }
 
     /**
-     * La page est quittée, ou vient de revenir du cache du navigateur : le navigateur a coupé lui-même les requêtes en
-     * cours, ce n'est pas une panne du réseau (#628).
-     * @returns {boolean}
+     * Coupure du réseau (#628) : le navigateur coupe aussi les requêtes en cours quand la page est quittée. Elle n'est
+     * retenue que si la page est encore là {@link DELAI_DEPART} ms plus tard, ou tout de suite si l'appareil se sait hors
+     * ligne. Page déjà quittée, ou tout juste revenue du cache du navigateur : ignorée.
+     * @returns {boolean} Faux si la coupure est ignorée
      * @private
      */
-    coupeeParDepart() {
-        return this.pageQuittee || Date.now() - this.pageRevenue < DELAI_RETOUR_PAGE;
+    noterCoupure(incident) {
+        if (!this.actif) return false;
+        const horsLigne = typeof navigator !== 'undefined' && navigator && navigator.onLine === false;
+        if (horsLigne || !this.pageEcoutee) return this.noter(incident); // sans page (Node) : personne ne la quitte
+        if (this.pageQuittee || Date.now() - this.pageRevenue < DELAI_RETOUR_PAGE) return false;
+        this.noterJournal(incident); // à sa place dans la chronologie de la partie
+        const date = this.maintenant();
+        const minuterie = setTimeout(() => {
+            this.coupures.delete(minuterie);
+            this.noter(incident, date);
+        }, this.delaiDepart);
+        if (typeof minuterie.unref === 'function') minuterie.unref();
+        this.coupures.add(minuterie);
+        return true;
     }
 
     /**
-     * Garde un incident (regroupé avec ses semblables) et planifie l'envoi.
+     * Repère `incident` du journal temps réel, qui note déjà lui-même les erreurs du hub (connexion.erreur, jeton.refuse).
+     * @private
+     */
+    noterJournal({ module, code, statut = null }) {
+        const journal = module !== 'temps-reel' && this.api.tempsReel && this.api.tempsReel.journal;
+        if (journal) journal.noter('incident', { module, code, ...(Number.isInteger(statut) ? { statut } : {}) });
+    }
+
+    /**
+     * Garde un incident (regroupé avec ses semblables) et planifie l'envoi. `date` : heure d'une coupure retenue après coup,
+     * déjà notée dans le journal temps réel.
      * @returns {boolean}
      * @private
      */
-    noter({ module, code, message, statut = null, requete = null }) {
+    noter({ module, code, message, statut = null, requete = null }, date = null) {
         if (!this.actif) return false;
         const texte = messageCourt(message);
         const cle = [module, code, statut, requete ? `${requete.methode} ${requete.chemin}` : '', texte].join('|');
-        const maintenant = this.maintenant();
+        const maintenant = date ?? this.maintenant();
         const groupe = this.groupes.get(cle);
         if (groupe) {
             groupe.nombre += 1;
@@ -261,9 +293,7 @@ export class Incidents {
             if (requete) nouveau.requete = requete;
             this.groupes.set(cle, nouveau);
         }
-        // Le journal temps réel note déjà lui-même les erreurs du hub (connexion.erreur, jeton.refuse)
-        const journal = module !== 'temps-reel' && this.api.tempsReel && this.api.tempsReel.journal;
-        if (journal) journal.noter('incident', { module, code, ...(Number.isInteger(statut) ? { statut } : {}) });
+        if (date === null) this.noterJournal({ module, code, statut });
         this.ecouterPage();
         this.planifier(DELAI_PREMIER_ENVOI);
         return true;
@@ -383,6 +413,8 @@ export class Incidents {
         this.pageEcoutee = true;
         window.addEventListener('pagehide', () => {
             this.pageQuittee = true;
+            this.coupures.forEach(clearTimeout); // coupées par ce départ, pas par une panne
+            this.coupures.clear();
             this.envoyer({ depart: true });
         });
         window.addEventListener('pageshow', () => {
