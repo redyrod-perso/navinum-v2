@@ -39,6 +39,7 @@ import { departDuRang, pointPres } from '../logique/equipe.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT, obstaclesDeDestination, pieceVisible } from '../logique/voyage.js';
 import { fusionnerReliefs, hauteurSol, lireTerrain } from '../logique/terrain.js';
 import { avecObstacle, indexer } from '../logique/grille.js';
+import { estCache } from '../logique/vue.js';
 import {
     ASSISE, GABARITS, aBord, assiette, capALArrivee, finDeTraversee, placeABord, positionBateau, toitDuBateau, traversee as trajetEntre,
 } from '../logique/ferry.js';
@@ -1047,6 +1048,8 @@ export async function creerMonde(canvas, {
             const p = projeterBrut(point);
             return p.derriere ? null : { x: p.x, y: p.y };
         },
+        /** Un bâtiment cache-t-il ce point { x, y, z } à la caméra ? (src/logique/vue.js) */
+        cache: (point) => estCache(camera.position, point, obstaclesCamera),
         /**
          * Compagnon de voyage (#484), ou null (absent) : `etat` (src/logique/compagnon.js), `guider(cible)` (« Où
          * aller ? », faux si la cible est inaccessible), `arreterGuide()`, `geste(nom)`, `tete()` (position de sa tête

@@ -274,7 +274,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             const signe = el('span', { class: 'wt-repere__signe', hidden: true }, '!');
             const noeud = el('div', { class: 'wt-repere' }, losange, signe, etiquette);
             calque.append(noeud);
-            reperes.set(id, { noeud, losange, signe, etiquette, texte: '', mission: null });
+            reperes.set(id, { noeud, losange, signe, etiquette, texte: '', mission: null, cache: false });
         }
         return reperes.get(id);
     };
@@ -488,10 +488,12 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             if (texte && boutonAction.textContent !== texte) boutonAction.textContent = texte;
         },
         /**
-         * Place les repères : `liste` = [{ id, ecran: { x, y } | null, distance, libelle, aPortee, mission }]. L'étiquette
+         * Place les repères : `liste` = [{ id, ecran: { x, y } | null, distance, libelle, aPortee, mission, cache, nomme }]. L'étiquette
          * « nom · distance » n'apparaît qu'à portée ; un point absent de la liste (objet ramassé) perd son repère.
          * `mission` (#392) : 'offre' (« ! » : ce personnage confie une mission) ou 'cible' (lieu de l'étape en cours,
          * étiquette et distance toujours visibles), en corail ; null sinon.
+         * `cache` : un bâtiment le cache, losange en contour ; `nomme` : c'est le plus proche, « derrière · 35 m » (sans
+         * son nom : au joueur de le découvrir).
          */
         reperes(liste) {
             const vus = new Set();
@@ -509,8 +511,14 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
                     r.noeud.classList.toggle('wt-repere--cible', point.mission === 'cible');
                     r.signe.hidden = point.mission !== 'offre';
                 }
+                if (point.cache !== r.cache) {
+                    r.cache = point.cache;
+                    r.noeud.classList.toggle('wt-repere--cache', point.cache);
+                }
+                const loin = `${point.cache ? 'derrière · ' : ''}${texteDistance(point.distance)}`;
                 const texte = point.aPortee || point.mission === 'cible'
-                    ? `${point.mission === 'cible' ? 'Mission : ' : ''}${point.libelle} · ${texteDistance(point.distance)}` : '';
+                    ? `${point.mission === 'cible' ? 'Mission : ' : ''}${point.libelle} · ${loin}`
+                    : point.nomme ? loin.replace(/^d/, 'D') : '';
                 if (texte !== r.texte) {
                     r.texte = texte;
                     r.etiquette.textContent = texte;

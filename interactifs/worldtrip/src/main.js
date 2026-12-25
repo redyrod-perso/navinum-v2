@@ -78,6 +78,7 @@ import {
     missionAuPoint, missionDeLaPartie, missionRefaite, missionReussie, missionsDuCarnet, missionsDuVoyage, reponsesDeLEtape,
     suiviDesOffres, texteDeLaReponse, voyageFini, xpDeMission, xpDesGains, xpDuVoyage, progressionDuVoyage,
 } from './logique/missions.js';
+import { cacheANommer, suiviCaches } from './logique/vue.js';
 import { PORTEE, RAYON_AUTOUR, aPortee, autourDeMoi, distance, pointsPresents, texteDistance } from './logique/proximite.js';
 import {
     cadenceParoles, choisirCible, compagnonPresent, dureeBulle, lireCompagnon, reactionAuVerdict, veilleImmobile,
@@ -1150,6 +1151,9 @@ function placerPlaques(etat) {
     }
 }
 
+/** Repères cachés par un bâtiment (src/logique/vue.js), gardés d'une image à l'autre. */
+const vueDesReperes = suiviCaches();
+
 /** Après chaque image : repères, bouton d'action, annonce du point qui arrive à portée. */
 function miseAJourInterface() {
     const { etat } = jeu.monde;
@@ -1179,13 +1183,22 @@ function miseAJourInterface() {
         jeu.carte.mini.poser(etatDeLaCarte());
     }
     const proche = aPortee(etat, pointsDuJeu());
-    jeu.ecran.reperes(autourDeMoi(etat, pointsDuJeu()).map((p) => ({
+    const reperes = autourDeMoi(etat, pointsDuJeu()).map((p) => {
+        const place = { x: p.x, y: altitudeRepere(p, jeu.monde.sol), z: p.z };
+        return { ...p, place, ecran: jeu.monde.projeter(place) };
+    });
+    const caches = vueDesReperes.pas(reperes.filter((p) => p.ecran), performance.now(), (p) => jeu.monde.cache(p.place));
+    const { largeur, hauteur } = jeu.ecran.taille();
+    const nomme = cacheANommer(reperes, caches, ({ ecran: e }) => e && e.x >= 0 && e.x <= largeur && e.y >= 0 && e.y <= hauteur);
+    jeu.ecran.reperes(reperes.map((p) => ({
         id: p.id,
         distance: p.distance,
         libelle: libelle(p),
         aPortee: p.id === proche?.id,
         mission: p.id === jeu.marques.cible ? 'cible' : jeu.marques.offres.has(p.id) ? 'offre' : null,
-        ecran: jeu.monde.projeter({ x: p.x, y: altitudeRepere(p, jeu.monde.sol), z: p.z }),
+        ecran: p.ecran,
+        cache: caches.has(p.id),
+        nomme: p.id === nomme,
     })));
     jeu.ecran.action(proche && !panneauOuvert() ? `${verbe(proche)} · ${libelle(proche)}` : null);
     if (proche) jeu.compagnon.vus.add(proche.id);

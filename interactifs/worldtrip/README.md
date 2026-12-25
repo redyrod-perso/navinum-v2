@@ -2486,3 +2486,14 @@ roule de 25 à 138 s : le message coupait 10 trajets sur 12, et la session se fe
 - **Il s'arrête** à l'arrivée, avec un panneau ouvert ou un chargement bloqué : un écran abandonné se libère.
 - **Rien pour les textes** (dialogues, fiches, tutoriel) : le jeu ne sait pas si quelqu'un lit.
 - **Tests** : `tests/activite.test.js`. Manifeste **0.69.4**. Socle et librairie : rien.
+
+## Repères cachés par un bâtiment
+
+Un losange jaune posé sur une façade semblait la désigner, alors que le point était dans une rue derrière.
+
+- **Losange en contour** quand un bâtiment coupe la ligne de vue de la caméra au point, plein dès qu'on le voit.
+- **« Derrière · 35 m »** sur le plus proche des points cachés à l'écran (un seul à la fois, à toute distance) ; la cible d'une mission
+  garde son étiquette, avec « derrière ». Le nom du point n'est pas donné : au joueur de le découvrir.
+- **Calcul** (`src/logique/vue.js`) sur les emprises et hauteurs qui arrêtent déjà la caméra ; les étals (moins de 3 m) et les
+  cercles (réverbères, arbres) ne cachent rien. Quatre points au plus par image, chacun revu tous les quarts de seconde.
+- **Tests** : `tests/vue.test.js`. Manifeste **0.69.5**. Socle et librairie : rien.

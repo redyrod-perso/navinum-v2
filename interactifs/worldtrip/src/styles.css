@@ -402,6 +402,14 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     line-height: 1.4;
 }
 .wt-repere__signe[hidden] { display: none; }
+/* Point caché par un bâtiment : losange en contour (le plein est pour ce qu'on voit), bordé de sombre des deux côtés */
+.wt-repere--cache .wt-repere__losange {
+    background: transparent;
+    border-color: var(--nv-or);
+    outline: 1px solid var(--nv-fond-profond);
+    box-shadow: inset 0 0 0 1px var(--nv-fond-profond);
+}
+.wt-repere--cache.wt-repere--offre .wt-repere__losange, .wt-repere--cache.wt-repere--cible .wt-repere__losange { background: transparent; border-color: var(--nv-corail); }
 .wt-repere--offre .wt-repere__etiquette, .wt-repere--cible .wt-repere__etiquette { bottom: 40px; border: 1px solid var(--nv-corail); }
 
 /* Panneaux (dialog modal) : centrés, défilent à l'intérieur s'ils dépassent ; la scène reste visible derrière */

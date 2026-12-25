@@ -1407,7 +1407,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Partie 2/2** : Rosa, la marchande (une copie du personnage, à sa place derrière l'étal aux poissons) et son
   dialogue (réplique, 2 choix, 2 réponses) ; 2 objets à examiner (fiche : nom, dessin, texte) et à « Mettre dans le
   carnet » (`objets.glb`, un nœud par objet, caché une fois ramassé) ; repères jaunes en losange au-dessus des points
-  d'intérêt, qui grossissent à l'approche, avec l'étiquette « nom · distance » à portée ; bouton d'action (« Parler »,
+  d'intérêt, qui grossissent à l'approche, avec l'étiquette « nom · distance » à portée (en contour, avec « Derrière ·
+  35 m » sur le plus proche, quand un bâtiment les cache : `src/logique/vue.js`) ; bouton d'action (« Parler »,
   « Examiner ») ; **carnet de voyage** (lieux visités, objets trouvés, cases « à trouver ») et réglages gardés par
   **`api.memoire`** (rien sans joueur connecté : le carnet vit alors le temps de la visite) ; **« Autour de moi »**
   (Tab) : liste des points avec leur distance, le personnage marche seul jusqu'à celui choisi (chemin A* sur une grille,
