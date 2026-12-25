@@ -29,7 +29,7 @@ npm run tournoi                       # bot (#334) : centaines de manches simul�
 - `public/images/` : les huit monuments par défaut (photos libres de Wikimedia Commons, crédits dans chaque niveau
   et dans `data/jeux/devoilement/jeu.yaml`), recadrées en 1600 × 1000. Les images d'un autre
   thème viennent de la médiathèque, par la configuration de l'étape : celles de la passion « Cuisine » sont dans le jeu de
-  données `passion-cuisine` (1.17.1, #631).
+  données `passion-cuisine` (1.17.2, #631).
 - `src/logique/` : grille (propriétaire de chaque case), capture par diffusion, mineurs (départs, contacts, mèches,
   élimination, classement), ennemis, objets, score. **Sans DOM**, testée par `npm test`
   (`tests/logique.test.js`, grilles réduites ; `tests/palette.test.js` pour la palette ; `tests/joueurs.test.js` pour
@@ -123,7 +123,7 @@ npm run tournoi                       # bot (#334) : centaines de manches simul�
   - Manifeste : `x-navinum.signaux.intervalle` = 250 ms (4 signaux par seconde et par joueur).
   - Mode borne : un joueur et son bot sur la borne. Joueur en place sur l'écran du musée (`api.auth.joueurDeBorne()`, #5) : pas de nom à
     donner, « Terminer » à la fin ; s'il part en pleine manche, son niveau est enregistré (`api.poste.surFermeture`).
-    À plusieurs, un joueur éliminé qui a joué la manche peut en regarder la fin sans « Toujours là ? » (1.17.1, #638,
+    À plusieurs, un joueur éliminé qui a joué la manche peut en regarder la fin sans « Toujours là ? » (1.17.2, #638,
     `src/logique/activite.js`).
 - `src/main.js` : écrans et liaison avec Navinum (configuration, joueur, mémoire du joueur, événements).
 
