@@ -6,6 +6,8 @@ use App\Entity\Visiteur;
 use App\OAuth\ConnexionOAuth;
 use App\OAuth\EtatOAuth;
 use App\OAuth\FournisseursOAuth;
+use App\Service\PosteCourant;
+use App\Service\SessionsDePoste;
 use App\Service\VisiteurToken;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
@@ -58,6 +60,8 @@ final class OAuthController extends AbstractController
         #[Autowire(service: 'cache.app')] private readonly CacheItemPoolInterface $cache,
         #[Autowire(service: 'limiter.inscription_visiteur')] private readonly RateLimiterFactory $limiter,
         private readonly LoggerInterface $logger,
+        private readonly PosteCourant $postes,
+        private readonly SessionsDePoste $sessionsDePoste,
     ) {
     }
 
@@ -161,6 +165,7 @@ final class OAuthController extends AbstractController
 
         [$appareil, $secret] = $this->tokens->creerAppareil($visiteur);
         $this->em->flush();
+        $surPoste = $this->sessionsDePoste->accueillir($appareil, $this->postes->pour($request)); // écran du musée (#5)
         $session = $this->tokens->issue($appareil);
         $this->em->flush();
 
@@ -171,8 +176,7 @@ final class OAuthController extends AbstractController
             'mode' => 'oauth',
             'fournisseur' => $nom,
             'memoriser' => (bool) ($etat['m'] ?? true),
-            'appareil' => $secret,
-        ] + $session)->expiresAfter(self::ECHANGE_DUREE));
+        ] + ($surPoste ? [] : ['appareil' => $secret]) + $session)->expiresAfter(self::ECHANGE_DUREE));
 
         return self::sansLien($request, new RedirectResponse($retour.'#navinum-oauth='.$code));
     }

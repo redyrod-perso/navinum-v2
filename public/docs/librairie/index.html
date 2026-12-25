@@ -327,7 +327,7 @@ if (ctx) {
     console.log(ctx.config);      // { tempsParQuestion: 20, nbQuestions: 10, ... }
     console.log(ctx.visiteur);    // { id, pseudo, anonyme, avatarReglages } | null
     console.log(ctx.expiresAt);   // '2026-11-21T18:00:00+01:00'
-    console.log(ctx.poste);       // { id, nom } sur un écran enregistré du musée, null ailleurs (0.94.0)
+    console.log(ctx.poste);       // { id, nom, … } sur un écran enregistré du musée, null ailleurs (0.94.0)
     console.log(ctx.mercure);     // { hub, jeton, expire, topics: { config } } | null (jeton : 0.24.0+)
 } else {
     // Aucun ?nv= : interactif lancé hors Navinum (mode autonome / dev)
@@ -1608,7 +1608,7 @@ de même qu'un lecteur réglé en clavier américain sur un poste en AZERTY.</li
 enregistré), rien à écrire (<code>null</code>, toujours le cas avec un lecteur USB). Pendant l'étape <code>ecriture</code>, le visiteur garde son badge
 contre le téléphone.</li>
 <li>Erreurs : <code>BADGE_NON_LU</code>, <code>LECTEUR_INDISPONIBLE</code>, <code>BADGE_DEJA_ENREGISTRE</code> (sans <code>confirmer</code>), <code>BADGE_DEJA_UTILISE</code>,
-<code>BADGE_DESACTIVE</code>, <code>BADGE_RESERVE</code>, <code>NON_IDENTIFIE</code>, <code>NON_AUTORISE</code>, <code>TROP_DE_TENTATIVES</code>. NFC refusé sur un appareil qui peut
+<code>BADGE_INCONNU</code>, <code>BADGE_DESACTIVE</code>, <code>BADGE_RESERVE</code>, <code>NON_IDENTIFIE</code>, <code>NON_AUTORISE</code>, <code>TROP_DE_TENTATIVES</code>. NFC refusé sur un appareil qui peut
 avoir un lecteur USB : pas d'erreur, l'attente continue.</li>
 </ul>
 <h2>Score arcade</h2>
@@ -2291,6 +2291,24 @@ Le serveur peut imposer le code : <code>{ &quot;error&quot;: &quot;…&quot;, &q
 <tr>
 <td><code>BADGE_RESERVE</code></td>
 <td>badge du personnel</td>
+<td style="text-align:center">non</td>
+<td><code>AUCUNE</code></td>
+</tr>
+<tr>
+<td><code>BADGE_INCONNU</code></td>
+<td>pas un badge du musée ; sur un écran du musée, aussi un badge désactivé ou réservé (0.96.0)</td>
+<td style="text-align:center">non</td>
+<td><code>AUCUNE</code></td>
+</tr>
+<tr>
+<td><code>BADGE_A_REPASSER</code></td>
+<td>premier passage d'un badge trop ancien, ou badge attribué entre-temps (0.96.0)</td>
+<td style="text-align:center">oui</td>
+<td><code>REESSAYER</code></td>
+</tr>
+<tr>
+<td><code>POSTE_REQUIS</code></td>
+<td>la page n'est pas ouverte sur un écran enregistré du musée (0.96.0)</td>
 <td style="text-align:center">non</td>
 <td><code>AUCUNE</code></td>
 </tr>

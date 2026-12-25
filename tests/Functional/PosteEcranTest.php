@@ -353,7 +353,9 @@ final class PosteEcranTest extends WebTestCase
         $this->em()->flush();
         $jeton = $this->lancer($poste);
         $contexte = $this->contexte($jeton);
-        $this->assertSame(['id' => $id, 'nom' => $poste->getNom()], $contexte['poste']);
+        $this->assertSame(['id' => $id, 'nom' => $poste->getNom(), 'delaiPresence' => 45, 'delaiFermeture' => 15, 'lecteurBadge' => true],
+            array_diff_key($contexte['poste'], ['mercure' => true]));
+        $this->assertSame('/navinum/poste/'.$id, $contexte['poste']['mercure']['topic']);
         $this->assertSame((string) $poste->getExposition()->getId(), $contexte['exposition']['id']);
         $this->assertTrue($contexte['config']['modeBorne']);
 

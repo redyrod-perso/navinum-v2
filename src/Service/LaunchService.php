@@ -13,9 +13,11 @@ use App\Entity\ParcoursInteractif;
 use App\Entity\Poste;
 use App\Entity\Visiteur;
 use App\Entity\VisiteurAppareil;
+use App\Security\VisiteurUser;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Bundle\SecurityBundle\Security;
 use App\TempsReel\TempsReel;
 
 /**
@@ -34,12 +36,16 @@ final class LaunchService
         private readonly VisiteurToken $visiteurTokens,
         private readonly MediasConfiguration $medias,
         private readonly RessourcesLourdes $ressources,
+        private readonly SessionsDePoste $sessions,
+        private readonly Security $security,
         #[Autowire('%env(INTERACTIFS_URL)%')] private readonly string $interactifsUrl,
     ) {
     }
 
     /** Délai pendant lequel l'interactif peut récupérer le joueur du lancement (une fois). */
     public const REMISE_JOUEUR = '+15 minutes';
+    /** Le même délai sur un écran du musée (#5) : le jeu le demande en s'ouvrant. */
+    public const REMISE_JOUEUR_POSTE = '+2 minutes';
 
     /** Topic Mercure des événements d'un parcours (fil en direct de l'admin). */
     public static function parcoursEventsTopic(string $parcoursId): string
@@ -48,23 +54,27 @@ final class LaunchService
     }
 
     /**
-     * Topic Mercure de la configuration d'un interactif placé (poussée aux interactifs ouverts). Une étape ouverte dans une
-     * exposition sur place a le sien : sa configuration n'est pas la même (mode borne, #313).
+     * Topic Mercure de la configuration d'un interactif placé (poussée aux interactifs ouverts). Une étape ouverte sur place
+     * a le sien : sa configuration n'est pas la même (mode borne, #313).
      */
-    public static function configTopic(string $placementId, ?Exposition $exposition = null): string
+    public static function configTopic(string $placementId, bool $surPlace = false): string
     {
-        return "/navinum/parcours-interactif/$placementId/config".(true === $exposition?->estSurPlace() ? '/sur-place' : '');
+        return "/navinum/parcours-interactif/$placementId/config".($surPlace ? '/sur-place' : '');
     }
 
     /** Publie la nouvelle configuration effective d'un placement aux interactifs en cours. */
     public function publishConfig(ParcoursInteractif $placement): void
     {
+        $config = $placement->getEffectiveConfig();
         $lieux = [];
         foreach ($placement->getParcours()->getExpositions()->toArray() ?: [null] as $exposition) {
-            $lieux[self::configTopic((string) $placement->getId(), $exposition)] = $exposition; // une fois par mode de visite
+            $surPlace = true === ModeBorne::surPlace($exposition);
+            $lieux[self::configTopic((string) $placement->getId(), $surPlace)] = ModeBorne::selon($exposition, $config); // une fois par mode de visite
         }
-        foreach ($lieux as $topic => $exposition) {
-            $config = $this->medias->publique($placement->getInteractif(), ModeBorne::selon($exposition, $placement->getEffectiveConfig()));
+        // Une exposition en ligne ouverte sur un écran du musée y est en mode borne (#5)
+        $lieux[self::configTopic((string) $placement->getId(), true)] ??= [ModeBorne::CHAMP => true] + $config;
+        foreach ($lieux as $topic => $config) {
+            $config = $this->medias->publique($placement->getInteractif(), $config);
             $this->tempsReel->publier($topic, 'config', [
                 'config' => (object) $config,
                 'medias' => (object) $this->medias->adressesDesTextes($placement->getInteractif(), $config), // images des textes (#578)
@@ -134,13 +144,13 @@ final class LaunchService
             // « Aperçu » de l'admin (#619) : la librairie montre ses outils d'essai (badges simulés)
             'apercu' => $token->isApercu(),
             // Écran du musée d'où le jeu est ouvert (#128), reconnu par le serveur ; null ailleurs ou s'il est révoqué
-            'poste' => null !== ($poste = $token->getPoste()) ? ['id' => (string) $poste->getId(), 'nom' => $poste->getNom()] : null,
+            'poste' => null !== ($poste = $token->getPoste()) ? ['id' => (string) $poste->getId(), 'nom' => $poste->getNom()] + $this->sessions->reglages($poste) : null,
             // Ressources lourdes déclarées par l'interactif (#485) : chemin logique → adresse (api.ressources.url())
             'ressources' => (object) $this->ressources->urls($interactif),
             // Temps réel (hub Mercure intégré à FrankenPHP, canal privé #95) : la config peut être mise à jour à chaud ;
             // autorisation d'abonnement valable jusqu'à l'expiration du lancement
             'mercure' => $token->getParcoursInteractif() ? $this->tempsReel->abonnement(
-                [$topic = self::configTopic((string) $token->getParcoursInteractif()->getId(), $exposition)],
+                [$topic = self::configTopic((string) $token->getParcoursInteractif()->getId(), $token->estSurPlace())],
                 expire: \DateTimeImmutable::createFromInterface($token->getExpiresAt()),
             ) + ['topics' => ['config' => $topic]] : null,
         ];
@@ -155,10 +165,13 @@ final class LaunchService
      *   déconnecter ne doit ni bloquer la borne ni recevoir les gains des suivants ;
      * - sinon, dès que le précédent n'est plus actif (déconnecté, ou 30 min sans activité).
      *
+     * Sur un écran du musée (#5), une session ouverte dans le jeu devient celle de l'écran ({@see SessionsDePoste}).
+     *
      * @return bool false si le lancement appartient à un autre visiteur encore actif (hors mode borne)
      */
-    public function identify(LaunchToken $token, Visiteur $visiteur): bool
+    public function identify(LaunchToken $token, VisiteurAppareil $appareil): bool
     {
+        $visiteur = $appareil->getVisiteur();
         $current = $token->getVisiteur();
         if (null !== $current && !$current->getId()->equals($visiteur->getId())) {
             if (!$token->estBorne() && $this->isActive($current)) {
@@ -170,33 +183,82 @@ final class LaunchService
         if (null !== ($log = $token->getLogVisite()) && null === $log->getVisiteur()) {
             $log->setVisiteur($visiteur);
         }
-        $this->ouvrirRemise($token);
+        if (!$token->vientDUnPoste()) {
+            $this->ouvrirRemise($token);
+        }
         $this->em->flush();
+        // Session ouverte depuis le lancement seulement : celle qu'un téléphone avait déjà n'est jamais celle de l'écran
+        if (null === $appareil->getPoste() && $appareil->getCreatedAt() >= $token->getCreatedAt() && null !== $poste = $this->posteProuve($token)) {
+            $this->sessions->accueillir($appareil, $poste);
+        }
 
         return true;
     }
 
     /**
-     * Le joueur rattaché pourra être remis à l'interactif, une fois, dans les 15 minutes (#118). Jamais en mode
-     * borne : un lien de borne passe de main en main.
+     * Écran du musée que ce lancement prouve : il en vient, et c'est le dernier qui y a été ouvert. Null sinon, et si le
+     * poste a été révoqué ou le lancement expiré.
      */
-    private function ouvrirRemise(LaunchToken $token): void
+    public function posteProuve(LaunchToken $token): ?Poste
     {
-        $token->setRemiseJoueurAvant(null !== $token->getVisiteur() && !$token->estBorne() ? $this->clock->now()->modify(self::REMISE_JOUEUR) : null);
+        $poste = $token->getPoste();
+        if (null === $poste || $token->isExpired($this->clock->now())) {
+            return null;
+        }
+        // Identifiants UUID v7 : dans l'ordre de création
+        $dernier = $this->em->createQuery('SELECT t.id FROM '.LaunchToken::class.' t WHERE t.poste = :poste ORDER BY t.id DESC')
+            ->setParameter('poste', $poste->getId(), 'uuid')->setMaxResults(1)->getSingleScalarResult();
+
+        return $token->getId()->toRfc4122() === (string) $dernier ? $poste : null;
     }
 
     /**
-     * Remet le joueur du lancement à l'interactif (#118) : nouvel appareil et jeton visiteur, comme une connexion.
-     * Une seule fois, dans le délai ; jamais en mode borne. Le jeton visiteur ne passe jamais dans une URL.
+     * Le joueur rattaché pourra être remis à l'interactif, une fois : dans les 15 minutes (#118), 2 sur un écran du musée.
+     * Jamais sur une borne qui n'est pas un poste : un lien de borne passe de main en main. Jamais non plus pour une
+     * session de jeu (badge, #5) hors de son écran : la remise y ouvrirait une session avec tous les droits du compte.
+     */
+    private function ouvrirRemise(LaunchToken $token): void
+    {
+        $utilisateur = $this->security->getUser();
+        $sessionDeJeu = $utilisateur instanceof VisiteurUser && $utilisateur->sessionDeJeu;
+        $delai = match (true) {
+            null === $token->getVisiteur() => null,
+            $token->vientDUnPoste() => self::REMISE_JOUEUR_POSTE,
+            $token->estBorne() || $sessionDeJeu => null,
+            default => self::REMISE_JOUEUR,
+        };
+        $token->setRemiseJoueurAvant(null === $delai ? null : $this->clock->now()->modify($delai));
+    }
+
+    /**
+     * Remet le joueur du lancement à l'interactif (#118), une seule fois, dans le délai : nouvel appareil et jeton visiteur,
+     * comme une connexion. Le jeton visiteur ne passe jamais dans une URL.
      *
-     * @return array{visiteur: array, token: string, expiresAt: string, appareil: string}|null null : rien à remettre
+     * Sur un écran du musée (#5), c'est la session de l'écran, si elle est encore celle de ce joueur : jeton limité au jeu,
+     * sans secret d'appareil.
+     *
+     * @return array{visiteur: array, token: string, expiresAt: string, appareil?: string}|null null : rien à remettre
      */
     public function remettreJoueur(LaunchToken $token): ?array
     {
         $visiteur = $token->getVisiteur();
         $avant = $token->getRemiseJoueurAvant();
-        if (null === $visiteur || null === $avant || $avant <= $this->clock->now() || !$visiteur->isActive()
-            || $token->estBorne()) {
+        if (null === $visiteur || null === $avant || $avant <= $this->clock->now() || !$visiteur->isActive()) {
+            return null;
+        }
+        if ($token->vientDUnPoste()) {
+            $poste = $this->posteProuve($token);
+            $session = null === $poste ? null : $this->sessions->enCours($poste);
+            if (true !== $session?->getVisiteur()->getId()->equals($visiteur->getId())) {
+                return null;
+            }
+            $token->setRemiseJoueurAvant(null);
+            $jeton = $this->visiteurTokens->issue($session, $session->getPosteDepuis()->getTimestamp(), jeu: true);
+            $this->em->flush();
+
+            return ['visiteur' => VisiteurController::profile($visiteur), ...$jeton];
+        }
+        if ($token->estBorne()) {
             return null;
         }
         $token->setRemiseJoueurAvant(null);

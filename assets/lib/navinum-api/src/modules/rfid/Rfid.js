@@ -221,7 +221,7 @@ export class Rfid {
      *          badge gardé). `ecrit` : identifiant écrit sur le badge par Web NFC ; false si l'écriture a échoué (le badge est
      *          quand même enregistré), null s'il n'y avait rien à écrire
      * @throws {NavinumAPIError} `BADGE_NON_LU` (délai passé), `LECTEUR_INDISPONIBLE`, `BADGE_DEJA_UTILISE`,
-     *         `BADGE_DESACTIVE`, `BADGE_RESERVE`, `NON_IDENTIFIE`, `NON_AUTORISE` (invité), `TROP_DE_TENTATIVES`, `RESEAU`…
+     *         `BADGE_INCONNU`, `BADGE_DESACTIVE`, `BADGE_RESERVE`, `NON_IDENTIFIE`, `NON_AUTORISE` (invité), `TROP_DE_TENTATIVES`, `RESEAU`…
      * @interne
      *
      * @example

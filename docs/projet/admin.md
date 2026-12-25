@@ -203,13 +203,16 @@
   de son exposition (#313) : rien à régler sur le poste.
   - **Droits** : un organisateur voit et gère les postes de ses expositions (éditeur ou diffuseur), et ne choisit que ces
     expositions et leurs étapes ; l'admin, tous. Pas de ressource API.
-  - **Liste** : nom, exposition, ce qu'il ouvre, « Vu » (dernier contact : « jamais », « il y a 5 min »…), état.
-  - **Secret** : `nvp1.…`, donné à la création et montré dans cette seule réponse (sans cache) ; la base ne garde que son
-    empreinte SHA-256, comme pour une clé d'intégration. Personne n'a à le copier : l'enregistrement de l'écran en donne un autre.
-  - **Enregistrer cet écran** (liste, et page du secret) : un lien et un QR code à ouvrir sur l'écran du musée, dans le
+  - **Liste** : nom, exposition, ce qu'il ouvre, « Joueur » (« Un joueur en place » ou « Libre », jamais son nom), « Vu » (dernier
+    contact : « jamais », « il y a 5 min »…), état. **« Fermer la session »** déconnecte le joueur en place ; il garde ses gains.
+  - **Réglages** : « Toujours là ? » après 45 s sans action (de 20 à 600), fermeture 15 s plus tard (de 10 à 60), « Cet écran a un
+    lecteur de badges ». Utilisés par le portail et les jeux avec la connexion par badge (`visiteurs.md`).
+  - **Secret** : `nvp1.…`, donné à l'écran quand on l'enregistre, jamais affiché ; la base ne garde que son empreinte SHA-256,
+    comme pour une clé d'intégration.
+  - **Enregistrer cet écran** (liste) : un lien et un QR code à ouvrir sur l'écran du musée, dans le
     navigateur qu'il utilisera. Usage unique, 10 minutes (`Postes::LIEN_MINUTES`) ; en demander un autre annule le précédent ; seule
     l'empreinte du code est gardée. L'écran reçoit un nouveau secret dans un cookie : celui qui était enregistré avant pour ce
-    poste redevient un visiteur ordinaire. Refusé pour un poste révoqué. Côté écran : `portail.md`, « Écran du musée ».
+    poste redevient un visiteur ordinaire, sa session se ferme et les jeux qui y sont ouverts ne valent plus. Refusé pour un poste révoqué. Côté écran : `portail.md`, « Écran du musée ».
   - **Page d'accueil du navigateur de l'écran** : la régler sur `/poste`, qui ouvre la destination du moment. Un changement dans
     l'admin vaut alors au démarrage suivant.
   - **« Vu »** : dernière requête d'une page du portail ou d'un jeu ouverts sur l'écran, à la minute près ; une page laissée
@@ -220,8 +223,8 @@
     l'exposition** : le poste reste et ouvre la page de l'exposition (`Poste::getEtapeOuverte()` renvoie null).
   - **Migration** : elle s'arrête sans rien changer si `peripherique` ou `flotte` contient des lignes ; les vérifier et
     vider la table avant de la relancer.
-  - **Pas encore fait** : la connexion par badge (#5) et l'écran de veille (#583).
-  - Tests : `PostesTest`, `PosteEcranTest`, `AdminCloisonnementTest`.
+  - **Pas encore fait** : la connexion par badge côté écran (#5 ; le serveur est prêt) et l'écran de veille (#583).
+  - Tests : `PostesTest`, `PosteEcranTest`, `ConnexionParBadgeTest`, `AdminCloisonnementTest`.
 
 - **Santé (#86)** : Admin › Réglages › Santé (`App\Sante\Sante`, ROLE_ADMIN) — base, worker (signal de vie en cache
   écrit par `SignalWorker` à chaque tour de boucle, muet au-delà de 2 min), hub Mercure, file d'envoi, envois en
@@ -266,10 +269,15 @@
   tant qu'il en attend un. « Lancer » depuis un parcours montre le jeu comme un visiteur le voit, sans ces boutons.
 - **Badges (#5)** : Admin › Matériel › « Badges RFID » et « Groupes de badges » (admin seulement). Le numéro d'un badge se
   saisit ou se lit (lecteur USB) mais ne s'affiche jamais : le champ « Repère » (« Badge 12 ») sert à le reconnaître.
+  **« Enregistrer des badges »** : choisir le groupe, puis passer les badges l'un après l'autre ; chacun reçoit le repère suivant
+  (« Badge 12 », puis « Badge 13 »). Un badge déjà connu est signalé, sans rien changer. Seuls les badges enregistrés ici, ou remis
+  depuis la fiche d'un visiteur, sont acceptés par le profil et les écrans.
   « Retrouver », en haut de la liste, ouvre la fiche du badge passé sur le lecteur (en POST : le numéro ne va pas dans une
   adresse). « Remettre à zéro » détache le badge de son joueur : sur un badge, ou sur tout un groupe (jamais ceux du
   personnel ni ceux marqués à garder, à retirer depuis la fiche du visiteur). Fiche d'un visiteur : associer, remplacer
   ou retirer son badge. Supprimer un groupe garde ses badges, sans groupe. Règles : `visiteurs.md`, « Badges des visiteurs ».
+- **Points d'extension du contrôleur commun** : `preparerListe()` complète les éléments de la page affichée, `beforeDelete()` est
+  appelé juste avant une suppression.
 - **Données de plus sur une fiche** : `donneesFiche()` (`AbstractCrudController`) les passe au gabarit spécifique.
 - **Réglages du portail (#504)** : Admin › Réglages › Portail (`/admin/portail`, `ReglagesPortailAdminController`, admin seulement :
   le réglage vaut pour tout le musée). Mode « en ligne » (au départ) ou « sur place » des pages communes (accueil, « En ce

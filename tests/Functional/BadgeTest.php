@@ -100,7 +100,7 @@ final class BadgeTest extends WebTestCase
         ['jeton' => $jeton, 'visiteur' => $visiteur] = $this->compte();
         $this->assertSame(['badge' => null], $this->json('GET', self::URL, [], $jeton)['body']);
 
-        $numero = self::numero();
+        $numero = $this->badgeDuMusee();
         $r = $this->json('POST', self::URL, ['numero' => strtolower(implode(':', str_split($numero, 2)))], $jeton);
         $this->assertSame(200, $r['status'], $r['texte']);
         $this->assertNotNull($r['body']['badge']['depuis']);
@@ -128,14 +128,14 @@ final class BadgeTest extends WebTestCase
     public function testRemplacerSeulementAvecConfirmation(): void
     {
         ['jeton' => $jeton, 'visiteur' => $visiteur] = $this->compte();
-        [$ancien, $nouveau] = [self::numero(), self::numero()];
+        [$ancien, $nouveau] = [$this->badgeDuMusee(), $this->badgeDuMusee()];
         $this->json('POST', self::URL, ['numero' => $ancien], $jeton);
 
         foreach ([[], ['remplacer' => false], ['remplacer' => 'true']] as $options) {
             $r = $this->json('POST', self::URL, ['numero' => $nouveau] + $options, $jeton);
             $this->assertSame([409, 'BADGE_DEJA_ENREGISTRE'], [$r['status'], $r['body']['code']]);
         }
-        $this->assertNull($this->badge($nouveau), 'rien enregistré sans confirmation');
+        $this->assertNull($this->badge($nouveau)->getVisiteur(), 'rien ne change sans confirmation');
         $this->assertEquals($visiteur->getId(), $this->badge($ancien)->getVisiteur()->getId());
 
         $this->assertSame(200, $this->json('POST', self::URL, ['numero' => $nouveau, 'remplacer' => true], $jeton)['status']);
@@ -147,9 +147,9 @@ final class BadgeTest extends WebTestCase
     {
         ['jeton' => $jeton] = $this->compte();
         ['jeton' => $autre] = $this->compte();
-        $pris = self::numero();
+        $pris = $this->badgeDuMusee();
         $this->json('POST', self::URL, ['numero' => $pris], $autre);
-        $this->json('POST', self::URL, ['numero' => self::numero()], $jeton);
+        $this->json('POST', self::URL, ['numero' => $this->badgeDuMusee()], $jeton);
 
         $cas = [
             // Même avec un badge déjà enregistré : pas de remplacement proposé pour un badge pris
@@ -161,6 +161,10 @@ final class BadgeTest extends WebTestCase
             $r = $this->json('POST', self::URL, ['numero' => $numero, 'remplacer' => true], $jeton);
             $this->assertSame([409, $code], [$r['status'], $r['body']['code']]);
         }
+        // Pas un badge du musée : refusé, et surtout pas enregistré
+        $r = $this->json('POST', self::URL, ['numero' => $inconnu = self::numero(), 'remplacer' => true], $jeton);
+        $this->assertSame([404, 'BADGE_INCONNU'], [$r['status'], $r['body']['code']]);
+        $this->assertNull($this->badge($inconnu));
         foreach ([[], ['numero' => 12], ['numero' => 'A1B2'], ['numero' => 'pas un badge']] as $corps) {
             $r = $this->json('POST', self::URL, $corps, $jeton);
             $this->assertSame([400, 'VALIDATION'], [$r['status'], $r['body']['code']]);
@@ -275,7 +279,7 @@ final class BadgeTest extends WebTestCase
     {
         ['jeton' => $jeton, 'visiteur' => $visiteur] = $this->compte();
         $this->assertNull($this->json('GET', '/api/visiteur/moi/export', [], $jeton)['body']['badge']);
-        $numero = self::numero();
+        $numero = $this->badgeDuMusee();
         $depuis = $this->json('POST', self::URL, ['numero' => $numero], $jeton)['body']['badge']['depuis'];
         $this->assertSame(['depuis' => $depuis], $this->json('GET', '/api/visiteur/moi/export', [], $jeton)['body']['badge']);
 

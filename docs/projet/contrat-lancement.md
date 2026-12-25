@@ -43,7 +43,8 @@ Navinum ouvre `<url>?nv=<jeton>` (jeton : 48 caractères hexadécimaux, valable 
   "visiteur":   { "id": "uuid", "pseudo": "Alice", "anonyme": false, "avatarReglages": { "v": 1, … } | null } | null,
   "expiresAt":  "2026-11-22T06:00:00+00:00",
   "apercu":     false,
-  "poste":      { "id": "uuid", "nom": "Écran de l'entrée" } | null,
+  "poste":      { "id": "uuid", "nom": "Écran de l'entrée", "delaiPresence": 45, "delaiFermeture": 15, "lecteurBadge": true,
+                  "mercure": { "hub": "…", "jeton": "…", "expire": "…", "topic": "/navinum/poste/{uuid}" } } | null,
   "ressources": { "modeles/port.glb": "https://…/ressources/{uuid de l'interactif}/port-1a2b3c4d.glb" },
   "mercure":    { "hub": "https://…/.well-known/mercure", "jeton": "<JWT d'abonnement>", "expire": "2026-11-22T06:00:00+00:00",
                   "topics": { "config": "/navinum/parcours-interactif/{uuid}/config" } } | null
@@ -57,12 +58,14 @@ les listes et les valeurs simples sont remplacées. `visiteur` ne porte jamais l
 `exposition.mode` (#313) : mode de visite de l'exposition du lancement, `en_ligne` (chacun sur son appareil) ou `sur_place`
 (écrans partagés du musée). Il décide de `config.modeBorne`, toujours présent dans une exposition : `true` sur place, `false` en
 ligne, quel que soit le réglage de l'étape ou de l'interactif. Sans exposition, `modeBorne` est celui de l'interactif. Un jeu
-s'adapte à l'appareil partagé d'après `config.modeBorne`.
+s'adapte à l'appareil partagé d'après `config.modeBorne`. Sur un écran du musée dont l'exposition est sur place, `modeBorne` est
+toujours `true`, même pour un jeu d'une exposition en ligne (#5).
 
 `poste` (#128) : écran du musée d'où le jeu est ouvert, enregistré dans l'admin ; `null` sur l'appareil d'un visiteur, ou si le poste a
 été révoqué. Le serveur le reconnaît au moment du lancement : aucun paramètre ni en-tête ne permet de le prétendre. Sur un poste, la
 librairie appelle `POST /api/launch/{jeton}/poste` (204) toutes les 5 minutes pour dire que l'écran est toujours là. Pour adapter le
-jeu à un appareil partagé, lire `config.modeBorne`, pas `poste`.
+jeu à un appareil partagé, lire `config.modeBorne`, pas `poste`. Les autres champs servent à la librairie (#5) : secondes sans action
+avant « Toujours là ? », puis avant la fermeture ; lecteur de badges ; canal privé de l'écran.
 
 `apercu` (#619) : vrai seulement pour un lancement ouvert par « Aperçu » dans l'admin (Interactifs), jamais pour un visiteur. La
 librairie y montre ses outils d'essai (badges simulés).
@@ -80,6 +83,20 @@ Un interactif servi sur le sous-domaine des interactifs ne voit pas le joueur co
 Le joueur rattaché au lancement (lancé depuis le portail, ou rattaché après la connexion) lui est remis **une seule
 fois, dans les 15 minutes**, jamais en mode borne : `{ visiteur, token, expiresAt, appareil }` (comme une connexion,
 nouvel appareil). Sinon 401 `NON_IDENTIFIE`. Côté JS : `api.auth.reprendre()` s'en charge.
+
+**Sur un écran du musée (#5)**, y compris en mode borne : le joueur en place sur cet écran, une fois, dans les **2 minutes**, si le
+lancement est le dernier ouvert sur l'écran. Pas d'`appareil` dans la réponse, et le jeton ne sert qu'à jouer : 403 `NON_AUTORISE`
+pour ce qui touche au compte (`visiteurs.md`, « Connexion par badge »).
+
+### `POST /api/launch/{jeton}/badge` → 200 (#5)
+Badge passé pendant un jeu ouvert sur un écran du musée : `{ "numero": "…", "remplacer": true }` → `{ "etat": "occupe" }`, et rien
+d'autre. `occupe` : un autre joueur est en place, rien n'a changé ; renvoyer avec `remplacer: true` une fois la place laissée.
+`connecte` ou `pseudo` : le joueur a changé, quitter la page pour `/poste`, qui lit la session. `connecte` aussi, sans changement, pour
+le badge du joueur en place. Refus : 403 `POSTE_REQUIS` (jeu lancé d'ailleurs, ou plus le dernier ouvert sur l'écran), 404
+`BADGE_INCONNU`, 400 `VALIDATION`, 429 `TROP_DE_TENTATIVES`.
+
+### `POST /api/launch/{jeton}/fin` → 204 (#5)
+Ferme la session de l'écran, si c'est encore celle du joueur de ce lancement ; sinon, sans effet.
 
 ### `POST /api/launch/{jeton}/events` → 202
 Corps : `{ "type": "quiz.completed", "payload": { "score": 8 } }` →
@@ -128,9 +145,10 @@ toujours un objet. Une indisponibilité du hub ne fait jamais échouer une requ�
 
 | Topic | Canal | `type` → `donnees` | Abonnés |
 |---|---|---|---|
-| `/navinum/parcours-interactif/{id}/config` | privé | `config` → `{ config }` à chaque enregistrement (parcours, ou configuration de l'interactif) ; `…/config/sur-place` pour un lancement dans une exposition sur place (#313) : prendre l'adresse donnée par `mercure.topics.config` | l'interactif lancé (`ctx.onConfigChange`), jeton du contexte de lancement |
+| `/navinum/parcours-interactif/{id}/config` | privé | `config` → `{ config }` à chaque enregistrement (parcours, ou configuration de l'interactif) ; `…/config/sur-place` pour un lancement sur place (exposition #313, ou écran du musée #5) : prendre l'adresse donnée par `mercure.topics.config` | l'interactif lancé (`ctx.onConfigChange`), jeton du contexte de lancement |
 | `/navinum/parties/{sha256 du nom du groupe}` | privé | `partie.etat` → `{ session }` à chaque changement (lobby, démarrage, scores, départ) ; `session.debut` = début absolu (ms) ; `partie.signal` → `{ joueur, type, donnees }` (signal éphémère d'un joueur, #255) | joueurs du groupe, jeton remis par `create`/`join` |
 | `/navinum/parcours/{id}/events` | privé | `interactif.evenement` → `{ interactif, placement, type, score, session, at }` (sans identité visiteur) | page du parcours dans l'admin (jeton remis à la page, suivi par la librairie) |
+| `/navinum/poste/{id}` | privé | `session.fermee` → `{ motif }`, `autre_ecran` ou `terminee`, sans identité (#5) | pages et jeux ouverts sur cet écran du musée, jeton de `ctx.poste.mercure` ou de `POST /api/poste/session` |
 | `/navinum/presence` | privé | `presence.nombres` → `{ musee, expositions: { id: n }, interactifs: { id: n }, parties, partiesParEtape: { id: n } }` quand les nombres changent (lus toutes les 15 s), jamais de donnée personnelle (#400) | pages du portail et des jeux, jeton de `POST /api/portail/presence/abonnement` (qui porte le visiteur et le lieu : la page compte parmi les présents) |
 
 **Canaux privés.** Les publications privées ne vont qu'aux abonnés munis d'un jeton d'abonnement (JWT signé par

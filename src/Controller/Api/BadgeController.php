@@ -23,7 +23,8 @@ use Symfony\Component\Routing\Attribute\Route;
  *          null si ce badge était déjà le sien
  * - DELETE /api/visiteur/moi/badge                        → 204, badge remis à zéro (sans badge : 204 aussi)
  *
- * Refus : 401 `NON_IDENTIFIE`, 403 `NON_AUTORISE` (invité), 400 `VALIDATION`, 409 `BADGE_DEJA_ENREGISTRE`,
+ * Refus : 401 `NON_IDENTIFIE`, 403 `NON_AUTORISE` (invité), 400 `VALIDATION`, 404 `BADGE_INCONNU` (pas un
+ * badge du musée), 409 `BADGE_DEJA_ENREGISTRE`,
  * `BADGE_DEJA_UTILISE`, `BADGE_DESACTIVE` ou `BADGE_RESERVE`, 429 `TROP_DE_TENTATIVES`. Le numéro du badge n'est jamais rendu.
  */
 #[Route('/api/visiteur/moi/badge', name: 'api_badge_')]
@@ -61,7 +62,7 @@ final class BadgeController
         try {
             $resultat = $this->badges->attribuer($visiteur, $data['numero'], true === ($data['remplacer'] ?? false));
         } catch (BadgeRefuse $e) {
-            return new JsonResponse(['error' => $e->getMessage(), 'code' => $e->codeMetier], 'VALIDATION' === $e->codeMetier ? 400 : 409);
+            return new JsonResponse(['error' => $e->getMessage(), 'code' => $e->codeMetier], $e->statut());
         }
 
         return new JsonResponse(['badge' => self::vue($resultat['badge']), 'identifiant' => $resultat['identifiant']]);

@@ -28,6 +28,7 @@ class ApiFermeeParDefautTest extends WebTestCase
     private const LANCEMENT = 'jeton de lancement `?nv=` dans l\'adresse : il vaut autorisation (LaunchController)';
     private const CORPS_D_ABORD = 'corps vérifié avant l\'identité (400), jeton visiteur exigé ensuite (401 NON_IDENTIFIE)';
     private const CONNEXION = 'parcours de connexion ou de création de compte : avant tout jeton';
+    private const POSTE = 'écran du musée reconnu par son cookie, même origine exigée (403 sinon, #5)';
     private const PARTIE = 'parties multijoueur : jeton visiteur exigé, puis joueur du groupe (ou hôte, leader) vérifié par SessionController (InvitationsNominativesTest, SessionScoreTest…)';
 
     /** Routes maison ouvertes sans jeton : « nom de route MÉTHODE » => raison. */
@@ -44,8 +45,10 @@ class ApiFermeeParDefautTest extends WebTestCase
         'api_validation_errors HEAD' => self::DOC,
         'api_horloge GET' => 'heure du serveur, horloge commune des parties (#95)',
         'api_interactif_configuration GET' => 'configuration d\'un interactif en mode autonome, sans ses secrets (#182)',
+        'api_launch_badge POST' => self::LANCEMENT.' ; dernier lancement d\'un poste du musée exigé (403 POSTE_REQUIS), essais limités (#5)',
         'api_launch_context GET' => self::LANCEMENT,
         'api_launch_events POST' => self::LANCEMENT,
+        'api_launch_fin POST' => self::LANCEMENT.' ; ne ferme que la session du joueur de ce lancement, sur son poste (#5)',
         'api_launch_identify POST' => self::LANCEMENT,
         'api_launch_joueur POST' => self::LANCEMENT,
         'api_launch_medaille POST' => self::LANCEMENT.' ; médaille réservée au visiteur rattaché',
@@ -57,6 +60,10 @@ class ApiFermeeParDefautTest extends WebTestCase
         'api_portail_poste_contact POST' => 'réponse vide ; ne note que le dernier contact du poste reconnu par son cookie (#128)',
         'api_portail_presence GET' => 'nombres « En ce moment » du portail, sans identité (#400)',
         'api_portail_presence_abonnement POST' => 'abonnement aux nombres « En ce moment », débit limité par adresse (#400)',
+        'api_poste_session POST' => self::POSTE,
+        'api_poste_badge POST' => self::POSTE.' ; essais limités par poste et pour l\'installation',
+        'api_poste_pseudo POST' => self::POSTE.' ; premier passage d\'un badge du musée exigé',
+        'api_poste_fin POST' => self::POSTE.' ; sans poste : 204, rien à fermer',
         'api_session_create POST' => self::CORPS_D_ABORD,
         'api_session_join POST' => self::CORPS_D_ABORD,
         'api_session_ouverte_join POST' => self::CORPS_D_ABORD, // #498 : partie ouverte, puis compte qui se montre aux autres

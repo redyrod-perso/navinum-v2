@@ -99,6 +99,20 @@ framework:
             policy: sliding_window
             limit: 10
             interval: '15 minutes'
+        # Badges passés devant un écran du musée (#5) : passages de toute sorte par poste ; passages non reconnus par poste
+        # et pour toute l'installation. Au-delà, refus même avec un bon badge : contre la recherche de numéros
+        badge_passages:
+            policy: sliding_window
+            limit: 30
+            interval: '1 minute'
+        badge_echecs_poste:
+            policy: sliding_window
+            limit: 20
+            interval: '15 minutes'
+        badge_echecs:
+            policy: sliding_window
+            limit: 200
+            interval: '1 hour'
         # Journal du navigateur (#425), envois par visiteur : la librairie envoie au plus toutes les 10 s, et quand la
         # page est cachée ou quittée
         journal_navigateur:
@@ -141,6 +155,10 @@ when@test:
                 limit: 100000
                 interval: '1 hour'
             code_groupe_echecs:
+                policy: sliding_window
+                limit: 100000
+                interval: '1 hour'
+            badge_echecs:
                 policy: sliding_window
                 limit: 100000
                 interval: '1 hour'

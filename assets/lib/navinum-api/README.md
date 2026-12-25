@@ -362,7 +362,7 @@ if (ctx) {
     console.log(ctx.config);      // { tempsParQuestion: 20, nbQuestions: 10, ... }
     console.log(ctx.visiteur);    // { id, pseudo, anonyme, avatarReglages } | null
     console.log(ctx.expiresAt);   // '2026-11-21T18:00:00+01:00'
-    console.log(ctx.poste);       // { id, nom } sur un écran enregistré du musée, null ailleurs (0.94.0)
+    console.log(ctx.poste);       // { id, nom, … } sur un écran enregistré du musée, null ailleurs (0.94.0)
     console.log(ctx.mercure);     // { hub, jeton, expire, topics: { config } } | null (jeton : 0.24.0+)
 } else {
     // Aucun ?nv= : interactif lancé hors Navinum (mode autonome / dev)
@@ -1475,7 +1475,7 @@ const resultat = await api.rfid.activer({
   enregistré), rien à écrire (`null`, toujours le cas avec un lecteur USB). Pendant l'étape `ecriture`, le visiteur garde son badge
   contre le téléphone.
 - Erreurs : `BADGE_NON_LU`, `LECTEUR_INDISPONIBLE`, `BADGE_DEJA_ENREGISTRE` (sans `confirmer`), `BADGE_DEJA_UTILISE`,
-  `BADGE_DESACTIVE`, `BADGE_RESERVE`, `NON_IDENTIFIE`, `NON_AUTORISE`, `TROP_DE_TENTATIVES`. NFC refusé sur un appareil qui peut
+  `BADGE_INCONNU`, `BADGE_DESACTIVE`, `BADGE_RESERVE`, `NON_IDENTIFIE`, `NON_AUTORISE`, `TROP_DE_TENTATIVES`. NFC refusé sur un appareil qui peut
   avoir un lecteur USB : pas d'erreur, l'attente continue.
 
 ## Score arcade
@@ -2015,6 +2015,9 @@ Le serveur peut imposer le code : `{ "error": "…", "code": "PARTIE_EN_COURS" }
 | `BADGE_DEJA_UTILISE` | badge d'un autre visiteur | non | `AUCUNE` |
 | `BADGE_DESACTIVE` | badge désactivé par le musée | non | `AUCUNE` |
 | `BADGE_RESERVE` | badge du personnel | non | `AUCUNE` |
+| `BADGE_INCONNU` | pas un badge du musée ; sur un écran du musée, aussi un badge désactivé ou réservé (0.96.0) | non | `AUCUNE` |
+| `BADGE_A_REPASSER` | premier passage d'un badge trop ancien, ou badge attribué entre-temps (0.96.0) | oui | `REESSAYER` |
+| `POSTE_REQUIS` | la page n'est pas ouverte sur un écran enregistré du musée (0.96.0) | non | `AUCUNE` |
 | `BADGE_NON_LU` | aucun badge lu avant la fin du délai | oui | `REESSAYER` |
 | `LECTEUR_INDISPONIBLE` | appareil sans lecteur, NFC refusé ou éteint | oui | `REESSAYER` |
 | `MODE_INDISPONIBLE` | mode de connexion pas encore disponible | non | `AUCUNE` |

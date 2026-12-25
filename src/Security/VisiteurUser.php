@@ -8,7 +8,8 @@ use Symfony\Component\Security\Core\User\UserInterface;
 /** Visiteur authentifié par son jeton (Bearer `nvv2.…`) sur le pare-feu `api` : rôle ROLE_VISITEUR. */
 final class VisiteurUser implements UserInterface
 {
-    public function __construct(private readonly Visiteur $visiteur)
+    /** @param bool $sessionDeJeu session limitée au jeu (badge, écran du musée, #5) : aucun droit sur le compte */
+    public function __construct(private readonly Visiteur $visiteur, public readonly bool $sessionDeJeu = false)
     {
     }
 

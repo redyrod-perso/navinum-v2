@@ -575,4 +575,7 @@
   - **Présence** : le dernier contact est écrit après la réponse, à chaque requête du poste, au plus une fois par minute
     (`PosteCourant::noterContact()`), sans compter `/admin`. `portail--poste` appelle `POST /api/portail/poste/contact` toutes les
     5 minutes, sur un poste seulement.
+  - **Joueur en place** (#5) : la session est tenue par le serveur, `POST /api/poste/session` dit qui joue. Une connexion faite
+    depuis l'écran (invité, e-mail, fournisseur) ferme celle du joueur précédent, et sa réponse n'a pas `appareil`. Les pages ne
+    s'en servent pas encore. Règles : `visiteurs.md`, « Connexion par badge sur un écran du musée ».
   - **Jeux** : le lancement garde le poste (`LaunchToken.poste`), donné au jeu dans `ctx.poste` (`contrat-lancement.md`).

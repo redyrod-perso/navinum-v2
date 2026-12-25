@@ -7,6 +7,20 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.96.0] - 2026-12-25
+
+### Added
+- **Connexion par badge, partie serveur** (#5) : codes d'erreur `BADGE_INCONNU`, `BADGE_A_REPASSER` et `POSTE_REQUIS`. Les deux premiers
+  sont des réponses normales, jamais envoyées comme incidents.
+- `ctx.poste` porte aussi `delaiPresence`, `delaiFermeture`, `lecteurBadge` et `mercure` (canal du poste), pour la librairie.
+
+### Changed
+- `api.rfid.activer()` : seuls les badges enregistrés par le musée sont acceptés, sinon `BADGE_INCONNU`.
+- **Sur un écran enregistré du musée**, le serveur tient la session : une connexion n'y rend plus de secret d'appareil, elle ferme
+  celle du joueur précédent, et le joueur remis au jeu a un jeton limité au jeu (`NON_AUTORISE` pour ce qui touche à son compte).
+  Un écran dont l'exposition est sur place est toujours en `config.modeBorne`, même pour un jeu d'une exposition en ligne. Rien à
+  changer dans un jeu.
+
 ## [0.94.0] - 2026-12-25
 
 ### Added

@@ -216,7 +216,7 @@ export class VisiteurAPI extends BaseResource {
      * @param {{numero: string, remplacer?: boolean}} donnees - `remplacer: true` exigé si un autre badge est actif
      * @returns {Promise<{badge: {depuis: string}, identifiant: (string|null)}>} `identifiant` : à écrire sur le badge (Web
      *          NFC), donné cette seule fois ; null si ce badge était déjà celui du compte
-     * @throws {NavinumAPIError} `BADGE_DEJA_ENREGISTRE`, `BADGE_DEJA_UTILISE`, `BADGE_DESACTIVE`, `BADGE_RESERVE` (409)…
+     * @throws {NavinumAPIError} `BADGE_DEJA_ENREGISTRE`, `BADGE_DEJA_UTILISE`, `BADGE_DESACTIVE`, `BADGE_RESERVE` (409), `BADGE_INCONNU` (404)…
      */
     async activerBadge(token, donnees) {
         return this.client.post('/api/visiteur/moi/badge', donnees, { discret: true, headers: { Authorization: `Bearer ${token}` } });

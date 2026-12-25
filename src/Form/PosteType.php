@@ -10,7 +10,9 @@ use App\Portail\Portail;
 use Doctrine\ORM\EntityRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -72,6 +74,20 @@ class PosteType extends AbstractType
                 'required' => false,
                 'label' => 'Étape',
                 'help' => 'Pour « Une étape de l\'exposition ». Si l\'étape est retirée plus tard, le poste ouvre la page de l\'exposition.',
+            ])
+            ->add('delaiPresence', IntegerType::class, [
+                'label' => '« Toujours là ? » après (secondes)',
+                'help' => 'Temps sans toucher l\'écran avant de demander au joueur s\'il est toujours là : de 20 à 600.',
+                'attr' => ['min' => 20, 'max' => 600],
+            ])
+            ->add('delaiFermeture', IntegerType::class, [
+                'label' => 'Puis fermer la session après (secondes)',
+                'help' => 'Sans réponse, l\'écran se libère pour le visiteur suivant : de 10 à 60.',
+                'attr' => ['min' => 10, 'max' => 60],
+            ])
+            ->add('lecteurBadge', CheckboxType::class, [
+                'label' => 'Cet écran a un lecteur de badges',
+                'required' => false,
             ])
         ;
     }
