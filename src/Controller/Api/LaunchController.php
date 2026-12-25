@@ -14,6 +14,7 @@ use App\Webhook\Webhooks;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
@@ -26,6 +27,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * - GET  /api/launch/{token}/medailles catalogue des médailles de l'interactif (obtenues ou non par le joueur)
  * - POST /api/launch/{token}/medailles médaille demandée par l'interactif {medaille} (visiteur rattaché requis,
  *                                    médaille listée dans `attribuables` des règles de l'interactif)
+ * - POST /api/launch/{token}/poste   204 : un jeu ouvert sur un poste est toujours là (#128), appelé par la librairie
  *
  * Codes : 404 jeton inconnu, 410 jeton expiré, 400 requête invalide.
  */
@@ -97,6 +99,13 @@ final class LaunchController extends AbstractController
         }
 
         return $this->json($remise);
+    }
+
+    /** Le contact est noté pour toute requête d'un lancement de poste ({@see \App\Service\PosteCourant::noterContact()}). */
+    #[Route('/poste', name: 'poste', methods: ['POST'])]
+    public function contactDuPoste(string $token): Response
+    {
+        return $this->tokenError($this->tokens->findOneByToken($token)) ?? new Response(status: 204);
     }
 
     #[Route('/events', name: 'events', methods: ['POST'])]

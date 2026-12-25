@@ -7,6 +7,7 @@ use App\Entity\Interactif;
 use App\Entity\LaunchToken;
 use App\Entity\Parcours;
 use App\Entity\ParcoursInteractif;
+use App\Entity\Poste;
 use App\Entity\ReglagesPortail;
 use App\Entity\Visiteur;
 use App\Partie\InvitationsNominatives;
@@ -257,6 +258,23 @@ class PartieAutreEtapeTest extends WebTestCase
         parse_str((string) parse_url($r['body']['lancement']['url'], \PHP_URL_QUERY), $q);
         $contexte = $this->appel('GET', '/api/launch/'.$q['nv']);
         $this->assertSame(['aucune', null, $leaId], [$contexte['body']['config']['ville'], $contexte['body']['parcours'], $contexte['body']['visiteur']['id']]);
+    }
+
+    /** Joueur d'un écran du musée (#128) : le lancement qu'il reçoit pour l'étape de la partie garde son poste. */
+    public function testLePosteSuitLeJoueur(): void
+    {
+        [$creee] = $this->partie(null);
+        [$lea, $leaId] = $this->invite('Léa');
+        $corps = $this->depuis($this->villeB, $leaId, 'Léa');
+        $page = $this->em()->getRepository(LaunchToken::class)->findOneBy(['token' => $corps['launchToken']]);
+        $poste = (new Poste())->setNom('Écran')->setExposition($page->getExposition());
+        $this->em()->persist($poste);
+        $page->setPoste($poste);
+        $this->em()->flush();
+        $r = $this->appel('POST', '/api/session/code/'.$creee['session']['code'].'/join', $lea, $corps);
+        $this->assertSame([409, 'AUTRE_ETAPE'], [$r['status'], $r['body']['code']], $r['brut']);
+        parse_str((string) parse_url($r['body']['lancement']['url'], \PHP_URL_QUERY), $q);
+        $this->assertSame((string) $poste->getId(), $this->appel('GET', '/api/launch/'.$q['nv'])['body']['poste']['id']);
     }
 
     public function testCodeDUnAutreInteractif(): void

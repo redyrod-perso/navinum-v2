@@ -48,6 +48,15 @@ export class PortailAPI {
     }
 
     /**
+     * Signale qu'une page du portail est toujours ouverte sur un poste du musée (#128) : le serveur le reconnaît à son cookie.
+     * @returns {Promise<string>} réponse vide (204)
+     * @interne Réservé au portail.
+     */
+    async contactDuPoste() {
+        return this.client.post('/api/portail/poste/contact');
+    }
+
+    /**
      * Progression du joueur connecté.
      * @param {string} token - Jeton visiteur
      * @param {string} [lancement] - Jeton de lancement (`?nv=`) d'une partie : la réponse porte aussi ses `gains`

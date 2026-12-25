@@ -61,6 +61,8 @@ export const LAUNCH_TOKEN_PARAM = 'nv';
  * @property {LaunchVisiteur|null} visiteur - Visiteur identifié, ou null
  * @property {string} expiresAt - Date d'expiration du jeton (ISO-8601)
  * @property {boolean} apercu - Ouvert par « Aperçu » dans l'admin (#619), jamais par un visiteur : outils d'essai montrés
+ * @property {{id: string, nom: string}|null} poste - Écran du musée d'où le jeu est ouvert (#128), reconnu par le serveur ;
+ *           null sur l'appareil d'un visiteur
  * @property {Object<string, string>} ressources - Ressources lourdes déclarées par l'interactif (#485) : chemin
  *           logique → adresse. Voir {@link Ressources#url}.
  * @property {LaunchMercure|null} mercure - Hub et topics Mercure, ou null (aperçu hors parcours)
@@ -92,6 +94,7 @@ export const LAUNCH_TOKEN_PARAM = 'nv';
  * - `GET  /api/launch/{token}` : contexte de lancement (404 inconnu, 410 expiré)
  * - `POST /api/launch/{token}/visiteur` : rattachement du visiteur (Authorization: Bearer)
  * - `POST /api/launch/{token}/events` : envoi d’un événement (202)
+ * - `POST /api/launch/{token}/poste` : l'écran du musée est toujours là (204)
  *
  * En pratique on utilise le raccourci {@link NavinumAPI#launch}.
  *
@@ -223,6 +226,19 @@ export class LaunchAPI {
      */
     async recupererJoueur(token) {
         return this.client.post(`${this.tokenPath(token)}/joueur`, {});
+    }
+
+    /**
+     * Signale que l'écran du musée d'où le jeu est ouvert est toujours là (#128). La librairie l'appelle d'elle-même.
+     *
+     * @param {string} token - Jeton de lancement
+     * @returns {Promise<string>} réponse vide (204)
+     * @throws {NotFoundError} Si le jeton est inconnu (404)
+     * @throws {GoneError} Si le jeton a expiré (410)
+     * @interne
+     */
+    async contactDuPoste(token) {
+        return this.client.post(`${this.tokenPath(token)}/poste`);
     }
 
     /**

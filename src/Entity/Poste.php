@@ -55,6 +55,13 @@ class Poste
     #[ORM\Column(length: 64, unique: true, nullable: true)]
     private ?string $secretHash = null;
 
+    /** Empreinte SHA-256 du lien d'enregistrement en cours ; null une fois qu'il a servi. */
+    #[ORM\Column(length: 64, unique: true, nullable: true)]
+    private ?string $lienHash = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $lienExpireAt = null;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $dernierContact = null;
 
@@ -185,6 +192,25 @@ class Poste
         return $this;
     }
 
+    public function getLienHash(): ?string
+    {
+        return $this->lienHash;
+    }
+
+    public function getLienExpireAt(): ?\DateTimeImmutable
+    {
+        return $this->lienExpireAt;
+    }
+
+    /** Nouveau lien d'enregistrement : il remplace le précédent. */
+    public function setLien(string $lienHash, \DateTimeImmutable $expireAt): self
+    {
+        $this->lienHash = $lienHash;
+        $this->lienExpireAt = $expireAt;
+
+        return $this;
+    }
+
     public function getDernierContact(): ?\DateTimeImmutable
     {
         return $this->dernierContact;
@@ -210,5 +236,7 @@ class Poste
     public function revoquer(\DateTimeImmutable $now): void
     {
         $this->revokedAt ??= $now;
+        $this->lienHash = null;
+        $this->lienExpireAt = null;
     }
 }

@@ -10,6 +10,7 @@ use App\Entity\LogVisite;
 use App\Controller\Api\VisiteurController;
 use App\Entity\Parcours;
 use App\Entity\ParcoursInteractif;
+use App\Entity\Poste;
 use App\Entity\Visiteur;
 use App\Entity\VisiteurAppareil;
 use Doctrine\ORM\EntityManagerInterface;
@@ -75,10 +76,11 @@ final class LaunchService
      * @param Exposition|null $exposition exposition où se trouve le visiteur, gardée si elle convient au parcours de l'étape
      *                                    ({@see Parcours::expositionPour()}) ; ignorée sans étape
      * @param bool            $apercu     « Aperçu » de l'admin seulement (#619) : outils d'essai de la librairie
+     * @param Poste|null      $poste      écran du musée d'où vient la demande (#128, {@see PosteCourant}), jamais donné par l'appelant
      */
-    public function createToken(Interactif $interactif, ?ParcoursInteractif $placement = null, ?Visiteur $visiteur = null, ?Exposition $exposition = null, bool $apercu = false): LaunchToken
+    public function createToken(Interactif $interactif, ?ParcoursInteractif $placement = null, ?Visiteur $visiteur = null, ?Exposition $exposition = null, bool $apercu = false, ?Poste $poste = null): LaunchToken
     {
-        $token = (new LaunchToken($interactif, $placement))->setVisiteur($visiteur)->setApercu($apercu);
+        $token = (new LaunchToken($interactif, $placement))->setVisiteur($visiteur)->setApercu($apercu)->setPoste($poste);
         $token->setExposition($placement?->getParcours()->expositionPour($exposition)); // avant la remise : elle dépend du mode
         $this->ouvrirRemise($token);
         $this->em->persist($token);
@@ -131,6 +133,8 @@ final class LaunchService
             'expiresAt' => $token->getExpiresAt()->format(\DATE_ATOM),
             // « Aperçu » de l'admin (#619) : la librairie montre ses outils d'essai (badges simulés)
             'apercu' => $token->isApercu(),
+            // Écran du musée d'où le jeu est ouvert (#128), reconnu par le serveur ; null ailleurs ou s'il est révoqué
+            'poste' => null !== ($poste = $token->getPoste()) ? ['id' => (string) $poste->getId(), 'nom' => $poste->getNom()] : null,
             // Ressources lourdes déclarées par l'interactif (#485) : chemin logique → adresse (api.ressources.url())
             'ressources' => (object) $this->ressources->urls($interactif),
             // Temps réel (hub Mercure intégré à FrankenPHP, canal privé #95) : la config peut être mise à jour à chaud ;

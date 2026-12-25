@@ -4,9 +4,11 @@ namespace App\Controller\Admin;
 
 use App\Entity\Poste;
 use App\Form\PosteType;
+use App\Portail\QrCodes;
 use App\Service\Postes;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -52,6 +54,38 @@ final class PosteAdminController extends AbstractCrudController
         return $this->redirectToRoute('admin_poste_index');
     }
 
+    /** « Enregistrer cet écran » : lien et QR code, montrés dans cette seule réponse ; un nouveau remplace le précédent. */
+    #[Route('/{id}/enregistrer', name: 'enregistrer', requirements: ['id' => '[0-9a-f-]{36}'], methods: ['POST'])]
+    public function enregistrer(Request $request, string $id, #[Autowire('%env(NAVINUM_URL)%')] string $site): Response
+    {
+        /** @var Poste $poste */
+        $poste = $this->findEntity($id);
+        $this->checkCsrf($request, 'enregistrer'.$id);
+        if ($poste->isRevoked()) {
+            $this->addFlash('danger', \sprintf('Poste « %s » révoqué : créez un nouveau poste pour cet écran.', $poste->getNom()));
+
+            return $this->redirectToRoute('admin_poste_index');
+        }
+        // Adresse publique du site, comme dans les e-mails : c'est là que le cookie de l'écran doit être posé
+        $site = rtrim($site, '/');
+        $adresse = $site.$this->generateUrl('portail_poste_enregistrer', ['code' => $this->postes->donnerLien($poste)]);
+
+        return self::sansCache($this->render('admin/poste/lien.html.twig', [
+            'poste' => $poste,
+            'adresse' => $adresse,
+            'accueil' => $site.$this->generateUrl('portail_poste'),
+            'svg' => QrCodes::svg($adresse, 240),
+            'minutes' => Postes::LIEN_MINUTES,
+        ]));
+    }
+
+    private static function sansCache(Response $reponse): Response
+    {
+        $reponse->headers->set('Cache-Control', 'no-store, private');
+
+        return $reponse;
+    }
+
     protected function listQueryBuilder(): QueryBuilder
     {
         return $this->scopeExpositions(parent::listQueryBuilder()
@@ -91,9 +125,6 @@ final class PosteAdminController extends AbstractCrudController
         if (null !== $entity->getSecretHash()) {
             return parent::redirectAfterSave($entity);
         }
-        $reponse = $this->render('admin/poste/secret.html.twig', ['poste' => $entity, 'secret' => $this->postes->donnerSecret($entity)]);
-        $reponse->headers->set('Cache-Control', 'no-store, private');
-
-        return $reponse;
+        return self::sansCache($this->render('admin/poste/secret.html.twig', ['poste' => $entity, 'secret' => $this->postes->donnerSecret($entity)]));
     }
 }
