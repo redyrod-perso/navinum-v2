@@ -153,4 +153,26 @@ final class ImagesLivreesTest extends WebTestCase
         $em->clear();
         $this->assertSame('images/photo.jpg', $em->find(Interactif::class, $this->id)->getConfigurationEffective()['scenes'][0]['image']);
     }
+
+    /** #631 : une image livrée déjà choisie, que le manifeste ne cite pas, reste proposée ; sinon l'enregistrement la perdrait. */
+    public function testAdminGardeUneImageLivreeHorsDesDefauts(): void
+    {
+        copy($this->dossier.'/images/photo.jpg', $this->dossier.'/images/choisie.jpg');
+        $this->importer('images/photo.jpg');
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $medias = static::getContainer()->get(MediasConfiguration::class);
+        $interactif = $em->find(Interactif::class, $this->id);
+        $proposees = static fn (array $config): array => array_values(array_filter(
+            $medias->schemaEditeur($interactif->getConfigSchema(), $interactif, $config)['properties']['scenes']['items']['properties']['image']['enum'],
+            static fn (string $v): bool => str_starts_with($v, 'images/'),
+        ));
+        $this->assertSame(['images/photo.jpg'], $proposees([]));
+        $this->assertSame(['images/photo.jpg', 'images/choisie.jpg'], $proposees(['scenes' => [['image' => 'images/choisie.jpg'], ['image' => 'images/photo.jpg'], ['image' => 'images/absente.jpg'], ['image' => '']]]));
+
+        $interactif->setConfiguration(['scenes' => [['image' => 'images/choisie.jpg']]]);
+        $em->flush();
+        $this->login($this->client);
+        $this->client->request('GET', "/admin/interactifs/{$this->id}/configuration");
+        $this->assertStringContainsString(json_encode('Image livrée avec le jeu : images/choisie.jpg'), (string) $this->client->getResponse()->getContent());
+    }
 }

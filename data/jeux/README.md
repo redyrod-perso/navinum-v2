@@ -70,7 +70,7 @@ les réutilise alors et ne les retire jamais. `--dry-run` montre la liste avant 
 | `rangement-voyage` | « La malle à ranger » (#348), le port de Marseille vers 1880 : interactif, 8 zones, 15 marchandises et 8 pages de carnet dans la configuration du placement (zone, fiche, indices et pages secrets : le serveur tire les objets de chaque entrepôt, juge chaque caisse et répartit les pages ; textes à valider par le musée), exposition et parcours | dev, prod, test |
 | `rangement-epices` | « La malle à ranger », thème « La route des épices » (#362), Venise vers 1490 : le même interactif, 8 zones, 15 marchandises et 8 pages de carnet (secrets comme ci-dessus ; sources en commentaire, textes à valider par le musée), exposition, parcours et scènes | dev, prod, test |
 | `worldtrip` | « WorldTrip » (#373, missions #392) : interactif, exposition « Le tour du monde en 3D » et quatre parcours, quatre voyages : le marché (Rosa, deux objets) et la mission de Rosa (un quiz devant les citrons, un dialogue, l'amphore à rapporter), puis le village côtier et la mission de Marco (un dialogue, son filet à rapporter) ; Marseille vers 1880 (#493 : premier parcours, 7 PNJ en costumes de 1880, 6 objets, 4 missions au niveau Explorateur et 2 plus courtes en Découverte (#573), textes à relire par le musée ; médailles des monuments du carnet, une par niveau, déclarées par le manifeste) ; Bordeaux vers 1880 (#557 : 7 personnages, 6 objets, 4 missions au niveau Explorateur et 2 en Découverte, ses deux médailles) ; bonne réponse, indices et explication de chaque étape secrets, réplique du compagnon (#484) publique aux étapes de Rosa | dev, prod, test |
-| `passion-cuisine` | Passion « Cuisine » (#409) : les jeux existants déclinés sur un thème, sans changement de code. Exposition « Cuisine » et un parcours « À table ! » : le quiz (3 thèmes de 10 questions, une anecdote par question), Dévoilement (8 tableaux et photos du domaine public ou CC0) et les 7 différences (*La Laitière* de Vermeer, facile ; *La Marchande de fruits* de Louise Moillon, difficile ; en équipe, 4 minutes) ; source de chaque fait en commentaire, textes à valider ; licences dans `LICENCE.md` ; les images de Dévoilement et des 7 différences sont livrées dans le dossier de chaque jeu (`images/cuisine/`, `scenes/`) | dev, prod, test |
+| `passion-cuisine` | Passion « Cuisine » (#409) : les jeux existants déclinés sur un thème, sans changement de code. Exposition « Cuisine » et un parcours « À table ! » : le quiz (3 thèmes de 10 questions, une anecdote par question), Dévoilement (8 tableaux et photos du domaine public ou CC0) et les 7 différences (*La Laitière* de Vermeer, facile ; *La Marchande de fruits* de Louise Moillon, difficile ; en équipe, 4 minutes) ; source de chaque fait en commentaire, textes à valider ; licences dans `LICENCE.md` ; toutes les images sont dans ce jeu de données (`@image:cle` dans la configuration des étapes, #631) | dev, prod, test |
 | `test-minimal` | Une exposition, un parcours avec le quiz, deux médailles, une image | test, dev |
 | `parties-test` | Parties automatiques à 2 joueurs (#456, `bin/parties-test`) : un parcours où Dévoilement (2 manches de 20 s), 7 différences (une scène, course de 90 s) et la Malle à ranger (un entrepôt de 30 s) sont placés en configuration courte, et le quiz deux fois avec un thème différent (#591) ; interactifs partagés, jamais modifiés | dev, test |
 
@@ -163,7 +163,7 @@ parcours:
         titre: Le quiz de la lumière  # facultatif : titre de l'étape (#464) ; sinon nom de l'élément unique ou libellé
         slug: quiz-lumiere            # facultatif, unique dans le parcours ; sinon calculé depuis le titre de l'étape
         scene: { objets: [ … ] }      # facultative, même format que celle de l'exposition ; sinon celle de l'interactif
-        config: { nbQuestions: 5, themes: [ … ] }   # validée par le JSON Schema de l'interactif
+        config: { nbQuestions: 5, themes: [ … ] }   # validée par le JSON Schema de l'interactif ; images : '@image:cle'
 medaille:
   maitre-lumiere:
     libelle: Maître de la lumière     # nom unique dans Navinum
@@ -190,8 +190,26 @@ revient à la scène automatique. `retirer` supprime les images des scènes du j
 Images : domaine public ou droits acquis, source et licence toujours renseignées ; 1 600 px au plus pour garder le
 dépôt léger.
 
-`@image:cle` vaut pour `logo`, `illustration`, `image` et `scene`, **pas dans la `config`** d'une étape. Une image de niveau ou
-de scène de jeu y est un fichier livré dans le dossier de l'interactif (`images/…`), crédité dans son manifeste.
+`@image:cle` vaut pour `logo`, `illustration`, `image`, `scene`, et dans une **configuration** (#631) : `config` d'une étape,
+`configuration` d'un interactif. Elle y est acceptée dans les champs que le schéma de l'interactif déclare
+`"format": "navinum-media"`, à tout niveau (`niveaux[0].image`) ; le chargement la remplace par l'adresse de la médiathèque, et le
+jeu reçoit une adresse absolue.
+
+```yaml
+config:
+  niveaux:
+    - image: '@image:cezanne'       # entre guillemets, sinon YAML refuse le « @ »
+```
+
+- **Clé inconnue, ou champ qui n'attend pas une image** : chargement refusé, rien n'est écrit, et le message donne le champ
+  (`parcours:a-table : configuration de « Dévoilement » : niveaux[0].image : Référence « @image:absente » inconnue`).
+- **Images d'un thème** : les mettre ici, pas dans le dossier de l'interactif. Sinon tous les musées les téléchargent avec le jeu, et
+  chaque thème demande un nouveau build. Le dossier de l'interactif garde seulement ses images par défaut (`images/x.jpg`,
+  chemin relatif, toujours accepté, créditées dans son manifeste).
+- **Retrait** : les images partent avec le jeu de données, sauf celles qu'une autre étape, médaille ou scène utilise encore.
+- **Changer le fichier d'une image** : lui donner une nouvelle clé. Au rechargement, une clé déjà connue garde son fichier ; seuls
+  le titre, le texte alternatif et les crédits sont mis à jour.
+- Pas dans un texte mis en forme (`navinum-texte`), qui cite l'identifiant d'une image.
 
 Crédits (#447) : `titre`, `auteur`, `source` et `licence` de chaque image sont **montrés aux visiteurs** sur la page
 « Crédits » du portail (`/credits`), sans rien déclarer de plus. Écrire la licence sous son nom exact (« CC BY-SA 4.0 »,

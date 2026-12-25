@@ -2231,6 +2231,13 @@ Phaser 3). Passer à Phaser 4 se fera pour tous les jeux à la fois.
   `default` à côté de la `$ref`, ou dans celui d'un parent (liste, objet). Dans la définition, il est vérifié et proposé
   dans l'admin, mais il n'entre pas dans la configuration par défaut du jeu.
   Inutile de prévoir un second champ pour l'image livrée.
+- **Images d'un thème** (#631) : ne livrez avec le jeu que ses images par défaut. Celles d'un musée ou d'un thème vont dans la
+  médiathèque, ou dans un jeu de données (`@image:cle` dans la `config` de l'étape, `data/jeux/README.md`) : le jeu ne grossit
+  pas et n'est pas à reconstruire. Condition : déclarer le champ `"format": "navinum-media"` ; dans un simple champ texte, la
+  référence est refusée au chargement.
+- **Lire les pixels d'une image de la médiathèque** (`getImageData`, texture WebGL) : elle vient d'une autre origine que le jeu ;
+  mettre `image.crossOrigin = 'anonymous'` avant `image.src`, sinon le canvas est verrouillé. La dessiner ou l'afficher (`<img>`,
+  `drawImage`) ne demande rien.
 - **Tester le build sur le sous-domaine**, pas seulement `npm run dev` : le serveur de Vite n'applique pas la CSP.
   Console ouverte : aucune erreur `Content Security Policy`.
 
