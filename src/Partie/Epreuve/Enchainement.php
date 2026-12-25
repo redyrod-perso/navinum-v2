@@ -80,13 +80,14 @@ final class Enchainement
      * La partie telle qu'à la fin de l'épreuve `$rang` (#481), pour juger un résultat envoyé en retard : épreuve, joueurs
      * (score, erreurs, indices de cette épreuve), éléments partagés et début de la partie remis comme ils étaient. Null
      * si l'épreuve n'est pas gardée (trop ancienne, jamais jouée, ou en cours) ou si elle a fini depuis plus de
-     * {@see RETARD_MAX} ms.
+     * {@see RETARD_MAX} ms, sauf pour un visiteur dont le serveur garde encore un résultat, arrivé à temps (#629).
      */
-    public static function epreuveRecente(array $session, int $rang, int $maintenant): ?array
+    public static function epreuveRecente(array $session, int $rang, int $maintenant, ?string $visiteur = null): ?array
     {
         foreach (\is_array($session['epreuvesRecentes'] ?? null) ? $session['epreuvesRecentes'] : [] as $figee) {
             $fin = $figee['epreuve']['fin'] ?? null;
-            if (($figee['epreuve']['rang'] ?? null) !== $rang || !\is_int($fin) || $maintenant - $fin > self::RETARD_MAX) {
+            $garde = null !== $visiteur && isset($figee['epreuve']['aCrediter'][$visiteur]);
+            if (($figee['epreuve']['rang'] ?? null) !== $rang || !\is_int($fin) || (!$garde && $maintenant - $fin > self::RETARD_MAX)) {
                 continue;
             }
             $session['epreuve'] = $figee['epreuve'];
@@ -142,6 +143,54 @@ final class Enchainement
             $session['epreuve']['recus'][$visiteur][$type] = $reponse;
         } else {
             $session['epreuvesRecentes'][$chemin]['epreuve']['recus'][$visiteur][$type] = $reponse;
+        }
+
+        return $session;
+    }
+
+    /**
+     * Résultats gardés par le serveur (`aCrediter`, #609) des épreuves finies : la courante, et les dernières terminées, où
+     * restent ceux dont l'enregistrement a échoué (#629).
+     *
+     * @return list<array{int, string, string, array<string, mixed>}> rang de l'épreuve, visiteur, type d'événement, envoi
+     */
+    public static function resultatsGardes(array $session): array
+    {
+        $gardes = [];
+        foreach ([$session['epreuve'] ?? null, ...array_column($session['epreuvesRecentes'] ?? [], 'epreuve')] as $epreuve) {
+            if (null === ($epreuve['fin'] ?? null)) {
+                continue;
+            }
+            foreach ($epreuve['aCrediter'] ?? [] as $visiteur => $envois) {
+                foreach ($envois as $type => $envoi) {
+                    $gardes[] = [(int) ($epreuve['rang'] ?? 1), (string) $visiteur, (string) $type, $envoi];
+                }
+            }
+        }
+
+        return $gardes;
+    }
+
+    /** La partie où ce résultat gardé est remplacé par `$envoi` (à retenter, #629), ou retiré (null : il est compté). */
+    public static function garderResultat(array $session, int $rang, string $visiteur, string $type, ?array $envoi): array
+    {
+        $chemin = self::cheminEpreuve($session, $rang);
+        if (null === $chemin) {
+            return $session;
+        }
+        $epreuve = self::epreuveA($session, $chemin);
+        unset($epreuve['aCrediter'][$visiteur][$type]);
+        if (null !== $envoi) {
+            $epreuve['aCrediter'][$visiteur][$type] = $envoi;
+        }
+        $epreuve['aCrediter'] = array_filter($epreuve['aCrediter'] ?? []);
+        if ([] === $epreuve['aCrediter']) {
+            unset($epreuve['aCrediter']);
+        }
+        if (-1 === $chemin) {
+            $session['epreuve'] = $epreuve;
+        } else {
+            $session['epreuvesRecentes'][$chemin]['epreuve'] = $epreuve;
         }
 
         return $session;

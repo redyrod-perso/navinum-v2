@@ -184,14 +184,15 @@ final class Parties
 
     /**
      * Parties à suivre pour les abandons (#532) : identifiants des parties actives depuis CONSERVATION et pas finies. Une
-     * partie finie n'est jamais close par ce suivi : inutile de relire son état et sa présence à chaque passage (#609).
+     * partie finie n'est jamais close par ce suivi : inutile de relire son état et sa présence à chaque passage (#609), sauf si
+     * un résultat y attend encore d'être compté (`aCrediter`, #629).
      *
      * @return list<string>
      */
     public function aSuivre(): array
     {
         $lignes = $this->connexion->fetchAllAssociative(
-            "SELECT donnees->>'id' AS id, donnees->>'interactif' AS interactif FROM partie WHERE maj_le >= ? AND donnees->>'status' IS DISTINCT FROM 'finished' AND donnees->>'id' IS NOT NULL",
+            "SELECT donnees->>'id' AS id, donnees->>'interactif' AS interactif FROM partie WHERE maj_le >= ? AND (donnees->>'status' IS DISTINCT FROM 'finished' OR CAST(donnees AS TEXT) LIKE '%\"aCrediter\":{%') AND donnees->>'id' IS NOT NULL",
             [(new \DateTimeImmutable(self::CONSERVATION))->format('Y-m-d H:i:s')],
         );
 
