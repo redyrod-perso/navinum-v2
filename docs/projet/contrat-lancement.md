@@ -65,7 +65,8 @@ toujours `true`, même pour un jeu d'une exposition en ligne (#5).
 été révoqué. Le serveur le reconnaît au moment du lancement : aucun paramètre ni en-tête ne permet de le prétendre. Sur un poste, la
 librairie appelle `POST /api/launch/{jeton}/poste` (204) toutes les 5 minutes pour dire que l'écran est toujours là. Pour adapter le
 jeu à un appareil partagé, lire `config.modeBorne`, pas `poste`. Les autres champs servent à la librairie (#5) : secondes sans action
-avant « Toujours là ? », puis avant la fermeture ; lecteur de badges ; canal privé de l'écran.
+avant « Toujours là ? », puis avant la fermeture ; lecteur de badges ; canal privé de l'écran. Sur un poste, la librairie ne garde
+rien du joueur dans le navigateur (0.97.0) : le joueur remis au jeu reste en mémoire, une page rechargée n'en a plus.
 
 `apercu` (#619) : vrai seulement pour un lancement ouvert par « Aperçu » dans l'admin (Interactifs), jamais pour un visiteur. La
 librairie y montre ses outils d'essai (badges simulés).

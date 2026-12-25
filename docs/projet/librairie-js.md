@@ -142,6 +142,12 @@ api.rfid.activer({ delai, confirmer, surEtape }) / annuler() / etat() / retirer(
 // ctx.apercu (lancement par « Aperçu » de l'admin, LaunchToken::isApercu()). Le numéro ne sort pas du module ; forme unique : mêmes règles que App\Service\Badges (à changer ensemble)
 // Appel avec des données à ne jamais écrire dans la console, même en mode debug : option `discret: true` du client
 
+// Écran du musée (#5) : session tenue par le serveur, rien dans le navigateur (config.storage à null)
+api.poste.actif / signalerActivite()                 // jeux
+api.poste.demarrer() / sur(evenement, rappel) / choisirPseudo() / terminer()  // portail seulement (@interne)
+// Poste.js : session, badges (Rfid.surPassage), canal ; Inactivite.js : temps sans action ; VuePresence.js : « Toujours là ? »
+// Réponse attendue tout de suite : options `delai` (ms) et `essais` du client, à la place des réglages communs
+
 // Temps réel (#95) : canaux privés, reprise (Last-Event-ID), présence, horloge commune
 api.tempsReel.suivre(abonnement, { onEvenement, presence, onPresence, onOpen, renouveler })
 api.horloge.synchroniser() / maintenant() / restant(echeance) / ecoule(instant)

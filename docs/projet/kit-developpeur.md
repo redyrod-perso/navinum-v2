@@ -1731,7 +1731,10 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
     hériter des gains du précédent ; les messages vocaux sont coupés. Le jeu le lit dans `config.modeBorne` s'il doit
     adapter son écran de fin (« Joueur suivant »). `ctx.exposition.mode` (`en_ligne` ou `sur_place`, librairie 0.93.0) dit
     le mode de visite lui-même ; `ctx.poste` (`{ id, nom, … }` ou `null`, librairie 0.94.0, #128) dit de quel écran enregistré du musée le
-    jeu est ouvert. Pour l'appareil partagé, lisez `config.modeBorne`.
+    jeu est ouvert. Pour l'appareil partagé, lisez `config.modeBorne`. Sur un tel écran (`api.poste.actif`, librairie 0.97.0), le
+    joueur n'est gardé qu'en mémoire : ne rechargez pas la page entre deux parties. Une séquence qui se joue seule (film, récit)
+    appellera `api.poste.signalerActivite()` de temps en temps : sans effet dans un jeu pour l'instant, l'appel évitera
+    « Toujours là ? » quand les jeux le montreront.
   - `bandeau` (**tous les jeux**, défaut `true`) : le jeu affiche le bandeau Navinum (`api.bandeau.afficher()`) sauf
     si `config.bandeau === false` (affichage plein écran). Le socle ne l'affiche pas à sa place : un jeu qui ne lit
     pas `bandeau` doit le faire pour que le réglage serve.

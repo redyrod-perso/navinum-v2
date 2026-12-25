@@ -71,8 +71,8 @@
   `rfid` à venir derrière la même API) rattache aussi la partie lancée : visiteur conservé sur l'appareil (clé
   `navinum.visiteur`) ou nouvel invité ; `api.auth.joueur()` et `api.auth.oublier()`. Les anciens alias
   `api.visiteurs.identifier()`, `courant()` et `oublier()` sont retirés (lib 0.38.0, #216). Le quiz ne touche jamais au stockage lui-même.
-- Le futur **module d'authentification JS** (compte en ligne, **badge RFID** en réseau local) délivrera le même jeton :
-  les interactifs n'auront rien à changer. Profil public uniquement (`id`, `pseudo`, `anonyme`, `avatarReglages`), jamais d'email.
+- Tous les modes de connexion (pseudo, compte, fournisseur, **badge** sur un écran du musée) délivrent le même jeton : un
+  interactif ne fait pas la différence. Profil public uniquement (`id`, `pseudo`, `anonyme`, `avatarReglages`), jamais d'email.
 
 ### Mémoire du joueur par interactif (#176)
 
@@ -117,8 +117,8 @@
 
 ### Connexion par badge sur un écran du musée (#5)
 
-Fait : le serveur et l'admin. À venir : le portail et la librairie (écran « Passe ton badge », clavier du pseudo, « Toujours
-là ? »), puis les jeux.
+Fait : le serveur, l'admin, la librairie (`api.poste`) et le portail (`portail.md`, « Écran du musée »). À venir : dans les jeux,
+« Terminer », « Toujours là ? » et le passage d'un badge en pleine partie.
 
 - **Seulement sur un poste** (`admin.md`, « Postes »), prouvé par le serveur : le cookie de l'écran (`PosteCourant`), ou, pour
   un jeu, un lancement qui vient de ce poste, n'a pas expiré et est **le dernier ouvert** dessus
@@ -134,7 +134,7 @@ là ? »), puis les jeux.
 - **API** (`App\Controller\Api\PosteController`), en `POST`, JSON, même origine exigée, réponses `no-store` :
   `/api/poste/session` (qui joue ; aussi `poste`, les réglages de l'écran et son canal), `/api/poste/badge`
   `{numero, remplacer?}`, `/api/poste/pseudo` `{pseudo}`, `/api/poste/fin` (204, toujours). Réponse
-  `{etat, visiteur?, token?, expiresAt?}` ; `etat` : `libre`, `connecte`, `pseudo` ou `occupe`. Depuis un jeu :
+  `{etat, visiteur?, portee?, token?, expiresAt?}` ; `etat` : `libre`, `connecte`, `pseudo` ou `occupe` ; `portee` : `jeu` (badge) ou `compte`. Depuis un jeu :
   `contrat-lancement.md`, `badge` et `fin`.
 - **`occupe`** : un autre joueur est en place, rien n'a changé et rien n'est dit de lui ; renvoyer avec `remplacer: true` pour
   prendre la place.
@@ -155,9 +155,14 @@ là ? »), puis les jeux.
   révoqué, réenregistré ou supprimé, « Fermer la session » et « Déconnecter partout » dans l'admin, compte supprimé. Le jeton ne
   vaut plus aussitôt. Une session par badge dépend en plus du prêt lui-même (`VisiteurToken::BADGE_VALABLE`) : rendu puis prêté
   de nouveau, l'ancienne ne revit pas. Sans rien de tout cela : 30 minutes sans activité, 12 heures au plus.
+- **Dans le navigateur** (`api.poste`) : rien du joueur n'est écrit, quel que soit son mode de connexion ; chaque page demande au serveur
+  qui joue. 45 s sans action : « Toujours là ? », puis fin 15 s après (réglages du poste). Réseau coupé : le joueur en place reste, un
+  badge est à repasser ; « Terminer » et l'inactivité vident l'écran tout de suite, la session est fermée dès que possible.
+- **Joueur remis au jeu** : au lancement, ou si le jeu ouvert sans joueur l'envoie se connecter au portail du même écran
+  (`LaunchService::identify()`, prouvé par le cookie). Jamais pour une connexion faite ailleurs.
 - **Canal privé** `/navinum/poste/{id}` : `session.fermee` `{motif}`, `autre_ecran` ou `terminee`, sans identité. Publié seulement si la
   fermeture ne vient pas de l'écran lui-même.
-- Tests : `ConnexionParBadgeTest`, `PorteeDeSessionTest`, `BadgeTest`.
+- Tests : `ConnexionParBadgeTest`, `PorteeDeSessionTest`, `BadgeTest` ; `tests/poste.test.cjs` de la librairie.
 
 ### Sécurité de l'API
 

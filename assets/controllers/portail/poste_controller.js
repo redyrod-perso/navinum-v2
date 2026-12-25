@@ -52,6 +52,11 @@ export default class extends Controller {
         this.connexionTarget.hidden = Boolean(joueur);
     }
 
+    /** « Passe ton badge » touché sur un appareil Android : la lecture NFC ne s'ouvre que sur un geste. */
+    ouvrirNfc() {
+        if (api.rfid.sources().includes('nfc')) api.rfid.ouvrirNfc().catch(() => { /* refusé : les autres façons de jouer restent */ });
+    }
+
     /** « Terminer ». */
     terminer() {
         api.poste.terminer();

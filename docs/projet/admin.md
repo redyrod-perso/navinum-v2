@@ -214,7 +214,8 @@
     l'empreinte du code est gardée. L'écran reçoit un nouveau secret dans un cookie : celui qui était enregistré avant pour ce
     poste redevient un visiteur ordinaire, sa session se ferme et les jeux qui y sont ouverts ne valent plus. Refusé pour un poste révoqué. Côté écran : `portail.md`, « Écran du musée ».
   - **Page d'accueil du navigateur de l'écran** : la régler sur `/poste`, qui ouvre la destination du moment. Un changement dans
-    l'admin vaut alors au démarrage suivant.
+    l'admin vaut alors au démarrage suivant. Y couper aussi l'enregistrement des mots de passe et le remplissage automatique : un
+    visiteur peut s'y connecter par e-mail (#5).
   - **« Vu »** : dernière requête d'une page du portail ou d'un jeu ouverts sur l'écran, à la minute près ; une page laissée
     ouverte fait signe toutes les 5 minutes. Au-delà de quelques minutes, l'écran est éteint, hors ligne ou sur un autre site. Un
     interactif externe qui n'utilise pas la librairie ne fait pas signe.
@@ -223,7 +224,7 @@
     l'exposition** : le poste reste et ouvre la page de l'exposition (`Poste::getEtapeOuverte()` renvoie null).
   - **Migration** : elle s'arrête sans rien changer si `peripherique` ou `flotte` contient des lignes ; les vérifier et
     vider la table avant de la relancer.
-  - **Pas encore fait** : la connexion par badge côté écran (#5 ; le serveur est prêt) et l'écran de veille (#583).
+  - **Pas encore fait** : dans les jeux, « Terminer » et « Toujours là ? » (#5 ; le portail les a), et l'écran de veille (#583).
   - Tests : `PostesTest`, `PosteEcranTest`, `ConnexionParBadgeTest`, `AdminCloisonnementTest`.
 
 - **Santé (#86)** : Admin › Réglages › Santé (`App\Sante\Sante`, ROLE_ADMIN) — base, worker (signal de vie en cache

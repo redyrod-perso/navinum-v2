@@ -17,7 +17,7 @@ export class VuePresence extends Vue {
         this.unite = this.doc.createTextNode('');
         this.element.append(
             this.el('h2', { class: 'nv-presence__titre', id: 'nv-presence-titre' }, 'Toujours là ?'),
-            this.el('p', { class: 'nv-presence__texte', id: 'nv-presence-texte' }, 'Sans réponse, ta place se libère dans ', this.nombre, this.unite),
+            this.el('p', { class: 'nv-presence__texte', id: 'nv-presence-texte' }, 'Ta place se libère dans ', this.nombre, this.unite),
             this.el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal nv-presence__oui', autofocus: true }, 'Oui, je joue'),
         );
     }

@@ -44,7 +44,7 @@
             <span class="portail-poste-joueur" data-portail--poste-target="joueur" hidden></span>
             <button type="button" class="nv-bouton portail-connexion" data-portail--poste-target="terminer" data-action="portail--poste#terminer" hidden>Terminer</button>
             {% endif %}
-            <a class="nv-bouton nv-bouton--discret portail-connexion" href="{{ path('portail_connexion', { retour: app.request.requestUri }) }}" data-portail--joueur-target="connexion"{{ poste ? ' data-portail--poste-target="connexion"' }} data-action="portail--fenetre#ouvrirConnexion">{{ poste and poste.lecteurBadge ? 'Passe ton badge' : 'Se connecter' }}</a>
+            <a class="nv-bouton nv-bouton--discret portail-connexion" href="{{ path('portail_connexion', { retour: app.request.requestUri }) }}" data-portail--joueur-target="connexion"{{ poste ? ' data-portail--poste-target="connexion"' }} data-action="portail--fenetre#ouvrirConnexion{{ poste ? ' portail--poste#ouvrirNfc' }}">{{ poste and poste.lecteurBadge ? 'Passe ton badge' : 'Se connecter' }}</a>
         </div>
     </header>
     <main>{% block contenu %}{% endblock %}</main>

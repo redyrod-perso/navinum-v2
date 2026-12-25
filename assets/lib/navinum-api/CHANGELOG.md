@@ -7,6 +7,20 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.97.0] - 2026-12-25
+
+### Added
+- **Écran enregistré du musée** (#5) : module `api.poste`. `actif` dit si la page est sur un tel écran (dans un jeu : `ctx.poste`). Pour
+  les pages de Navinum (`new NavinumAPI({ poste })`, dit par le serveur) : session tenue par le serveur, badges, canal de l'écran,
+  « Toujours là ? » (`nv-presence` du thème) et fin de session. `signalerActivite()`, pour une séquence qui se joue seule : sans
+  effet dans un jeu pour l'instant, l'inactivité n'y est pas encore suivie.
+- Mode `rfid` d'`api.auth`, sur un écran du musée seulement ; ailleurs, `MODE_INDISPONIBLE` comme avant.
+
+### Changed
+- **Sur un écran du musée, rien du joueur n'est gardé dans le navigateur**, dans un jeu non plus, même si l'exposition est en ligne :
+  `api.auth.reprendre()` rend le joueur gardé en mémoire, ou remis par le lancement. Une page rechargée n'a donc plus de joueur, et une
+  partie n'est pas proposée à la reprise, comme en mode borne. Rien à changer dans un jeu.
+
 ## [0.96.0] - 2026-12-25
 
 ### Added

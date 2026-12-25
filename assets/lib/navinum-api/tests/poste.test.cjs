@@ -154,6 +154,23 @@ test('poste : cède la place à un jeu qui écoute et à une activation', async 
     assert.deepEqual(e.recus, []);
 });
 
+test('poste : lecture NFC ouverte seule si elle a déjà été permise ici, sinon sur un geste', async () => {
+    for (const [state, ouvertures] of [['granted', 1], ['prompt', 0]]) {
+        const e = ecran();
+        const lecteurs = [];
+        e.window.NDEFReader = class { constructor() { lecteurs.push(this); } async scan() {} };
+        e.window.navigator.permissions = { query: async () => ({ state }) };
+        e.serveur.badge = connecte(LEA);
+        await e.api.poste.demarrer();
+        await souffler();
+        assert.equal(lecteurs.length, ouvertures, state);
+        if (state === 'prompt') await e.api.rfid.ouvrirNfc();
+        lecteurs[0].onreading({ serialNumber: 'a1:b2:c3', message: { records: [] } });
+        await souffler();
+        assert.deepEqual(e.noms(), ['lecture', 'connecte']);
+    }
+});
+
 test('poste sans lecteur de badges : aucun badge lu', async () => {
     const e = ecran({ reglages: { ...REGLAGES, lecteurBadge: false } });
     await e.api.poste.demarrer();
