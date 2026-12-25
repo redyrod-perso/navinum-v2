@@ -263,6 +263,64 @@ class InvitationsNominativesTest extends WebTestCase
         $this->assertSame(404, $this->appel('POST', '/api/invitations/'.$invitation['id'].'/accepter', $lea, ['playerName' => 'Léa'])['status']);
     }
 
+    /** Refus de chaque route, dans l'ordre des contrôles : statut, code et message (#633). */
+    public function testRefusDeChaqueRoute(): void
+    {
+        [$hote] = $this->present('Hôte');
+        [$lea] = $this->present('Léa');
+        [$tom] = $this->present('Tom');
+        $id = $this->partie($hote);
+        $inviter = self::chemin($id, '/inviter');
+        $cles = ['cles' => [$this->cles($hote)['Léa']]];
+        $identifie = [401, 'NON_IDENTIFIE', 'Identifie-toi pour jouer en groupe.'];
+        $liste = [400, 'VALIDATION', 'Liste des joueurs à inviter invalide (1 à 20).'];
+        $perdue = [404, 'INVITATION_INTROUVABLE', 'Cette invitation n\'est plus valable : elle a expiré, ou la partie a commencé.'];
+
+        $this->assertRefus($identifie, 'POST', $inviter, null, []);
+        $this->assertRefus($liste, 'POST', self::chemin('#INCONNU', '/inviter'), $hote, ['cles' => array_fill(0, 21, 'x')]);
+        $this->assertRefus($liste, 'POST', $inviter, $hote, ['cles' => ['a' => 'x']]);
+        $this->assertRefus([404, 'SESSION_INTROUVABLE', 'Session non trouvée'], 'POST', self::chemin('#INCONNU', '/inviter'), $hote, $cles);
+        $this->assertRefus([403, 'NON_LEADER', 'Seul le créateur de la partie peut inviter des joueurs.'], 'POST', $inviter, $lea, $cles);
+        $this->assertRefus([409, 'JOUEUR_INDISPONIBLE', 'Ces joueurs ne sont plus disponibles.'], 'POST', $inviter, $hote, ['cles' => ['x']]);
+
+        $this->assertRefus($identifie, 'GET', '/api/invitations', null);
+        $this->assertRefus($identifie, 'POST', '/api/invitations/inconnue/accepter', null, []);
+        $this->assertRefus($identifie, 'POST', '/api/invitations/inconnue/refuser', null, []);
+        $this->assertRefus([400, 'VALIDATION', 'Nom du joueur manquant'], 'POST', '/api/invitations/inconnue/accepter', $lea, ['playerName' => ' ']);
+        $this->assertRefus($perdue, 'POST', '/api/invitations/inconnue/accepter', $lea, ['playerName' => 'Léa']);
+        $this->assertRefus($perdue, 'POST', '/api/invitations/inconnue/refuser', $lea, []);
+
+        // Nom déjà pris : rien d'enregistré, l'invitation reste valable et sa place réservée
+        $this->assertSame(200, $this->appel('POST', $inviter, $hote, $cles)['status']);
+        $invitation = $this->appel('GET', '/api/invitations', $lea)['body']['invitations'][0]['id'];
+        $avant = static::getContainer()->get(Parties::class)->get($id);
+        $this->assertRefus([409, 'NOM_DEJA_PRIS', 'Un autre joueur du groupe porte déjà ce nom : choisis-en un autre.'], 'POST', "/api/invitations/$invitation/accepter", $lea, ['playerName' => ' hôte ']);
+        $this->assertSame($avant, static::getContainer()->get(Parties::class)->get($id));
+
+        // Partie démarrée : même refus pour tous, avant de regarder qui est l'hôte
+        $this->assertSame(200, $this->appel('POST', self::chemin($id, '/start'), $hote, [])['status']);
+        $this->assertRefus([409, 'PARTIE_DEMARREE', 'La partie a déjà commencé.'], 'POST', $inviter, $tom, $cles);
+        $this->assertRefus([409, 'PARTIE_DEMARREE', 'La partie a déjà commencé.'], 'POST', $inviter, $hote, $cles);
+    }
+
+    public function testReponsesAuxInvitationsLimiteesEnDebit(): void
+    {
+        [$lea] = $this->present('Léa');
+        for ($i = 0; $i < 200 && 200 === ($r = $this->appel('GET', '/api/invitations', $lea))['status']; ++$i);
+        $trop = [429, 'TROP_DE_REQUETES', 'Trop de demandes : réessaie dans un instant.'];
+        $this->assertSame($trop, [$r['status'], $r['body']['code'], $r['body']['error']]);
+        $this->assertRefus($trop, 'POST', '/api/invitations/inconnue/accepter', $lea, ['playerName' => 'Léa']);
+        $this->assertRefus($trop, 'POST', '/api/invitations/inconnue/refuser', $lea, []);
+        $this->assertRefus([400, 'VALIDATION', 'Nom du joueur manquant'], 'POST', '/api/invitations/inconnue/accepter', $lea, []);
+    }
+
+    /** @param array{int, string, string} $attendu statut, code et message */
+    private function assertRefus(array $attendu, string $methode, string $url, ?string $jeton, ?array $corps = null): void
+    {
+        $r = $this->appel($methode, $url, $jeton, $corps);
+        $this->assertSame($attendu, [$r['status'], $r['body']['code'] ?? null, $r['body']['error'] ?? null], "$methode $url");
+    }
+
     public function testInvitationsLimiteesEnDebit(): void
     {
         [$hote] = $this->present('Hôte');
