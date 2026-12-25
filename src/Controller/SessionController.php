@@ -7,7 +7,7 @@ use App\Partie\AccesPartie;
 use App\Partie\CanalPartie;
 use App\Partie\ConfigurationPartie;
 use App\Partie\EnregistrementPartie;
-use App\Partie\EtapePartie;
+use App\Partie\EntreePartie;
 use App\Partie\Horloge;
 use App\Partie\LecturePartie;
 use App\Partie\Refus;
@@ -27,7 +27,6 @@ use App\Partie\Invitation;
 use App\Partie\InvitationsNominatives;
 use App\Partie\JournalSignaux;
 use App\Partie\TentativesCode;
-use App\Portail\EnCeMoment;
 use App\Partie\Repartition;
 use App\Service\ConfigSchema;
 use App\TempsReel\Presence;
@@ -40,8 +39,6 @@ use App\Partie\Retour;
 use App\Partie\Signaux;
 use App\Partie\Vocaux;
 use App\Security\PorteeDeSession;
-use App\TempsReel\JournalNavigateur;
-use App\TempsReel\JournalTempsReel;
 use App\TempsReel\TempsReel;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -57,8 +54,10 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * configuration de l'interactif.
  *
  * Services communs aux routes des parties (#633, `src/Partie/`) : `AccesPartie` (qui appelle, pour quelle partie),
- * `LecturePartie` (état), `EnregistrementPartie`, `CanalPartie` (publications), `Refus` (erreurs), `Horloge`. Messages vocaux :
- * {@see Api\PartieVocalController}.
+ * `LecturePartie` (état), `EntreePartie` (entrée d'un joueur), `EnregistrementPartie`, `CanalPartie` (publications), `Refus`
+ * (erreurs), `Horloge`. Autres contrôleurs : {@see Api\PartieInvitationsController} (invitations nominatives),
+ * {@see Api\PartieTempsReelController} (abonnement, signaux, état partagé, journal du navigateur),
+ * {@see Api\PartieVocalController} (messages vocaux).
  *
  * Temps réel (#95) : chaque changement de session est publié sur le hub Mercure intégré à FrankenPHP, sur un
  * canal **privé** `/navinum/parties/{hachage du nom}` (enveloppe `TempsReel`, type `partie.etat`, données
@@ -78,16 +77,10 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * (`exclure` : il ne peut plus revenir) et démarre la partie. Un groupe vide est supprimé ; un lobby sans activité
  * depuis LOBBY_ABANDON est rouvert pour le joueur qui arrive.
  *
- * Signaux éphémères (#255) : `POST /api/session/{id}/signal` publie au groupe un message court d'un joueur (`partie.signal`
- * → `{ joueur, type, donnees }`), sans rien écrire en base ; débit borné par `Signaux`.
- *
  * Dépendances (#256) : les éléments d'une épreuve peuvent en requérir d'autres (`x-navinum.epreuve.requiert`) ;
  * l'état publié donne à chaque joueur ses `verrouilles`, `verifier` refuse un élément verrouillé (409 `VERROUILLE`).
  * Éléments conjoints (#258) : `x-navinum.epreuve.conjoint` exige plusieurs joueurs distincts dans une fenêtre ;
  * `verifier` garde les activations dans l'état de la partie et publie `epreuve.attente` au groupe.
- * État partagé (#256) : `GET`/`PUT /api/session/{id}/etat` → `{ etat, version }`, petit JSON libre commun au groupe
- * (ETAT_PARTAGE_MAX octets), écrit avec la version lue (409 `CONFLIT` si elle a changé), publié au groupe
- * (`partie.etat-partage`), gardé dans la partie (effacé avec elle, vide dans un nouveau lobby), hors de `partie.etat`.
  *
  * Retour (#276) : le départ envoyé à la fermeture de la page (`leave` avec `revenir: true`) garde le joueur d'une partie
  * en cours (`parti`, rang, libellé et score conservés) ; le même visiteur y revient par `join` (nom ou code) pendant le
@@ -113,16 +106,12 @@ class SessionController extends AbstractController
     /** Longueur maximale d'un identifiant de session (nom du groupe). */
     public const ID_MAX = 100;
 
-    /** Taille maximale de l'état partagé d'une partie (#256), en octets de JSON. */
-    public const ETAT_PARTAGE_MAX = 16384;
-
-    /** Joueurs maximum par groupe quand ni l'interactif ni la configuration ne le disent ({@see Places}). */
-    public const MAX_PLAYERS_DEFAULT = Places::DEFAUT;
-    /** Plafond absolu, quelle que soit la configuration. */
+    /** Joueurs maximum par groupe : plafond absolu, quelle que soit la configuration ({@see Places}). */
     public const MAX_PLAYERS_LIMIT = Places::LIMITE;
 
     public function __construct(
         private readonly AccesPartie $acces,
+        private readonly EntreePartie $entree,
         private readonly EnregistrementPartie $enregistrement,
         private readonly CanalPartie $canal,
         private readonly Horloge $horloge,
@@ -131,85 +120,13 @@ class SessionController extends AbstractController
         private readonly ConfigurationPartie $configurations,
         #[Autowire(service: 'limiter.code_groupe')] private readonly RateLimiterFactory $codeLimiter,
         private readonly TentativesCode $tentativesCode,
-        private readonly Signaux $signaux,
         private readonly JournalSignaux $journalSignaux,
         private readonly Presence $presence,
         private readonly Vocaux $vocaux,
-        private readonly JournalTempsReel $journal,
-        #[Autowire(service: 'limiter.journal_navigateur')] private readonly RateLimiterFactory $journalLimiter,
-        private readonly EnCeMoment $enCeMoment,
-        #[Autowire(service: 'limiter.invitation_envoi')] private readonly RateLimiterFactory $invitationLimiter,
-        #[Autowire(service: 'limiter.invitation_reponse')] private readonly RateLimiterFactory $reponseLimiter,
         private readonly PartiesOuvertes $partiesOuvertes,
-        private readonly EtapePartie $etapes,
         private readonly Lobbies $lobbies,
         private readonly ResultatsEnAttente $resultats,
     ) {
-    }
-
-    /** Un autre joueur du groupe porte-t-il déjà ce nom ? */
-    private static function nomPris(array $session, string $nom, string $visiteur): bool
-    {
-        foreach ($session['players'] ?? [] as $player) {
-            if (($player['visiteur'] ?? null) !== $visiteur && 0 === strcasecmp(trim((string) ($player['name'] ?? '')), trim($nom))) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static function nomDejaPris(): JsonResponse
-    {
-        return Refus::erreur('Un autre joueur du groupe porte déjà ce nom : choisis-en un autre.', 'NOM_DEJA_PRIS', 409);
-    }
-
-    private static function joueur(string $nom, string $visiteur, bool $leader): array
-    {
-        return ['name' => $nom, 'visiteur' => $visiteur, 'score' => 0, 'joinedAt' => time(), 'isLeader' => $leader];
-    }
-
-    /**
-     * Entrée du visiteur dans le lobby, quel que soit le chemin (nom, création du même groupe, code, invitation, partie
-     * ouverte) : déjà joueur (même visiteur, nom éventuellement mis à jour), ou nouveau joueur. Dans tous les cas c'est un
-     * vrai retour (#480, #609, {@see Retour::revenir()}) : plus marqué parti, partie plus abandonnée, et hôte si l'hôte
-     * est parti ou s'il n'y en a pas (rendez-vous, #501). Renvoie la partie à jour, ou une réponse d'erreur.
-     */
-    private static function entrer(array $session, string $nom, string $visiteur): array|JsonResponse
-    {
-        if (self::exclu($session, $visiteur)) {
-            return self::refusExclu();
-        }
-        if (self::nomPris($session, $nom, $visiteur)) {
-            return self::nomDejaPris();
-        }
-        $index = LecturePartie::indexJoueur($session, $visiteur);
-        if (null !== $index) {
-            $ancien = $session['players'][$index]['name'];
-            $session['players'][$index]['name'] = $nom;
-            if (($session['leader'] ?? null) === $ancien) {
-                $session['leader'] = $nom;
-            }
-
-            return Retour::revenir($session, $index);
-        }
-        // Invité (#426) qui entre, par son invitation ou par le code : sa place réservée devient la sienne
-        $invitation = InvitationsNominatives::de($session, $visiteur, time());
-        if (null !== $invitation) {
-            $session = InvitationsNominatives::retirer($session, $invitation['id']);
-        }
-        if (self::isFull($session)) {
-            return self::groupeComplet($session);
-        }
-        $session['players'][] = self::joueur($nom, $visiteur, false);
-
-        return Retour::revenir($session, array_key_last($session['players']));
-    }
-
-    /** Ce visiteur a-t-il été exclu du groupe par l'hôte ? */
-    private static function exclu(array $session, string $visiteur): bool
-    {
-        return \in_array($visiteur, $session['exclus'] ?? [], true);
     }
 
     /**
@@ -221,27 +138,9 @@ class SessionController extends AbstractController
         return Refus::erreur('Les parties ouvertes sont réservées aux comptes qui se montrent aux autres visiteurs (réglage du profil).', 'PROFIL_CACHE', $status);
     }
 
-    private static function refusExclu(): JsonResponse
-    {
-        return Refus::erreur('L\'hôte t\'a retiré de ce groupe : tu ne peux pas le rejoindre.', 'EXCLU', 403);
-    }
-
     private static function isValidId(string $sessionId): bool
     {
         return '' !== trim($sessionId) && mb_strlen($sessionId) <= self::ID_MAX && !preg_match('/[\x00-\x1f]/', $sessionId);
-    }
-
-    private static function groupeComplet(array $session): JsonResponse
-    {
-        $max = $session['maxPlayers'] ?? self::MAX_PLAYERS_DEFAULT;
-
-        return Refus::erreur(\sprintf('Ce groupe est complet (%d joueurs maximum) : choisis-en un autre.', $max), 'GROUPE_COMPLET', 409);
-    }
-
-    /** Plus de place : joueurs et invitations nominatives en attente, qui réservent la leur (#426). */
-    private static function isFull(array $session): bool
-    {
-        return InvitationsNominatives::placesPrises($session, time()) >= ($session['maxPlayers'] ?? self::MAX_PLAYERS_DEFAULT);
     }
 
     /** Lobby dont ce joueur est le seul présent (#480) : son départ « pour revenir » ne doit pas dissoudre le groupe. */
@@ -304,74 +203,23 @@ class SessionController extends AbstractController
                 return $this->retourEnPartie($sessionId, $existante, $visiteur, $data);
             }
             // Lobby du groupe public de ce nom : le joueur y entre
-            $entree = self::entrer($existante, $playerName, $visiteur);
+            $entree = EntreePartie::entrer($existante, $playerName, $visiteur);
 
-            return $entree instanceof JsonResponse ? $entree : $this->accueillir($sessionId, $entree, $playerName, $visiteur, $data);
+            return $entree instanceof JsonResponse ? $entree : $this->entree->accueillir($sessionId, $entree, $playerName, $visiteur, $data);
         }
-        if (null !== $existante && self::exclu($existante, $visiteur)) {
-            return self::refusExclu();
+        if (null !== $existante && EntreePartie::exclu($existante, $visiteur)) {
+            return EntreePartie::refusExclu();
         }
 
         $this->resultats->solderAvantCloture($sessionId, $existante, $this->horloge->maintenant());
         // Nouveau lobby (ou partie terminée ou abandonnée : le groupe repart, avec son code et ses exclus ; jamais ouvert
         // d'office, #498)
-        $session = $this->lobbies->nouveau(array_filter($groupe, static fn ($v) => null !== $v) + array_intersect_key($existante ?? [], array_flip(['code', 'exclus', 'exclusions', 'options', 'maxPlayers', 'minPlayers', 'seul', 'source', 'etape', 'exposition', 'ouverteAnnoncee'])), self::joueur($playerName, $visiteur, true), $data);
+        $session = $this->lobbies->nouveau(array_filter($groupe, static fn ($v) => null !== $v) + array_intersect_key($existante ?? [], array_flip(['code', 'exclus', 'exclusions', 'options', 'maxPlayers', 'minPlayers', 'seul', 'source', 'etape', 'exposition', 'ouverteAnnoncee'])), EntreePartie::joueur($playerName, $visiteur, true), $data);
         if (true === ($data['ouverte'] ?? false)) {
             $session = PartiesOuvertes::ouvrir($session, time()); // ouverte dès la création (#498), compte vérifié avant
         }
 
-        return $this->publierEntree($sessionId, $session, $playerName, $visiteur, $data);
-    }
-
-    /**
-     * Fin commune de toute entrée dans une partie existante (nom, code, invitation, partie ouverte, retour) : `$session`
-     * porte déjà le joueur, rien n'est encore enregistré. Un joueur dont la page n'est pas dans l'étape de la partie (#591,
-     * {@see EtapePartie}) n'entre pas : 409 `AUTRE_ETAPE` avec un lancement à son nom pour cette étape (`lancement.url`), ou
-     * `ETAPE_INACCESSIBLE`. Un joueur de la partie reçoit aussi son `sessionId`, pour pouvoir la quitter.
-     *
-     * @param array<string, mixed> $data Corps de l'appel (`launchToken`, `interactif` : d'où vient le joueur)
-     */
-    private function accueillir(string $sessionId, array $session, string $playerName, string $visiteur, array $data): JsonResponse
-    {
-        $refus = $this->etapes->refus($session, $data['launchToken'] ?? null, $data['interactif'] ?? null, $visiteur);
-        if (null !== $refus) {
-            $dejaJoueur = null !== LecturePartie::indexJoueur($this->sessions->get($sessionId) ?? [], $visiteur);
-
-            return new JsonResponse($refus + ($dejaJoueur ? ['sessionId' => $session['id'] ?? null] : []), 'TROP_DE_TENTATIVES' === $refus['code'] ? 429 : 409);
-        }
-
-        return $this->publierEntree($sessionId, $session, $playerName, $visiteur, $data);
-    }
-
-    /**
-     * Enregistre la partie où le joueur vient d'entrer, l'annonce au groupe et lui répond. Entré ou revenu depuis un écran du
-     * musée (#5) : la partie retient lequel, seul autorisé à rendre sa place sans jeton ({@see leaveSession()}).
-     *
-     * @param array<string, mixed> $data Corps de l'appel (`launchToken`)
-     */
-    private function publierEntree(string $sessionId, array $session, string $playerName, string $visiteur, array $data): JsonResponse
-    {
-        $index = LecturePartie::indexJoueur($session, $visiteur);
-        if (null !== $index) {
-            unset($session['players'][$index]['ecran']);
-            if (null !== $ecran = $this->configurations->ecranDuJoueur($data['launchToken'] ?? null, $visiteur)) {
-                $session['players'][$index]['ecran'] = $ecran;
-            }
-        }
-        $session = $this->enregistrement->enregistrer($sessionId, $session);
-        $this->canal->publierEtat($sessionId, $session, $playerName);
-
-        return $this->entree($sessionId, $session, $playerName);
-    }
-
-    /** Réponse d'entrée dans un groupe : identifiant de partie, état, autorisation temps réel. */
-    private function entree(string $sessionId, array $session, string $playerName): JsonResponse
-    {
-        return new JsonResponse([
-            'sessionId' => $session['id'] ?? null,
-            'session' => LecturePartie::publique($session),
-            'mercure' => $this->canal->abonnement($sessionId, $playerName),
-        ]);
+        return $this->entree->publierEntree($sessionId, $session, $playerName, $visiteur, $data);
     }
 
     /** Code d'invitation libre. */
@@ -391,204 +239,6 @@ class SessionController extends AbstractController
         }
 
         return Invitation::nom().' '.Invitation::code();
-    }
-
-    /**
-     * Invitations nominatives (#426, {@see InvitationsNominatives}) : le créateur, dans le lobby, invite des joueurs
-     * présents qui se montrent aux autres. Corps `{ cles: [..] }` : clés rendues par la présence
-     * (`/api/portail/presence/visibles`, propres à celui qui invite). Chaque invitation réserve une place pendant
-     * InvitationsNominatives::DUREE secondes ; l'invité la reçoit sur son canal (`invitation.recue`).
-     * → `{ session, invites, indisponibles }`. Refus : 400 `VALIDATION`, 401 `NON_IDENTIFIE`, 403 `NON_LEADER`,
-     * 404 `SESSION_INTROUVABLE`, 409 `PARTIE_DEMARREE`, `GROUPE_COMPLET` (pas assez de places), `JOUEUR_INDISPONIBLE`
-     * (aucun des joueurs n'est encore là ni libre), 429 `TROP_DE_REQUETES`.
-     */
-    #[Route('/api/session/{sessionId}/inviter', name: 'api_session_inviter', methods: ['POST'])]
-    public function inviter(string $sessionId, Request $request): JsonResponse
-    {
-        $visiteur = $this->acces->visiteurId();
-        if (null === $visiteur) {
-            return Refus::nonIdentifie();
-        }
-        $data = json_decode($request->getContent(), true);
-        $cles = \is_array($data) ? ($data['cles'] ?? null) : null;
-        if (!\is_array($cles) || [] === $cles || \count($cles) > InvitationsNominatives::MAX || !array_is_list($cles)
-            || [] !== array_filter($cles, static fn ($c) => !\is_string($c))) {
-            return Refus::erreur(\sprintf('Liste des joueurs à inviter invalide (1 à %d).', InvitationsNominatives::MAX), 'VALIDATION', 400);
-        }
-        if (!$this->invitationLimiter->create($visiteur)->consume(\count($cles))->isAccepted()) {
-            return Refus::erreur('Trop d\'invitations envoyées : réessaie dans une minute.', 'TROP_DE_REQUETES', 429);
-        }
-        $sessionId = $this->acces->cle($sessionId, $request);
-
-        return $this->sessions->sousVerrou($sessionId, fn () => $this->envoyerInvitations($sessionId, array_values(array_unique($cles)), $visiteur));
-    }
-
-    /** @param list<string> $cles */
-    private function envoyerInvitations(string $sessionId, array $cles, string $visiteur): JsonResponse
-    {
-        $session = $this->sessions->get($sessionId);
-        if (null === $session || LecturePartie::estFinie($session)) {
-            return Refus::introuvable();
-        }
-        if ('lobby' !== $session['status']) {
-            return Refus::erreur('La partie a déjà commencé.', 'PARTIE_DEMARREE', 409);
-        }
-        $index = LecturePartie::indexJoueur($session, $visiteur);
-        if (null === $index || ($session['leader'] ?? null) !== $session['players'][$index]['name']) {
-            return Refus::erreur('Seul le créateur de la partie peut inviter des joueurs.', 'NON_LEADER', 403);
-        }
-        $maintenant = time();
-        $session = InvitationsNominatives::purger($session, $maintenant);
-        $invites = [];
-        foreach ($cles as $cle) {
-            $joueur = $this->enCeMoment->invitable($visiteur, $cle);
-            if (null === $joueur || isset($invites[$joueur['visiteur']]) || null !== LecturePartie::indexJoueur($session, $joueur['visiteur'])
-                || self::exclu($session, $joueur['visiteur']) || null !== InvitationsNominatives::de($session, $joueur['visiteur'], $maintenant)) {
-                continue; // parti, caché, déjà dans la partie, exclu ou déjà invité
-            }
-            $invites[$joueur['visiteur']] = $joueur['pseudo'];
-        }
-        if ([] === $invites) {
-            return Refus::erreur('Ces joueurs ne sont plus disponibles.', 'JOUEUR_INDISPONIBLE', 409);
-        }
-        $max = $session['maxPlayers'] ?? self::MAX_PLAYERS_DEFAULT;
-        if (InvitationsNominatives::placesPrises($session, $maintenant) + \count($invites) > $max) {
-            return Refus::erreur(\sprintf('Pas assez de places libres : %d joueurs au plus, invitations en attente comprises.', $max), 'GROUPE_COMPLET', 409);
-        }
-        $envoyees = [];
-        foreach ($invites as $invite => $pseudo) {
-            [$session, $envoyees[]] = InvitationsNominatives::ajouter($session, (string) $invite, $pseudo, $maintenant);
-        }
-        $session = $this->enregistrement->enregistrer($sessionId, $session);
-        $this->canal->publierEtat($sessionId, $session, LecturePartie::nomDuJoueur($session, $index));
-        foreach ($envoyees as $invitation) {
-            $this->tempsReel->publier(InvitationsNominatives::topic($invitation['visiteur']), 'invitation.recue', ['invitation' => $this->invitationRecue($session, $invitation, $maintenant)], journal: ['partie' => $session['code'] ?? null, 'emetteur' => LecturePartie::nomDuJoueur($session, $index)]);
-        }
-
-        return new JsonResponse(['session' => LecturePartie::publique($session), 'invites' => \count($envoyees), 'indisponibles' => \count($cles) - \count($envoyees)]);
-    }
-
-    /**
-     * Invitation telle que la voit l'invité : qui invite, à quel interactif, joueurs déjà là, temps restant. Jamais le
-     * code de la partie : l'invité y entre en acceptant.
-     */
-    private function invitationRecue(array $session, array $invitation, int $maintenant): array
-    {
-        return [
-            'id' => $invitation['id'],
-            'de' => $session['leader'] ?? null,
-            'interactif' => $session['interactif'] ?? null,
-            'etape' => $this->etapes->titre($session), // #591 : « Bordeaux vers 1880 »
-            'joueurs' => array_values(array_map(static fn (array $p) => (string) ($p['name'] ?? ''), $session['players'] ?? [])),
-            'joueursMax' => $session['maxPlayers'] ?? self::MAX_PLAYERS_DEFAULT,
-            'expireDans' => $invitation['expire'] - $maintenant,
-        ];
-    }
-
-    /**
-     * Invitations nominatives reçues par le visiteur qui appelle (#426), encore valables, avec l'autorisation de suivre
-     * son canal (`invitation.recue` → `{ invitation }`, `invitation.annulee` → `{ id }`). Filtre facultatif
-     * `?interactif=` (celui qui affiche les invitations). → `{ invitations: [{ id, de, interactif, etape, joueurs,
-     * joueursMax, expireDans }], mercure: { hub, jeton, expire, topic } }`. Refus : 401 `NON_IDENTIFIE`, 429 `TROP_DE_REQUETES`.
-     */
-    #[Route('/api/invitations', name: 'api_invitations', methods: ['GET'])]
-    public function invitationsRecues(Request $request): JsonResponse
-    {
-        $visiteur = $this->acces->visiteurId();
-        if (null === $visiteur) {
-            return Refus::nonIdentifie();
-        }
-        if (!$this->reponseLimiter->create($visiteur)->consume()->isAccepted()) {
-            return Refus::erreur('Trop de demandes : réessaie dans un instant.', 'TROP_DE_REQUETES', 429);
-        }
-        $filtre = $request->query->get('interactif');
-        $maintenant = time();
-        $invitations = [];
-        foreach ($this->sessions->avecInvitation($visiteur, $maintenant) as $session) {
-            if (LecturePartie::estFinie($session) || (\is_string($filtre) && '' !== $filtre && ($session['interactif'] ?? null) !== $filtre)) {
-                continue;
-            }
-            $invitations[] = $this->invitationRecue($session, InvitationsNominatives::de($session, $visiteur, $maintenant), $maintenant);
-        }
-        usort($invitations, static fn (array $a, array $b) => $b['expireDans'] <=> $a['expireDans']); // la plus récente d'abord
-        $topic = InvitationsNominatives::topic($visiteur);
-
-        return new JsonResponse([
-            'invitations' => $invitations,
-            'mercure' => $this->tempsReel->abonnement([$topic], [], journal: false) + ['topic' => $topic],
-        ]);
-    }
-
-    /**
-     * Accepter une invitation nominative (#426) : l'invité entre dans la partie, à la place réservée. Corps
-     * `{ playerName, launchToken?, interactif? }`. → comme `join` : `{ sessionId, session, mercure }`. Refus : 400 `VALIDATION`, 401
-     * `NON_IDENTIFIE`, 404 `INVITATION_INTROUVABLE` (expirée, annulée au lancement, partie fermée), 409 `NOM_DEJA_PRIS`,
-     * 403 `EXCLU`, 429 `TROP_DE_REQUETES`.
-     */
-    #[Route('/api/invitations/{id}/accepter', name: 'api_invitation_accepter', methods: ['POST'])]
-    public function accepterInvitation(string $id, Request $request): JsonResponse
-    {
-        return $this->repondreInvitation($id, $request, true);
-    }
-
-    /**
-     * Refuser une invitation nominative (#426) : la place est libérée, le créateur le voit (`partie.etat`).
-     * → `{ status: 'ok' }`. Refus : 401 `NON_IDENTIFIE`, 404 `INVITATION_INTROUVABLE`, 429 `TROP_DE_REQUETES`.
-     */
-    #[Route('/api/invitations/{id}/refuser', name: 'api_invitation_refuser', methods: ['POST'])]
-    public function refuserInvitation(string $id, Request $request): JsonResponse
-    {
-        return $this->repondreInvitation($id, $request, false);
-    }
-
-    private function repondreInvitation(string $id, Request $request, bool $accepter): JsonResponse
-    {
-        $visiteur = $this->acces->visiteurId();
-        if (null === $visiteur) {
-            return Refus::nonIdentifie();
-        }
-        $playerName = null;
-        $data = [];
-        if ($accepter) {
-            $data = json_decode($request->getContent(), true);
-            $data = \is_array($data) ? $data : [];
-            $playerName = \is_string($data['playerName'] ?? null) ? trim($data['playerName']) : '';
-            if ('' === $playerName) {
-                return Refus::erreur('Nom du joueur manquant', 'VALIDATION', 400);
-            }
-        }
-        if (!$this->reponseLimiter->create($visiteur)->consume()->isAccepted()) {
-            return Refus::erreur('Trop de demandes : réessaie dans un instant.', 'TROP_DE_REQUETES', 429);
-        }
-        $introuvable = Refus::erreur('Cette invitation n\'est plus valable : elle a expiré, ou la partie a commencé.', 'INVITATION_INTROUVABLE', 404);
-        foreach ($this->sessions->avecInvitation($visiteur, time()) as $sessionId => $trouvee) {
-            if (null === InvitationsNominatives::parId($trouvee, $id, time())) {
-                continue;
-            }
-
-            return $this->sessions->sousVerrou((string) $sessionId, function () use ($sessionId, $id, $visiteur, $playerName, $data, $introuvable): JsonResponse {
-                $sessionId = (string) $sessionId;
-                $session = $this->sessions->get($sessionId);
-                $invitation = null !== $session ? InvitationsNominatives::parId($session, $id, time()) : null;
-                if (null === $session || null === $invitation || $invitation['visiteur'] !== $visiteur || 'lobby' !== $session['status'] || LecturePartie::estFinie($session)) {
-                    return $introuvable;
-                }
-                $session = InvitationsNominatives::retirer($session, $id);
-                if (null === $playerName) {
-                    $this->canal->publierEtat($sessionId, $this->enregistrement->enregistrer($sessionId, $session));
-
-                    return new JsonResponse(['status' => 'ok']);
-                }
-                $session = self::entrer($session, $playerName, $visiteur); // la place réservée est libérée juste avant
-                if ($session instanceof JsonResponse) {
-                    return $session; // rien d'enregistré : l'invitation reste valable
-                }
-
-                return $this->accueillir($sessionId, $session, $playerName, $visiteur, $data); // autre étape (#591) : l'invitation reste valable
-            });
-        }
-
-        return $introuvable;
     }
 
     #[Route('/api/session/{sessionId}/join', name: 'api_session_join', methods: ['POST'], defaults: PorteeDeSession::JEU)]
@@ -665,11 +315,11 @@ class SessionController extends AbstractController
             }
             if (!PartiesOuvertes::listable($session, time())) {
                 // Remplie entre la lecture de la liste et l'appel : complet ; sinon (démarrée, hôte parti) : introuvable
-                return 'lobby' === ($session['status'] ?? null) && self::isFull($session) && null === LecturePartie::indexJoueur($session, $visiteur) ? self::groupeComplet($session) : $introuvable;
+                return 'lobby' === ($session['status'] ?? null) && EntreePartie::complet($session) && null === LecturePartie::indexJoueur($session, $visiteur) ? EntreePartie::groupeComplet($session) : $introuvable;
             }
             $nouveau = null === LecturePartie::indexJoueur($session, $visiteur);
             $sansHote = AttenteRendezVous::sansHote($session, time());
-            $session = self::entrer($session, trim($playerName), $visiteur);
+            $session = EntreePartie::entrer($session, trim($playerName), $visiteur);
             if ($session instanceof JsonResponse) {
                 return $session;
             }
@@ -677,7 +327,7 @@ class SessionController extends AbstractController
                 $session['players'][\count($session['players']) - 1]['ouverte'] = true; // arrivé par les parties ouvertes
             }
 
-            return $this->accueillir($sessionId, $session, trim($playerName), $visiteur, $data);
+            return $this->entree->accueillir($sessionId, $session, trim($playerName), $visiteur, $data);
         });
     }
 
@@ -707,25 +357,25 @@ class SessionController extends AbstractController
                 // Retour demandé (#276) : la partie n'existe plus, on n'en ouvre pas une autre
                 return Refus::erreur('Cette partie est terminée.', 'SESSION_INTROUVABLE', 404);
             }
-            if (self::exclu($session, $visiteur)) {
-                return self::refusExclu();
+            if (EntreePartie::exclu($session, $visiteur)) {
+                return EntreePartie::refusExclu();
             }
             $this->resultats->solderAvantCloture($sessionId, $session, $this->horloge->maintenant());
             // Partie terminée ou abandonnée : nouveau lobby, le joueur qui arrive en devient l'hôte
-            $session = $this->lobbies->nouveau($session, self::joueur($playerName, $visiteur, true), $data);
+            $session = $this->lobbies->nouveau($session, EntreePartie::joueur($playerName, $visiteur, true), $data);
             unset($session['personneDepuis']); // #532 : un joueur arrive, la partie n'est plus abandonnée
 
-            return $this->publierEntree($sessionId, $session, $playerName, $visiteur, $data);
+            return $this->entree->publierEntree($sessionId, $session, $playerName, $visiteur, $data);
         }
         if ('lobby' !== $session['status']) {
             return $this->retourEnPartie($sessionId, $session, $visiteur, $data);
         }
-        $session = self::entrer($session, $playerName, $visiteur);
+        $session = EntreePartie::entrer($session, $playerName, $visiteur);
         if ($session instanceof JsonResponse) {
             return $session;
         }
 
-        return $this->accueillir($sessionId, $session, $playerName, $visiteur, $data);
+        return $this->entree->accueillir($sessionId, $session, $playerName, $visiteur, $data);
     }
 
     /**
@@ -740,7 +390,7 @@ class SessionController extends AbstractController
         }
         $session = Retour::revenir($session, $index);
 
-        return $this->accueillir($sessionId, $session, (string) $session['players'][$index]['name'], $visiteur, $data);
+        return $this->entree->accueillir($sessionId, $session, (string) $session['players'][$index]['name'], $visiteur, $data);
     }
 
     /**
@@ -893,226 +543,6 @@ class SessionController extends AbstractController
         }
 
         return $action($session, $data, $index);
-    }
-
-    #[Route('/api/session/{sessionId}/abonnement', name: 'api_session_abonnement', methods: ['POST'], defaults: PorteeDeSession::JEU)]
-    public function abonnementSession(string $sessionId, Request $request): JsonResponse
-    {
-        $sessionId = $this->acces->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
-        $visiteur = $this->acces->visiteurId();
-        if (null === $visiteur) {
-            return Refus::nonIdentifie();
-        }
-        $session = $this->sessions->get($sessionId);
-        if (!$session) {
-            return Refus::introuvable();
-        }
-        $index = LecturePartie::indexJoueur($session, $visiteur);
-        if (null === $index) {
-            return Refus::nonJoueur();
-        }
-
-        return new JsonResponse(['mercure' => $this->canal->abonnement($sessionId, (string) $session['players'][$index]['name'])]);
-    }
-
-    /**
-     * Journal du navigateur (#425) : lot d'événements temps réel notés par la librairie (connexions au hub, relectures,
-     * page cachée ou revenue, repères du jeu), écrits dans le canal `temps_reel` avec le code de la partie, le pseudo
-     * du joueur (déduit de son jeton visiteur, jamais du corps) et l'identifiant de connexion (`X-Navinum-Connexion`).
-     * Joueurs de la partie seulement ; forme et limites : {@see JournalNavigateur}. Débit : `journal_navigateur` par
-     * visiteur (429 `TROP_DE_REQUETES`). Rien n'est gardé en base. → 202 `{ recus }`.
-     */
-    #[Route('/api/session/{sessionId}/journal', name: 'api_session_journal', methods: ['POST'], defaults: PorteeDeSession::JEU)]
-    public function journalNavigateur(string $sessionId, Request $request): JsonResponse
-    {
-        $contenu = $request->getContent();
-        if (\strlen($contenu) > JournalNavigateur::TAILLE_CORPS) {
-            return Refus::erreur(\sprintf('Journal trop volumineux (%d octets au plus).', JournalNavigateur::TAILLE_CORPS), 'VALIDATION', 400);
-        }
-        $sessionId = $this->acces->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
-        $visiteur = $this->acces->visiteurId();
-        if (null === $visiteur) {
-            return Refus::nonIdentifie();
-        }
-        if (!$this->journalLimiter->create($visiteur)->consume()->isAccepted()) {
-            return Refus::erreur('Journal envoyé trop souvent : réessaie dans une minute.', 'TROP_DE_REQUETES', 429);
-        }
-        $evenements = JournalNavigateur::evenements(json_decode($contenu, true), $this->horloge->maintenant());
-        if (\is_string($evenements)) {
-            return Refus::erreur($evenements, 'VALIDATION', 400);
-        }
-        $session = $this->sessions->get($sessionId);
-        if (!$session) {
-            return Refus::introuvable();
-        }
-        $index = LecturePartie::indexJoueur($session, $visiteur);
-        if (null === $index) {
-            return Refus::nonJoueur();
-        }
-        $commun = [
-            'cle' => Parties::cle($sessionId),
-            'partie' => \is_string($session['code'] ?? null) ? $session['code'] : null,
-            'emetteur' => LecturePartie::nomDuJoueur($session, $index),
-        ];
-        foreach ($evenements as $evenement) {
-            $this->journal->noter('navigateur.'.$evenement['evenement'], $commun + $evenement);
-        }
-
-        return new JsonResponse(['recus' => \count($evenements)], 202);
-    }
-
-    /**
-     * Signal éphémère (#255) : `{ type, donnees }` publié tel quel aux joueurs du groupe (`partie.signal` →
-     * `{ joueur, type, donnees }`, joueur = son libellé), jamais gardé (ni en base, ni dans l'état de la partie). Pour
-     * les positions des joueurs d'un jeu en temps réel, des signaux prédéfinis, des réactions. Joueurs de la partie
-     * seulement ; `type` court (Signaux::MOTIF_TYPE), `donnees` ≤ Signaux::TAILLE_MAX octets en JSON. Au-delà du débit
-     * permis (`session.signaux.intervalle`) : 429 `TROP_DE_REQUETES`, le signal est ignoré. Journal : un bilan par
-     * minute ({@see JournalSignaux}, #609). → 202.
-     */
-    #[Route('/api/session/{sessionId}/signal', name: 'api_session_signal', methods: ['POST'], defaults: PorteeDeSession::JEU)]
-    public function signal(string $sessionId, Request $request): JsonResponse
-    {
-        $contenu = $request->getContent();
-        if (\strlen($contenu) > 4 * Signaux::TAILLE_MAX) {
-            return Refus::erreur(\sprintf('Signal trop volumineux (%d octets au plus).', Signaux::TAILLE_MAX), 'VALIDATION', 400);
-        }
-        $sessionId = $this->acces->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
-        $visiteur = $this->acces->visiteurId();
-        if (null === $visiteur) {
-            return Refus::nonIdentifie();
-        }
-        $corps = json_decode($contenu, false); // objets JSON gardés tels quels (`{}` reste un objet)
-        $type = $corps instanceof \stdClass ? ($corps->type ?? null) : null;
-        if (!\is_string($type) || !preg_match(Signaux::MOTIF_TYPE, $type)) {
-            return Refus::erreur('Type de signal invalide (lettres minuscules, chiffres, « . », « _ », « - », 32 caractères au plus).', 'VALIDATION', 400);
-        }
-        $donnees = $corps->donnees ?? null;
-        $encodees = json_encode($donnees, \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES);
-        if (false === $encodees || \strlen($encodees) > Signaux::TAILLE_MAX) {
-            return Refus::erreur(\sprintf('Signal trop volumineux (%d octets au plus).', Signaux::TAILLE_MAX), 'VALIDATION', 400);
-        }
-        $session = $this->sessions->get($sessionId);
-        if (!$session) {
-            return Refus::introuvable();
-        }
-        $index = LecturePartie::indexJoueur($session, $visiteur);
-        if (null === $index) {
-            return Refus::erreur('Seuls les joueurs du groupe peuvent envoyer des signaux.', 'NON_AUTORISE', 403);
-        }
-        // Au nom d'un bot (#332) : seul l'appareil qui le pilote ; son débit se compte à part de celui du joueur
-        $bot = null;
-        if (property_exists($corps, 'bot')) {
-            $bot = Bots::index($session, $corps->bot);
-            if (null === $bot || !Bots::pilote($session, $bot, $visiteur)) {
-                return Refus::bot();
-            }
-        }
-        $emetteur = null === $bot ? $visiteur : JournalSignaux::bot((string) $session['bots'][$bot]['id']);
-        $joueurSignal = (string) (null === $bot ? $session['players'][$index]['name'] : $session['bots'][$bot]['name']);
-        $partie = Parties::cle($sessionId);
-        $intervalle = $this->signaux->intervalle($session['signaux']['intervalle'] ?? null);
-        if (!$this->journalSignaux->accepter($partie, $session, $emetteur, $joueurSignal, $intervalle, $type)) {
-            return Refus::erreur(\sprintf('Signaux trop rapprochés : un toutes les %d ms au plus.', $intervalle), 'TROP_DE_REQUETES', 429);
-        }
-        $this->canal->publier($sessionId, $session, 'partie.signal', [
-            'joueur' => $joueurSignal,
-            'type' => $type,
-            'donnees' => $donnees,
-        ] + (null === $bot ? [] : ['bot' => (string) $session['bots'][$bot]['id']]), $joueurSignal, fn (array $ligne): bool => $this->journalSignaux->aNoter($partie, $emetteur, $ligne));
-
-        return new JsonResponse(['status' => 'ok'], 202);
-    }
-
-    /**
-     * État partagé de la partie (#256) : `{ etat, version }` (`etat` null et `version` 0 tant que personne n'a écrit).
-     * Joueurs de la partie seulement. À relire à chaque (re)connexion.
-     */
-    #[Route('/api/session/{sessionId}/etat', name: 'api_session_etat_lire', methods: ['GET'], defaults: PorteeDeSession::JEU)]
-    public function lireEtat(string $sessionId, Request $request): JsonResponse
-    {
-        $sessionId = $this->acces->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
-        $visiteur = $this->acces->visiteurId();
-        if (null === $visiteur) {
-            return Refus::nonIdentifie();
-        }
-        $session = $this->sessions->get($sessionId);
-        if (!$session) {
-            return Refus::introuvable();
-        }
-        if (null === LecturePartie::indexJoueur($session, $visiteur)) {
-            return Refus::nonJoueur();
-        }
-
-        return new JsonResponse(self::etatPartage($session));
-    }
-
-    /**
-     * Écrit l'état partagé (#256) : corps `{ etat, version }`, `version` = celle lue (obligatoire). Si l'état a changé
-     * entre-temps : 409 `CONFLIT` (le client relit, puis réécrit). `etat` : JSON quelconque, ETAT_PARTAGE_MAX octets au
-     * plus. Lobby ou partie en cours ; refusé une fois la partie terminée (`PARTIE_TERMINEE`). → `{ etat, version }`
-     * (version + 1), publié au groupe (`partie.etat-partage` → `{ etat, version, joueur }`). Ne compte ni pour le score
-     * ni pour la victoire.
-     */
-    #[Route('/api/session/{sessionId}/etat', name: 'api_session_etat_ecrire', methods: ['PUT'], defaults: PorteeDeSession::JEU)]
-    public function ecrireEtat(string $sessionId, Request $request): JsonResponse
-    {
-        $contenu = $request->getContent();
-        if (\strlen($contenu) > 2 * self::ETAT_PARTAGE_MAX) {
-            return Refus::erreur(\sprintf('État partagé trop volumineux (%d octets au plus).', self::ETAT_PARTAGE_MAX), 'VALIDATION', 400);
-        }
-        $sessionId = $this->acces->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
-        $visiteur = $this->acces->visiteurId();
-        if (null === $visiteur) {
-            return Refus::nonIdentifie();
-        }
-        $corps = json_decode($contenu, false); // objets JSON gardés tels quels (`{}` reste un objet)
-        if (!$corps instanceof \stdClass || !property_exists($corps, 'etat')) {
-            return Refus::erreur('Corps attendu : { etat, version }.', 'VALIDATION', 400);
-        }
-        $version = $corps->version ?? null;
-        if (!\is_int($version) || $version < 0) {
-            return Refus::erreur('La version lue de l\'état est obligatoire (entier, 0 pour un état encore vide).', 'VALIDATION', 400);
-        }
-        $etat = $corps->etat;
-        $encode = json_encode($etat, \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES);
-        if (false === $encode || \strlen($encode) > self::ETAT_PARTAGE_MAX) {
-            return Refus::erreur(\sprintf('État partagé trop volumineux (%d octets au plus).', self::ETAT_PARTAGE_MAX), 'VALIDATION', 400);
-        }
-
-        return $this->sessions->sousVerrou($sessionId, function () use ($sessionId, $visiteur, $version, $encode): JsonResponse {
-            $session = $this->sessions->get($sessionId);
-            if (!$session) {
-                return Refus::introuvable();
-            }
-            $index = LecturePartie::indexJoueur($session, $visiteur);
-            if (null === $index) {
-                return Refus::nonJoueur();
-            }
-            if (!\in_array($session['status'] ?? null, ['lobby', 'playing'], true)) {
-                return Refus::erreur('La partie est terminée.', 'PARTIE_TERMINEE', 409);
-            }
-            if ($version !== self::etatPartage($session)['version']) {
-                return Refus::erreur('L\'état partagé a changé depuis ta lecture : relis-le, puis réessaie.', 'CONFLIT', 409);
-            }
-            // Gardé encodé : un objet vide reste un objet, une liste reste une liste
-            $session['etatPartage'] = ['json' => $encode, 'version' => $version + 1];
-            $this->enregistrement->enregistrer($sessionId, $session);
-            $etat = self::etatPartage($session);
-            $this->canal->publier($sessionId, $session, 'partie.etat-partage', $etat + ['joueur' => (string) $session['players'][$index]['name']], (string) $session['players'][$index]['name']);
-
-            return new JsonResponse($etat);
-        });
-    }
-
-    /** @return array{etat: mixed, version: int} */
-    private static function etatPartage(array $session): array
-    {
-        $partage = $session['etatPartage'] ?? null;
-        if (!\is_array($partage) || !\is_string($partage['json'] ?? null)) {
-            return ['etat' => null, 'version' => 0];
-        }
-
-        return ['etat' => json_decode($partage['json'], false), 'version' => (int) ($partage['version'] ?? 0)];
     }
 
     #[Route('/api/session/{sessionId}', name: 'api_session_get', methods: ['GET'], defaults: PorteeDeSession::JEU)]

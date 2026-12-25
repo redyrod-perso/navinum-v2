@@ -16,7 +16,7 @@ use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
  *
  * Code d'invitation (#105) : colonne `code`, unique, pour retrouver une partie sans connaître son nom ni son interactif.
  *
- * Partagé par l'API des parties (SessionController, PartieVocalController) et le contrôle des scores (SessionScoreVerifier).
+ * Partagé par l'API des parties (SessionController et les contrôleurs `Api\Partie…`) et le contrôle des scores (SessionScoreVerifier).
  */
 final class Parties
 {

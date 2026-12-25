@@ -29,7 +29,7 @@ class ApiFermeeParDefautTest extends WebTestCase
     private const CORPS_D_ABORD = 'corps vérifié avant l\'identité (400), jeton visiteur exigé ensuite (401 NON_IDENTIFIE)';
     private const CONNEXION = 'parcours de connexion ou de création de compte : avant tout jeton';
     private const POSTE = 'écran du musée reconnu par son cookie, même origine exigée (403 sinon, #5)';
-    private const PARTIE = 'parties multijoueur : jeton visiteur exigé, puis joueur du groupe (ou hôte, leader) vérifié par SessionController ou PartieVocalController (InvitationsNominativesTest, SessionScoreTest…)';
+    private const PARTIE = 'parties multijoueur : jeton visiteur exigé, puis joueur du groupe (ou hôte, leader) vérifié par SessionController ou les contrôleurs Api\\Partie… (InvitationsNominativesTest, SessionScoreTest…)';
 
     /** Routes maison ouvertes sans jeton : « nom de route MÉTHODE » => raison. */
     private const OUVERTES = [

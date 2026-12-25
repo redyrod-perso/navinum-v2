@@ -19,13 +19,16 @@
   et vérification par le serveur ») ; aucun fichier de plus de 300 lignes. Les contrôleurs des parties gardent le HTTP
   (contrôles et codes d'erreur) et le verrou de la partie, et appellent ces classes.
 - **Contrôleurs des parties** (#633, découpage de `SessionController` en cours, sans changement de comportement) :
-  `Api\PartieVocalController` (messages vocaux) ; le reste est encore dans `SessionController`. Pas de classe mère : ils
-  se partagent des services sans état de `src/Partie/`, un rôle chacun :
+  `Api\PartieVocalController` (messages vocaux), `Api\PartieInvitationsController` (invitations nominatives : envoi, liste,
+  réponse), `Api\PartieTempsReelController` (abonnement, signaux, état partagé, journal du navigateur) ; le reste (créer,
+  rejoindre, régler, quitter, épreuve) est encore dans `SessionController`. Pas de classe mère : ils se partagent des
+  services sans état de `src/Partie/`, un rôle chacun :
 
   | Classe | Rôle |
   |---|---|
   | `AccesPartie` | visiteur du jeton (`visiteurId()`), clé de la partie visée (`cle()`), contrôles communs d'une route réservée aux joueurs (`joueur()` : 401, 404, 403) |
   | `LecturePartie` (statique) | rang et nom d'un joueur, partie finie ou abandonnée (`estFinie()`), état vu par les joueurs (`publique()`) |
+  | `EntreePartie` | entrée d'un joueur, commune à tous les chemins : `entrer()` (prend sa place, rien d'enregistré), puis `accueillir()` (bonne étape, enregistrement, publication, réponse) ; refus d'un exclu ou d'un groupe complet |
   | `EnregistrementPartie` | `enregistrer()`, `repondre()` (enregistre, publie, répond), `supprimer()`, avec leurs suites |
   | `CanalPartie` | topic (`sessionTopic()`), abonnement d'un joueur, publications (`publierEtat()`, `publier()`) |
   | `Refus` (statique) | réponses d'erreur communes, et `erreur()` pour celles d'une seule route |

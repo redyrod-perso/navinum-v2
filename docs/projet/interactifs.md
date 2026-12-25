@@ -628,7 +628,7 @@ Lecture :
 - **Léger pour le serveur** : le délai est comparé à la date de départ à chaque demande. Une partie dont tous les
   joueurs sont partis reste fermée aux nouveaux venus pendant le délai, puis est abandonnée (`LecturePartie::estFinie()` : personne de
   présent ni de revenable ; de même pour un lobby, #480 : le suivant qui arrive ouvre un nouveau lobby, qu'il entre par
-  `join`, par le code ou en « créant » le groupe public du même nom : `SessionController::entrer()` fait le retour, #609). Les joueurs partis ne bloquent pas la fin d'une épreuve (« chacun a tout réglé »,
+  `join`, par le code ou en « créant » le groupe public du même nom : `EntreePartie::entrer()` fait le retour, #609). Les joueurs partis ne bloquent pas la fin d'une épreuve (« chacun a tout réglé »,
   `Deroulement::enJeu()`).
 - **Le dernier joueur attendu s'en va** (#609, épreuve `partage: false`, `Deroulement::plusPersonneAttendu()`) : les autres ont
   fini leur part, la fin et le vainqueur sont calculés. Départ volontaire : tout de suite. Page fermée : une fois le délai de
@@ -671,7 +671,7 @@ Lecture :
 - **Une partie se joue dans son étape** (#591, librairie 0.86.0) : une partie est désignée par l'interactif et le groupe,
   sa configuration vient du lancement de l'hôte (`source`). Un joueur venu d'une autre étape, ou d'un lien sans lancement,
   jouait avec la configuration de sa propre page. Le contrôle est au même endroit pour tous les chemins
-  (`SessionController::accueillir()` et `EtapePartie::refus()`, avant tout enregistrement) ; la librairie remplace la page
+  (`EntreePartie::accueillir()` et `EtapePartie::refus()`, avant tout enregistrement) ; la librairie remplace la page
   par le lancement reçu, puis `partie.reprendre()` termine l'entrée. Garanties : jamais deux changements de page de suite
   (`AUTRE_ETAPE` reçu une seconde fois est rendu comme une erreur), une seule place, verrou « un seul onglet » repris par
   la nouvelle page, gains et progression dans l'étape de la partie. Pendant le changement de page, la place n'est réservée
