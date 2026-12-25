@@ -50,7 +50,7 @@ Règles de « La malle à ranger » en fonctions pures, sans DOM (de la librairi
 | `savoir.js` | savoir (#348 partie 2) : `verdictDeja()` (réponse `deja` d'un verdict : trouvé ou passé), `pagesDuCarnet()` (ma part et les pages partagées par les autres), `indicesRevele()` (carnet du bot), `fusionnerInventaire()` / `inventaireDe()` (inventaire du joueur dans `api.memoire`) |
 | `plan.js` | format des plans (11 lignes de 8 caractères), `lirePlan()`, `miroir()` |
 | `solveur.js` | `resoudre()` (largeur, deux dockers supposés ; `affectation` : chaque caisse dans sa zone ; `livree` : une seule caisse poussée ; `echeance` : arrêt à l'heure donnée), `nonLivrables()` (affectations sans ordre de livraison caisse par caisse ; en cours de partie, une caisse fixée garde sa zone), `coincee()`, `replacement()`, `validerPlan()` (affectations vérifiées sur le plan, le miroir par symétrie ; accès ; `erreursDeDifficulte()`) |
-| `plans.js` | les 35 plans embarqués (15 faciles, 13 moyens, 7 difficiles, #362), validés un par un par `tests/bibliotheque-<lot>.test.js` (contrôles communs dans `tests/bibliotheque.js`, lots joués en parallèle) ; un plan ajouté y entre seul, et a au moins 12 cases d'architecture différentes de chaque autre plan, miroir compris |
+| `plans.js` | les 50 plans embarqués (15 faciles, 18 moyens, 17 difficiles, #362), validés un par un par `tests/bibliotheque-<lot>.test.js` (contrôles communs dans `tests/bibliotheque.js`, huit lots joués en parallèle) ; un plan ajouté y entre seul, et a au moins 12 cases d'architecture différentes de chaque autre plan, miroir compris |
 | `configuration.js` | contrôles de la configuration (entrepôts, temps, annulations), `validerPlansDuMusee()` (au chargement, un plan par image ; le solveur s'arrête à 2 s, le plan est alors écarté avec un message en console), `reglagesBruts()` (entrepôts de la configuration complétés par les valeurs du jeu, pour les contrôler) |
 
 Le verdict d'une caisse vient du serveur (#348, voir « Savoir ») ; à l'entraînement, `verdictLocal(table, element,
@@ -154,9 +154,9 @@ l'anime (`animerBots()` de `src/jeu/bot.js`, à chaque battement de 250 ms) avec
 - « Changer de docker » (#346) a disparu : le bot se déplace seul, et le prendre en main ferait deux cerveaux pour un
   docker. Le joueur l'appelle en tentant la caisse lourde.
 
-Tests : `tests/bot.test.js` (chemin, rythme, aide aux caisses lourdes, poussées sans risque, conseil, et sur les 20
-plans et leurs miroirs aux trois niveaux : aucune poussée du bot dans une zone, inventaire et score vides, chaque
-affectation encore livrable).
+Tests : `tests/bot.test.js` (chemin, rythme, aide aux caisses lourdes, poussées sans risque, conseil) ; et, dans les
+lots de `tests/bibliotheque-<lot>.test.js` (`tests/partie-bot.js`), sur chaque plan embarqué et son miroir, aux trois
+niveaux : aucune poussée du bot dans une zone, inventaire et score vides, chaque affectation encore livrable.
 
 ## Savoir : verdict par le serveur (#348 partie 1)
 

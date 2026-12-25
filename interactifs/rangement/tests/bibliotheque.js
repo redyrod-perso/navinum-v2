@@ -8,7 +8,7 @@ import { alleger, lirePlan, miroir } from '../src/logique/plan.js';
 import { PLANS } from '../src/logique/plans.js';
 import { nonLivrables, resoudre, validerPlan } from '../src/logique/solveur.js';
 
-export const LOTS = 4;
+export const LOTS = 8;
 /** Cases d'architecture qui doivent différer entre un plan ajouté et tout autre plan. */
 export const DIFFERENCES_MIN = 12;
 /** Les 20 plans d'origine : beaucoup partagent la même architecture, seuls les plans ajoutés ensuite sont comparés. */

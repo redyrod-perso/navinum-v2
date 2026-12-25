@@ -1,4 +1,6 @@
-// Plans embarqués, lot 3 : voir bibliotheque.js.
-import { testerLot } from './bibliotheque.js';
+// Plans embarqués, lot 3 (#362) : contrôles dans bibliotheque.js et partie-bot.js.
+import { lot, testerLot } from './bibliotheque.js';
+import { testerBot } from './partie-bot.js';
 
 testerLot(3);
+testerBot(lot(3));

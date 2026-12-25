@@ -109,9 +109,9 @@ test('validation : une caisse calée sur une caisse mobile à portée reste à p
     assert.match(erreursDAcces(fixee, pile.departs[0]).join(), /caisse 0 hors d'atteinte/);
 });
 
-test('bibliothèque : 15 faciles, 13 moyens, 7 difficiles, identifiants uniques', () => {
+test('bibliothèque : 15 faciles, 18 moyens, 17 difficiles, identifiants uniques', () => {
     const compte = (d) => PLANS.filter(p => p.difficulte === d).length;
-    assert.deepEqual([compte('facile'), compte('moyen'), compte('difficile')], [15, 13, 7]);
+    assert.deepEqual([compte('facile'), compte('moyen'), compte('difficile')], [15, 18, 17]);
     assert.equal(new Set(PLANS.map(p => p.id)).size, PLANS.length);
     assert.equal(new Set(PLANS.map(p => p.plan.join())).size, PLANS.length, 'plans tous différents');
 });
