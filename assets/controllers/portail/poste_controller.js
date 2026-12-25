@@ -35,7 +35,8 @@ export default class extends Controller {
             api.auth.onChange(() => this.montrerJoueur()),
         ];
         this.montrerJoueur();
-        if (api.poste.etat === 'pseudo') this.premierPassage(false); // badge passé sur la page précédente
+        // Badge passé sur la page précédente ; après les autres contrôleurs, dont celui qui écoute la demande
+        if (api.poste.etat === 'pseudo') setTimeout(() => this.premierPassage(false));
     }
 
     disconnect() {
