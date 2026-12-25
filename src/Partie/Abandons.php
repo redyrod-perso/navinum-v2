@@ -23,6 +23,9 @@ use Psr\Clock\ClockInterface;
  * attendu pendant le délai de retour ; passé ce délai, l'épreuve finit pour ceux qui ont fini leur part
  * ({@see Deroulement::plusPersonneAttendu()}).
  *
+ * Résultat gardé dont l'enregistrement a échoué (#629) : retenté ici, à l'heure prévue, même dans une partie finie et sans le
+ * joueur ({@see ResultatsEnAttente::solder()}).
+ *
  * « Là » : abonné au canal de la partie sur le hub (et pas parti). Hub muet : seuls les départs notés (`parti`)
  * comptent. Tâche planifiée `app:parties:abandons` (`src/Schedule.php`), toutes les INTERVALLE secondes.
  */
@@ -44,7 +47,7 @@ final class Abandons
     ) {
     }
 
-    /** Passe en revue les parties actives, sauf celles qui sont finies ; rend le nombre de parties closes. */
+    /** Passe en revue les parties actives, sauf celles qui sont finies et dont tout est compté ; rend le nombre de parties closes. */
     public function suivre(?int $maintenant = null): int
     {
         $closes = 0;
@@ -56,6 +59,7 @@ final class Abandons
                 if (null === $session) {
                     return false;
                 }
+                $session = $this->resultats->solder($sessionId, $session); // résultats dont l'enregistrement a échoué (#629)
                 if (AttenteRendezVous::sansHote($session, $maintenant ?? time())) {
                     return false; // rendez-vous qui attend son premier joueur (#501)
                 }

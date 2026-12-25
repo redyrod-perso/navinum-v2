@@ -5,19 +5,24 @@ namespace App\Tests\Functional;
 use App\Controller\SessionController;
 use App\Entity\Interactif;
 use App\Entity\LaunchToken;
+use App\Entity\LogVisite;
 use App\Entity\Medaille;
 use App\Entity\Visiteur;
 use App\Entity\VisiteurMedaille;
 use App\Entity\Xp;
 use App\Gamification\SessionScoreVerifier;
 use App\Partie\Abandons;
+use App\Partie\Epreuve\Enchainement;
 use App\Partie\Parties;
 use App\Partie\Retour;
 use App\Tests\Traits\JoueursTrait;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Event\PostPersistEventArgs;
+use Doctrine\ORM\Events;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\Mercure\Jwt\StaticTokenProvider;
@@ -29,10 +34,12 @@ use Symfony\Component\Uid\Uuid;
  * Épreuve où chacun répond de son côté (`partage: false`) et dont les joueurs ne finissent pas ensemble (#609) :
  * - le dernier joueur attendu s'en va : la fin et le vainqueur sont calculés (tout de suite s'il quitte la partie, à la fin
  *   du délai de retour s'il a fermé sa page) ;
- * - le résultat d'un joueur qui a fini sa part est jugé à la fin de l'épreuve, même s'il n'est plus là.
+ * - le résultat d'un joueur qui a fini sa part est jugé à la fin de l'épreuve, même s'il n'est plus là ;
+ * - un résultat dont l'enregistrement échoue est retenté, sans le joueur, et compté une seule fois (#629).
  */
 class PartieDernierAttenduTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
     use JoueursTrait;
 
     /** Bonnes réponses des trois éléments. */
@@ -44,6 +51,8 @@ class PartieDernierAttenduTest extends WebTestCase
     private Interactif $jeu;
     /** @var array<string, string> joueur → jeton de lancement */
     private array $lancements = [];
+    /** L'enregistrement des XP échoue (#629). */
+    private bool $panne = false;
     /** @var list<string> joueurs abonnés au canal de la partie */
     private array $abonnes = [];
 
@@ -549,5 +558,140 @@ class PartieDernierAttenduTest extends WebTestCase
 
         $recu = $scores->uneFois($token, 'jeu.fini', $payload, $perime, $visiteur, static fn (bool $compte, array $p, array $controle): array => ['termine' => $controle['termine'], 'victoire' => $controle['victoire']]);
         $this->assertSame([true, true], [$recu['termine'], $recu['victoire']]);
+    }
+
+    // --- Gain dont l'enregistrement échoue (#629) ---
+
+    /** Léa a fini avant Tom et envoyé son résultat ; tant que la panne dure, aucun XP ne s'enregistre. */
+    private function lancerAvecPanne(): void
+    {
+        $this->em()->getEventManager()->addEventListener(Events::postPersist, new class(fn (): bool => $this->panne) {
+            public function __construct(private \Closure $panne)
+            {
+            }
+
+            public function postPersist(PostPersistEventArgs $e): void
+            {
+                if ($e->getObject() instanceof Xp && ($this->panne)()) {
+                    throw new \RuntimeException('Base indisponible (test).');
+                }
+            }
+        });
+        $this->lancer('Léa', 'Tom');
+        $this->finirSaPart('Léa', 2);
+        $this->assertTrue($this->resultat('Léa')['enAttente']);
+        $this->panne = true;
+    }
+
+    /** Passage de la tâche planifiée, dans `$secondes`. */
+    private function passage(int $secondes): void
+    {
+        self::mockTime(new \DateTimeImmutable('+'.$secondes.' seconds'));
+        $this->suivre();
+    }
+
+    /** @return list<array<string, mixed>> données des résultats au journal de ce joueur */
+    private function journal(string $joueur): array
+    {
+        $donnees = [];
+        foreach ($this->em()->getRepository(LogVisite::class)->findBy(['visiteur' => $this->visiteurDe($joueur)]) as $log) {
+            array_push($donnees, ...array_column(json_decode((string) $log->getResultats(), true), 'payload'));
+        }
+
+        return $donnees;
+    }
+
+    public function testGainEnErreurRetenteSansLeJoueur(): void
+    {
+        $this->lancerAvecPanne();
+        $this->partie('leave', 'Léa');
+        $this->finirSaPart('Tom', 1);
+        $this->assertFinie('Léa');
+        $this->assertSame([[], [], 0], [$this->points('Léa'), $this->journal('Léa'), $this->medailles('Léa')], 'rien de l\'essai manqué ne reste');
+
+        $this->panne = false;
+        $this->assertSame([10, 1000], array_column($this->resultat('Tom')['gamification']['xp'], 'points'));
+        $tom = $this->partie('leave', 'Tom');
+        $this->assertStringNotContainsString('aCrediter', (string) json_encode($tom['body']));
+        $this->passage(0);
+        $this->assertSame([], $this->points('Léa'), 'pas avant l\'heure du nouvel essai');
+        $this->passage(61);
+        $this->assertSame([20, 100, 1000], $this->points('Léa'), 'jugée avec Tom, même s\'il est parti depuis');
+        $this->assertSame([1, 1], [\count($this->journal('Léa')), $this->medailles('Léa')]);
+        $this->passage(600);
+        $this->assertSame(1120, $this->resultat('Léa')['gamification']['totalXp']);
+        $this->assertSame([[20, 100, 1000], [10, 1000]], [$this->points('Léa'), $this->points('Tom')], 'jamais deux fois');
+        $this->assertNotContains($this->id(), static::getContainer()->get(Parties::class)->aSuivre(), 'partie finie et comptée : plus relue');
+    }
+
+    public function testGainEnErreurRenvoyeParLeJoueurCompteUneFois(): void
+    {
+        $this->lancerAvecPanne();
+        $this->finirSaPart('Tom', 1);
+        $this->panne = false;
+        $this->assertSame(1120, $this->resultat('Léa')['gamification']['totalXp'], 'encore là, elle n\'attend pas le nouvel essai');
+        $this->passage(61);
+        $this->assertSame([20, 100, 1000], $this->points('Léa'));
+        $this->assertCount(1, $this->journal('Léa'));
+        $this->assertArrayNotHasKey('aCrediter', $this->etat()['epreuve']);
+    }
+
+    /** Un gain qui échoue toujours n'encombre pas le journal des erreurs : l'attente double à chaque essai. */
+    public function testEssaisDePlusEnPlusEspaces(): void
+    {
+        $this->lancerAvecPanne();
+        $this->finirSaPart('Tom', 1);
+        $essais = fn (): int => Enchainement::resultatsGardes($this->etat())[0][3]['essais'];
+        $this->assertSame(1, $essais());
+        foreach ([61 => 2, 120 => 2, 190 => 3, 400 => 3, 440 => 4] as $secondes => $attendus) {
+            $this->passage($secondes);
+            $this->assertSame($attendus, $essais(), 'après '.$secondes.' s');
+        }
+        $this->panne = false;
+        $this->passage(1000);
+        $this->assertSame([20, 100, 1000], $this->points('Léa'));
+    }
+
+    /** Le groupe rejoue aussitôt, pendant la panne : le résultat reste jugé sur la partie qui vient de finir. */
+    public function testGainEnErreurQuandLeGroupeRejoue(): void
+    {
+        $this->lancerAvecPanne();
+        $this->finirSaPart('Tom', 1);
+        $this->assertSame('lobby', $this->partie('join', 'Tom', ['playerName' => 'Tom'])['body']['session']['status']);
+        $this->partie('join', 'Léa', ['playerName' => 'Léa']);
+        $this->panne = false;
+        $this->passage(600);
+        $this->assertSame([20, 100, 1000], $this->points('Léa'));
+        $this->assertSame([$this->groupe], array_column($this->journal('Léa'), 'groupe'));
+        $this->assertSame('lobby', $this->etat()['status'], 'la nouvelle partie n\'est pas touchée');
+        $this->passage(3600);
+        $this->assertCount(3, $this->points('Léa'));
+    }
+
+    /** Partie close faute de joueurs pendant la panne : elle disparaît, pas le résultat. */
+    public function testGainEnErreurDansUnePartieClose(): void
+    {
+        $this->lancerAvecPanne();
+        $this->suivre();
+        $this->suivre(time() + Retour::DELAI_DEFAUT + 2);
+        $this->assertNull($this->etat());
+        $this->assertSame([], $this->points('Léa'));
+        $this->panne = false;
+        $this->passage(600);
+        $this->assertSame([20, 100, 1000], $this->points('Léa'));
+    }
+
+    /** Épreuves enchaînées : jugé sur la sienne, même longtemps après, alors que la suivante est en cours. */
+    public function testGainEnErreurDUneEpreuvePrecedente(): void
+    {
+        $this->jeu = $this->interactif('course', 0, ['partie' => ['enchainement' => true]]);
+        $this->lancerAvecPanne();
+        $this->finirSaPart('Tom', 1);
+        $this->assertSame(200, $this->partie('epreuve', 'Léa', ['epreuve' => '/elements'])['status']);
+        $this->panne = false;
+        $this->abonnes = ['Léa', 'Tom'];
+        $this->passage(intdiv(Enchainement::RETARD_MAX, 1000) + 60);
+        $this->assertSame([20, 100, 1000], $this->points('Léa'));
+        $this->assertSame([1], array_column($this->journal('Léa'), 'epreuveRang'));
     }
 }

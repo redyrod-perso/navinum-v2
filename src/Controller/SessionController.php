@@ -1517,8 +1517,8 @@ class SessionController extends AbstractController
      * Départ du joueur. `$revenir` (page fermée ou rechargée, #276) : dans une partie en cours, le joueur garde sa place
      * pendant le délai de retour ; de même dans un lobby dont il est le dernier joueur présent (#480 : le créateur seul
      * qui recharge retrouve sa salle d'attente et son code) ; sinon (départ volontaire, lobby où d'autres restent,
-     * partie finie) il est retiré du groupe. Un joueur qui a fini sa part d'une épreuve encore en cours (#609) reste au
-     * classement, sans pouvoir revenir.
+     * partie finie) il est retiré du groupe. Un joueur qui a fini sa part d'une épreuve encore en cours (#609), ou dont
+     * l'épreuve finie garde un résultat à enregistrer de nouveau (#629), reste au classement, sans pouvoir revenir.
      */
     private function quitter(string $sessionId, bool $revenir = false): JsonResponse
     {
@@ -1541,7 +1541,10 @@ class SessionController extends AbstractController
         $reviendra = $revenir && Retour::delaiPartie($session) > 0 && ('playing' === ($session['status'] ?? null) || self::seulDansLeLobby($session, $index));
         // Il a fini sa part et d'autres jouent encore (#609) : il reste au classement, et son résultat sera jugé à la fin
         $aFini = \count($session['players']) > 1 && Deroulement::enCours($session) && Deroulement::aFiniSaPart($session, $session['players'][$index]);
-        if ($reviendra || $aFini) {
+        // Un résultat de cette épreuve, le sien ou celui d'un autre, n'a pas pu être enregistré (#629) : il sera jugé de
+        // nouveau sur les mêmes joueurs, donc celui qui part reste au classement
+        $aJuger = \is_int($session['epreuve']['fin'] ?? null) && [] !== ($session['epreuve']['aCrediter'] ?? []);
+        if ($reviendra || $aFini || $aJuger) {
             $session = Retour::partir($session, $index, time(), !$reviendra);
             $changes = [];
             if (!$reviendra && isset($session['repartition'])) {

@@ -236,7 +236,7 @@ final class SessionScoreVerifier
         // Épreuve nommée par le jeu (#481) : une autre que l'épreuve courante n'est jugée que telle qu'à sa fin récente
         $nommee = $payload['epreuveRang'] ?? null;
         if (\is_int($nommee) && \is_array($session['epreuve'] ?? null) && $nommee !== (int) ($session['epreuve']['rang'] ?? 1)) {
-            $session = Enchainement::epreuveRecente($session, $nommee, (int) $this->clock->now()->format('Uv'));
+            $session = Enchainement::epreuveRecente($session, $nommee, (int) $this->clock->now()->format('Uv'), $visiteur);
         }
         $joueur = null;
         $rang = null;
