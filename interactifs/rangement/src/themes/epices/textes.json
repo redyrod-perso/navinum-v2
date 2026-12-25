@@ -1,0 +1,25 @@
+{
+  "titre": "La malle à ranger",
+  "consigne": "Pousse chaque marchandise jusqu'à la zone de sa région d'origine.",
+  "accueil": "Venise, vers 1490. Les galères rentrent d'Orient, chargées d'épices : range chaque marchandise avant le départ des barques.",
+  "docker": "portefaix",
+  "dockers": "portefaix",
+  "caisse": "caisse",
+  "caisseLourde": "caisse lourde",
+  "zone": "zone",
+  "entrepot": "entrepôt",
+  "tempsEcoule": "Les barques sont parties !",
+  "range": "Entrepôt rangé !",
+  "fausse": "Ce n'est pas sa place !",
+  "lourde": "Il faut quelqu'un pour pousser avec toi",
+  "coincee": "Une caisse est coincée : reviens avant le blocage, ou recommence l'entrepôt.",
+  "plancher": "Une caisse rangée sert de plancher : celles qui tombent dessus peuvent rester prises entre deux planchers.",
+  "ordre": "L'ordre compte : une caisse rangée sert de plancher, celles qui tombent dessus peuvent rester coincées.",
+  "lieux": {
+    "facile": "Quai du Rialto",
+    "moyen": "Douane de mer",
+    "difficile": "Entrepôt des Allemands"
+  },
+  "bots": ["Marietta", "Zorzi", "Bepo"],
+  "entrainement": "Entraînement : chaque caisse porte la lettre de sa zone. Les marchandises du musée, leurs régions et leurs fiches se règlent dans Navinum."
+}

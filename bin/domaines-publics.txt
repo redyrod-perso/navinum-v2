@@ -73,3 +73,21 @@ kmska.be
 fondazionezeri.unibo.it
 essentialvermeer.com
 awarewomenartists.com
+
+# Sources des textes de « La route des épices » (#362), en commentaire de data/jeux/rangement-epices/jeu.yaml : revues et
+# encyclopédies d'histoire, musées, universités
+smithsonianmag.com
+daily.jstor.org
+muse.jhu.edu
+dsr.nii.ac.jp
+openedition.org
+metmuseum.org
+iranicaonline.org
+depts.washington.edu
+gia.edu
+archive.org
+economics.utoronto.ca
+ngv.vic.gov.au
+cvar.severis.org
+giornaledistoria.net
+serena.atcult.it
