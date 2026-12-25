@@ -23,6 +23,7 @@
 import './styles.css';
 import { normaliserNiveaux, imageDuNiveau } from './logique/niveaux.js';
 import { DUREE_QUIZ, pointsQuiz, preparerQuiz } from './logique/quiz.js';
+import { rappelerActivite, regardeLaManche } from './logique/activite.js';
 import { creerChrono } from './logique/chrono.js';
 import { classement, creerNiveau, pas, pourcentageDe, pourcentageDevoile } from './logique/moteur.js';
 import { graineCommune } from './logique/reseau.js';
@@ -454,8 +455,12 @@ function annoncer(texte) {
 }
 
 // --- Boucle de jeu ---------------------------------------------------------------------------------------------------
+/** Écran du musée (#638) : pas de « Toujours là ? » devant un joueur éliminé qui regarde la fin de la manche. */
+const activite = rappelerActivite(() => api.poste.signalerActivite());
+
 function demarrerBoucle() {
     arreterBoucle();
+    let aJoue = false; // une direction tenue pendant cette manche
     let precedent = performance.now();
     let total = 0;
     let fin = null;
@@ -474,7 +479,11 @@ function demarrerBoucle() {
             for (let k = 0; k < nombrePas && !etat.fini; k += 1) {
                 const directions = etat.joueurs.map((j) => {
                     // Revenu en cours de manche : immobile jusqu'à l'instantané de la grille
-                    if (j.rang === MOI) return jeu.pause || (r && enAttenteInstantane()) ? null : jeu.commandes.direction();
+                    if (j.rang === MOI) {
+                        const direction = jeu.pause || (r && enAttenteInstantane()) ? null : jeu.commandes.direction();
+                        if (direction) aJoue = true;
+                        return direction;
+                    }
                     if (j.distant) return directionDistante(j, dt / nombrePas);
                     const cerveau = jeu.cerveaux[j.rang];
                     return cerveau ? decider(cerveau, etat, j.rang, dt / nombrePas) : null;
@@ -493,6 +502,7 @@ function demarrerBoucle() {
             }
             mettreAJourPanneau();
         }
+        activite(regardeLaManche({ elimine: moi().elimine, fini: etat.fini, pause: jeu.pause, aJoue }), maintenant);
         jeu.plateau.dessiner(etat, jeu.pause ? 0 : dt, total);
         if (fin) {
             if (r && !r.finEnvoyee) emettre(r); // réseau lent (#609) : dernier signal retenu par le précédent

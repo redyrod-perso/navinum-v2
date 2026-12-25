@@ -240,6 +240,9 @@ Les bonnes zones sont **secrètes** : ni le build ni la configuration envoyée a
   `entrepotRegle()` redonne ce plateau, affiché avec le bilan, le score et « Entrepôt suivant ». N'importe quel joueur
   l'ouvre tout de suite (`entrepotSuivant()`, par l'état partagé) ; sans clic, il s'ouvre seul après 30 s (`PAUSE`),
   pour qu'un joueur absent ne bloque pas l'équipe. L'écran de fin ne change pas.
+- **Écran du musée (0.16.2, #638)** : pas de « Toujours là ? » pendant cette pause ni pendant le compte à rebours du premier
+  entrepôt (`src/logique/activite.js`, appelé par le battement). Rien pendant le jeu : un écran abandonné se libère. Test :
+  `tests/activite.test.js`.
 - **Premier plateau** : mesuré (profil du processeur, processeur ralenti six fois) : aucun calcul ne le retarde
   (une tâche de 56 ms, plateau peint 64 ms après sa construction) ; il attendait la préparation de 6 s (le temps que
   chaque appareil reçoive l'état) et le battement de 250 ms. Seul (avec le bot), la préparation passe à 2 s

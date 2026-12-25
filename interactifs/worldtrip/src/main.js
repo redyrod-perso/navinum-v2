@@ -48,6 +48,7 @@ import {
     attenteAuPasseur, bulleFerry, choixEmbarquement, destinationsDepuis, duVehicule, embarquementEnCours, embarquementRefuse,
     issueEmbarquement, lireVehicule, phaseFerry, resteTraversee, texteRefus, traversee, traverseePermise, vueFerry,
 } from './logique/ferry.js';
+import { rappelerActivite, seJoueSeul } from './logique/activite.js';
 import { raccourci } from './logique/ligne.js';
 import { ouvrirFin } from './ecrans/fin.js';
 import { ouvrirMenu } from './ecrans/menu.js';
@@ -179,6 +180,9 @@ const maTenue = () => couleurTenue(apparenceDe(mesReglages()), {
 
 /** Destination jouée : { rang, scene (plan du catalogue), titre, accueil, points } (src/logique/voyage.js). */
 const ici = () => jeu.voyage[jeu.destination];
+
+/** Écran du musée (#638) : pas de « Toujours là ? » pendant un trajet ou un chargement (src/logique/activite.js). */
+const activite = rappelerActivite(() => api.poste.signalerActivite());
 
 /** Niveau de difficulté joué (#573, src/logique/niveaux.js), ou null si le manifeste n'en déclare pas. */
 const niveauJoue = () => jeu.niveau;
@@ -639,7 +643,10 @@ async function chargerDestination() {
             compagnon: jeu.compagnon.present ? { couleur: couleurTheme('--nv-turquoise') } : null,
             onCompagnon: surCompagnon,
             onQuartier: surChargementQuartier,
-            onProgres: (f) => chargement.progres(0.5 + f * 0.5, `Chargement du décor : ${Math.round(f * 100)} %`),
+            onProgres: (f) => {
+                activite(true, performance.now()); // écran du musée (#638) : le joueur attend ; un chargement bloqué ne signale rien
+                chargement.progres(0.5 + f * 0.5, `Chargement du décor : ${Math.round(f * 100)} %`);
+            },
             onIps: (ips, cran) => { if (exploration.ips) exploration.ips.textContent = `${ips.toFixed(0)} i/s · ${cran.nom}`; },
             onImage: miseAJourInterface,
         });
@@ -1148,6 +1155,7 @@ function miseAJourInterface() {
     const { etat } = jeu.monde;
     if (enGroupe()) suivreLeFerry();
     const secondes = jeu.monde.traversee;
+    activite(seJoueSeul({ traversee: secondes, enMarche: jeu.monde.enMarche, panneau: panneauOuvert() }), performance.now());
     if (secondes != null && !jeu.ferryCommun) jeu.ecran.traversee({ texte: texteTraversee(jeu.traversee, secondes), reste: resteTraversee(jeu.traversee, secondes), ...boutonsDuTrajet(secondes) });
     // Quartiers fermés (#488) : une mission réussie en ouvre (obstacles et barrières), bulle à l'approche d'une entrée, ou
     // du bord de la zone du niveau joué (#574)
