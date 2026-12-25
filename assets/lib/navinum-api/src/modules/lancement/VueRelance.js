@@ -17,8 +17,8 @@ export class VueRelance extends Vue {
         this.element.addEventListener('cancel', (e) => e.preventDefault()); // rien à retrouver derrière
         this.element.append(
             this.el('h2', { class: 'nv-presence__titre', id: 'nv-relance-titre' }, 'Ce jeu doit être relancé'),
-            this.el('p', { class: 'nv-presence__texte', id: 'nv-relance-texte' }, 'Cette page est restée ouverte trop longtemps, ou son lien ne marche plus. Retourne au portail pour relancer le jeu.'),
-            this.el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal nv-presence__oui', autofocus: true, onclick: partir }, 'Retour au portail'),
+            this.el('p', { class: 'nv-presence__texte', id: 'nv-relance-texte' }, 'Cette page est restée ouverte trop longtemps, ou son lien ne marche plus. Retourne à l’accueil pour relancer le jeu.'),
+            this.el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal nv-presence__oui', autofocus: true, onclick: partir }, 'Retour à l’accueil'),
         );
     }
 

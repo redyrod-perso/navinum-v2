@@ -11,8 +11,13 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ### Added
 - **Lancement qui ne vaut plus** (`LIEN_INVALIDE`, `LIEN_EXPIRE`, jeton mal recopié) : `api.launch()` affiche « Ce jeu doit être
-  relancé » avec un bouton « Retour au portail » (page de l'exposition d'où il a été lancé dans cet onglet, sinon l'accueil). Avant,
+  relancé » avec un bouton « Retour à l'accueil » (page de l'exposition d'où il a été lancé dans cet onglet, sinon l'accueil). Avant,
   la plupart des jeux montraient une erreur sans aucune sortie. L'erreur est toujours levée ; rien à changer dans les jeux.
+- `api.bandeau.libelleRetour()` : texte du bouton de retour en fin de partie, le même dans tous les jeux.
+
+### Changed
+- Libellés valables en ligne comme sur place : le panneau « Rejouer avec d'autres » dit « Autres jeux » (« Retour à l'accueil » sans
+  exposition) au lieu de « Retour au musée » ; le bouton maison dit « Retour à l'accueil » au lieu de « Retour au portail ».
 
 ## [0.99.1] - 2026-12-25
 

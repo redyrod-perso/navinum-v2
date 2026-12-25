@@ -35,7 +35,7 @@ function boutons(t) {
         etat.equipe.enLigne
             ? el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => etat.partie.quitter() }, 'Quitter l\'équipe')
             : el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: partirHorsLigne }, `Un nouvel ${t.entrepot}`),
-        el('button', { type: 'button', class: 'nv-bouton', onclick: () => api.bandeau.retourPortail?.() }, 'Retour au parcours'));
+        el('button', { type: 'button', class: 'nv-bouton', onclick: () => api.bandeau.retourPortail?.() }, api.bandeau.libelleRetour?.() ?? 'Autres jeux'));
 }
 
 export function ecranFin(p) {

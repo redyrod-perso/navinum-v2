@@ -32,11 +32,11 @@ async function ouvrir(window, { status = 200, body }) {
 const refus = (status, code) => ({ status, body: { error: 'Refusé', code } });
 const lancement = { body: { interactif: { id: 'i1' }, config: {}, exposition: { id: EXPO, libelle: 'Cuisine' }, poste: null, mercure: null } };
 
-test('jeton inconnu, expiré ou mal recopié : « Retour au portail », et le jeu reçoit toujours l’erreur', async () => {
+test('jeton inconnu, expiré ou mal recopié : « Retour à l’accueil », et le jeu reçoit toujours l’erreur', async () => {
     for (const reponse of [refus(404, 'LIEN_INVALIDE'), refus(410, 'LIEN_EXPIRE'), { status: 404, body: { detail: 'No route found' } }]) {
         const e = await ouvrir(page(), reponse);
         assert.ok(e.erreur);
-        assert.match(e.fenetre.textContent, /Ce jeu doit être relancé/);
+        assert.match(e.fenetre.textContent, /Ce jeu doit être relancé.*Retour à l’accueil$/);
         e.fenetre.querySelector('button').click();
         assert.deepEqual(e.pages, ['https://navinum.test/']);
     }

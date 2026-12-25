@@ -256,7 +256,6 @@ function QuizApp() {
     const [suivanteDans, setSuivanteDans] = useState(0);
     const [delaiEnCours, setDelaiEnCours] = useState(0);
     // Lancé depuis un parcours (jeton) : le retour mène au parcours, sinon au portail
-    const [lance, setLance] = useState(false);
     const [showResult, setShowResult] = useState(false);
     const [notification, setNotification] = useState(null);
     // Erreur affichée (décrite par NavinumAPI.erreurs) et action « Réessayer » associée
@@ -333,7 +332,6 @@ function QuizApp() {
                     setPlayerName(surPlace.pseudo);
                     setBorneConnecte(true);
                 }
-                setLance(Boolean(ctx));
                 console.log(ctx ? '[Quiz] Lancé par Navinum :' : '[Quiz] Mode autonome : configuration de l’interactif (Navinum, à défaut navinum.json)', ctx ? ctx.interactif : '');
                 // Hors borne, le joueur est celui du portail Navinum : repris sur l'appareil, sinon le portail
                 // demande la connexion puis ramène ici (#89). Sur une borne, le pseudo se saisit sur place.
@@ -1034,7 +1032,7 @@ function QuizApp() {
                         <button type="button" className="nv-bouton nv-bouton--principal" onClick={restart}>Rejouer</button>
                         {joueurDuPoste.current
                             ? <button type="button" className="nv-bouton" onClick={() => api.poste.terminer()}>Terminer</button>
-                            : <a className="nv-bouton" href={api.bandeau.urlPortail()}>{lance ? 'Retour au parcours' : 'Retour au portail'}</a>}
+                            : <a className="nv-bouton" href={api.bandeau.urlPortail()}>{api.bandeau.libelleRetour()}</a>}
                     </div>
                 )}
             </div>

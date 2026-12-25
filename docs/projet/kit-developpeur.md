@@ -80,7 +80,7 @@ Il montre, dans `src/main.js`, `src/ecrans/` et `src/jeu/` :
 | Besoin | Dans le modèle |
 |---|---|
 | Configuration réglée dans l'admin (sans les champs secrets) | `api.configuration.charger()` |
-| Lancement inconnu ou expiré (`?nv=`) : « Ce jeu doit être relancé » et « Retour au portail » | rien à faire : la librairie l'affiche dès `api.launch()` ou `api.configuration.charger()` (0.100.0), et lève toujours l'erreur |
+| Lancement inconnu ou expiré (`?nv=`) : « Ce jeu doit être relancé » et « Retour à l'accueil » | rien à faire : la librairie l'affiche dès `api.launch()` ou `api.configuration.charger()` (0.100.0), et lève toujours l'erreur |
 | Joueur connecté par le portail, en place sur un écran du musée, ou pseudo saisi sur une borne | `api.auth.exigerJoueur()` / `api.auth.joueurDeBorne()` / `api.auth.connecter({ pseudo, memoriser: false })` |
 | Fin de partie d'un joueur de l'écran du musée : « Rejouer » et « Terminer » | `api.poste.terminer()` (`src/ecrans/fin.js`, #5) |
 | Coins Navinum (portail et plein écran à gauche ; avatar, profil, « Ce n'est pas moi » à droite) | `api.bandeau.afficher()` |
@@ -1233,11 +1233,13 @@ coins ni le thème n'affichent de pause d'eux-mêmes.
 
 Le coin gauche a une icône maison : **maintenue 1,5 s**, elle ramène le joueur au portail (page de l'exposition du
 lancement, sinon accueil). Pas de boîte « oui / non » : l'appui maintenu est la confirmation ; un appui bref affiche
-« Maintenez pour revenir au portail ».
+« Maintiens pour revenir à l'accueil ».
 
 - **À faire dans le jeu** : rien, sauf s'il doit enregistrer quelque chose avant le départ :
   `api.bandeau.afficher({ avantPortail: () => api.memoire.ecrire(etat) })` (attendu 2 s au plus, jamais bloquant).
 - **États** : bouton affiché par défaut, désactivé pendant le départ ; `portail: false` le masque (borne dédiée).
+- **Bouton de votre écran de fin** : texte `api.bandeau.libelleRetour()` (« Autres jeux », ou « Retour à l'accueil » sans exposition,
+  0.100.0), action `api.bandeau.retourPortail()`. Jamais « musée », « visite » ou « parcours » : le jeu se joue aussi en ligne.
 - **Comportements** : relâcher avant 1,5 s annule ; au clavier, maintenir Entrée ou Espace.
 
 ### Avatar dessiné du joueur (`NavinumAPI.avatar`, 0.55.0, #404)

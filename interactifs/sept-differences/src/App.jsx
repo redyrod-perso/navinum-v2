@@ -52,7 +52,7 @@ export default function App() {
     if (!pseudo) return <Ecran><p className="nv-doux" aria-live="polite">Chargement…</p></Ecran>;
 
     // Borne : le joueur qui a donné son nom est déconnecté en fin de partie ; « Joueur suivant » ramène à la saisie du nom
-    return <Partie partie={partieRef.current} config={config} pseudo={pseudo} lance={Boolean(chargement.ctx)} duPoste={chargement.duPoste} joueurSuivant={() => setPseudo('')} />;
+    return <Partie partie={partieRef.current} config={config} pseudo={pseudo} duPoste={chargement.duPoste} joueurSuivant={() => setPseudo('')} />;
 }
 
 function Ecran({ children }) {
@@ -110,7 +110,7 @@ function PanneauRejouer({ partie, seul }) {
     return <div ref={ref} />;
 }
 
-function Partie({ partie, config, pseudo, lance, duPoste, joueurSuivant }) {
+function Partie({ partie, config, pseudo, duPoste, joueurSuivant }) {
     const etat = usePartie(partie);
     const scenes = config.scenes;
     const [erreur, setErreur] = useState(null);
@@ -189,7 +189,7 @@ function Partie({ partie, config, pseudo, lance, duPoste, joueurSuivant }) {
     }
 
     const indexScene = Math.max(0, scenes.findIndex((s) => s.id === etat.variante));
-    return <Jeu partie={partie} etat={etat} scene={scenes[indexScene]} config={config} agir={agir} erreur={erreur} lance={lance} duPoste={duPoste} joueurSuivant={joueurSuivant} rejouerSeul={rejouerSeul} />;
+    return <Jeu partie={partie} etat={etat} scene={scenes[indexScene]} config={config} agir={agir} erreur={erreur} duPoste={duPoste} joueurSuivant={joueurSuivant} rejouerSeul={rejouerSeul} />;
 }
 
 /** Choix de la scène au lancement (créateur) : niveau (#166, s'il existe des scènes difficiles) puis scène. */
@@ -239,7 +239,7 @@ function ChoixScene({ scenes, config, onLancer, onRetour }) {
     );
 }
 
-function Jeu({ partie, etat, scene, config, agir, erreur, lance, duPoste, joueurSuivant, rejouerSeul }) {
+function Jeu({ partie, etat, scene, config, agir, erreur, duPoste, joueurSuivant, rejouerSeul }) {
     const [maintenant, setMaintenant] = useState(() => api.horloge.maintenant());
     const [rate, setRate] = useState(null);
     const [indice, setIndice] = useState(null);
@@ -312,7 +312,7 @@ function Jeu({ partie, etat, scene, config, agir, erreur, lance, duPoste, joueur
         return (
             <main className="sd-fini">
                 {alerte}
-                <Fin etat={etat} gains={gains} partie={partie} lance={lance} borne={Boolean(config.modeBorne)} duPoste={duPoste} joueurSuivant={joueurSuivant} rejouerSeul={rejouerSeul} />
+                <Fin etat={etat} gains={gains} partie={partie} borne={Boolean(config.modeBorne)} duPoste={duPoste} joueurSuivant={joueurSuivant} rejouerSeul={rejouerSeul} />
                 {scene.credit && <p className="nv-petit nv-doux sd-credit">{scene.credit}</p>}
             </main>
         );
@@ -390,12 +390,12 @@ function ScoreFinal({ points }) {
 
 /**
  * Écran de fin (#453), comme les autres jeux après #427 : résultat, score final en compteur arcade, différences
- * trouvées et durée, classement à plusieurs, « Rejouer » (« Joueur suivant » en borne) et « Retour au parcours »
+ * trouvées et durée, classement à plusieurs, « Rejouer » (« Joueur suivant » en borne) et « Autres jeux »
  * (« Terminer » pour le joueur d'un écran du musée, #5), puis les gains (sous les boutons :
  * leur arrivée ne décale rien). Partie jouée seul (hors borne) : panneau « Rejouer avec d'autres » (#503) à la place des
  * boutons. Résultat annoncé (`role="status"`), focus sur « Rejouer » (« Rejouer seul »), sans faire défiler le résultat.
  */
-function Fin({ etat, gains, partie, lance, borne, duPoste, joueurSuivant, rejouerSeul }) {
+function Fin({ etat, gains, partie, borne, duPoste, joueurSuivant, rejouerSeul }) {
     const bilan = bilanFin({ joueurs: etat.joueurs, epreuve: etat.epreuve, debut: etat.debut, gagnant: etat.gagnant, victoire: etat.victoire });
     // Lu une fois : le coéquipier qui quitte ensuite l'écran de fin ne change pas les boutons de celui qui reste
     const [avecDautres] = useState(() => !borne && api.multijoueur.equipe.joueeSeul(etat));
@@ -426,7 +426,7 @@ function Fin({ etat, gains, partie, lance, borne, duPoste, joueurSuivant, rejoue
                         <button type="button" className="nv-bouton nv-bouton--principal" onClick={() => partie.quitter().then(() => suivant && joueurSuivant())}>{suivant ? 'Joueur suivant' : 'Rejouer'}</button>
                         {duPoste
                             ? <button type="button" className="nv-bouton" onClick={() => api.poste.terminer()}>Terminer</button>
-                            : <button type="button" className="nv-bouton" onClick={() => api.bandeau.retourPortail()}>{lance ? 'Retour au parcours' : 'Retour au portail'}</button>}
+                            : <button type="button" className="nv-bouton" onClick={() => api.bandeau.retourPortail()}>{api.bandeau.libelleRetour()}</button>}
                     </>
                 )}
             </div>

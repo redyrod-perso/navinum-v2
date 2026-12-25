@@ -55,7 +55,7 @@ décide de la fin et du gagnant. Contrôleurs : `src/Controller/SessionControlle
     cartel si le serveur en révèle une, barre « Question suivante dans N s » ; avec une anecdote, la question suivante
     vient après 7 s au lieu de 2 s (le temps de la lire) ;
   - **fin** : podium des trois premiers (le premier au centre, avec la couronne ; égalités au même rang), suite du
-    classement, cartel des gains (médailles, XP, dont le détail « Joueur 40, En équipe 20 » s'il y a un bonus, #502 ; fini avant les autres : « Les autres jouent encore », puis les gains à la fin de la partie, #609), « Rejouer » et « Retour au parcours » (`api.bandeau.urlPortail()`) ;
+    classement, cartel des gains (médailles, XP, dont le détail « Joueur 40, En équipe 20 » s'il y a un bonus, #502 ; fini avant les autres : « Les autres jouent encore », puis les gains à la fin de la partie, #609), « Rejouer » et « Autres jeux » (`api.bandeau.urlPortail()`) ;
     seul, « Ton score », puis le panneau « Rejouer avec d'autres » de la librairie à la place des boutons (1.8.0, #503 ;
     pas en borne, où le joueur est déjà déconnecté) ;
   - **paysage** (téléphone) : cartel à gauche, réponses en 2 × 2 à droite (l'une sous l'autre sous 700 px de large) ;

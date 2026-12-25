@@ -253,7 +253,7 @@
     focus au jeu.
   - **Connexion depuis la présentation** : la popin passe devant ; une fois connecté, on revient à la présentation.
   - Pendant ce temps le chemin n'est pas dessiné (`chemin.couvrir(true)`).
-- **Retour d'une partie, avec ses gains (#602)** : on revient devant la scène du jeu, par « Retour au parcours »
+- **Retour d'une partie, avec ses gains (#602)** : on revient devant la scène du jeu, par « Autres jeux »
   (adresse de l'exposition) comme par Précédent.
   - **Médaille** : elle tombe dans l'anneau (3 au plus sont dessinées, avec leur image ou une étoile), et le texte du jeu laisse
     la place à « Nouvelle médaille », son nom, « +60 XP » et « Voir mes médailles » (`/profil#medailles`). Le visiteur parti plus

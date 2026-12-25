@@ -373,7 +373,7 @@ if (ctx) {
 
 `api.launch()` retourne `null` (sans appel réseau) quand aucun jeton n'est présent.
 
-Jeton inconnu ou expiré (0.100.0) : la librairie affiche elle-même « Ce jeu doit être relancé » et un bouton « Retour au portail »,
+Jeton inconnu ou expiré (0.100.0) : la librairie affiche elle-même « Ce jeu doit être relancé » et un bouton « Retour à l'accueil »,
 puis lève l'erreur (`LIEN_INVALIDE`, `LIEN_EXPIRE`). Le jeu n'a rien à proposer de plus.
 Pour simplement tester la présence d'un jeton : `NavinumAPI.getLaunchToken()` (retourne le jeton ou `null`).
 
@@ -1068,7 +1068,7 @@ panneau.detruire();
   Il montre au plus 4 parties du même jeu, tenues à jour en direct, puis « Créer une partie ouverte ». Compte qui ne se
   montre pas, invité, borne partagée : le nombre de parties et « Créer une partie », avec un code. Pour tous, « Rejoindre
   avec un code » (0.88.0) : la saisie du code remplace la liste, dans le panneau. Autres options : `nom`,
-  `interactif`, `titre`, `creer` (options de `partie.creer()`), `retour` (`false` pour masquer « Retour au musée », ou une
+  `interactif`, `titre`, `creer` (options de `partie.creer()`), `retour` (`false` pour masquer « Autres jeux », ou une
   fonction). Rendu propre au jeu : sans `element`, `panneau.modele()` / `onChange()` et les actions `rejoindre(id)`,
   `creer()`, `seMontrer()`, `rejouerSeul()`, `retour()` ; code : `demanderCode()`, `saisirCode(texte)`,
   `rejoindreParCode()`, `fermerCode()` (`modele().saisie` : `{ code, cases, complet, reste, peutRejoindre }` ou null).
@@ -1318,7 +1318,7 @@ Depuis 0.60.0 (#427), le bandeau laisse la place à **deux coins flottants**, en
 aucune place au jeu, en portrait comme en paysage. L'objet reste `api.bandeau`.
 
 - **Coin gauche** : **retour au portail** (icône maison, confirmé par un **appui maintenu 1,5 s** : un anneau se
-  remplit, un appui bref annonce « Maintiens pour revenir au portail ») et **plein écran** (masqué si l'appareil ne le
+  remplit, un appui bref annonce « Maintiens pour revenir à l'accueil ») et **plein écran** (masqué si l'appareil ne le
   permet pas, comme sur iPhone ; `pleinEcran: false` pour le masquer).
 - **Écran du musée** (0.98.0, #5) : à gauche, **« Terminer »** tant qu'un joueur est en place (`api.poste.terminer()`), avec son texte sur
   un grand écran, en icône à la place du plein écran sur une page étroite. Le panneau n'a alors ni « Mon profil », ni « Ce n'est pas
@@ -1366,7 +1366,8 @@ api.bandeau.masquer();                                  // borne, écran sans co
   joueur (session révoquée, oublié sur l'appareil) puis recharge l'interactif, qui repart de zéro. Autre comportement :
   `api.bandeau.afficher({ apresPasMoi: () => retourAccueil() })` ; aussi par code : `await api.bandeau.pasMoi()`.
 - **Retour au portail** : `urlPortail()` est la page de l'exposition du lancement (`?nv=`), sinon l'accueil du
-  portail ; `avantPortail` est attendu 2 s au plus et ne bloque jamais.
+  portail ; `libelleRetour()` donne le texte du bouton de fin de partie (« Autres jeux », ou « Retour à l'accueil » sans
+  exposition, 0.100.0) ; `avantPortail` est attendu 2 s au plus et ne bloque jamais.
 - **Plein écran** : le même service est disponible pour un jeu (`api.pleinEcran.possible()`, `basculer()`,
   `onChange()`). Un jeu peut verrouiller l'orientation en plein écran :
   `api.pleinEcran.onChange(actif => { if (actif) api.pleinEcran.verrouillerOrientation('landscape'); })`. Seul Android

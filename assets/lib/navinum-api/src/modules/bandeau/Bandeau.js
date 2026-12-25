@@ -183,7 +183,7 @@ export class Bandeau {
             pleinEcran: () => this.basculerPleinEcran(),
             panneau: (ouvert) => this.panneau(ouvert),
             profil: (ouvert) => this.profil(ouvert),
-            indicePortail: () => this.notifier({ texte: 'Maintiens pour revenir au portail', icone: '⌂', discret: true }),
+            indicePortail: () => this.notifier({ texte: 'Maintiens pour revenir à l’accueil', icone: '⌂', discret: true }),
             dureeMaintien: DUREE_MAINTIEN_PORTAIL,
         });
 
@@ -262,6 +262,19 @@ export class Bandeau {
         return exposition && /^[0-9a-f-]{36}$/i.test(String(exposition.id))
             ? `${this.base()}/expositions/${exposition.id}`
             : `${this.base()}/`;
+    }
+
+    /**
+     * Texte du bouton qui ouvre {@link Bandeau#urlPortail} à la fin d'une partie (0.100.0) : « Autres jeux » si c'est la page d'une
+     * exposition, sinon « Retour à l'accueil ». Le même dans tous les jeux, en ligne comme sur place.
+     * @returns {string}
+     *
+     * @example
+     * bouton.textContent = api.bandeau.libelleRetour();
+     * bouton.onclick = () => api.bandeau.retourPortail();
+     */
+    libelleRetour() {
+        return this.urlPortail() === `${this.base()}/` ? 'Retour à l’accueil' : 'Autres jeux';
     }
 
     /** Page du profil du joueur sur le portail (lien du panneau). @returns {string} */

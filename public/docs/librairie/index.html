@@ -336,7 +336,7 @@ if (ctx) {
 }
 </code></pre>
 <p><code>api.launch()</code> retourne <code>null</code> (sans appel réseau) quand aucun jeton n'est présent.</p>
-<p>Jeton inconnu ou expiré (0.100.0) : la librairie affiche elle-même « Ce jeu doit être relancé » et un bouton « Retour au portail »,
+<p>Jeton inconnu ou expiré (0.100.0) : la librairie affiche elle-même « Ce jeu doit être relancé » et un bouton « Retour à l'accueil »,
 puis lève l'erreur (<code>LIEN_INVALIDE</code>, <code>LIEN_EXPIRE</code>). Le jeu n'a rien à proposer de plus.
 Pour simplement tester la présence d'un jeton : <code>NavinumAPI.getLaunchToken()</code> (retourne le jeton ou <code>null</code>).</p>
 <h4>Envoyer des événements</h4>
@@ -1216,7 +1216,7 @@ panneau.detruire();
 <p>Il montre au plus 4 parties du même jeu, tenues à jour en direct, puis « Créer une partie ouverte ». Compte qui ne se
 montre pas, invité, borne partagée : le nombre de parties et « Créer une partie », avec un code. Pour tous, « Rejoindre
 avec un code » (0.88.0) : la saisie du code remplace la liste, dans le panneau. Autres options : <code>nom</code>,
-<code>interactif</code>, <code>titre</code>, <code>creer</code> (options de <code>partie.creer()</code>), <code>retour</code> (<code>false</code> pour masquer « Retour au musée », ou une
+<code>interactif</code>, <code>titre</code>, <code>creer</code> (options de <code>partie.creer()</code>), <code>retour</code> (<code>false</code> pour masquer « Autres jeux », ou une
 fonction). Rendu propre au jeu : sans <code>element</code>, <code>panneau.modele()</code> / <code>onChange()</code> et les actions <code>rejoindre(id)</code>,
 <code>creer()</code>, <code>seMontrer()</code>, <code>rejouerSeul()</code>, <code>retour()</code> ; code : <code>demanderCode()</code>, <code>saisirCode(texte)</code>,
 <code>rejoindreParCode()</code>, <code>fermerCode()</code> (<code>modele().saisie</code> : <code>{ code, cases, complet, reste, peutRejoindre }</code> ou null).
@@ -1471,7 +1471,7 @@ en mode borne.</li>
 aucune place au jeu, en portrait comme en paysage. L'objet reste <code>api.bandeau</code>.</p>
 <ul>
 <li><strong>Coin gauche</strong> : <strong>retour au portail</strong> (icône maison, confirmé par un <strong>appui maintenu 1,5 s</strong> : un anneau se
-remplit, un appui bref annonce « Maintiens pour revenir au portail ») et <strong>plein écran</strong> (masqué si l'appareil ne le
+remplit, un appui bref annonce « Maintiens pour revenir à l'accueil ») et <strong>plein écran</strong> (masqué si l'appareil ne le
 permet pas, comme sur iPhone ; <code>pleinEcran: false</code> pour le masquer).</li>
 <li><strong>Écran du musée</strong> (0.98.0, #5) : à gauche, <strong>« Terminer »</strong> tant qu'un joueur est en place (<code>api.poste.terminer()</code>), avec son texte sur
 un grand écran, en icône à la place du plein écran sur une page étroite. Le panneau n'a alors ni « Mon profil », ni « Ce n'est pas
@@ -1518,7 +1518,8 @@ affiché) ; <code>actions()</code>, <code>majAction()</code>, <code>replier()</c
 joueur (session révoquée, oublié sur l'appareil) puis recharge l'interactif, qui repart de zéro. Autre comportement :
 <code>api.bandeau.afficher({ apresPasMoi: () =&gt; retourAccueil() })</code> ; aussi par code : <code>await api.bandeau.pasMoi()</code>.</li>
 <li><strong>Retour au portail</strong> : <code>urlPortail()</code> est la page de l'exposition du lancement (<code>?nv=</code>), sinon l'accueil du
-portail ; <code>avantPortail</code> est attendu 2 s au plus et ne bloque jamais.</li>
+portail ; <code>libelleRetour()</code> donne le texte du bouton de fin de partie (« Autres jeux », ou « Retour à l'accueil » sans
+exposition, 0.100.0) ; <code>avantPortail</code> est attendu 2 s au plus et ne bloque jamais.</li>
 <li><strong>Plein écran</strong> : le même service est disponible pour un jeu (<code>api.pleinEcran.possible()</code>, <code>basculer()</code>,
 <code>onChange()</code>). Un jeu peut verrouiller l'orientation en plein écran :
 <code>api.pleinEcran.onChange(actif =&gt; { if (actif) api.pleinEcran.verrouillerOrientation('landscape'); })</code>. Seul Android

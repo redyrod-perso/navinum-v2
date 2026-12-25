@@ -65,7 +65,7 @@ export class VueRejouer extends Vue {
             this.bouton('par-code', 'nv-bouton nv-rejouer__action', () => r.demanderCode(), this.icone('entrer'), 'Rejoindre avec un code'),
             m.seul || m.retour ? this.el('div', { class: 'nv-rejouer__suite' },
                 m.seul ? this.bouton('seul', 'nv-bouton nv-rejouer__action', () => r.rejouerSeul(), 'Rejouer seul') : null,
-                m.retour ? this.bouton('retour', 'nv-bouton nv-rejouer__action', () => r.retour(), 'Retour au musée') : null) : null,
+                m.retour ? this.bouton('retour', 'nv-bouton nv-rejouer__action', () => r.retour(), m.libelleRetour) : null) : null,
         ].filter(Boolean);
     }
 

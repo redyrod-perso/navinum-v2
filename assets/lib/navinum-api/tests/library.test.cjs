@@ -2280,7 +2280,7 @@ test('coins : joueur, avatar, progression, gains en direct ; notifications gard�
 
     const avant = vue.dernier().notifications.length;
     vue.indicePortail();
-    assert.equal(vue.dernier().annonce.texte, 'Maintiens pour revenir au portail', 'indice annoncé');
+    assert.equal(vue.dernier().annonce.texte, 'Maintiens pour revenir à l’accueil', 'indice annoncé');
     assert.equal(vue.dernier().notifications[0].texte, 'Message 6', 'un indice ne s’ajoute pas au panneau');
     assert.equal(vue.dernier().notifications.length, avant);
     bandeau.notifier({ texte: '' });
@@ -2439,8 +2439,10 @@ test('bandeau : retour au portail (exposition du lancement), le jeu est prévenu
     await flush();
     assert.equal(vue.dernier().portail, true, 'bouton affiché par défaut');
     assert.equal(bandeau.urlPortail(), 'http://navinum.test/', 'sans lancement : accueil du portail');
+    assert.equal(bandeau.libelleRetour(), 'Retour à l’accueil');
     api.contexte = { exposition: { id: '01a22db2-88a3-70be-88c2-ac12b46156cf', libelle: 'Monuments' } };
     assert.equal(bandeau.urlPortail(), 'http://navinum.test/expositions/01a22db2-88a3-70be-88c2-ac12b46156cf');
+    assert.equal(bandeau.libelleRetour(), 'Autres jeux');
     api.contexte = { exposition: { id: '../admin', libelle: 'piège' } };
     assert.equal(bandeau.urlPortail(), 'http://navinum.test/', 'identifiant douteux : accueil');
     api.contexte = { exposition: { id: '01a22db2-88a3-70be-88c2-ac12b46156cf' } };

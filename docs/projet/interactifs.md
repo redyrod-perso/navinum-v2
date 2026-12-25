@@ -881,7 +881,7 @@ servis par Navinum. La CI reconstruit et vérifie que le build publié correspon
   l'écran sans défilement, ordinateur compris : résultat, points en compteur arcade (`api.arcade`,
   barème de la règle d'XP : 10 par trouvaille, -2 par mauvais clic, -5 par indice), trouvées (les siennes en course à
   plusieurs, celles du groupe sinon) et durée de la partie (heures du serveur), classement à plusieurs avec les points,
-  puis « Rejouer » (« Joueur suivant » en borne, qui ramène à la saisie du nom) et « Retour au parcours » (portail hors
+  puis « Rejouer » (« Joueur suivant » en borne, qui ramène à la saisie du nom) et « Autres jeux » (portail hors
   lancement). Gains sous les boutons (rien ne se décale à leur arrivée), résultat annoncé (`role="status"`), focus sur
   le premier bouton. Jouée seul (1.10.0, #503) : panneau « Rejouer avec d'autres » à la place des boutons. Logique pure : `bilanFin()` et `pointsJoueur()` (`src/logique/partie.js`, testées).
 - Deux images côte à côte (l'une sous l'autre sur mobile), zoom (boutons, pincement autorisé), toucher une différence sur
