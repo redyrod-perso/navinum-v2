@@ -142,7 +142,7 @@ pas de champ qui affiche le lien.
 3. **Saisie du code** : 4 cases ; minuscules, espaces et tirets tolérés.
 4. **Salle d'attente d'un invité** : joueurs, code, « Quitter la partie ». Ouvrir le lien partagé (`?nvgroupe=<code>`)
    y mène directement, sans saisie.
-5. **Inviter des joueurs présents** (0.68.0, #426 partie 3) : depuis sa salle, le créateur **connecté avec un compte**
+5. **Inviter des joueurs présents** (0.68.0, #426 partie 3) : depuis sa salle, le créateur **connecté avec un compte** (jamais sur un écran enregistré du musée, #5)
    ouvre la liste des joueurs présents **sur ce jeu** qui ont coché « Me montrer aux autres visiteurs » (présence du
    portail). Jusqu'à 20 joueurs : liste à cocher (« Déjà dans ta partie », « Invité · attend sa réponse », « Joue une
    autre partie » ne se cochent pas) ; au-delà : recherche par le début du pseudo, avec suggestions, et joueurs

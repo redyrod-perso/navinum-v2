@@ -30,11 +30,11 @@ const souffler = async () => { for (let i = 0; i < 5; i += 1) await new Promise(
 const session = (visiteur) => ({ visiteur, token: `nvv2.${visiteur.id}`, expiresAt: new Date(Date.now() + 30 * 60000).toISOString() });
 
 /** Jeu lancé. `serveur` : réponse de chaque appel (valeur ou fonction), modifiable en route ; `visiteur` : joueur du lancement. */
-async function jeu({ poste = POSTE, visiteur = LEA, config = { modeBorne: true }, options = {} } = {}) {
+async function jeu({ poste = POSTE, visiteur = LEA, config = { modeBorne: true }, options = {}, garde = {} } = {}) {
     mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: Date.parse('2026-12-25T10:00:00Z') });
     const { window } = new JSDOM('<button id="b">Jeu</button>', { url: 'https://jeux.navinum.test/?nv=abc' });
     window.matchMedia = () => ({ matches: false });
-    const donnees = new Map();
+    const donnees = new Map(Object.entries(garde));
     const storage = { getItem: (k) => donnees.get(k) ?? null, setItem: (k, v) => donnees.set(k, v), removeItem: (k) => donnees.delete(k) };
     const contexte = { interactif: { id: 'i1' }, config, visiteur, poste, mercure: null };
     const serveur = {
@@ -352,3 +352,55 @@ test('bandeau : « Terminer » avec un joueur, ni profil ni « Ce n’est pas mo
     const montre = (sel) => !o.doc.querySelector(sel).hidden;
     assert.deepEqual(['.nv-coin--terminer', '.nv-profil__pas-moi', '.nv-profil__lien', '.nv-profil__credits'].map(montre), [false, true, true, true]);
 });
+
+const GARDE = { 'navinum.visiteur': JSON.stringify({ id: 'v0', pseudo: 'Ancien', appareil: 'nva1.x' }), 'navinum.partie': '{}', autre: '1' };
+
+test('écran enregistré après avoir servi : le joueur gardé avant par un jeu est effacé du navigateur', async () => {
+    assert.deepEqual([...(await jeu({ visiteur: null, garde: GARDE })).donnees.keys()], ['autre']);
+});
+
+test('appareil ordinaire : le joueur gardé par un jeu reste dans le navigateur', async () => {
+    assert.equal((await jeu({ poste: null, visiteur: null, garde: GARDE })).donnees.size, 3);
+});
+
+test('« Terminer » juste après la fin : la session attend les gains en cours d’envoi', async () => {
+    const e = await jeu();
+    await e.api.auth.joueurDeBorne();
+    let repondre;
+    e.serveur.events = () => new Promise((suite) => { repondre = () => suite({ rattache: true, gamification: { xp: [], medailles: [] } }); });
+    const gains = e.api.gamification.evenement('jeu.termine', { score: 3 });
+    e.api.poste.terminer();
+    await e.passe(1);
+    assert.equal(e.envois('fin').length, 0, 'gains pas encore reçus');
+    repondre();
+    await e.passe(1);
+    assert.ok(await gains);
+    assert.deepEqual([e.envois('fin').length, e.pages.length], [1, 1]);
+});
+
+test('gains en cours d’envoi, serveur muet : l’écran est rendu après 2 s', async () => {
+    const lent = await jeu();
+    await lent.api.auth.joueurDeBorne();
+    lent.serveur.events = () => new Promise(() => {});
+    lent.api.gamification.evenement('jeu.termine', { score: 3 });
+    lent.api.poste.terminer();
+    await lent.passe(4);
+    assert.deepEqual([lent.envois('fin').length, lent.pages.length], [1, 1]);
+});
+
+for (const poste of [POSTE, null]) {
+    test(`invitations et joueurs présents (#5) : ${poste ? 'rien sur un écran du musée, réservé au compte' : 'inchangés sur un appareil ordinaire'}`, async () => {
+        const e = await jeu({ poste });
+        if (poste) await e.api.auth.joueurDeBorne();
+        else e.api.auth.placer({ ...LEA, token: 'nvv2.v1' });
+        assert.equal(e.api.auth.joueur().token, 'nvv2.v1');
+        const recues = [];
+        e.api.multijoueur.invitations.suivre({}, (liste) => recues.push(liste))();
+        await souffler();
+        const entree = e.api.multijoueur.entree(e.api.multijoueur.partie({ interactif: 'i1' }), { nom: 'Léa' });
+        assert.equal(entree.estCompte(), !poste);
+        assert.equal(Boolean(e.api.multijoueur.ouvertes.jetonCompte()), !poste);
+        assert.equal(e.envois('invitations').length, poste ? 0 : 1);
+        if (poste) assert.deepEqual(recues, [[]]);
+    });
+}

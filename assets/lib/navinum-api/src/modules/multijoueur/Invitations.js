@@ -43,8 +43,12 @@ export class Invitations {
         this.api = api;
     }
 
-    /** @private */
+    /**
+     * Jeton d'un joueur qui peut être invité : jamais sur un écran du musée, où la session ne sert qu'à jouer (#5).
+     * @private
+     */
     jeton() {
+        if (this.api.poste && this.api.poste.actif) return null;
         const joueur = this.api.auth ? this.api.auth.joueur() : null;
         return joueur && joueur.token ? joueur.token : null;
     }

@@ -22,6 +22,11 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ### Changed
 - `api.poste.signalerActivite()` a maintenant un effet dans un jeu ouvert sur un écran du musée.
+- Avant de fermer la session du joueur, la librairie attend la réponse des événements déjà envoyés (`api.gamification`), 2 s au plus en
+  tout. Rien à changer dans un jeu.
+- Sur un écran du musée, un jeu efface à son ouverture le joueur et la partie qu'un ancien réglage de l'appareil y avait gardés.
+- Sur un écran du musée, les parties à plusieurs ne proposent plus ce qui demande un compte (invitations reçues, « Inviter des joueurs
+  présents », parties ouvertes), comme sur une borne partagée.
 
 ## [0.97.0] - 2026-12-25
 
