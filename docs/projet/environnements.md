@@ -118,7 +118,8 @@
   Contrôle dans Admin › Santé (« Réglages de production ») et par `bin/console app:sante:reglages` (code 1 en cas de
   problème, aucune valeur affichée), lancée par `bin/deployer`. Générer un secret : `openssl rand -hex 32`.
 - `BADGE_CLE` (#5) : clé de l'empreinte des numéros de badges. À poser dans `.env.prod.local` **avant** la migration
-  `Version20261224220000`, qui convertit les badges déjà enregistrés. La changer ensuite rend tous les badges inconnus : il
+  `Version20261224220000`, qui convertit les badges déjà enregistrés (elle
+  s'arrête en `prod` s'il y en a et que la clé est celle de l'exemple). La changer ensuite rend tous les badges inconnus : il
   faut ressaisir leur numéro.
 - **Hôtes acceptés (#474)** : `framework.trusted_hosts` lit `TRUSTED_HOSTS` (noms d'hôte simples séparés par des
   virgules, sans expression régulière : `localhost,127.0.0.1,app,navinum-v2` dans `.env`) et y ajoute d'office les

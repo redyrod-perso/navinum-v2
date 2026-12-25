@@ -9,7 +9,12 @@ use App\Schedule;
 use App\Service\Badges;
 use App\Service\DonneesPersonnelles;
 use App\Tests\Traits\DatabaseTestTrait;
+use Doctrine\DBAL\Schema\Schema;
+use Doctrine\Migrations\Exception\AbortMigration;
 use Doctrine\ORM\EntityManagerInterface;
+use DoctrineMigrations\Version20261224220000;
+use PHPUnit\Framework\Attributes\TestWith;
+use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -203,6 +208,22 @@ final class BadgeTest extends WebTestCase
         $this->assertNull($this->badge($numero)->getVisiteur());
     }
 
+    /** Joueur supprimé depuis l'admin : la base détache le badge, sans date de prêt restée dans la liste. */
+    public function testJoueurSupprimeDansLAdmin(): void
+    {
+        $visiteur = $this->invite();
+        $id = $visiteur->getId()->toRfc4122();
+        $numero = $this->badgeDuMusee();
+        $this->badges()->attribuer($visiteur, $numero, accueil: true);
+        $this->assertNotNull($this->badge($numero)->getAttribueAt());
+
+        $this->em->getConnection()->executeStatement('DELETE FROM visiteur_appareil WHERE visiteur_id = ?', [$id]);
+        $this->em->getConnection()->executeStatement('DELETE FROM visiteur WHERE id = ?', [$id]);
+        $badge = $this->badge($numero);
+        $this->assertSame([null, null], [$badge->getVisiteur(), $badge->getAttribueAt()]);
+        $this->assertNotNull($this->badges()->attribuer($this->invite(), $numero, accueil: true)['identifiant'], 'le badge se prête de nouveau');
+    }
+
     public function testRemiseAZeroDeLaNuit(): void
     {
         $paris = new \DateTimeZone('Europe/Paris');
@@ -271,6 +292,38 @@ final class BadgeTest extends WebTestCase
         $this->assertNull($this->badge($garde)->getVisiteur(), 'purge');
     }
 
+    /** En production, la clé d'exemple du dépôt public ne protège rien : des badges à convertir arrêtent la migration. */
+    #[TestWith(['prod', null, true])]
+    #[TestWith(['prod', 'une-cle-propre-au-serveur-de-32-caracteres', false])]
+    #[TestWith(['test', null, false])]
+    public function testMigrationRefuseLaCleDExempleEnProduction(string $environnement, ?string $cle, bool $refus): void
+    {
+        require_once \dirname(__DIR__, 2).'/migrations/Version20261224220000.php';
+        $base = $this->em->getConnection();
+        $avant = $_SERVER;
+        $base->beginTransaction();
+        try {
+            $descente = new Version20261224220000($base, new NullLogger());
+            $descente->down(new Schema());
+            foreach ($descente->getSql() as $requete) {
+                $base->executeStatement($requete->getStatement());
+            }
+            $base->executeStatement("INSERT INTO rfid (id, valeur1, is_active, is_resettable, is_tosync, created_at, updated_at) VALUES (gen_random_uuid(), 'A1B2C3', true, true, true, now(), now())");
+            $_SERVER['APP_ENV'] = $environnement;
+            $_SERVER['BADGE_CLE'] = $cle ?? $avant['BADGE_CLE'];
+            $montee = new Version20261224220000($base, new NullLogger());
+            if ($refus) {
+                $this->expectException(AbortMigration::class);
+                $this->expectExceptionMessage('BADGE_CLE');
+            }
+            $montee->up(new Schema());
+            $this->assertNotEmpty($montee->getSql());
+        } finally {
+            $_SERVER = $avant;
+            $base->rollBack();
+        }
+    }
+
     public function testFicheDuVisiteurDansLAdmin(): void
     {
         $visiteur = $this->invite();
@@ -328,6 +381,8 @@ final class BadgeTest extends WebTestCase
         $this->client->submit($page->filter('form[name="rfid"]')->form(), ['rfid[numero]' => implode(' ', str_split($numero, 2))]);
         $this->assertResponseStatusCodeSame(422);
         $this->assertSelectorTextContains('body', 'Ce badge est déjà enregistré.');
+        $this->assertSame('', (string) $this->client->getCrawler()->filter('#rfid_numero')->attr('value'), 'numéro jamais réaffiché, même refusé');
+        $this->assertStringNotContainsStringIgnoringCase(implode(' ', str_split($numero, 2)), (string) $this->client->getResponse()->getContent());
 
         // Retrouver un badge en le passant sur le lecteur
         $page = $this->client->request('GET', '/admin/rfid');
