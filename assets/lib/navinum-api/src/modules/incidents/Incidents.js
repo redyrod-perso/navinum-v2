@@ -56,7 +56,7 @@ export const MOTIF_MODULE = /^[a-z][a-z0-9._-]{0,31}$/;
  * `api.incidents.ignorer(code…)` en ajoute.
  */
 export const CODES_IGNORES = Object.freeze(['IDENTIFIANTS_INVALIDES', 'EMAIL_DEJA_UTILISE', 'NOM_DEJA_PRIS', 'LIEN_COMPTE_INVALIDE', 'AUTRE_ETAPE', 'ETAPE_INACCESSIBLE', 'PROFIL_CACHE',
-    'BADGE_DEJA_ENREGISTRE', 'BADGE_DEJA_UTILISE', 'BADGE_DESACTIVE', 'BADGE_RESERVE']);
+    'BADGE_DEJA_ENREGISTRE', 'BADGE_DEJA_UTILISE', 'BADGE_DESACTIVE', 'BADGE_RESERVE', 'BADGE_INCONNU', 'BADGE_A_REPASSER']);
 
 /** Version de la librairie, posée au build (webpack, `package.json`). */
 const VERSION_LIBRAIRIE = typeof __NAVINUM_API_VERSION__ !== 'undefined' ? __NAVINUM_API_VERSION__ : null; // eslint-disable-line no-undef

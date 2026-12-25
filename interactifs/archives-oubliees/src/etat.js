@@ -25,6 +25,7 @@ export const etat = {
     nom: document.title.split(' — ')[0],
     config: null,
     joueur: null,
+    joueurDuPoste: false, // en place sur l'écran du musée, venu du portail (#5) : jamais déconnecté par le jeu
     fiches: [],
     suivi: null,
     aPortee: null,

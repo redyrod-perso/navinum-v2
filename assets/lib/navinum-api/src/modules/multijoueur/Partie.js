@@ -1975,7 +1975,9 @@ export class Partie {
         this.sortir();
         if (etape !== 'hors' && groupe && moi) {
             try {
-                await this.api.sessions.leave(groupe, { playerName: moi }, this.joueur());
+                // Écran du musée (#5) : la session a pu être reprise sur un autre écran ; le lancement prouve alors qui jouait ici
+                const launchToken = this.api.poste?.actif ? this.api.contexte.token : undefined;
+                await this.api.sessions.leave(groupe, { playerName: moi, ...(launchToken ? { launchToken } : {}) }, this.joueur());
             } catch (error) {
                 this.api.config.log('Départ non enregistré', error);
             }

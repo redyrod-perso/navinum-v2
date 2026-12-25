@@ -239,6 +239,8 @@ function QuizApp() {
     const [playerName, setPlayerName] = useState('');
     // Borne : nom saisi et validé (joueur connecté sur place) avant les écrans communs d'entrée en partie
     const [borneConnecte, setBorneConnecte] = useState(false);
+    // Joueur en place sur l'écran du musée, venu du portail (#5) : jamais déconnecté par le jeu
+    const joueurDuPoste = useRef(false);
     // Choix du thème au lancement (créateur, s'il y a plusieurs thèmes) : promesse rendue à « Lancer la partie »
     const [lancement, setLancement] = useState(null);
     const [ecranEntree, setEcranEntree] = useState(null);
@@ -275,7 +277,7 @@ function QuizApp() {
         const envoi = {};
         resultatRef.current = envoi;
         // Borne : le joueur suivant ne doit pas jouer sous ce nom
-        const liberer = () => { if (configRef.current && configRef.current.modeBorne) api.auth.deconnecter(); };
+        const liberer = () => { if (configRef.current && configRef.current.modeBorne && !joueurDuPoste.current) api.auth.deconnecter(); };
         api.gamification.resultat(partie, 'quiz.completed', (e) => ({
             theme: e.variante,
             score: e.score,
@@ -323,8 +325,14 @@ function QuizApp() {
         let unsubscribeConfig = () => {};
         let cancelled = false;
         loadQuizConfig()
-            .then(({ config, ctx }) => {
+            .then(async ({ config, ctx }) => {
+                const surPlace = await api.auth.joueurDeBorne(); // null ailleurs que sur un écran du musée
                 if (cancelled) return;
+                joueurDuPoste.current = Boolean(surPlace);
+                if (surPlace && config.modeBorne) {
+                    setPlayerName(surPlace.pseudo);
+                    setBorneConnecte(true);
+                }
                 setLance(Boolean(ctx));
                 console.log(ctx ? '[Quiz] Lancé par Navinum :' : '[Quiz] Mode autonome : configuration de l’interactif (Navinum, à défaut navinum.json)', ctx ? ctx.interactif : '');
                 // Hors borne, le joueur est celui du portail Navinum : repris sur l'appareil, sinon le portail
@@ -704,31 +712,35 @@ function QuizApp() {
         oublierPartie();
     }, [etat.fermee]);
 
+    /** Partie quittée avant la fin. */
+    const abandonRef = useRef(null);
+    abandonRef.current = () => (stage === 'playing' ? track('quiz.abandoned', {
+        theme: selectedTheme,
+        score: etat.score,
+        questionIndex: currentQuestionIndex,
+        total: questions.length
+    }) : null);
+    // Écran du musée (#5) : le joueur s'en va (« Terminer », autre badge…) ; repris ailleurs, sa session n'est plus ici
+    useEffect(() => api.poste.surFermeture(({ motif }) => (motif === 'autre_ecran' ? null : abandonRef.current())), []);
+
     const disconnect = async () => {
         if (gameRef.current.nextTimeout) {
             clearTimeout(gameRef.current.nextTimeout);
             gameRef.current.nextTimeout = null;
         }
-        if (stage === 'playing') {
-            track('quiz.abandoned', {
-                theme: selectedTheme,
-                score: etat.score,
-                questionIndex: currentQuestionIndex,
-                total: questions.length
-            });
-        }
+        abandonRef.current();
         // Quitter le groupe (module multijoueur) : retour à l'accueil
         await partie.quitter();
         setSelectedTheme(null);
-        if (config && config.modeBorne) {
+        if (config && config.modeBorne && !joueurDuPoste.current) {
             // Borne : déconnexion (aussi en cours de partie) et champ vide pour le joueur suivant
             api.auth.deconnecter();
             setPlayerName('');
+            setBorneConnecte(false);
         } else {
             // Le joueur du portail reste le même
             setPlayerName(api.auth.joueur()?.pseudo || '');
         }
-        setBorneConnecte(false);
         oublierPartie();
     };
 
@@ -816,7 +828,7 @@ function QuizApp() {
                 {choixTheme && (
                     <ChoixTheme themes={themes} onLancer={(id) => fermerLancement(demarrerTheme(id))} onRetour={() => fermerLancement()} />
                 )}
-                {ecranEntree === 'choix' && !config.modeBorne && (
+                {ecranEntree === 'choix' && !config.modeBorne && !joueurDuPoste.current && (
                     <div className="quiz-container joueur-connecte">
                         <span>Tu joues en tant que <strong>{playerName}</strong></span>
                         <button
@@ -943,7 +955,7 @@ function QuizApp() {
         const nom = (joueur) => (joueur.name === playerName ? 'Toi' : joueur.name);
         const xp = xpGagnes(gains);
         const detail = detailXp(gains);
-        // Jouée seul : rejouer avec d'autres (#503) ; borne : le joueur est déjà déconnecté, « Rejouer » pour le suivant
+        // Jouée seul : rejouer avec d'autres (#503) ; borne : le joueur qui a donné son nom est déjà déconnecté, « Rejouer » pour le suivant
         // Lu une fois : le coéquipier qui quitte ensuite l'écran de fin ne change pas les boutons de celui qui reste
         finieSeul.current ??= api.multijoueur.equipe.joueeSeul(etat);
         const avecDautres = !config.modeBorne && finieSeul.current;
@@ -1020,7 +1032,9 @@ function QuizApp() {
                 ) : (
                     <div className="quiz-fin__actions">
                         <button type="button" className="nv-bouton nv-bouton--principal" onClick={restart}>Rejouer</button>
-                        <a className="nv-bouton" href={api.bandeau.urlPortail()}>{lance ? 'Retour au parcours' : 'Retour au portail'}</a>
+                        {joueurDuPoste.current
+                            ? <button type="button" className="nv-bouton" onClick={() => api.poste.terminer()}>Terminer</button>
+                            : <a className="nv-bouton" href={api.bandeau.urlPortail()}>{lance ? 'Retour au parcours' : 'Retour au portail'}</a>}
                     </div>
                 )}
             </div>

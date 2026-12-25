@@ -180,7 +180,19 @@ class LaunchToken
      */
     public function getConfig(): array
     {
-        return ModeBorne::selon($this->exposition, $this->parcoursInteractif?->getEffectiveConfig() ?? $this->interactif->getConfigurationEffective());
+        return ModeBorne::selon($this->exposition, $this->parcoursInteractif?->getEffectiveConfig() ?? $this->interactif->getConfigurationEffective(), $this->poste);
+    }
+
+    /** Lancé sur place ({@see ModeBorne::surPlace()}) ; vrai aussi sur un poste révoqué depuis : l'écran reste partagé. */
+    public function estSurPlace(): bool
+    {
+        return true === ModeBorne::surPlace($this->exposition, $this->poste);
+    }
+
+    /** Ouvert depuis un écran du musée, même révoqué depuis. */
+    public function vientDUnPoste(): bool
+    {
+        return null !== $this->poste;
     }
 
     /** Ouvert sur un appareil partagé du musée ? */

@@ -1,5 +1,6 @@
 {#
     Écran de connexion (#89), partagé par la page /connexion et la popin ouverte par « Se connecter » (#317).
+    Écran du musée (#5) : le badge d'abord ; le pseudo se tape au clavier de l'écran, et le navigateur ne propose ni ne retient rien.
     Variable : retour, la page où revenir une fois connecté (vide : celle de ?retour= dans l'adresse).
 #}
 <div class="portail-connexion-page" data-controller="portail--connexion" data-portail--connexion-interactifs-value="{{ interactifs_url }}" data-portail--connexion-retour-value="{{ retour|default('') }}">
@@ -11,19 +12,26 @@
     <noscript><p class="nv-alerte">Active JavaScript dans ton navigateur pour jouer ou te connecter.</p></noscript>
     {# Formulaires en POST : envoyé avant l'arrivée du script, un formulaire ramène à cet écran, sans rien écrire dans l'adresse #}
     {# Ordre (maquette #596) : jouer tout de suite, puis « J'ai un compte » et « Créer un compte », repliés. Un lien peut en déplier un : /connexion#connexion-creer #}
+    {% set poste = poste_courant() %}
+    {% if poste %}
+    {% if poste.lecteurBadge %}<p class="portail-consigne-badge">Passe ton badge devant le lecteur.</p>{% endif %}
+    <button type="button" class="nv-bouton nv-bouton--principal nv-bouton--large" data-action="portail--connexion#sansBadge">{{ poste.lecteurBadge ? 'Jouer sans badge' : 'Jouer' }}</button>
+    <p class="nv-doux nv-petit portail-connexion-note">Sans {{ poste.lecteurBadge ? 'badge' : 'compte' }}, ta progression s'efface quand tu as fini.</p>
+    {% else %}
     <form method="post" data-action="portail--connexion#invite">
         <label class="nv-champ"><span>Ton pseudo</span>
             <input class="nv-saisie" name="pseudo" maxlength="40" minlength="2" required autocomplete="nickname" placeholder="2 à 40 caractères"></label>
         <button class="nv-bouton nv-bouton--principal nv-bouton--large" type="submit">Jouer</button>
         <p class="nv-doux nv-petit portail-connexion-note">Sans compte, ta progression reste sur cet appareil.</p>
     </form>
+    {% endif %}
     <details class="portail-rubrique" id="connexion-compte">
         <summary>J'ai un compte</summary>
         <form method="post" data-action="portail--connexion#compte">
             <label class="nv-champ"><span>Adresse e-mail</span>
-                <input class="nv-saisie" type="email" name="email" required autocomplete="email" placeholder="lea@exemple.fr"></label>
+                <input class="nv-saisie" type="email" name="email" required autocomplete="{{ poste ? 'off' : 'email' }}" placeholder="lea@exemple.fr"></label>
             <label class="nv-champ"><span>Mot de passe</span>
-                <input class="nv-saisie" type="password" name="motDePasse" required minlength="8" autocomplete="current-password"></label>
+                <input class="nv-saisie" type="password" name="motDePasse" required minlength="8" autocomplete="{{ poste ? 'one-time-code' : 'current-password' }}"></label>
             <button class="nv-bouton nv-bouton--principal nv-bouton--large" type="submit">Se connecter</button>
             <a class="nv-bouton nv-bouton--discret nv-bouton--large" href="{{ path('portail_mot_de_passe_oublie') }}" data-action="portail--connexion#oublie">Mot de passe oublié&#160;?</a>
             <div class="nv-pile" data-portail--connexion-target="fournisseurs"></div>
@@ -33,12 +41,12 @@
         <summary>Créer un compte</summary>
         <form method="post" data-action="portail--connexion#creer">
             <label class="nv-champ"><span>Adresse e-mail</span>
-                <input class="nv-saisie" type="email" name="email" required autocomplete="email"></label>
+                <input class="nv-saisie" type="email" name="email" required autocomplete="{{ poste ? 'off' : 'email' }}"></label>
             <label class="nv-champ"><span>Mot de passe</span>
-                <input class="nv-saisie" type="password" name="motDePasse" required minlength="8" autocomplete="new-password">
+                <input class="nv-saisie" type="password" name="motDePasse" required minlength="8" autocomplete="{{ poste ? 'one-time-code' : 'new-password' }}">
                 <small class="nv-aide">8 caractères au moins.</small></label>
             <label class="nv-champ"><span>Pseudo</span>
-                <input class="nv-saisie" name="pseudo" maxlength="40" minlength="2" autocomplete="nickname" placeholder="Affiché dans les jeux"></label>
+                <input class="nv-saisie" name="pseudo" maxlength="{{ poste ? 20 : 40 }}" minlength="2" autocomplete="{{ poste ? 'off' : 'nickname' }}" placeholder="Affiché dans les jeux"></label>
             <label class="nv-case"><input type="checkbox" name="conditions" required> <span>J'accepte les <a href="{{ path('portail_conditions') }}" target="_blank">conditions d'utilisation</a></span></label>
             <button class="nv-bouton nv-bouton--principal nv-bouton--large" type="submit">Créer mon compte</button>
             <p class="nv-doux nv-petit portail-connexion-note">Tu pourras compléter ton profil plus tard.</p>

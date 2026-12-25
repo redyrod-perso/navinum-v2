@@ -60,7 +60,7 @@
   mode borne. L'écran de connexion du portail rattache le joueur au lancement (`?retour=` avec `nv`) avant d'y revenir.
 - **Borne partagée** : le joueur saisit son pseudo, il est déconnecté à la fin de sa partie et rien n'est conservé sur
   l'appareil. **L'exposition du lancement décide** (#313, `App\Service\ModeBorne`, `LaunchToken::estBorne()`) : sur place,
-  toujours ; en ligne, jamais. Le même parcours dans deux expositions de modes différents donne donc deux lancements
+  toujours ; en ligne, jamais, sauf sur un écran du musée dont l'exposition est sur place (#5). Le même parcours dans deux expositions de modes différents donne donc deux lancements
   différents de la même étape. Ce qu'une étape avait enregistré n'est plus lu ; hors exposition, c'est le réglage de
   l'interactif. Le jeu le lit dans `config.modeBorne`. Un nouveau joueur reprend le lancement si le précédent n'est plus actif, et **toujours** en
   mode borne (le joueur parti sans se déconnecter ne reçoit pas les gains des suivants). Les gains ne vont qu'au
@@ -71,8 +71,8 @@
   `rfid` à venir derrière la même API) rattache aussi la partie lancée : visiteur conservé sur l'appareil (clé
   `navinum.visiteur`) ou nouvel invité ; `api.auth.joueur()` et `api.auth.oublier()`. Les anciens alias
   `api.visiteurs.identifier()`, `courant()` et `oublier()` sont retirés (lib 0.38.0, #216). Le quiz ne touche jamais au stockage lui-même.
-- Le futur **module d'authentification JS** (compte en ligne, **badge RFID** en réseau local) délivrera le même jeton :
-  les interactifs n'auront rien à changer. Profil public uniquement (`id`, `pseudo`, `anonyme`, `avatarReglages`), jamais d'email.
+- Tous les modes de connexion (pseudo, compte, fournisseur, **badge** sur un écran du musée) délivrent le même jeton : un
+  interactif ne fait pas la différence. Profil public uniquement (`id`, `pseudo`, `anonyme`, `avatarReglages`), jamais d'email.
 
 ### Mémoire du joueur par interactif (#176)
 
@@ -97,8 +97,8 @@
 - **Identifiant Navinum** (`nvb1.…`, aléatoire) : à écrire sur le badge par Web NFC. Donné une seule fois, à
   l'attribution ; seule son empreinte est gardée ; il change à chaque prêt.
 - **API**, pour un compte connecté (Bearer ; invité : 403 `NON_AUTORISE`), `App\Controller\Api\BadgeController` :
-  `GET /api/visiteur/moi/badge` → `{badge: {depuis}|null}` ; `POST` `{numero, remplacer?}` → `{badge, identifiant}` (un badge
-  inconnu est enregistré ; le badge déjà actif du joueur est accepté sans rien changer, `identifiant` null) ; `DELETE` → 204.
+  `GET /api/visiteur/moi/badge` → `{badge: {depuis}|null}` ; `POST` `{numero, remplacer?}` → `{badge, identifiant}` (seuls
+  les badges enregistrés par le musée sont acceptés, sinon 404 `BADGE_INCONNU` ; le badge déjà actif du joueur est accepté sans rien changer, `identifiant` null) ; `DELETE` → 204.
   Refus 409 : `BADGE_DEJA_ENREGISTRE` (un autre badge est actif : renvoyer avec `remplacer: true`), `BADGE_DEJA_UTILISE`,
   `BADGE_DESACTIVE`, `BADGE_RESERVE` (badge du personnel) ; 400 `VALIDATION` ; 429 `TROP_DE_TENTATIVES` (limiteur
   `badge_activation`, 10 essais par quart d'heure et par visiteur).
@@ -114,7 +114,59 @@
 - **Dans un jeu (#619)** : `api.rfid.surBadge()` donne un identifiant opaque, jamais le numéro ; ce n'est pas une connexion
   (`kit-developpeur.md`, « Réagir à un badge »).
 - **Dans le profil** : rubrique « Mon badge » (`portail.md`, « Mon profil »).
-- **Pas encore fait** : connexion en badgeant sur un poste (#5 ; les postes : `admin.md`, « Postes »).
+
+### Connexion par badge sur un écran du musée (#5)
+
+Côté pages : `portail.md`, « Écran du musée » ; côté jeux : `kit-developpeur.md`, « Écran du musée ».
+
+- **Seulement sur un poste** (`admin.md`, « Postes »), prouvé par le serveur : le cookie de l'écran (`PosteCourant`), ou, pour
+  un jeu, un lancement qui vient de ce poste, n'a pas expiré et est **le dernier ouvert** dessus
+  (`LaunchService::posteProuve()`). Ailleurs : 403 `POSTE_REQUIS`.
+- **La session est tenue par le serveur**, sur le poste (`VisiteurAppareil.poste`), qu'elle vienne d'un badge, d'un invité ou d'un
+  compte. Rien ne se garde dans le navigateur : la réponse d'une connexion n'y a pas `appareil`. `App\Service\SessionsDePoste`
+  est **le seul endroit** qui applique « un joueur à la fois » : en ouvrir une ferme la précédente du poste, et la session par
+  badge du même visiteur sur un autre poste ; son téléphone n'est pas touché. La base ne l'impose pas : plusieurs badges dans
+  une partie viendront plus tard.
+- **Un seul verrou** (`SessionsDePoste::sousVerrou()`) pour les postes et les badges, au lieu d'un par poste et par visiteur : deux
+  passages en même temps se suivent, sans interblocage possible. Tout changement passe par lui ; les écrans fermés sont prévenus
+  après l'enregistrement en base.
+- **API** (`App\Controller\Api\PosteController`), en `POST`, JSON, même origine exigée, réponses `no-store` :
+  `/api/poste/session` (qui joue ; aussi `poste`, les réglages de l'écran et son canal), `/api/poste/badge`
+  `{numero, remplacer?}`, `/api/poste/pseudo` `{pseudo}`, `/api/poste/fin` (204, toujours). Réponse
+  `{etat, visiteur?, portee?, token?, expiresAt?}` ; `etat` : `libre`, `connecte`, `pseudo` ou `occupe` ; `portee` : `jeu` (badge) ou `compte`. Depuis un jeu :
+  `contrat-lancement.md`, `badge` et `fin`.
+- **`occupe`** : un autre joueur est en place, rien n'a changé et rien n'est dit de lui ; renvoyer avec `remplacer: true` pour
+  prendre la place.
+- **Premier passage** : un badge du musée sans joueur donne `pseudo`. Le poste retient le badge 2 minutes ; le pseudo (2 à 20
+  caractères) crée un invité, lui prête le badge et ouvre sa session. Abandon : rien n'est créé. Trop tard, ou badge attribué
+  entre-temps : 409 `BADGE_A_REPASSER`.
+- **Refus** : badge inconnu, désactivé, réservé au personnel ou d'un joueur désactivé, la même réponse 404 `BADGE_INCONNU` ; la raison
+  est au journal, sans le numéro. Le joueur en place n'est pas dérangé.
+- **Limites** (`rate_limiter.yaml`) : 30 passages par minute et par poste (`badge_passages`) ; 20 non reconnus par quart d'heure et
+  par poste (`badge_echecs_poste`), 200 par heure pour l'installation (`badge_echecs`). Au-delà, 429 même avec un bon badge, et une
+  alerte au journal. Jouer sans badge reste possible.
+- **Portée `jeu`** : un badge permet de jouer, de gagner et de voir sa progression, **sans aucun droit sur le compte**. Fermé par défaut
+  (`App\Security\PorteeDeSession`) : hors des routes marquées `defaults: PorteeDeSession::JEU`, 403 `NON_AUTORISE` avant le
+  contrôleur. Sont aussi fermées celles qui montrent d'autres visiteurs (invitations, parties ouvertes, visiteurs présents).
+  `PorteeDeSessionTest` tient la liste et lit toutes les routes. Un joueur remis à un jeu sur un poste a toujours cette portée,
+  même connecté par e-mail (elle est alors dans le jeton).
+- **Fin d'une session** : `fin`, un autre joueur, un autre écran, badge remis à zéro, retiré, remplacé, désactivé ou supprimé, poste
+  révoqué, réenregistré ou supprimé, « Fermer la session » et « Déconnecter partout » dans l'admin, compte supprimé. Le jeton ne
+  vaut plus aussitôt. Une session par badge dépend en plus du prêt lui-même (`VisiteurToken::BADGE_VALABLE`) : rendu puis prêté
+  de nouveau, l'ancienne ne revit pas. Sans rien de tout cela : 30 minutes sans activité, 12 heures au plus.
+- **Dans le navigateur** (`api.poste`) : rien du joueur n'est écrit, quel que soit son mode de connexion ; chaque page demande au serveur
+  qui joue. 45 s sans action : « Toujours là ? », puis fin 15 s après (réglages du poste). Réseau coupé : le joueur en place reste, un
+  badge est à repasser ; « Terminer » et l'inactivité vident l'écran tout de suite, la session est fermée dès que possible.
+- **Dans un jeu** (`PosteDeJeu` de la librairie, sans code dans les jeux) : badge d'un autre visiteur, « Laisser la place ? », 10 s ; sans
+  réponse, la place est laissée. La session ne change qu'ensuite (`remplacer: true`) : le jeu a pu envoyer ses derniers événements et
+  quitter la partie à plusieurs. La page est alors remplacée par `/poste`. Sans hub Mercure, le jeu vérifie son jeton toutes les 20 s.
+- **Place rendue dans une partie à plusieurs** quand le joueur est repris par un autre écran : son jeton ne vaut plus, le lancement de
+  l'ancien écran le remplace pour `leave`, et pour cela seulement (`ConfigurationPartie::joueurDuPoste()`).
+- **Joueur remis au jeu** : au lancement, ou si le jeu ouvert sans joueur l'envoie se connecter au portail du même écran
+  (`LaunchService::identify()`, prouvé par le cookie). Jamais pour une connexion faite ailleurs.
+- **Canal privé** `/navinum/poste/{id}` : `session.fermee` `{motif}`, `autre_ecran` ou `terminee`, sans identité. Publié seulement si la
+  fermeture ne vient pas de l'écran lui-même.
+- Tests : `ConnexionParBadgeTest`, `PorteeDeSessionTest`, `BadgeTest` ; `tests/poste.test.cjs` et `tests/poste-jeu.test.cjs` de la librairie.
 
 ### Sécurité de l'API
 

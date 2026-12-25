@@ -33,6 +33,7 @@ Librairie JavaScript complète pour interagir avec les APIs Symfony de Navinum. 
 - [Commandes de déplacement](#commandes-de-déplacement)
 - [Accessibilité](#accessibilité)
 - [Badges](#badges)
+- [Écran du musée](#écran-du-musée)
 - [Score arcade](#score-arcade)
 - [Temps réel](#temps-réel)
 - [Gestion des erreurs](#gestion-des-erreurs)
@@ -362,7 +363,7 @@ if (ctx) {
     console.log(ctx.config);      // { tempsParQuestion: 20, nbQuestions: 10, ... }
     console.log(ctx.visiteur);    // { id, pseudo, anonyme, avatarReglages } | null
     console.log(ctx.expiresAt);   // '2026-11-21T18:00:00+01:00'
-    console.log(ctx.poste);       // { id, nom } sur un écran enregistré du musée, null ailleurs (0.94.0)
+    console.log(ctx.poste);       // { id, nom, … } sur un écran enregistré du musée, null ailleurs (0.94.0)
     console.log(ctx.mercure);     // { hub, jeton, expire, topics: { config } } | null (jeton : 0.24.0+)
 } else {
     // Aucun ?nv= : interactif lancé hors Navinum (mode autonome / dev)
@@ -461,6 +462,7 @@ n'en est qu'un exemple) :
 | dejaVu | `api.dejaVu` | écrans et conseils montrés une seule fois à chaque joueur (voir [Écrans déjà vus](#écrans-déjà-vus)) |
 | voix | `api.voix` | messages vocaux d'une partie : bouton « parler », envoi, lecture à la suite |
 | temps réel | `api.tempsReel`, `api.horloge` | canaux privés, reprise après coupure, présence, horloge commune |
+| poste | `api.poste` | écran enregistré du musée : session tenue par le serveur, inactivité (voir [Écran du musée](#écran-du-musée)) |
 | rfid | `api.rfid` | badges : réagir au passage d'un badge ; lecteur USB en émulation clavier, Web NFC sur Android (voir [Badges](#badges)) |
 | incidents | `api.incidents` | erreurs de la librairie (API, temps réel) remontées d'elles-mêmes au serveur, groupées et bornées ; `signaler()` pour une erreur du jeu (voir [Remontée des incidents](#remontée-des-incidents-546)) |
 | bandeau | `api.bandeau` | coins Navinum : portail et plein écran à gauche, avatar et panneau du profil à droite (rendu DOM isolé dans `VueCoins`) |
@@ -581,6 +583,7 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `Memoire` | `api.memoire` | mémoire du joueur par interactif : `lire()`, `ecrire(etat)`, `effacer()` (voir [Mémoire](#mémoire-du-joueur)) |
 | `DejaVu` | `NavinumAPI.DejaVu`, `api.dejaVu` | écrans et conseils montrés une seule fois : `vu(cle)`, `marquer(...cles)`, `effacer()` (voir [Écrans déjà vus](#écrans-déjà-vus)) |
 | `Rfid` | `NavinumAPI.Rfid`, `api.rfid` | badges : `surBadge()`, `ouvrirNfc()`, `disponible()`, `sources()` ; le reste est réservé au portail (voir [Badges](#badges)) |
+| `PosteDeJeu`, `Poste` | `api.poste` | écran enregistré du musée : `actif`, `terminer()`, `surFermeture()`, `signalerActivite()` ; `Poste` : pages de Navinum (voir [Écran du musée](#écran-du-musée)) |
 | `Ressources` | `NavinumAPI.Ressources`, `api.ressources` | ressources lourdes hors build : `url(chemin)`, `liste()` (voir [Ressources lourdes](#ressources-lourdes)) |
 | `PleinEcran` | `NavinumAPI.PleinEcran`, `api.pleinEcran` | plein écran : `possible()`, `actif()`, `basculer()`, `onChange(callback)` ; orientation en plein écran : `verrouillerOrientation('landscape')`, `deverrouillerOrientation()` (Android ; `false` sans erreur ailleurs) |
 | `Portail` | `api.portail` | page d'accueil de musée, sans HTML : `catalogue()` (chaque étape porte son interactif : `libelle`, `image`, `synopsis`, `description`, `images`, et `joueurs` `{ min, max, seul }`, null si on ne le sait pas ; expositions et étapes portent leur `scene`, type `ScenePortail` ; expositions déjà triées, avec leur `mode`, `en_ligne` ou `sur_place` (0.92.0), `ordre`, `question` et `reponse`, null si vides), `lancer(etapeId, { exposition })` (0.88.0 : l'exposition affichée, où le bouton de retour du jeu ramènera ; un parcours peut être dans plusieurs), `lancerInteractif(interactifId, { depuis })` (garde les paramètres de l'adresse `depuis`), `progression({ lancement })` (avec le jeton `?nv=` d'une partie, la réponse porte aussi ses `gains` : `{ xp, medailles }`, pour ce joueur seulement), `medailles()` (celles du joueur, puis celles qu'il peut gagner dans les expositions ouvertes ; null sans joueur), `analysePortrait()` et `analyserPortrait(image, { consentement })` (avatar d'après une photo, #405) |
@@ -604,6 +607,9 @@ Marquées `@interne` dans la JSDoc : un interactif n'en a pas besoin (il reçoit
 | `api.rfid.activer({ delai, confirmer, surEtape })` | attend un badge et le rattache au compte connecté (voir [Badges](#badges)) ; `{ badge: { depuis }, ecrit }`, ou `null` si rien n'a changé |
 | `api.rfid.annuler()` | annule l'activation en cours (panneau fermé, bouton « Annuler ») |
 | `api.rfid.etat()`, `api.rfid.retirer()` | badge du compte connecté (`{ depuis }` ou `null`) ; le détacher ; erreurs `NON_IDENTIFIE`, `NON_AUTORISE` (invité) |
+| `api.poste.demarrer({ surEtat })`, `arreter()` | sur un écran du musée : lit la session, puis écoute les badges, le canal de l'écran et l'inactivité (voir [Écran du musée](#écran-du-musée)) |
+| `api.poste.sur(evenement, rappel)` | `lecture`, `connecte`, `pseudo`, `refuse`, `hors-ligne`, `presence`, `ferme` ; rend la fonction d'arrêt |
+| `api.poste.choisirPseudo(pseudo)` | premier passage d'un badge |
 | `api.presence.suivre({ exposition, interactif }, callback)` | « En ce moment » (#400) : la page compte parmi les présents et reçoit les nombres `{ disponible, musee, expositions: {id: n}, interactifs: {id: n}, parties, partiesParEtape: {id: n} }` (`parties` : parties ouvertes aux autres visiteurs, #498 ; `partiesParEtape` : les mêmes par étape, 0.88.0) (tout de suite, puis à chaque changement publié) ; rend la fonction d'arrêt. Abonnement refermé et rouvert sans identité à la déconnexion ; fermé quand la page est quittée (`pagehide`). Avec `callback`, nombres relus quand la page redevient visible (`visibilitychange`, retour arrière) puis toutes les minutes tant qu'elle l'est, jamais onglet caché (#537) |
 | `api.presence.onParties(callback)` | une partie ouverte vient d'apparaître ou de disparaître (#499) : `{ interactif, exposition }`, jamais qui ; relire alors la liste. Appelé tant que la présence est suivie ; rend la fonction d'arrêt. Un interactif utilise plutôt `api.multijoueur.ouvertes.suivre()` |
 | `api.presence.nombres()` | nombres de la présence, publics (borne comprise) ; jamais d'exception (`disponible: false`) |
@@ -627,12 +633,12 @@ joueur (ses événements alimentent son parcours, ses XP et ses médailles).
 // Hors borne : le joueur du portail (sans joueur : écran de connexion du portail, puis retour ici)
 const joueur = await api.auth.exigerJoueur();   // { id, pseudo, anonyme, avatarReglages, token, … }
 
-// Borne partagée : pseudo saisi sur place, rien n'est conservé sur l'appareil
-const joueur = await api.auth.connecter({ pseudo: 'Léa', memoriser: false });
+// Borne partagée : le joueur déjà en place sur l'écran du musée (badge…), sinon un pseudo saisi sur place ; rien n'est conservé
+const joueur = await api.auth.joueurDeBorne() ?? await api.auth.connecter({ pseudo: 'Léa', memoriser: false });
 
 api.auth.joueur();          // joueur connecté, sans appel réseau
 api.auth.onChange(j => …);  // connexion / déconnexion ; retourne la fonction de désabonnement
-await api.auth.deconnecter(); // fin de partie sur une borne : révoque la session et oublie le joueur
+await api.auth.deconnecter(); // fin de partie sur une borne, si le joueur a donné son nom dans le jeu (pas celui de joueurDeBorne())
 ```
 
 **Session :** le jeton expire après **30 minutes d'inactivité** et au plus **12 heures** ; la librairie le prolonge
@@ -1310,6 +1316,9 @@ aucune place au jeu, en portrait comme en paysage. L'objet reste `api.bandeau`.
 - **Coin gauche** : **retour au portail** (icône maison, confirmé par un **appui maintenu 1,5 s** : un anneau se
   remplit, un appui bref annonce « Maintiens pour revenir au portail ») et **plein écran** (masqué si l'appareil ne le
   permet pas, comme sur iPhone ; `pleinEcran: false` pour le masquer).
+- **Écran du musée** (0.98.0, #5) : à gauche, **« Terminer »** tant qu'un joueur est en place (`api.poste.terminer()`), avec son texte sur
+  un grand écran, en icône à la place du plein écran sur une page étroite. Le panneau n'a alors ni « Mon profil », ni « Ce n'est pas
+  moi », ni « Crédits ». Sans les coins (`bandeau: false`), le jeu montre « Terminer » lui-même ; l'inactivité ferme de toute façon.
 - **Coin droit** : l'**avatar** du joueur (son avatar dessiné #404, sinon son initiale). Il ouvre le **panneau du
   profil** : pseudo, XP (détail par typologie au survol), médailles et niveau, **dernières notifications** (5 au
   plus, la plus récente d'abord), lien **Mon profil**, **« Ce n'est pas moi »** et **Crédits**. Une
@@ -1490,8 +1499,63 @@ const resultat = await api.rfid.activer({
   enregistré), rien à écrire (`null`, toujours le cas avec un lecteur USB). Pendant l'étape `ecriture`, le visiteur garde son badge
   contre le téléphone.
 - Erreurs : `BADGE_NON_LU`, `LECTEUR_INDISPONIBLE`, `BADGE_DEJA_ENREGISTRE` (sans `confirmer`), `BADGE_DEJA_UTILISE`,
-  `BADGE_DESACTIVE`, `BADGE_RESERVE`, `NON_IDENTIFIE`, `NON_AUTORISE`, `TROP_DE_TENTATIVES`. NFC refusé sur un appareil qui peut
+  `BADGE_INCONNU`, `BADGE_DESACTIVE`, `BADGE_RESERVE`, `NON_IDENTIFIE`, `NON_AUTORISE`, `TROP_DE_TENTATIVES`. NFC refusé sur un appareil qui peut
   avoir un lecteur USB : pas d'erreur, l'attente continue.
+
+## Écran du musée
+
+`api.poste` (#5, 0.97.0 ; dans les jeux, 0.98.0) : la page est-elle sur un écran enregistré dans l'admin ? Un joueur y joue à la fois, et sa session est tenue
+par le serveur : **rien du joueur n'est gardé dans le navigateur**, qu'il soit venu par badge, pseudo ou compte.
+
+```javascript
+const { config } = await api.configuration.charger();
+const joueur = await api.auth.joueurDeBorne();         // en place sur l'écran, ou null (toujours null ailleurs)
+if (config.modeBorne && !joueur) demanderLeNom();      // comme sur toute borne : connecter({ pseudo, memoriser: false })
+
+api.poste.actif;                                       // true sur un écran du musée (`ctx.poste`)
+api.poste.terminer();                                  // bouton « Terminer » de l'écran de fin : la page est quittée
+api.poste.signalerActivite();                          // une séquence se joue seule (film, récit) : quelqu'un est là
+api.poste.surFermeture(({ motif }) => api.memoire.ecrire(etat)); // s'arrêter proprement ; rend la fonction d'arrêt
+```
+
+- **Fin de partie** : le joueur de `joueurDeBorne()` n'est **pas déconnecté** ; lui proposer « Rejouer » et « Terminer ». Celui qui a donné
+  son nom dans le jeu : `deconnecter()`, puis « Joueur suivant », comme sur toute borne.
+- **Fait par la librairie**, sans code dans le jeu :
+  - « Terminer » dans le bandeau ; « Toujours là ? », puis fin sans réponse ;
+  - badge d'un autre visiteur : « Laisser la place ? », 10 s, le jeu continue dessous ; sans réponse, la place est laissée. Personne en
+    place : le badge prend l'écran aussitôt. Un jeu qui écoute les badges (`surBadge`) les reçoit tous, aucun ne change le joueur ;
+  - joueur parti sur un autre écran, session fermée par le musée ;
+  - à la fin : page couverte tout de suite, `surFermeture`, parties à plusieurs quittées, session fermée (nouvel essai toutes les 5 s
+    sans réseau), puis `/poste` remplace la page.
+- **`surFermeture`** : `motif` vaut `terminee`, `inactivite`, `autre_badge` ou `autre_ecran` (la session est alors déjà fermée : les appels
+  au nom du joueur sont refusés). Une promesse rendue est attendue 2 s au plus.
+- Page rechargée : plus de joueur, comme en mode borne ; ne pas recharger la page entre deux parties. Pour adapter le jeu à un appareil
+  partagé, lire `config.modeBorne`.
+
+**Portail** (`@interne`) : le serveur dit à la page qu'elle est sur un tel écran.
+
+```javascript
+const api = new NavinumAPI({ poste: true });
+api.poste.sur('lecture', () => dire('Badge lu…'));              // avant la réponse du serveur
+api.poste.sur('connecte', ({ joueur, nouveau }) => …);          // nouveau : false, le badge du joueur déjà en place
+api.poste.sur('pseudo', ({ precedent }) => …);                  // badge sans joueur : demander un pseudo, puis choisirPseudo()
+api.poste.sur('refuse', ({ code, message }) => …);              // rien n'a changé
+api.poste.sur('hors-ligne', () => …);                           // pas de réponse en 5 s : repasser le badge
+api.poste.sur('presence', ({ reste }) => …);                    // « Toujours là ? » est affiché par la librairie ; null : réponse
+api.poste.sur('ferme', async ({ motif, pret }) => { vider(); await pret; location.replace('/poste'); });
+const joueur = await api.poste.demarrer();                      // null : écran libre
+```
+
+- **Badges** : un seul lecteur par page. Un badge passé va d'abord à une activation, puis à un jeu qui écoute (`surBadge`), enfin à
+  l'écran. Le même badge laissé sur le lecteur ne compte qu'une fois. `connecter({ mode: 'rfid' })` attend le prochain badge.
+- **Inactivité** : toucher, souris, clavier, manette et badge comptent ; un signal du réseau, non. « Toujours là ? » après
+  `delaiPresence` secondes, fin après `delaiFermeture` de plus (réglages de l'écran). Écran libre : pas de question, mais `ferme` si
+  quelqu'un y a touché puis est parti, pour ne pas laisser un formulaire commencé.
+- **Fin** : `terminer()` vide l'écran tout de suite, même sans réseau, et réessaie toutes les 5 s de fermer la session ; `pret` est
+  tenue quand c'est fait. `motif` : `terminee`, `inactivite`, `autre_ecran`.
+- **Sans hub Mercure**, la session est relue toutes les 20 s, seulement si un joueur est en place.
+
+---
 
 ## Score arcade
 
@@ -2030,9 +2094,12 @@ Le serveur peut imposer le code : `{ "error": "…", "code": "PARTIE_EN_COURS" }
 | `BADGE_DEJA_UTILISE` | badge d'un autre visiteur | non | `AUCUNE` |
 | `BADGE_DESACTIVE` | badge désactivé par le musée | non | `AUCUNE` |
 | `BADGE_RESERVE` | badge du personnel | non | `AUCUNE` |
+| `BADGE_INCONNU` | pas un badge du musée ; sur un écran du musée, aussi un badge désactivé ou réservé (0.96.0) | non | `AUCUNE` |
+| `BADGE_A_REPASSER` | premier passage d'un badge trop ancien, ou badge attribué entre-temps (0.96.0) | oui | `REESSAYER` |
+| `POSTE_REQUIS` | la page n'est pas ouverte sur un écran enregistré du musée (0.96.0) | non | `AUCUNE` |
 | `BADGE_NON_LU` | aucun badge lu avant la fin du délai | oui | `REESSAYER` |
 | `LECTEUR_INDISPONIBLE` | appareil sans lecteur, NFC refusé ou éteint | oui | `REESSAYER` |
-| `MODE_INDISPONIBLE` | mode de connexion pas encore disponible | non | `AUCUNE` |
+| `MODE_INDISPONIBLE` | mode de connexion indisponible ici (badge hors d'un écran du musée) | non | `AUCUNE` |
 | `INCONNU` | tout le reste | oui | `REESSAYER` |
 
 Codes et actions : `NavinumAPI.erreurs.codes`, `NavinumAPI.erreurs.actions`.
@@ -2197,6 +2264,8 @@ const api = new NavinumAPI({
 
     // Cet appareil a (true) ou n'a pas (false) un lecteur de badges USB (défaut : supposé, voir « Badges »)
     lecteurBadge: true
+
+    // `poste` : réservé aux pages de Navinum (voir « Écran du musée »)
 });
 ```
 

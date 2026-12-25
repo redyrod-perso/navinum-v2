@@ -12,7 +12,8 @@ npm run dev                               # Vite ; /build, /theme et /config.js 
 - `public/navinum.json` : manifeste (configuration, énigmes avec solution **secrète**, épreuve, gamification et
   médaille, places de la partie, onglets du formulaire de l'admin `x-navinum.ui.onglets` : « Partie » et « Énigmes »,
   #410 ; `joueursMax`, `modeBorne` et `bandeau` vont d'eux-mêmes dans l'onglet Général ; déclarer `modeBorne` dit que le jeu
-  sait tourner sur une borne, l'exposition décide s'il y tourne, #313).
+  sait tourner sur une borne, l'exposition décide s'il y tourne, #313). Joueur déjà en place sur un écran du musée : `api.auth.joueurDeBorne()` (`src/main.js`), « Rejouer »
+  et « Terminer » à la fin (`src/ecrans/fin.js`, #5).
   Sa `version` est aussi celle de `package.json` et de `package-lock.json` : les monter ensemble
   (`npm version <version> --no-git-tag-version`, #569).
 - **Éditeur du jeu** (#411, `x-navinum.editeur`) : `editeur/index.html` et `src/editeur/main.js`, seconde page du

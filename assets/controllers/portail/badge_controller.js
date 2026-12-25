@@ -1,6 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { lectureProposee, texteBadge, texteEtape } from '../../portail/badge.js';
-import { api, reglages } from '../../portail/navinum.js';
+import { api, reglages, SUR_POSTE } from '../../portail/navinum.js';
 
 /*
  * « Mon badge » dans « Mon profil » (#5) : activer, remplacer ou retirer le badge prêté par le musée, par `api.rfid`. Rubrique
@@ -36,7 +36,7 @@ export default class extends Controller {
 
     /** Profil d'un compte chargé (appelé par portail--profil). */
     async initialiser() {
-        this.lecture = lectureProposee(api.rfid.sources(), reglages.mode);
+        this.lecture = lectureProposee(api.rfid.sources(), SUR_POSTE ? 'sur_place' : reglages.mode);
         try {
             this.badge = await api.rfid.etat();
         } catch (error) {

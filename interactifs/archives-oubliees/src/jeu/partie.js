@@ -168,7 +168,7 @@ function tempsEcoule() {
     fin.replaceChildren(
         el('h2', { id: 'ao-fin-titre' }, 'Temps écoulé'),
         el('p', {}, `Objets examinés : ${etat.suivi?.nombre ?? 0} / ${etat.suivi?.total ?? 0}. Les énigmes de la mission arrivent bientôt.`),
-        el('button', { class: 'nv-bouton nv-bouton--principal', onclick: quitterSalle }, 'Revenir à l’accueil'));
+        suiteDePartie());
     fin.showModal();
     fin.querySelector('button').focus();
     annoncer('Temps écoulé : la partie est terminée.');
@@ -189,6 +189,13 @@ function fermerSalle() {
     Object.assign(etat, { attention: { examiner: suiviAttention(), parler: suiviAttention() }, attenteConjointe: null });
     etat.saisies.clear();
     etat.messages.clear();
+}
+
+/** Boutons de l'écran de fin ; le joueur d'un écran du musée (#5) rejoue, ou rend l'écran. */
+export function suiteDePartie() {
+    return el('div', { class: 'nv-rangee' },
+        el('button', { class: 'nv-bouton nv-bouton--principal', onclick: quitterSalle }, etat.joueurDuPoste ? 'Rejouer' : 'Revenir à l’accueil'),
+        etat.joueurDuPoste ? el('button', { class: 'nv-bouton', onclick: () => api.poste.terminer() }, 'Terminer') : null);
 }
 
 export async function quitterSalle() {

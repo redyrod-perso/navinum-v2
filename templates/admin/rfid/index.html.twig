@@ -1,5 +1,6 @@
 {% extends 'admin/crud/index.html.twig' %}
 {% block actions %}
+    <a class="btn btn-outline-primary" href="{{ path('admin_rfid_enregistrer') }}">Enregistrer des badges</a>
     <form class="input-group w-auto" method="post" action="{{ path('admin_rfid_retrouver') }}">
         <input type="hidden" name="_token" value="{{ csrf_token('badge_retrouver') }}">
         <input class="form-control" type="text" name="numero" autocomplete="off" required placeholder="Passer un badge…" aria-label="Retrouver un badge : passer le badge sur le lecteur">

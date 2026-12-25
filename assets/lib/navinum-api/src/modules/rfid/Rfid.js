@@ -130,6 +130,35 @@ export class Rfid {
     }
 
     /**
+     * Passages d'un écran du musée (#5) : chacun est remis **sans son numéro**, avec de quoi l'envoyer au serveur. Cède la place à
+     * une activation et à un jeu qui écoute ({@link Rfid#surBadge}) ; un badge laissé sur le lecteur ne compte qu'une fois.
+     * NFC : ouvert aussitôt si le visiteur l'a déjà permis ici, sinon par {@link Rfid#ouvrirNfc}.
+     *
+     * @param {function({envoyer: function({remplacer: boolean}): Promise<EtatPoste>}): void} rappel
+     * @param {function({numero: string, remplacer: boolean}): Promise<EtatPoste>} [envoi] - Appel au serveur ; dans un jeu, celui du lancement
+     * @returns {function(): void} Arrêt de l'écoute
+     * @interne Réservé à {@link Poste}.
+     */
+    surPassage(rappel, envoi = (corps) => this.api.postes.badge(corps)) {
+        const noter = creerPassages(() => globalThis.performance.now());
+        const arreter = this.lecteur.ecouter({
+            surBadge: ({ numero, source }) => {
+                const { ecart } = noter(numero);
+                if (this.ecoutesJeu.size || source === 'simule' || ecart < ANTI_REBOND) return;
+                rappel({ envoyer: ({ remplacer }) => envoi({ numero, remplacer }) });
+            },
+            surReserve: ({ numero }) => { noter(numero); },
+        });
+        let arrete = false;
+        if (this.sources().includes('nfc')) {
+            Promise.resolve(this.fenetre.navigator.permissions?.query({ name: 'nfc' }))
+                .then((permission) => (permission?.state === 'granted' && !arrete ? this.lecteur.nfc.demarrer() : null))
+                .catch(() => { /* NFC éteint, ou permission inconnue de ce navigateur */ });
+        }
+        return () => { arrete = true; arreter(); };
+    }
+
+    /**
      * Remet un passage aux jeux, sans son numéro.
      * @param {PassageBadge} passage
      * @private
@@ -138,6 +167,7 @@ export class Rfid {
         const fiche = this.noter(numero);
         const { badge, ecart } = fiche;
         const premier = !fiche.livre;
+        if (ecart >= ANTI_REBOND) this.api.poste?.signalerActivite(); // écran du musée : un badge passé compte comme une action
         for (const ecoute of [...this.ecoutesJeu]) {
             // Arrêtée par une écoute précédente, ou badge resté sur le lecteur
             if (!this.ecoutesJeu.has(ecoute) || ecart < ecoute.antiRebond) continue;
@@ -221,7 +251,7 @@ export class Rfid {
      *          badge gardé). `ecrit` : identifiant écrit sur le badge par Web NFC ; false si l'écriture a échoué (le badge est
      *          quand même enregistré), null s'il n'y avait rien à écrire
      * @throws {NavinumAPIError} `BADGE_NON_LU` (délai passé), `LECTEUR_INDISPONIBLE`, `BADGE_DEJA_UTILISE`,
-     *         `BADGE_DESACTIVE`, `BADGE_RESERVE`, `NON_IDENTIFIE`, `NON_AUTORISE` (invité), `TROP_DE_TENTATIVES`, `RESEAU`…
+     *         `BADGE_INCONNU`, `BADGE_DESACTIVE`, `BADGE_RESERVE`, `NON_IDENTIFIE`, `NON_AUTORISE` (invité), `TROP_DE_TENTATIVES`, `RESEAU`…
      * @interne
      *
      * @example

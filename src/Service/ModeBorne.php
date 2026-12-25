@@ -3,12 +3,15 @@
 namespace App\Service;
 
 use App\Entity\Exposition;
+use App\Entity\Poste;
 
 /**
  * Mode borne (appareil partagé du musée), lu par le socle et les jeux dans `modeBorne` de la configuration (#313).
  *
  * C'est l'exposition du lancement qui décide : sur place, toujours ; en ligne, jamais. La même étape peut donc être ouverte
  * dans les deux modes si son parcours est dans deux expositions. Ce qu'une étape avait enregistré avant n'est plus lu.
+ * Un écran du musée (poste) dont l'exposition est sur place est toujours une borne (#5), même pour un jeu d'une exposition
+ * en ligne : c'est un appareil partagé.
  * Sans exposition (« Aperçu » de l'admin, interactif ouvert seul), c'est le réglage de l'interactif.
  *
  * Un interactif dit qu'il sait tourner sur une borne en déclarant `modeBorne` dans son `configSchema`.
@@ -23,11 +26,17 @@ final class ModeBorne
         return true === ($config[self::CHAMP] ?? null);
     }
 
-    /** La configuration pour un lancement dans cette exposition ; inchangée sans exposition. */
-    public static function selon(?Exposition $exposition, array $config): array
+    /** Lancement sur place, d'après son poste puis son exposition ; null : ni l'un ni l'autre ne décide. */
+    public static function surPlace(?Exposition $exposition, ?Poste $poste = null): ?bool
     {
-        if (null !== $exposition) {
-            $config[self::CHAMP] = $exposition->estSurPlace();
+        return true === $poste?->getExposition()?->estSurPlace() ? true : $exposition?->estSurPlace();
+    }
+
+    /** La configuration pour un lancement dans cette exposition, depuis cet écran ; inchangée si rien ne décide. */
+    public static function selon(?Exposition $exposition, array $config, ?Poste $poste = null): array
+    {
+        if (null !== $surPlace = self::surPlace($exposition, $poste)) {
+            $config[self::CHAMP] = $surPlace;
         }
 
         return $config;

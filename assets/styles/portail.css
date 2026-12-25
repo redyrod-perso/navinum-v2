@@ -820,3 +820,65 @@ li:nth-child(5n+5) > .portail-pastille { background: var(--nv-joueur-5); }
 @media (prefers-reduced-motion: reduce) {
     .portail-interrupteur input, .portail-interrupteur input::after { transition: none; }
 }
+
+/* ------------------------------------------------------------------ Écran du musée (#5) */
+.portail-poste-joueur { max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--nv-graisse-forte); }
+.portail-poste-joueur[hidden], .portail-entete .nv-bouton[hidden] { display: none; }
+/* Téléphone debout : la place manque, le pseudo reste dans le menu de l'avatar */
+@media (max-width: 40rem) { .portail-poste-joueur { display: none; } }
+@media (max-width: 30rem) { .portail[data-poste] .portail-plein-ecran { display: none; } }
+.nv .portail-consigne-badge { margin: var(--nv-esp-4) 0; padding: var(--nv-esp-4); border: 2px dashed var(--nv-progression); border-radius: var(--nv-rayon); font-size: 1.25rem; font-weight: var(--nv-graisse-forte); text-align: center; }
+
+/* Message bref, par-dessus tout */
+.nv .portail-avis {
+    inset: auto 0 calc(var(--nv-esp-5) + env(safe-area-inset-bottom)); width: fit-content; max-width: min(100% - 2 * var(--nv-esp-4), 34rem); margin: 0 auto;
+    padding: var(--nv-esp-3) var(--nv-esp-5); border: 1px solid var(--nv-bordure-forte); border-radius: var(--nv-rayon-grand);
+    background: var(--nv-surface-haute); color: var(--nv-texte); box-shadow: var(--nv-ombre); font-size: 1.15rem; text-align: center;
+}
+/* Fin de session : opaque, plus rien du joueur n'est lisible */
+.portail-poste-fin { box-sizing: border-box; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: var(--nv-esp-4); border: 0; background: var(--nv-fond); color: var(--nv-texte); }
+.portail-poste-fin:popover-open { display: grid; place-content: center; }
+.nv .portail-poste-refus p { font-size: 1.25rem; text-align: center; }
+.nv .portail-poste-fin p { margin: 0; font-size: var(--nv-taille-titre-1); font-weight: var(--nv-graisse-forte); text-align: center; }
+
+/* « Choisis ton pseudo » : tout l'écran ; touches de 64 px, de 44 px au moins sur un téléphone couché */
+.portail-pseudo {
+    --portail-touche: 64px;
+    box-sizing: border-box; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: var(--nv-esp-4); border: 0; overflow: auto;
+    background: var(--nv-fond); color: var(--nv-texte);
+}
+.portail-pseudo[open] { display: grid; align-content: safe center; justify-content: center; grid-template-columns: min(100%, 50rem); gap: var(--nv-esp-3); }
+.nv .portail-pseudo :is(p, h2) { margin: 0; }
+.portail-pseudo-titre { font-size: var(--nv-taille-titre-1); text-align: center; }
+.portail-pseudo-saisie { display: flex; align-items: center; justify-content: center; gap: var(--nv-esp-3); }
+.portail-pseudo-saisie > span { white-space: nowrap; }
+.portail-pseudo-zone {
+    box-sizing: border-box; flex: 0 1 26rem; min-width: 0; min-height: var(--portail-touche); padding: var(--nv-esp-2) var(--nv-esp-4); overflow-wrap: anywhere;
+    border: 2px solid var(--nv-progression); border-radius: var(--nv-rayon); background: var(--nv-surface); font-size: 1.6rem; line-height: 1.6; text-align: center;
+}
+.portail-pseudo-zone::after { content: ""; display: inline-block; width: 2px; height: 1.1em; margin-left: 2px; background: var(--nv-progression-texte); vertical-align: text-bottom; }
+.portail-clavier, .portail-clavier-touches { display: grid; gap: var(--nv-esp-2); }
+.portail-clavier-rangee, .portail-clavier-bas { display: flex; justify-content: center; gap: var(--nv-esp-2); }
+.portail-touche {
+    flex: 0 1 72px; min-width: var(--portail-touche); min-height: var(--portail-touche); padding: 0 var(--nv-esp-2); border: 1px solid var(--nv-bordure-forte); border-radius: var(--nv-rayon);
+    background: var(--nv-surface); color: var(--nv-texte); font: inherit; font-size: 1.4rem; cursor: pointer; touch-action: manipulation;
+}
+.portail-touche:active { background: var(--nv-surface-haute); }
+.portail-clavier-bas .portail-touche { flex: 0 1 8rem; font-size: 1.1rem; }
+.portail-clavier-bas .portail-touche--espace { flex: 1 1 8rem; max-width: 22rem; }
+.portail-pseudo-actions { display: flex; justify-content: center; gap: var(--nv-esp-3); }
+.portail-pseudo-actions .nv-bouton { flex: 0 1 16rem; min-height: var(--portail-touche); font-size: 1.15rem; }
+/* Écran étroit : dix touches de 64 px n'y tiennent pas, les rangées s'enchaînent */
+@media (max-width: 47rem) and (min-height: 30.01rem) {
+    .portail-clavier-touches { grid-template-columns: repeat(auto-fill, minmax(var(--portail-touche), 1fr)); gap: 6px; }
+    .portail-clavier-rangee { display: contents; }
+}
+@media (max-height: 30rem) {
+    .portail-pseudo { --portail-touche: 44px; padding: var(--nv-esp-2) var(--nv-esp-4); }
+    .portail-pseudo[open] { gap: 6px; }
+    .portail-pseudo-titre { font-size: 1.1rem; }
+    .portail-pseudo-zone { padding-block: 0; font-size: 1.3rem; }
+    .portail-clavier, .portail-clavier-touches { gap: 5px; }
+    .portail-clavier-rangee, .portail-clavier-bas { gap: 6px; }
+    .portail-touche, .portail-pseudo-actions .nv-bouton { font-size: 1.1rem; }
+}

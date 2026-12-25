@@ -36,6 +36,7 @@ use App\Partie\Places;
 use App\Partie\Retour;
 use App\Partie\Signaux;
 use App\Partie\Vocaux;
+use App\Security\PorteeDeSession;
 use App\TempsReel\JournalNavigateur;
 use App\TempsReel\JournalTempsReel;
 use App\TempsReel\TempsReel;
@@ -472,7 +473,7 @@ class SessionController extends AbstractController
         ]);
     }
 
-    #[Route('/api/session/create', name: 'api_session_create', methods: ['POST'])]
+    #[Route('/api/session/create', name: 'api_session_create', methods: ['POST'], defaults: PorteeDeSession::JEU)]
     public function createSession(Request $request): JsonResponse
     {
         $data = json_decode($request->getContent(), true);
@@ -799,7 +800,7 @@ class SessionController extends AbstractController
         return $introuvable;
     }
 
-    #[Route('/api/session/{sessionId}/join', name: 'api_session_join', methods: ['POST'])]
+    #[Route('/api/session/{sessionId}/join', name: 'api_session_join', methods: ['POST'], defaults: PorteeDeSession::JEU)]
     public function joinSession(string $sessionId, Request $request): JsonResponse
     {
         $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
@@ -810,7 +811,7 @@ class SessionController extends AbstractController
      * Entrée dans un groupe par son code d'invitation (#105), public ou privé, quel que soit l'interactif qui appelle.
      * Code inconnu : 404 `SESSION_INTROUVABLE` ; trop d'essais depuis une adresse : 429 `TROP_DE_TENTATIVES`.
      */
-    #[Route('/api/session/code/{code}/join', name: 'api_session_code_join', methods: ['POST'])]
+    #[Route('/api/session/code/{code}/join', name: 'api_session_code_join', methods: ['POST'], defaults: PorteeDeSession::JEU)]
     public function joinParCode(string $code, Request $request): JsonResponse
     {
         $visiteur = $this->visiteurId();
@@ -962,7 +963,7 @@ class SessionController extends AbstractController
      * proposé par le placement, sinon 400 `DIFFICULTE_INVALIDE` ; déjà figé : 409 `DIFFICULTE_FIGEE`. `figer: true` fige
      * le niveau (sans effet s'il l'est déjà). Partie finie : 409 `PARTIE_TERMINEE`.
      */
-    #[Route('/api/session/{sessionId}/reglages', name: 'api_session_reglages', methods: ['POST'])]
+    #[Route('/api/session/{sessionId}/reglages', name: 'api_session_reglages', methods: ['POST'], defaults: PorteeDeSession::JEU)]
     public function reglages(string $sessionId, Request $request): JsonResponse
     {
         $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
@@ -1039,7 +1040,7 @@ class SessionController extends AbstractController
      * L'hôte exclut un joueur du lobby (#105) : corps `{ joueur }` (son nom). Le joueur exclu ne peut plus revenir dans
      * le groupe (403 `EXCLU`), ni renouveler son abonnement ; son nom est publié dans `session.exclusions`. → `{ session }`.
      */
-    #[Route('/api/session/{sessionId}/exclure', name: 'api_session_exclure', methods: ['POST'])]
+    #[Route('/api/session/{sessionId}/exclure', name: 'api_session_exclure', methods: ['POST'], defaults: PorteeDeSession::JEU)]
     public function exclure(string $sessionId, Request $request): JsonResponse
     {
         $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
@@ -1103,7 +1104,7 @@ class SessionController extends AbstractController
         return $action($session, $data, $index);
     }
 
-    #[Route('/api/session/{sessionId}/abonnement', name: 'api_session_abonnement', methods: ['POST'])]
+    #[Route('/api/session/{sessionId}/abonnement', name: 'api_session_abonnement', methods: ['POST'], defaults: PorteeDeSession::JEU)]
     public function abonnementSession(string $sessionId, Request $request): JsonResponse
     {
         $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
@@ -1130,7 +1131,7 @@ class SessionController extends AbstractController
      * Joueurs de la partie seulement ; forme et limites : {@see JournalNavigateur}. Débit : `journal_navigateur` par
      * visiteur (429 `TROP_DE_REQUETES`). Rien n'est gardé en base. → 202 `{ recus }`.
      */
-    #[Route('/api/session/{sessionId}/journal', name: 'api_session_journal', methods: ['POST'])]
+    #[Route('/api/session/{sessionId}/journal', name: 'api_session_journal', methods: ['POST'], defaults: PorteeDeSession::JEU)]
     public function journalNavigateur(string $sessionId, Request $request): JsonResponse
     {
         $contenu = $request->getContent();
@@ -1177,7 +1178,7 @@ class SessionController extends AbstractController
      * permis (`session.signaux.intervalle`) : 429 `TROP_DE_REQUETES`, le signal est ignoré. Journal : un bilan par
      * minute ({@see JournalSignaux}, #609). → 202.
      */
-    #[Route('/api/session/{sessionId}/signal', name: 'api_session_signal', methods: ['POST'])]
+    #[Route('/api/session/{sessionId}/signal', name: 'api_session_signal', methods: ['POST'], defaults: PorteeDeSession::JEU)]
     public function signal(string $sessionId, Request $request): JsonResponse
     {
         $contenu = $request->getContent();
@@ -1240,7 +1241,7 @@ class SessionController extends AbstractController
      * `PARTIE_TERMINEE` (partie pas en cours), 400 `VALIDATION` (fichier, type, durée, taille), 429 `TROP_DE_REQUETES`
      * (débit du joueur dans la partie ou du visiteur toutes parties confondues, ou place du serveur épuisée).
      */
-    #[Route('/api/session/{sessionId}/vocal', name: 'api_session_vocal', methods: ['POST'])]
+    #[Route('/api/session/{sessionId}/vocal', name: 'api_session_vocal', methods: ['POST'], defaults: PorteeDeSession::JEU)]
     public function vocal(string $sessionId, Request $request): JsonResponse
     {
         $nom = $sessionId;
@@ -1322,7 +1323,7 @@ class SessionController extends AbstractController
     }
 
     /** Lecture d'un message vocal (#265) : joueurs de la partie seulement, jamais mis en cache. */
-    #[Route('/api/session/{sessionId}/vocal/{fichier}', name: 'api_session_vocal_lire', methods: ['GET'])]
+    #[Route('/api/session/{sessionId}/vocal/{fichier}', name: 'api_session_vocal_lire', methods: ['GET'], defaults: PorteeDeSession::JEU)]
     public function lireVocal(string $sessionId, string $fichier, Request $request): JsonResponse|BinaryFileResponse
     {
         $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
@@ -1346,7 +1347,7 @@ class SessionController extends AbstractController
      * Signaler un message vocal reçu (#265) : journalisé pour l'organisateur (interactif, groupe, émetteur, joueur qui
      * signale) ; le message reste lisible jusqu'à la fin de la partie. Joueurs de la partie seulement. → 202.
      */
-    #[Route('/api/session/{sessionId}/vocal/{fichier}/signaler', name: 'api_session_vocal_signaler', methods: ['POST'])]
+    #[Route('/api/session/{sessionId}/vocal/{fichier}/signaler', name: 'api_session_vocal_signaler', methods: ['POST'], defaults: PorteeDeSession::JEU)]
     public function signalerVocal(string $sessionId, string $fichier, Request $request): JsonResponse
     {
         $nom = $sessionId;
@@ -1393,7 +1394,7 @@ class SessionController extends AbstractController
      * État partagé de la partie (#256) : `{ etat, version }` (`etat` null et `version` 0 tant que personne n'a écrit).
      * Joueurs de la partie seulement. À relire à chaque (re)connexion.
      */
-    #[Route('/api/session/{sessionId}/etat', name: 'api_session_etat_lire', methods: ['GET'])]
+    #[Route('/api/session/{sessionId}/etat', name: 'api_session_etat_lire', methods: ['GET'], defaults: PorteeDeSession::JEU)]
     public function lireEtat(string $sessionId, Request $request): JsonResponse
     {
         $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
@@ -1419,7 +1420,7 @@ class SessionController extends AbstractController
      * (version + 1), publié au groupe (`partie.etat-partage` → `{ etat, version, joueur }`). Ne compte ni pour le score
      * ni pour la victoire.
      */
-    #[Route('/api/session/{sessionId}/etat', name: 'api_session_etat_ecrire', methods: ['PUT'])]
+    #[Route('/api/session/{sessionId}/etat', name: 'api_session_etat_ecrire', methods: ['PUT'], defaults: PorteeDeSession::JEU)]
     public function ecrireEtat(string $sessionId, Request $request): JsonResponse
     {
         $contenu = $request->getContent();
@@ -1481,7 +1482,7 @@ class SessionController extends AbstractController
         return ['etat' => json_decode($partage['json'], false), 'version' => (int) ($partage['version'] ?? 0)];
     }
 
-    #[Route('/api/session/{sessionId}', name: 'api_session_get', methods: ['GET'])]
+    #[Route('/api/session/{sessionId}', name: 'api_session_get', methods: ['GET'], defaults: PorteeDeSession::JEU)]
     public function getSessionInfo(string $sessionId, Request $request): JsonResponse
     {
         $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
@@ -1500,14 +1501,16 @@ class SessionController extends AbstractController
         return new JsonResponse(['session' => self::publique($session)]);
     }
 
-    #[Route('/api/session/{sessionId}/leave', name: 'api_session_leave', methods: ['POST'])]
+    #[Route('/api/session/{sessionId}/leave', name: 'api_session_leave', methods: ['POST'], defaults: PorteeDeSession::JEU)]
     public function leaveSession(string $sessionId, Request $request): JsonResponse
     {
         $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
         $data = json_decode($request->getContent(), true);
         $revenir = \is_array($data) && true === ($data['revenir'] ?? false);
 
-        return $this->sessions->sousVerrou($sessionId, fn () => $this->quitter($sessionId, $revenir));
+        $visiteur = $this->visiteurId() ?? $this->configurations->joueurDuPoste(\is_array($data) ? $data['launchToken'] ?? null : null);
+
+        return $this->sessions->sousVerrou($sessionId, fn () => $this->quitter($sessionId, $visiteur, $revenir));
     }
 
     /**
@@ -1517,9 +1520,8 @@ class SessionController extends AbstractController
      * partie finie) il est retiré du groupe. Un joueur qui a fini sa part d'une épreuve encore en cours (#609) reste au
      * classement, sans pouvoir revenir.
      */
-    private function quitter(string $sessionId, bool $revenir = false): JsonResponse
+    private function quitter(string $sessionId, ?string $visiteur, bool $revenir = false): JsonResponse
     {
-        $visiteur = $this->visiteurId();
         if (null === $visiteur) {
             return self::nonIdentifie();
         }
@@ -1621,7 +1623,7 @@ class SessionController extends AbstractController
      * d'un joueur absent depuis `x-navinum.repartition.absence` secondes est redistribuée aux présents. Partie sans
      * informations réparties : part vide.
      */
-    #[Route('/api/session/{sessionId}/part', name: 'api_session_part', methods: ['GET'])]
+    #[Route('/api/session/{sessionId}/part', name: 'api_session_part', methods: ['GET'], defaults: PorteeDeSession::JEU)]
     public function part(string $sessionId, Request $request): JsonResponse
     {
         $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
@@ -1746,7 +1748,7 @@ class SessionController extends AbstractController
         ]);
     }
 
-    #[Route('/api/session/{sessionId}/start', name: 'api_session_start', methods: ['POST'])]
+    #[Route('/api/session/{sessionId}/start', name: 'api_session_start', methods: ['POST'], defaults: PorteeDeSession::JEU)]
     public function startSession(string $sessionId, Request $request): JsonResponse
     {
         $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
@@ -1865,7 +1867,7 @@ class SessionController extends AbstractController
      * Erreurs : 409 `ENCHAINEMENT_NON_DECLARE`, 403 `NON_LEADER`, 409 `PARTIE_TERMINEE` (lobby ou partie finie),
      * 400 `VALIDATION`.
      */
-    #[Route('/api/session/{sessionId}/epreuve', name: 'api_session_epreuve', methods: ['POST'])]
+    #[Route('/api/session/{sessionId}/epreuve', name: 'api_session_epreuve', methods: ['POST'], defaults: PorteeDeSession::JEU)]
     public function epreuveSuivante(string $sessionId, Request $request): JsonResponse
     {
         $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
@@ -1901,7 +1903,7 @@ class SessionController extends AbstractController
      * `ENCHAINEMENT_NON_DECLARE` (sans enchaînement, la fin de l'épreuve termine la partie), 403 `NON_LEADER`, 409
      * `PARTIE_TERMINEE`.
      */
-    #[Route('/api/session/{sessionId}/terminer', name: 'api_session_terminer', methods: ['POST'])]
+    #[Route('/api/session/{sessionId}/terminer', name: 'api_session_terminer', methods: ['POST'], defaults: PorteeDeSession::JEU)]
     public function terminerPartie(string $sessionId, Request $request): JsonResponse
     {
         $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
@@ -1975,7 +1977,7 @@ class SessionController extends AbstractController
      * est réglé sans point, comme avec `reponse: null` (temps écoulé dit par le jeu, jamais refusé). Élément que le
      * joueur n'a pas commencé (`/commencer`) : 409 `ELEMENT_NON_COMMENCE`, rien ne change.
      */
-    #[Route('/api/session/{sessionId}/verifier', name: 'api_session_verifier', methods: ['POST'])]
+    #[Route('/api/session/{sessionId}/verifier', name: 'api_session_verifier', methods: ['POST'], defaults: PorteeDeSession::JEU)]
     public function verifier(string $sessionId, Request $request): JsonResponse
     {
         $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
@@ -2079,7 +2081,7 @@ class SessionController extends AbstractController
      * Sans `element` : zone élargie si possible, sinon le texte suivant du premier élément non réglé qui en a encore.
      * Élément verrouillé : 409 `VERROUILLE` ; élément déjà réglé ou sans indice : 409 `CONFLIT`.
      */
-    #[Route('/api/session/{sessionId}/indice', name: 'api_session_indice', methods: ['POST'])]
+    #[Route('/api/session/{sessionId}/indice', name: 'api_session_indice', methods: ['POST'], defaults: PorteeDeSession::JEU)]
     public function indice(string $sessionId, Request $request): JsonResponse
     {
         $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
@@ -2128,7 +2130,7 @@ class SessionController extends AbstractController
      * les éléments joués sont trouvés ou passés. Option absente : 409 `CONFLIT` ; rang hors de la partie (non tiré,
      * inconnu) : 400 `VALIDATION` ; élément verrouillé : 409 `VERROUILLE`.
      */
-    #[Route('/api/session/{sessionId}/passer', name: 'api_session_passer', methods: ['POST'])]
+    #[Route('/api/session/{sessionId}/passer', name: 'api_session_passer', methods: ['POST'], defaults: PorteeDeSession::JEU)]
     public function passer(string $sessionId, Request $request): JsonResponse
     {
         $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
@@ -2169,7 +2171,7 @@ class SessionController extends AbstractController
      * l'horloge de l'appareil). Rien n'est publié au groupe. Élément hors de la partie : 400 `VALIDATION` ; verrouillé :
      * 409 `VERROUILLE`.
      */
-    #[Route('/api/session/{sessionId}/commencer', name: 'api_session_commencer', methods: ['POST'])]
+    #[Route('/api/session/{sessionId}/commencer', name: 'api_session_commencer', methods: ['POST'], defaults: PorteeDeSession::JEU)]
     public function commencer(string $sessionId, Request $request): JsonResponse
     {
         $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
@@ -2208,7 +2210,7 @@ class SessionController extends AbstractController
      * Épreuve : à l'échéance, n'importe quel joueur demande la fin (idempotent) ; le serveur décide du résultat. Avant
      * l'échéance, l'état courant est renvoyé sans changement.
      */
-    #[Route('/api/session/{sessionId}/fin', name: 'api_session_fin', methods: ['POST'])]
+    #[Route('/api/session/{sessionId}/fin', name: 'api_session_fin', methods: ['POST'], defaults: PorteeDeSession::JEU)]
     public function fin(string $sessionId, Request $request): JsonResponse
     {
         $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
@@ -2282,7 +2284,7 @@ class SessionController extends AbstractController
         return new JsonResponse($reponse + ['session' => self::publique($enregistree)]);
     }
 
-    #[Route('/api/session/{sessionId}/score', name: 'api_session_score', methods: ['POST'])]
+    #[Route('/api/session/{sessionId}/score', name: 'api_session_score', methods: ['POST'], defaults: PorteeDeSession::JEU)]
     public function updateScore(string $sessionId, Request $request): JsonResponse
     {
         $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)

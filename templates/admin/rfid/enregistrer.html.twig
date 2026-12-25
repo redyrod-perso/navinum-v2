@@ -1,0 +1,28 @@
+{% extends 'admin/layout.html.twig' %}
+{% block title %}Enregistrer des badges{% endblock %}
+{% block body %}
+<nav aria-label="Fil d'Ariane"><ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ path('admin_rfid_index') }}">Badges RFID</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Enregistrer des badges</li>
+</ol></nav>
+<h1 class="h3 mb-3">Enregistrer des badges</h1>
+<p>Choisissez le groupe, puis passez les badges l'un après l'autre sur le lecteur. Chacun reçoit un repère numéroté (« Badge 12 »),
+    à noter dessus : son numéro ne sera jamais affiché.</p>
+<form class="card" method="post" style="max-width: 480px"><div class="card-body">
+    <input type="hidden" name="_token" value="{{ csrf_token('badge_enregistrer') }}">
+    <div class="mb-3">
+        <label class="form-label" for="groupe">Groupe</label>
+        <select class="form-select" id="groupe" name="groupe" onchange="this.form.numero.focus()">
+            <option value="">Sans groupe</option>
+            {% for id, nom in groupes %}<option value="{{ id }}"{{ id == choisi ? ' selected' }}>{{ nom }}</option>{% endfor %}
+        </select>
+        <div class="form-text">Un nouveau groupe se crée dans <a href="{{ path('admin_rfid_groupe_index') }}">Groupes de badges</a>.</div>
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="numero">Badge</label>
+        <input class="form-control" type="text" id="numero" name="numero" autocomplete="off" required autofocus placeholder="Passer un badge…">
+    </div>
+    <button class="btn btn-primary" type="submit">Enregistrer</button>
+    <a class="btn btn-outline-secondary" href="{{ path('admin_rfid_index') }}">Terminer</a>
+</div></form>
+{% endblock %}
