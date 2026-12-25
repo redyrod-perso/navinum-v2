@@ -2785,7 +2785,7 @@ hauteur manque le plus.
     paysage) : deux images qui se partagent la place restante, côte à côte en paysage et l'une sous l'autre
     en portrait, grâce aux *container queries*
     (`container-type: size` puis `width: min(100cqw, 100cqh * ratio)`). Le zoom agrandit l'image dans son cadre, qui
-    défile seul. Le choix de la scène au lancement garde ses boutons en bas de l'écran. En fin de partie, le résultat s'affiche avant les images ;
+    défile seul. Le choix de la scène au lancement garde ses boutons en bas de l'écran. En fin de partie, le résultat s'affiche seul (1.13.0) ;
   - **quiz** (1.6.0, #427) : **places réservées**, l'exemple pour un jeu riche en texte. Chaque bloc a une hauteur
     fixe (lignes coupées, `line-clamp`), la réponse s'écrit dans une zone déjà en place, l'anecdote prend la case de
     l'image : rien ne bouge quand la réponse arrive. Score arcade rendu par React avec les classes `nv-arcade`. En

@@ -306,10 +306,22 @@ function Jeu({ partie, etat, scene, config, agir, erreur, lance, duPoste, joueur
     const moi = etat.joueurs.find((j) => j.moi) || { score: 0, erreurs: 0, indices: 0 };
     const compteur = compteurArcade({ trouvees: trouvees.length, total: jeu ? jeu.total : 7, restant, erreurs: moi.erreurs, termine });
 
+    const alerte = erreur && <p className="nv-alerte nv-alerte--erreur sd-erreur" role="alert">{erreur}</p>;
+    // Fin de partie : le résultat seul, comme dans les autres jeux (ni images ni outils)
+    if (termine) {
+        return (
+            <main className="sd-fini">
+                {alerte}
+                <Fin etat={etat} gains={gains} partie={partie} lance={lance} borne={Boolean(config.modeBorne)} duPoste={duPoste} joueurSuivant={joueurSuivant} rejouerSeul={rejouerSeul} />
+                {scene.credit && <p className="nv-petit nv-doux sd-credit">{scene.credit}</p>}
+            </main>
+        );
+    }
+
     // Écran de jeu (#427, partie 3/4) : score façon arcade entre les coins Navinum, une ligne d'annonce réservée, les
-    // deux images, les outils (zoom, indice) en boutons-icônes. Consigne, crédit et anecdotes sous les images.
+    // deux images, les outils (zoom, indice) en boutons-icônes. Tout tient dans l'écran, sans défilement.
     return (
-        <main className={`sd-jeu${termine ? ' sd-jeu--termine' : ''}`}>
+        <main className="sd-jeu">
             <header className="sd-hud">
                 <p className={`nv-arcade sd-arcade${compteur.urgent ? ' sd-arcade--urgent' : ''}`} role="img" aria-label={compteur.libelle}>
                     <BlocArcade libelle="Trouvées" valeur={compteur.trouvees} />
@@ -320,41 +332,26 @@ function Jeu({ partie, etat, scene, config, agir, erreur, lance, duPoste, joueur
             <h1 className="sd-titre sd-titre-scene">{scene.titre}{scene.niveau === 'difficile' && <span className="nv-badge sd-badge-niveau">Difficile</span>}</h1>
             <p className="sd-annonce" aria-live="polite">{annonce}</p>
             <p className="sd-position nv-lecteur" aria-live="polite">{position}</p>
-            <p className="sd-consigne nv-doux">{termine ? '' : (config.mode === 'cooperatif'
+            <p className="sd-consigne nv-doux">{config.mode === 'cooperatif'
                 ? 'Avec ton équipe, touche les différences sur l’une ou l’autre image. Un mauvais clic coûte des points.'
-                : 'Touche une différence sur l’une ou l’autre image : le premier qui la trouve marque. Un mauvais clic coûte des points.')}</p>
-            {!termine && <p id="sd-aide-clavier" className="nv-petit nv-doux sd-aide-clavier">Au clavier : flèches pour déplacer le viseur (Maj pour un pas fin, Origine pour le recentrer), Entrée ou Espace pour désigner une différence.</p>}
-            {erreur && <p className="nv-alerte nv-alerte--erreur sd-erreur" role="alert">{erreur}</p>}
+                : 'Touche une différence sur l’une ou l’autre image : le premier qui la trouve marque. Un mauvais clic coûte des points.'}</p>
+            <p id="sd-aide-clavier" className="nv-petit nv-doux sd-aide-clavier">Au clavier : flèches pour déplacer le viseur (Maj pour un pas fin, Origine pour le recentrer), Entrée ou Espace pour désigner une différence.</p>
+            {alerte}
 
             <div className="sd-images" style={{ '--sd-zoom': zoom }}>
-                <Scene image={scene.image} alt={`Image d'origine : ${scene.texteAlternatif || scene.titre}`} scene={scene} trouvees={trouvees} rate={rate} indice={indice} onPoint={cliquer} desactive={termine}
+                <Scene image={scene.image} alt={`Image d'origine : ${scene.texteAlternatif || scene.titre}`} scene={scene} trouvees={trouvees} rate={rate} indice={indice} onPoint={cliquer}
                     viseur={viseur} onViseur={deplacerViseur} aide="sd-aide-clavier" />
-                <Scene image={scene.imageModifiee} alt={`Image modifiée : ${scene.texteAlternatif || scene.titre}`} scene={scene} trouvees={trouvees} rate={rate} indice={indice} onPoint={cliquer} desactive={termine}
+                <Scene image={scene.imageModifiee} alt={`Image modifiée : ${scene.texteAlternatif || scene.titre}`} scene={scene} trouvees={trouvees} rate={rate} indice={indice} onPoint={cliquer}
                     viseur={viseur} onViseur={deplacerViseur} aide="sd-aide-clavier" />
             </div>
             <div className="sd-outils" role="group" aria-label="Outils">
                 <button type="button" className="sd-outil" onClick={() => setZoom((z) => Math.min(2.5, z + 0.5))} disabled={zoom >= 2.5} aria-label="Agrandir les images"><Icone nom="plus" /></button>
                 <button type="button" className="sd-outil" onClick={() => setZoom((z) => Math.max(1, z - 0.5))} disabled={zoom <= 1} aria-label="Réduire les images"><Icone nom="moins" /></button>
-                {!termine && <button type="button" className="sd-outil" onClick={demanderIndice} aria-label="Indice (coûte des points)" title="Un indice coûte des points"><Icone nom="indice" /></button>}
+                <button type="button" className="sd-outil" onClick={demanderIndice} aria-label="Indice (coûte des points)" title="Un indice coûte des points"><Icone nom="indice" /></button>
                 {/* Sortie pendant le jeu (#532) : la partie est quittée (plus de reprise), retour à l'entrée */}
-                {!termine && <button type="button" className="sd-outil" onClick={() => agir(() => partie.quitter())} aria-label="Quitter la partie" title="Quitter la partie"><Icone nom="quitter" /></button>}
+                <button type="button" className="sd-outil" onClick={() => agir(() => partie.quitter())} aria-label="Quitter la partie" title="Quitter la partie"><Icone nom="quitter" /></button>
             </div>
             {scene.credit && <p className="nv-petit nv-doux sd-credit">{scene.credit}</p>}
-
-            {termine && <Fin etat={etat} gains={gains} partie={partie} lance={lance} borne={Boolean(config.modeBorne)} duPoste={duPoste} joueurSuivant={joueurSuivant} rejouerSeul={rejouerSeul} />}
-
-            <section className="nv-panneau sd-anecdotes" aria-label="Différences trouvées">
-                <h2>Ce que tu as découvert</h2>
-                {trouvees.length === 0 && <p className="nv-doux">Chaque différence trouvée dévoile une anecdote.</p>}
-                <ol>
-                    {trouvees.map((t) => (
-                        <li key={t.index} className="nv-apparition">
-                            <strong>{t.revele.libelle}</strong> <span className="nv-petit nv-doux">— trouvée par {t.joueur}</span>
-                            {t.revele.anecdote && <p>{t.revele.anecdote}</p>}
-                        </li>
-                    ))}
-                </ol>
-            </section>
         </main>
     );
 }
