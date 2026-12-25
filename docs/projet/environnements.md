@@ -155,7 +155,7 @@ docker compose -f docker-compose.yaml -f docker-compose.dev.yaml up -d
 | Site, admin, API | http://localhost:8002 | https://localhost:8443 |
 | Interactifs | http://interactif.localhost:8002 | https://interactif.localhost:8443 |
 
-- **Principe** : `docker-compose.https.yaml` lance FrankenPHP avec `Caddyfile.https`, qui importe le `Caddyfile` commun
+- **Principe** : `docker-compose.https.yaml` lance FrankenPHP avec `Caddyfile-https`, qui importe le `Caddyfile` commun
   sans le changer et ajoute devant lui un bloc HTTPS. Ce bloc transmet en `http` au port 80 du même conteneur, avec
   `X-Forwarded-Proto`, comme Traefik en production. Un Traefik local demanderait un conteneur de plus et des certificats
   à fabriquer soi-même. Le fichier règle aussi `NAVINUM_URL`, `INTERACTIFS_URL`, `RESSOURCES_URL` et `DEFAULT_URI` : CORS,

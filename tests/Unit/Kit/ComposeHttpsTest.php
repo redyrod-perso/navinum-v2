@@ -37,7 +37,7 @@ final class ComposeHttpsTest extends TestCase
         $ports = $services['app']['ports'];
         $this->assertInstanceOf(TaggedValue::class, $ports);
         $this->assertSame('override', $ports->getTag(), 'sinon Compose ajoute ces ports à ceux du mode http');
-        $caddyfile = self::lire('Caddyfile.https');
+        $caddyfile = self::lire('Caddyfile-https');
         foreach (['NAVINUM_URL', 'INTERACTIFS_URL'] as $nom) {
             $adresse = parse_url($adresses[$nom]);
             $this->assertSame('https', $adresse['scheme']);
@@ -54,13 +54,13 @@ final class ComposeHttpsTest extends TestCase
 
     public function testLeCaddyfileCommunEstImporteEtNeChangePas(): void
     {
-        $this->assertMatchesRegularExpression('{^import /etc/frankenphp/Caddyfile$}m', self::lire('Caddyfile.https'));
+        $this->assertMatchesRegularExpression('{^import /etc/frankenphp/Caddyfile$}m', self::lire('Caddyfile-https'));
         $commun = self::lire('Caddyfile');
         $this->assertStringContainsString("\tauto_https off\n", $commun);
         $this->assertMatchesRegularExpression('/^:80 \{$/m', $commun);
         foreach (['docker-compose.yaml', 'docker-compose.dev.yaml', 'docker-compose.prod.yml', 'bin/compose-prod', 'bin/deployer', '.env'] as $fichier) {
             $contenu = self::lire($fichier);
-            $this->assertStringNotContainsString('Caddyfile.https', $contenu, $fichier);
+            $this->assertStringNotContainsString('Caddyfile-https', $contenu, $fichier);
             $this->assertStringNotContainsString('docker-compose.https', $contenu, $fichier);
         }
     }

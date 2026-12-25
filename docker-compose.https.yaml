@@ -11,7 +11,7 @@ x-adresses: &adresses
 
 services:
     app:
-        command: ["--config", "/etc/frankenphp/Caddyfile.https", "--adapter", "caddyfile"]
+        command: ["--config", "/etc/frankenphp/Caddyfile-https", "--adapter", "caddyfile"]
         environment:
             <<: *adresses
         # 8443 : HTTPS ; 8002 : renvoi vers HTTPS (les anciennes adresses et favoris marchent encore)
@@ -19,7 +19,7 @@ services:
             - "8443:443"
             - "8002:8080"
         volumes:
-            - ./Caddyfile.https:/etc/frankenphp/Caddyfile.https:ro
+            - ./Caddyfile-https:/etc/frankenphp/Caddyfile-https:ro
 
     # Mêmes adresses : le worker construit aussi des liens (e-mails)
     worker:
