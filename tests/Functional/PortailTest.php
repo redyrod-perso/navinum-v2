@@ -72,7 +72,7 @@ class PortailTest extends WebTestCase
         $this->assertTrue($etape['lancable']);
         // Présentation de l'interactif au visiteur (#317) : texte court, texte complet (du manifeste), images
         $this->assertArrayHasKey('synopsis', $etape['interactif']);
-        $this->assertStringStartsWith('Quiz à choix multiples', (string) $etape['interactif']['description']);
+        $this->assertStringStartsWith('Choisis un thème', (string) $etape['interactif']['description']);
         $this->assertIsList($etape['interactif']['images']);
 
         // Exposition terminée : masquée

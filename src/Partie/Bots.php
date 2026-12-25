@@ -126,7 +126,7 @@ final class Bots
         $humain = $session['players'][$presents[0]];
         $pris = array_map(static fn (array $j): string => mb_strtolower(trim((string) ($j['name'] ?? ''))), $session['players']);
         $libres = array_values(array_filter($declaration['noms'], static fn (string $nom): bool => !\in_array(mb_strtolower(trim($nom)), $pris, true)));
-        $nom = [] !== $libres ? $libres[random_int(0, \count($libres) - 1)] : $declaration['noms'][0].' (bot)';
+        $nom = [] !== $libres ? $libres[random_int(0, \count($libres) - 1)] : $declaration['noms'][0].' (robot)';
         $session['bots'] = [[
             'id' => self::ID,
             'name' => $nom,

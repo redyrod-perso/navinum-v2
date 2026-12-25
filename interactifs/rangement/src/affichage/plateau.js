@@ -110,7 +110,7 @@ export class Plateau {
             const qui = this.dockers[docker.id] || { nom: this.textes.docker, initiale: '?' };
             const noeud = el('div', { class: `en-docker en-docker--${docker.id + 1}${qui.bot ? ' en-docker--bot' : ''}` },
                 el('span', { class: 'en-docker__perso' }, svg(dessinDocker(qui.bot)), el('span', { class: 'en-docker__initiale' }, qui.initiale)),
-                qui.bot ? el('span', { class: 'en-docker__bot' }, 'bot') : null);
+                qui.bot ? el('span', { class: 'en-docker__bot' }, 'robot') : null);
             this.pions.set(docker.id, noeud);
             this.calque.append(noeud);
         });

@@ -23,10 +23,10 @@ export function resumeBilan(b, t) {
         + ` · ${b.score} points`;
 }
 
-/** Nom d'un docker à l'écran : « toi » pour le joueur de la page, « (bot) » après un bot. */
+/** Nom d'un docker à l'écran : « toi » pour le joueur de la page, « (robot) » après un bot. */
 export function nomAffiche(j, moi) {
     if (j.nom === moi) return 'toi';
-    return j.bot ? `${j.nom} (bot)` : j.nom;
+    return j.bot ? `${j.nom} (robot)` : j.nom;
 }
 
 /**

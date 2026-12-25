@@ -7,6 +7,13 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.88.1] - 2026-12-24
+
+### Changed
+- **« robot » au lieu de « bot »** dans ce que lit le joueur (#618) : notifications des coins Navinum (« Pinceau (robot) joue
+  avec toi », points, victoire) et message d'erreur d'un robot animé par un autre appareil. Noms techniques inchangés
+  (`partie.bots()`, `joueur.bot`, `x-navinum.bot`).
+
 ## [0.88.0] - 2026-12-24
 
 Une seule version pour les tickets du lot (#500, #501, #503 partie 2/2, #610, #611, #614).

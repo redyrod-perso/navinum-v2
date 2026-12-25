@@ -125,7 +125,7 @@ function ecranAccueil() {
             el('p', {}, `Joueur : ${jeu.joueur?.pseudo ?? ''}`),
             el('p', {}, `Record personnel : ${nombre(jeu.memoire.record)} points`),
             el('p', { class: 'nv-doux' }, `${total} niveau${total > 1 ? 'x' : ''}, ${jeu.config.vies} vies au départ.`),
-            el('p', { class: 'nv-doux' }, `Adversaire : un mineur animé par le jeu (bot, niveau ${niveauDuBot()}).`),
+            el('p', { class: 'nv-doux' }, `Adversaire : un mineur animé par le jeu (robot, niveau ${niveauDuBot()}).`),
             ...boutons),
         regles());
     app.querySelector('button')?.focus();
@@ -168,7 +168,7 @@ function ecranFin({ terminee, rang = null }) {
         el('span', { class: 'dv-rang__numero dv-chiffre' }, totaux[k]),
         pastille(k),
         el('span', { class: 'dv-rang__nom' }, k === MOI ? `${partie.noms[k]} (toi)` : partie.noms[k],
-            partie.bots[k] ? el('span', { class: 'dv-carte__bot' }, ' bot') : null),
+            partie.bots[k] ? el('span', { class: 'dv-carte__bot' }, ' robot') : null),
         el('span', { class: 'dv-rang__points dv-chiffre' }, `${nombre(partie.scores[k])} pts`))))
         : null;
     afficher(el('section', { class: 'nv-panneau nv-pile' },
@@ -193,7 +193,7 @@ function ecranFin({ terminee, rang = null }) {
 function joueursDeLaPartie(pseudo) {
     const nom = pseudo || 'Toi';
     const libres = (jeu.bot?.noms ?? []).filter((n) => n.toLocaleLowerCase('fr') !== nom.toLocaleLowerCase('fr'));
-    const nomBot = libres.length ? libres[Math.floor(Math.random() * libres.length)] : 'Bot';
+    const nomBot = libres.length ? libres[Math.floor(Math.random() * libres.length)] : 'Robot';
     return [{ nom, bot: false }, { nom: nomBot, bot: true }];
 }
 
@@ -286,7 +286,7 @@ function carteJoueur(rang) {
     pastille(rang),
     el('span', { class: 'dv-carte__nom' }, partie.noms[rang],
         rang === MOI ? el('span', { class: 'dv-carte__vous' }, ' (toi)') : null,
-        bot ? el('span', { class: 'dv-carte__bot' }, ' bot') : null),
+        bot ? el('span', { class: 'dv-carte__bot' }, ' robot') : null),
     vues.pourcentage,
     vues.vies);
     return vues;
@@ -693,7 +693,7 @@ function ecranClassement(etat, rang, voirCartel) {
         el('span', { class: 'dv-rang__numero dv-chiffre' }, c.rang),
         pastille(c.joueur),
         el('span', { class: 'dv-rang__nom' }, c.joueur === MOI ? `${partie.noms[c.joueur]} (toi)` : partie.noms[c.joueur],
-            partie.bots[c.joueur] ? el('span', { class: 'dv-carte__bot' }, ' bot') : null,
+            partie.bots[c.joueur] ? el('span', { class: 'dv-carte__bot' }, ' robot') : null,
             el('span', { class: 'dv-rang__detail' }, `${Math.floor(c.pourcentage)} % dévoilés · ${c.viesPerdues} vie${c.viesPerdues > 1 ? 's' : ''} perdue${c.viesPerdues > 1 ? 's' : ''}${c.elimine ? ' · éliminé' : ''}`)),
         el('span', { class: 'dv-rang__points dv-chiffre' }, `+${nombre(c.points)} pts`)))),
         el('p', { class: 'nv-petit' }, `Total après ${partie.numero + 1} manche${partie.numero ? 's' : ''} : `,

@@ -2608,12 +2608,12 @@ test('bandeau (#332) : le bot porte la marque « bot » (arrivée au départ, po
     await partie.rejoindre('BotBandeau', 'Léa');
     await partie.demarrer('salle-1');
     await flush();
-    assert.deepEqual(textes(), ['Pinceau (bot) joue avec toi'], 'le bot est annoncé une fois, marqué « bot »');
+    assert.deepEqual(textes(), ['Pinceau (robot) joue avec toi'], 'le bot est annoncé une fois, marqué « robot »');
     const avecBot = (score) => partie.recevoir({ ...etat.session, bots: [{ ...etat.session.bots[0], score }] });
     avecBot(1);
-    assert.ok(textes().includes('Pinceau (bot) marque un point'));
+    assert.ok(textes().includes('Pinceau (robot) marque un point'));
     avecBot(2);
-    assert.ok(textes().includes('Pinceau (bot) gagne la partie'), 'victoire du bot, marquée « bot »');
+    assert.ok(textes().includes('Pinceau (robot) gagne la partie'), 'victoire du bot, marquée « robot »');
     assert.equal(textes().filter(t => t.includes('joue avec toi')).length, 1, 'pas annoncé deux fois');
     await partie.quitter();
     api.bandeau.masquer();
