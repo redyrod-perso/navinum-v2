@@ -748,7 +748,7 @@ Lecture :
   publiée). `Deroulement::terminer()` ne passe plus la partie à `finished` quand elle est active : l'épreuve est figée
   (`epreuve.fin`), la partie reste `playing` (donc rien à changer pour la présence, les signaux, l'état partagé, les
   messages vocaux, le retour ni « En partie » du portail).
-- `POST /api/session/{id}/epreuve` (`SessionController::epreuveSuivante()`, contrôles communs `parLeLeader()`) :
+- `POST /api/session/{id}/epreuve` (`PartieEpreuveController::epreuveSuivante()`, contrôles communs `parLeLeader()`) :
   `Enchainement::suivante()` archive l'épreuve finie dans `session.epreuves` (50 au plus : rang, clé, résultat,
   gagnant, fin, scores par libellé), efface `indicesVus` et `passes` des joueurs, redémarre l'épreuve
   (`Deroulement::demarrer()` remet `score`, `erreurs`, `indices`, `resolus`, `essais`) avec `rang` +1 et son `debut`,
@@ -777,7 +777,7 @@ Lecture :
   d'être révélés. `Indices::indiceTexte()` : progression par joueur (`players[].indicesVus`) ou commune
   (`epreuve.indices`, textes révélés publiés avec `reste`, le nombre d'indices encore disponibles) avec `equipe` dans
   une épreuve partagée ; compte `indices` +1.
-- `SessionController::indice()` : `{ element? }` ; zone élargie d'abord (comportement d'origine), puis texte.
+- `PartieEpreuveController::indice()` : `{ element? }` ; zone élargie d'abord (comportement d'origine), puis texte.
 - Tests : `PartieIndicesTest` (Archives oubliées : indices d'équipe, ordre, fin de liste, rien d'exposé avant la
   demande ; quiz : chacun les siens ; liste non secrète ignorée ; élément verrouillé) ; zone : `PartieTrouvaillesTest`.
 
@@ -848,9 +848,10 @@ Lecture :
   | `Indices` | `indices` (#259), compte des indices | `indicesTexte()`, `indiceTexte()`, `compterIndice()` |
   | `Cooperation` | indice de coopération (#283) | `cooperation()` |
 
-  Appelants : `SessionController` (routes `start`, `verifier`, `indice`, `passer`, `fin`, publication) et
-  `SessionScoreVerifier` (score contrôlé). Tests : `tests/Unit/Partie/EpreuveTest.php` et les `Partie*Test` fonctionnels ;
-  garde-fou `EpreuveDecoupeTest` (300 lignes au plus par fichier, classes finales sans propriété, méthodes statiques).
+  Appelants : `Api\PartieEpreuveController` (routes `start`, `verifier`, `indice`, `passer`, `commencer`, `fin`),
+  `SessionController` (départ d'un joueur) et `SessionScoreVerifier` (score contrôlé). Tests :
+  `tests/Unit/Partie/EpreuveTest.php` et les `Partie*Test` fonctionnels ; garde-fou `EpreuveDecoupeTest` (300 lignes au
+  plus par fichier, classes finales sans propriété, méthodes statiques).
 - **Socle générique** : le moteur (`src/Partie`, contrôleurs des parties, gamification, portail, `ConfigSchema`, module
   `multijoueur`) ne contient aucun nom ni comportement propre à un jeu (vérifié par
   `tests/Unit/Partie/SocleGeneriqueTest.php`) ; un besoin d'un jeu devient une option générique de la déclaration. Les

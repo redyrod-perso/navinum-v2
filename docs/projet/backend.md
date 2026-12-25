@@ -18,11 +18,18 @@
   `Cooperation`. Une nouvelle règle va dans la classe de son domaine (tableau dans `interactifs.md`, « Champs secrets
   et vérification par le serveur ») ; aucun fichier de plus de 300 lignes. Les contrôleurs des parties gardent le HTTP
   (contrôles et codes d'erreur) et le verrou de la partie, et appellent ces classes.
-- **Contrôleurs des parties** (#633, découpage de `SessionController` en cours, sans changement de comportement) :
-  `Api\PartieVocalController` (messages vocaux), `Api\PartieInvitationsController` (invitations nominatives : envoi, liste,
-  réponse), `Api\PartieTempsReelController` (abonnement, signaux, état partagé, journal du navigateur) ; le reste (créer,
-  rejoindre, régler, quitter, épreuve) est encore dans `SessionController`. Pas de classe mère : ils se partagent des
-  services sans état de `src/Partie/`, un rôle chacun :
+- **Contrôleurs des parties** (#633), un par domaine, 800 lignes au plus :
+
+  | Contrôleur | Routes |
+  |---|---|
+  | `SessionController` | créer, rejoindre (nom, code, partie ouverte), régler, exclure, quitter, lire, réinitialiser |
+  | `Api\PartieEpreuveController` | lancer (`start`), épreuve suivante, `terminer`, `verifier`, `indice`, `passer`, `commencer`, `fin`, `score` |
+  | `Api\PartieRepartitionController` | informations réparties : `part`, `partager` |
+  | `Api\PartieInvitationsController` | invitations nominatives : envoi, liste, réponse |
+  | `Api\PartieTempsReelController` | abonnement, signaux, état partagé, journal du navigateur |
+  | `Api\PartieVocalController` | messages vocaux |
+
+  Pas de classe mère : ils se partagent des services sans état de `src/Partie/`, un rôle chacun :
 
   | Classe | Rôle |
   |---|---|
@@ -31,6 +38,7 @@
   | `EntreePartie` | entrée d'un joueur, commune à tous les chemins : `entrer()` (prend sa place, rien d'enregistré), puis `accueillir()` (bonne étape, enregistrement, publication, réponse) ; refus d'un exclu ou d'un groupe complet |
   | `EnregistrementPartie` | `enregistrer()`, `repondre()` (enregistre, publie, répond), `supprimer()`, avec leurs suites |
   | `CanalPartie` | topic (`sessionTopic()`), abonnement d'un joueur, publications (`publierEtat()`, `publier()`) |
+  | `PartsReparties` | informations réparties : `constaterPresence()` (part des absents redistribuée), `prevenir()` les joueurs dont la part change (présence, départ) |
   | `Refus` (statique) | réponses d'erreur communes, et `erreur()` pour celles d'une seule route |
   | `Horloge` | heure du serveur en millisecondes |
 
