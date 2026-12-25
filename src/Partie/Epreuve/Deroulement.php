@@ -20,7 +20,7 @@ use App\Partie\Retour;
  * gagnant }` (`resolus` : éléments trouvés par le groupe, partage seulement, avec `participants` pour un élément
  * conjoint, #283), plus `requiert` (rang → rangs requis)
  * s'il y a des dépendances, `conjoint` (`{ fenetre, delai, joueurs: rang → joueurs requis }`) et `attentes` (rang →
- * activations `[{ joueur, a }]` encore dans la fenêtre) s'il y a des éléments conjoints ; et, par joueur, `score`, `erreurs`, `indices`, `resolus` (rangs des éléments réglés par
+ * activations `[{ joueur, a }]` encore dans la fenêtre, `joueur` : identifiant du visiteur, son rang dans l'état publié) s'il y a des éléments conjoints ; et, par joueur, `score`, `erreurs`, `indices`, `resolus` (rangs des éléments réglés par
  * le joueur), `essais` (réponses fausses par élément visé), `indicesVus` (rang → indices texte révélés au joueur,
  * s'il en a demandé), `debuts` (rang → heure où l'élément lui a été montré, `commencer()`, #566 : interne au serveur).
  * Indices d'équipe : `epreuve.indices` (rang → `[{ texte, joueur, a }]`). Tirage (#345) :

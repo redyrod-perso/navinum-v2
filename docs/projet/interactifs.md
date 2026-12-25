@@ -696,11 +696,13 @@ Lecture :
   trouvé que quand `joueurs` joueurs distincts ont donné la bonne réponse dans `fenetre` ms. Les activations en
   attente sont dans la ligne de la partie (`epreuve.attentes`, rang → `[{ joueur, a }]`), écrites sous le verrou de la
   partie : **jamais** dans une propriété de service (mode worker de FrankenPHP). Horloge du serveur seulement
-  (`ClockInterface`), aucune heure du client.
+  (`ClockInterface`), aucune heure du client. `joueur` y est l'**identifiant du visiteur**, pas son rang, qui se décale quand un
+  autre s'en va (#628) ; il n'est jamais publié (`Conjoint::attentesPubliques()` rend le rang). Les activations d'un joueur
+  parti sont écartées (`Conjoint::valables()`).
 - `verifier` : bonne réponse à un élément conjoint pas encore réglé → `Conjoint::activer()` (purge de la fenêtre, règle
   du joueur déjà compté, petit groupe, compté sur les joueurs présents (`Retour::presents`, #276) : même joueur après `delai` ms) ; incomplet → réponse `attente`, rien de révélé ;
   complet → `Verdict::jouer()` comme d'habitude. Publication `epreuve.attente` après l'enregistrement.
-- Tests : `PartieConjointTest` (Archives oubliées : deux leviers ; quiz d'équipe « appuyer ensemble »),
+- Tests : `PartieConjointTest` (Archives oubliées : deux leviers ; quiz d'équipe « appuyer ensemble » ; départs et retour),
   `EpreuveTest` (règles, fenêtre, petit groupe).
 
 ### Tirage par lots et éléments passés (#345)

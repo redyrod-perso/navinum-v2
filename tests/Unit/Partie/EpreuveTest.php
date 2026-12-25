@@ -215,7 +215,7 @@ final class EpreuveTest extends TestCase
 
     public function testActivationsConjointesFenetreJoueursDistinctsEtPetitGroupe(): void
     {
-        $session = ['players' => [['name' => 'Alice'], ['name' => 'Bob']], 'epreuve' => ['conjoint' => ['fenetre' => 1000, 'delai' => 400, 'joueurs' => ['0' => 2]], 'attentes' => new \stdClass()]];
+        $session = ['players' => [['name' => 'Alice', 'visiteur' => 'v-a'], ['name' => 'Bob', 'visiteur' => 'v-b']], 'epreuve' => ['conjoint' => ['fenetre' => 1000, 'delai' => 400, 'joueurs' => ['0' => 2]], 'attentes' => new \stdClass()]];
         $a = Conjoint::activer($session, 0, 0, 10_000);
         $this->assertFalse($a['complet']);
         $this->assertSame(11_000, $a['attente']['expire']);
@@ -226,7 +226,7 @@ final class EpreuveTest extends TestCase
         $this->assertSame([], (array) $b['session']['epreuve']['attentes'], 'activations effacées une fois l\'élément trouvé');
         $this->assertSame(0, Conjoint::requisConjoint($session, 1) ?? 0);
 
-        $seul = ['players' => [['name' => 'Alice']]] + $session;
+        $seul = ['players' => [['name' => 'Alice', 'visiteur' => 'v-a']]] + $session;
         $s1 = Conjoint::activer($seul, 0, 0, 0);
         $this->assertFalse(Conjoint::activer($s1['session'], 0, 0, 399)['attente']['compte']);
         $this->assertTrue(Conjoint::activer($s1['session'], 0, 0, 400)['complet']);
@@ -235,7 +235,7 @@ final class EpreuveTest extends TestCase
     public function testUnJoueurPartiQuiPeutRevenirNeComptePasDansLeGroupe(): void
     {
         // Bob a fermé sa page (#276) : il garde sa place mais n'est pas là, Alice est seule à pouvoir actionner
-        $session = ['players' => [['name' => 'Alice'], ['name' => 'Bob', 'parti' => 9]], 'epreuve' => ['conjoint' => ['fenetre' => 1000, 'delai' => 400, 'joueurs' => ['0' => 2]], 'attentes' => new \stdClass()]];
+        $session = ['players' => [['name' => 'Alice', 'visiteur' => 'v-a'], ['name' => 'Bob', 'visiteur' => 'v-b', 'parti' => 9]], 'epreuve' => ['conjoint' => ['fenetre' => 1000, 'delai' => 400, 'joueurs' => ['0' => 2]], 'attentes' => new \stdClass()]];
         $a = Conjoint::activer($session, 0, 0, 10_000);
         $this->assertFalse($a['complet']);
         $this->assertTrue(Conjoint::activer($a['session'], 0, 0, 10_400)['complet'], 'petit groupe : Alice compte de nouveau après le délai');

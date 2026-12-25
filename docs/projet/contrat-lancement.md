@@ -299,7 +299,8 @@ indices texte, ou `{ champ?, equipe? }`, défaut champ `indices`), `tirage` (#34
 - Éléments conjoints (#258) : `conjoint: { joueurs (≥ 2), fenetre (ms, > 0), delai? (ms, défaut min(1000, fenetre/2)),
   champ? }` ; avec `champ`, seuls les éléments dont ce champ vaut `true` (ou un entier ≥ 2, qui remplace `joueurs`)
   sont conjoints, sinon tous ; réglages invalides : option ignorée. La partie reçoit `epreuve.conjoint = { fenetre,
-  delai, joueurs: { rang: requis } }` et `epreuve.attentes` (rang → `[{ joueur, a }]`, gardé dans la partie en base).
+  delai, joueurs: { rang: requis } }` et `epreuve.attentes` (rang → `[{ joueur, a }]`, gardé dans la partie en base ; `joueur` : rang du joueur dans l'état publié).
+  L'activation d'un joueur parti (sorti, ou page fermée) ne compte plus ; revenu dans la fenêtre, il la retrouve (#628).
   Une bonne réponse à un élément conjoint est une **activation** (horloge du serveur) : celles sorties de la fenêtre
   sont oubliées ; un joueur déjà compté dans la fenêtre ne compte pas à nouveau, sauf si le groupe compte moins de
   joueurs que requis (dont le solo) et que sa dernière activation date d'au moins `delai` ms. Tant qu'il en manque :
