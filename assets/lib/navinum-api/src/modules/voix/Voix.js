@@ -384,7 +384,7 @@ export class MessagesVocaux {
         const partie = this.partie.etat();
         let raison = null;
         if (!this.getUserMedia || !this.Recorder) raison = 'navigateur';
-        else if (!reglages.actif) raison = 'desactive';
+        else if (!reglages.actif || this.api.contexte?.config?.modeBorne === true) raison = 'desactive'; // borne : jamais de micro, même si la partie vient d'une exposition en ligne (#313)
         else if (partie.etape !== 'en_cours') raison = 'hors-partie';
         else if (partie.joueurs.length < 2) raison = 'seul';
         const prise = this.prise;

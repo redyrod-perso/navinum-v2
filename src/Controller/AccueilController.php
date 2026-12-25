@@ -210,9 +210,10 @@ final class AccueilController extends AbstractController
     public function enCeMoment(): Response
     {
         $expositions = $this->portail->catalogue()['expositions'];
-        $lieux = ['expositions' => [], 'interactifs' => []];
+        $lieux = ['expositions' => [], 'modes' => [], 'interactifs' => []];
         foreach ($expositions as $e) {
             $lieux['expositions'][$e['id']] = $e['libelle'];
+            $lieux['modes'][$e['id']] = $e['mode']; // les mots de son nombre de joueurs (#313)
             foreach ($e['parcours'] as $p) {
                 foreach ($p['etapes'] as $etape) {
                     $lieux['interactifs'][$etape['interactif']['id']] = $etape['interactif']['libelle'];

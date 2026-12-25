@@ -37,7 +37,7 @@ Navinum ouvre `<url>?nv=<jeton>` (jeton : 48 caractères hexadécimaux, valable 
 {
   "interactif": { "id": "uuid", "libelle": "Quiz", "version": "1.0.0" },
   "parcours":   { "id": "uuid", "libelle": "…" } | null,
-  "exposition": { "id": "uuid", "libelle": "…" } | null,
+  "exposition": { "id": "uuid", "libelle": "…", "mode": "en_ligne" | "sur_place" } | null,
   "config":     { "…": "config effective = défauts du schéma ⊕ configuration de l'interactif (admin, #97) ⊕ config du parcours" },
   "medias":     { "<identifiant>": "https://<navinum>/medias/… (images citées par les textes mis en forme de config, #578 ; {} sinon)" },
   "visiteur":   { "id": "uuid", "pseudo": "Alice", "anonyme": false, "avatarReglages": { "v": 1, … } | null } | null,
@@ -52,6 +52,11 @@ Navinum ouvre `<url>?nv=<jeton>` (jeton : 48 caractères hexadécimaux, valable 
 
 Fusion de la configuration (`App\Service\ConfigSchema::merge`) : récursive, les objets sont fusionnés clé par clé,
 les listes et les valeurs simples sont remplacées. `visiteur` ne porte jamais l'identité civile du visiteur.
+
+`exposition.mode` (#313) : mode de visite de l'exposition du lancement, `en_ligne` (chacun sur son appareil) ou `sur_place`
+(écrans partagés du musée). Il décide de `config.modeBorne`, toujours présent dans une exposition : `true` sur place, `false` en
+ligne, quel que soit le réglage de l'étape ou de l'interactif. Sans exposition, `modeBorne` est celui de l'interactif. Un jeu
+s'adapte à l'appareil partagé d'après `config.modeBorne`.
 
 `apercu` (#619) : vrai seulement pour un lancement ouvert par « Aperçu » dans l'admin (Interactifs), jamais pour un visiteur. La
 librairie y montre ses outils d'essai (badges simulés).
@@ -117,7 +122,7 @@ toujours un objet. Une indisponibilité du hub ne fait jamais échouer une requ�
 
 | Topic | Canal | `type` → `donnees` | Abonnés |
 |---|---|---|---|
-| `/navinum/parcours-interactif/{id}/config` | privé | `config` → `{ config }` à chaque enregistrement (parcours, ou configuration de l'interactif) | l'interactif lancé (`ctx.onConfigChange`), jeton du contexte de lancement |
+| `/navinum/parcours-interactif/{id}/config` | privé | `config` → `{ config }` à chaque enregistrement (parcours, ou configuration de l'interactif) ; `…/config/sur-place` pour un lancement dans une exposition sur place (#313) : prendre l'adresse donnée par `mercure.topics.config` | l'interactif lancé (`ctx.onConfigChange`), jeton du contexte de lancement |
 | `/navinum/parties/{sha256 du nom du groupe}` | privé | `partie.etat` → `{ session }` à chaque changement (lobby, démarrage, scores, départ) ; `session.debut` = début absolu (ms) ; `partie.signal` → `{ joueur, type, donnees }` (signal éphémère d'un joueur, #255) | joueurs du groupe, jeton remis par `create`/`join` |
 | `/navinum/parcours/{id}/events` | privé | `interactif.evenement` → `{ interactif, placement, type, score, session, at }` (sans identité visiteur) | page du parcours dans l'admin (jeton remis à la page, suivi par la librairie) |
 | `/navinum/presence` | privé | `presence.nombres` → `{ musee, expositions: { id: n }, interactifs: { id: n }, parties, partiesParEtape: { id: n } }` quand les nombres changent (lus toutes les 15 s), jamais de donnée personnelle (#400) | pages du portail et des jeux, jeton de `POST /api/portail/presence/abonnement` (qui porte le visiteur et le lieu : la page compte parmi les présents) |
@@ -200,7 +205,7 @@ sur `fetch`), jamais dans l'URL ni dans un cookie (plusieurs parties possibles p
   ≤ maximum du jeu (`"x-navinum": { "vocal": { "duree": 20 } }`, 30 s au plus) + 1 s, taille ≤ 480 000 octets et
   cohérente avec la durée (400 `VALIDATION`) ; un message toutes les 3 s par joueur dans la partie et par visiteur toutes parties
   confondues, place du serveur limitée (429 `TROP_DE_REQUETES`).
-  Désactivés par `"x-navinum": { "vocal": false }`, ou par la configuration (`vocal: false`, `modeBorne: true`).
+  Désactivés par `"x-navinum": { "vocal": false }`, ou par la configuration (`vocal: false`), et en mode borne.
   `GET /api/session/{id}/vocal/{fichier}` (joueurs seulement, jamais mis en cache) ; `POST …/{fichier}/signaler` → 202.
   Fichiers effacés dès que la partie n'est plus en cours ; 60 au plus par partie (les plus anciens sont effacés : 404).
   La session porte `vocal` → `{ actif, duree }` (s) pour régler le bouton ; librairie : module `api.voix` (0.48.0).
@@ -234,7 +239,8 @@ lancement, dans `GET /api/interactifs/{id}/configuration` et dans l'événement 
 Indications pour l'admin (#410) : `x-navinum.ui.onglets` (`[{ id, titre, champs }]`, à la racine du `configSchema`)
 range les champs de premier niveau en onglets du formulaire de configuration ; elles ne changent rien à `config` (les
 clés restent au même niveau). Réglages communs fournis par Navinum même si le jeu ne les déclare pas, et donc
-présents dans `config` quand l'admin les règle : `modeBorne` et `bandeau` (tous les jeux), `joueursMax`
+présents dans `config` quand l'admin les règle : `bandeau` (tous les jeux), `modeBorne` (interactif seulement : dans une
+exposition, son mode décide, #313), `joueursMax`
 (`x-navinum.joueurs`), le champ du bot (`x-navinum.bot.champ`), les niveaux de difficulté proposés et par défaut
 (`x-navinum.difficultes.champs`, `niveauxProposes` et `niveauParDefaut` si absent, #570), `vocal` (`x-navinum.vocal`).
 Une déclaration

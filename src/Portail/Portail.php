@@ -66,6 +66,8 @@ final class Portail
             'slug' => $e->getSlug(),
             'ordre' => $e->getOrdre(),
             'libelle' => $e->getLibelle(),
+            // En ligne ou sur place (#313)
+            'mode' => $e->getMode(),
             'synopsis' => $e->getSynopsis(),
             'description' => $e->getDescription(),
             // Petite surprise du chemin (#598) : les deux, ou aucune

@@ -15,6 +15,14 @@ export const LAUNCH_TOKEN_PARAM = 'nv';
  */
 
 /**
+ * @typedef {Object} LaunchExposition
+ * @property {string} id - UUID de l'exposition
+ * @property {string} libelle - Libellé affichable
+ * @property {('en_ligne'|'sur_place')} mode - `en_ligne` (chacun sur son appareil) ou `sur_place` (écrans partagés du
+ *           musée, #313). Pour adapter le jeu à un appareil partagé, lire `config.modeBorne`, qui vaut aussi sans exposition
+ */
+
+/**
  * @typedef {Object} LaunchInteractif
  * @property {string} id - UUID de l'interactif
  * @property {string} libelle - Libellé de l'interactif
@@ -45,8 +53,9 @@ export const LAUNCH_TOKEN_PARAM = 'nv';
  * @property {string} token - Jeton de lancement utilisé
  * @property {LaunchInteractif} interactif - Interactif lancé
  * @property {LaunchRef|null} parcours - Parcours dans lequel l'interactif est lancé
- * @property {LaunchRef|null} exposition - Exposition du parcours
- * @property {Object} config - Configuration fusionnée (valeurs du parcours par-dessus les `default` du configSchema)
+ * @property {LaunchExposition|null} exposition - Exposition d'où le jeu est lancé, avec son mode de visite
+ * @property {Object} config - Configuration fusionnée (valeurs du parcours par-dessus les `default` du configSchema).
+ *           `config.modeBorne` suit l'exposition (#313) : vrai sur place, faux en ligne
  * @property {Object<string, string>} medias - Images de la médiathèque citées par les textes mis en forme de `config`
  *           (#578) : identifiant → adresse, tenu à jour par `onConfigChange`. Voir {@link TexteMisEnForme}.
  * @property {LaunchVisiteur|null} visiteur - Visiteur identifié, ou null

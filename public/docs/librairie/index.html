@@ -323,7 +323,7 @@ if (ctx) {
     console.log(ctx.token);       // 'abc123'
     console.log(ctx.interactif);  // { id, libelle, version }
     console.log(ctx.parcours);    // { id, libelle } | null
-    console.log(ctx.exposition);  // { id, libelle } | null
+    console.log(ctx.exposition);  // { id, libelle, mode: 'en_ligne' | 'sur_place' } | null (mode : 0.93.0)
     console.log(ctx.config);      // { tempsParQuestion: 20, nbQuestions: 10, ... }
     console.log(ctx.visiteur);    // { id, pseudo, anonyme, avatarReglages } | null
     console.log(ctx.expiresAt);   // '2026-11-21T18:00:00+01:00'
@@ -715,7 +715,7 @@ sont attachés à <code>NavinumAPI</code> quand une colonne « Accès » l'indiq
 <tr>
 <td><code>Portail</code></td>
 <td><code>api.portail</code></td>
-<td>page d'accueil de musée, sans HTML : <code>catalogue()</code> (chaque étape porte son interactif : <code>libelle</code>, <code>image</code>, <code>synopsis</code>, <code>description</code>, <code>images</code>, et <code>joueurs</code> <code>{ min, max, seul }</code>, null si on ne le sait pas ; expositions et étapes portent leur <code>scene</code>, type <code>ScenePortail</code> ; expositions déjà triées, avec <code>ordre</code>, <code>question</code> et <code>reponse</code>, null si vides), <code>lancer(etapeId, { exposition })</code> (0.88.0 : l'exposition affichée, où le bouton de retour du jeu ramènera ; un parcours peut être dans plusieurs), <code>lancerInteractif(interactifId, { depuis })</code> (garde les paramètres de l'adresse <code>depuis</code>), <code>progression({ lancement })</code> (avec le jeton <code>?nv=</code> d'une partie, la réponse porte aussi ses <code>gains</code> : <code>{ xp, medailles }</code>, pour ce joueur seulement), <code>medailles()</code> (celles du joueur, puis celles qu'il peut gagner dans les expositions ouvertes ; null sans joueur), <code>analysePortrait()</code> et <code>analyserPortrait(image, { consentement })</code> (avatar d'après une photo, #405)</td>
+<td>page d'accueil de musée, sans HTML : <code>catalogue()</code> (chaque étape porte son interactif : <code>libelle</code>, <code>image</code>, <code>synopsis</code>, <code>description</code>, <code>images</code>, et <code>joueurs</code> <code>{ min, max, seul }</code>, null si on ne le sait pas ; expositions et étapes portent leur <code>scene</code>, type <code>ScenePortail</code> ; expositions déjà triées, avec leur <code>mode</code>, <code>en_ligne</code> ou <code>sur_place</code> (0.92.0), <code>ordre</code>, <code>question</code> et <code>reponse</code>, null si vides), <code>lancer(etapeId, { exposition })</code> (0.88.0 : l'exposition affichée, où le bouton de retour du jeu ramènera ; un parcours peut être dans plusieurs), <code>lancerInteractif(interactifId, { depuis })</code> (garde les paramètres de l'adresse <code>depuis</code>), <code>progression({ lancement })</code> (avec le jeton <code>?nv=</code> d'une partie, la réponse porte aussi ses <code>gains</code> : <code>{ xp, medailles }</code>, pour ce joueur seulement), <code>medailles()</code> (celles du joueur, puis celles qu'il peut gagner dans les expositions ouvertes ; null sans joueur), <code>analysePortrait()</code> et <code>analyserPortrait(image, { consentement })</code> (avatar d'après une photo, #405)</td>
 </tr>
 <tr>
 <td><code>creerHooks</code></td>
@@ -828,7 +828,8 @@ api.auth.onChange(j => …);  // connexion / déconnexion ; retourne la fonction
 await api.auth.deconnecter(); // fin de partie sur une borne : révoque la session et oublie le joueur
 </code></pre>
 <p><strong>Session :</strong> le jeton expire après <strong>30 minutes d'inactivité</strong> et au plus <strong>12 heures</strong> ; la librairie le prolonge
-toute seule à chaque événement de la partie. Sur une borne, activer <code>modeBorne</code> dans la configuration du placement.
+toute seule à chaque événement de la partie. Sur une borne, c'est l'exposition qui décide
+(#313) : <code>config.modeBorne</code> est vrai dans une exposition sur place, faux dans une exposition en ligne.
 Le rattachement de la partie n'est jamais bloquant : en cas d'échec, <code>joueur.rattache === false</code> et le joueur reste
 connecté.</p>
 <p>Les modes de connexion (compte en ligne, OAuth, ajout d'un mode) et la gestion du compte relèvent du portail
@@ -1416,7 +1417,8 @@ lecture automatique, <code>lectureBloquee</code> passe à <code>true</code> : ap
 <li><code>voix.signaler(message)</code> : signale un message reçu (contenu déplacé), journalisé pour l'organisateur.</li>
 <li><code>voix.fermer()</code> : arrête tout (à la sortie de l'écran de jeu).</li>
 <li>Côté jeu : <code>&quot;x-navinum&quot;: { &quot;vocal&quot;: false }</code> à la racine du <code>configSchema</code> pour s'en passer, ou
-<code>{ &quot;vocal&quot;: { &quot;duree&quot;: 15 } }</code> (30 s au plus). Le musée les coupe avec <code>vocal: false</code> ou en mode borne.</li>
+<code>{ &quot;vocal&quot;: { &quot;duree&quot;: 15 } }</code> (30 s au plus). Le musée les coupe avec <code>vocal: false</code> ; ils le sont toujours
+en mode borne.</li>
 <li>Sans le module : <code>api.sessions.envoyerVocal(groupe, { fichier, duree }, options)</code>, <code>lireVocal(url, options)</code> (Blob),
 <code>signalerVocal(url, options)</code>.</li>
 </ul>

@@ -1,0 +1,6 @@
+{# Étape dont l'interactif ne sait pas tourner sur une borne, dans une exposition sur place (#313). `expositions` : leurs libellés #}
+{% if expositions is not empty %}
+<div class="alert alert-warning py-2 px-3 my-2 small" data-sans-borne>
+    <i class="bi bi-exclamation-triangle"></i> Ce jeu ne sait pas tourner sur un appareil partagé, et {% for e in expositions %}« {{ e }} »{{ not loop.last ? ', ' }}{% endfor %} {{ expositions|length > 1 ? 'se visitent' : 'se visite' }} sur place. Un joueur peut y rester connecté après sa partie.
+</div>
+{% endif %}

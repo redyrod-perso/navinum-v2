@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { api, estUnCompte, etatPresence, pastille, reglages } from '../../portail/navinum.js';
+import { api, estUnCompte, etatPresence, pastille, textesPresence } from '../../portail/navinum.js';
 import { resumePresence } from '../../portail/presence.js';
 
 /*
@@ -48,6 +48,8 @@ export default class extends Controller {
     filtrer(event) {
         this.exposition = event.currentTarget.dataset.exposition;
         this.element.querySelectorAll('.portail-filtre').forEach((b) => b.setAttribute('aria-pressed', String(b === event.currentTarget)));
+        this.visibles = null; // liste de l'autre lieu : le nombre seul jusqu'à la relecture, et toujours sans compte
+        this.resumer();
         this.lu = 0;
         clearTimeout(this.minuterie);
         this.minuterie = null;
@@ -71,9 +73,10 @@ export default class extends Controller {
 
     /** « 27 joueurs ici. 7 se montrent aux autres… » */
     resumer() {
+        const mode = this.lieuxValue.modes?.[this.exposition]; // tout le musée : celui du portail
         const n = this.exposition ? this.nombres?.expositions[this.exposition] || 0 : this.nombres?.musee;
         this.resumeTarget.textContent = this.nombres?.disponible
-            ? resumePresence(reglages.presence, this.exposition ? 'exposition' : 'musee', n, this.visibles?.total)
+            ? resumePresence(textesPresence(mode), this.exposition ? 'exposition' : 'musee', n, this.visibles?.total)
             : '';
     }
 

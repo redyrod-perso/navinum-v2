@@ -52,7 +52,7 @@
   `assets/admin/configuration.js`, service `App\Service\OngletsConfiguration`, `OngletsConfigurationTrait`). Onglets
   ARIA (`tablist`, flèches, Début, Fin) : **Général** (réglages communs construits par Navinum d'après les déclarations
   `x-navinum` : joueurs maximum, niveau du bot, niveaux de difficulté (#570), messages vocaux, et pour tous les jeux
-  mode borne et bandeau), les
+  le bandeau, plus le mode borne pour un interactif, #313), les
   onglets du jeu (`x-navinum.ui.onglets`, sinon « Jeu »), **Configuration complète** (le JSON entier). `?onglet=<id>` ouvre un onglet (inconnu : Général) et l'adresse suit l'onglet
   ouvert ; la page du parcours donne, sous chaque étape, une ligne « Onglets : » qui y mène. Un éditeur json-editor par
   onglet ; vue JSON par onglet (« Vérifier », « Appliquer », clé d'un autre onglet refusée). Chaque champ dit s'il est
@@ -245,9 +245,20 @@
   ou retirer son badge. Supprimer un groupe garde ses badges, sans groupe. Règles : `visiteurs.md`, « Badges des visiteurs ».
 - **Données de plus sur une fiche** : `donneesFiche()` (`AbstractCrudController`) les passe au gabarit spécifique.
 - **Réglages du portail (#504)** : Admin › Réglages › Portail (`/admin/portail`, `ReglagesPortailAdminController`, admin seulement :
-  le réglage vaut pour tout le musée). Mode « en ligne » (au départ) ou « sur place », et textes de présence du musée, d'une
+  le réglage vaut pour tout le musée). Mode « en ligne » (au départ) ou « sur place » des pages communes (accueil, « En ce
+  moment », profil), proposé aussi à la création d'une exposition, et textes de présence du musée, d'une
   exposition et d'un jeu, au singulier et au pluriel : 40 caractères au plus, `{n}` obligatoire à la place du nombre, vide pour le
-  texte du mode. Ce que voit le visiteur : `portail.md`, « Mode et textes de présence ».
+  texte du mode. Ce que voit le visiteur : `portail.md`, « Mode et textes de présence » ; pour ses jeux : ci-dessous.
+- **Mode borne d'après l'exposition (#313)** : dans une exposition sur place, une étape s'ouvre toujours en mode borne ; en
+  ligne, jamais (`App\Service\ModeBorne`, règle complète dans `visiteurs.md`). Le réglage n'est plus dans le formulaire d'une
+  étape. Une valeur enregistrée avant n'est plus lue et disparaît au prochain enregistrement ; dans un JSON importé ou saisi à la
+  main, elle est acceptée, sans effet, et un message le dit. Il reste dans la configuration de l'**interactif**, pour un
+  lancement hors exposition (« Aperçu », jeu ouvert seul).
+  - **Avertissement, jamais un blocage** : un interactif qui ne déclare pas `modeBorne` dans son `configSchema` ne sait pas
+    tourner sur un appareil partagé. S'il est dans une exposition sur place, l'admin le dit dans la fiche de l'exposition (et après
+    son enregistrement), sur la page du parcours et dans la configuration de l'étape.
+  - « Tester », sur la page du parcours, prend la première exposition ouverte du parcours, donc son mode.
+  - Tests : `tests/Functional/ModeBorneTest.php`.
 - **Jeux de données (#84)** : `data/jeux/<nom>/jeu.yaml` + images, chargés par `App\JeuxDeDonnees\JeuxDeDonnees`
   (commande `app:jeu`). Éléments suivis (`jeu_donnees_element`) : recharger met à jour, retirer supprime exactement
   ce qui a été créé ; interactif et typologie existants partagés sans modification ; conflit de nom refusé ;
@@ -279,6 +290,10 @@
   organisateur (pas de champ éditeur) ; il ne change pas l'éditeur d'une exposition existante. Le diffuseur se choisit
   parmi son organisateur et celui déjà enregistré par un admin (`ExpositionType`, options `organisateur`,
   `diffuseurActuel`, `restreint`). Seul l'admin choisit librement l'éditeur et le diffuseur.
+- **Mode de visite d'une exposition (#313)** : « en ligne » ou « sur place », dans sa fiche (`Exposition::mode`, mots et constantes
+  de `ReglagesPortail`). Obligatoire dans le formulaire ; à la création, celui du portail est proposé. Un organisateur le règle
+  pour ses expositions. Migration `Version20261225010000` : les expositions existantes ont pris le mode du portail. Effet pour
+  le visiteur : `portail.md`, « Mode et textes de présence ».
 - **Exposition dans le portail (#598)** : « Ordre dans le portail », « Question à découvrir » et « Réponse à la question »
   (la question sans la réponse, ou l'inverse, est refusée) ; détail dans `portail.md`.
 - **5 parcours au plus par exposition (#598)** : le contrôle est sur le parcours (contrainte

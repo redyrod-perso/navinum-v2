@@ -33,7 +33,7 @@
   ouvert sans `?nv=` (#173) : la connexion crée un lancement sans étape (`POST /api/portail/interactifs/{id}/lancer`,
   Bearer obligatoire) et renvoie avec `?nv=` ; joueur déjà connecté : renvoyé aussitôt ; jamais de boucle
   (`exigerJoueur()` rejette `NON_IDENTIFIE` au second retour sans joueur). Le quiz ne demande
-  plus de pseudo (sauf `modeBorne`, saisie sur place).
+  plus de pseudo (sauf en mode borne, exposition sur place : saisie sur place).
   **Inscription courte et « Mon profil » (#91)** : création de compte = e-mail, mot de passe, pseudo, conditions
   d'utilisation obligatoires (`conditionsAcceptees`, date dans `Visiteur.conditionsAccepteesAt`) ; `/profil` :
   pseudo, avatar, et pour un compte prénom, nom, date de naissance, code postal,
@@ -134,7 +134,7 @@
   parcours. **L'API garde les identifiants** (lancement, progression) ; le catalogue ajoute `slug` à chaque exposition,
   parcours et étape.
   API utilisée par le portail via `api.portail` : `GET /api/portail/catalogue` (public, expositions en cours ou à venir → parcours → étapes, images
-  absolues ; pour chaque interactif `synopsis`, `description` et `images` (image1 à 3), #317 ; `scene` de chaque exposition et étape, #597 ; `joueurs` de chaque étape, #602 ; `ordre`, `question` et `reponse` de chaque exposition, #598), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; corps facultatif `{ exposition: <id> }`, #611, plus bas ; 60/min par IP),
+  absolues ; pour chaque interactif `synopsis`, `description` et `images` (image1 à 3), #317 ; `scene` de chaque exposition et étape, #597 ; `joueurs` de chaque étape, #602 ; `ordre`, `question` et `reponse` de chaque exposition, #598 ; son `mode`, #313), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; corps facultatif `{ exposition: <id> }`, #611, plus bas ; 60/min par IP),
   `GET /api/visiteur/moi/progression` (Bearer ; avec `?lancement=<jeton nv>`, aussi `gains` `{ xp, medailles }` de cette partie, #602 : XP, `xpParTypologie` (#150, bandeau), `niveau` d'après `App\Portail\Niveaux`, médailles, état par
   étape `termine`/`en_cours`, partie à `reprendre` de moins de 7 jours),
   `GET /api/visiteur/moi/medailles` (Bearer, sinon 401 `NON_IDENTIFIE` ; #603 : médailles du joueur, puis celles à gagner ; `interactif` null pour une médaille commune à plusieurs jeux, #502). Service `App\Portail\Portail`.
@@ -476,8 +476,10 @@
     - **Présentation d'un jeu** : ses parties et « Rejoindre » ; compte caché ou invité : « 3 parties attendent des joueurs : en
       rejoindre une ? », qui ouvre l'invitation. Rien si la page a été ouverte par le lien d'une partie (`?nvouverte=`, #499).
 
-    **Sur place** (écran partagé du musée, borne) : le nombre seul, sans bouton ni invitation, d'après le mode du portail (#504,
-    ci-dessous).
+    **Sur place** (écran partagé du musée, borne) : le nombre seul, sans bouton ni invitation : sur la page d'une exposition
+    d'après son mode, à l'accueil d'après celui du portail (#504, #313, ci-dessous). L'accueil d'un portail en ligne montre
+    aussi le nombre seul quand toutes les parties sont dans des expositions sur place (`nombreOuvrable()`). Une partie
+    greffée sur sa scène garde « Rejoindre » dans les deux modes : seul un compte qui se montre la voit.
 
     Seulement les parties dont l'étape est sur la page et peut être lancée. `PageChemin.suivreParties(filtre)` suit
     `api.multijoueur.ouvertes` ; `montrerParties()` remplit la page, sans le chemin dessiné aussi. Le nombre vient de `parEtape`,
@@ -499,19 +501,28 @@
     - **Fin de l'annonce** : l'heure passée, ou plus tôt si la partie n'attend plus personne (complète, déjà lancée) ; le rendez-vous
       suivant prend la place. Une partie d'un visiteur sur la même scène passe avant l'annonce.
     - Tests : `tests/Portail/rendez_vous.test.mjs`, `tests/Functional/RendezVousTest.php`.
-  - **Mode et textes de présence (#504)** : un seul réglage pour tout le portail, « en ligne » (chacun sur son appareil ; au
-    départ) ou « sur place » (écrans du musée, bornes), dans Admin › Réglages › Portail (`admin.md`). Entité `ReglagesPortail`
-    (une ligne), service `App\Portail\Reglages`.
+  - **Mode et textes de présence (#504, #313)** : « en ligne » (chacun sur son appareil) ou « sur place » (écrans du musée,
+    bornes), `ReglagesPortail::EN_LIGNE` et `SUR_PLACE` partout.
+    - **Chaque exposition a le sien** (`Exposition::mode`, réglé dans sa fiche) : il vaut pour sa page et la présentation de ses
+      jeux. À l'accueil, chaque scène suit son exposition (`data-mode`) ; dans « En ce moment », le filtre d'une exposition aussi.
+    - **Celui du portail** (Admin › Réglages › Portail, `admin.md` ; en ligne au départ ; entité `ReglagesPortail`, une ligne ;
+      service `App\Portail\Reglages`) vaut pour les pages communes : accueil, « En ce moment » pour tout le musée, profil,
+      confidentialité. Il est aussi proposé pour une nouvelle exposition, et donné à celle qu'on enregistre sans mode par l'API ou
+      un jeu de données (`App\Portail\ModeDesExpositions`). Le changer ne change pas les expositions existantes.
     - **Phrases** : « 12 joueurs en ligne » ou « 12 joueurs ici » selon le mode, les mêmes pour le musée, une exposition et un
-      jeu. Le musée peut écrire les siennes, au singulier (0 et 1) et au pluriel, par lieu, avec `{n}`. Aucune n'est écrite dans un
+      jeu. Le musée peut écrire les siennes, communes aux deux modes, au singulier (0 et 1) et au pluriel, par lieu, avec `{n}`. Aucune n'est écrite dans un
       gabarit ou un script (vérifié par `tests/Portail/presence.test.mjs`).
-    - **Aux pages** : fonction Twig `reglages_portail()` → `{ mode, presence: { musee|exposition|interactif: { un, plusieurs } } }`,
-      posée en JSON dans `data-reglages` de `<body>` (deux gabarits de base) ; `reglages` de `assets/portail/navinum.js`, puis
-      `phrasePresence()` et `resumePresence()` de `assets/portail/presence.js`. En Twig : `phrase_presence('exposition', 12)`.
+    - **Aux pages** : fonction Twig `reglages_portail(mode)` (mode de l'exposition de la page ; sans lui, celui du portail) →
+      `{ mode, presence: { en_ligne|sur_place: { musee|exposition|interactif: { un, plusieurs } } } }`, posée en JSON dans
+      `data-reglages` de `<body>` (deux gabarits de base) ; `reglages` et `textesPresence(mode)` de `assets/portail/navinum.js`,
+      puis `phrasePresence()` et `resumePresence()` de `assets/portail/presence.js`. En Twig, dans le mode du portail :
+      `phrase_presence('exposition', 12)`.
     - **Ce que change le mode** : les phrases, la section « En ce moment » de la confidentialité (« qui est au musée » ou « en
-      ligne ») et le nombre de parties à rejoindre, sans bouton sur place. Il **ne ferme pas la session** du visiteur sur un écran
+      ligne »), le nombre de parties à rejoindre, sans bouton sur place, et, pour celui d'une exposition, le mode borne de ses
+      jeux (`visiteurs.md`, « Borne partagée »). Il **ne ferme pas la session** du visiteur sur un écran
       partagé et n'affiche pas de veille : #583.
-    - Un changement se voit au prochain chargement de la page. Tests : `ReglagesPortailTest`.
+    - Un changement se voit au prochain chargement de la page. Tests : `ReglagesPortailTest`, `ModeExpositionTest`,
+      `tests/Portail/parties.test.mjs`.
   - **Pages du portail** (partie 2, maquette validée le 12/12) : contrôleur Stimulus `portail--presence` sur le
     `<body>` de toutes les pages (valeurs `exposition` : celle de la page ; `visibles` : la page lit aussi qui se
     montre, bloc Twig `presence_visibles`). Il remplit ses cibles `nombre` (`data-lieu="musee|exposition:<id>|interactif:<id>"`,

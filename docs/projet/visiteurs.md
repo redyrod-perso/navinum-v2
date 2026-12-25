@@ -58,8 +58,11 @@
   site. `POST /api/launch/{jeton}/joueur` lui remet le joueur rattaché au lancement (nouvel appareil + jeton), une
   seule fois, dans les 15 min (`LaunchToken::remiseJoueurAvant`, ouvert par `createToken` et `identify`), jamais en
   mode borne. L'écran de connexion du portail rattache le joueur au lancement (`?retour=` avec `nv`) avant d'y revenir.
-- **Borne partagée** : `modeBorne` dans la configuration du placement (quiz : déconnexion en fin de partie, rien de
-  conservé sur l'appareil). Un nouveau joueur reprend le lancement si le précédent n'est plus actif, et **toujours** en
+- **Borne partagée** : le joueur saisit son pseudo, il est déconnecté à la fin de sa partie et rien n'est conservé sur
+  l'appareil. **L'exposition du lancement décide** (#313, `App\Service\ModeBorne`, `LaunchToken::estBorne()`) : sur place,
+  toujours ; en ligne, jamais. Le même parcours dans deux expositions de modes différents donne donc deux lancements
+  différents de la même étape. Ce qu'une étape avait enregistré n'est plus lu ; hors exposition, c'est le réglage de
+  l'interactif. Le jeu le lit dans `config.modeBorne`. Un nouveau joueur reprend le lancement si le précédent n'est plus actif, et **toujours** en
   mode borne (le joueur parti sans se déconnecter ne reçoit pas les gains des suivants). Les gains ne vont qu'au
   joueur qui joue : la librairie joint son jeton (Bearer) aux événements et médailles demandées ; s'il ne désigne pas
   le visiteur rattaché au lancement, personne n'est crédité (`rattache: false`).

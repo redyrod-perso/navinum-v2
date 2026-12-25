@@ -57,8 +57,8 @@ export class Portail {
 
     /**
      * Expositions, parcours et étapes à afficher, déjà dans l'ordre du portail (`ordre`, puis date de début, puis nom).
-     * Chaque exposition et chaque étape porte sa `scene` ({@link ScenePortail}). Une exposition porte aussi `ordre`
-     * (null : aucun), `question` et `reponse` (#598) : une petite surprise à montrer avant elle, texte simple, les deux
+     * Chaque exposition et chaque étape porte sa `scene` ({@link ScenePortail}). Une exposition porte aussi son `mode`,
+     * `en_ligne` ou `sur_place` (#313), `ordre` (null : aucun), `question` et `reponse` (#598) : une petite surprise à montrer avant elle, texte simple, les deux
      * remplies ou les deux null. Une étape porte `joueurs` `{ min, max, seul }` (#602) : joueurs d'une partie, `seul` si l'on
      * peut y jouer seul ; null si ni l'interactif ni la configuration de l'étape ne le disent.
      * @returns {Promise<Array<Object>>} les expositions

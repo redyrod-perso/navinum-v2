@@ -12,7 +12,7 @@ use App\Partie\Places;
  * - **Général** : réglages lus par le socle, construits par Navinum d'après les déclarations `x-navinum` du schéma
  *   (`joueurs` → `joueursMax`, `bot` → son champ, `difficultes` → ses deux champs, #570, `vocal` → `vocal`), plus
  *   `modeBorne` et `bandeau` pour tous les jeux. Un jeu qui déclare encore l'un de ces champs garde sa déclaration
- *   (ses bornes l'emportent).
+ *   (ses bornes l'emportent). `modeBorne` ne se règle pas dans une étape ({@see ModeBorne::schemaDEtape()}).
  * - **Onglets du jeu** : `x-navinum.ui.onglets` (`[{ "id", "titre", "champs": [...] }]`), des champs de premier
  *   niveau entiers ; sans déclaration, un seul onglet « Jeu ».
  * - **Configuration complète** : le JSON entier (géré par la page, pas d'entrée ici).
@@ -30,6 +30,8 @@ final class OngletsConfiguration
 
     /** Valeur affichée à la place d'un secret dans le JSON d'un onglet ; laissée telle quelle, le secret est gardé. */
     public const MASQUE = '•••';
+
+    private const AIDE_BORNE = 'Le joueur saisit son pseudo sur place, il est déconnecté à la fin de chaque partie et rien n’est conservé sur l’appareil. Ce réglage ne sert que si l’interactif est ouvert seul, hors d’une exposition : dans une exposition, c’est son mode de visite qui décide (sur place : toujours, en ligne : jamais).';
 
     /**
      * Règles de la racine du schéma qui lient des champs entre eux (ces champs vont dans le même onglet) : chaque
@@ -71,14 +73,18 @@ final class OngletsConfiguration
             $socle['vocal'] = ['title' => 'Messages vocaux', 'description' => 'Les joueurs d’une même partie peuvent s’envoyer de courts messages vocaux (jamais en mode borne).',
                 'type' => 'boolean', 'default' => true];
         }
-        $socle['modeBorne'] = ['title' => 'Mode borne (appareil partagé)', 'description' => 'Pour une borne utilisée par plusieurs visiteurs : le joueur saisit son pseudo sur place, il est déconnecté à la fin de chaque partie et rien n’est conservé sur l’appareil.',
-            'type' => 'boolean', 'default' => false];
+        if (true !== ($schema['x-navinum']['borneParExposition'] ?? null)) { // étape : l'exposition décide (#313)
+            $socle[ModeBorne::CHAMP] = ['title' => 'Mode borne (appareil partagé)', 'description' => self::AIDE_BORNE, 'type' => 'boolean', 'default' => false];
+        }
         $socle['bandeau'] = ['title' => 'Bandeau Navinum', 'description' => 'Affiche en haut du jeu le bandeau Navinum (joueur, score, XP, médailles). Désactiver pour un affichage plein écran.',
             'type' => 'boolean', 'default' => true];
 
         $communs = [];
         foreach ($socle as $nom => $noeud) {
             $communs[$nom] = \is_array($proprietes[$nom] ?? null) ? $proprietes[$nom] : $noeud;
+        }
+        if (isset($communs[ModeBorne::CHAMP])) {
+            $communs[ModeBorne::CHAMP]['description'] = self::AIDE_BORNE; // dit quand il sert, même déclaré par le jeu
         }
 
         return $communs;
@@ -88,7 +94,13 @@ final class OngletsConfiguration
     public static function schemaComplet(array $schema): array
     {
         $proprietes = \is_array($schema['properties'] ?? null) ? $schema['properties'] : [];
-        $schema['properties'] = [...self::reglagesCommuns($schema), ...$proprietes];
+        $schema['properties'] = [...$communs = self::reglagesCommuns($schema), ...$proprietes, ...array_intersect_key($communs, [ModeBorne::CHAMP => true])];
+        if (isset($schema['x-navinum']['borneParExposition'])) { // marque interne : le jeu et son éditeur ne la voient pas
+            unset($schema['x-navinum']['borneParExposition']);
+            if ([] === $schema['x-navinum']) {
+                unset($schema['x-navinum']);
+            }
+        }
 
         return $schema;
     }

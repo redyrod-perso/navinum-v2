@@ -11941,7 +11941,7 @@ médailles, mémoire)</p></td>
             <td class="type">
             
                 
-<span class="param-type"><a href="global.html#LaunchRef">LaunchRef</a></span>
+<span class="param-type"><a href="global.html#LaunchExposition">LaunchExposition</a></span>
 |
 
 <span class="param-type">null</span>
@@ -11954,7 +11954,7 @@ médailles, mémoire)</p></td>
 
             
 
-            <td class="description last"><p>Exposition du parcours</p></td>
+            <td class="description last"><p>Exposition d'où le jeu est lancé, avec son mode de visite</p></td>
         </tr>
 
     
@@ -11977,7 +11977,8 @@ médailles, mémoire)</p></td>
 
             
 
-            <td class="description last"><p>Configuration fusionnée (valeurs du parcours par-dessus les <code>default</code> du configSchema)</p></td>
+            <td class="description last"><p>Configuration fusionnée (valeurs du parcours par-dessus les <code>default</code> du configSchema).
+<code>config.modeBorne</code> suit l'exposition (#313) : vrai sur place, faux en ligne</p></td>
         </tr>
 
     
@@ -12245,6 +12246,171 @@ non par le joueur). Voir <a href="LaunchAPI.html#medailles"><code>LaunchAPI#meda
 
             <td class="description last"><p>Demande une médaille pour le
 visiteur de ce lancement. Voir <a href="LaunchAPI.html#demanderMedaille"><code>LaunchAPI#demanderMedaille</code></a>.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="LaunchExposition">LaunchExposition</h4>
+
+
+
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>id</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>UUID de l'exposition</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>libelle</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Libellé affichable</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>mode</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">'en_ligne'</span>
+|
+
+<span class="param-type">'sur_place'</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p><code>en_ligne</code> (chacun sur son appareil) ou <code>sur_place</code> (écrans partagés du
+musée, #313). Pour adapter le jeu à un appareil partagé, lire <code>config.modeBorne</code>, qui vaut aussi sans exposition</p></td>
         </tr>
 
     

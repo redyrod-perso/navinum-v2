@@ -5,6 +5,7 @@ namespace App\Entity;
 use App\Portail\Slugs;
 use App\Repository\ParcoursInteractifRepository;
 use App\Service\ConfigSchema;
+use App\Service\ModeBorne;
 use App\Validator\SceneValide;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -149,9 +150,9 @@ class ParcoursInteractif
         return $this;
     }
 
-    /** Configuration injectée dans l'interactif au lancement. */
+    /** Configuration injectée dans l'interactif au lancement ; le mode borne vient de l'exposition, jamais de l'étape (#313). */
     public function getEffectiveConfig(): array
     {
-        return ConfigSchema::merge($this->interactif->getConfigurationEffective(), $this->config ?? []);
+        return ConfigSchema::merge($this->interactif->getConfigurationEffective(), ModeBorne::sans($this->config ?? []));
     }
 }
