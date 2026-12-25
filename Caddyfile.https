@@ -1,0 +1,26 @@
+# Mode HTTPS et HTTP/2 LOCAL, facultatif (#651), chargé seulement par docker-compose.https.yaml. Jamais utilisé en
+# production, où Traefik fait ce travail. Voir docs/projet/environnements.md, « HTTPS et HTTP/2 en local ».
+#
+# Comme Traefik en production, ce bloc reçoit le HTTPS et transmet au site en HTTP (port 80 du conteneur), avec
+# X-Forwarded-Proto. Le Caddyfile commun, importé tel quel, ne sait rien de ce mode.
+import /etc/frankenphp/Caddyfile
+
+https://localhost, https://interactif.localhost {
+	tls {
+		# Certificats signés par l'autorité locale de Caddy, créée au premier démarrage dans le volume caddy_data.
+		# on_demand : nécessaire parce que le Caddyfile commun coupe la gestion automatique (auto_https off).
+		issuer internal
+		on_demand
+	}
+	# Pas d'annonce HTTP/3 : elle donnerait le port du conteneur (443), qui n'est pas celui de l'adresse publique
+	header -Alt-Svc
+	reverse_proxy 127.0.0.1:80
+}
+
+# Ancienne adresse http (port 8002) : renvoi vers l'adresse HTTPS. Temporaire (307), pour que le navigateur ne le
+# retienne pas au retour en mode http. Le port 80 du conteneur, lui, reste en http (contrôle de santé, worker, n8n).
+:8080 {
+	@interactifs host interactif.localhost
+	redir @interactifs {$INTERACTIFS_URL}{uri} 307
+	redir {$NAVINUM_URL}{uri} 307
+}

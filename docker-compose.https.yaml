@@ -1,0 +1,27 @@
+# Mode HTTPS et HTTP/2 LOCAL, facultatif (#651) : le site et les interactifs sur les adresses https ci-dessous, avec un
+# certificat de l'autorité locale de Caddy. À ajouter après les deux fichiers habituels :
+#   docker compose -f docker-compose.yaml -f docker-compose.dev.yaml -f docker-compose.https.yaml up -d
+# Retour au mode http : la même commande sans ce fichier. Certificat à accepter une fois par navigateur :
+# docs/projet/environnements.md, « HTTPS et HTTP/2 en local ». Jamais en production (Traefik).
+x-adresses: &adresses
+    NAVINUM_URL: https://localhost:8443
+    INTERACTIFS_URL: https://interactif.localhost:8443
+    RESSOURCES_URL: https://interactif.localhost:8443/ressources
+    DEFAULT_URI: https://localhost:8443
+
+services:
+    app:
+        command: ["--config", "/etc/frankenphp/Caddyfile.https", "--adapter", "caddyfile"]
+        environment:
+            <<: *adresses
+        # 8443 : HTTPS ; 8002 : renvoi vers HTTPS (les anciennes adresses et favoris marchent encore)
+        ports: !override
+            - "8443:443"
+            - "8002:8080"
+        volumes:
+            - ./Caddyfile.https:/etc/frankenphp/Caddyfile.https:ro
+
+    # Mêmes adresses : le worker construit aussi des liens (e-mails)
+    worker:
+        environment:
+            <<: *adresses
