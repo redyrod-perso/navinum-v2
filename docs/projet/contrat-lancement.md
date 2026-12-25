@@ -97,7 +97,11 @@ le badge du joueur en place. Refus : 403 `POSTE_REQUIS` (jeu lancé d'ailleurs, 
 `BADGE_INCONNU`, 400 `VALIDATION`, 429 `TROP_DE_TENTATIVES`.
 
 ### `POST /api/launch/{jeton}/fin` → 204 (#5)
-Ferme la session de l'écran, si c'est encore celle du joueur de ce lancement ; sinon, sans effet.
+Ferme la session de l'écran, si c'est encore celle du joueur de ce lancement ; sinon, sans effet. Le jeu quitte ensuite la page pour
+`/poste`. La librairie appelle `badge` et `fin` d'elle-même (0.98.0).
+
+Partie à plusieurs : `POST /api/session/{id}/leave` accepte `launchToken` à la place du jeton du joueur, pour un jeu ouvert sur un écran du
+musée seulement. Le joueur repris par un autre écran y rend ainsi sa place.
 
 ### `POST /api/launch/{jeton}/events` → 202
 Corps : `{ "type": "quiz.completed", "payload": { "score": 8 } }` →

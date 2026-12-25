@@ -7,6 +7,22 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.98.0] - 2026-12-25
+
+### Added
+- **Jeu ouvert sur un écran du musée** (#5), dès `api.launch()` et sans code dans le jeu : badge passé en pleine partie (« Laisser la
+  place ? », 10 s), badge non reconnu ou réseau coupé (message bref), « Toujours là ? », session reprise sur un autre écran. À la fin, la
+  page est couverte, la partie à plusieurs quittée, la session fermée, puis `/poste` remplace la page.
+- `api.auth.joueurDeBorne()` : le joueur en place sur l'écran, ou null. **À appeler au démarrage d'un jeu en mode borne**, avant de
+  demander un nom ; ce joueur n'est pas à déconnecter en fin de partie.
+- `api.poste.terminer()`, pour le bouton « Terminer » d'un écran de fin, et `api.poste.surFermeture(rappel)`, prévenu avant la fermeture.
+- Bandeau : « Terminer » sur un écran du musée, tant qu'un joueur est en place. « Mon profil », « Ce n'est pas moi » et « Crédits » n'y sont
+  pas proposés. Sur une page étroite, « Terminer » prend la place du plein écran.
+- Thème : `nv-avis`, `nv-fin-session`, `nv-presence__choix`, `nv-coin--terminer`.
+
+### Changed
+- `api.poste.signalerActivite()` a maintenant un effet dans un jeu ouvert sur un écran du musée.
+
 ## [0.97.0] - 2026-12-25
 
 ### Added

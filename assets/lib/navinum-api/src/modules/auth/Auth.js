@@ -313,8 +313,9 @@ export class Auth {
      */
     async reprendre(options = {}) {
         // Après « Ce n'est pas moi », le joueur du lancement n'est jamais repris : c'est un autre joueur qui arrive
-        const connu = this.api.poste?.actif ? await this.api.poste.joueur() : this.stockage.lire();
-        const conserve = connu ?? (changementDemande() ? null : await this.joueurDuLancement(options));
+        const surPoste = this.api.poste?.actif;
+        const connu = surPoste ? await this.api.poste.joueur() : this.stockage.lire();
+        const conserve = connu ?? (!surPoste && changementDemande() ? null : await this.joueurDuLancement(options));
         if (!conserve || !conserve.pseudo) return null;
         let joueur = conserve;
         if (!conserve.token || ModeInvite.expire(conserve)) {
@@ -333,6 +334,28 @@ export class Auth {
         }
         this.memoriser = true;
         return this.ouvrir({ mode: 'invite', ...joueur }, options);
+    }
+
+    /**
+     * Joueur en place sur l'écran du musée d'où le jeu est ouvert (#5) : venu par badge, compte ou pseudo, déjà choisi sur le
+     * portail. À appeler au démarrage d'un jeu en mode borne, avant de demander un nom.
+     *
+     * Ce joueur n'est **pas à déconnecter** en fin de partie : lui proposer « Rejouer » et « Terminer » (`api.poste.terminer()`).
+     *
+     * @returns {Promise<Joueur|null>} null : pas d'écran du musée, ou personne ; demander le nom (`connecter({ pseudo, memoriser: false })`)
+     *
+     * @example
+     * const joueur = await api.auth.joueurDeBorne();
+     * if (config.modeBorne && !joueur) return demanderLeNom();
+     */
+    async joueurDeBorne() {
+        if (!this.api.poste?.actif) return null;
+        try {
+            return await this.reprendre();
+        } catch (error) {
+            this.api.config.log('Joueur de l’écran du musée non repris', error);
+            return null;
+        }
     }
 
     /**

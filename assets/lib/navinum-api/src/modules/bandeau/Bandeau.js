@@ -49,7 +49,9 @@ export const DUREE_MAINTIEN_PORTAIL = 1500;
  * @property {boolean} pleinEcranPossible - Bouton plein écran affiché (l'appareil le permet)
  * @property {boolean} pleinEcranActif - La page est en plein écran
  * @property {boolean} panneauOuvert - Panneau du profil ouvert
- * @property {string} urlProfil - Page du profil sur le portail
+ * @property {string|null} urlProfil - Page du profil sur le portail ; null : lien masqué (écran du musée)
+ * @property {boolean} terminer - Bouton « Terminer » affiché : un joueur est en place sur un écran du musée (#5)
+ * @property {boolean} pasMoi - « Ce n'est pas moi » proposé (pas sur un écran du musée, où « Terminer » le remplace)
  * @property {boolean} profilOuvert - Popin du profil ouverte au-dessus du jeu (#542)
  * @property {string} urlProfilJeu - Page du profil chargée dans la popin (`/profil/jeu`)
  * @property {string|null} urlCredits - Crédits du jeu sur le portail (#614) ; null : lien masqué (borne partagée)
@@ -77,6 +79,8 @@ export const NOTIFICATIONS_MAX = 5;
  * - **Crédits** (#614) : le lien « Crédits » ouvre la page des crédits du portail, à la section de ce jeu, dans un
  *   nouvel onglet (la partie continue dans le sien). Pas de lien sur une borne partagée (`modeBorne`), où personne ne
  *   pourrait refermer cet onglet.
+ * - **Écran du musée** (#5, `api.poste.actif`) : « Terminer », toujours visible près du retour au portail, ferme la session du joueur et
+ *   ramène à l'accueil de l'écran. Ni « Mon profil » ni « Ce n'est pas moi » : l'écran est public.
  *
  * Chaque nouvelle médaille est célébrée brièvement sous l'avatar, et un « +N XP » s'envole de l'avatar (animations
  * réduites si le visiteur le demande). Les notifications sont annoncées aux lecteurs d'écran (`aria-live`).
@@ -115,7 +119,7 @@ export class Bandeau {
             pseudo: null, avatar: null, score: null, medailles: 0, totalXp: null, niveau: null, xp: [],
             notifications: [], annonce: null, nouveau: false, animer: [], gains: { xp: 0 }, celebration: null, deconnexion: false,
             portail: true, depart: false, pleinEcranPossible: false, pleinEcranActif: false, panneauOuvert: false, urlProfil: '',
-            profilOuvert: false, urlProfilJeu: '', urlCredits: null,
+            profilOuvert: false, urlProfilJeu: '', urlCredits: null, terminer: false, pasMoi: true,
         };
         this.fenetre = options.fenetre || null;
         this.celebrations = [];
@@ -160,21 +164,21 @@ export class Bandeau {
         this.apresPasMoi = typeof options.apresPasMoi === 'function' ? options.apresPasMoi : null;
         this.avantPortail = typeof options.avantPortail === 'function' ? options.avantPortail : null;
         this.courant.portail = options.portail !== false;
-        this.courant.urlProfil = this.urlProfil();
+        const surPoste = this.api.poste?.actif === true;
+        this.courant.pasMoi = !surPoste;
+        this.courant.urlProfil = surPoste ? null : this.urlProfil();
         this.courant.urlProfilJeu = this.urlProfilJeu();
-        this.courant.urlCredits = this.api.contexte?.config?.modeBorne === true ? null : this.urlCredits();
+        this.courant.urlCredits = surPoste || this.api.contexte?.config?.modeBorne === true ? null : this.urlCredits();
         const pleinEcran = this.api.pleinEcran;
         this.courant.pleinEcranPossible = options.pleinEcran !== false && Boolean(pleinEcran && pleinEcran.possible());
         this.courant.pleinEcranActif = Boolean(pleinEcran && pleinEcran.actif());
         const doc = options.document || globalThis.document;
         // Thème (styles `nv-coins`) : chargé s'il ne l'est pas encore, sans l'activer ni changer de variante
-        if (this.api.theme && doc && doc.querySelector && !doc.querySelector('link[data-navinum-theme], link[href$="theme/navinum.css"]')) {
-            const sable = doc.documentElement && doc.documentElement.getAttribute('data-nv-theme') === 'sable';
-            this.api.theme.appliquer({ activer: false, document: doc, variante: sable ? 'sable' : 'nuit' });
-        }
+        this.api.theme?.completer(doc);
         this.vue = this.fabriqueVue({
             document: doc,
             pasMoi: () => this.pasMoi(),
+            terminer: () => this.api.poste.terminer(),
             portail: () => this.retourPortail(),
             pleinEcran: () => this.basculerPleinEcran(),
             panneau: (ouvert) => this.panneau(ouvert),
@@ -223,8 +227,7 @@ export class Bandeau {
     async pasMoi() {
         if (this.courant.deconnexion) return;
         this.changer({ deconnexion: true, panneauOuvert: false });
-        const parties = [...this.parties.keys()].filter(p => p.etat().etape !== 'hors');
-        await Promise.all(parties.map(p => Promise.resolve().then(() => p.quitter()).catch(() => {})));
+        await this.quitterParties();
         try {
             await this.api.auth.deconnecter();
         } catch (error) {
@@ -238,6 +241,16 @@ export class Bandeau {
         } else if (globalThis.location && typeof globalThis.location.reload === 'function') {
             globalThis.location.reload();
         }
+    }
+
+    /**
+     * Quitte les parties en cours de la page, avant un changement de joueur. Jamais bloquant.
+     * @returns {Promise<void>}
+     * @interne
+     */
+    async quitterParties() {
+        const parties = [...this.parties.keys()].filter(p => p.etat().etape !== 'hors');
+        await Promise.all(parties.map(p => Promise.resolve().then(() => p.quitter()).catch(() => {})));
     }
 
     /**
@@ -334,7 +347,7 @@ export class Bandeau {
      */
     profil(ouvert) {
         const valeur = typeof ouvert === 'boolean' ? ouvert : !this.courant.profilOuvert;
-        if (valeur === this.courant.profilOuvert || (valeur && !this.courant.pseudo)) return;
+        if (valeur === this.courant.profilOuvert || (valeur && (!this.courant.pseudo || !this.courant.urlProfil))) return;
         this.changer(valeur ? { profilOuvert: true, panneauOuvert: false } : { profilOuvert: false });
     }
 
@@ -422,6 +435,7 @@ export class Bandeau {
         this.changer({
             pseudo: joueur ? joueur.pseudo || null : null,
             avatar: joueur ? joueur.avatarReglages || null : null,
+            terminer: Boolean(joueur) && this.api.poste?.actif === true,
             ...(joueur ? {} : { profilOuvert: false }), // plus de joueur : plus de profil à montrer
         });
         if (!joueur || !this.api.portail) return;

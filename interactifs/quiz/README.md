@@ -8,7 +8,8 @@ Application de quiz en temps réel permettant à plusieurs joueurs de s'affronte
 - **Entrée en partie commune (1.5.0, #426)** : écrans de la librairie (`api.multijoueur.entree`) : un joueur crée la
   partie et partage son code à 4 caractères ou son lien, les autres la rejoignent ; « Jouer seul » ; salle d'attente
   commune. À « Lancer la partie », le créateur choisit le thème (sauté s'il n'y en a qu'un). Plus de liste de groupes.
-  Places : `x-navinum.joueurs` `{ min: 1, max: 50, seul: true }`, réduites par `joueursMax`. Borne : nom demandé avant.
+  Places : `x-navinum.joueurs` `{ min: 1, max: 50, seul: true }`, réduites par `joueursMax`. Borne : nom demandé avant, sauf
+  si un joueur est en place sur l'écran du musée (`api.auth.joueurDeBorne()`, #5 : « Rejouer » et « Terminer » à la fin).
 - **Thèmes variés** : Histoire, Sciences, Géographie (exemples, à remplacer par vos questions)
 - **Design « Cartel de musée » (#234)** : la question est le cartel d'une œuvre (image, salle, titre, légende), les
   réponses de grandes étiquettes, une barre de temps, une anecdote « Le savais-tu ? » après la réponse et un

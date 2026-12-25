@@ -583,7 +583,7 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `Memoire` | `api.memoire` | mémoire du joueur par interactif : `lire()`, `ecrire(etat)`, `effacer()` (voir [Mémoire](#mémoire-du-joueur)) |
 | `DejaVu` | `NavinumAPI.DejaVu`, `api.dejaVu` | écrans et conseils montrés une seule fois : `vu(cle)`, `marquer(...cles)`, `effacer()` (voir [Écrans déjà vus](#écrans-déjà-vus)) |
 | `Rfid` | `NavinumAPI.Rfid`, `api.rfid` | badges : `surBadge()`, `ouvrirNfc()`, `disponible()`, `sources()` ; le reste est réservé au portail (voir [Badges](#badges)) |
-| `Poste` | `NavinumAPI.Poste`, `api.poste` | écran enregistré du musée : `actif`, `signalerActivite()` ; le reste est réservé au portail (voir [Écran du musée](#écran-du-musée)) |
+| `PosteDeJeu`, `Poste` | `api.poste` | écran enregistré du musée : `actif`, `terminer()`, `surFermeture()`, `signalerActivite()` ; `Poste` : pages de Navinum (voir [Écran du musée](#écran-du-musée)) |
 | `Ressources` | `NavinumAPI.Ressources`, `api.ressources` | ressources lourdes hors build : `url(chemin)`, `liste()` (voir [Ressources lourdes](#ressources-lourdes)) |
 | `PleinEcran` | `NavinumAPI.PleinEcran`, `api.pleinEcran` | plein écran : `possible()`, `actif()`, `basculer()`, `onChange(callback)` ; orientation en plein écran : `verrouillerOrientation('landscape')`, `deverrouillerOrientation()` (Android ; `false` sans erreur ailleurs) |
 | `Portail` | `api.portail` | page d'accueil de musée, sans HTML : `catalogue()` (chaque étape porte son interactif : `libelle`, `image`, `synopsis`, `description`, `images`, et `joueurs` `{ min, max, seul }`, null si on ne le sait pas ; expositions et étapes portent leur `scene`, type `ScenePortail` ; expositions déjà triées, avec leur `mode`, `en_ligne` ou `sur_place` (0.92.0), `ordre`, `question` et `reponse`, null si vides), `lancer(etapeId, { exposition })` (0.88.0 : l'exposition affichée, où le bouton de retour du jeu ramènera ; un parcours peut être dans plusieurs), `lancerInteractif(interactifId, { depuis })` (garde les paramètres de l'adresse `depuis`), `progression({ lancement })` (avec le jeton `?nv=` d'une partie, la réponse porte aussi ses `gains` : `{ xp, medailles }`, pour ce joueur seulement), `medailles()` (celles du joueur, puis celles qu'il peut gagner dans les expositions ouvertes ; null sans joueur), `analysePortrait()` et `analyserPortrait(image, { consentement })` (avatar d'après une photo, #405) |
@@ -609,7 +609,7 @@ Marquées `@interne` dans la JSDoc : un interactif n'en a pas besoin (il reçoit
 | `api.rfid.etat()`, `api.rfid.retirer()` | badge du compte connecté (`{ depuis }` ou `null`) ; le détacher ; erreurs `NON_IDENTIFIE`, `NON_AUTORISE` (invité) |
 | `api.poste.demarrer({ surEtat })`, `arreter()` | sur un écran du musée : lit la session, puis écoute les badges, le canal de l'écran et l'inactivité (voir [Écran du musée](#écran-du-musée)) |
 | `api.poste.sur(evenement, rappel)` | `lecture`, `connecte`, `pseudo`, `refuse`, `hors-ligne`, `presence`, `ferme` ; rend la fonction d'arrêt |
-| `api.poste.choisirPseudo(pseudo)`, `terminer()` | premier passage d'un badge ; fin de la session |
+| `api.poste.choisirPseudo(pseudo)` | premier passage d'un badge |
 | `api.presence.suivre({ exposition, interactif }, callback)` | « En ce moment » (#400) : la page compte parmi les présents et reçoit les nombres `{ disponible, musee, expositions: {id: n}, interactifs: {id: n}, parties, partiesParEtape: {id: n} }` (`parties` : parties ouvertes aux autres visiteurs, #498 ; `partiesParEtape` : les mêmes par étape, 0.88.0) (tout de suite, puis à chaque changement publié) ; rend la fonction d'arrêt. Abonnement refermé et rouvert sans identité à la déconnexion ; fermé quand la page est quittée (`pagehide`). Avec `callback`, nombres relus quand la page redevient visible (`visibilitychange`, retour arrière) puis toutes les minutes tant qu'elle l'est, jamais onglet caché (#537) |
 | `api.presence.onParties(callback)` | une partie ouverte vient d'apparaître ou de disparaître (#499) : `{ interactif, exposition }`, jamais qui ; relire alors la liste. Appelé tant que la présence est suivie ; rend la fonction d'arrêt. Un interactif utilise plutôt `api.multijoueur.ouvertes.suivre()` |
 | `api.presence.nombres()` | nombres de la présence, publics (borne comprise) ; jamais d'exception (`disponible: false`) |
@@ -633,12 +633,12 @@ joueur (ses événements alimentent son parcours, ses XP et ses médailles).
 // Hors borne : le joueur du portail (sans joueur : écran de connexion du portail, puis retour ici)
 const joueur = await api.auth.exigerJoueur();   // { id, pseudo, anonyme, avatarReglages, token, … }
 
-// Borne partagée : pseudo saisi sur place, rien n'est conservé sur l'appareil
-const joueur = await api.auth.connecter({ pseudo: 'Léa', memoriser: false });
+// Borne partagée : le joueur déjà en place sur l'écran du musée (badge…), sinon un pseudo saisi sur place ; rien n'est conservé
+const joueur = await api.auth.joueurDeBorne() ?? await api.auth.connecter({ pseudo: 'Léa', memoriser: false });
 
 api.auth.joueur();          // joueur connecté, sans appel réseau
 api.auth.onChange(j => …);  // connexion / déconnexion ; retourne la fonction de désabonnement
-await api.auth.deconnecter(); // fin de partie sur une borne : révoque la session et oublie le joueur
+await api.auth.deconnecter(); // fin de partie sur une borne, si le joueur a donné son nom dans le jeu (pas celui de joueurDeBorne())
 ```
 
 **Session :** le jeton expire après **30 minutes d'inactivité** et au plus **12 heures** ; la librairie le prolonge
@@ -1301,6 +1301,9 @@ aucune place au jeu, en portrait comme en paysage. L'objet reste `api.bandeau`.
 - **Coin gauche** : **retour au portail** (icône maison, confirmé par un **appui maintenu 1,5 s** : un anneau se
   remplit, un appui bref annonce « Maintiens pour revenir au portail ») et **plein écran** (masqué si l'appareil ne le
   permet pas, comme sur iPhone ; `pleinEcran: false` pour le masquer).
+- **Écran du musée** (0.98.0, #5) : à gauche, **« Terminer »** tant qu'un joueur est en place (`api.poste.terminer()`), avec son texte sur
+  un grand écran, en icône à la place du plein écran sur une page étroite. Le panneau n'a alors ni « Mon profil », ni « Ce n'est pas
+  moi », ni « Crédits ». Sans les coins (`bandeau: false`), le jeu montre « Terminer » lui-même ; l'inactivité ferme de toute façon.
 - **Coin droit** : l'**avatar** du joueur (son avatar dessiné #404, sinon son initiale). Il ouvre le **panneau du
   profil** : pseudo, XP (détail par typologie au survol), médailles et niveau, **dernières notifications** (5 au
   plus, la plus récente d'abord), lien **Mon profil**, **« Ce n'est pas moi »** et **Crédits**. Une
@@ -1486,18 +1489,33 @@ const resultat = await api.rfid.activer({
 
 ## Écran du musée
 
-`api.poste` (#5, 0.97.0) : la page est-elle sur un écran enregistré dans l'admin ? Un joueur y joue à la fois, et sa session est tenue
+`api.poste` (#5, 0.97.0 ; dans les jeux, 0.98.0) : la page est-elle sur un écran enregistré dans l'admin ? Un joueur y joue à la fois, et sa session est tenue
 par le serveur : **rien du joueur n'est gardé dans le navigateur**, qu'il soit venu par badge, pseudo ou compte.
 
 ```javascript
-await api.launch();
-api.poste.actif;               // true sur un écran du musée (`ctx.poste`)
-api.poste.signalerActivite();  // une séquence se joue seule (film, récit) : quelqu'un est là, sans toucher à rien
+const { config } = await api.configuration.charger();
+const joueur = await api.auth.joueurDeBorne();         // en place sur l'écran, ou null (toujours null ailleurs)
+if (config.modeBorne && !joueur) demanderLeNom();      // comme sur toute borne : connecter({ pseudo, memoriser: false })
+
+api.poste.actif;                                       // true sur un écran du musée (`ctx.poste`)
+api.poste.terminer();                                  // bouton « Terminer » de l'écran de fin : la page est quittée
+api.poste.signalerActivite();                          // une séquence se joue seule (film, récit) : quelqu'un est là
+api.poste.surFermeture(({ motif }) => api.memoire.ecrire(etat)); // s'arrêter proprement ; rend la fonction d'arrêt
 ```
 
-- **Dans un jeu, rien à changer** : `exigerJoueur()` et `connecter()` rendent le joueur. Page rechargée : plus de joueur, comme en
-  mode borne. Pour adapter le jeu à un appareil partagé, lire `config.modeBorne`.
-- `signalerActivite()` n'a pas encore d'effet dans un jeu : l'inactivité n'est suivie que sur le portail pour l'instant.
+- **Fin de partie** : le joueur de `joueurDeBorne()` n'est **pas déconnecté** ; lui proposer « Rejouer » et « Terminer ». Celui qui a donné
+  son nom dans le jeu : `deconnecter()`, puis « Joueur suivant », comme sur toute borne.
+- **Fait par la librairie**, sans code dans le jeu :
+  - « Terminer » dans le bandeau ; « Toujours là ? », puis fin sans réponse ;
+  - badge d'un autre visiteur : « Laisser la place ? », 10 s, le jeu continue dessous ; sans réponse, la place est laissée. Personne en
+    place : le badge prend l'écran aussitôt. Un jeu qui écoute les badges (`surBadge`) les reçoit tous, aucun ne change le joueur ;
+  - joueur parti sur un autre écran, session fermée par le musée ;
+  - à la fin : page couverte tout de suite, `surFermeture`, parties à plusieurs quittées, session fermée (nouvel essai toutes les 5 s
+    sans réseau), puis `/poste` remplace la page.
+- **`surFermeture`** : `motif` vaut `terminee`, `inactivite`, `autre_badge` ou `autre_ecran` (la session est alors déjà fermée : les appels
+  au nom du joueur sont refusés). Une promesse rendue est attendue 2 s au plus.
+- Page rechargée : plus de joueur, comme en mode borne ; ne pas recharger la page entre deux parties. Pour adapter le jeu à un appareil
+  partagé, lire `config.modeBorne`.
 
 **Portail** (`@interne`) : le serveur dit à la page qu'elle est sur un tel écran.
 

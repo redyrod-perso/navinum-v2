@@ -120,7 +120,8 @@ npm run tournoi                       # bot (#334) : centaines de manches simul�
     ne joue jamais sur une autre grille que les autres). Ses signaux sont numérotés à partir du temps écoulé dans la
     manche : chez les autres, il saute à son premier point.
   - Manifeste : `x-navinum.signaux.intervalle` = 250 ms (4 signaux par seconde et par joueur).
-  - Mode borne : un joueur et son bot sur la borne, comme avant.
+  - Mode borne : un joueur et son bot sur la borne. Joueur en place sur l'écran du musée (`api.auth.joueurDeBorne()`, #5) : pas de nom à
+    donner, « Terminer » à la fin ; s'il part en pleine manche, son niveau est enregistré (`api.poste.surFermeture`).
 - `src/main.js` : écrans et liaison avec Navinum (configuration, joueur, mémoire du joueur, événements).
 
 Détails : `docs/projet/interactifs.md` (section « Dévoilement »).

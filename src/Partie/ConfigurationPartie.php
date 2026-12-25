@@ -82,6 +82,17 @@ final class ConfigurationPartie
     }
 
     /**
+     * Joueur (visiteur) d'un jeu ouvert sur un écran du musée (#5), d'après son lancement ; null ailleurs. Quand il a repris sa
+     * session sur un autre écran, son jeton ne vaut plus ici : la page peut encore rendre sa place, rien d'autre.
+     */
+    public function joueurDuPoste(mixed $jetonLancement): ?string
+    {
+        $token = \is_string($jetonLancement) && '' !== $jetonLancement && \strlen($jetonLancement) <= 128 ? $this->lancements->findOneByToken($jetonLancement) : null;
+
+        return true === $token?->vientDUnPoste() && !$token->isExpired() ? $token->getVisiteur()?->getId()->toRfc4122() : null;
+    }
+
+    /**
      * Intervalle des signaux (#255) déclaré par l'interactif de cette source (`x-navinum.signaux.intervalle` à la
      * racine de son `configSchema`), ou null.
      */

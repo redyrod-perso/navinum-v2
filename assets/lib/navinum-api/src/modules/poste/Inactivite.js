@@ -33,13 +33,14 @@ export class Inactivite {
      * @param {number} delais.presence - Secondes sans action avant de prévenir
      * @param {number} delais.fermeture - Secondes entre l'avertissement et la fin
      * @param {boolean} [delais.prevenir=true] - Faux : pas d'avertissement, et le temps ne compte qu'après une première action
+     * @param {boolean} [delais.dejaLa=false] - Quelqu'un vient de se servir de la page : le temps compte tout de suite
      */
-    demarrer({ presence, fermeture, prevenir = true }) {
+    demarrer({ presence, fermeture, prevenir = true, dejaLa = false }) {
         this.arreter();
         this.presence = presence * 1000;
         this.total = (presence + fermeture) * 1000;
         this.prevenir = prevenir;
-        this.derniere = prevenir ? this.horloge() : null;
+        this.derniere = prevenir || dejaLa ? this.horloge() : null;
         this.ecouter('addEventListener');
         this.minuteur = setInterval(() => this.relever(), RELEVE);
         this.minuteur.unref?.(); // Node (tests)

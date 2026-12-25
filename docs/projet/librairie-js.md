@@ -143,9 +143,12 @@ api.rfid.activer({ delai, confirmer, surEtape }) / annuler() / etat() / retirer(
 // Appel avec des données à ne jamais écrire dans la console, même en mode debug : option `discret: true` du client
 
 // Écran du musée (#5) : session tenue par le serveur, rien dans le navigateur (config.storage à null)
-api.poste.actif / signalerActivite()                 // jeux
-api.poste.demarrer() / sur(evenement, rappel) / choisirPseudo() / terminer()  // portail seulement (@interne)
-// Poste.js : session, badges (Rfid.surPassage), canal ; Inactivite.js : temps sans action ; VuePresence.js : « Toujours là ? »
+api.auth.joueurDeBorne()                             // jeux : joueur en place sur l'écran, ou null
+api.poste.actif / terminer() / surFermeture(rappel) / signalerActivite()  // jeux
+api.poste.demarrer() / sur(evenement, rappel) / choisirPseudo()           // portail seulement (@interne)
+// Poste.js : portail (option `poste`), session, badges (Rfid.surPassage), canal ; PosteDeJeu.js : le même dans un jeu, démarré par
+// api.launch() si ctx.poste, avec les routes du lancement (badge, fin). Inactivite.js : temps sans action
+// VuePresence.js : « Toujours là ? » ; VuePlace.js : « Laisser la place ? » ; VueMessages.js : message bref, page couverte à la fin
 // Réponse attendue tout de suite : options `delai` (ms) et `essais` du client, à la place des réglages communs
 
 // Temps réel (#95) : canaux privés, reprise (Last-Event-ID), présence, horloge commune

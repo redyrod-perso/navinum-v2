@@ -69,6 +69,18 @@ export class Theme {
     }
 
     /**
+     * Charge les styles des éléments posés par la librairie (coins, écran du musée) si la page ne les a pas, sans activer le
+     * thème ni changer de variante.
+     * @param {Document} [doc]
+     * @interne
+     */
+    completer(doc = globalThis.document) {
+        if (!doc?.querySelector || doc.querySelector('link[data-navinum-theme], link[href$="theme/navinum.css"]')) return;
+        const sable = doc.documentElement?.getAttribute('data-nv-theme') === 'sable';
+        this.appliquer({ activer: false, document: doc, variante: sable ? 'sable' : 'nuit' });
+    }
+
+    /**
      * Change de variante : `nuit` (par défaut) ou `sable` (claire).
      * @param {'nuit'|'sable'} nom
      */

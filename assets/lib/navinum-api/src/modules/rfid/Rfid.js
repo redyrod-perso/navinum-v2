@@ -135,16 +135,17 @@ export class Rfid {
      * NFC : ouvert aussitôt si le visiteur l'a déjà permis ici, sinon par {@link Rfid#ouvrirNfc}.
      *
      * @param {function({envoyer: function({remplacer: boolean}): Promise<EtatPoste>}): void} rappel
+     * @param {function({numero: string, remplacer: boolean}): Promise<EtatPoste>} [envoi] - Appel au serveur ; dans un jeu, celui du lancement
      * @returns {function(): void} Arrêt de l'écoute
      * @interne Réservé à {@link Poste}.
      */
-    surPassage(rappel) {
+    surPassage(rappel, envoi = (corps) => this.api.postes.badge(corps)) {
         const noter = creerPassages(() => globalThis.performance.now());
         const arreter = this.lecteur.ecouter({
             surBadge: ({ numero, source }) => {
                 const { ecart } = noter(numero);
                 if (this.ecoutesJeu.size || source === 'simule' || ecart < ANTI_REBOND) return;
-                rappel({ envoyer: ({ remplacer }) => this.api.postes.badge({ numero, remplacer }) });
+                rappel({ envoyer: ({ remplacer }) => envoi({ numero, remplacer }) });
             },
             surReserve: ({ numero }) => { noter(numero); },
         });
@@ -166,6 +167,7 @@ export class Rfid {
         const fiche = this.noter(numero);
         const { badge, ecart } = fiche;
         const premier = !fiche.livre;
+        if (ecart >= ANTI_REBOND) this.api.poste?.signalerActivite(); // écran du musée : un badge passé compte comme une action
         for (const ecoute of [...this.ecoutesJeu]) {
             // Arrêtée par une écoute précédente, ou badge resté sur le lecteur
             if (!this.ecoutesJeu.has(ecoute) || ecart < ecoute.antiRebond) continue;

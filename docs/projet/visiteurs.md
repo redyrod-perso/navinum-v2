@@ -117,8 +117,7 @@
 
 ### Connexion par badge sur un écran du musée (#5)
 
-Fait : le serveur, l'admin, la librairie (`api.poste`) et le portail (`portail.md`, « Écran du musée »). À venir : dans les jeux,
-« Terminer », « Toujours là ? » et le passage d'un badge en pleine partie.
+Côté pages : `portail.md`, « Écran du musée » ; côté jeux : `kit-developpeur.md`, « Écran du musée ».
 
 - **Seulement sur un poste** (`admin.md`, « Postes »), prouvé par le serveur : le cookie de l'écran (`PosteCourant`), ou, pour
   un jeu, un lancement qui vient de ce poste, n'a pas expiré et est **le dernier ouvert** dessus
@@ -158,11 +157,16 @@ Fait : le serveur, l'admin, la librairie (`api.poste`) et le portail (`portail.m
 - **Dans le navigateur** (`api.poste`) : rien du joueur n'est écrit, quel que soit son mode de connexion ; chaque page demande au serveur
   qui joue. 45 s sans action : « Toujours là ? », puis fin 15 s après (réglages du poste). Réseau coupé : le joueur en place reste, un
   badge est à repasser ; « Terminer » et l'inactivité vident l'écran tout de suite, la session est fermée dès que possible.
+- **Dans un jeu** (`PosteDeJeu` de la librairie, sans code dans les jeux) : badge d'un autre visiteur, « Laisser la place ? », 10 s ; sans
+  réponse, la place est laissée. La session ne change qu'ensuite (`remplacer: true`) : le jeu a pu envoyer ses derniers événements et
+  quitter la partie à plusieurs. La page est alors remplacée par `/poste`. Sans hub Mercure, le jeu vérifie son jeton toutes les 20 s.
+- **Place rendue dans une partie à plusieurs** quand le joueur est repris par un autre écran : son jeton ne vaut plus, le lancement de
+  l'ancien écran le remplace pour `leave`, et pour cela seulement (`ConfigurationPartie::joueurDuPoste()`).
 - **Joueur remis au jeu** : au lancement, ou si le jeu ouvert sans joueur l'envoie se connecter au portail du même écran
   (`LaunchService::identify()`, prouvé par le cookie). Jamais pour une connexion faite ailleurs.
 - **Canal privé** `/navinum/poste/{id}` : `session.fermee` `{motif}`, `autre_ecran` ou `terminee`, sans identité. Publié seulement si la
   fermeture ne vient pas de l'écran lui-même.
-- Tests : `ConnexionParBadgeTest`, `PorteeDeSessionTest`, `BadgeTest` ; `tests/poste.test.cjs` de la librairie.
+- Tests : `ConnexionParBadgeTest`, `PorteeDeSessionTest`, `BadgeTest` ; `tests/poste.test.cjs` et `tests/poste-jeu.test.cjs` de la librairie.
 
 ### Sécurité de l'API
 

@@ -48,6 +48,7 @@ import { TempsReel, Horloge } from './modules/tempsReel/TempsReel.js';
 import { Voix, MessagesVocaux } from './modules/voix/Voix.js';
 import { Rfid } from './modules/rfid/Rfid.js';
 import { Poste } from './modules/poste/Poste.js';
+import { PosteDeJeu } from './modules/poste/PosteDeJeu.js';
 import { avatar } from './modules/avatar/Avatar.js';
 import { commandes, Commandes } from './modules/commandes/Commandes.js';
 import { accessibilite } from './modules/accessibilite/Accessibilite.js';
@@ -128,8 +129,8 @@ export class NavinumAPI {
         this.voix = new Voix(this);
         /** Badges : lecteur USB, Web NFC (voir {@link Rfid}, #5, #619) : `api.rfid.surBadge(({ badge }) => …)`. */
         this.rfid = new Rfid(this, options);
-        /** Écran enregistré du musée (#5) : `api.poste.actif`, session tenue par le serveur, inactivité (voir {@link Poste}). */
-        this.poste = new Poste(this, options);
+        /** Écran enregistré du musée (#5) : `api.poste.actif`, `terminer()`, `surFermeture()` (voir {@link PosteDeJeu} ; portail : {@link Poste}). */
+        this.poste = options.poste === undefined ? new PosteDeJeu(this, options) : new Poste(this, options);
 
         /** Thème graphique Navinum (voir {@link Theme}) : `await api.theme.appliquer()`. */
         this.theme = new Theme(this);
@@ -214,7 +215,7 @@ export class NavinumAPI {
     async launch(token) {
         // Les événements portent le jeton du joueur connecté dans cette page (gains jamais crédités à un autre)
         this.contexte = await this.launches.resolve(token, { jetonJoueur: () => this.auth.joueurCourant?.token ?? null });
-        this.poste.surLancement(); // écran du musée : rien du joueur dans le navigateur
+        this.poste.surLancement(); // écran du musée : badges, inactivité, rien du joueur dans le navigateur
         this.rfid.actualiserSimulateur(); // « Aperçu » de l'admin : badges simulés
         if (this.contexte) {
             // Chaque événement de la partie compte comme activité du joueur : sa session est prolongée
@@ -331,6 +332,7 @@ NavinumAPI.Voix = Voix;
 NavinumAPI.Rfid = Rfid;
 /** Écran du musée (#5) : `api.poste` ; la classe sert aux tests. */
 NavinumAPI.Poste = Poste;
+NavinumAPI.PosteDeJeu = PosteDeJeu;
 /** Remontée des incidents (#546) : `api.incidents` ; la classe sert aux tests. */
 NavinumAPI.Incidents = Incidents;
 /** Version de la librairie (posée au build depuis `package.json`). */
@@ -383,6 +385,7 @@ export {
     MessagesVocaux,
     Rfid,
     Poste,
+    PosteDeJeu,
     Incidents,
     Portail,
     Presence,

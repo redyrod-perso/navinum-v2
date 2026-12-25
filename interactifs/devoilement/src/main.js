@@ -6,7 +6,7 @@
  * Navinum, uniquement par la librairie @navinum/api (aucun fetch ni stockage direct, vérifié par la CI) :
  * - configuration des niveaux réglée dans l'admin : api.configuration.charger() (mise à jour à chaud si lancé par un
  *   parcours) ; le nom affiché est le libellé de l'interactif (lancement), sinon celui du manifeste ;
- * - joueur : api.auth.exigerJoueur(), ou pseudo saisi en mode borne (rien n'est gardé sur l'appareil) ;
+ * - joueur : api.auth.exigerJoueur(), celui de l'écran du musée (api.auth.joueurDeBorne()), ou pseudo saisi en mode borne (rien n'est gardé sur l'appareil) ;
  * - mémoire du joueur (api.memoire) : niveau à reprendre et record personnel ;
  * - événements niveau.termine et partie.terminee (XP et médailles, règles du manifeste). Le score est calculé par le
  *   jeu (pas de vérification par le serveur, décision du porteur) ;
@@ -69,7 +69,7 @@ async function ecrireMemoire(niveau) {
 }
 
 function evenement(type, donnees) {
-    api.gamification.evenement(type, donnees).catch(() => null);
+    return api.gamification.evenement(type, donnees).catch(() => null);
 }
 
 // --- Écrans hors jeu -------------------------------------------------------------------------------------------------
@@ -149,12 +149,16 @@ function ecranFin({ terminee, rang = null }) {
             el('button', { class: 'nv-bouton nv-bouton--principal', onclick: () => commencerPartie(niveauReprise - 1) }, `Reprendre au niveau ${niveauReprise}`),
             el('button', { class: 'nv-bouton', onclick: () => commencerPartie(0) }, 'Recommencer au niveau 1'),
         ];
-    if (jeu.config.modeBorne) {
+    if (jeu.joueurDuPoste) {
+        actions.push(el('button', { class: 'nv-bouton', onclick: () => api.poste.terminer() }, 'Terminer'));
+    } else if (jeu.config.modeBorne) {
         actions.push(el('button', {
             class: 'nv-bouton nv-bouton--discret',
             onclick: async () => {
                 await api.auth.deconnecter().catch(() => null);
-                window.location.reload();
+                jeu.joueur = null;
+                jeu.memoire = { niveau: 1, record: 0 };
+                ecranPseudo(); // sans recharger : sur un écran du musée (#5), le lancement reste celui de l'écran
             },
         }, 'Joueur suivant'));
     }
@@ -776,12 +780,18 @@ function blocQuiz(quiz, apres) {
         resultat);
 }
 
-function partieAbandonnee() {
+function enregistrerAbandon() {
     const { partie } = jeu;
     partie.score = moi().score;
-    evenement('partie.terminee', { niveauAtteint: partie.numero + 1, niveaux: jeu.niveaux.length, score: partie.score, victoire: false, rang: partie.noms.length, joueurs: partie.noms.length });
-    // Reprise au tableau du niveau perdu, image entièrement recouverte (décision du porteur, q16)
-    ecrireMemoire(partie.numero + 1);
+    return Promise.all([
+        evenement('partie.terminee', { niveauAtteint: partie.numero + 1, niveaux: jeu.niveaux.length, score: partie.score, victoire: false, rang: partie.noms.length, joueurs: partie.noms.length }),
+        // Reprise au tableau du niveau perdu, image entièrement recouverte (décision du porteur, q16)
+        ecrireMemoire(partie.numero + 1),
+    ]);
+}
+
+function partieAbandonnee() {
+    enregistrerAbandon();
     ecranFin({ terminee: false });
     if (enReseau()) jeu.reseau.partie.quitter().catch(() => null); // les autres continuent : son mineur disparaît, sa surface reste
 }
@@ -792,6 +802,14 @@ function abandonner() {
     jeu.etat.fini = 'abandon';
     arreterBoucle();
     partieAbandonnee();
+}
+
+/** Écran du musée (#5) : le joueur s'en va en pleine manche, la page va être quittée. */
+function fermerPourLePoste({ motif }) {
+    if (!jeu.etat || jeu.etat.fini) return null;
+    jeu.etat.fini = 'abandon';
+    arreterBoucle();
+    return motif === 'autre_ecran' ? null : enregistrerAbandon(); // autre écran : sa session n'est plus ici
 }
 
 // --- Démarrage ---------------------------------------------------------------------------------------------------
@@ -814,9 +832,13 @@ async function demarrer() {
         });
         window.addEventListener('resize', () => jeu.plateau?.dimensionner());
 
-        if (config.modeBorne) return ecranPseudo(); // borne : un joueur et son bot, sur place
-        jeu.joueur = await api.auth.exigerJoueur();
+        api.poste.surFermeture(fermerPourLePoste);
+        jeu.joueur = await api.auth.joueurDeBorne(); // écran du musée (#5) ; null ailleurs
+        jeu.joueurDuPoste = Boolean(jeu.joueur);
+        if (config.modeBorne && !jeu.joueur) return ecranPseudo(); // borne : un joueur et son bot, sur place
+        jeu.joueur ??= await api.auth.exigerJoueur();
         await lireMemoire();
+        if (config.modeBorne) return ecranAccueil();
         return entrerEnReseau(manifest);
     } catch (e) {
         return erreurBloquante(e);

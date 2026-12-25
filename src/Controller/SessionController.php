@@ -1495,7 +1495,9 @@ class SessionController extends AbstractController
         $data = json_decode($request->getContent(), true);
         $revenir = \is_array($data) && true === ($data['revenir'] ?? false);
 
-        return $this->sessions->sousVerrou($sessionId, fn () => $this->quitter($sessionId, $revenir));
+        $visiteur = $this->visiteurId() ?? $this->configurations->joueurDuPoste(\is_array($data) ? $data['launchToken'] ?? null : null);
+
+        return $this->sessions->sousVerrou($sessionId, fn () => $this->quitter($sessionId, $visiteur, $revenir));
     }
 
     /**
@@ -1504,9 +1506,8 @@ class SessionController extends AbstractController
      * qui recharge retrouve sa salle d'attente et son code) ; sinon (départ volontaire, lobby où d'autres restent,
      * partie finie) il est retiré du groupe.
      */
-    private function quitter(string $sessionId, bool $revenir = false): JsonResponse
+    private function quitter(string $sessionId, ?string $visiteur, bool $revenir = false): JsonResponse
     {
-        $visiteur = $this->visiteurId();
         if (null === $visiteur) {
             return self::nonIdentifie();
         }

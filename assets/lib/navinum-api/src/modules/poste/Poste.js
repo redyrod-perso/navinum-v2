@@ -25,8 +25,8 @@ const DELAIS = { delaiPresence: 45, delaiFermeture: 15 };
  * @typedef {('lecture'|'connecte'|'pseudo'|'refuse'|'hors-ligne'|'presence'|'ferme')} EvenementPoste
  */
 
-/** Le serveur n'a pas répondu, ou pas pu : réessayer a un sens. */
-const injoignable = (code) => code === 'RESEAU' || code === 'SERVEUR';
+/** Le serveur n'a pas répondu, ou pas pu : réessayer a un sens. @private */
+export const injoignable = (code) => code === 'RESEAU' || code === 'SERVEUR';
 
 /**
  * Écran enregistré du musée (#5) : un joueur à la fois, dont la session est tenue **par le serveur**. Rien du joueur n'est écrit
@@ -34,13 +34,16 @@ const injoignable = (code) => code === 'RESEAU' || code === 'SERVEUR';
  *
  * - Sur le portail, le serveur dit à la page qu'elle est sur un tel écran (`new NavinumAPI({ poste: true })`) ; elle appelle
  *   {@link Poste#demarrer}, qui lit la session, écoute les badges, le canal de l'écran et l'inactivité.
- * - Dans un jeu, `actif` suit le lancement (`ctx.poste`).
+ * - Dans un jeu, `actif` suit le lancement (`ctx.poste`) : voir {@link PosteDeJeu}.
  *
  * Après un changement de joueur ou une fin, la page est à quitter (`location.replace`) : aucun état ne survit en mémoire.
  *
  * @class
  */
 export class Poste {
+    /** Rythme de relecture de la session (ms). @private */
+    static RELECTURE = RELECTURE;
+
     /**
      * @param {NavinumAPI} api
      * @param {Object} [options]
@@ -95,13 +98,8 @@ export class Poste {
         return this.declare === true;
     }
 
-    /**
-     * Le lancement est connu : sur un écran du musée, rien n'est plus lu ni écrit dans le navigateur.
-     * @private
-     */
-    surLancement() {
-        if (this.actif) this.api.config.storage = null;
-    }
+    /** Un jeu connaît son lancement ({@link PosteDeJeu}) ; sans objet sur une page de Navinum. @private */
+    surLancement() {}
 
     /**
      * Lit la session de l'écran, puis écoute les badges, son canal et l'inactivité. Le serveur ne répond pas : l'écran est
@@ -225,7 +223,7 @@ export class Poste {
         const enPlace = this.etat === 'connecte';
         const { delaiPresence: presence, delaiFermeture: fermeture, mercure } = this.reglages;
         if (this.etat === 'pseudo') this.inactivite.arreter();
-        else if (this.suivi !== enPlace || this.inactivite.minuteur === null) this.inactivite.demarrer({ presence, fermeture, prevenir: enPlace });
+        else if (this.suivi !== enPlace || this.inactivite.minuteur === null) this.inactivite.demarrer({ presence, fermeture, prevenir: enPlace, dejaLa: this.suivi === true });
         this.suivi = enPlace;
         if (!enPlace || !mercure?.hub || this.canal) return;
         const canal = { ouvert: false };
@@ -235,8 +233,13 @@ export class Poste {
             // Une fermeture a pu être manquée avant l'ouverture, ou pendant une coupure
             onOpen: () => { canal.ouvert = true; this.relire(); },
             onError: () => { canal.ouvert = false; },
-            renouveler: async () => (await this.api.postes.session()).poste.mercure,
+            renouveler: () => this.renouvelerCanal(),
         }));
+    }
+
+    /** @private */
+    async renouvelerCanal() {
+        return (await this.api.postes.session()).poste.mercure;
     }
 
     /** Toutes les {@link RELECTURE} ms : prolonge le jeton ; sans canal, ou sans état connu, relit la session. @private */
@@ -315,13 +318,18 @@ export class Poste {
     async fermerAuServeur() {
         for (;;) {
             try {
-                await this.api.postes.fin();
+                await this.envoyerFin();
                 return;
             } catch (e) {
                 if (!injoignable(erreurs.decrire(e).code)) return; // refusé : l'écran n'a plus de session à fermer
             }
             await new Promise((suite) => { setTimeout(suite, ESSAI_FIN); });
         }
+    }
+
+    /** @private */
+    envoyerFin() {
+        return this.api.postes.fin();
     }
 
     /** Mode `rfid` d'`api.auth` : le joueur du prochain badge (après son pseudo, au premier passage). @private */

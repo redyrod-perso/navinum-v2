@@ -380,6 +380,28 @@ final class ConnexionParBadgeTest extends WebTestCase
         $this->assertSame([false, true, true], [$this->vaut($ancien['token']), $this->vaut($nouveau['token']), $this->vaut($telephone)]);
     }
 
+    /** Partie à plusieurs : joueur parti sur un autre écran, son jeton ne vaut plus ici ; le lancement de l'écran rend sa place. */
+    public function testPlaceRendueApresRepriseSurUnAutreEcran(): void
+    {
+        [$poste, $ecranA] = $this->poste();
+        [, $ecranB] = $this->poste('B');
+        $numero = $this->badge($this->compte()['joueur']);
+        $jeton = $this->passer($ecranA, $numero)['token'];
+        $jeu = $this->lancer($ecranA, $poste, $jeton);
+        $groupe = $this->appel(null, '/api/session/create', ['playerName' => 'Zoé', 'launchToken' => $jeu, 'prive' => true], $jeton);
+        $ami = $this->compte('Ami')['jeton'];
+        $telephone = $this->lancer(null, $poste, $ami); // même jeu, sur un téléphone
+        $this->assertSame(200, $this->appel(null, "/api/session/code/{$groupe['session']['code']}/join", ['playerName' => 'Ami', 'launchToken' => $telephone], $ami)['statut']);
+        $noms = fn (): array => array_column($this->appel(null, '/api/session/'.rawurlencode($groupe['sessionId']).'?interactif='.$groupe['session']['interactif'], jeton: $ami, methode: 'GET')['session']['players'], 'name');
+        $quitter = fn (string $lancement): array => $this->appel(null, '/api/session/'.rawurlencode($groupe['sessionId']).'/leave', ['launchToken' => $lancement], $jeton);
+
+        $this->passer($ecranB, $numero);
+        $this->refus($quitter($telephone), 401, 'NON_IDENTIFIE', 'lancement d\'un appareil ordinaire');
+        $this->assertSame(['Zoé', 'Ami'], $noms());
+        $this->assertSame(200, $quitter($jeu)['statut']);
+        $this->assertSame(['Ami'], $noms());
+    }
+
     /** Tout ce qui retire le badge ou le poste ferme la session au serveur, et prévient l'écran. */
     public function testFinDecideeParLeMusee(): void
     {

@@ -23,7 +23,8 @@ npm run dev     # serveur Vite ; /build et /theme sont relayés vers le Navinum 
   et salle d'attente sont les écrans communs de la librairie (`api.multijoueur.entree`, plus de liste de groupes). À
   « Lancer la partie », le créateur choisit le niveau et la scène (panneau du jeu, à la place de la salle d'attente ;
   sauté s'il n'y a qu'une scène). Places : `x-navinum.joueurs` `{ min: 1, max: 50, seul: true }`, `joueursMax` de
-  l'étape les réduit. Borne : le nom du joueur est demandé avant les écrans communs.
+  l'étape les réduit. Borne : le nom du joueur est demandé avant les écrans communs, sauf si un
+  joueur est en place sur l'écran du musée (`api.auth.joueurDeBorne()`, #5 : « Rejouer » et « Terminer » à la fin).
 - **Ergonomie téléphone (1.6.0, #427, partie 3/4)** : score façon arcade entre les coins Navinum (« Trouvées 3/7 »,
   « Temps 1:24 », rouge sous 20 s, « Erreurs 01 » ; `compteurArcade` de `src/logique/partie.js`), une ligne d'annonce
   réservée (aucun saut de mise en page), outils (agrandir, réduire, indice) en boutons-icônes ronds : sous les images

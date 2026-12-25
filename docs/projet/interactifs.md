@@ -66,7 +66,8 @@ Longueurs limitées par le schéma : énoncé 150 caractères, réponse 60.
   arcade, `api.arcade`) ; réglage `bandeau` (booléen, vrai par défaut) dans le manifeste du quiz et des 7 différences pour le
   désactiver. Le quiz (#234) et les 7 différences activent le thème sur `<body class="nv">`.
   Bouton **« Ce n'est pas moi »** (joueur connecté) : quitte la partie, déconnecte le joueur et recharge l'interactif
-  (borne : pseudo à saisir ; sinon connexion du portail) ; gardé en mode borne (décision du porteur, 29/11).
+  (borne : pseudo à saisir ; sinon connexion du portail) ; gardé en mode borne (décision du porteur, 29/11). Sur un écran enregistré du
+  musée (#5), **« Terminer »** le remplace, toujours visible en haut à gauche.
 - Les thèmes livrés avec le quiz sont des **exemples** (bonnes réponses publiques dans le manifeste) : la description
   du champ `themes`, affichée dans l'éditeur de configuration de l'admin, invite à les remplacer.
 - Questions à choix multiples, **vérifiées par le serveur** (#149) : `correcte` est un champ secret du manifeste
@@ -214,7 +215,8 @@ traitée comme un invité.
 **Dans les jeux (#503)** : quiz 1.8.0, 7 différences 1.10.0, Dévoilement 1.16.0, Archives oubliées 0.16.0 et malle à ranger
 0.12.0 affichent ce panneau à la fin d'une partie **jouée seul** (`NavinumAPI.equipe.joueeSeul()`, bots non comptés), à la
 place de leurs boutons de fin ; à plusieurs, l'écran de fin ne change pas. « Rejouer seul » relance tout de suite une partie
-seul. En **borne**, l'écran de fin d'avant reste (« Joueur suivant » : le joueur y est déjà déconnecté). Librairie 0.87.0 :
+seul. En **borne**, l'écran de fin d'avant reste (« Joueur suivant » : le joueur y est déjà déconnecté ; joueur en place sur un écran du
+musée, #5 : « Rejouer » et « Terminer », il n'est pas déconnecté). Librairie 0.87.0 :
 une entrée refusée laisse le jeu sur son écran de fin, avec le message. WorldTrip : partie 2/2. Scénario de chaque jeu dans
 `tests/parties/specs/` (« #503 »).
 

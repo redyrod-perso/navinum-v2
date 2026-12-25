@@ -22,6 +22,8 @@ export const jeu = {
     bot: null,
     niveaux: [],
     joueur: null,
+    /** En place sur l'écran du musée, venu du portail (#5) : jamais déconnecté par le jeu. */
+    joueurDuPoste: false,
     memoire: { niveau: 1, record: 0 },
     partie: null, // { numero, vies, score }
     etat: null,
