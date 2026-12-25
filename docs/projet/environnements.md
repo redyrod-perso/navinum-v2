@@ -163,13 +163,14 @@ conteneur de l'application et les identifiants de la base dans le sien, et ne di
 3. **Sauvegarde** dans `/root/navinum-backups/<AAAAMMJJ-HHMM>-<commit>` (dossier en 700) : `base.dump`
    (`pg_dump -Fc`, vérifié non vide et lisible par `pg_restore -l`), fichiers `.env*`, `medias.tar.gz`
    (`public/medias`), `commit` (commit en place), `images` (si l'image change), `deploiement.log`.
-4. **Mise à jour** : `git merge --ff-only` du commit planifié (celui qu'on a contrôlé, même si `main` avance
-   pendant le déploiement). Si le `Dockerfile` change, les images de `app` et `worker` sont étiquetées
+4. **Mise à jour**, worker arrêté (voir « Worker arrêté pendant la mise à jour » ci-dessous) :
+   `git merge --ff-only` du commit planifié (celui qu'on a contrôlé, même si `main` avance pendant le déploiement). Si le `Dockerfile` change, les images de `app` et `worker` sont étiquetées
    `avant-<commit>`, puis `bin/compose-prod build app worker` ; si l'image ou la configuration des conteneurs change,
-   `bin/compose-prod up -d app worker`. Puis **toujours** : `composer install --no-dev --optimize-autoloader`,
+   `bin/compose-prod up -d app` (le worker est recréé au moment de le relancer). Puis **toujours** :
+   `composer install --no-dev --optimize-autoloader`,
    migrations, `asset-map:compile`, `cache:clear` (dans un conteneur ponctuel du service `app`,
    `compose run --rm --no-deps` : ça marche même si l'application ne démarre plus), puis `docker restart` de
-   l'application et du worker, et attente de l'état `healthy`. Ce conteneur ponctuel reçoit
+   l'application, relance du worker, et attente de l'état `healthy`. Ce conteneur ponctuel reçoit
    `--label traefik.enable=false` : `compose run` recopie les labels du service `app`, et sans cela Traefik
    l'ajouterait au répartiteur du site alors qu'il ne le sert pas (une partie des requêtes recevrait une 502).
 5. **Imports** : `app:interactif:import` pour chaque manifeste modifié ; `app:jeu charger` pour chaque `--jeu`.
@@ -182,21 +183,37 @@ conteneur de l'application et les identifiants de la base dans le sien, et ne di
    reste à vérifier à la main (une partie au navigateur, l'admin : connexion, Santé au vert, worker « Actif »), et la
    commande de retour arrière. Une vérification en échec fait sortir le script en erreur, avec cette commande.
 
-**Retour arrière** (`--retour <dossier>`) : arbre propre exigé ; `git reset --keep` au commit noté dans la
+**Worker arrêté pendant la mise à jour** (#632) : entre la mise à jour du code et `cache:clear`, il démarrerait avec le
+nouveau code et l'ancien cache compilé (plantage en boucle), ou traiterait une tâche avant les migrations. Le script
+l'arrête donc avant de toucher au code et ne le relance qu'après `cache:clear` : même conteneur si sa configuration ne
+change pas (`docker start`), sinon recréé (`up -d --no-deps --no-build worker`). La durée d'arrêt s'affiche, aussi dans
+le résumé. Pendant ce temps, les tâches planifiées toutes les 15 s sont sautées et les e-mails et webhooks attendent,
+sans dommage. Si le script s'arrête en route (erreur, Ctrl-C, connexion coupée) :
+- rien n'a encore changé, ou la mise à jour est finie (`cache:clear` passé) : le worker est relancé, et c'est dit ;
+- entre les deux, il **reste arrêté** et le script affiche « LE WORKER EST ARRÊTÉ », avec les deux issues : `--retour
+  <dossier>`, ou finir la mise à jour à la main puis lancer la commande affichée. Relancer `bin/deployer` ne suffit pas :
+  le code est déjà en place, il répondrait « Déjà à jour ».
+
+**Retour arrière** (`--retour <dossier>`) : arbre propre exigé ; worker arrêté comme pour un déploiement (juste
+après le retour du code si la configuration à défaire empêche Compose de répondre) ; `git reset --keep` au commit noté dans la
 sauvegarde ; si l'image avait changé, les images `avant-<commit>` reprennent leur nom et les conteneurs sont recréés
 (`up -d --no-build --force-recreate`) ; puis `composer install`, `asset-map:compile`, `cache:clear`, redémarrage et
 vérifications. Les migrations ne sont pas défaites : le script affiche la commande de restauration de la base
 (`pg_restore --clean --if-exists`, qui efface ce qui a été écrit depuis) et celle des médias. Avec `--avec-base`, il
-demande de taper « oui », arrête le worker, restaure la base, puis relance le worker et l'application.
+demande de taper « oui », arrête de nouveau le worker, restaure la base, puis relance le worker et l'application. Si la
+restauration échoue, le worker reste arrêté et le script le dit.
 
 Réglages (variables d'environnement, pour un essai) : `NAVINUM_COMPOSE` (commande Compose, `bin/compose-prod` par
 défaut), `NAVINUM_SAUVEGARDES` (`/root/navinum-backups`), `NAVINUM_DISTANT` et `NAVINUM_BRANCHE` (`origin`, `main`),
 `NAVINUM_ATTENTE` (attente de l'application, 180 s). Les conteneurs sont trouvés par leur service
-(`compose ps -q app`), jamais par un nom en dur.
+(`compose ps -q app`), jamais par un nom en dur ; celui du worker est retenu avant son arrêt (`compose ps -q` ne montre
+plus un conteneur arrêté).
 
 Tests : `tests/Unit/Kit/DeployerTest.php` (dépôts git temporaires : plan, image, conteneurs gardés ou recréés,
 migrations nouvelles seulement, manifestes, jeux, déjà à jour, fichier modifié sur le serveur, historique divergent,
-jeu inconnu, réglages du serveur absents, options, aucune adresse ni hôte dans le script) ; `shellcheck bin/deployer` en CI. Le déploiement
+jeu inconnu, réglages du serveur absents, options, aucune adresse ni hôte dans le script ; avec de fausses commandes
+`docker` et Compose qui notent leurs appels : ordre des étapes, arrêt et relance du worker, échec ou interruption en
+route, retour arrière) ; `shellcheck bin/deployer` en CI. Le déploiement
 complet et le retour arrière ont été essayés sur un environnement local qui imite la production (conteneurs de
 production avec une surcharge Compose : autres noms, port et adresses ; `.env.prod.local` d'essai ; dépôt « origin »
 local).
