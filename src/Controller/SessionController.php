@@ -1568,6 +1568,11 @@ class SessionController extends AbstractController
             $changes = $r['changes'];
         }
 
+        // Les autres ont fini leur part, et ce joueur était le dernier attendu (#609) : fin et vainqueur maintenant
+        if (Deroulement::plusPersonneAttendu($session, time())) {
+            $session = Deroulement::terminer($session, $this->maintenant());
+        }
+
         $this->notifySessionUpdate($sessionId, $this->saveSession($sessionId, $session), $playerName);
         $this->prevenirParts($sessionId, $session, $changes);
 

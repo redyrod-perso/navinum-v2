@@ -13,7 +13,8 @@ use App\Partie\Retour;
  * - **cooperatif** : tout trouvé avant l'échéance → `gagne`, sinon `perdu`.
  *
  * Fin : tout est réglé (partage : tous les éléments trouvés ou passés ; sinon : chaque joueur a réglé tous ses éléments), ou
- * l'échéance (heure absolue du serveur, ms) est passée : plus rien n'est accepté après.
+ * l'échéance (heure absolue du serveur, ms) est passée : plus rien n'est accepté après. Sans partage, l'épreuve finit aussi
+ * quand le dernier joueur attendu s'en va (#609, {@see plusPersonneAttendu()}).
  *
  * État ajouté à la partie : `epreuve = { cle, total, mode, partage, essais, echeance, resolus, fin, resultat,
  * gagnant }` (`resolus` : éléments trouvés par le groupe, partage seulement, avec `participants` pour un élément
@@ -127,6 +128,34 @@ final class Deroulement
         }
 
         return $tous;
+    }
+
+    /** Le joueur a-t-il réglé tous ses éléments d'une épreuve où chacun répond de son côté (`partage: false`) ? */
+    public static function aFiniSaPart(array $session, array $joueur): bool
+    {
+        return isset($session['epreuve']) && !$session['epreuve']['partage'] && \count($joueur['resolus'] ?? []) >= $session['epreuve']['total'];
+    }
+
+    /**
+     * Épreuve en cours, sans partage, dont plus personne n'est attendu (#609) : au moins un joueur a fini sa part, et les
+     * autres sont partis sans pouvoir revenir (`$maintenant` en secondes, délai de {@see Retour}). Un joueur qui recharge sa
+     * page reste attendu. Si personne n'a fini, l'épreuve continue pour ceux qui restent.
+     */
+    public static function plusPersonneAttendu(array $session, int $maintenant): bool
+    {
+        if (!self::enCours($session)) {
+            return false;
+        }
+        $finie = false;
+        foreach ($session['players'] as $joueur) {
+            if (self::aFiniSaPart($session, $joueur)) {
+                $finie = true;
+            } elseif (Retour::peutRevenir($session, $joueur, $maintenant)) {
+                return false;
+            }
+        }
+
+        return $finie;
     }
 
     /**

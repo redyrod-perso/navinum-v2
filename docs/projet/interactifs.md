@@ -614,6 +614,11 @@ Lecture :
   présent ni de revenable ; de même pour un lobby, #480 : le suivant qui arrive ouvre un nouveau lobby, qu'il entre par
   `join`, par le code ou en « créant » le groupe public du même nom : `SessionController::entrer()` fait le retour, #609). Les joueurs partis ne bloquent pas la fin d'une épreuve (« chacun a tout réglé »,
   `Deroulement::enJeu()`).
+- **Le dernier joueur attendu s'en va** (#609, épreuve `partage: false`, `Deroulement::plusPersonneAttendu()`) : les autres ont
+  fini leur part, la fin et le vainqueur sont calculés. Départ volontaire : tout de suite. Page fermée : une fois le délai de
+  retour passé, par la tâche des abandons (à une minute près) ; un joueur qui recharge sa page reste attendu et continue. Si
+  personne n'a fini sa part, la partie continue pour ceux qui restent. Un robot n'est jamais attendu. Un téléphone en veille
+  n'est pas un départ : son joueur reste attendu. Test : `PartieDernierAttenduTest`.
 - **Parties abandonnées closes** (#532, `App\Partie\Abandons`, tâche `app:parties:abandons` toutes les 60 s dans
   `src/Schedule.php`) : `pagehide` manque souvent sur téléphone, le départ n'arrive alors jamais. La tâche relit la
   présence du hub sur le canal de chaque partie active : plus aucun joueur humain là (abonné et non parti ; hub muet :

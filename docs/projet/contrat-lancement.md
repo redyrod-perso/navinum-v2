@@ -347,7 +347,8 @@ indices texte, ou `{ champ?, equipe? }`, défaut champ `indices`), `tirage` (#34
 - `POST /score` refusé pendant une épreuve (409 `SCORE_REFUSE`) : le serveur tient le score.
 - Course : meilleur score gagnant (égalité : aucun ; sans partage, le premier qui trouve tout termine) ; coopératif :
   `resultat` `gagne` ou `perdu`. Après la fin ou l'échéance : 409 `PARTIE_TERMINEE`. Joueur hors du groupe : 403
-  `NON_AUTORISE`.
+  `NON_AUTORISE`. Sans partage, quand le dernier joueur attendu s'en va (#609), l'épreuve finit pour ceux qui ont fini leur
+  part : tout de suite après `leave`, ou une fois le délai de retour passé après `leave` avec `revenir`.
 - Retour (#276) : `POST /api/session/{id}/leave` avec `{ revenir: true }` (page fermée) garde le joueur d'une partie en
   cours (`players[].parti: true`, rang, libellé et score conservés) pendant `session.retour.delai` secondes
   (`x-navinum.retour.delai` à la racine du `configSchema`, défaut 120, 0..900) ; sans `revenir`, ou hors d'une partie

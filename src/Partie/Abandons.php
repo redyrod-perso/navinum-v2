@@ -3,8 +3,11 @@
 namespace App\Partie;
 
 use App\Controller\SessionController;
+use App\Partie\Epreuve\Deroulement;
 use App\Portail\EnCeMoment;
 use App\TempsReel\Presence;
+use App\TempsReel\TempsReel;
+use Psr\Clock\ClockInterface;
 
 /**
  * Parties abandonnées (#532) : une partie dont plus aucun joueur humain n'est là depuis plus que son délai de retour
@@ -14,6 +17,10 @@ use App\TempsReel\Presence;
  *
  * Partie d'un rendez-vous programmé (#501) : pas close tant qu'elle attend des joueurs ({@see AttenteRendezVous}) ; sans
  * joueur à la fin de l'attente, elle l'est au passage suivant.
+ *
+ * Dernier joueur attendu parti (#609) : dans une épreuve où chacun répond de son côté, un joueur qui a fermé sa page reste
+ * attendu pendant le délai de retour ; passé ce délai, l'épreuve finit pour ceux qui ont fini leur part
+ * ({@see Deroulement::plusPersonneAttendu()}).
  *
  * « Là » : abonné au canal de la partie sur le hub (et pas parti). Hub muet : seuls les départs notés (`parti`)
  * comptent. Tâche planifiée `app:parties:abandons` (`src/Schedule.php`), toutes les INTERVALLE secondes.
@@ -29,6 +36,9 @@ final class Abandons
         private readonly Vocaux $vocaux,
         private readonly EnCeMoment $enCeMoment,
         private readonly Lobbies $lobbies,
+        private readonly TempsReel $tempsReel,
+        private readonly JournalSignaux $journalSignaux,
+        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -46,6 +56,11 @@ final class Abandons
                 }
                 if (AttenteRendezVous::sansHote($session, $maintenant ?? time())) {
                     return false; // rendez-vous qui attend son premier joueur (#501)
+                }
+                if (Deroulement::plusPersonneAttendu($session, $maintenant ?? time())) {
+                    $this->finir($sessionId, $session);
+
+                    return false; // partie finie : gardée (écran de fin)
                 }
                 [$session, $decision] = Retour::suivreAbandon($session, $noms, $maintenant ?? time());
                 if (Retour::NOTER === $decision) {
@@ -76,5 +91,19 @@ final class Abandons
         }
 
         return $closes;
+    }
+
+    /** Fin de l'épreuve, décidée sans action d'un joueur : enregistrée et annoncée au groupe. */
+    private function finir(string $sessionId, array $session): void
+    {
+        $session = $this->parties->save($sessionId, Deroulement::terminer($session, (int) $this->clock->now()->format('Uv')));
+        if ('playing' !== $session['status']) {
+            $this->vocaux->effacer($sessionId);
+            $this->journalSignaux->solder(Parties::cle($sessionId), $session);
+        }
+        $this->tempsReel->publier(SessionController::sessionTopic($sessionId), 'partie.etat', ['session' => SessionController::publique($session)], journal: [
+            'partie' => \is_string($session['code'] ?? null) ? $session['code'] : null,
+            'emetteur' => null,
+        ]);
     }
 }
