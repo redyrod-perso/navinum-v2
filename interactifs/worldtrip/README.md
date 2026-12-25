@@ -2497,3 +2497,14 @@ Un losange jaune posé sur une façade semblait la désigner, alors que le point
 - **Calcul** (`src/logique/vue.js`) sur les emprises et hauteurs qui arrêtent déjà la caméra ; les étals (moins de 3 m) et les
   cercles (réverbères, arbres) ne cachent rien. Quatre points au plus par image, chacun revu tous les quarts de seconde.
 - **Tests** : `tests/vue.test.js`. Manifeste **0.69.5**. Socle et librairie : rien.
+
+## Super course
+
+Traverser une grande ville en courant était long. Au bout de **5 s de course sans s'arrêter**, si la voie est libre sur 15 m, le
+personnage court à 12 m/s (au lieu de 4,6) pendant 3,9 s, avec le son bionique ; il peut recommencer 5 s plus tard.
+
+- **Il ralentit** à 5 m d'un obstacle, et aussitôt que le joueur s'arrête (le son est alors coupé en fondu).
+- **Le champ de la caméra s'élargit** un peu, sauf en mouvements réduits. Le compagnon suit au même rythme.
+- **À plusieurs**, les autres le voient passer sans saut (`INTERPOLATION.teleport` de 4 à 6 m) ; le son n'est joué que chez lui.
+- **Menu** : « Sons du jeu » (gardé dans les réglages). Son CC0 de LaSonotheque.org, crédité dans le manifeste.
+- **Code** : `src/logique/elan.js`, `src/affichage/sons.js`. **Tests** : `tests/elan.test.js`. Manifeste **0.70.0**. Socle et librairie : rien.

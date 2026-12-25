@@ -57,6 +57,8 @@ export const OPTIONS_PAR_DEFAUT = {
     touchesVues: false,
     /** Conseils dans le jeu (#582) : bulles de la première fois ; faux : coupées par « Plus de conseils » ou le menu. */
     conseils: true,
+    /** Sons du jeu (super course). */
+    sons: true,
 };
 
 /** Clé d'une destination du voyage (lieu du carnet) et d'un objet de cette destination. */
@@ -137,6 +139,7 @@ export function lireMemoire(memoire, voyage, { niveauAvant = null } = {}) {
             parleSeul: o.parleSeul !== false,
             touchesVues: o.touchesVues === true,
             conseils: o.conseils !== false,
+            sons: o.sons !== false,
         },
     };
 }

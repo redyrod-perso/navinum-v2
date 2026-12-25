@@ -1398,6 +1398,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   à son arrêt), course à pleine vitesse (4,6 m/s contre 2,2 m/s en marche, animation `course`). Avant, l'intensité 1
   du clavier dépassait le seuil du joystick (0,95) : on courait toujours à l'ordinateur, et jamais au doigt sans sortir
   du joystick. Décision dans `allureDemandee()` (`src/logique/commandes.js`), testée. Socle : rien.
+- **Super course (0.70.0)** : après 5 s de course, si la voie est libre, 12 m/s pendant 3,9 s avec un son (`src/logique/elan.js`,
+  `src/affichage/sons.js` ; « Sons du jeu » dans le menu).
 
 - **Partie 1/2** : scène du marché et personnage en `.glb` construits par des scripts Blender
   (`outils/blender/`), caméra à la 3e personne qui ne passe jamais derrière un mur, commandes clavier, souris et

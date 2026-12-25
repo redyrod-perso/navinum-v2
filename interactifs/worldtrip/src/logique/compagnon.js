@@ -201,7 +201,7 @@ function coince(c, maintenant) {
 }
 
 /**
- * Une image du compagnon `c` (modifié). `joueur` : { x, z, angle, allure } ; `contexte` : { dt (s), maintenant (ms),
+ * Une image du compagnon `c` (modifié). `joueur` : { x, z, angle, allure, elan? (super course : il suit au même rythme) } ; `contexte` : { dt (s), maintenant (ms),
  * obstacles, limites, visible(point) }. Rend les événements de l'image : 'reapparu', 'attend' (il attend le joueur
  * resté loin, en montrant le chemin), 'arrive' (devant la cible), 'fin' (le joueur est arrivé à la cible : le guide
  * est fini), 'perdu' (cible devenue inaccessible).
@@ -265,7 +265,7 @@ export function pasCompagnon(c, joueur, contexte) {
         if (d <= SUIVI.pres) c.enMarche = false;
         if (c.enMarche) {
             const court = joueur.allure === 'course' || d > SUIVI.rattraper;
-            vitesse = avancerSurTrajet(c, joueur, SUIVI.pres, court ? VITESSE.course : VITESSE.marche, { ...contexte, dt }) ?? 0;
+            vitesse = avancerSurTrajet(c, joueur, SUIVI.pres, court ? VITESSE.course * (joueur.elan ?? 1) : VITESSE.marche, { ...contexte, dt }) ?? 0;
             if (distance(c, joueur) <= SUIVI.pres + 0.3) c.enMarche = false;
             if (c.enMarche && coince(c, maintenant)) {
                 teleporter(c, pointDeReapparition(joueur, contexte), joueur);

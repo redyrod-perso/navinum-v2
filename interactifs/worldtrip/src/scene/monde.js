@@ -24,7 +24,7 @@ import { Material } from '@babylonjs/core/Materials/material';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 
-import { degager, obstaclesAuSol, pasPersonnage, sansObjetsRamasses } from '../logique/deplacement.js';
+import { PAS_MAX, VITESSE_COURSE, degager, obstaclesAuSol, pasPersonnage, sansObjetsRamasses } from '../logique/deplacement.js';
 import {
     DISTANCE_MAX, TANGAGE_MAX, directionRecul, lisserMontee, lisserZoom, monteeVoulue, obstaclesPourCamera, placerCamera, reculDepart, reculLibre, suivreRecul, tangageVue,
     visee,
@@ -40,6 +40,7 @@ import { APPARENCES, APPARENCE_PAR_DEFAUT, obstaclesDeDestination, pieceVisible 
 import { fusionnerReliefs, hauteurSol, lireTerrain } from '../logique/terrain.js';
 import { avecObstacle, indexer } from '../logique/grille.js';
 import { estCache } from '../logique/vue.js';
+import { VITESSE_ELAN, pasElan, sansElan, voieLibre } from '../logique/elan.js';
 import {
     ASSISE, GABARITS, aBord, assiette, capALArrivee, finDeTraversee, placeABord, positionBateau, toitDuBateau, traversee as trajetEntre,
 } from '../logique/ferry.js';
@@ -97,9 +98,13 @@ const lineaire = (rgb) => Color3.FromInts(...rgb).toLinearSpace();
  * obstacles pour le personnage, entrées barrées (couleur `couleurs.barriere`) ; `fermerQuartiers()` les change.
  * `vehicule` : ferry-boat ou ligne de la scène (src/logique/ferry.js lireVehicule()), ou null.
  */
+/** Champ de la caméra (radians), et ce que la super course y ajoute à pleine vitesse (rien en mouvements réduits). */
+const CHAMP = 0.9;
+const CHAMP_ELAN = 0.15;
+
 export async function creerMonde(canvas, {
     mobile, reduit, qualite, sansVie = false, perf: avecPerf = false, ambiance: ambianceDemandee = null, couleur, avatar = null, couleurs = {}, scene: planDeBase, points: pointsPossibles = [], vehicules = [], contenu, rang = 0, compagnon = null,
-    ressource, onProgres, onQualite, onIps, onImage, onCompagnon, onQuartier,
+    ressource, onProgres, onQualite, onIps, onImage, onCompagnon, onElan, onQuartier,
 }) {
     const quartiers = lireQuartiers(planDeBase);
     // Terrains des quartiers (quelques centaines de Ko) : chargés pendant les modèles, par le moteur (pas de fetch)
@@ -140,7 +145,7 @@ export async function creerMonde(canvas, {
 
     const camera = new TargetCamera('camera', new Vector3(0, 3, 15), scene);
     camera.minZ = 0.1;
-    camera.fov = 0.9;
+    camera.fov = CHAMP;
     // Ombres portées et post-traitement selon le cran (#520, partie 2, src/scene/rendu.js) ; `figees` : matières
     // figées du décor, dégelées une image à chaque changement de réglage
     const figees = new Set();
@@ -827,6 +832,15 @@ export async function creerMonde(canvas, {
     /** Trajet « Autour de moi » en cours : { etapes, cible, fin(arrive), progres } ; occupe : dialogue ou fiche. */
     let trajet = null;
     let occupe = false;
+    /** Super course (src/logique/elan.js) ; `onElan('debut' | 'fin')` : le son. */
+    let elan = sansElan();
+    const avancerElan = (contexte) => {
+        const pas = pasElan(elan, contexte);
+        elan = pas.elan;
+        etat.elan = elan.facteur;
+        camera.fov = CHAMP + (mouvementsReduits ? 0 : (CHAMP_ELAN * (elan.facteur - 1)) / (VITESSE_ELAN / VITESSE_COURSE - 1));
+        if (pas.evenement) onElan?.(pas.evenement);
+    };
 
     function placer() {
         etat.y = aBordIci() ? surLePont(maPlace()).y : sol(etat.x, etat.z);
@@ -896,6 +910,7 @@ export async function creerMonde(canvas, {
             if (b.fini) finTraversee();
         }
         if (!traversee) avancerRonde(dt);
+        if (passager || occupe || attente) avancerElan({ court: false, dt });
         if (passager) {
             jouer('repos');
         } else if (occupe) {
@@ -904,8 +919,13 @@ export async function creerMonde(canvas, {
             jouer('repos');
         } else {
             const { commande, lacet, course } = commandeDeLImage(maintenant);
-            const pas = pasPersonnage(etat, commande, { lacet, course, dt, obstacles, limites: plan.limites });
+            const pas = pasPersonnage(etat, commande, { lacet, course, dt, obstacles, limites: plan.limites, elan: elan.facteur });
             Object.assign(etat, pas);
+            avancerElan({
+                court: course && pas.allure === 'course',
+                dt: Math.min(dt, PAS_MAX),
+                degage: (longueur) => voieLibre(etat, etat.angle, longueur, obstacles, plan.limites),
+            });
             jouer(pas.allure, pas.vitesse);
         }
         if (lou && aBordIci()) {

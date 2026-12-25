@@ -86,7 +86,9 @@ export const memeLieu = (a, b) => a.destination === b.destination && a.scene !==
 /** Réglages de l'interpolation (ms, mètres). */
 export const INTERPOLATION = Object.freeze({
     delai: 350, // retard d'affichage : un peu plus que l'intervalle des signaux (250 ms)
-    teleport: 4, // au-delà de cette distance entre deux positions, on saute (reprise, arrivée)
+    // Au-delà de cette distance entre deux positions, on saute (reprise, arrivée). Super course : 3 m entre deux signaux,
+    // plus si l'un d'eux tarde
+    teleport: 6,
     extrapolation: 200, // un joueur qui marchait continue au plus ce temps après sa dernière position
     max: 16, // positions gardées
 });

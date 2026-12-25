@@ -154,16 +154,16 @@ export function tournerVers(angle, cible, dt, vitesse = VITESSE_ROTATION) {
 /**
  * Un pas de temps du personnage. `etat` = { x, z, angle } ; `commande` = { x, y, intensite } (0 à 1) à l'écran ;
  * `course` : Maj enfoncée (ou joystick poussé à fond). Rend { x, z, angle, vitesse, allure } où `allure` choisit
- * l'animation : 'repos', 'marche' ou 'course'.
+ * l'animation : 'repos', 'marche' ou 'course'. `elan` : multiplie la vitesse de course (super course, elan.js).
  */
-export function pasPersonnage(etat, commande, { lacet, course, dt, obstacles, limites }) {
+export function pasPersonnage(etat, commande, { lacet, course, dt, obstacles, limites, elan = 1 }) {
     const temps = Math.min(Math.max(dt, 0), PAS_MAX);
     const intensite = Math.max(0, Math.min(1, commande.intensite ?? 0));
     const direction = directionMonde(commande, lacet);
     if (intensite === 0 || (direction.x === 0 && direction.z === 0) || temps === 0) {
         return { x: etat.x, z: etat.z, angle: etat.angle, vitesse: 0, allure: 'repos' };
     }
-    const vitesseVoulue = (course ? VITESSE_COURSE : VITESSE_MARCHE) * intensite;
+    const vitesseVoulue = (course ? VITESSE_COURSE * elan : VITESSE_MARCHE) * intensite;
     const longueur = Math.hypot(direction.x, direction.z);
     const ux = direction.x / longueur;
     const uz = direction.z / longueur;
