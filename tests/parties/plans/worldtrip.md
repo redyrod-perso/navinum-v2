@@ -30,6 +30,6 @@ après elle dans les parties qui le lisent, depuis le lancement dans les autres 
 
 **Retour de B après un rechargement** (seuil 15 s) : 8,5 à 9,7 s sur six essais du 25/12, et une
 fois 13,5 s (rendu logiciel, deux scènes sur un PC). Jusqu'à 16 s quand le PC faisait autre chose : au-delà du seuil, refaire la
-mesure au calme avant de chercher un défaut
+mesure au calme avant de chercher un défaut.
 
 Non couvert : la destination suivante, ensemble.
