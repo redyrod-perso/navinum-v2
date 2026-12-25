@@ -22,6 +22,7 @@ import { ValidationError } from '../core/Errors.js';
  *           qui le renvoie au moment de l'appel (jeton renouvelé entre-temps)
  * @property {(string|null)} [interactif] - Interactif de la partie (`session.interactif`), pour les appels qui suivent
  *           `create` / `join`
+ * @property {string[]} [attendus] - Codes d'erreur normaux pour cet appel (#628) : levés, jamais remontés comme incidents
  */
 export class SessionAPI extends BaseResource {
     constructor(client) {
@@ -45,6 +46,7 @@ export class SessionAPI extends BaseResource {
         return {
             ...(jeton ? { headers: { Authorization: `Bearer ${jeton}` } } : {}),
             ...(options.interactif ? { params: { interactif: options.interactif } } : {}),
+            ...(options.attendus ? { attendus: options.attendus } : {}),
         };
     }
 

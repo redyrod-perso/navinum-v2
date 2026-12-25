@@ -33,7 +33,7 @@
 <li><strong>Reprise</strong> : reconnexion automatique avec <code>Last-Event-ID</code> (le hub rejoue l'historique manqué) et <code>onOpen</code>
 à chaque (re)connexion pour relire l'état complet.</li>
 <li><strong>Canaux privés</strong> : le jeton de l'abonnement est envoyé au hub ; refusé (expiré), il est renouvelé par
-<code>renouveler()</code> puis la connexion reprend.</li>
+<code>renouveler()</code> puis la connexion reprend ; une coupure pendant ce renouvellement se retente (#628).</li>
 <li><strong>Présence</strong> : qui est connecté au canal, avec le <code>payload</code> de son jeton (le nom du joueur).</li>
 <li><strong>Horloge commune</strong> : <code>api.horloge</code> (voir <a href="Horloge.html"><code>Horloge</code></a>).</li>
 </ul></div>
@@ -678,7 +678,8 @@ reconnexion, puis arrivées et départs en direct)</p></td>
                 </td>
             
 
-            <td class="description last"><p>Nouvel abonnement quand le jeton est refusé</p></td>
+            <td class="description last"><p>Nouvel abonnement quand le jeton est refusé
+(à laisser échouer : une coupure se retente, un refus arrête l'écoute)</p></td>
         </tr>
 
     

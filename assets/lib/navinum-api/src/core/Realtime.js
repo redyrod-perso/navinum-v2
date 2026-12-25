@@ -87,27 +87,42 @@ function enTetes(jeton) {
 }
 
 /**
+ * Échec passager d'un appel à Navinum (#628) : réseau coupé, délai dépassé, débit limité ou panne du serveur. Tout le
+ * reste (401, 403, 404…) est un refus : recommencer ne changerait rien.
+ *
+ * @param {*} erreur
+ * @returns {boolean}
+ */
+export function echecPassager(erreur) {
+    if (!erreur) return false;
+    const { name, status } = erreur;
+    return name === 'NetworkError' || status === 408 || status === 429 || status >= 500;
+}
+
+/**
  * S'abonne à un ou plusieurs topics Mercure (lecteur SSE sur `fetch`).
  *
  * - Les messages sont décodés en JSON ; les messages illisibles sont ignorés.
  * - Reconnexion automatique (1 s, puis doublée jusqu'à 30 s ; `retry:` du hub respecté), avec `Last-Event-ID`.
  * - `onOpen` est appelé à chaque (re)connexion : l'appelant y relit l'état complet.
- * - Jeton refusé (401/403) : `renouveler()` est appelé une fois pour obtenir un nouveau jeton ; à défaut, ou si le
- *   nouveau jeton est refusé aussi, l'abonnement s'arrête (`onError`).
+ * - Jeton refusé (401/403) : `renouveler()` est appelé pour obtenir un nouveau jeton. Un échec passager de cette
+ *   demande ({@link echecPassager} : coupure, panne ou débit du serveur) se retente au rythme des reconnexions (#628).
+ *   Un vrai refus (de la demande, ou du nouveau jeton par le hub) arrête l'abonnement (`onError`).
  *
  * @param {string} hubUrl - URL absolue du hub
  * @param {string|string[]} topics - Topic(s) ou sélecteur(s) à écouter
  * @param {function(Object, {id: (string|null)}): void} onMessage - Reçoit chaque message décodé
  * @param {Object} [options={}]
  * @param {string|null} [options.jeton] - Jeton d'abonnement (canaux privés), envoyé dans `Authorization`
- * @param {function(): Promise<string|null>} [options.renouveler] - Nouveau jeton quand le hub refuse le courant
+ * @param {function(): Promise<string|null>} [options.renouveler] - Nouveau jeton quand le hub refuse le courant ; elle
+ *        laisse passer ses erreurs, qui disent si l'échec est passager
  * @param {string|null} [options.lastEventId] - Reprendre après cet événement (première connexion)
  * @param {function(): void} [options.onOpen] - Appelé à chaque (re)connexion
- * @param {function(Error): void} [options.onError] - Erreur de connexion (la reconnexion suit, sauf jeton refusé)
+ * @param {function(Error): void} [options.onError] - Erreur de connexion (la reconnexion suit, sauf vrai refus du jeton)
  * @param {function(...*): void} [options.log] - Journalisation (mode debug)
  * @param {function(string, Object=): void} [options.journal] - Journal temps réel (#425) : `connexion.ouverte`
  *        (`reprise`, `depuis` : Last-Event-ID envoyé, `tentative`, `coupure` en ms), `connexion.coupee` (`duree`),
- *        `connexion.erreur` (`statut` ou `erreur`), `jeton.renouvele`, `jeton.refuse` (`statut`)
+ *        `connexion.erreur` (`statut` ou `erreur` ; `renouvellement: 'echec'` : jeton pas encore redonné), `jeton.renouvele`, `jeton.refuse` (`statut`)
  * @param {Function} [options.fetch] - Implémentation de `fetch` (tests)
  * @returns {function(): void} Fonction de désabonnement (idempotente). Fonction vide si `fetch` ou les flux
  *          (`ReadableStream`) n'existent pas dans l'environnement. Elle porte deux méthodes (#428) :
@@ -142,6 +157,7 @@ export function subscribe(hubUrl, topics, onMessage, options = {}) {
     let minuterie = null;
     let delaiBase = DELAI_INITIAL;
     let echecs = 0;
+    /** Jeton tout juste renouvelé : refusé encore, c'est un vrai refus. Une coupure entre les deux remet à faux (#628). */
     let renouvele = false;
     let coupeLe = null;
     let ouverte = false;
@@ -222,6 +238,7 @@ export function subscribe(hubUrl, topics, onMessage, options = {}) {
             if (perimee()) return;
             journal('connexion.erreur', { erreur: (e && e.name) || 'Error', tentative: echecs });
             erreur(e);
+            renouvele = false;
             planifier();
             return;
         }
@@ -229,15 +246,26 @@ export function subscribe(hubUrl, topics, onMessage, options = {}) {
 
         if (reponse.status === 401 || reponse.status === 403) {
             if (options.renouveler && !renouvele) {
-                renouvele = true;
+                let nouveau;
                 try {
-                    jeton = await options.renouveler();
+                    nouveau = await options.renouveler();
                 } catch (e) {
+                    if (perimee()) return; // suspendue ou arrêtée entre-temps
+                    if (echecPassager(e)) {
+                        // Le hub refusera encore l'ancien jeton : la prochaine tentative redemandera le nouveau
+                        journal('connexion.erreur', { erreur: (e && e.name) || 'Error', renouvellement: 'echec', tentative: echecs });
+                        erreur(e);
+                        planifier();
+                        return;
+                    }
                     journal('jeton.refuse', { statut: reponse.status, renouvellement: 'echec' });
                     erreur(e);
                     arrete = true;
                     return;
                 }
+                if (perimee()) return; // une autre connexion a pris la suite : elle redemandera le jeton s'il le faut
+                jeton = nouveau;
+                renouvele = true;
                 journal('jeton.renouvele', { statut: reponse.status });
                 connecter();
                 return;
@@ -250,6 +278,7 @@ export function subscribe(hubUrl, topics, onMessage, options = {}) {
         if (!reponse.ok || !reponse.body || typeof reponse.body.getReader !== 'function') {
             journal('connexion.erreur', { statut: reponse.status, tentative: echecs });
             erreur(Object.assign(new Error('Hub Mercure indisponible'), { status: reponse.status }));
+            renouvele = false;
             planifier();
             return;
         }
@@ -298,6 +327,7 @@ export function subscribe(hubUrl, topics, onMessage, options = {}) {
             // Après suspendre() : reconnexion tout de suite, avec Last-Event-ID
             suspendu = false;
             echecs = 0;
+            renouvele = false;
             connecter();
             return;
         }

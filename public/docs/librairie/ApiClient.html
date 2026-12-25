@@ -157,7 +157,8 @@
 
 <div class="description">
     <p>Ajoute un écouteur appelé pour chaque erreur levée par une requête (après les tentatives), avec la requête
-en cause <code>{ method, endpoint }</code> (remontée des incidents, #546).</p>
+en cause <code>{ method, endpoint, attendus }</code> (remontée des incidents, #546 ; <code>attendus</code> : codes d'erreur que l'appelant
+attend, #628).</p>
 </div>
 
 
@@ -1142,7 +1143,8 @@ en cause <code>{ method, endpoint }</code> (remontée des incidents, #546).</p>
 
 <div class="description">
     <p>Effectue une requête HTTP avec retry. <code>options.tentatives</code> : nombre d'essais de cet appel si le réseau manque
-(<code>config.retryAttempts</code> par défaut ; 1 : jamais renvoyé, pour une donnée vite périmée).</p>
+(<code>config.retryAttempts</code> par défaut ; 1 : jamais renvoyé, pour une donnée vite périmée). <code>options.attendus</code> :
+codes d'erreur normaux pour cet appel (#628), levés comme les autres mais jamais remontés comme incidents.</p>
 </div>
 
 

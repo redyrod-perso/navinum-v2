@@ -184,6 +184,77 @@ class PartieConjointTest extends WebTestCase
         $this->assertSame('gagne', $fin['session']['epreuve']['resultat']);
     }
 
+    public function testDepartDUnJoueurMieuxPlaceNeDecalePasLesActivations(): void
+    {
+        $this->jeu(['joueurs' => 2, 'fenetre' => 3000, 'champ' => 'ensemble']);
+        $chemin = $this->partie('Alice', 'Bob', 'Chloe', 'David');
+        $bob = $this->appel('POST', "$chemin/verifier", 'Bob', ['reponse' => 'tirer', 'element' => 1]);
+        $this->assertSame([['joueur' => 1, 'a' => $bob['attente']['expire'] - 3000]], $bob['session']['epreuve']['attentes'][1], 'état publié : le rang');
+        $this->appel('POST', "$chemin/leave", 'Alice', ['playerName' => 'Alice']);
+
+        // Bob a pris le rang d'Alice, et Chloe le sien : Bob ne compte pas deux fois…
+        $encore = $this->appel('POST', "$chemin/verifier", 'Bob', ['reponse' => 'tirer', 'element' => 1]);
+        $this->assertFalse($encore['attente']['compte']);
+        $this->assertSame([1, ['Bob']], [$encore['attente']['prets'], $encore['attente']['joueurs']]);
+        $this->assertSame(0, $encore['session']['epreuve']['attentes'][1][0]['joueur'], 'son nouveau rang');
+
+        // … et Chloe compte
+        $chloe = $this->appel('POST', "$chemin/verifier", 'Chloe', ['reponse' => 'tirer', 'element' => 1]);
+        $this->assertSame([2, ['Bob', 'Chloe'], true], [$chloe['attente']['prets'], $chloe['attente']['joueurs'], $chloe['attente']['compte']]);
+        $this->assertSame(['explication' => 'La crypte s\'ouvre.'], $chloe['revele']);
+        $this->assertSame(['Bob', 'Chloe'], $chloe['session']['epreuve']['resolus'][1]['participants']);
+    }
+
+    public function testActivationDUnJoueurPartiRetiree(): void
+    {
+        $this->jeu(['joueurs' => 2, 'fenetre' => 3000, 'champ' => 'ensemble']);
+        // Départ pour de bon, puis page fermée (sa place est gardée, mais il n'est plus là)
+        foreach ([[], ['revenir' => true]] as $n => $depart) {
+            $this->s .= $n;
+            $chemin = $this->partie('Alice', 'Bob', 'Chloe');
+            $this->appel('POST', "$chemin/verifier", 'Alice', ['reponse' => 'tirer', 'element' => 1]);
+            $quitte = $this->appel('POST', "$chemin/leave", 'Alice', ['playerName' => 'Alice'] + $depart);
+            $this->assertSame([], $quitte['session']['epreuve']['attentes']);
+
+            $bob = $this->appel('POST', "$chemin/verifier", 'Bob', ['reponse' => 'tirer', 'element' => 1]);
+            $this->assertSame([1, ['Bob']], [$bob['attente']['prets'], $bob['attente']['joueurs']]);
+            $this->assertNull($bob['revele']);
+            $this->assertSame(2, $this->appel('POST', "$chemin/verifier", 'Chloe', ['reponse' => 'tirer', 'element' => 1])['attente']['prets']);
+        }
+    }
+
+    public function testRetourApresRechargementLActivationCompteUneSeuleFois(): void
+    {
+        $this->jeu(['joueurs' => 2, 'fenetre' => 3000, 'champ' => 'ensemble']);
+        $chemin = $this->partie('Alice', 'Bob', 'Chloe');
+        $this->appel('POST', "$chemin/verifier", 'Bob', ['reponse' => 'tirer', 'element' => 1]);
+        $this->appel('POST', "$chemin/leave", 'Bob', ['playerName' => 'Bob', 'revenir' => true]);
+        $retour = $this->appel('POST', "$chemin/join", 'Bob', ['playerName' => 'Bob', 'reprendre' => true]);
+        $this->assertResponseIsSuccessful();
+        $this->assertSame(1, $retour['session']['epreuve']['attentes'][1][0]['joueur']);
+
+        $encore = $this->appel('POST', "$chemin/verifier", 'Bob', ['reponse' => 'tirer', 'element' => 1]);
+        $this->assertSame([false, 1], [$encore['attente']['compte'], $encore['attente']['prets']]);
+        $this->assertSame(['Bob', 'Alice'], $this->appel('POST', "$chemin/verifier", 'Alice', ['reponse' => 'tirer', 'element' => 1])['attente']['joueurs']);
+    }
+
+    public function testLIdentifiantDuVisiteurNEstJamaisPublie(): void
+    {
+        $this->jeu(['joueurs' => 2, 'fenetre' => 3000, 'champ' => 'ensemble']);
+        $chemin = $this->partie('Alice', 'Bob');
+        $this->publiees = [];
+        $this->appel('POST', "$chemin/verifier", 'Alice', ['reponse' => 'tirer', 'element' => 1]);
+        $reponse = (string) $this->client->getResponse()->getContent();
+        $lu = json_encode($this->appel('GET', $chemin, 'Bob'));
+        $uuid = '/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/';
+        $interactif = $this->jeu->getId()->toRfc4122();
+        $this->assertNotSame([], $this->publiees);
+        foreach ([$reponse, (string) $lu, ...array_map(static fn (Update $u): string => (string) json_encode(json_decode($u->getData(), true)['donnees']), $this->publiees)] as $texte) {
+            preg_match_all($uuid, $texte, $trouves);
+            $this->assertSame([], array_values(array_diff($trouves[0], [$interactif])));
+        }
+    }
+
     public function testPartieTermineeAucuneActivationAcceptee(): void
     {
         $this->jeu(['joueurs' => 2, 'fenetre' => 3000, 'champ' => 'ensemble']);

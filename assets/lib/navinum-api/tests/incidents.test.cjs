@@ -245,3 +245,74 @@ test('incidents (#546) : page quittée, envoi immédiat en keepalive', async () 
     assert.equal(lots.length, 1);
     assert.equal(lots[0].keepalive, true);
 });
+
+test('incidents (#628) : débit autorisé dépassé ignoré ; blocage pour trop de tentatives et autres refus remontés', async () => {
+    const { api } = creer({ routes: {
+        'POST /api/session/G/signal': { status: 429, body: { error: 'Signaux trop rapprochés', code: 'TROP_DE_REQUETES' } },
+        'POST /api/visiteur/connexion': { status: 429, body: { error: 'Trop de tentatives', code: 'TROP_DE_TENTATIVES' } },
+    } });
+    await echoue(api.client.post('/api/session/G/signal', {}));
+    assert.equal(api.incidents.enAttente, 0);
+    await echoue(api.client.post('/api/visiteur/connexion', {}));
+    assert.deepEqual([...api.incidents.groupes.values()].map((i) => i.code), ['TROP_DE_TENTATIVES']);
+});
+
+test('incidents (#628) : page quittée pendant une requête ou une connexion au hub → rien ; vraie coupure → remontée', async () => {
+    const ecouteurs = {};
+    global.window = { addEventListener: (t, f) => { (ecouteurs[t] = ecouteurs[t] || []).push(f); }, removeEventListener: () => {} };
+    const declencher = (t, ev = {}) => ecouteurs[t].forEach((f) => f(ev));
+    let couper;
+    const { api } = creer({ routes: { 'GET /api/expositions': () => new Promise((_, rejeter) => { couper = () => rejeter(new TypeError('Failed to fetch')); }) } });
+    const vus = [];
+    api.onError((info) => vus.push(info.code));
+    const requete = async (pendant) => {
+        const appel = echoue(api.client.get('/api/expositions'));
+        await new Promise((r) => setTimeout(r, 0));
+        pendant();
+        couper();
+        await appel;
+    };
+    const incidents = () => [...api.incidents.groupes.values()].map((i) => `${i.module} ${i.code}`);
+
+    await requete(() => declencher('pagehide'));
+    api.incidents.depuisTempsReel(new TypeError('network error'));
+    assert.deepEqual(incidents(), []);
+    assert.deepEqual(vus, ['RESEAU'], 'api.onError inchangé');
+
+    // Coupure apprise au retour de la page (cache du navigateur)
+    await requete(() => declencher('pageshow', { persisted: true }));
+    assert.deepEqual(incidents(), []);
+
+    // Page revenue depuis un moment, ou jamais quittée : une vraie coupure remonte
+    api.incidents.pageRevenue = Date.now() - 3000;
+    api.incidents.delaiDepart = 30;
+    const avant = Date.now();
+    await requete(() => {});
+    api.incidents.depuisTempsReel(new TypeError('network error'));
+    assert.deepEqual(incidents(), [], 'pas encore retenue : la page est peut-être en train d’être quittée');
+    await new Promise((r) => setTimeout(r, 60));
+    assert.deepEqual(incidents(), ['api RESEAU', 'temps-reel RESEAU']);
+    assert.ok(api.incidents.groupes.values().next().value.premiere < avant + 25, 'datée de la coupure');
+
+    // Firefox : la requête est coupée dès le clic, avant `pagehide`
+    api.incidents.groupes.clear();
+    await requete(() => {});
+    declencher('pagehide');
+    await new Promise((r) => setTimeout(r, 60));
+    assert.deepEqual(incidents(), []);
+
+    // Appareil hors ligne : vraie coupure, retenue tout de suite même si le joueur s'en va
+    const navigateur = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    Object.defineProperty(globalThis, 'navigator', { value: { onLine: false }, configurable: true });
+    try {
+        await requete(() => {});
+        assert.deepEqual(incidents(), ['api RESEAU']);
+    } finally {
+        if (navigateur) Object.defineProperty(globalThis, 'navigator', navigateur); else delete globalThis.navigator;
+    }
+    declencher('pageshow');
+    // Panne du serveur pendant le départ : ce n'est pas la page qui l'a causée
+    declencher('pagehide');
+    api.incidents.depuisTempsReel(Object.assign(new Error('Hub Mercure indisponible'), { status: 503 }));
+    assert.ok(api.incidents.groupes.size > 0 && incidents().includes('temps-reel SERVEUR'));
+});

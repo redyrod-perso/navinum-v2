@@ -269,6 +269,9 @@ class SessionController extends AbstractController
         unset($session['personneDepuis'], $session['epreuvesRecentes'], $session['epreuve']['recus'], $session['recus']);
         unset($session['epreuve']['aCrediter']); // résultats gardés jusqu'à la fin (#609)
         unset($session['epreuve']['tolerance']); // #586 : le jeu ne connaît que la durée (`epreuve.limite`)
+        if (isset($session['epreuve']['attentes'])) {
+            $session['epreuve']['attentes'] = Conjoint::attentesPubliques($session); // #628 : rang, jamais le visiteur
+        }
         if (isset($session['bots'])) {
             $session['bots'] = Bots::publics($session); // #332 : jamais le visiteur qui pilote le bot
         }

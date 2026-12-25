@@ -263,12 +263,16 @@ l'action conseillée. Côté Symfony, toute réponse d'erreur d'API destinée au
 "code": "…" }` avec un code du catalogue (`assets/lib/navinum-api/src/modules/Erreurs.js`).
 
 **Remontée des incidents (#546)** : `api.incidents` (module `modules/incidents/Incidents.js`, ressource
-`resources/IncidentAPI.js`) écoute `api.client.addErrorListener` (qui reçoit aussi `{ method, endpoint }`) et
+`resources/IncidentAPI.js`) écoute `api.client.addErrorListener` (qui reçoit aussi `{ method, endpoint, attendus }`) et
 `onError` des connexions de `api.tempsReel`, groupe et borne les incidents, et les envoie à `POST /api/incidents`
 (contrôleur `App\Controller\Api\IncidentsController`, forme validée par `App\Incidents\LotIncidents`, canal Monolog
 `incidents`). L'envoi passe par `executeRequest` (ni nouvelles tentatives ni `notifyError`) : jamais de boucle.
 Version de la librairie : `__NAVINUM_API_VERSION__`, posée par le `DefinePlugin` de `webpack.config.js` depuis
 `package.json` (`NavinumAPI.VERSION`). Tests : `tests/incidents.test.cjs`.
+**Refus normal pour un appel** (#628) : l'option `attendus: ['CODE']` d'un appel de `api.client` (ou d'`OptionsSession`) garde
+l'erreur mais ne la remonte pas ; à préférer à `CODES_IGNORES`, qui fait taire le code partout. `RESEAU` n'est
+retenu que si la page est encore là 3 s plus tard (`Incidents.noterCoupure()`) : Firefox coupe les requêtes dès le clic sur un
+lien, avant `pagehide` (mesuré) ; Chrome les garde en attente avec la page.
 
 ### Modification de l'API Client
 

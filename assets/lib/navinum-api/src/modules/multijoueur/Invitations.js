@@ -148,7 +148,7 @@ export class Invitations {
                 publier();
             }, {
                 jeton: mercure.jeton,
-                renouveler: async () => ((await this.lire(filtre).catch(() => null)) || { mercure: {} }).mercure.jeton || null,
+                renouveler: async () => ((await this.lire(filtre)).mercure || {}).jeton || null, // erreurs laissées passer : un échec passager se retente (#628)
                 // Reconnexion : des invitations ont pu arriver pendant la coupure
                 onOpen: () => {
                     if (ouvertures++ === 0) return;
