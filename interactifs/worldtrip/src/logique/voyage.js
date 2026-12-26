@@ -226,7 +226,7 @@ export function lireVoyage(config, catalogue, { parDefaut, signaler = () => {}, 
             /** Photo souvenir de fin de mission (#653) : { ville, annee }, ou null. */
             photo: lirePhoto(d.photo, scene),
             missions: lireMissions(d.missions, {
-                destination: i, points, ids, signaler: ici, emplacementDe: (v) => emplacementDe(v, scene),
+                destination: i, points, ids, signaler: ici, emplacementDe: (v) => emplacementDe(v, scene), emplacements: scene.emplacements,
                 garder: (m) => contenu.missions.includes(m),
             }),
         });

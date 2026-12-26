@@ -132,8 +132,8 @@ const jeu = {
     /** Joueur connecté (api.auth), ou null ; missions : { reussies, enCours } (src/logique/missions.js). */
     joueur: null,
     missions: { reussies: [], enCours: null },
-    /** Repères de mission de la destination : PNJ qui en confient une, cible de l'étape en cours (majBandeau()). */
-    marques: { offres: new Set(), cible: null },
+    /** Repères de mission de la destination : PNJ qui en confient une, cible de l'étape en cours, ou objet à chercher (#673) (majBandeau()). */
+    marques: { offres: new Set(), cible: null, recherche: null },
     /** Mission en cours perdue au rechargement (délai de retour passé) : son titre, annoncé à l'entrée. */
     interrompue: null,
     /**
@@ -1033,7 +1033,7 @@ function preparerCarte(destination) {
 function etatDeLaCarte() {
     const decouverts = decouvertsDe(jeu.carnet, ici());
     const q = quartiersIci();
-    const cible = jeu.marques.cible ? pointDe(jeu.marques.cible) : null;
+    const cible = jeu.marques.recherche?.lieu ?? (jeu.marques.cible ? pointDe(jeu.marques.cible) : null);
     return {
         joueur: jeu.monde.etat,
         // Embarcadères et repères : toujours connus ; lieux du voyage rapide : découverts ou à découvrir
@@ -1194,6 +1194,9 @@ function placerPlaques(etat) {
 /** Sons du jeu, coupés par le menu. */
 const sons = creerSons({ actif: () => jeu.options.sons !== false });
 
+/** Hauteur (m) du repère de l'endroit où chercher : au-dessus de ceux d'un personnage ou d'un objet placé là. */
+const HAUTEUR_RECHERCHE = 3.2;
+
 /** Repères cachés par un bâtiment (src/logique/vue.js), gardés d'une image à l'autre. */
 const vueDesReperes = suiviCaches();
 
@@ -1226,7 +1229,10 @@ function miseAJourInterface() {
         jeu.carte.mini.poser(etatDeLaCarte());
     }
     const proche = aPortee(etat, pointsDuJeu());
-    const reperes = autourDeMoi(etat, pointsDuJeu()).map((p) => {
+    const recherche = pointRecherche();
+    // Endroit où chercher (#673) : à portée, les noms des objets prennent le relais
+    const montres = recherche && distance(etat, recherche) > PORTEE ? [...pointsDuJeu(), recherche] : pointsDuJeu();
+    const reperes = autourDeMoi(etat, montres).map((p) => {
         const place = { x: p.x, y: altitudeRepere(p, jeu.monde.sol), z: p.z };
         return { ...p, place, ecran: jeu.monde.projeter(place) };
     });
@@ -1238,11 +1244,11 @@ function miseAJourInterface() {
         distance: p.distance,
         libelle: libelle(p),
         aPortee: p.id === proche?.id,
-        mission: p.id === jeu.marques.cible ? 'cible' : jeu.marques.offres.has(p.id) ? 'offre' : null,
+        mission: p.id === recherche?.id || p.id === jeu.marques.cible ? 'cible' : jeu.marques.offres.has(p.id) ? 'offre' : null,
         ecran: p.ecran,
         cache: caches.has(p.id),
         nomme: p.id === nomme,
-    })));
+    })), { aBord: enTraversee() });
     jeu.ecran.action(proche && !panneauOuvert() ? `${verbe(proche)} · ${libelle(proche)}` : null);
     if (proche) jeu.compagnon.vus.add(proche.id);
     majConseil(proche, !panneauOuvert() && !enTraversee() && !jeu.bulleFerry && !bulleFerme);
@@ -1307,7 +1313,7 @@ function placerCompagnon() {
     if (!lou) return;
     jeu.ecran.bulle.placer(lou.tete(), jeu.ecran.taille());
     const point = lou.etat.mode === 'guider' ? jeu.compagnon.guide : null;
-    jeu.ecran.guide(point ? `${jeu.compagnon.reglage.nom} te montre ${libelle(point)} · ${texteDistance(distance(jeu.monde.etat, point))}` : null);
+    jeu.ecran.guide(point ? `${jeu.compagnon.reglage.nom} te montre ${point.type === 'recherche' ? 'où chercher' : libelle(point)} · ${texteDistance(distance(jeu.monde.etat, point))}` : null);
 }
 
 /** Événements du compagnon (src/logique/compagnon.js), à l'image où ils arrivent. */
@@ -1315,7 +1321,7 @@ function surCompagnon(evenements) {
     const point = jeu.compagnon.guide;
     for (const e of evenements) {
         if (e === 'attend') annoncerCompagnon('attente');
-        if (e === 'arrive' && point) annoncerCompagnon('arrive', { pnj: libelle(point) });
+        if (e === 'arrive' && point) annoncerCompagnon(point.type === 'recherche' ? 'arriveRecherche' : 'arrive', { pnj: libelle(point) });
         if (e === 'fin') jeu.compagnon.guide = null;
         if (e === 'perdu') {
             jeu.compagnon.guide = null;
@@ -1335,13 +1341,21 @@ function ouAller() {
         annoncerCompagnon('toutVu');
         return;
     }
-    if (!lou.guider(choix.point)) {
+    // L'objet demandé reste à trouver, et la mission ne dit pas où (#673)
+    if (!choix.point) {
+        lou.arreterGuide();
+        jeu.compagnon.guide = null;
+        annoncerCompagnon('rechercheSansLieu');
+        return;
+    }
+    const point = choix.raison === 'recherche' ? pointRecherche() : choix.point;
+    if (!lou.guider(point)) {
         annoncerCompagnon('pasDeChemin');
         return;
     }
-    jeu.compagnon.guide = choix.point;
-    const situation = { etape: 'guideEtape', offre: 'guideOffre', decouverte: 'guideDecouverte' }[choix.raison];
-    annoncerCompagnon(situation, { pnj: libelle(choix.point) });
+    jeu.compagnon.guide = point;
+    const situation = { recherche: 'guideRecherche', etape: 'guideEtape', offre: 'guideOffre', decouverte: 'guideDecouverte' }[choix.raison];
+    annoncerCompagnon(situation, { pnj: libelle(point) });
 }
 
 /** Indices restants de l'étape `rang` de la mission en cours, s'ils sont connus (réponse du serveur), sinon null. */
@@ -1419,6 +1433,12 @@ function apresPanneau() {
 /** Mission en cours dans cette destination, ou null. */
 const missionEnCours = () => (jeu.missions.enCours ? ici().missions.find((m) => m.id === jeu.missions.enCours.id) ?? null : null);
 const pointDe = (id) => ici().points.find((p) => p.id === id);
+
+/** Endroit où chercher l'objet demandé (#673), en point à repérer (jamais à portée d'action), ou null. Il ne nomme pas l'objet. */
+function pointRecherche() {
+    const lieu = jeu.marques.recherche?.lieu;
+    return lieu ? { id: 'recherche', type: 'recherche', x: lieu.x, z: lieu.z, hauteur: HAUTEUR_RECHERCHE, donnees: { nom: 'cherche par ici' } } : null;
+}
 
 /** Capsule des compteurs du HUD (#513) : objets de la destination, XP du voyage, monuments du voyage ; barre de progression. */
 function majCompteurs() {

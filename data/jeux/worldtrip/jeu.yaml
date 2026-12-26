@@ -522,6 +522,7 @@ parcours:
                       explication: "Les halles Delacroix, à Noailles, sont le marché couvert du poisson ; la halle des Capucins, tout près, celui des fruits et légumes."
                     - type: collecte
                       consigne: Rapporte à Honoré les poissons de roche
+                      ouChercher: marseille/halles-delacroix
                       replique: "Les poissons d'abord. Lequel de tes objets ira dans la soupe ?"
                       texte: "Tu as trouvé mes poissons de roche ?"
                       reaction: "Merci, mais ce n'est pas ce que je t'ai demandé en premier."
@@ -531,6 +532,7 @@ parcours:
                       explication: "Rascasses, rougets et girelles, pêchés près des rochers, donnent son goût à la bouillabaisse : c'était la soupe des pêcheurs, faite avec les poissons qu'ils ne vendaient pas."
                     - type: collecte
                       consigne: Rapporte à Honoré les légumes et les aromates
+                      ouChercher: marseille/halle-des-capucins
                       replique: "Maintenant, de quoi parfumer le bouillon."
                       texte: "Et pour le bouillon, tu as ce qu'il faut ?"
                       reaction: "Ce n'est pas ce qu'il me faut pour le bouillon."
@@ -540,6 +542,7 @@ parcours:
                       explication: "Ail, fenouil, tomates, safran : les légumes et aromates de Provence parfument la bouillabaisse. On les achète à la halle des Capucins, bâtie en 1837."
                     - type: collecte
                       consigne: Rapporte à Honoré les oranges du quai
+                      ouChercher: marseille/milieu-du-quai
                       replique: "Il reste le dessert, débarqué ce matin sur le quai."
                       texte: "Et pour le dessert ?"
                       reaction: "Pour le dessert ? Je ne crois pas, non."
@@ -710,6 +713,7 @@ parcours:
                   etapes:
                     - type: collecte
                       consigne: Rapporte à Honoré les poissons de roche
+                      ouChercher: marseille/halles-delacroix
                       replique: "Remontons la Canebière jusqu'à Noailles, puis revenons voir Honoré."
                       texte: "Tu as trouvé mes poissons de roche ?"
                       reaction: "Merci, mais ce n'est pas ce que je t'ai demandé."
@@ -900,6 +904,7 @@ parcours:
                       explication: "Une roue de fer glisse bien mieux sur un rail que sur des pavés. Avec le même effort, les chevaux avancent plus vite, et les voyageurs sont moins secoués. L'idée venait de New York : on parlait de « chemin de fer américain »."
                     - type: collecte
                       consigne: Rapporte à Jules un billet de tramway
+                      ouChercher: bordeaux/billet-quinconces
                       replique: "Un billet, ça s'envole vite… Cherchons sur l'esplanade."
                       texte: "Alors, tu as un billet pour monter ?"
                       reaction: "Avec ça ? Non, ce n'est pas un billet !"
@@ -959,6 +964,7 @@ parcours:
                       explication: "Le merrain est fendu, pas scié. Le chêne est le bois préféré des tonneliers. Celui d'Auvergne et de Corrèze descendait la Dordogne en gabare, pour les tonnelleries de Bordeaux."
                     - type: collecte
                       consigne: Rapporte à Monsieur Delmas la barrique de Firmin
+                      ouChercher: bordeaux/tonnellerie
                       replique: "Firmin a dû finir. Allons voir devant son atelier."
                       texte: "Et ma barrique ? Le navire n'attendra pas !"
                       reaction: "Ce n'est pas là-dedans que je vais mettre mon vin !"
@@ -1008,6 +1014,7 @@ parcours:
                       explication: "Bordeaux est à une centaine de kilomètres de l'océan, et la marée remonte encore plus loin. Aux grandes marées, elle peut former une vague qui remonte le fleuve : le mascaret. Son nom vient du gascon."
                     - type: collecte
                       consigne: Rapporte à Pierrot le baril resté quai de la Douane
+                      ouChercher: bordeaux/quai-de-la-douane
                       replique: "Le quai de la Douane, c'est vers la place de la Bourse. Et si on prenait le tramway ?"
                       texte: "J'ai oublié un baril sur le quai de la Douane. Tu me le rapportes ?"
                       reaction: "Ça ne vient pas de ma gabare, ça !"
@@ -1057,6 +1064,7 @@ parcours:
                       explication: "Cette porte était le beffroi de l'ancien hôtel de ville. Sa cloche donnait le signal des vendanges et l'alerte en cas d'incendie. Vers 1880, elle prévient encore la ville quand un feu se déclare."
                     - type: collecte
                       consigne: Rapporte à Baptiste le panier de Louise
+                      ouChercher: bordeaux/marche-des-capucins
                       replique: "Le marché des Capucins n'est pas loin, au sud de la Grosse Cloche."
                       texte: "Alors, Louise t'a donné mon panier ?"
                       reaction: "Merci, mais ce n'est pas avec ça que je ferai ma soupe !"
@@ -1133,6 +1141,7 @@ parcours:
                   etapes:
                     - type: collecte
                       consigne: Rapporte à Pierrot son baril de pruneaux
+                      ouChercher: bordeaux/quai-de-la-douane
                       replique: "Un baril, ça se voit de loin. Longeons le fleuve."
                       texte: "Tu as retrouvé mon baril ?"
                       reaction: "Ça ne vient pas de ma gabare, ça !"

@@ -375,7 +375,9 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     bottom: 22px;
     left: 0;
     transform: translateX(-50%);
-    white-space: nowrap;
+    white-space: pre; /* deux lignes si un bâtiment cache le point (#673) */
+    text-align: center;
+    line-height: 1.3;
     padding: 2px var(--nv-esp-2);
     border-radius: var(--nv-rayon-petit);
     background: color-mix(in srgb, var(--nv-fond-profond) 80%, transparent);
@@ -955,6 +957,8 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     font-variant-numeric: tabular-nums;
 }
 .wt-guide[hidden] { display: none; }
+/* Cible de la mission dans le dos du joueur (#673) */
+.wt-demi-tour { border-color: var(--nv-corail); }
 .wt-demande__tete { display: flex; align-items: center; gap: var(--nv-esp-2); margin-top: 0; }
 .wt-demande__actions { display: flex; flex-wrap: wrap; gap: var(--nv-esp-2); }
 .wt-demande__bouton { min-height: 44px; }

@@ -22,7 +22,7 @@
  */
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { COMPAGNON_PAR_DEFAUT, NOM_MAX } from '../src/logique/compagnon.js';
-import { BORNES_MISSIONS, TYPES_ETAPES } from '../src/logique/missions.js';
+import { BORNES_MISSIONS, RAYON_RECHERCHE, TYPES_ETAPES } from '../src/logique/missions.js';
 import { APPAREILS, BORNES_TUTORIEL, ELEMENTS, MODELES, MOMENTS } from '../src/logique/tutoriel.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT, FORMES, LIMITES } from '../src/logique/voyage.js';
 
@@ -378,9 +378,9 @@ function emplacements(type) {
 }
 
 /** Emplacements de toutes les scènes qui accueillent un PNJ ou un objet (lieu d'une étape de mission). */
-function emplacementsTous(title, description) {
+function emplacementsTous(title, description, vide = 'Le personnage qui confie la mission') {
     // Première valeur vide : le formulaire de l'admin choisit sinon le premier emplacement d'office
-    const liste = [{ id: '', libelle: 'Le personnage qui confie la mission' },
+    const liste = [{ id: '', libelle: vide },
         ...plans.flatMap((p) => p.emplacements.map((e) => ({ id: `${p.id}/${e.id}`, libelle: `${p.titre} · ${e.libelle}` })))];
     return choixParmi(title, liste.map((e) => e.id), liste.map((e) => e.libelle), { description, default: '' });
 }
@@ -408,6 +408,10 @@ const etape = () => ({
         emplacement: emplacementsTous('Où se joue l\'étape', 'Le personnage (quiz, dialogue, collecte) ou l\'objet (quiz) de cette '
             + 'destination devant lequel l\'étape se joue. Vide : le personnage qui confie la mission. Collecte : le personnage '
             + 'à qui rapporter l\'objet. Un objet déjà mis dans le carnet : l\'étape se joue avec le personnage de la mission.'),
+        ouChercher: emplacementsTous('Où chercher l\'objet (collecte, facultatif)', 'L\'endroit de cette destination vers lequel le compagnon '
+            + 'et le repère de mission mènent tant que l\'objet n\'est pas trouvé. À remplir seulement si la mission dit déjà où il est : '
+            + 'ce champ est visible par le joueur. Choisissez de préférence un endroit voisin de l\'objet (à moins de '
+            + `${RAYON_RECHERCHE} m), comme le personnage qui le vend. Vide : le compagnon dit que l'objet reste à trouver.`, 'Non précisé'),
         texte: chaine('Question ou réplique', 1, 400, {
             description: 'Quiz : la question. Dialogue : ce que dit le personnage. Collecte : ce qu\'il dit quand le joueur revient le voir.',
             format: 'textarea',

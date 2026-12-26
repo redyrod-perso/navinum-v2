@@ -1510,6 +1510,11 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   à confier, puis ce qui reste à découvrir) et parle dans une bulle (une parole spontanée toutes les 20 s au plus,
   chacune annoncée). Personnage du jeu, pas un bot Navinum : il ne joue pas, n'envoie rien, ne connaît aucune
   solution ; absent à plusieurs. Aucun changement du socle. Tests : `tests/compagnon.test.js`, `tests/repliques.test.js`.
+- **Lou mène à l'objet demandé (#673, manifeste 0.84.0)** : champ public et facultatif `ouChercher` d'une collecte (un emplacement de
+  la scène, à 15 m au plus de l'objet) : Lou et le repère de mission y mènent, puis au personnage une fois un objet ramassé là et pas
+  encore refusé par le serveur ; la solution reste secrète. Sans ce champ, Lou dit que l'objet reste à trouver. Repères :
+  « derrière le bâtiment · 35 m » et « demi-tour · 35 m » (cible dans le dos). Le jeu de données `worldtrip` est à recharger après
+  l'import du manifeste. Test des données : `JeuWorldTripMissionsTest::testLEndroitOuChercherEstPresDeLObjet`.
 - **Lot 5, partie 2/2 (#484)** : Lou accompagne les missions en voyage seul : sa tête et sa bulle en haut des panneaux
   d'étape et de réussite, `replique` facultative et **publique** par étape (manifeste 0.11.0, dite à l'ouverture),
   « Demander un indice à Lou · −5 XP » (même appel `partie.indice`, même prix ; aussi dans « Demander à Lou »),

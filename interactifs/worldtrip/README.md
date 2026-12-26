@@ -276,10 +276,22 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   grisé « déjà essayé ») avec la réaction du PNJ : `reaction` (par défaut, sinon un texte du jeu) ou `reactions:
   [{ objet, reaction }]` par objet, publiques : à tous les objets de la destination ou à aucun. Revérifié : une
   collecte se joue avec un PNJ, et sa destination a au moins un objet.
+- **Où chercher** (`ouChercher` d'une collecte, facultatif, 0.84.0, #673) : un emplacement de la scène vers lequel Lou et le repère
+  de mission mènent tant que l'objet n'est pas trouvé (« Mission : cherche par ici · 60 m », sans nommer l'objet). Le jeu **ne
+  connaît pas le bon objet** (secret du serveur) : `rechercheDeLEtape()` compte les objets du carnet pas encore refusés à cette
+  étape et ramassés à moins de `RAYON_RECHERCHE` (15 m) de l'endroit ; dès qu'il y en a un, le repère revient au personnage. Un
+  objet pris ailleurs, ou refusé, n'y ramène pas. Sans ce champ : pas de repère, et Lou dit que l'objet reste à trouver, jusqu'à ce
+  que le carnet ait un objet pas encore refusé. Champ **public** : à remplir seulement si le texte de la mission donne déjà le lieu ;
+  de préférence un emplacement voisin (le vendeur) plutôt que celui de l'objet. Laissé vide dans le jeu de données : l'amphore de
+  Rosa (devinette), le filet de Marco (« quelque part sur le port »), le registre de la Consigne (lieu non dit), le cordage du
+  Panier (lire les plaques est l'exercice), le merrain (le quai est donné par un indice payant).
 - **Repères de mission** (`marquesDeMission()`) : « ! » corail au-dessus des PNJ qui ont une mission à confier (sans
   mission en cours : une à la fois) ; la cible de l'étape en cours (objet ou PNJ, celui de la mission si l'objet a été
   ramassé) en corail, avec « Mission : nom · distance » toujours visible (les objets restent en or). « Autour de moi »
-  le dit aussi : « mission à confier », « étape de mission ».
+  le dit aussi : « mission à confier », « étape de mission ». Textes (#673, `src/logique/vue.js`) : point caché, « derrière le
+  bâtiment · 35 m » (`texteRepere()`, seconde ligne pour la cible) ; cible dans le dos de la caméra, « demi-tour · 35 m » sous la
+  mission en cours (`texteDemiTour()`, pas pendant un trajet). L'étiquette reste entière dans l'écran, sous les éléments du haut
+  (`decalageEtiquette()`, `descenteEtiquette()`).
 - **Carnet** : onglets « Objets » et « Missions n/N » (motif ARIA des onglets : flèches, Début, Fin ; seule la liste
   défile), par destination qui a des missions (`missionsDuCarnet()`) : réussies (« +40 XP · 1 indice », « Choses
   apprises » repliées ; sans explication gardée en mémoire, la réussite seule), en cours (étape et consigne), « Mission
@@ -398,10 +410,11 @@ Ce n'est pas un bot Navinum : un personnage du jeu animé par la page, sans aucu
   court comme lui (un peu plus vite, pour le rattraper), contourne les obstacles (ligne droite si elle est libre,
   sinon `chemin()` de `trajet.js`). À plus de 15 m, ou coincé 3 s, il réapparaît derrière le joueur, de préférence
   hors du champ de la caméra. Il n'est **jamais un obstacle** pour le joueur.
-- **« Où aller ? »** (`choisirCible()`) : le lieu de l'étape en cours (repère de mission), sinon le plus proche des PNJ
+- **« Où aller ? »** (`choisirCible()`) : l'endroit où chercher l'objet demandé (`ouChercher`, #673 : « Cherchons par ici » ; s'il
+  n'est pas dit : « l'objet reste à trouver »), sinon le lieu de l'étape en cours (repère de mission), sinon le plus proche des PNJ
   qui ont une mission à confier, sinon le plus proche des objets pas encore trouvés et des points d'intérêt pas encore
   vus (venus à portée, le temps de la visite de la destination). Lou marche devant, attend le joueur resté à plus de
-  6 m (« Par ici ! », signe), fait signe à l'arrivée ; le guide finit quand le joueur arrive à portée. Le joueur garde
+  6 m (« Par ici ! », signe), ne repart que quand il est revenu à 4 m et ne redit pas une parole d'attente avant 20 s (#673 : son geste suffit), fait signe à l'arrivée ; le guide finit quand le joueur arrive à portée. Le joueur garde
   toujours la main (il n'est jamais déplacé). Plus rien : « On a tout vu ici ! ». Pastille « Lou te montre Rosa ·
   9 m » sous le titre pendant le trajet. Sans joueur connecté (pas de mission), il guide l'exploration.
 - **Commandes** : bouton « Lou » (sa tête et son nom) en tête des boutons du HUD ; au clavier, **C**. Il ouvre

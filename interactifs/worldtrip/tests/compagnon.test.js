@@ -257,3 +257,61 @@ test('joueur immobile 45 s hors d’un panneau : une seule fois, la veille repar
     assert.equal(lecture.pas(ici, IMMOBILE + 1000), false);
     assert.equal(lecture.pas(ici, IMMOBILE * 2), true);
 });
+
+test('suivre Lou sur 100 m (#673) : en marchant, en courant, en s’arrêtant, jamais deux paroles d’attente à moins de 20 s', () => {
+    const libre = { obstacles: [], limites: { minX: -10, maxX: 10, minZ: -10, maxZ: 130 } };
+    const allures = {
+        marche: () => 2.2,
+        course: () => 4.6,
+        // Oscille autour des 6 m de l'attente : marche lente, arrêts
+        hesite: (s) => (s % 5 < 2 ? 0 : 1.6),
+    };
+    for (const [nom, vitesse] of Object.entries(allures)) {
+        const joueur = { x: 0, z: 0, angle: 0, allure: nom === 'course' ? 'course' : 'marche' };
+        const cible = { id: 'loin', x: 0, z: 100 };
+        const c = nouveauCompagnon(joueur, libre);
+        assert.ok(guider(c, cible, { ...libre, maintenant: 0 }));
+        const attentes = [];
+        let arrets = 0;
+        let attendait = false;
+        let fini = false;
+        for (let k = 0; k < 200 / IMAGE && !fini; k++) {
+            const s = k * IMAGE;
+            joueur.z += vitesse(s) * IMAGE;
+            const ev = pasCompagnon(c, joueur, { ...libre, dt: IMAGE, maintenant: s * 1000 });
+            if (ev.includes('attend')) attentes.push(s * 1000);
+            if (c.guide?.attend && !attendait) arrets += 1;
+            attendait = Boolean(c.guide?.attend);
+            fini = ev.includes('fin');
+            assert.ok(!ev.includes('reapparu'), `${nom} : elle ne disparaît pas`);
+        }
+        assert.ok(fini, `${nom} : arrivé`);
+        attentes.forEach((t, i) => i && assert.ok(t - attentes[i - 1] >= CADENCE, `${nom} : ${Math.round(t - attentes[i - 1])} ms entre deux paroles`));
+        if (nom === 'hesite') assert.ok(arrets >= 3, `elle s'est arrêtée ${arrets} fois : le test oscille bien`);
+    }
+});
+
+test('elle attend au-delà de 6 m et ne repart qu’à 4 m (#673)', () => {
+    const libre = { obstacles: [], limites: { minX: -10, maxX: 10, minZ: -10, maxZ: 130 } };
+    const joueur = { x: 0, z: 0, angle: 0, allure: 'repos' };
+    const c = nouveauCompagnon(joueur, libre);
+    guider(c, { x: 0, z: 100 }, { ...libre, maintenant: 0 });
+    let k = 0;
+    const pas = () => pasCompagnon(c, joueur, { ...libre, dt: IMAGE, maintenant: k++ * IMAGE * 1000 });
+    while (k < 300 && !c.guide.attend) pas();
+    joueur.x = c.x;
+    joueur.z = c.z - 5;
+    pas();
+    assert.equal(c.guide.attend, true, 'à 5 m, elle attend encore');
+    joueur.z = c.z - 3.9;
+    pas();
+    assert.equal(c.guide.attend, false);
+});
+
+test('« Où aller ? » avec un objet à trouver (#673) : l’endroit où chercher d’abord, ou rien de précis', () => {
+    const points = [{ id: 'rosa', type: 'pnj', x: 1, z: 0 }];
+    const lieu = { id: 'quai', x: 9, z: 9 };
+    const cible = (recherche) => choisirCible({ position: { x: 0, z: 0 }, points, marques: { offres: new Set(), cible: null, recherche } });
+    assert.deepEqual(cible({ lieu }), { point: lieu, raison: 'recherche' });
+    assert.deepEqual(cible({ lieu: null }), { point: null, raison: 'recherche' });
+});

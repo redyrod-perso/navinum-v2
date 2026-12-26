@@ -13,7 +13,8 @@ import { el } from '../affichage/dom.js';
 import { icone } from '../affichage/icones.js';
 import { etatLocal } from '../etat.js';
 import { bulleTraversee, rappelPendantTraversee } from '../logique/ferry.js';
-import { echelleRepere, texteDistance } from '../logique/proximite.js';
+import { echelleRepere } from '../logique/proximite.js';
+import { decalageEtiquette, descenteEtiquette, texteDemiTour, texteRepere } from '../logique/vue.js';
 import { dureeCss, gainsDuScore } from '../logique/score.js';
 import { boutonCompagnon, bulleCompagnon } from './compagnon.js';
 import { bulleConseil } from './conseil.js';
@@ -36,6 +37,8 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     const canvas = el('canvas', { class: 'wt-canvas', role: 'img', 'aria-label': destination.scene.texte });
     const joystick = el('div', { class: 'nv-joystick wt-joystick', 'aria-hidden': 'true' }, el('span', { class: 'nv-joystick__bouton' }));
     const calque = el('div', { class: 'wt-reperes', 'aria-hidden': 'true' });
+    // Cible de la mission dans le dos du joueur (#673) : « demi-tour · 35 m », sous la mission en cours (rien ne la couvre)
+    const demiTour = el('p', { class: 'wt-guide wt-demi-tour', 'aria-hidden': 'true', hidden: true });
     const ips = etatLocal.afficherIps ? el('p', { class: 'wt-ips', 'aria-hidden': 'true' }, '…') : null;
     // Rappel des touches (ordinateur, #513) : replié dans un bouton « Touches », déplié au premier lancement
     // (`touchesOuvertes`) ; caché sur écran tactile (styles.css)
@@ -188,7 +191,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     const zone = el('div', { class: 'wt-scene', tabindex: '-1' }, canvas, calque);
     let noeudMini = mini?.noeud ?? null;
     // Mission en cours, consignes d'équipe et guide, sous la capsule
-    const infos = el('div', { class: 'wt-hud__infos' }, bandeau, guide, consignes, voix.parle, ips);
+    const infos = el('div', { class: 'wt-hud__infos' }, bandeau, guide, demiTour, consignes, voix.parle, ips);
     const boutonsHud = el('nav', { class: 'wt-hud__boutons', 'aria-label': 'Exploration' },
         compagnon ? boutonCompagnon(compagnon.nom, actions.compagnon) : null,
         bouton('autour', 'Autour de moi', actions.autour, 'Tab'),
@@ -203,7 +206,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             mission: { halos: [bandeau, progression], ancre: bandeau, cotes: ['dessous'] },
             objet: { halos: [boutonCarnet], ancre: boutonCarnet, cotes: ['dessous', 'gauche'] },
         },
-        obstacles: () => [capsule, bandeau, guide, ...consignes.children, voix.parle, ...boutonsHud.children, equipe, boutonAction, noeudMini, zooms, joystick, ...document.querySelectorAll('.nv-coins')],
+        obstacles: () => [capsule, bandeau, guide, demiTour, ...consignes.children, voix.parle, ...boutonsHud.children, equipe, boutonAction, noeudMini, zooms, joystick, ...document.querySelectorAll('.nv-coins')],
         actions: { compris: actions.compris, couper: actions.couper, quitter: () => zone.focus({ preventScroll: true }) },
     });
     const racine = el('section', { class: mini ? 'wt-jeu wt-jeu--carte' : 'wt-jeu', 'aria-label': titre },
@@ -274,7 +277,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             const signe = el('span', { class: 'wt-repere__signe', hidden: true }, '!');
             const noeud = el('div', { class: 'wt-repere' }, losange, signe, etiquette);
             calque.append(noeud);
-            reperes.set(id, { noeud, losange, signe, etiquette, texte: '', mission: null, cache: false });
+            reperes.set(id, { noeud, losange, signe, etiquette, texte: '', largeur: 0, hauteur: 0, mission: null, cache: false });
         }
         return reperes.get(id);
     };
@@ -492,11 +495,17 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
          * « nom · distance » n'apparaît qu'à portée ; un point absent de la liste (objet ramassé) perd son repère.
          * `mission` (#392) : 'offre' (« ! » : ce personnage confie une mission) ou 'cible' (lieu de l'étape en cours,
          * étiquette et distance toujours visibles), en corail ; null sinon.
-         * `cache` : un bâtiment le cache, losange en contour ; `nomme` : c'est le plus proche, « derrière · 35 m » (sans
-         * son nom : au joueur de le découvrir).
+         * `cache` : un bâtiment le cache, losange en contour ; `nomme` : c'est le plus proche, « Derrière le bâtiment · 35 m »
+         * (texteRepere()). `aBord` : pas de « demi-tour » pendant un trajet (le joueur ne se dirige pas).
          */
-        reperes(liste) {
+        reperes(liste, { aBord = false } = {}) {
             const vus = new Set();
+            const ecran = calque.clientWidth;
+            // Bas du HUD du haut : une étiquette lointaine, à l'horizon, passerait dessous
+            const hud = Math.max(...[capsule, pastille, guide, demiTour].map((n) => n.getBoundingClientRect().bottom)) - calque.getBoundingClientRect().top;
+            const retour = aBord ? '' : texteDemiTour(liste);
+            demiTour.hidden = !retour;
+            if (retour && demiTour.textContent !== retour) demiTour.textContent = retour;
             for (const point of liste) {
                 vus.add(point.id);
                 const r = repere(point.id);
@@ -515,14 +524,17 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
                     r.cache = point.cache;
                     r.noeud.classList.toggle('wt-repere--cache', point.cache);
                 }
-                const loin = `${point.cache ? 'derrière · ' : ''}${texteDistance(point.distance)}`;
-                const texte = point.aPortee || point.mission === 'cible'
-                    ? `${point.mission === 'cible' ? 'Mission : ' : ''}${point.libelle} · ${loin}`
-                    : point.nomme ? loin.replace(/^d/, 'D') : '';
+                const texte = texteRepere(point);
                 if (texte !== r.texte) {
                     r.texte = texte;
                     r.etiquette.textContent = texte;
                     r.etiquette.hidden = !texte;
+                    r.largeur = texte ? r.etiquette.offsetWidth : 0;
+                    r.hauteur = texte ? r.etiquette.offsetHeight : 0;
+                }
+                if (texte) {
+                    const y = descenteEtiquette(point.ecran.y, r.hauteur, point.mission ? 40 : 22, hud);
+                    r.etiquette.style.translate = `${decalageEtiquette(point.ecran.x, r.largeur, ecran).toFixed(1)}px ${y.toFixed(1)}px`;
                 }
             }
             for (const [id, r] of reperes) {

@@ -154,6 +154,10 @@ Ce que la chaîne sait faire de plus que pour Marseille, réglé par les donnée
   `{ id, x, z, bas, haut }` (hauteurs du bord et du faîte, en m depuis le sol, celles du dessin). Le terrain n'en garde qu'un bloc
   droit : sans `toits`, la caméra bute au bord de la toile contre un mur invisible. `tests/murs.test.js` échoue si l'une manque.
 
+**Collectes d'une ville nouvelle** (#673) : pour chaque étape « rapporte un objet », remplir `ouChercher` si le texte de la mission dit
+déjà où est l'objet (emplacement voisin, à 15 m au plus), sinon laisser vide et ajouter l'étape, avec sa raison, à la liste de
+`JeuWorldTripMissionsTest::testLEndroitOuChercherEstPresDeLObjet`. Puis demander « Où aller ? » à Lou avant et après le ramassage.
+
 **Recette de la caméra dans une ville nouvelle** (les murs, réverbères, étals et piles sont réglés par le code commun) : depuis le
 départ, courir jusqu'à chaque sorte d'objet (tente, pile, étal, grue, coin d'immeuble), buter dedans, le longer, puis tourner la
 caméra autour. Elle ne doit ni bondir vers le personnage, ni se rapprocher quand rien de visible ne la gêne.
