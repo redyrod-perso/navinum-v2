@@ -16,6 +16,8 @@ Scripts lancés à la main par le développeur, jamais par le jeu ni par la CI.
   (#548) ; ce qui change d'une ville à l'autre est décrit dans `ign/villes.py`.
 - `portraits/portraits.mjs` : portraits des personnages du tutoriel (#581), rendus depuis leurs modèles 3D vers
   `public/images/portraits/` ; à relancer quand une apparence ou un modèle change ;
+- `costumes/costumes.mjs` : captures des costumes de 1880 de la photo souvenir (#653), avec la tête d'avatars du catalogue,
+  vers un dossier hors du dépôt ; modèles : `blender/costumes1880.py` ;
 - `mesure/parcours.mjs` : parcours de mesure fixe du rendu (#520), rejoué avant et après chaque changement ; pilote un
   Chrome lancé à part (commandes en tête du fichier), écrit les mesures en JSON et des captures. Les mesures de
   référence (`mesure/reference.json`) sont vérifiées par `tests/qualite.test.js` (budgets des crans).

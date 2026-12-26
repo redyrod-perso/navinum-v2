@@ -2538,6 +2538,10 @@ jamais Mixamo.
 `bin/publier-ressources interactifs/worldtrip` (copie hors Git, met à jour les deux manifestes), `npm test`,
 `npm run build`, version du manifeste montée.
 
+**Costumes vus de près** (photo souvenir, #653) : `outils/blender/costumes1880.py` et `costumes1880.json` partent d'un
+personnage de `humains.json` et ajoutent les `formes` de visage de l'avatar (cibles MakeHuman → formes glTF), une coiffe
+tournée d'après un `profil`, des pièces taillées dans le corps et une pose. Pour une autre époque : un autre fichier de réglages.
+
 **Un humain = une entrée de `personnages`** dans `humains.json` :
 
 | Clé | Rôle | Valeurs actuelles |

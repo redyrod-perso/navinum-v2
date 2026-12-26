@@ -3,8 +3,9 @@
  * @navinum/api, ramenés au catalogue par `avatar.reglagesDepuis()`) deviennent l'apparence du personnage réaliste :
  * couleurs de peau, de cheveux (et sourcils) et de tenue (`avatar.couleurs()`), coupe (une des coiffures du modèle du
  * joueur, `coiffures` de outils/blender/humains.json) et accessoire (lunettes, lunettes de soleil, chapeau, foulard,
- * casquette). Les yeux, la bouche et la forme du visage ne se voient pas à la distance de la caméra : ils ne sont pas
- * repris. Sans réglages (invité, joueur qui n'a rien personnalisé) : l'apparence par défaut du modèle.
+ * casquette). Les yeux, la bouche et la forme du visage ne se voient pas à la distance de la caméra : le personnage du
+ * jeu ne les reprend pas ; les costumes de la photo souvenir, vus de près, oui (`formesVisage()`, #653). Sans
+ * réglages (invité, joueur qui n'a rien personnalisé) : l'apparence par défaut du modèle.
  */
 import { ACCESSOIRES, pieceVisible } from './voyage.js';
 
@@ -79,4 +80,39 @@ export function teinteAvatar(apparence, matiere) {
  */
 export function couleurTenue(apparence, { couleurRang = null, couleurMenu = null } = {}) {
     return couleurRang ?? apparence?.tenue ?? couleurMenu;
+}
+
+/**
+ * Formes de visage des costumes de la photo souvenir (#653, `formes` de outils/blender/costumes1880.json) : réglage de
+ * l'avatar → valeur → forme glTF du modèle ; null : la forme du corps de base.
+ */
+export const FORMES_VISAGE = Object.freeze({
+    visage: Object.freeze({ ovale: null, rond: 'visage_rond', carre: 'visage_carre', long: 'visage_long' }),
+    yeux: Object.freeze({ ronds: 'yeux_ronds', amande: 'yeux_amande', rieurs: 'yeux_rieurs', grands: 'yeux_grands' }),
+    bouche: Object.freeze({ sourire: 'bouche_sourire', rire: 'bouche_rire', neutre: 'bouche_neutre', surprise: 'bouche_surprise' }),
+});
+
+/**
+ * Formes à appliquer (poids 1, toutes les autres à 0) pour le visage, les yeux et la bouche de l'avatar ; sans réglages
+ * (invité) ou valeur inconnue : le corps de base, avec un sourire.
+ * @param {?object} reglages - réglages ramenés au catalogue (`avatar.reglagesDepuis()`), ou null
+ * @returns {string[]}
+ */
+export function formesVisage(reglages) {
+    if (!reglages || typeof reglages !== 'object') return ['bouche_sourire'];
+    return Object.entries(FORMES_VISAGE).map(([cle, formes]) => propre(formes, reglages[cle])).filter(Boolean);
+}
+
+/** Pièces d'un costume de la photo (#653) : la coupe de l'avatar (son chignon à part) et ses lunettes ; la coiffe du costume remplace la sienne. */
+export function pieceDuCostume(apparence, matiere) {
+    if (estCoiffure(matiere)) return matiere === (apparence?.coiffure ?? COIFFURE_PAR_DEFAUT);
+    if (matiere === 'chignon') return apparence?.coiffure === COUPES.chignon;
+    if (LUNETTES.includes(matiere)) return Boolean(apparence?.accessoires?.includes(matiere));
+    return true;
+}
+
+/** Couleur de l'avatar pour une matière d'un costume : le ruban du canotier prend celle de sa tenue ; null : le modèle. */
+export function teinteCostume(apparence, matiere) {
+    if (matiere === 'ruban') return apparence?.tenue ?? null;
+    return teinteAvatar(apparence, matiere === 'chignon' ? COUPES.chignon : matiere);
 }

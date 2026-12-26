@@ -47,6 +47,8 @@ IPS = 30  # images par seconde des animations
 addon_utils.enable('bl_ext.blender_org.mpfb', default_set=True)
 from bl_ext.blender_org.mpfb.services.humanservice import HumanService  # noqa: E402
 from bl_ext.blender_org.mpfb.services.locationservice import LocationService  # noqa: E402
+from bl_ext.blender_org.mpfb.services.clothesservice import ClothesService  # noqa: E402
+from bl_ext.blender_org.mpfb.services.targetservice import TargetService  # noqa: E402
 
 DONNEES = LocationService.get_user_data()
 REGLAGES = json.load(open(os.path.join(ICI, 'humains.json'), encoding='utf-8'))
@@ -99,17 +101,18 @@ def figer(obj, budget=None):
     return obj
 
 
-def image_detail(source, taille, nom, alpha=False, gris=False):
+def image_detail(source, taille, nom, alpha=False, gris=False, seuil=0.5):
     """
     Texture « détail » : la texture source réduite, divisée par sa couleur moyenne (moyenne → 80 % de gris), pour que
     la couleur vienne du facteur de la matière. `alpha` : garde la transparence (cheveux, sourcils), PNG ; sinon JPEG.
+    `seuil` : transparence à partir de laquelle un texel est plein (plus bas : sourcils fins plus fournis).
     `gris` (cheveux) : seulement la luminosité, contraste adouci (0,8 ± 60 % de l'écart à la moyenne, entre 0,35 et 1) :
     une texture teinte ou en dégradé (pointes rouges de `long01`) ne colore plus des cheveux que l'avatar veut blonds.
     """
     img = bpy.data.images.load(source)
     img.scale(taille, taille)
     px = np.array(img.pixels[:], dtype=np.float32).reshape(taille, taille, 4)
-    pleins = px[..., 3] > 0.5 if alpha else np.ones(px.shape[:2], bool)
+    pleins = px[..., 3] > seuil if alpha else np.ones(px.shape[:2], bool)
     moyenne = px[pleins][:, :3].mean(axis=0)
     if gris:
         lum = px[..., :3] @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
@@ -344,6 +347,46 @@ def objet_rigide(nom, bm, os_, armature):
     return obj
 
 
+PREFIXE_FORME = 'forme:'  # attributs des sommets : déplacement de chaque forme de visage
+
+
+def noter_formes(base, objets, formes, traits=None):
+    """
+    Formes de visage (#653) : chaque forme { cible MakeHuman: poids } est appliquée au corps de base, les `objets` (peau,
+    yeux, cheveux, dents…) y sont réajustés, et leur déplacement est gardé dans un attribut des sommets (`forme:<nom>`),
+    qui survit à l'allègement et à l'assemblage ; le corps revient ensuite à sa forme neutre. L'appelant en fait des
+    formes glTF (`morph targets`). `traits` { cible: poids } : retouches gardées dans la forme neutre.
+    """
+    def positions(o):
+        co = np.empty(len(o.data.vertices) * 3, dtype=np.float32)
+        o.data.vertices.foreach_get('co', co)
+        return co
+
+    def ajuster():
+        for o in objets:
+            ClothesService.fit_clothes_to_human(o, base, set_parent=False)
+
+    for i, (cible, poids) in enumerate((traits or {}).items()):
+        TargetService.load_target(base, os.path.join(LocationService.get_mpfb_data('targets'), cible + '.target.gz'), weight=poids, name=f'trait{i}')
+    ajuster()
+    neutres = [positions(o) for o in objets]
+    for nom, cibles in formes.items():
+        cles_forme = [TargetService.load_target(base, os.path.join(LocationService.get_mpfb_data('targets'), c + '.target.gz'),
+                                                weight=1.0, name=f'forme{i}') for i, c in enumerate(cibles)]
+        noms = [k.name for k in cles_forme]
+        for n, poids in zip(noms, cibles.values()):
+            k = base.data.shape_keys.key_blocks[n]
+            k.slider_max = max(1.0, poids)
+            k.value = poids
+        ajuster()
+        for o, neutre in zip(objets, neutres):
+            attribut = o.data.attributes.new(PREFIXE_FORME + nom, 'FLOAT_VECTOR', 'POINT')
+            attribut.data.foreach_set('vector', positions(o) - neutre)
+        for n in noms:
+            base.shape_key_remove(base.data.shape_keys.key_blocks[n])
+    ajuster()
+
+
 # --- Génération d'un personnage -------------------------------------------------------------------------------------
 
 def generer(cle, r):
@@ -355,7 +398,7 @@ def generer(cle, r):
     info = {
         'phenotype': r['phenotype'], 'rig': 'game_engine', 'proxy': r['corps']['proxy'],
         'eyes': r['yeux']['mhclo'], 'eyebrows': r['sourcils']['mhclo'], 'eyelashes': '', 'hair': r['cheveux']['mhclo'],
-        'teeth': '', 'tongue': '', 'clothes': [r['costume']['mhclo'], r['chaussures']['mhclo']]
+        'teeth': r.get('dents', {}).get('mhclo', ''), 'tongue': '', 'clothes': [r['costume']['mhclo'], r['chaussures']['mhclo']]
         + ([r['chapeau']['mhclo']] if 'chapeau' in r else []),
         'skin_mhmat': r['corps']['peau'], 'skin_material_type': 'MAKESKIN', 'eyes_material_type': 'MAKESKIN',
         'clothes_material_type': 'MAKESKIN', 'targets': [], 'name': cle,
@@ -375,6 +418,8 @@ def generer(cle, r):
         os.path.splitext(os.path.basename(r['costume']['mhclo']))[0]: 'costume',
         os.path.splitext(os.path.basename(r['chaussures']['mhclo']))[0]: 'chaussures',
     }
+    if 'dents' in r:
+        nom_de[os.path.splitext(os.path.basename(r['dents']['mhclo']))[0]] = 'dents'
     if 'chapeau' in r:
         nom_de[os.path.splitext(os.path.basename(r['chapeau']['mhclo']))[0]] = 'chapeau'
     # Coupes de l'avatar (#519, partie 3) : d'autres cheveux MakeHuman ajustés au même corps, une matière chacune
@@ -390,6 +435,9 @@ def generer(cle, r):
             bpy.data.objects.remove(obj)
             continue
         pieces[cle_piece] = obj
+    if r.get('formes'):
+        noter_formes(base, [o for k, o in pieces.items() if k not in ('costume', 'chaussures', 'chapeau')], r['formes'],
+                     r.get('traits'))
     bpy.data.objects.remove(base)
 
     # Allègement et matières
@@ -405,10 +453,14 @@ def generer(cle, r):
     mettre(pieces['peau'], matiere('peau', peau['couleur'], rugosite=0.6,
                                    detail=image_detail(texture_de(chemin(peau['peau']), 'diffuseTexture'), px(1024), 'peau')))
     mettre(pieces['yeux'], matiere('yeux', [255, 255, 255], rugosite=0.3,
-                                   detail=image_brute(chemin(r['yeux']['texture']), 256, 'yeux')))
+                                   detail=image_brute(chemin(r['yeux']['texture']), r['yeux'].get('taille', 256), 'yeux')))
+    if 'dents' in pieces:
+        mettre(pieces['dents'], matiere('dents', [255, 255, 255], rugosite=0.3, detail=image_brute(
+            texture_de(mhmat_de(chemin(r['dents']['mhclo'])), 'diffuseTexture'), 256, 'dents')))
     mhmat = mhmat_de(chemin(r['sourcils']['mhclo']))
     mettre(pieces['sourcils'], matiere('sourcils', r['cheveux']['couleur'], rugosite=0.7, masque=True,
-                                       detail=image_detail(texture_de(mhmat, 'diffuseTexture'), 256, 'sourcils', alpha=True)))
+                                       detail=image_detail(texture_de(mhmat, 'diffuseTexture'), r['sourcils'].get('taille', 256), 'sourcils', alpha=True,
+                                                           gris=r['sourcils'].get('gris', False), seuil=r['sourcils'].get('seuil', 0.5))))
     mhmat = mhmat_de(chemin(r['cheveux']['mhclo']))
     mettre(pieces['cheveux'], matiere('cheveux', r['cheveux']['couleur'], rugosite=0.55, masque=True,
                                       detail=image_detail(texture_de(mhmat, 'diffuseTexture'), px(512), 'cheveux', alpha=True, gris=True)))
@@ -705,4 +757,5 @@ def main():
         f.write('\n')
 
 
-main()
+if __name__ == '__main__':
+    main()

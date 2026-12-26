@@ -1,0 +1,65 @@
+{
+  "_": "Costumes de 1880 de la photo souvenir (#653), lus par outils/blender/costumes1880.py. Chaque costume part d'un personnage de humains.json (`base`), dont `reglages` remplace des clés ; `retirer` : clés de la base sans objet ici. Le corps porte toutes les coupes de l'avatar et ses `formes` de visage. formes : <réglage de l'avatar>_<valeur du catalogue> → { cible MakeHuman : poids } ; ce sont les formes glTF que le jeu règle (`formesVisage()` de src/logique/avatar3d.js). Couleurs sRGB (0-255) : celles du modèle, que le jeu remplace (peau, cheveux, ruban). profil des coiffes : [rayon, hauteur] relatifs au tour de tête et à la hauteur du crâne ; avant (m) : décalage vers l'avant ; penche (rad) : bascule vers l'arrière.",
+  "formes": {
+    "visage_rond": { "head/head-round": 0.9, "head/head-fat-incr": 0.45 },
+    "visage_carre": { "head/head-square": 0.9 },
+    "visage_long": { "head/head-rectangular": 0.4, "head/head-fat-decr": 0.4, "head/head-scale-vert-incr": 0.35 },
+    "yeux_ronds": { "eyes/l-eye-height2-incr": 0.7, "eyes/r-eye-height2-incr": 0.7, "eyes/l-eye-scale-incr": 0.15, "eyes/r-eye-scale-incr": 0.15 },
+    "yeux_amande": { "eyes/l-eye-corner2-up": 1.0, "eyes/r-eye-corner2-up": 1.0, "eyes/l-eye-height2-decr": 0.5, "eyes/r-eye-height2-decr": 0.5, "eyes/l-eye-scale-incr": 0.3, "eyes/r-eye-scale-incr": 0.3 },
+    "yeux_rieurs": { "expression/units/caucasian/eye-left-slit": 0.85, "expression/units/caucasian/eye-right-slit": 0.85, "cheek/l-cheek-trans-up": 0.6, "cheek/r-cheek-trans-up": 0.6 },
+    "yeux_grands": { "eyes/l-eye-scale-incr": 1.0, "eyes/r-eye-scale-incr": 1.0, "eyes/l-eye-height2-incr": 0.6, "eyes/r-eye-height2-incr": 0.6 },
+    "bouche_neutre": { "expression/units/caucasian/mouth-corner-puller": 0.2 },
+    "bouche_sourire": { "expression/units/caucasian/mouth-corner-puller": 0.7 },
+    "bouche_rire": { "expression/units/caucasian/mouth-corner-puller": 0.9, "expression/units/caucasian/mouth-open": 0.3, "expression/units/caucasian/mouth-upward-retraction": 0.5 },
+    "bouche_surprise": { "expression/units/caucasian/mouth-open": 0.45, "expression/units/caucasian/mouth-pursing": 0.5 }
+  },
+  "sourcils": { "mhclo": "eyebrows/eyebrow010/eyebrow010.mhclo", "taille": 512, "seuil": 0.2, "gris": true },
+  "traits": { "expression/units/caucasian/eyebrows-left-inner-up": 0.5, "expression/units/caucasian/eyebrows-right-inner-up": 0.5 },
+  "yeux": "eyes/materials/brownlight_eye.png",
+  "dents": { "mhclo": "teeth/teeth_base/teeth_base.mhclo", "descendre": { "bouche_rire": 0.008 } },
+  "costumes": {
+    "costume": {
+      "fichier": "costume1880-costume.glb",
+      "base": "personnage",
+      "retirer": ["sac", "chapeau", "accessoires", "loin"],
+      "reglages": {
+        "phenotype": { "gender": 1.0, "age": 0.42, "muscle": 0.5, "weight": 0.45, "proportions": 0.6, "height": 0.5, "cupsize": 0.5, "firmness": 0.5, "race": { "asian": 0.2, "caucasian": 0.6, "african": 0.2 } },
+        "costume": { "mhclo": "clothes/male_elegantsuit01/male_elegantsuit01.mhclo", "triangles": 6000, "pieces": { "vetement": { "repere": [45, 45, 45], "couleur": [255, 255, 255] } } }
+      },
+      "drap": { "gain": [2.4, 1.9, 1.5] },
+      "coiffe": { "couleur": [214, 190, 140], "ruban": [110, 34, 34], "penche": 0.09,
+        "profil": [[1.42, 0.0], [1.42, 0.05], [1.0, 0.06], [0.985, 0.95], [0.95, 1.0], [0.0, 1.0]] },
+      "bras": "ballants"
+    },
+    "jupe": {
+      "fichier": "costume1880-jupe.glb",
+      "base": "femme",
+      "retirer": ["chapeau", "accessoires", "loin", "textures"],
+      "reglages": {
+        "phenotype": { "gender": 0.0, "age": 0.42, "muscle": 0.45, "weight": 0.5, "proportions": 0.6, "height": 0.6, "cupsize": 0.5, "firmness": 0.5, "race": { "asian": 0.2, "caucasian": 0.6, "african": 0.2 } }
+      },
+      "triangles": 6000,
+      "corsage": [96, 58, 84],
+      "jupe": [70, 40, 62],
+      "chemisette": [232, 224, 206],
+      "coiffe": { "couleur": [214, 196, 152], "ruban": [120, 44, 70], "penche": 0.12,
+        "profil": [[1.5, 0.0], [1.5, 0.05], [1.0, 0.06], [0.98, 0.78], [0.94, 0.84], [0.0, 0.84]] },
+      "bras": "croises"
+    },
+    "casquette": {
+      "fichier": "costume1880-casquette.glb",
+      "base": "compagnon",
+      "retirer": ["sac", "chapeau", "gestes", "textures"],
+      "reglages": {
+        "cheveux": { "mhclo": "hair/short02/short02.mhclo", "triangles": 1400, "couleur": [107, 66, 38] },
+        "costume": { "mhclo": "clothes/male_casualsuit03/male_casualsuit03.mhclo", "triangles": 6000, "pieces": {
+          "vetement": { "repere": [[35, 21, 24], [76, 61, 75], [140, 50, 60]], "couleur": [214, 206, 186], "detail": false },
+          "pantalon": { "repere": [77, 105, 129], "couleur": [92, 80, 66], "detail": true } } }
+      },
+      "gilet": [84, 62, 44],
+      "coiffe": { "couleur": [92, 78, 62], "visiere": true, "avant": 0.006, "penche": -0.12,
+        "profil": [[1.02, 0.0], [1.03, 0.12], [1.2, 0.26], [1.27, 0.42], [1.2, 0.6], [0.95, 0.76], [0.55, 0.85], [0.0, 0.88]] },
+      "bras": "ballants"
+    }
+  }
+}

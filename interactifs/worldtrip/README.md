@@ -18,6 +18,7 @@ npm ci && npm test && npm run build                 # logique testée, puis buil
 blender -b -P outils/blender/marche.py              # modèle du marché     → public/modeles/marche.glb
 blender -b -P outils/blender/village.py             # village côtier       → public/modeles/village.glb
 blender -b -P outils/blender/humains.py             # humains réalistes (MPFB) → ressources/modeles/ (hors Git, #519)
+blender -b -P outils/blender/costumes1880.py        # costumes de la photo (MPFB) → ressources/modeles/ (hors Git, #653)
 blender -b -P outils/blender/objets.py              # formes des objets    → public/modeles/objets.glb
 ```
 
@@ -1305,6 +1306,25 @@ la partie 3.
   avec ou sans verres teintés, deux coéquipiers différents, réglages abîmés, couleur du t-shirt seul et à plusieurs) ;
   `tests/personnages.test.js` (budget : une seule coupe vue). Manifeste **0.31.0**. Socle et librairie : rien.
 
+## Photo souvenir de 1880, partie 1/2 : costumes et visages (#653)
+
+Trois costumes pour la photo de fin de mission, avec la tête de l'avatar. **Rien n'est encore branché** : ni chargés par le
+jeu, ni déclarés dans le manifeste (partie 2, après l'accord du porteur sur les visages).
+
+- **Modèles** (`outils/blender/costumes1880.py`, réglages `costumes1880.json`, même chaîne que `humains.py`) :
+  `ressources/modeles/costume1880-costume.glb` (costume et canotier), `-jupe.glb` (corsage à col montant, jupe longue à
+  tournure, canotier) et `-casquette.glb` (Lou : chemise, gilet, casquette). Les deux premiers portent toutes les coupes et
+  les lunettes de l'avatar : tout avatar va dans l'un comme dans l'autre.
+- **Visage de l'avatar** : une forme glTF par visage, yeux et bouche du catalogue, faite des cibles de MakeHuman (`formes`
+  des réglages) ; `formesVisage(reglages)` de `src/logique/avatar3d.js` donne celles à mettre à 1. `pieceDuCostume()` et
+  `teinteCostume()` : pièces montrées (coupe, chignon, lunettes) et couleurs (peau, cheveux, ruban à la couleur de la
+  tenue). La coiffe du costume remplace le chapeau, la casquette ou le foulard de l'avatar. Sans avatar : visage de base, souriant.
+- **Coupes sous la coiffe** : ce qui dépasse du bord est coupé et une doublure ferme le dessous. La mèche des carrés
+  `bob01` et `bob02` cachait un œil : frange droite pour l'un, raie au milieu pour l'autre ; la queue de cheval devient un chignon.
+- **Pose** : une seule animation, `pose` (immobile), bras ballants ou mains croisées.
+- **Captures** : `node outils/costumes/costumes.mjs [dossier] [vues…]` (10 s, moteur du jeu, Google Chrome).
+- **Tests** : `tests/costumes1880.test.js`. `src/costumes1880.json` est écrit par le script. Socle et librairie : rien.
+
 ## Recette du Sprint 17 : fusion des tickets #512 à #521
 
 - **Rappel des touches pendant la traversée** (ordinateur) : déplié, il recouvrait en partie le panneau « Passer la
@@ -1368,7 +1388,8 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   ronde.js        voiture d'une ligne sans joueur à bord (#558) : d'arrêt en arrêt, attente d'un joueur, demi-tour hors de vue
   personnages.js  personnages réalistes (#519) : animations attendues, cadence des cycles (pieds sans glissement),
                   modèle de chaque apparence, modèles à charger, niveaux de détail par cran
-  avatar3d.js     tête de l'avatar sur le personnage 3D (#519) : couleurs, coupe, accessoire, tenue
+  avatar3d.js     tête de l'avatar sur le personnage 3D (#519) : couleurs, coupe, accessoire, tenue ; visage, yeux et
+                  bouche des costumes de la photo (#653)
 src/personnages.json  écrit par outils/blender/humains.py : fichier, animations (durée, foulée), triangles par matière
 src/scenes/        catalogue : <id>/plan.json par scène (limites, départ, obstacles, emplacements, texte, couleurs),
                   lu aussi par outils/blender/<id>.py (modèle et collisions ne peuvent pas diverger) ; index.js
@@ -1413,6 +1434,7 @@ git). `.glb` sans compression (ni Draco, ni meshopt, ni KTX2 : la CSP l'interdit
 | `ressources/modeles/personnage.glb` (hors Git, #519) | 2 268 856 octets | le joueur et les autres joueurs : huit coupes, accessoires et lunettes de l'avatar (18 067 triangles en tout, 9 000 vus au plus ; 3 613 dans la version de loin), squelette de 53 os, 4 animations ; jusqu'à 0.28.0 : `public/modeles/personnage.glb`, 284 triangles |
 | `ressources/modeles/homme.glb`, `femme.glb`, `ancien.glb` (hors Git, #519) | 831 208, 827 224 et 889 920 octets | PNJ et passants : environ 8 000 triangles et une version de loin de 2 000 à 2 200, accessoires de 1880, textures à 512 px |
 | `ressources/modeles/compagnon.glb` (hors Git, #519) | 725 968 octets | Lou, enfant de 1,22 m : 7 866 triangles, 9 animations ; jusqu'à 0.29.0 : `public/modeles/compagnon.glb`, 340 triangles |
+| `ressources/modeles/costume1880-costume.glb`, `-jupe.glb`, `-casquette.glb` (hors Git, #653, pas encore publiés) | 4,1, 4,4 et 2,1 Mo environ | costumes de la photo souvenir : 18 000 à 33 000 triangles toutes coupes comprises, formes de visage, une pose |
 | `public/modeles/objets.glb` | 125 600 octets | 1 820 triangles, 15 matières, une forme par nœud (les 6 `FORMES`), autour de l'origine |
 | `public/images/<forme>.svg` | moins de 1 Ko chacun | dessins des fiches et du carnet, un par forme |
 
