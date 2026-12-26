@@ -336,7 +336,7 @@ test('cale de la Petite-Hollande : tout autour de la pointe, le sol descend vers
     });
     assert.ok(bords >= 4, `${bords} bords`);
     // Du quai de la halle à la pointe, en contournant le parapet de l'hémicycle, qui, lui, arrête
-    const halle = plan.emplacements.find((e) => e.id === 'petite-hollande');
+    const halle = { x: -27, z: 152 };
     const pointe = { x: -65, z: 184 };
     marcher(halle, pointe);
     const arret = avancer(halle, { x: pointe.x - halle.x, z: pointe.z - halle.z }, obstacles, limites);

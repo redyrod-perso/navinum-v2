@@ -26,7 +26,7 @@
     {"id": "place-du-commerce", "libelle": "place du Commerce", "x": -22, "z": -30, "angle": 0.8, "pour": ["pnj", "objet"]},
     {"id": "devant-la-bourse", "libelle": "devant le palais de la Bourse", "x": -24, "z": 17, "angle": -1.2, "pour": ["pnj", "objet"]},
     {"id": "quai-amont", "libelle": "sur le quai, en allant vers l'Erdre", "x": 100, "z": -60, "angle": 0.4, "pour": ["pnj", "objet"]},
-    {"id": "petite-hollande", "libelle": "à la Petite-Hollande, devant le marché, au bout de l'île Feydeau", "x": -27, "z": 152, "angle": -1.0, "pour": ["pnj", "objet"]},
+    {"id": "petite-hollande", "libelle": "à la Petite-Hollande, à côté du marché, au bout de l'île Feydeau", "x": 4, "z": 110, "angle": -2.6, "pour": ["pnj", "objet"]},
     {"id": "ile-feydeau", "libelle": "sur l'île Feydeau, face à la ville", "x": 60, "z": 35, "angle": 3.0, "pour": ["pnj", "objet"]},
     {"id": "quai-aval", "libelle": "sur le quai, en allant vers la Fosse", "x": -95, "z": 95, "angle": 0.8, "pour": ["pnj", "objet"]}
   ],
