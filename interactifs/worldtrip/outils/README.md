@@ -21,6 +21,7 @@ Scripts lancés à la main par le développeur, jamais par le jeu ni par la CI.
 - `mesure/parcours.mjs` : parcours de mesure fixe du rendu (#520), rejoué avant et après chaque changement ; pilote un
   Chrome lancé à part (commandes en tête du fichier), écrit les mesures en JSON et des captures. Les mesures de
   référence (`mesure/reference.json`) sont vérifiées par `tests/qualite.test.js` (budgets des crans).
+- `musee/` : essai de rendu « musée » de Bordeaux 1880 (#672), à part du jeu : mode d'emploi dans `musee/README.md`.
 
 ## Marseille vers 1880 : régénérer les ressources (#487)
 
