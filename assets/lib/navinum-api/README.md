@@ -619,6 +619,7 @@ Marquées `@interne` dans la JSDoc : un interactif n'en a pas besoin (il reçoit
 | `api.presence.visibles({ exposition, interactif, recherche })` | visiteurs présents qui se montrent (`cle` pour les inviter, pseudo, avatar, lieux, `enPartie`), pour un **compte** connecté ; erreurs `NON_IDENTIFIE` (invité compris), `TROP_DE_REQUETES` |
 | `api.bandeau.urlPortail()` | adresse du retour au portail : page de l'exposition du lancement, sinon accueil du portail |
 | `api.bandeau.urlCredits()` | page des crédits du portail, à la section de ce jeu (#614) ; pour un jeu qui n'affiche pas les coins |
+| `api.bandeau.proposerPseudo(fonction)` | « Choisir un pseudo » dans le panneau du profil d'un visiteur sans joueur (0.105.0) ; `null` pour le retirer |
 | `api.bandeau.retourPortail()` | retour au portail une fois confirmé : appelle `avantPortail` (2 s au plus), puis ouvre `urlPortail()` |
 
 Fonctions internes (`@private`, susceptibles de changer, à ne pas appeler) : `Erreurs.codeDe(erreur)`,
@@ -703,6 +704,11 @@ pas exiger de joueur : saisie du pseudo sur place, `api.auth.connecter({ pseudo,
 **Jeu qui s'ouvre sans joueur** (0.104.0, #677) : `connecter({ pseudo })` dans le jeu au moment voulu, ou
 `api.auth.allerSeConnecter({ rubrique: 'compte' })` (`'creer'` : créer un compte) vers le portail, qui ramène ici. Si la personne
 renonce, `reprendre()` rend `null` et on peut redemander aussitôt. Garder avant ce qui a été fait : `api.memoire.mettreEnAttente(etat)`.
+
+**Invité qui crée un compte** (0.105.0) : `await api.auth.allerCreerCompte()`, déjà proposé par le panneau du profil. C'est l'invité
+qui devient le compte, avec ses XP, ses médailles et sa mémoire. Son jeton ne passe pas dans l'adresse : le portail le reçoit par
+le lancement (`?nv=`), et ses autres sessions sont fermées. Au retour, `reprendre()` ou `exigerJoueur()` rend le compte, ou le même
+invité s'il a renoncé. Rejette sans quitter la page si l'invité ne peut pas être transmis (réseau).
 
 #### Interactif servi sur le sous-domaine des interactifs (#118)
 
@@ -1335,13 +1341,18 @@ aucune place au jeu, en portrait comme en paysage. L'objet reste `api.bandeau`.
   profil** : pseudo, XP (détail par typologie au survol), médailles et niveau, **dernières notifications** (5 au
   plus, la plus récente d'abord), lien **Mon profil**, **« Ce n'est pas moi »** et **Crédits**. Une
   **pastille dorée** signale du nouveau depuis la dernière ouverture ; Échap ou un toucher ailleurs ferme le panneau.
+- **Sans joueur ou invité** (0.105.0, #677) : le panneau propose « Se connecter » et « Créer un compte » (sans joueur), ou « Créer un
+  compte » (invité, qui garde sa progression) ; « Choisir un pseudo » s'y ajoute si le jeu l'a demandé par `proposerPseudo()`. Avant de
+  quitter la page, `avantConnexion` (à défaut `avantPortail`) est attendu 2 s au plus. Un échec est dit dans le panneau. Rien de cela en
+  mode borne ni sur un écran du musée.
 - **Popin du profil** (0.76.0, #542) : « Mon profil » ouvre une popin **au-dessus du jeu**, qui reste chargé dessous
   et reprend à la fermeture (bouton Fermer, 44 px en haut à droite, ou Échap). Elle affiche la page `/profil/jeu` de
   Navinum (pseudo, avatar, compte, sans « Mes données ») dans un cadre ; le jeu n'a rien à faire. Le joueur affiché est
   **celui du jeu** : la page le demande par `postMessage` (`navinum:profil-pret`), les coins le lui envoient
   (`navinum:profil-joueur`, pour l'origine du site Navinum seulement) ; un profil enregistré revient
   (`navinum:profil-modifie`) et est reporté sur le joueur (`api.auth.appliquerProfil()`, interne) : pseudo et avatar
-  des coins redessinés. Seuls les messages du cadre de la popin ouverte, venus de l'origine du site, sont traités.
+  des coins redessinés. « Créer un compte » et, si la session est finie, « Se connecter » y sont confiés au jeu
+  (`navinum:profil-compte`, 0.105.0). Seuls les messages du cadre de la popin ouverte, venus de l'origine du site, sont traités.
   Ctrl/Cmd + clic sur le lien ouvre la page du portail à part. Par code : `api.bandeau.profil(true|false)`.
   Pour un interactif hébergé hors du sous-domaine des interactifs, sa CSP doit autoriser le site Navinum en
   `frame-src`, et ce site doit l'accepter en `frame-ancestors` (voir le kit).
@@ -1352,6 +1363,7 @@ aucune place au jeu, en portrait comme en paysage. L'objet reste `api.bandeau`.
 ```javascript
 if (config.bandeau !== false) api.bandeau.afficher();   // réglage « bandeau » de la configuration (manifeste)
 api.bandeau.afficher({ avantPortail: () => api.memoire.ecrire(etat) }); // enregistrer avant le retour au portail
+api.bandeau.proposerPseudo(() => ouvrirMonPanneauPseudo()); // jeu qui s'ouvre sans joueur (0.105.0)
 api.bandeau.notifier({ texte: 'Bonus débloqué', type: 'recompense', icone: '★' }); // canal générique
 api.bandeau.panneau(true);                              // ouvrir le panneau du profil par code
 api.bandeau.profil(true);                               // ouvrir la popin du profil par code (#542)

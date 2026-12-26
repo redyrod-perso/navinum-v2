@@ -65,6 +65,7 @@ Longueurs limitées par le schéma : énoncé 150 caractères, réponse 60.
   du jeu, #542 ; « Crédits » ouvre la page des crédits du portail dans un nouvel onglet, #614) ; le score est affiché par le jeu (façon
   arcade, `api.arcade`) ; réglage `bandeau` (booléen, vrai par défaut) dans le manifeste du quiz et des 7 différences pour le
   désactiver. Le quiz (#234) et les 7 différences activent le thème sur `<body class="nv">`.
+  Sans joueur ou invité, le panneau du profil propose de se connecter ou de créer un compte (#677, voir le kit), jamais en mode borne.
   Bouton **« Ce n'est pas moi »** (joueur connecté) : quitte la partie, déconnecte le joueur et recharge l'interactif
   (borne : pseudo à saisir ; sinon connexion du portail) ; gardé en mode borne (décision du porteur, 29/11). Sur un écran enregistré du
   musée (#5), **« Terminer »** le remplace, toujours visible en haut à gauche.

@@ -16,6 +16,21 @@ const CONNEXION_DEMANDEE = 'navinum.connexionDemandee';
 /** Délai pendant lequel un retour sans joueur est considéré comme l'échec de la remise (ms). */
 const DELAI_RETOUR_CONNEXION = 5 * 60 * 1000;
 
+/**
+ * Clé de session : la page est partie vers la connexion du portail (#677). Au retour, le joueur remis par le lancement passe avant
+ * celui gardé ici : un invité devenu un compte ne doit pas revenir en invité.
+ */
+const RETOUR_CONNEXION = 'navinum.retourConnexion';
+
+/** Revient-on de la connexion du portail ? Lu une seule fois. */
+function retourDeConnexion() {
+    try {
+        const retour = globalThis.sessionStorage?.getItem(RETOUR_CONNEXION) === '1';
+        if (retour) globalThis.sessionStorage.removeItem(RETOUR_CONNEXION);
+        return retour;
+    } catch (e) { return false; }
+}
+
 /** Un changement de joueur est-il demandé (sans consommer la demande) ? */
 function changementDemande() {
     try { return globalThis.sessionStorage?.getItem(CHANGER_JOUEUR) === '1'; } catch (e) { return false; }
@@ -236,15 +251,17 @@ export class Auth {
      * @param {boolean} options.conditions - Conditions d'utilisation acceptées (obligatoire, case non cochée par défaut)
      * @param {boolean} [options.newsletter=false] - Consentement explicite à la newsletter (plutôt dans « Mon profil »)
      * @param {boolean} [options.memoriser=true]
+     * @param {Joueur} [options.invite] - Invité remis par un jeu ({@link Auth#inviteDuLancement}) : il devient le compte, à la place du
+     *        joueur de cette page, et ses autres sessions sont fermées
      * @returns {Promise<Joueur>}
-     * @throws {NavinumAPIError} `VALIDATION`, `EMAIL_DEJA_UTILISE`, `TROP_DE_TENTATIVES`
+     * @throws {NavinumAPIError} `VALIDATION`, `EMAIL_DEJA_UTILISE`, `TROP_DE_TENTATIVES`, `NON_IDENTIFIE` (invité remis trop ancien)
      *
      * @example
      * const joueur = await api.auth.creerCompte({ email, motDePasse, pseudo, conditions: caseConditions.checked });
      * @interne Réservé au portail et au fonctionnement de Navinum : un interactif reçoit le joueur par `exigerJoueur()` / `connecter()`, quel que soit son mode de connexion.
      */
     async creerCompte(options = {}) {
-        const joueur = { ...(await this.modeCompte.creerCompte(options, this.joueurCourant)), mode: 'compte' };
+        const joueur = { ...(await this.modeCompte.creerCompte(options, options.invite ?? this.joueurCourant, Boolean(options.invite))), mode: 'compte' };
         this.memoriser = options.memoriser !== false;
         return this.ouvrir(joueur, options);
     }
@@ -303,6 +320,8 @@ export class Auth {
      * valide, sinon reprise par le secret d'appareil (même profil) ; à défaut, le joueur remis par le lancement (interactif
      * servi sur son sous-domaine, #118). Rattache aussi la partie lancée (`?nv=`).
      * Sur un écran enregistré du musée, rien n'est conservé : le serveur dit qui joue.
+     * De retour de la connexion du portail, le joueur qui s'y est connecté l'emporte sur celui de l'appareil (#677) ; s'il y a
+     * renoncé, le joueur de l'appareil est revérifié auprès du serveur.
      *
      * @param {Object} [options]
      * @param {Object} [options.lancement] - Contexte de lancement (par défaut celui de `api.launch()`)
@@ -314,11 +333,15 @@ export class Auth {
     async reprendre(options = {}) {
         // Après « Ce n'est pas moi », le joueur du lancement n'est jamais repris : c'est un autre joueur qui arrive
         const surPoste = this.api.poste?.actif;
-        const connu = surPoste ? await this.api.poste.joueur() : this.stockage.lire();
-        const conserve = connu ?? (!surPoste && changementDemande() ? null : await this.joueurDuLancement(options));
+        const garde = surPoste ? await this.api.poste.joueur() : this.stockage.lire();
+        const lancement = options.lancement !== undefined ? options.lancement : this.api.contexte;
+        const retour = Boolean(!surPoste && garde && lancement && retourDeConnexion());
+        const remis = retour ? await this.joueurDuLancement(options) : null;
+        const conserve = remis ?? garde ?? (!surPoste && changementDemande() ? null : await this.joueurDuLancement(options));
         if (!conserve || !conserve.pseudo) return null;
         let joueur = conserve;
-        if (!conserve.token || ModeInvite.expire(conserve)) {
+        const valable = Boolean(conserve.token) && !ModeInvite.expire(conserve);
+        if (!valable || (retour && !remis && conserve.appareil)) {
             if (!conserve.appareil) return null;
             try {
                 const res = await this.api.visiteurs.reprendre({ pseudo: conserve.pseudo, appareil: conserve.appareil });
@@ -329,7 +352,7 @@ export class Auth {
                     this.stockage.effacer();
                     return null;
                 }
-                throw error;
+                if (!valable) throw error; // simple vérification au retour de la connexion : le joueur reste utilisable
             }
         }
         this.memoriser = true;
@@ -370,14 +393,7 @@ export class Auth {
         const lancement = options.lancement !== undefined ? options.lancement : this.api.contexte;
         if (!lancement?.visiteur || typeof lancement.recupererJoueur !== 'function') return null;
         try {
-            const res = await lancement.recupererJoueur();
-            const joueur = {
-                ...res.visiteur,
-                token: res.token,
-                expiresAt: res.expiresAt,
-                appareil: res.appareil,
-                mode: res.visiteur?.anonyme === false ? 'compte' : 'invite',
-            };
+            const joueur = await this.recuperer(lancement);
             this.stockage.ecrire(joueur);
             return joueur;
         } catch (error) {
@@ -386,17 +402,46 @@ export class Auth {
         }
     }
 
+    /** @private */
+    async recuperer(lancement) {
+        const res = await lancement.recupererJoueur();
+        return {
+            ...res.visiteur,
+            token: res.token,
+            expiresAt: res.expiresAt,
+            appareil: res.appareil,
+            mode: res.visiteur?.anonyme === false ? 'compte' : 'invite',
+        };
+    }
+
+    /**
+     * Invité du jeu d'où l'on vient (#677, {@link Auth#allerCreerCompte}), remis une seule fois par le lancement : pour
+     * `creerCompte({ invite })`. Il ne devient pas le joueur de cette page et n'est pas gardé sur l'appareil.
+     * @returns {Promise<Joueur>}
+     * @throws {NavinumAPIError} `NON_IDENTIFIE` : plus d'invité à remettre (délai passé, déjà remis)
+     * @interne Réservé à l'écran de connexion du portail.
+     */
+    async inviteDuLancement() {
+        const joueur = this.api.contexte ? await this.recuperer(this.api.contexte).catch((error) => {
+            if (error instanceof UnauthorizedError) return null;
+            throw error;
+        }) : null;
+        if (joueur?.anonyme !== true) throw erreurs.creer('NON_IDENTIFIE', 'Reviens au jeu, puis choisis de nouveau « Créer un compte ».');
+        return joueur;
+    }
+
     /**
      * Adresse de l'écran de connexion du portail Navinum, avec retour à `retour` une fois connecté.
      * @param {string} [retour] - Par défaut, la page courante
      * @param {Object} [options]
      * @param {boolean} [options.changer=false] - Changement de joueur : le portail déconnecte d'abord son propre joueur
      *        (il a sa propre session sur son site), pour que le joueur suivant ne le retrouve pas
+     * @param {boolean} [options.invite=false] - L'invité du jeu crée son compte (#677) : le portail le reçoit par le lancement (`?nv=` de `retour`)
      * @returns {string}
      */
-    urlConnexion(retour, { changer = false } = {}) {
+    urlConnexion(retour, { changer = false, invite = false } = {}) {
         const ici = typeof window !== 'undefined' ? window.location.href : '/';
-        return `${String(this.api.config.baseURL).replace(/\/+$/, '')}/connexion?retour=${encodeURIComponent(retour || ici)}${changer ? '&changer=1' : ''}`;
+        return `${String(this.api.config.baseURL).replace(/\/+$/, '')}/connexion?retour=${encodeURIComponent(retour || ici)}${changer ? '&changer=1' : ''}${invite ? '&invite=1' : ''}`;
     }
 
     /**
@@ -419,9 +464,49 @@ export class Auth {
             changer = globalThis.sessionStorage?.getItem(CHANGER_JOUEUR) === '1';
             if (changer) globalThis.sessionStorage.removeItem(CHANGER_JOUEUR);
         } catch (e) { /* stockage indisponible */ }
+        this.partirVersConnexion(this.urlConnexion(retour, { changer }), rubrique);
+    }
+
+    /** @private */
+    partirVersConnexion(adresse, rubrique) {
         if (typeof window === 'undefined' || !window.location) return;
+        // Un joueur est gardé ici : au retour, il faudra savoir s'il a changé
+        try { if (this.joueur()) globalThis.sessionStorage?.setItem(RETOUR_CONNEXION, '1'); } catch (e) { /* stockage indisponible */ }
         const ancre = rubrique === 'compte' || rubrique === 'creer' ? `#connexion-${rubrique}` : '';
-        window.location.assign(this.urlConnexion(retour, { changer }) + ancre);
+        window.location.assign(adresse + ancre);
+    }
+
+    /**
+     * Quitte le jeu pour créer un compte sur le portail, puis revient ici. Un **invité** garde tout : c'est lui qui devient le
+     * compte (XP, médailles, mémoire du jeu). Au retour, `reprendre()` rend le compte, ou le même invité s'il a renoncé. Sans
+     * joueur : comme `allerSeConnecter({ rubrique: 'creer' })`.
+     *
+     * Déjà proposé par le panneau du profil ({@link Bandeau}).
+     *
+     * @param {Object} [options]
+     * @param {string} [options.retour] - Page où revenir (par défaut la page courante)
+     * @returns {Promise<void>}
+     * @throws {NavinumAPIError} `RESEAU`, ou `NON_IDENTIFIE` si l'invité ne peut pas être transmis au portail : la page n'est pas quittée
+     *
+     * @example
+     * await api.memoire.ecrire(etat);
+     * await api.auth.allerCreerCompte();
+     */
+    async allerCreerCompte({ retour } = {}) {
+        const joueur = await this.reprendre(); // rattache l'invité au lancement, d'où le portail le recevra
+        if (joueur?.anonyme !== true) {
+            this.allerSeConnecter({ retour, rubrique: 'creer' });
+            return;
+        }
+        let ici = retour || (typeof window !== 'undefined' && window.location ? window.location.href : '');
+        const { contexte } = this.api;
+        if (!joueur.rattache || !contexte?.token || !ici.includes(contexte.token)) {
+            // Jeu ouvert sans lancement, ou lancement d'un autre joueur : un lancement sans étape
+            const id = contexte?.interactif?.id ?? this.api.configuration?.manifest?.id;
+            ici = id ? await this.api.portail.lancerInteractif(id, { depuis: ici }) : null;
+            if (!ici) throw erreurs.creer('NON_IDENTIFIE', 'Ouvre le jeu depuis le portail Navinum pour créer ton compte.');
+        }
+        this.partirVersConnexion(this.urlConnexion(ici, { invite: true }), 'creer');
     }
 
     /**
@@ -593,8 +678,13 @@ export class Auth {
         const lancement = options.lancement !== undefined ? options.lancement : this.api.contexte;
         if (lancement && typeof lancement.identify === 'function') {
             try {
-                await lancement.identify(joueur.token);
+                const connu = await lancement.identify(joueur.token);
                 joueur.rattache = true;
+                // Devenu un compte ailleurs (portail, autre appareil) : ce jeu n'a plus à lui en proposer un
+                if (connu?.anonyme === false && connu.id === joueur.id && joueur.anonyme === true) {
+                    Object.assign(joueur, { anonyme: false, mode: 'compte' });
+                    if (this.memoriser !== false) this.stockage.ecrire(joueur);
+                }
             } catch (error) {
                 // Jamais bloquant : le joueur reste connecté, la partie n'est simplement pas rattachée.
                 // `motif` : code du module d'erreurs (ex. DEJA_RATTACHE : lien utilisé par un autre joueur

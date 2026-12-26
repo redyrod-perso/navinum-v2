@@ -13,7 +13,8 @@
   admin › Visiteurs › « Déconnecter partout » révoque tous ses appareils. Changement de `APP_SECRET` : mettre l'ancien
   dans `VISITEUR_SECRET_PRECEDENT` (facultative) au moins 30 min.
 - **Comptes en ligne (#4)** : `POST /api/visiteur/inscription` `{email, motDePasse, pseudo?, newsletter?}` (Bearer d'un
-  invité facultatif : il **devient** le compte, mêmes XP) et `POST /api/visiteur/connexion` `{email, motDePasse}` → même
+  invité facultatif : il **devient** le compte, mêmes XP ; `fermerAutresSessions: true` révoque ses autres appareils, pour un invité
+  venu d'un jeu, #677) et `POST /api/visiteur/connexion` `{email, motDePasse}` → même
   jeton visiteur. Service `CompteVisiteur` : adresse unique en minuscules (`uniq_visiteur_email`), mot de passe haché
   (hasher `visiteur`, champ `password_son`), newsletter seulement sur consentement explicite, `emailVerifieAt`
   (renseignée par le lien de vérification envoyé par e-mail, #71). Refus : `IDENTIFIANTS_INVALIDES` (message identique compte existant

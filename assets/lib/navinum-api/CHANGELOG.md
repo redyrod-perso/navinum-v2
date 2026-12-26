@@ -7,6 +7,23 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.105.0] - 2026-12-26
+
+### Added
+- Panneau du profil : un visiteur **sans joueur** y trouve « Se connecter » et « Créer un compte », un **invité** « Créer un compte ».
+  L'écran du portail s'ouvre puis ramène au jeu. Rien à coder ; jamais en mode borne ni sur un écran du musée (#677).
+- `api.bandeau.proposerPseudo(fonction)` : « Choisir un pseudo » dans ce panneau, pour un jeu qui s'ouvre sans joueur.
+- `api.bandeau.afficher({ avantConnexion })` : garder la progression avant de partir se connecter (par défaut `avantPortail`).
+- `api.auth.allerCreerCompte()` : un invité devient un compte sur le portail en gardant XP, médailles et mémoire du jeu.
+
+### Changed
+- `api.auth.reprendre()` et `exigerJoueur()`, au retour de la connexion du portail : le joueur qui s'y est connecté passe avant celui
+  de l'appareil. S'il a renoncé, le joueur de l'appareil est revérifié auprès du serveur.
+- Un invité devenu un compte ailleurs est reconnu comme tel au lancement suivant (`joueur.anonyme`, `joueur.mode`).
+
+### Fixed
+- « Créer un compte » dans la popin du profil créait un compte vide : c'est maintenant l'invité du jeu qui le devient.
+
 ## [0.104.0] - 2026-12-26
 
 ### Added

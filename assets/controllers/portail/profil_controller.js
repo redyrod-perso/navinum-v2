@@ -1,18 +1,18 @@
 import { Controller } from '@hotwired/stimulus';
-import { api, joueurDuJeu, pastille, profilModifiePourLeJeu, textesPresence } from '../../portail/navinum.js';
+import { api, demanderCompteAuJeu, jeuDemandePseudo, joueurDuJeu, pastille, profilModifiePourLeJeu, textesPresence } from '../../portail/navinum.js';
 import { phrasePresence } from '../../portail/presence.js';
 
 /*
  * « Mon profil » (#91) : chargé et enregistré via @navinum/api. Un invité ne règle que son pseudo et son avatar ;
  * sans joueur, direction l'écran de connexion (retour ici). L'avatar (#404) est réglé par portail--avatar : ses
  * réglages ne partent qu'avec « Enregistrer », comme le pseudo. « Mes données » : comptes seulement, et jamais dans la
- * page ouverte depuis un jeu (/profil/jeu, #542).
+ * page ouverte depuis un jeu (/profil/jeu, #542) ; sans joueur, celle-ci propose les actions du panneau du jeu (#677).
  */
 const CHAMPS_COMPTE = ['prenom', 'nom', 'dateNaissance', 'genre', 'codePostal', 'ville'];
 
 export default class extends Controller {
     static targets = ['chargement', 'formulaire', 'succes', 'erreur', 'compte', 'invite', 'email', 'donnees',
-        'etreVu', 'etreVuExplication', 'apercu', 'apercuPastille', 'apercuPseudo', 'montrer'];
+        'etreVu', 'etreVuExplication', 'apercu', 'apercuPastille', 'apercuPseudo', 'montrer', 'sansJoueur', 'pseudo'];
     static values = { connexion: String };
     static outlets = ['portail--avatar', 'portail--badge'];
 
@@ -21,14 +21,16 @@ export default class extends Controller {
         let profil = null;
         try {
             // Depuis un jeu (#542) : le joueur de l'interactif, reçu par postMessage, jamais celui du portail
-            if (!this.connexionValue && !(await joueurDuJeu())) return this.afficherMessage('Aucun joueur sur cet appareil.');
+            if (!this.connexionValue && !(await joueurDuJeu())) return this.afficherSansJoueur();
             profil = await api.auth.profil();
         } catch (error) {
+            // Session finie ou fermée : se reconnecter, plutôt qu'un message sans issue
+            if (!this.connexionValue && window.NavinumAPI.erreurs.est(error, 'NON_IDENTIFIE')) return this.afficherSansJoueur();
             return this.afficherErreur(error);
         }
         if (!profil) {
             // Dans un jeu (/profil/jeu, #542), pas d'écran de connexion dans la popin
-            if (!this.connexionValue) return this.afficherMessage('Aucun joueur sur cet appareil.');
+            if (!this.connexionValue) return this.afficherSansJoueur();
             return window.location.assign(this.connexionValue);
         }
 
@@ -50,6 +52,18 @@ export default class extends Controller {
         if (profil.compte && this.hasPortailBadgeOutlet) this.portailBadgeOutlet.initialiser(); // « Mon badge » (#5)
         // Lien « Modifier » de l'accueil ou de « En ce moment » : la rubrique, une fois affichée
         if (window.location.hash === '#etre-vu' && profil.compte) this.etreVuTarget.scrollIntoView({ block: 'start' });
+    }
+
+    /** Dans un jeu, sans joueur (#677) : de quoi en avoir un. */
+    afficherSansJoueur() {
+        this.chargementTarget.hidden = true;
+        this.sansJoueurTarget.hidden = false;
+        this.pseudoTarget.hidden = !jeuDemandePseudo;
+    }
+
+    /** « Choisir un pseudo », « Se connecter », « Créer un compte » dans un jeu : c'est lui qui s'en charge. */
+    versCompte(event) {
+        if (demanderCompteAuJeu(event.params.action)) event.preventDefault();
     }
 
     /** Interrupteur « Me montrer aux autres visiteurs » (#400), explication et aperçu. */

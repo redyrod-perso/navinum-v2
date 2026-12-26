@@ -46,6 +46,11 @@
   jouer. Lu par son propriétaire seul : présent dans `/api/visiteur/moi/profil` et l'export, **absent** de `/api/visiteur/moi`, de
   la présence, des parties, des classements et des webhooks (dont `champs` dit seulement qu'il a changé). Donnée et usage décrits
   dans `/confidentialite#genre`.
+  **Invité d'un jeu qui crée son compte (#677)** : `/connexion?retour=<jeu>&invite=1#connexion-creer` (`api.auth.allerCreerCompte()`). Le
+  lancement (`?nv=` de `retour`) dit qui est l'invité, et le remet au moment d'envoyer le formulaire (une fois, 15 min) ; le joueur du
+  portail n'est remplacé qu'une fois le compte créé. L'écran ne montre que « Créer un compte », pseudo repris : jouer sous un autre
+  pseudo ou se connecter à un autre compte laisserait la progression derrière soi. Invité plus transmissible : une erreur, jamais un
+  compte vide. Les fournisseurs (Google…) n'y sont pas proposés.
   **Profil ouvert depuis un jeu (#542)** : `/profil/jeu` (`portail_profil_jeu`) = la même page (pseudo, avatar,
   compte, « Être vu ») sans les médailles, dans un gabarit sans en-tête, pied, présence ni popin de connexion (`_layout_jeu.html.twig`,
   `body.portail--jeu`), et **sans « Mon badge » ni « Mes données »** (export et suppression du compte restent sur le portail).
@@ -59,8 +64,9 @@
   (instance de la librairie avec un `storage` en mémoire, `assets/portail/navinum.js`, `joueurDuJeu`), rien n'est écrit
   dans le stockage du portail. Après « Enregistrer », la page envoie `{type: 'navinum:profil-modifie', profil: {pseudo,
   avatar, avatarReglages}}` au jeu (pour redessiner son bandeau). Sans réponse du jeu en 5 s (ou page ouverte hors
-  iframe) : « Aucun joueur sur cet appareil. », jamais de redirection vers la connexion ; « Créer un compte » (invité)
-  s'ouvre dans un nouvel onglet, le jeu reste chargé. Côté jeu : la popin des coins de la librairie (`api.bandeau`,
+  iframe) ou session finie : « Se connecter », « Créer un compte », et « Choisir un pseudo » si le jeu le propose. Ces actions, comme
+  « Créer un compte » pour un invité, sont confiées au jeu (`{type: 'navinum:profil-compte', action}`), qui garde la progression puis
+  ouvre l'écran de connexion à sa place, jamais dans la popin (#677). Côté jeu : la popin des coins de la librairie (`api.bandeau`,
   `VueCoins` : `dialog.nv-popin-profil`, cadre et bouton Fermer posé sur la page, d'où le titre décalé de
   `.portail--jeu`), qui répond à `navinum:profil-pret` pour la seule origine du site et reporte
   `navinum:profil-modifie` sur son joueur (`api.auth.appliquerProfil`).

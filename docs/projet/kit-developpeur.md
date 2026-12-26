@@ -1060,6 +1060,10 @@ const sauver = () => (joueur ? api.memoire.ecrire(etat) : api.memoire.mettreEnAt
 // Première action à garder : panneau « Choisis un pseudo » du jeu
 joueur = await api.auth.connecter({ pseudo });              // « Jouer » : invité gardé sur cet appareil, puis faire l'action
 api.auth.allerSeConnecter({ rubrique: 'compte' });          // « J'ai déjà un compte » : portail, puis retour ici
+
+// Panneau du profil (0.105.0) : le même panneau du jeu, et l'état gardé avant de partir se connecter
+api.bandeau.afficher({ avantConnexion: sauver });
+api.bandeau.proposerPseudo(() => ouvrirMonPanneauPseudo()); // quand le jeu est prêt ; null pour le retirer
 ```
 
 - **Sans joueur**, une partie (`partie.creer()`) est refusée (`NON_IDENTIFIE`) et `ecrire()` n'enregistre rien : demander le pseudo
@@ -1166,6 +1170,11 @@ deux coins flottants ; tout ce qui concerne la partie est **dans le jeu**.
   notifications (gains, arrivées et départs, points des autres, fin de partie), lien « Mon profil », « Ce n'est pas
   moi », « Crédits ». Une **pastille dorée** signale du nouveau ; rien ne s'affiche en bulle par-dessus le jeu (les notifications
   sont annoncées aux lecteurs d'écran). Échap ou un toucher ailleurs referme le panneau.
+- **Sans joueur ou invité** (0.105.0, #677) : le panneau propose toujours une issue, « Se connecter » et « Créer un compte » sans joueur,
+  « Créer un compte » pour un invité. **Rien à coder**, mais le jeu quitte la page : la progression doit être enregistrée au fil du
+  jeu, ou par `api.bandeau.afficher({ avantConnexion })` (à défaut `avantPortail`, 2 s au plus). Au retour, le jeu repart comme après un
+  rechargement : `reprendre()` ou `exigerJoueur()` rend le compte, qui a le **même identifiant**, les mêmes XP et la même mémoire que
+  l'invité. Rien de cela en mode borne ni sur un écran du musée.
 - **Profil dans une popin** (0.76.0, #542) : « Mon profil » ouvre la page du profil de Navinum (`/profil/jeu`, sans
   « Mes données ») dans une popin au-dessus du jeu, fermée par son bouton (en haut à droite) ou Échap. **Le jeu reste
   chargé et continue dessous** : un jeu en temps réel n'a rien à faire ; un jeu solo qui veut se mettre en pause le

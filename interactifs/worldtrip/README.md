@@ -1365,8 +1365,11 @@ costume, près de l'endroit où finit la mission : tirage sépia sur un carton, 
 - **Mémoire illisible au chargement** (réseau) : promenade sans joueur, sans écrire par-dessus son voyage ; retrouvé à la première
   action.
 - **Mode borne, écran du musée** : rien de tout cela (`pseudoPossible()`), le joueur vient du portail.
-- **Tests** : `tests/joueur.test.js`, et « visiteur sans compte » de `tests/parties/specs/worldtrip.spec.js`. Manifeste **0.82.0**, librairie
-  0.104.0.
+- **Panneau du profil** (0.83.0) : « Choisir un pseudo » ouvre le même panneau pendant la promenade (`api.bandeau.proposerPseudo()`) ; « Se
+  connecter » et « Créer un compte » gardent d'abord le voyage (`avantConnexion`). Un invité qui crée un compte garde ville, carnet et
+  mission.
+- **Tests** : `tests/joueur.test.js`, et « visiteur sans compte » de `tests/parties/specs/worldtrip.spec.js`. Manifeste **0.83.0**, librairie
+  0.105.0.
 
 ## Recette du Sprint 17 : fusion des tickets #512 à #521
 

@@ -52,6 +52,9 @@ export const DUREE_MAINTIEN_PORTAIL = 1500;
  * @property {string|null} urlProfil - Page du profil sur le portail ; null : lien masqué (écran du musée)
  * @property {boolean} terminer - Bouton « Terminer » affiché : un joueur est en place sur un écran du musée (#5)
  * @property {boolean} pasMoi - « Ce n'est pas moi » proposé (pas sur un écran du musée, où « Terminer » le remplace)
+ * @property {boolean} choisirPseudo - « Choisir un pseudo » proposé : pas de joueur, et le jeu sait en demander un (#677)
+ * @property {boolean} seConnecter - « Se connecter » proposé : pas de joueur, appareil personnel
+ * @property {boolean} creerCompte - « Créer un compte » proposé : pas de joueur, ou un invité ; appareil personnel
  * @property {boolean} profilOuvert - Popin du profil ouverte au-dessus du jeu (#542)
  * @property {string} urlProfilJeu - Page du profil chargée dans la popin (`/profil/jeu`)
  * @property {string|null} urlCredits - Crédits du jeu sur le portail (#614) ; null : lien masqué (borne partagée)
@@ -76,6 +79,9 @@ export const NOTIFICATIONS_MAX = 5;
  *   la page `/profil/jeu` de Navinum ; le jeu reste chargé dessous. Cette page demande le joueur au jeu par
  *   `postMessage` (`navinum:profil-pret`), les coins lui répondent (`navinum:profil-joueur`) et reportent sur le
  *   joueur un profil enregistré (`navinum:profil-modifie`) : pseudo et avatar redessinés, sans appel réseau.
+ * - **Sans joueur ou invité** (#677) : « Choisir un pseudo » si le jeu le propose ({@link Bandeau#proposerPseudo}), « Se connecter » et
+ *   « Créer un compte » ; pour un invité, « Créer un compte » seulement, et il garde sa progression. L'écran est celui du portail, qui
+ *   ramène au jeu. Jamais sur une borne ni un écran du musée.
  * - **Crédits** (#614) : le lien « Crédits » ouvre la page des crédits du portail, à la section de ce jeu, dans un
  *   nouvel onglet (la partie continue dans le sien). Pas de lien sur une borne partagée (`modeBorne`), où personne ne
  *   pourrait refermer cet onglet.
@@ -97,6 +103,7 @@ export const NOTIFICATIONS_MAX = 5;
  * api.bandeau.afficher();                       // une fois la configuration chargée (sauf `bandeau: false`)
  * api.bandeau.notifier({ texte: 'Bonus débloqué', type: 'recompense', icone: '★' });
  * api.bandeau.afficher({ avantPortail: () => api.memoire.ecrire(etat) }); // avant le retour au portail
+ * api.bandeau.proposerPseudo(() => ouvrirMonPanneauPseudo()); // jeu qui s'ouvre sans joueur
  * api.bandeau.masquer();                        // borne, écran sans coins…
  */
 export class Bandeau {
@@ -120,12 +127,16 @@ export class Bandeau {
             notifications: [], annonce: null, nouveau: false, animer: [], gains: { xp: 0 }, celebration: null, deconnexion: false,
             portail: true, depart: false, pleinEcranPossible: false, pleinEcranActif: false, panneauOuvert: false, urlProfil: '',
             profilOuvert: false, urlProfilJeu: '', urlCredits: null, terminer: false, pasMoi: true,
+            choisirPseudo: false, seConnecter: false, creerCompte: false,
         };
         this.fenetre = options.fenetre || null;
         this.celebrations = [];
         this.minuteurCelebration = null;
         this.apresPasMoi = null;
         this.avantPortail = null;
+        this.avantConnexion = null;
+        this.demanderPseudo = null;
+        this.versCompte = false;
         this.naviguer = options.naviguer || (url => { if (globalThis.location) globalThis.location.assign(url); });
     }
 
@@ -157,12 +168,15 @@ export class Bandeau {
      * @param {boolean} [options.pleinEcran=true] - Bouton plein écran (masqué si l'appareil ne le permet pas)
      * @param {function(): (void|Promise<void>)} [options.avantPortail] - Appelé avant le retour au portail (enregistrer
      *        la mémoire du joueur…) ; attendu 2 s au plus
+     * @param {function(): (void|Promise<void>)} [options.avantConnexion] - Appelé avant de partir se connecter ou créer un compte
+     *        (#677) ; attendu 2 s au plus. Par défaut `avantPortail`
      * @returns {Bandeau}
      */
     afficher(options = {}) {
         if (this.vue) return this;
         this.apresPasMoi = typeof options.apresPasMoi === 'function' ? options.apresPasMoi : null;
         this.avantPortail = typeof options.avantPortail === 'function' ? options.avantPortail : null;
+        this.avantConnexion = typeof options.avantConnexion === 'function' ? options.avantConnexion : this.avantPortail;
         this.courant.portail = options.portail !== false;
         const surPoste = this.api.poste?.actif === true;
         this.courant.pasMoi = !surPoste;
@@ -183,6 +197,7 @@ export class Bandeau {
             pleinEcran: () => this.basculerPleinEcran(),
             panneau: (ouvert) => this.panneau(ouvert),
             profil: (ouvert) => this.profil(ouvert),
+            compte: (action) => this.compte(action),
             indicePortail: () => this.notifier({ texte: 'Maintiens pour revenir à l’accueil', icone: '⌂', discret: true }),
             dureeMaintien: DUREE_MAINTIEN_PORTAIL,
         });
@@ -323,14 +338,73 @@ export class Bandeau {
     async retourPortail() {
         if (this.courant.depart) return;
         this.changer({ depart: true });
-        if (this.avantPortail) {
-            try {
-                await Promise.race([Promise.resolve().then(() => this.avantPortail()), new Promise(r => setTimeout(r, 2000))]);
-            } catch (error) {
-                this.api.config.log('Coins : avantPortail en erreur', error);
-            }
-        }
+        await this.prevenirJeu(this.avantPortail);
         this.naviguer(this.urlPortail());
+    }
+
+    /** Prévient le jeu avant de quitter la page : attendu 2 s au plus, jamais bloquant. @private */
+    async prevenirJeu(fonction) {
+        if (!fonction) return;
+        try {
+            await Promise.race([Promise.resolve().then(() => fonction()), new Promise(r => setTimeout(r, 2000))]);
+        } catch (error) {
+            this.api.config.log('Coins : le jeu a échoué avant le départ', error);
+        }
+    }
+
+    /**
+     * Le jeu sait demander un pseudo sur place (#677) : sans joueur, le panneau du profil propose alors « Choisir un pseudo », qui
+     * appelle `fonction`. À poser quand le jeu est prêt à le faire, à retirer (`null`) sinon.
+     * @param {?function(): void} fonction
+     *
+     * @example
+     * api.bandeau.proposerPseudo(() => ouvrirMonPanneauPseudo());
+     */
+    proposerPseudo(fonction) {
+        this.demanderPseudo = typeof fonction === 'function' ? fonction : null;
+        this.changer(this.actionsCompte(this.api.auth.joueur()));
+    }
+
+    /**
+     * Actions proposées à un visiteur sans compte. Aucune sur un appareil partagé (borne, écran du musée).
+     * @private
+     */
+    actionsCompte(joueur) {
+        const personnel = !this.api.memoire?.partage();
+        return {
+            choisirPseudo: personnel && !joueur && this.demanderPseudo !== null,
+            seConnecter: personnel && !joueur,
+            creerCompte: personnel && (!joueur || joueur.anonyme === true),
+        };
+    }
+
+    /**
+     * Action choisie dans le panneau ou la popin du profil (#677) : `pseudo` (panneau du jeu), `connexion` ou `creer` (écran du portail,
+     * puis retour ici). Le jeu est prévenu avant de partir (`avantConnexion`). Un échec (réseau) est dit dans le panneau.
+     * @param {'pseudo'|'connexion'|'creer'} action
+     * @returns {Promise<void>}
+     * @interne
+     */
+    async compte(action) {
+        if (this.versCompte || this.api.memoire?.partage()) return;
+        if (action === 'pseudo') {
+            if (!this.demanderPseudo) return;
+            this.changer({ panneauOuvert: false, profilOuvert: false });
+            this.demanderPseudo();
+            return;
+        }
+        if (action !== 'connexion' && action !== 'creer') return;
+        this.versCompte = true;
+        try {
+            await this.prevenirJeu(this.avantConnexion);
+            if (action === 'creer') await this.api.auth.allerCreerCompte();
+            else this.api.auth.allerSeConnecter({ rubrique: 'compte' });
+        } catch (error) {
+            this.notifier({ texte: this.api.erreurs.decrire(error).message, type: 'alerte', icone: '!' });
+            this.changer({ profilOuvert: false, panneauOuvert: true, nouveau: false });
+        } finally {
+            this.versCompte = false;
+        }
     }
 
     /**
@@ -368,7 +442,7 @@ export class Bandeau {
      * Message reçu par la page du jeu : seuls ceux de la page du profil chargée dans la popin (même fenêtre, origine
      * du site Navinum), popin ouverte, sont traités. `navinum:profil-pret` → le joueur courant lui est envoyé
      * (`navinum:profil-joueur`, pour cette origine seulement) ; `navinum:profil-modifie` → le profil enregistré est
-     * reporté sur le joueur ({@link Auth#appliquerProfil}).
+     * reporté sur le joueur ({@link Auth#appliquerProfil}) ; `navinum:profil-compte` (`{ action }`) → {@link Bandeau#compte}.
      * @param {MessageEvent} event
      * @private
      */
@@ -382,9 +456,11 @@ export class Bandeau {
             const envoye = joueur
                 ? Object.fromEntries(CHAMPS_JOUEUR_PROFIL.filter(c => joueur[c] !== undefined).map(c => [c, joueur[c]]))
                 : null;
-            cadre.postMessage({ type: 'navinum:profil-joueur', joueur: envoye }, origine);
+            cadre.postMessage({ type: 'navinum:profil-joueur', joueur: envoye, pseudo: this.courant.choisirPseudo }, origine);
         } else if (event.data.type === 'navinum:profil-modifie') {
             this.api.auth.appliquerProfil(event.data.profil);
+        } else if (event.data.type === 'navinum:profil-compte') {
+            this.compte(event.data.action);
         }
     }
 
@@ -449,6 +525,7 @@ export class Bandeau {
             pseudo: joueur ? joueur.pseudo || null : null,
             avatar: joueur ? joueur.avatarReglages || null : null,
             terminer: Boolean(joueur) && this.api.poste?.actif === true,
+            ...this.actionsCompte(joueur),
             ...(joueur ? {} : { profilOuvert: false }), // plus de joueur : plus de profil à montrer
         });
         if (!joueur || !this.api.portail) return;

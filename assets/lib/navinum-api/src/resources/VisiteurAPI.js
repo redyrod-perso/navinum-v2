@@ -108,7 +108,8 @@ export class VisiteurAPI extends BaseResource {
      * Crée un compte (e-mail + mot de passe). Avec le jeton d'un **invité**, c'est lui qui devient un compte
      * (mêmes XP et médailles) ; la réponse n'inclut alors pas de nouveau secret d'appareil.
      *
-     * @param {{email: string, motDePasse: string, pseudo?: string, newsletter?: boolean}} data
+     * @param {{email: string, motDePasse: string, pseudo?: string, newsletter?: boolean, fermerAutresSessions?: boolean}} data -
+     *        `fermerAutresSessions` : les autres appareils de l'invité sont déconnectés (#677)
      * @param {string} [jetonInvite] - Jeton visiteur de l'invité à transformer
      * @returns {Promise<{visiteur: VisiteurProfil, token: string, expiresAt: string, appareil?: string}>}
      * @throws {ValidationError} code `VALIDATION` ; {NavinumAPIError} `EMAIL_DEJA_UTILISE` (409), `TROP_DE_TENTATIVES` (429)

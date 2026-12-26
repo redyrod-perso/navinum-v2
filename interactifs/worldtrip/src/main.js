@@ -309,6 +309,12 @@ function sauver() {
     });
 }
 
+/** « Se connecter » ou « Créer un compte » dans le panneau du profil (#677) : le voyage est gardé avant de quitter la page. */
+async function avantConnexion() {
+    if (jeu.garde) await ecriture;
+    else if (jeu.carnet) garderEnAttente({ ...memoireAEcrire(jeu), connexion: Boolean(jeu.monde) });
+}
+
 async function demarrer() {
     try {
         const { config, manifest, interactif } = await api.configuration.charger();
@@ -316,7 +322,7 @@ async function demarrer() {
         // Nom du jeu : celui saisi dans l'admin, à défaut celui du manifeste ; jamais en dur
         etatLocal.nom = interactif.libelle || manifest?.libelle || etatLocal.nom;
         document.title = `${etatLocal.nom} — Navinum`;
-        if (config.bandeau !== false) api.bandeau.afficher();
+        if (config.bandeau !== false) api.bandeau.afficher({ avantConnexion });
         lireLesNiveaux(config);
         jouerAuNiveau(jeu.niveaux.proposes.defaut);
         jeu.compagnon.reglage = lireCompagnon(config.compagnon, (m) => { if (etatLocal.debug) console.warn(`[${etatLocal.nom}] ignoré : ${m}`); });
@@ -873,6 +879,8 @@ function entrer(exploration, monde) {
     });
     jeu.monde.suivreAutres((maintenant) => passagersABord(autresJoueurs(maintenant)));
     jeu.monde.demarrer(jeu.commandes, jeu.commandes.camera);
+    // « Choisir un pseudo » dans le panneau du profil (#677), tant qu'il n'y a pas de joueur
+    if (pseudoPossible()) api.bandeau.proposerPseudo(() => avecJoueur('Pour garder ton voyage : ta ville, ton carnet et tes missions.', () => {}));
     // Le bouton « Entrer » a disparu : le focus va à la scène (raccourcis du jeu), pas au premier bouton du bandeau
     exploration.zone.focus({ preventScroll: true });
     appliquerMouvementsReduits();
@@ -955,6 +963,7 @@ function quitterLaScene() {
     jeu.commandes.arreter();
     jeu.monde.arreter();
     jeu.monde = null;
+    api.bandeau.proposerPseudo(null);
 }
 
 const pointsDuJeu = () => pointsPresents(ici().points, ramassesDe(jeu.carnet, ici()));
