@@ -332,22 +332,27 @@ final class Portail
     }
 
     /**
-     * Lancement d'un interactif hébergé ouvert directement, sans étape (#173) : remet le joueur connecté au portail à
-     * l'interactif (il ne voit pas la session du portail, servi sur son sous-domaine). Configuration de l'interactif,
-     * sans parcours.
+     * Retour d'un joueur connecté vers un interactif hébergé (#173, #681) : toujours un lancement neuf, qui lui remet ce joueur (il ne
+     * voit pas la session du portail, servi sur son sous-domaine).
      *
-     * @return array{url: string, expiresAt: string}|null null : interactif inconnu ou non hébergé par Navinum
+     * @param mixed $origine jeton du lancement d'où vient le joueur, même expiré : seules son étape et son exposition sont reprises,
+     *                       jamais son joueur ni sa partie. Absent, inconnu ou d'un autre interactif : configuration de
+     *                       l'interactif, sans étape
+     *
+     * @return array{url: string, expiresAt: string, etape: ?string}|null null : interactif inconnu ou non hébergé par Navinum
      */
-    public function lancerInteractif(string $interactifId, Visiteur $joueur, ?Poste $poste = null): ?array
+    public function lancerInteractif(string $interactifId, Visiteur $joueur, ?Poste $poste = null, mixed $origine = null): ?array
     {
         $interactif = Uuid::isValid($interactifId) ? $this->em->find(Interactif::class, Uuid::fromString($interactifId)) : null;
         if (null === $interactif || !$interactif->isHeberge()) {
             return null;
         }
-        $jeton = $this->lancements->createToken($interactif, null, $joueur, poste: $poste);
+        $origine = \is_string($origine) && preg_match('/^[a-f0-9]{48}$/D', $origine) ? $this->em->getRepository(LaunchToken::class)->findOneBy(['token' => $origine, 'interactif' => $interactif]) : null;
+        $etape = $origine?->getParcoursInteractif();
+        $jeton = $this->lancements->createToken($interactif, $etape, $joueur, $origine?->getExposition() ?? $poste?->getExposition(), poste: $poste);
         $url = $this->lancements->launchUrl($jeton);
 
-        return null === $url ? null : ['url' => $this->adresses->absolue($url), 'expiresAt' => $jeton->getExpiresAt()->format(\DATE_ATOM)];
+        return null === $url ? null : ['url' => $this->adresses->absolue($url), 'expiresAt' => $jeton->getExpiresAt()->format(\DATE_ATOM), 'etape' => $etape?->getId()->toRfc4122()];
     }
 
     /**

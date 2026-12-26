@@ -1032,7 +1032,8 @@ comparateur `egalite` : rien de propre au jeu côté serveur.
 ### Joueur obligatoire, même ouvert sans le portail (`api.auth.exigerJoueur()`, 0.39.0, #173)
 
 Un interactif peut être ouvert **directement** (QR code ou favori vers son adresse, sans `?nv=`). `exigerJoueur()`
-envoie alors vers la connexion du portail, qui ramène au jeu avec un lancement : rien à faire dans le jeu. Si le
+envoie alors vers la connexion du portail, qui ramène au jeu avec un lancement : rien à faire dans le jeu. Après toute connexion, le
+`?nv=` est neuf (0.108.0, #681), à la même étape, avec les autres paramètres de l'adresse : ne rien ranger sous l'ancien. Si le
 joueur ne peut toujours pas être remis, `exigerJoueur()` **rejette** (`NON_IDENTIFIE`) au lieu de boucler : afficher
 le message et un lien vers le portail.
 
@@ -1073,6 +1074,10 @@ api.bandeau.proposerPseudo(() => ouvrirMonPanneauPseudo()); // quand le jeu est 
   avant, jamais un message sans bouton utile.
 - **Panneau refermé** : le jeu continue, et l'action suivante redemande. **Connexion annulée** : `reprendre()` rend `null`, et
   `attente()` rend ce qui avait été gardé.
+- **Invité qui se connecte à son compte** (0.109.0, #688) : sa mémoire du jeu le suit. Compte sans mémoire pour ce jeu : `lire()` la lui
+  donne, rien à coder. Compte qui en a déjà une : `attente()` rend celle de l'invité, et le même code que ci-dessus les réunit ; un jeu
+  qui ne l'appelle pas garde celle du compte. Une partie en cours reste à l'invité : la mémoire peut en parler, `reprendre()` ne la rend
+  pas. Ses points et ses médailles ne sont pas ajoutés au compte.
 - **`lire()` en erreur** (réseau) : ne pas écrire ensuite, ce serait remplacer une progression que le jeu n'a pas lue.
 - **Écran du musée et mode borne** : `mettreEnAttente()` et `attente()` ne gardent rien. Ne pas y proposer ce panneau : voir
   `api.auth.joueurDeBorne()`.
@@ -1195,11 +1200,11 @@ deux coins flottants ; tout ce qui concerne la partie est **dans le jeu**.
   notifications (gains, arrivées et départs, points des autres, fin de partie), lien « Mon profil », « Ce n'est pas
   moi », « Crédits ». Une **pastille dorée** signale du nouveau ; rien ne s'affiche en bulle par-dessus le jeu (les notifications
   sont annoncées aux lecteurs d'écran). Échap ou un toucher ailleurs referme le panneau.
-- **Sans joueur ou invité** (0.105.0, #677) : le panneau propose toujours une issue, « Se connecter » et « Créer un compte » sans joueur,
-  « Créer un compte » pour un invité. **Rien à coder**, mais le jeu quitte la page : la progression doit être enregistrée au fil du
+- **Sans joueur ou invité** (0.105.0, #677) : le panneau propose toujours une issue, « Créer un compte » et « Se connecter »,
+  pour un invité aussi (0.109.0, #688). **Rien à coder**, mais le jeu quitte la page : la progression doit être enregistrée au fil du
   jeu, ou par `api.bandeau.afficher({ avantConnexion })` (à défaut `avantPortail`, 2 s au plus). Au retour, le jeu repart comme après un
-  rechargement : `reprendre()` ou `exigerJoueur()` rend le compte, qui a le **même identifiant**, les mêmes XP et la même mémoire que
-  l'invité. Rien de cela en mode borne ni sur un écran du musée.
+  rechargement : `reprendre()` ou `exigerJoueur()` rend le compte. Créé par l'invité, il a le **même identifiant**, les mêmes XP et la même mémoire
+  que lui ; s'il existait déjà, c'est un autre joueur (voir « Un jeu qui s'ouvre sans joueur »). Rien de cela en mode borne ni sur un écran du musée.
 - **Profil dans une popin** (0.76.0, #542) : « Mon profil » ouvre la page du profil de Navinum (`/profil/jeu`, sans
   « Mes données ») dans une popin au-dessus du jeu, fermée par son bouton (en haut à droite) ou Échap. **Le jeu reste
   chargé et continue dessous** : un jeu en temps réel n'a rien à faire ; un jeu solo qui veut se mettre en pause le

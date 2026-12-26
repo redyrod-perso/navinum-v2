@@ -479,10 +479,29 @@ class AccueilTest extends WebTestCase
         $this->assertCount(0, $crawler->filter('dialog.portail-popin--connexion'));
         $this->assertSame('/profil', $crawler->filter('.portail-feuille a.portail-bulle-fermer')->attr('href'));
         $this->assertSame('', $crawler->filter('.portail-feuille [data-controller="portail--connexion"]')->attr('data-portail--connexion-retour-value'));
-        foreach (['https://exemple.test/piege', '/connexion', ''] as $retour) {
+        foreach (['https://exemple.test/piege', '/connexion', '/connexion?retour=https://exemple.test/piege', '/connexion?retour=//exemple.test', ''] as $retour) {
             $crawler = $this->client->request('GET', '/connexion?retour='.rawurlencode($retour));
             $this->assertSame('/', $crawler->filter('.portail-feuille a.portail-bulle-fermer')->attr('href'), $retour ?: 'sans retour');
         }
+    }
+
+    /** Un `retour` vers l'écran de connexion est remplacé par le sien (#688) : l'adresse du jeu n'est jamais perdue. */
+    public function testRetourEmboite(): void
+    {
+        $jeu = rtrim((string) $_SERVER['INTERACTIFS_URL'], '/').'/interactifs/demo/index.html?nv='.str_repeat('a', 48).'&nvgroupe=K7P2';
+        $une = '/connexion?retour='.rawurlencode($jeu).'&invite=1';
+        $deux = '/connexion/mot-de-passe-oublie?email=lea%40exemple.test&retour='.rawurlencode($une);
+        foreach ([$jeu, $une, $deux, '/connexion?retour='.rawurlencode($deux)] as $retour) {
+            $crawler = $this->client->request('GET', '/connexion?retour='.rawurlencode($retour));
+            $this->assertSame($jeu, $crawler->filter('.portail-feuille a.portail-bulle-fermer')->attr('href'));
+            $crawler = $this->client->request('GET', '/connexion/mot-de-passe-oublie?retour='.rawurlencode($retour));
+            $this->assertSame($jeu, $crawler->filter('[data-controller="portail--oublie"]')->attr('data-portail--oublie-retour-value'));
+        }
+        // L'en-tête de l'écran de connexion n'y ramène plus ; les autres pages gardent « Se connecter »
+        $crawler = $this->client->request('GET', '/connexion?retour='.rawurlencode($jeu));
+        $this->assertCount(0, $crawler->filter('.portail-entete .portail-connexion'));
+        $this->assertCount(1, $crawler->filter('.portail-entete [data-portail--joueur-target="menu"]'));
+        $this->assertCount(1, $this->client->request('GET', '/profil')->filter('.portail-entete .portail-connexion'));
     }
 
     public function testMotDePasseOublie(): void
@@ -555,7 +574,7 @@ class AccueilTest extends WebTestCase
         $this->assertSame(['Mon compte'], $page->filter($rubriques.'form > details.portail-rubrique > summary')->each(static fn ($s) => $s->text()));
         $this->assertSame(['Être vu des autres visiteurs', 'Mon badge', 'Mes données'], $page->filter($rubriques.'details.portail-rubrique[hidden] > summary')->each(static fn ($s) => $s->text()));
         $this->assertCount(0, $page->filter('details.portail-rubrique[open]'));
-        $this->assertSame('/connexion?retour=/profil#connexion-creer', $page->filter('[data-portail--profil-target="invite"] a')->attr('href'));
+        $this->assertSame(['/connexion?retour=/profil#connexion-creer', '/connexion?retour=/profil#connexion-compte'], $page->filter('[data-portail--profil-target="invite"] a')->extract(['href']), 'invité : les deux choix (#688)');
         $this->assertSelectorExists('.portail-contexte a[href="/"]');
         $this->assertSelectorNotExists('.portail-accueil-presents', 'pas de visiteurs autour de son propre profil');
 
@@ -584,7 +603,7 @@ class AccueilTest extends WebTestCase
         $this->assertStringNotContainsString('Supprimer mon compte', $crawler->html());
         $this->assertCount(0, $crawler->filter('.portail-entete, .portail-pied, dialog.portail-popin--connexion'), 'ni en-tête, ni pied, ni popin de connexion');
         $this->assertSame('', $crawler->filter('[data-controller="portail--profil"]')->attr('data-portail--profil-connexion-value'), 'pas d\'écran de connexion dans la popin');
-        $this->assertSame('_blank', $crawler->filter('[data-portail--profil-target="invite"] a')->attr('target'), '« Créer un compte » s\'ouvre à côté du jeu');
+        $this->assertSame([['_blank', 'creer'], ['_blank', 'connexion']], $crawler->filter('[data-portail--profil-target="invite"] a')->extract(['target', 'data-portail--profil-action-param']), 'invité : les deux choix, faits par le jeu (#688)');
         // Sans joueur (#677) : toujours de quoi en avoir un, fait par le jeu
         $this->assertSame(['pseudo', 'connexion', 'creer'], $crawler->filter('[data-portail--profil-target="sansJoueur"][hidden] button')->extract(['data-portail--profil-action-param']));
         $this->assertCount(1, $crawler->filter('main form #avatar-joueur[data-controller="portail--avatar"]'), 'pseudo et avatar réglables');

@@ -40,8 +40,8 @@ la page <code>/profil/jeu</code> de Navinum ; le jeu reste chargé dessous. Cett
 <code>postMessage</code> (<code>navinum:profil-pret</code>), les coins lui répondent (<code>navinum:profil-joueur</code>) et reportent sur le
 joueur un profil enregistré (<code>navinum:profil-modifie</code>) : pseudo et avatar redessinés, sans appel réseau.</li>
 <li><strong>Sans joueur ou invité</strong> (#677) : « Choisir un pseudo » si le jeu le propose (<a href="Bandeau.html#proposerPseudo"><code>Bandeau#proposerPseudo</code></a>), « Se connecter » et
-« Créer un compte » ; pour un invité, « Créer un compte » seulement, et il garde sa progression. L'écran est celui du portail, qui
-ramène au jeu. Jamais sur une borne ni un écran du musée.</li>
+« Créer un compte » ; pour un invité, « Créer un compte » d'abord (il garde sa progression) et « Se connecter » (#688). L'écran est
+celui du portail, qui ramène au jeu. Jamais sur une borne ni un écran du musée.</li>
 <li><strong>Crédits</strong> (#614) : le lien « Crédits » ouvre la page des crédits du portail, à la section de ce jeu, dans un
 nouvel onglet (la partie continue dans le sien). Pas de lien sur une borne partagée (<code>modeBorne</code>), où personne ne
 pourrait refermer cet onglet.</li>

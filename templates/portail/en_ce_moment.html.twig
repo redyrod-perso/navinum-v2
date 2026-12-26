@@ -42,8 +42,13 @@
     <section class="nv-carte portail-presents" data-portail--en-ce-moment-target="connexion" hidden>
         <h2 class="h-carte" data-portail--en-ce-moment-target="connexionTitre">Joue avec les autres visiteurs</h2>
         <p class="nv-petit nv-doux" data-portail--en-ce-moment-target="connexionTexte">Connecte-toi pour voir qui joue en ce moment et être invité à une partie.</p>
-        <a class="nv-bouton nv-bouton--principal" href="{{ path('portail_connexion', { retour: path('portail_en_ce_moment') }) }}"
-           data-portail--en-ce-moment-target="connexionLien" data-action="portail--fenetre#ouvrirConnexion">Se connecter</a>
+        {# Invité : créer un compte d'abord, ou se connecter au sien (#688) #}
+        <div class="nv-rangee">
+            <a class="nv-bouton nv-bouton--principal" href="{{ path('portail_connexion', { retour: path('portail_en_ce_moment') }) }}#connexion-creer"
+               data-portail--en-ce-moment-target="creerLien" data-action="portail--fenetre#ouvrirConnexion" data-portail--fenetre-rubrique-param="creer" hidden>Créer un compte</a>
+            <a class="nv-bouton nv-bouton--principal" href="{{ path('portail_connexion', { retour: path('portail_en_ce_moment') }) }}"
+               data-portail--en-ce-moment-target="connexionLien" data-action="portail--fenetre#ouvrirConnexion" data-portail--fenetre-rubrique-param="compte">Se connecter</a>
+        </div>
     </section>
 </div>
 {% endblock %}

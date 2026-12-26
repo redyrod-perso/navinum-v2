@@ -4,10 +4,14 @@
     Variable : retour, la page où revenir une fois connecté (vide : celle de ?retour= dans l'adresse).
 #}
 <div class="portail-connexion-page" data-controller="portail--connexion" data-portail--connexion-interactifs-value="{{ interactifs_url }}" data-portail--connexion-retour-value="{{ retour|default('') }}">
-    <h1 id="portail-connexion-titre" data-portail--connexion-target="titre">Qui joue&#160;?</h1>
+    <h1 id="portail-connexion-titre" data-portail--connexion-target="titre" tabindex="-1">Qui joue&#160;?</h1>
     <p class="nv-doux" data-portail--connexion-target="intro">Joue seul ou en équipe, gagne des points et des médailles. Reviens quand tu veux pour battre tes scores et compléter ta collection&#160;!</p>
 
     <div class="nv-alerte nv-alerte--erreur" data-portail--connexion-target="erreur" role="alert" hidden></div>
+
+    {# Invité d'un jeu : créer son compte par un fournisseur ; ou compte existant retrouvé, avant de revenir au jeu (#688) #}
+    <div class="nv-pile" data-portail--connexion-target="fournisseursInvite" hidden></div>
+    <button type="button" class="nv-bouton nv-bouton--principal nv-bouton--large" data-portail--connexion-target="reprendre" data-action="portail--connexion#partir" hidden>Retour au jeu</button>
 
     <noscript><p class="nv-alerte">Active JavaScript dans ton navigateur pour jouer ou te connecter.</p></noscript>
     {# Formulaires en POST : envoyé avant l'arrivée du script, un formulaire ramène à cet écran, sans rien écrire dans l'adresse #}
@@ -52,5 +56,6 @@
             <p class="nv-doux nv-petit portail-connexion-note">Tu pourras compléter ton profil plus tard.</p>
         </form>
     </details>
-    <p class="nv-doux nv-petit portail-connexion-note" data-portail--connexion-target="invite" hidden>Tu as déjà un compte&#160;? Ferme cet écran, puis choisis «&#160;Ce n'est pas moi&#160;» dans le profil du jeu.</p>
+    {# Invité d'un jeu (#688) : de « Créer un compte » à « J'ai un compte », et retour #}
+    <button type="button" class="nv-bouton nv-bouton--large" data-portail--connexion-target="invite" data-action="portail--connexion#changerInvite" hidden>J'ai déjà un compte</button>
 </div>

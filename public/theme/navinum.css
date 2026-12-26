@@ -378,6 +378,7 @@ body > .nv-lecteur { position: fixed; top: 0; left: 0; }
 .nv-profil__actions:not(:has(> :not([hidden]))), .nv-profil__pied:not(:has(> :not([hidden]))) { display: none; }
 .nv-profil__actions, .nv-profil__pied { display: flex; flex-wrap: wrap; gap: var(--nv-esp-2); }
 .nv-profil__actions > *, .nv-profil__pied > * { flex: 1 1 auto; }
+.nv-profil__actions > .nv-profil__action--principale { flex-basis: 100%; }
 .nv-profil__lien, .nv-profil__action, .nv-profil__pas-moi, .nv-profil__credits {
     min-height: 44px; display: flex; align-items: center; justify-content: center;
     border-radius: var(--nv-rayon); border: 1px solid var(--nv-bordure-forte);

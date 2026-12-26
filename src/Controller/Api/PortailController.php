@@ -22,8 +22,10 @@ use Symfony\Component\Routing\Attribute\Route;
  * - POST /api/portail/etapes/{id}/lancer    → { url, expiresAt } : adresse de l'interactif avec son jeton `?nv=`
  *                                             (Bearer visiteur facultatif : la partie lui est rattachée) ;
  *                                             `{ exposition: <id> }` facultatif : celle où se trouve le visiteur (#611)
- * - POST /api/portail/interactifs/{id}/lancer → { url, expiresAt } : interactif hébergé ouvert directement, sans
- *                                             étape (#173) ; Bearer visiteur obligatoire (le joueur lui est remis)
+ * - POST /api/portail/interactifs/{id}/lancer → { url, expiresAt, etape } : retour vers un interactif hébergé après une
+ *                                             connexion (#173, #681) ; Bearer visiteur obligatoire (le joueur lui est remis) ;
+ *                                             `{ lancement: <jeton nv> }` facultatif : celui d'où l'on vient, dont l'étape et
+ *                                             l'exposition sont reprises (`etape` null sans lui)
  * - GET  /api/visiteur/moi/progression      → XP, niveau, médailles, étapes jouées, partie à reprendre (Bearer) ; avec
  *   `?lancement=<jeton>`, aussi les gains de cette partie (#602)
  * - GET  /api/visiteur/moi/medailles        → { medailles } : celles du joueur, puis celles qu'il peut gagner (Bearer, #603)
@@ -76,7 +78,8 @@ final class PortailController extends AbstractController
         if (null === $joueur) {
             return new JsonResponse(['error' => 'Connecte-toi pour jouer.', 'code' => 'NON_IDENTIFIE'], 401);
         }
-        $lancement = $this->portail->lancerInteractif($id, $joueur, $this->postes->pour($request));
+        $corps = json_decode($request->getContent(), true);
+        $lancement = $this->portail->lancerInteractif($id, $joueur, $this->postes->pour($request), \is_array($corps) ? $corps['lancement'] ?? null : null);
 
         return null === $lancement
             ? new JsonResponse(['error' => 'Interactif introuvable ou non hébergé par Navinum.', 'code' => 'INTROUVABLE'], 404)

@@ -53,7 +53,7 @@ export const DUREE_MAINTIEN_PORTAIL = 1500;
  * @property {boolean} terminer - Bouton « Terminer » affiché : un joueur est en place sur un écran du musée (#5)
  * @property {boolean} pasMoi - « Ce n'est pas moi » proposé (pas sur un écran du musée, où « Terminer » le remplace)
  * @property {boolean} choisirPseudo - « Choisir un pseudo » proposé : pas de joueur, et le jeu sait en demander un (#677)
- * @property {boolean} seConnecter - « Se connecter » proposé : pas de joueur, appareil personnel
+ * @property {boolean} seConnecter - « Se connecter » proposé : pas de joueur, ou un invité (#688) ; appareil personnel
  * @property {boolean} creerCompte - « Créer un compte » proposé : pas de joueur, ou un invité ; appareil personnel
  * @property {boolean} profilOuvert - Popin du profil ouverte au-dessus du jeu (#542)
  * @property {string} urlProfilJeu - Page du profil chargée dans la popin (`/profil/jeu`)
@@ -80,8 +80,8 @@ export const NOTIFICATIONS_MAX = 5;
  *   `postMessage` (`navinum:profil-pret`), les coins lui répondent (`navinum:profil-joueur`) et reportent sur le
  *   joueur un profil enregistré (`navinum:profil-modifie`) : pseudo et avatar redessinés, sans appel réseau.
  * - **Sans joueur ou invité** (#677) : « Choisir un pseudo » si le jeu le propose ({@link Bandeau#proposerPseudo}), « Se connecter » et
- *   « Créer un compte » ; pour un invité, « Créer un compte » seulement, et il garde sa progression. L'écran est celui du portail, qui
- *   ramène au jeu. Jamais sur une borne ni un écran du musée.
+ *   « Créer un compte » ; pour un invité, « Créer un compte » d'abord (il garde sa progression) et « Se connecter » (#688). L'écran est
+ *   celui du portail, qui ramène au jeu. Jamais sur une borne ni un écran du musée.
  * - **Crédits** (#614) : le lien « Crédits » ouvre la page des crédits du portail, à la section de ce jeu, dans un
  *   nouvel onglet (la partie continue dans le sien). Pas de lien sur une borne partagée (`modeBorne`), où personne ne
  *   pourrait refermer cet onglet.
@@ -371,10 +371,11 @@ export class Bandeau {
      */
     actionsCompte(joueur) {
         const personnel = !this.api.memoire?.partage();
+        const sansCompte = personnel && (!joueur || joueur.anonyme === true);
         return {
             choisirPseudo: personnel && !joueur && this.demanderPseudo !== null,
-            seConnecter: personnel && !joueur,
-            creerCompte: personnel && (!joueur || joueur.anonyme === true),
+            seConnecter: sansCompte,
+            creerCompte: sansCompte,
         };
     }
 
@@ -398,7 +399,7 @@ export class Bandeau {
         try {
             await this.prevenirJeu(this.avantConnexion);
             if (action === 'creer') await this.api.auth.allerCreerCompte();
-            else this.api.auth.allerSeConnecter({ rubrique: 'compte' });
+            else await this.api.auth.allerSeConnecter({ rubrique: 'compte' });
         } catch (error) {
             this.notifier({ texte: this.api.erreurs.decrire(error).message, type: 'alerte', icone: '!' });
             this.changer({ profilOuvert: false, panneauOuvert: true, nouveau: false });

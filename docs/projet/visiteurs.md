@@ -48,7 +48,9 @@
   plus récente n'est pas effacé.
   Liaison (`ConnexionOAuth`, table `visiteur_identite`, plusieurs fournisseurs par visiteur) : compte
   fournisseur déjà lié → visiteur connecté au démarrage (le fournisseur lui est ajouté ; un invité devient un compte)
-  → adresse garantie par le fournisseur (Google seulement) → nouveau compte. Tests : faux fournisseur (MockHttpClient),
+  → adresse garantie par le fournisseur (Google seulement) → nouveau compte. Pour un **invité**, le compte de l'adresse garantie passe
+  avant (#688) : il le retrouve au lieu d'en avoir un second, et l'invité reste à part, sans fusion d'XP. `fermerAutresSessions: true`
+  au démarrage (invité venu d'un jeu) : s'il devient le compte, ses sessions d'avant sont fermées, comme à l'inscription. Tests : faux fournisseur (MockHttpClient),
   identifiants factices dans `.env.test`. Côté JS : mode `oauth`, `api.auth.retourConnexion()`, `fournisseursOAuth()`.
 - **Authentificateur du pare-feu `api`** : `VisiteurAuthenticator`, jeton Bearer `nvv2` valide → `VisiteurUser`
   (ROLE_VISITEUR) ; tolérant (jeton invalide : requête sans authentification) ; point d'entrée 401 `NON_IDENTIFIE`.
@@ -63,8 +65,12 @@
   unique dans le groupe (`NOM_DEJA_PRIS`). Détail : `docs/projet/interactifs.md`.
 - **Remise du joueur à l'interactif (#118)** : servi sur son sous-domaine, l'interactif ne voit pas le stockage du
   site. `POST /api/launch/{jeton}/joueur` lui remet le joueur rattaché au lancement (nouvel appareil + jeton), une
-  seule fois, dans les 15 min (`LaunchToken::remiseJoueurAvant`, ouvert par `createToken` et `identify`), jamais en
-  mode borne. L'écran de connexion du portail rattache le joueur au lancement (`?retour=` avec `nv`) avant d'y revenir.
+  seule fois, dans les 15 min (`LaunchToken::remiseJoueurAvant`), jamais en mode borne. La remise ne s'ouvre qu'à la création du
+  lancement (`createToken`), pas au rattachement (`identify`), sauf sur l'écran du musée d'où vient le jeu ; « Déconnecter partout »,
+  un nouveau mot de passe et le compte créé par un invité ferment celles qui restent (`VisiteurToken::revoquerTout()`).
+- **Retour au jeu après une connexion (#681)** : un seul chemin, quelle que soit la façon de se connecter. Le portail demande un
+  lancement neuf (`POST /api/portail/interactifs/{id}/lancer`, `{ lancement: <nv d'origine> }`), qui reprend l'étape et l'exposition de
+  l'ancien, jamais son joueur ni son journal de visite. Tests : `SousDomaineInteractifsTest`.
 - **Borne partagée** : le joueur saisit son pseudo, il est déconnecté à la fin de sa partie et rien n'est conservé sur
   l'appareil. **L'exposition du lancement décide** (#313, `App\Service\ModeBorne`, `LaunchToken::estBorne()`) : sur place,
   toujours ; en ligne, jamais, sauf sur un écran du musée dont l'exposition est sur place (#5). Le même parcours dans deux expositions de modes différents donne donc deux lancements
@@ -92,6 +98,8 @@
 - Visiteur sans joueur (#677) : `api.memoire.mettreEnAttente()` garde l'état dans l'onglet seulement (`sessionStorage`), jamais chez
   Navinum, jamais en mode borne ni sur un écran du musée ; effacé une fois repris par le joueur, à la déconnexion et par « Ce
   n'est pas moi ».
+- Invité qui part se connecter (#688) : la librairie garde de même une copie de sa mémoire, avec son identifiant. Elle n'est rendue qu'à
+  un **autre joueur, qui a un compte** : donnée d'office à celui qui n'a rien pour ce jeu, sinon proposée au jeu par `attente()`.
 - RGPD : dans l'export (`memoireDesInteractifs`), effacée à la suppression du compte et donc à la purge des invités.
 
 ### Badges des visiteurs (#5)
@@ -288,7 +296,7 @@ for (const f of await api.auth.fournisseursOAuth()) {   // seulement les fournis
   n'apparaît jamais dans l'URL : seulement un code d'échange à usage unique (2 min).
 - Un joueur **connecté** (invité ou compte) qui choisit un fournisseur se le **lie** : un compte peut réunir Google,
   Microsoft et Facebook ; un invité devient un compte et garde ses XP et médailles.
-- Un compte existant n'est retrouvé par son adresse que si le fournisseur la garantit (Google).
+- Un compte existant n'est retrouvé par son adresse que si le fournisseur la garantit (Google) ; il passe alors avant l'invité (#688).
 
 #### Ajouter un mode de connexion
 
