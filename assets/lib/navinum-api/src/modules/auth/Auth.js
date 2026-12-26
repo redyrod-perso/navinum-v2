@@ -4,6 +4,7 @@ import { ModeInvite } from './ModeInvite.js';
 import { Stockage, PARTIE_STORAGE_KEY } from './Stockage.js';
 import { ModeCompte } from './ModeCompte.js';
 import { ModeOAuth } from './ModeOAuth.js';
+import { Session } from './Session.js';
 
 /** Clé de session : changement de joueur demandé (« Ce n'est pas moi »), lue au prochain `exigerJoueur()`. */
 const CHANGER_JOUEUR = 'navinum.changerJoueur';
@@ -72,7 +73,8 @@ function changementDemande() {
  * gamification.
  *
  * Session : **30 minutes d'inactivité**, **12 heures au plus**. La librairie prolonge le jeton à chaque
- * activité (événements de la partie). Après expiration, `connecter()` avec le même pseudo sur le même appareil
+ * activité (événements de la partie). Expirée pendant le jeu, elle est reprise en silence sur le même appareil au premier
+ * appel (0.106.0, voir {@link Auth#surSessionPerdue} si elle ne peut plus l'être). Après expiration, `connecter()` avec le même pseudo sur le même appareil
  * retrouve le même profil (XP, médailles). En **mode borne** (`memoriser: false`), rien n'est conservé sur
  * l'appareil : appeler `deconnecter()` en fin de partie.
  *
@@ -93,8 +95,9 @@ function changementDemande() {
 export class Auth {
     /**
      * @param {NavinumAPI} api - Instance de la librairie
+     * @param {Object} [options] - Voir {@link Session}
      */
-    constructor(api) {
+    constructor(api, options = {}) {
         this.api = api;
         this.fournisseurs = new Map();
         this.ecouteurs = [];
@@ -119,6 +122,8 @@ export class Auth {
             connecter: (options) => this.modeOAuth.connecter(options, this.joueurCourant),
             entretenir: (joueur, { memoriser }) => this.modeInvite.entretenir({ ...joueur, mode: 'oauth' }, { memoriser }),
         });
+        /** Reprise silencieuse d'une session expirée (#671). @private */
+        this.session = new Session(api, this, options);
     }
 
     /**
@@ -695,6 +700,7 @@ export class Auth {
             }
         }
 
+        this.session.remplacer(this.joueurCourant, joueur);
         this.joueurCourant = joueur;
         this.notifier(joueur);
         return joueur;
@@ -780,6 +786,7 @@ export class Auth {
         }
         try {
             this.joueurCourant = { ...(await contrat.entretenir(joueur, { memoriser: this.memoriser !== false }, this.api)), mode: joueur.mode };
+            this.session.remplacer(joueur, this.joueurCourant);
         } catch (error) {
             this.api.config.log('Prolongation de la session impossible', error);
         }
@@ -794,6 +801,31 @@ export class Auth {
     onChange(callback) {
         this.ecouteurs.push(callback);
         return () => { this.ecouteurs = this.ecouteurs.filter(c => c !== callback); };
+    }
+
+    /**
+     * Prévient le jeu quand la session du joueur a expiré et **ne peut plus être reprise** sur cet appareil (révoqué, compte
+     * déconnecté partout…). Une session simplement expirée est reprise en silence : rien à faire. Jamais appelé sur un écran du
+     * musée ni en mode borne, ni après une déconnexion ou « Ce n'est pas moi » dans cette page.
+     *
+     * La librairie affiche elle-même « Ta session a expiré », avec « Me reconnecter » (connexion du portail, puis retour au jeu ;
+     * `avantConnexion` des coins est appelé avant de partir) et « Continuer la visite ». Il n'y a déjà plus de joueur
+     * (`joueur()` : null, `onChange(null)`).
+     *
+     * @param {Object} rappels
+     * @param {function(): void} [rappels.perdue] - Tout de suite, sous le panneau : garder ce qui peut l'être (`api.memoire.mettreEnAttente(etat)`)
+     * @param {function(): void} [rappels.continuer] - « Continuer la visite » : quitter la partie en cours, qui n'a plus de joueur
+     * @returns {function(): void} Fonction de désabonnement
+     *
+     * @example
+     * api.auth.surSessionPerdue({
+     *     perdue: () => api.memoire.mettreEnAttente(etat),
+     *     continuer: () => partie.quitter(),
+     * });
+     */
+    surSessionPerdue(rappels) {
+        this.session.ecouteurs.push(rappels);
+        return () => { this.session.ecouteurs = this.session.ecouteurs.filter((r) => r !== rappels); };
     }
 
     /** @private */

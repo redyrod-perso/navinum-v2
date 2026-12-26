@@ -1406,6 +1406,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   véhicule, vue de drone derrière le joueur. Même module, rien en mouvements réduits (détails : README du jeu).
 - **Caméra en course et bulle de direction (0.86.0, #675)** : dès la course normale, la caméra passe derrière le joueur, cap gardé ; en
   super course vers un endroit vide, une bulle partie de « Autour de moi » dit gauche, droite ou demi-tour (`src/logique/direction.js`).
+- **Session expirée (0.88.0, #671)** : reprise en silence par la librairie ; si elle ne peut plus l'être, le voyage attend dans l'onglet et le
+  joueur se reconnecte ou continue sans joueur (`sessionPerdue()`, `continuerSansJoueur()`).
 - **Trajet en véhicule et sons (0.87.0, #676)** : une barre fine du départ à l'arrivée (elle remplace « Continuer » et son rappel) ;
   « Passer » finit le trajet en accéléré en 2,5 s, pour toute l'équipe à la fois (`passe` dans l'état partagé `ferry`) ; bouton « Sons du
   jeu » dans l'écran, distinct de « Couper les voix ». Mouvements réduits : arrivée directe.

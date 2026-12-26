@@ -2645,3 +2645,12 @@ personnage court à 12 m/s (au lieu de 4,6) pendant 3,9 s, avec le son bionique 
   paroles, « Couper les voix », pour ne pas les confondre.
 - **Tests** : `tests/trajet.test.js` (tous les véhicules de toutes les villes), `tests/voix-hud.test.js`, `tests/elan.test.js`. Manifeste
   **0.87.0**. Socle et librairie : rien.
+
+## Session expirée pendant le voyage (#671)
+
+- **Jeu resté ouvert** : la librairie reprend la session en silence (0.106.0). Accepter une mission, répondre, demander un indice ou
+  ramasser un objet marche comme si de rien n'était, seul et à plusieurs. Position, carnet et mission ne bougent pas.
+- **Reprise impossible** : « Ta session a expiré ». `sessionPerdue()` met le voyage en attente dans l'onglet. « Me reconnecter » ramène dans
+  la même ville, mission en cours comprise. « Continuer la visite » (`continuerSansJoueur()`) arrête la mission, ou fait quitter l'équipe,
+  et la promenade continue ; la prochaine action à garder redemande un pseudo ou un compte.
+- Manifeste **0.88.0**, librairie 0.106.0.

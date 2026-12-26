@@ -67,7 +67,7 @@ export class VisiteurAPI extends BaseResource {
         if (!token) {
             throw new ValidationError('Jeton visiteur manquant', { token: 'requis' });
         }
-        return this.client.get('/api/visiteur/moi', { headers: { Authorization: `Bearer ${token}` } });
+        return this.client.get('/api/visiteur/moi', { reprise: false, headers: { Authorization: `Bearer ${token}` } });
     }
 
     /**
@@ -76,11 +76,12 @@ export class VisiteurAPI extends BaseResource {
      *
      * @param {Object} data - `{ pseudo, appareil }` (secret d'appareil `nva1.…`), ou `{ pseudo, ancienJeton }`
      *        pour échanger un ancien jeton `nvv1` (renvoie alors aussi `appareil`)
+     * @param {Object} [options] - Options de l'appel (`tentatives`)
      * @returns {Promise<{visiteur: VisiteurProfil, token: string, expiresAt: string, appareil?: string}>}
      * @throws {UnauthorizedError} code `NON_IDENTIFIE` : appareil inconnu ou révoqué, pseudo différent
      */
-    async reprendre(data) {
-        return this.client.post('/api/visiteur/reprendre', data);
+    async reprendre(data, options = {}) {
+        return this.client.post('/api/visiteur/reprendre', data, options);
     }
 
     /**
@@ -91,7 +92,7 @@ export class VisiteurAPI extends BaseResource {
      * @throws {UnauthorizedError} code `NON_IDENTIFIE` : session expirée ou révoquée
      */
     async renouveler(token) {
-        return this.client.post('/api/visiteur/renouveler', {}, { headers: { Authorization: `Bearer ${token}` } });
+        return this.client.post('/api/visiteur/renouveler', {}, { reprise: false, headers: { Authorization: `Bearer ${token}` } });
     }
 
     /**
@@ -101,7 +102,7 @@ export class VisiteurAPI extends BaseResource {
      * @returns {Promise<void>}
      */
     async deconnexion(token) {
-        await this.client.post('/api/visiteur/deconnexion', {}, { headers: { Authorization: `Bearer ${token}` } });
+        await this.client.post('/api/visiteur/deconnexion', {}, { reprise: false, headers: { Authorization: `Bearer ${token}` } });
     }
 
     /**

@@ -7,6 +7,24 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.106.0] - 2026-12-26
+
+### Added
+- **Session expirée pendant un jeu** (#671) : reprise en silence sur le même appareil, pour le même joueur, puis l'appel est rejoué une
+  seule fois. Avant l'appel si l'expiration est connue, sur un refus `NON_IDENTIFIE` sinon, et au retour sur l'onglet ou à la sortie de
+  veille. Rien à coder. Jamais sur un écran du musée, en mode borne, après une déconnexion ou « Ce n'est pas moi », ni pour les appels de
+  fond d'une page laissée seule (5 minutes sans geste).
+- Reprise refusée (appareil révoqué, compte déconnecté partout) : la librairie affiche « Ta session a expiré », avec « Me reconnecter »
+  (retour au jeu ensuite) et « Continuer la visite ». `api.auth.surSessionPerdue({ perdue, continuer })` prévient le jeu.
+
+### Changed
+- Le refus d'un appel sans joueur dit « Identifie-toi pour jouer. » et ne parle plus de groupe à quelqu'un qui joue seul.
+- Temps réel d'une partie et invitations : un abonnement refusé pendant que personne n'est devant la page reprend au premier geste, au
+  lieu de s'arrêter.
+
+### Fixed
+- Session perdue en pleine partie : la partie gardée sur l'appareil reste celle de son joueur, qui la retrouve en se reconnectant.
+
 ## [0.105.0] - 2026-12-26
 
 ### Added

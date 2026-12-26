@@ -297,17 +297,19 @@ function relireMemoire(memoire) {
     jouerAuNiveau(jeu.niveauFixe ? etatLocal.niveau : niveauDeDepart(proposes, jeu.dernierNiveau));
 }
 
+/** Ce que la mémoire garde. À plusieurs, la mission en cours est celle de l'équipe (dans la partie) : le voyage seul. */
+const voyageAGarder = () => memoireAEcrire(enGroupe()
+    ? { ...jeu, destination: jeu.repriseSeul, missions: { ...jeu.missions, enCours: null } }
+    : jeu, Date.now());
+
 /** Écrit le carnet et les réglages (sans joueur : dans l'onglet, en attendant). Une écriture à la fois, la dernière l'emporte. */
 let ecriture = Promise.resolve();
 function sauver() {
+    const etat = voyageAGarder();
     if (!jeu.garde) {
-        garderEnAttente(memoireAEcrire(jeu, Date.now()));
+        garderEnAttente(etat);
         return;
     }
-    // À plusieurs, la mission en cours est celle de l'équipe (dans la partie) : la mémoire garde le voyage seul
-    const etat = memoireAEcrire(enGroupe()
-        ? { ...jeu, destination: jeu.repriseSeul, missions: { ...jeu.missions, enCours: null } }
-        : jeu, Date.now());
     ecriture = ecriture.then(() => api.memoire.ecrire(etat)).catch((e) => {
         console.warn(`[${etatLocal.nom}] carnet non enregistré :`, e);
     });
@@ -316,7 +318,33 @@ function sauver() {
 /** « Se connecter » ou « Créer un compte » dans le panneau du profil (#677) : le voyage est gardé avant de quitter la page. */
 async function avantConnexion() {
     if (jeu.garde) await ecriture;
-    else if (jeu.carnet) garderEnAttente({ ...memoireAEcrire(jeu, Date.now()), connexion: Boolean(jeu.monde) });
+    else if (jeu.carnet) garderEnAttente({ ...voyageAGarder(), connexion: Boolean(jeu.monde) });
+}
+
+/**
+ * Session expirée que la librairie n'a pas pu reprendre (#671) ; elle montre « Ta session a expiré ». Le voyage attend dans
+ * l'onglet : reconnecté, le joueur retrouve aussi sa mission en cours, dont la partie n'est pas quittée ici.
+ */
+function sessionPerdue() {
+    Object.assign(jeu, { joueur: null, garde: false, sessionPerdue: true });
+    avantConnexion();
+    if (jeu.monde) avantPanneau();
+}
+
+/** « Continuer la visite » : promenade sans joueur. La mission en cours s'arrête ; la prochaine demandera un pseudo ou un compte. */
+async function continuerSansJoueur() {
+    jeu.sessionPerdue = false;
+    if (!jeu.monde) { // écrans d'entrée en partie : ils ont besoin d'un joueur
+        window.location.reload();
+        return;
+    }
+    fermerPanneau();
+    if (!enGroupe()) jeu.missions = { ...jeu.missions, enCours: null };
+    await quitterPartie(); // à plusieurs : le voyage continue seul (branchements.fin)
+    sauver();
+    majBandeau();
+    if (!panneauOuvert()) apresPanneau();
+    annoncer('Tu peux continuer à te promener.');
 }
 
 async function demarrer() {
@@ -326,6 +354,7 @@ async function demarrer() {
         // Nom du jeu : celui saisi dans l'admin, à défaut celui du manifeste ; jamais en dur
         etatLocal.nom = interactif.libelle || manifest?.libelle || etatLocal.nom;
         document.title = `${etatLocal.nom} — Navinum`;
+        api.auth.surSessionPerdue({ perdue: sessionPerdue, continuer: continuerSansJoueur });
         if (config.bandeau !== false) api.bandeau.afficher({ avantConnexion });
         lireLesNiveaux(config);
         jouerAuNiveau(jeu.niveaux.proposes.defaut);
@@ -430,7 +459,7 @@ const branchements = {
     voix: (v) => jeu.ecran?.parole(v),
     message: (titre, texte) => {
         annoncer(texte);
-        if (panneauOuvert() || !jeu.monde) return;
+        if (panneauOuvert() || !jeu.monde || jeu.sessionPerdue) return;
         avantPanneau();
         ouvrirMessage(titre, texte, { surFermer: apresPanneau });
     },
@@ -1566,7 +1595,7 @@ async function accepterMission(mission) {
     } catch (e) {
         console.warn(e);
         await quitterPartie();
-        if (panneauOuvert()) return;
+        if (panneauOuvert() || jeu.sessionPerdue) return; // la librairie dit déjà que la session a expiré
         avantPanneau();
         const message = e?.code ? erreurs.decrire(e).message : 'Vérifie la connexion, puis reparle au personnage.';
         ouvrirMessage('Mission non commencée', message, { surFermer: apresPanneau });

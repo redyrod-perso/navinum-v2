@@ -81,6 +81,7 @@ Il montre, dans `src/main.js`, `src/ecrans/` et `src/jeu/` :
 |---|---|
 | Configuration réglée dans l'admin (sans les champs secrets) | `api.configuration.charger()` |
 | Lancement inconnu ou expiré (`?nv=`) : « Ce jeu doit être relancé » et « Retour à l'accueil » | rien à faire : la librairie l'affiche dès `api.launch()` ou `api.configuration.charger()` (0.100.0), et lève toujours l'erreur |
+| Session du joueur expirée, page restée ouverte | rien à faire : la librairie la reprend en silence et rejoue l'appel (0.106.0, #671). Si c'est impossible, elle affiche « Ta session a expiré » : voir « Session expirée » |
 | Joueur connecté par le portail, en place sur un écran du musée, ou pseudo saisi sur une borne | `api.auth.exigerJoueur()` / `api.auth.joueurDeBorne()` / `api.auth.connecter({ pseudo, memoriser: false })` |
 | Fin de partie d'un joueur de l'écran du musée : « Rejouer » et « Terminer » | `api.poste.terminer()` (`src/ecrans/fin.js`, #5) |
 | Coins Navinum (portail et plein écran à gauche ; avatar, profil, « Ce n'est pas moi » à droite) | `api.bandeau.afficher()` |
@@ -1076,6 +1077,28 @@ api.bandeau.proposerPseudo(() => ouvrirMonPanneauPseudo()); // quand le jeu est 
 - **Téléphone** : proposer un pseudo et donner le focus au bouton, pas au champ (le clavier ne s'ouvre que si l'on touche le champ) ;
   panneau en haut de l'écran, pour rester visible clavier ouvert.
 - **Exemple** : WorldTrip (`src/joueur.js`, `src/ecrans/pseudo.js`).
+
+### Session expirée (0.106.0, #671)
+
+Une session dure 30 minutes sans activité. Un joueur qui revient sur un jeu resté ouvert retrouve la sienne **sans rien voir** : la
+librairie la reprend au premier appel et le rejoue. N'écrivez ni minuterie, ni nouvel essai, ni rechargement pour cela.
+
+Quand elle ne peut plus être reprise (appareil révoqué, « Déconnecter partout »), la librairie affiche « Ta session a expiré », avec « Me
+reconnecter » et « Continuer la visite ». L'appel en cours est rejeté avec `NON_IDENTIFIE` et il n'y a **plus de joueur**. Le jeu doit alors :
+
+1. **garder ce qui peut l'être** dans `perdue` (`api.memoire.mettreEnAttente(etat)`), comme pour un visiteur sans joueur ;
+2. **ne pas ajouter son propre message** par-dessus ce panneau ;
+3. dans `continuer`, **quitter la partie en cours**, puis redemander un joueur à la prochaine action qui en a besoin. Ne quittez pas la
+   partie dans `perdue` : le joueur qui se reconnecte la retrouve.
+
+```javascript
+api.auth.surSessionPerdue({
+    perdue: () => { joueur = null; api.memoire.mettreEnAttente(etat); },
+    continuer: async () => { await partie.quitter(); reprendreLaPromenade(); },
+});
+```
+
+Rien de tout cela sur un écran du musée ni en mode borne : la session y est tenue par l'écran.
 
 ### Genre du joueur (`api.auth.genre()`, 0.103.0, #669)
 

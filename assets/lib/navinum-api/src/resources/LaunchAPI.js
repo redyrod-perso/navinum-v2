@@ -303,6 +303,7 @@ export class LaunchAPI {
             throw new ValidationError('Jeton visiteur manquant', { visiteurToken: 'requis' });
         }
         return this.client.post(`${this.tokenPath(token)}/visiteur`, {}, {
+            reprise: false, // appelé pendant la reprise de la session
             headers: { Authorization: `Bearer ${visiteurToken}` }
         });
     }

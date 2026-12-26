@@ -52,6 +52,12 @@
   identifiants factices dans `.env.test`. Côté JS : mode `oauth`, `api.auth.retourConnexion()`, `fournisseursOAuth()`.
 - **Authentificateur du pare-feu `api`** : `VisiteurAuthenticator`, jeton Bearer `nvv2` valide → `VisiteurUser`
   (ROLE_VISITEUR) ; tolérant (jeton invalide : requête sans authentification) ; point d'entrée 401 `NON_IDENTIFIE`.
+- **Session expirée pendant un jeu (#671)** : la librairie la reprend en silence par `POST /api/visiteur/reprendre`, puis rejoue l'appel une
+  seule fois (`modules/auth/Session.js`, branché sur `ApiClient` : tout appel qui porte le jeton du joueur en profite). La durée des
+  sessions ne change pas, et une page laissée seule ne prolonge rien : pas de reprise sans geste depuis 5 minutes. Jamais sur un appareil
+  partagé (poste, mode borne, `memoriser: false`), ni après une déconnexion ou « Ce n'est pas moi », même faits dans un autre onglet.
+  Reprise refusée : plus de joueur, et « Ta session a expiré » (« Me reconnecter », « Continuer la visite »). Un appel qui gère lui-même la
+  session passe `reprise: false` (`moi`, `renouveler`, `deconnexion`, rattachement). Tests : `tests/session.test.cjs` de la librairie.
 - **Joueurs des parties multijoueur (#58)** : chaque appel `/api/session/…` porte le jeton visiteur (Bearer) ; le
   joueur d'une partie est ce visiteur (`players[].visiteur`, jamais renvoyé ni publié), le nom n'est qu'un libellé
   unique dans le groupe (`NOM_DEJA_PRIS`). Détail : `docs/projet/interactifs.md`.

@@ -141,6 +141,8 @@ export function maCouleur() {
 export function brancherGroupe(jeu, interactif) {
     groupe.jeu = jeu;
     groupe.partie = preparerPartie(interactif);
+    if (groupe.branche) return; // un autre joueur arrive après une session perdue (#671) : même partie, déjà suivie
+    groupe.branche = true;
     groupe.partie.onChange(surChangement);
     groupe.partie.onEtatPartage(({ etat }) => surCommun(etat));
 }

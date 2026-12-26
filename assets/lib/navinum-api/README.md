@@ -647,7 +647,18 @@ await api.auth.deconnecter(); // fin de partie sur une borne, si le joueur a don
 ```
 
 **Session :** le jeton expire après **30 minutes d'inactivité** et au plus **12 heures** ; la librairie le prolonge
-toute seule à chaque événement de la partie. Sur une borne, c'est l'exposition qui décide
+toute seule à chaque événement de la partie. Expirée alors que le jeu est resté ouvert, elle est **reprise en silence** au premier appel
+(0.106.0, #671), et l'appel est rejoué une fois : le jeu ne voit rien. Si elle ne peut plus être reprise (appareil révoqué…), la
+librairie affiche « Ta session a expiré » : « Me reconnecter » (puis retour au jeu) ou « Continuer la visite ». Il n'y a alors plus de joueur :
+
+```javascript
+api.auth.surSessionPerdue({
+    perdue: () => api.memoire.mettreEnAttente(etat),   // tout de suite : garder ce qui peut l'être
+    continuer: () => partie.quitter(),                 // « Continuer la visite » : la partie en cours n'a plus de joueur
+});
+```
+
+Jamais sur un écran du musée, en mode borne ou avec `memoriser: false`, ni après une déconnexion. Sur une borne, c'est l'exposition qui décide
 (#313) : `config.modeBorne` est vrai dans une exposition sur place, faux dans une exposition en ligne.
 Le rattachement de la partie n'est jamais bloquant : en cas d'échec, `joueur.rattache === false` et le joueur reste
 connecté.

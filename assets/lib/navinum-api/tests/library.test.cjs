@@ -7130,7 +7130,7 @@ test('présence (#400) : une page quittée ne compte plus, même gardée en mém
         assert.equal(FakeHub.ouvertes('/navinum/presence').length, 1, 'rouvert au retour arrière');
         stop();
         assert.equal(FakeHub.ouvertes('/navinum/presence').length, 0);
-        assert.deepEqual(Object.keys(ecouteurs), [], 'écouteurs retirés');
+        assert.deepEqual(Object.keys(ecouteurs).filter((t) => t.startsWith('page')), [], 'écouteurs retirés');
     } finally {
         delete global.window;
     }

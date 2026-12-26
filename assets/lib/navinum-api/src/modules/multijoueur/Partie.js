@@ -513,7 +513,7 @@ export class Partie {
         const n = typeof nom === 'string' ? nom.trim() : '';
         if (!n) throw erreurs.creer('VALIDATION', 'Entre ton nom.');
         if (!g) throw erreurs.creer('VALIDATION', 'Choisis ou crée un groupe.');
-        if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifie-toi pour jouer en groupe.');
+        if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifie-toi pour jouer.');
         if (this.courant.etape !== 'hors') await this.quitter();
 
         return this.dansCetOnglet(async () => {
@@ -556,7 +556,7 @@ export class Partie {
     async creer(nom, options = {}) {
         const n = typeof nom === 'string' ? nom.trim() : '';
         if (!n) throw erreurs.creer('VALIDATION', 'Entre ton nom.');
-        if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifie-toi pour jouer en groupe.');
+        if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifie-toi pour jouer.');
         const prive = options.prive !== false;
         await this.quitterPour({ garderFinie: prive });
 
@@ -588,7 +588,7 @@ export class Partie {
         const n = typeof nom === 'string' ? nom.trim() : '';
         if (!n) throw erreurs.creer('VALIDATION', 'Entre ton nom.');
         if (!c) throw erreurs.creer('VALIDATION', 'Entre le code du groupe.');
-        if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifie-toi pour jouer en groupe.');
+        if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifie-toi pour jouer.');
         await this.quitterPour({ garderFinie: true });
 
         return this.dansCetOnglet(async () => {
@@ -613,7 +613,7 @@ export class Partie {
         const n = typeof nom === 'string' ? nom.trim() : '';
         if (!n) throw erreurs.creer('VALIDATION', 'Entre ton nom.');
         if (typeof id !== 'string' || !MOTIF_OUVERTE.test(id)) throw erreurs.creer('SESSION_INTROUVABLE', 'Cette partie n\'est plus ouverte.');
-        if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifie-toi pour jouer en groupe.');
+        if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifie-toi pour jouer.');
         await this.quitterPour({ garderFinie: true });
 
         return this.dansCetOnglet(async () => {
@@ -923,7 +923,7 @@ export class Partie {
         const n = typeof nom === 'string' ? nom.trim() : '';
         if (!n) throw erreurs.creer('VALIDATION', 'Entre ton nom.');
         if (!id) throw erreurs.creer('INVITATION_INTROUVABLE');
-        if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifie-toi pour jouer en groupe.');
+        if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifie-toi pour jouer.');
         if (this.courant.etape !== 'hors') await this.quitter();
 
         return this.dansCetOnglet(async () => {
@@ -1186,6 +1186,8 @@ export class Partie {
         const memoriser = !this.api.auth || this.api.auth.memoriser !== false;
         const noter = (parti) => {
             if (!memoriser || !this.courant.code || !this.courant.moi || this.courant.etape === 'hors') return;
+            // Session perdue (#671) : la reprise déjà notée reste celle de son joueur, qui la retrouve en se reconnectant
+            if (this.api.auth && !this.visiteurId()) return;
             const maintenant = Date.now();
             this.reprise.ecrire({
                 code: this.courant.code, nom: this.courant.moi, interactif: this.interactifPartie || null,
@@ -2215,7 +2217,7 @@ export class Partie {
                 if (partis.length > 0) this.surveillerAbsence();
             },
             onError: error => log('Temps réel de la partie', error),
-            renouveler: async () => (await this.api.sessions.abonnement(groupe, {}, this.joueur())).mercure,
+            renouveler: async () => (await this.api.auth.session.auRetourDuJoueur(() => this.api.sessions.abonnement(groupe, {}, this.joueur()))).mercure,
         });
         const arretRetour = this.relireAuRetour(relire, flux);
         return () => {
