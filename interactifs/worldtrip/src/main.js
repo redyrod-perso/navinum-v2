@@ -80,7 +80,10 @@ import {
     missionAuPoint, missionDeLaPartie, missionRefaite, missionReussie, missionsDuCarnet, missionsDuVoyage, reponsesDeLEtape,
     suiviDesOffres, texteDeLaReponse, voyageFini, xpDeMission, xpDesGains, xpDuVoyage, progressionDuVoyage,
 } from './logique/missions.js';
-import { TENUE_COMPAGNON, TENUE_PAR_DEFAUT, lireTenue, nomDuFichier, tenueDuGenre, texteDuCarton } from './logique/photo.js';
+import { TENUE_COMPAGNON, TENUE_PAR_DEFAUT, lireTenue, nomDuFichier, tenueDuGenre, texteDeLaPhoto, texteDuCarton } from './logique/photo.js';
+import { creerTemps } from './logique/photo-equipe.js';
+import { sequenceA } from './logique/sequence.js';
+import PHOTOGRAPHE from './photographe1880.json';
 import { creerSons } from './affichage/sons.js';
 import { enFichier, tirer } from './affichage/tirage.js';
 import { cacheANommer, suiviCaches } from './logique/vue.js';
@@ -99,16 +102,16 @@ import { CLES, MOMENTS, clesDesEcrans, ecransDuTutoriel, lireTutoriel } from './
 import { altitudeRepere, lireVoyage } from './logique/voyage.js';
 import { ouvrirPseudo } from './ecrans/pseudo.js';
 import {
-    allerAuCompte, choisirPseudo, garderEnAttente, pseudoPossible, pseudoPropose, retrouverJoueur, voyageEnAttente,
+    allerAuCompte, appareilPartage, choisirPseudo, garderEnAttente, pseudoPossible, pseudoPropose, retrouverJoueur, voyageEnAttente,
 } from './joueur.js';
 import {
     commencerMission, demanderIndice, epreuveFinie, preparerPartie, quitterPartie, repondre, reprendrePartie, signalerFin,
 } from './partie.js';
 import { SCENES, SCENE_PAR_DEFAUT } from './scenes/index.js';
 import {
-    afficherEntree, apresImage, autresJoueurs, brancherGroupe, coequipiersVus, brancherVoix, direMaLecture, enGroupe, ferryDuGroupe, faitesEnGroupe, horlogeCommune, lectureDeLEquipe,
+    afficherEntree, apresImage, attendusSurPhoto, autresJoueurs, bougerSurPhoto, brancherGroupe, coequipiersVus, brancherVoix, direMaLecture, enGroupe, ferryDuGroupe, faitesEnGroupe, horlogeCommune, lectureDeLEquipe,
     maCouleur, membres, missionDeLEquipe, missionSuivie, modelesDeLaPhoto, monNom, monRang, monterAuFerry, niveauDuGroupe, oublierPositions, partirAuFerry, passerAuFerry,
-    pretAPartir, proposerMission, quitterGroupe, reglerNiveau, reprendreGroupe, sansAutreIndice, suisLeader,
+    photoDuGroupe, pretAPartir, pretPourPhoto, proposerMission, quitterGroupe, reglerNiveau, reprendreGroupe, sansAutreIndice, suisLeader, suivrePhoto, veillerAuDepart,
 } from './groupe.js';
 
 api.onError((info) => console.warn(`[${etatLocal.nom}] ${info.code} :`, info.message));
@@ -156,6 +159,9 @@ const jeu = {
     finEnAttente: null,
     /** Photo souvenir en préparation (#653) : { mission, tenue (promesse) }, ou null. */
     photo: null,
+    /** La séquence du photographe, puis la photo, sont à l'écran (#656). */
+    sequence: false,
+    photoOuverte: false,
     debrancherVoix: null,
     /**
      * Carte d'une grande scène (#492) : { carte, url, mini, lieux } de la destination jouée (src/logique/carte.js), ou
@@ -327,7 +333,8 @@ async function avantConnexion() {
  * l'onglet : reconnecté, le joueur retrouve aussi sa mission en cours, dont la partie n'est pas quittée ici.
  */
 function sessionPerdue() {
-    Object.assign(jeu, { joueur: null, garde: false, sessionPerdue: true });
+    Object.assign(jeu, { joueur: null, garde: false, sessionPerdue: true, photo: null });
+    if (appareilPartage() && (jeu.sequence || jeu.photoOuverte)) fermerPanneau(); // sa photo ne reste pas à l'écran (#656)
     avantConnexion();
     if (jeu.monde) avantPanneau();
 }
@@ -1268,7 +1275,7 @@ function miseAJourInterface() {
     const { etat } = jeu.monde;
     if (enGroupe()) suivreLeFerry();
     const secondes = jeu.monde.traversee;
-    activite(seJoueSeul({ traversee: secondes, enMarche: jeu.monde.enMarche, panneau: panneauOuvert() }), performance.now());
+    activite(seJoueSeul({ traversee: secondes, enMarche: jeu.monde.enMarche, panneau: panneauOuvert(), sequence: jeu.sequence }), performance.now());
     if (secondes != null && !jeu.ferryCommun) jeu.ecran.traversee(barreDuTrajet(secondes));
     // Quartiers fermés (#488) : une mission réussie en ouvre (obstacles et barrières), bulle à l'approche d'une entrée, ou
     // du bord de la zone du niveau joué (#574)
@@ -1718,16 +1725,16 @@ function terminerMissionDuGroupe() {
     if (!attente) return;
     const { m, gains, refaite } = attente;
     jeu.missions = { ...jeu.missions, enCours: { id: m.mission.id, etape: m.mission.etapes.length, essais: [], indices: [], e: m.explications, n: m.n } };
-    finirMission(m.mission, gains, refaite);
+    finirMission(m.mission, gains, refaite, m.rang);
 }
 
 /**
  * Toutes les étapes réussies : le serveur a fini la partie ; la mission passe dans les réussies. Gamification : l'événement
  * `mission.terminee` (le serveur reprend étapes et indices de la partie, règles du manifeste), puis on quitte le groupe ;
  * XP et médailles gagnés s'affichent dans le panneau de réussite et les XP restent dans le carnet. `refaite` (#503) : déjà
- * réussie avant, refaite avec l'équipe ; le carnet garde la première fois.
+ * réussie avant, refaite avec l'équipe ; le carnet garde la première fois. `rang` : celui de l'épreuve de l'équipe, ou null seul.
  */
-async function finirMission(mission, gainsEnvoyes = null, refaite = false) {
+async function finirMission(mission, gainsEnvoyes = null, refaite = false, rang = null) {
     const { e: explications, n: indices } = jeu.missions.enCours;
     // Gardée en mémoire après l'événement seulement : une page fermée avant le retrouve au rechargement
     // (retrouverMission() : partie finie, XP comptés à ce moment-là)
@@ -1760,7 +1767,7 @@ async function finirMission(mission, gainsEnvoyes = null, refaite = false) {
     sauver();
     // Dernière mission du voyage : le bilan, une fois la réussite lue et la partie de la mission quittée
     await lue;
-    await montrerPhoto(photo);
+    await montrerPhoto(photo, enGroupe() ? rang : null);
     finDuVoyage();
 }
 
@@ -1769,7 +1776,7 @@ async function finirMission(mission, gainsEnvoyes = null, refaite = false) {
  * photographe (#655) : src/logique/sequence.js, src/scene/photographe.js, src/ecrans/sequence.js
  * ---------------------------------------------------------------------------------------------------------- */
 
-/** Mouvements réduits : la photo, sans la séquence du photographe. */
+/** Mouvements réduits : une image fixe par plan du photographe (#656). */
 const sansMouvement = () => mouvementsReduits(jeu.options, etatLocal.reduit);
 
 /** Attente la plus longue (ms) du profil : au-delà, la tenue par défaut. */
@@ -1795,12 +1802,13 @@ function preparerLaPhoto() {
     const { monde } = jeu;
     const tenue = maTenueDePhoto();
     jeu.photo = { mission: derniere, tenue };
-    tenue.then((t) => monde.photo.preparer(enGroupe() ? [t, ...modelesDeLaPhoto().map((m) => lireTenue(m.tenue))] : [t, ...(monde.compagnon ? [TENUE_COMPAGNON] : [])], { sequence: !sansMouvement() }));
+    tenue.then((t) => monde.photo.preparer(enGroupe() ? [t, ...modelesDeLaPhoto().map((m) => lireTenue(m.tenue))] : [t, ...(monde.compagnon ? [TENUE_COMPAGNON] : [])], { sequence: ici().photo.sequence }));
 }
 
 /**
- * Photo de la mission finie : promesse de { seance (src/scene/photo.js), developper(bouge) → promesse de { fichier, nom, texte } ou de
- * null }, de null (ratée), ou null (pas de photo dans cette ville). `bouge` : le joueur a bougé, il est flou.
+ * Photo de la mission finie : promesse de { seance (src/scene/photo.js), developper({ moi, noms }) → promesse de { fichier, nom,
+ * texte } ou de null, ranger() }, de null (ratée), ou null (pas de photo dans cette ville). `moi` : j'ai bougé ; `noms` : ceux des
+ * coéquipiers qui ont bougé. Ils sont flous.
  */
 function prendreLaPhoto(mission) {
     const { photo: reglage, plan } = ici();
@@ -1816,32 +1824,36 @@ function prendreLaPhoto(mission) {
     const prise = async () => {
         const tenue = await (prete?.mission === mission.id ? prete.tenue : maTenueDePhoto());
         const personnes = enGroupe()
-            ? modelesDeLaPhoto().map((m) => (m.moi ? { ...personne(tenue, mesReglages()), moi: true } : personne(lireTenue(m.tenue), m.avatar)))
-            : [{ ...personne(tenue, mesReglages()), moi: true }, ...(monde.compagnon ? [personne(TENUE_COMPAGNON, null)] : [])];
-        const moi = personnes.findIndex((p) => p.moi);
-        const seance = await monde.photo.photographier(personnes, centre, { sequence: !sansMouvement() });
+            ? modelesDeLaPhoto().map((m) => ({ ...(m.moi ? personne(tenue, mesReglages()) : personne(lireTenue(m.tenue), m.avatar)), moi: m.moi, nom: m.nom }))
+            : [{ ...personne(tenue, mesReglages()), moi: true }, ...(monde.compagnon ? [{ ...personne(TENUE_COMPAGNON, null), nom: jeu.compagnon.reglage.nom }] : [])];
+        const seance = await monde.photo.photographier(personnes, centre, { sequence: reglage.sequence });
         const textes = texteDuCarton(reglage, lireLieux(plan), seance.position);
-        const qui = personnes.length > 1 ? 'les voyageurs' : 'le voyageur';
-        const developper = async (bouge) => {
+        let rangee = false;
+        const ranger = () => {
+            rangee = true;
+            seance.ranger();
+        };
+        let nette = null; // tirer() vire le négatif sur place : une seule fois
+        const developper = async ({ moi, noms }) => {
             try {
+                const vus = personnes.map((p) => ({ nom: p.nom, moi: p.moi, flou: p.moi ? moi : noms.includes(p.nom) }));
+                const rangs = vus.flatMap((p, i) => (p.flou ? [i] : []));
                 let image = null;
                 try {
-                    if (bouge && moi >= 0 && jeu.monde === monde) image = seance.refaire([moi]);
+                    if (rangs.length && !rangee && jeu.monde === monde) image = seance.refaire(rangs);
                 } catch (e) {
                     ratee(e); // la photo nette, plutôt que rien
                 }
                 return {
-                    fichier: await enFichier(tirer(image ?? seance.image, textes)),
+                    fichier: await (image ? enFichier(tirer(image, textes)) : nette ??= enFichier(tirer(seance.image, textes))),
                     nom: nomDuFichier(reglage),
-                    texte: `Photo sépia : ${qui} en costume d’époque. ${[textes.lieu, textes.legende].filter(Boolean).join(', ')}.${image ? ' Tu as bougé : tu es un peu flou.' : ''}`,
+                    texte: texteDeLaPhoto(image ? vus : vus.map((p) => ({ ...p, flou: false })), textes),
                 };
             } catch (e) {
                 return ratee(e);
-            } finally {
-                seance.ranger();
             }
         };
-        return { seance, developper };
+        return { seance, developper, ranger };
     };
     return prise().catch(ratee);
 }
@@ -1853,29 +1865,48 @@ function ratee(e) {
 
 /** Attente la plus longue (ms) du photographe une fois l'écran libre ; au-delà, la photo sans la séquence. */
 const ATTENTE_PHOTOGRAPHE = 6000;
+/** Séquence de l'équipe presque finie (s) : le retardataire va droit à la photo. */
+const TROP_TARD = 1.5;
+/** Après la séquence de l'équipe (ms) : le temps que le nom de celui qui a bougé à la fin arrive encore. */
+const DERNIERS_FLOUS = 4000;
 
 /**
  * Séquence du photographe (#655) : résolue à la fin ou à « Passer », avec vrai si le joueur a bougé pendant la pose. Caméra et
- * écran sont alors rendus au jeu.
+ * écran sont alors rendus au jeu. `rang` : celui de la mission de l'équipe (#656, départ commun), ou null seul.
  */
-function jouerLaSequence(seance) {
+function jouerLaSequence(seance, textes, rang) {
     return new Promise((r) => {
         let bouge = false;
         let ouvert = false;
         let fini = false;
         let arreter = null;
+        const temps = rang === null ? null : creerTemps({ lire: () => photoDuGroupe(rang), commune: horlogeCommune, ici: () => performance.now() });
+        const attente = () => (rang !== null && photoDuGroupe(rang)?.depart === null ? attendusSurPhoto(rang).filter((nom) => nom !== monNom()) : []);
+        const arreterVeille = rang === null ? null : veillerAuDepart(rang);
         const ecran = ouvrirSequence({
-            surGeste: () => { bouge ||= ouvert; },
+            etat: sequenceA(temps?.() ?? 0, PHOTOGRAPHE.gestes),
+            textes,
+            attente: attente(),
+            surGeste: () => {
+                if (!ouvert || bouge) return;
+                bouge = true;
+                if (rang !== null) bougerSurPhoto(rang);
+            },
             surFermer: () => {
                 arreter?.();
+                arreterVeille?.();
+                jeu.sequence = false;
                 if (!fini) for (const nom of ['bouchon', 'tirette']) sons.couper(nom);
                 r(bouge);
             },
         });
+        jeu.sequence = true;
         arreter = seance.filmer({
+            temps,
+            fixe: sansMouvement(),
             surImage: (etat) => {
                 ouvert = etat.ouvert;
-                ecran.montrer(etat, bouge);
+                ecran.montrer(etat, { bouge, attente: etat.t < 0 ? attente() : [] });
             },
             surSon: (nom) => sons.jouer(nom),
             surFin: () => {
@@ -1886,30 +1917,77 @@ function jouerLaSequence(seance) {
     });
 }
 
-/** Montre la photo (promesse de prendreLaPhoto()) dès que l'écran est libre, après la séquence du photographe ; résolue une fois refermée. Ratée avant : rien. */
-async function montrerPhoto(photo) {
+/**
+ * Montre la photo (promesse de prendreLaPhoto()) dès que l'écran est libre, après la séquence du photographe ; résolue une fois
+ * refermée. Ratée avant : rien. `rang` : celui de la mission de l'équipe (#656), ou null seul.
+ */
+async function montrerPhoto(photo, rang) {
     if (!photo) return;
-    const { monde } = jeu;
+    const { monde, joueur } = jeu;
+    const { photo: reglage } = ici();
+    const partage = appareilPartage();
+    // Sans séquence ici (photo ratée, photographe absent) : les autres ne m'attendent pas
+    const pret = () => { if (rang !== null) pretPourPhoto(rang); };
     const connue = await Promise.race([photo.then((p) => !p), new Promise((r) => { setTimeout(r, 0, false); })]);
-    if (connue) return; // déjà ratée
+    if (connue) { // déjà ratée
+        pret();
+        return;
+    }
     // Le photographe et sa chambre arrivent peut-être encore : un court moment, la ville reste libre
     const prete = await Promise.race([
         photo.then(async (p) => (p && await p.seance.equipee ? p : null)),
         new Promise((r) => { setTimeout(r, ATTENTE_PHOTOGRAPHE, null); }),
     ]);
-    // À plusieurs, un autre panneau peut être ouvert (carnet, menu), ou le joueur à bord : après. Faux : le monde n'est plus là
+    // Le monde n'est plus là, ou (appareil partagé) la session de ce joueur est finie : sa photo n'est pas pour le suivant
+    const encore = () => Boolean(monde) && jeu.monde === monde && !(partage && jeu.joueur !== joueur);
+    // À plusieurs, un autre panneau peut être ouvert (carnet, menu), ou le joueur à bord : après
     const ecranLibre = async () => {
-        while (monde && jeu.monde === monde && (panneauOuvert() || enTraversee())) await new Promise((r) => { setTimeout(r, 400); });
-        return Boolean(monde) && jeu.monde === monde;
+        while (encore() && (panneauOuvert() || enTraversee())) await new Promise((r) => { setTimeout(r, 400); });
+        return encore();
     };
-    if (!await ecranLibre()) return;
+    const ranger = () => { photo.then((p) => p?.ranger()); };
+    pret();
+    if (!await ecranLibre()) return ranger();
     avantPanneau();
-    const bouge = prete && !sansMouvement() ? await jouerLaSequence(prete.seance) : false;
-    if (!await ecranLibre()) return; // le groupe est parti pendant la séquence, ou un message l'a remplacée
+    const depart = () => (rang === null ? null : photoDuGroupe(rang)?.depart ?? null);
+    /** Secondes de la séquence commune encore à voir ; Infinity avant son départ. */
+    const reste = () => (depart() === null ? Infinity : prete.seance.duree - (horlogeCommune() - depart()) / 1000);
+    const moi = prete && reste() > TROP_TARD ? await jouerLaSequence(prete.seance, reglage?.textes, rang) : false;
+    if (!await ecranLibre()) return ranger(); // le groupe est parti pendant la séquence, ou un message l'a remplacée
     avantPanneau();
     annoncer('Photo souvenir.');
-    const tirage = photo.then((p) => p?.developper(bouge) ?? null);
-    await new Promise((r) => { ouvrirPhoto(tirage, { surFermer: () => { apresPanneau(); r(); } }); });
+    const flous = () => ({ moi, noms: (rang === null ? null : photoDuGroupe(rang))?.bouges ?? [] });
+    let connus = flous().noms.length;
+    const developper = () => photo.then((p) => p?.developper(flous()) ?? null);
+    const tirage = developper();
+    let arreter = null;
+    let minuteur = null;
+    // Seul, plus rien ne change ; à plusieurs, un coéquipier peut encore bouger si l'on a passé la séquence
+    if (rang === null) tirage.then(ranger);
+    else if (depart() !== null && prete) minuteur = setTimeout(ranger, Math.max(0, reste()) * 1000 + DERNIERS_FLOUS);
+    jeu.photoOuverte = true;
+    await new Promise((r) => {
+        const panneau = ouvrirPhoto(tirage, {
+            telecharger: !partage || Boolean(reglage?.telechargerSurPoste),
+            ephemere: partage,
+            surFermer: () => {
+                jeu.photoOuverte = false;
+                arreter?.();
+                clearTimeout(minuteur);
+                tirage.then(ranger);
+                apresPanneau();
+                r();
+            },
+        });
+        if (rang !== null) {
+            arreter = suivrePhoto(() => {
+                const { noms } = flous();
+                if (noms.length <= connus) return;
+                connus = noms.length;
+                panneau.changer(developper());
+            });
+        }
+    });
 }
 
 /** Voyage fait seul et terminé (#503) : « Rejouer avec d'autres » a-t-il un sens ici ? Jamais en mode borne (seul). */

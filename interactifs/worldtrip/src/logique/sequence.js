@@ -7,10 +7,14 @@
  */
 import { reculLibre } from './camera.js';
 
-/** `large` et `portrait` : { oeil, cible, champ (vertical, radians) } ; `sons` : [instant dans le plan (s), nom]. */
+/**
+ * `large` et `portrait` : { oeil, cible, champ (vertical, radians) } ; `sons` : [instant dans le plan (s), nom] ; `fixe` : instant (s)
+ * montré avec les mouvements réduits (#656).
+ */
 export const PLANS = Object.freeze([
     {
         geste: 'voile',
+        fixe: 2.9,
         texte: 'Le photographe se glisse sous le voile noir et le serre sous son menton.',
         large: { oeil: [-2.5, 1.55, -2.1], cible: [0, 1.12, -0.25], champ: 0.55 },
         portrait: { oeil: [-2.0, 1.5, -2.35], cible: [0, 1.0, -0.35], champ: 0.9 },
@@ -19,6 +23,7 @@ export const PLANS = Object.freeze([
     },
     {
         geste: 'mise_au_point',
+        fixe: 2.2,
         texte: 'Il règle la netteté à la loupe : sur le verre, tu es à l’envers !',
         large: { oeil: [-0.3, 1.44, -0.6], cible: [-0.045, 1.3, -0.14], champ: 0.6 },
         portrait: { oeil: [-0.2, 1.46, -0.62], cible: [-0.04, 1.31, -0.16], champ: 1.1 },
@@ -26,6 +31,7 @@ export const PLANS = Object.freeze([
     },
     {
         geste: 'bouchon',
+        fixe: 1.3,
         texte: 'Il remet le bouchon : la plaque ne doit pas voir le jour.',
         large: { oeil: [-0.75, 1.52, 1.2], cible: [0.12, 1.36, 0.22], champ: 0.5 },
         portrait: { oeil: [-0.5, 1.52, 1.6], cible: [0.25, 1.42, 0.2], champ: 1.05 },
@@ -33,6 +39,7 @@ export const PLANS = Object.freeze([
     },
     {
         geste: 'chassis',
+        fixe: 3.1,
         texte: 'Il glisse le châssis qui porte la plaque, puis tire la tirette.',
         large: { oeil: [-1.15, 1.62, -0.95], cible: [0, 1.5, -0.3], champ: 0.62 },
         portrait: { oeil: [-1.15, 1.62, -1.1], cible: [0, 1.45, -0.34], champ: 1.0 },
@@ -41,6 +48,7 @@ export const PLANS = Object.freeze([
     },
     {
         geste: 'pose',
+        fixe: 2.2,
         texte: 'Il ôte le bouchon : la plaque voit la lumière pendant trois secondes.',
         large: { oeil: [-1.25, 1.42, 2.8], cible: [0.35, 1.27, 0.19], champ: 0.42 },
         portrait: { oeil: [-0.6, 1.45, 3.05], cible: [0.46, 1.25, 0.25], champ: 1.0 },
@@ -66,7 +74,7 @@ export function durees(gestes) {
 }
 
 /**
- * Séquence à `t` s : { rang, plan, instant (s dans le plan), part (0 à 1), consigne, ouvert, compte ('' hors de la pose), fini }.
+ * Séquence à `t` s : { t, rang, plan, instant (s dans le plan), part (0 à 1), consigne, ouvert, compte ('' hors de la pose), fini }.
  * Après la fin : la dernière image du dernier plan.
  */
 export function sequenceA(t, gestes) {
@@ -80,8 +88,15 @@ export function sequenceA(t, gestes) {
     const [debut, fin] = plan.ouvert ?? [Infinity, -Infinity];
     const ouvert = instant >= debut && instant < fin;
     const compte = ouvert ? COMPTE[Math.min(COMPTE.length - 1, Math.floor((COMPTE.length * (instant - debut)) / (fin - debut)))] : '';
-    return { rang, plan, instant, part: instant / duree, consigne: Boolean(plan.ouvert) && instant < fin, ouvert, compte, fini: t >= total };
+    return { t, rang, plan, instant, part: instant / duree, consigne: Boolean(plan.ouvert) && instant < fin, ouvert, compte, fini: t >= total };
 }
+
+/** Mouvements réduits (#656) : une image par plan, ni geste ni avancée de la caméra ; textes, sons et pose ne changent pas. */
+export const imageFixe = (etat) => ({ ...etat, instant: etat.plan.fixe, part: 0 });
+
+/** Texte d'un plan et consigne de la pose : ceux de la configuration (`textes`, lirePhoto()), sinon ceux du jeu. */
+export const texteDuPlan = (plan, textes = {}) => textes[plan.geste] || plan.texte;
+export const texteConsigne = (textes = {}) => textes.consigne || CONSIGNE;
 
 /** Sons à jouer entre deux images, de `avant` (exclu) à `t` (compris) ; une image très en retard n'en joue qu'un de chaque. */
 export function sonsEntre(avant, t, gestes) {

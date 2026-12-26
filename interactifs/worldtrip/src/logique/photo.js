@@ -35,8 +35,13 @@ export const lireTenue = (valeur) => (TENUES.includes(valeur) ? valeur : TENUE_P
 
 const texte = (valeur, max) => (typeof valeur === 'string' ? valeur.trim().slice(0, max) : '');
 
+/** Textes réglables de la séquence (#656) : un par plan (gestes de src/logique/sequence.js), et la consigne de la pose. */
+export const CLES_TEXTES = Object.freeze(['voile', 'mise_au_point', 'bouchon', 'chassis', 'pose', 'consigne']);
+const TEXTE_MAX = 120;
+
 /**
- * Réglage de la photo d'une destination : { ville, annee } ou null (pas de photo). `config` : `destinations[].photo` de la
+ * Réglage de la photo d'une destination : { ville, annee, sequence (le photographe avant la photo), textes (ceux qui remplacent
+ * ceux du jeu), telechargerSurPoste (« Télécharger » aussi sur un appareil partagé) } ou null (pas de photo). `config` : `destinations[].photo` de la
  * configuration ; un champ vide prend la valeur de la scène (`photo` du plan). Sans ville ou sans année, pas de photo : les
  * costumes n'ont de sens que dans une ville de cette époque.
  */
@@ -45,7 +50,10 @@ export function lirePhoto(config, plan) {
     if (c.active === false) return null;
     const ville = texte(c.ville, 40) || texte(plan?.photo?.ville, 40);
     const annee = texte(c.annee, 20) || texte(plan?.photo?.annee, 20);
-    return ville && annee ? { ville, annee } : null;
+    if (!ville || !annee) return null;
+    const ecrits = c.textes && typeof c.textes === 'object' && !Array.isArray(c.textes) ? c.textes : {};
+    const textes = Object.fromEntries(CLES_TEXTES.map((cle) => [cle, texte(ecrits[cle], TEXTE_MAX)]).filter(([, t]) => t));
+    return { ville, annee, sequence: c.sequence !== false, textes, telechargerSurPoste: c.telechargerSurPoste === true };
 }
 
 /** Au-delà (m), le lieu nommé le plus proche n'est plus celui de la photo. */
@@ -60,6 +68,27 @@ export function texteDuCarton({ ville, annee }, lieux, position) {
         if (e <= d) [proche, d] = [l, e];
     }
     return { lieu: proche?.nom ?? '', legende: `${ville}, ${annee}` };
+}
+
+/**
+ * Joueurs à photographier parmi `membres` (membresDeLEquipe()) : moi et les présents, y compris un joueur revenu après une coupure ;
+ * pas un joueur parti. [{ nom, moi, avatar, tenue (absente : null) }].
+ */
+export const quiPose = (membres, tenues) => membres.filter((m) => m.moi || m.statut !== 'parti')
+    .map((m) => ({ nom: m.nom, moi: m.moi, avatar: m.avatar, tenue: tenues[m.nom] ?? null }));
+
+/** « a », « a et b », « a, b et c ». */
+export const enumerer = (noms) => (noms.length > 1 ? `${noms.slice(0, -1).join(', ')} et ${noms.at(-1)}` : noms[0] ?? '');
+
+/** Texte de remplacement de la photo (#656) : `personnes` [{ nom, moi, flou }] dans l'ordre de la photo, textes du carton. */
+export function texteDeLaPhoto(personnes, { lieu, legende }) {
+    const qui = [...personnes.filter((p) => p.moi).map(() => 'toi'), ...personnes.filter((p) => !p.moi).map((p) => p.nom)];
+    const flous = personnes.filter((p) => p.flou && !p.moi).map((p) => p.nom);
+    return [
+        `Photo sépia : ${enumerer(qui)}, en costume d’époque. ${[lieu, legende].filter(Boolean).join(', ')}.`,
+        personnes.some((p) => p.moi && p.flou) ? 'Tu as bougé : ton image est un peu floue.' : '',
+        flous.length ? `${enumerer(flous)} ${flous.length > 1 ? 'ont bougé : leur image est un peu floue' : 'a bougé : son image est un peu floue'}.` : '',
+    ].filter(Boolean).join(' ');
 }
 
 /** Nom du fichier téléchargé : « photo-ville-1880.jpg ». */

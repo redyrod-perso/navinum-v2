@@ -24,6 +24,7 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { COMPAGNON_PAR_DEFAUT, NOM_MAX } from '../src/logique/compagnon.js';
 import { BORNES_MISSIONS, RAYON_RECHERCHE, TYPES_ETAPES } from '../src/logique/missions.js';
 import { APPAREILS, BORNES_TUTORIEL, ELEMENTS, MODELES, MOMENTS } from '../src/logique/tutoriel.js';
+import { CONSIGNE, PLANS } from '../src/logique/sequence.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT, FORMES, LIMITES } from '../src/logique/voyage.js';
 
 const racine = new URL('../', import.meta.url);
@@ -648,7 +649,9 @@ const tutoriel = () => ({
     },
 });
 
-/** Photo souvenir de fin de mission (#653, src/logique/photo.js lirePhoto()). */
+const TITRES_PLANS = { voile: 'le voile noir', mise_au_point: 'la netteté', bouchon: 'le bouchon', chassis: 'le châssis', pose: 'la pose' };
+
+/** Photo souvenir de fin de mission (#653, #656 ; src/logique/photo.js lirePhoto()). */
 const photoSouvenir = () => ({
     title: 'Photo souvenir',
     description: 'À la fin de chaque mission, les joueurs posent en costume de 1880, avec la tête de leur avatar. Pour une ville de cette époque.',
@@ -657,6 +660,18 @@ const photoSouvenir = () => ({
         active: { title: 'Montrer la photo', type: 'boolean', default: true },
         ville: chaine('Ville écrite sur le carton', 0, 40, { description: 'Vide : celle de la scène (une scène sans ville n\'a pas de photo).', default: '' }),
         annee: chaine('Année écrite sur le carton', 0, 20, { description: 'Vide : celle de la scène. Exemple : 1880.', default: '' }),
+        sequence: { title: 'Montrer le photographe au travail', type: 'boolean', description: 'Cinq plans, 21 secondes, avant la photo. Le joueur peut les passer.', default: true },
+        textes: {
+            title: 'Textes de la séquence',
+            description: 'Un champ vide garde le texte du jeu.',
+            type: 'object',
+            properties: Object.fromEntries([...PLANS.map((p, i) => [p.geste, `Plan ${i + 1}, ${TITRES_PLANS[p.geste]}`, p.texte]), ['consigne', 'Consigne pendant la pose', CONSIGNE]]
+                .map(([cle, titre, texte]) => [cle, chaine(titre, 0, 120, { description: `Texte du jeu : ${texte}`, default: '' })])),
+        },
+        telechargerSurPoste: {
+            title: '« Télécharger la photo » sur un écran partagé', type: 'boolean',
+            description: 'Borne ou écran du musée. Non : la photo s\'affiche, puis s\'efface. Sur l\'appareil du visiteur, le bouton est toujours là.', default: false,
+        },
     },
 });
 

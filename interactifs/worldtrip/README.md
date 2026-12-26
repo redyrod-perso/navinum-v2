@@ -339,7 +339,7 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
 - **Équipe** (HUD, pastilles, #513) : avatar (#404) ou initiale dans un rond à sa couleur ; nom (« toi ») et statut
   « · parti » (page fermée, ou absent de la présence) et « · de retour » dans l'infobulle et pour les lecteurs
   d'écran. Départs et retours annoncés (zone `#annonce`).
-- **État partagé** (`lireVoyageCommun()`) : `destination` (rang du groupe), `tenues` (nom → tenue de la photo, #653), `avatars` (nom → réglages #404 : la liste
+- **État partagé** (`lireVoyageCommun()`) : `destination` (rang du groupe), `tenues` (nom → tenue de la photo, #653), `photo` (départ et flous de la photo de l'équipe, #656), `avatars` (nom → réglages #404 : la liste
   des joueurs d'une partie ne porte pas ceux des autres ; chacun écrit le sien à l'entrée), `vie` (battement).
   - **Partir ensemble** : un joueur qui prend la sortie (« Toute l'équipe partira avec toi ») écrit la destination
     suivante (`partirEnsemble()`, une seule fois même si deux partent ensemble) ; chacun la voit, referme son panneau
@@ -1345,7 +1345,7 @@ Trois costumes pour la photo de fin de mission, avec la tête de l'avatar ; la p
 À la fin de chaque mission, après « Mission réussie », les joueurs présents (avec Lou en voyage seul) sont photographiés en
 costume, près de l'endroit où finit la mission : tirage sépia sur un carton, « Télécharger la photo » et « Continuer ».
 
-- **Réglage** : `destinations[].photo` { `active`, `ville`, `annee` } (`lirePhoto()` de `src/logique/photo.js`) ; un champ vide
+- **Réglage** : `destinations[].photo` { `active`, `ville`, `annee`, et la séquence (#656, plus bas) } (`lirePhoto()` de `src/logique/photo.js`) ; un champ vide
   prend la valeur de la scène (`photo` de `plan.json`). **Une nouvelle ville a sa photo dès que son plan a `"photo": { "ville":
   …, "annee": … }`** ; sans ville ni année (marché, village), pas de photo. Le carton porte le lieu nommé le plus proche
   (`lieux` du plan), la ville et l'année.
@@ -1404,13 +1404,31 @@ Après « Mission réussie », cinq plans (21 s) montrent le photographe au trav
 - **Écran** (`src/ecrans/sequence.js`) : un `<dialog>` transparent, le HUD caché par `styles.css`. « Passer » a le focus dès la
   première image ; lui ou Échap mènent droit à la photo.
 - **Celui qui bouge est flou** : touche, doigt posé ou glissé pendant que l'objectif est ouvert (`ouvert`, 3,3 s ;
-  `estUnMouvement()`). La photo est alors refaite, moyenne de cinq positions (`TREMBLES`) : flou léger, aucun point perdu. À
-  plusieurs, chacun ne voit que son propre flou (partage : #656).
-- **Sans séquence, droit à la photo** : mouvements réduits (images fixes : #656), photographe sans place (`chambre` nulle), modèles
+  `estUnMouvement()`). La photo est alors refaite, moyenne de cinq positions (`TREMBLES`) : flou léger, aucun point perdu.
+- **Sans séquence, droit à la photo** : séquence désactivée (#656), photographe sans place (`chambre` nulle), modèles
   absents, ou pas prêts 6 s après la fermeture de « Mission réussie ».
 - **Sons** `bouchon.mp3` et `tirette.mp3` : fabriqués par `node outils/sons/photographe.mjs` (calcul, CC0), coupés par « Sons du
   jeu ». La tirette se referme hors champ : on l'entend, le geste n'est pas montré.
 - **Tests** : `tests/sequence.test.js`. Manifeste **0.90.0**. Socle et librairie : rien.
+
+## Photo de 1880 : à plusieurs, borne, accessibilité, réglages (#656)
+
+- **Départ ensemble** (`src/logique/photo-equipe.js`) : dans l'état partagé, `photo` { `rang` de l'épreuve, `depuis`, `prets`,
+  `depart`, `bouges` }. Chacun s'y dit prêt après « Mission réussie » ; le dernier écrit l'heure du départ. En attendant, le premier
+  plan est figé : « Le photographe attend Bruno… », avec « Passer ». Au plus 15 s après le premier prêt ; un joueur parti n'est plus
+  attendu. Le temps des plans vient de l'horloge de la partie (`creerTemps()`), pas des images rendues.
+- **En retard ou reconnecté** : on rejoint la séquence là où elle en est ; presque finie (1,5 s), droit à la photo. Un joueur revenu
+  après une coupure pose avec les autres (`quiPose()`). Page rechargée après la fin de la mission : pas de photo chez lui.
+- **« Passer »** ne vaut que pour soi. **Le flou se voit chez tous** : si un coéquipier bouge ensuite, la photo déjà ouverte est
+  remplacée. Une photo déjà téléchargée ou refermée ne change pas.
+- **Mouvements réduits** : une image fixe par plan (`fixe` de `PLANS`), mêmes textes, même pose, même durée ; puis la photo.
+- **Lecteur d'écran** : le premier texte décrit la fenêtre, chaque plan est ensuite annoncé une fois ; la photo a un texte de
+  remplacement qui dit qui y est, où, et qui est flou (`texteDeLaPhoto()`), lu à son arrivée et quand elle change.
+- **Appareil partagé** (mode borne, écran du musée : `appareilPartage()`) : pas de « Télécharger », la photo se referme seule après
+  60 s (`EFFACER_APRES`), et s'efface quand la page s'en va ou que la session expire. Pas de « Toujours là ? » pendant la séquence.
+- **Réglages** de `destinations[].photo` : `sequence` (oui par défaut), `textes` (un par plan, et `consigne` ; vide : celui du jeu),
+  `telechargerSurPoste` (non par défaut).
+- **Tests** : `tests/photo-equipe.test.js`, `tests/photo-ecran.test.js`. Manifeste **0.91.0**. Socle et librairie : rien.
 
 ## Jouer sans compte, avec un pseudo (#677)
 
@@ -1499,6 +1517,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
                   bouche des costumes de la photo (#653)
   photo.js        photo souvenir (#653) : réglage, tenue, places du groupe, choix du lieu et du cadre, textes du carton
   sequence.js     séquence du photographe (#655) : plans, cadres, pose, sons, mouvement du joueur
+  photo-equipe.js photo de l'équipe (#656) : départ commun, qui a bougé, temps partagé
 src/personnages.json  écrit par outils/blender/humains.py : fichier, animations (durée, foulée), triangles par matière
 src/photographe1880.json  écrit par outils/blender/photographe.py (#654) : gestes, places, pièces du photographe et de sa chambre
 src/scenes/        catalogue : <id>/plan.json par scène (limites, départ, obstacles, emplacements, texte, couleurs),

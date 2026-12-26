@@ -10,7 +10,7 @@
  */
 import { formesVisage, pieceDuCostume, teinteCostume } from '../logique/avatar3d.js';
 import { CHAMP_PHOTO, NEGATIF, TREMBLES, choisirPlace, placesDuGroupe } from '../logique/photo.js';
-import { prendreLePlan, sequenceA, sonsEntre } from '../logique/sequence.js';
+import { durees, imageFixe, prendreLePlan, sequenceA, sonsEntre } from '../logique/sequence.js';
 import { FICHIERS, installerPhotographe } from './photographe.js';
 import COSTUMES from '../costumes1880.json';
 import PHOTOGRAPHE from '../photographe1880.json';
@@ -148,7 +148,7 @@ export function creerPhoto({ scene, engine, canvas, rendu, lineaire, mobile, cha
         /**
          * Photo de `personnes` [{ tenue, apparence, reglages }] près de `centre` { x, z } : promesse d'une séance
          * { image (canvas 2D), position, refaire(bouges) → canvas (flous, les rangs de `bouges`), equipee (promesse : la séquence
-         * est possible), filmer({ surImage, surSon, surFin }) → arreter(), ranger() }. `sequence` faux : sans photographe. Rejette si
+         * est possible), filmer({ temps, fixe, surImage, surSon, surFin }) → arreter(), duree (s, de la séquence), ranger() }. `sequence` faux : sans photographe. Rejette si
          * aucune place n'est dégagée, si un modèle manque ou si le monde s'arrête.
          */
         async photographier(personnes, centre, { sequence = false } = {}) {
@@ -266,6 +266,7 @@ export function creerPhoto({ scene, engine, canvas, rendu, lineaire, mobile, cha
                     image,
                     position: { x: place.x, z: place.z },
                     equipee,
+                    duree: durees(PHOTOGRAPHE.gestes).total,
                     /** La même photo, un peu floue pour les joueurs de rang `bouges` : leur corps se balance pendant la pose. */
                     refaire(bouges) {
                         const avant = bouges.map((i) => ({ racine: groupe[i], x: groupe[i].position.x, z: groupe[i].position.z, angle: groupe[i].rotation.y }));
@@ -284,24 +285,26 @@ export function creerPhoto({ scene, engine, canvas, rendu, lineaire, mobile, cha
                     },
                     /**
                      * Joue la séquence sur l'écran du jeu : `surImage(etat)` à chaque image (sequenceA()), `surSon(nom)`, `surFin()` au
-                     * bout. Rend la fonction qui l'arrête et rend la caméra au joueur.
+                     * bout. `temps()` : secondes depuis le départ commun (à plusieurs, #656), négatives avant lui ; sans elle, celui des images
+                     * rendues. `fixe` : une image par plan (mouvements réduits). Rend la fonction qui l'arrête et rend la caméra au joueur.
                      */
-                    filmer({ surImage, surSon, surFin }) {
-                        let t = 0;
-                        let avant = -1;
+                    filmer({ temps = null, fixe = false, surImage, surSon, surFin }) {
+                        let t = temps ? temps() : 0;
+                        let avant = temps ? t : -1; // arrivé en cours de route : pas les sons d'avant
                         for (const r of visibles) r.setEnabled(true);
                         const ici = {
                             racines: visibles,
                             image(dt) {
-                                t += Math.min(dt, PAS_SEQUENCE);
+                                t = temps ? temps() : t + Math.min(dt, PAS_SEQUENCE);
                                 const etat = sequenceA(t, PHOTOGRAPHE.gestes);
-                                photographe.montrer(etat.plan.geste, etat.instant);
+                                const vu = fixe ? imageFixe(etat) : etat;
+                                photographe.montrer(vu.plan.geste, vu.instant);
                                 for (const nom of sonsEntre(avant, t, PHOTOGRAPHE.gestes)) surSon(nom);
                                 avant = t;
                                 surImage(etat);
                                 if (etat.fini) surFin();
                                 const rapport = canvas.clientWidth / Math.max(1, canvas.clientHeight);
-                                return { ...prendreLePlan(etat, place.chambre, rapport, lieu().vue), proche: PROCHE_SEQUENCE, chambre: place.chambre, centre: centreGroupe };
+                                return { ...prendreLePlan(vu, place.chambre, rapport, lieu().vue), proche: PROCHE_SEQUENCE, chambre: place.chambre, centre: centreGroupe };
                             },
                         };
                         film = ici;

@@ -7,8 +7,11 @@
  */
 import { api, etatLocal } from './etat.js';
 
+/** Appareil partagé (mode borne, écran du musée) : d'autres visiteurs y passent ensuite. */
+export const appareilPartage = () => Boolean(etatLocal.config?.modeBorne || api.poste?.actif);
+
 /** Le jeu peut-il demander un pseudo ici ? */
-export const pseudoPossible = () => !etatLocal.config?.modeBorne && !api.poste?.actif;
+export const pseudoPossible = () => !appareilPartage();
 
 /** Objets de voyage : un pseudo neutre, sans rien demander à la personne. */
 const NOMS = ['Boussole', 'Mappemonde', 'Longue-vue', 'Montgolfière', 'Escale', 'Hirondelle', 'Goéland', 'Vapeur'];

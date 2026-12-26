@@ -32,13 +32,14 @@ test('trajet à bord et marche automatique : le jeu avance seul, sauf panneau ou
     assert.equal(seJoueSeul({ ...libre, traversee: -5 }), true, 'à bord, à quai, à plusieurs');
     assert.equal(seJoueSeul({ ...libre, enMarche: true }), true);
     assert.equal(seJoueSeul({ traversee: 12, enMarche: true, panneau: true }), false);
+    assert.equal(seJoueSeul({ ...libre, panneau: true, sequence: true }), true, 'le photographe travaille, dans son propre panneau (#656)');
 });
 
 test('le jeu suit la séquence à chaque image, et le chargement du décor tant qu\'il avance', () => {
     const main = source('main.js');
     assert.match(main, /rappelerActivite\(\(\) => api\.poste\.signalerActivite\(\)\)/);
     const image = main.match(/function miseAJourInterface\(\) \{[\s\S]*?\n\}/)?.[0] ?? '';
-    assert.match(image, /activite\(seJoueSeul\(\{ traversee: secondes, enMarche: jeu\.monde\.enMarche, panneau: panneauOuvert\(\) \}\), performance\.now\(\)\)/);
+    assert.match(image, /activite\(seJoueSeul\(\{ traversee: secondes, enMarche: jeu\.monde\.enMarche, panneau: panneauOuvert\(\), sequence: jeu\.sequence \}\), performance\.now\(\)\)/);
     assert.match(main, /onProgres: \(f\) => \{\s*activite\(true, performance\.now\(\)\);/);
     assert.match(source('scene/monde.js'), /get enMarche\(\) \{ return trajet !== null; \}/);
 });

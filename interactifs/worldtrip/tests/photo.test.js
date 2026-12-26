@@ -41,13 +41,14 @@ test('à plusieurs, seule la tenue est partagée : jamais le genre, et une valeu
 
 test('réglage : la configuration l’emporte, un champ vide prend celui de la scène, pas de photo sans ville ni année', () => {
     const plan = { photo: { ville: 'Ville', annee: '1880' } };
-    assert.deepEqual(lirePhoto(undefined, plan), { ville: 'Ville', annee: '1880' });
-    assert.deepEqual(lirePhoto({ active: true, ville: ' Port ', annee: '' }, plan), { ville: 'Port', annee: '1880' });
+    const jeu = { sequence: true, textes: {}, telechargerSurPoste: false };
+    assert.deepEqual(lirePhoto(undefined, plan), { ville: 'Ville', annee: '1880', ...jeu });
+    assert.deepEqual(lirePhoto({ active: true, ville: ' Port ', annee: '' }, plan), { ville: 'Port', annee: '1880', ...jeu });
     assert.equal(lirePhoto({ active: false }, plan), null);
     assert.equal(lirePhoto({ ville: 'Port' }, {}), null);
-    for (const abime of [null, 3, 'x', [1]]) assert.deepEqual(lirePhoto(abime, plan), { ville: 'Ville', annee: '1880' });
+    for (const abime of [null, 3, 'x', [1]]) assert.deepEqual(lirePhoto(abime, plan), { ville: 'Ville', annee: '1880', ...jeu });
     const [d] = lireVoyage({ destinations: [{ scene: 'bordeaux', photo: { annee: 'vers 1881' } }] }, SCENES, { parDefaut: 'marche' });
-    assert.deepEqual(d.photo, { ville: 'Bordeaux', annee: 'vers 1881' });
+    assert.deepEqual(d.photo, { ville: 'Bordeaux', annee: 'vers 1881', ...jeu });
     assert.equal(lireVoyage({ destinations: [{ scene: 'marche' }] }, SCENES, { parDefaut: 'marche' })[0].photo, null);
 });
 

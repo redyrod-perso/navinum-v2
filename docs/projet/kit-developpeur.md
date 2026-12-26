@@ -2650,6 +2650,13 @@ première image. Le temps vient des images rendues, plafonné : un onglet caché
 (tester chaque plan à chaque lieu possible), compiler les matières avant la première image, et **un son de moins de 4 Ko est mis en
 `data:` par Vite, ce que la CSP refuse** : `assetsInlineLimit` dans `vite.config.js` le garde en fichier.
 
+**La même séquence chez toute une équipe** (WorldTrip, #656, `src/logique/photo-equipe.js`) : écrire l'heure de départ dans
+`partie.etatPartage`, un peu en avance, et lire le temps à `api.horloge.maintenant()` ; un signal, lui, est perdu pour qui arrive
+en retard. Toujours borner l'attente, ne plus attendre un joueur parti, et prévoir un départ sans réseau. **Mouvements réduits** :
+une image fixe par plan avec les mêmes textes, plutôt que rien. **Écran partagé** (`modeBorne` ou `api.poste.actif`) : ni
+téléchargement ni image laissée à l'écran ; l'effacer aussi sur `pagehide`, sinon « Précédent » peut la rendre. Une séquence
+de plus de 20 s qui se joue seule appelle `api.poste.signalerActivite()`, sinon « Toujours là ? » la coupe.
+
 **Un humain = une entrée de `personnages`** dans `humains.json` :
 
 | Clé | Rôle | Valeurs actuelles |

@@ -20,7 +20,8 @@ import {
 import { REPETER_LECTURE, TYPE_LECTURE, encoderLecture, lireLecture, texteLecture } from './logique/lecture.js';
 import { embarquerCommun, lireFerryCommun, partirCommun, passerCommun } from './logique/ferry.js';
 import { cleEpreuve, missionsDuVoyage } from './logique/missions.js';
-import { lireTenue } from './logique/photo.js';
+import { lireTenue, quiPose } from './logique/photo.js';
+import { attendus, bougerSurLaPhoto, departDeLaPhoto, ecritLeDepart, lirePhotoCommune, pretPourLaPhoto } from './logique/photo-equipe.js';
 import { demanderIndice, preparerPartie } from './partie.js';
 
 /** Hauteur des noms au-dessus des personnages (m). */
@@ -48,6 +49,8 @@ const groupe = {
     aide: AIDE_DEPLIEE,
     /** État partagé tel que reçu (le ferry-boat de l'équipe, #527, y est relu avec le plan de la scène). */
     brut: null,
+    /** Photo de l'équipe à l'écran (#656) : prévenue quand un joueur a bougé, ou null. */
+    suiviPhoto: null,
     /** Mission de l'équipe (`missionDuGroupe()`), ou null ; rangs des épreuves dont la fin a été traitée. */
     mission: null,
     finies: new Set(),
@@ -93,9 +96,39 @@ export function membres() {
     return groupe.actif ? membresDeLEquipe(groupe.partie.etat(), groupe.statuts, groupe.commun.avatars) : [];
 }
 
-/** Joueurs à photographier (#653) : les présents, moi compris, [{ moi, avatar, tenue (absente : null) }]. */
-export function modelesDeLaPhoto() {
-    return membres().filter((m) => m.moi || m.statut === 'present').map((m) => ({ moi: m.moi, avatar: m.avatar, tenue: groupe.commun.tenues[m.nom] ?? null }));
+/** Joueurs à photographier (#653), quiPose(). */
+export const modelesDeLaPhoto = () => quiPose(membres(), groupe.commun.tenues);
+
+/* Photo de l'équipe (#656, src/logique/photo-equipe.js) : `rang`, celui de l'épreuve de la mission photographiée */
+
+/** Photo de l'équipe telle que reçue (lirePhotoCommune()), ou null hors groupe. */
+export const photoDuGroupe = (rang) => (groupe.actif ? lirePhotoCommune(groupe.brut, rang) : null);
+
+const ecrirePhoto = (fn, rang) => (groupe.actif ? ecrireCommun((b) => fn(b, {
+    rang, moi: monNom(), presents: nomsPresents(membres()), maintenant: horloge(),
+})) : Promise.resolve(null));
+
+/** Je suis prêt pour la séquence, ou je n'en ai pas : l'équipe ne m'attend plus. */
+export const pretPourPhoto = (rang) => ecrirePhoto(pretPourLaPhoto, rang);
+/** J'ai bougé pendant la pose : flou chez tous. */
+export const bougerSurPhoto = (rang) => ecrirePhoto(bougerSurLaPhoto, rang);
+/** Coéquipiers attendus par le photographe. */
+export const attendusSurPhoto = (rang) => (groupe.actif ? attendus(photoDuGroupe(rang), nomsPresents(membres())) : []);
+
+/** Pendant l'attente : donne le départ quand c'est à moi de le faire (un joueur parti ou trop lent). Rend la fonction qui arrête. */
+export function veillerAuDepart(rang) {
+    const minuteur = setInterval(() => {
+        const photo = photoDuGroupe(rang);
+        if (!photo || photo.depart !== null) clearInterval(minuteur);
+        else if (ecritLeDepart(photo, { moi: monNom(), presents: nomsPresents(membres()), maintenant: horloge() })) ecrirePhoto(departDeLaPhoto, rang);
+    }, 1000);
+    return () => clearInterval(minuteur);
+}
+
+/** Appelle `fn` à chaque changement de l'état partagé, tant que la fonction rendue n'est pas appelée. */
+export function suivrePhoto(fn) {
+    groupe.suiviPhoto = fn;
+    return () => { if (groupe.suiviPhoto === fn) groupe.suiviPhoto = null; };
 }
 
 /** Suis-je le leader de la partie de voyage ? */
@@ -428,6 +461,7 @@ function surCommun(brut) {
     const avant = groupe.commun;
     groupe.brut = brut ?? null;
     groupe.commun = lireVoyageCommun(brut, groupe.jeu.voyage().length);
+    groupe.suiviPhoto?.();
     if (JSON.stringify(avant.avatars) !== JSON.stringify(groupe.commun.avatars)) groupe.jeu.equipe();
     // La proposition d'un autre joueur : annoncée (le leader la lance depuis le HUD)
     const p = groupe.commun.proposition;

@@ -1455,6 +1455,8 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 .wt-panneau--photo { width: min(46rem, calc(100% - 2 * var(--nv-esp-3))); }
 .wt-photo { display: grid; place-items: center; min-height: 8rem; }
 .wt-photo__statut { margin: 0; text-align: center; }
+.wt-photo__statut--lu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.wt-photo__tirage[hidden], .wt-panneau--photo .nv-bouton[hidden] { display: none; }
 .wt-photo__tirage { display: block; max-width: 100%; max-height: calc(100dvh - 13rem); border-radius: var(--nv-rayon); }
 .wt-panneau--photo .wt-panneau__actions { justify-content: center; }
 @media (orientation: landscape) and (max-height: 500px) {
