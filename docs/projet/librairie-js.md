@@ -106,6 +106,9 @@ api.expositions.search()
 api.memoire.lire()
 api.memoire.ecrire(etat)
 api.memoire.effacer()
+// Visiteur sans joueur (#677) : gardé dans l'onglet (sessionStorage), jamais en mode borne ni sur un écran du musée
+api.memoire.mettreEnAttente(etat) / attente() / oublierAttente()
+api.auth.allerSeConnecter({ retour, rubrique })   // 'compte' ou 'creer' ; annulable, contrairement à exigerJoueur()
 
 // Écrans et conseils montrés une seule fois (#579), gardés dans cette mémoire sous la clé réservée _dejaVu
 api.dejaVu.vu(cle)                   // false aussi si Navinum ne répond pas : l'écran se montre

@@ -65,7 +65,7 @@ import { ecouterCommandes } from './interface/commandes.js';
 import { cameraDepart } from './logique/camera.js';
 import {
     cleLieu, compteObjets, decouvertsDe, decouvrir, lireMemoire, memoireAEcrire, mouvementsReduits, radiansParPixel, ramasser,
-    objetsDe, ramassesDe, visiter,
+    objetsDe, ramassesDe, reunir, visiter,
 } from './logique/carnet.js';
 import {
     destinationsRapides, lieuxDeLaCarte, lieuxDecouverts, lireCarte, lireLieux, pastillesCoequipiers, plaquesProches,
@@ -95,6 +95,10 @@ import { monumentsDuCarnet, pagesNouvelles } from './logique/monuments.js';
 import { suiviConseils } from './logique/conseils.js';
 import { CLES, MOMENTS, clesDesEcrans, ecransDuTutoriel, lireTutoriel } from './logique/tutoriel.js';
 import { altitudeRepere, lireVoyage } from './logique/voyage.js';
+import { ouvrirPseudo } from './ecrans/pseudo.js';
+import {
+    allerAuCompte, choisirPseudo, garderEnAttente, pseudoPossible, pseudoPropose, retrouverJoueur, voyageEnAttente,
+} from './joueur.js';
 import {
     commencerMission, demanderIndice, epreuveFinie, preparerPartie, quitterPartie, repondre, reprendrePartie, signalerFin,
 } from './partie.js';
@@ -137,6 +141,8 @@ const jeu = {
      * groupe), et destination du groupe reçue pendant un chargement (on y va dès l'entrée).
      */
     repriseSeul: 0,
+    /** Page rouverte au retour de la connexion demandée par le jeu (#677) : le voyage reprend sans l'écran d'entrée. */
+    retourConnexion: false,
     attendue: null,
     /**
      * Missions à plusieurs (partie 2/2) : panneau d'étape ouvert ({ id, rang, vue } : réglée par un coéquipier, elle s'y
@@ -249,18 +255,22 @@ function quartiersIci() {
     return jeu.quartiers;
 }
 
-/** Mémoire du joueur : null sans joueur connecté (le carnet vit alors le temps de la visite). */
+/** Mémoire du joueur : null sans joueur connecté (le voyage attend alors dans l'onglet, src/joueur.js). */
 async function lireLaMemoire() {
     try {
-        const joueur = await api.auth.reprendre();
-        jeu.joueur = joueur ?? null;
-        jeu.garde = Boolean(joueur);
+        jeu.joueur = await api.auth.reprendre() ?? null;
+        jeu.garde = Boolean(jeu.joueur);
         return jeu.garde ? await api.memoire.lire() : null;
     } catch (e) {
         console.warn(`[${etatLocal.nom}] mémoire du joueur indisponible :`, e);
+        // Réseau coupé : promenade sans joueur, plutôt que d'écrire par-dessus un voyage non lu ; avecJoueur() le retrouvera
+        if (pseudoPossible() && e?.code !== 'INTROUVABLE') Object.assign(jeu, { joueur: null, garde: false });
         return null;
     }
 }
+
+/** Mémoire brute (ou null) → { carnet, destination, options, missions, dernierNiveau } revérifiés, sur tous les niveaux. */
+const lireSaMemoire = (m) => lireMemoire(m, jeu.complet, { niveauAvant: jeu.niveaux.declares.at(-1)?.id ?? null });
 
 /**
  * Mémoire relue avec le contenu de tous les niveaux (#574 : jouer un niveau n'efface rien d'un autre) ; niveau de départ :
@@ -269,15 +279,27 @@ async function lireLaMemoire() {
  */
 function relireMemoire(memoire) {
     const { declares, proposes } = jeu.niveaux;
-    Object.assign(jeu, lireMemoire(memoire, jeu.complet, { niveauAvant: declares.at(-1)?.id ?? null }));
+    // Voyage commencé sans joueur (#677) : retrouvé tel quel, ou réuni à celui du joueur qui vient d'arriver
+    const attente = voyageEnAttente();
+    jeu.retourConnexion = attente?.connexion === true;
+    // Joueur sans mémoire : c'est son premier voyage, celui qu'il vient de commencer
+    if (attente && memoire) Object.assign(jeu, reunir(lireSaMemoire(memoire), lireSaMemoire(attente), jeu.complet, { memeVille: jeu.retourConnexion }));
+    else Object.assign(jeu, lireSaMemoire(memoire ?? attente));
+    if (attente && jeu.garde) {
+        sauver();
+        api.memoire.oublierAttente();
+    }
     jeu.niveauFixe = declares.some((n) => n.id === etatLocal.niveau);
     jouerAuNiveau(jeu.niveauFixe ? etatLocal.niveau : niveauDeDepart(proposes, jeu.dernierNiveau));
 }
 
-/** Écrit le carnet et les réglages (sans joueur : rien n'est gardé). Une écriture à la fois, la dernière l'emporte. */
+/** Écrit le carnet et les réglages (sans joueur : dans l'onglet, en attendant). Une écriture à la fois, la dernière l'emporte. */
 let ecriture = Promise.resolve();
 function sauver() {
-    if (!jeu.garde) return;
+    if (!jeu.garde) {
+        garderEnAttente(memoireAEcrire(jeu));
+        return;
+    }
     // À plusieurs, la mission en cours est celle de l'équipe (dans la partie) : la mémoire garde le voyage seul
     const etat = memoireAEcrire(enGroupe()
         ? { ...jeu, destination: jeu.repriseSeul, missions: { ...jeu.missions, enCours: null } }
@@ -342,8 +364,8 @@ async function entrerDansLeVoyage(config) {
     }
     if (groupePossible && reprendreGroupe(etat)) return;
     await retrouverMission(etat);
-    // Une mission solo en cours se termine seul ; sinon, le choix : seul ou à plusieurs
-    if (groupePossible && !jeu.missions.enCours) afficherEntree();
+    // Une mission solo en cours se termine seul, un voyage quitté pour se connecter continue ; sinon, le choix : seul ou à plusieurs
+    if (groupePossible && !jeu.missions.enCours && !jeu.retourConnexion) afficherEntree();
     else await chargerDestination();
 }
 
@@ -1407,6 +1429,65 @@ function majBandeau() {
     jeu.marques = marquesDeMission(ici(), suiviDesOffres(jeu.missions, faitesEnGroupe()), ramassesDe(jeu.carnet, ici()));
 }
 
+/**
+ * Action qui a besoin d'un joueur (#677) : faite tout de suite s'il y en a un, sinon après « Choisis un pseudo ». Panneau
+ * refermé sans pseudo : rien n'est fait, la promenade continue, et la prochaine action le redemande. `raison` : pourquoi.
+ */
+async function avecJoueur(raison, action) {
+    if (jeu.garde || !pseudoPossible()) {
+        action();
+        return;
+    }
+    const { monde } = jeu;
+    try {
+        // Joueur illisible au chargement (réseau), ou connecté depuis dans un autre onglet
+        const retrouve = await retrouverJoueur();
+        if (retrouve && !await accueillir(retrouve)) return;
+    } catch (e) {
+        console.warn(`[${etatLocal.nom}] joueur non retrouvé :`, e);
+    }
+    // Pendant l'attente : ville quittée, ou autre panneau ouvert
+    if (jeu.monde !== monde || panneauOuvert()) return;
+    if (jeu.garde) {
+        action();
+        return;
+    }
+    avantPanneau();
+    ouvrirPseudo({
+        propose: pseudoPropose(),
+        raison,
+        valider: async (pseudo) => accueillir(await choisirPseudo(pseudo)),
+        dire: (e) => (e?.code ? erreurs.decrire(e).message : 'Vérifie la connexion, puis réessaie.'),
+        surCompte: () => allerAuCompte(memoireAEcrire(jeu)),
+        surFermer: (pret) => {
+            apresPanneau();
+            if (pret && jeu.garde) action();
+            else if (!pret) annoncer('Tu peux continuer à te promener.');
+        },
+    });
+}
+
+/**
+ * Le joueur arrive en pleine promenade : le voyage continue, gardé pour lui. Rend faux s'il avait déjà un voyage : la page se
+ * recharge, pour réunir les deux et retrouver sa mission.
+ */
+async function accueillir({ joueur, memoire }) {
+    jeu.joueur = joueur;
+    jeu.garde = true;
+    if (memoire) {
+        Object.assign(jeu, reunir(lireSaMemoire(memoire), jeu, jeu.complet, { memeVille: true }));
+        sauver();
+        await ecriture;
+        window.location.reload();
+        return false;
+    }
+    preparerPartie(etatLocal.interactif);
+    brancherGroupe(branchements, etatLocal.interactif);
+    sauver();
+    api.memoire.oublierAttente();
+    return true;
+}
+
 /** « Accepter » : la partie solo de la mission démarre (le serveur prend les étapes de la configuration). */
 async function accepterMission(mission) {
     // À plusieurs : proposée au leader (lui la lance aussitôt) ; l'état de la partie fait le reste
@@ -1693,12 +1774,24 @@ function entrerEnSalle() {
 
 /** Ce qui empêche d'accepter une mission, ou null. */
 function missionBloquee() {
-    if (!jeu.garde) return 'Les missions se jouent avec un joueur connecté : ouvre le voyage depuis le portail Navinum.';
+    if (!jeu.garde && !pseudoPossible()) return 'Les missions se jouent avec un joueur connecté : ouvre le voyage depuis le portail Navinum.';
     const equipe = missionDeLEquipe();
     if (equipe) return `L’équipe a déjà une mission en cours : « ${equipe.mission.titre} ».`;
     if (enGroupe()) return null;
     const autre = missionEnCours();
     return autre ? `Finis d’abord ta mission en cours : « ${autre.titre} ».` : null;
+}
+
+/** « Mettre dans le carnet » : l'objet quitte la scène, le carnet est gardé. */
+function mettreDansLeCarnet(objet) {
+    jeu.carnet = ramasser(jeu.carnet, ici(), objet.id, jeu.complet);
+    jeu.monde.retirerObjets(ramassesDe(jeu.carnet, ici()));
+    majBandeau(); // compteurs compris ; l'objet de l'étape en cours a pu quitter la scène (étape jouée avec le PNJ de la mission)
+    sauver();
+    jeu.aPortee = null;
+    jeu.conseils.objet ??= libelle(objet);
+    const bravo = direCompagnon('objet', {}, { spontanee: true });
+    annoncer([`${libelle(objet)} : dans ton carnet. Objets trouvés : ${compteObjets(jeu.carnet, ici())}.`, bravo].filter(Boolean).join(' '));
 }
 
 function interagir() {
@@ -1727,7 +1820,7 @@ function interagir() {
         ouvrirMission(point, suite.offre, {
             bloque: missionBloquee(),
             texteAccepter: enGroupe() && !suisLeader() ? 'Proposer à l’équipe' : 'Accepter',
-            surAccepter: () => accepterMission(suite.offre),
+            surAccepter: () => avecJoueur('Pour jouer cette mission et garder ta progression.', () => accepterMission(suite.offre)),
             surFermer: apresPanneau,
         });
         return;
@@ -1753,16 +1846,7 @@ function interagir() {
         return;
     }
     ouvrirFiche(point, {
-        surRamasser: (objet) => {
-            jeu.carnet = ramasser(jeu.carnet, ici(), objet.id, jeu.complet);
-            jeu.monde.retirerObjets(ramassesDe(jeu.carnet, ici()));
-            majBandeau(); // compteurs compris // l'objet de l'étape en cours a pu quitter la scène (étape jouée avec le PNJ de la mission)
-            sauver();
-            jeu.aPortee = null;
-            jeu.conseils.objet ??= libelle(objet);
-            const bravo = direCompagnon('objet', {}, { spontanee: true });
-            annoncer([`${libelle(objet)} : dans ton carnet. Objets trouvés : ${compteObjets(jeu.carnet, ici())}.`, bravo].filter(Boolean).join(' '));
-        },
+        surRamasser: () => avecJoueur('Pour garder cet objet et ta progression.', () => mettreDansLeCarnet(point)),
         surFermer: apresPanneau,
     });
 }
@@ -1987,6 +2071,7 @@ function carnet() {
     avantPanneau();
     ouvrirCarnet(jeu.carnet, jeu.voyage, {
         garde: jeu.garde,
+        pseudoPossible: pseudoPossible(),
         missions: missionsDuCarnet(jeu.voyage, jeu.missions),
         monuments: monumentsDuCarnet(jeu.voyage, jeu.carnet),
         // « Voir sur la carte » d'une page de monument : seulement dans sa destination, sur une scène qui a une carte

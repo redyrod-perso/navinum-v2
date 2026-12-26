@@ -583,7 +583,7 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `Difficultes` | `NavinumAPI.Difficultes`, `api.difficultes` | niveaux de difficulté : `declaration()`, `proposes()`, `valide(id)` (voir [Niveaux de difficulté](#niveaux-de-difficulté)) |
 | `Editeur` | `NavinumAPI.Editeur`, `api.editeur` | éditeur dédié ouvert dans l'admin : `disponible()`, `lire()`, `proposer(config)`, `choisirMedia({ actuel })`, `valide(rappel)` (voir [Éditeur](#éditeur-dédié-dun-interactif)) |
 | `Apercu` | `NavinumAPI.Apercu`, `api.apercu` | aperçu du jeu à côté du formulaire de l'admin : `disponible()`, `suivre(rappel)`, `changer(champ, valeur)`, `aide(texte)` (voir [Aperçu](#aperçu-dun-interactif-dans-ladmin)) |
-| `Memoire` | `api.memoire` | mémoire du joueur par interactif : `lire()`, `ecrire(etat)`, `effacer()` (voir [Mémoire](#mémoire-du-joueur)) |
+| `Memoire` | `api.memoire` | mémoire du joueur par interactif : `lire()`, `ecrire(etat)`, `effacer()` ; sans joueur : `mettreEnAttente(etat)`, `attente()`, `oublierAttente()` (voir [Mémoire](#mémoire-du-joueur)) |
 | `DejaVu` | `NavinumAPI.DejaVu`, `api.dejaVu` | écrans et conseils montrés une seule fois : `vu(cle)`, `marquer(...cles)`, `effacer()` (voir [Écrans déjà vus](#écrans-déjà-vus)) |
 | `Rfid` | `NavinumAPI.Rfid`, `api.rfid` | badges : `surBadge()`, `ouvrirNfc()`, `disponible()`, `sources()` ; le reste est réservé au portail (voir [Badges](#badges)) |
 | `PosteDeJeu`, `Poste` | `api.poste` | écran enregistré du musée : `actif`, `terminer()`, `surFermeture()`, `signalerActivite()` ; `Poste` : pages de Navinum (voir [Écran du musée](#écran-du-musée)) |
@@ -699,6 +699,10 @@ location.assign(api.auth.urlConnexion());
 
 `api.auth.reprendre()` rend le joueur de l'appareil (ou null) sans quitter la page. Sur une **borne partagée**, ne
 pas exiger de joueur : saisie du pseudo sur place, `api.auth.connecter({ pseudo, memoriser: false })`.
+
+**Jeu qui s'ouvre sans joueur** (0.104.0, #677) : `connecter({ pseudo })` dans le jeu au moment voulu, ou
+`api.auth.allerSeConnecter({ rubrique: 'compte' })` (`'creer'` : créer un compte) vers le portail, qui ramène ici. Si la personne
+renonce, `reprendre()` rend `null` et on peut redemander aussitôt. Garder avant ce qui a été fait : `api.memoire.mettreEnAttente(etat)`.
 
 #### Interactif servi sur le sous-domaine des interactifs (#118)
 
@@ -820,6 +824,8 @@ await api.memoire.effacer();                       // recommencer de zéro
 - Un **objet JSON de 4 Ko au plus** (sinon erreur `VALIDATION`) ; `ecrire()` remplace l'état en entier.
 - Navinum n'en lit pas le contenu ; il est exporté et effacé avec les données du joueur (RGPD).
 - Sans joueur connecté : `lire()` rend `null`, `ecrire()` n'enregistre rien et rend `null`.
+- En attendant un joueur (0.104.0) : `mettreEnAttente(etat)` garde l'état dans l'onglet, `attente()` le rend (rechargement, retour de
+  la connexion), `oublierAttente()` une fois écrit dans la mémoire du joueur. Rien en mode borne ni sur un écran du musée.
 - Les appels passent l'un après l'autre, dans l'ordre (0.85.0).
 
 ---
@@ -840,7 +846,8 @@ await api.dejaVu.effacer();                         // « Revoir l'aide »
 
 - Gardé dans la mémoire du joueur sous la clé réservée `_dejaVu`, **à part** de l'état du jeu : `api.memoire.lire()` ne
   la rend pas, `ecrire()` la garde, `api.memoire.effacer()` l'efface aussi.
-- Invité : retenu tant que dure sa session. Sans joueur ou sans Navinum : le temps de la page.
+- Invité : retenu tant que dure sa session. Sans joueur ou sans Navinum : le temps de la page (gardées par le
+  joueur qui s'y connecte ensuite, 0.104.0).
 - **Jamais bloquant** : rien ne rejette. Réseau en erreur, ou plus de 2 s d'attente : `vu()` rend `false`, l'écran se
   montre. `marquer()` et `effacer()` rendent `false` si Navinum n'a rien enregistré ; repris à l'écriture suivante.
 - 1 Ko de clés au plus, pris sur les 4 Ko de la mémoire : au-delà, les plus anciennes sont oubliées. L'état du jeu

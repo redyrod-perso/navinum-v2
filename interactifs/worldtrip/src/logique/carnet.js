@@ -159,6 +159,23 @@ export function memoireAEcrire({ carnet, destination, options, missions, voyage 
     }, TAILLE_MEMOIRE);
 }
 
+/**
+ * Voyage commencé sans joueur (`visite`) réuni à celui du joueur qui arrive (`joueur`), tous deux lus par lireMemoire() (#677).
+ * Rien ne se perd dans le carnet ; missions et réglages sont ceux du joueur. Destination : la sienne, sauf si `memeVille` (il
+ * revient de la connexion demandée ici), et jamais aux dépens d'une mission en cours, qui se joue dans sa ville.
+ */
+export function reunir(joueur, visite, voyage, { memeVille = false } = {}) {
+    const connus = clesDuVoyage(voyage);
+    const ensemble = (cle) => connus[cle].filter((c) => joueur.carnet[cle].includes(c) || visite.carnet[cle].includes(c));
+    const ici = memeVille && !joueur.missions.enCours;
+    return {
+        ...joueur,
+        carnet: { lieux: ensemble('lieux'), objets: ensemble('objets'), decouverts: ensemble('decouverts') },
+        destination: ici ? visite.destination : joueur.destination,
+        dernierNiveau: (ici ? visite.dernierNiveau : null) ?? joueur.dernierNiveau ?? visite.dernierNiveau,
+    };
+}
+
 /** Ajoute un lieu visité ou un objet ramassé (sans doublon, dans l'ordre du voyage). Rend un nouveau carnet. */
 export function visiter(carnet, destination, voyage) {
     const cle = cleLieu(destination);

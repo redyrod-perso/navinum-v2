@@ -29,7 +29,9 @@
   en déplie une : `/connexion#connexion-compte` (retour de « Mot de passe oublié ») et `/connexion#connexion-creer`
   (« Créer un compte » du profil d'un invité). Les formulaires sont envoyés par le script ; sans lui, ils reviennent au même
   écran (POST `/connexion`, sans effet), qui dit que JavaScript est nécessaire (#606). Un interactif hors borne appelle `api.auth.exigerJoueur()` : joueur de l'appareil
-  repris (tous modes, `api.auth.reprendre()`), sinon écran de connexion du portail puis retour. Interactif hébergé
+  repris (tous modes, `api.auth.reprendre()`), sinon écran de connexion du portail puis retour. WorldTrip s'ouvre sans joueur et
+  demande le pseudo dans le jeu, à la première action à garder (#677) ; « J'ai déjà un compte » y passe par
+  `api.auth.allerSeConnecter()`, et Fermer ramène au jeu sans joueur. Interactif hébergé
   ouvert sans `?nv=` (#173) : la connexion crée un lancement sans étape (`POST /api/portail/interactifs/{id}/lancer`,
   Bearer obligatoire) et renvoie avec `?nv=` ; joueur déjà connecté : renvoyé aussitôt ; jamais de boucle
   (`exigerJoueur()` rejette `NON_IDENTIFIE` au second retour sans joueur). Le quiz ne demande

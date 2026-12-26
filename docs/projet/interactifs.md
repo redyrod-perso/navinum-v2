@@ -1413,7 +1413,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   d'intérêt, qui grossissent à l'approche, avec l'étiquette « nom · distance » à portée (en contour, avec « Derrière ·
   35 m » sur le plus proche, quand un bâtiment les cache : `src/logique/vue.js`) ; bouton d'action (« Parler »,
   « Examiner ») ; **carnet de voyage** (lieux visités, objets trouvés, cases « à trouver ») et réglages gardés par
-  **`api.memoire`** (rien sans joueur connecté : le carnet vit alors le temps de la visite) ; **« Autour de moi »**
+  **`api.memoire`** (sans joueur, il attend dans l'onglet jusqu'au pseudo demandé à la première mission ou au premier objet, #677) ; **« Autour de moi »**
   (Tab) : liste des points avec leur distance, le personnage marche seul jusqu'à celui choisi (chemin A* sur une grille,
   testé) ; menu (Échap : qualité, vitesse de la caméra, axe vertical, mouvements réduits, couleur du personnage parmi
   les 6 `--nv-joueur-*`, aide). Panneaux en `<dialog>` modal ; eau teintée par le thème (le ciel et la brume viennent de la scène depuis #616).

@@ -82,6 +82,9 @@
   pas le contenu (socle générique). Librairie : `api.memoire`.
 - Écrans déjà vus (`api.dejaVu`, #579) : rangés par la librairie dans ce même `etat`, sous la clé réservée `_dejaVu`
   (liste de textes, 1 Ko au plus) ; aucune route ni règle côté serveur. Ils sont donc dans l'export RGPD.
+- Visiteur sans joueur (#677) : `api.memoire.mettreEnAttente()` garde l'état dans l'onglet seulement (`sessionStorage`), jamais chez
+  Navinum, jamais en mode borne ni sur un écran du musée ; effacé une fois repris par le joueur, à la déconnexion et par « Ce
+  n'est pas moi ».
 - RGPD : dans l'export (`memoireDesInteractifs`), effacée à la suppression du compte et donc à la purge des invités.
 
 ### Badges des visiteurs (#5)

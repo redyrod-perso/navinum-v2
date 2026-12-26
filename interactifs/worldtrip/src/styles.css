@@ -441,6 +441,12 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 .wt-panneau__actions { display: flex; flex-wrap: wrap; gap: var(--nv-esp-2); margin-top: var(--nv-esp-3); }
 .wt-panneau .nv-bouton { min-height: 44px; }
 
+/* « Choisis un pseudo » (#677) : en haut de l'écran, champ et « Jouer » côte à côte, pour rester visibles clavier ouvert */
+.wt-panneau--pseudo { margin-top: max(var(--nv-esp-3), env(safe-area-inset-top)); }
+.wt-pseudo { display: flex; align-items: flex-end; gap: var(--nv-esp-2); margin-bottom: var(--nv-esp-2); }
+.wt-pseudo__champ { flex: 1; min-width: 0; margin-bottom: 0; }
+.wt-panneau--pseudo .nv-alerte, .wt-panneau--pseudo .nv-doux { margin-block: 0 var(--nv-esp-2); }
+
 /* Dialogue : bulle en bas en portrait, panneau à droite en paysage */
 .wt-panneau--dialogue { margin: auto auto max(var(--nv-esp-3), env(safe-area-inset-bottom)); width: min(40rem, calc(100% - 2 * var(--nv-esp-3))); }
 .wt-panneau--dialogue::backdrop { background: transparent; }

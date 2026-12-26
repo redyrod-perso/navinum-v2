@@ -80,8 +80,8 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
   aide (commandes au clavier et au doigt), « Reprendre ». Chaque réglage s'applique aussitôt.
 - **Mémoire du joueur** (`api.memoire`, 4 Ko au plus) : version 6 depuis #574 (dernier niveau joué) ; version 5 depuis #492 (lieux découverts de la carte ; version 4
   depuis #484, version 3 depuis #392, voir « Lot 3, partie 1/2 »), `options: { qualite, sensibilite, inverser, reduit, couleur, parleSeul, touchesVues }` (`touchesVues`, #513 : rappel des touches déjà montré déplié), relue et vérifiée au chargement (`src/logique/carnet.js`), écrite à
-  chaque objet ramassé et à la fermeture du menu. **Sans joueur connecté**, rien n'est gardé : le carnet vit le temps
-  de la visite (dit dans le carnet).
+  chaque objet ramassé et à la fermeture du menu. **Sans joueur**, elle
+  attend dans l'onglet (voir « Jouer sans compte », #677) ; en mode borne ou sur un écran du musée, rien n'est gardé.
 - **Raccourcis** : E, J et Échap partout hors des panneaux ; Tab et Entrée seulement quand le focus est sur la scène
   (il y va à l'entrée), pour garder leur rôle sur les boutons ; Maj+Tab parcourt les boutons du HUD.
 - **Panneaux** : `<dialog>` modal (focus gardé dedans, Échap pour fermer, focus rendu à la scène) ; commandes du jeu
@@ -239,7 +239,7 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   se joue alors avec le PNJ de la mission. Devant un objet, le panneau a « Lire la fiche », repliée (#575) : la fiche elle-même ne
   s'ouvre pas tant que l'étape est en cours. Un PNJ qui a une mission à confier ouvre « Nouvelle mission » (titre,
   introduction, consignes des étapes, « Accepter », « Plus tard ») au lieu de son dialogue ; une fois la mission
-  réussie, son dialogue revient. Une seule mission à la fois ; sans joueur connecté, pas de mission (message).
+  réussie, son dialogue revient. Une seule mission à la fois ; sans joueur, « Accepter » demande d'abord un pseudo (#677).
 - **Mission en cours** dans le HUD : une ligne « ! L'étal de Rosa 1/2 · consigne… » (#513), qui déplie au toucher ou
   au clic le détail : titre, « Étape 2/3 », barre par étape (faites, en cours), consigne entière (`aria-expanded`).
 - **Panneaux** : en paysage court, l'étape passe sur deux colonnes (textes à gauche, qui défilent seuls ; choix et
@@ -1350,6 +1350,23 @@ costume, près de l'endroit où finit la mission : tirage sépia sur un carton, 
 - **Ne bloque jamais** : « Continuer » est là avant la photo ; modèle absent, aucune place ou rendu en échec → « La plaque est
   voilée », ou pas de panneau si l'échec est déjà connu. À plusieurs, la photo attend qu'un panneau ouvert se ferme.
 - **Tests** : `tests/photo.test.js`. Manifeste **0.81.0**. Socle et librairie : rien de plus que #669.
+
+## Jouer sans compte, avec un pseudo (#677)
+
+- **Quand** : on entre et on se promène sans rien donner. À la première mission acceptée ou au premier objet mis dans le carnet,
+  « Choisis un pseudo » s'ouvre dans le jeu (`src/ecrans/pseudo.js`) : pseudo déjà proposé et modifiable, « Jouer », « J'ai déjà un
+  compte ». L'action demandée se fait aussitôt après « Jouer » (`avecJoueur()` de `src/main.js`).
+- **Refermé sans pseudo** : rien n'est fait, la promenade continue, et l'action suivante le redemande.
+- **Voyage en attente** (`src/joueur.js`) : sans joueur, la même mémoire est gardée dans l'onglet (`api.memoire.mettreEnAttente()`) :
+  ville, carnet et réglages survivent à un rechargement et à l'aller-retour vers la connexion du portail, même annulé.
+- **Un joueur arrive** : sans mémoire, il reprend ce voyage tel quel. S'il en avait déjà un, `reunir()`
+  (`src/logique/carnet.js`) additionne les carnets et garde ses missions et ses réglages ; la ville est celle qu'il vient de quitter
+  pour se connecter, sauf mission en cours, qui se joue dans la sienne.
+- **Mémoire illisible au chargement** (réseau) : promenade sans joueur, sans écrire par-dessus son voyage ; retrouvé à la première
+  action.
+- **Mode borne, écran du musée** : rien de tout cela (`pseudoPossible()`), le joueur vient du portail.
+- **Tests** : `tests/joueur.test.js`, et « visiteur sans compte » de `tests/parties/specs/worldtrip.spec.js`. Manifeste **0.82.0**, librairie
+  0.104.0.
 
 ## Recette du Sprint 17 : fusion des tickets #512 à #521
 

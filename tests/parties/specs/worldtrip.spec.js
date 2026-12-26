@@ -485,3 +485,35 @@ test('#503 : lien d\'une partie ouverte sans être connu du jeu : connexion par 
     await capture(nour.page, 'worldtrip-ouverte');
     await fermer(malo, nour);
 });
+
+test('#677 : visiteur sans compte, un pseudo à la première mission ; tout est retrouvé au rechargement', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, locale: 'fr-FR' });
+    const page = await context.newPage();
+    const catalogue = await (await context.request.get(`${NAVINUM_URL}/api/portail/catalogue`)).json();
+    const etape = catalogue.expositions.flatMap((e) => e.parcours).find((p) => p.libelle === 'Bordeaux vers 1880').etapes[0];
+    const { url } = await (await context.request.post(`${NAVINUM_URL}/api/portail/etapes/${etape.id}/lancer`)).json();
+    await page.goto(`${url}${url.includes('?') ? '&' : '?'}debug&tutoriel=non&niveau=decouverte`);
+    await entrer({ page });
+    // Devant Pierrot, sans marcher jusqu'à lui
+    await page.evaluate(() => {
+        const { jeu } = window.worldtrip;
+        jeu.monde.teleporterPres(jeu.voyage[0].points.find((p) => p.donnees?.nom === 'Pierrot'));
+    });
+    const accepter = async () => {
+        await page.getByRole('button', { name: /^Parler/ }).click();
+        await page.getByRole('button', { name: 'Accepter' }).click();
+    };
+    const panneau = page.getByRole('dialog', { name: 'Choisis un pseudo' });
+    await accepter();
+    await panneau.getByRole('button', { name: 'Fermer' }).click();
+    await expect(enScene(page)).toBeVisible(); // la promenade continue
+    await accepter(); // et il revient
+    await panneau.getByLabel('Ton pseudo').fill('Léa');
+    await panneau.getByRole('button', { name: 'Jouer' }).click();
+    const enCours = () => page.evaluate(() => [window.worldtrip?.jeu.joueur?.pseudo, window.worldtrip?.jeu.missions.enCours?.id]);
+    await expect.poll(enCours).toEqual(['Léa', 'gabarrier-decouverte']);
+    await page.reload();
+    await entrer({ page });
+    expect(await enCours()).toEqual(['Léa', 'gabarrier-decouverte']);
+    await context.close();
+});

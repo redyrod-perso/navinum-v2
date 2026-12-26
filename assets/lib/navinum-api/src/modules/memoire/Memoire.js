@@ -1,5 +1,8 @@
 import { NetworkError } from '../../core/Errors.js';
 
+/** Clé de session (onglet) : état d'un visiteur sans joueur, en attendant qu'il choisisse un pseudo ou se connecte (#677). */
+const ATTENTE = 'navinum.memoireEnAttente';
+
 /**
  * Mémoire du joueur pour cet interactif (#176) : un petit état JSON (dernier niveau atteint, record personnel,
  * options…) gardé par Navinum, propre au joueur connecté et à l'interactif. Il suit le joueur d'un appareil à
@@ -9,6 +12,7 @@ import { NetworkError } from '../../core/Errors.js';
  * - Navinum n'en lit pas le contenu : chaque interactif y met ce qu'il veut.
  * - Il est exporté et effacé avec les données du joueur (RGPD).
  * - Sans joueur connecté (ou sans interactif connu), rien n'est lu ni écrit : `lire()` rend `null`.
+ * - Un jeu qui s'ouvre sans joueur garde ce qui a déjà été fait avec `mettreEnAttente()`, le temps de l'onglet.
  * - Les appels passent **l'un après l'autre**, dans l'ordre : deux écritures rapprochées ne se croisent pas.
  * - Les écrans déjà vus ({@link DejaVu}) sont rangés à part dans cet état, sous la clé réservée `_dejaVu` : `lire()` ne
  *   la rend pas, `ecrire()` la garde.
@@ -88,6 +92,65 @@ export class Memoire {
     }
 
     /**
+     * Garde l'état d'un visiteur **sans joueur**, dans cet onglet seulement (#677) : il survit à un rechargement et à
+     * l'aller-retour vers la connexion du portail. Une fois le joueur là, le jeu le lit ({@link Memoire#attente}), le réunit à la
+     * mémoire du joueur, l'écrit par `ecrire()`, puis l'oublie. « Ce n'est pas moi » et la déconnexion l'effacent.
+     *
+     * Jamais sur un écran du musée ni en mode borne (appareil partagé), ni quand un joueur est connecté.
+     *
+     * @param {Object} etat - Objet JSON, comme pour `ecrire()`
+     * @returns {boolean} `true` si l'état est gardé
+     *
+     * @example
+     * if (api.auth.joueur()) await api.memoire.ecrire(etat);
+     * else api.memoire.mettreEnAttente(etat);
+     */
+    mettreEnAttente(etat) {
+        const interactif = this.interactif();
+        if (etat === null || typeof etat !== 'object' || Array.isArray(etat)) return false;
+        if (!interactif || this.partage() || this.api.auth.joueur()) return false;
+        try {
+            globalThis.sessionStorage.setItem(ATTENTE, JSON.stringify({ interactif, etat }));
+            return true;
+        } catch (e) { return false; } // stockage indisponible ou plein
+    }
+
+    /**
+     * État gardé par {@link Memoire#mettreEnAttente} pour cet interactif, ou `null`. Il reste gardé : l'oublier une fois repris.
+     * @returns {Object|null}
+     *
+     * @example
+     * const joueur = await api.auth.reprendre();
+     * const attente = api.memoire.attente();
+     * let etat = joueur ? await api.memoire.lire() : null;
+     * if (attente) etat = reunir(etat, attente);          // au jeu de décider ce qui l'emporte
+     * if (joueur && attente) {
+     *     await api.memoire.ecrire(etat);
+     *     api.memoire.oublierAttente();
+     * }
+     */
+    attente() {
+        if (this.partage()) return null;
+        try {
+            const garde = JSON.parse(globalThis.sessionStorage.getItem(ATTENTE) || 'null');
+            return garde && garde.interactif === this.interactif() && garde.etat && typeof garde.etat === 'object' ? garde.etat : null;
+        } catch (e) { return null; }
+    }
+
+    /** Oublie l'état en attente (repris par le joueur). Sans effet s'il n'y en a pas. */
+    oublierAttente() {
+        try { globalThis.sessionStorage?.removeItem(ATTENTE); } catch (e) { /* stockage indisponible */ }
+    }
+
+    /**
+     * Appareil partagé : rien n'y reste d'un visiteur à l'autre.
+     * @private
+     */
+    partage() {
+        return Boolean(this.api.poste?.actif) || this.api.contexte?.config?.modeBorne === true;
+    }
+
+    /**
      * Écrit les clés vues qui attendent, sans toucher à l'état du jeu, relu juste avant (voir {@link DejaVu}).
      * @private
      */
@@ -144,13 +207,21 @@ export class Memoire {
     }
 
     /**
+     * Interactif visé : celui demandé, celui du lancement, puis celui du manifeste.
+     * @private
+     */
+    interactif(options = {}) {
+        return options.interactif ?? this.api.contexte?.interactif?.id ?? this.api.configuration.manifest?.id ?? null;
+    }
+
+    /**
      * Joueur et interactif visés, ou null si l'un manque.
      * @returns {{token: string, interactif: string, joueur: string}|null}
      * @private
      */
     cible(options = {}) {
         const { token, id } = this.api.auth.joueur() ?? {};
-        const interactif = options.interactif ?? this.api.contexte?.interactif?.id ?? this.api.configuration.manifest?.id ?? null;
+        const interactif = this.interactif(options);
         return token && interactif ? { token, interactif, joueur: id ?? token } : null;
     }
 }

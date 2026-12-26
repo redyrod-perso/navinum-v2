@@ -400,6 +400,31 @@ export class Auth {
     }
 
     /**
+     * Quitte le jeu pour l'écran de connexion du portail, qui ramène ensuite ici (« J'ai déjà un compte »). Pour un jeu qui
+     * s'ouvre sans joueur ; un jeu qui en exige un appelle {@link Auth#exigerJoueur}. Au retour, `reprendre()` rend le joueur,
+     * ou null si la personne a renoncé : rien n'est perdu, et on peut le redemander aussitôt.
+     *
+     * Garder d'abord ce qui a déjà été fait sans joueur : `api.memoire.mettreEnAttente(etat)`.
+     *
+     * @param {Object} [options]
+     * @param {string} [options.retour] - Page où revenir (par défaut la page courante)
+     * @param {'compte'|'creer'} [options.rubrique] - Partie de l'écran déjà dépliée : se connecter, ou créer un compte
+     *
+     * @example
+     * boutonCompte.onclick = () => api.auth.allerSeConnecter({ rubrique: 'compte' });
+     */
+    allerSeConnecter({ retour, rubrique } = {}) {
+        let changer = false;
+        try {
+            changer = globalThis.sessionStorage?.getItem(CHANGER_JOUEUR) === '1';
+            if (changer) globalThis.sessionStorage.removeItem(CHANGER_JOUEUR);
+        } catch (e) { /* stockage indisponible */ }
+        if (typeof window === 'undefined' || !window.location) return;
+        const ancre = rubrique === 'compte' || rubrique === 'creer' ? `#connexion-${rubrique}` : '';
+        window.location.assign(this.urlConnexion(retour, { changer }) + ancre);
+    }
+
+    /**
      * Annonce un changement de joueur pour le prochain passage par la connexion du portail ({@link Auth#exigerJoueur}),
      * même après un rechargement de la page (« Ce n'est pas moi » du bandeau). Sans stockage de session : sans effet.
      */
@@ -434,15 +459,8 @@ export class Auth {
             throw erreurs.creer('NON_IDENTIFIE',
                 'Le joueur connecté au portail n’a pas pu être transmis au jeu. Ouvre-le depuis le portail Navinum.');
         }
-        let changer = false;
-        try {
-            changer = globalThis.sessionStorage?.getItem(CHANGER_JOUEUR) === '1';
-            if (changer) globalThis.sessionStorage.removeItem(CHANGER_JOUEUR);
-        } catch (e) { /* stockage indisponible */ }
-        if (typeof window !== 'undefined' && window.location) {
-            try { globalThis.sessionStorage?.setItem(CONNEXION_DEMANDEE, String(Date.now())); } catch (e) { /* stockage indisponible */ }
-            window.location.assign(this.urlConnexion(retour, { changer }));
-        }
+        try { globalThis.sessionStorage?.setItem(CONNEXION_DEMANDEE, String(Date.now())); } catch (e) { /* stockage indisponible */ }
+        this.allerSeConnecter({ retour });
         return new Promise(() => {});
     }
 
@@ -646,11 +664,13 @@ export class Auth {
 
     /**
      * Oublie le joueur sur cet appareil sans le déconnecter côté serveur (« Ce n'est pas moi »). La partie multijoueur
-     * gardée pour y revenir est oubliée avec lui (#532) : le joueur suivant arrive au menu du jeu.
+     * gardée pour y revenir est oubliée avec lui (#532) : le joueur suivant arrive au menu du jeu. Ce qui attendait un joueur
+     * ({@link Memoire#mettreEnAttente}) aussi.
      */
     oublier() {
         this.joueurCourant = null;
         this.stockage.effacer();
+        this.api.memoire?.oublierAttente();
         new Stockage(this.api.config, PARTIE_STORAGE_KEY).effacer();
         this.notifier(null);
     }

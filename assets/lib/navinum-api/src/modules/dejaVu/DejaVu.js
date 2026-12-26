@@ -18,7 +18,8 @@ function octets(valeur) {
  *
  * - Gardé dans la mémoire du joueur ({@link Memoire}), **à part** de l'état du jeu : ni `marquer()` ni `effacer()` ne
  *   touchent à ce que le jeu y a mis, et `api.memoire.ecrire()` garde les clés vues.
- * - Joueur invité : retenu tant que dure sa session. Sans joueur ou sans Navinum : le temps de la page.
+ * - Joueur invité : retenu tant que dure sa session. Sans joueur ou sans Navinum : le temps de la page. Un joueur qui se
+ *   connecte ensuite dans la même page les garde (#677), sauf sur un écran du musée.
  * - **Jamais bloquant** : aucune de ces méthodes ne rejette. Réseau en erreur ou trop lent (2 s) : `vu()` rend `false`,
  *   l'écran se montre. Une clé marquée est vue aussitôt dans la page, puis renvoyée à l'écriture suivante si besoin.
  * - 1 Ko de clés au plus, pris sur les 4 Ko de la mémoire du joueur : au-delà, les plus anciennes sont oubliées. Si le
@@ -129,7 +130,12 @@ export class DejaVu {
      */
     page(cible) {
         const nom = cible ? JSON.stringify([cible.joueur, cible.interactif]) : '';
-        if (!this.pages.has(nom)) this.pages.set(nom, { vus: new Set(), attente: new Set(), gardees: null, remise: 0, lecture: null });
+        if (!this.pages.has(nom)) {
+            // Vues sans joueur dans cette page (#677) : elles passent au joueur qui arrive, écrites avec la suite
+            const avant = cible && !this.api.poste?.actif ? this.pages.get('')?.vus ?? [] : [];
+            this.pages.set(nom, { vus: new Set(avant), attente: new Set(avant), gardees: null, remise: 0, lecture: null });
+            if (cible) this.pages.delete('');
+        }
         return this.pages.get(nom);
     }
 

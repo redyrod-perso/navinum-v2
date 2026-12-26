@@ -652,6 +652,63 @@ test('memoire : lire, écrire (remplace) et effacer l’état du joueur pour l�
     assert.equal(await api.memoire.lire(), null);
 });
 
+/** `sessionStorage` de l'onglet, le temps d'un test. */
+function onglet(t) {
+    const session = new Map();
+    global.sessionStorage = { getItem: (k) => session.get(k) ?? null, setItem: (k, v) => session.set(k, v), removeItem: (k) => session.delete(k) };
+    t.after(() => { delete global.sessionStorage; });
+    return session;
+}
+
+test('memoire (#677) : sans joueur, l’état attend dans l’onglet, pour cet interactif, jusqu’à l’arrivée du joueur', async (t) => {
+    const routes = { 'POST /api/visiteur/invite': { status: 201, body: { visiteur: { id: 'v1', pseudo: 'Léa', anonyme: true }, token: 'nvv2.lea' } } };
+    const api = makeApi(routes);
+    assert.equal(api.memoire.attente(), null, 'sans stockage de session : rien, sans erreur');
+    onglet(t);
+    assert.equal(api.memoire.mettreEnAttente({ ville: 2 }), false, 'interactif inconnu');
+    api.configuration.manifest = { id: 'i1' };
+    for (const non of [null, [1], 'x']) assert.equal(api.memoire.mettreEnAttente(non), false);
+    assert.equal(api.memoire.mettreEnAttente({ ville: 2 }), true);
+
+    const recharge = makeApi(routes); // page rechargée, même onglet
+    recharge.configuration.manifest = { id: 'i2' };
+    assert.equal(recharge.memoire.attente(), null, 'autre interactif');
+    recharge.configuration.manifest = { id: 'i1' };
+    assert.deepEqual(recharge.memoire.attente(), { ville: 2 });
+
+    await recharge.auth.connecter({ pseudo: 'Léa' });
+    assert.deepEqual(recharge.memoire.attente(), { ville: 2 }, 'le jeu la reprend, puis l’oublie');
+    assert.equal(recharge.memoire.mettreEnAttente({ ville: 3 }), false, 'joueur connecté : ecrire()');
+    recharge.auth.oublier();
+    assert.equal(recharge.memoire.attente(), null, '« Ce n’est pas moi » : rien pour la personne suivante');
+});
+
+test('memoire (#677) : rien n’attend sur un appareil partagé', (t) => {
+    onglet(t);
+    const api = makeApi({});
+    api.configuration.manifest = { id: 'i1' };
+    api.memoire.mettreEnAttente({ ville: 2 });
+    api.contexte = { config: { modeBorne: true }, interactif: { id: 'i1' } };
+    assert.equal(api.memoire.attente(), null);
+    assert.equal(api.memoire.mettreEnAttente({ ville: 1 }), false);
+});
+
+test('auth (#677) : allerSeConnecter, annulable et redemandé aussitôt ; changement de joueur transmis une fois', async (t) => {
+    const session = onglet(t);
+    const visites = [];
+    global.window = { location: { href: 'https://jeux.test/x/?nv=abc', assign: (u) => visites.push(u) } };
+    t.after(() => { delete global.window; });
+    const api = makeApi({}, { baseURL: 'https://musee.test/' });
+    const base = 'https://musee.test/connexion?retour=' + encodeURIComponent('https://jeux.test/x/?nv=abc');
+    api.auth.changerJoueur();
+    api.auth.allerSeConnecter({ rubrique: 'compte' });
+    api.auth.allerSeConnecter({ rubrique: 'creer' });
+    api.auth.allerSeConnecter({ rubrique: 'autre' });
+    assert.deepEqual(visites, [`${base}&changer=1#connexion-compte`, `${base}#connexion-creer`, base]);
+    assert.equal(session.size, 0, 'revenir sans joueur n’est pas un échec');
+    assert.equal(await api.auth.reprendre(), null);
+});
+
 test('memoire : l’interactif du lancement passe avant celui du manifeste', async () => {
     const api = makeApi({
         'POST /api/visiteur/invite': { status: 201, body: { visiteur: { id: 'v1', pseudo: 'Léa', anonyme: true }, token: 'nvv2.lea' } },

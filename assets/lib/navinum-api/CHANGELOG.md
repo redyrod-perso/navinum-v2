@@ -7,6 +7,18 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.104.0] - 2026-12-26
+
+### Added
+- `api.memoire.mettreEnAttente(etat)`, `attente()` et `oublierAttente()` : ce qu'un visiteur a fait **sans joueur**, gardé dans l'onglet
+  jusqu'à ce qu'il choisisse un pseudo ou se connecte. Jamais en mode borne ni sur un écran du musée ; effacé par la déconnexion et « Ce
+  n'est pas moi » (#677).
+- `api.auth.allerSeConnecter({ retour, rubrique })` : connexion du portail avec retour au jeu, pour un jeu qui s'ouvre sans joueur. On
+  peut y renoncer et redemander aussitôt, contrairement à `exigerJoueur()`.
+
+### Changed
+- `api.dejaVu` : les clés marquées sans joueur passent au joueur qui se connecte ensuite dans la même page (pas sur un écran du musée).
+
 ## [0.103.0] - 2026-12-26
 
 ### Added
