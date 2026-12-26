@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cadrer, placerCamera, projeter } from '../../assets/portail/chemin/camera.js';
 import { carrefourPossible, lignesPossibles, tracerCarrefour } from '../../assets/portail/chemin/carrefour.js';
-import { largeurEtiquette, largeurNom, placerEtiquette, placerNom, HAUT } from '../../assets/portail/chemin/etiquette.js';
+import { HAUT, largeurEtiquette, largeurNom, placerEtiquette, placerNom } from '../../assets/portail/chemin/etiquette.js';
 import { MARGE_SCENE, placeSurLigne } from '../../assets/portail/chemin/trace.js';
 import { texteJeu } from '../../assets/portail/progression.js';
 

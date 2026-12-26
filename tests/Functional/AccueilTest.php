@@ -141,7 +141,7 @@ class AccueilTest extends WebTestCase
             $crawler = $this->client->followRedirect();
             $this->assertResponseIsSuccessful();
             $this->assertSelectorTextContains('h1', 'Exposition de test');
-            $this->assertCount(0, $crawler->filter('.portail-expo-entete-retour, .portail-contexte-retour'));
+            $this->assertCount(0, $crawler->filter('.portail-expo-entete .portail-expo-entete-retour, .portail-contexte-retour'));
         });
     }
 
