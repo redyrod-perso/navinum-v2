@@ -6,17 +6,22 @@
 {% set jeu = ouverte ? index[ouverte] : null %}
 <dialog class="portail-presentation" data-portail--presentation-target="fenetre" aria-labelledby="portail-presentation-titre"{{ jeu ? ' open' }}
         data-action="cancel->portail--presentation#annuler close->portail--presentation#fermee animationend->portail--presentation#finAnimation">
-    <a class="portail-bulle-fermer" href="{{ fermer }}" data-action="portail--presentation#fermer" aria-label="Fermer, retour à l'exposition"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></a>
+    {# Toujours visible, au-dessus de ce qui défile (#674) #}
+    <div class="portail-presentation-entete">
+        <a class="portail-expo-entete-retour" href="{{ fermer }}" data-action="portail--presentation#fermer" aria-label="Retour à l'exposition" title="Retour à l'exposition"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></a>
+        <div class="portail-presentation-nom">
+            <p class="portail-surtitre" data-portail--presentation-target="parcours"{{ jeu and jeu.parcours ? '' : ' hidden' }}>{{ jeu ? jeu.parcours }}</p>
+            <h2 class="portail-presentation-titre" id="portail-presentation-titre" data-portail--presentation-target="titre">{{ jeu ? jeu.titre }}</h2>
+            <p class="portail-presentation-joueurs" data-portail--presentation-target="joueurs"{{ jeu and jeu.joueurs ? '' : ' hidden' }}>{{ jeu ? jeu.joueurs }}</p>
+        </div>
+    </div>
     {# Le texte défile quand il dépasse : atteignable au clavier, pour le faire défiler aux flèches #}
     <div class="portail-presentation-defile" tabindex="0" role="group" aria-labelledby="portail-presentation-titre">
         <div class="portail-presentation-images" data-portail--presentation-target="images"{{ jeu and jeu.images ? '' : ' hidden' }}>
             {% for image in jeu ? jeu.images : [] %}<img src="{{ image.adresse }}" alt="{{ image.texteAlternatif }}">{% endfor %}
         </div>
         <div class="portail-presentation-texte">
-            <p class="portail-surtitre" data-portail--presentation-target="parcours">{{ jeu ? jeu.parcours }}</p>
-            <h2 class="portail-presentation-titre" id="portail-presentation-titre" data-portail--presentation-target="titre">{{ jeu ? jeu.titre }}</h2>
             <p class="portail-presentation-etat" data-portail--presentation-target="detail"{{ jeu and not jeu.lancable ? '' : ' hidden' }}>{{ jeu and not jeu.lancable ? 'Bientôt disponible' }}</p>
-            <p class="portail-presentation-joueurs" data-portail--presentation-target="joueurs"{{ jeu and jeu.joueurs ? '' : ' hidden' }}>{{ jeu ? jeu.joueurs }}</p>
             {# Parties ouvertes de ce jeu (#500), remplies par portail--exposition : la liste, ou leur nombre pour qui ne peut pas les voir #}
             <div class="portail-presentation-parties" data-portail--exposition-target="partiesJeu" hidden>
                 <ul class="portail-joueurs portail-greffe-choix" data-portail--exposition-target="partiesJeuListe" aria-label="Parties qui attendent des joueurs"></ul>

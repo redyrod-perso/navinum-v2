@@ -141,7 +141,7 @@ class AccueilTest extends WebTestCase
             $crawler = $this->client->followRedirect();
             $this->assertResponseIsSuccessful();
             $this->assertSelectorTextContains('h1', 'Exposition de test');
-            $this->assertCount(0, $crawler->filter('.portail-expo-entete-retour, .portail-contexte-retour'));
+            $this->assertCount(0, $crawler->filter('.portail-expo-entete .portail-expo-entete-retour, .portail-contexte-retour'));
         });
     }
 
@@ -272,6 +272,41 @@ class AccueilTest extends WebTestCase
         $this->assertCount(1, $crawler->filter('.portail-ligne .portail-scene'));
         $this->assertSame($jeu->attr('data-etape'), $crawler->filter('.portail-accueil--expo')->attr('data-ouverte'));
         $this->assertCount(1, $crawler->filter('dialog.portail-presentation[open]'));
+    }
+
+    /** En haut de la page d'un jeu (#674) : retour, parcours, nom, joueurs, puis l'image et le texte ; plus de croix. */
+    public function testEnTeteDeLaPageDUnJeu(): void
+    {
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $parcours = $em->getRepository(Parcours::class)->findOneBy(['libelle' => 'Parcours découverte (test)']);
+        $adresse = '/expositions/exposition-de-test/parcours-decouverte-test/'.$parcours->getParcoursInteractifs()->first()->getSlug();
+        $id = $parcours->getId()->toRfc4122();
+        $connexion = $em->getConnection();
+
+        $page = $this->client->request('GET', $adresse);
+        $this->assertResponseIsSuccessful();
+        $this->assertSame(['portail-presentation-entete', 'portail-presentation-defile', 'portail-presentation-bas'], $page->filter('dialog.portail-presentation')->children()->each(static fn (Crawler $bloc) => $bloc->attr('class')));
+        $retour = $page->filter('dialog.portail-presentation a[href="/expositions/exposition-de-test"]');
+        $this->assertCount(1, $retour, 'un seul lien de retour');
+        $this->assertSame('Retour à l\'exposition', $retour->attr('aria-label'));
+        $this->assertSame('portail--presentation#fermer', $retour->attr('data-action'));
+        $this->assertSame('portail-presentation-entete', $retour->ancestors()->first()->attr('class'));
+        $this->assertCount(0, $page->filter('dialog.portail-presentation .portail-bulle-fermer'), 'plus de croix');
+        $cibles = static fn (Crawler $page): array => $page->filter('.portail-presentation-nom > :not([hidden])')->each(static fn (Crawler $ligne) => $ligne->attr('data-portail--presentation-target'));
+        $this->assertSame(['parcours', 'titre'], array_slice($cibles($page), 0, 2));
+        $this->assertCount(1, $page->filter('.portail-presentation-nom > [data-portail--presentation-target="joueurs"]:last-child'));
+        $this->assertCount(1, $page->filter('.portail-presentation-defile > .portail-presentation-images:first-child + .portail-presentation-texte'));
+
+        // Parcours d'un seul jeu, du même nom que lui : pas de ligne vide
+        try {
+            $connexion->update('parcours', ['libelle' => 'Quiz : Thème de test'], ['id' => $id]);
+            $em->clear();
+            $page = $this->client->request('GET', $adresse);
+            $this->assertResponseIsSuccessful();
+            $this->assertSame('titre', $cibles($page)[0]);
+        } finally {
+            $connexion->update('parcours', ['libelle' => 'Parcours découverte (test)'], ['id' => $id]);
+        }
     }
 
     /** Présentation d'un jeu par son lien direct (#602) : complète dans la page, et rien n'est lancé tant qu'on n'a pas touché « Jouer ». */
