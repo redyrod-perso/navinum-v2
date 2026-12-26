@@ -131,7 +131,7 @@ export class VisiteurAPI extends BaseResource {
 
     /**
      * Profil privé du visiteur connecté (#91) : pseudo, avatar, et pour un compte e-mail, prénom, nom, date de
-     * naissance, code postal, ville, consentement newsletter.
+     * naissance, genre (`femme`, `homme` ou null, #669), code postal, ville, consentement newsletter.
      * @param {string} token
      * @returns {Promise<ProfilVisiteur>}
      * @throws {UnauthorizedError} code `NON_IDENTIFIE`

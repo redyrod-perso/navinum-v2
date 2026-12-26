@@ -128,7 +128,10 @@ class PartiesOuvertesTest extends WebTestCase
     {
         [$hote, $hoteId] = $this->compte('Hôte');
         [$lea, $leaId] = $this->compte('Léa');
+        // Genre (#669) : renseigné, il ne doit apparaître ni dans la partie, ni dans la liste
+        $this->assertSame('femme', $this->appel('PATCH', '/api/visiteur/moi/profil', $hote, ['genre' => 'femme'])['body']['genre']);
         [$id, $creee] = $this->partie($hote, 'Hôte');
+        $this->assertStringNotContainsString('femme', (string) json_encode($creee));
         $this->assertNull($creee['session']['ouverte'], 'fermée par défaut');
         $this->assertSame(0, $this->liste($lea)['total']);
 
@@ -148,6 +151,7 @@ class PartiesOuvertesTest extends WebTestCase
         $this->assertSame(['pseudo', 'avatar', 'avatarReglages'], array_keys($partie['hote']), 'de quoi dessiner son avatar (#500), rien d\'autre');
         $code = static::getContainer()->get(Parties::class)->get($this->parties[0])['code'];
         $brut = $this->appel('GET', '/api/portail/parties-ouvertes', $lea)['brut'];
+        $this->assertStringNotContainsString('femme', $brut, 'genre jamais montré');
         foreach ([$code, $hoteId, $leaId, $id] as $secret) {
             $this->assertStringNotContainsString($secret, $brut, 'jamais le code, le groupe ni un visiteur');
         }

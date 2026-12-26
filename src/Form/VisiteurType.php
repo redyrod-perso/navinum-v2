@@ -8,6 +8,7 @@ use App\Entity\Visiteur;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
@@ -65,8 +66,10 @@ class VisiteurType extends AbstractType
                 'label' => 'Email',
                 'required' => false,
             ])
-            ->add('genre', TextType::class, [
+            ->add('genre', ChoiceType::class, [
                 'label' => 'Genre',
+                'choices' => array_combine(array_map(ucfirst(...), Visiteur::GENRES), Visiteur::GENRES),
+                'placeholder' => 'Non précisé',
                 'required' => false,
             ])
             ->add('has_newsletter', CheckboxType::class, [

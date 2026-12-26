@@ -7,6 +7,14 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.103.0] - 2026-12-26
+
+### Added
+- `api.auth.genre()` : genre que le joueur a indiqué dans son profil (`'femme'`, `'homme'`), ou `null` (non renseigné, sans joueur,
+  invité, joueur venu par un badge, profil illisible). Facultatif et privé : prévoir un rendu pour `null`, ne pas l'envoyer aux autres
+  joueurs (#669).
+- `api.auth.profil()` et `api.auth.modifierProfil()` : champ `genre` (chaîne vide pour l'effacer), comptes seulement.
+
 ## [0.100.0] - 2026-12-25
 
 ### Added

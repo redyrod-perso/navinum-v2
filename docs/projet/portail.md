@@ -36,9 +36,14 @@
   plus de pseudo (sauf en mode borne, exposition sur place : saisie sur place).
   **Inscription courte et « Mon profil » (#91)** : création de compte = e-mail, mot de passe, pseudo, conditions
   d'utilisation obligatoires (`conditionsAcceptees`, date dans `Visiteur.conditionsAccepteesAt`) ; `/profil` :
-  pseudo, avatar, et pour un compte prénom, nom, date de naissance, code postal,
+  pseudo, avatar, et pour un compte prénom, nom, date de naissance, genre (#669), code postal,
   ville, newsletter (`App\Service\ProfilVisiteur`, `GET|PATCH /api/visiteur/moi/profil`, webhook
-  `visiteur.modifie`). Écartés : genre, CSP, adresse postale, mobile ; langue en attente (#111).
+  `visiteur.modifie`). Écartés : CSP, adresse postale, mobile ; langue en attente (#111).
+  **Genre (#669)** : facultatif, `femme`, `homme` ou vide (« Je préfère ne pas le dire », par défaut), compte seulement comme les
+  autres champs personnels ; liste `Visiteur::GENRES`, la même dans l'admin ; hors liste : 400 `VALIDATION`. Jamais demandé pour
+  jouer. Lu par son propriétaire seul : présent dans `/api/visiteur/moi/profil` et l'export, **absent** de `/api/visiteur/moi`, de
+  la présence, des parties, des classements et des webhooks (dont `champs` dit seulement qu'il a changé). Donnée et usage décrits
+  dans `/confidentialite#genre`.
   **Profil ouvert depuis un jeu (#542)** : `/profil/jeu` (`portail_profil_jeu`) = la même page (pseudo, avatar,
   compte, « Être vu ») sans les médailles, dans un gabarit sans en-tête, pied, présence ni popin de connexion (`_layout_jeu.html.twig`,
   `body.portail--jeu`), et **sans « Mon badge » ni « Mes données »** (export et suppression du compte restent sur le portail).
