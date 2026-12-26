@@ -77,6 +77,19 @@ export function texteDuCarton({ ville, annee }, lieux, position) {
 export const quiPose = (membres, tenues) => membres.filter((m) => m.moi || m.statut !== 'parti')
     .map((m) => ({ nom: m.nom, moi: m.moi, avatar: m.avatar, tenue: tenues[m.nom] ?? null }));
 
+/**
+ * Le compagnon sur la photo (#484 ; à plusieurs, un seul pour toute l'équipe, #691) : au bout du premier rang, à la même place chez
+ * tous. Il est petit : au second rang, on ne le verrait pas.
+ */
+export function avecCompagnon(personnes, compagnon) {
+    if (!compagnon) return personnes;
+    const place = auPremierRang(personnes.length + 1) - 1;
+    return [...personnes.slice(0, place), { ...compagnon, compagnon: true }, ...personnes.slice(place)];
+}
+
+/** Qui est flou : moi si j'ai bougé, les coéquipiers dont le nom est dans `noms` ; jamais le compagnon, même s'il porte le nom d'un joueur. */
+export const estFlou = (p, { moi, noms }) => !p.compagnon && (p.moi ? moi : noms.includes(p.nom));
+
 /** « a », « a et b », « a, b et c ». */
 export const enumerer = (noms) => (noms.length > 1 ? `${noms.slice(0, -1).join(', ')} et ${noms.at(-1)}` : noms[0] ?? '');
 
@@ -101,13 +114,14 @@ export function nomDuFichier({ ville, annee }) {
 const PAR_RANG = 4;
 const ECART = 0.72;
 const PROFONDEUR = 0.75;
+const auPremierRang = (n) => (n <= PAR_RANG ? n : Math.ceil(n / 2));
 
 /**
  * Places de `n` personnes, vues de l'appareil (qui regarde vers -avant) : [{ cote, avant, angle }], `cote` (m) vers la
  * droite du groupe, `avant` (m) vers l'appareil, `angle` : un peu tournées vers le milieu.
  */
 export function placesDuGroupe(n) {
-    const devant = n <= PAR_RANG ? n : Math.ceil(n / 2);
+    const devant = auPremierRang(n);
     return Array.from({ length: n }, (_, i) => {
         const arriere = i >= devant;
         const dansLeRang = arriere ? n - devant : devant;

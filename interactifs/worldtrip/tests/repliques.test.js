@@ -27,6 +27,6 @@ test('remplacements {nom}, {lieu}, {pnj}, et texte neutre sans valeur', () => {
 test('3 à 5 phrases par situation (sauf « On a tout vu ici ! »), sans accolade inconnue', () => {
     for (const [situation, liste] of Object.entries(REPLIQUES)) {
         if (situation !== 'toutVu') assert.ok(liste.length >= 3 && liste.length <= 5, situation);
-        for (const phrase of liste) assert.ok(!/\{(?!nom\}|lieu\}|pnj\}|quoi\}|cote\})/.test(phrase), phrase);
+        for (const phrase of liste) assert.ok(!/\{(?!nom\}|lieu\}|pnj\}|quoi\}|cote\}|joueur\})/.test(phrase), phrase);
     }
 });

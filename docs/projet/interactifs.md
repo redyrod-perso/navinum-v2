@@ -1525,13 +1525,13 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   manifeste 0.10.0) le suit, lui montre où aller (« Où aller ? », bouton du HUD ou touche C : étape en cours, mission
   à confier, puis ce qui reste à découvrir) et parle dans une bulle (une parole spontanée toutes les 20 s au plus,
   chacune annoncée). Personnage du jeu, pas un bot Navinum : il ne joue pas, n'envoie rien, ne connaît aucune
-  solution ; absent à plusieurs. Aucun changement du socle. Tests : `tests/compagnon.test.js`, `tests/repliques.test.js`.
+  solution ; à plusieurs, chacun le sien (#691). Aucun changement du socle. Tests : `tests/compagnon.test.js`, `tests/repliques.test.js`.
 - **Lou mène à l'objet demandé (#673, manifeste 0.84.0)** : champ public et facultatif `ouChercher` d'une collecte (un emplacement de
   la scène, à 15 m au plus de l'objet) : Lou et le repère de mission y mènent, puis au personnage une fois un objet ramassé là et pas
   encore refusé par le serveur ; la solution reste secrète. Sans ce champ, Lou dit que l'objet reste à trouver. Repères :
   « derrière le bâtiment · 35 m » (cible dans le dos : flèche de la ligne « À faire », #690). Le jeu de données `worldtrip` est à recharger après
   l'import du manifeste. Test des données : `JeuWorldTripMissionsTest::testLEndroitOuChercherEstPresDeLObjet`.
-- **Lot 5, partie 2/2 (#484)** : Lou accompagne les missions en voyage seul : sa tête et sa bulle en haut des panneaux
+- **Lot 5, partie 2/2 (#484)** : Lou accompagne les missions : sa tête et sa bulle en haut des panneaux
   d'étape et de réussite, `replique` facultative et **publique** par étape (manifeste 0.11.0, dite à l'ouverture),
   « Demander un indice à Lou · −5 XP » (même appel `partie.indice`, même prix ; aussi dans « Demander à Lou »),
   réactions aux verdicts (bravo, encouragement, « Tu veux un indice ? » à la 2e erreur) et danse à la fin, aide
@@ -1893,6 +1893,10 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   Lou, qui l'annonce et propose son aide. Champs d'étape facultatifs et publics `aChercher`, `aVoir`, et `ouChercher` pour les quiz et
   dialogues ; jeu de données à recharger. README du jeu, « Recette d'une ville ». Tests : `tests/a-faire.test.js`. Manifeste 0.95.0.
   **Socle : rien.**
+- **Lou en équipe (#691)** : à plusieurs, chaque joueur a sa Lou, sur son écran seulement. L'objet trouvé, le lieu vu ou l'objet refusé pour
+  l'étape en cours est dans l'état partagé (`trouve`) : l'objectif avance chez tous, et Lou dit grâce à qui. Elle se tait pendant un message
+  vocal ou un vote, donne les indices de l'équipe au même prix, et il n'y en a qu'une sur la photo. Coéquipiers allégés dans les crans
+  « basse » et « minimale ». Tests : `tests/lou-equipe.test.js`. Manifeste 0.96.0. **Socle : rien.**
 
 ### Poids et premier écran sur téléphone (#450)
 

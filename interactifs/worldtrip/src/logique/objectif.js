@@ -208,3 +208,15 @@ export function paroleDeLObjectif({ type, cible, quoi }) {
     const pnj = type === 'niveau' ? quoi : cible?.donnees && dansLaPhrase(cible.donnees.nom);
     return { situation, valeurs: { ...(pnj ? { pnj } : {}), ...(type === 'recherche' && quoi ? { quoi } : {}) } };
 }
+
+/**
+ * Avancée d'un coéquipier (#691, { type: 'etape' | 'objet' | 'lieu', joueur }) à dire avant l'objectif `objectif` qui en vient : { situation
+ * (src/logique/repliques.js), valeurs } ; situation null : rien à en dire.
+ */
+export function paroleDeLaNouvelle({ type, joueur }, { mission, rang }) {
+    if (type === 'etape') return { situation: 'nouvelleEtape', valeurs: { joueur } };
+    const etape = mission?.etapes[rang];
+    if (type === 'lieu' && etape?.aVoir) return { situation: 'nouvelleLieu', valeurs: { joueur, quoi: dansLaPhrase(etape.aVoir.nom) } };
+    if (type === 'objet' && etape?.ouChercher) return { situation: 'nouvelleObjet', valeurs: { joueur, quoi: etape.aChercher ?? 'l’objet demandé' } };
+    return { situation: null };
+}

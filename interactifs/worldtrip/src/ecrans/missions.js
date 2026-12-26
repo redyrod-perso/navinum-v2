@@ -61,7 +61,7 @@ const imageObjet = (objet) => objet.image ?? `images/${objet.forme}.svg`;
  * Collecte : un objet faux est rendu (il reste dans le carnet).
  * Rend { panneau, resolue({ par, texte, explication }), indices(liste) } : à plusieurs (#406), l'étape réglée par un
  * coéquipier (sa réponse et l'explication s'affichent, comme une bonne réponse) et les indices révélés à l'équipe.
- * `compagnon` (#484, voyage seul) : { nom, reagir(juste) } ou null. Sa tête et sa bulle (zone `role="status"`) en haut du
+ * `compagnon` (#484) : { nom, cout (d'un indice), discret (à plusieurs, #691 : ne dit pas la `replique`), reagir(juste) } ou null. Sa tête et sa bulle (zone `role="status"`) en haut du
  * panneau ; la `replique` de l'étape y est dite à l'ouverture ; « Demander un indice à Lou · −5 XP » remplace « Indice »
  * et l'indice révélé s'affiche dans sa bulle ; après chaque verdict, `reagir(juste)` rend sa phrase (ou null : il se
  * tait), dite après la réaction du personnage.
@@ -74,7 +74,7 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
     const derniere = rang === mission.etapes.length - 1;
     let fini = false;
     let indiceSuivant = null; // texte du bouton : « Indice », puis « Indice (2/3) »
-    const texteIndice = (suite = '') => (compagnon ? `Demander un indice à ${compagnon.nom} · −5 XP${suite ? ` ${suite}` : ''}` : `Indice${suite ? ` ${suite}` : ''}`);
+    const texteIndice = (suite = '') => (compagnon ? `Demander un indice à ${compagnon.nom} · ${compagnon.cout}${suite ? ` ${suite}` : ''}` : `Indice${suite ? ` ${suite}` : ''}`);
     // Compagnon : sa tête et sa bulle, lue par les lecteurs d'écran (« Lou : … »)
     const bulle = compagnon ? el('p', { class: 'wt-etape__bulle', role: 'status' }) : null;
     let minuterieLou = null;
@@ -234,7 +234,7 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
         },
     });
     // Sa réplique d'étape, dite à l'ouverture
-    louDit(etape.replique, 300);
+    if (!compagnon?.discret) louDit(etape.replique, 300);
     return {
         panneau,
         resolue({ par, texte: reponse, explication }) {

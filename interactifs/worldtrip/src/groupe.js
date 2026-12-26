@@ -22,6 +22,7 @@ import { embarquerCommun, lireFerryCommun, partirCommun, passerCommun } from './
 import { cleEpreuve, missionsDuVoyage } from './logique/missions.js';
 import { passerEquipeAuNiveau } from './logique/fin-niveau.js';
 import { lireTenue, quiPose } from './logique/photo.js';
+import { RIEN_TROUVE, avecTrouvailles, lireTrouvailles, nouvelleTrouvaille } from './logique/trouvailles.js';
 import { attendus, bougerSurLaPhoto, departDeLaPhoto, ecritLeDepart, lirePhotoCommune, pretPourLaPhoto } from './logique/photo-equipe.js';
 import { demanderIndice, preparerPartie } from './partie.js';
 
@@ -52,6 +53,8 @@ const groupe = {
     brut: null,
     /** Photo de l'équipe à l'écran (#656) : prévenue quand un joueur a bougé, ou null. */
     suiviPhoto: null,
+    /** Trouvaille en cours d'écriture (partagerTrouvailles()), ou null. */
+    trouvaille: null,
     /** Mission de l'équipe (`missionDuGroupe()`), ou null ; rangs des épreuves dont la fin a été traitée. */
     mission: null,
     finies: new Set(),
@@ -68,7 +71,7 @@ const groupe = {
     rebours: null,
     /**
      * Branchements du jeu (main.js) : { destination(), voyage(), limites(), avatar(), tenue() (promesse, #653), apparence(reglages), seul(),
-     * niveau() (niveau de la partie reçu ou changé, #574), niveaux() (identifiants connus), suivreNiveau() (le leader a fait passer l'équipe à un autre niveau, #684), entrer(rang), suivre(rang), equipe(), offres() (missions à confier, #503), fin(message), missionFermee() (mission solo dont la partie n'existe plus, #609), mission(m), missionFinie(m), consignes(lignes), voix(etat),
+     * niveau() (niveau de la partie reçu ou changé, #574), niveaux() (identifiants connus), suivreNiveau() (le leader a fait passer l'équipe à un autre niveau, #684), entrer(rang), suivre(rang), equipe(), offres() (missions à confier, #503), fin(message), missionFermee() (mission solo dont la partie n'existe plus, #609), mission(m), missionFinie(m), nouvelle({ type, joueur }) (un coéquipier a fait avancer la mission, #691), compagnon() (son nom, ou null), consignes(lignes), voix(etat),
      * message(titre, texte), lecture() (un coéquipier lit, a fini ou est entré, #581) }.
      */
     jeu: null,
@@ -295,6 +298,7 @@ function suivreMission(etat) {
         // Étape réglée par un coéquipier (ou par moi) : la suivante pour toute l'équipe
         const par = m.resolus.get(m.etape - 1)?.joueur;
         const qui = par && par !== etat.moi ? `${par} a réussi l’étape ${m.etape}. ` : '';
+        if (qui) groupe.jeu.nouvelle({ type: 'etape', joueur: par });
         annoncer(`${qui}Étape ${m.etape + 1} : ${m.mission.etapes[m.etape].consigne}.`);
     } else if (m && avant?.rang === m.rang && m.etape === avant.etape && !m.fini) {
         // Indice révélé à l'équipe (#530) : annoncé à chacun, avec qui l'a demandé
@@ -315,7 +319,7 @@ function majConsignes() {
     const titre = (id) => missionsDuVoyage(groupe.jeu.voyage()).find((m) => m.id === id)?.titre ?? null;
     const m = groupe.mission;
     const sansIndice = Boolean(m) && groupe.sansIndice === `${m.rang}:${m.etape}`;
-    const lignes = consignesDeLEquipe({ commun: groupe.commun, membres: membres(), mission: m, maintenant: horloge(), titre, sansIndice });
+    const lignes = consignesDeLEquipe({ commun: groupe.commun, membres: membres(), mission: m, maintenant: horloge(), titre, sansIndice, compagnon: groupe.jeu.compagnon() });
     groupe.aide = suivreAide(groupe.aide, m, membres().find((j) => j.moi)?.nom);
     groupe.jeu.consignes(lignes.map((l) => ({
         texte: l.texte,
@@ -348,16 +352,24 @@ const BOUTONS = {
  * « Indice » des consignes (#530) : l'indice suivant de l'étape en cours de la mission de l'équipe, demandé par ce joueur.
  * Le serveur le compte une fois et le publie à l'équipe (`x-navinum.epreuve.indices.equipe`) : il arrive à chacun par
  * l'état de la partie (suivreMission()). Plus d'indice : le bouton disparaît pour cette étape.
+ * `demande` (indicesDeLEquipe()) : ce que le joueur voyait en le demandant au compagnon (#691). Un indice arrivé depuis est rendu sans
+ * en payer un autre. Rend { texte, joueur? }, null (plus d'indice), ou undefined (rien demandé, ou échec déjà affiché).
  */
-async function indiceDeLEquipe() {
+export async function indiceDeLEquipe(demande = null) {
     const m = missionDeLEquipe();
-    if (!m || groupe.indiceEnCours) return;
+    if (!m || groupe.indiceEnCours) return undefined;
+    if (demande) {
+        if (demande.cle !== `${m.rang}:${m.etape}`) return undefined;
+        const arrive = m.indicesPar[demande.vus];
+        if (arrive) return arrive;
+    }
     groupe.indiceEnCours = true;
+    let r;
     try {
-        const r = await demanderIndice(m.etape);
+        r = await demanderIndice(m.etape);
         // Plus d'indice (celui-ci était le dernier, ou il n'y en a plus) : le bouton disparaît pour cette étape
         if (!r || r.reste === 0) groupe.sansIndice = `${m.rang}:${m.etape}`;
-        if (!r) annoncer('Pas d’autre indice pour cette étape.');
+        if (!r && !demande) annoncer('Pas d’autre indice pour cette étape.');
     } catch (e) {
         console.warn('Indice non reçu :', e);
         groupe.jeu.message('Indice non reçu', e?.code ? erreurs.decrire(e).message : 'Vérifie la connexion, puis réessaie.');
@@ -365,7 +377,43 @@ async function indiceDeLEquipe() {
         groupe.indiceEnCours = false;
     }
     majConsignes();
+    return r;
 }
+
+/** Indices de l'étape en cours de la mission de l'équipe : { cle, vus, reste (null : inconnu) }, ou null sans mission. */
+export function indicesDeLEquipe() {
+    const m = missionDeLEquipe();
+    if (!m) return null;
+    const cle = `${m.rang}:${m.etape}`;
+    return { cle, vus: m.indicesPar.length, reste: groupe.sansIndice === cle || m.plusDIndice ? 0 : m.indicesPar.at(-1)?.reste ?? null };
+}
+
+/** Ce que l'équipe a trouvé pour l'étape en cours (#691), RIEN_TROUVE sans mission ; null hors groupe. */
+export function trouvaillesDeLEquipe(brut = groupe.brut) {
+    if (!groupe.actif) return null;
+    const m = missionDeLEquipe();
+    return m ? lireTrouvailles(brut, m) : RIEN_TROUVE;
+}
+
+/** Dit à l'équipe ce que j'ai trouvé : { objets, lieu, refuses } (avecTrouvailles()). Déjà su, ou déjà en route : aucun appel. */
+export function partagerTrouvailles(trouve) {
+    const m = missionDeLEquipe();
+    if (!m) return;
+    const quoi = { rang: m.rang, etape: m.etape, moi: monNom(), ...trouve };
+    const cle = JSON.stringify(quoi);
+    if (groupe.trouvaille === cle) return;
+    try {
+        avecTrouvailles(groupe.brut, quoi);
+    } catch (e) {
+        if (e instanceof RienAEcrire) return;
+        throw e;
+    }
+    groupe.trouvaille = cle;
+    ecrireCommun((b) => avecTrouvailles(b, quoi)).then(() => { if (groupe.trouvaille === cle) groupe.trouvaille = null; });
+}
+
+/** Un vote attend ce joueur ou l'équipe (#691) : départ vers la destination suivante, mission proposée au leader. */
+export const voteEnCours = () => groupe.actif && Boolean(groupe.commun.prets || (groupe.commun.proposition && suisLeader()));
 
 /**
  * Mission proposée à l'équipe (« Accepter » d'un PNJ) : le leader la lance aussitôt, un autre joueur l'écrit dans l'état
@@ -483,6 +531,7 @@ function battement() {
 function surCommun(brut) {
     if (!groupe.actif) return;
     const avant = groupe.commun;
+    const trouveAvant = trouvaillesDeLEquipe();
     groupe.brut = brut ?? null;
     groupe.commun = lireVoyageCommun(brut, groupe.jeu.voyage().length);
     groupe.suiviPhoto?.();
@@ -493,7 +542,10 @@ function surCommun(brut) {
         const titre = missionsDuVoyage(groupe.jeu.voyage()).find((m) => m.id === p.mission)?.titre;
         if (titre) annoncer(`${p.par} propose la mission « ${titre} ».`);
     }
-    if (avant.faites.length !== groupe.commun.faites.length) groupe.jeu.offres();
+    const trouve = trouvaillesDeLEquipe();
+    const nouvelle = nouvelleTrouvaille(trouveAvant, trouve, groupe.partie.etat().moi);
+    if (nouvelle) groupe.jeu.nouvelle(nouvelle);
+    if (avant.faites.length !== groupe.commun.faites.length || JSON.stringify(trouve) !== JSON.stringify(trouveAvant)) groupe.jeu.offres();
     // Un coéquipier est prêt à partir : annoncé (le compteur est dans le HUD)
     const nouveaux = (groupe.commun.prets?.noms ?? []).filter((n) => !(avant.prets?.noms ?? []).includes(n) && n !== groupe.partie.etat().moi);
     if (nouveaux.length) annoncer(`${nouveaux.join(', ')} ${nouveaux.length > 1 ? 'sont prêts' : 'est prêt'} à partir.`);
@@ -686,6 +738,7 @@ function finirGroupe(message) {
     groupe.commun = lireVoyageCommun(null, 1);
     groupe.brut = null;
     groupe.sansIndice = null;
+    groupe.trouvaille = null;
     groupe.mission = null;
     groupe.jeu.mission(null);
     groupe.jeu.consignes([]);

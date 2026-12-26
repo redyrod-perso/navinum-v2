@@ -452,12 +452,12 @@ export function texteEvenement({ type, nom }) {
  * (`plusDIndice`, lu dans l'état publié), le bouton disparaît chez tous les joueurs, sans attendre leur clic. Le coût (−5 XP) vaut pour chacun : la règle de la
  * mission compte les indices de l'équipe (`indicesEquipe`), chacun une fois.
  */
-function ligneIndice(mission, moi, sansIndiceSignale) {
+function ligneIndice(mission, moi, sansIndiceSignale, compagnon) {
     const sansIndice = sansIndiceSignale || mission.plusDIndice === true;
     const dernier = mission.indicesPar?.at(-1);
     const qui = dernier && (dernier.joueur === moi ? 'Ton indice' : dernier.joueur ? `Indice de ${dernier.joueur}` : 'Indice');
     const texte = dernier ? `${qui} : ${dernier.texte}${sansIndice ? ' (plus d’autre indice)' : ''}`
-        : sansIndice ? 'Pas d’indice pour cette étape.' : 'Besoin d’aide ? Un indice pour l’équipe\u00a0: −5 XP chacun.';
+        : sansIndice ? 'Pas d’indice pour cette étape.' : `Besoin d’aide ? ${compagnon ? `${compagnon} a un indice` : 'Un indice'} pour l’équipe\u00a0: −5 XP chacun.`;
     return { texte, actions: sansIndice ? [] : ['indice'], aide: true };
 }
 
@@ -489,9 +489,9 @@ export function suivreAide(aide, mission, moi) {
  * `indice` (#530 : mission de l'équipe en cours, tout joueur peut demander l'indice suivant de l'étape, montré à toute
  * l'équipe avec qui l'a demandé). `commun` : état partagé relu ; `membres` : liste de l'équipe ; `mission` :
  * `missionDuGroupe()` ou null ; `titre(id)` : titre d'une mission du voyage (ou null : plus dans la configuration) ;
- * `sansIndice` : le serveur n'a plus d'indice pour l'étape en cours.
+ * `sansIndice` : le serveur n'a plus d'indice pour l'étape en cours ; `compagnon` : nom de celui qui donne les indices (#691), ou null.
  */
-export function consignesDeLEquipe({ commun, membres, mission, maintenant, titre, sansIndice = false }) {
+export function consignesDeLEquipe({ commun, membres, mission, maintenant, titre, sansIndice = false, compagnon = null }) {
     const lignes = [];
     const moi = membres.find((m) => m.moi);
     const leader = membres.find((m) => m.leader);
@@ -511,7 +511,7 @@ export function consignesDeLEquipe({ commun, membres, mission, maintenant, titre
             actions: [...(prets.moiPret ? [] : ['pret']), ...(prets.forcer ? ['forcer'] : [])],
         });
     }
-    if (mission?.mission && !mission.fini) lignes.push(ligneIndice(mission, moi?.nom, sansIndice));
+    if (mission?.mission && !mission.fini) lignes.push(ligneIndice(mission, moi?.nom, sansIndice, compagnon));
     return lignes;
 }
 

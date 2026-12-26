@@ -84,6 +84,25 @@ export function niveauDetail(distance, seuil, precedent = 'detail') {
     return distance > seuil * (1 + HYSTERESIS) ? 'loin' : 'detail';
 }
 
+/**
+ * À plusieurs (#691), dans les crans légers : coéquipiers montrés en détail, les plus proches de la caméra. Sans cette limite, une équipe
+ * réunie dépasse le budget du cran (src/logique/qualite.js), Lou de chacun comprise.
+ */
+export const COEQUIPIERS_EN_DETAIL = Object.freeze({ basse: 1, minimale: 0 });
+/** Avec des coéquipiers, au cran « minimale » : pièces retirées à leur version allégée et au compagnon, trop petites pour s'y voir. */
+export const PIECES_RETIREES = Object.freeze(['yeux', 'sourcils', 'sac']);
+
+/**
+ * Coéquipiers à montrer en détail : `distances` [{ distance (m, à la caméra), niveau (montré jusque-là) }] → tableau de booléens. Celui
+ * qui l'est déjà garde sa place à distance presque égale (HYSTERESIS) : il ne clignote pas.
+ */
+export function equipeEnDetail(coequipiers, nomDuCran) {
+    const max = COEQUIPIERS_EN_DETAIL[nomDuCran] ?? Infinity;
+    const poids = coequipiers.map((c, i) => ({ i, d: c.distance * (c.niveau === 'detail' ? 1 - HYSTERESIS : 1) })).sort((a, b) => a.d - b.d);
+    const gardes = new Set(poids.slice(0, max).map((p) => p.i));
+    return coequipiers.map((_, i) => gardes.has(i));
+}
+
 /** Marge (m) au-delà de la distance d'affichage : plus que la demi-longueur d'une voiture et de son attelage. */
 export const MARGE_VUE = 10;
 

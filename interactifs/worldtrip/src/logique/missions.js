@@ -184,11 +184,28 @@ export function lieuDeLEtape(mission, rang, ramasses = []) {
  */
 export function rechercheDeLEtape(destination, etape, { ramasses = [], essais = [] } = {}) {
     if (etape.type !== 'collecte' && !etape.ouChercher) return null;
+    return objetsAMontrer(destination, etape, { ramasses, essais }).length ? null : { lieu: etape.ouChercher ?? null };
+}
+
+/** Objets du carnet (identifiants) peut-être demandés par cette étape : voir rechercheDeLEtape(). */
+function objetsAMontrer(destination, etape, { ramasses, essais }) {
     const lieu = etape.ouChercher ?? null;
-    const aMontrer = destination.points.some((p) => p.type === 'objet' && ramasses.includes(p.id)
+    return destination.points.filter((p) => p.type === 'objet' && ramasses.includes(p.id)
         && !essais.includes(`${destination.scene.id}/${p.id}`)
-        && (!lieu || Math.hypot(p.x - lieu.x, p.z - lieu.z) <= RAYON_RECHERCHE));
-    return aMontrer ? null : { lieu };
+        && (!lieu || Math.hypot(p.x - lieu.x, p.z - lieu.z) <= RAYON_RECHERCHE)).map((p) => p.id);
+}
+
+/**
+ * Ce que ce joueur peut dire à son équipe de l'étape en cours (#691, src/logique/trouvailles.js) : { objets (ramassés à l'endroit
+ * demandé), lieu (le lieu à voir est découvert) }. Endroit inconnu : rien, le jeu ne sait pas si l'objet est le bon.
+ */
+export function trouvaillesDuJoueur(destination, suivi, ramasses = [], decouverts = []) {
+    const etape = suivi.enCours && (destination.missions ?? []).find((m) => m.id === suivi.enCours.id)?.etapes[suivi.enCours.etape];
+    if (!etape) return { objets: [], lieu: false };
+    return {
+        objets: etape.ouChercher ? objetsAMontrer(destination, etape, { ramasses, essais: suivi.enCours.essais }) : [],
+        lieu: Boolean(etape.aVoir) && decouverts.includes(etape.aVoir.id),
+    };
 }
 
 /**
@@ -250,16 +267,20 @@ export function texteDeLaReponse(etape, solutions, destination) {
  * mission en cours : on n'en accepte qu'une à la fois), `cible` (le point de l'étape en cours, ou null), `recherche`
  * (rechercheDeLEtape(), #673 : l'objet demandé reste à trouver) et `voir` (#690 : le lieu à découvrir avant de répondre, tant
  * qu'il n'est pas dans `decouverts`). Avec `recherche` ou `voir`, `cible` est null : le repère n'est pas encore sur le personnage.
+ * `equipe` (#691) : ce que les coéquipiers ont trouvé, vu, ou se sont vu refuser (lireTrouvailles()) vaut aussi pour ce joueur.
  */
-export function marquesDeMission(destination, suivi, ramasses = [], decouverts = []) {
+export function marquesDeMission(destination, suivi, ramasses = [], decouverts = [], equipe = null) {
     const missions = destination.missions ?? [];
     const enCours = suivi.enCours ? missions.find((m) => m.id === suivi.enCours.id) : null;
     if (enCours) {
         const rang = suivi.enCours.etape;
         if (rang >= enCours.etapes.length) return { offres: new Set(), cible: null, recherche: null, voir: null };
-        const recherche = rechercheDeLEtape(destination, enCours.etapes[rang], { ramasses, essais: suivi.enCours.essais });
+        const recherche = rechercheDeLEtape(destination, enCours.etapes[rang], {
+            ramasses: [...ramasses, ...(equipe?.objets ?? []).map((o) => o.id)],
+            essais: [...suivi.enCours.essais, ...(equipe?.refuses ?? []).map((id) => `${destination.scene.id}/${id}`)],
+        });
         const { aVoir } = enCours.etapes[rang];
-        const voir = !recherche && aVoir && !decouverts.includes(aVoir.id) ? aVoir : null;
+        const voir = !recherche && aVoir && !equipe?.lieu && !decouverts.includes(aVoir.id) ? aVoir : null;
         return { offres: new Set(), cible: recherche || voir ? null : lieuDeLEtape(enCours, rang, ramasses), recherche, voir };
     }
     const reussies = new Set(suivi.reussies.map((r) => r.id));

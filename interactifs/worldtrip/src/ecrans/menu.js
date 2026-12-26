@@ -1,6 +1,6 @@
 /*
  * Menu (Échap ou bouton « Menu ») : qualité, vitesse de la caméra, axe vertical, mouvements réduits, sons, couleur du
- * personnage, « Le compagnon parle de lui-même » (voyage seul avec compagnon, #484), aide (« Revoir le tutoriel », « Conseils
+ * personnage, « Le compagnon parle de lui-même » (avec compagnon, #484), aide (« Revoir le tutoriel », « Conseils
  * dans le jeu », #582, toutes les commandes), « Reprendre ». Chaque réglage s'applique aussitôt (`surChanger(options)`) ; il est gardé à la
  * fermeture du menu (api.memoire, voir main.js).
  */
@@ -19,7 +19,7 @@ export const AIDE_CLAVIER = [
     ['E ou Entrée', 'parler, examiner'],
     ['J', 'carnet de voyage'],
     ['Tab', 'autour de moi'],
-    ['C', 'demander à ton compagnon (voyage seul)'],
+    ['C', 'demander à ton compagnon'],
     ['Échap', 'menu'],
 ];
 export const AIDE_TACTILE = [

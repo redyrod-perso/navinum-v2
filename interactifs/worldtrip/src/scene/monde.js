@@ -64,7 +64,9 @@ import { choisirAmbiance, couleursCiel } from '../logique/ambiance.js';
 import { creerEau } from './eau.js';
 import { reglagesEau } from '../logique/eau.js';
 import { estDisqueOmbre } from '../logique/qualite.js';
-import { cadence, distanceDetail, estEnScene, horsDeVue, modeleDe, modelesNecessaires, niveauDetail } from '../logique/personnages.js';
+import {
+    PIECES_RETIREES, cadence, distanceDetail, equipeEnDetail, estEnScene, horsDeVue, modeleDe, modelesNecessaires, niveauDetail,
+} from '../logique/personnages.js';
 import { FORMES_CIRCUIT, SILHOUETTES, lireVie, obstaclesDesPostes } from '../logique/vie.js';
 import { estCoiffure, pieceDuJoueur, teinteAvatar } from '../logique/avatar3d.js';
 import PERSONNAGES from '../personnages.json';
@@ -86,7 +88,7 @@ const lineaire = (rgb) => Color3.FromInts(...rgb).toLinearSpace();
  * `onProgres(fraction)` suit le téléchargement des modèles (src/logique/chargement.js) ; `ramasses` : objets déjà dans le
  * carnet (absents de la place) ; `onImage()` est appelée après chaque image rendue (repères, bouton d'action) ; `rang` :
  * rang du joueur dans la partie à plusieurs (#406), qui décale son point de départ. `compagnon` (#484) : { couleur }
- * du compagnon de voyage (voyage seul), ou null ; `onCompagnon(evenements)` reçoit ses événements
+ * du compagnon de voyage, ou null ; `onCompagnon(evenements)` reçoit ses événements
  * (src/logique/compagnon.js : 'reapparu', 'attend', 'arrive', 'fin', 'perdu').
  *
  * Grande scène (#487) : `plan.quartiers` liste, par quartier, son modèle détaillé et son terrain (relief et obstacles,
@@ -333,6 +335,8 @@ export async function creerMonde(canvas, {
     // Humains vus de loin (#519) : PNJ et autres joueurs passent à leur version allégée au-delà d'une distance qui
     // dépend du cran (distanceDetail()), avec une marge pour ne pas clignoter à la limite (niveauDetail())
     let seuilDetail = distanceDetail(qualite);
+    /** Cran en cours (appliquer()). */
+    let cranCourant = null;
     const detaillables = []; // { racine, detail: [maillages], loin: [maillages], niveau, visible(m) }
     const montrerNiveau = (h, niveau) => {
         h.niveau = niveau;
@@ -348,10 +352,17 @@ export async function creerMonde(canvas, {
             const enVue = !horsDeVue(Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z), camera.maxZ);
             if (enVue !== n.isEnabled(false)) n.setEnabled(enVue);
         }
-        for (const h of detaillables) {
-            if (!h.racine.isEnabled(false)) continue;
+        const enVue = detaillables.filter((h) => h.racine.isEnabled(false));
+        const aLaCamera = (h) => {
             const p = h.racine.parent ? h.racine.getAbsolutePosition() : h.racine.position; // conducteur : dans la voiture
-            const niveau = niveauDetail(Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z), seuilDetail, h.niveau);
+            return Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z);
+        };
+        // À plusieurs, crans légers : seuls les coéquipiers les plus proches en détail (#691)
+        const equipe = enVue.filter((h) => h.equipe);
+        const enDetail = equipeEnDetail(equipe.map((h) => ({ distance: aLaCamera(h), niveau: h.niveau })), cranCourant?.nom);
+        const loinDeForce = new Set(equipe.filter((_, i) => !enDetail[i]));
+        for (const h of enVue) {
+            const niveau = loinDeForce.has(h) ? 'loin' : niveauDetail(aLaCamera(h), seuilDetail, h.niveau);
             if (niveau !== h.niveau) montrerNiveau(h, niveau);
         }
     };
@@ -461,7 +472,7 @@ export async function creerMonde(canvas, {
     /**
      * Traversée en cours : { tr (traversee()), debut (ms, performance.now() ; plus tard : le bateau attend à quai), fin(),
      * place (rang à bord, placeABord()), passager (le personnage et le compagnon sont à bord ; sinon, à plusieurs, le
-     * bateau part sans lui, avec les autres passagers, #527) }.
+     * bateau part sans lui, avec les autres passagers, #527), equipe (à plusieurs : le compagnon laisse leurs places aux joueurs, #691) }.
      */
     let traversee = null;
     /** Ronde de la voiture d'une ligne quand aucun joueur n'est à bord (#558, src/logique/ronde.js) ; null : un ferry, ou `sansVie`. */
@@ -523,6 +534,14 @@ export async function creerMonde(canvas, {
     // créée à sa première position, placée à chaque image par la source donnée par le jeu (positions interpolées)
     const autres = new Map();
     let sourceAutres = null;
+    /** Coéquipiers arrêtés à la dernière image : le compagnon ne reste pas sur eux (#691). */
+    let voisins = [];
+    /** Cran « minimale » : pièces trop petites pour s'y voir, retirées aux coéquipiers et à Lou quand il y en a (#691). */
+    const enMoins = (nom) => cranCourant?.nom === 'minimale' && PIECES_RETIREES.includes(nom);
+    let equipeLa = false;
+    const allegerCompagnon = () => {
+        for (const m of lou?.petites ?? []) m.setEnabled(!(equipeLa && enMoins(m.material.name)));
+    };
     const nomCopie = (m) => m.material?.name.split('-').pop();
     const autre = (nom, rgb, apparence) => {
         if (!autres.has(nom)) {
@@ -537,7 +556,8 @@ export async function creerMonde(canvas, {
             }
             // Son avatar (#519) : relu à chaque image, il peut arriver après sa première position (état partagé)
             const a = { racine: racineAutre, maillages, groupes: null, allure: null, estompe: false, apparence: null, cle: 'null' };
-            a.detail = detaillable(racineAutre, (m) => Boolean(m.material) && pieceDuJoueur(a.apparence, nomCopie(m)));
+            a.detail = detaillable(racineAutre, (m) => Boolean(m.material) && !enMoins(nomCopie(m)) && pieceDuJoueur(a.apparence, nomCopie(m)));
+            a.detail.equipe = true;
             a.groupes = Object.fromEntries(copie.animationGroups.map((g) => [g.name.split('-').pop(), g]));
             for (const g of copie.animationGroups) g.stop();
             autres.set(nom, a);
@@ -554,7 +574,13 @@ export async function creerMonde(canvas, {
     };
     const placerAutres = (maintenant) => {
         const vus = new Set();
-        for (const p of sourceAutres?.(maintenant) ?? []) {
+        const presents = sourceAutres?.(maintenant) ?? [];
+        voisins = presents.filter((p) => p.allure === 'repos');
+        if (equipeLa !== presents.length > 0) {
+            equipeLa = !equipeLa;
+            allegerCompagnon();
+        }
+        for (const p of presents) {
             const a = autre(p.nom, p.couleur, p.apparence);
             vus.add(p.nom);
             a.racine.setEnabled(true);
@@ -585,7 +611,7 @@ export async function creerMonde(canvas, {
         if (veste && compagnon.couleur) veste.albedoColor = lineaire(compagnon.couleur);
         const gestes = Object.fromEntries(modeleCompagnon.animationGroups.map((g) => [g.name, g]));
         for (const g of modeleCompagnon.animationGroups) g.stop();
-        lou = { racine: racineLou, gestes, joue: null, etat: null };
+        lou = { racine: racineLou, gestes, joue: null, etat: null, petites: modeleCompagnon.meshes.filter((m) => PIECES_RETIREES.includes(m.material?.name)) };
     }
     const jouerLou = (nom) => {
         if (nom === lou.joue || !lou.gestes[nom]) return;
@@ -793,8 +819,7 @@ export async function creerMonde(canvas, {
     /** Recul maximal de la caméra pour le cran en cours (#521, vue de dessus #525), borné par la taille de la scène. */
     let reculMax = DISTANCE_MAX;
     const etendue = Math.max(plan.limites.maxX - plan.limites.minX, plan.limites.maxZ - plan.limites.minZ);
-    /** Cran en cours, distance d'affichage et début de la brume sans décalage (#525 : décalés quand on recule loin). */
-    let cranCourant = null;
+    /** Distance d'affichage et début de la brume sans décalage (#525 : décalés quand on recule loin). */
     let affichage = { distance: 0, debut: 0, decalage: -1 };
     const poserBrume = (decalage) => {
         if (Math.abs(decalage - affichage.decalage) < 0.05) return;
@@ -815,6 +840,8 @@ export async function creerMonde(canvas, {
         rendu.regler(reglagesRendu(cran, mouvementsReduits));
         eau.regler(reglagesEau(cran, mouvementsReduits));
         seuilDetail = distanceDetail(cran); // humains allégés plus près à un cran plus bas (#519)
+        for (const h of detaillables) if (h.equipe) montrerNiveau(h, h.niveau); // pièces retirées ou remises (#691)
+        allegerCompagnon();
         vieVille?.regler(cran, mouvementsReduits); // passants et mouettes selon le cran, arrêtés en mouvements réduits
         onQualite?.(cran);
     };
@@ -828,7 +855,7 @@ export async function creerMonde(canvas, {
         return !p.derriere && p.x >= 0 && p.y >= 0 && p.x <= canvas.clientWidth && p.y <= canvas.clientHeight;
     };
     if (lou) {
-        lou.etat = nouveauCompagnon(etat, { obstacles, limites: plan.limites, visible: () => false });
+        lou.etat = nouveauCompagnon(etat, { obstacles, limites: plan.limites, visible: () => false, voisins });
         lou.racine.position.set(lou.etat.x, sol(lou.etat.x, lou.etat.z), lou.etat.z);
     }
     /** Recul affiché (src/logique/camera.js suivreRecul, #518) et montée de la caméra quand un mur le raccourcit trop. */
@@ -989,13 +1016,13 @@ export async function creerMonde(canvas, {
             jouer(pas.allure, pas.vitesse);
         }
         if (lou && aBordIci()) {
-            const place = surLePont(gabarit.compagnon);
+            const place = surLePont(traversee.equipe ? gabarit.compagnonEquipe : gabarit.compagnon);
             Object.assign(lou.etat, { x: place.x, z: place.z });
             lou.racine.position.set(place.x, place.y, place.z);
             lou.racine.rotation.y = etat.angle;
             jouerLou('repos');
         } else if (lou) {
-            const evenements = pasCompagnon(lou.etat, etat, { dt, maintenant, obstacles, limites: plan.limites, visible });
+            const evenements = pasCompagnon(lou.etat, etat, { dt, maintenant, obstacles, limites: plan.limites, visible, voisins });
             lou.racine.position.set(lou.etat.x, sol(lou.etat.x, lou.etat.z), lou.etat.z);
             lou.racine.rotation.y = lou.etat.angle;
             jouerLou(lou.etat.allure);
@@ -1091,7 +1118,7 @@ export async function creerMonde(canvas, {
     function poser(lieu, { raccorder = false } = {}) {
         const p = departDuRang({ x: lieu.x, z: lieu.z, angle: lieu.angle ?? etat.angle }, rang, obstacles, plan.limites);
         Object.assign(etat, { x: p.x, z: p.z, angle: p.angle, vitesse: 0, allure: 'repos' });
-        if (lou) lou.etat = nouveauCompagnon(etat, { obstacles, limites: plan.limites, visible: () => false });
+        if (lou) lou.etat = nouveauCompagnon(etat, { obstacles, limites: plan.limites, visible: () => false, voisins });
         derniere = null; // pas de grand pas de temps à l'image suivante
         aRaccorder = raccorder;
         if (raccorder) return;
@@ -1250,7 +1277,7 @@ export async function creerMonde(canvas, {
             if (!p) return false;
             if (trajet) finTrajet(false);
             Object.assign(etat, { x: p.x, z: p.z, angle: p.angle, vitesse: 0, allure: 'repos' });
-            if (lou) lou.etat = nouveauCompagnon(etat, { obstacles, limites: plan.limites, visible: () => false });
+            if (lou) lou.etat = nouveauCompagnon(etat, { obstacles, limites: plan.limites, visible: () => false, voisins });
             derniere = null;
             return true;
         },
@@ -1259,9 +1286,9 @@ export async function creerMonde(canvas, {
          * `fin()` à l'accostage ou quand on la passe. Le bateau vient d'abord au quai de départ s'il était en face.
          * À plusieurs (#527) : `debut` (ms, performance.now()) plus tard que maintenant, le bateau attend à quai jusque-là ;
          * `place` : rang du passager à bord (placeABord()) ; `passager: false` : le bateau part sans le personnage (il
-         * voit les autres passagers partir). Une traversée où il est à bord n'est jamais remplacée.
+         * voit les autres passagers partir) ; `equipe` : le bateau de l'équipe. Une traversée où il est à bord n'est jamais remplacée.
          */
-        traverser(tr, fin, { debut = performance.now(), place = 0, passager = true } = {}) {
+        traverser(tr, fin, { debut = performance.now(), place = 0, passager = true, equipe = false } = {}) {
             if (!bateau || aBordIci()) return;
             if (passager && trajet) finTrajet(false);
             if (passager) occupe = false;
@@ -1269,7 +1296,7 @@ export async function creerMonde(canvas, {
             // du tendelet (sinon la caméra, arrêtée par la toile, se collerait à lui)
             placerBateau({ ...tr.de, angle: tr.angle });
             immobiliser(false);
-            traversee = { tr, debut, fin, place, passager };
+            traversee = { tr, debut, fin, place, passager, equipe };
             if (passager) aRaccorder = true;
         },
         /**

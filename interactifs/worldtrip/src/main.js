@@ -11,7 +11,7 @@
  * Lot 4 (#406, partie 1/2) : voyage à plusieurs (2 à 8 joueurs, chacun sur son appareil) : entrée par les écrans
  * communs de la librairie, partie de voyage, autres joueurs en 3D (couleur, nom), liste de l'équipe, départ ensemble
  * vers la destination suivante, reprise après un rechargement (src/groupe.js).
- * Lot 5 (#484, partie 1/2) : compagnon de voyage en voyage seul (« Lou » par défaut) : il suit le joueur, lui montre
+ * Lot 5 (#484, partie 1/2) : compagnon de voyage (« Lou » par défaut ; à plusieurs, chacun le sien, #691) : il suit le joueur, lui montre
  * où aller (« Où aller ? », bouton ou touche C), parle dans une bulle (src/logique/compagnon.js, src/ecrans/compagnon.js).
  * Partie 2/2 : il accompagne les missions (tête et bulle dans les panneaux, indices, réplique d'étape, réactions aux
  * verdicts et à la fin de mission), propose son aide au joueur immobile ; « Le compagnon parle de lui-même » au menu.
@@ -79,10 +79,11 @@ import { rejoindrePermis } from './logique/equipe.js';
 import {
     choixEssaye, etapeDeLaPartie, etapeReussie, indiceRevele, lieuDeLEtape, marquesDeMission, missionAcceptee,
     missionAuPoint, missionDeLaPartie, missionRefaite, missionReussie, missionsDuCarnet, missionsDuVoyage, reponsesDeLEtape,
-    suiviDesOffres, texteDeLaReponse, voyageFini, xpDeMission, xpDesGains, xpDuVoyage, progressionDuVoyage,
+    suiviDesOffres, texteDeLaReponse, trouvaillesDuJoueur, voyageFini, xpDeMission, xpDesGains, xpDuVoyage, progressionDuVoyage,
 } from './logique/missions.js';
-import { TENUE_COMPAGNON, TENUE_PAR_DEFAUT, lireTenue, nomDuFichier, tenueDuGenre, texteDeLaPhoto, texteDuCarton } from './logique/photo.js';
+import { TENUE_COMPAGNON, TENUE_PAR_DEFAUT, avecCompagnon, estFlou, lireTenue, nomDuFichier, tenueDuGenre, texteDeLaPhoto, texteDuCarton } from './logique/photo.js';
 import { creerTemps } from './logique/photo-equipe.js';
+import { RIEN_TROUVE } from './logique/trouvailles.js';
 import { sequenceA } from './logique/sequence.js';
 import PHOTOGRAPHE from './photographe1880.json';
 import { creerSons } from './affichage/sons.js';
@@ -98,7 +99,7 @@ import {
     lireQuartiers, quartierFermeProche, quartiersFermes, texteChargementQuartier, texteFerme,
 } from './logique/quartiers.js';
 import { lieuxDuMonument, monumentsDuCarnet, pagesNouvelles } from './logique/monuments.js';
-import { choisirMonument, dansLaPhrase, detailDeLObjectif, lieuObtenu, monumentsRestants, nomDuRepere, objectifCourant, paroleDeLObjectif } from './logique/objectif.js';
+import { choisirMonument, dansLaPhrase, detailDeLObjectif, lieuObtenu, monumentsRestants, nomDuRepere, objectifCourant, paroleDeLObjectif, paroleDeLaNouvelle } from './logique/objectif.js';
 import { avisDuMonument, suiviAvis } from './logique/avis.js';
 import { suiviConseils } from './logique/conseils.js';
 import { suiviDirection } from './logique/direction.js';
@@ -113,9 +114,9 @@ import {
 } from './partie.js';
 import { SCENES, SCENE_PAR_DEFAUT } from './scenes/index.js';
 import {
-    afficherEntree, apresImage, attendusSurPhoto, autresJoueurs, bougerSurPhoto, brancherGroupe, coequipiersVus, brancherVoix, dejaFaitesEnGroupe, direMaLecture, enGroupe, ferryDuGroupe, faitesEnGroupe, horlogeCommune, lectureDeLEquipe,
-    maCouleur, membres, missionDeLEquipe, missionSuivie, modelesDeLaPhoto, monNom, monRang, monterAuFerry, niveauDuGroupe, niveauPropose, oublierPositions, partirAuFerry, passerAuFerry, passerAuNiveauEnGroupe,
-    photoDuGroupe, pretAPartir, pretPourPhoto, proposerMission, quitterGroupe, reglerNiveau, relireMission, reprendreGroupe, sansAutreIndice, suisLeader, suivrePhoto, veillerAuDepart,
+    afficherEntree, apresImage, attendusSurPhoto, autresJoueurs, bougerSurPhoto, brancherGroupe, coequipiersVus, brancherVoix, dejaFaitesEnGroupe, direMaLecture, enGroupe, ferryDuGroupe, faitesEnGroupe, horlogeCommune, indiceDeLEquipe, indicesDeLEquipe, lectureDeLEquipe,
+    maCouleur, membres, missionDeLEquipe, missionSuivie, modelesDeLaPhoto, monNom, monRang, monterAuFerry, niveauDuGroupe, niveauPropose, oublierPositions, partagerTrouvailles, partirAuFerry, passerAuFerry, passerAuNiveauEnGroupe,
+    photoDuGroupe, pretAPartir, pretPourPhoto, proposerMission, quitterGroupe, reglerNiveau, relireMission, reprendreGroupe, sansAutreIndice, suisLeader, suivrePhoto, trouvaillesDeLEquipe, veillerAuDepart, voteEnCours,
 } from './groupe.js';
 
 api.onError((info) => console.warn(`[${etatLocal.nom}] ${info.code} :`, info.message));
@@ -144,12 +145,15 @@ const jeu = {
     objetsRestants: 0,
     /**
      * Objectif courant (#690, src/logique/objectif.js) : ligne « À faire », repère principal, but des cartes, « Où aller ? ». `depend` : ce
-     * dont il a été tiré ; `objectifDit` : clé de celui qui a été annoncé, `aDire` : Lou doit encore le dire.
+     * dont il a été tiré ; `objectifDit` : clé de celui qui a été annoncé, `aDire` : Lou doit encore le dire, après { situation, valeurs } (situation null : rien avant).
      */
     objectif: null,
     depend: [],
     objectifDit: null,
-    aDire: false,
+    aDire: null,
+    /** À plusieurs (#691) : dernière avancée d'un coéquipier pas encore dite, { type: 'etape' | 'objet' | 'lieu', joueur } ; état de `api.voix`. */
+    nouvelle: null,
+    voix: null,
     /**
      * Niveau de difficulté (#574) : `niveaux` = { declares, proposes, voyages (id → voyage), differents } (lireLesNiveaux()) ;
      * `niveau` joué, ou coché sur l'écran de chargement (null : le jeu n'en déclare pas) ; `niveauFixe` : choisi pour tout
@@ -202,13 +206,13 @@ const jeu = {
     /** Voile du fondu de cette téléportation (créé au premier usage). */
     fondu: null,
     /**
-     * Compagnon de voyage (#484) : réglage de la configuration ({ actif, nom }), présent dans la destination jouée
-     * (voyage seul), points d'intérêt déjà venus à portée (« Où aller ? » ne les montre plus), point montré par
+     * Compagnon de voyage (#484) : réglage de la configuration ({ actif, nom }), présent dans la destination jouée,
+     * points d'intérêt déjà venus à portée (« Où aller ? » ne les montre plus), point montré par
      * « Où aller ? » (ou null), cadence des paroles, tireur de phrases, veilles du joueur immobile ou qui se perd, rythme de l'aide proposée, indices restants de
      * l'étape en cours quand le serveur les a dits ({ id, rang, reste } ou null).
      */
     compagnon: {
-        reglage: lireCompagnon(undefined), present: false, vus: new Set(), guide: null, cadence: cadenceParoles(), phrases: tireur(),
+        reglage: lireCompagnon(undefined), present: false, /** Bulle à l'écran dite de lui-même : 'objectif', 'autre' ou null */ spontanee: null, vus: new Set(), guide: null, cadence: cadenceParoles(), phrases: tireur(),
         veille: veilleImmobile(), detour: veilleDetour(), aide: suiviAide(), reste: null,
     },
 };
@@ -481,6 +485,9 @@ const branchements = {
     },
     lecture: () => majLectures(),
     offres: () => { if (jeu.monde) majBandeau(); },
+    /** Un coéquipier a fait avancer la mission (#691) : dit avec l'objectif qui change (annoncerObjectif()). */
+    nouvelle: (n) => { jeu.nouvelle = n; },
+    compagnon: () => (compagnonPresent(jeu.compagnon.reglage) ? jeu.compagnon.reglage.nom : null),
     mission: suivreMissionDuGroupe,
     /**
      * Fin de la mission de l'équipe : l'événement de fin (XP) part tout de suite, avant que le leader ne lance la
@@ -498,7 +505,10 @@ const branchements = {
     },
     avertir: (texte) => (jeu.monde ? avertir(texte) : annoncer(texte)),
     consignes: (lignes) => jeu.ecran?.consignes(lignes),
-    voix: (v) => jeu.ecran?.parole(v),
+    voix: (v) => {
+        jeu.voix = v;
+        jeu.ecran?.parole(v);
+    },
     message: (titre, texte) => {
         annoncer(texte);
         if (panneauOuvert() && jeu.monde && !jeu.sessionPerdue) montrerAvis({ titre, detail: texte });
@@ -721,8 +731,8 @@ async function chargerDestination() {
         // Le moteur 3D (3 Mo, déjà là après la première destination), puis les modèles (barre : src/logique/chargement.js)
         const { creerMonde } = await import('./scene/monde.js');
         chargement.progres(0.5, 'Chargement du décor…');
-        // Compagnon de voyage (#484) : seulement en voyage seul
-        jeu.compagnon.present = compagnonPresent(jeu.compagnon.reglage, { aPlusieurs: enGroupe() });
+        // Compagnon de voyage (#484) : à plusieurs aussi, chacun le sien, sur son écran seulement (#691)
+        jeu.compagnon.present = compagnonPresent(jeu.compagnon.reglage);
         // Le canvas doit avoir sa taille pour créer le moteur : l'écran d'exploration est posé, caché derrière
         jeu.carte = preparerCarte(ici());
         choix.destination = ici(); // au niveau coché pour l'instant ; contenuAuNiveau() la refait s'il change
@@ -954,7 +964,7 @@ function entrer(exploration, monde) {
     jeu.bulleFerme = null;
     jeu.quartierAttendu = null;
     jeu.avis.vider();
-    Object.assign(jeu, { monument: null, objectif: null, depend: [], objectifDit: null, aDire: false });
+    Object.assign(jeu, { monument: null, objectif: null, depend: [], objectifDit: null, aDire: null, nouvelle: null });
     app.classList.remove('wt-app--chargement');
     app.replaceChildren(exploration.racine);
     exploration.racine.hidden = false;
@@ -1001,8 +1011,8 @@ function entrer(exploration, monde) {
     jeu.compagnon.vus = new Set();
     jeu.compagnon.guide = null;
     jeu.compagnon.veille = veilleImmobile();
-    // Le compagnon présente la destination (sa phrase est dite dans l'annonce d'arrivée)
-    const presentation = direCompagnon('arrivee', { lieu: destination.titre }, { spontanee: true });
+    // Le compagnon présente la destination (sa phrase est dite dans l'annonce d'arrivée) ; à plusieurs, il dit seulement l'objectif
+    const presentation = enGroupe() ? null : direCompagnon('arrivee', { lieu: destination.titre }, { spontanee: true });
     annoncer([
         plan.texte,
         `Objets trouvés : ${compteObjets(jeu.carnet, destination)}.`,
@@ -1245,21 +1255,29 @@ function annoncerObjectif(libre, conseil) {
     const { objectif: o, monde } = jeu;
     if (!libre) return;
     const metres = o.cible ? texteDistance(distance(monde.etat, o.cible)) : '';
+    // Un coéquipier a fait avancer la mission (#691) ; si mon objectif n'en change pas, rien à en dire
+    const { nouvelle } = jeu;
+    jeu.nouvelle = null;
     if (o.cle !== jeu.objectifDit) {
         jeu.objectifDit = o.cle;
-        jeu.aDire = true;
-        jeu.ecran.nouvelObjectif(`À faire : ${o.texte}${metres ? `, à ${metres}` : ''}.`);
+        jeu.aDire = nouvelle ? paroleDeLaNouvelle(nouvelle, o) : { situation: null };
+        // L'étape réussie est déjà annoncée par l'équipe (src/groupe.js)
+        const { situation, valeurs } = jeu.aDire;
+        const fait = situation && nouvelle.type !== 'etape' ? `${valeurs.joueur} a ${nouvelle.type === 'lieu' ? 'vu' : 'trouvé'} ${valeurs.quoi}. ` : '';
+        jeu.ecran.nouvelObjectif(`${fait}À faire : ${o.texte}${metres ? `, à ${metres}` : ''}.`);
         if (jeu.compagnon.guide) { // Lou menait à l'objectif d'avant
             monde.compagnon?.arreterGuide();
             jeu.compagnon.guide = null;
         }
     }
-    if (!jeu.aDire || !monde.compagnon || conseil || jeu.avisMontre || jeu.ecran.bulle.visible) return;
-    jeu.aDire = false;
+    if (!jeu.aDire || !monde.compagnon || conseil || jeu.avisMontre || jeu.ecran.bulle.visible || compagnonSeTait()) return;
+    const avant = jeu.aDire;
+    jeu.aDire = null;
     const parole = paroleDeLObjectif(o);
     if (!parole || jeu.compagnon.guide) return;
     const cote = o.cible ? { cote: direCote(monde.etat, jeu.commandes.camera.etat().lacet, o.cible) } : {};
-    if (direCompagnon(parole.situation, { ...parole.valeurs, ...cote }, { spontanee: true, cadence: false }) && o.cible) monde.compagnon.montrer(o.cible);
+    if (direCompagnon(parole.situation, { ...parole.valeurs, ...cote }, { spontanee: true, cadence: false, avant }) && o.cible) monde.compagnon.montrer(o.cible);
+    if (jeu.compagnon.spontanee) jeu.compagnon.spontanee = 'objectif';
 }
 
 /**
@@ -1470,7 +1488,7 @@ function miseAJourInterface() {
     majDirection(libre && !conseil);
     annoncerObjectif(libre && !jeu.finEnCours && !jeu.monde.tour, conseil);
     jeu.avisMontre = jeu.avis.pas({
-        libre: !panneauOuvert() && !conseil && !jeu.monde.tour && !(jeu.aDire && libre && jeu.monde.compagnon) && !jeu.ecran.bulle?.visible && !jeu.directionMontree, maintenant: performance.now(),
+        libre: !panneauOuvert() && !conseil && !jeu.monde.tour && !(jeu.aDire && libre && jeu.monde.compagnon && !compagnonSeTait()) && !jeu.ecran.bulle?.visible && !jeu.directionMontree, maintenant: performance.now(),
     });
     jeu.ecran.avis(jeu.avisMontre);
     placerCompagnon();
@@ -1499,21 +1517,29 @@ function direCompagnon(situation, valeurs = {}, options = {}) {
     const phrase = phraseCompagnon(situation, valeurs, options);
     if (!phrase) return null;
     jeu.ecran.bulle.montrer(phrase, dureeBulle(phrase));
+    jeu.compagnon.spontanee = options.spontanee ? 'autre' : null;
     return `${jeu.compagnon.reglage.nom} : ${phrase}`;
 }
 
 /**
+ * À plusieurs (#691), le compagnon ne parle pas de lui-même pendant qu'un message vocal joue ou s'enregistre, ni pendant un vote
+ * (départ, mission proposée au leader) : ce qu'il avait à dire de l'objectif attend. Il répond toujours à une demande.
+ */
+const compagnonSeTait = () => enGroupe() && Boolean(jeu.voix?.micro || jeu.voix?.parle || voteEnCours());
+
+/**
  * Phrase de `situation` si le compagnon est là et peut parler, sinon null. `spontanee` : coupée par le réglage du menu
  * (« Le compagnon parle de lui-même ») ; `cadence` faux : sans la limite d'une parole spontanée toutes les 20 s
- * (réactions dans un panneau de mission, à une action du joueur).
+ * (réactions dans un panneau de mission, à une action du joueur) ; `avant` : { situation, valeurs } dite juste avant, ou rien.
  */
-function phraseCompagnon(situation, valeurs = {}, { spontanee = false, cadence = true } = {}) {
+function phraseCompagnon(situation, valeurs = {}, { spontanee = false, cadence = true, avant = null } = {}) {
     const c = jeu.compagnon;
-    if (!jeu.monde?.compagnon) return null;
+    if (!jeu.monde?.compagnon || (spontanee && compagnonSeTait())) return null;
     const parleSeul = jeu.options.parleSeul !== false;
     const maintenant = performance.now();
     if (cadence ? !c.cadence.peutDire(maintenant, { spontanee, parleSeul }) : spontanee && !parleSeul) return null;
-    const phrase = c.phrases.dire(situation, { nom: c.reglage.nom, ...valeurs });
+    const debut = avant?.situation ? c.phrases.dire(avant.situation, avant.valeurs) : null;
+    const phrase = [debut, c.phrases.dire(situation, { nom: c.reglage.nom, ...valeurs })].filter(Boolean).join(' ');
     if (phrase) c.cadence.dite(maintenant, { spontanee });
     return phrase;
 }
@@ -1528,6 +1554,10 @@ function annoncerCompagnon(situation, valeurs, options) {
 function placerCompagnon() {
     const lou = jeu.monde.compagnon;
     if (!lou) return;
+    if (jeu.ecran.bulle.visible && jeu.compagnon.spontanee && compagnonSeTait()) {
+        jeu.ecran.bulle.cacher();
+        if (jeu.compagnon.spontanee === 'objectif') jeu.aDire = { situation: null }; // il le redira après
+    }
     jeu.ecran.bulle.placer(lou.tete(), jeu.ecran.taille());
     const point = lou.etat.mode === 'guider' ? jeu.compagnon.guide : null;
     jeu.ecran.guide(point ? `${jeu.compagnon.reglage.nom} te montre ${point.type === 'recherche' ? 'où chercher' : libelle(point)} · ${texteDistance(distance(jeu.monde.etat, point))}` : null);
@@ -1535,7 +1565,8 @@ function placerCompagnon() {
 
 /**
  * Joueur immobile 45 s hors d'un panneau (et sans guide en cours), ou qui s'éloigne de l'objectif ou tourne sans s'en approcher (#690) :
- * le compagnon propose de lui montrer le chemin, une fois par minute au plus.
+ * le compagnon propose de lui montrer le chemin, une fois par minute au plus. À plusieurs, on s'arrête pour se parler : immobile, il ne
+ * dit rien (#691).
  */
 function proposerAide(etat) {
     const lou = jeu.monde.compagnon;
@@ -1543,7 +1574,7 @@ function proposerAide(etat) {
     const { veille, detour, aide } = jeu.compagnon;
     const maintenant = performance.now();
     const occupe = panneauOuvert() || enTraversee() || Boolean(jeu.monde.tour) || lou.etat.mode === 'guider';
-    const immobile = veille.pas(etat, maintenant, { occupe });
+    const immobile = veille.pas(etat, maintenant, { occupe: occupe || enGroupe() });
     const perdu = detour.pas(etat, jeu.objectif, { occupe });
     if (!(immobile || perdu) || !aide.peut(maintenant)) return;
     const texte = direCompagnon(perdu ? 'detour' : 'immobile', {}, { spontanee: true });
@@ -1606,6 +1637,18 @@ function retenirIndices(rang, r) {
     jeu.compagnon.reste = { id: jeu.missions.enCours?.id, rang, reste: r ? r.reste : 0 };
 }
 
+/** À plusieurs (#691) : l'indice de l'équipe, au même prix ; un indice qu'un coéquipier vient d'obtenir est dit sans en payer un autre. */
+async function indiceDeLEquipeParLeCompagnon(demande) {
+    const r = await indiceDeLEquipe(demande);
+    if (r === undefined || !jeu.monde?.compagnon) return; // annoncé et gardé par les consignes de l'équipe
+    if (!r) annoncerCompagnon('plusIndice');
+    else {
+        const texte = `Indice : ${r.texte}`;
+        jeu.ecran.bulle.montrer(texte, dureeBulle(texte));
+        jeu.compagnon.spontanee = null;
+    }
+}
+
 /**
  * « Un indice · −5 XP » du panneau « Demander à Lou » : demandé au serveur pour l'étape en cours (comme le bouton du
  * panneau d'étape, au même prix), dit dans la bulle et annoncé, gardé dans le suivi de la mission.
@@ -1633,21 +1676,26 @@ async function indiceParLeCompagnon() {
     }
     const texte = `Indice : ${r.texte}`;
     jeu.ecran?.bulle?.montrer(texte, dureeBulle(texte));
+    jeu.compagnon.spontanee = null;
     annoncer(`${jeu.compagnon.reglage.nom} : ${texte}`);
 }
+
+/** Coût d'un indice : à plusieurs, chacun le paie (règle `indicesEquipe` de la mission). */
+const coutIndice = () => (enGroupe() ? '−5 XP chacun' : '−5 XP');
 
 /** Bouton « Lou » ou touche C : panneau « Demander à Lou ». */
 function demanderAuCompagnon() {
     if (panneauOuvert() || !jeu.monde?.compagnon) return;
     avantPanneau();
-    // Pendant une étape de mission (voyage seul) : l'indice, s'il en reste (« indice n sur N » quand N est connu)
-    const enCours = missionEnCours() && !enGroupe() ? jeu.missions.enCours : null;
-    const reste = enCours ? resteIndices(enCours.etape) : null;
-    const vus = enCours?.indices.length ?? 0;
+    // Pendant une étape de mission : l'indice, s'il en reste (« indice n sur N » quand N est connu) ; à plusieurs, celui de l'équipe
+    const equipe = indicesDeLEquipe();
+    const enCours = missionEnCours() ? jeu.missions.enCours : null;
+    const reste = equipe ? equipe.reste : enCours ? resteIndices(enCours.etape) : null;
+    const vus = equipe ? equipe.vus : enCours?.indices.length ?? 0;
     ouvrirDemande(jeu.compagnon.reglage.nom, {
         ouAller,
-        indice: enCours && reste !== 0 ? { numero: vus + 1, total: reste === null ? null : vus + reste } : null,
-        demanderIndice: indiceParLeCompagnon,
+        indice: enCours && reste !== 0 ? { numero: vus + 1, total: reste === null ? null : vus + reste, cout: coutIndice() } : null,
+        demanderIndice: equipe ? () => indiceDeLEquipeParLeCompagnon(equipe) : indiceParLeCompagnon,
         rien: () => {
             jeu.compagnon.aide.refusee(performance.now());
             annoncerCompagnon('rien');
@@ -1697,7 +1745,9 @@ function majBandeau() {
     jeu.suivant = suivantAProposer();
 }
 function majMarques() {
-    jeu.marques = marquesDeMission(ici(), suiviDesOffres(jeu.missions, faitesEnGroupe()), ramassesDe(jeu.carnet, ici()), decouvertsDe(jeu.carnet, ici()));
+    const [ramasses, decouverts] = [ramassesDe(jeu.carnet, ici()), decouvertsDe(jeu.carnet, ici())];
+    if (enGroupe()) partagerTrouvailles(trouvaillesDuJoueur(ici(), jeu.missions, ramasses, decouverts));
+    jeu.marques = marquesDeMission(ici(), suiviDesOffres(jeu.missions, faitesEnGroupe()), ramasses, decouverts, trouvaillesDeLEquipe());
 }
 
 /**
@@ -1790,11 +1840,14 @@ function jouerEtape(point, mission, rang) {
     const { essais, indices } = jeu.missions.enCours;
     const aPlusieurs = enGroupe();
     let reussie = false;
+    // À plusieurs (#691) : l'objet trouvé par un coéquipier se donne aussi, et un objet refusé l'est pour toute l'équipe
+    const equipe = trouvaillesDeLEquipe() ?? RIEN_TROUVE;
+    const valeurDe = (id) => `${ici().scene.id}/${id}`;
     const vue = ouvrirEtape(point, mission, rang, {
         pnj: pointDe(mission.pnj),
         // Quiz, dialogue : les choix ; collecte : les objets de ce lieu déjà dans le carnet
-        reponses: reponsesDeLEtape(mission.etapes[rang], ici(), ramassesDe(jeu.carnet, ici())),
-        essais,
+        reponses: reponsesDeLEtape(mission.etapes[rang], ici(), [...ramassesDe(jeu.carnet, ici()), ...equipe.objets.map((o) => o.id)]),
+        essais: mission.etapes[rang].type === 'collecte' ? [...essais, ...equipe.refuses.map(valeurDe)] : essais,
         indices,
         repondre: async (valeur) => {
             const r = await repondre(rang, valeur);
@@ -1804,6 +1857,7 @@ function jouerEtape(point, mission, rang) {
                 if (!aPlusieurs) jeu.missions = etapeReussie(jeu.missions, r.explication);
             } else {
                 jeu.missions = choixEssaye(jeu.missions, valeur);
+                if (aPlusieurs && mission.etapes[rang].type === 'collecte') partagerTrouvailles({ refuses: [String(valeur).split('/').at(-1)] });
             }
             sauver();
             majBandeau();
@@ -1829,14 +1883,18 @@ function jouerEtape(point, mission, rang) {
             }
             if (reussie && rang === mission.etapes.length - 1) finirMission(mission);
         },
-        // Compagnon (#484, voyage seul) : il réagit au verdict (geste dans la scène, phrase dans le panneau)
-        compagnon: jeu.monde?.compagnon && !aPlusieurs ? {
+        // Compagnon (#484) : il réagit au verdict (geste dans la scène, phrase dans le panneau) ; à plusieurs (#691), il ne dit que
+        // l'indice et sa proposition d'en donner un
+        compagnon: jeu.monde?.compagnon ? {
             nom: jeu.compagnon.reglage.nom,
+            cout: coutIndice(),
+            discret: aPlusieurs,
             reagir: (juste) => {
                 const { geste, situation } = reactionAuVerdict({
-                    juste, erreurs: jeu.missions.enCours?.essais.length ?? 0, resteIndices: resteIndices(rang),
+                    juste, erreurs: jeu.missions.enCours?.essais.length ?? 0, resteIndices: aPlusieurs ? indicesDeLEquipe()?.reste ?? null : resteIndices(rang),
                 });
                 jeu.monde?.compagnon?.geste(geste);
+                if (aPlusieurs && situation !== 'proposeIndice') return null;
                 return phraseCompagnon(situation, { pnj: pointDe(mission.pnj)?.donnees.nom }, { spontanee: true, cadence: false });
             },
         } : null,
@@ -1913,9 +1971,9 @@ async function finirMission(mission, {
     // (retrouverMission() : partie finie, XP comptés à ce moment-là)
     jeu.missions = refaite ? missionRefaite(jeu.missions) : missionReussie(jeu.missions);
     majBandeau();
-    // Compagnon (#484, voyage seul) : il danse (un signe de tête avec les mouvements réduits) et le dit
+    // Compagnon (#484) : il danse (un signe de tête avec les mouvements réduits) et le dit ; à plusieurs, il danse seulement
+    jeu.monde?.compagnon?.geste('danse');
     const lou = !enGroupe() ? jeu.monde?.compagnon : null;
-    lou?.geste('danse');
     const bravo = lou ? phraseCompagnon('missionReussie', { pnj: pointDe(mission.pnj)?.donnees.nom }, { spontanee: true, cadence: false }) : null;
     annoncer([`Mission réussie : ${mission.titre}.`, bravo ? `${jeu.compagnon.reglage.nom} : ${bravo}` : ''].filter(Boolean).join(' '));
     let reussite = null;
@@ -1988,7 +2046,8 @@ function preparerLaPhoto() {
     const { monde } = jeu;
     const tenue = maTenueDePhoto();
     jeu.photo = { mission: derniere, tenue };
-    tenue.then((t) => monde.photo.preparer(enGroupe() ? [t, ...modelesDeLaPhoto().map((m) => lireTenue(m.tenue))] : [t, ...(monde.compagnon ? [TENUE_COMPAGNON] : [])], { sequence: ici().photo.sequence }));
+    const autres = [...(enGroupe() ? modelesDeLaPhoto().map((m) => lireTenue(m.tenue)) : []), ...(monde.compagnon ? [TENUE_COMPAGNON] : [])];
+    tenue.then((t) => monde.photo.preparer([t, ...autres], { sequence: ici().photo.sequence }));
 }
 
 /**
@@ -2009,9 +2068,10 @@ function prendreLaPhoto(mission) {
     };
     const prise = async () => {
         const tenue = await (prete?.mission === mission.id ? prete.tenue : maTenueDePhoto());
-        const personnes = enGroupe()
+        const joueurs = enGroupe()
             ? modelesDeLaPhoto().map((m) => ({ ...(m.moi ? personne(tenue, mesReglages()) : personne(lireTenue(m.tenue), m.avatar)), moi: m.moi, nom: m.nom }))
-            : [{ ...personne(tenue, mesReglages()), moi: true }, ...(monde.compagnon ? [{ ...personne(TENUE_COMPAGNON, null), nom: jeu.compagnon.reglage.nom }] : [])];
+            : [{ ...personne(tenue, mesReglages()), moi: true }];
+        const personnes = avecCompagnon(joueurs, monde.compagnon ? { ...personne(TENUE_COMPAGNON, null), nom: jeu.compagnon.reglage.nom } : null);
         const seance = await monde.photo.photographier(personnes, centre, { sequence: reglage.sequence });
         const textes = texteDuCarton(reglage, lireLieux(plan), seance.position);
         let rangee = false;
@@ -2022,7 +2082,7 @@ function prendreLaPhoto(mission) {
         let nette = null; // tirer() vire le négatif sur place : une seule fois
         const developper = async ({ moi, noms }) => {
             try {
-                const vus = personnes.map((p) => ({ nom: p.nom, moi: p.moi, flou: p.moi ? moi : noms.includes(p.nom) }));
+                const vus = personnes.map((p) => ({ nom: p.nom, moi: p.moi, flou: estFlou(p, { moi, noms }) }));
                 const rangs = vus.flatMap((p, i) => (p.flou ? [i] : []));
                 let image = null;
                 try {
@@ -2300,7 +2360,7 @@ function mettreDansLeCarnet(objet) {
     if (!texteConseil('objet') || jeu.options.conseils === false || jeu.conseils.suivi.connait('objet')) {
         montrerAvis({ titre: `Objet trouvé : ${libelle(objet)}`, detail: `Dans ton carnet · ${compteObjets(jeu.carnet, ici()).replace('/', ' sur ')}`, icone: 'objets', ouvrir: () => carnet({ onglet: 'objets' }) });
     }
-    const bravo = direCompagnon('objet', {}, { spontanee: true });
+    const bravo = enGroupe() ? null : direCompagnon('objet', {}, { spontanee: true });
     annoncer([`${libelle(objet)} : dans ton carnet. Objets trouvés : ${compteObjets(jeu.carnet, ici())}.`, bravo].filter(Boolean).join(' '));
 }
 
@@ -2536,7 +2596,7 @@ function suivreLeFerry() {
             jeu.ecran.traversee(null);
             jeu.bulleFerry = false;
         }
-        if (place >= 0) embarquer(ferry, fc.depuis, fc.vers, { tr, debut, place, passager: true });
+        if (place >= 0) embarquer(ferry, fc.depuis, fc.vers, { tr, debut, place, passager: true, equipe: true });
         else jeu.monde.traverser(tr, null, { debut, passager: false });
         etat = { cle, passager: place >= 0, depart: fc.depart, passe: fc.passe, invite: false, action: null };
         jeu.ferryCommun = etat;

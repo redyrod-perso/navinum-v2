@@ -2,7 +2,7 @@
  * Phrases du compagnon (#484) : 3 à 5 par situation, tirées au hasard sans répéter la dernière dite dans la même
  * situation. Remplacements : `{nom}` (nom du compagnon, configuration), `{lieu}` (titre de la destination), `{pnj}`
  * (nom du point d'intérêt montré : personnage, objet, sortie), `{quoi}` (l'objet à trouver) et `{cote}` (« à gauche »,
- * « devant nous »… : après « c’est »). Génériques : aucune ne dépend d'une solution ni d'un
+ * « devant nous »… : après « c’est »), `{joueur}` (coéquipier). Génériques : aucune ne dépend d'une solution ni d'un
  * jeu de données. Sans DOM (testé par `npm test`).
  */
 
@@ -70,6 +70,24 @@ export const REPLIQUES = {
         'En route pour la suite du voyage, c’est {cote} !',
         'On a fini ici. Le départ, c’est {cote}.',
         'La suite du voyage nous attend : c’est {cote}.',
+    ],
+    /** À plusieurs (#691), dit juste avant l'objectif qui change : un coéquipier a trouvé l'objet demandé. */
+    nouvelleObjet: [
+        '{joueur} a trouvé {quoi} !',
+        'Bonne nouvelle : {joueur} a trouvé {quoi} !',
+        '{joueur} a mis la main sur {quoi} !',
+    ],
+    /** Un coéquipier a vu le lieu demandé. */
+    nouvelleLieu: [
+        'On peut continuer : {joueur} a vu {quoi} !',
+        'C’est fait : {joueur} a vu {quoi} !',
+        '{joueur} a vu {quoi} !',
+    ],
+    /** Un coéquipier a réussi l'étape. */
+    nouvelleEtape: [
+        '{joueur} a réussi l’étape !',
+        'Bravo à {joueur}, on avance !',
+        'Grâce à {joueur}, on passe à la suite !',
     ],
     /** Le joueur s'éloigne de l'objectif, ou tourne sans s'en approcher (#690). */
     detour: [
@@ -188,11 +206,11 @@ export const REPLIQUES = {
     ],
 };
 
-const NEUTRE = { lieu: 'destination', quoi: 'ce qu’on nous demande', cote: 'par là' };
+const NEUTRE = { lieu: 'destination', quoi: 'ce qu’on nous demande', joueur: 'l’équipe', cote: 'par là' };
 
 /** Remplace les `{…}` de `phrase` (une valeur absente laisse un texte neutre) ; la première lettre reste une majuscule. */
 export function remplacer(phrase, valeurs = {}) {
-    const texte = phrase.replace(/\{(nom|lieu|pnj|quoi|cote)\}/g, (_, cle) => valeurs[cle] ?? NEUTRE[cle] ?? 'ça');
+    const texte = phrase.replace(/\{(nom|lieu|pnj|quoi|cote|joueur)\}/g, (_, cle) => valeurs[cle] ?? NEUTRE[cle] ?? 'ça');
     return texte.charAt(0).toUpperCase() + texte.slice(1);
 }
 

@@ -146,7 +146,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     };
     // Compagnon de voyage (#484) : bulle au-dessus de lui (dans le calque des repères), pastille « Lou te montre… »
     // pendant « Où aller ? » (visuelle : l'annonce du départ et de l'arrivée en tient lieu)
-    const bulle = compagnon ? bulleCompagnon({ obstacles: () => elementsPoses() }) : null;
+    const bulle = compagnon ? bulleCompagnon({ obstacles: () => [...elementsPoses(), ...noms.values()] }) : null;
     if (bulle) calque.append(bulle.noeud);
     const guide = el('p', { class: 'wt-guide', hidden: true, 'aria-hidden': 'true' });
     // Quartier fermé (#488) : bulle près de sa barrière, « Voir sur la carte » ; chargement d'un quartier au premier

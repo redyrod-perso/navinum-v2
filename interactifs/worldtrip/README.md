@@ -396,16 +396,15 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   consignes du HUD) ; PHP : `tests/Functional/JeuWorldTripVoyageAPlusieursTest.php` (Léa et Tom, vrai manifeste :
   collecte par l'un, quiz par l'autre, indices communs, mission suivante, XP pour chacun).
 
-## Lot 5, partie 1/2 : le compagnon Lou, en voyage seul (#484)
+## Lot 5, partie 1/2 : le compagnon Lou (#484)
 
 Seul, le joueur n'est plus seul : **Lou** (nom réglable) le suit, lui montre où aller et lui parle. Il **guide sans
 jamais jouer** : il ne ramasse rien, ne répond jamais et ne connaît pas les solutions (elles restent sur le serveur).
 Ce n'est pas un bot Navinum : un personnage du jeu animé par la page, sans aucun changement du socle.
 
 - **Configuration** (manifeste 0.10.0) : `compagnon: { actif, nom }` à la racine (`true`, « Lou » par défaut ; nom
-  de 1 à 20 caractères), revérifiée par `lireCompagnon()`. `actif: false` : pas de compagnon. **À plusieurs :
-  absent** (l'équipe s'entraide), décidé à chaque chargement de destination (`compagnonPresent()`) : un voyage à
-  plusieurs qui s'arrête en cours de destination laisse le joueur seul sans compagnon jusqu'à la destination suivante.
+  de 1 à 20 caractères), revérifiée par `lireCompagnon()`. `actif: false` : pas de compagnon. **À plusieurs, chacun a
+  le sien** depuis #691 (plus bas, « Lou en équipe »).
 - **Modèle** : enfant réaliste depuis #519 (`outils/blender/humains.py` → `ressources/modeles/compagnon.glb`, hors Git ;
   jusqu'à 0.29.0 : `outils/blender/compagnon.py`, low poly) : environ 1,2 m, chapeau de voyage, sac à dos, chargé avec les autres modèles (barre de progression) seulement quand il est là. Animations `repos`,
   `marche`, `course`, `saut`, `non`, `oui`, `signe`, `danse` ; sa veste prend la couleur du thème.
@@ -449,7 +448,7 @@ Ce n'est pas un bot Navinum : un personnage du jeu animé par la page, sans aucu
 - **Gestes dans la scène** : saut (étape juste), hochement `non` (erreur), danse (mission réussie) ; avec les
   mouvements réduits, saut et danse deviennent un signe de tête.
 - **Mission réussie** : sa tête et sa phrase en haut du panneau de réussite, aussi dans l'annonce « Mission réussie ».
-- **« Un indice · −5 XP »** dans « Demander à Lou », seulement pendant une étape (mission en cours, voyage seul), avec
+- **« Un indice · −5 XP »** dans « Demander à Lou », seulement pendant une étape (mission en cours), avec
   « indice n » (« sur N » quand le serveur l'a dit) : le même appel que le bouton du panneau, au même prix ; l'indice
   est dit dans sa bulle, annoncé et gardé dans la mission (le panneau d'étape le montre ensuite). Plus d'indice : il le
   dit, et le bouton disparaît.
@@ -1347,7 +1346,7 @@ Trois costumes pour la photo de fin de niveau, avec la tête de l'avatar ; la ph
 
 ## Photo souvenir de 1880, partie 2/2 : la photo (#653)
 
-À la fin du niveau (#684, plus bas : la dernière mission de la ville au niveau joué), après « Mission réussie », les joueurs présents (avec Lou en voyage seul) sont photographiés en
+À la fin du niveau (#684, plus bas : la dernière mission de la ville au niveau joué), après « Mission réussie », les joueurs présents et Lou (une seule pour toute l'équipe, #691) sont photographiés en
 costume, près de l'endroit où finit la mission : tirage sépia sur un carton, « Télécharger la photo » et « Continuer ».
 
 - **Réglage** : `destinations[].photo` { `active`, `ville`, `annee`, et la séquence (#656, plus bas) } (`lirePhoto()` de `src/logique/photo.js`) ; un champ vide
@@ -1525,6 +1524,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   photo.js        photo souvenir (#653) : réglage, tenue, places du groupe, choix du lieu et du cadre, textes du carton
   sequence.js     séquence du photographe (#655) : plans, cadres, pose, sons, mouvement du joueur
   photo-equipe.js photo de l'équipe (#656) : départ commun, qui a bougé, temps partagé
+  trouvailles.js  ce que l’équipe a trouvé, vu ou s’est vu refuser à l’étape en cours (#691), dans l’état partagé
   fin-niveau.js   fin du niveau (#684) : dernière mission, niveau suivant, bilan, passage de l'équipe
 src/personnages.json  écrit par outils/blender/humains.py : fichier, animations (durée, foulée), triangles par matière
 src/photographe1880.json  écrit par outils/blender/photographe.py (#654) : gestes, places, pièces du photographe et de sa chambre
@@ -1675,7 +1675,7 @@ Recette du porteur en prod (19/12) : la vue d'ensemble de #521 ne suffit pas pou
 ## Missions à plusieurs : indices pour toute l'équipe (#530)
 
 Recette du porteur en prod (19/12) : seul, on demande un indice pendant une mission ; à plusieurs, rien ne le proposait
-dans le HUD (Lou n'accompagne que le voyage seul) et le coût ne valait que pour celui qui l'avait demandé.
+dans le HUD (Lou n'accompagnait que le voyage seul, jusqu'à #691) et le coût ne valait que pour celui qui l'avait demandé.
 
 - **Socle : rien.** Les indices d'équipe existaient (#259, `x-navinum.epreuve.indices.equipe` déjà posé sur les étapes) :
   le serveur compte l'indice une fois, au joueur qui le demande, et le publie dans `etat.epreuve.indices`
@@ -3039,10 +3039,40 @@ Le joueur sait à tout moment quoi faire et où, seul ou à plusieurs, avec ou s
   propose son aide au joueur immobile, qui s'éloigne de 30 m ou marche 60 m sans se rapprocher (`veilleDetour()`) : une fois par minute au
   plus, puis deux, quatre et huit minutes après chaque refus (`suiviAide()`). « Le compagnon parle de lui-même » décoché : il se tait, la
   ligne reste. Sa bulle s'écarte des boutons et de la ligne (`ecarterBulle()`).
-- **À plusieurs** : pas de Lou, la ligne suit la mission de l'équipe ; le niveau suivant se lance chez le leader seulement.
+- **À plusieurs** : la ligne suit la mission de l'équipe (Lou : #691, ci-dessous) ; le niveau suivant se lance chez le leader seulement.
 - **Tests** : `tests/a-faire.test.js` (chaque étape de chaque mission du jeu de données, toutes les villes, tous les niveaux),
   `tests/objectif.test.js`, `tests/compagnon.test.js`. Manifeste **0.95.0** : recharger le jeu de données après l'import. Dépendance de
   développement `yaml` (lire le jeu de données dans les tests). Socle et librairie : rien.
+
+### Lou en équipe (#691)
+
+À plusieurs, **chaque joueur a sa Lou, sur son écran seulement** : rien n'en est envoyé, elle n'est pas dans l'état partagé. Elle est là dès
+le départ, après un rechargement, et reste quand le groupe s'arrête.
+
+- **L'objectif est celui de l'équipe** (`src/logique/trouvailles.js`). L'objet ramassé à l'endroit demandé (`ouChercher`), le lieu vu
+  (`aVoir`) ou l'objet refusé par le personnage est partagé : `trouve: { rang, etape, objets: [{ id, par }], lieu, refuses }` dans l'état de la
+  partie, pour l'étape en cours seulement. Ligne, repère et Lou de chacun passent à la suite ; n'importe qui peut donner l'objet. Le carnet
+  reste personnel. Sans `ouChercher`, rien n'est partagé : le jeu ne sait pas si l'objet est le bon.
+- **Lou dit ce qui a changé** : « Léa a trouvé le billet ! », puis où aller, vu de ce joueur (`paroleDeLaNouvelle()`).
+- **Plus discrète** (`compagnonSeTait()`) : l'objectif, ce qu'un coéquipier fait avancer, l'aide au joueur qui se perd. Ni présentation de
+  la ville, ni bravo, ni `replique`, ni joueur immobile. Elle se tait pendant un message vocal (joué ou enregistré), un départ à confirmer ou
+  une mission proposée au leader ; l'objectif attend. Elle répond toujours quand on lui demande.
+- **Indices** : ceux de l'équipe, au même prix (−5 XP chacun), dans « Demander à Lou » et le panneau d'étape. Si un coéquipier vient d'en
+  obtenir un, c'est celui-là qu'elle donne, sans en payer un autre (`indiceDeLEquipe()`).
+- **À bord** : `compagnonEquipe` du gabarit, entre les huit places des joueurs. Arrêtée sur un coéquipier, elle se pousse (`pointEcarte()`) ; sa
+  bulle s'écarte des noms.
+- **Photo** : une seule Lou, au bout du premier rang chez tous (`avecCompagnon()`), jamais floue.
+- **Fluidité** : cinq coéquipiers à 3 ou 4 m et la caméra qui tourne dépassaient déjà les budgets. Dans les crans légers, seul le coéquipier le
+  plus proche est en détail en « basse », aucun en « minimale » (où eux et Lou perdent yeux, sourcils et sac). Mesures ci-dessous, 812 × 375,
+  processeur divisé par 4, pire image d'un tour complet ; 30 i/s (le plafond) dans tous les cas.
+
+| Six joueurs | Avant #691 | Lou, sans allégement | Avec #691 | Budget |
+|---|---|---|---|---|
+| Bordeaux, « basse » | 216 appels, 263 k triangles | 227, 271 k | 218, 248 k | 250, 250 k |
+| Marseille, « minimale » | 207 appels, 222 k triangles | 217, 230 k | 199, 198 k | 200, 200 k |
+
+- **HUD** : en portrait, à plusieurs ou sous 700 px de haut, le zoom passe en ligne au-dessus du joystick ; il couvrait « Menu ».
+- **Tests** : `tests/lou-equipe.test.js`, `tests/voix-hud.test.js`. Manifeste **0.96.0** (textes d'aide). Socle et librairie : rien.
 
 ### Recette d'une ville : la ligne « À faire »
 

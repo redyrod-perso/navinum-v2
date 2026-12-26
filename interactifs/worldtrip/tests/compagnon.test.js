@@ -37,11 +37,10 @@ test('configuration : actif et « Lou » par défaut, valeurs invalides signalé
     assert.deepEqual(lireCompagnon([], () => {}), COMPAGNON_PAR_DEFAUT);
 });
 
-test('présent seul quand il est actif ; absent à plusieurs ou si `actif: false`', () => {
-    assert.equal(compagnonPresent({ actif: true }, { aPlusieurs: false }), true);
-    assert.equal(compagnonPresent({ actif: true }, { aPlusieurs: true }), false);
-    assert.equal(compagnonPresent({ actif: false }, { aPlusieurs: false }), false);
-    assert.equal(compagnonPresent(null, { aPlusieurs: false }), false);
+test('présent quand il est actif, seul comme à plusieurs (#691)', () => {
+    assert.equal(compagnonPresent({ actif: true }), true);
+    assert.equal(compagnonPresent({ actif: false }), false);
+    assert.equal(compagnonPresent(null), false);
 });
 
 test('il apparaît derrière le joueur, sur un endroit libre, de préférence hors du champ de la caméra', () => {

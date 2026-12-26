@@ -124,3 +124,10 @@ test('barre du trajet (#676) : « Passer » visible, nommé, sans « Continuer �
     e.traversee(null);
     assert.ok(barre.hidden);
 });
+
+test('téléphone en portrait, à plusieurs : le zoom quitte la colonne des boutons, sinon il couvre « Menu » (#691)', () => {
+    const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+    const regle = css.match(/@media \(orientation: portrait\) and \(max-width: 600px\) \{\s*\.wt-jeu:has\(\.wt-voix__parler:not\(\[hidden\]\)\) \.wt-zooms \{([^}]*)\}/)?.[1] ?? '';
+    assert.match(regle, /top: auto; bottom:/);
+    assert.match(regle, /grid-auto-flow: column/);
+});

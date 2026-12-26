@@ -432,7 +432,7 @@ const etape = () => ({
             format: 'textarea',
         }),
         replique: chaine('Réplique du compagnon (facultative)', 0, 200, {
-            description: 'Dite par le compagnon de voyage (voyage seul) quand l\'étape commence. Visible par le joueur : n\'y mettez '
+            description: 'Dite par le compagnon de voyage quand l\'étape commence (pas à plusieurs). Visible par le joueur : n\'y mettez '
                 + 'jamais la réponse.',
         }),
         choix: {
@@ -798,17 +798,17 @@ export function schema({ ressources } = {}) {
                 items: destination(),
                 default: VOYAGE_PAR_DEFAUT,
             },
-            // Compagnon de voyage (#484) : un personnage du jeu qui suit le joueur seul et lui montre où aller (jamais à
-            // plusieurs) ; il ne connaît aucune solution
+            // Compagnon de voyage (#484) : un personnage du jeu qui suit le joueur et lui montre où aller (à plusieurs, #691,
+            // chacun le sien) ; il ne connaît aucune solution
             compagnon: {
                 title: 'Compagnon de voyage',
-                description: 'Accompagne le joueur qui voyage seul : il le suit, lui montre où aller et lui parle. Jamais à plusieurs.',
+                description: 'Suit le joueur, lui montre où aller et lui parle. À plusieurs, chaque joueur a le sien, sur son écran seulement, et il parle moins.',
                 type: 'object',
                 default: { ...COMPAGNON_PAR_DEFAUT },
                 properties: {
                     actif: {
                         title: 'Compagnon présent',
-                        description: 'Décoché : pas de compagnon, le joueur seul a le bouton « Indice » des missions.',
+                        description: 'Décoché : pas de compagnon, seul ou à plusieurs ; le joueur a le bouton « Indice » des missions.',
                         type: 'boolean',
                         default: COMPAGNON_PAR_DEFAUT.actif,
                     },

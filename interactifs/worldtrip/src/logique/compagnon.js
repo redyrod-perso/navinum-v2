@@ -1,5 +1,5 @@
 /*
- * Le compagnon de voyage (#484) : un personnage du jeu (pas un bot Navinum) qui suit le joueur seul, lui montre où
+ * Le compagnon de voyage (#484) : un personnage du jeu (pas un bot Navinum) qui suit le joueur, lui montre où
  * aller et parle dans une bulle. Il guide sans jamais jouer : il ne ramasse rien, ne répond jamais et ne connaît pas
  * les solutions (elles restent sur le serveur). Sans DOM ni moteur 3D (testé par `npm test`) : états et décisions ;
  * l'affichage est dans src/scene/monde.js (modèle) et src/ecrans/compagnon.js (bouton, bulle, panneau).
@@ -33,6 +33,9 @@ export const SUIVI = {
     rattraper: 6,
     /** Distance de réapparition derrière le joueur. */
     reapparition: 2.5,
+    /** À plusieurs (#691) : arrêté à moins de `gene` m d'un coéquipier arrêté, il se pousse à `ecart` m de lui. */
+    gene: 0.7,
+    ecart: 1.1,
 };
 /** Cercle du compagnon au sol (m), plus petit que celui du joueur. */
 export const RAYON = 0.25;
@@ -72,10 +75,8 @@ export function lireCompagnon(valeur, signaler = () => {}) {
     return reglage;
 }
 
-/** Le compagnon est là : réglé actif, et le joueur voyage seul (à plusieurs, l'équipe s'entraide). */
-export function compagnonPresent(reglage, { aPlusieurs }) {
-    return Boolean(reglage?.actif) && !aPlusieurs;
-}
+/** Le compagnon est là : réglé actif. À plusieurs (#691), chacun a le sien, sur son écran seulement : rien n'en est envoyé aux autres. */
+export const compagnonPresent = (reglage) => Boolean(reglage?.actif);
 
 /* ------------------------------------------------------------------------------------------------------------
  * Déplacement : suivre, réapparaître, montrer le chemin
@@ -84,10 +85,10 @@ export function compagnonPresent(reglage, { aPlusieurs }) {
 /**
  * Endroit où réapparaître : à SUIVI.reapparition m du joueur, sur un cercle de 16 directions, libre (obstacles,
  * limites), de préférence hors du champ de la caméra (`visible(point)` : faux hors de l'écran) et derrière le joueur
- * (à l'opposé de sa direction de marche ; `direction` : angle préféré, vu du joueur). Rend { x, z }, ou la position
+ * (à l'opposé de sa direction de marche ; `direction` : angle préféré, vu du joueur), et pas sur un coéquipier (`voisins`). Rend { x, z }, ou la position
  * du joueur si rien n'est libre.
  */
-export function pointDeReapparition(joueur, { obstacles, limites, visible = () => false, direction = joueur.angle + Math.PI }) {
+export function pointDeReapparition(joueur, { obstacles, limites, visible = () => false, voisins = [], direction = joueur.angle + Math.PI }) {
     const candidats = [];
     for (const rayon of [SUIVI.reapparition, SUIVI.pres, SUIVI.loin]) {
         for (let k = 0; k < 16; k++) {
@@ -96,7 +97,8 @@ export function pointDeReapparition(joueur, { obstacles, limites, visible = () =
             // Libre, et rejoignable à pied depuis le joueur (pas derrière un mur)
             if (!ligneLibre(joueur, p, obstacles, limites)) continue;
             const derriere = Math.cos(a - direction); // 1 : dans la direction préférée
-            candidats.push({ p, score: (visible(p) ? 0 : 10) + derriere + (rayon === SUIVI.reapparition ? 1 : 0) });
+            const libre = voisins.every((v) => distance(v, p) >= SUIVI.gene);
+            candidats.push({ p, score: (libre ? 20 : 0) + (visible(p) ? 0 : 10) + derriere + (rayon === SUIVI.reapparition ? 1 : 0) });
         }
     }
     if (!candidats.length) return { x: joueur.x, z: joueur.z };
@@ -130,6 +132,8 @@ export function nouveauCompagnon(joueur, contexte) {
         attenteDite: -Infinity,
         /** Geste en cours : { nom, jusqua } */
         geste: null,
+        /** Point où il se pousse, pour ne pas rester sur un coéquipier (#691) : { x, z, jusqua } */
+        ecart: null,
         /** Point qu'il montre en annonçant l'objectif (#690) : { x, z, jusqua } */
         regard: null,
     };
@@ -209,8 +213,26 @@ function coince(c, maintenant) {
 }
 
 /**
+ * Où se pousser quand un coéquipier est arrêté sur lui (#691) : le point libre le plus proche, à SUIVI.ecart m de tous et sans quitter
+ * le joueur ; null : personne ne le gêne, ou pas de place (il reste là).
+ */
+function pointEcarte(c, joueur, { voisins = [], obstacles, limites, maintenant }) {
+    if (!voisins.some((v) => distance(v, c) < SUIVI.gene)) return null;
+    const points = [];
+    for (const rayon of [0.7, 1.2, 1.8]) {
+        for (let k = 0; k < 12; k++) {
+            const a = (k * Math.PI) / 6;
+            points.push({ x: c.x + Math.sin(a) * rayon, z: c.z + Math.cos(a) * rayon });
+        }
+    }
+    const bon = points.find((p) => voisins.every((v) => distance(v, p) >= SUIVI.ecart) && distance(joueur, p) >= SUIVI.gene
+        && distance(joueur, p) < SUIVI.loin - 0.2 && ligneLibre(c, p, obstacles, limites));
+    return bon ? { ...bon, jusqua: maintenant + 2500 } : null;
+}
+
+/**
  * Une image du compagnon `c` (modifié). `joueur` : { x, z, angle, allure, elan? (super course : il suit au même rythme) } ; `contexte` : { dt (s), maintenant (ms),
- * obstacles, limites, visible(point) }. Rend les événements de l'image : 'reapparu', 'attend' (il attend le joueur
+ * obstacles, limites, visible(point), voisins (coéquipiers arrêtés, [{ x, z }]) }. Rend les événements de l'image : 'reapparu', 'attend' (il attend le joueur
  * resté loin, en montrant le chemin : une fois toutes les CADENCE ms au plus, son geste suffit entre-temps), 'arrive' (devant la cible), 'fin' (le joueur est arrivé à la cible : le guide
  * est fini), 'perdu' (cible devenue inaccessible).
  */
@@ -275,6 +297,7 @@ export function pasCompagnon(c, joueur, contexte) {
         if (d > SUIVI.loin) c.enMarche = true;
         if (d <= SUIVI.pres) c.enMarche = false;
         if (c.enMarche) {
+            c.ecart = null;
             const court = joueur.allure === 'course' || d > SUIVI.rattraper;
             vitesse = avancerSurTrajet(c, joueur, SUIVI.pres, court ? VITESSE.course * (joueur.elan ?? 1) : VITESSE.marche, { ...contexte, dt }) ?? 0;
             if (distance(c, joueur) <= SUIVI.pres + 0.3) c.enMarche = false;
@@ -286,7 +309,9 @@ export function pasCompagnon(c, joueur, contexte) {
         } else {
             c.progres = null;
             c.trajet = null;
-            if (c.regard && maintenant < c.regard.jusqua) c.angle = tournerVers(c.angle, angleVers(c, c.regard), dt);
+            c.ecart = c.ecart && maintenant < c.ecart.jusqua && distance(c, c.ecart) > 0.1 ? c.ecart : pointEcarte(c, joueur, contexte);
+            if (c.ecart) vitesse = marcherVers(c, c.ecart, VITESSE.marche * 0.6, dt, contexte);
+            else if (c.regard && maintenant < c.regard.jusqua) c.angle = tournerVers(c.angle, angleVers(c, c.regard), dt);
             else if (d > 0.01) c.angle = tournerVers(c.angle, angleVers(c, joueur), dt * 0.4);
         }
     }

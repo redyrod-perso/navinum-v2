@@ -98,7 +98,7 @@ export function bulleCompagnon({ obstacles = () => [] } = {}) {
 /**
  * Panneau « Demander à Lou » (bouton ou touche C) : sa tête et son nom, puis les demandes : « Où aller ? »
  * (gratuit), « Un indice · −5 XP » (seulement pendant une étape de mission : `indice` = { numero, total } avec
- * `total` null tant que le serveur ne l'a pas dit ; null sinon), « Rien, merci ». `actions` : { ouAller(),
+ * `total` null tant que le serveur ne l'a pas dit, `cout` ; null sinon), « Rien, merci ». `actions` : { ouAller(),
  * demanderIndice(), rien(), surFermer() }. Chaque demande ferme le panneau.
  */
 export function ouvrirDemande(nom, { ouAller, rien, indice = null, demanderIndice, surFermer }) {
@@ -118,7 +118,7 @@ export function ouvrirDemande(nom, { ouAller, rien, indice = null, demanderIndic
                 el('span', {}, `${nom} ne connaît pas les réponses, mais sait toujours où aller.`)),
             el('div', { class: 'wt-panneau__actions wt-demande__actions' },
                 demande('Où aller ?', ouAller, true),
-                indice ? demande(['Un indice · −5 XP', el('span', { class: 'wt-demande__detail nv-petit' },
+                indice ? demande([`Un indice · ${indice.cout}`, el('span', { class: 'wt-demande__detail nv-petit' },
                     `indice ${indice.numero}${indice.total ? ` sur ${indice.total}` : ''}`)], demanderIndice) : null,
                 demande('Rien, merci', rien)),
         ],
