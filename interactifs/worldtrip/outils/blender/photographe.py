@@ -58,7 +58,8 @@ LOUPE = V((0.035, GLACE + 0.002, AXE + 0.045))
 # Où se tient le photographe pour chaque geste : derrière la chambre, ou à côté de l'objectif
 DERRIERE = V((0, 0.76, 0))
 CONTRE = V((0, 0.58, 0))    # plus près, pour glisser le châssis
-DE_COTE = V((0.56, -0.16, 0))
+DE_COTE = V((0.41, -0.18, 0))
+VERS_ELLE = -0.5           # à côté de l'objectif, tout le corps tourné vers la chambre (rad)
 
 
 # --- Matières ---------------------------------------------------------------------------------------------------------
@@ -525,6 +526,7 @@ PINCE = {'index': (0.55, 0.6, 0.35), 'middle': (0.65, 0.65, 0.4), 'ring': (0.75,
 POIGNE = {**{d: (0.85, 0.95, 0.6) for d in costumes.DOIGTS}, 'pouce': (0.6, 0.9)}
 TIENT = {**{d: (0.4, 0.5, 0.35) for d in costumes.DOIGTS}, 'pouce': (0.35, 0.7)}
 OUVERTE = {**{d: (0.04, 0.05, 0.04) for d in costumes.DOIGTS}, 'pouce': (0.25, 0)}
+A_PLAT = {**{d: (0.12, 0.15, 0.1) for d in costumes.DOIGTS}, 'pouce': (0.35, 0.5)}  # le long du châssis
 SOUPLE = {**{d: (0.28, 0.3, 0.2) for d in costumes.DOIGTS}, 'pouce': (0.45, 0)}
 
 DROIT = {'spine_02': [('X', 0.02)]}
@@ -538,26 +540,34 @@ def gestes():
     chambre. `pieces` : { pièce: [(image, valeur)] } ; valeur : un déplacement (Vector), un angle, une forme du voile, ou
     ('main', côté) : la pièce suit cette main à partir de cette image.
     """
-    ourlet = lambda s, y, z: prise((s * 0.2, y, z), (-0.25 * s, -0.9, 0.25), (s * 0.25, 0.1, 1), (s * 0.9, 0.4, -0.7))  # noqa: E731
-    menton = lambda s: prise((s * 0.075, 0.36, 1.27), (-0.75 * s, -0.3, 0.6), (s * 0.5, -0.8, 0.2), (s * 0.9, 0.2, -1))  # noqa: E731
+    ourlet = lambda s, y, z, doigts=(-0.25, -0.9, 0.25), dos=(0.25, 0.1, 1): prise(  # noqa: E731
+        (s * 0.2, y, z), (s * doigts[0], *doigts[1:]), (s * dos[0], *dos[1:]), (s * 0.9, 0.4, -0.7))
+    leve = lambda s: ourlet(s, 0.5, 1.9, (-0.4, -0.73, 0.56), (0.1, 0.57, 0.81))  # noqa: E731
+    rabat = lambda s: ourlet(s, 0.5, 1.62, (-0.6, -0.65, 0.48), (0.17, 0.47, 0.87))  # noqa: E731
+    menton = lambda s: prise((s * 0.075, 0.36, 1.27), (-0.8 * s, -0.5, 0.35), (s * 0.55, -0.8, 0.2), (s * 0.9, 0.15, -0.9))  # noqa: E731
     a_la_molette = lambda k: prise(MOLETTE + V((-0.008, 0.004, 0)), (0.32, -0.9, -0.12 + k), (-1, -0.28, 0.25 - k), (-0.5, 0.45, -1), 0.125, 0.026)  # noqa: E731
     tient_loupe = prise(LOUPE + V((0.004, 0.045, 0)), (-0.62, -0.62, 0.42), (0.55, -0.35, 0.72), (0.9, 0.3, -1), 0.1, 0.03)
-    # À côté de l'objectif : la main droite vient de face coiffer le parasoleil
-    au_bouchon = lambda o: prise(o + V((0.012, -0.022, 0)), (-0.95, 0.22, 0.06), (-0.15, -1, 0.12), (0.2, -0.5, -1), 0.108, 0.026)  # noqa: E731
-    levee = prise((0.98, -0.42, 1.80), (0.05, 0.02, 1), (0, 1, 0), (0.9, 0.1, -1), 0.1, 0)
-    haut_chassis = lambda c, o: prise(o + V(((-1 if c == 'r' else 1) * 0.15, 0.0, 0.0)), ((0.35 if c == 'r' else -0.35), -1, 0.12),  # noqa: E731
+    # À côté de l'objectif, qu'il a à sa droite, le corps un peu tourné vers lui : la main gauche passe devant lui et coiffe le
+    # parasoleil de face, pouce en haut. La main droite n'y arrive que pouce en bas, avant-bras vrillé de 150° (#686)
+    au_bouchon = lambda o: prise(o + V((0.02, -0.04, 0)), (-0.95, 0.12, 0.1), (0.1, -1, 0.1), (0.6, -0.35, -1), 0.108, 0.026)  # noqa: E731
+    de_cote = lambda buste, penche, tete: {'spine_03': [('Z', buste)], 'head': [('X', penche), ('Z', tete)]}  # noqa: E731
+    levee = prise((0.08, -0.46, 1.69), (-0.05, 0.02, 1), (0, 1, 0), (-0.3, -0.6, -1), 0.1, 0)
+    haut_chassis = lambda c, o: prise(o + V(((-1 if c == 'r' else 1) * 0.178, 0.0, 0.0)), ((0.05 if c == 'r' else -0.05), -1, 0.12),  # noqa: E731
                                       ((-1 if c == 'r' else 1), -0.3, 0), ((-0.8 if c == 'r' else 0.8), 0.5, -1), 0.1, 0.028)
-    a_la_patte = lambda dz: prise((-0.01, CHASSIS, AXE + 0.203 + dz), (0.4, -0.8, 0.3), (-0.3, 0.3, 1), (-1, 0.35, -0.5), 0.15, 0.014)  # noqa: E731
+    a_la_patte = lambda dz: prise((0.03, CHASSIS, AXE + 0.222 + dz), (0.8, -0.45, 0.38), (-0.3, 0.2, 0.93), (-0.84, 0.7, -0.72), 0.15, 0.014)  # noqa: E731
+    # Entre le côté du châssis et la patte de la tirette, la main passe derrière le cadre, sans le frôler
+    vers_la_patte = prise((-0.13, CHASSIS + 0.06, AXE + 0.215), (0.65, -0.5, 0.57), (-0.5, 0.2, 0.75), (-0.84, 0.6, -0.85), 0.13, 0.02)
+    baissee = prise((0.14, -0.54, 1.45), (-0.15, -0.35, 1), (0, 1, 0.35), (-0.2, -0.3, -1), 0.1, 0)  # sans toucher la chambre
     pose = V((0, CHASSIS, AXE))
     loin = V((0.02, CHASSIS + 0.13, AXE - 0.10))
-    ote = V((0.13, -0.16, -0.12))
+    ote = V((0.24, -0.12, -0.14))
     return {
         'voile': {
             'place': DERRIERE, 'coiffe': False, 'duree': 4.0,
             'images': [
                 (0, dict(tourner=DROIT, mains={'l': ourlet(1, 0.27, 1.5), 'r': ourlet(-1, 0.27, 1.5)}, plier={'l': POIGNE, 'r': POIGNE})),
-                (26, dict(tourner=DROIT, mains={'l': ourlet(1, 0.5, 1.9), 'r': ourlet(-1, 0.5, 1.9)}, plier={'l': POIGNE, 'r': POIGNE})),
-                (54, dict(tourner=PENCHE, mains={'l': ourlet(1, 0.5, 1.62), 'r': ourlet(-1, 0.5, 1.62)}, plier={'l': POIGNE, 'r': POIGNE})),
+                (26, dict(tourner=DROIT, mains={'l': leve(1), 'r': leve(-1)}, plier={'l': POIGNE, 'r': POIGNE})),
+                (54, dict(tourner=PENCHE, mains={'l': rabat(1), 'r': rabat(-1)}, plier={'l': POIGNE, 'r': POIGNE})),
                 (84, dict(tourner=PENCHE, mains={'l': menton(1), 'r': menton(-1)}, plier={'l': POIGNE, 'r': POIGNE})),
                 (120, dict(tourner=PENCHE, mains={'l': menton(1), 'r': menton(-1)}, plier={'l': POIGNE, 'r': POIGNE})),
             ],
@@ -571,68 +581,105 @@ def gestes():
                        'molette': [(0, 0.0), (30, 1.1), (48, 0.5), (84, 1.5), (108, 1.2), (150, 1.2)]},
         },
         'bouchon': {
-            'place': DE_COTE, 'coiffe': True, 'duree': 2.5,
+            'place': DE_COTE, 'tourne': VERS_ELLE, 'coiffe': True, 'duree': 2.5,
             'images': [
-                (0, dict(tourner={'head': [('X', 0.1), ('Z', -0.35)]}, mains={'r': au_bouchon(BOUCHON + ote)}, plier={'r': TIENT, 'l': SOUPLE})),
-                (26, dict(tourner={'spine_03': [('Z', -0.2), ('X', 0.05)], 'head': [('X', 0.2), ('Z', -0.45)]},
-                          mains={'r': au_bouchon(BOUCHON + V((0, -0.05, 0)))}, plier={'r': TIENT, 'l': SOUPLE})),
-                (42, dict(tourner={'spine_03': [('Z', -0.25), ('X', 0.05)], 'head': [('X', 0.2), ('Z', -0.45)]},
-                          mains={'r': au_bouchon(BOUCHON)}, plier={'r': TIENT, 'l': SOUPLE})),
-                (54, dict(tourner={'spine_03': [('Z', -0.25), ('X', 0.05)], 'head': [('X', 0.2), ('Z', -0.45)]},
-                          mains={'r': au_bouchon(BOUCHON)}, plier={'r': TIENT, 'l': SOUPLE})),
-                (75, dict(tourner={'head': [('X', 0.08), ('Z', -0.2)]}, mains={'r': au_bouchon(BOUCHON + ote)}, plier={'r': SOUPLE, 'l': SOUPLE})),
+                (0, dict(tourner=de_cote(-0.05, 0.1, -0.05), mains={'l': au_bouchon(BOUCHON + ote)}, plier={'l': TIENT, 'r': SOUPLE})),
+                (26, dict(tourner=de_cote(-0.15, 0.2, -0.1),
+                          mains={'l': au_bouchon(BOUCHON + V((0, -0.05, 0)))}, plier={'l': TIENT, 'r': SOUPLE})),
+                (42, dict(tourner=de_cote(-0.2, 0.2, -0.1),
+                          mains={'l': au_bouchon(BOUCHON)}, plier={'l': TIENT, 'r': SOUPLE})),
+                (54, dict(tourner=de_cote(-0.2, 0.2, -0.1),
+                          mains={'l': au_bouchon(BOUCHON)}, plier={'l': TIENT, 'r': SOUPLE})),
+                (75, dict(tourner=de_cote(-0.05, 0.08, 0.1), mains={'l': au_bouchon(BOUCHON + ote)}, plier={'l': SOUPLE, 'r': SOUPLE})),
             ],
-            'pieces': {'voile': [(0, 'rabattu')], 'bouchon': [(0, ('main', 'r', 42)), (42, V((0, 0, 0)))]},
+            'pieces': {'voile': [(0, 'rabattu')], 'bouchon': [(0, ('main', 'l', 42)), (42, V((0, 0, 0)))]},
         },
         'chassis': {
             'place': CONTRE, 'coiffe': True, 'duree': 4.5,
             'images': [
-                (0, dict(tourner={'head': [('X', 0.25)]}, mains={c: haut_chassis(c, loin) for c in 'lr'}, plier={'l': TIENT, 'r': TIENT})),
-                (36, dict(tourner={'spine_02': [('X', 0.06)], 'head': [('X', 0.2)]}, mains={c: haut_chassis(c, pose) for c in 'lr'}, plier={'l': TIENT, 'r': TIENT})),
-                (50, dict(tourner={'spine_02': [('X', 0.06)], 'head': [('X', 0.2)]}, mains={c: haut_chassis(c, pose) for c in 'lr'}, plier={'l': TIENT, 'r': TIENT})),
-                (74, dict(tourner={'spine_02': [('X', 0.05)], 'head': [('X', 0.08)]}, mains={'l': haut_chassis('l', pose), 'r': a_la_patte(0)}, plier={'l': TIENT, 'r': PINCE})),
-                (82, dict(tourner={'spine_02': [('X', 0.05)], 'head': [('X', 0.08)]}, mains={'l': haut_chassis('l', pose), 'r': a_la_patte(0)}, plier={'l': TIENT, 'r': PINCE})),
-                (122, dict(tourner={'spine_02': [('X', 0.06)], 'clavicle_r': [('Y', 0.3)], 'head': [('X', -0.12)]}, mains={'l': haut_chassis('l', pose), 'r': a_la_patte(COURSE)}, plier={'l': TIENT, 'r': PINCE})),
-                (135, dict(tourner={'spine_02': [('X', 0.06)], 'clavicle_r': [('Y', 0.3)], 'head': [('X', -0.12)]}, mains={'l': haut_chassis('l', pose), 'r': a_la_patte(COURSE)}, plier={'l': TIENT, 'r': PINCE})),
+                (0, dict(tourner={'head': [('X', 0.25)]}, mains={c: haut_chassis(c, loin) for c in 'lr'}, plier={'l': A_PLAT, 'r': A_PLAT})),
+                (36, dict(tourner={'spine_02': [('X', 0.06)], 'head': [('X', 0.2)]}, mains={c: haut_chassis(c, pose) for c in 'lr'}, plier={'l': A_PLAT, 'r': A_PLAT})),
+                (50, dict(tourner={'spine_02': [('X', 0.06)], 'head': [('X', 0.2)]}, mains={c: haut_chassis(c, pose) for c in 'lr'}, plier={'l': A_PLAT, 'r': A_PLAT})),
+                (63, dict(tourner={'spine_02': [('X', 0.05)], 'head': [('X', 0.14)]}, mains={'l': haut_chassis('l', pose), 'r': vers_la_patte}, plier={'l': A_PLAT, 'r': SOUPLE})),
+                (74, dict(tourner={'spine_02': [('X', 0.05)], 'head': [('X', 0.08)]}, mains={'l': haut_chassis('l', pose), 'r': a_la_patte(0)}, plier={'l': A_PLAT, 'r': PINCE})),
+                (82, dict(tourner={'spine_02': [('X', 0.05)], 'head': [('X', 0.08)]}, mains={'l': haut_chassis('l', pose), 'r': a_la_patte(0)}, plier={'l': A_PLAT, 'r': PINCE})),
+                (122, dict(tourner={'spine_02': [('X', 0.06)], 'clavicle_r': [('Y', 0.3)], 'head': [('X', -0.12)]}, mains={'l': haut_chassis('l', pose), 'r': a_la_patte(COURSE)}, plier={'l': A_PLAT, 'r': PINCE})),
+                (135, dict(tourner={'spine_02': [('X', 0.06)], 'clavicle_r': [('Y', 0.3)], 'head': [('X', -0.12)]}, mains={'l': haut_chassis('l', pose), 'r': a_la_patte(COURSE)}, plier={'l': A_PLAT, 'r': PINCE})),
             ],
             'pieces': {'voile': [(0, 'rabattu')], 'bouchon': [(0, V((0, 0, 0)))], 'chassis': [(0, loin - pose), (36, V((0, 0, 0)))],
                        'tirette': [(0, 0.0), (82, 0.0), (122, COURSE), (135, COURSE)]},
         },
         'pose': {
-            'place': DE_COTE, 'coiffe': True, 'duree': 5.0,
+            'place': DE_COTE, 'tourne': VERS_ELLE, 'coiffe': True, 'duree': 5.0,
             'images': [
-                (0, dict(tourner={'spine_03': [('Z', -0.2)], 'head': [('X', 0.02), ('Z', 0.1)]}, mains={'r': au_bouchon(BOUCHON), 'l': levee}, plier={'r': TIENT, 'l': OUVERTE})),
-                (18, dict(tourner={'spine_03': [('Z', -0.2)], 'head': [('X', 0.02), ('Z', 0.1)]}, mains={'r': au_bouchon(BOUCHON), 'l': levee}, plier={'r': TIENT, 'l': OUVERTE})),
-                (24, dict(tourner={'spine_03': [('Z', -0.15)], 'head': [('X', 0.02), ('Z', 0.12)]}, mains={'r': au_bouchon(BOUCHON + V((0, -0.05, 0))), 'l': levee}, plier={'r': TIENT, 'l': OUVERTE})),
-                (34, dict(tourner={'head': [('X', 0.02), ('Z', 0.15)]}, mains={'r': au_bouchon(BOUCHON + ote), 'l': levee}, plier={'r': TIENT, 'l': OUVERTE})),
-                (114, dict(tourner={'head': [('X', 0.02), ('Z', 0.12)]}, mains={'r': au_bouchon(BOUCHON + ote), 'l': levee}, plier={'r': TIENT, 'l': OUVERTE})),
-                (124, dict(tourner={'spine_03': [('Z', -0.15)], 'head': [('X', 0.1), ('Z', -0.2)]}, mains={'r': au_bouchon(BOUCHON + V((0, -0.05, 0))), 'l': levee}, plier={'r': TIENT, 'l': OUVERTE})),
-                (130, dict(tourner={'spine_03': [('Z', -0.2)], 'head': [('X', 0.12), ('Z', -0.3)]}, mains={'r': au_bouchon(BOUCHON), 'l': levee}, plier={'r': TIENT, 'l': OUVERTE})),
-                (150, dict(tourner={'spine_03': [('Z', -0.2)], 'head': [('X', 0.05), ('Z', 0)]}, mains={'r': au_bouchon(BOUCHON)}, plier={'r': TIENT, 'l': SOUPLE})),
+                (0, dict(tourner=de_cote(-0.2, 0.02, 0.6), mains={'l': au_bouchon(BOUCHON), 'r': levee}, plier={'l': TIENT, 'r': OUVERTE})),
+                (18, dict(tourner=de_cote(-0.2, 0.02, 0.6), mains={'l': au_bouchon(BOUCHON), 'r': levee}, plier={'l': TIENT, 'r': OUVERTE})),
+                (24, dict(tourner=de_cote(-0.15, 0.02, 0.62), mains={'l': au_bouchon(BOUCHON + V((0, -0.05, 0))), 'r': levee}, plier={'l': TIENT, 'r': OUVERTE})),
+                (34, dict(tourner=de_cote(-0.05, 0.02, 0.65), mains={'l': au_bouchon(BOUCHON + ote), 'r': levee}, plier={'l': TIENT, 'r': OUVERTE})),
+                (114, dict(tourner=de_cote(-0.05, 0.02, 0.62), mains={'l': au_bouchon(BOUCHON + ote), 'r': levee}, plier={'l': TIENT, 'r': OUVERTE})),
+                (124, dict(tourner=de_cote(-0.15, 0.1, 0.3), mains={'l': au_bouchon(BOUCHON + V((0, -0.05, 0))), 'r': levee}, plier={'l': TIENT, 'r': OUVERTE})),
+                (130, dict(tourner=de_cote(-0.2, 0.12, 0.2), mains={'l': au_bouchon(BOUCHON), 'r': levee}, plier={'l': TIENT, 'r': OUVERTE})),
+                (150, dict(tourner=de_cote(-0.2, 0.05, 0.5), mains={'l': au_bouchon(BOUCHON), 'r': baissee}, plier={'l': TIENT, 'r': SOUPLE})),
             ],
             'pieces': {'voile': [(0, 'rabattu')], 'chassis': [(0, V((0, 0, 0)))], 'tirette': [(0, COURSE)],
-                       'bouchon': [(0, V((0, 0, 0))), (18, ('main', 'r', 18)), (130, V((0, 0, 0)))]},
+                       'bouchon': [(0, V((0, 0, 0))), (18, ('main', 'l', 18)), (130, V((0, 0, 0)))]},
         },
     }
 
 
-def main_en_local(main, place):
+def main_en_local(main, place, tourne=0):
+    """Main du repère de la chambre à celui du photographe, debout en `place`, le corps tourné de `tourne` rad."""
     poignet, f, n, coude = main
-    return (poignet - place, f, n, coude)
+    r = Matrix.Rotation(-tourne, 3, 'Z')
+    return (r @ (poignet - place), r @ f, r @ n, r @ coude)
+
+
+# Limites (degrés) d'un avant-bras et d'un poignet : amplitudes articulaires usuelles, un peu au-dessous du maximum
+LIMITES = {'vrille': (-80, 80), 'pli': (-70, 75), 'cote': (-25, 35)}
+
+
+def articulation(armature, c):
+    """
+    Angles (degrés) de l'avant-bras et du poignet `c`, sur la pose affichée : `vrille`, 0 pouce vers le haut quand le coude est
+    plié devant soi, > 0 paume vers le sol (pronation) ; `pli`, > 0 vers la paume ; `cote`, > 0 vers l'auriculaire.
+    """
+    os_, b = armature.pose.bones, armature.data.bones
+    tete = lambda nom: b[nom].head_local  # noqa: E731
+    doigts = (tete(f'middle_02_{c}') - tete(f'hand_{c}')).normalized()
+    largeur = tete(f'index_01_{c}') - tete(f'pinky_01_{c}')
+    largeur = (largeur - doigts * largeur.dot(doigts)).normalized()
+    dos = doigts.cross(largeur) if c == 'r' else largeur.cross(doigts)
+    tourne_main = os_[f'hand_{c}'].matrix.to_3x3() @ b[f'hand_{c}'].matrix_local.to_3x3().inverted()
+    f, n, pouce = tourne_main @ doigts, tourne_main @ dos, tourne_main @ largeur
+    bras = (os_[f'lowerarm_{c}'].head - os_[f'upperarm_{c}'].head).normalized()
+    avant = (os_[f'hand_{c}'].head - os_[f'lowerarm_{c}'].head).normalized()
+    # La main ramenée dans le prolongement de l'avant-bras : ce qui reste est la vrille
+    droit = f.rotation_difference(avant) @ n
+    cote = 1 if c == 'r' else -1
+    neutre = bras.cross(avant).normalized() * cote
+    vrille = -cote * math.atan2(neutre.cross(droit).dot(avant), neutre.dot(droit))
+    pli, vers = math.asin(max(-1, min(1, -avant.dot(n)))), math.asin(max(-1, min(1, avant.dot(pouce))))
+    return {'vrille': math.degrees(vrille), 'pli': -math.degrees(pli), 'cote': math.degrees(vers)}
 
 
 def animer_corps(armature, tous):
-    """Une action par geste. Rend { geste: { image: { côté: matrice de la main, repère de la chambre } } }."""
-    mains, erreurs = {}, []
+    """
+    Une action par geste. Rend { geste: { image: { côté: matrice de la main, repère de la chambre } } } et les angles extrêmes
+    { geste: { côté: { angle: [min, max] } } } d'articulation(). S'arrête si une main est hors de portée ou un poignet hors de LIMITES.
+    """
+    mains, erreurs, extremes = {}, [], {}
+    racine = next(b for b in armature.data.bones if b.parent is None)
     for nom, g in tous.items():
         action = humains.nouvelle_action(armature, nom)
-        avant = None
+        avant, tourne = None, g.get('tourne', 0)
         for image, p in g['images']:
             try:
-                locales = costumes.calculer_pose(armature, {c: main_en_local(m, g['place']) for c, m in p['mains'].items()}, p['plier'], p['tourner'])
+                locales = costumes.calculer_pose(armature, {c: main_en_local(m, g['place'], tourne) for c, m in p['mains'].items()}, p['plier'], p['tourner'])
             except ValueError as e:
                 erreurs.append(f'{nom}, image {image} : {e}')
                 continue
+            repos = racine.matrix_local.to_3x3()
+            locales[racine.name] = (repos.inverted() @ Matrix.Rotation(tourne, 3, 'Z') @ repos).to_quaternion()
             for os_, q in locales.items():  # même signe d'une image à l'autre : l'os prend le chemin le plus court
                 if avant and q.dot(avant[os_]) < 0:
                     q.negate()
@@ -641,11 +688,17 @@ def animer_corps(armature, tous):
         mains[nom] = {}
         for image in range(int(g['duree'] * IPS) + 1):
             bpy.context.scene.frame_set(image)
+            for c in 'lr':
+                for angle, v in articulation(armature, c).items():
+                    extremes.setdefault((nom, c, angle), []).append(round(v))
             mains[nom][image] = {c: Matrix.Translation(g['place']) @ armature.pose.bones[f'hand_{c}'].matrix.copy() for c in 'lr'}
         g['action'] = action
+    for (nom, c, angle), v in extremes.items():
+        if min(v) < LIMITES[angle][0] or max(v) > LIMITES[angle][1]:
+            erreurs.append(f'{nom}, main {c} : {angle} de {min(v)} à {max(v)}°, limites {LIMITES[angle]}')
     if erreurs:
         raise ValueError('\n'.join(erreurs))
-    return mains
+    return mains, {n: {c: {a: [min(extremes[n, c, a]), max(extremes[n, c, a])] for a in LIMITES} for c in 'lr'} for n in tous}
 
 
 # --- Voile ------------------------------------------------------------------------------------------------------------
@@ -901,7 +954,7 @@ def main():
     jeu = lambda v: [round(v.x, 4), round(v.z, 4), round(-v.y, 4)]  # noqa: E731  repère du jeu : y vers le haut, devant : +z
     armature, corps = photographe()
     tous = gestes()
-    mains = animer_corps(armature, tous)
+    mains, angles = animer_corps(armature, tous)
     m = matieres()
     pieces = chambre(m)
     pieces['voile'] = voile(pieces, armature, corps, tous, m['voile'])
@@ -922,7 +975,7 @@ def main():
                     'triangles': {n: sum(triangles(o, {}).values()) for n, o in pieces.items()},
                     'formes': [k.name for k in pieces['voile'].data.shape_keys.key_blocks],
                     'objectif': jeu(V((0, BOUT, AXE))), 'depoli': jeu(V((0, GLACE, AXE))), 'course': COURSE},
-        'gestes': {n: {'duree': g['duree'], 'place': jeu(g['place']), 'coiffe': g['coiffe'], 'pieces': montrees(g)} for n, g in tous.items()},
+        'gestes': {n: {'duree': g['duree'], 'place': jeu(g['place']), 'coiffe': g['coiffe'], 'pieces': montrees(g), 'poignets': angles[n]} for n, g in tous.items()},
     }
     with open(METADONNEES, 'w', encoding='utf-8') as f:
         json.dump(meta, f, ensure_ascii=False, indent=2, sort_keys=True)
