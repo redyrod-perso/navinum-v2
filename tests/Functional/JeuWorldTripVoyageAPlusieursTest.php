@@ -51,7 +51,7 @@ class JeuWorldTripVoyageAPlusieursTest extends WebTestCase
             $placements[$placement->getEffectiveConfig()['destinations'][0]['scene']] = $placement;
         }
         ksort($placements);
-        $this->assertSame(['bordeaux', 'marche', 'marseille', 'village'], array_keys($placements), 'un placement par voyage');
+        $this->assertSame(['bordeaux', 'marche', 'marseille', 'nantes', 'village'], array_keys($placements), 'un placement par voyage');
         $destinations = [$placements['marche']->getEffectiveConfig()['destinations'][0], $placements['village']->getEffectiveConfig()['destinations'][0]];
         $placements['marche']->setConfig(['destinations' => $destinations] + ($placements['marche']->getConfig() ?? []));
         foreach (['Lea', 'Tom'] as $joueur) {
