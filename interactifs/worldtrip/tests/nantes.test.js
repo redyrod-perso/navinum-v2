@@ -13,9 +13,15 @@ import path from 'node:path';
 import { RAYON, avancer, libre, obstaclesAuSol, pasPersonnage } from '../src/logique/deplacement.js';
 import { GABARITS, aBord, assiette, lireVehicule, positionBateau, toitDuBateau, traversee } from '../src/logique/ferry.js';
 import { indexer } from '../src/logique/grille.js';
+import {
+    RAYON_DECOUVERTE, destinationsRapides, lieuxDeLaCarte, lieuxANommer, lieuxDecouverts, lireCarte, lireLieux,
+    traitDeLigne, voyageRapidePermis,
+} from '../src/logique/carte.js';
+import { MAX_LIEUX } from '../src/logique/carnet.js';
+import { destinationsDepuis } from '../src/logique/ferry.js';
 import { projeterSurTrace } from '../src/logique/ligne.js';
 import { PORTEE } from '../src/logique/proximite.js';
-import { quartierDe } from '../src/logique/quartiers.js';
+import { lireQuartiers, quartierDe, quartiersFermes } from '../src/logique/quartiers.js';
 import { dansPolygone, fusionnerReliefs, hauteurSol, lireTerrain } from '../src/logique/terrain.js';
 import { chemin, commandeVers, nouveauTrajet, suivreTrajet } from '../src/logique/trajet.js';
 
@@ -499,4 +505,134 @@ test('arrêts du tramway : voiture arrêtée, on descend, on rejoint le conducte
         marcher(e.arrivee, e.passeur);
     }
     marcher(plan.depart, ligne.embarcaderes.find((e) => e.id === 'place-du-commerce').passeur);
+});
+
+/* ---- Carte, plaques, voyage rapide et quartiers à ouvrir (#663) ---- */
+
+const { plaques } = lire('../src/scenes/nantes/plaques.json');
+const missions = [{ id: 'm1', titre: 'Première' }, { id: 'm2', titre: 'Deuxième' }, { id: 'm3', titre: 'Troisième' }];
+const quartiers = lireQuartiers(plan);
+const fermesApres = (n) => quartiersFermes(quartiers, { missions, reussies: missions.slice(0, n).map((m) => m.id), depart: plan.depart });
+
+test('Nantes, carte : aux limites de la scène, image publiée, source citée ; lieux uniques, un par quartier au moins, le départ découvert', () => {
+    const carte = lireCarte(plan);
+    for (const k of ['minX', 'maxX', 'minZ', 'maxZ']) assert.equal(carte[k], limites[k]);
+    assert.match(carte.source, /IGN.*Etalab/);
+    assert.ok(ressources[carte.image], 'image déclarée dans le manifeste');
+    const lieux = lireLieux(plan);
+    assert.equal(lieux.length, plan.lieux.length);
+    assert.ok(lieux.length <= MAX_LIEUX);
+    const nommes = lieuxDeLaCarte(plan, lireVehicule(plan));
+    assert.equal(nommes.length, plan.lieux.length + plan.reperes.length + 5, 'aucun identifiant en double');
+    for (const l of nommes) {
+        assert.ok(l.x > limites.minX && l.x < limites.maxX && l.z > limites.minZ && l.z < limites.maxZ, l.nom);
+    }
+    assert.deepEqual([...new Set(lieux.map((l) => quartierDe(quartiers, l)))].sort(), ['q1', 'q2', 'q3', 'q4']);
+    assert.deepEqual(lieuxDecouverts(lieux, plan.depart), ['commerce']);
+    for (const [i, a] of lieux.entries()) for (const b of lieux.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 2 * RAYON_DECOUVERTE, `${a.nom} et ${b.nom}`);
+});
+
+test('Nantes, voyage rapide : chaque lieu est libre, à terre, hors des rails, et on y va à pied depuis le départ', { skip: absent }, () => {
+    const rails = lireVehicule(plan).trace;
+    for (const l of plan.lieux) {
+        assert.ok(libre(l.x, l.z, 1, obstacles), `${l.nom} encombré`);
+        assert.ok(dansPolygone(l.x, l.z, decoupage.contour) && !dansLEau(l.x, l.z), l.nom);
+        assert.ok(projeterSurTrace(rails, l).ecart > 3, `${l.nom} sur les rails`);
+    }
+    // Tout ce qu'on atteint à pied, de mètre en mètre (chemin() est trop lent d'un bout à l'autre de la ville)
+    const cle = (x, z) => x * 10000 + z;
+    const file = [[Math.round(plan.depart.x), Math.round(plan.depart.z)]];
+    const vus = new Set([cle(...file[0])]);
+    for (const [x, z] of file) { // la file s'allonge pendant le parcours
+        for (const [u, v] of [[x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1]]) {
+            if (vus.has(cle(u, v)) || u < limites.minX || u > limites.maxX || v < limites.minZ || v > limites.maxZ) continue;
+            if (!libre(u, v, RAYON, obstacles)) continue;
+            vus.add(cle(u, v));
+            file.push([u, v]);
+        }
+    }
+    for (const l of plan.lieux) assert.ok(vus.has(cle(Math.round(l.x), Math.round(l.z))), `${l.nom} : on n'y arrive pas à pied`);
+});
+
+test('Nantes, quartiers : la Fosse après une mission, Graslin et le château ensemble après deux ; Découverte reste au cœur du port', () => {
+    assert.deepEqual(fermesApres(0).map((f) => [f.id, f.mission.id]), [['q2', 'm1'], ['q3', 'm2'], ['q4', 'm2']]);
+    assert.deepEqual(fermesApres(1).map((f) => f.id), ['q3', 'q4']);
+    assert.deepEqual(fermesApres(2), []);
+    assert.deepEqual(plan.quartiers.filter((q) => !q.niveaux || q.niveaux.includes('decouverte')).map((q) => q.id), ['q1']);
+    // Voyage rapide : même découvert, un lieu d'un quartier fermé reste refusé
+    const permis = (n) => destinationsRapides({
+        lieux: lireLieux(plan), quartiers, fermes: fermesApres(n), decouverts: plan.lieux.map((l) => l.id), position: plan.depart,
+    }).filter(voyageRapidePermis).map((l) => quartierDe(quartiers, l));
+    assert.deepEqual([...new Set(permis(0))], ['q1']);
+    assert.deepEqual([...new Set(permis(1))].sort(), ['q1', 'q2']);
+    assert.equal(permis(2).length, plan.lieux.length - 1);
+    // Carte : seuls les lieux des quartiers ouverts sont nommés, le nom d'un quartier fermé s'écrit à leur place
+    const nommes = (n) => lieuxANommer(lieuxDeLaCarte(plan), fermesApres(n).map((f) => quartiers.find((q) => q.id === f.id)));
+    assert.ok(nommes(0).length > 0 && nommes(0).every((l) => quartierDe(quartiers, l) === 'q1'));
+    assert.equal(nommes(2).length, plan.lieux.length + plan.reperes.length);
+    // Tramway : un arrêt d'un quartier fermé ne s'atteint pas
+    const ligne = lireVehicule(plan);
+    const atteints = (n) => destinationsDepuis(ligne, 'place-du-commerce', { quartiers, fermes: fermesApres(n) }).filter((d) => !d.ferme).map((d) => d.arret.id);
+    assert.deepEqual([atteints(0).length, atteints(1).length, atteints(2).length], [1, 3, 4]);
+    assert.deepEqual(atteints(0), ['bouffay']);
+});
+
+test('Nantes, ligne sur la carte : du premier au dernier arrêt desservi ; en Découverte, deux arrêts seulement', () => {
+    const pres = (p, e) => assert.ok(Math.hypot(p.x - e.bateau.x, p.z - e.bateau.z) < 1, e.id);
+    for (const [niveau, ids] of [['explorateur', ['sainte-anne', 'quai-de-la-fosse', 'place-du-commerce', 'bouffay', 'chateau']], ['decouverte', ['place-du-commerce', 'bouffay']]]) {
+        const ligne = lireVehicule(plan, { niveau });
+        const trait = traitDeLigne(ligne);
+        pres(trait[0], ligne.embarcaderes[0]);
+        pres(trait.at(-1), ligne.embarcaderes.at(-1));
+        assert.deepEqual(lieuxDeLaCarte(plan, ligne).filter((l) => l.type === 'arret').map((l) => l.id), ids.map((i) => `arret:${i}`));
+    }
+});
+
+test('Nantes, rues de 1880 : chaque rue renommée a sa source et sa raison, chaque voie d’aujourd’hui est classée une seule fois', () => {
+    const { noms, absentes, provisoire } = retouches.rues;
+    assert.equal(provisoire, true, 'à valider par le porteur du projet');
+    const liste = (r) => [r.aujourdhui].flat();
+    const simple = (s) => s.normalize('NFD').replace(/[^a-z]/gi, '').toLowerCase();
+    // Abréviations et petits mots de la BD TOPO (« R CARDINE », « Rue de Mascara »)
+    const abreges = { r: 'rue', qu: 'quai', pl: 'place', crs: 'cours', pas: 'passage' };
+    const mots = (s) => s.split(/[^\p{L}]+/u).map((m) => simple(m)).map((m) => abreges[m] ?? m)
+        .filter((m) => m && !['de', 'du', 'des', 'd', 'la', 'le', 'l'].includes(m)).sort().join(' ');
+    for (const r of noms) {
+        for (const s of r.sources ?? []) assert.ok(retouches.sources[s], `${r.nom} : source inconnue ${s}`);
+        if (r.nom === null) {
+            assert.ok(r.raison, `${liste(r)} : voie sans nom, sans raison`);
+        } else {
+            assert.ok(r.sources?.length, `${r.nom} : nom sans source`);
+            if (!liste(r).some((n) => mots(n) === mots(r.nom))) assert.ok(r.raison, `${r.nom} : rue renommée sans raison`);
+        }
+    }
+    for (const a of absentes) assert.ok(a.raison, `${liste(a)} : raison manquante`);
+    const classees = [...noms, ...absentes].flatMap(liste);
+    assert.equal(new Set(classees).size, classees.length, 'une voie classée deux fois');
+    const { voies } = lire('../outils/ign/nantes/voies.json');
+    const connues = new Set(voies.map((v) => v.nom));
+    assert.deepEqual([...connues].filter((n) => !classees.includes(n)), [], 'voies oubliées');
+    assert.deepEqual(classees.filter((n) => !connues.has(n)), [], 'voies inconnues');
+});
+
+test('Nantes, plaques : les noms de 1880, jamais ceux qui les ont remplacés ; écrites par carte.py, à terre et hors des rails', { skip: absent }, () => {
+    const lus = new Set(plaques.flatMap((p) => p.noms));
+    for (const nom of ['Quai Brancas', 'Haute-Grande-Rue', 'Basse-Grande-Rue', 'Rue Haute-du-Château', 'Rue Meuris', 'Quai des Constructions']) assert.ok(lus.has(nom), nom);
+    for (const nom of lus) {
+        assert.ok(retouches.rues.noms.some((r) => r.nom === nom), nom);
+        assert.doesNotMatch(nom, /Verdun|Marne|Foch|Leclerc|Roi.Albert|Otages|Roosevelt|Dunkerque|Renaud|Mathelin|Bossuet|Peccot|Henri|Allée/);
+    }
+    const rails = lireVehicule(plan).trace;
+    for (const p of plaques) {
+        assert.ok(p.noms.length >= 2);
+        assert.ok(dansPolygone(p.x, p.z, decoupage.contour), `${p.noms} hors de la scène`);
+        assert.ok(!dansLEau(p.x, p.z) || pontSous(p.x, p.z), `${p.noms} dans l'eau`);
+        assert.ok(projeterSurTrace(rails, p).ecart >= 1.9, `${p.noms} sur les rails`);
+    }
+    const refaites = python(`import villes
+villes.choisir('nantes')
+import carte, terrain
+d, _ = terrain.charger()
+print(json.dumps(carte.hors_des_rails(carte.visibles(carte.carrefours(d['rues']), d), d['rails'])))`);
+    assert.deepEqual(refaites, plaques, 'plaques.json à refaire : python3 outils/ign/carte.py nantes');
 });

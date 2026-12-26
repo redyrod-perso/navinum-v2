@@ -2642,3 +2642,21 @@ La voiture d'une ligne (#555) peut rouler **sans chevaux** : une option du plan,
 - **Tests** : `tests/ligne.test.js` (réglage, gabarits), `tests/vehicule-scene.test.js` (la voiture en 3D, sans affichage), `tests/nantes.test.js`
   (elle ne touche rien d'un bout à l'autre dans les deux sens, arrêts accessibles à pied) ; partie à deux :
   `tests/parties/specs/worldtrip.spec.js`. Manifeste **0.75.0**. Socle et librairie : rien.
+
+## Lot 9, partie 5/9 : Nantes, carte, plaques de rue, voyage rapide et quartiers à ouvrir (#663)
+
+Comme Bordeaux (#556), par les mêmes écrans : le moteur et les scripts communs ne changent pas.
+
+- **Carte** : `python3 outils/ign/carte.py nantes` dessine `images/nantes-carte.webp` (0,29 Mo, 1,25 px par mètre) : les bras de la Loire,
+  l'Erdre, l'île Feydeau, les ponts et la voie ferrée. La ligne du tramway et ses arrêts viennent de `vehicule`, selon le niveau.
+- **Voyage rapide** : 15 lieux, au moins deux par quartier, libres sur les vrais terrains et tous atteints à pied depuis le départ. Trois repères
+  seulement nommés : gare de la Bourse, basilique Saint-Nicolas, cours de la République.
+- **Quartiers** (`ouvreApres`) : le quai de la Fosse après une mission ; Graslin et le château après deux. En **Découverte**, on reste au
+  cœur du port (`niveaux`). Sans mission dans la destination, tout est ouvert (#667 les apporte).
+- **Noms de 1880** : section `rues` de `outils/ign/nantes/1880.json`. Source principale : les *Notices sur les rues de Nantes* d'Édouard Pied
+  (1906), qui datent les changements de noms ; le *Guide à Nantes* de 1886 et Wikipédia les recoupent. Chaque rue renommée a sa source et
+  sa raison (rue de Verdun : Haute-Grande-Rue ; quai Ernest-Renaud : quai des Constructions ; allée Brancas : quai Brancas…). Un nom
+  qu'aucune source ne donne, ou dont le changement n'est pas daté, reste vide (`nom` nul). **Tout reste à valider** (`provisoire`).
+- **Ronds-points d'aujourd'hui** : au bout du quai de la Fosse, une `zone` dans la règle de la rue ne garde qu'un côté de l'anneau.
+- **Tests** : `tests/nantes.test.js` (carte, lieux libres et atteints à pied, ouverture des quartiers, tramway et voyage rapide refusés vers un
+  quartier fermé, ligne par niveau, sources des rues, plaques à jour). Manifeste **0.76.0**. Socle et librairie : rien.

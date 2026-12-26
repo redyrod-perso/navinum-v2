@@ -1,0 +1,2116 @@
+{
+ "description": "Plaques de rue des carrefours (#492), écrites par outils/ign/carte.py à partir des rues de 1880 (outils/ign/nantes/1880.json) : { x, z, noms }. Noms provisoires (à valider par le musée).",
+ "plaques": [
+  {
+   "x": -1515.6,
+   "z": 1298.3,
+   "noms": [
+    "Avenue Sainte-Anne",
+    "Rue de l’Hermitage"
+   ]
+  },
+  {
+   "x": -1497.6,
+   "z": 1278.7,
+   "noms": [
+    "Avenue Sainte-Anne",
+    "Place des Garennes",
+    "Rue de l’Hermitage"
+   ]
+  },
+  {
+   "x": -1457.8,
+   "z": 1235.3,
+   "noms": [
+    "Rue Miséry",
+    "Rue de l’Hermitage"
+   ]
+  },
+  {
+   "x": -1377.3,
+   "z": 971.8,
+   "noms": [
+    "Rue du Roi-Baco",
+    "Ruelle des Grands-Jardins"
+   ]
+  },
+  {
+   "x": -1319.6,
+   "z": 1013.7,
+   "noms": [
+    "Quai d’Aiguillon",
+    "Rue de l’Hermitage"
+   ]
+  },
+  {
+   "x": -1305.1,
+   "z": 979.9,
+   "noms": [
+    "Quai des Constructions",
+    "Quai d’Aiguillon",
+    "Rue de l’Hermitage",
+    "Rue des Salorges"
+   ]
+  },
+  {
+   "x": -1286.8,
+   "z": 895.3,
+   "noms": [
+    "Quai des Constructions",
+    "Rue Bisson"
+   ]
+  },
+  {
+   "x": -1104.3,
+   "z": 649.1,
+   "noms": [
+    "Quai de la Fosse",
+    "Rue Meuris"
+   ]
+  },
+  {
+   "x": -1098.2,
+   "z": 676.6,
+   "noms": [
+    "Quai de la Fosse",
+    "Quai des Constructions"
+   ]
+  },
+  {
+   "x": -822.8,
+   "z": 376.2,
+   "noms": [
+    "Place du Sanitat",
+    "Rue Mazagran"
+   ]
+  },
+  {
+   "x": -813.9,
+   "z": 332.9,
+   "noms": [
+    "Place du Sanitat",
+    "Rue Mascara",
+    "Rue d’Alger"
+   ]
+  },
+  {
+   "x": -790.8,
+   "z": 323.6,
+   "noms": [
+    "Passage du Sanitat",
+    "Rue d’Alger"
+   ]
+  },
+  {
+   "x": -703.8,
+   "z": 287.4,
+   "noms": [
+    "Rue de la Verrerie",
+    "Rue d’Alger"
+   ]
+  },
+  {
+   "x": -669.6,
+   "z": 437.2,
+   "noms": [
+    "Quai de la Fosse",
+    "Rue de la Verrerie"
+   ]
+  },
+  {
+   "x": -635.2,
+   "z": 423.2,
+   "noms": [
+    "Quai de la Fosse",
+    "Rue Cardine"
+   ]
+  },
+  {
+   "x": -626.9,
+   "z": 254.0,
+   "noms": [
+    "Rue de Bréa",
+    "Rue de Flandres",
+    "Rue d’Alger"
+   ]
+  },
+  {
+   "x": -601.1,
+   "z": 314.1,
+   "noms": [
+    "Rue Cambronne",
+    "Rue de Flandres"
+   ]
+  },
+  {
+   "x": -581.9,
+   "z": 358.5,
+   "noms": [
+    "Rue Montaudouine",
+    "Rue de Flandres"
+   ]
+  },
+  {
+   "x": -580.7,
+   "z": 295.4,
+   "noms": [
+    "Rue Cambronne",
+    "Rue des Vignes"
+   ]
+  },
+  {
+   "x": -566.9,
+   "z": 393.0,
+   "noms": [
+    "Quai de la Fosse",
+    "Rue de Flandres"
+   ]
+  },
+  {
+   "x": -548.0,
+   "z": 340.6,
+   "noms": [
+    "Rue Montaudouine",
+    "Rue des Vignes"
+   ]
+  },
+  {
+   "x": -527.0,
+   "z": 161.0,
+   "noms": [
+    "Rue Gresset",
+    "Rue de Bréa",
+    "Rue des Cadeniers"
+   ]
+  },
+  {
+   "x": -525.9,
+   "z": 330.5,
+   "noms": [
+    "Rue Montaudouine",
+    "Rue de l’Héronnière"
+   ]
+  },
+  {
+   "x": -508.1,
+   "z": 312.2,
+   "noms": [
+    "Rue Falconnet",
+    "Rue de l’Héronnière"
+   ]
+  },
+  {
+   "x": -497.9,
+   "z": 362.0,
+   "noms": [
+    "Quai de la Fosse",
+    "Rue Montaudouine"
+   ]
+  },
+  {
+   "x": -482.8,
+   "z": 205.7,
+   "noms": [
+    "Cours de la République",
+    "Rue Cambronne",
+    "Rue des Cadeniers"
+   ]
+  },
+  {
+   "x": -481.4,
+   "z": 354.5,
+   "noms": [
+    "Quai de la Fosse",
+    "Rue Falconnet"
+   ]
+  },
+  {
+   "x": -465.7,
+   "z": 273.7,
+   "noms": [
+    "Rue de l’Héronnière",
+    "Rue des Marins"
+   ]
+  },
+  {
+   "x": -445.8,
+   "z": -206.8,
+   "noms": [
+    "Place Delorme",
+    "Rue Franklin"
+   ]
+  },
+  {
+   "x": -439.1,
+   "z": 249.9,
+   "noms": [
+    "Rue de l’Héronnière",
+    "Rue des Cadeniers"
+   ]
+  },
+  {
+   "x": -427.1,
+   "z": 326.8,
+   "noms": [
+    "Quai de la Fosse",
+    "Rue des Marins"
+   ]
+  },
+  {
+   "x": -425.5,
+   "z": -210.9,
+   "noms": [
+    "Place Delorme",
+    "Rue du Calvaire"
+   ]
+  },
+  {
+   "x": -425.3,
+   "z": -140.8,
+   "noms": [
+    "Rue Buffon",
+    "Rue Franklin"
+   ]
+  },
+  {
+   "x": -415.4,
+   "z": 226.9,
+   "noms": [
+    "Rue de l’Héronnière",
+    "Rue d’Ancin"
+   ]
+  },
+  {
+   "x": -412.4,
+   "z": 53.5,
+   "noms": [
+    "Rue Gresset",
+    "Rue Voltaire"
+   ]
+  },
+  {
+   "x": -411.1,
+   "z": -84.2,
+   "noms": [
+    "Rue Franklin",
+    "Rue Scribe"
+   ]
+  },
+  {
+   "x": -406.9,
+   "z": -214.5,
+   "noms": [
+    "Rue Lekain",
+    "Rue du Calvaire"
+   ]
+  },
+  {
+   "x": -396.4,
+   "z": -26.1,
+   "noms": [
+    "Rue Franklin",
+    "Rue Racine"
+   ]
+  },
+  {
+   "x": -381.7,
+   "z": -88.0,
+   "noms": [
+    "Rue Lekain",
+    "Rue Scribe"
+   ]
+  },
+  {
+   "x": -379.9,
+   "z": 25.0,
+   "noms": [
+    "Rue Gresset",
+    "Rue Voltaire"
+   ]
+  },
+  {
+   "x": -365.5,
+   "z": 295.0,
+   "noms": [
+    "Quai de la Fosse",
+    "Rue d’Ancin"
+   ]
+  },
+  {
+   "x": -362.4,
+   "z": -6.2,
+   "noms": [
+    "Place Graslin",
+    "Rue Corneille",
+    "Rue Racine"
+   ]
+  },
+  {
+   "x": -360.9,
+   "z": -88.8,
+   "noms": [
+    "Rue Corneille",
+    "Rue Scribe"
+   ]
+  },
+  {
+   "x": -356.9,
+   "z": 15.4,
+   "noms": [
+    "Place Graslin",
+    "Rue Voltaire"
+   ]
+  },
+  {
+   "x": -346.4,
+   "z": 160.0,
+   "noms": [
+    "Rue Neuve-des-Capucins",
+    "Rue de l’Héronnière"
+   ]
+  },
+  {
+   "x": -344.5,
+   "z": 36.1,
+   "noms": [
+    "Place Graslin",
+    "Rue Piron"
+   ]
+  },
+  {
+   "x": -337.1,
+   "z": 67.4,
+   "noms": [
+    "Cours de la République",
+    "Rue Piron"
+   ]
+  },
+  {
+   "x": -331.5,
+   "z": 28.9,
+   "noms": [
+    "Place Graslin",
+    "Rue Regnard"
+   ]
+  },
+  {
+   "x": -322.8,
+   "z": 13.8,
+   "noms": [
+    "Place Graslin",
+    "Rue Jean-Jacques-Rousseau"
+   ]
+  },
+  {
+   "x": -322.7,
+   "z": -7.0,
+   "noms": [
+    "Place Graslin",
+    "Rue Crébillon",
+    "Rue Molière"
+   ]
+  },
+  {
+   "x": -319.2,
+   "z": -90.5,
+   "noms": [
+    "Rue Molière",
+    "Rue Scribe"
+   ]
+  },
+  {
+   "x": -309.4,
+   "z": 124.1,
+   "noms": [
+    "Rue Fourcroy",
+    "Rue de l’Héronnière"
+   ]
+  },
+  {
+   "x": -298.8,
+   "z": -240.5,
+   "noms": [
+    "Rue du Calvaire",
+    "Rue du Chapeau-Rouge"
+   ]
+  },
+  {
+   "x": -297.1,
+   "z": -94.7,
+   "noms": [
+    "Passage des Écoles",
+    "Rue Scribe"
+   ]
+  },
+  {
+   "x": -295.9,
+   "z": 111.1,
+   "noms": [
+    "Rue Piron",
+    "Rue de l’Héronnière"
+   ]
+  },
+  {
+   "x": -285.7,
+   "z": 248.9,
+   "noms": [
+    "Quai de la Fosse",
+    "Rue Neuve-des-Capucins"
+   ]
+  },
+  {
+   "x": -282.0,
+   "z": 84.9,
+   "noms": [
+    "Rue Regnard",
+    "Rue de l’Héronnière"
+   ]
+  },
+  {
+   "x": -262.3,
+   "z": 48.1,
+   "noms": [
+    "Rue Jean-Jacques-Rousseau",
+    "Rue Suffren",
+    "Rue de l’Héronnière"
+   ]
+  },
+  {
+   "x": -259.1,
+   "z": -37.3,
+   "noms": [
+    "Rue Crébillon",
+    "Rue Grétry"
+   ]
+  },
+  {
+   "x": -245.2,
+   "z": 219.2,
+   "noms": [
+    "Quai de la Fosse",
+    "Rue Fourcroy"
+   ]
+  },
+  {
+   "x": -238.6,
+   "z": 2.9,
+   "noms": [
+    "Rue Grétry",
+    "Rue Rameau",
+    "Rue Suffren"
+   ]
+  },
+  {
+   "x": -236.5,
+   "z": -255.4,
+   "noms": [
+    "Rue Boileau",
+    "Rue du Calvaire"
+   ]
+  },
+  {
+   "x": -225.6,
+   "z": -196.8,
+   "noms": [
+    "Rue Boileau",
+    "Rue du Chapeau-Rouge"
+   ]
+  },
+  {
+   "x": -210.8,
+   "z": -114.5,
+   "noms": [
+    "Rue Boileau",
+    "Rue Rubens",
+    "Rue Scribe"
+   ]
+  },
+  {
+   "x": -206.8,
+   "z": 201.4,
+   "noms": [
+    "Quai de la Fosse",
+    "Rue Lévêque"
+   ]
+  },
+  {
+   "x": -199.4,
+   "z": -55.3,
+   "noms": [
+    "Passage Pommeraye",
+    "Rue Boileau",
+    "Rue Crébillon",
+    "Rue Santeuil",
+    "Rue du Puits-d’Argent"
+   ]
+  },
+  {
+   "x": -197.2,
+   "z": -4.2,
+   "noms": [
+    "Rue Rameau",
+    "Rue Santeuil"
+   ]
+  },
+  {
+   "x": -193.5,
+   "z": 86.3,
+   "noms": [
+    "Rue Jean-Jacques-Rousseau",
+    "Rue Santeuil"
+   ]
+  },
+  {
+   "x": -178.3,
+   "z": 94.7,
+   "noms": [
+    "Rue Jean-Jacques-Rousseau",
+    "Rue du Chêne-d’Aron"
+   ]
+  },
+  {
+   "x": -172.3,
+   "z": 133.7,
+   "noms": [
+    "Rue de Blois",
+    "Rue du Chêne-d’Aron"
+   ]
+  },
+  {
+   "x": -159.2,
+   "z": 105.2,
+   "noms": [
+    "Rue Jean-Jacques-Rousseau",
+    "Rue de Blois"
+   ]
+  },
+  {
+   "x": -146.9,
+   "z": -58.1,
+   "noms": [
+    "Passage Pommeraye",
+    "Rue Régnier",
+    "Rue du Puits-d’Argent"
+   ]
+  },
+  {
+   "x": -143.5,
+   "z": -95.7,
+   "noms": [
+    "Rue Crébillon",
+    "Rue Régnier"
+   ]
+  },
+  {
+   "x": -135.0,
+   "z": 309.3,
+   "noms": [
+    "Quai de l’Île-Gloriette",
+    "Rue Deurbroucq"
+   ]
+  },
+  {
+   "x": -127.5,
+   "z": -187.8,
+   "noms": [
+    "Rue Contrescarpe",
+    "Rue du Chapeau-Rouge"
+   ]
+  },
+  {
+   "x": -126.9,
+   "z": 123.0,
+   "noms": [
+    "Place de la Bourse",
+    "Quai de la Fosse",
+    "Rue Jean-Jacques-Rousseau"
+   ]
+  },
+  {
+   "x": -123.8,
+   "z": -156.4,
+   "noms": [
+    "Rue Contrescarpe",
+    "Rue Rubens"
+   ]
+  },
+  {
+   "x": -123.4,
+   "z": 300.6,
+   "noms": [
+    "Quai de l’Île-Gloriette",
+    "Rue Deurbroucq"
+   ]
+  },
+  {
+   "x": -117.9,
+   "z": -108.7,
+   "noms": [
+    "Rue Contrescarpe",
+    "Rue Crébillon",
+    "Rue de Guérande"
+   ]
+  },
+  {
+   "x": -106.9,
+   "z": -285.3,
+   "noms": [
+    "Place du Bon-Pasteur",
+    "Rue Paré",
+    "Rue du Calvaire"
+   ]
+  },
+  {
+   "x": -103.7,
+   "z": 32.2,
+   "noms": [
+    "Passage du Commerce",
+    "Place de la Bourse",
+    "Rue de la Fosse"
+   ]
+  },
+  {
+   "x": -103.1,
+   "z": -205.1,
+   "noms": [
+    "Rue Saint-Julien",
+    "Rue des Vieilles-Douves"
+   ]
+  },
+  {
+   "x": -98.5,
+   "z": -252.9,
+   "noms": [
+    "Place du Bon-Pasteur",
+    "Rue Contrescarpe"
+   ]
+  },
+  {
+   "x": -95.6,
+   "z": -9.5,
+   "noms": [
+    "Passage Pommeraye",
+    "Rue de la Fosse"
+   ]
+  },
+  {
+   "x": -93.3,
+   "z": -184.8,
+   "noms": [
+    "Rue Saint-Julien",
+    "Rue Vauban"
+   ]
+  },
+  {
+   "x": -90.9,
+   "z": -146.3,
+   "noms": [
+    "Place Royale",
+    "Rue des Vieilles-Douves"
+   ]
+  },
+  {
+   "x": -90.4,
+   "z": -125.4,
+   "noms": [
+    "Place Royale",
+    "Rue Crébillon"
+   ]
+  },
+  {
+   "x": -89.7,
+   "z": -385.9,
+   "noms": [
+    "Rue Guépin",
+    "Rue Paré",
+    "Rue du Pont-de-l’Arche-Sèche"
+   ]
+  },
+  {
+   "x": -89.2,
+   "z": -289.1,
+   "noms": [
+    "Place du Bon-Pasteur",
+    "Rue Guépin",
+    "Rue de Feltre",
+    "Rue du Calvaire"
+   ]
+  },
+  {
+   "x": -88.2,
+   "z": -44.1,
+   "noms": [
+    "Rue de la Fosse",
+    "Rue du Puits-d’Argent"
+   ]
+  },
+  {
+   "x": -83.9,
+   "z": 39.4,
+   "noms": [
+    "Place de la Bourse",
+    "Rue Thurot"
+   ]
+  },
+  {
+   "x": -81.4,
+   "z": -74.6,
+   "noms": [
+    "Rue de la Fosse",
+    "Rue du Port-au-Vin"
+   ]
+  },
+  {
+   "x": -81.2,
+   "z": -158.9,
+   "noms": [
+    "Place Royale",
+    "Rue Saint-Julien"
+   ]
+  },
+  {
+   "x": -81.1,
+   "z": -259.0,
+   "noms": [
+    "Place du Bon-Pasteur",
+    "Rue de l’Échelle"
+   ]
+  },
+  {
+   "x": -77.8,
+   "z": -87.2,
+   "noms": [
+    "Rue de Guérande",
+    "Rue de la Fosse"
+   ]
+  },
+  {
+   "x": -72.4,
+   "z": -242.7,
+   "noms": [
+    "Rue de l’Échelle",
+    "Rue des Vieilles-Douves"
+   ]
+  },
+  {
+   "x": -71.3,
+   "z": -108.7,
+   "noms": [
+    "Place Royale",
+    "Rue de la Fosse"
+   ]
+  },
+  {
+   "x": -61.2,
+   "z": 8.5,
+   "noms": [
+    "Place du Commerce",
+    "Rue Thurot"
+   ]
+  },
+  {
+   "x": -53.9,
+   "z": -205.1,
+   "noms": [
+    "Rue Vauban",
+    "Rue de l’Arche-Sèche",
+    "Rue de l’Échelle"
+   ]
+  },
+  {
+   "x": -53.8,
+   "z": -109.6,
+   "noms": [
+    "Place Royale",
+    "Rue de Gorges"
+   ]
+  },
+  {
+   "x": -52.8,
+   "z": -404.2,
+   "noms": [
+    "Rue de l’Arche-Sèche",
+    "Rue du Pont-de-l’Arche-Sèche"
+   ]
+  },
+  {
+   "x": -49.4,
+   "z": -266.7,
+   "noms": [
+    "Rue de l’Arche-Sèche",
+    "Rue des Vieilles-Douves"
+   ]
+  },
+  {
+   "x": -41.1,
+   "z": -441.2,
+   "noms": [
+    "Rue de l’Arche-Sèche",
+    "Rue du Pont-de-Sauvetout"
+   ]
+  },
+  {
+   "x": -40.0,
+   "z": -178.8,
+   "noms": [
+    "Place Royale",
+    "Rue de l’Arche-Sèche"
+   ]
+  },
+  {
+   "x": -29.4,
+   "z": -404.2,
+   "noms": [
+    "Rue Cacault",
+    "Rue du Pont-de-l’Arche-Sèche"
+   ]
+  },
+  {
+   "x": -26.4,
+   "z": -303.0,
+   "noms": [
+    "Rue Duvoisin",
+    "Rue de Feltre"
+   ]
+  },
+  {
+   "x": -19.4,
+   "z": -190.3,
+   "noms": [
+    "Rue Duvoisin",
+    "Rue du Couédic"
+   ]
+  },
+  {
+   "x": -15.5,
+   "z": -132.4,
+   "noms": [
+    "Place Royale",
+    "Rue La Pérouse",
+    "Rue d’Orléans"
+   ]
+  },
+  {
+   "x": -11.8,
+   "z": -47.0,
+   "noms": [
+    "Place du Commerce",
+    "Rue de Gorges",
+    "Rue du Port-au-Vin"
+   ]
+  },
+  {
+   "x": -11.7,
+   "z": -407.0,
+   "noms": [
+    "Rue de la Boucherie",
+    "Rue des Petits-Murs",
+    "Rue du Pont-de-Sauvetout",
+    "Rue du Pont-de-l’Arche-Sèche"
+   ]
+  },
+  {
+   "x": -9.1,
+   "z": -306.8,
+   "noms": [
+    "Rue Cacault",
+    "Rue de Feltre"
+   ]
+  },
+  {
+   "x": -3.7,
+   "z": -389.6,
+   "noms": [
+    "Rue Cacault",
+    "Rue de la Boucherie"
+   ]
+  },
+  {
+   "x": 4.4,
+   "z": 80.7,
+   "noms": [
+    "Place de la Petite-Hollande",
+    "Quai Duguay-Trouin"
+   ]
+  },
+  {
+   "x": 4.8,
+   "z": -190.9,
+   "noms": [
+    "Rue Affre",
+    "Rue Saint-Nicolas"
+   ]
+  },
+  {
+   "x": 7.6,
+   "z": -142.6,
+   "noms": [
+    "Rue du Couédic",
+    "Rue d’Orléans"
+   ]
+  },
+  {
+   "x": 8.1,
+   "z": -489.5,
+   "noms": [
+    "Place du Cirque",
+    "Rue de l’Abreuvoir",
+    "Rue de l’Arche-Sèche"
+   ]
+  },
+  {
+   "x": 14.8,
+   "z": -311.2,
+   "noms": [
+    "Rue Affre",
+    "Rue de Feltre"
+   ]
+  },
+  {
+   "x": 15.8,
+   "z": -16.5,
+   "noms": [
+    "Place du Commerce",
+    "Quai Brancas"
+   ]
+  },
+  {
+   "x": 16.3,
+   "z": -261.7,
+   "noms": [
+    "Rue Affre",
+    "Rue du Pré-Nian"
+   ]
+  },
+  {
+   "x": 21.4,
+   "z": -485.5,
+   "noms": [
+    "Place du Cirque",
+    "Quai d’Orléans"
+   ]
+  },
+  {
+   "x": 22.2,
+   "z": -186.4,
+   "noms": [
+    "Passage d’Orléans",
+    "Rue Saint-Nicolas"
+   ]
+  },
+  {
+   "x": 31.3,
+   "z": 118.0,
+   "noms": [
+    "Place de la Petite-Hollande",
+    "Rue Kervégan"
+   ]
+  },
+  {
+   "x": 35.6,
+   "z": -157.2,
+   "noms": [
+    "Passage d’Orléans",
+    "Rue d’Orléans"
+   ]
+  },
+  {
+   "x": 38.1,
+   "z": -424.4,
+   "noms": [
+    "Quai d’Orléans",
+    "Rue des Petits-Murs"
+   ]
+  },
+  {
+   "x": 47.3,
+   "z": -83.8,
+   "noms": [
+    "Rue Sainte-Catherine",
+    "Rue du Couédic"
+   ]
+  },
+  {
+   "x": 48.8,
+   "z": -317.8,
+   "noms": [
+    "Rue de Feltre",
+    "Rue de la Boucherie",
+    "Rue de la Clavurerie"
+   ]
+  },
+  {
+   "x": 49.9,
+   "z": 162.0,
+   "noms": [
+    "Place de la Petite-Hollande",
+    "Quai Turenne",
+    "Rue Haudaudine"
+   ]
+  },
+  {
+   "x": 51.3,
+   "z": -39.7,
+   "noms": [
+    "Quai Brancas",
+    "Rue La Pérouse"
+   ]
+  },
+  {
+   "x": 55.6,
+   "z": -274.5,
+   "noms": [
+    "Rue de la Clavurerie",
+    "Rue du Pré-Nian"
+   ]
+  },
+  {
+   "x": 58.4,
+   "z": -211.5,
+   "noms": [
+    "Rue Saint-Nicolas",
+    "Rue du Bois-Tortu"
+   ]
+  },
+  {
+   "x": 62.8,
+   "z": -228.2,
+   "noms": [
+    "Rue Basse-Casserie",
+    "Rue de la Clavurerie"
+   ]
+  },
+  {
+   "x": 68.2,
+   "z": -320.9,
+   "noms": [
+    "Quai d’Orléans",
+    "Rue de Feltre"
+   ]
+  },
+  {
+   "x": 69.8,
+   "z": -50.5,
+   "noms": [
+    "Quai Brancas",
+    "Rue du Couédic"
+   ]
+  },
+  {
+   "x": 76.1,
+   "z": -427.5,
+   "noms": [
+    "Place des Petits-Murs",
+    "Quai Duquesne"
+   ]
+  },
+  {
+   "x": 79.0,
+   "z": -278.7,
+   "noms": [
+    "Quai d’Orléans",
+    "Rue du Pré-Nian"
+   ]
+  },
+  {
+   "x": 89.6,
+   "z": -372.9,
+   "noms": [
+    "Place de l’Écluse",
+    "Quai Duquesne"
+   ]
+  },
+  {
+   "x": 90.2,
+   "z": -185.1,
+   "noms": [
+    "Rue du Bois-Tortu",
+    "Rue d’Orléans"
+   ]
+  },
+  {
+   "x": 91.0,
+   "z": -231.2,
+   "noms": [
+    "Quai d’Orléans",
+    "Rue Basse-Casserie"
+   ]
+  },
+  {
+   "x": 92.0,
+   "z": 206.7,
+   "noms": [
+    "Quai de l’Île-Gloriette",
+    "Rue Haudaudine"
+   ]
+  },
+  {
+   "x": 103.8,
+   "z": -317.2,
+   "noms": [
+    "Place de l’Écluse",
+    "Quai Penthièvre"
+   ]
+  },
+  {
+   "x": 105.4,
+   "z": -431.4,
+   "noms": [
+    "Place des Petits-Murs",
+    "Rue du Cheval-Blanc"
+   ]
+  },
+  {
+   "x": 107.9,
+   "z": -291.8,
+   "noms": [
+    "Quai Penthièvre",
+    "Rue des Halles"
+   ]
+  },
+  {
+   "x": 108.4,
+   "z": 16.5,
+   "noms": [
+    "Quai Duguay-Trouin",
+    "Rue du Guesclin"
+   ]
+  },
+  {
+   "x": 109.7,
+   "z": -179.7,
+   "noms": [
+    "Cour de Versailles",
+    "Quai Cassard"
+   ]
+  },
+  {
+   "x": 110.2,
+   "z": -347.1,
+   "noms": [
+    "Petite rue des Carmes",
+    "Place de l’Écluse",
+    "Quai Duquesne"
+   ]
+  },
+  {
+   "x": 118.8,
+   "z": -201.3,
+   "noms": [
+    "Quai Cassard",
+    "Quai d’Orléans",
+    "Rue de la Barillerie",
+    "Rue d’Orléans"
+   ]
+  },
+  {
+   "x": 125.0,
+   "z": -230.4,
+   "noms": [
+    "Quai Penthièvre",
+    "Rue Haute-Casserie"
+   ]
+  },
+  {
+   "x": 130.5,
+   "z": -208.0,
+   "noms": [
+    "Quai Jean-Bart",
+    "Quai Penthièvre",
+    "Rue de la Barillerie"
+   ]
+  },
+  {
+   "x": 132.9,
+   "z": 56.9,
+   "noms": [
+    "Rue Kervégan",
+    "Rue du Guesclin"
+   ]
+  },
+  {
+   "x": 143.4,
+   "z": -125.9,
+   "noms": [
+    "Quai Cassard",
+    "Rue Sainte-Catherine"
+   ]
+  },
+  {
+   "x": 150.8,
+   "z": -172.4,
+   "noms": [
+    "Quai Jean-Bart",
+    "Rue du Pas-Périlleux"
+   ]
+  },
+  {
+   "x": 156.8,
+   "z": 96.7,
+   "noms": [
+    "Quai Turenne",
+    "Rue du Guesclin"
+   ]
+  },
+  {
+   "x": 161.6,
+   "z": -434.6,
+   "noms": [
+    "Rue Saint-Léonard",
+    "Rue du Cheval-Blanc"
+   ]
+  },
+  {
+   "x": 163.4,
+   "z": -93.6,
+   "noms": [
+    "Quai Brancas",
+    "Quai Cassard"
+   ]
+  },
+  {
+   "x": 171.2,
+   "z": -138.5,
+   "noms": [
+    "Quai Jean-Bart",
+    "Rue du Vieil-Hôpital"
+   ]
+  },
+  {
+   "x": 176.5,
+   "z": -379.7,
+   "noms": [
+    "Petite rue des Carmes",
+    "Rue Saint-Léonard",
+    "Rue des Carmes"
+   ]
+  },
+  {
+   "x": 181.6,
+   "z": -234.5,
+   "noms": [
+    "Rue Haute-Casserie",
+    "Rue de la Barillerie"
+   ]
+  },
+  {
+   "x": 187.9,
+   "z": -385.4,
+   "noms": [
+    "Petite rue des Carmes",
+    "Rue des Bons-Français"
+   ]
+  },
+  {
+   "x": 197.6,
+   "z": -105.9,
+   "noms": [
+    "Quai Flesselles",
+    "Quai Jean-Bart"
+   ]
+  },
+  {
+   "x": 202.5,
+   "z": -247.0,
+   "noms": [
+    "Rue de la Barillerie",
+    "Rue de la Bléterie"
+   ]
+  },
+  {
+   "x": 204.0,
+   "z": -279.9,
+   "noms": [
+    "Place du Change",
+    "Rue des Carmes",
+    "Rue des Halles"
+   ]
+  },
+  {
+   "x": 206.2,
+   "z": -394.4,
+   "noms": [
+    "Petite rue Notre-Dame",
+    "Petite rue des Carmes"
+   ]
+  },
+  {
+   "x": 207.2,
+   "z": -43.6,
+   "noms": [
+    "Quai Duguay-Trouin",
+    "Rue de Clisson"
+   ]
+  },
+  {
+   "x": 212.8,
+   "z": -201.6,
+   "noms": [
+    "Rue de la Bléterie",
+    "Rue du Pas-Périlleux"
+   ]
+  },
+  {
+   "x": 212.9,
+   "z": -253.1,
+   "noms": [
+    "Basse-Grande-Rue",
+    "Place du Change",
+    "Rue de la Barillerie",
+    "Rue de la Poissonnerie"
+   ]
+  },
+  {
+   "x": 215.4,
+   "z": -482.6,
+   "noms": [
+    "Place de l’Hôtel-de-Ville",
+    "Rue du Moulin"
+   ]
+  },
+  {
+   "x": 219.4,
+   "z": -53.9,
+   "noms": [
+    "Quai Duguay-Trouin",
+    "Rue de Clisson"
+   ]
+  },
+  {
+   "x": 222.2,
+   "z": -465.5,
+   "noms": [
+    "Petite rue Notre-Dame",
+    "Rue du Moulin"
+   ]
+  },
+  {
+   "x": 222.6,
+   "z": 4.3,
+   "noms": [
+    "Rue Kervégan",
+    "Rue de Clisson"
+   ]
+  },
+  {
+   "x": 222.9,
+   "z": -167.1,
+   "noms": [
+    "Rue de la Bléterie",
+    "Rue du Vieil-Hôpital"
+   ]
+  },
+  {
+   "x": 224.3,
+   "z": -259.7,
+   "noms": [
+    "Basse-Grande-Rue",
+    "Rue Travers"
+   ]
+  },
+  {
+   "x": 231.7,
+   "z": -209.4,
+   "noms": [
+    "Rue de la Poissonnerie",
+    "Rue du Pas-Périlleux"
+   ]
+  },
+  {
+   "x": 233.8,
+   "z": -407.1,
+   "noms": [
+    "Petite rue des Carmes",
+    "Rue du Moulin"
+   ]
+  },
+  {
+   "x": 239.5,
+   "z": -430.2,
+   "noms": [
+    "Rue Fénelon",
+    "Rue du Moulin"
+   ]
+  },
+  {
+   "x": 244.1,
+   "z": -67.6,
+   "noms": [
+    "Quai Duguay-Trouin",
+    "Rue Balen"
+   ]
+  },
+  {
+   "x": 245.0,
+   "z": -349.5,
+   "noms": [
+    "Rue des Bons-Français",
+    "Rue du Moulin"
+   ]
+  },
+  {
+   "x": 245.6,
+   "z": 43.1,
+   "noms": [
+    "Quai Turenne",
+    "Rue de Clisson"
+   ]
+  },
+  {
+   "x": 247.4,
+   "z": -175.0,
+   "noms": [
+    "Rue de la Poissonnerie",
+    "Rue du Bouffay",
+    "Rue du Vieil-Hôpital"
+   ]
+  },
+  {
+   "x": 247.4,
+   "z": -10.5,
+   "noms": [
+    "Rue Kervégan",
+    "Rue de Clisson"
+   ]
+  },
+  {
+   "x": 249.2,
+   "z": -229.3,
+   "noms": [
+    "Place Sainte-Croix",
+    "Rue du Pas-Périlleux"
+   ]
+  },
+  {
+   "x": 251.2,
+   "z": -275.3,
+   "noms": [
+    "Basse-Grande-Rue",
+    "Rue Sainte-Croix",
+    "Rue du Moulin"
+   ]
+  },
+  {
+   "x": 253.6,
+   "z": -242.9,
+   "noms": [
+    "Place Sainte-Croix",
+    "Rue Belle-Image",
+    "Rue Sainte-Croix",
+    "Rue Travers"
+   ]
+  },
+  {
+   "x": 256.0,
+   "z": -48.1,
+   "noms": [
+    "Rue Balen",
+    "Rue Haute-Saulzaie"
+   ]
+  },
+  {
+   "x": 261.5,
+   "z": -226.1,
+   "noms": [
+    "Place Sainte-Croix",
+    "Rue Belle-Image"
+   ]
+  },
+  {
+   "x": 266.1,
+   "z": -191.4,
+   "noms": [
+    "Rue Belle-Image",
+    "Rue du Bouffay"
+   ]
+  },
+  {
+   "x": 268.0,
+   "z": -493.0,
+   "noms": [
+    "Petite rue Saint-Vincent",
+    "Place de l’Hôtel-de-Ville"
+   ]
+  },
+  {
+   "x": 267.4,
+   "z": -130.5,
+   "noms": [
+    "Quai Flesselles",
+    "Quai du Bouffay",
+    "Rue de la Poissonnerie"
+   ]
+  },
+  {
+   "x": 269.3,
+   "z": 28.1,
+   "noms": [
+    "Quai Turenne",
+    "Rue de Clisson"
+   ]
+  },
+  {
+   "x": 281.2,
+   "z": -479.7,
+   "noms": [
+    "Petite rue Fénelon",
+    "Petite rue Saint-Vincent"
+   ]
+  },
+  {
+   "x": 286.3,
+   "z": -91.8,
+   "noms": [
+    "Quai Duguay-Trouin",
+    "Rue Bon-Secours"
+   ]
+  },
+  {
+   "x": 290.9,
+   "z": -36.9,
+   "noms": [
+    "Rue Diderot",
+    "Rue Kervégan"
+   ]
+  },
+  {
+   "x": 294.7,
+   "z": -444.6,
+   "noms": [
+    "Petite rue Fénelon",
+    "Rue Fénelon"
+   ]
+  },
+  {
+   "x": 297.7,
+   "z": -300.9,
+   "noms": [
+    "Basse-Grande-Rue",
+    "Passage Bouchaud"
+   ]
+  },
+  {
+   "x": 298.6,
+   "z": -16.9,
+   "noms": [
+    "Rue Diderot",
+    "Rue Pagan"
+   ]
+  },
+  {
+   "x": 300.1,
+   "z": -66.6,
+   "noms": [
+    "Rue Bon-Secours",
+    "Rue Haute-Saulzaie"
+   ]
+  },
+  {
+   "x": 307.7,
+   "z": -249.6,
+   "noms": [
+    "Rue Sainte-Croix",
+    "Rue de la Bâclerie",
+    "Rue de la Juiverie"
+   ]
+  },
+  {
+   "x": 308.3,
+   "z": 6.1,
+   "noms": [
+    "Quai Turenne",
+    "Rue Diderot"
+   ]
+  },
+  {
+   "x": 309.7,
+   "z": -48.4,
+   "noms": [
+    "Rue Bon-Secours",
+    "Rue Kervégan"
+   ]
+  },
+  {
+   "x": 314.7,
+   "z": -185.3,
+   "noms": [
+    "Place du Bouffay",
+    "Rue du Bouffay"
+   ]
+  },
+  {
+   "x": 319.5,
+   "z": -256.0,
+   "noms": [
+    "Passage Bouchaud",
+    "Rue de la Juiverie"
+   ]
+  },
+  {
+   "x": 321.1,
+   "z": -26.8,
+   "noms": [
+    "Rue Bon-Secours",
+    "Rue Pagan"
+   ]
+  },
+  {
+   "x": 324.7,
+   "z": -145.9,
+   "noms": [
+    "Place du Bouffay",
+    "Quai du Bouffay"
+   ]
+  },
+  {
+   "x": 327.5,
+   "z": -460.9,
+   "noms": [
+    "Petite rue Saint-Vincent",
+    "Rue Beau-Soleil",
+    "Rue Fénelon",
+    "Rue Saint-Vincent",
+    "Rue de Briord"
+   ]
+  },
+  {
+   "x": 327.9,
+   "z": -317.5,
+   "noms": [
+    "Basse-Grande-Rue",
+    "Place du Pilori"
+   ]
+  },
+  {
+   "x": 331.8,
+   "z": -7.5,
+   "noms": [
+    "Quai Turenne",
+    "Rue Bon-Secours"
+   ]
+  },
+  {
+   "x": 352.2,
+   "z": -198.3,
+   "noms": [
+    "Place du Bouffay",
+    "Rue de la Bâclerie",
+    "Rue du Petit-Bacchus"
+   ]
+  },
+  {
+   "x": 359.4,
+   "z": -176.8,
+   "noms": [
+    "Place du Bouffay",
+    "Rue de l’Ancienne-Monnaie"
+   ]
+  },
+  {
+   "x": 362.1,
+   "z": -531.9,
+   "noms": [
+    "Rue de Châteaudun",
+    "Rue de Strasbourg"
+   ]
+  },
+  {
+   "x": 365.3,
+   "z": -159.5,
+   "noms": [
+    "Place du Bouffay",
+    "Quai du Bouffay",
+    "Quai du Port-Maillard"
+   ]
+  },
+  {
+   "x": 366.3,
+   "z": -350.3,
+   "noms": [
+    "Haute-Grande-Rue",
+    "Place du Pilori",
+    "Rue de Briord"
+   ]
+  },
+  {
+   "x": 373.8,
+   "z": -328.7,
+   "noms": [
+    "Place du Pilori",
+    "Rue Basse-du-Château",
+    "Rue des Chapeliers"
+   ]
+  },
+  {
+   "x": 384.5,
+   "z": -567.4,
+   "noms": [
+    "Place Dumoustier",
+    "Rue Notre-Dame"
+   ]
+  },
+  {
+   "x": 392.7,
+   "z": -286.3,
+   "noms": [
+    "Rue de la Juiverie",
+    "Rue de l’Émery",
+    "Rue des Chapeliers",
+    "Rue du Port-Maillard"
+   ]
+  },
+  {
+   "x": 399.9,
+   "z": -568.4,
+   "noms": [
+    "Place Dumoustier",
+    "Rue Notre-Dame"
+   ]
+  },
+  {
+   "x": 401.0,
+   "z": -464.0,
+   "noms": [
+    "Rue Beau-Soleil",
+    "Rue de Strasbourg"
+   ]
+  },
+  {
+   "x": 403.3,
+   "z": -222.6,
+   "noms": [
+    "Rue Lambert",
+    "Rue du Petit-Bacchus",
+    "Rue du Port-Maillard"
+   ]
+  },
+  {
+   "x": 411.5,
+   "z": -631.3,
+   "noms": [
+    "Petite rue du Refuge",
+    "Rue du Refuge"
+   ]
+  },
+  {
+   "x": 412.0,
+   "z": -444.8,
+   "noms": [
+    "Haute-Grande-Rue",
+    "Rue de Strasbourg"
+   ]
+  },
+  {
+   "x": 414.0,
+   "z": -203.6,
+   "noms": [
+    "Rue de l’Ancienne-Monnaie",
+    "Rue du Port-Maillard"
+   ]
+  },
+  {
+   "x": 414.2,
+   "z": -604.4,
+   "noms": [
+    "Place Dumoustier",
+    "Rue Ogée",
+    "Rue du Refuge"
+   ]
+  },
+  {
+   "x": 415.9,
+   "z": -587.0,
+   "noms": [
+    "Place Dumoustier",
+    "Rue Portail"
+   ]
+  },
+  {
+   "x": 419.4,
+   "z": -568.7,
+   "noms": [
+    "Place Dumoustier",
+    "Rue Notre-Dame",
+    "Rue Saint-Denis"
+   ]
+  },
+  {
+   "x": 422.3,
+   "z": -177.1,
+   "noms": [
+    "Quai du Port-Maillard",
+    "Rue du Port-Maillard"
+   ]
+  },
+  {
+   "x": 427.7,
+   "z": -541.5,
+   "noms": [
+    "Rue Saint-Denis",
+    "Rue de Châteaudun"
+   ]
+  },
+  {
+   "x": 442.7,
+   "z": -493.6,
+   "noms": [
+    "Haute-Grande-Rue",
+    "Rue Saint-Denis"
+   ]
+  },
+  {
+   "x": 443.2,
+   "z": -392.4,
+   "noms": [
+    "Rue de Strasbourg",
+    "Rue des Carmélites"
+   ]
+  },
+  {
+   "x": 454.3,
+   "z": 49.4,
+   "noms": [
+    "Quai Baco",
+    "Quai de la Maison-Rouge"
+   ]
+  },
+  {
+   "x": 468.1,
+   "z": -563.7,
+   "noms": [
+    "Place Saint-Pierre",
+    "Rue Portail"
+   ]
+  },
+  {
+   "x": 470.2,
+   "z": -346.2,
+   "noms": [
+    "Rue Basse-du-Château",
+    "Rue de Strasbourg"
+   ]
+  },
+  {
+   "x": 472.5,
+   "z": 48.4,
+   "noms": [
+    "Quai de la Maison-Rouge",
+    "Rue Pélisson"
+   ]
+  },
+  {
+   "x": 474.9,
+   "z": -537.8,
+   "noms": [
+    "Haute-Grande-Rue",
+    "Place Saint-Pierre",
+    "Rue de Châteaudun"
+   ]
+  },
+  {
+   "x": 479.6,
+   "z": -293.0,
+   "noms": [
+    "Place des Jacobins",
+    "Rue de l’Émery"
+   ]
+  },
+  {
+   "x": 480.2,
+   "z": -639.5,
+   "noms": [
+    "Rue Chauvin",
+    "Rue Royale"
+   ]
+  },
+  {
+   "x": 480.8,
+   "z": -276.9,
+   "noms": [
+    "Place des Jacobins",
+    "Rue Dubois"
+   ]
+  },
+  {
+   "x": 482.8,
+   "z": -249.7,
+   "noms": [
+    "Rue Dubois",
+    "Rue Lambert"
+   ]
+  },
+  {
+   "x": 484.4,
+   "z": -236.7,
+   "noms": [
+    "Impasse Dubois",
+    "Rue Dubois"
+   ]
+  },
+  {
+   "x": 486.3,
+   "z": -198.6,
+   "noms": [
+    "Quai du Port-Maillard",
+    "Rue Dubois"
+   ]
+  },
+  {
+   "x": 491.9,
+   "z": -622.2,
+   "noms": [
+    "Rue Ogée",
+    "Rue Royale"
+   ]
+  },
+  {
+   "x": 499.9,
+   "z": -294.8,
+   "noms": [
+    "Rue de Strasbourg",
+    "Rue de l’Union",
+    "Rue de l’Émery"
+   ]
+  },
+  {
+   "x": 508.7,
+   "z": -586.1,
+   "noms": [
+    "Place Saint-Pierre",
+    "Rue Royale",
+    "Rue de l’Évêché"
+   ]
+  },
+  {
+   "x": 514.6,
+   "z": -537.2,
+   "noms": [
+    "Place Saint-Pierre",
+    "Rue Haute-du-Château"
+   ]
+  },
+  {
+   "x": 528.7,
+   "z": -7.2,
+   "noms": [
+    "Quai Baco",
+    "Rue des Olivettes"
+   ]
+  },
+  {
+   "x": 529.0,
+   "z": -508.1,
+   "noms": [
+    "Impasse Saint-Laurent",
+    "Rue Haute-du-Château"
+   ]
+  },
+  {
+   "x": 535.4,
+   "z": -298.8,
+   "noms": [
+    "Rue de l’Union",
+    "Rue des États"
+   ]
+  },
+  {
+   "x": 543.2,
+   "z": -353.3,
+   "noms": [
+    "Place du Château",
+    "Rue Basse-du-Château",
+    "Rue des États"
+   ]
+  },
+  {
+   "x": 543.9,
+   "z": -218.3,
+   "noms": [
+    "Quai du Port-Maillard",
+    "Rue de Strasbourg",
+    "Rue des États"
+   ]
+  },
+  {
+   "x": 544.2,
+   "z": 30.2,
+   "noms": [
+    "Quai de la Maison-Rouge",
+    "Rue Crucy",
+    "Rue des Olivettes"
+   ]
+  },
+  {
+   "x": 554.9,
+   "z": -646.7,
+   "noms": [
+    "Place Louis-XVI",
+    "Rue de l’Évêché"
+   ]
+  },
+  {
+   "x": 557.3,
+   "z": -377.4,
+   "noms": [
+    "Place du Château",
+    "Rue Haute-du-Château"
+   ]
+  },
+  {
+   "x": 560.9,
+   "z": -391.5,
+   "noms": [
+    "Rue Haute-du-Château",
+    "Rue Prémion"
+   ]
+  },
+  {
+   "x": 671.4,
+   "z": -118.1,
+   "noms": [
+    "Quai Baco",
+    "Rue Monteil"
+   ]
+  },
+  {
+   "x": 700.8,
+   "z": -79.4,
+   "noms": [
+    "Rue Crucy",
+    "Rue Monteil"
+   ]
+  },
+  {
+   "x": 785.5,
+   "z": -414.7,
+   "noms": [
+    "Rue Félix",
+    "Rue de Richebourg"
+   ]
+  },
+  {
+   "x": 818.5,
+   "z": -370.2,
+   "noms": [
+    "Quai de Richebourg",
+    "Rue Félix"
+   ]
+  },
+  {
+   "x": 834.8,
+   "z": -246.6,
+   "noms": [
+    "Pont de la Rotonde",
+    "Quai Baco"
+   ]
+  },
+  {
+   "x": 854.4,
+   "z": -255.6,
+   "noms": [
+    "Quai Baco",
+    "Quai Malakoff"
+   ]
+  }
+ ]
+}

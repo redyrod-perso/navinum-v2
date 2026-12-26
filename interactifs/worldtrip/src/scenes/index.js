@@ -12,12 +12,14 @@ import plaquesBordeaux from './bordeaux/plaques.json';
 import marche from './marche/plan.json';
 import planMarseille from './marseille/plan.json';
 import plaquesMarseille from './marseille/plaques.json';
-import nantes from './nantes/plan.json';
+import planNantes from './nantes/plan.json';
+import plaquesNantes from './nantes/plaques.json';
 import village from './village/plan.json';
 
-/** Grandes scènes (#492, #556) : plaques de rue des carrefours, écrites par outils/ign/carte.py à côté du plan. */
+/** Grandes scènes (#492, #556, #663) : plaques de rue des carrefours, écrites par outils/ign/carte.py à côté du plan. */
 const marseille = { ...planMarseille, plaques: plaquesMarseille.plaques };
 const bordeaux = { ...planBordeaux, plaques: plaquesBordeaux.plaques };
+const nantes = { ...planNantes, plaques: plaquesNantes.plaques };
 
 export const SCENES = { marche, village, marseille, bordeaux, nantes };
 export const SCENE_PAR_DEFAUT = 'marche';

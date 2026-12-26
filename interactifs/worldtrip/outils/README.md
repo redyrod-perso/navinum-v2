@@ -169,8 +169,8 @@ rester identiques à l'octet près.
 
 ## Nantes vers 1880 : une eau que l'IGN n'a plus (#659)
 
-Mêmes fichiers et mêmes commandes que Bordeaux, avec `nantes` (dossier `ign/nantes/`, lanceur `blender/nantes.py`). Pas encore de
-rues ni de plaques. La Loire y passait au milieu de la ville ; ses bras et le bas de l'Erdre, comblés de 1926
+Mêmes fichiers et mêmes commandes que Bordeaux, avec `nantes` (dossier `ign/nantes/`, lanceur `blender/nantes.py`).
+La Loire y passait au milieu de la ville ; ses bras et le bas de l'Erdre, comblés de 1926
 à 1946, manquent à la BD TOPO. Ce que la chaîne a appris, utile à toute ville dont l'eau a changé :
 
 - **Rouvrir un bras** : une règle `rives` dont la `trace` remonte le bras par une rive et revient par l'autre. Posez un point de la
@@ -199,6 +199,13 @@ Avec les monuments (#661) :
   couvrir tout le bâtiment d'aujourd'hui.
 - **Cale autour d'une pointe** : `cales` suit le bord le plus court de `de` à `a`, pointe comprise. Relevez d'abord les creux du terrain
   d'aujourd'hui par une règle `relief`, sinon la place voisine descend avec elle.
+
+Avec les rues (#663) :
+
+- **Classer toutes les voies** : chaque nom de `voies.json` va dans `noms` ou dans `absentes`, un test refuse un oubli. Cherchez d'abord un livre
+  local sur les noms de rues, avec sa table des noms anciens : à Nantes, un seul ouvrage de 1906 en règle les trois quarts. Repérez dans ses
+  notices les changements datés **après** 1880 : le nom donné en titre n'est alors pas le bon.
+- **Rond-point d'aujourd'hui** : la `zone` d'un nom ne garde qu'un côté de l'anneau. Vérifiez que les carrefours voisins ont gardé leur plaque.
 
 **Relever un tracé sur une carte ancienne** : la carte de l'état-major est décalée de 22 m en médiane, 47 m au plus. Relevez des angles de rues et de
 façades encore debout sur les deux (47 à Nantes), déplacez chaque point du tracé selon ses voisins, et mesurez l'écart en retirant

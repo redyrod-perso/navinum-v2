@@ -136,6 +136,65 @@ règle : formes et textures écrites dans les scripts, vues **regardées** pour 
   [Cathédrale Saint-André de Bordeaux](https://fr.wikipedia.org/wiki/Cath%C3%A9drale_Saint-Andr%C3%A9_de_Bordeaux),
   [Gare de Bordeaux-Bastide](https://fr.wikipedia.org/wiki/Gare_de_Bordeaux-Bastide).
 
+Noms des rues de Nantes vers 1880 (section `rues` de `outils/ign/nantes/1880.json`, #663 ; faits seulement, aucun texte copié) :
+
+- Notices sur les rues, ruelles, cours, impasses, quais, ponts, boulevards et promenades de la ville de Nantes, Édouard Pied, imprimerie A. Dugas, 1906 (préface de mars 1905), avec la table des noms anciens et actuels, domaine public :
+  https://fr.wikisource.org/wiki/Notices_sur_les_rues_de_Nantes ;
+- Guide à Nantes, librairie Th. Veloppé, 1886 (page de titre ; le catalogue écrit 1877), domaine public :
+  https://archive.org/details/ldpd_11608039_000 ;
+- Rue Charles-Brunellière, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_Charles-Brunelli%C3%A8re ;
+- Place René-Bouhier, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Place_Ren%C3%A9-Bouhier ;
+- Rue du Général-Leclerc-de-Hauteclocque, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_du_G%C3%A9n%C3%A9ral-Leclerc-de-Hauteclocque ;
+- Place Maréchal-Foch, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Place_Mar%C3%A9chal-Foch ;
+- Rue du Roi-Albert (Nantes), Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_du_Roi-Albert_(Nantes) ;
+- Place Marc-Elder, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Place_Marc-Elder ;
+- Rue des Petites-Écuries (Nantes), Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_des_Petites-%C3%89curies_(Nantes) ;
+- Rue des Échevins (Nantes), Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_des_%C3%89chevins_(Nantes) ;
+- Rue de la Marne (Nantes), Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_de_la_Marne_(Nantes) ;
+- Rue de Verdun (Nantes), Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_de_Verdun_(Nantes) ;
+- Rue de la Paix (Nantes), Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_de_la_Paix_(Nantes) ;
+- Rue des Poissonniers (Nantes), Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_des_Poissonniers_(Nantes) ;
+- Rue Flandres-Dunkerque-40, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_Flandres-Dunkerque-40 ;
+- Rue Maurice-Sibille, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_Maurice-Sibille ;
+- Rue Beaurepaire (Nantes), Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_Beaurepaire_(Nantes) ;
+- Rue des Deux-Ponts (Nantes), Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_des_Deux-Ponts_(Nantes) ;
+- Cours Olivier-de-Clisson, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Cours_Olivier-de-Clisson ;
+- Rue Paul-Dubois (Nantes), Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_Paul-Dubois_(Nantes) ;
+- Impasse Joseph-Peignon, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Impasse_Joseph-Peignon ;
+- Rue Gaston-Veil, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_Gaston-Veil ;
+- Allée de la Tremperie, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/All%C3%A9e_de_la_Tremperie ;
+- Cours John-Kennedy, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Cours_John-Kennedy ;
+- Rue Ferréol-Bolo, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_Ferr%C3%A9ol-Bolo ;
+- Rue Pélisson, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_P%C3%A9lisson ;
+- Cours Cambronne, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Cours_Cambronne ;
+- Rue des Trois-Croissants, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_des_Trois-Croissants.
+
 Noms des rues de Bordeaux vers 1880 (section `rues` du même fichier, #556 ; faits seulement, aucun texte copié) :
 
 - Bordeaux (guides Joanne), Hachette, numérisé par l'université Bordeaux Montaigne, vers 1888 : https://1886.u-bordeaux-montaigne.fr/files/original/b196d3db9e57e61961ffd3e8e281ea0341808c2f.pdf ;
