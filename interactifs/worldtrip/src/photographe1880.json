@@ -18,7 +18,7 @@
       1.36,
       0.375
     ],
-    "poids": 686876,
+    "poids": 685108,
     "triangles": {
       "bouchon": 512,
       "chambre": 3316,
@@ -102,9 +102,9 @@
   "photographe": {
     "fichier": "modeles/photographe1880.glb",
     "hauteur": 1.816,
-    "poids": 1435728,
+    "poids": 1432324,
     "triangles": {
-      "chaussures": 500,
+      "chaussures": 357,
       "cheveux": 770,
       "coiffe": 1792,
       "moustache": 536,

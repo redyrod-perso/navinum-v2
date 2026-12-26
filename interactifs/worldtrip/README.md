@@ -1522,8 +1522,8 @@ git). `.glb` sans compression (ni Draco, ni meshopt, ni KTX2 : la CSP l'interdit
 | `ressources/modeles/homme.glb`, `femme.glb`, `ancien.glb` (hors Git, #519) | 831 208, 827 224 et 889 920 octets | PNJ et passants : environ 8 000 triangles et une version de loin de 2 000 à 2 200, accessoires de 1880, textures à 512 px |
 | `ressources/modeles/compagnon.glb` (hors Git, #519) | 725 968 octets | Lou, enfant de 1,22 m : 7 866 triangles, 9 animations ; jusqu'à 0.29.0 : `public/modeles/compagnon.glb`, 340 triangles |
 | `ressources/modeles/costume1880-costume.glb`, `-jupe.glb`, `-casquette.glb` (hors Git, #653) | 4,1, 4,4 et 2,1 Mo environ | costumes de la photo souvenir : 18 000 à 33 000 triangles toutes coupes comprises, formes de visage, une pose |
-| `ressources/modeles/photographe1880.glb` (hors Git, #654) | 1 435 728 octets | photographe de 1880 : 22 763 triangles, 5 gestes |
-| `ressources/modeles/chambre1880.glb` (hors Git, #654) | 686 876 octets | chambre en bois : 9 766 triangles (dont 3 872 pour le voile et ses 4 formes), 8 pièces, 5 gestes |
+| `ressources/modeles/photographe1880.glb` (hors Git, #654) | 1 432 324 octets | photographe de 1880 : 22 620 triangles, 5 gestes |
+| `ressources/modeles/chambre1880.glb` (hors Git, #654) | 685 108 octets | chambre en bois : 9 766 triangles (dont 3 872 pour le voile et ses 4 formes), 8 pièces, 5 gestes |
 | `public/modeles/objets.glb` | 125 600 octets | 1 820 triangles, 15 matières, une forme par nœud (les 6 `FORMES`), autour de l'origine |
 | `public/images/<forme>.svg` | moins de 1 Ko chacun | dessins des fiches et du carnet, un par forme |
 

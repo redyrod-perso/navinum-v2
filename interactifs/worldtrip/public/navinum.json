@@ -318,9 +318,9 @@
           "sha256": "238336a08698465d13dda5733e886d1f0a4502cef214916b8e167e0190efdc9c"
         },
         "modeles/chambre1880.glb": {
-          "fichier": "chambre1880-d66a89dd.glb",
-          "taille": 686876,
-          "sha256": "d66a89dd27cbc60aa79ad1c72435c005740a8e3badfae2db035e4a50b0a3de5d"
+          "fichier": "chambre1880-99c68392.glb",
+          "taille": 685108,
+          "sha256": "99c68392dcad59652e86c7ddb0b83f79487e27a8d5dfa0ecadb7afa18dd61e9e"
         },
         "modeles/compagnon.glb": {
           "fichier": "compagnon-d31c1381.glb",
@@ -393,9 +393,9 @@
           "sha256": "309d2058c333eae76bf601f67ecf109633730d47889d3765025b7e39ecb96582"
         },
         "modeles/photographe1880.glb": {
-          "fichier": "photographe1880-02a8a358.glb",
-          "taille": 1435728,
-          "sha256": "02a8a35866acd4d3b8af93152cd71e57559bce63953b08c994d78521c96388f2"
+          "fichier": "photographe1880-0e51992c.glb",
+          "taille": 1432324,
+          "sha256": "0e51992c9e075592a5fe359d2a28ee84ce708afeec4f5eb26782c83fe6ee6bf8"
         },
         "terrains/bordeaux-q1.bin": {
           "fichier": "bordeaux-q1-b11fd0e4.bin",

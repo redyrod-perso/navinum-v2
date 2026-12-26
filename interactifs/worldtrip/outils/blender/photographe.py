@@ -489,6 +489,8 @@ def photographe():
     armature.name = 'personnage'
     costumes.retirer(corps, lambda nom, centre: not nom.startswith('ombre'))
     h = max(v.z for v in costumes.sommets(corps, 'peau'))
+    # Le haut des chaussures, sous l'ourlet, percerait le pantalon
+    costumes.retirer(corps, lambda nom, c: nom != 'chaussures' or c.z < 0.08)
     drap = tailleur(corps, r)
     basques(corps, armature, h, drap)
     moustache(corps, armature, r['moustache'])
@@ -735,13 +737,14 @@ def voile(pieces, armature, corps, tous, mat):
     crane = bpy.data.objects.new('crane', d)
     bpy.context.scene.collection.objects.link(crane)
     boite = copie(pieces['chambre'], lambda nom, c: c.z > AXE - 0.25 and c.y > AVANT - 0.03)
+    bouton = copie(pieces['molette'], lambda nom, c: True)
     armature.animation_data.action = None
-    formes = {'rabattu': tomber((1.08, 0.5), (0, 0.0), AXE + 0.24, [boite], 60)}
-    formes['couvert'] = tomber((1.3, 1.5), (0, 0.42), 1.98, [boite, homme, crane], 60)
+    formes = {'rabattu': tomber((1.08, 0.5), (0, 0.0), AXE + 0.24, [boite, bouton], 60)}
+    formes['couvert'] = tomber((1.3, 1.5), (0, 0.42), 1.98, [boite, bouton, homme, crane], 60)
     n = COTE + 1
-    formes['rabattu'] = decoller(formes['rabattu'], [boite], 0.03)
-    formes['couvert'] = decoller(formes['couvert'], [boite, homme, crane], 0.022)
-    for o in (homme, boite, crane):
+    formes['rabattu'] = decoller(formes['rabattu'], [boite, bouton], 0.02)
+    formes['couvert'] = decoller(formes['couvert'], [boite, bouton, homme, crane], 0.022)
+    for o in (homme, boite, bouton, crane):
         bpy.data.objects.remove(o)
     # Serré sous le menton : les pans, entre la tête et la chambre, sont ramenés vers les mains
     serre = []
