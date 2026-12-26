@@ -30,8 +30,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * }
  * Images : adresses de la médiathèque ; dans un manifeste, chemins relatifs au dossier de l'interactif.
  *
- * Ordre de choix : une étape prend sa scène, sinon celle de son interactif, sinon l'image de l'interactif ; une
- * exposition prend sa scène, sinon son image. Sans rien de tout cela : scène neutre (le portail dessine une boussole).
+ * Ordre de choix : une étape prend sa scène, sinon son image (#650), sinon la scène de son interactif, sinon l'image de
+ * l'interactif ; une exposition prend sa scène, sinon son image. Sans rien de tout cela : scène neutre (le portail dessine une boussole).
  */
 final class Scenes
 {
@@ -77,8 +77,8 @@ final class Scenes
     }
 
     /**
-     * Scène choisie par le portail quand rien n'est composé : l'image de l'exposition, ou la scène de l'interactif de
-     * l'étape, sinon son image ; sans image, scène neutre.
+     * Scène choisie par le portail quand rien n'est composé : l'image de l'exposition ; ou, pour une étape, son image,
+     * sinon la scène de son interactif, sinon l'image de l'interactif ; sans image, scène neutre.
      *
      * @return array{origine: string, sol: ?array{image: string, cadrage: ?array<string, int|float>}, forme: string, couleur: ?string, objets: list<array{image: string, taille: int|float, animation: string}>}
      */
@@ -88,7 +88,8 @@ final class Scenes
             return $this->depuisImage($cible->getLogo());
         }
 
-        return $this->livree($cible->getInteractif()) ?? $this->depuisImage($cible->getInteractif()->getLogo());
+        // L'image choisie pour l'étape passe avant la scène du jeu, la même dans toutes ses étapes
+        return (null === $cible->getImage() ? $this->livree($cible->getInteractif()) : null) ?? $this->depuisImage($cible->getImageMontree());
     }
 
     /**

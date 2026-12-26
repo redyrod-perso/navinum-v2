@@ -86,10 +86,11 @@
     <ol class="list-group list-group-numbered">
         {% for origine, ligne in {
             scene: ['La scène de l\'étape', montree == 'scene' ? 'Composée ici.' : 'Aucune : rien n\'est composé ici.'],
-            interactif: ['La scène du jeu', livree ? 'Livrée avec « ' ~ jeu ~ ' », la même pour toutes ses étapes.' : '« ' ~ jeu ~ ' » n\'en livre pas.'],
-            image: ['L\'image du jeu', automatique.origine == 'neutre' ? 'Ce jeu n\'a pas d\'image : le portail montre une boussole.' : 'Posée au sol, sans objet.'],
+            image_etape: ['L\'image de l\'étape', image_etape ? 'Choisie dans les réglages de l\'étape, posée au sol, sans objet.' : 'Aucune : à choisir dans l\'onglet Réglages.'],
+            interactif: ['La scène du jeu', image_etape ? 'L\'image de l\'étape passe avant.' : livree ? 'Livrée avec « ' ~ jeu ~ ' », la même pour toutes ses étapes.' : '« ' ~ jeu ~ ' » n\'en livre pas.'],
+            image: ['L\'image du jeu', image_etape ? 'L\'image de l\'étape passe avant.' : automatique.origine == 'neutre' ? 'Ce jeu n\'a pas d\'image : le portail montre une boussole.' : 'Posée au sol, sans objet.'],
         } %}
-        {% set ici = montree == origine or (origine == 'image' and montree == 'neutre') %}
+        {% set ici = origine == (montree in ['image', 'neutre'] ? (image_etape ? 'image_etape' : 'image') : montree) %}
         <li class="list-group-item d-flex gap-2 align-items-start {{ ici ? '' : 'text-secondary' }}">
             <span class="me-auto"><span class="{{ ici ? 'fw-semibold' }}">{{ ligne[0] }}</span><br><span class="small">{{ ligne[1] }}</span></span>
             {% if ici %}<span class="badge text-bg-success"><i class="bi bi-eye" aria-hidden="true"></i> Montrée</span>{% endif %}
@@ -110,7 +111,7 @@
             <input class="form-check-input flex-shrink-0" type="radio" id="{{ choix.vars.id }}" name="{{ choix.vars.full_name }}" value="{{ choix.vars.value }}" {{ choix.vars.checked ? 'checked' }}>
             <span><span class="fw-semibold">{{ choix.vars.label }}</span><br><span class="small text-secondary">
                 {%- if choix.vars.value == 'composee' %}Un sol, une couleur et jusqu'à {{ MAX }} objets.
-                {%- else %}{{ etape ? 'La scène du jeu, sinon son image.' : 'L\'image de l\'exposition, posée au sol.' }}{% endif -%}
+                {%- else %}{{ etape ? 'L\'image de l\'étape, sinon la scène du jeu, sinon son image.' : 'L\'image de l\'exposition, posée au sol.' }}{% endif -%}
             </span></span>
         </label></div>
         {% endfor %}
@@ -124,8 +125,8 @@
         {% if automatique.origine == 'image' %}<img src="{{ automatique.sol.image }}" alt="" class="border rounded bg-light flex-shrink-0" style="width: 88px; height: 88px; object-fit: contain">{% endif %}
         <div>
         {% if etape %}
-            <p class="mb-1">Rien à régler : l'étape montre {{ {interactif: 'la scène du jeu', image: 'l\'image du jeu', neutre: 'une boussole, car le jeu n\'a pas d\'image'}[automatique.origine] }}.</p>
-            <p class="small text-secondary mb-0">Composez une scène si vous voulez distinguer cette étape des autres qui utilisent « {{ jeu }} ».</p>
+            <p class="mb-1">Rien à régler : l'étape montre {{ {interactif: 'la scène du jeu', image: image_etape ? 'son image' : 'l\'image du jeu', neutre: 'une boussole, car ni elle ni le jeu n\'ont d\'image'}[automatique.origine] }}.</p>
+            <p class="small text-secondary mb-0">{% if image_etape %}Pour changer d'image : onglet Réglages, champ « Image de l'étape ». {% endif %}Composez une scène si vous voulez distinguer cette étape des autres qui utilisent « {{ jeu }} ».</p>
         {% elseif automatique.origine == 'neutre' %}
             <p class="mb-1">Cette exposition n'a pas d'image : le portail montre une boussole.</p>
             <p class="small text-secondary mb-0">Ajoutez une image dans l'onglet <a href="{{ fiche }}">Fiche</a>, champ « Logo », ou composez une scène.</p>
@@ -218,7 +219,7 @@
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
         </div>
         <div class="modal-body">
-            <p>{{ etape ? 'L\'étape' : 'L\'exposition' }} montrera de nouveau {{ {interactif: 'la scène du jeu', image: etape ? 'l\'image du jeu, posée au sol' : 'son image, posée au sol', neutre: 'une boussole, faute d\'image'}[automatique.origine] }}.</p>
+            <p>{{ etape ? 'L\'étape' : 'L\'exposition' }} montrera de nouveau {{ {interactif: 'la scène du jeu', image: etape and not image_etape ? 'l\'image du jeu, posée au sol' : 'son image, posée au sol', neutre: 'une boussole, faute d\'image'}[automatique.origine] }}.</p>
             <p class="mb-0">La scène composée sera supprimée. Les images restent dans la médiathèque.</p>
         </div>
         <div class="modal-footer">

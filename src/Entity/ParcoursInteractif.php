@@ -47,13 +47,18 @@ class ParcoursInteractif
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $titre = null;
 
+    /** Image de l'étape dans le portail (#650), adresse de la médiathèque. Null : celle de l'interactif. */
+    #[Assert\Length(max: 255, maxMessage: 'Ce champ est trop long ({{ limit }} caractères au plus).')]
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $image = null;
+
     /** Valeurs saisies pour ce parcours (surcharge des valeurs par défaut). */
     #[ORM\Column(type: Types::JSON, nullable: true)]
     private ?array $config = null;
 
     /**
-     * Scène du portail (#597), format décrit par `App\Portail\Scenes`. Null : celle de l'interactif,
-     * sinon son image.
+     * Scène du portail (#597), format décrit par `App\Portail\Scenes`. Null : l'image de l'étape, sinon la scène de
+     * l'interactif, sinon son image.
      *
      * @var array<string, mixed>|null
      */
@@ -109,6 +114,24 @@ class ParcoursInteractif
         $this->titre = null === $titre || '' === trim($titre) ? null : trim($titre);
 
         return $this;
+    }
+
+    public function getImage(): ?string
+    {
+        return $this->image;
+    }
+
+    public function setImage(?string $image): self
+    {
+        $this->image = null === $image || '' === trim($image) ? null : trim($image);
+
+        return $this;
+    }
+
+    /** Image montrée au visiteur : celle de l'étape, sinon celle de l'interactif. */
+    public function getImageMontree(): ?string
+    {
+        return $this->image ?? $this->interactif->getLogo();
     }
 
     public function getConfig(): ?array

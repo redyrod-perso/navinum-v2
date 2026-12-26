@@ -208,6 +208,7 @@ parcours:
         ordre: 1
         titre: Le quiz du chef
         slug: quiz-du-chef
+        image: '@image:marche'
         scene:
           sol: { image: '@image:nappe' }
           couleur: '#e0894f'
@@ -407,6 +408,7 @@ parcours:
         ordre: 2
         titre: La table des peintres
         slug: table-des-peintres
+        image: '@image:niveau-cezanne'
         scene:
           sol: { image: '@image:nappe' }
           couleur: '#e0894f'
@@ -591,6 +593,7 @@ parcours:
         ordre: 3
         titre: Le coup d'œil du chef
         slug: coup-d-oeil-du-chef
+        image: '@image:laitiere-original'
         scene:
           sol: { image: '@image:nappe' }
           couleur: '#e0894f'

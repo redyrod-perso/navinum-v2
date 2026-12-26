@@ -268,9 +268,9 @@ final class AccueilController extends AbstractController
     /**
      * Index des étapes pour les gabarits et les contrôleurs : le bouton « Reprendre » et la présentation d'un jeu en ont
      * besoin sans nouvel appel. `description` est null si elle répète
-     * `synopsis` ; `joueurs` : seul ou à plusieurs, en mots.
+     * `synopsis` ; `joueurs` : seul ou à plusieurs, en mots ; `images` : celle de l'étape (#650), sinon celles du jeu.
      *
-     * @return array<string, array{titre: string, parcours: string, interactifId: string, lancable: bool, joueurs: ?string, synopsis: ?string, description: ?string, images: list<string>}>
+     * @return array<string, array{titre: string, parcours: string, interactifId: string, lancable: bool, joueurs: ?string, synopsis: ?string, description: ?string, images: list<array{adresse: string, texteAlternatif: string}>}>
      */
     private function index(array $expositions): array
     {
@@ -288,7 +288,9 @@ final class AccueilController extends AbstractController
                         'joueurs' => Portail::texteJoueurs($etape['joueurs']),
                         'synopsis' => $synopsis ?: null,
                         'description' => $description === $synopsis ? null : ($description ?: null),
-                        'images' => $etape['interactif']['images'] ?: array_values(array_filter([$etape['interactif']['image']])),
+                        'images' => 'interactif' === ($etape['image']['origine'] ?? 'interactif') && [] !== $etape['interactif']['images']
+                            ? array_map(static fn (string $image): array => ['adresse' => $image, 'texteAlternatif' => ''], $etape['interactif']['images'])
+                            : array_values(array_filter([$etape['image']])),
                     ];
                 }
             }

@@ -45,7 +45,7 @@ final class SaisieDeScene
         $scene = $cible->getScene();
         if (null === $scene || [] !== Scenes::erreursDeFormat($scene)) {
             // Une scène dont le format n'est plus accepté est ignorée par le portail : elle n'est pas montrée ici non plus
-            $image = $cible instanceof Exposition ? $cible->getLogo() : $cible->getInteractif()->getLogo();
+            $image = $cible instanceof Exposition ? $cible->getLogo() : $cible->getImageMontree();
             $scene = null === $this->media($image) ? [] : ['sol' => ['image' => $image]];
             $mode = self::AUTOMATIQUE;
         }

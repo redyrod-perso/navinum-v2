@@ -7,6 +7,7 @@
 - **Quiz** (sous-domaine des interactifs, `*.localhost` = la machine, sans réglage) : http://interactif.localhost:8002/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/index.html
 - **Admin:** http://localhost:8002/admin (compte créé avec `bin/console app:user:create`)
 - **API Platform:** http://localhost:8002/api (si configuré)
+- Mode HTTPS et HTTP/2, facultatif : https://localhost:8443 (voir « HTTPS et HTTP/2 en local »)
 
 ## Environnements : même stack en local et sur le VPS
 
@@ -15,7 +16,8 @@
 - Même Docker : **docker-ce officiel** (paquet apt) en local et sur le VPS. Pas le snap (AppArmor l'empêche d'arrêter
   ses conteneurs et casse le réseau entre conteneurs).
 - Même `docker-compose.yaml` ; seules différences dans les overrides :
-  - local : `docker compose -f docker-compose.yaml -f docker-compose.dev.yaml up -d` (`FRANKENPHP_WORKER_WATCH=watch`)
+  - local : `docker compose -f docker-compose.yaml -f docker-compose.dev.yaml up -d` (`FRANKENPHP_WORKER_WATCH=watch`) ;
+    avec `-f docker-compose.https.yaml` en plus : HTTPS et HTTP/2, facultatif (voir « HTTPS et HTTP/2 en local »)
   - VPS : `bin/compose-prod up -d` (Traefik, `APP_ENV=prod`, `APP_DEBUG=0`) ; le script ajoute les réglages du serveur
     lus dans **`.env.prod.local`** (non suivi par git : secrets, Brevo, OAuth, Cloudflare Workers AI de l'avatar par
     photo : `CLOUDFLARE_AI_COMPTE`, `CLOUDFLARE_AI_JETON`, #405). Les fichiers suivis (`.env`, `.env.prod`)
@@ -133,6 +135,64 @@
   met dans `TRUSTED_HOSTS` de `.env.prod.local`.
 - Worker FrankenPHP : l'application reste en mémoire entre les requêtes → services sans état, pas de données
   propres à une requête dans des propriétés de service.
+
+### HTTPS et HTTP/2 en local (facultatif, #651)
+
+Par défaut, le site local est en `http`, donc en HTTP/1.1 : le navigateur n'ouvre que **6 connexions à la fois** vers une
+même adresse, tous onglets confondus, et chaque jeu ouvert en garde plusieurs pour le temps réel. Dès le deuxième onglet
+de jeu, les appels peuvent attendre sans fin. La production est en HTTP/2 et n'a pas cette limite. Le mode HTTPS local non plus : à prendre pour une
+recette à plusieurs onglets, ou pour vérifier un comportement propre au HTTPS (cookies `Secure`, contenu mixte).
+
+```bash
+# Passer en HTTPS (recrée navinum_app et navinum_worker ; la base et les médias ne changent pas)
+docker compose -f docker-compose.yaml -f docker-compose.dev.yaml -f docker-compose.https.yaml up -d
+# Revenir au mode http, celui par défaut : la commande habituelle
+docker compose -f docker-compose.yaml -f docker-compose.dev.yaml up -d
+```
+
+| | Mode `http` (défaut) | Mode HTTPS |
+|---|---|---|
+| Site, admin, API | http://localhost:8002 | https://localhost:8443 |
+| Interactifs | http://interactif.localhost:8002 | https://interactif.localhost:8443 |
+
+- **Principe** : `docker-compose.https.yaml` lance FrankenPHP avec `Caddyfile-https`, qui importe le `Caddyfile` commun
+  sans le changer et ajoute devant lui un bloc HTTPS. Ce bloc transmet en `http` au port 80 du même conteneur, avec
+  `X-Forwarded-Proto`, comme Traefik en production. Un Traefik local demanderait un conteneur de plus et des certificats
+  à fabriquer soi-même. Le fichier règle aussi `NAVINUM_URL`, `INTERACTIFS_URL`, `RESSOURCES_URL` et `DEFAULT_URI` : CORS,
+  CSP, Mercure, cookies et liens des e-mails en découlent. Garde-fou : `tests/Unit/Kit/ComposeHttpsTest.php`.
+- **Anciennes adresses** : dans ce mode, le port 8002 renvoie (307) vers l'adresse HTTPS.
+- **HTTP/3** n'est pas proposé en local.
+
+**Accepter le certificat, une fois par navigateur.** Au premier démarrage, Caddy crée une autorité de certification propre
+au poste, dans le volume `caddy_data` ; elle est gardée d'un démarrage et d'un mode à l'autre. Copier son certificat
+public hors du dépôt :
+
+```bash
+docker compose cp app:/data/caddy/pki/authorities/local/root.crt ~/navinum-local.crt
+```
+
+- **Chrome (Linux)** : avec `certutil` (paquet `libnss3-tools`), puis relancer Chrome :
+  ```bash
+  mkdir -p ~/.pki/nssdb
+  [ -f ~/.pki/nssdb/cert9.db ] || certutil -d sql:$HOME/.pki/nssdb -N --empty-password
+  certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "Navinum local" -i ~/navinum-local.crt
+  ```
+- **Firefox (Linux)** : Paramètres › Vie privée et sécurité › Certificats › Afficher les certificats › Autorités ›
+  Importer, choisir `navinum-local.crt`, cocher « Confirmer cette AC pour identifier des sites web ».
+- Accepter seulement l'avertissement du navigateur ne suffit pas : l'exception vaut pour une adresse, et les appels des
+  interactifs vers le site resteraient bloqués.
+- **Retirer la confiance** : `certutil -d sql:$HOME/.pki/nssdb -D -n "Navinum local"`, ou « Supprimer » dans Firefox. Si
+  le volume `caddy_data` est supprimé, l'autorité change : retirer l'ancienne, puis refaire l'import.
+- La **clé privée** de l'autorité reste dans le volume `caddy_data`. Ne jamais la copier ni la partager : qui l'a peut
+  se faire passer pour n'importe quel site auprès des navigateurs qui font confiance à cette autorité.
+
+À savoir :
+- Le visiteur connecté est gardé par adresse (`http` ou `https`) : on se reconnecte en changeant de mode.
+- `npm run dev` d'un interactif (Vite) relaie vers `http://interactif.localhost:8002` : l'utiliser en mode `http`.
+- Connexion Google, etc. : déclarer aussi chez le fournisseur l'adresse de retour en `https://localhost:8443`.
+- Scripts du dépôt : `CURL_CA_BUNDLE=~/navinum-local.crt bin/check-entetes-http.sh https://localhost:8443
+  https://interactif.localhost:8443` ; `NODE_EXTRA_CA_CERTS=~/navinum-local.crt NAVINUM_URL=https://… bin/parties-test`
+  (certificat déjà accepté dans Chrome).
 
 ### Déployer : `bin/deployer` (#371)
 

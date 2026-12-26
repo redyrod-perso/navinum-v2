@@ -48,6 +48,7 @@ trait SceneAdminTrait
         return $this->render($gabarit, $vue + [
             'form' => $form,
             'etape' => $etape,
+            'image_etape' => $etape && null !== $cible->getImage(),
             'erreurs' => self::erreursDeSaisie($form),
             'composee' => null !== $cible->getScene(), // une scène est enregistrée
             'montree' => ($etape ? $scenes->pourEtape($cible) : $scenes->pourExposition($cible))['origine'],

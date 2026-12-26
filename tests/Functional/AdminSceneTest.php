@@ -338,7 +338,7 @@ final class AdminSceneTest extends WebTestCase
         $this->assertNull($this->scene());
     }
 
-    /** Une étape dit d'où vient sa scène : la sienne, celle du jeu, ou l'image du jeu. */
+    /** Une étape dit d'où vient sa scène : la sienne, son image (#650), celle du jeu, ou l'image du jeu. */
     public function testOrigineDeLaSceneDUneEtape(): void
     {
         $montree = function (): string {
@@ -367,6 +367,17 @@ final class AdminSceneTest extends WebTestCase
         $interactif()->setVariable((string) json_encode($schema));
         $this->em()->flush();
         $this->assertSame('La scène du jeu', $montree());
+
+        // Image de l'étape (#650) : elle passe avant la scène du jeu, et une scène composée part d'elle
+        $propre = $this->image('jpeg');
+        $etape = fn (): ParcoursInteractif => $this->em()->find(ParcoursInteractif::class, $this->etape->getId());
+        $etape()->setImage($propre);
+        $this->em()->flush();
+        $this->assertSame('L\'image de l\'étape', $montree());
+        $this->envoyer(['mode' => 'composee'], 'etape');
+        $this->assertSame($propre, $this->scene('etape')['sol']['image'], 'part de l\'image de l\'étape');
+        $etape()->setImage(null)->setScene(null);
+        $this->em()->flush();
 
         $this->envoyer(['mode' => 'composee'], 'etape');
         $this->assertSame('Scène enregistrée.', $this->message());

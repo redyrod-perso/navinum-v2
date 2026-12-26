@@ -597,6 +597,7 @@ final class JeuxDeDonnees
                 }
             }
             $this->slug($parcours->addInteractif($interactif, $config)->setOrdre((int) ($p['ordre'] ?? $i + 1))->setTitre($titre)
+                ->setImage($this->adresseImage($p['image'] ?? null))
                 ->setScene($this->scene($p['scene'] ?? null, \sprintf('%s, étape %d', $id, $i + 1))), $p, $id);
         }
     }

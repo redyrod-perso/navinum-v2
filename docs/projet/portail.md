@@ -134,7 +134,7 @@
   parcours. **L'API garde les identifiants** (lancement, progression) ; le catalogue ajoute `slug` à chaque exposition,
   parcours et étape.
   API utilisée par le portail via `api.portail` : `GET /api/portail/catalogue` (public, expositions en cours ou à venir → parcours → étapes, images
-  absolues ; pour chaque interactif `synopsis`, `description` et `images` (image1 à 3), #317 ; `scene` de chaque exposition et étape, #597 ; `joueurs` de chaque étape, #602 ; `ordre`, `question` et `reponse` de chaque exposition, #598 ; son `mode`, #313), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; corps facultatif `{ exposition: <id> }`, #611, plus bas ; 60/min par IP),
+  absolues ; pour chaque interactif `synopsis`, `description` et `images` (image1 à 3), #317 ; `image` de chaque étape, #650, plus bas ; `scene` de chaque exposition et étape, #597 ; `joueurs` de chaque étape, #602 ; `ordre`, `question` et `reponse` de chaque exposition, #598 ; son `mode`, #313), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; corps facultatif `{ exposition: <id> }`, #611, plus bas ; 60/min par IP),
   `GET /api/visiteur/moi/progression` (Bearer ; avec `?lancement=<jeton nv>`, aussi `gains` `{ xp, medailles }` de cette partie, #602 : XP, `xpParTypologie` (#150, bandeau), `niveau` d'après `App\Portail\Niveaux`, médailles, état par
   étape `termine`/`en_cours`, partie à `reprendre` de moins de 7 jours),
   `GET /api/visiteur/moi/medailles` (Bearer, sinon 401 `NON_IDENTIFIE` ; #603 : médailles du joueur, puis celles à gagner ; `interactif` null pour une médaille commune à plusieurs jeux, #502). Service `App\Portail\Portail`.
@@ -169,7 +169,7 @@
   - **Contrôle** (contrainte `App\Validator\SceneValide`, donc formulaires et API Platform) : clé inconnue, valeur hors
     liste ou hors bornes, image absente de la médiathèque ; une erreur par champ (`scene.objets[1].animation`).
   - **Saisie dans l'admin** (#604) : onglet « Scène » d'une exposition et d'une étape (`admin.md`).
-  - **Ordre de choix** : une étape prend sa scène, sinon celle de l'interactif (`x-navinum.scene` à la racine de son
+  - **Ordre de choix** : une étape prend sa scène, sinon son image (#650) posée au sol, sinon la scène de l'interactif (`x-navinum.scene` à la racine de son
     `configSchema`, images du dossier de l'interactif, interactif hébergé seulement), sinon l'image de l'interactif ; une
     exposition prend sa scène, sinon son image. Sans image : scène neutre (boussole). Une scène dont le format n'est plus
     accepté est ignorée, le choix suivant s'applique.
@@ -235,10 +235,19 @@
     celle que l'on suit), et « Reprendre » est proposé dès l'arrivée.
   - **« Liste »** : tous les jeux avec le nom de leur parcours, sous la phrase de l'exposition. **Visiteurs présents** (#400) :
     nombre de l'exposition et de chaque jeu, pions et lumières autour des scènes, comme à l'accueil.
+- **Image d'une étape (#650)** : `ParcoursInteractif.image`, facultative, prise dans la médiathèque (`admin.md`, « Titre, image
+  et adresse d'une étape ») ou donnée par un jeu de données (clé `image` du placement). Le même jeu peut ainsi montrer une image
+  par exposition.
+  - **Catalogue** : `image` de chaque étape, l'image à montrer : `{ adresse, texteAlternatif, origine }`, ou null. `origine` :
+    `etape` (la sienne, avec le texte alternatif de la médiathèque) ou `interactif` (celle du jeu, texte vide).
+    `interactif.image` reste l'image du jeu.
+  - **Où on la voit** : seule dans la présentation du jeu, à la place des images du jeu ; et dans l'anneau du chemin si
+    l'étape n'a pas de scène composée. Sans image d'étape, rien ne change : images 1 à 3 de l'interactif, sinon son logo.
+  - Montrée avant la partie : ne pas choisir une image qui donne une réponse.
 - **Présentation d'un jeu (#602)** : `templates/portail/_presentation.html.twig`, contrôleur `portail--presentation`, sur la page
   d'une exposition. Un `<dialog>` modal en plein écran : l'anneau de la scène touchée grandit jusqu'à couvrir l'écran, et se
   referme sur elle (×, Échap, Précédent). Mouvement réduit : sans animation.
-  - **Contenu** : images, parcours, titre, état et parties du joueur (« Exploré · meilleur score : 12 · 3 parties »), seul ou à
+  - **Contenu** : image de l'étape (#650) ou images du jeu, parcours, titre, état et parties du joueur (« Exploré · meilleur score : 12 · 3 parties »), seul ou à
     plusieurs, `synopsis` puis `description` de l'interactif (une seule fois s'ils sont identiques), joueurs en ce moment. En bas,
     toujours visibles : « Jouer », « Reprendre » et « Nouvelle partie » (#540), ou « Rejouer » ; sans joueur sur l'appareil,
     « Un pseudo suffit pour jouer » et le lien de connexion. Jeu pas encore lançable : « Bientôt disponible », sans bouton.

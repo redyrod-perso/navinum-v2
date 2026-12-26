@@ -232,6 +232,15 @@ class JeuPassionCuisineTest extends WebTestCase
                 $this->assertMatchesRegularExpression('#^https?://[^/]+/medias/.+\.webp$#', $niveau['image'], $niveau['titre']);
             }
 
+            // Chaque étape montre une image de l'exposition, pas celle du jeu (#650)
+            $this->client->request('GET', '/api/portail/catalogue');
+            $catalogue = json_decode((string) $this->client->getResponse()->getContent(), true)['expositions'];
+            $images = array_column(array_merge(...array_column(array_merge(...array_column($catalogue, 'parcours')), 'etapes')), 'image', 'slug');
+            foreach (['quiz-du-chef' => 'marche', 'table-des-peintres' => 'niveau-cezanne', 'coup-d-oeil-du-chef' => 'laitiere-original'] as $slug => $cle) {
+                $this->assertSame('etape', $images[$slug]['origine'], $slug);
+                $this->assertSame(self::jeu()['image'][$cle]['texteAlternatif'], $images[$slug]['texteAlternatif'], $slug);
+            }
+
             // Crédits des images d'une étape : ceux de la médiathèque, avec le jeu qui les montre (#631)
             $credits = array_column(static::getContainer()->get(Credits::class)->visibles()['interactifs'], 'credits', 'libelle');
             $this->assertSame([], array_diff(['Pommes et oranges (vers 1899)', 'Les Mangeurs de pommes de terre (1885)', 'Épices au marché de Ramatuelle (2004)'], array_column($credits['Dévoilement'], 'titre')));
