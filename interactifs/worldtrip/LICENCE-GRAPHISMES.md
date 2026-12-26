@@ -32,6 +32,41 @@ mêmes données IGN et même licence que Marseille (extrait `outils/ign/nantes/e
 [Place de la Petite-Hollande](https://fr.wikipedia.org/wiki/Place_de_la_Petite-Hollande) (#660). Gares, navires, réverbères, marchandises et
 rive sud : dessinés pour le jeu, d'après la carte pour leur place, sans modèle ni image de tiers.
 
+**Monuments de Nantes** (`outils/blender/monuments/` : `palais_de_la_bourse.py`, `ile_feydeau.py`, `marche_petite_hollande.py`,
+`eglise_sainte_croix.py`, #661) : dessinés par script (CC0 ci-dessus) sur les emprises de l'IGN ; les images ont été **regardées** pour
+l'ordonnance et les proportions, aucune n'est copiée ni distribuée. Sources :
+
+- Palais de la Bourse (Nantes), Wikipédia, consulté en décembre 2026 (#658, #661), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Palais_de_la_Bourse_(Nantes) ;
+- Place du Commerce avant les comblements, inconnu, vers 1900, domaine public :
+  https://commons.wikimedia.org/wiki/File:Place_du_Commerce_Nantes_avant_comblements.jpg ;
+- Nantes. Vue de la Bourse (La France de nos jours), Rijksmuseum, RP-P-1907-4393, 1863-1864, CC0 :
+  https://commons.wikimedia.org/wiki/File:Zicht_op_een_trein_en_het_Palais_de_la_Bourse_in_Nantes_Nantes._Vue_de_la_Bourse_(titel_op_object)_Hedendaags_Frankrijk_(serietitel)_La_France_de_nos_jours_(serietitel_op_object),_RP-P-1907-4393.jpg ;
+- Palais Bourse - Nantes, façade ouest, Chabe01, 2022, CC BY-SA 4.0 (référence seulement) :
+  https://commons.wikimedia.org/wiki/File:Palais_Bourse_-_Nantes_(FR44)_-_2022-09-19_-_1.jpg ;
+- Nantes, Quai Turenne, Eagertourist, 2026, CC0 :
+  https://commons.wikimedia.org/wiki/File:Nantes,_Quai_Turenne.jpg ;
+- Nantes - Quai Turenne - 01, François de Dijon, 2019, CC BY-SA 4.0 (référence seulement) :
+  https://commons.wikimedia.org/wiki/File:Nantes_-_Quai_Turenne_-_01.jpg ;
+- Temple du Goût, façade côté quai, Ferdine75, 2013, CC BY-SA 3.0 (référence seulement) :
+  https://commons.wikimedia.org/wiki/File:Temple_du_Go%C3%BBt_fa%C3%A7ade_c%C3%B4t%C3%A9_quai.jpg ;
+- Nantes, rue Kervégan, inconnu, 1900-1910, domaine public :
+  https://commons.wikimedia.org/wiki/File:Nantes.Rue_Kervegan.jpg ;
+- La Bourse, vue prise de l'île Gloriette, Neurdein (ND), Wellcome Collection M0017112, vers 1900, CC BY 4.0 (référence seulement) :
+  https://commons.wikimedia.org/wiki/File:Views_of_nantes,_'La_Bourse'_taken_from_the_Ile_Gloriette._Wellcome_M0017112.jpg ;
+- Nantes, vue prise de l'île de la Gloriette (photochrome), Detroit Publishing Co., Library of Congress, 1890-1900, domaine public :
+  https://commons.wikimedia.org/wiki/File:Panorama_and_bourse_from_La_Gloirette_(i.e.,_Gloriette),_Nantes,_France-LCCN2001698483.jpg ;
+- Îles Gloriette et Feydeau, Phototype Vasselier, vers 1905, domaine public :
+  https://commons.wikimedia.org/wiki/File:%C3%8Eles_Gloriette_et_Feydeau.jpg ;
+- Église Sainte-Croix de Nantes, Wikipédia, consulté en décembre 2026 (#658, #661), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/%C3%89glise_Sainte-Croix_de_Nantes ;
+- Nantes. Vue de l'église Sainte-Croix (La France de nos jours), Léon Auguste Asselineau, fonds Ancely, 1853-1876, domaine public :
+  https://commons.wikimedia.org/wiki/File:Nantes_-_Vue_de_l'Eglise_Ste._Croix_-_Fonds_Ancely_-_B315556101_A_MERCEREAU_7_019.jpg ;
+- Église Sainte-Croix à Nantes, inconnu, 1880, CC0 :
+  https://commons.wikimedia.org/wiki/File:Eglise_sainte_Croix_%C3%A0_Nantes_1880.jpg ;
+- Église Sainte-Croix, façade, Eagertourist, 2026, CC0 :
+  https://commons.wikimedia.org/wiki/File:%C3%89glise_Sainte-Croix,_Fa%C3%A7ade.jpg.
+
 **Grande scène « Bordeaux vers 1880 »** (`outils/blender/bordeaux.py`, modèles et terrains de `ressources/`, publiés hors
 Git, #551) : mêmes données, même licence et même partage que Marseille (extrait `outils/ign/bordeaux/extrait.json`, rues
 `voies.json`) : **Source : IGN, BD TOPO, RGE ALTI, BD ORTHO, Licence Ouverte Etalab 2.0**. Le pont de pierre

@@ -1,5 +1,5 @@
 {
-  "description": "Retouches de « Nantes vers 1880 » : seule source des écarts à l'IGN d'aujourd'hui (format : outils/ign/retouches.py). #659 : bras de la Bourse et de l'Hôpital et bas de l'Erdre rouverts, île Feydeau, bâtiments posés sur l'eau ôtés. #660 : reconstruction d'après 1943 ramenée à la hauteur d'alors ou refaite, hangars des quais ôtés, ponts, cale, chemin de fer et ses deux gares, rails du tramway, arbres. À suivre : monuments (#661, #664, #665).",
+  "description": "Retouches de « Nantes vers 1880 » : seule source des écarts à l'IGN d'aujourd'hui (format : outils/ign/retouches.py). #659 : bras de la Bourse et de l'Hôpital et bas de l'Erdre rouverts, île Feydeau, bâtiments posés sur l'eau ôtés. #660 : reconstruction d'après 1943 ramenée à la hauteur d'alors ou refaite, hangars des quais ôtés, ponts, cale, chemin de fer et ses deux gares, rails du tramway, arbres. #661 : palais de la Bourse, maisons de l'île Feydeau, marché de la Petite-Hollande et son quai, Sainte-Croix. À suivre : #664, #665.",
   "sources": {
     "ign": {"titre": "BD TOPO et RGE ALTI", "auteur": "IGN", "date": "2026", "lien": "https://geoservices.ign.fr/", "licence": "Licence Ouverte Etalab 2.0"},
     "etat-major": {"titre": "Carte de l'état-major (1820-1866), minute au 1:40 000", "auteur": "Dépôt de la Guerre, diffusée par l'IGN", "date": "1820-1866 ; la voie ferrée des quais (1857) y figure", "lien": "https://remonterletemps.ign.fr/", "licence": "Licence Ouverte Etalab 2.0 (référence seulement, aucune image copiée)"},
@@ -7,7 +7,22 @@
     "comblements": {"titre": "Comblements de Nantes", "auteur": "Wikipédia", "licence": "CC BY-SA 4.0 (faits seulement)", "date": "consulté en décembre 2026 (#658)", "lien": "https://fr.wikipedia.org/wiki/Comblements_de_Nantes"},
     "feydeau": {"titre": "Île Feydeau", "auteur": "Wikipédia", "licence": "CC BY-SA 4.0 (faits seulement)", "date": "consulté en décembre 2026 (#658)", "lien": "https://fr.wikipedia.org/wiki/%C3%8Ele_Feydeau"},
     "tramway": {"titre": "Ancien tramway de Nantes", "licence": "CC BY-SA 4.0 (faits seulement)", "date": "consulté en décembre 2026 (#658)", "auteur": "Wikipédia", "lien": "https://fr.wikipedia.org/wiki/Ancien_tramway_de_Nantes"},
-    "petite-hollande": {"titre": "Place de la Petite-Hollande", "licence": "CC BY-SA 4.0 (faits seulement)", "date": "consulté en décembre 2026 (#658)", "auteur": "Wikipédia", "lien": "https://fr.wikipedia.org/wiki/Place_de_la_Petite-Hollande"}
+    "petite-hollande": {"titre": "Place de la Petite-Hollande", "licence": "CC BY-SA 4.0 (faits seulement)", "date": "consulté en décembre 2026 (#658)", "auteur": "Wikipédia", "lien": "https://fr.wikipedia.org/wiki/Place_de_la_Petite-Hollande"},
+    "bourse": {"titre": "Palais de la Bourse (Nantes)", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#658, #661)", "lien": "https://fr.wikipedia.org/wiki/Palais_de_la_Bourse_(Nantes)", "licence": "CC BY-SA 4.0 (faits seulement)"},
+    "bourse-photo": {"titre": "Place du Commerce avant les comblements", "auteur": "inconnu", "date": "vers 1900", "lien": "https://commons.wikimedia.org/wiki/File:Place_du_Commerce_Nantes_avant_comblements.jpg", "licence": "domaine public"},
+    "bourse-litho": {"titre": "Nantes. Vue de la Bourse (La France de nos jours)", "auteur": "Rijksmuseum, RP-P-1907-4393", "date": "1863-1864", "lien": "https://commons.wikimedia.org/wiki/File:Zicht_op_een_trein_en_het_Palais_de_la_Bourse_in_Nantes_Nantes._Vue_de_la_Bourse_(titel_op_object)_Hedendaags_Frankrijk_(serietitel)_La_France_de_nos_jours_(serietitel_op_object),_RP-P-1907-4393.jpg", "licence": "CC0"},
+    "bourse-actuelle": {"titre": "Palais Bourse - Nantes, façade ouest", "auteur": "Chabe01", "date": "2022", "lien": "https://commons.wikimedia.org/wiki/File:Palais_Bourse_-_Nantes_(FR44)_-_2022-09-19_-_1.jpg", "licence": "CC BY-SA 4.0 (référence seulement)"},
+    "turenne-photo": {"titre": "Nantes, Quai Turenne", "auteur": "Eagertourist", "date": "2026", "lien": "https://commons.wikimedia.org/wiki/File:Nantes,_Quai_Turenne.jpg", "licence": "CC0"},
+    "turenne-photo-2": {"titre": "Nantes - Quai Turenne - 01", "auteur": "François de Dijon", "date": "2019", "lien": "https://commons.wikimedia.org/wiki/File:Nantes_-_Quai_Turenne_-_01.jpg", "licence": "CC BY-SA 4.0 (référence seulement)"},
+    "gout-photo": {"titre": "Temple du Goût, façade côté quai", "auteur": "Ferdine75", "date": "2013", "lien": "https://commons.wikimedia.org/wiki/File:Temple_du_Go%C3%BBt_fa%C3%A7ade_c%C3%B4t%C3%A9_quai.jpg", "licence": "CC BY-SA 3.0 (référence seulement)"},
+    "kervegan-photo": {"titre": "Nantes, rue Kervégan", "auteur": "inconnu", "date": "1900-1910", "lien": "https://commons.wikimedia.org/wiki/File:Nantes.Rue_Kervegan.jpg", "licence": "domaine public"},
+    "halle-vue": {"titre": "La Bourse, vue prise de l'île Gloriette", "auteur": "Neurdein (ND), Wellcome Collection M0017112", "date": "vers 1900", "lien": "https://commons.wikimedia.org/wiki/File:Views_of_nantes,_'La_Bourse'_taken_from_the_Ile_Gloriette._Wellcome_M0017112.jpg", "licence": "CC BY 4.0 (référence seulement)"},
+    "halle-vue-2": {"titre": "Nantes, vue prise de l'île de la Gloriette (photochrome)", "auteur": "Detroit Publishing Co., Library of Congress", "date": "1890-1900", "lien": "https://commons.wikimedia.org/wiki/File:Panorama_and_bourse_from_La_Gloirette_(i.e.,_Gloriette),_Nantes,_France-LCCN2001698483.jpg", "licence": "domaine public"},
+    "halle-vue-3": {"titre": "Îles Gloriette et Feydeau", "auteur": "Phototype Vasselier", "date": "vers 1905", "lien": "https://commons.wikimedia.org/wiki/File:%C3%8Eles_Gloriette_et_Feydeau.jpg", "licence": "domaine public"},
+    "croix": {"titre": "Église Sainte-Croix de Nantes", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#658, #661)", "lien": "https://fr.wikipedia.org/wiki/%C3%89glise_Sainte-Croix_de_Nantes", "licence": "CC BY-SA 4.0 (faits seulement)"},
+    "croix-litho": {"titre": "Nantes. Vue de l'église Sainte-Croix (La France de nos jours)", "auteur": "Léon Auguste Asselineau, fonds Ancely", "date": "1853-1876", "lien": "https://commons.wikimedia.org/wiki/File:Nantes_-_Vue_de_l'Eglise_Ste._Croix_-_Fonds_Ancely_-_B315556101_A_MERCEREAU_7_019.jpg", "licence": "domaine public"},
+    "croix-photo": {"titre": "Église Sainte-Croix à Nantes", "auteur": "inconnu", "date": "1880", "lien": "https://commons.wikimedia.org/wiki/File:Eglise_sainte_Croix_%C3%A0_Nantes_1880.jpg", "licence": "CC0"},
+    "croix-actuelle": {"titre": "Église Sainte-Croix, façade", "auteur": "Eagertourist", "date": "2026", "lien": "https://commons.wikimedia.org/wiki/File:%C3%89glise_Sainte-Croix,_Fa%C3%A7ade.jpg", "licence": "CC0"}
   },
   "rives": [
     {"id": "canal-saint-felix", "raison": "Bras d'aujourd'hui, à l'est de la carte et hors du contour : fermé, pour que la trace suivante ne le recouvre pas.", "sources": ["ign"], "trace": [[1082, -249], [983, -244]]},
@@ -17,10 +32,10 @@
     {"id": "ile-feydeau", "nom": "L'île Feydeau", "raison": "Île jusqu'aux comblements, Petite-Hollande à sa pointe ouest. Relevé sur la carte de l'état-major, calé sur 47 angles de rues et de façades encore debout (écart médian 12 m, 20 m au plus pour neuf points sur dix), puis vérifié sur la photographie aérienne de 1950-1965, où l'emprise des bras comblés se lit encore.", "sources": ["etat-major", "photo-1950", "feydeau"], "provisoire": true, "trace": [[-86.3, 192.5], [-84.3, 180.8], [-53.6, 136.7], [-16.2, 86.2], [6.2, 62.5], [31.0, 47.6], [82.0, 20.7], [142.6, -12.2], [201.8, -47.1], [250.7, -77.2], [290.1, -97.3], [320.0, -102.5], [371.3, -106.7], [421.8, -107.3], [428.2, -96.7], [397.7, -52.6], [362.8, -14.5], [319.8, 12.6], [275.6, 41.5], [226.6, 65.7], [176.4, 94.4], [125.3, 123.2], [84.3, 147.5], [53.6, 170.2], [-6.0, 185.8], [-55.0, 197.6], [-80.3, 200.3]]}
   ],
   "cales": [
-    {"id": "cale-de-la-petite-hollande", "nom": "La cale de la Petite-Hollande", "raison": "Cale du marché de la Petite-Hollande (1867-1932, #658). Côté de l'île, longueur et pente non trouvés : dessin plausible, sur le bras de l'Hôpital.", "sources": ["petite-hollande"], "provisoire": true, "de": [-70, 199.2], "a": [-15, 187.4], "recul": 14, "profil": [{"large": 5, "altitude": 0.4, "couleur": "#a8987a", "pave": true}, {"large": 10, "altitude": -0.6, "couleur": "#7b6f58"}]}
+    {"id": "cale-de-la-petite-hollande", "nom": "La cale de la Petite-Hollande", "raison": "Cale du marché de la Petite-Hollande (1867-1932, #658). Autour de la pointe de l'île, au pied du quai en hémicycle, d'après les vues prises de l'île Gloriette (#661) ; longueur et pente : dessin plausible.", "sources": ["petite-hollande", "halle-vue", "halle-vue-2"], "provisoire": true, "de": [-45, 125.0], "a": [-15, 187.4], "recul": 18, "profil": [{"large": 5, "altitude": 0.4, "couleur": "#a8987a", "pave": true}, {"large": 10, "altitude": -0.6, "couleur": "#7b6f58"}]}
   ],
   "relief": [
-
+    {"id": "place-de-la-petite-hollande", "raison": "Creux du terrain d'aujourd'hui à la pointe de l'île, ramené à la hauteur du quai : la halle et son hémicycle étaient au niveau de la place, d'après les vues prises de l'île Gloriette (#661).", "sources": ["halle-vue", "halle-vue-2"], "provisoire": true, "zone": [[20, 60], [70, 165], [-85, 205], [-95, 185]], "sol_min": 3.8}
   ],
   "retirer": [
     {"id": "sur-les-bras-combles", "raison": "Bâtiments posés, même en partie, sur les bras de la Loire et l'Erdre rouverts : tous postérieurs aux comblements.", "sources": ["ign", "comblements"], "touche_bassin": true},
@@ -65,5 +80,67 @@
     {"id": "pont-erdre-aval", "nom": "Pont sur l'Erdre, en aval", "raison": "Quatrième passage sur l'Erdre, 40 m en aval du pont du milieu, sur la carte de l'état-major ; nom de 1880 à vérifier. Largeur, hauteur et nombre d'arches : dessin plausible.", "sources": ["etat-major"], "provisoire": true, "de": [111.2, -195.0], "a": [129.6, -202.8], "largeur": 9, "arches": 1, "profil": [[0, 4.5], [10.0, 4.8], [20.0, 4.3]]},
     {"id": "pont-ouest-de-gloriette", "nom": "Pont ouest de l'île Gloriette", "raison": "Pont de l'île Feydeau à l'île Gloriette, sur la carte de l'état-major ; nom de 1880 à vérifier. Largeur, hauteur et nombre d'arches : dessin plausible. Fermé par une barrière : on ne marche pas sur l'île Gloriette (choix du jeu, #658, pas un fait).", "sources": ["etat-major"], "provisoire": true, "de": [63, 160.5], "a": [88, 194.3], "largeur": 9, "arches": 3, "profil": [[0, 4.6], [21.0, 5.6], [42.0, 5.2]], "ferme": 2},
     {"id": "pont-est-de-gloriette", "nom": "Pont est de l'île Gloriette", "raison": "Pont de l'île Feydeau à l'île Gloriette, dans l'axe du pont est de l'île Feydeau, sur la carte de l'état-major ; nom de 1880 à vérifier. Largeur, hauteur et nombre d'arches : dessin plausible. Fermé par une barrière : on ne marche pas sur l'île Gloriette (choix du jeu, #658, pas un fait).", "sources": ["etat-major"], "provisoire": true, "de": [343.5, -5.0], "a": [381.9, 55.9], "largeur": 11, "arches": 4, "profil": [[0, 4.7], [36.0, 5.6], [72.0, 5.0]], "ferme": 2}
+  ],
+  "monuments": [
+    {"id": "palais-de-la-bourse", "nom": "Palais de la Bourse", "script": "palais_de_la_bourse", "raison": "Palais de Mathurin Crucy (1790-1811), sans la partie ouest ajoutée de 1889 à 1891 : l'emprise de l'IGN s'arrête au décrochement des murs latéraux. Avancée à quatre colonnes doriques et quatre marins sur la place, dix colonnes et dix statues à l'ouest. Ordonnance relevée sur la photographie de la place avant les comblements, la lithographie de 1863-1864 et l'état actuel. Clocheton et souches : visibles sur la photographie, date de pose non trouvée. Hauteurs et gestes des statues : dessin plausible.", "sources": ["ign", "bourse", "bourse-photo", "bourse-litho", "bourse-actuelle"], "provisoire": true, "retirer": {"zone": [[-66, 5], [-28, 28], [-62, 76], [-94, 54]]}, "pieces": [
+      {"id": "corps", "emprise": [[-33.2, 27.7], [-59.1, 9.9], [-78.5, 38.1], [-52.6, 55.9]], "hauteur": 14.8},
+      {"id": "avancee", "emprise": [[-38.5, 20.5], [-50.5, 12.2], [-52.2, 14.7], [-40.2, 22.9]], "hauteur": 7.5}
+    ]},
+    {"id": "maisons-de-feydeau", "nom": "Les maisons de l'île Feydeau", "script": "ile_feydeau", "raison": "Les quatre îlots du lotissement du XVIIIe siècle, entre le quai Turenne et le quai Duguay-Trouin, de part et d'autre de la rue Kervégan : arcades de granit, étages de tuffeau, balcons de fer, visages sculptés, quelques immeubles penchés. Emprises des îlots et largeurs des maisons d'après l'IGN, cours intérieures non dessinées. Répartition des modèles, des balcons, des visages et des maisons penchées : dessin plausible. Les visages sont tous du même dessin sobre.", "sources": ["ign", "feydeau", "turenne-photo", "turenne-photo-2", "gout-photo", "kervegan-photo"], "provisoire": true, "reparti": true, "retirer": {"zone": [[14, 77], [112, 15], [201, -36], [249, 40], [62, 153]]}, "pieces": [
+      {"id": "no-nord-1", "emprise": [[52.4, 57.7], [20.3, 77.2], [29.5, 93.1], [61.7, 73.6]], "hauteur": 17.5},
+      {"id": "no-nord-2", "emprise": [[65.8, 49.6], [52.4, 57.7], [61.7, 73.6], [75.1, 65.5]], "hauteur": 16.7},
+      {"id": "no-nord-3", "emprise": [[80.1, 40.9], [65.8, 49.6], [75.1, 65.5], [89.3, 56.9]], "hauteur": 17.5},
+      {"id": "no-nord-4", "emprise": [[95.3, 31.7], [80.1, 40.9], [89.3, 56.9], [104.5, 47.7]], "hauteur": 17.5},
+      {"id": "no-nord-5", "emprise": [[109.6, 23.0], [95.3, 31.7], [104.5, 47.7], [118.8, 39.0]], "hauteur": 16.7},
+      {"id": "no-sud-1", "emprise": [[38.8, 109], [71.8, 89.0], [62.6, 73.1], [29.5, 93.1]], "hauteur": 17.5},
+      {"id": "no-sud-2", "emprise": [[71.8, 89.0], [85.2, 80.9], [76.0, 65.0], [62.6, 73.1]], "hauteur": 16.7},
+      {"id": "no-sud-3", "emprise": [[85.2, 80.9], [99.5, 72.3], [90.2, 56.3], [76.0, 65.0]], "hauteur": 17.5},
+      {"id": "no-sud-4", "emprise": [[99.5, 72.3], [113.7, 63.6], [104.5, 47.7], [90.2, 56.3]], "hauteur": 17.5},
+      {"id": "no-sud-5", "emprise": [[113.7, 63.6], [128.0, 55], [118.8, 39.0], [104.5, 47.7]], "hauteur": 16.7},
+      {"id": "so-nord-1", "emprise": [[60.8, 104.8], [42.8, 115.5], [52.2, 131.0], [70.2, 120.3]], "hauteur": 17.5},
+      {"id": "so-nord-2", "emprise": [[76.2, 95.7], [60.8, 104.8], [70.2, 120.3], [85.5, 111.2]], "hauteur": 16.7},
+      {"id": "so-nord-3", "emprise": [[89.7, 87.7], [76.2, 95.7], [85.5, 111.2], [99.1, 103.2]], "hauteur": 17.5},
+      {"id": "so-nord-4", "emprise": [[104.1, 79.1], [89.7, 87.7], [99.1, 103.2], [113.5, 94.6]], "hauteur": 17.5},
+      {"id": "so-nord-5", "emprise": [[117.7, 71.1], [104.1, 79.1], [113.5, 94.6], [127.0, 86.6]], "hauteur": 16.7},
+      {"id": "so-nord-6", "emprise": [[133.0, 62.0], [117.7, 71.1], [127.0, 86.6], [142.2, 77.5]], "hauteur": 17.5},
+      {"id": "so-sud-1", "emprise": [[61.7, 146.5], [79.7, 135.8], [70.2, 120.3], [52.2, 131.0]], "hauteur": 16.7},
+      {"id": "so-sud-2", "emprise": [[79.7, 135.8], [94.0, 127.2], [84.7, 111.7], [70.2, 120.3]], "hauteur": 17.5},
+      {"id": "so-sud-3", "emprise": [[94.0, 127.2], [107.5, 119.2], [98.2, 103.7], [84.7, 111.7]], "hauteur": 17.5},
+      {"id": "so-sud-4", "emprise": [[107.5, 119.2], [120.1, 111.7], [110.8, 96.2], [98.2, 103.7]], "hauteur": 16.7},
+      {"id": "so-sud-5", "emprise": [[120.1, 111.7], [135.3, 102.6], [126.0, 87.1], [110.8, 96.2]], "hauteur": 17.5},
+      {"id": "so-sud-6", "emprise": [[135.3, 102.6], [151.5, 93.0], [142.2, 77.5], [126.0, 87.1]], "hauteur": 16.7},
+      {"id": "ne-nord-1", "emprise": [[128.6, 11.3], [114.0, 20], [123.5, 35.6], [138.0, 27.0]], "hauteur": 17.5},
+      {"id": "ne-nord-2", "emprise": [[143.1, 2.7], [128.6, 11.3], [138.0, 27.0], [152.6, 18.4]], "hauteur": 17.5},
+      {"id": "ne-nord-3", "emprise": [[156.8, -5.5], [143.1, 2.7], [152.6, 18.4], [166.2, 10.3]], "hauteur": 16.7},
+      {"id": "ne-nord-4", "emprise": [[170.5, -13.7], [156.8, -5.5], [166.2, 10.3], [179.9, 2.2]], "hauteur": 17.5},
+      {"id": "ne-nord-5", "emprise": [[185.0, -22.3], [170.5, -13.7], [179.9, 2.2], [194.4, -6.4]], "hauteur": 16.7},
+      {"id": "ne-nord-6", "emprise": [[199.6, -31], [185.0, -22.3], [194.4, -6.4], [208.9, -15.0]], "hauteur": 17.5},
+      {"id": "ne-sud-1", "emprise": [[133.0, 51.3], [147.5, 42.7], [138.0, 27.0], [123.5, 35.6]], "hauteur": 17.5},
+      {"id": "ne-sud-2", "emprise": [[147.5, 42.7], [162.0, 34.2], [152.6, 18.4], [138.0, 27.0]], "hauteur": 16.7},
+      {"id": "ne-sud-3", "emprise": [[162.0, 34.2], [175.7, 26.1], [166.2, 10.3], [152.6, 18.4]], "hauteur": 17.5},
+      {"id": "ne-sud-4", "emprise": [[175.7, 26.1], [189.3, 18.1], [179.9, 2.2], [166.2, 10.3]], "hauteur": 16.7},
+      {"id": "ne-sud-5", "emprise": [[189.3, 18.1], [203.8, 9.6], [194.4, -6.4], [179.9, 2.2]], "hauteur": 17.5},
+      {"id": "ne-sud-6", "emprise": [[203.8, 9.6], [218.3, 1.0], [208.9, -15.0], [194.4, -6.4]], "hauteur": 17.5},
+      {"id": "se-nord-1", "emprise": [[153.1, 49.9], [138.7, 58.5], [147.8, 74.1], [162.3, 65.5]], "hauteur": 16.7},
+      {"id": "se-nord-2", "emprise": [[166.8, 41.8], [153.1, 49.9], [162.3, 65.5], [175.9, 57.4]], "hauteur": 17.5},
+      {"id": "se-nord-3", "emprise": [[181.2, 33.2], [166.8, 41.8], [175.9, 57.4], [190.4, 48.8]], "hauteur": 16.7},
+      {"id": "se-nord-4", "emprise": [[194.8, 25.2], [181.2, 33.2], [190.4, 48.8], [204.0, 40.7]], "hauteur": 17.5},
+      {"id": "se-nord-5", "emprise": [[209.2, 16.6], [194.8, 25.2], [204.0, 40.7], [218.5, 32.1]], "hauteur": 17.5},
+      {"id": "se-nord-6", "emprise": [[223.7, 8.0], [209.2, 16.6], [218.5, 32.1], [233.0, 23.5]], "hauteur": 16.7},
+      {"id": "se-sud-1", "emprise": [[157.0, 89.7], [171.5, 81.1], [162.3, 65.5], [147.8, 74.1]], "hauteur": 17.5},
+      {"id": "se-sud-2", "emprise": [[171.5, 81.1], [185.1, 73.0], [175.9, 57.4], [162.3, 65.5]], "hauteur": 16.7},
+      {"id": "se-sud-3", "emprise": [[185.1, 73.0], [199.7, 64.3], [190.4, 48.8], [175.9, 57.4]], "hauteur": 17.5},
+      {"id": "se-sud-4", "emprise": [[199.7, 64.3], [213.3, 56.2], [204.0, 40.7], [190.4, 48.8]], "hauteur": 17.5},
+      {"id": "se-sud-5", "emprise": [[213.3, 56.2], [227.8, 47.6], [218.5, 32.1], [204.0, 40.7]], "hauteur": 16.7},
+      {"id": "se-sud-6", "emprise": [[227.8, 47.6], [242.3, 39.0], [233.0, 23.5], [218.5, 32.1]], "hauteur": 17.5}
+    ]},
+    {"id": "marche-de-la-petite-hollande", "nom": "Marché de la Petite-Hollande", "script": "marche_petite_hollande", "raison": "Marché couvert de l'ingénieur Lechalas (1867-1932) : haute nef de fer entre deux bas-côtés, baies cintrées à treillis, quai en hémicycle donnant accès à la cale. Forme relevée sur deux vues prises de l'île Gloriette vers 1890-1900 et sur la vue des îles vers 1905 ; place exacte, longueur et couleurs : dessin plausible. Le grand mur du quai en hémicycle est réduit à son parapet, posé en haut de la pente.", "sources": ["petite-hollande", "halle-vue", "halle-vue-2", "halle-vue-3"], "provisoire": true, "repere": {"centre": [-10, 147]}, "murs": [{"id": "hemicycle", "ligne": [[-33.1, 133.1], [-35.0, 136.8], [-36.3, 140.8], [-36.9, 144.9], [-36.9, 149.1], [-36.3, 153.2], [-35.0, 157.2], [-33.1, 160.9], [-30.7, 164.3], [-27.8, 167.3], [-24.5, 169.8], [-20.8, 171.7], [-16.9, 173.1], [-12.8, 173.9], [-8.6, 174.0]], "epaisseur": 0.6, "hauteur": 0.9}], "pieces": [
+      {"id": "halle", "emprise": [[-25.3, 133.1], [-9.8, 158.8], [13.3, 144.9], [-2.2, 119.2]], "hauteur": 10}
+    ]},
+    {"id": "eglise-sainte-croix", "nom": "Église Sainte-Croix", "script": "eglise_sainte_croix", "raison": "Façade classique du XVIIe siècle ; clocher et beffroi à horloge de Driollet (1860), lanterne de la cloche du Bouffay entourée d'anges à trompette. Emprise de l'IGN ; hauteurs relevées sur la lithographie d'Asselineau, à l'échelle de la largeur de la façade ; détails sur la photographie de 1880. Flancs, chevet et nombre d'anges : dessin plausible.", "sources": ["ign", "croix", "croix-litho", "croix-photo", "croix-actuelle"], "provisoire": true, "silhouette": true, "retirer": {"zone": [[258, -250], [268, -256], [296, -256], [308, -249], [308, -237], [297, -229], [268, -226], [259, -229]]}, "repere": {"facade": [[261.7, -248.0], [264.3, -230.0]], "profondeur": 5.0}, "pieces": [
+      {"id": "facade", "emprise": [[261.7, -248.0], [264.3, -230.0], [269.2, -230.7], [266.6, -248.7]], "hauteur": 30},
+      {"id": "nef", "emprise": [[267.1, -251.3], [269.9, -228.3], [294.3, -231.5], [291.0, -254.4]], "hauteur": 14},
+      {"id": "choeur", "emprise": [[291.0, -251.5], [298.0, -249.7], [305.5, -246.6], [305.5, -239.4], [299.0, -236.2], [293.0, -234.8]], "hauteur": 12}
+    ]}
   ]
 }

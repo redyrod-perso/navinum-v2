@@ -1,6 +1,6 @@
 /*
- * Grande scène « Nantes vers 1880 » (#659, #660) : bras de la Loire et bas de l'Erdre rouverts, île Feydeau entourée d'eau,
- * reconstitution, quais, ponts, port et chemin de fer. Les
+ * Grande scène « Nantes vers 1880 » (#659, #660, #661) : bras de la Loire et bas de l'Erdre rouverts, île Feydeau entourée d'eau,
+ * reconstitution, quais, ponts, port, chemin de fer et monuments faits à la main. Les
  * terrains sont écrits ici par Python à partir de l'extrait versionné (sans Blender ni ressources hors Git), puis on y marche
  * comme dans le jeu.
  */
@@ -274,7 +274,7 @@ test('1880 : hangars, tours et îlots reconstruits ôtés ou ramenés à la haut
         if ((b.annee && b.annee <= 1880) || gardes.includes(b.nature)) continue;
         assert.ok((b.hauteur ?? 0) <= hautes, `${b.hauteur} m en ${milieu(b.emprise).map(Math.round)}`);
     }
-    for (const [x, z] of [[573, -580], [588, -329], [-4, -240], [-59, 36]]) assert.ok(ville.batiments.some((b) => Math.hypot(milieu(b.emprise)[0] - x, milieu(b.emprise)[1] - z) < 3), `monument perdu en ${x}, ${z}`);
+    for (const [x, z] of [[573, -580], [588, -329], [-4, -240], [-56, 33]]) assert.ok(ville.batiments.some((b) => Math.hypot(milieu(b.emprise)[0] - x, milieu(b.emprise)[1] - z) < 3), `monument perdu en ${x}, ${z}`);
 });
 
 test('rails du chemin de fer et du tramway : voie libre, au sec, sans virage brusque, loin l’un de l’autre et des emplacements', { skip: absent }, () => {
@@ -318,17 +318,29 @@ test('gares : entre l’eau et la voie ferrée, solides, on en fait le tour', { 
     }
 });
 
-test('cale de la Petite-Hollande : le sol y descend vers l’eau, on y marche, le bord arrête', { skip: absent }, () => {
+test('cale de la Petite-Hollande : tout autour de la pointe, le sol descend vers l’eau, on y marche, le bord arrête', { skip: absent }, () => {
     const [cale] = retouches.cales;
-    const [[xa, za], [xb, zb]] = [ville.cale[0], ville.cale.at(-1)];
-    const m = { x: (xa + xb) / 2, z: (za + zb) / 2 };
-    const lg = Math.hypot(xb - xa, zb - za);
-    let n = { x: -(zb - za) / lg, z: (xb - xa) / lg };
-    if (dansLEau(m.x + n.x * 6, m.z + n.z * 6)) n = { x: -n.x, z: -n.z };
-    const haut = { x: m.x + n.x * (cale.recul + 6), z: m.z + n.z * (cale.recul + 6) };
-    const bas = avancer(haut, { x: -n.x * 40, z: -n.z * 40 }, obstacles, limites);
-    assert.ok(!dansLEau(bas.x, bas.z));
-    assert.ok(sol(haut) - sol(bas) > 1.5, `pente : ${sol(haut).toFixed(1)} → ${sol(bas).toFixed(1)} m`);
+    let bords = 0;
+    ville.cale.slice(1).forEach(([xb, zb], k) => {
+        const [xa, za] = ville.cale[k];
+        const lg = Math.hypot(xb - xa, zb - za);
+        if (lg < 12) return;
+        const m = { x: (xa + xb) / 2, z: (za + zb) / 2 };
+        let n = { x: -(zb - za) / lg, z: (xb - xa) / lg };
+        if (dansLEau(m.x + n.x * 6, m.z + n.z * 6)) n = { x: -n.x, z: -n.z };
+        const haut = { x: m.x + n.x * cale.recul * 0.8, z: m.z + n.z * cale.recul * 0.8 };
+        const bas = avancer(haut, { x: -n.x * 40, z: -n.z * 40 }, obstacles, limites);
+        assert.ok(!dansLEau(bas.x, bas.z));
+        assert.ok(sol(haut) - sol(bas) > 0.9, `pente en ${m.x.toFixed(0)}, ${m.z.toFixed(0)} : ${sol(haut).toFixed(1)} → ${sol(bas).toFixed(1)} m`);
+        bords += 1;
+    });
+    assert.ok(bords >= 4, `${bords} bords`);
+    // Du quai de la halle à la pointe, en contournant le parapet de l'hémicycle, qui, lui, arrête
+    const halle = plan.emplacements.find((e) => e.id === 'petite-hollande');
+    const pointe = { x: -65, z: 184 };
+    marcher(halle, pointe);
+    const arret = avancer(halle, { x: pointe.x - halle.x, z: pointe.z - halle.z }, obstacles, limites);
+    assert.ok(Math.hypot(arret.x - pointe.x, arret.z - pointe.z) > 20, 'parapet traversé');
 });
 
 test('navires et barques : dans l’eau, hors des ponts, sans se toucher', { skip: absent }, () => {
@@ -346,4 +358,103 @@ test('navires et barques : dans l’eau, hors des ponts, sans se toucher', { ski
             if (c !== b) assert.ok(!coins(b).some((p) => dansPolygone(...p, coins(c))) && !coins(c).some((p) => dansPolygone(...p, coins(b))), `collision en ${b[0]}, ${b[1]}`);
         }
     }
+});
+
+// ---------- monuments faits à la main (#661) ----------
+
+test('monuments de Nantes : à la place des bâtiments de l’IGN, sans en chevaucher un seul ; on arrive à leur pied', { skip: absent }, () => {
+    const pieces = ville.batiments.filter((b) => b.monument);
+    const gardes = ville.batiments.filter((b) => !b.monument && b.emprise.length > 2);
+    for (const m of retouches.monuments) {
+        const ids = [...m.pieces.map((p) => p.id), ...(m.murs ?? []).flatMap((x) => x.ligne.slice(1).map((_, k) => `${x.id}-${k}`))];
+        assert.equal(new Set(ids).size, ids.length, `${m.id} : pièces en double`);
+        assert.deepEqual(pieces.filter((b) => b.monument === m.id).map((b) => b.piece).sort(), ids.sort(), m.id);
+    }
+    for (const p of pieces) {
+        const [xs, zs] = [0, 1].map((k) => p.emprise.map((c) => c[k]));
+        const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+        assert.ok(p.emprise.every(([x, z]) => !dansLEau(x, z)), `${p.piece} dans l'eau`);
+        for (const b of gardes) {
+            const [bx, bz] = [0, 1].map((k) => b.emprise.map((c) => c[k]));
+            if (Math.max(...bx) < x0 || Math.min(...bx) > x1 || Math.max(...bz) < z0 || Math.min(...bz) > z1) continue;
+            let commun = 0;
+            for (let x = x0; x < x1; x += 0.5) for (let z = z0; z < z1; z += 0.5) {
+                if (dansPolygone(x, z, p.emprise) && dansPolygone(x, z, b.emprise)) commun += 0.25;
+            }
+            assert.ok(commun <= 1, `${p.monument}/${p.piece} : ${commun} m² sur un bâtiment gardé en ${b.emprise[0]}`);
+        }
+        const [cx, cz] = milieu(p.emprise);
+        assert.ok(!libre(cx, cz, RAYON, obstacles), `${p.piece} se traverse`);
+    }
+    // Sans la partie ouest de la Bourse, ajoutée de 1889 à 1891 : la place est ouverte
+    assert.ok(libre(-76, 53, RAYON, obstacles), 'aile de 1891 encore là');
+    for (const [nom, x, z] of [['ouest de la Bourse', -76, 53], ['portail de Sainte-Croix', 257, -238], ['rue Kervégan', 90, 80], ['quai Turenne', 110, 125], ['devant la halle', -27, 152]]) {
+        assert.ok(libre(x, z, RAYON, obstacles) && !dansLEau(x, z), `${nom} : point occupé`);
+        assert.ok(chemin(plan.depart, { x, z }, { obstacles, limites, portee: PORTEE }), `${nom} : aucun chemin`);
+    }
+});
+
+/** Dessine les monuments sans Blender : un atelier qui compte les faces, les figures et relève les hauteurs. */
+const dessin = `import villes
+villes.choisir('nantes')
+import collections, importlib, math, terrain
+sys.path.insert(0, ${JSON.stringify(new URL('../outils/blender/monuments/', import.meta.url).pathname)})
+import ordonnance as o, ile_feydeau as ile, eglise_sainte_croix as croix
+d, _ = terrain.charger()
+appels = collections.Counter()
+for module, nom in ((o, 'colonne'), (o, 'statue'), (ile, 'visage'), (croix, 'ange')):
+    def compter(*a, _f=getattr(module, nom), _n=nom, **k):
+        appels[_n] += 1
+        return _f(*a, **k)
+    setattr(module, nom, compter)
+class Atelier:
+    def __init__(s, m, detail):
+        s.monument, s.detail, s.terrain, s.relief = m, detail, terrain, d['relief']
+        s.triangles, s.matieres, s.pts, s.fautes = 0, set(), [], 0
+    def rgb(s, h, f=1):
+        return tuple(min(1, int(h[i:i + 2], 16) / 255 * f) for i in (1, 3, 5)) + (1,)
+    def sol(s, x, z):
+        return max(terrain.altitude(d['relief'], x, z), 1.2)
+    def ajouter(s, matiere, couleur, sommets, faces, uvs=None):
+        s.matieres.add(matiere)
+        s.pts += sommets
+        for k, face in enumerate(faces):
+            s.triangles += len(face) - 2
+            s.fautes += max(face) >= len(sommets) or any(not math.isfinite(v) for p in sommets for v in p)
+            s.fautes += matiere != 'couleurs' and s.detail and (not uvs or len(uvs[k]) != len(face))
+res = {}
+for m in d['monuments']:
+    script = importlib.import_module(m['script'])
+    for detail in (True, False):
+        appels.clear()
+        a = Atelier(m, detail)
+        script.construire(a)
+        pieces = [p for x in m['pieces'] for p in x['emprise']]
+        res[m['id'] + ('' if detail else '-allege')] = dict(triangles=a.triangles, fautes=a.fautes, appels=dict(appels),
+            inconnues=sorted(a.matieres - set(script.TEXTURES) - {'couleurs'}), haut=max(p[1] for p in a.pts) - min(a.sol(x, z) for x, z in pieces))
+print(json.dumps(res))`;
+
+test('monuments de Nantes dessinés : faces valides, colonnes et statues comptées, budget ; quelques maisons penchent un peu', { skip: absent }, () => {
+    const r = python(dessin);
+    assert.equal(Object.keys(r).length, 2 * retouches.monuments.length);
+    let total = 0;
+    for (const [id, m] of Object.entries(r)) {
+        assert.equal(m.fautes, 0, `${id} : faces invalides`);
+        assert.deepEqual(m.inconnues, [], `${id} : matière absente de TEXTURES`);
+        if (id.endsWith('-allege')) assert.ok(m.triangles < 3000, `${id} : ${m.triangles} triangles`);
+        else total += m.triangles;
+    }
+    // Bordeaux : 105 000 pour ses dix monuments ; ici, 46 maisons à façades sur rue en font l'essentiel
+    assert.ok(total < 90000, `${total} triangles`);
+    assert.deepEqual(r['palais-de-la-bourse'].appels, { colonne: 14, statue: 14 }, 'quatre colonnes et quatre marins, dix colonnes et dix statues');
+    assert.ok(r['maisons-de-feydeau'].appels.visage >= 46, 'au moins un visage par maison');
+    assert.equal(r['eglise-sainte-croix'].appels.ange, 8);
+    assert.ok(Math.abs(r['eglise-sainte-croix'].haut - 45) < 2, `Sainte-Croix : ${r['eglise-sainte-croix'].haut} m`);
+    const { taille } = ressources[plan.lointain];
+    assert.ok(taille < 200000, `${taille} octets`);
+    for (const q of plan.quartiers) assert.ok(ressources[q.modele].taille < 11.67e6, `${q.id} trop lourd`);
+    const pentes = python(`sys.path.insert(0, ${JSON.stringify(new URL('../outils/blender/monuments/', import.meta.url).pathname)})
+import ile_feydeau
+print(json.dumps(list(ile_feydeau.PENTES.values())))`);
+    assert.ok(pentes.length >= 3 && pentes.length <= 8 && pentes.flat().every((p) => Math.abs(p) < 0.02), 'penchées, mais à peine');
 });

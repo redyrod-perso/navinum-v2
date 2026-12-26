@@ -9,7 +9,7 @@
   à gaz, les deux petites gares du chemin de fer des quais (`abris`), et la rive sud, un décor au loin où l'on ne marche pas.
 - Non trouvé dans les sources (#658), donc dessin plausible : places des navires, des marchandises et des réverbères, forme des
   gares, maisons et arbres de la rive sud. Aucune grue : leur présence en 1880 n'est pas établie (les grues Titan sont plus tardives).
-Monuments : #661, #664, #665.
+Monuments (dessinés par outils/blender/monuments/) : #661 (Bourse, île Feydeau, Petite-Hollande, Sainte-Croix), puis #664, #665.
 """
 import math
 import os

@@ -1804,6 +1804,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   d'alors, même sans date dans l'IGN (`sans_annee`), Salorges et butte Sainte-Anne refaites, huit ponts dont deux fermés par une barrière
   (`ferme`), rails du chemin de fer et du tramway, deux petites gares, navires, marchandises, réverbères, rive sud au loin. Formes de port
   partagées avec Bordeaux (`outils/blender/port.py`). Détail : `interactifs/worldtrip/README.md`, « Lot 9 ». **Socle : rien.**
+- **Lot 9, partie 3/9 (#661) : Nantes vers 1880, monuments (1)** : palais de la Bourse sans son aile de 1891, 46 maisons de l'île Feydeau
+  (balcons, visages sculptés sobres, quelques-unes un peu penchées), marché et quai en hémicycle de la Petite-Hollande, Sainte-Croix et son
+  beffroi, visible de loin. Manifeste 0.74.0. Détail : `interactifs/worldtrip/README.md`, « Lot 9 ». **Socle : rien.**
 - **Bordeaux, finitions 1/2 (#584)** : deux tentes, une baraque et un abri ouvert sur les quais, d'après deux vues anciennes (section
   `abris` de `1880.json`) ; 28 voies au nom sans doute postérieur à 1880 restent tracées, sans nom ni plaque (`nom` nul dans `rues`).
   Manifeste 0.56.0. **Socle : rien.**

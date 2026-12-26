@@ -2593,3 +2593,32 @@ Tout est dans `outils/ign/nantes/1880.json` (règles, raisons, sources) et `outi
 
 En tout 18,1 Mo publiés. Fluidité (mêmes conditions qu'à la partie 1, vues fixes d'environ une seconde) : 60 i/s sur ordinateur en cran « haute »
 (carte graphique 5 à 12 ms, 77 à 255 k triangles), 30 i/s en téléphone approché, cran « basse » (3 à 7 ms, 44 à 100 k triangles).
+
+## Lot 9, partie 3/9 : Nantes, monuments (1) (#661)
+
+Quatre ensembles faits à la main, sur le modèle de Bordeaux (#553) : section `monuments` de `outils/ign/nantes/1880.json` (raisons, sources,
+emprises) et un script chacun dans `outils/blender/monuments/`.
+
+- **Palais de la Bourse** (`palais_de_la_bourse.py`) : l'emprise s'arrête au décrochement des murs latéraux de l'IGN, limite de la partie
+  ouest de 1889-1891. Quatre colonnes doriques et quatre marins sur la place, dix colonnes et dix statues à l'ouest, horloge de 1857.
+- **Maisons de l'île Feydeau** (`ile_feydeau.py`) : quatre îlots, 46 maisons, une pièce par maison. Un côté sans voisin devient une façade.
+  Arcades de granit, tuffeau, balcons de fer, visages sculptés tous du même dessin calme (des aplats : un relief à facettes les
+  déformait). `PENTES` : cinq maisons s'inclinent, de moins de 2 %.
+- **Marché de la Petite-Hollande** (`marche_petite_hollande.py`) : la forme de la halle se lit sur trois vues de 1890 à 1905 (haute nef, deux
+  bas-côtés, baies cintrées). Le grand mur du quai en hémicycle est réduit à son parapet (`murs`), en haut d'une cale qui fait maintenant
+  le tour de la pointe : le relief, au pas de 10 m, ne sait pas faire deux quais l'un au-dessus de l'autre.
+- **Sainte-Croix** (`eglise_sainte_croix.py`) : hauteurs relevées sur une lithographie, 45 m jusqu'à la croix ; quatre cadrans, huit anges à
+  trompette. `silhouette` : on la voit de loin (`lointain` du plan, `modeles/nantes-lointain.glb`).
+- **Tests** (`tests/nantes.test.js`) : aucun bâtiment de l'IGN sous un monument, accès à pied, colonnes, statues et visages comptés, budget de
+  triangles et de poids. Manifeste **0.74.0**. Moteur du jeu, socle et librairie : rien.
+
+| Quartier | Détaillé | Allégé | Terrain |
+|---|---|---|---|
+| `q1` Le cœur du port | 9,5 Mo | 1,2 Mo | 61 Ko |
+| `q2` Le quai de la Fosse | 4,0 Mo | 1,1 Mo | 99 Ko |
+| `q3` Graslin et la place Royale | 2,8 Mo | 0,8 Mo | 36 Ko |
+| `q4` Le château et la cathédrale | 2,8 Mo | 0,7 Mo | 29 Ko |
+
+Silhouette de Sainte-Croix : 39 Ko. En tout 23,1 Mo publiés. Le `q1` reste sous la limite de 11,67 Mo, mais il ne lui reste que 2,2 Mo pour
+les parties suivantes ; l'île Feydeau en fait l'essentiel (62 000 triangles). Fluidité (mêmes conditions) : 60 i/s sur ordinateur en cran « haute »
+(carte graphique 11 à 13 ms, 364 à 421 k triangles), 30 i/s en téléphone approché, cran « basse » (4 à 6 ms, 162 à 223 k triangles).

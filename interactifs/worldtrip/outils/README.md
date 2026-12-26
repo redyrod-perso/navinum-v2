@@ -191,6 +191,15 @@ Avec la reconstitution (#660) :
 - **Rails sur un quai étroit** : comptez 1,6 m de part et d'autre de l'axe, et vérifiez les coins des parapets, qui avancent sur le quai
   quand le pont est de biais (`tests/nantes.test.js`, « voie libre »).
 
+Avec les monuments (#661) :
+
+- **Rangée de maisons** (`monuments/ile_feydeau.py`) : une pièce par maison, façade principale entre ses deux premiers sommets. Le script
+  dessine une façade sur chaque côté sans voisin : seules les emprises changent d'une rue à l'autre.
+- **Partie d'un bâtiment ajoutée après 1880** : arrêtez la pièce `corps` au décrochement de l'emprise IGN, et laissez la zone `retirer`
+  couvrir tout le bâtiment d'aujourd'hui.
+- **Cale autour d'une pointe** : `cales` suit le bord le plus court de `de` à `a`, pointe comprise. Relevez d'abord les creux du terrain
+  d'aujourd'hui par une règle `relief`, sinon la place voisine descend avec elle.
+
 **Relever un tracé sur une carte ancienne** : la carte de l'état-major est décalée de 22 m en médiane, 47 m au plus. Relevez des angles de rues et de
 façades encore debout sur les deux (47 à Nantes), déplacez chaque point du tracé selon ses voisins, et mesurez l'écart en retirant
 tour à tour chaque point du calage : 12 m en médiane, 20 m pour neuf points sur dix. Contrôlez sur la photographie de 1950-1965
