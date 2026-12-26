@@ -1819,6 +1819,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Lot 9, partie 7/9 (#665) : Nantes vers 1880, monuments (3)** : théâtre Graslin, place Royale et sa fontaine, passage Pommeraye que l'on
   traverse, escalier Sainte-Anne que l'on monte. `rampes` du plan : escaliers et galeries dont le sol suit un profil exact. Manifeste 0.78.0.
   Détail : `interactifs/worldtrip/README.md`, « Lot 9 ». **Socle : rien.**
+- **Lot 9, partie 8/9 (#666) : Nantes, la vie de la ville** : passants, fiacres, charrettes, gabares, bateaux plats, voyageurs du tramway, comme à
+  Bordeaux. Deux nouveautés dans la section `vie` du plan : `postes` (groupes immobiles d'un marché ou d'un chantier, avec étals et paniers, qui
+  arrêtent le joueur) et le circuit `bateau-plat`. Les matières de cette vie sont figées, dans toutes les villes. Manifeste 0.79.0. **Socle : rien.**
 - **Bordeaux, finitions 1/2 (#584)** : deux tentes, une baraque et un abri ouvert sur les quais, d'après deux vues anciennes (section
   `abris` de `1880.json`) ; 28 voies au nom sans doute postérieur à 1880 restent tracées, sans nom ni plaque (`nom` nul dans `rues`).
   Manifeste 0.56.0. **Socle : rien.**

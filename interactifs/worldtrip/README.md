@@ -1380,6 +1380,7 @@ src/scene/vie.js          Babylon.js : vie de la ville (#494) : passants (instan
                           qui tanguent, pavillons, vapeurs et fumée, mouettes
 src/scene/vehicule.js     Babylon.js : ferry-boat (#492), voiture à chevaux (#555) et automotrice (#662)
 src/scene/circulation.js  Babylon.js : fiacres, charrettes, gabares et voiliers en circuit (#558), des instances
+src/scene/postes.js       Babylon.js : groupes immobiles d'un marché ou d'un chantier, étals, paniers, sacs (#666)
 src/scene/figurants.js    Babylon.js : humains figés dans une pose (#558) : voyageurs assis, cochers, matelots
 src/interface/commandes.js  écoute du clavier, de la souris et du toucher
 src/ecrans/       chargement, tutoriel (#581), conseil (bulles, #582), exploration (HUD en éléments séparés, mission, repères, bouton d'action, joystick), panneau (<dialog>),
@@ -2701,3 +2702,36 @@ Même méthode qu'en parties 3 et 6. Deux de ces lieux se parcourent à pied.
 - **Lieux** de la carte : le passage et l'escalier sont à leur pied, tournés vers eux.
 - **Tests** : `tests/terrain.test.js` (profil, biais, bouts), `tests/camera.test.js` (descente) et `tests/nantes.test.js` (montée et descente à pied, côtés fermés, le relief ne perce
   pas, colonnes et statues comptées, budget). Manifeste **0.78.0**. Socle et librairie : rien.
+
+## Lot 9, partie 8/9 : Nantes, vie de la ville (#666)
+
+La vie de Bordeaux (#558), en données du plan (`vie`, `vehicule.voyageurs`), avec deux nouveautés génériques du moteur.
+
+- **Passants** : 46 trajets dans les quatre quartiers, un habitant tous les 26 m ; seuls les plus proches se voient (32 / 20 / 12 / 6 selon le cran).
+- **Circuits** : 17, dont 11 à terre (fiacres et charrettes, hors des rails du tramway et des arrêts) et 6 sur l'eau : un voilier et des
+  gabares sur la Loire et ses deux bras, deux bateaux plats sur l'Erdre, au nord du premier pont.
+- **`bateau-plat`**, nouvelle forme de circuit : 12 m, ni mât ni voile, sacs et barriques, un homme à la rame de l'arrière.
+- **`vie.postes`**, nouveau : `[{ id, gens: [{ x, z, angle, apparence, pose }], objets: [{ x, z, angle, forme, contenu }] }]`, petits groupes
+  **immobiles**. `pose` : `debout` ou `ouvrage` (mains devant soi) ; `forme` : `etal`, `paniers` ou `sacs` ; `contenu` : `legume`, `fruit` ou
+  `poisson`. 8 personnes et 4 objets au plus par groupe ; 4 / 3 / 2 / 1 groupes à la fois selon le cran, les plus proches. Ils **arrêtent le joueur**
+  (`obstaclesDesPostes()`), au contraire des passants. Affichage : `src/scene/postes.js`. Nantes : trois étals et la cale à la
+  Petite-Hollande, tailleurs et manœuvres dans le chantier de la cathédrale, portefaix au quai de la Fosse, place du Commerce.
+- **Voyageurs** : six habitants assis dans le tramway ; les places des joueurs restent libres. Il circule d'arrêt en arrêt, sans joueur.
+- **Matières figées** : celles de la vie de la ville et des voyageurs rejoignent les matières figées du décor. Le moteur les revérifiait à
+  chaque image : c'était une bonne part des 3 ms non expliquées de Bordeaux (#558). Vaut pour toutes les scènes.
+- **Aucun train** ne roule (#666). **Mouvements réduits** : tout est immobile, tramway compris ; pas de mouettes.
+- **Plausible, jamais présenté comme un fait** : trajets, véhicules, bateaux, étals et marchandises, gestes du chantier, costumes.
+- **Tests** : `tests/vie.test.js` (groupes) et `tests/nantes.test.js` (trajets, tours complets, groupes et bateaux sur les vrais terrains).
+  Manifeste **0.79.0**. Aucun modèle ne change. Socle et librairie : rien.
+
+Fluidité, sans (`?sansvie`) puis avec la vie (`parcours.mjs`, cinq points, un seul Chrome, carte intégrée, vues fixes ; un vrai téléphone reste à essayer) :
+
+| Série | i/s | Processeur | Carte graphique | Appels | Triangles | Textures |
+|---|---|---|---|---|---|---|
+| Ordinateur 1920 × 1080, haute, sans | 60 | 6,8 à 10,3 ms | 8,9 à 11,3 ms | 209 à 414 | 165 à 447 k | 91 Mo |
+| Idem, avec | 60 | 9,9 à 14,9 ms | 9,9 à 12,1 ms | 264 à 461 | 234 à 514 k | 96 Mo |
+| Téléphone approché 812 × 375, basse, sans | 30 | 1,8 à 2,6 ms | 2,9 à 5,1 ms | 72 à 153 | 63 à 195 k | 51 Mo |
+| Idem, avec (avant les matières figées) | 30 | 2,8 à 3,8 ms | 3,5 à 6,1 ms | 93 à 170 | 85 à 208 k | 55,5 Mo |
+
+Point faible : de la Petite-Hollande vers la ville, en paysage, le **décor seul** fait déjà 265 k triangles pour un budget de 250 k au cran
+« basse » ; la vie en ajoute 24 k. Le jeu y tient 30 i/s.

@@ -1,6 +1,6 @@
 /*
  * Figurants immobiles (#558) : voyageurs assis dans la voiture d'une ligne, cochers, charretiers et matelots de la vie de
- * la ville. Un humain est posé une fois, puis figé en simple géométrie : ni squelette ni animation, et tout un groupe
+ * la ville, groupes à leur poste (#666). Un humain est posé une fois, puis figé en simple géométrie : ni squelette ni animation, et tout un groupe
  * tient en quelques maillages (un par matière de près ; de loin, les matières opaques n'en font qu'un).
  *
  * Classes du moteur données par monde.js (`babylon`), comme src/scene/vie.js : ce module n'importe rien de @babylonjs.
@@ -15,6 +15,7 @@ import { estDisqueOmbre } from '../logique/qualite.js';
  */
 const POSES = {
     debout: [],
+    ouvrage: [['upperarm', -0.75], ['lowerarm', -0.85]], // debout, les mains devant soi : un étal, un bloc à tailler
     assis: [['thigh', -1.48], ['calf', 1.5], ['upperarm', -0.4], ['lowerarm', -0.6]],
     conduite: [['thigh', -1.35], ['calf', 1.05], ['upperarm', -0.65], ['lowerarm', -0.8]],
 };
@@ -61,7 +62,7 @@ export function creerFigurants(scene, gens, { nom, parent = null, modeles, linea
             for (const cote of ['l', 'r']) os[`${partie}_${cote}`].rotate(axe, angle, 1); // 1 : axes du monde (Space.WORLD)
             evaluer();
         }
-        const bassin = g.pose === 'debout' ? 0 : os.pelvis.getAbsolutePosition().y - BASSIN;
+        const bassin = POSES[g.pose].some(([partie]) => partie === 'thigh') ? os.pelvis.getAbsolutePosition().y - BASSIN : 0;
         for (const s of copie.skeletons) s.prepare(true);
         const morceaux = racine.getChildMeshes().filter((m) => m.material && m.getTotalVertices() && !estDisqueOmbre(m.material.name)
             && pieceVisible(apparence, m.material.name.split('-').pop()));

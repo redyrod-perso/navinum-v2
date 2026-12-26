@@ -10,19 +10,22 @@
  *   lui, les passants du cran sont répartis sur tous les trajets, où qu'ils soient ;
  * - `circuits` : [{ id, forme, points, largeur (m), vitesse (m/s), nombre }], fiacres, charrettes et bateaux (FORMES)
  *   qui tournent sur une boucle : l'aller à droite de la ligne `points`, un demi-tour, le retour de l'autre côté ;
- * - `amarres` : [{ nom, ampleur, mat (m) }], bateaux du décor posés par le lanceur de la ville, qui tanguent aussi.
+ * - `amarres` : [{ nom, ampleur, mat (m) }], bateaux du décor posés par le lanceur de la ville, qui tanguent aussi ;
+ * - `postes` (#666) : [{ id, gens: [{ x, z, angle, apparence, pose }], objets: [{ x, z, angle, forme, contenu }] }], petits groupes immobiles (un marché, un
+ *   chantier), leurs étals, paniers ou sacs (OBJETS_POSTE) ; on ne montre que les plus proches, et chacun arrête le joueur.
  * Le nombre de passants et de mouettes suit le cran de qualité (src/logique/qualite.js). Mouvements réduits : foule
  * immobile (au repos, chacun à sa place de départ), bateaux et pavillons arrêtés, mouettes absentes, fumée figée.
  */
 import { VITESSE_MARCHE } from './deplacement.js';
 import { lireTrace, pointDuTrace } from './ligne.js';
+import { APPARENCES } from './voyage.js';
 
 /** Passants et mouettes par cran de qualité (copies d'un même modèle : coût faible, mais pas nul sur téléphone). */
 export const FOULE = {
-    haute: { passants: 32, mouettes: 10, circuits: 10 },
-    moyenne: { passants: 20, mouettes: 6, circuits: 7 },
-    basse: { passants: 12, mouettes: 4, circuits: 4 },
-    minimale: { passants: 6, mouettes: 0, circuits: 2 },
+    haute: { passants: 32, mouettes: 10, circuits: 10, postes: 4 },
+    moyenne: { passants: 20, mouettes: 6, circuits: 7, postes: 3 },
+    basse: { passants: 12, mouettes: 4, circuits: 4, postes: 2 },
+    minimale: { passants: 6, mouettes: 0, circuits: 2, postes: 1 },
 };
 
 /**
@@ -35,10 +38,16 @@ export const FORMES_CIRCUIT = Object.freeze({
     charrette: { demi: 1.2, emprise: { demiLargeur: 1, arriere: -2.1, avant: 3.9 }, surEau: false, vitesse: 1.3, foulee: 1.7, homme: 'portefaix' },
     gabare: { demi: 6, emprise: { demiLargeur: 2.6, arriere: -9.8, avant: 9.4 }, surEau: true, vitesse: 1.3, foulee: 0, homme: 'passeur' },
     voilier: { demi: 6, emprise: { demiLargeur: 2.4, arriere: -9.5, avant: 12 }, surEau: true, vitesse: 1.7, foulee: 0, homme: 'passeur' },
+    'bateau-plat': { demi: 3.5, emprise: { demiLargeur: 1.4, arriere: -6.2, avant: 6 }, surEau: true, vitesse: 0.8, foulee: 0, homme: 'portefaix' },
 });
 /** Bornes d'un circuit : vitesse (m/s), nombre de véhicules et écart (m) entre passants. */
 export const CIRCUIT = Object.freeze({ vitesseMin: 0.3, vitesseMax: 5, nombreMax: 6 });
 export const ECART_MIN = 5;
+/** Objets d'un groupe (#666) : rayon (m) dont chacun arrête le joueur. Contenus des étals et des paniers : CONTENUS_POSTE. */
+export const OBJETS_POSTE = Object.freeze({ etal: 1, paniers: 0.6, sacs: 0.6 });
+export const CONTENUS_POSTE = ['legume', 'fruit', 'poisson'];
+/** Groupes à leur poste (#666) : poses permises, gens et objets par groupe, et rayon (m) dont chacun arrête le joueur. */
+export const POSTE = Object.freeze({ poses: ['debout', 'ouvrage'], gensMax: 8, objetsMax: 4, rayon: 0.3 });
 
 /** Apparences des passants (src/logique/voyage.js APPARENCES) : une silhouette animée par apparence, des copies. */
 export const SILHOUETTES = ['portefaix', 'poissonniere', 'officier', 'cordier', 'marchande1880'];
@@ -51,7 +60,7 @@ const nombre = (v) => typeof v === 'number' && Number.isFinite(v);
 const point = (p) => Array.isArray(p) && p.length === 2 && p.every(nombre);
 
 /**
- * Section `vie` du plan → { trajets, vapeurs, mouettes, ecart, circuits, amarres } sûrs (éléments abîmés ignorés) ;
+ * Section `vie` du plan → { trajets, vapeurs, mouettes, ecart, circuits, amarres, postes } sûrs (éléments abîmés ignorés) ;
  * vide sans `vie`. Un circuit porte sa `boucle` (boucleDe()).
  */
 export function lireVie(plan) {
@@ -75,7 +84,24 @@ export function lireVie(plan) {
     })).filter((c) => c.boucle);
     const amarres = liste(vie.amarres).filter((a) => typeof a?.nom === 'string' && a.nom !== '')
         .map((a) => ({ nom: a.nom, ampleur: nombre(a.ampleur) ? borner(a.ampleur, 0, 1) : 0.5, mat: nombre(a.mat) && a.mat > 0 ? a.mat : null }));
-    return { trajets, vapeurs, mouettes, ecart: nombre(vie.ecart) ? Math.max(ECART_MIN, vie.ecart) : null, circuits, amarres };
+    const postes = liste(vie.postes).map((p) => {
+        const gens = liste(p?.gens).filter((g) => nombre(g?.x) && nombre(g?.z) && Object.hasOwn(APPARENCES, g.apparence)).slice(0, POSTE.gensMax)
+            .map((g) => ({ x: g.x, z: g.z, angle: nombre(g.angle) ? g.angle : 0, apparence: g.apparence, pose: POSTE.poses.includes(g.pose) ? g.pose : POSTE.poses[0] }));
+        const objets = liste(p?.objets).filter((o) => nombre(o?.x) && nombre(o?.z) && Object.hasOwn(OBJETS_POSTE, o.forme)).slice(0, POSTE.objetsMax)
+            .map((o) => ({ x: o.x, z: o.z, angle: nombre(o.angle) ? o.angle : 0, forme: o.forme, rayon: OBJETS_POSTE[o.forme], contenu: CONTENUS_POSTE.includes(o.contenu) ? o.contenu : CONTENUS_POSTE[0] }));
+        const milieu = (axe) => gens.reduce((s, g) => s + g[axe], 0) / gens.length;
+        return { id: String(p?.id ?? ''), gens, objets, x: milieu('x'), z: milieu('z') };
+    }).filter((p) => p.gens.length);
+    return { trajets, vapeurs, mouettes, ecart: nombre(vie.ecart) ? Math.max(ECART_MIN, vie.ecart) : null, circuits, amarres, postes };
+}
+
+/** Obstacles des gens à leur poste et de leurs objets, au format des obstacles d'une scène : ils ne bougent pas, on les contourne. */
+export function obstaclesDesPostes({ postes }) {
+    const rond = (nom, { x, z }, r, haut) => ({ nom, min: [x - r, 0, z - r], max: [x + r, haut, z + r], cercle: { x, z, r } });
+    return postes.flatMap((p) => [
+        ...p.gens.map((g, i) => rond(`poste-${p.id}-${i}`, g, POSTE.rayon, 1.8)),
+        ...p.objets.map((o, i) => rond(`poste-${p.id}-${o.forme}-${i}`, o, o.rayon, 1)),
+    ]);
 }
 
 const borner = (v, min, max) => Math.min(max, Math.max(min, v));
@@ -88,14 +114,15 @@ function longueurDe(points) {
 
 /**
  * Nombres de passants, de mouettes et de véhicules en circuit pour un cran ({ nom } de qualite.js) ; aucune mouette en
- * mouvements réduits. `circuits` : véhicules prévus par la scène.
+ * mouvements réduits. `circuits`, `postes` : véhicules et groupes prévus par la scène.
  */
-export function foule(cran, { reduit = false, trajets = 1, cercles = 1, circuits = 0 } = {}) {
+export function foule(cran, { reduit = false, trajets = 1, cercles = 1, circuits = 0, postes = 0 } = {}) {
     const f = FOULE[cran?.nom] ?? FOULE.minimale;
     return {
         passants: trajets > 0 ? f.passants : 0,
         mouettes: reduit || cercles === 0 ? 0 : f.mouettes,
         circuits: Math.min(circuits, f.circuits),
+        postes: Math.min(postes, f.postes),
     };
 }
 

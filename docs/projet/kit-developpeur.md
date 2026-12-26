@@ -1649,7 +1649,10 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   (`createInstance`) coûte un appel de dessin par forme, pas par véhicule. Un personnage qui ne bouge pas (voyageur assis,
   cocher) n'a besoin ni de squelette ni d'animation : posez ses os une fois, lisez les sommets (`getPositionData(true)`), puis
   fusionnez. Vérifiez les tours complets sur les vrais terrains dans un test : obstacles, rails, arrêts, départ du joueur.
-  Exemples : `interactifs/worldtrip/src/scene/figurants.js` et `circulation.js`.
+  Exemples : `interactifs/worldtrip/src/scene/figurants.js`, `circulation.js` et `postes.js`.
+- **Figez les matières qui ne changent plus** (#666, `material.freeze()`) : sinon Babylon.js les revérifie toutes à chaque image, jusqu'à 4 ms de
+  processeur avec une foule. Dégelez-les le temps d'une image à chaque changement de réglage (ombres, lumière). Pour trouver ce
+  genre de coût, un profil de Chrome (`Profiler` du protocole DevTools) vaut mieux que masquer les objets un par un.
 - **Une brume trop présente** (#593) : allongez d'abord la distance d'affichage, c'est souvent moins cher qu'on ne croit si le lointain est
   en version allégée ; mesurez avant de renoncer. Faites commencer la brume à la moitié de cette distance. Bornez à part ce qui redessine
   la scène (miroir de l'eau, occlusion à l'écran) : ces effets n'ont pas besoin de voir aussi loin, et ce gain peut payer toute

@@ -7,12 +7,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    CIRCUIT, ECART_MIN, FORMES_CIRCUIT, FOULE, SILHOUETTES, VITESSE_MAX, VITESSE_MIN, balancement, boucleDe, bouffee, claquement, foule, habitants,
-    lesPlusProches, lireVie, passants, positionCircuit, positionPassant, vehiculesDesCircuits, vitesseAnimation, vitesseSilhouette, vol,
+    CIRCUIT, ECART_MIN, FORMES_CIRCUIT, FOULE, POSTE, SILHOUETTES, VITESSE_MAX, VITESSE_MIN, balancement, boucleDe, bouffee, claquement, foule, habitants,
+    lesPlusProches, lireVie, obstaclesDesPostes, passants, positionCircuit, positionPassant, vehiculesDesCircuits, vitesseAnimation, vitesseSilhouette, vol,
 } from '../src/logique/vie.js';
 import { CRANS, cranDepart } from '../src/logique/qualite.js';
 import { APPARENCES } from '../src/logique/voyage.js';
-import { obstaclesAuSol } from '../src/logique/deplacement.js';
+import { RAYON, libre, obstaclesAuSol } from '../src/logique/deplacement.js';
 import { indexer } from '../src/logique/grille.js';
 import { ligneLibre } from '../src/logique/trajet.js';
 import { hauteurSol, NIVEAU_MER } from '../src/logique/terrain.js';
@@ -28,16 +28,17 @@ test('nombre de passants et de mouettes selon le cran de qualité : chaque cran 
         assert.ok(foule(CRANS[i]).passants < foule(CRANS[i - 1]).passants);
         assert.ok(foule(CRANS[i]).mouettes <= foule(CRANS[i - 1]).mouettes);
         assert.ok(foule(CRANS[i], { circuits: 99 }).circuits < foule(CRANS[i - 1], { circuits: 99 }).circuits);
+        assert.ok(foule(CRANS[i], { postes: 99 }).postes < foule(CRANS[i - 1], { postes: 99 }).postes);
     }
-    assert.deepEqual(foule(cranDepart('auto', false)), { passants: 32, mouettes: 10, circuits: 0 }); // ordinateur
-    assert.deepEqual(foule(cranDepart('auto', true)), { passants: 12, mouettes: 4, circuits: 0 }); // téléphone
-    assert.deepEqual(foule({ nom: 'minimale' }), { passants: 6, mouettes: 0, circuits: 0 });
+    assert.deepEqual(foule(cranDepart('auto', false)), { passants: 32, mouettes: 10, circuits: 0, postes: 0 }); // ordinateur
+    assert.deepEqual(foule(cranDepart('auto', true)), { passants: 12, mouettes: 4, circuits: 0, postes: 0 }); // téléphone
+    assert.deepEqual(foule({ nom: 'minimale' }), { passants: 6, mouettes: 0, circuits: 0, postes: 0 });
     // Scène sans trajet ni cercle (marché, village) : personne
-    assert.deepEqual(foule(CRANS[0], { trajets: 0, cercles: 0 }), { passants: 0, mouettes: 0, circuits: 0 });
+    assert.deepEqual(foule(CRANS[0], { trajets: 0, cercles: 0 }), { passants: 0, mouettes: 0, circuits: 0, postes: 0 });
 });
 
 test('mouvements réduits : pas de mouette, la foule reste (immobile)', () => {
-    assert.deepEqual(foule(CRANS[0], { reduit: true }), { passants: 32, mouettes: 0, circuits: 0 });
+    assert.deepEqual(foule(CRANS[0], { reduit: true }), { passants: 32, mouettes: 0, circuits: 0, postes: 0 });
 });
 
 test('passants : répartis sur les trajets et les silhouettes, les mêmes quand le cran change', () => {
@@ -122,7 +123,7 @@ test('fumée : la bouffée monte, grossit puis se dissout ; panache figé en mou
 });
 
 test('lecture de `vie` : éléments abîmés ignorés, rien sans `vie`', () => {
-    assert.deepEqual(lireVie({}), { trajets: [], vapeurs: [], mouettes: [], ecart: null, circuits: [], amarres: [] });
+    assert.deepEqual(lireVie({}), { trajets: [], vapeurs: [], mouettes: [], ecart: null, circuits: [], amarres: [], postes: [] });
     const v = lireVie({ vie: {
         trajets: [{ id: 'un-point', points: [[0, 0]] }, { id: 'nul', points: [[1, 1], [1, 1]] }, { points: [[0, 'a'], [1, 1]] }, 'x'],
         vapeurs: [{ x: 1 }, { x: 1, z: 2 }],
@@ -226,4 +227,21 @@ test('Marseille : trajets des passants libres d\'obstacles, vapeurs dans l\'eau 
             }
         }
     }
+});
+
+test('groupes à leur poste (#666) : gens abîmés ignorés, pose inconnue debout, groupe borné ; chacun arrête le joueur', () => {
+    const gens = [{ x: 1, z: 2, angle: 0.5, apparence: 'cordier', pose: 'ouvrage' }, { x: 3, z: 2, apparence: 'officier', pose: 'assis' },
+        { x: 'a', z: 2, apparence: 'cordier' }, { x: 5, z: 2, apparence: 'inconnu' }, null];
+    const lu = lireVie({ vie: { postes: [{ id: 'a', gens, objets: [{ x: 9, z: 9, forme: 'etal', contenu: 'or' }, { x: 9, z: 9, forme: 'char' }, null] }, { id: 'vide', gens: [] }, null, { id: 'foule', gens: Array.from({ length: 20 }, (_, i) => ({ x: i, z: 9, apparence: 'cordier' })) }] } });
+    assert.deepEqual(lu.postes.map((p) => [p.id, p.gens.length]), [['a', 2], ['foule', POSTE.gensMax]]);
+    assert.deepEqual(lu.postes[0], {
+        id: 'a', x: 2, z: 2,
+        gens: [{ x: 1, z: 2, angle: 0.5, apparence: 'cordier', pose: 'ouvrage' }, { x: 3, z: 2, angle: 0, apparence: 'officier', pose: 'debout' }],
+        objets: [{ x: 9, z: 9, angle: 0, forme: 'etal', rayon: 1, contenu: 'legume' }],
+    });
+    const obstacles = obstaclesAuSol(obstaclesDesPostes(lu));
+    assert.ok(!libre(1, 2.4, RAYON, obstacles), 'on passe à travers');
+    assert.ok(libre(1, 2 + POSTE.rayon + RAYON + 0.01, RAYON, obstacles));
+    assert.ok(!libre(9, 9.9, RAYON, obstacles), 'on passe à travers l’étal');
+    assert.deepEqual(obstaclesDesPostes(lireVie({})), []);
 });

@@ -63,7 +63,7 @@ import { choisirAmbiance, couleursCiel } from '../logique/ambiance.js';
 import { creerEau } from './eau.js';
 import { reglagesEau } from '../logique/eau.js';
 import { cadence, distanceDetail, estEnScene, horsDeVue, modeleDe, modelesNecessaires, niveauDetail } from '../logique/personnages.js';
-import { FORMES_CIRCUIT, SILHOUETTES, lireVie } from '../logique/vie.js';
+import { FORMES_CIRCUIT, SILHOUETTES, lireVie, obstaclesDesPostes } from '../logique/vie.js';
 import { estCoiffure, pieceDuJoueur, teinteAvatar } from '../logique/avatar3d.js';
 import PERSONNAGES from '../personnages.json';
 
@@ -171,9 +171,11 @@ export async function creerMonde(canvas, {
     const apparenceDe = (p) => APPARENCES[p.type === 'ferry' ? p.apparence ?? 'passeur' : p.donnees?.apparence] ?? APPARENCES[APPARENCE_PAR_DEFAUT];
     const pnjsDe = (liste) => liste.filter((point) => point.type === 'pnj' || point.type === 'ferry');
     const voyageursDe = (v) => (sansVie || !v ? [] : (v.voyageurs ?? []).filter((n) => Object.hasOwn(APPARENCES, n))); // assis à bord (#558)
-    const enCircuit = lireVie(planDeBase).circuits.map((c) => FORMES_CIRCUIT[c.forme].homme); // cochers et matelots (circulation.js)
+    const vieDuPlan = lireVie(planDeBase);
+    const enCircuit = vieDuPlan.circuits.map((c) => FORMES_CIRCUIT[c.forme].homme); // cochers et matelots (circulation.js)
+    const aLeurPoste = vieDuPlan.postes.flatMap((p) => p.gens.map((g) => g.apparence)); // groupes immobiles (#666)
     const humains = modelesNecessaires([...pnjsDe(pointsPossibles).map(apparenceDe), ...vehicules.flatMap(voyageursDe).map((n) => APPARENCES[n]),
-        ...(planDeBase.vie && !sansVie ? [...SILHOUETTES, ...enCircuit].map((n) => APPARENCES[n]) : [])],
+        ...(planDeBase.vie && !sansVie ? [...SILHOUETTES, ...enCircuit, ...aLeurPoste].map((n) => APPARENCES[n]) : [])],
         { compagnon: Boolean(compagnon) });
     const modeles = [...decors, ...MODELES, ...humains.map((h) => ressource(PERSONNAGES[h].fichier))];
     const fichiers = modeles.map(() => ({ recus: 0, total: 0, termine: false }));
@@ -243,14 +245,18 @@ export async function creerMonde(canvas, {
         m.freezeWorldMatrix(); // décor immobile
         m.doNotSyncBoundingInfo = true;
     }
-    for (const m of [...decor.materials, ...objets.materials]) {
-        m.freeze?.();
-        figees.add(m);
-    }
+    /** Matières qui ne changent plus : sans cela, le moteur les revérifie toutes à chaque image (3 à 5 ms avec la foule, #666). */
+    const figerMatieres = (liste) => {
+        for (const m of liste) {
+            m.freeze?.();
+            figees.add(m);
+        }
+    };
+    figerMatieres([...decor.materials, ...objets.materials]);
     rendu.recevoir(decor.meshes);
     rendu.porter(Object.values(noeudsObjets).flatMap((n) => n.getChildMeshes()));
 
-    const obstaclesScene = obstaclesDeDestination(plan, points);
+    const obstaclesScene = [...obstaclesDeDestination(plan, points), ...(sansVie ? [] : obstaclesDesPostes(vieDuPlan))];
     // Pour la caméra, les obstacles posés (étals, réverbères…) sont mis à l'altitude du relief (#523)
     const obstaclesSceneCamera = obstaclesPourCamera(obstaclesScene, sol, plan.toits);
     let obstacles = [];
@@ -388,6 +394,7 @@ export async function creerMonde(canvas, {
     const vieVille = plan.vie && !sansVie ? creerVie(scene, {
         plan, modeles: modelesHumains, sol, lineaire, decors: conteneurs.slice(0, decors.length), babylon: { Matrix, CreateBox, Mesh, PBRMaterial, Vector3 },
     }) : null;
+    if (vieVille) figerMatieres(vieVille.matieres);
 
     // Véhicule de la scène (src/logique/ferry.js, src/scene/vehicule.js) : ferry-boat (#492) ou voiture d'une ligne
     // (#555), au premier embarcadère, puis là où il s'est arrêté
@@ -441,6 +448,7 @@ export async function creerMonde(canvas, {
                 return { apparence, pose: 'assis', x: cote, y: gabarit.plancher + ASSISE, z: avant, angle };
             }), { nom: 'voyageurs', parent: banc, modeles: modelesHumains, lineaire, babylon: { Mesh, PBRMaterial, Vector3 } });
             rendu.recevoir([...groupe.detail, ...groupe.loin]);
+            figerMatieres(new Set([...groupe.detail, ...groupe.loin].map((m) => m.material)));
             const h = { racine: banc, ...groupe, niveau: null, visible: () => true };
             montrerNiveau(h, 'loin');
             detaillables.push(h);
