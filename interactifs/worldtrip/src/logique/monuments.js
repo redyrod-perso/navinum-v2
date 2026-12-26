@@ -46,6 +46,12 @@ export function lireMonuments(plan) {
     });
 }
 
+/** Lieux de la carte qu'une étape peut demander de voir (#690) : [{ id, x, z, nom }], au nom de leur monument s'ils en ont un. */
+export function lieuxAVoir(plan) {
+    const noms = new Map(lireMonuments(plan).map((m) => [m.lieu, m.nom]));
+    return lireLieux(plan).map(({ id, x, z, nom }) => ({ id, x, z, nom: noms.get(id) ?? nom }));
+}
+
 /** Lieux dont la découverte donne la page du monument : le sien, et ceux des autres niveaux. */
 export const lieuxDuMonument = (m) => [m.lieu, ...(m.aussi ?? [])];
 /** Plan d'une destination du voyage, réduit au niveau joué (lireVoyage()). */

@@ -313,6 +313,7 @@ parcours:
                       explication: "Au lever du jour, le vent est souvent faible et la mer calme : les pêcheurs partent tôt et rentrent avant la brise de l'après-midi."
                     - type: collecte
                       consigne: Rapporte son filet à Marco
+                      aChercher: le filet de Marco
                       texte: "Alors, tu l'as trouvé, mon filet ?"
                       reactions:
                         - objet: village/pres-filets
@@ -530,6 +531,7 @@ parcours:
                       explication: "Les halles Delacroix, à Noailles, sont le marché couvert du poisson ; la halle des Capucins, tout près, celui des fruits et légumes."
                     - type: collecte
                       consigne: Rapporte à Honoré les poissons de roche
+                      aChercher: les poissons de roche
                       ouChercher: marseille/halles-delacroix
                       replique: "Les poissons d'abord. Lequel de tes objets ira dans la soupe ?"
                       texte: "Tu as trouvé mes poissons de roche ?"
@@ -540,6 +542,7 @@ parcours:
                       explication: "Rascasses, rougets et girelles, pêchés près des rochers, donnent son goût à la bouillabaisse : c'était la soupe des pêcheurs, faite avec les poissons qu'ils ne vendaient pas."
                     - type: collecte
                       consigne: Rapporte à Honoré les légumes et les aromates
+                      aChercher: les légumes et les aromates
                       ouChercher: marseille/halle-des-capucins
                       replique: "Maintenant, de quoi parfumer le bouillon."
                       texte: "Et pour le bouillon, tu as ce qu'il faut ?"
@@ -550,6 +553,7 @@ parcours:
                       explication: "Ail, fenouil, tomates, safran : les légumes et aromates de Provence parfument la bouillabaisse. On les achète à la halle des Capucins, bâtie en 1837."
                     - type: collecte
                       consigne: Rapporte à Honoré les oranges du quai
+                      aChercher: les oranges du quai
                       ouChercher: marseille/milieu-du-quai
                       replique: "Il reste le dessert, débarqué ce matin sur le quai."
                       texte: "Et pour le dessert ?"
@@ -613,6 +617,7 @@ parcours:
                       explication: "Un navire passé par un port malade est mis en quarantaine : équipage et marchandises restent isolés, le temps de s'assurer que personne n'est malade. Sinon, il reçoit la libre pratique et décharge."
                     - type: collecte
                       consigne: Rapporte le registre à l'officier de santé
+                      aChercher: le registre
                       replique: "Une décision, ça s'écrit quelque part…"
                       texte: "Il faut noter ta décision. Tu m'apportes le registre ?"
                       reaction: "Ce n'est pas le registre, ça !"
@@ -644,6 +649,7 @@ parcours:
                       explication: "À chaque carrefour, une plaque donne le nom des rues. Le coin de la rue du Panier et de la rue des Muettes est en haut du quartier."
                     - type: collecte
                       consigne: Trouve le cordage au coin de la rue du Panier et de la rue des Muettes
+                      aChercher: le cordage
                       replique: "Ouvre l'œil : lis les plaques de rue à chaque carrefour."
                       texte: "Alors, tu as trouvé mon cordage ?"
                       reaction: "Ce n'est pas mon cordage, ça."
@@ -721,6 +727,7 @@ parcours:
                   etapes:
                     - type: collecte
                       consigne: Rapporte à Honoré les poissons de roche
+                      aChercher: les poissons de roche
                       ouChercher: marseille/halles-delacroix
                       replique: "Remontons la Canebière jusqu'à Noailles, puis revenons voir Honoré."
                       texte: "Tu as trouvé mes poissons de roche ?"
@@ -912,6 +919,7 @@ parcours:
                       explication: "Une roue de fer glisse bien mieux sur un rail que sur des pavés. Avec le même effort, les chevaux avancent plus vite, et les voyageurs sont moins secoués. L'idée venait de New York : on parlait de « chemin de fer américain »."
                     - type: collecte
                       consigne: Rapporte à Jules un billet de tramway
+                      aChercher: un billet de tramway
                       ouChercher: bordeaux/billet-quinconces
                       replique: "Un billet, ça s'envole vite… Cherchons sur l'esplanade."
                       texte: "Alors, tu as un billet pour monter ?"
@@ -923,6 +931,7 @@ parcours:
                       explication: "La première ligne de Bordeaux est inaugurée le 4 mai 1880 par le maire, Albert Brandenburg. Onze ans plus tard, la ville a huit lignes et 39 kilomètres de rails."
                     - type: quiz
                       consigne: Va voir les deux colonnes au bord du fleuve, puis réponds à Jules
+                      aVoir: bordeaux/quinconces
                       replique: "Approche-toi des colonnes : leur page entrera dans ton carnet."
                       texte: "Tu as vu les deux grandes colonnes ? Que célèbrent-elles ?"
                       choix:
@@ -962,6 +971,7 @@ parcours:
                       explication: "C'est le phylloxéra. Il pique les racines, et la vigne meurt en trois ans environ. On le trouve près de Bordeaux, à Floirac, à la fin des années 1860. Le remède : greffer la vigne française sur des racines de vignes américaines, qui lui résistent."
                     - type: collecte
                       consigne: Rapporte à Monsieur Delmas du bois pour son tonnelier
+                      aChercher: du bois pour le tonnelier
                       replique: "Du bois pour des barriques… Il doit arriver par le fleuve."
                       texte: "Tu as trouvé du bois pour Firmin ? Je le ferai porter à son atelier."
                       reaction: "Firmin ne pourra pas faire une barrique avec ça !"
@@ -972,6 +982,7 @@ parcours:
                       explication: "Le merrain est fendu, pas scié. Le chêne est le bois préféré des tonneliers. Celui d'Auvergne et de Corrèze descendait la Dordogne en gabare, pour les tonnelleries de Bordeaux."
                     - type: collecte
                       consigne: Rapporte à Monsieur Delmas la barrique de Firmin
+                      aChercher: la barrique de Firmin
                       ouChercher: bordeaux/tonnellerie
                       replique: "Firmin a dû finir. Allons voir devant son atelier."
                       texte: "Et ma barrique ? Le navire n'attendra pas !"
@@ -1022,6 +1033,7 @@ parcours:
                       explication: "Bordeaux est à une centaine de kilomètres de l'océan, et la marée remonte encore plus loin. Aux grandes marées, elle peut former une vague qui remonte le fleuve : le mascaret. Son nom vient du gascon."
                     - type: collecte
                       consigne: Rapporte à Pierrot le baril resté quai de la Douane
+                      aChercher: le baril de Pierrot
                       ouChercher: bordeaux/quai-de-la-douane
                       replique: "Le quai de la Douane, c'est vers la place de la Bourse. Et si on prenait le tramway ?"
                       texte: "J'ai oublié un baril sur le quai de la Douane. Tu me le rapportes ?"
@@ -1033,6 +1045,7 @@ parcours:
                       explication: "Les pruneaux partaient du port d'Agen, d'où leur nom. En 1851-1852, plus de 2 700 tonnes de pruneaux sont descendues vers Bordeaux par la vallée du Lot. Au XIXe siècle, les bateaux à vapeur remplacent peu à peu les gabares."
                     - type: quiz
                       consigne: Va voir le pont de pierre, puis réponds à Pierrot
+                      aVoir: bordeaux/pont-de-pierre
                       replique: "Du quai, on voit le pont d'un bout à l'autre. Prends le temps de compter."
                       texte: "Un gabarrier doit connaître son pont ! Combien d'arches compte le pont de pierre ?"
                       choix:
@@ -1072,6 +1085,7 @@ parcours:
                       explication: "Cette porte était le beffroi de l'ancien hôtel de ville. Sa cloche donnait le signal des vendanges et l'alerte en cas d'incendie. Vers 1880, elle prévient encore la ville quand un feu se déclare."
                     - type: collecte
                       consigne: Rapporte à Baptiste le panier de Louise
+                      aChercher: le panier de Louise
                       ouChercher: bordeaux/marche-des-capucins
                       replique: "Le marché des Capucins n'est pas loin, au sud de la Grosse Cloche."
                       texte: "Alors, Louise t'a donné mon panier ?"
@@ -1083,6 +1097,7 @@ parcours:
                       explication: "Les Capucins doivent leur nom à des religieux : leur couvent, fondé en 1601, se trouvait dans ce quartier. C'est encore aujourd'hui un grand marché de Bordeaux."
                     - type: quiz
                       consigne: Va voir la flèche Saint-Michel, puis réponds à Baptiste
+                      aVoir: bordeaux/saint-michel
                       replique: "On la voit de partout ! Allons à son pied."
                       texte: "Près de l'église Saint-Michel, une très haute tour se dresse toute seule. Qu'est-ce que c'est ?"
                       choix:
@@ -1108,6 +1123,8 @@ parcours:
                   etapes:
                     - type: dialogue
                       consigne: Lis le billet de tramway, puis réponds à Jules
+                      ouChercher: bordeaux/billet-quinconces
+                      aChercher: le billet de tramway
                       replique: "Cherchons d'abord ce billet : il doit être tout près."
                       texte: "À ton avis, comment avance mon tramway ?"
                       choix:
@@ -1125,6 +1142,7 @@ parcours:
                       explication: "Une roue de fer glisse bien mieux sur un rail que sur des pavés. Le tramway va donc plus vite que l'omnibus, et on y est moins secoué."
                     - type: quiz
                       consigne: Va voir les deux colonnes au bord du fleuve, puis réponds à Jules
+                      aVoir: bordeaux/quinconces
                       replique: "Approche-toi des colonnes : leur page entrera dans ton carnet."
                       texte: "Tu as vu les deux grandes colonnes ? Que célèbrent-elles ?"
                       choix:
@@ -1149,6 +1167,7 @@ parcours:
                   etapes:
                     - type: collecte
                       consigne: Rapporte à Pierrot son baril de pruneaux
+                      aChercher: le baril de pruneaux
                       ouChercher: bordeaux/quai-de-la-douane
                       replique: "Un baril, ça se voit de loin. Longeons le fleuve."
                       texte: "Tu as retrouvé mon baril ?"
@@ -1330,6 +1349,7 @@ parcours:
                       explication: "L'air est serré très fort dans des réservoirs. Quand on le libère, il pousse les pistons du moteur, comme l'air d'un ballon qu'on lâche. On le réchauffe avec de l'eau très chaude, sinon il gèlerait en se détendant."
                     - type: collecte
                       consigne: Rapporte à Auguste un billet de tramway
+                      aChercher: un billet de tramway
                       replique: "Un billet, ça s'envole vite, au bord de l'eau !"
                       texte: "Alors, tu as un billet pour monter ?"
                       reaction: "Avec ça ? Non, ce n'est pas un billet !"
@@ -1340,6 +1360,7 @@ parcours:
                       explication: "La première ligne ouvre le 12 février 1879. Ce jour-là, environ 5 000 personnes la prennent. En 1880, elle est prolongée jusqu'à Chantenay."
                     - type: quiz
                       consigne: Va voir le palais de la Bourse, puis réponds à Auguste
+                      aVoir: nantes/bourse
                       replique: "Approche-toi du palais : sa page entrera dans ton carnet."
                       texte: "Tu as vu les quatre hommes de pierre, au-dessus de l'entrée ? Qui sont-ils ?"
                       choix:
@@ -1379,6 +1400,7 @@ parcours:
                       explication: "On ferme la boîte, puis on la chauffe : la chaleur détruit les microbes, et aucun autre ne peut entrer. Nicolas Appert a trouvé ce procédé en France, au début du siècle, sans savoir encore pourquoi il marchait."
                     - type: collecte
                       consigne: Rapporte à Perrine les feuilles de fer-blanc pour Émile
+                      aChercher: les feuilles de fer-blanc
                       replique: "Ça doit briller : cherchons sur le quai."
                       texte: "As-tu trouvé de quoi faire nos boîtes ?"
                       reaction: "Émile ne pourra pas en faire une boîte !"
@@ -1389,6 +1411,7 @@ parcours:
                       explication: "Un bon ferblantier soude ses boîtes une par une, à la main. Autour des conserveries, beaucoup de métiers travaillent : ferblantiers, pêcheurs, maraîchers, marins."
                     - type: collecte
                       consigne: Rapporte à Perrine la caisse de sardines
+                      aChercher: la caisse de sardines
                       replique: "Suivons l'odeur !"
                       texte: "Et mes sardines, où sont-elles passées ?"
                       reaction: "Ça ? Je ne vais pas le mettre à l'huile !"
@@ -1399,6 +1422,7 @@ parcours:
                       explication: "La fabrique de Pierre-Joseph Colin ouvre en 1824. En 1838, elle produit déjà 200 000 boîtes par an."
                     - type: quiz
                       consigne: Va voir l'escalier Sainte-Anne, puis réponds à Perrine
+                      aVoir: nantes/escalier-sainte-anne
                       replique: "Du courage : il y a beaucoup de marches !"
                       texte: "Je monte cet escalier tous les soirs. Sais-tu pourquoi on l'a construit ?"
                       choix:
@@ -1438,6 +1462,7 @@ parcours:
                       explication: "Au XVIIIe siècle, on construit sur un banc de sable de la Loire. Les premiers immeubles s'enfoncent dès leur construction. L'architecte Pierre Rousseau imagine alors de poser les fondations sur un grand radeau de bois."
                     - type: collecte
                       consigne: Trouve et rapporte à Anselme le vieux registre d'armateur
+                      aChercher: le vieux registre d'armateur
                       replique: "Prenons le temps de le lire. C'est important."
                       texte: "As-tu trouvé le registre ?"
                       reaction: "Non, ce n'est pas cela. Je cherche un livre de comptes."
@@ -1487,6 +1512,7 @@ parcours:
                       explication: "La première pierre est posée en 1434. Guerres, manque d'argent : le chantier s'est arrêté bien des fois. La cathédrale sera inaugurée le 25 décembre 1891, après 457 ans."
                     - type: collecte
                       consigne: Rapporte à Mathurin son maillet
+                      aChercher: le maillet de Mathurin
                       replique: "Un tailleur de pierre sans maillet, c'est embêtant !"
                       texte: "As-tu retrouvé mon maillet ?"
                       reaction: "Je ne peux pas tailler la pierre avec ça !"
@@ -1497,6 +1523,7 @@ parcours:
                       explication: "Le maillet est en bois, pour ne pas abîmer le ciseau. Les nouvelles parties sont dessinées dans le style gothique du XVe siècle : de loin, on ne voit pas la différence."
                     - type: quiz
                       consigne: Va voir le château, puis réponds à Mathurin
+                      aVoir: nantes/chateau
                       replique: "Le château est tout près, au bord de l'eau."
                       texte: "Qui a fait reconstruire le château de Nantes à partir de 1466 ?"
                       choix:
@@ -1513,6 +1540,7 @@ parcours:
                       explication: "Le duc François II voulait un château solide et beau, digne d'un prince. Sa fille Anne de Bretagne est devenue deux fois reine de France, en épousant Charles VIII, puis Louis XII."
                     - type: quiz
                       consigne: Va voir la fontaine de la place Royale, puis réponds à Mathurin
+                      aVoir: nantes/place-royale
                       replique: "La place Royale est de l'autre côté de l'Erdre, vers le théâtre."
                       texte: "Un dernier ouvrage de pierre et de bronze ! Tu as vu les personnages qui versent de l'eau, autour de la fontaine ? Que représentent-ils ?"
                       choix:
@@ -1536,6 +1564,8 @@ parcours:
                   etapes:
                     - type: dialogue
                       consigne: Lis le billet de tramway, puis réponds à Auguste
+                      ouChercher: nantes/billet-commerce
+                      aChercher: le billet de tramway
                       replique: "Cherchons d'abord ce billet : il doit être tout près."
                       texte: "À ton avis, qu'est-ce qui fait avancer mon tramway ?"
                       choix:
@@ -1553,6 +1583,7 @@ parcours:
                       explication: "L'air est serré très fort dans des réservoirs. Quand on le libère, il pousse, comme l'air d'un ballon qu'on lâche. Pas de fumée, et pas de crottin sur les pavés !"
                     - type: quiz
                       consigne: Va voir le palais de la Bourse, puis réponds à Auguste
+                      aVoir: nantes/bourse
                       replique: "Approche-toi du palais : sa page entrera dans ton carnet."
                       texte: "Tu as vu les quatre hommes de pierre, au-dessus de l'entrée ? Qui sont-ils ?"
                       choix:
@@ -1594,6 +1625,7 @@ parcours:
                       explication: "À Nantes, la Loire se partage en plusieurs bras. Deux d'entre eux entourent l'île Feydeau. Au XXe siècle, on les comblera : aujourd'hui, on y marche à pied sec !"
                     - type: collecte
                       consigne: Rapporte à Jeanne le plan des bras de la Loire
+                      aChercher: le plan des bras de la Loire
                       replique: "Il a dû s'envoler vers l'eau."
                       texte: "As-tu retrouvé le plan de mon voyageur ?"
                       reaction: "Avec ça, il ne retrouvera jamais son chemin !"

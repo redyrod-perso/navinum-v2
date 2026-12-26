@@ -18,10 +18,10 @@ export const ENTRE_DEUX = 20000;
 /** La même réponse doit tenir ce temps (ms) avant de se montrer : le joueur est peut-être en train de tourner. */
 export const STABLE = 300;
 
-/** Ce qui vaut le détour : ce que « Où aller ? » pourrait choisir (choisirCible() de compagnon.js), sans ordre. */
-export function pointsUtiles({ points, marques, vus }) {
-    const utiles = points.filter((p) => p.id === marques.cible || marques.offres?.has(p.id) || p.type === 'objet' || !vus.has(p.id));
-    return marques.recherche?.lieu ? [...utiles, marques.recherche.lieu] : utiles;
+/** Ce qui vaut le détour : la cible de l'objectif, les missions à confier, ce qui reste à découvrir, sans ordre. */
+export function pointsUtiles({ points, marques, objectif = null, vus }) {
+    const utiles = points.filter((p) => marques.offres?.has(p.id) || p.type === 'objet' || !vus.has(p.id));
+    return objectif?.cible ? [...utiles, objectif.cible] : utiles;
 }
 
 /**
@@ -29,10 +29,10 @@ export function pointsUtiles({ points, marques, vus }) {
  * est devant, la cible de « Où aller ? » est déjà dans cette direction (même plus loin) ou en face de la caméra, ou il n'y a pas
  * de cible. `angle` : direction de la course.
  */
-export function coteOuAller({ position, angle, lacet, points, marques, vus }) {
+export function coteOuAller({ position, angle, lacet, points, marques, objectif = null, vus }) {
     const devant = (p) => Math.abs(ecartAngle(angle, angleVers(position, p))) <= CONE;
-    if (pointsUtiles({ points, marques, vus }).some((p) => distance(position, p) <= PORTEE_DEVANT && devant(p))) return null;
-    const cible = choisirCible({ position, points, marques, vus })?.point;
+    if (pointsUtiles({ points, marques, objectif, vus }).some((p) => distance(position, p) <= PORTEE_DEVANT && devant(p))) return null;
+    const cible = choisirCible({ position, points, objectif, vus })?.point;
     if (!cible || devant(cible)) return null;
     const ecart = ecartAngle(lacet, angleVers(position, cible));
     if (Math.abs(ecart) <= CONE) return null;

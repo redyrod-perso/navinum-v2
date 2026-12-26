@@ -279,7 +279,7 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   grisé « déjà essayé ») avec la réaction du PNJ : `reaction` (par défaut, sinon un texte du jeu) ou `reactions:
   [{ objet, reaction }]` par objet, publiques : à tous les objets de la destination ou à aucun. Revérifié : une
   collecte se joue avec un PNJ, et sa destination a au moins un objet.
-- **Où chercher** (`ouChercher` d'une collecte, facultatif, 0.84.0, #673) : un emplacement de la scène vers lequel Lou et le repère
+- **Où chercher** (`ouChercher` d'une collecte, et depuis #690 d'un quiz ou d'un dialogue, facultatif, 0.84.0, #673) : un emplacement de la scène vers lequel Lou et le repère
   de mission mènent tant que l'objet n'est pas trouvé (« Mission : cherche par ici · 60 m », sans nommer l'objet). Le jeu **ne
   connaît pas le bon objet** (secret du serveur) : `rechercheDeLEtape()` compte les objets du carnet pas encore refusés à cette
   étape et ramassés à moins de `RAYON_RECHERCHE` (15 m) de l'endroit ; dès qu'il y en a un, le repère revient au personnage. Un
@@ -292,8 +292,8 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   mission en cours : une à la fois) ; la cible de l'étape en cours (objet ou PNJ, celui de la mission si l'objet a été
   ramassé) en corail, avec « Mission : nom · distance » toujours visible (les objets restent en or). « Autour de moi »
   le dit aussi : « mission à confier », « étape de mission ». Textes (#673, `src/logique/vue.js`) : point caché, « derrière le
-  bâtiment · 35 m » (`texteRepere()`, seconde ligne pour la cible) ; cible dans le dos de la caméra, « demi-tour · 35 m » sous la
-  mission en cours (`texteDemiTour()`, pas pendant un trajet). L'étiquette reste entière dans l'écran, sous les éléments du haut
+  bâtiment · 35 m » (`texteRepere()`, seconde ligne pour la cible) ; cible dans le dos de la caméra : la flèche de la ligne
+  « À faire » (#690, à la place de « demi-tour »). L'étiquette reste entière dans l'écran, sous les éléments du haut
   (`decalageEtiquette()`, `descenteEtiquette()`).
 - **Carnet** : onglets « Objets » et « Missions n/N » (motif ARIA des onglets : flèches, Début, Fin ; seule la liste
   défile), par destination qui a des missions (`missionsDuCarnet()`) : réussies (« +40 XP · 1 indice », « Choses
@@ -413,9 +413,9 @@ Ce n'est pas un bot Navinum : un personnage du jeu animé par la page, sans aucu
   court comme lui (un peu plus vite, pour le rattraper), contourne les obstacles (ligne droite si elle est libre,
   sinon `chemin()` de `trajet.js`). À plus de 15 m, ou coincé 3 s, il réapparaît derrière le joueur, de préférence
   hors du champ de la caméra. Il n'est **jamais un obstacle** pour le joueur.
-- **« Où aller ? »** (`choisirCible()`) : l'endroit où chercher l'objet demandé (`ouChercher`, #673 : « Cherchons par ici » ; s'il
-  n'est pas dit : « l'objet reste à trouver »), sinon le lieu de l'étape en cours (repère de mission), sinon le plus proche des PNJ
-  qui ont une mission à confier, sinon le plus proche des objets pas encore trouvés et des points d'intérêt pas encore
+- **« Où aller ? »** (`choisirCible()`) : depuis #690, la cible de l'objectif courant, la même que la ligne « À faire » ; dans l'ordre, l'endroit où chercher l'objet demandé (`ouChercher`, #673 : « Cherchons par ici » ; s'il
+  n'est pas dit : « l'objet reste à trouver »), sinon le lieu de l'étape en cours (repère de mission), sinon le PNJ de
+  la prochaine mission conseillée, sinon le plus proche des objets pas encore trouvés et des points d'intérêt pas encore
   vus (venus à portée, le temps de la visite de la destination). Lou marche devant, attend le joueur resté à plus de
   6 m (« Par ici ! », signe), ne repart que quand il est revenu à 4 m et ne redit pas une parole d'attente avant 20 s (#673 : son geste suffit), fait signe à l'arrivée ; le guide finit quand le joueur arrive à portée. Le joueur garde
   toujours la main (il n'est jamais déplacé). Plus rien : « On a tout vu ici ! ». Pastille « Lou te montre Rosa ·
@@ -1508,7 +1508,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   conseils.js     bulles de la première fois (#582) : laquelle montrer, jusqu'à quand, et sa place à l'écran
   lecture.js      où en sont les coéquipiers sur l'écran de chargement (#581)
   avis.js         cartes d'avis à l'écran, une à la fois (#685)
-  objectif.js     monument à découvrir le plus proche, ligne d'objectif, textes du carnet (#685)
+  objectif.js     objectif courant (#690) : ligne « À faire », prochaine mission conseillée ; monument le plus proche, textes du carnet (#685)
   monuments.js    pages de monuments du carnet (#493) : lecture sûre, pages du voyage, événement de la médaille de chaque ville
   ferry.js        ferry-boat (#492) : plan relu, passeurs, traversée permise (quartiers fermés), mouvement du bateau,
                   places à bord ; aussi ce qui est commun à tout véhicule (lireVehicule(), gabarits, état de l'équipe)
@@ -1540,7 +1540,7 @@ src/scene/postes.js       Babylon.js : groupes immobiles d'un marché ou d'un ch
 src/scene/photographe.js  Babylon.js : photographe et chambre en bois (#655), gestes, verre dépoli
 src/scene/figurants.js    Babylon.js : humains figés dans une pose (#558) : voyageurs assis, cochers, matelots
 src/interface/commandes.js  écoute du clavier, de la souris et du toucher
-src/ecrans/       chargement, tutoriel (#581), conseil (bulles, #582), exploration (HUD en éléments séparés, mission, repères, bouton d'action, joystick), panneau (<dialog>),
+src/ecrans/       chargement, tutoriel (#581), conseil (bulles, #582), a-faire (ligne « À faire », #690), exploration (HUD en éléments séparés, repères, bouton d'action, joystick), panneau (<dialog>),
                   interactions (dialogue, fiche, carnet et ses onglets, autour de moi), missions (mission confiée, étape,
                   réussite et gains), photo et séquence du photographe, menu, compagnon (tête, bouton, bulle, « Demander à Lou »)
 src/apercu/       page d'aperçu du tutoriel dans l'admin (#580, apercu.html) : affichage, repères réglables
@@ -2479,7 +2479,7 @@ Suite du tutoriel (maquette de #531) : un conseil court, la première fois seule
 | `personnage` | un habitant est à portée | bouton d'action | on parle à un habitant |
 | `mission` | une mission est en cours, à sa première étape | mission et barre de progression | la première étape est réussie |
 | `objet` | un objet vient d'entrer dans le carnet | bouton « Carnet » | on ouvre le carnet |
-| `monument` (#685) | un monument reste à découvrir, aucune mission en cours, rien d'autre à dire | ligne d'objectif | on en découvre un |
+| `monument` (#685) | un monument reste à découvrir, plus aucune mission à faire (#690), rien d'autre à dire | ligne « À faire » | on en découvre un |
 
 - **Jamais bloquante** : ni focus ni commandes pris, le jeu continue. Une seule à la fois. Elle part avec « Compris », quand le geste est
   fait, ou seule après 30 s à l'écran (`DUREE_CONSEIL`) ; elle est alors vue (`api.dejaVu`, clés `tuto:bulle:<moment>`). Si le joueur
@@ -3001,9 +3001,9 @@ pour les lecteurs d'écran), et rien ne disait quoi faire autour d'un monument.
 - **Carnet** : pastille dorée et petit mouvement du bouton à l'arrivée d'une page, jusqu'à son ouverture. Gardé en mémoire
   (`carnet.nouveaux`, même masque que `decouverts`, absent s'il est vide ; version inchangée). Le bouton ouvre alors cette page.
   Une page à découvrir dit quoi faire, où aller et à quelle distance ; une page obtenue dit où elle l'a été.
-- **Objectif** (`src/logique/objectif.js`) : sans mission en cours et s'il reste des monuments, « Il te reste 1 monument à découvrir : la
-  porte Cailhau » prend la place de la mission ; la toucher ouvre la page. Repère turquoise avec nom et distance vers le plus proche (il
-  ne change que pour un autre nettement plus proche), « demi-tour », et but sur la carte. Jamais un monument d'un quartier fermé. Vu de
+- **Objectif** (`src/logique/objectif.js`, dans la ligne « À faire » depuis #690) : une fois les missions faites et s'il reste des monuments,
+  « Découvre la porte Cailhau » ; dépliée, la ligne ouvre la page. Repère turquoise avec nom et distance vers le plus proche (il
+  ne change que pour un autre nettement plus proche), et but sur la carte. Jamais un monument d'un quartier fermé. Vu de
   loin (#573), le repère montre l'endroit d'où le voir. Lou y mène aussi, au lieu de « On a tout vu ici ! ».
 - **Règle** : bulle de conseil `monument`, la première fois, réglable dans l'admin.
 - **Étiquettes des repères** : décalées pour ne plus passer sous les boutons des bords (`placeLibre()`) ; cachées quand le repère sort par le côté.
@@ -3018,7 +3018,45 @@ Messages de `annoncer()` relus. Ils n'avaient pas d'équivalent visible et ont m
 | mission réussie, ou message d'équipe, pendant qu'un panneau est ouvert | après la fermeture du panneau |
 | « Aller près de » refusé ou impossible, trajet impossible, indice non reçu, réseau coupé en véhicule, conseils coupés, message vocal non envoyé | message court, abandonné après 4 s s'il n'a pas pu se montrer |
 
-Les autres se voient déjà (bandeau de mission, consignes d'équipe, bulles, panneaux). Nouveau message important : `avertir(texte)` dans
+Les autres se voient déjà (ligne « À faire », consignes d'équipe, bulles, panneaux). Nouveau message important : `avertir(texte)` dans
 `main.js`, pas `annoncer()` seul.
 
 - **Tests** : `tests/objectif.test.js` (toutes les villes, tous les niveaux), `tests/carnet-null.test.js`. Manifeste **0.94.0**. Socle et librairie : rien.
+
+## Ligne « À faire », et Lou qui guide davantage (#690)
+
+Le joueur sait à tout moment quoi faire et où, seul ou à plusieurs, avec ou sans Lou.
+
+- **Objectif courant** (`objectifCourant()`, `src/logique/objectif.js`, sans DOM) : seule source de la ligne, du repère principal, du but des
+  cartes, de ce que dit Lou et de « Où aller ? ». Dans l'ordre : l'étape en cours (trouver l'objet, le rapporter, voir un lieu, répondre), la
+  prochaine mission conseillée (ordre de la configuration, quartiers fermés en dernier), les monuments restants, le niveau suivant, la
+  destination suivante. Il conseille : parler à un autre personnage le change. Il ne donne ni une réponse, ni un objet que la consigne tait.
+- **Ligne** (`src/ecrans/a-faire.js`) : remplace le bandeau de mission, la ligne des monuments et « demi-tour ». Verbe, qui ou quoi, lieu de la
+  carte le plus proche (150 m au plus), distance et flèche ; deux lignes de texte au plus (`LIGNE_MAX`, 50 caractères, mesuré en 360 × 740).
+  Dépliée : la mission en liste, « Lou, montre-moi », « Voir sur la carte ». Autre objectif : courte animation et une seule annonce.
+- **Repères** : un seul principal, sur la scène et sur les cartes ; les autres « ! » restent, plus discrets.
+- **Lou** dit l'objectif à l'arrivée, après chaque étape et entre deux missions, tourné vers la cible (« c'est à gauche », vu de la caméra). Il
+  propose son aide au joueur immobile, qui s'éloigne de 30 m ou marche 60 m sans se rapprocher (`veilleDetour()`) : une fois par minute au
+  plus, puis deux, quatre et huit minutes après chaque refus (`suiviAide()`). « Le compagnon parle de lui-même » décoché : il se tait, la
+  ligne reste. Sa bulle s'écarte des boutons et de la ligne (`ecarterBulle()`).
+- **À plusieurs** : pas de Lou, la ligne suit la mission de l'équipe ; le niveau suivant se lance chez le leader seulement.
+- **Tests** : `tests/a-faire.test.js` (chaque étape de chaque mission du jeu de données, toutes les villes, tous les niveaux),
+  `tests/objectif.test.js`, `tests/compagnon.test.js`. Manifeste **0.95.0** : recharger le jeu de données après l'import. Dépendance de
+  développement `yaml` (lire le jeu de données dans les tests). Socle et librairie : rien.
+
+### Recette d'une ville : la ligne « À faire »
+
+Trois champs d'étape, facultatifs et **publics** (jamais plus précis que la consigne, jamais la réponse) :
+
+| Champ | Étape | Effet |
+|---|---|---|
+| `aChercher` (40 caractères) | collecte, ou objet à ramasser avant de répondre | « le billet de tramway » donne « Trouve le billet de tramway » ; vide : « Cherche ce que Jules demande » |
+| `ouChercher` | les mêmes | repère et Lou y mènent ; vide : l'objet reste à trouver, sans lieu |
+| `aVoir` (lieu de la carte) | quiz, dialogue | « Va voir les colonnes », puis « Réponds à Jules » une fois le lieu découvert |
+
+1. Ranger les missions dans l'ordre conseillé : la ligne le suit.
+2. Écrire des consignes de 50 caractères au plus, qui commencent par un verbe ; plus longue, une phrase courte la remplace.
+3. Collecte : `aChercher`, sauf devinette ; `ouChercher` seulement si le texte dit déjà l'endroit.
+4. Consigne « Va voir…, puis réponds » : `aVoir`. « Trouve…, puis réponds » : `ouChercher` et `aChercher`.
+5. Donner un nom aux lieux de la carte (`lieux` du plan) près des personnages : la ligne les cite.
+6. `npm test` relit toutes les étapes ; puis jouer la ville en suivant seulement la ligne, en 360 × 740 et 640 × 360.

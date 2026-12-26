@@ -50,7 +50,7 @@ import {
     lireQuartiers, obstaclesFermes, passagesVers, planAffichage, quartierDe, quartiersEnDetail,
 } from '../logique/quartiers.js';
 import {
-    HAUTEUR_TETE, VITESSE as VITESSE_LOU, arreterGuide, faireGeste, guider, nouveauCompagnon, pasCompagnon,
+    HAUTEUR_TETE, VITESSE as VITESSE_LOU, arreterGuide, faireGeste, guider, montrerDirection, nouveauCompagnon, pasCompagnon,
 } from '../logique/compagnon.js';
 import { PORTEE_ATTENTE, RECUL_DEMI_TOUR, nouvelleRonde, pasRonde, positionRonde } from '../logique/ronde.js';
 import { creerVie } from './vie.js';
@@ -1213,7 +1213,7 @@ export async function creerMonde(canvas, {
         cache: (point) => estCache(camera.position, point, obstaclesCamera),
         /**
          * Compagnon de voyage (#484), ou null (absent) : `etat` (src/logique/compagnon.js), `guider(cible)` (« Où
-         * aller ? », faux si la cible est inaccessible), `arreterGuide()`, `geste(nom)`, `tete()` (position de sa tête
+         * aller ? », faux si la cible est inaccessible), `arreterGuide()`, `geste(nom)`, `montrer(cible)` (tourné vers elle, avec un signe), `tete()` (position de sa tête
          * à l'écran, { x, y, derriere }, pour sa bulle).
          */
         compagnon: lou ? {
@@ -1221,6 +1221,7 @@ export async function creerMonde(canvas, {
             guider: (cible) => guider(lou.etat, cible, { obstacles, limites: plan.limites, maintenant: performance.now() }),
             arreterGuide: () => arreterGuide(lou.etat),
             geste: (nom) => faireGeste(lou.etat, nom, performance.now(), { reduit: mouvementsReduits }),
+            montrer: (cible) => montrerDirection(lou.etat, cible, performance.now(), { reduit: mouvementsReduits }),
             tete: () => projeterBrut({ x: lou.etat.x, y: lou.racine.position.y + HAUTEUR_TETE + 0.25, z: lou.etat.z }),
         } : null,
         /**

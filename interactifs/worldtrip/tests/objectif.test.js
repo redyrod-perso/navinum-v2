@@ -11,7 +11,7 @@ import { lieuxDecouverts, lireLieux } from '../src/logique/carte.js';
 import { lieuxDuMonument, monumentsDuCarnet, pagesNouvelles } from '../src/logique/monuments.js';
 import { planDuNiveau } from '../src/logique/niveaux.js';
 import { choisirMonument, dansLaPhrase, lieuObtenu, monumentsRestants, nomDuRepere, texteObjectif } from '../src/logique/objectif.js';
-import { decalageEtiquette, placeLibre, texteDemiTour, texteRepere } from '../src/logique/vue.js';
+import { decalageEtiquette, placeLibre, texteRepere } from '../src/logique/vue.js';
 
 const lire = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
 const NIVEAUX = JSON.parse(lire('../public/navinum.json')).configSchema['x-navinum'].difficultes.niveaux.map((n) => n.id);
@@ -61,7 +61,7 @@ test('objectif : le plus proche, stable, jamais dans un quartier fermé ; phrase
     assert.equal(texteObjectif({ reste: 2, monument: fort }), 'Il te reste 2 monuments à découvrir. Le plus proche : le fort, à voir depuis le quai');
     assert.equal(texteObjectif(null), '');
     assert.deepEqual([nomDuRepere(cailhau), nomDuRepere(fort)], ['La porte Cailhau', 'Lieu b']);
-    assert.deepEqual(["L'hôtel", 'Les halles', 'Notre-Dame', 'Lavoir'].map(dansLaPhrase), ["l'hôtel", 'les halles', 'Notre-Dame', 'Lavoir']);
+    assert.deepEqual(["L'hôtel", 'Les halles', 'Un baril', 'Notre-Dame', 'Lavoir', 'Lena'].map(dansLaPhrase), ["l'hôtel", 'les halles', 'un baril', 'Notre-Dame', 'Lavoir', 'Lena']);
 });
 
 test('avis : un à la fois, dans l’ordre ; il attend la fin d’un panneau sans perdre son temps d’affichage', () => {
@@ -103,11 +103,10 @@ test('page nouvelle : gardée en mémoire jusqu’à son ouverture, réunie à c
     assert.deepEqual(monumentsDuCarnet([d], vide).pages.filter((p) => p.nouveau), []);
 });
 
-test('repère d’un monument : son nom et sa distance, « demi-tour » dans le dos, jamais sous les boutons de droite', () => {
-    const p = { libelle: 'La porte Cailhau', distance: 235, mission: 'monument', ecran: null };
+test('repère d’un monument : son nom et sa distance, jamais sous les boutons de droite', () => {
+    const p = { libelle: 'La porte Cailhau', distance: 235, mission: 'monument', principal: true, ecran: null };
     assert.equal(texteRepere(p), 'La porte Cailhau · 235 m');
     assert.equal(texteRepere({ ...p, cache: true }), 'La porte Cailhau\nderrière le bâtiment · 235 m');
-    assert.equal(texteDemiTour([p]), 'demi-tour · 235 m');
     // Portrait, 375 px : colonne de boutons de 323 à 367 px
     const colonne = { gauche: 323, haut: 60, droite: 367, bas: 300 };
     const bord = (x, haut) => {

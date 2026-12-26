@@ -233,6 +233,7 @@ class JeuWorldTripMissionsTest extends WebTestCase
         $racine = static::getContainer()->getParameter('kernel.project_dir');
         $sans = [];
         $avec = 0;
+        $avant = 0;
         foreach (Yaml::parseFile("$racine/".self::JEU)['parcours'] as $parcours) {
             foreach ($parcours['interactifs'][0]['config']['destinations'] as $destination) {
                 $plan = json_decode((string) file_get_contents("$racine/interactifs/worldtrip/src/scenes/{$destination['scene']}/plan.json"), true);
@@ -244,7 +245,11 @@ class JeuWorldTripMissionsTest extends WebTestCase
                     foreach ($mission['etapes'] as $k => $etape) {
                         $ici = "{$mission['id']}, étape ".($k + 1);
                         if ('collecte' !== $etape['type']) {
-                            $this->assertArrayNotHasKey('ouChercher', $etape, $ici);
+                            // Objet à ramasser avant de répondre (#690) : posé là
+                            if (isset($etape['ouChercher'])) {
+                                ++$avant;
+                                $this->assertContains($etape['ouChercher'], array_column($destination['objets'], 'emplacement'), $ici);
+                            }
                             continue;
                         }
                         if (!isset($etape['ouChercher'])) {
@@ -262,6 +267,7 @@ class JeuWorldTripMissionsTest extends WebTestCase
             }
         }
         $this->assertSame(9, $avec);
+        $this->assertSame(2, $avant);
         $this->assertEqualsCanonicalizing([
             'etal-de-rosa, étape 3', // devinette : quel objet garde l'huile ?
             'filet-de-marco, étape 2', // « quelque part sur le port »

@@ -6,7 +6,8 @@ import { directionMonde } from '../src/logique/deplacement.js';
 import { DUREE_DIRECTION, ENTRE_DEUX, PORTEE_DEVANT, STABLE, coteOuAller, suiviDirection } from '../src/logique/direction.js';
 
 const moi = { x: 0, z: 0 };
-const marques = (m = {}) => ({ offres: new Set(), cible: null, ...m });
+const marques = (m = {}) => ({ offres: new Set(), ...m });
+const but = (cible) => ({ type: 'etape', cible });
 const pnj = (x, z, id = 'rosa') => ({ id, type: 'pnj', x, z });
 /** Il court et regarde vers +z (angle 0) : la droite de l'écran est vers −x. */
 const cote = (points, plus = {}) => coteOuAller({ position: moi, angle: 0, lacet: 0, points, marques: marques(), vus: new Set(), ...plus });
@@ -22,22 +23,22 @@ test('gauche, droite, demi-tour : le côté est celui de l’écran, comme au jo
 
 test('rien si un point utile est devant, jusqu’à 80 m ; un point déjà vu ne compte pas', () => {
     const derriere = pnj(0, -20, 'but');
-    const plus = { marques: marques({ cible: 'but' }) };
+    const plus = { objectif: but(derriere) };
     assert.equal(cote([derriere], plus), 'demi-tour');
     assert.equal(cote([derriere, pnj(10, 60)], plus), null);
     assert.equal(cote([derriere, pnj(0, PORTEE_DEVANT + 5)], plus), 'demi-tour');
     assert.equal(cote([derriere, pnj(60, 40)], plus), 'demi-tour', 'hors du cône');
     assert.equal(cote([derriere, pnj(10, 60)], { ...plus, vus: new Set(['rosa']) }), 'demi-tour');
-    assert.equal(cote([derriere, pnj(10, 60)], { marques: marques({ cible: 'but', offres: new Set(['rosa']) }), vus: new Set(['rosa']) }), null, 'une mission à confier');
+    assert.equal(cote([derriere, pnj(10, 60)], { ...plus, marques: marques({ offres: new Set(['rosa']) }), vus: new Set(['rosa']) }), null, 'une mission à confier');
     assert.equal(cote([derriere, { ...pnj(10, 60), type: 'objet' }], { ...plus, vus: new Set(['rosa']) }), null, 'un objet à trouver');
 });
 
 test('rien si la cible est déjà dans cette direction, même loin, si tout est vu, ou si on ne sait pas où chercher', () => {
-    assert.equal(cote([pnj(0, 200, 'but')], { marques: marques({ cible: 'but' }) }), null);
+    assert.equal(cote([], { objectif: but(pnj(0, 200, 'but')) }), null);
     assert.equal(cote([pnj(0, -20)], { vus: new Set(['rosa']) }), null);
     assert.equal(cote([]), null);
-    assert.equal(cote([pnj(0, -20)], { marques: marques({ recherche: { lieu: null } }) }), null);
-    assert.equal(cote([], { marques: marques({ recherche: { lieu: { x: 30, z: 0 } } }) }), 'gauche');
+    assert.equal(cote([pnj(0, -20)], { objectif: { type: 'recherche', cible: null } }), null);
+    assert.equal(cote([], { objectif: { type: 'recherche', cible: { x: 30, z: 0 } } }), 'gauche');
 });
 
 /** Suit la bulle de 0 à `duree` ms ; `a(t)` : ce qui change. Rend les périodes affichées { cote, de, a }. */

@@ -145,8 +145,8 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 .wt-hud__nouveau[hidden] { display: none; }
 .wt-hud__bouton--nouveau { animation: wt-carnet-nouveau 0.6s var(--nv-courbe) 2; }
 @keyframes wt-carnet-nouveau { 25% { rotate: -10deg; scale: 1.12; } 75% { rotate: 10deg; scale: 1.12; } }
-/* Objectif sans mission en cours (#685), à la place de la mission ; carte d'avis dessous */
-.wt-objectif, .wt-avis {
+/* Carte d'avis (#685), sous la ligne « À faire » */
+.wt-avis {
     display: flex;
     align-items: center;
     gap: var(--nv-esp-2);
@@ -167,9 +167,8 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     cursor: pointer;
     pointer-events: auto;
 }
-.wt-objectif[hidden], .wt-avis[hidden] { display: none; }
-.wt-objectif:focus-visible, .wt-avis:focus-visible { outline: 3px solid var(--nv-focus); outline-offset: 2px; }
-.wt-objectif .wt-icone { color: var(--nv-turquoise); }
+.wt-avis[hidden] { display: none; }
+.wt-avis:focus-visible { outline: 3px solid var(--nv-focus); outline-offset: 2px; }
 .wt-avis { border: 2px solid var(--nv-or); background: var(--nv-surface-haute); animation: wt-avis-entree var(--nv-duree) var(--nv-courbe-rebond); }
 .wt-avis:disabled { cursor: default; opacity: 1; }
 .wt-avis__signe { display: flex; color: var(--nv-or); }
@@ -451,6 +450,9 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     line-height: 1.4;
 }
 .wt-repere__signe[hidden] { display: none; }
+/* Missions que la ligne « À faire » ne conseille pas maintenant (#690) */
+.wt-repere--discret { opacity: 0.65; }
+.wt-repere--discret .wt-repere__signe { scale: 0.75; }
 /* Monument à découvrir (#685) : turquoise, comme son compteur */
 .wt-repere--monument .wt-repere__losange { background: var(--nv-turquoise); }
 .wt-repere--monument .wt-repere__etiquette { bottom: 40px; border: 1px solid var(--nv-turquoise); }
@@ -638,10 +640,6 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 720px) {
     .wt-hud__boutons:has(.wt-voix__parler:not([hidden])) { flex-wrap: wrap; max-width: calc(4 * 44px + 3 * var(--nv-esp-1)); row-gap: var(--nv-esp-1); }
     .wt-hud__boutons .wt-voix__parler, .wt-hud__boutons .wt-voix__son, .wt-hud__boutons .wt-voix__ecouter { order: 1; }
-    /* pastilles de l'équipe sous la capsule, à gauche de cette ligne (sinon sur le zoom) */
-    .wt-hud:has(.wt-voix__parler:not([hidden])) { grid-template-areas: "infos score boutons" "infos equipe boutons"; }
-    /* Boutons sur deux rangées : la carte d'avis (#685) passe dessous */
-    .wt-hud:has(.wt-voix__parler:not([hidden])) .wt-hud__infos:has(.wt-consignes:not([hidden])) .wt-avis { top: calc(2 * 44px + 2 * var(--nv-esp-1)); }
 }
 .wt-nom { position: absolute; top: 0; left: 0; will-change: transform; }
 .wt-nom[hidden] { display: none; }
@@ -671,19 +669,17 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 }
 .wt-nom--estompe { opacity: 0.5; }
 
-/* Missions (#392) : bandeau de la mission en cours sous le titre du HUD (pastille repliable en paysage court) */
-/* Mission en cours (#513) : une ligne « ! Titre 2/3 · consigne… » bordée d'or, le détail déplié dessous */
+/* Ligne « À faire » (#690) : pastille, quoi faire, distance et flèche ; la mission en liste dépliée dessous */
 .wt-mission { position: relative; width: 100%; max-width: 36rem; margin: 0; }
-.wt-mission[hidden] { display: none; }
 .wt-mission__pastille {
     display: flex;
     align-items: center;
     gap: var(--nv-esp-2);
     width: 100%;
     min-height: 44px;
-    padding: 0 var(--nv-esp-2) 0 var(--nv-esp-1);
+    padding: var(--nv-esp-1) var(--nv-esp-2) var(--nv-esp-1) var(--nv-esp-1);
     border: 2px solid var(--nv-or);
-    border-radius: var(--nv-rayon-rond);
+    border-radius: var(--nv-rayon);
     background: var(--wt-fond-hud);
     box-shadow: var(--nv-ombre);
     color: var(--nv-texte);
@@ -704,25 +700,54 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     color: var(--nv-nuit-900);
     font-weight: var(--nv-graisse-forte);
 }
-.wt-mission__ligne { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wt-mission__etape { color: var(--nv-texte-doux); font-variant-numeric: tabular-nums; }
-.wt-mission__chevron { width: 20px; height: 20px; transition: rotate var(--nv-duree) var(--nv-courbe); }
+/* Quoi faire et où, sur deux lignes au plus (LIGNE_MAX de src/logique/objectif.js : jamais coupé en pratique) */
+.wt-mission__ligne {
+    flex: 1;
+    min-width: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    line-height: 1.25;
+    font-size: var(--nv-taille-petite);
+    font-weight: var(--nv-graisse-forte);
+}
+.wt-mission__etiquette { color: var(--nv-texte-doux); font-weight: normal; }
+.wt-mission__signe .wt-icone { width: 18px; height: 18px; }
+.wt-mission__vers { flex: none; display: flex; align-items: center; gap: 2px; color: var(--nv-or); font-size: var(--nv-taille-petite); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wt-mission__vers[hidden], .wt-mission__fleche[hidden] { display: none; }
+.wt-mission__fleche { display: flex; }
+.wt-mission--nouveau .wt-mission__pastille { animation: wt-mission-nouveau 0.7s var(--nv-courbe) 2; }
+@keyframes wt-mission-nouveau { 40% { scale: 1.04; background: var(--nv-surface-haute); border-color: var(--nv-corail); } }
+.wt-jeu--reduit .wt-mission--nouveau .wt-mission__pastille { animation: none; }
+.wt-mission__detail p { margin: 0; }
+.wt-mission__chevron { flex: none; width: 20px; height: 20px; transition: rotate var(--nv-duree) var(--nv-courbe); }
 .wt-mission--ouvert .wt-mission__chevron { rotate: 180deg; }
 .wt-jeu--reduit .wt-mission__chevron { transition: none; }
 .wt-mission__detail {
     margin-top: var(--nv-esp-1);
     padding: var(--nv-esp-2) var(--nv-esp-3);
     border-radius: var(--nv-rayon);
-    background: var(--wt-fond-hud);
+    background: color-mix(in srgb, var(--nv-fond-profond) 94%, transparent);
     color: var(--nv-texte);
+    max-height: min(22rem, 100dvh - 9rem);
+    overflow: auto;
+    overscroll-behavior: contain;
+    pointer-events: auto;
 }
 .wt-mission:not(.wt-mission--ouvert) .wt-mission__detail { display: none; }
 .wt-mission__titre { margin: 0; font-weight: var(--nv-graisse-forte); }
 .wt-mission__consigne { margin: 0; }
-.wt-mission__barre { list-style: none; display: flex; gap: 4px; margin: var(--nv-esp-1) 0; padding: 0; }
-.wt-mission__pas { flex: 1; height: 6px; border-radius: var(--nv-rayon-rond); background: var(--nv-surface-haute); }
-.wt-mission__pas--fait { background: var(--nv-progression); }
-.wt-mission__pas--courant { background: var(--nv-or); }
+.wt-mission__liste { list-style: none; display: grid; gap: var(--nv-esp-1); margin: var(--nv-esp-1) 0 0; padding: 0; }
+.wt-mission__pas { display: flex; gap: var(--nv-esp-2); }
+.wt-mission__etat { flex: none; display: grid; place-items: center; width: 18px; height: 18px; box-sizing: border-box; border: 2px solid var(--nv-texte-doux); border-radius: 50%; }
+.wt-mission__etat .wt-icone { width: 12px; height: 12px; }
+.wt-mission__pas--faite, .wt-mission__pas--suivante { color: var(--nv-texte-doux); }
+.wt-mission__pas--faite .wt-mission__etat { border-color: var(--nv-progression); color: var(--nv-progression); }
+.wt-mission__pas--en-cours { font-weight: var(--nv-graisse-forte); }
+.wt-mission__pas--en-cours .wt-mission__etat { border-color: var(--nv-or); background: var(--nv-or); }
+.wt-mission__actions { display: flex; flex-wrap: wrap; gap: var(--nv-esp-2); margin-top: var(--nv-esp-2); }
+.wt-mission__actions .nv-bouton { min-height: 44px; padding-inline: var(--nv-esp-3); font-size: var(--nv-taille-petite); }
 /* Panneaux de mission : leurs textes défilent seuls, les boutons restent visibles (comme le carnet) */
 .wt-panneau--defile[open] { display: flex; flex-direction: column; overflow: hidden; }
 .wt-panneau--defile .wt-panneau__corps { display: flex; flex-direction: column; min-height: 0; }
@@ -833,8 +858,14 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 @media (max-width: 600px), (orientation: landscape) and (max-height: 500px) {
     .wt-progression__detail { display: none; }
     .wt-jeu:has(.wt-action:not([hidden])) .wt-progression__etiquette { visibility: hidden; }
-    .wt-hud__libelle, .wt-compagnon__nom { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .wt-hud__libelle, .wt-compagnon__nom, .wt-mission__etiquette { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .wt-hud__boutons .wt-hud__bouton { width: 44px; padding: 0; }
+    /* Ligne « À faire » (#690) : flèche au-dessus de la distance, le texte garde la largeur */
+    .wt-mission__pastille { gap: 6px; }
+    .wt-mission__ligne { font-weight: normal; }
+    .wt-mission__vers { flex-direction: column; gap: 0; line-height: 1.1; }
+    .wt-mission__fleche .wt-icone { width: 18px; height: 18px; }
+    .wt-mission__chevron { width: 14px; height: 14px; }
     .wt-score__compteur { padding: 0 6px; }
     .wt-score__nombre { font-size: calc(var(--nv-taille) * 1.125); }
     .wt-titre { font-size: var(--nv-taille-titre-2); }
@@ -852,6 +883,13 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     .wt-hud__boutons { flex-direction: column; }
     .wt-hud__infos { justify-self: stretch; justify-items: stretch; width: auto; }
     .wt-titre { font-size: var(--nv-taille-titre-3); }
+    /* Ligne « À faire » (#690) : le chevron passe sur le bord du bas, le texte prend sa place */
+    .wt-mission__pastille { position: relative; }
+    .wt-mission__signe { width: 26px; height: 26px; }
+    .wt-mission__chevron { position: absolute; bottom: -8px; left: calc(50% - 8px); width: 16px; height: 16px; border-radius: 50%; background: var(--nv-or); color: var(--nv-nuit-900); }
+}
+@media (orientation: portrait) and (max-width: 400px) {
+    .wt-mission__ligne { font-size: 0.8125rem; }
 }
 
 /* Téléphone en portrait */
@@ -874,12 +912,7 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     .wt-hud {
         left: calc(var(--wt-coins) + env(safe-area-inset-left));
         grid-template-columns: minmax(0, 1fr) auto auto;
-        /* Les infos descendent (carte d'avis, #685) sans pousser l'équipe */
-        grid-template-areas: "infos score boutons" "infos . equipe";
-        grid-template-rows: auto 1fr;
-    }
-    /* Sans mission en cours (#685) : l'objectif et la carte d'avis, trop longs pour la place de la mission, passent sous la capsule */
-    .wt-hud:has(.wt-mission[hidden]):has(:is(.wt-objectif, .wt-avis):not([hidden])) {
+        /* La ligne « À faire » (#690) se lit en entier : sous la capsule, où elle a la place ; les infos descendent sans pousser l'équipe */
         grid-template-areas: ". score boutons" "infos infos boutons" "infos infos equipe";
         grid-template-rows: auto auto 1fr;
     }
@@ -888,8 +921,11 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     .wt-hud__infos { position: relative; }
     .wt-hud__infos:has(.wt-consignes:not([hidden])) .wt-avis { position: absolute; top: calc(44px + var(--nv-esp-1)); left: calc(min(16rem, 45vw) + var(--nv-esp-2)); width: min(16rem, 45vw); }
     .wt-hud__infos { justify-self: stretch; justify-items: start; width: auto; }
-    .wt-consignes { min-width: min(16rem, 45vw); } /* plus large que la mission, sous la capsule : moins haut sur la scène (#592) */
-    .wt-mission { max-width: 22rem; }
+    .wt-consignes { width: min(16rem, 45vw); } /* plus large que la mission, sous la capsule : moins haut sur la scène (#592) */
+    .wt-mission { max-width: 22rem; min-width: min(22rem, 52vw); } /* plus large que sa colonne sur un petit écran */
+    /* Dépliée, elle va jusqu'en bas : la mini-carte et l'étiquette de progression lui laissent la place */
+    .wt-mission__detail { max-height: calc(100dvh - 8.5rem); }
+    .wt-jeu:has(.wt-mission--ouvert) :is(.wt-mini, .wt-progression__etiquette) { visibility: hidden; }
     .wt-titre { max-width: calc(100% - 2 * (var(--wt-coins) + 44px + 2 * var(--nv-esp-2))); } /* hors des boutons de zoom */
     .wt-chargement { padding: var(--nv-esp-3); width: min(44rem, 100%); }
     .wt-chargement h1 { font-size: var(--nv-taille-titre-3); margin: 0; }
@@ -938,6 +974,11 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     .wt-etape__choix--objets { overflow: auto; min-height: 0; overscroll-behavior: contain; grid-template-columns: 1fr; }
     .wt-etape__donne .wt-etape__objet { width: 32px; height: 24px; }
     .wt-etape__encart, .wt-etape__savais { padding: var(--nv-esp-1) var(--nv-esp-2); }
+}
+/* À plusieurs, en paysage étroit : boutons sur deux rangées (la voix), pastilles de l'équipe à gauche de la capsule
+   (dessous : sur la ligne « À faire » ou sur le zoom) */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 720px) {
+    .wt-hud:has(.wt-voix__parler:not([hidden])) { grid-template-areas: "equipe score boutons" "infos infos boutons" "infos infos ."; }
 }
 
 /* Compagnon de voyage (#484) : tête dessinée, bouton du HUD, bulle, pastille « Lou te montre… », panneau « Demander à Lou » */
@@ -1024,8 +1065,6 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     font-variant-numeric: tabular-nums;
 }
 .wt-guide[hidden] { display: none; }
-/* Cible de la mission dans le dos du joueur (#673) */
-.wt-demi-tour { border-color: var(--nv-corail); }
 .wt-demande__tete { display: flex; align-items: center; gap: var(--nv-esp-2); margin-top: 0; }
 .wt-demande__actions { display: flex; flex-wrap: wrap; gap: var(--nv-esp-2); }
 .wt-demande__bouton { min-height: 44px; }
@@ -1033,6 +1072,7 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
     .wt-titre, .wt-titre--cache, .wt-mission__chevron { transition: none; }
+    .wt-mission--nouveau .wt-mission__pastille { animation: none; }
     .wt-score__compteur--gagne .wt-score__gain { display: none; }
     .wt-bulle--entree, .wt-etape__bulle { animation: none; }
     .wt-chargement__barre::-webkit-progress-value { transition: none; }

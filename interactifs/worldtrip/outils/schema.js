@@ -387,6 +387,12 @@ function emplacementsTous(title, description, vide = 'Le personnage qui confie l
     return choixParmi(title, liste.map((e) => e.id), liste.map((e) => e.libelle), { description, default: '' });
 }
 
+/** Lieux des cartes de toutes les scènes (« Va voir… », #690) : ceux qu'on découvre en s'en approchant. */
+function lieuxTous(title, description) {
+    const liste = [{ id: '', libelle: 'Aucun' }, ...plans.flatMap((p) => (p.lieux ?? []).map((l) => ({ id: `${p.id}/${l.id}`, libelle: `${p.titre} · ${l.nom}` })))];
+    return choixParmi(title, liste.map((l) => l.id), liste.map((l) => l.libelle), { description, default: '' });
+}
+
 /** Réponses possibles d'une étape : le numéro d'un choix (quiz, dialogue) ou l'emplacement d'un objet (collecte). */
 function reponsesPossibles() {
     const objets = plans.flatMap((p) => p.emplacements.filter((e) => e.pour.includes('objet'))
@@ -410,10 +416,17 @@ const etape = () => ({
         emplacement: emplacementsTous('Où se joue l\'étape', 'Le personnage (quiz, dialogue, collecte) ou l\'objet (quiz) de cette '
             + 'destination devant lequel l\'étape se joue. Vide : le personnage qui confie la mission. Collecte : le personnage '
             + 'à qui rapporter l\'objet. Un objet déjà mis dans le carnet : l\'étape se joue avec le personnage de la mission.'),
-        ouChercher: emplacementsTous('Où chercher l\'objet (collecte, facultatif)', 'L\'endroit de cette destination vers lequel le compagnon '
+        ouChercher: emplacementsTous('Où chercher l\'objet (facultatif)', 'Collecte, ou objet à ramasser avant de répondre à un quiz ou à un dialogue. L\'endroit de cette destination vers lequel le compagnon '
             + 'et le repère de mission mènent tant que l\'objet n\'est pas trouvé. À remplir seulement si la mission dit déjà où il est : '
             + 'ce champ est visible par le joueur. Choisissez de préférence un endroit voisin de l\'objet (à moins de '
             + `${RAYON_RECHERCHE} m), comme le personnage qui le vend. Vide : le compagnon dit que l'objet reste à trouver.`, 'Non précisé'),
+        aChercher: chaine('Objet à trouver, en quelques mots (facultatif)', 0, 40, {
+            description: 'Avec son article, pour la ligne « À faire » : « le billet de tramway » donne « Trouve le billet de tramway ». Visible par '
+                + 'le joueur : pas plus précis que la consigne. Vide : « Cherche ce que Jules demande ».',
+        }),
+        aVoir: lieuxTous('Lieu à voir avant de répondre (quiz, dialogue, facultatif)', 'Un lieu de la carte de cette destination : la ligne '
+            + '« À faire », le repère et le compagnon y mènent d\'abord, puis au personnage une fois ce lieu découvert. À remplir quand la consigne '
+            + 'dit « Va voir…, puis réponds ».'),
         texte: chaine('Question ou réplique', 1, 400, {
             description: 'Quiz : la question. Dialogue : ce que dit le personnage. Collecte : ce qu\'il dit quand le joueur revient le voir.',
             format: 'textarea',

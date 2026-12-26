@@ -4,7 +4,7 @@
  * la pastille « Lou te montre Rosa · 9 m » et le panneau « Demander à Lou ». Décisions : src/logique/compagnon.js.
  */
 import { el } from '../affichage/dom.js';
-import { placerBulle } from '../logique/compagnon.js';
+import { ecarterBulle, placerBulle } from '../logique/compagnon.js';
 import { ouvrirPanneau } from './panneau.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -40,11 +40,12 @@ export function boutonCompagnon(nom, onclick) {
 }
 
 /**
- * Bulle du compagnon, dans le calque des repères (visuelle : chaque parole est aussi annoncée, main.js). Rend
+ * Bulle du compagnon, dans le calque des repères (visuelle : chaque parole est aussi annoncée, main.js).
+ * `obstacles()` : éléments qu'elle ne couvre pas et qui ne la couvrent pas (boutons, ligne « À faire », #690). Rend
  * { noeud, visible, montrer(texte, duree), placer(projection, ecran), cacher() } ; une seule bulle à la fois (la nouvelle
  * remplace l'ancienne).
  */
-export function bulleCompagnon() {
+export function bulleCompagnon({ obstacles = () => [] } = {}) {
     const texte = el('span', { class: 'wt-bulle__texte' });
     const fleche = el('span', { class: 'wt-bulle__fleche' });
     const noeud = el('div', { class: 'wt-bulle', hidden: true }, texte, fleche);
@@ -72,9 +73,20 @@ export function bulleCompagnon() {
                 p.x = Math.min(Math.max(p.x, demi), Math.max(demi, ecran.largeur - demi));
                 p.y = Math.max(p.y, noeud.offsetHeight + 8);
             }
-            noeud.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
             // Hors champ : collée au bord, la flèche du côté du compagnon (styles.css, `data-bord`)
             noeud.dataset.bord = p.bord ?? '';
+            const l = noeud.offsetWidth;
+            const h = noeud.offsetHeight;
+            // Coin haut gauche, selon l'ancrage de styles.css (`translate` de .wt-bulle)
+            const gauche = p.x - ({ gauche: 0, droite: l }[p.bord] ?? l / 2);
+            const haut = p.y - ({ haut: 0, gauche: h / 2, droite: h / 2 }[p.bord] ?? h);
+            const cadre = noeud.offsetParent.getBoundingClientRect();
+            const genes = obstacles().filter((o) => o && o.getClientRects().length).map((o) => o.getBoundingClientRect())
+                .map((r) => ({ gauche: r.left - cadre.left, haut: r.top - cadre.top, droite: r.right - cadre.left, bas: r.bottom - cadre.top }));
+            const { dx, dy } = ecarterBulle({ gauche, haut, droite: gauche + l, bas: haut + h }, genes, ecran);
+            noeud.style.transform = `translate(${(p.x + dx).toFixed(1)}px, ${(p.y + dy).toFixed(1)}px)`;
+            // Écartée, la flèche ne montrerait plus le compagnon
+            fleche.hidden = Math.abs(dy) > 1 || Math.abs(dx) > 1;
         },
         cacher() {
             clearTimeout(minuterie);

@@ -1,7 +1,8 @@
 /*
  * Phrases du compagnon (#484) : 3 à 5 par situation, tirées au hasard sans répéter la dernière dite dans la même
  * situation. Remplacements : `{nom}` (nom du compagnon, configuration), `{lieu}` (titre de la destination), `{pnj}`
- * (nom du point d'intérêt montré : personnage, objet, sortie). Génériques : aucune ne dépend d'une solution ni d'un
+ * (nom du point d'intérêt montré : personnage, objet, sortie), `{quoi}` (l'objet à trouver) et `{cote}` (« à gauche »,
+ * « devant nous »… : après « c’est »). Génériques : aucune ne dépend d'une solution ni d'un
  * jeu de données. Sans DOM (testé par `npm test`).
  */
 
@@ -12,6 +13,69 @@ export const REPLIQUES = {
         '{lieu}… J’avais hâte de voir ça !',
         'Nous y voilà : {lieu}. On explore ?',
         'Ouvre l’œil : {lieu} cache sûrement des trésors.',
+    ],
+    /**
+     * L'objectif courant (#690), dit de lui-même à l'arrivée, après chaque étape et entre deux missions ; une situation par type
+     * d'objectif (src/logique/objectif.js). Le personnage qui a une mission à confier :
+     */
+    objectifOffre: [
+        'Allons voir {pnj}, c’est {cote} !',
+        '{pnj} cherche de l’aide. On y va ? C’est {cote}.',
+        'Je crois qu’on a besoin de nous : {pnj}, c’est {cote}.',
+    ],
+    /** L'objet à trouver, quand on sait où. */
+    objectifRecherche: [
+        'Il nous faut {quoi}. Cherchons par là, c’est {cote} !',
+        'Trouvons {quoi} : je crois que c’est {cote}.',
+        'À nous de trouver {quoi} ! C’est {cote}.',
+    ],
+    /** L'objet à trouver, sans savoir où. */
+    objectifRechercheSansLieu: [
+        'Il nous faut {quoi}. Ouvrons l’œil !',
+        'À nous de trouver {quoi} ! Je ne sais pas où…',
+        'Cherchons bien : il nous faut {quoi}.',
+    ],
+    /** L'objet est peut-être le bon : le montrer au personnage. */
+    objectifRapport: [
+        'Allons montrer notre trouvaille : {pnj}, c’est {cote}.',
+        'Retournons voir {pnj}, c’est {cote} !',
+        'On a de quoi aider, je crois ! {pnj}, c’est {cote}.',
+    ],
+    /** Un lieu à voir, ou un objet à examiner. */
+    objectifVoir: [
+        'Allons voir {pnj}, c’est {cote}.',
+        'Et si on regardait {pnj} de plus près ? C’est {cote}.',
+        'Viens, on va voir {pnj} ! C’est {cote}.',
+    ],
+    /** Le personnage qui attend la réponse. */
+    objectifEtape: [
+        '{pnj} attend notre réponse, c’est {cote}.',
+        'Allons répondre : {pnj}, c’est {cote}.',
+        'La suite de la mission, c’est {cote} : {pnj} nous attend.',
+    ],
+    /** Un monument pas encore dans le carnet. */
+    objectifMonument: [
+        'Il manque {pnj} dans notre carnet. C’est {cote} !',
+        'On va voir {pnj} ? C’est {cote}.',
+        'Encore une page à trouver : {pnj}, c’est {cote}.',
+    ],
+    /** Niveau terminé, le suivant est à portée (« À faire » a le bouton). */
+    objectifNiveau: [
+        'On a tout fait ici ! On passe au niveau {pnj} ?',
+        'Quel voyage ! Le niveau {pnj} nous attend.',
+        'On tente le niveau {pnj} ? Touche « À faire ».',
+    ],
+    /** Destination terminée, la suivante attend. */
+    objectifSortie: [
+        'En route pour la suite du voyage, c’est {cote} !',
+        'On a fini ici. Le départ, c’est {cote}.',
+        'La suite du voyage nous attend : c’est {cote}.',
+    ],
+    /** Le joueur s'éloigne de l'objectif, ou tourne sans s'en approcher (#690). */
+    detour: [
+        'On s’éloigne, je crois. Appuie sur mon bouton, je te montre le chemin.',
+        'Je peux marcher devant, si tu veux. Appuie sur mon bouton !',
+        'On tourne en rond ? Appuie sur mon bouton, je connais le chemin.',
     ],
     /** Un objet vient d'entrer dans le carnet. */
     objet: [
@@ -124,9 +188,12 @@ export const REPLIQUES = {
     ],
 };
 
-/** Remplace `{nom}`, `{lieu}` et `{pnj}` dans `phrase` (une valeur absente laisse un texte neutre). */
+const NEUTRE = { lieu: 'destination', quoi: 'ce qu’on nous demande', cote: 'par là' };
+
+/** Remplace les `{…}` de `phrase` (une valeur absente laisse un texte neutre) ; la première lettre reste une majuscule. */
 export function remplacer(phrase, valeurs = {}) {
-    return phrase.replace(/\{(nom|lieu|pnj)\}/g, (_, cle) => valeurs[cle] ?? (cle === 'lieu' ? 'destination' : 'ça'));
+    const texte = phrase.replace(/\{(nom|lieu|pnj|quoi|cote)\}/g, (_, cle) => valeurs[cle] ?? NEUTRE[cle] ?? 'ça');
+    return texte.charAt(0).toUpperCase() + texte.slice(1);
 }
 
 /**

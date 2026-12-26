@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { lireVoyage } from '../src/logique/voyage.js';
 import { lireMemoire, memoireAEcrire, OPTIONS_PAR_DEFAUT } from '../src/logique/carnet.js';
 import {
-    REACTION_COLLECTE, bandeauDeMission, choixEssaye, cleEpreuve, etapeDeLaPartie, etapeReussie, indiceRevele, lieuDeLEtape,
+    REACTION_COLLECTE, choixEssaye, cleEpreuve, etapeDeLaPartie, etapeReussie, indiceRevele, lieuDeLEtape,
     RAYON_RECHERCHE, marquesDeMission, missionAcceptee, missionAuPoint, missionDeLaPartie, missionReussie, missionsDuCarnet, missionsDuVoyage,
     rechercheDeLEtape, reponsesDeLEtape, tailleJson, xpDeMission, xpDesGains, xpDuVoyage, progressionDuVoyage,
 } from '../src/logique/missions.js';
@@ -111,23 +111,19 @@ test('ce que propose un point : mission à confier, étape en cours (objet ramas
     assert.equal(missionAuPoint(d, point('etal-poissons'), suivi), null, 'Rosa n’a plus de mission : son dialogue revient');
 });
 
-test('enchaînement d’une mission : essais grisés, indices gardés et comptés, explications, réussite ; bandeau', () => {
+test('enchaînement d’une mission : essais grisés, indices gardés et comptés, explications, réussite', () => {
     const [d] = lire({ destinations: [marche([mission('sardines', { etapes: [etape({ consigne: 'Un' }), etape({ consigne: 'Deux' }), etape({ consigne: 'Trois' })] })])] });
     const [m] = d.missions;
     let suivi = missionAcceptee({ reussies: [], enCours: null }, m);
-    assert.deepEqual(bandeauDeMission(m, suivi.enCours.etape), { titre: 'Mission sardines', etape: 1, total: 3, consigne: 'Un', faites: 0 });
     suivi = choixEssaye(choixEssaye(choixEssaye(suivi, 2), 3), 2);
     suivi = indiceRevele(suivi, 'Regarde la fiche.');
     assert.deepEqual(suivi.enCours, { id: 'sardines', etape: 0, essais: [2, 3], indices: ['Regarde la fiche.'], e: [], n: 1 });
     suivi = etapeReussie(suivi, 'Explication 1');
     assert.deepEqual(suivi.enCours, { id: 'sardines', etape: 1, essais: [], indices: [], e: ['Explication 1'], n: 1 }, 'étape suivante : essais et indices remis à zéro');
-    assert.deepEqual(bandeauDeMission(m, 1), { titre: 'Mission sardines', etape: 2, total: 3, consigne: 'Deux', faites: 1 });
     suivi = etapeReussie(indiceRevele(suivi, 'Indice 2'), ''); // étape sans explication : rien à garder
     suivi = etapeReussie(suivi, 'Explication 3');
-    assert.equal(bandeauDeMission(m, 3).faites, 3);
     suivi = missionReussie(suivi);
     assert.deepEqual(suivi, { reussies: [{ id: 'sardines', i: 2, e: ['Explication 1', 'Explication 3'] }], enCours: null });
-    assert.equal(bandeauDeMission(null, 0), null);
 });
 
 test('reprise : la partie retrouvée désigne la mission (épreuve et variante), l’étape est son score', () => {
@@ -298,15 +294,15 @@ test('repères de mission : « ! » sur les personnages qui en confient une (san
     ])] });
     const [sardines, olives] = d.missions;
     let suivi = { reussies: [], enCours: null };
-    assert.deepEqual(marquesDeMission(d, suivi), { offres: new Set(['etal-poissons', 'sous-arcade']), cible: null, recherche: null });
+    assert.deepEqual(marquesDeMission(d, suivi), { offres: new Set(['etal-poissons', 'sous-arcade']), cible: null, recherche: null, voir: null });
     suivi = missionAcceptee(suivi, sardines);
-    assert.deepEqual(marquesDeMission(d, suivi), { offres: new Set(), cible: 'devant-citrons', recherche: null }, 'une mission à la fois : pas d’autre « ! »');
+    assert.deepEqual(marquesDeMission(d, suivi), { offres: new Set(), cible: 'devant-citrons', recherche: null, voir: null }, 'une mission à la fois : pas d’autre « ! »');
     assert.equal(marquesDeMission(d, suivi, ['devant-citrons']).cible, 'etal-poissons', 'objet ramassé : chez le PNJ de la mission');
     suivi = etapeReussie(suivi, '');
-    assert.deepEqual(marquesDeMission(d, suivi), { offres: new Set(), cible: null, recherche: { lieu: null } }, 'collecte sans objet : il reste à trouver (#673)');
+    assert.deepEqual(marquesDeMission(d, suivi), { offres: new Set(), cible: null, recherche: { lieu: null }, voir: null }, 'collecte sans objet : il reste à trouver (#673)');
     assert.equal(marquesDeMission(d, suivi, ['devant-citrons']).cible, 'etal-poissons', 'un objet à montrer : le personnage à qui rapporter');
     suivi = missionReussie(etapeReussie(suivi, ''));
-    assert.deepEqual(marquesDeMission(d, suivi), { offres: new Set([olives.pnj]), cible: null, recherche: null });
+    assert.deepEqual(marquesDeMission(d, suivi), { offres: new Set([olives.pnj]), cible: null, recherche: null, voir: null });
 });
 
 test('collecte (#673) : on cherche à l’endroit dit par la mission, puis on va chez le personnage ; un mauvais objet n’y ramène pas', () => {
@@ -317,7 +313,7 @@ test('collecte (#673) : on cherche à l’endroit dit par la mission, puis on va
     const lieu = { id: e.id, x: e.x, z: e.z };
     let suivi = missionAcceptee({ reussies: [], enCours: null }, d.missions[0]);
     const bon = d.points.find((p) => p.type === 'objet' && Math.hypot(p.x - e.x, p.z - e.z) <= RAYON_RECHERCHE).id;
-    assert.deepEqual(marquesDeMission(d, suivi), { offres: new Set(), cible: null, recherche: { lieu } }, 'rien ramassé : où chercher, pas Rosa');
+    assert.deepEqual(marquesDeMission(d, suivi), { offres: new Set(), cible: null, recherche: { lieu }, voir: null }, 'rien ramassé : où chercher, pas Rosa');
     assert.equal(marquesDeMission(d, suivi, [bon]).cible, 'etal-poissons', 'objet ramassé là : chez Rosa');
     // Refusé par le serveur : ce n'était pas lui, on cherche encore
     suivi = choixEssaye(suivi, `marche/${bon}`);

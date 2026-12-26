@@ -7,7 +7,7 @@
  * Repère du jeu : voir deplacement.js. Le compagnon n'est jamais un obstacle pour le joueur (il n'est pas dans ses
  * obstacles) ; lui contourne les obstacles de la scène (trajet.js).
  */
-import { VITESSE_COURSE, VITESSE_MARCHE, allure, avancer, tournerVers } from './deplacement.js';
+import { VITESSE_COURSE, VITESSE_MARCHE, allure, avancer, ecartAngle, tournerVers } from './deplacement.js';
 import { PORTEE, angleVers, distance } from './proximite.js';
 import { chemin, commandeVers, ligneLibre, nouveauTrajet, suivreTrajet } from './trajet.js';
 
@@ -130,6 +130,8 @@ export function nouveauCompagnon(joueur, contexte) {
         attenteDite: -Infinity,
         /** Geste en cours : { nom, jusqua } */
         geste: null,
+        /** Point qu'il montre en annonçant l'objectif (#690) : { x, z, jusqua } */
+        regard: null,
     };
 }
 
@@ -284,7 +286,8 @@ export function pasCompagnon(c, joueur, contexte) {
         } else {
             c.progres = null;
             c.trajet = null;
-            if (d > 0.01) c.angle = tournerVers(c.angle, angleVers(c, joueur), dt * 0.4);
+            if (c.regard && maintenant < c.regard.jusqua) c.angle = tournerVers(c.angle, angleVers(c, c.regard), dt);
+            else if (d > 0.01) c.angle = tournerVers(c.angle, angleVers(c, joueur), dt * 0.4);
         }
     }
 
@@ -322,22 +325,34 @@ export function arreterGuide(c) {
 }
 
 /**
- * Cible de « Où aller ? », dans l'ordre : l'endroit où chercher l'objet demandé (`marques.recherche`, #673 : son `lieu`, ou
- * null si la configuration ne le dit pas), le lieu de l'étape en cours (`marques.cible`, repère de mission), le plus
- * proche des PNJ qui ont une mission à confier (`marques.offres`), puis le plus proche des objets pas encore trouvés
- * et des points d'intérêt pas encore vus (`vus` : ids des points déjà venus à portée). `points` : points présents
- * (objets ramassés retirés). Rend { point, raison: 'recherche' | 'etape' | 'offre' | 'decouverte' }, ou null (« On a tout
- * vu ici ! ») ; `point` est null quand l'objet reste à trouver sans qu'on sache où.
+ * Cible de « Où aller ? » : celle de l'objectif courant (`objectif`, src/logique/objectif.js : la même que la ligne « À faire », le
+ * repère et la carte, #690) ; sinon le plus proche des objets pas encore trouvés et des points d'intérêt pas encore vus (`vus` : ids
+ * des points déjà venus à portée). `points` : points présents (objets ramassés retirés). Rend { point, raison: le type de l'objectif
+ * ou 'decouverte' }, ou null (« On a tout vu ici ! ») ; `point` est null quand l'objet demandé reste à trouver sans qu'on sache où.
  */
-export function choisirCible({ position, points, marques = { offres: new Set(), cible: null }, vus = new Set() }) {
-    const proche = (liste) => liste.reduce((meilleur, p) => (!meilleur || distance(position, p) < distance(position, meilleur) ? p : meilleur), null);
-    if (marques.recherche) return { point: marques.recherche.lieu, raison: 'recherche' };
-    const etape = marques.cible ? points.find((p) => p.id === marques.cible) : null;
-    if (etape) return { point: etape, raison: 'etape' };
-    const offre = proche(points.filter((p) => marques.offres?.has(p.id)));
-    if (offre) return { point: offre, raison: 'offre' };
-    const decouverte = proche(points.filter((p) => p.type === 'objet' || !vus.has(p.id)));
+export function choisirCible({ position, points, objectif = null, vus = new Set() }) {
+    if (objectif?.cible || objectif?.type === 'recherche') return { point: objectif.cible, raison: objectif.type };
+    const [decouverte] = points.filter((p) => p.type === 'objet' || !vus.has(p.id)).sort((a, b) => distance(position, a) - distance(position, b));
     return decouverte ? { point: decouverte, raison: 'decouverte' } : null;
+}
+
+/** Durée (ms) pendant laquelle il regarde vers l'objectif qu'il annonce. */
+export const DUREE_REGARD = 2500;
+
+/** Il annonce l'objectif : tourné vers `cible`, avec un signe (#690). Sans effet s'il montre déjà le chemin. */
+export function montrerDirection(c, cible, maintenant, options) {
+    if (c.mode === 'guider') return;
+    c.regard = { x: cible.x, z: cible.z, jusqua: maintenant + DUREE_REGARD };
+    faireGeste(c, 'signe', maintenant, options);
+}
+
+/** De quel côté est `cible`, vu de la caméra (`lacet`), pour une phrase « c'est … » ; tout près, « juste ici ». */
+export function direCote(position, lacet, cible) {
+    if (distance(position, cible) <= 2 * PORTEE) return 'juste ici';
+    const ecart = ecartAngle(lacet, angleVers(position, cible));
+    if (Math.abs(ecart) <= Math.PI / 4) return 'devant nous';
+    if (Math.abs(ecart) >= (3 * Math.PI) / 4) return 'derrière nous';
+    return ecart > 0 ? 'à gauche' : 'à droite'; // la droite de l'écran est à −90° de la vue (deplacement.js directionMonde())
 }
 
 /* ------------------------------------------------------------------------------------------------------------
@@ -436,4 +451,92 @@ export function veilleImmobile() {
             return true;
         },
     };
+}
+
+/** Aide proposée au joueur qui se perd (#690) : temps (ms) entre deux propositions, doublé à chaque refus, `refusMax` fois au plus ; distances en m. */
+export const AIDE = { entre: 60000, refusMax: 3, sansProgres: 60, eloigne: 30, progres: 2, pres: 15 };
+
+/**
+ * Veille du joueur qui s'éloigne de l'objectif ou tourne sans s'en approcher : `pas(position, objectif, { occupe })` rend vrai quand il
+ * s'est éloigné de AIDE.eloigne m, ou a marché AIDE.sansProgres m sans gagner AIDE.progres m ; puis repart de zéro. À moins de
+ * AIDE.pres m, il cherche sur place : rien à dire. Téléportation, autre objectif ou panneau : elle repart aussi.
+ */
+export function veilleDetour() {
+    let suivi = null;
+    return {
+        pas(position, objectif, { occupe = false } = {}) {
+            const cible = objectif?.cible;
+            if (occupe || !cible) {
+                suivi = null;
+                return false;
+            }
+            const d = distance(position, cible);
+            const cle = `${objectif.cle}|${cible.id}`;
+            const fait = suivi ? distance(suivi, position) : 0;
+            const neuf = () => { suivi = { cle, x: position.x, z: position.z, meilleur: d, parcouru: 0 }; };
+            if (suivi?.cle !== cle || fait > 5 || d <= AIDE.pres || d < suivi.meilleur - AIDE.progres) {
+                neuf();
+                return false;
+            }
+            Object.assign(suivi, { x: position.x, z: position.z, parcouru: suivi.parcouru + fait });
+            if (suivi.parcouru < AIDE.sansProgres && d < suivi.meilleur + AIDE.eloigne) return false;
+            neuf();
+            return true;
+        },
+    };
+}
+
+/**
+ * Rythme des propositions d'aide (joueur immobile ou perdu) : une par minute au plus, et de moins en moins après un refus : « Rien,
+ * merci », ou une proposition restée sans réponse. « Où aller ? » remet le rythme de départ.
+ */
+export function suiviAide() {
+    let refus = 0;
+    let derniere = -Infinity;
+    let sansReponse = false;
+    const refuser = () => { refus = Math.min(AIDE.refusMax, refus + 1); };
+    return {
+        peut: (maintenant) => maintenant - derniere >= AIDE.entre * 2 ** (refus + (sansReponse && refus < AIDE.refusMax ? 1 : 0)),
+        proposee(maintenant) {
+            if (sansReponse) refuser();
+            derniere = maintenant;
+            sansReponse = true;
+        },
+        acceptee() {
+            refus = 0;
+            sansReponse = false;
+        },
+        refusee(maintenant) {
+            refuser();
+            derniere = maintenant;
+            sansReponse = false;
+        },
+    };
+}
+
+/** Marge (px) entre la bulle et un bouton. */
+const ECART_BULLE = 6;
+
+/**
+ * Décalage { dx, dy } (px) le plus court pour que la bulle ne couvre aucun `obstacles` (boutons, ligne « À faire »…) et reste dans
+ * l'écran (#690). `bulle` et obstacles : rectangles { gauche, haut, droite, bas }. Pas de place libre : la moins couverte.
+ */
+export function ecarterBulle(bulle, obstacles, { largeur, hauteur, marge = 4 }) {
+    const l = bulle.droite - bulle.gauche;
+    const h = bulle.bas - bulle.haut;
+    const couvert = (x, y) => obstacles.reduce((n, o) => n + Math.max(0, Math.min(x + l, o.droite) - Math.max(x, o.gauche))
+        * Math.max(0, Math.min(y + h, o.bas) - Math.max(y, o.haut)), 0);
+    if (!couvert(bulle.gauche, bulle.haut)) return { dx: 0, dy: 0 };
+    const borner = (v, max) => Math.max(marge, Math.min(v, Math.max(marge, max - marge)));
+    const xs = [bulle.gauche, ...obstacles.flatMap((o) => [o.gauche - l - ECART_BULLE, o.droite + ECART_BULLE])].map((x) => borner(x, largeur - l));
+    const ys = [bulle.haut, ...obstacles.flatMap((o) => [o.haut - h - ECART_BULLE, o.bas + ECART_BULLE])].map((y) => borner(y, hauteur - h));
+    let choix = null;
+    for (const x of new Set(xs)) {
+        for (const y of new Set(ys)) {
+            const p = { dx: x - bulle.gauche, dy: y - bulle.haut, gene: couvert(x, y) };
+            p.loin = Math.hypot(p.dx, p.dy);
+            if (!choix || p.gene < choix.gene || (p.gene === choix.gene && p.loin < choix.loin)) choix = p;
+        }
+    }
+    return { dx: choix.dx, dy: choix.dy };
 }

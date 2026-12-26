@@ -2682,6 +2682,11 @@ sans focus, qui attend la fin d'un panneau). La carte ne porte pas d'`aria-live`
 moment ce qu'il reste à faire, sans passer par un personnage d'aide. Une étiquette posée sur la scène évite les boutons des bords,
 mesurés à l'écran, et pas seulement les bords de l'écran.
 
+**Dire à tout moment quoi faire** (WorldTrip, #690, `src/logique/objectif.js`) : calculer un seul objectif courant, dans une fonction sans
+DOM, et le donner à tout ce qui guide (ligne à l'écran, repère, carte, personnage d'aide) : ils ne se contredisent plus. La phrase commence
+par un verbe et tient en deux lignes à 360 px : tester chaque étape des vraies données, et mesurer les phrases les plus longues au
+navigateur. Un texte qui guide est public : jamais plus précis que la consigne. Une aide proposée d'elle-même s'espace après chaque refus.
+
 **Un humain = une entrée de `personnages`** dans `humains.json` :
 
 | Clé | Rôle | Valeurs actuelles |

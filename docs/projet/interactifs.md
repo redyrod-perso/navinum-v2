@@ -1529,7 +1529,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Lou mène à l'objet demandé (#673, manifeste 0.84.0)** : champ public et facultatif `ouChercher` d'une collecte (un emplacement de
   la scène, à 15 m au plus de l'objet) : Lou et le repère de mission y mènent, puis au personnage une fois un objet ramassé là et pas
   encore refusé par le serveur ; la solution reste secrète. Sans ce champ, Lou dit que l'objet reste à trouver. Repères :
-  « derrière le bâtiment · 35 m » et « demi-tour · 35 m » (cible dans le dos). Le jeu de données `worldtrip` est à recharger après
+  « derrière le bâtiment · 35 m » (cible dans le dos : flèche de la ligne « À faire », #690). Le jeu de données `worldtrip` est à recharger après
   l'import du manifeste. Test des données : `JeuWorldTripMissionsTest::testLEndroitOuChercherEstPresDeLObjet`.
 - **Lot 5, partie 2/2 (#484)** : Lou accompagne les missions en voyage seul : sa tête et sa bulle en haut des panneaux
   d'étape et de réussite, `replique` facultative et **publique** par étape (manifeste 0.11.0, dite à l'ouverture),
@@ -1888,6 +1888,11 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   ligne d'objectif et repère vers le monument le plus proche quand aucune mission n'est en cours, bulle `tutoriel.bulles.monument`. Les
   messages qui n'étaient lus que par les lecteurs d'écran (médaille, objet…) se montrent aussi. Tests : `tests/objectif.test.js`.
   Manifeste 0.94.0. **Socle : rien.**
+- **Ligne « À faire » (#690)** : toujours visible, elle dit quoi faire et où (distance, flèche), seul ou à plusieurs, à la place du bandeau de
+  mission et de la ligne des monuments. Un seul objectif courant (`src/logique/objectif.js`) pour la ligne, le repère principal, les cartes et
+  Lou, qui l'annonce et propose son aide. Champs d'étape facultatifs et publics `aChercher`, `aVoir`, et `ouChercher` pour les quiz et
+  dialogues ; jeu de données à recharger. README du jeu, « Recette d'une ville ». Tests : `tests/a-faire.test.js`. Manifeste 0.95.0.
+  **Socle : rien.**
 
 ### Poids et premier écran sur téléphone (#450)
 

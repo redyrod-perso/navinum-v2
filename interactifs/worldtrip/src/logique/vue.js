@@ -59,26 +59,17 @@ export function cacheANommer(points, caches, visible = () => true) {
 }
 
 /**
- * Texte d'un repère ('' : aucun). Cible de la mission, monument à découvrir (#685) et point à portée : son nom et sa distance ; caché par un bâtiment
+ * Texte d'un repère ('' : aucun). `principal` (celui de l'objectif courant, #690) et point à portée : son nom et sa distance ; caché par un bâtiment
  * (#673), une seconde ligne le dit, pour tenir sur un écran de 375 px. `nomme` (cacheANommer()) : sans son nom, au joueur
  * de le découvrir.
  */
-export function texteRepere({ libelle, distance, mission = null, aPortee = false, cache = false, nomme = false }) {
+export function texteRepere({ libelle, distance, mission = null, principal = false, aPortee = false, cache = false, nomme = false }) {
     const loin = texteDistance(distance);
-    if (aPortee || mission === 'cible' || mission === 'monument') {
+    if (aPortee || principal) {
         const nom = `${mission === 'cible' ? 'Mission : ' : ''}${libelle}`;
         return cache ? `${nom}\nderrière le bâtiment · ${loin}` : `${nom} · ${loin}`;
     }
     return nomme ? `Derrière le bâtiment · ${loin}` : '';
-}
-
-/**
- * « demi-tour · 35 m » (#673) : la cible de la mission, ou le monument à découvrir (#685), est dans le dos de la caméra, donc sans repère à l'écran ; ''
- * sinon. `reperes` : [{ mission, ecran (null derrière la caméra), distance, aPortee }].
- */
-export function texteDemiTour(reperes) {
-    const cible = reperes.find((p) => p.mission === 'cible' || p.mission === 'monument');
-    return cible && !cible.ecran && !cible.aPortee ? `demi-tour · ${texteDistance(cible.distance)}` : '';
 }
 
 /**
