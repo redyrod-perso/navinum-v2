@@ -718,8 +718,12 @@ renonce, `reprendre()` rend `null` et on peut redemander aussitôt. Garder avant
 
 **Invité qui crée un compte** (0.105.0) : `await api.auth.allerCreerCompte()`, déjà proposé par le panneau du profil. C'est l'invité
 qui devient le compte, avec ses XP, ses médailles et sa mémoire. Son jeton ne passe pas dans l'adresse : le portail le reçoit par
-un lancement neuf (`?nv=`), et ses autres sessions sont fermées. Au retour, `reprendre()` ou `exigerJoueur()` rend le compte, ou le même
+un lancement neuf (`?nv=`), et ses autres sessions sont fermées. Par un fournisseur (Google…) aussi (0.109.0). Au retour, `reprendre()` ou `exigerJoueur()` rend le compte, ou le même
 invité s'il a renoncé. Rejette sans quitter la page si l'invité ne peut pas être transmis (réseau).
+
+**Invité qui a déjà un compte** (0.109.0, #688) : `await api.auth.allerSeConnecter()`, proposé aussi par le panneau du profil. Au retour,
+`reprendre()` rend le compte. Sa mémoire du jeu le suit (voir [Mémoire](#mémoire-du-joueur)) ; ses points et ses médailles restent à
+l'invité, ce que l'écran du portail dit avant.
 
 #### Interactif servi sur le sous-domaine des interactifs (#118)
 
@@ -843,6 +847,8 @@ await api.memoire.effacer();                       // recommencer de zéro
 - Sans joueur connecté : `lire()` rend `null`, `ecrire()` n'enregistre rien et rend `null`.
 - En attendant un joueur (0.104.0) : `mettreEnAttente(etat)` garde l'état dans l'onglet, `attente()` le rend (rechargement, retour de
   la connexion), `oublierAttente()` une fois écrit dans la mémoire du joueur. Rien en mode borne ni sur un écran du musée.
+- Invité qui se connecte à un compte (0.109.0) : `lire()` donne sa mémoire au compte qui n'en a pas pour ce jeu ; sinon `attente()` la
+  rend, et le jeu réunit les deux comme pour un visiteur sans joueur. Jamais rendue à un autre invité.
 - Les appels passent l'un après l'autre, dans l'ordre (0.85.0).
 
 ---
@@ -1354,8 +1360,8 @@ aucune place au jeu, en portrait comme en paysage. L'objet reste `api.bandeau`.
   profil** : pseudo, XP (détail par typologie au survol), médailles et niveau, **dernières notifications** (5 au
   plus, la plus récente d'abord), lien **Mon profil**, **« Ce n'est pas moi »** et **Crédits**. Une
   **pastille dorée** signale du nouveau depuis la dernière ouverture ; Échap ou un toucher ailleurs ferme le panneau.
-- **Sans joueur ou invité** (0.105.0, #677) : le panneau propose « Se connecter » et « Créer un compte » (sans joueur), ou « Créer un
-  compte » (invité, qui garde sa progression) ; « Choisir un pseudo » s'y ajoute si le jeu l'a demandé par `proposerPseudo()`. Avant de
+- **Sans joueur ou invité** (0.105.0, #677) : le panneau propose « Créer un compte » et « Se connecter » (invité : « Créer un
+  compte » d'abord, il garde sa progression ; les deux depuis 0.109.0) ; « Choisir un pseudo » s'y ajoute si le jeu l'a demandé par `proposerPseudo()`. Avant de
   quitter la page, `avantConnexion` (à défaut `avantPortail`) est attendu 2 s au plus. Un échec est dit dans le panneau. Rien de cela en
   mode borne ni sur un écran du musée.
 - **Popin du profil** (0.76.0, #542) : « Mon profil » ouvre une popin **au-dessus du jeu**, qui reste chargé dessous

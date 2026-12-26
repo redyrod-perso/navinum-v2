@@ -56,9 +56,10 @@
         <button class="nv-bouton nv-bouton--principal nv-bouton--large" type="submit">Enregistrer</button>
 
         <div class="portail-rubrique portail-rubrique--fixe" data-portail--profil-target="invite" hidden>
-            <p>Tu joues en invité : crée un compte pour garder ta progression sur tous tes appareils et compléter ton profil.</p>
+            <p>Tu joues en invité : crée un compte pour garder tes points et tes médailles sur tous tes appareils, ou connecte-toi si tu en as déjà un.</p>
             {# Dans un jeu, jamais dans la popin : le jeu ouvre l'écran de connexion avec son invité, puis on y revient (#677) #}
-            <a class="nv-bouton nv-bouton--large" href="{{ path('portail_connexion', { retour: path('portail_profil') }) }}#connexion-creer"{% if dans_jeu %} target="_blank" rel="noopener" data-action="portail--profil#versCompte" data-portail--profil-action-param="creer"{% endif %}>Créer un compte</a>
+            <a class="nv-bouton nv-bouton--principal nv-bouton--large" href="{{ path('portail_connexion', { retour: path('portail_profil') }) }}#connexion-creer"{% if dans_jeu %} target="_blank" rel="noopener" data-action="portail--profil#versCompte" data-portail--profil-action-param="creer"{% endif %}>Créer un compte</a>
+            <a class="nv-bouton nv-bouton--large" href="{{ path('portail_connexion', { retour: path('portail_profil') }) }}#connexion-compte"{% if dans_jeu %} target="_blank" rel="noopener" data-action="portail--profil#versCompte" data-portail--profil-action-param="connexion"{% endif %}>Se connecter</a>
         </div>
     </form>
 

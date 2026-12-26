@@ -139,7 +139,7 @@ final class AccueilController extends AbstractController
 
         return $this->render('portail/connexion.html.twig', [
             'index' => [],
-            'fermer' => null === $retour || str_starts_with($retour, '/connexion') ? $this->generateUrl('portail_accueil') : $retour,
+            'fermer' => $retour ?? $this->generateUrl('portail_accueil'),
         ]);
     }
 

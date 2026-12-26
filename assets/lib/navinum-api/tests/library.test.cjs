@@ -814,6 +814,83 @@ test('auth (#677) : l’invité du jeu devient le compte sur le portail, ses aut
     await assert.rejects(() => portail.auth.inviteDuLancement(lancement), (e) => NavinumAPI.erreurs.est(e, 'NON_IDENTIFIE'));
 });
 
+test('auth oauth (#688) : l’invité du jeu transmis à la place du joueur du portail, périmé refusé', async (t) => {
+    const { ouvrir, dans30 } = jeuDUnInvite(t, { autres: { 'POST /api/visiteur/oauth/google/demarrer': { status: 200, body: { url: 'https://fournisseur.test/' } } } });
+    const portail = await ouvrir();
+    const lieu = { href: 'https://musee.test/connexion?retour=x&invite=1#connexion-creer', assign(url) { this.parti = url; } };
+    portail.auth.modeOAuth.lieu = () => lieu;
+    await portail.auth.reprendre();
+    const invite = { id: 'v2', pseudo: 'Ada', anonyme: true, token: 'nvv2.ada', expiresAt: dans30 };
+    await assert.rejects(() => portail.auth.connecter({ mode: 'oauth', fournisseur: 'google', invite: { ...invite, expiresAt: '2020-01-01T00:00:00Z' } }),
+        (e) => NavinumAPI.erreurs.est(e, 'NON_IDENTIFIE'));
+    portail.auth.connecter({ mode: 'oauth', fournisseur: 'google', invite });
+    await flush(); await flush();
+    const depart = fetch.calls.filter((c) => c.path.endsWith('/demarrer'));
+    assert.deepEqual(depart.map((c) => [c.headers.Authorization, c.body]),
+        [['Bearer nvv2.ada', { retour: 'https://musee.test/connexion?retour=x&invite=1', memoriser: true, fermerAutresSessions: true }]]);
+    assert.equal(lieu.parti, 'https://fournisseur.test/');
+});
+
+test('memoire (#688) : la mémoire de l’invité suit la personne dans son compte, jamais ailleurs', async (t) => {
+    const memoires = { 'nvv2.tom': { niveau: 3 } };
+    const jeton = (c) => c.headers.Authorization.slice(7);
+    let arrive;
+    const { ouvrir, visites, session, dans30 } = jeuDUnInvite(t, {
+        reprendre: () => ({ status: 200, body: { visiteur: { id: 'v1', pseudo: 'Tom', anonyme: true }, token: 'nvv2.tom', expiresAt: new Date(Date.now() + 1800e3).toISOString() } }),
+        joueur: () => (arrive ? { status: 200, body: { visiteur: arrive, token: `nvv2.${arrive.id}`, expiresAt: dans30, appareil: 'nva1.x' } } : { status: 401, body: { code: 'NON_IDENTIFIE' } }),
+        autres: {
+            'GET /api/visiteur/moi/memoire/i1': (c) => ({ status: 200, body: { etat: memoires[jeton(c)] ?? null } }),
+            'PUT /api/visiteur/moi/memoire/i1': (c) => { memoires[jeton(c)] = c.body.etat; return { status: 200, body: { etat: c.body.etat } }; },
+            'DELETE /api/visiteur/moi/memoire/i1': (c) => { delete memoires[jeton(c)]; return { status: 204, body: '' }; },
+        },
+    });
+    const allerRetour = async (visiteur) => {
+        arrive = null;
+        const depart = await ouvrir();
+        await depart.auth.allerSeConnecter({ rubrique: 'compte' });
+        arrive = visiteur;
+        const api = await ouvrir();
+        return { api, joueur: await api.auth.reprendre() };
+    };
+
+    // Compte sans mémoire : celle de l'invité devient la sienne, sans rien coder dans le jeu
+    let { api, joueur } = await allerRetour({ id: 'neuf', pseudo: 'Zoé', anonyme: false });
+    assert.match(visites[0], /&invite=compte#connexion-compte$/);
+    assert.equal(joueur.id, 'neuf');
+    assert.deepEqual(await api.memoire.lire(), { niveau: 3 });
+    assert.deepEqual([memoires['nvv2.neuf'], api.memoire.attente()], [{ niveau: 3 }, null]);
+    await api.memoire.effacer();
+    assert.equal(await api.memoire.lire(), null, 'recommencer de zéro');
+
+    // Compte qui en a une : la sienne, et le jeu peut réunir les deux
+    memoires['nvv2.ancien'] = { niveau: 8 };
+    ({ api } = await allerRetour({ id: 'ancien', pseudo: 'Zoé', anonyme: false }));
+    assert.deepEqual([await api.memoire.lire(), api.memoire.attente()], [{ niveau: 8 }, { niveau: 3 }]);
+    await api.memoire.effacer();
+    assert.deepEqual([await api.memoire.lire(), api.memoire.attente()], [null, null], 'effacée : elle ne revient pas');
+
+    // Renoncé, devenu le compte lui-même, ou un autre invité : rien à réunir
+    ({ api, joueur } = await allerRetour(null));
+    assert.deepEqual([joueur.id, api.memoire.attente(), await api.memoire.lire()], ['v1', null, { niveau: 3 }]);
+    ({ api } = await allerRetour({ id: 'v1', pseudo: 'Tom', anonyme: false }));
+    assert.equal(api.memoire.attente(), null);
+    ({ api } = await allerRetour({ id: 'autre', pseudo: 'Ada', anonyme: true }));
+    assert.deepEqual([api.memoire.attente(), await api.memoire.lire()], [null, null]);
+
+    api.auth.oublier(); // « Ce n'est pas moi »
+    assert.ok(!session.has('navinum.memoireEnAttente'));
+});
+
+test('auth (#688) : sans lancement neuf, un invité peut toujours se connecter ; hors ligne, la page reste', async (t) => {
+    let reponse = { status: 404, body: { code: 'INTROUVABLE' } };
+    const { ouvrir, visites, nv } = jeuDUnInvite(t, { autres: { 'POST /api/portail/interactifs/i1/lancer': () => reponse } });
+    await (await ouvrir()).auth.allerSeConnecter();
+    assert.deepEqual(visites, [`https://musee.test/connexion?retour=${encodeURIComponent(`https://jeux.test/x/?nv=${nv}`)}#connexion-compte`]);
+    reponse = { status: 503, body: {} };
+    await assert.rejects(async () => (await ouvrir()).auth.allerSeConnecter());
+    assert.equal(visites.length, 1);
+});
+
 test('auth (#677) : invité devenu un compte ailleurs : reconnu au rattachement', async (t) => {
     const { ouvrir } = jeuDUnInvite(t, { rattacher: { status: 200, body: { visiteur: { id: 'v1', pseudo: 'Tom', anonyme: false } } } });
     const api = await ouvrir();
@@ -848,7 +925,10 @@ test('coins (#677) : actions du profil sans joueur, invité, compte, appareil pa
     const invite = { id: 'v1', pseudo: 'Tom', anonyme: true, token: 'nvv2.tom' };
     api.auth.joueurCourant = invite;
     api.auth.notifier(invite);
-    assert.deepEqual(actions(), [false, false, true], 'invité');
+    assert.deepEqual(actions(), [false, true, true], 'invité : les deux choix (#688)');
+    api.auth.stockage.ecrire({ ...invite, expiresAt: new Date(Date.now() + 1800e3).toISOString() });
+    await bandeau.compte('connexion');
+    assert.match(visites.pop(), /&invite=compte#connexion-compte$/);
     api.auth.allerCreerCompte = async () => { throw NavinumAPI.erreurs.creer('RESEAU'); };
     await bandeau.compte('creer');
     assert.deepEqual([vue.dernier().panneauOuvert, vue.dernier().notifications[0].type], [true, 'alerte'], 'échec dit dans le panneau');

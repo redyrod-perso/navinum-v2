@@ -24,10 +24,13 @@
   `fenetre`, en bas de l'écran sur un téléphone debout, Fermer, Échap, clic sur le fond ; retour à la page en cours ; ouverte
   d'elle-même au retour d'un fournisseur OAuth, y compris une connexion refusée : message « Connexion interrompue »
   dans l'écran, #478). La page `/connexion`, où arrivent les interactifs, a la même
-  présentation et un Fermer vers `retour` (nettoyé par `Retour`, sinon l'accueil). **Ordre de l'écran** (#603, maquette
+  présentation et un Fermer vers `retour` (nettoyé par `Retour`, sinon l'accueil), sans « Se connecter » dans l'en-tête. **Un `retour`
+  vers `/connexion` est remplacé par le sien**, autant de fois qu'il le faut (#688) : l'adresse du jeu n'est jamais perdue. La règle est
+  écrite deux fois, à garder identiques : `App\Portail\Retour` (Fermer, mot de passe oublié, e-mail) et `assets/portail/connexion.js`
+  (retour après la connexion). **Ordre de l'écran** (#603, maquette
   #596) : le pseudo et « Jouer » d'abord, puis deux rubriques repliées, « J'ai un compte » et « Créer un compte ». Un lien
   en déplie une : `/connexion#connexion-compte` (retour de « Mot de passe oublié ») et `/connexion#connexion-creer`
-  (« Créer un compte » du profil d'un invité). Les formulaires sont envoyés par le script ; sans lui, ils reviennent au même
+  (« Créer un compte » du profil d'un invité). Avec `#connexion-compte`, un invité du portail n'est pas remis d'office au jeu (#688). Les formulaires sont envoyés par le script ; sans lui, ils reviennent au même
   écran (POST `/connexion`, sans effet), qui dit que JavaScript est nécessaire (#606). Un interactif hors borne appelle `api.auth.exigerJoueur()` : joueur de l'appareil
   repris (tous modes, `api.auth.reprendre()`), sinon écran de connexion du portail puis retour. WorldTrip s'ouvre sans joueur et
   demande le pseudo dans le jeu, à la première action à garder (#677) ; « J'ai déjà un compte » y passe par
@@ -48,11 +51,18 @@
   jouer. Lu par son propriétaire seul : présent dans `/api/visiteur/moi/profil` et l'export, **absent** de `/api/visiteur/moi`, de
   la présence, des parties, des classements et des webhooks (dont `champs` dit seulement qu'il a changé). Donnée et usage décrits
   dans `/confidentialite#genre`.
-  **Invité d'un jeu qui crée son compte (#677)** : `/connexion?retour=<jeu>&invite=1#connexion-creer` (`api.auth.allerCreerCompte()`). Un
+  **Invité d'un jeu, vers un compte (#677, #688)** : `/connexion?retour=<jeu>&invite=1#connexion-creer` (`api.auth.allerCreerCompte()`). Un
   lancement neuf, demandé par le jeu (`?nv=` de `retour`, #681), dit qui est l'invité, et le remet au moment d'envoyer le formulaire (une fois, 15 min) ; le joueur du
-  portail n'est remplacé qu'une fois le compte créé. L'écran ne montre que « Créer un compte », pseudo repris : jouer sous un autre
-  pseudo ou se connecter à un autre compte laisserait la progression derrière soi. Invité plus transmissible : une erreur, jamais un
-  compte vide. Les fournisseurs (Google…) n'y sont pas proposés.
+  portail n'est remplacé qu'une fois le compte créé. L'écran propose les fournisseurs (« Continuer avec Google »), puis le formulaire,
+  pseudo repris. L'invité, remis une seule fois, est gardé dans l'onglet (`sessionStorage`) jusqu'à la connexion : annulée chez le
+  fournisseur, elle peut être recommencée. Invité plus transmissible : une erreur, jamais un compte vide.
+  « J'ai déjà un compte » passe à l'autre écran, `&invite=compte`, où mène aussi « Se connecter » dans le jeu
+  (`api.auth.allerSeConnecter()`) : « J'ai un compte », fournisseurs compris, et une phrase qui dit que les points et les médailles de
+  l'invité n'y seront pas ajoutés. Le fournisseur reçoit quand même l'invité : sans compte existant, il devient ce compte et garde tout.
+  Compte déjà existant alors qu'on voulait en créer un : « Te revoilà », puis « Retour au jeu ». Rien n'est fusionné côté serveur ; la
+  mémoire du jeu de l'invité est proposée au compte par la librairie (`docs/projet/visiteurs.md`).
+  Partout où un invité est invité à créer un compte (profil, « En ce moment », parties ouvertes), « Se connecter » est à côté ; dans la
+  popin, `data-portail--fenetre-rubrique-param` (`creer`, `compte`) déplie la bonne partie.
   **Profil ouvert depuis un jeu (#542)** : `/profil/jeu` (`portail_profil_jeu`) = la même page (pseudo, avatar,
   compte, « Être vu ») sans les médailles, dans un gabarit sans en-tête, pied, présence ni popin de connexion (`_layout_jeu.html.twig`,
   `body.portail--jeu`), et **sans « Mon badge » ni « Mes données »** (export et suppression du compte restent sur le portail).

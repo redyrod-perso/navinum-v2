@@ -26,7 +26,7 @@ export default class extends Controller {
         this.afficherAvatar(joueur);
         // Avatar ou pseudo changés depuis « Mon profil » (#404) : l'en-tête suit
         this.desabonner = api.auth.onChange((j) => { if (j) this.afficherAvatar(j); });
-        this.connexionTarget.hidden = true;
+        if (this.hasConnexionTarget) this.connexionTarget.hidden = true; // absent de l'écran de connexion (#688)
     }
 
     disconnect() {

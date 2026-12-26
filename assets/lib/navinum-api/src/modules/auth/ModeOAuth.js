@@ -1,4 +1,5 @@
 import { erreurs } from '../erreurs/Erreurs.js';
+import { ModeInvite } from './ModeInvite.js';
 
 /** Fragment d'URL posé par Navinum au retour du fournisseur. */
 const FRAGMENT = /(?:^#|&)navinum-oauth(-erreur)?=([^&]+)/;
@@ -28,15 +29,20 @@ export class ModeOAuth {
      * Envoie le joueur chez le fournisseur. La promesse ne se résout pas : la page est quittée.
      * @param {{fournisseur: string, memoriser?: boolean}} options
      * @param {Object|null} joueurActuel - Joueur connecté (invité ou compte) : le fournisseur lui sera lié
+     * @param {boolean} [remis] - `joueurActuel` est l'invité remis par un jeu (#688) : devenu un compte, ses autres sessions sont fermées
      */
-    async connecter({ fournisseur, memoriser = true } = {}, joueurActuel = null) {
+    async connecter({ fournisseur, memoriser = true } = {}, joueurActuel = null, remis = false) {
         if (!fournisseur) {
             throw erreurs.creer('VALIDATION', 'Fournisseur de connexion manquant (ex. google).');
+        }
+        // Jamais un compte vide à la place de la progression promise
+        if (remis && (!joueurActuel.token || ModeInvite.expire(joueurActuel))) {
+            throw erreurs.creer('NON_IDENTIFIE', 'Reviens au jeu, puis recommence.');
         }
         const lieu = this.lieu();
         const retour = lieu ? lieu.href.split('#')[0] : '/';
         const jeton = joueurActuel && joueurActuel.token ? joueurActuel.token : undefined;
-        const { url } = await this.visiteurs.demarrerOAuth(fournisseur, { retour, memoriser }, jeton);
+        const { url } = await this.visiteurs.demarrerOAuth(fournisseur, { retour, memoriser, ...(remis ? { fermerAutresSessions: true } : {}) }, jeton);
         if (lieu) lieu.assign(url);
         return new Promise(() => {});
     }
