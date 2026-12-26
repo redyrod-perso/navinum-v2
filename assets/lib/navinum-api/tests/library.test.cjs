@@ -1973,6 +1973,31 @@ test('auth : lire et modifier son profil, pseudo et avatar mis à jour sur l\u20
     assert.equal(JSON.parse(api.client.config.storage.getItem('navinum.visiteur')).pseudo, 'Léa M.', 'conservé sur l\u2019appareil');
 });
 
+test('auth : genre du joueur, null dès qu\u2019il n\u2019est pas renseigné ou pas lisible (#669)', async () => {
+    let profil = { status: 200, body: { pseudo: 'Léa', compte: true, genre: 'femme' } };
+    const api = makeApi({ 'GET /api/visiteur/moi/profil': () => profil });
+    const lectures = () => fetch.calls.filter((c) => c.url.endsWith('/moi/profil')).length;
+    assert.equal(await api.auth.genre(), null, 'sans joueur');
+    const joueur = { id: 'v1', pseudo: 'Léa', token: 'nvv2.lea', expiresAt: new Date(Date.now() + 1800e3).toISOString(), appareil: 'nva1.x', mode: 'compte' };
+    const poser = (j) => api.client.config.storage.setItem('navinum.visiteur', JSON.stringify(j));
+
+    poser({ ...joueur, portee: 'jeu' });
+    assert.equal(await api.auth.genre(), null, 'session par badge');
+    assert.equal(lectures(), 0, 'sans appel, que le serveur refuserait');
+
+    poser(joueur);
+    assert.equal(await api.auth.genre(), 'femme');
+    assert.ok(!api.client.config.storage.getItem('navinum.visiteur').includes('femme'), 'jamais gardé sur l\u2019appareil');
+    profil = { status: 200, body: { pseudo: 'Léa', compte: true, genre: 'homme' } };
+    assert.equal(await api.auth.genre(), 'homme', 'relu à chaque appel');
+    for (const genre of [null, undefined, 'autre']) {
+        profil = { status: 200, body: { pseudo: 'Léa', compte: true, genre } };
+        assert.equal(await api.auth.genre(), null, String(genre));
+    }
+    profil = { status: 403, body: { error: 'Refusé' } };
+    assert.equal(await api.auth.genre(), null, 'profil refusé : ne rejette pas');
+});
+
 // --- #92 : RGPD ------------------------------------------------------------------------------------
 
 test('auth : exporter ses données et supprimer son compte', async () => {

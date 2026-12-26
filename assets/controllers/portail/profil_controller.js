@@ -8,7 +8,7 @@ import { phrasePresence } from '../../portail/presence.js';
  * réglages ne partent qu'avec « Enregistrer », comme le pseudo. « Mes données » : comptes seulement, et jamais dans la
  * page ouverte depuis un jeu (/profil/jeu, #542).
  */
-const CHAMPS_COMPTE = ['prenom', 'nom', 'dateNaissance', 'codePostal', 'ville'];
+const CHAMPS_COMPTE = ['prenom', 'nom', 'dateNaissance', 'genre', 'codePostal', 'ville'];
 
 export default class extends Controller {
     static targets = ['chargement', 'formulaire', 'succes', 'erreur', 'compte', 'invite', 'email', 'donnees',

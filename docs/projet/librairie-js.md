@@ -186,6 +186,7 @@ api.auth.connecter({ pseudo })       // joueur + jeton visiteur, partie lancée 
 api.auth.ajouterMode(nom, { connecter, entretenir?, deconnecter? })  // contrat des modes (compte, OAuth, RFID)
 // Exemple d'intégration sans React : public/exemples/identification/index.html
 api.auth.joueur() / deconnecter()
+api.auth.genre()                     // 'femme', 'homme' ou null (#669) : privé, jamais aux autres joueurs ; ne rejette pas
 NavinumAPI.erreurs.decrire(err)      // { code, titre, message, reessayable, action, … } — aucun affichage
 api.onError(info => …)               // toutes les erreurs d'API (journal)
 api.incidents.signaler(err, { module, code })  // incidents remontés au serveur (#546) : ceux de la librairie partent seuls

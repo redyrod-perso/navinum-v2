@@ -95,6 +95,50 @@ class ProfilVisiteurTest extends WebTestCase
         }
     }
 
+    /** #669 : genre facultatif, valeurs fixes, lu et modifié par son propriétaire seul. */
+    public function testGenreFacultatifEtPrive(): void
+    {
+        $compte = $this->compte();
+        $jeton = $compte['token'];
+        $url = '/api/visiteur/moi/profil';
+        $this->assertNull($this->json('GET', $url, [], $jeton)['body']['genre'], 'vide par défaut');
+        foreach (['femme', 'homme'] as $genre) {
+            $this->assertSame($genre, $this->json('PATCH', $url, ['genre' => $genre], $jeton)['body']['genre']);
+        }
+        foreach (['F', 'Femme', 'autre', 'x-trop-long-pour-la-colonne', 1, true, ['femme']] as $refuse) {
+            $r = $this->json('PATCH', $url, ['genre' => $refuse], $jeton);
+            $this->assertSame([400, 'VALIDATION'], [$r['status'], $r['body']['code']], json_encode($refuse));
+        }
+        $this->assertSame('homme', $this->json('PATCH', $url, ['ville' => 'Nantes'], $jeton)['body']['genre'], 'inchangé si non envoyé');
+
+        // Webhook : le champ modifié est nommé, sa valeur n'est pas envoyée
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->persist(new Webhook('n8n genre', 'http://n8n.test/genre', ['visiteur.modifie'], 'whsec_test'));
+        $em->flush();
+        $this->json('PATCH', $url, ['genre' => 'femme'], $jeton);
+        $envois = array_filter($em->getRepository(WebhookEnvoi::class)->findBy(['evenement' => 'visiteur.modifie']),
+            static fn (WebhookEnvoi $e) => $e->getDonnees()['visiteur']['id'] === $compte['visiteur']['id']);
+        $this->assertNotEmpty($envois);
+        $this->assertSame(['genre'], reset($envois)->getDonnees()['champs']);
+        $this->assertArrayNotHasKey('genre', reset($envois)->getDonnees()['visiteur']);
+
+        // Un autre compte ne voit que le sien ; sans jeton ou en invité, refusé
+        $this->email = 'autre.'.$this->email;
+        $this->assertNull($this->json('GET', $url, [], $this->compte()['token'])['body']['genre']);
+        $this->assertSame(401, $this->json('PATCH', $url, ['genre' => 'femme'])['status']);
+        $invite = $this->json('POST', '/api/visiteur/invite', ['pseudo' => 'Tom'])['body']['token'];
+        $this->assertSame(400, $this->json('PATCH', $url, ['genre' => 'femme'], $invite)['status']);
+
+        // Profil public remis aux jeux : sans le genre
+        $this->assertArrayNotHasKey('genre', $this->json('GET', '/api/visiteur/moi', [], $jeton)['body']['visiteur']);
+
+        foreach (['', null] as $vide) {
+            $this->json('PATCH', $url, ['genre' => 'femme'], $jeton);
+            $r = $this->json('PATCH', $url, ['genre' => $vide], $jeton);
+            $this->assertSame([200, null], [$r['status'], $r['body']['genre']], 'effacé');
+        }
+    }
+
     public function testInviteEtSansJoueur(): void
     {
         $this->assertSame(401, $this->json('GET', '/api/visiteur/moi/profil')['status']);

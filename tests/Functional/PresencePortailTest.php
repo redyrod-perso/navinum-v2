@@ -211,6 +211,8 @@ class PresencePortailTest extends WebTestCase
             ['visiteur' => $inviteId, 'exposition' => $this->expo, 'interactif' => null],
             ['visiteur' => $ailleurs, 'exposition' => null, 'interactif' => null],
         ];
+        // Genre (#669) : renseigné, il ne doit apparaître nulle part ci-dessous
+        static::getContainer()->get(Connection::class)->update('visiteur', ['genre' => 'femme'], ['id' => $lea]);
         // Léa joue une partie commencée
         static::getContainer()->get(Connection::class)->insert('partie', [
             'cle' => 'presence-'.bin2hex(random_bytes(4)), 'groupe' => 'g', 'maj_le' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
@@ -230,6 +232,7 @@ class PresencePortailTest extends WebTestCase
         $this->assertNotSame($lea, $leaVue['cle'], 'une clé d\'invitation (#426), pas l\'identifiant');
         $this->assertSame([[$this->expo], [$this->jeu], true, $this->jeu], [$leaVue['expositions'], $leaVue['interactifs'], $leaVue['enPartie'], $leaVue['partie']]);
         $this->assertFalse($r['body']['joueurs'][0]['enPartie'], 'Inès : disponible');
+        $this->assertStringNotContainsString('femme', $r['brut'], 'genre jamais montré');
 
         $parExpo = $this->appel('GET', '/api/portail/presence/visibles?exposition='.$this->expo, $jetonMoi);
         $this->assertSame(['Léa Martin'], array_column($parExpo['body']['joueurs'], 'pseudo'), 'filtre par exposition');

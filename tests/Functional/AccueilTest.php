@@ -490,7 +490,13 @@ class AccueilTest extends WebTestCase
             // Dans la page (main) : la popin de connexion, hors de main, a aussi un pseudo
             $this->assertCount(1, $crawler->filter("main [name=\"$champ\"]"), $champ);
         }
-        $this->assertCount(0, $crawler->filter('main [name="genre"], main [name="mobile"], main [name="adresse"]'), 'champs écartés');
+        // Genre (#669) : facultatif, rien de choisi au départ, avec ce à quoi il sert
+        $genre = $crawler->filter('main select[name="genre"]');
+        $this->assertSame(['', 'femme', 'homme'], $genre->filter('option')->each(fn ($o) => $o->attr('value')));
+        $this->assertSame('Je préfère ne pas le dire', $genre->filter('option')->first()->text());
+        $this->assertNull($genre->attr('required'));
+        $this->assertStringContainsString('Pour habiller ton avatar', $crawler->filter('#'.$genre->attr('aria-describedby'))->text());
+        $this->assertCount(0, $crawler->filter('main [name="mobile"], main [name="adresse"]'), 'champs écartés');
 
         $crawler = $this->client->request('GET', '/connexion');
         $this->assertSelectorExists('.portail-creation input[name="conditions"][required]');

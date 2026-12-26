@@ -600,7 +600,7 @@ Marquées `@interne` dans la JSDoc : un interactif n'en a pas besoin (il reçoit
 | Méthode | Rôle |
 |---------|------|
 | `api.auth.profil()` | profil du joueur connecté (« Mon profil »), ou `null` sans joueur |
-| `api.auth.modifierProfil(donnees)` | modifie les champs fournis (`pseudo`, `avatar`, `prenom`, `nom`, `dateNaissance`, `codePostal`, `ville`, `newsletter`, `montrerAuxAutres` pour un compte, #400) ; erreurs `VALIDATION`, `NON_IDENTIFIE` |
+| `api.auth.modifierProfil(donnees)` | modifie les champs fournis (`pseudo`, `avatar`, `prenom`, `nom`, `dateNaissance`, `genre` (`femme`, `homme` ou vide, #669), `codePostal`, `ville`, `newsletter`, `montrerAuxAutres` pour un compte, #400) ; erreurs `VALIDATION`, `NON_IDENTIFIE` |
 | `api.auth.supprimerCompte()` | supprime définitivement le compte, après confirmation explicite du visiteur ; erreur `NON_IDENTIFIE` |
 | `api.auth.exporterDonnees()` | données du joueur (RGPD) à télécharger ; erreur `NON_IDENTIFIE` |
 | `api.auth.creerCompte({ email, motDePasse, pseudo, conditions, newsletter, memoriser })` | crée un compte (un invité connecté devient ce compte et garde ses gains) ; erreurs `VALIDATION`, `EMAIL_DEJA_UTILISE`, `TROP_DE_TENTATIVES` |
@@ -640,6 +640,7 @@ const joueur = await api.auth.exigerJoueur();   // { id, pseudo, anonyme, avatar
 const joueur = await api.auth.joueurDeBorne() ?? await api.auth.connecter({ pseudo: 'Léa', memoriser: false });
 
 api.auth.joueur();          // joueur connecté, sans appel réseau
+const genre = await api.auth.genre();   // 'femme', 'homme' ou null (#669) : facultatif et privé, prévoir un rendu pour null
 api.auth.onChange(j => …);  // connexion / déconnexion ; retourne la fonction de désabonnement
 await api.auth.deconnecter(); // fin de partie sur une borne, si le joueur a donné son nom dans le jeu (pas celui de joueurDeBorne())
 ```

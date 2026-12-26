@@ -755,7 +755,7 @@ sont attachés à <code>NavinumAPI</code> quand une colonne « Accès » l'indiq
 </tr>
 <tr>
 <td><code>api.auth.modifierProfil(donnees)</code></td>
-<td>modifie les champs fournis (<code>pseudo</code>, <code>avatar</code>, <code>prenom</code>, <code>nom</code>, <code>dateNaissance</code>, <code>codePostal</code>, <code>ville</code>, <code>newsletter</code>, <code>montrerAuxAutres</code> pour un compte, #400) ; erreurs <code>VALIDATION</code>, <code>NON_IDENTIFIE</code></td>
+<td>modifie les champs fournis (<code>pseudo</code>, <code>avatar</code>, <code>prenom</code>, <code>nom</code>, <code>dateNaissance</code>, <code>genre</code> (<code>femme</code>, <code>homme</code> ou vide, #669), <code>codePostal</code>, <code>ville</code>, <code>newsletter</code>, <code>montrerAuxAutres</code> pour un compte, #400) ; erreurs <code>VALIDATION</code>, <code>NON_IDENTIFIE</code></td>
 </tr>
 <tr>
 <td><code>api.auth.supprimerCompte()</code></td>
@@ -850,6 +850,7 @@ const joueur = await api.auth.exigerJoueur();   // { id, pseudo, anonyme, avatar
 const joueur = await api.auth.joueurDeBorne() ?? await api.auth.connecter({ pseudo: 'Léa', memoriser: false });
 
 api.auth.joueur();          // joueur connecté, sans appel réseau
+const genre = await api.auth.genre();   // 'femme', 'homme' ou null (#669) : facultatif et privé, prévoir un rendu pour null
 api.auth.onChange(j => …);  // connexion / déconnexion ; retourne la fonction de désabonnement
 await api.auth.deconnecter(); // fin de partie sur une borne, si le joueur a donné son nom dans le jeu (pas celui de joueurDeBorne())
 </code></pre>

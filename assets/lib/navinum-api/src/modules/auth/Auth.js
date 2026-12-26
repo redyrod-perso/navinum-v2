@@ -457,11 +457,36 @@ export class Auth {
     }
 
     /**
+     * Genre indiqué par le joueur connecté dans son profil (#669), ou null : facultatif, il n'est souvent pas renseigné.
+     * Prévoir toujours un rendu pour null, et ne jamais le demander pour jouer. Toujours null sans joueur, pour un
+     * invité et pour un joueur venu par un badge (session sans accès au profil).
+     *
+     * Donnée privée : ne pas l'envoyer aux autres joueurs (état partagé, signaux) ni l'afficher. Relue à chaque appel,
+     * jamais gardée sur l'appareil. Ne rejette pas : profil illisible (réseau) → null.
+     *
+     * @returns {Promise<'femme'|'homme'|null>}
+     *
+     * @example
+     * const genre = await api.auth.genre();   // null : rendu par défaut
+     */
+    async genre() {
+        try {
+            const joueur = await this.reprendre();
+            if (!joueur || joueur.portee === 'jeu') return null;
+            const { genre } = await this.api.visiteurs.profil(joueur.token);
+            return genre === 'femme' || genre === 'homme' ? genre : null;
+        } catch (e) {
+            this.api.config.log('Profil illisible : genre non renseigné', e);
+            return null;
+        }
+    }
+
+    /**
      * Modifie le profil du joueur connecté (seuls les champs fournis) ; le pseudo affiché est mis à jour.
      *
      * @param {{pseudo?: string, avatar?: ?string, avatarReglages?: ?ReglagesAvatar, prenom?: string, nom?: string,
-     *          dateNaissance?: string, codePostal?: string, ville?: string, newsletter?: boolean}} donnees - `avatarReglages` :
-     *          réglages de l'avatar dessiné (#404, valeurs du catalogue seulement, `VALIDATION` sinon), null pour le retirer
+     *          dateNaissance?: string, genre?: 'femme'|'homme'|'', codePostal?: string, ville?: string, newsletter?: boolean}} donnees - `avatarReglages` :
+     *          réglages de l'avatar dessiné (#404, valeurs du catalogue seulement, `VALIDATION` sinon), null pour le retirer ; `genre` : '' pour l'effacer (#669)
      * @returns {Promise<ProfilVisiteur>}
      * @throws {NavinumAPIError} `VALIDATION`, `NON_IDENTIFIE`
      *

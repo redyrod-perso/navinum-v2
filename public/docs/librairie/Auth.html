@@ -1420,6 +1420,116 @@ afficher(`Tu joues en tant que ${joueur.pseudo}`);</code></pre>
     
 
     
+    <h4 class="name" id="genre"><span class="type-signature">(async) </span>genre<span class="signature">()</span><span class="type-signature"> &rarr; {Promise.&lt;('femme'|'homme'|null)>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Genre indiqué par le joueur connecté dans son profil (#669), ou null : facultatif, il n'est souvent pas renseigné.
+Prévoir toujours un rendu pour null, et ne jamais le demander pour jouer. Toujours null sans joueur, pour un
+invité et pour un joueur venu par un badge (session sans accès au profil).</p>
+<p>Donnée privée : ne pas l'envoyer aux autres joueurs (état partagé, signaux) ni l'afficher. Relue à chaque appel,
+jamais gardée sur l'appareil. Ne rejette pas : profil illisible (réseau) → null.</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Promise.&lt;('femme'|'homme'|null)></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+    <h5>Example</h5>
+    
+    <pre class="prettyprint"><code>const genre = await api.auth.genre();   // null : rendu par défaut</code></pre>
+
+
+
+        
+            
+
+    
+
+    
     <h4 class="name" id="joueur"><span class="type-signature"></span>joueur<span class="signature">()</span><span class="type-signature"> &rarr; {<a href="global.html#Joueur">Joueur</a>|null}</span></h4>
     
 

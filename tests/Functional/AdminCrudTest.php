@@ -29,7 +29,7 @@ class AdminCrudTest extends WebTestCase
         yield 'parcours' => ['/admin/parcours', 'app_parcours', 'libelle', fn (string $v) => ['app_parcours[libelle]' => $v]];
         yield 'interactifs' => ['/admin/interactifs', 'interactif', 'libelle', fn (string $v) => ['interactif[libelle]' => $v, 'interactif[date_diff]' => '2026-04-01']];
         yield 'organisateurs' => ['/admin/organisateurs', 'organisateur', 'libelle', fn (string $v) => ['organisateur[libelle]' => $v]];
-        yield 'visiteurs' => ['/admin/visiteurs', 'visiteur', 'nom', fn (string $v) => ['visiteur[nom]' => $v, 'visiteur[date_naissance]' => '2001-05-12']];
+        yield 'visiteurs' => ['/admin/visiteurs', 'visiteur', 'nom', fn (string $v) => ['visiteur[nom]' => $v, 'visiteur[date_naissance]' => '2001-05-12', 'visiteur[genre]' => 'femme']];
         yield 'médailles' => ['/admin/medailles', 'medaille', 'libelle', fn (string $v) => ['medaille[libelle]' => $v]];
         yield 'typologies' => ['/admin/typologies', 'typologie', 'libelle', fn (string $v) => ['typologie[libelle]' => $v]];
         yield 'comptes' => ['/admin/comptes', 'user', 'nom', fn (string $v) => [

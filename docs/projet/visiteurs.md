@@ -230,6 +230,7 @@ const medailles = await api.portail.medailles();        // #603 : [{ libelle, co
 // Un invité connecté qui crée un compte le **devient** : mêmes XP, médailles et historique
 const joueur = await api.auth.creerCompte({ email, motDePasse, pseudo, conditions: caseConditions.checked }); // conditions obligatoires
 await api.auth.modifierProfil({ avatar: 'etoile', newsletter: caseNewsletter.checked });   // « Mon profil »
+await api.auth.genre();   // jeux : 'femme', 'homme' ou null (#669) ; toujours null pour un invité ou une session par badge
 await api.auth.connecter({ mode: 'compte', email, motDePasse });   // sur un autre appareil
 await api.auth.connecter({ mode: 'compte' });                      // plus tard, sans mot de passe : session reprise sur l'appareil
 ```

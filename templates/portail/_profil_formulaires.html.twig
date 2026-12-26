@@ -27,6 +27,14 @@
                 <label class="nv-champ"><span>Nom</span><input class="nv-saisie" name="nom" maxlength="80" autocomplete="family-name"></label>
             </div>
             <label class="nv-champ"><span>Date de naissance</span><input class="nv-saisie" type="date" name="dateNaissance" autocomplete="bday"></label>
+            <label class="nv-champ"><span>Genre</span>
+                <select class="nv-saisie" name="genre" autocomplete="off" aria-describedby="profil-genre-aide">
+                    <option value="">Je préfère ne pas le dire</option>
+                    {% for genre in constant('App\\Entity\\Visiteur::GENRES') %}
+                        <option value="{{ genre }}">{{ genre|capitalize }}</option>
+                    {% endfor %}
+                </select></label>
+            <p class="nv-petit nv-doux" id="profil-genre-aide">Pour habiller ton avatar dans certains jeux. Tu peux le changer ou l'effacer quand tu veux.</p>
             <div class="portail-deux-colonnes">
                 <label class="nv-champ"><span>Code postal</span><input class="nv-saisie" name="codePostal" maxlength="10" autocomplete="postal-code" inputmode="text"></label>
                 <label class="nv-champ"><span>Ville</span><input class="nv-saisie" name="ville" maxlength="100" autocomplete="address-level2"></label>
