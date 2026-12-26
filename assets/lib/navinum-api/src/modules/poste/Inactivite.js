@@ -3,8 +3,8 @@ const RELEVE = 250;
 /** Inclinaison d'un stick de manette qui compte comme une action. */
 const SEUIL_STICK = 0.5;
 /** Pendant « Toujours là ? », seul un geste franc répond : ni un frôlement de la souris, ni le doigt qui se pose. */
-const GESTES = ['pointerdown', 'pointermove', 'wheel'];
-const REPONSES = ['keydown', 'click'];
+export const GESTES = ['pointerdown', 'pointermove', 'wheel'];
+export const REPONSES = ['keydown', 'click'];
 
 /**
  * Temps sans action devant l'écran (#5). Comptent : toucher, souris, clavier, manette, et ce que signale la page (badge).

@@ -27,10 +27,11 @@ function focusSurUneSaisie(cible) {
  * (son toucher dit que la direction vient du doigt et non du clavier, #515) ; `camera` : réglage de départ ; `options()` rend
  * { sensibilite, inverser, reculMax } (réglages du menu, recul maximal du cran, #521) ; `actif()` dit si le jeu accepte les commandes (aucun panneau ouvert) ;
  * `raccourcis` : { interagir, carnet, autour, menu }, fonctions appelées par E ou Entrée, J, Tab et Échap.
+ * `surGeste()` : un appui, une touche ou la molette, n'importe où dans la page (il passe le tour d'arrivée, #670).
  * Rend { direction(), course(), camera: { etat(), orienter(lacet) }, zoomer(sens), relacher(), arreter() } ; `zoomer(1)` recule d'un
  * pas, `zoomer(-1)` avance (boutons + / − de l'écran).
  */
-export function ecouterCommandes({ zone, deplacement, joystick = null, camera, options = () => ({}), actif = () => true, raccourcis = {} }) {
+export function ecouterCommandes({ zone, deplacement, joystick = null, camera, options = () => ({}), actif = () => true, raccourcis = {}, surGeste = () => {} }) {
     /** Touches Maj enfoncées (ShiftLeft, ShiftRight), suivies par keydown et keyup. */
     const maj = new Set();
     /** Doigt posé sur le joystick (pointerId), ou null : la direction vient alors du clavier. */
@@ -102,6 +103,9 @@ export function ecouterCommandes({ zone, deplacement, joystick = null, camera, o
     /** Direction et allure de l'image : Maj au clavier, seuil au joystick (src/logique/commandes.js). */
     const demande = () => allureDemandee(deplacement.direction(), { maj: maj.size > 0, joystick: doigtJoystick !== null });
 
+    /** Une touche encore tenue depuis l'écran d'avant (Entrée sur « Entrer ») n'est pas un geste. */
+    const geste = (e) => { if (!e.repeat) surGeste(); };
+    for (const type of ['keydown', 'pointerdown', 'wheel']) window.addEventListener(type, geste, { capture: true, passive: true });
     window.addEventListener('keydown', surTouche);
     window.addEventListener('keyup', surRelache);
     window.addEventListener('blur', toutRelacher);
@@ -122,12 +126,13 @@ export function ecouterCommandes({ zone, deplacement, joystick = null, camera, o
         course() {
             return demande().course;
         },
-        /** `orienter(lacet)` : le jeu tourne la caméra (plan de drone de la super course, src/logique/drone.js). */
+        /** `orienter(lacet)` : le jeu tourne la caméra (course, plan de drone, src/logique/drone.js). */
         camera: { etat: () => cam, orienter: (lacet) => { cam = { ...cam, lacet }; } },
         zoomer: pas,
         /** Un panneau s'ouvre : Maj et doigts sur la caméra relâchés (le déplacement s'arrête seul, `actif()` étant faux). */
         relacher: toutRelacher,
         arreter() {
+            for (const type of ['keydown', 'pointerdown', 'wheel']) window.removeEventListener(type, geste, { capture: true });
             deplacement.arreter();
             window.removeEventListener('keydown', surTouche);
             window.removeEventListener('keyup', surRelache);

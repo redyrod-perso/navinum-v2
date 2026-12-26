@@ -20,7 +20,7 @@ class PartieEpreuveRefusTest extends WebTestCase
 {
     use JoueursTrait;
 
-    private const IDENTIFIE = [401, 'NON_IDENTIFIE', 'Identifie-toi pour jouer en groupe.'];
+    private const IDENTIFIE = [401, 'NON_IDENTIFIE', 'Identifie-toi pour jouer.'];
     private const INTROUVABLE = [404, 'SESSION_INTROUVABLE', 'Session non trouvée'];
     private const NON_JOUEUR = [403, 'NON_AUTORISE', 'Seuls les joueurs du groupe peuvent suivre la partie.'];
     private const NON_JOUEUR_EPREUVE = [403, 'NON_AUTORISE', 'Seuls les joueurs du groupe peuvent jouer cette partie.'];

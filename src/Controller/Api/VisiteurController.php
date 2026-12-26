@@ -101,6 +101,10 @@ final class VisiteurController extends AbstractController
 
         if (null !== $session && $session['appareil']->getVisiteur() === $visiteur) {
             // Même appareil, même visiteur : nouvelle session, le client garde son secret d'appareil
+            if (true === ($data['fermerAutresSessions'] ?? false)) {
+                // Invité venu d'un jeu par son lancement (#677) : aucune session ouverte avant le compte n'y donne accès
+                $this->tokens->revoquerTout($visiteur, sauf: $session['appareil']);
+            }
             $surPoste = $this->sessionsDePoste->accueillir($session['appareil'], $this->postes->pour($request));
             $reponse = $this->tokens->issue($session['appareil']);
         } else {

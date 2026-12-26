@@ -23,6 +23,136 @@ cette part). Données : BD TOPO, édition du
 (`ressources/images/marseille-carte.webp`, dessiné par `outils/ign/carte.py` d'après le même extrait retouché, #492),
 dont la source est rappelée sous la carte agrandie du jeu.
 
+**Grande scène « Nantes vers 1880 »** (`outils/blender/nantes.py`, modèles et terrains de `ressources/`, publiés hors Git, #659) :
+mêmes données IGN et même licence que Marseille (extrait `outils/ign/nantes/extrait.json`, rues `voies.json`). Rives et île
+(`outils/ign/nantes/1880.json`) relevées sur la carte de l'état-major et contrôlées sur les photographies aériennes de 1950-1965
+(IGN, Licence Ouverte Etalab 2.0 ; référence seulement, aucune image copiée) ; articles de Wikipédia (CC BY-SA 4.0, faits seulement) :
+[Comblements de Nantes](https://fr.wikipedia.org/wiki/Comblements_de_Nantes), [Île Feydeau](https://fr.wikipedia.org/wiki/%C3%8Ele_Feydeau),
+[Ancien tramway de Nantes](https://fr.wikipedia.org/wiki/Ancien_tramway_de_Nantes),
+[Place de la Petite-Hollande](https://fr.wikipedia.org/wiki/Place_de_la_Petite-Hollande) (#660). Gares, navires, réverbères, marchandises et
+rive sud : dessinés pour le jeu, d'après la carte pour leur place, sans modèle ni image de tiers.
+
+**Monuments de Nantes** (`outils/blender/monuments/` : `palais_de_la_bourse.py`, `ile_feydeau.py`, `marche_petite_hollande.py`,
+`eglise_sainte_croix.py`, #661) : dessinés par script (CC0 ci-dessus) sur les emprises de l'IGN ; les images ont été **regardées** pour
+l'ordonnance et les proportions, aucune n'est copiée ni distribuée. Sources :
+
+- Palais de la Bourse (Nantes), Wikipédia, consulté en décembre 2026 (#658, #661), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Palais_de_la_Bourse_(Nantes) ;
+- Place du Commerce avant les comblements, inconnu, vers 1900, domaine public :
+  https://commons.wikimedia.org/wiki/File:Place_du_Commerce_Nantes_avant_comblements.jpg ;
+- Nantes. Vue de la Bourse (La France de nos jours), Rijksmuseum, RP-P-1907-4393, 1863-1864, CC0 :
+  https://commons.wikimedia.org/wiki/File:Zicht_op_een_trein_en_het_Palais_de_la_Bourse_in_Nantes_Nantes._Vue_de_la_Bourse_(titel_op_object)_Hedendaags_Frankrijk_(serietitel)_La_France_de_nos_jours_(serietitel_op_object),_RP-P-1907-4393.jpg ;
+- Palais Bourse - Nantes, façade ouest, Chabe01, 2022, CC BY-SA 4.0 (référence seulement) :
+  https://commons.wikimedia.org/wiki/File:Palais_Bourse_-_Nantes_(FR44)_-_2022-09-19_-_1.jpg ;
+- Nantes, Quai Turenne, Eagertourist, 2026, CC0 :
+  https://commons.wikimedia.org/wiki/File:Nantes,_Quai_Turenne.jpg ;
+- Nantes - Quai Turenne - 01, François de Dijon, 2019, CC BY-SA 4.0 (référence seulement) :
+  https://commons.wikimedia.org/wiki/File:Nantes_-_Quai_Turenne_-_01.jpg ;
+- Temple du Goût, façade côté quai, Ferdine75, 2013, CC BY-SA 3.0 (référence seulement) :
+  https://commons.wikimedia.org/wiki/File:Temple_du_Go%C3%BBt_fa%C3%A7ade_c%C3%B4t%C3%A9_quai.jpg ;
+- Nantes, rue Kervégan, inconnu, 1900-1910, domaine public :
+  https://commons.wikimedia.org/wiki/File:Nantes.Rue_Kervegan.jpg ;
+- La Bourse, vue prise de l'île Gloriette, Neurdein (ND), Wellcome Collection M0017112, vers 1900, CC BY 4.0 (référence seulement) :
+  https://commons.wikimedia.org/wiki/File:Views_of_nantes,_'La_Bourse'_taken_from_the_Ile_Gloriette._Wellcome_M0017112.jpg ;
+- Nantes, vue prise de l'île de la Gloriette (photochrome), Detroit Publishing Co., Library of Congress, 1890-1900, domaine public :
+  https://commons.wikimedia.org/wiki/File:Panorama_and_bourse_from_La_Gloirette_(i.e.,_Gloriette),_Nantes,_France-LCCN2001698483.jpg ;
+- Îles Gloriette et Feydeau, Phototype Vasselier, vers 1905, domaine public :
+  https://commons.wikimedia.org/wiki/File:%C3%8Eles_Gloriette_et_Feydeau.jpg ;
+- Église Sainte-Croix de Nantes, Wikipédia, consulté en décembre 2026 (#658, #661), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/%C3%89glise_Sainte-Croix_de_Nantes ;
+- Nantes. Vue de l'église Sainte-Croix (La France de nos jours), Léon Auguste Asselineau, fonds Ancely, 1853-1876, domaine public :
+  https://commons.wikimedia.org/wiki/File:Nantes_-_Vue_de_l'Eglise_Ste._Croix_-_Fonds_Ancely_-_B315556101_A_MERCEREAU_7_019.jpg ;
+- Église Sainte-Croix à Nantes, inconnu, 1880, CC0 :
+  https://commons.wikimedia.org/wiki/File:Eglise_sainte_Croix_%C3%A0_Nantes_1880.jpg ;
+- Église Sainte-Croix, façade, Eagertourist, 2026, CC0 :
+  https://commons.wikimedia.org/wiki/File:%C3%89glise_Sainte-Croix,_Fa%C3%A7ade.jpg.
+
+**Château et cathédrale de Nantes** (`chateau_des_ducs.py`, `cathedrale_saint_pierre.py`, #664) : même règle, images **regardées** seulement.
+**L'avancement exact du chœur de la cathédrale en 1880 n'est pas sourcé.** Les sources disent : nouveau chevet entrepris en 1840, vieux
+chœur démoli à partir de 1876, vieille tour de la croisée démolie en 1886, inauguration en 1891 ; un projet de sacristies de 1878 est encore
+à l'examen en janvier 1880. Une photographie non datée montre le haut du chœur déjà couvert, une tour dépassant du toit. Dessin plausible, donc : la
+limite entre ce qui est couvert et ce qui monte, l'abside et les chapelles inachevées, les échafaudages, la grue, la loge et les blocs.
+Au château, dessin plausible aussi : nombre et place des baies, chaussée de l'entrée, profondeur des douves. Sources :
+
+- Château des ducs de Bretagne, Wikipédia, consulté en décembre 2026 (#658, #664), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Ch%C3%A2teau_des_ducs_de_Bretagne ;
+- Plan du château des ducs de Bretagne, Oie blanche, 2018, CC BY-SA 4.0 (référence seulement) :
+  https://commons.wikimedia.org/wiki/File:Plan_Ch%C3%A2teau_des_ducs_de_Bretagne.png ;
+- Nantes 2 (le château et le pont de la Rotonde), photo-carte, Victor Girard, seconde moitié du XIXe siècle, domaine public :
+  https://commons.wikimedia.org/wiki/File:Nantes_2_Victor_Girard.jpg ;
+- Nantes, côté est du château, agence Rol, 1912, domaine public :
+  https://commons.wikimedia.org/wiki/File:Nantes,_c%C3%B4t%C3%A9_est_du_ch%C3%A2teau_-_btv1b6922396z.jpg ;
+- Nantes, côté ouest du château, agence Rol, 1912, domaine public :
+  https://commons.wikimedia.org/wiki/File:Nantes,_c%C3%B4t%C3%A9_ouest_du_ch%C3%A2teau_-_btv1b6922398s.jpg ;
+- Nantes, porte d'entrée du château, agence Rol, 1912, domaine public :
+  https://commons.wikimedia.org/wiki/File:Nantes,_porte_d%27entr%C3%A9e_du_ch%C3%A2teau_-_btv1b6922397c.jpg ;
+- Nantes, le château, vue prise du quai du Port-Maillard, ND Phot., carte postale n° 37, avant 1902, domaine public :
+  https://commons.wikimedia.org/wiki/File:ND_37_-_NANTES_-_Le_Chateau,_vue_prise_du_Quai_du_Port_Maillard.jpg ;
+- Nantes, le château, les remparts et la tour de la Loire, V. J. B. Joubert, ND Phot., vers 1910, domaine public :
+  https://commons.wikimedia.org/wiki/File:Petit_Gouvernement.jpg ;
+- Vue aérienne du château des ducs de Bretagne, Jibi44, 2008, CC BY-SA 3.0 (référence seulement) :
+  https://commons.wikimedia.org/wiki/File:Nantes_a%C3%A9rien_ch%C3%A2teau3.jpg ;
+- Château des ducs de Bretagne, logis sur la cour, Florestan, 2008, CC BY 3.0 (référence seulement) :
+  https://commons.wikimedia.org/wiki/File:Ch%C3%A2teau_des_ducs_de_Bretagne_-_Palais_du_Grand_Gouvernement.jpg ;
+- Cathédrale Saint-Pierre-et-Saint-Paul de Nantes, Wikipédia, consulté en décembre 2026 (#658, #664), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Cath%C3%A9drale_Saint-Pierre-et-Saint-Paul_de_Nantes ;
+- Notre histoire : l'éternel chantier de la cathédrale de Nantes, Nantes Métropole, consulté en décembre 2026 (#658, #664), faits seulement :
+  https://metropole.nantes.fr/actualites/notre-histoire-l-eternel-chantier-de-la-cathedrale-de-nantes ;
+- Cathédrale de Nantes, le monument, Ministère de la Culture, DRAC des Pays de la Loire, consulté en décembre 2026 (#658, #664), faits seulement :
+  https://www.culture.gouv.fr/regions/drac-pays-de-la-loire/monuments-historiques-dans-les-pays-de-la-loire/cathedrale-de-nantes/le-monument ;
+- Nantes 4 (la Loire, le château et la cathédrale), photo-carte, Victor Girard, seconde moitié du XIXe siècle, domaine public :
+  https://commons.wikimedia.org/wiki/File:Nantes_4_Victor_Girard.jpg ;
+- Projet de construction des sacristies de la cathédrale de Nantes, E. Boismen, Archives nationales, 30 octobre 1878, visé en janvier 1880, domaine public :
+  https://commons.wikimedia.org/wiki/File:Projet_de_construction_des_sacristies_de_la_cath%C3%A9drale_de_Nantes_1878_-_Archives_nationales.jpg ;
+- Nantes. La Cathédrale (photochrome), Photoglob, Library of Congress, vers 1890, domaine public :
+  https://commons.wikimedia.org/wiki/File:Nantes._La_Cath%C3%A9drale_LCCN2017659796.jpg ;
+- Nantes, cathédrale vue du donjon du château, agence Rol, 1912, domaine public :
+  https://commons.wikimedia.org/wiki/File:Nantes,_cath%C3%A9drale_vue_du_donjon_du_ch%C3%A2teau_-_btv1b6922401t.jpg ;
+- Cathédrale de Nantes, façade principale, Gregor2806, 2011, CC0 :
+  https://commons.wikimedia.org/wiki/File:Kathedrale_von_Nantes_Hauptfassade.jpg.
+
+**Graslin, place Royale, passage Pommeraye, escalier Sainte-Anne** (`theatre_graslin.py`, `place_royale.py`, `passage_pommeraye.py`,
+`escalier_sainte_anne.py`, #665) : même règle, images **regardées** seulement. Dessin plausible, faute de source : flancs du théâtre et nombre de
+marches du perron en 1880 (treize ici, quatorze à l'origine) ; devantures de la place Royale, gestes des statues et ordre des quatre affluents ; façades
+sur cour, nombre de marches et de statues du passage. **Escalier Sainte-Anne** : 122 marches selon la source, dont la partie basse, deux volées
+de part et d'autre du palier, a été refaite dans les années 1970 ; elle est ici une seule volée droite. La date de la statue est discutée (1851 ou 1871),
+avant 1880 dans les deux cas. Sources :
+
+- Théâtre Graslin, Wikipédia, consulté le 26/12/2026, CC BY-SA 4.0 (faits) :
+  https://fr.wikipedia.org/wiki/Th%C3%A9%C3%A2tre_Graslin ;
+- Vue du théâtre Graslin à Nantes, Rijksmuseum, 1833-1835, CC0 :
+  https://commons.wikimedia.org/wiki/File:Zicht_op_het_Th%C3%A9%C3%A2tre_Graslin_te_Nantes,_RP-P-1905-3509_(cropped).jpg ;
+- Théâtre Graslin, Avi1111 (Wikimedia Commons), 2017, CC BY-SA 4.0 (regardée, non copiée) :
+  https://commons.wikimedia.org/wiki/File:Th%C3%A9%C3%A2tre_Graslin_(2).jpg ;
+- Théâtre Graslin à Nantes, Olga.Mach (Wikimedia Commons), 2014, CC BY-SA 4.0 (regardée, non copiée) :
+  https://commons.wikimedia.org/wiki/File:Th%C3%A9%C3%A2tre_Graslin_%C3%A0_Nantes_-_Loire_Atlantique.jpg ;
+- Place Royale (Nantes), Wikipédia, consulté le 26/12/2026, CC BY-SA 4.0 (faits) :
+  https://fr.wikipedia.org/wiki/Place_Royale_(Nantes) ;
+- Nantes, place Royale (fonds Bertrand, BnF), Neurdein et autres photographes, 1865-1881, Domaine public :
+  https://commons.wikimedia.org/wiki/File:496_phot._en_6_albums,_don_du_baron_Bertrand_en_1894_-_btv1b8594569r_(0852_of_1046).jpg ;
+- Fontaine de la place Royale, Eusebius (Wikimedia Commons), 2008, CC BY 3.0 (regardée, non copiée) :
+  https://commons.wikimedia.org/wiki/File:Nantes_-_fontaine_de_la_Place_Royale.jpg ;
+- Place Royale, François de Dijon (Wikimedia Commons), 2019, CC BY-SA 4.0 (regardée, non copiée) :
+  https://commons.wikimedia.org/wiki/File:Nantes_-_Place_Royale_-_01.jpg ;
+- Passage Pommeraye, Wikipédia, consulté le 26/12/2026, CC BY-SA 4.0 (faits) :
+  https://fr.wikipedia.org/wiki/Passage_Pommeraye ;
+- Entrée du passage Pommeraye, rue Santeuil, Tgllyn (Wikimedia Commons), 2021, CC BY-SA 4.0 (regardée, non copiée) :
+  https://commons.wikimedia.org/wiki/File:Entr%C3%A9e_du_passage_Pommeraye_rue_Santeuil.jpg ;
+- Entrée du passage Pommeraye, rue de la Fosse, Tgllyn (Wikimedia Commons), 2021, CC BY-SA 4.0 (regardée, non copiée) :
+  https://commons.wikimedia.org/wiki/File:Entr%C3%A9e_du_passage_Pommeraye_rue_de_La_Fosse.jpg ;
+- Passage Pommeraye, vu du haut, Loïc LLH (Wikimedia Commons), 2012, CC BY-SA 3.0 (regardée, non copiée) :
+  https://commons.wikimedia.org/wiki/File:Passage_Pommeraye_haut.JPG ;
+- Escalier du passage Pommeraye, JS73 (Wikimedia Commons), 2005, CC BY-SA 3.0 (regardée, non copiée) :
+  https://commons.wikimedia.org/wiki/File:Passage-pommeraye-2.jpg ;
+- Quai Marquis-d'Aiguillon : escalier et statue Sainte-Anne, Wikipédia, consulté le 26/12/2026, CC BY-SA 4.0 (faits) :
+  https://fr.wikipedia.org/wiki/Escalier_Sainte-Anne ;
+- Escalier Sainte-Anne vu du quai Marquis-d'Aiguillon, Rehtse (Wikimedia Commons), 2015, CC BY-SA 4.0 (regardée, non copiée) :
+  https://commons.wikimedia.org/wiki/File:Nantes_-_France_-_Escalier_Sainte-Anne_vu_du_quai_Marquis-d%27Aiguillon.jpg ;
+- Escalier Sainte-Anne vu du haut, Rehtse (Wikimedia Commons), 2015, CC BY-SA 4.0 (regardée, non copiée) :
+  https://commons.wikimedia.org/wiki/File:Nantes_-_France_-_Escalier_Sainte-Anne_vu_du_haut.jpg ;
+- Statue de sainte Anne, Rehtse (Wikimedia Commons), 2015, CC BY-SA 4.0 (regardée, non copiée) :
+  https://commons.wikimedia.org/wiki/File:Nantes_-_France_-_Statue_Saint-Anne.JPG.
+
 **Grande scène « Bordeaux vers 1880 »** (`outils/blender/bordeaux.py`, modèles et terrains de `ressources/`, publiés hors
 Git, #551) : mêmes données, même licence et même partage que Marseille (extrait `outils/ign/bordeaux/extrait.json`, rues
 `voies.json`) : **Source : IGN, BD TOPO, RGE ALTI, BD ORTHO, Licence Ouverte Etalab 2.0**. Le pont de pierre
@@ -92,6 +222,65 @@ règle : formes et textures écrites dans les scripts, vues **regardées** pour 
   [Cathédrale Saint-André de Bordeaux](https://fr.wikipedia.org/wiki/Cath%C3%A9drale_Saint-Andr%C3%A9_de_Bordeaux),
   [Gare de Bordeaux-Bastide](https://fr.wikipedia.org/wiki/Gare_de_Bordeaux-Bastide).
 
+Noms des rues de Nantes vers 1880 (section `rues` de `outils/ign/nantes/1880.json`, #663 ; faits seulement, aucun texte copié) :
+
+- Notices sur les rues, ruelles, cours, impasses, quais, ponts, boulevards et promenades de la ville de Nantes, Édouard Pied, imprimerie A. Dugas, 1906 (préface de mars 1905), avec la table des noms anciens et actuels, domaine public :
+  https://fr.wikisource.org/wiki/Notices_sur_les_rues_de_Nantes ;
+- Guide à Nantes, librairie Th. Veloppé, 1886 (page de titre ; le catalogue écrit 1877), domaine public :
+  https://archive.org/details/ldpd_11608039_000 ;
+- Rue Charles-Brunellière, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_Charles-Brunelli%C3%A8re ;
+- Place René-Bouhier, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Place_Ren%C3%A9-Bouhier ;
+- Rue du Général-Leclerc-de-Hauteclocque, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_du_G%C3%A9n%C3%A9ral-Leclerc-de-Hauteclocque ;
+- Place Maréchal-Foch, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Place_Mar%C3%A9chal-Foch ;
+- Rue du Roi-Albert (Nantes), Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_du_Roi-Albert_(Nantes) ;
+- Place Marc-Elder, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Place_Marc-Elder ;
+- Rue des Petites-Écuries (Nantes), Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_des_Petites-%C3%89curies_(Nantes) ;
+- Rue des Échevins (Nantes), Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_des_%C3%89chevins_(Nantes) ;
+- Rue de la Marne (Nantes), Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_de_la_Marne_(Nantes) ;
+- Rue de Verdun (Nantes), Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_de_Verdun_(Nantes) ;
+- Rue de la Paix (Nantes), Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_de_la_Paix_(Nantes) ;
+- Rue des Poissonniers (Nantes), Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_des_Poissonniers_(Nantes) ;
+- Rue Flandres-Dunkerque-40, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_Flandres-Dunkerque-40 ;
+- Rue Maurice-Sibille, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_Maurice-Sibille ;
+- Rue Beaurepaire (Nantes), Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_Beaurepaire_(Nantes) ;
+- Rue des Deux-Ponts (Nantes), Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_des_Deux-Ponts_(Nantes) ;
+- Cours Olivier-de-Clisson, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Cours_Olivier-de-Clisson ;
+- Rue Paul-Dubois (Nantes), Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_Paul-Dubois_(Nantes) ;
+- Impasse Joseph-Peignon, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Impasse_Joseph-Peignon ;
+- Rue Gaston-Veil, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_Gaston-Veil ;
+- Allée de la Tremperie, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/All%C3%A9e_de_la_Tremperie ;
+- Cours John-Kennedy, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Cours_John-Kennedy ;
+- Rue Ferréol-Bolo, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_Ferr%C3%A9ol-Bolo ;
+- Rue Pélisson, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_P%C3%A9lisson ;
+- Cours Cambronne, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Cours_Cambronne ;
+- Rue des Trois-Croissants, Wikipédia, consulté en décembre 2026 (#663), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Rue_des_Trois-Croissants.
+
 Noms des rues de Bordeaux vers 1880 (section `rues` du même fichier, #556 ; faits seulement, aucun texte copié) :
 
 - Bordeaux (guides Joanne), Hachette, numérisé par l'université Bordeaux Montaigne, vers 1888 : https://1886.u-bordeaux-montaigne.fr/files/original/b196d3db9e57e61961ffd3e8e281ea0341808c2f.pdf ;
@@ -140,7 +329,7 @@ le musée d'après les plans de l'époque, comme tous les noms de rues de 1880.
   `hair/short01`, `short03`, `short04` et `braid01`, costumes `clothes/male_casualsuit03`, `male_casualsuit05` et
   `female_elegantsuit01`, chaussures `clothes/shoes01`, `shoes02` et `shoes03` ; depuis la partie 3 (coupes de
   l'avatar) : cheveux `hair/bob01`, `bob02`, `long01`, `afro01` et `ponytail01` (mention CC0 vérifiée dans chaque
-  fichier). Leurs textures sont réduites et neutralisées par le script ; le pack reste hors du dépôt ;
+  fichier) ; costumes de la photo souvenir (#653) : costume `clothes/male_elegantsuit01`, dents `teeth/teeth_base`. Leurs textures sont réduites et neutralisées par le script ; le pack reste hors du dépôt ;
 - animations `marche` et `course` reciblées depuis la **CMU Graphics Lab Motion Capture Database**
   (http://mocap.cs.cmu.edu ; « The motion capture data may be copied, modified, or redistributed without
   permission » ; base créée avec le soutien de la NSF, EIA-0196217) : fichiers d'origine `07.asf` et `07_12.amc`
@@ -148,6 +337,29 @@ le musée d'après les plans de l'époque, comme tous les noms de rues de 1880.
 - sac à dos, ombre peinte, foulard, casquette et tablier (tirés du corps et du costume), animations `repos`,
   `interaction`, gestes de Lou (`saut`, `non`, `oui`, `signe`, `danse`) et lunettes de l'avatar : écrits par le
   script, CC0 ci-dessus.
+
+**Photographe de 1880 et sa chambre en bois** (`ressources/modeles/photographe1880.glb` et `chambre1880.glb`, publiés hors Git,
+construits par `outils/blender/photographe.py`, #654) :
+
+- corps, peau, yeux, sourcils, cheveux `hair/short04`, costume `clothes/male_elegantsuit01` et chaussures `clothes/shoes01` :
+  MakeHuman / MPFB, CC0, comme ci-dessus ; la texture du costume est retouchée (drap, pantalon gris, cravate noire) ;
+- basques de la redingote, melon, moustache, chambre, voile, textures de bois et gestes : écrits par le script, CC0.
+
+Sources (faits seulement, aucune image copiée) :
+
+- **loupe, drap noir, molette, châssis** : D. V. Monckhoven, *Traité général de photographie*, 7e édition, 1880, § 189 et 190,
+  p. 147 et 148, https://archive.org/details/traitegeneraldep00monc : le verre dépoli couvert d'un drap noir sous lequel on met
+  la tête, le bouton de la crémaillère tourné de la main droite, la loupe de deux lentilles dans des tubes qui coulissent,
+  appliquée sur le verre dépoli, puis le châssis mis à sa place ;
+- **ordre des gestes** : W. de W. Abney, *Instruction in Photography*, 6e édition, 1884,
+  https://archive.org/details/instructioninpho00abne ;
+- **melon, moustache, col blanc, cravate noire, veste sombre et pantalon gris clair** : Gustave Caillebotte, *Dans un café*,
+  1880, musée des Beaux-Arts de Rouen (domaine public), https://commons.wikimedia.org/wiki/File:G._Caillebotte_-_Dans_un_caf%C3%A9.jpg ;
+- **plausible, non sourcé** : la redingote portée avec un melon par un photographe (le tableau montre une veste plus courte) ;
+  l'essence des bois et la couleur du soufflet. D'après les images validées par le porteur le 25/12/2026.
+
+**Sons du bouchon et de la tirette** (#655) : fabriqués par calcul (`outils/sons/photographe.mjs`), sans enregistrement ni source
+extérieure, CC0.
 
 Aucun autre modèle CC0 externe n'est utilisé à ce jour. Tout modèle ou texture ajouté (Kenney, Quaternius, Poly Haven…) sera
 noté ici avec sa source, son auteur et sa licence, et retouché pour garder le style du jeu (low poly coloré, matières

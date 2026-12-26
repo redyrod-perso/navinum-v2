@@ -1,0 +1,118 @@
+{
+  "chambre": {
+    "course": 0.33,
+    "depoli": [
+      0.0,
+      1.36,
+      -0.192
+    ],
+    "fichier": "modeles/chambre1880.glb",
+    "formes": [
+      "rabattu",
+      "leve",
+      "couvert",
+      "serre"
+    ],
+    "objectif": [
+      0.0,
+      1.36,
+      0.375
+    ],
+    "poids": 685108,
+    "triangles": {
+      "bouchon": 512,
+      "chambre": 3316,
+      "chassis": 236,
+      "depoli": 2,
+      "loupe": 992,
+      "molette": 780,
+      "tirette": 56,
+      "voile": 3872
+    }
+  },
+  "gestes": {
+    "bouchon": {
+      "coiffe": true,
+      "duree": 2.5,
+      "pieces": [
+        "bouchon",
+        "voile"
+      ],
+      "place": [
+        0.56,
+        0.0,
+        0.16
+      ]
+    },
+    "chassis": {
+      "coiffe": true,
+      "duree": 4.5,
+      "pieces": [
+        "bouchon",
+        "chassis",
+        "tirette",
+        "voile"
+      ],
+      "place": [
+        0.0,
+        0.0,
+        -0.58
+      ]
+    },
+    "mise_au_point": {
+      "coiffe": false,
+      "duree": 5.0,
+      "pieces": [
+        "loupe"
+      ],
+      "place": [
+        0.0,
+        0.0,
+        -0.76
+      ]
+    },
+    "pose": {
+      "coiffe": true,
+      "duree": 5.0,
+      "pieces": [
+        "bouchon",
+        "chassis",
+        "tirette",
+        "voile"
+      ],
+      "place": [
+        0.56,
+        0.0,
+        0.16
+      ]
+    },
+    "voile": {
+      "coiffe": false,
+      "duree": 4.0,
+      "pieces": [
+        "voile"
+      ],
+      "place": [
+        0.0,
+        0.0,
+        -0.76
+      ]
+    }
+  },
+  "photographe": {
+    "fichier": "modeles/photographe1880.glb",
+    "hauteur": 1.816,
+    "poids": 1432324,
+    "triangles": {
+      "chaussures": 357,
+      "cheveux": 770,
+      "coiffe": 1792,
+      "moustache": 536,
+      "peau": 2042,
+      "ruban": 384,
+      "sourcils": 192,
+      "vetement": 16375,
+      "yeux": 172
+    }
+  }
+}

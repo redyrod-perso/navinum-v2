@@ -210,26 +210,25 @@ async function verifierTelephone(joueur) {
 }
 
 /**
- * Le reste de la traversée à deux : A fait partir le bateau, les deux sont à bord, puis « Passer la traversée » du
- * lanceur fait descendre tout le bateau en face.
+ * Le reste de la traversée à deux : A fait partir le bateau, les deux sont à bord, puis « Passer » du
+ * lanceur accélère (#676) et fait descendre tout le bateau en face.
  */
 async function traverserEnsemble(a, b, testInfo) {
-    await expect(bulle(b.page)).toContainText('Tu es à bord');
-    await expect(bulle(a.page)).toContainText('2 passagers');
+    await expect(bulle(b.page)).toContainText('Départ dans');
+    await expect(bulle(a.page)).toContainText('2 à bord');
     await expect(boutonBulle(a.page)).toHaveText('Partir');
     await boutonBulle(a.page).tap();
-    await expect(bulle(a.page)).toContainText('En route vers');
-    await expect(bulle(b.page)).toContainText('En route vers');
-    await expect(bulle(b.page)).toContainText('Alice peut passer la traversée');
+    await expect(bulle(a.page)).toContainText('Vers ');
+    await expect(bulle(b.page)).toContainText('Vers ');
     await expect(boutonBulle(b.page), 'seul le lanceur passe la traversée').toBeHidden();
-    await expect(boutonBulle(a.page)).toHaveText('Passer la traversée');
+    await expect(boutonBulle(a.page)).toHaveText('Passer');
     const debut = Date.now();
     await boutonBulle(a.page).tap();
     for (const j of [a, b]) {
         await expect.poll(() => position(j).then((p) => p.z), { message: `${j.pseudo} descendu en face`, timeout: 15_000 }).toBeGreaterThan(EN_FACE_Z);
         await expect(bulle(j.page)).toBeHidden();
     }
-    await mesurer(testInfo, 'tout le bateau descendu en face (« Passer »)', Date.now() - debut, { seuil: SEUILS.propagation * 5 });
+    await mesurer(testInfo, 'tout le bateau descendu en face (« Passer »)', Date.now() - debut, { seuil: SEUILS.propagation * 5 + 2_500 });
 }
 
 test('ferry-boat à deux : A lance le bateau, B (téléphone) monte par la bulle, « Passer » fait descendre tout le bateau', async ({ browser }, testInfo) => {
@@ -275,60 +274,68 @@ test('ferry-boat à deux, #535 : B a le carnet ouvert quand l\'invitation arrive
 });
 
 /* ------------------------------------------------------------------------------------------------------------
- * Ligne à plusieurs arrêts, à deux (#555) : tramway de la grande scène de Bordeaux, ouverte par `?scene=bordeaux` (en
- * préparation, pas encore dans un jeu de données). Une seule voiture pour l'équipe, jusqu'à l'arrêt choisi par le lanceur.
+ * Ligne à plusieurs arrêts, à deux (#555, #662) : tramway à chevaux de Bordeaux et automotrice de Nantes, scènes ouvertes
+ * par `?scene=`. Une seule voiture pour l'équipe, jusqu'à l'arrêt choisi par le lanceur.
  * ---------------------------------------------------------------------------------------------------------- */
 
-/** À côté du cocher de l'arrêt « Place de la Bourse », et où l'on descend à « Saint-Michel » (src/scenes/bordeaux/plan.json). */
-const LIGNE = { query: 'debug&scene=bordeaux', arret: { x: 5, z: 12, angle: 0.8 }, descente: { x: 367, z: 642 } };
+/**
+ * Par scène (src/scenes/<scène>/plan.json) : à côté du conducteur d'un arrêt (`arret`), où l'on va (`vers`), où l'on y
+ * descend, et combien d'autres arrêts sont proposés.
+ */
+const LIGNES = [
+    { scene: 'bordeaux', conducteur: 'Le cocher', arret: { x: 5, z: 12, angle: 0.8 }, vers: 'Saint-Michel', descente: { x: 367, z: 642 }, autres: 3 },
+    { scene: 'nantes', conducteur: 'Le conducteur', arret: { x: 2.5, z: -3, angle: 0.68 }, vers: 'Bouffay', descente: { x: 353.8, z: -158.7 }, autres: 4 },
+];
 
-test('tramway à deux : A choisit l\'arrêt, B (téléphone) monte par le panneau du cocher, tous descendent à l\'arrêt de A', async ({ browser }, testInfo) => {
-    const { a, b } = await ensemble(browser, testInfo, { etape: LIGNE, mesures: false, niveau: 'Explorateur' }); // tous les arrêts
-    await verifierTelephone(b);
-    const capture = async (j, nom) => {
-        if (process.env.RECETTE_DIR) await j.page.screenshot({ path: `${process.env.RECETTE_DIR}/worldtrip-tramway-${nom}.png` });
-    };
-    const panneaux = [];
-    for (const j of [a, b]) {
-        await j.page.waitForFunction(() => window.worldtrip?.jeu?.monde, null, { timeout: 15_000 });
-        await j.page.evaluate((arret) => window.worldtrip.jeu.monde.teleporter(arret), LIGNE.arret);
-        const action = j.page.locator('.wt-action');
-        await expect(action).toHaveText(/^Monter · Le cocher/, { timeout: 20_000 });
-        await action.tap();
-        const panneau = j.page.getByRole('dialog');
-        await expect(panneau.getByRole('radio')).toHaveCount(3); // les trois autres arrêts
-        panneaux.push(panneau);
-    }
-    await panneaux[0].getByRole('radio', { name: /Saint-Michel/ }).check();
-    await panneaux[0].getByRole('button', { name: 'Monter', exact: true }).tap();
-    // Le panneau ouvert de B suit la voiture de A : l'arrêt est celui de A, il n'y a plus rien à choisir
-    await expect(panneaux[1]).toContainText('La voiture de Alice attend à l’arrêt');
-    await expect(panneaux[1]).toContainText('vers Saint-Michel');
-    await expect(panneaux[1].getByRole('radio').first()).toBeHidden();
-    await panneaux[1].getByRole('button', { name: 'Monter', exact: true }).tap();
-    await expect(bulle(b.page)).toContainText('Tu es à bord');
-    await expect(bulle(a.page)).toContainText('2 passagers');
-    await boutonBulle(a.page).tap(); // « Partir »
-    await expect(bulle(b.page)).toContainText('En route vers Saint-Michel');
-    await expect(bulle(b.page)).toContainText('Alice peut passer le trajet');
-    await expect(bulle(a.page)).toContainText('En route vers Saint-Michel');
-    await expect(a.page.getByRole('button', { name: /^Descendre à/ }), 'à plusieurs, pas de descente en route').toBeHidden();
-    // Chacun à bord de la même voiture (positions lues à quelques dixièmes de seconde d'écart), qui a quitté l'arrêt
-    await a.page.waitForTimeout(4_000);
-    const [pa, pb] = await Promise.all([position(a), position(b)]);
-    expect(Math.hypot(pa.x - pb.x, pa.z - pb.z), 'même voiture').toBeLessThan(10);
-    expect(Math.hypot(pa.x - LIGNE.arret.x, pa.z - LIGNE.arret.z), 'la voiture avance').toBeGreaterThan(5);
-    for (const j of [a, b]) await capture(j, `route-${j.pseudo}`);
-    await boutonBulle(a.page).tap(); // « Passer le trajet »
-    for (const j of [a, b]) {
-        await expect.poll(() => position(j).then((p) => Math.hypot(p.x - LIGNE.descente.x, p.z - LIGNE.descente.z)), { message: `${j.pseudo} descendu à Saint-Michel`, timeout: 15_000 }).toBeLessThan(8);
-        await expect(bulle(j.page)).toBeHidden();
-        await capture(j, `arrivee-${j.pseudo}`);
-    }
-    expect(a.erreurs, 'erreurs console de A').toEqual([]);
-    expect(b.erreurs, 'erreurs console de B').toEqual([]);
-    await fermer(a, b);
-});
+for (const LIGNE of LIGNES) {
+    test(`tramway à deux (${LIGNE.scene}) : A choisit l'arrêt, B (téléphone) monte par le panneau du cocher, tous descendent à l'arrêt de A`, async ({ browser }, testInfo) => {
+        const { a, b } = await ensemble(browser, testInfo, { etape: { query: `debug&scene=${LIGNE.scene}` }, mesures: false, niveau: 'Explorateur' }); // tous les arrêts
+        await verifierTelephone(b);
+        const capture = async (j, nom) => {
+            if (process.env.RECETTE_DIR) await j.page.screenshot({ path: `${process.env.RECETTE_DIR}/worldtrip-tramway-${LIGNE.scene}-${nom}.png` });
+        };
+        const panneaux = [];
+        for (const j of [a, b]) {
+            await j.page.waitForFunction(() => window.worldtrip?.jeu?.monde, null, { timeout: 15_000 });
+            await j.page.evaluate((arret) => window.worldtrip.jeu.monde.teleporter(arret), LIGNE.arret);
+            const action = j.page.locator('.wt-action');
+            await expect(action).toHaveText(new RegExp(`^Monter · ${LIGNE.conducteur}`), { timeout: 20_000 });
+            await action.tap();
+            const panneau = j.page.getByRole('dialog');
+            await expect(panneau.getByRole('radio')).toHaveCount(LIGNE.autres);
+            panneaux.push(panneau);
+        }
+        await panneaux[0].getByRole('radio', { name: new RegExp(LIGNE.vers) }).check();
+        await panneaux[0].getByRole('button', { name: 'Monter', exact: true }).tap();
+        // Le panneau ouvert de B suit la voiture de A : l'arrêt est celui de A, il n'y a plus rien à choisir
+        await expect(panneaux[1]).toContainText('La voiture de Alice attend à l’arrêt');
+        await expect(panneaux[1]).toContainText(`vers ${LIGNE.vers}`);
+        await expect(panneaux[1].getByRole('radio').first()).toBeHidden();
+        await panneaux[1].getByRole('button', { name: 'Monter', exact: true }).tap();
+        await expect(bulle(b.page)).toContainText('Départ dans');
+        await expect(bulle(a.page)).toContainText('2 à bord');
+        await boutonBulle(a.page).tap(); // « Partir »
+        await expect(bulle(b.page)).toContainText(`Vers ${LIGNE.vers}`);
+        await expect(boutonBulle(b.page), 'seul le lanceur passe le trajet').toBeHidden();
+        await expect(bulle(a.page)).toContainText(`Vers ${LIGNE.vers}`);
+        await expect(a.page.getByRole('button', { name: /^Descendre à/ }), 'à plusieurs, pas de descente en route').toBeHidden();
+        // Chacun à bord de la même voiture (positions lues à quelques dixièmes de seconde d'écart), qui a quitté l'arrêt
+        await a.page.waitForTimeout(4_000);
+        const [pa, pb] = await Promise.all([position(a), position(b)]);
+        expect(Math.hypot(pa.x - pb.x, pa.z - pb.z), 'même voiture').toBeLessThan(10);
+        expect(Math.hypot(pa.x - LIGNE.arret.x, pa.z - LIGNE.arret.z), 'la voiture avance').toBeGreaterThan(5);
+        for (const j of [a, b]) await capture(j, `route-${j.pseudo}`);
+        await boutonBulle(a.page).tap(); // « Passer »
+        for (const j of [a, b]) {
+            await expect.poll(() => position(j).then((p) => Math.hypot(p.x - LIGNE.descente.x, p.z - LIGNE.descente.z)), { message: `${j.pseudo} descendu à ${LIGNE.vers}`, timeout: 15_000 }).toBeLessThan(8);
+            await expect(bulle(j.page)).toBeHidden();
+            await capture(j, `arrivee-${j.pseudo}`);
+        }
+        expect(a.erreurs, 'erreurs console de A').toEqual([]);
+        expect(b.erreurs, 'erreurs console de B').toEqual([]);
+        await fermer(a, b);
+    });
+}
 
 /** Interactif WorldTrip (manifeste public/interactifs/321b5d33-…/navinum.json). */
 const WORLDTRIP = '321b5d33-b5da-446b-9b93-089f113df25a';
@@ -484,4 +491,36 @@ test('#503 : lien d\'une partie ouverte sans être connu du jeu : connexion par 
     await expect(malo.page.getByText('Nour', { exact: true }).first()).toBeVisible();
     await capture(nour.page, 'worldtrip-ouverte');
     await fermer(malo, nour);
+});
+
+test('#677 : visiteur sans compte, un pseudo à la première mission ; tout est retrouvé au rechargement', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, locale: 'fr-FR' });
+    const page = await context.newPage();
+    const catalogue = await (await context.request.get(`${NAVINUM_URL}/api/portail/catalogue`)).json();
+    const etape = catalogue.expositions.flatMap((e) => e.parcours).find((p) => p.libelle === 'Bordeaux vers 1880').etapes[0];
+    const { url } = await (await context.request.post(`${NAVINUM_URL}/api/portail/etapes/${etape.id}/lancer`)).json();
+    await page.goto(`${url}${url.includes('?') ? '&' : '?'}debug&tutoriel=non&niveau=decouverte`);
+    await entrer({ page });
+    // Devant Pierrot, sans marcher jusqu'à lui
+    await page.evaluate(() => {
+        const { jeu } = window.worldtrip;
+        jeu.monde.teleporterPres(jeu.voyage[0].points.find((p) => p.donnees?.nom === 'Pierrot'));
+    });
+    const accepter = async () => {
+        await page.getByRole('button', { name: /^Parler/ }).click();
+        await page.getByRole('button', { name: 'Accepter' }).click();
+    };
+    const panneau = page.getByRole('dialog', { name: 'Choisis un pseudo' });
+    await accepter();
+    await panneau.getByRole('button', { name: 'Fermer' }).click();
+    await expect(enScene(page)).toBeVisible(); // la promenade continue
+    await accepter(); // et il revient
+    await panneau.getByLabel('Ton pseudo').fill('Léa');
+    await panneau.getByRole('button', { name: 'Jouer' }).click();
+    const enCours = () => page.evaluate(() => [window.worldtrip?.jeu.joueur?.pseudo, window.worldtrip?.jeu.missions.enCours?.id]);
+    await expect.poll(enCours).toEqual(['Léa', 'gabarrier-decouverte']);
+    await page.reload();
+    await entrer({ page });
+    expect(await enCours()).toEqual(['Léa', 'gabarrier-decouverte']);
+    await context.close();
 });

@@ -13,13 +13,15 @@ import { annoncer } from './affichage/annonce.js';
 import { couleurTheme } from './affichage/theme.js';
 import { api, app, erreurs } from './etat.js';
 import {
-    AIDE_DEPLIEE, RienAEcrire, TYPE_POSITION, VOYAGE, avecAvatar, avecProposition, avecVie, consignesDeLEquipe, creerSuivi,
+    AIDE_DEPLIEE, RienAEcrire, TYPE_POSITION, VOYAGE, avecAvatar, avecProposition, avecTenue, avecVie, consignesDeLEquipe, creerSuivi,
     departSiTousPrets, encoderPosition, estVoyage, lirePosition, lireVoyageCommun, marquerPret, membresDeLEquipe, memeLieu,
     missionDuGroupe, missionLancee, missionsDeLEquipe, nomsPresents, partirEnsemble, sansProposition, suivreAide, suivreStatuts, texteEvenement,
 } from './logique/equipe.js';
 import { REPETER_LECTURE, TYPE_LECTURE, encoderLecture, lireLecture, texteLecture } from './logique/lecture.js';
 import { embarquerCommun, lireFerryCommun, partirCommun, passerCommun } from './logique/ferry.js';
 import { cleEpreuve, missionsDuVoyage } from './logique/missions.js';
+import { lireTenue, quiPose } from './logique/photo.js';
+import { attendus, bougerSurLaPhoto, departDeLaPhoto, ecritLeDepart, lirePhotoCommune, pretPourLaPhoto } from './logique/photo-equipe.js';
 import { demanderIndice, preparerPartie } from './partie.js';
 
 /** Hauteur des noms au-dessus des personnages (m). */
@@ -47,6 +49,8 @@ const groupe = {
     aide: AIDE_DEPLIEE,
     /** État partagé tel que reçu (le ferry-boat de l'équipe, #527, y est relu avec le plan de la scène). */
     brut: null,
+    /** Photo de l'équipe à l'écran (#656) : prévenue quand un joueur a bougé, ou null. */
+    suiviPhoto: null,
     /** Mission de l'équipe (`missionDuGroupe()`), ou null ; rangs des épreuves dont la fin a été traitée. */
     mission: null,
     finies: new Set(),
@@ -62,7 +66,7 @@ const groupe = {
     minuteur: null,
     rebours: null,
     /**
-     * Branchements du jeu (main.js) : { destination(), voyage(), limites(), avatar(), apparence(reglages), seul(),
+     * Branchements du jeu (main.js) : { destination(), voyage(), limites(), avatar(), tenue() (promesse, #653), apparence(reglages), seul(),
      * niveau() (niveau de la partie reçu ou changé, #574), entrer(rang), suivre(rang), equipe(), offres() (missions à confier, #503), fin(message), missionFermee() (mission solo dont la partie n'existe plus, #609), mission(m), missionFinie(m), consignes(lignes), voix(etat),
      * message(titre, texte), lecture() (un coéquipier lit, a fini ou est entré, #581) }.
      */
@@ -76,8 +80,9 @@ const ecrireCommun = (fn) => groupe.partie.etatPartage.modifier(fn).then((r) => 
     surCommun(r?.etat);
     return r;
 }).catch((e) => {
-    if (!(e instanceof RienAEcrire)) console.warn('État du voyage non écrit :', e);
-    return null;
+    if (e instanceof RienAEcrire) return null;
+    console.warn('État du voyage non écrit :', e);
+    return 'echec';
 });
 
 /** Teinte [r, g, b] du joueur `n`, lue une fois dans le thème (`--nv-joueur-n`). */
@@ -89,6 +94,41 @@ function teinteDuJoueur(n) {
 /** Équipe à afficher (liste du HUD). */
 export function membres() {
     return groupe.actif ? membresDeLEquipe(groupe.partie.etat(), groupe.statuts, groupe.commun.avatars) : [];
+}
+
+/** Joueurs à photographier (#653), quiPose(). */
+export const modelesDeLaPhoto = () => quiPose(membres(), groupe.commun.tenues);
+
+/* Photo de l'équipe (#656, src/logique/photo-equipe.js) : `rang`, celui de l'épreuve de la mission photographiée */
+
+/** Photo de l'équipe telle que reçue (lirePhotoCommune()), ou null hors groupe. */
+export const photoDuGroupe = (rang) => (groupe.actif ? lirePhotoCommune(groupe.brut, rang) : null);
+
+const ecrirePhoto = (fn, rang) => (groupe.actif ? ecrireCommun((b) => fn(b, {
+    rang, moi: monNom(), presents: nomsPresents(membres()), maintenant: horloge(),
+})) : Promise.resolve(null));
+
+/** Je suis prêt pour la séquence, ou je n'en ai pas : l'équipe ne m'attend plus. */
+export const pretPourPhoto = (rang) => ecrirePhoto(pretPourLaPhoto, rang);
+/** J'ai bougé pendant la pose : flou chez tous. */
+export const bougerSurPhoto = (rang) => ecrirePhoto(bougerSurLaPhoto, rang);
+/** Coéquipiers attendus par le photographe. */
+export const attendusSurPhoto = (rang) => (groupe.actif ? attendus(photoDuGroupe(rang), nomsPresents(membres())) : []);
+
+/** Pendant l'attente : donne le départ quand c'est à moi de le faire (un joueur parti ou trop lent). Rend la fonction qui arrête. */
+export function veillerAuDepart(rang) {
+    const minuteur = setInterval(() => {
+        const photo = photoDuGroupe(rang);
+        if (!photo || photo.depart !== null) clearInterval(minuteur);
+        else if (ecritLeDepart(photo, { moi: monNom(), presents: nomsPresents(membres()), maintenant: horloge() })) ecrirePhoto(departDeLaPhoto, rang);
+    }, 1000);
+    return () => clearInterval(minuteur);
+}
+
+/** Appelle `fn` à chaque changement de l'état partagé, tant que la fonction rendue n'est pas appelée. */
+export function suivrePhoto(fn) {
+    groupe.suiviPhoto = fn;
+    return () => { if (groupe.suiviPhoto === fn) groupe.suiviPhoto = null; };
 }
 
 /** Suis-je le leader de la partie de voyage ? */
@@ -134,6 +174,8 @@ export function maCouleur() {
 export function brancherGroupe(jeu, interactif) {
     groupe.jeu = jeu;
     groupe.partie = preparerPartie(interactif);
+    if (groupe.branche) return; // un autre joueur arrive après une session perdue (#671) : même partie, déjà suivie
+    groupe.branche = true;
     groupe.partie.onChange(surChangement);
     groupe.partie.onEtatPartage(({ etat }) => surCommun(etat));
 }
@@ -392,7 +434,14 @@ async function entrerEnGroupe() {
     }
     // Mon avatar pour la liste de l'équipe des autres (#404 : la partie ne le porte pas)
     const reglages = groupe.jeu.avatar();
-    if (reglages) ecrireCommun((b) => avecAvatar(b, groupe.partie.etat().moi, reglages));
+    const envoi = reglages ? ecrireCommun((b) => avecAvatar(b, groupe.partie.etat().moi, reglages)) : null;
+    // Ma tenue sur la photo souvenir (#653) : la tenue seule, jamais le genre
+    Promise.all([groupe.jeu.tenue(), envoi]).then(([tenue]) => {
+        if (!groupe.actif) return;
+        // Vérifié avant sur l'état connu : pour la plupart des joueurs, aucun appel
+        const moi = groupe.partie.etat().moi;
+        if (lireTenue(groupe.commun.tenues[moi]) !== tenue) ecrireCommun((b) => avecTenue(b, moi, tenue));
+    });
     clearInterval(groupe.minuteur);
     groupe.minuteur = setInterval(battement, VERIFIER_VIE);
     groupe.jeu.entrer(groupe.commun.destination);
@@ -412,6 +461,7 @@ function surCommun(brut) {
     const avant = groupe.commun;
     groupe.brut = brut ?? null;
     groupe.commun = lireVoyageCommun(brut, groupe.jeu.voyage().length);
+    groupe.suiviPhoto?.();
     if (JSON.stringify(avant.avatars) !== JSON.stringify(groupe.commun.avatars)) groupe.jeu.equipe();
     // La proposition d'un autre joueur : annoncée (le leader la lance depuis le HUD)
     const p = groupe.commun.proposition;
@@ -501,7 +551,7 @@ export const monterAuFerry = (ferry, depuis, vers = null) => groupe.partie.etatP
 });
 /** « Partir » (le lanceur) : le bateau part sans attendre. */
 export const partirAuFerry = (ferry) => ecrireFerry(partirCommun, ferry);
-/** « Passer la traversée » (le lanceur) : tout le bateau descend en face. */
+/** « Passer » (le lanceur) : tout le bateau accélère jusqu'à l'arrêt (#676). Rend 'echec' si ce n'est pas écrit. */
 export const passerAuFerry = (ferry) => ecrireFerry(passerCommun, ferry);
 
 /** Point de sortie : je suis prêt à partir (tous prêts : l'équipe part ; sinon « 2/3 prêts »). */

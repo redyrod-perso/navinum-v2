@@ -84,6 +84,7 @@ class ApiFermeeParDefautTest extends WebTestCase
     /** Routes maison ouvertes à tout joueur identifié, invité compris (401 sans jeton) : « nom MÉTHODE » => raison. */
     private const JOUEUR = [
         'api_session_inviter POST' => self::PARTIE,
+        'api_session_invitation_qr GET' => self::PARTIE,
         'api_invitation_accepter POST' => self::PARTIE,
         'api_invitation_refuser POST' => self::PARTIE,
         'api_session_code_join POST' => self::PARTIE,

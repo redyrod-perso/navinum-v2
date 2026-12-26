@@ -227,6 +227,50 @@ export function nomsLisibles(lieux, k, taille = TAILLE_NOM_LIEU) {
 /** Lieux dont le nom peut s'écrire (#556) : pas ceux d'un quartier fermé, où s'écrit déjà le nom du quartier. */
 export const lieuxANommer = (lieux, fermes) => lieux.filter((l) => !fermes.some((f) => dansPolygone(l.x, l.z, f.polygone)));
 
+/** Morceaux [x0, x1] de la ligne horizontale `z` qui sont dans le polygone, bornés à [min, max]. */
+function traverses(polygone, z, min, max) {
+    const xs = [];
+    polygone.forEach(([ax, az], i) => {
+        const [bx, bz] = polygone[(i + 1) % polygone.length];
+        if ((az > z) !== (bz > z)) xs.push(ax + ((z - az) / (bz - az)) * (bx - ax));
+    });
+    xs.sort((a, b) => a - b);
+    const morceaux = [];
+    for (let i = 0; i + 1 < xs.length; i += 2) {
+        const [x0, x1] = [Math.max(xs[i], min), Math.min(xs[i + 1], max)];
+        if (x1 > x0) morceaux.push([x0, x1]);
+    }
+    return morceaux;
+}
+
+/**
+ * Où poser l'étiquette d'un quartier fermé (#663) : { x, z, largeur }, au milieu d'un morceau du quartier visible dans `boite`
+ * ({ x0, x1, z0, z1 } : cadre ∩ plan) et long de `largeur` m, ou null si rien d'assez grand ne se voit. L'étiquette (`haut` m de
+ * haut) reste dans le polygone, même en biais ou en L, et non sur le quartier voisin : on prend la hauteur où le nom
+ * (`voulue` m) tient, la plus proche du milieu ; à défaut, la plus large. En dessous de `minimum` m : null.
+ */
+export function placeEtiquette(polygone, boite, { voulue, haut, minimum }) {
+    const zs = polygone.map((p) => p[1]);
+    const z0 = Math.max(boite.z0, Math.min(...zs)) + haut / 2;
+    const z1 = Math.min(boite.z1, Math.max(...zs)) - haut / 2;
+    if (z1 < z0) return null;
+    const PAS = 16;
+    let mieux = null;
+    for (let i = 0; i <= PAS; i++) {
+        const z = z0 + ((z1 - z0) * i) / PAS;
+        const [bas, milieu, dessus] = [z - haut / 2 + 1e-3, z, z + haut / 2 - 1e-3].map((l) => traverses(polygone, l, boite.x0, boite.x1));
+        for (const a of bas) for (const b of milieu) for (const c of dessus) {
+            const x0 = Math.max(a[0], b[0], c[0]);
+            const x1 = Math.min(a[1], b[1], c[1]);
+            const largeur = x1 - x0;
+            if (largeur < minimum) continue;
+            const note = Math.min(largeur / voulue, 1) - Math.abs(i / PAS - 0.5) / 100;
+            if (!mieux || note > mieux.note) mieux = { x: (x0 + x1) / 2, z, largeur, note };
+        }
+    }
+    return mieux && { x: mieux.x, z: mieux.z, largeur: mieux.largeur };
+}
+
 /**
  * Pastille d'un coéquipier { x, z } dans le cadre `c` : sa position, ou, s'il est hors du cadre (mini-carte), ramenée
  * au bord à `marge` m du bord, dans sa direction ; `dehors` dit qu'il est plus loin que ce que montre la carte.

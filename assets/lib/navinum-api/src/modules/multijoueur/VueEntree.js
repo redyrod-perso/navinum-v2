@@ -27,6 +27,9 @@ export class VueEntree extends Vue {
         const ecran = modele.ecran ? `${modele.ecran}${suite}` : null;
         const change = ecran !== this.ecran;
         this.ecran = ecran;
+        // QR code ouvert ou fermé par-dessus la salle : le focus entre dans la fenêtre, puis revient au bouton
+        const qrAvant = this.qrOuvert;
+        this.qrOuvert = Boolean(modele.qr);
         // Saisie du code ou d'un pseudo : mise à jour sur place, pour ne pas refermer le clavier du téléphone à chaque
         // caractère ; décompte d'une invitation : seul le texte change
         if (!change && ecran === 'rejoindre' && this.saisie) {
@@ -59,6 +62,11 @@ export class VueEntree extends Vue {
         this.element.replaceChildren(...(contenu ? contenu() : []));
         if (!ecran) return;
 
+        if (!change && this.qrOuvert !== qrAvant) {
+            const suivant = this.element.querySelector(`[data-cle="${this.qrOuvert ? 'fermer-qr' : 'qr'}"]`);
+            if (suivant) suivant.focus({ preventScroll: true });
+            return;
+        }
         const cible = (cle && !change && this.element.querySelector(`[data-cle="${cle}"]`))
             || (change && (this.element.querySelector('[data-focus]') || this.element.querySelector('[data-cle="code"]') || this.element.querySelector('h1')));
         if (cible && !cible.disabled) cible.focus({ preventScroll: true });
@@ -149,15 +157,37 @@ export class VueEntree extends Vue {
                 this.bouton(`voir-${i.id}`, 'nv-bouton nv-entree__voir', () => e.voirInvitation(i.id), 'Voir', this.el('span', { class: 'nv-lecteur' }, ` l'invitation de ${i.de}`))))));
     }
 
+    /** Écran sous une fenêtre : visible, hors d'atteinte. @private */
+    fond(colonnes) {
+        colonnes.forEach((col) => {
+            col.setAttribute('inert', '');
+            col.setAttribute('aria-hidden', 'true');
+        });
+        return colonnes;
+    }
+
+    /** QR code du lien d'invitation (#649), par-dessus la salle du créateur. @private */
+    qrCode(m) {
+        const fermer = () => this.entree.fermerQr();
+        const dialogue = this.el('section', {
+            class: 'nv-entree__dialogue nv-entree__dialogue--qr', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'nv-entree-titre-qr',
+            onkeydown: (ev) => { if (ev.key === 'Escape') fermer(); },
+        },
+        this.el('img', { class: 'nv-entree__qr', src: m.qr.image, alt: 'QR code du lien de la partie', width: '300', height: '300' }),
+        this.el('div', { class: 'nv-entree__qr-texte' },
+            this.el('h2', { id: 'nv-entree-titre-qr', class: 'nv-entree__titre' }, 'Scanne pour jouer'),
+            this.el('p', { class: 'nv-entree__texte nv-entree__texte--petit' }, 'Avec l\'appareil photo d\'un téléphone : on entre directement dans la partie.'),
+            this.el('p', { class: 'nv-entree__texte' }, 'Code ', this.el('span', { class: 'nv-entree__code-petit' }, m.code || '')),
+            this.el('p', { class: 'nv-entree__texte nv-entree__texte--petit', role: 'status' }, `Joueurs ${m.compte}`),
+            this.bouton('fermer-qr', 'nv-bouton nv-bouton--principal nv-entree__action', fermer, 'Fermer')));
+        return this.el('div', { class: 'nv-entree__voile' }, dialogue);
+    }
+
     /** Écran 6 : invitation reçue, par-dessus le choix. @private */
     invitation(m) {
         const e = this.entree;
         const i = m.invitation;
-        const fond = this.choix({ ...m, erreur: null }).map((col) => {
-            col.setAttribute('inert', '');
-            col.setAttribute('aria-hidden', 'true');
-            return col;
-        });
+        const fond = this.fond(this.choix({ ...m, erreur: null }));
         this.compteur = this.el('span', {}, i.restant);
         const dialogue = this.el('section', {
             class: 'nv-entree__dialogue', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'nv-entree-titre-invitation',
@@ -353,7 +383,7 @@ export class VueEntree extends Vue {
             ];
         }
         const code = m.code || '';
-        return [
+        const colonnes = [
             this.el('div', { class: 'nv-entree__col nv-entree__col--tete' },
                 this.el('div', { class: 'nv-entree__ligne-titre' },
                     this.bouton('quitter', 'nv-entree__retour', () => e.quitter(), this.icone('retour'), this.el('span', { class: 'nv-lecteur' }, 'Quitter la partie')),
@@ -361,7 +391,9 @@ export class VueEntree extends Vue {
                     m.jeu ? this.el('span', { class: 'nv-entree__jeu nv-entree__jeu--droite' }, m.jeu) : null),
                 this.el('section', { class: 'nv-entree__carte-code', 'aria-labelledby': 'nv-entree-titre-code' },
                     this.el('h2', { id: 'nv-entree-titre-code', class: 'nv-entree__libelle' }, 'Code de la partie'),
-                    this.el('p', { class: 'nv-entree__code', 'aria-label': code.split('').join(' ') }, code),
+                    this.el('div', { class: 'nv-entree__ligne-code' },
+                        this.el('p', { class: 'nv-entree__code', 'aria-label': code.split('').join(' ') }, code),
+                        m.qrPropose ? this.bouton('qr', 'nv-bouton nv-entree__action nv-entree__bouton-qr', () => e.ouvrirQr(), this.icone('qr'), 'QR code') : null),
                     this.el('p', { class: 'nv-entree__texte nv-entree__texte--petit' }, 'Les autres touchent « Rejoindre une partie » et saisissent ce code, ou ouvrent ton lien.'),
                     this.el('div', { class: 'nv-entree__partage' },
                         m.partage ? this.bouton('partager', 'nv-bouton nv-bouton--principal nv-entree__action', () => e.partager(), this.icone('partager'), 'Partager') : null,
@@ -377,6 +409,7 @@ export class VueEntree extends Vue {
                     this.el('button', { type: 'button', class: 'nv-bouton nv-entree__action nv-entree__bouton-lancer', 'data-cle': 'lancer', disabled: !m.peutLancer, 'aria-busy': m.occupe ? 'true' : null, onclick: () => e.lancer() }, 'Lancer la partie'),
                     this.el('p', { class: 'nv-entree__aide' }, m.aideLancer))),
         ];
+        return m.qr ? [...this.fond(colonnes), this.qrCode(m)] : colonnes;
     }
 
     /** Retire l'affichage (l'élément reste, vide et masqué). */

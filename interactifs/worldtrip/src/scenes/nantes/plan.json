@@ -1,0 +1,257 @@
+{
+  "id": "nantes",
+  "titre": "Nantes, la ville au milieu de l'eau",
+  "lointain": "modeles/nantes-lointain.glb",
+  "description": "Grande scène « Nantes vers 1880 » (#658), (#659, #660) : la ville d'aujourd'hui, ramenée à 1880 par les règles de outils/ign/nantes/1880.json, d'après les données de l'IGN (BD TOPO, RGE ALTI, BD ORTHO ; Licence Ouverte Etalab 2.0), avec les bras de la Loire et l'Erdre d'avant les comblements, relevés sur la carte de l'état-major. Coordonnées du jeu en mètres, origine place du Commerce, x vers l'est, z vers le sud, altitudes au-dessus de l'eau (niveau choisi pour le dessin, 3 m NGF : une hypothèse, pas un fait). Quatre quartiers (polygones de outils/ign/nantes/quartiers.json), ressources hors Git construites par outils/blender/nantes.py et publiées par bin/publier-ressources (#485). « evenementMonuments », « medailles », « monuments » et les emplacements du voyage : #667. « toits » : ceux des deux gares (`abris` de 1880.json). Monuments : palais de la Bourse, maisons de l'île Feydeau, marché de la Petite-Hollande et Sainte-Croix (#661), château des ducs et cathédrale en chantier (#664), théâtre Graslin, place Royale, passage Pommeraye et escalier Sainte-Anne (#665) ; « rampes » : l'escalier et le passage où l'on marche, recopiés de 1880.json ; « lointain » : silhouettes de Sainte-Croix et de la cathédrale, vues de loin ; tramway (#662) : `vehicule`, sur les rails `tramway` de 1880.json ; forme et couleur de la voiture, noms et places des arrêts : dessin plausible, pas des faits (#658) ; carte, lieux du voyage rapide, repères et quartiers à ouvrir (`ouvreApres`, `niveaux`) : #663, plaques de rue dans plaques.json ; « vie » (#666) : passants, fiacres, charrettes, bateaux, marché de la Petite-Hollande, chantier de la cathédrale et voyageurs du tramway, en costumes de 1880 du jeu : dessin plausible, pas des faits. Mêmes ambiances et même portée de vue que Bordeaux.",
+  "texte": "Nantes vers 1880 : la Loire passe au milieu de la ville. Ton personnage est place du Commerce, près du palais de la Bourse ; en face, l'île Feydeau, entourée d'eau.",
+  "quartiers": [
+    {"id": "q1", "nom": "Le cœur du port", "modele": "modeles/nantes-q1.glb", "allege": "modeles/nantes-q1-allege.glb", "terrain": "terrains/nantes-q1.bin", "polygone": [[-165, 105], [-95, -12], [-30, -85], [60, -125], [118, -200], [60, -335], [480, -335], [560, -190], [900, -340], [1300, -500], [1300, 1000], [400, 1000], [-165, 350]]},
+    {"id": "q2", "nom": "Le quai de la Fosse", "modele": "modeles/nantes-q2.glb", "allege": "modeles/nantes-q2-allege.glb", "terrain": "terrains/nantes-q2.bin", "ouvreApres": 1, "niveaux": ["explorateur"], "polygone": [[-1900, 1900], [-1900, 100], [-700, -200], [-480, 130], [-310, 75], [-165, 105], [-165, 350], [400, 1000], [400, 1900]]},
+    {"id": "q3", "nom": "Graslin et la place Royale", "modele": "modeles/nantes-q3.glb", "allege": "modeles/nantes-q3-allege.glb", "terrain": "terrains/nantes-q3.bin", "ouvreApres": 2, "niveaux": ["explorateur"], "polygone": [[-700, -200], [-700, -900], [45, -900], [45, -470], [60, -335], [118, -200], [60, -125], [-30, -85], [-95, -12], [-165, 105], [-310, 75], [-480, 130]]},
+    {"id": "q4", "nom": "Le château et la cathédrale", "modele": "modeles/nantes-q4.glb", "allege": "modeles/nantes-q4-allege.glb", "terrain": "terrains/nantes-q4.bin", "ouvreApres": 2, "niveaux": ["explorateur"], "polygone": [[45, -900], [1300, -900], [1300, -500], [900, -340], [560, -190], [480, -335], [60, -335], [45, -470]]}
+  ],
+  "vue": 7,
+  "couleurs": {"ciel": [158, 204, 237], "eau": [118, 120, 98], "eauPropre": true, "refletEau": [232, 216, 186], "barriere": [178, 74, 58], "voiture": [112, 34, 30]},
+  "ambiance": "apres-midi",
+  "ambiances": {
+    "apres-midi": {"titre": "Fin d'après-midi chaude", "soleil": {"direction": [0.8, -0.44, -0.32], "couleur": [1, 0.87, 0.68], "intensite": 3}, "hemisphere": 0.45, "environnement": 1.15, "ciel": {"teinte": [1, 1, 1], "clarte": 0.5, "nuages": 0.42}, "brume": 1, "ombres": {"obscurite": 0.25}, "tons": {"exposition": 1.5, "contraste": 1.12, "saturation": 26}},
+    "midi": {"titre": "Midi neutre", "soleil": {"direction": [-0.4, -1, 0.5], "couleur": [1, 0.95, 0.85], "intensite": 2.1}, "hemisphere": 0.5, "environnement": 1.15, "ciel": {"teinte": [1, 1, 1], "clarte": 0.45, "nuages": 0.4}, "brume": 1, "ombres": {"obscurite": 0.3}, "tons": {"exposition": 1.4, "contraste": 1.1, "saturation": 20}},
+    "matin": {"titre": "Matin brumeux", "soleil": {"direction": [-0.8, -0.38, -0.3], "couleur": [1, 0.93, 0.84], "intensite": 1.25}, "hemisphere": 0.65, "environnement": 1.2, "ciel": {"couleur": [204, 207, 212], "teinte": [0.97, 0.99, 1.02], "clarte": 0, "nuages": 0.6}, "brume": 0.7, "ombres": {"obscurite": 0.55}, "tons": {"exposition": 1.2, "contraste": 1.0, "saturation": 6}}
+  },
+  "limites": {"minX": -1540, "maxX": 870, "minZ": -650, "maxZ": 1330},
+  "photo": { "ville": "Nantes", "annee": "1880" },
+  "depart": {"x": -8, "z": -14, "angle": 0.6},
+  "sortie": {"libelle": "Prendre le bateau", "x": -60, "z": 78, "angle": 0.8},
+  "vehicule": {
+    "nom": "Le tramway",
+    "passeur": "Le conducteur",
+    "apparence": "officier",
+    "traction": "automotrice",
+    "voyageurs": ["marchande1880", "officier", "portefaix", "poissonniere", "passeur", "cordier"],
+    "pause": 14,
+    "histoire": "Ouvert en février 1879, ce tramway roule sans chevaux ni fumée : c'est de l'air comprimé qui le fait avancer. Dans la « bouillotte », de l'eau très chaude réchauffe cet air.",
+    "vitesse": 12,
+    "trace": [[-1447.6, 1316.5], [-1437.4, 1295.7], [-1431.1, 1283.7], [-1427.9, 1278.3], [-1424.8, 1273.6], [-1419.9, 1267.3], [-1418.1, 1265.4], [-1414.0, 1261.4], [-1407.0, 1255.8], [-1399.4, 1250.6], [-1380.1, 1238.5], [-1375.4, 1235.2], [-1372.9, 1232.6], [-1371.9, 1231.1], [-1368.6, 1225.2], [-1364.5, 1217.0], [-1356.8, 1200.3], [-1345.9, 1175.7], [-1327.6, 1132.6], [-1313.1, 1096.8], [-1306.3, 1078.8], [-1299.6, 1060.5], [-1261.3, 950.8], [-1257.0, 939.1], [-1252.4, 927.2], [-1247.2, 915.3], [-1241.6, 903.7], [-1235.5, 892.5], [-1226.8, 878.2], [-1217.7, 864.5], [-1199.3, 838.0], [-1185.1, 817.9], [-1173.1, 801.3], [-1149.1, 769.0], [-1136.7, 752.7], [-1126.3, 739.6], [-1115.3, 726.7], [-1106.7, 717.3], [-1094.7, 705.1], [-1085.6, 696.4], [-1073.2, 685.3], [-1054.6, 669.2], [-1035.9, 653.5], [-1020.0, 640.8], [-1007.0, 630.9], [-990.4, 619.1], [-976.7, 610.0], [-962.5, 601.2], [-947.9, 592.8], [-925.8, 580.8], [-838.6, 535.9], [-816.4, 525.1], [-797.6, 516.4], [-756.5, 498.0], [-712.1, 478.5], [-671.7, 460.1], [-653.0, 452.1], [-614.5, 436.6], [-604.7, 432.4], [-594.9, 427.8], [-546.1, 403.4], [-460.7, 361.1], [-425.5, 343.4], [-411.8, 336.3], [-398.4, 329.0], [-385.2, 321.4], [-375.5, 315.5], [-356.0, 303.1], [-340.1, 292.5], [-297.2, 262.2], [-281.6, 250.6], [-249.9, 226.0], [-237.5, 215.8], [-200.8, 185.2], [-194.6, 180.3], [-184.7, 173.4], [-160.0, 158.6], [-153.3, 154.0], [-146.8, 149.0], [-140.6, 143.8], [-113.7, 119.4], [-84.5, 92.4], [-70.2, 78.9], [-59.1, 67.8], [-48.1, 56.4], [-40.0, 47.4], [-21.0, 25.8], [-12.4, 16.7], [-6.4, 10.8], [-0.1, 5.2], [9.7, -2.8], [16.6, -7.8], [23.7, -12.4], [30.9, -16.7], [38.2, -20.7], [56.7, -30.3], [92.8, -47.9], [110.1, -57.3], [116.6, -61.1], [125.7, -66.9], [146.4, -81.3], [151.5, -84.5], [159.4, -89.0], [170.4, -94.3], [178.8, -97.7], [187.3, -100.5], [205.2, -105.2], [215.2, -108.3], [225.7, -112.1], [270.2, -129.4], [292.9, -137.8], [315.5, -145.4], [334.4, -150.9], [346.1, -153.8], [354.1, -155.5], [362.2, -156.9], [370.5, -158.1], [378.8, -158.9], [387.2, -159.4], [415.3, -160.4], [426.7, -161.1], [441.8, -162.7], [456.9, -165.1], [471.9, -168.4], [479.3, -170.3], [490.3, -173.7], [508.5, -180.0], [530.4, -188.7], [548.7, -196.7], [563.3, -203.6], [577.6, -210.8], [591.6, -218.3], [622.7, -236.2], [689.6, -275.7], [763.2, -317.6], [776.1, -325.4], [788.4, -333.5], [797.2, -340.0], [818.3, -357.0], [824.8, -361.9], [831.7, -366.6], [838.8, -371.1], [849.8, -377.2], [857.3, -381.0], [864.6, -384.3]],
+    "arrets": [
+      {"id": "sainte-anne", "nom": "Sainte-Anne", "passeur": {"x": -1302.9, "z": 1061.9, "angle": 1.22}, "arrivee": {"x": -1301.7, "z": 1057.0, "angle": -1.92}},
+      {"id": "quai-de-la-fosse", "nom": "Quai de la Fosse", "passeur": {"x": -726.7, "z": 482.1, "angle": 0.41}, "arrivee": {"x": -722.3, "z": 479.5, "angle": -2.73}},
+      {"id": "place-du-commerce", "nom": "Place du Commerce", "passeur": {"x": 3.8, "z": -1.3, "angle": 0.68}, "arrivee": {"x": 7.3, "z": -4.9, "angle": -2.46}},
+      {"id": "bouffay", "nom": "Bouffay", "passeur": {"x": 349.0, "z": -157.1, "angle": 0.21}, "arrivee": {"x": 353.8, "z": -158.7, "angle": -2.93}},
+      {"id": "chateau", "nom": "Château", "passeur": {"x": 617.7, "z": -236.3, "angle": 0.52}, "arrivee": {"x": 621.8, "z": -239.4, "angle": -2.62}}
+    ],
+    "desserte": {"decouverte": ["place-du-commerce", "bouffay"]}
+  },
+  "carte": {"image": "images/nantes-carte.webp", "minX": -1540, "maxX": 870, "minZ": -650, "maxZ": 1330, "source": "Plan d’après l’IGN (BD TOPO, Licence Ouverte Etalab 2.0) et la carte de l’état-major, retouché pour 1880 (tracés et noms provisoires)."},
+  "lieux": [
+    {"id": "commerce", "nom": "Place du Commerce", "x": -20, "z": -26, "angle": -0.46},
+    {"id": "bourse", "nom": "Place de la Bourse", "x": -103, "z": 56, "angle": 1.93},
+    {"id": "petite-hollande", "nom": "Petite-Hollande", "x": 10, "z": 118, "angle": 1.37},
+    {"id": "ile-feydeau", "nom": "Île Feydeau", "x": 202, "z": 13, "angle": 1.26},
+    {"id": "bouffay", "nom": "Place du Bouffay", "x": 343, "z": -178, "angle": -2.97},
+    {"id": "sainte-croix", "nom": "Église Sainte-Croix", "x": 254, "z": -237, "angle": 1.78},
+    {"id": "quai-de-la-fosse", "nom": "Quai de la Fosse", "x": -701, "z": 469, "angle": -1.1},
+    {"id": "salorges", "nom": "Les Salorges", "x": -1190, "z": 810, "angle": -0.88},
+    {"id": "escalier-sainte-anne", "nom": "Escalier Sainte-Anne", "x": -1466, "z": 1325, "angle": -2.31},
+    {"id": "butte-sainte-anne", "nom": "Butte Sainte-Anne", "x": -1505, "z": 1250, "angle": 0.68},
+    {"id": "place-royale", "nom": "Place Royale", "x": -66, "z": -133, "angle": 2.12},
+    {"id": "passage-pommeraye", "nom": "Passage Pommeraye", "x": -199, "z": -58, "angle": 1.0},
+    {"id": "graslin", "nom": "Place Graslin", "x": -341, "z": 13, "angle": 3.14},
+    {"id": "chateau", "nom": "Château des ducs", "x": 546, "z": -369, "angle": 0.74},
+    {"id": "cathedrale", "nom": "Cathédrale", "x": 485, "z": -554, "angle": 1.73}
+  ],
+  "evenementMonuments": "monuments.decouverts.nantes",
+  "medailles": [
+    {"nom": "Premiers pas à Nantes", "niveaux": ["decouverte"]},
+    {"nom": "Nantes 1880", "niveaux": ["explorateur"]}
+  ],
+  "monuments": [
+    {"id": "palais-de-la-bourse", "lieu": "bourse", "nom": "Le palais de la Bourse", "texte": "Les négociants s'y retrouvent pour parler affaires. L'architecte Mathurin Crucy commence le palais en 1790, mais la Révolution arrête les travaux : il n'est achevé qu'en 1811. Au-dessus de l'entrée se dressent quatre marins célèbres : Jean Bart, Duguay-Trouin, Duquesne et Cassard.", "saviez": "En attendant leur palais, les négociants se sont réunis un peu partout : dans une loge en bois, à la halle au blé et même sous une tente !"},
+    {"id": "ile-feydeau", "lieu": "ile-feydeau", "nom": "L'île Feydeau", "texte": "Au XVIIIe siècle, on bâtit ce quartier sur un banc de sable de la Loire. De riches armateurs y font construire de grands immeubles de pierre blanche, décorés de visages sculptés. Une partie de leur fortune vient de la traite des esclaves. Le sol est si mou que plusieurs maisons penchent.", "saviez": "L'écrivain Jules Verne est né ici le 8 février 1828, à l'angle de la rue Kervégan. Enfant, il voyait passer les bateaux."},
+    {"id": "marche-de-la-petite-hollande", "lieu": "petite-hollande", "nom": "Le marché de la Petite-Hollande", "texte": "Construit en 1867 à la pointe de l'île Feydeau, ce marché couvert est entouré d'eau sur trois côtés. Un quai arrondi et une cale en pente permettent aux bateaux de livrer directement les marchands.", "saviez": "D'où vient son nom ? Peut-être des péniches hollandaises chargées de fromages, ou des marchands hollandais qui s'y retrouvaient. Les deux explications existent ! Le marché, lui, a été démoli en 1932."},
+    {"id": "eglise-sainte-croix", "lieu": "sainte-croix", "nom": "L'église Sainte-Croix", "texte": "L'église date du XVIIe siècle. En 1860, on pose au-dessus de sa façade l'ancien beffroi de la ville, avec son horloge et sa cloche. Il se trouvait avant sur la tour du Bouffay, démolie en 1848. Autour de la cloche, des anges sonnent de la trompette.", "saviez": "La cloche s'appelle « la Bouffay ». Elle a été fondue en 1663 et pèse plus de huit tonnes !"},
+    {"id": "escalier-sainte-anne", "lieu": "escalier-sainte-anne", "niveaux": ["explorateur"], "nom": "L'escalier Sainte-Anne", "texte": "Il relie le port au quartier de la butte Sainte-Anne. Les habitants l'ont longtemps réclamé : ouvriers et blanchisseuses montaient et descendaient chaque jour. L'architecte Henri Driollet le dessine vers 1850. Tout en haut, la statue de sainte Anne regarde la Loire.", "saviez": "En 1857, le chemin de fer de Saint-Nazaire arrive sur le quai. Il faut alors modifier l'escalier pour qu'il passe par-dessus les rails !"},
+    {"id": "passage-pommeraye", "lieu": "passage-pommeraye", "niveaux": ["explorateur"], "nom": "Le passage Pommeraye", "texte": "Cette galerie couverte, ouverte en 1843, permet de faire ses achats à l'abri de la pluie et de la boue. Elle relie deux rues séparées par plus de neuf mètres de hauteur : un grand escalier et trois étages de boutiques rattrapent la pente.", "saviez": "Le passage a eu du succès, mais il a ruiné son créateur, le notaire Louis Pommeraye. Il est mort en 1850, sept ans après l'ouverture."},
+    {"id": "place-royale", "lieu": "place-royale", "niveaux": ["explorateur"], "nom": "La place Royale", "texte": "Dessinée par Mathurin Crucy à la fin du XVIIIe siècle, elle porte depuis 1865 une grande fontaine. La femme de marbre blanc, tout en haut, représente Nantes. À ses pieds, les statues de bronze figurent la Loire et quatre affluents : l'Erdre, la Sèvre, le Cher et le Loiret.", "saviez": "Autour de la fontaine, huit petits génies assis sur des dauphins représentent l'industrie et le commerce. Et malgré son nom, la place n'a jamais eu de statue de roi !"},
+    {"id": "theatre-graslin", "lieu": "graslin", "niveaux": ["explorateur"], "nom": "Le théâtre Graslin", "texte": "Ce théâtre de Mathurin Crucy ouvre le 23 mars 1788. Un incendie le ravage en 1796, et il rouvre en 1813. Sa façade a huit colonnes et, au-dessus, huit statues de Muses.", "saviez": "Dans la mythologie, les Muses sont neuf. À Nantes, il en manque une : Uranie, la Muse de l'astronomie. L'écrivain Stendhal trouvait qu'elle avait eu de la chance d'être oubliée !"},
+    {"id": "chateau-des-ducs", "lieu": "chateau", "niveaux": ["explorateur"], "nom": "Le château des ducs de Bretagne", "texte": "Le duc François II le fait reconstruire à partir de 1466 : une forteresse solide côté ville, un palais élégant dans la cour. Sa fille Anne de Bretagne le fait embellir. En 1880, c'est l'armée qui l'occupe, et on ne visite pas.", "saviez": "Le 25 mai 1800, la poudre gardée dans une tour a explosé. La tour a disparu, et même la cathédrale voisine a été abîmée."},
+    {"id": "cathedrale", "lieu": "cathedrale", "niveaux": ["explorateur"], "nom": "La cathédrale Saint-Pierre-et-Saint-Paul", "texte": "Sa première pierre est posée en 1434. En 1880, elle n'est toujours pas finie : le vieux chœur est démoli depuis 1876, et on en construit un nouveau dans le même style gothique que la nef. Elle abrite le tombeau de François II, le père d'Anne de Bretagne.", "saviez": "Elle sera inaugurée le 25 décembre 1891, après 457 ans de travaux !"}
+  ],
+  "reperes": [
+    {"id": "gare-de-la-bourse", "nom": "Gare de la Bourse", "x": -185, "z": 188},
+    {"id": "saint-nicolas", "nom": "Basilique Saint-Nicolas", "x": -4, "z": -240},
+    {"id": "cours-de-la-republique", "nom": "Cours de la République", "x": -412, "z": 138}
+  ],
+  "emplacements": [
+    {"id": "place-du-commerce", "libelle": "place du Commerce", "x": -22, "z": -30, "angle": 0.8, "pour": ["pnj", "objet"]},
+    {"id": "devant-la-bourse", "libelle": "devant le palais de la Bourse", "x": -24, "z": 17, "angle": -1.2, "pour": ["pnj", "objet"]},
+    {"id": "quai-amont", "libelle": "sur le quai, en allant vers l'Erdre", "x": 100, "z": -60, "angle": 0.4, "pour": ["pnj", "objet"]},
+    {"id": "petite-hollande", "libelle": "à la Petite-Hollande, à côté du marché, au bout de l'île Feydeau", "x": 4, "z": 110, "angle": -2.6, "pour": ["pnj", "objet"]},
+    {"id": "ile-feydeau", "libelle": "sur l'île Feydeau, face à la ville", "x": 60, "z": 35, "angle": 3.0, "pour": ["pnj", "objet"]},
+    {"id": "quai-aval", "libelle": "sur le quai, en allant vers la Fosse", "x": -95, "z": 95, "angle": 0.8, "pour": ["pnj", "objet"]},
+    {"id": "rue-kervegan", "libelle": "sur l'île Feydeau, rue Kervégan", "x": 180, "z": 31, "angle": 2.2, "pour": ["pnj", "objet"]},
+    {"id": "quai-turenne", "libelle": "sur l'île Feydeau, quai Turenne", "x": 211, "z": 72, "angle": 0.6, "pour": ["pnj", "objet"]},
+    {"id": "billet-commerce", "libelle": "place du Commerce, près de l'arrêt du tramway", "x": 2, "z": -23, "angle": 0.6, "pour": ["pnj", "objet"]},
+    {"id": "cale-de-la-petite-hollande", "libelle": "à la Petite-Hollande, sur la cale, au bord de l'eau", "x": -25, "z": 185, "angle": 2.8, "pour": ["pnj", "objet"]},
+    {"id": "salorges", "libelle": "aux Salorges, sur le quai", "x": -1185, "z": 802, "angle": -0.6, "pour": ["pnj", "objet"]},
+    {"id": "atelier-du-ferblantier", "libelle": "sur le quai, un peu plus loin que les Salorges, devant l'atelier du ferblantier", "x": -1235, "z": 866, "angle": 2.4, "pour": ["pnj", "objet"]},
+    {"id": "caisse-de-fer-blanc", "libelle": "sur le quai, à côté de l'atelier du ferblantier", "x": -1246, "z": 891, "angle": 2.4, "pour": ["pnj", "objet"]},
+    {"id": "caisse-de-sardines", "libelle": "au bord de l'eau, là où l'on décharge les sardines (quai de la Fosse)", "x": -1134, "z": 784, "angle": -0.6, "pour": ["pnj", "objet"]},
+    {"id": "place-graslin", "libelle": "place Graslin, devant le théâtre", "x": -346, "z": 4, "angle": 0.5, "pour": ["pnj", "objet"]},
+    {"id": "cathedrale", "libelle": "devant la cathédrale", "x": 505, "z": -561, "angle": -1.3, "pour": ["pnj", "objet"]},
+    {"id": "chantier-de-la-cathedrale", "libelle": "derrière la cathédrale, au bord du chantier", "x": 584, "z": -558, "angle": -1.3, "pour": ["pnj", "objet"]}
+  ],
+  "vie": {
+    "ecart": 26,
+    "trajets": [
+      {"id": "quai-de-la-bourse", "points": [[45, -33], [140, -88]]},
+      {"id": "place-du-commerce", "points": [[-10, -35], [15, -25]]},
+      {"id": "devant-la-bourse", "points": [[-17, 17.4], [-60.6, 65.9]]},
+      {"id": "pont-de-la-bourse", "points": [[4, 11], [21, 57]]},
+      {"id": "quai-de-l-erdre", "points": [[199.2, -95.8], [270.1, -121]]},
+      {"id": "quai-feydeau-nord", "points": [[35, 55], [130, 8]]},
+      {"id": "quai-feydeau-nord-est", "points": [[140, 2], [225, -52]]},
+      {"id": "rue-kervegan", "points": [[50.1, 103.4], [204.6, 12.1]]},
+      {"id": "ile-feydeau-est", "points": [[321.8, -96.6], [398.3, -60.6]]},
+      {"id": "ile-feydeau-pointe", "points": [[395, -55], [345, -8]]},
+      {"id": "petite-hollande-nord", "points": [[-4.5, 92.3], [25.5, 89.4]]},
+      {"id": "petite-hollande-marche", "points": [[-12, 113.1], [14.8, 101], [48.6, 149.3]]},
+      {"id": "petite-hollande-arbres", "points": [[12, 113], [32, 150]]},
+      {"id": "petite-hollande-quai", "points": [[-44, 125.2], [-10.9, 86.1]]},
+      {"id": "petite-hollande-sud", "points": [[0, 163], [45, 160]]},
+      {"id": "petite-hollande-pointe", "points": [[-45, 185], [10, 175]]},
+      {"id": "rue-sainte-croix", "points": [[249.9, -231.8], [240, -253.6]]},
+      {"id": "place-du-bouffay", "points": [[322.5, -184.4], [349.8, -199.6]]},
+      {"id": "bouffay-quai", "points": [[326.1, -156.7], [411.8, -169.6]]},
+      {"id": "rue-haute", "points": [[310, -300], [362, -345]]},
+      {"id": "rue-de-la-cathedrale", "points": [[372, -355], [408, -430]]},
+      {"id": "carrefour", "points": [[414.6, -440.2], [469.9, -344.5]]},
+      {"id": "devant-le-chateau", "points": [[538.7, -383.2], [536.1, -300.3]]},
+      {"id": "quai-du-chateau", "points": [[641.6, -270.7], [761.6, -336.4]]},
+      {"id": "parvis", "points": [[470, -575], [500, -535]]},
+      {"id": "nord-de-la-cathedrale", "points": [[515, -600], [590, -622]]},
+      {"id": "abords-du-chantier", "points": [[560, -548], [580, -545]]},
+      {"id": "chevet", "points": [[632, -600], [628, -530]]},
+      {"id": "rue-du-chateau", "points": [[531.1, -493.3], [558.9, -400.9]]},
+      {"id": "place-royale", "points": [[-87.1, -131], [-60.7, -109.1], [-25.9, -116.9]]},
+      {"id": "place-royale-nord", "points": [[-85, -155], [-40, -172]]},
+      {"id": "rue-de-la-fosse", "points": [[-96.1, -18.5], [-77.4, -97]]},
+      {"id": "rue-santeuil", "points": [[-190, -70], [-125, -103]]},
+      {"id": "place-graslin", "points": [[-368, 5], [-315, 25]]},
+      {"id": "rue-voltaire", "points": [[-393.4, -28.7], [-478.5, -68.1]]},
+      {"id": "cours-cambronne", "points": [[-470, 165], [-390, 90]]},
+      {"id": "rue-du-calvaire", "points": [[-226.8, -184.8], [-205.3, -84.8]]},
+      {"id": "quai-de-la-fosse-1", "points": [[-193.5, 176.2], [-295.1, 250.9]]},
+      {"id": "quai-de-la-fosse-2", "points": [[-480, 355], [-590, 415]]},
+      {"id": "quai-de-la-fosse-3", "points": [[-610, 420], [-720, 470]]},
+      {"id": "quai-de-la-fosse-5", "points": [[-930, 560], [-1040, 625]]},
+      {"id": "salorges", "points": [[-1191, 748.3], [-1231.2, 840.6]]},
+      {"id": "salorges-quai", "points": [[-1255, 880], [-1300, 1010]]},
+      {"id": "sainte-anne", "points": [[-1341.8, 1059.4], [-1317.7, 997.2]]},
+      {"id": "butte-sainte-anne", "points": [[-1500, 1225], [-1420, 1180]]},
+      {"id": "pied-des-marches", "points": [[-1455, 1300], [-1400, 1235]]}
+    ],
+    "circuits": [
+      {"id": "quai-du-bouffay", "forme": "fiacre", "points": [[440.5, -177.4], [586.4, -234.7]], "largeur": 5, "nombre": 2},
+      {"id": "place-de-la-bourse", "forme": "fiacre", "points": [[-124.9, 109.5], [-78.1, 45.7]], "largeur": 6, "nombre": 1},
+      {"id": "ile-feydeau-sud", "forme": "charrette", "points": [[87.4, 139.2], [238.2, 49.4]], "largeur": 5, "nombre": 2},
+      {"id": "rue-crebillon", "forme": "fiacre", "points": [[-294.1, -20.8], [-212.1, -59.9]], "largeur": 4.5, "nombre": 1},
+      {"id": "cours-cambronne", "forme": "fiacre", "points": [[-297.8, -94.6], [-217.4, -109.3]], "largeur": 4.5, "nombre": 1},
+      {"id": "quai-de-la-fosse-est", "forme": "charrette", "points": [[-330.3, 268.6], [-450.1, 334.5]], "largeur": 6, "nombre": 2},
+      {"id": "quai-de-la-fosse", "forme": "charrette", "points": [[-770, 475], [-900, 545]], "largeur": 6, "nombre": 3},
+      {"id": "salorges", "forme": "charrette", "points": [[-1130, 715], [-1190, 785]], "largeur": 6, "nombre": 2},
+      {"id": "sainte-anne", "forme": "fiacre", "points": [[-1325.1, 1076.7], [-1373, 1195.5]], "largeur": 6, "nombre": 2},
+      {"id": "chevet", "forme": "charrette", "points": [[650, -590], [655, -490]], "largeur": 6, "nombre": 1},
+      {"id": "place-saint-pierre", "forme": "fiacre", "points": [[462.2, -571.6], [478.7, -540.2]], "largeur": 6, "nombre": 1},
+      {"id": "loire-aval", "forme": "voilier", "points": [[-1090, 860], [-960, 745], [-810, 655]], "largeur": 36, "nombre": 1},
+      {"id": "loire", "forme": "gabare", "points": [[-640, 555], [-450, 470]], "largeur": 28, "nombre": 2},
+      {"id": "bras-de-la-bourse", "forme": "gabare", "points": [[64.5, 3.8], [149, -41]], "largeur": 12, "nombre": 1},
+      {"id": "bras-de-l-hopital", "forme": "gabare", "points": [[149.1, 144.4], [285.3, 76.9]], "largeur": 12, "nombre": 1},
+      {"id": "loire-amont", "forme": "gabare", "points": [[478.8, -57.8], [705.7, -234.2]], "largeur": 30, "nombre": 2},
+      {"id": "erdre", "forme": "bateau-plat", "points": [[50.1, -462.1], [62.5, -400.8]], "largeur": 3.4, "nombre": 2}
+    ],
+    "amarres": [
+      {"nom": "gabare", "ampleur": 0.7},
+      {"nom": "trois-mats", "ampleur": 0.25, "mat": 28.1}
+    ],
+    "vapeurs": [
+      {"x": -1165, "z": 1050, "angle": 2.8}
+    ],
+    "mouettes": [
+      {"x": -60, "z": 120, "rayon": 20, "hauteur": 10},
+      {"x": -420, "z": 430, "rayon": 26, "hauteur": 12},
+      {"x": -1000, "z": 720, "rayon": 28, "hauteur": 13},
+      {"x": -1220, "z": 1080, "rayon": 24, "hauteur": 12},
+      {"x": 330, "z": 20, "rayon": 22, "hauteur": 10}
+    ],
+    "postes": [
+      {"id": "petite-hollande-poisson", "gens": [
+        {"x": -21.55, "z": 112.12, "angle": -1, "apparence": "poissonniere", "pose": "ouvrage"},
+        {"x": -21.01, "z": 112.96, "angle": -1, "apparence": "poissonniere", "pose": "ouvrage"},
+        {"x": -23.1, "z": 113.05, "angle": 1.89, "apparence": "marchande1880", "pose": "ouvrage"},
+        {"x": -22.63, "z": 114.06, "angle": 2.39, "apparence": "officier", "pose": "debout"}
+      ], "objets": [
+        {"x": -22, "z": 113, "angle": -1, "forme": "etal", "contenu": "poisson"},
+        {"x": -20.63, "z": 114.2, "angle": -0.6, "forme": "paniers", "contenu": "poisson"}
+      ]},
+      {"id": "petite-hollande-legumes", "gens": [
+        {"x": 21.13, "z": 124.54, "angle": 0.55, "apparence": "marchande1880", "pose": "ouvrage"},
+        {"x": 21.98, "z": 124.01, "angle": 0.55, "apparence": "marchande1880", "pose": "ouvrage"},
+        {"x": 22.03, "z": 126.1, "angle": -2.84, "apparence": "poissonniere", "pose": "ouvrage"},
+        {"x": 23.04, "z": 125.65, "angle": -2.34, "apparence": "cordier", "pose": "debout"}
+      ], "objets": [
+        {"x": 22, "z": 125, "angle": 0.55, "forme": "etal", "contenu": "legume"},
+        {"x": 23.23, "z": 123.66, "angle": 0.95, "forme": "paniers", "contenu": "legume"}
+      ]},
+      {"id": "petite-hollande-fruits", "gens": [
+        {"x": 33.57, "z": 109.63, "angle": -2.4, "apparence": "marchande1880", "pose": "ouvrage"},
+        {"x": 32.76, "z": 107.93, "angle": 0.49, "apparence": "officier", "pose": "ouvrage"},
+        {"x": 31.85, "z": 108.56, "angle": 0.99, "apparence": "poissonniere", "pose": "debout"}
+      ], "objets": [
+        {"x": 33, "z": 109, "angle": -2.4, "forme": "etal", "contenu": "fruit"},
+        {"x": 32.05, "z": 110.55, "angle": -2, "forme": "paniers", "contenu": "fruit"}
+      ]},
+      {"id": "petite-hollande-cale", "gens": [
+        {"x": -14.83, "z": 166.46, "angle": 2.07, "apparence": "portefaix", "pose": "ouvrage"},
+        {"x": -13.17, "z": 165.54, "angle": -1.07, "apparence": "portefaix", "pose": "ouvrage"},
+        {"x": -13.11, "z": 167.22, "angle": -2.64, "apparence": "passeur", "pose": "debout"}
+      ], "objets": [
+        {"x": -14, "z": 166, "angle": 0.5, "forme": "sacs"}
+      ]},
+      {"id": "chantier-tailleurs", "gens": [
+        {"x": 597, "z": -544.5, "angle": 2.5, "apparence": "cordier", "pose": "ouvrage"},
+        {"x": 603, "z": -546, "angle": -1.8, "apparence": "cordier", "pose": "ouvrage"},
+        {"x": 605, "z": -552, "angle": -0.9, "apparence": "portefaix", "pose": "ouvrage"}
+      ]},
+      {"id": "chantier-grue", "gens": [
+        {"x": 601, "z": -557, "angle": 1.4, "apparence": "portefaix", "pose": "ouvrage"},
+        {"x": 606, "z": -553, "angle": 2.8, "apparence": "cordier", "pose": "ouvrage"},
+        {"x": 610, "z": -559, "angle": -0.8, "apparence": "officier", "pose": "debout"}
+      ]},
+      {"id": "chantier-curieux", "gens": [
+        {"x": 583, "z": -551, "angle": 1.5, "apparence": "marchande1880", "pose": "debout"},
+        {"x": 583.29, "z": -552.07, "angle": 1.3, "apparence": "officier", "pose": "debout"}
+      ]},
+      {"id": "place-du-commerce", "gens": [
+        {"x": -38.8, "z": -8, "angle": 1.57, "apparence": "officier", "pose": "debout"},
+        {"x": -37.2, "z": -7.9, "angle": -1.57, "apparence": "marchande1880", "pose": "debout"},
+        {"x": -38, "z": -6.9, "angle": 3.14, "apparence": "cordier", "pose": "debout"}
+      ]},
+      {"id": "quai-de-la-fosse-dockers", "gens": [
+        {"x": -560.88, "z": 425.37, "angle": 1.97, "apparence": "portefaix", "pose": "ouvrage"},
+        {"x": -559.12, "z": 424.63, "angle": -1.17, "apparence": "portefaix", "pose": "ouvrage"},
+        {"x": -559.23, "z": 426.3, "angle": -2.74, "apparence": "passeur", "pose": "debout"}
+      ], "objets": [
+        {"x": -560, "z": 425, "angle": 0.4, "forme": "sacs"}
+      ]}
+    ]
+  },
+  "rampes": [
+    {"id": "marches-sainte-anne", "de": [-1505.5, 1288.5], "a": [-1467.0, 1323.5], "largeur": 7.4, "profil": [[0, 24.0], [8, 23.9], [15.5, 19.9], [16.7, 19.9], [24.2, 15.9], [25.4, 15.9], [32.9, 11.9], [34.1, 11.9], [37.1, 10.3], [40.9, 10.3], [52.0, 4.38]]},
+    {"id": "galeries-pommeraye", "de": [-194.3, -54.1], "a": [-98.7, -9.2], "largeur": 4.2, "profil": [[0, 12.4], [39.5, 12.4], [47.0, 8.4], [49.6, 8.4], [57.1, 4.4], [96, 4.4], [105.6, 4.0]]}
+  ],
+  "toits": [
+    {"id": "gare-de-la-bourse", "x": -185.3, "z": 187.9, "bas": 3.9, "haut": 6.3},
+    {"id": "gare-des-salorges", "x": -1174.5, "z": 835.3, "bas": 3.9, "haut": 6.3}
+  ],
+  "obstacles": []
+}

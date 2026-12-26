@@ -11,15 +11,15 @@ use Doctrine\ORM\EntityManagerInterface;
  *
  * Champs retenus avec le porteur du projet : pseudo, avatar (galerie, puis réglages de l'avatar dessiné, #404 :
  * `avatarReglages`, valeurs du catalogue seulement, `AvatarReglages`), et pour un compte : prénom, nom, date de
- * naissance, code postal, ville, consentement newsletter (décoché par défaut). Écartés : genre, CSP, adresse postale,
- * mobile. Un invité ne règle que son pseudo et son avatar. Chaque modification émet le webhook `visiteur.modifie`
+ * naissance, genre (#669, `Visiteur::GENRES` ou vide), code postal, ville, consentement newsletter (décoché par défaut).
+ * Écartés : CSP, adresse postale, mobile. Un invité ne règle que son pseudo et son avatar. Chaque modification émet le webhook `visiteur.modifie`
  * (consentement newsletter à respecter par n8n / Brevo).
  */
 final class ProfilVisiteur
 {
     /** Avatars proposés (fichiers /theme/avatars/<nom>.svg). */
     public const AVATARS = ['boussole', 'vague', 'etoile', 'soleil', 'feuille', 'poisson', 'palette', 'couronne'];
-    private const CHAMPS_COMPTE = ['prenom', 'nom', 'dateNaissance', 'codePostal', 'ville', 'newsletter', 'montrerAuxAutres'];
+    private const CHAMPS_COMPTE = ['prenom', 'nom', 'dateNaissance', 'genre', 'codePostal', 'ville', 'newsletter', 'montrerAuxAutres'];
 
     public function __construct(
         private readonly EntityManagerInterface $em,
@@ -43,6 +43,7 @@ final class ProfilVisiteur
             'prenom' => $visiteur->getPrenom(),
             'nom' => $visiteur->getNom(),
             'dateNaissance' => $visiteur->getDateNaissance()?->format('Y-m-d'),
+            'genre' => $visiteur->getGenre(),
             'codePostal' => $visiteur->getCodePostal(),
             'ville' => $visiteur->getVille(),
             'newsletter' => (bool) $visiteur->getHasNewsletter(),
@@ -146,6 +147,14 @@ final class ProfilVisiteur
             }
             $visiteur->setDateNaissance($naissance ?: null);
             $modifies[] = 'dateNaissance';
+        }
+        if (\array_key_exists('genre', $donnees)) {
+            $genre = $texte('genre', 10);
+            if (null !== $genre && !\in_array($genre, Visiteur::GENRES, true)) {
+                throw new CompteRefuse('VALIDATION', 'Genre inconnu.');
+            }
+            $visiteur->setGenre($genre);
+            $modifies[] = 'genre';
         }
         if (\array_key_exists('newsletter', $donnees)) {
             if (!\is_bool($donnees['newsletter'])) {

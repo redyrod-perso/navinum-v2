@@ -6,13 +6,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    ATTENTE_DEPART, CAISSE, GABARITS, PASSAGERS_MAX, PLACES, aBord, assiette, attenteAuPasseur, bulleFerry, bulleTraversee,
+    ATTENTE_DEPART, CAISSE, GABARITS, PASSAGERS_MAX, PLACES, aBord, assiette, attenteAuPasseur, bulleFerry, 
     capALArrivee, choixEmbarquement, destinationDe, destinationsDepuis, duVehicule, embarquementRefuse, embarquerCommun,
-    finDeTraversee, leVehicule, lireFerry, lireFerryCommun, lireVehicule, partirCommun, passerCommun, phaseFerry, placeABord,
+    DUREE_PASSAGE, finDeTraversee, leVehicule, lireFerry, lireFerryCommun, lireVehicule, partirCommun, passerCommun, phaseFerry, placeABord,
     pointsDuFerry, positionBateau, sansArticle, toitDuBateau, traversee, traverseePermise, vueFerry,
 } from '../src/logique/ferry.js';
 import {
-    ECART_ARRET, RAMPE, VITESSE_LIGNE, VITESSE_MAX, VITESSE_MIN, lireLigne, lireTrace, pointDuTrace, projeterSurTrace, raccourci,
+    ECART_ARRET, RAMPE, TRACTIONS, VITESSE_LIGNE, VITESSE_MAX, VITESSE_MIN, lireLigne, lireTrace, pointDuTrace, projeterSurTrace, raccourci,
 } from '../src/logique/ligne.js';
 import { RienAEcrire, rejoindrePermis } from '../src/logique/equipe.js';
 import { distance } from '../src/logique/proximite.js';
@@ -164,7 +164,7 @@ test('à plusieurs : le lanceur choisit l’arrêt, tous y vont ; partir, passer
     const parti = lireFerryCommun(ecrire(b, partirCommun, { moi: 'Léa', maintenant: T0 + 3000 }), LIGNE, D);
     assert.deepEqual([parti.vers, parti.fin - parti.depart], ['phare', tr.duree * 1000]);
     const passe = lireFerryCommun(ecrire(b, passerCommun, { moi: 'Léa', maintenant: T0 + 20000 }), LIGNE, D);
-    assert.equal(phaseFerry(passe, T0 + 20000), 'fini');
+    assert.equal(phaseFerry(passe, T0 + 20000 + DUREE_PASSAGE * 1000), 'fini');
     // État partagé jamais de confiance : arrêt absent, inconnu ou celui du départ
     for (const vers of [undefined, 'ailleurs', 'halle', 3]) assert.equal(lireFerryCommun({ ferry: { ...b.ferry, vers } }, LIGNE, D), null, String(vers));
     // Un arrêt que mon niveau ne dessert pas : ignoré
@@ -179,7 +179,7 @@ test('textes : les mots de la ligne, jamais ceux du bateau', () => {
     const invite = vueFerry(fc, { ...options, moi: 'Zoé', position: { x: 200, z: 4 } });
     assert.deepEqual([invite.texte, invite.bouton], ['Léa part en diligence vers Port dans 6 s', 'Monter']);
     const route = { ferry: LIGNE, maintenant: fc.depart + 1000 };
-    assert.equal(vueFerry(fc, { ...route, moi: 'Léa' }).bouton, 'Passer le trajet');
+    assert.equal(vueFerry(fc, { ...route, moi: 'Léa' }).nom, 'Passer le trajet');
     const textes = [
         invite.texte, vueFerry(fc, { ...options, moi: 'Léa' }).texte, vueFerry(fc, { ...route, moi: 'Tom' }).texte,
         attenteAuPasseur(fc, { ...options, depuis: 'halle', moi: 'Zoé' }), attenteAuPasseur(fc, { ...options, depuis: 'gare', moi: 'Zoé' }),
@@ -187,7 +187,6 @@ test('textes : les mots de la ligne, jamais ceux du bateau', () => {
         ...['parti', 'complet'].map((r) => bulleFerry(null, { ferry: LIGNE, embarquement: embarquementRefuse(r, 'halle', T0), maintenant: T0 }).texte),
         rejoindrePermis({ enTraversee: true, maintenant: 0, trajet: LIGNE.mots.trajet }).raison,
         rejoindrePermis({ aBord: true, maintenant: 0, bord: duVehicule(LIGNE) }).raison,
-        bulleTraversee({ texte: '', court: LIGNE.mots.court }, true).rappel,
     ];
     for (const t of textes) assert.doesNotMatch(t, /bateau|ferry|quai|traversée|undefined/i, t);
     assert.match(textes[3], /^La voiture de Léa attend à l’arrêt : départ dans 6 s vers Port\. « Monter »/);
@@ -218,4 +217,27 @@ test('voiture sur le relief : altitude et pente sous ses essieux ; toit et empri
     assert.deepEqual([toit.min[1], toit.max[1]], [5 + CAISSE.bas, 5 + CAISSE.haut]);
     const coin = aBord({ x: 0, z: 0, angle: 0 }, { cote: CAISSE.demiLargeur, avant: CAISSE.avant });
     assert.deepEqual([toit.max[0], toit.max[2]], [coin.x, coin.z]);
+});
+
+test('traction (#662) : des chevaux par défaut, ou une automotrice ; seule la voiture change', () => {
+    const avec = (traction) => lireLigne({ vehicule: { ...PLAN.vehicule, traction } });
+    const attelee = lireLigne(PLAN);
+    assert.equal(attelee.forme, 'voiture');
+    for (const t of [undefined, null, '', 'chevaux', 'vapeur', 'toString', 3, {}]) assert.deepEqual(avec(t), attelee, `${t} : des chevaux`);
+    const seule = avec('automotrice');
+    assert.deepEqual({ ...seule, forme: 'voiture' }, attelee, 'mêmes arrêts, mots et tracé');
+    assert.deepEqual(traversee(seule, 'gare', 'phare'), traversee(attelee, 'gare', 'phare'));
+    for (const forme of Object.values(TRACTIONS)) assert.ok(GABARITS[forme].aTerre, `${forme} sans gabarit`);
+});
+
+test('gabarits : l’automotrice garde les places de la voiture attelée, sans la longueur de l’attelage', () => {
+    const { voiture, automotrice } = GABARITS;
+    for (const cle of ['plancher', 'places', 'compagnon', 'toit', 'conducteur', 'banquettes']) assert.deepEqual(automotrice[cle], voiture[cle], cle);
+    assert.equal(voiture.aTerre.emprise.avant, 6.9);
+    const { emprise } = automotrice.aTerre;
+    assert.ok(emprise.avant < voiture.aTerre.emprise.avant - 2);
+    const { reservoir: r, proue, conducteur, plancher } = automotrice;
+    assert.ok(proue <= emprise.avant && r.avant + r.rayon < proue, 'réservoir sur la plate-forme avant');
+    assert.ok(r.avant - r.rayon > conducteur.avant + 0.3, 'le conducteur tient derrière');
+    assert.ok(plancher + r.haut < CAISSE.haut - 0.3, 'sous le toit : pas de cheminée');
 });

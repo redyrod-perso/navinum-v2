@@ -222,4 +222,59 @@ class JeuWorldTripMissionsTest extends WebTestCase
         $this->assertContains('parcours:marche-mediterraneen', [...$rapport['crees'], ...$rapport['misAJour']]);
         $this->assertContains('parcours:village-cotier', [...$rapport['crees'], ...$rapport['misAJour']]);
     }
+
+    /**
+     * « Où chercher » (#673) de toutes les collectes du jeu de données : un emplacement de la scène, à 15 m au plus de
+     * chaque objet accepté (RAYON_RECHERCHE du jeu : sinon le bon objet ramassé ne ramènerait pas au personnage). Sans
+     * ce champ : seulement les missions où trouver l'endroit fait partie du jeu.
+     */
+    public function testLEndroitOuChercherEstPresDeLObjet(): void
+    {
+        $racine = static::getContainer()->getParameter('kernel.project_dir');
+        $sans = [];
+        $avec = 0;
+        foreach (Yaml::parseFile("$racine/".self::JEU)['parcours'] as $parcours) {
+            foreach ($parcours['interactifs'][0]['config']['destinations'] as $destination) {
+                $plan = json_decode((string) file_get_contents("$racine/interactifs/worldtrip/src/scenes/{$destination['scene']}/plan.json"), true);
+                $places = [];
+                foreach ($plan['emplacements'] as $e) {
+                    $places["{$destination['scene']}/{$e['id']}"] = $e;
+                }
+                foreach ($destination['missions'] ?? [] as $mission) {
+                    foreach ($mission['etapes'] as $k => $etape) {
+                        $ici = "{$mission['id']}, étape ".($k + 1);
+                        if ('collecte' !== $etape['type']) {
+                            $this->assertArrayNotHasKey('ouChercher', $etape, $ici);
+                            continue;
+                        }
+                        if (!isset($etape['ouChercher'])) {
+                            $sans[] = $ici;
+                            continue;
+                        }
+                        ++$avec;
+                        $this->assertArrayHasKey($etape['ouChercher'], $places, $ici);
+                        $lieu = $places[$etape['ouChercher']];
+                        foreach ($etape['solution'] as $objet) {
+                            $this->assertLessThanOrEqual(15, hypot($places[$objet]['x'] - $lieu['x'], $places[$objet]['z'] - $lieu['z']), $ici);
+                        }
+                    }
+                }
+            }
+        }
+        $this->assertSame(9, $avec);
+        $this->assertEqualsCanonicalizing([
+            'etal-de-rosa, étape 3', // devinette : quel objet garde l'huile ?
+            'filet-de-marco, étape 2', // « quelque part sur le port »
+            'patente-de-sante, étape 3', // le texte ne dit pas où est le registre
+            'adresse-dans-le-panier, étape 2', // trouver l'adresse en lisant les plaques est l'exercice
+            'chai-du-negociant, étape 2', // « par le fleuve » seulement ; le quai est donné par un indice payant
+            // Nantes (#667) : l'endroit n'est dit que par les indices payants, jamais par la mission
+            'tramway-sans-chevaux, étape 2',
+            'boite-de-sardines, étape 2',
+            'boite-de-sardines, étape 3',
+            'visages-de-pierre, étape 2',
+            'chantier-de-la-cathedrale, étape 2',
+            'ile-au-milieu-de-la-ville, étape 2',
+        ], $sans);
+    }
 }

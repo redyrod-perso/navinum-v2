@@ -32,10 +32,13 @@ export class ModeCompte {
     /**
      * @param {{email: string, motDePasse: string, pseudo?: string, newsletter?: boolean, conditions: boolean, memoriser?: boolean}} options
      * @param {Object|null} joueurActuel - Joueur connecté : s'il est invité, il devient ce compte
+     * @param {boolean} [remis] - `joueurActuel` est l'invité remis par un jeu (#677) : c'est lui ou rien, et ses autres sessions sont fermées
      */
-    async creerCompte({ email, motDePasse, pseudo, newsletter = false, conditions = false, memoriser = true }, joueurActuel = null) {
+    async creerCompte({ email, motDePasse, pseudo, newsletter = false, conditions = false, memoriser = true }, joueurActuel = null, remis = false) {
         const invite = joueurActuel && joueurActuel.anonyme && joueurActuel.token && !ModeInvite.expire(joueurActuel) ? joueurActuel : null;
-        const res = await this.visiteurs.inscription({ email, motDePasse, pseudo, newsletter: newsletter === true, conditionsAcceptees: conditions === true }, invite ? invite.token : undefined);
+        // Jamais un compte vide à la place de la progression promise
+        if (remis && !invite) throw erreurs.creer('NON_IDENTIFIE', 'Reviens au jeu, puis choisis de nouveau « Créer un compte ».');
+        const res = await this.visiteurs.inscription({ email, motDePasse, pseudo, newsletter: newsletter === true, conditionsAcceptees: conditions === true, ...(remis ? { fermerAutresSessions: true } : {}) }, invite ? invite.token : undefined);
         return this.conserver({
             ...res.visiteur, token: res.token, expiresAt: res.expiresAt,
             appareil: res.appareil || (invite ? invite.appareil : undefined),

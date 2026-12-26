@@ -65,6 +65,7 @@ Longueurs limitées par le schéma : énoncé 150 caractères, réponse 60.
   du jeu, #542 ; « Crédits » ouvre la page des crédits du portail dans un nouvel onglet, #614) ; le score est affiché par le jeu (façon
   arcade, `api.arcade`) ; réglage `bandeau` (booléen, vrai par défaut) dans le manifeste du quiz et des 7 différences pour le
   désactiver. Le quiz (#234) et les 7 différences activent le thème sur `<body class="nv">`.
+  Sans joueur ou invité, le panneau du profil propose de se connecter ou de créer un compte (#677, voir le kit), jamais en mode borne.
   Bouton **« Ce n'est pas moi »** (joueur connecté) : quitte la partie, déconnecte le joueur et recharge l'interactif
   (borne : pseudo à saisir ; sinon connexion du portail) ; gardé en mode borne (décision du porteur, 29/11). Sur un écran enregistré du
   musée (#5), **« Terminer »** le remplace, toujours visible en haut à gauche.
@@ -164,6 +165,13 @@ Dévoilement 1.12.0, Archives oubliées 0.13.0, malle à ranger 0.8.0 (plus de l
 propre au jeu) ; WorldTrip 0.9.0 (#406 : « Jouer seul » y garde le voyage solo ; à plusieurs, une partie de voyage dont chaque mission est une épreuve partagée enchaînée, #467). Ce que le jeu règle lui-même : le choix
 de la scène (7 différences) ou du thème (Quiz) dans un panneau ouvert par « Lancer la partie », le niveau de départ
 (Dévoilement), « Jouer seul » (bot ajouté par le serveur, ou entraînement des Archives).
+
+**QR code du lien d'invitation (#649).** `GET /api/session/{id}/invitation-qr` → `{ lien, image }` (SVG en `data:`), réservé au
+créateur, dans le lobby ; 20 par minute et par visiteur. Jamais un générateur libre : le serveur construit le lien
+(`EtapePartie::lienInvitation()`) à partir de la partie enregistrée (adresse de l'interactif et `?nvgroupe=<code>`) et n'accepte
+aucune adresse. Partie injouable depuis un autre appareil (borne, exposition terminée, interactif sans adresse) : 409
+`ETAPE_INACCESSIBLE`, plutôt qu'un QR code qui mènerait à un refus. Autres refus : `NON_IDENTIFIE`, `NON_AUTORISE`, `NON_LEADER`,
+`SESSION_INTROUVABLE`, `PARTIE_DEMARREE`, `TROP_DE_REQUETES`.
 
 **Invitations nominatives (#426, partie 3).** Le créateur, dans le lobby, invite des joueurs présents qui se montrent
 aux autres : `POST /api/session/{id}/inviter` `{ cles }` (clés de `GET /api/portail/presence/visibles`, propres à
@@ -1401,6 +1409,15 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Super course (0.70.0)** : après 5 s de course, si la voie est libre, 12 m/s pendant 3,9 s avec un son (`src/logique/elan.js`,
   `src/affichage/sons.js` ; « Sons du jeu » dans le menu). La caméra passe derrière lui et, si la vue est dégagée, fait un plan de
   drone (0.71.0, `src/logique/drone.js`).
+- **Tour d'arrivée et véhicules (0.85.0, #670)** : à l'arrivée dans une ville, tour de drone à 360° qu'un geste passe ; à bord de tout
+  véhicule, vue de drone derrière le joueur. Même module, rien en mouvements réduits (détails : README du jeu).
+- **Caméra en course et bulle de direction (0.86.0, #675)** : dès la course normale, la caméra passe derrière le joueur, cap gardé ; en
+  super course vers un endroit vide, une bulle partie de « Autour de moi » dit gauche, droite ou demi-tour (`src/logique/direction.js`).
+- **Session expirée (0.88.0, #671)** : reprise en silence par la librairie ; si elle ne peut plus l'être, le voyage attend dans l'onglet et le
+  joueur se reconnecte ou continue sans joueur (`sessionPerdue()`, `continuerSansJoueur()`).
+- **Trajet en véhicule et sons (0.87.0, #676)** : une barre fine du départ à l'arrivée (elle remplace « Continuer » et son rappel) ;
+  « Passer » finit le trajet en accéléré en 2,5 s, pour toute l'équipe à la fois (`passe` dans l'état partagé `ferry`) ; bouton « Sons du
+  jeu » dans l'écran, distinct de « Couper les voix ». Mouvements réduits : arrivée directe.
 
 - **Partie 1/2** : scène du marché et personnage en `.glb` construits par des scripts Blender
   (`outils/blender/`), caméra à la 3e personne qui ne passe jamais derrière un mur, commandes clavier, souris et
@@ -1413,7 +1430,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   d'intérêt, qui grossissent à l'approche, avec l'étiquette « nom · distance » à portée (en contour, avec « Derrière ·
   35 m » sur le plus proche, quand un bâtiment les cache : `src/logique/vue.js`) ; bouton d'action (« Parler »,
   « Examiner ») ; **carnet de voyage** (lieux visités, objets trouvés, cases « à trouver ») et réglages gardés par
-  **`api.memoire`** (rien sans joueur connecté : le carnet vit alors le temps de la visite) ; **« Autour de moi »**
+  **`api.memoire`** (sans joueur, il attend dans l'onglet jusqu'au pseudo demandé à la première mission ou au premier objet, #677) ; **« Autour de moi »**
   (Tab) : liste des points avec leur distance, le personnage marche seul jusqu'à celui choisi (chemin A* sur une grille,
   testé) ; menu (Échap : qualité, vitesse de la caméra, axe vertical, mouvements réduits, couleur du personnage parmi
   les 6 `--nv-joueur-*`, aide). Panneaux en `<dialog>` modal ; eau teintée par le thème (le ciel et la brume viennent de la scène depuis #616).
@@ -1500,7 +1517,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   chacun envoie son `mission.terminee` (XP pour chacun, avec les indices de l'équipe comptés une fois, #530) sans quitter la partie, le leader attend le
   sien avant la mission suivante. **Destination suivante** : « Je suis prêt » (`prets` dans l'état partagé, « 2/3
   prêts »), départ quand tous les présents sont prêts, forcé par le leader 30 s après le premier « prêt » ; pas de
-  départ en pleine mission. **Vocaux** : `api.voix.pour(partie)` (« Parler », « Couper le son », « Écouter »), cachés
+  départ en pleine mission. **Vocaux** : `api.voix.pour(partie)` (« Parler », « Couper les voix », « Écouter »), cachés
   sans voix (seul, mode borne, désactivée par le musée). Reprise en pleine mission par l'état de la partie ; la mémoire
   ne garde pas la mission d'équipe. Tests : `tests/missions-equipe.test.js` et `JeuWorldTripVoyageAPlusieursTest`
   (Léa et Tom, vrai manifeste). Détails : `interactifs/worldtrip/README.md`.
@@ -1509,6 +1526,11 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   à confier, puis ce qui reste à découvrir) et parle dans une bulle (une parole spontanée toutes les 20 s au plus,
   chacune annoncée). Personnage du jeu, pas un bot Navinum : il ne joue pas, n'envoie rien, ne connaît aucune
   solution ; absent à plusieurs. Aucun changement du socle. Tests : `tests/compagnon.test.js`, `tests/repliques.test.js`.
+- **Lou mène à l'objet demandé (#673, manifeste 0.84.0)** : champ public et facultatif `ouChercher` d'une collecte (un emplacement de
+  la scène, à 15 m au plus de l'objet) : Lou et le repère de mission y mènent, puis au personnage une fois un objet ramassé là et pas
+  encore refusé par le serveur ; la solution reste secrète. Sans ce champ, Lou dit que l'objet reste à trouver. Repères :
+  « derrière le bâtiment · 35 m » et « demi-tour · 35 m » (cible dans le dos). Le jeu de données `worldtrip` est à recharger après
+  l'import du manifeste. Test des données : `JeuWorldTripMissionsTest::testLEndroitOuChercherEstPresDeLObjet`.
 - **Lot 5, partie 2/2 (#484)** : Lou accompagne les missions en voyage seul : sa tête et sa bulle en haut des panneaux
   d'étape et de réussite, `replique` facultative et **publique** par étape (manifeste 0.11.0, dite à l'ouverture),
   « Demander un indice à Lou · −5 XP » (même appel `partie.indice`, même prix ; aussi dans « Demander à Lou »),
@@ -1737,13 +1759,13 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   basse / minimale relevés à 56 / 52 Mo avec les humains de #519 (à confirmer), fluidité tenue (60 i/s ordinateur,
   30 i/s téléphone approché).
 - **Ferry-boat à plusieurs (#527)** : un seul bateau pour l'équipe dans l'état partagé (`ferry`) : le premier qui monte
-  le lance (départ dans 8 s), les joueurs proches du passeur sont invités, « Partir » et « Passer la traversée » au
-  lanceur seul (passe pour tout le bateau) ; chacun anime le même bateau à l'horloge commune, passagers à bord, arrivée
+  le lance (départ dans 8 s), les joueurs proches du passeur sont invités, « Partir » et « Passer » au
+  lanceur seul (pour tout le bateau, en accéléré depuis #676) ; chacun anime le même bateau à l'horloge commune, passagers à bord, arrivée
   ensemble (`tests/ferry-equipe.test.js`). Manifeste 0.36.0. **Socle : rien.**
 - **Invitation au ferry-boat sur téléphone (#535)** : pas d'invitation dans la bulle tant qu'un panneau modal est
   ouvert (il rend la page inerte), elle revient à la fermeture ; le panneau du passeur dit si le bateau de l'équipe
-  attend à ce quai (attente mise à jour). Au toucher : « Embarquement… » (bouton désactivé), puis « Tu es à bord ·
-  départ dans N s », ou la raison du refus (parti, complet) dans la bulle, ou « Réessayer » après un échec d'écriture
+  attend à ce quai (attente mise à jour). Au toucher : « Embarquement… » (bouton désactivé), puis « Départ
+  dans N s », ou la raison du refus (parti, complet) dans la bulle, ou « Réessayer » après un échec d'écriture
   (`bulleFerry()`, `tests/ferry-invitation.test.js`). Manifeste 0.41.1. **Socle : rien.**
 - **Caméra et obstacles posés (#523)** : les étals, piliers, réverbères… (hauteurs comptées depuis le sol) sont mis à
   l'altitude du relief pour la caméra (`obstaclesPourCamera()`), qui ne les traverse plus ; étals des halles écrits avec
@@ -1796,6 +1818,35 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   bord (il attend celui qui est à l'arrêt). Section `vie` du plan (`ecart`, `circuits`, `amarres`), `voyageurs` et `pause` de
   `vehicule` ; `src/logique/vie.js` et `ronde.js`, `src/scene/circulation.js` et `figurants.js`. Seuls les plus proches de la
   caméra se voient, dans la limite du cran de qualité. Marseille inchangée. Manifeste 0.48.0. **Socle : rien.**
+- **Lot 9, partie 1/9 (#659) : Nantes vers 1880, terrain et bras de la Loire** : troisième ville de la chaîne. Les bras de la Loire et le
+  bas de l'Erdre, comblés depuis, sont relevés sur la carte de l'état-major (écart médian 12 m) ; île Feydeau entourée d'eau, cinq ponts
+  provisoires praticables, quatre quartiers de 2,7 à 4,3 Mo. La chaîne sait maintenant faire une île (`iles`) et des bras étroits. Scène
+  **en préparation** jusqu'à #667, ouverte par `?scene=nantes`. Détail : `interactifs/worldtrip/README.md`, « Lot 9 ». **Socle : rien.**
+- **Lot 9, partie 2/9 (#660) : Nantes vers 1880, reconstitution, quais et chemin de fer** : immeubles d'après 1880 ramenés à la hauteur
+  d'alors, même sans date dans l'IGN (`sans_annee`), Salorges et butte Sainte-Anne refaites, huit ponts dont deux fermés par une barrière
+  (`ferme`), rails du chemin de fer et du tramway, deux petites gares, navires, marchandises, réverbères, rive sud au loin. Formes de port
+  partagées avec Bordeaux (`outils/blender/port.py`). Détail : `interactifs/worldtrip/README.md`, « Lot 9 ». **Socle : rien.**
+- **Lot 9, partie 3/9 (#661) : Nantes vers 1880, monuments (1)** : palais de la Bourse sans son aile de 1891, 46 maisons de l'île Feydeau
+  (balcons, visages sculptés sobres, quelques-unes un peu penchées), marché et quai en hémicycle de la Petite-Hollande, Sainte-Croix et son
+  beffroi, visible de loin. Manifeste 0.74.0. Détail : `interactifs/worldtrip/README.md`, « Lot 9 ». **Socle : rien.**
+- **Lot 9, partie 4/9 (#662) : tramway de Nantes, sans chevaux** : `traction` de `vehicule` dans le plan, `chevaux` par défaut ou
+  `automotrice` (réservoir cylindrique sur la plate-forme avant, ni cheminée ni fumée). Cinq arrêts de Sainte-Anne au château, deux en
+  Découverte. Bordeaux et le ferry de Marseille inchangés. Manifeste 0.75.0. **Socle : rien.**
+- **Lot 9, partie 5/9 (#663) : carte, plaques, voyage rapide et quartiers à ouvrir de Nantes** : mini-carte avec les bras de la Loire et
+  l'Erdre, 15 lieux, la Fosse après une mission, Graslin et le château après deux, Découverte au cœur du port ; noms de rues de 1880 avec leur
+  source (`rues` de `outils/ign/nantes/1880.json`), à valider. Dans toutes les villes, le nom d'un quartier fermé reste dans son quartier. Manifeste 0.76.0. **Socle : rien.**
+- **Lot 9, partie 6/9 (#664) : Nantes vers 1880, monuments (2)** : château des ducs (cour fermée, sans la tour des Espagnols, sans les
+  restaurations d'après 1880, douves à sec) et cathédrale, son chœur en chantier (échafaudages, grue, atelier des tailleurs de pierre) et sa
+  silhouette au loin. Manifeste 0.77.0. Détail : `interactifs/worldtrip/README.md`, « Lot 9 ». **Socle : rien.**
+- **Lot 9, partie 7/9 (#665) : Nantes vers 1880, monuments (3)** : théâtre Graslin, place Royale et sa fontaine, passage Pommeraye que l'on
+  traverse, escalier Sainte-Anne que l'on monte. `rampes` du plan : escaliers et galeries dont le sol suit un profil exact. Manifeste 0.78.0.
+  Détail : `interactifs/worldtrip/README.md`, « Lot 9 ». **Socle : rien.**
+- **Lot 9, partie 8/9 (#666) : Nantes, la vie de la ville** : passants, fiacres, charrettes, gabares, bateaux plats, voyageurs du tramway, comme à
+  Bordeaux. Deux nouveautés dans la section `vie` du plan : `postes` (groupes immobiles d'un marché ou d'un chantier, avec étals et paniers, qui
+  arrêtent le joueur) et le circuit `bateau-plat`. Les matières de cette vie sont figées, dans toutes les villes. Manifeste 0.79.0. **Socle : rien.**
+- **Lot 9, partie 9/9 (#667) : Nantes, les missions** : parcours `nantes-1880` du jeu de données (7 personnages, 6 objets, 4 missions en
+  Explorateur, 2 en Découverte), dix pages de carnet, scène proposée dans l'admin. Événement `monuments.decouverts.nantes`, médailles « Premiers pas
+  à Nantes » et « Nantes 1880 », formes d'objets `feuilles` et `maillet`. Tests : `JeuWorldTripNantesMissionsTest`. Manifeste 0.80.0. **Socle : rien.**
 - **Bordeaux, finitions 1/2 (#584)** : deux tentes, une baraque et un abri ouvert sur les quais, d'après deux vues anciennes (section
   `abris` de `1880.json`) ; 28 voies au nom sans doute postérieur à 1880 restent tracées, sans nom ni plaque (`nom` nul dans `rues`).
   Manifeste 0.56.0. **Socle : rien.**

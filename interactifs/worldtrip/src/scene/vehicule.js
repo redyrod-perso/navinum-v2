@@ -1,10 +1,11 @@
 /*
- * Véhicules d'une grande scène en 3D : le ferry-boat (#492) et la voiture d'une ligne, tirée par des chevaux (#555).
+ * Véhicules d'une grande scène en 3D : le ferry-boat (#492) et la voiture d'une ligne, tirée par des chevaux (#555)
+ * ou automotrice (#662).
  * Leurs cotes (plancher, places, caisse, emprise) sont dans src/logique/ferry.js GABARITS, où les tests et la caméra les
  * lisent ; ici, seulement l'affichage. L'avant est vers +z, comme le personnage.
  *
  * La voiture est un dessin plausible, pas un relevé : ni l'impériale, ni les couleurs, ni le nombre de chevaux ne sont
- * sourcés (#549). Aucun texte du jeu ne doit les présenter comme des faits.
+ * sourcés (#549) ; la forme de l'automotrice non plus (#658). Aucun texte du jeu ne doit les présenter comme des faits.
  *
  * Classes du moteur données par monde.js (`babylon`), comme src/scene/vie.js : ce module n'importe rien de @babylonjs.
  */
@@ -52,11 +53,11 @@ export function piecesJambe({ boite, fuseau }, x) {
 
 /**
  * Construit le véhicule de `forme` (GABARITS) : { noeud, animer(metres) }. `couleurs` : Color3 par partie ; `animer`
- * bouge les jambes des chevaux selon la distance parcourue (null : à l'arrêt), sans effet sur un bateau.
+ * bouge les jambes des chevaux selon la distance parcourue (null : à l'arrêt), sans effet sur un bateau ni une automotrice.
  */
 export function construireVehicule(scene, forme, couleurs, babylon) {
     const outils = creerOutils(scene, babylon);
-    return forme === 'voiture' ? construireVoiture(outils, couleurs) : construireBateau(outils, couleurs);
+    return forme === 'bateau' ? construireBateau(outils, couleurs) : construireVoiture(outils, couleurs, GABARITS[forme]);
 }
 
 /** Outils de dessin d'un véhicule, communs avec ceux de la vie de la ville (src/scene/circulation.js, #558). */
@@ -81,8 +82,11 @@ export function creerOutils(scene, { CreateBox, Mesh, PBRMaterial }) {
         f.isPickable = false;
         return f;
     };
-    /** Maillage à facettes planes : `faces` = triangles [a, b, c] de points [x, y, z]. */
-    const facettes = (nom, faces) => {
+    /**
+     * Maillage à facettes planes : `faces` = triangles [a, b, c] de points [x, y, z], normale au bout de ab × ac.
+     * `endroit` (#662) : le côté de la normale est celui qui se voit, comme pour une boîte ; sans lui, c'est l'autre.
+     */
+    const facettes = (nom, faces, endroit = false) => {
         const positions = [];
         const normales = [];
         for (const [a, b, c] of faces) {
@@ -98,14 +102,14 @@ export function creerOutils(scene, { CreateBox, Mesh, PBRMaterial }) {
         m.setVerticesData('position', new Float32Array(positions));
         m.setVerticesData('normal', new Float32Array(normales));
         m.setVerticesData('uv', new Float32Array((positions.length / 3) * 2)); // comme les boîtes, pour les fusionner
-        m.setIndices(positions.filter((_, i) => i % 3 === 0).map((_, i) => i));
+        m.setIndices(faces.flatMap((_, i) => (endroit ? [3 * i, 3 * i + 2, 3 * i + 1] : [3 * i, 3 * i + 1, 3 * i + 2])));
         return m;
     };
     /**
      * Fuseau à facettes : `sections` = [[y, z, demi-largeur, demi-hauteur], …], reliées de l'une à la suivante ; chaque
-     * section est un anneau à 8 côtés, perpendiculaire à la direction du fuseau (dans le plan x = `x`).
+     * section est un anneau à 8 côtés, perpendiculaire à la direction du fuseau (dans le plan x = `x`). `endroit` : voir facettes().
      */
-    const fuseau = (nom, x, sections, cotes = 8) => {
+    const fuseau = (nom, x, sections, cotes = 8, endroit = false) => {
         const anneaux = sections.map(([y, z, l, h], i) => {
             const [ya, za] = sections[Math.max(0, i - 1)];
             const [yb, zb] = sections[Math.min(sections.length - 1, i + 1)];
@@ -126,7 +130,7 @@ export function creerOutils(scene, { CreateBox, Mesh, PBRMaterial }) {
         for (const [anneau, envers] of [[anneaux[0], true], [anneaux.at(-1), false]]) {
             for (let k = 1; k < cotes - 1; k++) faces.push(envers ? [anneau[0], anneau[k + 1], anneau[k]] : [anneau[0], anneau[k], anneau[k + 1]]);
         }
-        return facettes(nom, faces);
+        return facettes(nom, faces, endroit);
     };
     return { noeud: (nom) => new Mesh(nom, scene), matiere, boite, fusion, fuseau, facettes };
 }
@@ -154,15 +158,16 @@ function construireBateau({ noeud: creer, matiere, boite, fusion }, { coque, toi
 
 /**
  * Voiture d'une ligne (#555) : une caisse vitrée sur quatre roues basses, la plate-forme du cocher devant, une grande
- * plate-forme découverte derrière pour les joueurs, et deux chevaux attelés de front, au trot.
+ * plate-forme découverte derrière pour les joueurs, et deux chevaux attelés de front, au trot. Automotrice (#662, gabarit
+ * avec un `reservoir`) : ni attelage ni chevaux, une plate-forme avant plus longue où un réservoir cylindrique se tient
+ * debout devant le conducteur, sous le toit : ni cheminée, ni fumée.
  */
-function construireVoiture({ noeud: creer, matiere, boite, fusion, fuseau }, c) {
+function construireVoiture({ noeud: creer, matiere, boite, fusion, fuseau }, c, { plancher, reservoir = null, proue = 3.35 }) {
     const noeud = creer('voiture');
-    const { plancher } = GABARITS.voiture;
     const { demiLargeur: dl, arriere, avant, haut } = CAISSE;
     const long = avant - arriere;
     const milieu = (avant + arriere) / 2;
-    const [poupe, proue] = [-4.1, 3.35];
+    const poupe = -4.1;
     const cotes = [-1, 1];
     const baies = 4;
     const pas = long / baies;
@@ -198,8 +203,10 @@ function construireVoiture({ noeud: creer, matiere, boite, fusion, fuseau }, c) 
         ...cotes.flatMap((s) => [-1.15, 1.75].flatMap((z) => [0, 1, 2, 3].map((k) => (k * Math.PI) / 8).map((a) => boite('roue', [0.09, 0.56, 0.56], [s * 0.72, 0.36, z], a)))),
         ...[-1.15, 1.75].map((z) => boite('essieu', [1.5, 0.1, 0.1], [0, 0.36, z])),
         boite('chassis', [1.5, 0.14, long + 1.6], [0, plancher - 0.16, milieu]),
-        boite('timon', [0.09, 0.09, 3.1], [0, 0.78, proue + 1.5]),
-        boite('volee', [1.7, 0.08, 0.08], [0, 0.72, proue + 0.45]),
+        ...(reservoir ? [] : [
+            boite('timon', [0.09, 0.09, 3.1], [0, 0.78, proue + 1.5]),
+            boite('volee', [1.7, 0.08, 0.08], [0, 0.72, proue + 0.45]),
+        ]),
         boite('frein', [0.05, 0.9, 0.05], [0.55, plancher + 0.6, proue - 0.2]),
         ...cotes.map((s) => boite('poteau', [0.05, haut - plancher - 0.1, 0.05], [s * (dl - 0.05), (haut + plancher) / 2, proue])),
         // Garde-corps : les côtés et l'arrière, ouvert près de la caisse (on monte par là)
@@ -210,7 +217,15 @@ function construireVoiture({ noeud: creer, matiere, boite, fusion, fuseau }, c) 
         ...cotes.flatMap((s) => [poupe, poupe + 0.95, poupe + 1.9].map((z) => boite('barreau', [0.05, 1, 0.05], [s * (dl - 0.05), plancher + 0.5, z]))),
         ...cotes.map((s) => boite('marchepied', [0.3, 0.05, 0.6], [s * (dl + 0.02), 0.36, arriere - 0.36])),
     ];
+    if (reservoir) {
+        // Cylindre debout, à fond bombé, et ses deux cercles de fer
+        const { avant: z, rayon: r, haut: h } = reservoir;
+        const cylindre = (nom, sections) => fuseau(nom, 0, sections.map(([y, l]) => [plancher + y, z, l, l]), 16, true);
+        for (const y of [0.3, h - 0.4]) metal.push(cylindre('cercle', [[y, r + 0.02], [y + 0.07, r + 0.02]]));
+        fusion([cylindre('reservoir', [[0, r], [h - 0.16, r], [h - 0.05, r * 0.75], [h, r * 0.3]])], matiere('voiture-reservoir', c.reservoir, 0.45), noeud);
+    }
     fusion(metal, fer, noeud);
+    if (reservoir) return { noeud, animer() {} };
 
     // Chevaux : corps, encolure et tête en fuseaux ; crinière, queue, sabots et harnais à part
     const robe = matiere('cheval-robe', c.robe, 0.7);

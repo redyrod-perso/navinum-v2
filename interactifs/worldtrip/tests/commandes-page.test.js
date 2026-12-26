@@ -56,3 +56,19 @@ test('perte du focus : Maj et doigt oubliés', () => {
     assert.equal(commandes.course(), false);
     commandes.arreter();
 });
+
+test('un geste (touche, appui, molette) est signalé, pas une touche encore tenue (#670)', () => {
+    let gestes = 0;
+    const commandes = ecouterCommandes({
+        zone: new Cible(), deplacement: { direction: () => ({ x: 0, y: 0, intensite: 0 }), arreter() {} }, camera: { lacet: 0, distance: 6 }, surGeste: () => { gestes += 1; },
+    });
+    window.dispatchEvent(evenement('keydown', { code: 'Enter', key: 'Enter', repeat: true }));
+    assert.equal(gestes, 0);
+    window.dispatchEvent(evenement('keydown', { code: 'KeyA', key: 'a' }));
+    window.dispatchEvent(evenement('pointerdown', { pointerId: 1 }));
+    window.dispatchEvent(evenement('wheel', {}));
+    assert.equal(gestes, 3);
+    commandes.arreter();
+    window.dispatchEvent(evenement('pointerdown', { pointerId: 1 }));
+    assert.equal(gestes, 3);
+});

@@ -4,8 +4,8 @@
     Variable : retour, la page où revenir une fois connecté (vide : celle de ?retour= dans l'adresse).
 #}
 <div class="portail-connexion-page" data-controller="portail--connexion" data-portail--connexion-interactifs-value="{{ interactifs_url }}" data-portail--connexion-retour-value="{{ retour|default('') }}">
-    <h1 id="portail-connexion-titre">Qui joue&#160;?</h1>
-    <p class="nv-doux">Joue seul ou en équipe, gagne des points et des médailles. Reviens quand tu veux pour battre tes scores et compléter ta collection&#160;!</p>
+    <h1 id="portail-connexion-titre" data-portail--connexion-target="titre">Qui joue&#160;?</h1>
+    <p class="nv-doux" data-portail--connexion-target="intro">Joue seul ou en équipe, gagne des points et des médailles. Reviens quand tu veux pour battre tes scores et compléter ta collection&#160;!</p>
 
     <div class="nv-alerte nv-alerte--erreur" data-portail--connexion-target="erreur" role="alert" hidden></div>
 
@@ -18,14 +18,14 @@
     <button type="button" class="nv-bouton nv-bouton--principal nv-bouton--large" data-action="portail--connexion#sansBadge">{{ poste.lecteurBadge ? 'Jouer sans badge' : 'Jouer' }}</button>
     <p class="nv-doux nv-petit portail-connexion-note">Sans {{ poste.lecteurBadge ? 'badge' : 'compte' }}, ta progression s'efface quand tu as fini.</p>
     {% else %}
-    <form method="post" data-action="portail--connexion#invite">
+    <form method="post" data-action="portail--connexion#invite" data-portail--connexion-target="jouer">
         <label class="nv-champ"><span>Ton pseudo</span>
             <input class="nv-saisie" name="pseudo" maxlength="40" minlength="2" required autocomplete="nickname" placeholder="2 à 40 caractères"></label>
         <button class="nv-bouton nv-bouton--principal nv-bouton--large" type="submit">Jouer</button>
         <p class="nv-doux nv-petit portail-connexion-note">Sans compte, ta progression reste sur cet appareil.</p>
     </form>
     {% endif %}
-    <details class="portail-rubrique" id="connexion-compte">
+    <details class="portail-rubrique" id="connexion-compte" data-portail--connexion-target="compte">
         <summary>J'ai un compte</summary>
         <form method="post" data-action="portail--connexion#compte">
             <label class="nv-champ"><span>Adresse e-mail</span>
@@ -37,7 +37,7 @@
             <div class="nv-pile" data-portail--connexion-target="fournisseurs"></div>
         </form>
     </details>
-    <details class="portail-rubrique portail-creation" id="connexion-creer">
+    <details class="portail-rubrique portail-creation" id="connexion-creer" data-portail--connexion-target="creation">
         <summary>Créer un compte</summary>
         <form method="post" data-action="portail--connexion#creer">
             <label class="nv-champ"><span>Adresse e-mail</span>
@@ -52,4 +52,5 @@
             <p class="nv-doux nv-petit portail-connexion-note">Tu pourras compléter ton profil plus tard.</p>
         </form>
     </details>
+    <p class="nv-doux nv-petit portail-connexion-note" data-portail--connexion-target="invite" hidden>Tu as déjà un compte&#160;? Ferme cet écran, puis choisis «&#160;Ce n'est pas moi&#160;» dans le profil du jeu.</p>
 </div>

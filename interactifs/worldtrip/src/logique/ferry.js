@@ -24,6 +24,8 @@ export const DUREE_MAX = 120;
 export const HAUTEUR_REPERE = 2.4;
 /** Part de la traversée (au début et à la fin) pendant laquelle le bateau accélère ou ralentit. */
 export const PART_MANOEUVRE = 0.15;
+/** « Passer » (#676) : durée (s) du reste du trajet, parcouru en accéléré sur le vrai tracé. */
+export const DUREE_PASSAGE = 2.5;
 
 /** Article défini d'un nom de véhicule (« Le ferry-boat », « La diligence », « L'omnibus »), en trois formes. */
 const ARTICLES = [[/^le /i, 'le ', 'du '], [/^la /i, 'la ', 'de la '], [/^l['’]/i, 'l’', 'de l’']];
@@ -35,8 +37,8 @@ export const sansArticle = ({ nom }) => nom.replace(articleDe(nom)[0], '');
 
 /** Mots de l'interface pour un bateau d'un quai à l'autre ; ceux d'une ligne : MOTS_LIGNE (ligne.js). */
 export const MOTS_FERRY = Object.freeze({
-    monter: 'Monter à bord', rester: 'Rester à quai', passer: 'Passer la traversée', trajet: 'la traversée', court: 'Ferry',
-    vehicule: 'Le bateau', complet: 'est complet', retour: 'attends son retour à quai', attend: 'attend à quai', enCours: 'Traversée en cours',
+    monter: 'Monter à bord', rester: 'Rester à quai', passer: 'Passer la traversée', trajet: 'la traversée',
+    vehicule: 'Le bateau', complet: 'est complet', retour: 'attends son retour à quai', attend: 'attend à quai',
 });
 
 const point = (p) => p && Number.isFinite(p.x) && Number.isFinite(p.z);
@@ -166,24 +168,48 @@ export function avancement(t, manoeuvre = PART_MANOEUVRE) {
     return (u - m / 2) / aire;
 }
 
+/** Durée (s) du trajet `tr`, écourtée par « Passer » (#676). */
+export const dureeTrajet = (tr) => (tr.passage ? tr.passage.depuis + tr.passage.duree : tr.duree);
+
+/**
+ * « Passer » (#676), `secondes` après le départ : le même trajet, dont le reste est parcouru en DUREE_PASSAGE s (`passage` :
+ * { depuis, duree } en s). null : arriver tout de suite (second appui, moins de DUREE_PASSAGE s à faire, mouvements réduits).
+ */
+export function accelerer(tr, secondes, { reduit = false } = {}) {
+    if (reduit || tr.passage || tr.duree - secondes <= DUREE_PASSAGE) return null;
+    return { ...tr, passage: { depuis: Math.max(0, secondes), duree: DUREE_PASSAGE } };
+}
+
+/** Part du trajet `tr` parcourue après `secondes` : accélérée, elle part de la vitesse du moment et finit arrêtée. */
+function partParcourue(tr, secondes) {
+    const normale = (s) => avancement(tr.duree > 0 ? s / tr.duree : 1, tr.manoeuvre);
+    if (!tr.passage || secondes <= tr.passage.depuis) return normale(secondes);
+    const { depuis, duree } = tr.passage;
+    const u = duree > 0 ? Math.min(1, (secondes - depuis) / duree) : 1;
+    const reste = 1 - normale(depuis);
+    // Courbe d'Hermite ; une pente de départ d'au plus 3 fois le reste : jamais de marche arrière
+    const pente = Math.min(3 * reste, ((normale(depuis + 0.01) - normale(depuis)) / 0.01) * duree);
+    return 1 - reste * (1 + 2 * u) * (1 - u) ** 2 + pente * u * (1 - u) ** 2;
+}
+
 /** Position { x, z, angle } du bateau `secondes` après le départ de la traversée `tr`, et `fini`. */
 export function positionBateau(tr, secondes) {
-    const t = tr.duree > 0 ? secondes / tr.duree : 1;
-    const k = avancement(t, tr.manoeuvre);
+    const fini = secondes >= dureeTrajet(tr);
+    const k = partParcourue(tr, secondes);
     if (tr.course) {
         const { trace, de, a, sens } = tr.course;
-        return { ...voitureSurTrace(trace, de + (a - de) * k, sens), fini: t >= 1 };
+        return { ...voitureSurTrace(trace, de + (a - de) * k, sens), fini };
     }
     return {
         x: tr.de.x + (tr.a.x - tr.de.x) * k,
         z: tr.de.z + (tr.a.z - tr.de.z) * k,
         angle: tr.angle,
-        fini: t >= 1,
+        fini,
     };
 }
 
 /** Secondes restantes de la traversée (entier, au moins 0). */
-export const resteTraversee = (tr, secondes) => Math.max(0, Math.ceil(tr.duree - secondes));
+export const resteTraversee = (tr, secondes) => Math.max(0, Math.ceil(dureeTrajet(tr) - secondes));
 
 /**
  * Place à bord (décalage { x, z } du centre du bateau, dans le repère du bateau tourné de `angle`) → position dans le
@@ -246,21 +272,14 @@ export function rappelPendantTraversee(rappel, enCours) {
 }
 
 /**
- * Bulle de la traversée repliable (#539) : `etat` = ce que reçoit l'écran (ecranExploration().traversee() : { texte,
- * passer, bouton, role, reste }, ou null) ; `replie` = le joueur a touché « Continuer » pendant cette traversée.
- * Rend { continuer, replie, rappel } :
- * - `continuer` : le bouton « Continuer » est proposé, à bord seulement (traversée seul, sans `role`, ou passager à
- *   plusieurs, même sans « Partir » ni « Passer ») ; ni l'invitation à monter, ni un refus, ni « Embarquement… » ;
- * - `replie` : la bulle est repliée (il faut `continuer`) : un état qui ne se replie pas, ou la fin de la traversée
- *   (`etat` null), la rouvre, si bien que la traversée suivante commence dépliée ;
- * - `rappel` : texte du rappel discret de la bulle repliée (« 18 s », « Départ 8 s » à quai), null si dépliée.
+ * Barre du trajet (#676) : `etat` = ce que reçoit l'écran (ecranExploration().traversee() : { texte, passer, bouton, nom,
+ * role }, ou null). Rend { visible, aBord } ; `aBord` : le joueur est à bord (seul, sans `role`, ou passager à plusieurs), la
+ * barre occupe le bas de l'écran du départ à l'arrivée ; une invitation, un refus ou « Embarquement… » gardent leur bulle.
  */
-export function bulleTraversee(etat, replie) {
-    const continuer = Boolean(etat) && (!etat.role || etat.role === 'passager');
-    if (!continuer || !replie) return { continuer, replie: false, rappel: null };
-    const secondes = Number.isFinite(etat.reste) ? `${etat.reste} s` : etat.court ?? 'Ferry';
-    return { continuer, replie: true, rappel: etat.bouton === 'Partir' ? `Départ ${secondes}` : secondes };
-}
+export const barreTraversee = (etat) => ({ visible: Boolean(etat), aBord: Boolean(etat) && (!etat.role || etat.role === 'passager') });
+
+/** Texte de la barre en route : « Vers Saint-Michel · 18 s ». */
+export const texteEnRoute = (arrivee, reste) => `Vers ${arrivee.nom} · ${reste}\u00a0s`;
 
 /* ------------------------------------------------------------------------------------------------------------
  * Ferry-boat à plusieurs (#527) : un seul bateau pour l'équipe, décrit dans l'état partagé du voyage (`ferry`)
@@ -308,14 +327,26 @@ export const BANQUETTES = Object.freeze([1.55, 0.3, -0.95, 0.92, -0.32].flatMap(
  * La caisse d'une voiture arrête la caméra du plancher au toit : un passager qui regarde derrière lui ne la traverse pas.
  */
 export const CAISSE = { demiLargeur: 1.05, arriere: -1.45, avant: 2.2, bas: 0.7, haut: 3.15 };
+const VOITURE = {
+    plancher: 0.7, places: PLACES_VOITURE, compagnon: { cote: 0.75, avant: -2.9 }, toit: CAISSE,
+    aTerre: { demi: 3, emprise: { demiLargeur: 1.15, arriere: -4.2, avant: 6.9, bas: 0, haut: 3.15 } },
+    conducteur: { cote: 0, avant: 2.75 },
+    banquettes: BANQUETTES,
+};
+/**
+ * Automotrice (#662) : la même voiture sans attelage, plus courte devant. `proue` : bout de la plate-forme avant ;
+ * `reservoir` : cylindre debout devant le conducteur (`avant` : son axe ; `haut` : au-dessus du plancher, sous le toit).
+ */
+const AUTOMOTRICE = {
+    ...VOITURE,
+    aTerre: { demi: 3, emprise: { ...VOITURE.aTerre.emprise, avant: 4.3 } },
+    proue: 4.05,
+    reservoir: { avant: 3.55, rayon: 0.32, haut: 1.55 },
+};
 export const GABARITS = Object.freeze({
     bateau: { plancher: 0.55, places: PLACES, compagnon: { cote: 1.1, avant: -2.6 }, toit: TENDELET, aTerre: null, conducteur: null, banquettes: [] },
-    voiture: {
-        plancher: 0.7, places: PLACES_VOITURE, compagnon: { cote: 0.75, avant: -2.9 }, toit: CAISSE,
-        aTerre: { demi: 3, emprise: { demiLargeur: 1.15, arriere: -4.2, avant: 6.9, bas: 0, haut: 3.15 } },
-        conducteur: { cote: 0, avant: 2.75 },
-        banquettes: BANQUETTES,
-    },
+    voiture: VOITURE,
+    automotrice: AUTOMOTRICE,
 });
 
 /** Place du passager de rang `index` à bord (0 : la première), bornée aux places du bateau (`places` : son gabarit). */
@@ -327,7 +358,8 @@ const estNom = (n) => typeof n === 'string' && n.length > 0 && n.length <= NOM_M
 /**
  * Ferry de l'équipe lu dans l'état partagé (`brut.ferry`, jamais de confiance) : { depuis (embarcadère), par (celui qui
  * l'a lancé), passagers (noms, le lanceur en tête), lance (ms : quand il a été lancé, identifie la traversée), depart et
- * fin (ms, horloge commune), destination, vers (arrêt où l'on va, #555) } ; null s'il est
+ * fin (ms, horloge commune), destination, vers (arrêt où l'on va, #555), passe (ms : début de l'accélération, #676, absent
+ * sans « Passer ») } ; null s'il est
  * absent, abîmé, d'un autre embarcadère que ceux de `ferry`, sans arrêt valable, ou d'une autre destination que `destination`.
  */
 export function lireFerryCommun(brut, ferry, destination) {
@@ -338,7 +370,15 @@ export function lireFerryCommun(brut, ferry, destination) {
     const vers = destinationDe(ferry, f.depuis, f.vers);
     if (!vers) return null;
     const passagers = [...new Set([f.par, ...f.passagers.filter(estNom)])].slice(0, PASSAGERS_MAX);
-    return { depuis: f.depuis, par: f.par, passagers, lance: Number.isFinite(f.lance) ? f.lance : f.depart, depart: f.depart, fin: f.fin, destination, vers: vers.id };
+    const passe = Number.isFinite(f.passe) && f.passe >= f.depart && f.passe <= f.fin ? { passe: f.passe } : {};
+    return { depuis: f.depuis, par: f.par, passagers, lance: Number.isFinite(f.lance) ? f.lance : f.depart, depart: f.depart, fin: f.fin, destination, vers: vers.id, ...passe };
+}
+
+/** Trajet du bateau de l'équipe `fc` (lireFerryCommun()), accéléré si le lanceur l'a passé (#676) : le même chez tous. */
+export function trajetCommun(ferry, fc) {
+    const tr = traversee(ferry, fc.depuis, fc.vers);
+    if (fc.passe === undefined) return tr;
+    return { ...tr, passage: { depuis: (fc.passe - fc.depart) / 1000, duree: (fc.fin - fc.passe) / 1000 } };
 }
 
 /** Moment de la traversée commune `fc` à l'instant `maintenant` : 'quai' (on embarque), 'route', ou 'fini'. */
@@ -386,13 +426,16 @@ export function partirCommun(brut, { ferry, moi, maintenant, destination }) {
 }
 
 /**
- * « Passer la traversée » à plusieurs : seul le lanceur la passe, pour tout le bateau (tous descendent en face). Sinon :
- * `RienAEcrire`.
+ * « Passer » à plusieurs : seul le lanceur passe le trajet, pour tout le bateau, qui accélère (#676 : `passe`) et arrive à
+ * l'horloge commune ; un second appui, ou presque arrivé : tout de suite. Une seule écriture : un passager qui perd le
+ * réseau ensuite arrive avec les autres, et celui qui ne la reçoit pas finit le trajet au même arrêt. Sinon : `RienAEcrire`.
  */
 export function passerCommun(brut, { ferry, moi, maintenant, destination }) {
     const fc = lireFerryCommun(brut, ferry, destination);
     if (phaseFerry(fc, maintenant) === 'fini' || fc.par !== moi) throw new RienAEcrire();
-    return { ...brut, ferry: { ...fc, depart: Math.min(fc.depart, maintenant), fin: maintenant } };
+    const depart = Math.min(fc.depart, maintenant);
+    if (fc.passe !== undefined || fc.fin - maintenant <= DUREE_PASSAGE * 1000) return { ...brut, ferry: { ...fc, depart, fin: maintenant } };
+    return { ...brut, ferry: { ...fc, depart, passe: maintenant, fin: maintenant + DUREE_PASSAGE * 1000 } };
 }
 
 /**
@@ -406,10 +449,10 @@ export const capALArrivee = (tr) => (tr.course ? voitureSurTrace(tr.course.trace
 
 /**
  * Panneau de la traversée commune pour `moi` à l'instant `maintenant` (#527), ou null (rien à montrer) :
- * { role, texte, bouton, action, reste }. `role` : 'passager' (à bord : départ dans N s, puis en route) ou 'invite'
+ * { role, texte, bouton, nom, action, reste }. `role` : 'passager' (à bord : départ dans N s, puis en route) ou 'invite'
  * (à quai, à PORTEE_INVITATION m du passeur, le bateau attend : « Monter à bord ») ; `action` : 'partir' et 'passer'
  * pour le lanceur seul, 'monter' pour l'invité, null sinon (pas de bouton) ; `reste` (passager, #539) : secondes avant
- * le départ (à quai) ou l'arrivée.
+ * le départ (à quai) ou l'arrivée ; `nom` : nom lu du bouton, s'il en dit plus que son texte.
  */
 export function vueFerry(fc, { ferry, moi, maintenant, position = null }) {
     const phase = phaseFerry(fc, maintenant);
@@ -422,7 +465,7 @@ export function vueFerry(fc, { ferry, moi, maintenant, position = null }) {
             const autres = fc.passagers.length - 1;
             return {
                 role: 'passager',
-                texte: `Tu es à bord · départ dans ${reste} s vers ${vers.nom}${autres ? ` · ${autres + 1} passagers` : ''}`,
+                texte: `Départ dans ${reste}\u00a0s vers ${vers.nom}${autres ? ` · ${autres + 1} à bord` : ''}`,
                 bouton: 'Partir',
                 action: lanceur ? 'partir' : null,
                 reste,
@@ -430,8 +473,9 @@ export function vueFerry(fc, { ferry, moi, maintenant, position = null }) {
         }
         return {
             role: 'passager',
-            texte: `En route vers ${vers.nom} · ${reste} s${lanceur ? '' : ` · ${fc.par} peut passer ${ferry.mots.trajet}`}`,
-            bouton: ferry.mots.passer,
+            texte: texteEnRoute(vers, reste),
+            bouton: 'Passer',
+            nom: ferry.mots.passer,
             action: lanceur ? 'passer' : null,
             reste,
         };
@@ -481,7 +525,7 @@ export const texteRefus = (ferry, raison) => (raison === 'complet'
 /**
  * Bulle du ferry-boat à plusieurs (#535) : `vue` (vueFerry(), ou null) corrigée par l'embarquement en cours et par le
  * panneau ouvert. Rend { role, texte, bouton, action, actif } ou null (rien à montrer).
- * - À bord : la vue du passager, telle quelle (« Tu es à bord · départ dans N s »).
+ * - À bord : la vue du passager, telle quelle (« Départ dans N s vers… »).
  * - Panneau ouvert (dialogue modal : le reste de la page est inerte, le bouton ne recevrait pas le toucher) : pas
  *   d'invitation ni de retour, ils reviennent à la fermeture.
  * - Embarquement envoyé : « Embarquement… », bouton désactivé (`actif` faux), même sans invitation (bateau lancé

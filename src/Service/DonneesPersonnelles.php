@@ -53,7 +53,6 @@ final class DonneesPersonnelles
             'profil' => $this->profils->lire($visiteur),
             // Champs de l'ancien modèle de données, remplis par l'admin ou un import : exportés aussi
             'autresDonnees' => [
-                'genre' => $visiteur->getGenre(),
                 'adresse' => $visiteur->getAdresse(),
                 'codePostal' => $visiteur->getCodePostal(),
                 'ville' => $visiteur->getVille(),

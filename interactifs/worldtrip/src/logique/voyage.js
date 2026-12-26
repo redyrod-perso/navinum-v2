@@ -7,6 +7,7 @@
  * un ferry-boat (#492, src/logique/ferry.js) ou une ligne (#555, ligne.js) a en plus un passeur par quai ou par arrêt
  * (points « ferry », obstacles comme un PNJ).
  */
+import { lirePhoto } from './photo.js';
 import { lireVehicule, pointsDuFerry } from './ferry.js';
 import { lireMissions } from './missions.js';
 import { contenuDuNiveau, planDuNiveau } from './niveaux.js';
@@ -44,6 +45,8 @@ export const FORMES = {
     plan: { libelle: 'Plan déroulé sur une caisse', rayon: 0.35, haut: 0.52, repere: 1.4 },
     fagot: { libelle: 'Fagot de planches', rayon: 0.4, haut: 0.35, repere: 1.2 },
     barrique: { libelle: 'Barrique', rayon: 0.36, haut: 0.95, repere: 1.8 },
+    feuilles: { libelle: 'Feuilles de fer-blanc empilées', rayon: 0.35, haut: 0.42, repere: 1.3 },
+    maillet: { libelle: 'Maillet et ciseau sur un bloc de pierre', rayon: 0.32, haut: 0.55, repere: 1.4 },
 };
 
 /**
@@ -181,7 +184,7 @@ function lireObjet(o, scene) {
 
 /**
  * Configuration (`config.destinations`) → voyage : [{ rang, index, scene, plan, titre, accueil,
- * accueilTutoriel (tutoriel.js, #581, ou null), points, missions }], dans l'ordre. `scene` : le plan complet (3D, mémoire) ; `plan` : le même réduit au niveau joué (carte, lieux, monuments).
+ * accueilTutoriel (tutoriel.js, #581, ou null), points, photo (photo.js, #653, ou null), missions }], dans l'ordre. `scene` : le plan complet (3D, mémoire) ; `plan` : le même réduit au niveau joué (carte, lieux, monuments).
  * `index` : rang de la destination dans la configuration (pointeur de l'épreuve d'une mission, #392) ;
  * `missions` : src/logique/missions.js. `catalogue`
  * : les scènes par identifiant (src/scenes/index.js). Une destination dont la scène est inconnue, un élément invalide
@@ -222,8 +225,10 @@ export function lireVoyage(config, catalogue, { parDefaut, signaler = () => {}, 
                 titre, scene: scene.id, emplacementDe: (v) => emplacementDe(v, scene), personnages: liste(d.pnj).map((p, k) => lirePnj(objet(p), scene, () => {}, k + 1)),
             }),
             points,
+            /** Photo souvenir de fin de mission (#653) : { ville, annee }, ou null. */
+            photo: lirePhoto(d.photo, scene),
             missions: lireMissions(d.missions, {
-                destination: i, points, ids, signaler: ici, emplacementDe: (v) => emplacementDe(v, scene),
+                destination: i, points, ids, signaler: ici, emplacementDe: (v) => emplacementDe(v, scene), emplacements: scene.emplacements,
                 garder: (m) => contenu.missions.includes(m),
             }),
         });
@@ -232,7 +237,7 @@ export function lireVoyage(config, catalogue, { parDefaut, signaler = () => {}, 
     if (!voyage.length) {
         signaler(`aucune destination valable : ${parDefaut}, vide`);
         const scene = catalogue[parDefaut];
-        voyage.push({ rang: 0, index: 0, scene, plan: planDuNiveau(scene, niveau), titre: scene.titre, accueil: '', accueilTutoriel: null, points: [], missions: [] });
+        voyage.push({ rang: 0, index: 0, scene, plan: planDuNiveau(scene, niveau), titre: scene.titre, accueil: '', accueilTutoriel: null, photo: null, points: [], missions: [] });
     }
     for (const d of voyage) d.points.push(...pointsDuFerry(lireVehicule(d.plan, { niveau })));
     for (const d of voyage.slice(0, -1)) {

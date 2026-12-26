@@ -9,7 +9,8 @@ use Endroid\QrCode\Writer\SvgWriter;
 
 /**
  * QR codes des étapes (#94), à imprimer sur les cartels : ils pointent vers l'adresse permanente de l'étape
- * (`/expositions/{exposition}/{parcours}/{etape}`, #399), qui crée le lancement au moment du scan. Correction d'erreur moyenne : lisible même un peu abîmé.
+ * (`/expositions/{exposition}/{parcours}/{etape}`, #399), qui crée le lancement au moment du scan. Aussi le lien d'invitation
+ * d'une partie, montré dans la salle d'attente (#649). Correction d'erreur moyenne : lisible même un peu abîmé.
  */
 final class QrCodes
 {

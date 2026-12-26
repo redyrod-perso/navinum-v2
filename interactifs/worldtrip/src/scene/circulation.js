@@ -1,5 +1,5 @@
 /*
- * Véhicules de la vie de la ville en 3D (#558) : fiacres, charrettes, gabares et voiliers sur leurs circuits. Les boucles, les
+ * Véhicules de la vie de la ville en 3D (#558) : fiacres, charrettes, gabares, voiliers et bateaux plats sur leurs circuits. Les boucles, les
  * positions et les nombres par cran de qualité sont dans src/logique/vie.js (FORMES_CIRCUIT), testés ; ici, seulement
  * l'affichage. L'avant est vers +z, comme le personnage.
  *
@@ -21,6 +21,7 @@ export const PORTEE_ANIMATION = 70;
 const TEINTES = {
     fiacre: [38, 40, 48], fiacreCapote: [24, 24, 26], charrette: [128, 98, 66], roue: [92, 66, 42], fer: [44, 42, 42], cheval: [120, 82, 54],
     crin: [38, 30, 26], barrique: [122, 86, 54], coqueGabare: [74, 58, 43], pont: [150, 118, 82], voile: [214, 200, 172], coqueVoilier: [52, 50, 54], mat: [109, 85, 59],
+    coquePlate: [66, 54, 44], sac: [190, 172, 136],
 };
 
 /**
@@ -169,6 +170,23 @@ export function creerFormes(scene, noms, { couleurs = {}, figurants }) {
                         ...[[12, 11.6], [9.4, 9.4]].map(([z, h]) => facettes('foc', [[[0, 2.6, z], [0, h, 3.9], [0.5, 2.8, z - 4.6]], [[0, 2.6, z], [0.5, 2.8, z - 4.6], [0, h, 3.9]]]))]],
                 ]),
                 homme: homme('barreur', { apparence: FORMES_CIRCUIT.voilier.homme, pose: 'debout', x: 0.4, y: 1.86, z: -7.4, angle: 0 }),
+            };
+        },
+        /** Bateau plat de rivière, 12 m, sans mât ni voile (il passe sous les ponts) : sacs et barriques, un homme à la longue rame de l'arrière. */
+        'bateau-plat'() {
+            const sac = (x, y, z, a = 0) => boite('sac', [0.62, 0.3, 0.95], [x, y, z], a);
+            return {
+                corps: modele([
+                    [teinte.coquePlate, [
+                        coque([[-6, 0.95, 0.85, 0.8], [-4.4, 1.3, 0.62, 1.15], [3.8, 1.3, 0.62, 1.15], [5.9, 0.75, 1, 0.6]]),
+                        ...[-1, 1].map((s) => boite('plat-bord', [0.14, 0.14, 8.4], [s * 1.26, 0.66, -0.3])),
+                    ]],
+                    [teinte.pont, [boite('plancher', [2.2, 0.06, 8.6], [0, 0.63, -0.4])]],
+                    [teinte.mat, [boite('rame', [0.09, 0.09, 4.6], [0.12, 1.28, -5.5], -0.36), boite('pelle', [0.05, 0.3, 1], [0.12, 0.33, -8], -0.36)]],
+                    [teinte.sac, [-1.9, -0.8, 0.3].flatMap((z) => [sac(-0.62, 0.8, z), sac(0.05, 0.8, z + 0.05), sac(0.7, 0.8, z), sac(-0.28, 1.09, z + 0.1), sac(0.38, 1.09, z)])],
+                    [teinte.barrique, [1.7, 2.75].flatMap((z) => [-0.55, 0.55].map((x) => fuseau('barrique', x, [[0.96, z - 0.42, 0.24, 0.24], [0.96, z, 0.31, 0.31], [0.96, z + 0.42, 0.24, 0.24]])))],
+                ]),
+                homme: homme('batelier', { apparence: FORMES_CIRCUIT['bateau-plat'].homme, pose: 'ouvrage', x: 0.12, y: 0.66, z: -4.2, angle: Math.PI }),
             };
         },
     };

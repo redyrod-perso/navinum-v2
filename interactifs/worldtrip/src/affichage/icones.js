@@ -29,12 +29,18 @@ const TRACES = {
     drapeau: 'M5 2h2v20H5V2Zm3 1h11l-2.5 4.5L19 12H8V3Z',
     // Micro (parler, messages vocaux #528)
     parler: 'M12 2a3.5 3.5 0 0 1 3.5 3.5v6a3.5 3.5 0 0 1-7 0v-6A3.5 3.5 0 0 1 12 2Zm-7 9.5h2a5 5 0 0 0 10 0h2a7 7 0 0 1-6 6.93V21h3v2H8v-2h3v-2.57a7 7 0 0 1-6-6.93Z',
-    // Haut-parleur (couper le son des autres)
+    // Haut-parleur (sons du jeu, #676)
     son: 'M3 9h4l5-4.5v15L7 15H3V9Zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4ZM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6Z',
-    // Haut-parleur barré (remettre le son)
+    // Haut-parleur barré (sons du jeu coupés)
     sonCoupe: 'M3 9h4l5-4.5v15L7 15H3V9Zm13.3-.7 2.2 2.2 2.2-2.2 1.4 1.4-2.2 2.3 2.2 2.2-1.4 1.4-2.2-2.2-2.2 2.2-1.4-1.4 2.2-2.2-2.2-2.3 1.4-1.4Z',
+    // Bulle de paroles, et barrée (voix des autres joueurs, à ne pas confondre avec les sons du jeu, #676)
+    voix: 'M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-5 5v-5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm2 4v2h12V7H6Zm0 4v2h8v-2H6Z',
+    voixCoupee: 'M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-5 5v-5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm5.4 2.8L8 7.2l2.6 2.8L8 12.8l1.4 1.4 2.6-2.8 2.6 2.8 1.4-1.4-2.6-2.8L16 7.2l-1.4-1.4L12 8.6 9.4 5.8Z',
     // Lecture (écouter un message bloqué par le navigateur)
     ecouter: 'M7 4v16l13-8L7 4Z',
+    // Flèche vers la droite, et demi-tour (bulle de direction, #675)
+    fleche: 'M12.5 3.5 21 12l-8.5 8.5-2.1-2.1 4.9-4.9H3v-3h12.3l-4.9-4.9 2.1-2.1Z',
+    demiTour: 'M19 21h-2.5V10a4.5 4.5 0 0 0-9 0v4H11l-4.8 5.5L1.5 14H5v-4a7 7 0 0 1 14 0v11Z',
     // Clavier (rappel des touches)
     touches: 'M2 6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6Zm2 0v12h16V6H4Zm2 2h2v2H6V8Zm4 0h2v2h-2V8Zm4 0h2v2h-2V8Zm4 0h2v2h-2V8ZM6 12h2v2H6v-2Zm4 0h2v2h-2v-2Zm4 0h2v2h-2v-2Zm-6 4h8v2H8v-2Z',
 };

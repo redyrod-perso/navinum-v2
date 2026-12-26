@@ -132,6 +132,19 @@ export class SessionAPI extends BaseResource {
     }
 
     /**
+     * QR code du lien d'invitation (#649), pour le créateur dans le lobby. Le serveur construit le lien : l'adresse du jeu
+     * de la partie, avec son code.
+     * @param {string} sessionId - Identifiant de la session
+     * @param {OptionsSession} [options]
+     * @returns {Promise<{lien: string, image: string}>} `image` : SVG en `data:`, pour le `src` d'une image
+     * @throws {NavinumAPIError} `NON_LEADER`, `NON_AUTORISE` (403), `SESSION_INTROUVABLE` (404), `PARTIE_DEMARREE`,
+     *         `ETAPE_INACCESSIBLE` (409 : injouable depuis un autre appareil, borne…), `TROP_DE_REQUETES` (429)
+     */
+    async invitationQr(sessionId, options = {}) {
+        return this.client.get(`${this.path(sessionId)}/invitation-qr`, SessionAPI.bearer(options));
+    }
+
+    /**
      * Invitations nominatives reçues par le visiteur (#426), encore valables, et l'autorisation de suivre son canal.
      * @param {Object} [filtre={}] - { interactif? } : seulement celles de cet interactif
      * @param {OptionsSession} [options] - `visiteurToken`

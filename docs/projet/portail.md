@@ -29,16 +29,28 @@
   en déplie une : `/connexion#connexion-compte` (retour de « Mot de passe oublié ») et `/connexion#connexion-creer`
   (« Créer un compte » du profil d'un invité). Les formulaires sont envoyés par le script ; sans lui, ils reviennent au même
   écran (POST `/connexion`, sans effet), qui dit que JavaScript est nécessaire (#606). Un interactif hors borne appelle `api.auth.exigerJoueur()` : joueur de l'appareil
-  repris (tous modes, `api.auth.reprendre()`), sinon écran de connexion du portail puis retour. Interactif hébergé
+  repris (tous modes, `api.auth.reprendre()`), sinon écran de connexion du portail puis retour. WorldTrip s'ouvre sans joueur et
+  demande le pseudo dans le jeu, à la première action à garder (#677) ; « J'ai déjà un compte » y passe par
+  `api.auth.allerSeConnecter()`, et Fermer ramène au jeu sans joueur. Interactif hébergé
   ouvert sans `?nv=` (#173) : la connexion crée un lancement sans étape (`POST /api/portail/interactifs/{id}/lancer`,
   Bearer obligatoire) et renvoie avec `?nv=` ; joueur déjà connecté : renvoyé aussitôt ; jamais de boucle
   (`exigerJoueur()` rejette `NON_IDENTIFIE` au second retour sans joueur). Le quiz ne demande
   plus de pseudo (sauf en mode borne, exposition sur place : saisie sur place).
   **Inscription courte et « Mon profil » (#91)** : création de compte = e-mail, mot de passe, pseudo, conditions
   d'utilisation obligatoires (`conditionsAcceptees`, date dans `Visiteur.conditionsAccepteesAt`) ; `/profil` :
-  pseudo, avatar, et pour un compte prénom, nom, date de naissance, code postal,
+  pseudo, avatar, et pour un compte prénom, nom, date de naissance, genre (#669), code postal,
   ville, newsletter (`App\Service\ProfilVisiteur`, `GET|PATCH /api/visiteur/moi/profil`, webhook
-  `visiteur.modifie`). Écartés : genre, CSP, adresse postale, mobile ; langue en attente (#111).
+  `visiteur.modifie`). Écartés : CSP, adresse postale, mobile ; langue en attente (#111).
+  **Genre (#669)** : facultatif, `femme`, `homme` ou vide (« Je préfère ne pas le dire », par défaut), compte seulement comme les
+  autres champs personnels ; liste `Visiteur::GENRES`, la même dans l'admin ; hors liste : 400 `VALIDATION`. Jamais demandé pour
+  jouer. Lu par son propriétaire seul : présent dans `/api/visiteur/moi/profil` et l'export, **absent** de `/api/visiteur/moi`, de
+  la présence, des parties, des classements et des webhooks (dont `champs` dit seulement qu'il a changé). Donnée et usage décrits
+  dans `/confidentialite#genre`.
+  **Invité d'un jeu qui crée son compte (#677)** : `/connexion?retour=<jeu>&invite=1#connexion-creer` (`api.auth.allerCreerCompte()`). Le
+  lancement (`?nv=` de `retour`) dit qui est l'invité, et le remet au moment d'envoyer le formulaire (une fois, 15 min) ; le joueur du
+  portail n'est remplacé qu'une fois le compte créé. L'écran ne montre que « Créer un compte », pseudo repris : jouer sous un autre
+  pseudo ou se connecter à un autre compte laisserait la progression derrière soi. Invité plus transmissible : une erreur, jamais un
+  compte vide. Les fournisseurs (Google…) n'y sont pas proposés.
   **Profil ouvert depuis un jeu (#542)** : `/profil/jeu` (`portail_profil_jeu`) = la même page (pseudo, avatar,
   compte, « Être vu ») sans les médailles, dans un gabarit sans en-tête, pied, présence ni popin de connexion (`_layout_jeu.html.twig`,
   `body.portail--jeu`), et **sans « Mon badge » ni « Mes données »** (export et suppression du compte restent sur le portail).
@@ -52,8 +64,9 @@
   (instance de la librairie avec un `storage` en mémoire, `assets/portail/navinum.js`, `joueurDuJeu`), rien n'est écrit
   dans le stockage du portail. Après « Enregistrer », la page envoie `{type: 'navinum:profil-modifie', profil: {pseudo,
   avatar, avatarReglages}}` au jeu (pour redessiner son bandeau). Sans réponse du jeu en 5 s (ou page ouverte hors
-  iframe) : « Aucun joueur sur cet appareil. », jamais de redirection vers la connexion ; « Créer un compte » (invité)
-  s'ouvre dans un nouvel onglet, le jeu reste chargé. Côté jeu : la popin des coins de la librairie (`api.bandeau`,
+  iframe) ou session finie : « Se connecter », « Créer un compte », et « Choisir un pseudo » si le jeu le propose. Ces actions, comme
+  « Créer un compte » pour un invité, sont confiées au jeu (`{type: 'navinum:profil-compte', action}`), qui garde la progression puis
+  ouvre l'écran de connexion à sa place, jamais dans la popin (#677). Côté jeu : la popin des coins de la librairie (`api.bandeau`,
   `VueCoins` : `dialog.nv-popin-profil`, cadre et bouton Fermer posé sur la page, d'où le titre décalé de
   `.portail--jeu`), qui répond à `navinum:profil-pret` pour la seule origine du site et reporte
   `navinum:profil-modifie` sur son joueur (`api.auth.appliquerProfil`).
@@ -217,7 +230,8 @@
   - **Le serveur rend la liste des jeux par parcours** (`nav` « Jeux de l'exposition »), complète sans JavaScript : le lien
     d'un jeu est son adresse permanente `/expositions/{exposition}/{parcours}/{etape}` (celle des QR codes), sa présentation.
     Toucher le jeu l'ouvre sur place, sans changer de page ; Ctrl + clic garde le lien.
-  - **Carrefour** : la scène de l'exposition, son nom et sa phrase au-dessus ; il en part une ligne par parcours
+  - **Carrefour** : la scène de l'exposition, son nom et sa phrase au-dessus, **au milieu de l'espace libre** entre l'en-tête
+    et la scène, quelle que soit la longueur du titre (#674, `placerEtiquette()`) ; il en part une ligne par parcours
     (`--nv-ligne-1` à `5`, dans l'ordre des parcours), avec le nom du parcours et son avancement, ses jeux, puis un petit anneau
     d'arrivée, **allumé quand tout est exploré**. Toucher le nom d'un parcours mène à son premier jeu.
   - **Un parcours d'un seul jeu qui porte le même nom que lui** (casse et espaces ignorés, `nomme` faux) n'a pas de panneau.
@@ -246,9 +260,12 @@
   - Montrée avant la partie : ne pas choisir une image qui donne une réponse.
 - **Présentation d'un jeu (#602)** : `templates/portail/_presentation.html.twig`, contrôleur `portail--presentation`, sur la page
   d'une exposition. Un `<dialog>` modal en plein écran : l'anneau de la scène touchée grandit jusqu'à couvrir l'écran, et se
-  referme sur elle (×, Échap, Précédent). Mouvement réduit : sans animation.
-  - **Contenu** : image de l'étape (#650) ou images du jeu, parcours, titre, état et parties du joueur (« Exploré · meilleur score : 12 · 3 parties »), seul ou à
-    plusieurs, `synopsis` puis `description` de l'interactif (une seule fois s'ils sont identiques), joueurs en ce moment. En bas,
+  referme sur elle (bouton retour, Échap, Précédent). Mouvement réduit : sans animation.
+  - **En-tête** (#674), toujours visible au-dessus de l'image : bouton retour (« Retour à l'exposition », le même dessin que
+    celui d'une exposition ; pas de croix), parcours (absent s'il porte le nom de son seul jeu), titre, seul ou à plusieurs.
+    Téléphone couché : le nombre de joueurs suit le titre, sur sa ligne s'il y tient.
+  - **Contenu**, qui défile : image de l'étape (#650) ou images du jeu, état et parties du joueur (« Exploré · meilleur score : 12 · 3 parties »),
+    `synopsis` puis `description` de l'interactif (une seule fois s'ils sont identiques), joueurs en ce moment. En bas,
     toujours visibles : « Jouer », « Reprendre » et « Nouvelle partie » (#540), ou « Rejouer » ; sans joueur sur l'appareil,
     « Un pseudo suffit pour jouer » et le lien de connexion. Jeu pas encore lançable : « Bientôt disponible », sans bouton.
   - **Seul ou à plusieurs** : `joueurs` `{ min, max, seul }` de chaque étape du catalogue (`Portail::joueurs()`), avec la règle des

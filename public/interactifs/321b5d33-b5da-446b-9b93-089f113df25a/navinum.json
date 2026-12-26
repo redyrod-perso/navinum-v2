@@ -8,18 +8,18 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.71.0",
+  "version": "0.92.0",
   "editeur": "Navinum",
   "description": "Voyage dans le temps et explore une ville en 3D. Parle aux habitants, aide-les dans leurs missions et remplis ton carnet de monuments et d'objets. En solo, ou jusqu'à 8 voyageurs.",
   "source_type": "html5",
   "pointEntree": "index.html",
   "credits": [
     {
-      "titre": "Plan, relief et bâtiments de Marseille et de Bordeaux : BD TOPO (édition du 15 septembre 2026), BD ORTHO (photos aériennes de 2023 à 2026), RGE ALTI (consulté en décembre 2026)",
+      "titre": "Plan, relief et bâtiments de Marseille, de Bordeaux et de Nantes : BD TOPO (édition du 15 septembre 2026), BD ORTHO (photos aériennes de 2023 à 2026), RGE ALTI (consulté en décembre 2026)",
       "auteur": "IGN",
       "source": "https://geoservices.ign.fr/",
       "licence": "Licence Ouverte Etalab 2.0",
-      "modifications": "Données retouchées pour retrouver les deux villes vers 1880."
+      "modifications": "Données retouchées pour retrouver les trois villes vers 1880."
     },
     {
       "titre": "Personnages : corps, visages, coiffures et vêtements (MakeHuman)",
@@ -41,6 +41,11 @@
       "source": "https://lasonotheque.org/detail-3003-l-homme-qui-valait-3-milliards.html",
       "licence": "CC0",
       "modifications": "Converti en MP3, volume baissé."
+    },
+    {
+      "titre": "Sons du photographe : bouchon et tirette de la chambre en bois",
+      "auteur": "Navinum",
+      "licence": "CC0"
     }
   ],
   "events": [
@@ -55,6 +60,10 @@
     {
       "type": "monuments.decouverts.bordeaux",
       "description": "Tous les monuments de Bordeaux au niveau joué découverts (#557). Même payload que monuments.decouverts."
+    },
+    {
+      "type": "monuments.decouverts.nantes",
+      "description": "Tous les monuments de Nantes au niveau joué découverts (#667). Même payload que monuments.decouverts."
     }
   ],
   "gamification": {
@@ -111,6 +120,16 @@
           "si": "difficulte == 'explorateur'"
         },
         {
+          "medaille": "Premiers pas à Nantes",
+          "evenement": "monuments.decouverts.nantes",
+          "si": "difficulte == 'decouverte'"
+        },
+        {
+          "medaille": "Nantes 1880",
+          "evenement": "monuments.decouverts.nantes",
+          "si": "difficulte == 'explorateur'"
+        },
+        {
           "medaille": "En équipe",
           "evenement": "mission.terminee",
           "si": "termine and joueurs > 1"
@@ -155,6 +174,18 @@
         "libelle": "Bordeaux 1880",
         "description": "Tous les monuments de Bordeaux vers 1880 dans le carnet de voyage.",
         "condition": "Niveau Explorateur : approche-toi des 9 monuments de Bordeaux vers 1880.",
+        "unique": true
+      },
+      {
+        "libelle": "Premiers pas à Nantes",
+        "description": "Les monuments du niveau Découverte de Nantes vers 1880 dans le carnet de voyage.",
+        "condition": "Au niveau Découverte : s'approcher des 4 monuments du cœur du port.",
+        "unique": true
+      },
+      {
+        "libelle": "Nantes 1880",
+        "description": "Tous les monuments de Nantes vers 1880 dans le carnet de voyage.",
+        "condition": "Au niveau Explorateur : s'approcher des 10 monuments de Nantes vers 1880.",
         "unique": true
       },
       {
@@ -224,7 +255,7 @@
               "Carte : le cœur du port et ses abords, ouverts dès le départ",
               "Missions : 2, de 2 étapes chacune, 3 indices par étape",
               "Monuments : 4 pages du carnet",
-              "Médaille : Premiers pas à Marseille, ou Premiers pas à Bordeaux"
+              "Médaille : Premiers pas à Marseille, Premiers pas à Bordeaux ou Premiers pas à Nantes"
             ]
           },
           {
@@ -235,8 +266,8 @@
             "details": [
               "Carte : toute la ville, des quartiers ouverts au fil des missions",
               "Missions : 4, de 2 à 5 étapes",
-              "Monuments : toutes les pages du carnet, 8 à Marseille, 9 à Bordeaux",
-              "Médaille : Marseille 1880, ou Bordeaux 1880"
+              "Monuments : toutes les pages du carnet, 8 à Marseille, 9 à Bordeaux, 10 à Nantes",
+              "Médaille : Marseille 1880, Bordeaux 1880 ou Nantes 1880"
             ]
           }
         ],
@@ -256,6 +287,11 @@
           "fichier": "marseille-carte-216ee97a.webp",
           "taille": 657782,
           "sha256": "216ee97a03c463e94cbb26c116556d7131253c687b77fff2de17c08b337d9d4b"
+        },
+        "images/nantes-carte.webp": {
+          "fichier": "nantes-carte-72b5ba88.webp",
+          "taille": 291528,
+          "sha256": "72b5ba889a119c29442dcacc8857316fa99ef32f21a0d8fee46fac09159a92fb"
         },
         "modeles/ancien.glb": {
           "fichier": "ancien-5f2a7cc3.glb",
@@ -317,10 +353,30 @@
           "taille": 4688020,
           "sha256": "238336a08698465d13dda5733e886d1f0a4502cef214916b8e167e0190efdc9c"
         },
+        "modeles/chambre1880.glb": {
+          "fichier": "chambre1880-99c68392.glb",
+          "taille": 685108,
+          "sha256": "99c68392dcad59652e86c7ddb0b83f79487e27a8d5dfa0ecadb7afa18dd61e9e"
+        },
         "modeles/compagnon.glb": {
           "fichier": "compagnon-d31c1381.glb",
           "taille": 725968,
           "sha256": "d31c1381aa7794d9958db994bcbe07fea82c8f770dceb65fa86b2c90773164cb"
+        },
+        "modeles/costume1880-casquette.glb": {
+          "fichier": "costume1880-casquette-e920b4b7.glb",
+          "taille": 2112392,
+          "sha256": "e920b4b75470d5228da8218771e6da891088250290c339c7ab336c34c55997b5"
+        },
+        "modeles/costume1880-costume.glb": {
+          "fichier": "costume1880-costume-34c1b15e.glb",
+          "taille": 4059156,
+          "sha256": "34c1b15e85639c6e931b96219cfa9c1f26afd9acc51ff53dc8850bfa8a7cae07"
+        },
+        "modeles/costume1880-jupe.glb": {
+          "fichier": "costume1880-jupe-9da581e6.glb",
+          "taille": 4356204,
+          "sha256": "9da581e644e38a8f44233068e1c4ddb277b0e5442499121a23cb6cb6ede6786b"
         },
         "modeles/femme.glb": {
           "fichier": "femme-b144de86.glb",
@@ -367,10 +423,60 @@
           "taille": 3032720,
           "sha256": "fd91d36da19c40cb64f0d23e44a518d30254ab3a0ce3856d72a000e9bb3fc72c"
         },
+        "modeles/nantes-lointain.glb": {
+          "fichier": "nantes-lointain-d2570d0a.glb",
+          "taille": 105300,
+          "sha256": "d2570d0ad0823a2d8e74bd805b01cf9ba7cc17f9a305e43e1324dcbfdbbd913f"
+        },
+        "modeles/nantes-q1-allege.glb": {
+          "fichier": "nantes-q1-allege-cecffb4b.glb",
+          "taille": 1204652,
+          "sha256": "cecffb4b576ef9c3ff74fb8f939f6d7fa690c11e9eb6d85ea709b0c722fe3dba"
+        },
+        "modeles/nantes-q1.glb": {
+          "fichier": "nantes-q1-5bf282e3.glb",
+          "taille": 9525888,
+          "sha256": "5bf282e3925eb8eb52a48e830bbc6bfcf9a07ee6eab7d77cdf1034f017219bcf"
+        },
+        "modeles/nantes-q2-allege.glb": {
+          "fichier": "nantes-q2-allege-17af0d86.glb",
+          "taille": 1085364,
+          "sha256": "17af0d86a1e5c975991fa30dded7aedd38c6a2d661732e800c1649a9c676f3fe"
+        },
+        "modeles/nantes-q2.glb": {
+          "fichier": "nantes-q2-aaf4139a.glb",
+          "taille": 4156696,
+          "sha256": "aaf4139a4f7357d576e88503ea65b447f313414cc511bef73182514b0c01a15c"
+        },
+        "modeles/nantes-q3-allege.glb": {
+          "fichier": "nantes-q3-allege-ae5841d1.glb",
+          "taille": 795688,
+          "sha256": "ae5841d1967c2be6750fec95b238377b02c88bb46fac62115815a1926ea8517b"
+        },
+        "modeles/nantes-q3.glb": {
+          "fichier": "nantes-q3-327a2737.glb",
+          "taille": 4996700,
+          "sha256": "327a27370660bc6f3162e8a4bac1053e60b57956782ff0bb84bcb4b234a8ef63"
+        },
+        "modeles/nantes-q4-allege.glb": {
+          "fichier": "nantes-q4-allege-b680780e.glb",
+          "taille": 766812,
+          "sha256": "b680780e9032141e576aa3e44d2d1bc1b9195a2e60acd8280e4f641779414572"
+        },
+        "modeles/nantes-q4.glb": {
+          "fichier": "nantes-q4-6795b7c4.glb",
+          "taille": 4553440,
+          "sha256": "6795b7c4472fb73a29e4b8abc68af00d386585cc88200a975793885b6c215ad2"
+        },
         "modeles/personnage.glb": {
           "fichier": "personnage-309d2058.glb",
           "taille": 2268856,
           "sha256": "309d2058c333eae76bf601f67ecf109633730d47889d3765025b7e39ecb96582"
+        },
+        "modeles/photographe1880.glb": {
+          "fichier": "photographe1880-0e51992c.glb",
+          "taille": 1432324,
+          "sha256": "0e51992c9e075592a5fe359d2a28ee84ce708afeec4f5eb26782c83fe6ee6bf8"
         },
         "terrains/bordeaux-q1.bin": {
           "fichier": "bordeaux-q1-b11fd0e4.bin",
@@ -411,6 +517,26 @@
           "fichier": "marseille-q3-24340fe0.bin",
           "taille": 29918,
           "sha256": "24340fe0371c55ae53d55df88fb152d79754104d0da6c5d6a47c72cc36ad9411"
+        },
+        "terrains/nantes-q1.bin": {
+          "fichier": "nantes-q1-9ec1ab74.bin",
+          "taille": 67943,
+          "sha256": "9ec1ab748a1c7e552eb85659aa20d9ce98cc282e8a1abfde719a764d5af4f704"
+        },
+        "terrains/nantes-q2.bin": {
+          "fichier": "nantes-q2-4e559ef6.bin",
+          "taille": 103567,
+          "sha256": "4e559ef69e886bc525058ec0df1751eff2d480827736d54c3c3b09d2d9a71125"
+        },
+        "terrains/nantes-q3.bin": {
+          "fichier": "nantes-q3-79402966.bin",
+          "taille": 43679,
+          "sha256": "79402966a6e0601b9be5649f71c6c1cef0850918291cad0acfc540e1e349a0f2"
+        },
+        "terrains/nantes-q4.bin": {
+          "fichier": "nantes-q4-20602916.bin",
+          "taille": 33145,
+          "sha256": "20602916d23b149450e9e84fe90c8a3fef7a470bcaa07c59a082b2f9446f2c59"
         }
       }
     },
@@ -438,14 +564,16 @@
                 "marseille",
                 "marche",
                 "village",
-                "bordeaux"
+                "bordeaux",
+                "nantes"
               ],
               "options": {
                 "enum_titles": [
                   "Le Vieux-Port",
                   "Le marché",
                   "Le village côtier",
-                  "Bordeaux, le port de la Lune"
+                  "Bordeaux, le port de la Lune",
+                  "Nantes, la ville au milieu de l'eau"
                 ]
               },
               "description": "Le décor de la destination ; ses personnages et ses objets se placent sur ses emplacements.",
@@ -557,7 +685,24 @@
                     "bordeaux/pres-du-pont",
                     "bordeaux/marche-des-capucins",
                     "bordeaux/etal-de-louise",
-                    "bordeaux/grosse-cloche"
+                    "bordeaux/grosse-cloche",
+                    "nantes/place-du-commerce",
+                    "nantes/devant-la-bourse",
+                    "nantes/quai-amont",
+                    "nantes/petite-hollande",
+                    "nantes/ile-feydeau",
+                    "nantes/quai-aval",
+                    "nantes/rue-kervegan",
+                    "nantes/quai-turenne",
+                    "nantes/billet-commerce",
+                    "nantes/cale-de-la-petite-hollande",
+                    "nantes/salorges",
+                    "nantes/atelier-du-ferblantier",
+                    "nantes/caisse-de-fer-blanc",
+                    "nantes/caisse-de-sardines",
+                    "nantes/place-graslin",
+                    "nantes/cathedrale",
+                    "nantes/chantier-de-la-cathedrale"
                   ],
                   "options": {
                     "enum_titles": [
@@ -616,7 +761,24 @@
                       "Bordeaux, le port de la Lune · au bord du fleuve, près du pont de pierre",
                       "Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
                       "Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
-                      "Bordeaux, le port de la Lune · au pied de la Grosse Cloche"
+                      "Bordeaux, le port de la Lune · au pied de la Grosse Cloche",
+                      "Nantes, la ville au milieu de l'eau · place du Commerce",
+                      "Nantes, la ville au milieu de l'eau · devant le palais de la Bourse",
+                      "Nantes, la ville au milieu de l'eau · sur le quai, en allant vers l'Erdre",
+                      "Nantes, la ville au milieu de l'eau · à la Petite-Hollande, à côté du marché, au bout de l'île Feydeau",
+                      "Nantes, la ville au milieu de l'eau · sur l'île Feydeau, face à la ville",
+                      "Nantes, la ville au milieu de l'eau · sur le quai, en allant vers la Fosse",
+                      "Nantes, la ville au milieu de l'eau · sur l'île Feydeau, rue Kervégan",
+                      "Nantes, la ville au milieu de l'eau · sur l'île Feydeau, quai Turenne",
+                      "Nantes, la ville au milieu de l'eau · place du Commerce, près de l'arrêt du tramway",
+                      "Nantes, la ville au milieu de l'eau · à la Petite-Hollande, sur la cale, au bord de l'eau",
+                      "Nantes, la ville au milieu de l'eau · aux Salorges, sur le quai",
+                      "Nantes, la ville au milieu de l'eau · sur le quai, un peu plus loin que les Salorges, devant l'atelier du ferblantier",
+                      "Nantes, la ville au milieu de l'eau · sur le quai, à côté de l'atelier du ferblantier",
+                      "Nantes, la ville au milieu de l'eau · au bord de l'eau, là où l'on décharge les sardines (quai de la Fosse)",
+                      "Nantes, la ville au milieu de l'eau · place Graslin, devant le théâtre",
+                      "Nantes, la ville au milieu de l'eau · devant la cathédrale",
+                      "Nantes, la ville au milieu de l'eau · derrière la cathédrale, au bord du chantier"
                     ]
                   },
                   "description": "L'emplacement d'un personnage de cette destination ; son nom et son métier sont montrés.",
@@ -698,6 +860,93 @@
                 }
               }
             },
+            "photo": {
+              "title": "Photo souvenir",
+              "description": "À la fin de chaque mission, les joueurs posent en costume de 1880, avec la tête de leur avatar. Pour une ville de cette époque.",
+              "type": "object",
+              "properties": {
+                "active": {
+                  "title": "Montrer la photo",
+                  "type": "boolean",
+                  "default": true
+                },
+                "ville": {
+                  "title": "Ville écrite sur le carton",
+                  "type": "string",
+                  "maxLength": 40,
+                  "description": "Vide : celle de la scène (une scène sans ville n'a pas de photo).",
+                  "default": ""
+                },
+                "annee": {
+                  "title": "Année écrite sur le carton",
+                  "type": "string",
+                  "maxLength": 20,
+                  "description": "Vide : celle de la scène. Exemple : 1880.",
+                  "default": ""
+                },
+                "sequence": {
+                  "title": "Montrer le photographe au travail",
+                  "type": "boolean",
+                  "description": "Cinq plans, 21 secondes, avant la photo. Le joueur peut les passer.",
+                  "default": true
+                },
+                "textes": {
+                  "title": "Textes de la séquence",
+                  "description": "Un champ vide garde le texte du jeu.",
+                  "type": "object",
+                  "properties": {
+                    "voile": {
+                      "title": "Plan 1, le voile noir",
+                      "type": "string",
+                      "maxLength": 120,
+                      "description": "Texte du jeu : Le photographe se glisse sous le voile noir et le serre sous son menton.",
+                      "default": ""
+                    },
+                    "mise_au_point": {
+                      "title": "Plan 2, la netteté",
+                      "type": "string",
+                      "maxLength": 120,
+                      "description": "Texte du jeu : Il règle la netteté à la loupe : sur le verre, tu es à l’envers !",
+                      "default": ""
+                    },
+                    "bouchon": {
+                      "title": "Plan 3, le bouchon",
+                      "type": "string",
+                      "maxLength": 120,
+                      "description": "Texte du jeu : Il remet le bouchon : la plaque ne doit pas voir le jour.",
+                      "default": ""
+                    },
+                    "chassis": {
+                      "title": "Plan 4, le châssis",
+                      "type": "string",
+                      "maxLength": 120,
+                      "description": "Texte du jeu : Il glisse le châssis qui porte la plaque, puis tire la tirette.",
+                      "default": ""
+                    },
+                    "pose": {
+                      "title": "Plan 5, la pose",
+                      "type": "string",
+                      "maxLength": 120,
+                      "description": "Texte du jeu : Il ôte le bouchon : la plaque voit la lumière pendant trois secondes.",
+                      "default": ""
+                    },
+                    "consigne": {
+                      "title": "Consigne pendant la pose",
+                      "type": "string",
+                      "maxLength": 120,
+                      "description": "Texte du jeu : Ne bougeons plus !",
+                      "default": ""
+                    }
+                  }
+                },
+                "telechargerSurPoste": {
+                  "title": "« Télécharger la photo » sur un écran partagé",
+                  "type": "boolean",
+                  "description": "Borne ou écran du musée. Non : la photo s'affiche, puis s'efface. Sur l'appareil du visiteur, le bouton est toujours là.",
+                  "default": false
+                }
+              }
+            },
             "pnj": {
               "title": "Personnages à rencontrer (PNJ)",
               "description": "16 au plus, chacun sur son emplacement (un seul élément par emplacement).",
@@ -774,7 +1023,24 @@
                       "bordeaux/pres-du-pont",
                       "bordeaux/marche-des-capucins",
                       "bordeaux/etal-de-louise",
-                      "bordeaux/grosse-cloche"
+                      "bordeaux/grosse-cloche",
+                      "nantes/place-du-commerce",
+                      "nantes/devant-la-bourse",
+                      "nantes/quai-amont",
+                      "nantes/petite-hollande",
+                      "nantes/ile-feydeau",
+                      "nantes/quai-aval",
+                      "nantes/rue-kervegan",
+                      "nantes/quai-turenne",
+                      "nantes/billet-commerce",
+                      "nantes/cale-de-la-petite-hollande",
+                      "nantes/salorges",
+                      "nantes/atelier-du-ferblantier",
+                      "nantes/caisse-de-fer-blanc",
+                      "nantes/caisse-de-sardines",
+                      "nantes/place-graslin",
+                      "nantes/cathedrale",
+                      "nantes/chantier-de-la-cathedrale"
                     ],
                     "options": {
                       "enum_titles": [
@@ -832,7 +1098,24 @@
                         "Bordeaux, le port de la Lune · au bord du fleuve, près du pont de pierre",
                         "Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
                         "Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
-                        "Bordeaux, le port de la Lune · au pied de la Grosse Cloche"
+                        "Bordeaux, le port de la Lune · au pied de la Grosse Cloche",
+                        "Nantes, la ville au milieu de l'eau · place du Commerce",
+                        "Nantes, la ville au milieu de l'eau · devant le palais de la Bourse",
+                        "Nantes, la ville au milieu de l'eau · sur le quai, en allant vers l'Erdre",
+                        "Nantes, la ville au milieu de l'eau · à la Petite-Hollande, à côté du marché, au bout de l'île Feydeau",
+                        "Nantes, la ville au milieu de l'eau · sur l'île Feydeau, face à la ville",
+                        "Nantes, la ville au milieu de l'eau · sur le quai, en allant vers la Fosse",
+                        "Nantes, la ville au milieu de l'eau · sur l'île Feydeau, rue Kervégan",
+                        "Nantes, la ville au milieu de l'eau · sur l'île Feydeau, quai Turenne",
+                        "Nantes, la ville au milieu de l'eau · place du Commerce, près de l'arrêt du tramway",
+                        "Nantes, la ville au milieu de l'eau · à la Petite-Hollande, sur la cale, au bord de l'eau",
+                        "Nantes, la ville au milieu de l'eau · aux Salorges, sur le quai",
+                        "Nantes, la ville au milieu de l'eau · sur le quai, un peu plus loin que les Salorges, devant l'atelier du ferblantier",
+                        "Nantes, la ville au milieu de l'eau · sur le quai, à côté de l'atelier du ferblantier",
+                        "Nantes, la ville au milieu de l'eau · au bord de l'eau, là où l'on décharge les sardines (quai de la Fosse)",
+                        "Nantes, la ville au milieu de l'eau · place Graslin, devant le théâtre",
+                        "Nantes, la ville au milieu de l'eau · devant la cathédrale",
+                        "Nantes, la ville au milieu de l'eau · derrière la cathédrale, au bord du chantier"
                       ]
                     },
                     "description": "Choisissez un emplacement de la scène de cette destination (les autres sont ignorés par le jeu)."
@@ -1013,7 +1296,24 @@
                       "bordeaux/pres-du-pont",
                       "bordeaux/marche-des-capucins",
                       "bordeaux/etal-de-louise",
-                      "bordeaux/grosse-cloche"
+                      "bordeaux/grosse-cloche",
+                      "nantes/place-du-commerce",
+                      "nantes/devant-la-bourse",
+                      "nantes/quai-amont",
+                      "nantes/petite-hollande",
+                      "nantes/ile-feydeau",
+                      "nantes/quai-aval",
+                      "nantes/rue-kervegan",
+                      "nantes/quai-turenne",
+                      "nantes/billet-commerce",
+                      "nantes/cale-de-la-petite-hollande",
+                      "nantes/salorges",
+                      "nantes/atelier-du-ferblantier",
+                      "nantes/caisse-de-fer-blanc",
+                      "nantes/caisse-de-sardines",
+                      "nantes/place-graslin",
+                      "nantes/cathedrale",
+                      "nantes/chantier-de-la-cathedrale"
                     ],
                     "options": {
                       "enum_titles": [
@@ -1069,7 +1369,24 @@
                         "Bordeaux, le port de la Lune · au bord du fleuve, près du pont de pierre",
                         "Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
                         "Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
-                        "Bordeaux, le port de la Lune · au pied de la Grosse Cloche"
+                        "Bordeaux, le port de la Lune · au pied de la Grosse Cloche",
+                        "Nantes, la ville au milieu de l'eau · place du Commerce",
+                        "Nantes, la ville au milieu de l'eau · devant le palais de la Bourse",
+                        "Nantes, la ville au milieu de l'eau · sur le quai, en allant vers l'Erdre",
+                        "Nantes, la ville au milieu de l'eau · à la Petite-Hollande, à côté du marché, au bout de l'île Feydeau",
+                        "Nantes, la ville au milieu de l'eau · sur l'île Feydeau, face à la ville",
+                        "Nantes, la ville au milieu de l'eau · sur le quai, en allant vers la Fosse",
+                        "Nantes, la ville au milieu de l'eau · sur l'île Feydeau, rue Kervégan",
+                        "Nantes, la ville au milieu de l'eau · sur l'île Feydeau, quai Turenne",
+                        "Nantes, la ville au milieu de l'eau · place du Commerce, près de l'arrêt du tramway",
+                        "Nantes, la ville au milieu de l'eau · à la Petite-Hollande, sur la cale, au bord de l'eau",
+                        "Nantes, la ville au milieu de l'eau · aux Salorges, sur le quai",
+                        "Nantes, la ville au milieu de l'eau · sur le quai, un peu plus loin que les Salorges, devant l'atelier du ferblantier",
+                        "Nantes, la ville au milieu de l'eau · sur le quai, à côté de l'atelier du ferblantier",
+                        "Nantes, la ville au milieu de l'eau · au bord de l'eau, là où l'on décharge les sardines (quai de la Fosse)",
+                        "Nantes, la ville au milieu de l'eau · place Graslin, devant le théâtre",
+                        "Nantes, la ville au milieu de l'eau · devant la cathédrale",
+                        "Nantes, la ville au milieu de l'eau · derrière la cathédrale, au bord du chantier"
                       ]
                     },
                     "description": "Choisissez un emplacement de la scène de cette destination (les autres sont ignorés par le jeu)."
@@ -1123,7 +1440,9 @@
                       "baril",
                       "plan",
                       "fagot",
-                      "barrique"
+                      "barrique",
+                      "feuilles",
+                      "maillet"
                     ],
                     "options": {
                       "enum_titles": [
@@ -1140,7 +1459,9 @@
                         "Baril de fruits secs",
                         "Plan déroulé sur une caisse",
                         "Fagot de planches",
-                        "Barrique"
+                        "Barrique",
+                        "Feuilles de fer-blanc empilées",
+                        "Maillet et ciseau sur un bloc de pierre"
                       ]
                     },
                     "description": "L'objet en 3D posé sur l'emplacement, et son dessin dans le carnet.",
@@ -1239,7 +1560,24 @@
                       "bordeaux/pres-du-pont",
                       "bordeaux/marche-des-capucins",
                       "bordeaux/etal-de-louise",
-                      "bordeaux/grosse-cloche"
+                      "bordeaux/grosse-cloche",
+                      "nantes/place-du-commerce",
+                      "nantes/devant-la-bourse",
+                      "nantes/quai-amont",
+                      "nantes/petite-hollande",
+                      "nantes/ile-feydeau",
+                      "nantes/quai-aval",
+                      "nantes/rue-kervegan",
+                      "nantes/quai-turenne",
+                      "nantes/billet-commerce",
+                      "nantes/cale-de-la-petite-hollande",
+                      "nantes/salorges",
+                      "nantes/atelier-du-ferblantier",
+                      "nantes/caisse-de-fer-blanc",
+                      "nantes/caisse-de-sardines",
+                      "nantes/place-graslin",
+                      "nantes/cathedrale",
+                      "nantes/chantier-de-la-cathedrale"
                     ],
                     "options": {
                       "enum_titles": [
@@ -1297,7 +1635,24 @@
                         "Bordeaux, le port de la Lune · au bord du fleuve, près du pont de pierre",
                         "Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
                         "Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
-                        "Bordeaux, le port de la Lune · au pied de la Grosse Cloche"
+                        "Bordeaux, le port de la Lune · au pied de la Grosse Cloche",
+                        "Nantes, la ville au milieu de l'eau · place du Commerce",
+                        "Nantes, la ville au milieu de l'eau · devant le palais de la Bourse",
+                        "Nantes, la ville au milieu de l'eau · sur le quai, en allant vers l'Erdre",
+                        "Nantes, la ville au milieu de l'eau · à la Petite-Hollande, à côté du marché, au bout de l'île Feydeau",
+                        "Nantes, la ville au milieu de l'eau · sur l'île Feydeau, face à la ville",
+                        "Nantes, la ville au milieu de l'eau · sur le quai, en allant vers la Fosse",
+                        "Nantes, la ville au milieu de l'eau · sur l'île Feydeau, rue Kervégan",
+                        "Nantes, la ville au milieu de l'eau · sur l'île Feydeau, quai Turenne",
+                        "Nantes, la ville au milieu de l'eau · place du Commerce, près de l'arrêt du tramway",
+                        "Nantes, la ville au milieu de l'eau · à la Petite-Hollande, sur la cale, au bord de l'eau",
+                        "Nantes, la ville au milieu de l'eau · aux Salorges, sur le quai",
+                        "Nantes, la ville au milieu de l'eau · sur le quai, un peu plus loin que les Salorges, devant l'atelier du ferblantier",
+                        "Nantes, la ville au milieu de l'eau · sur le quai, à côté de l'atelier du ferblantier",
+                        "Nantes, la ville au milieu de l'eau · au bord de l'eau, là où l'on décharge les sardines (quai de la Fosse)",
+                        "Nantes, la ville au milieu de l'eau · place Graslin, devant le théâtre",
+                        "Nantes, la ville au milieu de l'eau · devant la cathédrale",
+                        "Nantes, la ville au milieu de l'eau · derrière la cathédrale, au bord du chantier"
                       ]
                     },
                     "description": "L'emplacement d'un personnage de cette destination."
@@ -1442,7 +1797,24 @@
                             "bordeaux/pres-du-pont",
                             "bordeaux/marche-des-capucins",
                             "bordeaux/etal-de-louise",
-                            "bordeaux/grosse-cloche"
+                            "bordeaux/grosse-cloche",
+                            "nantes/place-du-commerce",
+                            "nantes/devant-la-bourse",
+                            "nantes/quai-amont",
+                            "nantes/petite-hollande",
+                            "nantes/ile-feydeau",
+                            "nantes/quai-aval",
+                            "nantes/rue-kervegan",
+                            "nantes/quai-turenne",
+                            "nantes/billet-commerce",
+                            "nantes/cale-de-la-petite-hollande",
+                            "nantes/salorges",
+                            "nantes/atelier-du-ferblantier",
+                            "nantes/caisse-de-fer-blanc",
+                            "nantes/caisse-de-sardines",
+                            "nantes/place-graslin",
+                            "nantes/cathedrale",
+                            "nantes/chantier-de-la-cathedrale"
                           ],
                           "options": {
                             "enum_titles": [
@@ -1502,10 +1874,187 @@
                               "Bordeaux, le port de la Lune · au bord du fleuve, près du pont de pierre",
                               "Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
                               "Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
-                              "Bordeaux, le port de la Lune · au pied de la Grosse Cloche"
+                              "Bordeaux, le port de la Lune · au pied de la Grosse Cloche",
+                              "Nantes, la ville au milieu de l'eau · place du Commerce",
+                              "Nantes, la ville au milieu de l'eau · devant le palais de la Bourse",
+                              "Nantes, la ville au milieu de l'eau · sur le quai, en allant vers l'Erdre",
+                              "Nantes, la ville au milieu de l'eau · à la Petite-Hollande, à côté du marché, au bout de l'île Feydeau",
+                              "Nantes, la ville au milieu de l'eau · sur l'île Feydeau, face à la ville",
+                              "Nantes, la ville au milieu de l'eau · sur le quai, en allant vers la Fosse",
+                              "Nantes, la ville au milieu de l'eau · sur l'île Feydeau, rue Kervégan",
+                              "Nantes, la ville au milieu de l'eau · sur l'île Feydeau, quai Turenne",
+                              "Nantes, la ville au milieu de l'eau · place du Commerce, près de l'arrêt du tramway",
+                              "Nantes, la ville au milieu de l'eau · à la Petite-Hollande, sur la cale, au bord de l'eau",
+                              "Nantes, la ville au milieu de l'eau · aux Salorges, sur le quai",
+                              "Nantes, la ville au milieu de l'eau · sur le quai, un peu plus loin que les Salorges, devant l'atelier du ferblantier",
+                              "Nantes, la ville au milieu de l'eau · sur le quai, à côté de l'atelier du ferblantier",
+                              "Nantes, la ville au milieu de l'eau · au bord de l'eau, là où l'on décharge les sardines (quai de la Fosse)",
+                              "Nantes, la ville au milieu de l'eau · place Graslin, devant le théâtre",
+                              "Nantes, la ville au milieu de l'eau · devant la cathédrale",
+                              "Nantes, la ville au milieu de l'eau · derrière la cathédrale, au bord du chantier"
                             ]
                           },
                           "description": "Le personnage (quiz, dialogue, collecte) ou l'objet (quiz) de cette destination devant lequel l'étape se joue. Vide : le personnage qui confie la mission. Collecte : le personnage à qui rapporter l'objet. Un objet déjà mis dans le carnet : l'étape se joue avec le personnage de la mission.",
+                          "default": ""
+                        },
+                        "ouChercher": {
+                          "title": "Où chercher l'objet (collecte, facultatif)",
+                          "type": "string",
+                          "enum": [
+                            "",
+                            "marseille/quai-poissonnieres",
+                            "marseille/marche-cote-sud",
+                            "marseille/marche-cote-nord",
+                            "marseille/milieu-du-quai",
+                            "marseille/bas-canebiere",
+                            "marseille/devant-facades",
+                            "marseille/vers-rive-neuve",
+                            "marseille/angle-quai-du-port",
+                            "marseille/debut-quai-du-port",
+                            "marseille/bord-du-bassin",
+                            "marseille/embarcadere-hotel-de-ville",
+                            "marseille/place-aux-huiles",
+                            "marseille/halle-des-capucins",
+                            "marseille/etal-des-capucins",
+                            "marseille/halles-delacroix",
+                            "marseille/etal-delacroix",
+                            "marseille/consigne-sanitaire",
+                            "marseille/quai-de-la-consigne",
+                            "marseille/montee-des-accoules",
+                            "marseille/rue-des-muettes",
+                            "marche/etal-poissons",
+                            "marche/devant-citrons",
+                            "marche/pres-fontaine",
+                            "marche/devant-olives",
+                            "marche/devant-epices",
+                            "marche/sous-arcade",
+                            "marche/bord-de-mer",
+                            "marche/pres-jarres",
+                            "marche/pres-caisses",
+                            "village/bout-ponton",
+                            "village/quai-barques",
+                            "village/sous-olivier",
+                            "village/porte-bleue",
+                            "village/pres-filets",
+                            "village/barque-a-terre",
+                            "village/debut-chemin",
+                            "village/banc-place",
+                            "village/pres-caisses",
+                            "bordeaux/devant-bourse",
+                            "bordeaux/quai-aval",
+                            "bordeaux/quai-amont",
+                            "bordeaux/quai-face-au-fleuve",
+                            "bordeaux/quai-de-la-douane",
+                            "bordeaux/place-de-la-bourse",
+                            "bordeaux/quinconces",
+                            "bordeaux/billet-quinconces",
+                            "bordeaux/place-de-la-comedie",
+                            "bordeaux/devant-la-douane",
+                            "bordeaux/quai-des-chartrons",
+                            "bordeaux/tonnellerie",
+                            "bordeaux/devant-la-tonnellerie",
+                            "bordeaux/quai-du-merrain",
+                            "bordeaux/pres-du-pont",
+                            "bordeaux/marche-des-capucins",
+                            "bordeaux/etal-de-louise",
+                            "bordeaux/grosse-cloche",
+                            "nantes/place-du-commerce",
+                            "nantes/devant-la-bourse",
+                            "nantes/quai-amont",
+                            "nantes/petite-hollande",
+                            "nantes/ile-feydeau",
+                            "nantes/quai-aval",
+                            "nantes/rue-kervegan",
+                            "nantes/quai-turenne",
+                            "nantes/billet-commerce",
+                            "nantes/cale-de-la-petite-hollande",
+                            "nantes/salorges",
+                            "nantes/atelier-du-ferblantier",
+                            "nantes/caisse-de-fer-blanc",
+                            "nantes/caisse-de-sardines",
+                            "nantes/place-graslin",
+                            "nantes/cathedrale",
+                            "nantes/chantier-de-la-cathedrale"
+                          ],
+                          "options": {
+                            "enum_titles": [
+                              "Non précisé",
+                              "Le Vieux-Port · devant les étals des poissonnières",
+                              "Le Vieux-Port · au bout du marché, côté rive sud",
+                              "Le Vieux-Port · au bout du marché, côté Panier",
+                              "Le Vieux-Port · au milieu du quai des Belges",
+                              "Le Vieux-Port · en bas de la Canebière",
+                              "Le Vieux-Port · devant les façades du quai",
+                              "Le Vieux-Port · vers le quai de Rive-Neuve",
+                              "Le Vieux-Port · à l'angle du quai du Port",
+                              "Le Vieux-Port · au début du quai du Port",
+                              "Le Vieux-Port · au bord du bassin, côté nord",
+                              "Le Vieux-Port · à l'embarcadère du ferry-boat, devant l'hôtel de ville",
+                              "Le Vieux-Port · sur la place aux Huiles, à l'arrivée du ferry-boat",
+                              "Le Vieux-Port · à la halle des Capucins (Noailles)",
+                              "Le Vieux-Port · devant un étal de la halle des Capucins",
+                              "Le Vieux-Port · aux halles Delacroix (Noailles)",
+                              "Le Vieux-Port · devant un étal des halles Delacroix",
+                              "Le Vieux-Port · devant la Consigne sanitaire",
+                              "Le Vieux-Port · sur le quai, près de la Consigne sanitaire",
+                              "Le Vieux-Port · dans la montée des Accoules (le Panier)",
+                              "Le Vieux-Port · au coin de la rue du Panier et de la rue des Muettes",
+                              "Le marché · derrière l'étal aux poissons",
+                              "Le marché · devant l'étal aux citrons",
+                              "Le marché · au bord de la fontaine, côté nord-est",
+                              "Le marché · devant l'étal aux olives",
+                              "Le marché · devant l'étal aux épices",
+                              "Le marché · sous l'arcade",
+                              "Le marché · au bord de l'eau, près du parapet",
+                              "Le marché · près des jarres",
+                              "Le marché · à côté des caisses",
+                              "Le village côtier · au bout du ponton",
+                              "Le village côtier · sur le quai, près des barques",
+                              "Le village côtier · à l'ombre de l'olivier",
+                              "Le village côtier · devant la maison aux volets bleus",
+                              "Le village côtier · près des filets qui sèchent",
+                              "Le village côtier · à côté de la barque tirée sur la grève",
+                              "Le village côtier · au début du chemin, entre les maisons",
+                              "Le village côtier · près du banc de la place",
+                              "Le village côtier · à côté des caisses de poissons",
+                              "Bordeaux, le port de la Lune · sur le quai, devant la place de la Bourse",
+                              "Bordeaux, le port de la Lune · sur le quai, vers les Quinconces",
+                              "Bordeaux, le port de la Lune · sur le quai, vers le pont de pierre",
+                              "Bordeaux, le port de la Lune · au bord du fleuve, face à La Bastide",
+                              "Bordeaux, le port de la Lune · sur le quai de la Douane",
+                              "Bordeaux, le port de la Lune · au milieu de la place de la Bourse",
+                              "Bordeaux, le port de la Lune · sur l'esplanade des Quinconces, près de l'arrêt du tramway",
+                              "Bordeaux, le port de la Lune · sur l'esplanade des Quinconces, vers les colonnes",
+                              "Bordeaux, le port de la Lune · sur la place de la Comédie, devant le Grand-Théâtre",
+                              "Bordeaux, le port de la Lune · devant l'hôtel des Douanes",
+                              "Bordeaux, le port de la Lune · sur le quai des Chartrons",
+                              "Bordeaux, le port de la Lune · aux Chartrons, devant la tonnellerie",
+                              "Bordeaux, le port de la Lune · aux Chartrons, à côté du tonnelier",
+                              "Bordeaux, le port de la Lune · au bord du fleuve, là où l'on décharge le merrain (Chartrons)",
+                              "Bordeaux, le port de la Lune · au bord du fleuve, près du pont de pierre",
+                              "Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
+                              "Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
+                              "Bordeaux, le port de la Lune · au pied de la Grosse Cloche",
+                              "Nantes, la ville au milieu de l'eau · place du Commerce",
+                              "Nantes, la ville au milieu de l'eau · devant le palais de la Bourse",
+                              "Nantes, la ville au milieu de l'eau · sur le quai, en allant vers l'Erdre",
+                              "Nantes, la ville au milieu de l'eau · à la Petite-Hollande, à côté du marché, au bout de l'île Feydeau",
+                              "Nantes, la ville au milieu de l'eau · sur l'île Feydeau, face à la ville",
+                              "Nantes, la ville au milieu de l'eau · sur le quai, en allant vers la Fosse",
+                              "Nantes, la ville au milieu de l'eau · sur l'île Feydeau, rue Kervégan",
+                              "Nantes, la ville au milieu de l'eau · sur l'île Feydeau, quai Turenne",
+                              "Nantes, la ville au milieu de l'eau · place du Commerce, près de l'arrêt du tramway",
+                              "Nantes, la ville au milieu de l'eau · à la Petite-Hollande, sur la cale, au bord de l'eau",
+                              "Nantes, la ville au milieu de l'eau · aux Salorges, sur le quai",
+                              "Nantes, la ville au milieu de l'eau · sur le quai, un peu plus loin que les Salorges, devant l'atelier du ferblantier",
+                              "Nantes, la ville au milieu de l'eau · sur le quai, à côté de l'atelier du ferblantier",
+                              "Nantes, la ville au milieu de l'eau · au bord de l'eau, là où l'on décharge les sardines (quai de la Fosse)",
+                              "Nantes, la ville au milieu de l'eau · place Graslin, devant le théâtre",
+                              "Nantes, la ville au milieu de l'eau · devant la cathédrale",
+                              "Nantes, la ville au milieu de l'eau · derrière la cathédrale, au bord du chantier"
+                            ]
+                          },
+                          "description": "L'endroit de cette destination vers lequel le compagnon et le repère de mission mènent tant que l'objet n'est pas trouvé. À remplir seulement si la mission dit déjà où il est : ce champ est visible par le joueur. Choisissez de préférence un endroit voisin de l'objet (à moins de 15 m), comme le personnage qui le vend. Vide : le compagnon dit que l'objet reste à trouver.",
                           "default": ""
                         },
                         "texte": {
@@ -1625,7 +2174,24 @@
                                   "bordeaux/pres-du-pont",
                                   "bordeaux/marche-des-capucins",
                                   "bordeaux/etal-de-louise",
-                                  "bordeaux/grosse-cloche"
+                                  "bordeaux/grosse-cloche",
+                                  "nantes/place-du-commerce",
+                                  "nantes/devant-la-bourse",
+                                  "nantes/quai-amont",
+                                  "nantes/petite-hollande",
+                                  "nantes/ile-feydeau",
+                                  "nantes/quai-aval",
+                                  "nantes/rue-kervegan",
+                                  "nantes/quai-turenne",
+                                  "nantes/billet-commerce",
+                                  "nantes/cale-de-la-petite-hollande",
+                                  "nantes/salorges",
+                                  "nantes/atelier-du-ferblantier",
+                                  "nantes/caisse-de-fer-blanc",
+                                  "nantes/caisse-de-sardines",
+                                  "nantes/place-graslin",
+                                  "nantes/cathedrale",
+                                  "nantes/chantier-de-la-cathedrale"
                                 ],
                                 "options": {
                                   "enum_titles": [
@@ -1681,7 +2247,24 @@
                                     "Bordeaux, le port de la Lune · au bord du fleuve, près du pont de pierre",
                                     "Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
                                     "Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
-                                    "Bordeaux, le port de la Lune · au pied de la Grosse Cloche"
+                                    "Bordeaux, le port de la Lune · au pied de la Grosse Cloche",
+                                    "Nantes, la ville au milieu de l'eau · place du Commerce",
+                                    "Nantes, la ville au milieu de l'eau · devant le palais de la Bourse",
+                                    "Nantes, la ville au milieu de l'eau · sur le quai, en allant vers l'Erdre",
+                                    "Nantes, la ville au milieu de l'eau · à la Petite-Hollande, à côté du marché, au bout de l'île Feydeau",
+                                    "Nantes, la ville au milieu de l'eau · sur l'île Feydeau, face à la ville",
+                                    "Nantes, la ville au milieu de l'eau · sur le quai, en allant vers la Fosse",
+                                    "Nantes, la ville au milieu de l'eau · sur l'île Feydeau, rue Kervégan",
+                                    "Nantes, la ville au milieu de l'eau · sur l'île Feydeau, quai Turenne",
+                                    "Nantes, la ville au milieu de l'eau · place du Commerce, près de l'arrêt du tramway",
+                                    "Nantes, la ville au milieu de l'eau · à la Petite-Hollande, sur la cale, au bord de l'eau",
+                                    "Nantes, la ville au milieu de l'eau · aux Salorges, sur le quai",
+                                    "Nantes, la ville au milieu de l'eau · sur le quai, un peu plus loin que les Salorges, devant l'atelier du ferblantier",
+                                    "Nantes, la ville au milieu de l'eau · sur le quai, à côté de l'atelier du ferblantier",
+                                    "Nantes, la ville au milieu de l'eau · au bord de l'eau, là où l'on décharge les sardines (quai de la Fosse)",
+                                    "Nantes, la ville au milieu de l'eau · place Graslin, devant le théâtre",
+                                    "Nantes, la ville au milieu de l'eau · devant la cathédrale",
+                                    "Nantes, la ville au milieu de l'eau · derrière la cathédrale, au bord du chantier"
                                   ]
                                 },
                                 "description": "Choisissez un emplacement de la scène de cette destination (les autres sont ignorés par le jeu)."
@@ -1762,7 +2345,24 @@
                               "bordeaux/pres-du-pont",
                               "bordeaux/marche-des-capucins",
                               "bordeaux/etal-de-louise",
-                              "bordeaux/grosse-cloche"
+                              "bordeaux/grosse-cloche",
+                              "nantes/place-du-commerce",
+                              "nantes/devant-la-bourse",
+                              "nantes/quai-amont",
+                              "nantes/petite-hollande",
+                              "nantes/ile-feydeau",
+                              "nantes/quai-aval",
+                              "nantes/rue-kervegan",
+                              "nantes/quai-turenne",
+                              "nantes/billet-commerce",
+                              "nantes/cale-de-la-petite-hollande",
+                              "nantes/salorges",
+                              "nantes/atelier-du-ferblantier",
+                              "nantes/caisse-de-fer-blanc",
+                              "nantes/caisse-de-sardines",
+                              "nantes/place-graslin",
+                              "nantes/cathedrale",
+                              "nantes/chantier-de-la-cathedrale"
                             ],
                             "options": {
                               "enum_titles": [
@@ -1822,7 +2422,24 @@
                                 "Objet : Bordeaux, le port de la Lune · au bord du fleuve, près du pont de pierre",
                                 "Objet : Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
                                 "Objet : Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
-                                "Objet : Bordeaux, le port de la Lune · au pied de la Grosse Cloche"
+                                "Objet : Bordeaux, le port de la Lune · au pied de la Grosse Cloche",
+                                "Objet : Nantes, la ville au milieu de l'eau · place du Commerce",
+                                "Objet : Nantes, la ville au milieu de l'eau · devant le palais de la Bourse",
+                                "Objet : Nantes, la ville au milieu de l'eau · sur le quai, en allant vers l'Erdre",
+                                "Objet : Nantes, la ville au milieu de l'eau · à la Petite-Hollande, à côté du marché, au bout de l'île Feydeau",
+                                "Objet : Nantes, la ville au milieu de l'eau · sur l'île Feydeau, face à la ville",
+                                "Objet : Nantes, la ville au milieu de l'eau · sur le quai, en allant vers la Fosse",
+                                "Objet : Nantes, la ville au milieu de l'eau · sur l'île Feydeau, rue Kervégan",
+                                "Objet : Nantes, la ville au milieu de l'eau · sur l'île Feydeau, quai Turenne",
+                                "Objet : Nantes, la ville au milieu de l'eau · place du Commerce, près de l'arrêt du tramway",
+                                "Objet : Nantes, la ville au milieu de l'eau · à la Petite-Hollande, sur la cale, au bord de l'eau",
+                                "Objet : Nantes, la ville au milieu de l'eau · aux Salorges, sur le quai",
+                                "Objet : Nantes, la ville au milieu de l'eau · sur le quai, un peu plus loin que les Salorges, devant l'atelier du ferblantier",
+                                "Objet : Nantes, la ville au milieu de l'eau · sur le quai, à côté de l'atelier du ferblantier",
+                                "Objet : Nantes, la ville au milieu de l'eau · au bord de l'eau, là où l'on décharge les sardines (quai de la Fosse)",
+                                "Objet : Nantes, la ville au milieu de l'eau · place Graslin, devant le théâtre",
+                                "Objet : Nantes, la ville au milieu de l'eau · devant la cathédrale",
+                                "Objet : Nantes, la ville au milieu de l'eau · derrière la cathédrale, au bord du chantier"
                               ]
                             }
                           },
@@ -1896,6 +2513,11 @@
                   "legende": "XP et médailles"
                 }
               ]
+            },
+            "photo": {
+              "active": true,
+              "ville": "Marseille",
+              "annee": "1880"
             },
             "pnj": [
               {

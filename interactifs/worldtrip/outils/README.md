@@ -9,13 +9,19 @@ Scripts lancés à la main par le développeur, jamais par le jeu ni par la CI.
   `marche.py`, `village.py`, `objets.py`, `compagnon.py` → `public/modeles/` (dans le build) ;
   `humains.py` (humains réalistes MakeHuman / MPFB, réglages `humains.json`, captures `mocap.py` et `mocap/cmu/`,
   #519 : installation et licences dans le README du jeu) → `ressources/modeles/` et `src/personnages.json` ;
-  `marseille.py` et `bordeaux.py` → `ressources/` (hors Git, ci-dessous) : deux lanceurs de `ville.py`, le
-  constructeur commun des grandes scènes (#551), qui appelle les scripts des monuments faits à la main
+  `marseille.py`, `bordeaux.py` et `nantes.py` → `ressources/` (hors Git, ci-dessous) : trois lanceurs de `ville.py`, le
+  constructeur commun des grandes scènes (#551) ; `port.py`, formes communes aux ports (#660). `ville.py` appelle les scripts des monuments faits à la main
   (`monuments/<script>.py`, #490).
 - `ign/` : données des grandes scènes « Marseille vers 1880 » (#486) et, dans `ign/bordeaux/`, « Bordeaux vers 1880 »
-  (#548) ; ce qui change d'une ville à l'autre est décrit dans `ign/villes.py`.
+  (#548), et dans `ign/nantes/`, « Nantes vers 1880 » (#658) ; ce qui change d'une ville à l'autre est décrit dans
+  `ign/villes.py`.
 - `portraits/portraits.mjs` : portraits des personnages du tutoriel (#581), rendus depuis leurs modèles 3D vers
   `public/images/portraits/` ; à relancer quand une apparence ou un modèle change ;
+- `costumes/costumes.mjs` : captures des costumes de 1880 de la photo souvenir (#653), avec la tête d'avatars du catalogue,
+  vers un dossier hors du dépôt ; modèles : `blender/costumes1880.py` ;
+- `sons/photographe.mjs` : sons du bouchon et de la tirette (#655), par calcul → `src/sons/` ;
+- `photographe/photographe.mjs` : captures du photographe de 1880, de sa chambre en bois et de ses gestes (#654), vers un dossier
+  hors du dépôt ; modèles : `blender/photographe.py` ;
 - `mesure/parcours.mjs` : parcours de mesure fixe du rendu (#520), rejoué avant et après chaque changement ; pilote un
   Chrome lancé à part (commandes en tête du fichier), écrit les mesures en JSON et des captures. Les mesures de
   référence (`mesure/reference.json`) sont vérifiées par `tests/qualite.test.js` (budgets des crans).
@@ -109,7 +115,7 @@ fois sans rien changer ne crée aucun nouveau fichier. Après un changement de `
     (`https://data.geopf.fr/wfs/ows?SERVICE=WFS&REQUEST=GetCapabilities`). Extraits du 17/12/2026 (Marseille) et du 22/12/2026
     (Bordeaux) : édition du **15 septembre 2026**, vérifiée le 24/12 (tous leurs bâtiments s'y retrouvent à l'identique) ;
   - BD ORTHO : `date_vol` de la couche `ORTHOIMAGERY.ORTHOPHOTOS.GRAPHE-MOSAIQUAGE:graphe_bdortho`. Marseille : 24 juin 2023 et
-    16 avril 2026 ; Bordeaux : 10 et 11 mai 2024 ;
+    16 avril 2026 ; Bordeaux : 10 et 11 mai 2024 ; Nantes (extrait du 26/12/2026) : 15 mai 2025 ;
   - RGE ALTI : le service ne donne **aucune date** pour ces zones ; le crédit porte le mois de l'extraction.
 
 ## Bordeaux vers 1880, et une ville de plus (#551)
@@ -152,9 +158,16 @@ Ce que la chaîne sait faire de plus que pour Marseille, réglé par les donnée
   `{ id, x, z, bas, haut }` (hauteurs du bord et du faîte, en m depuis le sol, celles du dessin). Le terrain n'en garde qu'un bloc
   droit : sans `toits`, la caméra bute au bord de la toile contre un mur invisible. `tests/murs.test.js` échoue si l'une manque.
 
+**Collectes d'une ville nouvelle** (#673) : pour chaque étape « rapporte un objet », remplir `ouChercher` si le texte de la mission dit
+déjà où est l'objet (emplacement voisin, à 15 m au plus), sinon laisser vide et ajouter l'étape, avec sa raison, à la liste de
+`JeuWorldTripMissionsTest::testLEndroitOuChercherEstPresDeLObjet`. Puis demander « Où aller ? » à Lou avant et après le ramassage.
+
 **Recette de la caméra dans une ville nouvelle** (les murs, réverbères, étals et piles sont réglés par le code commun) : depuis le
 départ, courir jusqu'à chaque sorte d'objet (tente, pile, étal, grue, coin d'immeuble), buter dedans, le longer, puis tourner la
 caméra autour. Elle ne doit ni bondir vers le personnage, ni se rapprocher quand rien de visible ne la gêne.
+Regarder aussi le **tour de drone de l'arrivée** en entier, puis **chaque véhicule** d'un bout à l'autre (#670) :
+`tests/drone-villes.test.js` les vérifie sur les vrais obstacles, sans rien à ajouter pour une ville nouvelle. S'il échoue au départ,
+déplacer le point de départ vers une place dégagée (7 m libres autour).
 - **Haut de quai** (`combler()` de `terrain.py`, #552) : au bord, le relief de l'IGN mêle l'eau et la terre. Un point à terre
   au niveau de l'eau est comblé (le sol manquait), un point du bord est relevé à la hauteur de l'intérieur.
 - **Couleur de l'eau** : `couleur_eau` de `ign/villes.py` dans les modèles, `couleurs.eau` et `eauPropre` du plan dans le jeu.
@@ -165,3 +178,69 @@ caméra autour. Elle ne doit ni bondir vers le personnage, ni se rapprocher quan
 `"enPreparation": true` (la scène s'ouvre par `?scene=<ville>` sans être proposée dans l'admin) et une ligne dans
 `src/scenes/index.js`. Après toute retouche des scripts communs, reconstruisez **Marseille** : ses fichiers doivent
 rester identiques à l'octet près.
+
+## Nantes vers 1880 : une eau que l'IGN n'a plus (#659)
+
+Mêmes fichiers et mêmes commandes que Bordeaux, avec `nantes` (dossier `ign/nantes/`, lanceur `blender/nantes.py`).
+La Loire y passait au milieu de la ville ; ses bras et le bas de l'Erdre, comblés de 1926
+à 1946, manquent à la BD TOPO. Ce que la chaîne a appris, utile à toute ville dont l'eau a changé :
+
+- **Rouvrir un bras** : une règle `rives` dont la `trace` remonte le bras par une rive et revient par l'autre. Posez un point de la
+  trace là où elle passe le `contour` : une arête à cheval sur lui n'a ni mur ni bord qui arrête (`tests/nantes.test.js`).
+- **Une île** : règle `iles` (`trace` : son tour). Le bassin reste un seul polygone, relié à l'île par une fente sans largeur. Dans un
+  script, parcourez le bord de l'eau par `retouches.aretes(bassin)`, jamais par les points du bassin : la fente n'est pas une rive.
+- **Bâtiments sur l'eau** : `retirer` avec `touche_bassin` (l'emprise mord sur l'eau, même si son centre est à terre).
+- **`bras_etroits`** (`ign/villes.py`) : affine toutes les cases que coupe le bord de l'eau (un bras de 20 m ou la pointe d'une île passe
+  entre deux points du relief), et garde le sol à sa hauteur au pied des ponts courts.
+
+Avec la reconstitution (#660) :
+
+- **`sans_annee`** (`retirer`, `remplacer`) : bâtiments que l'IGN ne date pas (la moitié, à Nantes). Sans cette règle, tours et hôpitaux
+  restent à leur hauteur d'aujourd'hui. Avec elle, épargnez les monuments (`garder` : natures et points).
+- **`ferme`** (`ponts`) : barrière de bois à tant de mètres de `de` ; on voit le pont, on ne passe pas.
+- **`blender/port.py`** : `Rive` (places le long d'un quai), trois-mâts, gabare, toits, `abris(lots, obstacles, formes)`. À importer après
+  `villes.choisir()`. Une forme d'`abris` propre à la ville (la petite gare de Nantes) reste dans son lanceur.
+- **Rails sur un quai étroit** : comptez 1,6 m de part et d'autre de l'axe, et vérifiez les coins des parapets, qui avancent sur le quai
+  quand le pont est de biais (`tests/nantes.test.js`, « voie libre »).
+
+Avec les monuments (#661) :
+
+- **Rangée de maisons** (`monuments/ile_feydeau.py`) : une pièce par maison, façade principale entre ses deux premiers sommets. Le script
+  dessine une façade sur chaque côté sans voisin : seules les emprises changent d'une rue à l'autre.
+- **Partie d'un bâtiment ajoutée après 1880** : arrêtez la pièce `corps` au décrochement de l'emprise IGN, et laissez la zone `retirer`
+  couvrir tout le bâtiment d'aujourd'hui.
+- **Cale autour d'une pointe** : `cales` suit le bord le plus court de `de` à `a`, pointe comprise. Relevez d'abord les creux du terrain
+  d'aujourd'hui par une règle `relief`, sinon la place voisine descend avec elle.
+
+Avec le château et la cathédrale (#664) :
+
+- **Enceinte fermée** : tours et courtines en pièces qui se recouvrent un peu, les brèches en `murs`. Un test remplit la cour de proche en proche : il
+  échoue dès qu'une fente laisse passer le personnage.
+- **Douves recreusées depuis** : relevez-les par `relief` (`sol_min`), et colorez l'herbe par `sols`. Un pont dormant devient une chaussée relevée de même,
+  sur 14 m de large au moins (le relief est au pas de 10 m) ; prolongez-la sous la porte, sinon le sol replonge devant elle.
+- **Chantier** (`formes.echafaudage`) : comptez l'échafaudage dans l'emprise de la pièce, sinon on marche au travers. Une palissade (`murs`) évite de rendre
+  solides une à une les cordes et les perches.
+- **Juger un monument** : les rendus du `.glb` dans Blender, au soleil, montrent mieux que le jeu une façade ou une bande de mâchicoulis.
+
+Avec Graslin, la place Royale, le passage et l'escalier (#665) :
+
+- **Escalier ou galerie où l'on marche** (`rampes`) : le relief au pas de 10 m ne sait faire ni un palier ni une volée étroite. Donnez l'axe, la
+  largeur et le `profil` ([[m, altitude], …]), nommez le `monument` qui la dessine (`blender/monuments/rampes.py` : marches, murets), et
+  **recopiez-la dans `rampes` du plan** : le jeu suit ce profil exact. La chaîne abaisse le relief dessous et pose les garde-corps. Les
+  deux bouts doivent rejoindre le sol voisin. Si le relief perce au pied d'une volée raide, augmentez `creux`.
+- **Comptez les marches avant de retoucher le relief** : 122 marches de 16 cm font 19,5 m, juste le dénivelé de l'IGN à Sainte-Anne.
+- **Passage à travers un îlot** : ôtez les bâtiments traversés, redonnez-les en `pieces` de part et d'autre de la galerie. Les verrières
+  sont souvent des bâtiments à part dans la BD TOPO : elles donnent l'axe et les largeurs.
+- **Façades ordonnancées** (`blender/monuments/immeubles.py`) : une pièce par immeuble, `facades` : les côtés qui donnent sur une rue.
+
+Avec les rues (#663) :
+
+- **Classer toutes les voies** : chaque nom de `voies.json` va dans `noms` ou dans `absentes`, un test refuse un oubli. Cherchez d'abord un livre
+  local sur les noms de rues, avec sa table des noms anciens : à Nantes, un seul ouvrage de 1906 en règle les trois quarts. Repérez dans ses
+  notices les changements datés **après** 1880 : le nom donné en titre n'est alors pas le bon.
+- **Rond-point d'aujourd'hui** : la `zone` d'un nom ne garde qu'un côté de l'anneau. Vérifiez que les carrefours voisins ont gardé leur plaque.
+
+**Relever un tracé sur une carte ancienne** : la carte de l'état-major est décalée de 22 m en médiane, 47 m au plus. Relevez des angles de rues et de
+façades encore debout sur les deux (47 à Nantes), déplacez chaque point du tracé selon ses voisins, et mesurez l'écart en retirant
+tour à tour chaque point du calage : 12 m en médiane, 20 m pour neuf points sur dix. Contrôlez sur la photographie de 1950-1965
+(couche `ORTHOIMAGERY.ORTHOPHOTOS.1950-1965`) : un bras comblé s'y lit encore (rangées d'arbres, terrains vagues).

@@ -144,11 +144,22 @@ export function lireMemoire(memoire, voyage, { niveauAvant = null } = {}) {
     };
 }
 
+/** Durée (min) pendant laquelle rouvrir le jeu dans une ville déjà visitée est une reprise (page rechargée, réseau coupé, #670). */
+export const DUREE_REPRISE = 10;
+const enMinutes = (ms) => Math.floor(ms / 60000);
+
+/** La mémoire lue a-t-elle été écrite il y a moins de DUREE_REPRISE min ? `maintenant` : Date.now(). */
+export function estRecente(memoire, maintenant) {
+    const age = enMinutes(maintenant) - (Number.isInteger(memoire?.quand) ? memoire.quand : -Infinity);
+    return age >= 0 && age < DUREE_REPRISE;
+}
+
 /**
  * { carnet, destination, options, missions, voyage, dernierNiveau } → objet à écrire par api.memoire.ecrire(), sous TAILLE_MEMOIRE.
- * `voyage` (#492) : pour les masques des lieux découverts (sans lui, aucun n'est écrit).
+ * `voyage` (#492) : pour les masques des lieux découverts (sans lui, aucun n'est écrit). `maintenant` (Date.now()) : date
+ * l'écriture (estRecente()).
  */
-export function memoireAEcrire({ carnet, destination, options, missions, voyage = [], dernierNiveau = null }) {
+export function memoireAEcrire({ carnet, destination, options, missions, voyage = [], dernierNiveau = null }, maintenant = null) {
     return borner({
         version: VERSION,
         destination,
@@ -156,7 +167,25 @@ export function memoireAEcrire({ carnet, destination, options, missions, voyage 
         options: { ...options },
         missions: suiviAEcrire(missions ?? { reussies: [], enCours: null }),
         niveau: dernierNiveau,
+        ...(maintenant === null ? {} : { quand: enMinutes(maintenant) }),
     }, TAILLE_MEMOIRE);
+}
+
+/**
+ * Voyage commencé sans joueur (`visite`) réuni à celui du joueur qui arrive (`joueur`), tous deux lus par lireMemoire() (#677).
+ * Rien ne se perd dans le carnet ; missions et réglages sont ceux du joueur. Destination : la sienne, sauf si `memeVille` (il
+ * revient de la connexion demandée ici), et jamais aux dépens d'une mission en cours, qui se joue dans sa ville.
+ */
+export function reunir(joueur, visite, voyage, { memeVille = false } = {}) {
+    const connus = clesDuVoyage(voyage);
+    const ensemble = (cle) => connus[cle].filter((c) => joueur.carnet[cle].includes(c) || visite.carnet[cle].includes(c));
+    const ici = memeVille && !joueur.missions.enCours;
+    return {
+        ...joueur,
+        carnet: { lieux: ensemble('lieux'), objets: ensemble('objets'), decouverts: ensemble('decouverts') },
+        destination: ici ? visite.destination : joueur.destination,
+        dernierNiveau: (ici ? visite.dernierNiveau : null) ?? joueur.dernierNiveau ?? visite.dernierNiveau,
+    };
 }
 
 /** Ajoute un lieu visité ou un objet ramassé (sans doublon, dans l'ordre du voyage). Rend un nouveau carnet. */

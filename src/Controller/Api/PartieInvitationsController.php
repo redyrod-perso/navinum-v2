@@ -13,6 +13,8 @@ use App\Partie\Parties;
 use App\Partie\Places;
 use App\Partie\Refus;
 use App\Portail\EnCeMoment;
+use App\Portail\QrCodes;
+use App\Security\PorteeDeSession;
 use App\TempsReel\TempsReel;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -21,7 +23,10 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Attribute\Route;
 
-/** Invitations nominatives à une partie (#426) : envoi, liste, réponse. Règles : {@see InvitationsNominatives}. */
+/**
+ * Invitations à une partie : nominatives (#426 : envoi, liste, réponse ; règles : {@see InvitationsNominatives}) et QR code du
+ * lien d'invitation (#649).
+ */
 class PartieInvitationsController extends AbstractController
 {
     public function __construct(
@@ -35,7 +40,43 @@ class PartieInvitationsController extends AbstractController
         private readonly TempsReel $tempsReel,
         #[Autowire(service: 'limiter.invitation_envoi')] private readonly RateLimiterFactory $invitationLimiter,
         #[Autowire(service: 'limiter.invitation_reponse')] private readonly RateLimiterFactory $reponseLimiter,
+        #[Autowire(service: 'limiter.invitation_qr')] private readonly RateLimiterFactory $qrLimiter,
     ) {
+    }
+
+    /**
+     * QR code du lien d'invitation (#649), pour le créateur dans le lobby. Le serveur construit lui-même le lien
+     * ({@see EtapePartie::lienInvitation()}) : l'appelant désigne sa partie, jamais une adresse. → `{ lien, image }`
+     * (`image` : SVG en `data:`). Refus : 401 `NON_IDENTIFIE`, 429 `TROP_DE_REQUETES`, 404 `SESSION_INTROUVABLE`, 403
+     * `NON_AUTORISE` ou `NON_LEADER`, 409 `PARTIE_DEMARREE`, `ETAPE_INACCESSIBLE` (injouable depuis un autre appareil : borne…).
+     */
+    #[Route('/api/session/{sessionId}/invitation-qr', name: 'api_session_invitation_qr', methods: ['GET'], defaults: PorteeDeSession::JEU)]
+    public function invitationQr(string $sessionId, Request $request): JsonResponse
+    {
+        $visiteur = $this->acces->visiteurId();
+        if (null === $visiteur) {
+            return Refus::nonIdentifie();
+        }
+        if (!$this->qrLimiter->create($visiteur)->consume()->isAccepted()) {
+            return Refus::erreur('Trop de demandes : réessaie dans un instant.', 'TROP_DE_REQUETES', 429);
+        }
+        $acces = $this->acces->joueur($this->acces->cle($sessionId, $request));
+        if ($acces instanceof JsonResponse) {
+            return $acces;
+        }
+        [$session, $index] = $acces;
+        if (($session['leader'] ?? null) !== $session['players'][$index]['name']) {
+            return Refus::erreur('Seul le créateur de la partie peut inviter des joueurs.', 'NON_LEADER', 403);
+        }
+        if ('lobby' !== ($session['status'] ?? null)) {
+            return Refus::erreur('La partie a déjà commencé.', 'PARTIE_DEMARREE', 409);
+        }
+        $lien = $this->etapes->lienInvitation($session);
+        if (null === $lien) {
+            return Refus::erreur('Cette partie ne peut pas être rejointe depuis un autre appareil.', 'ETAPE_INACCESSIBLE', 409);
+        }
+
+        return new JsonResponse(['lien' => $lien, 'image' => 'data:image/svg+xml;base64,'.base64_encode(QrCodes::svg($lien))]);
     }
 
     /**

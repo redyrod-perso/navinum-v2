@@ -11,6 +11,16 @@
     <div class="nv-alerte nv-alerte--succes" data-portail--profil-target="succes" role="status" hidden>Profil enregistré.</div>
     <div class="nv-alerte nv-alerte--erreur" data-portail--profil-target="erreur" role="alert" hidden></div>
 
+    {% if dans_jeu %}
+    {# Sans joueur (#677) : les actions sont faites par le jeu, qui garde d'abord la progression #}
+    <div class="nv-pile" data-portail--profil-target="sansJoueur" hidden>
+        <p>Pour garder ta progression&#160;:</p>
+        <button type="button" class="nv-bouton nv-bouton--principal nv-bouton--large" data-portail--profil-target="pseudo" data-action="portail--profil#versCompte" data-portail--profil-action-param="pseudo" hidden>Choisir un pseudo</button>
+        <button type="button" class="nv-bouton nv-bouton--large" data-action="portail--profil#versCompte" data-portail--profil-action-param="connexion">Se connecter</button>
+        <button type="button" class="nv-bouton nv-bouton--large" data-action="portail--profil#versCompte" data-portail--profil-action-param="creer">Créer un compte</button>
+    </div>
+    {% endif %}
+
     <form class="nv-pile" data-portail--profil-target="formulaire" data-action="portail--profil#enregistrer" hidden>
         <div>
             <label class="nv-champ"><span>Pseudo</span>
@@ -27,6 +37,14 @@
                 <label class="nv-champ"><span>Nom</span><input class="nv-saisie" name="nom" maxlength="80" autocomplete="family-name"></label>
             </div>
             <label class="nv-champ"><span>Date de naissance</span><input class="nv-saisie" type="date" name="dateNaissance" autocomplete="bday"></label>
+            <label class="nv-champ"><span>Genre</span>
+                <select class="nv-saisie" name="genre" autocomplete="off" aria-describedby="profil-genre-aide">
+                    <option value="">Je préfère ne pas le dire</option>
+                    {% for genre in constant('App\\Entity\\Visiteur::GENRES') %}
+                        <option value="{{ genre }}">{{ genre|capitalize }}</option>
+                    {% endfor %}
+                </select></label>
+            <p class="nv-petit nv-doux" id="profil-genre-aide">Pour habiller ton avatar dans certains jeux. Tu peux le changer ou l'effacer quand tu veux.</p>
             <div class="portail-deux-colonnes">
                 <label class="nv-champ"><span>Code postal</span><input class="nv-saisie" name="codePostal" maxlength="10" autocomplete="postal-code" inputmode="text"></label>
                 <label class="nv-champ"><span>Ville</span><input class="nv-saisie" name="ville" maxlength="100" autocomplete="address-level2"></label>
@@ -39,8 +57,8 @@
 
         <div class="portail-rubrique portail-rubrique--fixe" data-portail--profil-target="invite" hidden>
             <p>Tu joues en invité : crée un compte pour garder ta progression sur tous tes appareils et compléter ton profil.</p>
-            {# Dans un jeu, l'écran de connexion ne s'affiche pas dans la popin : il s'ouvre à côté, le jeu reste chargé #}
-            <a class="nv-bouton nv-bouton--large" href="{{ path('portail_connexion', { retour: path('portail_profil') }) }}#connexion-creer"{% if dans_jeu %} target="_blank" rel="noopener"{% endif %}>Créer un compte</a>
+            {# Dans un jeu, jamais dans la popin : le jeu ouvre l'écran de connexion avec son invité, puis on y revient (#677) #}
+            <a class="nv-bouton nv-bouton--large" href="{{ path('portail_connexion', { retour: path('portail_profil') }) }}#connexion-creer"{% if dans_jeu %} target="_blank" rel="noopener" data-action="portail--profil#versCompte" data-portail--profil-action-param="creer"{% endif %}>Créer un compte</a>
         </div>
     </form>
 

@@ -41,7 +41,7 @@ export function boutonCompagnon(nom, onclick) {
 
 /**
  * Bulle du compagnon, dans le calque des repères (visuelle : chaque parole est aussi annoncée, main.js). Rend
- * { noeud, montrer(texte, duree), placer(projection, ecran), cacher() } ; une seule bulle à la fois (la nouvelle
+ * { noeud, visible, montrer(texte, duree), placer(projection, ecran), cacher() } ; une seule bulle à la fois (la nouvelle
  * remplace l'ancienne).
  */
 export function bulleCompagnon() {
@@ -51,6 +51,7 @@ export function bulleCompagnon() {
     let minuterie = null;
     return {
         noeud,
+        get visible() { return !noeud.hidden; },
         montrer(phrase, duree) {
             clearTimeout(minuterie);
             texte.textContent = phrase;

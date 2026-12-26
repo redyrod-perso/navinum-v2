@@ -583,7 +583,7 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `Difficultes` | `NavinumAPI.Difficultes`, `api.difficultes` | niveaux de difficulté : `declaration()`, `proposes()`, `valide(id)` (voir [Niveaux de difficulté](#niveaux-de-difficulté)) |
 | `Editeur` | `NavinumAPI.Editeur`, `api.editeur` | éditeur dédié ouvert dans l'admin : `disponible()`, `lire()`, `proposer(config)`, `choisirMedia({ actuel })`, `valide(rappel)` (voir [Éditeur](#éditeur-dédié-dun-interactif)) |
 | `Apercu` | `NavinumAPI.Apercu`, `api.apercu` | aperçu du jeu à côté du formulaire de l'admin : `disponible()`, `suivre(rappel)`, `changer(champ, valeur)`, `aide(texte)` (voir [Aperçu](#aperçu-dun-interactif-dans-ladmin)) |
-| `Memoire` | `api.memoire` | mémoire du joueur par interactif : `lire()`, `ecrire(etat)`, `effacer()` (voir [Mémoire](#mémoire-du-joueur)) |
+| `Memoire` | `api.memoire` | mémoire du joueur par interactif : `lire()`, `ecrire(etat)`, `effacer()` ; sans joueur : `mettreEnAttente(etat)`, `attente()`, `oublierAttente()` (voir [Mémoire](#mémoire-du-joueur)) |
 | `DejaVu` | `NavinumAPI.DejaVu`, `api.dejaVu` | écrans et conseils montrés une seule fois : `vu(cle)`, `marquer(...cles)`, `effacer()` (voir [Écrans déjà vus](#écrans-déjà-vus)) |
 | `Rfid` | `NavinumAPI.Rfid`, `api.rfid` | badges : `surBadge()`, `ouvrirNfc()`, `disponible()`, `sources()` ; le reste est réservé au portail (voir [Badges](#badges)) |
 | `PosteDeJeu`, `Poste` | `api.poste` | écran enregistré du musée : `actif`, `terminer()`, `surFermeture()`, `signalerActivite()` ; `Poste` : pages de Navinum (voir [Écran du musée](#écran-du-musée)) |
@@ -600,7 +600,7 @@ Marquées `@interne` dans la JSDoc : un interactif n'en a pas besoin (il reçoit
 | Méthode | Rôle |
 |---------|------|
 | `api.auth.profil()` | profil du joueur connecté (« Mon profil »), ou `null` sans joueur |
-| `api.auth.modifierProfil(donnees)` | modifie les champs fournis (`pseudo`, `avatar`, `prenom`, `nom`, `dateNaissance`, `codePostal`, `ville`, `newsletter`, `montrerAuxAutres` pour un compte, #400) ; erreurs `VALIDATION`, `NON_IDENTIFIE` |
+| `api.auth.modifierProfil(donnees)` | modifie les champs fournis (`pseudo`, `avatar`, `prenom`, `nom`, `dateNaissance`, `genre` (`femme`, `homme` ou vide, #669), `codePostal`, `ville`, `newsletter`, `montrerAuxAutres` pour un compte, #400) ; erreurs `VALIDATION`, `NON_IDENTIFIE` |
 | `api.auth.supprimerCompte()` | supprime définitivement le compte, après confirmation explicite du visiteur ; erreur `NON_IDENTIFIE` |
 | `api.auth.exporterDonnees()` | données du joueur (RGPD) à télécharger ; erreur `NON_IDENTIFIE` |
 | `api.auth.creerCompte({ email, motDePasse, pseudo, conditions, newsletter, memoriser })` | crée un compte (un invité connecté devient ce compte et garde ses gains) ; erreurs `VALIDATION`, `EMAIL_DEJA_UTILISE`, `TROP_DE_TENTATIVES` |
@@ -619,6 +619,7 @@ Marquées `@interne` dans la JSDoc : un interactif n'en a pas besoin (il reçoit
 | `api.presence.visibles({ exposition, interactif, recherche })` | visiteurs présents qui se montrent (`cle` pour les inviter, pseudo, avatar, lieux, `enPartie`), pour un **compte** connecté ; erreurs `NON_IDENTIFIE` (invité compris), `TROP_DE_REQUETES` |
 | `api.bandeau.urlPortail()` | adresse du retour au portail : page de l'exposition du lancement, sinon accueil du portail |
 | `api.bandeau.urlCredits()` | page des crédits du portail, à la section de ce jeu (#614) ; pour un jeu qui n'affiche pas les coins |
+| `api.bandeau.proposerPseudo(fonction)` | « Choisir un pseudo » dans le panneau du profil d'un visiteur sans joueur (0.105.0) ; `null` pour le retirer |
 | `api.bandeau.retourPortail()` | retour au portail une fois confirmé : appelle `avantPortail` (2 s au plus), puis ouvre `urlPortail()` |
 
 Fonctions internes (`@private`, susceptibles de changer, à ne pas appeler) : `Erreurs.codeDe(erreur)`,
@@ -640,12 +641,24 @@ const joueur = await api.auth.exigerJoueur();   // { id, pseudo, anonyme, avatar
 const joueur = await api.auth.joueurDeBorne() ?? await api.auth.connecter({ pseudo: 'Léa', memoriser: false });
 
 api.auth.joueur();          // joueur connecté, sans appel réseau
+const genre = await api.auth.genre();   // 'femme', 'homme' ou null (#669) : facultatif et privé, prévoir un rendu pour null
 api.auth.onChange(j => …);  // connexion / déconnexion ; retourne la fonction de désabonnement
 await api.auth.deconnecter(); // fin de partie sur une borne, si le joueur a donné son nom dans le jeu (pas celui de joueurDeBorne())
 ```
 
 **Session :** le jeton expire après **30 minutes d'inactivité** et au plus **12 heures** ; la librairie le prolonge
-toute seule à chaque événement de la partie. Sur une borne, c'est l'exposition qui décide
+toute seule à chaque événement de la partie. Expirée alors que le jeu est resté ouvert, elle est **reprise en silence** au premier appel
+(0.106.0, #671), et l'appel est rejoué une fois : le jeu ne voit rien. Si elle ne peut plus être reprise (appareil révoqué…), la
+librairie affiche « Ta session a expiré » : « Me reconnecter » (puis retour au jeu) ou « Continuer la visite ». Il n'y a alors plus de joueur :
+
+```javascript
+api.auth.surSessionPerdue({
+    perdue: () => api.memoire.mettreEnAttente(etat),   // tout de suite : garder ce qui peut l'être
+    continuer: () => partie.quitter(),                 // « Continuer la visite » : la partie en cours n'a plus de joueur
+});
+```
+
+Jamais sur un écran du musée, en mode borne ou avec `memoriser: false`, ni après une déconnexion. Sur une borne, c'est l'exposition qui décide
 (#313) : `config.modeBorne` est vrai dans une exposition sur place, faux dans une exposition en ligne.
 Le rattachement de la partie n'est jamais bloquant : en cas d'échec, `joueur.rattache === false` et le joueur reste
 connecté.
@@ -698,6 +711,15 @@ location.assign(api.auth.urlConnexion());
 
 `api.auth.reprendre()` rend le joueur de l'appareil (ou null) sans quitter la page. Sur une **borne partagée**, ne
 pas exiger de joueur : saisie du pseudo sur place, `api.auth.connecter({ pseudo, memoriser: false })`.
+
+**Jeu qui s'ouvre sans joueur** (0.104.0, #677) : `connecter({ pseudo })` dans le jeu au moment voulu, ou
+`api.auth.allerSeConnecter({ rubrique: 'compte' })` (`'creer'` : créer un compte) vers le portail, qui ramène ici. Si la personne
+renonce, `reprendre()` rend `null` et on peut redemander aussitôt. Garder avant ce qui a été fait : `api.memoire.mettreEnAttente(etat)`.
+
+**Invité qui crée un compte** (0.105.0) : `await api.auth.allerCreerCompte()`, déjà proposé par le panneau du profil. C'est l'invité
+qui devient le compte, avec ses XP, ses médailles et sa mémoire. Son jeton ne passe pas dans l'adresse : le portail le reçoit par
+le lancement (`?nv=`), et ses autres sessions sont fermées. Au retour, `reprendre()` ou `exigerJoueur()` rend le compte, ou le même
+invité s'il a renoncé. Rejette sans quitter la page si l'invité ne peut pas être transmis (réseau).
 
 #### Interactif servi sur le sous-domaine des interactifs (#118)
 
@@ -819,6 +841,8 @@ await api.memoire.effacer();                       // recommencer de zéro
 - Un **objet JSON de 4 Ko au plus** (sinon erreur `VALIDATION`) ; `ecrire()` remplace l'état en entier.
 - Navinum n'en lit pas le contenu ; il est exporté et effacé avec les données du joueur (RGPD).
 - Sans joueur connecté : `lire()` rend `null`, `ecrire()` n'enregistre rien et rend `null`.
+- En attendant un joueur (0.104.0) : `mettreEnAttente(etat)` garde l'état dans l'onglet, `attente()` le rend (rechargement, retour de
+  la connexion), `oublierAttente()` une fois écrit dans la mémoire du joueur. Rien en mode borne ni sur un écran du musée.
 - Les appels passent l'un après l'autre, dans l'ordre (0.85.0).
 
 ---
@@ -839,7 +863,8 @@ await api.dejaVu.effacer();                         // « Revoir l'aide »
 
 - Gardé dans la mémoire du joueur sous la clé réservée `_dejaVu`, **à part** de l'état du jeu : `api.memoire.lire()` ne
   la rend pas, `ecrire()` la garde, `api.memoire.effacer()` l'efface aussi.
-- Invité : retenu tant que dure sa session. Sans joueur ou sans Navinum : le temps de la page.
+- Invité : retenu tant que dure sa session. Sans joueur ou sans Navinum : le temps de la page (gardées par le
+  joueur qui s'y connecte ensuite, 0.104.0).
 - **Jamais bloquant** : rien ne rejette. Réseau en erreur, ou plus de 2 s d'attente : `vu()` rend `false`, l'écran se
   montre. `marquer()` et `effacer()` rendent `false` si Navinum n'a rien enregistré ; repris à l'écriture suivante.
 - 1 Ko de clés au plus, pris sur les 4 Ko de la mémoire : au-delà, les plus anciennes sont oubliées. L'état du jeu
@@ -998,7 +1023,7 @@ await partie.quitter();                         // départ définitif ; page fer
 
 Tous les jeux à plusieurs entrent en partie par les **mêmes écrans**, fournis par la librairie (thème : composant
 `nv-entree`) : « Créer une partie » / « Rejoindre une partie » (/ « Jouer seul » si le jeu le déclare), salle
-d'attente du créateur (code à 4 caractères, « Partager » par les applications du téléphone, « Envoyer par e-mail » sur un ordinateur (0.100.0), « Copier le lien »,
+d'attente du créateur (code à 4 caractères, « Partager » par les applications du téléphone, « Envoyer par e-mail » sur un ordinateur (0.100.0), « Copier le lien », « QR code » à scanner (0.101.0, pas sur une borne),
 joueurs, « Lancer la partie » à partir du minimum de joueurs), saisie du code, salle d'attente d'un invité. Le lien
 partagé fait entrer directement. Seul le créateur partage. Une partie gardée sur l'appareil mais quittée depuis plus
 que le délai d'inactivité (#540) donne d'abord l'écran « Une partie t'attend » : « Reprendre » ou « Nouvelle partie ».
@@ -1033,6 +1058,8 @@ await entree.demarrer();   // retour après un rechargement (partie.reprendre())
 ```javascript
 const { joueurs } = await api.presence.visibles({ interactif: manifest.id });
 await partie.inviter(joueurs.map(j => j.cle));       // NON_LEADER, GROUPE_COMPLET, JOUEUR_INDISPONIBLE
+// QR code du lien (créateur, dans le lobby, 0.101.0) : image SVG en `data:`, lien construit par le serveur
+const { image, lien } = await partie.qrInvitation(); // NON_LEADER, PARTIE_DEMARREE, ETAPE_INACCESSIBLE (borne…)
 const arret = api.multijoueur.invitations.suivre({ interactif: manifest.id }, (invitations) => afficher(invitations));
 await partie.accepterInvitation(invitation.id, pseudo); // entre dans la partie ; INVITATION_INTROUVABLE
 await api.multijoueur.invitations.refuser(invitation.id);
@@ -1327,13 +1354,18 @@ aucune place au jeu, en portrait comme en paysage. L'objet reste `api.bandeau`.
   profil** : pseudo, XP (détail par typologie au survol), médailles et niveau, **dernières notifications** (5 au
   plus, la plus récente d'abord), lien **Mon profil**, **« Ce n'est pas moi »** et **Crédits**. Une
   **pastille dorée** signale du nouveau depuis la dernière ouverture ; Échap ou un toucher ailleurs ferme le panneau.
+- **Sans joueur ou invité** (0.105.0, #677) : le panneau propose « Se connecter » et « Créer un compte » (sans joueur), ou « Créer un
+  compte » (invité, qui garde sa progression) ; « Choisir un pseudo » s'y ajoute si le jeu l'a demandé par `proposerPseudo()`. Avant de
+  quitter la page, `avantConnexion` (à défaut `avantPortail`) est attendu 2 s au plus. Un échec est dit dans le panneau. Rien de cela en
+  mode borne ni sur un écran du musée.
 - **Popin du profil** (0.76.0, #542) : « Mon profil » ouvre une popin **au-dessus du jeu**, qui reste chargé dessous
   et reprend à la fermeture (bouton Fermer, 44 px en haut à droite, ou Échap). Elle affiche la page `/profil/jeu` de
   Navinum (pseudo, avatar, compte, sans « Mes données ») dans un cadre ; le jeu n'a rien à faire. Le joueur affiché est
   **celui du jeu** : la page le demande par `postMessage` (`navinum:profil-pret`), les coins le lui envoient
   (`navinum:profil-joueur`, pour l'origine du site Navinum seulement) ; un profil enregistré revient
   (`navinum:profil-modifie`) et est reporté sur le joueur (`api.auth.appliquerProfil()`, interne) : pseudo et avatar
-  des coins redessinés. Seuls les messages du cadre de la popin ouverte, venus de l'origine du site, sont traités.
+  des coins redessinés. « Créer un compte » et, si la session est finie, « Se connecter » y sont confiés au jeu
+  (`navinum:profil-compte`, 0.105.0). Seuls les messages du cadre de la popin ouverte, venus de l'origine du site, sont traités.
   Ctrl/Cmd + clic sur le lien ouvre la page du portail à part. Par code : `api.bandeau.profil(true|false)`.
   Pour un interactif hébergé hors du sous-domaine des interactifs, sa CSP doit autoriser le site Navinum en
   `frame-src`, et ce site doit l'accepter en `frame-ancestors` (voir le kit).
@@ -1344,6 +1376,7 @@ aucune place au jeu, en portrait comme en paysage. L'objet reste `api.bandeau`.
 ```javascript
 if (config.bandeau !== false) api.bandeau.afficher();   // réglage « bandeau » de la configuration (manifeste)
 api.bandeau.afficher({ avantPortail: () => api.memoire.ecrire(etat) }); // enregistrer avant le retour au portail
+api.bandeau.proposerPseudo(() => ouvrirMonPanneauPseudo()); // jeu qui s'ouvre sans joueur (0.105.0)
 api.bandeau.notifier({ texte: 'Bonus débloqué', type: 'recompense', icone: '★' }); // canal générique
 api.bandeau.panneau(true);                              // ouvrir le panneau du profil par code
 api.bandeau.profil(true);                               // ouvrir la popin du profil par code (#542)

@@ -8,6 +8,7 @@
  */
 import { distanceObstacle } from './camera.js';
 import { obstaclesDuSegment } from './grille.js';
+import { texteDistance } from './proximite.js';
 
 /** Hauteur (m) en dessous de laquelle un obstacle n'est pas un bâtiment (étal, caisse, charrette). */
 export const HAUTEUR_BATIMENT = 3;
@@ -55,4 +56,45 @@ export function suiviCaches() {
  */
 export function cacheANommer(points, caches, visible = () => true) {
     return points.find((p) => caches.has(p.id) && visible(p))?.id ?? null;
+}
+
+/**
+ * Texte d'un repère ('' : aucun). Cible de la mission et point à portée : son nom et sa distance ; caché par un bâtiment
+ * (#673), une seconde ligne le dit, pour tenir sur un écran de 375 px. `nomme` (cacheANommer()) : sans son nom, au joueur
+ * de le découvrir.
+ */
+export function texteRepere({ libelle, distance, mission = null, aPortee = false, cache = false, nomme = false }) {
+    const loin = texteDistance(distance);
+    if (aPortee || mission === 'cible') {
+        const nom = `${mission === 'cible' ? 'Mission : ' : ''}${libelle}`;
+        return cache ? `${nom}\nderrière le bâtiment · ${loin}` : `${nom} · ${loin}`;
+    }
+    return nomme ? `Derrière le bâtiment · ${loin}` : '';
+}
+
+/**
+ * « demi-tour · 35 m » (#673) : la cible de la mission est dans le dos de la caméra, donc sans repère à l'écran ; ''
+ * sinon. `reperes` : [{ mission, ecran (null derrière la caméra), distance, aPortee }].
+ */
+export function texteDemiTour(reperes) {
+    const cible = reperes.find((p) => p.mission === 'cible');
+    return cible && !cible.ecran && !cible.aPortee ? `demi-tour · ${texteDistance(cible.distance)}` : '';
+}
+
+/** Décalage (px) d'une étiquette de `largeur` centrée sur `x`, pour qu'elle reste entière dans un écran de `ecran` px. */
+export function decalageEtiquette(x, largeur, ecran, marge = 4) {
+    if (x < 0 || x > ecran) return 0; // le repère lui-même est hors de l'écran
+    const demi = Math.min(largeur / 2 + marge, ecran / 2);
+    return Math.min(Math.max(x, demi), ecran - demi) - x;
+}
+
+/**
+ * Descente (px) d'une étiquette de `hauteur` posée `ecart` px au-dessus de son repère (à la hauteur `y` de l'écran), quand
+ * les éléments du haut de l'écran (jusqu'à `hud`) la couvriraient : elle passe sous son repère, et sous eux (repère plus haut que
+ * l'écran compris). Sinon 0.
+ */
+export function descenteEtiquette(y, hauteur, ecart, hud, marge = 4) {
+    const haut = y - ecart - hauteur;
+    if (haut >= hud) return 0;
+    return Math.max(y + 18, hud + marge) - haut;
 }

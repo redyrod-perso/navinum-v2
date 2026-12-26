@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    ATTENTE_DEPART, PASSAGERS_MAX, PLACES, PORTEE_INVITATION, aBord, choixEmbarquement, embarquerCommun, finDeTraversee,
+    ATTENTE_DEPART, DUREE_PASSAGE, PASSAGERS_MAX, PLACES, PORTEE_INVITATION, aBord, choixEmbarquement, embarquerCommun, finDeTraversee,
     lireFerry, lireFerryCommun, partirCommun, passerCommun, phaseFerry, placeABord, positionBateau, traversee, vueFerry,
 } from '../src/logique/ferry.js';
 import { departDuRang, RienAEcrire } from '../src/logique/equipe.js';
@@ -84,7 +84,7 @@ test('« Passer » par le lanceur : tout le bateau arrive ; un passager seul ne 
     const route = T0 + ATTENTE_DEPART * 1000 + 5000;
     assert.throws(() => ecrire(b, passerCommun, { moi: 'Tom', maintenant: route }), RienAEcrire);
     b = ecrire(b, passerCommun, { moi: 'Léa', maintenant: route });
-    assert.equal(phaseFerry(lireFerryCommun(b, ferry, D), route), 'fini');
+    assert.equal(phaseFerry(lireFerryCommun(b, ferry, D), route + DUREE_PASSAGE * 1000), 'fini');
 });
 
 test('arrivée de chacun : en face, à côté du point d’arrivée, pas au même endroit', () => {
@@ -123,11 +123,13 @@ test('panneau : départ puis route pour les passagers, boutons au lanceur seul, 
     const quai = T0 + 2000;
     const lea = vueFerry(fc, { ferry, moi: 'Léa', maintenant: quai });
     assert.equal(lea.action, 'partir');
-    assert.match(lea.texte, /^Tu es à bord · départ dans 6 s vers Place aux Huiles · 2 passagers$/);
+    assert.match(lea.texte, /^Départ dans 6\s?s vers Place aux Huiles · 2 à bord$/);
     assert.equal(vueFerry(fc, { ferry, moi: 'Tom', maintenant: quai }).action, null);
     const route = fc.depart + 1000;
     assert.equal(vueFerry(fc, { ferry, moi: 'Léa', maintenant: route }).action, 'passer');
-    assert.match(vueFerry(fc, { ferry, moi: 'Tom', maintenant: route }).texte, /Léa peut passer la traversée/);
+    const tom = vueFerry(fc, { ferry, moi: 'Tom', maintenant: route });
+    assert.match(tom.texte, /^Vers Place aux Huiles · \d+\ss$/);
+    assert.equal(tom.action, null, 'seul le lanceur passe');
     // Resté à quai : invité près du passeur pendant l'attente, rien loin de lui ou une fois le bateau parti
     const pres = { x: nord.passeur.x + 2, z: nord.passeur.z };
     const loin = { x: nord.passeur.x + PORTEE_INVITATION + 5, z: nord.passeur.z };

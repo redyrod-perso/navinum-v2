@@ -71,9 +71,7 @@ final class AccueilController extends AbstractController
     private function pageExposition(array $expositions, array $expo, ?string $ouverte = null): Response
     {
         foreach ($expo['parcours'] as &$parcours) {
-            // Un seul jeu, du même nom que son parcours : ce nom n'est pas montré deux fois
-            $parcours['nomme'] = 1 !== \count($parcours['etapes'])
-                || mb_strtolower(trim($parcours['libelle'])) !== mb_strtolower(trim($parcours['etapes'][0]['titre']));
+            $parcours['nomme'] = self::nomme($parcours);
         }
         unset($parcours);
         $expo['etapeIds'] = self::etapeIds($expo);
@@ -266,11 +264,22 @@ final class AccueilController extends AbstractController
     }
 
     /**
+     * Faux pour un seul jeu, du même nom que son parcours : ce nom n'est pas montré deux fois.
+     *
+     * @param array<string, mixed> $parcours
+     */
+    private static function nomme(array $parcours): bool
+    {
+        return 1 !== \count($parcours['etapes'])
+            || mb_strtolower(trim($parcours['libelle'])) !== mb_strtolower(trim($parcours['etapes'][0]['titre']));
+    }
+
+    /**
      * Index des étapes pour les gabarits et les contrôleurs : le bouton « Reprendre » et la présentation d'un jeu en ont
-     * besoin sans nouvel appel. `description` est null si elle répète
+     * besoin sans nouvel appel. `parcours` est null s'il porte le nom de son seul jeu ; `description`, si elle répète
      * `synopsis` ; `joueurs` : seul ou à plusieurs, en mots ; `images` : celle de l'étape (#650), sinon celles du jeu.
      *
-     * @return array<string, array{titre: string, parcours: string, interactifId: string, lancable: bool, joueurs: ?string, synopsis: ?string, description: ?string, images: list<array{adresse: string, texteAlternatif: string}>}>
+     * @return array<string, array{titre: string, parcours: ?string, interactifId: string, lancable: bool, joueurs: ?string, synopsis: ?string, description: ?string, images: list<array{adresse: string, texteAlternatif: string}>}>
      */
     private function index(array $expositions): array
     {
@@ -282,7 +291,7 @@ final class AccueilController extends AbstractController
                     $description = trim((string) $etape['interactif']['description']);
                     $index[$etape['id']] = [
                         'titre' => $etape['titre'],
-                        'parcours' => $p['libelle'],
+                        'parcours' => self::nomme($p) ? $p['libelle'] : null,
                         'interactifId' => $etape['interactif']['id'],
                         'lancable' => $etape['lancable'],
                         'joueurs' => Portail::texteJoueurs($etape['joueurs']),

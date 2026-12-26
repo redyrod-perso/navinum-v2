@@ -5,8 +5,8 @@ import { lireVoyage } from '../src/logique/voyage.js';
 import { lireMemoire, memoireAEcrire, OPTIONS_PAR_DEFAUT } from '../src/logique/carnet.js';
 import {
     REACTION_COLLECTE, bandeauDeMission, choixEssaye, cleEpreuve, etapeDeLaPartie, etapeReussie, indiceRevele, lieuDeLEtape,
-    marquesDeMission, missionAcceptee, missionAuPoint, missionDeLaPartie, missionReussie, missionsDuCarnet, missionsDuVoyage,
-    reponsesDeLEtape, tailleJson, xpDeMission, xpDesGains, xpDuVoyage, progressionDuVoyage,
+    RAYON_RECHERCHE, marquesDeMission, missionAcceptee, missionAuPoint, missionDeLaPartie, missionReussie, missionsDuCarnet, missionsDuVoyage,
+    rechercheDeLEtape, reponsesDeLEtape, tailleJson, xpDeMission, xpDesGains, xpDuVoyage, progressionDuVoyage,
 } from '../src/logique/missions.js';
 
 const dossier = new URL('../src/scenes/', import.meta.url);
@@ -298,14 +298,44 @@ test('repères de mission : « ! » sur les personnages qui en confient une (san
     ])] });
     const [sardines, olives] = d.missions;
     let suivi = { reussies: [], enCours: null };
-    assert.deepEqual(marquesDeMission(d, suivi), { offres: new Set(['etal-poissons', 'sous-arcade']), cible: null });
+    assert.deepEqual(marquesDeMission(d, suivi), { offres: new Set(['etal-poissons', 'sous-arcade']), cible: null, recherche: null });
     suivi = missionAcceptee(suivi, sardines);
-    assert.deepEqual(marquesDeMission(d, suivi), { offres: new Set(), cible: 'devant-citrons' }, 'une mission à la fois : pas d’autre « ! »');
+    assert.deepEqual(marquesDeMission(d, suivi), { offres: new Set(), cible: 'devant-citrons', recherche: null }, 'une mission à la fois : pas d’autre « ! »');
     assert.equal(marquesDeMission(d, suivi, ['devant-citrons']).cible, 'etal-poissons', 'objet ramassé : chez le PNJ de la mission');
     suivi = etapeReussie(suivi, '');
-    assert.equal(marquesDeMission(d, suivi).cible, 'etal-poissons', 'collecte : le personnage à qui rapporter');
+    assert.deepEqual(marquesDeMission(d, suivi), { offres: new Set(), cible: null, recherche: { lieu: null } }, 'collecte sans objet : il reste à trouver (#673)');
+    assert.equal(marquesDeMission(d, suivi, ['devant-citrons']).cible, 'etal-poissons', 'un objet à montrer : le personnage à qui rapporter');
     suivi = missionReussie(etapeReussie(suivi, ''));
-    assert.deepEqual(marquesDeMission(d, suivi), { offres: new Set([olives.pnj]), cible: null });
+    assert.deepEqual(marquesDeMission(d, suivi), { offres: new Set([olives.pnj]), cible: null, recherche: null });
+});
+
+test('collecte (#673) : on cherche à l’endroit dit par la mission, puis on va chez le personnage ; un mauvais objet n’y ramène pas', () => {
+    const signales = [];
+    const lireAvec = (ouChercher) => lire({ destinations: [marcheDeuxObjets([mission('huile', { etapes: [collecte({ ouChercher })] })])] }, (m) => signales.push(m))[0];
+    const d = lireAvec('marche/pres-fontaine');
+    const e = SCENES.marche.emplacements.find((x) => x.id === 'pres-fontaine');
+    const lieu = { id: e.id, x: e.x, z: e.z };
+    let suivi = missionAcceptee({ reussies: [], enCours: null }, d.missions[0]);
+    const bon = d.points.find((p) => p.type === 'objet' && Math.hypot(p.x - e.x, p.z - e.z) <= RAYON_RECHERCHE).id;
+    assert.deepEqual(marquesDeMission(d, suivi), { offres: new Set(), cible: null, recherche: { lieu } }, 'rien ramassé : où chercher, pas Rosa');
+    assert.equal(marquesDeMission(d, suivi, [bon]).cible, 'etal-poissons', 'objet ramassé là : chez Rosa');
+    // Refusé par le serveur : ce n'était pas lui, on cherche encore
+    suivi = choixEssaye(suivi, `marche/${bon}`);
+    assert.deepEqual(marquesDeMission(d, suivi, [bon]).recherche, { lieu });
+    // Un objet ramassé ailleurs ne compte pas (endroit connu)
+    const loin = { ...d, points: d.points.map((p) => (p.type === 'objet' ? { ...p, x: e.x + RAYON_RECHERCHE + 1, z: e.z } : p)) };
+    assert.deepEqual(rechercheDeLEtape(loin, d.missions[0].etapes[0], { ramasses: [bon] }), { lieu });
+    // Sans endroit : tout objet pas encore refusé vaut d'être montré
+    const sans = lireAvec(undefined);
+    assert.deepEqual(rechercheDeLEtape(sans, sans.missions[0].etapes[0], {}), { lieu: null });
+    assert.equal(rechercheDeLEtape(sans, sans.missions[0].etapes[0], { ramasses: [bon] }), null);
+    assert.deepEqual(rechercheDeLEtape(sans, sans.missions[0].etapes[0], { ramasses: [bon], essais: [`marche/${bon}`] }), { lieu: null });
+    // On peut toujours parler au personnage de l'étape, même les mains vides
+    assert.equal(missionAuPoint(sans, sans.points.find((p) => p.id === 'etal-poissons'), missionAcceptee({ reussies: [], enCours: null }, sans.missions[0])).etape, 0);
+    // Endroit d'une autre scène : signalé, la mission reste jouable
+    assert.equal(signales.length, 0);
+    assert.equal(lireAvec('marseille/milieu-du-quai').missions[0].etapes[0].ouChercher, null);
+    assert.equal(signales.length, 1);
 });
 
 test('carnet, onglet « Missions » : par destination, réussies (XP, choses apprises), en cours, à découvrir', () => {
@@ -379,9 +409,11 @@ test('manifeste : XP et médailles des missions par les règles, résultat repri
         // Monuments du carnet (#493), une médaille par niveau (#573) : tests/monuments.test.js
         ['Premiers pas à Marseille', "difficulte == 'decouverte'"], ['Marseille 1880', "difficulte == 'explorateur'"],
         ['Premiers pas à Bordeaux', "difficulte == 'decouverte'"], ['Bordeaux 1880', "difficulte == 'explorateur'"],
+        ['Premiers pas à Nantes', "difficulte == 'decouverte'"], ['Nantes 1880', "difficulte == 'explorateur'"],
         ['En équipe', 'termine and joueurs > 1'],
     ]);
     assert.deepEqual(medailles.map((m) => [m.libelle, m.unique]), [['Première mission', true], ['Mission sans indice', true],
-        ['Premiers pas à Marseille', true], ['Marseille 1880', true], ['Premiers pas à Bordeaux', true], ['Bordeaux 1880', true], ['En équipe', true]]);
-    assert.deepEqual(manifeste.events.map((e) => e.type), ['mission.terminee', 'monuments.decouverts', 'monuments.decouverts.bordeaux']);
+        ['Premiers pas à Marseille', true], ['Marseille 1880', true], ['Premiers pas à Bordeaux', true], ['Bordeaux 1880', true],
+        ['Premiers pas à Nantes', true], ['Nantes 1880', true], ['En équipe', true]]);
+    assert.deepEqual(manifeste.events.map((e) => e.type), ['mission.terminee', 'monuments.decouverts', 'monuments.decouverts.bordeaux', 'monuments.decouverts.nantes']);
 });

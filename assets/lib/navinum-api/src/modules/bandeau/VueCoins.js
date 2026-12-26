@@ -28,8 +28,9 @@ export class VueCoins {
      * @param {function(): void} [options.pleinEcran] - Bouton plein écran
      * @param {function(boolean=): void} [options.panneau] - Ouvre ou ferme le panneau du profil (sans argument : bascule)
      * @param {function(boolean): void} [options.profil] - Ouvre ou ferme la popin du profil (#542)
+     * @param {function(('pseudo'|'connexion'|'creer')): void} [options.compte] - « Choisir un pseudo », « Se connecter », « Créer un compte » (#677)
      */
-    constructor({ document: doc, pasMoi, terminer, portail, indicePortail, dureeMaintien = 1500, pleinEcran, panneau, profil }) {
+    constructor({ document: doc, pasMoi, terminer, portail, indicePortail, dureeMaintien = 1500, pleinEcran, panneau, profil, compte }) {
         this.doc = doc && doc.body ? doc : null;
         if (!this.doc) return;
         const creer = (balise, classe, parent) => {
@@ -109,7 +110,18 @@ export class VueCoins {
         this.liste.setAttribute('aria-label', 'Dernières nouvelles');
         this.vide = creer('p', 'nv-profil__vide', this.panneau);
         this.vide.textContent = 'Rien de neuf pour l’instant.';
-        this.lien = creer('a', 'nv-profil__lien', this.panneau);
+        // Sans joueur ou invité (#677) : toujours de quoi garder sa progression
+        this.conseil = creer('p', 'nv-profil__conseil', this.panneau);
+        const action = (nom, texte, parent, classe = '') => {
+            const bouton = creer('button', `nv-profil__action${classe}`, parent);
+            bouton.type = 'button';
+            bouton.textContent = texte;
+            bouton.addEventListener('click', () => { if (compte) compte(nom); });
+            return bouton;
+        };
+        this.boutonPseudo = action('pseudo', 'Choisir un pseudo', this.panneau, ' nv-profil__action--principale');
+        const actions = creer('div', 'nv-profil__actions', this.panneau); // côte à côte : tout tient sur un téléphone couché
+        this.lien = creer('a', 'nv-profil__lien', actions);
         this.lien.textContent = 'Mon profil';
         this.lien.target = '_top';
         // Le profil s'ouvre dans une popin au-dessus du jeu (#542) ; Ctrl/Cmd/Maj + clic : la page du portail à part
@@ -118,6 +130,8 @@ export class VueCoins {
             e.preventDefault();
             profil(true);
         });
+        this.boutonConnexion = action('connexion', 'Se connecter', actions);
+        this.boutonCreer = action('creer', 'Créer un compte', actions);
         const pied = creer('div', 'nv-profil__pied', this.panneau);
         this.boutonPasMoi = creer('button', 'nv-profil__pas-moi', pied);
         this.boutonPasMoi.type = 'button';
@@ -228,9 +242,17 @@ export class VueCoins {
             });
         }
         this.liste.hidden = etat.notifications.length === 0;
-        this.vide.hidden = etat.notifications.length > 0;
+        this.vide.hidden = etat.notifications.length > 0 || etat.seConnecter || etat.creerCompte;
+        this.resume.hidden = Boolean(etat.seConnecter);
         this.lien.href = etat.urlProfil || '/profil';
         this.lien.hidden = !etat.pseudo || etat.urlProfil === null;
+        this.boutonPseudo.hidden = !etat.choisirPseudo;
+        this.boutonConnexion.hidden = !etat.seConnecter;
+        this.boutonCreer.hidden = !etat.creerCompte;
+        this.conseil.hidden = !etat.seConnecter && !etat.creerCompte;
+        this.conseil.textContent = etat.seConnecter
+            ? `${etat.choisirPseudo ? 'Choisis un pseudo ou connecte-toi' : 'Connecte-toi'} pour garder ta progression.`
+            : 'Avec un compte, tu gardes tes XP et tes médailles sur tous tes appareils.';
         this.boutonPasMoi.hidden = !etat.pseudo || etat.pasMoi === false;
         this.boutonPasMoi.disabled = Boolean(etat.deconnexion);
         this.credits.hidden = !etat.urlCredits;

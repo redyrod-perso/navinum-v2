@@ -149,7 +149,7 @@ class AdressesLisiblesTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextSame('h1', 'Exposition de test');
         $this->assertSelectorTextSame('dialog[open] h2', 'Quiz : Thème de test');
-        $this->assertSame(self::EXPO, $crawler->filter('dialog[open] a.portail-bulle-fermer')->attr('href'), 'fermer mène à l\'exposition');
+        $this->assertSame(self::EXPO, $crawler->filter('dialog[open] a.portail-expo-entete-retour')->attr('href'), 'le retour mène à l\'exposition');
 
         // L'identifiant d'une exposition (retour au portail depuis le bandeau d'un jeu) mène à son adresse lisible
         $expoId = $this->parcoursDuJeu()->getExpositions()->first()->getId()->toRfc4122();

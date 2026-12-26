@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { indexer, obstaclesDuSegment } from '../src/logique/grille.js';
-import { CALCULS_PAR_IMAGE, DUREE_VUE, cacheANommer, estCache, suiviCaches } from '../src/logique/vue.js';
+import { CALCULS_PAR_IMAGE, DUREE_VUE, cacheANommer, estCache, decalageEtiquette, descenteEtiquette, suiviCaches, texteDemiTour, texteRepere } from '../src/logique/vue.js';
 
 const immeuble = { min: [-10, -1000, 10], max: [10, 12, 20], polygone: [[-10, 10], [10, 10], [10, 20], [-10, 20]] };
 const etal = { min: [-2, 0, 4], max: [2, 2.3, 5] };
@@ -54,4 +54,40 @@ test('un seul repère caché porte un texte : le plus proche, à l’écran, mê
     assert.equal(cacheANommer(points, caches, (p) => p.id !== 'hors'), 'a');
     assert.equal(cacheANommer([{ id: 'a', distance: 200 }], new Set(['a'])), 'a');
     assert.equal(cacheANommer(points, new Set()), null);
+});
+
+test('texte d’un repère (#673) : « derrière le bâtiment » sur une seconde ligne, sans nom pour le plus proche', () => {
+    const p = { libelle: 'Pierrot, gabarrier', distance: 35 };
+    assert.equal(texteRepere({ ...p, mission: 'cible' }), 'Mission : Pierrot, gabarrier · 35 m');
+    assert.equal(texteRepere({ ...p, mission: 'cible', cache: true }), 'Mission : Pierrot, gabarrier\nderrière le bâtiment · 35 m');
+    assert.equal(texteRepere({ ...p, aPortee: true, distance: 2 }), 'Pierrot, gabarrier · 2 m');
+    assert.equal(texteRepere({ ...p, cache: true, nomme: true }), 'Derrière le bâtiment · 35 m');
+    assert.equal(texteRepere({ ...p, cache: true }), '');
+    assert.equal(texteRepere({ ...p, mission: 'offre' }), '');
+});
+
+test('« demi-tour » (#673) : seulement pour la cible de la mission, dans le dos de la caméra et pas à portée', () => {
+    const cible = { mission: 'cible', ecran: null, distance: 35 };
+    const autre = { mission: null, ecran: null, distance: 5 };
+    assert.equal(texteDemiTour([autre, cible]), 'demi-tour · 35 m');
+    assert.equal(texteDemiTour([autre, { ...autre, mission: 'offre' }]), '');
+    assert.equal(texteDemiTour([{ ...cible, ecran: { x: 1, y: 1 } }]), '');
+    assert.equal(texteDemiTour([{ ...cible, aPortee: true, distance: 2 }]), '');
+});
+
+test('une étiquette au bord reste entière dans un écran de 375 px (#673)', () => {
+    assert.equal(decalageEtiquette(187, 200, 375), 0);
+    assert.equal(decalageEtiquette(10, 200, 375), 94);
+    assert.equal(decalageEtiquette(370, 200, 375), 271 - 370);
+    assert.equal(decalageEtiquette(-5, 200, 375), 0, 'repère hors de l’écran');
+    assert.equal(decalageEtiquette(100, 500, 375), 87.5, 'trop large : centrée');
+});
+
+test('une étiquette à l’horizon n’est pas couverte par le haut de l’écran : elle passe sous son repère (#673)', () => {
+    assert.equal(descenteEtiquette(300, 42, 40, 105), 0, 'assez de place au-dessus');
+    // Repère à 130 px, haut de l'écran jusqu'à 105 : l'étiquette commence à 148
+    assert.equal(130 - 40 - 42 + descenteEtiquette(130, 42, 40, 105), 148);
+    // Repère lui-même sous le HUD : l'étiquette juste en dessous de celui-ci
+    assert.equal(60 - 40 - 42 + descenteEtiquette(60, 42, 40, 105), 109);
+    assert.equal(-90 - 40 - 42 + descenteEtiquette(-90, 42, 40, 105), 109, 'repère au-dessus de l’écran (caméra penchée contre un mur)');
 });

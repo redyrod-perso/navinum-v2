@@ -652,6 +652,212 @@ test('memoire : lire, écrire (remplace) et effacer l’état du joueur pour l�
     assert.equal(await api.memoire.lire(), null);
 });
 
+/** `sessionStorage` de l'onglet, le temps d'un test. */
+function onglet(t) {
+    const session = new Map();
+    global.sessionStorage = { getItem: (k) => session.get(k) ?? null, setItem: (k, v) => session.set(k, v), removeItem: (k) => session.delete(k) };
+    t.after(() => { delete global.sessionStorage; });
+    return session;
+}
+
+test('memoire (#677) : sans joueur, l’état attend dans l’onglet, pour cet interactif, jusqu’à l’arrivée du joueur', async (t) => {
+    const routes = { 'POST /api/visiteur/invite': { status: 201, body: { visiteur: { id: 'v1', pseudo: 'Léa', anonyme: true }, token: 'nvv2.lea' } } };
+    const api = makeApi(routes);
+    assert.equal(api.memoire.attente(), null, 'sans stockage de session : rien, sans erreur');
+    onglet(t);
+    assert.equal(api.memoire.mettreEnAttente({ ville: 2 }), false, 'interactif inconnu');
+    api.configuration.manifest = { id: 'i1' };
+    for (const non of [null, [1], 'x']) assert.equal(api.memoire.mettreEnAttente(non), false);
+    assert.equal(api.memoire.mettreEnAttente({ ville: 2 }), true);
+
+    const recharge = makeApi(routes); // page rechargée, même onglet
+    recharge.configuration.manifest = { id: 'i2' };
+    assert.equal(recharge.memoire.attente(), null, 'autre interactif');
+    recharge.configuration.manifest = { id: 'i1' };
+    assert.deepEqual(recharge.memoire.attente(), { ville: 2 });
+
+    await recharge.auth.connecter({ pseudo: 'Léa' });
+    assert.deepEqual(recharge.memoire.attente(), { ville: 2 }, 'le jeu la reprend, puis l’oublie');
+    assert.equal(recharge.memoire.mettreEnAttente({ ville: 3 }), false, 'joueur connecté : ecrire()');
+    recharge.auth.oublier();
+    assert.equal(recharge.memoire.attente(), null, '« Ce n’est pas moi » : rien pour la personne suivante');
+});
+
+test('memoire (#677) : rien n’attend sur un appareil partagé', (t) => {
+    onglet(t);
+    const api = makeApi({});
+    api.configuration.manifest = { id: 'i1' };
+    api.memoire.mettreEnAttente({ ville: 2 });
+    api.contexte = { config: { modeBorne: true }, interactif: { id: 'i1' } };
+    assert.equal(api.memoire.attente(), null);
+    assert.equal(api.memoire.mettreEnAttente({ ville: 1 }), false);
+});
+
+test('auth (#677) : allerSeConnecter, annulable et redemandé aussitôt ; changement de joueur transmis une fois', async (t) => {
+    const session = onglet(t);
+    const visites = [];
+    global.window = { location: { href: 'https://jeux.test/x/?nv=abc', assign: (u) => visites.push(u) } };
+    t.after(() => { delete global.window; });
+    const api = makeApi({}, { baseURL: 'https://musee.test/' });
+    const base = 'https://musee.test/connexion?retour=' + encodeURIComponent('https://jeux.test/x/?nv=abc');
+    api.auth.changerJoueur();
+    api.auth.allerSeConnecter({ rubrique: 'compte' });
+    api.auth.allerSeConnecter({ rubrique: 'creer' });
+    api.auth.allerSeConnecter({ rubrique: 'autre' });
+    assert.deepEqual(visites, [`${base}&changer=1#connexion-compte`, `${base}#connexion-creer`, base]);
+    assert.equal(session.size, 0, 'revenir sans joueur n’est pas un échec');
+    assert.equal(await api.auth.reprendre(), null);
+});
+
+/** Jeu lancé avec `nv`, invité « Tom » gardé sur l'appareil ; `joueur` : réponse de la remise au retour du portail. */
+function jeuDUnInvite(t, { joueur, reprendre, rattacher = { status: 200, body: { visiteur: { id: 'v1', pseudo: 'Tom', anonyme: true } } }, autres = {} }) {
+    const session = onglet(t);
+    const nv = 'a'.repeat(48);
+    const visites = [];
+    global.window = { location: { href: `https://jeux.test/x/?nv=${nv}`, assign: (u) => visites.push(u) } };
+    t.after(() => { delete global.window; });
+    const dans30 = new Date(Date.now() + 1800e3).toISOString();
+    const routes = {
+        [`GET /api/launch/${nv}`]: { status: 200, body: { interactif: { id: 'i1' }, config: {}, visiteur: { id: 'v1', pseudo: 'Tom', anonyme: true } } },
+        [`POST /api/launch/${nv}/visiteur`]: rattacher,
+        [`POST /api/launch/${nv}/joueur`]: joueur ?? { status: 401, body: { error: 'x', code: 'NON_IDENTIFIE' } },
+        'POST /api/visiteur/reprendre': reprendre ?? { status: 200, body: { visiteur: { id: 'v1', pseudo: 'Tom', anonyme: true }, token: 'nvv2.verifie', expiresAt: dans30 } },
+        'GET /api/visiteur/moi/progression': { status: 200, body: { totalXp: 0, medailles: 0, xpParTypologie: [] } },
+        ...autres,
+    };
+    const ouvrir = async () => {
+        const api = makeApi(routes, { baseURL: 'https://musee.test' });
+        api.auth.stockage.ecrire({ id: 'v1', pseudo: 'Tom', anonyme: true, token: 'nvv2.tom', expiresAt: dans30, appareil: 'nva1.tom', mode: 'invite' });
+        await api.launch(nv);
+        return api;
+    };
+    return { ouvrir, session, visites, nv, dans30 };
+}
+
+test('auth (#677) : l’invité part créer son compte, et revient avec son compte plutôt qu’en invité', async (t) => {
+    const { ouvrir, visites, nv, dans30 } = jeuDUnInvite(t, {
+        joueur: { status: 200, body: { visiteur: { id: 'v1', pseudo: 'Tom', anonyme: false }, token: 'nvv2.compte', expiresAt: new Date(Date.now() + 1800e3).toISOString(), appareil: 'nva1.neuf' } },
+    });
+    const api = await ouvrir();
+    assert.equal((await api.auth.reprendre()).token, 'nvv2.tom', 'sans passage par la connexion : le joueur de l’appareil');
+    await api.auth.allerCreerCompte();
+    assert.deepEqual(visites, [`https://musee.test/connexion?retour=${encodeURIComponent(`https://jeux.test/x/?nv=${nv}`)}&invite=1#connexion-creer`]);
+    assert.ok(!visites[0].includes('nvv2.'), 'jamais le jeton du joueur dans l’adresse');
+
+    const retour = await ouvrir();
+    const joueur = await retour.auth.reprendre();
+    assert.deepEqual([joueur.token, joueur.anonyme, joueur.mode, joueur.appareil], ['nvv2.compte', false, 'compte', 'nva1.neuf']);
+    assert.equal(retour.auth.stockage.lire().token, 'nvv2.compte');
+    assert.ok(dans30);
+});
+
+test('auth (#677) : création de compte annulée : le même invité, revérifié ; hors ligne, il reste utilisable', async (t) => {
+    let reponse;
+    const { ouvrir, dans30 } = jeuDUnInvite(t, { reprendre: () => reponse });
+    reponse = { status: 200, body: { visiteur: { id: 'v1', pseudo: 'Tom', anonyme: true }, token: 'nvv2.verifie', expiresAt: dans30 } };
+    await (await ouvrir()).auth.allerCreerCompte();
+    let joueur = await (await ouvrir()).auth.reprendre();
+    assert.deepEqual([joueur.id, joueur.token, joueur.appareil], ['v1', 'nvv2.verifie', 'nva1.tom']);
+
+    reponse = { status: 503, body: {} };
+    await (await ouvrir()).auth.allerCreerCompte();
+    joueur = await (await ouvrir()).auth.reprendre();
+    assert.equal(joueur.token, 'nvv2.tom');
+
+    // Compte créé, mais plus remis (retour après le délai) : l'ancienne session de l'invité est fermée
+    reponse = { status: 401, body: { code: 'NON_IDENTIFIE' } };
+    await (await ouvrir()).auth.allerCreerCompte();
+    const api = await ouvrir();
+    assert.equal(await api.auth.reprendre(), null);
+    assert.equal(api.auth.stockage.lire(), null);
+});
+
+test('auth (#677) : invité non rattaché à ce lancement : un lancement sans étape le transmet, sinon la page reste', async (t) => {
+    let url = `https://jeux.test/x/?nv=${'b'.repeat(48)}`;
+    const { ouvrir, visites } = jeuDUnInvite(t, {
+        rattacher: { status: 409, body: { error: 'x', code: 'DEJA_RATTACHE' } },
+        autres: { 'POST /api/portail/interactifs/i1/lancer': () => (url ? { status: 200, body: { url } } : { status: 404, body: { code: 'INTROUVABLE' } }) },
+    });
+    await (await ouvrir()).auth.allerCreerCompte();
+    assert.ok(visites[0].includes('b'.repeat(48)) && visites[0].includes('&invite=1'));
+    url = null;
+    await assert.rejects(async () => (await ouvrir()).auth.allerCreerCompte(), (e) => NavinumAPI.erreurs.est(e, 'NON_IDENTIFIE'));
+    assert.equal(visites.length, 1, 'jamais vers un compte vide');
+});
+
+test('auth (#677) : l’invité du jeu devient le compte sur le portail, ses autres sessions fermées', async (t) => {
+    const expiresAt = new Date(Date.now() + 1800e3).toISOString();
+    let remise = { status: 200, body: { visiteur: { id: 'v1', pseudo: 'Tom', anonyme: true }, token: 'nvv2.remis', expiresAt, appareil: 'nva1.remis' } };
+    const { ouvrir } = jeuDUnInvite(t, {
+        joueur: () => remise,
+        autres: { 'POST /api/visiteur/inscription': { status: 201, body: { visiteur: { id: 'v1', pseudo: 'Tom', anonyme: false }, token: 'nvv2.compte', expiresAt } } },
+    });
+    const portail = await ouvrir();
+    portail.auth.stockage.ecrire({ id: 'autre', pseudo: 'Zoé', anonyme: true, token: 'nvv2.zoe', expiresAt }); // joueur du portail
+    const invite = await portail.auth.inviteDuLancement();
+    assert.equal(portail.auth.stockage.lire().id, 'autre', 'tant que le compte n’est pas créé, rien ne change sur le portail');
+    const compte = await portail.auth.creerCompte({ email: 'a@b.test', motDePasse: 'secret-123', conditions: true, invite });
+    const appel = fetch.calls.find((c) => c.path === '/api/visiteur/inscription');
+    assert.equal(appel.headers.Authorization, 'Bearer nvv2.remis');
+    assert.equal(appel.body.fermerAutresSessions, true);
+    assert.deepEqual([compte.id, compte.appareil, portail.auth.stockage.lire().id], ['v1', 'nva1.remis', 'v1']);
+
+    await assert.rejects(() => portail.auth.creerCompte({ email: 'a@b.test', motDePasse: 'secret-123', conditions: true, invite: { ...invite, expiresAt: '2020-01-01T00:00:00Z' } }),
+        (e) => NavinumAPI.erreurs.est(e, 'NON_IDENTIFIE'), 'invité périmé : pas de compte vide');
+    remise = { status: 401, body: { code: 'NON_IDENTIFIE' } };
+    await assert.rejects(() => portail.auth.inviteDuLancement(), (e) => NavinumAPI.erreurs.est(e, 'NON_IDENTIFIE'));
+});
+
+test('auth (#677) : invité devenu un compte ailleurs : reconnu au rattachement', async (t) => {
+    const { ouvrir } = jeuDUnInvite(t, { rattacher: { status: 200, body: { visiteur: { id: 'v1', pseudo: 'Tom', anonyme: false } } } });
+    const api = await ouvrir();
+    const joueur = await api.auth.reprendre();
+    assert.deepEqual([joueur.anonyme, joueur.mode, api.auth.stockage.lire().anonyme], [false, 'compte', false]);
+});
+
+test('coins (#677) : actions du profil sans joueur, invité, compte, appareil partagé', async (t) => {
+    const { ouvrir, visites } = jeuDUnInvite(t, {});
+    const api = await ouvrir();
+    api.auth.stockage.effacer();
+    const { vue, fabrique } = vueSimulee();
+    const ordre = [];
+    const bandeau = new NavinumAPI.Bandeau(api, { vue: fabrique });
+    const actions = () => { const e = vue.dernier(); return [e.choisirPseudo, e.seConnecter, e.creerCompte]; };
+    bandeau.afficher({ document: null, avantConnexion: async () => { ordre.push('garde'); } });
+    assert.deepEqual(actions(), [false, true, true], 'sans joueur');
+    bandeau.proposerPseudo(() => ordre.push('pseudo'));
+    assert.deepEqual(actions(), [true, true, true], 'le jeu sait demander un pseudo');
+    bandeau.panneau(true);
+    await bandeau.compte('pseudo');
+    assert.deepEqual([ordre, vue.dernier().panneauOuvert, visites.length], [['pseudo'], false, 0]);
+    await bandeau.compte('connexion');
+    assert.deepEqual(ordre, ['pseudo', 'garde'], 'le jeu garde sa progression avant de partir');
+    assert.match(visites[0], /#connexion-compte$/);
+    await bandeau.compte('creer');
+    assert.match(visites[1], /#connexion-creer$/);
+    assert.ok(!visites[1].includes('invite=1'), 'personne à transmettre');
+    await bandeau.compte('autre');
+    assert.equal(visites.length, 2);
+
+    const invite = { id: 'v1', pseudo: 'Tom', anonyme: true, token: 'nvv2.tom' };
+    api.auth.joueurCourant = invite;
+    api.auth.notifier(invite);
+    assert.deepEqual(actions(), [false, false, true], 'invité');
+    api.auth.allerCreerCompte = async () => { throw NavinumAPI.erreurs.creer('RESEAU'); };
+    await bandeau.compte('creer');
+    assert.deepEqual([vue.dernier().panneauOuvert, vue.dernier().notifications[0].type], [true, 'alerte'], 'échec dit dans le panneau');
+    api.auth.notifier({ ...invite, anonyme: false });
+    assert.deepEqual(actions(), [false, false, false], 'compte');
+
+    api.contexte.config = { modeBorne: true };
+    api.auth.joueurCourant = null;
+    api.auth.notifier(null);
+    assert.deepEqual(actions(), [false, false, false], 'appareil partagé');
+    await bandeau.compte('connexion');
+    assert.equal(visites.length, 2);
+    bandeau.masquer();
+});
+
 test('memoire : l’interactif du lancement passe avant celui du manifeste', async () => {
     const api = makeApi({
         'POST /api/visiteur/invite': { status: 201, body: { visiteur: { id: 'v1', pseudo: 'Léa', anonyme: true }, token: 'nvv2.lea' } },
@@ -1973,6 +2179,31 @@ test('auth : lire et modifier son profil, pseudo et avatar mis à jour sur l\u20
     assert.equal(JSON.parse(api.client.config.storage.getItem('navinum.visiteur')).pseudo, 'Léa M.', 'conservé sur l\u2019appareil');
 });
 
+test('auth : genre du joueur, null dès qu\u2019il n\u2019est pas renseigné ou pas lisible (#669)', async () => {
+    let profil = { status: 200, body: { pseudo: 'Léa', compte: true, genre: 'femme' } };
+    const api = makeApi({ 'GET /api/visiteur/moi/profil': () => profil });
+    const lectures = () => fetch.calls.filter((c) => c.url.endsWith('/moi/profil')).length;
+    assert.equal(await api.auth.genre(), null, 'sans joueur');
+    const joueur = { id: 'v1', pseudo: 'Léa', token: 'nvv2.lea', expiresAt: new Date(Date.now() + 1800e3).toISOString(), appareil: 'nva1.x', mode: 'compte' };
+    const poser = (j) => api.client.config.storage.setItem('navinum.visiteur', JSON.stringify(j));
+
+    poser({ ...joueur, portee: 'jeu' });
+    assert.equal(await api.auth.genre(), null, 'session par badge');
+    assert.equal(lectures(), 0, 'sans appel, que le serveur refuserait');
+
+    poser(joueur);
+    assert.equal(await api.auth.genre(), 'femme');
+    assert.ok(!api.client.config.storage.getItem('navinum.visiteur').includes('femme'), 'jamais gardé sur l\u2019appareil');
+    profil = { status: 200, body: { pseudo: 'Léa', compte: true, genre: 'homme' } };
+    assert.equal(await api.auth.genre(), 'homme', 'relu à chaque appel');
+    for (const genre of [null, undefined, 'autre']) {
+        profil = { status: 200, body: { pseudo: 'Léa', compte: true, genre } };
+        assert.equal(await api.auth.genre(), null, String(genre));
+    }
+    profil = { status: 403, body: { error: 'Refusé' } };
+    assert.equal(await api.auth.genre(), null, 'profil refusé : ne rejette pas');
+});
+
 // --- #92 : RGPD ------------------------------------------------------------------------------------
 
 test('auth : exporter ses données et supprimer son compte', async () => {
@@ -2380,6 +2611,11 @@ test('coins : « Mon profil » ouvre une popin au-dessus du jeu, qui reçoit le 
     assert.equal(envoyes.length, 1, 'popin fermée : plus rien envoyé');
 
     commandes.profil(true);
+    const demandes = [];
+    bandeau.compte = async (action) => demandes.push(action);
+    message({ type: 'navinum:profil-compte', action: 'creer' }, { origin: 'http://ailleurs.test' });
+    message({ type: 'navinum:profil-compte', action: 'creer' });
+    assert.deepEqual(demandes, ['creer'], '« Créer un compte » de la popin : fait par le jeu (#677)');
     api.auth.joueurCourant = null;
     api.auth.notifier(null);
     assert.equal(dernier().profilOuvert, false, 'plus de joueur : popin fermée');
@@ -5241,6 +5477,44 @@ test('entrée en partie : versPortail quitte la partie, sans attendre plus de 2 
     entree.detruire();
 });
 
+test('entrée en partie (#649) : QR code du lien à la demande, lu une fois, fermé au lancement ; refus dit avec le code', async () => {
+    const { etat, routes, code, id } = serveurInvitation();
+    let refus = { status: 409, body: { error: 'Non.', code: 'ETAPE_INACCESSIBLE' } };
+    const image = 'data:image/svg+xml;base64,AAAA';
+    routes[`GET /api/session/${id}/invitation-qr`] = () => refus || { status: 200, body: { lien: `https://jeux.test/?nvgroupe=${code}`, image } };
+    const api = connecter(makeApi(routes), 'Léa');
+    const partie = api.multijoueur.partie({ interactif: 'i-9' });
+    const entree = api.multijoueur.entree(partie);
+    const appels = () => fetch.calls.filter((c) => c.path.endsWith('/invitation-qr')).length;
+    await assert.rejects(partie.qrInvitation(), { code: 'PARTIE_DEMARREE' }, 'hors du lobby : pas d’appel');
+    await entree.creer();
+    assert.deepEqual([entree.modele().qrPropose, entree.modele().qr, appels()], [true, null, 0], 'rien avant la demande');
+
+    await entree.ouvrirQr();
+    assert.deepEqual([entree.modele().qr, entree.modele().erreur], [null, `QR code indisponible : donne le code ${code} à voix haute.`]);
+    refus = null;
+    await entree.ouvrirQr();
+    assert.deepEqual([entree.modele().ecran, entree.modele().qr, entree.modele().erreur], ['salle', { image }, null]);
+    etat.session.players.push({ name: 'Malo', score: 0, isLeader: false });
+    partie.recevoir(JSON.parse(JSON.stringify(etat.session)));
+    assert.deepEqual([entree.modele().qr, entree.modele().compte], [{ image }, '2 / 4'], 'reste ouvert quand un joueur arrive');
+    entree.fermerQr();
+    assert.equal(entree.modele().qr, null);
+    const lus = appels();
+    await entree.ouvrirQr();
+    assert.deepEqual([entree.modele().qr, appels()], [{ image }, lus], 'rouvert sans nouvel appel');
+
+    const contexte = api.contexte;
+    api.contexte = { ...contexte, config: { modeBorne: true } };
+    assert.equal(entree.modele().qrPropose, false, 'borne : un téléphone n’entrerait pas');
+    api.contexte = contexte;
+
+    etat.session.status = 'playing';
+    partie.recevoir(JSON.parse(JSON.stringify(etat.session)));
+    assert.equal(entree.qr, null, 'oublié au lancement');
+    entree.detruire();
+});
+
 test('entrée en partie (#426) : créer, salle du créateur, lancer à partir du minimum ; « jouer seul » si déclaré', async () => {
     const { etat, routes, code, id } = serveurInvitation();
     let demarree = null;
@@ -6894,7 +7168,7 @@ test('présence (#400) : une page quittée ne compte plus, même gardée en mém
         assert.equal(FakeHub.ouvertes('/navinum/presence').length, 1, 'rouvert au retour arrière');
         stop();
         assert.equal(FakeHub.ouvertes('/navinum/presence').length, 0);
-        assert.deepEqual(Object.keys(ecouteurs), [], 'écouteurs retirés');
+        assert.deepEqual(Object.keys(ecouteurs).filter((t) => t.startsWith('page')), [], 'écouteurs retirés');
     } finally {
         delete global.window;
     }

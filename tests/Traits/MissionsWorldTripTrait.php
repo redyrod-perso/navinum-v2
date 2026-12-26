@@ -112,7 +112,8 @@ trait MissionsWorldTripTrait
         }
         $manifeste = (string) file_get_contents(static::getContainer()->getParameter('kernel.project_dir').'/public/interactifs/321b5d33-b5da-446b-9b93-089f113df25a/navinum.json');
         foreach ($this->voyage['destinations'][0]['missions'] as $mission) {
-            $this->assertStringNotContainsString($mission['id'], $manifeste);
+            // L'identifiant entier : un emplacement de la scène peut porter le même mot (« scène/emplacement »)
+            $this->assertStringNotContainsString('"'.$mission['id'].'"', $manifeste);
         }
     }
 }

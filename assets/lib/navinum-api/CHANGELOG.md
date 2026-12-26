@@ -7,11 +7,80 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.107.0] - 2026-12-26
+
+### Changed
+- Version commune des travaux menés en parallèle (0.101.0 à 0.106.0) : QR code d'invitation, image des étapes, genre facultatif, jeu
+  sans joueur, session expirée. Rien de plus à changer dans les jeux (#678).
+
+## [0.106.0] - 2026-12-26
+
+### Added
+- **Session expirée pendant un jeu** (#671) : reprise en silence sur le même appareil, pour le même joueur, puis l'appel est rejoué une
+  seule fois. Avant l'appel si l'expiration est connue, sur un refus `NON_IDENTIFIE` sinon, et au retour sur l'onglet ou à la sortie de
+  veille. Rien à coder. Jamais sur un écran du musée, en mode borne, après une déconnexion ou « Ce n'est pas moi », ni pour les appels de
+  fond d'une page laissée seule (5 minutes sans geste).
+- Reprise refusée (appareil révoqué, compte déconnecté partout) : la librairie affiche « Ta session a expiré », avec « Me reconnecter »
+  (retour au jeu ensuite) et « Continuer la visite ». `api.auth.surSessionPerdue({ perdue, continuer })` prévient le jeu.
+
+### Changed
+- Le refus d'un appel sans joueur dit « Identifie-toi pour jouer. » et ne parle plus de groupe à quelqu'un qui joue seul.
+- Temps réel d'une partie et invitations : un abonnement refusé pendant que personne n'est devant la page reprend au premier geste, au
+  lieu de s'arrêter.
+
+### Fixed
+- Session perdue en pleine partie : la partie gardée sur l'appareil reste celle de son joueur, qui la retrouve en se reconnectant.
+
+## [0.105.0] - 2026-12-26
+
+### Added
+- Panneau du profil : un visiteur **sans joueur** y trouve « Se connecter » et « Créer un compte », un **invité** « Créer un compte ».
+  L'écran du portail s'ouvre puis ramène au jeu. Rien à coder ; jamais en mode borne ni sur un écran du musée (#677).
+- `api.bandeau.proposerPseudo(fonction)` : « Choisir un pseudo » dans ce panneau, pour un jeu qui s'ouvre sans joueur.
+- `api.bandeau.afficher({ avantConnexion })` : garder la progression avant de partir se connecter (par défaut `avantPortail`).
+- `api.auth.allerCreerCompte()` : un invité devient un compte sur le portail en gardant XP, médailles et mémoire du jeu.
+
+### Changed
+- `api.auth.reprendre()` et `exigerJoueur()`, au retour de la connexion du portail : le joueur qui s'y est connecté passe avant celui
+  de l'appareil. S'il a renoncé, le joueur de l'appareil est revérifié auprès du serveur.
+- Un invité devenu un compte ailleurs est reconnu comme tel au lancement suivant (`joueur.anonyme`, `joueur.mode`).
+
+### Fixed
+- « Créer un compte » dans la popin du profil créait un compte vide : c'est maintenant l'invité du jeu qui le devient.
+
+## [0.104.0] - 2026-12-26
+
+### Added
+- `api.memoire.mettreEnAttente(etat)`, `attente()` et `oublierAttente()` : ce qu'un visiteur a fait **sans joueur**, gardé dans l'onglet
+  jusqu'à ce qu'il choisisse un pseudo ou se connecte. Jamais en mode borne ni sur un écran du musée ; effacé par la déconnexion et « Ce
+  n'est pas moi » (#677).
+- `api.auth.allerSeConnecter({ retour, rubrique })` : connexion du portail avec retour au jeu, pour un jeu qui s'ouvre sans joueur. On
+  peut y renoncer et redemander aussitôt, contrairement à `exigerJoueur()`.
+
+### Changed
+- `api.dejaVu` : les clés marquées sans joueur passent au joueur qui se connecte ensuite dans la même page (pas sur un écran du musée).
+
+## [0.103.0] - 2026-12-26
+
+### Added
+- `api.auth.genre()` : genre que le joueur a indiqué dans son profil (`'femme'`, `'homme'`), ou `null` (non renseigné, sans joueur,
+  invité, joueur venu par un badge, profil illisible). Facultatif et privé : prévoir un rendu pour `null`, ne pas l'envoyer aux autres
+  joueurs (#669).
+- `api.auth.profil()` et `api.auth.modifierProfil()` : champ `genre` (chaîne vide pour l'effacer), comptes seulement.
+
 ## [0.102.0] - 2026-12-26
 
 ### Added
 - `api.portail.catalogue()` : chaque étape porte son `image` (#650), `{ adresse, texteAlternatif, origine }`, ou null. `origine` :
   `etape` (image propre à l'étape) ou `interactif` (celle du jeu). `interactif.image` ne change pas.
+
+## [0.101.0] - 2026-12-25
+
+### Added
+- Salle d'attente du créateur : bouton « QR code » (#649). Quelqu'un à côté scanne le lien d'invitation et entre dans la partie ; le
+  QR code s'ouvre à la demande, par-dessus la salle, avec le code et le nombre de joueurs arrivés. Pas de bouton sur une borne
+  (`modeBorne`) : sa partie ne se rejoint pas depuis un téléphone. Rien à changer dans les jeux.
+- `partie.qrInvitation()` et `api.sessions.invitationQr()` : le même QR code (`{ lien, image }`) pour un écran propre au jeu.
 
 ## [0.100.0] - 2026-12-25
 

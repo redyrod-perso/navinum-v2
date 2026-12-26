@@ -34,6 +34,9 @@ export const reglages = JSON.parse(document.body?.dataset.reglages || '{}');
 /** Phrases de présence d'un mode : celui de la page, ou celui d'une exposition dont parle une page commune (#313). */
 export const textesPresence = (mode = reglages.mode) => reglages.presence?.[mode];
 
+/** Le jeu qui encadre la page sait-il demander un pseudo sur place (#677) ? Connu après {@link joueurDuJeu}. */
+export let jeuDemandePseudo = false;
+
 /** Champs du joueur acceptés du jeu (ceux que la librairie conserve d'un joueur, sans rien d'autre). */
 const CHAMPS_JOUEUR = ['id', 'pseudo', 'token', 'expiresAt', 'appareil', 'anonyme', 'mode', 'avatar', 'avatarReglages'];
 
@@ -56,6 +59,7 @@ export function joueurDuJeu(delai = 5000) {
             if (event.source !== window.parent || event.origin !== ORIGINE_JEU) return;
             if (event.data?.type !== 'navinum:profil-joueur') return;
             const recu = event.data.joueur;
+            jeuDemandePseudo = event.data.pseudo === true;
             if (!recu || typeof recu.token !== 'string' || !recu.token || typeof recu.pseudo !== 'string') return fin(null);
             const joueur = Object.fromEntries(CHAMPS_JOUEUR.filter((c) => recu[c] !== undefined).map((c) => [c, recu[c]]));
             stockageDuJeu.setItem('navinum.visiteur', JSON.stringify(joueur));
@@ -72,6 +76,16 @@ export function profilModifiePourLeJeu(profil) {
     if (!ORIGINE_JEU || window.parent === window) return;
     const { pseudo, avatar, avatarReglages } = profil || {};
     window.parent.postMessage({ type: 'navinum:profil-modifie', profil: { pseudo, avatar, avatarReglages } }, ORIGINE_JEU);
+}
+
+/**
+ * Demande au jeu qui encadre la page de quitter le profil pour « pseudo » (son panneau), « connexion » ou « creer » (#677) : l'écran
+ * de connexion s'ouvre à la place du jeu, qui a d'abord gardé la progression, jamais dans la popin. Faux hors d'un jeu.
+ */
+export function demanderCompteAuJeu(action) {
+    if (!ORIGINE_JEU || window.parent === window) return false;
+    window.parent.postMessage({ type: 'navinum:profil-compte', action }, ORIGINE_JEU);
+    return true;
 }
 
 /** Étapes connues de la page (titre, exposition…), écrites par le serveur dans #portail-etapes. */
