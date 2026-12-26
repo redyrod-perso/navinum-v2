@@ -1822,6 +1822,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Lot 9, partie 8/9 (#666) : Nantes, la vie de la ville** : passants, fiacres, charrettes, gabares, bateaux plats, voyageurs du tramway, comme à
   Bordeaux. Deux nouveautés dans la section `vie` du plan : `postes` (groupes immobiles d'un marché ou d'un chantier, avec étals et paniers, qui
   arrêtent le joueur) et le circuit `bateau-plat`. Les matières de cette vie sont figées, dans toutes les villes. Manifeste 0.79.0. **Socle : rien.**
+- **Lot 9, partie 9/9 (#667) : Nantes, les missions** : parcours `nantes-1880` du jeu de données (7 personnages, 6 objets, 4 missions en
+  Explorateur, 2 en Découverte), dix pages de carnet, scène proposée dans l'admin. Événement `monuments.decouverts.nantes`, médailles « Premiers pas
+  à Nantes » et « Nantes 1880 », formes d'objets `feuilles` et `maillet`. Tests : `JeuWorldTripNantesMissionsTest`. Manifeste 0.80.0. **Socle : rien.**
 - **Bordeaux, finitions 1/2 (#584)** : deux tentes, une baraque et un abri ouvert sur les quais, d'après deux vues anciennes (section
   `abris` de `1880.json`) ; 28 voies au nom sans doute postérieur à 1880 restent tracées, sans nom ni plaque (`nom` nul dans `rues`).
   Manifeste 0.56.0. **Socle : rien.**

@@ -22,6 +22,7 @@ import { destinationsDepuis } from '../src/logique/ferry.js';
 import { projeterSurTrace } from '../src/logique/ligne.js';
 import { PORTEE } from '../src/logique/proximite.js';
 import { lireQuartiers, quartierDe, quartiersFermes } from '../src/logique/quartiers.js';
+import { planDuNiveau } from '../src/logique/niveaux.js';
 import { dansPolygone, fusionnerReliefs, hauteurSol, lireRampes, lireTerrain } from '../src/logique/terrain.js';
 import { FORMES_CIRCUIT, FOULE, POSTE, habitants, lireVie, obstaclesDesPostes, positionCircuit, positionPassant, vehiculesDesCircuits } from '../src/logique/vie.js';
 import { APPARENCES } from '../src/logique/voyage.js';
@@ -100,13 +101,36 @@ function marcher(depart, cible) {
     return assert.fail('trajet sans fin');
 }
 
-test('Nantes : le plan a les quartiers de quartiers.json, publiés, au plus 11,67 Mo chacun ; scène en préparation', () => {
-    assert.equal(plan.enPreparation, true);
+test('Nantes : le plan a les quartiers de quartiers.json, publiés, au plus 11,67 Mo chacun', () => {
     assert.deepEqual(plan.quartiers.map(({ id, nom, polygone }) => ({ id, nom, polygone })),
         decoupage.quartiers.map(({ id, nom, polygone }) => ({ id, nom, polygone })));
     for (const q of plan.quartiers) {
         for (const r of [q.modele, q.allege, q.terrain]) assert.ok(ressources[r], `${r} non déclarée`);
         assert.ok(ressources[q.modele].taille <= 11.67e6, `${q.nom} : ${ressources[q.modele].taille} octets`);
+    }
+});
+
+test('Nantes est proposée dans l’admin (#667), avec tous ses emplacements', () => {
+    assert.equal(plan.enPreparation, undefined);
+    const { properties } = lire('../public/navinum.json').configSchema.properties.destinations.items;
+    assert.ok(properties.scene.enum.includes('nantes'));
+    for (const e of plan.emplacements) assert.ok(properties.pnj.items.properties.emplacement.enum.includes(`nantes/${e.id}`), e.id);
+});
+
+test('voyage (#667) : chaque emplacement est dans son quartier ; Découverte reste au cœur du port', () => {
+    const prevus = {
+        q1: ['place-du-commerce', 'petite-hollande', 'rue-kervegan', 'quai-turenne', 'billet-commerce', 'cale-de-la-petite-hollande'],
+        q2: ['salorges', 'atelier-du-ferblantier', 'caisse-de-fer-blanc', 'caisse-de-sardines'],
+        q3: ['place-graslin'],
+        q4: ['cathedrale', 'chantier-de-la-cathedrale'],
+    };
+    const decouverte = planDuNiveau(plan, 'decouverte');
+    assert.deepEqual(decouverte.quartiers.map((q) => q.id), ['q1']);
+    for (const [q, ids] of Object.entries(prevus)) {
+        for (const id of ids) {
+            assert.equal(quartierDe(plan.quartiers, plan.emplacements.find((e) => e.id === id)), q, id);
+            assert.equal(decouverte.emplacements.some((e) => e.id === id), q === 'q1', id);
+        }
     }
 });
 

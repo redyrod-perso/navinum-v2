@@ -190,9 +190,11 @@ départ, ses emplacements, sa sortie et leurs chemins, et que le manifeste est �
 | `cordage` | rouleau de cordage de chanvre (#493) |
 | `billet` | billet de tramway contre un pavé, bien plus grand que nature (#557) |
 | `baril` | baril de pruneaux ouvert (#557) |
-| `plan` | plan du bassin à flot, déroulé sur une caisse (#557) |
+| `plan` | plan d'un fleuve et d'un bassin, déroulé sur une caisse (#557) |
 | `fagot` | fagot de merrain, lié par deux cordes (#557) |
 | `barrique` | barrique cerclée, debout (#557) |
+| `feuilles` | feuilles de fer-blanc empilées, une boîte ronde dessus (#667) |
+| `maillet` | maillet et ciseau du tailleur, sur un bloc de pierre (#667) |
 
 | Apparence (`apparence`) | Personnage teint (`APPARENCES` de `voyage.js`) |
 |---|---|
@@ -2735,3 +2737,26 @@ Fluidité, sans (`?sansvie`) puis avec la vie (`parcours.mjs`, cinq points, un s
 
 Point faible : de la Petite-Hollande vers la ville, en paysage, le **décor seul** fait déjà 265 k triangles pour un budget de 250 k au cran
 « basse » ; la vie en ajoute 24 k. Le jeu y tient 30 i/s.
+
+## Lot 9, partie 9/9 : Nantes, missions, personnages, objets et carnet (#667)
+
+Le parcours **« Nantes vers 1880 »** (`nantes-1880`) du jeu de données : 7 personnages, 6 objets, 6 missions, 10 pages de carnet. Textes validés
+dans le ticket, repris mot pour mot ; faits et sources dans #658. La scène n'est plus `enPreparation` : elle est proposée dans l'admin.
+
+| Mission (`id`) | Niveau | Personnage | Étapes | Quartiers |
+|---|---|---|---|---|
+| Le tramway sans chevaux (`tramway-sans-chevaux`) | Explorateur | Auguste | dialogue, collecte (billet), quiz (Bourse) | q1 |
+| La boîte de sardines (`boite-de-sardines`) | Explorateur | Perrine | dialogue, collectes (fer-blanc, sardines), quiz (escalier) | q2 |
+| Les visages de pierre (`visages-de-pierre`) | Explorateur | Anselme | dialogue, collecte (registre), quiz | q1 |
+| Le plus long chantier de Nantes (`chantier-de-la-cathedrale`) | Explorateur | Mathurin | dialogue, collecte (maillet), quiz (château), quiz (fontaine) | q4, q3 |
+| Le tramway sans chevaux (`tramway-decouverte`) | Découverte | Auguste | dialogue, quiz (Bourse) | q1 |
+| L'île au milieu de la ville (`ile-au-milieu-de-la-ville`) | Découverte | Jeanne | dialogue, collecte (plan) | q1 |
+
+- **Ton** : aucune plaisanterie autour du registre et des « Visages de pierre ». Les phrases de Lou y sont celles de toutes les missions.
+- **Emplacements** : onze de plus, libres, atteints à pied, hors des rails, des passants et des fiacres. Le plan est au bas de la cale de la
+  Petite-Hollande, l'atelier du ferblantier à 80 m des Salorges : **places plausibles**, pas des faits.
+- **Carnet** : dix pages, quatre en Découverte. Événement `monuments.decouverts.nantes` ; médailles « Premiers pas à Nantes » et « Nantes 1880 ».
+- **Formes d'objets** : `feuilles` et `maillet`, dans `objets.glb`, commun à toutes les scènes (250 → 276 Ko). Aucune ressource à publier.
+- **Image du parcours** : aquarelle de Turner, vers 1830, prise de l'île Feydeau (domaine public, créditée dans le jeu de données).
+- **Tests** : `JeuWorldTripNantesMissionsTest` (chaque mission jouée contre le serveur, faisable quand vient son tour),
+  `JeuWorldTripGamificationTest` (médailles), `tests/monuments.test.js`, `tests/nantes.test.js`. Manifeste **0.80.0**. Socle et librairie : rien.

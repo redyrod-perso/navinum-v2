@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" role="img" aria-label="Dessin : un maillet et un ciseau sur un bloc de pierre">
+  <!-- WorldTrip (#667) : dessin de la forme « maillet », CC0 (voir LICENCE-GRAPHISMES.md) -->
+  <ellipse cx="82" cy="108" rx="62" ry="8" fill="#c4ad86"/>
+  <g stroke="#3a2a1a" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M24 66 h112 v38 h-112 z" fill="#cfc4ab"/>
+    <path d="M24 66 l12 -12 h112 l-12 12 z" fill="#e6dcc6"/>
+    <path d="M136 66 l12 -12 v36 l-12 14 z" fill="#b3a78c"/>
+    <path d="M36 34 h62 v10 h-62 z" fill="#b98a5a"/>
+    <path d="M94 18 h34 l-4 40 h-26 z" fill="#8a5a34"/>
+    <path d="M44 56 h40 l10 -3 v10 l-10 -2 h-40 z" fill="#7d8287"/>
+  </g>
+</svg>

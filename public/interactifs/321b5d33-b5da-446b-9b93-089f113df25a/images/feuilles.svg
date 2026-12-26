@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" role="img" aria-label="Dessin : des feuilles de fer-blanc empilées">
+  <!-- WorldTrip (#667) : dessin de la forme « feuilles », CC0 (voir LICENCE-GRAPHISMES.md) -->
+  <ellipse cx="82" cy="108" rx="62" ry="8" fill="#c4ad86"/>
+  <g stroke="#3a2a1a" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M38 92 h16 v14 h-16 z M106 92 h16 v14 h-16 z" fill="#8a5a34"/>
+    <path d="M18 84 h122 v8 h-122 z M24 76 h122 v8 h-122 z M16 68 h122 v8 h-122 z" fill="#9aa5ac"/>
+    <path d="M36 50 h112 l-12 18 h-116 z" fill="#d3dade"/>
+    <path d="M78 26 v30 a20 6 0 0 0 40 0 v-30 z" fill="#d3dade"/>
+    <ellipse cx="98" cy="26" rx="20" ry="6" fill="#eef2f4"/>
+    <path d="M44 61 l8 -7 M54 61 l8 -7" fill="none" stroke="#ffffff" stroke-width="3"/>
+  </g>
+</svg>

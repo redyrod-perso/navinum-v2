@@ -2,7 +2,7 @@
 Formes des objets à ramasser (#373, #387) : cagette de citrons, amphore d'huile, panier en osier, filet de pêche roulé,
 jarre et grand coquillage, en low poly coloré ; pour Marseille vers 1880 (#493) : registre posé sur une caisse, caisse
 de poissons et rouleau de cordage ; pour Bordeaux vers 1880 (#557) : billet de tramway, baril de fruits secs, plan
-déroulé, fagot de merrain et barrique.
+déroulé, fagot de merrain et barrique ; pour Nantes vers 1880 (#667) : feuilles de fer-blanc, maillet et ciseau.
 
     blender -b -P outils/blender/objets.py      # depuis interactifs/worldtrip → public/modeles/objets.glb
 
@@ -21,6 +21,10 @@ import commun as c  # noqa: E402
 c.vider_scene()
 
 M = {
+    'fer-blanc': c.materiau('fer-blanc', '#d3dade'),
+    'fer-blanc-ombre': c.materiau('fer-blanc-ombre', '#9aa5ac'),
+    'pierre': c.materiau('pierre', '#cfc4ab'),
+    'pierre-claire': c.materiau('pierre-claire', '#e6dcc6'),
     'ombre': c.materiau('ombre', '#c4ad86'),
     'bois': c.materiau('bois', '#8a5a34'),
     'bois-clair': c.materiau('bois-clair', '#b98a5a'),
@@ -229,5 +233,32 @@ for i, (y, r) in enumerate(((0.03, 0.295), (0.14, 0.322), (0.3, 0.352), (0.6, 0.
     parts.append(c.cylindre(f'cercle-barrique-{i}', 0, 0, y, y + 0.045, r, M['fer'], cotes=14))
 parts.append(c.disque('fond-barrique', 0, 0, 0.25, M['bois'], y=0.955, cotes=14))
 c.joindre('barrique', parts)
+
+# --- feuilles de fer-blanc empilées sur deux tasseaux, quelques-unes de travers, et une boîte ronde (70 × 50 cm, 42 cm de haut) --
+parts = [c.dalle('ombre-feuilles', -0.36, -0.26, 0.46, 0.34, M['ombre'], y=0.004)]
+for k, x in enumerate((-0.24, 0.18)):
+    parts.append(c.boite(f'tasseau-{k}', (x, 0, -0.22), (x + 0.07, 0.08, 0.22), M['bois']))
+for i in range(9):
+    dx, dz = 0.02 * ((i * 2) % 3 - 1), 0.015 * ((i * 5) % 4 - 1.5)
+    parts.append(c.boite(f'feuille-{i}', (-0.32 + dx, 0.08 + i * 0.018, -0.22 + dz), (0.32 + dx, 0.092 + i * 0.018, 0.22 + dz),
+                         M['fer-blanc'] if i % 2 == 0 else M['fer-blanc-ombre']))
+# Une boîte déjà faite, posée sur la pile : on comprend à quoi servent les feuilles
+parts.append(c.cylindre('boite-ronde', 0.14, 0.02, 0.236, 0.4, 0.11, M['fer-blanc'], cotes=14))
+for k, y in enumerate((0.236, 0.392)):
+    parts.append(c.cylindre(f'cordon-{k}', 0.14, 0.02, y, y + 0.02, 0.117, M['fer-blanc-ombre'], cotes=14))
+c.joindre('feuilles', parts)
+
+# --- maillet et ciseau du tailleur de pierre, sur un bloc de tuffeau (60 × 44 cm, 55 cm de haut) ----------------------------
+parts = [c.dalle('ombre-maillet', -0.33, -0.24, 0.42, 0.34, M['ombre'], y=0.004)]
+parts.append(c.boite('bloc', (-0.3, 0, -0.22), (0.3, 0.34, 0.22), M['pierre']))
+parts.append(c.boite('bloc-taille', (-0.27, 0.34, -0.19), (0.27, 0.36, 0.19), M['pierre-claire']))
+# Maillet couché : la tête ronde debout au bout du bloc, le manche vers la gauche
+parts.append(c.cylindre('tete-maillet', 0.13, -0.05, 0.36, 0.55, 0.085, M['bois'], cotes=12, rayon_haut=0.105))
+parts.append(c.boite('manche-maillet', (-0.24, 0.435, -0.072), (0.06, 0.479, -0.028), M['bois-clair']))
+parts.append(c.boite('cale-manche', (-0.23, 0.36, -0.08), (-0.18, 0.435, -0.02), M['pierre-claire']))
+# Ciseau de fer, à plat devant
+parts.append(c.boite('ciseau', (-0.17, 0.36, 0.09), (0.13, 0.385, 0.12), M['fer']))
+parts.append(c.boite('tranchant', (0.13, 0.36, 0.08), (0.19, 0.375, 0.13), M['fer']))
+c.joindre('maillet', parts)
 
 c.exporter('objets.glb')
