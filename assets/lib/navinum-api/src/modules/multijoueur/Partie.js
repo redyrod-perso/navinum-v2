@@ -910,6 +910,23 @@ export class Partie {
     }
 
     /**
+     * Créateur seulement, dans le lobby (#649) : QR code du lien d'invitation, à montrer à quelqu'un à côté, qui le
+     * scanne et entre dans la partie. Les écrans communs ({@link Entree}) le proposent déjà.
+     *
+     * @returns {Promise<{lien: string, image: string}>} `image` : à donner au `src` d'une image
+     * @throws {NavinumAPIError} `NON_LEADER`, `PARTIE_DEMARREE`, `ETAPE_INACCESSIBLE` (partie injouable depuis un autre
+     *         appareil : borne, exposition terminée), `TROP_DE_REQUETES`
+     * @example
+     * const { image } = await partie.qrInvitation();
+     * document.querySelector('#qr').src = image;
+     */
+    async qrInvitation() {
+        if (this.courant.etape !== 'lobby') throw erreurs.creer('PARTIE_DEMARREE');
+        if (!this.courant.leader) throw erreurs.creer('NON_LEADER');
+        return this.surveiller(this.api.sessions.invitationQr(this.courant.groupe, this.joueur()));
+    }
+
+    /**
      * Accepte une invitation nominative reçue (#426, {@link Invitations}) : le joueur entre dans la partie, à la place
      * qui lui était réservée (comme {@link Partie#rejoindreParCode}).
      *

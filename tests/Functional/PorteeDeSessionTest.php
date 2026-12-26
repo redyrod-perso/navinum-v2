@@ -39,7 +39,7 @@ final class PorteeDeSessionTest extends WebTestCase
         'api_session_create', 'api_session_join', 'api_session_code_join', 'api_session_reglages', 'api_session_exclure',
         'api_session_abonnement', 'api_session_journal', 'api_session_signal', 'api_session_vocal', 'api_session_vocal_lire',
         'api_session_vocal_signaler', 'api_session_etat_lire', 'api_session_etat_ecrire', 'api_session_get', 'api_session_leave',
-        'api_session_part', 'api_session_start', 'api_session_epreuve', 'api_session_terminer', 'api_session_verifier',
+        'api_session_invitation_qr', 'api_session_part', 'api_session_start', 'api_session_epreuve', 'api_session_terminer', 'api_session_verifier',
         'api_session_indice', 'api_session_passer', 'api_session_commencer', 'api_session_fin', 'api_session_score',
     ];
 

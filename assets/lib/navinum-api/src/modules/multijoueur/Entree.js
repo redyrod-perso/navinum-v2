@@ -17,6 +17,8 @@
  * - `rejoindre` : saisie du code (4 cases) ;
  * - `salle` du créateur (`createur: true`) : code, « Partager » (Web Share API, masqué si l'appareil ne l'a pas),
  *   « Copier le lien », joueurs arrivés, places, « Lancer la partie » actif à partir du minimum de joueurs ;
+ *   « QR code » (#649) : à la demande, le lien d'invitation à scanner, par-dessus la salle ; pas sur une borne, dont la
+ *   partie ne se rejoint pas depuis un téléphone ;
  *   Interrupteur « Partie ouverte » (#499), éteint par défaut : les visiteurs qui se montrent aux autres voient la partie
  *   dans le portail et la rejoignent sans code ; le créateur peut retirer un joueur arrivé ainsi. Réservé à un compte qui
  *   se montre : sinon « Me montrer aux autres » à la place, et rien pour un invité ou sur une borne partagée ;
@@ -265,11 +267,13 @@ export class Entree {
         this.ouverteRefusee = null;
         /** Écran « Inviter des joueurs » ouvert : joueurs disponibles, recherche, sélection ; null sinon. @private */
         this.choixInviter = null;
+        /** QR code du lien d'invitation (#649) : `{ code, image, ouvert }`, gardé une fois lu ; null sinon. @private */
+        this.qr = null;
         // Écrans créés après la fermeture de la partie (#609, jeu rechargé en pleine partie) : le message aussi
         if (partie.etat().fermee) this.erreur = MESSAGE_FERMEE;
         this.arret = partie.onChange((etat, avant) => {
             if (etat.etape !== avant.etape) this.erreur = null;
-            if (etat.etape !== 'lobby') this.choixInviter = null;
+            if (etat.etape !== 'lobby') Object.assign(this, { choixInviter: null, qr: null });
             if (etat.etape === 'hors' && avant.etape !== 'hors') Object.assign(this, { ecranLocal: 'choix', code: '', copie: false, message: '' });
             if (etat.etape === 'hors' && etat.exclu && !avant.exclu) this.erreur = 'Le créateur t\'a retiré de cette partie.';
             if (etat.fermee && !avant.fermee) this.erreur = MESSAGE_FERMEE;
@@ -421,6 +425,7 @@ export class Entree {
         const seuls = humains.length === 1 ? 'Tu joueras seul' : `${pluriel(humains.length, 'joueur')} dans la partie`;
         return {
             ...salle, ouverte: this.modeleOuverte(etat), partage: partageDisponible(), courriel: this.courriel(), copie: this.copie, message: this.message,
+            qrPropose: this.qrPropose(), qr: this.qr && this.qr.ouvert ? { image: this.qr.image } : null,
             peutLancer: ok && !this.occupe,
             aideLancer: ok ? `${seuls}${annulees}.${etat.ouverte ? ' Au lancement, la partie quitte la liste du portail.' : ''}` : `Encore ${pluriel(manque, 'joueur')} pour lancer.`,
             // Inviter des joueurs présents (#426) : réservé à un compte (la présence ne montre les joueurs qu'aux comptes)
@@ -917,6 +922,38 @@ export class Entree {
     /** « Copier le lien ». @returns {Promise<void>} */
     async copier() {
         this.afficherPartage((await copierLien(this.lien())) ? 'copie' : 'echec');
+    }
+
+    /** Borne (exposition sur place) : un téléphone n'entre pas dans sa partie, le QR code mènerait à un refus. @private */
+    qrPropose() {
+        return !(this.api.contexte && this.api.contexte.config && this.api.contexte.config.modeBorne === true);
+    }
+
+    /** « QR code » (créateur, #649) : montre le lien d'invitation à scanner. @returns {Promise<void>} */
+    async ouvrirQr() {
+        const { code } = this.partie.etat();
+        if (!this.qr || this.qr.code !== code) {
+            const lu = await this.agir(async () => {
+                try {
+                    return await this.partie.qrInvitation();
+                } catch (e) {
+                    this.api.config.log('QR code illisible', e);
+                    throw erreurs.creer('INCONNU', `QR code indisponible : donne le code ${code} à voix haute.`);
+                }
+            });
+            // Partie quittée ou lancée pendant l'appel : rien à montrer
+            const etat = this.partie.etat();
+            if (!lu || etat.etape !== 'lobby' || etat.code !== code) return;
+            this.qr = { code, image: lu.image };
+        }
+        this.qr.ouvert = true;
+        this.notifier();
+    }
+
+    /** Ferme le QR code. */
+    fermerQr() {
+        if (this.qr) this.qr.ouvert = false;
+        this.notifier();
     }
 
     /** @private */

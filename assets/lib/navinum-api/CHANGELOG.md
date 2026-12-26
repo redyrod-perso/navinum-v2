@@ -7,6 +7,12 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.107.0] - 2026-12-26
+
+### Changed
+- Version commune des travaux menés en parallèle (0.101.0 à 0.106.0) : QR code d'invitation, image des étapes, genre facultatif, jeu
+  sans joueur, session expirée. Rien de plus à changer dans les jeux (#678).
+
 ## [0.106.0] - 2026-12-26
 
 ### Added
@@ -67,6 +73,14 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 ### Added
 - `api.portail.catalogue()` : chaque étape porte son `image` (#650), `{ adresse, texteAlternatif, origine }`, ou null. `origine` :
   `etape` (image propre à l'étape) ou `interactif` (celle du jeu). `interactif.image` ne change pas.
+
+## [0.101.0] - 2026-12-25
+
+### Added
+- Salle d'attente du créateur : bouton « QR code » (#649). Quelqu'un à côté scanne le lien d'invitation et entre dans la partie ; le
+  QR code s'ouvre à la demande, par-dessus la salle, avec le code et le nombre de joueurs arrivés. Pas de bouton sur une borne
+  (`modeBorne`) : sa partie ne se rejoint pas depuis un téléphone. Rien à changer dans les jeux.
+- `partie.qrInvitation()` et `api.sessions.invitationQr()` : le même QR code (`{ lien, image }`) pour un écran propre au jeu.
 
 ## [0.100.0] - 2026-12-25
 

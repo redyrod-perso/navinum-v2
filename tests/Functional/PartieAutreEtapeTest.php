@@ -12,6 +12,7 @@ use App\Entity\ReglagesPortail;
 use App\Entity\Visiteur;
 use App\Partie\InvitationsNominatives;
 use App\Partie\Parties;
+use App\Portail\QrCodes;
 use App\Service\LaunchService;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -411,5 +412,69 @@ class PartieAutreEtapeTest extends WebTestCase
         $r = $this->appel('POST', '/api/session/'.rawurlencode($r['body']['sessionId']).'/leave?interactif='.$this->jeu->getId()->toRfc4122(), $lea, []);
         $this->assertSame(200, $r['status'], $r['brut']);
         $this->assertSame(['Hôte'], $this->joueurs($creee));
+    }
+
+    private function qr(array $creee, ?string $jeton): array
+    {
+        return $this->appel('GET', '/api/session/'.rawurlencode($creee['session']['id']).'/invitation-qr?interactif='.$this->jeu->getId()->toRfc4122().'&lien=https://ailleurs.test/&adresse=https://ailleurs.test/', $jeton);
+    }
+
+    /** #649 : le QR code mène au jeu de la partie avec son code ; rien de ce que l'appelant ajoute n'y entre. */
+    public function testQrCodeDuLienDInvitation(): void
+    {
+        [$creee, $hote] = $this->partie($this->villeA);
+        $r = $this->qr($creee, $hote);
+        $this->assertSame(200, $r['status'], $r['brut']);
+        $this->relire();
+        $attendu = rtrim((string) $_ENV['INTERACTIFS_URL'], '/').$this->jeu->getAdresseLancement().'?nvgroupe='.$creee['session']['code'];
+        $this->assertSame($attendu, $r['body']['lien']);
+        $this->assertSame('data:image/svg+xml;base64,'.base64_encode(QrCodes::svg($attendu)), $r['body']['image']);
+    }
+
+    public function testQrCodeReserveAuCreateurDansLaSalleDAttente(): void
+    {
+        [$creee, $hote] = $this->partie($this->villeA);
+        [$lea, $leaId] = $this->invite('Léa');
+        $refus = fn (?string $jeton): array => [($r = $this->qr($creee, $jeton))['status'], $r['body']['code'] ?? null];
+        $this->assertSame([401, 'NON_IDENTIFIE'], $refus(null));
+        $this->assertSame([403, 'NON_AUTORISE'], $refus($lea), 'pas dans la partie');
+        $r = $this->appel('POST', '/api/session/code/'.$creee['session']['code'].'/join', $lea, $this->depuis($this->villeA, $leaId, 'Léa'));
+        $this->assertSame(200, $r['status'], $r['brut']);
+        $this->assertSame([403, 'NON_LEADER'], $refus($lea), 'invitée');
+
+        $parties = static::getContainer()->get(Parties::class);
+        $cle = Parties::id($creee['session']['id'], $this->jeu->getId()->toRfc4122());
+        $parties->save($cle, ['status' => 'playing'] + $parties->get($cle));
+        $this->assertSame([409, 'PARTIE_DEMARREE'], $refus($hote));
+        $parties->delete($cle);
+        $this->assertSame([404, 'SESSION_INTROUVABLE'], $refus($hote), 'partie inconnue');
+    }
+
+    public function testQrCodeLimiteEnDebit(): void
+    {
+        [$creee, $hote] = $this->partie($this->villeA);
+        for ($i = 0; $i < 20; ++$i) {
+            $this->assertSame(200, $this->qr($creee, $hote)['status']);
+        }
+        $r = $this->qr($creee, $hote);
+        $this->assertSame([429, 'TROP_DE_REQUETES'], [$r['status'], $r['body']['code']]);
+    }
+
+    /** @return array<string, array{0: callable(self): void}> « Joueur sur une borne » ne dépend que de l'appareil de l'invité. */
+    public static function injoignables(): array
+    {
+        return array_diff_key(iterator_to_array(self::inaccessibles()), ['joueur sur une borne' => true]);
+    }
+
+    /** Un téléphone n'entrerait pas : pas de QR code qui mène à un refus. */
+    #[DataProvider('injoignables')]
+    public function testPasDeQrCodeVersUneEtapeInaccessible(callable $regler): void
+    {
+        [$creee, $hote] = $this->partie($this->villeA);
+        $this->relire();
+        $regler($this);
+        $this->em()->flush();
+        $r = $this->qr($creee, $hote);
+        $this->assertSame([409, 'ETAPE_INACCESSIBLE'], [$r['status'], $r['body']['code'] ?? null], $r['brut']);
     }
 }
