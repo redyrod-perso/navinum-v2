@@ -17,6 +17,11 @@ Scripts lancés à la main par le développeur, jamais par le jeu ni par la CI.
   `ign/villes.py`.
 - `portraits/portraits.mjs` : portraits des personnages du tutoriel (#581), rendus depuis leurs modèles 3D vers
   `public/images/portraits/` ; à relancer quand une apparence ou un modèle change ;
+- `costumes/costumes.mjs` : captures des costumes de 1880 de la photo souvenir (#653), avec la tête d'avatars du catalogue,
+  vers un dossier hors du dépôt ; modèles : `blender/costumes1880.py` ;
+- `sons/photographe.mjs` : sons du bouchon et de la tirette (#655), par calcul → `src/sons/` ;
+- `photographe/photographe.mjs` : captures du photographe de 1880, de sa chambre en bois et de ses gestes (#654), vers un dossier
+  hors du dépôt ; modèles : `blender/photographe.py` ;
 - `mesure/parcours.mjs` : parcours de mesure fixe du rendu (#520), rejoué avant et après chaque changement ; pilote un
   Chrome lancé à part (commandes en tête du fichier), écrit les mesures en JSON et des captures. Les mesures de
   référence (`mesure/reference.json`) sont vérifiées par `tests/qualite.test.js` (budgets des crans).
@@ -153,9 +158,16 @@ Ce que la chaîne sait faire de plus que pour Marseille, réglé par les donnée
   `{ id, x, z, bas, haut }` (hauteurs du bord et du faîte, en m depuis le sol, celles du dessin). Le terrain n'en garde qu'un bloc
   droit : sans `toits`, la caméra bute au bord de la toile contre un mur invisible. `tests/murs.test.js` échoue si l'une manque.
 
+**Collectes d'une ville nouvelle** (#673) : pour chaque étape « rapporte un objet », remplir `ouChercher` si le texte de la mission dit
+déjà où est l'objet (emplacement voisin, à 15 m au plus), sinon laisser vide et ajouter l'étape, avec sa raison, à la liste de
+`JeuWorldTripMissionsTest::testLEndroitOuChercherEstPresDeLObjet`. Puis demander « Où aller ? » à Lou avant et après le ramassage.
+
 **Recette de la caméra dans une ville nouvelle** (les murs, réverbères, étals et piles sont réglés par le code commun) : depuis le
 départ, courir jusqu'à chaque sorte d'objet (tente, pile, étal, grue, coin d'immeuble), buter dedans, le longer, puis tourner la
 caméra autour. Elle ne doit ni bondir vers le personnage, ni se rapprocher quand rien de visible ne la gêne.
+Regarder aussi le **tour de drone de l'arrivée** en entier, puis **chaque véhicule** d'un bout à l'autre (#670) :
+`tests/drone-villes.test.js` les vérifie sur les vrais obstacles, sans rien à ajouter pour une ville nouvelle. S'il échoue au départ,
+déplacer le point de départ vers une place dégagée (7 m libres autour).
 - **Haut de quai** (`combler()` de `terrain.py`, #552) : au bord, le relief de l'IGN mêle l'eau et la terre. Un point à terre
   au niveau de l'eau est comblé (le sol manquait), un point du bord est relevé à la hauteur de l'intérieur.
 - **Couleur de l'eau** : `couleur_eau` de `ign/villes.py` dans les modèles, `couleurs.eau` et `eauPropre` du plan dans le jeu.

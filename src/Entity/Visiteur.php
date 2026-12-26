@@ -13,6 +13,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: VisiteurRepository::class)]
 #[ORM\HasLifecycleCallbacks]
@@ -34,6 +35,9 @@ use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 class Visiteur
 {
     use EntityTrait;
+
+    /** Genres proposés (#669) ; null : non précisé, valeur par défaut. */
+    public const GENRES = ['femme', 'homme'];
 
     public function __construct()
     {
@@ -68,6 +72,8 @@ class Visiteur
     #[ORM\Column(type: 'boolean', options: ['default' => 0])]
     private bool $has_photo = false;
 
+    /** Genre facultatif (#669), une valeur de GENRES : lu et modifié par le visiteur seul (`ProfilVisiteur`), jamais montré aux autres. */
+    #[Assert\Choice(choices: self::GENRES, message: 'Genre inconnu.')]
     #[ORM\Column(length: 10, nullable: true)]
     private ?string $genre = null;
 

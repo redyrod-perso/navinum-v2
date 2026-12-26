@@ -23,8 +23,12 @@ export const SUIVI = {
     /** Au-delà de `perdu` m, ou coincé `coince` ms, il réapparaît derrière le joueur. */
     perdu: 15,
     coince: 3000,
-    /** En montrant le chemin, il attend le joueur resté à plus de `attente` m. */
+    /**
+     * En montrant le chemin, il attend le joueur resté à plus de `attente` m, et repart quand il est revenu à `reprise` m
+     * (sans cet écart, il s'arrêtait et repartait sans cesse autour de 6 m, #673).
+     */
     attente: 6,
+    reprise: 4,
     /** Il court quand le joueur court, ou quand il est à plus de `rattraper` m. */
     rattraper: 6,
     /** Distance de réapparition derrière le joueur. */
@@ -122,6 +126,8 @@ export function nouveauCompagnon(joueur, contexte) {
         progres: null,
         /** Guide en cours : { cible, attend, arrive } */
         guide: null,
+        /** Dernier « attend » émis (ms) : pas deux paroles d'attente à moins de CADENCE ms (#673). */
+        attenteDite: -Infinity,
         /** Geste en cours : { nom, jusqua } */
         geste: null,
     };
@@ -203,7 +209,7 @@ function coince(c, maintenant) {
 /**
  * Une image du compagnon `c` (modifié). `joueur` : { x, z, angle, allure, elan? (super course : il suit au même rythme) } ; `contexte` : { dt (s), maintenant (ms),
  * obstacles, limites, visible(point) }. Rend les événements de l'image : 'reapparu', 'attend' (il attend le joueur
- * resté loin, en montrant le chemin), 'arrive' (devant la cible), 'fin' (le joueur est arrivé à la cible : le guide
+ * resté loin, en montrant le chemin : une fois toutes les CADENCE ms au plus, son geste suffit entre-temps), 'arrive' (devant la cible), 'fin' (le joueur est arrivé à la cible : le guide
  * est fini), 'perdu' (cible devenue inaccessible).
  */
 export function pasCompagnon(c, joueur, contexte) {
@@ -228,18 +234,21 @@ export function pasCompagnon(c, joueur, contexte) {
             evenements.push('fin');
         } else if (g.arrive) {
             c.angle = tournerVers(c.angle, angleVers(c, joueur), dt);
-        } else if (d > SUIVI.attente) {
+        } else if (d > (g.attend ? SUIVI.reprise : SUIVI.attente)) {
             // Le joueur traîne : il l'attend, tourné vers lui (le suivi de « coincé » repart à sa reprise)
             if (!g.attend) {
                 faireGeste(c, 'signe', maintenant);
-                evenements.push('attend');
+                if (maintenant - c.attenteDite >= CADENCE) {
+                    c.attenteDite = maintenant;
+                    evenements.push('attend');
+                }
             }
             g.attend = true;
             c.progres = null;
             c.angle = tournerVers(c.angle, angleVers(c, joueur), dt);
         } else {
             g.attend = false;
-            vitesse = avancerSurTrajet(c, g.cible, PORTEE - 1, joueur.allure === 'course' ? VITESSE.course : VITESSE.marche, { ...contexte, dt });
+            vitesse = avancerSurTrajet(c, g.cible, PORTEE - 1, joueur.allure === 'course' ? VITESSE.course * (joueur.elan ?? 1) : VITESSE.marche, { ...contexte, dt });
             if (vitesse === null && !c.trajet && distance(c, g.cible) > PORTEE) {
                 // Coincé en chemin ou cible inaccessible : il réessaie une fois depuis derrière le joueur
                 if (!g.reessai) {
@@ -313,13 +322,16 @@ export function arreterGuide(c) {
 }
 
 /**
- * Cible de « Où aller ? », dans l'ordre : le lieu de l'étape en cours (`marques.cible`, repère de mission), le plus
+ * Cible de « Où aller ? », dans l'ordre : l'endroit où chercher l'objet demandé (`marques.recherche`, #673 : son `lieu`, ou
+ * null si la configuration ne le dit pas), le lieu de l'étape en cours (`marques.cible`, repère de mission), le plus
  * proche des PNJ qui ont une mission à confier (`marques.offres`), puis le plus proche des objets pas encore trouvés
  * et des points d'intérêt pas encore vus (`vus` : ids des points déjà venus à portée). `points` : points présents
- * (objets ramassés retirés). Rend { point, raison: 'etape' | 'offre' | 'decouverte' }, ou null (« On a tout vu ici ! »).
+ * (objets ramassés retirés). Rend { point, raison: 'recherche' | 'etape' | 'offre' | 'decouverte' }, ou null (« On a tout
+ * vu ici ! ») ; `point` est null quand l'objet reste à trouver sans qu'on sache où.
  */
 export function choisirCible({ position, points, marques = { offres: new Set(), cible: null }, vus = new Set() }) {
     const proche = (liste) => liste.reduce((meilleur, p) => (!meilleur || distance(position, p) < distance(position, meilleur) ? p : meilleur), null);
+    if (marques.recherche) return { point: marques.recherche.lieu, raison: 'recherche' };
     const etape = marques.cible ? points.find((p) => p.id === marques.cible) : null;
     if (etape) return { point: etape, raison: 'etape' };
     const offre = proche(points.filter((p) => marques.offres?.has(p.id)));

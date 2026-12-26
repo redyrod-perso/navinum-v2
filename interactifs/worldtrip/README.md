@@ -18,6 +18,8 @@ npm ci && npm test && npm run build                 # logique testée, puis buil
 blender -b -P outils/blender/marche.py              # modèle du marché     → public/modeles/marche.glb
 blender -b -P outils/blender/village.py             # village côtier       → public/modeles/village.glb
 blender -b -P outils/blender/humains.py             # humains réalistes (MPFB) → ressources/modeles/ (hors Git, #519)
+blender -b -P outils/blender/costumes1880.py        # costumes de la photo (MPFB) → ressources/modeles/ (hors Git, #653)
+blender -b -P outils/blender/photographe.py         # photographe et chambre en bois (MPFB) → ressources/modeles/ (hors Git, #654)
 blender -b -P outils/blender/objets.py              # formes des objets    → public/modeles/objets.glb
 ```
 
@@ -79,8 +81,8 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
   aide (commandes au clavier et au doigt), « Reprendre ». Chaque réglage s'applique aussitôt.
 - **Mémoire du joueur** (`api.memoire`, 4 Ko au plus) : version 6 depuis #574 (dernier niveau joué) ; version 5 depuis #492 (lieux découverts de la carte ; version 4
   depuis #484, version 3 depuis #392, voir « Lot 3, partie 1/2 »), `options: { qualite, sensibilite, inverser, reduit, couleur, parleSeul, touchesVues }` (`touchesVues`, #513 : rappel des touches déjà montré déplié), relue et vérifiée au chargement (`src/logique/carnet.js`), écrite à
-  chaque objet ramassé et à la fermeture du menu. **Sans joueur connecté**, rien n'est gardé : le carnet vit le temps
-  de la visite (dit dans le carnet).
+  chaque objet ramassé et à la fermeture du menu. **Sans joueur**, elle
+  attend dans l'onglet (voir « Jouer sans compte », #677) ; en mode borne ou sur un écran du musée, rien n'est gardé.
 - **Raccourcis** : E, J et Échap partout hors des panneaux ; Tab et Entrée seulement quand le focus est sur la scène
   (il y va à l'entrée), pour garder leur rôle sur les boutons ; Maj+Tab parcourt les boutons du HUD.
 - **Panneaux** : `<dialog>` modal (focus gardé dedans, Échap pour fermer, focus rendu à la scène) ; commandes du jeu
@@ -240,7 +242,7 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   se joue alors avec le PNJ de la mission. Devant un objet, le panneau a « Lire la fiche », repliée (#575) : la fiche elle-même ne
   s'ouvre pas tant que l'étape est en cours. Un PNJ qui a une mission à confier ouvre « Nouvelle mission » (titre,
   introduction, consignes des étapes, « Accepter », « Plus tard ») au lieu de son dialogue ; une fois la mission
-  réussie, son dialogue revient. Une seule mission à la fois ; sans joueur connecté, pas de mission (message).
+  réussie, son dialogue revient. Une seule mission à la fois ; sans joueur, « Accepter » demande d'abord un pseudo (#677).
 - **Mission en cours** dans le HUD : une ligne « ! L'étal de Rosa 1/2 · consigne… » (#513), qui déplie au toucher ou
   au clic le détail : titre, « Étape 2/3 », barre par étape (faites, en cours), consigne entière (`aria-expanded`).
 - **Panneaux** : en paysage court, l'étape passe sur deux colonnes (textes à gauche, qui défilent seuls ; choix et
@@ -277,10 +279,22 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   grisé « déjà essayé ») avec la réaction du PNJ : `reaction` (par défaut, sinon un texte du jeu) ou `reactions:
   [{ objet, reaction }]` par objet, publiques : à tous les objets de la destination ou à aucun. Revérifié : une
   collecte se joue avec un PNJ, et sa destination a au moins un objet.
+- **Où chercher** (`ouChercher` d'une collecte, facultatif, 0.84.0, #673) : un emplacement de la scène vers lequel Lou et le repère
+  de mission mènent tant que l'objet n'est pas trouvé (« Mission : cherche par ici · 60 m », sans nommer l'objet). Le jeu **ne
+  connaît pas le bon objet** (secret du serveur) : `rechercheDeLEtape()` compte les objets du carnet pas encore refusés à cette
+  étape et ramassés à moins de `RAYON_RECHERCHE` (15 m) de l'endroit ; dès qu'il y en a un, le repère revient au personnage. Un
+  objet pris ailleurs, ou refusé, n'y ramène pas. Sans ce champ : pas de repère, et Lou dit que l'objet reste à trouver, jusqu'à ce
+  que le carnet ait un objet pas encore refusé. Champ **public** : à remplir seulement si le texte de la mission donne déjà le lieu ;
+  de préférence un emplacement voisin (le vendeur) plutôt que celui de l'objet. Laissé vide dans le jeu de données : l'amphore de
+  Rosa (devinette), le filet de Marco (« quelque part sur le port »), le registre de la Consigne (lieu non dit), le cordage du
+  Panier (lire les plaques est l'exercice), le merrain (le quai est donné par un indice payant).
 - **Repères de mission** (`marquesDeMission()`) : « ! » corail au-dessus des PNJ qui ont une mission à confier (sans
   mission en cours : une à la fois) ; la cible de l'étape en cours (objet ou PNJ, celui de la mission si l'objet a été
   ramassé) en corail, avec « Mission : nom · distance » toujours visible (les objets restent en or). « Autour de moi »
-  le dit aussi : « mission à confier », « étape de mission ».
+  le dit aussi : « mission à confier », « étape de mission ». Textes (#673, `src/logique/vue.js`) : point caché, « derrière le
+  bâtiment · 35 m » (`texteRepere()`, seconde ligne pour la cible) ; cible dans le dos de la caméra, « demi-tour · 35 m » sous la
+  mission en cours (`texteDemiTour()`, pas pendant un trajet). L'étiquette reste entière dans l'écran, sous les éléments du haut
+  (`decalageEtiquette()`, `descenteEtiquette()`).
 - **Carnet** : onglets « Objets » et « Missions n/N » (motif ARIA des onglets : flèches, Début, Fin ; seule la liste
   défile), par destination qui a des missions (`missionsDuCarnet()`) : réussies (« +40 XP · 1 indice », « Choses
   apprises » repliées ; sans explication gardée en mémoire, la réussite seule), en cours (étape et consigne), « Mission
@@ -327,7 +341,7 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
 - **Équipe** (HUD, pastilles, #513) : avatar (#404) ou initiale dans un rond à sa couleur ; nom (« toi ») et statut
   « · parti » (page fermée, ou absent de la présence) et « · de retour » dans l'infobulle et pour les lecteurs
   d'écran. Départs et retours annoncés (zone `#annonce`).
-- **État partagé** (`lireVoyageCommun()`) : `destination` (rang du groupe), `avatars` (nom → réglages #404 : la liste
+- **État partagé** (`lireVoyageCommun()`) : `destination` (rang du groupe), `tenues` (nom → tenue de la photo, #653), `photo` (départ et flous de la photo de l'équipe, #656), `avatars` (nom → réglages #404 : la liste
   des joueurs d'une partie ne porte pas ceux des autres ; chacun écrit le sien à l'entrée), `vie` (battement).
   - **Partir ensemble** : un joueur qui prend la sortie (« Toute l'équipe partira avec toi ») écrit la destination
     suivante (`partirEnsemble()`, une seule fois même si deux partent ensemble) ; chacun la voit, referme son panneau
@@ -372,9 +386,9 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   prêt ». Le dernier présent prêt fait partir l'équipe (même écriture) ; un joueur parti ne retient personne
   (l'arbitre écrit le départ, `departSiTousPrets()`). Le leader peut forcer (« Partir maintenant ») 30 s après le
   premier « prêt » (`DELAI_FORCER`). Pas de départ en pleine mission d'équipe (la sortie le dit).
-- **Messages vocaux** (`api.voix.pour(partie)`) : « Parler » (maintenir), « Couper le son », « Écouter » (lecture
+- **Messages vocaux** (`api.voix.pour(partie)`) : « Parler » (maintenir), « Couper les voix », « Écouter » (lecture
   bloquée par le navigateur), « Léa parle… ». Cachés quand la voix n'est pas disponible (seul, mode borne, désactivée
-  par le musée). Rangés avec les boutons du HUD, avant « Menu » (icônes 44 px sur téléphone : micro, haut-parleur,
+  par le musée). Rangés avec les boutons du HUD, avant « Menu » (icônes 44 px sur téléphone : micro, bulle de paroles,
   barré quand le son est coupé ; libellé = nom accessible), « Léa parle… » sous la mission (#528).
 - **Reprise** en pleine mission : l'étape, les indices et les explications reviennent avec l'état de la partie.
 - **Mémoire** : à plusieurs, la mission en cours n'y est pas gardée (elle est dans la partie).
@@ -399,10 +413,11 @@ Ce n'est pas un bot Navinum : un personnage du jeu animé par la page, sans aucu
   court comme lui (un peu plus vite, pour le rattraper), contourne les obstacles (ligne droite si elle est libre,
   sinon `chemin()` de `trajet.js`). À plus de 15 m, ou coincé 3 s, il réapparaît derrière le joueur, de préférence
   hors du champ de la caméra. Il n'est **jamais un obstacle** pour le joueur.
-- **« Où aller ? »** (`choisirCible()`) : le lieu de l'étape en cours (repère de mission), sinon le plus proche des PNJ
+- **« Où aller ? »** (`choisirCible()`) : l'endroit où chercher l'objet demandé (`ouChercher`, #673 : « Cherchons par ici » ; s'il
+  n'est pas dit : « l'objet reste à trouver »), sinon le lieu de l'étape en cours (repère de mission), sinon le plus proche des PNJ
   qui ont une mission à confier, sinon le plus proche des objets pas encore trouvés et des points d'intérêt pas encore
   vus (venus à portée, le temps de la visite de la destination). Lou marche devant, attend le joueur resté à plus de
-  6 m (« Par ici ! », signe), fait signe à l'arrivée ; le guide finit quand le joueur arrive à portée. Le joueur garde
+  6 m (« Par ici ! », signe), ne repart que quand il est revenu à 4 m et ne redit pas une parole d'attente avant 20 s (#673 : son geste suffit), fait signe à l'arrivée ; le guide finit quand le joueur arrive à portée. Le joueur garde
   toujours la main (il n'est jamais déplacé). Plus rien : « On a tout vu ici ! ». Pastille « Lou te montre Rosa ·
   9 m » sous le titre pendant le trajet. Sans joueur connecté (pas de mission), il guide l'exploration.
 - **Commandes** : bouton « Lou » (sa tête et son nom) en tête des boutons du HUD ; au clavier, **C**. Il ouvre
@@ -716,7 +731,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
 - **Traversée** (`src/logique/ferry.js`, `monde.traverser()`) : le bateau (boîtes : coque, pont, tendelet à l'avant sur
   quatre montants) vient au quai de départ, part et accoste **en douceur** (vitesse nulle aux deux bouts, constante
   entre deux), le personnage à l'arrière et Lou à côté ; la caméra reste celle du joueur (il peut la tourner). Bandeau
-  « En route vers … · 26 s » et bouton **« Passer la traversée »** (44 px, focus dessus au départ) ; **E ou Entrée**
+  « Vers … · 26 s » et bouton **« Passer »** (44 px, focus dessus au départ ; accéléré depuis #676) ; **E ou Entrée**
   passent aussi. Pendant la traversée : pas de marche, ni carte agrandie ni voyage rapide. À l'arrivée, le personnage
   est posé sur le quai d'en face, annonce « Tu descends du ferry-boat : Place aux Huiles. ».
 - **Mouvements réduits** (`prefers-reduced-motion` ou le menu) : pas de traversée animée, on descend tout de suite en
@@ -1309,6 +1324,136 @@ la partie 3.
   avec ou sans verres teintés, deux coéquipiers différents, réglages abîmés, couleur du t-shirt seul et à plusieurs) ;
   `tests/personnages.test.js` (budget : une seule coupe vue). Manifeste **0.31.0**. Socle et librairie : rien.
 
+## Photo souvenir de 1880, partie 1/2 : costumes et visages (#653)
+
+Trois costumes pour la photo de fin de mission, avec la tête de l'avatar ; la photo elle-même est la partie 2, plus bas.
+
+- **Modèles** (`outils/blender/costumes1880.py`, réglages `costumes1880.json`, même chaîne que `humains.py`) :
+  `ressources/modeles/costume1880-costume.glb` (costume et canotier), `-jupe.glb` (corsage à col montant, jupe longue à
+  tournure, canotier) et `-casquette.glb` (Lou : chemise, gilet, casquette). Les deux premiers portent toutes les coupes et
+  les lunettes de l'avatar : tout avatar va dans l'un comme dans l'autre.
+- **Visage de l'avatar** : une forme glTF par visage, yeux et bouche du catalogue, faite des cibles de MakeHuman (`formes`
+  des réglages) ; `formesVisage(reglages)` de `src/logique/avatar3d.js` donne celles à mettre à 1. `pieceDuCostume()` et
+  `teinteCostume()` : pièces montrées (coupe, chignon, lunettes) et couleurs (peau, cheveux, ruban à la couleur de la
+  tenue). La coiffe du costume remplace le chapeau, la casquette ou le foulard de l'avatar. Sans avatar : visage de base, souriant.
+- **Coupes sous la coiffe** : ce qui dépasse du bord est coupé et une doublure ferme le dessous. La mèche des carrés
+  `bob01` et `bob02` cachait un œil : frange droite pour l'un, raie au milieu pour l'autre ; la queue de cheval devient un chignon.
+- **Pose** : une seule animation, `pose` (immobile), bras ballants ou mains croisées.
+- **Captures** : `node outils/costumes/costumes.mjs [dossier] [vues…]` (10 s, moteur du jeu, Google Chrome).
+- **Retouches du porteur** (26/12/2026) : grand sourire adouci (bouche moins ouverte, dents ivoire : `dents.couleur` des
+  réglages) ; peau la plus sombre éclaircie sur la photo seulement, dans la même teinte (`peauDePhoto()`).
+- **Tests** : `tests/costumes1880.test.js`. `src/costumes1880.json` est écrit par le script. Socle et librairie : rien.
+
+## Photo souvenir de 1880, partie 2/2 : la photo (#653)
+
+À la fin de chaque mission, après « Mission réussie », les joueurs présents (avec Lou en voyage seul) sont photographiés en
+costume, près de l'endroit où finit la mission : tirage sépia sur un carton, « Télécharger la photo » et « Continuer ».
+
+- **Réglage** : `destinations[].photo` { `active`, `ville`, `annee`, et la séquence (#656, plus bas) } (`lirePhoto()` de `src/logique/photo.js`) ; un champ vide
+  prend la valeur de la scène (`photo` de `plan.json`). **Une nouvelle ville a sa photo dès que son plan a `"photo": { "ville":
+  …, "annee": … }`** ; sans ville ni année (marché, village), pas de photo. Le carton porte le lieu nommé le plus proche
+  (`lieux` du plan), la ville et l'année.
+- **Tenue** : `femme` dans le profil (`api.auth.genre()`, #669) → jupe longue ; sinon, sans genre, invité ou profil illisible
+  → costume, sans question ni message. À plusieurs, l'état partagé ne reçoit que la **tenue** (`tenues`, écrite seulement si ce
+  n'est pas celle par défaut), jamais le genre.
+- **Place** (`choisirPlace()`) : jusqu'à 24 m autour du lieu de la dernière étape, un couloir libre et presque plat jusqu'à
+  l'appareil, une façade au fond, le soleil de face, aucun poteau derrière une tête. De 1 à 8 personnes, sur deux rangs
+  à partir de cinq (`placesDuGroupe()`, `cadreDuGroupe()`).
+- **Rendu** (`src/scene/photo.js`) : le canvas du jeu sert à la prise ; costumes montrés, caméra déplacée, image copiée, vue
+  du joueur rendue de nouveau, dans une même tâche du navigateur : rien ne se voit à l'écran. Les passants entre l'appareil et
+  le groupe, les personnages du jeu et le véhicule trop près sont retirés le temps de la prise.
+- **Tirage** (`src/affichage/tirage.js`) : sépia, grain, bords assombris, carton ; tout sur l'appareil, sans réseau.
+- **Modèles** : téléchargés à la dernière étape d'une mission (`api.ressources`), un par joueur, textures partagées entre
+  tenues identiques. Ils restent, éteints, jusqu'au tirage (la séquence les montre), puis `ranger()` supprime tout.
+- **Ne bloque jamais** : « Continuer » est là avant la photo ; modèle absent, aucune place ou rendu en échec → « La plaque est
+  voilée », ou pas de panneau si l'échec est déjà connu. À plusieurs, la photo attend qu'un panneau ouvert se ferme.
+- **Tests** : `tests/photo.test.js`. Manifeste **0.81.0**. Socle et librairie : rien de plus que #669.
+
+## Photo de 1880 : le photographe et sa chambre en bois (#654)
+
+Les modèles de la séquence de la photo (#655, plus bas).
+
+- **Modèles** (`outils/blender/photographe.py`, réglages `photographe.json`, même chaîne que les costumes ; 25 s) :
+  `photographe1880.glb` (redingote, pantalon gris, cravate noire, melon, moustache) et `chambre1880.glb` (acajou, laiton,
+  soufflet, trépied). `src/photographe1880.json`, écrit par le script : gestes, places, pièces, triangles, poids.
+- **Repère de la chambre** : origine au sol sous le plateau, l'objectif regarde vers +z ; `chambre.objectif` et
+  `chambre.depoli` en donnent les points utiles.
+- **Pièces mobiles**, un nœud chacune : `molette` (tourne sur x), `bouchon`, `chassis`, `tirette` (son enfant, sort de
+  `chambre.course` m), `loupe`, `voile`. `depoli` : un rectangle aux coordonnées de texture 0 à 1, vu de derrière, où montrer
+  l'image renversée.
+- **Gestes** : `voile`, `mise_au_point`, `bouchon`, `chassis`, `pose`. Une animation de **même nom dans les deux modèles** :
+  jouées ensemble, les mains tombent sur les pièces. `gestes.<nom>` : `duree` (s), `place` du photographe dans le repère de la
+  chambre, `coiffe` (melon caché sous le voile), `pieces` (à montrer ; les autres, à cacher). Dans `mise_au_point`, le voile est
+  caché : la caméra est dessous.
+- **Voile** : quatre formes d'un même maillage (`rabattu`, `leve`, `couvert`, `serre`). Le tissu n'est simulé qu'une fois, dans
+  Blender. L'export de Blender 5.2 fige le poids des formes : `ecrire_formes()` les écrit dans le `.glb`.
+- **Place** : `choisirPlace()` rend aussi `chambre` { x, y, z, angle }, face au groupe, l'objectif là d'où la photo est prise
+  (environ 4 m du groupe, un peu plus à partir de quatre). Le trépied et chaque place du photographe sont dégagés et de niveau ; une telle
+  place est préférée, sinon `chambre` est `null` et la photo reste possible sans lui.
+- **Sources** : `LICENCE-GRAPHISMES.md`. La loupe, le drap noir et la molette tournée de la main droite sont décrits en 1880.
+- **Captures** : `node outils/photographe/photographe.mjs [dossier] [vues…]` (5 s, moteur du jeu, Google Chrome).
+- **Tests** : `tests/photographe1880.test.js`, `tests/photo.test.js`. Manifeste **0.89.0**. Socle et librairie : rien.
+
+## Photo de 1880 : la séquence du photographe (#655)
+
+Après « Mission réussie », cinq plans (21 s) montrent le photographe au travail, puis la photo s'ouvre.
+
+- **Plans** (`PLANS` de `src/logique/sequence.js`) : des données, un geste de #654 chacun, avec son texte, ses sons et deux
+  cadres (`large`, et `portrait` pour un écran plus haut que large) en repère de la chambre. `sequenceA(t, gestes)` donne le plan,
+  l'instant, la consigne et le compte. Changer un plan se fait là ; les durées sont celles des gestes.
+- **Caméra** (`prendreLePlan()`) : un mur entre elle et le geste → l'autre côté (`deuxCotes`), sinon elle se rapproche et le champ
+  s'élargit. Elle remplace celle du joueur dans la boucle de rendu (`photo.image(dt)`), qui la retrouve à l'image suivante.
+- **Scène** (`src/scene/photographe.js`) : les deux modèles, sur l'instant du plan ; le verre dépoli montre la photo déjà prise,
+  tournée d'un demi-tour. Les joueurs du jeu, et ce qui passe à moins de 5 m, sont cachés pendant ce temps.
+- **Écran** (`src/ecrans/sequence.js`) : un `<dialog>` transparent, le HUD caché par `styles.css`. « Passer » a le focus dès la
+  première image ; lui ou Échap mènent droit à la photo.
+- **Celui qui bouge est flou** : touche, doigt posé ou glissé pendant que l'objectif est ouvert (`ouvert`, 3,3 s ;
+  `estUnMouvement()`). La photo est alors refaite, moyenne de cinq positions (`TREMBLES`) : flou léger, aucun point perdu.
+- **Sans séquence, droit à la photo** : séquence désactivée (#656), photographe sans place (`chambre` nulle), modèles
+  absents, ou pas prêts 6 s après la fermeture de « Mission réussie ».
+- **Sons** `bouchon.mp3` et `tirette.mp3` : fabriqués par `node outils/sons/photographe.mjs` (calcul, CC0), coupés par « Sons du
+  jeu ». La tirette se referme hors champ : on l'entend, le geste n'est pas montré.
+- **Tests** : `tests/sequence.test.js`. Manifeste **0.90.0**. Socle et librairie : rien.
+
+## Photo de 1880 : à plusieurs, borne, accessibilité, réglages (#656)
+
+- **Départ ensemble** (`src/logique/photo-equipe.js`) : dans l'état partagé, `photo` { `rang` de l'épreuve, `depuis`, `prets`,
+  `depart`, `bouges` }. Chacun s'y dit prêt après « Mission réussie » ; le dernier écrit l'heure du départ. En attendant, le premier
+  plan est figé : « Le photographe attend Bruno… », avec « Passer ». Au plus 15 s après le premier prêt ; un joueur parti n'est plus
+  attendu. Le temps des plans vient de l'horloge de la partie (`creerTemps()`), pas des images rendues.
+- **En retard ou reconnecté** : on rejoint la séquence là où elle en est ; presque finie (1,5 s), droit à la photo. Un joueur revenu
+  après une coupure pose avec les autres (`quiPose()`). Page rechargée après la fin de la mission : pas de photo chez lui.
+- **« Passer »** ne vaut que pour soi. **Le flou se voit chez tous** : si un coéquipier bouge ensuite, la photo déjà ouverte est
+  remplacée. Une photo déjà téléchargée ou refermée ne change pas.
+- **Mouvements réduits** : une image fixe par plan (`fixe` de `PLANS`), mêmes textes, même pose, même durée ; puis la photo.
+- **Lecteur d'écran** : le premier texte décrit la fenêtre, chaque plan est ensuite annoncé une fois ; la photo a un texte de
+  remplacement qui dit qui y est, où, et qui est flou (`texteDeLaPhoto()`), lu à son arrivée et quand elle change.
+- **Appareil partagé** (mode borne, écran du musée : `appareilPartage()`) : pas de « Télécharger », la photo se referme seule après
+  60 s (`EFFACER_APRES`), et s'efface quand la page s'en va ou que la session expire. Pas de « Toujours là ? » pendant la séquence.
+- **Réglages** de `destinations[].photo` : `sequence` (oui par défaut), `textes` (un par plan, et `consigne` ; vide : celui du jeu),
+  `telechargerSurPoste` (non par défaut).
+- **Tests** : `tests/photo-equipe.test.js`, `tests/photo-ecran.test.js`. Manifeste **0.91.0**. Socle et librairie : rien.
+
+## Jouer sans compte, avec un pseudo (#677)
+
+- **Quand** : on entre et on se promène sans rien donner. À la première mission acceptée ou au premier objet mis dans le carnet,
+  « Choisis un pseudo » s'ouvre dans le jeu (`src/ecrans/pseudo.js`) : pseudo déjà proposé et modifiable, « Jouer », « J'ai déjà un
+  compte ». L'action demandée se fait aussitôt après « Jouer » (`avecJoueur()` de `src/main.js`).
+- **Refermé sans pseudo** : rien n'est fait, la promenade continue, et l'action suivante le redemande.
+- **Voyage en attente** (`src/joueur.js`) : sans joueur, la même mémoire est gardée dans l'onglet (`api.memoire.mettreEnAttente()`) :
+  ville, carnet et réglages survivent à un rechargement et à l'aller-retour vers la connexion du portail, même annulé.
+- **Un joueur arrive** : sans mémoire, il reprend ce voyage tel quel. S'il en avait déjà un, `reunir()`
+  (`src/logique/carnet.js`) additionne les carnets et garde ses missions et ses réglages ; la ville est celle qu'il vient de quitter
+  pour se connecter, sauf mission en cours, qui se joue dans la sienne.
+- **Mémoire illisible au chargement** (réseau) : promenade sans joueur, sans écrire par-dessus son voyage ; retrouvé à la première
+  action.
+- **Mode borne, écran du musée** : rien de tout cela (`pseudoPossible()`), le joueur vient du portail.
+- **Panneau du profil** (0.83.0) : « Choisir un pseudo » ouvre le même panneau pendant la promenade (`api.bandeau.proposerPseudo()`) ; « Se
+  connecter » et « Créer un compte » gardent d'abord le voyage (`avantConnexion`). Un invité qui crée un compte garde ville, carnet et
+  mission.
+- **Tests** : `tests/joueur.test.js`, et « visiteur sans compte » de `tests/parties/specs/worldtrip.spec.js`. Manifeste **0.83.0**, librairie
+  0.105.0.
+
 ## Recette du Sprint 17 : fusion des tickets #512 à #521
 
 - **Rappel des touches pendant la traversée** (ordinateur) : déplié, il recouvrait en partie le panneau « Passer la
@@ -1372,8 +1517,13 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   ronde.js        voiture d'une ligne sans joueur à bord (#558) : d'arrêt en arrêt, attente d'un joueur, demi-tour hors de vue
   personnages.js  personnages réalistes (#519) : animations attendues, cadence des cycles (pieds sans glissement),
                   modèle de chaque apparence, modèles à charger, niveaux de détail par cran
-  avatar3d.js     tête de l'avatar sur le personnage 3D (#519) : couleurs, coupe, accessoire, tenue
+  avatar3d.js     tête de l'avatar sur le personnage 3D (#519) : couleurs, coupe, accessoire, tenue ; visage, yeux et
+                  bouche des costumes de la photo (#653)
+  photo.js        photo souvenir (#653) : réglage, tenue, places du groupe, choix du lieu et du cadre, textes du carton
+  sequence.js     séquence du photographe (#655) : plans, cadres, pose, sons, mouvement du joueur
+  photo-equipe.js photo de l'équipe (#656) : départ commun, qui a bougé, temps partagé
 src/personnages.json  écrit par outils/blender/humains.py : fichier, animations (durée, foulée), triangles par matière
+src/photographe1880.json  écrit par outils/blender/photographe.py (#654) : gestes, places, pièces du photographe et de sa chambre
 src/scenes/        catalogue : <id>/plan.json par scène (limites, départ, obstacles, emplacements, texte, couleurs),
                   lu aussi par outils/blender/<id>.py (modèle et collisions ne peuvent pas diverger) ; index.js
 src/scene/monde.js        Babylon.js : moteur, lumières, modèles, personnage, PNJ (apparences), autres joueurs, objets, caméra, trajets,
@@ -1383,11 +1533,12 @@ src/scene/vie.js          Babylon.js : vie de la ville (#494) : passants (instan
 src/scene/vehicule.js     Babylon.js : ferry-boat (#492), voiture à chevaux (#555) et automotrice (#662)
 src/scene/circulation.js  Babylon.js : fiacres, charrettes, gabares et voiliers en circuit (#558), des instances
 src/scene/postes.js       Babylon.js : groupes immobiles d'un marché ou d'un chantier, étals, paniers, sacs (#666)
+src/scene/photographe.js  Babylon.js : photographe et chambre en bois (#655), gestes, verre dépoli
 src/scene/figurants.js    Babylon.js : humains figés dans une pose (#558) : voyageurs assis, cochers, matelots
 src/interface/commandes.js  écoute du clavier, de la souris et du toucher
 src/ecrans/       chargement, tutoriel (#581), conseil (bulles, #582), exploration (HUD en éléments séparés, mission, repères, bouton d'action, joystick), panneau (<dialog>),
                   interactions (dialogue, fiche, carnet et ses onglets, autour de moi), missions (mission confiée, étape,
-                  réussite et gains), menu, compagnon (tête, bouton, bulle, « Demander à Lou »)
+                  réussite et gains), photo et séquence du photographe, menu, compagnon (tête, bouton, bulle, « Demander à Lou »)
 src/apercu/       page d'aperçu du tutoriel dans l'admin (#580, apercu.html) : affichage, repères réglables
 src/partie.js     partie solo d'une mission (api.multijoueur.partie) : démarrer, vérifier, indice, reprendre, fin
                   (mission.terminee), quitter
@@ -1418,6 +1569,9 @@ git). `.glb` sans compression (ni Draco, ni meshopt, ni KTX2 : la CSP l'interdit
 | `ressources/modeles/personnage.glb` (hors Git, #519) | 2 268 856 octets | le joueur et les autres joueurs : huit coupes, accessoires et lunettes de l'avatar (18 067 triangles en tout, 9 000 vus au plus ; 3 613 dans la version de loin), squelette de 53 os, 4 animations ; jusqu'à 0.28.0 : `public/modeles/personnage.glb`, 284 triangles |
 | `ressources/modeles/homme.glb`, `femme.glb`, `ancien.glb` (hors Git, #519) | 831 208, 827 224 et 889 920 octets | PNJ et passants : environ 8 000 triangles et une version de loin de 2 000 à 2 200, accessoires de 1880, textures à 512 px |
 | `ressources/modeles/compagnon.glb` (hors Git, #519) | 725 968 octets | Lou, enfant de 1,22 m : 7 866 triangles, 9 animations ; jusqu'à 0.29.0 : `public/modeles/compagnon.glb`, 340 triangles |
+| `ressources/modeles/costume1880-costume.glb`, `-jupe.glb`, `-casquette.glb` (hors Git, #653) | 4,1, 4,4 et 2,1 Mo environ | costumes de la photo souvenir : 18 000 à 33 000 triangles toutes coupes comprises, formes de visage, une pose |
+| `ressources/modeles/photographe1880.glb` (hors Git, #654) | 1 432 324 octets | photographe de 1880 : 22 620 triangles, 5 gestes |
+| `ressources/modeles/chambre1880.glb` (hors Git, #654) | 685 108 octets | chambre en bois : 9 766 triangles (dont 3 872 pour le voile et ses 4 formes), 8 pièces, 5 gestes |
 | `public/modeles/objets.glb` | 125 600 octets | 1 820 triangles, 15 matières, une forme par nœud (les 6 `FORMES`), autour de l'origine |
 | `public/images/<forme>.svg` | moins de 1 Ko chacun | dessins des fiches et du carnet, un par forme |
 
@@ -1457,9 +1611,8 @@ sur un bateau vide, puis revenait au départ.
   fin, destination }`, relu sans confiance par `lireFerryCommun()`) : le premier qui monte lance le bateau, qui part
   dans **8 s** (`ATTENTE_DEPART`) ; les joueurs restés à quai à moins de **10 m** du passeur (`PORTEE_INVITATION`) sont
   invités (panneau « Léa part en ferry-boat vers… dans N s · Monter à bord », annonce), et peuvent aussi monter par le
-  passeur. Le lanceur seul a **« Partir »** (départ tout de suite) puis **« Passer la traversée »**, qui fait passer
-  **tout le bateau** (choix au plus simple, le porteur n'avait pas tranché) ; les autres passagers lisent « Léa peut
-  passer la traversée ». Bateau en route ou qui attend en face : « déjà parti, attends son retour » ; 8 places
+  passeur. Le lanceur seul a **« Partir »** (départ tout de suite) puis **« Passer »**, qui accélère le trajet de
+  **tout le bateau** (#676). Bateau en route ou qui attend en face : « déjà parti, attends son retour » ; 8 places
   (`PLACES`, deux par rang derrière le tendelet), au-delà : « complet ».
 - **Même bateau partout** : chacun anime son bateau à l'horloge commune (`api.horloge`) d'après `depart` et `fin` ;
   à bord, chacun à sa place (`placeABord()`), les autres passagers montrés sur le pont (`monde.placeABord()`, plus sur
@@ -1479,9 +1632,9 @@ Recette du porteur en prod (0.35.0) : à plusieurs, « Parler » et « Couper le
 
 - **Cause** : depuis la disposition arcade de #513, ils restaient dans une zone à part (`.wt-voix`) placée en absolu
   au-dessus du joystick (tactile) ou du bouton d'action : au milieu de l'écran en paysage, sur la scène en portrait.
-- **Correctif** : « Écouter », « Parler » et « Couper le son » sont des boutons du HUD (`.wt-hud__boutons`, avant
+- **Correctif** : « Écouter », « Parler » et « Couper les voix » (« Couper le son » avant #676) sont des boutons du HUD (`.wt-hud__boutons`, avant
   « Menu ») : icône + libellé sur ordinateur, icône seule de 44 px sur téléphone (libellé = nom accessible et
-  infobulle) ; haut-parleur barré quand le son est coupé (`aria-pressed`, CSS). « Léa parle… » passe avec les infos
+  infobulle) ; bulle de paroles, barrée quand les voix sont coupées (`aria-pressed`, CSS). « Léa parle… » passe avec les infos
   du HUD, sous la mission. En portrait, ils prolongent la colonne des boutons sous l'avatar ; en paysage, la ligne.
   Le compte à rebours « Parler · 5 s » reste dans le libellé (lu, et visible sur ordinateur ; sur téléphone, le bouton
   passe à la couleur d'accent pendant l'enregistrement).
@@ -1605,7 +1758,7 @@ téléphone, mais le bouton ne réagissait pas.
   15 s, puis l'invitation revient. `monterAuFerry()` (`src/groupe.js`) rend l'issue (`'ecrit'`, `'rien'`, `'echec'`),
   traduite par `issueEmbarquement()`.
 - **Tests** (`tests/ferry-invitation.test.js`) : pas d'invitation sous un panneau, « Embarquement… » désactivé,
-  « Tu es à bord », refus affichés et effacés, « Réessayer » après un échec, ligne du passeur mise à jour.
+  « Départ dans N s », refus affichés et effacés, « Réessayer » après un échec, ligne du passeur mise à jour.
   Manifeste **0.41.1**. Socle et librairie : rien.
 
 ## Téléphone en paysage : coins Navinum en haut à gauche pendant le jeu (#538)
@@ -1616,28 +1769,10 @@ l'exploration (#513). Le HUD tient sur une ligne entre cette colonne et l'avatar
 reviennent au bord droit, à mi-hauteur, au-dessus du joystick (vérifié en 812 × 375 et 640 × 360). La mini-carte, en
 bas à gauche, reste sous la colonne des coins. Manifeste **0.41.2**. Socle et librairie : rien.
 
-## Ferry-boat sur téléphone : bulle en bas, « Continuer » (#539)
+## Ferry-boat sur téléphone : bulle en bas (#539)
 
-Recette du porteur (20/12) : pendant la traversée, sur téléphone, la bulle « Passer la traversée » se trouvait au
-milieu de l'écran (au-dessus de la mini-carte et de la place du bouton d'action) et ne se fermait pas ; un passager
-qui n'avait pas lancé le bateau n'y avait aucun bouton.
-
-- **Place** (`src/styles.css`, classe `wt-jeu--a-bord` posée par l'écran tant qu'on est à bord) : sur écran tactile,
-  à bord, le joystick est caché ; la bulle descend en bas de l'écran, sur la largeur libre (à droite de la mini-carte
-  d'une grande scène). En paysage, texte et boutons tiennent sur une ou deux lignes (62 px de haut en 812×375). Hors
-  du bord (invitation « Monter à bord », refus), la bulle garde sa place au-dessus de la mini-carte, à côté du
-  joystick visible. Ordinateur : inchangé (en bas au milieu).
-- **« Continuer »** à côté de « Passer la traversée » (ou de « Partir »), et seul chez un passager qui ne peut pas
-  passer : il replie la bulle, la traversée continue. Un **rappel** discret (« 18 s », « Départ 6 s » à quai, 44 px,
-  lu « Traversée en cours, rouvrir : 18 s ») reste à sa place et la rouvre au toucher (le focus va sur « Passer » ou
-  « Continuer »). La fin de la traversée la rouvre : la suivante commence dépliée. E et Entrée passent toujours la
-  traversée, bulle repliée ou non.
-- **Logique** : `bulleTraversee(etat, replie)` (`src/logique/ferry.js`) dit si « Continuer » est proposé (à bord
-  seulement : seul, ou passager à plusieurs ; ni invitation, ni refus, ni « Embarquement… »), si la bulle est repliée,
-  et le texte du rappel ; `vueFerry()` rend aussi `reste` (secondes avant le départ ou l'arrivée).
-- **Tests** (`tests/ferry-bulle.test.js`) : « Continuer » seul et chez un passager sans « Passer », rappel des
-  secondes et du départ, pas de repli pour une invitation ou un refus, bulle rouverte à la fin, place en bas à bord
-  (styles). Manifeste **0.41.3** (0.41.2 est pris par #538). Socle et librairie : rien.
+À bord, sur téléphone, le joystick est caché et la bulle descend en bas de l'écran (classe `wt-jeu--a-bord`). Le bouton « Continuer » et
+son rappel (« 18 s ») ont été retirés en #676 : la barre du trajet les remplace.
 
 ## Creux du relief et jambes coupées au bord du quai (#522)
 
@@ -1905,7 +2040,7 @@ même forme ; embarquement, état partagé, bulles et panneaux sont communs et n
   les deux tracés), 138 s d'un bout à l'autre. En **Découverte**, les deux arrêts du cœur du port.
 - **Cocher** : un par arrêt, bouton « Monter ». Son panneau propose les arrêts et leur durée ; un arrêt d'un quartier fermé
   est grisé avec la mission qui l'ouvre.
-- **Seul** : « Passer le trajet » et **« Descendre à « … » »**, au prochain arrêt où la voiture peut encore freiner. Elle roule
+- **Seul** : « Passer » (#676) et **« Descendre à … »**, au prochain arrêt où la voiture peut encore freiner. Elle roule
   à vitesse constante entre deux manœuvres de 5 s : le trajet raccourci se confond avec le premier, sans saut. Mouvements
   réduits : on descend tout de suite à l'arrêt choisi.
 - **À plusieurs** : une seule voiture, 8 places, l'arrêt est celui du lanceur (`vers` dans l'état partagé `ferry`, jamais de
@@ -2512,7 +2647,7 @@ personnage court à 12 m/s (au lieu de 4,6) pendant 3,9 s, avec le son bionique 
 - **Il ralentit** à 5 m d'un obstacle, et aussitôt que le joueur s'arrête (le son est alors coupé en fondu).
 - **Le champ de la caméra s'élargit** un peu, sauf en mouvements réduits. Le compagnon suit au même rythme.
 - **À plusieurs**, les autres le voient passer sans saut (`INTERPOLATION.teleport` de 4 à 6 m) ; le son n'est joué que chez lui.
-- **Menu** : « Sons du jeu » (gardé dans les réglages). Son CC0 de LaSonotheque.org, crédité dans le manifeste.
+- **Menu** : « Sons du jeu » (gardé dans les réglages ; bouton dans l'écran depuis #676). Son CC0 de LaSonotheque.org, crédité dans le manifeste.
 - **Code** : `src/logique/elan.js`, `src/affichage/sons.js`. **Tests** : `tests/elan.test.js`. Manifeste **0.70.0**. Socle et librairie : rien.
 
 ## Caméra près d'un mur : plus de zoom brusque
@@ -2537,9 +2672,66 @@ personnage court à 12 m/s (au lieu de 4,6) pendant 3,9 s, avec le son bionique 
   l'horizon en 1 s, puis revient au zoom du joueur. Dans une rue étroite ou sinueuse, elle se place seulement derrière lui.
 - **Le cap est gardé** pendant qu'elle tourne : « droite » tenue continue tout droit, au lieu de faire courir en rond, jusqu'à ce que
   le joueur change de direction.
-- **Le joueur garde la main** : s'il tourne la caméra, elle ne bouge plus seule jusqu'à la super course suivante. Mouvements
+- **Le joueur garde la main** : s'il tourne la caméra, elle ne bouge plus seule jusqu'à la course suivante (#675). Mouvements
   réduits : pas de plan de drone.
 - **Tests** : `tests/drone.test.js`. Manifeste **0.71.0**. Socle et librairie : rien.
+
+## Tour de drone à l'arrivée et vue de drone à bord (#670)
+
+- **À l'arrivée dans une ville**, la caméra fait un tour complet autour du joueur en vue de drone (environ 7,5 s), puis revient derrière
+  lui (`creerTour()`, `src/logique/drone.js`). Elle attend que la ville soit affichée et qu'aucun écran ne soit ouvert.
+- **Un appui, une touche ou un déplacement le passe** : la caméra revient en 0,7 s par le plus court, et le joueur marche déjà. Le tour
+  s'ajoute au réglage de la caméra sans le changer : les directions restent justes.
+- **Une fois par arrivée** : pas au retour d'une épreuve, ni quand on rouvre le jeu dans les 10 min (`DUREE_REPRISE`, page rechargée ou
+  réseau coupé ; la mémoire garde l'heure de la dernière écriture, `quand`, en minutes). Pour le revoir en recette : un nouveau joueur.
+- **Un même cercle sur les 360°** (`cercleDuTour()`) : le plus bas qui ne touche ni mur, ni toit, ni sol ; sinon il monte, puis se resserre.
+- **À bord de tout véhicule**, même plan de drone du départ à l'arrivée, derrière le joueur, virages compris. Dans une rue étroite, la
+  caméra monte. Si le joueur la tourne, elle lui obéit jusqu'au trajet suivant ; son zoom et son inclinaison s'appliquent au plan.
+- **Monter et descendre** : la caméra rejoint le joueur en 1,2 s (`creerRaccord()`). Une arrivée directe loin de là coupe.
+- **Mouvements réduits** : ni tour, ni plan de drone.
+- **Tests** : `tests/drone.test.js`, et `tests/drone-villes.test.js`, qui parcourt toutes les scènes et tous les trajets. Manifeste
+  **0.85.0**. Socle et librairie : rien.
+
+## Caméra derrière le joueur en course, et bulle de direction (#675)
+
+- **Dès la course normale**, la caméra vient derrière le personnage, dans la direction où il va, en 2 s au plus (demi-tour compris) et sans
+  à-coup (`src/logique/drone.js`) : ni recul ni montée, le plan de drone reste réservé à la super course. En marche, elle ne tourne pas.
+- **Le cap est gardé** tant que le joystick ou la touche ne changent pas, même en repassant à la marche sans lâcher.
+- **Si le joueur tourne la caméra**, elle lui obéit jusqu'à la course ou à la super course suivante. Un arrêt de moins de 0,5 s
+  (`FIN_COURSE` : coin de mur frôlé) ne compte pas comme une nouvelle course.
+- **Bulle de direction**, en super course : « C’est à gauche », « C’est à droite » ou « Fais demi-tour », avec une flèche, part de l'icône
+  « Autour de moi » et reste 2,5 s. Elle montre le côté, vu de la caméra, de la cible de « Où aller ? » (`choisirCible()`).
+- **Pas de bulle** si un point utile (étape, mission à confier, objet, lieu pas encore vu) est devant, à 45° de chaque côté et jusqu'à 80 m ;
+  si la cible est déjà dans cette direction, même plus loin ; avec un panneau ou une autre bulle ; moins de 20 s après la précédente.
+- **Mouvements réduits** : la caméra ne tourne pas seule, la bulle s'affiche sans animation. Elle est lue une fois aux lecteurs d'écran.
+- **Code** : `src/logique/direction.js` (pur), `src/ecrans/direction.js`, `majDirection()` dans `main.js`. **Tests** : `tests/direction.test.js`
+  (toutes les villes), `tests/drone.test.js`. Manifeste **0.86.0**. Socle et librairie : rien.
+
+## Trajet en véhicule : barre fine, « Passer » accéléré, bouton des sons (#676)
+
+- **Une seule barre en bas**, du départ à l'arrivée, dans tous les véhicules : « Vers Saint-Michel · 18 s », « Descendre à … » quand un
+  arrêt est encore possible, « Passer ». Rien à replier. En portrait, la mini-carte monte au-dessus ; en paysage, la barre est à sa droite.
+  Invitation, « Embarquement… », refus et échec gardent leur bulle (`barreTraversee()`).
+- **« Passer »** (bouton, E ou Entrée) : le reste du trajet est parcouru en 2,5 s (`DUREE_PASSAGE`) sur le vrai tracé, avec le son de la
+  super course. Le véhicule part de sa vitesse du moment et s'arrête en douceur (`accelerer()`, `positionBateau()`).
+- **Arrivée directe** : second appui, moins de 2,5 s à faire, ou mouvements réduits.
+- **À plusieurs**, seul le lanceur passe. Une seule écriture dans l'état partagé (`passe`, et `fin` avancée) : chacun rejoue la même
+  accélération à l'horloge commune (`trajetCommun()`). Réseau coupé après : on arrive avec les autres ; avant de l'avoir reçue : on finit
+  le trajet normal, au même arrêt. Si l'écriture échoue chez le lanceur, il est prévenu et le trajet continue.
+- **Bouton « Sons du jeu »** (haut-parleur, avant « Menu ») : le même réglage que la case du menu, gardé d'une visite à l'autre. Il coupe et
+  remet aussi un son en cours : un son coupé est joué muet (`regler()`, `src/affichage/sons.js`). Le bouton des voix devient une bulle de
+  paroles, « Couper les voix », pour ne pas les confondre.
+- **Tests** : `tests/trajet.test.js` (tous les véhicules de toutes les villes), `tests/voix-hud.test.js`, `tests/elan.test.js`. Manifeste
+  **0.87.0**. Socle et librairie : rien.
+
+## Session expirée pendant le voyage (#671)
+
+- **Jeu resté ouvert** : la librairie reprend la session en silence (0.106.0). Accepter une mission, répondre, demander un indice ou
+  ramasser un objet marche comme si de rien n'était, seul et à plusieurs. Position, carnet et mission ne bougent pas.
+- **Reprise impossible** : « Ta session a expiré ». `sessionPerdue()` met le voyage en attente dans l'onglet. « Me reconnecter » ramène dans
+  la même ville, mission en cours comprise. « Continuer la visite » (`continuerSansJoueur()`) arrête la mission, ou fait quitter l'équipe,
+  et la promenade continue ; la prochaine action à garder redemande un pseudo ou un compte.
+- Manifeste **0.88.0**, librairie 0.106.0.
 
 ## Lot 9, partie 1/9 : Nantes, chaîne IGN, terrain et bras de la Loire (#659)
 

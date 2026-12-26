@@ -22,8 +22,9 @@
  */
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { COMPAGNON_PAR_DEFAUT, NOM_MAX } from '../src/logique/compagnon.js';
-import { BORNES_MISSIONS, TYPES_ETAPES } from '../src/logique/missions.js';
+import { BORNES_MISSIONS, RAYON_RECHERCHE, TYPES_ETAPES } from '../src/logique/missions.js';
 import { APPAREILS, BORNES_TUTORIEL, ELEMENTS, MODELES, MOMENTS } from '../src/logique/tutoriel.js';
+import { CONSIGNE, PLANS } from '../src/logique/sequence.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT, FORMES, LIMITES } from '../src/logique/voyage.js';
 
 const racine = new URL('../', import.meta.url);
@@ -207,6 +208,7 @@ export const VOYAGE_PAR_DEFAUT = [
             ),
             zooms: [{ element: 'carnet', legende: 'Carnet' }, { element: 'xp', legende: 'XP et médailles' }],
         },
+        photo: { active: true, ville: 'Marseille', annee: '1880' },
         pnj: [
             {
                 emplacement: "marseille/embarcadere-hotel-de-ville",
@@ -377,9 +379,9 @@ function emplacements(type) {
 }
 
 /** Emplacements de toutes les scènes qui accueillent un PNJ ou un objet (lieu d'une étape de mission). */
-function emplacementsTous(title, description) {
+function emplacementsTous(title, description, vide = 'Le personnage qui confie la mission') {
     // Première valeur vide : le formulaire de l'admin choisit sinon le premier emplacement d'office
-    const liste = [{ id: '', libelle: 'Le personnage qui confie la mission' },
+    const liste = [{ id: '', libelle: vide },
         ...plans.flatMap((p) => p.emplacements.map((e) => ({ id: `${p.id}/${e.id}`, libelle: `${p.titre} · ${e.libelle}` })))];
     return choixParmi(title, liste.map((e) => e.id), liste.map((e) => e.libelle), { description, default: '' });
 }
@@ -407,6 +409,10 @@ const etape = () => ({
         emplacement: emplacementsTous('Où se joue l\'étape', 'Le personnage (quiz, dialogue, collecte) ou l\'objet (quiz) de cette '
             + 'destination devant lequel l\'étape se joue. Vide : le personnage qui confie la mission. Collecte : le personnage '
             + 'à qui rapporter l\'objet. Un objet déjà mis dans le carnet : l\'étape se joue avec le personnage de la mission.'),
+        ouChercher: emplacementsTous('Où chercher l\'objet (collecte, facultatif)', 'L\'endroit de cette destination vers lequel le compagnon '
+            + 'et le repère de mission mènent tant que l\'objet n\'est pas trouvé. À remplir seulement si la mission dit déjà où il est : '
+            + 'ce champ est visible par le joueur. Choisissez de préférence un endroit voisin de l\'objet (à moins de '
+            + `${RAYON_RECHERCHE} m), comme le personnage qui le vend. Vide : le compagnon dit que l'objet reste à trouver.`, 'Non précisé'),
         texte: chaine('Question ou réplique', 1, 400, {
             description: 'Quiz : la question. Dialogue : ce que dit le personnage. Collecte : ce qu\'il dit quand le joueur revient le voir.',
             format: 'textarea',
@@ -643,6 +649,32 @@ const tutoriel = () => ({
     },
 });
 
+const TITRES_PLANS = { voile: 'le voile noir', mise_au_point: 'la netteté', bouchon: 'le bouchon', chassis: 'le châssis', pose: 'la pose' };
+
+/** Photo souvenir de fin de mission (#653, #656 ; src/logique/photo.js lirePhoto()). */
+const photoSouvenir = () => ({
+    title: 'Photo souvenir',
+    description: 'À la fin de chaque mission, les joueurs posent en costume de 1880, avec la tête de leur avatar. Pour une ville de cette époque.',
+    type: 'object',
+    properties: {
+        active: { title: 'Montrer la photo', type: 'boolean', default: true },
+        ville: chaine('Ville écrite sur le carton', 0, 40, { description: 'Vide : celle de la scène (une scène sans ville n\'a pas de photo).', default: '' }),
+        annee: chaine('Année écrite sur le carton', 0, 20, { description: 'Vide : celle de la scène. Exemple : 1880.', default: '' }),
+        sequence: { title: 'Montrer le photographe au travail', type: 'boolean', description: 'Cinq plans, 21 secondes, avant la photo. Le joueur peut les passer.', default: true },
+        textes: {
+            title: 'Textes de la séquence',
+            description: 'Un champ vide garde le texte du jeu.',
+            type: 'object',
+            properties: Object.fromEntries([...PLANS.map((p, i) => [p.geste, `Plan ${i + 1}, ${TITRES_PLANS[p.geste]}`, p.texte]), ['consigne', 'Consigne pendant la pose', CONSIGNE]]
+                .map(([cle, titre, texte]) => [cle, chaine(titre, 0, 120, { description: `Texte du jeu : ${texte}`, default: '' })])),
+        },
+        telechargerSurPoste: {
+            title: '« Télécharger la photo » sur un écran partagé', type: 'boolean',
+            description: 'Borne ou écran du musée. Non : la photo s\'affiche, puis s\'efface. Sur l\'appareil du visiteur, le bouton est toujours là.', default: false,
+        },
+    },
+});
+
 const destination = () => ({
     title: 'Destination',
     type: 'object',
@@ -657,6 +689,7 @@ const destination = () => ({
             description: 'Affiché pendant le chargement de la destination.', format: 'textarea', default: '',
         }),
         accueilTutoriel: accueilTutoriel(),
+        photo: photoSouvenir(),
         pnj: {
             title: 'Personnages à rencontrer (PNJ)',
             description: `${LIMITES.pnj} au plus, chacun sur son emplacement (un seul élément par emplacement).`,

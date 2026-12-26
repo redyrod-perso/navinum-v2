@@ -81,6 +81,7 @@ Il montre, dans `src/main.js`, `src/ecrans/` et `src/jeu/` :
 |---|---|
 | Configuration réglée dans l'admin (sans les champs secrets) | `api.configuration.charger()` |
 | Lancement inconnu ou expiré (`?nv=`) : « Ce jeu doit être relancé » et « Retour à l'accueil » | rien à faire : la librairie l'affiche dès `api.launch()` ou `api.configuration.charger()` (0.100.0), et lève toujours l'erreur |
+| Session du joueur expirée, page restée ouverte | rien à faire : la librairie la reprend en silence et rejoue l'appel (0.106.0, #671). Si c'est impossible, elle affiche « Ta session a expiré » : voir « Session expirée » |
 | Joueur connecté par le portail, en place sur un écran du musée, ou pseudo saisi sur une borne | `api.auth.exigerJoueur()` / `api.auth.joueurDeBorne()` / `api.auth.connecter({ pseudo, memoriser: false })` |
 | Fin de partie d'un joueur de l'écran du musée : « Rejouer » et « Terminer » | `api.poste.terminer()` (`src/ecrans/fin.js`, #5) |
 | Coins Navinum (portail et plein écran à gauche ; avatar, profil, « Ce n'est pas moi » à droite) | `api.bandeau.afficher()` |
@@ -110,7 +111,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | `api.configuration` | Réglages de l'admin (par interactif, par placement), **nom du jeu** | `charger()` → `{ config, ctx, manifest, interactif }` (`interactif.libelle` : nom saisi dans l'admin, à afficher) ; `ctx.onConfigChange()` à chaud |
 | `api.difficultes` | **Niveaux de difficulté** au choix du joueur (#572, 0.84.0), réglés par le musée pour chaque placement | `proposes()` → `{ niveaux, defaut, choix }`, `valide(id)`, `declaration()` ; à plusieurs : `partie.regler({ difficulte, figer })`, `figerDifficulte()`, `etat.difficulte` ; voir [ci-dessous](#niveaux-de-difficulté-apidifficultes-0840-572) |
 | `api.texte` | **Textes mis en forme** écrits par le musée (#578, 0.85.0) : gras, italique, listes, images de la médiathèque, mots variables | `afficher(element, texte, { variables })`, `rendre(texte, options)` ; jamais `innerHTML` ; voir [ci-dessous](#textes-mis-en-forme-apitexte-0850-578) |
-| `api.auth` | Le joueur (boîte noire : le mode de connexion ne regarde pas le jeu) | `exigerJoueur()` (rejette `NON_IDENTIFIE` si le joueur ne peut pas être remis : voir ci-dessous) ; borne : `joueurDeBorne()` (0.98.0), sinon `connecter({ pseudo, memoriser: false })` et `deconnecter()` en fin de partie |
+| `api.auth` | Le joueur (boîte noire : le mode de connexion ne regarde pas le jeu) | `exigerJoueur()` (rejette `NON_IDENTIFIE` si le joueur ne peut pas être remis : voir ci-dessous) ; borne : `joueurDeBorne()` (0.98.0), sinon `connecter({ pseudo, memoriser: false })` et `deconnecter()` en fin de partie ; `genre()` (0.103.0) : voir « Genre du joueur » ; `allerSeConnecter()` (0.104.0) : voir « Un jeu qui s'ouvre sans joueur » |
 | `api.poste` | **Écran du musée** (#5, 0.98.0), où un joueur est peut-être déjà en place (badge) | `actif`, `terminer()`, `surFermeture(rappel)`, `signalerActivite()` ; voir [ci-dessous](#écran-du-musée-apiposte-0980-5) |
 | `api.bandeau` | **Coins Navinum** (#427), en surimpression : retour au portail et plein écran à gauche ; à droite l'avatar, qui ouvre le panneau du profil (XP, médailles, dernières notifications, « Mon profil » en popin au-dessus du jeu, « Ce n'est pas moi », « Crédits ») ; pastille dorée quand il y a du nouveau ; gains animés | `afficher({ avantPortail })`, `notifier({ texte })` ; le jeu garde libres les coins du haut |
 | `api.commandes` | **Clavier et joystick communs** (#427) : flèches, ZQSD, WASD, Entrée ; joystick tactile à droite, sous le pouce | `ecouter({ actif, onAction })` → `direction()`, `onChange()`, `arreter()` ; `NavinumAPI.commandes.directionCardinale(d)` |
@@ -1043,6 +1044,76 @@ try {
 }
 ```
 
+### Un jeu qui s'ouvre sans joueur (0.104.0, #677)
+
+Le plus simple reste `exigerJoueur()` : le portail demande le pseudo, puis ramène au jeu. Un jeu où l'on peut d'abord regarder ou se
+promener peut attendre la première action à garder, et demander le pseudo **sur place**. Il doit alors tout prévoir :
+
+```javascript
+let joueur = await api.auth.reprendre();                    // null : on entre quand même
+const attente = api.memoire.attente();                      // ce qui a été fait avant, dans cet onglet
+let etat = joueur ? await api.memoire.lire() : null;
+if (attente) etat = etat ? reunir(etat, attente) : attente; // au jeu de décider ce qui l'emporte
+if (joueur && attente) { await api.memoire.ecrire(etat); api.memoire.oublierAttente(); }
+
+const sauver = () => (joueur ? api.memoire.ecrire(etat) : api.memoire.mettreEnAttente(etat));
+
+// Première action à garder : panneau « Choisis un pseudo » du jeu
+joueur = await api.auth.connecter({ pseudo });              // « Jouer » : invité gardé sur cet appareil, puis faire l'action
+api.auth.allerSeConnecter({ rubrique: 'compte' });          // « J'ai déjà un compte » : portail, puis retour ici
+
+// Panneau du profil (0.105.0) : le même panneau du jeu, et l'état gardé avant de partir se connecter
+api.bandeau.afficher({ avantConnexion: sauver });
+api.bandeau.proposerPseudo(() => ouvrirMonPanneauPseudo()); // quand le jeu est prêt ; null pour le retirer
+```
+
+- **Sans joueur**, une partie (`partie.creer()`) est refusée (`NON_IDENTIFIE`) et `ecrire()` n'enregistre rien : demander le pseudo
+  avant, jamais un message sans bouton utile.
+- **Panneau refermé** : le jeu continue, et l'action suivante redemande. **Connexion annulée** : `reprendre()` rend `null`, et
+  `attente()` rend ce qui avait été gardé.
+- **`lire()` en erreur** (réseau) : ne pas écrire ensuite, ce serait remplacer une progression que le jeu n'a pas lue.
+- **Écran du musée et mode borne** : `mettreEnAttente()` et `attente()` ne gardent rien. Ne pas y proposer ce panneau : voir
+  `api.auth.joueurDeBorne()`.
+- **Téléphone** : proposer un pseudo et donner le focus au bouton, pas au champ (le clavier ne s'ouvre que si l'on touche le champ) ;
+  panneau en haut de l'écran, pour rester visible clavier ouvert.
+- **Exemple** : WorldTrip (`src/joueur.js`, `src/ecrans/pseudo.js`).
+
+### Session expirée (0.106.0, #671)
+
+Une session dure 30 minutes sans activité. Un joueur qui revient sur un jeu resté ouvert retrouve la sienne **sans rien voir** : la
+librairie la reprend au premier appel et le rejoue. N'écrivez ni minuterie, ni nouvel essai, ni rechargement pour cela.
+
+Quand elle ne peut plus être reprise (appareil révoqué, « Déconnecter partout »), la librairie affiche « Ta session a expiré », avec « Me
+reconnecter » et « Continuer la visite ». L'appel en cours est rejeté avec `NON_IDENTIFIE` et il n'y a **plus de joueur**. Le jeu doit alors :
+
+1. **garder ce qui peut l'être** dans `perdue` (`api.memoire.mettreEnAttente(etat)`), comme pour un visiteur sans joueur ;
+2. **ne pas ajouter son propre message** par-dessus ce panneau ;
+3. dans `continuer`, **quitter la partie en cours**, puis redemander un joueur à la prochaine action qui en a besoin. Ne quittez pas la
+   partie dans `perdue` : le joueur qui se reconnecte la retrouve.
+
+```javascript
+api.auth.surSessionPerdue({
+    perdue: () => { joueur = null; api.memoire.mettreEnAttente(etat); },
+    continuer: async () => { await partie.quitter(); reprendreLaPromenade(); },
+});
+```
+
+Rien de tout cela sur un écran du musée ni en mode borne : la session y est tenue par l'écran.
+
+### Genre du joueur (`api.auth.genre()`, 0.103.0, #669)
+
+Un visiteur peut indiquer son genre dans son profil ; un jeu s'en sert par exemple pour la tenue d'un avatar.
+
+```javascript
+const genre = await api.auth.genre();   // 'femme', 'homme' ou null
+```
+
+- **`null` est le cas courant** : champ facultatif, et toujours `null` pour un invité, un joueur venu par un badge, sans joueur ou si
+  le réseau manque (la méthode ne rejette pas). Prévoyez un rendu neutre ou un choix dans le jeu.
+- **Ne le demandez jamais pour jouer**, et ne le déduisez pas du pseudo ni de l'avatar.
+- **Donnée privée** : ne l'affichez pas, ne l'envoyez pas dans l'état partagé ni dans un signal.
+- Le joueur peut le changer pendant le jeu (« Mon profil ») : lisez-le au moment de vous en servir.
+
 ### Écran du musée (`api.poste`, 0.98.0, #5)
 
 Le musée enregistre ses écrans dans l'admin. Un visiteur y passe son badge, et le jeu s'ouvre avec **son joueur déjà en place**. Dans votre
@@ -1122,6 +1193,11 @@ deux coins flottants ; tout ce qui concerne la partie est **dans le jeu**.
   notifications (gains, arrivées et départs, points des autres, fin de partie), lien « Mon profil », « Ce n'est pas
   moi », « Crédits ». Une **pastille dorée** signale du nouveau ; rien ne s'affiche en bulle par-dessus le jeu (les notifications
   sont annoncées aux lecteurs d'écran). Échap ou un toucher ailleurs referme le panneau.
+- **Sans joueur ou invité** (0.105.0, #677) : le panneau propose toujours une issue, « Se connecter » et « Créer un compte » sans joueur,
+  « Créer un compte » pour un invité. **Rien à coder**, mais le jeu quitte la page : la progression doit être enregistrée au fil du
+  jeu, ou par `api.bandeau.afficher({ avantConnexion })` (à défaut `avantPortail`, 2 s au plus). Au retour, le jeu repart comme après un
+  rechargement : `reprendre()` ou `exigerJoueur()` rend le compte, qui a le **même identifiant**, les mêmes XP et la même mémoire que
+  l'invité. Rien de cela en mode borne ni sur un écran du musée.
 - **Profil dans une popin** (0.76.0, #542) : « Mon profil » ouvre la page du profil de Navinum (`/profil/jeu`, sans
   « Mes données ») dans une popin au-dessus du jeu, fermée par son bouton (en haut à droite) ou Échap. **Le jeu reste
   chargé et continue dessous** : un jeu en temps réel n'a rien à faire ; un jeu solo qui veut se mettre en pause le
@@ -1415,7 +1491,8 @@ await api.memoire.effacer();              // « Recommencer de zéro »
 - **Comportements** :
   - `ecrire()` **remplace** l'état en entier : relire, modifier, réécrire ;
   - un objet JSON de **4 Ko au plus**, sinon erreur `VALIDATION` ;
-  - sans joueur, `ecrire()` n'enregistre rien et rend `null` ;
+  - sans joueur, `ecrire()` n'enregistre rien et rend `null` ; `mettreEnAttente(etat)` garde l'état dans l'onglet (0.104.0, voir
+    « Un jeu qui s'ouvre sans joueur ») ;
   - un joueur ne voit jamais la mémoire d'un autre.
 - **Ce que le jeu y met** : ce qu'il veut (Navinum n'en lit pas le contenu). Gardez-le petit : niveau, record, une
   ou deux options. Ni score de partie en cours (il ne survit pas à la page), ni donnée personnelle.
@@ -1447,7 +1524,8 @@ await api.dejaVu.effacer();                         // « Revoir le tutoriel » 
 - **Jamais bloquant** : rien ne rejette. Réseau en erreur ou réponse au-delà de 2 s : `vu()` rend `false`, l'écran se
   montre, et les suivants n'attendent plus. Une clé marquée est vue aussitôt dans la page ; si l'envoi a échoué, elle
   part avec l'écriture suivante.
-- **Joueur invité** : retenu tant que dure sa session. **Sans joueur** (mode autonome) : le temps de la page.
+- **Joueur invité** : retenu tant que dure sa session. **Sans joueur** : le temps de la page ; un joueur
+  qui se connecte ensuite dans cette page les garde (0.104.0).
 - **Rien d'écrasé** : gardé dans la mémoire du joueur, à part de l'état du jeu ; plusieurs `marquer()` et
   `api.memoire.ecrire()` rapprochés ne se perdent pas.
 - **Limites** : 1 Ko de clés (une trentaine), pris sur les 4 Ko de la mémoire ; au-delà, les plus anciennes sont
@@ -1694,8 +1772,16 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   - Un **mur** la fait d'abord monter un peu, le regard relevé vers les lieux, puis se rapprocher en ~0,2 s, jamais en une image.
   - **Une caméra qui tourne seule change le sens des commandes** (« droite » dépend d'où elle regarde) : gardez le cap de la touche
     tenue, sinon le personnage court en rond (`src/logique/drone.js`). Et si le joueur la tourne, elle lui obéit.
+  - **Un mouvement de caméra d'ambiance** (tour d'arrivée, #670) s'ajoute au réglage du joueur au lieu de le remplacer : un geste le passe
+    à tout moment, sans saut ni direction fausse. Il attend que la scène soit visible et disparaît en mouvements réduits.
   - **À tester en jeu** : buter contre chaque sorte d'objet, le longer, tourner la caméra autour. Une course en ligne droite ne montre
     presque rien ; rejouer la caméra hors du jeu, avec des virages, sur les vrais obstacles désigne vite les fautifs.
+- **Dire « à gauche » ou « à droite »** (WorldTrip, #675) : le côté se compte depuis la **caméra**, pas depuis le personnage, et se teste avec
+  la fonction qui traduit le joystick. Attendez une réponse stable (0,3 s) avant de l'afficher, puis ne la changez plus : elle clignoterait.
+- **Accélérer une animation commune** (WorldTrip, #676) : écrivez une seule fois dans l'état partagé quand elle commence et quand elle finit, à
+  `api.horloge` ; chacun calcule le reste. Une coupure de réseau ne laisse alors personne en route.
+- **Couper les sons** : un bouton visible, pas seulement un réglage du menu. Rendez le son muet (`muted`) au lieu de ne pas le jouer : il se
+  coupe et se remet en cours de lecture. Donnez une autre icône au bouton des messages vocaux.
 - **Un décor tiré au sort par un script doit connaître les trajets du jeu** (#516) : le ferry-boat de WorldTrip
   traversait un voilier posé au hasard. Faites lire au script le plan de la scène (routes, points d'intérêt), laissez
   la place vide sans changer les tirages suivants, et écrivez les emprises posées dans un petit fichier versionné que
@@ -2543,6 +2629,39 @@ jamais Mixamo.
 (5 humains en moins d'une minute ; un seul Blender lourd à la fois sur la machine), puis depuis la racine
 `bin/publier-ressources interactifs/worldtrip` (copie hors Git, met à jour les deux manifestes), `npm test`,
 `npm run build`, version du manifeste montée.
+
+**Costumes vus de près** (photo souvenir, #653) : `outils/blender/costumes1880.py` et `costumes1880.json` partent d'un
+personnage de `humains.json` et ajoutent les `formes` de visage de l'avatar (cibles MakeHuman → formes glTF), une coiffe
+tournée d'après un `profil`, des pièces taillées dans le corps et une pose. Pour une autre époque : un autre fichier de réglages.
+
+**Un personnage qui manipule des objets** (photographe de WorldTrip, #654) : `outils/blender/photographe.py` calcule les bras
+d'après l'objet à saisir (`calculer_pose()` : une main hors de portée arrête le script) et exporte deux modèles dont les
+animations ont **les mêmes noms**, à jouer ensemble : le corps d'un côté, les pièces de l'autre. Un tissu : simulé une fois dans
+Blender, puis quelques formes (`morph targets`) entre lesquelles le jeu passe. Pièges de l'export glTF de Blender 5.2 : les
+pistes constantes sont retirées (garder `export_optimize_animation_keep_anim_object`), et le poids des formes animées par pistes
+sort figé (le script l'écrit lui-même dans le fichier) ; deux quaternions de signes opposés font vriller une main.
+
+**Prendre une photo de la scène** (WorldTrip, #653, `src/scene/photo.js`) : pas besoin d'un second moteur ni de
+`preserveDrawingBuffer`. Dans une même tâche du navigateur : `engine.setSize()` à la taille voulue, caméra déplacée,
+`scene.render()`, `drawImage(canvas)` vers un canvas 2D, puis `engine.resize()` et la vue du joueur rendue de nouveau ; le joueur ne
+voit rien. Pièges : attendre que **toutes** les matières ajoutées soient prêtes (`mesh.isReady(true)`, ombres comprises), sinon une
+pièce manque sur l'image ; remettre à zéro la mesure de fluidité, sinon la qualité baisse après la photo. Le téléchargement
+est un lien `download` vers un `Blob` : ni appel réseau, ni stockage. **Genre du profil** (`api.auth.genre()`) : il ne sert que
+sur l'appareil du joueur ; aux autres, n'envoyer que ce qu'il faut dessiner (ici la tenue).
+
+**Une courte séquence filmée dans la scène** (photographe de WorldTrip, #655) : les plans sont des données (`src/logique/sequence.js` :
+geste, cadres paysage et portrait, texte, sons) et une fonction pure donne l'état à l'instant `t` ; la boucle de rendu ne fait que
+l'afficher, l'animation est posée à l'instant voulu (`goToFrame()`), jamais laissée courir. « Passer » (bouton et Échap) dès la
+première image. Le temps vient des images rendues, plafonné : un onglet caché met en pause. Pièges : un mur peut couper le cadre
+(tester chaque plan à chaque lieu possible), compiler les matières avant la première image, et **un son de moins de 4 Ko est mis en
+`data:` par Vite, ce que la CSP refuse** : `assetsInlineLimit` dans `vite.config.js` le garde en fichier.
+
+**La même séquence chez toute une équipe** (WorldTrip, #656, `src/logique/photo-equipe.js`) : écrire l'heure de départ dans
+`partie.etatPartage`, un peu en avance, et lire le temps à `api.horloge.maintenant()` ; un signal, lui, est perdu pour qui arrive
+en retard. Toujours borner l'attente, ne plus attendre un joueur parti, et prévoir un départ sans réseau. **Mouvements réduits** :
+une image fixe par plan avec les mêmes textes, plutôt que rien. **Écran partagé** (`modeBorne` ou `api.poste.actif`) : ni
+téléchargement ni image laissée à l'écran ; l'effacer aussi sur `pagehide`, sinon « Précédent » peut la rendre. Une séquence
+de plus de 20 s qui se joue seule appelle `api.poste.signalerActivite()`, sinon « Toujours là ? » la coupe.
 
 **Un humain = une entrée de `personnages`** dans `humains.json` :
 

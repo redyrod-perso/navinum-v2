@@ -9,11 +9,14 @@ import { demanderPseudo, suites } from '../../portail/poste.js';
  * que l'interactif puisse le récupérer (il ne voit pas le stockage de ce site). Interactif ouvert directement, sans
  * `?nv=` (#173) : un lancement sans étape est créé pour lui remettre le joueur.
  *
+ * Invité d'un jeu qui crée son compte (`?invite=1`, #677) : son lancement (`?nv=` de `retour`) dit qui il est, et le remet au moment
+ * de créer le compte. Seul « Créer un compte » est proposé : une autre connexion laisserait sa progression derrière lui.
+ *
  * Écran du musée (#5) : badge, pseudo au clavier de l'écran ou compte par e-mail. Les fournisseurs n'y sont pas proposés : ils
  * garderaient leur propre session dans ce navigateur partagé.
  */
 export default class extends Controller {
-    static targets = ['erreur', 'fournisseurs'];
+    static targets = ['erreur', 'fournisseurs', 'titre', 'intro', 'jouer', 'compte', 'creation', 'invite'];
     static values = { interactifs: String, retour: String };
 
     async connect() {
@@ -30,6 +33,7 @@ export default class extends Controller {
             window.location.replace(adresse.toString());
             return;
         }
+        if (!SUR_POSTE && !this.retourValue && adresse.searchParams.get('invite') === '1' && await this.accueillirInvite()) return;
         // Envoyé par un interactif : un badge passé ici y ramène, au lieu d'ouvrir la destination de l'écran
         if (SUR_POSTE && this.estInteractif(this.cheminDeRetour(this.retourDemande()))) suites.connexion = () => this.partir();
         try {
@@ -54,6 +58,39 @@ export default class extends Controller {
         } catch {
             // Sans fournisseur joignable : les autres modes restent disponibles
         }
+    }
+
+    /** Invité venu d'un jeu (#677). Rend faux si le lancement n'est pas celui d'un invité (déjà un compte) : écran habituel. */
+    async accueillirInvite() {
+        const retour = this.cheminDeRetour(this.retourDemande());
+        const lancement = this.estInteractif(retour) ? new URL(retour).searchParams.get('nv') : null;
+        if (!lancement) return false;
+        this.jouerTarget.hidden = true;
+        this.compteTarget.hidden = true;
+        try {
+            const visiteur = (await api.launch(lancement))?.visiteur;
+            if (visiteur?.anonyme !== true) {
+                this.jouerTarget.hidden = false;
+                this.compteTarget.hidden = false;
+                return false;
+            }
+            this.titreTarget.textContent = 'Crée ton compte';
+            this.introTarget.textContent = `${visiteur.pseudo}, ta progression, tes points et tes médailles sont gardés dans ton compte.`;
+            this.creationTarget.querySelector('[name=pseudo]').value = visiteur.pseudo;
+            this.creationTarget.open = true;
+            this.inviteTarget.hidden = false;
+            this.transfert = true;
+        } catch (error) {
+            this.creationTarget.hidden = true; // sans l'invité, ce serait un compte vide
+            this.afficherErreur(error);
+        }
+        return true;
+    }
+
+    /** L'invité du jeu, demandé une seule fois : gardé si le formulaire est à corriger. Undefined hors de ce cas. */
+    async inviteDuJeu() {
+        if (this.transfert) this.joueurInvite ??= await api.auth.inviteDuLancement();
+        return this.joueurInvite;
     }
 
     invite(event) {
@@ -82,7 +119,8 @@ export default class extends Controller {
     creer(event) {
         event.preventDefault();
         const donnees = new FormData(event.target);
-        this.essayer(() => api.auth.creerCompte({
+        this.essayer(async () => api.auth.creerCompte({
+            invite: await this.inviteDuJeu(),
             email: donnees.get('email'),
             motDePasse: donnees.get('motDePasse'),
             pseudo: donnees.get('pseudo') || undefined,

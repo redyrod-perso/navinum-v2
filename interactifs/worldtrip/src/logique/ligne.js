@@ -39,8 +39,8 @@ export const DEMI_EMPATTEMENT = 3;
 
 /** Mots de l'interface pour une voiture d'arrêt en arrêt (MOTS_FERRY de ferry.js : un bateau d'un quai à l'autre). */
 export const MOTS_LIGNE = Object.freeze({
-    monter: 'Monter', rester: 'Rester ici', passer: 'Passer le trajet', trajet: 'le trajet', court: 'Trajet',
-    vehicule: 'La voiture', complet: 'est complète', retour: 'attends son arrivée', attend: 'attend à l’arrêt', enCours: 'Trajet en cours',
+    monter: 'Monter', rester: 'Rester ici', passer: 'Passer le trajet', trajet: 'le trajet',
+    vehicule: 'La voiture', complet: 'est complète', retour: 'attends son arrivée', attend: 'attend à l’arrêt',
 });
 
 const point = (p) => p && Number.isFinite(p.x) && Number.isFinite(p.z);
@@ -157,10 +157,10 @@ export function trajetSurLigne(ligne, depart, arrivee) {
 /**
  * Prochain arrêt où l'on peut encore descendre avant la fin du trajet `tr`, `secondes` après son départ : le trajet
  * raccourci jusqu'à lui (même départ, même heure de départ : la voiture ne fait aucun saut), ou null (le prochain
- * arrêt est celui où l'on va, ou il est trop tard pour freiner).
+ * arrêt est celui où l'on va, il est trop tard pour freiner, ou le trajet est accéléré, #676).
  */
 export function raccourci(ligne, tr, secondes) {
-    if (!tr?.course) return null;
+    if (!tr?.course || tr.passage) return null;
     const { de, a, sens } = tr.course;
     const entre = ligne.embarcaderes.filter((e) => (e.s - de) * sens > 0 && (a - e.s) * sens > 0)
         .sort((e, f) => (e.s - f.s) * sens);

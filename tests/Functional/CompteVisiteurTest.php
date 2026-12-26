@@ -3,6 +3,7 @@
 namespace App\Tests\Functional;
 
 use App\Entity\Visiteur;
+use App\Service\VisiteurToken;
 use App\Tests\Traits\DatabaseTestTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -80,6 +81,26 @@ class CompteVisiteurTest extends WebTestCase
 
         // Le secret d'appareil de l'invité reste valable pour reprendre la session
         $this->assertSame(200, $this->post('/api/visiteur/reprendre', ['pseudo' => 'Tom', 'appareil' => $invite['body']['appareil']])['status']);
+    }
+
+    /** Invité venu d'un jeu (#677) : une session ouverte avant le compte (le jeu, un autre appareil) n'y donne pas accès. */
+    public function testUnInviteVenuDUnJeuFermeSesAutresSessions(): void
+    {
+        $invite = $this->post('/api/visiteur/invite', ['pseudo' => 'Tom'])['body'];
+        $autre = $this->post('/api/visiteur/reprendre', ['pseudo' => 'Tom', 'appareil' => $invite['appareil']])['body'];
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        [, $secret] = static::getContainer()->get(VisiteurToken::class)->creerAppareil($em->getRepository(Visiteur::class)->find(Uuid::fromString($invite['visiteur']['id'])));
+        $em->flush();
+        $remis = $this->post('/api/visiteur/reprendre', ['pseudo' => 'Tom', 'appareil' => $secret])['body'];
+
+        $compte = $this->post('/api/visiteur/inscription', ['conditionsAcceptees' => true, 'email' => $this->email, 'motDePasse' => 'secret-123', 'fermerAutresSessions' => true], $remis['token']);
+        $this->assertSame([201, $invite['visiteur']['id']], [$compte['status'], $compte['body']['visiteur']['id']]);
+        foreach ([$invite['token'] => 401, $autre['token'] => 401, $compte['body']['token'] => 200] as $jeton => $statut) {
+            $this->client->request('GET', '/api/visiteur/moi/profil', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$jeton]);
+            $this->assertResponseStatusCodeSame($statut);
+        }
+        $this->assertSame(401, $this->post('/api/visiteur/reprendre', ['pseudo' => 'Tom', 'appareil' => $invite['appareil']])['status']);
+        $this->assertSame(200, $this->post('/api/visiteur/reprendre', ['pseudo' => 'Tom', 'appareil' => $secret])['status'], 'l\'appareil du compte');
     }
 
     public function testRefus(): void

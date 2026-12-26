@@ -11,6 +11,8 @@ export default defineConfig({
         assetsDir: 'assets',
         // Pas de polyfill modulepreload : il utilise fetch, or un interactif ne parle à Navinum que par la librairie
         modulePreload: { polyfill: false },
+        // Un son reste un fichier, même petit : la CSP des interactifs refuse les médias en data:
+        assetsInlineLimit: (fichier) => (fichier.endsWith('.mp3') ? false : undefined),
         // Moteur 3D isolé dans un seul fichier, assets/vendor-babylon-<hash>.js (kit : « Babylon.js pour la 3D »)
         rollupOptions: {
             // Deux pages : le jeu, et l'aperçu du tutoriel ouvert par l'admin (#580, x-navinum.apercu du manifeste) ; à côté de

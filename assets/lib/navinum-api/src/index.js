@@ -115,7 +115,8 @@ export class NavinumAPI {
         /** Remontée des incidents au serveur (#546), d'elle-même ; `api.incidents.signaler(e)` pour un jeu (voir {@link Incidents}). */
         this.incidents = new Incidents(this);
         /** Authentification des joueurs (voir {@link Auth}). */
-        this.auth = new Auth(this);
+        this.auth = new Auth(this, { fenetre: options.fenetre, jeu: options.poste === undefined });
+        this.client.session = this.auth.session;
         /** Gamification : événements, XP et médailles gagnés (voir {@link Gamification}). */
         this.gamification = new Gamification(this);
         /** Temps réel : canaux privés, reprise, présence (voir {@link TempsReel}). */

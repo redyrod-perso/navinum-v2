@@ -355,6 +355,8 @@ export function creerVie(scene, { plan, modeles, sol, lineaire, decors = [], bab
         ajouterDecor,
         /** Matières créées ici, qui ne changent plus : monde.js les fige avec celles du décor (#666). */
         matieres: scene.materials.filter((m) => !matieresAvant.has(m)),
+        /** Nœuds des passants et des véhicules affichés (la photo souvenir écarte ceux qui passent devant, #653). */
+        get mobiles() { return [...noeuds.values(), ...circulent.map((c) => c.noeud)]; },
         /** Pour les essais (`?debug`) : passants, mouettes, bateaux du décor, véhicules en circuit et groupes à leur poste affichés. */
         get compte() { return { passants: noeuds.size, mouettes: nbMouettes, bateaux: bateaux.length, circuits: circulent.length, postes: postes.filter((p) => p.montre !== 'aucun').length }; },
         /** Pour les essais : { id du circuit, forme, x, z } de chaque véhicule affiché. */

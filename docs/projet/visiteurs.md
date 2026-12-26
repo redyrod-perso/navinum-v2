@@ -13,7 +13,8 @@
   admin › Visiteurs › « Déconnecter partout » révoque tous ses appareils. Changement de `APP_SECRET` : mettre l'ancien
   dans `VISITEUR_SECRET_PRECEDENT` (facultative) au moins 30 min.
 - **Comptes en ligne (#4)** : `POST /api/visiteur/inscription` `{email, motDePasse, pseudo?, newsletter?}` (Bearer d'un
-  invité facultatif : il **devient** le compte, mêmes XP) et `POST /api/visiteur/connexion` `{email, motDePasse}` → même
+  invité facultatif : il **devient** le compte, mêmes XP ; `fermerAutresSessions: true` révoque ses autres appareils, pour un invité
+  venu d'un jeu, #677) et `POST /api/visiteur/connexion` `{email, motDePasse}` → même
   jeton visiteur. Service `CompteVisiteur` : adresse unique en minuscules (`uniq_visiteur_email`), mot de passe haché
   (hasher `visiteur`, champ `password_son`), newsletter seulement sur consentement explicite, `emailVerifieAt`
   (renseignée par le lien de vérification envoyé par e-mail, #71). Refus : `IDENTIFIANTS_INVALIDES` (message identique compte existant
@@ -51,6 +52,12 @@
   identifiants factices dans `.env.test`. Côté JS : mode `oauth`, `api.auth.retourConnexion()`, `fournisseursOAuth()`.
 - **Authentificateur du pare-feu `api`** : `VisiteurAuthenticator`, jeton Bearer `nvv2` valide → `VisiteurUser`
   (ROLE_VISITEUR) ; tolérant (jeton invalide : requête sans authentification) ; point d'entrée 401 `NON_IDENTIFIE`.
+- **Session expirée pendant un jeu (#671)** : la librairie la reprend en silence par `POST /api/visiteur/reprendre`, puis rejoue l'appel une
+  seule fois (`modules/auth/Session.js`, branché sur `ApiClient` : tout appel qui porte le jeton du joueur en profite). La durée des
+  sessions ne change pas, et une page laissée seule ne prolonge rien : pas de reprise sans geste depuis 5 minutes. Jamais sur un appareil
+  partagé (poste, mode borne, `memoriser: false`), ni après une déconnexion ou « Ce n'est pas moi », même faits dans un autre onglet.
+  Reprise refusée : plus de joueur, et « Ta session a expiré » (« Me reconnecter », « Continuer la visite »). Un appel qui gère lui-même la
+  session passe `reprise: false` (`moi`, `renouveler`, `deconnexion`, rattachement). Tests : `tests/session.test.cjs` de la librairie.
 - **Joueurs des parties multijoueur (#58)** : chaque appel `/api/session/…` porte le jeton visiteur (Bearer) ; le
   joueur d'une partie est ce visiteur (`players[].visiteur`, jamais renvoyé ni publié), le nom n'est qu'un libellé
   unique dans le groupe (`NOM_DEJA_PRIS`). Détail : `docs/projet/interactifs.md`.
@@ -82,6 +89,9 @@
   pas le contenu (socle générique). Librairie : `api.memoire`.
 - Écrans déjà vus (`api.dejaVu`, #579) : rangés par la librairie dans ce même `etat`, sous la clé réservée `_dejaVu`
   (liste de textes, 1 Ko au plus) ; aucune route ni règle côté serveur. Ils sont donc dans l'export RGPD.
+- Visiteur sans joueur (#677) : `api.memoire.mettreEnAttente()` garde l'état dans l'onglet seulement (`sessionStorage`), jamais chez
+  Navinum, jamais en mode borne ni sur un écran du musée ; effacé une fois repris par le joueur, à la déconnexion et par « Ce
+  n'est pas moi ».
 - RGPD : dans l'export (`memoireDesInteractifs`), effacée à la suppression du compte et donc à la purge des invités.
 
 ### Badges des visiteurs (#5)
@@ -230,6 +240,7 @@ const medailles = await api.portail.medailles();        // #603 : [{ libelle, co
 // Un invité connecté qui crée un compte le **devient** : mêmes XP, médailles et historique
 const joueur = await api.auth.creerCompte({ email, motDePasse, pseudo, conditions: caseConditions.checked }); // conditions obligatoires
 await api.auth.modifierProfil({ avatar: 'etoile', newsletter: caseNewsletter.checked });   // « Mon profil »
+await api.auth.genre();   // jeux : 'femme', 'homme' ou null (#669) ; toujours null pour un invité ou une session par badge
 await api.auth.connecter({ mode: 'compte', email, motDePasse });   // sur un autre appareil
 await api.auth.connecter({ mode: 'compte' });                      // plus tard, sans mot de passe : session reprise sur l'appareil
 ```

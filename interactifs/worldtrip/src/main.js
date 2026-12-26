@@ -45,12 +45,14 @@ import {
     libelle, ouvrirAutour, ouvrirCarnet, ouvrirDialogue, ouvrirFerry, ouvrirFiche, ouvrirLigne, ouvrirSortie, verbe,
 } from './ecrans/interactions.js';
 import {
-    attenteAuPasseur, bulleFerry, choixEmbarquement, destinationsDepuis, duVehicule, embarquementEnCours, embarquementRefuse,
-    issueEmbarquement, lireVehicule, phaseFerry, resteTraversee, texteRefus, traversee, traverseePermise, vueFerry,
+    accelerer, attenteAuPasseur, bulleFerry, choixEmbarquement, destinationsDepuis, duVehicule, embarquementEnCours, embarquementRefuse,
+    issueEmbarquement, lireVehicule, phaseFerry, resteTraversee, texteEnRoute, texteRefus, trajetCommun, traversee, traverseePermise, vueFerry,
 } from './logique/ferry.js';
 import { rappelerActivite, seJoueSeul } from './logique/activite.js';
 import { raccourci } from './logique/ligne.js';
 import { ouvrirFin } from './ecrans/fin.js';
+import { ouvrirPhoto } from './ecrans/photo.js';
+import { ouvrirSequence } from './ecrans/sequence.js';
 import { ouvrirMenu } from './ecrans/menu.js';
 import { ouvrirDemande } from './ecrans/compagnon.js';
 import { chargerImage } from './affichage/images.js';
@@ -63,8 +65,8 @@ import { ouvrirTutoriel } from './ecrans/tutoriel.js';
 import { ecouterCommandes } from './interface/commandes.js';
 import { cameraDepart } from './logique/camera.js';
 import {
-    cleLieu, compteObjets, decouvertsDe, decouvrir, lireMemoire, memoireAEcrire, mouvementsReduits, radiansParPixel, ramasser,
-    objetsDe, ramassesDe, visiter,
+    cleLieu, compteObjets, decouvertsDe, decouvrir, estRecente, lireMemoire, memoireAEcrire, mouvementsReduits, radiansParPixel, ramasser,
+    objetsDe, ramassesDe, reunir, visiter,
 } from './logique/carnet.js';
 import {
     destinationsRapides, lieuxDeLaCarte, lieuxDecouverts, lireCarte, lireLieux, pastillesCoequipiers, plaquesProches,
@@ -74,11 +76,16 @@ import { niveauDeDepart, niveauxDifferents, voyageComplet, vueDuNiveau } from '.
 import { quartiersHorsNiveau } from './logique/niveaux.js';
 import { rejoindrePermis } from './logique/equipe.js';
 import {
-    bandeauDeMission, choixEssaye, etapeDeLaPartie, etapeReussie, indiceRevele, marquesDeMission, missionAcceptee,
+    bandeauDeMission, choixEssaye, etapeDeLaPartie, etapeReussie, indiceRevele, lieuDeLEtape, marquesDeMission, missionAcceptee,
     missionAuPoint, missionDeLaPartie, missionRefaite, missionReussie, missionsDuCarnet, missionsDuVoyage, reponsesDeLEtape,
     suiviDesOffres, texteDeLaReponse, voyageFini, xpDeMission, xpDesGains, xpDuVoyage, progressionDuVoyage,
 } from './logique/missions.js';
+import { TENUE_COMPAGNON, TENUE_PAR_DEFAUT, lireTenue, nomDuFichier, tenueDuGenre, texteDeLaPhoto, texteDuCarton } from './logique/photo.js';
+import { creerTemps } from './logique/photo-equipe.js';
+import { sequenceA } from './logique/sequence.js';
+import PHOTOGRAPHE from './photographe1880.json';
 import { creerSons } from './affichage/sons.js';
+import { enFichier, tirer } from './affichage/tirage.js';
 import { cacheANommer, suiviCaches } from './logique/vue.js';
 import { PORTEE, RAYON_AUTOUR, aPortee, autourDeMoi, distance, pointsPresents, texteDistance } from './logique/proximite.js';
 import {
@@ -90,16 +97,21 @@ import {
 } from './logique/quartiers.js';
 import { monumentsDuCarnet, pagesNouvelles } from './logique/monuments.js';
 import { suiviConseils } from './logique/conseils.js';
+import { suiviDirection } from './logique/direction.js';
 import { CLES, MOMENTS, clesDesEcrans, ecransDuTutoriel, lireTutoriel } from './logique/tutoriel.js';
 import { altitudeRepere, lireVoyage } from './logique/voyage.js';
+import { ouvrirPseudo } from './ecrans/pseudo.js';
+import {
+    allerAuCompte, appareilPartage, choisirPseudo, garderEnAttente, pseudoPossible, pseudoPropose, retrouverJoueur, voyageEnAttente,
+} from './joueur.js';
 import {
     commencerMission, demanderIndice, epreuveFinie, preparerPartie, quitterPartie, repondre, reprendrePartie, signalerFin,
 } from './partie.js';
 import { SCENES, SCENE_PAR_DEFAUT } from './scenes/index.js';
 import {
-    afficherEntree, apresImage, autresJoueurs, brancherGroupe, coequipiersVus, brancherVoix, direMaLecture, enGroupe, ferryDuGroupe, faitesEnGroupe, horlogeCommune, lectureDeLEquipe,
-    maCouleur, membres, missionDeLEquipe, missionSuivie, monNom, monRang, monterAuFerry, niveauDuGroupe, oublierPositions, partirAuFerry, passerAuFerry,
-    pretAPartir, proposerMission, quitterGroupe, reglerNiveau, reprendreGroupe, sansAutreIndice, suisLeader,
+    afficherEntree, apresImage, attendusSurPhoto, autresJoueurs, bougerSurPhoto, brancherGroupe, coequipiersVus, brancherVoix, direMaLecture, enGroupe, ferryDuGroupe, faitesEnGroupe, horlogeCommune, lectureDeLEquipe,
+    maCouleur, membres, missionDeLEquipe, missionSuivie, modelesDeLaPhoto, monNom, monRang, monterAuFerry, niveauDuGroupe, oublierPositions, partirAuFerry, passerAuFerry,
+    photoDuGroupe, pretAPartir, pretPourPhoto, proposerMission, quitterGroupe, reglerNiveau, reprendreGroupe, sansAutreIndice, suisLeader, suivrePhoto, veillerAuDepart,
 } from './groupe.js';
 
 api.onError((info) => console.warn(`[${etatLocal.nom}] ${info.code} :`, info.message));
@@ -115,6 +127,8 @@ const jeu = {
     tutoriel: lireTutoriel(null),
     /** Bulles de la première fois (#582) : leur suivi, et le nom du premier objet ramassé tant que sa bulle n'est pas vue. */
     conseils: { suivi: suiviConseils(), objet: null },
+    /** Bulle de direction pendant la super course (#675, src/logique/direction.js). */
+    direction: suiviDirection(),
     /**
      * Niveau de difficulté (#574) : `niveaux` = { declares, proposes, voyages (id → voyage), differents } (lireLesNiveaux()) ;
      * `niveau` joué, ou coché sur l'écran de chargement (null : le jeu n'en déclare pas) ; `niveauFixe` : choisi pour tout
@@ -125,8 +139,8 @@ const jeu = {
     /** Joueur connecté (api.auth), ou null ; missions : { reussies, enCours } (src/logique/missions.js). */
     joueur: null,
     missions: { reussies: [], enCours: null },
-    /** Repères de mission de la destination : PNJ qui en confient une, cible de l'étape en cours (majBandeau()). */
-    marques: { offres: new Set(), cible: null },
+    /** Repères de mission de la destination : PNJ qui en confient une, cible de l'étape en cours, ou objet à chercher (#673) (majBandeau()). */
+    marques: { offres: new Set(), cible: null, recherche: null },
     /** Mission en cours perdue au rechargement (délai de retour passé) : son titre, annoncé à l'entrée. */
     interrompue: null,
     /**
@@ -134,6 +148,8 @@ const jeu = {
      * groupe), et destination du groupe reçue pendant un chargement (on y va dès l'entrée).
      */
     repriseSeul: 0,
+    /** Page rouverte au retour de la connexion demandée par le jeu (#677) : le voyage reprend sans l'écran d'entrée. */
+    retourConnexion: false,
     attendue: null,
     /**
      * Missions à plusieurs (partie 2/2) : panneau d'étape ouvert ({ id, rang, vue } : réglée par un coéquipier, elle s'y
@@ -141,6 +157,11 @@ const jeu = {
      */
     etapeOuverte: null,
     finEnAttente: null,
+    /** Photo souvenir en préparation (#653) : { mission, tenue (promesse) }, ou null. */
+    photo: null,
+    /** La séquence du photographe, puis la photo, sont à l'écran (#656). */
+    sequence: false,
+    photoOuverte: false,
     debrancherVoix: null,
     /**
      * Carte d'une grande scène (#492) : { carte, url, mini, lieux } de la destination jouée (src/logique/carte.js), ou
@@ -244,18 +265,22 @@ function quartiersIci() {
     return jeu.quartiers;
 }
 
-/** Mémoire du joueur : null sans joueur connecté (le carnet vit alors le temps de la visite). */
+/** Mémoire du joueur : null sans joueur connecté (le voyage attend alors dans l'onglet, src/joueur.js). */
 async function lireLaMemoire() {
     try {
-        const joueur = await api.auth.reprendre();
-        jeu.joueur = joueur ?? null;
-        jeu.garde = Boolean(joueur);
+        jeu.joueur = await api.auth.reprendre() ?? null;
+        jeu.garde = Boolean(jeu.joueur);
         return jeu.garde ? await api.memoire.lire() : null;
     } catch (e) {
         console.warn(`[${etatLocal.nom}] mémoire du joueur indisponible :`, e);
+        // Réseau coupé : promenade sans joueur, plutôt que d'écrire par-dessus un voyage non lu ; avecJoueur() le retrouvera
+        if (pseudoPossible() && e?.code !== 'INTROUVABLE') Object.assign(jeu, { joueur: null, garde: false });
         return null;
     }
 }
+
+/** Mémoire brute (ou null) → { carnet, destination, options, missions, dernierNiveau } revérifiés, sur tous les niveaux. */
+const lireSaMemoire = (m) => lireMemoire(m, jeu.complet, { niveauAvant: jeu.niveaux.declares.at(-1)?.id ?? null });
 
 /**
  * Mémoire relue avec le contenu de tous les niveaux (#574 : jouer un niveau n'efface rien d'un autre) ; niveau de départ :
@@ -264,22 +289,70 @@ async function lireLaMemoire() {
  */
 function relireMemoire(memoire) {
     const { declares, proposes } = jeu.niveaux;
-    Object.assign(jeu, lireMemoire(memoire, jeu.complet, { niveauAvant: declares.at(-1)?.id ?? null }));
+    // Voyage commencé sans joueur (#677) : retrouvé tel quel, ou réuni à celui du joueur qui vient d'arriver
+    const attente = voyageEnAttente();
+    jeu.retourConnexion = attente?.connexion === true;
+    jeu.reprise = estRecente(attente ?? memoire, Date.now());
+    // Joueur sans mémoire : c'est son premier voyage, celui qu'il vient de commencer
+    if (attente && memoire) Object.assign(jeu, reunir(lireSaMemoire(memoire), lireSaMemoire(attente), jeu.complet, { memeVille: jeu.retourConnexion }));
+    else Object.assign(jeu, lireSaMemoire(memoire ?? attente));
+    if (attente && jeu.garde) {
+        sauver();
+        api.memoire.oublierAttente();
+    }
     jeu.niveauFixe = declares.some((n) => n.id === etatLocal.niveau);
     jouerAuNiveau(jeu.niveauFixe ? etatLocal.niveau : niveauDeDepart(proposes, jeu.dernierNiveau));
 }
 
-/** Écrit le carnet et les réglages (sans joueur : rien n'est gardé). Une écriture à la fois, la dernière l'emporte. */
+/** Ce que la mémoire garde. À plusieurs, la mission en cours est celle de l'équipe (dans la partie) : le voyage seul. */
+const voyageAGarder = () => memoireAEcrire(enGroupe()
+    ? { ...jeu, destination: jeu.repriseSeul, missions: { ...jeu.missions, enCours: null } }
+    : jeu, Date.now());
+
+/** Écrit le carnet et les réglages (sans joueur : dans l'onglet, en attendant). Une écriture à la fois, la dernière l'emporte. */
 let ecriture = Promise.resolve();
 function sauver() {
-    if (!jeu.garde) return;
-    // À plusieurs, la mission en cours est celle de l'équipe (dans la partie) : la mémoire garde le voyage seul
-    const etat = memoireAEcrire(enGroupe()
-        ? { ...jeu, destination: jeu.repriseSeul, missions: { ...jeu.missions, enCours: null } }
-        : jeu);
+    const etat = voyageAGarder();
+    if (!jeu.garde) {
+        garderEnAttente(etat);
+        return;
+    }
     ecriture = ecriture.then(() => api.memoire.ecrire(etat)).catch((e) => {
         console.warn(`[${etatLocal.nom}] carnet non enregistré :`, e);
     });
+}
+
+/** « Se connecter » ou « Créer un compte » dans le panneau du profil (#677) : le voyage est gardé avant de quitter la page. */
+async function avantConnexion() {
+    if (jeu.garde) await ecriture;
+    else if (jeu.carnet) garderEnAttente({ ...voyageAGarder(), connexion: Boolean(jeu.monde) });
+}
+
+/**
+ * Session expirée que la librairie n'a pas pu reprendre (#671) ; elle montre « Ta session a expiré ». Le voyage attend dans
+ * l'onglet : reconnecté, le joueur retrouve aussi sa mission en cours, dont la partie n'est pas quittée ici.
+ */
+function sessionPerdue() {
+    Object.assign(jeu, { joueur: null, garde: false, sessionPerdue: true, photo: null });
+    if (appareilPartage() && (jeu.sequence || jeu.photoOuverte)) fermerPanneau(); // sa photo ne reste pas à l'écran (#656)
+    avantConnexion();
+    if (jeu.monde) avantPanneau();
+}
+
+/** « Continuer la visite » : promenade sans joueur. La mission en cours s'arrête ; la prochaine demandera un pseudo ou un compte. */
+async function continuerSansJoueur() {
+    jeu.sessionPerdue = false;
+    if (!jeu.monde) { // écrans d'entrée en partie : ils ont besoin d'un joueur
+        window.location.reload();
+        return;
+    }
+    fermerPanneau();
+    if (!enGroupe()) jeu.missions = { ...jeu.missions, enCours: null };
+    await quitterPartie(); // à plusieurs : le voyage continue seul (branchements.fin)
+    sauver();
+    majBandeau();
+    if (!panneauOuvert()) apresPanneau();
+    annoncer('Tu peux continuer à te promener.');
 }
 
 async function demarrer() {
@@ -289,7 +362,8 @@ async function demarrer() {
         // Nom du jeu : celui saisi dans l'admin, à défaut celui du manifeste ; jamais en dur
         etatLocal.nom = interactif.libelle || manifest?.libelle || etatLocal.nom;
         document.title = `${etatLocal.nom} — Navinum`;
-        if (config.bandeau !== false) api.bandeau.afficher();
+        api.auth.surSessionPerdue({ perdue: sessionPerdue, continuer: continuerSansJoueur });
+        if (config.bandeau !== false) api.bandeau.afficher({ avantConnexion });
         lireLesNiveaux(config);
         jouerAuNiveau(jeu.niveaux.proposes.defaut);
         jeu.compagnon.reglage = lireCompagnon(config.compagnon, (m) => { if (etatLocal.debug) console.warn(`[${etatLocal.nom}] ignoré : ${m}`); });
@@ -337,8 +411,8 @@ async function entrerDansLeVoyage(config) {
     }
     if (groupePossible && reprendreGroupe(etat)) return;
     await retrouverMission(etat);
-    // Une mission solo en cours se termine seul ; sinon, le choix : seul ou à plusieurs
-    if (groupePossible && !jeu.missions.enCours) afficherEntree();
+    // Une mission solo en cours se termine seul, un voyage quitté pour se connecter continue ; sinon, le choix : seul ou à plusieurs
+    if (groupePossible && !jeu.missions.enCours && !jeu.retourConnexion) afficherEntree();
     else await chargerDestination();
 }
 
@@ -349,6 +423,8 @@ const branchements = {
     limites: () => ici().scene.limites,
     scene: () => ici().scene.id,
     avatar: () => jeu.joueur?.avatarReglages ?? null,
+    /** Ma tenue sur la photo souvenir (#653). */
+    tenue: () => maTenueDePhoto(),
     /** Apparence 3D de l'avatar d'un coéquipier (#519), ou null. */
     apparence: (reglages) => apparenceDe(reglages),
     seul: () => chargerDestination(),
@@ -391,7 +467,7 @@ const branchements = {
     voix: (v) => jeu.ecran?.parole(v),
     message: (titre, texte) => {
         annoncer(texte);
-        if (panneauOuvert() || !jeu.monde) return;
+        if (panneauOuvert() || !jeu.monde || jeu.sessionPerdue) return;
         avantPanneau();
         ouvrirMessage(titre, texte, { surFermer: apresPanneau });
     },
@@ -615,9 +691,9 @@ async function chargerDestination() {
         // Le canvas doit avoir sa taille pour créer le moteur : l'écran d'exploration est posé, caché derrière
         jeu.carte = preparerCarte(ici());
         choix.destination = ici(); // au niveau coché pour l'instant ; contenuAuNiveau() la refait s'il change
-        const exploration = ecranExploration({ autour, carnet, menu, interagir, compagnon: demanderAuCompagnon, carte: voirSurLaCarte, zoomer: (sens) => jeu.commandes?.zoomer(sens), compris: conseilVu, couper: couperConseils }, destination,
+        const exploration = ecranExploration({ autour, carnet, menu, interagir, compagnon: demanderAuCompagnon, carte: voirSurLaCarte, zoomer: (sens) => jeu.commandes?.zoomer(sens), compris: conseilVu, couper: couperConseils, sons: () => reglerSons(jeu.options.sons === false) }, destination,
             jeu.compagnon.present ? { nom: jeu.compagnon.reglage.nom } : null, jeu.carte?.mini ?? null,
-            { touchesOuvertes: !jeu.options.touchesVues && !etatLocal.mobile });
+            { touchesOuvertes: !jeu.options.touchesVues && !etatLocal.mobile, sons: jeu.options.sons !== false });
         // Rappel des touches déplié au premier lancement seulement (#513) : gardé à la prochaine sauvegarde
         if (!etatLocal.mobile) jeu.options = { ...jeu.options, touchesVues: true };
         exploration.racine.hidden = true;
@@ -793,7 +869,7 @@ function couperConseils(moment) {
     annoncer('Conseils coupés. Pour les remettre : Menu, Aide.');
 }
 
-/** Après chaque image : la bulle du moment. `proche` : point à portée, ou null ; `libre` : rien d'autre à sa place. */
+/** Après chaque image : la bulle du moment. `proche` : point à portée, ou null ; `libre` : rien d'autre à sa place. Rend vrai si elle est là. */
 function majConseil(proche, libre) {
     const { suivi, objet } = jeu.conseils;
     const mission = jeu.missions.enCours?.etape === 0 ? missionEnCours() : null;
@@ -809,6 +885,17 @@ function majConseil(proche, libre) {
         cle: JSON.stringify(montrer),
         contenu: () => api.texte.rendre(texteConseil(montrer.moment), { variables: montrer.variables }),
     });
+    return Boolean(montrer);
+}
+
+/** Après chaque image : de quel côté aller, si le joueur file là où il n'y a rien (#675). `libre` : aucune autre bulle ni panneau. */
+function majDirection(libre) {
+    const { etat, enElan } = jeu.monde;
+    jeu.ecran.direction(jeu.direction.pas({
+        maintenant: performance.now(), elan: enElan, libre: libre && !jeu.ecran.bulle?.visible,
+        position: etat, angle: etat.angle, lacet: jeu.commandes.camera.etat().lacet,
+        points: pointsDuJeu(), marques: jeu.marques, vus: jeu.compagnon.vus,
+    }));
 }
 
 function entrer(exploration, monde) {
@@ -838,12 +925,18 @@ function entrer(exploration, monde) {
         // reculMax : recul maximal du cran de qualité en cours (#521)
         options: () => ({ sensibilite: radiansParPixel(jeu.options.sensibilite), inverser: jeu.options.inverser, reculMax: jeu.monde?.reculMax }),
         actif: () => !panneauOuvert(),
+        surGeste: () => { if (!panneauOuvert()) jeu.monde?.passerTour(); },
         raccourcis: {
             interagir, carnet, autour, menu, ...(jeu.monde.compagnon ? { compagnon: demanderAuCompagnon } : {}), ...(jeu.carte ? { carte: () => voirLaCarte() } : {}),
         },
     });
     jeu.monde.suivreAutres((maintenant) => passagersABord(autresJoueurs(maintenant)));
-    jeu.monde.demarrer(jeu.commandes, jeu.commandes.camera);
+    // Tour de drone (#670) à chaque arrivée dans une ville, sauf quand on reprend un voyage à peine quitté (page rechargée)
+    const reprise = jeu.reprise && jeu.carnet.lieux.includes(cleLieu(destination));
+    jeu.reprise = false;
+    jeu.monde.demarrer(jeu.commandes, jeu.commandes.camera, { tour: reprise ? null : { libre: () => !panneauOuvert() } });
+    // « Choisir un pseudo » dans le panneau du profil (#677), tant qu'il n'y a pas de joueur
+    if (pseudoPossible()) api.bandeau.proposerPseudo(() => avecJoueur('Pour garder ton voyage : ta ville, ton carnet et tes missions.', () => {}));
     // Le bouton « Entrer » a disparu : le focus va à la scène (raccourcis du jeu), pas au premier bouton du bandeau
     exploration.zone.focus({ preventScroll: true });
     appliquerMouvementsReduits();
@@ -926,6 +1019,7 @@ function quitterLaScene() {
     jeu.commandes.arreter();
     jeu.monde.arreter();
     jeu.monde = null;
+    api.bandeau.proposerPseudo(null);
 }
 
 const pointsDuJeu = () => pointsPresents(ici().points, ramassesDe(jeu.carnet, ici()));
@@ -995,7 +1089,7 @@ function preparerCarte(destination) {
 function etatDeLaCarte() {
     const decouverts = decouvertsDe(jeu.carnet, ici());
     const q = quartiersIci();
-    const cible = jeu.marques.cible ? pointDe(jeu.marques.cible) : null;
+    const cible = jeu.marques.recherche?.lieu ?? (jeu.marques.cible ? pointDe(jeu.marques.cible) : null);
     return {
         joueur: jeu.monde.etat,
         // Embarcadères et repères : toujours connus ; lieux du voyage rapide : découverts ou à découvrir
@@ -1156,6 +1250,23 @@ function placerPlaques(etat) {
 /** Sons du jeu, coupés par le menu. */
 const sons = creerSons({ actif: () => jeu.options.sons !== false });
 
+/** Bouton des sons du jeu (#676) : le même réglage que la case du menu, gardé d'une visite à l'autre. */
+function reglerSons(actifs) {
+    jeu.options = { ...jeu.options, sons: actifs };
+    appliquerSons();
+    annoncer(actifs ? 'Sons du jeu activés.' : 'Sons du jeu coupés.');
+    sauver();
+}
+
+/** Réglage des sons appliqué, y compris à un son en cours, et montré par le bouton. */
+function appliquerSons() {
+    sons.regler();
+    jeu.ecran.sons(jeu.options.sons !== false);
+}
+
+/** Hauteur (m) du repère de l'endroit où chercher : au-dessus de ceux d'un personnage ou d'un objet placé là. */
+const HAUTEUR_RECHERCHE = 3.2;
+
 /** Repères cachés par un bâtiment (src/logique/vue.js), gardés d'une image à l'autre. */
 const vueDesReperes = suiviCaches();
 
@@ -1164,8 +1275,8 @@ function miseAJourInterface() {
     const { etat } = jeu.monde;
     if (enGroupe()) suivreLeFerry();
     const secondes = jeu.monde.traversee;
-    activite(seJoueSeul({ traversee: secondes, enMarche: jeu.monde.enMarche, panneau: panneauOuvert() }), performance.now());
-    if (secondes != null && !jeu.ferryCommun) jeu.ecran.traversee({ texte: texteTraversee(jeu.traversee, secondes), reste: resteTraversee(jeu.traversee, secondes), ...boutonsDuTrajet(secondes) });
+    activite(seJoueSeul({ traversee: secondes, enMarche: jeu.monde.enMarche, panneau: panneauOuvert(), sequence: jeu.sequence }), performance.now());
+    if (secondes != null && !jeu.ferryCommun) jeu.ecran.traversee(barreDuTrajet(secondes));
     // Quartiers fermés (#488) : une mission réussie en ouvre (obstacles et barrières), bulle à l'approche d'une entrée, ou
     // du bord de la zone du niveau joué (#574)
     const q = quartiersIci();
@@ -1188,7 +1299,10 @@ function miseAJourInterface() {
         jeu.carte.mini.poser(etatDeLaCarte());
     }
     const proche = aPortee(etat, pointsDuJeu());
-    const reperes = autourDeMoi(etat, pointsDuJeu()).map((p) => {
+    const recherche = pointRecherche();
+    // Endroit où chercher (#673) : à portée, les noms des objets prennent le relais
+    const montres = recherche && distance(etat, recherche) > PORTEE ? [...pointsDuJeu(), recherche] : pointsDuJeu();
+    const reperes = autourDeMoi(etat, montres).map((p) => {
         const place = { x: p.x, y: altitudeRepere(p, jeu.monde.sol), z: p.z };
         return { ...p, place, ecran: jeu.monde.projeter(place) };
     });
@@ -1200,14 +1314,16 @@ function miseAJourInterface() {
         distance: p.distance,
         libelle: libelle(p),
         aPortee: p.id === proche?.id,
-        mission: p.id === jeu.marques.cible ? 'cible' : jeu.marques.offres.has(p.id) ? 'offre' : null,
+        mission: p.id === recherche?.id || p.id === jeu.marques.cible ? 'cible' : jeu.marques.offres.has(p.id) ? 'offre' : null,
         ecran: p.ecran,
         cache: caches.has(p.id),
         nomme: p.id === nomme,
-    })));
+    })), { aBord: enTraversee() });
     jeu.ecran.action(proche && !panneauOuvert() ? `${verbe(proche)} · ${libelle(proche)}` : null);
     if (proche) jeu.compagnon.vus.add(proche.id);
-    majConseil(proche, !panneauOuvert() && !enTraversee() && !jeu.bulleFerry && !bulleFerme);
+    const libre = !panneauOuvert() && !enTraversee() && !jeu.bulleFerry && !bulleFerme;
+    const conseil = majConseil(proche, libre);
+    majDirection(libre && !conseil);
     placerCompagnon();
     // Joueur immobile 45 s hors d'un panneau (et sans guide en cours) : le compagnon propose de lui montrer le chemin
     const lou = jeu.monde.compagnon;
@@ -1269,7 +1385,7 @@ function placerCompagnon() {
     if (!lou) return;
     jeu.ecran.bulle.placer(lou.tete(), jeu.ecran.taille());
     const point = lou.etat.mode === 'guider' ? jeu.compagnon.guide : null;
-    jeu.ecran.guide(point ? `${jeu.compagnon.reglage.nom} te montre ${libelle(point)} · ${texteDistance(distance(jeu.monde.etat, point))}` : null);
+    jeu.ecran.guide(point ? `${jeu.compagnon.reglage.nom} te montre ${point.type === 'recherche' ? 'où chercher' : libelle(point)} · ${texteDistance(distance(jeu.monde.etat, point))}` : null);
 }
 
 /** Événements du compagnon (src/logique/compagnon.js), à l'image où ils arrivent. */
@@ -1277,7 +1393,7 @@ function surCompagnon(evenements) {
     const point = jeu.compagnon.guide;
     for (const e of evenements) {
         if (e === 'attend') annoncerCompagnon('attente');
-        if (e === 'arrive' && point) annoncerCompagnon('arrive', { pnj: libelle(point) });
+        if (e === 'arrive' && point) annoncerCompagnon(point.type === 'recherche' ? 'arriveRecherche' : 'arrive', { pnj: libelle(point) });
         if (e === 'fin') jeu.compagnon.guide = null;
         if (e === 'perdu') {
             jeu.compagnon.guide = null;
@@ -1297,13 +1413,21 @@ function ouAller() {
         annoncerCompagnon('toutVu');
         return;
     }
-    if (!lou.guider(choix.point)) {
+    // L'objet demandé reste à trouver, et la mission ne dit pas où (#673)
+    if (!choix.point) {
+        lou.arreterGuide();
+        jeu.compagnon.guide = null;
+        annoncerCompagnon('rechercheSansLieu');
+        return;
+    }
+    const point = choix.raison === 'recherche' ? pointRecherche() : choix.point;
+    if (!lou.guider(point)) {
         annoncerCompagnon('pasDeChemin');
         return;
     }
-    jeu.compagnon.guide = choix.point;
-    const situation = { etape: 'guideEtape', offre: 'guideOffre', decouverte: 'guideDecouverte' }[choix.raison];
-    annoncerCompagnon(situation, { pnj: libelle(choix.point) });
+    jeu.compagnon.guide = point;
+    const situation = { recherche: 'guideRecherche', etape: 'guideEtape', offre: 'guideOffre', decouverte: 'guideDecouverte' }[choix.raison];
+    annoncerCompagnon(situation, { pnj: libelle(point) });
 }
 
 /** Indices restants de l'étape `rang` de la mission en cours, s'ils sont connus (réponse du serveur), sinon null. */
@@ -1382,6 +1506,12 @@ function apresPanneau() {
 const missionEnCours = () => (jeu.missions.enCours ? ici().missions.find((m) => m.id === jeu.missions.enCours.id) ?? null : null);
 const pointDe = (id) => ici().points.find((p) => p.id === id);
 
+/** Endroit où chercher l'objet demandé (#673), en point à repérer (jamais à portée d'action), ou null. Il ne nomme pas l'objet. */
+function pointRecherche() {
+    const lieu = jeu.marques.recherche?.lieu;
+    return lieu ? { id: 'recherche', type: 'recherche', x: lieu.x, z: lieu.z, hauteur: HAUTEUR_RECHERCHE, donnees: { nom: 'cherche par ici' } } : null;
+}
+
 /** Capsule des compteurs du HUD (#513) : objets de la destination, XP du voyage, monuments du voyage ; barre de progression. */
 function majCompteurs() {
     jeu.ecran?.compteurs({
@@ -1396,7 +1526,67 @@ function majCompteurs() {
 function majBandeau() {
     jeu.ecran?.mission(bandeauDeMission(missionEnCours(), jeu.missions.enCours?.etape ?? 0));
     majCompteurs();
+    preparerLaPhoto();
     jeu.marques = marquesDeMission(ici(), suiviDesOffres(jeu.missions, faitesEnGroupe()), ramassesDe(jeu.carnet, ici()));
+}
+
+/**
+ * Action qui a besoin d'un joueur (#677) : faite tout de suite s'il y en a un, sinon après « Choisis un pseudo ». Panneau
+ * refermé sans pseudo : rien n'est fait, la promenade continue, et la prochaine action le redemande. `raison` : pourquoi.
+ */
+async function avecJoueur(raison, action) {
+    if (jeu.garde || !pseudoPossible()) {
+        action();
+        return;
+    }
+    const { monde } = jeu;
+    try {
+        // Joueur illisible au chargement (réseau), ou connecté depuis dans un autre onglet
+        const retrouve = await retrouverJoueur();
+        if (retrouve && !await accueillir(retrouve)) return;
+    } catch (e) {
+        console.warn(`[${etatLocal.nom}] joueur non retrouvé :`, e);
+    }
+    // Pendant l'attente : ville quittée, ou autre panneau ouvert
+    if (jeu.monde !== monde || panneauOuvert()) return;
+    if (jeu.garde) {
+        action();
+        return;
+    }
+    avantPanneau();
+    ouvrirPseudo({
+        propose: pseudoPropose(),
+        raison,
+        valider: async (pseudo) => accueillir(await choisirPseudo(pseudo)),
+        dire: (e) => (e?.code ? erreurs.decrire(e).message : 'Vérifie la connexion, puis réessaie.'),
+        surCompte: () => allerAuCompte(memoireAEcrire(jeu, Date.now())),
+        surFermer: (pret) => {
+            apresPanneau();
+            if (pret && jeu.garde) action();
+            else if (!pret) annoncer('Tu peux continuer à te promener.');
+        },
+    });
+}
+
+/**
+ * Le joueur arrive en pleine promenade : le voyage continue, gardé pour lui. Rend faux s'il avait déjà un voyage : la page se
+ * recharge, pour réunir les deux et retrouver sa mission.
+ */
+async function accueillir({ joueur, memoire }) {
+    jeu.joueur = joueur;
+    jeu.garde = true;
+    if (memoire) {
+        Object.assign(jeu, reunir(lireSaMemoire(memoire), jeu, jeu.complet, { memeVille: true }));
+        sauver();
+        await ecriture;
+        window.location.reload();
+        return false;
+    }
+    preparerPartie(etatLocal.interactif);
+    brancherGroupe(branchements, etatLocal.interactif);
+    sauver();
+    api.memoire.oublierAttente();
+    return true;
 }
 
 /** « Accepter » : la partie solo de la mission démarre (le serveur prend les étapes de la configuration). */
@@ -1413,7 +1603,7 @@ async function accepterMission(mission) {
     } catch (e) {
         console.warn(e);
         await quitterPartie();
-        if (panneauOuvert()) return;
+        if (panneauOuvert() || jeu.sessionPerdue) return; // la librairie dit déjà que la session a expiré
         avantPanneau();
         const message = e?.code ? erreurs.decrire(e).message : 'Vérifie la connexion, puis reparle au personnage.';
         ouvrirMessage('Mission non commencée', message, { surFermer: apresPanneau });
@@ -1535,16 +1725,16 @@ function terminerMissionDuGroupe() {
     if (!attente) return;
     const { m, gains, refaite } = attente;
     jeu.missions = { ...jeu.missions, enCours: { id: m.mission.id, etape: m.mission.etapes.length, essais: [], indices: [], e: m.explications, n: m.n } };
-    finirMission(m.mission, gains, refaite);
+    finirMission(m.mission, gains, refaite, m.rang);
 }
 
 /**
  * Toutes les étapes réussies : le serveur a fini la partie ; la mission passe dans les réussies. Gamification : l'événement
  * `mission.terminee` (le serveur reprend étapes et indices de la partie, règles du manifeste), puis on quitte le groupe ;
  * XP et médailles gagnés s'affichent dans le panneau de réussite et les XP restent dans le carnet. `refaite` (#503) : déjà
- * réussie avant, refaite avec l'équipe ; le carnet garde la première fois.
+ * réussie avant, refaite avec l'équipe ; le carnet garde la première fois. `rang` : celui de l'épreuve de l'équipe, ou null seul.
  */
-async function finirMission(mission, gainsEnvoyes = null, refaite = false) {
+async function finirMission(mission, gainsEnvoyes = null, refaite = false, rang = null) {
     const { e: explications, n: indices } = jeu.missions.enCours;
     // Gardée en mémoire après l'événement seulement : une page fermée avant le retrouve au rechargement
     // (retrouverMission() : partie finie, XP comptés à ce moment-là)
@@ -1566,6 +1756,7 @@ async function finirMission(mission, gainsEnvoyes = null, refaite = false) {
             explications, indices, surFermer: () => { apresPanneau(); fermer(); }, compagnon: lou ? { nom: jeu.compagnon.reglage.nom, phrase: bravo } : null,
         });
     }
+    const photo = prendreLaPhoto(mission); // pendant que le joueur lit la réussite
     // À plusieurs, l'événement est déjà parti à la fin de l'épreuve (branchements.missionFinie)
     const gains = await (gainsEnvoyes ?? signalerFin(mission));
     if (!enGroupe()) await quitterPartie();
@@ -1576,7 +1767,227 @@ async function finirMission(mission, gainsEnvoyes = null, refaite = false) {
     sauver();
     // Dernière mission du voyage : le bilan, une fois la réussite lue et la partie de la mission quittée
     await lue;
+    await montrerPhoto(photo, enGroupe() ? rang : null);
     finDuVoyage();
+}
+
+/* ------------------------------------------------------------------------------------------------------------
+ * Photo souvenir de fin de mission (#653) : src/logique/photo.js, src/scene/photo.js, src/affichage/tirage.js ; séquence du
+ * photographe (#655) : src/logique/sequence.js, src/scene/photographe.js, src/ecrans/sequence.js
+ * ---------------------------------------------------------------------------------------------------------- */
+
+/** Mouvements réduits : une image fixe par plan du photographe (#656). */
+const sansMouvement = () => mouvementsReduits(jeu.options, etatLocal.reduit);
+
+/** Attente la plus longue (ms) du profil : au-delà, la tenue par défaut. */
+const ATTENTE_PROFIL = 3000;
+
+/**
+ * Promesse de ma tenue, d'après le genre du profil (#669), relu à chaque mission et jamais gardé. Genre vide, invité, profil
+ * illisible ou trop lent : la tenue par défaut, sans rien dire.
+ */
+function maTenueDePhoto() {
+    if (!jeu.joueur || jeu.joueur.mode === 'invite') return Promise.resolve(TENUE_PAR_DEFAUT);
+    return Promise.race([
+        api.auth.genre().then(tenueDuGenre),
+        new Promise((r) => { setTimeout(r, ATTENTE_PROFIL, TENUE_PAR_DEFAUT); }),
+    ]).catch(() => TENUE_PAR_DEFAUT);
+}
+
+/** Dernière étape de la mission en cours : les costumes se téléchargent (une fois par mission). */
+function preparerLaPhoto() {
+    const mission = missionEnCours();
+    const derniere = mission && ici().photo && jeu.missions.enCours.etape >= mission.etapes.length - 1 ? mission.id : null;
+    if (!derniere || !jeu.monde || jeu.photo?.mission === derniere) return;
+    const { monde } = jeu;
+    const tenue = maTenueDePhoto();
+    jeu.photo = { mission: derniere, tenue };
+    tenue.then((t) => monde.photo.preparer(enGroupe() ? [t, ...modelesDeLaPhoto().map((m) => lireTenue(m.tenue))] : [t, ...(monde.compagnon ? [TENUE_COMPAGNON] : [])], { sequence: ici().photo.sequence }));
+}
+
+/**
+ * Photo de la mission finie : promesse de { seance (src/scene/photo.js), developper({ moi, noms }) → promesse de { fichier, nom,
+ * texte } ou de null, ranger() }, de null (ratée), ou null (pas de photo dans cette ville). `moi` : j'ai bougé ; `noms` : ceux des
+ * coéquipiers qui ont bougé. Ils sont flous.
+ */
+function prendreLaPhoto(mission) {
+    const { photo: reglage, plan } = ici();
+    const { monde, photo: prete } = jeu;
+    jeu.photo = null;
+    if (!reglage || !monde) return null;
+    const point = pointDe(lieuDeLEtape(mission, mission.etapes.length - 1, ramassesDe(jeu.carnet, ici()))) ?? pointDe(mission.pnj) ?? monde.etat;
+    const centre = { x: point.x, z: point.z };
+    const personne = (tenue, reglages) => {
+        const r = reglages && api.avatar ? api.avatar.reglagesDepuis(reglages) : null;
+        return { tenue, reglages: r, apparence: apparenceDe(r) };
+    };
+    const prise = async () => {
+        const tenue = await (prete?.mission === mission.id ? prete.tenue : maTenueDePhoto());
+        const personnes = enGroupe()
+            ? modelesDeLaPhoto().map((m) => ({ ...(m.moi ? personne(tenue, mesReglages()) : personne(lireTenue(m.tenue), m.avatar)), moi: m.moi, nom: m.nom }))
+            : [{ ...personne(tenue, mesReglages()), moi: true }, ...(monde.compagnon ? [{ ...personne(TENUE_COMPAGNON, null), nom: jeu.compagnon.reglage.nom }] : [])];
+        const seance = await monde.photo.photographier(personnes, centre, { sequence: reglage.sequence });
+        const textes = texteDuCarton(reglage, lireLieux(plan), seance.position);
+        let rangee = false;
+        const ranger = () => {
+            rangee = true;
+            seance.ranger();
+        };
+        let nette = null; // tirer() vire le négatif sur place : une seule fois
+        const developper = async ({ moi, noms }) => {
+            try {
+                const vus = personnes.map((p) => ({ nom: p.nom, moi: p.moi, flou: p.moi ? moi : noms.includes(p.nom) }));
+                const rangs = vus.flatMap((p, i) => (p.flou ? [i] : []));
+                let image = null;
+                try {
+                    if (rangs.length && !rangee && jeu.monde === monde) image = seance.refaire(rangs);
+                } catch (e) {
+                    ratee(e); // la photo nette, plutôt que rien
+                }
+                return {
+                    fichier: await (image ? enFichier(tirer(image, textes)) : nette ??= enFichier(tirer(seance.image, textes))),
+                    nom: nomDuFichier(reglage),
+                    texte: texteDeLaPhoto(image ? vus : vus.map((p) => ({ ...p, flou: false })), textes),
+                };
+            } catch (e) {
+                return ratee(e);
+            }
+        };
+        return { seance, developper, ranger };
+    };
+    return prise().catch(ratee);
+}
+
+function ratee(e) {
+    console.warn(`[${etatLocal.nom}] photo souvenir ratée :`, e);
+    return null;
+}
+
+/** Attente la plus longue (ms) du photographe une fois l'écran libre ; au-delà, la photo sans la séquence. */
+const ATTENTE_PHOTOGRAPHE = 6000;
+/** Séquence de l'équipe presque finie (s) : le retardataire va droit à la photo. */
+const TROP_TARD = 1.5;
+/** Après la séquence de l'équipe (ms) : le temps que le nom de celui qui a bougé à la fin arrive encore. */
+const DERNIERS_FLOUS = 4000;
+
+/**
+ * Séquence du photographe (#655) : résolue à la fin ou à « Passer », avec vrai si le joueur a bougé pendant la pose. Caméra et
+ * écran sont alors rendus au jeu. `rang` : celui de la mission de l'équipe (#656, départ commun), ou null seul.
+ */
+function jouerLaSequence(seance, textes, rang) {
+    return new Promise((r) => {
+        let bouge = false;
+        let ouvert = false;
+        let fini = false;
+        let arreter = null;
+        const temps = rang === null ? null : creerTemps({ lire: () => photoDuGroupe(rang), commune: horlogeCommune, ici: () => performance.now() });
+        const attente = () => (rang !== null && photoDuGroupe(rang)?.depart === null ? attendusSurPhoto(rang).filter((nom) => nom !== monNom()) : []);
+        const arreterVeille = rang === null ? null : veillerAuDepart(rang);
+        const ecran = ouvrirSequence({
+            etat: sequenceA(temps?.() ?? 0, PHOTOGRAPHE.gestes),
+            textes,
+            attente: attente(),
+            surGeste: () => {
+                if (!ouvert || bouge) return;
+                bouge = true;
+                if (rang !== null) bougerSurPhoto(rang);
+            },
+            surFermer: () => {
+                arreter?.();
+                arreterVeille?.();
+                jeu.sequence = false;
+                if (!fini) for (const nom of ['bouchon', 'tirette']) sons.couper(nom);
+                r(bouge);
+            },
+        });
+        jeu.sequence = true;
+        arreter = seance.filmer({
+            temps,
+            fixe: sansMouvement(),
+            surImage: (etat) => {
+                ouvert = etat.ouvert;
+                ecran.montrer(etat, { bouge, attente: etat.t < 0 ? attente() : [] });
+            },
+            surSon: (nom) => sons.jouer(nom),
+            surFin: () => {
+                fini = true;
+                ecran.fermer();
+            },
+        });
+    });
+}
+
+/**
+ * Montre la photo (promesse de prendreLaPhoto()) dès que l'écran est libre, après la séquence du photographe ; résolue une fois
+ * refermée. Ratée avant : rien. `rang` : celui de la mission de l'équipe (#656), ou null seul.
+ */
+async function montrerPhoto(photo, rang) {
+    if (!photo) return;
+    const { monde, joueur } = jeu;
+    const { photo: reglage } = ici();
+    const partage = appareilPartage();
+    // Sans séquence ici (photo ratée, photographe absent) : les autres ne m'attendent pas
+    const pret = () => { if (rang !== null) pretPourPhoto(rang); };
+    const connue = await Promise.race([photo.then((p) => !p), new Promise((r) => { setTimeout(r, 0, false); })]);
+    if (connue) { // déjà ratée
+        pret();
+        return;
+    }
+    // Le photographe et sa chambre arrivent peut-être encore : un court moment, la ville reste libre
+    const prete = await Promise.race([
+        photo.then(async (p) => (p && await p.seance.equipee ? p : null)),
+        new Promise((r) => { setTimeout(r, ATTENTE_PHOTOGRAPHE, null); }),
+    ]);
+    // Le monde n'est plus là, ou (appareil partagé) la session de ce joueur est finie : sa photo n'est pas pour le suivant
+    const encore = () => Boolean(monde) && jeu.monde === monde && !(partage && jeu.joueur !== joueur);
+    // À plusieurs, un autre panneau peut être ouvert (carnet, menu), ou le joueur à bord : après
+    const ecranLibre = async () => {
+        while (encore() && (panneauOuvert() || enTraversee())) await new Promise((r) => { setTimeout(r, 400); });
+        return encore();
+    };
+    const ranger = () => { photo.then((p) => p?.ranger()); };
+    pret();
+    if (!await ecranLibre()) return ranger();
+    avantPanneau();
+    const depart = () => (rang === null ? null : photoDuGroupe(rang)?.depart ?? null);
+    /** Secondes de la séquence commune encore à voir ; Infinity avant son départ. */
+    const reste = () => (depart() === null ? Infinity : prete.seance.duree - (horlogeCommune() - depart()) / 1000);
+    const moi = prete && reste() > TROP_TARD ? await jouerLaSequence(prete.seance, reglage?.textes, rang) : false;
+    if (!await ecranLibre()) return ranger(); // le groupe est parti pendant la séquence, ou un message l'a remplacée
+    avantPanneau();
+    annoncer('Photo souvenir.');
+    const flous = () => ({ moi, noms: (rang === null ? null : photoDuGroupe(rang))?.bouges ?? [] });
+    let connus = flous().noms.length;
+    const developper = () => photo.then((p) => p?.developper(flous()) ?? null);
+    const tirage = developper();
+    let arreter = null;
+    let minuteur = null;
+    // Seul, plus rien ne change ; à plusieurs, un coéquipier peut encore bouger si l'on a passé la séquence
+    if (rang === null) tirage.then(ranger);
+    else if (depart() !== null && prete) minuteur = setTimeout(ranger, Math.max(0, reste()) * 1000 + DERNIERS_FLOUS);
+    jeu.photoOuverte = true;
+    await new Promise((r) => {
+        const panneau = ouvrirPhoto(tirage, {
+            telecharger: !partage || Boolean(reglage?.telechargerSurPoste),
+            ephemere: partage,
+            surFermer: () => {
+                jeu.photoOuverte = false;
+                arreter?.();
+                clearTimeout(minuteur);
+                tirage.then(ranger);
+                apresPanneau();
+                r();
+            },
+        });
+        if (rang !== null) {
+            arreter = suivrePhoto(() => {
+                const { noms } = flous();
+                if (noms.length <= connus) return;
+                connus = noms.length;
+                panneau.changer(developper());
+            });
+        }
+    });
 }
 
 /** Voyage fait seul et terminé (#503) : « Rejouer avec d'autres » a-t-il un sens ici ? Jamais en mode borne (seul). */
@@ -1607,7 +2018,7 @@ function entrerEnSalle() {
 
 /** Ce qui empêche d'accepter une mission, ou null. */
 function missionBloquee() {
-    if (!jeu.garde) return 'Les missions se jouent avec un joueur connecté : ouvre le voyage depuis le portail Navinum.';
+    if (!jeu.garde && !pseudoPossible()) return 'Les missions se jouent avec un joueur connecté : ouvre le voyage depuis le portail Navinum.';
     const equipe = missionDeLEquipe();
     if (equipe) return `L’équipe a déjà une mission en cours : « ${equipe.mission.titre} ».`;
     if (enGroupe()) return null;
@@ -1615,11 +2026,23 @@ function missionBloquee() {
     return autre ? `Finis d’abord ta mission en cours : « ${autre.titre} ».` : null;
 }
 
+/** « Mettre dans le carnet » : l'objet quitte la scène, le carnet est gardé. */
+function mettreDansLeCarnet(objet) {
+    jeu.carnet = ramasser(jeu.carnet, ici(), objet.id, jeu.complet);
+    jeu.monde.retirerObjets(ramassesDe(jeu.carnet, ici()));
+    majBandeau(); // compteurs compris ; l'objet de l'étape en cours a pu quitter la scène (étape jouée avec le PNJ de la mission)
+    sauver();
+    jeu.aPortee = null;
+    jeu.conseils.objet ??= libelle(objet);
+    const bravo = direCompagnon('objet', {}, { spontanee: true });
+    annoncer([`${libelle(objet)} : dans ton carnet. Objets trouvés : ${compteObjets(jeu.carnet, ici())}.`, bravo].filter(Boolean).join(' '));
+}
+
 function interagir() {
     // À bord du ferry-boat (#492), E ou Entrée passent la traversée (à plusieurs, #527 : « Partir » ou « Passer » du
     // lanceur seul)
     if (enTraversee()) {
-        if (!panneauOuvert()) (jeu.ferryCommun ? jeu.ferryCommun.action?.() : jeu.monde.passerTraversee());
+        if (!panneauOuvert()) (jeu.ferryCommun ? jeu.ferryCommun.action?.() : passerLeTrajet());
         return;
     }
     const point = aPortee(jeu.monde.etat, pointsDuJeu());
@@ -1641,7 +2064,7 @@ function interagir() {
         ouvrirMission(point, suite.offre, {
             bloque: missionBloquee(),
             texteAccepter: enGroupe() && !suisLeader() ? 'Proposer à l’équipe' : 'Accepter',
-            surAccepter: () => accepterMission(suite.offre),
+            surAccepter: () => avecJoueur('Pour jouer cette mission et garder ta progression.', () => accepterMission(suite.offre)),
             surFermer: apresPanneau,
         });
         return;
@@ -1667,16 +2090,7 @@ function interagir() {
         return;
     }
     ouvrirFiche(point, {
-        surRamasser: (objet) => {
-            jeu.carnet = ramasser(jeu.carnet, ici(), objet.id, jeu.complet);
-            jeu.monde.retirerObjets(ramassesDe(jeu.carnet, ici()));
-            majBandeau(); // compteurs compris // l'objet de l'étape en cours a pu quitter la scène (étape jouée avec le PNJ de la mission)
-            sauver();
-            jeu.aPortee = null;
-            jeu.conseils.objet ??= libelle(objet);
-            const bravo = direCompagnon('objet', {}, { spontanee: true });
-            annoncer([`${libelle(objet)} : dans ton carnet. Objets trouvés : ${compteObjets(jeu.carnet, ici())}.`, bravo].filter(Boolean).join(' '));
-        },
+        surRamasser: () => avecJoueur('Pour garder cet objet et ta progression.', () => mettreDansLeCarnet(point)),
         surFermer: apresPanneau,
     });
 }
@@ -1716,18 +2130,34 @@ function parlerAuPasseur(point) {
 }
 
 /**
- * Boutons de la bulle en route, seul : passer le trajet, et sur une ligne (#555) descendre au prochain arrêt tant que la
+ * « Passer », seul (#676) : le véhicule finit son tracé en accéléré, avec le son de la super course ; un second appui, ou les
+ * mouvements réduits : on descend tout de suite.
+ */
+function passerLeTrajet() {
+    const court = accelerer(jeu.traversee, jeu.monde.traversee, { reduit: mouvementsReduits(jeu.options, etatLocal.reduit) });
+    if (!court) {
+        jeu.monde.passerTraversee();
+        return;
+    }
+    jeu.traversee = court;
+    jeu.monde.raccourcirTraversee(court);
+    sons.jouer('elan');
+}
+
+/**
+ * Barre du trajet, seul : où l'on va, passer le trajet, et sur une ligne (#555) descendre au prochain arrêt tant que la
  * voiture peut encore y freiner : elle continue sans à-coup, le trajet est seulement plus court.
  */
-function boutonsDuTrajet(secondes) {
+function barreDuTrajet(secondes) {
     const vehicule = vehiculeIci();
     const court = raccourci(vehicule, jeu.traversee, secondes);
     return {
-        bouton: vehicule.mots.passer,
-        enCours: vehicule.mots.enCours,
-        passer: () => jeu.monde.passerTraversee(),
+        texte: texteEnRoute(jeu.traversee.arrivee, resteTraversee(jeu.traversee, secondes)),
+        bouton: 'Passer',
+        nom: vehicule.mots.passer,
+        passer: passerLeTrajet,
         descendre: court ? {
-            texte: `Descendre à « ${court.arrivee.nom} »`,
+            texte: `Descendre à ${court.arrivee.nom}`,
             action: () => {
                 jeu.traversee = court;
                 jeu.monde.raccourcirTraversee(court);
@@ -1739,14 +2169,15 @@ function boutonsDuTrajet(secondes) {
 }
 
 /**
- * Traversée depuis l'embarcadère `depuis` (jusqu'à `vers`, #555, ou en face) : le bateau avance (environ 30 s), « Passer la traversée » (bouton, E ou
- * Entrée) fait descendre tout de suite. Avec les mouvements réduits, pas de traversée animée : on descend en face.
+ * Traversée depuis l'embarcadère `depuis` (jusqu'à `vers`, #555, ou en face) : le bateau avance (environ 30 s), « Passer »
+ * (bouton, E ou Entrée) l'accélère. Avec les mouvements réduits, pas de traversée animée : on descend en face.
  */
 function embarquer(ferry, depuis, vers, commun = null) {
-    const tr = traversee(ferry, depuis, vers);
+    const tr = commun?.tr ?? traversee(ferry, depuis, vers);
     jeu.monde.compagnon?.arreterGuide();
     jeu.compagnon.guide = null;
     const fin = () => {
+        sons.couper('elan');
         jeu.ecran.traversee(null);
         if (jeu.ecran.joystick) jeu.ecran.joystick.hidden = false;
         jeu.aPortee = null;
@@ -1768,7 +2199,7 @@ function embarquer(ferry, depuis, vers, commun = null) {
         annoncer(`Tu montes à bord ${duVehicule(ferry)}, vers ${tr.arrivee.nom}.`);
         return;
     }
-    jeu.ecran.traversee({ texte: texteTraversee(tr, 0), reste: resteTraversee(tr, 0), ...boutonsDuTrajet(0) });
+    jeu.ecran.traversee(barreDuTrajet(0));
     annoncer(`${ferry.nom} part vers ${tr.arrivee.nom}, environ ${Math.round(tr.duree)} secondes. ${etatLocal.mobile ? 'Bouton' : 'E ou bouton'} ${ferry.mots.passer}.`);
     jeu.ecran.boutonPasser.focus({ preventScroll: true });
 }
@@ -1776,13 +2207,13 @@ function embarquer(ferry, depuis, vers, commun = null) {
 /*
  * Ferry-boat à plusieurs (#527) : un seul bateau pour l'équipe, dans l'état partagé (src/logique/ferry.js). Le premier
  * qui monte le lance (départ dans quelques secondes), les joueurs proches du passeur sont invités, « Partir » et
- * « Passer la traversée » appartiennent au lanceur ; chacun anime le même bateau à l'horloge commune, avec tous ses
+ * « Passer » (accéléré pour tous, #676) appartiennent au lanceur ; chacun anime le même bateau à l'horloge commune, avec tous ses
  * passagers à bord, et tous descendent ensemble en face.
  */
 
 /**
  * « Monter à bord » à plusieurs : lance le bateau ou y prend place. Retour dans la bulle (#535, bulleFerry()) :
- * « Embarquement… » (bouton désactivé) jusqu'à la réponse de l'état partagé, puis « Tu es à bord », ou la raison
+ * « Embarquement… » (bouton désactivé) jusqu'à la réponse de l'état partagé, puis « Départ dans N s », ou la raison
  * d'un refus (parti, complet), ou « Réessayer » si l'écriture a échoué.
  */
 async function monterEnGroupe(ferry, depuis, vers) {
@@ -1832,21 +2263,27 @@ function suivreLeFerry() {
     if (place >= 0) jeu.embarquement = null; // à bord : la bulle du passager prend le relais
     const debut = performance.now() + (fc.depart - maintenant);
     const cle = `${fc.par}:${fc.lance}`;
-    const tr = traversee(ferry, fc.depuis, fc.vers);
+    const tr = trajetCommun(ferry, fc);
     let etat = suivi;
     if (!suivi || suivi.cle !== cle || (place >= 0 && !suivi.passager)) {
         if (jeu.bulleFerry) {
             jeu.ecran.traversee(null);
             jeu.bulleFerry = false;
         }
-        if (place >= 0) embarquer(ferry, fc.depuis, fc.vers, { debut, place, passager: true });
+        if (place >= 0) embarquer(ferry, fc.depuis, fc.vers, { tr, debut, place, passager: true });
         else jeu.monde.traverser(tr, null, { debut, passager: false });
-        etat = { cle, passager: place >= 0, depart: fc.depart, invite: false, action: null };
+        etat = { cle, passager: place >= 0, depart: fc.depart, passe: fc.passe, invite: false, action: null };
         jeu.ferryCommun = etat;
     } else if (suivi.depart !== fc.depart) {
         jeu.monde.recalerTraversee(debut);
         suivi.depart = fc.depart;
         if (phase === 'route' && place >= 0) annoncer(`${ferry.nom} part vers ${tr.arrivee.nom}.`);
+    }
+    // « Passer » du lanceur (#676) : le même trajet accéléré chez tous, à l'horloge commune
+    if (etat.passe !== fc.passe) {
+        etat.passe = fc.passe;
+        jeu.monde.raccourcirTraversee(tr);
+        if (place >= 0) sons.jouer('elan');
     }
     // Mouvements réduits : pas de traversée animée, on descend en face au départ
     if (place >= 0 && phase === 'route' && enTraversee() && mouvementsReduits(jeu.options, etatLocal.reduit)) jeu.monde.passerTraversee();
@@ -1866,12 +2303,12 @@ function montrerBulleFerry(ferry, fc, vue, maintenant) {
     const bulle = bulleFerry(vue, { ferry, embarquement: jeu.embarquement, panneauOuvert: panneauOuvert(), maintenant });
     const actions = {
         partir: () => partirAuFerry(ferry),
-        passer: () => passerAuFerry(ferry),
+        passer: () => passerAuFerry(ferry).then((r) => { if (r === 'echec') annoncer('Pas de réseau : le trajet continue normalement.'); }),
         monter: () => monterEnGroupe(ferry, jeu.embarquement?.depuis ?? fc?.depuis, jeu.embarquement?.vers ?? fc?.vers),
     };
     if (bulle) {
         const passer = bulle.action ? actions[bulle.action] : null;
-        jeu.ecran.traversee({ ...bulle, passer, court: ferry.mots.court, enCours: ferry.mots.enCours });
+        jeu.ecran.traversee({ ...bulle, passer });
         jeu.bulleFerry = true;
         return { ...bulle, passer };
     }
@@ -1893,14 +2330,13 @@ function passagersABord(vus) {
     return vus;
 }
 
-const texteTraversee = (tr, secondes) => `En route vers ${tr.arrivee.nom} · ${resteTraversee(tr, secondes)} s`;
-
 function carnet() {
     if (panneauOuvert()) return;
     if (jeu.conseils.objet) conseilVu('objet');
     avantPanneau();
     ouvrirCarnet(jeu.carnet, jeu.voyage, {
         garde: jeu.garde,
+        pseudoPossible: pseudoPossible(),
         missions: missionsDuCarnet(jeu.voyage, jeu.missions),
         monuments: monumentsDuCarnet(jeu.voyage, jeu.carnet),
         // « Voir sur la carte » d'une page de monument : seulement dans sa destination, sur une scène qui a une carte
@@ -1953,7 +2389,7 @@ function menu({ retour = false } = {}) {
             jeu.options = options;
             if (options.qualite !== ancien.qualite) jeu.monde.reglerQualite(options.qualite);
             if (options.couleur !== ancien.couleur && !enGroupe()) jeu.monde.teindre(couleurTheme(`--nv-joueur-${options.couleur}`));
-            if (options.sons === false) sons.couper('elan');
+            if (options.sons !== ancien.sons) appliquerSons();
             if (options.reduit !== ancien.reduit) appliquerMouvementsReduits();
         },
         surFermer: () => {

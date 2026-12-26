@@ -17,6 +17,8 @@ export class ApiClient {
         this.requestInterceptors = [];
         this.responseInterceptors = [];
         this.errorListeners = [];
+        /** Reprise de la session du joueur ({@link Session}, #671) ; null : aucune. */
+        this.session = null;
     }
 
     /**
@@ -160,7 +162,7 @@ export class ApiClient {
      */
     async requestWithRetry(method, endpoint, data = null, options = {}, attempt = 1) {
         try {
-            return await this.executeRequest(method, endpoint, data, options);
+            return await this.executerAvecSession(method, endpoint, data, options);
         } catch (error) {
             // Retry seulement pour les erreurs réseau
             const tentatives = options.tentatives ?? this.config.retryAttempts;
@@ -175,14 +177,35 @@ export class ApiClient {
     }
 
     /**
+     * Exécute la requête ; si elle porte le jeton d'un joueur dont la session a expiré, la session est reprise et l'appel
+     * rejoué, une seule fois (#671). `options.reprise: false` : appel qui gère lui-même la session.
+     * @private
+     */
+    async executerAvecSession(method, endpoint, data, options) {
+        const jeton = /^Bearer (.+)$/.exec(options.headers?.Authorization ?? '')?.[1];
+        if (!jeton || !this.session || options.reprise === false) return this.executeRequest(method, endpoint, data, options);
+        const envoyer = (j) => this.executeRequest(method, endpoint, data, { ...options, headers: { ...options.headers, Authorization: `Bearer ${j}` } });
+        let envoye = this.session.avantAppel(jeton, Boolean(options.keepalive));
+        if (typeof envoye !== 'string') envoye = await envoye; // session valable : l'appel part tout de suite
+        try {
+            return await envoyer(envoye);
+        } catch (error) {
+            if (!(error instanceof UnauthorizedError) || options.keepalive || (error.code && error.code !== 'NON_IDENTIFIE')) throw error;
+            const neuf = await this.session.apresRefus(envoye);
+            if (!neuf) throw error;
+            return envoyer(neuf);
+        }
+    }
+
+    /**
      * Exécute la requête HTTP
      */
     async executeRequest(method, endpoint, data = null, options = {}) {
         // `reponse: 'blob'` : corps d'une réponse réussie lu en binaire (fichier audio…), erreurs toujours en JSON
         // `discret: true` : données jamais écrites dans la console, même en mode debug (numéro de badge)
-        // `delai` : temps laissé au serveur pour répondre (ms), à la place de `config.timeout` ; `tentatives`, `attendus` : requestWithRetry
+        // `delai` : temps laissé au serveur pour répondre (ms), à la place de `config.timeout` ; `tentatives`, `attendus` : requestWithRetry ; `reprise` : executerAvecSession
         // `signal` : AbortSignal de l'appelant, pour abandonner la requête avant ce délai
-        const { params = {}, headers = {}, reponse: typeReponse = null, discret = false, delai = this.config.timeout, tentatives, attendus, signal = null, ...fetchOptions } = options;
+        const { params = {}, headers = {}, reponse: typeReponse = null, discret = false, delai = this.config.timeout, tentatives, attendus, reprise, signal = null, ...fetchOptions } = options;
 
         // Configuration de la requête
         let requestConfig = {

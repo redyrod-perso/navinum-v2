@@ -64,11 +64,12 @@ export function ouvrirDialogue(point, { surFermer }) {
 /** Fiche d'un objet : nom, dessin, texte ; « Mettre dans le carnet » ou « Laisser ». */
 export function ouvrirFiche(point, { surRamasser, surFermer }) {
     const { nom, texte } = point.donnees;
+    let pris = false;
     let panneau = null;
     const mettre = el('button', {
         type: 'button',
         class: 'nv-bouton nv-bouton--principal',
-        onclick: () => { surRamasser(point); panneau.fermer(); },
+        onclick: () => { pris = true; panneau.fermer(); },
     }, 'Mettre dans le carnet');
     panneau = ouvrirPanneau({
         titre: nom,
@@ -82,7 +83,11 @@ export function ouvrirFiche(point, { surRamasser, surFermer }) {
                 el('button', { type: 'button', class: 'nv-bouton', onclick: () => panneau.fermer() }, 'Laisser')),
         ],
         focus: mettre,
-        surFermer,
+        // Une fois la fiche fermée : ramasser peut ouvrir « Choisis un pseudo » (#677)
+        surFermer: () => {
+            surFermer();
+            if (pris) surRamasser();
+        },
     });
     return panneau;
 }
@@ -323,7 +328,7 @@ export function pagesMonuments(monuments, voirSurLaCarte, fermer) {
  * « Missions n/N » quand le voyage en a (#392 : `missions` = `missionsDuCarnet()`) ; onglet « Monuments n/N » quand
  * ses scènes en ont (#493 : `monuments` = `monumentsDuCarnet()`, `voirSurLaCarte` : voir pagesMonuments()).
  */
-export function ouvrirCarnet(carnet, voyage, { garde, missions = null, monuments = null, voirSurLaCarte = () => null, surFermer }) {
+export function ouvrirCarnet(carnet, voyage, { garde, pseudoPossible = false, missions = null, monuments = null, voirSurLaCarte = () => null, surFermer }) {
     const sections = voyage.map((destination) => {
         const visite = carnet.lieux.includes(cleLieu(destination));
         const objets = destination.points.filter((p) => p.type === 'objet');
@@ -357,7 +362,9 @@ export function ouvrirCarnet(carnet, voyage, { garde, missions = null, monuments
                         : null,
                 ].filter(Boolean))
                 : [el('div', { class: 'wt-carnet__liste' }, sections)]),
-            garde ? null : el('p', { class: 'nv-petit nv-doux' }, 'Sans joueur connecté, le carnet n’est pas gardé après cette visite.'),
+            garde ? null : el('p', { class: 'nv-petit nv-doux' }, pseudoPossible
+                ? 'Un pseudo te sera demandé à ta première mission ou à ton premier objet : ton carnet sera alors gardé.'
+                : 'Sans joueur connecté, le carnet n’est pas gardé après cette visite.'),
             el('div', { class: 'wt-panneau__actions' },
                 el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => panneau.fermer() }, 'Fermer')),
         ],

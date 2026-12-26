@@ -437,7 +437,7 @@ class PartieVocalTest extends WebTestCase
         $ecoute = 'Seuls les joueurs du groupe peuvent écouter ses messages vocaux.';
         $cas = [
             // [chemin de la partie, joueur, statut, code, message d'erreur]
-            [$this->chemin, null, 401, 'NON_IDENTIFIE', 'Identifie-toi pour jouer en groupe.'],
+            [$this->chemin, null, 401, 'NON_IDENTIFIE', 'Identifie-toi pour jouer.'],
             [$inconnue, 'Alice', 404, 'SESSION_INTROUVABLE', 'Session non trouvée'],
             [$this->chemin, 'Intrus', 403, 'NON_AUTORISE', $ecoute],
             [$this->chemin, 'Alice', 404, 'INTROUVABLE', 'Message vocal introuvable (effacé à la fin de la partie).'],

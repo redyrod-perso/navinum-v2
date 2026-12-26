@@ -6,9 +6,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    ATTENTE_DEPART, CAISSE, GABARITS, PASSAGERS_MAX, PLACES, aBord, assiette, attenteAuPasseur, bulleFerry, bulleTraversee,
+    ATTENTE_DEPART, CAISSE, GABARITS, PASSAGERS_MAX, PLACES, aBord, assiette, attenteAuPasseur, bulleFerry, 
     capALArrivee, choixEmbarquement, destinationDe, destinationsDepuis, duVehicule, embarquementRefuse, embarquerCommun,
-    finDeTraversee, leVehicule, lireFerry, lireFerryCommun, lireVehicule, partirCommun, passerCommun, phaseFerry, placeABord,
+    DUREE_PASSAGE, finDeTraversee, leVehicule, lireFerry, lireFerryCommun, lireVehicule, partirCommun, passerCommun, phaseFerry, placeABord,
     pointsDuFerry, positionBateau, sansArticle, toitDuBateau, traversee, traverseePermise, vueFerry,
 } from '../src/logique/ferry.js';
 import {
@@ -164,7 +164,7 @@ test('à plusieurs : le lanceur choisit l’arrêt, tous y vont ; partir, passer
     const parti = lireFerryCommun(ecrire(b, partirCommun, { moi: 'Léa', maintenant: T0 + 3000 }), LIGNE, D);
     assert.deepEqual([parti.vers, parti.fin - parti.depart], ['phare', tr.duree * 1000]);
     const passe = lireFerryCommun(ecrire(b, passerCommun, { moi: 'Léa', maintenant: T0 + 20000 }), LIGNE, D);
-    assert.equal(phaseFerry(passe, T0 + 20000), 'fini');
+    assert.equal(phaseFerry(passe, T0 + 20000 + DUREE_PASSAGE * 1000), 'fini');
     // État partagé jamais de confiance : arrêt absent, inconnu ou celui du départ
     for (const vers of [undefined, 'ailleurs', 'halle', 3]) assert.equal(lireFerryCommun({ ferry: { ...b.ferry, vers } }, LIGNE, D), null, String(vers));
     // Un arrêt que mon niveau ne dessert pas : ignoré
@@ -179,7 +179,7 @@ test('textes : les mots de la ligne, jamais ceux du bateau', () => {
     const invite = vueFerry(fc, { ...options, moi: 'Zoé', position: { x: 200, z: 4 } });
     assert.deepEqual([invite.texte, invite.bouton], ['Léa part en diligence vers Port dans 6 s', 'Monter']);
     const route = { ferry: LIGNE, maintenant: fc.depart + 1000 };
-    assert.equal(vueFerry(fc, { ...route, moi: 'Léa' }).bouton, 'Passer le trajet');
+    assert.equal(vueFerry(fc, { ...route, moi: 'Léa' }).nom, 'Passer le trajet');
     const textes = [
         invite.texte, vueFerry(fc, { ...options, moi: 'Léa' }).texte, vueFerry(fc, { ...route, moi: 'Tom' }).texte,
         attenteAuPasseur(fc, { ...options, depuis: 'halle', moi: 'Zoé' }), attenteAuPasseur(fc, { ...options, depuis: 'gare', moi: 'Zoé' }),
@@ -187,7 +187,6 @@ test('textes : les mots de la ligne, jamais ceux du bateau', () => {
         ...['parti', 'complet'].map((r) => bulleFerry(null, { ferry: LIGNE, embarquement: embarquementRefuse(r, 'halle', T0), maintenant: T0 }).texte),
         rejoindrePermis({ enTraversee: true, maintenant: 0, trajet: LIGNE.mots.trajet }).raison,
         rejoindrePermis({ aBord: true, maintenant: 0, bord: duVehicule(LIGNE) }).raison,
-        bulleTraversee({ texte: '', court: LIGNE.mots.court }, true).rappel,
     ];
     for (const t of textes) assert.doesNotMatch(t, /bateau|ferry|quai|traversée|undefined/i, t);
     assert.match(textes[3], /^La voiture de Léa attend à l’arrêt : départ dans 6 s vers Port\. « Monter »/);

@@ -287,3 +287,15 @@ test('déjà vu : clé invalide ou valeur inattendue chez Navinum : ni erreur ni
     assert.equal(console.warn.mock.callCount(), 2);
     assert.deepEqual(s.memoires['nvv2.v1'], { niveau: 1, _dejaVu: ['a'] });
 });
+
+test('déjà vu (#677) : vues sans joueur, les clés passent au joueur qui arrive dans la page, pas au suivant', async () => {
+    const navinum = serveur({ memoires: { 'nvv2.v1': { niveau: 2, _dejaVu: ['b'] } } });
+    const api = await page({ joueur: null });
+    await api.dejaVu.marquer('a');
+    await api.auth.connecter({ pseudo: 'Léa' });
+    assert.equal(await api.dejaVu.vu('a'), true);
+    await api.memoire.ecrire({ niveau: 3 });
+    assert.deepEqual(navinum.memoires['nvv2.v1'], { niveau: 3, _dejaVu: ['b', 'a'] });
+    await api.auth.connecter({ pseudo: 'Tom' });
+    assert.equal(await api.dejaVu.vu('a'), false);
+});

@@ -56,12 +56,12 @@ test('au toucher : bouton désactivé, « Embarquement… » jusqu’à la répo
     assert.equal(bulleFerry(invitation(bateau()), { ferry, embarquement: e, maintenant: e.jusqua }).actif, true);
 });
 
-test('réussite : la bulle dit « Tu es à bord · départ dans N s »', () => {
+test('réussite : la barre dit « Départ dans N s »', () => {
     assert.equal(issueEmbarquement('ecrit', { choix: 'deja', depuis: nord.id, maintenant: T0 }), null);
     const t = T0 + 3000;
     const vue = vueFerry(bateau(['Léa', 'Tom']), { ferry, moi: 'Tom', maintenant: t });
     const bulle = bulleFerry(vue, { ferry, embarquement: null, maintenant: t });
-    assert.match(bulle.texte, new RegExp(`^Tu es à bord · départ dans ${ATTENTE_DEPART - 3} s vers ${sud.nom}`));
+    assert.match(bulle.texte, new RegExp(`^Départ dans ${ATTENTE_DEPART - 3}\\ss vers ${sud.nom}`));
     assert.equal(bulle.action, null, 'seul le lanceur fait partir le bateau');
 });
 

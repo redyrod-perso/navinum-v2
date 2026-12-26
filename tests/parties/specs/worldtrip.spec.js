@@ -210,26 +210,25 @@ async function verifierTelephone(joueur) {
 }
 
 /**
- * Le reste de la traversée à deux : A fait partir le bateau, les deux sont à bord, puis « Passer la traversée » du
- * lanceur fait descendre tout le bateau en face.
+ * Le reste de la traversée à deux : A fait partir le bateau, les deux sont à bord, puis « Passer » du
+ * lanceur accélère (#676) et fait descendre tout le bateau en face.
  */
 async function traverserEnsemble(a, b, testInfo) {
-    await expect(bulle(b.page)).toContainText('Tu es à bord');
-    await expect(bulle(a.page)).toContainText('2 passagers');
+    await expect(bulle(b.page)).toContainText('Départ dans');
+    await expect(bulle(a.page)).toContainText('2 à bord');
     await expect(boutonBulle(a.page)).toHaveText('Partir');
     await boutonBulle(a.page).tap();
-    await expect(bulle(a.page)).toContainText('En route vers');
-    await expect(bulle(b.page)).toContainText('En route vers');
-    await expect(bulle(b.page)).toContainText('Alice peut passer la traversée');
+    await expect(bulle(a.page)).toContainText('Vers ');
+    await expect(bulle(b.page)).toContainText('Vers ');
     await expect(boutonBulle(b.page), 'seul le lanceur passe la traversée').toBeHidden();
-    await expect(boutonBulle(a.page)).toHaveText('Passer la traversée');
+    await expect(boutonBulle(a.page)).toHaveText('Passer');
     const debut = Date.now();
     await boutonBulle(a.page).tap();
     for (const j of [a, b]) {
         await expect.poll(() => position(j).then((p) => p.z), { message: `${j.pseudo} descendu en face`, timeout: 15_000 }).toBeGreaterThan(EN_FACE_Z);
         await expect(bulle(j.page)).toBeHidden();
     }
-    await mesurer(testInfo, 'tout le bateau descendu en face (« Passer »)', Date.now() - debut, { seuil: SEUILS.propagation * 5 });
+    await mesurer(testInfo, 'tout le bateau descendu en face (« Passer »)', Date.now() - debut, { seuil: SEUILS.propagation * 5 + 2_500 });
 }
 
 test('ferry-boat à deux : A lance le bateau, B (téléphone) monte par la bulle, « Passer » fait descendre tout le bateau', async ({ browser }, testInfo) => {
@@ -313,12 +312,12 @@ for (const LIGNE of LIGNES) {
         await expect(panneaux[1]).toContainText(`vers ${LIGNE.vers}`);
         await expect(panneaux[1].getByRole('radio').first()).toBeHidden();
         await panneaux[1].getByRole('button', { name: 'Monter', exact: true }).tap();
-        await expect(bulle(b.page)).toContainText('Tu es à bord');
-        await expect(bulle(a.page)).toContainText('2 passagers');
+        await expect(bulle(b.page)).toContainText('Départ dans');
+        await expect(bulle(a.page)).toContainText('2 à bord');
         await boutonBulle(a.page).tap(); // « Partir »
-        await expect(bulle(b.page)).toContainText(`En route vers ${LIGNE.vers}`);
-        await expect(bulle(b.page)).toContainText('Alice peut passer le trajet');
-        await expect(bulle(a.page)).toContainText(`En route vers ${LIGNE.vers}`);
+        await expect(bulle(b.page)).toContainText(`Vers ${LIGNE.vers}`);
+        await expect(boutonBulle(b.page), 'seul le lanceur passe le trajet').toBeHidden();
+        await expect(bulle(a.page)).toContainText(`Vers ${LIGNE.vers}`);
         await expect(a.page.getByRole('button', { name: /^Descendre à/ }), 'à plusieurs, pas de descente en route').toBeHidden();
         // Chacun à bord de la même voiture (positions lues à quelques dixièmes de seconde d'écart), qui a quitté l'arrêt
         await a.page.waitForTimeout(4_000);
@@ -326,7 +325,7 @@ for (const LIGNE of LIGNES) {
         expect(Math.hypot(pa.x - pb.x, pa.z - pb.z), 'même voiture').toBeLessThan(10);
         expect(Math.hypot(pa.x - LIGNE.arret.x, pa.z - LIGNE.arret.z), 'la voiture avance').toBeGreaterThan(5);
         for (const j of [a, b]) await capture(j, `route-${j.pseudo}`);
-        await boutonBulle(a.page).tap(); // « Passer le trajet »
+        await boutonBulle(a.page).tap(); // « Passer »
         for (const j of [a, b]) {
             await expect.poll(() => position(j).then((p) => Math.hypot(p.x - LIGNE.descente.x, p.z - LIGNE.descente.z)), { message: `${j.pseudo} descendu à ${LIGNE.vers}`, timeout: 15_000 }).toBeLessThan(8);
             await expect(bulle(j.page)).toBeHidden();
@@ -492,4 +491,36 @@ test('#503 : lien d\'une partie ouverte sans être connu du jeu : connexion par 
     await expect(malo.page.getByText('Nour', { exact: true }).first()).toBeVisible();
     await capture(nour.page, 'worldtrip-ouverte');
     await fermer(malo, nour);
+});
+
+test('#677 : visiteur sans compte, un pseudo à la première mission ; tout est retrouvé au rechargement', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, locale: 'fr-FR' });
+    const page = await context.newPage();
+    const catalogue = await (await context.request.get(`${NAVINUM_URL}/api/portail/catalogue`)).json();
+    const etape = catalogue.expositions.flatMap((e) => e.parcours).find((p) => p.libelle === 'Bordeaux vers 1880').etapes[0];
+    const { url } = await (await context.request.post(`${NAVINUM_URL}/api/portail/etapes/${etape.id}/lancer`)).json();
+    await page.goto(`${url}${url.includes('?') ? '&' : '?'}debug&tutoriel=non&niveau=decouverte`);
+    await entrer({ page });
+    // Devant Pierrot, sans marcher jusqu'à lui
+    await page.evaluate(() => {
+        const { jeu } = window.worldtrip;
+        jeu.monde.teleporterPres(jeu.voyage[0].points.find((p) => p.donnees?.nom === 'Pierrot'));
+    });
+    const accepter = async () => {
+        await page.getByRole('button', { name: /^Parler/ }).click();
+        await page.getByRole('button', { name: 'Accepter' }).click();
+    };
+    const panneau = page.getByRole('dialog', { name: 'Choisis un pseudo' });
+    await accepter();
+    await panneau.getByRole('button', { name: 'Fermer' }).click();
+    await expect(enScene(page)).toBeVisible(); // la promenade continue
+    await accepter(); // et il revient
+    await panneau.getByLabel('Ton pseudo').fill('Léa');
+    await panneau.getByRole('button', { name: 'Jouer' }).click();
+    const enCours = () => page.evaluate(() => [window.worldtrip?.jeu.joueur?.pseudo, window.worldtrip?.jeu.missions.enCours?.id]);
+    await expect.poll(enCours).toEqual(['Léa', 'gabarrier-decouverte']);
+    await page.reload();
+    await entrer({ page });
+    expect(await enCours()).toEqual(['Léa', 'gabarrier-decouverte']);
+    await context.close();
 });

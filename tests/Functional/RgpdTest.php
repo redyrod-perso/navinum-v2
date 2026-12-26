@@ -93,7 +93,7 @@ class RgpdTest extends WebTestCase
     {
         // Visiteur dont tous les champs (y compris ceux de l'ancien modèle de données) sont remplis
         $visiteur = (new Visiteur())->setEmail('complet-'.bin2hex(random_bytes(3)).'@exemple.test')->setPasswordSon(bin2hex(random_bytes(8)))
-            ->setPrenom('Léa')->setNom('Martin')->setDateNaissance(new \DateTimeImmutable('2000-01-01'))->setGenre('F')
+            ->setPrenom('Léa')->setNom('Martin')->setDateNaissance(new \DateTimeImmutable('2000-01-01'))->setGenre('femme')
             ->setAdresse('1 rue du Musée')->setCodePostal('75001')->setVille('Paris')->setNumMobile('0600000000')
             ->setUrlAvatar('/medias/a.webp')->setAvatarReglages(['v' => 1, 'visage' => 'rond'])->setHasPhoto(true)->setFacebookId('fb')->setGoogleId('g')->setTwitterId('tw')
             ->setFlickrId('fl')->setDailymotionId('dm')->setHasNewsletter(true)->setMontrerAuxAutres(true)->setPseudoSon('Léa')->setIsAnonyme(false)
@@ -102,8 +102,9 @@ class RgpdTest extends WebTestCase
         $this->em->flush();
 
         $export = static::getContainer()->get(DonneesPersonnelles::class)->exporter($visiteur);
-        $this->assertSame(['genre' => 'F', 'adresse' => '1 rue du Musée', 'telephone' => '0600000000'],
-            array_intersect_key($export['autresDonnees'], ['genre' => 1, 'adresse' => 1, 'telephone' => 1]));
+        $this->assertSame('femme', $export['profil']['genre'], 'genre (#669) : avec le profil');
+        $this->assertSame(['adresse' => '1 rue du Musée', 'telephone' => '0600000000'],
+            array_intersect_key($export['autresDonnees'], ['adresse' => 1, 'telephone' => 1]));
         $this->assertCount(5, $export['autresDonnees']['identifiantsReseauxSociaux']);
 
         static::getContainer()->get(DonneesPersonnelles::class)->supprimer($visiteur);

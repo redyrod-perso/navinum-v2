@@ -490,7 +490,13 @@ class AccueilTest extends WebTestCase
             // Dans la page (main) : la popin de connexion, hors de main, a aussi un pseudo
             $this->assertCount(1, $crawler->filter("main [name=\"$champ\"]"), $champ);
         }
-        $this->assertCount(0, $crawler->filter('main [name="genre"], main [name="mobile"], main [name="adresse"]'), 'champs écartés');
+        // Genre (#669) : facultatif, rien de choisi au départ, avec ce à quoi il sert
+        $genre = $crawler->filter('main select[name="genre"]');
+        $this->assertSame(['', 'femme', 'homme'], $genre->filter('option')->each(fn ($o) => $o->attr('value')));
+        $this->assertSame('Je préfère ne pas le dire', $genre->filter('option')->first()->text());
+        $this->assertNull($genre->attr('required'));
+        $this->assertStringContainsString('Pour habiller ton avatar', $crawler->filter('#'.$genre->attr('aria-describedby'))->text());
+        $this->assertCount(0, $crawler->filter('main [name="mobile"], main [name="adresse"]'), 'champs écartés');
 
         $crawler = $this->client->request('GET', '/connexion');
         $this->assertSelectorExists('.portail-creation input[name="conditions"][required]');
@@ -544,6 +550,8 @@ class AccueilTest extends WebTestCase
         $this->assertCount(0, $crawler->filter('.portail-entete, .portail-pied, dialog.portail-popin--connexion'), 'ni en-tête, ni pied, ni popin de connexion');
         $this->assertSame('', $crawler->filter('[data-controller="portail--profil"]')->attr('data-portail--profil-connexion-value'), 'pas d\'écran de connexion dans la popin');
         $this->assertSame('_blank', $crawler->filter('[data-portail--profil-target="invite"] a')->attr('target'), '« Créer un compte » s\'ouvre à côté du jeu');
+        // Sans joueur (#677) : toujours de quoi en avoir un, fait par le jeu
+        $this->assertSame(['pseudo', 'connexion', 'creer'], $crawler->filter('[data-portail--profil-target="sansJoueur"][hidden] button')->extract(['data-portail--profil-action-param']));
         $this->assertCount(1, $crawler->filter('main form #avatar-joueur[data-controller="portail--avatar"]'), 'pseudo et avatar réglables');
         $this->assertCount(1, $crawler->filter('main [name="pseudo"]'));
         $csp = (string) $this->client->getResponse()->headers->get('Content-Security-Policy');

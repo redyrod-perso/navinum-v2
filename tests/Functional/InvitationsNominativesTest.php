@@ -272,7 +272,7 @@ class InvitationsNominativesTest extends WebTestCase
         $id = $this->partie($hote);
         $inviter = self::chemin($id, '/inviter');
         $cles = ['cles' => [$this->cles($hote)['Léa']]];
-        $identifie = [401, 'NON_IDENTIFIE', 'Identifie-toi pour jouer en groupe.'];
+        $identifie = [401, 'NON_IDENTIFIE', 'Identifie-toi pour jouer.'];
         $liste = [400, 'VALIDATION', 'Liste des joueurs à inviter invalide (1 à 20).'];
         $perdue = [404, 'INVITATION_INTROUVABLE', 'Cette invitation n\'est plus valable : elle a expiré, ou la partie a commencé.'];
 

@@ -18,7 +18,7 @@ final class Refus
 
     public static function nonIdentifie(): JsonResponse
     {
-        return self::erreur('Identifie-toi pour jouer en groupe.', 'NON_IDENTIFIE', 401);
+        return self::erreur('Identifie-toi pour jouer.', 'NON_IDENTIFIE', 401);
     }
 
     public static function introuvable(): JsonResponse

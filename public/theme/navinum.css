@@ -352,7 +352,7 @@ body > .nv-lecteur { position: fixed; top: 0; left: 0; }
 
 /* Panneau du profil, sous l'avatar */
 .nv-profil {
-    width: min(16rem, calc(100vw - 2 * var(--nv-coins-marge))); box-sizing: border-box;
+    width: min(17rem, calc(100vw - 2 * var(--nv-coins-marge))); box-sizing: border-box;
     max-height: calc(100dvh - var(--nv-coins-taille) - 3 * var(--nv-coins-marge)); overflow-y: auto;
     margin-top: var(--nv-esp-2); padding: var(--nv-esp-3);
     display: flex; flex-direction: column; gap: var(--nv-esp-2);
@@ -364,7 +364,7 @@ body > .nv-lecteur { position: fixed; top: 0; left: 0; }
 .nv-profil__entete { display: flex; align-items: center; justify-content: space-between; gap: var(--nv-esp-2); }
 .nv-profil__nom { font-size: var(--nv-taille); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .nv-profil__xp { flex: none; }
-.nv-profil__resume, .nv-profil__vide { color: var(--nv-texte-doux); }
+.nv-profil__resume, .nv-profil__vide, .nv-profil__conseil { color: var(--nv-texte-doux); }
 .nv-profil__notifications { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--nv-esp-1); }
 .nv-profil__notification {
     display: flex; gap: var(--nv-esp-2); align-items: baseline;
@@ -375,16 +375,20 @@ body > .nv-lecteur { position: fixed; top: 0; left: 0; }
 .nv-profil__notification--succes { border-left-color: var(--nv-succes); }
 .nv-profil__notification--alerte { border-left-color: var(--nv-erreur); }
 .nv-profil__icone { flex: none; }
-.nv-profil__pied { display: flex; gap: var(--nv-esp-2); }
-.nv-profil__pied > * { flex: 1 1 auto; }
-.nv-profil__lien, .nv-profil__pas-moi, .nv-profil__credits {
+.nv-profil__actions:not(:has(> :not([hidden]))), .nv-profil__pied:not(:has(> :not([hidden]))) { display: none; }
+.nv-profil__actions, .nv-profil__pied { display: flex; flex-wrap: wrap; gap: var(--nv-esp-2); }
+.nv-profil__actions > *, .nv-profil__pied > * { flex: 1 1 auto; }
+.nv-profil__lien, .nv-profil__action, .nv-profil__pas-moi, .nv-profil__credits {
     min-height: 44px; display: flex; align-items: center; justify-content: center;
     border-radius: var(--nv-rayon); border: 1px solid var(--nv-bordure-forte);
     background: transparent; color: var(--nv-texte); font: inherit; font-weight: var(--nv-graisse-forte); text-decoration: none; cursor: pointer;
 }
+.nv-profil__lien, .nv-profil__action { padding-inline: var(--nv-esp-1); }
+.nv-profil__action--principale { border-color: transparent; background: var(--nv-accent); color: var(--nv-sur-accent); }
 .nv-profil__pas-moi, .nv-profil__credits { border-color: transparent; color: var(--nv-texte-doux); font-weight: normal; }
-.nv-profil__lien:hover, .nv-profil__pas-moi:hover, .nv-profil__credits:hover { background: var(--nv-surface-haute); color: var(--nv-texte); }
-.nv-profil__lien:focus-visible, .nv-profil__pas-moi:focus-visible, .nv-profil__credits:focus-visible { outline: none; box-shadow: var(--nv-focus); }
+.nv-profil__lien:hover, .nv-profil__action:hover, .nv-profil__pas-moi:hover, .nv-profil__credits:hover { background: var(--nv-surface-haute); color: var(--nv-texte); }
+.nv-profil__action--principale:hover { background: var(--nv-accent); color: var(--nv-sur-accent); filter: brightness(1.08); }
+.nv-profil__lien:focus-visible, .nv-profil__action:focus-visible, .nv-profil__pas-moi:focus-visible, .nv-profil__credits:focus-visible { outline: none; box-shadow: var(--nv-focus); }
 .nv-profil__pas-moi:disabled { opacity: .5; cursor: default; }
 
 /* Popin du profil (#542) : la page /profil/jeu de Navinum au-dessus du jeu, qui reste chargé dessous. 95 % de l'écran

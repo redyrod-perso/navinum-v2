@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.80.0",
+  "version": "0.92.0",
   "editeur": "Navinum",
   "description": "Voyage dans le temps et explore une ville en 3D. Parle aux habitants, aide-les dans leurs missions et remplis ton carnet de monuments et d'objets. En solo, ou jusqu'à 8 voyageurs.",
   "source_type": "html5",
@@ -41,6 +41,11 @@
       "source": "https://lasonotheque.org/detail-3003-l-homme-qui-valait-3-milliards.html",
       "licence": "CC0",
       "modifications": "Converti en MP3, volume baissé."
+    },
+    {
+      "titre": "Sons du photographe : bouchon et tirette de la chambre en bois",
+      "auteur": "Navinum",
+      "licence": "CC0"
     }
   ],
   "events": [
@@ -348,10 +353,30 @@
           "taille": 4688020,
           "sha256": "238336a08698465d13dda5733e886d1f0a4502cef214916b8e167e0190efdc9c"
         },
+        "modeles/chambre1880.glb": {
+          "fichier": "chambre1880-99c68392.glb",
+          "taille": 685108,
+          "sha256": "99c68392dcad59652e86c7ddb0b83f79487e27a8d5dfa0ecadb7afa18dd61e9e"
+        },
         "modeles/compagnon.glb": {
           "fichier": "compagnon-d31c1381.glb",
           "taille": 725968,
           "sha256": "d31c1381aa7794d9958db994bcbe07fea82c8f770dceb65fa86b2c90773164cb"
+        },
+        "modeles/costume1880-casquette.glb": {
+          "fichier": "costume1880-casquette-e920b4b7.glb",
+          "taille": 2112392,
+          "sha256": "e920b4b75470d5228da8218771e6da891088250290c339c7ab336c34c55997b5"
+        },
+        "modeles/costume1880-costume.glb": {
+          "fichier": "costume1880-costume-34c1b15e.glb",
+          "taille": 4059156,
+          "sha256": "34c1b15e85639c6e931b96219cfa9c1f26afd9acc51ff53dc8850bfa8a7cae07"
+        },
+        "modeles/costume1880-jupe.glb": {
+          "fichier": "costume1880-jupe-9da581e6.glb",
+          "taille": 4356204,
+          "sha256": "9da581e644e38a8f44233068e1c4ddb277b0e5442499121a23cb6cb6ede6786b"
         },
         "modeles/femme.glb": {
           "fichier": "femme-b144de86.glb",
@@ -447,6 +472,11 @@
           "fichier": "personnage-309d2058.glb",
           "taille": 2268856,
           "sha256": "309d2058c333eae76bf601f67ecf109633730d47889d3765025b7e39ecb96582"
+        },
+        "modeles/photographe1880.glb": {
+          "fichier": "photographe1880-0e51992c.glb",
+          "taille": 1432324,
+          "sha256": "0e51992c9e075592a5fe359d2a28ee84ce708afeec4f5eb26782c83fe6ee6bf8"
         },
         "terrains/bordeaux-q1.bin": {
           "fichier": "bordeaux-q1-b11fd0e4.bin",
@@ -827,6 +857,93 @@
                       }
                     }
                   }
+                }
+              }
+            },
+            "photo": {
+              "title": "Photo souvenir",
+              "description": "À la fin de chaque mission, les joueurs posent en costume de 1880, avec la tête de leur avatar. Pour une ville de cette époque.",
+              "type": "object",
+              "properties": {
+                "active": {
+                  "title": "Montrer la photo",
+                  "type": "boolean",
+                  "default": true
+                },
+                "ville": {
+                  "title": "Ville écrite sur le carton",
+                  "type": "string",
+                  "maxLength": 40,
+                  "description": "Vide : celle de la scène (une scène sans ville n'a pas de photo).",
+                  "default": ""
+                },
+                "annee": {
+                  "title": "Année écrite sur le carton",
+                  "type": "string",
+                  "maxLength": 20,
+                  "description": "Vide : celle de la scène. Exemple : 1880.",
+                  "default": ""
+                },
+                "sequence": {
+                  "title": "Montrer le photographe au travail",
+                  "type": "boolean",
+                  "description": "Cinq plans, 21 secondes, avant la photo. Le joueur peut les passer.",
+                  "default": true
+                },
+                "textes": {
+                  "title": "Textes de la séquence",
+                  "description": "Un champ vide garde le texte du jeu.",
+                  "type": "object",
+                  "properties": {
+                    "voile": {
+                      "title": "Plan 1, le voile noir",
+                      "type": "string",
+                      "maxLength": 120,
+                      "description": "Texte du jeu : Le photographe se glisse sous le voile noir et le serre sous son menton.",
+                      "default": ""
+                    },
+                    "mise_au_point": {
+                      "title": "Plan 2, la netteté",
+                      "type": "string",
+                      "maxLength": 120,
+                      "description": "Texte du jeu : Il règle la netteté à la loupe : sur le verre, tu es à l’envers !",
+                      "default": ""
+                    },
+                    "bouchon": {
+                      "title": "Plan 3, le bouchon",
+                      "type": "string",
+                      "maxLength": 120,
+                      "description": "Texte du jeu : Il remet le bouchon : la plaque ne doit pas voir le jour.",
+                      "default": ""
+                    },
+                    "chassis": {
+                      "title": "Plan 4, le châssis",
+                      "type": "string",
+                      "maxLength": 120,
+                      "description": "Texte du jeu : Il glisse le châssis qui porte la plaque, puis tire la tirette.",
+                      "default": ""
+                    },
+                    "pose": {
+                      "title": "Plan 5, la pose",
+                      "type": "string",
+                      "maxLength": 120,
+                      "description": "Texte du jeu : Il ôte le bouchon : la plaque voit la lumière pendant trois secondes.",
+                      "default": ""
+                    },
+                    "consigne": {
+                      "title": "Consigne pendant la pose",
+                      "type": "string",
+                      "maxLength": 120,
+                      "description": "Texte du jeu : Ne bougeons plus !",
+                      "default": ""
+                    }
+                  }
+                },
+                "telechargerSurPoste": {
+                  "title": "« Télécharger la photo » sur un écran partagé",
+                  "type": "boolean",
+                  "description": "Borne ou écran du musée. Non : la photo s'affiche, puis s'efface. Sur l'appareil du visiteur, le bouton est toujours là.",
+                  "default": false
                 }
               }
             },
@@ -1780,6 +1897,132 @@
                           "description": "Le personnage (quiz, dialogue, collecte) ou l'objet (quiz) de cette destination devant lequel l'étape se joue. Vide : le personnage qui confie la mission. Collecte : le personnage à qui rapporter l'objet. Un objet déjà mis dans le carnet : l'étape se joue avec le personnage de la mission.",
                           "default": ""
                         },
+                        "ouChercher": {
+                          "title": "Où chercher l'objet (collecte, facultatif)",
+                          "type": "string",
+                          "enum": [
+                            "",
+                            "marseille/quai-poissonnieres",
+                            "marseille/marche-cote-sud",
+                            "marseille/marche-cote-nord",
+                            "marseille/milieu-du-quai",
+                            "marseille/bas-canebiere",
+                            "marseille/devant-facades",
+                            "marseille/vers-rive-neuve",
+                            "marseille/angle-quai-du-port",
+                            "marseille/debut-quai-du-port",
+                            "marseille/bord-du-bassin",
+                            "marseille/embarcadere-hotel-de-ville",
+                            "marseille/place-aux-huiles",
+                            "marseille/halle-des-capucins",
+                            "marseille/etal-des-capucins",
+                            "marseille/halles-delacroix",
+                            "marseille/etal-delacroix",
+                            "marseille/consigne-sanitaire",
+                            "marseille/quai-de-la-consigne",
+                            "marseille/montee-des-accoules",
+                            "marseille/rue-des-muettes",
+                            "marche/etal-poissons",
+                            "marche/devant-citrons",
+                            "marche/pres-fontaine",
+                            "marche/devant-olives",
+                            "marche/devant-epices",
+                            "marche/sous-arcade",
+                            "marche/bord-de-mer",
+                            "marche/pres-jarres",
+                            "marche/pres-caisses",
+                            "village/bout-ponton",
+                            "village/quai-barques",
+                            "village/sous-olivier",
+                            "village/porte-bleue",
+                            "village/pres-filets",
+                            "village/barque-a-terre",
+                            "village/debut-chemin",
+                            "village/banc-place",
+                            "village/pres-caisses",
+                            "bordeaux/devant-bourse",
+                            "bordeaux/quai-aval",
+                            "bordeaux/quai-amont",
+                            "bordeaux/quai-face-au-fleuve",
+                            "bordeaux/quai-de-la-douane",
+                            "bordeaux/place-de-la-bourse",
+                            "bordeaux/quinconces",
+                            "bordeaux/billet-quinconces",
+                            "bordeaux/place-de-la-comedie",
+                            "bordeaux/devant-la-douane",
+                            "bordeaux/quai-des-chartrons",
+                            "bordeaux/tonnellerie",
+                            "bordeaux/devant-la-tonnellerie",
+                            "bordeaux/quai-du-merrain",
+                            "bordeaux/pres-du-pont",
+                            "bordeaux/marche-des-capucins",
+                            "bordeaux/etal-de-louise",
+                            "bordeaux/grosse-cloche"
+                          ],
+                          "options": {
+                            "enum_titles": [
+                              "Non précisé",
+                              "Le Vieux-Port · devant les étals des poissonnières",
+                              "Le Vieux-Port · au bout du marché, côté rive sud",
+                              "Le Vieux-Port · au bout du marché, côté Panier",
+                              "Le Vieux-Port · au milieu du quai des Belges",
+                              "Le Vieux-Port · en bas de la Canebière",
+                              "Le Vieux-Port · devant les façades du quai",
+                              "Le Vieux-Port · vers le quai de Rive-Neuve",
+                              "Le Vieux-Port · à l'angle du quai du Port",
+                              "Le Vieux-Port · au début du quai du Port",
+                              "Le Vieux-Port · au bord du bassin, côté nord",
+                              "Le Vieux-Port · à l'embarcadère du ferry-boat, devant l'hôtel de ville",
+                              "Le Vieux-Port · sur la place aux Huiles, à l'arrivée du ferry-boat",
+                              "Le Vieux-Port · à la halle des Capucins (Noailles)",
+                              "Le Vieux-Port · devant un étal de la halle des Capucins",
+                              "Le Vieux-Port · aux halles Delacroix (Noailles)",
+                              "Le Vieux-Port · devant un étal des halles Delacroix",
+                              "Le Vieux-Port · devant la Consigne sanitaire",
+                              "Le Vieux-Port · sur le quai, près de la Consigne sanitaire",
+                              "Le Vieux-Port · dans la montée des Accoules (le Panier)",
+                              "Le Vieux-Port · au coin de la rue du Panier et de la rue des Muettes",
+                              "Le marché · derrière l'étal aux poissons",
+                              "Le marché · devant l'étal aux citrons",
+                              "Le marché · au bord de la fontaine, côté nord-est",
+                              "Le marché · devant l'étal aux olives",
+                              "Le marché · devant l'étal aux épices",
+                              "Le marché · sous l'arcade",
+                              "Le marché · au bord de l'eau, près du parapet",
+                              "Le marché · près des jarres",
+                              "Le marché · à côté des caisses",
+                              "Le village côtier · au bout du ponton",
+                              "Le village côtier · sur le quai, près des barques",
+                              "Le village côtier · à l'ombre de l'olivier",
+                              "Le village côtier · devant la maison aux volets bleus",
+                              "Le village côtier · près des filets qui sèchent",
+                              "Le village côtier · à côté de la barque tirée sur la grève",
+                              "Le village côtier · au début du chemin, entre les maisons",
+                              "Le village côtier · près du banc de la place",
+                              "Le village côtier · à côté des caisses de poissons",
+                              "Bordeaux, le port de la Lune · sur le quai, devant la place de la Bourse",
+                              "Bordeaux, le port de la Lune · sur le quai, vers les Quinconces",
+                              "Bordeaux, le port de la Lune · sur le quai, vers le pont de pierre",
+                              "Bordeaux, le port de la Lune · au bord du fleuve, face à La Bastide",
+                              "Bordeaux, le port de la Lune · sur le quai de la Douane",
+                              "Bordeaux, le port de la Lune · au milieu de la place de la Bourse",
+                              "Bordeaux, le port de la Lune · sur l'esplanade des Quinconces, près de l'arrêt du tramway",
+                              "Bordeaux, le port de la Lune · sur l'esplanade des Quinconces, vers les colonnes",
+                              "Bordeaux, le port de la Lune · sur la place de la Comédie, devant le Grand-Théâtre",
+                              "Bordeaux, le port de la Lune · devant l'hôtel des Douanes",
+                              "Bordeaux, le port de la Lune · sur le quai des Chartrons",
+                              "Bordeaux, le port de la Lune · aux Chartrons, devant la tonnellerie",
+                              "Bordeaux, le port de la Lune · aux Chartrons, à côté du tonnelier",
+                              "Bordeaux, le port de la Lune · au bord du fleuve, là où l'on décharge le merrain (Chartrons)",
+                              "Bordeaux, le port de la Lune · au bord du fleuve, près du pont de pierre",
+                              "Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
+                              "Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
+                              "Bordeaux, le port de la Lune · au pied de la Grosse Cloche"
+                            ]
+                          },
+                          "description": "L'endroit de cette destination vers lequel le compagnon et le repère de mission mènent tant que l'objet n'est pas trouvé. À remplir seulement si la mission dit déjà où il est : ce champ est visible par le joueur. Choisissez de préférence un endroit voisin de l'objet (à moins de 15 m), comme le personnage qui le vend. Vide : le compagnon dit que l'objet reste à trouver.",
+                          "default": ""
+                        },
                         "texte": {
                           "title": "Question ou réplique",
                           "type": "string",
@@ -2236,6 +2479,11 @@
                   "legende": "XP et médailles"
                 }
               ]
+            },
+            "photo": {
+              "active": true,
+              "ville": "Marseille",
+              "annee": "1880"
             },
             "pnj": [
               {

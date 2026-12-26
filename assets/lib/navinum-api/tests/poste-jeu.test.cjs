@@ -337,8 +337,11 @@ test('bandeau : « Terminer » avec un joueur, ni profil ni « Ce n’est pas mo
     const terminer = e.doc.querySelector('.nv-coin--terminer');
     const cache = (sel) => e.doc.querySelector(sel).hidden;
     assert.equal(terminer.hidden, true, 'personne en place');
+    const actions = () => [...e.doc.querySelectorAll('.nv-profil__action')].map((b) => b.hidden);
+    assert.deepEqual(actions(), [true, true, true], 'ni pseudo, ni connexion, ni compte sur l’écran (#677)');
     await e.api.auth.connecter({ pseudo: 'Nina', memoriser: false });
     assert.deepEqual([terminer.hidden, cache('.nv-profil__pas-moi'), cache('.nv-profil__lien'), cache('.nv-profil__credits')], [false, true, true, true]);
+    assert.deepEqual(actions(), [true, true, true]);
     e.api.bandeau.profil(true);
     assert.equal(e.api.bandeau.etat().profilOuvert, false);
     terminer.click();

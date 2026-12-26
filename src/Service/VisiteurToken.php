@@ -208,11 +208,14 @@ final class VisiteurToken
         $appareil->revoke($this->now());
     }
 
-    /** « Déconnecter partout » : révoque tous les appareils du visiteur. Renvoie le nombre d'appareils révoqués. */
-    public function revoquerTout(Visiteur $visiteur): int
+    /** « Déconnecter partout » : révoque tous les appareils du visiteur, sauf `$sauf`. Renvoie le nombre d'appareils révoqués. */
+    public function revoquerTout(Visiteur $visiteur, ?VisiteurAppareil $sauf = null): int
     {
         $count = 0;
         foreach ($this->em->getRepository(VisiteurAppareil::class)->findBy(['visiteur' => $visiteur, 'revokedAt' => null]) as $appareil) {
+            if ($appareil === $sauf) {
+                continue;
+            }
             $appareil->revoke($this->now());
             ++$count;
         }

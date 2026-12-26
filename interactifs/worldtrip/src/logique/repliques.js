@@ -26,6 +26,24 @@ export const REPLIQUES = {
         'Pour ta mission, c’est par ici. Je te montre {pnj}.',
         'Suis-moi, {pnj} t’attend pour la suite.',
     ],
+    /** « Où aller ? » : vers l'endroit où chercher l'objet demandé (sans le nommer : il ne connaît pas la réponse). */
+    guideRecherche: [
+        'Cherchons par ici, suis-moi !',
+        'Je crois qu’il faut chercher par là. Viens !',
+        'Suis-moi, on va chercher de ce côté.',
+    ],
+    /** « Où aller ? » : l'objet demandé reste à trouver, et rien ne dit où. */
+    rechercheSansLieu: [
+        'L’objet qu’on nous demande reste à trouver. Ouvrons l’œil !',
+        'Il faut encore trouver le bon objet. Je ne sais pas où il est…',
+        'On n’a pas encore le bon objet. Explorons !',
+    ],
+    /** Il est arrivé à l'endroit où chercher. */
+    arriveRecherche: [
+        'C’est par ici. Regarde bien autour de toi !',
+        'Nous y sommes. Cherchons dans ce coin !',
+        'Voilà, c’est dans ce coin qu’il faut chercher.',
+    ],
     /** « Où aller ? » : vers un personnage qui a une mission à confier. */
     guideOffre: [
         '{pnj} a quelque chose à te demander. Viens !',
