@@ -40,7 +40,7 @@ import { APPARENCES, APPARENCE_PAR_DEFAUT, obstaclesDeDestination, pieceVisible 
 import { fusionnerReliefs, hauteurSol, lireTerrain } from '../logique/terrain.js';
 import { avecObstacle, indexer } from '../logique/grille.js';
 import { estCache } from '../logique/vue.js';
-import { RECUL_DRONE, creerDrone, vueDeDrone, vueDegagee } from '../logique/drone.js';
+import { RECUL_DRONE, RACCORD_MAX, cercleDuTour, creerDrone, creerRaccord, creerTour, versLeDrone, vueDeDrone, vueDegagee } from '../logique/drone.js';
 import { VITESSE_ELAN, pasElan, sansElan, voieLibre } from '../logique/elan.js';
 import {
     ASSISE, GABARITS, aBord, assiette, capALArrivee, finDeTraversee, placeABord, positionBateau, toitDuBateau, traversee as trajetEntre,
@@ -840,10 +840,28 @@ export async function creerMonde(canvas, {
     /** Plan de drone de la super course (src/logique/drone.js) ; `partDrone` : 0 (vue du joueur) à 1. */
     let drone = creerDrone();
     let partDrone = 0;
+    /** À bord (#670) : réglages de la caméra du joueur en montant, gardés le temps du retour ; null sinon. */
+    let reglageABord = null;
+    /** Montée ou descente d'un véhicule : la caméra rejoint le personnage en douceur. `suivi` : sa position à l'image d'avant. */
+    const raccord = creerRaccord();
+    let aRaccorder = false;
+    let suivi = null;
+    /** Tour d'arrivée (#670), ou null : { tour, libre(), cercle, geste, vue: { ecart, part } }. */
+    let arrivee = null;
+    const avancerTour = (dt) => {
+        if (!arrivee) return;
+        const geste = arrivee.geste || commandes.direction().intensite > 0;
+        arrivee.vue = arrivee.tour.pas({ dt: Math.min(dt, PAS_MAX), libre: !attente && arrivee.libre(), geste, reduit: mouvementsReduits });
+        arrivee.geste = false;
+        if (arrivee.vue.fini) arrivee = null;
+    };
     const suivreDrone = (commande, dt) => {
-        const { lacet } = reglagesCamera.etat();
+        const { lacet, tangage, distance: recul } = reglagesCamera.etat();
+        const passager = aBordIci();
+        if (passager) reglageABord ??= { tangage, distance: Math.min(recul, reculMax) };
+        else if (partDrone === 0) reglageABord = null;
         const pas = drone.pas({
-            reste: elan.reste, commande, lacet, angle: etat.angle, dt, reduit: mouvementsReduits,
+            reste: elan.reste, aBord: passager, commande, lacet, angle: etat.angle, dt, reduit: mouvementsReduits,
             degagee: () => vueDegagee(etat, obstaclesCamera, Math.min(RECUL_DRONE, reculMax)),
         });
         partDrone = pas.part;
@@ -861,18 +879,24 @@ export async function creerMonde(canvas, {
         etat.y = aBordIci() ? surLePont(maPlace()).y : sol(etat.x, etat.z);
         racine.position.set(etat.x, etat.y, etat.z);
         racine.rotation.y = etat.angle;
+        if (aRaccorder && suivi && !mouvementsReduits) raccord.sauter(suivi, etat);
+        aRaccorder = false;
+        suivi = { x: etat.x, y: etat.y, z: etat.z };
         const joueur = reglagesCamera.etat();
         zoom = lisserZoom(zoom, Math.min(joueur.distance, reculMax), precedente ?? 0, { reduit: mouvementsReduits });
         // Plus on recule, plus la caméra monte (vue d'ensemble plongeante au recul maximal du cran)
-        const vue = { ...joueur, tangage: tangageVue(joueur.tangage, zoom, reculMax) };
-        const plane = vueDeDrone(vue, zoom, partDrone, Math.min(RECUL_DRONE, reculMax));
+        const vue = { ...joueur, lacet: joueur.lacet + (arrivee?.vue.ecart ?? 0), tangage: tangageVue(joueur.tangage, zoom, reculMax) };
+        const plane = arrivee ? versLeDrone(vue, zoom, arrivee.cercle, arrivee.vue.part)
+            : vueDeDrone(vue, zoom, partDrone, Math.min(RECUL_DRONE, reculMax), reglageABord && { avant: reglageABord, joueur, max: reculMax });
         vue.tangage = plane.tangage;
         // À bord du ferry-boat, le tendelet arrête aussi la caméra (#521)
         const mobiles = aBordIci() ? [toitDuBateau(bateauIci(), gabarit.toit)] : [];
         // Contre un mur, la caméra monte plutôt que de se coller au dos du personnage (#518) ; le recul est toujours
         // recalculé pour le tangage affiché, et raccourci en douceur (camera.js VITESSE_APPROCHE)
-        const depuis = visee(etat);
         const dt = precedente ?? 0;
+        const glisse = raccord.pas(dt);
+        const vise = { x: etat.x + glisse.x, y: etat.y + glisse.y, z: etat.z + glisse.z };
+        const depuis = visee(vise);
         montee = lisserMontee(montee, monteeVoulue(depuis, vue, plane.distance, obstaclesCamera, mobiles), dt, { reduit: mouvementsReduits });
         const cam = { ...vue, tangage: Math.min(TANGAGE_MAX, vue.tangage + montee) };
         const voulu = reculLibre(depuis, directionRecul(cam), plane.distance, obstaclesCamera, mobiles);
@@ -880,7 +904,7 @@ export async function creerMonde(canvas, {
         camera.minZ = planProche(recul.recul, voulu);
         // Vue de dessus (#525) : la brume et la distance d'affichage reculent avec la caméra au-delà du recul net
         poserBrume(decalageBrume(recul.recul, cranCourant, plan.vue ?? 1, ambiance.brume));
-        const { position, cible } = placerCamera(etat, cam, recul.recul, Math.max(regardReleve(montee), plane.regard));
+        const { position, cible } = placerCamera(vise, cam, recul.recul, Math.max(regardReleve(montee), plane.regard));
         camera.position.set(position.x, position.y, position.z);
         camera.setTarget(new Vector3(cible.x, cible.y, cible.z));
     }
@@ -964,6 +988,7 @@ export async function creerMonde(canvas, {
             jouerLou(lou.etat.allure);
             if (evenements.length) onCompagnon?.(evenements);
         }
+        avancerTour(dt);
         placer();
         placerLointain(maintenant);
         placerAutres(maintenant);
@@ -1037,19 +1062,24 @@ export async function creerMonde(canvas, {
         placerBateau({ ...quai, angle: capALArrivee(t.tr) });
         if (ronde) ronde = nouvelleRonde(ferry, t.tr.arrivee.id, t.tr.course.sens); // elle repart d'ici
         immobiliser(true);
-        if (t.passager) poser(lieu);
+        // Descente près du véhicule (accostage) : la vue de drone revient à celle du joueur sans saut ; plus loin, on coupe
+        const pres = Math.hypot(etat.x - lieu.x, etat.z - lieu.z) <= RACCORD_MAX - 2;
+        if (t.passager) poser(lieu, { raccorder: pres });
         else if (gabarit.aTerre) Object.assign(etat, degager(etat, obstacles, plan.limites)); // resté là où elle s'arrête
         t.fin?.();
     }
 
-    /** Pose le personnage sur `lieu` { x, z, angle } (à côté, selon son rang), le compagnon à côté de lui. */
-    function poser(lieu) {
+    /** Pose le personnage sur `lieu` { x, z, angle } (à côté, selon son rang), le compagnon à côté de lui ; `raccorder` : la caméra le suit. */
+    function poser(lieu, { raccorder = false } = {}) {
         const p = departDuRang({ x: lieu.x, z: lieu.z, angle: lieu.angle ?? etat.angle }, rang, obstacles, plan.limites);
         Object.assign(etat, { x: p.x, z: p.z, angle: p.angle, vitesse: 0, allure: 'repos' });
         if (lou) lou.etat = nouveauCompagnon(etat, { obstacles, limites: plan.limites, visible: () => false });
         derniere = null; // pas de grand pas de temps à l'image suivante
+        aRaccorder = raccorder;
+        if (raccorder) return;
         drone = creerDrone();
         partDrone = 0;
+        reglageABord = null;
     }
 
     /** Une image hors de la boucle : depuis `prise` { oeil, cible, champ, centre } (photo souvenir, #653), ou la vue du joueur. */
@@ -1128,12 +1158,19 @@ export async function creerMonde(canvas, {
         vie: vieVille,
         /** Voiture de la ligne qui circule sans les joueurs (#558), pour les essais : { arret, sens, enRoute, x, z } ; null sinon. */
         get ronde() { return ronde && { arret: ferry.embarcaderes[ronde.arret].id, sens: ronde.sens, enRoute: Boolean(ronde.trajet), ...bateauIci() }; },
-        /** Lance la boucle de rendu : `commandes` = { direction(), course() }, `cameraJoueur` = { etat(), orienter(lacet) }. */
-        demarrer(sourceCommandes, cameraJoueur) {
+        /**
+         * Lance la boucle de rendu : `commandes` = { direction(), course() }, `cameraJoueur` = { etat(), orienter(lacet) }.
+         * `tour` (#670) : { libre() } pour commencer par le tour de drone, une fois `libre()` (aucun écran devant) ; null : sans.
+         */
+        demarrer(sourceCommandes, cameraJoueur, { tour = null } = {}) {
             commandes = sourceCommandes;
             reglagesCamera = cameraJoueur;
             zoom = Math.min(cameraJoueur.etat().distance, reculMax);
-            recul = reculDepart(zoom);
+            if (tour && !mouvementsReduits) {
+                const cercle = cercleDuTour({ ...etat, y: sol(etat.x, etat.z) }, obstaclesCamera, { recul: Math.min(RECUL_DRONE, reculMax), sol });
+                arrivee = { tour: creerTour(), libre: tour.libre, cercle, geste: false, vue: { ecart: 0, part: 1 } };
+            }
+            recul = reculDepart(arrivee?.cercle.distance ?? zoom);
             jouer('repos');
             placer();
             engine.resize();
@@ -1141,6 +1178,12 @@ export async function creerMonde(canvas, {
             window.addEventListener('resize', surTaille);
             if (!document.hidden) engine.runRenderLoop(image);
         },
+        /** Un geste du joueur : le tour d'arrivée, s'il est en cours, est passé. */
+        passerTour() {
+            if (arrivee) arrivee.geste = true;
+        },
+        /** Tour d'arrivée en cours (essais) : { ecart, part, cercle }, ou null. */
+        get tour() { return arrivee && { ...arrivee.vue, cercle: arrivee.cercle }; },
         /** Point { x, y, z } du monde → position à l'écran en pixels CSS du canvas, ou null s'il est derrière la caméra. */
         projeter(point) {
             const p = projeterBrut(point);
@@ -1206,6 +1249,7 @@ export async function creerMonde(canvas, {
             placerBateau({ ...tr.de, angle: tr.angle });
             immobiliser(false);
             traversee = { tr, debut, fin, place, passager };
+            if (passager) aRaccorder = true;
         },
         /**
          * Trajet raccourci sur une ligne (#555, src/logique/ligne.js raccourci()) : même départ, un arrêt plus proche ; la

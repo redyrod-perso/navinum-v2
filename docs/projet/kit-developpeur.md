@@ -1743,6 +1743,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   - Un **mur** la fait d'abord monter un peu, le regard relevé vers les lieux, puis se rapprocher en ~0,2 s, jamais en une image.
   - **Une caméra qui tourne seule change le sens des commandes** (« droite » dépend d'où elle regarde) : gardez le cap de la touche
     tenue, sinon le personnage court en rond (`src/logique/drone.js`). Et si le joueur la tourne, elle lui obéit.
+  - **Un mouvement de caméra d'ambiance** (tour d'arrivée, #670) s'ajoute au réglage du joueur au lieu de le remplacer : un geste le passe
+    à tout moment, sans saut ni direction fausse. Il attend que la scène soit visible et disparaît en mouvements réduits.
   - **À tester en jeu** : buter contre chaque sorte d'objet, le longer, tourner la caméra autour. Une course en ligne droite ne montre
     presque rien ; rejouer la caméra hors du jeu, avec des virages, sur les vrais obstacles désigne vite les fautifs.
 - **Un décor tiré au sort par un script doit connaître les trajets du jeu** (#516) : le ferry-boat de WorldTrip

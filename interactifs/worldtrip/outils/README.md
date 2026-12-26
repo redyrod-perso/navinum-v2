@@ -161,6 +161,9 @@ déjà où est l'objet (emplacement voisin, à 15 m au plus), sinon laisser vide
 **Recette de la caméra dans une ville nouvelle** (les murs, réverbères, étals et piles sont réglés par le code commun) : depuis le
 départ, courir jusqu'à chaque sorte d'objet (tente, pile, étal, grue, coin d'immeuble), buter dedans, le longer, puis tourner la
 caméra autour. Elle ne doit ni bondir vers le personnage, ni se rapprocher quand rien de visible ne la gêne.
+Regarder aussi le **tour de drone de l'arrivée** en entier, puis **chaque véhicule** d'un bout à l'autre (#670) :
+`tests/drone-villes.test.js` les vérifie sur les vrais obstacles, sans rien à ajouter pour une ville nouvelle. S'il échoue au départ,
+déplacer le point de départ vers une place dégagée (7 m libres autour).
 - **Haut de quai** (`combler()` de `terrain.py`, #552) : au bord, le relief de l'IGN mêle l'eau et la terre. Un point à terre
   au niveau de l'eau est comblé (le sol manquait), un point du bord est relevé à la hauteur de l'intérieur.
 - **Couleur de l'eau** : `couleur_eau` de `ign/villes.py` dans les modèles, `couleurs.eau` et `eauPropre` du plan dans le jeu.

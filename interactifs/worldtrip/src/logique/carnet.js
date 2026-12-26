@@ -144,11 +144,22 @@ export function lireMemoire(memoire, voyage, { niveauAvant = null } = {}) {
     };
 }
 
+/** Durée (min) pendant laquelle rouvrir le jeu dans une ville déjà visitée est une reprise (page rechargée, réseau coupé, #670). */
+export const DUREE_REPRISE = 10;
+const enMinutes = (ms) => Math.floor(ms / 60000);
+
+/** La mémoire lue a-t-elle été écrite il y a moins de DUREE_REPRISE min ? `maintenant` : Date.now(). */
+export function estRecente(memoire, maintenant) {
+    const age = enMinutes(maintenant) - (Number.isInteger(memoire?.quand) ? memoire.quand : -Infinity);
+    return age >= 0 && age < DUREE_REPRISE;
+}
+
 /**
  * { carnet, destination, options, missions, voyage, dernierNiveau } → objet à écrire par api.memoire.ecrire(), sous TAILLE_MEMOIRE.
- * `voyage` (#492) : pour les masques des lieux découverts (sans lui, aucun n'est écrit).
+ * `voyage` (#492) : pour les masques des lieux découverts (sans lui, aucun n'est écrit). `maintenant` (Date.now()) : date
+ * l'écriture (estRecente()).
  */
-export function memoireAEcrire({ carnet, destination, options, missions, voyage = [], dernierNiveau = null }) {
+export function memoireAEcrire({ carnet, destination, options, missions, voyage = [], dernierNiveau = null }, maintenant = null) {
     return borner({
         version: VERSION,
         destination,
@@ -156,6 +167,7 @@ export function memoireAEcrire({ carnet, destination, options, missions, voyage 
         options: { ...options },
         missions: suiviAEcrire(missions ?? { reussies: [], enCours: null }),
         niveau: dernierNiveau,
+        ...(maintenant === null ? {} : { quand: enMinutes(maintenant) }),
     }, TAILLE_MEMOIRE);
 }
 

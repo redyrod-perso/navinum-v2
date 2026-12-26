@@ -64,7 +64,7 @@ import { ouvrirTutoriel } from './ecrans/tutoriel.js';
 import { ecouterCommandes } from './interface/commandes.js';
 import { cameraDepart } from './logique/camera.js';
 import {
-    cleLieu, compteObjets, decouvertsDe, decouvrir, lireMemoire, memoireAEcrire, mouvementsReduits, radiansParPixel, ramasser,
+    cleLieu, compteObjets, decouvertsDe, decouvrir, estRecente, lireMemoire, memoireAEcrire, mouvementsReduits, radiansParPixel, ramasser,
     objetsDe, ramassesDe, reunir, visiter,
 } from './logique/carnet.js';
 import {
@@ -282,6 +282,7 @@ function relireMemoire(memoire) {
     // Voyage commencé sans joueur (#677) : retrouvé tel quel, ou réuni à celui du joueur qui vient d'arriver
     const attente = voyageEnAttente();
     jeu.retourConnexion = attente?.connexion === true;
+    jeu.reprise = estRecente(attente ?? memoire, Date.now());
     // Joueur sans mémoire : c'est son premier voyage, celui qu'il vient de commencer
     if (attente && memoire) Object.assign(jeu, reunir(lireSaMemoire(memoire), lireSaMemoire(attente), jeu.complet, { memeVille: jeu.retourConnexion }));
     else Object.assign(jeu, lireSaMemoire(memoire ?? attente));
@@ -297,13 +298,13 @@ function relireMemoire(memoire) {
 let ecriture = Promise.resolve();
 function sauver() {
     if (!jeu.garde) {
-        garderEnAttente(memoireAEcrire(jeu));
+        garderEnAttente(memoireAEcrire(jeu, Date.now()));
         return;
     }
     // À plusieurs, la mission en cours est celle de l'équipe (dans la partie) : la mémoire garde le voyage seul
     const etat = memoireAEcrire(enGroupe()
         ? { ...jeu, destination: jeu.repriseSeul, missions: { ...jeu.missions, enCours: null } }
-        : jeu);
+        : jeu, Date.now());
     ecriture = ecriture.then(() => api.memoire.ecrire(etat)).catch((e) => {
         console.warn(`[${etatLocal.nom}] carnet non enregistré :`, e);
     });
@@ -312,7 +313,7 @@ function sauver() {
 /** « Se connecter » ou « Créer un compte » dans le panneau du profil (#677) : le voyage est gardé avant de quitter la page. */
 async function avantConnexion() {
     if (jeu.garde) await ecriture;
-    else if (jeu.carnet) garderEnAttente({ ...memoireAEcrire(jeu), connexion: Boolean(jeu.monde) });
+    else if (jeu.carnet) garderEnAttente({ ...memoireAEcrire(jeu, Date.now()), connexion: Boolean(jeu.monde) });
 }
 
 async function demarrer() {
@@ -873,12 +874,16 @@ function entrer(exploration, monde) {
         // reculMax : recul maximal du cran de qualité en cours (#521)
         options: () => ({ sensibilite: radiansParPixel(jeu.options.sensibilite), inverser: jeu.options.inverser, reculMax: jeu.monde?.reculMax }),
         actif: () => !panneauOuvert(),
+        surGeste: () => { if (!panneauOuvert()) jeu.monde?.passerTour(); },
         raccourcis: {
             interagir, carnet, autour, menu, ...(jeu.monde.compagnon ? { compagnon: demanderAuCompagnon } : {}), ...(jeu.carte ? { carte: () => voirLaCarte() } : {}),
         },
     });
     jeu.monde.suivreAutres((maintenant) => passagersABord(autresJoueurs(maintenant)));
-    jeu.monde.demarrer(jeu.commandes, jeu.commandes.camera);
+    // Tour de drone (#670) à chaque arrivée dans une ville, sauf quand on reprend un voyage à peine quitté (page rechargée)
+    const reprise = jeu.reprise && jeu.carnet.lieux.includes(cleLieu(destination));
+    jeu.reprise = false;
+    jeu.monde.demarrer(jeu.commandes, jeu.commandes.camera, { tour: reprise ? null : { libre: () => !panneauOuvert() } });
     // « Choisir un pseudo » dans le panneau du profil (#677), tant qu'il n'y a pas de joueur
     if (pseudoPossible()) api.bandeau.proposerPseudo(() => avecJoueur('Pour garder ton voyage : ta ville, ton carnet et tes missions.', () => {}));
     // Le bouton « Entrer » a disparu : le focus va à la scène (raccourcis du jeu), pas au premier bouton du bandeau
@@ -1487,7 +1492,7 @@ async function avecJoueur(raison, action) {
         raison,
         valider: async (pseudo) => accueillir(await choisirPseudo(pseudo)),
         dire: (e) => (e?.code ? erreurs.decrire(e).message : 'Vérifie la connexion, puis réessaie.'),
-        surCompte: () => allerAuCompte(memoireAEcrire(jeu)),
+        surCompte: () => allerAuCompte(memoireAEcrire(jeu, Date.now())),
         surFermer: (pret) => {
             apresPanneau();
             if (pret && jeu.garde) action();

@@ -2616,3 +2616,19 @@ personnage court à 12 m/s (au lieu de 4,6) pendant 3,9 s, avec le son bionique 
 - **Le joueur garde la main** : s'il tourne la caméra, elle ne bouge plus seule jusqu'à la super course suivante. Mouvements
   réduits : pas de plan de drone.
 - **Tests** : `tests/drone.test.js`. Manifeste **0.71.0**. Socle et librairie : rien.
+
+## Tour de drone à l'arrivée et vue de drone à bord (#670)
+
+- **À l'arrivée dans une ville**, la caméra fait un tour complet autour du joueur en vue de drone (environ 7,5 s), puis revient derrière
+  lui (`creerTour()`, `src/logique/drone.js`). Elle attend que la ville soit affichée et qu'aucun écran ne soit ouvert.
+- **Un appui, une touche ou un déplacement le passe** : la caméra revient en 0,7 s par le plus court, et le joueur marche déjà. Le tour
+  s'ajoute au réglage de la caméra sans le changer : les directions restent justes.
+- **Une fois par arrivée** : pas au retour d'une épreuve, ni quand on rouvre le jeu dans les 10 min (`DUREE_REPRISE`, page rechargée ou
+  réseau coupé ; la mémoire garde l'heure de la dernière écriture, `quand`, en minutes). Pour le revoir en recette : un nouveau joueur.
+- **Un même cercle sur les 360°** (`cercleDuTour()`) : le plus bas qui ne touche ni mur, ni toit, ni sol ; sinon il monte, puis se resserre.
+- **À bord de tout véhicule**, même plan de drone du départ à l'arrivée, derrière le joueur, virages compris. Dans une rue étroite, la
+  caméra monte. Si le joueur la tourne, elle lui obéit jusqu'au trajet suivant ; son zoom et son inclinaison s'appliquent au plan.
+- **Monter et descendre** : la caméra rejoint le joueur en 1,2 s (`creerRaccord()`). « Passer » le trajet l'emmène loin : elle coupe.
+- **Mouvements réduits** : ni tour, ni plan de drone.
+- **Tests** : `tests/drone.test.js`, et `tests/drone-villes.test.js`, qui parcourt toutes les scènes et tous les trajets. Manifeste
+  **0.85.0**. Socle et librairie : rien.

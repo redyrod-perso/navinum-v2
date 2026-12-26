@@ -1402,6 +1402,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Super course (0.70.0)** : après 5 s de course, si la voie est libre, 12 m/s pendant 3,9 s avec un son (`src/logique/elan.js`,
   `src/affichage/sons.js` ; « Sons du jeu » dans le menu). La caméra passe derrière lui et, si la vue est dégagée, fait un plan de
   drone (0.71.0, `src/logique/drone.js`).
+- **Tour d'arrivée et véhicules (0.85.0, #670)** : à l'arrivée dans une ville, tour de drone à 360° qu'un geste passe ; à bord de tout
+  véhicule, vue de drone derrière le joueur. Même module, rien en mouvements réduits (détails : README du jeu).
 
 - **Partie 1/2** : scène du marché et personnage en `.glb` construits par des scripts Blender
   (`outils/blender/`), caméra à la 3e personne qui ne passe jamais derrière un mur, commandes clavier, souris et
