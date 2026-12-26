@@ -9,7 +9,7 @@ import { partieDeRetour } from '../../portail/retour.js';
 /*
  * Présentation d'un jeu (#602), en plein écran sur la page de son exposition : texte, images, seul ou à plusieurs, joueurs en
  * ce moment, et Jouer (« Reprendre » et « Nouvelle partie » pour une partie en cours, #540). L'anneau de la scène touchée
- * grandit jusqu'à remplir l'écran ; à la fermeture (×, Échap, Précédent), il se referme sur elle.
+ * grandit jusqu'à remplir l'écran ; à la fermeture (bouton retour, Échap, Précédent), il se referme sur elle.
  *
  * Ouverte, la page a l'adresse de l'étape, celle des QR codes : on peut la partager et la recharger, et Précédent la ferme.
  * Arrivé par cette adresse (`data-ouverte`), le visiteur trouve la présentation déjà ouverte et remplie par le serveur.

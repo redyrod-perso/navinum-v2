@@ -217,7 +217,8 @@
   - **Le serveur rend la liste des jeux par parcours** (`nav` « Jeux de l'exposition »), complète sans JavaScript : le lien
     d'un jeu est son adresse permanente `/expositions/{exposition}/{parcours}/{etape}` (celle des QR codes), sa présentation.
     Toucher le jeu l'ouvre sur place, sans changer de page ; Ctrl + clic garde le lien.
-  - **Carrefour** : la scène de l'exposition, son nom et sa phrase au-dessus ; il en part une ligne par parcours
+  - **Carrefour** : la scène de l'exposition, son nom et sa phrase au-dessus, **au milieu de l'espace libre** entre l'en-tête
+    et la scène, quelle que soit la longueur du titre (#674, `placerEtiquette()`) ; il en part une ligne par parcours
     (`--nv-ligne-1` à `5`, dans l'ordre des parcours), avec le nom du parcours et son avancement, ses jeux, puis un petit anneau
     d'arrivée, **allumé quand tout est exploré**. Toucher le nom d'un parcours mène à son premier jeu.
   - **Un parcours d'un seul jeu qui porte le même nom que lui** (casse et espaces ignorés, `nomme` faux) n'a pas de panneau.
@@ -246,9 +247,12 @@
   - Montrée avant la partie : ne pas choisir une image qui donne une réponse.
 - **Présentation d'un jeu (#602)** : `templates/portail/_presentation.html.twig`, contrôleur `portail--presentation`, sur la page
   d'une exposition. Un `<dialog>` modal en plein écran : l'anneau de la scène touchée grandit jusqu'à couvrir l'écran, et se
-  referme sur elle (×, Échap, Précédent). Mouvement réduit : sans animation.
-  - **Contenu** : image de l'étape (#650) ou images du jeu, parcours, titre, état et parties du joueur (« Exploré · meilleur score : 12 · 3 parties »), seul ou à
-    plusieurs, `synopsis` puis `description` de l'interactif (une seule fois s'ils sont identiques), joueurs en ce moment. En bas,
+  referme sur elle (bouton retour, Échap, Précédent). Mouvement réduit : sans animation.
+  - **En-tête** (#674), toujours visible au-dessus de l'image : bouton retour (« Retour à l'exposition », le même dessin que
+    celui d'une exposition ; pas de croix), parcours (absent s'il porte le nom de son seul jeu), titre, seul ou à plusieurs.
+    Téléphone couché : le nombre de joueurs suit le titre, sur sa ligne s'il y tient.
+  - **Contenu**, qui défile : image de l'étape (#650) ou images du jeu, état et parties du joueur (« Exploré · meilleur score : 12 · 3 parties »),
+    `synopsis` puis `description` de l'interactif (une seule fois s'ils sont identiques), joueurs en ce moment. En bas,
     toujours visibles : « Jouer », « Reprendre » et « Nouvelle partie » (#540), ou « Rejouer » ; sans joueur sur l'appareil,
     « Un pseudo suffit pour jouer » et le lien de connexion. Jeu pas encore lançable : « Bientôt disponible », sans bouton.
   - **Seul ou à plusieurs** : `joueurs` `{ min, max, seul }` de chaque étape du catalogue (`Portail::joueurs()`), avec la règle des

@@ -8,9 +8,13 @@ import { placerPartie } from './partie.js';
 
 /** Largeur au plus d'un texte posé à côté de sa scène, en px. */
 export const LARGEUR_MAX = 340;
-/** Texte posé au-dessus d'une scène : largeur au plus, en px, et hauteur où il commence, en rayons de la scène. */
-const LARGEUR_DESSUS = 430;
+/**
+ * Texte posé au-dessus d'une scène : largeur au plus, en px, puis, en rayons de la scène, la hauteur qu'il ne franchit
+ * jamais et celle où l'œil voit finir la scène.
+ */
+const LARGEUR_DESSUS = 560;
 const HAUTEUR_DESSUS = 1.14;
+const HAUT_SCENE = 1;
 /** Marge gardée au bord de l'écran, en px. */
 export const BORD = 8;
 /** Espace entre le bord de la scène et son texte, en unités du sol. */
@@ -27,6 +31,8 @@ export const BAS = 58;
 /** Hauteur, en px, sur laquelle un texte s'efface à l'approche de ces bandes. */
 const FONDU_HAUT = 34;
 const FONDU_BAS = 46;
+/** De même pour un texte posé au-dessus de sa scène : entier tant qu'il est sous l'en-tête, il s'efface en passant derrière. */
+const FONDU_DESSUS = 20;
 
 /** Largeur donnée au texte d'une scène, en px : la place qui reste à côté d'elle quand le visiteur est devant. */
 export function largeurEtiquette(cadre, { x, rayon, cote, texte }) {
@@ -55,6 +61,16 @@ function hauteurGreffee(vue, scene, centre, { hauteur, greffe }) {
 }
 
 /**
+ * De combien écarter de sa scène un texte posé au-dessus, en px : devant elle, il est au milieu de l'espace libre entre
+ * l'en-tête et la scène (#674). Le même écart vaut tout le long du chemin : le texte ne glisse pas par rapport à sa scène.
+ */
+function ecarterDessus(vue, { rayon }, hauteur) {
+    const r = rayon * vue.echelle;
+    const milieu = (HAUT + vue.centreY - HAUT_SCENE * r) / 2;
+    return Math.max(0, vue.centreY - HAUTEUR_DESSUS * r - (milieu + hauteur / 2));
+}
+
+/**
  * Place du texte d'une scène.
  * @param {Object} vue - voir `placerCamera`
  * @param {{x: number, z: number, rayon: number, cote: number, texte?: {place: string}}} scene - scène d'un plan ;
@@ -69,8 +85,8 @@ export function placerEtiquette(vue, scene, { largeur, hauteur, greffe = null })
     const place = scene.texte?.place;
     if (place === 'dessus') {
         const p = projeter(vue, scene.x, 0, scene.z);
-        const y = p.y - HAUTEUR_DESSUS * scene.rayon * p.k - hauteur;
-        return { x: p.x - largeur / 2, y, opacite: borner((y + FONDU_HAUT / 2 - HAUT) / FONDU_HAUT) };
+        const y = p.y - HAUTEUR_DESSUS * scene.rayon * p.k - hauteur - ecarterDessus(vue, scene, hauteur);
+        return { x: p.x - largeur / 2, y, opacite: borner((y + FONDU_DESSUS - HAUT) / FONDU_DESSUS) };
     }
     if (place === 'dessous') {
         const p = projeter(vue, scene.x, 0, scene.z - scene.rayon - ECART_DESSOUS);

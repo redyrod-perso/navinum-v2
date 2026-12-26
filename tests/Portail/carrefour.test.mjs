@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cadrer, placerCamera, projeter } from '../../assets/portail/chemin/camera.js';
 import { carrefourPossible, lignesPossibles, tracerCarrefour } from '../../assets/portail/chemin/carrefour.js';
-import { largeurEtiquette, largeurNom, placerEtiquette, placerNom } from '../../assets/portail/chemin/etiquette.js';
+import { largeurEtiquette, largeurNom, placerEtiquette, placerNom, HAUT } from '../../assets/portail/chemin/etiquette.js';
 import { MARGE_SCENE, placeSurLigne } from '../../assets/portail/chemin/trace.js';
 import { texteJeu } from '../../assets/portail/progression.js';
 
@@ -73,6 +73,30 @@ for (const nombre of [1, 2, 3, 4, 5]) {
     // Quatre lignes : la place d'un rendez-vous ou d'une partie ouverte, posés sur leur jeu (#500, #501)
     test(`${nombre} parcours : de même au téléphone, debout et couché`, () => verifier(nombre, [...DEBOUT, ...COUCHES], false, 4));
 }
+
+/** Titre court ou long, avec ou sans phrase ni bouton (#674) : autant d'espace sous l'en-tête que devant la scène. */
+test('texte de l’exposition au-dessus de sa scène : au milieu de l’espace libre, sans la toucher ni passer sous l’en-tête', () => {
+    for (const [l, h] of [...DEBOUT, ...ORDINATEURS]) {
+        const cadre = cadrer(l, h);
+        const plan = tracerCarrefour(PARCOURS, cadre);
+        const [depart] = plan.scenes;
+        assert.equal(depart.texte.place, 'dessus');
+        const r = depart.rayon * cadre.echelle;
+        const scene = cadre.centreY - r;
+        for (const hauteurTexte of [50, 95, 140, 200]) {
+            const placer = (v) => placerEtiquette(placerCamera(cadre, 0, -plan.ecart * v), depart, { largeur: largeurEtiquette(cadre, depart), hauteur: hauteurTexte });
+            const { y, opacite } = placer(0);
+            const cas = `${l} × ${h}, texte de ${hauteurTexte} px`;
+            const [dessus, dessous] = [y - HAUT, scene - y - hauteurTexte];
+            assert.ok(dessous >= 0.14 * r - 1e-6, `${cas} : ne touche pas la scène`);
+            // Trop haut pour l'écran, il reste contre la scène ; sinon les deux espaces sont égaux
+            if (dessous > 0.14 * r + 1e-6) assert.ok(Math.abs(dessus - dessous) < 1e-6, `${cas} : ${dessus} au-dessus, ${dessous} dessous`);
+            else assert.ok(dessus <= dessous + 1e-6, cas);
+            if (dessus >= 0) assert.equal(opacite, 1, `${cas} : lisible`);
+            assert.ok(placer(0.1).y < y, `${cas} : il part vers le haut avec sa scène`);
+        }
+    }
+});
 
 test('écran trop étroit, trop bas ou trop de parcours pour des lignes côte à côte : elles prennent leur tour', () => {
     for (const [nombre, l, h] of [[2, 390, 844], [1, 375, 812], [2, 844, 390], [2, 640, 360], [5, 900, 800], [9, 1440, 900]]) {
