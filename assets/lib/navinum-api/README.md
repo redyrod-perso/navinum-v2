@@ -589,7 +589,7 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `PosteDeJeu`, `Poste` | `api.poste` | écran enregistré du musée : `actif`, `terminer()`, `surFermeture()`, `signalerActivite()` ; `Poste` : pages de Navinum (voir [Écran du musée](#écran-du-musée)) |
 | `Ressources` | `NavinumAPI.Ressources`, `api.ressources` | ressources lourdes hors build : `url(chemin)`, `liste()` (voir [Ressources lourdes](#ressources-lourdes)) |
 | `PleinEcran` | `NavinumAPI.PleinEcran`, `api.pleinEcran` | plein écran : `possible()`, `actif()`, `basculer()`, `onChange(callback)` ; orientation en plein écran : `verrouillerOrientation('landscape')`, `deverrouillerOrientation()` (Android ; `false` sans erreur ailleurs) |
-| `Portail` | `api.portail` | page d'accueil de musée, sans HTML : `catalogue()` (chaque étape porte son interactif : `libelle`, `image`, `synopsis`, `description`, `images`, et `joueurs` `{ min, max, seul }`, null si on ne le sait pas ; l'`image` d'une étape est celle à montrer, `{ adresse, texteAlternatif, origine }`, la sienne ou celle du jeu, null sans image (0.102.0) ; expositions et étapes portent leur `scene`, type `ScenePortail` ; expositions déjà triées, avec leur `mode`, `en_ligne` ou `sur_place` (0.92.0), `ordre`, `question` et `reponse`, null si vides), `lancer(etapeId, { exposition })` (0.88.0 : l'exposition affichée, où le bouton de retour du jeu ramènera ; un parcours peut être dans plusieurs), `lancerInteractif(interactifId, { depuis })` (garde les paramètres de l'adresse `depuis`), `progression({ lancement })` (avec le jeton `?nv=` d'une partie, la réponse porte aussi ses `gains` : `{ xp, medailles }`, pour ce joueur seulement), `medailles()` (celles du joueur, puis celles qu'il peut gagner dans les expositions ouvertes ; null sans joueur), `analysePortrait()` et `analyserPortrait(image, { consentement })` (avatar d'après une photo, #405) |
+| `Portail` | `api.portail` | page d'accueil de musée, sans HTML : `catalogue()` (chaque étape porte son interactif : `libelle`, `image`, `synopsis`, `description`, `images`, et `joueurs` `{ min, max, seul }`, null si on ne le sait pas ; l'`image` d'une étape est celle à montrer, `{ adresse, texteAlternatif, origine }`, la sienne ou celle du jeu, null sans image (0.102.0) ; expositions et étapes portent leur `scene`, type `ScenePortail` ; expositions déjà triées, avec leur `mode`, `en_ligne` ou `sur_place` (0.92.0), `ordre`, `question` et `reponse`, null si vides), `lancer(etapeId, { exposition })` (0.88.0 : l'exposition affichée, où le bouton de retour du jeu ramènera ; un parcours peut être dans plusieurs), `lancerInteractif(interactifId, { depuis })` (retour vers un jeu : lancement neuf, à l'étape du `?nv=` de `depuis`, dont les autres paramètres sont gardés, 0.108.0), `progression({ lancement })` (avec le jeton `?nv=` d'une partie, la réponse porte aussi ses `gains` : `{ xp, medailles }`, pour ce joueur seulement), `medailles()` (celles du joueur, puis celles qu'il peut gagner dans les expositions ouvertes ; null sans joueur), `analysePortrait()` et `analyserPortrait(image, { consentement })` (avatar d'après une photo, #405) |
 | `creerHooks` | `NavinumAPI.creerHooksReact` | hooks React facultatifs (voir [Avec React](#avec-react)) |
 
 ### Méthodes réservées au portail et à Navinum
@@ -718,7 +718,7 @@ renonce, `reprendre()` rend `null` et on peut redemander aussitôt. Garder avant
 
 **Invité qui crée un compte** (0.105.0) : `await api.auth.allerCreerCompte()`, déjà proposé par le panneau du profil. C'est l'invité
 qui devient le compte, avec ses XP, ses médailles et sa mémoire. Son jeton ne passe pas dans l'adresse : le portail le reçoit par
-le lancement (`?nv=`), et ses autres sessions sont fermées. Au retour, `reprendre()` ou `exigerJoueur()` rend le compte, ou le même
+un lancement neuf (`?nv=`), et ses autres sessions sont fermées. Au retour, `reprendre()` ou `exigerJoueur()` rend le compte, ou le même
 invité s'il a renoncé. Rejette sans quitter la page si l'invité ne peut pas être transmis (réseau).
 
 #### Interactif servi sur le sous-domaine des interactifs (#118)
@@ -732,9 +732,9 @@ l'administration et de l'API. Rien à changer dans l'interactif :
   `exigerJoueur()`) récupère le joueur du lancement (`ctx.recupererJoueur()`, `POST /api/launch/{jeton}/joueur`),
   **une seule fois, dans les 15 minutes** qui suivent le lancement depuis le portail ou la connexion, jamais en mode
   borne ; il est ensuite conservé sur cet appareil. Le jeton visiteur ne passe jamais dans une adresse ;
-- l'écran de connexion du portail ramène à l'interactif (adresse complète) et rattache le joueur au lancement ;
-- **interactif ouvert directement**, sans `?nv=` (QR code, favori ; depuis 0.39.0, #173) : l'écran de connexion crée
-  un lancement sans étape (`POST /api/portail/interactifs/{id}/lancer`) et ramène à l'interactif avec son `?nv=`. Un
+- l'écran de connexion du portail ramène à l'interactif avec un **lancement neuf** (0.108.0, #681) : même étape, même exposition, mêmes
+  paramètres, seul `?nv=` change ;
+- **interactif ouvert directement**, sans `?nv=` (QR code, favori ; depuis 0.39.0, #173) : même chemin, avec un lancement sans étape. Un
   joueur déjà connecté au portail y est renvoyé sans rien ressaisir. Si le joueur ne peut toujours pas être remis,
   `exigerJoueur()` **rejette** avec le code `NON_IDENTIFIE` au lieu de renvoyer encore vers la connexion (un seul
   aller-retour) : afficher le message et proposer de passer par le portail ;

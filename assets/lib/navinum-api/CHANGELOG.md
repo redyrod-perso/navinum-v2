@@ -7,6 +7,14 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.108.0] - 2026-12-26
+
+### Changed
+- **Retour au jeu après une connexion** (#681) : un seul chemin, toujours par un lancement neuf (nouveau `?nv=`), à la même étape et dans
+  la même exposition ; paramètres et ancre de l'adresse gardés. Rien à changer dans les jeux.
+- `api.auth.allerCreerCompte()` passe lui aussi par un lancement neuf.
+- Interne au portail : `api.portail.relancerInteractif()`, et `api.auth.inviteDuLancement(lancement)`.
+
 ## [0.107.0] - 2026-12-26
 
 ### Changed

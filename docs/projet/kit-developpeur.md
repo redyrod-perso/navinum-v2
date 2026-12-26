@@ -1032,7 +1032,8 @@ comparateur `egalite` : rien de propre au jeu côté serveur.
 ### Joueur obligatoire, même ouvert sans le portail (`api.auth.exigerJoueur()`, 0.39.0, #173)
 
 Un interactif peut être ouvert **directement** (QR code ou favori vers son adresse, sans `?nv=`). `exigerJoueur()`
-envoie alors vers la connexion du portail, qui ramène au jeu avec un lancement : rien à faire dans le jeu. Si le
+envoie alors vers la connexion du portail, qui ramène au jeu avec un lancement : rien à faire dans le jeu. Après toute connexion, le
+`?nv=` est neuf (0.108.0, #681), à la même étape, avec les autres paramètres de l'adresse : ne rien ranger sous l'ancien. Si le
 joueur ne peut toujours pas être remis, `exigerJoueur()` **rejette** (`NON_IDENTIFIE`) au lieu de boucler : afficher
 le message et un lien vers le portail.
 

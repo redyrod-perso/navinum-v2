@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CHUTE, MEDAILLES_MAX, placerMedailles } from '../../assets/portail/chemin/dessin-medaille.js';
 import { texteGains } from '../../assets/portail/progression.js';
-import { noterPartie, partieAttendue, reprendrePartie } from '../../assets/portail/retour.js';
+import { noterPartie, partieAttendue, reprendrePartie, suivrePartie } from '../../assets/portail/retour.js';
 
 function onglet(contenu = {}) {
     const cles = new Map(Object.entries(contenu));
@@ -20,6 +20,19 @@ test('la partie lancée est rendue une seule fois, par la page où est son jeu',
     assert.equal(reprendrePartie((etape) => etape === 'b', null, stockage), null, 'une autre exposition');
     assert.deepEqual(reprendrePartie((etape) => etape === 'a', null, stockage), { etape: 'a', lancement: 'jeton' }, 'elle restait notée');
     assert.equal(reprendrePartie(() => true, null, stockage), null, 'un rechargement ne la montre pas deux fois');
+});
+
+test('jeu relancé après une connexion (#681) : la partie notée suit, seulement pour ce jeu', () => {
+    const stockage = onglet();
+    suivrePartie('a', 'neuf', stockage);
+    assert.equal(partieAttendue(stockage), false, 'jeu ouvert sans passer par le portail');
+    noterPartie('a', 'ancien', stockage);
+    suivrePartie('b', 'neuf', stockage);
+    suivrePartie(null, 'neuf', stockage);
+    assert.equal(reprendrePartie(() => true, null, stockage).lancement, 'ancien');
+    noterPartie('a', 'ancien', stockage);
+    suivrePartie('a', 'neuf', stockage);
+    assert.equal(reprendrePartie(() => true, null, stockage).lancement, 'neuf');
 });
 
 test('Précédent rouvre la présentation du jeu : c\'est bien un retour ; celle d\'un autre jeu, non', () => {

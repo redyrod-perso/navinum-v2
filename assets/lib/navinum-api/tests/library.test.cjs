@@ -723,6 +723,7 @@ function jeuDUnInvite(t, { joueur, reprendre, rattacher = { status: 200, body: {
         [`POST /api/launch/${nv}/joueur`]: joueur ?? { status: 401, body: { error: 'x', code: 'NON_IDENTIFIE' } },
         'POST /api/visiteur/reprendre': reprendre ?? { status: 200, body: { visiteur: { id: 'v1', pseudo: 'Tom', anonyme: true }, token: 'nvv2.verifie', expiresAt: dans30 } },
         'GET /api/visiteur/moi/progression': { status: 200, body: { totalXp: 0, medailles: 0, xpParTypologie: [] } },
+        'POST /api/portail/interactifs/i1/lancer': { status: 201, body: { url: `https://jeux.test/x/?nv=${'c'.repeat(48)}`, etape: 'e1' } },
         ...autres,
     };
     const ouvrir = async () => {
@@ -741,7 +742,9 @@ test('auth (#677) : l’invité part créer son compte, et revient avec son comp
     const api = await ouvrir();
     assert.equal((await api.auth.reprendre()).token, 'nvv2.tom', 'sans passage par la connexion : le joueur de l’appareil');
     await api.auth.allerCreerCompte();
-    assert.deepEqual(visites, [`https://musee.test/connexion?retour=${encodeURIComponent(`https://jeux.test/x/?nv=${nv}`)}&invite=1#connexion-creer`]);
+    const appel = fetch.calls.find((c) => c.path === '/api/portail/interactifs/i1/lancer');
+    assert.deepEqual([appel.body, appel.headers.Authorization], [{ lancement: nv }, 'Bearer nvv2.tom'], 'lancement neuf, à la même étape (#681)');
+    assert.deepEqual(visites, [`https://musee.test/connexion?retour=${encodeURIComponent(`https://jeux.test/x/?nv=${'c'.repeat(48)}`)}&invite=1#connexion-creer`]);
     assert.ok(!visites[0].includes('nvv2.'), 'jamais le jeton du joueur dans l’adresse');
 
     const retour = await ouvrir();
@@ -772,7 +775,7 @@ test('auth (#677) : création de compte annulée : le même invité, revérifié
     assert.equal(api.auth.stockage.lire(), null);
 });
 
-test('auth (#677) : invité non rattaché à ce lancement : un lancement sans étape le transmet, sinon la page reste', async (t) => {
+test('auth (#677) : invité non rattaché à ce lancement : le lancement neuf le transmet, sinon la page reste', async (t) => {
     let url = `https://jeux.test/x/?nv=${'b'.repeat(48)}`;
     const { ouvrir, visites } = jeuDUnInvite(t, {
         rattacher: { status: 409, body: { error: 'x', code: 'DEJA_RATTACHE' } },
@@ -794,18 +797,21 @@ test('auth (#677) : l’invité du jeu devient le compte sur le portail, ses aut
     });
     const portail = await ouvrir();
     portail.auth.stockage.ecrire({ id: 'autre', pseudo: 'Zoé', anonyme: true, token: 'nvv2.zoe', expiresAt }); // joueur du portail
-    const invite = await portail.auth.inviteDuLancement();
+    const lancement = portail.contexte;
+    portail.contexte = null; // le portail lit le lancement du jeu sans s'y rattacher (#681)
+    const invite = await portail.auth.inviteDuLancement(lancement);
     assert.equal(portail.auth.stockage.lire().id, 'autre', 'tant que le compte n’est pas créé, rien ne change sur le portail');
     const compte = await portail.auth.creerCompte({ email: 'a@b.test', motDePasse: 'secret-123', conditions: true, invite });
     const appel = fetch.calls.find((c) => c.path === '/api/visiteur/inscription');
     assert.equal(appel.headers.Authorization, 'Bearer nvv2.remis');
     assert.equal(appel.body.fermerAutresSessions, true);
+    assert.ok(!fetch.calls.some((c) => c.path.endsWith('/visiteur')), 'le compte n’est pas rattaché à l’ancien lancement');
     assert.deepEqual([compte.id, compte.appareil, portail.auth.stockage.lire().id], ['v1', 'nva1.remis', 'v1']);
 
     await assert.rejects(() => portail.auth.creerCompte({ email: 'a@b.test', motDePasse: 'secret-123', conditions: true, invite: { ...invite, expiresAt: '2020-01-01T00:00:00Z' } }),
         (e) => NavinumAPI.erreurs.est(e, 'NON_IDENTIFIE'), 'invité périmé : pas de compte vide');
     remise = { status: 401, body: { code: 'NON_IDENTIFIE' } };
-    await assert.rejects(() => portail.auth.inviteDuLancement(), (e) => NavinumAPI.erreurs.est(e, 'NON_IDENTIFIE'));
+    await assert.rejects(() => portail.auth.inviteDuLancement(lancement), (e) => NavinumAPI.erreurs.est(e, 'NON_IDENTIFIE'));
 });
 
 test('auth (#677) : invité devenu un compte ailleurs : reconnu au rattachement', async (t) => {
@@ -2154,8 +2160,13 @@ test('portail : lancerInteractif remet le joueur à un interactif ouvert directe
     assert.equal(await api.portail.lancerInteractif('abc'), 'https://jeux.test/interactifs/abc/index.html?nv=x');
     assert.equal(await api.portail.lancerInteractif('inconnu'), null, 'interactif non hébergé : null');
     // Lien d'invitation ou de partie ouverte (#503) : la demande survit à la connexion, le jeton de lancement est le nouveau
-    assert.equal(await api.portail.lancerInteractif('abc', { depuis: 'https://jeux.test/interactifs/abc/?nvouverte=0a1b&nvgroupe=K7P2&nv=vieux' }),
-        'https://jeux.test/interactifs/abc/index.html?nv=x&nvouverte=0a1b&nvgroupe=K7P2');
+    assert.deepEqual(fetch.calls.at(-1).body, {}, 'sans lancement d’origine');
+    assert.equal(await api.portail.lancerInteractif('abc', { depuis: 'https://jeux.test/interactifs/abc/?nvouverte=0a1b&nvgroupe=K7P2&nv=vieux#salle' }),
+        'https://jeux.test/interactifs/abc/index.html?nv=x&nvouverte=0a1b&nvgroupe=K7P2#salle');
+    assert.deepEqual(fetch.calls.at(-1).body, { lancement: 'vieux' }, 'l’étape et l’exposition viennent du lancement d’origine (#681)');
+    assert.deepEqual(await api.portail.relancerInteractif('abc', { depuis: 'https://jeux.test/interactifs/abc/', lancement: 'autre' }),
+        { url: 'https://jeux.test/interactifs/abc/index.html?nv=x', etape: null });
+    assert.deepEqual(fetch.calls.at(-1).body, { lancement: 'autre' });
 });
 
 // --- #91 : « Mon profil » -------------------------------------------------------------------------

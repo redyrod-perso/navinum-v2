@@ -101,28 +101,43 @@ export class Portail {
     }
 
     /**
-     * Adresse de lancement d'un interactif hébergé ouvert directement (sans `?nv=`, #173) : le joueur connecté lui
-     * est remis par un lancement sans étape. Rend null sans joueur, ou si l'interactif n'est pas hébergé par Navinum.
+     * Retour vers un interactif hébergé (#173, #681) : un lancement neuf lui remet le joueur connecté. Rend null sans joueur, ou si
+     * l'interactif n'est pas hébergé par Navinum.
      * @param {string} interactifId - Identifiant de l'interactif
      * @param {Object} [options]
-     * @param {string} [options.depuis] - Adresse où le joueur avait ouvert l'interactif : ses paramètres sont gardés (invitation
-     *   `?nvgroupe=`, partie ouverte `?nvouverte=`, 0.88.0)
-     * @returns {Promise<string|null>} l'adresse avec `?nv=`, ou null
+     * @param {string} [options.depuis] - Adresse où le joueur avait ouvert l'interactif : ses paramètres et son ancre sont gardés
+     *   (invitation `?nvgroupe=`, partie ouverte `?nvouverte=`, 0.88.0), sauf `?nv=`, remplacé
+     * @param {string} [options.lancement] - Jeton du lancement d'où vient le joueur, dont l'étape et l'exposition sont reprises ;
+     *   par défaut, le `?nv=` de `depuis` (0.108.0)
+     * @returns {Promise<{url: string, etape: ?string}|null>} l'adresse avec son `?nv=`, et l'étape reprise (null : aucune)
      * @interne Réservé au portail (retour de la connexion vers un interactif).
      */
-    async lancerInteractif(interactifId, { depuis } = {}) {
+    async relancerInteractif(interactifId, { depuis, lancement } = {}) {
         const joueur = this.api.auth.joueur();
         if (!joueur || !joueur.token) return null;
         try {
-            const { url } = await this.api.portails.lancerInteractif(interactifId, joueur.token);
-            if (!depuis) return url;
+            const origine = depuis ? new URL(depuis, globalThis.window?.location?.href) : null;
+            const { url, etape = null } = await this.api.portails.lancerInteractif(interactifId, joueur.token, lancement ?? origine?.searchParams.get('nv') ?? undefined);
+            if (!origine) return { url, etape };
             const adresse = new URL(url);
-            for (const [cle, valeur] of new URL(depuis).searchParams) if (!adresse.searchParams.has(cle)) adresse.searchParams.set(cle, valeur);
-            return adresse.href;
+            for (const [cle, valeur] of origine.searchParams) if (!adresse.searchParams.has(cle)) adresse.searchParams.set(cle, valeur);
+            adresse.hash = origine.hash;
+            return { url: adresse.href, etape };
         } catch (error) {
             if (erreurs.est(error, 'NON_IDENTIFIE') || erreurs.est(error, 'INTROUVABLE')) return null;
             throw error;
         }
+    }
+
+    /**
+     * Comme {@link Portail#relancerInteractif}, l'adresse seule.
+     * @param {string} interactifId - Identifiant de l'interactif
+     * @param {Object} [options]
+     * @returns {Promise<string|null>}
+     * @interne Réservé au portail et au fonctionnement de Navinum.
+     */
+    async lancerInteractif(interactifId, options) {
+        return (await this.relancerInteractif(interactifId, options))?.url ?? null;
     }
 
     /**

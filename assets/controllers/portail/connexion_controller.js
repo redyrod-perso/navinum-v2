@@ -1,13 +1,13 @@
 import { Controller } from '@hotwired/stimulus';
 import { api, SUR_POSTE } from '../../portail/navinum.js';
 import { demanderPseudo, suites } from '../../portail/poste.js';
+import { suivrePartie } from '../../portail/retour.js';
 
 /*
  * Écran de connexion du portail (#89) : invité (pseudo), compte (e-mail + mot de passe, création), fournisseurs
  * OAuth. Une fois connecté, retour à la page demandée (`?retour=` : ce site, ou un interactif de son sous-domaine,
- * #118) ou à l'accueil. Retour vers un interactif lancé (`?nv=`) : le joueur est d'abord rattaché au lancement, pour
- * que l'interactif puisse le récupérer (il ne voit pas le stockage de ce site). Interactif ouvert directement, sans
- * `?nv=` (#173) : un lancement sans étape est créé pour lui remettre le joueur.
+ * #118) ou à l'accueil. Retour vers un interactif : toujours par un lancement neuf (#173, #681), qui lui remet le joueur (il ne
+ * voit pas le stockage de ce site). Du `?nv=` de `retour` ne sont repris que l'étape et l'exposition.
  *
  * Invité d'un jeu qui crée son compte (`?invite=1`, #677) : son lancement (`?nv=` de `retour`) dit qui il est, et le remet au moment
  * de créer le compte. Seul « Créer un compte » est proposé : une autre connexion laisserait sa progression derrière lui.
@@ -68,7 +68,9 @@ export default class extends Controller {
         this.jouerTarget.hidden = true;
         this.compteTarget.hidden = true;
         try {
-            const visiteur = (await api.launch(lancement))?.visiteur;
+            // Lu sans devenir le lancement de cette page : le joueur qui se connecte ici n'y est pas rattaché
+            this.lancementInvite = await api.launches.resolve(lancement);
+            const visiteur = this.lancementInvite?.visiteur;
             if (visiteur?.anonyme !== true) {
                 this.jouerTarget.hidden = false;
                 this.compteTarget.hidden = false;
@@ -89,7 +91,7 @@ export default class extends Controller {
 
     /** L'invité du jeu, demandé une seule fois : gardé si le formulaire est à corriger. Undefined hors de ce cas. */
     async inviteDuJeu() {
-        if (this.transfert) this.joueurInvite ??= await api.auth.inviteDuLancement();
+        if (this.transfert) this.joueurInvite ??= await api.auth.inviteDuLancement(this.lancementInvite);
         return this.joueurInvite;
     }
 
@@ -153,23 +155,17 @@ export default class extends Controller {
     async partir() {
         const destination = this.cheminDeRetour(this.retourDemande());
         let adresse = destination;
-        const lancement = this.estInteractif(destination) ? new URL(destination).searchParams.get('nv') : null;
-        if (lancement) {
-            try {
-                // Rattache le joueur au lancement : l'interactif le récupérera (api.auth.reprendre)
-                await api.launch(lancement);
-                await api.auth.reprendre();
-            } catch {
-                // Jamais bloquant : l'interactif proposera de se connecter
-            }
-        } else if (this.estInteractif(destination)) {
-            // Interactif ouvert directement, sans lancement (#173) : un lancement sans étape lui remet le joueur, et
-            // l'adresse garde ses paramètres (invitation, partie ouverte, #503)
+        if (this.estInteractif(destination)) {
+            // L'adresse garde ses paramètres (invitation, partie ouverte, #503)
             const id = new URL(destination).pathname.match(/\/interactifs\/([0-9a-f-]{36})\//i)?.[1];
             try {
-                adresse = (id && await api.portail.lancerInteractif(id, { depuis: destination })) || destination;
+                const lancement = id && await api.portail.relancerInteractif(id, { depuis: destination });
+                if (lancement) {
+                    adresse = lancement.url;
+                    if (!SUR_POSTE) suivrePartie(lancement.etape, new URL(adresse).searchParams.get('nv'));
+                }
             } catch {
-                // Jamais bloquant : l'interactif s'arrête (exigerJoueur) au lieu de boucler
+                // Jamais bloquant : l'interactif propose de se connecter, ou s'arrête (exigerJoueur) au lieu de boucler
             }
         }
         // Écran du musée : « Retour » ne ramène pas à l'écran de connexion

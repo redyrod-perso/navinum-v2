@@ -63,8 +63,12 @@
   unique dans le groupe (`NOM_DEJA_PRIS`). Détail : `docs/projet/interactifs.md`.
 - **Remise du joueur à l'interactif (#118)** : servi sur son sous-domaine, l'interactif ne voit pas le stockage du
   site. `POST /api/launch/{jeton}/joueur` lui remet le joueur rattaché au lancement (nouvel appareil + jeton), une
-  seule fois, dans les 15 min (`LaunchToken::remiseJoueurAvant`, ouvert par `createToken` et `identify`), jamais en
-  mode borne. L'écran de connexion du portail rattache le joueur au lancement (`?retour=` avec `nv`) avant d'y revenir.
+  seule fois, dans les 15 min (`LaunchToken::remiseJoueurAvant`), jamais en mode borne. La remise ne s'ouvre qu'à la création du
+  lancement (`createToken`), pas au rattachement (`identify`), sauf sur l'écran du musée d'où vient le jeu ; « Déconnecter partout »,
+  un nouveau mot de passe et le compte créé par un invité ferment celles qui restent (`VisiteurToken::revoquerTout()`).
+- **Retour au jeu après une connexion (#681)** : un seul chemin, quelle que soit la façon de se connecter. Le portail demande un
+  lancement neuf (`POST /api/portail/interactifs/{id}/lancer`, `{ lancement: <nv d'origine> }`), qui reprend l'étape et l'exposition de
+  l'ancien, jamais son joueur ni son journal de visite. Tests : `SousDomaineInteractifsTest`.
 - **Borne partagée** : le joueur saisit son pseudo, il est déconnecté à la fin de sa partie et rien n'est conservé sur
   l'appareil. **L'exposition du lancement décide** (#313, `App\Service\ModeBorne`, `LaunchToken::estBorne()`) : sur place,
   toujours ; en ligne, jamais, sauf sur un écran du musée dont l'exposition est sur place (#5). Le même parcours dans deux expositions de modes différents donne donc deux lancements

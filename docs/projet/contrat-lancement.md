@@ -81,13 +81,16 @@ déjà commencé. 401 `NON_IDENTIFIE` jeton visiteur invalide, 409 `DEJA_RATTACH
 
 ### `POST /api/launch/{jeton}/joueur` → 200 (remise du joueur, #118)
 Un interactif servi sur le sous-domaine des interactifs ne voit pas le joueur conservé par le navigateur sur le site.
-Le joueur rattaché au lancement (lancé depuis le portail, ou rattaché après la connexion) lui est remis **une seule
-fois, dans les 15 minutes**, jamais en mode borne : `{ visiteur, token, expiresAt, appareil }` (comme une connexion,
+Le joueur pour qui le lancement a été créé (jeu lancé depuis le portail, ou retour au jeu après une connexion) lui est remis **une
+seule fois, dans les 15 minutes**, jamais en mode borne. Rattacher un joueur (`/visiteur`) n'ouvre pas de remise (#681) : `{ visiteur, token, expiresAt, appareil }` (comme une connexion,
 nouvel appareil). Sinon 401 `NON_IDENTIFIE`. Côté JS : `api.auth.reprendre()` s'en charge.
 
 **Sur un écran du musée (#5)**, y compris en mode borne : le joueur en place sur cet écran, une fois, dans les **2 minutes**, si le
 lancement est le dernier ouvert sur l'écran. Pas d'`appareil` dans la réponse, et le jeton ne sert qu'à jouer : 403 `NON_AUTORISE`
 pour ce qui touche au compte (`visiteurs.md`, « Connexion par badge »).
+
+**Retour au jeu après une connexion sur le portail (#681)** : toujours avec un **nouveau** `?nv=`. L'étape, l'exposition, l'ancre et les
+autres paramètres de l'adresse sont gardés. Un interactif ne doit donc rien ranger sous son jeton de lancement.
 
 ### `POST /api/launch/{jeton}/badge` → 200 (#5)
 Badge passé pendant un jeu ouvert sur un écran du musée : `{ "numero": "…", "remplacer": true }` → `{ "etat": "occupe" }`, et rien

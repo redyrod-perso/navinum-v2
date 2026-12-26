@@ -422,12 +422,13 @@ export class Auth {
     /**
      * Invité du jeu d'où l'on vient (#677, {@link Auth#allerCreerCompte}), remis une seule fois par le lancement : pour
      * `creerCompte({ invite })`. Il ne devient pas le joueur de cette page et n'est pas gardé sur l'appareil.
+     * @param {LaunchContext} [lancement] - Lancement du jeu (`api.launches.resolve(nv)`) ; par défaut celui de `api.launch()`
      * @returns {Promise<Joueur>}
      * @throws {NavinumAPIError} `NON_IDENTIFIE` : plus d'invité à remettre (délai passé, déjà remis)
      * @interne Réservé à l'écran de connexion du portail.
      */
-    async inviteDuLancement() {
-        const joueur = this.api.contexte ? await this.recuperer(this.api.contexte).catch((error) => {
+    async inviteDuLancement(lancement = this.api.contexte) {
+        const joueur = lancement ? await this.recuperer(lancement).catch((error) => {
             if (error instanceof UnauthorizedError) return null;
             throw error;
         }) : null;
@@ -498,19 +499,17 @@ export class Auth {
      * await api.auth.allerCreerCompte();
      */
     async allerCreerCompte({ retour } = {}) {
-        const joueur = await this.reprendre(); // rattache l'invité au lancement, d'où le portail le recevra
+        const joueur = await this.reprendre();
         if (joueur?.anonyme !== true) {
             this.allerSeConnecter({ retour, rubrique: 'creer' });
             return;
         }
-        let ici = retour || (typeof window !== 'undefined' && window.location ? window.location.href : '');
+        const depuis = retour || (typeof window !== 'undefined' && window.location ? window.location.href : '');
         const { contexte } = this.api;
-        if (!joueur.rattache || !contexte?.token || !ici.includes(contexte.token)) {
-            // Jeu ouvert sans lancement, ou lancement d'un autre joueur : un lancement sans étape
-            const id = contexte?.interactif?.id ?? this.api.configuration?.manifest?.id;
-            ici = id ? await this.api.portail.lancerInteractif(id, { depuis: ici }) : null;
-            if (!ici) throw erreurs.creer('NON_IDENTIFIE', 'Ouvre le jeu depuis le portail Navinum pour créer ton compte.');
-        }
+        // Un lancement neuf (#681), à la même étape : c'est par lui que le portail reçoit l'invité
+        const id = contexte?.interactif?.id ?? this.api.configuration?.manifest?.id;
+        const ici = id ? await this.api.portail.lancerInteractif(id, { depuis, lancement: contexte?.token }) : null;
+        if (!ici) throw erreurs.creer('NON_IDENTIFIE', 'Ouvre le jeu depuis le portail Navinum pour créer ton compte.');
         this.partirVersConnexion(this.urlConnexion(ici, { invite: true }), 'creer');
     }
 

@@ -31,9 +31,11 @@
   écran (POST `/connexion`, sans effet), qui dit que JavaScript est nécessaire (#606). Un interactif hors borne appelle `api.auth.exigerJoueur()` : joueur de l'appareil
   repris (tous modes, `api.auth.reprendre()`), sinon écran de connexion du portail puis retour. WorldTrip s'ouvre sans joueur et
   demande le pseudo dans le jeu, à la première action à garder (#677) ; « J'ai déjà un compte » y passe par
-  `api.auth.allerSeConnecter()`, et Fermer ramène au jeu sans joueur. Interactif hébergé
-  ouvert sans `?nv=` (#173) : la connexion crée un lancement sans étape (`POST /api/portail/interactifs/{id}/lancer`,
-  Bearer obligatoire) et renvoie avec `?nv=` ; joueur déjà connecté : renvoyé aussitôt ; jamais de boucle
+  `api.auth.allerSeConnecter()`, et Fermer ramène au jeu sans joueur. Retour vers un interactif
+  hébergé (#173, #681) : la connexion crée toujours un lancement neuf (`POST /api/portail/interactifs/{id}/lancer`,
+  Bearer obligatoire ; `{ lancement }`, le `?nv=` d'où l'on vient, facultatif : son étape et son exposition sont reprises, sinon sans
+  étape) et renvoie avec ce `?nv=`, les autres paramètres et l'ancre gardés ; la partie notée pour le retour au portail (#602) suit
+  (`suivrePartie()`) ; joueur déjà connecté : renvoyé aussitôt ; jamais de boucle
   (`exigerJoueur()` rejette `NON_IDENTIFIE` au second retour sans joueur). Le quiz ne demande
   plus de pseudo (sauf en mode borne, exposition sur place : saisie sur place).
   **Inscription courte et « Mon profil » (#91)** : création de compte = e-mail, mot de passe, pseudo, conditions
@@ -46,8 +48,8 @@
   jouer. Lu par son propriétaire seul : présent dans `/api/visiteur/moi/profil` et l'export, **absent** de `/api/visiteur/moi`, de
   la présence, des parties, des classements et des webhooks (dont `champs` dit seulement qu'il a changé). Donnée et usage décrits
   dans `/confidentialite#genre`.
-  **Invité d'un jeu qui crée son compte (#677)** : `/connexion?retour=<jeu>&invite=1#connexion-creer` (`api.auth.allerCreerCompte()`). Le
-  lancement (`?nv=` de `retour`) dit qui est l'invité, et le remet au moment d'envoyer le formulaire (une fois, 15 min) ; le joueur du
+  **Invité d'un jeu qui crée son compte (#677)** : `/connexion?retour=<jeu>&invite=1#connexion-creer` (`api.auth.allerCreerCompte()`). Un
+  lancement neuf, demandé par le jeu (`?nv=` de `retour`, #681), dit qui est l'invité, et le remet au moment d'envoyer le formulaire (une fois, 15 min) ; le joueur du
   portail n'est remplacé qu'une fois le compte créé. L'écran ne montre que « Créer un compte », pseudo repris : jouer sous un autre
   pseudo ou se connecter à un autre compte laisserait la progression derrière soi. Invité plus transmissible : une erreur, jamais un
   compte vide. Les fournisseurs (Google…) n'y sont pas proposés.
