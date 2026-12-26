@@ -640,6 +640,8 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     .wt-hud__boutons .wt-voix__parler, .wt-hud__boutons .wt-voix__son, .wt-hud__boutons .wt-voix__ecouter { order: 1; }
     /* pastilles de l'équipe sous la capsule, à gauche de cette ligne (sinon sur le zoom) */
     .wt-hud:has(.wt-voix__parler:not([hidden])) { grid-template-areas: "infos score boutons" "infos equipe boutons"; }
+    /* Boutons sur deux rangées : la carte d'avis (#685) passe dessous */
+    .wt-hud:has(.wt-voix__parler:not([hidden])) .wt-hud__infos:has(.wt-consignes:not([hidden])) .wt-avis { top: calc(2 * 44px + 2 * var(--nv-esp-1)); }
 }
 .wt-nom { position: absolute; top: 0; left: 0; will-change: transform; }
 .wt-nom[hidden] { display: none; }
@@ -882,6 +884,9 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
         grid-template-rows: auto auto 1fr;
     }
     .wt-avis { min-width: min(16rem, 45vw); } /* sous la mission : plus large qu'elle, comme les consignes */
+    /* Avec les consignes d'équipe : à leur droite, sinon elle les pousserait sous la mini-carte */
+    .wt-hud__infos { position: relative; }
+    .wt-hud__infos:has(.wt-consignes:not([hidden])) .wt-avis { position: absolute; top: calc(44px + var(--nv-esp-1)); left: calc(min(16rem, 45vw) + var(--nv-esp-2)); width: min(16rem, 45vw); }
     .wt-hud__infos { justify-self: stretch; justify-items: start; width: auto; }
     .wt-consignes { min-width: min(16rem, 45vw); } /* plus large que la mission, sous la capsule : moins haut sur la scène (#592) */
     .wt-mission { max-width: 22rem; }
