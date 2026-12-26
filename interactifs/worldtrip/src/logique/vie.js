@@ -11,7 +11,8 @@
  * - `circuits` : [{ id, forme, points, largeur (m), vitesse (m/s), nombre }], fiacres, charrettes et bateaux (FORMES)
  *   qui tournent sur une boucle : l'aller à droite de la ligne `points`, un demi-tour, le retour de l'autre côté ;
  * - `amarres` : [{ nom, ampleur, mat (m) }], bateaux du décor posés par le lanceur de la ville, qui tanguent aussi ;
- * - `postes` (#666) : [{ id, gens: [{ x, z, angle, apparence, pose }], objets: [{ x, z, angle, forme, contenu }] }], petits groupes immobiles (un marché, un
+ * - `postes` (#666) : [{ id, gens: [{ x, z, angle, apparence, pose }], objets: [{ x, z, angle, forme, contenu }] }],
+ *   petits groupes immobiles (un marché, un
  *   chantier), leurs étals, paniers ou sacs (OBJETS_POSTE) ; on ne montre que les plus proches, et chacun arrête le joueur.
  * Le nombre de passants et de mouettes suit le cran de qualité (src/logique/qualite.js). Mouvements réduits : foule
  * immobile (au repos, chacun à sa place de départ), bateaux et pavillons arrêtés, mouettes absentes, fumée figée.

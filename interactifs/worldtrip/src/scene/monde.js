@@ -245,7 +245,7 @@ export async function creerMonde(canvas, {
         m.freezeWorldMatrix(); // décor immobile
         m.doNotSyncBoundingInfo = true;
     }
-    /** Matières qui ne changent plus : sans cela, le moteur les revérifie toutes à chaque image (3 à 5 ms avec la foule, #666). */
+    /** Matières qui ne changent plus : sans cela, le moteur les revérifie toutes à chaque image (1 à 4 ms avec la foule, #666). */
     const figerMatieres = (liste) => {
         for (const m of liste) {
             m.freeze?.();
