@@ -7,6 +7,25 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.109.0] - 2026-12-26
+
+### Added
+- **Invité qui a déjà un compte** (#688) : le panneau du profil lui propose aussi « Se connecter ». Sa mémoire du jeu le suit dans son
+  compte : donnée d'office par `api.memoire.lire()` si le compte n'en a pas, sinon rendue par `api.memoire.attente()` pour les réunir.
+- `api.auth.connecter({ mode: 'oauth', invite })` et `urlConnexion(retour, { invite: 'compte' })`, internes au portail.
+
+### Changed
+- `api.auth.allerSeConnecter()` transmet l'invité du jeu au portail et rend alors une promesse. Sans joueur, rien ne change.
+- Panneau du profil d'un invité : « Créer un compte » est le bouton principal.
+
+## [0.108.0] - 2026-12-26
+
+### Changed
+- **Retour au jeu après une connexion** (#681) : un seul chemin, toujours par un lancement neuf (nouveau `?nv=`), à la même étape et dans
+  la même exposition ; paramètres et ancre de l'adresse gardés. Rien à changer dans les jeux.
+- `api.auth.allerCreerCompte()` passe lui aussi par un lancement neuf.
+- Interne au portail : `api.portail.relancerInteractif()`, et `api.auth.inviteDuLancement(lancement)`.
+
 ## [0.107.0] - 2026-12-26
 
 ### Changed

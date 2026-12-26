@@ -216,7 +216,7 @@ export class LaunchAPI {
     /**
      * Récupère le joueur rattaché au lancement (#118) : l'interactif, servi sur le sous-domaine des interactifs, ne
      * voit pas le joueur conservé par le navigateur sur le site Navinum. Possible **une seule fois**, dans les
-     * 15 minutes qui suivent le lancement depuis le portail (ou la connexion), jamais en mode borne.
+     * 15 minutes qui suivent un lancement par le portail (retour de connexion compris), jamais en mode borne.
      * Préférer `api.auth.reprendre()`, qui s'en charge.
      *
      * @param {string} token - Jeton de lancement

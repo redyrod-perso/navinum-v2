@@ -121,6 +121,7 @@ export class VueCoins {
         };
         this.boutonPseudo = action('pseudo', 'Choisir un pseudo', this.panneau, ' nv-profil__action--principale');
         const actions = creer('div', 'nv-profil__actions', this.panneau); // côte à côte : tout tient sur un téléphone couché
+        this.boutonCreer = action('creer', 'Créer un compte', actions);
         this.lien = creer('a', 'nv-profil__lien', actions);
         this.lien.textContent = 'Mon profil';
         this.lien.target = '_top';
@@ -131,7 +132,6 @@ export class VueCoins {
             profil(true);
         });
         this.boutonConnexion = action('connexion', 'Se connecter', actions);
-        this.boutonCreer = action('creer', 'Créer un compte', actions);
         const pied = creer('div', 'nv-profil__pied', this.panneau);
         this.boutonPasMoi = creer('button', 'nv-profil__pas-moi', pied);
         this.boutonPasMoi.type = 'button';
@@ -243,16 +243,17 @@ export class VueCoins {
         }
         this.liste.hidden = etat.notifications.length === 0;
         this.vide.hidden = etat.notifications.length > 0 || etat.seConnecter || etat.creerCompte;
-        this.resume.hidden = Boolean(etat.seConnecter);
+        this.resume.hidden = Boolean(etat.seConnecter) && !etat.pseudo;
         this.lien.href = etat.urlProfil || '/profil';
         this.lien.hidden = !etat.pseudo || etat.urlProfil === null;
         this.boutonPseudo.hidden = !etat.choisirPseudo;
         this.boutonConnexion.hidden = !etat.seConnecter;
         this.boutonCreer.hidden = !etat.creerCompte;
+        this.boutonCreer.classList.toggle('nv-profil__action--principale', Boolean(etat.creerCompte && etat.pseudo)); // invité (#688)
         this.conseil.hidden = !etat.seConnecter && !etat.creerCompte;
-        this.conseil.textContent = etat.seConnecter
-            ? `${etat.choisirPseudo ? 'Choisis un pseudo ou connecte-toi' : 'Connecte-toi'} pour garder ta progression.`
-            : 'Avec un compte, tu gardes tes XP et tes médailles sur tous tes appareils.';
+        this.conseil.textContent = etat.pseudo
+            ? 'Garde tes points et tes médailles : crée un compte, ou connecte-toi.'
+            : `${etat.choisirPseudo ? 'Choisis un pseudo ou connecte-toi' : 'Connecte-toi'} pour garder ta progression.`;
         this.boutonPasMoi.hidden = !etat.pseudo || etat.pasMoi === false;
         this.boutonPasMoi.disabled = Boolean(etat.deconnexion);
         this.credits.hidden = !etat.urlCredits;

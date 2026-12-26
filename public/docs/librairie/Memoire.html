@@ -36,6 +36,8 @@ l'autre et fonctionne en mode borne, où rien n'est conservé sur l'appareil.</p
 <li>Il est exporté et effacé avec les données du joueur (RGPD).</li>
 <li>Sans joueur connecté (ou sans interactif connu), rien n'est lu ni écrit : <code>lire()</code> rend <code>null</code>.</li>
 <li>Un jeu qui s'ouvre sans joueur garde ce qui a déjà été fait avec <code>mettreEnAttente()</code>, le temps de l'onglet.</li>
+<li>Un <strong>invité</strong> qui se connecte à un compte (#688) : sa mémoire est gardée de même. Compte sans mémoire pour ce jeu : <code>lire()</code> la lui
+donne. Compte qui en a une : le jeu peut réunir les deux avec <code>attente()</code>, sinon celle du compte l'emporte.</li>
 <li>Les appels passent <strong>l'un après l'autre</strong>, dans l'ordre : deux écritures rapprochées ne se croisent pas.</li>
 <li>Les écrans déjà vus (<a href="DejaVu.html"><code>DejaVu</code></a>) sont rangés à part dans cet état, sous la clé réservée <code>_dejaVu</code> : <code>lire()</code> ne
 la rend pas, <code>ecrire()</code> la garde.</li>
@@ -228,7 +230,8 @@ await api.memoire.ecrire({ niveau: niveauPerdu, record: Math.max(memoire.record,
 
 
 <div class="description">
-    <p>État gardé par <a href="Memoire.html#mettreEnAttente"><code>Memoire#mettreEnAttente</code></a> pour cet interactif, ou <code>null</code>. Il reste gardé : l'oublier une fois repris.</p>
+    <p>État gardé par <a href="Memoire.html#mettreEnAttente"><code>Memoire#mettreEnAttente</code></a> pour cet interactif, ou <code>null</code>. Il reste gardé : l'oublier une fois repris.
+Pour un compte, aussi la mémoire de l'invité qu'il était avant de se connecter (#688) : même façon de les réunir.</p>
 </div>
 
 

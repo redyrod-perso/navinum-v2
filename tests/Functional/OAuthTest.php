@@ -111,6 +111,54 @@ class OAuthTest extends WebTestCase
         $this->assertSame('Tom', $session['visiteur']['pseudo']);
     }
 
+    /** Un invité dont l'adresse a déjà un compte le retrouve, au lieu d'en avoir un second (#688). */
+    public function testInviteDontLAdresseADejaUnCompte(): void
+    {
+        $compte = $this->json('POST', '/api/visiteur/inscription', ['email' => $this->profil['email'], 'motDePasse' => 'secret-123', 'pseudo' => 'Ana', 'conditionsAcceptees' => true])['body'];
+        $invite = $this->json('POST', '/api/visiteur/invite', ['pseudo' => 'Tom'])['body'];
+        $session = $this->connexion('google', $invite['token']);
+        $this->assertSame([$compte['visiteur']['id'], 'Ana'], [$session['visiteur']['id'], $session['visiteur']['pseudo']]);
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $reste = $em->getRepository(Visiteur::class)->find(Uuid::fromString($invite['visiteur']['id']));
+        $this->assertNotSame('compte', $reste->getType(), 'l\'invité reste un invité, avec ses points');
+        $this->assertSame(200, $this->json('GET', '/api/visiteur/moi/progression', [], $invite['token'])['status']);
+
+        // Déjà connecté à un compte : le fournisseur s'y ajoute, même si son adresse est celle d'un autre
+        $this->profil['sub'] = 'g-'.bin2hex(random_bytes(4));
+        $autre = $this->json('POST', '/api/visiteur/inscription', ['email' => 'zoe.'.bin2hex(random_bytes(4)).'@exemple.test', 'motDePasse' => 'secret-123', 'pseudo' => 'Zoé', 'conditionsAcceptees' => true])['body'];
+        $this->assertSame($autre['visiteur']['id'], $this->connexion('google', $autre['token'])['visiteur']['id']);
+
+        // Adresse non garantie (Microsoft) : jamais le compte d'un autre, l'invité devient le compte
+        $this->profil['sub'] = 'm-'.bin2hex(random_bytes(4));
+        $this->assertSame($invite['visiteur']['id'], $this->connexion('microsoft', $invite['token'])['visiteur']['id']);
+    }
+
+    /** Invité transmis par un jeu (#688) : devenu un compte, ses sessions d'avant sont fermées ; connexion annulée : rien ne change. */
+    public function testInviteDUnJeuParUnFournisseur(): void
+    {
+        $page = rtrim((string) $_SERVER['INTERACTIFS_URL'], '/').'/interactifs/demo/index.html?nv=abc';
+        $page = 'http://localhost/connexion?retour='.rawurlencode($page).'&invite=1';
+        $invite = $this->json('POST', '/api/visiteur/invite', ['pseudo' => 'Tom'])['body'];
+        $demarrer = function () use ($page, $invite): string {
+            $depart = $this->json('POST', '/api/visiteur/oauth/google/demarrer', ['retour' => $page, 'fermerAutresSessions' => true], $invite['token']);
+            $this->client->request('GET', $depart['body']['url']);
+            parse_str((string) parse_url((string) $this->client->getResponse()->headers->get('Location'), \PHP_URL_QUERY), $query);
+
+            return $query['state'];
+        };
+        $this->client->request('GET', '/api/visiteur/oauth/google/retour', ['error' => 'access_denied', 'state' => $demarrer()]);
+        $this->assertResponseRedirects($page.'#navinum-oauth-erreur=CONNEXION_ANNULEE');
+        $this->assertSame(200, $this->json('GET', '/api/visiteur/moi/progression', [], $invite['token'])['status']);
+
+        $this->client->request('GET', '/api/visiteur/oauth/google/retour', ['code' => 'x', 'state' => $demarrer()]);
+        $adresse = (string) $this->client->getResponse()->headers->get('Location');
+        $this->assertStringStartsWith($page.'#navinum-oauth=', $adresse, 'l\'écran de connexion, qui ramène au jeu');
+        $session = $this->json('POST', '/api/visiteur/oauth/echange', ['code' => substr($adresse, strrpos($adresse, '=') + 1)])['body'];
+        $this->assertSame([$invite['visiteur']['id'], false], [$session['visiteur']['id'], $session['visiteur']['anonyme']]);
+        $this->assertSame(200, $this->json('GET', '/api/visiteur/moi/progression', [], $session['token'])['status']);
+        $this->assertSame(401, $this->json('GET', '/api/visiteur/moi/progression', [], $invite['token'])['status'], 'aucune session ouverte avant le compte n\'y donne accès');
+    }
+
     public function testPlusieursFournisseursPourUnMemeVisiteur(): void
     {
         $compte = $this->json('POST', '/api/visiteur/inscription', ['conditionsAcceptees' => true, 'email' => $this->profil['email'], 'motDePasse' => 'secret-123'])['body'];

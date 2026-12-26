@@ -187,13 +187,17 @@ final class LaunchService
                 return false;
             }
             $token->setLogVisite(null); // la partie du joueur précédent reste à son nom
+            if (!$token->vientDUnPoste()) {
+                $token->setRemiseJoueurAvant(null); // la remise ouverte pour le précédent ne vaut que pour lui
+            }
         }
         $token->setVisiteur($visiteur);
         if (null !== ($log = $token->getLogVisite()) && null === $log->getVisiteur()) {
             $log->setVisiteur($visiteur);
         }
-        // Écran du musée : seulement si le joueur s'est connecté sur le portail de cet écran (cookie), pas dans le jeu
-        if (!$token->vientDUnPoste() || true === $this->posteCourant->actuel()?->getId()->equals($token->getPoste()?->getId())) {
+        // Hors d'un écran du musée, la remise ne s'ouvre qu'à la création du lancement ({@see createToken()}, #681) : le portail en crée
+        // un neuf après une connexion. Écran du musée : si le joueur s'est connecté sur le portail de cet écran (cookie)
+        if ($token->vientDUnPoste() && true === $this->posteCourant->actuel()?->getId()->equals($token->getPoste()?->getId())) {
             $this->ouvrirRemise($token);
         }
         $this->em->flush();

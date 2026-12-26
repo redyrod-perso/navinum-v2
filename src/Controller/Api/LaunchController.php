@@ -90,8 +90,8 @@ final class LaunchController extends AbstractController
 
     /**
      * Remise du joueur à l'interactif (#118). Servi sur le sous-domaine des interactifs, l'interactif ne voit pas le
-     * joueur conservé par le navigateur sur le site principal : le joueur rattaché au lancement (lancé depuis le
-     * portail, ou rattaché après la connexion) lui est remis **une seule fois, dans les 15 minutes**, jamais en mode
+     * joueur conservé par le navigateur sur le site principal : le joueur du lancement (créé par le portail, retour de
+     * connexion compris, #681) lui est remis **une seule fois, dans les 15 minutes**, jamais en mode
      * borne. Réponse comme une connexion : `{visiteur, token, expiresAt, appareil}`.
      * Sur un écran du musée (#5) : le joueur en place, dans les 2 minutes, avec un jeton limité au jeu et sans `appareil`.
      * 401 `NON_IDENTIFIE` : aucun joueur à remettre (déjà remis, délai dépassé, lancement anonyme ou de borne).

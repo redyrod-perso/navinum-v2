@@ -108,7 +108,8 @@ api.memoire.ecrire(etat)
 api.memoire.effacer()
 // Visiteur sans joueur (#677) : gardé dans l'onglet (sessionStorage), jamais en mode borne ni sur un écran du musée
 api.memoire.mettreEnAttente(etat) / attente() / oublierAttente()
-api.auth.allerSeConnecter({ retour, rubrique })   // 'compte' ou 'creer' ; annulable, contrairement à exigerJoueur()
+// Invité qui se connecte à un compte (#688) : attente() rend alors sa mémoire au compte ; lire() la donne à un compte qui n'en a pas
+api.auth.allerSeConnecter({ retour, rubrique })   // 'compte' ou 'creer' ; annulable, contrairement à exigerJoueur() ; invité : une promesse
 api.auth.allerCreerCompte({ retour })             // l'invité du jeu devient un compte sur le portail, puis retour (0.105.0)
 api.bandeau.proposerPseudo(fonction)              // « Choisir un pseudo » dans le panneau du profil, sans joueur (0.105.0)
 

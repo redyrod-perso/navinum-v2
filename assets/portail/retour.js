@@ -36,6 +36,11 @@ export function noterPartie(etape, lancement, stockage = onglet()) {
     }
 }
 
+/** Le jeu noté reprend sous un nouveau lancement, après une connexion (#681) : ses gains seront ceux de ce lancement. */
+export function suivrePartie(etape, lancement, stockage = onglet()) {
+    if (etape && lire(stockage)?.etape === etape) noterPartie(etape, lancement, stockage);
+}
+
 /** Vrai si un jeu a été lancé depuis cet onglet, et que son retour n'a pas encore été montré. */
 export const partieAttendue = (stockage = onglet()) => lire(stockage) !== null;
 

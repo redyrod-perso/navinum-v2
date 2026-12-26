@@ -729,7 +729,7 @@ sont attachés à <code>NavinumAPI</code> quand une colonne « Accès » l'indiq
 <tr>
 <td><code>Portail</code></td>
 <td><code>api.portail</code></td>
-<td>page d'accueil de musée, sans HTML : <code>catalogue()</code> (chaque étape porte son interactif : <code>libelle</code>, <code>image</code>, <code>synopsis</code>, <code>description</code>, <code>images</code>, et <code>joueurs</code> <code>{ min, max, seul }</code>, null si on ne le sait pas ; l'<code>image</code> d'une étape est celle à montrer, <code>{ adresse, texteAlternatif, origine }</code>, la sienne ou celle du jeu, null sans image (0.102.0) ; expositions et étapes portent leur <code>scene</code>, type <code>ScenePortail</code> ; expositions déjà triées, avec leur <code>mode</code>, <code>en_ligne</code> ou <code>sur_place</code> (0.92.0), <code>ordre</code>, <code>question</code> et <code>reponse</code>, null si vides), <code>lancer(etapeId, { exposition })</code> (0.88.0 : l'exposition affichée, où le bouton de retour du jeu ramènera ; un parcours peut être dans plusieurs), <code>lancerInteractif(interactifId, { depuis })</code> (garde les paramètres de l'adresse <code>depuis</code>), <code>progression({ lancement })</code> (avec le jeton <code>?nv=</code> d'une partie, la réponse porte aussi ses <code>gains</code> : <code>{ xp, medailles }</code>, pour ce joueur seulement), <code>medailles()</code> (celles du joueur, puis celles qu'il peut gagner dans les expositions ouvertes ; null sans joueur), <code>analysePortrait()</code> et <code>analyserPortrait(image, { consentement })</code> (avatar d'après une photo, #405)</td>
+<td>page d'accueil de musée, sans HTML : <code>catalogue()</code> (chaque étape porte son interactif : <code>libelle</code>, <code>image</code>, <code>synopsis</code>, <code>description</code>, <code>images</code>, et <code>joueurs</code> <code>{ min, max, seul }</code>, null si on ne le sait pas ; l'<code>image</code> d'une étape est celle à montrer, <code>{ adresse, texteAlternatif, origine }</code>, la sienne ou celle du jeu, null sans image (0.102.0) ; expositions et étapes portent leur <code>scene</code>, type <code>ScenePortail</code> ; expositions déjà triées, avec leur <code>mode</code>, <code>en_ligne</code> ou <code>sur_place</code> (0.92.0), <code>ordre</code>, <code>question</code> et <code>reponse</code>, null si vides), <code>lancer(etapeId, { exposition })</code> (0.88.0 : l'exposition affichée, où le bouton de retour du jeu ramènera ; un parcours peut être dans plusieurs), <code>lancerInteractif(interactifId, { depuis })</code> (retour vers un jeu : lancement neuf, à l'étape du <code>?nv=</code> de <code>depuis</code>, dont les autres paramètres sont gardés, 0.108.0), <code>progression({ lancement })</code> (avec le jeton <code>?nv=</code> d'une partie, la réponse porte aussi ses <code>gains</code> : <code>{ xp, medailles }</code>, pour ce joueur seulement), <code>medailles()</code> (celles du joueur, puis celles qu'il peut gagner dans les expositions ouvertes ; null sans joueur), <code>analysePortrait()</code> et <code>analyserPortrait(image, { consentement })</code> (avatar d'après une photo, #405)</td>
 </tr>
 <tr>
 <td><code>creerHooks</code></td>
@@ -910,8 +910,11 @@ pas exiger de joueur : saisie du pseudo sur place, <code>api.auth.connecter({ ps
 renonce, <code>reprendre()</code> rend <code>null</code> et on peut redemander aussitôt. Garder avant ce qui a été fait : <code>api.memoire.mettreEnAttente(etat)</code>.</p>
 <p><strong>Invité qui crée un compte</strong> (0.105.0) : <code>await api.auth.allerCreerCompte()</code>, déjà proposé par le panneau du profil. C'est l'invité
 qui devient le compte, avec ses XP, ses médailles et sa mémoire. Son jeton ne passe pas dans l'adresse : le portail le reçoit par
-le lancement (<code>?nv=</code>), et ses autres sessions sont fermées. Au retour, <code>reprendre()</code> ou <code>exigerJoueur()</code> rend le compte, ou le même
+un lancement neuf (<code>?nv=</code>), et ses autres sessions sont fermées. Par un fournisseur (Google…) aussi (0.109.0). Au retour, <code>reprendre()</code> ou <code>exigerJoueur()</code> rend le compte, ou le même
 invité s'il a renoncé. Rejette sans quitter la page si l'invité ne peut pas être transmis (réseau).</p>
+<p><strong>Invité qui a déjà un compte</strong> (0.109.0, #688) : <code>await api.auth.allerSeConnecter()</code>, proposé aussi par le panneau du profil. Au retour,
+<code>reprendre()</code> rend le compte. Sa mémoire du jeu le suit (voir <a href="#m%C3%A9moire-du-joueur">Mémoire</a>) ; ses points et ses médailles restent à
+l'invité, ce que l'écran du portail dit avant.</p>
 <h4>Interactif servi sur le sous-domaine des interactifs (#118)</h4>
 <p>Les interactifs hébergés par Navinum sont servis sur leur propre sous-domaine (ex. <code>interactif.&lt;site&gt;</code>), à part de
 l'administration et de l'API. Rien à changer dans l'interactif :</p>
@@ -922,9 +925,9 @@ appels et s'abonne à son hub Mercure ;</li>
 <code>exigerJoueur()</code>) récupère le joueur du lancement (<code>ctx.recupererJoueur()</code>, <code>POST /api/launch/{jeton}/joueur</code>),
 <strong>une seule fois, dans les 15 minutes</strong> qui suivent le lancement depuis le portail ou la connexion, jamais en mode
 borne ; il est ensuite conservé sur cet appareil. Le jeton visiteur ne passe jamais dans une adresse ;</li>
-<li>l'écran de connexion du portail ramène à l'interactif (adresse complète) et rattache le joueur au lancement ;</li>
-<li><strong>interactif ouvert directement</strong>, sans <code>?nv=</code> (QR code, favori ; depuis 0.39.0, #173) : l'écran de connexion crée
-un lancement sans étape (<code>POST /api/portail/interactifs/{id}/lancer</code>) et ramène à l'interactif avec son <code>?nv=</code>. Un
+<li>l'écran de connexion du portail ramène à l'interactif avec un <strong>lancement neuf</strong> (0.108.0, #681) : même étape, même exposition, mêmes
+paramètres, seul <code>?nv=</code> change ;</li>
+<li><strong>interactif ouvert directement</strong>, sans <code>?nv=</code> (QR code, favori ; depuis 0.39.0, #173) : même chemin, avec un lancement sans étape. Un
 joueur déjà connecté au portail y est renvoyé sans rien ressaisir. Si le joueur ne peut toujours pas être remis,
 <code>exigerJoueur()</code> <strong>rejette</strong> avec le code <code>NON_IDENTIFIE</code> au lieu de renvoyer encore vers la connexion (un seul
 aller-retour) : afficher le message et proposer de passer par le portail ;</li>
@@ -1018,6 +1021,8 @@ await api.memoire.effacer();                       // recommencer de zéro
 <li>Sans joueur connecté : <code>lire()</code> rend <code>null</code>, <code>ecrire()</code> n'enregistre rien et rend <code>null</code>.</li>
 <li>En attendant un joueur (0.104.0) : <code>mettreEnAttente(etat)</code> garde l'état dans l'onglet, <code>attente()</code> le rend (rechargement, retour de
 la connexion), <code>oublierAttente()</code> une fois écrit dans la mémoire du joueur. Rien en mode borne ni sur un écran du musée.</li>
+<li>Invité qui se connecte à un compte (0.109.0) : <code>lire()</code> donne sa mémoire au compte qui n'en a pas pour ce jeu ; sinon <code>attente()</code> la
+rend, et le jeu réunit les deux comme pour un visiteur sans joueur. Jamais rendue à un autre invité.</li>
 <li>Les appels passent l'un après l'autre, dans l'ordre (0.85.0).</li>
 </ul>
 <hr>
@@ -1505,8 +1510,8 @@ moi », ni « Crédits ». Sans les coins (<code>bandeau: false</code>), le jeu 
 profil</strong> : pseudo, XP (détail par typologie au survol), médailles et niveau, <strong>dernières notifications</strong> (5 au
 plus, la plus récente d'abord), lien <strong>Mon profil</strong>, <strong>« Ce n'est pas moi »</strong> et <strong>Crédits</strong>. Une
 <strong>pastille dorée</strong> signale du nouveau depuis la dernière ouverture ; Échap ou un toucher ailleurs ferme le panneau.</li>
-<li><strong>Sans joueur ou invité</strong> (0.105.0, #677) : le panneau propose « Se connecter » et « Créer un compte » (sans joueur), ou « Créer un
-compte » (invité, qui garde sa progression) ; « Choisir un pseudo » s'y ajoute si le jeu l'a demandé par <code>proposerPseudo()</code>. Avant de
+<li><strong>Sans joueur ou invité</strong> (0.105.0, #677) : le panneau propose « Créer un compte » et « Se connecter » (invité : « Créer un
+compte » d'abord, il garde sa progression ; les deux depuis 0.109.0) ; « Choisir un pseudo » s'y ajoute si le jeu l'a demandé par <code>proposerPseudo()</code>. Avant de
 quitter la page, <code>avantConnexion</code> (à défaut <code>avantPortail</code>) est attendu 2 s au plus. Un échec est dit dans le panneau. Rien de cela en
 mode borne ni sur un écran du musée.</li>
 <li><strong>Popin du profil</strong> (0.76.0, #542) : « Mon profil » ouvre une popin <strong>au-dessus du jeu</strong>, qui reste chargé dessous

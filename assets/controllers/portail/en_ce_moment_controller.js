@@ -10,7 +10,7 @@ import { resumePresence } from '../../portail/presence.js';
 const RELECTURE = 15000;
 
 export default class extends Controller {
-    static targets = ['resume', 'liste', 'vide', 'moi', 'moiPastille', 'moiPseudo', 'moiEtat', 'connexion', 'connexionTitre', 'connexionTexte', 'connexionLien'];
+    static targets = ['resume', 'liste', 'vide', 'moi', 'moiPastille', 'moiPseudo', 'moiEtat', 'connexion', 'connexionTitre', 'connexionTexte', 'connexionLien', 'creerLien'];
     static values = { lieux: Object };
 
     connect() {
@@ -32,7 +32,8 @@ export default class extends Controller {
             if (joueur) {
                 this.connexionTitreTarget.textContent = 'Un compte pour jouer avec les autres';
                 this.connexionTexteTarget.textContent = 'Les invités ne comptent que dans les nombres. Crée un compte pour voir qui joue en ce moment et être invité à une partie.';
-                this.connexionLienTarget.textContent = 'Créer un compte';
+                this.creerLienTarget.hidden = false;
+                this.connexionLienTarget.classList.remove('nv-bouton--principal');
             }
             return;
         }

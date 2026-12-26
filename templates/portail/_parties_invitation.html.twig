@@ -13,7 +13,8 @@
         </div>
         <div class="portail-invitation" data-acces="invite" hidden>
             <p>Pour les voir et les rejoindre, il te faut un compte.</p>
-            <a class="nv-bouton nv-bouton--principal" href="{{ path('portail_connexion', { retour: app.request.requestUri }) }}#connexion-creer" data-action="{{ controleur }}#fermerInvitation portail--fenetre#ouvrirConnexion">Créer un compte</a>
+            <a class="nv-bouton nv-bouton--principal" href="{{ path('portail_connexion', { retour: app.request.requestUri }) }}#connexion-creer" data-action="{{ controleur }}#fermerInvitation portail--fenetre#ouvrirConnexion" data-portail--fenetre-rubrique-param="creer">Créer un compte</a>
+            <a class="nv-bouton" href="{{ path('portail_connexion', { retour: app.request.requestUri }) }}#connexion-compte" data-action="{{ controleur }}#fermerInvitation portail--fenetre#ouvrirConnexion" data-portail--fenetre-rubrique-param="compte">Se connecter</a>
         </div>
         <p class="nv-alerte nv-alerte--erreur" role="alert" data-{{ controleur }}-target="invitationErreur" hidden></p>
     </div>

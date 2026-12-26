@@ -18,10 +18,11 @@ export default class extends Controller {
         // Pas de popin sur la page /connexion elle-même : le lien suit son cours
         if (!this.hasConnexionTarget) return;
         event.preventDefault();
-        this.afficher();
+        this.afficher(event.params.rubrique);
     }
 
-    afficher() {
+    /** @param {'compte'|'creer'} [rubrique] - partie de l'écran à déplier ; sinon il reste comme il est */
+    afficher(rubrique) {
         const fenetre = this.connexionTarget;
         if (this.hasModeleTarget) {
             this.modeleTarget.replaceWith(this.modeleTarget.content.cloneNode(true));
@@ -31,6 +32,10 @@ export default class extends Controller {
         fenetre.querySelector('[data-controller="portail--connexion"]').setAttribute('data-portail--connexion-retour-value', pathname + search);
         fenetre.classList.remove('portail-popin--ferme');
         if (!fenetre.open) fenetre.showModal();
+        const choisie = rubrique && fenetre.querySelector(`#connexion-${rubrique}`);
+        if (!choisie) return;
+        for (const partie of fenetre.querySelectorAll('details.portail-rubrique')) partie.open = partie === choisie;
+        choisie.scrollIntoView({ block: 'nearest' });
     }
 
     fermer() {

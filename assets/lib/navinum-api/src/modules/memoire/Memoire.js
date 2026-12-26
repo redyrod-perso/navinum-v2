@@ -13,6 +13,8 @@ const ATTENTE = 'navinum.memoireEnAttente';
  * - Il est exporté et effacé avec les données du joueur (RGPD).
  * - Sans joueur connecté (ou sans interactif connu), rien n'est lu ni écrit : `lire()` rend `null`.
  * - Un jeu qui s'ouvre sans joueur garde ce qui a déjà été fait avec `mettreEnAttente()`, le temps de l'onglet.
+ * - Un **invité** qui se connecte à un compte (#688) : sa mémoire est gardée de même. Compte sans mémoire pour ce jeu : `lire()` la lui
+ *   donne. Compte qui en a une : le jeu peut réunir les deux avec `attente()`, sinon celle du compte l'emporte.
  * - Les appels passent **l'un après l'autre**, dans l'ordre : deux écritures rapprochées ne se croisent pas.
  * - Les écrans déjà vus ({@link DejaVu}) sont rangés à part dans cet état, sous la clé réservée `_dejaVu` : `lire()` ne
  *   la rend pas, `ecrire()` la garde.
@@ -49,7 +51,7 @@ export class Memoire {
     async lire(options = {}) {
         const cible = this.cible(options);
         if (!cible) return null;
-        return this.enfiler(() => this.lireServeur(cible));
+        return this.enfiler(async () => (await this.lireServeur(cible)) ?? this.donnerAuCompte(cible));
     }
 
     /**
@@ -88,6 +90,7 @@ export class Memoire {
         const cible = this.cible(options);
         if (!cible) return;
         this.api.dejaVu.vider(cible);
+        if (this.gardeDUnInvite(cible.interactif)) this.oublierAttente(); // recommencer de zéro, pour de bon
         await this.enfiler(() => this.effacerServeur(cible));
     }
 
@@ -116,7 +119,62 @@ export class Memoire {
     }
 
     /**
+     * Garde la mémoire de l'invité qui part se connecter (#688), pour le compte avec lequel il reviendra. Jamais bloquant.
+     * @returns {Promise<void>}
+     * @interne Réservé à {@link Auth}.
+     */
+    async garderPourLeCompte() {
+        const joueur = this.api.auth.joueur();
+        const interactif = this.interactif();
+        if (joueur?.anonyme !== true || !interactif || this.partage()) return;
+        try {
+            const etat = await this.lire();
+            if (etat) globalThis.sessionStorage.setItem(ATTENTE, JSON.stringify({ interactif, etat, invite: joueur.id }));
+            else this.oublierAttente();
+        } catch (e) { this.api.config.log('Mémoire de l’invité non gardée pour son compte', e); }
+    }
+
+    /**
+     * Ce qui attend dans l'onglet pour cet interactif. La mémoire d'un invité n'est rendue qu'à un autre joueur, qui a un compte.
+     * @returns {{etat: Object, invite: (string|undefined)}|null}
+     * @private
+     */
+    garde(interactif) {
+        if (this.partage()) return null;
+        try {
+            const garde = JSON.parse(globalThis.sessionStorage.getItem(ATTENTE) || 'null');
+            if (!garde || garde.interactif !== interactif || !garde.etat || typeof garde.etat !== 'object') return null;
+            if (!garde.invite) return garde;
+            const joueur = this.api.auth.joueur();
+            return joueur?.anonyme === false && joueur.id !== garde.invite ? garde : null;
+        } catch (e) { return null; }
+    }
+
+    /** @private */
+    gardeDUnInvite(interactif) {
+        const garde = this.garde(interactif);
+        return garde?.invite ? garde : null;
+    }
+
+    /**
+     * Compte sans mémoire pour cet interactif : celle de l'invité qu'il était devient la sienne, ou null.
+     * @private
+     */
+    async donnerAuCompte(cible) {
+        const garde = this.gardeDUnInvite(cible.interactif);
+        if (!garde) return null;
+        try {
+            const envoi = this.api.dejaVu.joindre(cible, garde.etat);
+            await this.api.visiteurs.ecrireMemoire(cible.token, cible.interactif, envoi.etat);
+            envoi.valider();
+            this.oublierAttente();
+        } catch (e) { this.api.config.log('Mémoire de l’invité non enregistrée pour son compte', e); } // au prochain passage
+        return garde.etat;
+    }
+
+    /**
      * État gardé par {@link Memoire#mettreEnAttente} pour cet interactif, ou `null`. Il reste gardé : l'oublier une fois repris.
+     * Pour un compte, aussi la mémoire de l'invité qu'il était avant de se connecter (#688) : même façon de les réunir.
      * @returns {Object|null}
      *
      * @example
@@ -130,11 +188,7 @@ export class Memoire {
      * }
      */
     attente() {
-        if (this.partage()) return null;
-        try {
-            const garde = JSON.parse(globalThis.sessionStorage.getItem(ATTENTE) || 'null');
-            return garde && garde.interactif === this.interactif() && garde.etat && typeof garde.etat === 'object' ? garde.etat : null;
-        } catch (e) { return null; }
+        return this.garde(this.interactif())?.etat ?? null;
     }
 
     /** Oublie l'état en attente (repris par le joueur). Sans effet s'il n'y en a pas. */

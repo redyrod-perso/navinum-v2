@@ -6,6 +6,7 @@ use App\Entity\Visiteur;
 use App\OAuth\ConnexionOAuth;
 use App\OAuth\EtatOAuth;
 use App\OAuth\FournisseursOAuth;
+use App\Service\CompteVisiteur;
 use App\Service\PosteCourant;
 use App\Service\SessionsDePoste;
 use App\Service\VisiteurToken;
@@ -30,7 +31,7 @@ use Symfony\Component\Uid\Uuid;
  * visiteur que les autres modes ; un invité connecté devient le compte (mêmes XP et médailles).
  *
  * 1. GET  /api/visiteur/oauth/fournisseurs           → fournisseurs actifs `[{nom, libelle}]`
- * 2. POST /api/visiteur/oauth/{nom}/demarrer {retour} (Bearer d'un invité facultatif) → `{url}` où envoyer le joueur
+ * 2. POST /api/visiteur/oauth/{nom}/demarrer {retour, fermerAutresSessions?} (Bearer d'un invité facultatif) → `{url}` où envoyer le joueur
  *    (étape 2 bis sur ce site, puis le fournisseur)
  * 2 bis. GET /api/visiteur/oauth/{nom}/aller?d       → lie la connexion à ce navigateur (cookie), puis redirection
  *    vers le fournisseur (#478)
@@ -95,6 +96,8 @@ final class OAuthController extends AbstractController
             'f' => $nom,
             'r' => $retour,
             'v' => null !== $session ? $session['appareil']->getVisiteur()->getId()->toRfc4122() : null,
+            // Invité venu d'un jeu par son lancement (#688) : devenu un compte, ses sessions d'avant sont fermées
+            's' => \is_array($data) && true === ($data['fermerAutresSessions'] ?? false),
             'm' => false !== (\is_array($data) ? ($data['memoriser'] ?? true) : true), // borne : rien conservé sur l'appareil
         ]);
 
@@ -119,6 +122,7 @@ final class OAuthController extends AbstractController
             'f' => $nom,
             'r' => $demande['r'] ?? null,
             'v' => $demande['v'] ?? null,
+            's' => $demande['s'] ?? false,
             'm' => $demande['m'] ?? true,
             'b' => hash('sha256', $lien),
         ]);
@@ -158,6 +162,7 @@ final class OAuthController extends AbstractController
         if (\is_string($etat['v'] ?? null)) {
             $invite = $this->em->getRepository(Visiteur::class)->find(Uuid::fromString($etat['v']));
         }
+        $etaitInvite = null !== $invite && CompteVisiteur::TYPE !== $invite->getType();
         $visiteur = $this->connexions->visiteur($nom, $identite, $invite);
         if (!$visiteur->isActive()) {
             return self::sansLien($request, new RedirectResponse($retour.'#navinum-oauth-erreur=NON_AUTORISE'));
@@ -165,6 +170,9 @@ final class OAuthController extends AbstractController
 
         [$appareil, $secret] = $this->tokens->creerAppareil($visiteur);
         $this->em->flush();
+        if ($etaitInvite && $visiteur === $invite && true === ($etat['s'] ?? false)) {
+            $this->tokens->revoquerTout($visiteur, sauf: $appareil);
+        }
         $surPoste = $this->sessionsDePoste->accueillir($appareil, $this->postes->pour($request)); // écran du musée (#5)
         $session = $this->tokens->issue($appareil);
         $this->em->flush();

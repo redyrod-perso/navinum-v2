@@ -2,6 +2,7 @@
 
 namespace App\Service;
 
+use App\Entity\LaunchToken;
 use App\Entity\Rfid;
 use App\Entity\Visiteur;
 use App\Entity\VisiteurAppareil;
@@ -208,7 +209,10 @@ final class VisiteurToken
         $appareil->revoke($this->now());
     }
 
-    /** « Déconnecter partout » : révoque tous les appareils du visiteur, sauf `$sauf`. Renvoie le nombre d'appareils révoqués. */
+    /**
+     * « Déconnecter partout » : révoque tous les appareils du visiteur, sauf `$sauf`, et ferme les remises à un jeu encore ouvertes
+     * ({@see LaunchService::remettreJoueur()}). Renvoie le nombre d'appareils révoqués.
+     */
     public function revoquerTout(Visiteur $visiteur, ?VisiteurAppareil $sauf = null): int
     {
         $count = 0;
@@ -219,6 +223,8 @@ final class VisiteurToken
             $appareil->revoke($this->now());
             ++$count;
         }
+        $this->em->createQuery('UPDATE '.LaunchToken::class.' t SET t.remiseJoueurAvant = NULL WHERE t.visiteur = :visiteur AND t.remiseJoueurAvant IS NOT NULL')
+            ->execute(['visiteur' => $visiteur->getId()->toRfc4122()]);
 
         return $count;
     }
