@@ -1749,6 +1749,10 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
     presque rien ; rejouer la caméra hors du jeu, avec des virages, sur les vrais obstacles désigne vite les fautifs.
 - **Dire « à gauche » ou « à droite »** (WorldTrip, #675) : le côté se compte depuis la **caméra**, pas depuis le personnage, et se teste avec
   la fonction qui traduit le joystick. Attendez une réponse stable (0,3 s) avant de l'afficher, puis ne la changez plus : elle clignoterait.
+- **Accélérer une animation commune** (WorldTrip, #676) : écrivez une seule fois dans l'état partagé quand elle commence et quand elle finit, à
+  `api.horloge` ; chacun calcule le reste. Une coupure de réseau ne laisse alors personne en route.
+- **Couper les sons** : un bouton visible, pas seulement un réglage du menu. Rendez le son muet (`muted`) au lieu de ne pas le jouer : il se
+  coupe et se remet en cours de lecture. Donnez une autre icône au bouton des messages vocaux.
 - **Un décor tiré au sort par un script doit connaître les trajets du jeu** (#516) : le ferry-boat de WorldTrip
   traversait un voilier posé au hasard. Faites lire au script le plan de la scène (routes, points d'intérêt), laissez
   la place vide sans changer les tirages suivants, et écrivez les emprises posées dans un petit fichier versionné que

@@ -77,8 +77,9 @@ const ecrireCommun = (fn) => groupe.partie.etatPartage.modifier(fn).then((r) => 
     surCommun(r?.etat);
     return r;
 }).catch((e) => {
-    if (!(e instanceof RienAEcrire)) console.warn('État du voyage non écrit :', e);
-    return null;
+    if (e instanceof RienAEcrire) return null;
+    console.warn('État du voyage non écrit :', e);
+    return 'echec';
 });
 
 /** Teinte [r, g, b] du joueur `n`, lue une fois dans le thème (`--nv-joueur-n`). */
@@ -514,7 +515,7 @@ export const monterAuFerry = (ferry, depuis, vers = null) => groupe.partie.etatP
 });
 /** « Partir » (le lanceur) : le bateau part sans attendre. */
 export const partirAuFerry = (ferry) => ecrireFerry(partirCommun, ferry);
-/** « Passer la traversée » (le lanceur) : tout le bateau descend en face. */
+/** « Passer » (le lanceur) : tout le bateau accélère jusqu'à l'arrêt (#676). Rend 'echec' si ce n'est pas écrit. */
 export const passerAuFerry = (ferry) => ecrireFerry(passerCommun, ferry);
 
 /** Point de sortie : je suis prêt à partir (tous prêts : l'équipe part ; sinon « 2/3 prêts »). */

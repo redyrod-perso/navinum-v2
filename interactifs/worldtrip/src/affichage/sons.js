@@ -1,6 +1,7 @@
 /*
  * Sons du jeu : fichiers du build, lus par un élément <audio> (jamais de `fetch`). Un navigateur qui refuse la lecture, ou
- * un appareil sans son, ne change rien au jeu.
+ * un appareil sans son, ne change rien au jeu. Sons coupés (`actif()` faux) : ils sont joués muets, si bien que regler() coupe et
+ * remet aussitôt un son en cours (#676).
  */
 const FICHIERS = { elan: new URL('../sons/elan.mp3', import.meta.url).href };
 const VOLUME = 0.5;
@@ -12,13 +13,17 @@ export function creerSons({ actif = () => true, creer = (url) => new Audio(url) 
     const fondus = new Map();
     return {
         jouer(nom) {
-            if (!actif()) return;
             clearInterval(fondus.get(nom));
             if (!lecteurs.has(nom)) lecteurs.set(nom, creer(FICHIERS[nom]));
             const son = lecteurs.get(nom);
             son.volume = VOLUME;
+            son.muted = !actif();
             son.currentTime = 0;
             son.play()?.catch?.(() => {});
+        },
+        /** Le réglage « Sons du jeu » a changé : appliqué aux sons en cours. */
+        regler() {
+            for (const son of lecteurs.values()) son.muted = !actif();
         },
         couper(nom) {
             const son = lecteurs.get(nom);

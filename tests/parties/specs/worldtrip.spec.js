@@ -210,26 +210,25 @@ async function verifierTelephone(joueur) {
 }
 
 /**
- * Le reste de la traversée à deux : A fait partir le bateau, les deux sont à bord, puis « Passer la traversée » du
- * lanceur fait descendre tout le bateau en face.
+ * Le reste de la traversée à deux : A fait partir le bateau, les deux sont à bord, puis « Passer » du
+ * lanceur accélère (#676) et fait descendre tout le bateau en face.
  */
 async function traverserEnsemble(a, b, testInfo) {
-    await expect(bulle(b.page)).toContainText('Tu es à bord');
-    await expect(bulle(a.page)).toContainText('2 passagers');
+    await expect(bulle(b.page)).toContainText('Départ dans');
+    await expect(bulle(a.page)).toContainText('2 à bord');
     await expect(boutonBulle(a.page)).toHaveText('Partir');
     await boutonBulle(a.page).tap();
-    await expect(bulle(a.page)).toContainText('En route vers');
-    await expect(bulle(b.page)).toContainText('En route vers');
-    await expect(bulle(b.page)).toContainText('Alice peut passer la traversée');
+    await expect(bulle(a.page)).toContainText('Vers ');
+    await expect(bulle(b.page)).toContainText('Vers ');
     await expect(boutonBulle(b.page), 'seul le lanceur passe la traversée').toBeHidden();
-    await expect(boutonBulle(a.page)).toHaveText('Passer la traversée');
+    await expect(boutonBulle(a.page)).toHaveText('Passer');
     const debut = Date.now();
     await boutonBulle(a.page).tap();
     for (const j of [a, b]) {
         await expect.poll(() => position(j).then((p) => p.z), { message: `${j.pseudo} descendu en face`, timeout: 15_000 }).toBeGreaterThan(EN_FACE_Z);
         await expect(bulle(j.page)).toBeHidden();
     }
-    await mesurer(testInfo, 'tout le bateau descendu en face (« Passer »)', Date.now() - debut, { seuil: SEUILS.propagation * 5 });
+    await mesurer(testInfo, 'tout le bateau descendu en face (« Passer »)', Date.now() - debut, { seuil: SEUILS.propagation * 5 + 2_500 });
 }
 
 test('ferry-boat à deux : A lance le bateau, B (téléphone) monte par la bulle, « Passer » fait descendre tout le bateau', async ({ browser }, testInfo) => {
@@ -306,12 +305,12 @@ test('tramway à deux : A choisit l\'arrêt, B (téléphone) monte par le pannea
     await expect(panneaux[1]).toContainText('vers Saint-Michel');
     await expect(panneaux[1].getByRole('radio').first()).toBeHidden();
     await panneaux[1].getByRole('button', { name: 'Monter', exact: true }).tap();
-    await expect(bulle(b.page)).toContainText('Tu es à bord');
-    await expect(bulle(a.page)).toContainText('2 passagers');
+    await expect(bulle(b.page)).toContainText('Départ dans');
+    await expect(bulle(a.page)).toContainText('2 à bord');
     await boutonBulle(a.page).tap(); // « Partir »
-    await expect(bulle(b.page)).toContainText('En route vers Saint-Michel');
-    await expect(bulle(b.page)).toContainText('Alice peut passer le trajet');
-    await expect(bulle(a.page)).toContainText('En route vers Saint-Michel');
+    await expect(bulle(b.page)).toContainText('Vers Saint-Michel');
+    await expect(boutonBulle(b.page), 'seul le lanceur passe le trajet').toBeHidden();
+    await expect(bulle(a.page)).toContainText('Vers Saint-Michel');
     await expect(a.page.getByRole('button', { name: /^Descendre à/ }), 'à plusieurs, pas de descente en route').toBeHidden();
     // Chacun à bord de la même voiture (positions lues à quelques dixièmes de seconde d'écart), qui a quitté l'arrêt
     await a.page.waitForTimeout(4_000);
@@ -319,7 +318,7 @@ test('tramway à deux : A choisit l\'arrêt, B (téléphone) monte par le pannea
     expect(Math.hypot(pa.x - pb.x, pa.z - pb.z), 'même voiture').toBeLessThan(10);
     expect(Math.hypot(pa.x - LIGNE.arret.x, pa.z - LIGNE.arret.z), 'la voiture avance').toBeGreaterThan(5);
     for (const j of [a, b]) await capture(j, `route-${j.pseudo}`);
-    await boutonBulle(a.page).tap(); // « Passer le trajet »
+    await boutonBulle(a.page).tap(); // « Passer »
     for (const j of [a, b]) {
         await expect.poll(() => position(j).then((p) => Math.hypot(p.x - LIGNE.descente.x, p.z - LIGNE.descente.z)), { message: `${j.pseudo} descendu à Saint-Michel`, timeout: 15_000 }).toBeLessThan(8);
         await expect(bulle(j.page)).toBeHidden();

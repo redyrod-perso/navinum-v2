@@ -59,7 +59,7 @@ test('à plusieurs : deux signaux de position, même un en retard, ne passent pa
     assert.ok(VITESSE_ELAN * 0.45 < INTERPOLATION.teleport);
 });
 
-test('le son : joué, recommencé du début, muet si le menu le coupe ou si le navigateur refuse', async () => {
+test('le son : joué, recommencé du début, coupé et remis en cours de lecture (#676), sans erreur si le navigateur refuse', async () => {
     const lus = [];
     const creer = (url) => ({ url, paused: true, currentTime: 9, play() { lus.push(this); this.paused = false; return Promise.reject(new Error('refusé')); }, pause() { this.paused = true; } });
     let actif = true;
@@ -71,9 +71,17 @@ test('le son : joué, recommencé du début, muet si le menu le coupe ou si le n
     sons.couper('elan');
     await new Promise((r) => setTimeout(r, 400));
     assert.equal(lus[0].paused, true);
+    sons.jouer('elan');
+    assert.equal(lus[0].muted, false);
+    actif = false;
+    sons.regler();
+    assert.deepEqual([lus[0].muted, lus[0].paused], [true, false], 'coupé aussitôt');
+    actif = true;
+    sons.regler();
+    assert.equal(lus[0].muted, false, 'remis, le son continue');
     actif = false;
     sons.jouer('elan');
-    assert.equal(lus.length, 1);
+    assert.equal(lus[0].muted, true, 'joué muet');
 });
 
 test('réglage « Sons du jeu » : actif par défaut, gardé quand il est coupé', () => {

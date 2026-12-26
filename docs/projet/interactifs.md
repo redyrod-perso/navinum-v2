@@ -1406,6 +1406,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   véhicule, vue de drone derrière le joueur. Même module, rien en mouvements réduits (détails : README du jeu).
 - **Caméra en course et bulle de direction (0.86.0, #675)** : dès la course normale, la caméra passe derrière le joueur, cap gardé ; en
   super course vers un endroit vide, une bulle partie de « Autour de moi » dit gauche, droite ou demi-tour (`src/logique/direction.js`).
+- **Trajet en véhicule et sons (0.87.0, #676)** : une barre fine du départ à l'arrivée (elle remplace « Continuer » et son rappel) ;
+  « Passer » finit le trajet en accéléré en 2,5 s, pour toute l'équipe à la fois (`passe` dans l'état partagé `ferry`) ; bouton « Sons du
+  jeu » dans l'écran, distinct de « Couper les voix ». Mouvements réduits : arrivée directe.
 
 - **Partie 1/2** : scène du marché et personnage en `.glb` construits par des scripts Blender
   (`outils/blender/`), caméra à la 3e personne qui ne passe jamais derrière un mur, commandes clavier, souris et
@@ -1505,7 +1508,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   chacun envoie son `mission.terminee` (XP pour chacun, avec les indices de l'équipe comptés une fois, #530) sans quitter la partie, le leader attend le
   sien avant la mission suivante. **Destination suivante** : « Je suis prêt » (`prets` dans l'état partagé, « 2/3
   prêts »), départ quand tous les présents sont prêts, forcé par le leader 30 s après le premier « prêt » ; pas de
-  départ en pleine mission. **Vocaux** : `api.voix.pour(partie)` (« Parler », « Couper le son », « Écouter »), cachés
+  départ en pleine mission. **Vocaux** : `api.voix.pour(partie)` (« Parler », « Couper les voix », « Écouter »), cachés
   sans voix (seul, mode borne, désactivée par le musée). Reprise en pleine mission par l'état de la partie ; la mémoire
   ne garde pas la mission d'équipe. Tests : `tests/missions-equipe.test.js` et `JeuWorldTripVoyageAPlusieursTest`
   (Léa et Tom, vrai manifeste). Détails : `interactifs/worldtrip/README.md`.
@@ -1747,13 +1750,13 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   basse / minimale relevés à 56 / 52 Mo avec les humains de #519 (à confirmer), fluidité tenue (60 i/s ordinateur,
   30 i/s téléphone approché).
 - **Ferry-boat à plusieurs (#527)** : un seul bateau pour l'équipe dans l'état partagé (`ferry`) : le premier qui monte
-  le lance (départ dans 8 s), les joueurs proches du passeur sont invités, « Partir » et « Passer la traversée » au
-  lanceur seul (passe pour tout le bateau) ; chacun anime le même bateau à l'horloge commune, passagers à bord, arrivée
+  le lance (départ dans 8 s), les joueurs proches du passeur sont invités, « Partir » et « Passer » au
+  lanceur seul (pour tout le bateau, en accéléré depuis #676) ; chacun anime le même bateau à l'horloge commune, passagers à bord, arrivée
   ensemble (`tests/ferry-equipe.test.js`). Manifeste 0.36.0. **Socle : rien.**
 - **Invitation au ferry-boat sur téléphone (#535)** : pas d'invitation dans la bulle tant qu'un panneau modal est
   ouvert (il rend la page inerte), elle revient à la fermeture ; le panneau du passeur dit si le bateau de l'équipe
-  attend à ce quai (attente mise à jour). Au toucher : « Embarquement… » (bouton désactivé), puis « Tu es à bord ·
-  départ dans N s », ou la raison du refus (parti, complet) dans la bulle, ou « Réessayer » après un échec d'écriture
+  attend à ce quai (attente mise à jour). Au toucher : « Embarquement… » (bouton désactivé), puis « Départ
+  dans N s », ou la raison du refus (parti, complet) dans la bulle, ou « Réessayer » après un échec d'écriture
   (`bulleFerry()`, `tests/ferry-invitation.test.js`). Manifeste 0.41.1. **Socle : rien.**
 - **Caméra et obstacles posés (#523)** : les étals, piliers, réverbères… (hauteurs comptées depuis le sol) sont mis à
   l'altitude du relief pour la caméra (`obstaclesPourCamera()`), qui ne les traverse plus ; étals des halles écrits avec

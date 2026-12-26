@@ -383,9 +383,9 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   prêt ». Le dernier présent prêt fait partir l'équipe (même écriture) ; un joueur parti ne retient personne
   (l'arbitre écrit le départ, `departSiTousPrets()`). Le leader peut forcer (« Partir maintenant ») 30 s après le
   premier « prêt » (`DELAI_FORCER`). Pas de départ en pleine mission d'équipe (la sortie le dit).
-- **Messages vocaux** (`api.voix.pour(partie)`) : « Parler » (maintenir), « Couper le son », « Écouter » (lecture
+- **Messages vocaux** (`api.voix.pour(partie)`) : « Parler » (maintenir), « Couper les voix », « Écouter » (lecture
   bloquée par le navigateur), « Léa parle… ». Cachés quand la voix n'est pas disponible (seul, mode borne, désactivée
-  par le musée). Rangés avec les boutons du HUD, avant « Menu » (icônes 44 px sur téléphone : micro, haut-parleur,
+  par le musée). Rangés avec les boutons du HUD, avant « Menu » (icônes 44 px sur téléphone : micro, bulle de paroles,
   barré quand le son est coupé ; libellé = nom accessible), « Léa parle… » sous la mission (#528).
 - **Reprise** en pleine mission : l'étape, les indices et les explications reviennent avec l'état de la partie.
 - **Mémoire** : à plusieurs, la mission en cours n'y est pas gardée (elle est dans la partie).
@@ -728,7 +728,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
 - **Traversée** (`src/logique/ferry.js`, `monde.traverser()`) : le bateau (boîtes : coque, pont, tendelet à l'avant sur
   quatre montants) vient au quai de départ, part et accoste **en douceur** (vitesse nulle aux deux bouts, constante
   entre deux), le personnage à l'arrière et Lou à côté ; la caméra reste celle du joueur (il peut la tourner). Bandeau
-  « En route vers … · 26 s » et bouton **« Passer la traversée »** (44 px, focus dessus au départ) ; **E ou Entrée**
+  « Vers … · 26 s » et bouton **« Passer »** (44 px, focus dessus au départ ; accéléré depuis #676) ; **E ou Entrée**
   passent aussi. Pendant la traversée : pas de marche, ni carte agrandie ni voyage rapide. À l'arrivée, le personnage
   est posé sur le quai d'en face, annonce « Tu descends du ferry-boat : Place aux Huiles. ».
 - **Mouvements réduits** (`prefers-reduced-motion` ou le menu) : pas de traversée animée, on descend tout de suite en
@@ -1534,9 +1534,8 @@ sur un bateau vide, puis revenait au départ.
   fin, destination }`, relu sans confiance par `lireFerryCommun()`) : le premier qui monte lance le bateau, qui part
   dans **8 s** (`ATTENTE_DEPART`) ; les joueurs restés à quai à moins de **10 m** du passeur (`PORTEE_INVITATION`) sont
   invités (panneau « Léa part en ferry-boat vers… dans N s · Monter à bord », annonce), et peuvent aussi monter par le
-  passeur. Le lanceur seul a **« Partir »** (départ tout de suite) puis **« Passer la traversée »**, qui fait passer
-  **tout le bateau** (choix au plus simple, le porteur n'avait pas tranché) ; les autres passagers lisent « Léa peut
-  passer la traversée ». Bateau en route ou qui attend en face : « déjà parti, attends son retour » ; 8 places
+  passeur. Le lanceur seul a **« Partir »** (départ tout de suite) puis **« Passer »**, qui accélère le trajet de
+  **tout le bateau** (#676). Bateau en route ou qui attend en face : « déjà parti, attends son retour » ; 8 places
   (`PLACES`, deux par rang derrière le tendelet), au-delà : « complet ».
 - **Même bateau partout** : chacun anime son bateau à l'horloge commune (`api.horloge`) d'après `depart` et `fin` ;
   à bord, chacun à sa place (`placeABord()`), les autres passagers montrés sur le pont (`monde.placeABord()`, plus sur
@@ -1556,9 +1555,9 @@ Recette du porteur en prod (0.35.0) : à plusieurs, « Parler » et « Couper le
 
 - **Cause** : depuis la disposition arcade de #513, ils restaient dans une zone à part (`.wt-voix`) placée en absolu
   au-dessus du joystick (tactile) ou du bouton d'action : au milieu de l'écran en paysage, sur la scène en portrait.
-- **Correctif** : « Écouter », « Parler » et « Couper le son » sont des boutons du HUD (`.wt-hud__boutons`, avant
+- **Correctif** : « Écouter », « Parler » et « Couper les voix » (« Couper le son » avant #676) sont des boutons du HUD (`.wt-hud__boutons`, avant
   « Menu ») : icône + libellé sur ordinateur, icône seule de 44 px sur téléphone (libellé = nom accessible et
-  infobulle) ; haut-parleur barré quand le son est coupé (`aria-pressed`, CSS). « Léa parle… » passe avec les infos
+  infobulle) ; bulle de paroles, barrée quand les voix sont coupées (`aria-pressed`, CSS). « Léa parle… » passe avec les infos
   du HUD, sous la mission. En portrait, ils prolongent la colonne des boutons sous l'avatar ; en paysage, la ligne.
   Le compte à rebours « Parler · 5 s » reste dans le libellé (lu, et visible sur ordinateur ; sur téléphone, le bouton
   passe à la couleur d'accent pendant l'enregistrement).
@@ -1682,7 +1681,7 @@ téléphone, mais le bouton ne réagissait pas.
   15 s, puis l'invitation revient. `monterAuFerry()` (`src/groupe.js`) rend l'issue (`'ecrit'`, `'rien'`, `'echec'`),
   traduite par `issueEmbarquement()`.
 - **Tests** (`tests/ferry-invitation.test.js`) : pas d'invitation sous un panneau, « Embarquement… » désactivé,
-  « Tu es à bord », refus affichés et effacés, « Réessayer » après un échec, ligne du passeur mise à jour.
+  « Départ dans N s », refus affichés et effacés, « Réessayer » après un échec, ligne du passeur mise à jour.
   Manifeste **0.41.1**. Socle et librairie : rien.
 
 ## Téléphone en paysage : coins Navinum en haut à gauche pendant le jeu (#538)
@@ -1693,28 +1692,10 @@ l'exploration (#513). Le HUD tient sur une ligne entre cette colonne et l'avatar
 reviennent au bord droit, à mi-hauteur, au-dessus du joystick (vérifié en 812 × 375 et 640 × 360). La mini-carte, en
 bas à gauche, reste sous la colonne des coins. Manifeste **0.41.2**. Socle et librairie : rien.
 
-## Ferry-boat sur téléphone : bulle en bas, « Continuer » (#539)
+## Ferry-boat sur téléphone : bulle en bas (#539)
 
-Recette du porteur (20/12) : pendant la traversée, sur téléphone, la bulle « Passer la traversée » se trouvait au
-milieu de l'écran (au-dessus de la mini-carte et de la place du bouton d'action) et ne se fermait pas ; un passager
-qui n'avait pas lancé le bateau n'y avait aucun bouton.
-
-- **Place** (`src/styles.css`, classe `wt-jeu--a-bord` posée par l'écran tant qu'on est à bord) : sur écran tactile,
-  à bord, le joystick est caché ; la bulle descend en bas de l'écran, sur la largeur libre (à droite de la mini-carte
-  d'une grande scène). En paysage, texte et boutons tiennent sur une ou deux lignes (62 px de haut en 812×375). Hors
-  du bord (invitation « Monter à bord », refus), la bulle garde sa place au-dessus de la mini-carte, à côté du
-  joystick visible. Ordinateur : inchangé (en bas au milieu).
-- **« Continuer »** à côté de « Passer la traversée » (ou de « Partir »), et seul chez un passager qui ne peut pas
-  passer : il replie la bulle, la traversée continue. Un **rappel** discret (« 18 s », « Départ 6 s » à quai, 44 px,
-  lu « Traversée en cours, rouvrir : 18 s ») reste à sa place et la rouvre au toucher (le focus va sur « Passer » ou
-  « Continuer »). La fin de la traversée la rouvre : la suivante commence dépliée. E et Entrée passent toujours la
-  traversée, bulle repliée ou non.
-- **Logique** : `bulleTraversee(etat, replie)` (`src/logique/ferry.js`) dit si « Continuer » est proposé (à bord
-  seulement : seul, ou passager à plusieurs ; ni invitation, ni refus, ni « Embarquement… »), si la bulle est repliée,
-  et le texte du rappel ; `vueFerry()` rend aussi `reste` (secondes avant le départ ou l'arrivée).
-- **Tests** (`tests/ferry-bulle.test.js`) : « Continuer » seul et chez un passager sans « Passer », rappel des
-  secondes et du départ, pas de repli pour une invitation ou un refus, bulle rouverte à la fin, place en bas à bord
-  (styles). Manifeste **0.41.3** (0.41.2 est pris par #538). Socle et librairie : rien.
+À bord, sur téléphone, le joystick est caché et la bulle descend en bas de l'écran (classe `wt-jeu--a-bord`). Le bouton « Continuer » et
+son rappel (« 18 s ») ont été retirés en #676 : la barre du trajet les remplace.
 
 ## Creux du relief et jambes coupées au bord du quai (#522)
 
@@ -1981,7 +1962,7 @@ même forme ; embarquement, état partagé, bulles et panneaux sont communs et n
   les deux tracés), 138 s d'un bout à l'autre. En **Découverte**, les deux arrêts du cœur du port.
 - **Cocher** : un par arrêt, bouton « Monter ». Son panneau propose les arrêts et leur durée ; un arrêt d'un quartier fermé
   est grisé avec la mission qui l'ouvre.
-- **Seul** : « Passer le trajet » et **« Descendre à « … » »**, au prochain arrêt où la voiture peut encore freiner. Elle roule
+- **Seul** : « Passer » (#676) et **« Descendre à … »**, au prochain arrêt où la voiture peut encore freiner. Elle roule
   à vitesse constante entre deux manœuvres de 5 s : le trajet raccourci se confond avec le premier, sans saut. Mouvements
   réduits : on descend tout de suite à l'arrêt choisi.
 - **À plusieurs** : une seule voiture, 8 places, l'arrêt est celui du lanceur (`vers` dans l'état partagé `ferry`, jamais de
@@ -2588,7 +2569,7 @@ personnage court à 12 m/s (au lieu de 4,6) pendant 3,9 s, avec le son bionique 
 - **Il ralentit** à 5 m d'un obstacle, et aussitôt que le joueur s'arrête (le son est alors coupé en fondu).
 - **Le champ de la caméra s'élargit** un peu, sauf en mouvements réduits. Le compagnon suit au même rythme.
 - **À plusieurs**, les autres le voient passer sans saut (`INTERPOLATION.teleport` de 4 à 6 m) ; le son n'est joué que chez lui.
-- **Menu** : « Sons du jeu » (gardé dans les réglages). Son CC0 de LaSonotheque.org, crédité dans le manifeste.
+- **Menu** : « Sons du jeu » (gardé dans les réglages ; bouton dans l'écran depuis #676). Son CC0 de LaSonotheque.org, crédité dans le manifeste.
 - **Code** : `src/logique/elan.js`, `src/affichage/sons.js`. **Tests** : `tests/elan.test.js`. Manifeste **0.70.0**. Socle et librairie : rien.
 
 ## Caméra près d'un mur : plus de zoom brusque
@@ -2628,7 +2609,7 @@ personnage court à 12 m/s (au lieu de 4,6) pendant 3,9 s, avec le son bionique 
 - **Un même cercle sur les 360°** (`cercleDuTour()`) : le plus bas qui ne touche ni mur, ni toit, ni sol ; sinon il monte, puis se resserre.
 - **À bord de tout véhicule**, même plan de drone du départ à l'arrivée, derrière le joueur, virages compris. Dans une rue étroite, la
   caméra monte. Si le joueur la tourne, elle lui obéit jusqu'au trajet suivant ; son zoom et son inclinaison s'appliquent au plan.
-- **Monter et descendre** : la caméra rejoint le joueur en 1,2 s (`creerRaccord()`). « Passer » le trajet l'emmène loin : elle coupe.
+- **Monter et descendre** : la caméra rejoint le joueur en 1,2 s (`creerRaccord()`). Une arrivée directe loin de là coupe.
 - **Mouvements réduits** : ni tour, ni plan de drone.
 - **Tests** : `tests/drone.test.js`, et `tests/drone-villes.test.js`, qui parcourt toutes les scènes et tous les trajets. Manifeste
   **0.85.0**. Socle et librairie : rien.
@@ -2647,3 +2628,20 @@ personnage court à 12 m/s (au lieu de 4,6) pendant 3,9 s, avec le son bionique 
 - **Mouvements réduits** : la caméra ne tourne pas seule, la bulle s'affiche sans animation. Elle est lue une fois aux lecteurs d'écran.
 - **Code** : `src/logique/direction.js` (pur), `src/ecrans/direction.js`, `majDirection()` dans `main.js`. **Tests** : `tests/direction.test.js`
   (toutes les villes), `tests/drone.test.js`. Manifeste **0.86.0**. Socle et librairie : rien.
+
+## Trajet en véhicule : barre fine, « Passer » accéléré, bouton des sons (#676)
+
+- **Une seule barre en bas**, du départ à l'arrivée, dans tous les véhicules : « Vers Saint-Michel · 18 s », « Descendre à … » quand un
+  arrêt est encore possible, « Passer ». Rien à replier. En portrait, la mini-carte monte au-dessus ; en paysage, la barre est à sa droite.
+  Invitation, « Embarquement… », refus et échec gardent leur bulle (`barreTraversee()`).
+- **« Passer »** (bouton, E ou Entrée) : le reste du trajet est parcouru en 2,5 s (`DUREE_PASSAGE`) sur le vrai tracé, avec le son de la
+  super course. Le véhicule part de sa vitesse du moment et s'arrête en douceur (`accelerer()`, `positionBateau()`).
+- **Arrivée directe** : second appui, moins de 2,5 s à faire, ou mouvements réduits.
+- **À plusieurs**, seul le lanceur passe. Une seule écriture dans l'état partagé (`passe`, et `fin` avancée) : chacun rejoue la même
+  accélération à l'horloge commune (`trajetCommun()`). Réseau coupé après : on arrive avec les autres ; avant de l'avoir reçue : on finit
+  le trajet normal, au même arrêt. Si l'écriture échoue chez le lanceur, il est prévenu et le trajet continue.
+- **Bouton « Sons du jeu »** (haut-parleur, avant « Menu ») : le même réglage que la case du menu, gardé d'une visite à l'autre. Il coupe et
+  remet aussi un son en cours : un son coupé est joué muet (`regler()`, `src/affichage/sons.js`). Le bouton des voix devient une bulle de
+  paroles, « Couper les voix », pour ne pas les confondre.
+- **Tests** : `tests/trajet.test.js` (tous les véhicules de toutes les villes), `tests/voix-hud.test.js`, `tests/elan.test.js`. Manifeste
+  **0.87.0**. Socle et librairie : rien.

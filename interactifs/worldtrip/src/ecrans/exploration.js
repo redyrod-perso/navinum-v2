@@ -12,7 +12,7 @@
 import { el } from '../affichage/dom.js';
 import { icone } from '../affichage/icones.js';
 import { etatLocal } from '../etat.js';
-import { bulleTraversee, rappelPendantTraversee } from '../logique/ferry.js';
+import { barreTraversee, rappelPendantTraversee } from '../logique/ferry.js';
 import { echelleRepere } from '../logique/proximite.js';
 import { decalageEtiquette, descenteEtiquette, texteDemiTour, texteRepere } from '../logique/vue.js';
 import { dureeCss, gainsDuScore } from '../logique/score.js';
@@ -26,14 +26,14 @@ export const DUREE_TITRE = 4000;
 
 /**
  * Construit l'écran de `destination` (src/logique/voyage.js : son titre ; le texte de sa scène, plan.json, est le nom
- * accessible du canvas). `actions` : { autour(), carnet(), menu(), interagir(), compagnon(), carte(), zoomer(sens) (boutons + / −, #517), compris(moment), couper(moment) (bulle de conseil, #582) }. `compagnon` (#484) : { nom }
+ * accessible du canvas). `actions` : { autour(), carnet(), menu(), interagir(), compagnon(), carte(), zoomer(sens) (boutons + / −, #517), compris(moment), couper(moment) (bulle de conseil, #582), sons() (couper ou remettre les sons, #676) }. `compagnon` (#484) : { nom }
  * du compagnon de voyage, ou null (absent : ni bouton ni bulle). `mini` (#492) : mini-carte d'une grande scène
- * (src/ecrans/carte.js, miniCarte()), ou null. `touchesOuvertes` (#513) : rappel des touches déplié (premier lancement).
+ * (src/ecrans/carte.js, miniCarte()), ou null. `touchesOuvertes` (#513) : rappel des touches déplié (premier lancement) ; `sons` : sons du jeu activés.
  * Rend { racine, canvas, zone, joystick, ips, voix, arrivee(), compteurs(c), action(point, texte), reperes(liste),
  * progression(p), mission(bandeau), equipe(membres), consignes(lignes), parole(etat), noms(liste), bulle, guide(texte), ferme(texte),
  * chargementQuartier(etat), plaques(liste) }.
  */
-export function ecranExploration(actions, destination, compagnon = null, mini = null, { touchesOuvertes = false } = {}) {
+export function ecranExploration(actions, destination, compagnon = null, mini = null, { touchesOuvertes = false, sons = true } = {}) {
     const titre = destination.titre || etatLocal.nom;
     const canvas = el('canvas', { class: 'wt-canvas', role: 'img', 'aria-label': destination.scene.texte });
     const joystick = el('div', { class: 'nv-joystick wt-joystick', 'aria-hidden': 'true' }, el('span', { class: 'nv-joystick__bouton' }));
@@ -101,6 +101,11 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     }, icone(nom), el('span', { class: 'wt-hud__libelle' }, texte));
     const boutonAutour = bouton('autour', 'Autour de moi', actions.autour, 'Tab');
     const boutonCarnet = bouton('carnet', 'Carnet', actions.carnet, 'J');
+    // Sons du jeu (#676) : même réglage que la case du menu, à portée de main
+    const etatSons = el('span', { class: 'sr-only' });
+    const boutonSons = el('button', {
+        type: 'button', class: 'nv-bouton wt-hud__bouton wt-sons', onpointerdown: (e) => e.preventDefault(), onclick: () => actions.sons?.(),
+    }, icone('son', 'wt-sons__icone'), icone('sonCoupe', 'wt-sons__icone-coupes'), el('span', { class: 'wt-hud__libelle' }, 'Sons du jeu'), etatSons);
     const boutonAction = el('button', {
         type: 'button', class: 'nv-bouton nv-bouton--principal wt-action', hidden: true, onclick: actions.interagir,
         'aria-keyshortcuts': 'E',
@@ -131,16 +136,16 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     const consignes = consignesEquipe.noeud;
     // Messages vocaux (#406, api.voix) : « Parler » se maintient ; couper le son des autres ; « Écouter » si le
     // navigateur a bloqué la lecture. Rangés avec les boutons du HUD (#528 : ils flottaient au milieu de l'écran),
-    // icône + libellé (icône seule sur téléphone ; haut-parleur barré quand le son est coupé, styles.css) ; « Léa parle… » avec les infos. Cachés quand la voix n'est pas
+    // icône + libellé (icône seule sur téléphone ; bulle barrée quand les voix sont coupées, styles.css) ; « Léa parle… » avec les infos. Cachés quand la voix n'est pas
     // disponible (seul, mode borne, désactivée)
     const boutonVoix = (nom, texte, attributs = {}) => {
         const libelle = el('span', { class: 'wt-hud__libelle' }, texte);
-        const icones = nom === 'son' ? [icone('son', 'wt-voix__icone-son'), icone('sonCoupe', 'wt-voix__icone-coupe')] : [icone(nom)];
+        const icones = nom === 'son' ? [icone('voix', 'wt-voix__icone-son'), icone('voixCoupee', 'wt-voix__icone-coupe')] : [icone(nom)];
         const noeud = el('button', { type: 'button', class: `nv-bouton wt-hud__bouton wt-voix__${nom}`, hidden: true, title: texte, ...attributs }, ...icones, libelle);
         return { noeud, libelle };
     };
     const vParler = boutonVoix('parler', 'Parler');
-    const vSon = boutonVoix('son', 'Couper le son', { 'aria-pressed': 'false' });
+    const vSon = boutonVoix('son', 'Couper les voix', { 'aria-pressed': 'false' });
     const vEcouter = boutonVoix('ecouter', 'Écouter');
     const voix = {
         parler: vParler.noeud,
@@ -162,33 +167,15 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     const texteQuartier = el('p', { class: 'nv-doux wt-quartier__texte' });
     const chargementQuartier = el('div', { class: 'wt-quartier nv-panneau', hidden: true },
         el('p', { class: 'wt-quartier__titre' }, 'Chargement du quartier…'), barreQuartier, texteQuartier);
-    // Traversée en ferry-boat (#492) : où va le bateau, secondes restantes, « Passer la traversée » ; « Continuer »
-    // (#539) replie la bulle en un rappel discret (« 18 s ») qui la rouvre au toucher (src/logique/ferry.js, bulleTraversee())
+    // Trajet en véhicule (#492) : une barre fine du départ à l'arrivée (#676) : où l'on va et dans combien de secondes,
+    // « Passer », et sur une ligne (#555) « Descendre à <prochain arrêt> », avant celui choisi au départ
     const texteTraversee = el('p', { class: 'wt-traversee__texte' });
-    const boutonPasser = el('button', { type: 'button', class: 'nv-bouton wt-traversee__passer', onclick: () => surPasser?.() }, 'Passer la traversée');
-    // Ligne à plusieurs arrêts (#555) : « Descendre à « <prochain arrêt> » », avant celui choisi au départ
+    const boutonPasser = el('button', { type: 'button', class: 'nv-bouton wt-traversee__passer', onclick: () => surPasser?.() }, 'Passer');
     const boutonDescendre = el('button', { type: 'button', class: 'nv-bouton wt-traversee__descendre', hidden: true, onclick: () => etatTraversee?.descendre?.action() });
     let surPasser = null;
     let etatTraversee = null;
-    let traverseeRepliee = false;
-    const boutonContinuer = el('button', {
-        type: 'button', class: 'nv-bouton wt-traversee__continuer', hidden: true, onclick: () => {
-            traverseeRepliee = true;
-            afficherTraversee(etatTraversee);
-            zone.focus({ preventScroll: true });
-        },
-    }, 'Continuer');
-    const libelleRappel = el('span', { class: 'sr-only' }, 'Traversée en cours, rouvrir : ');
-    const texteRappel = el('span', { class: 'wt-traversee-rappel__texte' });
-    const rappelTraversee = el('button', {
-        type: 'button', class: 'nv-bouton wt-traversee-rappel', hidden: true, onclick: () => {
-            traverseeRepliee = false;
-            afficherTraversee(etatTraversee);
-            (boutonPasser.hidden || boutonPasser.disabled ? boutonContinuer : boutonPasser).focus({ preventScroll: true });
-        },
-    }, libelleRappel, texteRappel);
     const traversee = el('div', { class: 'wt-traversee nv-panneau', hidden: true }, texteTraversee,
-        el('div', { class: 'wt-traversee__boutons' }, boutonPasser, boutonContinuer, boutonDescendre));
+        el('div', { class: 'wt-traversee__boutons' }, boutonDescendre, boutonPasser));
     // La scène prend le focus à l'entrée (main.js) : les raccourcis Tab et Entrée y sont ceux du jeu
     const zone = el('div', { class: 'wt-scene', tabindex: '-1' }, canvas, calque);
     let noeudMini = mini?.noeud ?? null;
@@ -199,6 +186,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         boutonAutour,
         boutonCarnet,
         voix.ecouter, voix.parler, voix.son,
+        boutonSons,
         bouton('menu', 'Menu', actions.menu, 'Escape'));
     // Conseils de la première fois (#582) : la bulle de la mission se pose sous sa ligne (la barre, tout en bas, n'a pas de
     // place au-dessus d'elle sur un téléphone), le halo montre la mission et la barre
@@ -227,7 +215,6 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         ferme,
         chargementQuartier,
         traversee,
-        rappelTraversee,
         mini?.noeud,
         zooms,
         joystick,
@@ -239,26 +226,20 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         direction.annonce);
 
     /**
-     * Traversée en ferry-boat (#492) : { texte, passer(), bouton, role, reste } ; null : cachée. À plusieurs (#527),
-     * `bouton` : « Partir », « Passer la traversée » ou « Monter à bord » (défaut : « Passer la traversée ») ; sans
-     * `passer`, pas de bouton (seul celui qui a lancé le bateau le fait partir ou passe la traversée). `actif` faux
-     * (#535) : bouton visible mais désactivé (« Embarquement… » en attendant l'état partagé) ; `role` 'refus' ou
-     * 'echec' : bulle en alerte. À bord, « Continuer » (#539) replie la bulle jusqu'à la fin de la traversée, ou
-     * jusqu'à ce que le joueur touche le rappel (`reste` : secondes affichées). `descendre` (#555) : { texte, action() },
-     * second bouton pour quitter une ligne au prochain arrêt ; `enCours` : le début du nom lu du rappel.
+     * Trajet en véhicule (#492) : { texte, passer(), bouton, nom, role } ; null : cachée. `bouton` : « Partir », « Passer »
+     * (défaut) ou « Monter à bord », `nom` : son nom lu s'il en dit plus ; sans `passer`, pas de bouton (à plusieurs, #527, seul
+     * celui qui a lancé le bateau le fait partir ou passe le trajet). `actif` faux (#535) : bouton visible mais désactivé
+     * (« Embarquement… » en attendant l'état partagé) ; `role` 'refus' ou 'echec' : bulle en alerte. `descendre` (#555) :
+     * { texte, action() }, second bouton pour quitter une ligne au prochain arrêt.
      */
     function afficherTraversee(etat) {
         etatTraversee = etat;
-        const bulle = bulleTraversee(etat, traverseeRepliee);
-        traverseeRepliee = bulle.replie;
-        traversee.hidden = !etat || bulle.replie;
-        rappelTraversee.hidden = !bulle.replie;
-        if (bulle.rappel && texteRappel.textContent !== bulle.rappel) texteRappel.textContent = bulle.rappel;
-        boutonContinuer.hidden = !bulle.continuer;
-        // À bord, le joystick est caché (main.js, embarquer()) : la bulle descend à sa place, en bas (styles.css)
-        racine.classList.toggle('wt-jeu--a-bord', bulle.continuer);
+        const { visible, aBord } = barreTraversee(etat);
+        traversee.hidden = !visible;
+        // À bord, le joystick est caché (main.js, embarquer()) : la barre descend à sa place, en bas (styles.css)
+        racine.classList.toggle('wt-jeu--a-bord', aBord);
         // Le rappel des touches déplié recouvrait le panneau sur ordinateur : replié pendant la traversée
-        rappel = rappelPendantTraversee({ ...rappel, ouvert: !listeTouches.hidden }, Boolean(etat));
+        rappel = rappelPendantTraversee({ ...rappel, ouvert: !listeTouches.hidden }, visible);
         if (rappel.ouvert === listeTouches.hidden) montrerTouches(rappel.ouvert);
         surPasser = etat?.passer ?? null;
         boutonPasser.hidden = !surPasser;
@@ -266,13 +247,23 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         if (!descendre && document.activeElement === boutonDescendre) (surPasser ? boutonPasser : zone).focus({ preventScroll: true });
         boutonDescendre.hidden = !descendre;
         if (descendre && boutonDescendre.textContent !== descendre.texte) boutonDescendre.textContent = descendre.texte;
-        if (etat) libelleRappel.textContent = `${etat.enCours ?? 'Traversée en cours'}, rouvrir : `;
         boutonPasser.disabled = etat?.actif === false;
         traversee.classList.toggle('wt-traversee--alerte', etat?.role === 'refus' || etat?.role === 'echec');
-        const libelle = etat?.bouton ?? 'Passer la traversée';
+        const libelle = etat?.bouton ?? 'Passer';
         if (boutonPasser.textContent !== libelle) boutonPasser.textContent = libelle;
+        const nom = etat?.nom ?? libelle;
+        if (boutonPasser.getAttribute('aria-label') !== nom) boutonPasser.setAttribute('aria-label', nom);
         if (etat && texteTraversee.textContent !== etat.texte) texteTraversee.textContent = etat.texte;
     }
+
+    /** Bouton des sons du jeu (#676) : son icône et son nom disent l'état (« Sons du jeu : coupés »). */
+    function afficherSons(actifs) {
+        boutonSons.classList.toggle('wt-sons--coupes', !actifs);
+        etatSons.textContent = actifs ? ' : activés' : ' : coupés';
+        boutonSons.title = actifs ? 'Couper les sons du jeu' : 'Remettre les sons du jeu';
+    }
+
+    afficherSons(sons);
 
     /** Repères : un losange par point d'intérêt, réutilisé d'une image à l'autre (aucune création par image). */
     const reperes = new Map();
@@ -417,7 +408,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             vParler.libelle.textContent = v.micro ? `Parler · ${Math.ceil((v.restant ?? 0) / 1000)} s` : 'Parler';
             voix.son.hidden = !visible && !v.sonCoupe;
             voix.son.setAttribute('aria-pressed', String(Boolean(v.sonCoupe)));
-            vSon.libelle.textContent = v.sonCoupe ? 'Remettre le son' : 'Couper le son';
+            vSon.libelle.textContent = v.sonCoupe ? 'Remettre les voix' : 'Couper les voix';
             voix.son.title = vSon.libelle.textContent;
             voix.ecouter.hidden = !v.lectureBloquee || v.sonCoupe;
             voix.parle.hidden = !v.parle;
@@ -485,13 +476,15 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             if (etat.fraction === null) barreQuartier.removeAttribute('value');
             else barreQuartier.value = String(Math.round(etat.fraction * 100));
         },
-        /** Bulle de la traversée en ferry-boat : voir afficherTraversee() ci-dessus. */
+        /** Bouton des sons du jeu : voir afficherSons() ci-dessus. */
+        sons: afficherSons,
+        /** Barre du trajet en véhicule : voir afficherTraversee() ci-dessus. */
         traversee: afficherTraversee,
         /** Bulle de conseil (#582) : { cle, moment, contenu() } (nœuds du texte), à chaque image ; null : cachée. */
         conseil: conseil.montrer,
         /** Bulle de direction (#675), à chaque image : 'gauche', 'droite', 'demi-tour', ou null (cachée). */
         direction: direction.montrer,
-        /** Bouton « Passer la traversée » (le focus y va au départ du bateau). */
+        /** Bouton « Passer » (le focus y va au départ du véhicule). */
         boutonPasser,
         /** Bouton d'action : « Parler · Rosa » quand un point est à portée, caché sinon. */
         action(texte) {

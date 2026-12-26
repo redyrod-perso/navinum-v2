@@ -45,8 +45,8 @@ import {
     libelle, ouvrirAutour, ouvrirCarnet, ouvrirDialogue, ouvrirFerry, ouvrirFiche, ouvrirLigne, ouvrirSortie, verbe,
 } from './ecrans/interactions.js';
 import {
-    attenteAuPasseur, bulleFerry, choixEmbarquement, destinationsDepuis, duVehicule, embarquementEnCours, embarquementRefuse,
-    issueEmbarquement, lireVehicule, phaseFerry, resteTraversee, texteRefus, traversee, traverseePermise, vueFerry,
+    accelerer, attenteAuPasseur, bulleFerry, choixEmbarquement, destinationsDepuis, duVehicule, embarquementEnCours, embarquementRefuse,
+    issueEmbarquement, lireVehicule, phaseFerry, resteTraversee, texteEnRoute, texteRefus, trajetCommun, traversee, traverseePermise, vueFerry,
 } from './logique/ferry.js';
 import { rappelerActivite, seJoueSeul } from './logique/activite.js';
 import { raccourci } from './logique/ligne.js';
@@ -654,9 +654,9 @@ async function chargerDestination() {
         // Le canvas doit avoir sa taille pour créer le moteur : l'écran d'exploration est posé, caché derrière
         jeu.carte = preparerCarte(ici());
         choix.destination = ici(); // au niveau coché pour l'instant ; contenuAuNiveau() la refait s'il change
-        const exploration = ecranExploration({ autour, carnet, menu, interagir, compagnon: demanderAuCompagnon, carte: voirSurLaCarte, zoomer: (sens) => jeu.commandes?.zoomer(sens), compris: conseilVu, couper: couperConseils }, destination,
+        const exploration = ecranExploration({ autour, carnet, menu, interagir, compagnon: demanderAuCompagnon, carte: voirSurLaCarte, zoomer: (sens) => jeu.commandes?.zoomer(sens), compris: conseilVu, couper: couperConseils, sons: () => reglerSons(jeu.options.sons === false) }, destination,
             jeu.compagnon.present ? { nom: jeu.compagnon.reglage.nom } : null, jeu.carte?.mini ?? null,
-            { touchesOuvertes: !jeu.options.touchesVues && !etatLocal.mobile });
+            { touchesOuvertes: !jeu.options.touchesVues && !etatLocal.mobile, sons: jeu.options.sons !== false });
         // Rappel des touches déplié au premier lancement seulement (#513) : gardé à la prochaine sauvegarde
         if (!etatLocal.mobile) jeu.options = { ...jeu.options, touchesVues: true };
         exploration.racine.hidden = true;
@@ -1213,6 +1213,20 @@ function placerPlaques(etat) {
 /** Sons du jeu, coupés par le menu. */
 const sons = creerSons({ actif: () => jeu.options.sons !== false });
 
+/** Bouton des sons du jeu (#676) : le même réglage que la case du menu, gardé d'une visite à l'autre. */
+function reglerSons(actifs) {
+    jeu.options = { ...jeu.options, sons: actifs };
+    appliquerSons();
+    annoncer(actifs ? 'Sons du jeu activés.' : 'Sons du jeu coupés.');
+    sauver();
+}
+
+/** Réglage des sons appliqué, y compris à un son en cours, et montré par le bouton. */
+function appliquerSons() {
+    sons.regler();
+    jeu.ecran.sons(jeu.options.sons !== false);
+}
+
 /** Hauteur (m) du repère de l'endroit où chercher : au-dessus de ceux d'un personnage ou d'un objet placé là. */
 const HAUTEUR_RECHERCHE = 3.2;
 
@@ -1225,7 +1239,7 @@ function miseAJourInterface() {
     if (enGroupe()) suivreLeFerry();
     const secondes = jeu.monde.traversee;
     activite(seJoueSeul({ traversee: secondes, enMarche: jeu.monde.enMarche, panneau: panneauOuvert() }), performance.now());
-    if (secondes != null && !jeu.ferryCommun) jeu.ecran.traversee({ texte: texteTraversee(jeu.traversee, secondes), reste: resteTraversee(jeu.traversee, secondes), ...boutonsDuTrajet(secondes) });
+    if (secondes != null && !jeu.ferryCommun) jeu.ecran.traversee(barreDuTrajet(secondes));
     // Quartiers fermés (#488) : une mission réussie en ouvre (obstacles et barrières), bulle à l'approche d'une entrée, ou
     // du bord de la zone du niveau joué (#574)
     const q = quartiersIci();
@@ -1848,7 +1862,7 @@ function interagir() {
     // À bord du ferry-boat (#492), E ou Entrée passent la traversée (à plusieurs, #527 : « Partir » ou « Passer » du
     // lanceur seul)
     if (enTraversee()) {
-        if (!panneauOuvert()) (jeu.ferryCommun ? jeu.ferryCommun.action?.() : jeu.monde.passerTraversee());
+        if (!panneauOuvert()) (jeu.ferryCommun ? jeu.ferryCommun.action?.() : passerLeTrajet());
         return;
     }
     const point = aPortee(jeu.monde.etat, pointsDuJeu());
@@ -1936,18 +1950,34 @@ function parlerAuPasseur(point) {
 }
 
 /**
- * Boutons de la bulle en route, seul : passer le trajet, et sur une ligne (#555) descendre au prochain arrêt tant que la
+ * « Passer », seul (#676) : le véhicule finit son tracé en accéléré, avec le son de la super course ; un second appui, ou les
+ * mouvements réduits : on descend tout de suite.
+ */
+function passerLeTrajet() {
+    const court = accelerer(jeu.traversee, jeu.monde.traversee, { reduit: mouvementsReduits(jeu.options, etatLocal.reduit) });
+    if (!court) {
+        jeu.monde.passerTraversee();
+        return;
+    }
+    jeu.traversee = court;
+    jeu.monde.raccourcirTraversee(court);
+    sons.jouer('elan');
+}
+
+/**
+ * Barre du trajet, seul : où l'on va, passer le trajet, et sur une ligne (#555) descendre au prochain arrêt tant que la
  * voiture peut encore y freiner : elle continue sans à-coup, le trajet est seulement plus court.
  */
-function boutonsDuTrajet(secondes) {
+function barreDuTrajet(secondes) {
     const vehicule = vehiculeIci();
     const court = raccourci(vehicule, jeu.traversee, secondes);
     return {
-        bouton: vehicule.mots.passer,
-        enCours: vehicule.mots.enCours,
-        passer: () => jeu.monde.passerTraversee(),
+        texte: texteEnRoute(jeu.traversee.arrivee, resteTraversee(jeu.traversee, secondes)),
+        bouton: 'Passer',
+        nom: vehicule.mots.passer,
+        passer: passerLeTrajet,
         descendre: court ? {
-            texte: `Descendre à « ${court.arrivee.nom} »`,
+            texte: `Descendre à ${court.arrivee.nom}`,
             action: () => {
                 jeu.traversee = court;
                 jeu.monde.raccourcirTraversee(court);
@@ -1959,14 +1989,15 @@ function boutonsDuTrajet(secondes) {
 }
 
 /**
- * Traversée depuis l'embarcadère `depuis` (jusqu'à `vers`, #555, ou en face) : le bateau avance (environ 30 s), « Passer la traversée » (bouton, E ou
- * Entrée) fait descendre tout de suite. Avec les mouvements réduits, pas de traversée animée : on descend en face.
+ * Traversée depuis l'embarcadère `depuis` (jusqu'à `vers`, #555, ou en face) : le bateau avance (environ 30 s), « Passer »
+ * (bouton, E ou Entrée) l'accélère. Avec les mouvements réduits, pas de traversée animée : on descend en face.
  */
 function embarquer(ferry, depuis, vers, commun = null) {
-    const tr = traversee(ferry, depuis, vers);
+    const tr = commun?.tr ?? traversee(ferry, depuis, vers);
     jeu.monde.compagnon?.arreterGuide();
     jeu.compagnon.guide = null;
     const fin = () => {
+        sons.couper('elan');
         jeu.ecran.traversee(null);
         if (jeu.ecran.joystick) jeu.ecran.joystick.hidden = false;
         jeu.aPortee = null;
@@ -1988,7 +2019,7 @@ function embarquer(ferry, depuis, vers, commun = null) {
         annoncer(`Tu montes à bord ${duVehicule(ferry)}, vers ${tr.arrivee.nom}.`);
         return;
     }
-    jeu.ecran.traversee({ texte: texteTraversee(tr, 0), reste: resteTraversee(tr, 0), ...boutonsDuTrajet(0) });
+    jeu.ecran.traversee(barreDuTrajet(0));
     annoncer(`${ferry.nom} part vers ${tr.arrivee.nom}, environ ${Math.round(tr.duree)} secondes. ${etatLocal.mobile ? 'Bouton' : 'E ou bouton'} ${ferry.mots.passer}.`);
     jeu.ecran.boutonPasser.focus({ preventScroll: true });
 }
@@ -1996,13 +2027,13 @@ function embarquer(ferry, depuis, vers, commun = null) {
 /*
  * Ferry-boat à plusieurs (#527) : un seul bateau pour l'équipe, dans l'état partagé (src/logique/ferry.js). Le premier
  * qui monte le lance (départ dans quelques secondes), les joueurs proches du passeur sont invités, « Partir » et
- * « Passer la traversée » appartiennent au lanceur ; chacun anime le même bateau à l'horloge commune, avec tous ses
+ * « Passer » (accéléré pour tous, #676) appartiennent au lanceur ; chacun anime le même bateau à l'horloge commune, avec tous ses
  * passagers à bord, et tous descendent ensemble en face.
  */
 
 /**
  * « Monter à bord » à plusieurs : lance le bateau ou y prend place. Retour dans la bulle (#535, bulleFerry()) :
- * « Embarquement… » (bouton désactivé) jusqu'à la réponse de l'état partagé, puis « Tu es à bord », ou la raison
+ * « Embarquement… » (bouton désactivé) jusqu'à la réponse de l'état partagé, puis « Départ dans N s », ou la raison
  * d'un refus (parti, complet), ou « Réessayer » si l'écriture a échoué.
  */
 async function monterEnGroupe(ferry, depuis, vers) {
@@ -2052,21 +2083,27 @@ function suivreLeFerry() {
     if (place >= 0) jeu.embarquement = null; // à bord : la bulle du passager prend le relais
     const debut = performance.now() + (fc.depart - maintenant);
     const cle = `${fc.par}:${fc.lance}`;
-    const tr = traversee(ferry, fc.depuis, fc.vers);
+    const tr = trajetCommun(ferry, fc);
     let etat = suivi;
     if (!suivi || suivi.cle !== cle || (place >= 0 && !suivi.passager)) {
         if (jeu.bulleFerry) {
             jeu.ecran.traversee(null);
             jeu.bulleFerry = false;
         }
-        if (place >= 0) embarquer(ferry, fc.depuis, fc.vers, { debut, place, passager: true });
+        if (place >= 0) embarquer(ferry, fc.depuis, fc.vers, { tr, debut, place, passager: true });
         else jeu.monde.traverser(tr, null, { debut, passager: false });
-        etat = { cle, passager: place >= 0, depart: fc.depart, invite: false, action: null };
+        etat = { cle, passager: place >= 0, depart: fc.depart, passe: fc.passe, invite: false, action: null };
         jeu.ferryCommun = etat;
     } else if (suivi.depart !== fc.depart) {
         jeu.monde.recalerTraversee(debut);
         suivi.depart = fc.depart;
         if (phase === 'route' && place >= 0) annoncer(`${ferry.nom} part vers ${tr.arrivee.nom}.`);
+    }
+    // « Passer » du lanceur (#676) : le même trajet accéléré chez tous, à l'horloge commune
+    if (etat.passe !== fc.passe) {
+        etat.passe = fc.passe;
+        jeu.monde.raccourcirTraversee(tr);
+        if (place >= 0) sons.jouer('elan');
     }
     // Mouvements réduits : pas de traversée animée, on descend en face au départ
     if (place >= 0 && phase === 'route' && enTraversee() && mouvementsReduits(jeu.options, etatLocal.reduit)) jeu.monde.passerTraversee();
@@ -2086,12 +2123,12 @@ function montrerBulleFerry(ferry, fc, vue, maintenant) {
     const bulle = bulleFerry(vue, { ferry, embarquement: jeu.embarquement, panneauOuvert: panneauOuvert(), maintenant });
     const actions = {
         partir: () => partirAuFerry(ferry),
-        passer: () => passerAuFerry(ferry),
+        passer: () => passerAuFerry(ferry).then((r) => { if (r === 'echec') annoncer('Pas de réseau : le trajet continue normalement.'); }),
         monter: () => monterEnGroupe(ferry, jeu.embarquement?.depuis ?? fc?.depuis, jeu.embarquement?.vers ?? fc?.vers),
     };
     if (bulle) {
         const passer = bulle.action ? actions[bulle.action] : null;
-        jeu.ecran.traversee({ ...bulle, passer, court: ferry.mots.court, enCours: ferry.mots.enCours });
+        jeu.ecran.traversee({ ...bulle, passer });
         jeu.bulleFerry = true;
         return { ...bulle, passer };
     }
@@ -2112,8 +2149,6 @@ function passagersABord(vus) {
     }
     return vus;
 }
-
-const texteTraversee = (tr, secondes) => `En route vers ${tr.arrivee.nom} · ${resteTraversee(tr, secondes)} s`;
 
 function carnet() {
     if (panneauOuvert()) return;
@@ -2174,7 +2209,7 @@ function menu({ retour = false } = {}) {
             jeu.options = options;
             if (options.qualite !== ancien.qualite) jeu.monde.reglerQualite(options.qualite);
             if (options.couleur !== ancien.couleur && !enGroupe()) jeu.monde.teindre(couleurTheme(`--nv-joueur-${options.couleur}`));
-            if (options.sons === false) sons.couper('elan');
+            if (options.sons !== ancien.sons) appliquerSons();
             if (options.reduit !== ancien.reduit) appliquerMouvementsReduits();
         },
         surFermer: () => {
