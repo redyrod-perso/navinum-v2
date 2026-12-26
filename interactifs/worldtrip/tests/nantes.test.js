@@ -1,5 +1,5 @@
 /*
- * Grande scène « Nantes vers 1880 » (#659, #660, #661) : bras de la Loire et bas de l'Erdre rouverts, île Feydeau entourée d'eau,
+ * Grande scène « Nantes vers 1880 » (#659, #660, #661, #664) : bras de la Loire et bas de l'Erdre rouverts, île Feydeau entourée d'eau,
  * reconstitution, quais, ponts, port, chemin de fer et monuments faits à la main. Les
  * terrains sont écrits ici par Python à partir de l'extrait versionné (sans Blender ni ressources hors Git), puis on y marche
  * comme dans le jeu.
@@ -282,7 +282,7 @@ test('1880 : hangars, tours et îlots reconstruits ôtés ou ramenés à la haut
         if ((b.annee && b.annee <= 1880) || gardes.includes(b.nature)) continue;
         assert.ok((b.hauteur ?? 0) <= hautes, `${b.hauteur} m en ${milieu(b.emprise).map(Math.round)}`);
     }
-    for (const [x, z] of [[573, -580], [588, -329], [-4, -240], [-56, 33]]) assert.ok(ville.batiments.some((b) => Math.hypot(milieu(b.emprise)[0] - x, milieu(b.emprise)[1] - z) < 3), `monument perdu en ${x}, ${z}`);
+    for (const [x, z] of [[-4, -240], [-56, 33]]) assert.ok(ville.batiments.some((b) => Math.hypot(milieu(b.emprise)[0] - x, milieu(b.emprise)[1] - z) < 3), `monument perdu en ${x}, ${z}`);
 });
 
 test('rails du chemin de fer et du tramway : voie libre, au sec, sans virage brusque, loin l’un de l’autre et des emplacements', { skip: absent }, () => {
@@ -396,10 +396,40 @@ test('monuments de Nantes : à la place des bâtiments de l’IGN, sans en cheva
     }
     // Sans la partie ouest de la Bourse, ajoutée de 1889 à 1891 : la place est ouverte
     assert.ok(libre(-76, 53, RAYON, obstacles), 'aile de 1891 encore là');
-    for (const [nom, x, z] of [['ouest de la Bourse', -76, 53], ['portail de Sainte-Croix', 257, -238], ['rue Kervégan', 90, 80], ['quai Turenne', 110, 125], ['devant la halle', -27, 152]]) {
+    for (const [nom, x, z] of [['ouest de la Bourse', -76, 53], ['portail de Sainte-Croix', 257, -238], ['rue Kervégan', 90, 80], ['quai Turenne', 110, 125], ['devant la halle', -27, 152], ['portail de la cathédrale', 505, -563], ['chevet en chantier', 636, -592], ['devant la porte du château', 566, -351], ['quai du château', 650, -270]]) {
         assert.ok(libre(x, z, RAYON, obstacles) && !dansLEau(x, z), `${nom} : point occupé`);
         assert.ok(chemin(plan.depart, { x, z }, { obstacles, limites, portee: PORTEE }), `${nom} : aucun chemin`);
     }
+});
+
+test('château et cathédrale en 1880 : cour fermée, sans la tour des Espagnols ni les sacristies ; chantier clos ; douves à sec', { skip: absent }, () => {
+    const parId = Object.fromEntries(retouches.monuments.map((m) => [m.id, m]));
+    const [chateau, cathedrale] = [parId['chateau-des-ducs'], parId['cathedrale-saint-pierre']];
+    assert.deepEqual(chateau.pieces.filter((p) => p.id.startsWith('tour-')).map((p) => p.id).sort(),
+        ['tour-de-la-boulangerie', 'tour-de-la-riviere', 'tour-des-jacobins', 'tour-du-fer-a-cheval', 'tour-du-pied-de-biche', 'tour-du-port']);
+    assert.ok(!cathedrale.pieces.some((p) => p.id.includes('sacristie')), 'sacristies, encore en projet');
+    // Remplissage de proche en proche depuis l'intérieur : on ne sort ni de la cour, ni de l'atelier (donc on n'y entre pas)
+    for (const [nom, x, z, rayon] of [['cour du château', 635, -325, 95], ['atelier des tailleurs de pierre', 603, -547, 30]]) {
+        assert.ok(libre(x, z, RAYON, obstacles), `${nom} : point de départ occupé`);
+        const vus = new Set([`${x},${z}`]);
+        const file = [[x, z]];
+        while (file.length) {
+            const [a, b] = file.pop();
+            assert.ok(Math.hypot(a - x, b - z) < rayon, `${nom} : on sort en ${a}, ${b}`);
+            for (const [i, j] of [[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]]) {
+                const cle = `${a + i},${b + j}`;
+                if (vus.has(cle) || !libre(a + i, b + j, RAYON, obstacles)) continue;
+                vus.add(cle);
+                file.push([a + i, b + j]);
+            }
+        }
+        assert.ok(vus.size > 100, `${nom} : ${vus.size} points`);
+    }
+    // Fossé comblé en partie : plus bas que la place, bien au-dessus de l'eau ; la chaussée mène à la porte sans creux
+    for (const [x, z] of [[565, -325], [560, -300], [610, -400], [690, -395], [640, -270]]) {
+        assert.ok(sol({ x, z }) >= 3.6 && sol({ x, z }) < 9, `douve en ${x}, ${z} : ${sol({ x, z }).toFixed(1)} m`);
+    }
+    marcher({ x: 546, z: -369 }, { x: 576, z: -348 });
 });
 
 /** Dessine les monuments sans Blender : un atelier qui compte les faces, les figures et relève les hauteurs. */
@@ -407,10 +437,10 @@ const dessin = `import villes
 villes.choisir('nantes')
 import collections, importlib, math, terrain
 sys.path.insert(0, ${JSON.stringify(new URL('../outils/blender/monuments/', import.meta.url).pathname)})
-import ordonnance as o, ile_feydeau as ile, eglise_sainte_croix as croix
+import formes, ordonnance as o, gothique as go, ile_feydeau as ile, eglise_sainte_croix as croix
 d, _ = terrain.charger()
 appels = collections.Counter()
-for module, nom in ((o, 'colonne'), (o, 'statue'), (ile, 'visage'), (croix, 'ange')):
+for module, nom in ((o, 'colonne'), (o, 'statue'), (ile, 'visage'), (croix, 'ange'), (formes, 'echafaudage'), (go, 'fleche')):
     def compter(*a, _f=getattr(module, nom), _n=nom, **k):
         appels[_n] += 1
         return _f(*a, **k)
@@ -445,19 +475,23 @@ print(json.dumps(res))`;
 test('monuments de Nantes dessinés : faces valides, colonnes et statues comptées, budget ; quelques maisons penchent un peu', { skip: absent }, () => {
     const r = python(dessin);
     assert.equal(Object.keys(r).length, 2 * retouches.monuments.length);
-    let total = 0;
+    const total = { q1: 0, q4: 0 };
     for (const [id, m] of Object.entries(r)) {
         assert.equal(m.fautes, 0, `${id} : faces invalides`);
         assert.deepEqual(m.inconnues, [], `${id} : matière absente de TEXTURES`);
         if (id.endsWith('-allege')) assert.ok(m.triangles < 3000, `${id} : ${m.triangles} triangles`);
-        else total += m.triangles;
+        else total[['chateau-des-ducs', 'cathedrale-saint-pierre'].includes(id) ? 'q4' : 'q1'] += m.triangles;
     }
     // Bordeaux : 105 000 pour ses dix monuments ; ici, 46 maisons à façades sur rue en font l'essentiel
-    assert.ok(total < 90000, `${total} triangles`);
+    assert.ok(total.q1 < 90000 && total.q4 < 30000, `${JSON.stringify(total)} triangles`);
     assert.deepEqual(r['palais-de-la-bourse'].appels, { colonne: 14, statue: 14 }, 'quatre colonnes et quatre marins, dix colonnes et dix statues');
     assert.ok(r['maisons-de-feydeau'].appels.visage >= 46, 'au moins un visage par maison');
     assert.equal(r['eglise-sainte-croix'].appels.ange, 8);
     assert.ok(Math.abs(r['eglise-sainte-croix'].haut - 45) < 2, `Sainte-Croix : ${r['eglise-sainte-croix'].haut} m`);
+    // 63 m au sommet des tours ; abside et chapelles dans les échafaudages, aucune flèche
+    assert.ok(Math.abs(r['cathedrale-saint-pierre'].haut - 63) < 4, `cathédrale : ${r['cathedrale-saint-pierre'].haut} m`);
+    assert.ok(r['cathedrale-saint-pierre'].appels.echafaudage >= 10, 'chœur sans échafaudages');
+    for (const id of ['cathedrale-saint-pierre', 'chateau-des-ducs']) assert.ok(!r[id].appels.fleche, id);
     const { taille } = ressources[plan.lointain];
     assert.ok(taille < 200000, `${taille} octets`);
     for (const q of plan.quartiers) assert.ok(ressources[q.modele].taille < 11.67e6, `${q.id} trop lourd`);

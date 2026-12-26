@@ -1813,6 +1813,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Lot 9, partie 5/9 (#663) : carte, plaques, voyage rapide et quartiers à ouvrir de Nantes** : mini-carte avec les bras de la Loire et
   l'Erdre, 15 lieux, la Fosse après une mission, Graslin et le château après deux, Découverte au cœur du port ; noms de rues de 1880 avec leur
   source (`rues` de `outils/ign/nantes/1880.json`), à valider. Dans toutes les villes, le nom d'un quartier fermé reste dans son quartier. Manifeste 0.76.0. **Socle : rien.**
+- **Lot 9, partie 6/9 (#664) : Nantes vers 1880, monuments (2)** : château des ducs (cour fermée, sans la tour des Espagnols, sans les
+  restaurations d'après 1880, douves à sec) et cathédrale, son chœur en chantier (échafaudages, grue, atelier des tailleurs de pierre) et sa
+  silhouette au loin. Manifeste 0.77.0. Détail : `interactifs/worldtrip/README.md`, « Lot 9 ». **Socle : rien.**
 - **Bordeaux, finitions 1/2 (#584)** : deux tentes, une baraque et un abri ouvert sur les quais, d'après deux vues anciennes (section
   `abris` de `1880.json`) ; 28 voies au nom sans doute postérieur à 1880 restent tracées, sans nom ni plaque (`nom` nul dans `rues`).
   Manifeste 0.56.0. **Socle : rien.**

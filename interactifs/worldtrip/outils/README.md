@@ -200,6 +200,16 @@ Avec les monuments (#661) :
 - **Cale autour d'une pointe** : `cales` suit le bord le plus court de `de` à `a`, pointe comprise. Relevez d'abord les creux du terrain
   d'aujourd'hui par une règle `relief`, sinon la place voisine descend avec elle.
 
+Avec le château et la cathédrale (#664) :
+
+- **Enceinte fermée** : tours et courtines en pièces qui se recouvrent un peu, les brèches en `murs`. Un test remplit la cour de proche en proche : il
+  échoue dès qu'une fente laisse passer le personnage.
+- **Douves recreusées depuis** : relevez-les par `relief` (`sol_min`), et colorez l'herbe par `sols`. Un pont dormant devient une chaussée relevée de même,
+  sur 14 m de large au moins (le relief est au pas de 10 m) ; prolongez-la sous la porte, sinon le sol replonge devant elle.
+- **Chantier** (`formes.echafaudage`) : comptez l'échafaudage dans l'emprise de la pièce, sinon on marche au travers. Une palissade (`murs`) évite de rendre
+  solides une à une les cordes et les perches.
+- **Juger un monument** : les rendus du `.glb` dans Blender, au soleil, montrent mieux que le jeu une façade ou une bande de mâchicoulis.
+
 Avec les rues (#663) :
 
 - **Classer toutes les voies** : chaque nom de `voies.json` va dans `noms` ou dans `absentes`, un test refuse un oubli. Cherchez d'abord un livre

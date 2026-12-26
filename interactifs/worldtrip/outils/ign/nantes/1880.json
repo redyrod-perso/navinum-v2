@@ -50,7 +50,25 @@
     "wp-bolo": {"titre": "Rue Ferréol-Bolo", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#663)", "lien": "https://fr.wikipedia.org/wiki/Rue_Ferr%C3%A9ol-Bolo", "licence": "CC BY-SA 4.0 (faits seulement)"},
     "wp-pelisson": {"titre": "Rue Pélisson", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#663)", "lien": "https://fr.wikipedia.org/wiki/Rue_P%C3%A9lisson", "licence": "CC BY-SA 4.0 (faits seulement)"},
     "wp-cambronne": {"titre": "Cours Cambronne", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#663)", "lien": "https://fr.wikipedia.org/wiki/Cours_Cambronne", "licence": "CC BY-SA 4.0 (faits seulement)"},
-    "wp-trois-croissants": {"titre": "Rue des Trois-Croissants", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#663)", "lien": "https://fr.wikipedia.org/wiki/Rue_des_Trois-Croissants", "licence": "CC BY-SA 4.0 (faits seulement)"}
+    "wp-trois-croissants": {"titre": "Rue des Trois-Croissants", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#663)", "lien": "https://fr.wikipedia.org/wiki/Rue_des_Trois-Croissants", "licence": "CC BY-SA 4.0 (faits seulement)"},
+    "chateau": {"titre": "Château des ducs de Bretagne", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#658, #664)", "lien": "https://fr.wikipedia.org/wiki/Ch%C3%A2teau_des_ducs_de_Bretagne", "licence": "CC BY-SA 4.0 (faits seulement)"},
+    "chateau-plan": {"titre": "Plan du château des ducs de Bretagne", "auteur": "Oie blanche", "date": "2018", "lien": "https://commons.wikimedia.org/wiki/File:Plan_Ch%C3%A2teau_des_ducs_de_Bretagne.png", "licence": "CC BY-SA 4.0 (référence seulement)"},
+    "chateau-girard": {"titre": "Nantes 2 (le château et le pont de la Rotonde), photo-carte", "auteur": "Victor Girard", "date": "seconde moitié du XIXe siècle", "lien": "https://commons.wikimedia.org/wiki/File:Nantes_2_Victor_Girard.jpg", "licence": "domaine public"},
+    "chateau-rol-est": {"titre": "Nantes, côté est du château", "auteur": "agence Rol", "date": "1912", "lien": "https://commons.wikimedia.org/wiki/File:Nantes,_c%C3%B4t%C3%A9_est_du_ch%C3%A2teau_-_btv1b6922396z.jpg", "licence": "domaine public"},
+    "chateau-rol-ouest": {"titre": "Nantes, côté ouest du château", "auteur": "agence Rol", "date": "1912", "lien": "https://commons.wikimedia.org/wiki/File:Nantes,_c%C3%B4t%C3%A9_ouest_du_ch%C3%A2teau_-_btv1b6922398s.jpg", "licence": "domaine public"},
+    "chateau-rol-porte": {"titre": "Nantes, porte d'entrée du château", "auteur": "agence Rol", "date": "1912", "lien": "https://commons.wikimedia.org/wiki/File:Nantes,_porte_d%27entr%C3%A9e_du_ch%C3%A2teau_-_btv1b6922397c.jpg", "licence": "domaine public"},
+    "chateau-nd": {"titre": "Nantes, le château, vue prise du quai du Port-Maillard", "auteur": "ND Phot., carte postale n° 37", "date": "avant 1902", "lien": "https://commons.wikimedia.org/wiki/File:ND_37_-_NANTES_-_Le_Chateau,_vue_prise_du_Quai_du_Port_Maillard.jpg", "licence": "domaine public"},
+    "chateau-petit": {"titre": "Nantes, le château, les remparts et la tour de la Loire", "auteur": "V. J. B. Joubert, ND Phot.", "date": "vers 1910", "lien": "https://commons.wikimedia.org/wiki/File:Petit_Gouvernement.jpg", "licence": "domaine public"},
+    "chateau-aerien": {"titre": "Vue aérienne du château des ducs de Bretagne", "auteur": "Jibi44", "date": "2008", "lien": "https://commons.wikimedia.org/wiki/File:Nantes_a%C3%A9rien_ch%C3%A2teau3.jpg", "licence": "CC BY-SA 3.0 (référence seulement)"},
+    "chateau-logis": {"titre": "Château des ducs de Bretagne, logis sur la cour", "auteur": "Florestan", "date": "2008", "lien": "https://commons.wikimedia.org/wiki/File:Ch%C3%A2teau_des_ducs_de_Bretagne_-_Palais_du_Grand_Gouvernement.jpg", "licence": "CC BY 3.0 (référence seulement)"},
+    "cathedrale": {"titre": "Cathédrale Saint-Pierre-et-Saint-Paul de Nantes", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#658, #664)", "lien": "https://fr.wikipedia.org/wiki/Cath%C3%A9drale_Saint-Pierre-et-Saint-Paul_de_Nantes", "licence": "CC BY-SA 4.0 (faits seulement)"},
+    "cathedrale-metropole": {"titre": "Notre histoire : l'éternel chantier de la cathédrale de Nantes", "auteur": "Nantes Métropole", "date": "consulté en décembre 2026 (#658, #664)", "lien": "https://metropole.nantes.fr/actualites/notre-histoire-l-eternel-chantier-de-la-cathedrale-de-nantes", "licence": "faits seulement"},
+    "cathedrale-ministere": {"titre": "Cathédrale de Nantes, le monument", "auteur": "Ministère de la Culture, DRAC des Pays de la Loire", "date": "consulté en décembre 2026 (#658, #664)", "lien": "https://www.culture.gouv.fr/regions/drac-pays-de-la-loire/monuments-historiques-dans-les-pays-de-la-loire/cathedrale-de-nantes/le-monument", "licence": "faits seulement"},
+    "cathedrale-girard": {"titre": "Nantes 4 (la Loire, le château et la cathédrale), photo-carte", "auteur": "Victor Girard", "date": "seconde moitié du XIXe siècle", "lien": "https://commons.wikimedia.org/wiki/File:Nantes_4_Victor_Girard.jpg", "licence": "domaine public"},
+    "cathedrale-sacristies": {"titre": "Projet de construction des sacristies de la cathédrale de Nantes", "auteur": "E. Boismen, Archives nationales", "date": "30 octobre 1878, visé en janvier 1880", "lien": "https://commons.wikimedia.org/wiki/File:Projet_de_construction_des_sacristies_de_la_cath%C3%A9drale_de_Nantes_1878_-_Archives_nationales.jpg", "licence": "domaine public"},
+    "cathedrale-photo": {"titre": "Nantes. La Cathédrale (photochrome)", "auteur": "Photoglob, Library of Congress", "date": "vers 1890", "lien": "https://commons.wikimedia.org/wiki/File:Nantes._La_Cath%C3%A9drale_LCCN2017659796.jpg", "licence": "domaine public"},
+    "cathedrale-chateau": {"titre": "Nantes, cathédrale vue du donjon du château", "auteur": "agence Rol", "date": "1912", "lien": "https://commons.wikimedia.org/wiki/File:Nantes,_cath%C3%A9drale_vue_du_donjon_du_ch%C3%A2teau_-_btv1b6922401t.jpg", "licence": "domaine public"},
+    "cathedrale-actuelle": {"titre": "Cathédrale de Nantes, façade principale", "auteur": "Gregor2806", "date": "2011", "lien": "https://commons.wikimedia.org/wiki/File:Kathedrale_von_Nantes_Hauptfassade.jpg", "licence": "CC0"}
   },
   "rives": [
     {"id": "canal-saint-felix", "raison": "Bras d'aujourd'hui, à l'est de la carte et hors du contour : fermé, pour que la trace suivante ne le recouvre pas.", "sources": ["ign"], "trace": [[1082, -249], [983, -244]]},
@@ -63,7 +81,9 @@
     {"id": "cale-de-la-petite-hollande", "nom": "La cale de la Petite-Hollande", "raison": "Cale du marché de la Petite-Hollande (1867-1932, #658). Autour de la pointe de l'île, au pied du quai en hémicycle, d'après les vues prises de l'île Gloriette (#661) ; longueur et pente : dessin plausible.", "sources": ["petite-hollande", "halle-vue", "halle-vue-2"], "provisoire": true, "de": [-45, 125.0], "a": [-15, 187.4], "recul": 18, "profil": [{"large": 5, "altitude": 0.4, "couleur": "#a8987a", "pave": true}, {"large": 10, "altitude": -0.6, "couleur": "#7b6f58"}]}
   ],
   "relief": [
-    {"id": "place-de-la-petite-hollande", "raison": "Creux du terrain d'aujourd'hui à la pointe de l'île, ramené à la hauteur du quai : la halle et son hémicycle étaient au niveau de la place, d'après les vues prises de l'île Gloriette (#661).", "sources": ["halle-vue", "halle-vue-2"], "provisoire": true, "zone": [[20, 60], [70, 165], [-85, 205], [-95, 185]], "sol_min": 3.8}
+    {"id": "place-de-la-petite-hollande", "raison": "Creux du terrain d'aujourd'hui à la pointe de l'île, ramené à la hauteur du quai : la halle et son hémicycle étaient au niveau de la place, d'après les vues prises de l'île Gloriette (#661).", "sources": ["halle-vue", "halle-vue-2"], "provisoire": true, "zone": [[20, 60], [70, 165], [-85, 205], [-95, 185]], "sol_min": 3.8},
+    {"id": "douves-du-chateau", "raison": "Douves comblées au XIXe siècle et remises en eau après 1945 : le terrain d'aujourd'hui les montre recreusées. En 1880, simple fossé à sec, dessiné ici 1 à 3 m sous les rues ; côté Loire, cinq mètres de terre cachaient la poterne. Profondeur exacte non trouvée.", "sources": ["chateau", "chateau-rol-est"], "provisoire": true, "zone": [[544, -250], [600, -235], [660, -255], [745, -335], [752, -400], [700, -415], [640, -428], [575, -412], [544, -350]], "sol_min": 4.2},
+    {"id": "chaussee-du-chateau", "raison": "Accès de l'entrée du château, à la hauteur de la place : pont dormant réduit à une chaussée, le relief au pas de 10 m ne sait pas passer dessous.", "sources": ["chateau-rol-porte"], "provisoire": true, "zone": [[543.3, -351.1], [587.8, -336.2], [592.3, -349.5], [547.7, -364.4]], "sol_min": 6.0}
   ],
   "retirer": [
     {"id": "sur-les-bras-combles", "raison": "Bâtiments posés, même en partie, sur les bras de la Loire et l'Erdre rouverts : tous postérieurs aux comblements.", "sources": ["ign", "comblements"], "touche_bassin": true},
@@ -86,6 +106,12 @@
   ],
   "sols": [
 
+  ],
+  "sols": [
+    {"id": "cour-du-chateau", "raison": "Cour de caserne, sans pavés : dessin plausible.", "sources": ["chateau-aerien"], "provisoire": true, "zone": [[600, -352], [590, -316], [610, -278], [656, -296], [690, -314], [701, -365], [646, -376], [634, -388], [604, -383], [592, -368]], "couleur": "#cdbf9f"},
+    {"id": "sol-de-la-chaussee", "raison": "Chaussée empierrée qui mène à l'entrée du château : dessin plausible.", "sources": ["chateau-rol-porte"], "provisoire": true, "zone": [[544.3, -354.4], [582.3, -341.7], [584.5, -348.5], [546.6, -361.2]], "couleur": "#aaa293"},
+    {"id": "herbe-des-douves", "raison": "Fossé à sec, en herbe : on y voit des arbres et un jardin vers 1900.", "sources": ["chateau-rol-est", "chateau-nd"], "provisoire": true, "zone": [[553, -322], [556, -296], [585, -255], [600, -247], [662, -279], [694, -292], [742, -352], [744, -388], [722, -392], [652, -410], [624, -406], [582, -380], [566, -360]], "couleur": "#8d9462"},
+    {"id": "chantier-de-la-cathedrale", "raison": "Terrain des tailleurs de pierre, couvert de poussière et d'éclats : dessin plausible.", "sources": ["cathedrale-sacristies"], "provisoire": true, "zone": [[589.9, -561.5], [596.5, -535.5], [618.2, -541.1], [611.6, -567.0]], "couleur": "#d3c8ae"}
   ],
   "arbres": [
     {"id": "petite-hollande", "raison": "Arbres de la place, points de la carte de l'état-major. Nombre et alignement : dessin plausible.", "sources": ["etat-major"], "provisoire": true, "de": [14, 100], "a": [36, 150], "pas": 9, "rangs": 2, "entre": 13},
@@ -169,6 +195,72 @@
       {"id": "facade", "emprise": [[261.7, -248.0], [264.3, -230.0], [269.2, -230.7], [266.6, -248.7]], "hauteur": 30},
       {"id": "nef", "emprise": [[267.1, -251.3], [269.9, -228.3], [294.3, -231.5], [291.0, -254.4]], "hauteur": 14},
       {"id": "choeur", "emprise": [[291.0, -251.5], [298.0, -249.7], [305.5, -246.6], [305.5, -239.4], [299.0, -236.2], [293.0, -234.8]], "hauteur": 12}
+    ]},
+    {"id": "chateau-des-ducs", "nom": "Château des ducs de Bretagne", "script": "chateau_des_ducs", "raison": "Sept tours et courtines de schiste et de granit autour des logis de tuffeau ; caserne et arsenal jusqu'en 1915, donc fermé. Sans la tour des Espagnols (explosion du 25 mai 1800), brèche fermée par un mur à créneaux ; sans les restaurations d'après 1880 : flèches et loggias rouvertes de la Couronne d'Or, campanile de l'entrée, toits des chemins de ronde, lucarnes du Grand Logis vers les douves. Emprise de l'IGN, tracé du mur de la brèche d'après le plan ; hauteurs relevées sur les photographies. Nombre et place des baies, chaussée de l'entrée : dessin plausible.", "sources": ["ign", "chateau", "chateau-plan", "chateau-girard", "cathedrale-girard", "chateau-rol-est", "chateau-rol-ouest", "chateau-rol-porte", "chateau-nd", "chateau-petit", "chateau-aerien", "chateau-logis"], "provisoire": true, "reparti": true, "retirer": {"zone": [[555, -318], [590, -250], [612, -245], [700, -292], [742, -355], [742, -392], [652, -410], [622, -402], [575, -368]]}, "repere": {"porte": [583.4, -345.1], "cour": [635, -325], "pavillon": [718.5, -370.6, -0.05], "parapets": [[[550.1, -352.7], [576.6, -343.8]], [[552.2, -359.1], [578.8, -350.2]]]}, "murs": [{"id": "breche", "epaisseur": 1.4, "hauteur": 8, "ligne": [[588.2, -360.5], [591.8, -371.6], [596.2, -378.2], [602, -382.8], [609.7, -385.9], [621.6, -387], [633.5, -389]]}, {"id": "parapet-sud", "epaisseur": 0.5, "hauteur": 1.2, "ligne": [[550.1, -352.7], [576.6, -343.8]]}, {"id": "parapet-nord", "epaisseur": 0.5, "hauteur": 1.2, "ligne": [[552.2, -359.1], [578.8, -350.2]]}], "pieces": [
+      {"id": "tour-des-jacobins", "emprise": [[582.1, -306.0], [581.2, -301.9], [578.5, -298.6], [574.7, -296.7], [570.5, -296.7], [566.7, -298.6], [564.0, -301.9], [563.1, -306.0], [564.0, -310.1], [566.7, -313.4], [570.5, -315.3], [574.7, -315.3], [578.5, -313.4], [581.2, -310.1]], "hauteur": 16},
+      {"id": "tour-de-la-boulangerie", "emprise": [[586.5, -336.0], [585.8, -333.0], [583.9, -330.6], [581.1, -329.3], [578.1, -329.3], [575.3, -330.6], [573.4, -333.0], [572.7, -336.0], [573.4, -339.0], [575.3, -341.4], [578.1, -342.7], [581.1, -342.7], [583.9, -341.4], [585.8, -339.0]], "hauteur": 15},
+      {"id": "tour-du-pied-de-biche", "emprise": [[591.6, -354.9], [590.9, -352.0], [589.1, -349.7], [586.5, -348.5], [583.5, -348.5], [580.9, -349.7], [579.1, -352.0], [578.4, -354.9], [579.1, -357.8], [580.9, -360.1], [583.5, -361.3], [586.5, -361.3], [589.1, -360.1], [590.9, -357.8]], "hauteur": 15},
+      {"id": "tour-du-port", "emprise": [[610.0, -259.2], [609.3, -256.2], [607.4, -253.7], [604.6, -252.4], [601.4, -252.4], [598.6, -253.7], [596.7, -256.2], [596.0, -259.2], [596.7, -262.2], [598.6, -264.7], [601.4, -266.0], [604.6, -266.0], [607.4, -264.7], [609.3, -262.2]], "hauteur": 13},
+      {"id": "tour-de-la-riviere", "emprise": [[695.5, -306.0], [694.8, -303.0], [692.9, -300.6], [690.1, -299.3], [687.1, -299.3], [684.3, -300.6], [682.4, -303.0], [681.7, -306.0], [682.4, -309.0], [684.3, -311.4], [687.1, -312.7], [690.1, -312.7], [692.9, -311.4], [694.8, -309.0]], "hauteur": 12},
+      {"id": "tour-du-fer-a-cheval", "emprise": [[701, -380.2], [719.2, -382.4], [724.7, -382.3], [730.1, -379.9], [733.3, -375.5], [734.7, -370.5], [733.3, -364.7], [729.9, -360.8], [722.3, -358.8], [703.9, -359.2]], "hauteur": 27},
+      {"id": "chatelet", "emprise": [[582.4, -341], [584.6, -349], [594, -349], [592, -339]], "hauteur": 13},
+      {"id": "courtine-ouest", "emprise": [[575.3, -315], [578.7, -331], [590, -331], [589.8, -314]], "hauteur": 14},
+      {"id": "courtine-du-port", "emprise": [[597.6, -273.6], [600.3, -264.5], [610.8, -262], [616.4, -268.9], [608.7, -279.5]], "hauteur": 11},
+      {"id": "courtine-de-loire", "emprise": [[609.5, -261.3], [657.2, -289.4], [655.8, -292], [610.8, -265.6]], "hauteur": 11},
+      {"id": "courtine-du-levant", "emprise": [[686.8, -311.5], [692, -313], [704.9, -361.5], [699.5, -363.5]], "hauteur": 11},
+      {"id": "courtine-nord", "emprise": [[645.5, -383.5], [676.8, -382.4], [701.5, -377.8], [701.5, -370.5], [676, -374.5], [645.5, -376.5]], "hauteur": 10.5},
+      {"id": "bastion-saint-pierre", "emprise": [[628.6, -396.3], [649.6, -403.4], [647.6, -380], [633.4, -382]], "hauteur": 9},
+      {"id": "grand-logis", "emprise": [[596.9, -273.7], [584.2, -307.4], [596.9, -312.1], [609.5, -278.5]], "hauteur": 33},
+      {"id": "grand-gouvernement", "emprise": [[589.8, -316.4], [601.5, -351.5], [589.2, -355.6], [577.5, -320.5]], "hauteur": 28},
+      {"id": "couronne-d-or", "emprise": [[600.0, -312.4], [598.7, -309.3], [595.6, -308.0], [592.5, -309.3], [591.2, -312.4], [592.5, -315.5], [595.6, -316.8], [598.7, -315.5]], "hauteur": 34},
+      {"id": "salle-des-gardes", "emprise": [[576, -314], [589.8, -318], [598, -309], [587, -297.5]], "hauteur": 17},
+      {"id": "harnachement", "emprise": [[680, -316.9], [691.4, -361.7], [673.7, -366.3], [662.5, -321.7]], "hauteur": 20},
+      {"id": "petit-gouvernement", "emprise": [[652.9, -297.8], [657.2, -289.4], [671.5, -297.6], [667.2, -306]], "hauteur": 18},
+      {"id": "logis-de-la-riviere", "emprise": [[667.2, -306], [671.5, -297.6], [683.5, -304.4], [679.2, -312.8]], "hauteur": 25},
+      {"id": "vieux-donjon", "emprise": [[634, -374.4], [633.4, -384], [640, -386.5], [647.2, -381], [648.6, -374], [646, -368.8], [636.2, -368.6]], "hauteur": 27},
+      {"id": "conciergerie", "emprise": [[634.3, -361.6], [642.6, -357.7], [646.5, -365], [646, -369.5], [634.5, -369.5]], "hauteur": 23}
+    ]},
+    {"id": "cathedrale-saint-pierre", "nom": "Cathédrale Saint-Pierre-et-Saint-Paul", "script": "cathedrale_saint_pierre", "raison": "Façade, nef et transept gothiques ; chœur en chantier : vieux chœur démoli à partir de 1876, vieille tour de la croisée encore debout (démolie en 1886), inauguration en 1891. Emprise de l'IGN ; 63 m aux pinacles des tours et voûtes de 37,5 m, le reste relevé sur les photographies. Les sacristies, projetées en 1878 et encore à l'examen en janvier 1880, sont remplacées par le terrain des tailleurs de pierre. L'avancement exact du chœur en 1880 n'est pas sourcé : parties montées, échafaudages, grue et loge, dessin plausible.", "sources": ["ign", "cathedrale", "cathedrale-metropole", "cathedrale-ministere", "cathedrale-girard", "cathedrale-sacristies", "cathedrale-photo", "cathedrale-chateau", "cathedrale-actuelle"], "provisoire": true, "reparti": true, "silhouette": true, "retirer": {"zone": [[505.2, -587.2], [517.0, -541.2], [528.5, -540.5], [585.2, -555.1], [591.2, -531.9], [620.7, -539.5], [617.0, -554.0], [632.4, -574.5], [624.9, -603.5], [597.9, -612.1]]}, "repere": {"centre": [517.5, -563.5], "axe": [0.9685, -0.249]}, "murs": [{"id": "palissade", "epaisseur": 0.3, "hauteur": 2.2, "ligne": [[590.9, -557.6], [596.5, -535.5], [618.2, -541.1], [611.0, -569.5]]}], "pieces": [
+      {"id": "tours", "emprise": [[514.3, -582.7], [523.9, -545.1], [535.3, -548.1], [525.6, -585.6]], "hauteur": 58},
+      {"id": "nef", "emprise": [[524.8, -586.7], [535.1, -546.8], [568.1, -555.3], [557.9, -595.2]], "hauteur": 41},
+      {"id": "transept", "emprise": [[557.7, -595.9], [568.3, -554.5], [582.4, -558.1], [571.7, -599.5]], "hauteur": 52},
+      {"id": "choeur", "emprise": [[571.9, -598.8], [582.2, -558.9], [605.9, -565.0], [595.6, -604.9]], "hauteur": 41},
+      {"id": "chapelle-1", "emprise": [[601.7, -585.2], [613.8, -578.3], [616.0, -574.5], [615.1, -570.2], [611.6, -567.5], [607.1, -567.9], [604.1, -571.2]], "hauteur": 14},
+      {"id": "chapelle-2", "emprise": [[601.7, -585.2], [615.0, -586.3], [619.0, -584.4], [620.7, -580.3], [619.2, -576.1], [615.3, -574.0], [611.0, -575.0]], "hauteur": 14},
+      {"id": "chapelle-3", "emprise": [[601.7, -585.2], [611.2, -595.5], [616.8, -596.3], [621.5, -593.2], [622.9, -587.7], [620.3, -582.7], [615.0, -580.7]], "hauteur": 10.5},
+      {"id": "chapelle-4", "emprise": [[601.7, -585.2], [603.4, -599.3], [607.6, -603.1], [613.3, -603.1], [617.5, -599.4], [618.1, -593.7], [614.8, -589.1]], "hauteur": 7},
+      {"id": "chapelle-5", "emprise": [[601.7, -585.2], [595.4, -598.3], [596.8, -603.8], [601.4, -607.0], [607.0, -606.3], [610.7, -602.0], [610.6, -596.3]], "hauteur": 9},
+      {"id": "contrefort-facade-1", "emprise": [[510.7, -581.5], [511.3, -579.1], [515.0, -580.1], [514.3, -582.5]], "hauteur": 55},
+      {"id": "contrefort-facade-2", "emprise": [[513.2, -571.7], [513.8, -569.2], [517.5, -570.2], [516.9, -572.6]], "hauteur": 55},
+      {"id": "contrefort-facade-3", "emprise": [[517.0, -556.7], [517.7, -554.3], [521.3, -555.3], [520.7, -557.7]], "hauteur": 55},
+      {"id": "contrefort-facade-4", "emprise": [[519.6, -546.9], [520.2, -544.4], [523.9, -545.4], [523.3, -547.8]], "hauteur": 55},
+      {"id": "contrefort-nord-1", "emprise": [[516.4, -582.2], [518.3, -582.7], [517.3, -586.6], [515.4, -586.1]], "hauteur": 19},
+      {"id": "contrefort-nord-2", "emprise": [[522.2, -583.7], [524.1, -584.2], [523.1, -588.1], [521.2, -587.6]], "hauteur": 19},
+      {"id": "contrefort-nord-3", "emprise": [[530.5, -588.1], [532.1, -588.5], [531.4, -591.3], [529.8, -591.0]], "hauteur": 19},
+      {"id": "contrefort-nord-4", "emprise": [[537.6, -590.0], [539.2, -590.4], [538.4, -593.2], [536.9, -592.8]], "hauteur": 19},
+      {"id": "contrefort-nord-5", "emprise": [[544.3, -591.7], [545.9, -592.1], [545.1, -594.9], [543.6, -594.5]], "hauteur": 19},
+      {"id": "contrefort-nord-6", "emprise": [[551.0, -593.4], [552.5, -593.8], [551.8, -596.6], [550.3, -596.2]], "hauteur": 19},
+      {"id": "contrefort-nord-7", "emprise": [[557.9, -596.0], [560.0, -596.5], [559.4, -598.9], [557.3, -598.3]], "hauteur": 19},
+      {"id": "contrefort-nord-8", "emprise": [[569.4, -599.0], [571.5, -599.5], [570.9, -601.8], [568.8, -601.3]], "hauteur": 19},
+      {"id": "contrefort-nord-9", "emprise": [[578.4, -600.4], [579.9, -600.8], [579.2, -603.7], [577.7, -603.3]], "hauteur": 19},
+      {"id": "contrefort-nord-10", "emprise": [[586.1, -602.4], [587.7, -602.8], [587.0, -605.6], [585.4, -605.2]], "hauteur": 19},
+      {"id": "contrefort-sud-1", "emprise": [[525.5, -546.6], [527.5, -547.1], [528.5, -543.2], [526.5, -542.7]], "hauteur": 19},
+      {"id": "contrefort-sud-2", "emprise": [[531.4, -548.1], [533.3, -548.6], [534.3, -544.7], [532.3, -544.2]], "hauteur": 19},
+      {"id": "contrefort-sud-3", "emprise": [[540.8, -548.2], [542.4, -548.6], [543.1, -545.8], [541.5, -545.4]], "hauteur": 19},
+      {"id": "contrefort-sud-4", "emprise": [[547.9, -550.1], [549.4, -550.5], [550.2, -547.6], [548.6, -547.2]], "hauteur": 19},
+      {"id": "contrefort-sud-5", "emprise": [[554.6, -551.8], [556.1, -552.2], [556.8, -549.4], [555.3, -549.0]], "hauteur": 19},
+      {"id": "contrefort-sud-6", "emprise": [[561.2, -553.5], [562.8, -553.9], [563.5, -551.1], [562.0, -550.7]], "hauteur": 19},
+      {"id": "contrefort-sud-7", "emprise": [[568.5, -554.5], [570.6, -555.1], [571.2, -552.8], [569.1, -552.2]], "hauteur": 19},
+      {"id": "contrefort-sud-8", "emprise": [[580.0, -557.5], [582.2, -558.0], [582.8, -555.7], [580.6, -555.2]], "hauteur": 19},
+      {"id": "contrefort-sud-9", "emprise": [[588.7, -560.5], [590.2, -560.9], [590.9, -558.1], [589.4, -557.7]], "hauteur": 19},
+      {"id": "contrefort-sud-10", "emprise": [[596.4, -562.5], [598.0, -562.9], [598.7, -560.1], [597.1, -559.7]], "hauteur": 19},
+      {"id": "loge", "emprise": [[597.2, -542.7], [598.4, -537.9], [609.1, -540.6], [607.8, -545.4]], "hauteur": 4.8},
+      {"id": "grue", "emprise": [[608.1, -552.2], [608.8, -549.8], [611.2, -550.4], [610.6, -552.9]], "hauteur": 17},
+      {"id": "blocs-1", "emprise": [[593.9, -552.4], [597.2, -553.2], [597.8, -550.9], [594.5, -550.1]], "hauteur": 1.5},
+      {"id": "blocs-2", "emprise": [[599.2, -550.1], [602.5, -551.0], [603.1, -548.7], [599.8, -547.8]], "hauteur": 1.5},
+      {"id": "blocs-3", "emprise": [[595.7, -547.7], [599.0, -548.5], [599.6, -546.2], [596.3, -545.4]], "hauteur": 1.5},
+      {"id": "blocs-4", "emprise": [[611.9, -546.7], [615.2, -547.5], [615.8, -545.2], [612.5, -544.4]], "hauteur": 1.5},
+      {"id": "blocs-5", "emprise": [[601.3, -555.8], [604.6, -556.7], [605.2, -554.4], [601.9, -553.5]], "hauteur": 1.5}
     ]}
   ],
   "rues": {

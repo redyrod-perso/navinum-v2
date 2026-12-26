@@ -67,6 +67,50 @@ l'ordonnance et les proportions, aucune n'est copiée ni distribuée. Sources :
 - Église Sainte-Croix, façade, Eagertourist, 2026, CC0 :
   https://commons.wikimedia.org/wiki/File:%C3%89glise_Sainte-Croix,_Fa%C3%A7ade.jpg.
 
+**Château et cathédrale de Nantes** (`chateau_des_ducs.py`, `cathedrale_saint_pierre.py`, #664) : même règle, images **regardées** seulement.
+**L'avancement exact du chœur de la cathédrale en 1880 n'est pas sourcé.** Les sources disent : nouveau chevet entrepris en 1840, vieux
+chœur démoli à partir de 1876, vieille tour de la croisée démolie en 1886, inauguration en 1891 ; un projet de sacristies de 1878 est encore
+à l'examen en janvier 1880. Une photographie non datée montre le haut du chœur déjà couvert, une tour dépassant du toit. Dessin plausible, donc : la
+limite entre ce qui est couvert et ce qui monte, l'abside et les chapelles inachevées, les échafaudages, la grue, la loge et les blocs.
+Au château, dessin plausible aussi : nombre et place des baies, chaussée de l'entrée, profondeur des douves. Sources :
+
+- Château des ducs de Bretagne, Wikipédia, consulté en décembre 2026 (#658, #664), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Ch%C3%A2teau_des_ducs_de_Bretagne ;
+- Plan du château des ducs de Bretagne, Oie blanche, 2018, CC BY-SA 4.0 (référence seulement) :
+  https://commons.wikimedia.org/wiki/File:Plan_Ch%C3%A2teau_des_ducs_de_Bretagne.png ;
+- Nantes 2 (le château et le pont de la Rotonde), photo-carte, Victor Girard, seconde moitié du XIXe siècle, domaine public :
+  https://commons.wikimedia.org/wiki/File:Nantes_2_Victor_Girard.jpg ;
+- Nantes, côté est du château, agence Rol, 1912, domaine public :
+  https://commons.wikimedia.org/wiki/File:Nantes,_c%C3%B4t%C3%A9_est_du_ch%C3%A2teau_-_btv1b6922396z.jpg ;
+- Nantes, côté ouest du château, agence Rol, 1912, domaine public :
+  https://commons.wikimedia.org/wiki/File:Nantes,_c%C3%B4t%C3%A9_ouest_du_ch%C3%A2teau_-_btv1b6922398s.jpg ;
+- Nantes, porte d'entrée du château, agence Rol, 1912, domaine public :
+  https://commons.wikimedia.org/wiki/File:Nantes,_porte_d%27entr%C3%A9e_du_ch%C3%A2teau_-_btv1b6922397c.jpg ;
+- Nantes, le château, vue prise du quai du Port-Maillard, ND Phot., carte postale n° 37, avant 1902, domaine public :
+  https://commons.wikimedia.org/wiki/File:ND_37_-_NANTES_-_Le_Chateau,_vue_prise_du_Quai_du_Port_Maillard.jpg ;
+- Nantes, le château, les remparts et la tour de la Loire, V. J. B. Joubert, ND Phot., vers 1910, domaine public :
+  https://commons.wikimedia.org/wiki/File:Petit_Gouvernement.jpg ;
+- Vue aérienne du château des ducs de Bretagne, Jibi44, 2008, CC BY-SA 3.0 (référence seulement) :
+  https://commons.wikimedia.org/wiki/File:Nantes_a%C3%A9rien_ch%C3%A2teau3.jpg ;
+- Château des ducs de Bretagne, logis sur la cour, Florestan, 2008, CC BY 3.0 (référence seulement) :
+  https://commons.wikimedia.org/wiki/File:Ch%C3%A2teau_des_ducs_de_Bretagne_-_Palais_du_Grand_Gouvernement.jpg ;
+- Cathédrale Saint-Pierre-et-Saint-Paul de Nantes, Wikipédia, consulté en décembre 2026 (#658, #664), CC BY-SA 4.0 (faits seulement) :
+  https://fr.wikipedia.org/wiki/Cath%C3%A9drale_Saint-Pierre-et-Saint-Paul_de_Nantes ;
+- Notre histoire : l'éternel chantier de la cathédrale de Nantes, Nantes Métropole, consulté en décembre 2026 (#658, #664), faits seulement :
+  https://metropole.nantes.fr/actualites/notre-histoire-l-eternel-chantier-de-la-cathedrale-de-nantes ;
+- Cathédrale de Nantes, le monument, Ministère de la Culture, DRAC des Pays de la Loire, consulté en décembre 2026 (#658, #664), faits seulement :
+  https://www.culture.gouv.fr/regions/drac-pays-de-la-loire/monuments-historiques-dans-les-pays-de-la-loire/cathedrale-de-nantes/le-monument ;
+- Nantes 4 (la Loire, le château et la cathédrale), photo-carte, Victor Girard, seconde moitié du XIXe siècle, domaine public :
+  https://commons.wikimedia.org/wiki/File:Nantes_4_Victor_Girard.jpg ;
+- Projet de construction des sacristies de la cathédrale de Nantes, E. Boismen, Archives nationales, 30 octobre 1878, visé en janvier 1880, domaine public :
+  https://commons.wikimedia.org/wiki/File:Projet_de_construction_des_sacristies_de_la_cath%C3%A9drale_de_Nantes_1878_-_Archives_nationales.jpg ;
+- Nantes. La Cathédrale (photochrome), Photoglob, Library of Congress, vers 1890, domaine public :
+  https://commons.wikimedia.org/wiki/File:Nantes._La_Cath%C3%A9drale_LCCN2017659796.jpg ;
+- Nantes, cathédrale vue du donjon du château, agence Rol, 1912, domaine public :
+  https://commons.wikimedia.org/wiki/File:Nantes,_cath%C3%A9drale_vue_du_donjon_du_ch%C3%A2teau_-_btv1b6922401t.jpg ;
+- Cathédrale de Nantes, façade principale, Gregor2806, 2011, CC0 :
+  https://commons.wikimedia.org/wiki/File:Kathedrale_von_Nantes_Hauptfassade.jpg.
+
 **Grande scène « Bordeaux vers 1880 »** (`outils/blender/bordeaux.py`, modèles et terrains de `ressources/`, publiés hors
 Git, #551) : mêmes données, même licence et même partage que Marseille (extrait `outils/ign/bordeaux/extrait.json`, rues
 `voies.json`) : **Source : IGN, BD TOPO, RGE ALTI, BD ORTHO, Licence Ouverte Etalab 2.0**. Le pont de pierre

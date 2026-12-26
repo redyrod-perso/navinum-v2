@@ -2662,3 +2662,22 @@ Comme Bordeaux (#556), par les mêmes écrans et les mêmes scripts ; une seule 
 - **Ronds-points d'aujourd'hui** : au bout du quai de la Fosse, une `zone` dans la règle de la rue ne garde qu'un côté de l'anneau.
 - **Tests** : `tests/nantes.test.js` (carte, lieux libres et atteints à pied, ouverture des quartiers, tramway et voyage rapide refusés vers un
   quartier fermé, ligne par niveau, sources des rues, plaques à jour) et `tests/carte.test.js` (étiquette). Manifeste **0.76.0**. Socle et librairie : rien.
+
+## Lot 9, partie 6/9 : Nantes, monuments (2) : château des ducs et cathédrale en chantier (#664)
+
+Même méthode qu'en partie 3 : section `monuments` de `outils/ign/nantes/1880.json` et un script par monument dans `outils/blender/monuments/`.
+On ne visite ni l'un ni l'autre.
+
+- **Château des ducs** (`chateau_des_ducs.py`) : tours et courtines de schiste sombre, logis de tuffeau dans la cour. État de 1880 : pas
+  de tour des Espagnols (explosion de 1800, il reste un mur simple), ni toits de chemin de ronde, ni campanile, ni loggias rouvertes, qui
+  sont des restaurations postérieures. Les douves étaient comblées : c'est de l'herbe (`relief` et `sols`), et une chaussée mène à la porte, fermée.
+- **Cathédrale** (`cathedrale_saint_pierre.py`, avec les pièces de `gothique.py`) : façade et nef gothiques, 63 m, sans flèche. Le chœur est
+  **en chantier** : murs montés à des hauteurs différentes, échafaudages, et au sud un atelier avec loge, grue de bois et blocs taillés.
+  L'avancement exact en 1880 **n'est pas sourcé** (`LICENCE-GRAPHISMES.md`). `silhouette` : on voit les tours de loin.
+- **`sols`** de `1880.json` : cour, chaussée, herbe des douves et sol du chantier, chacun avec sa raison et ses sources.
+- **Tests** (`tests/nantes.test.js`) : cour fermée, accès à pied jusqu'à la porte et au parvis, échafaudages comptés, aucune flèche, budget de
+  triangles par quartier. Manifeste **0.77.0**. Moteur du jeu, scripts communs, socle et librairie : rien.
+
+Poids : seul le `q4` change, de 2,8 à **4,6 Mo** en détaillé (0,8 Mo allégé) ; silhouettes de Nantes : 105 Ko. Fluidité (mêmes conditions) :
+60 i/s sur ordinateur en cran « haute » (carte graphique 10 à 11 ms, 214 à 354 k triangles), 30 i/s en téléphone approché, cran « basse »
+(3 à 7 ms, 49 à 110 k triangles).
