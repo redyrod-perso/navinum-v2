@@ -254,7 +254,7 @@ test('ferry-boat à deux, #535 : B a le carnet ouvert quand l\'invitation arrive
     await verifierTelephone(b);
     for (const j of [a, b]) await auQuai(j);
     const panneau = await ouvrirPasseur(a);
-    await b.page.getByRole('button', { name: 'Carnet' }).tap();
+    await b.page.locator('.wt-hud__bouton[title="Carnet"]').tap(); // pas la carte d'avis « Dans ton carnet » (#685)
     const carnet = b.page.getByRole('dialog');
     await expect(carnet).toBeVisible();
     await panneau.getByRole('button', { name: 'Monter à bord' }).tap();
