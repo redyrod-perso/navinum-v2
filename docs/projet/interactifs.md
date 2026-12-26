@@ -1796,6 +1796,35 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   bord (il attend celui qui est à l'arrêt). Section `vie` du plan (`ecart`, `circuits`, `amarres`), `voyageurs` et `pause` de
   `vehicule` ; `src/logique/vie.js` et `ronde.js`, `src/scene/circulation.js` et `figurants.js`. Seuls les plus proches de la
   caméra se voient, dans la limite du cran de qualité. Marseille inchangée. Manifeste 0.48.0. **Socle : rien.**
+- **Lot 9, partie 1/9 (#659) : Nantes vers 1880, terrain et bras de la Loire** : troisième ville de la chaîne. Les bras de la Loire et le
+  bas de l'Erdre, comblés depuis, sont relevés sur la carte de l'état-major (écart médian 12 m) ; île Feydeau entourée d'eau, cinq ponts
+  provisoires praticables, quatre quartiers de 2,7 à 4,3 Mo. La chaîne sait maintenant faire une île (`iles`) et des bras étroits. Scène
+  **en préparation** jusqu'à #667, ouverte par `?scene=nantes`. Détail : `interactifs/worldtrip/README.md`, « Lot 9 ». **Socle : rien.**
+- **Lot 9, partie 2/9 (#660) : Nantes vers 1880, reconstitution, quais et chemin de fer** : immeubles d'après 1880 ramenés à la hauteur
+  d'alors, même sans date dans l'IGN (`sans_annee`), Salorges et butte Sainte-Anne refaites, huit ponts dont deux fermés par une barrière
+  (`ferme`), rails du chemin de fer et du tramway, deux petites gares, navires, marchandises, réverbères, rive sud au loin. Formes de port
+  partagées avec Bordeaux (`outils/blender/port.py`). Détail : `interactifs/worldtrip/README.md`, « Lot 9 ». **Socle : rien.**
+- **Lot 9, partie 3/9 (#661) : Nantes vers 1880, monuments (1)** : palais de la Bourse sans son aile de 1891, 46 maisons de l'île Feydeau
+  (balcons, visages sculptés sobres, quelques-unes un peu penchées), marché et quai en hémicycle de la Petite-Hollande, Sainte-Croix et son
+  beffroi, visible de loin. Manifeste 0.74.0. Détail : `interactifs/worldtrip/README.md`, « Lot 9 ». **Socle : rien.**
+- **Lot 9, partie 4/9 (#662) : tramway de Nantes, sans chevaux** : `traction` de `vehicule` dans le plan, `chevaux` par défaut ou
+  `automotrice` (réservoir cylindrique sur la plate-forme avant, ni cheminée ni fumée). Cinq arrêts de Sainte-Anne au château, deux en
+  Découverte. Bordeaux et le ferry de Marseille inchangés. Manifeste 0.75.0. **Socle : rien.**
+- **Lot 9, partie 5/9 (#663) : carte, plaques, voyage rapide et quartiers à ouvrir de Nantes** : mini-carte avec les bras de la Loire et
+  l'Erdre, 15 lieux, la Fosse après une mission, Graslin et le château après deux, Découverte au cœur du port ; noms de rues de 1880 avec leur
+  source (`rues` de `outils/ign/nantes/1880.json`), à valider. Dans toutes les villes, le nom d'un quartier fermé reste dans son quartier. Manifeste 0.76.0. **Socle : rien.**
+- **Lot 9, partie 6/9 (#664) : Nantes vers 1880, monuments (2)** : château des ducs (cour fermée, sans la tour des Espagnols, sans les
+  restaurations d'après 1880, douves à sec) et cathédrale, son chœur en chantier (échafaudages, grue, atelier des tailleurs de pierre) et sa
+  silhouette au loin. Manifeste 0.77.0. Détail : `interactifs/worldtrip/README.md`, « Lot 9 ». **Socle : rien.**
+- **Lot 9, partie 7/9 (#665) : Nantes vers 1880, monuments (3)** : théâtre Graslin, place Royale et sa fontaine, passage Pommeraye que l'on
+  traverse, escalier Sainte-Anne que l'on monte. `rampes` du plan : escaliers et galeries dont le sol suit un profil exact. Manifeste 0.78.0.
+  Détail : `interactifs/worldtrip/README.md`, « Lot 9 ». **Socle : rien.**
+- **Lot 9, partie 8/9 (#666) : Nantes, la vie de la ville** : passants, fiacres, charrettes, gabares, bateaux plats, voyageurs du tramway, comme à
+  Bordeaux. Deux nouveautés dans la section `vie` du plan : `postes` (groupes immobiles d'un marché ou d'un chantier, avec étals et paniers, qui
+  arrêtent le joueur) et le circuit `bateau-plat`. Les matières de cette vie sont figées, dans toutes les villes. Manifeste 0.79.0. **Socle : rien.**
+- **Lot 9, partie 9/9 (#667) : Nantes, les missions** : parcours `nantes-1880` du jeu de données (7 personnages, 6 objets, 4 missions en
+  Explorateur, 2 en Découverte), dix pages de carnet, scène proposée dans l'admin. Événement `monuments.decouverts.nantes`, médailles « Premiers pas
+  à Nantes » et « Nantes 1880 », formes d'objets `feuilles` et `maillet`. Tests : `JeuWorldTripNantesMissionsTest`. Manifeste 0.80.0. **Socle : rien.**
 - **Bordeaux, finitions 1/2 (#584)** : deux tentes, une baraque et un abri ouvert sur les quais, d'après deux vues anciennes (section
   `abris` de `1880.json`) ; 28 voies au nom sans doute postérieur à 1880 restent tracées, sans nom ni plaque (`nom` nul dans `rues`).
   Manifeste 0.56.0. **Socle : rien.**

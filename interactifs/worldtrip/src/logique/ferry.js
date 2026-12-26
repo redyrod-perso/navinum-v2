@@ -308,14 +308,26 @@ export const BANQUETTES = Object.freeze([1.55, 0.3, -0.95, 0.92, -0.32].flatMap(
  * La caisse d'une voiture arrête la caméra du plancher au toit : un passager qui regarde derrière lui ne la traverse pas.
  */
 export const CAISSE = { demiLargeur: 1.05, arriere: -1.45, avant: 2.2, bas: 0.7, haut: 3.15 };
+const VOITURE = {
+    plancher: 0.7, places: PLACES_VOITURE, compagnon: { cote: 0.75, avant: -2.9 }, toit: CAISSE,
+    aTerre: { demi: 3, emprise: { demiLargeur: 1.15, arriere: -4.2, avant: 6.9, bas: 0, haut: 3.15 } },
+    conducteur: { cote: 0, avant: 2.75 },
+    banquettes: BANQUETTES,
+};
+/**
+ * Automotrice (#662) : la même voiture sans attelage, plus courte devant. `proue` : bout de la plate-forme avant ;
+ * `reservoir` : cylindre debout devant le conducteur (`avant` : son axe ; `haut` : au-dessus du plancher, sous le toit).
+ */
+const AUTOMOTRICE = {
+    ...VOITURE,
+    aTerre: { demi: 3, emprise: { ...VOITURE.aTerre.emprise, avant: 4.3 } },
+    proue: 4.05,
+    reservoir: { avant: 3.55, rayon: 0.32, haut: 1.55 },
+};
 export const GABARITS = Object.freeze({
     bateau: { plancher: 0.55, places: PLACES, compagnon: { cote: 1.1, avant: -2.6 }, toit: TENDELET, aTerre: null, conducteur: null, banquettes: [] },
-    voiture: {
-        plancher: 0.7, places: PLACES_VOITURE, compagnon: { cote: 0.75, avant: -2.9 }, toit: CAISSE,
-        aTerre: { demi: 3, emprise: { demiLargeur: 1.15, arriere: -4.2, avant: 6.9, bas: 0, haut: 3.15 } },
-        conducteur: { cote: 0, avant: 2.75 },
-        banquettes: BANQUETTES,
-    },
+    voiture: VOITURE,
+    automotrice: AUTOMOTRICE,
 });
 
 /** Place du passager de rang `index` à bord (0 : la première), bornée aux places du bateau (`places` : son gabarit). */

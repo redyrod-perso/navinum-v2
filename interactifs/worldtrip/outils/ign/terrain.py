@@ -40,6 +40,7 @@ import sys
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
+import retouches  # noqa: E402
 import villes  # noqa: E402
 
 JEU = os.path.dirname(os.path.dirname(ICI))
@@ -51,7 +52,10 @@ MARGE_QUAI = 0.15   # m : le bord du quai bloque un peu avant le mur (#514)
 LARGEUR_QUAI = 1.0  # m : largeur de la bande du bord du quai sur l'eau
 PARAPET = 0.4       # m : épaisseur du parapet d'un pont
 HAUT_PARAPET = 1.0  # m : hauteur du parapet au-dessus du tablier
+HAUT_BARRIERE = 1.2  # m : barrière d'un pont fermé (`ferme`, #660)
 PAS_BORD = 20.0     # m : longueur des morceaux du bord du contour et des parapets
+PAS_RAMPE = 2.5     # m : longueur des morceaux de garde-corps d'une rampe (#665) : courts, leur haut suit la pente
+CREUX_RAMPE = 1.0   # m : relief abaissé sous une rampe, pour qu'il ne la perce pas
 
 
 def charger(retouches=True):
@@ -84,6 +88,8 @@ def charger(retouches=True):
         donnees['ponts_decor'] = [p for p in donnees['ponts'] if p.get('decor')]
         donnees['ponts'] = [p for p in donnees['ponts'] if not p.get('decor')]
         donnees['relief'] = poser_ponts(donnees['relief'], donnees['ponts'])
+    if donnees.get('rampes'):
+        donnees['relief'] = creuser_rampes(donnees['relief'], donnees['rampes'])
     return donnees, quartiers
 
 
@@ -240,6 +246,23 @@ def poser_ponts(relief, ponts):
     return dict(relief, altitudes=res)
 
 
+def creuser_rampes(relief, rampes):
+    """Relief abaissé sous chaque rampe (`rampes`, #665) là où il la percerait. Ses deux bouts (une diagonale de case) sont
+    laissés tels quels : le sol y rejoint la rampe. Dans le jeu, on marche sur le profil de la rampe, pas sur ce relief."""
+    pas, nx = relief['pas'], relief['nx']
+    marge = pas * math.sqrt(2)
+    res = list(relief['altitudes'])
+    for rampe in rampes:
+        lg = repere_pont(rampe)[4]
+        for j in range(relief['nz']):
+            for i in range(nx):
+                t, v = sur_pont(rampe, relief['x0'] + i * pas, relief['z0'] + j * pas)
+                if marge < t < lg - marge and abs(v) <= rampe['largeur'] / 2 + marge:
+                    k = j * nx + i
+                    res[k] = min(res[k], round(niveau_tablier(rampe, t) - rampe.get('creux', CREUX_RAMPE), 1))
+    return dict(relief, altitudes=res)
+
+
 def hors_des_ponts(a, b, ponts):
     """Morceaux du segment [a, b] qui ne passent pas sous un tablier (entre les parapets)."""
     morceaux = [(0.0, 1.0)]
@@ -267,11 +290,13 @@ def bande(xa, za, xb, zb, nx, nz, dedans, dehors):
 
 
 def obstacles_ponts(donnees):
-    """(centre, obstacle) des parapets de chaque pont : un rectangle par morceau de PAS_BORD m et par côté."""
+    """(centre, obstacle) des parapets de chaque pont, et des garde-corps de chaque rampe : un rectangle par morceau de
+    PAS_BORD m (PAS_RAMPE pour une rampe) et par côté."""
     res = []
-    for pont in donnees.get('ponts', []):
+    rampes = donnees.get('rampes', [])
+    for pont in donnees.get('ponts', []) + rampes:
         lg = repere_pont(pont)[4]
-        n = math.ceil(lg / PAS_BORD)
+        n = math.ceil(lg / (PAS_RAMPE if pont in rampes else PAS_BORD))
         for cote in (-1, 1):
             v0, v1 = cote * pont['largeur'] / 2, cote * (pont['largeur'] / 2 + PARAPET)
             for k in range(n):
@@ -281,6 +306,12 @@ def obstacles_ponts(donnees):
                 haut = round(max(niveau_tablier(pont, t0), niveau_tablier(pont, t1)) + HAUT_PARAPET, 1)
                 res.append((centre(e), {'nom': f"{pont['id']}-parapet-{k}-{cote}", 'min': [x0, -1000, z0],
                                         'max': [x1, haut, z1], 'polygone': e}))
+        if pont.get('ferme') is not None:  # barrière en travers du tablier (#660)
+            t, demi = pont['ferme'], pont['largeur'] / 2
+            e = [[round(c, 1) for c in point_pont(pont, t + dt, v)] for dt, v in ((-0.2, -demi), (0.2, -demi), (0.2, demi), (-0.2, demi))]
+            x0, z0, x1, z1 = boite(e)
+            res.append((centre(e), {'nom': f"{pont['id']}-barriere", 'min': [x0, -1000, z0],
+                                    'max': [x1, round(niveau_tablier(pont, t) + HAUT_BARRIERE, 1), z1], 'polygone': e}))
     return res
 
 
@@ -400,8 +431,7 @@ def obstacles_quais(donnees):
     zone = (relief['x0'], relief['z0'],
             relief['x0'] + (relief['nx'] - 1) * relief['pas'], relief['z0'] + (relief['nz'] - 1) * relief['pas'])
     res = []
-    for k in range(len(bassin)):
-        (xa, za), (xb, zb) = bassin[k], bassin[(k + 1) % len(bassin)]
+    for k, ((xa, za), (xb, zb)) in enumerate(retouches.aretes(bassin)):
         lg = math.hypot(xb - xa, zb - za)
         if lg < 0.2:
             continue

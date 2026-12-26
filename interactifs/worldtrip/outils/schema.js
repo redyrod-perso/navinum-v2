@@ -42,7 +42,7 @@ const choixParmi = (title, valeurs, libelles, extra = {}) => ({
 
 /**
  * Niveaux de difficulté au choix du joueur (#544, #573), du plus léger au plus complet : textes montrés au musée (fiche de
- * l'interactif) et au joueur. Les mêmes pour toutes les villes (Marseille, Bordeaux #557) : rien n'y est propre à une seule.
+ * l'interactif) et au joueur. Les mêmes pour toutes les villes (Marseille, Bordeaux #557, Nantes #667) : rien n'y est propre à une seule.
  * Durées : calculées en recette pour Marseille (#575, méthode dans le README, « Recette des niveaux et durées »).
  */
 export const DIFFICULTES = {
@@ -56,7 +56,7 @@ export const DIFFICULTES = {
                 'Carte : le cœur du port et ses abords, ouverts dès le départ',
                 'Missions : 2, de 2 étapes chacune, 3 indices par étape',
                 'Monuments : 4 pages du carnet',
-                'Médaille : Premiers pas à Marseille, ou Premiers pas à Bordeaux',
+                'Médaille : Premiers pas à Marseille, Premiers pas à Bordeaux ou Premiers pas à Nantes',
             ],
         },
         {
@@ -67,8 +67,8 @@ export const DIFFICULTES = {
             details: [
                 'Carte : toute la ville, des quartiers ouverts au fil des missions',
                 'Missions : 4, de 2 à 5 étapes',
-                'Monuments : toutes les pages du carnet, 8 à Marseille, 9 à Bordeaux',
-                'Médaille : Marseille 1880, ou Bordeaux 1880',
+                'Monuments : toutes les pages du carnet, 8 à Marseille, 9 à Bordeaux, 10 à Nantes',
+                'Médaille : Marseille 1880, Bordeaux 1880 ou Nantes 1880',
             ],
         },
     ],

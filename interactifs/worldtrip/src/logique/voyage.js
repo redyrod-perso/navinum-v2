@@ -44,6 +44,8 @@ export const FORMES = {
     plan: { libelle: 'Plan déroulé sur une caisse', rayon: 0.35, haut: 0.52, repere: 1.4 },
     fagot: { libelle: 'Fagot de planches', rayon: 0.4, haut: 0.35, repere: 1.2 },
     barrique: { libelle: 'Barrique', rayon: 0.36, haut: 0.95, repere: 1.8 },
+    feuilles: { libelle: 'Feuilles de fer-blanc empilées', rayon: 0.35, haut: 0.42, repere: 1.3 },
+    maillet: { libelle: 'Maillet et ciseau sur un bloc de pierre', rayon: 0.32, haut: 0.55, repere: 1.4 },
 };
 
 /**

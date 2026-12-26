@@ -450,6 +450,25 @@ export function monteeVoulue(depuis, camera, distance, obstacles, mobiles = []) 
     return meilleur.montee;
 }
 
+/** Hauteur (m) que la caméra garde au-dessus du sol qui est sous elle. */
+export const GARDE_SOL = 1;
+
+/**
+ * Supplément de tangage (radians, ≥ 0) qui garde la caméra au-dessus du sol (#665) : en descendant un escalier ou une rue
+ * raide, le sol remonte derrière le personnage et la caméra passait dessous. `sol(x, z)` : altitude. Continue d'une image à l'autre
+ * (pas de palier de tangage) ; 0 sur un sol plat.
+ */
+export function monteePente(depuis, camera, distance, sol) {
+    let tangage = camera.tangage;
+    for (let i = 0; i < 6; i += 1) {
+        const d = directionRecul({ ...camera, tangage });
+        const manque = sol(depuis.x + d.x * distance, depuis.z + d.z * distance) + GARDE_SOL - (depuis.y + d.y * distance);
+        if (manque <= 1e-3) break;
+        tangage = Math.min(TANGAGE_MAX, Math.asin(Math.min(1, d.y + manque / distance)));
+    }
+    return Math.max(0, tangage - camera.tangage);
+}
+
 /** Vitesses (par seconde) de la montée, puis du retour, plus lent. */
 const VITESSE_MONTEE = 8;
 const VITESSE_DESCENTE = 2.5;

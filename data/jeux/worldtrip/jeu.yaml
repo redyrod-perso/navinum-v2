@@ -1,20 +1,21 @@
-# Jeu « WorldTrip » (#373, missions #392) : l'interactif (importé de son manifeste), une exposition et quatre parcours,
-# quatre voyages réglés par la seule configuration de leur placement :
+# Jeu « WorldTrip » (#373, missions #392) : l'interactif (importé de son manifeste), une exposition et cinq parcours,
+# cinq voyages réglés par la seule configuration de leur placement :
 # - « Le marché méditerranéen » : le voyage du lot 1 (le marché, Rosa, les citrons et l'amphore) et la mission de Rosa,
 #   une étape de chaque type : un quiz devant les citrons, un dialogue avec elle, puis l'amphore à lui rapporter ;
 # - « Le village côtier » : Marco le pêcheur et sa mission (un dialogue, puis son filet à lui rapporter) ;
 # - « Marseille vers 1880 » (#493) : la grande scène et ses missions (quatre au niveau Explorateur, deux en Découverte, #573 ;
 #   voir plus bas), le premier parcours (ordre 1) et le voyage par défaut de l'interactif ; ses pages de monuments viennent du plan de la scène, pas de la
 #   configuration ;
-# - « Bordeaux vers 1880 » (#557) : l'autre grande scène, mêmes niveaux, quatre missions en Explorateur et deux en Découverte.
+# - « Bordeaux vers 1880 » (#557) : l'autre grande scène, mêmes niveaux, quatre missions en Explorateur et deux en Découverte ;
+# - « Nantes vers 1880 » (#667) : la troisième grande scène, mêmes niveaux ; textes validés avec le ticket, sources dans #658.
 # La bonne réponse, les indices et l'explication de chaque étape sont des champs secrets : ils restent sur le serveur
 # (jamais dans le manifeste public ni dans la configuration envoyée au navigateur), le serveur juge chaque réponse. XP et
 # médailles : règles du manifeste (événements `mission.terminee`, et un événement de monuments par ville). Format : data/jeux/README.md.
 #
-# Contrôles (tests JeuWorldTripMissionsTest, JeuWorldTripMarseilleMissionsTest, JeuWorldTripBordeauxMissionsTest) : les missions se jouent de bout en bout, jugées par le serveur ; aucun
+# Contrôles (tests JeuWorldTripMissionsTest, JeuWorldTripMarseilleMissionsTest, JeuWorldTripBordeauxMissionsTest, JeuWorldTripNantesMissionsTest) : les missions se jouent de bout en bout, jugées par le serveur ; aucun
 # secret dans la configuration publique ; XP et médailles attribués par les règles.
 titre: WorldTrip
-description: Voyage éducatif en 3D, Marseille vers 1880 (le voyage par défaut), ses missions et son carnet des monuments, puis le marché au bord de la mer et la mission de Rosa (un quiz, un dialogue, une collecte), le village côtier et celle de Marco, enfin Bordeaux vers 1880 et ses missions ; une exposition et quatre parcours.
+description: Voyage éducatif en 3D, Marseille vers 1880 (le voyage par défaut), ses missions et son carnet des monuments, puis le marché au bord de la mer et la mission de Rosa (un quiz, un dialogue, une collecte), le village côtier et celle de Marco, enfin Bordeaux et Nantes vers 1880, et leurs missions ; une exposition et cinq parcours.
 environnements: [dev, prod, test]
 
 # Images du portail : œuvres du domaine public (Wikimedia Commons), recadrées au carré en 800 px
@@ -39,6 +40,13 @@ image:
     texteAlternatif: Le clocher et les maisons colorées du port de Collioure au bord de l'eau, peints en petites touches.
     auteur: Paul Signac
     source: https://commons.wikimedia.org/wiki/File:1887_Signac_Blick_auf_Collioure_anagoria.JPG
+    licence: Domaine public
+  nantes:
+    fichier: images/parcours-nantes.jpg
+    titre: Nantes, vue de l'île Feydeau (vers 1830)
+    texteAlternatif: Un bras de la Loire au pied des quais de Nantes, des barques chargées et des marchandes assises au bord de l'eau, la cathédrale au loin.
+    auteur: Joseph Mallord William Turner
+    source: https://commons.wikimedia.org/wiki/File:J._M._W._Turner_-_Nantes_from_the_Ile_Feydeau_(1830)_(Edited).jpg
     licence: Domaine public
   # Objets détourés de la scène du portail (#605)
   scene-navire:
@@ -1158,3 +1166,429 @@ parcours:
                         - Le plan parle de l'océan.
                         - "Relis la fiche du plan du bassin à flot : la réponse y est écrite."
                       explication: "Bordeaux est à une centaine de kilomètres de l'océan, mais la marée remonte le fleuve jusqu'à la ville, et même plus loin."
+
+  nantes-1880:
+    libelle: Nantes vers 1880
+    image: '@image:nantes'
+    ordre: 5
+    expositions: ['@exposition:tour-du-monde']
+    interactifs:
+      - interactif: '@interactif:worldtrip'
+        ordre: 1
+        scene:
+          sol: { image: '@image:nantes', cadrage: { x: 4, y: 58, largeur: 34, hauteur: 18 } }
+          couleur: '#8a7a5c'
+          objets:
+            - { image: '@image:scene-trois-mats', taille: 1.8, animation: balance }
+            - { image: '@image:scene-barrique', taille: 0.7, animation: aucune }
+        config:
+          bandeau: true
+          destinations:
+            - scene: nantes
+              titre: Nantes vers 1880
+              accueil: "Bienvenue à Nantes, en 1880 ! Ici, la Loire se partage en plusieurs bras et l'eau passe au milieu de la ville. Sur les quais, un drôle de tramway avance sans chevaux et sans fumée. Parle aux habitants : ils ont besoin de toi."
+              accueilTutoriel:
+                titre: Ta mission
+                personnage: nantes/place-du-commerce
+                portrait: ''
+                texte: "<p><strong>Bienvenue à Nantes, en 1880 !</strong></p><p>Je suis {personnage}, conducteur du tramway. Ici, la Loire passe au milieu de la ville. Toi, tu es un voyageur venu la découvrir.</p><p><strong>Ce qu'on attend de toi</strong></p><ul><li>Parle aux habitants : ils te confient des missions.</li><li>Approche-toi des monuments : chacun ajoute sa page à ton carnet de voyage.</li><li>Une mission réussie rapporte de l'XP, parfois une médaille.</li></ul>"
+                zooms:
+                  - {element: progression, legende: "En bas : un segment par mission"}
+                  - {element: xp, legende: XP et médailles}
+                  - {element: carnet, legende: Carnet}
+              pnj:
+                - emplacement: nantes/place-du-commerce
+                  nom: Auguste
+                  metier: conducteur du tramway
+                  apparence: officier
+                  replique: "En voiture ! Ma ligne est ouverte depuis l'an dernier, et cette année elle va jusqu'à Chantenay. Tu remarques quelque chose ?"
+                  choix: ["Où sont les chevaux ?", 'Je préfère marcher.']
+                  reponses:
+                    - "Il n'y en a pas ! Et tu ne verras pas de fumée non plus. Trouve un billet et lis-le bien, tu comprendras."
+                    - "Alors longe l'eau : tu verras l'île Feydeau, juste en face. Un pont y mène."
+                - emplacement: nantes/petite-hollande
+                  nom: Jeanne
+                  metier: marchande au marché de la Petite-Hollande
+                  apparence: marchande1880
+                  replique: "Approche, approche ! Mon marché est à la pointe de l'île : les bateaux déchargent juste à côté, sur la cale."
+                  choix: ["On est vraiment sur une île ?", 'Bonne journée, Jeanne !']
+                  reponses:
+                    - "Bien sûr ! Fais le tour : il y a de l'eau de chaque côté. Sans les ponts, je n'aurais pas beaucoup de clients."
+                    - "À toi aussi ! Et regarde où tu marches : la cale est en pente, et elle glisse."
+                - emplacement: nantes/rue-kervegan
+                  niveaux: [explorateur]
+                  nom: Anselme
+                  metier: ancien marin
+                  apparence: cordier
+                  replique: "J'ai navigué toute ma vie. Maintenant, je regarde les façades de l'île : elles aussi racontent des voyages."
+                  choix: ["Que racontent-elles ?", 'Reposez-vous bien, Anselme.']
+                  reponses:
+                    - "Lève les yeux : des visages sont sculptés au-dessus des fenêtres. Ils parlent de la mer, et d'une histoire moins belle, qu'il ne faut pas cacher."
+                    - "Merci ! Mais un marin à terre ne se repose jamais tout à fait."
+                - emplacement: nantes/salorges
+                  niveaux: [explorateur]
+                  nom: Perrine
+                  metier: ouvrière dans une conserverie
+                  apparence: poissonniere
+                  replique: "Vite, vite ! Quand la sardine arrive, elle n'attend pas. Il faut la préparer, la cuire et la mettre en boîte."
+                  choix: ["Des sardines en boîte ?", "Je te laisse travailler."]
+                  reponses:
+                    - "Oui, à l'huile ! Nos boîtes partent loin, et le poisson dedans reste bon très longtemps."
+                    - "Merci ! Va donc voir Émile, un peu plus loin sur le quai : c'est lui qui fait nos boîtes."
+                - emplacement: nantes/atelier-du-ferblantier
+                  niveaux: [explorateur]
+                  nom: Émile
+                  metier: ferblantier
+                  apparence: portefaix
+                  replique: "Je découpe, je roule, je soude : voilà une boîte ! Sans ferblantier, pas de conserves."
+                  choix: ["C'est quoi, le fer-blanc ?", 'Bon courage, Émile !']
+                  reponses:
+                    - "Une feuille de fer très mince, couverte d'étain. L'étain empêche la rouille : c'est parfait pour garder de la nourriture."
+                    - "Merci ! Et ne touche pas aux bords : ça coupe."
+                - emplacement: nantes/place-graslin
+                  niveaux: [explorateur]
+                  nom: Hortense
+                  metier: marchande de journaux
+                  apparence: marchande1880
+                  replique: "Le Phare de la Loire ! Demandez Le Phare de la Loire ! Et ne cherchez pas le spectacle de ce soir ici : le théâtre était encore en travaux cette saison."
+                  choix: ["Quelles sont les nouvelles ?", "Tu connais Jules Verne ?"]
+                  reponses:
+                    - "Le tramway va maintenant jusqu'à Chantenay, et à la cathédrale, on bâtit toujours. Depuis le temps !"
+                    - "L'écrivain ? Il est né ici, sur l'île Feydeau, en 1828 ! Tout le monde lit ses voyages extraordinaires."
+                - emplacement: nantes/cathedrale
+                  niveaux: [explorateur]
+                  nom: Mathurin
+                  metier: tailleur de pierre
+                  apparence: passeur
+                  replique: "Attention à la poussière ! Derrière cette façade si ancienne, nous construisons un chœur tout neuf."
+                  choix: ["Elle n'est pas finie ?", 'Beau travail !']
+                  reponses:
+                    - "Pas encore ! On a démoli le vieux chœur il y a quelques années, et on en bâtit un plus grand."
+                    - "Merci ! Je taille la pierre comme on la taillait autrefois, pour que l'ancien et le neuf aillent ensemble."
+              objets:
+                - emplacement: nantes/billet-commerce
+                  nom: Un billet de tramway
+                  texte: "Un billet pour le tramway de Nantes, ouvert le 12 février 1879. La voiture n'a ni chevaux ni cheminée : elle avance grâce à de l'air comprimé, serré très fort dans des réservoirs. Un ingénieur, Louis Mékarski, a mis au point ce système. Nantes est la première ville à l'adopter."
+                  forme: billet
+                - emplacement: nantes/cale-de-la-petite-hollande
+                  nom: Le plan des bras de la Loire
+                  texte: "À Nantes, la Loire se partage en plusieurs bras. Le bras de la Bourse et le bras de l'Hôpital entourent l'île Feydeau. L'Erdre, une rivière, traverse la ville et se jette dans la Loire juste en face. Des ponts relient les îles entre elles. Bien plus tard, à partir de 1926, on comblera ces deux bras."
+                  forme: plan
+                - emplacement: nantes/quai-turenne
+                  nom: Un vieux registre d'armateur
+                  texte: "Un armateur équipe des navires et organise leurs voyages. Au XVIIIe siècle, ceux de Nantes vendent du sucre et du café, mais aussi des êtres humains. Nantes a été le premier port français de la traite : plus de 1 700 expéditions, environ 500 000 personnes déportées d'Afrique. La traite cesse vers 1830, et la France abolit l'esclavage en 1848."
+                  forme: registre
+                - emplacement: nantes/caisse-de-fer-blanc
+                  niveaux: [explorateur]
+                  nom: Des feuilles de fer-blanc
+                  texte: "Du fer très mince, couvert d'une couche d'étain qui le protège de la rouille. Le ferblantier découpe les feuilles, les roule et les soude à la main pour en faire des boîtes. Une fois pleine, la boîte est fermée, puis chauffée."
+                  forme: feuilles
+                - emplacement: nantes/caisse-de-sardines
+                  niveaux: [explorateur]
+                  nom: Une caisse de sardines
+                  texte: "Des sardines pêchées sur la côte, par exemple à La Turballe. En 1824, Pierre-Joseph Colin ouvre près d'ici, rue des Salorges, une fabrique de sardines à l'huile en boîte. D'autres suivent : dans les années 1880, Nantes compte une vingtaine de conserveries."
+                  forme: poissons
+                - emplacement: nantes/chantier-de-la-cathedrale
+                  niveaux: [explorateur]
+                  nom: Le maillet de Mathurin
+                  texte: "Un maillet de bois et un ciseau de fer. Le tailleur de pierre frappe le ciseau avec le maillet pour enlever la pierre petit à petit. Au chantier de la cathédrale, on se sert de ces outils depuis des siècles."
+                  forme: maillet
+              missions:
+                - id: tramway-sans-chevaux
+                  niveaux: [explorateur]
+                  pnj: nantes/place-du-commerce
+                  titre: Le tramway sans chevaux
+                  introduction: "Tout le monde me demande où sont mes chevaux ! Dis-moi d'abord ce qui fait avancer mon tramway. Ensuite, rapporte-moi un billet, et va regarder le palais de la Bourse, juste à côté."
+                  conclusion: "Bravo, tu ferais un bon conducteur ! Suis maintenant le quai de la Fosse, vers la mer. Perrine y travaille dans une conserverie, et elle a besoin d'un coup de main."
+                  etapes:
+                    - type: dialogue
+                      consigne: Réponds à la question d'Auguste
+                      replique: "Pas de chevaux, pas de fumée… Regardons cette voiture de près."
+                      texte: "À ton avis, qu'est-ce qui fait avancer mon tramway ?"
+                      choix:
+                        - texte: "Une machine à vapeur"
+                          reaction: "Tu vois de la fumée ? Moi, je n'en fais pas !"
+                        - texte: "De l'électricité"
+                          reaction: "Pas encore ! Il n'y a aucun fil au-dessus de ma voiture."
+                        - texte: "De l'air comprimé"
+                          reaction: "Hmm… lis bien le billet avant de monter."
+                      solution: ['3']
+                      indices:
+                        - C'est quelque chose que tu respires.
+                        - Relis la fiche du billet de tramway.
+                      explication: "L'air est serré très fort dans des réservoirs. Quand on le libère, il pousse les pistons du moteur, comme l'air d'un ballon qu'on lâche. On le réchauffe avec de l'eau très chaude, sinon il gèlerait en se détendant."
+                    - type: collecte
+                      consigne: Rapporte à Auguste un billet de tramway
+                      replique: "Un billet, ça s'envole vite, au bord de l'eau !"
+                      texte: "Alors, tu as un billet pour monter ?"
+                      reaction: "Avec ça ? Non, ce n'est pas un billet !"
+                      solution: [nantes/billet-commerce]
+                      indices:
+                        - Il est tombé tout près de l'arrêt.
+                        - Cherche sur la place du Commerce.
+                      explication: "La première ligne ouvre le 12 février 1879. Ce jour-là, environ 5 000 personnes la prennent. En 1880, elle est prolongée jusqu'à Chantenay."
+                    - type: quiz
+                      consigne: Va voir le palais de la Bourse, puis réponds à Auguste
+                      replique: "Approche-toi du palais : sa page entrera dans ton carnet."
+                      texte: "Tu as vu les quatre hommes de pierre, au-dessus de l'entrée ? Qui sont-ils ?"
+                      choix:
+                        - texte: "Des marins célèbres"
+                          reaction: "Hmm… demande-toi pourquoi un port voudrait les honorer."
+                        - texte: "Des rois de France"
+                          reaction: "Tu leur vois une couronne ? Moi, non."
+                        - texte: "Des ducs de Bretagne"
+                          reaction: "Les ducs avaient leur château, un peu plus loin au bord de l'eau."
+                      solution: ['1']
+                      indices:
+                        - Leur métier les emmenait loin de la terre.
+                        - Relis la page du palais de la Bourse dans ton carnet.
+                      explication: "Ce sont Jean Bart, Duguay-Trouin, Duquesne et Cassard, un marin né à Nantes. Au palais de la Bourse, les négociants se retrouvent pour parler de leurs affaires : ici, tout vient de la mer."
+                - id: boite-de-sardines
+                  niveaux: [explorateur]
+                  pnj: nantes/salorges
+                  titre: La boîte de sardines
+                  introduction: "Quelle journée ! Les sardines arrivent, et Émile n'a plus de fer-blanc pour les boîtes. Tu veux bien nous aider ? Mais d'abord, voyons si tu connais notre secret."
+                  conclusion: "Mille mercis ! Nos boîtes partiront à temps. La ville haute et le quartier du château t'attendent maintenant. Mais passe voir Anselme, sur l'île Feydeau : il a une histoire à te confier."
+                  etapes:
+                    - type: dialogue
+                      consigne: Trouve le secret de Perrine
+                      replique: "Du poisson qui reste bon pendant des mois ? Je veux savoir comment !"
+                      texte: "Pourquoi le poisson ne s'abîme-t-il pas dans ma boîte ?"
+                      choix:
+                        - texte: "Parce que la boîte est remplie de glace"
+                          reaction: "De la glace ? Elle aurait fondu avant la fin du quai !"
+                        - texte: "Parce que la boîte est bien fermée, puis chauffée"
+                          reaction: "Hmm… pense à ce qu'on fait à la boîte une fois pleine."
+                        - texte: "Parce que les sardines sont encore vivantes"
+                          reaction: "Vivantes, dans l'huile ? Les pauvres !"
+                      solution: ['2']
+                      indices:
+                        - L'air ne doit plus entrer dans la boîte.
+                        - Relis la fiche des feuilles de fer-blanc.
+                      explication: "On ferme la boîte, puis on la chauffe : la chaleur détruit les microbes, et aucun autre ne peut entrer. Nicolas Appert a trouvé ce procédé en France, au début du siècle, sans savoir encore pourquoi il marchait."
+                    - type: collecte
+                      consigne: Rapporte à Perrine les feuilles de fer-blanc pour Émile
+                      replique: "Ça doit briller : cherchons sur le quai."
+                      texte: "As-tu trouvé de quoi faire nos boîtes ?"
+                      reaction: "Émile ne pourra pas en faire une boîte !"
+                      solution: [nantes/caisse-de-fer-blanc]
+                      indices:
+                        - C'est du métal, livré par bateau.
+                        - Cherche près de l'atelier d'Émile, sur le quai.
+                      explication: "Un bon ferblantier soude ses boîtes une par une, à la main. Autour des conserveries, beaucoup de métiers travaillent : ferblantiers, pêcheurs, maraîchers, marins."
+                    - type: collecte
+                      consigne: Rapporte à Perrine la caisse de sardines
+                      replique: "Suivons l'odeur !"
+                      texte: "Et mes sardines, où sont-elles passées ?"
+                      reaction: "Ça ? Je ne vais pas le mettre à l'huile !"
+                      solution: [nantes/caisse-de-sardines]
+                      indices:
+                        - Elle vient d'être déchargée au bord de l'eau.
+                        - Cherche sur le quai de la Fosse.
+                      explication: "La fabrique de Pierre-Joseph Colin ouvre en 1824. En 1838, elle produit déjà 200 000 boîtes par an."
+                    - type: quiz
+                      consigne: Va voir l'escalier Sainte-Anne, puis réponds à Perrine
+                      replique: "Du courage : il y a beaucoup de marches !"
+                      texte: "Je monte cet escalier tous les soirs. Sais-tu pourquoi on l'a construit ?"
+                      choix:
+                        - texte: "Pour surveiller l'arrivée des ennemis"
+                          reaction: "Des soldats, ici ? Non, surtout des gens fatigués qui rentrent chez eux !"
+                        - texte: "Pour décorer le port avant la visite d'un roi"
+                          reaction: "Un roi, monter toutes ces marches ? Je voudrais voir ça !"
+                        - texte: "Pour relier le quai aux maisons du haut"
+                          reaction: "Hmm… pense à ceux qui travaillent en bas et habitent en haut."
+                      solution: ['3']
+                      indices:
+                        - Ce sont les habitants qui l'ont demandé.
+                        - Relis la page de l'escalier dans ton carnet.
+                      explication: "Les ouvriers et les blanchisseuses travaillaient sur le quai et habitaient sur la hauteur. L'ancien passage était malcommode, surtout avec de lourdes charges. L'architecte Henri Driollet a dessiné le nouvel escalier vers 1850."
+                - id: visages-de-pierre
+                  niveaux: [explorateur]
+                  pnj: nantes/rue-kervegan
+                  titre: Les visages de pierre
+                  introduction: "Les belles maisons de cette île ont plus d'un secret. Je vais te demander d'en regarder un en face. Observe d'abord les maisons. Ensuite, trouve le vieux registre, lis-le bien, et reviens me voir."
+                  conclusion: "Merci de m'avoir écouté. Une ville doit connaître toute son histoire, la belle et la terrible. Continue ton voyage, et garde les yeux ouverts."
+                  etapes:
+                    - type: dialogue
+                      consigne: Observe les maisons de l'île, puis réponds à Anselme
+                      replique: "Regarde bien les façades : elles ne sont pas toutes bien droites !"
+                      texte: "Certaines maisons penchent. Sais-tu pourquoi ?"
+                      choix:
+                        - texte: "L'architecte aimait les tours penchées"
+                          reaction: "Il aurait bien voulu qu'elles restent droites, crois-moi !"
+                        - texte: "L'île est bâtie sur du sable"
+                          reaction: "Hmm… pense à ce qu'il y a sous les pavés."
+                        - texte: "Un tremblement de terre les a bousculées"
+                          reaction: "Non, la terre n'a pas tremblé. Elles ont penché tout doucement."
+                      solution: ['2']
+                      indices:
+                        - Tout se passe sous les maisons.
+                        - Relis la page de l'île Feydeau dans ton carnet.
+                      explication: "Au XVIIIe siècle, on construit sur un banc de sable de la Loire. Les premiers immeubles s'enfoncent dès leur construction. L'architecte Pierre Rousseau imagine alors de poser les fondations sur un grand radeau de bois."
+                    - type: collecte
+                      consigne: Trouve et rapporte à Anselme le vieux registre d'armateur
+                      replique: "Prenons le temps de le lire. C'est important."
+                      texte: "As-tu trouvé le registre ?"
+                      reaction: "Non, ce n'est pas cela. Je cherche un livre de comptes."
+                      solution: [nantes/quai-turenne]
+                      indices:
+                        - Il est resté dehors, sur l'île.
+                        - Cherche du côté du quai Turenne.
+                      explication: "Ces livres notaient tout : le navire, les marchandises, l'argent gagné. Les personnes déportées y étaient comptées comme des marchandises. Aujourd'hui, les historiens s'en servent pour connaître la vérité."
+                    - type: quiz
+                      consigne: Réponds à Anselme grâce au registre
+                      replique: "La réponse est dans le registre. Relis-le si tu en as besoin."
+                      texte: "D'où venait une grande partie de l'argent qui a payé ces maisons ?"
+                      choix:
+                        - texte: "Du commerce maritime, dont la traite des esclaves"
+                          reaction: "Relis le registre : il dit ce que transportaient les navires."
+                        - texte: "D'un trésor trouvé dans la Loire"
+                          reaction: "Ce serait une jolie légende. La vérité est plus grave."
+                        - texte: "D'un cadeau du duc de Bretagne"
+                          reaction: "Il n'y avait plus de duc de Bretagne depuis longtemps."
+                      solution: ['1']
+                      indices:
+                        - Les propriétaires étaient des armateurs et des négociants.
+                        - Relis la fiche du vieux registre.
+                      explication: "Des armateurs de Nantes se sont enrichis en déportant des hommes, des femmes et des enfants d'Afrique vers les Antilles. Certains visages sculptés de la ville rappellent cette histoire. Au bord de la Loire, un mémorial leur rend hommage depuis 2012."
+                - id: chantier-de-la-cathedrale
+                  niveaux: [explorateur]
+                  pnj: nantes/cathedrale
+                  titre: Le plus long chantier de Nantes
+                  introduction: "Mon chantier est le plus long de la ville ! Devine quand il a commencé. Ensuite, retrouve mon maillet, et va voir deux beaux ouvrages : le château des ducs, en bas de la rue, et la fontaine de la place Royale."
+                  conclusion: "Merci, je peux reprendre mon travail ! Tu connais maintenant Nantes, du port à la cathédrale. Quand on inaugurera enfin l'édifice, repense à moi."
+                  etapes:
+                    - type: dialogue
+                      consigne: Réponds à la question de Mathurin
+                      replique: "Une cathédrale, ça ne se bâtit pas en un jour !"
+                      texte: "À ton avis, depuis combien de temps construit-on cette cathédrale ?"
+                      choix:
+                        - texte: "Depuis dix ans environ"
+                          reaction: "Dix ans ? Ce serait le chantier le plus rapide du monde !"
+                        - texte: "Depuis cent ans environ"
+                          reaction: "Plus que ça ! La façade est bien plus vieille."
+                        - texte: "Depuis plus de quatre cents ans"
+                          reaction: "Hmm… regarde la façade, puis compte les siècles."
+                      solution: ['3']
+                      indices:
+                        - La première pierre date du Moyen Âge.
+                        - Relis la page de la cathédrale dans ton carnet.
+                      explication: "La première pierre est posée en 1434. Guerres, manque d'argent : le chantier s'est arrêté bien des fois. La cathédrale sera inaugurée le 25 décembre 1891, après 457 ans."
+                    - type: collecte
+                      consigne: Rapporte à Mathurin son maillet
+                      replique: "Un tailleur de pierre sans maillet, c'est embêtant !"
+                      texte: "As-tu retrouvé mon maillet ?"
+                      reaction: "Je ne peux pas tailler la pierre avec ça !"
+                      solution: [nantes/chantier-de-la-cathedrale]
+                      indices:
+                        - Il l'a posé près des blocs de pierre.
+                        - Fais le tour du chantier de la cathédrale.
+                      explication: "Le maillet est en bois, pour ne pas abîmer le ciseau. Les nouvelles parties sont dessinées dans le style gothique du XVe siècle : de loin, on ne voit pas la différence."
+                    - type: quiz
+                      consigne: Va voir le château, puis réponds à Mathurin
+                      replique: "Le château est tout près, au bord de l'eau."
+                      texte: "Qui a fait reconstruire le château de Nantes à partir de 1466 ?"
+                      choix:
+                        - texte: "Napoléon Ier"
+                          reaction: "Il est passé à Nantes en 1808, mais le château était déjà bien vieux."
+                        - texte: "François II, duc de Bretagne"
+                          reaction: "Hmm… pense à ceux qui gouvernaient la Bretagne."
+                        - texte: "Jules Verne"
+                          reaction: "Lui, il a bâti des châteaux… dans ses romans !"
+                      solution: ['2']
+                      indices:
+                        - Sa fille s'appelait Anne.
+                        - Relis la page du château dans ton carnet.
+                      explication: "Le duc François II voulait un château solide et beau, digne d'un prince. Sa fille Anne de Bretagne est devenue deux fois reine de France, en épousant Charles VIII, puis Louis XII."
+                    - type: quiz
+                      consigne: Va voir la fontaine de la place Royale, puis réponds à Mathurin
+                      replique: "La place Royale est de l'autre côté de l'Erdre, vers le théâtre."
+                      texte: "Un dernier ouvrage de pierre et de bronze ! Tu as vu les personnages qui versent de l'eau, autour de la fontaine ? Que représentent-ils ?"
+                      choix:
+                        - texte: "Les mois de l'année"
+                          reaction: "Il en faudrait douze ! Compte encore."
+                        - texte: "Des pêcheurs de sardines"
+                          reaction: "Des sardines, dans une fontaine ? Ce n'est pas cela."
+                        - texte: "La Loire et des rivières"
+                          reaction: "Hmm… regarde ce qu'ils tiennent, et ce qui en coule."
+                      solution: ['3']
+                      indices:
+                        - De l'eau coule de leurs vases.
+                        - Relis la page de la place Royale dans ton carnet.
+                      explication: "La grande femme de marbre blanc représente Nantes. À ses pieds, il y a la Loire et quatre de ses affluents : l'Erdre, la Sèvre, le Cher et le Loiret. La fontaine a été inaugurée en 1865."
+                - id: tramway-decouverte
+                  niveaux: [decouverte]
+                  pnj: nantes/place-du-commerce
+                  titre: Le tramway sans chevaux
+                  introduction: "Tout le monde me demande où sont mes chevaux ! Trouve le billet tombé sur la place et lis-le : il t'aidera à me répondre. Ensuite, va voir le palais de la Bourse, juste à côté."
+                  conclusion: "Bravo, tu connais mon tramway ! Traverse maintenant le pont : Jeanne t'attend au marché, à la pointe de l'île."
+                  etapes:
+                    - type: dialogue
+                      consigne: Lis le billet de tramway, puis réponds à Auguste
+                      replique: "Cherchons d'abord ce billet : il doit être tout près."
+                      texte: "À ton avis, qu'est-ce qui fait avancer mon tramway ?"
+                      choix:
+                        - texte: "Une machine à vapeur"
+                          reaction: "Tu vois de la fumée ? Moi, je n'en fais pas !"
+                        - texte: "De l'électricité"
+                          reaction: "Pas encore ! Il n'y a aucun fil au-dessus de ma voiture."
+                        - texte: "De l'air comprimé"
+                          reaction: "Hmm… lis bien le billet avant de monter."
+                      solution: ['3']
+                      indices:
+                        - C'est quelque chose que tu respires.
+                        - On le serre très fort dans des réservoirs.
+                        - "Relis la fiche du billet de tramway : la réponse y est écrite."
+                      explication: "L'air est serré très fort dans des réservoirs. Quand on le libère, il pousse, comme l'air d'un ballon qu'on lâche. Pas de fumée, et pas de crottin sur les pavés !"
+                    - type: quiz
+                      consigne: Va voir le palais de la Bourse, puis réponds à Auguste
+                      replique: "Approche-toi du palais : sa page entrera dans ton carnet."
+                      texte: "Tu as vu les quatre hommes de pierre, au-dessus de l'entrée ? Qui sont-ils ?"
+                      choix:
+                        - texte: "Des marins célèbres"
+                          reaction: "Hmm… demande-toi pourquoi un port voudrait les honorer."
+                        - texte: "Des rois de France"
+                          reaction: "Tu leur vois une couronne ? Moi, non."
+                        - texte: "Des ducs de Bretagne"
+                          reaction: "Les ducs avaient leur château, un peu plus loin au bord de l'eau."
+                      solution: ['1']
+                      indices:
+                        - Nantes est un grand port.
+                        - Leur métier les emmenait loin de la terre.
+                        - "Relis la page du palais de la Bourse : la réponse y est écrite."
+                      explication: "Ce sont Jean Bart, Duguay-Trouin, Duquesne et Cassard, un marin né à Nantes. Ici, tout vient de la mer !"
+                - id: ile-au-milieu-de-la-ville
+                  niveaux: [decouverte]
+                  pnj: nantes/petite-hollande
+                  titre: L'île au milieu de la ville
+                  introduction: "Un voyageur m'a demandé son chemin, et il a perdu son plan ! Dis-moi d'abord si tu sais où tu es. Ensuite, retrouve ce plan pour moi."
+                  conclusion: "Merci ! Tu connais maintenant le cœur de Nantes. Fais donc le tour de l'île : tu verras de l'eau partout, et de bien belles maisons."
+                  etapes:
+                    - type: dialogue
+                      consigne: Réponds à la question de Jeanne
+                      replique: "Regarde autour de toi : qu'y a-t-il de chaque côté ?"
+                      texte: "Mon marché est sur l'île Feydeau. Quel fleuve coule tout autour ?"
+                      choix:
+                        - texte: "La Loire"
+                          reaction: "Hmm… regarde bien le plan, si tu le trouves."
+                        - texte: "La Seine"
+                          reaction: "La Seine ? Elle passe à Paris, pas ici !"
+                        - texte: "La Garonne"
+                          reaction: "Celle-là, elle coule à Bordeaux !"
+                      solution: ['1']
+                      indices:
+                        - C'est le plus long fleuve de France.
+                        - Son nom est écrit sur le plan perdu.
+                        - "Relis la fiche du plan : la réponse est dans son titre."
+                      explication: "À Nantes, la Loire se partage en plusieurs bras. Deux d'entre eux entourent l'île Feydeau. Au XXe siècle, on les comblera : aujourd'hui, on y marche à pied sec !"
+                    - type: collecte
+                      consigne: Rapporte à Jeanne le plan des bras de la Loire
+                      replique: "Il a dû s'envoler vers l'eau."
+                      texte: "As-tu retrouvé le plan de mon voyageur ?"
+                      reaction: "Avec ça, il ne retrouvera jamais son chemin !"
+                      solution: [nantes/cale-de-la-petite-hollande]
+                      indices:
+                        - Il n'est pas loin du marché.
+                        - Cherche là où les bateaux déchargent.
+                        - "Descends vers la cale, au bord de l'eau."
+                      explication: "Une cale est un quai en pente douce : les bateaux y déchargent, que l'eau soit haute ou basse. La marée remonte la Loire jusqu'à Nantes, à une cinquantaine de kilomètres de la mer."

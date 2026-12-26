@@ -11,9 +11,36 @@
  * par `lireTerrain()` ; `fusionnerReliefs()` assemble les reliefs des quartiers chargés.
  */
 
-/** Altitude du sol (m) en { x, z }. */
+/**
+ * Rampes d'une scène (plan, `rampes`, #665) : escaliers et galeries, bandes droites de `de` à `a` ([x, z]) larges de `largeur` m,
+ * dont le sol suit `profil` ([[m depuis `de`, altitude], …]). La grille du relief (10 m) ne sait faire ni un palier ni une
+ * volée étroite. Rendues prêtes à lire par hauteurSol().
+ */
+export function lireRampes(rampes = []) {
+    return rampes.map(({ de, a, largeur, profil }) => {
+        const longueur = Math.hypot(a[0] - de[0], a[1] - de[1]);
+        return { x: de[0], z: de[1], ux: (a[0] - de[0]) / longueur, uz: (a[1] - de[1]) / longueur, longueur, demi: largeur / 2, profil };
+    });
+}
+
+/** Altitude de la rampe qui passe en { x, z }, ou null. */
+function hauteurRampe(rampes, x, z) {
+    for (const r of rampes) {
+        const t = (x - r.x) * r.ux + (z - r.z) * r.uz;
+        if (t < 0 || t > r.longueur || Math.abs((z - r.z) * r.ux - (x - r.x) * r.uz) > r.demi) continue;
+        const k = r.profil.findIndex(([d]) => d >= t);
+        if (k <= 0) return r.profil.at(k)[1];
+        const [[ta, ya], [tb, yb]] = [r.profil[k - 1], r.profil[k]];
+        return ya + ((yb - ya) * (t - ta)) / (tb - ta);
+    }
+    return null;
+}
+
+/** Altitude du sol (m) en { x, z }. `relief.rampes` (lireRampes()) passe avant la grille. */
 export function hauteurSol(relief, x, z) {
     if (!relief) return 0;
+    const rampe = relief.rampes?.length ? hauteurRampe(relief.rampes, x, z) : null;
+    if (rampe !== null) return rampe;
     const { x0, z0, pas, nx, nz, altitudes: a } = relief;
     const fi = Math.min(Math.max((x - x0) / pas, 0), nx - 1.001);
     const fj = Math.min(Math.max((z - z0) / pas, 0), nz - 1.001);

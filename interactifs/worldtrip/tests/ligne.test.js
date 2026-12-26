@@ -12,7 +12,7 @@ import {
     pointsDuFerry, positionBateau, sansArticle, toitDuBateau, traversee, traverseePermise, vueFerry,
 } from '../src/logique/ferry.js';
 import {
-    ECART_ARRET, RAMPE, VITESSE_LIGNE, VITESSE_MAX, VITESSE_MIN, lireLigne, lireTrace, pointDuTrace, projeterSurTrace, raccourci,
+    ECART_ARRET, RAMPE, TRACTIONS, VITESSE_LIGNE, VITESSE_MAX, VITESSE_MIN, lireLigne, lireTrace, pointDuTrace, projeterSurTrace, raccourci,
 } from '../src/logique/ligne.js';
 import { RienAEcrire, rejoindrePermis } from '../src/logique/equipe.js';
 import { distance } from '../src/logique/proximite.js';
@@ -218,4 +218,27 @@ test('voiture sur le relief : altitude et pente sous ses essieux ; toit et empri
     assert.deepEqual([toit.min[1], toit.max[1]], [5 + CAISSE.bas, 5 + CAISSE.haut]);
     const coin = aBord({ x: 0, z: 0, angle: 0 }, { cote: CAISSE.demiLargeur, avant: CAISSE.avant });
     assert.deepEqual([toit.max[0], toit.max[2]], [coin.x, coin.z]);
+});
+
+test('traction (#662) : des chevaux par défaut, ou une automotrice ; seule la voiture change', () => {
+    const avec = (traction) => lireLigne({ vehicule: { ...PLAN.vehicule, traction } });
+    const attelee = lireLigne(PLAN);
+    assert.equal(attelee.forme, 'voiture');
+    for (const t of [undefined, null, '', 'chevaux', 'vapeur', 'toString', 3, {}]) assert.deepEqual(avec(t), attelee, `${t} : des chevaux`);
+    const seule = avec('automotrice');
+    assert.deepEqual({ ...seule, forme: 'voiture' }, attelee, 'mêmes arrêts, mots et tracé');
+    assert.deepEqual(traversee(seule, 'gare', 'phare'), traversee(attelee, 'gare', 'phare'));
+    for (const forme of Object.values(TRACTIONS)) assert.ok(GABARITS[forme].aTerre, `${forme} sans gabarit`);
+});
+
+test('gabarits : l’automotrice garde les places de la voiture attelée, sans la longueur de l’attelage', () => {
+    const { voiture, automotrice } = GABARITS;
+    for (const cle of ['plancher', 'places', 'compagnon', 'toit', 'conducteur', 'banquettes']) assert.deepEqual(automotrice[cle], voiture[cle], cle);
+    assert.equal(voiture.aTerre.emprise.avant, 6.9);
+    const { emprise } = automotrice.aTerre;
+    assert.ok(emprise.avant < voiture.aTerre.emprise.avant - 2);
+    const { reservoir: r, proue, conducteur, plancher } = automotrice;
+    assert.ok(proue <= emprise.avant && r.avant + r.rayon < proue, 'réservoir sur la plate-forme avant');
+    assert.ok(r.avant - r.rayon > conducteur.avant + 0.3, 'le conducteur tient derrière');
+    assert.ok(plancher + r.haut < CAISSE.haut - 0.3, 'sous le toit : pas de cheminée');
 });

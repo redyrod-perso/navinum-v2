@@ -18,8 +18,8 @@ import { el } from '../affichage/dom.js';
 import { chargerImage } from '../affichage/images.js';
 import { etatLocal } from '../etat.js';
 import {
-    TAILLE_NOM_LIEU, VUE_MINI, cadre as cadreDe, centreDe, glisser, lieuxANommer, nomsLisibles, pastilleDansCadre, rotationSurCarte,
-    voyageRapidePermis, zoomer,
+    TAILLE_NOM_LIEU, VUE_MINI, cadre as cadreDe, centreDe, glisser, lieuxANommer, nomsLisibles, pastilleDansCadre, placeEtiquette,
+    rotationSurCarte, voyageRapidePermis, zoomer,
 } from '../logique/carte.js';
 import { texteDistance } from '../logique/proximite.js';
 import { ouvrirPanneau } from './panneau.js';
@@ -134,28 +134,26 @@ function dessinCarte(carte, url, { noms = false, rond = false, ligne = [] } = {}
                 motif.lastChild.setAttribute('width', (5 * k).toFixed(2));
                 motif.lastChild.setAttribute('height', (14 * k).toFixed(2));
                 etiquettes = etat.fermes.map((f) => {
-                    const xs = f.polygone.map((p) => p[0]);
-                    const zs = f.polygone.map((p) => p[1]);
-                    const boite = { x0: Math.max(Math.min(...xs), carte.minX), x1: Math.min(Math.max(...xs), carte.maxX),
-                        z0: Math.max(Math.min(...zs), carte.minZ), z1: Math.min(Math.max(...zs), carte.maxZ) };
                     const nom = noms ? svg('text', { y: 16 * k, 'font-size': (14 * k).toFixed(2), 'text-anchor': 'middle', class: 'wt-carte__nom' }, f.nom) : null;
                     const etiquette = svg('g', {},
                         svg('g', { transform: `translate(0 ${noms ? -10 * k : 0}) scale(${(14 * k).toFixed(2)})` }, cadenas()), nom);
                     // Largeur du nom estimée (0,6 em par lettre) : il n'est écrit que s'il tient dans la partie visible
-                    return { boite, etiquette, nom, largeurNom: f.nom.length * 0.6 * 14 * k, polygone: svg('polygon', { points: points(f.polygone), fill: `url(#${id})` }) };
+                    return { contour: f.polygone, etiquette, nom, largeurNom: f.nom.length * 0.6 * 14 * k, polygone: svg('polygon', { points: points(f.polygone), fill: `url(#${id})` }) };
                 });
                 fermes.replaceChildren(...etiquettes.map((e) => svg('g', { class: 'wt-carte__ferme' }, e.polygone, e.etiquette)));
             }
-            // Cadenas (et nom sur la carte agrandie) au milieu de la partie visible du quartier (cadre ∩ plan ∩ quartier)
-            for (const { boite, etiquette, nom, largeurNom } of etiquettes) {
-                const x0 = Math.max(boite.x0, c.x);
-                const x1 = Math.min(boite.x1, c.x + c.largeur);
-                const z0 = Math.max(boite.z0, c.z);
-                const z1 = Math.min(boite.z1, c.z + c.hauteur);
-                const visible = x1 - x0 > 30 * k && z1 - z0 > 30 * k;
-                etiquette.style.display = visible ? '' : 'none';
-                if (visible) etiquette.setAttribute('transform', `translate(${((x0 + x1) / 2).toFixed(1)} ${((z0 + z1) / 2).toFixed(1)})`);
-                if (nom) nom.style.display = x1 - x0 > largeurNom + 8 * k ? '' : 'none';
+            // Cadenas (et nom sur la carte agrandie) dans la partie visible du quartier (cadre ∩ plan ∩ polygone, #663)
+            const cleCadre = `${cleFermes}|${c.x.toFixed(0)},${c.z.toFixed(0)},${c.hauteur.toFixed(0)}`;
+            if (cleCadre !== cles.cadre) {
+                cles.cadre = cleCadre;
+                const boite = { x0: Math.max(carte.minX, c.x), x1: Math.min(carte.maxX, c.x + c.largeur),
+                    z0: Math.max(carte.minZ, c.z), z1: Math.min(carte.maxZ, c.z + c.hauteur) };
+                for (const { contour, etiquette, nom, largeurNom } of etiquettes) {
+                    const place = placeEtiquette(contour, boite, { voulue: nom ? largeurNom + 8 * k : 30 * k, haut: (nom ? 42 : 24) * k, minimum: 30 * k });
+                    etiquette.style.display = place ? '' : 'none';
+                    if (place) etiquette.setAttribute('transform', `translate(${place.x.toFixed(1)} ${place.z.toFixed(1)})`);
+                    if (nom) nom.style.display = place && place.largeur >= largeurNom + 8 * k ? '' : 'none';
+                }
             }
         },
     };

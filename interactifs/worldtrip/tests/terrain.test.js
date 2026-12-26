@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import {
-    dansPolygone, distanceBord, fusionnerReliefs, hauteurSol, lireTerrain, touchePolygone,
+    dansPolygone, distanceBord, fusionnerReliefs, hauteurSol, lireRampes, lireTerrain, touchePolygone,
 } from '../src/logique/terrain.js';
 import { touche, obstaclesAuSol } from '../src/logique/deplacement.js';
 import { NIVEAU_MER } from '../src/logique/terrain.js';
@@ -162,4 +162,17 @@ test('Marseille : chaque quartier d’outils/ign/quartiers.json a son modèle, s
     }
     // ni modèle ni terrain de la grande scène dans le build
     assert.equal(existsSync(new URL('../public/modeles/marseille.glb', import.meta.url)), false);
+});
+
+test('rampes (#665) : le sol suit leur profil exact dans la bande, la grille ailleurs ; ordre des bouts et biais indifférents', () => {
+    const plat = { x0: 0, z0: 0, pas: 10, nx: 5, nz: 5, altitudes: new Array(25).fill(2) };
+    const rampes = lireRampes([
+        { de: [10, 20], a: [30, 20], largeur: 4, profil: [[0, 2], [5, 6], [9, 6], [20, 12]] },
+        { de: [30, 40], a: [24, 32], largeur: 2, profil: [[0, 1], [10, 0]] },
+    ]);
+    const relief = { ...plat, rampes };
+    for (const [x, z, y] of [[10, 20, 2], [12.5, 21.9, 4], [17, 18.1, 6], [30, 20, 12], [27, 36, 0.5], [9.9, 20, 2], [17, 22.1, 2], [30.1, 20, 2]]) {
+        assert.ok(Math.abs(hauteurSol(relief, x, z) - y) < 1e-9, `${x}, ${z} : ${hauteurSol(relief, x, z)} au lieu de ${y}`);
+    }
+    assert.equal(hauteurSol({ ...plat, rampes: lireRampes() }, 17, 20), 2, 'scène sans rampe');
 });

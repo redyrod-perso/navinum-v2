@@ -12,7 +12,7 @@
  */
 import { assiette } from '../logique/ferry.js';
 import { APPARENCES, pieceVisible } from '../logique/voyage.js';
-import { cadence, distanceDetail, modeleDe } from '../logique/personnages.js';
+import { cadence, distanceDetail, modeleDe, niveauDetail } from '../logique/personnages.js';
 import PERSONNAGES from '../personnages.json';
 import {
     FORMES_CIRCUIT, SILHOUETTES, balancement, bouffee, claquement, foule, habitants, lesPlusProches, lireVie, passants, phaseDe, positionCircuit, positionPassant,
@@ -20,6 +20,7 @@ import {
 } from '../logique/vie.js';
 import { PORTEE_ANIMATION, creerFormes } from './circulation.js';
 import { colorer } from './figurants.js';
+import { creerPostes } from './postes.js';
 
 // Classes du moteur, données par monde.js (`babylon`) : ce module n'importe rien de @babylonjs, si bien que le morceau
 // vendor-babylon du build reste le même fichier (ses exports ne changent ni de liste ni d'ordre).
@@ -47,11 +48,12 @@ const VENT = { x: 0.8, z: -0.6 };
  * src/logique/personnages.js modeleDe()) ; `sol(x, z)` : hauteur du sol ;
  * `lineaire(rgb)` : couleur du plan → Color3 ; `decors` : conteneurs déjà installés des modèles des quartiers ;
  * `babylon` : { Matrix, CreateBox, Mesh, PBRMaterial, Vector3 } du moteur.
- * Rend { regler(cran, reduit), image(secondes, camera), ajouterDecor(conteneur), get compte } .
+ * Rend { regler(cran, reduit), image(secondes, camera), ajouterDecor(conteneur), matieres, get compte }.
  */
 export function creerVie(scene, { plan, modeles, sol, lineaire, decors = [], babylon }) {
     ({ Matrix, CreateBox, Mesh, PBRMaterial } = babylon);
     const vie = lireVie(plan);
+    const matieresAvant = new Set(scene.materials);
     const couleurs = plan.couleurs ?? {};
     const matiere = (nom, rgb, alpha = 1) => {
         const m = new PBRMaterial(nom, scene);
@@ -227,6 +229,10 @@ export function creerVie(scene, { plan, modeles, sol, lineaire, decors = [], bab
         noeud.setEnabled(false);
         return { v, circuit, forme: FORMES_CIRCUIT[circuit.forme], noeud, animer, phase: i * 1.7 };
     });
+    // Groupes à leur poste (#666) : figés, en quelques maillages chacun ; les plus proches seulement, allégés de loin
+    const postes = creerPostes(scene, vie.postes, { modeles, sol, couleurs, lineaire, babylon });
+    let nbPostes = 0;
+    let seuil = 0;
     let circulent = [];
     let nbCircuits = 0;
     let prochaineReleve = 0;
@@ -241,6 +247,11 @@ export function creerVie(scene, { plan, modeles, sol, lineaire, decors = [], bab
         const proches = new Set(lesPlusProches(places, camera, nbCircuits)
             .filter((i) => Math.hypot(places[i].x - camera.x, places[i].z - camera.z) < portee));
         circulent = posesVehicules.filter((_, i) => proches.has(i));
+        const pres = new Set(lesPlusProches(vie.postes, camera, nbPostes));
+        postes.forEach((p, i) => {
+            const d = Math.hypot(vie.postes[i].x - camera.x, vie.postes[i].z - camera.z);
+            p.montrer(pres.has(i) && d < portee ? niveauDetail(d, seuil, p.montre) : 'aucun');
+        });
         posesVehicules.forEach((p, i) => { if (p.noeud.isEnabled(false) !== proches.has(i)) p.noeud.setEnabled(proches.has(i)); });
     };
     const poserVehicule = ({ v, circuit, forme, noeud, animer, phase }, secondes, camera) => {
@@ -270,9 +281,11 @@ export function creerVie(scene, { plan, modeles, sol, lineaire, decors = [], bab
             sil.fusion.removeLODLevel(sil.loin);
             sil.fusion.addLODLevel(distanceDetail(cran), sil.loin);
         }
-        const n = foule(cran, { reduit, trajets: vie.trajets.length, cercles: vie.mouettes.length, circuits: vehicules.length });
+        const n = foule(cran, { reduit, trajets: vie.trajets.length, cercles: vie.mouettes.length, circuits: vehicules.length, postes: postes.length });
         nbPassants = n.passants;
         nbCircuits = n.circuits;
+        nbPostes = n.postes;
+        seuil = distanceDetail(cran) / 2; // un groupe compte jusqu'à 8 personnes : détaillé de tout près seulement
         prochaineReleve = 0;
         if (!tous) montrerPassants(passantsDuCran(nbPassants));
         for (const sil of silhouettes) {
@@ -340,8 +353,10 @@ export function creerVie(scene, { plan, modeles, sol, lineaire, decors = [], bab
         regler,
         image,
         ajouterDecor,
-        /** Pour les essais (`?debug`) : passants, mouettes, bateaux du décor, véhicules en circuit affichés. */
-        get compte() { return { passants: noeuds.size, mouettes: nbMouettes, bateaux: bateaux.length, circuits: circulent.length }; },
+        /** Matières créées ici, qui ne changent plus : monde.js les fige avec celles du décor (#666). */
+        matieres: scene.materials.filter((m) => !matieresAvant.has(m)),
+        /** Pour les essais (`?debug`) : passants, mouettes, bateaux du décor, véhicules en circuit et groupes à leur poste affichés. */
+        get compte() { return { passants: noeuds.size, mouettes: nbMouettes, bateaux: bateaux.length, circuits: circulent.length, postes: postes.filter((p) => p.montre !== 'aucun').length }; },
         /** Pour les essais : { id du circuit, forme, x, z } de chaque véhicule affiché. */
         get circulation() { return circulent.map(({ circuit, noeud }) => ({ id: circuit.id, forme: circuit.forme, x: noeud.position.x, z: noeud.position.z })); },
         /** Pour les essais : distance de passage à la version allégée des passants (m), null sans version allégée. */

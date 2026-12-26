@@ -293,6 +293,24 @@ def vase(a, couleur, cx, cz, y, haut=1.3):
     revolution(a, 'couleurs', couleur, cx, cz, [(0.13 * k, y), (0.34 * k, y + 0.6 * k), (0.2 * k, y + 0.95 * k), (0.0, y + 1.3 * k)], 5)
 
 
+def membre(a, couleur, p, q, r0, r1, cotes=6):
+    """Bras, jambe ou queue de dauphin (#665) : tronc de cône entre les points 3D p et q, rayons r0 et r1, bouts arrondis."""
+    d = [q[i] - p[i] for i in range(3)]
+    lg = math.sqrt(sum(c * c for c in d)) or 1.0
+    d = [c / lg for c in d]
+    ref = (0.0, 1.0, 0.0) if abs(d[1]) < 0.9 else (1.0, 0.0, 0.0)
+    e1 = (d[1] * ref[2] - d[2] * ref[1], d[2] * ref[0] - d[0] * ref[2], d[0] * ref[1] - d[1] * ref[0])
+    n = math.sqrt(sum(c * c for c in e1))
+    e1 = tuple(c / n for c in e1)
+    e2 = (d[1] * e1[2] - d[2] * e1[1], d[2] * e1[0] - d[0] * e1[2], d[0] * e1[1] - d[1] * e1[0])
+    rangs = ((-r0 * 0.6, r0 * 0.6), (0.0, r0), (lg, r1), (lg + r1 * 0.6, r1 * 0.6))
+    s = [tuple(p[i] + d[i] * t + r * (e1[i] * math.cos(2 * math.pi * k / cotes) + e2[i] * math.sin(2 * math.pi * k / cotes)) for i in range(3))
+         for t, r in rangs for k in range(cotes)]
+    faces = [(j * cotes + k, j * cotes + (k + 1) % cotes, (j + 1) * cotes + (k + 1) % cotes, (j + 1) * cotes + k)
+             for j in range(3) for k in range(cotes)]
+    a.ajouter('couleurs', couleur, s, faces + [tuple(range(cotes))[::-1], tuple(range(3 * cotes, 4 * cotes))], None)
+
+
 def statue(a, couleur, cx, cz, y, haut, cap=0.0, bras='baisses', attribut=None):
     """Figure debout de `haut` m, tournée vers `cap` (direction (sin, cos) en (x, z)) : drapé, buste, tête, bras.
     `bras` : 'baisses', 'plie' ou 'tendu' (bras droit vers l'avant) ; `attribut` : 'rame' ou 'caducee'."""

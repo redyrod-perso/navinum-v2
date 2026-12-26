@@ -1625,6 +1625,9 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   déterministe). Un fleuve à quais hauts, un pont praticable et une ville trop grande pour être montrée entière ont
   demandé trois ajouts, décrits dans `interactifs/worldtrip/outils/README.md`. Une scène inachevée porte
   `"enPreparation": true` dans son plan : elle s'ouvre par `?scene=<id>` et n'est pas proposée dans l'admin.
+- **Une rivière qui n'existe plus** (Nantes, #659) : les données d'aujourd'hui ne l'ont pas, une carte ancienne la montre avec des
+  dizaines de mètres de décalage. Calez-la sur des angles de façades encore debout, annoncez l'écart mesuré, et gardez une île comme une
+  règle du fichier de retouches. Méthode : `interactifs/worldtrip/outils/README.md`.
 - **Reconstituer un état ancien** (Bordeaux en 1880, #552) : gardez les données d'aujourd'hui intactes et écrivez chaque
   écart dans un fichier de règles, avec sa raison et sa source ; ce qui n'est pas trouvé porte `provisoire`, et un test
   l'exige. Un relevé d'altitude mêle l'eau et la terre au bord d'un fleuve : vérifiez que le haut du quai est régulier et
@@ -1646,7 +1649,10 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   (`createInstance`) coûte un appel de dessin par forme, pas par véhicule. Un personnage qui ne bouge pas (voyageur assis,
   cocher) n'a besoin ni de squelette ni d'animation : posez ses os une fois, lisez les sommets (`getPositionData(true)`), puis
   fusionnez. Vérifiez les tours complets sur les vrais terrains dans un test : obstacles, rails, arrêts, départ du joueur.
-  Exemples : `interactifs/worldtrip/src/scene/figurants.js` et `circulation.js`.
+  Exemples : `interactifs/worldtrip/src/scene/figurants.js`, `circulation.js` et `postes.js`.
+- **Figez les matières qui ne changent plus** (#666, `material.freeze()`) : sinon Babylon.js les revérifie toutes à chaque image, jusqu'à 4 ms de
+  processeur avec une foule. Dégelez-les le temps d'une image à chaque changement de réglage (ombres, lumière). Pour trouver ce
+  genre de coût, un profil de Chrome (`Profiler` du protocole DevTools) vaut mieux que masquer les objets un par un.
 - **Une brume trop présente** (#593) : allongez d'abord la distance d'affichage, c'est souvent moins cher qu'on ne croit si le lointain est
   en version allégée ; mesurez avant de renoncer. Faites commencer la brume à la moitié de cette distance. Bornez à part ce qui redessine
   la scène (miroir de l'eau, occlusion à l'écran) : ces effets n'ont pas besoin de voir aussi loin, et ce gain peut payer toute

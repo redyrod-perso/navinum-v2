@@ -19,6 +19,8 @@ Clés d'une ville :
 - `niveau_eau` : altitude NGF (m) du plan d'eau, retranchée de toutes les altitudes : l'eau du jeu est à 0 m ;
 - `berges` : vrai si le quai domine l'eau de plusieurs mètres (fleuve) : le relief du haut du quai est prolongé d'une
   case sur l'eau (terrain.prolonger_berges()), sinon la grille de 10 m ferait descendre le quai en pente vers l'eau ;
+- `bras_etroits` (#659) : vrai si un bras d'eau ou la pointe d'une île peut passer entre deux points du relief (10 m) : les
+  cases que traverse le bord de l'eau sont alors affinées, même quand leurs quatre coins sont du même côté ;
 - `facades` : couleurs des façades ;
 - `couleur_eau` : couleur (linéaire) de l'eau des modèles (#552), absente : celle de la mer ;
 - `bateaux` : `pas` (m entre deux places de barque le long des quais), `voiliers` (nombre de grands voiliers), `cap`
@@ -63,6 +65,26 @@ VILLES = {
                              [400, -80], [540, 100], [560, 180], [230, 180], [150, -30], [60, -250], [10, -450], [0, -600],
                              [20, -800], [90, -1000]]},
         # 2,1 × 2,6 km : 2 px/m feraient 21 Mpx à garder en mémoire sur un téléphone
+        'carte': {'echelle': 1.25},
+    },
+    'nantes': {
+        'dossier': os.path.join(ICI, 'nantes'),
+        'extrait': 'extrait.json',
+        # De la butte Sainte-Anne (sud-ouest) à la cathédrale (nord-est), l'île Feydeau au milieu
+        'zone': (47.2009, -1.5800, 47.2200, -1.5460),
+        'origine': (47.2132, -1.5577),  # place du Commerce
+        'eau': 'Ecoulement naturel',
+        # Hypothèse de dessin, pas un fait (#658) : la Loire du RGE ALTI est à -0,6 m NGF, mais elle a beaucoup baissé
+        # depuis 1880 ; les quais sont vers 7 m NGF
+        'niveau_eau': 3.0,
+        'berges': True,
+        'bras_etroits': True,
+        'couleur_eau': (0.16, 0.16, 0.115),  # la Loire, chargée de sable et de vase
+        # Pierre claire et enduits : teintes plausibles, sans source (#658)
+        'facades': ['#efe9da', '#e6dcc6', '#d9cfba', '#f3eee2', '#ddd5c6', '#cfc7b6', '#eae0cc', '#d5cbb4'],
+        'bateaux': {'pas': 16.0, 'voiliers': 9, 'ecart': 60.0,
+                    # Au large du quai de la Fosse : les bras de la ville, étroits et coupés de ponts, n'ont que des barques
+                    'zone': [[-420, 330], [-420, 400], [-900, 640], [-1150, 830], [-1150, 760], [-800, 520]]},
         'carte': {'echelle': 1.25},
     },
 }

@@ -190,9 +190,11 @@ départ, ses emplacements, sa sortie et leurs chemins, et que le manifeste est �
 | `cordage` | rouleau de cordage de chanvre (#493) |
 | `billet` | billet de tramway contre un pavé, bien plus grand que nature (#557) |
 | `baril` | baril de pruneaux ouvert (#557) |
-| `plan` | plan du bassin à flot, déroulé sur une caisse (#557) |
+| `plan` | plan d'un fleuve et d'un bassin, déroulé sur une caisse (#557) |
 | `fagot` | fagot de merrain, lié par deux cordes (#557) |
 | `barrique` | barrique cerclée, debout (#557) |
+| `feuilles` | feuilles de fer-blanc empilées, une boîte ronde dessus (#667) |
+| `maillet` | maillet et ciseau du tailleur, sur un bloc de pierre (#667) |
 
 | Apparence (`apparence`) | Personnage teint (`APPARENCES` de `voyage.js`) |
 |---|---|
@@ -1011,6 +1013,8 @@ inchangés). Manifeste **0.25.3**.
 - **Montée contre un mur** (`monteeVoulue()`, `lisserMontee()`) : si un mur laisse moins de 1,6 m de recul
   (`RECUL_COURT`), la caméra monte par pas (jusqu'à `TANGAGE_MAX`) au premier tangage qui dégage la vue, en ~0,4 s ;
   le recul est toujours recalculé pour le tangage affiché.
+- **Montée dans une pente** (`monteePente()`, #665) : en descendant un escalier, le sol remonte derrière le personnage ; la
+  caméra monte de ce qu'il faut pour rester à 1 m au-dessus de lui (`GARDE_SOL`), avec le même lissage.
 - **Personnage** (`src/logique/deplacement.js`) : à chaque petit pas bloqué, `avancer()` garde, parmi le pas tourné de
   22,5°, 45° ou 67,5° (raccourci d'autant) et ses parts en x et en z, le pas libre qui avance le plus : on **longe un
   mur de biais** au lieu de s'y arrêter (avant, pousser à 30° contre une façade de biais bloquait net), et l'on
@@ -1376,8 +1380,9 @@ src/scene/monde.js        Babylon.js : moteur, lumières, modèles, personnage, 
                           projection des repères, boucle de rendu, qualité
 src/scene/vie.js          Babylon.js : vie de la ville (#494) : passants (instances de silhouettes animées), bateaux du décor
                           qui tanguent, pavillons, vapeurs et fumée, mouettes
-src/scene/vehicule.js     Babylon.js : ferry-boat (#492) et voiture à chevaux (#555)
+src/scene/vehicule.js     Babylon.js : ferry-boat (#492), voiture à chevaux (#555) et automotrice (#662)
 src/scene/circulation.js  Babylon.js : fiacres, charrettes, gabares et voiliers en circuit (#558), des instances
+src/scene/postes.js       Babylon.js : groupes immobiles d'un marché ou d'un chantier, étals, paniers, sacs (#666)
 src/scene/figurants.js    Babylon.js : humains figés dans une pose (#558) : voyageurs assis, cochers, matelots
 src/interface/commandes.js  écoute du clavier, de la souris et du toucher
 src/ecrans/       chargement, tutoriel (#581), conseil (bulles, #582), exploration (HUD en éléments séparés, mission, repères, bouton d'action, joystick), panneau (<dialog>),
@@ -1893,7 +1898,8 @@ même forme ; embarquement, état partagé, bulles et panneaux sont communs et n
   arrets, desserte }` ; un arrêt = `{ id, nom, passeur: { x, z, angle }, arrivee: { x, z, angle } }`. La voiture s'arrête sur
   le tracé, à la hauteur du cocher ; un arrêt incomplet, en double ou à plus de 12 m du tracé est ignoré, et il en faut deux.
   `desserte` = `{ <niveau>: [ids] }` : arrêts desservis à un niveau de difficulté, tous si le niveau n'y est pas. Couleurs
-  facultatives : `couleurs.voiture`, `voitureBois`, `voitureToit`, `voitureFer`, `cheval`, `crin`. Une scène avec un `ferry`
+  facultatives : `couleurs.voiture`, `voitureBois`, `voitureToit`, `voitureFer`, `cheval`, `crin` (et `voitureReservoir`, #662).
+  `traction` (#662) : `chevaux` par défaut, ou `automotrice`. Une scène avec un `ferry`
   garde son ferry.
 - **Bordeaux** : Quinconces, Place de la Bourse, Pont de pierre, Saint-Michel, sur les rails de `1880.json` (un test compare
   les deux tracés), 138 s d'un bout à l'autre. En **Découverte**, les deux arrêts du cœur du port.
@@ -2534,3 +2540,223 @@ personnage court à 12 m/s (au lieu de 4,6) pendant 3,9 s, avec le son bionique 
 - **Le joueur garde la main** : s'il tourne la caméra, elle ne bouge plus seule jusqu'à la super course suivante. Mouvements
   réduits : pas de plan de drone.
 - **Tests** : `tests/drone.test.js`. Manifeste **0.71.0**. Socle et librairie : rien.
+
+## Lot 9, partie 1/9 : Nantes, chaîne IGN, terrain et bras de la Loire (#659)
+
+Troisième grand voyage, « Nantes vers 1880 » (#658), par la chaîne de Bordeaux. Les maisons sont encore celles **d'aujourd'hui** ;
+l'eau est celle d'avant les comblements. La reconstitution (#660), les monuments (#661, #664, #665), le tramway (#662), la carte
+(#663), la vie (#666) et les missions (#667) viennent ensuite.
+
+- **Eau de 1880** : bras de la Bourse, bras de l'Hôpital et bas de l'Erdre relevés sur la carte de l'état-major, calée sur 47 angles de
+  façades encore debout (écart médian 12 m, 20 m pour neuf points sur dix). Six bâtiments posés dessus sont ôtés. Méthode et
+  règles nouvelles de la chaîne (`iles`, `touche_bassin`, `bras_etroits`) : `outils/README.md`.
+- **Niveau de l'eau** : 3 m NGF, une **hypothèse de dessin** (la Loire d'aujourd'hui, à -0,6 m, a beaucoup baissé). Quais 3 à 5 m au-dessus.
+- **Île Feydeau** entourée d'eau, atteinte à pied par deux ponts ; trois autres passent l'Erdre (la suite : #660).
+- **Scène** `src/scenes/nantes/plan.json`, `enPreparation` jusqu'à #667 : ouverte par `?scene=nantes` seulement. Origine place du
+  Commerce. La zone d'extraction descend jusqu'à 47,2009 : l'escalier Sainte-Anne était hors de celle de #658.
+- **Moteur du jeu : rien.** Marseille et Bordeaux reconstruites donnent les mêmes octets que les ressources publiées.
+- **Tests** (`tests/nantes.test.js`, terrains écrits par Python, donc joués aussi en CI) : île entourée d'eau, aucun bâtiment sur les
+  bras, cinq ponts passés à pied dans les deux sens, aucun creux à terre, quai qui arrête à moins de 1,5 m du bord tous les 10 m,
+  emplacements libres, poids. Manifeste **0.72.0**. Socle et librairie : rien.
+
+| Quartier | Détaillé | Allégé | Terrain |
+|---|---|---|---|
+| `q1` Le cœur du port | 4,3 Mo | 1,0 Mo | 58 Ko (723 obstacles) |
+| `q2` Le quai de la Fosse | 3,4 Mo | 0,9 Mo | 88 Ko (626 obstacles) |
+| `q3` Graslin et la place Royale | 2,8 Mo | 0,8 Mo | 36 Ko (500 obstacles) |
+| `q4` Le château et la cathédrale | 2,7 Mo | 0,7 Mo | 29 Ko (438 obstacles) |
+
+En tout 16,9 Mo publiés. Fluidité (`outils/mesure/parcours.mjs --scene nantes --angle gl`, Chrome sans tête, carte intégrée) : 60 i/s sur
+ordinateur en cran « haute » (carte graphique 8 à 12 ms, 133 à 238 k triangles), 30 i/s en téléphone approché, cran « basse » (3 à 4 ms).
+
+## Lot 9, partie 2/9 : Nantes, reconstitution, quais, ponts, port et chemin de fer (#660)
+
+Tout est dans `outils/ign/nantes/1880.json` (règles, raisons, sources) et `outils/blender/nantes.py` (ce qui se dessine).
+
+- **Bâti** : hangars et kiosques des quais ôtés ; Salorges et pied de la butte Sainte-Anne (reconstruits après 1943) refaits en rangs de
+  maisons basses, d'après la carte de l'état-major. Ailleurs la parcelle reste, et l'immeuble d'après 1880 rend la hauteur de ses voisins
+  d'alors. Près de la moitié des bâtiments n'ont pas d'`annee` : la condition `sans_annee` les soumet à la même règle (églises, château,
+  Bourse et théâtre Graslin épargnés).
+- **Ponts** : quatre sur l'Erdre (un quatrième se lit sur la carte ; celui de l'embouchure suit maintenant la voie ferrée), deux vers l'île
+  Feydeau, deux vers l'île Gloriette, **fermés par une barrière** (`ferme`) : on n'y va pas (#658, décision 6).
+- **Chemin de fer et tramway** (`rails`) : une voie chacun, le long des quais. Le quai n'a que 11 m au plus étroit : les deux gabarits y
+  passent, à 3,3 m d'axe en axe au moins. Le tracé du tramway est supposé ; #662 y fera rouler la voiture.
+- **Gares** (`abris`, forme `gare`, toits recopiés dans `toits` du plan) : la Bourse et les Salorges, à leur place sur la carte.
+- **Port** : trois-mâts au quai de la Fosse, gabares dans les bras, marchandises, bornes, réverbères à gaz ; cale de la Petite-Hollande.
+  Aucune grue : leur présence en 1880 n'est pas établie.
+- **Rive sud** : berge, prés, maisons et arbres, un décor sans obstacle, hors du contour (`rive_sud()`).
+- **`outils/blender/port.py`** : formes communes aux ports (rive, navires, toits de toile ou d'ardoise, `abris`), sorties de
+  `bordeaux.py`. Marseille et Bordeaux reconstruites : mêmes octets.
+- **Tests** (`tests/nantes.test.js`) : sources, hauteurs, voies libres, gares dont on fait le tour, barrières, cale, navires. Manifeste
+  **0.73.0**. Moteur du jeu, socle et librairie : rien.
+
+| Quartier | Détaillé | Allégé | Terrain |
+|---|---|---|---|
+| `q1` Le cœur du port | 4,6 Mo | 1,2 Mo | 62 Ko (800 obstacles) |
+| `q2` Le quai de la Fosse | 4,0 Mo | 1,1 Mo | 100 Ko (922 obstacles) |
+| `q3` Graslin et la place Royale | 2,8 Mo | 0,8 Mo | 37 Ko (506 obstacles) |
+| `q4` Le château et la cathédrale | 2,8 Mo | 0,7 Mo | 30 Ko (449 obstacles) |
+
+En tout 18,1 Mo publiés. Fluidité (mêmes conditions qu'à la partie 1, vues fixes d'environ une seconde) : 60 i/s sur ordinateur en cran « haute »
+(carte graphique 5 à 12 ms, 77 à 255 k triangles), 30 i/s en téléphone approché, cran « basse » (3 à 7 ms, 44 à 100 k triangles).
+
+## Lot 9, partie 3/9 : Nantes, monuments (1) (#661)
+
+Quatre ensembles faits à la main, sur le modèle de Bordeaux (#553) : section `monuments` de `outils/ign/nantes/1880.json` (raisons, sources,
+emprises) et un script chacun dans `outils/blender/monuments/`.
+
+- **Palais de la Bourse** (`palais_de_la_bourse.py`) : l'emprise s'arrête au décrochement des murs latéraux de l'IGN, limite de la partie
+  ouest de 1889-1891. Quatre colonnes doriques et quatre marins sur la place, dix colonnes et dix statues à l'ouest, horloge de 1857.
+- **Maisons de l'île Feydeau** (`ile_feydeau.py`) : quatre îlots, 46 maisons, une pièce par maison. Un côté sans voisin devient une façade.
+  Arcades de granit, tuffeau, balcons de fer, visages sculptés tous du même dessin calme (des aplats : un relief à facettes les
+  déformait). `PENTES` : cinq maisons s'inclinent, de moins de 2 %.
+- **Marché de la Petite-Hollande** (`marche_petite_hollande.py`) : la forme de la halle se lit sur trois vues de 1890 à 1905 (haute nef, deux
+  bas-côtés, baies cintrées). Le grand mur du quai en hémicycle est réduit à son parapet (`murs`), en haut d'une cale qui fait maintenant
+  le tour de la pointe : le relief, au pas de 10 m, ne sait pas faire deux quais l'un au-dessus de l'autre.
+- **Sainte-Croix** (`eglise_sainte_croix.py`) : hauteurs relevées sur une lithographie, 45 m jusqu'à la croix ; quatre cadrans, huit anges à
+  trompette. `silhouette` : on la voit de loin (`lointain` du plan, `modeles/nantes-lointain.glb`).
+- **Tests** (`tests/nantes.test.js`) : aucun bâtiment de l'IGN sous un monument, accès à pied, colonnes, statues et visages comptés, budget de
+  triangles et de poids. Manifeste **0.74.0**. Moteur du jeu, socle et librairie : rien.
+
+| Quartier | Détaillé | Allégé | Terrain |
+|---|---|---|---|
+| `q1` Le cœur du port | 9,5 Mo | 1,2 Mo | 61 Ko |
+| `q2` Le quai de la Fosse | 4,0 Mo | 1,1 Mo | 99 Ko |
+| `q3` Graslin et la place Royale | 2,8 Mo | 0,8 Mo | 36 Ko |
+| `q4` Le château et la cathédrale | 2,8 Mo | 0,7 Mo | 29 Ko |
+
+Silhouette de Sainte-Croix : 39 Ko. En tout 23,1 Mo publiés. Le `q1` reste sous la limite de 11,67 Mo, mais il ne lui reste que 2,2 Mo pour
+les parties suivantes ; l'île Feydeau en fait l'essentiel (62 000 triangles). Fluidité (mêmes conditions) : 60 i/s sur ordinateur en cran « haute »
+(carte graphique 11 à 13 ms, 364 à 421 k triangles), 30 i/s en téléphone approché, cran « basse » (4 à 6 ms, 162 à 223 k triangles).
+
+## Lot 9, partie 4/9 : Nantes, tramway à air comprimé (#662)
+
+La voiture d'une ligne (#555) peut rouler **sans chevaux** : une option du plan, `vehicule.traction`, sans nom de ville dans le moteur.
+
+- **`traction`** : `chevaux` par défaut (une valeur inconnue aussi) ou `automotrice`. `lireLigne()` en tire la `forme` de la voiture, donc
+  son gabarit (`GABARITS.automotrice` de `src/logique/ferry.js`). Embarquement, arrêts, trajets, places et ronde ne changent pas.
+- **Automotrice** (`construireVoiture()`) : la même caisse, sans attelage. La plate-forme avant est plus longue et porte un réservoir
+  cylindrique debout devant le conducteur, sous le toit : ni cheminée, ni fumée. 9 m au lieu de 11. Couleur : `couleurs.voitureReservoir`.
+  `fuseau()` et `facettes()` ont une option `endroit` : sans elle, un maillage se voit de l'intérieur (c'est le cas des chevaux, laissés tels quels).
+- **Ligne de Nantes** : Sainte-Anne, Quai de la Fosse, Place du Commerce, Bouffay, Château, sur les rails de #660 (un test compare les deux
+  tracés). 2,4 km en 205 s, à 12 m/s : c'est le temps du jeu, pas une vitesse d'époque. En **Découverte** : Place du Commerce et Bouffay.
+- **Texte du conducteur** : seulement les faits de #658 (ouverture en février 1879, air comprimé, eau très chaude de la « bouillotte »).
+  **Plausible, jamais présenté comme un fait** : forme et couleur de la voiture, noms et places des arrêts, tracé.
+- **Bordeaux et Marseille : rien ne change**, la voiture attelée et le ferry-boat ont exactement les mêmes sommets qu'avant. Les voyageurs
+  assis à bord viennent avec la vie de la ville (#666), les arrêts sur la carte avec #663.
+- **Tests** : `tests/ligne.test.js` (réglage, gabarits), `tests/vehicule-scene.test.js` (la voiture en 3D, sans affichage), `tests/nantes.test.js`
+  (elle ne touche rien d'un bout à l'autre dans les deux sens, arrêts accessibles à pied) ; partie à deux :
+  `tests/parties/specs/worldtrip.spec.js`. Manifeste **0.75.0**. Socle et librairie : rien.
+
+## Lot 9, partie 5/9 : Nantes, carte, plaques de rue, voyage rapide et quartiers à ouvrir (#663)
+
+Comme Bordeaux (#556), par les mêmes écrans et les mêmes scripts ; une seule correction du moteur, l'étiquette des quartiers fermés.
+
+- **Carte** : `python3 outils/ign/carte.py nantes` dessine `images/nantes-carte.webp` (0,29 Mo, 1,25 px par mètre) : les bras de la Loire,
+  l'Erdre, l'île Feydeau, les ponts et la voie ferrée. La ligne du tramway et ses arrêts viennent de `vehicule`, selon le niveau.
+- **Voyage rapide** : 15 lieux, au moins deux par quartier, libres sur les vrais terrains et tous atteints à pied depuis le départ. Trois repères
+  seulement nommés : gare de la Bourse, basilique Saint-Nicolas, cours de la République.
+- **Quartiers** (`ouvreApres`) : le quai de la Fosse après une mission ; Graslin et le château après deux. En **Découverte**, on reste au
+  cœur du port (`niveaux`). Sans mission dans la destination, tout est ouvert (#667 les apporte).
+- **Étiquette d'un quartier fermé** (cadenas et nom, toutes les villes) : posée dans la partie visible **du quartier** (`placeEtiquette()`), et non
+  au milieu de sa boîte englobante. À Nantes, dont les quartiers sont en biais, « Le quai de la Fosse » s'écrivait sur la place du Commerce.
+- **Noms de 1880** : section `rues` de `outils/ign/nantes/1880.json`. Source principale : les *Notices sur les rues de Nantes* d'Édouard Pied
+  (1906), qui datent les changements de noms ; le *Guide à Nantes* de 1886 et Wikipédia les recoupent. Chaque rue renommée a sa source et
+  sa raison (rue de Verdun : Haute-Grande-Rue ; quai Ernest-Renaud : quai des Constructions ; allée Brancas : quai Brancas…). Un nom
+  qu'aucune source ne donne, ou dont le changement n'est pas daté, reste vide (`nom` nul). **Tout reste à valider** (`provisoire`).
+- **Ronds-points d'aujourd'hui** : au bout du quai de la Fosse, une `zone` dans la règle de la rue ne garde qu'un côté de l'anneau.
+- **Tests** : `tests/nantes.test.js` (carte, lieux libres et atteints à pied, ouverture des quartiers, tramway et voyage rapide refusés vers un
+  quartier fermé, ligne par niveau, sources des rues, plaques à jour) et `tests/carte.test.js` (étiquette). Manifeste **0.76.0**. Socle et librairie : rien.
+
+## Lot 9, partie 6/9 : Nantes, monuments (2) : château des ducs et cathédrale en chantier (#664)
+
+Même méthode qu'en partie 3 : section `monuments` de `outils/ign/nantes/1880.json` et un script par monument dans `outils/blender/monuments/`.
+On ne visite ni l'un ni l'autre.
+
+- **Château des ducs** (`chateau_des_ducs.py`) : tours et courtines de schiste sombre, logis de tuffeau dans la cour. État de 1880 : pas
+  de tour des Espagnols (explosion de 1800, il reste un mur simple), ni toits de chemin de ronde, ni campanile, ni loggias rouvertes, qui
+  sont des restaurations postérieures. Les douves étaient comblées : c'est de l'herbe (`relief` et `sols`), et une chaussée mène à la porte, fermée.
+- **Cathédrale** (`cathedrale_saint_pierre.py`, avec les pièces de `gothique.py`) : façade et nef gothiques, 63 m, sans flèche. Le chœur est
+  **en chantier** : murs montés à des hauteurs différentes, échafaudages, et au sud un atelier avec loge, grue de bois et blocs taillés.
+  L'avancement exact en 1880 **n'est pas sourcé** (`LICENCE-GRAPHISMES.md`). `silhouette` : on voit les tours de loin.
+- **`sols`** de `1880.json` : cour, chaussée, herbe des douves et sol du chantier, chacun avec sa raison et ses sources.
+- **Tests** (`tests/nantes.test.js`) : cour fermée, accès à pied jusqu'à la porte et au parvis, échafaudages comptés, aucune flèche, budget de
+  triangles par quartier. Manifeste **0.77.0**. Moteur du jeu, scripts communs, socle et librairie : rien.
+
+Poids : seul le `q4` change, de 2,8 à **4,6 Mo** en détaillé (0,8 Mo allégé) ; silhouettes de Nantes : 105 Ko. Fluidité (mêmes conditions) :
+60 i/s sur ordinateur en cran « haute » (carte graphique 10 à 11 ms, 214 à 354 k triangles), 30 i/s en téléphone approché, cran « basse »
+(3 à 7 ms, 49 à 110 k triangles).
+
+## Lot 9, partie 7/9 : Nantes, monuments (3) : Graslin, place Royale, passage Pommeraye, escalier Sainte-Anne (#665)
+
+Même méthode qu'en parties 3 et 6. Deux de ces lieux se parcourent à pied.
+
+- **Théâtre Graslin** (`theatre_graslin.py`) : perron de treize marches, huit colonnes corinthiennes, huit Muses. On n'y entre pas.
+- **Place Royale** (`place_royale.py`) : sept blocs à façades régulières (`immeubles.py` : boutiques et entresol, balcon, étages, lucarnes) et la
+  fontaine de 1865 : Nantes en marbre, la Loire, quatre affluents et huit génies sur des dauphins en bronze.
+- **Passage Pommeraye** (`passage_pommeraye.py`) : **on le traverse**, de la rue Santeuil à la rue de la Fosse, 8,4 m plus bas : galerie à arcs
+  doubleaux, escalier de bois entre ses statues porte-lumière, galerie de 44 m. Verrières réduites à leurs fers (pas de matière transparente).
+- **Escalier Sainte-Anne** (`escalier_sainte_anne.py`) : 122 marches du quai à la butte, palier à mi-hauteur, statue de sainte Anne en haut. La
+  voie ferrée du jeu s'arrête avant l'escalier : aucun train ne passe sous le palier.
+- **`rampes`**, nouveauté du moteur, en donnée du plan : bandes droites dont le sol suit un `profil` exact au lieu de la grille de
+  10 m (`lireRampes()`, `hauteurSol()` de `src/logique/terrain.js`). Une scène sans `rampes` ne change pas. Format : `outils/ign/retouches.py`.
+- **Caméra en descente**, dans toutes les scènes : elle monte pour rester au-dessus des marches (`monteePente()`) ; elle passait dessous.
+- **Lieux** de la carte : le passage et l'escalier sont à leur pied, tournés vers eux.
+- **Tests** : `tests/terrain.test.js` (profil, biais, bouts), `tests/camera.test.js` (descente) et `tests/nantes.test.js` (montée et descente à pied, côtés fermés, le relief ne perce
+  pas, colonnes et statues comptées, budget). Manifeste **0.78.0**. Socle et librairie : rien.
+
+## Lot 9, partie 8/9 : Nantes, vie de la ville (#666)
+
+La vie de Bordeaux (#558), en données du plan (`vie`, `vehicule.voyageurs`), avec deux nouveautés génériques du moteur.
+
+- **Passants** : 46 trajets dans les quatre quartiers, un habitant tous les 26 m ; seuls les plus proches se voient (32 / 20 / 12 / 6 selon le cran).
+- **Circuits** : 17, dont 11 à terre (fiacres et charrettes, hors des rails du tramway et des arrêts) et 6 sur l'eau : un voilier et des
+  gabares sur la Loire et ses deux bras, deux bateaux plats sur l'Erdre, au nord du premier pont.
+- **`bateau-plat`**, nouvelle forme de circuit : 12 m, ni mât ni voile, sacs et barriques, un homme à la rame de l'arrière.
+- **`vie.postes`**, nouveau : `[{ id, gens: [{ x, z, angle, apparence, pose }], objets: [{ x, z, angle, forme, contenu }] }]`, petits groupes
+  **immobiles**. `pose` : `debout` ou `ouvrage` (mains devant soi) ; `forme` : `etal`, `paniers` ou `sacs` ; `contenu` : `legume`, `fruit` ou
+  `poisson`. 8 personnes et 4 objets au plus par groupe ; 4 / 3 / 2 / 1 groupes à la fois selon le cran, les plus proches. Ils **arrêtent le joueur**
+  (`obstaclesDesPostes()`), au contraire des passants. Affichage : `src/scene/postes.js`. Nantes : trois étals et la cale à la
+  Petite-Hollande, tailleurs et manœuvres dans le chantier de la cathédrale, portefaix au quai de la Fosse, place du Commerce.
+- **Voyageurs** : six habitants assis dans le tramway ; les places des joueurs restent libres. Il circule d'arrêt en arrêt, sans joueur.
+- **Matières figées** : celles de la vie de la ville et des voyageurs rejoignent les matières figées du décor. Le moteur les revérifiait à
+  chaque image : c'était une bonne part des 3 ms non expliquées de Bordeaux (#558). Vaut pour toutes les scènes.
+- **Aucun train** ne roule (#666). **Mouvements réduits** : tout est immobile, tramway compris ; pas de mouettes.
+- **Plausible, jamais présenté comme un fait** : trajets, véhicules, bateaux, étals et marchandises, gestes du chantier, costumes.
+- **Tests** : `tests/vie.test.js` (groupes) et `tests/nantes.test.js` (trajets, tours complets, groupes et bateaux sur les vrais terrains).
+  Manifeste **0.79.0**. Aucun modèle ne change. Socle et librairie : rien.
+
+Fluidité, sans (`?sansvie`) puis avec la vie (`parcours.mjs`, cinq points, un seul Chrome, carte intégrée, vues fixes ; un vrai téléphone reste à essayer) :
+
+| Série | i/s | Processeur | Carte graphique | Appels | Triangles | Textures |
+|---|---|---|---|---|---|---|
+| Ordinateur 1920 × 1080, haute, sans | 60 | 6,8 à 10,3 ms | 8,9 à 11,3 ms | 209 à 414 | 165 à 447 k | 91 Mo |
+| Idem, avec | 60 | 9,9 à 14,9 ms | 9,9 à 12,1 ms | 264 à 461 | 234 à 514 k | 96 Mo |
+| Téléphone approché 812 × 375, basse, sans | 30 | 1,8 à 2,6 ms | 2,9 à 5,1 ms | 72 à 153 | 63 à 195 k | 51 Mo |
+| Idem, avec (avant les matières figées) | 30 | 2,8 à 3,8 ms | 3,5 à 6,1 ms | 93 à 170 | 85 à 208 k | 55,5 Mo |
+
+Point faible : de la Petite-Hollande vers la ville, en paysage, le **décor seul** fait déjà 265 k triangles pour un budget de 250 k au cran
+« basse » ; la vie en ajoute 24 k. Le jeu y tient 30 i/s.
+
+## Lot 9, partie 9/9 : Nantes, missions, personnages, objets et carnet (#667)
+
+Le parcours **« Nantes vers 1880 »** (`nantes-1880`) du jeu de données : 7 personnages, 6 objets, 6 missions, 10 pages de carnet. Textes validés
+dans le ticket, repris mot pour mot ; faits et sources dans #658. La scène n'est plus `enPreparation` : elle est proposée dans l'admin.
+
+| Mission (`id`) | Niveau | Personnage | Étapes | Quartiers |
+|---|---|---|---|---|
+| Le tramway sans chevaux (`tramway-sans-chevaux`) | Explorateur | Auguste | dialogue, collecte (billet), quiz (Bourse) | q1 |
+| La boîte de sardines (`boite-de-sardines`) | Explorateur | Perrine | dialogue, collectes (fer-blanc, sardines), quiz (escalier) | q2 |
+| Les visages de pierre (`visages-de-pierre`) | Explorateur | Anselme | dialogue, collecte (registre), quiz | q1 |
+| Le plus long chantier de Nantes (`chantier-de-la-cathedrale`) | Explorateur | Mathurin | dialogue, collecte (maillet), quiz (château), quiz (fontaine) | q4, q3 |
+| Le tramway sans chevaux (`tramway-decouverte`) | Découverte | Auguste | dialogue, quiz (Bourse) | q1 |
+| L'île au milieu de la ville (`ile-au-milieu-de-la-ville`) | Découverte | Jeanne | dialogue, collecte (plan) | q1 |
+
+- **Ton** : aucune plaisanterie autour du registre et des « Visages de pierre ». Les phrases de Lou y sont celles de toutes les missions.
+- **Emplacements** : onze de plus, libres, atteints à pied, hors des rails, des passants et des fiacres. Le plan est au bas de la cale de la
+  Petite-Hollande, l'atelier du ferblantier à 80 m des Salorges : **places plausibles**, pas des faits.
+- **Carnet** : dix pages, quatre en Découverte. Événement `monuments.decouverts.nantes` ; médailles « Premiers pas à Nantes » et « Nantes 1880 ».
+- **Formes d'objets** : `feuilles` et `maillet`, dans `objets.glb`, commun à toutes les scènes (250 → 276 Ko). Aucune ressource à publier.
+- **Image du parcours** : aquarelle de Turner, vers 1830, prise de l'île Feydeau (domaine public, créditée dans le jeu de données).
+- **Tests** : `JeuWorldTripNantesMissionsTest` (chaque mission jouée contre le serveur, faisable quand vient son tour),
+  `JeuWorldTripGamificationTest` (médailles), `tests/monuments.test.js`, `tests/nantes.test.js`. Manifeste **0.80.0**. Socle et librairie : rien.
