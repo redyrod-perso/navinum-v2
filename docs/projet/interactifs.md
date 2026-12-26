@@ -1796,6 +1796,10 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   bord (il attend celui qui est à l'arrêt). Section `vie` du plan (`ecart`, `circuits`, `amarres`), `voyageurs` et `pause` de
   `vehicule` ; `src/logique/vie.js` et `ronde.js`, `src/scene/circulation.js` et `figurants.js`. Seuls les plus proches de la
   caméra se voient, dans la limite du cran de qualité. Marseille inchangée. Manifeste 0.48.0. **Socle : rien.**
+- **Lot 9, partie 1/9 (#659) : Nantes vers 1880, terrain et bras de la Loire** : troisième ville de la chaîne. Les bras de la Loire et le
+  bas de l'Erdre, comblés depuis, sont relevés sur la carte de l'état-major (écart médian 12 m) ; île Feydeau entourée d'eau, cinq ponts
+  provisoires praticables, quatre quartiers de 2,7 à 4,3 Mo. La chaîne sait maintenant faire une île (`iles`) et des bras étroits. Scène
+  **en préparation** jusqu'à #667, ouverte par `?scene=nantes`. Détail : `interactifs/worldtrip/README.md`, « Lot 9 ». **Socle : rien.**
 - **Bordeaux, finitions 1/2 (#584)** : deux tentes, une baraque et un abri ouvert sur les quais, d'après deux vues anciennes (section
   `abris` de `1880.json`) ; 28 voies au nom sans doute postérieur à 1880 restent tracées, sans nom ni plaque (`nom` nul dans `rues`).
   Manifeste 0.56.0. **Socle : rien.**

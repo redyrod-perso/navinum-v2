@@ -2534,3 +2534,32 @@ personnage court à 12 m/s (au lieu de 4,6) pendant 3,9 s, avec le son bionique 
 - **Le joueur garde la main** : s'il tourne la caméra, elle ne bouge plus seule jusqu'à la super course suivante. Mouvements
   réduits : pas de plan de drone.
 - **Tests** : `tests/drone.test.js`. Manifeste **0.71.0**. Socle et librairie : rien.
+
+## Lot 9, partie 1/9 : Nantes, chaîne IGN, terrain et bras de la Loire (#659)
+
+Troisième grand voyage, « Nantes vers 1880 » (#658), par la chaîne de Bordeaux. Les maisons sont encore celles **d'aujourd'hui** ;
+l'eau est celle d'avant les comblements. La reconstitution (#660), les monuments (#661, #664, #665), le tramway (#662), la carte
+(#663), la vie (#666) et les missions (#667) viennent ensuite.
+
+- **Eau de 1880** : bras de la Bourse, bras de l'Hôpital et bas de l'Erdre relevés sur la carte de l'état-major, calée sur 47 angles de
+  façades encore debout (écart médian 12 m, 20 m pour neuf points sur dix). Six bâtiments posés dessus sont ôtés. Méthode et
+  règles nouvelles de la chaîne (`iles`, `touche_bassin`, `bras_etroits`) : `outils/README.md`.
+- **Niveau de l'eau** : 3 m NGF, une **hypothèse de dessin** (la Loire d'aujourd'hui, à -0,6 m, a beaucoup baissé). Quais 3 à 5 m au-dessus.
+- **Île Feydeau** entourée d'eau, atteinte à pied par deux ponts ; trois autres passent l'Erdre. Dessin provisoire (#660). Les deux
+  ponts vers l'île Gloriette ne sont pas posés : elle reste un décor, où l'on ne va pas.
+- **Scène** `src/scenes/nantes/plan.json`, `enPreparation` jusqu'à #667 : ouverte par `?scene=nantes` seulement. Origine place du
+  Commerce. La zone d'extraction descend jusqu'à 47,2009 : l'escalier Sainte-Anne était hors de celle de #658.
+- **Moteur du jeu : rien.** Marseille et Bordeaux reconstruites donnent les mêmes octets que les ressources publiées.
+- **Tests** (`tests/nantes.test.js`, terrains écrits par Python, donc joués aussi en CI) : île entourée d'eau, aucun bâtiment sur les
+  bras, cinq ponts passés à pied dans les deux sens, aucun creux à terre, quai qui arrête à moins de 1,5 m du bord tous les 10 m,
+  emplacements libres, poids. Manifeste **0.72.0**. Socle et librairie : rien.
+
+| Quartier | Détaillé | Allégé | Terrain |
+|---|---|---|---|
+| `q1` Le cœur du port | 4,3 Mo | 1,0 Mo | 58 Ko (723 obstacles) |
+| `q2` Le quai de la Fosse | 3,4 Mo | 0,9 Mo | 88 Ko (626 obstacles) |
+| `q3` Graslin et la place Royale | 2,8 Mo | 0,8 Mo | 36 Ko (500 obstacles) |
+| `q4` Le château et la cathédrale | 2,7 Mo | 0,7 Mo | 29 Ko (438 obstacles) |
+
+En tout 16,9 Mo publiés. Fluidité (`outils/mesure/parcours.mjs --scene nantes --angle gl`, Chrome sans tête, carte intégrée) : 60 i/s sur
+ordinateur en cran « haute » (carte graphique 8 à 12 ms, 133 à 238 k triangles), 30 i/s en téléphone approché, cran « basse » (3 à 4 ms).

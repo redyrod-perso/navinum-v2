@@ -59,6 +59,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(ICI), 'ign'))
 sys.path.insert(0, os.path.join(ICI, 'monuments'))
 from commun import DOSSIER_JEU, bl  # noqa: E402
 from quantifier import quantifier  # noqa: E402
+import retouches  # noqa: E402
 import terrain  # noqa: E402
 import villes  # noqa: E402
 from formes import MOTIF, dessin_pierre, dessin_tuiles, _bruit  # noqa: E402
@@ -84,6 +85,7 @@ with open(os.path.join(DOSSIER_JEU, 'src', 'scenes', VILLE['nom'], 'plan.json'),
 BX = [p[0] for p in BASSIN]
 BZ = [p[1] for p in BASSIN]
 BOITE_BASSIN = (min(BX), min(BZ), max(BX), max(BZ))
+RIVES = retouches.aretes(BASSIN)  # arêtes du bord de l'eau, îles comprises
 SORTIE = os.path.join(DOSSIER_JEU, 'ressources')
 CONTOUR = D.get('contour')
 PONTS = D.get('ponts', [])
@@ -388,11 +390,16 @@ def quad_haut(lots, pts, couleur, detail):
 
 # ---------- relief et quais ----------
 
+# m : là où le sol garde sa hauteur au bord d'un tablier. Un petit pont (`bras_etroits`, #659) est plus court que les cases du
+# relief : le sol abaissé jusqu'à son bord ouvrait des fentes à son pied. Ici, plus d'une diagonale de case affinée (2 m).
+BORD_TABLIER = 3.0 if VILLE.get('bras_etroits') else 0.0
+
+
 def sous_un_tablier(x, z):
     """Abaissement (m) du sol dessiné sous un pont, pour qu'il ne perce pas la chaussée posée à la même altitude."""
     for pont in PONTS:
         t, v = terrain.sur_pont(pont, x, z)
-        if 0 < t < terrain.repere_pont(pont)[4] and abs(v) < pont['largeur'] / 2:
+        if BORD_TABLIER < t < terrain.repere_pont(pont)[4] - BORD_TABLIER and abs(v) < pont['largeur'] / 2 - BORD_TABLIER:
             return 0.4
     return 0.0
 
@@ -408,18 +415,20 @@ def relief(lots, detail):
             if not dans_contour(x0 + pas / 2, z0 + pas / 2):
                 continue
             mouille = [eau(x, z) for x, z in coins]
-            if all(mouille):
+            etroit = VILLE.get('bras_etroits') and coupee(x0, z0, pas)
+            if all(mouille) and not etroit:
                 continue
-            if any(mouille) or any(dans_bassin(x, z) for x, z in coins):
+            if etroit or any(mouille) or any(dans_bassin(x, z) for x, z in coins):
                 k = 5 if detail else 1  # case du bord de l'eau : affinée à 2 m
                 for b in range(k):
                     for c in range(k):
                         xa, za = x0 + c * pas / k, z0 + b * pas / k
                         pts = [(xa, 0, za), (xa + pas / k, 0, za), (xa + pas / k, 0, za + pas / k), (xa, 0, za + pas / k)]
                         h = [sol(p[0], p[2]) for p in pts]
-                        if max(h) < 0:
+                        rive = etroit and coupee(xa, za, pas / k)
+                        if max(h) < 0 and not rive:
                             continue
-                        if min(h) < 0 and VILLE.get('berges'):
+                        if (min(h) < 0 or rive) and VILLE.get('berges'):
                             bord_de_quai(lots, pts, terre, detail)
                             continue
                         quad_haut(lots, [(p[0], hh - sous_un_tablier(p[0], p[2]), p[2]) for p, hh in zip(pts, h)], terre,
@@ -448,6 +457,12 @@ def traverse(a, b, x0, z0, x1, z1):
     return k0 < k1
 
 
+def coupee(x, z, cote):
+    """Vrai si le bord de l'eau traverse la case carrée de coin (x, z)."""
+    return any(max(a[0], b[0]) >= x and min(a[0], b[0]) <= x + cote and max(a[1], b[1]) >= z and min(a[1], b[1]) <= z + cote
+               and traverse(a, b, x, z, x + cote, z + cote) for a, b in RIVES)
+
+
 def partager(poly, a, b):
     """Les deux morceaux du polygone convexe poly de part et d'autre de la droite (a, b), sans les miettes."""
     lg = math.hypot(b[0] - a[0], b[1] - a[1])
@@ -473,7 +488,7 @@ def bord_de_quai(lots, pts, couleur, detail):
     longue arête de biais trouait le sol bien au-delà d'elle) ; on garde les morceaux à terre."""
     x0, z0, x1, z1 = terrain.boite([(p[0], p[2]) for p in pts])
     morceaux = [[(p[0], p[2]) for p in pts]]
-    for a, b in zip(BASSIN, BASSIN[1:] + BASSIN[:1]):
+    for a, b in RIVES:
         if max(a[0], b[0]) < x0 or min(a[0], b[0]) > x1 or max(a[1], b[1]) < z0 or min(a[1], b[1]) > z1:
             continue
         if math.hypot(b[0] - a[0], b[1] - a[1]) >= 0.2 and traverse(a, b, x0, z0, x1, z1):
@@ -549,8 +564,7 @@ ECUME = 0.9  # m : largeur de la bande d'écume au pied des quais (détaillé ; 
 def quais(lots, detail):
     """Murs de quai ; détaillé : pierre de taille (texture des monuments, MOTIF m) et bande d'écume côté mer."""
     pierre = rgb(PIERRE)
-    for k in range(len(BASSIN)):
-        (xa, za), (xb, zb) = BASSIN[k], BASSIN[(k + 1) % len(BASSIN)]
+    for (xa, za), (xb, zb) in RIVES:
         lg = math.hypot(xb - xa, zb - za)
         if lg < 0.2:
             continue
@@ -1299,10 +1313,10 @@ def cap_de_la_rive(x, z):
     """Cap le long de la rive la plus proche, à quelques degrés près : un navire à l'ancre dans un fleuve suit le
     courant (l'avant tourné d'un côté ou de l'autre, selon la marée)."""
     def ecart(k):
-        (xa, za), (xb, zb) = BASSIN[k], BASSIN[(k + 1) % len(BASSIN)]
+        (xa, za), (xb, zb) = RIVES[k]
         return math.hypot(x - (xa + xb) / 2, z - (za + zb) / 2) if math.hypot(xb - xa, zb - za) > 15 else math.inf
-    k = min(range(len(BASSIN)), key=ecart)
-    (xa, za), (xb, zb) = BASSIN[k], BASSIN[(k + 1) % len(BASSIN)]
+    k = min(range(len(RIVES)), key=ecart)
+    (xa, za), (xb, zb) = RIVES[k]
     cap = math.atan2(xb - xa, zb - za) + random.uniform(-0.12, 0.12)
     return cap + math.pi if random.random() < 0.5 else cap
 
@@ -1328,8 +1342,7 @@ def bateaux(lots, detail, amarres=()):
 
     n = 0
     acc = 0.0
-    for k in range(len(BASSIN)):
-        (xa, za), (xb, zb) = BASSIN[k], BASSIN[(k + 1) % len(BASSIN)]
+    for (xa, za), (xb, zb) in RIVES:
         lg = math.hypot(xb - xa, zb - za)
         if lg < 0.1:
             continue

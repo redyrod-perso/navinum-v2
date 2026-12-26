@@ -40,6 +40,7 @@ import sys
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
+import retouches  # noqa: E402
 import villes  # noqa: E402
 
 JEU = os.path.dirname(os.path.dirname(ICI))
@@ -400,8 +401,7 @@ def obstacles_quais(donnees):
     zone = (relief['x0'], relief['z0'],
             relief['x0'] + (relief['nx'] - 1) * relief['pas'], relief['z0'] + (relief['nz'] - 1) * relief['pas'])
     res = []
-    for k in range(len(bassin)):
-        (xa, za), (xb, zb) = bassin[k], bassin[(k + 1) % len(bassin)]
+    for k, ((xa, za), (xb, zb)) in enumerate(retouches.aretes(bassin)):
         lg = math.hypot(xb - xa, zb - za)
         if lg < 0.2:
             continue

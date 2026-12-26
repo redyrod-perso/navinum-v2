@@ -1,0 +1,33 @@
+{
+  "id": "nantes",
+  "titre": "Nantes, la ville au milieu de l'eau",
+  "enPreparation": true,
+  "description": "Grande scène « Nantes vers 1880 » (#658), première version (#659) : la ville d'aujourd'hui d'après les données de l'IGN (BD TOPO, RGE ALTI, BD ORTHO ; Licence Ouverte Etalab 2.0), avec les bras de la Loire et l'Erdre d'avant les comblements, relevés sur la carte de l'état-major. Coordonnées du jeu en mètres, origine place du Commerce, x vers l'est, z vers le sud, altitudes au-dessus de l'eau (niveau choisi pour le dessin, 3 m NGF : une hypothèse, pas un fait). Quatre quartiers (polygones de outils/ign/nantes/quartiers.json), ressources hors Git construites par outils/blender/nantes.py et publiées par bin/publier-ressources (#485). « enPreparation » : la scène n'est pas proposée dans l'admin (outils/schema.js), on l'ouvre par `?scene=nantes` ; à retirer quand le voyage est prêt (#667). Reconstitution, quais et ponts : #660 ; monuments : #661, #664, #665 ; tramway : #662 ; carte et quartiers à ouvrir : #663. Mêmes ambiances et même portée de vue que Bordeaux.",
+  "texte": "Nantes vers 1880 : la Loire passe au milieu de la ville. Ton personnage est place du Commerce, près du palais de la Bourse ; en face, l'île Feydeau, entourée d'eau.",
+  "quartiers": [
+    {"id": "q1", "nom": "Le cœur du port", "modele": "modeles/nantes-q1.glb", "allege": "modeles/nantes-q1-allege.glb", "terrain": "terrains/nantes-q1.bin", "polygone": [[-165, 105], [-95, -12], [-30, -85], [60, -125], [118, -200], [60, -335], [480, -335], [560, -190], [900, -340], [1300, -500], [1300, 1000], [400, 1000], [-165, 350]]},
+    {"id": "q2", "nom": "Le quai de la Fosse", "modele": "modeles/nantes-q2.glb", "allege": "modeles/nantes-q2-allege.glb", "terrain": "terrains/nantes-q2.bin", "polygone": [[-1900, 1900], [-1900, 100], [-700, -200], [-480, 130], [-310, 75], [-165, 105], [-165, 350], [400, 1000], [400, 1900]]},
+    {"id": "q3", "nom": "Graslin et la place Royale", "modele": "modeles/nantes-q3.glb", "allege": "modeles/nantes-q3-allege.glb", "terrain": "terrains/nantes-q3.bin", "polygone": [[-700, -200], [-700, -900], [45, -900], [45, -470], [60, -335], [118, -200], [60, -125], [-30, -85], [-95, -12], [-165, 105], [-310, 75], [-480, 130]]},
+    {"id": "q4", "nom": "Le château et la cathédrale", "modele": "modeles/nantes-q4.glb", "allege": "modeles/nantes-q4-allege.glb", "terrain": "terrains/nantes-q4.bin", "polygone": [[45, -900], [1300, -900], [1300, -500], [900, -340], [560, -190], [480, -335], [60, -335], [45, -470]]}
+  ],
+  "vue": 7,
+  "couleurs": {"ciel": [158, 204, 237], "eau": [118, 120, 98], "eauPropre": true, "refletEau": [232, 216, 186], "barriere": [178, 74, 58]},
+  "ambiance": "apres-midi",
+  "ambiances": {
+    "apres-midi": {"titre": "Fin d'après-midi chaude", "soleil": {"direction": [0.8, -0.44, -0.32], "couleur": [1, 0.87, 0.68], "intensite": 3}, "hemisphere": 0.45, "environnement": 1.15, "ciel": {"teinte": [1, 1, 1], "clarte": 0.5, "nuages": 0.42}, "brume": 1, "ombres": {"obscurite": 0.25}, "tons": {"exposition": 1.5, "contraste": 1.12, "saturation": 26}},
+    "midi": {"titre": "Midi neutre", "soleil": {"direction": [-0.4, -1, 0.5], "couleur": [1, 0.95, 0.85], "intensite": 2.1}, "hemisphere": 0.5, "environnement": 1.15, "ciel": {"teinte": [1, 1, 1], "clarte": 0.45, "nuages": 0.4}, "brume": 1, "ombres": {"obscurite": 0.3}, "tons": {"exposition": 1.4, "contraste": 1.1, "saturation": 20}},
+    "matin": {"titre": "Matin brumeux", "soleil": {"direction": [-0.8, -0.38, -0.3], "couleur": [1, 0.93, 0.84], "intensite": 1.25}, "hemisphere": 0.65, "environnement": 1.2, "ciel": {"couleur": [204, 207, 212], "teinte": [0.97, 0.99, 1.02], "clarte": 0, "nuages": 0.6}, "brume": 0.7, "ombres": {"obscurite": 0.55}, "tons": {"exposition": 1.2, "contraste": 1.0, "saturation": 6}}
+  },
+  "limites": {"minX": -1540, "maxX": 870, "minZ": -650, "maxZ": 1330},
+  "depart": {"x": -8, "z": -14, "angle": 0.6},
+  "sortie": {"libelle": "Prendre le bateau", "x": -60, "z": 78, "angle": 0.8},
+  "emplacements": [
+    {"id": "place-du-commerce", "libelle": "place du Commerce", "x": -22, "z": -30, "angle": 0.8, "pour": ["pnj", "objet"]},
+    {"id": "devant-la-bourse", "libelle": "devant le palais de la Bourse", "x": -14, "z": 22, "angle": -1.2, "pour": ["pnj", "objet"]},
+    {"id": "quai-amont", "libelle": "sur le quai, en allant vers l'Erdre", "x": 100, "z": -60, "angle": 0.4, "pour": ["pnj", "objet"]},
+    {"id": "petite-hollande", "libelle": "à la Petite-Hollande, au bout de l'île Feydeau", "x": -10, "z": 125, "angle": 0, "pour": ["pnj", "objet"]},
+    {"id": "ile-feydeau", "libelle": "sur l'île Feydeau, face à la ville", "x": 60, "z": 35, "angle": 3.0, "pour": ["pnj", "objet"]},
+    {"id": "quai-aval", "libelle": "sur le quai, en allant vers la Fosse", "x": -95, "z": 95, "angle": 0.8, "pour": ["pnj", "objet"]}
+  ],
+  "obstacles": []
+}

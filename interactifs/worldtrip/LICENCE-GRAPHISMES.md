@@ -23,6 +23,12 @@ cette part). Données : BD TOPO, édition du
 (`ressources/images/marseille-carte.webp`, dessiné par `outils/ign/carte.py` d'après le même extrait retouché, #492),
 dont la source est rappelée sous la carte agrandie du jeu.
 
+**Grande scène « Nantes vers 1880 »** (`outils/blender/nantes.py`, modèles et terrains de `ressources/`, publiés hors Git, #659) :
+mêmes données IGN et même licence que Marseille (extrait `outils/ign/nantes/extrait.json`, rues `voies.json`). Rives et île
+(`outils/ign/nantes/1880.json`) relevées sur la carte de l'état-major et contrôlées sur les photographies aériennes de 1950-1965
+(IGN, Licence Ouverte Etalab 2.0 ; référence seulement, aucune image copiée) ; articles de Wikipédia (CC BY-SA 4.0, faits seulement) :
+[Comblements de Nantes](https://fr.wikipedia.org/wiki/Comblements_de_Nantes), [Île Feydeau](https://fr.wikipedia.org/wiki/%C3%8Ele_Feydeau).
+
 **Grande scène « Bordeaux vers 1880 »** (`outils/blender/bordeaux.py`, modèles et terrains de `ressources/`, publiés hors
 Git, #551) : mêmes données, même licence et même partage que Marseille (extrait `outils/ign/bordeaux/extrait.json`, rues
 `voies.json`) : **Source : IGN, BD TOPO, RGE ALTI, BD ORTHO, Licence Ouverte Etalab 2.0**. Le pont de pierre

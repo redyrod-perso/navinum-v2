@@ -9,11 +9,12 @@ Scripts lancés à la main par le développeur, jamais par le jeu ni par la CI.
   `marche.py`, `village.py`, `objets.py`, `compagnon.py` → `public/modeles/` (dans le build) ;
   `humains.py` (humains réalistes MakeHuman / MPFB, réglages `humains.json`, captures `mocap.py` et `mocap/cmu/`,
   #519 : installation et licences dans le README du jeu) → `ressources/modeles/` et `src/personnages.json` ;
-  `marseille.py` et `bordeaux.py` → `ressources/` (hors Git, ci-dessous) : deux lanceurs de `ville.py`, le
+  `marseille.py`, `bordeaux.py` et `nantes.py` → `ressources/` (hors Git, ci-dessous) : trois lanceurs de `ville.py`, le
   constructeur commun des grandes scènes (#551), qui appelle les scripts des monuments faits à la main
   (`monuments/<script>.py`, #490).
 - `ign/` : données des grandes scènes « Marseille vers 1880 » (#486) et, dans `ign/bordeaux/`, « Bordeaux vers 1880 »
-  (#548) ; ce qui change d'une ville à l'autre est décrit dans `ign/villes.py`.
+  (#548), et dans `ign/nantes/`, « Nantes vers 1880 » (#658) ; ce qui change d'une ville à l'autre est décrit dans
+  `ign/villes.py`.
 - `portraits/portraits.mjs` : portraits des personnages du tutoriel (#581), rendus depuis leurs modèles 3D vers
   `public/images/portraits/` ; à relancer quand une apparence ou un modèle change ;
 - `mesure/parcours.mjs` : parcours de mesure fixe du rendu (#520), rejoué avant et après chaque changement ; pilote un
@@ -109,7 +110,7 @@ fois sans rien changer ne crée aucun nouveau fichier. Après un changement de `
     (`https://data.geopf.fr/wfs/ows?SERVICE=WFS&REQUEST=GetCapabilities`). Extraits du 17/12/2026 (Marseille) et du 22/12/2026
     (Bordeaux) : édition du **15 septembre 2026**, vérifiée le 24/12 (tous leurs bâtiments s'y retrouvent à l'identique) ;
   - BD ORTHO : `date_vol` de la couche `ORTHOIMAGERY.ORTHOPHOTOS.GRAPHE-MOSAIQUAGE:graphe_bdortho`. Marseille : 24 juin 2023 et
-    16 avril 2026 ; Bordeaux : 10 et 11 mai 2024 ;
+    16 avril 2026 ; Bordeaux : 10 et 11 mai 2024 ; Nantes (extrait du 26/12/2026) : 15 mai 2025 ;
   - RGE ALTI : le service ne donne **aucune date** pour ces zones ; le crédit porte le mois de l'extraction.
 
 ## Bordeaux vers 1880, et une ville de plus (#551)
@@ -165,3 +166,22 @@ caméra autour. Elle ne doit ni bondir vers le personnage, ni se rapprocher quan
 `"enPreparation": true` (la scène s'ouvre par `?scene=<ville>` sans être proposée dans l'admin) et une ligne dans
 `src/scenes/index.js`. Après toute retouche des scripts communs, reconstruisez **Marseille** : ses fichiers doivent
 rester identiques à l'octet près.
+
+## Nantes vers 1880 : une eau que l'IGN n'a plus (#659)
+
+Mêmes fichiers et mêmes commandes que Bordeaux, avec `nantes` (dossier `ign/nantes/`, lanceur `blender/nantes.py`). Pas encore de
+`bateaux` à quai, de rues ni de plaques. La Loire y passait au milieu de la ville ; ses bras et le bas de l'Erdre, comblés de 1926
+à 1946, manquent à la BD TOPO. Ce que la chaîne a appris, utile à toute ville dont l'eau a changé :
+
+- **Rouvrir un bras** : une règle `rives` dont la `trace` remonte le bras par une rive et revient par l'autre. Posez un point de la
+  trace là où elle passe le `contour` : une arête à cheval sur lui n'a ni mur ni bord qui arrête (`tests/nantes.test.js`).
+- **Une île** : règle `iles` (`trace` : son tour). Le bassin reste un seul polygone, relié à l'île par une fente sans largeur. Dans un
+  script, parcourez le bord de l'eau par `retouches.aretes(bassin)`, jamais par les points du bassin : la fente n'est pas une rive.
+- **Bâtiments sur l'eau** : `retirer` avec `touche_bassin` (l'emprise mord sur l'eau, même si son centre est à terre).
+- **`bras_etroits`** (`ign/villes.py`) : affine toutes les cases que coupe le bord de l'eau (un bras de 20 m ou la pointe d'une île passe
+  entre deux points du relief), et garde le sol à sa hauteur au pied des ponts courts.
+
+**Relever un tracé sur une carte ancienne** : la carte de l'état-major est décalée de 22 m en médiane, 47 m au plus. Relevez des angles de rues et de
+façades encore debout sur les deux (47 à Nantes), déplacez chaque point du tracé selon ses voisins, et mesurez l'écart en retirant
+tour à tour chaque point du calage : 12 m en médiane, 20 m pour neuf points sur dix. Contrôlez sur la photographie de 1950-1965
+(couche `ORTHOIMAGERY.ORTHOPHOTOS.1950-1965`) : un bras comblé s'y lit encore (rangées d'arbres, terrains vagues).

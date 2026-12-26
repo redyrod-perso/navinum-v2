@@ -13,7 +13,7 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
 - `sources` : { id : { titre, auteur, date, lien, licence } }, citées par les règles (`sources`) et reprises dans
   LICENCE-GRAPHISMES.md.
 - `retirer` : règles qui ôtent des bâtiments de l'IGN. Un bâtiment est retiré si son centre remplit TOUTES les
-  conditions de la règle : `zone` (polygone), `dans_bassin` (centre sur l'eau du bassin), `pres_du_bassin` (à moins de
+  conditions de la règle : `zone` (polygone), `dans_bassin` (centre sur l'eau du bassin), `touche_bassin` (#659 : l'emprise mord sur l'eau), `pres_du_bassin` (à moins de
   tant de mètres du bord de l'eau), `hauteur_max`, `hauteur_min` (m), `annee_min` (#552 : construit cette année-là ou
   après, d'après l'IGN ; un bâtiment sans année connue ne remplit pas la condition). `garder` épargne les `natures` IGN
   listées (églises…) et les bâtiments qui contiennent l'un des `points`.
@@ -22,7 +22,11 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   `voisins` m), s'il est plus haut qu'eux. `avant` : l'année des voisins, pour une règle sans `annee_min` (bâtiments
   récents que l'IGN ne date pas, désignés par leur `zone` et leur `hauteur_min`).
 - `rives` (#552) : [{ id, raison, sources, provisoire?, trace }] : le bord du bassin est remplacé, entre les deux points
-  du bord les plus proches des extrémités de `trace` ([[x, z], …]), par cette ligne (une rive avancée depuis 1880).
+  du bord les plus proches des extrémités de `trace` ([[x, z], …]), par cette ligne (une rive avancée depuis 1880). Une
+  trace qui remonte un bras comblé et revient par l'autre rive rouvre ce bras (#659).
+- `iles` (#659) : [{ id, nom, raison, sources, provisoire?, trace }] : terre entourée d'eau, `trace` : son tour, tout entier
+  dans le bassin (après `rives`). Le bassin reste un seul polygone : une fente sans largeur relie l'île à la rive la plus
+  proche (percer()) ; ses deux côtés ne sont pas une rive, voir aretes().
 - `pontons` : { retirer : true, raison } ôte les pontons de la BD TOPO (`quais` de l'extrait).
 - `relief` (#512) : [{ id, raison, sources, zone, sol_min }] : les points de la grille du relief dans `zone`
   (polygone) et hors du bassin sont relevés à `sol_min` m au moins (creux d'aujourd'hui pris pour de l'eau, alors que
@@ -250,6 +254,37 @@ def rives_1880(bassin, regles):
     return bassin
 
 
+def percer(bassin, ile):
+    """Bassin où `ile` devient de la terre : un seul polygone, l'île reliée au bord par une fente parcourue dans les deux sens."""
+    if not all(dans(x, z, bassin) for x, z in ile):
+        raise ValueError('île hors du bassin, ou à cheval sur sa rive')
+    i, j = min(((i, j) for i in range(len(bassin)) for j in range(len(ile))),
+               key=lambda c: math.hypot(bassin[c[0]][0] - ile[c[1]][0], bassin[c[0]][1] - ile[c[1]][1]))
+    tour = [[round(x, 2), round(z, 2)] for x, z in ile[j:] + ile[:j + 1]]
+    return bassin[:i + 1] + tour + bassin[i:]
+
+
+def aretes(bassin):
+    """Arêtes (a, b) du bord de l'eau, dans l'ordre, sans les fentes qui relient les îles à la rive (percer())."""
+    toutes = [(tuple(a), tuple(b)) for a, b in zip(bassin, bassin[1:] + bassin[:1])]
+    connues = set(toutes)
+    return [(a, b) for a, b in toutes if a == b or (b, a) not in connues]
+
+
+def distance_rive(p, bassin):
+    return min(distance_segment(p, a, b) for a, b in aretes(bassin))
+
+
+def touche_l_eau(poly, bassin):
+    """Vrai si le polygone est sur l'eau, même en partie."""
+    x0, z0, x1, z1 = boite(poly)
+    if any(dans(x, z, bassin) for x, z in poly):
+        return True
+    proches = [(a, b) for a, b in aretes(bassin) if max(a[0], b[0]) >= x0 and min(a[0], b[0]) <= x1
+               and max(a[1], b[1]) >= z0 and min(a[1], b[1]) <= z1]
+    return any(_croise(p, q, a, b) for p, q in zip(poly, poly[1:] + poly[:1]) for a, b in proches)
+
+
 def a_retirer(b, regle, bassin):
     """Vrai si le bâtiment b de l'IGN tombe sous la règle `retirer`."""
     e = b['emprise']
@@ -271,8 +306,10 @@ def a_retirer(b, regle, bassin):
         return False
     if regle.get('dans_bassin') and not (bassin and dans(*c, bassin)):
         return False
+    if regle.get('touche_bassin') and not (bassin and touche_l_eau(e, bassin)):
+        return False
     if 'pres_du_bassin' in regle:
-        if not bassin or dans(*c, bassin) or distance_bord(c, bassin) > regle['pres_du_bassin']:
+        if not bassin or dans(*c, bassin) or distance_rive(c, bassin) > regle['pres_du_bassin']:
             return False
     return True
 
@@ -474,6 +511,12 @@ def appliquer(donnees, retouches):
         ancien, bassin = bassin, rives_1880(bassin, retouches['rives'])
         donnees = dict(donnees, bassin=[bassin if b is ancien else b for b in donnees['bassin']])
         bilan['rives'] = len(retouches['rives'])
+    if retouches.get('iles'):
+        ancien = bassin
+        for ile in retouches['iles']:
+            bassin = percer(bassin, ile['trace'])
+        donnees = dict(donnees, bassin=[bassin if b is ancien else b for b in donnees['bassin']])
+        bilan['iles'] = len(retouches['iles'])
     regles = retouches.get('retirer', []) + [dict(m['retirer'], id=m['id']) for m in retouches.get('monuments', [])
                                              if 'retirer' in m]
     for b in donnees['batiments']:

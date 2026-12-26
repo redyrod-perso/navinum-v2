@@ -8,18 +8,18 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.71.0",
+  "version": "0.72.0",
   "editeur": "Navinum",
   "description": "Voyage dans le temps et explore une ville en 3D. Parle aux habitants, aide-les dans leurs missions et remplis ton carnet de monuments et d'objets. En solo, ou jusqu'à 8 voyageurs.",
   "source_type": "html5",
   "pointEntree": "index.html",
   "credits": [
     {
-      "titre": "Plan, relief et bâtiments de Marseille et de Bordeaux : BD TOPO (édition du 15 septembre 2026), BD ORTHO (photos aériennes de 2023 à 2026), RGE ALTI (consulté en décembre 2026)",
+      "titre": "Plan, relief et bâtiments de Marseille, de Bordeaux et de Nantes : BD TOPO (édition du 15 septembre 2026), BD ORTHO (photos aériennes de 2023 à 2026), RGE ALTI (consulté en décembre 2026)",
       "auteur": "IGN",
       "source": "https://geoservices.ign.fr/",
       "licence": "Licence Ouverte Etalab 2.0",
-      "modifications": "Données retouchées pour retrouver les deux villes vers 1880."
+      "modifications": "Données retouchées pour retrouver les trois villes vers 1880."
     },
     {
       "titre": "Personnages : corps, visages, coiffures et vêtements (MakeHuman)",
@@ -367,6 +367,46 @@
           "taille": 3032720,
           "sha256": "fd91d36da19c40cb64f0d23e44a518d30254ab3a0ce3856d72a000e9bb3fc72c"
         },
+        "modeles/nantes-q1-allege.glb": {
+          "fichier": "nantes-q1-allege-1a3b0722.glb",
+          "taille": 1044568,
+          "sha256": "1a3b07223623e5d315f2de9bac5364aabcc1b442f08220364816788d2d4549fd"
+        },
+        "modeles/nantes-q1.glb": {
+          "fichier": "nantes-q1-e0b321e2.glb",
+          "taille": 4320456,
+          "sha256": "e0b321e2af8bcdca913b9e34cb3b40bcde98f157ccdc4e7379fc8ccf47487d0b"
+        },
+        "modeles/nantes-q2-allege.glb": {
+          "fichier": "nantes-q2-allege-a93ea716.glb",
+          "taille": 935664,
+          "sha256": "a93ea7168bb7557320bb98527de61acf41d077cdc8682dd1c163293fbaa3f94d"
+        },
+        "modeles/nantes-q2.glb": {
+          "fichier": "nantes-q2-da94ee96.glb",
+          "taille": 3417772,
+          "sha256": "da94ee96106cd099a737d1881e8ccc59c38bc5e2bf8f238a82382eb9157b7cf4"
+        },
+        "modeles/nantes-q3-allege.glb": {
+          "fichier": "nantes-q3-allege-3f80a925.glb",
+          "taille": 784876,
+          "sha256": "3f80a925465cf2596d6a978494b4665de930c55d887f4953ac96cbf66c0e19e6"
+        },
+        "modeles/nantes-q3.glb": {
+          "fichier": "nantes-q3-85899896.glb",
+          "taille": 2807688,
+          "sha256": "858998963d7b841238940899350212e1857b61ab175d8d8a3cdc6b716c70b9be"
+        },
+        "modeles/nantes-q4-allege.glb": {
+          "fichier": "nantes-q4-allege-f2472b7e.glb",
+          "taille": 715412,
+          "sha256": "f2472b7e2dbb61902e7ec3bce66e0b63fbd807438ea31786c7f7acb3a04a5d53"
+        },
+        "modeles/nantes-q4.glb": {
+          "fichier": "nantes-q4-b1099222.glb",
+          "taille": 2706688,
+          "sha256": "b1099222fce054ebd7383ef2c441fc3f53b7575782b56867101f089a3343b0ef"
+        },
         "modeles/personnage.glb": {
           "fichier": "personnage-309d2058.glb",
           "taille": 2268856,
@@ -411,6 +451,26 @@
           "fichier": "marseille-q3-24340fe0.bin",
           "taille": 29918,
           "sha256": "24340fe0371c55ae53d55df88fb152d79754104d0da6c5d6a47c72cc36ad9411"
+        },
+        "terrains/nantes-q1.bin": {
+          "fichier": "nantes-q1-171a3515.bin",
+          "taille": 57795,
+          "sha256": "171a35154a8575ba97c200a92c9bc770b241a8150b3062c58fc924278b37a76b"
+        },
+        "terrains/nantes-q2.bin": {
+          "fichier": "nantes-q2-4d4607ba.bin",
+          "taille": 87956,
+          "sha256": "4d4607ba96bcad97e07231a860a189ab80ff73032c2614cbe1264520f84c7ee2"
+        },
+        "terrains/nantes-q3.bin": {
+          "fichier": "nantes-q3-de051fc7.bin",
+          "taille": 36192,
+          "sha256": "de051fc7e9005efc028e29a6632e0635a679537fc638fd97b6959220da16ceb6"
+        },
+        "terrains/nantes-q4.bin": {
+          "fichier": "nantes-q4-7ede0964.bin",
+          "taille": 29022,
+          "sha256": "7ede09646790f1df2494b0d268817473fc5efb3355dbf18f7bd32f74a2658970"
         }
       }
     },
