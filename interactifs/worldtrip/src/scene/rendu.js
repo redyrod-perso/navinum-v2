@@ -33,7 +33,7 @@ export const SSAO = { ratio: 0.5, rayon: 1.2, force: 0.7, echantillons: 8, porte
  * `ambiance` : ambiance de lumière (lireAmbiance()), pour l'obscurité des ombres et la correction tonale ;
  * `figees` : Set des matières figées du décor (dégelées une image à chaque changement) ; `ciel` : matière du dôme
  * (src/scene/ciel.js), dont la couleur passe en espace linéaire quand le post-traitement fait la correction gamma.
- * Rend { regler({ ombres, post }), porter(maillages), recevoir(maillages), image(cible), get ombres, get post }.
+ * Rend { regler({ ombres, post }), porter(maillages), retirer(maillages), recevoir(maillages), image(cible), get ombres, get post }.
  */
 export function creerRendu(scene, { camera, soleil, figees, ciel, ambiance }) {
     const { tons, ombres: { obscurite } } = ambiance;
@@ -136,6 +136,13 @@ export function creerRendu(scene, { camera, soleil, figees, ciel, ambiance }) {
                 }
                 porteurs.add(m);
                 generateur?.addShadowCaster(m, false);
+            }
+        },
+        /** Maillages supprimés de la scène : ils ne portent plus d'ombre (costumes de la photo, #653). */
+        retirer(maillages) {
+            for (const m of maillages) {
+                porteurs.delete(m);
+                generateur?.removeShadowCaster(m, false);
             }
         },
         /** Maillages qui reçoivent les ombres (décor). */

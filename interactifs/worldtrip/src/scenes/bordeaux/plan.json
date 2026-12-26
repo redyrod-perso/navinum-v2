@@ -20,6 +20,7 @@
     "matin": {"titre": "Matin brumeux", "soleil": {"direction": [-0.8, -0.38, -0.3], "couleur": [1, 0.93, 0.84], "intensite": 1.25}, "hemisphere": 0.65, "environnement": 1.2, "ciel": {"couleur": [204, 207, 212], "teinte": [0.97, 0.99, 1.02], "clarte": 0, "nuages": 0.6}, "brume": 0.7, "ombres": {"obscurite": 0.55}, "tons": {"exposition": 1.2, "contraste": 1.0, "saturation": 6}}
   },
   "limites": {"minX": -760, "maxX": 1300, "minZ": -1300, "maxZ": 1330},
+  "photo": { "ville": "Bordeaux", "annee": "1880" },
   "depart": {"x": 30, "z": 0, "angle": -1.5708},
   "sortie": {"libelle": "Prendre le bateau", "x": 44, "z": 20, "angle": 1.5708},
   "vehicule": {

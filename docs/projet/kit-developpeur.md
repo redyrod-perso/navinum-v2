@@ -2556,6 +2556,14 @@ jamais Mixamo.
 personnage de `humains.json` et ajoutent les `formes` de visage de l'avatar (cibles MakeHuman → formes glTF), une coiffe
 tournée d'après un `profil`, des pièces taillées dans le corps et une pose. Pour une autre époque : un autre fichier de réglages.
 
+**Prendre une photo de la scène** (WorldTrip, #653, `src/scene/photo.js`) : pas besoin d'un second moteur ni de
+`preserveDrawingBuffer`. Dans une même tâche du navigateur : `engine.setSize()` à la taille voulue, caméra déplacée,
+`scene.render()`, `drawImage(canvas)` vers un canvas 2D, puis `engine.resize()` et la vue du joueur rendue de nouveau ; le joueur ne
+voit rien. Pièges : attendre que **toutes** les matières ajoutées soient prêtes (`mesh.isReady(true)`, ombres comprises), sinon une
+pièce manque sur l'image ; remettre à zéro la mesure de fluidité, sinon la qualité baisse après la photo. Le téléchargement
+est un lien `download` vers un `Blob` : ni appel réseau, ni stockage. **Genre du profil** (`api.auth.genre()`) : il ne sert que
+sur l'appareil du joueur ; aux autres, n'envoyer que ce qu'il faut dessiner (ici la tenue).
+
 **Un humain = une entrée de `personnages`** dans `humains.json` :
 
 | Clé | Rôle | Valeurs actuelles |

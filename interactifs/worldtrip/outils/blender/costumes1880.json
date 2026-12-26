@@ -10,13 +10,13 @@
     "yeux_grands": { "eyes/l-eye-scale-incr": 1.0, "eyes/r-eye-scale-incr": 1.0, "eyes/l-eye-height2-incr": 0.6, "eyes/r-eye-height2-incr": 0.6 },
     "bouche_neutre": { "expression/units/caucasian/mouth-corner-puller": 0.2 },
     "bouche_sourire": { "expression/units/caucasian/mouth-corner-puller": 0.7 },
-    "bouche_rire": { "expression/units/caucasian/mouth-corner-puller": 0.9, "expression/units/caucasian/mouth-open": 0.3, "expression/units/caucasian/mouth-upward-retraction": 0.5 },
+    "bouche_rire": { "expression/units/caucasian/mouth-corner-puller": 0.95, "expression/units/caucasian/mouth-open": 0.12, "expression/units/caucasian/mouth-upward-retraction": 0.25 },
     "bouche_surprise": { "expression/units/caucasian/mouth-open": 0.45, "expression/units/caucasian/mouth-pursing": 0.5 }
   },
   "sourcils": { "mhclo": "eyebrows/eyebrow010/eyebrow010.mhclo", "taille": 512, "seuil": 0.2, "gris": true },
   "traits": { "expression/units/caucasian/eyebrows-left-inner-up": 0.5, "expression/units/caucasian/eyebrows-right-inner-up": 0.5 },
   "yeux": "eyes/materials/brownlight_eye.png",
-  "dents": { "mhclo": "teeth/teeth_base/teeth_base.mhclo", "descendre": { "bouche_rire": 0.008 } },
+  "dents": { "mhclo": "teeth/teeth_base/teeth_base.mhclo", "couleur": [214, 202, 182], "descendre": { "bouche_rire": 0.0065 } },
   "costumes": {
     "costume": {
       "fichier": "costume1880-costume.glb",

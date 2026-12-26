@@ -18,7 +18,8 @@ import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
 import { TargetCamera } from '@babylonjs/core/Cameras/targetCamera';
 import { Scene } from '@babylonjs/core/scene';
 import { avatar } from '../../../../assets/lib/navinum-api/src/modules/avatar/Avatar.js';
-import { apparenceAvatar, formesVisage, pieceDuCostume, teinteCostume } from '../../src/logique/avatar3d.js';
+import { apparenceAvatar } from '../../src/logique/avatar3d.js';
+import { habiller } from '../../src/scene/photo.js';
 import COSTUMES from '../../src/costumes1880.json';
 
 const canvas = document.getElementById('vue');
@@ -56,17 +57,8 @@ window.poser = async (personnes) => {
         const apparence = reglages && apparenceAvatar(reglages, avatar.couleurs(reglages));
         const conteneur = await LoadAssetContainerAsync(`/ressources/${COSTUMES[p.costume].fichier}`, scene);
         conteneur.addAllToScene();
-        const formes = formesVisage(reglages);
-        for (const m of conteneur.meshes) {
-            const matiere = m.material?.name;
-            if (!matiere) continue;
-            m.setEnabled(pieceDuCostume(apparence, matiere));
-            const teinte = teinteCostume(apparence, matiere);
-            if (teinte) m.material.albedoColor = lineaire(teinte);
-            const cibles = m.morphTargetManager;
-            for (let i = 0; i < (cibles?.numTargets ?? 0); i += 1) cibles.getTarget(i).influence = formes.includes(cibles.getTarget(i).name) ? 1 : 0;
+        for (const m of habiller(conteneur, { apparence, reglages }, lineaire)) {
             m.receiveShadows = true;
-            m.alwaysSelectAsActiveMesh = true;
             ombres.addShadowCaster(m, false);
         }
         for (const g of conteneur.animationGroups) g.start(true);

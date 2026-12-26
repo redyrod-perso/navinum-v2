@@ -1,0 +1,188 @@
+/*
+ * Photo souvenir de fin de mission (#653), sans DOM ni moteur 3D (testé par `npm test`) : qui pose et dans quelle tenue,
+ * où le groupe se place, d'où la photo est prise, ce qu'écrit le carton. Le rendu est dans src/scene/photo.js, le tirage
+ * (sépia, grain, carton) dans src/affichage/tirage.js.
+ *
+ * Vie privée : le genre du profil ne sert qu'à choisir la tenue sur l'appareil du joueur (`tenueDuGenre()`) ; les autres
+ * joueurs ne reçoivent que la tenue à dessiner.
+ */
+import { libre } from './deplacement.js';
+import { distanceObstacle } from './camera.js';
+import { obstaclesDuSegment } from './grille.js';
+
+/** Tenues des joueurs (clés de src/costumes1880.json) et celle du compagnon. */
+export const TENUES = Object.freeze(['costume', 'jupe']);
+export const TENUE_PAR_DEFAUT = 'costume';
+export const TENUE_COMPAGNON = 'casquette';
+
+/** Taille du négatif (px) : le même cadrage sur tous les écrans. */
+export const NEGATIF = Object.freeze({ largeur: 1200, hauteur: 900 });
+/** Champ vertical de l'appareil (radians). */
+export const CHAMP_PHOTO = 0.5;
+
+export const tenueDuGenre = (genre) => (genre === 'femme' ? 'jupe' : TENUE_PAR_DEFAUT);
+/** Tenue reçue d'un autre joueur, relue sans confiance. */
+export const lireTenue = (valeur) => (TENUES.includes(valeur) ? valeur : TENUE_PAR_DEFAUT);
+
+const texte = (valeur, max) => (typeof valeur === 'string' ? valeur.trim().slice(0, max) : '');
+
+/**
+ * Réglage de la photo d'une destination : { ville, annee } ou null (pas de photo). `config` : `destinations[].photo` de la
+ * configuration ; un champ vide prend la valeur de la scène (`photo` du plan). Sans ville ou sans année, pas de photo : les
+ * costumes n'ont de sens que dans une ville de cette époque.
+ */
+export function lirePhoto(config, plan) {
+    const c = config && typeof config === 'object' && !Array.isArray(config) ? config : {};
+    if (c.active === false) return null;
+    const ville = texte(c.ville, 40) || texte(plan?.photo?.ville, 40);
+    const annee = texte(c.annee, 20) || texte(plan?.photo?.annee, 20);
+    return ville && annee ? { ville, annee } : null;
+}
+
+/** Au-delà (m), le lieu nommé le plus proche n'est plus celui de la photo. */
+const PORTEE_LIEU = 120;
+
+/** Textes du carton : { lieu (le lieu nommé le plus proche, ou ''), legende: « Ville, 1880 » }. */
+export function texteDuCarton({ ville, annee }, lieux, position) {
+    let proche = null;
+    let d = PORTEE_LIEU;
+    for (const l of lieux) {
+        const e = Math.hypot(l.x - position.x, l.z - position.z);
+        if (e <= d) [proche, d] = [l, e];
+    }
+    return { lieu: proche?.nom ?? '', legende: `${ville}, ${annee}` };
+}
+
+/** Nom du fichier téléchargé : « photo-ville-1880.jpg ». */
+export function nomDuFichier({ ville, annee }) {
+    const cle = `${ville} ${annee}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    return `photo-${cle || 'souvenir'}.jpg`;
+}
+
+/** Au plus par rang ; au-delà, un second rang derrière, dans les intervalles du premier. */
+const PAR_RANG = 4;
+const ECART = 0.72;
+const PROFONDEUR = 0.75;
+
+/**
+ * Places de `n` personnes, vues de l'appareil (qui regarde vers -avant) : [{ cote, avant, angle }], `cote` (m) vers la
+ * droite du groupe, `avant` (m) vers l'appareil, `angle` : un peu tournées vers le milieu.
+ */
+export function placesDuGroupe(n) {
+    const devant = n <= PAR_RANG ? n : Math.ceil(n / 2);
+    return Array.from({ length: n }, (_, i) => {
+        const arriere = i >= devant;
+        const dansLeRang = arriere ? n - devant : devant;
+        const k = arriere ? i - devant : i;
+        // Autant devant que derrière : le second rang se décale d'une demi-place, sinon il serait caché
+        const decalage = arriere && dansLeRang === devant ? 0.5 : 0;
+        // … et les deux rangs ensemble restent centrés dans le cadre
+        const cote = (k - (dansLeRang - 1) / 2 + decalage - (n > PAR_RANG && n % 2 === 0 ? 0.25 : 0)) * ECART;
+        return { cote, avant: arriere ? -PROFONDEUR : 0, angle: -cote * 0.12 };
+    });
+}
+
+/** Demi-largeur (m) du groupe. */
+export const demiLargeur = (n) => Math.max(...placesDuGroupe(n).map((p) => Math.abs(p.cote))) + 0.35;
+
+/** Appareil : { recul (m), hauteur, vise (m au-dessus du sol) } pour que `n` personnes tiennent en pied dans le cadre. */
+export function cadreDuGroupe(n) {
+    const rapport = NEGATIF.largeur / NEGATIF.hauteur;
+    const demi = Math.tan(CHAMP_PHOTO / 2);
+    const enHauteur = 1.06 / demi; // 2,1 m : en pied, canotier compris, les visages aussi grands que possible
+    const enLargeur = (demiLargeur(n) + 0.2) / (demi * rapport);
+    return { recul: Math.max(enHauteur, enLargeur), hauteur: n > PAR_RANG ? 1.9 : 1.4, vise: 0.9 };
+}
+
+const ANGLES = 24;
+const RAYONS = [2.5, 4, 6, 9, 13, 18, 24];
+/** Fond : ni un mur dans le dos, ni le vide. */
+const FOND_MIN = 6;
+const FOND_BON = [14, 70];
+const FOND_MAX = 110;
+/** Distance (m) derrière chacun où un poteau se verrait au-dessus de sa tête. */
+const DERRIERE = 14;
+
+/**
+ * Place du groupe : { x, z, y, angle, oeil, cible } ou null (rien de dégagé), près de `centre` (où finit la mission).
+ *
+ * `obstacles` (sol, indexés), `vue` (obstacles de la caméra, indexés), `sol(x, z)`, `limites`, `soleil` : direction
+ * { x, z } de la lumière. Un quartier fermé est déjà un obstacle au sol.
+ */
+export function choisirPlace({ centre, n, obstacles, vue, sol, limites, soleil }) {
+    const { recul, hauteur, vise } = cadreDuGroupe(n);
+    const demi = demiLargeur(n);
+    const places = placesDuGroupe(n);
+    const dedans = (x, z) => x > limites.minX + 1 && x < limites.maxX - 1 && z > limites.minZ + 1 && z < limites.maxZ - 1;
+    let meilleure = null;
+    for (const r of RAYONS) {
+        for (let k = 0; k < (r === RAYONS[0] ? 8 : 16); k += 1) {
+            const a = (2 * Math.PI * k) / (r === RAYONS[0] ? 8 : 16);
+            const x = centre.x + Math.sin(a) * r;
+            const z = centre.z + Math.cos(a) * r;
+            if (!dedans(x, z) || !libre(x, z, 0.6, obstacles)) continue;
+            const y = sol(x, z);
+            for (let j = 0; j < ANGLES; j += 1) {
+                const angle = (2 * Math.PI * j) / ANGLES;
+                const note = noter({ x, z, y, angle }) - r * 0.06;
+                if (note > (meilleure?.note ?? -Infinity)) meilleure = { note, x, z, y, angle };
+            }
+        }
+    }
+    if (!meilleure || meilleure.note === -Infinity) return null;
+    const { x, z, y, angle } = meilleure;
+    return { x, z, y, angle, ...appareil({ x, z, y, angle }) };
+
+    function appareil(p) {
+        const ox = p.x + Math.sin(p.angle) * recul;
+        const oz = p.z + Math.cos(p.angle) * recul;
+        return { oeil: { x: ox, y: Math.max(p.y, sol(ox, oz)) + hauteur, z: oz }, cible: { x: p.x, y: p.y + vise, z: p.z } };
+    }
+
+    /** -Infinity : place impossible. Sinon, le fond, puis la lumière. */
+    function noter(p) {
+        let pente = 0;
+        const avant = { x: Math.sin(p.angle), z: Math.cos(p.angle) };
+        const cote = { x: avant.z, z: -avant.x };
+        // Du groupe à l'appareil : un couloir libre qui se resserre, sur un sol à peu près plat
+        for (let d = -PROFONDEUR - 0.2; d <= recul + 0.4; d += 0.6) {
+            const large = d <= 0 ? demi : demi * (1 - d / (recul + 0.4)) + 0.3;
+            for (let c = -large; c <= large + 1e-6; c += Math.max(0.4, large / 3)) {
+                const x = p.x + avant.x * d + cote.x * c;
+                const z = p.z + avant.z * d + cote.z * c;
+                if (!dedans(x, z) || !libre(x, z, 0.3, obstacles)) return -Infinity;
+                const ecart = Math.abs(sol(x, z) - p.y);
+                if (ecart > (d <= 0.6 ? 0.25 : 0.8)) return -Infinity;
+                if (d <= 0.6) pente = Math.max(pente, ecart);
+            }
+        }
+        const { oeil } = appareil(p);
+        let fond = -6 * pente; // sur du plat : les pieds ne s'enfoncent pas
+        for (const ecart of [-0.2, 0, 0.2]) {
+            const v = { x: -Math.sin(p.angle + ecart), y: 0.04, z: -Math.cos(p.angle + ecart) };
+            const l = Math.hypot(v.x, v.y, v.z);
+            const direction = { x: v.x / l, y: v.y / l, z: v.z / l };
+            const bout = { x: oeil.x + v.x * FOND_MAX, y: oeil.y + v.y * FOND_MAX, z: oeil.z + v.z * FOND_MAX };
+            const murs = obstaclesDuSegment(vue, oeil, bout).filter((o) => o.min && !o.mer && !o.cercle && o.max[1] - o.min[1] >= 3);
+            const d = Math.min(FOND_MAX, ...murs.map((o) => distanceObstacle(oeil, direction, o, FOND_MAX))) - recul;
+            if (d < FOND_MIN) fond -= 2;
+            else if (d >= FOND_BON[0] && d <= FOND_BON[1]) fond += 1;
+            else fond += 0.4;
+        }
+        // Rien qui semble pousser sur une tête : poteau, arbre ou personnage juste derrière, dans l'axe de l'appareil
+        for (const { cote: c, avant: a } of places) {
+            const qui = { x: p.x + cote.x * c + avant.x * a, z: p.z + cote.z * c + avant.z * a };
+            const l = Math.hypot(qui.x - oeil.x, qui.z - oeil.z);
+            const v = { x: (qui.x - oeil.x) / l, z: (qui.z - oeil.z) / l };
+            for (let d = 1; d <= DERRIERE; d += 0.5) {
+                if (libre(qui.x + v.x * d, qui.z + v.z * d, 0.3, obstacles)) continue;
+                fond -= 1.2;
+                break;
+            }
+        }
+        // Soleil de face, un peu de côté : visages éclairés (direction de la lumière opposée au regard du groupe)
+        const s = Math.hypot(soleil.x, soleil.z) || 1;
+        const face = -(avant.x * soleil.x + avant.z * soleil.z) / s;
+        return fond + (face > 0 ? 1.5 * Math.min(face, 0.8) : 2 * face);
+    }
+}

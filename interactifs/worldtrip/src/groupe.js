@@ -13,13 +13,14 @@ import { annoncer } from './affichage/annonce.js';
 import { couleurTheme } from './affichage/theme.js';
 import { api, app, erreurs } from './etat.js';
 import {
-    AIDE_DEPLIEE, RienAEcrire, TYPE_POSITION, VOYAGE, avecAvatar, avecProposition, avecVie, consignesDeLEquipe, creerSuivi,
+    AIDE_DEPLIEE, RienAEcrire, TYPE_POSITION, VOYAGE, avecAvatar, avecProposition, avecTenue, avecVie, consignesDeLEquipe, creerSuivi,
     departSiTousPrets, encoderPosition, estVoyage, lirePosition, lireVoyageCommun, marquerPret, membresDeLEquipe, memeLieu,
     missionDuGroupe, missionLancee, missionsDeLEquipe, nomsPresents, partirEnsemble, sansProposition, suivreAide, suivreStatuts, texteEvenement,
 } from './logique/equipe.js';
 import { REPETER_LECTURE, TYPE_LECTURE, encoderLecture, lireLecture, texteLecture } from './logique/lecture.js';
 import { embarquerCommun, lireFerryCommun, partirCommun, passerCommun } from './logique/ferry.js';
 import { cleEpreuve, missionsDuVoyage } from './logique/missions.js';
+import { lireTenue } from './logique/photo.js';
 import { demanderIndice, preparerPartie } from './partie.js';
 
 /** Hauteur des noms au-dessus des personnages (m). */
@@ -62,7 +63,7 @@ const groupe = {
     minuteur: null,
     rebours: null,
     /**
-     * Branchements du jeu (main.js) : { destination(), voyage(), limites(), avatar(), apparence(reglages), seul(),
+     * Branchements du jeu (main.js) : { destination(), voyage(), limites(), avatar(), tenue() (promesse, #653), apparence(reglages), seul(),
      * niveau() (niveau de la partie reçu ou changé, #574), entrer(rang), suivre(rang), equipe(), offres() (missions à confier, #503), fin(message), missionFermee() (mission solo dont la partie n'existe plus, #609), mission(m), missionFinie(m), consignes(lignes), voix(etat),
      * message(titre, texte), lecture() (un coéquipier lit, a fini ou est entré, #581) }.
      */
@@ -89,6 +90,11 @@ function teinteDuJoueur(n) {
 /** Équipe à afficher (liste du HUD). */
 export function membres() {
     return groupe.actif ? membresDeLEquipe(groupe.partie.etat(), groupe.statuts, groupe.commun.avatars) : [];
+}
+
+/** Joueurs à photographier (#653) : les présents, moi compris, [{ moi, avatar, tenue (absente : null) }]. */
+export function modelesDeLaPhoto() {
+    return membres().filter((m) => m.moi || m.statut === 'present').map((m) => ({ moi: m.moi, avatar: m.avatar, tenue: groupe.commun.tenues[m.nom] ?? null }));
 }
 
 /** Suis-je le leader de la partie de voyage ? */
@@ -392,7 +398,14 @@ async function entrerEnGroupe() {
     }
     // Mon avatar pour la liste de l'équipe des autres (#404 : la partie ne le porte pas)
     const reglages = groupe.jeu.avatar();
-    if (reglages) ecrireCommun((b) => avecAvatar(b, groupe.partie.etat().moi, reglages));
+    const envoi = reglages ? ecrireCommun((b) => avecAvatar(b, groupe.partie.etat().moi, reglages)) : null;
+    // Ma tenue sur la photo souvenir (#653) : la tenue seule, jamais le genre
+    Promise.all([groupe.jeu.tenue(), envoi]).then(([tenue]) => {
+        if (!groupe.actif) return;
+        // Vérifié avant sur l'état connu : pour la plupart des joueurs, aucun appel
+        const moi = groupe.partie.etat().moi;
+        if (lireTenue(groupe.commun.tenues[moi]) !== tenue) ecrireCommun((b) => avecTenue(b, moi, tenue));
+    });
     clearInterval(groupe.minuteur);
     groupe.minuteur = setInterval(battement, VERIFIER_VIE);
     groupe.jeu.entrer(groupe.commun.destination);

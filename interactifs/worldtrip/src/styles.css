@@ -1382,3 +1382,17 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 .wt-apercu__image .wt-tutoriel__repere:active { cursor: grabbing; }
 .wt-apercu__image .wt-tutoriel__repere:focus-visible, .wt-apercu__image .wt-tutoriel__repere:focus { outline: 3px dashed var(--nv-texte); outline-offset: 7px; }
 .wt-apercu__image .wt-tutoriel__repere::after { content: ""; position: absolute; inset: -9px; } /* 44 px au toucher */
+
+/* Photo souvenir de fin de mission (#653) : le tirage entier et les deux boutons, sans défilement */
+.wt-panneau--photo { width: min(46rem, calc(100% - 2 * var(--nv-esp-3))); }
+.wt-photo { display: grid; place-items: center; min-height: 8rem; }
+.wt-photo__statut { margin: 0; text-align: center; }
+.wt-photo__tirage { display: block; max-width: 100%; max-height: calc(100dvh - 13rem); border-radius: var(--nv-rayon); }
+.wt-panneau--photo .wt-panneau__actions { justify-content: center; }
+@media (orientation: landscape) and (max-height: 500px) {
+    .wt-panneau--photo[open] { width: fit-content; }
+    .wt-panneau--photo .wt-panneau__corps { display: flex; gap: var(--nv-esp-3); align-items: center; }
+    .wt-photo { min-width: 14rem; }
+    .wt-photo__tirage { max-height: calc(100dvh - 7rem); max-width: 60vw; }
+    .wt-panneau--photo .wt-panneau__actions { flex-direction: column; margin: 0; }
+}

@@ -455,7 +455,7 @@ def generer(cle, r):
     mettre(pieces['yeux'], matiere('yeux', [255, 255, 255], rugosite=0.3,
                                    detail=image_brute(chemin(r['yeux']['texture']), r['yeux'].get('taille', 256), 'yeux')))
     if 'dents' in pieces:
-        mettre(pieces['dents'], matiere('dents', [255, 255, 255], rugosite=0.3, detail=image_brute(
+        mettre(pieces['dents'], matiere('dents', r['dents'].get('couleur', [255, 255, 255]), rugosite=0.3, detail=image_brute(
             texture_de(mhmat_de(chemin(r['dents']['mhclo'])), 'diffuseTexture'), 256, 'dents')))
     mhmat = mhmat_de(chemin(r['sourcils']['mhclo']))
     mettre(pieces['sourcils'], matiere('sourcils', r['cheveux']['couleur'], rugosite=0.7, masque=True,

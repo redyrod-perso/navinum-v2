@@ -340,6 +340,8 @@ export function creerVie(scene, { plan, modeles, sol, lineaire, decors = [], bab
         regler,
         image,
         ajouterDecor,
+        /** Nœuds des passants et des véhicules affichés (la photo souvenir écarte ceux qui passent devant, #653). */
+        get mobiles() { return [...noeuds.values(), ...circulent.map((c) => c.noeud)]; },
         /** Pour les essais (`?debug`) : passants, mouettes, bateaux du décor, véhicules en circuit affichés. */
         get compte() { return { passants: noeuds.size, mouettes: nbMouettes, bateaux: bateaux.length, circuits: circulent.length }; },
         /** Pour les essais : { id du circuit, forme, x, z } de chaque véhicule affiché. */

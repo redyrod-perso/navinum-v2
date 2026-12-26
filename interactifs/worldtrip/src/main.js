@@ -51,6 +51,7 @@ import {
 import { rappelerActivite, seJoueSeul } from './logique/activite.js';
 import { raccourci } from './logique/ligne.js';
 import { ouvrirFin } from './ecrans/fin.js';
+import { ouvrirPhoto } from './ecrans/photo.js';
 import { ouvrirMenu } from './ecrans/menu.js';
 import { ouvrirDemande } from './ecrans/compagnon.js';
 import { chargerImage } from './affichage/images.js';
@@ -74,11 +75,13 @@ import { niveauDeDepart, niveauxDifferents, voyageComplet, vueDuNiveau } from '.
 import { quartiersHorsNiveau } from './logique/niveaux.js';
 import { rejoindrePermis } from './logique/equipe.js';
 import {
-    bandeauDeMission, choixEssaye, etapeDeLaPartie, etapeReussie, indiceRevele, marquesDeMission, missionAcceptee,
+    bandeauDeMission, choixEssaye, etapeDeLaPartie, etapeReussie, indiceRevele, lieuDeLEtape, marquesDeMission, missionAcceptee,
     missionAuPoint, missionDeLaPartie, missionRefaite, missionReussie, missionsDuCarnet, missionsDuVoyage, reponsesDeLEtape,
     suiviDesOffres, texteDeLaReponse, voyageFini, xpDeMission, xpDesGains, xpDuVoyage, progressionDuVoyage,
 } from './logique/missions.js';
+import { TENUE_COMPAGNON, TENUE_PAR_DEFAUT, lireTenue, nomDuFichier, tenueDuGenre, texteDuCarton } from './logique/photo.js';
 import { creerSons } from './affichage/sons.js';
+import { enFichier, tirer } from './affichage/tirage.js';
 import { cacheANommer, suiviCaches } from './logique/vue.js';
 import { PORTEE, RAYON_AUTOUR, aPortee, autourDeMoi, distance, pointsPresents, texteDistance } from './logique/proximite.js';
 import {
@@ -98,7 +101,7 @@ import {
 import { SCENES, SCENE_PAR_DEFAUT } from './scenes/index.js';
 import {
     afficherEntree, apresImage, autresJoueurs, brancherGroupe, coequipiersVus, brancherVoix, direMaLecture, enGroupe, ferryDuGroupe, faitesEnGroupe, horlogeCommune, lectureDeLEquipe,
-    maCouleur, membres, missionDeLEquipe, missionSuivie, monNom, monRang, monterAuFerry, niveauDuGroupe, oublierPositions, partirAuFerry, passerAuFerry,
+    maCouleur, membres, missionDeLEquipe, missionSuivie, modelesDeLaPhoto, monNom, monRang, monterAuFerry, niveauDuGroupe, oublierPositions, partirAuFerry, passerAuFerry,
     pretAPartir, proposerMission, quitterGroupe, reglerNiveau, reprendreGroupe, sansAutreIndice, suisLeader,
 } from './groupe.js';
 
@@ -141,6 +144,8 @@ const jeu = {
      */
     etapeOuverte: null,
     finEnAttente: null,
+    /** Photo souvenir en préparation (#653) : { mission, tenue (promesse) }, ou null. */
+    photo: null,
     debrancherVoix: null,
     /**
      * Carte d'une grande scène (#492) : { carte, url, mini, lieux } de la destination jouée (src/logique/carte.js), ou
@@ -349,6 +354,8 @@ const branchements = {
     limites: () => ici().scene.limites,
     scene: () => ici().scene.id,
     avatar: () => jeu.joueur?.avatarReglages ?? null,
+    /** Ma tenue sur la photo souvenir (#653). */
+    tenue: () => maTenueDePhoto(),
     /** Apparence 3D de l'avatar d'un coéquipier (#519), ou null. */
     apparence: (reglages) => apparenceDe(reglages),
     seul: () => chargerDestination(),
@@ -1396,6 +1403,7 @@ function majCompteurs() {
 function majBandeau() {
     jeu.ecran?.mission(bandeauDeMission(missionEnCours(), jeu.missions.enCours?.etape ?? 0));
     majCompteurs();
+    preparerLaPhoto();
     jeu.marques = marquesDeMission(ici(), suiviDesOffres(jeu.missions, faitesEnGroupe()), ramassesDe(jeu.carnet, ici()));
 }
 
@@ -1566,6 +1574,7 @@ async function finirMission(mission, gainsEnvoyes = null, refaite = false) {
             explications, indices, surFermer: () => { apresPanneau(); fermer(); }, compagnon: lou ? { nom: jeu.compagnon.reglage.nom, phrase: bravo } : null,
         });
     }
+    const photo = prendreLaPhoto(mission); // pendant que le joueur lit la réussite
     // À plusieurs, l'événement est déjà parti à la fin de l'épreuve (branchements.missionFinie)
     const gains = await (gainsEnvoyes ?? signalerFin(mission));
     if (!enGroupe()) await quitterPartie();
@@ -1576,7 +1585,84 @@ async function finirMission(mission, gainsEnvoyes = null, refaite = false) {
     sauver();
     // Dernière mission du voyage : le bilan, une fois la réussite lue et la partie de la mission quittée
     await lue;
+    await montrerPhoto(photo);
     finDuVoyage();
+}
+
+/* ------------------------------------------------------------------------------------------------------------
+ * Photo souvenir de fin de mission (#653) : src/logique/photo.js, src/scene/photo.js, src/affichage/tirage.js
+ * ---------------------------------------------------------------------------------------------------------- */
+
+/** Attente la plus longue (ms) du profil : au-delà, la tenue par défaut. */
+const ATTENTE_PROFIL = 3000;
+
+/**
+ * Promesse de ma tenue, d'après le genre du profil (#669), relu à chaque mission et jamais gardé. Genre vide, invité, profil
+ * illisible ou trop lent : la tenue par défaut, sans rien dire.
+ */
+function maTenueDePhoto() {
+    if (!jeu.joueur || jeu.joueur.mode === 'invite') return Promise.resolve(TENUE_PAR_DEFAUT);
+    return Promise.race([
+        api.auth.genre().then(tenueDuGenre),
+        new Promise((r) => { setTimeout(r, ATTENTE_PROFIL, TENUE_PAR_DEFAUT); }),
+    ]).catch(() => TENUE_PAR_DEFAUT);
+}
+
+/** Dernière étape de la mission en cours : les costumes se téléchargent (une fois par mission). */
+function preparerLaPhoto() {
+    const mission = missionEnCours();
+    const derniere = mission && ici().photo && jeu.missions.enCours.etape >= mission.etapes.length - 1 ? mission.id : null;
+    if (!derniere || !jeu.monde || jeu.photo?.mission === derniere) return;
+    const { monde } = jeu;
+    const tenue = maTenueDePhoto();
+    jeu.photo = { mission: derniere, tenue };
+    tenue.then((t) => monde.photo.preparer(enGroupe() ? [t, ...modelesDeLaPhoto().map((m) => lireTenue(m.tenue))] : [t, ...(monde.compagnon ? [TENUE_COMPAGNON] : [])]));
+}
+
+/** Photo de la mission finie : promesse de { fichier, nom, texte }, de null (ratée), ou null (pas de photo dans cette ville). */
+function prendreLaPhoto(mission) {
+    const { photo: reglage, plan } = ici();
+    const { monde, photo: prete } = jeu;
+    jeu.photo = null;
+    if (!reglage || !monde) return null;
+    const point = pointDe(lieuDeLEtape(mission, mission.etapes.length - 1, ramassesDe(jeu.carnet, ici()))) ?? pointDe(mission.pnj) ?? monde.etat;
+    const centre = { x: point.x, z: point.z };
+    const personne = (tenue, reglages) => {
+        const r = reglages && api.avatar ? api.avatar.reglagesDepuis(reglages) : null;
+        return { tenue, reglages: r, apparence: apparenceDe(r) };
+    };
+    const prise = async () => {
+        const tenue = await (prete?.mission === mission.id ? prete.tenue : maTenueDePhoto());
+        const personnes = enGroupe()
+            ? modelesDeLaPhoto().map((m) => (m.moi ? personne(tenue, mesReglages()) : personne(lireTenue(m.tenue), m.avatar)))
+            : [personne(tenue, mesReglages()), ...(monde.compagnon ? [personne(TENUE_COMPAGNON, null)] : [])];
+        const { image, position } = await monde.photo.photographier(personnes, centre);
+        const textes = texteDuCarton(reglage, lireLieux(plan), position);
+        const qui = personnes.length > 1 ? 'les voyageurs' : 'le voyageur';
+        return {
+            fichier: await enFichier(tirer(image, textes)),
+            nom: nomDuFichier(reglage),
+            texte: `Photo sépia : ${qui} en costume d’époque. ${[textes.lieu, textes.legende].filter(Boolean).join(', ')}.`,
+        };
+    };
+    return prise().catch((e) => {
+        console.warn(`[${etatLocal.nom}] photo souvenir ratée :`, e);
+        return null;
+    });
+}
+
+/** Montre la photo (promesse de prendreLaPhoto()) dès que l'écran est libre ; résolue une fois refermée. Ratée avant : rien. */
+async function montrerPhoto(photo) {
+    if (!photo) return;
+    const { monde } = jeu;
+    const ratee = await Promise.race([photo.then((p) => !p), new Promise((r) => { setTimeout(r, 0, false); })]);
+    if (ratee) return;
+    // À plusieurs, un autre panneau peut être ouvert (carnet, menu), ou le joueur à bord : après
+    while (jeu.monde === monde && (panneauOuvert() || enTraversee())) await new Promise((r) => { setTimeout(r, 400); });
+    if (!monde || jeu.monde !== monde) return;
+    avantPanneau();
+    annoncer('Photo souvenir.');
+    await new Promise((r) => { ouvrirPhoto(photo, { surFermer: () => { apresPanneau(); r(); } }); });
 }
 
 /** Voyage fait seul et terminé (#503) : « Rejouer avec d'autres » a-t-il un sens ici ? Jamais en mode borne (seul). */

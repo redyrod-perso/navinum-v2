@@ -58,10 +58,12 @@ import { creerFigurants } from './figurants.js';
 import { construireVehicule } from './vehicule.js';
 import { creerCiel } from './ciel.js';
 import { creerRendu } from './rendu.js';
+import { creerPhoto } from './photo.js';
 import { reglagesCiel } from '../logique/ciel.js';
 import { choisirAmbiance, couleursCiel } from '../logique/ambiance.js';
 import { creerEau } from './eau.js';
 import { reglagesEau } from '../logique/eau.js';
+import { estDisqueOmbre } from '../logique/qualite.js';
 import { cadence, distanceDetail, estEnScene, horsDeVue, modeleDe, modelesNecessaires, niveauDetail } from '../logique/personnages.js';
 import { FORMES_CIRCUIT, SILHOUETTES, lireVie } from '../logique/vie.js';
 import { estCoiffure, pieceDuJoueur, teinteAvatar } from '../logique/avatar3d.js';
@@ -1050,6 +1052,57 @@ export async function creerMonde(canvas, {
         partDrone = 0;
     }
 
+    /** Une image hors de la boucle : depuis `prise` { oeil, cible, champ, centre } (photo souvenir, #653), ou la vue du joueur. */
+    const rendreDepuis = (prise) => {
+        const avant = { position: camera.position.clone(), cible: camera.getTarget().clone(), champ: camera.fov };
+        if (prise) {
+            camera.position.set(prise.oeil.x, prise.oeil.y, prise.oeil.z);
+            camera.setTarget(new Vector3(prise.cible.x, prise.cible.y, prise.cible.z));
+            camera.fov = prise.champ;
+        }
+        placerLointain(performance.now());
+        niveauxDetail();
+        rendu.image(prise?.centre ?? etat);
+        scene.render();
+        if (!prise) return;
+        camera.position.copyFrom(avant.position);
+        camera.setTarget(avant.cible);
+        camera.fov = avant.champ;
+    };
+    /**
+     * Hors du champ de la photo : le joueur, son compagnon et les autres joueurs (ils y sont en costume), et ce qui passe entre
+     * l'appareil et le groupe ou tout contre lui. Rend la fonction qui les remet.
+     */
+    const cacherPourPhoto = ({ oeil, centre }) => {
+        const v = { x: centre.x - oeil.x, z: centre.z - oeil.z };
+        const l = Math.hypot(v.x, v.z);
+        const gene = (p) => {
+            const d = ((p.x - oeil.x) * v.x + (p.z - oeil.z) * v.z) / l;
+            const ecart = Math.abs((p.x - oeil.x) * v.z - (p.z - oeil.z) * v.x) / l;
+            return d > -1 && d < l + 2.5 && ecart < 4;
+        };
+        const noeuds = [racine, lou?.racine, ...[...autres.values()].map((a) => a.racine),
+            ...[...(vieVille?.mobiles ?? []), bateau].filter((n) => n && gene(n.position))].filter((n) => n?.isEnabled(false));
+        for (const n of noeuds) n.setEnabled(false);
+        return () => { for (const n of noeuds) n.setEnabled(true); };
+    };
+    const photo = creerPhoto({
+        scene, engine, canvas, rendu, lineaire, mobile,
+        charger: (chemin) => LoadAssetContainerAsync(ressource(chemin), scene),
+        disque: perso.meshes.find((m) => estDisqueOmbre(m.material?.name) && !estLoin(m)) ?? null,
+        lieu: () => ({
+            obstacles, vue: obstaclesCamera, sol, limites: plan.limites, soleil: { x: soleil.direction.x, z: soleil.direction.z },
+        }),
+        cacher: cacherPourPhoto,
+        rendre: rendreDepuis,
+        // Le temps de la photo n'est pas de la lenteur : ni grand pas du personnage, ni baisse de qualité
+        finir: () => {
+            derniere = null;
+            debit.reprendre();
+        },
+        arrete: () => arrete,
+    });
+
     const surVisibilite = () => {
         if (document.hidden) {
             engine.stopRenderLoop();
@@ -1067,6 +1120,8 @@ export async function creerMonde(canvas, {
         teindre,
         /** Scène Babylon.js (essais : `window.worldtrip.jeu.monde.scene` avec `?debug`). */
         scene,
+        /** Photo souvenir de fin de mission (#653, src/scene/photo.js) : `preparer(tenues)`, `photographier(personnes, centre)`. */
+        photo,
         /** Outil de mesure (#520, `?perf=1`) : `perf.releve()`, `perf.reprendre()` (outils/mesure/) ; null sinon. */
         perf,
         /** Vie de la ville (#494), pour les essais (`?debug`) : `vie.compte` ; null sans `vie` dans le plan. */

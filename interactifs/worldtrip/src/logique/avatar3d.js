@@ -111,8 +111,21 @@ export function pieceDuCostume(apparence, matiere) {
     return true;
 }
 
+/** Clarté la plus basse d'une peau sur la photo (0-255) : plus sombre, les traits se perdaient dans le sépia (#653). */
+const CLARTE_PEAU = 78;
+
+/** Peau d'un costume : la même teinte, éclaircie seulement si elle est sous CLARTE_PEAU. */
+export function peauDePhoto(rgb) {
+    if (!rgb) return null;
+    const clarte = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2];
+    if (clarte >= CLARTE_PEAU) return rgb;
+    const gain = CLARTE_PEAU / Math.max(clarte, 1);
+    return rgb.map((c) => Math.min(255, Math.round(c * gain)));
+}
+
 /** Couleur de l'avatar pour une matière d'un costume : le ruban du canotier prend celle de sa tenue ; null : le modèle. */
 export function teinteCostume(apparence, matiere) {
     if (matiere === 'ruban') return apparence?.tenue ?? null;
+    if (matiere === 'peau') return peauDePhoto(apparence?.peau);
     return teinteAvatar(apparence, matiere === 'chignon' ? COUPES.chignon : matiere);
 }

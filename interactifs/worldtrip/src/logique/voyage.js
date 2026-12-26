@@ -7,6 +7,7 @@
  * un ferry-boat (#492, src/logique/ferry.js) ou une ligne (#555, ligne.js) a en plus un passeur par quai ou par arrêt
  * (points « ferry », obstacles comme un PNJ).
  */
+import { lirePhoto } from './photo.js';
 import { lireVehicule, pointsDuFerry } from './ferry.js';
 import { lireMissions } from './missions.js';
 import { contenuDuNiveau, planDuNiveau } from './niveaux.js';
@@ -181,7 +182,7 @@ function lireObjet(o, scene) {
 
 /**
  * Configuration (`config.destinations`) → voyage : [{ rang, index, scene, plan, titre, accueil,
- * accueilTutoriel (tutoriel.js, #581, ou null), points, missions }], dans l'ordre. `scene` : le plan complet (3D, mémoire) ; `plan` : le même réduit au niveau joué (carte, lieux, monuments).
+ * accueilTutoriel (tutoriel.js, #581, ou null), points, photo (photo.js, #653, ou null), missions }], dans l'ordre. `scene` : le plan complet (3D, mémoire) ; `plan` : le même réduit au niveau joué (carte, lieux, monuments).
  * `index` : rang de la destination dans la configuration (pointeur de l'épreuve d'une mission, #392) ;
  * `missions` : src/logique/missions.js. `catalogue`
  * : les scènes par identifiant (src/scenes/index.js). Une destination dont la scène est inconnue, un élément invalide
@@ -222,6 +223,8 @@ export function lireVoyage(config, catalogue, { parDefaut, signaler = () => {}, 
                 titre, scene: scene.id, emplacementDe: (v) => emplacementDe(v, scene), personnages: liste(d.pnj).map((p, k) => lirePnj(objet(p), scene, () => {}, k + 1)),
             }),
             points,
+            /** Photo souvenir de fin de mission (#653) : { ville, annee }, ou null. */
+            photo: lirePhoto(d.photo, scene),
             missions: lireMissions(d.missions, {
                 destination: i, points, ids, signaler: ici, emplacementDe: (v) => emplacementDe(v, scene),
                 garder: (m) => contenu.missions.includes(m),
@@ -232,7 +235,7 @@ export function lireVoyage(config, catalogue, { parDefaut, signaler = () => {}, 
     if (!voyage.length) {
         signaler(`aucune destination valable : ${parDefaut}, vide`);
         const scene = catalogue[parDefaut];
-        voyage.push({ rang: 0, index: 0, scene, plan: planDuNiveau(scene, niveau), titre: scene.titre, accueil: '', accueilTutoriel: null, points: [], missions: [] });
+        voyage.push({ rang: 0, index: 0, scene, plan: planDuNiveau(scene, niveau), titre: scene.titre, accueil: '', accueilTutoriel: null, photo: null, points: [], missions: [] });
     }
     for (const d of voyage) d.points.push(...pointsDuFerry(lireVehicule(d.plan, { niveau })));
     for (const d of voyage.slice(0, -1)) {

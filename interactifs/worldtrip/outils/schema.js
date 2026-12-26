@@ -207,6 +207,7 @@ export const VOYAGE_PAR_DEFAUT = [
             ),
             zooms: [{ element: 'carnet', legende: 'Carnet' }, { element: 'xp', legende: 'XP et médailles' }],
         },
+        photo: { active: true, ville: 'Marseille', annee: '1880' },
         pnj: [
             {
                 emplacement: "marseille/embarcadere-hotel-de-ville",
@@ -643,6 +644,18 @@ const tutoriel = () => ({
     },
 });
 
+/** Photo souvenir de fin de mission (#653, src/logique/photo.js lirePhoto()). */
+const photoSouvenir = () => ({
+    title: 'Photo souvenir',
+    description: 'À la fin de chaque mission, les joueurs posent en costume de 1880, avec la tête de leur avatar. Pour une ville de cette époque.',
+    type: 'object',
+    properties: {
+        active: { title: 'Montrer la photo', type: 'boolean', default: true },
+        ville: chaine('Ville écrite sur le carton', 0, 40, { description: 'Vide : celle de la scène (une scène sans ville n\'a pas de photo).', default: '' }),
+        annee: chaine('Année écrite sur le carton', 0, 20, { description: 'Vide : celle de la scène. Exemple : 1880.', default: '' }),
+    },
+});
+
 const destination = () => ({
     title: 'Destination',
     type: 'object',
@@ -657,6 +670,7 @@ const destination = () => ({
             description: 'Affiché pendant le chargement de la destination.', format: 'textarea', default: '',
         }),
         accueilTutoriel: accueilTutoriel(),
+        photo: photoSouvenir(),
         pnj: {
             title: 'Personnages à rencontrer (PNJ)',
             description: `${LIMITES.pnj} au plus, chacun sur son emplacement (un seul élément par emplacement).`,

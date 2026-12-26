@@ -354,6 +354,7 @@ parcours:
                   - {element: progression, legende: "En bas : un segment par mission"}
                   - {element: xp, legende: XP et médailles}
                   - {element: carnet, legende: Carnet}
+              photo: {active: true, ville: Marseille, annee: '1880'}
               pnj:
                 - emplacement: marseille/embarcadere-hotel-de-ville
                   niveaux: []
@@ -765,6 +766,7 @@ parcours:
                   - {element: progression, legende: "En bas : un segment par mission"}
                   - {element: xp, legende: XP et médailles}
                   - {element: carnet, legende: Carnet}
+              photo: {active: true, ville: Bordeaux, annee: '1880'}
               pnj:
                 - emplacement: bordeaux/quinconces
                   nom: Jules

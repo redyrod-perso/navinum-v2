@@ -16,6 +16,7 @@
  */
 
 import { RAYON, avancer, degager, libre } from './deplacement.js';
+import { lireTenue } from './photo.js';
 import { ID_MISSION, cleEpreuve, missionsDuVoyage } from './missions.js';
 
 /** Variante de la partie de voyage (une mission solo a pour variante son identifiant, `[a-z0-9-]`). */
@@ -184,7 +185,8 @@ const FAITES_MAX = 24;
 const estNom = (n) => typeof n === 'string' && n.length > 0 && n.length <= NOM_MAX;
 
 /**
- * État partagé relu sans confiance : { destination (rang valable), avatars: { nom: réglages }, vie,
+ * État partagé relu sans confiance : { destination (rang valable), avatars: { nom: réglages },
+ * tenues: { nom: tenue de la photo }, vie,
  * proposition: { mission, par } | null, prets: { depuis, noms, a } | null, faites: identifiants des missions finies par
  * l'équipe avant celle de l'épreuve en cours (#503) }.
  */
@@ -199,7 +201,10 @@ export function lireVoyageCommun(brut, nombreDestinations) {
     const prets = r && typeof r === 'object' && r.depuis === d && Array.isArray(r.noms) && Number.isFinite(r.a)
         ? { depuis: d, noms: [...new Set(r.noms.filter(estNom))].slice(0, 8), a: r.a } : null;
     const faites = [...new Set((Array.isArray(b.faites) ? b.faites : []).filter((id) => typeof id === 'string' && ID_MISSION.test(id)))].slice(0, FAITES_MAX);
-    return { destination: d, avatars, vie: Number.isFinite(b.vie) ? b.vie : 0, proposition, prets, faites };
+    // Tenue de chacun sur la photo souvenir (#653) : jamais le genre du profil, dont elle vient
+    const tenues = Object.fromEntries(Object.entries(b.tenues && typeof b.tenues === 'object' && !Array.isArray(b.tenues) ? b.tenues : {})
+        .filter(([nom]) => estNom(nom)).map(([nom, t]) => [nom, lireTenue(t)]));
+    return { destination: d, avatars, tenues, vie: Number.isFinite(b.vie) ? b.vie : 0, proposition, prets, faites };
 }
 
 /** Erreur levée dans `etatPartage.modifier()` quand il n'y a rien à écrire (l'écriture est abandonnée). */
@@ -361,6 +366,13 @@ export function avecAvatar(brut, nom, reglages) {
     const avatars = brut?.avatars && typeof brut.avatars === 'object' ? brut.avatars : {};
     if (!reglages || JSON.stringify(avatars[nom] ?? null) === JSON.stringify(reglages)) throw new RienAEcrire();
     return { ...(brut ?? {}), avatars: { ...avatars, [nom]: reglages } };
+}
+
+/** Tenue du joueur `nom` sur la photo souvenir (#653) ; déjà la bonne, ou celle par défaut sans rien d'écrit : `RienAEcrire`. */
+export function avecTenue(brut, nom, tenue) {
+    const tenues = brut?.tenues && typeof brut.tenues === 'object' && !Array.isArray(brut.tenues) ? brut.tenues : {};
+    if (lireTenue(tenues[nom]) === lireTenue(tenue)) throw new RienAEcrire();
+    return { ...(brut ?? {}), tenues: { ...tenues, [nom]: lireTenue(tenue) } };
 }
 
 /** Battement (arbitre seul) : la partie reste en vie ; écrit au plus toutes les `BATTEMENT_VIE` ms. */

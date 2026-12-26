@@ -1,0 +1,166 @@
+// Photo souvenir de fin de mission (#653) : tenue, partage à plusieurs, carton, place du groupe, sépia.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import {
+    cadreDuGroupe, choisirPlace, demiLargeur, lirePhoto, lireTenue, nomDuFichier, placesDuGroupe, tenueDuGenre, texteDuCarton,
+} from '../src/logique/photo.js';
+import { RienAEcrire, avecTenue, lireVoyageCommun, partirEnsemble } from '../src/logique/equipe.js';
+import { lireVoyage } from '../src/logique/voyage.js';
+import { apparenceAvatar, peauDePhoto, teinteCostume } from '../src/logique/avatar3d.js';
+import { niveaux, virer } from '../src/affichage/tirage.js';
+import { indexer } from '../src/logique/grille.js';
+import { estCache } from '../src/logique/vue.js';
+import { libre, obstaclesAuSol } from '../src/logique/deplacement.js';
+import { fusionnerReliefs, hauteurSol, lireTerrain } from '../src/logique/terrain.js';
+import { avatar } from '../../../assets/lib/navinum-api/src/modules/avatar/Avatar.js';
+import COSTUMES from '../src/costumes1880.json' with { type: 'json' };
+const SCENES = Object.fromEntries(['marche', 'bordeaux'].map((id) => [id, JSON.parse(readFileSync(new URL(`../src/scenes/${id}/plan.json`, import.meta.url), 'utf8'))]));
+
+test('tenue : jupe pour « femme », costume pour « homme », vide, invité ou valeur inconnue', () => {
+    assert.equal(tenueDuGenre('femme'), 'jupe');
+    for (const g of ['homme', null, undefined, '', 'Femme', 1]) assert.equal(tenueDuGenre(g), 'costume', String(g));
+    for (const t of ['costume', 'jupe', 'casquette']) assert.ok(COSTUMES[t], t);
+});
+
+test('à plusieurs, seule la tenue est partagée : jamais le genre, et une valeur abîmée donne le costume', () => {
+    const etat = avecTenue({ avatars: { Léa: { v: 1 } } }, 'Léa', tenueDuGenre('femme'));
+    assert.deepEqual(etat, { avatars: { Léa: { v: 1 } }, tenues: { Léa: 'jupe' } });
+    // Genre vide et « homme » : rien n'est écrit, rien ne les distingue
+    for (const g of [null, 'homme']) assert.throws(() => avecTenue(etat, 'Tom', tenueDuGenre(g)), RienAEcrire);
+    assert.deepEqual(avecTenue(etat, 'Léa', 'costume').tenues, { Léa: 'costume' });
+    assert.doesNotMatch(JSON.stringify(etat), /femme|homme|genre/);
+    assert.throws(() => avecTenue(etat, 'Léa', 'jupe'), RienAEcrire);
+    assert.throws(() => avecTenue(null, 'Tom', 'pirate'), RienAEcrire);
+    assert.deepEqual(lireVoyageCommun({ tenues: { Léa: 'jupe', Tom: 4 } }, 1).tenues, { Léa: 'jupe', Tom: 'costume' });
+    assert.deepEqual(lireVoyageCommun({ tenues: ['jupe'] }, 1).tenues, {});
+    assert.deepEqual(partirEnsemble({ ...etat, destination: 0 }, 0, 2).tenues, { Léa: 'jupe' });
+    assert.equal(lireTenue('constructor'), 'costume');
+});
+
+test('réglage : la configuration l’emporte, un champ vide prend celui de la scène, pas de photo sans ville ni année', () => {
+    const plan = { photo: { ville: 'Ville', annee: '1880' } };
+    assert.deepEqual(lirePhoto(undefined, plan), { ville: 'Ville', annee: '1880' });
+    assert.deepEqual(lirePhoto({ active: true, ville: ' Port ', annee: '' }, plan), { ville: 'Port', annee: '1880' });
+    assert.equal(lirePhoto({ active: false }, plan), null);
+    assert.equal(lirePhoto({ ville: 'Port' }, {}), null);
+    for (const abime of [null, 3, 'x', [1]]) assert.deepEqual(lirePhoto(abime, plan), { ville: 'Ville', annee: '1880' });
+    const [d] = lireVoyage({ destinations: [{ scene: 'bordeaux', photo: { annee: 'vers 1881' } }] }, SCENES, { parDefaut: 'marche' });
+    assert.deepEqual(d.photo, { ville: 'Bordeaux', annee: 'vers 1881' });
+    assert.equal(lireVoyage({ destinations: [{ scene: 'marche' }] }, SCENES, { parDefaut: 'marche' })[0].photo, null);
+});
+
+test('carton : le lieu nommé le plus proche, sinon la ville seule ; nom de fichier sans accent', () => {
+    const lieux = [{ nom: 'Place', x: 0, z: 0 }, { nom: 'Quai', x: 50, z: 0 }];
+    assert.deepEqual(texteDuCarton({ ville: 'Ville', annee: '1880' }, lieux, { x: 40, z: 0 }), { lieu: 'Quai', legende: 'Ville, 1880' });
+    assert.equal(texteDuCarton({ ville: 'Ville', annee: '1880' }, lieux, { x: 900, z: 0 }).lieu, '');
+    assert.equal(nomDuFichier({ ville: 'Sète / Port', annee: 'vers 1880' }), 'photo-sete-port-vers-1880.jpg');
+    assert.equal(nomDuFichier({ ville: '東京', annee: '…' }), 'photo-souvenir.jpg');
+});
+
+test('de 1 à 8 personnes : personne ne se touche ni n’est caché, tous tiennent dans le cadre', () => {
+    for (let n = 1; n <= 8; n += 1) {
+        const places = placesDuGroupe(n);
+        assert.equal(places.length, n);
+        for (const [i, a] of places.entries()) {
+            for (const b of places.slice(i + 1)) {
+                assert.ok(Math.hypot(a.cote - b.cote, a.avant - b.avant) > 0.6, `${n} : trop près`);
+                if (a.avant !== b.avant) assert.ok(Math.abs(a.cote - b.cote) > 0.3, `${n} : un visage caché`);
+            }
+        }
+        const { recul } = cadreDuGroupe(n);
+        assert.ok(recul >= 4 && recul < 12, `${n} : ${recul} m`);
+        assert.ok(demiLargeur(n) < recul * Math.tan(0.25) * (4 / 3), `${n} : déborde`);
+    }
+});
+
+const plat = { sol: () => 0, limites: { minX: -100, maxX: 100, minZ: -100, maxZ: 100 }, soleil: { x: 0, z: -1 } };
+const mur = (x0, z0, x1, z1, haut = 10) => ({ min: [x0, 0, z0], max: [x1, haut, z1] });
+
+test('place : dégagée jusqu’à l’appareil, soleil de face, une façade au fond plutôt que le vide', () => {
+    const obstacles = indexer([mur(-60, -45, 60, -40), mur(-3, -3, -1, -1)]);
+    const p = choisirPlace({ centre: { x: 0, z: 0 }, n: 4, obstacles, vue: obstacles, ...plat });
+    assert.ok(Math.cos(p.angle) > 0.5, 'le groupe regarde vers la lumière (+z)');
+    assert.ok(p.oeil.z > p.z);
+    assert.equal(estCache(p.oeil, p.cible, obstacles), false);
+    assert.ok(libre(p.x, p.z, 0.5, obstacles) && libre(p.oeil.x, p.oeil.z, 0.3, obstacles));
+});
+
+test('place : aucun poteau juste derrière une tête', () => {
+    const poteaux = [];
+    for (let x = -20; x <= 20; x += 5) poteaux.push({ cercle: { x, z: -9, r: 0.15 }, min: [x - 0.15, 0, -9.15], max: [x + 0.15, 5, -8.85] });
+    const obstacles = indexer([mur(-60, -45, 60, -40), ...poteaux]);
+    const p = choisirPlace({ centre: { x: 0, z: 0 }, n: 1, obstacles, vue: obstacles, ...plat });
+    const l = Math.hypot(p.x - p.oeil.x, p.z - p.oeil.z);
+    for (let d = 1; d < 13; d += 0.25) {
+        assert.ok(libre(p.x + ((p.x - p.oeil.x) / l) * d, p.z + ((p.z - p.oeil.z) / l) * d, 0.25, obstacles), `poteau à ${d} m`);
+    }
+});
+
+test('place : aucune dans un réduit ou au bord du vide, sans erreur', () => {
+    const boite = indexer([mur(-40, -40, 40, -1.5), mur(-40, 1.5, 40, 40), mur(-40, -2, -1.5, 2), mur(1.5, -2, 40, 2)]);
+    assert.equal(choisirPlace({ centre: { x: 0, z: 0 }, n: 2, obstacles: boite, vue: boite, ...plat }), null);
+    const pente = { ...plat, sol: (x) => x };
+    assert.equal(choisirPlace({ centre: { x: 0, z: 0 }, n: 2, obstacles: indexer([]), vue: indexer([]), ...pente }), null);
+});
+
+for (const ville of ['bordeaux', 'marseille']) {
+    const plan = JSON.parse(readFileSync(new URL(`../src/scenes/${ville}/plan.json`, import.meta.url), 'utf8'));
+    const fichiers = plan.quartiers.map((q) => new URL(`../ressources/${q.terrain}`, import.meta.url));
+    test(`${ville} : une place pour la photo près de chaque emplacement, seul ou à huit`, { skip: fichiers.every(existsSync) ? false : 'terrains absents (hors Git)' }, () => {
+        const lus = fichiers.map((f) => lireTerrain(readFileSync(f)));
+        const relief = fusionnerReliefs(lus.map((t) => t.relief));
+        const tous = [...plan.obstacles, ...lus.flatMap((t) => t.obstacles), { nom: 'mer', mer: relief }];
+        const scene = {
+            obstacles: indexer(obstaclesAuSol(tous)), vue: indexer(tous), sol: (x, z) => hauteurSol(relief, x, z), limites: plan.limites, soleil: { x: -0.4, z: 0.5 },
+        };
+        for (const e of plan.emplacements) {
+            for (const n of [1, 8]) {
+                const p = choisirPlace({ centre: e, n, ...scene });
+                assert.ok(p, `${e.id}, ${n}`);
+                assert.equal(estCache(p.oeil, p.cible, scene.vue), false, `${e.id}, ${n} : caché`);
+            }
+        }
+    });
+}
+
+test('peau la plus sombre éclaircie, dans la même teinte ; les autres intactes', () => {
+    const de = (peau) => { const r = avatar.reglagesDepuis({ peau }); return apparenceAvatar(r, avatar.couleurs(r)); };
+    const clarte = ([r, g, b]) => 0.299 * r + 0.587 * g + 0.114 * b;
+    let eclaircies = 0;
+    for (const peau of avatar.valeurs('peau')) {
+        const { peau: avant } = de(peau);
+        const apres = teinteCostume(de(peau), 'peau');
+        assert.ok(clarte(apres) >= 77, peau);
+        if (clarte(avant) >= 78) assert.deepEqual(apres, avant, peau);
+        else eclaircies += 1;
+    }
+    assert.ok(eclaircies >= 1);
+    assert.equal(peauDePhoto(null), null);
+    assert.equal(teinteCostume(null, 'peau'), null);
+});
+
+test('sépia : tons bruns, contraste étiré, bords plus sombres, image unie sans erreur', () => {
+    const l = 40;
+    const h = 30;
+    const pixels = new Uint8ClampedArray(l * h * 4);
+    for (let i = 0; i < l * h; i += 1) pixels.set((i % 2 ? [90, 90, 90, 255] : [130, 130, 130, 255]), i * 4);
+    virer(pixels, l, h, () => 0.5);
+    const px = (x, y) => [...pixels.slice((y * l + x) * 4, (y * l + x) * 4 + 4)];
+    for (const [x, y] of [[20, 15], [21, 15], [0, 0]]) {
+        const [r, v, b, a] = px(x, y);
+        assert.ok(r > v && v > b && a === 255);
+    }
+    assert.ok(px(20, 15)[0] - px(21, 15)[0] > 150, 'contraste étiré');
+    assert.ok(px(0, 0)[0] < px(20, 15)[0], 'coin plus sombre');
+    virer(new Uint8ClampedArray(16).fill(7), 2, 2);
+    const histogramme = new Uint32Array(256);
+    histogramme[100] = 50;
+    const [bas, haut] = niveaux(histogramme, 50);
+    assert.ok(haut > bas);
+});
+
+test('les costumes de la photo sont des ressources publiées, aux tailles des modèles décrits', () => {
+    const { configSchema } = JSON.parse(readFileSync(new URL('../public/navinum.json', import.meta.url), 'utf8'));
+    for (const c of Object.values(COSTUMES)) assert.equal(configSchema['x-navinum'].ressources[c.fichier]?.taille, c.poids, c.fichier);
+});

@@ -326,7 +326,7 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
 - **Équipe** (HUD, pastilles, #513) : avatar (#404) ou initiale dans un rond à sa couleur ; nom (« toi ») et statut
   « · parti » (page fermée, ou absent de la présence) et « · de retour » dans l'infobulle et pour les lecteurs
   d'écran. Départs et retours annoncés (zone `#annonce`).
-- **État partagé** (`lireVoyageCommun()`) : `destination` (rang du groupe), `avatars` (nom → réglages #404 : la liste
+- **État partagé** (`lireVoyageCommun()`) : `destination` (rang du groupe), `tenues` (nom → tenue de la photo, #653), `avatars` (nom → réglages #404 : la liste
   des joueurs d'une partie ne porte pas ceux des autres ; chacun écrit le sien à l'entrée), `vie` (battement).
   - **Partir ensemble** : un joueur qui prend la sortie (« Toute l'équipe partira avec toi ») écrit la destination
     suivante (`partirEnsemble()`, une seule fois même si deux partent ensemble) ; chacun la voit, referme son panneau
@@ -1308,8 +1308,7 @@ la partie 3.
 
 ## Photo souvenir de 1880, partie 1/2 : costumes et visages (#653)
 
-Trois costumes pour la photo de fin de mission, avec la tête de l'avatar. **Rien n'est encore branché** : ni chargés par le
-jeu, ni déclarés dans le manifeste (partie 2, après l'accord du porteur sur les visages).
+Trois costumes pour la photo de fin de mission, avec la tête de l'avatar ; la photo elle-même est la partie 2, plus bas.
 
 - **Modèles** (`outils/blender/costumes1880.py`, réglages `costumes1880.json`, même chaîne que `humains.py`) :
   `ressources/modeles/costume1880-costume.glb` (costume et canotier), `-jupe.glb` (corsage à col montant, jupe longue à
@@ -1323,7 +1322,34 @@ jeu, ni déclarés dans le manifeste (partie 2, après l'accord du porteur sur l
   `bob01` et `bob02` cachait un œil : frange droite pour l'un, raie au milieu pour l'autre ; la queue de cheval devient un chignon.
 - **Pose** : une seule animation, `pose` (immobile), bras ballants ou mains croisées.
 - **Captures** : `node outils/costumes/costumes.mjs [dossier] [vues…]` (10 s, moteur du jeu, Google Chrome).
+- **Retouches du porteur** (26/12/2026) : grand sourire adouci (bouche moins ouverte, dents ivoire : `dents.couleur` des
+  réglages) ; peau la plus sombre éclaircie sur la photo seulement, dans la même teinte (`peauDePhoto()`).
 - **Tests** : `tests/costumes1880.test.js`. `src/costumes1880.json` est écrit par le script. Socle et librairie : rien.
+
+## Photo souvenir de 1880, partie 2/2 : la photo (#653)
+
+À la fin de chaque mission, après « Mission réussie », les joueurs présents (avec Lou en voyage seul) sont photographiés en
+costume, près de l'endroit où finit la mission : tirage sépia sur un carton, « Télécharger la photo » et « Continuer ».
+
+- **Réglage** : `destinations[].photo` { `active`, `ville`, `annee` } (`lirePhoto()` de `src/logique/photo.js`) ; un champ vide
+  prend la valeur de la scène (`photo` de `plan.json`). **Une nouvelle ville a sa photo dès que son plan a `"photo": { "ville":
+  …, "annee": … }`** ; sans ville ni année (marché, village), pas de photo. Le carton porte le lieu nommé le plus proche
+  (`lieux` du plan), la ville et l'année.
+- **Tenue** : `femme` dans le profil (`api.auth.genre()`, #669) → jupe longue ; sinon, sans genre, invité ou profil illisible
+  → costume, sans question ni message. À plusieurs, l'état partagé ne reçoit que la **tenue** (`tenues`, écrite seulement si ce
+  n'est pas celle par défaut), jamais le genre.
+- **Place** (`choisirPlace()`) : jusqu'à 24 m autour du lieu de la dernière étape, un couloir libre et presque plat jusqu'à
+  l'appareil, une façade au fond, le soleil de face, aucun poteau derrière une tête. De 1 à 8 personnes, sur deux rangs
+  à partir de cinq (`placesDuGroupe()`, `cadreDuGroupe()`).
+- **Rendu** (`src/scene/photo.js`) : le canvas du jeu sert à la prise ; costumes montrés, caméra déplacée, image copiée, vue
+  du joueur rendue de nouveau, dans une même tâche du navigateur : rien ne se voit à l'écran. Les passants entre l'appareil et
+  le groupe, les personnages du jeu et le véhicule trop près sont retirés le temps de la prise.
+- **Tirage** (`src/affichage/tirage.js`) : sépia, grain, bords assombris, carton ; tout sur l'appareil, sans réseau.
+- **Modèles** : téléchargés à la dernière étape d'une mission (`api.ressources`), un par joueur, textures partagées entre
+  tenues identiques, supprimés après la photo.
+- **Ne bloque jamais** : « Continuer » est là avant la photo ; modèle absent, aucune place ou rendu en échec → « La plaque est
+  voilée », ou pas de panneau si l'échec est déjà connu. À plusieurs, la photo attend qu'un panneau ouvert se ferme.
+- **Tests** : `tests/photo.test.js`. Manifeste **0.81.0**. Socle et librairie : rien de plus que #669.
 
 ## Recette du Sprint 17 : fusion des tickets #512 à #521
 
@@ -1390,6 +1416,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
                   modèle de chaque apparence, modèles à charger, niveaux de détail par cran
   avatar3d.js     tête de l'avatar sur le personnage 3D (#519) : couleurs, coupe, accessoire, tenue ; visage, yeux et
                   bouche des costumes de la photo (#653)
+  photo.js        photo souvenir (#653) : réglage, tenue, places du groupe, choix du lieu et du cadre, textes du carton
 src/personnages.json  écrit par outils/blender/humains.py : fichier, animations (durée, foulée), triangles par matière
 src/scenes/        catalogue : <id>/plan.json par scène (limites, départ, obstacles, emplacements, texte, couleurs),
                   lu aussi par outils/blender/<id>.py (modèle et collisions ne peuvent pas diverger) ; index.js
@@ -1434,7 +1461,7 @@ git). `.glb` sans compression (ni Draco, ni meshopt, ni KTX2 : la CSP l'interdit
 | `ressources/modeles/personnage.glb` (hors Git, #519) | 2 268 856 octets | le joueur et les autres joueurs : huit coupes, accessoires et lunettes de l'avatar (18 067 triangles en tout, 9 000 vus au plus ; 3 613 dans la version de loin), squelette de 53 os, 4 animations ; jusqu'à 0.28.0 : `public/modeles/personnage.glb`, 284 triangles |
 | `ressources/modeles/homme.glb`, `femme.glb`, `ancien.glb` (hors Git, #519) | 831 208, 827 224 et 889 920 octets | PNJ et passants : environ 8 000 triangles et une version de loin de 2 000 à 2 200, accessoires de 1880, textures à 512 px |
 | `ressources/modeles/compagnon.glb` (hors Git, #519) | 725 968 octets | Lou, enfant de 1,22 m : 7 866 triangles, 9 animations ; jusqu'à 0.29.0 : `public/modeles/compagnon.glb`, 340 triangles |
-| `ressources/modeles/costume1880-costume.glb`, `-jupe.glb`, `-casquette.glb` (hors Git, #653, pas encore publiés) | 4,1, 4,4 et 2,1 Mo environ | costumes de la photo souvenir : 18 000 à 33 000 triangles toutes coupes comprises, formes de visage, une pose |
+| `ressources/modeles/costume1880-costume.glb`, `-jupe.glb`, `-casquette.glb` (hors Git, #653) | 4,1, 4,4 et 2,1 Mo environ | costumes de la photo souvenir : 18 000 à 33 000 triangles toutes coupes comprises, formes de visage, une pose |
 | `public/modeles/objets.glb` | 125 600 octets | 1 820 triangles, 15 matières, une forme par nœud (les 6 `FORMES`), autour de l'origine |
 | `public/images/<forme>.svg` | moins de 1 Ko chacun | dessins des fiches et du carnet, un par forme |
 

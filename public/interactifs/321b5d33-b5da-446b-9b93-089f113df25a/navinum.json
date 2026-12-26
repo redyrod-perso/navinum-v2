@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.71.0",
+  "version": "0.81.0",
   "editeur": "Navinum",
   "description": "Voyage dans le temps et explore une ville en 3D. Parle aux habitants, aide-les dans leurs missions et remplis ton carnet de monuments et d'objets. En solo, ou jusqu'à 8 voyageurs.",
   "source_type": "html5",
@@ -321,6 +321,21 @@
           "fichier": "compagnon-d31c1381.glb",
           "taille": 725968,
           "sha256": "d31c1381aa7794d9958db994bcbe07fea82c8f770dceb65fa86b2c90773164cb"
+        },
+        "modeles/costume1880-casquette.glb": {
+          "fichier": "costume1880-casquette-e920b4b7.glb",
+          "taille": 2112392,
+          "sha256": "e920b4b75470d5228da8218771e6da891088250290c339c7ab336c34c55997b5"
+        },
+        "modeles/costume1880-costume.glb": {
+          "fichier": "costume1880-costume-34c1b15e.glb",
+          "taille": 4059156,
+          "sha256": "34c1b15e85639c6e931b96219cfa9c1f26afd9acc51ff53dc8850bfa8a7cae07"
+        },
+        "modeles/costume1880-jupe.glb": {
+          "fichier": "costume1880-jupe-9da581e6.glb",
+          "taille": 4356204,
+          "sha256": "9da581e644e38a8f44233068e1c4ddb277b0e5442499121a23cb6cb6ede6786b"
         },
         "modeles/femme.glb": {
           "fichier": "femme-b144de86.glb",
@@ -695,6 +710,32 @@
                       }
                     }
                   }
+                }
+              }
+            },
+            "photo": {
+              "title": "Photo souvenir",
+              "description": "À la fin de chaque mission, les joueurs posent en costume de 1880, avec la tête de leur avatar. Pour une ville de cette époque.",
+              "type": "object",
+              "properties": {
+                "active": {
+                  "title": "Montrer la photo",
+                  "type": "boolean",
+                  "default": true
+                },
+                "ville": {
+                  "title": "Ville écrite sur le carton",
+                  "type": "string",
+                  "maxLength": 40,
+                  "description": "Vide : celle de la scène (une scène sans ville n'a pas de photo).",
+                  "default": ""
+                },
+                "annee": {
+                  "title": "Année écrite sur le carton",
+                  "type": "string",
+                  "maxLength": 20,
+                  "description": "Vide : celle de la scène. Exemple : 1880.",
+                  "default": ""
                 }
               }
             },
@@ -1896,6 +1937,11 @@
                   "legende": "XP et médailles"
                 }
               ]
+            },
+            "photo": {
+              "active": true,
+              "ville": "Marseille",
+              "annee": "1880"
             },
             "pnj": [
               {
