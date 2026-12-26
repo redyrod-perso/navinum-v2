@@ -2671,6 +2671,12 @@ le niveau de la partie suivante avant son départ (`partie.regler({ difficulte }
 sa première épreuve (`DIFFICULTE_FIGEE`) : le jeu garde alors le niveau joué dans `partie.etatPartage`, et le serveur continue de juger
 `difficulte` au niveau de départ. Une règle de gamification qui dépend du niveau demande donc une nouvelle partie.
 
+**Tout message important se voit et s'entend** (WorldTrip, #685, `src/logique/avis.js`) : `api.accessibilite.annoncer()` n'écrit que
+pour les lecteurs d'écran. Un joueur qui voit l'écran n'en sait rien : prévoir à côté un équivalent visible (carte de quelques secondes,
+sans focus, qui attend la fin d'un panneau). La carte ne porte pas d'`aria-live`, sinon le message est lu deux fois. Dire aussi à tout
+moment ce qu'il reste à faire, sans passer par un personnage d'aide. Une étiquette posée sur la scène évite les boutons des bords,
+mesurés à l'écran, et pas seulement les bords de l'écran.
+
 **Un humain = une entrée de `personnages`** dans `humains.json` :
 
 | Clé | Rôle | Valeurs actuelles |

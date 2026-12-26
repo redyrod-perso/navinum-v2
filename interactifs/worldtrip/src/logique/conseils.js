@@ -41,6 +41,8 @@ export function suiviConseils({ duree = DUREE_CONSEIL } = {}) {
             connus = true;
             enCours = null;
         },
+        /** Bulle déjà vue, ou mémoire pas encore lue : elle ne se montrera pas maintenant. */
+        connait: (moment) => !connus || vus.has(moment),
         /** « Compris », ou geste fait : la bulle ne se montrera plus. Rend vrai si elle n'était pas déjà vue. */
         fait,
         /**

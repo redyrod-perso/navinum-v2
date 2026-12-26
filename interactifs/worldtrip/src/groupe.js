@@ -637,7 +637,7 @@ function voixDuGroupe() {
         groupe.voix = api.voix.pour(groupe.partie);
         groupe.voix.onEtat((v) => groupe.jeu.voix(v));
         groupe.voix.onMessageVocal((m) => { if (!m.moi && groupe.voix.etat().sonCoupe) annoncer(`Message vocal de ${m.joueur} (son coupé).`); });
-        groupe.voix.onErreur((info) => annoncer(info?.message ?? 'Message vocal non envoyé.'));
+        groupe.voix.onErreur((info) => groupe.jeu.avertir(info?.message ?? 'Message vocal non envoyé.'));
     }
     return groupe.voix;
 }

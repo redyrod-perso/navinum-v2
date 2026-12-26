@@ -14,8 +14,9 @@ import { icone } from '../affichage/icones.js';
 import { etatLocal } from '../etat.js';
 import { barreTraversee, rappelPendantTraversee } from '../logique/ferry.js';
 import { echelleRepere } from '../logique/proximite.js';
-import { decalageEtiquette, descenteEtiquette, texteDemiTour, texteRepere } from '../logique/vue.js';
+import { decalageEtiquette, descenteEtiquette, placeLibre, texteDemiTour, texteRepere } from '../logique/vue.js';
 import { dureeCss, gainsDuScore } from '../logique/score.js';
+import { carteAvis } from './avis.js';
 import { boutonCompagnon, bulleCompagnon } from './compagnon.js';
 import { bulleConseil } from './conseil.js';
 import { blocConsignes } from './consignes.js';
@@ -26,7 +27,8 @@ export const DUREE_TITRE = 4000;
 
 /**
  * Construit l'écran de `destination` (src/logique/voyage.js : son titre ; le texte de sa scène, plan.json, est le nom
- * accessible du canvas). `actions` : { autour(), carnet(), menu(), interagir(), compagnon(), carte(), zoomer(sens) (boutons + / −, #517), compris(moment), couper(moment) (bulle de conseil, #582), sons() (couper ou remettre les sons, #676) }. `compagnon` (#484) : { nom }
+ * accessible du canvas). `actions` : { autour(), carnet(), menu(), interagir(), compagnon(), carte(), zoomer(sens) (boutons + / −, #517), compris(moment), couper(moment) (bulle de conseil, #582), sons() (couper ou remettre les sons, #676),
+ * objectif() et avis(avis) (ligne d'objectif et carte d'avis touchées, #685) }. `compagnon` (#484) : { nom }
  * du compagnon de voyage, ou null (absent : ni bouton ni bulle). `mini` (#492) : mini-carte d'une grande scène
  * (src/ecrans/carte.js, miniCarte()), ou null. `touchesOuvertes` (#513) : rappel des touches déplié (premier lancement) ; `sons` : sons du jeu activés.
  * Rend { racine, canvas, zone, joystick, ips, voix, arrivee(), compteurs(c), action(point, texte), reperes(liste),
@@ -101,6 +103,15 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     }, icone(nom), el('span', { class: 'wt-hud__libelle' }, texte));
     const boutonAutour = bouton('autour', 'Autour de moi', actions.autour, 'Tab');
     const boutonCarnet = bouton('carnet', 'Carnet', actions.carnet, 'J');
+    // Page de monument pas encore ouverte (#685) : pastille sur le carnet, lue avec son nom
+    const nouveau = el('span', { class: 'wt-hud__nouveau', hidden: true }, el('span', { class: 'sr-only' }, ' : nouvelle page'));
+    boutonCarnet.append(nouveau);
+    // Objectif quand aucune mission n'est en cours (#685) : « Il te reste 1 monument à découvrir : … »
+    const texteObjectif = el('span', { class: 'wt-objectif__texte' });
+    const objectif = el('button', {
+        type: 'button', class: 'wt-objectif', hidden: true, onpointerdown: (e) => e.preventDefault(), onclick: () => actions.objectif?.(),
+    }, icone('monuments'), texteObjectif);
+    const avis = carteAvis({ surOuvrir: (a) => actions.avis?.(a) });
     // Sons du jeu (#676) : même réglage que la case du menu, à portée de main
     const etatSons = el('span', { class: 'sr-only' });
     const boutonSons = el('button', {
@@ -180,7 +191,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     const zone = el('div', { class: 'wt-scene', tabindex: '-1' }, canvas, calque);
     let noeudMini = mini?.noeud ?? null;
     // Mission en cours, consignes d'équipe et guide, sous la capsule
-    const infos = el('div', { class: 'wt-hud__infos' }, bandeau, guide, demiTour, consignes, voix.parle, ips);
+    const infos = el('div', { class: 'wt-hud__infos' }, bandeau, objectif, avis.noeud, guide, demiTour, consignes, voix.parle, ips);
     const boutonsHud = el('nav', { class: 'wt-hud__boutons', 'aria-label': 'Exploration' },
         compagnon ? boutonCompagnon(compagnon.nom, actions.compagnon) : null,
         boutonAutour,
@@ -190,13 +201,14 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         bouton('menu', 'Menu', actions.menu, 'Escape'));
     // Conseils de la première fois (#582) : la bulle de la mission se pose sous sa ligne (la barre, tout en bas, n'a pas de
     // place au-dessus d'elle sur un téléphone), le halo montre la mission et la barre
-    const elementsPoses = () => [capsule, bandeau, guide, demiTour, ...consignes.children, voix.parle, ...boutonsHud.children, equipe, boutonAction, noeudMini, zooms, joystick, ...document.querySelectorAll('.nv-coins')];
+    const elementsPoses = () => [capsule, bandeau, objectif, avis.noeud, guide, demiTour, ...consignes.children, voix.parle, ...boutonsHud.children, equipe, boutonAction, noeudMini, zooms, joystick, ...document.querySelectorAll('.nv-coins')];
     const direction = bulleDirection({ ancre: boutonAutour, obstacles: elementsPoses });
     const conseil = bulleConseil({
         cibles: {
             personnage: { halos: [boutonAction], ancre: boutonAction, cotes: ['dessus'] },
             mission: { halos: [bandeau, progression], ancre: bandeau, cotes: ['dessous'] },
             objet: { halos: [boutonCarnet], ancre: boutonCarnet, cotes: ['dessous', 'gauche'] },
+            monument: { halos: [objectif], ancre: objectif, cotes: ['dessous'] },
         },
         obstacles: elementsPoses,
         actions: { compris: actions.compris, couper: actions.couper, quitter: () => zone.focus({ preventScroll: true }) },
@@ -476,6 +488,24 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             if (etat.fraction === null) barreQuartier.removeAttribute('value');
             else barreQuartier.value = String(Math.round(etat.fraction * 100));
         },
+        /** Ligne d'objectif (#685) ; '' : cachée. */
+        objectif(texte) {
+            objectif.hidden = !texte;
+            if (texte && texteObjectif.textContent !== texte) texteObjectif.textContent = texte;
+        },
+        /** Carte d'avis (#685), à chaque image : l'avis, ou null (cachée). */
+        avis: avis.montrer,
+        /** Pastille du carnet (#685) : `n` pages pas encore ouvertes ; le bouton bouge quand il en arrive une. */
+        nouvellesPages(n) {
+            const arrive = n > (nouveau.pages ?? 0);
+            nouveau.pages = n;
+            nouveau.hidden = n === 0;
+            if (n && !arrive) return;
+            boutonCarnet.classList.remove('wt-hud__bouton--nouveau');
+            if (!n) return;
+            void boutonCarnet.offsetWidth; // relance le mouvement
+            boutonCarnet.classList.add('wt-hud__bouton--nouveau');
+        },
         /** Bouton des sons du jeu : voir afficherSons() ci-dessus. */
         sons: afficherSons,
         /** Barre du trajet en véhicule : voir afficherTraversee() ci-dessus. */
@@ -495,7 +525,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
          * Place les repères : `liste` = [{ id, ecran: { x, y } | null, distance, libelle, aPortee, mission, cache, nomme }]. L'étiquette
          * « nom · distance » n'apparaît qu'à portée ; un point absent de la liste (objet ramassé) perd son repère.
          * `mission` (#392) : 'offre' (« ! » : ce personnage confie une mission) ou 'cible' (lieu de l'étape en cours,
-         * étiquette et distance toujours visibles), en corail ; null sinon.
+         * étiquette et distance toujours visibles), en corail ; 'monument' (#685 : à découvrir, étiquette de même), en turquoise ; null sinon.
          * `cache` : un bâtiment le cache, losange en contour ; `nomme` : c'est le plus proche, « Derrière le bâtiment · 35 m »
          * (texteRepere()). `aBord` : pas de « demi-tour » pendant un trajet (le joueur ne se dirige pas).
          */
@@ -503,7 +533,11 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             const vus = new Set();
             const ecran = calque.clientWidth;
             // Bas du HUD du haut : une étiquette lointaine, à l'horizon, passerait dessous
-            const hud = Math.max(...[capsule, pastille, guide, demiTour].map((n) => n.getBoundingClientRect().bottom)) - calque.getBoundingClientRect().top;
+            const hud = Math.max(...[capsule, pastille, objectif, avis.noeud, guide, demiTour].map((n) => n.getBoundingClientRect().bottom)) - calque.getBoundingClientRect().top;
+            // Boutons des bords : une étiquette passerait dessous (#685)
+            const cadre = calque.getBoundingClientRect();
+            const bords = [boutonsHud, zooms, noeudMini].filter(Boolean).map((n) => n.getBoundingClientRect())
+                .map((b) => ({ gauche: b.left - cadre.left, haut: b.top - cadre.top, droite: b.right - cadre.left, bas: b.bottom - cadre.top }));
             const retour = aBord ? '' : texteDemiTour(liste);
             demiTour.hidden = !retour;
             if (retour && demiTour.textContent !== retour) demiTour.textContent = retour;
@@ -519,6 +553,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
                     r.mission = point.mission;
                     r.noeud.classList.toggle('wt-repere--offre', point.mission === 'offre');
                     r.noeud.classList.toggle('wt-repere--cible', point.mission === 'cible');
+                    r.noeud.classList.toggle('wt-repere--monument', point.mission === 'monument');
                     r.signe.hidden = point.mission !== 'offre';
                 }
                 if (point.cache !== r.cache) {
@@ -534,8 +569,13 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
                     r.hauteur = texte ? r.etiquette.offsetHeight : 0;
                 }
                 if (texte) {
-                    const y = descenteEtiquette(point.ecran.y, r.hauteur, point.mission ? 40 : 22, hud);
-                    r.etiquette.style.translate = `${decalageEtiquette(point.ecran.x, r.largeur, ecran).toFixed(1)}px ${y.toFixed(1)}px`;
+                    // Repère sorti par le côté : pas de bout d'étiquette coupé, ou sous les boutons (#685)
+                    r.etiquette.style.visibility = point.ecran.x < 0 || point.ecran.x > ecran ? 'hidden' : '';
+                    const ecart = point.mission ? 40 : 22;
+                    const y = descenteEtiquette(point.ecran.y, r.hauteur, ecart, hud);
+                    const haut = point.ecran.y - ecart - r.hauteur + y;
+                    const place = placeLibre(bords, { haut, bas: haut + r.hauteur, largeur: r.largeur, ecran });
+                    r.etiquette.style.translate = `${decalageEtiquette(point.ecran.x, r.largeur, ecran, place).toFixed(1)}px ${y.toFixed(1)}px`;
                 }
             }
             for (const [id, r] of reperes) {

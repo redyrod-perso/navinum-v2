@@ -184,6 +184,7 @@ export const BULLES_PAR_DEFAUT = {
     personnage: bulle(['<strong>{personnage}</strong> veut te parler : touche ce bouton.'], ['<strong>{personnage}</strong> veut te parler : appuie sur E.']),
     mission: bulle(['<strong>Ta mission est en haut.</strong>', 'En bas, la barre avance à chaque mission réussie.']),
     objet: bulle(['<strong>{objet}</strong> : c\'est dans ton carnet.', 'Pour l\'ouvrir, touche ce bouton.'], ['<strong>{objet}</strong> : c\'est dans ton carnet.', 'Pour l\'ouvrir, appuie sur J.']),
+    monument: bulle(['<strong>Approche-toi d\'un monument</strong> pour l\'ajouter à ton carnet.', 'Le repère montre {monument}.']),
 };
 
 /**
@@ -644,6 +645,7 @@ const tutoriel = () => ({
                 personnage: reglageBulle('personnage', { personnage: 'Nom du personnage à portée' }),
                 mission: reglageBulle('mission', { mission: 'Titre de la mission' }),
                 objet: reglageBulle('objet', { objet: 'Nom de l\'objet ramassé' }),
+                monument: reglageBulle('monument', { monument: 'Nom du monument le plus proche' }),
             },
         },
     },

@@ -65,7 +65,7 @@ import { ouvrirTutoriel } from './ecrans/tutoriel.js';
 import { ecouterCommandes } from './interface/commandes.js';
 import { cameraDepart } from './logique/camera.js';
 import {
-    cleLieu, compteObjets, decouvertsDe, decouvrir, estRecente, lireMemoire, memoireAEcrire, mouvementsReduits, radiansParPixel, ramasser,
+    cleLieu, compteObjets, decouvertsDe, decouvrir, estRecente, lireMemoire, marquerLus, marquerNouveaux, memoireAEcrire, mouvementsReduits, radiansParPixel, ramasser,
     objetsDe, ramassesDe, reunir, visiter,
 } from './logique/carnet.js';
 import {
@@ -96,7 +96,9 @@ import { tireur } from './logique/repliques.js';
 import {
     lireQuartiers, quartierFermeProche, quartiersFermes, texteChargementQuartier, texteFerme,
 } from './logique/quartiers.js';
-import { monumentsDuCarnet, pagesNouvelles } from './logique/monuments.js';
+import { lieuxDuMonument, monumentsDuCarnet, pagesNouvelles } from './logique/monuments.js';
+import { choisirMonument, dansLaPhrase, lieuObtenu, monumentsRestants, nomDuRepere, texteObjectif } from './logique/objectif.js';
+import { avisDuMonument, suiviAvis } from './logique/avis.js';
 import { suiviConseils } from './logique/conseils.js';
 import { suiviDirection } from './logique/direction.js';
 import { CLES, MOMENTS, clesDesEcrans, ecransDuTutoriel, lireTutoriel } from './logique/tutoriel.js';
@@ -130,6 +132,10 @@ const jeu = {
     conseils: { suivi: suiviConseils(), objet: null },
     /** Bulle de direction pendant la super course (#675, src/logique/direction.js). */
     direction: suiviDirection(),
+    /** Cartes d'avis (#685, src/logique/avis.js), et monuments de la ville encore à découvrir ; `objectif` : celui qu'on montre. */
+    avis: suiviAvis(),
+    restants: [],
+    objectif: null,
     /**
      * Niveau de difficulté (#574) : `niveaux` = { declares, proposes, voyages (id → voyage), differents } (lireLesNiveaux()) ;
      * `niveau` joué, ou coché sur l'écran de chargement (null : le jeu n'en déclare pas) ; `niveauFixe` : choisi pour tout
@@ -476,10 +482,12 @@ const branchements = {
         if (!jeu.etapeOuverte) terminerMissionDuGroupe();
         return gains;
     },
+    avertir: (texte) => (jeu.monde ? avertir(texte) : annoncer(texte)),
     consignes: (lignes) => jeu.ecran?.consignes(lignes),
     voix: (v) => jeu.ecran?.parole(v),
     message: (titre, texte) => {
         annoncer(texte);
+        if (panneauOuvert() && jeu.monde && !jeu.sessionPerdue) montrerAvis({ titre, detail: texte });
         if (panneauOuvert() || !jeu.monde || jeu.sessionPerdue) return;
         avantPanneau();
         ouvrirMessage(titre, texte, { surFermer: apresPanneau });
@@ -704,7 +712,7 @@ async function chargerDestination() {
         // Le canvas doit avoir sa taille pour créer le moteur : l'écran d'exploration est posé, caché derrière
         jeu.carte = preparerCarte(ici());
         choix.destination = ici(); // au niveau coché pour l'instant ; contenuAuNiveau() la refait s'il change
-        const exploration = ecranExploration({ autour, carnet, menu, interagir, compagnon: demanderAuCompagnon, carte: voirSurLaCarte, zoomer: (sens) => jeu.commandes?.zoomer(sens), compris: conseilVu, couper: couperConseils, sons: () => reglerSons(jeu.options.sons === false) }, destination,
+        const exploration = ecranExploration({ autour, carnet: () => carnet(), menu, interagir, compagnon: demanderAuCompagnon, carte: voirSurLaCarte, zoomer: (sens) => jeu.commandes?.zoomer(sens), compris: conseilVu, couper: couperConseils, sons: () => reglerSons(jeu.options.sons === false), objectif: ouvrirObjectif, avis: ouvrirAvis }, destination,
             jeu.compagnon.present ? { nom: jeu.compagnon.reglage.nom } : null, jeu.carte?.mini ?? null,
             { touchesOuvertes: !jeu.options.touchesVues && !etatLocal.mobile, sons: jeu.options.sons !== false });
         // Rappel des touches déplié au premier lancement seulement (#513) : gardé à la prochaine sauvegarde
@@ -879,7 +887,7 @@ function couperConseils(moment) {
     conseilVu(moment);
     jeu.options = { ...jeu.options, conseils: false };
     sauver();
-    annoncer('Conseils coupés. Pour les remettre : Menu, Aide.');
+    avertir('Conseils coupés. Pour les remettre : Menu, Aide.');
 }
 
 /** Après chaque image : la bulle du moment. `proche` : point à portée, ou null ; `libre` : rien d'autre à sa place. Rend vrai si elle est là. */
@@ -891,6 +899,11 @@ function majConseil(proche, libre) {
         proche?.type === 'pnj' ? { moment: 'personnage', variables: { personnage: proche.donnees.nom } } : null,
         mission ? { moment: 'mission', variables: { mission: mission.titre } } : null,
     ].filter((c) => c && texteConseil(c.moment));
+    // La règle des monuments (#685) : seulement s'il n'y a rien de plus pressé à dire
+    const monument = jeu.objectif?.monument;
+    if (monument && !candidats.length && !jeu.monde.tour && !jeu.avis.attend && jeu.options.conseils !== false && texteConseil('monument')) {
+        candidats.push({ moment: 'monument', variables: { monument: dansLaPhrase(nomDuRepere(monument)) } });
+    }
     const { montrer, finis } = suivi.pas({ candidats, libre, maintenant: performance.now() });
     finis.forEach(retenirConseil);
     jeu.ecran.conseil(montrer && {
@@ -904,11 +917,12 @@ function majConseil(proche, libre) {
 /** Après chaque image : de quel côté aller, si le joueur file là où il n'y a rien (#675). `libre` : aucune autre bulle ni panneau. */
 function majDirection(libre) {
     const { etat, enElan } = jeu.monde;
-    jeu.ecran.direction(jeu.direction.pas({
+    jeu.directionMontree = jeu.direction.pas({
         maintenant: performance.now(), elan: enElan, libre: libre && !jeu.ecran.bulle?.visible,
         position: etat, angle: etat.angle, lacet: jeu.commandes.camera.etat().lacet,
         points: pointsDuJeu(), marques: jeu.marques, vus: jeu.compagnon.vus,
-    }));
+    });
+    jeu.ecran.direction(jeu.directionMontree);
 }
 
 function entrer(exploration, monde) {
@@ -925,6 +939,8 @@ function entrer(exploration, monde) {
     jeu.fermesPoses = monde.fermes;
     jeu.bulleFerme = null;
     jeu.quartierAttendu = null;
+    jeu.avis.vider();
+    jeu.objectif = null;
     app.classList.remove('wt-app--chargement');
     app.replaceChildren(exploration.racine);
     exploration.racine.hidden = false;
@@ -940,7 +956,7 @@ function entrer(exploration, monde) {
         actif: () => !panneauOuvert(),
         surGeste: () => { if (!panneauOuvert()) jeu.monde?.passerTour(); },
         raccourcis: {
-            interagir, carnet, autour, menu, ...(jeu.monde.compagnon ? { compagnon: demanderAuCompagnon } : {}), ...(jeu.carte ? { carte: () => voirLaCarte() } : {}),
+            interagir, carnet: () => carnet(), autour, menu, ...(jeu.monde.compagnon ? { compagnon: demanderAuCompagnon } : {}), ...(jeu.carte ? { carte: () => voirLaCarte() } : {}),
         },
     });
     jeu.monde.suivreAutres((maintenant) => passagersABord(autresJoueurs(maintenant)));
@@ -959,9 +975,9 @@ function entrer(exploration, monde) {
     if (enGroupe()) jeu.debrancherVoix = brancherVoix(exploration.voix);
     majBandeau();
     preparerConseils();
-    // Lieux de la carte autour du départ (#492) : découverts sans annonce (celle de l'arrivée les remplacerait)
+    // Lieux de la carte autour du départ (#492) : dits dans l'annonce de l'arrivée, qui remplacerait la leur
     jeu.carrefour = null;
-    decouvrirAutour({ annoncer: false });
+    const autourDuDepart = decouvrirAutour({ annoncer: false });
     // Arrivée dans la destination : le lieu entre dans le carnet
     if (!jeu.carnet.lieux.includes(cleLieu(destination))) {
         jeu.carnet = visiter(jeu.carnet, destination, jeu.complet);
@@ -979,6 +995,7 @@ function entrer(exploration, monde) {
         mission ? `Mission en cours : ${mission.titre}, étape ${jeu.missions.enCours.etape + 1} : ${mission.etapes[jeu.missions.enCours.etape].consigne}.` : '',
         jeu.interrompue ? `La mission « ${jeu.interrompue} » a été interrompue : elle reprendra au début.` : '',
         presentation,
+        autourDuDepart,
         'Tab : autour de moi.',
         jeu.monde.compagnon ? `C : demander à ${jeu.compagnon.reglage.nom}.` : '',
     ].filter(Boolean).join(' '));
@@ -1105,7 +1122,7 @@ function preparerCarte(destination) {
 function etatDeLaCarte() {
     const decouverts = decouvertsDe(jeu.carnet, ici());
     const q = quartiersIci();
-    const cible = jeu.marques.recherche?.lieu ?? (jeu.marques.cible ? pointDe(jeu.marques.cible) : null);
+    const cible = jeu.marques.recherche?.lieu ?? (jeu.marques.cible ? pointDe(jeu.marques.cible) : jeu.objectif?.monument);
     return {
         joueur: jeu.monde.etat,
         // Embarcadères et repères : toujours connus ; lieux du voyage rapide : découverts ou à découvrir
@@ -1116,24 +1133,71 @@ function etatDeLaCarte() {
     };
 }
 
-/** Lieux de la carte à portée du joueur : découverts (carnet), annoncés. */
+/** Lieux de la carte à portée du joueur : découverts (carnet), montrés (#685), annoncés (sinon, rend le texte de l'annonce). */
 function decouvrirAutour({ annoncer: dire = true } = {}) {
-    if (!jeu.carte) return;
+    if (!jeu.carte) return '';
     const nouveaux = lieuxDecouverts(jeu.carte.lieux, jeu.monde.etat, decouvertsDe(jeu.carnet, ici()));
-    if (!nouveaux.length) return;
+    if (!nouveaux.length) return '';
     jeu.carnet = decouvrir(jeu.carnet, ici(), nouveaux, jeu.complet);
-    majCompteurs();
-    sauver();
     // Pages de monuments (#493) : découvertes avec leur lieu ; la dernière de la destination envoie l'événement de sa médaille
     const { pages, evenement } = pagesNouvelles(jeu.carnet, ici(), nouveaux);
+    if (pages.length) jeu.carnet = marquerNouveaux(jeu.carnet, ici(), pages.flatMap(lieuxDuMonument).filter((l) => nouveaux.includes(l)));
+    majCompteurs();
+    sauver();
     if (evenement) signalerMonuments(evenement);
-    if (dire) {
-        const noms = jeu.carte.lieux.filter((l) => nouveaux.includes(l.id)).map((l) => l.nom).join(', ');
-        const { faites, total } = monumentsDuCarnet(jeu.voyage, jeu.carnet);
-        const page = pages.length
-            ? ` Nouvelle page dans le carnet : ${pages.map((m) => m.nom).join(', ')} (monuments : ${faites} sur ${total}).` : '';
-        annoncer(`Lieu découvert : ${noms}. Il est sur la carte${etatLocal.mobile ? '' : ' (M)'}, le voyage rapide peut t’y ramener.${page}`);
+    const { faites, total } = monumentsDuCarnet(jeu.voyage, jeu.carnet);
+    pages.forEach((m, i) => montrerAvis({
+        ...avisDuMonument(m, { faites: faites - pages.length + 1 + i, total }), icone: 'monuments', ouvrir: () => carnet({ onglet: 'monuments', depart: m.id }),
+    }));
+    if (pages.length && dire) conseilVu('monument'); // il a compris la règle ; au départ, la page est venue sans rien faire
+    const lieux = jeu.carte.lieux.filter((l) => nouveaux.includes(l.id));
+    // Un lieu sans monument n'a pas de page : la carte le montre
+    for (const l of lieux.filter((x) => dire && !pages.some((m) => lieuxDuMonument(m).includes(x.id)))) {
+        montrerAvis({ titre: `Lieu découvert : ${l.nom}`, detail: 'Sur ta carte : le voyage rapide peut t’y ramener', icone: 'autour', ouvrir: () => voirLaCarte({ centre: l }) });
     }
+    const page = pages.length
+        ? ` Nouvelle page dans le carnet : ${pages.map((m) => m.nom).join(', ')} (monuments : ${faites} sur ${total}).` : '';
+    const texte = `Lieu découvert : ${lieux.map((l) => l.nom).join(', ')}. Il est sur la carte${etatLocal.mobile ? '' : ' (M)'}, le voyage rapide peut t’y ramener.${page}`;
+    if (dire) annoncer(texte);
+    return texte;
+}
+
+/* ------------------------------------------------------------------------------------------------------------
+ * Avis à l'écran et objectif (#685) : src/logique/avis.js, src/logique/objectif.js
+ * ---------------------------------------------------------------------------------------------------------- */
+
+/** Carte d'avis, à son tour ; l'annonce aux lecteurs d'écran est à faire à part (ou avertir()). */
+const montrerAvis = (avis) => jeu.avis.ajouter(avis, performance.now());
+
+/** Message court, lu et montré : ce qui ne se voyait pas à l'écran. */
+function avertir(texte, { bref = true, ...avis } = {}) {
+    annoncer(texte);
+    montrerAvis({ titre: texte, bref, ...avis });
+}
+
+/** Carte touchée : elle a servi, et ouvre ce dont elle parle. */
+function ouvrirAvis(avis) {
+    if (panneauOuvert()) return;
+    jeu.avis.retirer(avis);
+    avis.ouvrir();
+}
+
+/** Ligne d'objectif touchée : la page du monument (quoi faire, où aller, la carte). */
+function ouvrirObjectif() {
+    carnet({ onglet: 'monuments', depart: jeu.objectif?.monument?.id ?? null });
+}
+
+/** À chaque image : le monument à montrer quand aucune mission n'est en cours, et la ligne qui le dit. */
+function majObjectif(q) {
+    const libre = jeu.carte && !missionEnCours();
+    jeu.objectif = libre ? choisirMonument(jeu.restants, jeu.monde.etat, { ...q, fermes: q.barres, actuel: jeu.objectif?.monument?.id }) : null;
+    jeu.ecran.objectif(texteObjectif(jeu.objectif));
+}
+
+/** Le monument à découvrir, en point à repérer (jamais à portée d'action), ou null. */
+function pointMonument() {
+    const m = jeu.objectif?.monument;
+    return m ? { id: 'monument', type: 'monument', x: m.x, z: m.z, hauteur: HAUTEUR_RECHERCHE, donnees: { nom: nomDuRepere(m) } } : null;
 }
 
 /**
@@ -1143,7 +1207,9 @@ function decouvrirAutour({ annoncer: dire = true } = {}) {
 async function signalerMonuments({ type, donnees }) {
     const gains = await api.gamification.evenement(type, { ...donnees, difficulte: niveauJoue() }).catch(() => null);
     const medailles = (Array.isArray(gains?.medailles) ? gains.medailles : []).map((m) => m?.libelle).filter(Boolean);
-    if (medailles.length) annoncer(`Médaille gagnée : ${medailles.join(', ')}.`);
+    if (!medailles.length) return;
+    annoncer(`Médaille gagnée : ${medailles.join(', ')}.`);
+    for (const m of medailles) montrerAvis({ titre: `Médaille gagnée : ${m}`, detail: 'Tous les monuments sont dans ton carnet', icone: 'xp', ouvrir: () => carnet({ onglet: 'monuments' }) });
 }
 
 /** Carte agrandie (M, la mini-carte, « Voir sur la carte ») ; `voyageDabord` : focus sur la liste « Voyage rapide ». */
@@ -1193,7 +1259,7 @@ function rejoindre(nom) {
     const m = equipePourRejoindre().find((x) => x.nom === nom);
     if (!jeu.monde || !m) return;
     if (!m.permis) {
-        annoncer(`${nom} : ${m.raison.toLowerCase()}.`);
+        avertir(`${nom} : ${m.raison.toLowerCase()}.`);
         return;
     }
     const aller = () => {
@@ -1201,7 +1267,7 @@ function rejoindre(nom) {
         if (!jeu.monde || enTraversee()) return;
         const cible = coequipiersVus().find((v) => v.nom === nom);
         if (!cible || !jeu.monde.teleporterPres(cible)) {
-            annoncer(`Pas de place près de ${nom} pour l’instant.`);
+            avertir(`Pas de place près de ${nom} pour l’instant.`);
             return;
         }
         jeu.rejoint = performance.now();
@@ -1312,12 +1378,14 @@ function miseAJourInterface() {
     placerPlaques(etat);
     if (jeu.carte) {
         decouvrirAutour();
+        majObjectif(q);
         jeu.carte.mini.poser(etatDeLaCarte());
     }
     const proche = aPortee(etat, pointsDuJeu());
     const recherche = pointRecherche();
     // Endroit où chercher (#673) : à portée, les noms des objets prennent le relais
-    const montres = recherche && distance(etat, recherche) > PORTEE ? [...pointsDuJeu(), recherche] : pointsDuJeu();
+    const monument = pointMonument();
+    const montres = [...pointsDuJeu(), ...(recherche && distance(etat, recherche) > PORTEE ? [recherche] : []), ...(monument ? [monument] : [])];
     const reperes = autourDeMoi(etat, montres).map((p) => {
         const place = { x: p.x, y: altitudeRepere(p, jeu.monde.sol), z: p.z };
         return { ...p, place, ecran: jeu.monde.projeter(place) };
@@ -1330,7 +1398,7 @@ function miseAJourInterface() {
         distance: p.distance,
         libelle: libelle(p),
         aPortee: p.id === proche?.id,
-        mission: p.id === recherche?.id || p.id === jeu.marques.cible ? 'cible' : jeu.marques.offres.has(p.id) ? 'offre' : null,
+        mission: p.id === recherche?.id || p.id === jeu.marques.cible ? 'cible' : jeu.marques.offres.has(p.id) ? 'offre' : p.id === monument?.id ? 'monument' : null,
         ecran: p.ecran,
         cache: caches.has(p.id),
         nomme: p.id === nomme,
@@ -1338,8 +1406,13 @@ function miseAJourInterface() {
     jeu.ecran.action(proche && !panneauOuvert() ? `${verbe(proche)} · ${libelle(proche)}` : null);
     if (proche) jeu.compagnon.vus.add(proche.id);
     const libre = !panneauOuvert() && !enTraversee() && !jeu.bulleFerry && !bulleFerme;
-    const conseil = majConseil(proche, libre);
+    // Une seule chose à lire à la fois : la carte d'avis attend la fin d'un panneau, d'un conseil, d'une bulle et du tour d'arrivée (#685)
+    const conseil = majConseil(proche, libre && !jeu.avisMontre);
     majDirection(libre && !conseil);
+    jeu.avisMontre = jeu.avis.pas({
+        libre: !panneauOuvert() && !conseil && !jeu.monde.tour && !jeu.ecran.bulle?.visible && !jeu.directionMontree, maintenant: performance.now(),
+    });
+    jeu.ecran.avis(jeu.avisMontre);
     placerCompagnon();
     // Joueur immobile 45 s hors d'un panneau (et sans guide en cours) : le compagnon propose de lui montrer le chemin
     const lou = jeu.monde.compagnon;
@@ -1422,7 +1495,9 @@ function surCompagnon(evenements) {
 function ouAller() {
     const lou = jeu.monde?.compagnon;
     if (!lou) return;
-    const choix = choisirCible({ position: jeu.monde.etat, points: pointsDuJeu(), marques: jeu.marques, vus: jeu.compagnon.vus });
+    const monument = pointMonument();
+    const choix = choisirCible({ position: jeu.monde.etat, points: pointsDuJeu(), marques: jeu.marques, vus: jeu.compagnon.vus })
+        ?? (monument && { point: monument, raison: 'monument' }); // pas « On a tout vu » tant qu'il reste un monument (#685)
     if (!choix) {
         lou.arreterGuide();
         jeu.compagnon.guide = null;
@@ -1442,7 +1517,7 @@ function ouAller() {
         return;
     }
     jeu.compagnon.guide = point;
-    const situation = { recherche: 'guideRecherche', etape: 'guideEtape', offre: 'guideOffre', decouverte: 'guideDecouverte' }[choix.raison];
+    const situation = { recherche: 'guideRecherche', etape: 'guideEtape', offre: 'guideOffre', decouverte: 'guideDecouverte', monument: 'guideDecouverte' }[choix.raison];
     annoncerCompagnon(situation, { pnj: libelle(point) });
 }
 
@@ -1470,7 +1545,7 @@ async function indiceParLeCompagnon() {
         r = await demanderIndice(rang);
     } catch (e) {
         console.warn(e);
-        annoncer('Indice non reçu (connexion ?). Réessaie.');
+        avertir('Indice non reçu (connexion ?). Réessaie.');
         return;
     }
     retenirIndices(rang, r);
@@ -1530,11 +1605,14 @@ function pointRecherche() {
 
 /** Capsule des compteurs du HUD (#513) : objets de la destination, XP du voyage, monuments du voyage ; barre de progression. */
 function majCompteurs() {
+    const monuments = monumentsDuCarnet(jeu.voyage, jeu.carnet);
     jeu.ecran?.compteurs({
         objets: objetsDe(jeu.carnet, ici()),
         xp: xpDuVoyage(jeu.missions),
-        monuments: monumentsDuCarnet(jeu.voyage, jeu.carnet),
+        monuments,
     });
+    jeu.restants = monumentsRestants(ici(), jeu.carnet);
+    jeu.ecran?.nouvellesPages(monuments.pages.filter((p) => p.nouveau).length);
     jeu.ecran?.progression(progressionDuVoyage(jeu.voyage, jeu.missions));
 }
 
@@ -1776,7 +1854,7 @@ async function finirMission(mission, {
         reussite = ouvrirReussite(mission, pointDe(mission.pnj), {
             explications, indices, surFermer: () => { apresPanneau(); fermer(); }, compagnon: lou ? { nom: jeu.compagnon.reglage.nom, phrase: bravo } : null,
         });
-    }
+    } else montrerAvis({ titre: `Mission réussie : ${mission.titre}`, icone: 'drapeau', ouvrir: () => carnet({ onglet: 'missions' }) }); // un autre panneau est ouvert
     const photo = derniere ? prendreLaPhoto(mission) : null; // pendant que le joueur lit la réussite
     // À plusieurs, l'événement est déjà parti à la fin de l'épreuve (branchements.missionFinie)
     const gains = await (gainsEnvoyes ?? signalerFin(mission));
@@ -2144,6 +2222,10 @@ function mettreDansLeCarnet(objet) {
     sauver();
     jeu.aPortee = null;
     jeu.conseils.objet ??= libelle(objet);
+    // Le premier objet a sa bulle de conseil, qui dit la même chose
+    if (!texteConseil('objet') || jeu.options.conseils === false || jeu.conseils.suivi.connait('objet')) {
+        montrerAvis({ titre: `Objet trouvé : ${libelle(objet)}`, detail: `Dans ton carnet · ${compteObjets(jeu.carnet, ici()).replace('/', ' sur ')}`, icone: 'objets', ouvrir: () => carnet({ onglet: 'objets' }) });
+    }
     const bravo = direCompagnon('objet', {}, { spontanee: true });
     annoncer([`${libelle(objet)} : dans ton carnet. Objets trouvés : ${compteObjets(jeu.carnet, ici())}.`, bravo].filter(Boolean).join(' '));
 }
@@ -2413,7 +2495,7 @@ function montrerBulleFerry(ferry, fc, vue, maintenant) {
     const bulle = bulleFerry(vue, { ferry, embarquement: jeu.embarquement, panneauOuvert: panneauOuvert(), maintenant });
     const actions = {
         partir: () => partirAuFerry(ferry),
-        passer: () => passerAuFerry(ferry).then((r) => { if (r === 'echec') annoncer('Pas de réseau : le trajet continue normalement.'); }),
+        passer: () => passerAuFerry(ferry).then((r) => { if (r === 'echec') avertir('Pas de réseau : le trajet continue normalement.'); }),
         monter: () => monterEnGroupe(ferry, jeu.embarquement?.depuis ?? fc?.depuis, jeu.embarquement?.vers ?? fc?.vers),
     };
     if (bulle) {
@@ -2440,15 +2522,28 @@ function passagersABord(vus) {
     return vus;
 }
 
-function carnet() {
+/** Carnet ; `onglet` et `depart` (identifiant d'un monument) : où l'ouvrir. Sinon, à la page de monument pas encore lue (#685). */
+function carnet({ onglet = null, depart = null } = {}) {
     if (panneauOuvert()) return;
-    if (jeu.conseils.objet) conseilVu('objet');
+    const objet = jeu.conseils.objet;
+    if (objet) conseilVu('objet');
     avantPanneau();
+    const monuments = monumentsDuCarnet(jeu.voyage, jeu.carnet);
+    for (const p of monuments.pages) if (p.decouvert) p.obtenu = lieuObtenu(jeu.voyage.find((d) => d.rang === p.destination), jeu.carnet, p.monument);
     ouvrirCarnet(jeu.carnet, jeu.voyage, {
         garde: jeu.garde,
         pseudoPossible: pseudoPossible(),
         missions: missionsDuCarnet(jeu.voyage, jeu.missions),
-        monuments: monumentsDuCarnet(jeu.voyage, jeu.carnet),
+        monuments,
+        onglet: onglet ?? (!objet && monuments.pages.some((p) => p.nouveau) ? 'monuments' : 'objets'),
+        page: { depart, position: jeu.monde.etat, ville: jeu.destination },
+        surLue: (page) => {
+            const lu = marquerLus(jeu.carnet, page.destination, lieuxDuMonument(page.monument));
+            if (lu === jeu.carnet) return;
+            jeu.carnet = lu;
+            majCompteurs();
+            sauver();
+        },
         // « Voir sur la carte » d'une page de monument : seulement dans sa destination, sur une scène qui a une carte
         voirSurLaCarte: (page) => (jeu.carte && page.destination === jeu.destination ? () => voirLaCarte({ centre: page.monument }) : null),
         surFermer: apresPanneau,
@@ -2465,7 +2560,7 @@ function autour() {
         surChoisir: (point) => {
             const etapes = jeu.monde.cheminVers(point, PORTEE);
             if (etapes === null) {
-                annoncer(`Impossible d’aller jusqu’à ${libelle(point)}.`);
+                avertir(`Impossible d’aller jusqu’à ${libelle(point)}.`);
                 return;
             }
             annoncer(`En route vers ${libelle(point)}.`);

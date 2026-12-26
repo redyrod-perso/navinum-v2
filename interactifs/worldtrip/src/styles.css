@@ -129,6 +129,56 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 .wt-hud__boutons .wt-hud__bouton { display: inline-flex; align-items: center; justify-content: center; gap: var(--nv-esp-1); padding-inline: var(--nv-esp-3); }
 .wt-hud__boutons .wt-hud__bouton[hidden] { display: none; } /* boutons de la voix seul (#528) */
 .wt-icone { width: 22px; height: 22px; flex: none; }
+/* Page de monument pas encore ouverte (#685) : pastille sur le carnet, et un petit mouvement quand elle arrive */
+.wt-hud__bouton:has(> .wt-hud__nouveau) { position: relative; }
+.wt-hud__nouveau {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    width: 14px;
+    height: 14px;
+    box-sizing: border-box;
+    border: 2px solid var(--nv-fond-profond);
+    border-radius: 50%;
+    background: var(--nv-or);
+}
+.wt-hud__nouveau[hidden] { display: none; }
+.wt-hud__bouton--nouveau { animation: wt-carnet-nouveau 0.6s var(--nv-courbe) 2; }
+@keyframes wt-carnet-nouveau { 25% { rotate: -10deg; scale: 1.12; } 75% { rotate: 10deg; scale: 1.12; } }
+/* Objectif sans mission en cours (#685), à la place de la mission ; carte d'avis dessous */
+.wt-objectif, .wt-avis {
+    display: flex;
+    align-items: center;
+    gap: var(--nv-esp-2);
+    width: fit-content;
+    max-width: 100%;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: var(--nv-esp-1) var(--nv-esp-3);
+    border: 1px solid var(--nv-turquoise);
+    border-radius: var(--nv-rayon);
+    background: var(--wt-fond-hud);
+    box-shadow: var(--nv-ombre);
+    color: var(--nv-texte);
+    font: inherit;
+    font-size: var(--nv-taille-petite);
+    line-height: 1.25;
+    text-align: start;
+    cursor: pointer;
+    pointer-events: auto;
+}
+.wt-objectif[hidden], .wt-avis[hidden] { display: none; }
+.wt-objectif:focus-visible, .wt-avis:focus-visible { outline: 3px solid var(--nv-focus); outline-offset: 2px; }
+.wt-objectif .wt-icone { color: var(--nv-turquoise); }
+.wt-avis { border: 2px solid var(--nv-or); background: var(--nv-surface-haute); animation: wt-avis-entree var(--nv-duree) var(--nv-courbe-rebond); }
+.wt-avis:disabled { cursor: default; opacity: 1; }
+.wt-avis__signe { display: flex; color: var(--nv-or); }
+.wt-avis__textes { display: grid; min-width: 0; }
+.wt-avis__detail { color: var(--nv-texte-doux); }
+.wt-avis__detail:empty { display: none; }
+@keyframes wt-avis-entree { from { translate: 0 -8px; opacity: 0; } to { translate: 0 0; opacity: 1; } }
+.wt-jeu--reduit :is(.wt-avis, .wt-hud__bouton--nouveau) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .wt-avis, .wt-hud__bouton--nouveau { animation: none; } }
 
 /* Capsule des compteurs : icône + nombre, séparés par un filet ; hauteur d'un coin Navinum */
 .wt-score {
@@ -401,6 +451,9 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     line-height: 1.4;
 }
 .wt-repere__signe[hidden] { display: none; }
+/* Monument à découvrir (#685) : turquoise, comme son compteur */
+.wt-repere--monument .wt-repere__losange { background: var(--nv-turquoise); }
+.wt-repere--monument .wt-repere__etiquette { bottom: 40px; border: 1px solid var(--nv-turquoise); }
 /* Point caché par un bâtiment : losange en contour (le plein est pour ce qu'on voit), bordé de sombre des deux côtés */
 .wt-repere--cache .wt-repere__losange {
     background: transparent;
@@ -409,6 +462,7 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     box-shadow: inset 0 0 0 1px var(--nv-fond-profond);
 }
 .wt-repere--cache.wt-repere--offre .wt-repere__losange, .wt-repere--cache.wt-repere--cible .wt-repere__losange { background: transparent; border-color: var(--nv-corail); }
+.wt-repere--cache.wt-repere--monument .wt-repere__losange { background: transparent; border-color: var(--nv-turquoise); }
 .wt-repere--offre .wt-repere__etiquette, .wt-repere--cible .wt-repere__etiquette { bottom: 40px; border: 1px solid var(--nv-corail); }
 
 /* Panneaux (dialog modal) : centrés, défilent à l'intérieur s'ils dépassent ; la scène reste visible derrière */
@@ -585,7 +639,7 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     .wt-hud__boutons:has(.wt-voix__parler:not([hidden])) { flex-wrap: wrap; max-width: calc(4 * 44px + 3 * var(--nv-esp-1)); row-gap: var(--nv-esp-1); }
     .wt-hud__boutons .wt-voix__parler, .wt-hud__boutons .wt-voix__son, .wt-hud__boutons .wt-voix__ecouter { order: 1; }
     /* pastilles de l'équipe sous la capsule, à gauche de cette ligne (sinon sur le zoom) */
-    .wt-hud:has(.wt-voix__parler:not([hidden])) { grid-template-areas: "infos score boutons" ". equipe boutons"; }
+    .wt-hud:has(.wt-voix__parler:not([hidden])) { grid-template-areas: "infos score boutons" "infos equipe boutons"; }
 }
 .wt-nom { position: absolute; top: 0; left: 0; will-change: transform; }
 .wt-nom[hidden] { display: none; }
@@ -818,8 +872,16 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     .wt-hud {
         left: calc(var(--wt-coins) + env(safe-area-inset-left));
         grid-template-columns: minmax(0, 1fr) auto auto;
-        grid-template-areas: "infos score boutons" ". . equipe";
+        /* Les infos descendent (carte d'avis, #685) sans pousser l'équipe */
+        grid-template-areas: "infos score boutons" "infos . equipe";
+        grid-template-rows: auto 1fr;
     }
+    /* Sans mission en cours (#685) : l'objectif et la carte d'avis, trop longs pour la place de la mission, passent sous la capsule */
+    .wt-hud:has(.wt-mission[hidden]):has(:is(.wt-objectif, .wt-avis):not([hidden])) {
+        grid-template-areas: ". score boutons" "infos infos boutons" "infos infos equipe";
+        grid-template-rows: auto auto 1fr;
+    }
+    .wt-avis { min-width: min(16rem, 45vw); } /* sous la mission : plus large qu'elle, comme les consignes */
     .wt-hud__infos { justify-self: stretch; justify-items: start; width: auto; }
     .wt-consignes { min-width: min(16rem, 45vw); } /* plus large que la mission, sous la capsule : moins haut sur la scène (#592) */
     .wt-mission { max-width: 22rem; }

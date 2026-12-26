@@ -4,6 +4,7 @@
  * src/logique/voyage.js (`point.donnees`) : textContent, jamais du HTML (voir affichage/dom.js).
  */
 import { el } from '../affichage/dom.js';
+import { REGLE, ouAllerPour } from '../logique/objectif.js';
 import { cleLieu, cleObjet, compteObjets } from '../logique/carnet.js';
 import { texteMedaille } from '../logique/monuments.js';
 import { RAYON_AUTOUR, texteDistance } from '../logique/proximite.js';
@@ -248,15 +249,17 @@ function listeMissions(missions) {
 
 /**
  * Onglets du carnet (« Objets », « Missions n/N ») : motif ARIA des onglets, flèches gauche et droite, Début et Fin.
- * `onglets` : [{ id, titre, contenu }]. Seul le contenu de l'onglet choisi défile.
+ * `onglets` : [{ id, titre, contenu }]. Seul le contenu de l'onglet choisi défile. `depart` : l'onglet ouvert d'abord ;
+ * `surChoisir(id)` : un onglet est montré.
  */
-function onglets(liste) {
+function onglets(liste, depart, surChoisir) {
+    const premier = Math.max(0, liste.findIndex((o) => o.id === depart));
     const tabs = liste.map((o, i) => el('button', {
         type: 'button', role: 'tab', id: `wt-onglet-${o.id}`, class: 'wt-onglet', 'aria-controls': `wt-carnet-${o.id}`,
-        'aria-selected': String(i === 0), tabindex: i === 0 ? '0' : '-1', onclick: () => choisir(i),
+        'aria-selected': String(i === premier), tabindex: i === premier ? '0' : '-1', onclick: () => choisir(i),
     }, o.titre));
     const panneaux = liste.map((o, i) => el('div', {
-        role: 'tabpanel', id: `wt-carnet-${o.id}`, class: 'wt-carnet__liste', 'aria-labelledby': `wt-onglet-${o.id}`, hidden: i !== 0,
+        role: 'tabpanel', id: `wt-carnet-${o.id}`, class: 'wt-carnet__liste', 'aria-labelledby': `wt-onglet-${o.id}`, hidden: i !== premier,
     }, o.contenu));
     function choisir(n, focus = false) {
         tabs.forEach((t, i) => {
@@ -265,6 +268,7 @@ function onglets(liste) {
             panneaux[i].hidden = i !== n;
         });
         if (focus) tabs[n].focus();
+        surChoisir(liste[n].id);
     }
     const barre = el('div', {
         role: 'tablist', class: 'wt-onglets', 'aria-label': 'Carnet',
@@ -285,12 +289,15 @@ function onglets(liste) {
  * de l'une à l'autre, compteur « 3/8 ». Page découverte : lieu, nom, texte, « Le savais-tu ? », ce qui reste pour la
  * médaille et « Voir sur la carte » ; page à découvrir : son nom et le lieu où aller. `monuments` : monumentsDuCarnet() ;
  * `voirSurLaCarte(page)` : une fonction qui ferme le carnet et ouvre la carte, ou null (pas de carte pour cette page).
- * Commence par la première page découverte (sinon la première).
+ * Commence par `depart` (identifiant d'un monument), sinon par la première page nouvelle, puis découverte (sinon la première). #685 :
+ * `position` : du joueur, pour dire à quelle distance est une page à découvrir de sa ville (`ville` : son rang) ; `surPage(page)` : page montrée.
  */
-export function pagesMonuments(monuments, voirSurLaCarte, fermer) {
+export function pagesMonuments(monuments, voirSurLaCarte, fermer, { depart = null, position = null, ville = null, surPage = () => {} } = {}) {
     const { pages } = monuments;
     const plusieurs = pages.some((p) => p.destination !== pages[0].destination);
-    let rang = Math.max(0, pages.findIndex((p) => p.decouvert));
+    const trouver = (test) => { const n = pages.findIndex(test); return n < 0 ? null : n; };
+    let rang = trouver((p) => p.monument.id === depart && (ville === null || p.destination === ville))
+        ?? trouver((p) => p.nouveau) ?? trouver((p) => p.decouvert) ?? 0;
     const page = el('article', { class: 'wt-monument', 'aria-live': 'polite' });
     const compteur = el('span', { class: 'wt-monument__compteur nv-petit' });
     const precedente = el('button', { type: 'button', class: 'nv-bouton wt-monument__nav', 'aria-label': 'Page précédente', onclick: () => montrer(rang - 1) }, '‹');
@@ -299,22 +306,27 @@ export function pagesMonuments(monuments, voirSurLaCarte, fermer) {
         rang = (n + pages.length) % pages.length;
         const p = pages[rang];
         const m = p.monument;
-        const voir = p.decouvert ? voirSurLaCarte(p) : null;
+        const voir = voirSurLaCarte(p);
         compteur.textContent = `${rang + 1}/${pages.length}`;
         // replaceChildren() écrirait « null » pour un enfant absent (#543) : on ne garde que les nœuds présents
         page.replaceChildren(...[
             el('p', { class: 'wt-monument__lieu nv-petit' }, p.decouvert && m.depuis
-                ? `Vu depuis ${m.depuis}` : `${m.lieuNom} · ${p.decouvert ? 'découvert' : 'à découvrir'}`),
+                ? `Vu depuis ${m.depuis}` : `${m.lieuNom} · ${p.nouveau ? 'nouvelle page' : p.decouvert ? 'découvert' : 'à découvrir'}`),
             el('h3', { class: 'wt-monument__nom' }, m.nom),
             ...(p.decouvert
                 ? [
                     el('p', {}, m.texte),
                     m.saviez ? el('div', { class: 'wt-monument__saviez' }, el('strong', {}, 'Le savais-tu ?'), el('p', {}, m.saviez)) : null,
+                    p.obtenu ? el('p', { class: 'nv-petit nv-doux' }, `Page obtenue en passant près de : ${p.obtenu}.`) : null,
                 ]
-                : [el('p', { class: 'nv-doux' }, `Approche-toi de ce lieu (${m.lieuNom}${plusieurs ? `, ${p.titre}` : ''}) : sa page entrera dans ton carnet.`)]),
+                : [
+                    el('p', {}, REGLE),
+                    el('p', {}, ouAllerPour(m, { titre: plusieurs ? p.titre : '', position: p.destination === ville ? position : null })),
+                ]),
             el('p', { class: 'wt-monument__medaille nv-petit' }, texteMedaille(p.faites, p.total, p.medaille, plusieurs ? p.titre : '')),
             voir ? el('button', { type: 'button', class: 'nv-bouton wt-monument__voir', onclick: () => { fermer(); voir(); } }, 'Voir sur la carte') : null,
         ].filter(Boolean));
+        surPage(p);
     }
     montrer(rang);
     return [
@@ -326,9 +338,13 @@ export function pagesMonuments(monuments, voirSurLaCarte, fermer) {
 /**
  * Carnet de voyage : par destination, le lieu (visité ou non), les objets ramassés et des cases « à trouver » ; onglet
  * « Missions n/N » quand le voyage en a (#392 : `missions` = `missionsDuCarnet()`) ; onglet « Monuments n/N » quand
- * ses scènes en ont (#493 : `monuments` = `monumentsDuCarnet()`, `voirSurLaCarte` : voir pagesMonuments()).
+ * ses scènes en ont (#493 : `monuments` = `monumentsDuCarnet()`, `voirSurLaCarte` : voir pagesMonuments()). #685 : `onglet` ouvert
+ * d'abord ; `page` : { depart, position, ville } de pagesMonuments() ; `surLue(page)` : page de monument vraiment à l'écran.
  */
-export function ouvrirCarnet(carnet, voyage, { garde, pseudoPossible = false, missions = null, monuments = null, voirSurLaCarte = () => null, surFermer }) {
+export function ouvrirCarnet(carnet, voyage, { garde, pseudoPossible = false, missions = null, monuments = null, voirSurLaCarte = () => null, onglet = 'objets', page = {}, surLue = () => {}, surFermer }) {
+    let montre = onglet;
+    let courante = null;
+    const lire = () => { if (montre === 'monuments' && courante) surLue(courante); };
     const sections = voyage.map((destination) => {
         const visite = carnet.lieux.includes(cleLieu(destination));
         const objets = destination.points.filter((p) => p.type === 'objet');
@@ -358,9 +374,9 @@ export function ouvrirCarnet(carnet, voyage, { garde, pseudoPossible = false, mi
                     { id: 'objets', titre: 'Objets', contenu: sections },
                     missions?.total ? { id: 'missions', titre: `Missions ${missions.faites}/${missions.total}`, contenu: listeMissions(missions) } : null,
                     monuments?.total
-                        ? { id: 'monuments', titre: `Monuments ${monuments.faites}/${monuments.total}`, contenu: pagesMonuments(monuments, voirSurLaCarte, () => panneau.fermer()) }
+                        ? { id: 'monuments', titre: `Monuments ${monuments.faites}/${monuments.total}`, contenu: pagesMonuments(monuments, voirSurLaCarte, () => panneau.fermer(), { ...page, surPage: (p) => { courante = p; lire(); } }) }
                         : null,
-                ].filter(Boolean))
+                ].filter(Boolean), onglet, (id) => { montre = id; lire(); })
                 : [el('div', { class: 'wt-carnet__liste' }, sections)]),
             garde ? null : el('p', { class: 'nv-petit nv-doux' }, pseudoPossible
                 ? 'Un pseudo te sera demandé à ta première mission ou à ton premier objet : ton carnet sera alors gardé.'

@@ -18,7 +18,8 @@
  * destination, dans l'ordre du voyage (bit i : i-ième lieu de sa scène ; 13 lieux sur Marseille tiennent en 2 octets
  * au lieu de 250) : `decouverts: [8191, 0]`. Dans le jeu, des clés « rang/lieu » ('0/hotel-de-ville'). Les lieux d'une
  * scène ne se réordonnent donc pas (on en ajoute à la fin ; au plus MAX_LIEUX). La version 4 est relue telle quelle
- * (aucun lieu découvert).
+ * (aucun lieu découvert). `carnet.nouveaux` (#685, sans changer de version) : ceux dont la page de monument n'a pas encore été
+ * ouverte, même masque ; absent : aucun.
  * Version 6 (#574) : la même, plus `niveau` : dernier niveau de difficulté joué seul (coché à la reprise), ou null. Une
  * mémoire d'avant vient d'un voyage où tout était là : `niveauAvant` (le niveau le plus complet) dès qu'un lieu est
  * visité. Le carnet et les missions de tous les niveaux y sont ensemble : la lire et l'écrire avec le voyage de tous les
@@ -128,6 +129,7 @@ export function lireMemoire(memoire, voyage, { niveauAvant = null } = {}) {
             lieux,
             objets: listeConnue(lu.objets, connus.objets),
             decouverts: recente && m.version >= 5 ? lireDecouverts(lu.decouverts, voyage) : [],
+            ...avecNouveaux(recente ? lireDecouverts(lu.nouveaux, voyage) : []),
         },
         destination,
         options: {
@@ -163,7 +165,10 @@ export function memoireAEcrire({ carnet, destination, options, missions, voyage 
     return borner({
         version: VERSION,
         destination,
-        carnet: { lieux: [...carnet.lieux], objets: [...carnet.objets], decouverts: masquesDecouverts(carnet.decouverts ?? [], voyage) },
+        carnet: {
+            lieux: [...carnet.lieux], objets: [...carnet.objets], decouverts: masquesDecouverts(carnet.decouverts ?? [], voyage),
+            ...(carnet.nouveaux?.length ? { nouveaux: masquesDecouverts(carnet.nouveaux, voyage) } : {}),
+        },
         options: { ...options },
         missions: suiviAEcrire(missions ?? { reussies: [], enCours: null }),
         niveau: dernierNiveau,
@@ -182,7 +187,10 @@ export function reunir(joueur, visite, voyage, { memeVille = false } = {}) {
     const ici = memeVille && !joueur.missions.enCours;
     return {
         ...joueur,
-        carnet: { lieux: ensemble('lieux'), objets: ensemble('objets'), decouverts: ensemble('decouverts') },
+        carnet: {
+            lieux: ensemble('lieux'), objets: ensemble('objets'), decouverts: ensemble('decouverts'),
+            ...avecNouveaux(connus.decouverts.filter((c) => [joueur, visite].some((v) => v.carnet.nouveaux?.includes(c)))),
+        },
         destination: ici ? visite.destination : joueur.destination,
         dernierNiveau: (ici ? visite.dernierNiveau : null) ?? joueur.dernierNiveau ?? visite.dernierNiveau,
     };
@@ -203,6 +211,22 @@ export function decouvrir(carnet, destination, ids, voyage) {
     const cles = ids.map((id) => cleDecouvert(destination, id));
     const deja = carnet.decouverts ?? [];
     return { ...carnet, decouverts: clesDuVoyage(voyage).decouverts.filter((c) => cles.includes(c) || deja.includes(c)) };
+}
+
+/** `nouveaux` (#685) : absent du carnet quand il n'y a rien de nouveau. */
+const avecNouveaux = (cles) => (cles.length ? { nouveaux: cles } : {});
+
+/** Lieux `ids` de `destination` dont la page vient d'arriver, pas encore ouverte (pastille du carnet). Rend un nouveau carnet. */
+export const marquerNouveaux = (carnet, destination, ids) => ({
+    ...carnet, ...avecNouveaux([...new Set([...(carnet.nouveaux ?? []), ...ids.map((id) => cleDecouvert(destination, id))])]),
+});
+
+/** Page ouverte : ses lieux `ids` ne sont plus nouveaux. Le même carnet s'ils ne l'étaient pas. */
+export function marquerLus(carnet, rang, ids) {
+    const lues = ids.map((id) => `${rang}/${id}`);
+    if (!carnet.nouveaux?.some((c) => lues.includes(c))) return carnet;
+    const { nouveaux, ...reste } = carnet;
+    return { ...reste, ...avecNouveaux(nouveaux.filter((c) => !lues.includes(c))) };
 }
 
 /** Lieux nommés de `destination` déjà découverts : leurs identifiants (plan, `lieux`). */

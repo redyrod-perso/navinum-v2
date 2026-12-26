@@ -786,11 +786,12 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   « ‹ » et « › » (44 px, en haut, toujours visibles) et le compteur « 3/8 », puis le lieu et « découvert », le nom, le
   texte, l'encart **« Le savais-tu ? »**, « Encore 5 monuments pour la médaille « Marseille 1880 » » et **« Voir sur
   la carte »** (ferme le carnet, ouvre la carte agrandie centrée sur le monument ; seulement dans la destination jouée).
-  Page à découvrir : son nom et le lieu où aller, sans le texte. Le carnet s'ouvre sur la première page découverte. Un encart absent (pas de « Le savais-tu ? », pas de
+  Page à découvrir : son nom, quoi faire et où aller (avec la carte, #685), sans le texte. L'onglet s'ouvre sur la première page
+  pas encore lue, sinon découverte. Un encart absent (pas de « Le savais-tu ? », pas de
   « Voir sur la carte ») n'est simplement pas affiché (#543 : `tests/carnet-null.test.js`).
   Pas d'image « Vue du jeu » pour l'instant (la maquette en montre une).
 - **Annonce** : « Lieu découvert : Consigne sanitaire. … Nouvelle page dans le carnet : La Consigne sanitaire
-  (monuments : 3 sur 8). »
+  (monuments : 3 sur 8). » À l'écran : la carte d'avis de #685.
 - **Médaille** : quand la dernière page de la ville entre dans le carnet (du voyage, avant #557), le jeu envoie **`monuments.decouverts`**,
   nommé par `evenementMonuments` du plan (un par ville, voir « Bordeaux, les missions »),
   `{ scene, decouverts, total }` (une fois, au moment où le compte est complet ; avec `difficulte` depuis #573, une médaille
@@ -1506,6 +1507,8 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   apercu.js       aperçu du tutoriel dans l'admin (#580) : écran à montrer pour le champ en cours, repères
   conseils.js     bulles de la première fois (#582) : laquelle montrer, jusqu'à quand, et sa place à l'écran
   lecture.js      où en sont les coéquipiers sur l'écran de chargement (#581)
+  avis.js         cartes d'avis à l'écran, une à la fois (#685)
+  objectif.js     monument à découvrir le plus proche, ligne d'objectif, textes du carnet (#685)
   monuments.js    pages de monuments du carnet (#493) : lecture sûre, pages du voyage, événement de la médaille de chaque ville
   ferry.js        ferry-boat (#492) : plan relu, passeurs, traversée permise (quartiers fermés), mouvement du bateau,
                   places à bord ; aussi ce qui est commun à tout véhicule (lireVehicule(), gabarits, état de l'équipe)
@@ -2467,7 +2470,7 @@ formulaire des onglets « Tutoriel » et « Destinations », avec les changement
 - **Code** : `src/logique/apercu.js` (pur), `src/apercu/main.js`, `src/apercu/reperes.js` ; `ouvrirTutoriel({ apercu })` ouvre le panneau
   sans prendre le focus. **Tests** : `tests/apercu.test.js`. Manifeste **0.64.0**, librairie 0.86.0.
 
-## Conseils dans le jeu : trois bulles, et l'aide du menu (#582)
+## Conseils dans le jeu : les bulles, et l'aide du menu (#582)
 
 Suite du tutoriel (maquette de #531) : un conseil court, la première fois seulement, à côté de l'élément dont il parle.
 
@@ -2476,6 +2479,7 @@ Suite du tutoriel (maquette de #531) : un conseil court, la première fois seule
 | `personnage` | un habitant est à portée | bouton d'action | on parle à un habitant |
 | `mission` | une mission est en cours, à sa première étape | mission et barre de progression | la première étape est réussie |
 | `objet` | un objet vient d'entrer dans le carnet | bouton « Carnet » | on ouvre le carnet |
+| `monument` (#685) | un monument reste à découvrir, aucune mission en cours, rien d'autre à dire | ligne d'objectif | on en découvre un |
 
 - **Jamais bloquante** : ni focus ni commandes pris, le jeu continue. Une seule à la fois. Elle part avec « Compris », quand le geste est
   fait, ou seule après 30 s à l'écran (`DUREE_CONSEIL`) ; elle est alors vue (`api.dejaVu`, clés `tuto:bulle:<moment>`). Si le joueur
@@ -2489,7 +2493,7 @@ Suite du tutoriel (maquette de #531) : un conseil court, la première fois seule
   proche, sans flèche. La bulle de la mission est sous la mission, pas au-dessus de la barre : entre la mini-carte et le joystick d'un
   téléphone, elle n'y tient pas.
 - **Configuration** : onglet « Tutoriel », « Bulles dans le jeu ». Par bulle : la montrer ou non, un texte tactile, un texte clavier
-  (`navinum-texte`, 160 caractères). Mots variables `{personnage}`, `{mission}`, `{objet}`, un par bulle. Tutoriel décoché : pas de bulle.
+  (`navinum-texte`, 160 caractères). Mots variables `{personnage}`, `{mission}`, `{objet}`, `{monument}`, un par bulle. Tutoriel décoché : pas de bulle.
 - **Accessibilité** : texte annoncé sans couper les autres annonces ; Maj + Tab y mène depuis la scène ; halo fixe en mouvements réduits.
 - **Durée de lecture** du tutoriel (nombre de mots, 200 par minute) : environ 30 s seul, 45 s à plusieurs.
 - **Code** : `src/logique/conseils.js` (pur), `src/ecrans/conseil.js`, `majConseil()` et `revoirTutoriel()` dans `main.js`. **Tests** :
@@ -2985,3 +2989,36 @@ Retour du porteur (26/12) : la photo de 1880 revenait après chaque mission, et 
   envoient le niveau joué.
 - **Appareil partagé** : le panneau se referme seul après 60 s (sauf s'il propose « Rejouer avec d'autres »), ou quand la session du joueur finit.
 - **Tests** : `tests/fin-niveau.test.js` (toutes les villes du jeu de données). Manifeste **0.93.0**. Socle et librairie : rien.
+
+## Monument découvert, et ce qu'il reste à faire (#685)
+
+Retour du porteur (26/12, Bordeaux, téléphone) : une page de monument arrivait dans le carnet sans rien à l'écran (le message n'était que
+pour les lecteurs d'écran), et rien ne disait quoi faire autour d'un monument.
+
+- **Carte d'avis** (`src/logique/avis.js`, `src/ecrans/avis.js`) : « Monument découvert : La porte Cailhau », « Page ajoutée à ton carnet ·
+  3 sur 4 », 6 s, sous la mission. Elle ne prend ni focus ni commandes ; la toucher ouvre le carnet à cette page. Une à la fois, dans l'ordre.
+  Elle attend la fin d'un panneau, d'une bulle (Lou, conseil, direction) et du tour de drone. L'annonce reste faite une seule fois, à part.
+- **Carnet** : pastille dorée et petit mouvement du bouton à l'arrivée d'une page, jusqu'à son ouverture. Gardé en mémoire
+  (`carnet.nouveaux`, même masque que `decouverts`, absent s'il est vide ; version inchangée). Le bouton ouvre alors cette page.
+  Une page à découvrir dit quoi faire, où aller et à quelle distance ; une page obtenue dit où elle l'a été.
+- **Objectif** (`src/logique/objectif.js`) : sans mission en cours et s'il reste des monuments, « Il te reste 1 monument à découvrir : la
+  porte Cailhau » prend la place de la mission ; la toucher ouvre la page. Repère turquoise avec nom et distance vers le plus proche (il
+  ne change que pour un autre nettement plus proche), « demi-tour », et but sur la carte. Jamais un monument d'un quartier fermé. Vu de
+  loin (#573), le repère montre l'endroit d'où le voir. Lou y mène aussi, au lieu de « On a tout vu ici ! ».
+- **Règle** : bulle de conseil `monument`, la première fois, réglable dans l'admin.
+- **Étiquettes des repères** : décalées pour ne plus passer sous les boutons des bords (`placeLibre()`) ; cachées quand le repère sort par le côté.
+
+Messages de `annoncer()` relus. Ils n'avaient pas d'équivalent visible et ont maintenant une carte :
+
+| Message | Carte |
+|---|---|
+| lieu découvert sans monument | « Lieu découvert : … », ouvre la carte |
+| médaille des monuments | « Médaille gagnée : … », ouvre le carnet |
+| objet ramassé | « Objet trouvé : … », ouvre le carnet (le premier a sa bulle de conseil) |
+| mission réussie, ou message d'équipe, pendant qu'un panneau est ouvert | après la fermeture du panneau |
+| « Aller près de » refusé ou impossible, trajet impossible, indice non reçu, réseau coupé en véhicule, conseils coupés, message vocal non envoyé | message court, abandonné après 4 s s'il n'a pas pu se montrer |
+
+Les autres se voient déjà (bandeau de mission, consignes d'équipe, bulles, panneaux). Nouveau message important : `avertir(texte)` dans
+`main.js`, pas `annoncer()` seul.
+
+- **Tests** : `tests/objectif.test.js` (toutes les villes, tous les niveaux), `tests/carnet-null.test.js`. Manifeste **0.94.0**. Socle et librairie : rien.

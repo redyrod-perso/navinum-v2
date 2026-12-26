@@ -1884,6 +1884,10 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Fin d'un niveau (#684)** : la photo de 1880 ne se prend plus qu'une fois, à la dernière mission de la ville au niveau joué. Puis un
   panneau propose le niveau suivant du manifeste, dans la même page (carnet, XP et joueur gardés) ; à plusieurs, le leader décide et l'état
   partagé porte le nouveau `niveau`. Tests : `tests/fin-niveau.test.js`. Manifeste 0.93.0. **Socle : rien.**
+- **Monument découvert et objectif (#685)** : carte d'avis à l'écran (elle ouvre la page du carnet), pastille du carnet jusqu'à la lecture,
+  ligne d'objectif et repère vers le monument le plus proche quand aucune mission n'est en cours, bulle `tutoriel.bulles.monument`. Les
+  messages qui n'étaient lus que par les lecteurs d'écran (médaille, objet…) se montrent aussi. Tests : `tests/objectif.test.js`.
+  Manifeste 0.94.0. **Socle : rien.**
 
 ### Poids et premier écran sur téléphone (#450)
 
