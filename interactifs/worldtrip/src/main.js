@@ -1824,11 +1824,16 @@ function prendreLaPhoto(mission) {
         const qui = personnes.length > 1 ? 'les voyageurs' : 'le voyageur';
         const developper = async (bouge) => {
             try {
-                const image = bouge && jeu.monde === monde ? seance.refaire([moi]) : seance.image;
+                let image = null;
+                try {
+                    if (bouge && moi >= 0 && jeu.monde === monde) image = seance.refaire([moi]);
+                } catch (e) {
+                    ratee(e); // la photo nette, plutôt que rien
+                }
                 return {
-                    fichier: await enFichier(tirer(image, textes)),
+                    fichier: await enFichier(tirer(image ?? seance.image, textes)),
                     nom: nomDuFichier(reglage),
-                    texte: `Photo sépia : ${qui} en costume d’époque. ${[textes.lieu, textes.legende].filter(Boolean).join(', ')}.${bouge ? ' Tu as bougé : tu es un peu flou.' : ''}`,
+                    texte: `Photo sépia : ${qui} en costume d’époque. ${[textes.lieu, textes.legende].filter(Boolean).join(', ')}.${image ? ' Tu as bougé : tu es un peu flou.' : ''}`,
                 };
             } catch (e) {
                 return ratee(e);
@@ -1892,12 +1897,16 @@ async function montrerPhoto(photo) {
         photo.then(async (p) => (p && await p.seance.equipee ? p : null)),
         new Promise((r) => { setTimeout(r, ATTENTE_PHOTOGRAPHE, null); }),
     ]);
-    // À plusieurs, un autre panneau peut être ouvert (carnet, menu), ou le joueur à bord : après
-    while (jeu.monde === monde && (panneauOuvert() || enTraversee())) await new Promise((r) => { setTimeout(r, 400); });
-    if (!monde || jeu.monde !== monde) return;
+    // À plusieurs, un autre panneau peut être ouvert (carnet, menu), ou le joueur à bord : après. Faux : le monde n'est plus là
+    const ecranLibre = async () => {
+        while (monde && jeu.monde === monde && (panneauOuvert() || enTraversee())) await new Promise((r) => { setTimeout(r, 400); });
+        return Boolean(monde) && jeu.monde === monde;
+    };
+    if (!await ecranLibre()) return;
     avantPanneau();
     const bouge = prete && !sansMouvement() ? await jouerLaSequence(prete.seance) : false;
-    if (jeu.monde !== monde) return; // le groupe est parti pendant la séquence
+    if (!await ecranLibre()) return; // le groupe est parti pendant la séquence, ou un message l'a remplacée
+    avantPanneau();
     annoncer('Photo souvenir.');
     const tirage = photo.then((p) => p?.developper(bouge) ?? null);
     await new Promise((r) => { ouvrirPhoto(tirage, { surFermer: () => { apresPanneau(); r(); } }); });

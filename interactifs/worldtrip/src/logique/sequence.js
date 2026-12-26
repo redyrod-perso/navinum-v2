@@ -19,7 +19,7 @@ export const PLANS = Object.freeze([
     },
     {
         geste: 'mise_au_point',
-        texte: 'Il règle la netteté à la loupe : sur le verre, il vous voit à l’envers !',
+        texte: 'Il règle la netteté à la loupe : sur le verre, tu es à l’envers !',
         large: { oeil: [-0.3, 1.44, -0.6], cible: [-0.045, 1.3, -0.14], champ: 0.6 },
         portrait: { oeil: [-0.2, 1.46, -0.62], cible: [-0.04, 1.31, -0.16], champ: 1.1 },
         sons: [],
