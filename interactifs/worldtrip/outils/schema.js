@@ -651,10 +651,10 @@ const tutoriel = () => ({
 
 const TITRES_PLANS = { voile: 'le voile noir', mise_au_point: 'la netteté', bouchon: 'le bouchon', chassis: 'le châssis', pose: 'la pose' };
 
-/** Photo souvenir de fin de mission (#653, #656 ; src/logique/photo.js lirePhoto()). */
+/** Photo souvenir de fin de niveau (#653, #656 ; src/logique/photo.js lirePhoto()). */
 const photoSouvenir = () => ({
     title: 'Photo souvenir',
-    description: 'À la fin de chaque mission, les joueurs posent en costume de 1880, avec la tête de leur avatar. Pour une ville de cette époque.',
+    description: 'Une fois toutes les missions de la ville réussies au niveau joué, les joueurs posent en costume de 1880, avec la tête de leur avatar. Pour une ville de cette époque.',
     type: 'object',
     properties: {
         active: { title: 'Montrer la photo', type: 'boolean', default: true },

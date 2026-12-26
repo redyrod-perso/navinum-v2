@@ -341,7 +341,7 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
 - **Équipe** (HUD, pastilles, #513) : avatar (#404) ou initiale dans un rond à sa couleur ; nom (« toi ») et statut
   « · parti » (page fermée, ou absent de la présence) et « · de retour » dans l'infobulle et pour les lecteurs
   d'écran. Départs et retours annoncés (zone `#annonce`).
-- **État partagé** (`lireVoyageCommun()`) : `destination` (rang du groupe), `tenues` (nom → tenue de la photo, #653), `photo` (départ et flous de la photo de l'équipe, #656), `avatars` (nom → réglages #404 : la liste
+- **État partagé** (`lireVoyageCommun()`) : `destination` (rang du groupe), `tenues` (nom → tenue de la photo, #653), `photo` (départ et flous de la photo de l'équipe, #656), `niveau` (celui où le leader a fait passer l'équipe, #684), `avatars` (nom → réglages #404 : la liste
   des joueurs d'une partie ne porte pas ceux des autres ; chacun écrit le sien à l'entrée), `vie` (battement).
   - **Partir ensemble** : un joueur qui prend la sortie (« Toute l'équipe partira avec toi ») écrit la destination
     suivante (`partirEnsemble()`, une seule fois même si deux partent ensemble) ; chacun la voit, referme son panneau
@@ -1326,7 +1326,7 @@ la partie 3.
 
 ## Photo souvenir de 1880, partie 1/2 : costumes et visages (#653)
 
-Trois costumes pour la photo de fin de mission, avec la tête de l'avatar ; la photo elle-même est la partie 2, plus bas.
+Trois costumes pour la photo de fin de niveau, avec la tête de l'avatar ; la photo elle-même est la partie 2, plus bas.
 
 - **Modèles** (`outils/blender/costumes1880.py`, réglages `costumes1880.json`, même chaîne que `humains.py`) :
   `ressources/modeles/costume1880-costume.glb` (costume et canotier), `-jupe.glb` (corsage à col montant, jupe longue à
@@ -1346,7 +1346,7 @@ Trois costumes pour la photo de fin de mission, avec la tête de l'avatar ; la p
 
 ## Photo souvenir de 1880, partie 2/2 : la photo (#653)
 
-À la fin de chaque mission, après « Mission réussie », les joueurs présents (avec Lou en voyage seul) sont photographiés en
+À la fin du niveau (#684, plus bas : la dernière mission de la ville au niveau joué), après « Mission réussie », les joueurs présents (avec Lou en voyage seul) sont photographiés en
 costume, près de l'endroit où finit la mission : tirage sépia sur un carton, « Télécharger la photo » et « Continuer ».
 
 - **Réglage** : `destinations[].photo` { `active`, `ville`, `annee`, et la séquence (#656, plus bas) } (`lirePhoto()` de `src/logique/photo.js`) ; un champ vide
@@ -1363,7 +1363,7 @@ costume, près de l'endroit où finit la mission : tirage sépia sur un carton, 
   du joueur rendue de nouveau, dans une même tâche du navigateur : rien ne se voit à l'écran. Les passants entre l'appareil et
   le groupe, les personnages du jeu et le véhicule trop près sont retirés le temps de la prise.
 - **Tirage** (`src/affichage/tirage.js`) : sépia, grain, bords assombris, carton ; tout sur l'appareil, sans réseau.
-- **Modèles** : téléchargés à la dernière étape d'une mission (`api.ressources`), un par joueur, textures partagées entre
+- **Modèles** : téléchargés à la dernière étape de la dernière mission du niveau (`api.ressources`), un par joueur, textures partagées entre
   tenues identiques. Ils restent, éteints, jusqu'au tirage (la séquence les montre), puis `ranger()` supprime tout.
 - **Ne bloque jamais** : « Continuer » est là avant la photo ; modèle absent, aucune place ou rendu en échec → « La plaque est
   voilée », ou pas de panneau si l'échec est déjà connu. À plusieurs, la photo attend qu'un panneau ouvert se ferme.
@@ -1522,6 +1522,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   photo.js        photo souvenir (#653) : réglage, tenue, places du groupe, choix du lieu et du cadre, textes du carton
   sequence.js     séquence du photographe (#655) : plans, cadres, pose, sons, mouvement du joueur
   photo-equipe.js photo de l'équipe (#656) : départ commun, qui a bougé, temps partagé
+  fin-niveau.js   fin du niveau (#684) : dernière mission, niveau suivant, bilan, passage de l'équipe
 src/personnages.json  écrit par outils/blender/humains.py : fichier, animations (durée, foulée), triangles par matière
 src/photographe1880.json  écrit par outils/blender/photographe.py (#654) : gestes, places, pièces du photographe et de sa chambre
 src/scenes/        catalogue : <id>/plan.json par scène (limites, départ, obstacles, emplacements, texte, couleurs),
@@ -2579,7 +2580,8 @@ Téléphone approché (812 × 375, basse) : 30 i/s partout, le plafond du jeu, d
   « Mission réussie » refermé (`voyageFini()`). Bilan (missions, XP), puis le panneau commun de la librairie
   (`api.multijoueur.rejouerAvecDautres`) : parties ouvertes, créer la sienne, « Rejoindre avec un code ». « Continuer la visite » le
   ferme ; le menu (« Rejouer avec d'autres ») y ramène. Voyage seul, joueur connecté et hors mode borne seulement. Pas de « Rejouer
-  seul » : le carnet garde un voyage fini. Une dernière destination sans mission n'a pas de fin, donc pas de panneau.
+  seul » : le carnet garde un voyage fini. Depuis #684, le niveau suivant est proposé avant, s'il y en a un ; « Rejouer avec d'autres » est alors dans le
+  menu, et ce panneau s'ouvre au dernier niveau (aussi en mode borne, sans « Rejouer »). Une dernière destination sans mission n'a pas de fin, donc pas de panneau.
 - **Missions refaites à plusieurs** : une mission déjà réussie seul se rejoue avec l'équipe (`suiviDesOffres()`), et rapporte des XP
   comme toute nouvelle partie. Le carnet garde la première réussite. Les missions déjà faites par l'équipe dans la partie ne sont plus
   proposées : la dernière se lit dans l'état de la partie, les précédentes dans l'état partagé (`faites`, écrit au lancement de la
@@ -2962,3 +2964,24 @@ dans le ticket, repris mot pour mot ; faits et sources dans #658. La scène n'es
   qui rapprochait la caméra dans un escalier la faisait encore passer sous le sol, à Nantes et à Marseille.
   `tests/drone-villes.test.js` le contrôle dans toutes les pentes de toutes les villes.
 - Manifeste **0.92.0**. Socle et librairie : rien.
+
+## Fin d'un niveau : une seule photo, puis le niveau suivant (#684)
+
+Retour du porteur (26/12) : la photo de 1880 revenait après chaque mission, et rien ne proposait de continuer après Découverte.
+
+- **Niveau fini** (`niveauFini()`, `src/logique/fin-niveau.js`) : toutes les missions de la ville au niveau joué sont réussies ; les
+  monuments ne comptent pas. Seul, d'après le carnet ; à plusieurs, d'après les missions faites par l'équipe dans la partie (`faites`).
+- **Photo** : séquence et photo à la dernière mission seulement (`derniereDuNiveau()`), une fois par niveau ; les modèles ne se
+  téléchargent qu'à sa dernière étape. À plusieurs, chacun lit le même état : même mission, même moment (#656).
+- **Panneau « Niveau … terminé »** (`src/ecrans/fin.js`) : missions, XP de ce niveau, monuments restants, « Passer au niveau … » et
+  « Continuer la visite ». Tant que le niveau est fini, le bouton reste dans le menu. Page rechargée dans les 10 min : le panneau revient,
+  sans la photo.
+- **Niveau suivant** (`niveauSuivant()`) : le premier d'après, dans l'ordre du manifeste, que le musée propose et qui change quelque
+  chose dans cette ville. Aucun nom dans le code. S'il n'y en a pas : « Voyage terminé » (#503).
+- **Passage** (`changerDeNiveau()`) : même page, même ville, même joueur ; carnet et XP gardés, pas de second tour de drone.
+- **À plusieurs** : seul le leader a le bouton. Il écrit `niveau` dans l'état partagé (`passerEquipeAuNiveau()`) et chacun suit, après
+  avoir refermé sa photo. Le niveau de la partie au serveur reste celui du départ (il est figé) : `difficulte` d'un `mission.terminee`
+  envoyé ensuite à plusieurs vaut donc encore l'ancien niveau. Aucune règle du manifeste ne s'en sert pour cet événement ; les monuments
+  envoient le niveau joué.
+- **Appareil partagé** : le panneau se referme seul après 60 s (sauf s'il propose « Rejouer avec d'autres »), ou quand la session du joueur finit.
+- **Tests** : `tests/fin-niveau.test.js` (toutes les villes du jeu de données). Manifeste **0.93.0**. Socle et librairie : rien.

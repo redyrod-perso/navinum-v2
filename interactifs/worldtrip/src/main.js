@@ -50,7 +50,7 @@ import {
 } from './logique/ferry.js';
 import { rappelerActivite, seJoueSeul } from './logique/activite.js';
 import { raccourci } from './logique/ligne.js';
-import { ouvrirFin } from './ecrans/fin.js';
+import { ouvrirFin, texteNiveau } from './ecrans/fin.js';
 import { ouvrirPhoto } from './ecrans/photo.js';
 import { ouvrirSequence } from './ecrans/sequence.js';
 import { ouvrirMenu } from './ecrans/menu.js';
@@ -73,6 +73,7 @@ import {
     traitDeLigne,
 } from './logique/carte.js';
 import { niveauDeDepart, niveauxDifferents, voyageComplet, vueDuNiveau } from './logique/choix-niveau.js';
+import { bilanDuNiveau, derniereDuNiveau, niveauFini, niveauSuivant } from './logique/fin-niveau.js';
 import { quartiersHorsNiveau } from './logique/niveaux.js';
 import { rejoindrePermis } from './logique/equipe.js';
 import {
@@ -109,9 +110,9 @@ import {
 } from './partie.js';
 import { SCENES, SCENE_PAR_DEFAUT } from './scenes/index.js';
 import {
-    afficherEntree, apresImage, attendusSurPhoto, autresJoueurs, bougerSurPhoto, brancherGroupe, coequipiersVus, brancherVoix, direMaLecture, enGroupe, ferryDuGroupe, faitesEnGroupe, horlogeCommune, lectureDeLEquipe,
-    maCouleur, membres, missionDeLEquipe, missionSuivie, modelesDeLaPhoto, monNom, monRang, monterAuFerry, niveauDuGroupe, oublierPositions, partirAuFerry, passerAuFerry,
-    photoDuGroupe, pretAPartir, pretPourPhoto, proposerMission, quitterGroupe, reglerNiveau, reprendreGroupe, sansAutreIndice, suisLeader, suivrePhoto, veillerAuDepart,
+    afficherEntree, apresImage, attendusSurPhoto, autresJoueurs, bougerSurPhoto, brancherGroupe, coequipiersVus, brancherVoix, dejaFaitesEnGroupe, direMaLecture, enGroupe, ferryDuGroupe, faitesEnGroupe, horlogeCommune, lectureDeLEquipe,
+    maCouleur, membres, missionDeLEquipe, missionSuivie, modelesDeLaPhoto, monNom, monRang, monterAuFerry, niveauDuGroupe, niveauPropose, oublierPositions, partirAuFerry, passerAuFerry, passerAuNiveauEnGroupe,
+    photoDuGroupe, pretAPartir, pretPourPhoto, proposerMission, quitterGroupe, reglerNiveau, relireMission, reprendreGroupe, sansAutreIndice, suisLeader, suivrePhoto, veillerAuDepart,
 } from './groupe.js';
 
 api.onError((info) => console.warn(`[${etatLocal.nom}] ${info.code} :`, info.message));
@@ -162,6 +163,13 @@ const jeu = {
     /** La séquence du photographe, puis la photo, sont à l'écran (#656). */
     sequence: false,
     photoOuverte: false,
+    /**
+     * Fin du niveau (#684) : `finEnCours`, de la dernière mission réussie à la photo refermée (un changement de niveau de l'équipe
+     * attend) ; `bilanVu` : le panneau de fin a déjà été montré dans cette page ; `bilanOuvert` : il est à l'écran.
+     */
+    finEnCours: false,
+    bilanVu: false,
+    bilanOuvert: false,
     debrancherVoix: null,
     /**
      * Carte d'une grande scène (#492) : { carte, url, mini, lieux } de la destination jouée (src/logique/carte.js), ou
@@ -334,7 +342,7 @@ async function avantConnexion() {
  */
 function sessionPerdue() {
     Object.assign(jeu, { joueur: null, garde: false, sessionPerdue: true, photo: null });
-    if (appareilPartage() && (jeu.sequence || jeu.photoOuverte)) fermerPanneau(); // sa photo ne reste pas à l'écran (#656)
+    if (appareilPartage() && (jeu.sequence || jeu.photoOuverte || jeu.bilanOuvert)) fermerPanneau(); // ni sa photo (#656), ni son bilan
     avantConnexion();
     if (jeu.monde) avantPanneau();
 }
@@ -429,6 +437,11 @@ const branchements = {
     apparence: (reglages) => apparenceDe(reglages),
     seul: () => chargerDestination(),
     niveau: () => majNiveau(),
+    niveaux: () => [...jeu.niveaux.voyages.keys()],
+    suivreNiveau: () => {
+        if (jeu.monde) rattraperNiveau();
+        else majNiveau(); // en chargement : pris en compte ici, ou à l'entrée
+    },
     /** La partie de voyage commence ou reprend, à la destination du groupe. */
     entrer: (rang) => {
         // Une mission solo d'avant n'a plus de partie : elle reprendra au début (seul) ; à plusieurs, c'est la mission
@@ -459,7 +472,7 @@ const branchements = {
         // Déjà comptée avant un rechargement ; refaite avec l'équipe (#503), elle rapporte comme toute nouvelle partie
         if (refaite && !missionSuivie(m.rang)) return Promise.resolve(null);
         const gains = signalerFin(m.mission, m.rang);
-        jeu.finEnAttente = { m, gains, refaite };
+        jeu.finEnAttente = { m, gains, refaite, derniere: derniereDuNiveau(ici(), dejaFaitesEnGroupe() ?? [], m.mission.id) };
         if (!jeu.etapeOuverte) terminerMissionDuGroupe();
         return gains;
     },
@@ -978,6 +991,9 @@ function entrer(exploration, monde) {
         return;
     }
     jeu.attendue = null;
+    if (rattraperNiveau()) return; // l'équipe est passée au niveau suivant pendant le chargement (#684)
+    // Page rechargée une fois le niveau fini : le bilan revient, sans la photo
+    if (reprise && !jeu.bilanVu) finDuNiveau();
     // `?debug` : état du personnage et de la caméra lisibles dans la console (recette, mesures)
     if (etatLocal.debug) {
         window.worldtrip = {
@@ -1723,9 +1739,9 @@ function terminerMissionDuGroupe() {
     const attente = jeu.finEnAttente;
     jeu.finEnAttente = null;
     if (!attente) return;
-    const { m, gains, refaite } = attente;
+    const { m, gains, refaite, derniere } = attente;
     jeu.missions = { ...jeu.missions, enCours: { id: m.mission.id, etape: m.mission.etapes.length, essais: [], indices: [], e: m.explications, n: m.n } };
-    finirMission(m.mission, gains, refaite, m.rang);
+    finirMission(m.mission, { gainsEnvoyes: gains, refaite, rang: m.rang, derniere });
 }
 
 /**
@@ -1733,8 +1749,13 @@ function terminerMissionDuGroupe() {
  * `mission.terminee` (le serveur reprend étapes et indices de la partie, règles du manifeste), puis on quitte le groupe ;
  * XP et médailles gagnés s'affichent dans le panneau de réussite et les XP restent dans le carnet. `refaite` (#503) : déjà
  * réussie avant, refaite avec l'équipe ; le carnet garde la première fois. `rang` : celui de l'épreuve de l'équipe, ou null seul.
+ * `derniere` (#684) : elle termine le niveau (celles de l'équipe à plusieurs, les miennes seul) ; alors seulement, la photo, puis le bilan.
  */
-async function finirMission(mission, gainsEnvoyes = null, refaite = false, rang = null) {
+async function finirMission(mission, {
+    gainsEnvoyes = null, refaite = false, rang = null, derniere = derniereDuNiveau(ici(), reussiesSeul(), mission.id),
+} = {}) {
+    const { monde } = jeu;
+    jeu.finEnCours = derniere;
     const { e: explications, n: indices } = jeu.missions.enCours;
     // Gardée en mémoire après l'événement seulement : une page fermée avant le retrouve au rechargement
     // (retrouverMission() : partie finie, XP comptés à ce moment-là)
@@ -1747,7 +1768,7 @@ async function finirMission(mission, gainsEnvoyes = null, refaite = false, rang 
     annoncer([`Mission réussie : ${mission.titre}.`, bravo ? `${jeu.compagnon.reglage.nom} : ${bravo}` : ''].filter(Boolean).join(' '));
     let reussite = null;
     let lue = null; // panneau de réussite refermé
-    if (!panneauOuvert()) {
+    if (jeu.monde && !panneauOuvert()) { // ville en chargement (l'équipe change de niveau) : la mission compte, sans panneau
         avantPanneau();
         jeu.monde.occuper(pointDe(mission.pnj));
         let fermer = null;
@@ -1756,7 +1777,7 @@ async function finirMission(mission, gainsEnvoyes = null, refaite = false, rang 
             explications, indices, surFermer: () => { apresPanneau(); fermer(); }, compagnon: lou ? { nom: jeu.compagnon.reglage.nom, phrase: bravo } : null,
         });
     }
-    const photo = prendreLaPhoto(mission); // pendant que le joueur lit la réussite
+    const photo = derniere ? prendreLaPhoto(mission) : null; // pendant que le joueur lit la réussite
     // À plusieurs, l'événement est déjà parti à la fin de l'épreuve (branchements.missionFinie)
     const gains = await (gainsEnvoyes ?? signalerFin(mission));
     if (!enGroupe()) await quitterPartie();
@@ -1765,14 +1786,26 @@ async function finirMission(mission, gainsEnvoyes = null, refaite = false, rang 
     if (!refaite) jeu.missions = xpDeMission(jeu.missions, mission.id, xp);
     majCompteurs();
     sauver();
-    // Dernière mission du voyage : le bilan, une fois la réussite lue et la partie de la mission quittée
-    await lue;
-    await montrerPhoto(photo, enGroupe() ? rang : null);
-    finDuVoyage();
+    if (!derniere) return;
+    // Fin du niveau : la photo, puis le bilan, une fois la réussite lue et la partie de la mission quittée
+    try {
+        await lue;
+        await montrerPhoto(photo, enGroupe() ? rang : null);
+    } finally {
+        jeu.finEnCours = false;
+    }
+    if (jeu.monde !== monde || rattraperNiveau()) return;
+    if (await ecranLibre(() => jeu.monde === monde)) finDuNiveau();
+}
+
+/** Attend que l'écran soit libre (ni panneau, ni trajet) ; faux si `encore()` ne l'est plus avant. */
+async function ecranLibre(encore) {
+    while (encore() && (panneauOuvert() || enTraversee())) await new Promise((r) => { setTimeout(r, 400); });
+    return encore();
 }
 
 /* ------------------------------------------------------------------------------------------------------------
- * Photo souvenir de fin de mission (#653) : src/logique/photo.js, src/scene/photo.js, src/affichage/tirage.js ; séquence du
+ * Photo souvenir de fin de niveau (#653, #684) : src/logique/photo.js, src/scene/photo.js, src/affichage/tirage.js ; séquence du
  * photographe (#655) : src/logique/sequence.js, src/scene/photographe.js, src/ecrans/sequence.js
  * ---------------------------------------------------------------------------------------------------------- */
 
@@ -1783,7 +1816,7 @@ const sansMouvement = () => mouvementsReduits(jeu.options, etatLocal.reduit);
 const ATTENTE_PROFIL = 3000;
 
 /**
- * Promesse de ma tenue, d'après le genre du profil (#669), relu à chaque mission et jamais gardé. Genre vide, invité, profil
+ * Promesse de ma tenue, d'après le genre du profil (#669), relu à chaque photo et jamais gardé. Genre vide, invité, profil
  * illisible ou trop lent : la tenue par défaut, sans rien dire.
  */
 function maTenueDePhoto() {
@@ -1794,10 +1827,11 @@ function maTenueDePhoto() {
     ]).catch(() => TENUE_PAR_DEFAUT);
 }
 
-/** Dernière étape de la mission en cours : les costumes se téléchargent (une fois par mission). */
+/** Dernière étape de la dernière mission du niveau (#684) : les costumes et le photographe se téléchargent, une fois. */
 function preparerLaPhoto() {
     const mission = missionEnCours();
-    const derniere = mission && ici().photo && jeu.missions.enCours.etape >= mission.etapes.length - 1 ? mission.id : null;
+    const derniere = mission && ici().photo && jeu.missions.enCours.etape >= mission.etapes.length - 1
+        && derniereDuNiveau(ici(), dejaFaitesEnGroupe() ?? reussiesSeul(), mission.id) ? mission.id : null;
     if (!derniere || !jeu.monde || jeu.photo?.mission === derniere) return;
     const { monde } = jeu;
     const tenue = maTenueDePhoto();
@@ -1941,19 +1975,15 @@ async function montrerPhoto(photo, rang) {
     // Le monde n'est plus là, ou (appareil partagé) la session de ce joueur est finie : sa photo n'est pas pour le suivant
     const encore = () => Boolean(monde) && jeu.monde === monde && !(partage && jeu.joueur !== joueur);
     // À plusieurs, un autre panneau peut être ouvert (carnet, menu), ou le joueur à bord : après
-    const ecranLibre = async () => {
-        while (encore() && (panneauOuvert() || enTraversee())) await new Promise((r) => { setTimeout(r, 400); });
-        return encore();
-    };
     const ranger = () => { photo.then((p) => p?.ranger()); };
     pret();
-    if (!await ecranLibre()) return ranger();
+    if (!await ecranLibre(encore)) return ranger();
     avantPanneau();
     const depart = () => (rang === null ? null : photoDuGroupe(rang)?.depart ?? null);
     /** Secondes de la séquence commune encore à voir ; Infinity avant son départ. */
     const reste = () => (depart() === null ? Infinity : prete.seance.duree - (horlogeCommune() - depart()) / 1000);
     const moi = prete && reste() > TROP_TARD ? await jouerLaSequence(prete.seance, reglage?.textes, rang) : false;
-    if (!await ecranLibre()) return ranger(); // le groupe est parti pendant la séquence, ou un message l'a remplacée
+    if (!await ecranLibre(encore)) return ranger(); // le groupe est parti pendant la séquence, ou un message l'a remplacée
     avantPanneau();
     annoncer('Photo souvenir.');
     const flous = () => ({ moi, noms: (rang === null ? null : photoDuGroupe(rang))?.bouges ?? [] });
@@ -1990,18 +2020,98 @@ async function montrerPhoto(photo, rang) {
     });
 }
 
-/** Voyage fait seul et terminé (#503) : « Rejouer avec d'autres » a-t-il un sens ici ? Jamais en mode borne (seul). */
-const finAProposer = () => !enGroupe() && jeu.garde && !etatLocal.config.modeBorne && voyageFini(jeu.voyage, jeu.destination, jeu.missions);
+/* ------------------------------------------------------------------------------------------------------------
+ * Fin du niveau (#684, src/logique/fin-niveau.js) ou du voyage (#503) : src/ecrans/fin.js
+ * ---------------------------------------------------------------------------------------------------------- */
+
+const reussiesSeul = () => jeu.missions.reussies.map((r) => r.id);
+
+/** Niveau à proposer ({ id, nom }), une fois celui-ci terminé ici (par l'équipe, à plusieurs) ; null sinon. */
+function suivantAProposer() {
+    if (!jeu.garde || jeu.missions.enCours || !niveauFini(ici(), faitesEnGroupe() ?? reussiesSeul())) return null;
+    return niveauSuivant(jeu.niveaux, niveauJoue(), jeu.destination);
+}
+
+/** Bouton du menu, ou null : à plusieurs, au leader seul. */
+function menuNiveauSuivant() {
+    const suivant = !enGroupe() || suisLeader() ? suivantAProposer() : null;
+    return suivant && { texte: texteNiveau(suivant.nom), passer: () => passerAuNiveau(suivant.id) };
+}
+
+/** Voyage fait seul et terminé (#503) ; « Rejouer avec d'autres » n'a pas de sens en mode borne (seul). */
+const voyageTermine = () => !enGroupe() && jeu.garde && voyageFini(jeu.voyage, jeu.destination, jeu.missions);
+const finAProposer = () => voyageTermine() && !etatLocal.config.modeBorne;
+
+/** Dernière mission du niveau faite : le niveau suivant, ou la fin du voyage au dernier niveau. */
+function finDuNiveau() {
+    const suivant = suivantAProposer();
+    if (!suivant) {
+        finDuVoyage();
+        return;
+    }
+    const nom = jeu.niveaux.declares.find((n) => n.id === niveauJoue()).nom;
+    montrerFin({
+        titre: `Niveau ${nom} terminé`,
+        bilan: bilanDuNiveau(ici(), jeu.missions, jeu.carnet),
+        suivant: { nom: suivant.nom, passer: !enGroupe() || suisLeader() ? () => passerAuNiveau(suivant.id) : null },
+    });
+}
 
 /** Panneau « Voyage terminé » : bilan, et suite avec d'autres joueurs (librairie). Aussi ouvert par le menu. */
 function finDuVoyage() {
-    if (!finAProposer() || !jeu.monde || panneauOuvert()) return;
-    avantPanneau();
-    annoncer('Voyage terminé.');
-    ouvrirFin(ici().titre || etatLocal.nom, { missions: missionsDuVoyage(jeu.voyage).length, xp: xpDuVoyage(jeu.missions) }, {
-        rejouer: (element) => api.multijoueur.rejouerAvecDautres({ partie: preparerPartie(etatLocal.interactif), element, rejointe: entrerEnSalle }),
-        surFermer: apresPanneau,
+    if (!voyageTermine()) return;
+    montrerFin({
+        titre: 'Voyage terminé',
+        bilan: { missions: missionsDuVoyage(jeu.voyage).length, xp: xpDuVoyage(jeu.missions) },
+        rejouer: finAProposer()
+            ? (element) => api.multijoueur.rejouerAvecDautres({ partie: preparerPartie(etatLocal.interactif), element, rejointe: entrerEnSalle }) : null,
     });
+}
+
+function montrerFin(contenu) {
+    if (!jeu.monde || panneauOuvert()) return;
+    avantPanneau();
+    annoncer(`${contenu.titre}.`);
+    Object.assign(jeu, { bilanVu: true, bilanOuvert: true });
+    ouvrirFin({
+        ...contenu,
+        lieu: ici().titre || etatLocal.nom,
+        ephemere: appareilPartage() && !contenu.rejouer, // pas pendant la saisie d'un code ; la fin de session, elle, le ferme
+        surFermer: () => {
+            jeu.bilanOuvert = false;
+            apresPanneau();
+        },
+    });
+}
+
+/** « Passer au niveau … » : seul, tout de suite ; à plusieurs, le leader l'écrit pour l'équipe et chacun suit (rattraperNiveau()). */
+async function passerAuNiveau(id) {
+    if (!enGroupe()) {
+        changerDeNiveau(id);
+        return;
+    }
+    if (await passerAuNiveauEnGroupe(id) === 'echec') branchements.message('Niveau non changé', 'Vérifie la connexion, puis réessaie depuis le menu.');
+}
+
+/** L'équipe est passée à un autre niveau : on la suit, après la photo si elle est encore à l'écran. Rend vrai si la ville se recharge. */
+function rattraperNiveau() {
+    const id = niveauPropose();
+    if (!id || id === niveauJoue() || !jeu.monde || jeu.finEnCours || jeu.finEnAttente) return false;
+    annoncer(`L’équipe passe au niveau ${jeu.niveaux.declares.find((n) => n.id === id)?.nom ?? 'suivant'}.`);
+    changerDeNiveau(id);
+    return true;
+}
+
+/** Même ville, au niveau `id` : carnet, XP et joueur gardés ; pas de second tour de drone. */
+function changerDeNiveau(id) {
+    fermerPanneau();
+    quitterLaScene();
+    jouerAuNiveau(id);
+    Object.assign(jeu, { niveauFixe: true, reprise: true });
+    if (!enGroupe()) jeu.dernierNiveau = jeu.niveau;
+    sauver();
+    chargerDestination();
+    relireMission();
 }
 
 /**
@@ -2379,6 +2489,7 @@ function menu({ retour = false } = {}) {
         niveau: (jeu.niveaux.differents && jeu.niveaux.declares.find((n) => n.id === niveauJoue())?.nom) || '',
         couleurLibre: !enGroupe(), // à plusieurs, la couleur est celle du rang dans la partie
         compagnon: Boolean(jeu.monde?.compagnon),
+        suivant: menuNiveauSuivant(), // #684 : niveau terminé, le suivant reste à portée
         surRejouer: finAProposer() ? finDuVoyage : null, // #503 : voyage fini seul, le panneau de fin y revient
         surQuitterGroupe: enGroupe() ? quitterGroupe : null, // #532 : sortie du groupe pendant le voyage
         surRevoir: ecransIci(ici())[monAppareil()].length ? revoirTutoriel : null,

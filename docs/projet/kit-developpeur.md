@@ -2665,6 +2665,12 @@ une image fixe par plan avec les mêmes textes, plutôt que rien. **Écran parta
 téléchargement ni image laissée à l'écran ; l'effacer aussi sur `pagehide`, sinon « Précédent » peut la rendre. Une séquence
 de plus de 20 s qui se joue seule appelle `api.poste.signalerActivite()`, sinon « Toujours là ? » la coupe.
 
+**Proposer le niveau suivant sans quitter le jeu** (WorldTrip, #684, `src/logique/fin-niveau.js`) : prendre l'ordre dans
+`api.difficultes.declaration()` et ne garder que les niveaux de `api.difficultes.proposes()`, jamais un nom dans le code. Seul, régler
+le niveau de la partie suivante avant son départ (`partie.regler({ difficulte })`). À plusieurs, le niveau d'une partie est **figé** à
+sa première épreuve (`DIFFICULTE_FIGEE`) : le jeu garde alors le niveau joué dans `partie.etatPartage`, et le serveur continue de juger
+`difficulte` au niveau de départ. Une règle de gamification qui dépend du niveau demande donc une nouvelle partie.
+
 **Un humain = une entrée de `personnages`** dans `humains.json` :
 
 | Clé | Rôle | Valeurs actuelles |

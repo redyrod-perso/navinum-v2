@@ -1881,6 +1881,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Aperçu du tutoriel dans l'admin (#580)** : dans les onglets « Tutoriel » et « Destinations », les vrais écrans du jeu
   (`apercu.html`) suivent la saisie ; les repères d'un écran « zoom » se posent en cliquant sur l'image. README du jeu, « Aperçu dans
   l'admin ».
+- **Fin d'un niveau (#684)** : la photo de 1880 ne se prend plus qu'une fois, à la dernière mission de la ville au niveau joué. Puis un
+  panneau propose le niveau suivant du manifeste, dans la même page (carnet, XP et joueur gardés) ; à plusieurs, le leader décide et l'état
+  partagé porte le nouveau `niveau`. Tests : `tests/fin-niveau.test.js`. Manifeste 0.93.0. **Socle : rien.**
 
 ### Poids et premier écran sur téléphone (#450)
 

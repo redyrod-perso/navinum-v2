@@ -188,7 +188,8 @@ const estNom = (n) => typeof n === 'string' && n.length > 0 && n.length <= NOM_M
  * État partagé relu sans confiance : { destination (rang valable), avatars: { nom: réglages },
  * tenues: { nom: tenue de la photo }, vie,
  * proposition: { mission, par } | null, prets: { depuis, noms, a } | null, faites: identifiants des missions finies par
- * l'équipe avant celle de l'épreuve en cours (#503) }.
+ * l'équipe avant celle de l'épreuve en cours (#503), niveau: niveau de difficulté où le leader a fait passer l'équipe (#684,
+ * src/logique/fin-niveau.js), ou null : celui de la partie }.
  */
 export function lireVoyageCommun(brut, nombreDestinations) {
     const b = brut && typeof brut === 'object' ? brut : {};
@@ -204,7 +205,8 @@ export function lireVoyageCommun(brut, nombreDestinations) {
     // Tenue de chacun sur la photo souvenir (#653) : jamais le genre du profil, dont elle vient
     const tenues = Object.fromEntries(Object.entries(b.tenues && typeof b.tenues === 'object' && !Array.isArray(b.tenues) ? b.tenues : {})
         .filter(([nom]) => estNom(nom)).map(([nom, t]) => [nom, lireTenue(t)]));
-    return { destination: d, avatars, tenues, vie: Number.isFinite(b.vie) ? b.vie : 0, proposition, prets, faites };
+    const niveau = typeof b.niveau === 'string' && ID_MISSION.test(b.niveau) ? b.niveau : null;
+    return { destination: d, avatars, tenues, vie: Number.isFinite(b.vie) ? b.vie : 0, proposition, prets, faites, niveau };
 }
 
 /** Erreur levée dans `etatPartage.modifier()` quand il n'y a rien à écrire (l'écriture est abandonnée). */

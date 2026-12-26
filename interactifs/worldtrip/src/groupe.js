@@ -20,6 +20,7 @@ import {
 import { REPETER_LECTURE, TYPE_LECTURE, encoderLecture, lireLecture, texteLecture } from './logique/lecture.js';
 import { embarquerCommun, lireFerryCommun, partirCommun, passerCommun } from './logique/ferry.js';
 import { cleEpreuve, missionsDuVoyage } from './logique/missions.js';
+import { passerEquipeAuNiveau } from './logique/fin-niveau.js';
 import { lireTenue, quiPose } from './logique/photo.js';
 import { attendus, bougerSurLaPhoto, departDeLaPhoto, ecritLeDepart, lirePhotoCommune, pretPourLaPhoto } from './logique/photo-equipe.js';
 import { demanderIndice, preparerPartie } from './partie.js';
@@ -67,7 +68,7 @@ const groupe = {
     rebours: null,
     /**
      * Branchements du jeu (main.js) : { destination(), voyage(), limites(), avatar(), tenue() (promesse, #653), apparence(reglages), seul(),
-     * niveau() (niveau de la partie reçu ou changé, #574), entrer(rang), suivre(rang), equipe(), offres() (missions à confier, #503), fin(message), missionFermee() (mission solo dont la partie n'existe plus, #609), mission(m), missionFinie(m), consignes(lignes), voix(etat),
+     * niveau() (niveau de la partie reçu ou changé, #574), niveaux() (identifiants connus), suivreNiveau() (le leader a fait passer l'équipe à un autre niveau, #684), entrer(rang), suivre(rang), equipe(), offres() (missions à confier, #503), fin(message), missionFermee() (mission solo dont la partie n'existe plus, #609), mission(m), missionFinie(m), consignes(lignes), voix(etat),
      * message(titre, texte), lecture() (un coéquipier lit, a fini ou est entré, #581) }.
      */
     jeu: null,
@@ -136,12 +137,32 @@ export const suisLeader = () => groupe.actif && Boolean(membres().find((m) => m.
 
 /**
  * Niveau de difficulté de la partie de voyage (#574) : { id, figee, hote (je suis l'hôte) } ; `id` null si la partie n'en
- * a pas ; null hors groupe.
+ * a pas ; null hors groupe. Une fois l'équipe passée au niveau suivant (#684), c'est celui-là, figé.
  */
 export function niveauDuGroupe() {
     if (!groupe.actif) return null;
     const { difficulte, leader } = groupe.partie.etat();
+    const propose = niveauPropose();
+    if (propose) return { id: propose, figee: true, hote: Boolean(leader) };
     return { id: difficulte?.id ?? null, figee: Boolean(difficulte?.figee), hote: Boolean(leader) };
+}
+
+/** Niveau où le leader a fait passer l'équipe (#684), ou null (aucun, inconnu de ce jeu, ou hors groupe). */
+export function niveauPropose() {
+    const { niveau } = groupe.commun;
+    return groupe.actif && niveau && groupe.jeu.niveaux().includes(niveau) ? niveau : null;
+}
+
+/** Leader : toute l'équipe passe au niveau `id` ; chacun suit en voyant l'état partagé. Rend 'echec' si ce n'est pas écrit. */
+export const passerAuNiveauEnGroupe = (id) => ecrireCommun((b) => passerEquipeAuNiveau(b, {
+    niveau: id, finie: groupe.mission?.fini ? groupe.mission.mission.id : null,
+}));
+
+/** L'équipe vient de changer de niveau (#684) : la mission en cours se lit dans le voyage de ce niveau. */
+export function relireMission() {
+    if (!groupe.actif) return;
+    suivreMission(groupe.partie.etat());
+    majConsignes();
 }
 
 /**
@@ -400,6 +421,9 @@ export const missionDeLEquipe = () => (groupe.actif && groupe.mission && !groupe
 /** Missions déjà faites par l'équipe dans cette partie (identifiants), ou null hors groupe : voir suiviDesOffres() (#503). */
 export const faitesEnGroupe = () => (groupe.actif ? missionsDeLEquipe(groupe.commun, groupe.mission) : null);
 
+/** Les mêmes, sans celle qui vient de finir : une mission déjà là a été refaite (#684). */
+export const dejaFaitesEnGroupe = () => (groupe.actif ? groupe.commun.faites : null);
+
 /** L'épreuve de rang `rang` a-t-elle été jouée devant ce joueur (pas retrouvée déjà finie au rechargement) ? */
 export const missionSuivie = (rang) => groupe.suivies.has(rang);
 
@@ -475,6 +499,8 @@ function surCommun(brut) {
     if (nouveaux.length) annoncer(`${nouveaux.join(', ')} ${nouveaux.length > 1 ? 'sont prêts' : 'est prêt'} à partir.`);
     // L’équipe part vers la destination suivante (tous prêts, ou départ forcé) : chacun suit
     if (groupe.commun.destination !== groupe.jeu.destination()) groupe.jeu.suivre(groupe.commun.destination);
+    // Le leader a fait passer l'équipe au niveau suivant (#684)
+    if (niveauPropose()) groupe.jeu.suivreNiveau();
     majConsignes();
 }
 

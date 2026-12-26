@@ -1,5 +1,5 @@
 /*
- * Photo souvenir de fin de mission (#653), sans DOM ni moteur 3D (testé par `npm test`) : qui pose et dans quelle tenue,
+ * Photo souvenir de fin de niveau (#653, #684), sans DOM ni moteur 3D (testé par `npm test`) : qui pose et dans quelle tenue,
  * où le groupe se place, d'où la photo est prise, ce qu'écrit le carton. Le rendu est dans src/scene/photo.js, le tirage
  * (sépia, grain, carton) dans src/affichage/tirage.js.
  *
