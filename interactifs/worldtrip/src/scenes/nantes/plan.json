@@ -19,6 +19,7 @@
     "matin": {"titre": "Matin brumeux", "soleil": {"direction": [-0.8, -0.38, -0.3], "couleur": [1, 0.93, 0.84], "intensite": 1.25}, "hemisphere": 0.65, "environnement": 1.2, "ciel": {"couleur": [204, 207, 212], "teinte": [0.97, 0.99, 1.02], "clarte": 0, "nuages": 0.6}, "brume": 0.7, "ombres": {"obscurite": 0.55}, "tons": {"exposition": 1.2, "contraste": 1.0, "saturation": 6}}
   },
   "limites": {"minX": -1540, "maxX": 870, "minZ": -650, "maxZ": 1330},
+  "photo": { "ville": "Nantes", "annee": "1880" },
   "depart": {"x": -8, "z": -14, "angle": 0.6},
   "sortie": {"libelle": "Prendre le bateau", "x": -60, "z": 78, "angle": 0.8},
   "vehicule": {

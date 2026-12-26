@@ -1,13 +1,12 @@
 // Séquence du photographe (#655) : plans, pose, sons, cadres dans la ville, mouvement du joueur, écran.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { COMPTE, PLANS, durees, estUnMouvement, prendreLePlan, sequenceA, sonsEntre, versLeMonde } from '../src/logique/sequence.js';
 import { TREMBLES, choisirPlace } from '../src/logique/photo.js';
 import { creerSons } from '../src/affichage/sons.js';
 import { indexer } from '../src/logique/grille.js';
-import { obstaclesAuSol } from '../src/logique/deplacement.js';
-import { fusionnerReliefs, hauteurSol, lireTerrain } from '../src/logique/terrain.js';
+import { lieuDePhoto, plansAvecPhoto } from './aide-terrains.js';
 import PHOTOGRAPHE from '../src/photographe1880.json' with { type: 'json' };
 
 const { gestes } = PHOTOGRAPHE;
@@ -90,15 +89,9 @@ test('cadre : celui du format, la caméra avance un peu ; un mur la rapproche et
     assert.ok(Math.abs(taille(pres) - taille(large)) < 1e-6);
 });
 
-for (const ville of ['bordeaux', 'marseille']) {
-    const scene = JSON.parse(readFileSync(new URL(`../src/scenes/${ville}/plan.json`, import.meta.url), 'utf8'));
-    const fichiers = scene.quartiers.map((q) => new URL(`../ressources/${q.terrain}`, import.meta.url));
-    test(`${ville} : chaque plan a de la place autour de la chambre, près de chaque emplacement`, { skip: fichiers.every(existsSync) ? false : 'terrains absents (hors Git)' }, () => {
-        const lus = fichiers.map((f) => lireTerrain(readFileSync(f)));
-        const relief = fusionnerReliefs(lus.map((t) => t.relief));
-        const tous = [...scene.obstacles, ...lus.flatMap((t) => t.obstacles), { nom: 'mer', mer: relief }];
-        const vue = indexer(tous);
-        const lieu = { obstacles: indexer(obstaclesAuSol(tous)), vue, sol: (x, z) => hauteurSol(relief, x, z), limites: scene.limites, soleil: { x: -0.4, z: 0.5 } };
+for (const scene of plansAvecPhoto) {
+    const lieu = lieuDePhoto(scene);
+    test(`${scene.id} : chaque plan a de la place autour de la chambre, près de chaque emplacement`, { skip: lieu ? false : 'terrains absents (hors Git)' }, () => {
         for (const e of scene.emplacements) {
             for (const n of [1, 8]) {
                 const p = choisirPlace({ centre: e, n, photographe: PHOTOGRAPHE, ...lieu });
@@ -106,7 +99,7 @@ for (const ville of ['bordeaux', 'marseille']) {
                     for (const rapport of [0.46, 2]) {
                         const cadre = rapport < 1 ? plan.portrait : plan.large;
                         const loin = Math.hypot(...cadre.oeil.map((v, i) => v - cadre.cible[i]));
-                        const { oeil, cible } = prendreLePlan({ plan, part: 0 }, p.chambre, rapport, vue);
+                        const { oeil, cible } = prendreLePlan({ plan, part: 0 }, p.chambre, rapport, lieu.vue);
                         const nom = `${e.id}, ${n}, ${plan.geste}, ${rapport}`;
                         assert.ok(ecart(oeil, cible) / loin >= 0.49, `${nom} : trop près`);
                         assert.ok(oeil.y > lieu.sol(oeil.x, oeil.z) + 0.5, `${nom} : sous le sol`);

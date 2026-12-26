@@ -2952,3 +2952,13 @@ dans le ticket, repris mot pour mot ; faits et sources dans #658. La scène n'es
 - **Image du parcours** : aquarelle de Turner, vers 1830, prise de l'île Feydeau (domaine public, créditée dans le jeu de données).
 - **Tests** : `JeuWorldTripNantesMissionsTest` (chaque mission jouée contre le serveur, faisable quand vient son tour),
   `JeuWorldTripGamificationTest` (médailles), `tests/monuments.test.js`, `tests/nantes.test.js`. Manifeste **0.80.0**. Socle et librairie : rien.
+
+## Réunion du lot du 26 décembre (#678)
+
+- **Photo de 1880 à Nantes** : `"photo": { "ville": "Nantes", "annee": "1880" }` dans le plan. Le photographe tient à chacun des 17
+  emplacements, seul comme à huit. Les tests (`tests/photo.test.js`, `tests/sequence.test.js`) parcourent toute scène qui a une `photo`, avec
+  ses rampes, ses groupes à leur poste et le soleil de son ambiance (`lieuDePhoto()` de `tests/aide-terrains.js`).
+- **Caméra dans une pente** : `monteePente()` (#665) vérifie le sol sur toute la longueur du recul, et non plus au bout seulement. Un mur
+  qui rapprochait la caméra dans un escalier la faisait encore passer sous le sol, à Nantes et à Marseille.
+  `tests/drone-villes.test.js` le contrôle dans toutes les pentes de toutes les villes.
+- Manifeste **0.92.0**. Socle et librairie : rien.

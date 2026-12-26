@@ -1,7 +1,7 @@
 // Photo souvenir de fin de mission (#653) : tenue, partage à plusieurs, carton, place du groupe, sépia.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import {
     cadreDuGroupe, choisirPlace, demiLargeur, lirePhoto, lireTenue, nomDuFichier, placesDuGroupe, tenueDuGenre, texteDuCarton,
 } from '../src/logique/photo.js';
@@ -11,9 +11,9 @@ import { apparenceAvatar, peauDePhoto, teinteCostume } from '../src/logique/avat
 import { niveaux, virer } from '../src/affichage/tirage.js';
 import { indexer } from '../src/logique/grille.js';
 import { estCache } from '../src/logique/vue.js';
-import { libre, obstaclesAuSol } from '../src/logique/deplacement.js';
-import { fusionnerReliefs, hauteurSol, lireTerrain } from '../src/logique/terrain.js';
+import { libre } from '../src/logique/deplacement.js';
 import { avatar } from '../../../assets/lib/navinum-api/src/modules/avatar/Avatar.js';
+import { lieuDePhoto, plansAvecPhoto } from './aide-terrains.js';
 import PHOTOGRAPHE from '../src/photographe1880.json' with { type: 'json' };
 import COSTUMES from '../src/costumes1880.json' with { type: 'json' };
 const SCENES = Object.fromEntries(['marche', 'bordeaux'].map((id) => [id, JSON.parse(readFileSync(new URL(`../src/scenes/${id}/plan.json`, import.meta.url), 'utf8'))]));
@@ -106,16 +106,9 @@ test('place : aucune dans un réduit ou au bord du vide, sans erreur', () => {
     assert.equal(choisirPlace({ centre: { x: 0, z: 0 }, n: 2, obstacles: indexer([]), vue: indexer([]), ...pente }), null);
 });
 
-for (const ville of ['bordeaux', 'marseille']) {
-    const plan = JSON.parse(readFileSync(new URL(`../src/scenes/${ville}/plan.json`, import.meta.url), 'utf8'));
-    const fichiers = plan.quartiers.map((q) => new URL(`../ressources/${q.terrain}`, import.meta.url));
-    test(`${ville} : une place pour la photo près de chaque emplacement, seul ou à huit`, { skip: fichiers.every(existsSync) ? false : 'terrains absents (hors Git)' }, () => {
-        const lus = fichiers.map((f) => lireTerrain(readFileSync(f)));
-        const relief = fusionnerReliefs(lus.map((t) => t.relief));
-        const tous = [...plan.obstacles, ...lus.flatMap((t) => t.obstacles), { nom: 'mer', mer: relief }];
-        const scene = {
-            obstacles: indexer(obstaclesAuSol(tous)), vue: indexer(tous), sol: (x, z) => hauteurSol(relief, x, z), limites: plan.limites, soleil: { x: -0.4, z: 0.5 },
-        };
+for (const plan of plansAvecPhoto) {
+    const scene = lieuDePhoto(plan);
+    test(`${plan.id} : une place pour la photo près de chaque emplacement, seul ou à huit`, { skip: scene ? false : 'terrains absents (hors Git)' }, () => {
         for (const e of plan.emplacements) {
             for (const n of [1, 8]) {
                 const p = choisirPlace({ centre: e, n, photographe: PHOTOGRAPHE, ...scene });
