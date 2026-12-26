@@ -1807,6 +1807,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Lot 9, partie 3/9 (#661) : Nantes vers 1880, monuments (1)** : palais de la Bourse sans son aile de 1891, 46 maisons de l'île Feydeau
   (balcons, visages sculptés sobres, quelques-unes un peu penchées), marché et quai en hémicycle de la Petite-Hollande, Sainte-Croix et son
   beffroi, visible de loin. Manifeste 0.74.0. Détail : `interactifs/worldtrip/README.md`, « Lot 9 ». **Socle : rien.**
+- **Lot 9, partie 4/9 (#662) : tramway de Nantes, sans chevaux** : `traction` de `vehicule` dans le plan, `chevaux` par défaut ou
+  `automotrice` (réservoir cylindrique sur la plate-forme avant, ni cheminée ni fumée). Cinq arrêts de Sainte-Anne au château, deux en
+  Découverte. Bordeaux et le ferry de Marseille inchangés. Manifeste 0.75.0. **Socle : rien.**
 - **Bordeaux, finitions 1/2 (#584)** : deux tentes, une baraque et un abri ouvert sur les quais, d'après deux vues anciennes (section
   `abris` de `1880.json`) ; 28 voies au nom sans doute postérieur à 1880 restent tracées, sans nom ni plaque (`nom` nul dans `rues`).
   Manifeste 0.56.0. **Socle : rien.**

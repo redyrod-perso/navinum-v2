@@ -395,7 +395,7 @@ export async function creerMonde(canvas, {
     const vehicule3d = ferry ? construireVehicule(scene, ferry.forme, {
         coque: teinte('ferry', [72, 58, 46]), toile: teinte('tendelet', [232, 224, 204]),
         caisse: teinte('voiture', [122, 48, 40]), bois: teinte('voitureBois', [176, 136, 92]), toit: teinte('voitureToit', [214, 204, 182]),
-        fer: teinte('voitureFer', [44, 42, 42]), robe: teinte('cheval', [112, 72, 46]), crin: teinte('crin', [38, 30, 26]),
+        fer: teinte('voitureFer', [44, 42, 42]), reservoir: teinte('voitureReservoir', [104, 108, 106]), robe: teinte('cheval', [112, 72, 46]), crin: teinte('crin', [38, 30, 26]),
     }, { CreateBox, Mesh, PBRMaterial }) : null;
     const bateau = vehicule3d?.noeud ?? null;
     /** Altitude et pente du véhicule (assiette()) : 0 sur l'eau. */

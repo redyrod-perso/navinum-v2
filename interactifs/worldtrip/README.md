@@ -1376,7 +1376,7 @@ src/scene/monde.js        Babylon.js : moteur, lumières, modèles, personnage, 
                           projection des repères, boucle de rendu, qualité
 src/scene/vie.js          Babylon.js : vie de la ville (#494) : passants (instances de silhouettes animées), bateaux du décor
                           qui tanguent, pavillons, vapeurs et fumée, mouettes
-src/scene/vehicule.js     Babylon.js : ferry-boat (#492) et voiture à chevaux (#555)
+src/scene/vehicule.js     Babylon.js : ferry-boat (#492), voiture à chevaux (#555) et automotrice (#662)
 src/scene/circulation.js  Babylon.js : fiacres, charrettes, gabares et voiliers en circuit (#558), des instances
 src/scene/figurants.js    Babylon.js : humains figés dans une pose (#558) : voyageurs assis, cochers, matelots
 src/interface/commandes.js  écoute du clavier, de la souris et du toucher
@@ -1893,7 +1893,8 @@ même forme ; embarquement, état partagé, bulles et panneaux sont communs et n
   arrets, desserte }` ; un arrêt = `{ id, nom, passeur: { x, z, angle }, arrivee: { x, z, angle } }`. La voiture s'arrête sur
   le tracé, à la hauteur du cocher ; un arrêt incomplet, en double ou à plus de 12 m du tracé est ignoré, et il en faut deux.
   `desserte` = `{ <niveau>: [ids] }` : arrêts desservis à un niveau de difficulté, tous si le niveau n'y est pas. Couleurs
-  facultatives : `couleurs.voiture`, `voitureBois`, `voitureToit`, `voitureFer`, `cheval`, `crin`. Une scène avec un `ferry`
+  facultatives : `couleurs.voiture`, `voitureBois`, `voitureToit`, `voitureFer`, `cheval`, `crin` (et `voitureReservoir`, #662).
+  `traction` (#662) : `chevaux` par défaut, ou `automotrice`. Une scène avec un `ferry`
   garde son ferry.
 - **Bordeaux** : Quinconces, Place de la Bourse, Pont de pierre, Saint-Michel, sur les rails de `1880.json` (un test compare
   les deux tracés), 138 s d'un bout à l'autre. En **Découverte**, les deux arrêts du cœur du port.
@@ -2622,3 +2623,22 @@ emprises) et un script chacun dans `outils/blender/monuments/`.
 Silhouette de Sainte-Croix : 39 Ko. En tout 23,1 Mo publiés. Le `q1` reste sous la limite de 11,67 Mo, mais il ne lui reste que 2,2 Mo pour
 les parties suivantes ; l'île Feydeau en fait l'essentiel (62 000 triangles). Fluidité (mêmes conditions) : 60 i/s sur ordinateur en cran « haute »
 (carte graphique 11 à 13 ms, 364 à 421 k triangles), 30 i/s en téléphone approché, cran « basse » (4 à 6 ms, 162 à 223 k triangles).
+
+## Lot 9, partie 4/9 : Nantes, tramway à air comprimé (#662)
+
+La voiture d'une ligne (#555) peut rouler **sans chevaux** : une option du plan, `vehicule.traction`, sans nom de ville dans le moteur.
+
+- **`traction`** : `chevaux` par défaut (une valeur inconnue aussi) ou `automotrice`. `lireLigne()` en tire la `forme` de la voiture, donc
+  son gabarit (`GABARITS.automotrice` de `src/logique/ferry.js`). Embarquement, arrêts, trajets, places et ronde ne changent pas.
+- **Automotrice** (`construireVoiture()`) : la même caisse, sans attelage. La plate-forme avant est plus longue et porte un réservoir
+  cylindrique debout devant le conducteur, sous le toit : ni cheminée, ni fumée. 9 m au lieu de 11. Couleur : `couleurs.voitureReservoir`.
+  `fuseau()` et `facettes()` ont une option `endroit` : sans elle, un maillage se voit de l'intérieur (c'est le cas des chevaux, laissés tels quels).
+- **Ligne de Nantes** : Sainte-Anne, Quai de la Fosse, Place du Commerce, Bouffay, Château, sur les rails de #660 (un test compare les deux
+  tracés). 2,4 km en 205 s, à 12 m/s : c'est le temps du jeu, pas une vitesse d'époque. En **Découverte** : Place du Commerce et Bouffay.
+- **Texte du conducteur** : seulement les faits de #658 (ouverture en février 1879, air comprimé, eau très chaude de la « bouillotte »).
+  **Plausible, jamais présenté comme un fait** : forme et couleur de la voiture, noms et places des arrêts, tracé.
+- **Bordeaux et Marseille : rien ne change**, la voiture attelée et le ferry-boat ont exactement les mêmes sommets qu'avant. Les voyageurs
+  assis à bord viennent avec la vie de la ville (#666), les arrêts sur la carte avec #663.
+- **Tests** : `tests/ligne.test.js` (réglage, gabarits), `tests/vehicule-scene.test.js` (la voiture en 3D, sans affichage), `tests/nantes.test.js`
+  (elle ne touche rien d'un bout à l'autre dans les deux sens, arrêts accessibles à pied) ; partie à deux :
+  `tests/parties/specs/worldtrip.spec.js`. Manifeste **0.75.0**. Socle et librairie : rien.

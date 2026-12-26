@@ -11,7 +11,9 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { RAYON, avancer, libre, obstaclesAuSol, pasPersonnage } from '../src/logique/deplacement.js';
+import { GABARITS, aBord, assiette, lireVehicule, positionBateau, toitDuBateau, traversee } from '../src/logique/ferry.js';
 import { indexer } from '../src/logique/grille.js';
+import { projeterSurTrace } from '../src/logique/ligne.js';
 import { PORTEE } from '../src/logique/proximite.js';
 import { quartierDe } from '../src/logique/quartiers.js';
 import { dansPolygone, fusionnerReliefs, hauteurSol, lireTerrain } from '../src/logique/terrain.js';
@@ -457,4 +459,44 @@ test('monuments de Nantes dessinés : faces valides, colonnes et statues compté
 import ile_feydeau
 print(json.dumps(list(ile_feydeau.PENTES.values())))`);
     assert.ok(pentes.length >= 3 && pentes.length <= 8 && pentes.flat().every((p) => Math.abs(p) < 0.02), 'penchées, mais à peine');
+});
+
+test('tramway : une automotrice sur les rails de 1880.json, cinq arrêts, deux en Découverte ; elle ne touche rien dans les deux sens', { skip: absent }, () => {
+    const ligne = lireVehicule(plan);
+    assert.equal(ligne.forme, 'automotrice');
+    assert.deepEqual(plan.vehicule.trace, retouches.rails.find((r) => r.id === 'tramway').trace);
+    const arrets = (niveau) => lireVehicule(plan, { niveau }).embarcaderes.map((e) => [e.id, quartierDe(plan.quartiers, e.arrivee)]);
+    assert.deepEqual(arrets(null), [['sainte-anne', 'q2'], ['quai-de-la-fosse', 'q2'], ['place-du-commerce', 'q1'], ['bouffay', 'q1'], ['chateau', 'q4']]);
+    assert.deepEqual(arrets('decouverte'), [['place-du-commerce', 'q1'], ['bouffay', 'q1']]);
+    const { demi, emprise } = GABARITS[ligne.forme].aTerre;
+    for (const [de, a] of [['sainte-anne', 'chateau'], ['chateau', 'sainte-anne']]) {
+        const tr = traversee(ligne, de, a);
+        for (let s = 0; s <= tr.duree; s += 0.05) { // au plus 0,6 m entre deux positions
+            const b = positionBateau(tr, s);
+            for (const cote of [-emprise.demiLargeur, 0, emprise.demiLargeur]) {
+                for (let avant = emprise.arriere; avant <= emprise.avant; avant += 0.7) {
+                    const p = aBord(b, { cote, avant });
+                    assert.ok(libre(p.x, p.z, 0.1, obstacles), `la voiture touche un obstacle en ${p.x.toFixed(0)}, ${p.z.toFixed(0)}`);
+                }
+            }
+            const { pente } = assiette(b, (x, z) => sol({ x, z }), demi);
+            assert.ok(Math.abs(pente) < 0.1, `pente de ${pente.toFixed(2)} en ${b.x.toFixed(0)}, ${b.z.toFixed(0)}`);
+        }
+    }
+    for (const e of [plan.depart, plan.sortie, ...plan.emplacements]) assert.ok(projeterSurTrace(ligne.trace, e).ecart > 3, `${e.id ?? 'départ'} sur les rails`);
+});
+
+test('arrêts du tramway : voiture arrêtée, on descend, on rejoint le conducteur et on remonte à pied', { skip: absent }, () => {
+    const ligne = lireVehicule(plan);
+    const { emprise } = GABARITS[ligne.forme].aTerre;
+    for (const [i, e] of ligne.embarcaderes.entries()) {
+        const { angle } = traversee(ligne, e.id, ligne.embarcaderes[i === 0 ? 1 : i - 1].id);
+        for (const cap of [angle, angle + Math.PI]) {
+            const arretee = indexer([...obstacles, toitDuBateau({ ...e.bateau, angle: cap }, emprise)]);
+            assert.ok(libre(e.passeur.x, e.passeur.z, RAYON, arretee), `conducteur de ${e.nom}`);
+            assert.ok(libre(e.arrivee.x, e.arrivee.z, RAYON, arretee), `descente à ${e.nom}`);
+        }
+        marcher(e.arrivee, e.passeur);
+    }
+    marcher(plan.depart, ligne.embarcaderes.find((e) => e.id === 'place-du-commerce').passeur);
 });

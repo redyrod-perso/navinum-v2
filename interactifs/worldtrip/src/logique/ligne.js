@@ -5,6 +5,9 @@
  * chaque arrêt a un `id`, un `nom`, le passeur { x, z, angle } (point d'action « Monter »), et l'arrivée { x, z, angle }
  * (où l'on pose le pied en descendant). La voiture s'arrête sur le tracé, à la hauteur du passeur.
  *
+ * `traction` (#662), facultatif : TRACTIONS, « chevaux » par défaut (deux chevaux attelés devant) ou « automotrice » (la voiture
+ * avance seule). Seule la voiture change : tracé, arrêts, embarquement et trajets sont les mêmes.
+ *
  * `desserte` : { <niveau>: [ids d'arrêts] }, les arrêts desservis à un niveau de difficulté ; un niveau absent les
  * dessert tous. Le nombre d'arrêts est ainsi une donnée de la scène, jamais du code.
  *
@@ -27,6 +30,8 @@ export const RAMPE = 5;
 export const PAUSE = 14;
 export const PAUSE_MIN = 5;
 export const PAUSE_MAX = 60;
+/** Forme de la voiture (GABARITS de ferry.js) selon la `traction` du plan (#662) ; inconnue ou absente : des chevaux. */
+export const TRACTIONS = Object.freeze({ chevaux: 'voiture', automotrice: 'automotrice' });
 /** Un arrêt plus loin que ceci (m) du tracé n'est pas sur la ligne : il est ignoré. */
 export const ECART_ARRET = 12;
 /** Demi-empattement (m) : la voiture prend le cap de la corde entre ses deux essieux, sans à-coup aux sommets. */
@@ -112,7 +117,7 @@ export function lireLigne(plan, { niveau = null } = {}) {
     }
     if (arrets.length < 2) return null;
     return {
-        forme: 'voiture',
+        forme: Object.hasOwn(TRACTIONS, v.traction) ? TRACTIONS[v.traction] : TRACTIONS.chevaux,
         mots: MOTS_LIGNE,
         nom: texte(v.nom) ? v.nom : 'Le tramway',
         passeur: texte(v.passeur) ? v.passeur : 'Le cocher',
