@@ -94,6 +94,16 @@ export function cadreDuGroupe(n) {
     return { recul: Math.max(enHauteur, enLargeur), hauteur: n > PAR_RANG ? 1.9 : 1.4, vise: 0.9 };
 }
 
+/** Rayon (m) dégagé autour du trépied et du photographe (#654), et dénivelé (m) du sol de l'un à l'autre. */
+const RAYON_AUTOUR = 0.35;
+const DENIVELE_CHAMBRE = 0.08;
+
+/** Ce qui doit être dégagé, [x, z] dans le repère de la chambre : son trépied, et le photographe à chacune de ses places. */
+function autourDeLaChambre({ gestes }) {
+    const places = Object.values(gestes).map(({ place: [x, , z] }) => [x, z]);
+    return [[0, 0], [0, 0.35], ...new Map(places.map((p) => [p.join(' '), p])).values()];
+}
+
 const ANGLES = 24;
 const RAYONS = [2.5, 4, 6, 9, 13, 18, 24];
 /** Fond : ni un mur dans le dos, ni le vide. */
@@ -104,12 +114,16 @@ const FOND_MAX = 110;
 const DERRIERE = 14;
 
 /**
- * Place du groupe : { x, z, y, angle, oeil, cible } ou null (rien de dégagé), près de `centre` (où finit la mission).
+ * Place du groupe : { x, z, y, angle, oeil, cible, chambre } ou null (rien de dégagé), près de `centre` (où finit la mission).
+ * `chambre` { x, y, z, angle } : où poser la chambre en bois (#654), l'objectif là d'où la photo est prise ; null si le
+ * photographe n'a pas sa place à côté et derrière (la photo reste possible, sans lui). `photographe` : src/photographe1880.json ;
+ * absent, pas de chambre.
  *
  * `obstacles` (sol, indexés), `vue` (obstacles de la caméra, indexés), `sol(x, z)`, `limites`, `soleil` : direction
  * { x, z } de la lumière. Un quartier fermé est déjà un obstacle au sol.
  */
-export function choisirPlace({ centre, n, obstacles, vue, sol, limites, soleil }) {
+export function choisirPlace({ centre, n, obstacles, vue, sol, limites, soleil, photographe = null }) {
+    const autour = photographe && autourDeLaChambre(photographe);
     const { recul, hauteur, vise } = cadreDuGroupe(n);
     const demi = demiLargeur(n);
     const places = placesDuGroupe(n);
@@ -131,12 +145,25 @@ export function choisirPlace({ centre, n, obstacles, vue, sol, limites, soleil }
     }
     if (!meilleure || meilleure.note === -Infinity) return null;
     const { x, z, y, angle } = meilleure;
-    return { x, z, y, angle, ...appareil({ x, z, y, angle }) };
+    return { x, z, y, angle, ...appareil({ x, z, y, angle }), chambre: chambreDe({ x, z, angle }) };
 
     function appareil(p) {
         const ox = p.x + Math.sin(p.angle) * recul;
         const oz = p.z + Math.cos(p.angle) * recul;
         return { oeil: { x: ox, y: Math.max(p.y, sol(ox, oz)) + hauteur, z: oz }, cible: { x: p.x, y: p.y + vise, z: p.z } };
+    }
+
+    function chambreDe(p) {
+        if (!photographe) return null;
+        const d = recul + photographe.chambre.objectif[2]; // le bord de l'objectif là où la photo est prise
+        const ici = { x: p.x + Math.sin(p.angle) * d, z: p.z + Math.cos(p.angle) * d, angle: p.angle + Math.PI };
+        const y = sol(ici.x, ici.z);
+        for (const [cx, cz] of autour) {
+            const x = ici.x + Math.cos(ici.angle) * cx + Math.sin(ici.angle) * cz;
+            const z = ici.z - Math.sin(ici.angle) * cx + Math.cos(ici.angle) * cz;
+            if (!dedans(x, z) || !libre(x, z, RAYON_AUTOUR, obstacles) || Math.abs(sol(x, z) - y) > DENIVELE_CHAMBRE) return null;
+        }
+        return { ...ici, y };
     }
 
     /** -Infinity : place impossible. Sinon, le fond, puis la lumière. */
@@ -158,6 +185,7 @@ export function choisirPlace({ centre, n, obstacles, vue, sol, limites, soleil }
         }
         const { oeil } = appareil(p);
         let fond = -6 * pente; // sur du plat : les pieds ne s'enfoncent pas
+        if (photographe && !chambreDe(p)) fond -= 3; // plutôt une place où le photographe tient aussi
         for (const ecart of [-0.2, 0, 0.2]) {
             const v = { x: -Math.sin(p.angle + ecart), y: 0.04, z: -Math.cos(p.angle + ecart) };
             const l = Math.hypot(v.x, v.y, v.z);

@@ -1,0 +1,32 @@
+{
+  "_": "Photographe de 1880 et sa chambre en bois (#654), lus par outils/blender/photographe.py. Repère : celui du personnage dans Blender (mètres, z vers le haut, devant : -Y, sa gauche : +X) ; l'origine est au sol, sous le plateau du trépied, et l'objectif regarde vers -Y, comme le photographe. Couleurs sRGB (0-255).",
+  "personnage": {
+    "fichier": "photographe1880.glb",
+    "base": "homme",
+    "retirer": ["chapeau", "accessoires", "loin", "textures"],
+    "reglages": {
+      "corps": { "proxy": "proxymeshes/male1591/male1591.proxy", "peau": "skins/middleage_caucasian_male/middleage_caucasian_male.mhmat", "couleur": [232, 186, 152] },
+      "phenotype": { "gender": 1.0, "age": 0.68, "muscle": 0.6, "weight": 0.62, "proportions": 0.5, "height": 0.55, "cupsize": 0.5, "firmness": 0.5, "race": { "asian": 0.05, "caucasian": 0.8, "african": 0.15 } },
+      "cheveux": { "mhclo": "hair/short04/short04.mhclo", "triangles": 2400, "couleur": [66, 48, 36] },
+      "costume": { "mhclo": "clothes/male_elegantsuit01/male_elegantsuit01.mhclo", "triangles": 9000, "pieces": { "vetement": { "repere": [45, 45, 45], "couleur": [255, 255, 255] } } }
+    },
+    "drap": { "gain": [1.12, 1.04, 1.0] },
+    "pantalon": [104, 104, 110],
+    "cravate": [22, 20, 24],
+    "moustache": [66, 50, 38],
+    "coiffe": { "couleur": [40, 31, 26], "ruban": [18, 16, 16], "penche": 0.05,
+"profil": [[1.36, 0.05], [1.42, 0.14], [1.34, 0.06], [1.15, 0.01], [1.0, 0.03], [1.005, 0.25], [1.0, 0.42], [0.975, 0.58], [0.92, 0.73], [0.82, 0.87], [0.68, 0.98], [0.5, 1.06], [0.28, 1.11], [0.0, 1.13]] }
+  },
+  "chambre": {
+    "fichier": "chambre1880.glb",
+    "axe": 1.36,
+    "acajou": [[74, 32, 18], [126, 62, 34]],
+    "noyer": [[70, 46, 28], [116, 80, 50]],
+    "laiton": [202, 158, 84],
+    "soufflet": [74, 24, 24],
+    "cuir": [30, 22, 19],
+    "volet": [44, 28, 20],
+    "depoli": [186, 194, 188],
+    "voile": [20, 19, 23]
+  }
+}

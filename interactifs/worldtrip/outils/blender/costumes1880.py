@@ -356,42 +356,49 @@ JAMBES = {  # pieds sous les hanches, pointes un peu ouvertes
 DOIGTS = ('index', 'middle', 'ring', 'pinky')
 
 
-def poser_photo(armature, mains=None, plier=0.3):
+def calculer_pose(armature, mains=None, plier=0.3, tourner=None, jambes=None):
     """
-    Animation `pose` (immobile) : bras ballants, ou `mains` { 'l' | 'r': (poignet, doigts, dos de la main, coude) } dans le
-    repère du personnage (devant : -Y ; sa gauche : +X). Les bras se plient vers `coude`, les doigts restent joints et se
-    plient de `plier` rad par phalange.
+    Rotations locales (quaternions, par os) d'une personne debout, dans le repère du personnage (devant : -Y ; sa gauche : +X).
+
+    - `mains` { 'l' | 'r': (poignet, doigts, dos de la main, coude) } : le bras se plie vers `coude` ; une main absente garde
+      le bras ballant ;
+    - `plier` : rad par phalange, doigts joints ; ou { 'l' | 'r': { doigt: (a, b, c), 'pouce': (rabat, flexion) } } pour une main
+      qui tient quelque chose (`rabat` : 0 écarté, 1 le long de la main) ;
+    - `tourner` { os: [(axe, angle), …] } : dos penché, tête tournée ; les mains restent où elles sont demandées.
     """
     os_ = armature.data.bones
     B = {b.name: b.matrix_local.to_3x3() for b in os_}
     tete = lambda nom: os_[nom].head_local  # noqa: E731
-    vers = {os: d.normalized() for os, d in JAMBES.items()}
-    if mains is None:
-        vers.update(BALLANTS)
-    else:
-        for c, (poignet, _, _, coude) in mains.items():
-            epaule = tete(f'upperarm_{c}')
-            l1 = (tete(f'lowerarm_{c}') - epaule).length
-            l2 = (tete(f'hand_{c}') - tete(f'lowerarm_{c}')).length
-            d = poignet - epaule
-            if d.length > l1 + l2:
-                raise ValueError(f'main {c} hors de portée : {d.length:.3f} m')
-            a = (l1 * l1 - l2 * l2 + d.length_squared) / (2 * d.length)
-            axe = d.normalized()
-            pli = epaule + axe * a + (coude - axe * coude.dot(axe)).normalized() * math.sqrt(max(0, l1 * l1 - a * a))
-            vers[f'upperarm_{c}'], vers[f'lowerarm_{c}'] = pli - epaule, poignet - pli
-    monde, locales = {}, {}
+    mains, tourner = mains or {}, tourner or {}
+    vers = {os: d.normalized() for os, d in (jambes or JAMBES).items()}
+    vers.update({os: d for os, d in BALLANTS.items() if os[-1] not in mains})
+    monde, ou, locales = {}, {}, {}
     for b in os_:
         nom = b.name
         if b.parent is None:
-            monde[nom], locales[nom] = B[nom], Quaternion()
+            monde[nom], ou[nom], locales[nom] = B[nom], tete(nom).copy(), Quaternion()
             continue
         p = b.parent.name
-        m = monde[p] @ B[p].inverted() @ B[nom]
+        suit = monde[p] @ B[p].inverted()
+        m = suit @ B[nom]
+        ou[nom] = ou[p] + suit @ (tete(nom) - tete(p))
         c, base = nom[-1], nom[:-2]
 
         def viser(m, direction):
             return (m @ Vector((0, 1, 0))).rotation_difference(direction).to_matrix() @ m
+        for axe, angle in tourner.get(nom, []):
+            m = Matrix.Rotation(angle, 3, axe) @ m
+        if base == 'upperarm' and c in mains:
+            poignet, _, _, coude = mains[c]
+            l1 = (tete(f'lowerarm_{c}') - tete(nom)).length
+            l2 = (tete(f'hand_{c}') - tete(f'lowerarm_{c}')).length
+            d = poignet - ou[nom]
+            if d.length > l1 + l2:
+                raise ValueError(f'main {c} hors de portée : {d.length:.3f} m pour {l1 + l2:.3f}')
+            a = (l1 * l1 - l2 * l2 + d.length_squared) / (2 * d.length)
+            axe = d.normalized()
+            pli = ou[nom] + axe * a + (coude - axe * coude.dot(axe)).normalized() * math.sqrt(max(0, l1 * l1 - a * a))
+            vers[nom], vers[f'lowerarm_{c}'] = pli - ou[nom], poignet - pli
         if nom in vers:
             m = viser(m, vers[nom])
         if c in 'lr':
@@ -400,24 +407,36 @@ def poser_photo(armature, mains=None, plier=0.3):
             largeur = tete(f'index_01_{c}') - tete(f'pinky_01_{c}')
             largeur = (largeur - doigts * largeur.dot(doigts)).normalized()
             dos = doigts.cross(largeur) if c == 'r' else largeur.cross(doigts)
-            if base == 'hand' and mains:
+            if base == 'hand' and c in mains:
                 _, f, n, _ = mains[c]
                 f = f.normalized()
                 n = (n - f * n.dot(f)).normalized()
                 repos = Matrix((doigts, dos, doigts.cross(dos))).transposed()
                 m = Matrix((f, n, f.cross(n))).transposed() @ repos.transposed() @ B[nom]
             segment = base.split('_')
+            tient = plier.get(c, {}) if isinstance(plier, dict) else None
             if segment[0] in DOIGTS:
                 tourne_main = monde[f'hand_{c}'] @ B[f'hand_{c}'].inverted()
                 if segment[1] == '01':  # doigts joints : presque parallèles, au lieu de l'éventail du repos
                     m = viser(m, (m @ Vector((0, 1, 0))).normalized().lerp(tourne_main @ doigts, 0.8))
                 axe = tourne_main @ doigts.cross(-dos)
-                m = Matrix.Rotation(plier, 3, axe) @ m
-            elif segment[0] == 'thumb' and segment[1] == '01':  # pouce rabattu le long de la main
+                angle = plier if tient is None else tient.get(segment[0], (0.3, 0.3, 0.3))[int(segment[1]) - 1]
+                m = Matrix.Rotation(angle, 3, axe) @ m
+            elif segment[0] == 'thumb':  # pouce rabattu le long de la main ; une prise le plie vers la paume
                 tourne_main = monde[f'hand_{c}'] @ B[f'hand_{c}'].inverted()
-                m = viser(m, (m @ Vector((0, 1, 0))).normalized().lerp(tourne_main @ doigts, 0.45))
+                rabat, flexion = (0.45, 0) if tient is None else tient.get('pouce', (0.45, 0))
+                if segment[1] == '01':
+                    m = viser(m, (m @ Vector((0, 1, 0))).normalized().lerp(tourne_main @ (doigts - 0.9 * flexion * dos).normalized(), rabat))
+                elif flexion:
+                    m = Matrix.Rotation(0.5 * flexion, 3, tourne_main @ doigts.cross(-dos)) @ m
         monde[nom] = m
         locales[nom] = (B[nom].inverted() @ B[p] @ monde[p].inverted() @ m).to_quaternion()
+    return locales
+
+
+def poser_photo(armature, mains=None, plier=0.3):
+    """Animation `pose` (immobile) : bras ballants, ou `mains` de calculer_pose()."""
+    locales = calculer_pose(armature, mains, plier)
     for a in list(bpy.data.actions):
         bpy.data.actions.remove(a)
     humains.nouvelle_action(armature, 'pose')

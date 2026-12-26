@@ -19,6 +19,7 @@ blender -b -P outils/blender/marche.py              # modèle du marché     →
 blender -b -P outils/blender/village.py             # village côtier       → public/modeles/village.glb
 blender -b -P outils/blender/humains.py             # humains réalistes (MPFB) → ressources/modeles/ (hors Git, #519)
 blender -b -P outils/blender/costumes1880.py        # costumes de la photo (MPFB) → ressources/modeles/ (hors Git, #653)
+blender -b -P outils/blender/photographe.py         # photographe et chambre en bois (MPFB) → ressources/modeles/ (hors Git, #654)
 blender -b -P outils/blender/objets.py              # formes des objets    → public/modeles/objets.glb
 ```
 
@@ -1364,6 +1365,31 @@ costume, près de l'endroit où finit la mission : tirage sépia sur un carton, 
   voilée », ou pas de panneau si l'échec est déjà connu. À plusieurs, la photo attend qu'un panneau ouvert se ferme.
 - **Tests** : `tests/photo.test.js`. Manifeste **0.81.0**. Socle et librairie : rien de plus que #669.
 
+## Photo de 1880 : le photographe et sa chambre en bois (#654)
+
+Les modèles de la séquence de la photo (#655, qui les montrera) ; rien n'en est encore visible dans le jeu.
+
+- **Modèles** (`outils/blender/photographe.py`, réglages `photographe.json`, même chaîne que les costumes ; 25 s) :
+  `photographe1880.glb` (redingote, pantalon gris, cravate noire, melon, moustache) et `chambre1880.glb` (acajou, laiton,
+  soufflet, trépied). `src/photographe1880.json`, écrit par le script : gestes, places, pièces, triangles, poids.
+- **Repère de la chambre** : origine au sol sous le plateau, l'objectif regarde vers +z ; `chambre.objectif` et
+  `chambre.depoli` en donnent les points utiles.
+- **Pièces mobiles**, un nœud chacune : `molette` (tourne sur x), `bouchon`, `chassis`, `tirette` (son enfant, sort de
+  `chambre.course` m), `loupe`, `voile`. `depoli` : un rectangle aux coordonnées de texture 0 à 1, vu de derrière, où montrer
+  l'image renversée.
+- **Gestes** : `voile`, `mise_au_point`, `bouchon`, `chassis`, `pose`. Une animation de **même nom dans les deux modèles** :
+  jouées ensemble, les mains tombent sur les pièces. `gestes.<nom>` : `duree` (s), `place` du photographe dans le repère de la
+  chambre, `coiffe` (melon caché sous le voile), `pieces` (à montrer ; les autres, à cacher). Dans `mise_au_point`, le voile est
+  caché : la caméra est dessous.
+- **Voile** : quatre formes d'un même maillage (`rabattu`, `leve`, `couvert`, `serre`). Le tissu n'est simulé qu'une fois, dans
+  Blender. L'export de Blender 5.2 fige le poids des formes : `ecrire_formes()` les écrit dans le `.glb`.
+- **Place** : `choisirPlace()` rend aussi `chambre` { x, y, z, angle }, face au groupe, l'objectif là d'où la photo est prise
+  (environ 4 m du groupe, un peu plus à partir de quatre). Le trépied et chaque place du photographe sont dégagés et de niveau ; une telle
+  place est préférée, sinon `chambre` est `null` et la photo reste possible sans lui.
+- **Sources** : `LICENCE-GRAPHISMES.md`. La loupe, le drap noir et la molette tournée de la main droite sont décrits en 1880.
+- **Captures** : `node outils/photographe/photographe.mjs [dossier] [vues…]` (5 s, moteur du jeu, Google Chrome).
+- **Tests** : `tests/photographe1880.test.js`, `tests/photo.test.js`. Manifeste **0.89.0**. Socle et librairie : rien.
+
 ## Jouer sans compte, avec un pseudo (#677)
 
 - **Quand** : on entre et on se promène sans rien donner. À la première mission acceptée ou au premier objet mis dans le carnet,
@@ -1451,6 +1477,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
                   bouche des costumes de la photo (#653)
   photo.js        photo souvenir (#653) : réglage, tenue, places du groupe, choix du lieu et du cadre, textes du carton
 src/personnages.json  écrit par outils/blender/humains.py : fichier, animations (durée, foulée), triangles par matière
+src/photographe1880.json  écrit par outils/blender/photographe.py (#654) : gestes, places, pièces du photographe et de sa chambre
 src/scenes/        catalogue : <id>/plan.json par scène (limites, départ, obstacles, emplacements, texte, couleurs),
                   lu aussi par outils/blender/<id>.py (modèle et collisions ne peuvent pas diverger) ; index.js
 src/scene/monde.js        Babylon.js : moteur, lumières, modèles, personnage, PNJ (apparences), autres joueurs, objets, caméra, trajets,
@@ -1495,6 +1522,8 @@ git). `.glb` sans compression (ni Draco, ni meshopt, ni KTX2 : la CSP l'interdit
 | `ressources/modeles/homme.glb`, `femme.glb`, `ancien.glb` (hors Git, #519) | 831 208, 827 224 et 889 920 octets | PNJ et passants : environ 8 000 triangles et une version de loin de 2 000 à 2 200, accessoires de 1880, textures à 512 px |
 | `ressources/modeles/compagnon.glb` (hors Git, #519) | 725 968 octets | Lou, enfant de 1,22 m : 7 866 triangles, 9 animations ; jusqu'à 0.29.0 : `public/modeles/compagnon.glb`, 340 triangles |
 | `ressources/modeles/costume1880-costume.glb`, `-jupe.glb`, `-casquette.glb` (hors Git, #653) | 4,1, 4,4 et 2,1 Mo environ | costumes de la photo souvenir : 18 000 à 33 000 triangles toutes coupes comprises, formes de visage, une pose |
+| `ressources/modeles/photographe1880.glb` (hors Git, #654) | 1 435 728 octets | photographe de 1880 : 22 763 triangles, 5 gestes |
+| `ressources/modeles/chambre1880.glb` (hors Git, #654) | 686 876 octets | chambre en bois : 9 766 triangles (dont 3 872 pour le voile et ses 4 formes), 8 pièces, 5 gestes |
 | `public/modeles/objets.glb` | 125 600 octets | 1 820 triangles, 15 matières, une forme par nœud (les 6 `FORMES`), autour de l'origine |
 | `public/images/<forme>.svg` | moins de 1 Ko chacun | dessins des fiches et du carnet, un par forme |
 

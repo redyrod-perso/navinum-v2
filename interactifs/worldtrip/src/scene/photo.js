@@ -10,6 +10,7 @@
 import { formesVisage, pieceDuCostume, teinteCostume } from '../logique/avatar3d.js';
 import { CHAMP_PHOTO, NEGATIF, choisirPlace, placesDuGroupe } from '../logique/photo.js';
 import COSTUMES from '../costumes1880.json';
+import PHOTOGRAPHE from '../photographe1880.json';
 
 /** Attente la plus longue (ms) des matières des costumes avant la photo, et pause entre deux essais. */
 const ATTENTE_MAX = 12000;
@@ -111,7 +112,7 @@ export function creerPhoto({ scene, engine, canvas, rendu, lineaire, mobile, cha
          * position }. Rejette si aucune place n'est dégagée, si un modèle manque ou si le monde s'arrête.
          */
         async photographier(personnes, centre) {
-            const place = choisirPlace({ centre, n: personnes.length, ...lieu() });
+            const place = choisirPlace({ centre, n: personnes.length, photographe: PHOTOGRAPHE, ...lieu() });
             if (!place) throw new Error('aucune place dégagée pour la photo');
             const conteneurs = [];
             const maillages = [];

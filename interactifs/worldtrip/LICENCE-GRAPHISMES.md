@@ -149,6 +149,26 @@ le musée d'après les plans de l'époque, comme tous les noms de rues de 1880.
   `interaction`, gestes de Lou (`saut`, `non`, `oui`, `signe`, `danse`) et lunettes de l'avatar : écrits par le
   script, CC0 ci-dessus.
 
+**Photographe de 1880 et sa chambre en bois** (`ressources/modeles/photographe1880.glb` et `chambre1880.glb`, publiés hors Git,
+construits par `outils/blender/photographe.py`, #654) :
+
+- corps, peau, yeux, sourcils, cheveux `hair/short04`, costume `clothes/male_elegantsuit01` et chaussures `clothes/shoes01` :
+  MakeHuman / MPFB, CC0, comme ci-dessus ; la texture du costume est retouchée (drap, pantalon gris, cravate noire) ;
+- basques de la redingote, melon, moustache, chambre, voile, textures de bois et gestes : écrits par le script, CC0.
+
+Sources (faits seulement, aucune image copiée) :
+
+- **loupe, drap noir, molette, châssis** : D. V. Monckhoven, *Traité général de photographie*, 7e édition, 1880, § 189 et 190,
+  p. 147 et 148, https://archive.org/details/traitegeneraldep00monc : le verre dépoli couvert d'un drap noir sous lequel on met
+  la tête, le bouton de la crémaillère tourné de la main droite, la loupe de deux lentilles dans des tubes qui coulissent,
+  appliquée sur le verre dépoli, puis le châssis mis à sa place ;
+- **ordre des gestes** : W. de W. Abney, *Instruction in Photography*, 6e édition, 1884,
+  https://archive.org/details/instructioninpho00abne ;
+- **melon, moustache, col blanc, cravate noire, veste sombre et pantalon gris clair** : Gustave Caillebotte, *Dans un café*,
+  1880, musée des Beaux-Arts de Rouen (domaine public), https://commons.wikimedia.org/wiki/File:G._Caillebotte_-_Dans_un_caf%C3%A9.jpg ;
+- **plausible, non sourcé** : la redingote portée avec un melon par un photographe (le tableau montre une veste plus courte) ;
+  l'essence des bois et la couleur du soufflet. D'après les images validées par le porteur le 25/12/2026.
+
 Aucun autre modèle CC0 externe n'est utilisé à ce jour. Tout modèle ou texture ajouté (Kenney, Quaternius, Poly Haven…) sera
 noté ici avec sa source, son auteur et sa licence, et retouché pour garder le style du jeu (low poly coloré, matières
 unies).

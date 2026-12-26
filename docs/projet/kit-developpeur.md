@@ -2628,6 +2628,13 @@ jamais Mixamo.
 personnage de `humains.json` et ajoutent les `formes` de visage de l'avatar (cibles MakeHuman → formes glTF), une coiffe
 tournée d'après un `profil`, des pièces taillées dans le corps et une pose. Pour une autre époque : un autre fichier de réglages.
 
+**Un personnage qui manipule des objets** (photographe de WorldTrip, #654) : `outils/blender/photographe.py` calcule les bras
+d'après l'objet à saisir (`calculer_pose()` : une main hors de portée arrête le script) et exporte deux modèles dont les
+animations ont **les mêmes noms**, à jouer ensemble : le corps d'un côté, les pièces de l'autre. Un tissu : simulé une fois dans
+Blender, puis quelques formes (`morph targets`) entre lesquelles le jeu passe. Pièges de l'export glTF de Blender 5.2 : les
+pistes constantes sont retirées (garder `export_optimize_animation_keep_anim_object`), et le poids des formes animées par pistes
+sort figé (le script l'écrit lui-même dans le fichier) ; deux quaternions de signes opposés font vriller une main.
+
 **Prendre une photo de la scène** (WorldTrip, #653, `src/scene/photo.js`) : pas besoin d'un second moteur ni de
 `preserveDrawingBuffer`. Dans une même tâche du navigateur : `engine.setSize()` à la taille voulue, caméra déplacée,
 `scene.render()`, `drawImage(canvas)` vers un canvas 2D, puis `engine.resize()` et la vue du joueur rendue de nouveau ; le joueur ne

@@ -14,6 +14,7 @@ import { estCache } from '../src/logique/vue.js';
 import { libre, obstaclesAuSol } from '../src/logique/deplacement.js';
 import { fusionnerReliefs, hauteurSol, lireTerrain } from '../src/logique/terrain.js';
 import { avatar } from '../../../assets/lib/navinum-api/src/modules/avatar/Avatar.js';
+import PHOTOGRAPHE from '../src/photographe1880.json' with { type: 'json' };
 import COSTUMES from '../src/costumes1880.json' with { type: 'json' };
 const SCENES = Object.fromEntries(['marche', 'bordeaux'].map((id) => [id, JSON.parse(readFileSync(new URL(`../src/scenes/${id}/plan.json`, import.meta.url), 'utf8'))]));
 
@@ -116,8 +117,9 @@ for (const ville of ['bordeaux', 'marseille']) {
         };
         for (const e of plan.emplacements) {
             for (const n of [1, 8]) {
-                const p = choisirPlace({ centre: e, n, ...scene });
+                const p = choisirPlace({ centre: e, n, photographe: PHOTOGRAPHE, ...scene });
                 assert.ok(p, `${e.id}, ${n}`);
+                assert.ok(p.chambre, `${e.id}, ${n} : pas de place pour le photographe`);
                 assert.equal(estCache(p.oeil, p.cible, scene.vue), false, `${e.id}, ${n} : caché`);
             }
         }
@@ -162,5 +164,5 @@ test('sépia : tons bruns, contraste étiré, bords plus sombres, image unie san
 
 test('les costumes de la photo sont des ressources publiées, aux tailles des modèles décrits', () => {
     const { configSchema } = JSON.parse(readFileSync(new URL('../public/navinum.json', import.meta.url), 'utf8'));
-    for (const c of Object.values(COSTUMES)) assert.equal(configSchema['x-navinum'].ressources[c.fichier]?.taille, c.poids, c.fichier);
+    for (const c of [...Object.values(COSTUMES), PHOTOGRAPHE.photographe, PHOTOGRAPHE.chambre]) assert.equal(configSchema['x-navinum'].ressources[c.fichier]?.taille, c.poids, c.fichier);
 });
