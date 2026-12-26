@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
     PORTEE_PLAQUE, RAYON_DECOUVERTE, RAYON_ICI, VUE_MIN, cadre, centreDe, depuisCarte, destinationsRapides, glisser,
-    lieuxDecouverts, lireCarte, lireLieux, plaquesProches, rotationSurCarte, versCarte, voyageRapidePermis, zoomer,
+    lieuxDecouverts, lireCarte, lireLieux, placeEtiquette, plaquesProches, rotationSurCarte, versCarte, voyageRapidePermis, zoomer,
 } from '../src/logique/carte.js';
 import {
     MAX_LIEUX, OPTIONS_PAR_DEFAUT, decouvertsDe, decouvrir, lireMemoire, memoireAEcrire,
@@ -20,6 +20,7 @@ import {
 import { libre, RAYON } from '../src/logique/deplacement.js';
 import { indexer } from '../src/logique/grille.js';
 import { lireQuartiers, quartierDe, quartiersFermes } from '../src/logique/quartiers.js';
+import { dansPolygone } from '../src/logique/terrain.js';
 import { lireVoyage } from '../src/logique/voyage.js';
 import { terrainsDe } from './aide-terrains.js';
 
@@ -187,6 +188,24 @@ test('mémoire : lieux découverts gardés (masque par destination), relus, ceux
     // Plus de bits que de lieux : ignorés
     assert.deepEqual(lireMemoire({ ...ecrit, carnet: { ...ecrit.carnet, decouverts: [2 ** 40 - 1] } }, seul).carnet.decouverts.length,
         SCENES.marseille.lieux.length);
+});
+
+test('étiquette d’un quartier fermé : dans le quartier, même en biais, jamais sur son voisin (#663)', () => {
+    const boite = { x0: 0, x1: 300, z0: 0, z1: 200 };
+    const mesures = { voulue: 100, haut: 40, minimum: 30 };
+    // Un carré entièrement visible : au milieu
+    assert.deepEqual(placeEtiquette([[50, 0], [250, 0], [250, 200], [50, 200]], boite, mesures), { x: 150, z: 100, largeur: 200 });
+    // En biais, hors du cadre pour l'essentiel : le milieu de sa boîte (150, 100) est chez le voisin
+    const biais = [[-400, -100], [120, -100], [120, 0], [0, 200], [300, 400], [-400, 400]];
+    const p = placeEtiquette(biais, boite, { ...mesures, voulue: 60 });
+    for (const dx of [-30, 30]) for (const dz of [-19, 19]) assert.ok(dansPolygone(p.x + dx, p.z + dz, biais), 'le nom tient dans le quartier');
+    assert.ok(p.x < 100);
+    // Trop étroit pour le nom : le cadenas reste (largeur < voulue) ; à peine visible, ou hors du cadre : rien
+    const etroit = placeEtiquette([[0, 0], [50, 0], [50, 200], [0, 200]], boite, mesures);
+    assert.deepEqual([etroit.x, etroit.largeur], [25, 50]);
+    assert.equal(placeEtiquette([[-50, 0], [20, 0], [20, 200], [-50, 200]], boite, mesures), null);
+    assert.equal(placeEtiquette([[0, 180], [300, 180], [300, 500], [0, 500]], boite, mesures), null);
+    assert.equal(placeEtiquette([[400, 0], [500, 0], [500, 200]], boite, mesures), null);
 });
 
 test('plan d’une scène à contour (Python) : sombre dehors, pont par-dessus l’eau, échelle réglable, poteaux hors des rails', { skip: python ? false : 'python3 ou Pillow absents' }, () => {

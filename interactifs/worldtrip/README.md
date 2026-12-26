@@ -2645,7 +2645,7 @@ La voiture d'une ligne (#555) peut rouler **sans chevaux** : une option du plan,
 
 ## Lot 9, partie 5/9 : Nantes, carte, plaques de rue, voyage rapide et quartiers à ouvrir (#663)
 
-Comme Bordeaux (#556), par les mêmes écrans : le moteur et les scripts communs ne changent pas.
+Comme Bordeaux (#556), par les mêmes écrans et les mêmes scripts ; une seule correction du moteur, l'étiquette des quartiers fermés.
 
 - **Carte** : `python3 outils/ign/carte.py nantes` dessine `images/nantes-carte.webp` (0,29 Mo, 1,25 px par mètre) : les bras de la Loire,
   l'Erdre, l'île Feydeau, les ponts et la voie ferrée. La ligne du tramway et ses arrêts viennent de `vehicule`, selon le niveau.
@@ -2653,10 +2653,12 @@ Comme Bordeaux (#556), par les mêmes écrans : le moteur et les scripts communs
   seulement nommés : gare de la Bourse, basilique Saint-Nicolas, cours de la République.
 - **Quartiers** (`ouvreApres`) : le quai de la Fosse après une mission ; Graslin et le château après deux. En **Découverte**, on reste au
   cœur du port (`niveaux`). Sans mission dans la destination, tout est ouvert (#667 les apporte).
+- **Étiquette d'un quartier fermé** (cadenas et nom, toutes les villes) : posée dans la partie visible **du quartier** (`placeEtiquette()`), et non
+  au milieu de sa boîte englobante. À Nantes, dont les quartiers sont en biais, « Le quai de la Fosse » s'écrivait sur la place du Commerce.
 - **Noms de 1880** : section `rues` de `outils/ign/nantes/1880.json`. Source principale : les *Notices sur les rues de Nantes* d'Édouard Pied
   (1906), qui datent les changements de noms ; le *Guide à Nantes* de 1886 et Wikipédia les recoupent. Chaque rue renommée a sa source et
   sa raison (rue de Verdun : Haute-Grande-Rue ; quai Ernest-Renaud : quai des Constructions ; allée Brancas : quai Brancas…). Un nom
   qu'aucune source ne donne, ou dont le changement n'est pas daté, reste vide (`nom` nul). **Tout reste à valider** (`provisoire`).
 - **Ronds-points d'aujourd'hui** : au bout du quai de la Fosse, une `zone` dans la règle de la rue ne garde qu'un côté de l'anneau.
 - **Tests** : `tests/nantes.test.js` (carte, lieux libres et atteints à pied, ouverture des quartiers, tramway et voyage rapide refusés vers un
-  quartier fermé, ligne par niveau, sources des rues, plaques à jour). Manifeste **0.76.0**. Socle et librairie : rien.
+  quartier fermé, ligne par niveau, sources des rues, plaques à jour) et `tests/carte.test.js` (étiquette). Manifeste **0.76.0**. Socle et librairie : rien.

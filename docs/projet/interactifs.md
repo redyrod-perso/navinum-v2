@@ -1812,7 +1812,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   Découverte. Bordeaux et le ferry de Marseille inchangés. Manifeste 0.75.0. **Socle : rien.**
 - **Lot 9, partie 5/9 (#663) : carte, plaques, voyage rapide et quartiers à ouvrir de Nantes** : mini-carte avec les bras de la Loire et
   l'Erdre, 15 lieux, la Fosse après une mission, Graslin et le château après deux, Découverte au cœur du port ; noms de rues de 1880 avec leur
-  source (`rues` de `outils/ign/nantes/1880.json`), à valider. Manifeste 0.76.0. **Socle : rien.**
+  source (`rues` de `outils/ign/nantes/1880.json`), à valider. Dans toutes les villes, le nom d'un quartier fermé reste dans son quartier. Manifeste 0.76.0. **Socle : rien.**
 - **Bordeaux, finitions 1/2 (#584)** : deux tentes, une baraque et un abri ouvert sur les quais, d'après deux vues anciennes (section
   `abris` de `1880.json`) ; 28 voies au nom sans doute postérieur à 1880 restent tracées, sans nom ni plaque (`nom` nul dans `rues`).
   Manifeste 0.56.0. **Socle : rien.**
