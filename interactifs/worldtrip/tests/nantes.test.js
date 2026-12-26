@@ -1,5 +1,6 @@
 /*
- * Grande scène « Nantes vers 1880 » (#659) : bras de la Loire et bas de l'Erdre rouverts, île Feydeau entourée d'eau. Les
+ * Grande scène « Nantes vers 1880 » (#659, #660) : bras de la Loire et bas de l'Erdre rouverts, île Feydeau entourée d'eau,
+ * reconstitution, quais, ponts, port et chemin de fer. Les
  * terrains sont écrits ici par Python à partir de l'extrait versionné (sans Blender ni ressources hors Git), puis on y marche
  * comme dans le jeu.
  */
@@ -41,7 +42,7 @@ import retouches, terrain
 d, q = terrain.charger()
 terrain.ecrire_terrains(d, q, ${JSON.stringify(dossier)})
 b = max(d['bassin'], key=len)
-print(json.dumps({'bassin': b, 'rives': retouches.aretes(b), 'batiments': d['batiments'],
+print(json.dumps({'bassin': b, 'cale': terrain.bord_de_cale(d['cales'][0], b), 'rives': retouches.aretes(b), 'batiments': d['batiments'],
     'sur_l_eau': [x['emprise'] for x in d['batiments'] if retouches.touche_l_eau(x['emprise'], b)]}))`);
     const lus = plan.quartiers.map((q) => lireTerrain(readFileSync(path.join(dossier, path.basename(q.terrain)))));
     terrains = { relief: fusionnerReliefs(lus.map((t) => t.relief)), obstacles: lus.flatMap((t) => t.obstacles) };
@@ -105,7 +106,7 @@ test('aucun nom de Nantes dans le moteur ni dans les scripts communs : des donn�
     for (const f of readdirSync(src, { recursive: true }).filter((n) => n.endsWith('.js') && !n.startsWith('scenes'))) {
         assert.doesNotMatch(readFileSync(new URL(f, src), 'utf8'), nom, f);
     }
-    for (const f of ['ign/extraire.py', 'ign/terrain.py', 'ign/retouches.py', 'blender/ville.py']) {
+    for (const f of ['ign/extraire.py', 'ign/terrain.py', 'ign/retouches.py', 'blender/ville.py', 'blender/port.py']) {
         assert.doesNotMatch(readFileSync(new URL(`../outils/${f}`, import.meta.url), 'utf8'), nom, f);
     }
 });
@@ -144,14 +145,26 @@ test('l’île Feydeau est entourée d’eau, et aucun bâtiment n’est posé s
     });
 });
 
-test('on passe à pied sur l’île Feydeau par deux ponts, et sur l’Erdre par trois', { skip: absent }, () => {
+test('on passe à pied sur l’île Feydeau par deux ponts, et sur l’Erdre par quatre ; les ponts de Gloriette sont fermés', { skip: absent }, () => {
     const cotes = (id) => {
         const pont = retouches.ponts.find((p) => p.id === id);
         const { lg, ux, uz } = surLePont(pont, 0, 0);
         return [[-6, pont.de], [6, pont.a]].map(([d, [x, z]]) => ({ x: x + ux * d, z: z + uz * d })).concat(lg);
     };
-    assert.equal(retouches.ponts.length, 5);
-    for (const pont of retouches.ponts) {
+    const fermes = retouches.ponts.filter((p) => p.ferme !== undefined);
+    assert.deepEqual(fermes.map((p) => p.id), ['pont-ouest-de-gloriette', 'pont-est-de-gloriette']);
+    for (const pont of fermes) { // la barrière arrête, sur toute la largeur du tablier
+        const { ux, uz } = surLePont(pont, 0, 0);
+        for (const v of [-0.4, 0, 0.4].map((f) => f * pont.largeur)) {
+            const depart = { x: pont.de[0] - ux * 1.5 - uz * v, z: pont.de[1] - uz * 1.5 + ux * v };
+            const arret = avancer(depart, { x: ux * 40, z: uz * 40 }, obstacles, limites);
+            assert.ok(surLePont(pont, arret.x, arret.z).t < pont.ferme, `barrière franchie : ${pont.id}`);
+        }
+        assert.equal(chemin(cotes(pont.id)[0], cotes(pont.id)[1], { obstacles, limites, portee: PORTEE }), null, `${pont.id} contourné`);
+    }
+    const ouverts = retouches.ponts.filter((p) => p.ferme === undefined);
+    assert.equal(ouverts.length, 6);
+    for (const pont of ouverts) {
         const [a, b] = cotes(pont.id);
         assert.deepEqual(marcher(a, b), [pont.id]);
         assert.deepEqual(marcher(b, a), [pont.id]);
@@ -211,4 +224,126 @@ test('bord des bras : le quai arrête au ras de l’eau, ni avant (mur invisible
         }
     }
     assert.ok(bords > 250, `${bords} bords`);
+});
+
+// ---------- reconstitution, port et chemin de fer (#660) ----------
+
+const surLaLigne = (trace, pas) => trace.slice(1).flatMap(([xb, zb], k) => {
+    const [xa, za] = trace[k];
+    const lg = Math.hypot(xb - xa, zb - za);
+    const n = Math.max(1, Math.ceil(lg / pas));
+    return Array.from({ length: n }, (_, i) => ({ x: xa + ((xb - xa) * i) / n, z: za + ((zb - za) * i) / n, ux: (xb - xa) / lg, uz: (zb - za) / lg }));
+});
+const milieu = (e) => [e.reduce((t, p) => t + p[0], 0) / e.length, e.reduce((t, p) => t + p[1], 0) / e.length];
+const RAILS = Object.fromEntries(retouches.rails.map((r) => [r.id, surLaLigne(r.trace, 2)]));
+
+test('1880.json de Nantes : ids uniques, raisons et sources ; ce qui est plausible est marqué provisoire ; sources citées', () => {
+    const licence = readFileSync(new URL('../LICENCE-GRAPHISMES.md', import.meta.url), 'utf8');
+    const regles = Object.entries(retouches).filter(([k, v]) => Array.isArray(v) && k !== 'sources').flatMap(([, v]) => v);
+    assert.equal(new Set(regles.map((r) => r.id)).size, regles.length);
+    for (const r of regles) {
+        assert.ok(r.raison?.length > 20, `${r.id} : raison manquante`);
+        assert.ok(r.sources?.length, `${r.id} : sources manquantes`);
+        for (const s of r.sources) assert.ok(retouches.sources[s], `${r.id} : source inconnue ${s}`);
+        if (/non trouvé|plausible|supposé|à vérifier/i.test(r.raison)) assert.equal(r.provisoire, true, `${r.id} : à marquer provisoire`);
+    }
+    for (const s of Object.values(retouches.sources)) assert.ok(licence.includes(s.lien), `${s.lien} absent de LICENCE-GRAPHISMES.md`);
+});
+
+test('1880 : hangars, tours et îlots reconstruits ôtés ou ramenés à la hauteur d’alors, bâtiments sans date compris', { skip: absent }, () => {
+    const extrait = lire('../outils/ign/nantes/extrait.json').batiments;
+    const en = (liste, x, z) => liste.find((b) => b.emprise.length > 2 && dansPolygone(x, z, b.emprise));
+    // Hangar du quai de la Fosse, barre de la butte Sainte-Anne, Salorges
+    for (const [x, z] of [[-1345, 1178], [-1391, 1107], [-1247, 768]]) {
+        assert.ok(en(extrait, x, z), `rien en ${x}, ${z} dans l'extrait`);
+        const b = en(ville.batiments, x, z);
+        assert.ok(!b || b.retouche, `encore un bâtiment d'aujourd'hui en ${x}, ${z}`);
+    }
+    const avant = new Map(extrait.map((b) => [JSON.stringify(b.emprise), b.hauteur]));
+    const remplaces = ville.batiments.filter((b) => b.remplace);
+    assert.ok(remplaces.length > 350, `${remplaces.length} bâtiments ramenés`);
+    assert.ok(remplaces.some((b) => !b.annee), 'la règle vaut aussi pour les bâtiments sans date');
+    for (const b of remplaces) {
+        assert.ok(b.hauteur < avant.get(JSON.stringify(b.emprise)));
+        assert.ok(!b.annee || b.annee > 1880, `bâtiment ancien abaissé en ${milieu(b.emprise)}`);
+    }
+    // Plus rien de récent au-dessus des plus hautes maisons d'alors
+    const hautes = Math.max(...extrait.filter((b) => b.annee && b.annee <= 1880).map((b) => b.hauteur ?? 0));
+    const gardes = ['Eglise', 'Château', 'Tour, donjon', 'Monument'];
+    for (const b of ville.batiments) {
+        if ((b.annee && b.annee <= 1880) || gardes.includes(b.nature)) continue;
+        assert.ok((b.hauteur ?? 0) <= hautes, `${b.hauteur} m en ${milieu(b.emprise).map(Math.round)}`);
+    }
+    for (const [x, z] of [[573, -580], [588, -329], [-4, -240], [-59, 36]]) assert.ok(ville.batiments.some((b) => Math.hypot(milieu(b.emprise)[0] - x, milieu(b.emprise)[1] - z) < 3), `monument perdu en ${x}, ${z}`);
+});
+
+test('rails du chemin de fer et du tramway : voie libre, au sec, sans virage brusque, loin l’un de l’autre et des emplacements', { skip: absent }, () => {
+    for (const [id, points] of Object.entries(RAILS)) {
+        for (const { x, z, ux, uz } of points) {
+            for (const v of [-1.6, 0, 1.6]) {
+                const [a, b] = [x - uz * v, z + ux * v];
+                if (!dansPolygone(a, b, decoupage.contour)) continue;
+                assert.ok(!dansLEau(a, b) || pontSous(a, b), `${id} dans l'eau en ${a.toFixed(0)}, ${b.toFixed(0)}`);
+                const gene = terrains.obstacles.find((o) => o.max[1] > 0.1 && a > o.min[0] && a < o.max[0] && b > o.min[2] && b < o.max[2]
+                    && (!o.polygone || dansPolygone(a, b, o.polygone)));
+                assert.ok(!gene, `${id} : ${gene?.nom} en ${a.toFixed(0)}, ${b.toFixed(0)}`);
+            }
+        }
+    }
+    for (const { trace, id } of retouches.rails) {
+        for (let k = 1; k < trace.length - 1; k += 1) {
+            const [a, b] = [k - 1, k].map((i) => Math.atan2(trace[i + 1][1] - trace[i][1], trace[i + 1][0] - trace[i][0]));
+            const angle = Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a)));
+            assert.ok(angle < 0.25, `${id} : virage de ${(angle * 57.3).toFixed(0)}° en ${trace[k]}`);
+        }
+    }
+    const train = RAILS['chemin-de-fer'];
+    const tram = RAILS.tramway;
+    for (const p of tram) assert.ok(train.every((q) => Math.hypot(p.x - q.x, p.z - q.z) > 3.3), `voies trop proches en ${p.x.toFixed(0)}, ${p.z.toFixed(0)}`);
+    for (const e of [plan.depart, ...plan.emplacements]) {
+        assert.ok(tram.every((q) => Math.hypot(e.x - q.x, e.z - q.z) > 3), `${e.id ?? 'départ'} sur les rails du tramway`);
+    }
+});
+
+test('gares : entre l’eau et la voie ferrée, solides, on en fait le tour', { skip: absent }, () => {
+    assert.deepEqual(retouches.abris.map((a) => a.id), ['gare-de-la-bourse', 'gare-des-salorges']);
+    for (const a of retouches.abris) {
+        const [ca, sa] = [Math.cos(a.angle), Math.sin(a.angle)];
+        const place = (u, v) => ({ x: a.x + u * ca + v * sa, z: a.z - u * sa + v * ca });
+        const [u, v] = [a.taille[0] / 2 + 1.2, a.taille[1] / 2 + 1.2];
+        assert.ok(!libre(a.x, a.z, RAYON, obstacles), `${a.id} traversée`);
+        const tour = [[-u, -v], [0, -v], [u, -v], [u, v], [0, v], [-u, v]].map(([p, q]) => place(p, q));
+        for (const p of tour) assert.ok(libre(p.x, p.z, RAYON, obstacles) && !dansLEau(p.x, p.z), `${a.id} : passage fermé en ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
+        tour.forEach((p, k) => marcher(p, tour[(k + 1) % tour.length]));
+    }
+});
+
+test('cale de la Petite-Hollande : le sol y descend vers l’eau, on y marche, le bord arrête', { skip: absent }, () => {
+    const [cale] = retouches.cales;
+    const [[xa, za], [xb, zb]] = [ville.cale[0], ville.cale.at(-1)];
+    const m = { x: (xa + xb) / 2, z: (za + zb) / 2 };
+    const lg = Math.hypot(xb - xa, zb - za);
+    let n = { x: -(zb - za) / lg, z: (xb - xa) / lg };
+    if (dansLEau(m.x + n.x * 6, m.z + n.z * 6)) n = { x: -n.x, z: -n.z };
+    const haut = { x: m.x + n.x * (cale.recul + 6), z: m.z + n.z * (cale.recul + 6) };
+    const bas = avancer(haut, { x: -n.x * 40, z: -n.z * 40 }, obstacles, limites);
+    assert.ok(!dansLEau(bas.x, bas.z));
+    assert.ok(sol(haut) - sol(bas) > 1.5, `pente : ${sol(haut).toFixed(1)} → ${sol(bas).toFixed(1)} m`);
+});
+
+test('navires et barques : dans l’eau, hors des ponts, sans se toucher', { skip: absent }, () => {
+    const { amarres, voiliers, barques } = lire('../outils/ign/nantes/bateaux.json');
+    assert.ok(amarres.length >= 12);
+    const coins = ([x, z, cap, lo, la]) => [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([u, v]) => [
+        x + (Math.sin(cap) * u * lo + Math.cos(cap) * v * la) / 2, z + (Math.cos(cap) * u * lo - Math.sin(cap) * v * la) / 2]);
+    const tous = [...amarres, ...voiliers, ...barques];
+    for (const b of [...amarres, ...voiliers]) {
+        for (const [x, z] of coins(b)) {
+            assert.ok(dansLEau(x, z), `à terre en ${x.toFixed(0)}, ${z.toFixed(0)}`);
+            assert.ok(!pontSous(x, z), `sous un pont en ${x.toFixed(0)}, ${z.toFixed(0)}`);
+        }
+        for (const c of tous) {
+            if (c !== b) assert.ok(!coins(b).some((p) => dansPolygone(...p, coins(c))) && !coins(c).some((p) => dansPolygone(...p, coins(b))), `collision en ${b[0]}, ${b[1]}`);
+        }
+    }
 });

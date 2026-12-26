@@ -52,6 +52,7 @@ MARGE_QUAI = 0.15   # m : le bord du quai bloque un peu avant le mur (#514)
 LARGEUR_QUAI = 1.0  # m : largeur de la bande du bord du quai sur l'eau
 PARAPET = 0.4       # m : épaisseur du parapet d'un pont
 HAUT_PARAPET = 1.0  # m : hauteur du parapet au-dessus du tablier
+HAUT_BARRIERE = 1.2  # m : barrière d'un pont fermé (`ferme`, #660)
 PAS_BORD = 20.0     # m : longueur des morceaux du bord du contour et des parapets
 
 
@@ -282,6 +283,12 @@ def obstacles_ponts(donnees):
                 haut = round(max(niveau_tablier(pont, t0), niveau_tablier(pont, t1)) + HAUT_PARAPET, 1)
                 res.append((centre(e), {'nom': f"{pont['id']}-parapet-{k}-{cote}", 'min': [x0, -1000, z0],
                                         'max': [x1, haut, z1], 'polygone': e}))
+        if pont.get('ferme') is not None:  # barrière en travers du tablier (#660)
+            t, demi = pont['ferme'], pont['largeur'] / 2
+            e = [[round(c, 1) for c in point_pont(pont, t + dt, v)] for dt, v in ((-0.2, -demi), (0.2, -demi), (0.2, demi), (-0.2, demi))]
+            x0, z0, x1, z1 = boite(e)
+            res.append((centre(e), {'nom': f"{pont['id']}-barriere", 'min': [x0, -1000, z0],
+                                    'max': [x1, round(niveau_tablier(pont, t) + HAUT_BARRIERE, 1), z1], 'polygone': e}))
     return res
 
 

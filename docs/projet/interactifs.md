@@ -1800,6 +1800,10 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   bas de l'Erdre, comblés depuis, sont relevés sur la carte de l'état-major (écart médian 12 m) ; île Feydeau entourée d'eau, cinq ponts
   provisoires praticables, quatre quartiers de 2,7 à 4,3 Mo. La chaîne sait maintenant faire une île (`iles`) et des bras étroits. Scène
   **en préparation** jusqu'à #667, ouverte par `?scene=nantes`. Détail : `interactifs/worldtrip/README.md`, « Lot 9 ». **Socle : rien.**
+- **Lot 9, partie 2/9 (#660) : Nantes vers 1880, reconstitution, quais et chemin de fer** : immeubles d'après 1880 ramenés à la hauteur
+  d'alors, même sans date dans l'IGN (`sans_annee`), Salorges et butte Sainte-Anne refaites, huit ponts dont deux fermés par une barrière
+  (`ferme`), rails du chemin de fer et du tramway, deux petites gares, navires, marchandises, réverbères, rive sud au loin. Formes de port
+  partagées avec Bordeaux (`outils/blender/port.py`). Détail : `interactifs/worldtrip/README.md`, « Lot 9 ». **Socle : rien.**
 - **Bordeaux, finitions 1/2 (#584)** : deux tentes, une baraque et un abri ouvert sur les quais, d'après deux vues anciennes (section
   `abris` de `1880.json`) ; 28 voies au nom sans doute postérieur à 1880 restent tracées, sans nom ni plaque (`nom` nul dans `rues`).
   Manifeste 0.56.0. **Socle : rien.**

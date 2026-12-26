@@ -27,7 +27,10 @@ dont la source est rappelée sous la carte agrandie du jeu.
 mêmes données IGN et même licence que Marseille (extrait `outils/ign/nantes/extrait.json`, rues `voies.json`). Rives et île
 (`outils/ign/nantes/1880.json`) relevées sur la carte de l'état-major et contrôlées sur les photographies aériennes de 1950-1965
 (IGN, Licence Ouverte Etalab 2.0 ; référence seulement, aucune image copiée) ; articles de Wikipédia (CC BY-SA 4.0, faits seulement) :
-[Comblements de Nantes](https://fr.wikipedia.org/wiki/Comblements_de_Nantes), [Île Feydeau](https://fr.wikipedia.org/wiki/%C3%8Ele_Feydeau).
+[Comblements de Nantes](https://fr.wikipedia.org/wiki/Comblements_de_Nantes), [Île Feydeau](https://fr.wikipedia.org/wiki/%C3%8Ele_Feydeau),
+[Ancien tramway de Nantes](https://fr.wikipedia.org/wiki/Ancien_tramway_de_Nantes),
+[Place de la Petite-Hollande](https://fr.wikipedia.org/wiki/Place_de_la_Petite-Hollande) (#660). Gares, navires, réverbères, marchandises et
+rive sud : dessinés pour le jeu, d'après la carte pour leur place, sans modèle ni image de tiers.
 
 **Grande scène « Bordeaux vers 1880 »** (`outils/blender/bordeaux.py`, modèles et terrains de `ressources/`, publiés hors
 Git, #551) : mêmes données, même licence et même partage que Marseille (extrait `outils/ign/bordeaux/extrait.json`, rues

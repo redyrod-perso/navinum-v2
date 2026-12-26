@@ -2545,8 +2545,7 @@ l'eau est celle d'avant les comblements. La reconstitution (#660), les monuments
   façades encore debout (écart médian 12 m, 20 m pour neuf points sur dix). Six bâtiments posés dessus sont ôtés. Méthode et
   règles nouvelles de la chaîne (`iles`, `touche_bassin`, `bras_etroits`) : `outils/README.md`.
 - **Niveau de l'eau** : 3 m NGF, une **hypothèse de dessin** (la Loire d'aujourd'hui, à -0,6 m, a beaucoup baissé). Quais 3 à 5 m au-dessus.
-- **Île Feydeau** entourée d'eau, atteinte à pied par deux ponts ; trois autres passent l'Erdre. Dessin provisoire (#660). Les deux
-  ponts vers l'île Gloriette ne sont pas posés : elle reste un décor, où l'on ne va pas.
+- **Île Feydeau** entourée d'eau, atteinte à pied par deux ponts ; trois autres passent l'Erdre (la suite : #660).
 - **Scène** `src/scenes/nantes/plan.json`, `enPreparation` jusqu'à #667 : ouverte par `?scene=nantes` seulement. Origine place du
   Commerce. La zone d'extraction descend jusqu'à 47,2009 : l'escalier Sainte-Anne était hors de celle de #658.
 - **Moteur du jeu : rien.** Marseille et Bordeaux reconstruites donnent les mêmes octets que les ressources publiées.
@@ -2563,3 +2562,34 @@ l'eau est celle d'avant les comblements. La reconstitution (#660), les monuments
 
 En tout 16,9 Mo publiés. Fluidité (`outils/mesure/parcours.mjs --scene nantes --angle gl`, Chrome sans tête, carte intégrée) : 60 i/s sur
 ordinateur en cran « haute » (carte graphique 8 à 12 ms, 133 à 238 k triangles), 30 i/s en téléphone approché, cran « basse » (3 à 4 ms).
+
+## Lot 9, partie 2/9 : Nantes, reconstitution, quais, ponts, port et chemin de fer (#660)
+
+Tout est dans `outils/ign/nantes/1880.json` (règles, raisons, sources) et `outils/blender/nantes.py` (ce qui se dessine).
+
+- **Bâti** : hangars et kiosques des quais ôtés ; Salorges et pied de la butte Sainte-Anne (reconstruits après 1943) refaits en rangs de
+  maisons basses, d'après la carte de l'état-major. Ailleurs la parcelle reste, et l'immeuble d'après 1880 rend la hauteur de ses voisins
+  d'alors. Près de la moitié des bâtiments n'ont pas d'`annee` : la condition `sans_annee` les soumet à la même règle (églises, château,
+  Bourse et théâtre Graslin épargnés).
+- **Ponts** : quatre sur l'Erdre (un quatrième se lit sur la carte ; celui de l'embouchure suit maintenant la voie ferrée), deux vers l'île
+  Feydeau, deux vers l'île Gloriette, **fermés par une barrière** (`ferme`) : on n'y va pas (#658, décision 6).
+- **Chemin de fer et tramway** (`rails`) : une voie chacun, le long des quais. Le quai n'a que 11 m au plus étroit : les deux gabarits y
+  passent, à 3,3 m d'axe en axe au moins. Le tracé du tramway est supposé ; #662 y fera rouler la voiture.
+- **Gares** (`abris`, forme `gare`, toits recopiés dans `toits` du plan) : la Bourse et les Salorges, à leur place sur la carte.
+- **Port** : trois-mâts au quai de la Fosse, gabares dans les bras, marchandises, bornes, réverbères à gaz ; cale de la Petite-Hollande.
+  Aucune grue : leur présence en 1880 n'est pas établie.
+- **Rive sud** : berge, prés, maisons et arbres, un décor sans obstacle, hors du contour (`rive_sud()`).
+- **`outils/blender/port.py`** : formes communes aux ports (rive, navires, toits de toile ou d'ardoise, `abris`), sorties de
+  `bordeaux.py`. Marseille et Bordeaux reconstruites : mêmes octets.
+- **Tests** (`tests/nantes.test.js`) : sources, hauteurs, voies libres, gares dont on fait le tour, barrières, cale, navires. Manifeste
+  **0.73.0**. Moteur du jeu, socle et librairie : rien.
+
+| Quartier | Détaillé | Allégé | Terrain |
+|---|---|---|---|
+| `q1` Le cœur du port | 4,6 Mo | 1,2 Mo | 62 Ko (800 obstacles) |
+| `q2` Le quai de la Fosse | 4,0 Mo | 1,1 Mo | 100 Ko (922 obstacles) |
+| `q3` Graslin et la place Royale | 2,8 Mo | 0,8 Mo | 37 Ko (506 obstacles) |
+| `q4` Le château et la cathédrale | 2,8 Mo | 0,7 Mo | 30 Ko (449 obstacles) |
+
+En tout 18,1 Mo publiés. Fluidité (mêmes conditions qu'à la partie 1, vues fixes d'environ une seconde) : 60 i/s sur ordinateur en cran « haute »
+(carte graphique 5 à 12 ms, 77 à 255 k triangles), 30 i/s en téléphone approché, cran « basse » (3 à 7 ms, 44 à 100 k triangles).

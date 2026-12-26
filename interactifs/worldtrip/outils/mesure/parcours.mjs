@@ -150,6 +150,8 @@ const PARCOURS = { marseille: [
     { nom: 'pont-de-la-bourse', lieu: { x: 3, z: 16, angle: 0.35 }, lacet: 0.35, allure: 'marche' },
     { nom: 'bras-et-ile', lieu: { x: 235, z: -112, angle: -1.1 }, lacet: -1.1, allure: 'marche' },
     { nom: 'quai-de-la-fosse', lieu: { x: -420, z: 335, angle: -0.8 }, lacet: -0.8, allure: 'course' },
+    { nom: 'gare-de-la-bourse', lieu: { x: -206, z: 186, angle: 0.95 }, lacet: 0.95, allure: 'marche' },
+    { nom: 'salorges', lieu: { x: -1150, z: 790, angle: -0.7 }, lacet: -0.7, allure: 'marche' },
     { nom: 'graslin', lieu: { x: -347, z: 2, angle: 1.6 }, lacet: 1.6, allure: 'marche' },
     { nom: 'chateau', lieu: { x: 560, z: -205, angle: 2.0 }, lacet: 2.0, allure: 'marche' },
     { nom: 'recul-maximal', lieu: { x: -8, z: -14, angle: 0.6 }, lacet: 0.6, recul: true },

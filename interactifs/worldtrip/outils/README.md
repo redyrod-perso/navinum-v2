@@ -10,7 +10,7 @@ Scripts lancés à la main par le développeur, jamais par le jeu ni par la CI.
   `humains.py` (humains réalistes MakeHuman / MPFB, réglages `humains.json`, captures `mocap.py` et `mocap/cmu/`,
   #519 : installation et licences dans le README du jeu) → `ressources/modeles/` et `src/personnages.json` ;
   `marseille.py`, `bordeaux.py` et `nantes.py` → `ressources/` (hors Git, ci-dessous) : trois lanceurs de `ville.py`, le
-  constructeur commun des grandes scènes (#551), qui appelle les scripts des monuments faits à la main
+  constructeur commun des grandes scènes (#551) ; `port.py`, formes communes aux ports (#660). `ville.py` appelle les scripts des monuments faits à la main
   (`monuments/<script>.py`, #490).
 - `ign/` : données des grandes scènes « Marseille vers 1880 » (#486) et, dans `ign/bordeaux/`, « Bordeaux vers 1880 »
   (#548), et dans `ign/nantes/`, « Nantes vers 1880 » (#658) ; ce qui change d'une ville à l'autre est décrit dans
@@ -170,7 +170,7 @@ rester identiques à l'octet près.
 ## Nantes vers 1880 : une eau que l'IGN n'a plus (#659)
 
 Mêmes fichiers et mêmes commandes que Bordeaux, avec `nantes` (dossier `ign/nantes/`, lanceur `blender/nantes.py`). Pas encore de
-`bateaux` à quai, de rues ni de plaques. La Loire y passait au milieu de la ville ; ses bras et le bas de l'Erdre, comblés de 1926
+rues ni de plaques. La Loire y passait au milieu de la ville ; ses bras et le bas de l'Erdre, comblés de 1926
 à 1946, manquent à la BD TOPO. Ce que la chaîne a appris, utile à toute ville dont l'eau a changé :
 
 - **Rouvrir un bras** : une règle `rives` dont la `trace` remonte le bras par une rive et revient par l'autre. Posez un point de la
@@ -180,6 +180,16 @@ Mêmes fichiers et mêmes commandes que Bordeaux, avec `nantes` (dossier `ign/na
 - **Bâtiments sur l'eau** : `retirer` avec `touche_bassin` (l'emprise mord sur l'eau, même si son centre est à terre).
 - **`bras_etroits`** (`ign/villes.py`) : affine toutes les cases que coupe le bord de l'eau (un bras de 20 m ou la pointe d'une île passe
   entre deux points du relief), et garde le sol à sa hauteur au pied des ponts courts.
+
+Avec la reconstitution (#660) :
+
+- **`sans_annee`** (`retirer`, `remplacer`) : bâtiments que l'IGN ne date pas (la moitié, à Nantes). Sans cette règle, tours et hôpitaux
+  restent à leur hauteur d'aujourd'hui. Avec elle, épargnez les monuments (`garder` : natures et points).
+- **`ferme`** (`ponts`) : barrière de bois à tant de mètres de `de` ; on voit le pont, on ne passe pas.
+- **`blender/port.py`** : `Rive` (places le long d'un quai), trois-mâts, gabare, toits, `abris(lots, obstacles, formes)`. À importer après
+  `villes.choisir()`. Une forme d'`abris` propre à la ville (la petite gare de Nantes) reste dans son lanceur.
+- **Rails sur un quai étroit** : comptez 1,6 m de part et d'autre de l'axe, et vérifiez les coins des parapets, qui avancent sur le quai
+  quand le pont est de biais (`tests/nantes.test.js`, « voie libre »).
 
 **Relever un tracé sur une carte ancienne** : la carte de l'état-major est décalée de 22 m en médiane, 47 m au plus. Relevez des angles de rues et de
 façades encore debout sur les deux (47 à Nantes), déplacez chaque point du tracé selon ses voisins, et mesurez l'écart en retirant

@@ -15,7 +15,8 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
 - `retirer` : règles qui ôtent des bâtiments de l'IGN. Un bâtiment est retiré si son centre remplit TOUTES les
   conditions de la règle : `zone` (polygone), `dans_bassin` (centre sur l'eau du bassin), `touche_bassin` (#659 : l'emprise mord sur l'eau), `pres_du_bassin` (à moins de
   tant de mètres du bord de l'eau), `hauteur_max`, `hauteur_min` (m), `annee_min` (#552 : construit cette année-là ou
-  après, d'après l'IGN ; un bâtiment sans année connue ne remplit pas la condition). `garder` épargne les `natures` IGN
+  après, d'après l'IGN ; un bâtiment sans année connue ne remplit pas la condition), `sans_annee` (#660 : l'IGN ne donne pas
+  son année). `garder` épargne les `natures` IGN
   listées (églises…) et les bâtiments qui contiennent l'un des `points`.
 - `remplacer` (#552) : mêmes conditions que `retirer`, pour un tissu de rues resté en place : la parcelle est gardée, et
   le bâtiment d'aujourd'hui rend la hauteur de ses voisins d'alors (médiane des bâtiments d'avant `annee_min` à moins de
@@ -80,7 +81,8 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
 - `ponts` (#551) : [{ id, nom, raison, sources, de, a, largeur, profil, arches }] : tablier droit de `de` à `a`
   ([x, z]), large de `largeur` m, à l'altitude `profil` ([[m depuis `de`, altitude], …]) sur `arches` arches. On y
   marche : terrain.poser_ponts() relève le relief dessous, terrain.obstacles_ponts() pose les parapets, ville.py le
-  dessine, sauf si `monument` nomme le monument fait à la main qui s'en charge (#553). `decor: true` (#552) : pont de
+  dessine, sauf si `monument` nomme le monument fait à la main qui s'en charge (#553). `ferme` (#660) : m depuis `de` où une
+  barrière de bois arrête le personnage (l'autre rive n'est qu'un décor). `decor: true` (#552) : pont de
   fer hors du contour, dessiné seulement (poutres en croix de Saint-André de
   `poutre` m de haut, `travees` travées) ; on n'y marche pas, seules arrêtent ses culées dans le contour.
 """
@@ -303,6 +305,8 @@ def a_retirer(b, regle, bassin):
     if 'hauteur_min' in regle and (b.get('hauteur') or 0) < regle['hauteur_min']:
         return False
     if 'annee_min' in regle and (b.get('annee') or 0) < regle['annee_min']:
+        return False
+    if regle.get('sans_annee') and b.get('annee'):
         return False
     if regle.get('dans_bassin') and not (bassin and dans(*c, bassin)):
         return False

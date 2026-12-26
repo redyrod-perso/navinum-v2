@@ -862,6 +862,19 @@ def ponts(lots, detail):
                 plaque([p(ta, va, -3), p(tb, vb, -3), p(tb, vb, haut), p(ta, va, haut)],
                        (ta + tb - 2 * t, va + vb, 0), pierre)
             plaque([p(t_, v_, haut) for t_, v_ in coins], (0, 0, 1), pierre)
+        if pont.get('ferme') is not None and detail:  # barrière de bois (#660) : poteaux et trois lisses
+            t = pont['ferme']
+            x, z = terrain.point_pont(pont, t, 0)
+            _, _, ux, uz, _ = terrain.repere_pont(pont)
+            bois = rgb('#7a5f42')
+            pc = Pieces(lots.lots.setdefault((lot(x, z), 'couleurs'), Geo()))
+            y, n = dessus(t, 0), max(2, round(pont['largeur'] / 2))
+            angle = math.atan2(-ux, -uz)  # long côté en travers du tablier
+            for k in range(n + 1):
+                a, b = terrain.point_pont(pont, t, (2 * k / n - 1) * (demi - 0.12))
+                pc.boite(a, y - 0.2, b, 0.16, terrain.HAUT_BARRIERE + 0.2, 0.16, bois, angle)
+            for h in (0.3, 0.65, 1.0):
+                pc.boite(x, y + h, z, 2 * demi, 0.12, 0.07, bois, angle)
     return len(PONTS)
 
 
