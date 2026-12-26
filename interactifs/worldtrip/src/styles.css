@@ -1424,6 +1424,33 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 .wt-apercu__image .wt-tutoriel__repere:focus-visible, .wt-apercu__image .wt-tutoriel__repere:focus { outline: 3px dashed var(--nv-texte); outline-offset: 7px; }
 .wt-apercu__image .wt-tutoriel__repere::after { content: ""; position: absolute; inset: -9px; } /* 44 px au toucher */
 
+/* Séquence du photographe (#655) : plein écran par-dessus la scène, sans le HUD */
+#app:has(> .wt-panneau--sequence) :is(.wt-reperes, .wt-jeu > :not(.wt-scene)), body:has(.wt-panneau--sequence) .nv-coins { visibility: hidden; }
+.wt-panneau--sequence { position: fixed; inset: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: hidden; touch-action: none; user-select: none; }
+.wt-panneau--sequence::backdrop { background: none; }
+.wt-panneau--sequence .wt-panneau__titre { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.wt-panneau--sequence .wt-sequence__passer {
+    position: absolute;
+    top: max(var(--nv-esp-3), env(safe-area-inset-top));
+    right: max(var(--nv-esp-3), env(safe-area-inset-right));
+    min-width: 44px;
+    background: var(--nv-surface);
+}
+.wt-sequence__pose, .wt-sequence__texte { position: absolute; left: 50%; box-sizing: border-box; margin: 0; translate: -50% 0; text-align: center; }
+.wt-sequence__pose { bottom: calc(max(var(--nv-esp-3), env(safe-area-inset-bottom)) + 4.5rem); width: 100%; }
+.wt-sequence__pose > p { margin: 0; color: var(--nv-texte); font-weight: 700; text-shadow: 0 0 4px var(--nv-fond), 0 0 12px var(--nv-fond), 0 0 12px var(--nv-fond); }
+.wt-sequence__consigne { font-size: clamp(1.6rem, 6vmin, 2.8rem); line-height: 1.15; }
+.wt-sequence__compte { min-height: 1.3em; font-size: clamp(1.2rem, 4.5vmin, 2rem); line-height: 1.3; }
+.wt-sequence__texte {
+    bottom: max(var(--nv-esp-3), env(safe-area-inset-bottom));
+    width: max-content;
+    max-width: min(36rem, calc(100% - 2 * var(--nv-esp-3)));
+    padding: var(--nv-esp-2) var(--nv-esp-3);
+    border-radius: var(--nv-rayon);
+    background: color-mix(in srgb, var(--nv-surface) 88%, transparent);
+}
+.wt-sequence__texte:empty { display: none; }
+
 /* Photo souvenir de fin de mission (#653) : le tirage entier et les deux boutons, sans défilement */
 .wt-panneau--photo { width: min(46rem, calc(100% - 2 * var(--nv-esp-3))); }
 .wt-photo { display: grid; place-items: center; min-height: 8rem; }

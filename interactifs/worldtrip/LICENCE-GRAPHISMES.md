@@ -169,6 +169,9 @@ Sources (faits seulement, aucune image copiée) :
 - **plausible, non sourcé** : la redingote portée avec un melon par un photographe (le tableau montre une veste plus courte) ;
   l'essence des bois et la couleur du soufflet. D'après les images validées par le porteur le 25/12/2026.
 
+**Sons du bouchon et de la tirette** (#655) : fabriqués par calcul (`outils/sons/photographe.mjs`), sans enregistrement ni source
+extérieure, CC0.
+
 Aucun autre modèle CC0 externe n'est utilisé à ce jour. Tout modèle ou texture ajouté (Kenney, Quaternius, Poly Haven…) sera
 noté ici avec sa source, son auteur et sa licence, et retouché pour garder le style du jeu (low poly coloré, matières
 unies).

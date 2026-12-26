@@ -1360,14 +1360,14 @@ costume, près de l'endroit où finit la mission : tirage sépia sur un carton, 
   le groupe, les personnages du jeu et le véhicule trop près sont retirés le temps de la prise.
 - **Tirage** (`src/affichage/tirage.js`) : sépia, grain, bords assombris, carton ; tout sur l'appareil, sans réseau.
 - **Modèles** : téléchargés à la dernière étape d'une mission (`api.ressources`), un par joueur, textures partagées entre
-  tenues identiques, supprimés après la photo.
+  tenues identiques. Ils restent, éteints, jusqu'au tirage (la séquence les montre), puis `ranger()` supprime tout.
 - **Ne bloque jamais** : « Continuer » est là avant la photo ; modèle absent, aucune place ou rendu en échec → « La plaque est
   voilée », ou pas de panneau si l'échec est déjà connu. À plusieurs, la photo attend qu'un panneau ouvert se ferme.
 - **Tests** : `tests/photo.test.js`. Manifeste **0.81.0**. Socle et librairie : rien de plus que #669.
 
 ## Photo de 1880 : le photographe et sa chambre en bois (#654)
 
-Les modèles de la séquence de la photo (#655, qui les montrera) ; rien n'en est encore visible dans le jeu.
+Les modèles de la séquence de la photo (#655, plus bas).
 
 - **Modèles** (`outils/blender/photographe.py`, réglages `photographe.json`, même chaîne que les costumes ; 25 s) :
   `photographe1880.glb` (redingote, pantalon gris, cravate noire, melon, moustache) et `chambre1880.glb` (acajou, laiton,
@@ -1389,6 +1389,28 @@ Les modèles de la séquence de la photo (#655, qui les montrera) ; rien n'en es
 - **Sources** : `LICENCE-GRAPHISMES.md`. La loupe, le drap noir et la molette tournée de la main droite sont décrits en 1880.
 - **Captures** : `node outils/photographe/photographe.mjs [dossier] [vues…]` (5 s, moteur du jeu, Google Chrome).
 - **Tests** : `tests/photographe1880.test.js`, `tests/photo.test.js`. Manifeste **0.89.0**. Socle et librairie : rien.
+
+## Photo de 1880 : la séquence du photographe (#655)
+
+Après « Mission réussie », cinq plans (21 s) montrent le photographe au travail, puis la photo s'ouvre.
+
+- **Plans** (`PLANS` de `src/logique/sequence.js`) : des données, un geste de #654 chacun, avec son texte, ses sons et deux
+  cadres (`large`, et `portrait` pour un écran plus haut que large) en repère de la chambre. `sequenceA(t, gestes)` donne le plan,
+  l'instant, la consigne et le compte. Changer un plan se fait là ; les durées sont celles des gestes.
+- **Caméra** (`prendreLePlan()`) : un mur entre elle et le geste → l'autre côté (`deuxCotes`), sinon elle se rapproche et le champ
+  s'élargit. Elle remplace celle du joueur dans la boucle de rendu (`photo.image(dt)`), qui la retrouve à l'image suivante.
+- **Scène** (`src/scene/photographe.js`) : les deux modèles, sur l'instant du plan ; le verre dépoli montre la photo déjà prise,
+  tournée d'un demi-tour. Les joueurs du jeu, et ce qui passe à moins de 5 m, sont cachés pendant ce temps.
+- **Écran** (`src/ecrans/sequence.js`) : un `<dialog>` transparent, le HUD caché par `styles.css`. « Passer » a le focus dès la
+  première image ; lui ou Échap mènent droit à la photo.
+- **Celui qui bouge est flou** : touche, doigt posé ou glissé pendant que l'objectif est ouvert (`ouvert`, 3,3 s ;
+  `estUnMouvement()`). La photo est alors refaite, moyenne de cinq positions (`TREMBLES`) : flou léger, aucun point perdu. À
+  plusieurs, chacun ne voit que son propre flou (partage : #656).
+- **Sans séquence, droit à la photo** : mouvements réduits (images fixes : #656), photographe sans place (`chambre` nulle), modèles
+  absents, ou pas prêts 6 s après la fermeture de « Mission réussie ».
+- **Sons** `bouchon.mp3` et `tirette.mp3` : fabriqués par `node outils/sons/photographe.mjs` (calcul, CC0), coupés par « Sons du
+  jeu ». La tirette se referme hors champ : on l'entend, le geste n'est pas montré.
+- **Tests** : `tests/sequence.test.js`. Manifeste **0.90.0**. Socle et librairie : rien.
 
 ## Jouer sans compte, avec un pseudo (#677)
 
@@ -1476,6 +1498,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   avatar3d.js     tête de l'avatar sur le personnage 3D (#519) : couleurs, coupe, accessoire, tenue ; visage, yeux et
                   bouche des costumes de la photo (#653)
   photo.js        photo souvenir (#653) : réglage, tenue, places du groupe, choix du lieu et du cadre, textes du carton
+  sequence.js     séquence du photographe (#655) : plans, cadres, pose, sons, mouvement du joueur
 src/personnages.json  écrit par outils/blender/humains.py : fichier, animations (durée, foulée), triangles par matière
 src/photographe1880.json  écrit par outils/blender/photographe.py (#654) : gestes, places, pièces du photographe et de sa chambre
 src/scenes/        catalogue : <id>/plan.json par scène (limites, départ, obstacles, emplacements, texte, couleurs),
@@ -1486,11 +1509,12 @@ src/scene/vie.js          Babylon.js : vie de la ville (#494) : passants (instan
                           qui tanguent, pavillons, vapeurs et fumée, mouettes
 src/scene/vehicule.js     Babylon.js : ferry-boat (#492) et voiture à chevaux (#555)
 src/scene/circulation.js  Babylon.js : fiacres, charrettes, gabares et voiliers en circuit (#558), des instances
+src/scene/photographe.js  Babylon.js : photographe et chambre en bois (#655), gestes, verre dépoli
 src/scene/figurants.js    Babylon.js : humains figés dans une pose (#558) : voyageurs assis, cochers, matelots
 src/interface/commandes.js  écoute du clavier, de la souris et du toucher
 src/ecrans/       chargement, tutoriel (#581), conseil (bulles, #582), exploration (HUD en éléments séparés, mission, repères, bouton d'action, joystick), panneau (<dialog>),
                   interactions (dialogue, fiche, carnet et ses onglets, autour de moi), missions (mission confiée, étape,
-                  réussite et gains), menu, compagnon (tête, bouton, bulle, « Demander à Lou »)
+                  réussite et gains), photo et séquence du photographe, menu, compagnon (tête, bouton, bulle, « Demander à Lou »)
 src/apercu/       page d'aperçu du tutoriel dans l'admin (#580, apercu.html) : affichage, repères réglables
 src/partie.js     partie solo d'une mission (api.multijoueur.partie) : démarrer, vérifier, indice, reprendre, fin
                   (mission.terminee), quitter

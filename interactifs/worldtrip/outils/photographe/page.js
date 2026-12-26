@@ -18,6 +18,7 @@ import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
 import { TargetCamera } from '@babylonjs/core/Cameras/targetCamera';
 import { Scene } from '@babylonjs/core/scene';
 import { habiller } from '../../src/scene/photo.js';
+import { montrerGeste } from '../../src/scene/photographe.js';
 import { creerCiel } from '../../src/scene/ciel.js';
 import { reglagesCiel } from '../../src/logique/ciel.js';
 import { cadreDuGroupe, placesDuGroupe } from '../../src/logique/photo.js';
@@ -68,27 +69,8 @@ let groupe = null;
 
 /** Image du geste `geste` à `instant` s ; `cacher` : noms de matières ou de pièces ; `groupe` : les joueurs, devant l'objectif. */
 window.montrer = async ({ geste, instant = 0, cacher = [], groupe: avecGroupe = false }) => {
-    const { place, coiffe, pieces } = PHOTOGRAPHE.gestes[geste];
-    const racine = modeles.photographe.meshes[0];
-    racine.position.set(...place);
-    for (const { animationGroups } of Object.values(modeles)) {
-        for (const g of animationGroups) g.stop();
-        const g = animationGroups.find((a) => a.name === geste);
-        g.start(false);
-        g.goToFrame(g.from + instant * (g.to - g.from) / PHOTOGRAPHE.gestes[geste].duree);
-        g.pause();
-    }
-    const montrees = ['chambre', 'molette', 'depoli', ...pieces, ...(pieces.includes('chassis') ? ['tirette'] : [])];
-    for (const [modele, garder] of [
-        [modeles.photographe, (noms) => coiffe || !noms.some((n) => ['coiffe', 'ruban'].includes(n))],
-        [modeles.chambre, (noms) => noms.some((n) => montrees.includes(n))],
-    ]) {
-        for (const m of modele.meshes) {
-            // Une pièce de plusieurs matières est un nœud dont les maillages sont les enfants
-            const noms = [m.name, m.parent?.name, m.material?.name].filter(Boolean);
-            m.isVisible = garder(noms) && !noms.some((n) => cacher.includes(n));
-        }
-    }
+    modeles.photographe.meshes[0].position.set(...PHOTOGRAPHE.gestes[geste].place);
+    montrerGeste([modeles.photographe, modeles.chambre], geste, instant, cacher);
     if (avecGroupe && !groupe) {
         groupe = [];
         const tenues = ['costume', 'casquette', 'jupe'];

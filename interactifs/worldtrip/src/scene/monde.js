@@ -991,6 +991,9 @@ export async function creerMonde(canvas, {
         }
         avancerTour(dt);
         placer();
+        const prise = photo.image(dt); // séquence du photographe (#655) : sa caméra prend la place de celle du joueur
+        if (prise) viser(prise);
+        else if (camera.fov !== champ) camera.fov = champ;
         placerLointain(maintenant);
         placerAutres(maintenant);
         niveauxDetail();
@@ -999,9 +1002,11 @@ export async function creerMonde(canvas, {
             const v = 0.25 + 0.2 * Math.sin(maintenant / 600);
             for (const m of eaux) teinteEau.scaleToRef(v, m.emissiveColor);
         }
-        rendu.image(etat);
+        rendu.image(prise?.chambre ?? etat);
         eau.image(maintenant / 1000);
+        const remettre = prise && cacherPourPhoto({ oeil: prise.chambre, centre: prise.centre, autour: 5 });
         scene.render();
+        remettre?.();
         perf?.fin(maintenant, debit.cran.nom);
         const nouveau = debit.image(maintenant);
         if (nouveau) appliquer(nouveau);
@@ -1083,34 +1088,36 @@ export async function creerMonde(canvas, {
         reglageABord = null;
     }
 
+    /** Champ de la caméra du joueur (radians). */
+    const champ = camera.fov;
+    /** Caméra sur `prise` { oeil, cible, champ, proche } ; `proche` absent : le plan proche en cours. */
+    const viser = ({ oeil, cible, champ: angle, proche = camera.minZ }) => {
+        camera.position.set(oeil.x, oeil.y, oeil.z);
+        camera.setTarget(new Vector3(cible.x, cible.y, cible.z));
+        camera.fov = angle;
+        camera.minZ = proche;
+    };
     /** Une image hors de la boucle : depuis `prise` { oeil, cible, champ, centre } (photo souvenir, #653), ou la vue du joueur. */
     const rendreDepuis = (prise) => {
-        const avant = { position: camera.position.clone(), cible: camera.getTarget().clone(), champ: camera.fov };
-        if (prise) {
-            camera.position.set(prise.oeil.x, prise.oeil.y, prise.oeil.z);
-            camera.setTarget(new Vector3(prise.cible.x, prise.cible.y, prise.cible.z));
-            camera.fov = prise.champ;
-        }
+        const avant = { oeil: camera.position.clone(), cible: camera.getTarget().clone(), champ: camera.fov };
+        if (prise) viser(prise);
         placerLointain(performance.now());
         niveauxDetail();
         rendu.image(prise?.centre ?? etat);
         scene.render();
-        if (!prise) return;
-        camera.position.copyFrom(avant.position);
-        camera.setTarget(avant.cible);
-        camera.fov = avant.champ;
+        if (prise) viser(avant);
     };
     /**
      * Hors du champ de la photo : le joueur, son compagnon et les autres joueurs (ils y sont en costume), et ce qui passe entre
-     * l'appareil et le groupe ou tout contre lui. Rend la fonction qui les remet.
+     * l'appareil et le groupe ou tout contre lui, ou à moins de `autour` m de l'appareil. Rend la fonction qui les remet.
      */
-    const cacherPourPhoto = ({ oeil, centre }) => {
+    const cacherPourPhoto = ({ oeil, centre, autour = 0 }) => {
         const v = { x: centre.x - oeil.x, z: centre.z - oeil.z };
         const l = Math.hypot(v.x, v.z);
         const gene = (p) => {
             const d = ((p.x - oeil.x) * v.x + (p.z - oeil.z) * v.z) / l;
             const ecart = Math.abs((p.x - oeil.x) * v.z - (p.z - oeil.z) * v.x) / l;
-            return d > -1 && d < l + 2.5 && ecart < 4;
+            return (d > -1 && d < l + 2.5 && ecart < 4) || Math.hypot(p.x - oeil.x, p.z - oeil.z) < autour;
         };
         const noeuds = [racine, lou?.racine, ...[...autres.values()].map((a) => a.racine),
             ...[...(vieVille?.mobiles ?? []), bateau].filter((n) => n && gene(n.position))].filter((n) => n?.isEnabled(false));
@@ -1151,7 +1158,7 @@ export async function creerMonde(canvas, {
         teindre,
         /** Scène Babylon.js (essais : `window.worldtrip.jeu.monde.scene` avec `?debug`). */
         scene,
-        /** Photo souvenir de fin de mission (#653, src/scene/photo.js) : `preparer(tenues)`, `photographier(personnes, centre)`. */
+        /** Photo souvenir de fin de mission (#653) et séquence du photographe (#655) : src/scene/photo.js. */
         photo,
         /** Outil de mesure (#520, `?perf=1`) : `perf.releve()`, `perf.reprendre()` (outils/mesure/) ; null sinon. */
         perf,

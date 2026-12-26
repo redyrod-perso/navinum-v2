@@ -3,7 +3,11 @@
  * un appareil sans son, ne change rien au jeu. Sons coupés (`actif()` faux) : ils sont joués muets, si bien que regler() coupe et
  * remet aussitôt un son en cours (#676).
  */
-const FICHIERS = { elan: new URL('../sons/elan.mp3', import.meta.url).href };
+const FICHIERS = {
+    elan: new URL('../sons/elan.mp3', import.meta.url).href,
+    bouchon: new URL('../sons/bouchon.mp3', import.meta.url).href, // photographe de 1880 (#655)
+    tirette: new URL('../sons/tirette.mp3', import.meta.url).href,
+};
 const VOLUME = 0.5;
 /** Fondu (ms) d'un son coupé avant sa fin : pas de claquement. */
 const FONDU = 200;

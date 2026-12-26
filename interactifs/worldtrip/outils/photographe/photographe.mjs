@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
+import { PLANS } from '../../src/logique/sequence.js';
 
 const racine = fileURLToPath(new URL('../../', import.meta.url));
 const [sortie = path.join(tmpdir(), 'photographe-1880'), ...vues] = process.argv.slice(2);
@@ -57,14 +58,10 @@ const capturer = async (nom, cadre, largeur = 1280, hauteur = 720) => {
     console.log(`${nom}.jpg`);
 };
 const FORMATS = { ordinateur: [1280, 720], paysage: [812, 375], portrait: [375, 812] };
-/** Cadres des gestes : ceux des images validées par le porteur (#652) ; `portrait` : le même geste sur un téléphone tenu droit. */
-const CADRES = {
-    voile: { instant: 3.4, large: { oeil: [-2.5, 1.55, -2.1], cible: [0, 1.05, -0.25], angle: 0.5 }, portrait: { oeil: [-2.0, 1.5, -2.35], cible: [0, 1.0, -0.35], angle: 0.9 } },
-    mise_au_point: { instant: 2, large: { oeil: [-0.3, 1.44, -0.6], cible: [-0.045, 1.3, -0.14], angle: 0.6 }, portrait: { oeil: [-0.2, 1.46, -0.62], cible: [-0.04, 1.31, -0.16], angle: 1.1 } },
-    bouchon: { instant: 1.5, large: { oeil: [-0.75, 1.52, 1.2], cible: [0.12, 1.36, 0.22], angle: 0.5 }, portrait: { oeil: [-0.55, 1.5, 1.5], cible: [0.12, 1.38, 0.22], angle: 0.85 } },
-    chassis: { instant: 3.6, large: { oeil: [-1.15, 1.62, -0.95], cible: [0, 1.5, -0.3], angle: 0.62 }, portrait: { oeil: [-1.15, 1.62, -1.1], cible: [0, 1.45, -0.34], angle: 1.0 } },
-    pose: { instant: 2.4, large: { oeil: [-1.25, 1.42, 2.8], cible: [0.35, 1.27, 0.19], angle: 0.42 }, portrait: { oeil: [-0.75, 1.45, 3.05], cible: [0.36, 1.2, 0.19], angle: 0.72 } },
-};
+/** Instant capturé de chaque geste ; ses cadres sont ceux du jeu (src/logique/sequence.js). */
+const INSTANTS = { voile: 3.4, mise_au_point: 2, bouchon: 1.5, chassis: 3.6, pose: 2.4 };
+const enCadre = ({ oeil, cible, champ }) => ({ oeil, cible, angle: champ });
+const CADRES = Object.fromEntries(PLANS.map(({ geste, large, portrait }) => [geste, { instant: INSTANTS[geste], large: enCadre(large), portrait: enCadre(portrait) }]));
 
 try {
     const page = (await envoyer('Target.getTargets')).result.targetInfos.find((t) => t.type === 'page');

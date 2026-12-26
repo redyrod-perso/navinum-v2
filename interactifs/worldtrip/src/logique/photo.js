@@ -20,6 +20,15 @@ export const NEGATIF = Object.freeze({ largeur: 1200, hauteur: 900 });
 /** Champ vertical de l'appareil (radians). */
 export const CHAMP_PHOTO = 0.5;
 
+/**
+ * Qui a bougé pendant la pose (#655) : balancement léger, `cote` (m) et `angle` (radians), `poids` de chaque position dans la photo.
+ * Il reste le plus souvent en place : ses traits se lisent encore.
+ */
+export const TREMBLES = Object.freeze([
+    { cote: 0, angle: 0, poids: 5 }, { cote: -0.022, angle: -0.03, poids: 1 }, { cote: -0.01, angle: -0.015, poids: 1.5 },
+    { cote: 0.011, angle: 0.015, poids: 1.5 }, { cote: 0.024, angle: 0.03, poids: 1 },
+]);
+
 export const tenueDuGenre = (genre) => (genre === 'femme' ? 'jupe' : TENUE_PAR_DEFAUT);
 /** Tenue reçue d'un autre joueur, relue sans confiance. */
 export const lireTenue = (valeur) => (TENUES.includes(valeur) ? valeur : TENUE_PAR_DEFAUT);

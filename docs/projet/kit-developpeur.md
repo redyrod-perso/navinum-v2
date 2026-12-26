@@ -2643,6 +2643,13 @@ pièce manque sur l'image ; remettre à zéro la mesure de fluidité, sinon la q
 est un lien `download` vers un `Blob` : ni appel réseau, ni stockage. **Genre du profil** (`api.auth.genre()`) : il ne sert que
 sur l'appareil du joueur ; aux autres, n'envoyer que ce qu'il faut dessiner (ici la tenue).
 
+**Une courte séquence filmée dans la scène** (photographe de WorldTrip, #655) : les plans sont des données (`src/logique/sequence.js` :
+geste, cadres paysage et portrait, texte, sons) et une fonction pure donne l'état à l'instant `t` ; la boucle de rendu ne fait que
+l'afficher, l'animation est posée à l'instant voulu (`goToFrame()`), jamais laissée courir. « Passer » (bouton et Échap) dès la
+première image. Le temps vient des images rendues, plafonné : un onglet caché met en pause. Pièges : un mur peut couper le cadre
+(tester chaque plan à chaque lieu possible), compiler les matières avant la première image, et **un son de moins de 4 Ko est mis en
+`data:` par Vite, ce que la CSP refuse** : `assetsInlineLimit` dans `vite.config.js` le garde en fichier.
+
 **Un humain = une entrée de `personnages`** dans `humains.json` :
 
 | Clé | Rôle | Valeurs actuelles |

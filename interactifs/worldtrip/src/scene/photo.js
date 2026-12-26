@@ -3,12 +3,15 @@
  * dans la ville ; une image de la scène est prise par un autre point de vue, sur le canvas du jeu, et rendue au jeu qui en
  * fait un tirage (src/affichage/tirage.js). Où ils posent : src/logique/photo.js.
  *
- * Tout se passe dans une même tâche du navigateur (costumes montrés, caméra déplacée, rendu, copie, puis vue du joueur
+ * La prise se fait dans une même tâche du navigateur (costumes montrés, caméra déplacée, rendu, copie, puis vue du joueur
  * rendue de nouveau) : rien n'en est jamais vu à l'écran. Les modèles, hors du build, sont chargés à l'approche de la fin
- * d'une mission (`preparer()`) et rien n'en reste après la photo.
+ * d'une mission (`preparer()`). Ils restent, éteints, jusqu'à la fin de la **séance** : la séquence du photographe (#655) les
+ * montre, et la photo est refaite si un joueur a bougé ; `ranger()` enlève tout.
  */
 import { formesVisage, pieceDuCostume, teinteCostume } from '../logique/avatar3d.js';
-import { CHAMP_PHOTO, NEGATIF, choisirPlace, placesDuGroupe } from '../logique/photo.js';
+import { CHAMP_PHOTO, NEGATIF, TREMBLES, choisirPlace, placesDuGroupe } from '../logique/photo.js';
+import { prendreLePlan, sequenceA, sonsEntre } from '../logique/sequence.js';
+import { FICHIERS, installerPhotographe } from './photographe.js';
 import COSTUMES from '../costumes1880.json';
 import PHOTOGRAPHE from '../photographe1880.json';
 
@@ -17,6 +20,10 @@ const ATTENTE_MAX = 12000;
 const PAUSE = 120;
 /** Rendu plus grand que le négatif, puis réduit : bords lisses. Moins sur un téléphone (mémoire). */
 const FINESSE = { ordinateur: 2, mobile: 1.5 };
+/** Temps (s) le plus long compté entre deux images de la séquence : un appareil qui se fige ne saute pas un plan. */
+const PAS_SEQUENCE = 0.5;
+/** Plan le plus proche (m) de la caméra de la séquence : gros plan sur la loupe. */
+const PROCHE_SEQUENCE = 0.05;
 
 /**
  * Habille un modèle de costume (conteneur glTF) avec la tête d'un avatar : `apparence` (apparenceAvatar()) et `reglages`
@@ -78,6 +85,14 @@ export function creerPhoto({ scene, engine, canvas, rendu, lineaire, mobile, cha
     const reserve = new Map(); // tenue → promesses de conteneurs pas encore utilisés
     const demander = (tenue) => charger(COSTUMES[tenue].fichier);
     const prendre = (tenue) => reserve.get(tenue)?.shift() ?? demander(tenue);
+    let materiel = null; // promesse des deux modèles du photographe, pas encore utilisés
+    let film = null; // séquence en cours : { image(dt) → prise }
+    const jeter = (promesse) => promesse?.then((liste) => { for (const c of liste) c.dispose(); }).catch(() => {});
+    const demanderMateriel = () => {
+        const attente = Promise.all(FICHIERS.map(charger));
+        attente.catch(() => { if (materiel === attente) materiel = null; });
+        return attente;
+    };
 
     const pret = (maillages) => maillages.every((m) => m.isReady(true)
         && (!rendu.ombres || (m.subMeshes ?? []).every((s) => rendu.ombres.isReady(s, false, false))));
@@ -97,9 +112,32 @@ export function creerPhoto({ scene, engine, canvas, rendu, lineaire, mobile, cha
         }
     };
 
+    /** Disque d'ombre de `rayon` fois celui du personnage, sous `racine` : seulement sans ombres portées. */
+    const ombreSous = (racine, rayon = 1) => {
+        if (!disque || rendu.ombres) return [];
+        const ombre = disque.clone('photo-ombre', racine);
+        ombre.skeleton = null;
+        ombre.isVisible = true;
+        ombre.setEnabled(true);
+        // Une ombre, pas le disque clair du jeu, qui prend la couleur du sable
+        ombre.material = disque.material.clone('photo-ombre');
+        ombre.material.albedoColor = lineaire([30, 24, 18]);
+        ombre.material.transparencyMode = 2; // mélange (Material.MATERIAL_ALPHABLEND)
+        ombre.material.alpha = 0.35;
+        ombre.position.y = 0.03; // au-dessus des pavés d'un sol un peu en pente
+        ombre.scaling.scaleInPlace(rayon);
+        return [ombre];
+    };
+
     return {
-        /** Télécharge d'avance un modèle par tenue de la liste (une erreur ne compte pas : nouvel essai à la photo). */
-        preparer(tenues) {
+        /** Image de la séquence en cours (`dt` s depuis la dernière) : { oeil, cible, champ, proche, chambre, centre }, ou null (pas de séquence). */
+        image: (dt) => film?.image(dt) ?? null,
+        /**
+         * Télécharge d'avance un modèle par tenue de la liste (une erreur ne compte pas : nouvel essai à la photo), et le
+         * photographe avec `sequence`.
+         */
+        preparer(tenues, { sequence = false } = {}) {
+            if (sequence) materiel ??= demanderMateriel();
             for (const tenue of new Set(tenues)) {
                 if (reserve.get(tenue)?.length) continue;
                 const attente = demander(tenue);
@@ -108,18 +146,40 @@ export function creerPhoto({ scene, engine, canvas, rendu, lineaire, mobile, cha
             }
         },
         /**
-         * Photo de `personnes` [{ tenue, apparence, reglages }] près de `centre` { x, z } : promesse de { image (canvas 2D),
-         * position }. Rejette si aucune place n'est dégagée, si un modèle manque ou si le monde s'arrête.
+         * Photo de `personnes` [{ tenue, apparence, reglages }] près de `centre` { x, z } : promesse d'une séance
+         * { image (canvas 2D), position, refaire(bouges) → canvas (flous, les rangs de `bouges`), equipee (promesse : la séquence
+         * est possible), filmer({ surImage, surSon, surFin }) → arreter(), ranger() }. `sequence` faux : sans photographe. Rejette si
+         * aucune place n'est dégagée, si un modèle manque ou si le monde s'arrête.
          */
-        async photographier(personnes, centre) {
-            const place = choisirPlace({ centre, n: personnes.length, photographe: PHOTOGRAPHE, ...lieu() });
-            if (!place) throw new Error('aucune place dégagée pour la photo');
+        async photographier(personnes, centre, { sequence = false } = {}) {
+            const modelesPrets = sequence ? materiel ?? demanderMateriel() : null;
+            materiel = null;
+            modelesPrets?.catch(() => {}); // relue plus bas
             const conteneurs = [];
             const maillages = [];
             const disques = [];
             const racines = [];
             const communes = new Map();
+            const visibles = racines; // le photographe s'y ajoute quand il est prêt
+            let photographe = null;
+            let rangee = false;
+            const ranger = () => {
+                if (rangee) return;
+                rangee = true;
+                if (film?.racines === visibles) film = null;
+                if (arrete()) return;
+                rendu.retirer([...maillages, ...(photographe?.maillages ?? [])]);
+                for (const d of disques) {
+                    d.material?.dispose();
+                    d.dispose();
+                }
+                for (const c of conteneurs) c.dispose();
+                if (photographe) photographe.ranger();
+                else jeter(modelesPrets);
+            };
             try {
+                const place = choisirPlace({ centre, n: personnes.length, photographe: PHOTOGRAPHE, ...lieu() });
+                if (!place) throw new Error('aucune place dégagée pour la photo');
                 // Un à la fois : le pic de mémoire reste celui d'un seul modèle
                 for (const [i, ou] of placesDuGroupe(personnes.length).entries()) {
                     const p = personnes[i];
@@ -138,54 +198,128 @@ export function creerPhoto({ scene, engine, canvas, rendu, lineaire, mobile, cha
                     racine.position.set(x, lieu().sol(x, z), z);
                     racine.rotation.y = place.angle + ou.angle;
                     for (const g of conteneur.animationGroups) g.start(true);
-                    if (disque && !rendu.ombres) {
-                        const ombre = disque.clone(`photo-ombre-${i}`, racine);
-                        ombre.skeleton = null;
-                        ombre.isVisible = true;
-                        ombre.setEnabled(true);
-                        // Une ombre, pas le disque clair du jeu, qui prend la couleur du sable
-                        ombre.material = disque.material.clone(`photo-ombre-${i}`);
-                        ombre.material.albedoColor = lineaire([30, 24, 18]);
-                        ombre.material.transparencyMode = 2; // mélange (Material.MATERIAL_ALPHABLEND)
-                        ombre.material.alpha = 0.35;
-                        ombre.position.y = 0.03; // au-dessus des pavés d'un sol un peu en pente
-                        disques.push(ombre);
-                    }
+                    disques.push(...ombreSous(racine));
                     racines.push(racine);
                     maillages.push(...siens);
                 }
                 rendu.porter(maillages);
                 rendu.recevoir(maillages);
-                const prise = { oeil: place.oeil, cible: place.cible, champ: CHAMP_PHOTO, centre: { x: place.x, y: place.y, z: place.z } };
+                const groupe = [...racines];
+                const centreGroupe = { x: place.x, y: place.y, z: place.z };
+                const prise = { oeil: place.oeil, cible: place.cible, champ: CHAMP_PHOTO, centre: centreGroupe };
                 for (const fin = performance.now() + ATTENTE_MAX; ;) {
-                    if (instantane(racines, prise, () => pret(maillages) && disques.every((d) => d.isReady(true)))) break;
+                    if (instantane(groupe, prise, () => pret(maillages) && disques.every((d) => d.isReady(true)))) break;
                     if (performance.now() > fin) throw new Error('costumes pas prêts à temps');
                     await new Promise((r) => { setTimeout(r, PAUSE); });
                     if (arrete()) throw new Error('monde arrêté');
                 }
-                const image = document.createElement('canvas');
-                Object.assign(image, { width: NEGATIF.largeur, height: NEGATIF.hauteur });
-                try {
-                    const f = mobile ? FINESSE.mobile : FINESSE.ordinateur;
-                    engine.setSize(NEGATIF.largeur * f, NEGATIF.hauteur * f);
-                    // Dans la même tâche que le rendu : le canvas 3D ne garde pas son image au-delà
-                    const ctx = image.getContext('2d', { willReadFrequently: true });
-                    ctx.imageSmoothingQuality = 'high';
-                    instantane(racines, prise, () => ctx.drawImage(canvas, 0, 0, image.width, image.height));
-                } finally {
-                    engine.resize();
-                    rendre();
-                    finir();
-                }
-                return { image, position: { x: place.x, z: place.z } };
-            } finally {
-                if (!arrete()) {
-                    rendu.retirer(maillages);
-                    for (const d of disques) {
-                        d.material?.dispose();
-                        d.dispose();
+                /** Négatif : une image par position de `poses`, fondues ensemble selon leur `poids`. */
+                const exposer = (poses, decaler) => {
+                    const image = document.createElement('canvas');
+                    Object.assign(image, { width: NEGATIF.largeur, height: NEGATIF.hauteur });
+                    try {
+                        const f = mobile ? FINESSE.mobile : FINESSE.ordinateur;
+                        engine.setSize(NEGATIF.largeur * f, NEGATIF.hauteur * f);
+                        // Dans la même tâche que le rendu : le canvas 3D ne garde pas son image au-delà
+                        const ctx = image.getContext('2d', { willReadFrequently: true });
+                        ctx.imageSmoothingQuality = 'high';
+                        let total = 0;
+                        for (const pose of poses) {
+                            decaler?.(pose);
+                            total += pose.poids;
+                            ctx.globalAlpha = pose.poids / total; // moyenne pondérée de toutes les images
+                            instantane(groupe, prise, () => ctx.drawImage(canvas, 0, 0, image.width, image.height));
+                        }
+                    } finally {
+                        engine.resize();
+                        rendre();
+                        finir();
                     }
-                    for (const c of conteneurs) c.dispose();
+                    return image;
+                };
+                const image = exposer([{ poids: 1 }]);
+
+                const equiper = async () => {
+                    if (!modelesPrets || !place.chambre) return false;
+                    const modeles = await modelesPrets;
+                    if (arrete() || rangee) return false;
+                    photographe = installerPhotographe(scene, modeles, place.chambre, image);
+                    rendu.porter(photographe.maillages);
+                    rendu.recevoir(photographe.maillages);
+                    const [homme, chambre] = photographe.racines;
+                    disques.push(...ombreSous(homme), ...ombreSous(chambre, 1.4));
+                    // Matières compilées d'avance : pas d'à-coup à la première image
+                    for (const fin = performance.now() + ATTENTE_MAX; !pret(photographe.maillages);) {
+                        if (performance.now() > fin) return false;
+                        await new Promise((r) => { setTimeout(r, PAUSE); });
+                        if (arrete() || rangee) return false;
+                    }
+                    visibles.push(homme, chambre);
+                    return true;
+                };
+                const equipee = equiper().catch((e) => {
+                    console.warn('photographe absent :', e);
+                    return false;
+                });
+
+                return {
+                    image,
+                    position: { x: place.x, z: place.z },
+                    equipee,
+                    /** La même photo, un peu floue pour les joueurs de rang `bouges` : leur corps se balance pendant la pose. */
+                    refaire(bouges) {
+                        const avant = bouges.map((i) => ({ racine: groupe[i], x: groupe[i].position.x, z: groupe[i].position.z, angle: groupe[i].rotation.y }));
+                        const poser = ({ cote, angle }) => {
+                            for (const a of avant) {
+                                a.racine.position.x = a.x + Math.cos(place.angle) * cote;
+                                a.racine.position.z = a.z - Math.sin(place.angle) * cote;
+                                a.racine.rotation.y = a.angle + angle;
+                            }
+                        };
+                        try {
+                            return exposer(TREMBLES, poser);
+                        } finally {
+                            poser({ cote: 0, angle: 0 });
+                        }
+                    },
+                    /**
+                     * Joue la séquence sur l'écran du jeu : `surImage(etat)` à chaque image (sequenceA()), `surSon(nom)`, `surFin()` au
+                     * bout. Rend la fonction qui l'arrête et rend la caméra au joueur.
+                     */
+                    filmer({ surImage, surSon, surFin }) {
+                        let t = 0;
+                        let avant = -1;
+                        for (const r of visibles) r.setEnabled(true);
+                        const ici = {
+                            racines: visibles,
+                            image(dt) {
+                                t += Math.min(dt, PAS_SEQUENCE);
+                                const etat = sequenceA(t, PHOTOGRAPHE.gestes);
+                                photographe.montrer(etat.plan.geste, etat.instant);
+                                for (const nom of sonsEntre(avant, t, PHOTOGRAPHE.gestes)) surSon(nom);
+                                avant = t;
+                                surImage(etat);
+                                if (etat.fini) surFin();
+                                const rapport = canvas.clientWidth / Math.max(1, canvas.clientHeight);
+                                return { ...prendreLePlan(etat, place.chambre, rapport, lieu().vue), proche: PROCHE_SEQUENCE, chambre: place.chambre, centre: centreGroupe };
+                            },
+                        };
+                        film = ici;
+                        return () => {
+                            if (film === ici) film = null;
+                            if (arrete() || rangee) return;
+                            for (const r of visibles) r.setEnabled(false);
+                            finir();
+                        };
+                    },
+                    ranger,
+                };
+            } catch (e) {
+                ranger();
+                throw e;
+            } finally {
+                // Costumes demandés d'avance et pas utilisés (un joueur parti)
+                if (!arrete()) {
                     for (const liste of reserve.values()) for (const c of liste) c.then((reste) => reste.dispose()).catch(() => {});
                     reserve.clear();
                 }
