@@ -10,7 +10,8 @@
 - Non trouvé dans les sources (#658), donc dessin plausible : places des navires, des marchandises et des réverbères, forme des
   gares, maisons et arbres de la rive sud. Aucune grue : leur présence en 1880 n'est pas établie (les grues Titan sont plus tardives).
 Monuments (dessinés par outils/blender/monuments/) : #661 (Bourse, île Feydeau, Petite-Hollande, Sainte-Croix), #664
-(château, cathédrale), puis #665.
+(château, cathédrale), #665 (Graslin, place Royale,
+passage Pommeraye, escalier Sainte-Anne).
 """
 import math
 import os

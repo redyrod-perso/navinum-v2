@@ -1816,6 +1816,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Lot 9, partie 6/9 (#664) : Nantes vers 1880, monuments (2)** : château des ducs (cour fermée, sans la tour des Espagnols, sans les
   restaurations d'après 1880, douves à sec) et cathédrale, son chœur en chantier (échafaudages, grue, atelier des tailleurs de pierre) et sa
   silhouette au loin. Manifeste 0.77.0. Détail : `interactifs/worldtrip/README.md`, « Lot 9 ». **Socle : rien.**
+- **Lot 9, partie 7/9 (#665) : Nantes vers 1880, monuments (3)** : théâtre Graslin, place Royale et sa fontaine, passage Pommeraye que l'on
+  traverse, escalier Sainte-Anne que l'on monte. `rampes` du plan : escaliers et galeries dont le sol suit un profil exact. Manifeste 0.78.0.
+  Détail : `interactifs/worldtrip/README.md`, « Lot 9 ». **Socle : rien.**
 - **Bordeaux, finitions 1/2 (#584)** : deux tentes, une baraque et un abri ouvert sur les quais, d'après deux vues anciennes (section
   `abris` de `1880.json`) ; 28 voies au nom sans doute postérieur à 1880 restent tracées, sans nom ni plaque (`nom` nul dans `rues`).
   Manifeste 0.56.0. **Socle : rien.**

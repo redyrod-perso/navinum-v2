@@ -111,6 +111,48 @@ Au château, dessin plausible aussi : nombre et place des baies, chaussée de l'
 - Cathédrale de Nantes, façade principale, Gregor2806, 2011, CC0 :
   https://commons.wikimedia.org/wiki/File:Kathedrale_von_Nantes_Hauptfassade.jpg.
 
+**Graslin, place Royale, passage Pommeraye, escalier Sainte-Anne** (`theatre_graslin.py`, `place_royale.py`, `passage_pommeraye.py`,
+`escalier_sainte_anne.py`, #665) : même règle, images **regardées** seulement. Dessin plausible, faute de source : flancs du théâtre et nombre de
+marches du perron en 1880 (treize ici, quatorze à l'origine) ; devantures de la place Royale, gestes des statues et ordre des quatre affluents ; façades
+sur cour, nombre de marches et de statues du passage. **Escalier Sainte-Anne** : 122 marches selon la source, dont la partie basse, deux volées
+de part et d'autre du palier, a été refaite dans les années 1970 ; elle est ici une seule volée droite. La date de la statue est discutée (1851 ou 1871),
+avant 1880 dans les deux cas. Sources :
+
+- Théâtre Graslin, Wikipédia, consulté le 26/12/2026, CC BY-SA 4.0 (faits) :
+  https://fr.wikipedia.org/wiki/Th%C3%A9%C3%A2tre_Graslin ;
+- Vue du théâtre Graslin à Nantes, Rijksmuseum, 1833-1835, CC0 :
+  https://commons.wikimedia.org/wiki/File:Zicht_op_het_Th%C3%A9%C3%A2tre_Graslin_te_Nantes,_RP-P-1905-3509_(cropped).jpg ;
+- Théâtre Graslin, Avi1111 (Wikimedia Commons), 2017, CC BY-SA 4.0 (regardée, non copiée) :
+  https://commons.wikimedia.org/wiki/File:Th%C3%A9%C3%A2tre_Graslin_(2).jpg ;
+- Théâtre Graslin à Nantes, Olga.Mach (Wikimedia Commons), 2014, CC BY-SA 4.0 (regardée, non copiée) :
+  https://commons.wikimedia.org/wiki/File:Th%C3%A9%C3%A2tre_Graslin_%C3%A0_Nantes_-_Loire_Atlantique.jpg ;
+- Place Royale (Nantes), Wikipédia, consulté le 26/12/2026, CC BY-SA 4.0 (faits) :
+  https://fr.wikipedia.org/wiki/Place_Royale_(Nantes) ;
+- Nantes, place Royale (fonds Bertrand, BnF), Neurdein et autres photographes, 1865-1881, Domaine public :
+  https://commons.wikimedia.org/wiki/File:496_phot._en_6_albums,_don_du_baron_Bertrand_en_1894_-_btv1b8594569r_(0852_of_1046).jpg ;
+- Fontaine de la place Royale, Eusebius (Wikimedia Commons), 2008, CC BY 3.0 (regardée, non copiée) :
+  https://commons.wikimedia.org/wiki/File:Nantes_-_fontaine_de_la_Place_Royale.jpg ;
+- Place Royale, François de Dijon (Wikimedia Commons), 2019, CC BY-SA 4.0 (regardée, non copiée) :
+  https://commons.wikimedia.org/wiki/File:Nantes_-_Place_Royale_-_01.jpg ;
+- Passage Pommeraye, Wikipédia, consulté le 26/12/2026, CC BY-SA 4.0 (faits) :
+  https://fr.wikipedia.org/wiki/Passage_Pommeraye ;
+- Entrée du passage Pommeraye, rue Santeuil, Tgllyn (Wikimedia Commons), 2021, CC BY-SA 4.0 (regardée, non copiée) :
+  https://commons.wikimedia.org/wiki/File:Entr%C3%A9e_du_passage_Pommeraye_rue_Santeuil.jpg ;
+- Entrée du passage Pommeraye, rue de la Fosse, Tgllyn (Wikimedia Commons), 2021, CC BY-SA 4.0 (regardée, non copiée) :
+  https://commons.wikimedia.org/wiki/File:Entr%C3%A9e_du_passage_Pommeraye_rue_de_La_Fosse.jpg ;
+- Passage Pommeraye, vu du haut, Loïc LLH (Wikimedia Commons), 2012, CC BY-SA 3.0 (regardée, non copiée) :
+  https://commons.wikimedia.org/wiki/File:Passage_Pommeraye_haut.JPG ;
+- Escalier du passage Pommeraye, JS73 (Wikimedia Commons), 2005, CC BY-SA 3.0 (regardée, non copiée) :
+  https://commons.wikimedia.org/wiki/File:Passage-pommeraye-2.jpg ;
+- Quai Marquis-d'Aiguillon : escalier et statue Sainte-Anne, Wikipédia, consulté le 26/12/2026, CC BY-SA 4.0 (faits) :
+  https://fr.wikipedia.org/wiki/Escalier_Sainte-Anne ;
+- Escalier Sainte-Anne vu du quai Marquis-d'Aiguillon, Rehtse (Wikimedia Commons), 2015, CC BY-SA 4.0 (regardée, non copiée) :
+  https://commons.wikimedia.org/wiki/File:Nantes_-_France_-_Escalier_Sainte-Anne_vu_du_quai_Marquis-d%27Aiguillon.jpg ;
+- Escalier Sainte-Anne vu du haut, Rehtse (Wikimedia Commons), 2015, CC BY-SA 4.0 (regardée, non copiée) :
+  https://commons.wikimedia.org/wiki/File:Nantes_-_France_-_Escalier_Sainte-Anne_vu_du_haut.jpg ;
+- Statue de sainte Anne, Rehtse (Wikimedia Commons), 2015, CC BY-SA 4.0 (regardée, non copiée) :
+  https://commons.wikimedia.org/wiki/File:Nantes_-_France_-_Statue_Saint-Anne.JPG.
+
 **Grande scène « Bordeaux vers 1880 »** (`outils/blender/bordeaux.py`, modèles et terrains de `ressources/`, publiés hors
 Git, #551) : mêmes données, même licence et même partage que Marseille (extrait `outils/ign/bordeaux/extrait.json`, rues
 `voies.json`) : **Source : IGN, BD TOPO, RGE ALTI, BD ORTHO, Licence Ouverte Etalab 2.0**. Le pont de pierre

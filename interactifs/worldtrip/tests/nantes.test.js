@@ -1,5 +1,5 @@
 /*
- * Grande scène « Nantes vers 1880 » (#659, #660, #661, #664) : bras de la Loire et bas de l'Erdre rouverts, île Feydeau entourée d'eau,
+ * Grande scène « Nantes vers 1880 » (#659, #660, #661, #664, #665) : bras de la Loire et bas de l'Erdre rouverts, île Feydeau entourée d'eau,
  * reconstitution, quais, ponts, port, chemin de fer et monuments faits à la main. Les
  * terrains sont écrits ici par Python à partir de l'extrait versionné (sans Blender ni ressources hors Git), puis on y marche
  * comme dans le jeu.
@@ -22,7 +22,7 @@ import { destinationsDepuis } from '../src/logique/ferry.js';
 import { projeterSurTrace } from '../src/logique/ligne.js';
 import { PORTEE } from '../src/logique/proximite.js';
 import { lireQuartiers, quartierDe, quartiersFermes } from '../src/logique/quartiers.js';
-import { dansPolygone, fusionnerReliefs, hauteurSol, lireTerrain } from '../src/logique/terrain.js';
+import { dansPolygone, fusionnerReliefs, hauteurSol, lireRampes, lireTerrain } from '../src/logique/terrain.js';
 import { chemin, commandeVers, nouveauTrajet, suivreTrajet } from '../src/logique/trajet.js';
 
 const lire = (chemin_) => JSON.parse(readFileSync(new URL(chemin_, import.meta.url), 'utf8'));
@@ -53,7 +53,7 @@ b = max(d['bassin'], key=len)
 print(json.dumps({'bassin': b, 'cale': terrain.bord_de_cale(d['cales'][0], b), 'rives': retouches.aretes(b), 'batiments': d['batiments'],
     'sur_l_eau': [x['emprise'] for x in d['batiments'] if retouches.touche_l_eau(x['emprise'], b)]}))`);
     const lus = plan.quartiers.map((q) => lireTerrain(readFileSync(path.join(dossier, path.basename(q.terrain)))));
-    terrains = { relief: fusionnerReliefs(lus.map((t) => t.relief)), obstacles: lus.flatMap((t) => t.obstacles) };
+    terrains = { relief: { ...fusionnerReliefs(lus.map((t) => t.relief)), rampes: lireRampes(plan.rampes) }, obstacles: lus.flatMap((t) => t.obstacles) };
 }
 const obstacles = terrains ? indexer(obstaclesAuSol([...terrains.obstacles, { nom: 'mer', mer: terrains.relief }])) : [];
 const { limites } = plan;
@@ -396,7 +396,7 @@ test('monuments de Nantes : à la place des bâtiments de l’IGN, sans en cheva
     }
     // Sans la partie ouest de la Bourse, ajoutée de 1889 à 1891 : la place est ouverte
     assert.ok(libre(-76, 53, RAYON, obstacles), 'aile de 1891 encore là');
-    for (const [nom, x, z] of [['ouest de la Bourse', -76, 53], ['portail de Sainte-Croix', 257, -238], ['rue Kervégan', 90, 80], ['quai Turenne', 110, 125], ['devant la halle', -27, 152], ['portail de la cathédrale', 505, -563], ['chevet en chantier', 636, -592], ['devant la porte du château', 566, -351], ['quai du château', 650, -270]]) {
+    for (const [nom, x, z] of [['ouest de la Bourse', -76, 53], ['portail de Sainte-Croix', 257, -238], ['rue Kervégan', 90, 80], ['quai Turenne', 110, 125], ['devant la halle', -27, 152], ['portail de la cathédrale', 505, -563], ['chevet en chantier', 636, -592], ['devant la porte du château', 566, -351], ['quai du château', 650, -270], ['perron de Graslin', -341, -8], ['devant la fontaine', -60, -139], ['porche de la rue Santeuil', -197, -55], ['porche de la rue de la Fosse', -96, -8]]) {
         assert.ok(libre(x, z, RAYON, obstacles) && !dansLEau(x, z), `${nom} : point occupé`);
         assert.ok(chemin(plan.depart, { x, z }, { obstacles, limites, portee: PORTEE }), `${nom} : aucun chemin`);
     }
@@ -432,15 +432,55 @@ test('château et cathédrale en 1880 : cour fermée, sans la tour des Espagnols
     marcher({ x: 546, z: -369 }, { x: 576, z: -348 });
 });
 
+test('escalier Sainte-Anne et passage Pommeraye : on monte et on descend sans accroc, les côtés arrêtent, le relief ne perce pas', { skip: absent }, () => {
+    const cles = ['id', 'de', 'a', 'largeur', 'profil'];
+    assert.deepEqual(plan.rampes, retouches.rampes.map((r) => Object.fromEntries(cles.map((k) => [k, r[k]]))), 'plan.json et 1880.json');
+    const grille = { ...terrains.relief, rampes: [] };
+    for (const r of retouches.rampes) {
+        const { lg, ux, uz } = surLePont(r, 0, 0);
+        const place = (t, v = 0) => ({ x: r.de[0] + ux * t - uz * v, z: r.de[1] + uz * t + ux * v });
+        assert.equal(r.profil[0][0], 0);
+        assert.ok(Math.abs(r.profil.at(-1)[0] - lg) < 0.2, `${r.id} : profil de ${r.profil.at(-1)[0]} m pour ${lg.toFixed(1)} m`);
+        // Aux deux bouts, le sol rejoint la rampe ; entre eux, il reste dessous, d'un garde-corps à l'autre
+        for (const v of [-0.45, 0, 0.45].map((f) => f * r.largeur)) {
+            for (const [dedans, dehors] of [[0.05, -0.05], [lg - 0.05, lg + 0.05]]) {
+                const marche = Math.abs(sol(place(dedans, v)) - sol(place(dehors, v)));
+                assert.ok(marche < 0.35, `${r.id} : marche de ${marche.toFixed(2)} m au bout`);
+            }
+            for (let t = 1; t < lg - 1; t += 0.5) {
+                const p = place(t, v);
+                assert.ok(hauteurSol(grille, p.x, p.z) < sol(p) + 0.12, `${r.id} : le relief perce à ${t} m, ${v.toFixed(1)} m de l'axe`);
+            }
+        }
+        // À pied, dans les deux sens (la statue est sur l'axe, en haut de l'escalier)
+        const [haut, bas] = [place(-1.5, 2.2 * (r.monument === 'escalier-sainte-anne')), place(lg + 1.5)];
+        assert.ok(sol(haut) - sol(bas) > 8, `${r.id} : ${(sol(haut) - sol(bas)).toFixed(1)} m de dénivelé`);
+        marcher(haut, bas);
+        marcher(bas, haut);
+        for (let t = 9; t < lg; t += 6) {
+            for (const cote of [-1, 1]) {
+                const arret = avancer(place(t), { x: -uz * cote * 15, z: ux * cote * 15 }, obstacles, limites);
+                assert.ok(Math.abs(surLePont(r, arret.x, arret.z).v) < r.largeur / 2, `${r.id} : on sort par le côté à ${t} m`);
+            }
+        }
+    }
+    // Le palier de 1857 est plat, à mi-pente
+    const [escalier] = retouches.rampes;
+    const palier = [38, 40].map((t) => escalier.profil.findIndex(([d]) => d >= t));
+    assert.equal(palier[0], palier[1]);
+    assert.equal(escalier.profil[palier[0]][1], escalier.profil[palier[0] - 1][1]);
+});
+
 /** Dessine les monuments sans Blender : un atelier qui compte les faces, les figures et relève les hauteurs. */
 const dessin = `import villes
 villes.choisir('nantes')
 import collections, importlib, math, terrain
 sys.path.insert(0, ${JSON.stringify(new URL('../outils/blender/monuments/', import.meta.url).pathname)})
-import formes, ordonnance as o, gothique as go, ile_feydeau as ile, eglise_sainte_croix as croix
+import formes, ordonnance as o, gothique as go, ile_feydeau as ile, eglise_sainte_croix as croix, place_royale as royale
 d, _ = terrain.charger()
 appels = collections.Counter()
-for module, nom in ((o, 'colonne'), (o, 'statue'), (ile, 'visage'), (croix, 'ange'), (formes, 'echafaudage'), (go, 'fleche')):
+for module, nom in ((o, 'colonne'), (o, 'statue'), (ile, 'visage'), (croix, 'ange'), (formes, 'echafaudage'), (go, 'fleche'),
+                    (royale, 'assise'), (royale, 'couchee'), (royale, 'genie')):
     def compter(*a, _f=getattr(module, nom), _n=nom, **k):
         appels[_n] += 1
         return _f(*a, **k)
@@ -448,6 +488,7 @@ for module, nom in ((o, 'colonne'), (o, 'statue'), (ile, 'visage'), (croix, 'ang
 class Atelier:
     def __init__(s, m, detail):
         s.monument, s.detail, s.terrain, s.relief = m, detail, terrain, d['relief']
+        s.rampe = next((r for r in d['rampes'] if r['monument'] == m['id']), None)
         s.triangles, s.matieres, s.pts, s.fautes = 0, set(), [], 0
     def rgb(s, h, f=1):
         return tuple(min(1, int(h[i:i + 2], 16) / 255 * f) for i in (1, 3, 5)) + (1,)
@@ -475,16 +516,20 @@ print(json.dumps(res))`;
 test('monuments de Nantes dessinés : faces valides, colonnes et statues comptées, budget ; quelques maisons penchent un peu', { skip: absent }, () => {
     const r = python(dessin);
     assert.equal(Object.keys(r).length, 2 * retouches.monuments.length);
-    const total = { q1: 0, q4: 0 };
+    const total = { q1: 0, q2: 0, q3: 0, q4: 0 };
+    const quartier = { 'chateau-des-ducs': 'q4', 'cathedrale-saint-pierre': 'q4', 'theatre-graslin': 'q3', 'place-royale': 'q3', 'passage-pommeraye': 'q3', 'escalier-sainte-anne': 'q2' };
     for (const [id, m] of Object.entries(r)) {
         assert.equal(m.fautes, 0, `${id} : faces invalides`);
         assert.deepEqual(m.inconnues, [], `${id} : matière absente de TEXTURES`);
         if (id.endsWith('-allege')) assert.ok(m.triangles < 3000, `${id} : ${m.triangles} triangles`);
-        else total[['chateau-des-ducs', 'cathedrale-saint-pierre'].includes(id) ? 'q4' : 'q1'] += m.triangles;
+        else total[quartier[id] ?? 'q1'] += m.triangles;
     }
     // Bordeaux : 105 000 pour ses dix monuments ; ici, 46 maisons à façades sur rue en font l'essentiel
-    assert.ok(total.q1 < 90000 && total.q4 < 30000, `${JSON.stringify(total)} triangles`);
+    assert.ok(total.q1 < 90000 && total.q2 < 5000 && total.q3 < 45000 && total.q4 < 30000, `${JSON.stringify(total)} triangles`);
     assert.deepEqual(r['palais-de-la-bourse'].appels, { colonne: 14, statue: 14 }, 'quatre colonnes et quatre marins, dix colonnes et dix statues');
+    assert.deepEqual(r['theatre-graslin'].appels, { colonne: 8, statue: 8 }, 'huit colonnes, huit Muses');
+    assert.deepEqual(r['place-royale'].appels, { assise: 1, couchee: 4, genie: 8, statue: 1 }, 'la Loire, quatre affluents, huit génies, Nantes');
+    assert.equal(r['escalier-sainte-anne'].appels.statue, 2, 'sainte Anne et la Vierge enfant');
     assert.ok(r['maisons-de-feydeau'].appels.visage >= 46, 'au moins un visage par maison');
     assert.equal(r['eglise-sainte-croix'].appels.ange, 8);
     assert.ok(Math.abs(r['eglise-sainte-croix'].haut - 45) < 2, `Sainte-Croix : ${r['eglise-sainte-croix'].haut} m`);

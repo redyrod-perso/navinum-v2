@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.77.0",
+  "version": "0.78.0",
   "editeur": "Navinum",
   "description": "Voyage dans le temps et explore une ville en 3D. Parle aux habitants, aide-les dans leurs missions et remplis ton carnet de monuments et d'objets. En solo, ou jusqu'à 8 voyageurs.",
   "source_type": "html5",
@@ -258,9 +258,9 @@
           "sha256": "216ee97a03c463e94cbb26c116556d7131253c687b77fff2de17c08b337d9d4b"
         },
         "images/nantes-carte.webp": {
-          "fichier": "nantes-carte-377f3e51.webp",
-          "taille": 290712,
-          "sha256": "377f3e519285cabb522bc68b92ccc0b9b6b3a2a547df5688d5afe5f66ecc1ab6"
+          "fichier": "nantes-carte-72b5ba88.webp",
+          "taille": 291528,
+          "sha256": "72b5ba889a119c29442dcacc8857316fa99ef32f21a0d8fee46fac09159a92fb"
         },
         "modeles/ancien.glb": {
           "fichier": "ancien-5f2a7cc3.glb",
@@ -378,44 +378,44 @@
           "sha256": "d2570d0ad0823a2d8e74bd805b01cf9ba7cc17f9a305e43e1324dcbfdbbd913f"
         },
         "modeles/nantes-q1-allege.glb": {
-          "fichier": "nantes-q1-allege-680d4363.glb",
-          "taille": 1204892,
-          "sha256": "680d43635f4c9a33fae59e8173809324f84c331de424ec0ebd5794134d5e32b6"
+          "fichier": "nantes-q1-allege-cecffb4b.glb",
+          "taille": 1204652,
+          "sha256": "cecffb4b576ef9c3ff74fb8f939f6d7fa690c11e9eb6d85ea709b0c722fe3dba"
         },
         "modeles/nantes-q1.glb": {
-          "fichier": "nantes-q1-0434d386.glb",
-          "taille": 9524484,
-          "sha256": "0434d386eb038a6b443b13f6bd385d7ad11d36512b4cbfc8b4f7148ee0e34558"
+          "fichier": "nantes-q1-5bf282e3.glb",
+          "taille": 9525888,
+          "sha256": "5bf282e3925eb8eb52a48e830bbc6bfcf9a07ee6eab7d77cdf1034f017219bcf"
         },
         "modeles/nantes-q2-allege.glb": {
-          "fichier": "nantes-q2-allege-f52b054f.glb",
-          "taille": 1076020,
-          "sha256": "f52b054f5d9983797b81e5aa35c52c156cb93c1892969106c55403ea8f26d0a1"
+          "fichier": "nantes-q2-allege-17af0d86.glb",
+          "taille": 1085364,
+          "sha256": "17af0d86a1e5c975991fa30dded7aedd38c6a2d661732e800c1649a9c676f3fe"
         },
         "modeles/nantes-q2.glb": {
-          "fichier": "nantes-q2-4d87033c.glb",
-          "taille": 3978200,
-          "sha256": "4d87033ca69a706b929d22d8a1f272308ba4ddaaaf1a2afe4bbc33ac29fdcd3e"
+          "fichier": "nantes-q2-aaf4139a.glb",
+          "taille": 4156696,
+          "sha256": "aaf4139a4f7357d576e88503ea65b447f313414cc511bef73182514b0c01a15c"
         },
         "modeles/nantes-q3-allege.glb": {
-          "fichier": "nantes-q3-allege-a27d2dae.glb",
-          "taille": 794816,
-          "sha256": "a27d2daea96afcc497ebec8de0aba5b3deee36ac50a702a6310efae4115adce0"
+          "fichier": "nantes-q3-allege-ae5841d1.glb",
+          "taille": 795688,
+          "sha256": "ae5841d1967c2be6750fec95b238377b02c88bb46fac62115815a1926ea8517b"
         },
         "modeles/nantes-q3.glb": {
-          "fichier": "nantes-q3-3c3bd459.glb",
-          "taille": 2848648,
-          "sha256": "3c3bd45948b6e985869c51009e47542264116703851c4f6654ac4cb7351f01b0"
+          "fichier": "nantes-q3-327a2737.glb",
+          "taille": 4996700,
+          "sha256": "327a27370660bc6f3162e8a4bac1053e60b57956782ff0bb84bcb4b234a8ef63"
         },
         "modeles/nantes-q4-allege.glb": {
-          "fichier": "nantes-q4-allege-dae02146.glb",
-          "taille": 767116,
-          "sha256": "dae021465a3cbddbe5c67101bc6966fc53ab251d9a931cf8c7f07d908ea037d7"
+          "fichier": "nantes-q4-allege-b680780e.glb",
+          "taille": 766812,
+          "sha256": "b680780e9032141e576aa3e44d2d1bc1b9195a2e60acd8280e4f641779414572"
         },
         "modeles/nantes-q4.glb": {
-          "fichier": "nantes-q4-f0fa2a9f.glb",
-          "taille": 4553748,
-          "sha256": "f0fa2a9fb2441f56787432d43f5d8af8f487fe471815c88bad3fd38b533b21e0"
+          "fichier": "nantes-q4-6795b7c4.glb",
+          "taille": 4553440,
+          "sha256": "6795b7c4472fb73a29e4b8abc68af00d386585cc88200a975793885b6c215ad2"
         },
         "modeles/personnage.glb": {
           "fichier": "personnage-309d2058.glb",
@@ -463,19 +463,19 @@
           "sha256": "24340fe0371c55ae53d55df88fb152d79754104d0da6c5d6a47c72cc36ad9411"
         },
         "terrains/nantes-q1.bin": {
-          "fichier": "nantes-q1-38d4ef41.bin",
+          "fichier": "nantes-q1-9ec1ab74.bin",
           "taille": 67943,
-          "sha256": "38d4ef41bfdbe5c532871f108a52850d1633da85642a252193733859970814e6"
+          "sha256": "9ec1ab748a1c7e552eb85659aa20d9ce98cc282e8a1abfde719a764d5af4f704"
         },
         "terrains/nantes-q2.bin": {
-          "fichier": "nantes-q2-0ed95692.bin",
-          "taille": 102664,
-          "sha256": "0ed9569298b0277fde469190e4249bef03b00dd48efb6d9e095cc1390e496e85"
+          "fichier": "nantes-q2-4e559ef6.bin",
+          "taille": 103567,
+          "sha256": "4e559ef69e886bc525058ec0df1751eff2d480827736d54c3c3b09d2d9a71125"
         },
         "terrains/nantes-q3.bin": {
-          "fichier": "nantes-q3-39425838.bin",
-          "taille": 42397,
-          "sha256": "3942583824461abe76c3485c5c3d363c98b6def763b1407d612357fa5015ac20"
+          "fichier": "nantes-q3-79402966.bin",
+          "taille": 43679,
+          "sha256": "79402966a6e0601b9be5649f71c6c1cef0850918291cad0acfc540e1e349a0f2"
         },
         "terrains/nantes-q4.bin": {
           "fichier": "nantes-q4-20602916.bin",

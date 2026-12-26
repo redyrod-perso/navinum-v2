@@ -26,7 +26,7 @@ import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 
 import { PAS_MAX, VITESSE_COURSE, degager, obstaclesAuSol, pasPersonnage, sansObjetsRamasses } from '../logique/deplacement.js';
 import {
-    DISTANCE_MAX, PLAN_PROCHE, TANGAGE_MAX, directionRecul, lisserMontee, lisserZoom, monteeVoulue, obstaclesPourCamera, placerCamera, planProche, reculDepart, regardReleve, reculLibre, suivreRecul, tangageVue,
+    DISTANCE_MAX, PLAN_PROCHE, TANGAGE_MAX, directionRecul, lisserMontee, lisserZoom, monteePente, monteeVoulue, obstaclesPourCamera, placerCamera, planProche, reculDepart, regardReleve, reculLibre, suivreRecul, tangageVue,
     visee,
 } from '../logique/camera.js';
 import {
@@ -37,7 +37,7 @@ import { chemin, commandeVers, nouveauTrajet, suivreTrajet } from '../logique/tr
 import { progresModeles } from '../logique/chargement.js';
 import { departDuRang, pointPres } from '../logique/equipe.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT, obstaclesDeDestination, pieceVisible } from '../logique/voyage.js';
-import { fusionnerReliefs, hauteurSol, lireTerrain } from '../logique/terrain.js';
+import { fusionnerReliefs, hauteurSol, lireRampes, lireTerrain } from '../logique/terrain.js';
 import { avecObstacle, indexer } from '../logique/grille.js';
 import { estCache } from '../logique/vue.js';
 import { RECUL_DRONE, creerDrone, vueDeDrone, vueDegagee } from '../logique/drone.js';
@@ -212,7 +212,8 @@ export async function creerMonde(canvas, {
     const { points, ramasses, fermes: fermesDeDepart, vehicule: ferry } = await contenu();
     const pnjs = pnjsDe(points);
     const voyageurs = voyageursDe(ferry);
-    const relief = fusionnerReliefs(lus.map((t) => t.relief));
+    const grille = fusionnerReliefs(lus.map((t) => t.relief));
+    const relief = grille && planDeBase.rampes ? { ...grille, rampes: lireRampes(planDeBase.rampes) } : grille;
     const plan = relief
         ? { ...planDeBase, obstacles: [...planDeBase.obstacles, ...lus.flatMap((t) => t.obstacles), { nom: 'mer', mer: relief }] }
         : planDeBase;
@@ -871,7 +872,10 @@ export async function creerMonde(canvas, {
         // recalculé pour le tangage affiché, et raccourci en douceur (camera.js VITESSE_APPROCHE)
         const depuis = visee(etat);
         const dt = precedente ?? 0;
-        montee = lisserMontee(montee, monteeVoulue(depuis, vue, plane.distance, obstaclesCamera, mobiles), dt, { reduit: mouvementsReduits });
+        // Elle monte aussi quand le sol remonte derrière lui (descente d'un escalier, #665)
+        const pente = aBordIci() ? 0 : monteePente(depuis, vue, plane.distance, sol);
+        const monter = Math.max(pente, monteeVoulue(depuis, vue, plane.distance, obstaclesCamera, mobiles));
+        montee = lisserMontee(montee, monter, dt, { reduit: mouvementsReduits });
         const cam = { ...vue, tangage: Math.min(TANGAGE_MAX, vue.tangage + montee) };
         const voulu = reculLibre(depuis, directionRecul(cam), plane.distance, obstaclesCamera, mobiles);
         recul = suivreRecul(recul, voulu, plane.distance, dt, { reduit: mouvementsReduits });

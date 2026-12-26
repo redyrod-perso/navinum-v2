@@ -210,6 +210,17 @@ Avec le château et la cathédrale (#664) :
   solides une à une les cordes et les perches.
 - **Juger un monument** : les rendus du `.glb` dans Blender, au soleil, montrent mieux que le jeu une façade ou une bande de mâchicoulis.
 
+Avec Graslin, la place Royale, le passage et l'escalier (#665) :
+
+- **Escalier ou galerie où l'on marche** (`rampes`) : le relief au pas de 10 m ne sait faire ni un palier ni une volée étroite. Donnez l'axe, la
+  largeur et le `profil` ([[m, altitude], …]), nommez le `monument` qui la dessine (`blender/monuments/rampes.py` : marches, murets), et
+  **recopiez-la dans `rampes` du plan** : le jeu suit ce profil exact. La chaîne abaisse le relief dessous et pose les garde-corps. Les
+  deux bouts doivent rejoindre le sol voisin. Si le relief perce au pied d'une volée raide, augmentez `creux`.
+- **Comptez les marches avant de retoucher le relief** : 122 marches de 16 cm font 19,5 m, juste le dénivelé de l'IGN à Sainte-Anne.
+- **Passage à travers un îlot** : ôtez les bâtiments traversés, redonnez-les en `pieces` de part et d'autre de la galerie. Les verrières
+  sont souvent des bâtiments à part dans la BD TOPO : elles donnent l'axe et les largeurs.
+- **Façades ordonnancées** (`blender/monuments/immeubles.py`) : une pièce par immeuble, `facades` : les côtés qui donnent sur une rue.
+
 Avec les rues (#663) :
 
 - **Classer toutes les voies** : chaque nom de `voies.json` va dans `noms` ou dans `absentes`, un test refuse un oubli. Cherchez d'abord un livre

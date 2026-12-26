@@ -1011,6 +1011,8 @@ inchangés). Manifeste **0.25.3**.
 - **Montée contre un mur** (`monteeVoulue()`, `lisserMontee()`) : si un mur laisse moins de 1,6 m de recul
   (`RECUL_COURT`), la caméra monte par pas (jusqu'à `TANGAGE_MAX`) au premier tangage qui dégage la vue, en ~0,4 s ;
   le recul est toujours recalculé pour le tangage affiché.
+- **Montée dans une pente** (`monteePente()`, #665) : en descendant un escalier, le sol remonte derrière le personnage ; la
+  caméra monte de ce qu'il faut pour rester à 1 m au-dessus de lui (`GARDE_SOL`), avec le même lissage.
 - **Personnage** (`src/logique/deplacement.js`) : à chaque petit pas bloqué, `avancer()` garde, parmi le pas tourné de
   22,5°, 45° ou 67,5° (raccourci d'autant) et ses parts en x et en z, le pas libre qui avance le plus : on **longe un
   mur de biais** au lieu de s'y arrêter (avant, pousser à 30° contre une façade de biais bloquait net), et l'on
@@ -2681,3 +2683,21 @@ On ne visite ni l'un ni l'autre.
 Poids : seul le `q4` change, de 2,8 à **4,6 Mo** en détaillé (0,8 Mo allégé) ; silhouettes de Nantes : 105 Ko. Fluidité (mêmes conditions) :
 60 i/s sur ordinateur en cran « haute » (carte graphique 10 à 11 ms, 214 à 354 k triangles), 30 i/s en téléphone approché, cran « basse »
 (3 à 7 ms, 49 à 110 k triangles).
+
+## Lot 9, partie 7/9 : Nantes, monuments (3) : Graslin, place Royale, passage Pommeraye, escalier Sainte-Anne (#665)
+
+Même méthode qu'en parties 3 et 6. Deux de ces lieux se parcourent à pied.
+
+- **Théâtre Graslin** (`theatre_graslin.py`) : perron de treize marches, huit colonnes corinthiennes, huit Muses. On n'y entre pas.
+- **Place Royale** (`place_royale.py`) : sept blocs à façades régulières (`immeubles.py` : boutiques et entresol, balcon, étages, lucarnes) et la
+  fontaine de 1865 : Nantes en marbre, la Loire, quatre affluents et huit génies sur des dauphins en bronze.
+- **Passage Pommeraye** (`passage_pommeraye.py`) : **on le traverse**, de la rue Santeuil à la rue de la Fosse, 8,4 m plus bas : galerie à arcs
+  doubleaux, escalier de bois entre ses statues porte-lumière, galerie de 44 m. Verrières réduites à leurs fers (pas de matière transparente).
+- **Escalier Sainte-Anne** (`escalier_sainte_anne.py`) : 122 marches du quai à la butte, palier à mi-hauteur, statue de sainte Anne en haut. La
+  voie ferrée du jeu s'arrête avant l'escalier : aucun train ne passe sous le palier.
+- **`rampes`**, nouveauté du moteur, en donnée du plan : bandes droites dont le sol suit un `profil` exact au lieu de la grille de
+  10 m (`lireRampes()`, `hauteurSol()` de `src/logique/terrain.js`). Une scène sans `rampes` ne change pas. Format : `outils/ign/retouches.py`.
+- **Caméra en descente**, dans toutes les scènes : elle monte pour rester au-dessus des marches (`monteePente()`) ; elle passait dessous.
+- **Lieux** de la carte : le passage et l'escalier sont à leur pied, tournés vers eux.
+- **Tests** : `tests/terrain.test.js` (profil, biais, bouts), `tests/camera.test.js` (descente) et `tests/nantes.test.js` (montée et descente à pied, côtés fermés, le relief ne perce
+  pas, colonnes et statues comptées, budget). Manifeste **0.78.0**. Socle et librairie : rien.

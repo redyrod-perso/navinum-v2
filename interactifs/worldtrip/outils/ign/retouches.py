@@ -85,6 +85,12 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   barrière de bois arrête le personnage (l'autre rive n'est qu'un décor). `decor: true` (#552) : pont de
   fer hors du contour, dessiné seulement (poutres en croix de Saint-André de
   `poutre` m de haut, `travees` travées) ; on n'y marche pas, seules arrêtent ses culées dans le contour.
+- `rampes` (#665) : [{ id, nom, raison, sources, provisoire?, monument, de, a, largeur, profil, creux? }] : escalier ou galerie où l'on
+  marche, de `de` à `a`, large de `largeur` m, à l'altitude `profil` (comme un pont). Le relief au pas de 10 m ne sait faire ni un
+  palier ni une volée étroite : recopiez la rampe dans `rampes` de src/scenes/<ville>/plan.json, le jeu y suit le profil exact.
+  terrain.creuser_rampes() abaisse le relief dessous (de `creux` m sous le profil, 1 par défaut : plus au pied d'une volée
+  raide), terrain.obstacles_ponts() pose les garde-corps, et le script du `monument` la dessine (`a.rampe`,
+  blender/monuments/rampes.py). Aux deux bouts, le profil doit rejoindre le sol voisin.
 """
 import json
 import math
@@ -580,7 +586,7 @@ def appliquer(donnees, retouches):
     if 'voies' in donnees:
         res['rues'] = rues_1880(donnees['voies'], retouches.get('rues'), ajoutes)
         bilan['rues'] = len(res['rues'])
-    for cle in ('ponts', 'cales', 'rails', 'sols', 'arbres', 'abris'):
+    for cle in ('ponts', 'cales', 'rails', 'sols', 'arbres', 'abris', 'rampes'):
         if retouches.get(cle):
             res[cle] = retouches[cle]
             bilan[cle] = len(retouches[cle])

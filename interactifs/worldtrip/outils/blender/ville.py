@@ -1122,6 +1122,8 @@ class Atelier:
         self.reparti = monument.get('reparti', False)
         # Monument qui est un pont : son entrée de `ponts`, le relief et les outils de terrain.py (#553)
         self.pont = next((p for p in PONTS if p['id'] == monument.get('pont')), None)
+        # Escalier ou galerie où l'on marche (`rampes`, #665)
+        self.rampe = next((r for r in D.get('rampes', []) if r['monument'] == monument['id']), None)
         self.terrain = terrain
         self.relief = D['relief']
 

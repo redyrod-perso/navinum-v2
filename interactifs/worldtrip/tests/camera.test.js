@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
     DISTANCE_MAX, DISTANCE_MIN, MARGE, RECUL_MIN, TANGAGE_MAX, TANGAGE_MIN, cameraDepart, directionRecul, distanceBoite,
     DISTANCE_ENSEMBLE, DISTANCE_MONTEE, PAS_TOUCHE, TANGAGE_DESSUS, TANGAGE_ENSEMBLE, lisserZoom, orbiter, placerCamera, reculLibre, tangageVue,
-    visee, zoomer, FACTEUR_TOUCHER, monteeVoulue,
+    visee, zoomer, FACTEUR_TOUCHER, monteeVoulue, monteePente, GARDE_SOL,
 } from '../src/logique/camera.js';
 import { aBord, TENDELET, toitDuBateau } from '../src/logique/ferry.js';
 
@@ -188,4 +188,22 @@ test('à bord du ferry-boat, la caméra ne passe pas à travers le tendelet', ()
     assert.equal(reculLibre(depuis, directionRecul(arriere), 5, [], [toit]), 5);
     // La montée tient compte du tendelet aussi
     assert.ok(monteeVoulue(depuis, cam, 3, [], [toit]) >= 0);
+});
+
+test('en descendant un escalier, la caméra reste au-dessus des marches (#665)', () => {
+    const sol = (x, z) => Math.max(0, Math.min(8, -z * 0.533)); // 8 m de dénivelé sur 15 m, montée vers -z
+    const cam = { lacet: 0, tangage: 0.3, distance: 8 }; // regarde vers +z : on descend
+    let precedent = null;
+    for (let z = -20; z <= 8; z += 0.1) {
+        const perso = { x: 0, y: sol(0, z), z };
+        const montee = monteePente(visee(perso), cam, cam.distance, sol);
+        const { position } = placerCamera(perso, { ...cam, tangage: cam.tangage + montee }, cam.distance);
+        assert.ok(position.y - sol(position.x, position.z) >= GARDE_SOL - 0.02, `z ${z.toFixed(1)} : ${position.y}`);
+        if (precedent !== null) assert.ok(Math.abs(montee - precedent) < 0.05, `montée sans à-coup, z ${z.toFixed(1)}`);
+        precedent = montee;
+    }
+    assert.ok(monteePente(visee({ x: 0, y: 4, z: -7.5 }), cam, 8, sol) > 0, 'sans elle, la caméra serait sous les marches');
+    // Sol plat, ou montée de face : la caméra garde le tangage du joueur
+    assert.equal(monteePente(visee({ x: 0, y: 0, z: 30 }), { ...cam, tangage: TANGAGE_MIN }, 8, sol), 0);
+    assert.equal(monteePente(visee({ x: 0, y: 4, z: -7.5 }), { ...cam, lacet: Math.PI }, 8, sol), 0);
 });
