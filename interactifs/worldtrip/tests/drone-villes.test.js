@@ -7,9 +7,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import {
-    TANGAGE_MAX, directionRecul, lisserMontee, monteeVoulue, obstaclesPourCamera, reculDepart, reculLibre, suivreRecul, visee,
+    TANGAGE_MAX, TANGAGE_MIN, directionRecul, lisserMontee, monteePente, monteeVoulue, obstaclesPourCamera, placerCamera, reculDepart, reculLibre, suivreRecul, visee,
 } from '../src/logique/camera.js';
-import { ecartAngle } from '../src/logique/deplacement.js';
+import { ecartAngle, libre, obstaclesAuSol } from '../src/logique/deplacement.js';
 import { RACCORD_MAX, TANGAGE_DRONE, cercleDuTour, creerDrone, vueDeDrone } from '../src/logique/drone.js';
 import { GABARITS, aBord, assiette, destinationsDepuis, finDeTraversee, lireVehicule, placeABord, positionBateau, toitDuBateau, traversee } from '../src/logique/ferry.js';
 import { indexer } from '../src/logique/grille.js';
@@ -37,6 +37,25 @@ for (const ville of villes) {
             assert.ok(depuis.y + d.y * cercle.distance > sol(depuis.x + d.x * cercle.distance, depuis.z + d.z * cercle.distance) + 0.5, 'sous le sol');
         }
         assert.ok(cercle.distance >= 7 && cercle.tangage >= TANGAGE_DRONE, JSON.stringify(cercle));
+    });
+
+    test(`${ville} : à pied, la caméra reste au-dessus du sol dans les pentes, même rapprochée par un mur (#665, #678)`, { skip: terrains ? false : 'terrains absents (hors Git)' }, () => {
+        const auSol = indexer(obstaclesAuSol([...plan.obstacles, ...terrains.obstacles, { nom: 'mer', mer: terrains.relief }]));
+        const { minX, maxX, minZ, maxZ } = plan.limites;
+        const points = [];
+        // Partout où le sol monte de plus de 8 %, et tout le long des escaliers
+        for (let x = minX; x < maxX; x += 9) for (let z = minZ; z < maxZ; z += 9) {
+            if (Math.hypot(sol(x + 5, z) - sol(x - 5, z), sol(x, z + 5) - sol(x, z - 5)) > 0.8 && libre(x, z, 0.35, auSol)) points.push([x, z]);
+        }
+        for (const r of terrains.relief.rampes) for (let t = 0; t < r.longueur; t += 0.5) points.push([r.x + r.ux * t, r.z + r.uz * t]);
+        for (const [x, z] of points) for (const [distance, tangage] of [[8, TANGAGE_MIN], [11, TANGAGE_DRONE]]) for (let k = 0; k < 8; k += 1) {
+            const joueur = { x, z, y: sol(x, z) };
+            const vue = { lacet: (k * Math.PI) / 4, tangage };
+            const montee = Math.max(monteePente(visee(joueur), vue, distance, sol), monteeVoulue(visee(joueur), vue, distance, obstacles));
+            const cam = { ...vue, tangage: Math.min(TANGAGE_MAX, tangage + montee) };
+            const { position: p } = placerCamera(joueur, cam, reculLibre(visee(joueur), directionRecul(cam), distance, obstacles));
+            assert.ok(p.y > sol(p.x, p.z) + 0.25, `${x.toFixed(1)}, ${z.toFixed(1)}, lacet ${k}, recul ${distance} : ${(p.y - sol(p.x, p.z)).toFixed(2)} m`);
+        }
     });
 
     const ligne = lireVehicule(plan);

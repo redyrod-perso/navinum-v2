@@ -207,3 +207,17 @@ test('en descendant un escalier, la caméra reste au-dessus des marches (#665)',
     assert.equal(monteePente(visee({ x: 0, y: 0, z: 30 }), { ...cam, tangage: TANGAGE_MIN }, 8, sol), 0);
     assert.equal(monteePente(visee({ x: 0, y: 4, z: -7.5 }), { ...cam, lacet: Math.PI }, 8, sol), 0);
 });
+
+test('un mur rapproche la caméra dans une pente : elle reste au-dessus du sol (#678)', () => {
+    // Une marche haute à 4 m derrière, puis un creux : au recul entier, rien ne manque ; rapprochée, elle était dessous
+    const sol = (x, z) => (z <= -4 && z >= -6 ? 2.4 : 0);
+    const perso = { x: 0, y: 0, z: 0 };
+    const cam = { lacet: 0, tangage: 0.05, distance: 8 };
+    const mur = [{ nom: 'mur', min: [-5, 0, -7], max: [5, 2.6, -5.9] }];
+    const montee = monteePente(visee(perso), cam, cam.distance, sol);
+    for (let recul = 3.2; recul <= 8; recul += 0.1) {
+        const { position } = placerCamera(perso, { ...cam, tangage: cam.tangage + montee }, recul);
+        assert.ok(position.y > sol(position.x, position.z) + 0.3, `recul ${recul.toFixed(1)} : ${position.y}`);
+    }
+    assert.ok(reculLibre(visee(perso), directionRecul(cam), 8, mur) < 6, 'sans montée, le mur la rapproche au-dessus de la marche');
+});

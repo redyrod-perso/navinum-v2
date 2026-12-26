@@ -450,21 +450,29 @@ export function monteeVoulue(depuis, camera, distance, obstacles, mobiles = []) 
     return meilleur.montee;
 }
 
-/** Hauteur (m) que la caméra garde au-dessus du sol qui est sous elle. */
+/** Hauteur (m) que la caméra garde au-dessus du sol qui est sous elle, au recul entier. */
 export const GARDE_SOL = 1;
+/** Parts du recul où l'on vérifie le sol : un mur peut raccourcir le recul, et la caméra s'y retrouver (#678). */
+const PARTS_DU_RECUL = [1, 0.85, 0.7, 0.55, 0.4];
 
 /**
  * Supplément de tangage (radians, ≥ 0) qui garde la caméra au-dessus du sol (#665) : en descendant un escalier ou une rue
- * raide, le sol remonte derrière le personnage et la caméra passait dessous. `sol(x, z)` : altitude. Continue d'une image à l'autre
- * (pas de palier de tangage) ; 0 sur un sol plat.
+ * raide, le sol remonte derrière le personnage et la caméra passait dessous, même rapprochée par un mur (#678).
+ * `sol(x, z)` : altitude. Continue d'une image à l'autre (pas de palier de tangage) ; 0 sur un sol plat.
  */
 export function monteePente(depuis, camera, distance, sol) {
     let tangage = camera.tangage;
     for (let i = 0; i < 6; i += 1) {
         const d = directionRecul({ ...camera, tangage });
-        const manque = sol(depuis.x + d.x * distance, depuis.z + d.z * distance) + GARDE_SOL - (depuis.y + d.y * distance);
-        if (manque <= 1e-3) break;
-        tangage = Math.min(TANGAGE_MAX, Math.asin(Math.min(1, d.y + manque / distance)));
+        let voulu = tangage;
+        for (const part of PARTS_DU_RECUL) {
+            const l = distance * part;
+            // Garde réduite près du personnage : le sol sous ses pieds ne doit pas faire monter la caméra
+            const manque = sol(depuis.x + d.x * l, depuis.z + d.z * l) + GARDE_SOL * part - (depuis.y + d.y * l);
+            if (manque > 1e-3) voulu = Math.max(voulu, Math.min(TANGAGE_MAX, Math.asin(Math.min(1, d.y + manque / l))));
+        }
+        if (voulu === tangage) break;
+        tangage = voulu;
     }
     return Math.max(0, tangage - camera.tangage);
 }

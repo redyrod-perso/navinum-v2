@@ -2,8 +2,11 @@
  * Aide aux tests : terrains d'une grande scène (ressources hors Git, #485), lus s'ils sont générés
  * (blender -b -P outils/blender/marseille.py, voir outils/README.md).
  */
-import { existsSync, readFileSync } from 'node:fs';
-import { fusionnerReliefs, lireTerrain } from '../src/logique/terrain.js';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { obstaclesAuSol } from '../src/logique/deplacement.js';
+import { indexer } from '../src/logique/grille.js';
+import { fusionnerReliefs, hauteurSol, lireRampes, lireTerrain } from '../src/logique/terrain.js';
+import { lireVie, obstaclesDesPostes } from '../src/logique/vie.js';
 
 /** { relief, obstacles } des quartiers de `scene`, ou null (petite scène, ou terrains non générés). */
 export function terrainsDe(scene) {
@@ -11,5 +14,22 @@ export function terrainsDe(scene) {
     const fichiers = scene.quartiers.map((q) => new URL(`../ressources/${q.terrain}`, import.meta.url));
     if (!fichiers.every((f) => existsSync(f))) return null;
     const lus = fichiers.map((f) => lireTerrain(readFileSync(f)));
-    return { relief: fusionnerReliefs(lus.map((t) => t.relief)), obstacles: lus.flatMap((t) => t.obstacles) };
+    return { relief: { ...fusionnerReliefs(lus.map((t) => t.relief)), rampes: lireRampes(scene.rampes) }, obstacles: lus.flatMap((t) => t.obstacles) };
+}
+
+/** Plans des grandes scènes où se prend la photo souvenir (`photo` du plan) : une ville nouvelle est parcourue sans rien ajouter. */
+export const plansAvecPhoto = readdirSync(new URL('../src/scenes/', import.meta.url))
+    .map((id) => new URL(`../src/scenes/${id}/plan.json`, import.meta.url)).filter((f) => existsSync(f))
+    .map((f) => JSON.parse(readFileSync(f, 'utf8'))).filter((plan) => plan.quartiers && plan.photo);
+
+/** Ce que monde.js donne à choisirPlace() : obstacles (groupes à leur poste compris), sol (rampes comprises), limites ; null sans terrains. */
+export function lieuDePhoto(plan) {
+    const terrains = terrainsDe(plan);
+    if (!terrains) return null;
+    const tous = [...plan.obstacles, ...terrains.obstacles, ...obstaclesDesPostes(lireVie(plan)), { nom: 'mer', mer: terrains.relief }];
+    const [x, , z] = plan.ambiances[plan.ambiance].soleil.direction; // celle du jeu : elle choisit la place
+    return {
+        obstacles: indexer(obstaclesAuSol(tous)), vue: indexer(tous), sol: (a, b) => hauteurSol(terrains.relief, a, b), limites: plan.limites,
+        soleil: { x, z },
+    };
 }
