@@ -23,6 +23,7 @@ const { values: o, positionals: [tache = 'images'] } = parseArgs({
         serie: { type: 'string', default: 'actuel,musee,rasant' },
         effets: { type: 'string' },
         densite: { type: 'string' },
+        plus: { type: 'string', default: '' }, // paramètres de la page en plus : '&brume=700,2600&cran=basse'
         angles: { type: 'string' },
         suffixe: { type: 'string', default: '' },
         ips: { type: 'string', default: '30' },
@@ -46,7 +47,7 @@ async function ouvrir(vue, serie, plus = '') {
     page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) console.error(`[${m.type()}]`, m.text().slice(0, 500)); });
     page.on('pageerror', (e) => console.error('[page]', e.message));
     const densite = o.densite ?? (tache === 'mesures' ? '' : '2');
-    await page.goto(`${o.url}?vue=${vue}&${SERIES[serie]}${o.effets === undefined ? '' : `&effets=${o.effets}`}${densite ? `&densite=${densite}` : ''}${plus}`);
+    await page.goto(`${o.url}?vue=${vue}&${SERIES[serie]}${o.effets === undefined ? '' : `&effets=${o.effets}`}${densite ? `&densite=${densite}` : ''}${plus}${o.plus}`);
     await page.waitForFunction(() => document.documentElement.dataset.pret, null, { timeout: 90000 });
     await page.waitForTimeout(2500); // détail des quartiers voisins, monuments lointains
     return page;
@@ -63,8 +64,9 @@ try {
                 for (const angle of angles) {
                     const image = await page.evaluate((a) => {
                         const { etat, cadrer } = window.musee;
-                        cadrer(a === 'homme');
-                        if (a !== 'homme') etat.lacet = (Number(a) * Math.PI) / 180;
+                        cadrer(a === 'homme' || a === 'pont');
+                        if (a === 'pont') Object.assign(etat, { lacet: Math.atan2(506, 340), tangage: -0.06 }); // à pied, vers le pont de pierre
+                        else if (a !== 'homme') etat.lacet = (Number(a) * Math.PI) / 180;
                         for (let i = 0; i < 12; i += 1) window.pilote.image(33, false);
                         return window.pilote.image(33);
                     }, angle);
@@ -86,6 +88,8 @@ try {
                 await ffmpeg(['-f', 'image2pipe', '-framerate', String(ips), '-c:v', 'mjpeg', '-i', '-', '-vf', 'format=yuv420p',
                     '-c:v', 'libx264', '-crf', '17', '-preset', 'medium', '-movflags', '+faststart', '-y', path.join(dossier('videos'), `${vue}-${serie}${o.suffixe}.mp4`)], images);
             } else {
+                if (o.angles) await page.evaluate((a) => { Object.assign(window.musee.etat, { pause: true, lacet: (Number(a) * Math.PI) / 180 }); }, o.angles);
+                await page.waitForTimeout(500);
                 await page.evaluate(() => window.musee.mondes[window.musee.etat.mode].monde.perf.reprendre());
                 await page.waitForTimeout(5000);
                 const r = await page.evaluate(() => window.musee.mondes[window.musee.etat.mode].monde.perf.releve());

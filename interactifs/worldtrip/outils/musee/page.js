@@ -38,6 +38,9 @@ const etat = {
     homme: false, pause: matchMedia('(prefers-reduced-motion: reduce)').matches,
     lacet: 0, tangage: VUES.bourse.tangage, recul: VUES.bourse.recul,
 };
+/** Essai #683 : `?brume=debut,fin` (m) repousse la brume du rendu « Actuel » ; `?cran=haute|moyenne|basse` ; `?detail=1` : tous les quartiers en détail. */
+const brume = params.get('brume')?.split(',').map(Number);
+const cran = params.get('cran') ?? 'haute';
 const ambiance = () => choisirAmbiance(plan, LUMIERES[etat.lumiere]);
 
 // Sol et obstacles du jeu : la caméra ne traverse aucun bâtiment, même tournée à la main
@@ -79,8 +82,8 @@ async function creer(mode) {
     app.append(canvas);
     const vehicule = lireVehicule(plan, { niveau: 'explorateur' });
     const m = await creerMonde(canvas, {
-        mobile: false, reduit: false, qualite: 'haute', perf: params.has('perf'), ambiance: LUMIERES[etat.lumiere],
-        scene: mode === 'musee' && etat.effets.has('lointain') ? planDetaille : plan,
+        mobile: false, reduit: false, qualite: cran, perf: params.has('perf'), ambiance: LUMIERES[etat.lumiere],
+        scene: (mode === 'musee' && etat.effets.has('lointain')) || params.has('detail') ? planDetaille : plan,
         vehicules: [vehicule], contenu: async () => ({ points: [], ramasses: [], fermes: [], vehicule }), ressource,
         onProgres: (f) => { attente.textContent = `Chargement du décor : ${Math.round(f * 100)} %`; },
         onIps: (v) => { ips = v; },
@@ -98,6 +101,10 @@ async function creer(mode) {
             camera.maxZ = LOINTAIN.distance;
             scene.fogStart = LOINTAIN.debut;
             scene.fogEnd = LOINTAIN.distance;
+        }
+        if (brume) {
+            [scene.fogStart, scene.fogEnd] = brume;
+            camera.maxZ = brume[1];
         }
         viser(new Vector3(cible.x, cible.y, cible.z));
     };
