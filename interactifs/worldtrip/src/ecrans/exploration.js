@@ -19,6 +19,7 @@ import { dureeCss, gainsDuScore } from '../logique/score.js';
 import { boutonCompagnon, bulleCompagnon } from './compagnon.js';
 import { bulleConseil } from './conseil.js';
 import { blocConsignes } from './consignes.js';
+import { bulleDirection } from './direction.js';
 
 /** Durée d'affichage du titre de la destination à l'arrivée (#513, variante B). */
 export const DUREE_TITRE = 4000;
@@ -98,6 +99,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     const bouton = (nom, texte, onclick, raccourci) => el('button', {
         type: 'button', class: 'nv-bouton wt-hud__bouton', onclick, 'aria-keyshortcuts': raccourci, title: texte,
     }, icone(nom), el('span', { class: 'wt-hud__libelle' }, texte));
+    const boutonAutour = bouton('autour', 'Autour de moi', actions.autour, 'Tab');
     const boutonCarnet = bouton('carnet', 'Carnet', actions.carnet, 'J');
     const boutonAction = el('button', {
         type: 'button', class: 'nv-bouton nv-bouton--principal wt-action', hidden: true, onclick: actions.interagir,
@@ -194,19 +196,21 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     const infos = el('div', { class: 'wt-hud__infos' }, bandeau, guide, demiTour, consignes, voix.parle, ips);
     const boutonsHud = el('nav', { class: 'wt-hud__boutons', 'aria-label': 'Exploration' },
         compagnon ? boutonCompagnon(compagnon.nom, actions.compagnon) : null,
-        bouton('autour', 'Autour de moi', actions.autour, 'Tab'),
+        boutonAutour,
         boutonCarnet,
         voix.ecouter, voix.parler, voix.son,
         bouton('menu', 'Menu', actions.menu, 'Escape'));
     // Conseils de la première fois (#582) : la bulle de la mission se pose sous sa ligne (la barre, tout en bas, n'a pas de
     // place au-dessus d'elle sur un téléphone), le halo montre la mission et la barre
+    const elementsPoses = () => [capsule, bandeau, guide, demiTour, ...consignes.children, voix.parle, ...boutonsHud.children, equipe, boutonAction, noeudMini, zooms, joystick, ...document.querySelectorAll('.nv-coins')];
+    const direction = bulleDirection({ ancre: boutonAutour, obstacles: elementsPoses });
     const conseil = bulleConseil({
         cibles: {
             personnage: { halos: [boutonAction], ancre: boutonAction, cotes: ['dessus'] },
             mission: { halos: [bandeau, progression], ancre: bandeau, cotes: ['dessous'] },
             objet: { halos: [boutonCarnet], ancre: boutonCarnet, cotes: ['dessous', 'gauche'] },
         },
-        obstacles: () => [capsule, bandeau, guide, demiTour, ...consignes.children, voix.parle, ...boutonsHud.children, equipe, boutonAction, noeudMini, zooms, joystick, ...document.querySelectorAll('.nv-coins')],
+        obstacles: elementsPoses,
         actions: { compris: actions.compris, couper: actions.couper, quitter: () => zone.focus({ preventScroll: true }) },
     });
     const racine = el('section', { class: mini ? 'wt-jeu wt-jeu--carte' : 'wt-jeu', 'aria-label': titre },
@@ -229,8 +233,10 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         joystick,
         touches,
         progression,
+        direction.noeud,
         annonceScore,
-        conseil.annonce);
+        conseil.annonce,
+        direction.annonce);
 
     /**
      * Traversée en ferry-boat (#492) : { texte, passer(), bouton, role, reste } ; null : cachée. À plusieurs (#527),
@@ -483,6 +489,8 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         traversee: afficherTraversee,
         /** Bulle de conseil (#582) : { cle, moment, contenu() } (nœuds du texte), à chaque image ; null : cachée. */
         conseil: conseil.montrer,
+        /** Bulle de direction (#675), à chaque image : 'gauche', 'droite', 'demi-tour', ou null (cachée). */
+        direction: direction.montrer,
         /** Bouton « Passer la traversée » (le focus y va au départ du bateau). */
         boutonPasser,
         /** Bouton d'action : « Parler · Rosa » quand un point est à portée, caché sinon. */

@@ -126,7 +126,7 @@ export function ecouterCommandes({ zone, deplacement, joystick = null, camera, o
         course() {
             return demande().course;
         },
-        /** `orienter(lacet)` : le jeu tourne la caméra (plan de drone de la super course, src/logique/drone.js). */
+        /** `orienter(lacet)` : le jeu tourne la caméra (course, plan de drone, src/logique/drone.js). */
         camera: { etat: () => cam, orienter: (lacet) => { cam = { ...cam, lacet }; } },
         zoomer: pas,
         /** Un panneau s'ouvre : Maj et doigts sur la caméra relâchés (le déplacement s'arrête seul, `actif()` étant faux). */

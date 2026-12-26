@@ -93,6 +93,7 @@ import {
 } from './logique/quartiers.js';
 import { monumentsDuCarnet, pagesNouvelles } from './logique/monuments.js';
 import { suiviConseils } from './logique/conseils.js';
+import { suiviDirection } from './logique/direction.js';
 import { CLES, MOMENTS, clesDesEcrans, ecransDuTutoriel, lireTutoriel } from './logique/tutoriel.js';
 import { altitudeRepere, lireVoyage } from './logique/voyage.js';
 import { ouvrirPseudo } from './ecrans/pseudo.js';
@@ -122,6 +123,8 @@ const jeu = {
     tutoriel: lireTutoriel(null),
     /** Bulles de la première fois (#582) : leur suivi, et le nom du premier objet ramassé tant que sa bulle n'est pas vue. */
     conseils: { suivi: suiviConseils(), objet: null },
+    /** Bulle de direction pendant la super course (#675, src/logique/direction.js). */
+    direction: suiviDirection(),
     /**
      * Niveau de difficulté (#574) : `niveaux` = { declares, proposes, voyages (id → voyage), differents } (lireLesNiveaux()) ;
      * `niveau` joué, ou coché sur l'écran de chargement (null : le jeu n'en déclare pas) ; `niveauFixe` : choisi pour tout
@@ -829,7 +832,7 @@ function couperConseils(moment) {
     annoncer('Conseils coupés. Pour les remettre : Menu, Aide.');
 }
 
-/** Après chaque image : la bulle du moment. `proche` : point à portée, ou null ; `libre` : rien d'autre à sa place. */
+/** Après chaque image : la bulle du moment. `proche` : point à portée, ou null ; `libre` : rien d'autre à sa place. Rend vrai si elle est là. */
 function majConseil(proche, libre) {
     const { suivi, objet } = jeu.conseils;
     const mission = jeu.missions.enCours?.etape === 0 ? missionEnCours() : null;
@@ -845,6 +848,17 @@ function majConseil(proche, libre) {
         cle: JSON.stringify(montrer),
         contenu: () => api.texte.rendre(texteConseil(montrer.moment), { variables: montrer.variables }),
     });
+    return Boolean(montrer);
+}
+
+/** Après chaque image : de quel côté aller, si le joueur file là où il n'y a rien (#675). `libre` : aucune autre bulle ni panneau. */
+function majDirection(libre) {
+    const { etat, enElan } = jeu.monde;
+    jeu.ecran.direction(jeu.direction.pas({
+        maintenant: performance.now(), elan: enElan, libre: libre && !jeu.ecran.bulle?.visible,
+        position: etat, angle: etat.angle, lacet: jeu.commandes.camera.etat().lacet,
+        points: pointsDuJeu(), marques: jeu.marques, vus: jeu.compagnon.vus,
+    }));
 }
 
 function entrer(exploration, monde) {
@@ -1256,7 +1270,9 @@ function miseAJourInterface() {
     })), { aBord: enTraversee() });
     jeu.ecran.action(proche && !panneauOuvert() ? `${verbe(proche)} · ${libelle(proche)}` : null);
     if (proche) jeu.compagnon.vus.add(proche.id);
-    majConseil(proche, !panneauOuvert() && !enTraversee() && !jeu.bulleFerry && !bulleFerme);
+    const libre = !panneauOuvert() && !enTraversee() && !jeu.bulleFerry && !bulleFerme;
+    const conseil = majConseil(proche, libre);
+    majDirection(libre && !conseil);
     placerCompagnon();
     // Joueur immobile 45 s hors d'un panneau (et sans guide en cours) : le compagnon propose de lui montrer le chemin
     const lou = jeu.monde.compagnon;

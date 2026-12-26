@@ -35,6 +35,9 @@ const TRACES = {
     sonCoupe: 'M3 9h4l5-4.5v15L7 15H3V9Zm13.3-.7 2.2 2.2 2.2-2.2 1.4 1.4-2.2 2.3 2.2 2.2-1.4 1.4-2.2-2.2-2.2 2.2-1.4-1.4 2.2-2.2-2.2-2.3 1.4-1.4Z',
     // Lecture (écouter un message bloqué par le navigateur)
     ecouter: 'M7 4v16l13-8L7 4Z',
+    // Flèche vers la droite, et demi-tour (bulle de direction, #675)
+    fleche: 'M12.5 3.5 21 12l-8.5 8.5-2.1-2.1 4.9-4.9H3v-3h12.3l-4.9-4.9 2.1-2.1Z',
+    demiTour: 'M19 21h-2.5V10a4.5 4.5 0 0 0-9 0v4H11l-4.8 5.5L1.5 14H5v-4a7 7 0 0 1 14 0v11Z',
     // Clavier (rappel des touches)
     touches: 'M2 6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6Zm2 0v12h16V6H4Zm2 2h2v2H6V8Zm4 0h2v2h-2V8Zm4 0h2v2h-2V8Zm4 0h2v2h-2V8ZM6 12h2v2H6v-2Zm4 0h2v2h-2v-2Zm4 0h2v2h-2v-2Zm-6 4h8v2H8v-2Z',
 };

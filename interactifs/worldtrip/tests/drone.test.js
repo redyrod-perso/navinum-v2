@@ -231,3 +231,62 @@ test('montée et descente : la caméra rejoint le personnage en douceur ; trop l
     raccord.sauter({ x: 0, y: 0, z: 0 }, { x: RACCORD_MAX + 1, y: 0, z: 0 });
     proche(raccord.pas(dt).x, 0, 1e-9);
 });
+
+/* ---- En course (#675) ---- */
+
+/** Court (ou marche : `court(t)` faux) comme monde.js, sans super course sauf `elan(t)` : secondes restantes. */
+function courir(duree, commande, { court = () => true, elan = () => 0, glisse = () => 0, reduit = false } = {}) {
+    const drone = creerDrone();
+    let etat = { x: 0, z: 0, angle: 0 };
+    let lacet = 0;
+    const vus = [];
+    for (let t = 0; t < duree; t += dt) {
+        lacet += glisse(t);
+        const c = { intensite: 1, ...commande(t) };
+        const sens = drone.lacetDeCourse(c, lacet);
+        const pas = pasPersonnage(etat, c, { lacet: sens, course: court(t), dt, obstacles: [], limites });
+        etat = { ...etat, ...pas };
+        const vu = drone.pas({ reste: elan(t), court: pas.allure === 'course', commande: c, lacet, angle: etat.angle, dt, reduit, degagee: () => true });
+        lacet = vu.lacet;
+        vus.push({ t, lacet, part: vu.part, ...etat });
+    }
+    return vus;
+}
+
+for (const [nom, commande] of Object.entries(DIRECTIONS)) {
+    test(`en course vers « ${nom} » : la caméra revient derrière lui en 2 s au plus, sans à-coup ni recul ; le cap ne dévie pas`, () => {
+        const vus = courir(6, () => commande);
+        const cap = Math.atan2(vus[10].x - vus[9].x, vus[10].z - vus[9].z);
+        for (let k = 1; k < vus.length; k++) {
+            proche(ecartAngle(cap, Math.atan2(vus[k].x - vus[k - 1].x, vus[k].z - vus[k - 1].z)), 0, 1e-6, 'cap');
+            const v = (i) => (vus[i].lacet - vus[i - 1].lacet) / dt;
+            if (k > 1) assert.ok(Math.abs(v(k) - v(k - 1)) < 0.3, `à-coup à ${vus[k].t}`);
+        }
+        proche(ecartAngle(vus.find((v) => v.t >= 2).lacet, cap), 0, 0.12, 'derrière lui');
+        proche(ecartAngle(vus.at(-1).lacet, cap), 0, 0.01);
+        assert.ok(vus.every((v) => v.part === 0), 'ni recul ni montée');
+    });
+}
+
+test('en marche, ou en mouvements réduits : la caméra ne tourne pas seule', () => {
+    assert.ok(courir(4, () => DIRECTIONS.droite, { court: () => false }).every((v) => v.lacet === 0));
+    assert.ok(courir(4, () => DIRECTIONS.droite, { reduit: true }).every((v) => v.lacet === 0));
+});
+
+test('de la course à la marche sans lâcher le joystick : le cap reste le même', () => {
+    const vus = courir(5, () => DIRECTIONS.droite, { court: (t) => t < 2 });
+    for (const v of vus.slice(10)) proche(ecartAngle(-Math.PI / 2, v.angle), 0, 1e-6);
+});
+
+test('en course, le joueur tourne la caméra : elle lui obéit, même après un arrêt très court, jusqu’à la course suivante', () => {
+    const glisse = (t) => (t > 0.5 && t < 0.8 ? 0.05 : 0);
+    const vu = (vus, t) => vus.find((v) => v.t >= t).lacet;
+    const vus = courir(9, () => DIRECTIONS.droite, { glisse, court: (t) => !(t > 2 && t < 2.2) && !(t > 4 && t < 5) });
+    assert.equal(vu(vus, 1), vu(vus, 4.9), 'arrêt de 0,2 s : la même course');
+    proche(ecartAngle(vu(vus, 8.9), vus.at(-1).angle), 0, 0.02, 'course suivante : derrière lui');
+});
+
+test('le joueur tourne la caméra pendant la super course : la course qui suit ne la reprend pas', () => {
+    const vus = courir(8, () => DIRECTIONS.droite, { elan: (t) => (t > 2 && t < 5 ? 5 - t : 0), glisse: (t) => (t > 3 && t < 3.3 ? 0.05 : 0) });
+    assert.equal(vus.find((v) => v.t > 3.5).lacet, vus.at(-1).lacet);
+});

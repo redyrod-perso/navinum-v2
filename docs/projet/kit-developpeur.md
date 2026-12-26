@@ -1747,6 +1747,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
     à tout moment, sans saut ni direction fausse. Il attend que la scène soit visible et disparaît en mouvements réduits.
   - **À tester en jeu** : buter contre chaque sorte d'objet, le longer, tourner la caméra autour. Une course en ligne droite ne montre
     presque rien ; rejouer la caméra hors du jeu, avec des virages, sur les vrais obstacles désigne vite les fautifs.
+- **Dire « à gauche » ou « à droite »** (WorldTrip, #675) : le côté se compte depuis la **caméra**, pas depuis le personnage, et se teste avec
+  la fonction qui traduit le joystick. Attendez une réponse stable (0,3 s) avant de l'afficher, puis ne la changez plus : elle clignoterait.
 - **Un décor tiré au sort par un script doit connaître les trajets du jeu** (#516) : le ferry-boat de WorldTrip
   traversait un voilier posé au hasard. Faites lire au script le plan de la scène (routes, points d'intérêt), laissez
   la place vide sans changer les tirages suivants, et écrivez les emprises posées dans un petit fichier versionné que

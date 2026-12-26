@@ -837,7 +837,7 @@ export async function creerMonde(canvas, {
     let occupe = false;
     /** Super course (src/logique/elan.js) ; `onElan('debut' | 'fin')` : le son. */
     let elan = sansElan();
-    /** Plan de drone de la super course (src/logique/drone.js) ; `partDrone` : 0 (vue du joueur) à 1. */
+    /** Caméra derrière le personnage en course, et plan de drone de la super course (src/logique/drone.js) ; `partDrone` : 0 (vue du joueur) à 1. */
     let drone = creerDrone();
     let partDrone = 0;
     /** À bord (#670) : réglages de la caméra du joueur en montant, gardés le temps du retour ; null sinon. */
@@ -855,13 +855,13 @@ export async function creerMonde(canvas, {
         arrivee.geste = false;
         if (arrivee.vue.fini) arrivee = null;
     };
-    const suivreDrone = (commande, dt) => {
+    const suivreDrone = (commande, dt, court = false) => {
         const { lacet, tangage, distance: recul } = reglagesCamera.etat();
         const passager = aBordIci();
         if (passager) reglageABord ??= { tangage, distance: Math.min(recul, reculMax) };
         else if (partDrone === 0) reglageABord = null;
         const pas = drone.pas({
-            reste: elan.reste, aBord: passager, commande, lacet, angle: etat.angle, dt, reduit: mouvementsReduits,
+            reste: elan.reste, court, aBord: passager, commande, lacet, angle: etat.angle, dt, reduit: mouvementsReduits,
             degagee: () => vueDegagee(etat, obstaclesCamera, Math.min(RECUL_DRONE, reculMax)),
         });
         partDrone = pas.part;
@@ -967,12 +967,13 @@ export async function creerMonde(canvas, {
             const { commande, lacet, course } = commandeDeLImage(maintenant);
             const pas = pasPersonnage(etat, commande, { lacet, course, dt, obstacles, limites: plan.limites, elan: elan.facteur });
             Object.assign(etat, pas);
+            const court = course && pas.allure === 'course';
             avancerElan({
-                court: course && pas.allure === 'course',
+                court,
                 dt: Math.min(dt, PAS_MAX),
                 degage: (longueur) => voieLibre(etat, etat.angle, longueur, obstacles, plan.limites),
             });
-            suivreDrone(commande, dt);
+            suivreDrone(commande, dt, court);
             jouer(pas.allure, pas.vitesse);
         }
         if (lou && aBordIci()) {
@@ -1282,6 +1283,8 @@ export async function creerMonde(canvas, {
         get traversee() {
             return aBordIci() ? (performance.now() - traversee.debut) / 1000 : null;
         },
+        /** Super course en cours (src/logique/elan.js) ? */
+        get enElan() { return elan.reste > 0; },
         /** Le personnage marche-t-il seul vers un point (allerVers()) ? */
         get enMarche() { return trajet !== null; },
         /** Marche jusqu'à `cible` par `etapes` (src/logique/trajet.js) ; `fin(arrive)` à l'arrivée ou à l'abandon. */

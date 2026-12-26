@@ -2613,7 +2613,7 @@ personnage court à 12 m/s (au lieu de 4,6) pendant 3,9 s, avec le son bionique 
   l'horizon en 1 s, puis revient au zoom du joueur. Dans une rue étroite ou sinueuse, elle se place seulement derrière lui.
 - **Le cap est gardé** pendant qu'elle tourne : « droite » tenue continue tout droit, au lieu de faire courir en rond, jusqu'à ce que
   le joueur change de direction.
-- **Le joueur garde la main** : s'il tourne la caméra, elle ne bouge plus seule jusqu'à la super course suivante. Mouvements
+- **Le joueur garde la main** : s'il tourne la caméra, elle ne bouge plus seule jusqu'à la course suivante (#675). Mouvements
   réduits : pas de plan de drone.
 - **Tests** : `tests/drone.test.js`. Manifeste **0.71.0**. Socle et librairie : rien.
 
@@ -2632,3 +2632,18 @@ personnage court à 12 m/s (au lieu de 4,6) pendant 3,9 s, avec le son bionique 
 - **Mouvements réduits** : ni tour, ni plan de drone.
 - **Tests** : `tests/drone.test.js`, et `tests/drone-villes.test.js`, qui parcourt toutes les scènes et tous les trajets. Manifeste
   **0.85.0**. Socle et librairie : rien.
+
+## Caméra derrière le joueur en course, et bulle de direction (#675)
+
+- **Dès la course normale**, la caméra vient derrière le personnage, dans la direction où il va, en 2 s au plus (demi-tour compris) et sans
+  à-coup (`src/logique/drone.js`) : ni recul ni montée, le plan de drone reste réservé à la super course. En marche, elle ne tourne pas.
+- **Le cap est gardé** tant que le joystick ou la touche ne changent pas, même en repassant à la marche sans lâcher.
+- **Si le joueur tourne la caméra**, elle lui obéit jusqu'à la course ou à la super course suivante. Un arrêt de moins de 0,5 s
+  (`FIN_COURSE` : coin de mur frôlé) ne compte pas comme une nouvelle course.
+- **Bulle de direction**, en super course : « C’est à gauche », « C’est à droite » ou « Fais demi-tour », avec une flèche, part de l'icône
+  « Autour de moi » et reste 2,5 s. Elle montre le côté, vu de la caméra, de la cible de « Où aller ? » (`choisirCible()`).
+- **Pas de bulle** si un point utile (étape, mission à confier, objet, lieu pas encore vu) est devant, à 45° de chaque côté et jusqu'à 80 m ;
+  si la cible est déjà dans cette direction, même plus loin ; avec un panneau ou une autre bulle ; moins de 20 s après la précédente.
+- **Mouvements réduits** : la caméra ne tourne pas seule, la bulle s'affiche sans animation. Elle est lue une fois aux lecteurs d'écran.
+- **Code** : `src/logique/direction.js` (pur), `src/ecrans/direction.js`, `majDirection()` dans `main.js`. **Tests** : `tests/direction.test.js`
+  (toutes les villes), `tests/drone.test.js`. Manifeste **0.86.0**. Socle et librairie : rien.

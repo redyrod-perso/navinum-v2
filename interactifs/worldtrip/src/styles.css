@@ -1378,6 +1378,31 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 @media (orientation: landscape) and (max-height: 500px) {
     .wt-conseil { font-size: var(--nv-taille-petite); padding-block: var(--nv-esp-1); }
 }
+/* Bulle de direction (#675) : part de l'icône « Autour de moi » (place et origine : src/ecrans/direction.js) */
+.wt-direction {
+    position: absolute;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: var(--nv-esp-2);
+    width: max-content;
+    padding: var(--nv-esp-1) var(--nv-esp-3);
+    border: 2px solid var(--nv-accent);
+    border-radius: var(--nv-rayon);
+    background: var(--nv-surface-haute);
+    color: var(--nv-texte);
+    font-weight: var(--nv-graisse-forte);
+    box-shadow: var(--nv-ombre);
+    pointer-events: none;
+    animation: wt-direction-entree var(--nv-duree) var(--nv-courbe-rebond);
+}
+.wt-direction[hidden] { display: none; }
+.wt-direction__signe { display: flex; color: var(--nv-accent); }
+.wt-direction__signe .wt-icone { width: 1.75rem; height: 1.75rem; }
+.wt-direction[data-cote="gauche"] .wt-direction__signe { scale: -1 1; }
+@keyframes wt-direction-entree { from { scale: 0.1; opacity: 0; } to { scale: 1; opacity: 1; } }
+.wt-jeu--reduit .wt-direction { animation: none; }
+@media (prefers-reduced-motion: reduce) { .wt-direction { animation: none; } }
 .wt-menu__revoir { display: flex; flex-wrap: wrap; align-items: center; gap: var(--nv-esp-1) var(--nv-esp-3); margin: 0 0 var(--nv-esp-1); }
 .wt-menu__revoir > .nv-bouton { min-height: 44px; }
 

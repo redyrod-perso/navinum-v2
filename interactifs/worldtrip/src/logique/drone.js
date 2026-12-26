@@ -1,12 +1,13 @@
 /*
- * Plan de drone, sans DOM ni moteur 3D (testé par `npm test`) : pendant la super course (elan.js), la caméra vient derrière
- * le personnage, dans la direction où il court ; si la vue est dégagée, elle recule, monte et regarde au loin, puis revient.
+ * Caméra qui suit le personnage, sans DOM ni moteur 3D (testé par `npm test`) : dès qu'il court (#675), elle vient derrière
+ * lui, dans la direction où il va. Pendant la super course (elan.js), plan de drone : si la vue est dégagée, elle recule, monte
+ * et regarde au loin, puis revient.
  * À bord d'un véhicule (#670), même plan du départ à l'arrivée, derrière le passager dans le sens de la marche. À l'arrivée
  * dans une ville (#670), creerTour() fait un tour complet autour du personnage.
  *
  * La direction du personnage dépend de l'endroit où regarde la caméra. Pendant qu'elle tourne seule, le **cap** est donc
  * gardé : la touche ou le joystick tenus veulent toujours dire la même direction, jusqu'à ce que le joueur en change. S'il
- * tourne lui-même la caméra, elle lui obéit : le plan ne la reprend qu'à la super course suivante.
+ * tourne lui-même la caméra, elle lui obéit : elle ne repasse derrière lui qu'à la course ou à la super course suivante.
  */
 import { DISTANCE_MIN, PART_RECUL, RECUL_COURT, TANGAGE_MAX, TANGAGE_MIN, TANGAGE_PAR_DESSUS, directionRecul, reculLibre, visee } from './camera.js';
 import { ecartAngle } from './deplacement.js';
@@ -29,6 +30,10 @@ const RESTE_MIN = 1.5;
 /** Rotation vers le dos du personnage : part de l'écart par seconde, et vitesse au plus (radians par seconde). */
 const SUIVI = 3;
 const ROTATION_MAX = 2.5;
+/** En course normale, la rotation change de vitesse peu à peu (radians par seconde, par seconde). */
+const DEPART_ROTATION = 8;
+/** Sans courir pendant ce temps (s), la course est finie : un coin de mur frôlé ou un pas plus lent n'en font pas une nouvelle. */
+export const FIN_COURSE = 0.5;
 /** Écart (radians) entre deux commandes au-delà duquel le joueur a changé de direction. */
 const AUTRE_DIRECTION = 0.6;
 
@@ -181,8 +186,11 @@ export function creerDrone() {
     let cap = null;
     /** Lacet laissé à l'image d'avant : un autre veut dire que le joueur a tourné la caméra. */
     let attendu = null;
-    /** Ce qui demande le plan : 'elan', 'vehicule', ou null. */
+    /** Ce qui tourne la caméra : 'course', 'elan', 'vehicule', ou null. */
     let mode = null;
+    /** Temps (s) sans que rien ne la tourne, et vitesse de sa rotation (radians par seconde). */
+    let arret = FIN_COURSE;
+    let vitesse = 0;
     let main = false;
     let envole = false;
     let avance = 0;
@@ -196,26 +204,28 @@ export function creerDrone() {
             attendu = lacet;
             if (!(commande.intensite > 0)) cap = null;
             else if (cap && Math.abs(ecartAngle(angleDe(cap), angleDe(commande))) > AUTRE_DIRECTION) cap = null;
-            if (!cap && mode === 'elan' && commande.intensite > 0) cap = { x: commande.x, y: commande.y, lacet };
+            if (!cap && (mode === 'elan' || mode === 'course') && commande.intensite > 0) cap = { x: commande.x, y: commande.y, lacet };
             return cap ? cap.lacet : lacet;
         },
         /**
-         * Après le pas : `reste` (s de super course), `aBord` (d'un véhicule), `angle` du personnage, `commande`, `degagee()`
+         * Après le pas : `reste` (s de super course), `court` (il court vraiment), `aBord` (d'un véhicule), `angle` du personnage, `commande`, `degagee()`
          * (vueDegagee()). Rend { lacet (de la caméra), part (0 à 1, adoucie) }. Mouvements réduits : la caméra ne bouge pas.
          * À bord, le plan ne demande pas de vue dégagée : dans une rue étroite, la caméra monte (camera.js monteeVoulue()).
          */
-        pas({ reste, aBord = false, commande, lacet, angle, dt, reduit = false, degagee }) {
-            const voulu = reduit ? null : aBord ? 'vehicule' : reste > 0 ? 'elan' : null;
+        pas({ reste, court = false, aBord = false, commande, lacet, angle, dt, reduit = false, degagee }) {
+            const voulu = reduit ? null : aBord ? 'vehicule' : reste > 0 ? 'elan' : court ? 'course' : null;
             const actif = voulu !== null;
             if (attendu !== null && lacet !== attendu) main = true; // à bord, aucune commande ne passe par lacetDeCourse()
             if (actif && voulu !== mode) {
-                main = false;
+                // La course qui suit une super course, ou un arrêt très court, est la même : la caméra reste au joueur
+                if (voulu !== 'course' || arret >= FIN_COURSE) main = false;
                 envole = false;
-                if (voulu === 'elan') cap ??= { x: commande.x, y: commande.y, lacet };
+                if (voulu !== 'vehicule') cap ??= { x: commande.x, y: commande.y, lacet };
             }
+            arret = actif ? 0 : arret + dt;
             if (aBord) cap = null;
             mode = voulu;
-            if (!actif) envole = false;
+            if (!actif || voulu === 'course') envole = false;
             else if (aBord) envole = true;
             else if (envole) envole = degagee();
             else if (avance === 0 && reste >= RESTE_MIN) envole = degagee();
@@ -224,8 +234,13 @@ export function creerDrone() {
             if (actif && !main) {
                 const ecart = ecartAngle(lacet, angle);
                 const max = ROTATION_MAX * dt;
-                suite = lacet + Math.max(-max, Math.min(max, ecart * Math.min(1, SUIVI * dt)));
+                suite = lacet + borner(ecart * Math.min(1, SUIVI * dt), -max, max);
+                if (voulu === 'course' && dt > 0) {
+                    const v = (suite - lacet) / dt;
+                    suite = lacet + borner(v, vitesse - DEPART_ROTATION * dt, vitesse + DEPART_ROTATION * dt) * dt;
+                }
             }
+            vitesse = dt > 0 ? (suite - lacet) / dt : 0;
             attendu = suite;
             return { lacet: suite, part: douce(avance) };
         },
