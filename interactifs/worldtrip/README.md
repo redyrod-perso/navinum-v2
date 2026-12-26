@@ -1029,7 +1029,7 @@ inchangés). Manifeste **0.25.3**.
   (`RECUL_COURT`), la caméra monte par pas (jusqu'à `TANGAGE_MAX`) au premier tangage qui dégage la vue, en ~0,4 s ;
   le recul est toujours recalculé pour le tangage affiché.
 - **Montée dans une pente** (`monteePente()`, #665) : en descendant un escalier, le sol remonte derrière le personnage ; la
-  caméra monte de ce qu'il faut pour rester à 1 m au-dessus de lui (`GARDE_SOL`), avec le même lissage.
+  caméra monte de ce qu'il faut pour rester à 1 m au-dessus de lui (`GARDE_SOL`), même rapprochée par un mur (#678), avec le même lissage.
 - **Personnage** (`src/logique/deplacement.js`) : à chaque petit pas bloqué, `avancer()` garde, parmi le pas tourné de
   22,5°, 45° ou 67,5° (raccourci d'autant) et ses parts en x et en z, le pas libre qui avance le plus : on **longe un
   mur de biais** au lieu de s'y arrêter (avant, pousser à 30° contre une façade de biais bloquait net), et l'on
