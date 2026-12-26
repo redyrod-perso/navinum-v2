@@ -21,6 +21,9 @@ commons.wikimedia.org
 wikipedia.org
 # Livre du domaine public sur les noms des rues de Nantes (WorldTrip #663)
 wikisource.org
+# Pages publiques sur la cathédrale de Nantes, citées comme sources (WorldTrip #664)
+metropole.nantes.fr
+www.culture.gouv.fr
 
 # Données ouvertes (WorldTrip, Marseille #487, Bordeaux #551) : Géoplateforme de l'IGN, Licence Ouverte Etalab
 data.geopf.fr
