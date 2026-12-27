@@ -264,6 +264,27 @@ Avec la ville de 1880 (#718) :
 - **Mur en ruine** (`monuments/rempart_du_gabut.py`) : hauteurs, brèches et tas de pierres viennent des `murs` et `pieces` des données.
 - **Avant de dessiner un bâtiment disparu**, cherchez ce qu'il en reste dans l'extrait : le clocher de Saint-Jean y est encore et place toute l'église.
 
+Avec la tour Saint-Nicolas (#719), **le niveau de détail d'un monument qu'on voit de près**. À reprendre pour les monuments suivants, ici et ailleurs (#707) :
+
+| | Règle | Tour Saint-Nicolas |
+|---|---|---|
+| Triangles, détaillé | 12 000 au plus | 8 323 |
+| Triangles, allégé | 1 500 au plus | 1 127 |
+| Poids ajouté au quartier | 0,8 Mo au plus | 0,65 Mo |
+| Matières (appels de rendu) | 2 : une pierre et `couleurs` | 2 |
+
+- **Modelé** : tout ce qui change la silhouette ou porte une ombre à plus de 10 cm. Tourelles, fruit du pied, cordon, corbeaux un à un, toits, baies
+  creusées de 40 cm (tableaux et fond), marches, porte.
+- **En texture** : joints et blocs de pierre, un motif de 3 m (`dessin_calcaire`), sans bloc qui tranche : l'œil le retrouve tous les 3 m.
+- **En couleur des sommets** : la patine (taches, coulures sous les saillies, pied humide). `a.ajouter` accepte une couleur par sommet (liste), et
+  une rangée de sommets tous les 1,5 à 2 m suffit. C'est elle qui cache la répétition du motif, sans image de plus.
+- **`monuments/pierre_usee.py`** fait tout cela pour une tour ou une enceinte : `contour`, `Murs` (`baie`), `cordon`, `consoles`, `Patine`.
+- **Version allégée** : même plan et mêmes hauteurs, tourelles à pans de 30°, corbeaux en `bandeau`, couleur multipliée par `MOYENNE` (la clarté du
+  motif). Gardez une rangée de sommets à 1,5 m de chaque saillie : sinon son ombre cuite s'étale sur tout le mur. Un test compare l'étendue des deux
+  versions (moins de 60 cm d'écart).
+- **Face sans texture à côté d'un mur texturé** : `patine.unie()`, sinon elle paraît trop claire.
+- **Avant de dessiner** : une photo de chaque côté (Wikimedia Commons), et l'emprise de l'IGN pour savoir quelle tourelle est laquelle.
+
 **Relever un tracé sur une carte ancienne** : la carte de l'état-major est décalée de 22 m en médiane, 47 m au plus. Relevez des angles de rues et de
 façades encore debout sur les deux (47 à Nantes), déplacez chaque point du tracé selon ses voisins, et mesurez l'écart en retirant
 tour à tour chaque point du calage : 12 m en médiane, 20 m pour neuf points sur dix. Contrôlez sur la photographie de 1950-1965

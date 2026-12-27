@@ -234,3 +234,72 @@ test('remparts et fossés : hors de la zone où l\'on marche ; chaque retouche a
         }
     }
 });
+
+/** Dessine les monuments sans Blender, détaillés et allégés : triangles, matières, étendue, couleur moyenne des murs. */
+const dessinMonuments = `import villes
+villes.choisir('la-rochelle')
+import importlib, math, terrain
+sys.path.insert(0, ${JSON.stringify(new URL('../outils/blender/monuments/', import.meta.url).pathname)})
+import pierre_usee as pu
+d, _ = terrain.charger()
+rangs = []
+def compter(murs, y, *a, _f=pu.consoles, **k):
+    n = _f(murs, y, *a, **k)
+    rangs.append([n, sum(murs.u[i + 1] - murs.u[i] for i in murs.visibles) / 1.05])
+    return n
+pu.consoles = compter
+class Atelier:
+    def __init__(s, m, detail):
+        s.monument, s.detail, s.triangles, s.matieres, s.pts, s.fautes = m, detail, 0, set(), [], 0
+    def rgb(s, h, f=1):
+        return tuple(min(1, int(h[i:i + 2], 16) / 255 * f) for i in (1, 3, 5)) + (1,)
+    def sol(s, x, z):
+        return max(terrain.altitude(d['relief'], x, z), 1.2)
+    def ajouter(s, matiere, couleur, sommets, faces, uvs=None):
+        s.matieres.add(matiere)
+        s.pts += sommets
+        for k, face in enumerate(faces):
+            s.triangles += len(face) - 2
+            s.fautes += max(face) >= len(sommets) or any(not math.isfinite(v) for p in sommets for v in p)
+            s.fautes += isinstance(couleur, list) and (len(couleur) != len(face) or any(not 0 <= v <= 1 for c in couleur for v in c))
+            s.fautes += matiere != 'couleurs' and s.detail and (not uvs or len(uvs[k]) != len(face))
+res = {}
+for m in d['monuments']:
+    script = importlib.import_module(m['script'])
+    for detail in (True, False):
+        a = Atelier(m, detail)
+        script.construire(a)
+        b = [[min(p[i] for p in a.pts), max(p[i] for p in a.pts)] for i in range(3)]
+        res[m['id'] + ('' if detail else '-allege')] = dict(triangles=a.triangles, fautes=a.fautes, boite=b, sol=a.sol(24, 262),
+            inconnues=sorted(a.matieres - set(script.TEXTURES) - {'couleurs'}), hors=[p for p in a.pts if a.monument['id'] == 'tour-saint-nicolas' and a.sol(24, 262) < p[1] < a.sol(24, 262) + 1.5
+                and not any(terrain.dans(x, z, b['emprise']) for b in d['batiments'] if b.get('monument') == m['id'] for x in (p[0] - .3, p[0] + .3) for z in (p[2] - .3, p[2] + .3))][:3])
+res['rangs'] = rangs
+print(json.dumps(res))`;
+
+test('monuments : faces valides, budget par monument détaillé, version allégée de même étendue (#719)', { skip: absent }, () => {
+    const r = python(dessinMonuments);
+    for (const m of retouches.monuments) for (const id of [m.id, `${m.id}-allege`]) {
+        assert.equal(r[id].fautes, 0, `${id} : faces ou couleurs invalides`);
+        assert.deepEqual(r[id].inconnues, [], `${id} : matière absente de TEXTURES`);
+        assert.ok(r[id].triangles < (id.endsWith('-allege') ? 1500 : 12000), `${id} : ${r[id].triangles} triangles`);
+    }
+    const [pres, loin] = [r['tour-saint-nicolas'], r['tour-saint-nicolas-allege']];
+    pres.boite.forEach((bornes, axe) => bornes.forEach((v, k) =>
+        assert.ok(Math.abs(v - loin.boite[axe][k]) < 0.6, `axe ${axe} : ${v.toFixed(2)} puis ${loin.boite[axe][k].toFixed(2)}`)));
+    assert.deepEqual(pres.hors, [], 'pied de la tour hors de ses obstacles : on marcherait dans le mur');
+});
+
+test('tour Saint-Nicolas en 1880 : 37 m, sans créneaux, corbeaux en partie tombés, penchée vers l\'est, sans échafaudage (#719)', { skip: absent }, () => {
+    const r = python(dessinMonuments);
+    const [pied, sommet] = r['tour-saint-nicolas'].boite[1];
+    assert.ok(sommet - 4.2 > 36 && sommet - 4.2 < 39, `${sommet} m au-dessus de la basse mer, mât compris`);
+    assert.ok(pied < r['tour-saint-nicolas'].sol);
+    assert.equal(r.rangs.length, 2, 'un rang sur le corps, un sur la tour carrée');
+    for (const [entiers, places] of r.rangs) assert.ok(entiers > places / 2 && entiers < places - 1, `${entiers} corbeaux entiers pour ${places.toFixed(0)} places`);
+    const source = readFileSync(new URL('../outils/blender/monuments/tour_saint_nicolas.py', import.meta.url), 'utf8');
+    assert.doesNotMatch(source, /f\.(creneaux|echafaudage)\(/);
+    const devers = Number(source.match(/^DEVERS = ([\d.]+)/m)[1]);
+    assert.ok(devers > 0.2 && devers < 0.4, 'plus de vingt centimètres, vers l\'est (x croissant)');
+    const m = retouches.monuments.find((x) => x.id === 'tour-saint-nicolas');
+    for (const s of m.sources) assert.ok(retouches.sources[s], s);
+});

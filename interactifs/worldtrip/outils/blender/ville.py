@@ -294,7 +294,8 @@ def rgb(hexa, f=1.0):
 
 
 class Geo:
-    """Sommets (coordonnées du jeu), faces, couleur et coordonnées de texture par face."""
+    """Sommets (coordonnées du jeu), faces, couleur et coordonnées de texture par face. Une couleur peut être une liste, une par
+    sommet de la face : pierre patinée en dégradé (#719)."""
 
     def __init__(self):
         self.s, self.f, self.c, self.u = [], [], [], []
@@ -323,8 +324,9 @@ class Geo:
         couleurs = mesh.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER')
         uv = mesh.uv_layers.new(name='UVMap') if avec_uv else None
         for poly in mesh.polygons:
+            c = self.c[poly.index]
             for n, k in enumerate(poly.loop_indices):
-                couleurs.data[k].color_srgb = self.c[poly.index]
+                couleurs.data[k].color_srgb = c[n] if isinstance(c, list) else c
                 if uv:
                     uv.data[k].uv = self.u[poly.index][n]
         bm = bmesh.new()

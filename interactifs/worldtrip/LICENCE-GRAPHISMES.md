@@ -40,7 +40,9 @@ digue d'après la carte de l'état-major (IGN) : référence seulement, aucune i
 dessin plausible, marqué `provisoire` dans `outils/ign/la-rochelle/1880.json`. Rempart du Gabut et église Saint-Jean-du-Pérot (#718,
 `outils/blender/monuments/rempart_du_gabut.py`, `eglise_saint_jean_du_perot.py`) : dessinés pour le jeu, d'après le même plan, une gravure de 1868
 (16FI 16), une photographie de 1884 (34FI 3514) et les notices IA17000002, PA00104878 et PA00105306 de la base Mérimée : référence
-seulement, aucune image copiée.
+seulement, aucune image copiée. Tour Saint-Nicolas (#719, `tour_saint_nicolas.py`, `pierre_usee.py`) : dessinée par script d'après les
+photographies 34FI 3513 et 34FI 3514, la même gravure, l'article [Tour Saint-Nicolas](https://fr.wikipedia.org/wiki/Tour_Saint-Nicolas)
+(CC BY-SA 4.0, faits seulement) et des photographies de Wikimedia Commons, **regardées** pour les proportions, aucune copiée.
 
 **Monuments de Nantes** (`outils/blender/monuments/` : `palais_de_la_bourse.py`, `ile_feydeau.py`, `marche_petite_hollande.py`,
 `eglise_sainte_croix.py`, #661) : dessinés par script (CC0 ci-dessus) sur les emprises de l'IGN ; les images ont été **regardées** pour

@@ -3612,3 +3612,26 @@ vrai téléphone à faire.
 
 - **Tests** : `tests/la-rochelle.test.js` (brèches et mur du Gabut, tour du canal, hauteur du bâti récent, voies libres, remparts hors de la ville, sources).
   Manifeste **0.117.0**. Socle et librairie : rien. Scripts communs (`ville.py`, `retouches.py`, `terrain.py`) inchangés.
+
+
+### La tour Saint-Nicolas, premier monument détaillé de près (#719)
+
+Partie 3/8. `outils/blender/monuments/tour_saint_nicolas.py`, sur les outils communs de `pierre_usee.py`. Règle de détail et budget :
+`outils/README.md`, « La Rochelle vers 1880 ».
+
+- **État de 1880** : parapet arasé, **sans créneaux** (refaits par Lisch de 1884 à 1888) ; corbeaux en partie tombés, petits toits, tourelle d'escalier
+  et mât. Pas d'échafaudage : il n'est vu qu'en 1884. D'après les photographies 34FI 3513 et 34FI 3514 et la gravure de 1868.
+- **Forme** : quatre tourelles rondes engagées et une tour carrée plus haute au sud-ouest, 37 m, 24 cm de dévers **vers l'est**.
+- **Rampe et courtine de 1695**, à l'est : la porte du bas est fermée, on n'y monte pas.
+- **Dessin plausible** : meurtrières et corbeaux un à un, toits de la terrasse, pente et bas de la rampe.
+- **Tests** : `tests/la-rochelle.test.js` (budget de chaque monument, version allégée de même étendue, hauteur, corbeaux, dévers, sources).
+  Manifeste **0.118.0**. Socle et librairie : rien. `ville.py` accepte une couleur par sommet ; les fichiers des trois autres villes ne changent pas.
+
+| `q1` Le port | Avant (#718) | Avec la tour |
+|---|---|---|
+| Détaillé | 4,2 Mo | 4,9 Mo |
+| Allégé | 1,25 Mo | 1,30 Mo |
+| « Basse », 812 × 375, pire vue | 124 appels, 158 k triangles | 125 appels, 166 k triangles |
+| « Haute », 1920 × 1080, pire étape | 231 appels, 281 k triangles | 232 appels, 290 k triangles |
+
+Images par seconde, sur un ordinateur : 60 en « haute », 30 (plafond) en « basse ». Essai sur un vrai téléphone à faire.

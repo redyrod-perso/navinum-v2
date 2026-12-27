@@ -1942,6 +1942,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   `?scene=la-rochelle`. Manifeste 0.116.0. Détail : `interactifs/worldtrip/README.md`, « La Rochelle vers 1880 ». **Socle : rien.**
 - **La Rochelle vers 1880, partie 2/8 (#718) : la ville de 1880** : Gabut à moitié démoli (dessin plausible), canal Maubec ouvert, église
   Saint-Jean-du-Pérot, rails, bâti récent ôté ou abaissé ; remparts, fossé, gares et reste de la ville au loin. Manifeste 0.117.0. **Socle : rien.**
+- **La Rochelle vers 1880, partie 3/8 (#719) : la tour Saint-Nicolas**, premier monument au nouveau niveau de détail : état de 1880, sans créneaux.
+  Budget par monument (12 000 triangles, 0,8 Mo, 2 matières) et méthode dans `interactifs/worldtrip/outils/README.md`. Manifeste 0.118.0. **Socle : rien.**
 - **Lou en équipe (#691)** : à plusieurs, chaque joueur a sa Lou, sur son écran seulement. L'objet trouvé, le lieu vu ou l'objet refusé pour
   l'étape en cours est dans l'état partagé (`trouve`) : l'objectif avance chez tous, et Lou dit grâce à qui. Elle se tait pendant un message
   vocal ou un vote, donne les indices de l'équipe au même prix, et il n'y en a qu'une sur la photo. Coéquipiers allégés dans les crans
