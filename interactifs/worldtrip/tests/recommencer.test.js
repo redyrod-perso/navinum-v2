@@ -142,3 +142,13 @@ test('menu : bouton seulement si le jeu le propose ; absent à plusieurs et sur 
     assert.deepEqual([ouvert, panneauOuvert()], [1, false]);
     assert.match(readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), /function villeARecommencer\(\) \{\n\s+if \(enGroupe\(\) \|\| appareilPartage\(\)/);
 });
+
+test('main.js (#698) : ville effacée, rien n’est réécrit avant que le jeu soit reparti de zéro', () => {
+    const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+    const corps = (nom) => main.match(new RegExp(`function ${nom}\\(\\) \\{\\n([\\s\\S]*?)\\n\\}`))[1];
+    const [avantEchec, echec] = corps('effacerLaVille').split('} catch (e) {');
+    assert.doesNotMatch(avantEchec, /remise = false/);
+    assert.match(echec, /remise = false;[\s\S]*throw e;/);
+    assert.doesNotMatch(echec.split('throw e;')[1], /remise = false/, 'réussi : sauver() attend encore');
+    assert.match(corps('villeRecommencee'), /villeNeuve\(jeu\), \{\s+remise: false/);
+});

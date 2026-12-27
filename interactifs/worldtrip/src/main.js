@@ -2860,14 +2860,14 @@ async function effacerLaVille() {
         majBandeau();
         throw e;
     }
-    jeu.remise = false;
+    // Réussi : sauver() attend encore, jusqu'à villeRecommencee() (le panneau se ferme après une image, qui la réécrirait)
 }
 
 /** Ville effacée : écran de chargement et choix du niveau, comme à la première visite. */
 function villeRecommencee() {
     quitterLaScene();
     Object.assign(jeu, villeNeuve(jeu), {
-        repriseSeul: 0, reprise: false, interrompue: null, niveauFixe: false, bilanVu: false, photo: null, suivant: null,
+        remise: false, repriseSeul: 0, reprise: false, interrompue: null, niveauFixe: false, bilanVu: false, photo: null, suivant: null,
     });
     jeu.conseils.objet = null;
     Object.assign(jeu.compagnon, { reste: null, detour: veilleDetour(), aide: suiviAide() });
