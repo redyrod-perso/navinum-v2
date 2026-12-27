@@ -38,7 +38,7 @@ import { chemin, commandeVers, nouveauTrajet, suivreTrajet } from '../logique/tr
 import { progresModeles } from '../logique/chargement.js';
 import { departDuRang, pointPres } from '../logique/equipe.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT, obstaclesDeDestination, pieceVisible } from '../logique/voyage.js';
-import { fusionnerReliefs, hauteurSol, lireRampes, lireTerrain } from '../logique/terrain.js';
+import { fusionnerReliefs, hauteurAffichee, hauteurSol, lireRampes, lireTerrain } from '../logique/terrain.js';
 import { avecObstacle, indexer } from '../logique/grille.js';
 import { estCache } from '../logique/vue.js';
 import { RECUL_DRONE, RACCORD_MAX, cercleDuTour, creerDrone, creerRaccord, creerTour, versLeDrone, vueDeDrone, vueDegagee } from '../logique/drone.js';
@@ -57,6 +57,7 @@ import { PORTEE_ATTENTE, RECUL_DEMI_TOUR, nouvelleRonde, pasRonde, positionRonde
 import { creerVie } from './vie.js';
 import { imageVue, souffler } from './souffle.js';
 import { creerFigurants } from './figurants.js';
+import { creerOmbresDouces, rayonDisque } from './ombres.js';
 import { construireVehicule } from './vehicule.js';
 import { creerCiel } from './ciel.js';
 import { creerRendu } from './rendu.js';
@@ -307,6 +308,10 @@ export async function creerMonde(canvas, {
         return h;
     };
 
+    // Personnages qui ont une ombre douce dans les crans légers (#714) : { racine, rayon, estompe }
+    const ombrages = [];
+    const ombrager = (racine, maillages) => ombrages.push({ racine, rayon: rayonDisque(maillages), estompe: false }) && ombrages.at(-1);
+
     // Vie de la ville (#494, src/scene/vie.js) : passants, bateaux qui tanguent, pavillons, vapeurs, mouettes
     // `sansVie` (`?sansvie`, essais) : sans elle, pour mesurer son coût
     const vieVille = plan.vie && !sansVie ? await creerVie(scene, {
@@ -334,6 +339,7 @@ export async function creerMonde(canvas, {
     const racine = perso.meshes[0];
     racine.rotationQuaternion = null;
     rendu.porter(perso.meshes);
+    ombrager(racine, perso.meshes);
     for (const m of perso.meshes) {
         m.isPickable = false;
         // Sa coupe et ses accessoires (#519), jamais le tablier (#493), ni la version allégée (le joueur est toujours
@@ -385,13 +391,14 @@ export async function creerMonde(canvas, {
             racineAutre.rotationQuaternion = null;
             const maillages = racineAutre.getChildMeshes();
             rendu.porter(maillages);
+            const ombrage = ombrager(racineAutre, maillages);
             for (const m of maillages) {
                 m.isPickable = false;
                 m.material?.unfreeze(); // copie d'une matière figée : sa couleur, son avatar et son estompe changent
                 if (m.material?.name.split('-').pop() === 'vetement' && rgb) m.material.albedoColor = lineaire(rgb);
             }
             // Son avatar (#519) : relu à chaque image, il peut arriver après sa première position (état partagé)
-            const a = { racine: racineAutre, maillages, groupes: null, allure: null, estompe: false, apparence: null, cle: 'null' };
+            const a = { racine: racineAutre, maillages, ombrage, groupes: null, allure: null, estompe: false, apparence: null, cle: 'null' };
             a.detail = detaillable(racineAutre, (m) => Boolean(m.material) && !enMoins(nomCopie(m)) && pieceDuJoueur(a.apparence, nomCopie(m)));
             a.detail.equipe = true;
             a.groupes = Object.fromEntries(copie.animationGroups.map((g) => [g.name.split('-').pop(), g]));
@@ -429,6 +436,7 @@ export async function creerMonde(canvas, {
             }
             if (Boolean(p.estompe) !== a.estompe) {
                 a.estompe = Boolean(p.estompe);
+                a.ombrage.estompe = a.estompe;
                 for (const m of a.maillages) m.visibility = a.estompe ? 0.4 : 1;
             }
         }
@@ -443,6 +451,7 @@ export async function creerMonde(canvas, {
         racineLou.rotationQuaternion = null;
         for (const m of modeleCompagnon.meshes) m.isPickable = false;
         rendu.porter(modeleCompagnon.meshes);
+        ombrager(racineLou, modeleCompagnon.meshes);
         const veste = modeleCompagnon.materials.find((m) => m.name === 'vetement');
         if (veste && compagnon.couleur) veste.albedoColor = lineaire(compagnon.couleur);
         figerPersonnage(modeleCompagnon.meshes);
@@ -733,6 +742,11 @@ export async function creerMonde(canvas, {
     // Avant l'appui aussi (#689) : post-traitement, reflets et foule du cran, matières compilées ; appliquer() les retrouve faits
     await souffler();
     rendu.regler(reglagesRendu(debit.cran, mouvementsReduits));
+    let supportOmbres = null; // véhicule qui porte des personnages, une fois posé
+    const ombresDouces = creerOmbresDouces(scene, {
+        sol, affiche: (x, z) => hauteurAffichee(relief, x, z), porteurs: () => [...ombrages, ...(vieVille?.ombrages ?? [])], support: () => supportOmbres?.() ?? null,
+    });
+    ombresDouces.montrer(!rendu.ombres);
     await souffler();
     eau.regler(reglagesEau(debit.cran, mouvementsReduits));
     await souffler();
@@ -849,6 +863,7 @@ export async function creerMonde(canvas, {
         const racinePnj = pnj.rootNodes[0];
         racinePnj.rotationQuaternion = null;
         rendu.porter(racinePnj.getChildMeshes());
+        ombrager(racinePnj, racinePnj.getChildMeshes());
         for (const m of racinePnj.getChildMeshes()) {
             m.isPickable = false;
             const matiere = m.material?.name.split('-').pop();
@@ -906,6 +921,7 @@ export async function creerMonde(canvas, {
     if (bateau) {
         const [a, b] = ferry.embarcaderes;
         eloignables.push(bateau);
+        supportOmbres = () => ({ pente: assise.pente, angle: bateau.rotation.y });
         figerPersonnage(bateau.getChildMeshes());
         rendu.porter(bateau.getChildMeshes());
         rendu.recevoir(bateau.getChildMeshes()); // le pont reçoit l'ombre des passagers et du tendelet
@@ -977,6 +993,7 @@ export async function creerMonde(canvas, {
         effets = cran.effets && !mouvementsReduits;
         if (!effets) for (const m of eaux) m.emissiveColor = Color3.Black();
         rendu.regler(reglagesRendu(cran, mouvementsReduits));
+        ombresDouces.montrer(!rendu.ombres);
         eau.regler(reglagesEau(cran, mouvementsReduits));
         seuilDetail = distanceDetail(cran); // humains allégés plus près à un cran plus bas (#519)
         for (const h of detaillables) if (h.equipe) montrerNiveau(h, h.niveau); // pièces retirées ou remises (#691)

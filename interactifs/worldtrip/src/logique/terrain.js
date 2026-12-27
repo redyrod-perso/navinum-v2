@@ -57,6 +57,25 @@ export function hauteurSol(relief, x, z) {
 /** Altitude sous laquelle le sol est la mer (le personnage s'arrête au bord du quai). */
 export const NIVEAU_MER = 0.4;
 
+/**
+ * Altitude (m) du sol tel que le modèle le dessine (#714) : chaque case du relief y est coupée en deux triangles par sa diagonale
+ * la plus courte (outils/blender/ville.py, relief()). hauteurSol(), lissée, passe jusqu'à 30 cm au-dessous ou au-dessus dans une
+ * rue en pente : ce qu'on y peint disparaîtrait sous les pavés. Au bord de l'eau, où le modèle est affiné, les deux se valent.
+ */
+export function hauteurAffichee(relief, x, z) {
+    if (!relief || (relief.rampes?.length && hauteurRampe(relief.rampes, x, z) !== null)) return hauteurSol(relief, x, z);
+    const { x0, z0, pas, nx, nz, altitudes } = relief;
+    const [fi, fj] = [(x - x0) / pas, (z - z0) / pas];
+    const [i, j] = [Math.floor(fi), Math.floor(fj)];
+    if (i < 0 || j < 0 || i > nx - 2 || j > nz - 2) return hauteurSol(relief, x, z);
+    const coins = [j * nx + i, j * nx + i + 1, (j + 1) * nx + i, (j + 1) * nx + i + 1].map((k) => altitudes[k]);
+    if (Math.min(...coins) <= NIVEAU_MER) return hauteurSol(relief, x, z);
+    const [a, b, c, d] = coins.map((h) => Math.max(h, relief.solMin ?? h));
+    const [u, v] = [fi - i, fj - j];
+    if (Math.abs(a - d) <= Math.abs(b - c)) return u > v ? a + u * (b - a) + v * (d - b) : a + v * (c - a) + u * (d - c);
+    return u + v < 1 ? a + u * (b - a) + v * (c - a) : d + (1 - u) * (c - d) + (1 - v) * (b - d);
+}
+
 /** Le point { x, z } est-il dans le polygone [[x, z], …] ? (règle pair-impair) */
 export function dansPolygone(x, z, polygone) {
     let dedans = false;

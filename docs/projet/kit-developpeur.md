@@ -2702,6 +2702,11 @@ constantes nommées, aucune valeur cachée dans Blender : les `.blend` ne sont j
   - **Ombres d'instances** (`createInstance`, passants) : coûteuses en appels de dessin dans la carte d'ombre ;
     WorldTrip ne les fait pas porter.
   - Un disque d'ombre peint sous un personnage (crans légers) doit disparaître quand les vraies ombres sont là.
+  - **Ombre peinte = mélange, jamais une couleur de sol** (#714) : un disque opaque « un peu plus foncé que le sol » devient une tache
+    claire sur le premier sol plus sombre. Noir, sans lumière (`unlit`), opacité fondue dans les sommets ; une instance (`thinInstance`)
+    par personnage dans un seul maillage : un appel de dessin pour tous.
+  - **Sol lissé et sol dessiné** : une case de relief est dessinée en deux triangles ; l'interpolation bilinéaire s'en écarte jusqu'à 30 cm
+    en pente. Ce qu'on peint au sol se pose sur les triangles (`hauteurAffichee()` de WorldTrip).
   - Poids : ombres, `DefaultRenderingPipeline` et `SSAO2RenderingPipeline` ajoutent environ 0,3 Mo au moteur.
 - **Matières, eau et ambiances (#520, partie 3)** :
   - **Chaîne de textures** : dessinées par script (fonctions `dessin(x, y)` de Blender, domaine public), teintées par

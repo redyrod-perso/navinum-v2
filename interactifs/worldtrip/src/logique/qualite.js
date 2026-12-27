@@ -57,6 +57,11 @@ export function estDisqueOmbre(nom) {
     return /(^|-)ombre(-personnage|-compagnon)?$/.test(nom ?? '');
 }
 
+/** Celui d'un personnage ou du compagnon : jamais montré, une ombre douce le remplace dans les crans légers (#714, src/scene/ombres.js). */
+export function estDisquePersonnage(nom) {
+    return /(^|-)ombre-(personnage|compagnon)$/.test(nom ?? '');
+}
+
 /** Le cran sans son post-traitement (première baisse automatique, #520) ; même nom, `allege` vrai. */
 export function sansPostTraitement(c) {
     return { ...c, post: null, allege: true };

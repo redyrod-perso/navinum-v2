@@ -20,6 +20,8 @@ import {
 } from '../logique/vie.js';
 import { PORTEE_ANIMATION, creerFormes } from './circulation.js';
 import { colorer } from './figurants.js';
+import { rayonDisque } from './ombres.js';
+import { estDisquePersonnage } from '../logique/qualite.js';
 import { creerPostes } from './postes.js';
 import { souffler } from './souffle.js';
 
@@ -176,6 +178,12 @@ export async function creerVie(scene, { plan, modeles, sol, lineaire, decors = [
             m.computeWorldMatrix(true);
             (m.name.includes('loin') || m.parent?.name.includes('loin') ? piecesLoin : pieces).push(m);
         }
+        // Disque d'ombre du modèle en premier : ses sommets ouvrent chaque maillage fusionné, regler() les replie (#714)
+        const disque = (m) => (estDisquePersonnage(m.material.name) ? 0 : 1);
+        for (const liste of [pieces, piecesLoin]) liste.sort((a, b) => disque(a) - disque(b));
+        const rayon = rayonDisque(pieces);
+        const sommets = rayon ? pieces[0].getTotalVertices() : 0;
+        const sommetsLoin = piecesLoin.length && !disque(piecesLoin[0]) ? piecesLoin[0].getTotalVertices() : 0;
         const { skeleton, numBoneInfluencers } = pieces[0];
         const fusionner = (morceaux, suffixe) => {
             const f = Mesh.MergeMeshes(morceaux, true, true, undefined, false, true);
@@ -189,10 +197,16 @@ export async function creerVie(scene, { plan, modeles, sol, lineaire, decors = [
         fusion.isVisible = false; // seules ses instances se voient
         // Version allégée : niveau de détail de la silhouette, que chaque instance choisit selon sa distance
         const loin = piecesLoin.length ? fusionner(unir(piecesLoin, nom), '-loin') : null;
+        const disques = [[fusion, sommets], [loin, sommetsLoin]].filter(([, n]) => n).map(([m, n]) => {
+            const positions = m.getVerticesData('position');
+            m.setVerticesData('position', positions, true);
+            return { m, ouvert: positions, replie: Float32Array.from(positions).fill(0, 0, 3 * n) };
+        });
+        const montrerDisque = (oui) => { for (const d of disques) d.m.updateVerticesData('position', oui ? d.ouvert : d.replie); };
         const groupes = Object.fromEntries(copie.animationGroups.map((g) => [g.name.split('-').pop(), g]));
         for (const g of copie.animationGroups) g.stop();
         // Pieds sans glisser (#519) : cadence de la capture de marche à la vitesse de la silhouette
-        return { s, fusion, loin, groupes, joue: null, vitesse: cadence('marche', vitesseSilhouette(s), PERSONNAGES[modele].animations) };
+        return { s, fusion, loin, rayon, montrerDisque, disque: true, groupes, joue: null, vitesse: cadence('marche', vitesseSilhouette(s), PERSONNAGES[modele].animations) };
     };
     const silhouettes = [];
     for (const [s, nom] of (vie.trajets.length ? SILHOUETTES : []).entries()) {
@@ -285,6 +299,11 @@ export async function creerVie(scene, { plan, modeles, sol, lineaire, decors = [
     const regler = (cran, mouvementsReduits) => {
         reduit = mouvementsReduits;
         for (const sil of silhouettes) {
+            // Sans ombres portées, une ombre douce remplace le disque du modèle (src/scene/ombres.js, #714)
+            if (sil.disque !== Boolean(cran.ombres)) {
+                sil.disque = Boolean(cran.ombres);
+                sil.montrerDisque(sil.disque);
+            }
             if (!sil.loin) continue;
             sil.fusion.removeLODLevel(sil.loin);
             sil.fusion.addLODLevel(distanceDetail(cran), sil.loin);
@@ -370,6 +389,8 @@ export async function creerVie(scene, { plan, modeles, sol, lineaire, decors = [
         matieres: scene.materials.filter((m) => !matieresAvant.has(m)),
         /** Nœuds des passants et des véhicules affichés (la photo souvenir écarte ceux qui passent devant, #653). */
         get mobiles() { return [...noeuds.values(), ...circulent.map((c) => c.noeud)]; },
+        /** Passants affichés et rayon de leur disque d'ombre (src/scene/ombres.js). */
+        get ombrages() { return [...noeuds].map(([p, racine]) => ({ racine, rayon: silhouettes[p.silhouette].rayon })); },
         /** Pour les essais (`?debug`) : passants, mouettes, bateaux du décor, véhicules en circuit et groupes à leur poste affichés. */
         get compte() { return { passants: noeuds.size, mouettes: nbMouettes, bateaux: bateaux.length, circuits: circulent.length, postes: postes.filter((p) => p.montre !== 'aucun').length }; },
         /** Pour les essais : { id du circuit, forme, x, z } de chaque véhicule affiché. */

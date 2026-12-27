@@ -1144,8 +1144,8 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
   32 m en 1024 px en moyenne, bord adouci par PCF), qui avance par pas d'un texel (`pasOmbre()`) pour que le bord des
   ombres ne scintille pas. Portent une ombre : le joueur, le compagnon, les PNJ, les autres joueurs, les objets à
   ramasser et le ferry-boat ; le décor la reçoit (son ombre à lui reste l'occlusion cuite de la partie 1). Le disque
-  d'ombre peint sous les personnages et les objets (`estDisqueOmbre()`) est caché quand les vraies ombres sont là, et
-  reste dans les crans légers. Les passants (instances) n'en portent pas : leurs ombres coûtaient une quarantaine
+  d'ombre peint sous les objets (`estDisqueOmbre()`) est caché quand les vraies ombres sont là, et reste dans les crans
+  légers ; sous les personnages, une ombre douce le remplace (#714, « Ombre douce sous les personnages »). Les passants (instances) n'en portent pas : leurs ombres coûtaient une quarantaine
   d'appels de dessin.
 - **Post-traitement par cran** (`post` des `CRANS`, `reglagesRendu()` de `src/logique/qualite.js`) : correction
   tonale ACES (exposition 1,15, contraste 1,1, saturation +20, `TONS`) dans les deux crans ; anticrénelage MSAA × 4
@@ -3496,3 +3496,23 @@ La fiche, le choix du niveau et le tutoriel parlaient des trois villes à la foi
 2. Poser les trois images dans `public/fiche/` : `<scène>-<sujet>.webp`, 600 Ko au plus (viser 200 Ko). Le titre d'une étape correspond à son image.
 3. `node outils/schema.js`, puis `npm test` : la ville est vérifiée d'office (noms des autres villes, nombres, médailles, personnages présents
    au niveau dit, images livrées). Sans texte, elle garde la fiche commune, qui ne cite aucune ville.
+
+## Ombre douce sous les personnages (#714)
+
+Dans les crans sans ombres portées (« basse » et « minimale », le téléphone), le disque sous les personnages était **plus clair** que
+les pavés.
+
+- **Cause** : ce disque, dans les modèles (`outils/blender/humains.py`), est une surface opaque couleur sable `[180, 157, 120]`,
+  choisie pour le sol clair des premières scènes et éclairée comme lui. Sur des pavés foncés, c'est une tache de lumière. En pente, il
+  restait à plat et passait sous les pavés (Bordeaux, Accoules, Panier).
+- **Ombre mélangée au sol** (`src/logique/ombres.js`, `OMBRE_DOUCE`) : noire, sans lumière propre, 50 % au centre et fondue au bord
+  (opacité dans les sommets, aucune texture). Elle ne peut qu'assombrir ce qu'il y a dessous, la même dans toutes les ambiances.
+- **Un seul maillage pour tous** (`src/scene/ombres.js`) : joueur, Lou, coéquipiers, habitants, conducteur et passants en sont chacun une
+  instance (`thinInstance`), posée juste avant chaque image. Un appel de dessin au lieu d'un disque par personnage.
+- **Couchée sur le sol dessiné** (`hauteurAffichee()`, `src/logique/terrain.js`) : le modèle coupe chaque case de 10 m du relief en deux
+  triangles, par sa diagonale la plus courte ; `hauteurSol()`, lissée, s'en écarte jusqu'à 30 cm dans une rue en pente. Les personnages,
+  eux, marchent toujours sur `hauteurSol()` : leurs pieds s'y enfoncent un peu, à tous les crans. À bord, l'ombre suit le plancher.
+- **Crans « haute » et « moyenne »** : rien ne change, le disque des passants (qui ne portent pas de vraie ombre) compris ;
+  `regler()` de `src/scene/vie.js` le replie dans les crans légers.
+- **Pas concernés** : l'ombre peinte des objets à ramasser (encore couleur sable) et celle des groupes à leur poste (déjà sombre).
+- **Tests** : `tests/ombres.test.js`. Manifeste **0.114.1**.

@@ -119,7 +119,7 @@ export function creerPhoto({ scene, engine, canvas, rendu, lineaire, mobile, cha
         ombre.skeleton = null;
         ombre.isVisible = true;
         ombre.setEnabled(true);
-        // Une ombre, pas le disque clair du jeu, qui prend la couleur du sable
+        // Une ombre, pas le disque du modèle, couleur sable (#714)
         ombre.material = disque.material.clone('photo-ombre');
         ombre.material.albedoColor = lineaire([30, 24, 18]);
         ombre.material.transparencyMode = 2; // mélange (Material.MATERIAL_ALPHABLEND)

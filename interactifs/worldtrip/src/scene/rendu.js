@@ -6,7 +6,8 @@
  *   de lui). Seuls le joueur, le compagnon, les PNJ, les autres joueurs, les objets à ramasser et le ferry-boat en
  *   portent (`porter()`) ; le décor les reçoit (`recevoir()`), son ombre à lui est cuite (outils/blender/ville.py).
  *   La carte avance par pas d'un texel : pas de scintillement du bord des ombres quand le joueur marche. Le disque
- *   d'ombre peint sous les personnages et les objets (crans légers) est caché quand les vraies ombres sont là.
+ *   d'ombre peint sous les objets (crans légers) est caché quand les vraies ombres sont là ; celui des personnages l'est
+ *   toujours, remplacé dans les crans légers par une ombre douce (src/scene/ombres.js, #714).
  * - Post-traitement : correction tonale ACES, anticrénelage (MSAA ou FXAA), occlusion ambiante à l'écran légère, halo
  *   discret des reflets du soleil sur l'eau. La baisse automatique de qualité le coupe en premier (surveillerDebit()).
  *
@@ -21,7 +22,7 @@ import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imagePro
 import { ColorCurves } from '@babylonjs/core/Materials/colorCurves';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 
-import { estDisqueOmbre, pasOmbre } from '../logique/qualite.js';
+import { estDisqueOmbre, estDisquePersonnage, pasOmbre } from '../logique/qualite.js';
 
 /** Réglages fins (partagés par les crans qui ont ces effets) ; l'obscurité des ombres et la correction tonale viennent
  * de l'ambiance (src/logique/ambiance.js, #520 partie 3). */
@@ -129,6 +130,10 @@ export function creerRendu(scene, { camera, soleil, figees, ciel, ambiance }) {
         /** Maillages qui portent une ombre (chacun, sans ses enfants) ; les disques peints sont cachés avec les ombres. */
         porter(maillages) {
             for (const m of maillages) {
+                if (estDisquePersonnage(m.material?.name)) {
+                    m.isVisible = false; // ombre douce dans les crans légers (src/scene/ombres.js, #714)
+                    continue;
+                }
                 if (estDisqueOmbre(m.material?.name)) {
                     disques.add(m);
                     m.isVisible = !generateur;
