@@ -21,7 +21,7 @@ import {
 import { PORTEE_ANIMATION, creerFormes } from './circulation.js';
 import { colorer } from './figurants.js';
 import { rayonDisque } from './ombres.js';
-import { estDisquePersonnage } from '../logique/qualite.js';
+import { estDisqueOmbre } from '../logique/qualite.js';
 import { creerPostes } from './postes.js';
 import { souffler } from './souffle.js';
 
@@ -167,6 +167,7 @@ export async function creerVie(scene, { plan, modeles, sol, lineaire, decors = [
         racine.computeWorldMatrix(true);
         const pieces = [];
         const piecesLoin = [];
+        let rayon = 0;
         for (const m of racine.getChildMeshes()) {
             m.isPickable = false;
             const nomMatiere = m.material?.name.split('-').pop();
@@ -176,14 +177,14 @@ export async function creerVie(scene, { plan, modeles, sol, lineaire, decors = [
                 continue;
             }
             m.computeWorldMatrix(true);
+            // Ni vraie ombre (trop d'appels), ni disque couleur sable : une ombre douce à tous les crans (src/scene/ombres.js, #714)
+            if (estDisqueOmbre(m.material.name)) {
+                rayon ||= rayonDisque([m]);
+                m.setEnabled(false);
+                continue;
+            }
             (m.name.includes('loin') || m.parent?.name.includes('loin') ? piecesLoin : pieces).push(m);
         }
-        // Disque d'ombre du modèle en premier : ses sommets ouvrent chaque maillage fusionné, regler() les replie (#714)
-        const disque = (m) => (estDisquePersonnage(m.material.name) ? 0 : 1);
-        for (const liste of [pieces, piecesLoin]) liste.sort((a, b) => disque(a) - disque(b));
-        const rayon = rayonDisque(pieces);
-        const sommets = rayon ? pieces[0].getTotalVertices() : 0;
-        const sommetsLoin = piecesLoin.length && !disque(piecesLoin[0]) ? piecesLoin[0].getTotalVertices() : 0;
         const { skeleton, numBoneInfluencers } = pieces[0];
         const fusionner = (morceaux, suffixe) => {
             const f = Mesh.MergeMeshes(morceaux, true, true, undefined, false, true);
@@ -197,16 +198,10 @@ export async function creerVie(scene, { plan, modeles, sol, lineaire, decors = [
         fusion.isVisible = false; // seules ses instances se voient
         // Version allégée : niveau de détail de la silhouette, que chaque instance choisit selon sa distance
         const loin = piecesLoin.length ? fusionner(unir(piecesLoin, nom), '-loin') : null;
-        const disques = [[fusion, sommets], [loin, sommetsLoin]].filter(([, n]) => n).map(([m, n]) => {
-            const positions = m.getVerticesData('position');
-            m.setVerticesData('position', positions, true);
-            return { m, ouvert: positions, replie: Float32Array.from(positions).fill(0, 0, 3 * n) };
-        });
-        const montrerDisque = (oui) => { for (const d of disques) d.m.updateVerticesData('position', oui ? d.ouvert : d.replie); };
         const groupes = Object.fromEntries(copie.animationGroups.map((g) => [g.name.split('-').pop(), g]));
         for (const g of copie.animationGroups) g.stop();
         // Pieds sans glisser (#519) : cadence de la capture de marche à la vitesse de la silhouette
-        return { s, fusion, loin, rayon, montrerDisque, disque: true, groupes, joue: null, vitesse: cadence('marche', vitesseSilhouette(s), PERSONNAGES[modele].animations) };
+        return { s, fusion, loin, rayon, groupes, joue: null, vitesse: cadence('marche', vitesseSilhouette(s), PERSONNAGES[modele].animations) };
     };
     const silhouettes = [];
     for (const [s, nom] of (vie.trajets.length ? SILHOUETTES : []).entries()) {
@@ -299,11 +294,6 @@ export async function creerVie(scene, { plan, modeles, sol, lineaire, decors = [
     const regler = (cran, mouvementsReduits) => {
         reduit = mouvementsReduits;
         for (const sil of silhouettes) {
-            // Sans ombres portées, une ombre douce remplace le disque du modèle (src/scene/ombres.js, #714)
-            if (sil.disque !== Boolean(cran.ombres)) {
-                sil.disque = Boolean(cran.ombres);
-                sil.montrerDisque(sil.disque);
-            }
             if (!sil.loin) continue;
             sil.fusion.removeLODLevel(sil.loin);
             sil.fusion.addLODLevel(distanceDetail(cran), sil.loin);

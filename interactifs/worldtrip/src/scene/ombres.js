@@ -1,6 +1,6 @@
 /*
- * Ombres douces des personnages dans les crans sans ombres portées (#714) : un seul maillage pour tous (joueur, compagnon,
- * coéquipiers, habitants, passants), une instance chacun, donc un seul appel de dessin. Forme et pose : src/logique/ombres.js.
+ * Ombres douces (#714) : un seul maillage pour tous (joueur, compagnon, coéquipiers, habitants, objets à ramasser dans les crans sans ombres
+ * portées ; passants à tous les crans), une instance chacun, donc un seul appel de dessin. Forme et pose : src/logique/ombres.js.
  */
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
@@ -19,7 +19,7 @@ export function rayonDisque(maillages) {
 
 /**
  * `sol(x, z)` : altitude du sol dessiné ; `porteurs()` : [{ racine, rayon, estompe? }] ; `support()` : { pente, angle } du véhicule,
- * ou null. Les ombres se posent juste avant chaque image, sous les seuls personnages affichés. Rend { maillage, montrer(oui) }.
+ * ou null. Les ombres se posent juste avant chaque image, sous les seuls porteurs affichés. Rend { maillage }.
  */
 export function creerOmbresDouces(scene, { sol, porteurs, support = () => null }) {
     const maillage = new Mesh('ombres-personnages', scene);
@@ -37,7 +37,6 @@ export function creerOmbresDouces(scene, { sol, porteurs, support = () => null }
     maillage.alphaIndex = 0; // avant les autres transparences (vitres, eau)
     maillage.isPickable = false;
     maillage.alwaysSelectAsActiveMesh = true; // ses instances sont partout : jamais écarté par le cadrage
-    maillage.setEnabled(false);
 
     let places = 0;
     let matrices;
@@ -51,7 +50,6 @@ export function creerOmbresDouces(scene, { sol, porteurs, support = () => null }
     };
     agrandir(0);
     scene.onBeforeRenderObservable.add(() => {
-        if (!maillage.isEnabled()) return;
         const presents = porteurs().filter((p) => p.rayon && p.racine.isEnabled());
         if (presents.length > places) agrandir(presents.length);
         const appuis = { sol, support: support() };
@@ -60,9 +58,10 @@ export function creerOmbresDouces(scene, { sol, porteurs, support = () => null }
             poserOmbre(matrices, i, p, rayon, appuiOmbre(p, appuis));
             teintes[4 * i + 3] = estompe ? 0.4 : 1;
         });
+        maillage.isVisible = presents.length > 0; // sans instance, le moteur dessinerait le disque d'origine
         maillage.thinInstanceCount = presents.length;
         maillage.thinInstanceBufferUpdated('matrix');
         maillage.thinInstanceBufferUpdated('color');
     });
-    return { maillage, montrer(oui) { maillage.setEnabled(oui); } };
+    return { maillage };
 }

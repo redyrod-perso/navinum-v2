@@ -793,10 +793,10 @@ export async function creerMonde(canvas, {
     await souffler();
     rendu.regler(reglagesRendu(debit.cran, mouvementsReduits));
     let supportOmbres = null; // véhicule qui porte des personnages, une fois posé
-    const ombresDouces = creerOmbresDouces(scene, {
-        sol, porteurs: () => [...ombrages, ...(vieVille?.ombrages ?? [])], support: () => supportOmbres?.() ?? null,
+    // Crans à ombres portées : les passants seulement, qui n'en portent pas
+    creerOmbresDouces(scene, {
+        sol, porteurs: () => [...(rendu.ombres ? [] : ombrages), ...(vieVille?.ombrages ?? [])], support: () => supportOmbres?.() ?? null,
     });
-    ombresDouces.montrer(!rendu.ombres);
     await souffler();
     eau.regler(reglagesEau(debit.cran, mouvementsReduits));
     await souffler();
@@ -1044,7 +1044,6 @@ export async function creerMonde(canvas, {
         effets = cran.effets && !mouvementsReduits;
         if (!effets) for (const m of eaux) m.emissiveColor = Color3.Black();
         rendu.regler(reglagesRendu(cran, mouvementsReduits));
-        ombresDouces.montrer(!rendu.ombres);
         eau.regler(reglagesEau(cran, mouvementsReduits));
         seuilDetail = distanceDetail(cran); // humains allégés plus près à un cran plus bas (#519)
         for (const h of detaillables) if (h.equipe) montrerNiveau(h, h.niveau); // pièces retirées ou remises (#691)

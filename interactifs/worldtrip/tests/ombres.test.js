@@ -121,7 +121,7 @@ test('disque couleur sable du modèle, personnage ou objet : jamais montré, à 
     assert.match(monde3d, /ombrager\(copie, copie\.getChildMeshes\(\)\)/, 'chaque objet à ramasser a son ombre douce');
 });
 
-test('un seul maillage pour toutes les ombres, sous les seuls personnages affichés ; éteint avec les vraies ombres', (t) => {
+test('un seul maillage pour toutes les ombres, sous les seuls porteurs affichés ; rien sans porteur', (t) => {
     const { scene } = monde(t);
     const porteurs = Array.from({ length: 40 }, (_, i) => {
         const { racine } = personnage(scene);
@@ -130,14 +130,19 @@ test('un seul maillage pour toutes les ombres, sous les seuls personnages affich
     });
     porteurs[0].racine.setEnabled(false);
     const ombres = creerOmbresDouces(scene, { sol: () => 0, porteurs: () => porteurs });
-    assert.equal(ombres.maillage.isEnabled(), false);
-    ombres.montrer(true);
     scene.render();
     assert.equal(ombres.maillage.thinInstanceCount, 39); // plus que les places du départ
     const m = ombres.maillage.thinInstanceGetWorldMatrices();
     assert.deepEqual([m[0].m[12], m[0].m[14]], [1, 2]);
     assert.ok(ombres.maillage.material.needAlphaBlendingForMesh(ombres.maillage), 'mélangée au sol');
     assert.ok(ombres.maillage.material.unlit, 'même ombre dans les deux lumières');
-    ombres.montrer(false);
-    assert.equal(ombres.maillage.isEnabled(), false);
+    for (const p of porteurs) p.racine.setEnabled(false);
+    scene.render();
+    assert.equal(ombres.maillage.isVisible, false, 'personne : pas de disque oublié au milieu de la scène');
+});
+
+test('crans à vraies ombres : les passants ont l’ombre douce, les autres leur ombre portée ; plus de disque couleur sable', () => {
+    const lire = (f) => readFileSync(new URL(`../src/scene/${f}`, import.meta.url), 'utf8');
+    assert.match(lire('monde.js'), /porteurs: \(\) => \[\.\.\.\(rendu\.ombres \? \[\] : ombrages\), \.\.\.\(vieVille\?\.ombrages \?\? \[\]\)\]/);
+    assert.match(lire('vie.js'), /if \(estDisqueOmbre\(m\.material\.name\)\) \{\s+rayon \|\|= rayonDisque\(\[m\]\);\s+m\.setEnabled\(false\);\s+continue;/, 'le disque n’entre pas dans la silhouette');
 });
