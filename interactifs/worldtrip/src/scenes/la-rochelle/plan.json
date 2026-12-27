@@ -2,7 +2,7 @@
   "id": "la-rochelle",
   "titre": "La Rochelle vers 1880",
   "enPreparation": true,
-  "description": "Grande scène « La Rochelle vers 1880 » (#716), première version (#717) : la ville d'aujourd'hui d'après les données de l'IGN (BD TOPO, RGE ALTI, BD ORTHO ; Licence Ouverte Etalab 2.0), le port à marée basse d'après le plan de mai 1873, ses deux bassins à flot plus hauts que la mer et la baie au loin (outils/ign/la-rochelle/1880.json). Encore à venir : ville et remparts de 1880, monuments, rues, bateaux, vie, missions. Même forme que nantes/plan.json.",
+  "description": "Grande scène « La Rochelle vers 1880 » (#716, #717, #718) : la ville de 1880 d'après les données de l'IGN (BD TOPO, RGE ALTI, BD ORTHO ; Licence Ouverte Etalab 2.0), le port à marée basse d'après le plan de mai 1873, ses deux bassins à flot plus hauts que la mer et la baie au loin (outils/ign/la-rochelle/1880.json). Encore à venir : monuments, rues, bateaux, vie, missions. Même forme que nantes/plan.json.",
   "texte": "La Rochelle vers 1880, à marée basse : le vieux port est vide, la vase se voit entre les quais. Ton personnage est quai Duperré ; au bout du port, deux grosses tours gardent l'entrée, et à gauche un bassin est resté plein d'eau.",
   "quartiers": [
     {"id": "q1", "nom": "Le port", "modele": "modeles/la-rochelle-q1.glb", "allege": "modeles/la-rochelle-q1-allege.glb", "terrain": "terrains/la-rochelle-q1.bin", "polygone": [[-900, -20], [900, -20], [900, 1000], [-900, 1000]]},

@@ -3557,7 +3557,7 @@ lieu de départ ; il augmente en visitant les autres quartiers.
 ## La Rochelle vers 1880 : un port vide, un bassin plein (#717)
 
 Quatrième ville de la chaîne (lot #716), partie 1/8. Scène `src/scenes/la-rochelle/plan.json`, `enPreparation` : ouverte par `?scene=la-rochelle` seulement.
-Origine : la Grosse Horloge. Deux quartiers. Les bâtiments sont encore ceux d'aujourd'hui (tours comprises : simples volumes de l'IGN).
+Origine : la Grosse Horloge. Deux quartiers. Tours et monuments sont encore de simples volumes de l'IGN.
 
 - **Deux hauteurs d'eau** : la mer est basse (0 m du jeu, -2,8 m NGF, basse mer de vive-eau), les deux bassins à flot sont pleins, 4,8 m plus haut.
   Ces `nappes` { contour, hauteur } sont une donnée de `outils/ign/la-rochelle/1880.json`, dessinées dans le modèle ; **rien à déclarer dans le plan**.
@@ -3569,7 +3569,7 @@ Origine : la Grosse Horloge. Deux quartiers. Les bâtiments sont encore ceux d'a
   façades. Une seule hauteur d'eau (les trois autres villes) : rien ne change.
 - **Horizon** : eau jusqu'à 3 km, baie, autre rive, restes de la digue de Richelieu, terres (`terres`) tout autour. Test : aucun trou jusqu'au bout
   de la brume (1 800 m), dans toutes les directions, depuis cinq endroits.
-- **Reste à faire** : bâtiments de 1880 et noms des rues, monuments, bateaux couchés, vie, missions (#716). Emplacements provisoires, tous près du
+- **Reste à faire** : noms des rues, monuments, bateaux couchés, vie, missions (#716). Emplacements provisoires, tous près du
   départ : la règle « à moins de 150 m d'un lieu » attend les `lieux` de la carte.
 - **Marseille, Bordeaux et Nantes** reconstruites : 42 fichiers identiques à l'octet près.
 
@@ -3583,3 +3583,32 @@ vue de chaque lieu dans 12 directions : 118 appels, 141 k triangles, 33 Mo de te
 
 - **Tests** : `tests/la-rochelle.test.js`, `tests/eau.test.js`, `tests/eau-scene.test.js`, et les tests communs aux scènes. Manifeste **0.116.0**. Socle et
   librairie : rien.
+
+### La ville de 1880 : Gabut, canal Maubec, remparts, gares (#718)
+
+Partie 2/8. Tout est dans `outils/ign/la-rochelle/1880.json` (raison et sources à chaque règle), sauf le décor au loin, dans `outils/blender/la-rochelle.py`.
+
+- **Gabut** (`rempart_du_gabut.py`) : rempart et bastion n° 1 du plan de 1873, à moitié démolis. **Dessin plausible : l'état du rempart en 1880 est
+  inconnu.** Mur, échauguette et pierres au sol d'après la gravure de 1868. On passe par les brèches.
+- **Canal Maubec** : ouvert, plein jusqu'à ses vannes (`nappes`), avec sa retenue hors de la zone de marche. Largeur : IGN ; hauteur de l'eau et vannes : plausibles.
+- **Canal de la Verdière : pas dessiné.** L'avenue Jean-Guiton est à 1,8 km à l'ouest, hors de la carte, et ni le plan de 1873 ni la carte de
+  l'état-major ne montrent ce canal ouvert dans la ville.
+- **Saint-Jean-du-Pérot** (`eglise_saint_jean_du_perot.py`) : trois vaisseaux, toit d'ardoise, clocher octogonal de 1754, toujours debout. Façade et dôme : plausibles.
+- **Maisons accolées à Saint-Sauveur** : cinq, le long du canal. Leur nombre et leur côté ne sont pas connus.
+- **Rails et plaque tournante** des bassins, mur de mer, hangars du chantier de construction, arbres du cours Richard et jardin du quai Valin : plan de 1873.
+- **Bâti d'aujourd'hui** : Gabut, esplanade et kiosques ôtés ; immeubles d'après 1880, ou sans année à l'IGN (`sans_annee`), ramenés à la hauteur de
+  leurs voisins d'avant 1880.
+- **Au loin**, sans y aller : remparts et fossé (`terres`), gare d'Orléans et gare des Charentes, et le reste de la ville close, en maisons sans détail.
+- **Caméra** : quinze sortes d'objets essayées (buter, longer, tourner), aucun bond.
+
+| Quartier | Détaillé | Allégé | Terrain |
+|---|---|---|---|
+| `q1` Le port | 4,2 Mo | 1,3 Mo | 34 Ko |
+| `q2` La ville | 4,8 Mo | 1,8 Mo | 47 Ko |
+
+Mesures du 27/12, sur un ordinateur : « haute » 1920 × 1080, 60 images par seconde sur six lieux, 231 appels et 281 k triangles au pire ; « basse »
+812 × 375, pire vue de chaque lieu dans 12 directions : 124 appels, 158 k triangles, 34 Mo de textures, 30 images par seconde (plafond). Essai sur un
+vrai téléphone à faire.
+
+- **Tests** : `tests/la-rochelle.test.js` (brèches et mur du Gabut, tour du canal, hauteur du bâti récent, voies libres, remparts hors de la ville, sources).
+  Manifeste **0.117.0**. Socle et librairie : rien. Scripts communs (`ville.py`, `retouches.py`, `terrain.py`) inchangés.

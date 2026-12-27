@@ -254,6 +254,16 @@ Mêmes fichiers et mêmes commandes, avec `la-rochelle`. Règles nouvelles de `1
 - **`bateaux: None`** : aucun bateau tiré au sort (port à sec).
 - **Mur au bord de la vase** : coupé au ras du sol et en panneaux de 5 m ; enfoui d'un seul tenant, il noircit à la cuisson de l'occlusion.
 
+Avec la ville de 1880 (#718) :
+
+- **Rempart ou fossé au loin** : une règle `terres` de plus, en bande (`hauteur` 11,5 m pour le talus, 0,3 m au-dessus du sol voisin pour l'eau d'un
+  fossé). Gardez-la hors du `contour`.
+- **Canal qui sort de la scène** : une seule `nappe`, plus longue que le `contour` ; les `terres` voisines suivent ses rives point par point.
+- **Contour plus petit que la ville** : des maisons sans détail au-delà (`ville_au_loin()` du lanceur, lot `-loin`, sans occlusion) évitent une ville
+  coupée net vue du drone. Assombrissez leurs couleurs : sans occlusion, elles paraissent plus claires que les vraies.
+- **Mur en ruine** (`monuments/rempart_du_gabut.py`) : hauteurs, brèches et tas de pierres viennent des `murs` et `pieces` des données.
+- **Avant de dessiner un bâtiment disparu**, cherchez ce qu'il en reste dans l'extrait : le clocher de Saint-Jean y est encore et place toute l'église.
+
 **Relever un tracé sur une carte ancienne** : la carte de l'état-major est décalée de 22 m en médiane, 47 m au plus. Relevez des angles de rues et de
 façades encore debout sur les deux (47 à Nantes), déplacez chaque point du tracé selon ses voisins, et mesurez l'écart en retirant
 tour à tour chaque point du calage : 12 m en médiane, 20 m pour neuf points sur dix. Contrôlez sur la photographie de 1950-1965

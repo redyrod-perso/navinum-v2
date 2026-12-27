@@ -1,5 +1,6 @@
 /*
- * Grande scène « La Rochelle vers 1880 » (#717) : port vide à marée basse à côté de bassins pleins, vase, horizon sur la mer. Les
+ * Grande scène « La Rochelle vers 1880 » (#717, #718) : port vide à marée basse à côté de bassins pleins, vase, horizon sur la mer ;
+ * ville de 1880 (Gabut entamé, canal Maubec, remparts au loin, bâti récent ôté ou abaissé). Les
  * terrains sont écrits ici par Python à partir de l'extrait versionné (sans Blender ni ressources hors Git), puis on y marche
  * comme dans le jeu.
  */
@@ -46,7 +47,6 @@ print(json.dumps({'bassin': b, 'rives': retouches.aretes(b), 'batiments': d['bat
 }
 const obstacles = terrains ? indexer(obstaclesAuSol([...terrains.obstacles, { nom: 'mer', mer: terrains.relief }])) : [];
 const { limites, depart } = plan;
-const [interieur, exterieur] = retouches.nappes;
 const dansLaMer = (x, z) => dansPolygone(x, z, ville.bassin);
 const dansUneNappe = (x, z) => retouches.nappes.some((n) => dansPolygone(x, z, n.contour));
 
@@ -115,10 +115,12 @@ test('aucun mur invisible : à terre, seuls arrêtent un bâtiment, le bord d\'u
         const t = l2 ? Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l2)) : 0;
         return Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az));
     };
+    const troncs = lire('../outils/ign/la-rochelle/marche.json').filter((o) => o.nom.startsWith('arbre-')).map((o) => o.cercle);
     for (let x = -300; x < 380; x += 5) for (let z = 0; z < 400; z += 5) {
         if (!dansPolygone(x, z, decoupage.contour) || dansLaMer(x, z) || dansUneNappe(x, z)) continue;
         if (libre(x, z, RAYON, obstacles)) continue;
-        assert.ok(ville.batiments.some((b) => dansPolygone(x, z, b.emprise)) || bords.some((b) => distance(x, z, b) < 1), `arrêté par rien en ${x}, ${z}`);
+        assert.ok(ville.batiments.some((b) => dansPolygone(x, z, b.emprise)) || bords.some((b) => distance(x, z, b) < 1)
+            || troncs.some((t) => Math.hypot(t.x - x, t.z - z) < t.r + RAYON), `arrêté par rien en ${x}, ${z}`);
     }
 });
 
@@ -136,7 +138,7 @@ test('horizon : l\'eau et les terres vont plus loin que la brume (1 800 m), dans
     for (const [x, z] of [[depart.x, depart.z], [-300, 400], [27, 262], [340, 390], [0, -400]]) {
         for (let a = 0; a < 2 * Math.PI; a += 0.05) for (let d = 25; d < brume; d += 25) {
             const [px, pz] = [x + Math.sin(a) * d, z + Math.cos(a) * d];
-            assert.ok([decoupage.contour, alentours.contour, eau, exterieur.contour, interieur.contour].some((p) => dansPolygone(px, pz, p)),
+            assert.ok([decoupage.contour, alentours.contour, eau, ...retouches.nappes.map((n) => n.contour)].some((p) => dansPolygone(px, pz, p)),
                 `trou en ${px.toFixed(0)}, ${pz.toFixed(0)}`);
         }
     }
@@ -163,4 +165,72 @@ print(json.dumps({'sans': sans, 'avec': avec}))`);
     assert.deepEqual([en(relief, 100, 100), en(relief, 300, 100)], [0, 5]);
     assert.deepEqual([en(reliefAvec, 100, 100), en(reliefAvec, 300, 100)], [0, 0], 'au milieu de la nappe : de l\'eau, comme la mer');
     assert.ok(reliefAvec.every((h, k) => h === relief[k] || (k % 41) * 10 >= 250), 'ailleurs, rien ne bouge');
+});
+
+// ---------- la ville de 1880 (#718) ----------
+
+const atteint = (x, z, rayon = 3) => [...promenade()].some((c) => { const [a, b] = c.split(',').map(Number); return Math.hypot(a - x, b - z) < rayon; });
+
+test('le Gabut : plus aucune maison d\'aujourd\'hui ; on passe par les brèches du rempart, pas à travers le mur', { skip: absent }, () => {
+    const zone = retouches.retirer.find((r) => r.id === 'quartier-du-gabut').zone;
+    for (const b of ville.batiments) {
+        const [x, z] = [0, 1].map((i) => b.emprise.reduce((s, p) => s + p[i], 0) / b.emprise.length);
+        assert.ok(b.retouche || !dansPolygone(x, z, zone), `bâtiment d'aujourd'hui en ${x.toFixed(0)}, ${z.toFixed(0)}`);
+    }
+    // De chaque côté du mur et dans une brèche, on se promène ; sur le mur, jamais
+    for (const [x, z] of [[104, 268], [146, 268], [180, 262], [180, 275], [218, 280], [218, 300]]) assert.ok(atteint(x, z), `${x}, ${z} : on n'y va pas`);
+    const rempart = retouches.monuments.find((m) => m.id === 'rempart-du-gabut');
+    for (const { id, ligne } of rempart.murs) {
+        for (const [k, a] of ligne.slice(0, -1).entries()) {
+            const b = ligne[k + 1];
+            const [x, z] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+            assert.ok(!libre(x, z, RAYON, obstacles), `${id} : on traverse le mur en ${x}, ${z}`);
+        }
+    }
+});
+
+test('le canal Maubec est ouvert : on longe ses deux quais, on en fait le tour par le port, on ne le traverse pas', { skip: absent }, () => {
+    const canal = retouches.nappes.find((n) => n.id === 'canal-maubec');
+    assert.ok(canal.contour.some(([x]) => x > 385), 'le canal continue au-delà de la scène');
+    assert.ok(!atteint(320, -66, 6), 'on marche sur le canal');
+    for (const [x, z] of [[310, -85], [310, -40], [250, 10]]) assert.ok(atteint(x, z, 6), `${x}, ${z} : on n'y va pas`);
+    // Aucune fente dans les bords, d'un quai à l'autre, tant qu'on ne va pas à la tête du canal (x < 262)
+    const versLautreQuai = (minX) => chemin({ x: 310, z: -85 }, { x: 310, z: -40 }, { obstacles, limites: { ...limites, minX }, portee: PORTEE });
+    assert.equal(versLautreQuai(262), null, 'on traverse le canal');
+});
+
+test('aucun immeuble d\'aujourd\'hui ne dépasse la ville de 1880, daté ou non par l\'IGN', { skip: absent }, () => {
+    const anciens = ville.batiments.filter((b) => b.annee && b.annee < 1881 && b.hauteur).map((b) => b.hauteur);
+    const plafond = Math.max(...anciens);
+    const gardes = retouches.remplacer[0].garder;
+    for (const b of ville.batiments) {
+        if (b.monument || b.retouche || gardes.natures.includes(b.nature) || gardes.points.some(([x, z]) => dansPolygone(x, z, b.emprise))) continue;
+        assert.ok(!(b.hauteur > plafond), `${b.hauteur} m en ${b.emprise[0]}`);
+        assert.ok(b.annee < 1881 || !(b.hauteur > 16), `${b.hauteur} m, ${b.annee ?? 'sans année'}, en ${b.emprise[0]}`);
+    }
+});
+
+test('rails des bassins : voie libre, sur la terre', { skip: absent }, () => {
+    for (const { id, trace } of retouches.rails) {
+        for (const [k, a] of trace.slice(0, -1).entries()) {
+            const b = trace[k + 1];
+            const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2);
+            for (let i = 0; i <= n; i++) {
+                const [x, z] = [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n];
+                if (z < 398) assert.ok(libre(x, z, 1.6, obstacles), `${id} : gêné en ${x.toFixed(0)}, ${z.toFixed(0)}`);
+            }
+        }
+    }
+});
+
+test('remparts et fossés : hors de la zone où l\'on marche ; chaque retouche a sa raison et des sources connues', () => {
+    for (const t of retouches.terres.filter((x) => /^(rempart|fosse)/.test(x.id))) {
+        assert.ok(!t.contour.some(([x, z]) => dansPolygone(x, z, decoupage.contour)), `${t.id} entre dans la ville`);
+    }
+    for (const cle of ['rives', 'nappes', 'vases', 'terres', 'relief', 'retirer', 'remplacer', 'ajouter', 'monuments', 'sols', 'arbres', 'rails']) {
+        for (const r of retouches[cle]) {
+            assert.ok(r.raison, `${cle} ${r.id} : sans raison`);
+            assert.ok(r.sources.length && r.sources.every((s) => retouches.sources[s]), `${cle} ${r.id} : source inconnue`);
+        }
+    }
 });

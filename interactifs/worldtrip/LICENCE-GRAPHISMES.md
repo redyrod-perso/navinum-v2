@@ -37,7 +37,10 @@ rive sud : dessinés pour le jeu, d'après la carte pour leur place, sans modèl
 mêmes données IGN et même licence que Marseille (extrait `outils/ign/la-rochelle/extrait.json`, rues `voies.json`). Rives du port, chenal et
 bassins d'après le plan général du port de mai 1873 (16FI 70, Archives municipales et communautaires de La Rochelle) ; côte de la baie et
 digue d'après la carte de l'état-major (IGN) : référence seulement, aucune image copiée. Vase, hauteur des bassins et terres au loin :
-dessin plausible, marqué `provisoire` dans `outils/ign/la-rochelle/1880.json`.
+dessin plausible, marqué `provisoire` dans `outils/ign/la-rochelle/1880.json`. Rempart du Gabut et église Saint-Jean-du-Pérot (#718,
+`outils/blender/monuments/rempart_du_gabut.py`, `eglise_saint_jean_du_perot.py`) : dessinés pour le jeu, d'après le même plan, une gravure de 1868
+(16FI 16), une photographie de 1884 (34FI 3514) et les notices IA17000002, PA00104878 et PA00105306 de la base Mérimée : référence
+seulement, aucune image copiée.
 
 **Monuments de Nantes** (`outils/blender/monuments/` : `palais_de_la_bourse.py`, `ile_feydeau.py`, `marche_petite_hollande.py`,
 `eglise_sainte_croix.py`, #661) : dessinés par script (CC0 ci-dessus) sur les emprises de l'IGN ; les images ont été **regardées** pour
