@@ -282,6 +282,14 @@ test('à plusieurs : plus de la moitié des présents, de 2 à 6 joueurs, arriv�
     for (const finis of [null, 3, [], 'x', { Ana: 'x' }, { Ana: [3, {}] }]) assert.deepEqual(finisIci(lireVoyageCommun({ finis }, 1).finis, ['Ana'], 0), [[]]);
 });
 
+test('à plusieurs, un pseudo comme « constructor » n’arrête pas le compte des niveaux finis (#697)', () => {
+    for (const nom of ['constructor', 'toString', '__proto__']) {
+        assert.deepEqual(finisIci(lireVoyageCommun(null, 1).finis, [nom, 'Ana'], 0), [[], []], nom);
+        const brut = JSON.parse(JSON.stringify(avecFinis(null, nom, [`0/${UN.id}`])));
+        assert.deepEqual(finisIci(lireVoyageCommun(brut, 1).finis, [nom, 'Ana'], 0), [[UN.id], []], nom);
+    }
+});
+
 test('cartes : un niveau fermé est montré avec un cadenas et sa raison, sans pouvoir être coché ; un niveau fini le dit', () => {
     const choix = choixDuNiveau({ surChoisir: () => {} });
     const cartes = (verrou, fini) => ({ mode: 'choix', id: UN.id, texte: '', niveaux: declares.map((n, i) => ({ ...n, verrou: i ? verrou : '', fini: !i && fini })) });
