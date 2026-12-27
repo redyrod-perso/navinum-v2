@@ -53,6 +53,8 @@ export class VueEntree extends Vue {
 
         this.element.className = `nv nv-entree${modele.ecran ? ` nv-entree--${modele.ecran}` : ''}${modele.ecran === 'salle' ? ` nv-entree--${ecran}` : ''}`;
         this.element.hidden = !ecran;
+        const e = this.entree;
+        this.poserRetour({ rejoindre: () => e.retour(), inviter: () => e.fermerInviter(), salle: () => e.quitter() }[modele.ecran] ?? null);
         const contenu = {
             ailleurs: () => this.ailleurs(modele),
             reprise: () => this.reprise(modele),
@@ -73,6 +75,14 @@ export class VueEntree extends Vue {
         const cible = (cle && !change && this.element.querySelector(`[data-cle="${cle}"]`))
             || (change && (this.element.querySelector('[data-focus]') || this.element.querySelector('[data-cle="code"]') || this.element.querySelector('h1')));
         if (cible && !cible.disabled) cible.focus({ preventScroll: true });
+    }
+
+    /** Retour de l'en-tête commun (#704) : celui de cet écran, dont le bouton est alors caché par le thème. @private */
+    poserRetour(retour) {
+        const { bandeau } = this.entree.api;
+        if (!bandeau || (retour === null && bandeau.retourEntree !== this.retourPose)) return; // posé par un autre affichage
+        this.retourPose = retour;
+        bandeau.retourEntree = retour;
     }
 
     /** @private */
@@ -422,6 +432,7 @@ export class VueEntree extends Vue {
 
     /** Retire l'affichage (l'élément reste, vide et masqué). */
     detruire() {
+        this.poserRetour(null);
         if (this.arret) this.arret();
         this.element.replaceChildren();
         this.element.hidden = true;

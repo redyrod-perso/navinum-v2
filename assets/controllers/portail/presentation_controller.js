@@ -20,7 +20,7 @@ const RAYON_LIEN = 22;
 
 export default class extends Controller {
     static targets = [
-        'lien', 'fenetre', 'parcours', 'titre', 'images', 'detail', 'joueurs', 'synopsis', 'description',
+        'lien', 'fenetre', 'nom', 'parcours', 'titre', 'images', 'detail', 'joueurs', 'synopsis', 'description',
         'presents', 'pastilles', 'nombre', 'qui', 'action', 'nouvelle', 'compte', 'erreur',
     ];
 
@@ -158,6 +158,7 @@ export default class extends Controller {
     remplir(id) {
         const jeu = this.index[id];
         for (const champ of ['parcours', 'titre', 'joueurs', 'synopsis', 'description']) this.ecrire(this[`${champ}Target`], jeu[champ]);
+        this.nomTarget.textContent = jeu.titre;
         const vues = [...this.imagesTarget.children].map((image) => ({ adresse: image.getAttribute('src'), texteAlternatif: image.alt }));
         if (!memesImages(vues, jeu.images)) {
             this.imagesTarget.replaceChildren(...jeu.images.map(({ adresse, texteAlternatif }) => Object.assign(document.createElement('img'), { src: adresse, alt: texteAlternatif })));

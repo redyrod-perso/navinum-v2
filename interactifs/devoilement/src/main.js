@@ -837,7 +837,7 @@ async function demarrer() {
         jeu.nom = interactif.libelle; // nom saisi dans l'admin (lancé ou autonome), à défaut celui du manifeste
         document.title = jeu.nom ? `${jeu.nom} — Navinum` : document.title;
         ctx?.onConfigChange?.((nouvelle) => appliquerConfiguration({ ...jeu.defauts, ...nouvelle })); // pris en compte au prochain niveau
-        if (config.bandeau !== false) api.bandeau.afficher();
+        if (config.bandeau !== false) api.bandeau.afficher({ entete: true });
 
         jeu.commandes = new Commandes(api, { onPause: () => basculerPause() });
         if (/[?&]debug\b/.test(window.location.search)) Object.assign(window, { devoilement: jeu }); // essais à plusieurs

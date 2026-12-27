@@ -47,10 +47,12 @@ export default class extends Controller {
 
     montrerJoueur() {
         const joueur = api.auth.joueur();
-        this.joueurTarget.textContent = joueur?.pseudo ?? '';
-        this.joueurTarget.hidden = !joueur;
+        for (const nom of this.joueurTargets) {
+            nom.textContent = joueur?.pseudo ?? '';
+            nom.hidden = !joueur;
+        }
         for (const bouton of this.terminerTargets) bouton.hidden = !joueur;
-        this.connexionTarget.hidden = Boolean(joueur);
+        for (const lien of this.connexionTargets) lien.hidden = Boolean(joueur);
     }
 
     /** « Passe ton badge » touché sur un appareil Android : la lecture NFC ne s'ouvre que sur un geste. */

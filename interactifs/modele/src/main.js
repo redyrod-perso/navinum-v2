@@ -47,7 +47,7 @@ async function demarrer() {
         document.title = `${etatLocal.nom} — Navinum`;
         etatLocal.partie = api.multijoueur.partie({ interactif: manifest?.id });
         etatLocal.partie.onChange(surChangement);
-        if (config.bandeau !== false) api.bandeau.afficher();
+        if (config.bandeau !== false) api.bandeau.afficher({ entete: true });
         // Écran du musée : le joueur qui y est en place (badge…), sinon null ; sur une borne, le jeu demande alors le nom
         const surPlace = await api.auth.joueurDeBorne();
         etatLocal.joueurDuPoste = Boolean(surPlace);

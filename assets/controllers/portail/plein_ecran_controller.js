@@ -22,9 +22,14 @@ export default class extends Controller {
     }
 
     majEtat(actif) {
+        const texte = actif ? 'Quitter le plein écran' : 'Plein écran';
+        if (!this.element.querySelector('svg')) { // bouton du menu du profil (#704) : son texte dit tout
+            this.element.textContent = texte;
+            return;
+        }
         this.element.setAttribute('aria-pressed', String(actif));
-        this.element.setAttribute('aria-label', actif ? 'Quitter le plein écran' : 'Plein écran');
-        this.element.title = actif ? 'Quitter le plein écran' : 'Plein écran';
+        this.element.setAttribute('aria-label', texte);
+        this.element.title = texte;
         this.element.classList.toggle('portail-plein-ecran--actif', actif);
     }
 }

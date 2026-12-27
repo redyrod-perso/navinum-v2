@@ -25,27 +25,7 @@
         <a class="nv-marque" href="{{ path('portail_accueil') }}"><img src="/theme/logo.svg" alt=""> <span class="portail-marque-nom">Navinum</span></a>
         {# Rappel de la page en cours quand son en-tête a défilé (#317) #}
         {% block contexte %}{% endblock %}
-        <div class="nv-rangee">
-            {# Plein écran (#197) : affiché par le contrôleur seulement si l'appareil le permet #}
-            <button type="button" class="portail-plein-ecran" data-controller="portail--plein-ecran" data-action="portail--plein-ecran#basculer" aria-label="Plein écran" aria-pressed="false" hidden>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path class="entrer" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path><path class="sortir" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"></path></svg>
-            </button>
-            <span class="nv-badge nv-badge--xp" data-portail--joueur-target="xp" hidden></span>
-            <details class="portail-menu" data-portail--joueur-target="menu" hidden>
-                <summary class="portail-avatar" data-portail--joueur-target="avatar" aria-label="Mon compte"></summary>
-                <div class="portail-menu-contenu nv-carte">
-                    <p class="nv-petit nv-doux" data-portail--joueur-target="menuNom"></p>
-                    <a class="nv-bouton nv-bouton--large" href="{{ path('portail_profil') }}">Mon profil</a>
-                    {% if not poste %}<button type="button" class="nv-bouton nv-bouton--large" data-action="portail--joueur#deconnecter">Se déconnecter</button>{% endif %}
-                </div>
-            </details>
-            {# Écran du musée (#5) : qui joue, et « Terminer » toujours visible #}
-            {% if poste %}
-            <span class="portail-poste-joueur" data-portail--poste-target="joueur" hidden></span>
-            <button type="button" class="nv-bouton portail-connexion" data-portail--poste-target="terminer" data-action="portail--poste#terminer" hidden>Terminer</button>
-            {% endif %}
-            {% block bouton_connexion %}<a class="nv-bouton nv-bouton--discret portail-connexion" href="{{ path('portail_connexion', { retour: app.request.requestUri }) }}" data-portail--joueur-target="connexion"{{ poste ? ' data-portail--poste-target="connexion"' }} data-action="portail--fenetre#ouvrirConnexion{{ poste ? ' portail--poste#ouvrirNfc' }}">{{ poste and poste.lecteurBadge ? 'Passe ton badge' : 'Se connecter' }}</a>{% endblock %}
-        </div>
+        {% block outils_entete %}{% include 'portail/_entete_outils.html.twig' with { poste: poste } only %}{% endblock %}
     </header>
     <main>{% block contenu %}{% endblock %}</main>
     <footer class="portail-pied">

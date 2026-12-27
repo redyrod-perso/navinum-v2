@@ -3,12 +3,12 @@
  * aucune couleur en dur (marque blanche). Les animations ne jouent que sans prefers-reduced-motion.
  * Design « Cartel de musée » (partie 2/2) : la question est le cartel d'une œuvre (surface du thème, typographie à
  * empattements du système), les réponses de grandes étiquettes, la fin un podium. Ergonomie téléphone (#427, partie 3/4) : score
- * façon arcade entre les coins Navinum, temps en barre fine, places réservées (aucun saut de mise en page).
+ * façon arcade sous l'en-tête commun (#704), temps en barre fine, places réservées (aucun saut de mise en page).
  */
 
 :root {
-    /* Coins Navinum (#427) : bande du haut (portrait) ou de gauche (téléphone couché) que le jeu laisse libre */
-    --quiz-coins: calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge));
+    /* En-tête commun de Navinum (#704) et un peu d'air : le jeu commence dessous */
+    --quiz-haut: calc(var(--nv-entete-place) + var(--nv-esp-2));
     /* Cartel : surface et textes du thème (nuit ou sable), sans fond clair sur un écran sombre */
     --quiz-papier: var(--nv-surface);
     --quiz-papier-filet: var(--nv-bordure);
@@ -19,8 +19,7 @@
     --quiz-police-cartel: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
 }
 
-/* Plus aucune marge réservée sur body (#427) : #root laisse libres les coins Navinum (portail et plein écran en haut à
-   gauche, avatar en haut à droite) */
+/* Aucune marge réservée sur body (#427) : #root laisse la place de l'en-tête commun */
 body.nv {
     min-height: 100dvh;
     display: flex;
@@ -31,13 +30,13 @@ body.nv {
 #root {
     width: 100%;
     max-width: 800px;
-    padding: calc(var(--quiz-coins) + env(safe-area-inset-top)) 20px 20px;
+    padding: var(--quiz-haut) 20px 20px;
 }
 /* Fin : une colonne pleine hauteur (actions en bas de l'écran) */
 #root:has(> .quiz-fin) {
     max-width: 560px;
     min-height: 100dvh;
-    padding: calc(var(--quiz-coins) + env(safe-area-inset-top)) var(--nv-esp-4) var(--nv-esp-5);
+    padding: var(--quiz-haut) var(--nv-esp-4) var(--nv-esp-5);
     display: flex;
     flex-direction: column;
 }
@@ -45,7 +44,7 @@ body.nv {
 #root:has(> .quiz-partie) {
     max-width: 560px;
     height: 100dvh;
-    padding: env(safe-area-inset-top) calc(var(--nv-esp-3) + env(safe-area-inset-right)) calc(var(--nv-esp-3) + env(safe-area-inset-bottom)) calc(var(--nv-esp-3) + env(safe-area-inset-left));
+    padding: var(--nv-entete-place) calc(var(--nv-esp-3) + env(safe-area-inset-right)) calc(var(--nv-esp-3) + env(safe-area-inset-bottom)) calc(var(--nv-esp-3) + env(safe-area-inset-left));
 }
 html:has(.quiz-partie) { overflow: hidden; }
 
@@ -89,7 +88,7 @@ html:has(.quiz-partie) { overflow: hidden; }
 
 .start-button { font-size: 1.2em; min-height: 52px; }
 
-/* Partie (#427, partie 3/4) : score arcade entre les coins, barre du temps, cartel de la question (il prend la place
+/* Partie (#427, partie 3/4) : score arcade, barre du temps, cartel de la question (il prend la place
    restante), quatre réponses de hauteur fixe, zone de retour réservée (consigne et « Quitter », puis verdict,
    anecdote et attente) : rien ne change de taille quand la réponse arrive. */
 .quiz-partie {
@@ -98,7 +97,7 @@ html:has(.quiz-partie) { overflow: hidden; }
     height: 100%;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: var(--quiz-coins) 6px minmax(0, 1fr) auto var(--quiz-retour);
+    grid-template-rows: 48px 6px minmax(0, 1fr) auto var(--quiz-retour);
     grid-template-areas: "hud" "temps" "question" "reponses" "retour";
     gap: 10px;
 }
@@ -107,12 +106,11 @@ html:has(.quiz-partie) { overflow: hidden; }
 .quiz-chiffres { font-family: var(--nv-police-chiffres); font-size: 1.375rem; font-weight: var(--nv-graisse-forte); }
 .quiz-sur { color: var(--nv-texte-doux); font-weight: 400; }
 
-/* Score façon arcade (composant nv-arcade du thème), centré entre le coin gauche (deux boutons) et l'avatar */
+/* Score façon arcade (composant nv-arcade du thème), centré sous l'en-tête */
 .quiz-hud {
     grid-area: hud;
     display: flex; align-items: center; justify-content: center;
     min-width: 0;
-    padding-inline: calc(2 * var(--nv-coins-taille) + var(--nv-esp-1) + var(--nv-coins-marge) - var(--nv-esp-3)) calc(var(--nv-coins-taille) + var(--nv-coins-marge) - var(--nv-esp-3));
 }
 .quiz-arcade { margin: 0; gap: var(--nv-esp-3); }
 
@@ -322,7 +320,7 @@ html:has(.quiz-partie) { overflow: hidden; }
 /* Messages */
 .notification {
     position: fixed;
-    top: calc(var(--quiz-coins) + 4px);
+    top: var(--quiz-haut);
     right: 20px;
     background: var(--nv-surface-haute);
     color: var(--nv-texte);
@@ -370,13 +368,13 @@ html:has(.quiz-partie) { overflow: hidden; }
    restent visibles ; on retire le secondaire plutôt que de rapetisser le texte. */
 @media (max-width: 480px) {
     body.nv { align-items: flex-start; }
-    #root { padding: calc(var(--quiz-coins) + env(safe-area-inset-top)) 10px 10px; }
+    #root { padding: var(--quiz-haut) 10px 10px; }
     .quiz-container { padding: 18px 16px; border-radius: 14px; }
     .quiz-container h1 { font-size: 1.6em; margin-bottom: 16px; }
     .quiz-container h2 { font-size: 1.3em; margin-bottom: 12px; }
 
     .theme-selection { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    #root:has(> .quiz-fin) { padding: calc(var(--quiz-coins) + env(safe-area-inset-top)) var(--nv-esp-4) var(--nv-esp-4); }
+    #root:has(> .quiz-fin) { padding: var(--quiz-haut) var(--nv-esp-4) var(--nv-esp-4); }
 }
 /* Écran de 700 px de haut ou moins (petit téléphone en portrait) : réponses et zone de retour un peu plus basses */
 @media (max-height: 700px) {
@@ -391,7 +389,7 @@ html:has(.quiz-partie) { overflow: hidden; }
 }
 @media (orientation: landscape) and (max-height: 500px) {
     body.nv { align-items: flex-start; }
-    #root { max-width: 900px; padding: var(--nv-esp-2) max(8px, env(safe-area-inset-right)) 6px calc(var(--quiz-coins) + env(safe-area-inset-left)); }
+    #root { max-width: 900px; padding: calc(var(--nv-entete-place) + 4px) max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left)); }
     .quiz-container { padding: 12px 18px; border-radius: 12px; }
     .quiz-container h1 { font-size: 1.35em; margin-bottom: 8px; }
     .quiz-container h2 { font-size: 1.1em; margin-bottom: 8px; }
@@ -401,20 +399,18 @@ html:has(.quiz-partie) { overflow: hidden; }
     .theme-selection { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 0; }
 
     .start-button { font-size: 1.05em; }
-    /* Partie (maquette 844 × 390) : le coin gauche des coins Navinum passe en colonne, le jeu lui laisse une bande à
-       gauche ; score arcade et temps en haut, cartel à gauche, réponses (2 × 2) puis zone de retour à droite */
+    /* Partie : score arcade, temps et cartel à gauche, réponses (2 × 2) puis zone de retour à droite, sur toute la hauteur */
     #root:has(> .quiz-partie) {
         max-width: none;
-        padding: calc(env(safe-area-inset-top)) calc(var(--nv-esp-3) + env(safe-area-inset-right)) var(--nv-esp-2) env(safe-area-inset-left);
+        padding: calc(var(--nv-entete-place) + 4px) calc(var(--nv-esp-3) + env(safe-area-inset-right)) var(--nv-esp-2) calc(var(--nv-esp-3) + env(safe-area-inset-left));
     }
     .quiz-partie {
         --quiz-reponse: 64px;
-        grid-template-columns: var(--quiz-coins) minmax(0, 300px) minmax(0, 1fr);
-        grid-template-rows: var(--quiz-coins) 6px auto minmax(0, 1fr);
-        grid-template-areas: ". hud hud" ". temps temps" ". question reponses" ". question retour";
+        grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+        grid-template-rows: 40px 6px auto minmax(0, 1fr);
+        grid-template-areas: "hud reponses" "temps reponses" "question reponses" "question retour";
         gap: 8px 14px;
     }
-    .quiz-hud { padding-inline: 0 calc(var(--nv-coins-taille) + var(--nv-coins-marge)); }
     .quiz-reponses { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     /* Deux colonnes étroites : une réponse longue (60 caractères au plus) tient sur trois lignes */
     .etiquette { gap: 8px; padding: 0 var(--nv-esp-2) 0 6px; font-size: 0.9375rem; line-height: 1.15; }
@@ -426,8 +422,7 @@ html:has(.quiz-partie) { overflow: hidden; }
     .cartel__legende { font-size: 0.8125rem; }
     .nv .cartel__question { font-size: 1.125rem; }
     .quiz-anecdote__texte { font-size: 0.9375rem; line-height: 1.35; }
-    /* Fin : bande des coins à gauche plutôt qu'en haut */
-    #root:has(> .quiz-fin) { max-width: none; min-height: 100dvh; padding: var(--nv-esp-2) max(16px, env(safe-area-inset-right)) var(--nv-esp-2) calc(var(--quiz-coins) + env(safe-area-inset-left)); }
+    #root:has(> .quiz-fin) { max-width: none; min-height: 100dvh; padding: calc(var(--nv-entete-place) + 4px) max(16px, env(safe-area-inset-right)) var(--nv-esp-2) max(16px, env(safe-area-inset-left)); }
     /* Fin : en-tête, podium à gauche ; suite du classement, gains et actions à droite */
     .quiz-fin {
         display: grid;
@@ -458,12 +453,11 @@ html:has(.quiz-partie) { overflow: hidden; }
     .theme-button { min-height: 44px; font-size: 1em; }
     .start-button { min-height: 44px; }
     .config-notice { display: none; }
-    /* Notification sous l'avatar des coins Navinum */
-    .notification { top: calc(var(--quiz-coins) + 4px); right: 12px; }
+    .notification { right: 12px; }
 }
 /* Petit téléphone en paysage (640 × 360) : réponses l'une sous l'autre (plus larges, deux lignes suffisent) */
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 700px) {
-    .quiz-partie { --quiz-reponse: 44px; grid-template-columns: var(--quiz-coins) minmax(0, 1fr) minmax(0, 1.1fr); gap: 6px 10px; }
+    .quiz-partie { --quiz-reponse: 44px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 6px 10px; }
     .quiz-reponses { grid-template-columns: minmax(0, 1fr); gap: 6px; }
     .etiquette__texte { -webkit-line-clamp: 2; line-clamp: 2; }
     .nv .cartel__question { font-size: 1rem; }
@@ -480,7 +474,7 @@ html:has(.quiz-partie) { overflow: hidden; }
 
 /* Écrans communs d'entrée en partie (#426) : toute la page, sans les marges de #root ; le reste centré */
 #root:has(> .quiz-entree) { max-width: none; padding: 0; }
-#root:has(> .quiz-entree) > .quiz-container { width: min(100% - 2 * var(--nv-esp-3), 800px); margin: calc(var(--quiz-coins) + env(safe-area-inset-top)) auto var(--nv-esp-3); box-sizing: border-box; }
+#root:has(> .quiz-entree) > .quiz-container { width: min(100% - 2 * var(--nv-esp-3), 800px); margin: var(--quiz-haut) auto var(--nv-esp-3); box-sizing: border-box; }
 @media (orientation: landscape) and (max-height: 500px) {
-    #root:has(> .quiz-entree) > .quiz-container { width: auto; margin: var(--nv-esp-2) var(--nv-esp-3) var(--nv-esp-2) calc(var(--quiz-coins) + env(safe-area-inset-left)); }
+    #root:has(> .quiz-entree) > .quiz-container { width: auto; margin: calc(var(--nv-entete-place) + 4px) var(--nv-esp-3) var(--nv-esp-2); }
 }

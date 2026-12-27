@@ -141,7 +141,7 @@ class AccueilTest extends WebTestCase
             $crawler = $this->client->followRedirect();
             $this->assertResponseIsSuccessful();
             $this->assertSelectorTextContains('h1', 'Exposition de test');
-            $this->assertCount(0, $crawler->filter('.portail-expo-entete .portail-expo-entete-retour, .portail-contexte-retour'));
+            $this->assertCount(0, $crawler->filter('.portail-expo-entete .portail-expo-entete-retour, body > .portail-entete .portail-contexte-retour'));
         });
     }
 
@@ -214,7 +214,7 @@ class AccueilTest extends WebTestCase
         $this->assertSelectorExists('.portail-expo-entete[data-controller="portail--contexte"]');
         $this->assertSame('/', $crawler->filter('body > .portail-entete .portail-contexte-retour')->attr('href'));
         $this->assertSelectorTextContains('body > .portail-entete .portail-contexte-titre', 'Exposition de test');
-        $this->assertCount(1, $crawler->filter('.portail-entete'), 'une seule barre d\'en-tête collée en haut');
+        $this->assertCount(1, $crawler->filter('body > .portail-entete'), 'une seule barre d\'en-tête collée en haut');
 
         // Départ du carrefour : la scène de l'exposition, sans lien (on y est déjà)
         $depart = $crawler->filter('.portail-carrefour[data-portail--exposition-target="scene"]');
@@ -274,7 +274,7 @@ class AccueilTest extends WebTestCase
         $this->assertCount(1, $crawler->filter('dialog.portail-presentation[open]'));
     }
 
-    /** En haut de la page d'un jeu (#674) : retour, parcours, nom, joueurs, puis l'image et le texte ; plus de croix. */
+    /** En haut de la page d'un jeu : l'en-tête de l'exposition (#704), puis parcours, nom, joueurs, image et texte (#674). */
     public function testEnTeteDeLaPageDUnJeu(): void
     {
         $em = static::getContainer()->get(EntityManagerInterface::class);
@@ -285,17 +285,26 @@ class AccueilTest extends WebTestCase
 
         $page = $this->client->request('GET', $adresse);
         $this->assertResponseIsSuccessful();
-        $this->assertSame(['portail-presentation-entete', 'portail-presentation-defile', 'portail-presentation-bas'], $page->filter('dialog.portail-presentation')->children()->each(static fn (Crawler $bloc) => $bloc->attr('class')));
+        $this->assertSame(['portail-entete portail-entete--jeu', 'portail-presentation-defile', 'portail-presentation-bas'], $page->filter('dialog.portail-presentation')->children()->each(static fn (Crawler $bloc) => $bloc->attr('class')));
+        // Accueil, retour, nom, XP, profil : le même ordre que sur la page de l'exposition
+        $entete = $page->filter('dialog.portail-presentation > .portail-entete');
+        $this->assertSame(['nv-marque', 'portail-contexte', 'nv-rangee'], $entete->children()->each(static fn (Crawler $bloc) => $bloc->attr('class')));
+        $this->assertSame('/', $entete->filter('.nv-marque')->attr('href'));
         $retour = $page->filter('dialog.portail-presentation a[href="/expositions/exposition-de-test"]');
         $this->assertCount(1, $retour, 'un seul lien de retour');
         $this->assertSame('Retour à l\'exposition', $retour->attr('aria-label'));
         $this->assertSame('portail--presentation#fermer', $retour->attr('data-action'));
-        $this->assertSame('portail-presentation-entete', $retour->ancestors()->first()->attr('class'));
+        $titre = $page->filter('#portail-presentation-titre')->text();
+        $this->assertSame($titre, $entete->filter('.portail-contexte-titre')->text(), 'nom entier, coupé à l\'œil seulement');
+        $outils = static fn (Crawler $entete): array => $entete->filter('.nv-rangee > *')->each(static fn (Crawler $outil) => [$outil->nodeName(), $outil->attr('data-portail--joueur-target')]);
+        $this->assertSame([['button', null], ['span', 'xp'], ['details', 'menu'], ['a', 'connexion']], $outils($entete));
+        $this->assertSame($outils($page->filter('body > .portail-entete')), $outils($entete));
+        $this->assertCount(1, $entete->filter('details .portail-plein-ecran-menu'), 'plein écran dans le menu, page debout');
         $this->assertCount(0, $page->filter('dialog.portail-presentation .portail-bulle-fermer'), 'plus de croix');
         $cibles = static fn (Crawler $page): array => $page->filter('.portail-presentation-nom > :not([hidden])')->each(static fn (Crawler $ligne) => $ligne->attr('data-portail--presentation-target'));
         $this->assertSame(['parcours', 'titre'], array_slice($cibles($page), 0, 2));
         $this->assertCount(1, $page->filter('.portail-presentation-nom > [data-portail--presentation-target="joueurs"]:last-child'));
-        $this->assertCount(1, $page->filter('.portail-presentation-defile > .portail-presentation-images:first-child + .portail-presentation-texte'));
+        $this->assertCount(1, $page->filter('.portail-presentation-defile > .portail-presentation-nom:first-child + .portail-presentation-images + .portail-presentation-texte'));
 
         // Parcours d'un seul jeu, du même nom que lui : pas de ligne vide
         try {

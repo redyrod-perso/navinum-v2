@@ -42,7 +42,7 @@ export default function App() {
                         .catch((e) => setChargement((c) => ({ ...c, erreur: erreurs.decrire(e).message })));
                 }
                 // Coins Navinum (#427) : portail, plein écran et avatar (XP, médailles, notifications du groupe)
-                if (config.bandeau !== false) api.bandeau.afficher();
+                if (config.bandeau !== false) api.bandeau.afficher({ entete: true });
             })
             .catch((e) => setChargement((c) => ({ ...c, erreur: erreurs.decrire(e).message })));
     }, []);

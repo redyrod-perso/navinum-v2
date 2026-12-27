@@ -11,6 +11,9 @@ import { dessinerAvatar } from '../avatar/Avatar.js';
  * - la popin du profil (`dialog.nv-popin-profil`, #542) : la page `/profil/jeu` de Navinum dans un cadre
  *   (`.nv-popin-profil__cadre`) et un bouton Fermer (`.nv-popin-profil__fermer`) ;
  * - une région `aria-live="polite"` qui annonce les notifications.
+ * Avec l'option `entete` (#704), les mêmes boutons sont rangés dans une barre (`header.nv-tete`) : accueil, retour, nom, « Terminer »,
+ * plein écran (page couchée ; debout, il est dans le panneau), XP, avatar ou « Se connecter ». `<body>` reçoit alors `nv-avec-entete`.
+ *
  * `<body>` reçoit `nv-avec-coins`. Styles : composants `nv-coins`, `nv-profil` et `nv-popin-profil` du thème,
  * variables `--nv-*`.
  * Les coins tiennent compte des encoches (`env(safe-area-inset-*)`) ; le jeu garde libres les deux coins du haut
@@ -20,6 +23,9 @@ export class VueCoins {
     /**
      * @param {Object} options
      * @param {Document} options.document
+     * @param {boolean} [options.entete=false] - En-tête commun au lieu des deux coins (#704)
+     * @param {function(): void} [options.accueil] - Accueil du portail (en-tête)
+     * @param {function(): void} [options.retour] - Écran d'avant (en-tête)
      * @param {function(): void} [options.pasMoi] - « Ce n'est pas moi »
      * @param {function(): void} [options.terminer] - « Terminer », sur un écran du musée (#5)
      * @param {function(): void} [options.portail] - Bouton « retour au portail » maintenu jusqu'au bout
@@ -30,7 +36,7 @@ export class VueCoins {
      * @param {function(boolean): void} [options.profil] - Ouvre ou ferme la popin du profil (#542)
      * @param {function(('pseudo'|'connexion'|'creer')): void} [options.compte] - « Choisir un pseudo », « Se connecter », « Créer un compte » (#677)
      */
-    constructor({ document: doc, pasMoi, terminer, portail, indicePortail, dureeMaintien = 1500, pleinEcran, panneau, profil, compte }) {
+    constructor({ document: doc, pasMoi, terminer, portail, indicePortail, dureeMaintien = 1500, pleinEcran, panneau, profil, compte, entete = false, accueil, retour }) {
         this.doc = doc && doc.body ? doc : null;
         if (!this.doc) return;
         const creer = (balise, classe, parent) => {
@@ -49,25 +55,21 @@ export class VueCoins {
         this.portail.title = 'Maintiens pour revenir à l’accueil';
         this.portail.innerHTML = '<svg class="nv-coin__anneau" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"></circle></svg>'
             + '<svg class="nv-coin__icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5M6.5 9.5V20h4.5v-5.5h2V20h4.5V9.5"></path></svg>';
-        this.maintien = { debut: null, minuteur: null, image: null };
-        const commencer = (e) => {
-            if (e.type === 'keydown' && ((e.key !== 'Enter' && e.key !== ' ') || e.repeat)) return;
-            if (e.type === 'pointerdown' && e.button !== 0) return;
-            e.preventDefault();
-            if (e.pointerId !== undefined && this.portail.setPointerCapture) {
-                try { this.portail.setPointerCapture(e.pointerId); } catch (err) { /* pointeur déjà relâché */ }
-            }
-            this.commencerMaintien(dureeMaintien, () => { if (portail) portail(); });
-        };
-        const arreter = (e) => {
-            if (e && e.type === 'keyup' && e.key !== 'Enter' && e.key !== ' ') return;
-            if (this.arreterMaintien() && indicePortail) indicePortail();
-        };
-        this.portail.addEventListener('pointerdown', commencer);
-        this.portail.addEventListener('keydown', commencer);
-        ['pointerup', 'pointerleave', 'pointercancel', 'keyup', 'blur'].forEach(t => this.portail.addEventListener(t, arreter));
-        this.portail.addEventListener('click', (e) => e.preventDefault()); // un clic seul ne fait rien
-        this.portail.addEventListener('contextmenu', (e) => e.preventDefault()); // appui long tactile : pas de menu
+        this.maintien = { bouton: null, minuteur: null, image: null };
+        this.entete = entete;
+        this.confirmer = true;
+        this.quitterAuMaintien(this.portail, dureeMaintien, entete ? accueil : portail, indicePortail);
+        if (entete) {
+            this.portail.querySelector('.nv-coin__icone').remove();
+            const logo = creer('img', 'nv-coin__logo', this.portail);
+            logo.alt = '';
+            this.logo = logo;
+            this.retour = creer('button', 'nv-coin nv-coin--retour', this.gauche);
+            this.retour.type = 'button';
+            this.retour.innerHTML = '<svg class="nv-coin__anneau" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"></circle></svg>'
+                + '<svg class="nv-coin__icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>';
+            this.quitterAuMaintien(this.retour, dureeMaintien, retour, indicePortail);
+        }
 
         // Écran du musée (#5) : icône, avec son texte quand la page est assez large. Sur une page étroite, elle prend la place
         // du plein écran : les jeux ne réservent que deux coins à gauche
@@ -87,6 +89,17 @@ export class VueCoins {
 
         // --- Coin droit : avatar et panneau du profil
         this.droite = creer('div', 'nv nv-coins nv-coins--droite');
+        if (entete) {
+            this.droite.append(this.terminer, this.pleinEcran);
+            this.xpTete = creer('span', 'nv-badge nv-badge--xp nv-tete__xp', this.droite);
+            this.xpTete.setAttribute('aria-hidden', 'true'); // déjà dans le nom du bouton du profil
+            this.connexion = creer('button', 'nv-tete__connexion', this.droite);
+            this.connexion.type = 'button';
+            this.connexion.textContent = 'Se connecter';
+            this.connexion.setAttribute('aria-haspopup', 'dialog');
+            this.connexion.setAttribute('aria-controls', 'nv-profil');
+            this.connexion.addEventListener('click', () => { if (panneau) panneau(); });
+        }
         this.avatar = creer('button', 'nv-coin nv-coin--avatar', this.droite);
         this.avatar.type = 'button';
         this.avatar.setAttribute('aria-haspopup', 'dialog');
@@ -102,9 +115,9 @@ export class VueCoins {
         this.panneau.setAttribute('role', 'dialog');
         this.panneau.setAttribute('aria-label', 'Mon profil');
         this.panneau.hidden = true;
-        const entete = creer('div', 'nv-profil__entete', this.panneau);
-        this.nom = creer('strong', 'nv-profil__nom', entete);
-        this.xp = creer('span', 'nv-badge nv-badge--xp nv-profil__xp', entete);
+        const identite = creer('div', 'nv-profil__entete', this.panneau);
+        this.nom = creer('strong', 'nv-profil__nom', identite);
+        this.xp = creer('span', 'nv-badge nv-badge--xp nv-profil__xp', identite);
         this.resume = creer('p', 'nv-profil__resume', this.panneau);
         this.liste = creer('ul', 'nv-profil__notifications', this.panneau);
         this.liste.setAttribute('aria-label', 'Dernières nouvelles');
@@ -132,6 +145,11 @@ export class VueCoins {
             profil(true);
         });
         this.boutonConnexion = action('connexion', 'Se connecter', actions);
+        if (entete) { // page debout : pas de place dans la barre (le thème montre l'un ou l'autre)
+            this.pleinEcranMenu = creer('button', 'nv-profil__action nv-profil__plein-ecran', this.panneau);
+            this.pleinEcranMenu.type = 'button';
+            this.pleinEcranMenu.addEventListener('click', () => { if (pleinEcran) pleinEcran(); if (panneau) panneau(false); });
+        }
         const pied = creer('div', 'nv-profil__pied', this.panneau);
         this.boutonPasMoi = creer('button', 'nv-profil__pas-moi', pied);
         this.boutonPasMoi.type = 'button';
@@ -146,7 +164,7 @@ export class VueCoins {
         this.credits.title = 'Auteurs et licences des images (nouvel onglet)';
         // Fermeture : Échap, ou un toucher ailleurs
         this.fermerDehors = (e) => { if (!this.panneau.hidden && !this.droite.contains(e.target) && panneau) panneau(false); };
-        this.fermerEchap = (e) => { if (e.key === 'Escape' && !this.panneau.hidden && panneau) { panneau(false); this.avatar.focus(); } };
+        this.fermerEchap = (e) => { if (e.key === 'Escape' && !this.panneau.hidden && panneau) { panneau(false); this.boutonProfil().focus(); } };
         this.doc.addEventListener('pointerdown', this.fermerDehors);
         this.doc.addEventListener('keydown', this.fermerEchap);
 
@@ -183,7 +201,14 @@ export class VueCoins {
         this.annonce.setAttribute('role', 'status');
 
         const body = this.doc.body;
-        [this.gauche, this.droite, this.popin, this.annonce].forEach(el => body.appendChild(el));
+        if (entete) {
+            this.tete = creer('header', 'nv nv-tete');
+            this.nomTete = creer('span', 'nv-tete__nom');
+            this.tete.append(this.gauche, this.nomTete, this.droite);
+            body.classList.add('nv-avec-entete');
+        }
+        this.elements = [...(this.tete ? [this.tete] : [this.gauche, this.droite]), this.popin, this.annonce];
+        this.elements.forEach(el => body.appendChild(el));
         body.classList.add('nv-avec-coins');
         this.cles = { avatar: null, notifications: null, annonce: null, celebration: '' };
     }
@@ -198,6 +223,8 @@ export class VueCoins {
         this.pleinEcran.setAttribute('aria-label', etat.pleinEcranActif ? 'Quitter le plein écran' : 'Plein écran');
         this.pleinEcran.title = etat.pleinEcranActif ? 'Quitter le plein écran' : 'Plein écran';
         this.pleinEcran.classList.toggle('nv-coin--actif', Boolean(etat.pleinEcranActif));
+
+        if (this.entete) this.rendreEntete(etat);
 
         const pseudo = etat.pseudo || 'Visiteur';
         const cleAvatar = `${pseudo}|${JSON.stringify(etat.avatar || null)}`;
@@ -269,6 +296,37 @@ export class VueCoins {
         this.rendrePopin(Boolean(etat.profilOuvert), etat.urlProfilJeu);
     }
 
+    /** Bouton qui ouvre le panneau : l'avatar, ou « Se connecter » dans l'en-tête sans joueur. @private */
+    boutonProfil() {
+        return this.connexion && !this.connexion.hidden ? this.connexion : this.avatar;
+    }
+
+    /** Ce qui n'existe que dans l'en-tête commun (#704). @private */
+    rendreEntete(etat) {
+        const confirmer = etat.confirmer !== false;
+        if (this.confirmer && !confirmer) this.arreterMaintien();
+        this.confirmer = confirmer;
+        const suite = confirmer ? ' : maintenir le bouton appuyé' : '';
+        this.portail.setAttribute('aria-label', `Accueil${suite}`);
+        this.portail.title = confirmer ? 'Maintiens pour revenir à l’accueil' : 'Accueil';
+        this.retour.setAttribute('aria-label', `Retour${suite}`);
+        this.retour.title = confirmer ? 'Maintiens pour revenir en arrière' : 'Retour';
+        this.retour.hidden = this.portail.hidden;
+        this.retour.disabled = this.portail.disabled;
+        if (etat.urlLogo && this.logo.getAttribute('src') !== etat.urlLogo) this.logo.src = etat.urlLogo;
+        if (this.nomTete.textContent !== etat.nom) {
+            this.nomTete.textContent = etat.nom || '';
+            this.nomTete.title = etat.nom || '';
+        }
+        this.connexion.hidden = Boolean(etat.pseudo) || !etat.seConnecter;
+        this.connexion.setAttribute('aria-expanded', String(Boolean(etat.panneauOuvert)));
+        this.avatar.hidden = !this.connexion.hidden;
+        this.xpTete.hidden = !etat.pseudo || typeof etat.totalXp !== 'number';
+        this.xpTete.textContent = `${(etat.totalXp ?? 0).toLocaleString('fr-FR')} XP`;
+        this.pleinEcranMenu.hidden = !etat.pleinEcranPossible;
+        this.pleinEcranMenu.textContent = etat.pleinEcranActif ? 'Quitter le plein écran' : 'Plein écran';
+    }
+
     /**
      * Ouvre la popin du profil (page rechargée à chaque ouverture : profil à jour) ou la ferme (page déchargée).
      * @private
@@ -284,7 +342,7 @@ export class VueCoins {
         }
         if (typeof this.popin.close === 'function' && this.popin.open) this.popin.close(); else this.popin.removeAttribute('open');
         this.cadre.src = 'about:blank';
-        if (this.avatar) this.avatar.focus();
+        this.boutonProfil().focus();
     }
 
     /** Fenêtre de la page du profil chargée dans la popin (seule source acceptée de ses messages), ou null. */
@@ -293,44 +351,78 @@ export class VueCoins {
     }
 
     /**
-     * Début de l'appui sur « retour au portail » : l'anneau se remplit ; au bout de `duree` ms, `fin()` est appelé.
+     * Bouton qui quitte l'écran : appui maintenu `duree` ms tant qu'il faut confirmer, simple appui sinon (en-tête, hors partie).
      * @private
      */
-    commencerMaintien(duree, fin) {
+    quitterAuMaintien(bouton, duree, action, tropBref) {
+        let maintenu = false; // le clic qui suit un appui maintenu ne compte pas, même si l'écran a changé entre-temps
+        const touche = (e) => e.key === 'Enter' || e.key === ' ';
+        const commencer = (e) => {
+            if (e.type === 'keydown' && !touche(e)) return;
+            if (e.type === 'pointerdown' && e.button !== 0) return;
+            if (e.repeat) { e.preventDefault(); return; }
+            maintenu = this.confirmer;
+            if (!maintenu) return;
+            e.preventDefault();
+            if (e.pointerId !== undefined && bouton.setPointerCapture) {
+                try { bouton.setPointerCapture(e.pointerId); } catch (err) { /* pointeur déjà relâché */ }
+            }
+            this.commencerMaintien(bouton, duree, () => { if (action) action(); });
+        };
+        const arreter = (e) => {
+            if (e.type === 'keyup' && !touche(e)) return;
+            if (this.maintien.bouton === bouton && this.arreterMaintien() && tropBref) tropBref();
+        };
+        bouton.addEventListener('pointerdown', commencer);
+        bouton.addEventListener('keydown', commencer);
+        ['pointerup', 'pointerleave', 'pointercancel', 'keyup', 'blur'].forEach(t => bouton.addEventListener(t, arreter));
+        bouton.addEventListener('click', (e) => {
+            e.preventDefault();
+            const compte = !maintenu && !this.confirmer;
+            maintenu = false;
+            if (compte && action) action();
+        });
+        bouton.addEventListener('contextmenu', (e) => e.preventDefault()); // appui long tactile : pas de menu
+    }
+
+    /**
+     * Début d'un appui maintenu : l'anneau du bouton se remplit ; au bout de `duree` ms, `fin()` est appelé.
+     * @private
+     */
+    commencerMaintien(bouton, duree, fin) {
         this.arreterMaintien();
         const vue = this.doc.defaultView;
         const maintenant = () => (vue.performance ? vue.performance.now() : Date.now());
-        this.maintien.debut = maintenant();
-        this.portail.classList.add('nv-coin--maintenu');
+        const debut = maintenant();
+        this.maintien.bouton = bouton;
+        bouton.classList.add('nv-coin--maintenu');
         const etape = () => {
-            const p = Math.min(1, (maintenant() - this.maintien.debut) / duree);
-            this.portail.style.setProperty('--nv-maintien', String(p));
+            const p = Math.min(1, (maintenant() - debut) / duree);
+            bouton.style.setProperty('--nv-maintien', String(p));
             this.maintien.image = p < 1 && vue.requestAnimationFrame ? vue.requestAnimationFrame(etape) : null;
         };
         etape();
         this.maintien.minuteur = setTimeout(() => {
-            this.maintien.debut = null;
-            this.maintien.minuteur = null;
-            this.portail.style.setProperty('--nv-maintien', '1');
+            this.arreterMaintien();
             fin();
         }, duree);
     }
 
     /**
-     * Fin de l'appui avant la durée : annule (l'anneau se vide).
+     * Fin de l'appui : l'anneau se vide.
      * @returns {boolean} true si un appui était en cours (donc trop bref)
      * @private
      */
     arreterMaintien() {
-        const enCours = this.maintien.debut !== null;
-        if (this.maintien.minuteur) clearTimeout(this.maintien.minuteur);
-        if (this.maintien.image && this.doc.defaultView.cancelAnimationFrame) this.doc.defaultView.cancelAnimationFrame(this.maintien.image);
-        this.maintien = { debut: null, minuteur: null, image: null };
-        if (this.portail) {
-            this.portail.classList.remove('nv-coin--maintenu');
-            this.portail.style.setProperty('--nv-maintien', '0');
+        const { bouton, minuteur, image } = this.maintien;
+        if (minuteur) clearTimeout(minuteur);
+        if (image && this.doc.defaultView.cancelAnimationFrame) this.doc.defaultView.cancelAnimationFrame(image);
+        this.maintien = { bouton: null, minuteur: null, image: null };
+        if (bouton) {
+            bouton.classList.remove('nv-coin--maintenu');
+            bouton.style.setProperty('--nv-maintien', '0');
         }
-        return enCours;
+        return bouton !== null;
     }
 
     /** Animations réduites demandées par le visiteur ? @private */
@@ -380,8 +472,8 @@ export class VueCoins {
         this.doc.removeEventListener('pointerdown', this.fermerDehors);
         this.doc.removeEventListener('keydown', this.fermerEchap);
         this.popinOuverte = false;
-        [this.gauche, this.droite, this.popin, this.annonce].forEach(el => el.remove());
-        this.doc.body.classList.remove('nv-avec-coins');
+        this.elements.forEach(el => el.remove());
+        this.doc.body.classList.remove('nv-avec-coins', 'nv-avec-entete');
     }
 }
 

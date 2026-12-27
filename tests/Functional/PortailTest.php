@@ -13,6 +13,7 @@ use App\Entity\Visiteur;
 use App\Entity\VisiteurMedaille;
 use App\Entity\Xp;
 use App\Portail\Niveaux;
+use App\Portail\Portail;
 use App\Tests\Traits\DatabaseTestTrait;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
@@ -97,6 +98,13 @@ class PortailTest extends WebTestCase
         $lancement = static::getContainer()->get(EntityManagerInterface::class)->getRepository(LaunchToken::class)->findOneBy(['token' => $jeton]);
         $this->assertSame($invite['body']['visiteur']['id'], $lancement->getVisiteur()->getId()->toRfc4122(), 'partie rattachée au joueur');
         $this->assertSame($etapeId, $lancement->getParcoursInteractif()->getId()->toRfc4122());
+
+        // En-tête des jeux (#704) : titre de l'étape et adresse de sa page, où ramène le retour
+        $etape = $this->json('GET', '/api/launch/'.$jeton)['body']['etape'];
+        $this->assertSame([$etapeId, Portail::titre($lancement->getParcoursInteractif())], [$etape['id'], $etape['titre']]);
+        $this->assertStringStartsWith('/expositions/', $etape['adresse']);
+        $this->client->request('GET', $etape['adresse']);
+        $this->assertResponseIsSuccessful();
 
         foreach (['00000000-0000-0000-0000-000000000000', 'pas-un-uuid'] as $inconnu) {
             $r = $this->json('POST', "/api/portail/etapes/$inconnu/lancer");
@@ -189,6 +197,7 @@ class PortailTest extends WebTestCase
         $contexte = $this->json('GET', '/api/launch/'.$lancement->getToken());
         $this->assertSame(200, $contexte['status']);
         $this->assertSame('Noé', $contexte['body']['visiteur']['pseudo'] ?? null);
+        $this->assertNull($contexte['body']['etape'], 'sans étape, l\'en-tête prend le nom de l\'interactif (#704)');
         $this->assertFalse($contexte['body']['apercu'], 'sans étape non plus, un visiteur n\'a jamais les outils d\'essai (#619)');
 
         foreach (['00000000-0000-0000-0000-000000000000', 'pas-un-uuid'] as $inconnu) {

@@ -56,6 +56,7 @@ export class Lancement {
             token,
             interactif: data?.interactif ?? null,
             parcours: data?.parcours ?? null,
+            etape: data?.etape ?? null,
             exposition: data?.exposition ?? null,
             config: data?.config ?? {},
             medias: data?.medias ?? {},

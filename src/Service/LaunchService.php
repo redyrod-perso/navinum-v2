@@ -13,11 +13,13 @@ use App\Entity\ParcoursInteractif;
 use App\Entity\Poste;
 use App\Entity\Visiteur;
 use App\Entity\VisiteurAppareil;
+use App\Portail\Portail;
 use App\Security\VisiteurUser;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use App\TempsReel\TempsReel;
 
 /**
@@ -39,6 +41,7 @@ final class LaunchService
         private readonly SessionsDePoste $sessions,
         private readonly Security $security,
         private readonly PosteCourant $posteCourant,
+        private readonly UrlGeneratorInterface $urls,
         #[Autowire('%env(INTERACTIFS_URL)%')] private readonly string $interactifsUrl,
     ) {
     }
@@ -144,6 +147,8 @@ final class LaunchService
                 'version' => $interactif->getVersion(),
             ],
             'parcours' => $parcours ? ['id' => (string) $parcours->getId(), 'libelle' => $parcours->getLibelle()] : null,
+            // Étape jouée (#704) : son titre et sa page sur le portail, pour l'en-tête des jeux et leur retour
+            'etape' => $this->etape($token),
             // `mode` (#313) : en ligne ou sur place ; sur place, `config.modeBorne` est toujours vrai
             'exposition' => $exposition ? ['id' => (string) $exposition->getId(), 'libelle' => $exposition->getLibelle(), 'mode' => $exposition->getMode()] : null,
             'config' => (object) $config,
@@ -162,6 +167,22 @@ final class LaunchService
                 [$topic = self::configTopic((string) $token->getParcoursInteractif()->getId(), $token->estSurPlace())],
                 expire: \DateTimeImmutable::createFromInterface($token->getExpiresAt()),
             ) + ['topics' => ['config' => $topic]] : null,
+        ];
+    }
+
+    /** @return array{id: string, titre: string, adresse: ?string}|null `adresse` : chemin sur le portail, null hors d'une exposition */
+    private function etape(LaunchToken $token): ?array
+    {
+        $etape = $token->getParcoursInteractif();
+        if (null === $etape) {
+            return null;
+        }
+        $slugs = ['exposition' => $token->getExposition()?->getSlug(), 'parcours' => $etape->getParcours()->getSlug(), 'etape' => $etape->getSlug()];
+
+        return [
+            'id' => (string) $etape->getId(),
+            'titre' => Portail::titre($etape),
+            'adresse' => \in_array(null, $slugs, true) ? null : $this->urls->generate('portail_etape', $slugs),
         ];
     }
 

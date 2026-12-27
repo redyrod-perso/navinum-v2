@@ -1,20 +1,16 @@
 /* Styles propres au jeu : uniquement des variables --nv-* du thème Navinum (marque blanche, aucune couleur en dur).
    La scène 3D garde ses propres couleurs (graphismes du jeu) ; tout le texte est en HTML par-dessus.
-   Règles « Smartphones » du kit : la page ne défile pas pendant l'exploration (100dvh), zones de toucher de 44 px. Les
-   coins Navinum (#427) flottent en haut : portail et plein écran à gauche (en colonne sur téléphone en paysage, en
-   jeu aussi : #538), avatar à droite ; le jeu ne pose rien dessous. */
+   Règles « Smartphones » du kit : la page ne défile pas pendant l'exploration (100dvh), zones de toucher de 44 px. L'en-tête
+   commun de Navinum (#704) est en haut : le jeu ne pose rien dessous (--nv-entete-place). */
 :root {
-    --wt-coins: calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge)); /* un coin Navinum et sa marge */
-    --wt-coin-gauche: calc(2 * var(--nv-coins-taille) + var(--nv-esp-1) + 2 * var(--nv-coins-marge)); /* portail + plein écran */
     --wt-compagnon: var(--nv-turquoise); /* compagnon de voyage (#484) : veste, bord du chapeau, bulle (modèle : main.js) */
     --wt-duree-gain: 600ms; /* « +1 » d'un compteur qui augmente (#513) : seule source, lue aussi par exploration.js (#525) */
 }
 .wt-attente { padding: var(--nv-esp-4); }
 
-/* Entrée en partie (#406) : les écrans communs de la librairie en pleine page (composant nv-entree), sous la bande des
-   coins Navinum ; la présentation du voyage dessous, au premier choix seulement */
-.wt-app--entree { --wt-haut: calc(var(--wt-coins) + env(safe-area-inset-top)); padding-top: var(--wt-haut); }
-.wt-app--entree .nv-entree { min-height: calc(100dvh - var(--wt-haut)); }
+/* Entrée en partie (#406) : les écrans communs de la librairie en pleine page (composant nv-entree), sous
+   l'en-tête ; la présentation du voyage dessous, au premier choix seulement */
+.wt-app--entree { --nv-entree-haut: 0px; padding-top: var(--nv-entete-place); }
 .wt-entree__presentation { width: min(100% - 2 * var(--nv-esp-4), 48rem); margin: var(--nv-esp-4) auto; box-sizing: border-box; }
 .wt-entree__presentation[hidden] { display: none; }
 
@@ -23,7 +19,7 @@
     min-height: 100dvh;
     display: grid;
     place-items: center;
-    padding: calc(var(--wt-coins) + env(safe-area-inset-top)) max(var(--nv-esp-4), env(safe-area-inset-left)) var(--nv-esp-4);
+    padding: calc(var(--nv-entete-place) + var(--nv-esp-1)) max(var(--nv-esp-4), env(safe-area-inset-left)) var(--nv-esp-4);
     box-sizing: border-box;
 }
 /* Derrière l'écran de chargement (#689) : la ville à sa taille, encore invisible ; puis l'écran s'efface sur elle */
@@ -110,17 +106,17 @@ body:has(:not(.wt-app--chargement) > .wt-jeu:not([hidden])) { overflow: hidden; 
     color: var(--nv-texte);
 }
 .wt-touches__liste[hidden] { display: none; }
-/* HUD « arcade » (#513) : éléments indépendants placés sur une grille qui couvre le haut de l'écran, entre les coins
-   Navinum ; seuls les boutons, la mission et la capsule reçoivent le pointeur. Ordinateur (par défaut) : capsule au
+/* HUD « arcade » (#513) : éléments indépendants placés sur une grille qui couvre le haut de l'écran, sous l'en-tête
+   commun ; seuls les boutons, la mission et la capsule reçoivent le pointeur. Ordinateur (par défaut) : capsule au
    milieu et boutons libellés à droite, mission sous la capsule, pastilles de l'équipe sous les boutons. Téléphone en
    portrait et en paysage : plus bas (@media). */
 .wt-hud {
     --wt-fond-hud: color-mix(in srgb, var(--nv-fond-profond) 80%, transparent);
     position: absolute;
     z-index: 1;
-    top: calc(var(--nv-coins-marge) + env(safe-area-inset-top));
-    left: calc(var(--wt-coin-gauche) + env(safe-area-inset-left));
-    right: calc(var(--wt-coins) + env(safe-area-inset-right));
+    top: calc(var(--nv-entete-place) + var(--nv-esp-1));
+    left: calc(var(--nv-esp-2) + env(safe-area-inset-left));
+    right: calc(var(--nv-esp-2) + env(safe-area-inset-right));
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: "score boutons" "infos equipe";
@@ -193,7 +189,7 @@ body:has(:not(.wt-app--chargement) > .wt-jeu:not([hidden])) { overflow: hidden; 
 .wt-jeu--reduit :is(.wt-avis, .wt-hud__bouton--nouveau) { animation: none; }
 @media (prefers-reduced-motion: reduce) { .wt-avis, .wt-hud__bouton--nouveau { animation: none; } }
 
-/* Capsule des compteurs : icône + nombre, séparés par un filet ; hauteur d'un coin Navinum */
+/* Capsule des compteurs : icône + nombre, séparés par un filet ; hauteur d'un bouton */
 .wt-score {
     display: flex;
     align-items: center;
@@ -294,7 +290,7 @@ body:has(:not(.wt-app--chargement) > .wt-jeu:not([hidden])) { overflow: hidden; 
     translate: -50% -50%;
     z-index: 2;
     width: max-content;
-    max-width: min(40rem, calc(100% - 2 * (var(--wt-coins) + var(--nv-esp-2)))); /* libre : colonne de boutons à droite */
+    max-width: min(40rem, calc(100% - 2 * (60px + var(--nv-esp-2)))); /* libre : colonne de boutons à droite */
     margin: 0;
     padding: var(--nv-esp-3) var(--nv-esp-4);
     border-radius: var(--nv-rayon);
@@ -887,16 +883,15 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
     .wt-score__nombre { font-size: calc(var(--nv-taille) * 1.125); }
     .wt-titre { font-size: var(--nv-taille-titre-2); }
 }
-/* Téléphone en portrait (#513) : capsule entre les coins Navinum, mission sur toute la largeur dessous, boutons en
-   colonne sous l'avatar, pastilles de l'équipe sous la mission */
+/* Téléphone en portrait (#704) : ligne « À faire » sous l'en-tête, puis la capsule et les pastilles de l'équipe ; boutons en colonne
+   à droite */
 @media (orientation: portrait) and (max-width: 600px) {
     .wt-hud {
-        left: calc(var(--nv-coins-marge) + env(safe-area-inset-left));
-        right: calc(var(--nv-coins-marge) + env(safe-area-inset-right));
-        grid-template-columns: calc(2 * var(--nv-coins-taille) + var(--nv-esp-1)) minmax(0, 1fr) var(--nv-coins-taille);
-        grid-template-areas: ". score ." "infos infos boutons" "equipe equipe boutons";
+        grid-template-columns: minmax(0, 1fr) var(--nv-coins-taille);
+        grid-template-areas: "infos boutons" "score boutons" "equipe boutons";
         grid-template-rows: auto auto 1fr;
     }
+    .wt-score { justify-self: start; }
     .wt-hud__boutons { flex-direction: column; }
     .wt-hud__infos { justify-self: stretch; justify-items: stretch; width: auto; }
     .wt-titre { font-size: var(--nv-taille-titre-3); }
@@ -923,23 +918,14 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
     .wt-chargement h1 { font-size: var(--nv-taille-titre-2); }
 }
 
-/* Téléphone en paysage : la hauteur manque ; le coin gauche des coins Navinum passe en colonne, le jeu lui laisse une
-   bande à gauche */
+/* Téléphone en paysage : la hauteur manque */
 @media (orientation: landscape) and (max-height: 500px) {
-    .wt-app--chargement { padding: var(--nv-esp-2) var(--nv-esp-2) var(--nv-esp-2) calc(var(--wt-coins) + env(safe-area-inset-left)); }
-    /* Entrée en partie : la bande des coins passe à gauche ; salle et saisie du code laissent la place de l'avatar */
-    .wt-app--entree { padding: 0 0 0 calc(var(--wt-coins) + env(safe-area-inset-left)); }
-    .wt-app--entree .nv-entree { min-height: 100dvh; }
-    .wt-app--entree .nv-entree:not(.nv-entree--choix) { padding-right: calc(var(--wt-coins) + env(safe-area-inset-right)); }
-    /* En jeu : la colonne des coins Navinum (portail, plein écran) reste en haut à gauche, comme dans tous les jeux
-       (#538 ; #513 la passait à droite) ; le HUD tient sur une ligne entre elle et l'avatar : mission, capsule,
-       boutons ; pastilles de l'équipe sous les boutons */
+    .wt-app--chargement { padding: calc(var(--nv-entete-place) + var(--nv-esp-1)) max(var(--nv-esp-2), env(safe-area-inset-right)) var(--nv-esp-2) max(var(--nv-esp-2), env(safe-area-inset-left)); }
+    /* En jeu (#704) : « À faire », capsule et boutons sur une ligne sous l'en-tête ; pastilles de l'équipe sous les boutons */
     .wt-hud {
-        left: calc(var(--wt-coins) + env(safe-area-inset-left));
         grid-template-columns: minmax(0, 1fr) auto auto;
-        /* La ligne « À faire » (#690) se lit en entier : sous la capsule, où elle a la place ; les infos descendent sans pousser l'équipe */
-        grid-template-areas: ". score boutons" "infos infos boutons" "infos infos equipe";
-        grid-template-rows: auto auto 1fr;
+        grid-template-areas: "infos score boutons" "infos equipe equipe";
+        grid-template-rows: auto 1fr;
     }
     .wt-avis { min-width: min(16rem, 45vw); } /* sous la mission : plus large qu'elle, comme les consignes */
     /* Avec les consignes d'équipe : à leur droite, sinon elle les pousserait sous la mini-carte */
@@ -949,9 +935,9 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
     .wt-consignes { width: min(16rem, 45vw); } /* plus large que la mission, sous la capsule : moins haut sur la scène (#592) */
     .wt-mission { max-width: 22rem; min-width: min(22rem, 52vw); } /* plus large que sa colonne sur un petit écran */
     /* Dépliée, elle va jusqu'en bas : la mini-carte et l'étiquette de progression lui laissent la place */
-    .wt-mission__detail { max-height: calc(100dvh - 8.5rem); }
+    .wt-mission__detail { max-height: calc(100dvh - var(--nv-entete-place) - 5rem); }
     .wt-jeu:has(.wt-mission--ouvert) :is(.wt-mini, .wt-progression__etiquette) { visibility: hidden; }
-    .wt-titre { max-width: calc(100% - 2 * (var(--wt-coins) + 44px + 2 * var(--nv-esp-2))); } /* hors des boutons de zoom */
+    .wt-titre { max-width: calc(100% - 2 * (44px + 2 * var(--nv-esp-2))); } /* hors des boutons de zoom */
     .wt-chargement { padding: var(--nv-esp-3); width: min(44rem, 100%); }
     .wt-chargement h1 { font-size: var(--nv-taille-titre-3); margin: 0; }
     .wt-chargement__accueil { margin-block: var(--nv-esp-1); font-size: var(--nv-taille-petite); }
@@ -965,9 +951,9 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
     .wt-chargement:has(> .wt-niveaux:not([hidden])) .wt-chargement__jeu { display: none; }
     /* « Revoir le tutoriel » (#581) à droite du titre : sous les cartes, il serait hors de l'écran */
     .wt-chargement:has(> .wt-niveaux:not([hidden])) > h1 { grid-area: 1 / 1 / 2 / -1; }
-    .wt-chargement:has(> .wt-niveaux:not([hidden]) ~ .wt-chargement__tutoriel:not([hidden])) > h1 { max-width: calc(100% - 17rem - var(--wt-coins)); }
-    .wt-chargement:has(> .wt-niveaux:not([hidden])) .wt-chargement__tutoriel { grid-area: 1 / 1 / 2 / -1; justify-self: end; align-self: start; margin-block: calc(-1 * var(--nv-esp-1)); padding-inline-end: calc(var(--wt-coins) - var(--nv-esp-3)); }
-    .wt-chargement:has(> .wt-niveaux:not([hidden])) .wt-chargement__accueil { margin-top: 0; padding-inline-end: calc(var(--wt-coins) - var(--nv-esp-3)); }
+    .wt-chargement:has(> .wt-niveaux:not([hidden]) ~ .wt-chargement__tutoriel:not([hidden])) > h1 { max-width: calc(100% - 17rem); }
+    .wt-chargement:has(> .wt-niveaux:not([hidden])) .wt-chargement__tutoriel { grid-area: 1 / 1 / 2 / -1; justify-self: end; align-self: start; margin-block: calc(-1 * var(--nv-esp-1)); }
+    .wt-chargement:has(> .wt-niveaux:not([hidden])) .wt-chargement__accueil { margin-top: 0; }
     .wt-chargement:has(> .wt-niveaux:not([hidden])) .wt-chargement__barre { grid-area: 3 / 1; margin-block: var(--nv-esp-1) 0; align-self: end; }
     .wt-chargement:has(> .wt-niveaux:not([hidden])) .wt-chargement__etape { grid-area: 4 / 1; }
     .wt-chargement:has(> .wt-niveaux:not([hidden])) .wt-chargement__pied { grid-area: 3 / 2 / 5 / 3; position: static; padding-block: 0; align-self: center; }
@@ -1005,7 +991,11 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
 /* À plusieurs, en paysage étroit : boutons sur deux rangées (la voix), pastilles de l'équipe à gauche de la capsule
    (dessous : sur la ligne « À faire » ou sur le zoom) */
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 720px) {
-    .wt-hud:has(.wt-voix__parler:not([hidden])) { grid-template-areas: "equipe score boutons" "infos infos boutons" "infos infos ."; }
+    /* Petit écran : la ligne « À faire » (#690) a besoin de la largeur, la capsule passe dessous */
+    .wt-hud { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "infos boutons" "score boutons" "equipe equipe"; grid-template-rows: auto auto 1fr; }
+    .wt-score { justify-self: start; }
+    .wt-hud:has(.wt-voix__parler:not([hidden])) { grid-template-areas: "infos boutons" "score boutons" "equipe boutons"; }
+    .wt-equipe { justify-self: start; }
 }
 
 /* Compagnon de voyage (#484) : tête dessinée, bouton du HUD, bulle, pastille « Lou te montre… », panneau « Demander à Lou » */
@@ -1559,7 +1549,7 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
 .wt-apercu__image .wt-tutoriel__repere::after { content: ""; position: absolute; inset: -9px; } /* 44 px au toucher */
 
 /* Séquence du photographe (#655) : plein écran par-dessus la scène, sans le HUD */
-#app:has(> .wt-panneau--sequence) :is(.wt-reperes, .wt-jeu > :not(.wt-scene)), body:has(.wt-panneau--sequence) .nv-coins { visibility: hidden; }
+#app:has(> .wt-panneau--sequence) :is(.wt-reperes, .wt-jeu > :not(.wt-scene)), body:has(.wt-panneau--sequence) .nv-tete { visibility: hidden; }
 .wt-panneau--sequence { position: fixed; inset: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: hidden; touch-action: none; user-select: none; }
 .wt-panneau--sequence::backdrop { background: none; }
 .wt-panneau--sequence .wt-panneau__titre { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

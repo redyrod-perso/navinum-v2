@@ -450,12 +450,14 @@ async function demarrer() {
         document.title = `${etatLocal.nom} — Navinum`;
         api.auth.surSessionPerdue({ perdue: sessionPerdue, continuer: continuerSansJoueur });
         if (config.bandeau !== false) api.bandeau.afficher({
+            entete: true,
             avantConnexion,
             avantPortail: () => {
                 garderPosition({ depart: true });
                 return ecriture;
             },
         });
+        api.bandeau.ecran({ enPartie: false });
         lireLesNiveaux(config);
         jouerAuNiveau(jeu.niveaux.proposes.defaut);
         jeu.compagnon.reglage = lireCompagnon(config.compagnon, (m) => { if (etatLocal.debug) console.warn(`[${etatLocal.nom}] ignoré : ${m}`); });
@@ -1100,6 +1102,7 @@ function entrer(exploration, monde, place) {
     const reprise = jeu.reprise && jeu.carnet.lieux.includes(cleLieu(destination));
     jeu.reprise = false;
     jeu.monde.demarrer(jeu.commandes, jeu.commandes.camera, { tour: place || (reprise && !jeu.choix?.duDebut) ? null : { libre: () => !panneauOuvert() } });
+    api.bandeau.ecran({ enPartie: true, retour: revenirAuChoix });
     // « Choisir un pseudo » dans le panneau du profil (#677), tant qu'il n'y a pas de joueur
     if (pseudoPossible()) api.bandeau.proposerPseudo(() => avecJoueur('Pour garder ton voyage : ta ville, ton carnet et tes missions.', () => {}));
     // Le bouton « Entrer » a disparu : le focus va à la scène (raccourcis du jeu), pas au premier bouton du bandeau
@@ -1201,6 +1204,22 @@ function quitterLaScene() {
     jeu.monde = null;
     jeu.quartiers = null;
     api.bandeau.proposerPseudo(null);
+    api.bandeau.ecran({ enPartie: false, retour: null });
+}
+
+/**
+ * Retour de l'en-tête (#704) : l'écran de choix du niveau, où « Reprendre » ramène au même endroit. À plusieurs, le niveau est celui de
+ * l'équipe : rend `false`, l'en-tête ouvre la page du jeu sur le portail.
+ */
+function revenirAuChoix() {
+    if (!jeu.monde || enGroupe()) return false;
+    sauver();
+    fermerPanneau();
+    quitterLaScene();
+    Object.assign(jeu, { niveauFixe: false, reprise: true });
+    chargerDestination();
+    relireMission();
+    return true;
 }
 
 const pointsDuJeu = () => pointsPresents(ici().points, ramassesDe(jeu.carnet, ici()));
