@@ -1449,7 +1449,7 @@ Après « Mission réussie », cinq plans (21 s) montrent le photographe au trav
 - **Voyage en attente** (`src/joueur.js`) : sans joueur, la même mémoire est gardée dans l'onglet (`api.memoire.mettreEnAttente()`) :
   ville, carnet et réglages survivent à un rechargement et à l'aller-retour vers la connexion du portail, même annulé.
 - **Un joueur arrive** : sans mémoire, il reprend ce voyage tel quel. S'il en avait déjà un, `reunir()`
-  (`src/logique/carnet.js`) additionne les carnets, ville par ville (#694), et garde ses missions et ses réglages ; la destination est celle qu'il vient de quitter
+  (`src/logique/carnet.js`) additionne les carnets et les missions réussies, ville par ville (#694, #698), et garde sa mission en cours et ses réglages ; la destination est celle qu'il vient de quitter
   pour se connecter, sauf mission en cours, qui se joue dans la sienne.
 - **Mémoire illisible au chargement** (réseau) : promenade sans joueur, sans écrire par-dessus son voyage ; retrouvé à la première
   action.
@@ -3151,7 +3151,7 @@ part et ce qui reste. « Annuler » a le focus ; Échap et la croix annulent aus
 - **Voyage de plusieurs destinations** : une seule progression, donc « Recommencer ce voyage », en entier.
 - **Ordre** (`remplacerVoyage()`, `src/joueur.js`) : lire la mémoire (Navinum répond-il ?), quitter la partie solo, écrire. Le jeu ne change qu'une
   fois l'écriture faite. Réseau coupé : rien n'est touché, mission comprise. Écriture seule en échec : la ville reste entière, mais la mission en cours
-  est à reprendre au début, et le message le dit. `sauver()` attend pendant ce temps (`jeu.remise`).
+  est à reprendre au début, et le message le dit. `sauver()` attend pendant ce temps, jusqu'à ce que le jeu soit reparti de zéro (`jeu.remise`).
 - **Ensuite** : écran de chargement et choix du niveau, comme à la première visite ; tour de drone compris.
 - **Sans joueur** : même chose pour le voyage en attente dans l'onglet. Un compte retrouvé ensuite garde sa propre progression, réunie comme avant (#677).
 - **Bouton absent** à plusieurs, en mode borne, sur un écran du musée, et pendant la fin d'un niveau (photo).

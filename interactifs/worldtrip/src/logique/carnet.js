@@ -33,7 +33,7 @@
  * `position` (#687, dans chaque ville, sans changer de version) : où reprendre, src/logique/position.js ; absente : au départ.
  * Version 1 (lot 1, #373) relue : { version: 1, carnet: { lieux: ['marche'], objets: ['objet1', 'objet2'] } }.
  */
-import { borner, lireSuivi, suiviAEcrire } from './missions.js';
+import { borner, lireSuivi, reunirSuivis, suiviAEcrire } from './missions.js';
 import { lirePosition, positionAEcrire, positionReunie } from './position.js';
 import { REGLAGES } from './qualite.js';
 
@@ -242,7 +242,7 @@ function reunirVille(joueur, visite) {
     return {
         ...b, ...a,
         carnet: { lieux: ensemble('lieux'), objets: ensemble('objets'), decouverts: masques('decouverts'), ...(nouveaux.some(Boolean) ? { nouveaux } : {}) },
-        missions: a.missions ?? { reussies: [], enCours: null },
+        missions: reunirSuivis(a.missions, b.missions),
         niveau: a.niveau ?? b.niveau ?? null,
         ...(b.position ?? a.position ? { position: b.position ?? a.position } : {}),
     };
@@ -250,7 +250,7 @@ function reunirVille(joueur, visite) {
 
 /**
  * Voyage commencé sans joueur (`visite`) réuni à celui du joueur qui arrive (`joueur`), tous deux lus par lireMemoire() (#677),
- * ville par ville (#694). Rien ne se perd dans le carnet ; missions et réglages sont ceux du joueur. Destination : la sienne,
+ * ville par ville (#694). Rien ne se perd, ni dans le carnet ni des missions réussies (#698) ; mission en cours et réglages sont ceux du joueur. Destination : la sienne,
  * sauf si `memeVille` (il revient de la connexion demandée ici), et jamais aux dépens d'une mission en cours, qui se joue à sa
  * destination. Position (#687) : celle de la visite, qu'il vient de quitter, si elle vaut là où il reprend.
  */
@@ -267,6 +267,7 @@ export function reunir(joueur, visite, voyage, { memeVille = false } = {}) {
             lieux: ensemble('lieux'), objets: ensemble('objets'), decouverts: ensemble('decouverts'),
             ...avecNouveaux(connus.decouverts.filter((c) => [joueur, visite].some((v) => v.carnet.nouveaux?.includes(c)))),
         },
+        missions: reunirSuivis(joueur.missions, visite.missions),
         destination,
         dernierNiveau,
         position: positionReunie([visite.position, joueur.position], { destination, niveau: dernierNiveau }),

@@ -147,13 +147,14 @@ test('voyage de plusieurs destinations : un seul voyage, distinct de celui de ch
     assert.deepEqual(lireMemoire({ version: 6, carnet: { lieux: ['0/marche'] } }, voyage).carnet.lieux, ['0/marche']);
 });
 
-test('voyage commencé sans joueur : réuni ville par ville à celui du joueur, dont les missions restent', () => {
+test('voyage commencé sans joueur : réuni ville par ville à celui du joueur, dont les missions restent les premières', () => {
     const [a, b, c] = grandes;
     const cles = (v) => clesDuVoyage(v.voyage);
     const partiel = (v, n) => ({ carnet: { lieux: cles(v).lieux, objets: [cles(v).objets[n]], decouverts: [cles(v).decouverts[n]], nouveaux: [cles(v).decouverts[n]] } });
     const missions = { reussies: [{ id: missionsDuVoyage(a.voyage)[0].id, i: 0, e: [], x: 50 }], enCours: null };
+    const chezVisite = { id: missionsDuVoyage(b.voyage)[0].id, i: 0, e: [], x: 50 };
     const joueur = jouer(jouer(null, a, { ...partiel(a, 0), missions, dernierNiveau: NIVEAUX[0] }), c, partiel(c, 0));
-    const visite = jouer(jouer(jouer(null, a, { ...partiel(a, 1), dernierNiveau: NIVEAUX.at(-1) }), b, { ...partiel(b, 1), missions: { reussies: [{ id: 'x' }].map((r) => ({ ...r, i: 0, e: [] })), enCours: null } }), c, partiel(c, 1));
+    const visite = jouer(jouer(jouer(null, a, { ...partiel(a, 1), dernierNiveau: NIVEAUX.at(-1) }), b, { ...partiel(b, 1), missions: { reussies: [chezVisite], enCours: null } }), c, partiel(c, 1));
     // La page est ouverte dans la troisième ville
     const reunis = relue(memoireAEcrire({ ...reunir(lireMemoire(joueur, c.voyage), lireMemoire(visite, c.voyage), c.voyage, { memeVille: true }), voyage: c.voyage }, T0));
     for (const v of [a, c]) {
@@ -162,8 +163,32 @@ test('voyage commencé sans joueur : réuni ville par ville à celui du joueur, 
     }
     const chezA = lireMemoire(reunis, a.voyage);
     assert.deepEqual([chezA.missions, chezA.dernierNiveau], [missions, NIVEAUX[0]]);
-    // Ville vue sans joueur seulement : son carnet arrive, sans mission
+    // Ville vue sans joueur seulement : son carnet et sa mission réussie arrivent (#698)
     const chezB = lireMemoire(reunis, b.voyage);
     assert.deepEqual(chezB.carnet.objets, [cles(b).objets[1]]);
-    assert.deepEqual(reunis.villes[b.cle].missions, { reussies: [], enCours: null });
+    assert.deepEqual(chezB.missions, { reussies: [chezVisite], enCours: null });
+});
+
+test('invité qui rejoint un compte (#698) : ses missions réussies le suivent, ville par ville, sans toucher à celles du compte', () => {
+    const [a, b, c] = grandes;
+    const ids = (memoire, ville) => lireMemoire(memoire, ville.voyage).missions.reussies.map((r) => r.id);
+    const toutes = (ville) => finie(ville).missions.reussies;
+    // Le compte : la ville `a` commencée ; l'invité : `a` finie, puis `b`, et il se connecte depuis `b` ou depuis `c`
+    const [premiere] = toutes(a);
+    const compte = jouer(null, a, { missions: { reussies: [{ ...premiere, x: 7 }], enCours: null } });
+    const invite = jouer(jouer(null, a, finie(a)), b, finie(b));
+    for (const ici of [b, c]) {
+        const reunis = relue(memoireAEcrire({ ...reunir(lireMemoire(compte, ici.voyage), lireMemoire(invite, ici.voyage), ici.voyage, { memeVille: true }), voyage: ici.voyage }, T0));
+        assert.deepEqual(ids(reunis, a), toutes(a).map((r) => r.id), `${a.cle}, depuis ${ici.cle}`);
+        assert.deepEqual(ids(reunis, b), toutes(b).map((r) => r.id), `${b.cle}, depuis ${ici.cle}`);
+        assert.equal(lireMemoire(reunis, a.voyage).missions.reussies[0].x, 7, 'déjà réussie par le compte : la sienne');
+    }
+    // Mission en cours du compte : elle se joue encore ; celle de l'invité, dont la partie n'est pas au compte, ne suit pas
+    const enCours = (r) => ({ id: r.id, etape: 0, essais: [], indices: [], e: [], n: 0 });
+    const [une, deux] = toutes(a);
+    const joueur = lireMemoire(jouer(null, a, { missions: { reussies: [], enCours: enCours(une) } }), a.voyage);
+    const visite = lireMemoire(jouer(null, a, { missions: { reussies: [une], enCours: enCours(deux) } }), a.voyage);
+    const { missions } = reunir(joueur, visite, a.voyage, { memeVille: true });
+    assert.deepEqual([missions.reussies, missions.enCours.id], [[], une.id]);
+    assert.equal(reunir(lireMemoire(null, a.voyage), visite, a.voyage).missions.enCours, null);
 });

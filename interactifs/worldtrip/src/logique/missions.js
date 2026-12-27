@@ -439,6 +439,17 @@ export function lireSuivi(valeur, voyage) {
     return { reussies, enCours };
 }
 
+/**
+ * Suivis d'un joueur et de la visite qu'il rejoint (carnet.js, reunir()), lus ou tels que dans la mémoire : aucune réussite ne se perd
+ * (#698) ; faite des deux côtés, celle du joueur. La mission en cours de la visite ne suit pas : sa partie n'est pas à ce joueur.
+ */
+export function reunirSuivis(joueur, visite) {
+    const [a, b] = [objet(joueur), objet(visite)];
+    const siennes = liste(a.reussies);
+    const connues = new Set([...siennes, a.enCours].map((m) => objet(m).id));
+    return { reussies: [...siennes, ...liste(b.reussies).filter((r) => !connues.has(objet(r).id))], enCours: a.enCours ?? null };
+}
+
 /** Suivi → objet à écrire. */
 export function suiviAEcrire({ reussies, enCours }) {
     return {
