@@ -1178,7 +1178,7 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
   réduits : vagues figées.
 - **Ambiances de lumière** (`src/logique/ambiance.js`) déclarées par le plan de la scène (`ambiances`, `ambiance` par
   défaut) : `apres-midi` (fin d'après-midi chaude, défaut), `midi` (réglages des parties 1 et 2), `matin` (matin
-  brumeux). Chacune règle le soleil (direction, couleur, intensité), les lumières hémisphérique et d'environnement, le
+  brumeux), et `matin-rasant` depuis #680 (« Lumière du matin » plus bas). Chacune règle le soleil (direction, couleur, intensité), les lumières hémisphérique et d'environnement, le
   ciel (couleur ou teinte, clarté de l'horizon, nuages, #616), la brume (début), l'obscurité des ombres et la
   correction tonale. Recette : `?ambiance=matin` (absent en temps normal ; nom inconnu → défaut). Une scène sans
   ambiance garde les réglages neutres d'avant. Valeurs bornées à la lecture.
@@ -3286,3 +3286,47 @@ halles de Noailles : 51 à 54 i/s, comme avant (50 à 57), 1 % le plus lent à 2
 2. Regarder depuis les bords de la ville et les lieux dégagés (quais, ponts, places) : si le bout du décor se voit, rapprocher la fin.
 3. Mesurer (`outils/mesure/parcours.mjs`) en « haute » (60 i/s au moins) et en « basse » (budgets de `BUDGETS`) ; trop lourd : rapprocher la brume.
 4. Vérifier l'arrivée des quartiers en marchant et en super course : aucun à-coup de plus qu'avec `?lointain=0`.
+
+## Lumière du matin (#680)
+
+Suite de l'essai « musée » (#672). Une ambiance de plus, `matin-rasant` (« Matin rasant »), dans les trois villes de 1880. **La fin d'après-midi reste
+celle par défaut** ; le porteur choisit ville par ville. Pas de choix dans le menu. Pour l'essayer : `?ambiance=matin-rasant`.
+
+- **Soleil bas et chaud, propre à chaque ville** : sa place dans le ciel est réelle à cette latitude (vérifié par un test).
+
+| Ville | Azimut, hauteur | Moment (heure solaire) | Ce qu'il éclaire | À l'ombre |
+|---|---|---|---|---|
+| Bordeaux | 148°, 21° | fin janvier, vers 10 h | place de la Bourse et quais de biais, porte Cailhau, colonnes rostrales | Grand-Théâtre (tourné vers l'ouest) |
+| Marseille | 124°, 20° | fin février, vers 8 h 30 | hôtel de ville et quai du Port, fort Saint-Jean | halles de Noailles vues de la Canebière |
+| Nantes | 163°, 28° | mi-février, vers 11 h | colonnes de la Bourse de biais, théâtre Graslin, quai de la Fosse | cathédrale, château vu de l'entrée |
+
+- **Façades à l'ombre lisibles** : l'essai les laissait presque noires dans le jeu. Plus de lumière diffuse (`hemisphere` 0,65 et `environnement` 1,3 ;
+  0,32 et 0,95 dans l'essai) et un contraste de 1,12. Les ombres portées restent nettes (`obscurite` 0,12).
+- **Pour l'adopter dans une ville** : `"ambiance": "matin-rasant"` dans son plan, et rien d'autre. La photo souvenir y trouve sa place près de chaque
+  emplacement (testé).
+- **Build** : seules les ambiances propres à une ville y sont en plus ; les communes ne sont gardées qu'une fois (`vite.config.js`).
+- **Tests** : `tests/ambiance.test.js`, `tests/photo.test.js`, `tests/sequence.test.js`. Manifeste **0.107.0**. Socle et librairie : rien.
+
+Mesures du 27/12 (`parcours.mjs --angle gl --mesure 4 --libre --ambiance …`, carte intégrée Intel, 1920 × 1080, « haute »), deux passages de chaque
+lumière en alternance, fin d'après-midi → matin rasant : aucun écart au-delà de celui de deux passages identiques.
+
+| Étape | Images par seconde | Carte graphique |
+|---|---|---|
+| Bordeaux, quai de la Bourse | 63,5 → 64,0 | 15,1 → 15,4 ms |
+| Bordeaux, pont de pierre (course) | 59,2 → 59,3 | 15,7 → 15,8 ms |
+| Marseille, quai des Belges | 67,8 → 68,0 | 14,4 → 14,6 ms |
+| Marseille, Canebière (course) | 69,9 → 70,2 | 14,8 → 14,7 ms |
+| Nantes, place du Commerce | 69,3 → 69,3 | 13,8 → 14,0 ms |
+| Nantes, Graslin | 59,1 → 58,9 | 16,3 → 16,4 ms |
+
+Au cran « basse » (812 × 375, densité 3, plafonné par le jeu à 30 images par seconde) : même débit, mêmes appels de dessin, mêmes triangles.
+
+### Recette d'une ville : la lumière
+
+1. Relever vers où regardent les façades importantes (`angle` des `lieux` : la façade regarde à l'opposé).
+2. Choisir un azimut et une hauteur du soleil réels pour la latitude, l'heure et la saison. La direction de la lumière s'en déduit, x vers l'est et z
+   vers le sud : `[-sin(azimut) × cos(hauteur), -sin(hauteur), cos(azimut) × cos(hauteur)]`. Entre 30 et 80° de la façade, la lumière est rasante et
+   les reliefs ressortent ; une façade tournée vers l'ouest reste à l'ombre le matin.
+3. Regarder les façades à l'ombre d'abord : trop noires, monter `hemisphere` et `environnement`, pas l'exposition.
+4. Comparer en « haute » et en « basse » (sans ombres portées ni correction tonale), à hauteur d'homme, de haut et vers le lointain.
+5. Ajouter la ville à `VILLES` de `tests/ambiance.test.js` (sa latitude).

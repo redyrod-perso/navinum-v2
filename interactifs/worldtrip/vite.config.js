@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 
-/** Ambiances de lumière de Bordeaux : une ville qui a les mêmes les prend là (src/scenes/index.js). */
-const AMBIANCES = JSON.stringify(JSON.parse(readFileSync(new URL('./src/scenes/bordeaux/plan.json', import.meta.url), 'utf8')).ambiances);
+/** Ambiances de lumière de Bordeaux : une ville prend là celles qui sont les mêmes chez elle (src/scenes/index.js). */
+const { ambiances: AMBIANCES } = JSON.parse(readFileSync(new URL('./src/scenes/bordeaux/plan.json', import.meta.url), 'utf8'));
 /** Plaques de rue : chaque nom écrit une seule fois (27 Ko de moins, #697) ; relues par lirePlaques(), src/logique/carte.js. */
 function plaquesCourtes({ plaques }) {
     const noms = [...new Set(plaques.flatMap((p) => p.noms))];
@@ -18,7 +18,10 @@ const sansNotice = {
     transform(code, id) {
         if (!/\/src\/scenes\/[^/]+\/(plan|plaques)\.json$/.test(id)) return null;
         const { description, ...reste } = JSON.parse(code);
-        if (/\/(marseille|nantes)\/plan\.json$/.test(id) && JSON.stringify(reste.ambiances) === AMBIANCES) delete reste.ambiances;
+        if (/\/(marseille|nantes)\/plan\.json$/.test(id)) {
+            reste.ambiances = Object.fromEntries(Object.entries(reste.ambiances)
+                .filter(([nom, a]) => JSON.stringify(a) !== JSON.stringify(AMBIANCES[nom])));
+        }
         return { code: JSON.stringify(reste.plaques ? plaquesCourtes(reste) : reste), map: null };
     },
 };

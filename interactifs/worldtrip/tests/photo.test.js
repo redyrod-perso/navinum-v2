@@ -106,9 +106,10 @@ test('place : aucune dans un réduit ou au bord du vide, sans erreur', () => {
     assert.equal(choisirPlace({ centre: { x: 0, z: 0 }, n: 2, obstacles: indexer([]), vue: indexer([]), ...pente }), null);
 });
 
-for (const plan of plansAvecPhoto) {
-    const scene = lieuDePhoto(plan);
-    test(`${plan.id} : une place pour la photo près de chaque emplacement, seul ou à huit`, { skip: scene ? false : 'terrains absents (hors Git)' }, () => {
+// « matin-rasant » (#680) aussi : le soleil choisit la place, et le porteur peut en faire l'ambiance d'une ville
+for (const [plan, ambiance] of plansAvecPhoto.flatMap((p) => [...new Set([p.ambiance, 'matin-rasant'])].map((a) => [p, a]))) {
+    const scene = lieuDePhoto(plan, ambiance);
+    test(`${plan.id}, ${ambiance} : une place pour la photo près de chaque emplacement, seul ou à huit`, { skip: scene ? false : 'terrains absents (hors Git)' }, () => {
         for (const e of plan.emplacements) {
             for (const n of [1, 8]) {
                 const p = choisirPlace({ centre: e, n, photographe: PHOTOGRAPHE, ...scene });
