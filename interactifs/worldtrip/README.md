@@ -286,7 +286,8 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   connaît pas le bon objet** (secret du serveur) : `rechercheDeLEtape()` compte les objets du carnet pas encore refusés à cette
   étape et ramassés à moins de `RAYON_RECHERCHE` (15 m) de l'endroit ; dès qu'il y en a un, le repère revient au personnage. Un
   objet pris ailleurs, ou refusé, n'y ramène pas. Sans ce champ : pas de repère, et Lou dit que l'objet reste à trouver, jusqu'à ce
-  que le carnet ait un objet pas encore refusé. Champ **public** : à remplir seulement si le texte de la mission donne déjà le lieu ;
+  que le joueur ramasse un objet pendant l'étape (0.116.0, `objetsAvantLEtape()` : ceux qu'il avait déjà ne comptent pas, sinon Lou l'enverrait au
+  personnage les mains vides ; elle lui dit de regarder aussi dans son carnet). Champ **public** : à remplir seulement si le texte de la mission donne déjà le lieu ;
   de préférence un emplacement voisin (le vendeur) plutôt que celui de l'objet. Laissé vide dans le jeu de données : l'amphore de
   Rosa (devinette), le filet de Marco (« quelque part sur le port »), le registre de la Consigne (lieu non dit), le cordage du
   Panier (lire les plaques est l'exercice), le merrain (le quai est donné par un indice payant).
@@ -1405,15 +1406,15 @@ Les modèles de la séquence de la photo (#655, plus bas).
 
 ## Photo de 1880 : la séquence du photographe (#655)
 
-Après « Mission réussie », cinq plans (21 s) montrent le photographe au travail, puis la photo s'ouvre.
+Après « Mission réussie », quatre plans (16 s) montrent le photographe au travail, puis la photo s'ouvre. Le plan de la mise au point (image à l'envers sur le
+verre) est retiré depuis la 0.116.0 : seul le photographe la voyait, sous son voile. Son geste reste dans les modèles, sans être joué.
 
 - **Plans** (`PLANS` de `src/logique/sequence.js`) : des données, un geste de #654 chacun, avec son texte, ses sons et deux
   cadres (`large`, et `portrait` pour un écran plus haut que large) en repère de la chambre. `sequenceA(t, gestes)` donne le plan,
   l'instant, la consigne et le compte. Changer un plan se fait là ; les durées sont celles des gestes.
 - **Caméra** (`prendreLePlan()`) : un mur entre elle et le geste → l'autre côté (`deuxCotes`), sinon elle se rapproche et le champ
   s'élargit. Elle remplace celle du joueur dans la boucle de rendu (`photo.image(dt)`), qui la retrouve à l'image suivante.
-- **Scène** (`src/scene/photographe.js`) : les deux modèles, sur l'instant du plan ; le verre dépoli montre la photo déjà prise,
-  tournée d'un demi-tour. Les joueurs du jeu, et ce qui passe à moins de 5 m, sont cachés pendant ce temps.
+- **Scène** (`src/scene/photographe.js`) : les deux modèles, sur l'instant du plan . Les joueurs du jeu, et ce qui passe à moins de 5 m, sont cachés pendant ce temps.
 - **Écran** (`src/ecrans/sequence.js`) : un `<dialog>` transparent, le HUD caché par `styles.css`. « Passer » a le focus dès la
   première image ; lui ou Échap mènent droit à la photo.
 - **Celui qui bouge est flou** : touche, doigt posé ou glissé pendant que l'objectif est ouvert (`ouvert`, 3,3 s ;
@@ -3156,8 +3157,7 @@ Trois champs d'étape, facultatifs et **publics** (jamais plus précis que la co
 
 1. Ranger les missions dans l'ordre conseillé : la ligne le suit.
 2. Écrire des consignes de 50 caractères au plus, qui commencent par un verbe ; plus longue, une phrase courte la remplace.
-3. Collecte : `aChercher`, sauf devinette ; **`ouChercher` toujours** (0.116.0, vérifié par `tests/lou-sait.test.js`) : sans lui, le jeu prend tout objet
-   déjà au carnet pour le bon, et Lou envoie au personnage les mains vides. Un endroit voisin de l'objet (15 m au plus), sinon le sien.
+3. Collecte : `aChercher`, sauf devinette ; `ouChercher` seulement si le texte dit déjà l'endroit.
 4. Consigne « Va voir…, puis réponds » : `aVoir`. « Trouve…, puis réponds » : `ouChercher` et `aChercher`.
 5. Donner un nom aux lieux de la carte (`lieux` du plan) près des personnages : la ligne les cite.
 6. Réplique du compagnon (`replique`) : pour une étape « trouver » ou « aller voir », elle n'est dite que tant que cela reste à faire ; elle

@@ -1,5 +1,5 @@
 /*
- * Séquence du photographe (#655), sans DOM ni moteur 3D (testé par `npm test`) : cinq plans d'environ 21 s avant la photo
+ * Séquence du photographe (#655), sans DOM ni moteur 3D (testé par `npm test`) : quatre plans, 16 s, avant la photo
  * souvenir. Chaque plan joue un geste de src/photographe1880.json ; ici, ses cadres, ses textes et ses sons. L'affichage est
  * dans src/scene/photographe.js et src/ecrans/sequence.js.
  *
@@ -20,14 +20,6 @@ export const PLANS = Object.freeze([
         portrait: { oeil: [-2.0, 1.5, -2.35], cible: [0, 1.0, -0.35], champ: 0.9 },
         sons: [],
         deuxCotes: true, // aussi lisible de sa droite que de sa gauche
-    },
-    {
-        geste: 'mise_au_point',
-        fixe: 2.2,
-        texte: 'Il règle la netteté à la loupe : sur le verre, tu es à l’envers !',
-        large: { oeil: [-0.3, 1.44, -0.6], cible: [-0.045, 1.3, -0.14], champ: 0.6 },
-        portrait: { oeil: [-0.2, 1.46, -0.62], cible: [-0.04, 1.31, -0.16], champ: 1.1 },
-        sons: [],
     },
     {
         geste: 'bouchon',

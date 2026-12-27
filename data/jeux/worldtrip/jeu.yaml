@@ -228,7 +228,6 @@ parcours:
                       explication: "Le poisson frais se garde au froid : sur la glace pilée, il reste frais toute la journée. Autrefois, sans glace, on salait les sardines pour les garder des mois."
                     - type: collecte
                       consigne: Rapporte à Rosa ce qui sert à conserver l'huile
-                      ouChercher: marche/pres-jarres
                       replique: "Cherchons autour des étals : quelque chose doit pouvoir l'aider."
                       texte: "Mon huile d'olive tourne au soleil… Tu m'as trouvé de quoi la garder ?"
                       reaction: "Merci, mais ce n'est pas ce qu'il me faut. Garde-le !"
@@ -315,7 +314,6 @@ parcours:
                     - type: collecte
                       consigne: Rapporte son filet à Marco
                       aChercher: le filet de Marco
-                      ouChercher: village/sous-olivier
                       texte: "Alors, tu l'as trouvé, mon filet ?"
                       reactions:
                         - objet: village/pres-filets
@@ -510,7 +508,6 @@ parcours:
                     - type: collecte
                       consigne: Rapporte le registre à l'officier de santé
                       aChercher: le registre
-                      ouChercher: marseille/quai-de-la-consigne
                       replique: "Une décision, ça s'écrit quelque part…"
                       texte: "Il faut noter ta décision. Tu m'apportes le registre ?"
                       reaction: "Ce n'est pas le registre, ça !"
@@ -543,7 +540,6 @@ parcours:
                     - type: collecte
                       consigne: Trouve le cordage au coin de la rue du Panier et de la rue des Muettes
                       aChercher: le cordage
-                      ouChercher: marseille/rue-des-muettes
                       replique: "Ouvre l'œil : lis les plaques de rue à chaque carrefour."
                       texte: "Alors, tu as trouvé mon cordage ?"
                       reaction: "Ce n'est pas mon cordage, ça."
@@ -814,7 +810,6 @@ parcours:
                     - type: collecte
                       consigne: Rapporte à Monsieur Delmas du bois pour son tonnelier
                       aChercher: du bois pour le tonnelier
-                      ouChercher: bordeaux/quai-du-merrain
                       replique: "Du bois pour des barriques… Il doit arriver par le fleuve."
                       texte: "Tu as trouvé du bois pour Firmin ? Je le ferai porter à son atelier."
                       reaction: "Firmin ne pourra pas faire une barrique avec ça !"
@@ -1141,7 +1136,6 @@ parcours:
                     - type: collecte
                       consigne: Rapporte à Perrine les feuilles de fer-blanc pour Émile
                       aChercher: les feuilles de fer-blanc
-                      ouChercher: nantes/caisse-de-fer-blanc
                       replique: "Ça doit briller : cherchons sur le quai."
                       texte: "As-tu trouvé de quoi faire nos boîtes ?"
                       reaction: "Émile ne pourra pas en faire une boîte !"
@@ -1153,7 +1147,6 @@ parcours:
                     - type: collecte
                       consigne: Rapporte à Perrine la caisse de sardines
                       aChercher: la caisse de sardines
-                      ouChercher: nantes/caisse-de-sardines
                       replique: "Suivons l'odeur !"
                       texte: "Et mes sardines, où sont-elles passées ?"
                       reaction: "Ça ? Je ne vais pas le mettre à l'huile !"
@@ -1205,7 +1198,6 @@ parcours:
                     - type: collecte
                       consigne: Trouve et rapporte à Anselme le vieux registre d'armateur
                       aChercher: le vieux registre d'armateur
-                      ouChercher: nantes/quai-turenne
                       replique: "Cherchons ce registre. Il faudra prendre le temps de le lire : c'est important."
                       texte: "As-tu trouvé le registre ?"
                       reaction: "Non, ce n'est pas cela. Je cherche un livre de comptes."
@@ -1256,7 +1248,6 @@ parcours:
                     - type: collecte
                       consigne: Rapporte à Mathurin son maillet
                       aChercher: le maillet de Mathurin
-                      ouChercher: nantes/chantier-de-la-cathedrale
                       replique: "Un tailleur de pierre sans maillet, c'est embêtant !"
                       texte: "As-tu retrouvé mon maillet ?"
                       reaction: "Je ne peux pas tailler la pierre avec ça !"
@@ -1370,7 +1361,6 @@ parcours:
                     - type: collecte
                       consigne: Rapporte à Jeanne le plan des bras de la Loire
                       aChercher: le plan des bras de la Loire
-                      ouChercher: nantes/cale-de-la-petite-hollande
                       replique: "Il a dû s'envoler vers l'eau."
                       texte: "As-tu retrouvé le plan de mon voyageur ?"
                       reaction: "Avec ça, il ne retrouvera jamais son chemin !"

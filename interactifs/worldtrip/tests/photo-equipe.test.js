@@ -117,8 +117,8 @@ test('configuration : séquence désactivable, textes remplacés un par un, tél
     const plan = { photo: { ville: 'Ville', annee: '1880' } };
     const r = lirePhoto({ sequence: false, textes: { pose: ' Pose longue. ', consigne: 'Souriez !', bouchon: 3, inconnu: 'x', voile: 'v'.repeat(300) }, telechargerSurPoste: true }, plan);
     assert.deepEqual([r.sequence, r.telechargerSurPoste, Object.keys(r.textes), r.textes.voile.length], [false, true, ['voile', 'pose', 'consigne'], 120]);
-    assert.equal(texteDuPlan(PLANS[4], r.textes), 'Pose longue.');
-    assert.equal(texteDuPlan(PLANS[2], r.textes), PLANS[2].texte);
+    assert.equal(texteDuPlan(PLANS[3], r.textes), 'Pose longue.');
+    assert.equal(texteDuPlan(PLANS[1], r.textes), PLANS[1].texte);
     assert.equal(texteConsigne(r.textes), 'Souriez !');
     assert.deepEqual([texteConsigne(), texteDuPlan(PLANS[0])], [CONSIGNE, PLANS[0].texte]);
     for (const textes of [null, [], 'x']) assert.deepEqual(lirePhoto({ textes }, plan).textes, {});

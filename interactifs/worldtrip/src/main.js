@@ -83,7 +83,7 @@ import { quartiersHorsNiveau } from './logique/niveaux.js';
 import { programmeDuNiveau } from './logique/programme.js';
 import { rejoindrePermis } from './logique/equipe.js';
 import {
-    choixEssaye, etapeDeLaPartie, etapeReussie, indiceRevele, lieuDeLEtape, marquesDeMission, missionAcceptee,
+    choixEssaye, etapeDeLaPartie, etapeReussie, indiceRevele, lieuDeLEtape, marquesDeMission, missionAcceptee, objetsAvantLEtape,
     missionAuPoint, missionDeLaPartie, missionRefaite, missionReussie, missionsDuCarnet, missionsDuVoyage, reponsesDeLEtape,
     suiviDesOffres, texteDeLaReponse, trouvaillesDuJoueur, voyageFini, xpDeMission, xpDesGains, xpDuVoyage, progressionDuVoyage,
 } from './logique/missions.js';
@@ -177,6 +177,8 @@ const jeu = {
     autresVilles: {},
     /** Repères de mission de la destination : PNJ qui en confient une, cible de l'étape en cours, ou objet à chercher (#673) (majBandeau()). */
     marques: { offres: new Set(), cible: null, recherche: null, voir: null },
+    /** Objets déjà au carnet au début de l'étape en cours (src/logique/missions.js objetsAvantLEtape()). */
+    objetsAvant: null,
     /** Mission en cours perdue au rechargement (délai de retour passé) : son titre, annoncé à l'entrée. */
     interrompue: null,
     /**
@@ -1981,7 +1983,8 @@ function majBandeau() {
 function majMarques() {
     const [ramasses, decouverts] = [ramassesDe(jeu.carnet, ici()), decouvertsDe(jeu.carnet, ici())];
     if (enGroupe()) partagerTrouvailles(trouvaillesDuJoueur(ici(), jeu.missions, ramasses, decouverts));
-    jeu.marques = marquesDeMission(ici(), suiviDesOffres(jeu.missions, faitesEnGroupe()), ramasses, decouverts, trouvaillesDeLEquipe());
+    jeu.objetsAvant = objetsAvantLEtape(jeu.objetsAvant, jeu.missions, ramasses);
+    jeu.marques = marquesDeMission(ici(), suiviDesOffres(jeu.missions, faitesEnGroupe()), ramasses, decouverts, trouvaillesDeLEquipe(), jeu.objetsAvant.ids);
     jeu.etapeOuverte?.vue.suivre(); // le bouton de la suite dit toujours ce qu'il fait (#712)
 }
 

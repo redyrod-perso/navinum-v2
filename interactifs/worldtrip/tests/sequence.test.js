@@ -11,9 +11,9 @@ import PHOTOGRAPHE from '../src/photographe1880.json' with { type: 'json' };
 
 const { gestes } = PHOTOGRAPHE;
 
-test('cinq plans dans l’ordre des gestes, 21 s, chacun avec ses deux cadres et son texte', () => {
-    assert.deepEqual(PLANS.map((p) => p.geste), ['voile', 'mise_au_point', 'bouchon', 'chassis', 'pose']);
-    assert.deepEqual(durees(gestes), { debuts: [0, 4, 9, 11.5, 16], total: 21 });
+test('quatre plans dans l’ordre des gestes, 16 s, sans la mise au point (image à l’envers), chacun avec ses deux cadres et son texte', () => {
+    assert.deepEqual(PLANS.map((p) => p.geste), ['voile', 'bouchon', 'chassis', 'pose']);
+    assert.deepEqual(durees(gestes), { debuts: [0, 4, 6.5, 11], total: 16 });
     for (const p of PLANS) {
         assert.ok(p.texte.length > 20 && p.texte.length < 90, p.geste);
         for (const c of [p.large, p.portrait]) assert.ok(c.oeil.length === 3 && c.cible.length === 3 && c.champ > 0.3 && c.champ < 1.2, p.geste);
@@ -25,19 +25,19 @@ test('à chaque instant un plan ; avant le début et après la fin, rien ne cass
     const lu = (t) => { const s = sequenceA(t, gestes); return [s.plan.geste, s.instant, s.fini]; };
     assert.deepEqual(lu(-1), ['voile', 0, false]);
     assert.deepEqual(lu(3.9), ['voile', 3.9, false]);
-    assert.deepEqual(lu(4), ['mise_au_point', 0, false]);
-    assert.deepEqual(lu(20.9).slice(0, 1).concat(lu(20.9)[2]), ['pose', false]);
-    assert.deepEqual(lu(21), ['pose', 5, true]);
+    assert.deepEqual(lu(4), ['bouchon', 0, false]);
+    assert.deepEqual(lu(15.9).slice(0, 1).concat(lu(15.9)[2]), ['pose', false]);
+    assert.deepEqual(lu(16), ['pose', 5, true]);
     assert.deepEqual(lu(99), ['pose', 5, true]);
 });
 
 test('« Ne bougeons plus ! » est là avant l’ouverture ; ouvert un peu plus de trois secondes, « Un, deux, trois »', () => {
-    const images = Array.from({ length: 21 * 30 + 1 }, (_, i) => sequenceA(i / 30, gestes));
+    const images = Array.from({ length: 16 * 30 + 1 }, (_, i) => sequenceA(i / 30, gestes));
     const ouvertes = images.filter((s) => s.ouvert);
     assert.ok(ouvertes.length / 30 >= 3 && ouvertes.length / 30 < 3.6);
     assert.ok(ouvertes.every((s) => s.plan.geste === 'pose' && s.consigne && s.compte));
     assert.deepEqual([...new Set(ouvertes.map((s) => s.compte))], [...COMPTE]);
-    assert.ok(images[16 * 30].consigne && !images[16 * 30].ouvert, 'prévenu avant');
+    assert.ok(images[11 * 30].consigne && !images[11 * 30].ouvert, 'prévenu avant');
     assert.ok(images.every((s) => s.ouvert || s.compte === ''));
     assert.ok(images.filter((s) => s.plan.geste !== 'pose').every((s) => !s.consigne));
 });
@@ -46,7 +46,7 @@ test('sons : chacun une fois à son instant, quel que soit le nombre d’images 
     for (const ips of [60, 30, 7]) {
         const joues = [];
         let avant = -1;
-        for (let i = 0; i <= 22 * ips; i += 1) {
+        for (let i = 0; i <= 17 * ips; i += 1) {
             joues.push(...sonsEntre(avant, i / ips, gestes));
             avant = i / ips;
         }

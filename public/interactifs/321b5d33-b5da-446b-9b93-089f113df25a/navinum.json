@@ -1059,7 +1059,7 @@
                 "sequence": {
                   "title": "Montrer le photographe au travail",
                   "type": "boolean",
-                  "description": "Cinq plans, 21 secondes, avant la photo. Le joueur peut les passer.",
+                  "description": "Quatre plans, 16 secondes, avant la photo. Le joueur peut les passer.",
                   "default": true
                 },
                 "textes": {
@@ -1074,29 +1074,22 @@
                       "description": "Texte du jeu : Le photographe se glisse sous le voile noir et le serre sous son menton.",
                       "default": ""
                     },
-                    "mise_au_point": {
-                      "title": "Plan 2, la netteté",
-                      "type": "string",
-                      "maxLength": 120,
-                      "description": "Texte du jeu : Il règle la netteté à la loupe : sur le verre, tu es à l’envers !",
-                      "default": ""
-                    },
                     "bouchon": {
-                      "title": "Plan 3, le bouchon",
+                      "title": "Plan 2, le bouchon",
                       "type": "string",
                       "maxLength": 120,
                       "description": "Texte du jeu : Il remet le bouchon : la plaque ne doit pas voir le jour.",
                       "default": ""
                     },
                     "chassis": {
-                      "title": "Plan 4, le châssis",
+                      "title": "Plan 3, le châssis",
                       "type": "string",
                       "maxLength": 120,
                       "description": "Texte du jeu : Il glisse le châssis qui porte la plaque, puis tire la tirette.",
                       "default": ""
                     },
                     "pose": {
-                      "title": "Plan 5, la pose",
+                      "title": "Plan 4, la pose",
                       "type": "string",
                       "maxLength": 120,
                       "description": "Texte du jeu : Il ôte le bouchon : la plaque voit la lumière pendant trois secondes.",
