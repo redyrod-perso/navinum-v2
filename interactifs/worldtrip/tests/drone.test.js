@@ -148,11 +148,12 @@ test('cercle du tour : bas sur une place ; entre des murs il monte, dans une cou
 
 test('reprise : une page rechargée dans les 10 minutes ne refait pas le tour, une nouvelle visite oui', () => {
     const t0 = 1_800_000_000_000;
-    const m = memoireAEcrire({ carnet: { lieux: [], objets: [] }, destination: 0, options: OPTIONS_PAR_DEFAUT }, t0);
-    assert.equal(estRecente(m, t0 + 60_000), true);
-    assert.equal(estRecente(m, t0 + 3_600_000), false);
-    assert.equal(estRecente(m, t0 - 3_600_000), false, 'horloge reculée');
-    for (const vieux of [null, {}, { quand: 'x' }]) assert.equal(estRecente(vieux, t0), false);
+    const voyage = [{ rang: 0, scene: { id: 'ville' }, points: [] }];
+    const m = memoireAEcrire({ carnet: { lieux: [], objets: [] }, destination: 0, options: OPTIONS_PAR_DEFAUT, voyage }, t0);
+    assert.equal(estRecente(m, voyage, t0 + 60_000), true);
+    assert.equal(estRecente(m, voyage, t0 + 3_600_000), false);
+    assert.equal(estRecente(m, voyage, t0 - 3_600_000), false, 'horloge reculée');
+    for (const vieux of [null, {}, { quand: 'x' }]) assert.equal(estRecente(vieux, voyage, t0), false);
 });
 
 /* ---- À bord (#670) ---- */

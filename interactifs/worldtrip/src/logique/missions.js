@@ -364,7 +364,7 @@ export function xpDesGains(gains) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
- * Mémoire (`api.memoire`, 4 Ko au plus, mesurés par Navinum sur le JSON de PHP) : { reussies: [{ id, i, e, x }],
+ * Mémoire d'une ville (`api.memoire`, 4 Ko au plus pour toutes, mesurés par Navinum sur le JSON de PHP) : { reussies: [{ id, i, e, x }],
  * enCours: { id, etape, essais, indices, e, n } | null }. `reussies` dans l'ordre où le joueur les a finies ; `i` : indices
  * demandés ; `e` : explications découvertes (textes révélés par le serveur, à relire) ; `x` : XP gagnés (rendus par
  * Navinum, absent s'ils n'ont pas été comptés). `enCours` : la mission dont la
@@ -388,7 +388,7 @@ const entierBorne = (valeur, min, max) => (Number.isInteger(valeur) && valeur >=
 const OBJET_DONNE = /^[a-z0-9-]{1,30}\/[a-z0-9-]{1,40}$/;
 const essaiValide = (n) => (Number.isInteger(n) && n >= 1 && n <= BORNES_MISSIONS.choixMax) || (typeof n === 'string' && OBJET_DONNE.test(n));
 
-/** Suivi des missions lu dans la mémoire (ou absent) : seules les missions encore dans la configuration restent. */
+/** Suivi des missions d'une ville lu dans la mémoire (ou absent) : seules les missions encore dans la configuration restent. */
 export function lireSuivi(valeur, voyage) {
     const v = objet(valeur);
     const connues = new Map(missionsDuVoyage(voyage).map((m) => [m.id, m]));
@@ -425,21 +425,21 @@ export function suiviAEcrire({ reussies, enCours }) {
 }
 
 /**
- * Garde l'état sous `max` octets : les explications des missions réussies les plus anciennes sont retirées d'abord
- * (la réussite reste) ; en dernier recours, celles de la mission en cours. Rend un nouvel état.
+ * Garde la mémoire sous `max` octets : les explications des missions réussies les plus anciennes sont retirées d'abord (la
+ * réussite reste, toujours), dans les `villes` non ouvertes avant la ville ouverte, la dernière ; en dernier recours, celles
+ * de la mission en cours, dans le même ordre. Rend un nouvel état.
  */
 export function borner(etat, max) {
     if (tailleJson(etat) <= max) return etat;
     const copie = JSON.parse(JSON.stringify(etat));
-    const { missions } = copie;
-    for (const r of missions?.reussies ?? []) {
-        if (!r.e.length) continue;
-        r.e = [];
-        if (tailleJson(copie) <= max) return copie;
-    }
-    if (missions?.enCours) {
-        missions.enCours.e = [];
-        missions.enCours.indices = [];
+    const suivis = Object.values(objet(copie.villes)).map((v) => objet(objet(v).missions));
+    const etapes = [
+        ...suivis.flatMap((s) => liste(s.reussies)).filter((r) => objet(r).e?.length).map((r) => () => { r.e = []; }),
+        ...suivis.filter((s) => s.enCours).map((s) => () => { Object.assign(s.enCours, { e: [], indices: [] }); }),
+    ];
+    for (const alleger of etapes) {
+        alleger();
+        if (tailleJson(copie) <= max) break;
     }
     return copie;
 }

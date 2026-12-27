@@ -1893,6 +1893,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   Lou, qui l'annonce et propose son aide. Champs d'étape facultatifs et publics `aChercher`, `aVoir`, et `ouChercher` pour les quiz et
   dialogues ; jeu de données à recharger. README du jeu, « Recette d'une ville ». Tests : `tests/a-faire.test.js`. Manifeste 0.95.0.
   **Socle : rien.**
+- **Mémoire ville par ville (#694)** : toutes les villes sont le même interactif, donc une seule `api.memoire` ; sa version 7 y range une
+  progression par ville (désignée par ses scènes), réglages communs, et réécrit telles quelles les villes non ouvertes. Aucun
+  changement du socle. Tests : `tests/memoire-villes.test.js` ; détail dans le README du jeu.
 - **Lou en équipe (#691)** : à plusieurs, chaque joueur a sa Lou, sur son écran seulement. L'objet trouvé, le lieu vu ou l'objet refusé pour
   l'étape en cours est dans l'état partagé (`trouve`) : l'objectif avance chez tous, et Lou dit grâce à qui. Elle se tait pendant un message
   vocal ou un vote, donne les indices de l'équipe au même prix, et il n'y en a qu'une sur la photo. Coéquipiers allégés dans les crans

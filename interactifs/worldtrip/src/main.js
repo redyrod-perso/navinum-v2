@@ -164,6 +164,8 @@ const jeu = {
     /** Joueur connecté (api.auth), ou null ; missions : { reussies, enCours } (src/logique/missions.js). */
     joueur: null,
     missions: { reussies: [], enCours: null },
+    /** Progression des autres villes, telle qu'elle est dans la mémoire (#694, src/logique/carnet.js) : réécrite avec celle-ci. */
+    autresVilles: {},
     /** Repères de mission de la destination : PNJ qui en confient une, cible de l'étape en cours, ou objet à chercher (#673) (majBandeau()). */
     marques: { offres: new Set(), cible: null, recherche: null, voir: null },
     /** Mission en cours perdue au rechargement (délai de retour passé) : son titre, annoncé à l'entrée. */
@@ -311,8 +313,10 @@ async function lireLaMemoire() {
     }
 }
 
-/** Mémoire brute (ou null) → { carnet, destination, options, missions, dernierNiveau } revérifiés, sur tous les niveaux. */
-const lireSaMemoire = (m) => lireMemoire(m, jeu.complet, { niveauAvant: jeu.niveaux.declares.at(-1)?.id ?? null });
+/** Mémoire brute (ou null) → progression de la ville ouverte, revérifiée sur tous les niveaux ; celle des autres villes, telle quelle (#694). */
+const lireSaMemoire = (m) => lireMemoire(m, jeu.complet, {
+    niveauAvant: jeu.niveaux.declares.at(-1)?.id ?? null, sceneConnue: (id) => Object.hasOwn(SCENES, id),
+});
 
 /**
  * Mémoire relue avec le contenu de tous les niveaux (#574 : jouer un niveau n'efface rien d'un autre) ; niveau de départ :
@@ -324,7 +328,7 @@ function relireMemoire(memoire) {
     // Voyage commencé sans joueur (#677) : retrouvé tel quel, ou réuni à celui du joueur qui vient d'arriver
     const attente = voyageEnAttente();
     jeu.retourConnexion = attente?.connexion === true;
-    jeu.reprise = estRecente(attente ?? memoire, Date.now());
+    jeu.reprise = estRecente(attente ?? memoire, jeu.complet, Date.now());
     // Joueur sans mémoire : c'est son premier voyage, celui qu'il vient de commencer
     if (attente && memoire) Object.assign(jeu, reunir(lireSaMemoire(memoire), lireSaMemoire(attente), jeu.complet, { memeVille: jeu.retourConnexion }));
     else Object.assign(jeu, lireSaMemoire(memoire ?? attente));

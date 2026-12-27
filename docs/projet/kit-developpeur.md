@@ -1503,6 +1503,10 @@ await api.memoire.effacer();              // « Recommencer de zéro »
   - un joueur ne voit jamais la mémoire d'un autre.
 - **Ce que le jeu y met** : ce qu'il veut (Navinum n'en lit pas le contenu). Gardez-le petit : niveau, record, une
   ou deux options. Ni score de partie en cours (il ne survit pas à la page), ni donnée personnelle.
+- **Un interactif, plusieurs contenus** (villes, tableaux… choisis par la configuration) : la mémoire est la **même** pour toutes les
+  étapes qui ouvrent votre jeu. Rangez-y chaque contenu à part, sous un identifiant stable (jamais un rang), réécrivez tels
+  quels ceux qui ne sont pas ouverts, et testez l'aller-retour avec la taille de tous les contenus finis. Exemple : WorldTrip (#694,
+  `src/logique/carnet.js`).
 - **Ordre** : les appels passent l'un après l'autre ; l'état envoyé est celui du moment de l'appel à `ecrire()`.
 - **Clé réservée** : `_dejaVu` (écrans déjà vus, section suivante). `lire()` ne la rend pas, `ecrire()` la garde,
   `effacer()` l'efface aussi.

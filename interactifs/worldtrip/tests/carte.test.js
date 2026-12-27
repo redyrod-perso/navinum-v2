@@ -176,17 +176,18 @@ test('mémoire : lieux découverts gardés (masque par destination), relus, ceux
     assert.deepEqual(decouvertsDe(carnet, voyage[1]), []);
     const ecrit = JSON.parse(JSON.stringify(memoireAEcrire({ carnet, destination: 0, options: OPTIONS_PAR_DEFAUT, voyage })));
     const i = (id) => SCENES.marseille.lieux.findIndex((l) => l.id === id);
-    assert.deepEqual(ecrit.carnet.decouverts, [2 ** i('fraternite'), 0, 2 ** i('fraternite') + 2 ** i('hotel-de-ville')]);
+    const ville = ecrit.villes['marseille+marche+marseille'];
+    assert.deepEqual(ville.carnet.decouverts, [2 ** i('fraternite'), 0, 2 ** i('fraternite') + 2 ** i('hotel-de-ville')]);
     assert.deepEqual(lireMemoire(ecrit, voyage).carnet.decouverts, carnet.decouverts);
-    // Valeurs abîmées : rien de découvert ; version 4 (avant #492) : aucun lieu ; autre voyage : seuls ceux qui existent
+    // Valeurs abîmées : rien de découvert ; version 4 (avant #492) : aucun lieu
     for (const v of ['x', [-1, 'x', 1.5], null, { 0: 3 }]) {
-        assert.deepEqual(lireMemoire({ ...ecrit, carnet: { ...ecrit.carnet, decouverts: v } }, voyage).carnet.decouverts, []);
+        assert.deepEqual(lireMemoire({ ...ecrit, villes: { 'marseille+marche+marseille': { ...ville, carnet: { ...ville.carnet, decouverts: v } } } }, voyage).carnet.decouverts, []);
     }
-    assert.deepEqual(lireMemoire({ ...ecrit, version: 4 }, voyage).carnet.decouverts, []);
+    assert.deepEqual(lireMemoire({ ...ville, carnet: { ...ville.carnet, lieux: ['0/marseille'] }, version: 4 }, voyage).carnet.decouverts, []);
     const seul = lireVoyage({ destinations: [{ scene: 'marseille' }] }, SCENES, { parDefaut: 'marche' });
-    assert.deepEqual(lireMemoire(ecrit, seul).carnet.decouverts, ['0/fraternite']);
+    assert.deepEqual(lireMemoire(ecrit, seul).carnet.decouverts, [], 'un autre voyage a sa propre progression (#694)');
     // Plus de bits que de lieux : ignorés
-    assert.deepEqual(lireMemoire({ ...ecrit, carnet: { ...ecrit.carnet, decouverts: [2 ** 40 - 1] } }, seul).carnet.decouverts.length,
+    assert.deepEqual(lireMemoire({ ...ecrit, villes: { marseille: { carnet: { decouverts: [2 ** 40 - 1] } } } }, seul).carnet.decouverts.length,
         SCENES.marseille.lieux.length);
 });
 

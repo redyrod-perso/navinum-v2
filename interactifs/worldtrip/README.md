@@ -79,7 +79,8 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
 - **Menu** (**Échap** ou bouton) : qualité (Auto, Basse, Haute), vitesse de la caméra (1 à 5), inverser l'axe vertical,
   réduire les mouvements (coché d'office si l'appareil le demande), couleur du personnage (les 6 `--nv-joueur-*`),
   aide (commandes au clavier et au doigt), « Reprendre ». Chaque réglage s'applique aussitôt.
-- **Mémoire du joueur** (`api.memoire`, 4 Ko au plus) : version 6 depuis #574 (dernier niveau joué) ; version 5 depuis #492 (lieux découverts de la carte ; version 4
+- **Mémoire du joueur** (`api.memoire`, 4 Ko au plus) : **version 7** depuis #694 (progression ville par ville, voir « Mémoire ville par
+  ville ») ; version 6 depuis #574 (dernier niveau joué) ; version 5 depuis #492 (lieux découverts de la carte ; version 4
   depuis #484, version 3 depuis #392, voir « Lot 3, partie 1/2 »), `options: { qualite, sensibilite, inverser, reduit, couleur, parleSeul, touchesVues }` (`touchesVues`, #513 : rappel des touches déjà montré déplié), relue et vérifiée au chargement (`src/logique/carnet.js`), écrite à
   chaque objet ramassé et à la fermeture du menu. **Sans joueur**, elle
   attend dans l'onglet (voir « Jouer sans compte », #677) ; en mode borne ou sur un écran du musée, rien n'est gardé.
@@ -1447,7 +1448,7 @@ Après « Mission réussie », cinq plans (21 s) montrent le photographe au trav
 - **Voyage en attente** (`src/joueur.js`) : sans joueur, la même mémoire est gardée dans l'onglet (`api.memoire.mettreEnAttente()`) :
   ville, carnet et réglages survivent à un rechargement et à l'aller-retour vers la connexion du portail, même annulé.
 - **Un joueur arrive** : sans mémoire, il reprend ce voyage tel quel. S'il en avait déjà un, `reunir()`
-  (`src/logique/carnet.js`) additionne les carnets et garde ses missions et ses réglages ; la ville est celle qu'il vient de quitter
+  (`src/logique/carnet.js`) additionne les carnets, ville par ville (#694), et garde ses missions et ses réglages ; la destination est celle qu'il vient de quitter
   pour se connecter, sauf mission en cours, qui se joue dans la sienne.
 - **Mémoire illisible au chargement** (réseau) : promenade sans joueur, sans écrire par-dessus son voyage ; retrouvé à la première
   action.
@@ -1487,7 +1488,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   deplacement.js  commande → direction selon la caméra, collisions et glissement, vitesse, allure (animation)
   proximite.js    points d'intérêt présents, distances, point à portée, « Autour de moi », taille des repères
   trajet.js       chemin jusqu'à un point (A* sur une grille), suivi du trajet (arrivée, abandon), commande
-  carnet.js       carnet de tout le voyage et réglages : lecture sûre de api.memoire (versions 1 à 3), ajout, écriture
+  carnet.js       carnet de tout le voyage et réglages : lecture sûre de api.memoire (toutes versions), par ville (#694), ajout, écriture
   missions.js     missions (#392) : lecture sûre, pointeur de l'épreuve, ce que propose un point, réponses (choix, objets
                   à donner), repères, enchaînement, onglet du carnet, XP, progression du voyage (#513), mémoire bornée
   equipe.js       voyage à plusieurs (#406) : variante de la partie, positions (encodage, lecture, interpolation),
@@ -2284,7 +2285,7 @@ Le niveau se choisit sur l'écran de chargement, sous la barre, pendant que le d
 - **Un voyage par niveau** : `lireVoyage()` est appelé une fois par niveau déclaré ; changer de niveau change de voyage, sans rien
   recharger. `creerMonde()` charge les modèles de tous les niveaux, puis attend `contenu()` pour poser personnages, objets, véhicule
   et quartiers fermés. Une nouvelle donnée du monde qui dépend du niveau passe par `contenu()`.
-- **Mémoire, version 6** : `niveau`, le dernier joué **seul** (à plusieurs, la mémoire garde le voyage seul, comme avant). Elle est relue
+- **Mémoire, version 6** (par ville depuis la version 7, #694) : `niveau`, le dernier joué **seul** (à plusieurs, la mémoire garde le voyage seul, comme avant). Elle est relue
   et écrite avec `jeu.complet`, le voyage de tous les niveaux réunis : jouer un niveau n'efface rien d'un autre. Une mémoire plus ancienne
   coche le niveau le plus complet dès qu'un lieu est visité, puisque tout le monde y jouait.
 - **Mission en cours d'un autre niveau** : une note sous les cartes prévient qu'elle reprendra au début ; elle s'arrête à « Entrer ». Les
@@ -2418,7 +2419,7 @@ Des écrans courts, lus pendant que la destination charge (maquette de #531) : t
   plusieurs à la première partie à plusieurs (`tuto:plusieurs`). Sans joueur (borne) : à chaque ouverture de la page. Fermé par
   un chargement en échec, il revient à la fois suivante.
 - **Place gardée** : le jeu borne sa mémoire à 3 000 octets (`TAILLE_MEMOIRE`, src/logique/carnet.js) et laisse 1 Ko à ces clés. Un
-  carnet au-delà perd d'abord les plus anciennes explications de missions, comme avant à 4 000.
+  carnet au-delà perd d'abord les plus anciennes explications de missions, dans les villes non ouvertes en premier (#694).
 - **Écran de chargement** : coche « Tutoriel lu » (pas après « Passer »), lien « Revoir le tutoriel » (tous les écrans).
 - **À plusieurs**, chacun entre dès qu'il a fini ; l'hôte peut choisir le niveau et entrer pendant que les autres lisent. Une
   ligne dit où en est l'équipe (« Tom lit l'écran 2 sur 4 · Déjà sur place : Léa ») : signal `lecture` de la partie, répété toutes
@@ -3094,3 +3095,27 @@ Trois champs d'étape, facultatifs et **publics** (jamais plus précis que la co
 4. Consigne « Va voir…, puis réponds » : `aVoir`. « Trouve…, puis réponds » : `ouChercher` et `aChercher`.
 5. Donner un nom aux lieux de la carte (`lieux` du plan) près des personnages : la ligne les cite.
 6. `npm test` relit toutes les étapes ; puis jouer la ville en suivant seulement la ligne, en 360 × 740 et 640 × 360.
+
+## Mémoire ville par ville (#694)
+
+`api.memoire` garde **un** état par joueur et par interactif, or toutes les villes sont ce même interactif. Jusqu'à la version 6,
+ouvrir une autre ville effaçait les missions et les objets de la précédente, et ses lieux découverts, gardés par rang, étaient relus
+comme ceux de la nouvelle.
+
+- **Version 7** : `{ version: 7, options, villes: { bordeaux: { destination, carnet, missions, niveau, quand } } }`. Seuls les réglages sont
+  communs ; carnet, missions réussies et en cours, destination, dernier niveau et date de reprise sont à chaque ville.
+- **Une ville** est désignée par les scènes de son voyage, dans l'ordre (`cleVille()`), jamais par un rang ni un titre : une ville nouvelle
+  n'a rien à déclarer. Un voyage de plusieurs destinations est un seul voyage (`marche+village`), distinct de celui de chacune ;
+  changer la liste de ses destinations dans l'admin en fait donc un nouveau voyage.
+- **Les autres villes** passent de `lireMemoire()` à `memoireAEcrire()` sans être lues (`autresVilles`) : même absentes de la configuration, elles
+  sont réécrites telles quelles. Tout code qui écrit la mémoire doit les redonner.
+- **Taille** (`borner()`) : au-delà de 3 000 octets, les explications des missions cèdent la place, les plus anciennes d'abord, dans les
+  villes non ouvertes puis dans la ville ouverte ; jamais une réussite. Mesuré le 27/12/2026, tout fini aux deux niveaux, sans explication :
+  Marseille, Bordeaux et Nantes 2 214 octets ; les cinq villes du jeu de données 2 749. Une grande ville prend environ
+  650 octets : **une quatrième demandera de la place** (objets en masque de bits, par exemple).
+- **Mémoire d'avant** : attribuée à la ville que ses lieux visités désignent, même si une autre est ouverte ; ignorée si aucune n'est connue.
+  Ce que l'ancienne version avait déjà effacé ne revient pas.
+- **Mission en cours** : tant que sa partie existe, ouvrir une autre ville ramène le joueur dans celle de la mission (`AUTRE_ETAPE`, librairie).
+  Une fois la partie perdue (délai de retour passé), l'autre ville s'ouvre ; au retour, le jeu dit que la mission est à reprendre au début.
+- **Tests** : `tests/memoire-villes.test.js` (aller-retour entre toutes les villes du jeu de données, taille, versions 1 à 6, réunion).
+  Manifeste **0.98.0**.
