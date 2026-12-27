@@ -3187,7 +3187,7 @@ part et ce qui reste. « Annuler » a le focus ; Échap et la croix annulent aus
 - **Bouton absent** à plusieurs, en mode borne, sur un écran du musée, et pendant la fin d'un niveau (photo).
 - **XP** : une mission refaite est une nouvelle partie, elle rapporte donc à nouveau ses XP (règles inchangées) ; les médailles, uniques, ne
   reviennent pas. Le compteur d'XP du jeu, propre à la ville, repart de zéro ; le total du profil ne baisse jamais.
-- **Poids** : le jeu atteignait la limite de JavaScript hors moteur (500 000 octets). La notice `description` des plans et des plaques, que le jeu
+- **Poids** : le jeu atteignait la limite de JavaScript hors moteur (500 000 octets à l'époque, 1 000 000 depuis #683). La notice `description` des plans et des plaques, que le jeu
   ne lit pas, est retirée au build (`vite.config.js`).
 - **Tests** : `tests/recommencer.test.js`. Manifeste **0.100.0**. Socle et librairie : rien.
 

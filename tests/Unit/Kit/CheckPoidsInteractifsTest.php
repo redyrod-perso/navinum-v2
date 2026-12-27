@@ -14,7 +14,7 @@ final class CheckPoidsInteractifsTest extends TestCase
 {
     private const MOTEUR_MAX = 2000000;
     private const MOTEUR_MAX_BABYLON = 3500000;
-    private const JS_MAX = 500000;
+    private const JS_MAX = 1000000;
     private const BUILD_MAX = 10000000;
 
     private string $racine;

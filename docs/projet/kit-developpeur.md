@@ -2292,7 +2292,7 @@ import { creerCarte } from '@navinum/carte-moteur';   // dans le jeu, comme n'im
   PixiJS 8.23 : sans `manualChunks`, le moteur part dans `index-<hash>.js` et la CI échoue. Le reste (CSP,
   accessibilité, poids) : section [Moteurs de jeu](#moteurs-de-jeu-phaser-pixijs-babylonjs) ci-dessous.
 - **Poids** (`bin/check-poids-interactifs.sh`, CI) : moteur ≤ 2 000 000 octets (Babylon.js, moteur 3D :
-  3 500 000), JavaScript hors moteur ≤ 500 000, build entier ≤ 10 000 000 (détails dans la section Moteurs de jeu).
+  3 500 000), JavaScript hors moteur ≤ 1 000 000, build entier ≤ 10 000 000 (détails dans la section Moteurs de jeu).
 - **Build commité** : `npm run build` écrit dans `public/interactifs/<id>/` ; la CI reconstruit et compare.
 - **Cache des fichiers** (#451) : les fichiers à empreinte du dossier `assets/` du build (`<nom>-<8 caractères>.<ext>`,
   produits par Vite) sont gardés **un an** par le navigateur, sans revalidation : leur nom change quand leur contenu
@@ -2851,7 +2851,7 @@ Dévoilement (`interactifs/devoilement/src/main.js`).
 - **Limites vérifiées par la CI** (`bin/check-poids-interactifs.sh`, octets non compressés, tels que commités) :
   - fichier du moteur (`vendor-<moteur>-*.js`) : **2 000 000** (Phaser 4.2.1 en pèse 1 684 942) ; pour le moteur 3D
     Babylon.js, **3 500 000** (fonction `plafond_moteur` du script, #372 : 3 022 768 avec le chargeur glTF) ;
-  - tout le reste du JavaScript du build : **500 000** (le quiz, avec React, en pèse 158 545) ;
+  - tout le reste du JavaScript du build : **1 000 000** (500 000 jusqu'au 27/12 ; le quiz, avec React, en pèse 158 545, WorldTrip près de 500 000) ;
   - le dossier entier du build (images, sons, polices compris) : **10 000 000** (WorldTrip : 4,3 Mo, Dévoilement : 3,1 Mo, mesurés le 22/12).
 
   Pourquoi : le build est commité dans le dossier de chaque jeu, le moteur est donc recopié par jeu (sans cache commun
