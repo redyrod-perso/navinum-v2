@@ -177,10 +177,14 @@ export class VisiteurAPI extends BaseResource {
      * @param {string} token
      * @param {string} interactif
      * @param {Object} etat - Objet JSON, 4 Ko au plus
+     * @param {Object} [options]
+     * @param {boolean} [options.keepalive=false] - Page cachée ou quittée : la requête part même si la page disparaît
      * @returns {Promise<{etat: Object, modifieeLe: string}>}
      */
-    async ecrireMemoire(token, interactif, etat) {
-        return this.client.put(`/api/visiteur/moi/memoire/${encodeURIComponent(interactif)}`, { etat }, { headers: { Authorization: `Bearer ${token}` } });
+    async ecrireMemoire(token, interactif, etat, { keepalive = false } = {}) {
+        return this.client.put(`/api/visiteur/moi/memoire/${encodeURIComponent(interactif)}`, { etat }, {
+            headers: { Authorization: `Bearer ${token}` }, ...(keepalive ? { keepalive: true } : {}),
+        });
     }
 
     /**

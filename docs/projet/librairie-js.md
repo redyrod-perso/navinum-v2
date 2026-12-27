@@ -104,7 +104,7 @@ api.expositions.search()
 
 // Mémoire du joueur pour l'interactif (#176) : petit état JSON gardé par Navinum
 api.memoire.lire()
-api.memoire.ecrire(etat)
+api.memoire.ecrire(etat)                          // { keepalive: true } : page cachée ou quittée (#687)
 api.memoire.effacer()
 // Visiteur sans joueur (#677) : gardé dans l'onglet (sessionStorage), jamais en mode borne ni sur un écran du musée
 api.memoire.mettreEnAttente(etat) / attente() / oublierAttente()

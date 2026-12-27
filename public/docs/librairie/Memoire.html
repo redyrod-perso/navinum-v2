@@ -460,6 +460,8 @@ if (joueur &amp;&amp; attente) {
         
 
         
+        <th>Default</th>
+        
 
         <th class="last">Description</th>
     </tr>
@@ -495,8 +497,52 @@ if (joueur &amp;&amp; attente) {
             
 
             
+                <td class="default">
+                
+                </td>
+            
 
             <td class="description last"><p>UUID de l'interactif</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>keepalive</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    false
+                
+                </td>
+            
+
+            <td class="description last"><p>Page cachée ou quittée (<code>visibilitychange</code>, <code>pagehide</code>) : l'écriture aboutit même si
+la page disparaît. À réserver à ce moment : une session expirée n'est alors pas reprise</p></td>
         </tr>
 
     

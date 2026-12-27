@@ -1024,6 +1024,8 @@ la connexion), <code>oublierAttente()</code> une fois écrit dans la mémoire du
 <li>Invité qui se connecte à un compte (0.109.0) : <code>lire()</code> donne sa mémoire au compte qui n'en a pas pour ce jeu ; sinon <code>attente()</code> la
 rend, et le jeu réunit les deux comme pour un visiteur sans joueur. Jamais rendue à un autre invité.</li>
 <li>Les appels passent l'un après l'autre, dans l'ordre (0.85.0).</li>
+<li>Page cachée ou quittée (0.110.0) : <code>ecrire(etat, { keepalive: true })</code> sur <code>visibilitychange</code> et <code>pagehide</code> ; la requête aboutit même si la
+page disparaît. Une session expirée n'est alors pas reprise : écrire aussi de temps en temps pendant le jeu.</li>
 </ul>
 <hr>
 <h2>Écrans déjà vus</h2>

@@ -60,6 +60,8 @@ export class Memoire {
      * @param {Object} etat - Objet JSON, 4 Ko au plus
      * @param {Object} [options]
      * @param {string} [options.interactif] - UUID de l'interactif
+     * @param {boolean} [options.keepalive=false] - Page cachée ou quittée (`visibilitychange`, `pagehide`) : l'écriture aboutit même si
+     *        la page disparaît. À réserver à ce moment : une session expirée n'est alors pas reprise
      * @returns {Promise<Object|null>} l'état enregistré, ou `null` sans joueur (rien n'est enregistré)
      * @throws {NavinumAPIError} code `VALIDATION` (pas un objet, ou plus de 4 Ko)
      */
@@ -73,7 +75,7 @@ export class Memoire {
         return this.enfiler(async () => {
             if (!this.api.dejaVu.connu(cible)) await this.lirePourGarderLesVus(cible);
             const envoi = this.api.dejaVu.joindre(cible, copie);
-            const reponse = await this.api.visiteurs.ecrireMemoire(cible.token, cible.interactif, envoi.etat);
+            const reponse = await this.api.visiteurs.ecrireMemoire(cible.token, cible.interactif, envoi.etat, { keepalive: options.keepalive === true });
             envoi.valider();
             return this.api.dejaVu.separer(cible, reponse.etat);
         });

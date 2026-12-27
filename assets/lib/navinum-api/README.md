@@ -850,6 +850,8 @@ await api.memoire.effacer();                       // recommencer de zéro
 - Invité qui se connecte à un compte (0.109.0) : `lire()` donne sa mémoire au compte qui n'en a pas pour ce jeu ; sinon `attente()` la
   rend, et le jeu réunit les deux comme pour un visiteur sans joueur. Jamais rendue à un autre invité.
 - Les appels passent l'un après l'autre, dans l'ordre (0.85.0).
+- Page cachée ou quittée (0.110.0) : `ecrire(etat, { keepalive: true })` sur `visibilitychange` et `pagehide` ; la requête aboutit même si la
+  page disparaît. Une session expirée n'est alors pas reprise : écrire aussi de temps en temps pendant le jeu.
 
 ---
 

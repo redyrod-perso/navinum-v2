@@ -652,6 +652,23 @@ test('memoire : lire, écrire (remplace) et effacer l’état du joueur pour l�
     assert.equal(await api.memoire.lire(), null);
 });
 
+test('memoire (#687) : écrite en quittant la page, la requête lui survit (keepalive) ; jamais sinon', async () => {
+    const api = makeApi({
+        'POST /api/visiteur/invite': { status: 201, body: { visiteur: { id: 'v1', pseudo: 'Léa', anonyme: true }, token: 'nvv2.lea' } },
+        'GET /api/visiteur/moi/memoire/i1': { status: 200, body: { etat: null, modifieeLe: null } },
+        'PUT /api/visiteur/moi/memoire/i1': (call) => ({ status: 200, body: { etat: call.body.etat, modifieeLe: '2026-12-27T00:00:00+01:00' } }),
+    });
+    await api.auth.connecter({ pseudo: 'Léa' });
+    const appel = global.fetch;
+    const envois = [];
+    global.fetch = Object.assign((url, options) => { if (options.method === 'PUT') envois.push(options.keepalive); return appel(url, options); }, appel);
+    await api.memoire.ecrire({ x: 1 }, { interactif: 'i1' });
+    await api.memoire.ecrire({ x: 2 }, { interactif: 'i1', keepalive: true });
+    await api.memoire.ecrire({ x: 3 }, { interactif: 'i1', keepalive: false });
+    global.fetch = appel;
+    assert.deepEqual(envois, [undefined, true, undefined]);
+});
+
 /** `sessionStorage` de l'onglet, le temps d'un test. */
 function onglet(t) {
     const session = new Map();

@@ -7,6 +7,12 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.110.0] - 2026-12-27
+
+### Added
+- `api.memoire.ecrire(etat, { keepalive: true })` (#687) : l'écriture aboutit même si la page est cachée ou quittée (`visibilitychange`,
+  `pagehide`).
+
 ## [0.109.0] - 2026-12-26
 
 ### Added
