@@ -3182,3 +3182,15 @@ portail ou une page rechargée. `src/logique/position.js` (sans DOM), branché d
 - **Voyages réunis** (`reunir()`) : la position que le visiteur vient de quitter l'emporte, si elle vaut là où le voyage reprend. Un compte dont la
   mission en cours est à un autre niveau reprend donc à la position du compte, ou au départ.
 - **Tests** : `tests/position.test.js`. Manifeste **0.101.0**.
+
+## « Entrer » répond tout de suite (#689)
+
+- **Appui** : « On y va… » sur le bouton touché, affiché avant tout travail (`api.boutons`, librairie 0.111.0) ; second appui ignoré.
+- **Avant l'appui** (`src/scene/monde.js`) : pendant que le joueur choisit son niveau, tout ce qui n'en dépend pas est préparé par morceaux
+  (`souffler()`) : relief, vie de la ville, avatar, compagnon, reflets, post-traitement. Puis `dessinerParLots()` dessine le décor quelques
+  maillages à la fois, sans rien montrer : la carte graphique reçoit programmes et textures. Le joueur entre avant la fin : on s'arrête là.
+- **Après l'appui** : objets, personnages et véhicule du niveau, eux aussi par morceaux ; `chauffer()` dessine la ville derrière l'écran de
+  chargement jusqu'à une image rapide (1,5 s au plus), puis l'écran s'efface en 250 ms, d'un coup en mouvements réduits.
+- **Ville suivante, niveau suivant** : l'écran de chargement se montre d'abord, l'ancienne ville est libérée ensuite (`monde.liberer()`).
+- **Poids** : les ambiances de lumière, les mêmes dans les trois villes, ne sont plus qu'une fois dans le build (`vite.config.js`).
+- **Tests** : `tests/entree-visible.test.js`. Manifeste **0.102.0**.

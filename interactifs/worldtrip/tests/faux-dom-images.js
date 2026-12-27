@@ -44,7 +44,13 @@ globalThis.document = {
     createTextNode: (t) => Object.assign(new Noeud('#texte'), { texte: t }),
     getElementById: () => app,
 };
-class NavinumAPI { constructor() { this.texte = { rendre: (t) => Object.assign(new Noeud('p'), { texte: t }) }; } }
+class NavinumAPI { constructor() { this.texte = { rendre: (t) => Object.assign(new Noeud('p'), { texte: t }) }; }
+
+    boutons = {
+        marquer: (b, { texte }) => { b.setAttribute('aria-busy', 'true'); b.setAttribute('data-attente', texte); },
+        liberer: (b) => { b.removeAttribute('aria-busy'); b.removeAttribute('data-attente'); },
+    };
+}
 globalThis.window = { NavinumAPI, location: { search: '' } };
 document.title = 'Essai';
 export const demandees = () => demandes.map((n) => n.getAttribute('src'));

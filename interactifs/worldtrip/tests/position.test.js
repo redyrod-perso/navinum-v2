@@ -113,8 +113,12 @@ test('écran de chargement : « Reprendre où j’en étais » d’abord, « Rep
     entrer.ecoutes.click();
     debut.ecoutes.click();
     assert.deepEqual(appels, ['entrer', 'duDebut']);
-    ecran.occuper('…');
-    assert.deepEqual([entrer.disabled, debut.disabled], [true, true]);
+    ecran.occuper(true);
+    assert.deepEqual([debut.getAttribute('data-attente'), entrer.disabled, debut.disabled], ['On y va…', true, false], 'le bouton touché garde le focus');
+    debut.ecoutes.click();
+    assert.equal(appels.length, 2, 'second appui ignoré');
+    ecran.liberer();
+    assert.deepEqual([debut.getAttribute('aria-busy'), entrer.disabled, debut.disabled], [null, false, false]);
     ecran.reprise(false);
     assert.deepEqual([entrer.textContent, debut.hidden], ['Entrer', true]);
 });

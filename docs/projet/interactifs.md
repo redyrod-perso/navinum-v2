@@ -1907,6 +1907,10 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   « Repartir du début de la ville » à l'entrée ; reprise directe au retour d'une connexion. Position gardée par ville et par niveau, toujours à
   pied, revérifiée à la lecture ; rien à plusieurs ni sur un appareil partagé. Tests : `tests/position.test.js`. Manifeste 0.101.0.
   **Librairie 0.110.0** : `api.memoire.ecrire(etat, { keepalive: true })`.
+- **« Entrer » répond tout de suite (#689)** : « On y va… » affiché avant tout travail ; ce qui ne dépend pas du niveau est préparé pendant que
+  le joueur le choisit, par morceaux ; la ville se dessine derrière l'écran de chargement, qui s'efface une fois qu'elle répond. Même chose
+  à la ville et au niveau suivants. Tests : `tests/entree-visible.test.js`. Manifeste 0.102.0. **Librairie 0.111.0** : `api.boutons`
+  (kit, « Boutons « en cours » »), posé aussi sur le portail, l'entrée en partie et la saisie du nom en borne des autres jeux.
 - **Lou en équipe (#691)** : à plusieurs, chaque joueur a sa Lou, sur son écran seulement. L'objet trouvé, le lieu vu ou l'objet refusé pour
   l'étape en cours est dans l'état partagé (`trouve`) : l'objectif avance chez tous, et Lou dit grâce à qui. Elle se tait pendant un message
   vocal ou un vote, donne les indices de l'équipe au même prix, et il n'y en a qu'une sur la photo. Coéquipiers allégés dans les crans

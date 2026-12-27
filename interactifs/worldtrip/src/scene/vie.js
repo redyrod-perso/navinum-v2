@@ -21,6 +21,7 @@ import {
 import { PORTEE_ANIMATION, creerFormes } from './circulation.js';
 import { colorer } from './figurants.js';
 import { creerPostes } from './postes.js';
+import { souffler } from './souffle.js';
 
 // Classes du moteur, données par monde.js (`babylon`) : ce module n'importe rien de @babylonjs, si bien que le morceau
 // vendor-babylon du build reste le même fichier (ses exports ne changent ni de liste ni d'ordre).
@@ -48,9 +49,9 @@ const VENT = { x: 0.8, z: -0.6 };
  * src/logique/personnages.js modeleDe()) ; `sol(x, z)` : hauteur du sol ;
  * `lineaire(rgb)` : couleur du plan → Color3 ; `decors` : conteneurs déjà installés des modèles des quartiers ;
  * `babylon` : { Matrix, CreateBox, Mesh, PBRMaterial, Vector3 } du moteur.
- * Rend { regler(cran, reduit), image(secondes, camera), ajouterDecor(conteneur), matieres, get compte }.
+ * Par morceaux (souffler(), #689). Rend une promesse de { regler(cran, reduit), image(secondes, camera), ajouterDecor(conteneur), matieres, get compte }.
  */
-export function creerVie(scene, { plan, modeles, sol, lineaire, decors = [], babylon }) {
+export async function creerVie(scene, { plan, modeles, sol, lineaire, decors = [], babylon }) {
     ({ Matrix, CreateBox, Mesh, PBRMaterial } = babylon);
     const vie = lireVie(plan);
     const matieresAvant = new Set(scene.materials);
@@ -154,7 +155,7 @@ export function creerVie(scene, { plan, modeles, sol, lineaire, decors = [], bab
         uni.material.roughness = 0.85;
         return [uni, ...morceaux.filter((m) => !opaque(m))];
     };
-    const silhouettes = vie.trajets.length ? SILHOUETTES.map((nom, s) => {
+    const silhouette = (nom, s) => {
         const apparence = APPARENCES[nom];
         const modele = modeleDe(apparence);
         const copie = modeles[modele].instantiateModelsToScene((n) => `passant-${nom}-${n}`, true);
@@ -192,7 +193,13 @@ export function creerVie(scene, { plan, modeles, sol, lineaire, decors = [], bab
         for (const g of copie.animationGroups) g.stop();
         // Pieds sans glisser (#519) : cadence de la capture de marche à la vitesse de la silhouette
         return { s, fusion, loin, groupes, joue: null, vitesse: cadence('marche', vitesseSilhouette(s), PERSONNAGES[modele].animations) };
-    }) : [];
+    };
+    const silhouettes = [];
+    for (const [s, nom] of (vie.trajets.length ? SILHOUETTES : []).entries()) {
+        await souffler();
+        silhouettes.push(silhouette(nom, s));
+    }
+    await souffler();
     const nouveauPassant = (i, silhouette) => {
         const inst = silhouettes[silhouette].fusion.createInstance(`passant-${i}`);
         inst.isPickable = false;
@@ -229,6 +236,7 @@ export function creerVie(scene, { plan, modeles, sol, lineaire, decors = [], bab
         noeud.setEnabled(false);
         return { v, circuit, forme: FORMES_CIRCUIT[circuit.forme], noeud, animer, phase: i * 1.7 };
     });
+    await souffler();
     // Groupes à leur poste (#666) : figés, en quelques maillages chacun ; les plus proches seulement, allégés de loin
     const postes = creerPostes(scene, vie.postes, { modeles, sol, couleurs, lineaire, babylon });
     let nbPostes = 0;

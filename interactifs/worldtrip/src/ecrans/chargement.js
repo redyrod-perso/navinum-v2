@@ -6,7 +6,7 @@
 import { el } from '../affichage/dom.js';
 import { annoncer } from '../affichage/annonce.js';
 import { icone } from '../affichage/icones.js';
-import { etatLocal } from '../etat.js';
+import { api, etatLocal } from '../etat.js';
 import { choixDuNiveau } from './niveaux.js';
 
 const COMMANDES_CLAVIER = [
@@ -26,7 +26,7 @@ const COMMANDES_TACTILES = [
 
 /**
  * Construit l'écran de `destination` ({ titre, accueil }, src/logique/voyage.js). `actions` : { choisir(id) (niveau
- * coché), entrer(), duDebut() (#687), revoir() (tutoriel) }. Rend { racine, progres(fraction, etape), niveau(vue, note), decor(), pret(), occuper(texte),
+ * coché), entrer(), duDebut() (#687), revoir() (tutoriel) }. Rend { racine, progres(fraction, etape), niveau(vue, note), decor(), pret(), occuper(debut),
  * liberer(), reprise(possible), refuser(message), erreur(message), lecture(suivre), tutoriel({ lu }), equipe(texte) }.
  *
  * « Entrer » s'ouvre quand le décor est chargé (decor()) si le joueur a un niveau à choisir : l'entrée finit alors de
@@ -37,9 +37,9 @@ export function ecranChargement(destination, actions) {
     const barre = el('progress', { class: 'wt-chargement__barre', max: '100', value: '0', 'aria-label': 'Chargement de la destination' });
     // Pas de zone aria-live ici : chaque pourcentage serait lu ; la barre porte la valeur, « prêt » est annoncé
     const etape = el('p', { class: 'nv-doux wt-chargement__etape' }, 'Chargement du moteur 3D…');
-    const entrer = el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal wt-chargement__entrer', disabled: true, onclick: () => actions.entrer() }, 'Entrer');
+    const entrer = el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal wt-chargement__entrer', disabled: true, onclick: () => { if (!etat.occupe) actions.entrer(); } }, 'Entrer');
     // Position gardée (#687) : « Entrer » y ramène, et ce bouton repart du début
-    const duDebut = el('button', { type: 'button', class: 'nv-bouton wt-chargement__debut', disabled: true, hidden: true, onclick: () => actions.duDebut() },
+    const duDebut = el('button', { type: 'button', class: 'nv-bouton wt-chargement__debut', disabled: true, hidden: true, onclick: () => { if (!etat.occupe) actions.duDebut(); } },
         el('span', {}, 'Repartir du début', el('span', { class: 'wt-chargement__ville' }, ' de la ville')));
     const commandes = (mobile ? COMMANDES_TACTILES : COMMANDES_CLAVIER)
         .map(([touche, action]) => el('li', {}, el('strong', {}, touche), ` : ${action}`));
@@ -73,15 +73,24 @@ export function ecranChargement(destination, actions) {
         annoncer(`La destination est prête. ${etat.mode === 'choix' ? 'Choisis ton niveau, puis bouton' : 'Bouton'} ${entrer.textContent}.`);
     };
     const maj = () => {
-        if (etat.erreur) return;
-        const ouvert = !etat.occupe && (etat.pret || (etat.decor && etat.mode === 'choix'));
+        if (etat.erreur || etat.occupe) return;
+        const ouvert = etat.pret || (etat.decor && etat.mode === 'choix');
         const ouvre = ouvert && entrer.disabled;
         entrer.disabled = !ouvert;
         duDebut.disabled = !ouvert;
-        if (etat.occupe || !(etat.decor || etat.pret)) return;
+        if (!(etat.decor || etat.pret)) return;
         etape.textContent = ouvert ? 'Prêt.' : etat.mode === 'attente' ? 'Décor prêt. En attente du choix de l’hôte…' : 'Préparation de la destination…';
         informer();
         if (ouvre && !etat.lecture) annoncerPret();
+    };
+    /** L'appui n'a pas abouti : les boutons reviennent, « Entrer » reprend le focus. */
+    const rendre = () => {
+        etat.occupe = false;
+        for (const b of [entrer, duDebut]) {
+            api.boutons.liberer(b);
+            b.disabled = true;
+        }
+        maj();
     };
     return {
         racine,
@@ -112,12 +121,13 @@ export function ecranChargement(destination, actions) {
             etat.pret = true;
             maj();
         },
-        /** « Entrer » pris en compte : bouton inactif, `texte` à la place de « Prêt. ». */
-        occuper(texte) {
+        /** Appui pris en compte (#689) : « On y va… » sur le bouton touché (`debut` : « Repartir du début »), l'autre inactif. */
+        occuper(debut) {
             etat.occupe = true;
-            entrer.disabled = true;
-            duDebut.disabled = true;
-            etape.textContent = texte;
+            (debut ? entrer : duDebut).disabled = true;
+            api.boutons.marquer(debut ? duDebut : entrer, { texte: 'On y va…' });
+            etape.textContent = 'Préparation de la destination…';
+            annoncer('On y va…');
         },
         /** Une position gardée vaut-elle au niveau montré (#687) ? « Reprendre où j'en étais » et « Repartir du début » à la place d'« Entrer ». */
         reprise(possible) {
@@ -126,13 +136,11 @@ export function ecranChargement(destination, actions) {
         },
         /** « Entrer » annulé (le niveau de la partie n'est pas celui coché) : le bouton revient quand tout est prêt. */
         liberer() {
-            etat.occupe = false;
-            maj();
+            rendre();
         },
         /** L'entrée n'a pas pu se faire (niveau non enregistré) : `message`, et « Entrer » à nouveau. */
         refuser(message) {
-            etat.occupe = false;
-            maj();
+            rendre();
             etape.textContent = message;
             annoncer(message);
         },

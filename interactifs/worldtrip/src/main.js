@@ -717,7 +717,8 @@ function choisirNiveau(id) {
 async function entrerAuNiveau() {
     const { choix } = jeu;
     choix.entre = true;
-    choix.ecran.occuper('Préparation de la destination…');
+    choix.ecran.occuper(choix.duDebut);
+    await api.boutons.image(); // l'appui se voit avant tout travail (#689)
     const groupe = niveauDuGroupe();
     if (groupe?.hote && groupe.id && !groupe.figee) {
         try {
@@ -789,11 +790,13 @@ async function chargerDestination() {
         if (fond) chargerImage(fond);
 
         // Le moteur 3D (3 Mo, déjà là après la première destination), puis les modèles (barre : src/logique/chargement.js)
-        const { creerMonde } = await import('./scene/monde.js');
+        // D'abord une image de cet écran, et la ville quittée libérée (#689)
+        const [{ creerMonde }] = await Promise.all([import('./scene/monde.js'), jeu.arret ?? api.boutons.image()]);
+        jeu.arret = null;
         chargement.progres(0.5, 'Chargement du décor…');
         // Compagnon de voyage (#484) : à plusieurs aussi, chacun le sien, sur son écran seulement (#691)
         jeu.compagnon.present = compagnonPresent(jeu.compagnon.reglage);
-        // Le canvas doit avoir sa taille pour créer le moteur : l'écran d'exploration est posé, caché derrière
+        // Le canvas doit avoir sa taille pour créer le moteur : l'écran d'exploration est posé derrière, invisible (styles.css)
         jeu.carte = preparerCarte(ici());
         choix.destination = ici(); // au niveau coché pour l'instant ; contenuAuNiveau() la refait s'il change
         const exploration = ecranExploration({ autour, carnet: () => carnet(), menu, interagir, compagnon: demanderAuCompagnon, carte: voirSurLaCarte, zoomer: (sens) => jeu.commandes?.zoomer(sens), compris: conseilVu, couper: couperConseils, sons: () => reglerSons(jeu.options.sons === false), avis: ouvrirAvis }, destination,
@@ -801,7 +804,6 @@ async function chargerDestination() {
             { touchesOuvertes: !jeu.options.touchesVues && !etatLocal.mobile, sons: jeu.options.sons !== false });
         // Rappel des touches déplié au premier lancement seulement (#513) : gardé à la prochaine sauvegarde
         if (!etatLocal.mobile) jeu.options = { ...jeu.options, touchesVues: true };
-        exploration.racine.hidden = true;
         app.append(exploration.racine);
         const monde = await creerMonde(exploration.canvas, {
             mobile: etatLocal.mobile,
@@ -821,6 +823,7 @@ async function chargerDestination() {
             points: jeu.complet[jeu.destination].points,
             vehicules: [...jeu.niveaux.voyages].map(([niveau, voyage]) => lireVehicule(voyage[jeu.destination].plan, { niveau })).filter(Boolean),
             contenu: () => contenuAuNiveau(choix, exploration),
+            presse: () => choix.entre,
             // Ressources lourdes hors du build (#485) : modèles et terrains des grandes scènes (#487)
             ressource: (chemin) => api.ressources.url(chemin),
             compagnon: jeu.compagnon.present ? { couleur: couleurTheme('--nv-turquoise') } : null,
@@ -835,9 +838,9 @@ async function chargerDestination() {
             onImage: miseAJourInterface,
         });
         // Déjà « Entrer » (niveau choisi) : on entre ; sinon au clic
-        if (choix.entre) entrer(exploration, monde);
+        if (choix.entre) await ouvrirLaVille(exploration, monde);
         else {
-            choix.ouvrir = () => entrer(exploration, monde);
+            choix.ouvrir = () => ouvrirLaVille(exploration, monde);
             chargement.pret();
         }
     } catch (e) {
@@ -1009,12 +1012,31 @@ function majDirection(libre) {
     jeu.ecran.direction(jeu.directionMontree);
 }
 
-function entrer(exploration, monde) {
+/**
+ * La ville se prépare derrière l'écran de chargement, qui ne s'efface qu'une fois qu'elle répond (#689) : fondu court, ou d'un coup en
+ * mouvements réduits.
+ */
+async function ouvrirLaVille(exploration, monde) {
+    const { choix } = jeu;
+    // Replacé là où il était (#687), sinon au départ
+    const gardee = choix.duDebut ? null : positionGardee();
+    const place = gardee && monde.reprendre(gardee);
+    await monde.chauffer((place ?? ici().scene.depart).angle);
+    const voile = el('div', { class: 'wt-app--chargement wt-voile', inert: true, 'aria-hidden': 'true' });
+    const haut = window.scrollY;
+    entrer(exploration, monde, place);
+    if (jeu.monde !== monde || mouvementsReduits(jeu.options, etatLocal.reduit)) return;
+    voile.append(choix.ecran.racine);
+    app.append(voile);
+    voile.scrollTop = haut;
+    await api.boutons.image();
+    voile.classList.add('wt-voile--parti');
+    setTimeout(() => voile.remove(), 300);
+}
+
+function entrer(exploration, monde, place) {
     const destination = ici();
     const { scene: plan } = destination;
-    // Replacé là où il était (#687), sinon au départ
-    const gardee = jeu.choix?.duDebut ? null : positionGardee();
-    const place = gardee && monde.reprendre(gardee);
     direMaLecture(null);
     jeu.ecran = exploration;
     quartiersIci(); // point de départ de la visite (missions de l'équipe reçues pendant le chargement) : ensuite, rien ne se referme
@@ -1031,7 +1053,6 @@ function entrer(exploration, monde) {
     Object.assign(jeu, { monument: null, objectif: null, depend: [], objectifDit: null, aDire: null, nouvelle: null });
     app.classList.remove('wt-app--chargement');
     app.replaceChildren(exploration.racine);
-    exploration.racine.hidden = false;
     jeu.commandes = ecouterCommandes({
         zone: exploration.zone,
         // Déplacement : commandes communes (#427), joystick de l'écran (hors de la scène : glisser sur la scène tourne
@@ -1147,7 +1168,9 @@ function quitterLaScene() {
     jeu.debrancherVoix?.();
     jeu.debrancherVoix = null;
     jeu.commandes.arreter();
-    jeu.monde.arreter();
+    const { monde } = jeu;
+    monde.arreter();
+    jeu.arret = api.boutons.image().then(() => monde.liberer()); // l'écran suivant se montre d'abord (#689)
     jeu.monde = null;
     jeu.quartiers = null;
     api.bandeau.proposerPseudo(null);

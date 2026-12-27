@@ -17,9 +17,10 @@ import plaquesNantes from './nantes/plaques.json';
 import village from './village/plan.json';
 
 /** Grandes scènes (#492, #556, #663) : plaques de rue des carrefours, écrites par outils/ign/carte.py à côté du plan. */
-const marseille = { ...planMarseille, plaques: plaquesMarseille.plaques };
+const { ambiances } = planBordeaux; // les mêmes dans les trois villes : le build ne les garde qu'une fois (vite.config.js)
+const marseille = { ambiances, ...planMarseille, plaques: plaquesMarseille.plaques };
 const bordeaux = { ...planBordeaux, plaques: plaquesBordeaux.plaques };
-const nantes = { ...planNantes, plaques: plaquesNantes.plaques };
+const nantes = { ambiances, ...planNantes, plaques: plaquesNantes.plaques };
 
 export const SCENES = { marche, village, marseille, bordeaux, nantes };
 export const SCENE_PAR_DEFAUT = 'marche';
