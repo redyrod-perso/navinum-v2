@@ -664,7 +664,9 @@ async function retrouverMission(etat) {
 const niveauDEssai = () => jeu.niveaux.declares.some((n) => n.id === etatLocal.niveau);
 
 /** Ce qui ferme le niveau `id` dans la ville ouverte (#697), pour ce joueur ou pour l'équipe présente ; '' : ouvert. */
-const verrouIci = (id) => (niveauDEssai() ? '' : verrouDuNiveau(jeu.niveaux, id, jeu.destination, { reussies: reussiesSeul(), equipe: finisDuGroupe(jeu.destination) }));
+const verrouIci = (id) => (niveauDEssai() ? '' : verrouDuNiveau(jeu.niveaux, id, jeu.destination, {
+    reussies: reussiesSeul(), equipe: finisDuGroupe(jeu.destination), faites: faitesEnGroupe() ?? [],
+}));
 
 /** Niveau à montrer et à jouer, d'après la partie de voyage (à plusieurs) ou le choix du joueur (seul). */
 function vueNiveauIci() {

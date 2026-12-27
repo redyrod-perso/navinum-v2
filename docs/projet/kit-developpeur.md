@@ -1422,7 +1422,9 @@ const surEntrer = () => partie.figerDifficulte();                // hôte : le n
 - **Niveaux qui se suivent** (WorldTrip, #697, `src/logique/fin-niveau.js`) : pour n'ouvrir un niveau qu'une fois le précédent fini, le jeu
   s'en charge ; `api.difficultes` ne connaît que les niveaux proposés par le musée. Règle pure et testée, d'après l'ordre du manifeste, sans
   nom de niveau. Points à prévoir : niveau précédent que le musée ne propose pas (ouvert, sinon le joueur est bloqué), niveau gardé en
-  mémoire mais refermé, joueurs qui arrivent ou partent avant le départ (chacun écrit ce qu'il a fini dans `etatPartage`). Montrer la carte
+  mémoire mais refermé, joueurs qui arrivent ou partent avant le départ (chacun écrit ce qu'il a fini dans `etatPartage`), équipe qui finit
+  le niveau avec un joueur absent puis revenu (#702 : noter aussi dans `etatPartage` les missions faites **par l'équipe**, qui ouvrent la suite
+  à tous sans rien ajouter à la mémoire de chacun). Montrer la carte
   fermée avec sa raison, reliée au groupe par `aria-describedby` (un bouton inactif ne prend pas le focus), et garder un moyen de passer
   outre pour les essais (`?niveau=`). Ce verrou guide la visite, il ne protège rien : le serveur accepte tout niveau proposé.
 - **Écran de choix** : retours de WorldTrip (#574, `src/logique/choix-niveau.js`, `src/ecrans/niveaux.js`).

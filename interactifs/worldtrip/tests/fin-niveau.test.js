@@ -185,6 +185,7 @@ test('branchements : photo et modèles à la dernière mission seulement, aucun 
     const main = lire('../src/main.js');
     assert.match(main, /const photo = derniere \? prendreLaPhoto\(mission\) : null/);
     assert.match(main.match(/function preparerLaPhoto\([\s\S]*?\n\}/)[0], /derniereDuNiveau\(ici\(\), dejaFaitesEnGroupe\(\) \?\? reussiesSeul\(\), mission\.id\)/);
+    assert.match(main.match(/const verrouIci = [\s\S]*?;/)[0], /equipe: finisDuGroupe\(jeu\.destination\), faites: faitesEnGroupe\(\)/, 'panneau de fin, menu et cartes : une seule règle (#702)');
     for (const f of ['main.js', 'groupe.js', 'ecrans/fin.js', 'ecrans/menu.js', 'logique/fin-niveau.js']) {
         const code = lire(`../src/${f}`).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
         for (const { id, nom } of declares) assert.ok(!code.includes(`'${id}'`) && !code.includes(nom), `${f} : ${nom}`);
@@ -280,6 +281,45 @@ test('à plusieurs : plus de la moitié des présents, de 2 à 6 joueurs, arriv�
     assert.throws(() => avecFinis(brut, 'Zoé', []), RienAEcrire);
     assert.deepEqual(avecFinis(brut, 'Ana', [`0/${DEUX.id}`]).finis.Ana, [`0/${UN.id}`, `0/${DEUX.id}`], 'ajoutés aux siens');
     for (const finis of [null, 3, [], 'x', { Ana: 'x' }, { Ana: [3, {}] }]) assert.deepEqual(finisIci(lireVoyageCommun({ finis }, 1).finis, ['Ana'], 0), [[]]);
+});
+
+/* Équipe qui finit le niveau ensemble, avec un joueur arrivé après la première mission (#702) */
+for (const ville of villes.filter((v) => v.missions.some((m) => m.niveaux.length))) {
+    test(`${ville.scene} : l’équipe finit le niveau, le suivant s’ouvre pour tous, même arrivés en route (#702)`, () => {
+        const niveaux = niveauxDe(ville);
+        const missions = destination(ville, UN.id).missions;
+        for (const [anciens, nouveaux] of [[['Ana'], ['Zoé']], [['Ana'], ['Zoé', 'Léo']], [['Ana', 'Tom'], ['Zoé']]]) {
+            const presents = [...anciens, ...nouveaux];
+            const etat = (brut, mission = null) => {
+                const commun = lireVoyageCommun(JSON.parse(JSON.stringify(brut)), 1);
+                return { equipe: finisIci(commun.finis, presents, 0), faites: missionsDeLEquipe(commun, mission) };
+            };
+            const verrou = (...e) => verrouDuNiveau(niveaux, DEUX.id, 0, etat(...e));
+            let brut = {};
+            assert.notEqual(verrou(brut), '', 'équipe neuve : fermé');
+            missions.forEach((m, i) => {
+                if (i) brut = missionLancee(brut, missions[i - 1].id);
+                assert.notEqual(verrou(brut, { fini: false, mission: m }), '', `${m.id} en cours : fermé`);
+            });
+            // Seuls les joueurs du début ont toutes les missions en mémoire, et le disent
+            for (const nom of anciens) brut = avecFinis(brut, nom, [`0/${UN.id}`]);
+            const derniere = { fini: true, mission: missions.at(-1) };
+            assert.equal(verrou(brut, derniere), '', `${presents.length} joueurs : ouvert`);
+            assert.deepEqual(finisIci(lireVoyageCommun(brut, 1).finis, nouveaux, 0), nouveaux.map(() => []), 'rien d’inventé pour qui arrive en route');
+            brut = passerEquipeAuNiveau(brut, { niveau: DEUX.id, finie: derniere.mission.id });
+            assert.equal(verrou(brut), '', 'page rechargée au niveau suivant : toujours ouvert');
+        }
+    });
+}
+
+test('missions de l’équipe : celles d’une autre ville, ou d’une partie du niveau, n’ouvrent rien ; trois niveaux fictifs (#702)', () => {
+    const trois = ['a', 'b', 'c'].map((id, i) => ({ id, nom: `${i + 1} · Niveau ${id}` }));
+    const ville = (n, v) => ({ points: [], missions: [1, 2].map((k) => ({ id: `${v}-${n.id}${k}` })) });
+    const niveaux = { declares: trois, proposes: { niveaux: trois }, voyages: new Map(trois.map((n) => [n.id, [ville(n, 'x'), ville(n, 'y')]])) };
+    const ouverts = (rang, faites) => trois.filter(({ id }) => !verrouDuNiveau(niveaux, id, rang, { equipe: [[], []], faites })).map((n) => n.id).join('');
+    assert.deepEqual([[], ['x-a1'], ['x-a1', 'x-a2'], ['x-a1', 'x-a2', 'x-b1', 'x-b2']].map((f) => ouverts(0, f)), ['a', 'a', 'ab', 'abc']);
+    assert.equal(ouverts(1, ['x-a1', 'x-a2']), 'a');
+    assert.match(verrouDuNiveau(niveaux, 'b', 0, { equipe: [['a'], []], faites: ['x-a1'] }), /^1 joueur sur 2/, 'sinon, la majorité');
 });
 
 test('à plusieurs, un pseudo comme « constructor » n’arrête pas le compte des niveaux finis (#697)', () => {

@@ -3031,7 +3031,10 @@ Décision du porteur (27/12) : les niveaux ne sont plus deux difficultés au cho
 - **À plusieurs** : ouvert si **plus de la moitié** des joueurs présents ont fini le niveau d'avant (deux sur deux, deux sur trois, trois sur
   quatre). Chacun écrit ses niveaux finis dans l'état partagé (`finis`, `src/logique/equipe.js`) ; le compte est refait quand quelqu'un arrive
   ou part avant le départ, et la carte dit ce qui manque (« 1 joueur sur 3 a fini Premiers pas : il en faut 2 »). Même règle pour « Passer
-  au niveau … » en fin de niveau et dans le menu. Un niveau lancé ne se referme pas : qui rejoint en cours de route joue avec les autres. Une
+  au niveau … » en fin de niveau et dans le menu. **Niveau fini ensemble (#702)** : quand l'équipe a réussi dans cette partie toutes les missions
+  du niveau d'avant (`faites` de l'état partagé), le suivant s'ouvre pour tous les présents, même pour un joueur absent pendant une mission
+  puis revenu ; vrai aussi après un rechargement. Sa mémoire ne reçoit pas la mission manquée. (Un nouveau venu, lui, n'entre pas dans une
+  partie lancée : `PARTIE_EN_COURS`.) Un niveau lancé ne se referme pas : qui rejoint en cours de route joue avec les autres. Une
   mission réussie en équipe compte pour chacun ; qui n'a pas fini le niveau 1 devra le finir pour jouer le 2 seul.
 - **Quartiers** : au premier niveau, `ouvreApres` comme avant ; ensuite toute la ville est ouverte dès l'arrivée, équipe neuve comprise.
 - **Missions** : le niveau 2 ne reprend plus celles du niveau 1 en plus long. Cinq missions retirées du jeu de données : `passeur-de-1880`,
@@ -3044,8 +3047,10 @@ Décision du porteur (27/12) : les niveaux ne sont plus deux difficultés au cho
   reporte à la main.
 - **Poids** : le JavaScript du jeu était à 600 octets de sa limite. Les noms de rues répétés dans les plans ne sont plus écrits qu'une fois au
   build (`plaquesCourtes()` de `vite.config.js`, relu par `lirePlaques()`) : 27 Ko de moins.
-- **Tests** : `tests/fin-niveau.test.js` (toutes les villes du jeu de données ; majorité de deux à six joueurs, arrivée et départ),
-  `tests/choix-niveau.test.js`, `tests/equipe.test.js`, `tests/carte.test.js`, partie à deux « #574 ». Manifeste **0.103.0**. Socle et librairie : rien.
+- **Tests** : `tests/fin-niveau.test.js` (toutes les villes du jeu de données ; majorité de deux à six joueurs, arrivée et départ ; équipe
+  qui finit avec un joueur arrivé en route, #702),
+  `tests/choix-niveau.test.js`, `tests/equipe.test.js`, `tests/carte.test.js`, partie à deux « #574 ». Manifeste **0.103.0**, puis **0.106.0**
+  (#702). Socle et librairie : rien.
 
 ## Monument découvert, et ce qu'il reste à faire (#685)
 

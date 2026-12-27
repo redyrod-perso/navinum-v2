@@ -1901,8 +1901,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   (« 1 · Premiers pas 2/2 », « 2 · Toute la ville 0/2 »). Tests : `tests/fin-niveau.test.js`. Manifeste 0.99.0. **Socle : rien.**
 - **Deux niveaux en progression (#697)** : « 1 · Premiers pas », puis « 2 · Toute la ville », ouvert ville par ville quand les missions du niveau
   d'avant (ordre du manifeste) sont réussies ; carte grisée avec sa raison, sinon. À plusieurs, plus de la moitié des présents doivent l'avoir
-  fini. Après le premier niveau, tous les quartiers sont ouverts dès l'arrivée (remplace la règle de #695). Cinq missions du niveau 2 qui
-  répétaient le niveau 1 sont retirées du jeu de données (à recharger). `?niveau=` passe outre, pour les essais. Tests :
+  fini, ou l'équipe avoir réussi toutes ses missions dans la partie en cours (#702, joueur absent puis revenu compris, manifeste 0.106.0).
+  Après le premier niveau, tous les quartiers sont ouverts dès l'arrivée (remplace la règle de #695). Cinq missions du niveau 2 qui répétaient le niveau 1 sont retirées du jeu de données (à recharger). `?niveau=` passe outre, pour les essais. Tests :
   `tests/fin-niveau.test.js`, `tests/choix-niveau.test.js`. Manifeste 0.103.0. **Socle : rien.**
 - **Recommencer cette ville (#696)** : bouton du menu, confirmé dans un panneau. Efface la progression de la ville ouverte (tous niveaux) dans
   `api.memoire`, ou dans l'attente de l'onglet sans joueur ; autres villes, réglages, XP et médailles gardés. Absent à plusieurs et sur un
