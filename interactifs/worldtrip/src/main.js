@@ -103,7 +103,10 @@ import {
     lireQuartiers, quartierFermeProche, quartiersFermes, sansRefermer, texteChargementQuartier, texteFerme,
 } from './logique/quartiers.js';
 import { lieuxDuMonument, monumentsDuCarnet, pagesNouvelles } from './logique/monuments.js';
-import { choisirMonument, dansLaPhrase, detailDeLObjectif, lieuObtenu, monumentsRestants, nomDuRepere, objectifCourant, paroleDeLObjectif, paroleDeLaNouvelle } from './logique/objectif.js';
+import {
+    choisirMonument, dansLaPhrase, dejaFaitPour, detailDeLObjectif, lieuObtenu, monumentsRestants, nomDuRepere, objectifCourant, paroleDeLEtape, paroleDeLObjectif,
+    paroleDeLaNouvelle, paroleDuFait, parleDeLObjectif, sujetDeLObjectif,
+} from './logique/objectif.js';
 import { avisDuMonument, suiviAvis } from './logique/avis.js';
 import { suiviConseils } from './logique/conseils.js';
 import { suiviDirection } from './logique/direction.js';
@@ -229,7 +232,7 @@ const jeu = {
      * l'étape en cours quand le serveur les a dits ({ id, rang, reste } ou null).
      */
     compagnon: {
-        reglage: lireCompagnon(undefined), present: false, /** Bulle à l'écran dite de lui-même : 'objectif', 'autre' ou null */ spontanee: null, vus: new Set(), guide: null, cadence: cadenceParoles(), phrases: tireur(),
+        reglage: lireCompagnon(undefined), present: false, /** Bulle à l'écran dite de lui-même : 'objectif', 'autre' ou null */ spontanee: null, /** Objectif dont parle la bulle (sujetDeLObjectif()), ou null */ sujet: null, vus: new Set(), guide: null, cadence: cadenceParoles(), phrases: tireur(),
         veille: veilleImmobile(), detour: veilleDetour(), aide: suiviAide(), reste: null,
     },
 };
@@ -1350,6 +1353,12 @@ function majObjectif(q) {
             detail: detailDeLObjectif(o, ici(), suivi, jeu.monument),
             actions: actionsDeLObjectif(o, leader),
         });
+        // Objectif rempli ou changé (#708) : la bulle qui en parlait n'a plus lieu d'être
+        const { sujet } = jeu.compagnon;
+        if (sujet && sujet !== sujetDeLObjectif(o)) {
+            jeu.ecran.bulle?.cacher();
+            jeu.compagnon.sujet = null;
+        }
     }
     const { cible } = jeu.objectif;
     if (!cible) jeu.ecran.distance('');
@@ -1392,7 +1401,8 @@ function annoncerObjectif(libre, conseil) {
         }
     }
     if (!jeu.aDire || !monde.compagnon || conseil || jeu.revoila || jeu.avisMontre || jeu.ecran.bulle.visible || compagnonSeTait()) return;
-    const avant = jeu.aDire;
+    // La nouvelle d'un coéquipier, sinon ce qui est déjà fait pour cette étape (#708)
+    const avant = jeu.aDire.situation ? jeu.aDire : paroleDuFait(o, { equipe: enGroupe() });
     jeu.aDire = null;
     const parole = paroleDeLObjectif(o);
     if (!parole || jeu.compagnon.guide) return;
@@ -1641,6 +1651,7 @@ function direCompagnon(situation, valeurs = {}, options = {}) {
     if (!phrase) return null;
     jeu.ecran.bulle.montrer(phrase, dureeBulle(phrase));
     jeu.compagnon.spontanee = options.spontanee ? 'autre' : null;
+    jeu.compagnon.sujet = parleDeLObjectif(situation) ? sujetDeLObjectif(jeu.objectif) : null;
     return `${jeu.compagnon.reglage.nom} : ${phrase}`;
 }
 
@@ -1768,7 +1779,7 @@ async function indiceDeLEquipeParLeCompagnon(demande) {
     else {
         const texte = `Indice : ${r.texte}`;
         jeu.ecran.bulle.montrer(texte, dureeBulle(texte));
-        jeu.compagnon.spontanee = null;
+        Object.assign(jeu.compagnon, { spontanee: null, sujet: null });
     }
 }
 
@@ -1799,7 +1810,7 @@ async function indiceParLeCompagnon() {
     }
     const texte = `Indice : ${r.texte}`;
     jeu.ecran?.bulle?.montrer(texte, dureeBulle(texte));
-    jeu.compagnon.spontanee = null;
+    Object.assign(jeu.compagnon, { spontanee: null, sujet: null });
     annoncer(`${jeu.compagnon.reglage.nom} : ${texte}`);
 }
 
@@ -1958,6 +1969,23 @@ async function accepterMission(mission) {
     annoncer(`Mission acceptée : ${mission.titre}.`); // l'étape : ligne « À faire »
 }
 
+/** Ce que dit le compagnon à l'ouverture d'une étape (#708), d'après l'objectif courant, remis à jour s'il vient de changer. */
+function paroleALOuverture() {
+    majObjectif(quartiersIci());
+    const { texte, situation, valeurs, avant } = paroleDeLEtape(jeu.objectif);
+    return situation ? phraseCompagnon(situation, valeurs, { cadence: false, avant }) : texte;
+}
+
+/** Mission proposée : ce qui en est déjà fait (#708), et la phrase du compagnon qui le dit (pas à plusieurs, #691). */
+function dejaFaitDeLOffre(mission) {
+    const faites = dejaFaitPour(ici(), mission, { ramasses: ramassesDe(jeu.carnet, ici()), decouverts: decouvertsDe(jeu.carnet, ici()) });
+    const fait = faites.find(Boolean);
+    const phrase = fait && !enGroupe() ? phraseCompagnon('suiteMission', {}, {
+        cadence: false, avant: { situation: fait.type === 'objet' ? 'faitObjet' : 'faitLieu', valeurs: { quoi: fait.quoi, avoir: 'tu as' } },
+    }) : null;
+    return { faites, compagnon: phrase ? { nom: jeu.compagnon.reglage.nom, phrase } : null };
+}
+
 /** Étape en cours, jouée au point où elle se trouve ; la dernière réussie, la mission l'est (panneau de réussite). */
 function jouerEtape(point, mission, rang) {
     const { essais, indices } = jeu.missions.enCours;
@@ -2011,7 +2039,7 @@ function jouerEtape(point, mission, rang) {
         compagnon: jeu.monde?.compagnon ? {
             nom: jeu.compagnon.reglage.nom,
             cout: coutIndice(),
-            discret: aPlusieurs,
+            parole: aPlusieurs ? null : paroleALOuverture(),
             reagir: (juste) => {
                 const { geste, situation } = reactionAuVerdict({
                     juste, erreurs: jeu.missions.enCours?.essais.length ?? 0, resteIndices: aPlusieurs ? indicesDeLEquipe()?.reste ?? null : resteIndices(rang),
@@ -2523,6 +2551,7 @@ function interagir() {
     if (suite?.offre) {
         ouvrirMission(point, suite.offre, {
             bloque: missionBloquee(),
+            ...dejaFaitDeLOffre(suite.offre),
             texteAccepter: enGroupe() && !suisLeader() ? 'Proposer à l’équipe' : 'Accepter',
             surAccepter: () => avecJoueur('Pour jouer cette mission et garder ta progression.', () => accepterMission(suite.offre)),
             surFermer: apresPanneau,

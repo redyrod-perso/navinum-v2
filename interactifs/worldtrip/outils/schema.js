@@ -434,7 +434,8 @@ const etape = () => ({
             format: 'textarea',
         }),
         replique: chaine('Réplique du compagnon (facultative)', 0, 200, {
-            description: 'Dite par le compagnon de voyage quand l\'étape commence (pas à plusieurs). Visible par le joueur : n\'y mettez '
+            description: 'Dite par le compagnon de voyage à l\'ouverture de l\'étape (pas à plusieurs), tant que l\'objet demandé reste à trouver ou le lieu '
+                + 'à voir ; ensuite, il dit de lui-même ce qui est fait et la suite. Visible par le joueur : n\'y mettez '
                 + 'jamais la réponse.',
         }),
         choix: {

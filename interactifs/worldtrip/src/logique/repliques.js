@@ -2,7 +2,7 @@
  * Phrases du compagnon (#484) : 3 à 5 par situation, tirées au hasard sans répéter la dernière dite dans la même
  * situation. Remplacements : `{nom}` (nom du compagnon, configuration), `{lieu}` (titre de la destination), `{pnj}`
  * (nom du point d'intérêt montré : personnage, objet, sortie), `{quoi}` (l'objet à trouver) et `{cote}` (« à gauche »,
- * « devant nous »… : après « c’est »), `{joueur}` (coéquipier). Génériques : aucune ne dépend d'une solution ni d'un
+ * « devant nous »… : après « c’est »), `{joueur}` (coéquipier), `{a}` (« à Rosa », « au passeur ») et `{avoir}` (« tu as », « on a »). Génériques : aucune ne dépend d'une solution ni d'un
  * jeu de données. Sans DOM (testé par `npm test`).
  */
 
@@ -88,6 +88,48 @@ export const REPLIQUES = {
         '{joueur} a réussi l’étape !',
         'Bravo à {joueur}, on avance !',
         'Grâce à {joueur}, on passe à la suite !',
+    ],
+    /** Ce qui est déjà fait (#708), dit juste avant la suite : l'objet demandé est trouvé. */
+    faitObjet: [
+        '{avoir} trouvé {quoi} !',
+        'C’est bon, {avoir} trouvé {quoi} !',
+        'Bien joué, {avoir} trouvé {quoi} !',
+    ],
+    /** Le lieu à voir est vu, ou l'objet à examiner est déjà dans le carnet. */
+    faitLieu: [
+        '{avoir} vu {quoi} !',
+        'C’est bon, {avoir} vu {quoi} !',
+        'Bien joué, {avoir} vu {quoi} !',
+    ],
+    /** La suite, dans le panneau de l'étape : répondre au personnage. */
+    suiteEtape: [
+        'On peut répondre {a}.',
+        'Il ne reste qu’à répondre {a}.',
+        'À nous de répondre {a} !',
+    ],
+    /** L'objet trouvé est à donner. */
+    suiteRapport: [
+        'Montrons {a} ce qu’on a trouvé.',
+        'Il ne reste qu’à montrer notre trouvaille {a}.',
+        'On peut donner notre trouvaille {a}.',
+    ],
+    /** Un objet du carnet est peut-être le bon. */
+    suiteCarnet: [
+        'Regardons dans le carnet : un objet peut aider {pnj}.',
+        'On a peut-être ce qu’il faut pour {pnj}. Quel objet choisir ?',
+        'Un objet du carnet pourrait aider {pnj}. Lequel ?',
+    ],
+    /** Un lieu reste à voir avant de répondre. */
+    suiteVoir: [
+        'Allons voir {pnj}, maintenant.',
+        'Il reste à voir {pnj}.',
+        'La suite : aller voir {pnj}.',
+    ],
+    /** Mission proposée, dont une partie est déjà faite. */
+    suiteMission: [
+        'Cette mission est déjà bien commencée.',
+        'C’est déjà ça de fait pour cette mission.',
+        'On a pris de l’avance sur cette mission.',
     ],
     /** Le joueur s'éloigne de l'objectif, ou tourne sans s'en approcher (#690). */
     detour: [
@@ -206,11 +248,11 @@ export const REPLIQUES = {
     ],
 };
 
-const NEUTRE = { lieu: 'destination', quoi: 'ce qu’on nous demande', joueur: 'l’équipe', cote: 'par là' };
+const NEUTRE = { lieu: 'destination', quoi: 'ce qu’on nous demande', joueur: 'l’équipe', a: 'au personnage', avoir: 'on a', cote: 'par là' };
 
 /** Remplace les `{…}` de `phrase` (une valeur absente laisse un texte neutre) ; la première lettre reste une majuscule. */
 export function remplacer(phrase, valeurs = {}) {
-    const texte = phrase.replace(/\{(nom|lieu|pnj|quoi|cote|joueur)\}/g, (_, cle) => valeurs[cle] ?? NEUTRE[cle] ?? 'ça');
+    const texte = phrase.replace(/\{(nom|lieu|pnj|quoi|cote|joueur|avoir|a)\}/g, (_, cle) => valeurs[cle] ?? NEUTRE[cle] ?? 'ça');
     return texte.charAt(0).toUpperCase() + texte.slice(1);
 }
 

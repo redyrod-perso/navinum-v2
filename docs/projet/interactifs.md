@@ -1532,7 +1532,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   « derrière le bâtiment · 35 m » (cible dans le dos : flèche de la ligne « À faire », #690). Le jeu de données `worldtrip` est à recharger après
   l'import du manifeste. Test des données : `JeuWorldTripMissionsTest::testLEndroitOuChercherEstPresDeLObjet`.
 - **Lot 5, partie 2/2 (#484)** : Lou accompagne les missions : sa tête et sa bulle en haut des panneaux
-  d'étape et de réussite, `replique` facultative et **publique** par étape (manifeste 0.11.0, dite à l'ouverture),
+  d'étape et de réussite, `replique` facultative et **publique** par étape (manifeste 0.11.0, dite à l'ouverture tant que l'objet ou le lieu reste à trouver, #708),
   « Demander un indice à Lou · −5 XP » (même appel `partie.indice`, même prix ; aussi dans « Demander à Lou »),
   réactions aux verdicts (bravo, encouragement, « Tu veux un indice ? » à la 2e erreur) et danse à la fin, aide
   proposée au joueur immobile 45 s ; menu « Le compagnon parle de lui-même » (mémoire version 4). XP identiques avec
@@ -1893,6 +1893,10 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   Lou, qui l'annonce et propose son aide. Champs d'étape facultatifs et publics `aChercher`, `aVoir`, et `ouChercher` pour les quiz et
   dialogues ; jeu de données à recharger. README du jeu, « Recette d'une ville ». Tests : `tests/a-faire.test.js`. Manifeste 0.95.0.
   **Socle : rien.**
+- **Lou sait ce qui est fait (#708)** : la `replique` d'une étape n'est dite que tant que l'objet reste à trouver ou le lieu à voir ; ensuite
+  Lou dit ce qui est fait, puis la suite, d'après le même objectif que la ligne « À faire ». Une bulle dont l'objectif change disparaît ; une
+  mission proposée montre ce qui en est « déjà trouvé » ou « déjà vu ». Jeu de données à recharger. Tests : `tests/lou-sait.test.js`.
+  Manifeste 0.108.0. **Socle : rien.**
 - **Mémoire ville par ville (#694)** : toutes les villes sont le même interactif, donc une seule `api.memoire` ; sa version 7 y range une
   progression par ville (désignée par ses scènes), réglages communs, et réécrit telles quelles les villes non ouvertes. Aucun
   changement du socle. Tests : `tests/memoire-villes.test.js` ; détail dans le README du jeu.

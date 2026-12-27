@@ -2734,6 +2734,8 @@ mesurés à l'écran, et pas seulement les bords de l'écran.
 DOM, et le donner à tout ce qui guide (ligne à l'écran, repère, carte, personnage d'aide) : ils ne se contredisent plus. La phrase commence
 par un verbe et tient en deux lignes à 360 px : tester chaque étape des vraies données, et mesurer les phrases les plus longues au
 navigateur. Un texte qui guide est public : jamais plus précis que la consigne. Une aide proposée d'elle-même s'espace après chaque refus.
+Une phrase écrite dans la configuration (« Cherchons d'abord ce billet ») n'est dite que si l'objectif courant le demande encore, et une bulle
+disparaît quand son objectif change (#708) ; tester « déjà fait » sur chaque étape des vraies données.
 
 **Un guide à plusieurs** (WorldTrip, #691) : un personnage d'aide se calcule chez chaque joueur, sans rien envoyer. Seul ce qui fait avancer
 l'équipe va dans l'état partagé (`partie.etatPartage`), rattaché à l'épreuve et à l'étape en cours pour qu'une vieille information ne compte

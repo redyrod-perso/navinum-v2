@@ -442,7 +442,8 @@ Ce n'est pas un bot Navinum : un personnage du jeu animé par la page, sans aucu
   **publique** : aide « Visible par le joueur : n'y mettez jamais la réponse. »), lue par `lireEtape()`. Le jeu de
   données en donne une à chaque étape de la mission de Rosa (aucune à celles de Marco).
 - **Panneau d'étape** (`ouvrirEtape(…, { compagnon })`) : la tête de Lou et sa bulle en haut du panneau (zone
-  `role="status"`, « Lou : … » pour les lecteurs d'écran). Sa `replique` d'étape y est dite à l'ouverture. « Indice »
+  `role="status"`, « Lou : … » pour les lecteurs d'écran). Sa `replique` d'étape y est dite à l'ouverture, tant que ce qu'elle suppose
+  reste à faire (#708, « Lou sait ce qui est fait »). « Indice »
   devient « Demander un indice à Lou · −5 XP », puis « (2/3) » quand le serveur a dit combien il en reste ; l'indice
   révélé (`partie.indice`, inchangé) s'affiche dans sa bulle et reste dans l'encart « Indices ». Après un verdict, le
   personnage réagit comme avant, puis Lou parle (1,5 s plus tard) : encouragement après une erreur, « Tu veux un
@@ -3151,7 +3152,27 @@ Trois champs d'étape, facultatifs et **publics** (jamais plus précis que la co
 3. Collecte : `aChercher`, sauf devinette ; `ouChercher` seulement si le texte dit déjà l'endroit.
 4. Consigne « Va voir…, puis réponds » : `aVoir`. « Trouve…, puis réponds » : `ouChercher` et `aChercher`.
 5. Donner un nom aux lieux de la carte (`lieux` du plan) près des personnages : la ligne les cite.
-6. `npm test` relit toutes les étapes ; puis jouer la ville en suivant seulement la ligne, en 360 × 740 et 640 × 360.
+6. Réplique du compagnon (`replique`) : pour une étape « trouver » ou « aller voir », elle n'est dite que tant que cela reste à faire ; elle
+   peut donc dire « Cherchons… ». Pour une étape sur un objet (`emplacement`), elle est dite devant lui : ne pas y dire d'y aller. Une étape sans
+   objet ni lieu : ne rien y supposer « à faire », le jeu ne peut pas le vérifier.
+7. `npm test` relit toutes les étapes ; puis jouer la ville en suivant seulement la ligne, en 360 × 740 et 640 × 360, une fois en prenant
+   l'objet **avant** d'accepter la mission.
+
+### Lou sait ce qui est fait (#708)
+
+À Bordeaux, le billet déjà dans le carnet, la question de Jules s'ouvrait sur « Cherchons d'abord ce billet » : la `replique` était dite sans
+regarder l'objectif. Désormais, tout ce que dit Lou se déduit de l'objectif courant (`logique/objectif.js`), comme la ligne « À faire ».
+
+- **À l'ouverture d'une étape** (`paroleDeLEtape()`) : la `replique` tant que l'objet reste à trouver ou le lieu à voir ; sinon ce qui est fait,
+  puis la suite (« Tu as trouvé le billet de tramway ! On peut répondre à Jules. »). Endroit de l'objet inconnu : « un objet peut aider… ».
+- **En chemin** (`paroleDuFait()`) : la même chose avant l'annonce de l'objectif, dans n'importe quel ordre : objet pris avant la mission,
+  rechargement, autre niveau. À plusieurs, « On a trouvé… », et la nouvelle d'un coéquipier passe avant ; le panneau reste sans réplique (#691).
+- **Mission proposée** (`dejaFaitPour()`) : « déjà trouvé » ou « déjà vu » à côté des étapes, et Lou le dit (seul). L'introduction du
+  personnage, écrite dans la configuration, ne change pas.
+- **Bulle** (`parleDeLObjectif()`, `sujetDeLObjectif()`) : celle qui parle d'un objectif disparaît dès qu'il est rempli ou change.
+- **Objet à examiner déjà dans le carnet** : la ligne disait encore « Examine les citrons » en menant à Rosa ; elle dit « Réponds à Rosa ».
+- **Tests** : `tests/lou-sait.test.js` (toutes les étapes de toutes les villes, puis une ville fictive). Manifeste **0.108.0**, jeu de données à
+  recharger (trois répliques). Socle et librairie : rien.
 
 ## Mémoire ville par ville (#694)
 

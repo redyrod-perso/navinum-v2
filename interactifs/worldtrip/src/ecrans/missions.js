@@ -13,9 +13,10 @@ import { ouvrirPanneau } from './panneau.js';
  * Mission confiée : « Nouvelle mission », titre, introduction du PNJ, consignes des étapes ; « Accepter » et « Plus
  * tard ». `bloque` : raison de ne pas pouvoir l'accepter (autre mission en cours, pas de joueur connecté), affichée à
  * la place du bouton. `surAccepter()` est appelé après la fermeture du panneau. `texteAccepter` : à plusieurs, « Proposer à
- * l'équipe » (un joueur qui n'est pas le leader).
+ * l'équipe » (un joueur qui n'est pas le leader). `faites` (#708) : ce qui est déjà fait pour chaque étape (dejaFaitPour()), écrit à côté de sa consigne ;
+ * `compagnon` : { nom, phrase } qui le dit, ou null.
  */
-export function ouvrirMission(point, mission, { bloque = null, texteAccepter = 'Accepter', surAccepter, surFermer }) {
+export function ouvrirMission(point, mission, { bloque = null, texteAccepter = 'Accepter', faites = [], compagnon = null, surAccepter, surFermer }) {
     let accepte = false;
     let panneau = null;
     const idIntro = 'wt-mission-intro';
@@ -31,8 +32,10 @@ export function ouvrirMission(point, mission, { bloque = null, texteAccepter = '
             el('div', { class: 'wt-defile' },
                 el('h3', { class: 'wt-panneau__sous-titre' }, mission.titre),
                 el('p', { id: idIntro, class: 'wt-dialogue__replique' }, el('strong', {}, `${point.donnees.nom} : `), mission.introduction),
+                compagnon ? el('div', { class: 'wt-etape__lou' }, teteCompagnon('wt-tete--grande'),
+                    el('p', { class: 'wt-etape__bulle' }, el('span', { class: 'nv-lecteur' }, `${compagnon.nom} : `), compagnon.phrase)) : null,
                 el('ol', { class: 'wt-mission__etapes', 'aria-label': `Étapes (${mission.etapes.length})` },
-                    mission.etapes.map((e) => el('li', {}, e.consigne))),
+                    mission.etapes.map((e, i) => el('li', {}, e.consigne, faites[i] ? el('span', { class: 'nv-petit nv-doux' }, faites[i].type === 'objet' ? ' · déjà trouvé' : ' · déjà vu') : null))),
                 bloque ? el('p', { class: 'nv-alerte' }, bloque) : null),
             el('div', { class: 'wt-panneau__actions' },
                 accepter,
@@ -61,8 +64,9 @@ const imageObjet = (objet) => objet.image ?? `images/${objet.forme}.svg`;
  * Collecte : un objet faux est rendu (il reste dans le carnet).
  * Rend { panneau, resolue({ par, texte, explication }), indices(liste) } : à plusieurs (#406), l'étape réglée par un
  * coéquipier (sa réponse et l'explication s'affichent, comme une bonne réponse) et les indices révélés à l'équipe.
- * `compagnon` (#484) : { nom, cout (d'un indice), discret (à plusieurs, #691 : ne dit pas la `replique`), reagir(juste) } ou null. Sa tête et sa bulle (zone `role="status"`) en haut du
- * panneau ; la `replique` de l'étape y est dite à l'ouverture ; « Demander un indice à Lou · −5 XP » remplace « Indice »
+ * `compagnon` (#484) : { nom, cout (d'un indice), parole (dite à l'ouverture, #708 : paroleDeLEtape() de
+ * src/logique/objectif.js, la `replique` ou ce qui est déjà fait ; null : rien, à plusieurs #691), reagir(juste) } ou null. Sa tête et sa bulle (zone `role="status"`) en haut du
+ * panneau ; « Demander un indice à Lou · −5 XP » remplace « Indice »
  * et l'indice révélé s'affiche dans sa bulle ; après chaque verdict, `reagir(juste)` rend sa phrase (ou null : il se
  * tait), dite après la réaction du personnage.
  */
@@ -233,8 +237,7 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
             surFermer();
         },
     });
-    // Sa réplique d'étape, dite à l'ouverture
-    if (!compagnon?.discret) louDit(etape.replique, 300);
+    louDit(compagnon?.parole, 300);
     return {
         panneau,
         resolue({ par, texte: reponse, explication }) {
