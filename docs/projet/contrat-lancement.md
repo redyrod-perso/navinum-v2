@@ -287,6 +287,10 @@ l'admin, jamais `config`.
 Scène du portail (#597) : `x-navinum.scene`, à la racine du `configSchema`, est lue par le portail seulement ; elle ne change
 rien au lancement ni à `config`. Format et contrôles : `docs/projet/kit-developpeur.md`, « Le manifeste ».
 
+Niveaux de difficulté (#706) : le contexte porte `niveaux`, `{ "<id du niveau>": { "texte": "…", "image": { … } | null } }`, la phrase et
+l'image de chaque niveau pour cette étape (phrase du musée, sinon `x-navinum.fiche.niveaux` du jeu) ; vide si rien n'est réglé. La
+librairie les rend dans `api.difficultes`.
+
 Éditeur du jeu (#411) : `x-navinum.editeur` (`{ "page": "editeur/index.html" }`, à la racine du `configSchema`)
 (`"secrets": true` facultatif, #412 : la page reçoit les secrets en clair) déclare une page du build ouverte par
 l'admin dans l'onglet « Éditeur du jeu », qui propose la configuration par

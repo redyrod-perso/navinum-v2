@@ -45,6 +45,7 @@
   l'affiche, 4 étapes du chemin et l'arrivée (titre, texte, image de la médiathèque, « Ne pas montrer »).
   - **Un champ vide suit le jeu** : le texte livré est montré dessous. « Reprendre » vide un champ ; « Revenir à la fiche du jeu » les vide
     tous. Un nouvel import du manifeste change les textes du jeu, jamais ceux du musée.
+  - **Phrase de chaque niveau** (#706, jeu à niveaux de difficulté) : montrée au choix du niveau dans le jeu ; vide, celle du jeu.
   - Titre et image de l'affiche : ceux de l'étape, onglet Réglages.
   - **Contrôles** (`App\Portail\Fiches`) : longueurs, pas de balise HTML, image dans la médiathèque, un titre et un texte par étape montrée (du
     musée ou du jeu). Une erreur : rien n'est enregistré. Image de plus de 600 Ko : enregistrée, avec un avertissement.

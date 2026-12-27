@@ -309,6 +309,10 @@
     plusieurs montre la fiche commune.
   - **Catalogue** : `fiche` de chaque étape, tous les choix faits : `{ sousTitre, duree, texte, image, etapes, arrivee }` ; null ou liste vide
     pour ce qui n'est réglé nulle part. Images : `{ adresse, texteAlternatif }`, adresses absolues.
+  - **Niveaux de difficulté (#706)** : une étape du chemin ou l'arrivée liée à un `niveau` disparaît si le musée ne le propose pas. `apres` donne
+    `verrou: { cle, texte }` (« S'ouvre quand le niveau 1 est fini »), absent sinon. Le catalogue est le même pour tous : la page le cache
+    si la `cle` (`<interactif>/<contenu>/<niveau>`) est dans `progression.niveauxFinis`, lu dans la mémoire du joueur (clé `niveauxFinis`,
+    `Fiches::niveauxFinis()`, relue et bornée). Sans joueur ou sans JavaScript, il reste affiché.
   - **Sans rien de réglé** : l'affiche seule, avec l'image et la description du jeu ; ses autres images dessous. Pas de chemin.
   - **Titre** : très grand, sans couper un mot (taille d'après son plus long mot et sa longueur, `--mot` et `--longueur`). S'il finit par le
     sous-titre, celui-ci n'est pas répété (« Bordeaux » puis « vers 1880 »).

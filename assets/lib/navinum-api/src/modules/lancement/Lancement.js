@@ -60,6 +60,7 @@ export class Lancement {
             exposition: data?.exposition ?? null,
             config: data?.config ?? {},
             medias: data?.medias ?? {},
+            niveaux: data?.niveaux ?? {},
             visiteur: data?.visiteur ?? null,
             expiresAt: data?.expiresAt ?? null,
             apercu: data?.apercu === true,

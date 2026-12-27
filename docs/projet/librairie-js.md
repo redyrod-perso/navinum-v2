@@ -120,7 +120,7 @@ api.dejaVu.marquer(...cles) / effacer()
 
 // Niveaux de difficulté au choix (#572, x-navinum.difficultes), après api.configuration.charger()
 api.difficultes.proposes()           // { niveaux, defaut, choix } : mêmes règles que App\Partie\Difficultes (à changer ensemble)
-api.difficultes.declaration() / valide(id)
+api.difficultes.declaration() / valide(id)   // description et image du contenu joué si la fiche du portail en donne (#706)
 
 // Textes mis en forme de la configuration (#578, format navinum-texte) : jamais innerHTML
 api.texte.afficher(element, texte, { variables })   // même liste blanche que App\Service\TexteMisEnForme (à changer ensemble)

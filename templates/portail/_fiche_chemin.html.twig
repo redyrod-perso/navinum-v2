@@ -7,6 +7,8 @@
 {% set e = a - de %}
 <svg class="portail-fiche-trait" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M{{ de }} 4L{{ de + e * 0.06 }} 24L{{ de + e * 0.36 }} 36L{{ de + e * 0.5 }} 62L{{ de + e * 0.84 }} 70L{{ a }} 92"/></svg>
 {% endmacro %}
+{# Étape qui s'ouvre après un niveau (#706) : retiré par portail--presentation quand le joueur l'a fini #}
+{% macro verrou(pas) %}{% if pas.verrou is defined %}<p class="portail-fiche-verrou" data-verrou="{{ pas.verrou.cle }}">{{ pas.verrou.texte }}</p>{% endif %}{% endmacro %}
 {% set GAUCHE = 9 %}
 {% set DROITE = 91 %}
 {% for etape in chemin.etapes %}
@@ -19,6 +21,7 @@
         <div class="portail-fiche-mots">
             <h3>{{ etape.titre }}</h3>
             {% if etape.texte %}<p>{{ etape.texte }}</p>{% endif %}
+            {{ _self.verrou(etape) }}
         </div>
     </div>
 </li>
@@ -31,6 +34,7 @@
         {% if chemin.arrivee.image %}<img class="portail-fiche-recompense" src="{{ chemin.arrivee.image.adresse }}" alt="{{ chemin.arrivee.image.texteAlternatif }}" loading="lazy" decoding="async">{% endif %}
         <h3>{{ chemin.arrivee.titre }}</h3>
         {% if chemin.arrivee.texte %}<p>{{ chemin.arrivee.texte }}</p>{% endif %}
+        {{ _self.verrou(chemin.arrivee) }}
     </div>
 </li>
 {% endif %}

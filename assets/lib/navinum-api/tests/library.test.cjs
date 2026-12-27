@@ -7666,10 +7666,10 @@ const manifesteNiveaux = (difficultes = {}) => ({
 });
 
 /** Librairie dont la configuration est chargée : lancée (`config` du lancement) ou autonome (`navinum`, ou manifeste seul). */
-async function apiNiveaux({ manifeste = manifesteNiveaux(), config, navinum } = {}) {
+async function apiNiveaux({ manifeste = manifesteNiveaux(), config, navinum, niveaux } = {}) {
     const api = makeApi({
         'GET /interactifs/q1/navinum.json': { status: 200, body: manifeste },
-        ...(config ? { 'GET /api/launch/abc': { status: 200, body: { interactif: { id: 'q1' }, config, visiteur: null } } } : {}),
+        ...(config ? { 'GET /api/launch/abc': { status: 200, body: { interactif: { id: 'q1' }, config, niveaux, visiteur: null } } } : {}),
         ...(navinum ? { 'GET /api/interactifs/q1/configuration': { status: 200, body: { interactif: { id: 'q1' }, config: navinum } } } : {}),
     });
     await api.configuration.charger({ manifeste: 'http://navinum.test/interactifs/q1/navinum.json', jeton: config ? 'abc' : null });
@@ -7689,8 +7689,8 @@ const idsDe = ({ niveaux, defaut, choix }) => [niveaux.map((n) => n.id), defaut,
 test('difficultes.declaration : manifeste complété, null sans niveaux, avant le chargement ou si elle est invalide', async () => {
     const api = await apiNiveaux({ config: {} });
     const d = api.difficultes.declaration();
-    assert.deepEqual(d.niveaux[0], { id: 'n1', nom: 'Niveau 1', description: 'Pour commencer.', duree: '20 min', details: ['Deux salles'] });
-    assert.deepEqual(d.niveaux[1], { id: 'n2', nom: 'Niveau 2', description: '', duree: '', details: [] });
+    assert.deepEqual(d.niveaux[0], { id: 'n1', nom: 'Niveau 1', description: 'Pour commencer.', duree: '20 min', details: ['Deux salles'], image: null });
+    assert.deepEqual(d.niveaux[1], { id: 'n2', nom: 'Niveau 2', description: '', duree: '', details: [], image: null });
     assert.deepEqual([d.defaut, d.champs], ['n2', { proposes: 'niveauxProposes', defaut: 'niveauParDefaut' }]);
     assert.equal((await apiNiveaux({ manifeste: manifesteNiveaux({ defaut: undefined }), config: {} })).difficultes.declaration().defaut, 'n1', 'le premier si absent');
 
@@ -7708,6 +7708,15 @@ test('difficultes.declaration : manifeste complété, null sans niveaux, avant l
         assert.deepEqual(resultat, [null, false], JSON.stringify(invalide));
         assert.equal(messages.length, 1, 'signalée une fois');
     }
+});
+
+test('difficultes : phrase et image de l’étape lancée (#706), à la place de la description déclarée', async () => {
+    const image = { adresse: 'http://navinum.test/interactifs/q1/fiche/a.webp', texteAlternatif: 'Un quai' };
+    const api = await apiNiveaux({ config: {}, niveaux: { n1: { texte: 'Autour du port.', image }, n2: { texte: null, image: null }, inconnu: { texte: 'x' } } });
+    const { niveaux } = api.difficultes.proposes();
+    assert.deepEqual(niveaux.map((n) => [n.description, n.image]), [['Autour du port.', image], ['', null], ['', null]]);
+    assert.equal(api.contexte.niveaux.n1.texte, 'Autour du port.');
+    assert.equal(api.configuration.manifest.configSchema['x-navinum'].difficultes.niveaux[0].description, 'Pour commencer.', 'manifeste intact');
 });
 
 test('difficultes.proposes : filtré par la configuration du lancement, défaut du placement, choix', async () => {

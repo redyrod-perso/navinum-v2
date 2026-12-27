@@ -13,6 +13,7 @@ use App\Entity\ParcoursInteractif;
 use App\Entity\Poste;
 use App\Entity\Visiteur;
 use App\Entity\VisiteurAppareil;
+use App\Portail\Fiches;
 use App\Portail\Portail;
 use App\Security\VisiteurUser;
 use Doctrine\ORM\EntityManagerInterface;
@@ -42,6 +43,7 @@ final class LaunchService
         private readonly Security $security,
         private readonly PosteCourant $posteCourant,
         private readonly UrlGeneratorInterface $urls,
+        private readonly Fiches $fiches,
         #[Autowire('%env(INTERACTIFS_URL)%')] private readonly string $interactifsUrl,
     ) {
     }
@@ -153,6 +155,8 @@ final class LaunchService
             'exposition' => $exposition ? ['id' => (string) $exposition->getId(), 'libelle' => $exposition->getLibelle(), 'mode' => $exposition->getMode()] : null,
             'config' => (object) $config,
             'medias' => (object) $this->medias->adressesDesTextes($interactif, $config), // images des textes mis en forme (#578)
+            // Phrase et image des niveaux de difficulté pour cette étape (#706), pour `api.difficultes`
+            'niveaux' => (object) (null === $token->getParcoursInteractif() ? [] : $this->fiches->niveaux($token->getParcoursInteractif())),
             'visiteur' => $visiteur ? VisiteurController::profile($visiteur) : null,
             'expiresAt' => $token->getExpiresAt()->format(\DATE_ATOM),
             // « Aperçu » de l'admin (#619) : la librairie montre ses outils d'essai (badges simulés)

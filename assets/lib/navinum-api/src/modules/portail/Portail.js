@@ -27,7 +27,8 @@ import { ModeInvite } from '../auth/ModeInvite.js';
  * @property {?string} duree - En mots (« De 15 à 45 min »)
  * @property {?string} texte - null : montrer `interactif.synopsis` et `interactif.description`
  * @property {?ImageDeFiche} image - null : montrer celle du jeu
- * @property {Array<{titre: string, texte: ?string, image: ?ImageDeFiche}>} etapes - 4 au plus
+ * @property {Array<{titre: string, texte: ?string, image: ?ImageDeFiche, verrou: ({cle: string, texte: string}|undefined)}>} etapes - 4 au
+ *   plus. `verrou` (#706) : étape qui s'ouvre après un niveau de difficulté ; à montrer tant que `progression().niveauxFinis` n'a pas sa `cle`
  * @property {?{titre: string, texte: ?string, image: ?ImageDeFiche}} arrivee
  */
 
@@ -41,6 +42,7 @@ import { ModeInvite } from '../auth/ModeInvite.js';
  * @property {Object<string, {etat: 'termine'|'en_cours', meilleurScore: ?number, parties: number, derniereFois: string}>} etapes
  *   État par identifiant d'étape
  * @property {?{etape: string, depuis: string, score: ?number}} reprendre - Partie en cours la plus récente (7 jours)
+ * @property {string[]} niveauxFinis - `verrou.cle` des étapes de fiche ouvertes pour ce joueur (#706)
  * @property {{xp: number, medailles: Array<{libelle: string, description: ?string, image: ?string}>}} [gains] - Ce que la
  *   partie demandée (`lancement`) a rapporté à ce joueur ; absent sans elle
  */

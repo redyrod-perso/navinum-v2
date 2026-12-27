@@ -80,6 +80,7 @@ import {
     avisQuartiersOuverts, bilanDuNiveau, derniereDuNiveau, niveauALArrivee, niveauFini, niveauSuivant, niveauxFinis, verrouDuNiveau,
 } from './logique/fin-niveau.js';
 import { quartiersHorsNiveau } from './logique/niveaux.js';
+import { programmeDuNiveau } from './logique/programme.js';
 import { rejoindrePermis } from './logique/equipe.js';
 import {
     choixEssaye, etapeDeLaPartie, etapeReussie, indiceRevele, lieuDeLEtape, marquesDeMission, missionAcceptee,
@@ -369,9 +370,12 @@ function relireMemoire(memoire) {
 }
 
 /** Ce que la mémoire garde. À plusieurs, la mission en cours est celle de l'équipe (dans la partie) : le voyage seul. */
-const voyageAGarder = () => memoireAEcrire(enGroupe()
-    ? { ...jeu, destination: jeu.repriseSeul, missions: { ...jeu.missions, enCours: null } }
-    : jeu, Date.now());
+const voyageAGarder = () => memoireAEcrire({
+    ...jeu,
+    ...(enGroupe() ? { destination: jeu.repriseSeul, missions: { ...jeu.missions, enCours: null } } : {}),
+    // Fiche du portail (#706) : elle montre une ville par étape
+    finis: jeu.niveaux.differents && jeu.voyage.length === 1 ? niveauxFinis(jeu.niveaux, 0, reussiesSeul()) : [],
+}, Date.now());
 
 /** Écrit le carnet et les réglages (sans joueur : dans l'onglet, en attendant). Une écriture à la fois, la dernière l'emporte. */
 let ecriture = Promise.resolve();
@@ -692,7 +696,8 @@ function vueNiveauIci() {
     const groupe = niveauDuGroupe();
     // L'hôte voit la carte qu'il vient de cocher sans attendre la réponse du serveur
     if (groupe?.hote && !groupe.figee && jeu.choixHote) groupe.id = jeu.choixHote;
-    const { declares, proposes, differents } = jeu.niveaux;
+    const { proposes, differents } = jeu.niveaux;
+    const declares = jeu.niveaux.declares.map((n) => ({ ...n, programme: programmeDuNiveau(jeu.niveaux, n.id, jeu.destination) }));
     const verrous = Object.fromEntries(declares.map(({ id }) => [id, verrouIci(id)]));
     const finis = enGroupe() ? [] : niveauxFinis(jeu.niveaux, jeu.destination, reussiesSeul());
     return vueDuNiveau({ declares, proposes, differents, choisi: jeu.niveau, fixe: jeu.niveauFixe, groupe, verrous, finis });

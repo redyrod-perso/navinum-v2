@@ -7,6 +7,7 @@ use App\Entity\Interactif;
 use App\Entity\LaunchToken;
 use App\Entity\LogVisite;
 use App\Entity\Media;
+use App\Entity\MemoireJoueur;
 use App\Entity\ParcoursInteractif;
 use App\Entity\Poste;
 use App\Entity\Visiteur;
@@ -481,6 +482,9 @@ final class Portail
             $reprendre = null; // rejouée et terminée depuis
         }
 
+        $finis = array_map(static fn (MemoireJoueur $m): array => Fiches::niveauxFinis($m->getInteractif()->getId()->toRfc4122(), $m->getEtat()),
+            $this->em->getRepository(MemoireJoueur::class)->findBy(['visiteur' => $joueur]));
+
         return [
             'totalXp' => $totalXp,
             'xpParTypologie' => $this->xp->parTypologie($joueur->getId()),
@@ -489,6 +493,7 @@ final class Portail
             'etapesJouees' => \count($etapes),
             'etapes' => (object) $etapes,
             'reprendre' => $reprendre,
+            'niveauxFinis' => array_merge(...$finis), // étapes du chemin d'une fiche à ouvrir (#706)
         ];
     }
 

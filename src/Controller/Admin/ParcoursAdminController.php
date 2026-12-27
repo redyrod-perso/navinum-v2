@@ -9,6 +9,7 @@ use App\Entity\ParcoursInteractif;
 use App\Form\FicheType;
 use App\Form\ImageMediaType;
 use App\Form\ParcoursType;
+use App\Partie\Difficultes;
 use App\Portail\Fiches;
 use App\Portail\Portail;
 use App\Portail\QrCodes;
@@ -309,10 +310,13 @@ final class ParcoursAdminController extends AbstractCrudController
             return $this->redirect($adresse);
         }
         $livree = $fiches->livree($pi);
-        $form = $this->createForm(FicheType::class, $pi->getFiche());
+        $form = $this->createForm(FicheType::class, $pi->getFiche(), ['niveaux' => self::niveaux($pi)]);
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
-            $saisie = Fiches::nettoyer($form->getData());
+            $donnees = $form->getData();
+            // Phrase d'un niveau que le jeu n'a plus : aucun champ ne la montre, elle part
+            $donnees['niveaux'] = array_intersect_key($donnees['niveaux'] ?? [], array_flip(array_column(self::niveaux($pi), 'id')));
+            $saisie = Fiches::nettoyer($donnees);
             $erreurs = null === $saisie ? [] : $fiches->erreurs($saisie, $pi);
             if ([] === $erreurs) {
                 $pi->setFiche($saisie);
@@ -338,6 +342,12 @@ final class ParcoursAdminController extends AbstractCrudController
         ]);
     }
 
+    /** @return list<array{id: string, nom: string}> niveaux de difficulté que déclare le jeu de cette étape */
+    private static function niveaux(ParcoursInteractif $pi): array
+    {
+        return Difficultes::declaration($pi->getInteractif()->getConfigSchema())['niveaux'] ?? [];
+    }
+
     /**
      * Aperçu de la fiche (#705), dans un cadre : celle qui est enregistrée, ou en POST celle du formulaire, sans rien enregistrer.
      * C'est le gabarit du portail, sans ses scripts. Une image refusée n'est pas montrée.
@@ -347,7 +357,7 @@ final class ParcoursAdminController extends AbstractCrudController
     {
         $pi = clone $this->findPlacement($id, $placement); // jamais enregistré
         if ($request->isMethod('POST')) {
-            $form = $this->createForm(FicheType::class, null, ['csrf_protection' => false]);
+            $form = $this->createForm(FicheType::class, null, ['csrf_protection' => false, 'niveaux' => self::niveaux($pi)]);
             $form->submit($request->request->all()[$form->getName()] ?? []);
             $saisie = Fiches::nettoyer(\is_array($form->getData()) ? $form->getData() : null) ?? [];
             $refusees = array_intersect_key($fiches->erreurs($saisie, $pi), Fiches::images($saisie));

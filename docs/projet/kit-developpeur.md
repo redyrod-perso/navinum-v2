@@ -1382,7 +1382,7 @@ l'`id` des niveaux : ce qu'ils changent (contenu, indices, temps) est l'affaire 
 
 ```js
 const { config, manifest } = await api.configuration.charger();  // d'abord : lit le manifeste et les réglages
-const { niveaux, defaut, choix } = api.difficultes.proposes();   // niveaux : [{ id, nom, description, duree, details }]
+const { niveaux, defaut, choix } = api.difficultes.proposes();   // niveaux : [{ id, nom, description, duree, details, image? }]
 
 // Seul
 const niveau = choix ? await ecranNiveaux(niveaux, defaut) : defaut;
@@ -2188,6 +2188,7 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
     "image": { "fichier": "fiche/affiche.webp", "texteAlternatif": "Le port au lever du jour" },
     "etapes": [{ "titre": "Le port", "texte": "Ce qu'on y fait.", "image": { "fichier": "fiche/port.webp", "texteAlternatif": "…" } }],
     "arrivee": { "titre": "Ton carnet complet", "texte": "Ce que l'on gagne.", "image": { "fichier": "fiche/medaille.webp" } },
+    "niveaux": { "facile": { "texte": "Autour du port.", "image": { "fichier": "fiche/port.webp", "texteAlternatif": "…" } } },
     "champ": "lieux.nom",
     "versions": { "bordeaux": { "texte": "…", "etapes": [] } }
   } }
@@ -2198,6 +2199,12 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   - **Plusieurs contenus** : `champ` désigne le champ de la configuration qui dit lequel est joué (`theme`, ou `lieux.nom` à travers une liste) ;
     `versions` donne une fiche par valeur. Ce qu'une version ne dit pas vient de la fiche commune ; ses `etapes` remplacent toute la liste.
     Une étape de parcours qui réunit plusieurs contenus montre la fiche commune.
+  - **Niveaux de difficulté** (#706, si le jeu en déclare) : `niveaux` donne une phrase (200 caractères) et une image par niveau, pour le
+    contenu joué ; `api.difficultes.declaration()` et `proposes()` les rendent dans `description` et `image`. Sur une étape ou
+    l'arrivée, `niveau` la retire si le musée ne propose pas ce niveau, et `apres` y affiche « S'ouvre quand le niveau N est fini »
+    (N : rang de ce niveau dans la déclaration). Un identifiant inconnu : import refusé.
+  - **Retirer « S'ouvre quand… »** : garder `niveauxFinis: { "bordeaux": ["facile"] }` dans `api.memoire` (clé : la valeur du `champ`, `""`
+    sans `champ`). C'est la seule clé de la mémoire que Navinum lit ; facultative.
   - Images : fichiers de `public/` du jeu, en chemin relatif, 600 Ko au plus (visez 200 Ko, WebP). Affiche : au moins 1 200 px de large, sujet au
     centre, elle est coupée debout comme couchée. Un jeu externe (`url`) ne peut pas en livrer.
   - Elle est lue avant la partie : pas de réponse dedans. Le musée peut remplacer chaque champ ; un nouvel import met à jour vos textes, jamais

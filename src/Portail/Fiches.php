@@ -4,6 +4,7 @@ namespace App\Portail;
 
 use App\Entity\Media;
 use App\Entity\ParcoursInteractif;
+use App\Partie\Difficultes;
 use App\Service\AdressesMedias;
 use App\Service\MediasConfiguration;
 use App\Service\ParcoursSchema;
@@ -19,12 +20,15 @@ use Doctrine\ORM\EntityManagerInterface;
  *   "image": { "fichier": "fiche/affiche.webp", "texteAlternatif": "…" },
  *   "etapes": [{ "titre": "…", "texte": "…", "image": { "fichier": "…", "texteAlternatif": "…" } }],   // 0 à 4
  *   "arrivee": { "titre": "…", "texte": "…", "image": { … } },
+ *   "niveaux": { "<id>": { "texte": "…", "image": { … } } },   // niveaux de difficulté : phrase et image, montrées par le jeu à son choix (#706)
  *   "champ": "lieux.nom",                      // facultatif : champ de la configuration qui dit quel contenu est joué
  *   "versions": { "<valeur du champ>": { … } } // les mêmes clés ; ce qu'une version ne dit pas vient de la fiche commune
  * } }
+ * Une étape (ou l'arrivée) peut dire son `niveau` : elle disparaît si le musée ne le propose pas ; et le niveau `apres` lequel elle
+ * s'ouvre : « S'ouvre quand le niveau 1 est fini » reste écrit tant que la mémoire du joueur ne le dit pas fini ({@see niveauxFinis()}).
  *
  * Réglée par le musée sur l'étape (`ParcoursInteractif.fiche`), champ par champ ; ce qui n'y est pas suit le jeu :
- * { "sousTitre", "duree", "texte", "etapes": [{ "titre", "texte", "image": "/medias/…", "cachee": true }], "arrivee": { … } }
+ * { "sousTitre", "duree", "texte", "etapes": [{ "titre", "texte", "image": "/medias/…", "cachee": true }], "arrivee": { … }, "niveaux": { "<id>": { "texte" } } }
  * Une étape du chemin y est désignée par son rang. L'image de l'affiche est celle de l'étape (#650).
  *
  * Ordre de choix, pour chaque champ : le musée, le jeu, puis la description et l'image de l'interactif.
@@ -37,6 +41,10 @@ final class Fiches
     /** Longueur maximale des textes d'une étape du chemin et de l'arrivée. */
     public const ETAPE = ['titre' => 60, 'texte' => 240];
     public const TEXTE_ALTERNATIF_MAX = 255;
+    /** Longueur maximale de la phrase d'un niveau de difficulté : celle de sa `description`, qu'elle remplace. */
+    public const NIVEAU = ['texte' => Difficultes::DESCRIPTION_MAX];
+    /** Clé de la mémoire du joueur, la seule que Navinum lit : { contenu → [niveaux finis] }. */
+    public const MEMOIRE = 'niveauxFinis';
     /** Au-delà, une image ralentit la fiche sur un téléphone : refusée dans un manifeste, signalée dans l'admin. */
     public const POIDS_MAX = 600 * 1024;
 
@@ -60,9 +68,26 @@ final class Fiches
         $livree = $this->livree($etape);
         $musee = $etape->getFiche() ?? [];
         $image = fn (string $adresse): array => ['adresse' => (string) $this->adresses->absolue($adresse), 'texteAlternatif' => $textes[$adresse] ?? ''];
+        $schema = $etape->getInteractif()->getConfigSchema() ?? [];
+        $declaration = Difficultes::declaration($schema);
+        $proposes = null === $declaration ? [] : Difficultes::proposes($etape->getEffectiveConfig(), $declaration);
+        $bloc = static function (?array $livre, array $regle) use ($etape, $declaration, $proposes, $image): ?array {
+            // Étape d'un niveau que le musée ne propose pas ici : rien à en dire, sauf s'il en a écrit une à la place
+            if (isset($livre['niveau']) && !\in_array($livre['niveau'], $proposes, true)) {
+                $livre = null;
+            }
+            $fusion = self::fusionner($livre, $regle, $image);
+            $apres = $livre['apres'] ?? null;
+            if (null === $fusion || !\in_array($apres, $proposes, true)) {
+                return $fusion;
+            }
+            $rang = 1 + (int) array_search($apres, array_column($declaration['niveaux'], 'id'), true);
+
+            return $fusion + ['verrou' => ['cle' => self::cle((string) $etape->getInteractif()->getId(), self::contenu($etape), $apres), 'texte' => "S'ouvre quand le niveau $rang est fini"]];
+        };
         $etapes = [];
         for ($i = 0; $i < self::ETAPES_MAX; ++$i) {
-            $etapes[] = self::fusionner($livree['etapes'][$i] ?? null, $musee['etapes'][$i] ?? [], $image);
+            $etapes[] = $bloc($livree['etapes'][$i] ?? null, $musee['etapes'][$i] ?? []);
         }
 
         return [
@@ -71,15 +96,74 @@ final class Fiches
             'texte' => $musee['texte'] ?? $livree['texte'],
             'image' => null === $etape->getImage() ? $livree['image'] : $image($etape->getImage()),
             'etapes' => array_values(array_filter($etapes)),
-            'arrivee' => self::fusionner($livree['arrivee'], $musee['arrivee'] ?? [], $image),
+            'arrivee' => $bloc($livree['arrivee'], $musee['arrivee'] ?? []),
         ];
+    }
+
+    /**
+     * Phrase et image des niveaux de difficulté pour cette étape (#706), données au jeu par son lancement : la phrase du musée,
+     * sinon celle du jeu. Un niveau dont on ne sait rien de plus que sa déclaration n'y est pas.
+     *
+     * @return array<string, array{texte: ?string, image: ?array{adresse: string, texteAlternatif: string}}>
+     */
+    public function niveaux(ParcoursInteractif $etape): array
+    {
+        $livres = $this->livree($etape)['niveaux'];
+        $musee = $etape->getFiche()['niveaux'] ?? [];
+        $niveaux = [];
+        foreach (Difficultes::declaration($etape->getInteractif()->getConfigSchema())['niveaux'] ?? [] as ['id' => $id]) {
+            $texte = $musee[$id]['texte'] ?? $livres[$id]['texte'] ?? null;
+            $image = $livres[$id]['image'] ?? null;
+            if (null !== $texte || null !== $image) {
+                $niveaux[$id] = ['texte' => $texte, 'image' => $image];
+            }
+        }
+
+        return $niveaux;
+    }
+
+    /**
+     * Niveaux finis d'après la mémoire d'un joueur pour un interactif : les `verrou.cle` à lever. Le jeu y range `niveauxFinis`
+     * { contenu → [id des niveaux] } ; le contenu est la valeur du `champ` de la fiche, ou '' sans `champ`. Vient du navigateur : tout
+     * est revérifié, et seulement comparé.
+     *
+     * @param array<mixed> $etat
+     *
+     * @return list<string>
+     */
+    public static function niveauxFinis(string $interactif, array $etat): array
+    {
+        $cles = [];
+        foreach (\is_array($etat[self::MEMOIRE] ?? null) ? \array_slice($etat[self::MEMOIRE], 0, 50, true) : [] as $contenu => $niveaux) {
+            foreach (\is_array($niveaux) ? \array_slice($niveaux, 0, Difficultes::NIVEAUX_MAX) : [] as $niveau) {
+                if (\is_string($niveau) && mb_strlen($niveau) <= 30) {
+                    $cles[] = self::cle($interactif, mb_substr((string) $contenu, 0, 100), $niveau);
+                }
+            }
+        }
+
+        return $cles;
+    }
+
+    private static function cle(string $interactif, string $contenu, string $niveau): string
+    {
+        return "$interactif/$contenu/$niveau";
+    }
+
+    /** Contenu joué à cette étape : la valeur du `champ` de la fiche ; '' sans `champ`, ou s'il y en a plusieurs. */
+    private static function contenu(ParcoursInteractif $etape): string
+    {
+        $champ = self::declaree($etape->getInteractif()->getConfigSchema() ?? [])['champ'] ?? null;
+        $valeurs = \is_string($champ) ? array_values(array_unique(self::valeurs($etape->getEffectiveConfig(), explode('.', $champ)))) : [];
+
+        return 1 === \count($valeurs) ? $valeurs[0] : '';
     }
 
     /**
      * Fiche livrée par le jeu pour la configuration de cette étape, sans les réglages du musée. Déclaration absente ou qui
      * n'est plus acceptée : rien.
      *
-     * @return array{sousTitre: ?string, duree: ?string, texte: ?string, image: ?array{adresse: string, texteAlternatif: string}, etapes: list<array{titre: string, texte: ?string, image: ?array{adresse: string, texteAlternatif: string}}>, arrivee: ?array{titre: string, texte: ?string, image: ?array{adresse: string, texteAlternatif: string}}}
+     * @return array{sousTitre: ?string, duree: ?string, texte: ?string, image: ?array{adresse: string, texteAlternatif: string}, etapes: list<array<string, mixed>>, arrivee: ?array<string, mixed>, niveaux: array<string, array{texte: ?string, image: ?array{adresse: string, texteAlternatif: string}}>}
      */
     public function livree(ParcoursInteractif $etape): array
     {
@@ -89,14 +173,14 @@ final class Fiches
             $fiche = [];
         }
         if (isset($fiche['champ'])) {
-            $valeurs = array_values(array_unique(self::valeurs($etape->getEffectiveConfig(), explode('.', $fiche['champ']))));
             // Plusieurs contenus dans la même étape : aucune version ne les dit tous, la fiche commune reste
-            $fiche = array_replace($fiche, 1 === \count($valeurs) ? $fiche['versions'][$valeurs[0]] ?? [] : []);
+            $fiche = array_replace($fiche, $fiche['versions'][self::contenu($etape)] ?? []);
         }
         $dossier = $this->medias->adresseDossier($etape->getInteractif());
         $image = static fn (?array $image): ?array => null === $image || null === $dossier ? null
             : ['adresse' => $dossier.$image['fichier'], 'texteAlternatif' => trim($image['texteAlternatif'] ?? '')];
-        $bloc = static fn (array $bloc): array => ['titre' => trim($bloc['titre']), 'texte' => trim($bloc['texte']), 'image' => $image($bloc['image'] ?? null)];
+        $bloc = static fn (array $bloc): array => ['titre' => trim($bloc['titre']), 'texte' => trim($bloc['texte']), 'image' => $image($bloc['image'] ?? null)]
+            + array_intersect_key($bloc, ['niveau' => 0, 'apres' => 0]);
         $texte = static fn (string $cle): ?string => trim($fiche[$cle] ?? '') ?: null;
 
         return [
@@ -106,6 +190,7 @@ final class Fiches
             'image' => $image($fiche['image'] ?? null),
             'etapes' => array_map($bloc, $fiche['etapes'] ?? []),
             'arrivee' => isset($fiche['arrivee']) ? $bloc($fiche['arrivee']) : null,
+            'niveaux' => array_map(static fn (array $n): array => ['texte' => trim($n['texte'] ?? '') ?: null, 'image' => $image($n['image'] ?? null)], $fiche['niveaux'] ?? []),
         ];
     }
 
@@ -131,6 +216,9 @@ final class Fiches
         if (\is_array($fiche['arrivee'] ?? null)) {
             $fiche['arrivee'] = $propre($fiche['arrivee']);
         }
+        if (\is_array($fiche['niveaux'] ?? null)) {
+            $fiche['niveaux'] = $propre(array_map(static fn (mixed $n): mixed => \is_array($n) ? $propre($n) : $n, $fiche['niveaux']));
+        }
 
         return $propre($fiche ?? []) ?: null;
     }
@@ -144,9 +232,10 @@ final class Fiches
     public function erreurs(mixed $fiche, ParcoursInteractif $etape): array
     {
         if (!self::estObjet($fiche)) {
-            return ['' => 'Une fiche est un objet { sousTitre, duree, texte, etapes, arrivee }.'];
+            return ['' => 'Une fiche est un objet { sousTitre, duree, texte, etapes, arrivee, niveaux }.'];
         }
-        $erreurs = self::clesInconnues($fiche, [...array_keys(self::AFFICHE), 'etapes', 'arrivee'], '') + self::erreursDesTextes($fiche, self::AFFICHE, '');
+        $erreurs = self::clesInconnues($fiche, [...array_keys(self::AFFICHE), 'etapes', 'arrivee', 'niveaux'], '') + self::erreursDesTextes($fiche, self::AFFICHE, '')
+            + self::erreursDesNiveaux($fiche['niveaux'] ?? [], self::idsDesNiveaux($etape->getInteractif()->getConfigSchema() ?? []), 'niveaux', ['texte']);
         $livree = $this->livree($etape);
         $etapes = $fiche['etapes'] ?? [];
         if (!\is_array($etapes) || !array_is_list($etapes) || \count($etapes) > self::ETAPES_MAX) {
@@ -205,8 +294,8 @@ final class Fiches
             return [];
         }
         $fiche = $schema['x-navinum']['fiche'];
-        $contenu = [...array_keys(self::AFFICHE), 'image', 'etapes', 'arrivee'];
-        $erreurs = self::erreursLivrees($fiche, [...$contenu, 'champ', 'versions'], '');
+        $contenu = [...array_keys(self::AFFICHE), 'image', 'etapes', 'arrivee', 'niveaux'];
+        $erreurs = self::erreursLivrees($fiche, [...$contenu, 'champ', 'versions'], '', self::idsDesNiveaux($schema));
         if (\is_array($fiche) && (isset($fiche['champ']) || isset($fiche['versions']))) {
             $erreurs += self::erreursDesVersions($schema, $fiche, $contenu);
         }
@@ -230,6 +319,9 @@ final class Fiches
             $blocs = ['' => $contenu, 'arrivee.' => $contenu['arrivee'] ?? []];
             foreach ($contenu['etapes'] ?? [] as $i => $etape) {
                 $blocs["etapes[$i]."] = $etape;
+            }
+            foreach ($contenu['niveaux'] ?? [] as $id => $niveau) {
+                $blocs["niveaux.$id."] = $niveau;
             }
             foreach ($blocs as $champ => $bloc) {
                 if (isset($bloc['image'])) {
@@ -343,7 +435,38 @@ final class Fiches
                 $erreurs["versions.$valeur"] = \sprintf('« %s » n\'est pas une valeur du champ « %s ».', $valeur, $champ);
                 continue;
             }
-            $erreurs += self::erreursLivrees($version, $contenu, "versions.$valeur.");
+            $erreurs += self::erreursLivrees($version, $contenu, "versions.$valeur.", self::idsDesNiveaux($schema));
+        }
+
+        return $erreurs;
+    }
+
+    /** @return list<string> niveaux de difficulté déclarés par le jeu */
+    private static function idsDesNiveaux(array $schema): array
+    {
+        return array_column(Difficultes::declaration($schema)['niveaux'] ?? [], 'id');
+    }
+
+    /**
+     * @param list<string> $ids  niveaux déclarés par le jeu
+     * @param list<string> $cles clés acceptées pour un niveau
+     *
+     * @return array<string, string>
+     */
+    private static function erreursDesNiveaux(mixed $niveaux, array $ids, string $ou, array $cles): array
+    {
+        if (!self::estObjet($niveaux)) {
+            return [$ou => 'Un objet est attendu : une phrase par niveau de difficulté.'];
+        }
+        $erreurs = [];
+        foreach ($niveaux as $id => $niveau) {
+            if (!\in_array((string) $id, $ids, true)) {
+                $erreurs["$ou.$id"] = \sprintf('« %s » n\'est pas un niveau de difficulté du jeu.', $id);
+            } elseif (!self::estObjet($niveau)) {
+                $erreurs["$ou.$id"] = \sprintf('Un objet { %s } est attendu.', implode(', ', $cles));
+            } else {
+                $erreurs += self::clesInconnues($niveau, $cles, "$ou.$id.") + self::erreursDesTextes($niveau, self::NIVEAU, "$ou.$id.") + self::erreursDImageLivree($niveau, "$ou.$id.");
+            }
         }
 
         return $erreurs;
@@ -351,15 +474,17 @@ final class Fiches
 
     /**
      * @param list<string> $cles
+     * @param list<string> $ids  niveaux de difficulté déclarés par le jeu
      *
      * @return array<string, string>
      */
-    private static function erreursLivrees(mixed $fiche, array $cles, string $prefixe): array
+    private static function erreursLivrees(mixed $fiche, array $cles, string $prefixe, array $ids): array
     {
         if (!self::estObjet($fiche)) {
             return [rtrim($prefixe, '.') => \sprintf('Un objet est attendu (%s).', implode(', ', $cles))];
         }
-        $erreurs = self::clesInconnues($fiche, $cles, $prefixe) + self::erreursDesTextes($fiche, self::AFFICHE, $prefixe) + self::erreursDImageLivree($fiche, $prefixe);
+        $erreurs = self::clesInconnues($fiche, $cles, $prefixe) + self::erreursDesTextes($fiche, self::AFFICHE, $prefixe) + self::erreursDImageLivree($fiche, $prefixe)
+            + self::erreursDesNiveaux($fiche['niveaux'] ?? [], $ids, $prefixe.'niveaux', ['texte', 'image']);
         $etapes = $fiche['etapes'] ?? [];
         if (!\is_array($etapes) || !array_is_list($etapes) || \count($etapes) > self::ETAPES_MAX) {
             $erreurs[$prefixe.'etapes'] = \sprintf('Le chemin a de 0 à %d étapes.', self::ETAPES_MAX);
@@ -378,7 +503,12 @@ final class Fiches
                 $erreurs[$ou] = 'Un objet { titre, texte, image } est attendu.';
                 continue;
             }
-            $erreurs += self::clesInconnues($bloc, ['titre', 'texte', 'image'], "$ou.") + self::erreursDesTextes($bloc, self::ETAPE, "$ou.", true) + self::erreursDImageLivree($bloc, "$ou.");
+            $erreurs += self::clesInconnues($bloc, ['titre', 'texte', 'image', 'niveau', 'apres'], "$ou.") + self::erreursDesTextes($bloc, self::ETAPE, "$ou.", true) + self::erreursDImageLivree($bloc, "$ou.");
+            foreach (['niveau', 'apres'] as $cle) {
+                if (isset($bloc[$cle]) && !\in_array($bloc[$cle], $ids, true)) {
+                    $erreurs["$ou.$cle"] = 'L\'« id » d\'un niveau de difficulté du jeu est attendu.';
+                }
+            }
         }
 
         return $erreurs;

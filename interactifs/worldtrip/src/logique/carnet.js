@@ -30,6 +30,8 @@
  * destinations). Seuls les réglages (`options`) sont communs. Le jeu ne lit que la ville ouverte ; les autres
  * (`autresVilles`) sont réécrites telles quelles, borner() excepté. Une mémoire d'avant ne décrit qu'une ville, celle que
  * `carnet.lieux` désigne : elle lui est attribuée, même si une autre est ouverte, ou ignorée si aucune n'y figure.
+ * `finis` (#706, dans chaque ville, sans changer de version) : niveaux de difficulté finis, répétés pour le portail dans `niveauxFinis`
+ * { ville: [niveaux] }, la seule clé que Navinum lit ; absent : aucun.
  * `position` (#687, dans chaque ville, sans changer de version) : où reprendre, src/logique/position.js ; absente : au départ.
  * Version 1 (lot 1, #373) relue : { version: 1, carnet: { lieux: ['marche'], objets: ['objet1', 'objet2'] } }.
  */
@@ -201,9 +203,9 @@ export function estRecente(memoire, voyage, maintenant) {
 /**
  * { carnet, destination, position, options, missions, voyage, dernierNiveau, autresVilles } → objet à écrire par api.memoire.ecrire(),
  * sous TAILLE_MEMOIRE. `voyage` : celui de la ville ouverte (sans lui, seuls les réglages et les autres villes sont écrits).
- * `maintenant` (Date.now()) : date l'écriture (estRecente()).
+ * `maintenant` (Date.now()) : date l'écriture (estRecente()). `finis` : niveaux finis dans la ville ouverte (#706).
  */
-export function memoireAEcrire({ carnet, destination, position = null, options, missions, voyage = [], dernierNiveau = null, autresVilles = {} }, maintenant = null) {
+export function memoireAEcrire({ carnet, destination, position = null, options, missions, voyage = [], dernierNiveau = null, autresVilles = {}, finis = [] }, maintenant = null) {
     const ville = cleVille(voyage);
     const ouverte = {
         destination,
@@ -213,11 +215,14 @@ export function memoireAEcrire({ carnet, destination, position = null, options, 
         },
         missions: suiviAEcrire(missions ?? { reussies: [], enCours: null }),
         niveau: dernierNiveau,
+        ...(finis.length ? { finis: [...finis] } : {}),
         ...(position ? { position: positionAEcrire(position) } : {}),
         ...(maintenant === null ? {} : { quand: enMinutes(maintenant) }),
     };
     // La ville ouverte en dernier : borner() raccourcit les autres d'abord
-    return borner({ version: VERSION, options: { ...options }, villes: { ...autresVilles, ...(ville ? { [ville]: ouverte } : {}) } }, TAILLE_MEMOIRE);
+    const villes = { ...autresVilles, ...(ville ? { [ville]: ouverte } : {}) };
+    const niveauxFinis = Object.fromEntries(Object.entries(villes).map(([v, p]) => [v, liste(objet(p).finis)]).filter(([, f]) => f.length));
+    return borner({ version: VERSION, options: { ...options }, ...(Object.keys(niveauxFinis).length ? { niveauxFinis } : {}), villes }, TAILLE_MEMOIRE);
 }
 
 /** Progression d'une première visite (#696) ; réglages et autres villes sont ceux du jeu. */
@@ -239,11 +244,13 @@ function reunirVille(joueur, visite) {
         return Array.from({ length: Math.max(x.length, y.length) }, (_, i) => bits(x[i]) | bits(y[i])); // MAX_LIEUX bits : tient en 32
     };
     const nouveaux = masques('nouveaux');
+    const finis = [...new Set([...liste(a.finis), ...liste(b.finis)])];
     return {
         ...b, ...a,
         carnet: { lieux: ensemble('lieux'), objets: ensemble('objets'), decouverts: masques('decouverts'), ...(nouveaux.some(Boolean) ? { nouveaux } : {}) },
         missions: reunirSuivis(a.missions, b.missions),
         niveau: a.niveau ?? b.niveau ?? null,
+        ...(finis.length ? { finis } : {}),
         ...(b.position ?? a.position ? { position: b.position ?? a.position } : {}),
     };
 }

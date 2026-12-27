@@ -7,6 +7,15 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.116.0] - 2026-12-27
+
+### Added
+- `api.difficultes.proposes()` et `declaration()` : `description` et `image` de chaque niveau sont celles de l'étape lancée (#706) : la phrase du
+  musée, sinon celle que le jeu livre pour ce contenu (`x-navinum.fiche.niveaux`), sinon la `description` déclarée. `image` vaut null sans fiche.
+- `niveaux` (`{ id: { texte, image } }`) dans le contexte de lancement.
+- `niveauxFinis`, clé facultative de `api.memoire`, la seule que Navinum lit : `{ contenu: [id des niveaux finis] }`. Le portail retire alors
+  « S'ouvre quand le niveau 1 est fini » du chemin de la fiche. `api.portail.progression()` : `niveauxFinis`.
+
 ## [0.115.0] - 2026-12-27
 
 ### Added

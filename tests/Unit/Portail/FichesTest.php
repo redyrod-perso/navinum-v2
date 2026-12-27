@@ -15,9 +15,11 @@ use PHPUnit\Framework\TestCase;
 final class FichesTest extends TestCase
 {
     /** @param array<string, mixed> $fiche */
-    private static function schema(mixed $fiche): array
+    private static function schema(mixed $fiche, bool $niveaux = false): array
     {
-        return ['type' => 'object', 'x-navinum' => ['fiche' => $fiche], 'properties' => [
+        $difficultes = $niveaux ? ['difficultes' => ['niveaux' => [['id' => 'facile', 'nom' => 'Facile'], ['id' => 'complet', 'nom' => 'Complet']]]] : [];
+
+        return ['type' => 'object', 'x-navinum' => ['fiche' => $fiche] + $difficultes, 'properties' => [
             'theme' => ['type' => 'string', 'title' => 'Thème', 'enum' => ['mer', 'terre']],
             'lieux' => ['type' => 'array', 'title' => 'Lieux', 'items' => ['$ref' => '#/definitions/lieu']],
         ], 'definitions' => ['lieu' => ['type' => 'object', 'properties' => ['nom' => ['type' => 'string', 'title' => 'Nom']]]]];
@@ -68,6 +70,39 @@ final class FichesTest extends TestCase
     {
         $this->assertStringContainsString($message, implode(' ; ', Fiches::erreursDuSchema(self::schema($fiche))));
         $this->assertStringContainsString($message, implode(' ; ', ConfigSchema::erreursDuSchema(self::schema($fiche))));
+    }
+
+    /** #706 : étapes liées à un niveau de difficulté, phrase et image de chaque niveau. */
+    public function testNiveauxDeDifficulte(): void
+    {
+        $image = ['fichier' => 'fiche/a.webp'];
+        $etape = ['titre' => 'x', 'texte' => 'x'];
+        $fiche = ['etapes' => [['niveau' => 'facile'] + $etape, ['niveau' => 'complet', 'apres' => 'facile'] + $etape], 'niveaux' => ['facile' => ['texte' => 'Court.', 'image' => $image], 'complet' => []]];
+        $this->assertSame([], ConfigSchema::erreursDuSchema(self::schema($fiche + ['champ' => 'theme', 'versions' => ['mer' => $fiche]], true)));
+        foreach ([
+            'x-navinum.fiche.etapes[0].apres : L\'« id »' => ['etapes' => [['apres' => 'expert'] + $etape]],
+            'x-navinum.fiche.arrivee.niveau : L\'« id »' => ['arrivee' => ['niveau' => ['facile']] + $etape],
+            'x-navinum.fiche.niveaux.expert : « expert »' => ['niveaux' => ['expert' => ['texte' => 'x']]],
+            'x-navinum.fiche.niveaux : Un objet' => ['niveaux' => 'x'],
+            'x-navinum.fiche.niveaux.facile : Un objet' => ['niveaux' => ['facile' => 'x']],
+            'x-navinum.fiche.niveaux.facile.texte : Un texte de 200' => ['niveaux' => ['facile' => ['texte' => str_repeat('a', 201)]]],
+            'x-navinum.fiche.niveaux.facile.nom : Clé inconnue' => ['niveaux' => ['facile' => ['nom' => 'x']]],
+            'x-navinum.fiche.versions.mer.niveaux.facile.image.fichier' => ['champ' => 'theme', 'versions' => ['mer' => ['niveaux' => ['facile' => ['image' => ['fichier' => '../a.webp']]]]]],
+        ] as $message => $refusee) {
+            $this->assertStringContainsString($message, implode(' ; ', Fiches::erreursDuSchema(self::schema($refusee, true))));
+        }
+        $this->assertNotSame([], Fiches::erreursDuSchema(self::schema($fiche)), 'jeu sans niveaux');
+        $this->assertSame(['niveaux' => ['facile' => ['texte' => 'a']]], Fiches::nettoyer(['niveaux' => ['facile' => ['texte' => ' a '], 'complet' => ['texte' => '']]]));
+    }
+
+    /** La mémoire du joueur vient de son navigateur : ce qui n'a pas la bonne forme est ignoré. */
+    public function testNiveauxFinisDeLaMemoire(): void
+    {
+        $this->assertSame(['i/port/facile', 'i//facile', 'i//complet'], Fiches::niveauxFinis('i', ['niveauxFinis' => ['port' => ['facile', 3, ['x'], str_repeat('a', 31)], '' => ['facile', 'complet'], 'x' => 'facile'], 'autre' => 1]));
+        foreach ([[], ['niveauxFinis' => 'x'], ['niveauxFinis' => null], ['niveauxFinis' => [[]]]] as $etat) {
+            $this->assertSame([], Fiches::niveauxFinis('i', $etat));
+        }
+        $this->assertCount(50, Fiches::niveauxFinis('i', ['niveauxFinis' => array_fill(0, 999, ['facile'])]));
     }
 
     public function testReglagesVidesRetires(): void

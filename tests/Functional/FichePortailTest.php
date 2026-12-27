@@ -200,6 +200,76 @@ final class FichePortailTest extends WebTestCase
         $this->assertSame('Commun.', $this->fiche()['texte']);
     }
 
+    /** #706 : une étape par niveau, fermée tant que la mémoire du joueur ne dit pas le niveau d'avant fini ; phrases au lancement du jeu. */
+    public function testNiveauxDeDifficulte(): void
+    {
+        $livrer = function (array $proposes): void {
+            $bloc = ['texte' => 'x'];
+            $this->livrer([
+                'etapes' => [['titre' => 'Court', 'niveau' => 'facile'] + $bloc, ['titre' => 'Long', 'niveau' => 'complet', 'apres' => 'facile'] + $bloc],
+                'arrivee' => ['titre' => 'Fin', 'niveau' => 'complet'] + $bloc,
+                'champ' => 'themes.libelle', 'versions' => ['Thème de test' => ['niveaux' => ['facile' => ['texte' => 'Du jeu.', 'image' => ['fichier' => 'logo.jpg']], 'complet' => ['texte' => 'Tout.']]]],
+            ]);
+            $schema = json_decode((string) $this->jeu()->getVariable(), true);
+            $schema['x-navinum']['difficultes'] = ['niveaux' => [['id' => 'facile', 'nom' => 'Facile'], ['id' => 'complet', 'nom' => 'Complet']]];
+            $this->jeu()->setVariable(json_encode($schema));
+            $this->etape()->setConfig(['niveauxProposes' => $proposes] + $this->etape()->getConfig());
+            $this->em()->flush();
+        };
+        $livrer(['facile', 'complet']);
+        $cle = $this->jeu()->getId().'/Thème de test/facile';
+        $fiche = $this->fiche();
+        $this->assertArrayNotHasKey('verrou', $fiche['etapes'][0]);
+        $this->assertSame(['cle' => $cle, 'texte' => 'S\'ouvre quand le niveau 1 est fini'], $fiche['etapes'][1]['verrou']);
+        $page = $this->client->request('GET', self::PAGE);
+        $this->assertSame([$cle], $page->filter('.portail-fiche-chemin .portail-fiche-verrou')->extract(['data-verrou']));
+
+        // Phrase du musée, sinon du jeu : données au jeu par son lancement
+        $this->regler(['niveaux' => ['facile' => ['texte' => 'Du musée.']]]);
+        $this->client->request('POST', '/api/portail/etapes/'.$this->etape->getId().'/lancer');
+        parse_str((string) parse_url(json_decode((string) $this->client->getResponse()->getContent(), true)['url'], \PHP_URL_QUERY), $adresse);
+        $this->client->request('GET', '/api/launch/'.$adresse['nv']);
+        $niveaux = json_decode((string) $this->client->getResponse()->getContent(), true)['niveaux'];
+        $this->assertSame(['Du musée.', 'Tout.', null], [$niveaux['facile']['texte'], $niveaux['complet']['texte'], $niveaux['complet']['image']]);
+        $this->assertStringEndsWith('/logo.jpg', $niveaux['facile']['image']['adresse']);
+
+        // Le joueur a fini le premier niveau : la progression donne la clé du verrou
+        $this->client->jsonRequest('POST', '/api/visiteur/invite', ['pseudo' => 'Lia']);
+        $entetes = ['HTTP_AUTHORIZATION' => 'Bearer '.json_decode((string) $this->client->getResponse()->getContent(), true)['token']];
+        $finis = function () use ($entetes): array {
+            $this->client->request('GET', '/api/visiteur/moi/progression', server: $entetes);
+
+            return json_decode((string) $this->client->getResponse()->getContent(), true)['niveauxFinis'];
+        };
+        $this->assertSame([], $finis());
+        $this->client->jsonRequest('PUT', '/api/visiteur/moi/memoire/'.$this->jeu()->getId(), ['etat' => ['niveauxFinis' => ['Thème de test' => ['facile']]]], $entetes);
+        $this->assertResponseIsSuccessful();
+        $this->assertSame([$cle], $finis());
+
+        // Niveaux que le musée ne propose pas : ni leur étape, ni un verrou que rien n'ouvrirait
+        $livrer(['facile']);
+        $this->assertSame([['Court'], null], [array_column($this->fiche()['etapes'], 'titre'), $this->fiche()['arrivee']]);
+        $livrer(['complet']);
+        $fiche = $this->fiche();
+        $this->assertSame(['Long'], array_column($fiche['etapes'], 'titre'));
+        $this->assertArrayNotHasKey('verrou', $fiche['etapes'][0]);
+
+        // Réglage de l'admin
+        $livrer(['facile', 'complet']);
+        $this->login($this->client);
+        $adresse = '/admin/parcours/'.$this->etape->getParcours()->getId().'/interactifs/'.$this->etape->getId().'/fiche';
+        $page = $this->client->request('GET', $adresse);
+        $this->assertSame('Du musée.', $page->filter('#fiche_niveaux_facile_texte')->text());
+        $this->assertStringContainsString('Texte du jeu : « Tout. »', $page->filter('#fiche-form')->text());
+        $this->client->submit($page->selectButton('Enregistrer')->form(), ['fiche[niveaux][facile][texte]' => '', 'fiche[niveaux][complet][texte]' => '<b>x</b>']);
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSame(['#fiche_niveaux_complet_texte'], $this->client->getCrawler()->filter('.alert-danger li a')->extract(['href']));
+        $this->client->submit($this->client->request('GET', $adresse)->selectButton('Enregistrer')->form(), ['fiche[niveaux][facile][texte]' => '', 'fiche[niveaux][complet][texte]' => 'Partout.']);
+        $this->assertResponseRedirects($adresse);
+        $this->em()->clear();
+        $this->assertSame(['niveaux' => ['complet' => ['texte' => 'Partout.']]], $this->etape()->getFiche());
+    }
+
     public function testPageDuPortail(): void
     {
         $this->livrer(['etapes' => [['titre' => 'Un & deux', 'texte' => 'a < b', 'image' => ['fichier' => 'logo.jpg']]] + self::LIVREE['etapes']] + self::LIVREE);

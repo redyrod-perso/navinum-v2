@@ -86,6 +86,11 @@
     <h2 class="h5 mt-4">Arrivée</h2>
     <p class="small text-secondary">Facultative : ce que l'on gagne au bout du chemin. Son image est montrée en petit, entière.</p>
     {{ f.etape(form.arrivee, livree.arrivee) }}
+    {% if form.niveaux is defined %}
+    <h2 class="h5 mt-4">Niveaux de difficulté</h2>
+    <p class="small text-secondary">Une phrase par niveau, montrée dans le jeu quand le joueur choisit le sien, et pas dans l'aperçu.</p>
+    {% for id, niveau in form.niveaux %}{{ f.champ(niveau.texte, livree.niveaux[id].texte|default(null)) }}{% endfor %}
+    {% endif %}
     <div class="barre border-top pt-3 pb-2 d-flex flex-wrap align-items-center gap-2">
         <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg" aria-hidden="true"></i> Enregistrer</button>
         <a class="btn btn-outline-secondary d-inline-flex align-items-center" href="{{ path('admin_parcours_show', {id: parcours.id}) }}">Annuler</a>

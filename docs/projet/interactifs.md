@@ -515,6 +515,8 @@ niveaux, ce qu'ils changent est l'affaire de l'interactif.
   - `options.difficulte` reste une option libre : ni contrôlée, ni liée à ce niveau.
 - **Gamification** (#571) : variable `difficulte` des règles, niveau de la partie pour un événement de `scoreSession`,
   valeur déclarée et bornée aux niveaux du placement pour les autres. Détail : `docs/projet/gamification.md`.
+- **Phrase et image par contenu** (#706) : `x-navinum.fiche.niveaux`, réglable par étape ; transmises au lancement (`niveaux`), voir `kit-developpeur.md`,
+  « Fiche du portail ».
 - **Librairie** (#572) : `api.difficultes` applique à la configuration chargée les mêmes règles que `proposes()` et
   `defaut()` ci-dessus (à changer des deux côtés) ; `partie.regler({ difficulte, figer })`, `partie.figerDifficulte()`
   et `etat.difficulte`. Tests : `library.test.cjs` (#572).

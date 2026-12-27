@@ -80,7 +80,15 @@
 .wt-niveau__duree { color: var(--nv-texte-doux); }
 .wt-niveau__texte { flex: 1 0 100%; margin-top: var(--nv-esp-1); color: var(--nv-texte-doux); }
 .wt-niveau__detail > summary { min-height: 44px; display: flex; align-items: center; gap: var(--nv-esp-1); padding-inline: var(--nv-esp-3); cursor: pointer; }
-.wt-niveau__detail > ul { margin: 0; padding: 0 var(--nv-esp-3) var(--nv-esp-3) var(--nv-esp-5); display: grid; gap: var(--nv-esp-1); }
+.wt-niveau__detail > dl { margin: 0; padding: 0 var(--nv-esp-3) var(--nv-esp-3); }
+.wt-niveau__detail dt { font-weight: var(--nv-graisse-forte); }
+.wt-niveau__detail dt:not(:first-child) { margin-top: var(--nv-esp-2); }
+.wt-niveau__detail dd { margin: 2px 0 0; }
+/* Image du niveau (#706), d'un bord à l'autre de la carte ; sa place est là avant qu'elle arrive */
+.wt-niveau { overflow: hidden; }
+.wt-niveau__image { display: block; flex: none; width: calc(100% + 2 * var(--nv-esp-3)); height: 96px; margin: calc(-1 * var(--nv-esp-2)) calc(-1 * var(--nv-esp-3)) var(--nv-esp-2); object-fit: cover; background: var(--nv-surface); }
+@media (max-height: 500px) { .wt-niveau__image { height: 64px; } } /* paysage : le nom du niveau reste à l'écran */
+.wt-niveau--ferme .wt-niveau__image { filter: grayscale(1) brightness(0.55); }
 /* Triangle des blocs dépliables (le summary en flex perd celui du navigateur) */
 .wt-chargement summary::before { content: "▸"; transition: transform var(--nv-duree-rapide); }
 .wt-chargement details[open] > summary::before { transform: rotate(90deg); }

@@ -221,6 +221,8 @@ export default class extends Controller {
         const { action, nouvelle } = boutonsJeu(etat, Boolean(this.partieOuverte));
         this.ecrire(this.actionTarget, action);
         this.nouvelleTarget.hidden = !nouvelle;
+        const finis = this.progression?.niveauxFinis ?? [];
+        this.cheminTarget.querySelectorAll('[data-verrou]').forEach((verrou) => { verrou.hidden = finis.includes(verrou.dataset.verrou); });
     }
 
     /**

@@ -2277,7 +2277,7 @@ Le niveau se choisit sur l'écran de chargement, sous la barre, pendant que le d
 
 | Qui | Ce qu'il voit | « Entrer » |
 |---|---|---|
-| Seul | une carte par niveau proposé (nom, durée, phrase, « Voir le détail » ; fermé ou « Terminé », #697) ; coché : le premier niveau ouvert pas encore fini à partir du dernier joué, sinon celui du musée | décor chargé : joue le niveau coché |
+| Seul | une carte par niveau proposé (image et phrase de la ville, nom, durée, « Au programme », #706 ; fermé ou « Terminé », #697) ; coché : le premier niveau ouvert pas encore fini à partir du dernier joué, sinon celui du musée | décor chargé : joue le niveau coché |
 | Hôte | les mêmes cartes ; chaque choix part à l'équipe | fige le niveau pour toute la partie, puis entre |
 | Coéquipier | les cartes en lecture seule, le choix de l'hôte en direct (annoncé aux lecteurs d'écran) | une fois le niveau figé : « Niveau choisi par l'hôte : … » |
 | Un seul niveau proposé, destination suivante, page rechargée à plusieurs | une ligne : « Niveau : … » | comme avant |
@@ -2430,7 +2430,7 @@ Des écrans courts, lus pendant que la destination charge (maquette de #531) : t
 - **À plusieurs**, chacun entre dès qu'il a fini ; l'hôte peut choisir le niveau et entrer pendant que les autres lisent. Une
   ligne dit où en est l'équipe (« Tom lit l'écran 2 sur 4 · Déjà sur place : Léa ») : signal `lecture` de la partie, répété toutes
   les 4 s tant que l'écran de chargement est là ; une position reçue vaut « sur place » (`src/logique/lecture.js`).
-- **Images livrées** : captures de Marseille (`public/images/tutoriel/`, 880 px au plus, WebP ; les repères sont en % dans
+- **Images livrées** : captures du jeu sans ville reconnaissable ni nom d'habitant (brume, « Un habitant », #706 ; `public/images/tutoriel/`, 880 px au plus, WebP ; les repères sont en % dans
   `outils/schema.js` : à replacer si une capture est refaite) et un portrait par apparence de personnage
   (`public/images/portraits/<apparence>.webp`), rendu depuis son modèle 3D par `node outils/portraits/portraits.mjs`, à relancer quand
   une apparence ou un modèle change. Le musée peut remplacer chaque image.
@@ -3472,3 +3472,27 @@ Chaque bouton fermait la fenêtre : il fallait retoucher le personnage après «
 - **Dans le code** : `ouvrirPanneau({ dans })` remplace le contenu du volet `dans` sans le fermer ; `panneau.fermer(apres)`.
 - **Tests** : `tests/conversation.test.js` (toutes les missions de toutes les villes, avec et sans tout trouvé, et une ville fictive).
   Manifeste **0.113.0**. Socle et librairie : rien.
+
+## Chaque ville ne montre qu'elle-même (#706)
+
+La fiche, le choix du niveau et le tutoriel parlaient des trois villes à la fois, et les images du tutoriel montraient Marseille.
+
+- **Textes de chaque ville** : `outils/fiches.js` (`TEXTES`), validés par le porteur, à ne pas changer sans lui. `node outils/schema.js` en fait
+  `x-navinum.fiche` du manifeste, une version par scène (`champ` : `destinations.scene`). Le nombre de monuments et la médaille de l'arrivée
+  sont pris dans le plan. Le marché et le village n'ont que l'affiche.
+- **Choix du niveau** : image et phrase de la ville (`fiche.niveaux`, transmises au lancement ; le musée peut changer la phrase de chaque étape),
+  sinon la description du manifeste, qui ne cite aucune ville. « Au programme » (`src/logique/programme.js`) est calculé sur la configuration :
+  missions et personnages, monuments (ceux du niveau d'avant sont comptés, pas répétés), indices, médaille. Le nombre d'indices est un secret du
+  serveur : on dit seulement qu'il y en a.
+- **« S'ouvre quand le niveau 1 est fini »** sur la fiche : le portail le retire d'après `niveauxFinis` { ville: [niveaux] } de la mémoire du
+  joueur, répété depuis `villes[ville].finis` (`src/logique/carnet.js`). Un joueur d'avant #706 le voit disparaître à sa prochaine visite du jeu.
+- **Images** : `public/fiche/<scène>-<sujet>.webp` (1 600 × 1 000), vues provisoires prises dans le jeu. #707 les remplace sous les mêmes noms.
+- **Tests** : `tests/fiche-ville.test.js`, chaque ville du jeu de données et une ville fictive. Manifeste **0.114.0**, librairie **0.116.0**.
+
+### Recette d'une ville : la fiche et le choix du niveau
+
+1. Ajouter la scène à `TEXTES` : affiche, une étape et une phrase par niveau, d'où à où vont les monuments (`du`), textes alternatifs et sujets
+   des trois images. Ne pas y écrire de nombre de monuments ni de nom de médaille.
+2. Poser les trois images dans `public/fiche/` : `<scène>-<sujet>.webp`, 600 Ko au plus (viser 200 Ko). Le titre d'une étape correspond à son image.
+3. `node outils/schema.js`, puis `npm test` : la ville est vérifiée d'office (noms des autres villes, nombres, médailles, personnages présents
+   au niveau dit, images livrées). Sans texte, elle garde la fiche commune, qui ne cite aucune ville.

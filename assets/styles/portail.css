@@ -483,6 +483,8 @@ button.portail-scene-lien:focus-visible { outline: none; border-radius: var(--nv
 .portail-fiche-pas--sans-image .portail-fiche-mots { margin-top: 0; padding-top: 52px; }
 .nv .portail-fiche-pas h3 { margin: 0; font-size: 1.5rem; line-height: 1.15; text-wrap: balance; text-shadow: 0 2px 10px var(--nv-fond-profond); }
 .nv .portail-fiche-pas p { margin: 6px 0 0; line-height: 1.45; white-space: pre-line; }
+.nv .portail-fiche-pas .portail-fiche-verrou { color: var(--nv-or); font-weight: var(--nv-graisse-forte); }
+.portail-fiche-verrou[hidden] { display: none; }
 .portail-fiche-pas--arrivee .portail-fiche-corps { justify-items: center; padding: 54px 20px 0; text-align: center; }
 .portail-fiche-pas--arrivee .portail-fiche-point { left: calc(50% - 12px); }
 .portail-fiche-pas--arrivee p { max-width: 30rem; }

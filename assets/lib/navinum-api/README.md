@@ -783,13 +783,18 @@ celui choisi d'avance. Ce que change un niveau est l'affaire du jeu.
 ```javascript
 await api.configuration.charger();                      // manifeste et configuration : à faire d'abord
 const { niveaux, defaut, choix } = api.difficultes.proposes();
-// niveaux : [{ id, nom, description, duree, details }] ; choix : false s'il n'y a rien à demander au joueur
+// niveaux : [{ id, nom, description, duree, details, image }] ; choix : false s'il n'y a rien à demander au joueur
 const niveau = choix ? await demanderNiveau(niveaux, defaut) : defaut;
 
 api.difficultes.valide(memoire.niveau);                 // niveau encore proposé ici ?
 api.difficultes.declaration();                          // { niveaux, defaut, champs } du manifeste, ou null
 ```
 
+- **Phrase et image de l'étape** (0.116.0, #706) : `description` est la phrase du musée pour cette étape, sinon celle que la fiche du jeu
+  donne pour ce contenu (`x-navinum.fiche.niveaux`), sinon celle de la déclaration ; `image` `{ adresse, texteAlternatif }` ou null.
+- **Niveaux finis** (0.116.0, #706) : un jeu dont les niveaux se suivent range `niveauxFinis` dans son état `api.memoire`, au premier rang :
+  `{ niveauxFinis: { bordeaux: ['niveau-1'] } }` (clé : valeur du `champ` de la fiche, `''` sans `champ`). Le portail sait alors quelle étape
+  du chemin est ouverte. Rien d'autre de la mémoire n'est lu, et cette clé ne donne ni droit ni récompense.
 - **Jeu sans niveaux** : `proposes()` rend `{ niveaux: [], defaut: null, choix: false }`, `declaration()` null.
 - **Mêmes règles que le serveur** : aucun niveau connu dans le réglage, tous sont proposés ; niveau par défaut non
   proposé, le premier proposé le remplace (avertissement dans la console, une fois).

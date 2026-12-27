@@ -202,10 +202,9 @@ test('manifeste : un événement par ville, une médaille unique par ville et pa
             assert.match(condition, new RegExp(`\\b${lireMonuments(planDuNiveau(ville, id)).length} monuments`));
         }
     }
-    // Le détail des niveaux (écran de choix), commun à toutes les villes, cite la médaille de chacune
+    // Le détail des niveaux du manifeste est commun à toutes les villes : il n'en cite aucune (#706 ; celle de la ville est dans « Au programme »)
     for (const { id, details } of niveaux) {
-        const ligne = details.find((d) => d.startsWith('Médaille : '));
-        for (const ville of villes) assert.ok(ligne?.includes(medailleDuPlan(planDuNiveau(ville, id))), `${id} : ${ville.id}`);
+        for (const ville of villes) assert.ok(!details.join(' ').includes(ville.titre) && !details.join(' ').includes(medailleDuPlan(planDuNiveau(ville, id))), `${id} : ${ville.id}`);
     }
 });
 
