@@ -70,7 +70,7 @@
 .wt-niveaux .wt-niveaux__note { margin: 0; padding-inline-start: var(--nv-esp-2); border-inline-start: 3px solid var(--nv-or); }
 .wt-niveau { padding: 0; border-width: 2px; background: var(--nv-surface-haute); transition: border-color var(--nv-duree) var(--nv-courbe); }
 .wt-niveau--choisi { border-color: var(--nv-accent); }
-.wt-niveau__choix { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 var(--nv-esp-2); min-height: 44px; padding: var(--nv-esp-2) var(--nv-esp-3); cursor: pointer; }
+.wt-niveau__choix { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--nv-esp-2); min-height: 44px; padding: var(--nv-esp-2) var(--nv-esp-3); cursor: pointer; }
 .wt-niveau--lecture .wt-niveau__choix { cursor: default; }
 /* Niveau fermé (#697) : bord en tirets, cadenas et raison ; pas seulement une couleur */
 .wt-niveau--ferme { border-style: dashed; background: none; }
@@ -78,10 +78,11 @@
 .wt-niveau .wt-niveau__verrou { display: flex; align-items: center; gap: var(--nv-esp-1); margin: 0; padding-inline: var(--nv-esp-3); font-weight: var(--nv-graisse-forte); }
 .wt-niveau .wt-niveau__verrou[hidden], .wt-niveau__fini[hidden] { display: none; }
 .wt-niveau__verrou svg, .wt-niveau__fini svg { width: 1em; height: 1em; flex: none; }
-.wt-niveau__radio { width: 20px; height: 20px; margin: 0; accent-color: var(--nv-accent); }
-.wt-niveau__nom { font-weight: var(--nv-graisse-forte); }
+.wt-niveau__radio { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--nv-accent); }
+/* La durée passe sous le nom quand elle ne tient pas à côté */
+.wt-niveau__nom { flex: 1 1 auto; max-width: calc(100% - 20px - var(--nv-esp-2)); font-weight: var(--nv-graisse-forte); }
 .wt-niveau__duree { color: var(--nv-texte-doux); }
-.wt-niveau__texte { grid-column: 1 / -1; margin-top: var(--nv-esp-1); color: var(--nv-texte-doux); }
+.wt-niveau__texte { flex: 1 0 100%; margin-top: var(--nv-esp-1); color: var(--nv-texte-doux); }
 .wt-niveau__detail > summary { min-height: 44px; display: flex; align-items: center; gap: var(--nv-esp-1); padding-inline: var(--nv-esp-3); cursor: pointer; }
 .wt-niveau__detail > ul { margin: 0; padding: 0 var(--nv-esp-3) var(--nv-esp-3) var(--nv-esp-5); display: grid; gap: var(--nv-esp-1); }
 /* Triangle des blocs dépliables (le summary en flex perd celui du navigateur) */
