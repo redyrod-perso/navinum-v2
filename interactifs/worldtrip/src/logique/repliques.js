@@ -186,6 +186,12 @@ export const REPLIQUES = {
         'Je t’attends !',
         'Hé, c’est de ce côté !',
     ],
+    /** Il montre le chemin, mais le joueur regarde ailleurs : il l'attend à côté de lui. */
+    tourne: [
+        'C’est {cote} !',
+        'Le chemin est {cote} !',
+        'On va par là, {cote} !',
+    ],
     /** Il est arrivé devant la cible. */
     arrive: [
         'C’est ici : {pnj} !',

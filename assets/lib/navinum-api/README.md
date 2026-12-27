@@ -1378,7 +1378,7 @@ api.bandeau.ecran({ enPartie: true, retour: () => choixDuNiveau() });   // en je
   la librairie le sait par la partie `api.multijoueur` (étape `en_cours`) ; sans partie connue, l'appui maintenu est demandé.
 - **Compte** : XP et avatar, ou « Se connecter » sans joueur. Écran du musée : « Terminer » tant qu'un joueur est en place, ni « Se
   connecter » ni crédits. Le panneau du profil est celui des [coins](#coins-navinum).
-- **Plein écran** : dans la barre quand la page est couchée, dans le panneau du profil quand elle est debout.
+- **Plein écran** : dans la barre, page couchée ou debout. Debout avec « Terminer » (écran du musée), il est dans le panneau du profil.
 - **Mise en page** : la barre est fixe. Le jeu commence dessous avec `--nv-entete-place` (60 px, 52 px sur un téléphone couché, encoche
   comprise) : `padding-top: var(--nv-entete-place)`. La page reçoit `body.nv-avec-entete`. Écrans d'entrée communs : ils laissent la place
   eux-mêmes ; un jeu qui l'a déjà laissée au-dessus d'eux pose `--nv-entree-haut: 0px`.

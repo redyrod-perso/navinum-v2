@@ -120,11 +120,11 @@ export function cercleDuTour(personnage, obstacles, { recul = RECUL_DRONE, sol =
 /**
  * Faut-il faire le tour en entrant dans la ville `ville` (#713) ? Un seul par arrivée. `vue` : dernière ville où le joueur est entré
  * depuis l'ouverture de la page (null : il en est reparti ou l'a recommencée ; undefined : aucune encore, `reprise` dit alors s'il
- * vient de la quitter) ; `replace` : il est remis là où il était ; `duDebut` : il a choisi de repartir du début.
+ * vient de la quitter) ; `replace` : il est remis là où il était.
  */
-export function tourAFaire({ ville, vue, reprise = false, replace = false, duDebut = false }) {
+export function tourAFaire({ ville, vue, reprise = false, replace = false }) {
     if (replace) return false;
-    return duDebut || (vue === undefined ? !reprise : vue !== ville);
+    return vue === undefined ? !reprise : vue !== ville;
 }
 
 /**

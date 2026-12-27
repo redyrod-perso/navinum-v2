@@ -230,6 +230,10 @@ export const villeNeuve = ({ options, autresVilles = {} }) => ({
     carnet: { lieux: [], objets: [], decouverts: [] }, missions: { reussies: [], enCours: null }, destination: 0, position: null, dernierNiveau: null, options, autresVilles,
 });
 
+/** Reste-t-il quelque chose de la ville ouverte : visite, objet, monument, mission, position ? « Continuer » ou « Nouvelle partie » à l'entrée. */
+export const villeCommencee = ({ carnet, missions, position }) => Boolean(
+    carnet.lieux.length || carnet.objets.length || carnet.decouverts.length || missions.reussies.length || missions.enCours || position);
+
 /** Mémoire à écrire pour recommencer la ville ouverte (#696) : elle n'y est plus du tout, tout le reste y est. */
 export const memoireSansLaVille = (etat) => memoireAEcrire({ ...villeNeuve(etat), voyage: [] });
 

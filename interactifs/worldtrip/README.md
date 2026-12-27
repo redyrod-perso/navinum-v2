@@ -415,6 +415,10 @@ Ce n'est pas un bot Navinum : un personnage du jeu animé par la page, sans aucu
   court comme lui (un peu plus vite, pour le rattraper), contourne les obstacles (ligne droite si elle est libre,
   sinon `chemin()` de `trajet.js`). À plus de 15 m, ou coincé 3 s, il réapparaît derrière le joueur, de préférence
   hors du champ de la caméra. Il n'est **jamais un obstacle** pour le joueur.
+- **Lou reste à l'écran quand elle guide** (0.116.0, `montrerLeCote()`) : si le chemin n'est pas du côté que regarde la caméra, elle se tient à côté
+  du joueur, tournée vers le chemin, et dit « C'est à gauche ! » ; il se tourne, elle passe devant. À un coin de rue, elle attend avant de
+  sortir de l'écran. Une parole toutes les 45 s au plus (`CADENCE_GUIDE`), une seule par attente.
+- **Derrière le joueur dans une rue étroite** (0.116.0) : elle règle son pas sur le sien ; avant, elle courait, s'arrêtait et repartait (saccades).
 - **« Où aller ? »** (`choisirCible()`) : depuis #690, la cible de l'objectif courant, la même que la ligne « À faire » ; dans l'ordre, l'endroit où chercher l'objet demandé (`ouChercher`, #673 : « Cherchons par ici » ; s'il
   n'est pas dit : « l'objet reste à trouver »), sinon le lieu de l'étape en cours (repère de mission), sinon le PNJ de
   la prochaine mission conseillée, sinon le plus proche des objets pas encore trouvés et des points d'intérêt pas encore
@@ -3152,7 +3156,8 @@ Trois champs d'étape, facultatifs et **publics** (jamais plus précis que la co
 
 1. Ranger les missions dans l'ordre conseillé : la ligne le suit.
 2. Écrire des consignes de 50 caractères au plus, qui commencent par un verbe ; plus longue, une phrase courte la remplace.
-3. Collecte : `aChercher`, sauf devinette ; `ouChercher` seulement si le texte dit déjà l'endroit.
+3. Collecte : `aChercher`, sauf devinette ; **`ouChercher` toujours** (0.116.0, vérifié par `tests/lou-sait.test.js`) : sans lui, le jeu prend tout objet
+   déjà au carnet pour le bon, et Lou envoie au personnage les mains vides. Un endroit voisin de l'objet (15 m au plus), sinon le sien.
 4. Consigne « Va voir…, puis réponds » : `aVoir`. « Trouve…, puis réponds » : `ouChercher` et `aChercher`.
 5. Donner un nom aux lieux de la carte (`lieux` du plan) près des personnages : la ligne les cite.
 6. Réplique du compagnon (`replique`) : pour une étape « trouver » ou « aller voir », elle n'est dite que tant que cela reste à faire ; elle
@@ -3235,8 +3240,9 @@ portail ou une page rechargée. `src/logique/position.js` (sans DOM), branché d
 - **Toujours à pied** : à bord d'un véhicule ou pendant la photo, la position n'est plus relevée ; on revient à l'arrêt où l'on est monté.
 - **Écrite** avec chaque sauvegarde, toutes les 15 s au plus si le joueur a bougé d'un mètre, et quand la page est cachée ou quittée
   (`api.memoire.ecrire(etat, { keepalive: true })`, librairie 0.110.0). Sans joueur : dans l'attente de l'onglet.
-- **À l'entrée** : « Reprendre où j'en étais », puis « Repartir du début de la ville » (« Repartir du début » sur un téléphone en paysage) ; les
-  cartes des niveaux restent, et un autre niveau ramène « Entrer ». Au retour d'une connexion demandée par le jeu, rien n'est demandé
+- **À l'entrée** (0.116.0) : « Continuer », puis « Nouvelle partie », dès qu'il reste quelque chose de la ville (`villeCommencee()` : visite, objet,
+  monument, mission ou position) ; sinon « Entrer ». « Nouvelle partie » demande confirmation, efface la ville comme « Recommencer cette ville »
+  (XP et médailles gardées), puis y entre. L'ancien « Repartir du début » ne remettait que la position : les objets restaient au carnet. Au retour d'une connexion demandée par le jeu, rien n'est demandé
   (`connexion: true` dans l'attente de l'onglet, ou dans la mémoire d'un invité).
 - **Replacé** : ni tour de drone, ni titre, ni présentation ; « Te revoilà : Porte Cailhau » (lieu nommé le plus proche), puis Lou redit l'objectif.
 - **Revérifiée** (`placeLibre()`) : dans un obstacle, un quartier fermé ou hors des limites, le point libre le plus proche (12 m au plus) ; sinon, le

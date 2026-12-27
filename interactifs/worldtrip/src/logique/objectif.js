@@ -113,7 +113,7 @@ function objectifDeLEtape(destination, mission, rang, marques) {
     if (etape.type === 'collecte') {
         // Endroit connu : l'objet ramassé là est sûrement le bon. Sinon, le jeu ne sait pas : au personnage de le dire
         const action = etape.ouChercher && etape.aChercher ? quiTient(`Rapporte ${etape.aChercher} ${aQui(nom)}`, `Retourne voir ${dansLaPhrase(nom)}`)
-            : quiTient(etape.consigne, `Montre tes objets ${aQui(nom)}`);
+            : etape.ouChercher ? quiTient(etape.consigne, `Retourne voir ${dansLaPhrase(nom)}`) : `Montre tes objets ${aQui(nom)}`;
         return { ...commun, type: 'rapport', action, cible };
     }
     const reponds = `Réponds ${aQui(nom)}`;

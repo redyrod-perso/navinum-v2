@@ -53,7 +53,7 @@
 .wt-chargement__lu > .wt-icone { width: 18px; height: 18px; color: var(--nv-succes); }
 .wt-chargement .wt-chargement__equipe { margin: var(--nv-esp-1) 0 0; font-size: var(--nv-taille-petite); }
 .wt-chargement__entrer { min-height: 44px; min-width: 10rem; }
-.wt-chargement__debut { min-height: 44px; }
+.wt-chargement__nouvelle { min-height: 44px; }
 .wt-chargement__pied > :disabled:not([aria-busy="true"]) { opacity: 0.5; cursor: default; }
 
 /* Niveau de difficulté (#574) : une carte par niveau, ou une ligne quand il n'y a rien à choisir */
@@ -92,7 +92,7 @@
 /* Triangle des blocs dépliables (le summary en flex perd celui du navigateur) */
 .wt-chargement summary::before { content: "▸"; transition: transform var(--nv-duree-rapide); }
 .wt-chargement details[open] > summary::before { transform: rotate(90deg); }
-/* « Reprendre où j'en étais » et « Repartir du début » (#687) */
+/* « Continuer » et « Nouvelle partie » */
 .wt-chargement__pied { display: flex; flex-wrap: wrap; gap: var(--nv-esp-2); }
 /* « Entrer » reste à portée quand les cartes dépassent l'écran */
 .wt-chargement--niveaux .wt-chargement__pied { position: sticky; bottom: 0; padding-block: var(--nv-esp-2); background: var(--nv-fond); }
@@ -1020,8 +1020,7 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
     .wt-chargement:has(> .wt-niveaux:not([hidden])) .wt-chargement__barre { grid-area: 3 / 1; margin-block: var(--nv-esp-1) 0; align-self: end; }
     .wt-chargement:has(> .wt-niveaux:not([hidden])) .wt-chargement__etape { grid-area: 4 / 1; }
     .wt-chargement:has(> .wt-niveaux:not([hidden])) .wt-chargement__pied { grid-area: 3 / 2 / 5 / 3; position: static; padding-block: 0; align-self: center; }
-    .wt-chargement__debut, .wt-chargement__entrer { padding-inline: var(--nv-esp-3); }
-    .wt-chargement__ville { display: none; }
+    .wt-chargement__nouvelle, .wt-chargement__entrer { padding-inline: var(--nv-esp-3); }
     .wt-niveaux { margin-top: var(--nv-esp-1); }
     .wt-niveaux__titre { margin-bottom: var(--nv-esp-1); }
     .wt-niveau__choix { padding-block: var(--nv-esp-1) 0; }

@@ -69,7 +69,7 @@ import { cameraDepart } from './logique/camera.js';
 import { tourAFaire } from './logique/drone.js';
 import {
     cleLieu, compteObjets, decouvertsDe, decouvrir, estRecente, lireMemoire, marquerLus, marquerNouveaux, memoireAEcrire, memoireSansLaVille, mouvementsReduits, radiansParPixel, ramasser,
-    objetsDe, ramassesDe, reunir, villeNeuve, visiter,
+    objetsDe, ramassesDe, reunir, villeCommencee, villeNeuve, visiter,
 } from './logique/carnet.js';
 import {
     destinationsRapides, lieuxDeLaCarte, lieuxDecouverts, lireCarte, lireLieux, pastillesCoequipiers, plaquesProches,
@@ -730,7 +730,7 @@ function majNiveau() {
             return;
         }
     }
-    choix.ecran.reprise(Boolean(positionGardee()));
+    choix.ecran.reprise(!enGroupe() && !appareilPartage() && villeCommencee(jeu));
     // L'hôte avait cliqué « Entrer », mais un autre de ses onglets a figé un autre niveau : il le voit avant d'entrer
     if (choix.entre && vue.pret && vue.id !== avant) {
         choix.entre = false;
@@ -764,7 +764,7 @@ function choisirNiveau(id) {
 async function entrerAuNiveau() {
     const { choix } = jeu;
     choix.entre = true;
-    choix.ecran.occuper(choix.duDebut);
+    choix.ecran.occuper();
     await api.boutons.image(); // l'appui se voit avant tout travail (#689)
     const groupe = niveauDuGroupe();
     if (groupe?.hote && groupe.id && !groupe.figee) {
@@ -819,8 +819,8 @@ async function chargerDestination() {
     let chargement = null;
     try {
         const destination = ici();
-        chargement = ecranChargement(destination, { choisir: choisirNiveau, entrer: entrerAuNiveau, duDebut: () => { jeu.choix.duDebut = true; entrerAuNiveau(); }, revoir: () => montrerTutoriel(jeu.choix, destination) });
-        const choix = { ecran: chargement, fige: false, entre: false, duDebut: false, annonce: null, fixer: null, ouvrir: null, destination: null };
+        chargement = ecranChargement(destination, { choisir: choisirNiveau, entrer: entrerAuNiveau, nouvellePartie, revoir: () => montrerTutoriel(jeu.choix, destination) });
+        const choix = { ecran: chargement, fige: false, entre: false, annonce: null, fixer: null, ouvrir: null, destination: null };
         choix.attente = new Promise((fixer) => { choix.fixer = fixer; });
         jeu.choix = choix;
         majNiveau();
@@ -1067,7 +1067,7 @@ function majDirection(libre) {
 async function ouvrirLaVille(exploration, monde) {
     const { choix } = jeu;
     // Replacé là où il était (#687), sinon au départ
-    const gardee = choix.duDebut ? null : positionGardee();
+    const gardee = positionGardee();
     const place = gardee && monde.reprendre(gardee);
     await monde.chauffer((place ?? ici().scene.depart).angle);
     const voile = el('div', { class: 'wt-app--chargement wt-voile', inert: true, 'aria-hidden': 'true' });
@@ -1121,7 +1121,7 @@ function entrer(exploration, monde, place) {
     // Tour de drone (#670) : un seul par arrivée dans une ville, jamais quand on reprend un voyage à peine quitté (page rechargée)
     const reprise = jeu.reprise && jeu.carnet.lieux.includes(cleLieu(destination));
     jeu.reprise = false;
-    const tour = tourAFaire({ ville: cleLieu(destination), vue: jeu.tourVu, reprise, replace: Boolean(place), duDebut: Boolean(jeu.choix?.duDebut) });
+    const tour = tourAFaire({ ville: cleLieu(destination), vue: jeu.tourVu, reprise, replace: Boolean(place) });
     jeu.tourVu = tour ? null : cleLieu(destination); // vu une fois qu'on reste ici : l'équipe peut repartir aussitôt (plus bas)
     jeu.monde.demarrer(jeu.commandes, jeu.commandes.camera, { tour: tour ? { libre: () => !panneauOuvert() } : null });
     api.bandeau.ecran({ enPartie: true, retour: revenirAuChoix });
@@ -1759,6 +1759,7 @@ function surCompagnon(evenements) {
     const point = jeu.compagnon.guide;
     for (const e of evenements) {
         if (e === 'attend') annoncerCompagnon('attente');
+        if (e === 'tourne') annoncerCompagnon('tourne', { cote: direCote(jeu.monde.etat, jeu.commandes.camera.etat().lacet, jeu.monde.compagnon.etat.regard) });
         if (e === 'arrive' && point) annoncerCompagnon(point.type === 'recherche' ? 'arriveRecherche' : 'arrive', { pnj: libelle(point) });
         if (e === 'fin') jeu.compagnon.guide = null;
         if (e === 'perdu') {
@@ -3051,9 +3052,8 @@ function villeARecommencer() {
     return { texte: jeu.voyage.length > 1 ? 'Recommencer ce voyage' : 'Recommencer cette ville', ouvrir: recommencerVille };
 }
 
-function recommencerVille() {
+function demanderARecommencer(surFermer) {
     const mission = missionEnCours()?.titre ?? null;
-    avantPanneau();
     ouvrirRecommencer({
         nom: jeu.voyage.map((d) => d.titre).filter(Boolean).join(', ') || etatLocal.nom,
         mission,
@@ -3063,11 +3063,33 @@ function recommencerVille() {
             'La ville n’a pas été effacée.', e?.code ? erreurs.decrire(e).message : e.message,
             mission && !jeu.missions.enCours ? `La mission « ${mission} » est à reprendre au début.` : '',
         ].filter(Boolean).join(' '),
-        surFermer: (fait) => {
-            apresPanneau();
-            if (fait) villeRecommencee();
-            else if (jeu.monde && !jeu.sessionPerdue) menu({ retour: 'ville' });
-        },
+        surFermer,
+    });
+}
+
+function recommencerVille() {
+    avantPanneau();
+    demanderARecommencer((fait) => {
+        apresPanneau();
+        if (fait) villeRecommencee();
+        else if (jeu.monde && !jeu.sessionPerdue) menu({ retour: 'ville' });
+    });
+}
+
+/** « Nouvelle partie » de l'écran d'entrée : la ville est effacée comme depuis le menu, puis on y entre aussitôt. */
+function nouvellePartie() {
+    const { choix } = jeu;
+    demanderARecommencer((fait) => {
+        if (!fait || jeu.choix !== choix) return;
+        if (choix.fige) { // aucun niveau à choisir : le décor est déjà préparé sans les objets ramassés
+            window.location.reload();
+            return;
+        }
+        const { niveau } = jeu;
+        remettreANeuf();
+        jouerAuNiveau(verrouIci(niveau) ? niveauALArrivee(jeu.niveaux, null, 0, []) : niveau);
+        majNiveau();
+        entrerAuNiveau();
     });
 }
 
@@ -3096,14 +3118,19 @@ async function effacerLaVille() {
 /** Ville effacée : écran de chargement et choix du niveau, comme à la première visite. */
 function villeRecommencee() {
     quitterLaScene();
+    remettreANeuf();
+    jouerAuNiveau(niveauALArrivee(jeu.niveaux, null, 0, []));
+    annoncer('Ville effacée. Ton voyage recommence.');
+    chargerDestination();
+}
+
+/** Plus rien de la ville effacée dans le jeu ; sauver() écrit de nouveau. */
+function remettreANeuf() {
     Object.assign(jeu, villeNeuve(jeu), {
         remise: false, repriseSeul: 0, reprise: false, interrompue: null, niveauFixe: false, bilanVu: false, photo: null, suivant: null, tourVu: null,
     });
     jeu.conseils.objet = null;
     Object.assign(jeu.compagnon, { reste: null, detour: veilleDetour(), aide: suiviAide() });
-    jouerAuNiveau(niveauALArrivee(jeu.niveaux, null, 0, []));
-    annoncer('Ville effacée. Ton voyage recommence.');
-    chargerDestination();
 }
 
 /** Menu ; `retour` : bouton d'où l'on revient ('tutoriel' ou 'ville'), ou null. */

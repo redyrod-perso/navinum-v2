@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { parse } from 'yaml';
-import { lireMissions, marquesDeMission, missionAuPoint } from '../src/logique/missions.js';
+import { RAYON_RECHERCHE, lireMissions, marquesDeMission, missionAuPoint } from '../src/logique/missions.js';
 import {
     dejaFaitPour, faitDeLObjectif, objectifCourant, paroleDeLEtape, paroleDeLObjectif, paroleDuFait, parleDeLObjectif, sujetDeLObjectif,
 } from '../src/logique/objectif.js';
@@ -159,4 +159,23 @@ test('une bulle qui parle de l’objectif disparaît avec lui ; les autres reste
     assert.match(main, /if \(sujet && sujet !== sujetDeLObjectif\(o\)\) \{\s+jeu\.ecran\.bulle\?\.cacher\(\);/);
     assert.match(main, /parole: aPlusieurs \? null : paroleALOuverture\(\)/);
     assert.ok(!/etape\.replique/.test(lire('../src/ecrans/missions.js')), 'le panneau ne lit plus la phrase fixe');
+});
+
+test('chaque collecte du jeu dit où chercher : avec d’autres objets au carnet, Lou n’envoie jamais au personnage les mains vides', () => {
+    let vues = 0;
+    for (const config of configs) for (const niveau of NIVEAUX) {
+        for (const d of lireVoyage(config, SCENES, { niveau })) for (const mission of d.missions ?? []) mission.etapes.forEach((etape, rang) => {
+            if (etape.type !== 'collecte') return;
+            const nom = `${d.scene.id}, ${mission.id}, étape ${rang + 1}`;
+            assert.ok(etape.ouChercher, `${nom} : ouChercher manque dans jeu.yaml`);
+            const objets = d.points.filter((p) => p.type === 'objet');
+            const la = (p) => Math.hypot(p.x - etape.ouChercher.x, p.z - etape.ouChercher.z) <= RAYON_RECHERCHE;
+            assert.ok(objets.some(la), `${nom} : aucun objet à cet endroit`);
+            const o = objectif(d, mission, rang, { ramasses: objets.filter((p) => !la(p)).map((p) => p.id) });
+            assert.equal(o.type, 'recherche', nom);
+            assert.deepEqual([o.cible.x, o.cible.z], [etape.ouChercher.x, etape.ouChercher.z], nom);
+            vues += 1;
+        });
+    }
+    assert.ok(vues >= 14, `${vues} collectes`);
 });

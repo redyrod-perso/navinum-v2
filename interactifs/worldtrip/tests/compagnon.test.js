@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    AIDE, A_COTE, CADENCE, COMPAGNON_PAR_DEFAUT, DUREE_REGARD, ERREURS_AVANT_INDICE, GESTES, IMMOBILE, SUIVI, arreterGuide, cadenceParoles, choisirCible, compagnonPresent, dureeBulle,
+    AIDE, A_COTE, CADENCE, CADENCE_GUIDE, COMPAGNON_PAR_DEFAUT, DUREE_REGARD, ERREURS_AVANT_INDICE, GESTES, IMMOBILE, SUIVI, arreterGuide, cadenceParoles, choisirCible, compagnonPresent, dureeBulle,
     faireGeste, guider, lireCompagnon, nouveauCompagnon, pasCompagnon, placerBulle, pointDeReapparition, reactionAuVerdict,
     direCote, ecarterBulle, montrerDirection, suiviAide, veilleDetour, veilleImmobile,
 } from '../src/logique/compagnon.js';
@@ -139,16 +139,15 @@ test('« Où aller ? » : il marche devant jusqu’à la cible, attend le joueur
     const joueur = { x: 6, z: 6, angle: Math.PI, allure: 'repos' };
     const c = nouveauCompagnon(joueur, contexte);
     assert.equal(guider(c, cible, { ...contexte, maintenant: 0 }), true);
-    // Le joueur ne bouge pas : le compagnon part, puis l'attend à 6 m
+    // Le joueur ne bouge pas : le compagnon part, puis l'attend à 6 m, et le dit une fois sa première phrase passée
     let ev = [];
-    for (let k = 0; k < 120 && !ev.includes('attend'); k++) ev = simuler(c, joueur, 1, { debut: k * IMAGE * 1000 });
+    for (let k = 0; k < 300 && !ev.includes('attend'); k++) ev = simuler(c, joueur, 1, { debut: k * IMAGE * 1000 });
     assert.ok(ev.includes('attend'), 'il attend le joueur');
     const dAttente = distance(c, joueur);
     assert.ok(dAttente > SUIVI.attente && dAttente < SUIVI.attente + 1, `attend à ${dAttente} m`);
-    assert.equal(c.allure, 'signe', 'il fait signe en attendant');
     // Le joueur le suit (il marche vers lui) : le compagnon reprend, arrive devant la cible
     ev = simuler(c, joueur, 600, {
-        debut: 4000,
+        debut: 11000,
         bouger: (j) => {
             if (distance(j, c) > 2.5) { const d = distance(j, c); j.x += ((c.x - j.x) / d) * 2.2 * IMAGE; j.z += ((c.z - j.z) / d) * 2.2 * IMAGE; }
         },
@@ -257,7 +256,7 @@ test('joueur immobile 45 s hors d’un panneau : une seule fois, la veille repar
     assert.equal(lecture.pas(ici, IMMOBILE * 2), true);
 });
 
-test('suivre Lou sur 100 m (#673) : en marchant, en courant, en s’arrêtant, jamais deux paroles d’attente à moins de 20 s', () => {
+test('suivre Lou sur 100 m (#673) : en marchant, en courant, en s’arrêtant, jamais deux paroles d’attente à moins de 45 s', () => {
     const libre = { obstacles: [], limites: { minX: -10, maxX: 10, minZ: -10, maxZ: 130 } };
     const allures = {
         marche: () => 2.2,
@@ -285,7 +284,7 @@ test('suivre Lou sur 100 m (#673) : en marchant, en courant, en s’arrêtant, j
             assert.ok(!ev.includes('reapparu'), `${nom} : elle ne disparaît pas`);
         }
         assert.ok(fini, `${nom} : arrivé`);
-        attentes.forEach((t, i) => i && assert.ok(t - attentes[i - 1] >= CADENCE, `${nom} : ${Math.round(t - attentes[i - 1])} ms entre deux paroles`));
+        attentes.forEach((t, i) => i && assert.ok(t - attentes[i - 1] >= CADENCE_GUIDE, `${nom} : ${Math.round(t - attentes[i - 1])} ms entre deux paroles`));
         if (nom === 'hesite') assert.ok(arrets >= 3, `elle s'est arrêtée ${arrets} fois : le test oscille bien`);
     }
 });
@@ -385,4 +384,74 @@ test('elle montre la direction de l’objectif (#690) : tournée vers lui, un si
     assert.ok(vers(joueur) < 0.2, 'vers le joueur');
     const moi = { x: 0, z: 0 };
     assert.deepEqual([[0, 50], [50, 0], [-50, 0], [0, -50], [0, 5]].map(([x, z]) => direCote(moi, 0, { x, z })), ['devant nous', 'à gauche', 'à droite', 'derrière nous', 'juste ici']);
+});
+
+/** Caméra à 6 m derrière le joueur, tournée vers `lacet` ; `demi` : demi-champ (radians), étroit sur un téléphone debout. */
+const camera = (joueur, lacet, demi) => (p) => {
+    const [dx, dz] = [p.x - joueur.x + Math.sin(lacet) * 6, p.z - joueur.z + Math.cos(lacet) * 6];
+    const devant = dx * Math.sin(lacet) + dz * Math.cos(lacet);
+    return devant > 0 && Math.abs(Math.atan2(dx * Math.cos(lacet) - dz * Math.sin(lacet), devant)) <= demi;
+};
+const TELEPHONES = { debout: 0.23, couche: 0.75 };
+const VIDE = { obstacles: [], limites: { minX: -100, maxX: 100, minZ: -100, maxZ: 100 } };
+
+test('elle montre le chemin sans sortir de l’écran : cible derrière la caméra, elle reste à côté et dit de quel côté, puis passe devant', () => {
+    for (const [nom, demi] of Object.entries(TELEPHONES)) {
+        const joueur = { x: 0, z: 0, angle: 0, allure: 'repos', vitesse: 0 };
+        const c = nouveauCompagnon(joueur, { ...VIDE, lacet: 0 });
+        assert.ok(guider(c, { id: 'derriere', x: 0, z: -40 }, { ...VIDE, maintenant: 0 }));
+        let lacet = 0;
+        let [vues, images] = [0, 0];
+        const evenements = [];
+        const pas = (k) => {
+            const visible = camera(joueur, lacet, demi);
+            evenements.push(...pasCompagnon(c, joueur, { ...VIDE, dt: IMAGE, maintenant: k * IMAGE * 1000, visible, lacet }));
+            images += 1;
+            if (visible(c)) vues += 1;
+        };
+        let k = 0;
+        for (; k < 20 / IMAGE; k++) pas(k);
+        assert.equal(vues, images, `${nom} : à l’écran tant que le joueur regarde de l’autre côté`);
+        assert.deepEqual(evenements, ['tourne'], `${nom} : elle le dit une fois, sans « Je t’attends »`);
+        // Il se tourne et marche : elle passe devant et y reste
+        lacet = Math.PI;
+        Object.assign(joueur, { angle: Math.PI, allure: 'marche', vitesse: 2.2 });
+        [vues, images] = [0, 0];
+        for (const fin = k + 8 / IMAGE; k < fin; k++) { joueur.z -= 2.2 * IMAGE; pas(k); }
+        assert.ok(joueur.z - c.z > 1.5, `${nom} : devant lui, à ${(joueur.z - c.z).toFixed(1)} m`);
+        assert.ok(vues / images > 0.9, `${nom} : à l’écran ${Math.round((100 * vues) / images)} % du temps`);
+    }
+});
+
+test('au coin d’une rue, elle attend à l’écran au lieu de disparaître derrière', () => {
+    const joueur = { x: 0, z: 0, angle: 0, allure: 'repos', vitesse: 0 };
+    const c = nouveauCompagnon(joueur, { ...VIDE, lacet: 0 });
+    guider(c, { id: 'coin', x: 40, z: 4 }, { ...VIDE, maintenant: 0 });
+    c.trajet.etapes = [{ x: 0, z: 4 }, { x: 40, z: 4 }];
+    const visible = camera(joueur, 0, TELEPHONES.debout);
+    let cachee = 0;
+    for (let k = 0; k < 20 / IMAGE; k++) {
+        pasCompagnon(c, joueur, { ...VIDE, dt: IMAGE, maintenant: k * IMAGE * 1000, visible, lacet: 0 });
+        if (!visible(c)) cachee += 1;
+    }
+    assert.equal(cachee, 0);
+    assert.ok(c.z > 2, 'elle est allée jusqu’au coin');
+});
+
+test('derrière le joueur dans une rue étroite, elle règle son pas sur le sien : ni course ni arrêt à répétition', () => {
+    // Couloir de 1,2 m : pas de place à côté de lui
+    const rue = { obstacles: [], limites: { minX: -0.6, maxX: 0.6, minZ: -5, maxZ: 200 } };
+    for (const [allureJoueur, vitesse] of [['marche', 2.2], ['course', 4.6]]) {
+        const joueur = { x: 0, z: 0, angle: 0, allure: allureJoueur, vitesse };
+        const c = { ...nouveauCompagnon({ ...joueur }, { ...VIDE }), x: 0, z: -2 };
+        const allures = [];
+        for (let k = 0; k < 20 / IMAGE; k++) {
+            joueur.z += vitesse * IMAGE;
+            pasCompagnon(c, joueur, { ...rue, dt: IMAGE, maintenant: k * IMAGE * 1000, lacet: 0 });
+            if (allures.at(-1) !== c.allure) allures.push(c.allure);
+        }
+        assert.ok(allures.length <= 3, `${allureJoueur} : ${allures.length} changements d’allure en 20 s`);
+        assert.equal(c.allure, allureJoueur);
+        assert.ok(distance(c, joueur) < SUIVI.loin + 0.5);
+    }
 });
