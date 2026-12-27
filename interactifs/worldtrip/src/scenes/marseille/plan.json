@@ -12,7 +12,7 @@
   "vue": 7,
   "brume": {"haute": [900, 1800], "moyenne": [900, 1800], "basse": [900, 1800]},
   "couleurs": {"ciel": [158, 204, 237], "eau": [63, 143, 168], "barriere": [178, 74, 58], "ferry": [72, 58, 46], "tendelet": [232, 224, 204], "vapeur": [38, 34, 32], "superstructure": [226, 218, 200], "cheminee": [168, 52, 40], "fumee": [128, 124, 120], "mouette": [240, 240, 236], "pavillon": [40, 70, 150]},
-  "ambiance": "apres-midi",
+  "ambiance": "matin-rasant",
   "ambiances": {
     "apres-midi": {"titre": "Fin d'après-midi chaude", "soleil": {"direction": [0.8, -0.44, -0.32], "couleur": [1, 0.87, 0.68], "intensite": 3}, "hemisphere": 0.45, "environnement": 1.15, "ciel": {"teinte": [1, 1, 1], "clarte": 0.5, "nuages": 0.42}, "brume": 1, "ombres": {"obscurite": 0.25}, "tons": {"exposition": 1.5, "contraste": 1.12, "saturation": 26}},
     "midi": {"titre": "Midi neutre", "soleil": {"direction": [-0.4, -1, 0.5], "couleur": [1, 0.95, 0.85], "intensite": 2.1}, "hemisphere": 0.5, "environnement": 1.15, "ciel": {"teinte": [1, 1, 1], "clarte": 0.45, "nuages": 0.4}, "brume": 1, "ombres": {"obscurite": 0.3}, "tons": {"exposition": 1.4, "contraste": 1.1, "saturation": 20}},
