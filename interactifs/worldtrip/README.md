@@ -3386,7 +3386,7 @@ L'en-tête du portail (accueil, retour, nom de l'étape, XP, profil) reste affic
   de Lou qui dit « à gauche » ou « à droite » (faux tant que la caméra tourne) et le conseil sur les monuments, à fermer d'un appui.
 - **Lou marche à côté** (`placeACote()`, `src/logique/compagnon.js`) : à 1 m à droite et 0,5 m devant, vu de la caméra ; à gauche si un mur ou un
   coéquipier prend la place, sinon plus près (`PLACES`). Derrière le joueur, l'écran le coupait. Il règle son pas sur celui du joueur, et revient à sa place si celui-ci,
-  arrêté, tourne la caméra.
+  arrêté, tourne la caméra. Séparé d'elle par un angle de mur, il y réapparaît au bout de 1,5 s.
 - **Tests** : `tests/cadrage.test.js` (15° au-dessus de l'horizon au départ de chaque ville pendant tout le tour et derrière le joueur ; joueur et Lou
   entiers, debout et couché ; un seul tour), `tests/drone.test.js` (360°, vitesse). Manifeste **0.110.0**. Socle et librairie : rien.
 

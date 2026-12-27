@@ -99,6 +99,15 @@ test('Lou change de côté si un mur ou un coéquipier prend sa place ; sans pla
     assert.ok(nez && nez.z >= -A_COTE.derriere);
 });
 
+test('un angle de mur sépare Lou de sa place : il y réapparaît, sans rester dans le dos du joueur', () => {
+    const joueur = { x: 0, z: 0, angle: 0, vitesse: 0, allure: 'repos' };
+    const angle = { ...vide, obstacles: [{ min: [-9, 0, -0.9], max: [-0.45, 9, 9] }] }; // le mur prend le côté droit, et cache la gauche à Lou
+    const lou = { ...nouveauCompagnon(joueur, vide), x: -1.2, z: -2 };
+    angle.obstacles.push({ min: [0.5, 0, -9], max: [9, 9, -0.9] });
+    for (let k = 0; k < 150; k++) pasCompagnon(lou, joueur, { ...angle, dt: 1 / 30, maintenant: k * 33, lacet: 0 });
+    assert.ok(lou.x > 0.5 && lou.z > -0.7, `${lou.x}, ${lou.z}`);
+});
+
 test('la caméra qui monte contre un obstacle garde le joueur dans l’image, pieds compris s’il y a la place', () => {
     for (const [tangage, recul] of [[0.4, 6], [0.5, 5], [0.6, 6], [0.69, 6]]) {
         const releve = regardTotal(0.15, tangage - 0.24, { tangage, recul });

@@ -39,9 +39,9 @@ export const SUIVI = {
 };
 /**
  * Sa place à côté du joueur, vue de la caméra (#713) : de côté et un peu devant (m), pour rester entier à l'écran, debout comme couché.
- * À l'arrêt, plus de `derriere` m derrière lui pendant `delai` ms, il y revient.
+ * À l'arrêt, plus de `derriere` m derrière lui pendant `delai` ms, il y revient ; après `coince` ms sans pouvoir y aller, il y réapparaît.
  */
-export const A_COTE = { cote: 1, devant: 0.5, derriere: 0.6, delai: 600, arrive: 0.2 };
+export const A_COTE = { cote: 1, devant: 0.5, derriere: 0.6, delai: 600, coince: 1500, arrive: 0.2 };
 /** Il est plus mince que le joueur : pour s'y tenir, il lui faut 30 cm autour de lui (ligneLibre(), `marge`). */
 const MARGE_PLACE = -0.05;
 /** Ses places, [de côté, devant] (m), de la meilleure à la plus serrée : dans un angle de mur, il se range à la hauteur du joueur. */
@@ -228,6 +228,13 @@ function avancerSurTrajet(c, vers, portee, vitesse, { dt, maintenant, obstacles,
     return marcherVers(c, suite.etape, vitesse, dt, { obstacles, limites });
 }
 
+/** Le joueur, arrêté, l'a dans son dos (vu de la caméra, où l'écran le coupe) depuis `delai` ms ? */
+function resteDerriere(c, joueur, lacet, maintenant, delai) {
+    const retard = (joueur.x - c.x) * Math.sin(lacet) + (joueur.z - c.z) * Math.cos(lacet);
+    c.derriere = !(joueur.vitesse > 0.2) && retard > A_COTE.derriere ? c.derriere ?? maintenant : null;
+    return c.derriere !== null && maintenant - c.derriere >= delai;
+}
+
 /**
  * Rejoint sa place `place` à côté du joueur (#713), ou l'y accompagne : il vise un peu devant et règle son pas sur le sien. Rend sa vitesse,
  * ou null s'il n'a pas à bouger.
@@ -236,9 +243,7 @@ function rejoindreSaPlace(c, joueur, place, lacet, contexte) {
     const { maintenant, dt } = contexte;
     const ecart = distance(c, place);
     const allant = joueur.vitesse > 0.2;
-    const retard = (joueur.x - c.x) * Math.sin(lacet) + (joueur.z - c.z) * Math.cos(lacet);
-    c.derriere = !allant && retard > A_COTE.derriere ? c.derriere ?? maintenant : null;
-    if (allant || distance(c, joueur) > SUIVI.loin || (c.derriere !== null && maintenant - c.derriere >= A_COTE.delai)) c.enMarche = true;
+    if (allant || distance(c, joueur) > SUIVI.loin || resteDerriere(c, joueur, lacet, maintenant, A_COTE.delai)) c.enMarche = true;
     if (!allant && ecart <= A_COTE.arrive) c.enMarche = false;
     if (!c.enMarche) return null;
     c.cote = place.cote;
@@ -354,6 +359,11 @@ export function pasCompagnon(c, joueur, contexte) {
         if (!c.enMarche) {
             c.angle = tournerVers(c.angle, angleVers(c, c.regard && maintenant < c.regard.jusqua ? c.regard : joueur), dt * (c.regard ? 1 : 0.4));
         }
+    } else if (c.place && resteDerriere(c, joueur, contexte.lacet, maintenant, A_COTE.coince)) {
+        // Un angle de mur le sépare de sa place : il y réapparaît
+        teleporter(c, c.place, joueur);
+        c.enMarche = false;
+        evenements.push('reapparu');
     } else {
         // Suivre : il repart au-delà de SUIVI.loin m, s'arrête à SUIVI.pres m
         if (d > SUIVI.loin) c.enMarche = true;
