@@ -23,7 +23,7 @@ export function ouvrirSequence({ etat, textes = {}, attente = [], surGeste, surF
     const texte = el('p', { class: 'wt-sequence__texte', id: 'wt-sequence-texte', role: 'status' }, texteDe(etat, { attente }));
     const panneau = ouvrirPanneau({
         titre: 'La photo de 1880',
-        classe: 'wt-panneau--sequence',
+        classe: 'wt-panneau--grand wt-panneau--sequence',
         contenu: [passer, el('div', { class: 'wt-sequence__pose' }, consigne, compte), texte],
         focus: passer,
         // Le premier texte est déjà là à l'ouverture : lu comme description, les suivants comme des annonces

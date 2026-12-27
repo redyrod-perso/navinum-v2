@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 const source = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
 
 test('menu : « Quitter le groupe » à plusieurs seulement, qui quitte la partie et continue seul', () => {
-    assert.match(source('ecrans/menu.js'), /surQuitterGroupe \? el\('button'[\s\S]*?'Quitter le groupe'\) : null/);
+    assert.match(source('ecrans/menu.js'), /surQuitterGroupe \? action\('Quitter le groupe', surQuitterGroupe\) : null/);
     assert.match(source('main.js'), /surQuitterGroupe: enGroupe\(\) \? quitterGroupe : null/);
     const quitter = source('groupe.js').match(/export async function quitterGroupe\(\) \{[\s\S]*?\n\}/)?.[0] ?? '';
     assert.match(quitter, /finirGroupe\(/);

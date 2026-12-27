@@ -62,10 +62,10 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
 
 - **Rosa, marchande de poissons** : une copie du personnage (`instantiateModelsToScene`, t-shirt bleu comme la toile
   de son étal), derrière l'étal aux poissons, en animation de repos. **Dialogue** : sa réplique, deux réponses au
-  choix, puis sa réplique à la réponse choisie et « Au revoir ». Bulle en bas en portrait, panneau à droite en paysage.
+  choix, puis sa réplique à la réponse choisie et « Au revoir ».
 - **Deux objets** (`objets.glb`, une forme par nœud, copiée sur l'emplacement de l'objet depuis #387) : une cagette de citrons devant l'étal aux citrons, une amphore
   d'huile près de la fontaine. **Fiche** : nom, dessin (`public/images/<forme>.svg`, depuis #387), texte ; « Mettre
-  dans le carnet » (l'objet quitte la place, modèle et obstacle) ou « Laisser ».
+  dans le carnet » (l'objet quitte la place, modèle et obstacle), ou la croix pour le laisser.
 - **Repères** : un losange jaune (`--nv-or`) au-dessus de chaque point d'intérêt, qui grossit à l'approche et flotte
   doucement (immobile avec les mouvements réduits) ; à portée (3 m), l'étiquette « Rosa, marchande de poissons · 3 m ».
   En HTML par-dessus le canvas, placés à chaque image (`monde.projeter()`), cachés aux lecteurs d'écran.
@@ -79,7 +79,7 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
   ainsi.
 - **Menu** (**Échap** ou bouton) : qualité (Auto, Basse, Haute), vitesse de la caméra (1 à 5), inverser l'axe vertical,
   réduire les mouvements (coché d'office si l'appareil le demande), couleur du personnage (les 6 `--nv-joueur-*`),
-  aide (commandes au clavier et au doigt), « Recommencer cette ville » (#696), « Reprendre ». Chaque réglage s'applique aussitôt.
+  aide (commandes au clavier et au doigt), « Recommencer cette ville » (#696). Chaque réglage s'applique aussitôt.
 - **Mémoire du joueur** (`api.memoire`, 32 Ko au plus) : **version 7** depuis #694 (progression ville par ville, voir « Mémoire ville par
   ville ») ; version 6 depuis #574 (dernier niveau joué) ; version 5 depuis #492 (lieux découverts de la carte ; version 4
   depuis #484, version 3 depuis #392, voir « Lot 3, partie 1/2 »), `options: { qualite, sensibilite, inverser, reduit, couleur, parleSeul, touchesVues }` (`touchesVues`, #513 : rappel des touches déjà montré déplié), relue et vérifiée au chargement (`src/logique/carnet.js`), écrite à
@@ -167,8 +167,8 @@ départ, ses emplacements, sa sortie et leurs chemins, et que le manifeste est �
   valable, le marché vide.
 - **Sortie** : chaque scène a un point de sortie (`sortie` du plan : « Prendre le bateau » au marché, « Suivre le
   chemin » au village), point d'intérêt de toute destination suivie d'une autre (repère, lieu proche, action
-  « Partir »). Il est toujours actif (conditions : lot 3). Panneau « Prochaine destination : … », « Partir » ou
-  « Rester ici » ; puis l'écran de chargement de la destination suivante (titre, accueil, barre), et « Entrer ».
+  « Partir »). Il est toujours actif (conditions : lot 3). Panneau « Prochaine destination : … » et
+  « Partir » ; puis l'écran de chargement de la destination suivante (titre, accueil, barre), et « Entrer ».
 - **Carnet** : par destination, le lieu (visité ou non) et ses objets (trouvés, avec leur image ou leur dessin, ou « À
   trouver ») ; compteur du HUD pour la destination en cours.
 - **Mémoire** (version 2, version 3 depuis #392 avec les missions) : `{ version: 2, destination: 1, carnet: { lieux: ['0/marche'], objets:
@@ -243,7 +243,7 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
 - **Où se joue l'étape** : au point de son `emplacement`. Un objet déjà mis dans le carnet a quitté la scène : l'étape
   se joue alors avec le PNJ de la mission. Devant un objet, le panneau a « Lire la fiche », repliée (#575) : la fiche elle-même ne
   s'ouvre pas tant que l'étape est en cours. Un PNJ qui a une mission à confier ouvre « Nouvelle mission » (titre,
-  introduction, consignes des étapes, « Accepter », « Plus tard ») au lieu de son dialogue ; une fois la mission
+  introduction, consignes des étapes, « Accepter ») au lieu de son dialogue ; une fois la mission
   réussie, son dialogue revient. Une seule mission à la fois ; sans joueur, « Accepter » demande d'abord un pseudo (#677).
 - **Mission en cours** dans le HUD : une ligne « ! L'étal de Rosa 1/2 · consigne… » (#513), qui déplie au toucher ou
   au clic le détail : titre, « Étape 2/3 », barre par étape (faites, en cours), consigne entière (`aria-expanded`).
@@ -731,7 +731,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   le passeur ne fait pas traverser : il donne la mission qui l'ouvre et « Voir sur la carte ».
 - **Passeur** : un PNJ à chaque quai (en gilet brun, marin de 1880 depuis #493) (point d'intérêt « ferry », obstacle comme un PNJ, repère, « Autour de
   moi »), bouton **« Monter à bord · Le passeur du ferry-boat »**. Son panneau dit où va le bateau, combien de temps, son
-  histoire, puis « Monter à bord » ou « Rester à quai ». **Retour** : le passeur d'en face ramène.
+  histoire, puis « Monter à bord ». **Retour** : le passeur d'en face ramène.
 - **Traversée** (`src/logique/ferry.js`, `monde.traverser()`) : le bateau (boîtes : coque, pont, tendelet à l'avant sur
   quatre montants) vient au quai de départ, part et accoste **en douceur** (vitesse nulle aux deux bouts, constante
   entre deux), le personnage à l'arrière et Lou à côté ; la caméra reste celle du joueur (il peut la tourner). Bandeau
@@ -2523,7 +2523,7 @@ l'indice révélé (#530), restaient sur la scène pendant toute l'étape, sans 
 - **Les autres consignes restent** (mission proposée, « 2/3 prêts ») : elles attendent une action.
 - **Téléphone en paysage** : le bloc est plus large que la mission (256 px au lieu de 137 en 640 × 360), donc moins haut.
 - **Croix « Fermer » commune** (`ouvrirPanneau()`), en haut à droite de tous les panneaux, à l'écran même quand le contenu défile.
-  Elle ne prend pas le focus à l'ouverture. « Plus tard », « Fermer », « Laisser »… sont gardés, Échap aussi. Seul le tutoriel n'en a
+  Elle ne prend pas le focus à l'ouverture. Depuis #710, elle est la seule façon de fermer à l'écran (Échap aussi). Seul le tutoriel n'en a
   pas (`croix: false`) : « Passer » est déjà à cette place. Un appui hors du panneau ne le ferme pas : un pouce resté
   sur le joystick le fermerait par erreur.
 - **Code** : `suivreAide()` dans `src/logique/equipe.js`, `src/ecrans/consignes.js`, `src/ecrans/panneau.js`. **Tests** :
@@ -3427,3 +3427,21 @@ Cran « basse », 812 × 375, densité 3 (30 images par seconde au plus) : 29,4 
   montre… » aussi.
 - **Tutoriel** : texte « Perdu ? » et cinq captures refaites. Une configuration déjà enregistrée garde ses anciens textes.
 - **Tests** : `tests/bulle-lou.test.js`, `tests/vue.test.js`. Manifeste **0.111.0**. Socle et librairie : rien.
+
+## Des fenêtres en volet, à trait doré (#710)
+
+Les fenêtres étaient noires, à coins carrés : `.wt-panneau` n'avait pas de fond, le navigateur mettait le sien.
+
+- **Une seule fenêtre commune** : `ouvrirPanneau()` (`src/ecrans/panneau.js`) et `.wt-panneau` (`src/styles.css`). Fond `--nv-fond`, trait
+  `--nv-or`, coins ronds, en-tête plus clair (`--nv-surface`) avec le titre et la croix. L'en-tête ne défile pas, le corps défile.
+- **Volet** : écran debout, il monte du bas (72 % de la hauteur au plus) ; écran couché et ordinateur, il vient de la droite (416 px, 56 % de
+  la largeur au plus). La ville reste visible à côté. Sans glissement avec les mouvements réduits (appareil ou réglage du jeu).
+- **Question sur un téléphone couché** : volet plus large (76 % au plus), textes à gauche, réponses à droite, visibles sans défiler. Étape
+  réussie : l'explication prend la place des réponses.
+- **En grand** (`wt-panneau--grand`) : carte, photo de 1880, tutoriel, avec le même trait. La séquence du photographe reste plein écran, sans trait.
+- **Une seule façon de fermer** : la croix (Échap aussi). « Fermer », « Reprendre », « Plus tard », « Laisser », « Rester ici » et « Rester à quai » ont
+  disparu. Restent les boutons qui font avancer, et « Annuler » avant d'effacer une ville. Sans autre bouton, la croix prend le focus.
+- **Textes** : 15 px pour le courant, 14 px au moins ailleurs.
+- **Menu** : une ligne par réglage ou par action ; interrupteurs (`role="switch"`), liste pour la qualité, pastilles pour la couleur.
+- **Pseudo** : écran debout, le volet monte au-dessus du clavier du téléphone (`--wt-clavier`, `visualViewport`).
+- **Tests** : `tests/fenetres.test.js` (aucune fenêtre sans fond ni bordure, croix seule). Manifeste **0.112.0**. Socle et librairie : rien.

@@ -129,7 +129,10 @@ test('tout panneau a une croix « Fermer », qui ne prend pas le focus à l’ou
 
 test('croix d’au moins 44 px, toujours à l’écran quand le contenu défile', () => {
     const regle = (selecteur) => css.match(new RegExp(`^${selecteur.replaceAll('.', '\\.')} \\{([^}]*)\\}`, 'm'))?.[1] ?? '';
-    assert.match(regle('.wt-panneau__barre'), /position: sticky;[^}]*top: 0/);
+    // L'en-tête ne défile pas : seul le corps le fait
+    assert.match(regle('.wt-panneau'), /overflow: hidden/);
+    assert.match(regle('.wt-panneau__tete'), /flex: none/);
+    assert.match(regle('.wt-panneau__corps'), /min-height: 0;[^}]*overflow: auto/);
     for (const s of ['.wt-panneau .wt-panneau__croix', '.wt-consignes__masquer']) {
         assert.match(regle(s), /width: 44px/, s);
         assert.match(regle(s), /height: 44px/, s);

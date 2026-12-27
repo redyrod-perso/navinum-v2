@@ -61,7 +61,7 @@ export function ouvrirDialogue(point, { surFermer }) {
     return panneau;
 }
 
-/** Fiche d'un objet : nom, dessin, texte ; « Mettre dans le carnet » ou « Laisser ». */
+/** Fiche d'un objet : nom, dessin, texte ; « Mettre dans le carnet » (la croix : le laisser là). */
 export function ouvrirFiche(point, { surRamasser, surFermer }) {
     const { nom, texte } = point.donnees;
     let pris = false;
@@ -79,8 +79,7 @@ export function ouvrirFiche(point, { surRamasser, surFermer }) {
             el('img', { class: 'wt-fiche__dessin', src: imageObjet(point.donnees), alt: '', width: '160', height: '120' }),
             el('p', { id: 'wt-fiche-texte' }, texte),
             el('div', { class: 'wt-panneau__actions' },
-                mettre,
-                el('button', { type: 'button', class: 'nv-bouton', onclick: () => panneau.fermer() }, 'Laisser')),
+                mettre),
         ],
         focus: mettre,
         // Une fois la fiche fermée : ramasser peut ouvrir « Choisis un pseudo » (#677)
@@ -93,7 +92,7 @@ export function ouvrirFiche(point, { surRamasser, surFermer }) {
 }
 
 /**
- * Point de sortie : partir vers la destination `suivante` (son titre), ou rester. `surPartir()` après la fermeture du
+ * Point de sortie : partir vers la destination `suivante` (son titre) ; la croix : rester. `surPartir()` après la fermeture du
  * panneau. `avertissement` : ce qui sera perdu en partant (mission en cours, #392), ou null.
  */
 export function ouvrirSortie(point, suivante, { avertissement = null, texteBouton = 'Partir', surPartir, surFermer }) {
@@ -110,8 +109,7 @@ export function ouvrirSortie(point, suivante, { avertissement = null, texteBouto
             el('p', { id: 'wt-sortie-texte' }, `Prochaine destination : ${suivante.titre}.`),
             avertissement ? el('p', { class: 'nv-alerte' }, avertissement) : null,
             el('div', { class: 'wt-panneau__actions' },
-                bouton,
-                el('button', { type: 'button', class: 'nv-bouton', onclick: () => panneau.fermer() }, 'Rester ici')),
+                bouton),
         ],
         focus: bouton,
         surFermer: () => {
@@ -147,9 +145,7 @@ export function ouvrirFerry(point, { ferry, vers, ferme = null, surMonter, surCa
                 : `${ferry.passeur} : en face, ${vers.nom}. Environ ${minutes} de traversée.`),
             ferry.histoire ? el('p', { class: 'nv-doux' }, ferry.histoire) : null,
             ligneAttente,
-            el('div', { class: 'wt-panneau__actions' },
-                principal,
-                el('button', { type: 'button', class: 'nv-bouton', onclick: () => panneau.fermer() }, 'Rester à quai')),
+            principal ? el('div', { class: 'wt-panneau__actions' }, principal) : null,
         ],
         focus: principal ?? undefined,
         surFermer: () => {
@@ -192,9 +188,7 @@ export function ouvrirLigne(point, { ligne, arrets, surMonter, surCarte = null, 
             el('p', { id: 'wt-ligne-texte', class: 'nv-doux' }, ligne.histoire || `${ligne.passeur} : où vas-tu ?`),
             ligneAttente,
             choixArret,
-            el('div', { class: 'wt-panneau__actions' },
-                principal,
-                el('button', { type: 'button', class: 'nv-bouton', onclick: () => panneau.fermer() }, ligne.mots.rester)),
+            principal ? el('div', { class: 'wt-panneau__actions' }, principal) : null,
         ],
         focus: principal ?? undefined,
         surFermer: () => {
@@ -379,7 +373,7 @@ export function ouvrirCarnet(carnet, voyage, { garde, pseudoPossible = false, mi
         titre: 'Carnet de voyage',
         classe: 'wt-panneau--carnet',
         contenu: [
-            // Seule la liste défile (3 destinations de 6 objets) : le titre, les onglets et « Fermer » restent visibles
+            // Seule la liste défile (3 destinations de 6 objets) : le titre, les onglets et la croix restent visibles
             ...(missions?.destinations.length || monuments?.total
                 ? onglets([
                     { id: 'objets', titre: 'Objets', contenu: sections },
@@ -392,8 +386,6 @@ export function ouvrirCarnet(carnet, voyage, { garde, pseudoPossible = false, mi
             garde ? null : el('p', { class: 'nv-petit nv-doux' }, pseudoPossible
                 ? 'Un pseudo te sera demandé à ta première mission ou à ton premier objet : ton carnet sera alors gardé.'
                 : 'Sans joueur connecté, le carnet n’est pas gardé après cette visite.'),
-            el('div', { class: 'wt-panneau__actions' },
-                el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => panneau.fermer() }, 'Fermer')),
         ],
         surFermer,
     });

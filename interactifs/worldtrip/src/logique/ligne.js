@@ -39,7 +39,7 @@ export const DEMI_EMPATTEMENT = 3;
 
 /** Mots de l'interface pour une voiture d'arrêt en arrêt (MOTS_FERRY de ferry.js : un bateau d'un quai à l'autre). */
 export const MOTS_LIGNE = Object.freeze({
-    monter: 'Monter', rester: 'Rester ici', passer: 'Passer le trajet', trajet: 'le trajet',
+    monter: 'Monter', passer: 'Passer le trajet', trajet: 'le trajet',
     vehicule: 'La voiture', complet: 'est complète', retour: 'attends son arrivée', attend: 'attend à l’arrêt',
 });
 

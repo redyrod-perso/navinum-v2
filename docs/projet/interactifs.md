@@ -1417,6 +1417,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   côté du joueur au lieu de derrière (détails : README du jeu).
 - **Caméra en course et bulle de direction (0.86.0, #675)** : dès la course normale, la caméra passe derrière le joueur, cap gardé ; en
   super course vers un endroit vide, une bulle partie du bouton de Lou dit gauche, droite ou demi-tour (`src/logique/direction.js`).
+- **Fenêtres en volet (0.112.0, #710)** : toutes passent par `ouvrirPanneau()` ; fond du thème, trait doré, volet du bas (écran debout) ou de la
+  droite (écran couché, ordinateur) ; carte, photo et tutoriel en grand. À l'écran, la croix est la seule façon de fermer.
 - **Un seul bouton pour Lou (0.111.0, #709)** : un appui la fait partir vers l'objectif et ouvre une bulle sans couper le jeu (« Arrête-toi », lieux
   proches, indice) ; « Autour de moi » est retiré. La distance n'est plus que dans la ligne « À faire » (détails : README du jeu).
 - **Session expirée (0.88.0, #671)** : reprise en silence par la librairie ; si elle ne peut plus l'être, le voyage attend dans l'onglet et le

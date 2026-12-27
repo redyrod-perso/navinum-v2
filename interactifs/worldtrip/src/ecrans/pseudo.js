@@ -1,7 +1,7 @@
 /*
  * « Choisis un pseudo » (#677) : demandé à la première action à garder, sans quitter le jeu. Le pseudo est déjà proposé : au
- * doigt, « Jouer » suffit, et le clavier du téléphone ne s'ouvre que si l'on touche le champ. Le panneau est en haut de
- * l'écran (styles.css) : le clavier ouvert ne cache ni le champ ni le bouton.
+ * doigt, « Jouer » suffit, et le clavier du téléphone ne s'ouvre que si l'on touche le champ. Le volet monte alors au-dessus du
+ * clavier (`--wt-clavier`, styles.css), qui ne cache ni le champ ni le bouton.
  */
 import { el } from '../affichage/dom.js';
 import { lirePseudo } from '../joueur.js';
@@ -62,7 +62,14 @@ export function ouvrirPseudo({ propose, raison, valider, dire, surCompte, surFer
                 el('button', { type: 'button', class: 'nv-bouton', onclick: () => { if (!envoi) surCompte(); } }, 'J’ai déjà un compte')),
         ],
         focus: jouer,
-        surFermer: () => surFermer(pret),
+        surFermer: () => {
+            vue?.removeEventListener('resize', surClavier);
+            surFermer(pret);
+        },
     });
+    // Le clavier rétrécit la partie visible de la page, pas la page : un volet collé en bas serait dessous
+    const vue = window.visualViewport;
+    const surClavier = () => panneau.racine.style.setProperty('--wt-clavier', `${Math.max(0, Math.round(window.innerHeight - vue.height * vue.scale))}px`);
+    vue?.addEventListener('resize', surClavier);
     return panneau;
 }

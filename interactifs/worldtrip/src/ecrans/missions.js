@@ -10,8 +10,8 @@ import { libelle } from './interactions.js';
 import { ouvrirPanneau } from './panneau.js';
 
 /**
- * Mission confiée : « Nouvelle mission », titre, introduction du PNJ, consignes des étapes ; « Accepter » et « Plus
- * tard ». `bloque` : raison de ne pas pouvoir l'accepter (autre mission en cours, pas de joueur connecté), affichée à
+ * Mission confiée : « Nouvelle mission », titre, introduction du PNJ, consignes des étapes ; « Accepter » (la croix :
+ * plus tard). `bloque` : raison de ne pas pouvoir l'accepter (autre mission en cours, pas de joueur connecté), affichée à
  * la place du bouton. `surAccepter()` est appelé après la fermeture du panneau. `texteAccepter` : à plusieurs, « Proposer à
  * l'équipe » (un joueur qui n'est pas le leader). `faites` (#708) : ce qui est déjà fait pour chaque étape (dejaFaitPour()), écrit à côté de sa consigne ;
  * `compagnon` : { nom, phrase } qui le dit, ou null.
@@ -37,9 +37,7 @@ export function ouvrirMission(point, mission, { bloque = null, texteAccepter = '
                 el('ol', { class: 'wt-mission__etapes', 'aria-label': `Étapes (${mission.etapes.length})` },
                     mission.etapes.map((e, i) => el('li', {}, e.consigne, faites[i] ? el('span', { class: 'nv-petit nv-doux' }, faites[i].type === 'objet' ? ' · déjà trouvé' : ' · déjà vu') : null))),
                 bloque ? el('p', { class: 'nv-alerte' }, bloque) : null),
-            el('div', { class: 'wt-panneau__actions' },
-                accepter,
-                el('button', { type: 'button', class: 'nv-bouton', onclick: () => panneau.fermer() }, bloque ? 'Fermer' : 'Plus tard')),
+            accepter ? el('div', { class: 'wt-panneau__actions' }, accepter) : null,
         ],
         focus: accepter ?? undefined,
         surFermer: () => {
@@ -109,9 +107,7 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
     indices.forEach(ajouterIndice);
     const boutonIndice = el('button', { type: 'button', class: 'nv-bouton wt-etape__indice', onclick: () => indice() }, texteIndice());
     const choix = el('div', { class: `wt-dialogue__choix wt-etape__choix${collecte ? ' wt-etape__choix--objets' : ''}` });
-    const actions = el('div', { class: 'wt-panneau__actions' },
-        boutonIndice,
-        el('button', { type: 'button', class: 'nv-bouton', onclick: () => panneau.fermer() }, 'Plus tard'));
+    const actions = el('div', { class: 'wt-panneau__actions' }, boutonIndice);
     const occupe = (oui) => {
         for (const b of [...choix.querySelectorAll('button'), boutonIndice]) {
             if (oui) b.setAttribute('aria-disabled', 'true');
@@ -141,6 +137,9 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
     }
     choix.append(...boutons);
 
+    /** Téléphone couché : le verdict est sous les textes, qui défilent. */
+    const montrerStatut = () => statut.scrollIntoView?.({ block: 'nearest' });
+
     /** Étape réussie (par moi, ou par un coéquipier) : l'explication et « Étape suivante ». */
     function reussir(bravo, explication) {
         fini = true;
@@ -154,6 +153,7 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
         ].filter(Boolean));
         choix.replaceChildren();
         actions.replaceChildren(continuer);
+        montrerStatut();
         continuer.focus();
     }
 
@@ -172,6 +172,7 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
                     collecte ? el('p', { class: 'nv-petit nv-doux' }, 'L’objet t’est rendu.') : null,
                 ].filter(Boolean));
                 occupe(false);
+                montrerStatut();
                 (boutons.find((b) => !b.disabled) ?? boutonIndice).focus();
                 // Le personnage réagit d'abord, puis le compagnon encourage
                 louDit(compagnon?.reagir(false), 1500);
@@ -219,7 +220,6 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
         titre: libelle(point),
         classe: 'wt-panneau--etape',
         decrit: idTexte,
-        // Deux colonnes en paysage court (styles.css) : les textes à gauche (qui défilent seuls), les commandes à droite
         contenu: [
             el('div', { class: 'wt-etape__textes' },
                 enTete,
@@ -256,20 +256,14 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
     };
 }
 
-/** Message simple (mission impossible à commencer…) avec « Fermer ». */
+/** Message simple (mission impossible à commencer…). */
 export function ouvrirMessage(titre, texte, { surFermer }) {
-    let panneau = null;
-    panneau = ouvrirPanneau({
+    return ouvrirPanneau({
         titre,
-        contenu: [
-            el('p', { id: 'wt-message' }, texte),
-            el('div', { class: 'wt-panneau__actions' },
-                el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => panneau.fermer() }, 'Fermer')),
-        ],
+        contenu: [el('p', { id: 'wt-message' }, texte)],
         decrit: 'wt-message',
         surFermer,
     });
-    return panneau;
 }
 
 /**

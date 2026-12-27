@@ -37,7 +37,7 @@ export function ouvrirPhoto(photo, { telecharger = true, ephemere = false, surFe
     if (!telecharger) image.addEventListener('contextmenu', (e) => e.preventDefault());
     panneau = ouvrirPanneau({
         titre: 'Photo souvenir',
-        classe: 'wt-panneau--photo',
+        classe: 'wt-panneau--grand wt-panneau--photo',
         contenu: [cadre, el('div', { class: 'wt-panneau__actions' }, telecharger ? lien : null, continuer)],
         focus: continuer,
         surFermer: () => {

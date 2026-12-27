@@ -1,0 +1,75 @@
+/*
+ * Fenêtres du jeu (#710) : elles étaient noires, à coins carrés et presque sans bordure, faute de fond dans styles.css (celui du
+ * navigateur prenait la place). Toutes passent par ouvrirPanneau(), un volet à trait doré, et se ferment par la croix seule.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { app } from './faux-dom-images.js';
+
+const { ouvrirPanneau, fermerPanneau } = await import('../src/ecrans/panneau.js');
+const { ouvrirMenu } = await import('../src/ecrans/menu.js');
+const { ouvrirMessage, ouvrirMission } = await import('../src/ecrans/missions.js');
+const { ouvrirDialogue, ouvrirFerry, ouvrirFiche, ouvrirSortie } = await import('../src/ecrans/interactions.js');
+const { OPTIONS_PAR_DEFAUT } = await import('../src/logique/carnet.js');
+
+const lire = (chemin) => readFileSync(new URL(`../src/${chemin}`, import.meta.url), 'utf8');
+const css = lire('styles.css').replace(/\/\*[\s\S]*?\*\//g, '');
+/** Règles dont un sélecteur désigne la fenêtre elle-même : [sélecteur, déclarations]. */
+const regles = [...css.matchAll(/([^{};]+)\{([^{}]*)\}/g)].map(([, s, d]) => [s.trim(), d])
+    .filter(([s]) => s.split(',').some((x) => /\.wt-panneau(--[\w-]+)?(\[open\]|:not\([^)]*\))?$/.test(x.trim())));
+
+test('aucune fenêtre sans fond ni bordure : seule la séquence du photographe, plein écran, les retire', () => {
+    const commune = regles.find(([s]) => s === '.wt-panneau')[1];
+    assert.match(commune, /background: var\(--nv-fond\)/);
+    assert.match(commune, /border: 2px solid var\(--nv-or\)/);
+    assert.match(commune, /border-radius: var\(--nv-rayon-grand\)/);
+    const nues = regles.filter(([, d]) => /(background|border)(-color)?: *(none|0|transparent)/.test(d)).map(([s]) => s);
+    assert.deepEqual(nues, ['.wt-panneau--sequence']);
+});
+
+test('toutes les fenêtres passent par ouvrirPanneau() ; en grand : carte, photo, tutoriel et séquence seulement', () => {
+    const fichiers = readdirSync(new URL('../src/ecrans/', import.meta.url)).map((f) => [f, lire(`ecrans/${f}`)]);
+    const contenant = (texte) => fichiers.filter(([, code]) => code.includes(texte)).map(([f]) => f).sort();
+    assert.deepEqual(contenant("el('dialog'"), ['panneau.js']);
+    assert.deepEqual(contenant('wt-panneau--grand wt-'), ['carte.js', 'photo.js', 'sequence.js', 'tutoriel.js']);
+});
+
+test('volet : du bas debout, de la droite couché, sans glisser avec les mouvements réduits', () => {
+    assert.match(css, /@keyframes wt-volet-bas \{ from \{ translate: 0 100%; \} \}/);
+    assert.match(css, /@media \(orientation: landscape\) \{\s*\.wt-panneau:not\(\.wt-panneau--grand\) \{[^}]*margin: 0 0 0 auto;[^}]*animation-name: wt-volet-droite/);
+    assert.match(css, /#app:has\(> \.wt-jeu--reduit\) > \.wt-panneau \{ animation: none; \}/);
+    assert.match(css, /prefers-reduced-motion: reduce\) \{ #app > \.wt-panneau \{ animation: none; \} \}/);
+});
+
+test('une seule façon de fermer à l’écran : la croix ; les vraies actions restent', () => {
+    const boutons = () => app.tous.filter((n) => n.nom === 'button').map((n) => n.getAttribute('aria-label') ?? n.textContent);
+    const pnj = { type: 'pnj', donnees: { nom: 'Ada', metier: '', replique: 'Bonjour.', dialogue: [{ choix: 'Salut', reponse: 'À bientôt.' }] } };
+    const objet = { type: 'objet', donnees: { nom: 'Une clé', texte: 'Vieille clé.', forme: 'cle' } };
+    const quai = { type: 'ferry', libelle: 'Le passeur' };
+    const ferry = { passeur: 'Le passeur', duree: 30 };
+    const mission = { titre: 'M', introduction: 'I', etapes: [{ consigne: 'C' }] };
+    const f = { surFermer() {} };
+    const cas = [
+        [() => ouvrirMessage('Titre', 'Texte', f), []],
+        [() => ouvrirDialogue(pnj, f), ['Salut']],
+        [() => ouvrirFiche(objet, f), ['Mettre dans le carnet']],
+        [() => ouvrirSortie(quai, { titre: 'Ailleurs' }, f), ['Partir']],
+        [() => ouvrirFerry(quai, { ferry, vers: { nom: 'En face' }, ...f }), ['Monter à bord']],
+        [() => ouvrirFerry(quai, { ferry, ferme: { nom: 'Quartier', mission }, ...f }), []],
+        [() => ouvrirMission(pnj, mission, f), ['Accepter']],
+        [() => ouvrirMission(pnj, mission, { ...f, bloque: 'Une autre mission est en cours.' }), []],
+        [() => ouvrirMenu(OPTIONS_PAR_DEFAUT, { ...f, surChanger() {} }), []],
+    ];
+    for (const [ouvrir, attendus] of cas) {
+        ouvrir();
+        assert.deepEqual(boutons(), ['Fermer', ...attendus]);
+        fermerPanneau();
+    }
+});
+
+test('sans autre commande, la croix prend le focus', () => {
+    ouvrirPanneau({ titre: 'Message' });
+    assert.equal(document.activeElement.getAttribute('aria-label'), 'Fermer');
+    fermerPanneau();
+});

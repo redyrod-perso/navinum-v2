@@ -1,7 +1,8 @@
 /*
- * Panneaux par-dessus la scène (dialogue, fiche, carnet, menu) : un <dialog> modal du navigateur,
- * qui garde le focus à l'intérieur, se ferme par la croix (#592) ou Échap et rend le focus à l'élément d'avant. Un seul à
- * la fois.
+ * Fenêtres par-dessus la scène (dialogue, fiche, carnet, menu) : un <dialog> modal du navigateur, qui garde le focus à
+ * l'intérieur et le rend à l'élément d'avant. Une seule à la fois. Volet à trait doré (#710) : en bas quand l'écran est debout,
+ * à droite quand il est couché ; `wt-panneau--grand` : au milieu et en grand (carte, photo, tutoriel).
+ * À l'écran, une seule façon de fermer : la croix (Échap aussi). Pas de bouton « Fermer » ou « Plus tard » dans le contenu.
  */
 import { el } from '../affichage/dom.js';
 import { icone } from '../affichage/icones.js';
@@ -18,20 +19,19 @@ export function fermerPanneau() {
 
 /**
  * Ouvre un panneau : `titre` (h2), `contenu` (nœuds), `classe` (variante), `surFermer()` après la fermeture.
- * Rend { racine, corps, fermer() }. `focus` : l'élément qui prend le focus (sinon le premier bouton du contenu, jamais la
- * croix). `croix` faux : le contenu a déjà son bouton pour sortir, en haut (« Passer » du tutoriel). `modal` faux (aperçu de
+ * Rend { racine, corps, fermer() }. `focus` : l'élément qui prend le focus (sinon le premier bouton du contenu ; la croix
+ * seulement s'il n'y en a pas). `croix` faux : le contenu a déjà son bouton pour sortir, en haut (« Passer » du tutoriel). `modal` faux (aperçu de
  * l'admin, #580) : simplement affiché, sans prendre le focus, qui est dans le formulaire de l'admin.
  */
 export function ouvrirPanneau({ titre, contenu = [], classe = '', surFermer, focus, decrit, croix = true, modal = true }) {
     ouvert?.fermer();
     const idTitre = `wt-panneau-titre-${Date.now()}`;
     const corps = el('div', { class: 'wt-panneau__corps' }, contenu);
-    // Barre sans hauteur, collée en haut : la croix reste à l'écran quand le contenu défile (styles.css)
-    const barre = croix ? el('div', { class: 'wt-panneau__barre' }, el('button', {
+    const fermeture = croix ? el('button', {
         type: 'button', class: 'nv-bouton wt-panneau__croix', 'aria-label': 'Fermer', title: 'Fermer', onclick: () => panneau.fermer(),
-    }, icone('croix'))) : null;
-    const racine = el('dialog', { class: `wt-panneau nv-panneau ${classe}`.trim(), 'aria-labelledby': idTitre }, barre,
-        el('h2', { id: idTitre, class: 'wt-panneau__titre' }, titre), corps);
+    }, icone('croix')) : null;
+    const racine = el('dialog', { class: `wt-panneau nv-panneau ${classe}`.trim(), 'aria-labelledby': idTitre },
+        el('div', { class: 'wt-panneau__tete' }, el('h2', { id: idTitre, class: 'wt-panneau__titre' }, titre), fermeture), corps);
     if (decrit) racine.setAttribute('aria-describedby', decrit);
     const panneau = {
         racine,
@@ -52,6 +52,6 @@ export function ouvrirPanneau({ titre, contenu = [], classe = '', surFermer, foc
         return panneau;
     }
     racine.showModal();
-    (focus ?? corps.querySelector('button, input'))?.focus();
+    (focus ?? corps.querySelector('button, input') ?? fermeture)?.focus();
     return panneau;
 }

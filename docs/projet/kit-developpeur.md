@@ -1844,6 +1844,9 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
     presque rien ; rejouer la caméra hors du jeu, avec des virages, sur les vrais obstacles désigne vite les fautifs.
 - **Dire « à gauche » ou « à droite »** (WorldTrip, #675) : le côté se compte depuis la **caméra**, pas depuis le personnage, et se teste avec
   la fonction qui traduit le joystick. Attendez une réponse stable (0,3 s) avant de l'afficher, puis ne la changez plus : elle clignoterait.
+- **Donner un fond à ses `<dialog>`** (WorldTrip, #710) : sans `background`, le navigateur met le sien, noir ou blanc, hors du thème. Une seule
+  fonction ouvre toutes les fenêtres, une seule règle CSS les habille, et un test le vérifie. Volet collé en bas avec un champ de saisie : le
+  clavier du téléphone le couvre, le remonter avec `visualViewport`.
 - **Un menu qui ne coupe pas le jeu** (WorldTrip, #709) : une bulle près de son bouton, pas un `<dialog>` modal. Elle se ferme en touchant
   ailleurs, avec Échap ou en rappuyant. Gardez l'ordre de la liste tant qu'elle est ouverte (rien ne bouge sous le doigt), retirez ce qui n'existe
   plus, et ne donnez le focus à ses choix que si elle est ouverte au clavier.

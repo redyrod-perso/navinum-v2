@@ -163,9 +163,9 @@ test('#574 : l\'hôte choisit le niveau, son coéquipier voit le choix en direct
     // Rappelé dans le menu, sans rien pour en changer
     await b.page.getByRole('button', { name: 'Menu' }).click();
     const menu = b.page.getByRole('dialog');
-    await expect(menu.getByText('Niveau : 2 · Toute la ville')).toBeVisible();
+    await expect(menu.locator('.wt-menu__ligne', { hasText: 'Niveau' }).first()).toHaveText(/2 · Toute la ville/);
     await expect(menu.getByRole('radio', { name: /Premiers pas|Toute la ville/ })).toHaveCount(0);
-    await menu.getByRole('button', { name: 'Reprendre', exact: true }).click();
+    await menu.getByRole('button', { name: 'Fermer', exact: true }).click();
     // Page rechargée : le niveau de la partie, sans choix
     await b.page.reload();
     await expect(b.page.getByText('Niveau choisi par l’hôte : 2 · Toute la ville')).toBeVisible({ timeout: 30_000 });
@@ -227,7 +227,7 @@ async function ouvrirPasseur(joueur) {
     await expect(action).toHaveText(/^Monter à bord/, { timeout: 20_000 }); // il y a marché seul
     await action.tap();
     const panneau = page.getByRole('dialog');
-    await expect(panneau.getByRole('button', { name: 'Rester à quai' })).toBeVisible();
+    await expect(panneau.getByRole('button', { name: 'Monter à bord' })).toBeVisible();
     return panneau;
 }
 
@@ -290,7 +290,7 @@ test('ferry-boat à deux, #535 : B a le carnet ouvert quand l\'invitation arrive
     await expect(bulle(a.page)).toBeVisible();
     await b.page.waitForTimeout(1_000);
     await expect(bulle(b.page), 'pas d\'invitation sous un panneau ouvert').toBeHidden();
-    await carnet.locator('.wt-panneau__croix').tap(); // la croix (#592), pas le bouton « Fermer » du bas
+    await carnet.locator('.wt-panneau__croix').tap();
     await expect(carnet).toBeHidden();
     // Fermé : l'invitation revient, et le bouton répond au toucher
     await expect(bulle(b.page)).toContainText('Alice part en ferry-boat vers');
@@ -483,7 +483,7 @@ test('#503 : voyage fini seul, puis deux parties de suite dans la même page ; l
     for (const j of [a, b]) {
         await j.page.getByRole('button', { name: 'Menu' }).click();
         await j.page.getByRole('button', { name: 'Quitter le groupe' }).click();
-        await j.page.getByRole('dialog', { name: 'Voyage à plusieurs' }).locator('.wt-panneau__actions button').click();
+        await j.page.getByRole('dialog', { name: 'Voyage à plusieurs' }).getByRole('button', { name: 'Fermer' }).click();
         await j.page.getByRole('button', { name: 'Menu' }).click();
         await j.page.getByRole('button', { name: 'Rejouer avec d’autres' }).click();
     }

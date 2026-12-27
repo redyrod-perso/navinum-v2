@@ -163,7 +163,7 @@ export function ouvrirTutoriel({ ecrans, appareil, destination, personnage, miss
 
     panneau = ouvrirPanneau({
         titre: aller(apercu?.rang ?? 0),
-        classe: `wt-panneau--tutoriel${reduit ? ' wt-panneau--tutoriel-fixe' : ''}`,
+        classe: `wt-panneau--grand wt-panneau--tutoriel${reduit ? ' wt-panneau--tutoriel-fixe' : ''}`,
         contenu: [
             el('div', { class: 'wt-tutoriel__tete' }, segments,
                 el('button', { type: 'button', class: 'nv-bouton nv-bouton--discret wt-tutoriel__passer', onclick: () => panneau.fermer() }, 'Passer')),
