@@ -14,7 +14,7 @@ import { couleurTheme } from './affichage/theme.js';
 import { api, app, erreurs } from './etat.js';
 import {
     AIDE_DEPLIEE, RienAEcrire, TYPE_POSITION, VOYAGE, avecAvatar, avecFinis, avecProposition, avecTenue, avecVie, consignesDeLEquipe, creerSuivi,
-    departSiTousPrets, encoderPosition, estVoyage, finisIci, lirePosition, lireVoyageCommun, marquerPret, membresDeLEquipe, memeLieu,
+    departSiTousPrets, encoderPosition, estVoyage, finisDe, finisIci, lirePosition, lireVoyageCommun, marquerPret, membresDeLEquipe, memeLieu,
     missionDuGroupe, missionLancee, missionsDeLEquipe, nomsPresents, partirEnsemble, sansProposition, suivreAide, suivreStatuts, texteEvenement,
 } from './logique/equipe.js';
 import { REPETER_LECTURE, TYPE_LECTURE, encoderLecture, lireLecture, texteLecture } from './logique/lecture.js';
@@ -164,7 +164,7 @@ export const finisDuGroupe = (rang) => (groupe.actif ? finisIci(groupe.commun.fi
 /** Dit à l'équipe les niveaux que j'ai finis, avec la mission `finie` qui vient de l'être ; déjà dits, ou en route : aucun appel. */
 function annoncerFinis(finie = null) {
     const [moi, finis] = [monNom(), groupe.jeu.finis(finie)];
-    const dits = groupe.commun.finis[moi] ?? [];
+    const dits = finisDe(groupe.commun.finis, moi);
     if (groupe.envoiFinis || finis.every((f) => dits.includes(f))) return;
     groupe.envoiFinis = true;
     ecrireCommun((b) => avecFinis(b, moi, finis)).then(() => { groupe.envoiFinis = false; });

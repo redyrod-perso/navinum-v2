@@ -373,16 +373,19 @@ export function avecAvatar(brut, nom, reglages) {
     return { ...(brut ?? {}), avatars: { ...avatars, [nom]: reglages } };
 }
 
+/** Niveaux que `nom` dit avoir finis. Un pseudo est libre : « constructor » ne doit pas trouver ce que tout objet JavaScript porte. */
+export const finisDe = (finis, nom) => (Object.hasOwn(finis, nom) ? finis[nom] : []);
+
 /** Niveaux finis (#697) annoncés par le joueur `nom`, ajoutés aux siens ; rien de nouveau : `RienAEcrire`. */
 export function avecFinis(brut, nom, finis) {
     const avant = lireVoyageCommun(brut, 1).finis;
-    const siens = avant[nom] ?? [];
+    const siens = finisDe(avant, nom);
     if (finis.every((f) => siens.includes(f))) throw new RienAEcrire();
     return { ...(brut ?? {}), finis: { ...avant, [nom]: [...new Set([...siens, ...finis])] } };
 }
 
 /** Pour chaque joueur de `presents` (noms), les niveaux qu'il a finis dans la destination `rang`. `finis` : lireVoyageCommun(). */
-export const finisIci = (finis, presents, rang) => presents.map((nom) => (finis[nom] ?? []).filter((f) => f.startsWith(`${rang}/`)).map((f) => f.slice(`${rang}/`.length)));
+export const finisIci = (finis, presents, rang) => presents.map((nom) => finisDe(finis, nom).filter((f) => f.startsWith(`${rang}/`)).map((f) => f.slice(`${rang}/`.length)));
 
 /** Tenue du joueur `nom` sur la photo souvenir (#653) ; déjà la bonne, ou celle par défaut sans rien d'écrit : `RienAEcrire`. */
 export function avecTenue(brut, nom, tenue) {
