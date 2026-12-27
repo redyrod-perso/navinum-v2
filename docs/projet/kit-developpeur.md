@@ -1419,6 +1419,12 @@ const surEntrer = () => partie.figerDifficulte();                // hôte : le n
   élément enregistré : écrire la liste vide dans les valeurs par défaut et les jeux de données. Pièges : garder le **rang** d'un élément dans la
   configuration (pointeur d'une épreuve), et relire la mémoire du joueur avec le contenu de **tous** les niveaux. Exemple :
   WorldTrip (#573), `src/logique/niveaux.js`.
+- **Niveaux qui se suivent** (WorldTrip, #697, `src/logique/fin-niveau.js`) : pour n'ouvrir un niveau qu'une fois le précédent fini, le jeu
+  s'en charge ; `api.difficultes` ne connaît que les niveaux proposés par le musée. Règle pure et testée, d'après l'ordre du manifeste, sans
+  nom de niveau. Points à prévoir : niveau précédent que le musée ne propose pas (ouvert, sinon le joueur est bloqué), niveau gardé en
+  mémoire mais refermé, joueurs qui arrivent ou partent avant le départ (chacun écrit ce qu'il a fini dans `etatPartage`). Montrer la carte
+  fermée avec sa raison, reliée au groupe par `aria-describedby` (un bouton inactif ne prend pas le focus), et garder un moyen de passer
+  outre pour les essais (`?niveau=`). Ce verrou guide la visite, il ne protège rien : le serveur accepte tout niveau proposé.
 - **Écran de choix** : retours de WorldTrip (#574, `src/logique/choix-niveau.js`, `src/ecrans/niveaux.js`).
   - Charger le décor **pendant** le choix, et ne poser qu'ensuite ce qui dépend du niveau : le joueur n'attend pas deux fois.
   - Hôte : afficher la carte cochée sans attendre le serveur, envoyer les choix un par un, et joindre `difficulte` à `figer: true` (le
@@ -1497,12 +1503,14 @@ await api.memoire.effacer();              // « Recommencer de zéro »
 - **États** : `lire()` rend l'état, ou `null` s'il n'y en a pas encore (premier passage) ou sans joueur connecté.
 - **Comportements** :
   - `ecrire()` **remplace** l'état en entier : relire, modifier, réécrire ;
-  - un objet JSON de **4 Ko au plus**, sinon erreur `VALIDATION` ;
+  - un objet JSON de **32 Ko au plus** (32 768 octets depuis la 0.112.0, #700 ; 4 Ko avant), sinon erreur `VALIDATION`, l'état d'avant
+    étant gardé. Mesuré sur le JSON de PHP : une lettre accentuée compte 6 octets, « / » en compte 2 ;
   - sans joueur, `ecrire()` n'enregistre rien et rend `null` ; `mettreEnAttente(etat)` garde l'état dans l'onglet (0.104.0, voir
     « Un jeu qui s'ouvre sans joueur ») ;
   - un joueur ne voit jamais la mémoire d'un autre.
 - **Ce que le jeu y met** : ce qu'il veut (Navinum n'en lit pas le contenu). Gardez-le petit : niveau, record, une
-  ou deux options. Ni score de partie en cours (il ne survit pas à la page), ni donnée personnelle.
+  ou deux options. Les 32 Ko servent aux jeux à plusieurs contenus : la mémoire est relue et réécrite d'un bloc, ce n'est pas un
+  stockage de contenu. Ni score de partie en cours (il ne survit pas à la page), ni donnée personnelle.
 - **Un interactif, plusieurs contenus** (villes, tableaux… choisis par la configuration) : la mémoire est la **même** pour toutes les
   étapes qui ouvrent votre jeu. Rangez-y chaque contenu à part, sous un identifiant stable (jamais un rang), réécrivez tels
   quels ceux qui ne sont pas ouverts, et testez l'aller-retour avec la taille de tous les contenus finis. Exemple : WorldTrip (#694,
@@ -1513,6 +1521,7 @@ await api.memoire.effacer();              // « Recommencer de zéro »
   médailles déjà gagnés restent à Navinum. Exemple : WorldTrip (#696, `src/joueur.js`, `remplacerVoyage()`).
 - **Page cachée ou quittée** (0.110.0, #687) : `api.memoire.ecrire(etat, { keepalive: true })` sur `visibilitychange` (page cachée) et `pagehide` ; sans
   cette option, le navigateur peut couper la requête. Écrire seulement si l'état a changé, et aussi de temps en temps pendant le jeu.
+  Le navigateur accepte 64 Ko au plus pour tous ces envois réunis (mémoire, incidents, journal) : une mémoire pleine en prend la moitié.
 - **Reprendre où l'on était** : ne garder qu'une position sûre (pas à bord, pas dans une séquence), avec le contenu et le niveau où elle vaut ; la
   revérifier à la lecture (le décor a pu changer) ; laisser repartir du début ; rien demander au retour d'une connexion. En partant se connecter,
   l'état écrit porte une marque que l'écriture de `pagehide` ne doit pas effacer. Exemple : WorldTrip (#687, `src/logique/position.js`).
@@ -1548,8 +1557,8 @@ await api.dejaVu.effacer();                         // « Revoir le tutoriel » 
   qui se connecte ensuite dans cette page les garde (0.104.0).
 - **Rien d'écrasé** : gardé dans la mémoire du joueur, à part de l'état du jeu ; plusieurs `marquer()` et
   `api.memoire.ecrire()` rapprochés ne se perdent pas.
-- **Limites** : 1 Ko de clés (une trentaine), pris sur les 4 Ko de la mémoire ; au-delà, les plus anciennes sont
-  oubliées, et l'état du jeu passe avant : un jeu qui remplit sa mémoire en laisse 1 Ko (3 000 octets au plus pour son
+- **Limites** : 1 Ko de clés (une trentaine), pris sur les 32 Ko de la mémoire ; au-delà, les plus anciennes sont
+  oubliées, et l'état du jeu passe avant : un jeu qui remplit sa mémoire en laisse 1 Ko (31 000 octets au plus pour son
   état), sinon ses écrans se montrent de nouveau à chaque visite. Le même joueur sur deux appareils à la fois : la
   dernière écriture l'emporte, comme pour `api.memoire`.
 

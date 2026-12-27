@@ -3,6 +3,11 @@ import { defineConfig } from 'vite';
 
 /** Ambiances de lumière de Bordeaux : une ville qui a les mêmes les prend là (src/scenes/index.js). */
 const AMBIANCES = JSON.stringify(JSON.parse(readFileSync(new URL('./src/scenes/bordeaux/plan.json', import.meta.url), 'utf8')).ambiances);
+/** Plaques de rue : chaque nom écrit une seule fois (27 Ko de moins, #697) ; relues par lirePlaques(), src/logique/carte.js. */
+function plaquesCourtes({ plaques }) {
+    const noms = [...new Set(plaques.flatMap((p) => p.noms))];
+    return { noms, plaques: plaques.map((p) => [p.x, p.z, ...p.noms.map((n) => noms.indexOf(n))]) };
+}
 /**
  * `description` en tête des plans et des plaques : notice pour qui les modifie, que le jeu ne lit pas ; pas dans le navigateur. Ni les
  * ambiances répétées d'une ville à l'autre.
@@ -14,7 +19,7 @@ const sansNotice = {
         if (!/\/src\/scenes\/[^/]+\/(plan|plaques)\.json$/.test(id)) return null;
         const { description, ...reste } = JSON.parse(code);
         if (/\/(marseille|nantes)\/plan\.json$/.test(id) && JSON.stringify(reste.ambiances) === AMBIANCES) delete reste.ambiances;
-        return { code: JSON.stringify(reste), map: null };
+        return { code: JSON.stringify(reste.plaques ? plaquesCourtes(reste) : reste), map: null };
     },
 };
 

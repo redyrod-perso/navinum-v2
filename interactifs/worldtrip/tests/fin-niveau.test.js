@@ -6,29 +6,30 @@ import { mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import './faux-dom-images.js';
-import { RienAEcrire, lireVoyageCommun, missionLancee, missionsDeLEquipe } from '../src/logique/equipe.js';
+import { RienAEcrire, avecFinis, finisIci, lireVoyageCommun, missionLancee, missionsDeLEquipe } from '../src/logique/equipe.js';
 import {
-    avisQuartiersOuverts, bilanDuNiveau, derniereDuNiveau, niveauFini, niveauPrecedentFini, niveauSuivant, passerEquipeAuNiveau,
+    avisQuartiersOuverts, bilanDuNiveau, derniereDuNiveau, niveauALArrivee, niveauFini, niveauSuivant, niveauxFinis, nomCourt, passerEquipeAuNiveau, verrouDuNiveau,
 } from '../src/logique/fin-niveau.js';
 import { lireMemoire, memoireAEcrire } from '../src/logique/carnet.js';
 import { voyageComplet } from '../src/logique/choix-niveau.js';
 import { missionsDuCarnet, voyageFini } from '../src/logique/missions.js';
-import { planDuNiveau } from '../src/logique/niveaux.js';
-import { lireQuartiers, quartiersFermes, sansRefermer } from '../src/logique/quartiers.js';
+import { LIGNE_MAX, detailDeLObjectif, objectifCourant, paroleDeLObjectif } from '../src/logique/objectif.js';
+import { sansRefermer } from '../src/logique/quartiers.js';
 
 globalThis.window ??= globalThis;
 const { FERMER_APRES, ouvrirFin, texteNiveau } = await import('../src/ecrans/fin.js');
 const { fermerPanneau, panneauOuvert } = await import('../src/ecrans/panneau.js');
+const { choixDuNiveau } = await import('../src/ecrans/niveaux.js');
 const { ouvrirCarnet } = await import('../src/ecrans/interactions.js');
 
 const lire = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
 const { niveaux: declares, defaut } = JSON.parse(lire('../public/navinum.json')).configSchema['x-navinum'].difficultes;
 
-/** Missions du jeu de données : [{ scene, missions: [{ id, niveaux }] }]. */
+/** Missions du jeu de données : [{ scene, missions: [{ id, titre, niveaux }] }]. */
 const villes = lire('../../../data/jeux/worldtrip/jeu.yaml').split(/^ *- scene: /m).slice(1).map((bloc) => ({
     scene: bloc.match(/^[a-z0-9-]+/)[0],
-    missions: [...(bloc.split(/^ *missions:\n/m)[1] ?? '').matchAll(/^ {16}- id: ([a-z0-9-]+)\n(?: {18}niveaux: \[([^\]]*)\])?/gm)]
-        .map(([, id, n]) => ({ id, niveaux: (n ?? '').split(',').map((x) => x.trim()).filter(Boolean) })),
+    missions: [...(bloc.split(/^ *missions:\n/m)[1] ?? '').matchAll(/^ {16}- id: ([a-z0-9-]+)\n(?: {18}niveaux: \[([^\]]*)\]\n)?(?: {18}pnj: .*\n)? {18}titre: (.*)/gm)]
+        .map(([, id, n, titre]) => ({ id, titre, niveaux: (n ?? '').split(',').map((x) => x.trim()).filter(Boolean) })),
 }));
 const destination = (ville, niveau) => ({
     rang: 0, titre: ville.scene, scene: { id: ville.scene }, plan: {}, points: [],
@@ -156,6 +157,14 @@ test('panneau : « Passer au niveau » pour qui décide, une phrase pour les aut
     assert.match(app.textContent, /leader de l’équipe peut faire passer tout le monde au niveau Deux/);
     fermerPanneau();
     assert.ok(fermes >= 2 && passes <= 1);
+    // À plusieurs (#697) : bouton inactif tant que le niveau est fermé, avec la raison, puis actif sans rouvrir le panneau
+    const bouton = () => app.tous.filter((e) => e.nom === 'button' && e.textContent === texteNiveau('Deux')).at(-1);
+    const panneau = ouvrirFin({ titre: 'Niveau Un terminé', lieu: 'Ville', bilan, suivant: { nom: 'Deux', passer: () => {}, verrou: '1 joueur sur 3 a fini Un : il en faut 2' }, surFermer: () => {} });
+    assert.equal(bouton().disabled, true);
+    assert.match(app.textContent, /Niveau Deux encore fermé\. 1 joueur sur 3 a fini Un : il en faut 2\./);
+    panneau.verrouiller('');
+    assert.equal(bouton().disabled, false);
+    fermerPanneau();
 });
 
 test('appareil partagé : le panneau se referme seul ; sinon il reste', () => {
@@ -182,55 +191,131 @@ test('branchements : photo et modèles à la dernière mission seulement, aucun 
     }
 });
 
-/* Niveau précédent fini : tous les quartiers ouverts, missions des deux niveaux dans le carnet (#695) */
+/* Les niveaux se suivent (#697) : verrou ville par ville, seul et à plusieurs ; missions des deux niveaux dans le carnet (#695) */
 
-/** Quartiers fermés au niveau `id` de `ville`, comme quartiersIci() (src/main.js) : { fermes, selonMissions }. */
-function quartiersAu(ville, id, reussies) {
-    const plan = JSON.parse(lire(`../src/scenes/${ville.scene}/plan.json`));
-    const niveaux = niveauxDe(ville);
-    const selonMissions = quartiersFermes(lireQuartiers(planDuNiveau(plan, id)), { missions: niveaux.voyages.get(id)[0].missions, reussies, depart: plan.depart })
-        .map((q) => q.id);
-    return { selonMissions, fermes: niveauPrecedentFini(niveaux, id, 0, reussies) ? [] : selonMissions };
-}
 const idsDe = (ville, niveau) => destination(ville, niveau).missions.map((m) => m.id);
+const [UN, DEUX] = declares;
 
 for (const ville of villes.filter((v) => v.missions.some((m) => m.niveaux.length))) {
-    test(`${ville.scene} : niveau précédent fini → tout ouvert ; commencé, ou niveau joué directement → une mission après l’autre`, () => {
-        const [premier, second] = declares.map((n) => n.id);
-        const avant = idsDe(ville, premier);
-        const apres = idsDe(ville, second);
-        const direct = quartiersAu(ville, second, []);
-        assert.ok(direct.fermes.length, 'la ville a des quartiers à ouvrir');
-        assert.deepEqual(quartiersAu(ville, second, avant).fermes, [], 'niveau précédent fini');
-        assert.deepEqual(quartiersAu(ville, second, avant.slice(1)).fermes, direct.fermes, 'commencé, pas fini');
-        const [une] = apres.filter((id) => !avant.includes(id));
-        assert.ok(quartiersAu(ville, second, [une]).fermes.length < direct.fermes.length, 'joué directement : la première mission ouvre');
-        // Le niveau d'après fini n'ouvre rien à celui d'avant : la règle ne va que dans un sens
-        const seconds = apres.filter((id) => !avant.includes(id));
-        assert.deepEqual(quartiersAu(ville, premier, seconds).fermes, quartiersAu(ville, premier, []).fermes);
+    const niveaux = niveauxDe(ville);
+    const avant = idsDe(ville, UN.id);
+    const verrou = (reussies, n = niveaux) => verrouDuNiveau(n, DEUX.id, 0, { reussies });
+
+    test(`${ville.scene} : le second niveau s’ouvre quand les missions du premier sont réussies ; missions toutes nouvelles`, () => {
+        assert.equal(verrouDuNiveau(niveaux, UN.id, 0, {}), '', 'le premier est toujours ouvert');
+        assert.equal(verrou([]), `Termine d’abord Premiers pas (0/${avant.length} missions)`);
+        assert.equal(verrou(avant.slice(1)), `Termine d’abord Premiers pas (${avant.length - 1}/${avant.length} missions)`);
+        assert.equal(verrou(avant), '');
+        assert.notEqual(verrou(idsDe(ville, DEUX.id)), '', 'les missions du second ne comptent pas pour le premier');
+        assert.equal(verrou([], niveauxDe(ville, [DEUX])), '', 'premier niveau non proposé par le musée : ouvert');
+        assert.deepEqual(idsDe(ville, DEUX.id).filter((id) => avant.includes(id)), []);
+        const titres = (n) => destination(ville, n).missions.map((m) => m.titre);
+        assert.deepEqual(titres(DEUX.id).filter((t) => titres(UN.id).includes(t)), [], 'aucune mission refaite');
     });
 
-    test(`${ville.scene} : à plusieurs, d’après les missions de l’équipe : mêmes quartiers pour tous`, () => {
-        const [premier, second] = declares.map((n) => n.id);
-        const avant = idsDe(ville, premier);
-        // Partie commencée au premier niveau, puis passage de l'équipe : la dernière mission y entre avec le niveau
-        const brut = passerEquipeAuNiveau({ faites: avant.slice(0, -1) }, { niveau: second, finie: avant.at(-1) });
-        const equipe = missionsDeLEquipe(lireVoyageCommun(brut, 1), null);
-        assert.deepEqual(quartiersAu(ville, second, equipe).fermes, []);
-        // Partie neuve au second niveau : ce que chacun a fait seul ne compte pas
-        assert.ok(quartiersAu(ville, second, missionsDeLEquipe(lireVoyageCommun(null, 1), null)).fermes.length);
+    test(`${ville.scene} : niveau coché : visiteur neuf, premier fini, retour, ville recommencée`, () => {
+        const arrivee = (dernier, reussies, ...suite) => niveauALArrivee(niveaux, dernier, 0, reussies, ...suite);
+        assert.equal(arrivee(null, []), UN.id);
+        assert.equal(arrivee(UN.id, avant.slice(1)), UN.id, 'commencé');
+        assert.equal(arrivee(UN.id, avant), DEUX.id, 'fini, puis page quittée : le second est coché');
+        assert.equal(arrivee(UN.id, avant, false), UN.id, 'retour d’une connexion : là où il jouait');
+        assert.equal(arrivee(DEUX.id, avant), DEUX.id);
+        assert.equal(arrivee(DEUX.id, [...avant, ...idsDe(ville, DEUX.id)]), DEUX.id, 'tout est fini');
+        assert.equal(arrivee(DEUX.id, []), UN.id, 'ville recommencée, ou mémoire d’avant #697');
+        const musee = { ...niveaux, proposes: { niveaux: declares, defaut: DEUX.id } };
+        assert.equal(niveauALArrivee(musee, null, 0, []), UN.id, 'le niveau par défaut du musée est encore fermé');
+        assert.equal(niveauALArrivee(niveauxDe(ville, [DEUX]), null, 0, []), DEUX.id);
     });
 }
 
-test('niveau précédent fini : le plus proche dans l’ordre du manifeste, ou null', () => {
-    const trois = ['a', 'b', 'c'].map((id) => ({ id, nom: id.toUpperCase() }));
-    const niveaux = { declares: trois, voyages: new Map(trois.map((n) => [n.id, [{ missions: [{ id: `m-${n.id}` }] }]])) };
-    assert.deepEqual(niveauPrecedentFini(niveaux, 'c', 0, ['m-a']), { id: 'a', nom: 'A' });
-    assert.deepEqual(niveauPrecedentFini(niveaux, 'c', 0, ['m-b', 'm-a']), { id: 'b', nom: 'B' });
-    assert.equal(niveauPrecedentFini(niveaux, 'a', 0, ['m-a', 'm-b', 'm-c']), null, 'premier niveau');
-    assert.equal(niveauPrecedentFini(niveaux, 'c', 1, ['m-a']), null, 'autre destination');
-    assert.equal(niveauPrecedentFini({ declares: [], voyages: new Map([[null, [{ missions: [{ id: 'x' }] }]]]) }, null, 0, ['x']), null, 'jeu sans niveaux');
-    assert.deepEqual(trois.map((n) => n.id), ['a', 'b', 'c'], 'ordre du manifeste intact');
+test('ville par ville : un niveau fini ailleurs n’ouvre rien ici ; rien à fermer là où le niveau ne change rien', () => {
+    const [a, b] = ['marseille', 'bordeaux'].map((scene) => niveauxDe(villes.find((v) => v.scene === scene)));
+    const deux = { ...a, voyages: new Map(declares.map((n) => [n.id, [a.voyages.get(n.id)[0], b.voyages.get(n.id)[0]]])) };
+    const reussies = a.voyages.get(UN.id)[0].missions.map((m) => m.id);
+    assert.deepEqual([0, 1].map((rang) => Boolean(verrouDuNiveau(deux, DEUX.id, rang, { reussies }))), [false, true]);
+    assert.deepEqual([0, 1].map((rang) => niveauxFinis(deux, rang, reussies)), [[UN.id], []]);
+    const marche = niveauxDe(villes.find((v) => v.scene === 'marche'));
+    assert.equal(verrouDuNiveau(marche, DEUX.id, 0, {}), '');
+    assert.equal(niveauALArrivee(marche, null, 0, idsDe(villes.find((v) => v.scene === 'marche'), UN.id)), UN.id);
+    assert.equal(verrouDuNiveau({ declares: [], proposes: { niveaux: [] }, voyages: new Map() }, null, 0, {}), '', 'jeu sans niveaux');
+    assert.equal(niveauALArrivee({ declares: [], proposes: { niveaux: [], defaut: null }, voyages: new Map() }, null, 0, []), null);
+});
+
+test('trois niveaux fictifs : chacun attend celui d’avant ; un niveau non proposé ou sans mission ne ferme pas le suivant', () => {
+    const trois = ['a', 'b', 'c'].map((id, i) => ({ id, nom: `${i + 1} · Niveau ${id}` }));
+    const niveaux = (proposes = trois, vides = []) => ({
+        declares: trois, proposes: { niveaux: proposes, defaut: proposes[0].id },
+        voyages: new Map(trois.map((n) => [n.id, [{ points: [], missions: vides.includes(n.id) ? [] : [{ id: `m-${n.id}` }] }]])),
+    });
+    const ouverts = (reussies, n = niveaux()) => trois.filter(({ id }) => !verrouDuNiveau(n, id, 0, { reussies })).map((t) => t.id).join('');
+    assert.deepEqual([[], ['m-a'], ['m-a', 'm-b'], ['m-a', 'm-b', 'm-c']].map((r) => ouverts(r)), ['a', 'ab', 'abc', 'abc']);
+    assert.equal(verrouDuNiveau(niveaux(), 'c', 0, { reussies: ['m-a'] }), 'Termine d’abord Niveau b (0/1 mission)');
+    assert.equal(ouverts([], niveaux([trois[0], trois[2]])), 'ac');
+    assert.equal(ouverts([], niveaux(trois, ['b'])), 'ac');
+    assert.deepEqual([[], ['m-a'], ['m-a', 'm-b'], ['m-a', 'm-b', 'm-c']].map((r) => niveauALArrivee(niveaux(), 'a', 0, r)), ['a', 'b', 'c', 'c']);
+    assert.deepEqual(['1 · Premiers pas', '12 · Loin', 'Expert'].map(nomCourt), ['Premiers pas', 'Loin', 'Expert']);
+});
+
+test('à plusieurs : plus de la moitié des présents, de 2 à 6 joueurs, arrivée et départ compris', () => {
+    const niveaux = niveauxDe(villes.find((v) => v.scene === 'marseille'));
+    const verrou = (finis, presents) => verrouDuNiveau(niveaux, DEUX.id, 0, { reussies: idsDe(villes.find((v) => v.scene === 'marseille'), UN.id),
+        equipe: Array.from({ length: presents }, (_, i) => (i < finis ? [UN.id] : [])) });
+    for (const [presents, faut] of [[2, 2], [3, 2], [4, 3], [5, 3], [6, 4]]) {
+        for (let finis = 0; finis <= presents; finis++) assert.equal(verrou(finis, presents) === '', finis >= faut, `${finis} sur ${presents}`);
+        assert.match(verrou(0, presents), new RegExp(`^0 joueur sur ${presents} a fini Premiers pas : il en faut ${faut}$`));
+    }
+    assert.equal(verrou(1, 3), '1 joueur sur 3 a fini Premiers pas : il en faut 2');
+    assert.equal(verrou(2, 5), '2 joueurs sur 5 ont fini Premiers pas : il en faut 3');
+    // Annonces de chacun dans l'état partagé, comptées sur les présents
+    let brut = avecFinis(null, 'Ana', [`0/${UN.id}`]);
+    brut = avecFinis(brut, 'Tom', [`0/${UN.id}`, `1/${UN.id}`]);
+    const equipe = (...noms) => verrouDuNiveau(niveaux, DEUX.id, 0, { equipe: finisIci(lireVoyageCommun(brut, 2).finis, noms, 0) });
+    assert.equal(equipe('Ana', 'Tom'), '');
+    assert.equal(equipe('Ana', 'Tom', 'Zoé'), '', 'Zoé arrive : 2 sur 3');
+    assert.notEqual(equipe('Ana', 'Tom', 'Zoé', 'Léo'), '', 'Léo aussi : 2 sur 4');
+    assert.notEqual(equipe('Ana', 'Zoé'), '', 'Tom part : 1 sur 2');
+    assert.equal(equipe('Ana'), '', 'Zoé aussi');
+    assert.deepEqual(finisIci(lireVoyageCommun(brut, 2).finis, ['Ana', 'Tom'], 1), [[], [UN.id]], 'autre ville');
+    assert.throws(() => avecFinis(brut, 'Ana', [`0/${UN.id}`]), RienAEcrire);
+    assert.throws(() => avecFinis(brut, 'Zoé', []), RienAEcrire);
+    assert.deepEqual(avecFinis(brut, 'Ana', [`0/${DEUX.id}`]).finis.Ana, [`0/${UN.id}`, `0/${DEUX.id}`], 'ajoutés aux siens');
+    for (const finis of [null, 3, [], 'x', { Ana: 'x' }, { Ana: [3, {}] }]) assert.deepEqual(finisIci(lireVoyageCommun({ finis }, 1).finis, ['Ana'], 0), [[]]);
+});
+
+test('à plusieurs, un pseudo comme « constructor » n’arrête pas le compte des niveaux finis (#697)', () => {
+    for (const nom of ['constructor', 'toString', '__proto__']) {
+        assert.deepEqual(finisIci(lireVoyageCommun(null, 1).finis, [nom, 'Ana'], 0), [[], []], nom);
+        const brut = JSON.parse(JSON.stringify(avecFinis(null, nom, [`0/${UN.id}`])));
+        assert.deepEqual(finisIci(lireVoyageCommun(brut, 1).finis, [nom, 'Ana'], 0), [[UN.id], []], nom);
+    }
+});
+
+test('cartes : un niveau fermé est montré avec un cadenas et sa raison, sans pouvoir être coché ; un niveau fini le dit', () => {
+    const choix = choixDuNiveau({ surChoisir: () => {} });
+    const cartes = (verrou, fini) => ({ mode: 'choix', id: UN.id, texte: '', niveaux: declares.map((n, i) => ({ ...n, verrou: i ? verrou : '', fini: !i && fini })) });
+    choix.montrer(cartes('Termine d’abord Premiers pas (0/2 missions)', false));
+    const radios = () => choix.racine.tous.filter((e) => e.attributs.type === 'radio');
+    const classe = (c) => choix.racine.tous.filter((e) => e.classes.includes(c));
+    assert.deepEqual(radios().map((r) => r.disabled), [false, true]);
+    assert.match(choix.racine.textContent, /Termine d’abord Premiers pas \(0\/2 missions\)/);
+    assert.deepEqual(classe('wt-niveau__verrou').map((e) => e.hidden), [true, false]);
+    choix.montrer(cartes('', true));
+    assert.deepEqual(radios().map((r) => r.disabled), [false, false]);
+    assert.deepEqual(classe('wt-niveau__verrou').map((e) => e.hidden), [true, true]);
+    assert.deepEqual(classe('wt-niveau__fini').map((e) => e.hidden), [false, true]);
+});
+
+test('objectif : niveau terminé, le suivant encore fermé pour l’équipe, avec ce qui manque ; puis ouvert', () => {
+    const d = destination(villes.find((v) => v.scene === 'marseille'), UN.id);
+    const suivi = { reussies: d.missions.map((m) => ({ id: m.id })), enCours: null };
+    const objectif = (verrou) => objectifCourant({ destination: { ...d, points: [] }, suivi, marques: { offres: new Set() }, suivant: { nom: DEUX.nom, verrou } });
+    const ferme = objectif('1 joueur sur 3 a fini Premiers pas : il en faut 2');
+    assert.deepEqual([ferme.type, ferme.texte], ['ferme', 'Niveau terminé, le suivant est encore fermé']);
+    assert.ok(ferme.texte.length <= LIGNE_MAX);
+    assert.equal(detailDeLObjectif(ferme, d, suivi).note, '1 joueur sur 3 a fini Premiers pas : il en faut 2.');
+    assert.equal(paroleDeLObjectif(ferme), null, 'Lou ne propose pas un niveau fermé');
+    assert.deepEqual([objectif('').type, objectif('').texte], ['niveau', `Passe au niveau ${DEUX.nom}`]);
+    assert.notEqual(objectif('').cle, ferme.cle);
 });
 
 test('un quartier ouvert ne se referme pas pendant la visite', () => {

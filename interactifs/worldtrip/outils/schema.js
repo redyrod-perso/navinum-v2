@@ -42,17 +42,18 @@ const choixParmi = (title, valeurs, libelles, extra = {}) => ({
 });
 
 /**
- * Niveaux de difficulté au choix du joueur (#544, #573), du plus léger au plus complet : textes montrés au musée (fiche de
+ * Niveaux de difficulté (#544, #573), du plus léger au plus complet : ils se suivent, chacun s'ouvre quand le précédent est fini dans la
+ * ville (#697, src/logique/fin-niveau.js). Les identifiants ne changent pas (mémoire des joueurs, règles d'XP et de médailles). Textes montrés au musée (fiche de
  * l'interactif) et au joueur. Les mêmes pour toutes les villes (Marseille, Bordeaux #557, Nantes #667) : rien n'y est propre à une seule.
- * Durées : calculées en recette pour Marseille (#575, méthode dans le README, « Recette des niveaux et durées »).
+ * Durées : calculées (#575, #697 ; méthode dans le README, « Recette des niveaux et durées »), à confirmer avec de vrais visiteurs.
  */
 export const DIFFICULTES = {
     niveaux: [
         {
             id: 'decouverte',
-            nom: 'Découverte',
+            nom: '1 · Premiers pas',
             description: 'Le cœur du port, 2 missions courtes, des indices en plus.',
-            duree: 'environ 20 min',
+            duree: 'environ 15 à 20 min',
             details: [
                 'Carte : le cœur du port et ses abords, ouverts dès le départ',
                 'Missions : 2, de 2 étapes chacune, 3 indices par étape',
@@ -62,12 +63,13 @@ export const DIFFICULTES = {
         },
         {
             id: 'explorateur',
-            nom: 'Explorateur',
-            description: 'Toute la ville de 1880 : des quartiers à ouvrir, 4 missions, tous les monuments.',
-            duree: 'environ 50 min',
+            nom: '2 · Toute la ville',
+            description: 'Toute la ville de 1880, ouverte dès l’arrivée : de nouvelles missions, tous les monuments.',
+            duree: 'environ 30 à 45 min',
             details: [
-                'Carte : toute la ville, des quartiers ouverts au fil des missions',
-                'Missions : 4, de 2 à 5 étapes',
+                'Il s’ouvre, ville par ville, quand les missions du niveau 1 sont réussies',
+                'Carte : toute la ville, tous les quartiers ouverts',
+                'Missions : 2 nouvelles à Marseille et à Bordeaux, 3 à Nantes, de 3 ou 4 étapes',
                 'Monuments : toutes les pages du carnet, 8 à Marseille, 9 à Bordeaux, 10 à Nantes',
                 'Médaille : Marseille 1880, Bordeaux 1880 ou Nantes 1880',
             ],

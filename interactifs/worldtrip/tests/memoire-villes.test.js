@@ -23,6 +23,10 @@ const villes = configs.map((config) => {
     const explications = Object.fromEntries(config.destinations.flatMap((d) => d.missions ?? []).map((m) => [m.id, m.etapes.map((e) => e.explication).filter(Boolean)]));
     return { voyage, cle: cleVille(voyage), explications };
 });
+/** Ville à venir, de la taille de Nantes : de quoi savoir qu'une grande ville de plus tient encore. */
+const nantes = villes.find((v) => v.cle === 'nantes');
+const voyageFictif = nantes.voyage.map((d) => ({ ...d, scene: { ...d.scene, id: 'ville-fictive' } }));
+const fictive = { ...nantes, voyage: voyageFictif, cle: cleVille(voyageFictif) };
 const grandes = villes.filter((v) => v.voyage[0].scene.quartiers);
 const relue = (memoire) => JSON.parse(JSON.stringify(memoire)); // ce que rend Navinum
 const T0 = 1_800_000_000_000;
@@ -76,26 +80,30 @@ test('une ville absente de ce Navinum, ou une valeur abîmée, n’empêche rien
     const ecrit = jouer({ version: 7, options: {}, villes: { ...autres, [a.cle]: 'x' } }, a);
     assert.deepEqual({ ...ecrit.villes, [a.cle]: undefined }, { ...autres, [a.cle]: undefined });
     for (const v of [null, [], 'x']) assert.deepEqual(lireMemoire({ version: 7, villes: v }, a.voyage).autresVilles, {});
-    const longue = { missions: { reussies: [null, 'x', { id: 'm', e: ['é'.repeat(600)] }], enCours: 'x' } };
+    const longue = { missions: { reussies: [null, 'x', { id: 'm', e: ['é'.repeat(TAILLE_MEMOIRE / 6)] }], enCours: 'x' } };
     assert.ok(tailleJson(jouer({ version: 7, villes: { ...autres, longue } }, a)) <= TAILLE_MEMOIRE);
 });
 
-test('toutes les villes finies à tous les niveaux : sous la limite, aucune mission perdue, explications de la ville ouverte gardées en dernier', (t) => {
-    for (const ordre of [villes, [...villes].reverse(), grandes]) {
+test('toutes les villes finies à tous les niveaux, et une de plus (#700) : sous la limite, avec toutes leurs explications', (t) => {
+    for (const ordre of [villes, [...villes].reverse(), grandes, [...villes, fictive], [fictive, ...villes]]) {
         const memoire = ordre.reduce((m, v) => jouer(m, v, finie(v)), null);
         t.diagnostic(`${ordre.length} villes finies : ${tailleJson(memoire)} octets`);
         assert.ok(tailleJson(memoire) <= TAILLE_MEMOIRE, `${tailleJson(memoire)} octets`);
         for (const v of ordre) {
             const lu = lireMemoire(memoire, v.voyage);
-            assert.deepEqual(sansTextes(lu.missions), sansTextes(finie(v).missions), v.cle);
+            assert.deepEqual(lu.missions, finie(v).missions, v.cle);
             assert.deepEqual(lu.carnet, finie(v).carnet);
+            assert.ok(lu.missions.reussies.every((m) => m.e.length > 0), `${v.cle} : une explication au moins par mission`);
         }
     }
+});
+
+test('au-delà de la limite : aucune mission perdue, explications de la ville ouverte gardées en dernier', () => {
     // Les explications cèdent la place dans l'autre ville d'abord, la plus ancienne en premier
     const [a, b] = grandes;
     const texte = (n) => ['é'.repeat(n)];
     const deux = (v, n) => ({ missions: { reussies: missionsDuVoyage(v.voyage).slice(0, 2).map((m) => ({ id: m.id, i: 0, e: texte(n) })), enCours: null } });
-    const memoire = jouer(jouer(null, a, deux(a, 100)), b, deux(b, 100));
+    const memoire = jouer(jouer(null, a, deux(a, 1100)), b, deux(b, 1100));
     assert.deepEqual(memoire.villes[a.cle].missions.reussies.map((r) => r.e.length), [0, 1]);
     assert.deepEqual(memoire.villes[b.cle].missions.reussies.map((r) => r.e.length), [1, 1]);
 });

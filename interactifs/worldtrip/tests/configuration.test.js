@@ -231,7 +231,7 @@ test('mémoire : objets identifiés par destination et emplacement, ceux sortis 
     assert.deepEqual(relu.autresVilles, ecrit.villes);
 });
 
-test('mémoire sous 4 Ko avec 3 destinations pleines (16 PNJ, 24 objets, #488) toutes visitées, tous les lieux découverts (#492)', () => {
+test('carnet seul (sans mission) sous 4 Ko avec 3 destinations pleines (16 PNJ, 24 objets, #488) toutes visitées, tous les lieux découverts (#492)', () => {
     const ids = GRANDE.emplacements.map((e) => e.id);
     const destination = {
         scene: 'marseille',

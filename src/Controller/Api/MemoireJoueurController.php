@@ -18,7 +18,7 @@ use Symfony\Component\Uid\Uuid;
 /**
  * Mémoire du joueur par interactif (#176), toujours celle du visiteur du jeton (Bearer) :
  * - GET    /api/visiteur/moi/memoire/{interactif}            → `{etat: {…}|null, modifieeLe: …|null}`
- * - PUT    /api/visiteur/moi/memoire/{interactif} {etat: {…}} → `{etat, modifieeLe}` (objet JSON, 4 Ko au plus)
+ * - PUT    /api/visiteur/moi/memoire/{interactif} {etat: {…}} → `{etat, modifieeLe}` (objet JSON, 32 Ko au plus)
  * - DELETE /api/visiteur/moi/memoire/{interactif}            → 204
  * Erreurs : NON_IDENTIFIE (401), INTROUVABLE (404, interactif inconnu), VALIDATION (400).
  */

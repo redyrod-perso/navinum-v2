@@ -117,7 +117,19 @@ class MemoireJoueurTest extends WebTestCase
 
         $juste = str_repeat('é/', intdiv(MemoireJoueurs::TAILLE_MAX - \strlen('{"t":""}'), 8));
         $this->assertSame(200, $this->json('PUT', $this->url($this->jeu), ['etat' => ['t' => $juste]], $jeton)['status']);
-        $this->assertSame(400, $this->json('PUT', $this->url($this->jeu), ['etat' => ['t' => $juste.'é/']], $jeton)['status']);
+        $refus = $this->json('PUT', $this->url($this->jeu), ['etat' => ['t' => $juste.'é/']], $jeton);
+        $this->assertSame([400, 'VALIDATION'], [$refus['status'], $refus['body']['code']]);
+        $this->assertSame(['t' => $juste], $this->json('GET', $this->url($this->jeu), null, $jeton)['body']['etat'], 'l’état d’avant est gardé');
+    }
+
+    /** Limite annoncée aux jeux (#700) : 32 768 octets, à l'octet près. */
+    public function testLimiteDe32Ko(): void
+    {
+        $jeton = $this->invite('Léa');
+        $etat = static fn (int $octets) => ['etat' => ['t' => str_repeat('x', $octets - \strlen('{"t":""}'))]];
+        $this->assertSame(200, $this->json('PUT', $this->url($this->jeu), $etat(32768), $jeton)['status']);
+        $this->assertSame(400, $this->json('PUT', $this->url($this->jeu), $etat(32769), $jeton)['status']);
+        $this->assertSame($etat(32768)['etat'], $this->json('GET', $this->url($this->jeu), null, $jeton)['body']['etat'], 'l’état d’avant est gardé');
     }
 
     public function testExporteeEtEffaceeAvecLeCompte(): void

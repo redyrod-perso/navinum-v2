@@ -8,12 +8,12 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * WorldTrip, Marseille vers 1880 (#493) : les missions du premier voyage (jeu de données `data/jeux/worldtrip`,
- * parcours `marseille-1880`), quatre au niveau Explorateur et deux plus courtes en Découverte (#573), faites des étapes existantes (quiz, dialogue, collecte) et jugées par l'épreuve du
+ * parcours `marseille-1880`), deux courtes au premier niveau et deux nouvelles au second (#573, #697), faites des étapes existantes (quiz, dialogue, collecte) et jugées par l'épreuve du
  * serveur, comme les missions du marché (JeuWorldTripMissionsTest) : rien de nouveau dans le socle. Un scénario par
  * mission, joué comme le jeu (`src/partie.js`) : une erreur, puis la bonne réponse à chaque étape, l'explication
  * révélée après la réussite seulement, la partie finie à la dernière étape. Le voyage est aussi vérifié contre la scène
  * (`interactifs/worldtrip/src/scenes/marseille/plan.json`) : emplacements connus, PNJ et objets à leur place,
- * quartiers ouverts après la 1re et la 2e mission.
+ * les missions du premier niveau dans son seul quartier.
  */
 class JeuWorldTripMarseilleMissionsTest extends WebTestCase
 {
@@ -26,28 +26,9 @@ class JeuWorldTripMarseilleMissionsTest extends WebTestCase
         $this->preparerVoyage('marseille-1880');
     }
 
-    public function testLePasseurDe1880DialogueTraverseeQuiz(): void
-    {
-        $this->jouer(0, 'passeur-de-1880', [
-            ['1', '2', 'tour du port à pied'],
-            ['1', '2', 'juin 1880'],
-        ]);
-    }
-
-    public function testLesCoursesDuRestaurateurSurLesTroisMarches(): void
-    {
-        $this->jouer(1, 'courses-du-restaurateur', [
-            ['1', '2', 'marché couvert du poisson'],
-            ['marseille/milieu-du-quai', 'marseille/etal-delacroix', 'soupe des pêcheurs'],
-            ['marseille/etal-delacroix', 'marseille/etal-des-capucins', 'bâtie en 1837'],
-            ['marseille/place-aux-huiles', 'marseille/milieu-du-quai', 'canal de Suez'],
-            ['3', '1', 'Bourse du travail'],
-        ]);
-    }
-
     public function testLaPatenteDeSanteLibrePratiqueOuQuarantaine(): void
     {
-        $this->jouer(2, 'patente-de-sante', [
+        $this->jouer(0, 'patente-de-sante', [
             ['2', '1', 'Grand-Saint-Antoine'],
             ['1', '2', 'mis en quarantaine'],
             ['marseille/rue-des-muettes', 'marseille/quai-de-la-consigne', 'ouvert en 1869'],
@@ -56,7 +37,7 @@ class JeuWorldTripMarseilleMissionsTest extends WebTestCase
 
     public function testUneAdresseDansLePanierDApresLesPlaquesDeRue(): void
     {
-        $this->jouer(3, 'adresse-dans-le-panier', [
+        $this->jouer(1, 'adresse-dans-le-panier', [
             ['2', '1', 'une plaque donne le nom des rues'],
             ['marseille/etal-des-capucins', 'marseille/rue-des-muettes', 'plaques de rue'],
             ['2', '1', 'chanvre en provençal'],
@@ -65,7 +46,7 @@ class JeuWorldTripMarseilleMissionsTest extends WebTestCase
 
     public function testDecouverteLePasseurDe1880(): void
     {
-        $this->jouer(4, 'passeur-de-1880-decouverte', [
+        $this->jouer(2, 'passeur-de-1880-decouverte', [
             ['3', '2', 'tour du port à pied'],
             ['3', '2', 'juin 1880'],
         ]);
@@ -73,13 +54,13 @@ class JeuWorldTripMarseilleMissionsTest extends WebTestCase
 
     public function testDecouverteLesCoursesDuRestaurateurEnDeuxEtapes(): void
     {
-        $this->jouer(5, 'courses-decouverte', [
+        $this->jouer(3, 'courses-decouverte', [
             ['marseille/etal-des-capucins', 'marseille/etal-delacroix', 'soupe des pêcheurs'],
             ['1', '2', 'marché couvert du poisson'],
         ]);
     }
 
-    /** #573 : chaque niveau est jouable seul (rien d'une mission n'est réservé à l'autre) et Explorateur garde ses missions. */
+    /** #573 : chaque niveau est jouable seul (rien d'une mission n'est réservé à l'autre) et le second n'a que des missions nouvelles (#697). */
     public function testChaqueNiveauADesMissionsFaitesDeSesPersonnagesEtDeSesObjets(): void
     {
         [$destination] = $this->voyage['destinations'];
@@ -87,7 +68,7 @@ class JeuWorldTripMarseilleMissionsTest extends WebTestCase
             static fn (array $e): bool => \in_array($e['niveaux'], [[], [$niveau]], true)));
         $missions = [
             'decouverte' => ['passeur-de-1880-decouverte', 'courses-decouverte'],
-            'explorateur' => ['passeur-de-1880', 'courses-du-restaurateur', 'patente-de-sante', 'adresse-dans-le-panier'],
+            'explorateur' => ['patente-de-sante', 'adresse-dans-le-panier'],
         ];
         foreach ($missions as $niveau => $ids) {
             $this->assertSame($ids, array_column($duNiveau('missions', $niveau), 'id'), $niveau);
@@ -114,14 +95,11 @@ class JeuWorldTripMarseilleMissionsTest extends WebTestCase
         }
     }
 
-    public function testLeVoyageCorrespondALaSceneEtOuvreLesQuartiersMissionApresMission(): void
+    public function testLeVoyageCorrespondALaScene(): void
     {
         $racine = static::getContainer()->getParameter('kernel.project_dir');
         $plan = json_decode((string) file_get_contents("$racine/".self::PLAN), true);
         $emplacements = array_map(static fn (array $e): string => 'marseille/'.$e['id'], $plan['emplacements']);
-        // Le Panier et l'entrée du port après la 1re mission, la rive sud après la 2e (src/logique/quartiers.js)
-        $this->assertSame(['q1' => null, 'q2' => 1, 'q3' => 2], array_column(array_map(
-            static fn (array $q): array => ['id' => $q['id'], 'ouvre' => $q['ouvreApres'] ?? null], $plan['quartiers']), 'ouvre', 'id'));
 
         [$destination] = $this->voyage['destinations'];
         $this->assertSame('marseille', $destination['scene']);
@@ -140,7 +118,7 @@ class JeuWorldTripMarseilleMissionsTest extends WebTestCase
         $this->assertSame(['passeur', 'restaurateur', 'cordier', 'poissonniere', 'marchande1880', 'officier', 'portefaix'], array_column($destination['pnj'], 'apparence'));
 
         $missions = $destination['missions'];
-        $this->assertSame(['passeur-de-1880', 'courses-du-restaurateur', 'patente-de-sante', 'adresse-dans-le-panier', 'passeur-de-1880-decouverte', 'courses-decouverte'],
+        $this->assertSame(['patente-de-sante', 'adresse-dans-le-panier', 'passeur-de-1880-decouverte', 'courses-decouverte'],
             array_column($missions, 'id'), 'l\'épreuve suit le rang : une nouvelle mission s\'ajoute à la fin');
         foreach ($missions as $mission) {
             $this->assertContains($mission['pnj'], $pnj, $mission['id'].' : confiée par un PNJ du voyage');

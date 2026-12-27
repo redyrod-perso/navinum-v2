@@ -40,14 +40,14 @@ export function niveauxDifferents(voyages) {
     return new Set(voyages.map((v) => v.map(contenu).join('\n'))).size > 1;
 }
 
-/** Niveau coché à l'ouverture : le dernier joué s'il est encore proposé, sinon celui par défaut du musée. */
+/** Niveau coché à l'ouverture : le dernier joué s'il est dans `niveaux` (proposés et ouverts), sinon celui du musée, sinon le premier. */
 export function niveauDeDepart({ niveaux, defaut }, dernier = null) {
-    return niveaux.some((n) => n.id === dernier) ? dernier : defaut;
+    return [dernier, defaut].find((id) => niveaux.some((n) => n.id === id)) ?? niveaux[0]?.id ?? defaut;
 }
 
 /**
  * Ce que montre l'écran de chargement : { mode, id, niveaux, texte, pret }.
- * - `mode` : 'aucun' (rien), 'ligne' (`texte` : « Niveau : Découverte · environ 20 min »), 'choix' (cartes à cocher),
+ * - `mode` : 'aucun' (rien), 'ligne' (`texte` : « Niveau : 1 · Premiers pas · environ 20 min »), 'choix' (cartes à cocher),
  *   'attente' (cartes en lecture seule, l'hôte choisit) ;
  * - `id` : niveau joué ou coché (null : le jeu n'en déclare pas) ; `niveaux` : les cartes à montrer ;
  * - `pret` : le niveau ne changera plus, le décor peut recevoir ses personnages.
@@ -56,18 +56,24 @@ export function niveauDeDepart({ niveaux, defaut }, dernier = null) {
  * `choisi` : niveau coché par ce joueur ; `fixe` : déjà choisi pour ce voyage (destination suivante, `?niveau=`) ;
  * `groupe` : { id, figee, hote } de la partie de voyage, ou null (voyage seul). Un niveau de la partie que ce lancement ne
  * propose pas (réglage changé, autre placement) est montré quand même : c'est celui qu'on joue.
+ * `verrous` (#697) : { id: raison } des niveaux fermés ici ; celui qui choisit n'en a jamais un de coché. Un niveau lancé (partie figée)
+ * ne se referme pas. `finis` : identifiants des niveaux que le joueur a finis ici. Chaque carte porte `verrou` ('' : ouvert) et `fini`.
  */
-export function vueDuNiveau({ declares = [], proposes, differents = true, choisi = null, fixe = false, groupe = null }) {
+export function vueDuNiveau({ declares = [], proposes, differents = true, choisi = null, fixe = false, groupe = null, verrous = {}, finis = [] }) {
     const partie = groupe?.id ? groupe : null;
-    const id = partie?.id ?? choisi ?? proposes.defaut;
+    let id = partie?.id ?? choisi ?? proposes.defaut;
+    const choisit = !partie || partie.hote;
+    const ferme = Boolean(differents && verrous[id] && choisit && !partie?.figee);
+    if (ferme) id = niveauDeDepart({ ...proposes, niveaux: proposes.niveaux.filter((n) => !verrous[n.id]) });
     const vue = { mode: 'aucun', id, niveaux: [], texte: '', pret: true };
     const niveau = declares.find((n) => n.id === id);
     if (!niveau || !differents) return vue;
     const ligne = (debut, suite = '') => ({ ...vue, mode: 'ligne', texte: `${debut} : ${niveau.nom}${suite && ` · ${suite}`}` });
     if (partie?.figee) return ligne(partie.hote ? 'Niveau' : 'Niveau choisi par l’hôte');
     // Partie d'avant les niveaux (sans `difficulte`) : rien à choisir ni à attendre
-    if (fixe || (groupe && !partie)) return ligne('Niveau');
-    const niveaux = declares.filter((n) => n.id === id || proposes.niveaux.some((p) => p.id === n.id));
+    if ((fixe && !ferme) || (groupe && !partie)) return ligne('Niveau');
+    const niveaux = declares.filter((n) => n.id === id || proposes.niveaux.some((p) => p.id === n.id))
+        .map((n) => ({ ...n, verrou: verrous[n.id] ?? '', fini: finis.includes(n.id) }));
     if (niveaux.length < 2) return ligne('Niveau', niveau.duree);
-    return { ...vue, mode: !partie || partie.hote ? 'choix' : 'attente', niveaux, pret: false };
+    return { ...vue, mode: choisit ? 'choix' : 'attente', niveaux, pret: false };
 }

@@ -8,7 +8,8 @@ const ATTENTE = 'navinum.memoireEnAttente';
  * options…) gardé par Navinum, propre au joueur connecté et à l'interactif. Il suit le joueur d'un appareil à
  * l'autre et fonctionne en mode borne, où rien n'est conservé sur l'appareil.
  *
- * - L'état est un **objet JSON de 4 Ko au plus** ; `ecrire()` le **remplace** en entier.
+ * - L'état est un **objet JSON de 32 Ko au plus** (32 768 octets) ; `ecrire()` le **remplace** en entier. Il reste un petit
+ *   état, relu et réécrit d'un bloc : pas un stockage de contenu.
  * - Navinum n'en lit pas le contenu : chaque interactif y met ce qu'il veut.
  * - Il est exporté et effacé avec les données du joueur (RGPD).
  * - Sans joueur connecté (ou sans interactif connu), rien n'est lu ni écrit : `lire()` rend `null`.
@@ -57,13 +58,13 @@ export class Memoire {
     /**
      * Remplace l'état du joueur connecté pour cet interactif.
      *
-     * @param {Object} etat - Objet JSON, 4 Ko au plus
+     * @param {Object} etat - Objet JSON, 32 Ko au plus
      * @param {Object} [options]
      * @param {string} [options.interactif] - UUID de l'interactif
      * @param {boolean} [options.keepalive=false] - Page cachée ou quittée (`visibilitychange`, `pagehide`) : l'écriture aboutit même si
      *        la page disparaît. À réserver à ce moment : une session expirée n'est alors pas reprise
      * @returns {Promise<Object|null>} l'état enregistré, ou `null` sans joueur (rien n'est enregistré)
-     * @throws {NavinumAPIError} code `VALIDATION` (pas un objet, ou plus de 4 Ko)
+     * @throws {NavinumAPIError} code `VALIDATION` (pas un objet, ou plus de 32 Ko)
      */
     async ecrire(etat, options = {}) {
         if (etat === null || typeof etat !== 'object' || Array.isArray(etat)) {

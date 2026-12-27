@@ -6,13 +6,14 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import viteConfig from '../vite.config.js';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
     PORTEE_PLAQUE, RAYON_DECOUVERTE, RAYON_ICI, VUE_MIN, cadre, centreDe, depuisCarte, destinationsRapides, glisser,
-    lieuxDecouverts, lireCarte, lireLieux, placeEtiquette, plaquesProches, rotationSurCarte, versCarte, voyageRapidePermis, zoomer,
+    lieuxDecouverts, lireCarte, lireLieux, lirePlaques, placeEtiquette, plaquesProches, rotationSurCarte, versCarte, voyageRapidePermis, zoomer,
 } from '../src/logique/carte.js';
 import {
     MAX_LIEUX, OPTIONS_PAR_DEFAUT, decouvertsDe, decouvrir, lireMemoire, memoireAEcrire,
@@ -264,6 +265,19 @@ test('Marseille : carte sur les limites de la scène, lieux nommés uniques, dan
     const liste = destinationsRapides({ lieux, quartiers, fermes, decouverts: lieux.map((l) => l.id), position: MARSEILLE.depart });
     assert.ok(liste.filter(voyageRapidePermis).every((l) => quartierDe(quartiers, l) === 'q1'));
     assert.ok(liste.some((l) => l.id === 'fort-saint-jean' && l.etat === 'ferme'));
+});
+
+test('plaques : la forme courte du build (noms à part) redonne les mêmes, dans les trois villes', () => {
+    const { transform } = viteConfig.plugins.find((p) => p.name === 'worldtrip-sans-notice');
+    for (const ville of ['marseille', 'bordeaux', 'nantes']) {
+        const url = new URL(`../src/scenes/${ville}/plaques.json`, import.meta.url);
+        const brut = readFileSync(url, 'utf8');
+        const { code } = transform(brut, url.pathname);
+        const { plaques } = JSON.parse(brut);
+        assert.deepEqual(lirePlaques(JSON.parse(code)), plaques, ville);
+        assert.deepEqual(lirePlaques({ plaques }), plaques);
+        assert.ok(code.length < JSON.stringify(plaques).length * 0.6, `${ville} : ${code.length} octets`);
+    }
 });
 
 test('Marseille : plaques de rue écrites par outils/ign/carte.py, au moins deux noms de rues de 1880 chacune', () => {

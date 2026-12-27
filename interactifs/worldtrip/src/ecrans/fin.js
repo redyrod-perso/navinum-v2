@@ -11,14 +11,15 @@ import { ouvrirPanneau } from './panneau.js';
 /** Appareil partagé : le panneau se referme de lui-même après ce temps (ms). */
 export const FERMER_APRES = 60 * 1000;
 
-/** « Passer au niveau Explorateur » : le bouton de ce panneau et celui du menu. */
+/** « Passer au niveau 2 · Toute la ville » : le bouton de ce panneau et celui du menu. */
 export const texteNiveau = (nom) => `Passer au niveau ${nom}`;
 
 /**
  * `titre` du panneau ; `lieu` : la ville ; `bilan` : { missions, xp, monuments (phrase, facultatif) }. `suivant` : { nom,
- * passer() }, passer() null quand c'est au leader de le proposer ; ou null. `rejouer(element)` pose le panneau de la librairie dans `element` et le
+ * passer(), verrou }, passer() null quand c'est au leader de le proposer ; ou null. `rejouer(element)` pose le panneau de la librairie dans `element` et le
  * rend (`detruire()` à la fermeture), ou null. `ephemere` (appareil partagé) : refermé après FERMER_APRES. `surFermer()` après
- * la fermeture, quelle qu'en soit la raison.
+ * la fermeture, quelle qu'en soit la raison. `verrou` (#697, à plusieurs) : ce qui ferme encore ce niveau, ou '' ; le panneau rendu a
+ * verrouiller(texte), quand cela change.
  */
 export function ouvrirFin({ titre, lieu, bilan: { missions, xp, monuments = '' }, suivant = null, rejouer = null, ephemere = false, surFermer }) {
     const zone = rejouer ? el('div') : null;
@@ -28,6 +29,7 @@ export function ouvrirFin({ titre, lieu, bilan: { missions, xp, monuments = '' }
     const passer = suivant?.passer ? el('button', {
         type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => { panneau.fermer(); suivant.passer(); },
     }, texteNiveau(suivant.nom)) : null;
+    const verrou = el('p', { role: 'status' });
     const continuer = el('button', { type: 'button', class: 'nv-bouton', onclick: () => panneau.fermer() }, 'Continuer la visite');
     panneau = ouvrirPanneau({
         titre,
@@ -38,17 +40,24 @@ export function ouvrirFin({ titre, lieu, bilan: { missions, xp, monuments = '' }
                 el('p', { id: 'wt-fin-bilan', class: 'wt-reussite__bilan' },
                     `${lieu} : ${missions > 1 ? `les ${missions} missions sont réussies` : 'la mission est réussie'}${xp ? ` · ${xp} XP` : ''}`),
                 monuments ? el('p', { class: 'wt-reussite__bilan' }, monuments) : null,
-                suivant && !passer ? el('p', {}, `Le leader de l’équipe peut faire passer tout le monde au niveau ${suivant.nom}.`) : null,
+                suivant ? verrou : null,
                 zone),
             el('div', { class: 'wt-panneau__actions' }, passer, continuer),
         ],
-        focus: passer ?? continuer,
+        focus: passer && !suivant.verrou ? passer : continuer,
         surFermer: () => {
             clearTimeout(minuteur);
             suite?.detruire();
             surFermer();
         },
     });
+    panneau.verrouiller = (texte) => {
+        if (passer) passer.disabled = Boolean(texte);
+        const phrase = texte ? `Niveau ${suivant.nom} encore fermé. ${texte}.` : passer ? '' : `Le leader de l’équipe peut faire passer tout le monde au niveau ${suivant.nom}.`;
+        if (verrou.textContent !== phrase) verrou.textContent = phrase;
+        verrou.hidden = !phrase;
+    };
+    if (suivant) panneau.verrouiller(suivant.verrou);
     if (ephemere) minuteur = setTimeout(() => panneau.fermer(), FERMER_APRES);
     if (rejouer) suite = rejouer(zone);
     return panneau;

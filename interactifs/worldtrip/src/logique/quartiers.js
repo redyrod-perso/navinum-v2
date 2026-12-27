@@ -7,8 +7,8 @@
  *   déjà en détail le reste jusqu'à DISTANCE_DETAIL + MARGE_DETAIL m (pas de va-et-vient au bord) ;
  * - lesquels sont fermés : `ouvreApres` = nombre de missions de la destination à réussir avant d'y entrer (absent :
  *   ouvert dès le départ). Une destination qui a moins de missions que ce nombre n'en ferme aucun (le joueur ne
- *   resterait pas bloqué), et le quartier du point de départ est toujours ouvert. Un niveau précédent fini dans la ville
- *   ouvre tout (#695, niveauPrecedentFini() de fin-niveau.js) ;
+ *   resterait pas bloqué), et le quartier du point de départ est toujours ouvert. Seulement au
+ *   premier niveau : ensuite, toute la ville est ouverte dès l'arrivée (#697, quartiersIci() de src/main.js) ;
  * - où barrer l'entrée d'un quartier fermé : à chaque passage libre de son bord (rue, quai), côté ouvert.
  * Un quartier fermé reste visible ; il devient un obstacle pour le personnage (pas pour la caméra).
  */

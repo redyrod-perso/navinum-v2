@@ -140,6 +140,9 @@ export function glisser(carte, c, { dx, dz }) {
     return cadre(carte, { x: centre.x + dx, z: centre.z + dz }, c.largeur, c.hauteur / c.largeur, { borner: true });
 }
 
+/** Plaques de rue d'une scène : [{ x, z, noms }] ; la forme courte du build (vite.config.js) range les noms à part. */
+export const lirePlaques = ({ noms, plaques }) => (noms ? plaques.map(([x, z, ...rangs]) => ({ x, z, noms: rangs.map((r) => noms[r]) })) : plaques);
+
 /** Carrefours dont les plaques se lisent depuis `position` (moins de `portee` m), du plus proche au plus loin. */
 export function plaquesProches(plaques, position, portee = PORTEE_PLAQUE) {
     return plaques.map((p) => ({ ...p, distance: distance(position, p) }))

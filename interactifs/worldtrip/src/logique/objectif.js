@@ -130,7 +130,7 @@ export function missionConseillee(destination, offres, { quartiers = [], fermes 
  * Objectif courant, dans l'ordre : l'étape en cours, la prochaine mission conseillée, les monuments restants (#685), le niveau
  * suivant (#684), le départ vers la destination suivante ; sinon une phrase qui le dit : la ligne n'est jamais vide.
  * - `suivi` : missions réussies et en cours (de l'équipe à plusieurs, suiviDesOffres()) ; `marques` : marquesDeMission() ;
- * - `monument` : choisirMonument(), ou null ; `suivant` : { nom } du niveau à proposer, ou null, `leader` : ce joueur peut le lancer ;
+ * - `monument` : choisirMonument(), ou null ; `suivant` : { nom, verrou } du niveau à proposer, ou null, `leader` : ce joueur peut le lancer ;
  * - `lieux` : lieux de la carte (ils disent où est la cible) ; `objets` : objets restant à trouver.
  * Rend { type, cle (change quand il faut faire autre chose : jamais pour un pas de plus), action, texte (l'action, et où si la ligne le
  * permet), cible (point d'intérêt, ou null), repere ('cible' | 'offre' | 'monument'), quoi? (objet cherché), mission?, rang? }.
@@ -156,6 +156,9 @@ export function objectifCourant({
             action: m ? quiTient(`Découvre ${but(m)}`, `Découvre ${dansLaPhrase(m.nom)}`, `Découvre un monument · ${m.lieuNom}`) : 'Il reste des monuments dans un quartier fermé',
             cible: m ? { ...endroit('monument', 'monument', m, nomDuRepere(m)), monument: m.id } : null,
         });
+    }
+    if (suivant?.verrou) { // à plusieurs (#697) : pas assez de joueurs ont fini ce niveau
+        return rendre({ type: 'ferme', cle: `ferme|${suivant.nom}`, repere: null, action: 'Niveau terminé, le suivant est encore fermé', cible: null, note: `${suivant.verrou}.` });
     }
     if (suivant) {
         const action = leader ? `Passe au niveau ${suivant.nom}` : `Niveau terminé : le leader peut lancer le niveau ${suivant.nom}`;
@@ -193,7 +196,7 @@ export function detailDeLObjectif(objectif, destination, suivi, monument = null)
     const nomDuPnj = (m) => destination.points.find((p) => p.id === m.pnj)?.donnees.nom ?? '';
     return {
         titre: objectif.type === 'offre' ? 'Prochaine mission' : objectif.action,
-        note: { offre: 'Tu peux aussi parler à un autre personnage.', monument: texteObjectif(monument) }[objectif.type] ?? '',
+        note: { offre: 'Tu peux aussi parler à un autre personnage.', monument: texteObjectif(monument), ferme: objectif.note }[objectif.type] ?? '',
         liste: objectif.type === 'offre' ? destination.missions.map((m) => ({ texte: `${m.titre}, avec ${dansLaPhrase(nomDuPnj(m))}`, etat: etat(m) })) : [],
     };
 }

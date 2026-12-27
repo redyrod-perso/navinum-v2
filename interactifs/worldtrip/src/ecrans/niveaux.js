@@ -1,10 +1,11 @@
 /*
  * Niveau de difficulté sur l'écran de chargement (#574) : une carte par niveau proposé (nom, durée, phrase, « Voir le
  * détail »), à cocher seul ou par l'hôte, en lecture seule pour ses coéquipiers ; ou une ligne quand il n'y a rien à
- * choisir. Ce qu'il faut montrer vient de src/logique/choix-niveau.js (vueDuNiveau()) ; textes du manifeste :
+ * choisir. Un niveau fermé (#697) reste montré, avec sa raison, sans pouvoir être coché. Ce qu'il faut montrer vient de src/logique/choix-niveau.js (vueDuNiveau()) ; textes du manifeste :
  * textContent, jamais du HTML.
  */
 import { el } from '../affichage/dom.js';
+import { icone } from '../affichage/icones.js';
 
 const TITRES = { choix: 'Choisis ton niveau', attente: 'L’hôte choisit le niveau…' };
 
@@ -21,16 +22,20 @@ export function choixDuNiveau({ surChoisir }) {
 
     const carte = (niveau) => {
         const radio = el('input', { type: 'radio', name: 'wt-niveau', value: niveau.id, class: 'wt-niveau__radio', onchange: () => surChoisir(niveau.id) });
+        const fini = el('span', { class: 'nv-badge nv-badge--progression wt-niveau__fini' }, icone('coche'), 'Terminé');
+        const raison = el('span');
+        const verrou = el('p', { id: `wt-verrou-${niveau.id}`, class: 'wt-niveau__verrou nv-petit' }, icone('cadenas'), raison);
         const noeud = el('div', { class: 'nv-carte wt-niveau' },
             el('label', { class: 'wt-niveau__choix' },
                 radio,
-                el('span', { class: 'wt-niveau__nom' }, niveau.nom),
+                el('span', { class: 'wt-niveau__nom' }, niveau.nom, ' ', fini),
                 niveau.duree ? el('span', { class: 'wt-niveau__duree nv-petit' }, niveau.duree) : null,
                 niveau.description ? el('span', { class: 'wt-niveau__texte nv-petit' }, niveau.description) : null),
+            verrou,
             niveau.details.length ? el('details', { class: 'wt-niveau__detail nv-petit' },
                 el('summary', {}, 'Voir le détail', el('span', { class: 'sr-only' }, ` du niveau ${niveau.nom}`)),
                 el('ul', {}, niveau.details.map((d) => el('li', {}, d)))) : null);
-        return { noeud, radio };
+        return { noeud, radio, fini, verrou, raison };
     };
 
     return {
@@ -53,9 +58,17 @@ export function choixDuNiveau({ surChoisir }) {
                 for (const n of vue.niveaux) posees.set(n.id, carte(n));
                 liste.replaceChildren(...[...posees.values()].map((c) => c.noeud));
             }
-            for (const [id, { noeud, radio }] of posees) {
+            const fermes = vue.niveaux.filter((n) => n.verrou);
+            // Un bouton inactif ne prend pas le focus : la raison se lit en arrivant sur le groupe
+            cartes.setAttribute('aria-describedby', fermes.map((n) => `wt-verrou-${n.id}`).join(' '));
+            for (const { id, verrou: texte, fini } of vue.niveaux) {
+                const { noeud, radio, ...c } = posees.get(id);
                 radio.checked = id === vue.id;
-                radio.disabled = vue.mode === 'attente';
+                radio.disabled = vue.mode === 'attente' || Boolean(texte);
+                c.fini.hidden = !fini;
+                c.verrou.hidden = !texte;
+                if (c.raison.textContent !== texte) c.raison.textContent = texte;
+                noeud.classList.toggle('wt-niveau--ferme', Boolean(texte));
                 noeud.classList.toggle('wt-niveau--choisi', id === vue.id);
                 noeud.classList.toggle('wt-niveau--lecture', vue.mode === 'attente');
             }

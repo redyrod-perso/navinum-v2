@@ -290,7 +290,7 @@ export function marquesDeMission(destination, suivi, ramasses = [], decouverts =
 /**
  * Onglet « Missions » du carnet : par destination, ses missions et leur état → { faites, total, destinations: [{ titre,
  * missions: [{ id, titre, etat: 'reussie' | 'en-cours' | 'a-decouvrir', xp, indices, explications, etape, total,
- * consigne }], niveaux }] }. Une mission réussie dont la mémoire a retiré les explications (4 Ko) n'en a simplement plus.
+ * consigne }], niveaux }] }. Une mission réussie dont la mémoire a retiré les explications (borner()) n'en a simplement plus.
  *
  * `niveaux` (#695), si `choix` = { declares, proposes, voyages, actuel } est donné et que les missions changent d'un niveau à
  * l'autre ici, sinon [] : [{ id, nom, joue, faites, total, reussies }], dans l'ordre du manifeste, pour chaque niveau proposé
@@ -324,7 +324,7 @@ export function missionsDuCarnet(voyage, suivi, choix = null) {
     return { faites, total, destinations };
 }
 
-/** Lignes « Découverte 2/2 » de la destination `rang` : voir missionsDuCarnet(). */
+/** Lignes « 1 · Premiers pas 2/2 » de la destination `rang` : voir missionsDuCarnet(). */
 function niveauxDuCarnet(choix, rang, reussies, reussie) {
     if (!choix) return [];
     const { declares, proposes, voyages, actuel } = choix;
@@ -387,7 +387,7 @@ export function xpDesGains(gains) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
- * Mémoire d'une ville (`api.memoire`, 4 Ko au plus pour toutes, mesurés par Navinum sur le JSON de PHP) : { reussies: [{ id, i, e, x }],
+ * Mémoire d'une ville (`api.memoire`, 32 Ko au plus pour toutes, mesurés par Navinum sur le JSON de PHP) : { reussies: [{ id, i, e, x }],
  * enCours: { id, etape, essais, indices, e, n } | null }. `reussies` dans l'ordre où le joueur les a finies ; `i` : indices
  * demandés ; `e` : explications découvertes (textes révélés par le serveur, à relire) ; `x` : XP gagnés (rendus par
  * Navinum, absent s'ils n'ont pas été comptés). `enCours` : la mission dont la

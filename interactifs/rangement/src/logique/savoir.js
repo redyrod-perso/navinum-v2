@@ -46,7 +46,7 @@ export function indicesRevele(indices, elements) {
         .filter(i => i.textes.length);
 }
 
-/** Noms gardés au plus dans l'inventaire du joueur, et taille de la mémoire visée (`api.memoire` : 4 Ko au plus). */
+/** Noms gardés au plus dans l'inventaire du joueur, et taille de la mémoire visée (`api.memoire` : 32 Ko au plus). */
 export const INVENTAIRE_MAX = 60;
 export const MEMOIRE_OCTETS = 3500;
 

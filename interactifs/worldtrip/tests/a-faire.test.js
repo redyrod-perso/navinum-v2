@@ -22,7 +22,7 @@ const jeu = parse(lire('../../../data/jeux/worldtrip/jeu.yaml'));
 const configs = Object.values(jeu.parcours).map((p) => p.interactifs[0].config);
 
 /** État d'une partie menée en suivant l'objectif, comme src/main.js. */
-function partie(d, { equipe = false } = {}) {
+function partie(d, { equipe = false, niveau = NIVEAUX[0] } = {}) {
     const lieux = lireLieux(d.plan);
     const p = { suivi: lireSuivi(null, [d]), faites: [], ramasses: [], carnet: { lieux: [], objets: [], decouverts: [] }, position: d.scene.depart };
     const quartiers = lireQuartiers(d.plan);
@@ -34,7 +34,8 @@ function partie(d, { equipe = false } = {}) {
     p.marques = () => marquesDeMission(d, suiviDesOffres(p.suivi, equipe ? p.faites : null), p.ramasses, decouvertsDe(p.carnet, d));
     p.objectif = (plus = {}) => {
         const reussies = p.suivi.reussies.map((r) => r.id);
-        const fermes = quartiersFermes(quartiers, { missions: d.missions, reussies, depart: d.scene.depart });
+        // Après le premier niveau, toute la ville est ouverte (#697)
+        const fermes = NIVEAUX.indexOf(niveau) > 0 ? [] : quartiersFermes(quartiers, { missions: d.missions, reussies, depart: d.scene.depart });
         const monument = lieux.length ? choisirMonument(monumentsRestants(d, p.carnet), p.position, { quartiers, fermes }) : null;
         return objectifCourant({ destination: d, suivi: suiviDesOffres(p.suivi, equipe ? p.faites : null), marques: p.marques(), monument, lieux, quartiers, fermes, ...plus });
     };
@@ -43,15 +44,15 @@ function partie(d, { equipe = false } = {}) {
 }
 
 const parcours = configs.flatMap((config, c) => NIVEAUX.flatMap((niveau) => lireVoyage(config, SCENES, { niveau }).filter((d) => d.missions.length)
-    .flatMap((d) => [false, true].map((equipe) => ({ nom: `configuration ${c + 1}, ${d.scene.id}, ${niveau}, ${equipe ? 'à plusieurs' : 'seul'}`, d, equipe })))));
+    .flatMap((d) => [false, true].map((equipe) => ({ nom: `configuration ${c + 1}, ${d.scene.id}, ${niveau}, ${equipe ? 'à plusieurs' : 'seul'}`, d, equipe, niveau })))));
 
 test('le jeu de données a toutes les grandes villes, à tous les niveaux', () => {
     for (const ville of ['bordeaux', 'marseille', 'nantes']) for (const n of NIVEAUX) assert.ok(parcours.some((p) => p.nom.includes(`${ville}, ${n}`)), `${ville} ${n}`);
 });
 
-for (const { nom, d, equipe } of parcours) {
+for (const { nom, d, equipe, niveau } of parcours) {
     test(`${nom} : suivre l’objectif finit toutes les missions dans l’ordre, puis les monuments ; chaque ligne se lit sans rien ouvrir`, () => {
-        const p = partie(d, { equipe });
+        const p = partie(d, { equipe, niveau });
         const faites = [];
         const types = new Set();
         let avant = null;

@@ -7,6 +7,7 @@
  * `carte`, des `lieux` et des `plaques` de rue (#492, src/logique/carte.js). `enPreparation` (#551) : scène pas encore
  * proposée dans l'admin (outils/schema.js), ouverte seulement par `?scene=<id>` (essais, recette).
  */
+import { lirePlaques } from '../logique/carte.js';
 import planBordeaux from './bordeaux/plan.json';
 import plaquesBordeaux from './bordeaux/plaques.json';
 import marche from './marche/plan.json';
@@ -18,9 +19,9 @@ import village from './village/plan.json';
 
 /** Grandes scènes (#492, #556, #663) : plaques de rue des carrefours, écrites par outils/ign/carte.py à côté du plan. */
 const { ambiances } = planBordeaux; // les mêmes dans les trois villes : le build ne les garde qu'une fois (vite.config.js)
-const marseille = { ambiances, ...planMarseille, plaques: plaquesMarseille.plaques };
-const bordeaux = { ...planBordeaux, plaques: plaquesBordeaux.plaques };
-const nantes = { ambiances, ...planNantes, plaques: plaquesNantes.plaques };
+const marseille = { ambiances, ...planMarseille, plaques: lirePlaques(plaquesMarseille) };
+const bordeaux = { ...planBordeaux, plaques: lirePlaques(plaquesBordeaux) };
+const nantes = { ambiances, ...planNantes, plaques: lirePlaques(plaquesNantes) };
 
 export const SCENES = { marche, village, marseille, bordeaux, nantes };
 export const SCENE_PAR_DEFAUT = 'marche';

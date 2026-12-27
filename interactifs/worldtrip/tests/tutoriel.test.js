@@ -66,7 +66,7 @@ test('carnet plein : il reste la place des écrans vus dans la mémoire du joueu
     assert.equal(missions.length, 9);
     const cles = [...Object.keys(SCENES).map(CLES.lieu), CLES.commandes, CLES.plusieurs, ...Object.keys(MOMENTS).map(CLES.bulle)];
     // Des explications de toutes longueurs : la mémoire est remplie jusqu'à sa limite
-    for (let longueur = 0; longueur <= 60; longueur += 4) {
+    for (let longueur = 0; longueur <= 480; longueur += 30) {
         const etat = memoireAEcrire({
             carnet: clesDuVoyage(voyage), destination: 2, options: OPTIONS_PAR_DEFAUT, voyage, dernierNiveau: 'explorateur',
             missions: { reussies: missions.map((m) => ({ id: m.id, i: 3, e: ['é'.repeat(longueur)], x: 100 })), enCours: null },

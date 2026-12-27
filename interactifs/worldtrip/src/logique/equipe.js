@@ -189,7 +189,8 @@ const estNom = (n) => typeof n === 'string' && n.length > 0 && n.length <= NOM_M
  * tenues: { nom: tenue de la photo }, vie,
  * proposition: { mission, par } | null, prets: { depuis, noms, a } | null, faites: identifiants des missions finies par
  * l'équipe avant celle de l'épreuve en cours (#503), niveau: niveau de difficulté où le leader a fait passer l'équipe (#684,
- * src/logique/fin-niveau.js), ou null : celui de la partie }.
+ * src/logique/fin-niveau.js), ou null : celui de la partie ;
+ * finis: { nom: ['rang/niveau'] } : niveaux que chacun dit avoir finis, par destination (#697) }.
  */
 export function lireVoyageCommun(brut, nombreDestinations) {
     const b = brut && typeof brut === 'object' ? brut : {};
@@ -206,7 +207,9 @@ export function lireVoyageCommun(brut, nombreDestinations) {
     const tenues = Object.fromEntries(Object.entries(b.tenues && typeof b.tenues === 'object' && !Array.isArray(b.tenues) ? b.tenues : {})
         .filter(([nom]) => estNom(nom)).map(([nom, t]) => [nom, lireTenue(t)]));
     const niveau = typeof b.niveau === 'string' && ID_MISSION.test(b.niveau) ? b.niveau : null;
-    return { destination: d, avatars, tenues, vie: Number.isFinite(b.vie) ? b.vie : 0, proposition, prets, faites, niveau };
+    const finis = Object.fromEntries(Object.entries(b.finis && typeof b.finis === 'object' && !Array.isArray(b.finis) ? b.finis : {})
+        .filter(([nom, l]) => estNom(nom) && Array.isArray(l)).map(([nom, l]) => [nom, l.filter((f) => typeof f === 'string').slice(0, FAITES_MAX)]));
+    return { destination: d, finis, avatars, tenues, vie: Number.isFinite(b.vie) ? b.vie : 0, proposition, prets, faites, niveau };
 }
 
 /** Erreur levée dans `etatPartage.modifier()` quand il n'y a rien à écrire (l'écriture est abandonnée). */
@@ -369,6 +372,20 @@ export function avecAvatar(brut, nom, reglages) {
     if (!reglages || JSON.stringify(avatars[nom] ?? null) === JSON.stringify(reglages)) throw new RienAEcrire();
     return { ...(brut ?? {}), avatars: { ...avatars, [nom]: reglages } };
 }
+
+/** Niveaux que `nom` dit avoir finis. Un pseudo est libre : « constructor » ne doit pas trouver ce que tout objet JavaScript porte. */
+export const finisDe = (finis, nom) => (Object.hasOwn(finis, nom) ? finis[nom] : []);
+
+/** Niveaux finis (#697) annoncés par le joueur `nom`, ajoutés aux siens ; rien de nouveau : `RienAEcrire`. */
+export function avecFinis(brut, nom, finis) {
+    const avant = lireVoyageCommun(brut, 1).finis;
+    const siens = finisDe(avant, nom);
+    if (finis.every((f) => siens.includes(f))) throw new RienAEcrire();
+    return { ...(brut ?? {}), finis: { ...avant, [nom]: [...new Set([...siens, ...finis])] } };
+}
+
+/** Pour chaque joueur de `presents` (noms), les niveaux qu'il a finis dans la destination `rang`. `finis` : lireVoyageCommun(). */
+export const finisIci = (finis, presents, rang) => presents.map((nom) => finisDe(finis, nom).filter((f) => f.startsWith(`${rang}/`)).map((f) => f.slice(`${rang}/`.length)));
 
 /** Tenue du joueur `nom` sur la photo souvenir (#653) ; déjà la bonne, ou celle par défaut sans rien d'écrit : `RienAEcrire`. */
 export function avecTenue(brut, nom, tenue) {

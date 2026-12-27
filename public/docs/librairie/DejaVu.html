@@ -36,7 +36,7 @@ touchent à ce que le jeu y a mis, et <code>api.memoire.ecrire()</code> garde le
 connecte ensuite dans la même page les garde (#677), sauf sur un écran du musée.</li>
 <li><strong>Jamais bloquant</strong> : aucune de ces méthodes ne rejette. Réseau en erreur ou trop lent (2 s) : <code>vu()</code> rend <code>false</code>,
 l'écran se montre. Une clé marquée est vue aussitôt dans la page, puis renvoyée à l'écriture suivante si besoin.</li>
-<li>1 Ko de clés au plus, pris sur les 4 Ko de la mémoire du joueur : au-delà, les plus anciennes sont oubliées. Si le
+<li>1 Ko de clés au plus, pris sur les 32 Ko de la mémoire du joueur : au-delà, les plus anciennes sont oubliées. Si le
 jeu remplit sa mémoire, son état passe avant les clés vues.</li>
 </ul></div>
         

@@ -31,7 +31,8 @@
 options…) gardé par Navinum, propre au joueur connecté et à l'interactif. Il suit le joueur d'un appareil à
 l'autre et fonctionne en mode borne, où rien n'est conservé sur l'appareil.</p>
 <ul>
-<li>L'état est un <strong>objet JSON de 4 Ko au plus</strong> ; <code>ecrire()</code> le <strong>remplace</strong> en entier.</li>
+<li>L'état est un <strong>objet JSON de 32 Ko au plus</strong> (32 768 octets) ; <code>ecrire()</code> le <strong>remplace</strong> en entier. Il reste un petit
+état, relu et réécrit d'un bloc : pas un stockage de contenu.</li>
 <li>Navinum n'en lit pas le contenu : chaque interactif y met ce qu'il veut.</li>
 <li>Il est exporté et effacé avec les données du joueur (RGPD).</li>
 <li>Sans joueur connecté (ou sans interactif connu), rien n'est lu ni écrit : <code>lire()</code> rend <code>null</code>.</li>
@@ -409,7 +410,7 @@ if (joueur &amp;&amp; attente) {
 
             
 
-            <td class="description last"><p>Objet JSON, 4 Ko au plus</p></td>
+            <td class="description last"><p>Objet JSON, 32 Ko au plus</p></td>
         </tr>
 
     
@@ -615,7 +616,7 @@ la page disparaît. À réserver à ce moment : une session expirée n'est alors
 <dl>
     <dt>
         <div class="param-desc">
-        <p>code <code>VALIDATION</code> (pas un objet, ou plus de 4 Ko)</p>
+        <p>code <code>VALIDATION</code> (pas un objet, ou plus de 32 Ko)</p>
         </div>
     </dt>
     <dd></dd>
