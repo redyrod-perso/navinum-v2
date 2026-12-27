@@ -279,7 +279,7 @@ final class AccueilController extends AbstractController
      * besoin sans nouvel appel. `parcours` est null s'il porte le nom de son seul jeu ; `description`, si elle répète
      * `synopsis` ; `joueurs` : seul ou à plusieurs, en mots ; `images` : celle de l'étape (#650), sinon celles du jeu.
      *
-     * @return array<string, array{titre: string, parcours: ?string, interactifId: string, lancable: bool, joueurs: ?string, synopsis: ?string, description: ?string, images: list<array{adresse: string, texteAlternatif: string}>}>
+     * @return array<string, array{titre: string, parcours: ?string, lancable: bool, joueurs: ?string, synopsis: ?string, description: ?string, images: list<array{adresse: string, texteAlternatif: string}>}>
      */
     private function index(array $expositions): array
     {
@@ -292,7 +292,6 @@ final class AccueilController extends AbstractController
                     $index[$etape['id']] = [
                         'titre' => $etape['titre'],
                         'parcours' => self::nomme($p) ? $p['libelle'] : null,
-                        'interactifId' => $etape['interactif']['id'],
                         'lancable' => $etape['lancable'],
                         'joueurs' => Portail::texteJoueurs($etape['joueurs']),
                         'synopsis' => $synopsis ?: null,

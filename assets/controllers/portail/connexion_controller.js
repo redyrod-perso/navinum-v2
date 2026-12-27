@@ -1,7 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { api, SUR_POSTE } from '../../portail/navinum.js';
 import { demanderPseudo, suites } from '../../portail/poste.js';
-import { suivrePartie } from '../../portail/retour.js';
+import { noterOuvert, suivrePartie } from '../../portail/retour.js';
 import { cheminDeRetour, estInteractif, garderInvite, inviteGarde, oublierInvite } from '../../portail/connexion.js';
 
 /*
@@ -255,7 +255,9 @@ export default class extends Controller {
                 const lancement = id && await api.portail.relancerInteractif(id, { depuis: destination });
                 if (lancement) {
                     adresse = lancement.url;
-                    if (!SUR_POSTE) suivrePartie(lancement.etape, new URL(adresse).searchParams.get('nv'));
+                    const nv = new URL(adresse).searchParams.get('nv');
+                    noterOuvert(api.presence.constructor.repere(nv));
+                    if (!SUR_POSTE) suivrePartie(lancement.etape, nv);
                 }
             } catch {
                 // Jamais bloquant : l'interactif propose de se connecter, ou s'arrête (exigerJoueur) au lieu de boucler

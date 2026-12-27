@@ -57,6 +57,46 @@ export function reprendrePartie(estIci, ouverte = null, stockage = onglet()) {
     return ouverte && ouverte !== partie.etape ? null : partie;
 }
 
+/*
+ * Jeux ouverts par ce navigateur (#703) : la fiche d'un jeu et sa scène ne comptent jamais le visiteur lui-même, même sans
+ * joueur et juste après avoir quitté le jeu. Gardé : le repère du lancement (`api.presence`), qui ne permet pas de s'en servir.
+ */
+const CLE_OUVERTS = 'navinum.portail.jeux-ouverts';
+/** Durée d'un lancement (ms) : au-delà, sa page ne compte plus pour l'étape. */
+const DUREE = 12 * 3600 * 1000;
+const OUVERTS_MAX = 20;
+
+/** Rangement commun aux onglets ; null si le navigateur le refuse. */
+function navigateur() {
+    try {
+        return window.localStorage;
+    } catch {
+        return null;
+    }
+}
+
+function lireOuverts(stockage) {
+    try {
+        const jeux = JSON.parse(stockage.getItem(CLE_OUVERTS));
+        return Array.isArray(jeux) ? jeux.filter((jeu) => typeof jeu?.repere === 'string' && jeu.le > Date.now() - DUREE) : [];
+    } catch {
+        return [];
+    }
+}
+
+/** Note le jeu que ce navigateur ouvre. */
+export function noterOuvert(repere, stockage = navigateur()) {
+    if (!repere) return;
+    try {
+        stockage.setItem(CLE_OUVERTS, JSON.stringify([{ repere, le: Date.now() }, ...lireOuverts(stockage)].slice(0, OUVERTS_MAX)));
+    } catch {
+        // Rangement refusé ou plein : un joueur connecté est reconnu sans lui
+    }
+}
+
+/** Repères des jeux ouverts par ce navigateur, du plus récent au plus ancien. */
+export const jeuxOuverts = (stockage = navigateur()) => lireOuverts(stockage).map(({ repere }) => repere);
+
 let retour;
 /** Partie dont on revient sur cette page d'exposition, la même pour tous ses contrôleurs ; null : aucune. */
 export function partieDeRetour() {

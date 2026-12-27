@@ -634,7 +634,7 @@ class AccueilTest extends WebTestCase
         $jeu = $crawler->filter('.portail-ligne .portail-scene [data-portail--presence-target="nombre"]');
         $this->assertCount(1, $jeu);
         $index = json_decode($crawler->filter('#portail-etapes')->text(), true);
-        $this->assertSame('interactif:'.current($index)['interactifId'], $jeu->attr('data-lieu'), 'badge et présentation du jeu');
+        $this->assertSame('etape:'.array_key_first($index), $jeu->attr('data-lieu'), 'joueurs de l\'étape, comme sa présentation (#703)');
         $this->assertSelectorExists('.portail-presentation [data-portail--presentation-target="presents"][hidden]');
         // Chaque nombre a sa phrase, écrite par le script dans les mots du musée (#504)
         $this->assertCount($crawler->filter('[data-portail--presence-target="nombre"]')->count(), $crawler->filter('[data-portail--presence-target="nombre"] [data-phrase]'));
@@ -644,7 +644,8 @@ class AccueilTest extends WebTestCase
         $this->assertSelectorTextContains('h1', 'En ce moment');
         $lieux = json_decode((string) $crawler->filter('[data-controller="portail--en-ce-moment"]')->attr('data-portail--en-ce-moment-lieux-value'), true);
         $this->assertSame('Exposition de test', $lieux['expositions'][$expo]);
-        $this->assertArrayHasKey(current($index)['interactifId'], $lieux['interactifs'], 'libellé du jeu, pour « En partie »');
+        $interactif = static::getContainer()->get('doctrine')->getConnection()->fetchOne('SELECT interactif_id FROM parcours_interactif WHERE id = ?', [array_key_first($index)]);
+        $this->assertArrayHasKey($interactif, $lieux['interactifs'], 'libellé du jeu, pour « En partie »');
         $this->assertSelectorExists('[data-portail--en-ce-moment-target="connexion"][hidden]');
 
         // Confidentialité : la section de Navinum suit le texte du musée ; pas dans les conditions

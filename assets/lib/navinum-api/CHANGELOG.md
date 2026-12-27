@@ -7,6 +7,20 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.113.0] - 2026-12-27
+
+### Added
+- **Joueurs par étape** (#703) : `etapes: { id: n }` dans les nombres de `api.presence`, et `etapes` pour chaque joueur de
+  `api.presence.visibles()`. Un même interactif placé dans plusieurs étapes n'est plus compté partout. Ces nombres ne comptent **jamais le
+  visiteur lui-même** : « 1 joueur » veut dire quelqu'un d'autre. `interactifs`, `expositions` et `musee` ne changent pas.
+- `api.configuration.charger()` donne le lancement à la présence : le serveur en tire l'étape. Sans lancement, ou avec une librairie plus
+  ancienne, la page compte pour l'interactif seulement.
+
+### Changed
+- Un interactif **caché depuis plus de 2 minutes** (`Presence.RETRAIT_CACHE`), ou gelé par le navigateur, ne compte plus parmi les joueurs du
+  moment ; il compte de nouveau dès qu'il redevient visible. Sa partie et la présence dans la partie ne changent pas. Un écran visible sans
+  action compte toujours.
+
 ## [0.112.0] - 2026-12-27
 
 ### Changed

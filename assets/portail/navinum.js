@@ -1,4 +1,4 @@
-import { noterPartie, partieAttendue, partieDeRetour } from './retour.js';
+import { noterOuvert, noterPartie, partieAttendue, partieDeRetour } from './retour.js';
 
 /*
  * Profil ouvert depuis un jeu (#542, /profil/jeu, `data-origine-jeu` sur <body>) : le joueur est celui de
@@ -119,6 +119,7 @@ export function progressionDuJoueur() {
  */
 export async function ouvrirJeu(etape, { exposition, nouvelle = false, ouverte = null } = {}) {
     const adresse = new URL(await api.portail.lancer(etape, { exposition }), window.location.href);
+    noterOuvert(api.presence.constructor.repere(adresse.searchParams.get('nv')));
     // Écran du musée : le jeu seulement, sans le jeton de la partie d'un joueur
     noterPartie(etape, SUR_POSTE ? null : adresse.searchParams.get('nv'));
     if (nouvelle) adresse.searchParams.set('nvnouvelle', '1');

@@ -203,15 +203,15 @@ export class PageChemin extends Controller {
     }
 
     /**
-     * Visiteurs présents autour de chaque scène (`data-exposition` ou `data-interactif`) : un pion pour ceux qui se
+     * Visiteurs présents autour de chaque scène (`data-exposition`, ou `data-etape` : les autres joueurs, #703) : un pion pour ceux qui se
      * montrent (lus pour un compte seulement), une lumière anonyme pour les autres. Le nombre est écrit dans la page.
      */
     montrerPresents() {
         if (!this.chemin) return;
         const { nombres, visibles } = etatPresence();
         this.sceneTargets.forEach((el, rang) => {
-            const lieu = el.dataset.exposition ? 'expositions' : 'interactifs';
-            const id = el.dataset.exposition ?? el.dataset.interactif;
+            const lieu = el.dataset.exposition ? 'expositions' : 'etapes';
+            const id = el.dataset.exposition ?? el.dataset.etape;
             const nombre = nombres?.disponible ? nombres[lieu]?.[id] ?? 0 : 0;
             const ici = nombre ? (visibles?.joueurs ?? []).filter((joueur) => joueur[lieu]?.includes(id)) : [];
             const { visibles: montres, autres } = repartirPresents(nombre, ici);

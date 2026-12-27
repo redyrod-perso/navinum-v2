@@ -243,7 +243,7 @@ perdue quand plusieurs joueurs marquent en même temps. Parties sans activité d
 `/navinum/parties/{hachage interactif + nom}` (type `partie.etat`). Le module `Partie` le suit avec le jeton remis par
 `create`/`join`, relit l'état à chaque (re)connexion et suit la présence (`etat.presents`). Il n'y a plus de flux SSE
 tenu par PHP : aucun thread PHP n'est bloqué pendant une partie. **Présence du portail** (#400) : tout interactif
-chargé par `api.configuration.charger()` s'abonne aussi au canal `/navinum/presence` avec son identifiant, pour les
+chargé par `api.configuration.charger()` s'abonne aussi au canal `/navinum/presence` avec son identifiant et son lancement (d'où l'étape, #703), pour les
 « joueurs en ce moment » du portail (voir `portail.md`, « En ce moment ») ; option `presence: false`. Les fichiers `public/interactifs/*`, `public/exemples/*`, `public/build/*` et `/config.js` sont servis avec
 `Cache-Control: no-cache` (revalidation par ETag) pour que les navigateurs prennent la nouvelle version après un
 déploiement ; seuls les fichiers à empreinte du build Vite (`assets/<nom>-<hash>.<ext>`) sont gardés un an

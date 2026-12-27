@@ -16,7 +16,7 @@ class EnCeMomentTest extends TestCase
 
     public function testPersonneAucunNombre(): void
     {
-        $this->assertSame(['musee' => 0, 'expositions' => [], 'interactifs' => [], 'lieux' => []], EnCeMoment::agreger([]));
+        $this->assertSame(['musee' => 0, 'expositions' => [], 'interactifs' => [], 'lieux' => [], 'presents' => []], EnCeMoment::agreger([]));
     }
 
     public function testUnVisiteurCompteUneFoisParLieu(): void
@@ -31,8 +31,8 @@ class EnCeMomentTest extends TestCase
         $this->assertSame(3, $etat['musee']);
         $this->assertSame([self::E1 => 2, self::E2 => 1], $etat['expositions']);
         $this->assertSame([self::I => 2], $etat['interactifs']);
-        $this->assertSame(['expositions' => [self::E1, self::E2], 'interactifs' => [self::I]], $etat['lieux'][self::A]);
-        $this->assertSame(['expositions' => [], 'interactifs' => [self::I]], $etat['lieux'][self::B]);
+        $this->assertSame(['expositions' => [self::E1, self::E2], 'interactifs' => [self::I], 'etapes' => []], $etat['lieux'][self::A]);
+        $this->assertSame(['expositions' => [], 'interactifs' => [self::I], 'etapes' => []], $etat['lieux'][self::B]);
     }
 
     /** #497 : les pages sans connexion d'une même adresse comptent au plus ANONYMES_PAR_ADRESSE fois. */

@@ -324,7 +324,8 @@ document.title = interactif.libelle; // nom saisi dans l'admin (lancé ou autono
 ```
 
 **Présence (#400)** : une fois chargé, l'interactif compte parmi les « joueurs en ce moment » affichés par le portail
-(`api.presence.suivre({ interactif, exposition })`, rien à faire) ; il ne compte plus quand sa page se ferme, et la
+(`api.presence.suivre({ interactif, exposition, lancement })`, rien à faire), à l'étape de son lancement (0.113.0, #703) ; il ne compte plus
+quand sa page se ferme ou reste cachée plus de 2 minutes (il recompte dès qu'elle redevient visible), et la
 déconnexion rouvre l'abonnement sans l'identité du joueur. Option `new NavinumAPI({ presence: false })` pour ne pas
 compter.
 
@@ -615,10 +616,10 @@ Marquées `@interne` dans la JSDoc : un interactif n'en a pas besoin (il reçoit
 | `api.poste.demarrer({ surEtat })`, `arreter()` | sur un écran du musée : lit la session, puis écoute les badges, le canal de l'écran et l'inactivité (voir [Écran du musée](#écran-du-musée)) |
 | `api.poste.sur(evenement, rappel)` | `lecture`, `connecte`, `pseudo`, `refuse`, `hors-ligne`, `presence`, `ferme` ; rend la fonction d'arrêt |
 | `api.poste.choisirPseudo(pseudo)` | premier passage d'un badge |
-| `api.presence.suivre({ exposition, interactif }, callback)` | « En ce moment » (#400) : la page compte parmi les présents et reçoit les nombres `{ disponible, musee, expositions: {id: n}, interactifs: {id: n}, parties, partiesParEtape: {id: n} }` (`parties` : parties ouvertes aux autres visiteurs, #498 ; `partiesParEtape` : les mêmes par étape, 0.88.0) (tout de suite, puis à chaque changement publié) ; rend la fonction d'arrêt. Abonnement refermé et rouvert sans identité à la déconnexion ; fermé quand la page est quittée (`pagehide`). Avec `callback`, nombres relus quand la page redevient visible (`visibilitychange`, retour arrière) puis toutes les minutes tant qu'elle l'est, jamais onglet caché (#537) |
+| `api.presence.suivre({ exposition, interactif, lancement }, callback)` | « En ce moment » (#400) : la page compte parmi les présents et reçoit les nombres `{ disponible, musee, expositions: {id: n}, interactifs: {id: n}, etapes: {id: n}, parties, partiesParEtape: {id: n} }` (`etapes` : joueurs par étape, **jamais soi-même**, 0.113.0 ; `lancement` : jeton du lancement, d'où le serveur tire l'étape ; `parties` : parties ouvertes aux autres visiteurs, #498 ; `partiesParEtape` : les mêmes par étape, 0.88.0) (tout de suite, puis à chaque changement publié) ; rend la fonction d'arrêt. Abonnement refermé et rouvert sans identité à la déconnexion ; fermé quand la page est quittée (`pagehide`). Avec `callback`, nombres relus quand la page redevient visible (`visibilitychange`, retour arrière) puis toutes les minutes tant qu'elle l'est, jamais onglet caché (#537) |
 | `api.presence.onParties(callback)` | une partie ouverte vient d'apparaître ou de disparaître (#499) : `{ interactif, exposition }`, jamais qui ; relire alors la liste. Appelé tant que la présence est suivie ; rend la fonction d'arrêt. Un interactif utilise plutôt `api.multijoueur.ouvertes.suivre()` |
 | `api.presence.nombres()` | nombres de la présence, publics (borne comprise) ; jamais d'exception (`disponible: false`) |
-| `api.presence.visibles({ exposition, interactif, recherche })` | visiteurs présents qui se montrent (`cle` pour les inviter, pseudo, avatar, lieux, `enPartie`), pour un **compte** connecté ; erreurs `NON_IDENTIFIE` (invité compris), `TROP_DE_REQUETES` |
+| `api.presence.visibles({ exposition, interactif, recherche })` | visiteurs présents qui se montrent (`cle` pour les inviter, pseudo, avatar, lieux dont `etapes`, `enPartie`), pour un **compte** connecté ; erreurs `NON_IDENTIFIE` (invité compris), `TROP_DE_REQUETES` |
 | `api.bandeau.urlPortail()` | adresse du retour au portail : page de l'exposition du lancement, sinon accueil du portail |
 | `api.bandeau.urlCredits()` | page des crédits du portail, à la section de ce jeu (#614) ; pour un jeu qui n'affiche pas les coins |
 | `api.bandeau.proposerPseudo(fonction)` | « Choisir un pseudo » dans le panneau du profil d'un visiteur sans joueur (0.105.0) ; `null` pour le retirer |

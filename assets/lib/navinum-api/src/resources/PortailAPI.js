@@ -101,7 +101,8 @@ export class PortailAPI {
 
     /**
      * Jeton d'abonnement au canal de présence du portail (#400) : la page qui s'abonne compte parmi les présents.
-     * @param {{exposition: (string|null), interactif: (string|null)}} lieu - Où est la page
+     * @param {{exposition: (string|null), interactif: (string|null), lancement: (string|undefined)}} lieu - Où est la page ;
+     *        `lancement` : jeton `?nv=` d'une page de jeu, d'où le serveur tire l'étape (#703)
      * @param {string} [token] - Jeton visiteur (sans lui, la page compte sans identité)
      * @returns {Promise<{mercure: {hub: string, jeton: string, expire: string, topic: string}}>}
      * @throws {NavinumAPIError} `TROP_DE_REQUETES` (429)
@@ -112,11 +113,15 @@ export class PortailAPI {
     }
 
     /**
-     * Nombres de la présence (#400), publics : `{ disponible, musee, expositions, interactifs }`.
+     * Nombres de la présence (#400), publics : `{ disponible, musee, expositions, interactifs, etapes, parties, partiesParEtape }`.
+     * `etapes` ne compte jamais le demandeur (#703).
+     * @param {string[]} [lancements] - Repères des jeux ouverts par ce navigateur, à ne pas compter
+     * @param {string} [token] - Jeton visiteur du demandeur, à ne pas compter
      * @returns {Promise<Object>}
      */
-    async presence() {
-        return this.client.get('/api/portail/presence');
+    async presence(lancements = [], token) {
+        return this.client.get(`/api/portail/presence${lancements.length ? `?lancements=${lancements.join(',')}` : ''}`,
+            token ? { headers: { Authorization: `Bearer ${token}` } } : {});
     }
 
     /**

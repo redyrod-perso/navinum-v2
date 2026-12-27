@@ -2,7 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 import { SINUS } from '../../portail/chemin/camera.js';
 import { rayonCouvrant } from '../../portail/chemin/scene.js';
 import { api, estUnCompte, etapesDeLaPage, etatPresence, ouvrirJeu, pastille, progressionDuJoueur, textesPresence } from '../../portail/navinum.js';
-import { phrasePresence } from '../../portail/presence.js';
+import { montresAEtape, nombreAu, phrasePresence } from '../../portail/presence.js';
 import { boutonsJeu, detailJeu, etatJeu, memesImages, quiJoue, texteGains } from '../../portail/progression.js';
 import { partieDeRetour } from '../../portail/retour.js';
 
@@ -190,20 +190,20 @@ export default class extends Controller {
     }
 
     /**
-     * Joueurs en ce moment dans le jeu (#400) : le nombre pour tous ; pour un compte, les avatars et pseudos de ceux qui se
+     * Les autres joueurs en ce moment à cette étape (#400, #703), jamais soi-même : le nombre pour tous ; pour un compte, les avatars et pseudos de ceux qui se
      * montrent (les autres sont seulement comptés).
      */
     montrerPresents() {
         if (!this.choisie) return;
         const { nombres, visibles } = etatPresence();
-        const { interactifId, lancable } = this.index[this.choisie];
+        const { lancable } = this.index[this.choisie];
         this.presentsTarget.hidden = !nombres?.disponible || !lancable;
         if (this.presentsTarget.hidden) return;
-        const nombre = nombres.interactifs[interactifId] || 0;
-        const liste = estUnCompte() && visibles ? visibles.joueurs.filter((joueur) => joueur.interactifs?.includes(interactifId)) : null;
+        const nombre = nombreAu(nombres, 'etape', this.choisie);
+        const liste = estUnCompte() && visibles ? montresAEtape(nombre, visibles, this.choisie) : null;
         this.pastillesTarget.replaceChildren(...(liste ?? []).slice(0, 3).map((joueur) => pastille(joueur, 'portail-pastille portail-pastille--petite')));
         this.pastillesTarget.hidden = !liste?.length;
-        this.ecrire(this.nombreTarget, nombre && phrasePresence(textesPresence(), 'interactif', nombre));
+        this.ecrire(this.nombreTarget, nombre && phrasePresence(textesPresence(), 'etape', nombre));
         const invitation = "Personne n'y joue en ce moment. Lance une partie, d'autres pourront te rejoindre.";
         this.ecrire(this.quiTarget, nombre ? liste && quiJoue(liste.map((joueur) => joueur.pseudo), Math.max(0, nombre - liste.length)) : invitation);
     }

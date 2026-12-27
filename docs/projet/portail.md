@@ -457,12 +457,15 @@
   - **Tests** : `node --test tests/Portail/*.test.mjs` (CI et `bin/verifier-pr.sh`). Page d'essai sans Symfony, avec les
     images par seconde : `tests/Portail/essai-chemin.html` (mode d'emploi en tête du fichier).
 - **« En ce moment » : présence du portail (#400)** : service `App\Portail\EnCeMoment`, sans table.
-  - **Collecte** : chaque page (portail, jeu) demande `POST /api/portail/presence/abonnement` `{ exposition?, interactif? }`
+  - **Collecte** : chaque page (portail, jeu) demande `POST /api/portail/presence/abonnement` `{ exposition?, interactif?, lancement? }`
     (Bearer facultatif ; 120/min par visiteur connecté, sinon 600/min par adresse : les visiteurs d'un musée sortent souvent
     par la même adresse) et s'abonne au canal Mercure `/navinum/presence` ; le jeton porte, signé par le
     serveur, `{ visiteur, exposition, interactif }` (visiteur null sans connexion). Seuls les lieux du musée comptent
     (#497) : une exposition enregistrée et pas finie, un interactif enregistré ; un autre identifiant est ignoré (la page
-    compte au musée seulement). Sans connexion, le jeton porte aussi `source`, empreinte de l'adresse (réseau /64 en
+    compte au musée seulement). **Étape** (#703) : une page de jeu donne son jeton de lancement (`lancement`), le serveur y lit
+    l'étape et l'ajoute au jeton (`etape`, et `lancement`, son repère : les 16 premiers caractères sur 48, inutilisables pour
+    entrer dans le jeu). Lancement absent (librairie avant 0.113.0), expiré, inconnu ou d'un autre interactif : la page compte
+    pour l'interactif seulement. Sans connexion, le jeton porte aussi `source`, empreinte de l'adresse (réseau /64 en
     IPv6 ; jamais l'adresse) : les pages sans connexion d'une même source comptent **100 fois au plus**
     (`EnCeMoment::ANONYMES_PAR_ADRESSE`). Le hub sait qui est abonné ; la page
     fermée, l'abonnement disparaît : **rien n'est gardé après le départ** (ni table, ni journal des visiteurs : la ligne
@@ -474,19 +477,28 @@
     **relit au retour** (`visibilitychange` quand l'onglet redevient visible, `pageshow` d'un retour arrière : une seule
     lecture) **puis toutes les minutes** tant qu'elle est visible, sans rechargement ; onglet caché, aucun appel (#537,
     0.76.0 : la page ressortie du cache du navigateur gardait le compteur du départ). Les **interactifs** comptent sans rien faire
-    (`api.configuration.charger()` s'abonne avec leur identifiant et l'exposition du lancement).
+    (`api.configuration.charger()` s'abonne avec leur identifiant, l'exposition et l'étape du lancement). Un interactif **caché
+    depuis plus de 2 minutes** (`Presence.RETRAIT_CACHE`), ou gelé par le navigateur, quitte ce canal et y revient dès qu'il
+    redevient visible (#703) : un onglet oublié ne compte pas. Sa partie n'est pas touchée ; une borne visible compte toujours.
   - **Nombres** (pour tous, borne comprise) : `GET /api/portail/presence` → `{ disponible, musee, expositions: {id: n},
-    interactifs: {id: n}, parties, partiesParEtape: {id: n} }` (`parties` : parties ouvertes, #498, et les mêmes par étape, #500 ;
+    interactifs: {id: n}, etapes: {id: n}, parties, partiesParEtape: {id: n} }` (`parties` : parties ouvertes, #498, et les mêmes par étape, #500 ;
     lues en base même sans hub, cache de 5 s, vidé quand une partie s'ouvre ou se ferme) ; un visiteur connecté compte une fois par lieu (plusieurs onglets ou pages), une page sans
     visiteur pour un. Présence relue au hub au plus toutes les 15 s (cache) ; tâche planifiée `app:portail:presence`
     (`src/Schedule.php`, toutes les 15 s) qui publie `presence.nombres` sur le canal quand les nombres changent.
     `disponible: false` si le hub ne répond pas.
+  - **Joueurs d'une étape, jamais soi-même** (#703) : « 1 joueur en ligne » sur la fiche ou la scène d'un jeu veut dire quelqu'un
+    d'autre. `GET /api/portail/presence?lancements=` retire de `etapes` les pages du demandeur : celles de son compte ou de son
+    invité (Bearer facultatif), et celles des jeux ouverts par ce navigateur, même sans joueur (`lancements` : leurs repères,
+    20 au plus, gardés 12 h dans le navigateur par `noterOuvert()` de `assets/portail/retour.js`). Le retrait se fait sur la
+    présence en cache : la fiche est juste dès le premier affichage au retour du jeu. Les nombres publiés sur le canal sont les
+    mêmes pour tous et comptent tout le monde : quand ceux des étapes changent, la librairie relit donc les siens (attente au
+    hasard de 1,5 s au plus ; page cachée : à son retour). Aucun repère ni identifiant n'est publié.
   - **Se montrer aux autres** : `Visiteur.montrerAuxAutres` (« Me montrer aux autres visiteurs »), **décochée par
     défaut**, compte seulement (un invité : 400 `VALIDATION`) ; `GET|PATCH /api/visiteur/moi/profil` (`montrerAuxAutres`),
     dans l'export (`profil`), remise à `false` à la suppression du compte.
   - **Qui est là** : `GET /api/portail/presence/visibles?exposition=&interactif=&q=` (Bearer d'un **compte** obligatoire : un invité,
     qui ne peut pas se montrer, reçoit 401 `NON_IDENTIFIE` et ne voit que les nombres ; 30/min par visiteur) →
-    `{ disponible, total, joueurs: [{ cle, pseudo, avatar, avatarReglages, expositions, interactifs, enPartie, partie }] }` :
+    `{ disponible, total, joueurs: [{ cle, pseudo, avatar, avatarReglages, expositions, interactifs, etapes, enPartie, partie }] }` :
     comptes présents qui ont coché la case, sans le demandeur, triés par pseudo, 50 au plus (`q` : début d'un mot du
     pseudo, pour l'autocomplétion) ; `enPartie` : joueur d'une partie commencée active depuis moins d'une heure
     (`partie` : son interactif). Jamais le nom, l'e-mail ni l'identifiant du visiteur. La borne n'appelle pas cette liste
@@ -566,16 +578,16 @@
       `tests/Portail/parties.test.mjs`.
   - **Pages du portail** (partie 2, maquette validée le 12/12) : contrôleur Stimulus `portail--presence` sur le
     `<body>` de toutes les pages (valeurs `exposition` : celle de la page ; `visibles` : la page lit aussi qui se
-    montre, bloc Twig `presence_visibles`). Il remplit ses cibles `nombre` (`data-lieu="musee|exposition:<id>|interactif:<id>"`,
+    montre, bloc Twig `presence_visibles`). Il remplit ses cibles `nombre` (`data-lieu="musee|exposition:<id>|etape:<id>"`,
     enfants `[data-n]`, le nombre seul, et `[data-phrase]`, « 12 joueurs ici »), cachées quand personne n'est là ou que
     `disponible` est faux) et partage l'état (`etatPresence()`, événement `portail:presence`, `assets/portail/navinum.js`) ;
     chaque relecture de la librairie (retour sur la page, chaque minute) le met à jour, et donc la présentation d'un jeu
     (`portail--presentation`), la page « En ce moment » et, pour un compte, les avatars (relus au plus toutes les 15 s).
     - **Accueil** (#600) : nombre de visiteurs du musée, lien vers `/en-ce-moment`, nombre dans chaque exposition à côté
       de son nombre de jeux, et visiteurs dessinés autour des scènes (`portail--accueil`).
-    - **Exposition** (#601) : visiteurs de l'exposition, joueurs de chaque jeu (en nombre, et dessinés autour des scènes).
+    - **Exposition** (#601) : visiteurs de l'exposition, les autres joueurs de chaque étape (#703 ; en nombre, et dessinés autour des scènes).
       **Présentation d'un jeu** : « N joueurs en ligne » ou le texte du musée (avatars et « Jade et Malo, et 1 autre qui ne se montre pas » pour un
-      compte ; « Personne n'y joue en ce moment… » sinon). L'index des étapes porte `interactifId`.
+      compte ; « Personne n'y joue en ce moment… » sinon). Nombre, avatars et pseudos sont ceux de l'étape (#703).
     - **Page `/en-ce-moment`** (`portail_en_ce_moment`, contrôleur `portail--en-ce-moment`) : résumé (« 27 joueurs en
       ligne. 7 se montrent aux autres… »), filtre par exposition (une ligne qui défile de côté), ligne « Toi » avec
       « Modifier », une ligne par visiteur qui se montre (exposition, jeu de sa partie, « En partie » ou « Disponible »).

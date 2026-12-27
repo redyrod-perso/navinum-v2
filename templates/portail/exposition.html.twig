@@ -53,14 +53,14 @@
                 <ol class="portail-scenes">
                     {% for etape in parcours.etapes %}
                     <li class="portail-scene" id="jeu-{{ etape.id }}" data-portail--exposition-target="scene" data-scene="{{ etape.scene|json_encode }}"
-                        data-etape="{{ etape.id }}" data-interactif="{{ etape.interactif.id }}"
+                        data-etape="{{ etape.id }}"
                         data-action="pointerenter->portail--exposition#designer pointerleave->portail--exposition#oublier focusin->portail--exposition#designer focusout->portail--exposition#oublier">
                         <a class="portail-scene-lien" href="{{ path('portail_etape', { exposition: expo.slug, parcours: parcours.slug, etape: etape.slug }) }}" aria-haspopup="dialog"
                            data-portail--presentation-target="lien" data-etape-id="{{ etape.id }}" data-action="portail--exposition#approcher portail--presentation#choisir">
                             <span class="portail-scene-compte">
                                 <span data-portail--exposition-target="etat"{{ etape.lancable ? ' hidden' }}>{{ etape.lancable ? '' : 'Bientôt disponible' }}</span>
                                 {# Joueurs en ce moment (#400), caché quand personne n'y joue #}
-                                <span class="portail-scene-presents" data-portail--presence-target="nombre" data-lieu="interactif:{{ etape.interactif.id }}" hidden><span class="portail-point" aria-hidden="true"></span><span data-n aria-hidden="true"></span><span class="nv-lecteur" data-phrase></span></span>
+                                <span class="portail-scene-presents" data-portail--presence-target="nombre" data-lieu="etape:{{ etape.id }}" hidden><span class="portail-point" aria-hidden="true"></span><span data-n aria-hidden="true"></span><span class="nv-lecteur" data-phrase></span></span>
                             </span>
                             <span class="portail-scene-nom">{{ etape.titre }}</span>
                             <span class="portail-scene-entrer"><span data-portail--exposition-target="action">{{ etape.lancable ? 'Jouer' }}</span></span>
