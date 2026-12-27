@@ -25,6 +25,10 @@ test('la partie lancée est rendue une seule fois, par la page où est son jeu',
 test('jeux ouverts par ce navigateur (#703) : gardés le temps d\'un lancement, 20 au plus', () => {
     const stockage = onglet({ 'navinum.portail.jeux-ouverts': JSON.stringify([{ repere: 'recent', le: Date.now() - 1000 }, { repere: 'vieux', le: Date.now() - 13 * 3600 * 1000 }, 'x']) });
     assert.deepEqual(jeuxOuverts(stockage), ['recent']);
+    assert.doesNotMatch(stockage.getItem('navinum.portail.jeux-ouverts'), /vieux/, 'repère périmé effacé du navigateur');
+    const perime = onglet({ 'navinum.portail.jeux-ouverts': JSON.stringify([{ repere: 'vieux', le: 0 }]) });
+    assert.deepEqual(jeuxOuverts(perime), []);
+    assert.equal(perime.getItem('navinum.portail.jeux-ouverts'), null);
     noterOuvert('neuf', stockage);
     noterOuvert('', stockage);
     assert.deepEqual(jeuxOuverts(stockage), ['neuf', 'recent']);

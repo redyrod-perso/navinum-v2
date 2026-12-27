@@ -78,7 +78,12 @@ function navigateur() {
 function lireOuverts(stockage) {
     try {
         const jeux = JSON.parse(stockage.getItem(CLE_OUVERTS));
-        return Array.isArray(jeux) ? jeux.filter((jeu) => typeof jeu?.repere === 'string' && jeu.le > Date.now() - DUREE) : [];
+        if (!Array.isArray(jeux)) return [];
+        const recents = jeux.filter((jeu) => typeof jeu?.repere === 'string' && jeu.le > Date.now() - DUREE);
+        // Les repères périmés sont effacés, pas seulement ignorés : c'est ce que dit la page de confidentialité
+        if (!recents.length) stockage.removeItem(CLE_OUVERTS);
+        else if (recents.length < jeux.length) stockage.setItem(CLE_OUVERTS, JSON.stringify(recents));
+        return recents;
     } catch {
         return [];
     }
