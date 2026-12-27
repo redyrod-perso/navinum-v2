@@ -9,11 +9,12 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 
 import { OMBRE_DOUCE, appuiOmbre, geometrieOmbre, poserOmbre } from '../logique/ombres.js';
-import { estDisquePersonnage } from '../logique/qualite.js';
+import { estDisqueOmbre } from '../logique/qualite.js';
 
-/** Rayon (m) du disque d'ombre d'un modèle d'humain, lu dans ses maillages ; 0 sans disque. */
+/** Rayon (m) de l'ombre peinte d'un modèle, lu dans ses maillages (un objet a parfois un rectangle : la moyenne de ses côtés) ; 0 sans ombre. */
 export function rayonDisque(maillages) {
-    return maillages.find((m) => estDisquePersonnage(m.material?.name))?.getBoundingInfo().boundingBox.maximum.x ?? 0;
+    const taille = maillages.find((m) => estDisqueOmbre(m.material?.name))?.getBoundingInfo().boundingBox.extendSize;
+    return taille ? (taille.x + taille.z) / 2 : 0;
 }
 
 /**

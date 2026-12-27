@@ -6,8 +6,8 @@
  *   de lui). Seuls le joueur, le compagnon, les PNJ, les autres joueurs, les objets à ramasser et le ferry-boat en
  *   portent (`porter()`) ; le décor les reçoit (`recevoir()`), son ombre à lui est cuite (outils/blender/ville.py).
  *   La carte avance par pas d'un texel : pas de scintillement du bord des ombres quand le joueur marche. Le disque
- *   d'ombre peint sous les objets (crans légers) est caché quand les vraies ombres sont là ; celui des personnages l'est
- *   toujours, remplacé dans les crans légers par une ombre douce (src/scene/ombres.js, #714).
+ *   d'ombre peint des modèles, couleur sable, est toujours caché : dans les crans légers, une ombre douce le remplace
+ *   (src/scene/ombres.js, #714).
  * - Post-traitement : correction tonale ACES, anticrénelage (MSAA ou FXAA), occlusion ambiante à l'écran légère, halo
  *   discret des reflets du soleil sur l'eau. La baisse automatique de qualité le coupe en premier (surveillerDebit()).
  *
@@ -22,7 +22,7 @@ import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imagePro
 import { ColorCurves } from '@babylonjs/core/Materials/colorCurves';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 
-import { estDisqueOmbre, estDisquePersonnage, pasOmbre } from '../logique/qualite.js';
+import { estDisqueOmbre, pasOmbre } from '../logique/qualite.js';
 
 /** Réglages fins (partagés par les crans qui ont ces effets) ; l'obscurité des ombres et la correction tonale viennent
  * de l'ambiance (src/logique/ambiance.js, #520 partie 3). */
@@ -39,7 +39,6 @@ export const SSAO = { ratio: 0.5, rayon: 1.2, force: 0.7, echantillons: 8, porte
 export function creerRendu(scene, { camera, soleil, figees, ciel, ambiance }) {
     const { tons, ombres: { obscurite } } = ambiance;
     const porteurs = new Set();
-    const disques = new Set();
     let generateur = null;
     let pipeline = null;
     let ssao = null;
@@ -117,7 +116,6 @@ export function creerRendu(scene, { camera, soleil, figees, ciel, ambiance }) {
                 generateur?.dispose();
                 generateur = nouveau.ombres ? creerOmbres(nouveau.ombres) : null;
                 soleil.shadowEnabled = Boolean(generateur);
-                for (const d of disques) d.isVisible = !generateur;
             }
             if (JSON.stringify(nouveau.post) !== JSON.stringify(avant.post)) {
                 detruirePost();
@@ -127,16 +125,11 @@ export function creerRendu(scene, { camera, soleil, figees, ciel, ambiance }) {
             ciel?.setFloat('lineaire', nouveau.post ? 1 : 0);
             degeler();
         },
-        /** Maillages qui portent une ombre (chacun, sans ses enfants) ; les disques peints sont cachés avec les ombres. */
+        /** Maillages qui portent une ombre (chacun, sans ses enfants) ; les disques peints ne se montrent jamais. */
         porter(maillages) {
             for (const m of maillages) {
-                if (estDisquePersonnage(m.material?.name)) {
-                    m.isVisible = false; // ombre douce dans les crans légers (src/scene/ombres.js, #714)
-                    continue;
-                }
                 if (estDisqueOmbre(m.material?.name)) {
-                    disques.add(m);
-                    m.isVisible = !generateur;
+                    m.isVisible = false; // ombre douce dans les crans légers (src/scene/ombres.js, #714)
                     continue;
                 }
                 porteurs.add(m);

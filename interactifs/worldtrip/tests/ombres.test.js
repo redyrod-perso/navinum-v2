@@ -4,10 +4,11 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { register } from 'node:module';
 import { OMBRE_DOUCE, appuiOmbre, geometrieOmbre, opaciteOmbre, poserOmbre } from '../src/logique/ombres.js';
 import { hauteurAffichee, hauteurSol } from '../src/logique/terrain.js';
-import { estDisqueOmbre, estDisquePersonnage } from '../src/logique/qualite.js';
+import { estDisqueOmbre } from '../src/logique/qualite.js';
 
 register(`data:text/javascript,${encodeURIComponent(`export const resolve = (nom, contexte, suite) =>
     suite(nom.startsWith('@babylonjs/') && !nom.endsWith('.js') ? nom + '.js' : nom, contexte);`)}`);
@@ -15,7 +16,7 @@ const { NullEngine } = await import('@babylonjs/core/Engines/nullEngine');
 const { Scene } = await import('@babylonjs/core/scene');
 const { FreeCamera } = await import('@babylonjs/core/Cameras/freeCamera');
 const { DirectionalLight } = await import('@babylonjs/core/Lights/directionalLight');
-const { Vector3 } = await import('@babylonjs/core/Maths/math.vector');
+const { Matrix, Vector3 } = await import('@babylonjs/core/Maths/math.vector');
 const { Mesh } = await import('@babylonjs/core/Meshes/mesh');
 const { CreateBox } = await import('@babylonjs/core/Meshes/Builders/boxBuilder');
 const { CreateDisc } = await import('@babylonjs/core/Meshes/Builders/discBuilder');
@@ -36,6 +37,7 @@ function personnage(scene, nom = 'ombre-personnage') {
     const racine = new Mesh('racine', scene);
     const corps = CreateBox('corps', {}, scene);
     const disque = CreateDisc('disque', { radius: 0.38 }, scene);
+    disque.bakeTransformIntoVertices(Matrix.RotationX(Math.PI / 2)); // couché, comme dans les modèles
     for (const [m, matiere] of [[corps, 'vetement'], [disque, nom]]) {
         m.parent = racine;
         m.material = new PBRMaterial(matiere, scene);
@@ -101,17 +103,22 @@ test('rue en pente : posée sur le sol dessiné, coupé en triangles, et non sur
     assert.equal(appuiOmbre({ x: 5, y: sol(5, 5), z: 5 }, { sol }).y, 12);
 });
 
-test('disque couleur sable du modèle : jamais montré ; celui d’un objet reste dans les crans légers', (t) => {
-    for (const nom of ['ombre-personnage', 'pnj-3-ombre-personnage', 'ombre-compagnon']) assert.ok(estDisquePersonnage(nom) && estDisqueOmbre(nom));
-    for (const nom of ['ombre', 'objet-pain-ombre', 'vetement', undefined]) assert.ok(!estDisquePersonnage(nom));
+test('disque couleur sable du modèle, personnage ou objet : jamais montré, à aucun cran ; l’ombre douce prend sa taille', (t) => {
+    for (const nom of ['ombre-personnage', 'pnj-3-ombre-personnage', 'ombre-compagnon', 'ombre', 'objet-pain-ombre']) assert.ok(estDisqueOmbre(nom));
     const { scene, rendu } = monde(t);
     const [p, objet] = [personnage(scene), personnage(scene, 'ombre')];
     rendu.porter([p.corps, p.disque, objet.corps, objet.disque]);
     rendu.regler({ ombres: null, post: null });
-    assert.equal(p.disque.isVisible, false, 'cran léger');
+    assert.deepEqual([p.disque.isVisible, objet.disque.isVisible], [false, false], 'cran léger');
     assert.equal(p.corps.isVisible, true);
-    assert.equal(objet.disque.isVisible, true);
-    assert.equal(rayonDisque([p.corps, p.disque]).toFixed(2), '0.38');
+    for (const { corps, disque } of [p, objet]) assert.equal(rayonDisque([corps, disque]).toFixed(2), '0.38');
+    // Objet au dessin rectangulaire et décalé (cagette, billet)
+    const dalle = CreateBox('dalle', { width: 0.9, height: 0.02, depth: 0.65 }, scene);
+    dalle.bakeTransformIntoVertices(Matrix.Translation(0.05, 0, 0.07));
+    dalle.material = objet.disque.material;
+    assert.equal(rayonDisque([dalle]).toFixed(2), '0.39');
+    const monde3d = readFileSync(new URL('../src/scene/monde.js', import.meta.url), 'utf8');
+    assert.match(monde3d, /ombrager\(copie, copie\.getChildMeshes\(\)\)/, 'chaque objet à ramasser a son ombre douce');
 });
 
 test('un seul maillage pour toutes les ombres, sous les seuls personnages affichés ; éteint avec les vraies ombres', (t) => {

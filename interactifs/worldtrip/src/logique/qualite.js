@@ -57,7 +57,7 @@ export function pasOmbre(ombres) {
 /**
  * Matière d'un disque d'ombre peint sous un personnage ou un objet (outils/blender/personnage.py, compagnon.py,
  * objets.py : 'ombre-personnage', 'ombre-compagnon', 'ombre', préfixées pour les copies : 'pnj-3-ombre-personnage') :
- * caché quand les vraies ombres sont là (src/scene/rendu.js).
+ * toujours caché, couleur sable, plus clair que des pavés foncés ; une ombre douce le remplace (#714, src/scene/ombres.js).
  */
 export function estDisqueOmbre(nom) {
     return /(^|-)ombre(-personnage|-compagnon)?$/.test(nom ?? '');

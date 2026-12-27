@@ -311,7 +311,7 @@ export async function creerMonde(canvas, {
         return h;
     };
 
-    // Personnages qui ont une ombre douce dans les crans légers (#714) : { racine, rayon, estompe }
+    // Personnages et objets à ramasser qui ont une ombre douce dans les crans légers (#714) : { racine, rayon, estompe }
     const ombrages = [];
     const ombrager = (racine, maillages) => ombrages.push({ racine, rayon: rayonDisque(maillages), estompe: false }) && ombrages.at(-1);
 
@@ -823,6 +823,7 @@ export async function creerMonde(canvas, {
         copie.rotation.y = p.angle;
         copie.setEnabled(true);
         noeudsObjets[p.id] = copie;
+        ombrager(copie, copie.getChildMeshes());
     }
     const immobiles = Object.values(noeudsObjets).flatMap((n) => [n, ...n.getChildMeshes()]);
     immobiliserMaillages(immobiles);
