@@ -182,6 +182,8 @@ p.dv-aide-clavier { margin: 0; }
     .dv-actions-jeu { grid-area: actions; position: static; justify-self: end; }
     .dv-nom { position: static; width: auto; height: auto; clip: auto; overflow: visible; font-size: var(--nv-taille-titre-3); }
 }
+/* Tablette : pause et son à gauche de leur colonne, le joystick est en bas à droite */
+@media (min-width: 48rem) and (pointer: coarse) { .dv-actions-jeu { justify-self: start; } }
 
 @media (prefers-reduced-motion: reduce) {
     .dv-parts > span { transition: none; }
