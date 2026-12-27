@@ -1179,7 +1179,7 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
   réduits : vagues figées.
 - **Ambiances de lumière** (`src/logique/ambiance.js`) déclarées par le plan de la scène (`ambiances`, `ambiance` par
   défaut) : `apres-midi` (fin d'après-midi chaude, défaut jusqu'à #680), `midi` (réglages des parties 1 et 2), `matin` (matin
-  brumeux), et `matin-rasant` depuis #680, défaut des trois villes de 1880 (« Lumière du matin » plus bas). Chacune règle le soleil (direction, couleur, intensité), les lumières hémisphérique et d'environnement, le
+  brumeux), et `matin-rasant` depuis #680, défaut des villes de 1880 (« Lumière du matin » plus bas). Chacune règle le soleil (direction, couleur, intensité), les lumières hémisphérique et d'environnement, le
   ciel (couleur ou teinte, clarté de l'horizon, nuages, #616), la brume (début), l'obscurité des ombres et la
   correction tonale. Recette : `?ambiance=matin` (absent en temps normal ; nom inconnu → défaut). Une scène sans
   ambiance garde les réglages neutres d'avant. Valeurs bornées à la lecture.
@@ -3553,3 +3553,33 @@ Pire vue de chaque lieu (12 directions, 812 × 375, « basse », cadence d'écra
 lieu de départ ; il augmente en visitant les autres quartiers.
 
 - **Tests** : `tests/dalles.test.js`, `tests/qualite.test.js`, `tests/quartiers.test.js`. Manifeste **0.115.0**. Socle et librairie : rien.
+
+## La Rochelle vers 1880 : un port vide, un bassin plein (#717)
+
+Quatrième ville de la chaîne (lot #716), partie 1/8. Scène `src/scenes/la-rochelle/plan.json`, `enPreparation` : ouverte par `?scene=la-rochelle` seulement.
+Origine : la Grosse Horloge. Deux quartiers. Les bâtiments sont encore ceux d'aujourd'hui (tours comprises : simples volumes de l'IGN).
+
+- **Deux hauteurs d'eau** : la mer est basse (0 m du jeu, -2,8 m NGF, basse mer de vive-eau), les deux bassins à flot sont pleins, 4,8 m plus haut.
+  Ces `nappes` { contour, hauteur } sont une donnée de `outils/ign/la-rochelle/1880.json`, dessinées dans le modèle ; **rien à déclarer dans le plan**.
+- **On ne marche ni sur la vase, ni sur l'eau** : la chaîne met le relief à 0 sous les nappes comme sous la mer, et pose le même bord de quai. Le jeu
+  n'a pas de règle nouvelle et les `murs` n'ont pas servi : aucun mur invisible (test tous les 5 m).
+- **Vase** (`vases`) : du quai vers le chenal, en pente douce. Dessin plausible : le relief de l'IGN, relevé sur l'eau, n'en dit rien.
+- **Un seul miroir** (cran « haute », `niveauDuMiroir()`, `src/logique/eau.js`) : un miroir ne vaut que pour une hauteur et redessine la ville. Il se
+  pose sur le bassin à moins de 120 m de la caméra, sinon sur la mer. L'autre eau garde ses vagues et le reflet du ciel, sans les
+  façades. Une seule hauteur d'eau (les trois autres villes) : rien ne change.
+- **Horizon** : eau jusqu'à 3 km, baie, autre rive, restes de la digue de Richelieu, terres (`terres`) tout autour. Test : aucun trou jusqu'au bout
+  de la brume (1 800 m), dans toutes les directions, depuis cinq endroits.
+- **Reste à faire** : bâtiments de 1880 et noms des rues, monuments, bateaux couchés, vie, missions (#716). Emplacements provisoires, tous près du
+  départ : la règle « à moins de 150 m d'un lieu » attend les `lieux` de la carte.
+- **Marseille, Bordeaux et Nantes** reconstruites : 42 fichiers identiques à l'octet près.
+
+| Quartier | Détaillé | Allégé | Terrain |
+|---|---|---|---|
+| `q1` Le port | 3,9 Mo | 1,1 Mo | 33 Ko |
+| `q2` La ville | 4,3 Mo | 1,4 Mo | 47 Ko |
+
+Mesures du 27/12, sur un ordinateur : « haute » 1920 × 1080, 58 à 60 images par seconde, 200 appels et 233 k triangles au pire ; « basse » 812 × 375, pire
+vue de chaque lieu dans 12 directions : 118 appels, 141 k triangles, 33 Mo de textures, 30 images par seconde (plafond). Essai sur un vrai téléphone à faire.
+
+- **Tests** : `tests/la-rochelle.test.js`, `tests/eau.test.js`, `tests/eau-scene.test.js`, et les tests communs aux scènes. Manifeste **0.116.0**. Socle et
+  librairie : rien.

@@ -1,0 +1,166 @@
+/*
+ * Grande scène « La Rochelle vers 1880 » (#717) : port vide à marée basse à côté de bassins pleins, vase, horizon sur la mer. Les
+ * terrains sont écrits ici par Python à partir de l'extrait versionné (sans Blender ni ressources hors Git), puis on y marche
+ * comme dans le jeu.
+ */
+import { after, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { RAYON, libre, obstaclesAuSol } from '../src/logique/deplacement.js';
+import { indexer } from '../src/logique/grille.js';
+import { PORTEE } from '../src/logique/proximite.js';
+import { dansPolygone, fusionnerReliefs, hauteurSol, lireTerrain } from '../src/logique/terrain.js';
+import { chemin } from '../src/logique/trajet.js';
+
+const lire = (chemin_) => JSON.parse(readFileSync(new URL(chemin_, import.meta.url), 'utf8'));
+const plan = lire('../src/scenes/la-rochelle/plan.json');
+const decoupage = lire('../outils/ign/la-rochelle/quartiers.json');
+const retouches = lire('../outils/ign/la-rochelle/1880.json');
+const ressources = lire('../public/navinum.json').configSchema['x-navinum'].ressources;
+const ign = new URL('../outils/ign/', import.meta.url).pathname;
+const python = (script) => JSON.parse(execFileSync('python3', ['-c', `import json, sys\nsys.path.insert(0, ${JSON.stringify(ign)})\n${script}`], { encoding: 'utf8', maxBuffer: 1e8 }));
+
+let absent = false;
+let ville = null;
+let terrains = null;
+const dossier = mkdtempSync(path.join(tmpdir(), 'la-rochelle-'));
+after(() => rmSync(dossier, { recursive: true, force: true }));
+try {
+    execFileSync('python3', ['--version']);
+} catch {
+    absent = 'python3 absent';
+}
+if (!absent) {
+    ville = python(`import villes
+villes.choisir('la-rochelle')
+import retouches, terrain
+d, q = terrain.charger()
+terrain.ecrire_terrains(d, q, ${JSON.stringify(dossier)})
+b = max(d['bassin'], key=len)
+print(json.dumps({'bassin': b, 'rives': retouches.aretes(b), 'batiments': d['batiments']}))`);
+    const lus = plan.quartiers.map((q) => lireTerrain(readFileSync(path.join(dossier, path.basename(q.terrain)))));
+    terrains = { relief: fusionnerReliefs(lus.map((t) => t.relief)), obstacles: lus.flatMap((t) => t.obstacles) };
+}
+const obstacles = terrains ? indexer(obstaclesAuSol([...terrains.obstacles, { nom: 'mer', mer: terrains.relief }])) : [];
+const { limites, depart } = plan;
+const [interieur, exterieur] = retouches.nappes;
+const dansLaMer = (x, z) => dansPolygone(x, z, ville.bassin);
+const dansUneNappe = (x, z) => retouches.nappes.some((n) => dansPolygone(x, z, n.contour));
+
+/** Partout où l'on va depuis le départ, de proche en proche (pas de 1 m) : 'x,z' → vrai. */
+let atteints = null;
+function promenade() {
+    if (atteints) return atteints;
+    atteints = new Set([`${depart.x},${depart.z}`]);
+    const pile = [[depart.x, depart.z]];
+    while (pile.length) {
+        const [x, z] = pile.pop();
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const [a, b] = [x + dx, z + dz];
+            const cle = `${a},${b}`;
+            if (atteints.has(cle) || a < limites.minX + 1 || a > limites.maxX - 1 || b < limites.minZ + 1 || b > limites.maxZ - 1) continue;
+            if (![0.25, 0.5, 0.75, 1].every((t) => libre(x + dx * t, z + dz * t, RAYON, obstacles))) continue;
+            atteints.add(cle);
+            pile.push([a, b]);
+        }
+    }
+    return atteints;
+}
+
+test('La Rochelle : le plan a les quartiers de quartiers.json, publiés, au plus 11,67 Mo chacun ; en préparation', () => {
+    assert.deepEqual(plan.quartiers.map(({ id, nom, polygone }) => ({ id, nom, polygone })),
+        decoupage.quartiers.map(({ id, nom, polygone }) => ({ id, nom, polygone })));
+    for (const q of plan.quartiers) {
+        for (const r of [q.modele, q.allege, q.terrain]) assert.ok(ressources[r], `${r} non déclarée`);
+        assert.ok(ressources[q.modele].taille <= 11.67e6, `${q.nom} : ${ressources[q.modele].taille} octets`);
+    }
+    assert.equal(plan.enPreparation, true);
+});
+
+test('deux hauteurs d\'eau : les bassins sont pleins, 1 à 3 m sous leur quai, bien au-dessus de la vase', { skip: absent }, () => {
+    const vase = Math.max(...retouches.vases.map((v) => v.bord));
+    for (const nappe of retouches.nappes) {
+        assert.ok(nappe.hauteur > vase + 3, nappe.nom);
+        for (const [x, z] of nappe.contour) {
+            if (!dansPolygone(x, z, decoupage.contour)) continue;
+            const creux = hauteurSol(terrains.relief, x, z) - nappe.hauteur;
+            assert.ok(creux > 1 && creux < 3.5, `${nappe.nom}, ${x}, ${z} : ${creux.toFixed(1)} m`);
+        }
+        assert.ok(!nappe.contour.some(([x, z]) => dansLaMer(x, z)), `${nappe.nom} touche la mer`);
+    }
+});
+
+test('on fait le tour du port sans jamais marcher sur la vase ni sur l\'eau', { skip: absent }, () => {
+    for (const cle of promenade()) {
+        const [x, z] = cle.split(',').map(Number);
+        assert.ok(!dansLaMer(x, z), `sur la vase en ${cle}`);
+        assert.ok(!dansUneNappe(x, z), `sur un bassin en ${cle}`);
+    }
+    // Le tour : quai Duperré, cours Richard, chantier de construction, quai Valin, passage de l'écluse, pied de Saint-Nicolas, Gabut
+    for (const [x, z] of [[20, 36], [-45, 170], [-150, 330], [240, 90], [146, 194], [45, 280], [220, 300], [320, 200], [-15, -70], [160, -185]]) {
+        const proche = [...promenade()].some((c) => { const [a, b] = c.split(',').map(Number); return Math.hypot(a - x, b - z) < 6; });
+        assert.ok(proche, `${x}, ${z} : on n'y va pas`);
+    }
+});
+
+test('aucun mur invisible : à terre, seuls arrêtent un bâtiment, le bord d\'une eau et la limite de la ville', { skip: absent }, () => {
+    const bords = [...ville.rives, ...retouches.nappes.flatMap((n) => n.contour.map((a, k) => [a, n.contour[(k + 1) % n.contour.length]])),
+        ...decoupage.contour.map((a, k) => [a, decoupage.contour[(k + 1) % decoupage.contour.length]]),
+        ...ville.batiments.flatMap((b) => b.emprise.map((a, k) => [a, b.emprise[(k + 1) % b.emprise.length]]))];
+    const distance = (x, z, [[ax, az], [bx, bz]]) => {
+        const l2 = (bx - ax) ** 2 + (bz - az) ** 2;
+        const t = l2 ? Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l2)) : 0;
+        return Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az));
+    };
+    for (let x = -300; x < 380; x += 5) for (let z = 0; z < 400; z += 5) {
+        if (!dansPolygone(x, z, decoupage.contour) || dansLaMer(x, z) || dansUneNappe(x, z)) continue;
+        if (libre(x, z, RAYON, obstacles)) continue;
+        assert.ok(ville.batiments.some((b) => dansPolygone(x, z, b.emprise)) || bords.some((b) => distance(x, z, b) < 1), `arrêté par rien en ${x}, ${z}`);
+    }
+});
+
+test('chaque emplacement est à terre, atteint à pied depuis le départ', { skip: absent }, () => {
+    for (const p of [...plan.emplacements, plan.sortie]) {
+        assert.ok(libre(p.x, p.z, RAYON, obstacles), `${p.id ?? 'sortie'} : gêné`);
+        assert.ok(chemin(depart, p, { obstacles, limites, portee: PORTEE }), `${p.id ?? 'sortie'} : aucun chemin`);
+    }
+});
+
+test('horizon : l\'eau et les terres vont plus loin que la brume (1 800 m), dans toutes les directions', { skip: absent }, () => {
+    const eau = decoupage.quartiers[0].eau;
+    const [alentours] = retouches.terres;
+    const brume = Math.max(...Object.values(plan.brume).map(([, fin]) => fin));
+    for (const [x, z] of [[depart.x, depart.z], [-300, 400], [27, 262], [340, 390], [0, -400]]) {
+        for (let a = 0; a < 2 * Math.PI; a += 0.05) for (let d = 25; d < brume; d += 25) {
+            const [px, pz] = [x + Math.sin(a) * d, z + Math.cos(a) * d];
+            assert.ok([decoupage.contour, alentours.contour, eau, exterieur.contour, interieur.contour].some((p) => dansPolygone(px, pz, p)),
+                `trou en ${px.toFixed(0)}, ${pz.toFixed(0)}`);
+        }
+    }
+});
+
+test('sans nappe, le relief et les obstacles d\'une ville ne changent pas (#717)', { skip: absent }, () => {
+    const r = python(`import villes
+villes.choisir('bordeaux')
+import terrain
+b = [[50, 50], [150, 50], [150, 150], [50, 150]]
+relief = {'x0': 0, 'z0': 0, 'pas': 10, 'nx': 41, 'nz': 21, 'altitudes': [5.0] * 861}
+nappe = {'contour': [[250, 50], [350, 50], [350, 150], [250, 150]], 'hauteur': 3}
+def tout(nappes):
+    r = terrain.prolonger_berges(relief, b, [n['contour'] for n in nappes])
+    return r['altitudes'], [o for _, o in terrain.obstacles_quais({'relief': r, 'bassin': [b], **({'nappes': nappes} if nappes else {})})]
+sans, avec = tout([]), tout([nappe])
+print(json.dumps({'sans': sans, 'avec': avec}))`);
+    const [relief, quais] = r.sans;
+    const [reliefAvec, quaisAvec] = r.avec;
+    assert.equal(quais.length, 4);
+    assert.deepEqual(quaisAvec.slice(0, 4), quais, 'le bord de la mer reste le même');
+    assert.equal(quaisAvec.length, 8);
+    const en = (a, x, z) => a[(z / 10) * 41 + x / 10];
+    assert.deepEqual([en(relief, 100, 100), en(relief, 300, 100)], [0, 5]);
+    assert.deepEqual([en(reliefAvec, 100, 100), en(reliefAvec, 300, 100)], [0, 0], 'au milieu de la nappe : de l\'eau, comme la mer');
+    assert.ok(reliefAvec.every((h, k) => h === relief[k] || (k % 41) * 10 >= 250), 'ailleurs, rien ne bouge');
+});

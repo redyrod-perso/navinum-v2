@@ -97,3 +97,5 @@ cvar.severis.org
 giornaledistoria.net
 serena.atcult.it
 lasonotheque.org          # crédit d'un son (CC0) de WorldTrip
+archives.larochelle.fr    # plan du port de 1873, source de La Rochelle (WorldTrip)
+maree.info                # hauteurs de marée, source de La Rochelle (WorldTrip)

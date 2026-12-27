@@ -1768,6 +1768,11 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
 - **Une rivière qui n'existe plus** (Nantes, #659) : les données d'aujourd'hui ne l'ont pas, une carte ancienne la montre avec des
   dizaines de mètres de décalage. Calez-la sur des angles de façades encore debout, annoncez l'écart mesuré, et gardez une île comme une
   règle du fichier de retouches. Méthode : `interactifs/worldtrip/outils/README.md`.
+- **Deux plans d'eau à des hauteurs différentes** (La Rochelle, #717 : port à marée basse, bassin plein) : un miroir (`MirrorTexture`) ne vaut que
+  pour une hauteur, et chacun redessine la scène. Gardez-en un seul, posé sur l'eau proche de la caméra ; l'autre reflète seulement le ciel. Côté
+  marche, donnez au relief la même valeur sous toutes les eaux : aucune règle de plus dans le jeu.
+- **Une ville au bord de la mer** (#717) : quand la vue porte à 1 800 m, dessinez l'eau et les terres au-delà de la brume, et vérifiez par un test
+  qu'aucune direction ne tombe dans le vide.
 - **Reconstituer un état ancien** (Bordeaux en 1880, #552) : gardez les données d'aujourd'hui intactes et écrivez chaque
   écart dans un fichier de règles, avec sa raison et sa source ; ce qui n'est pas trouvé porte `provisoire`, et un test
   l'exige. Un relevé d'altitude mêle l'eau et la terre au bord d'un fleuve : vérifiez que le haut du quai est régulier et

@@ -1,0 +1,8 @@
+{
+ "description": "Quartiers de la grande scène « La Rochelle vers 1880 » (#717), en coordonnées du jeu (m, x vers l'est, z vers le sud, origine Grosse Horloge). « contour » : ce qui est construit et où l'on marche. Chaque élément du décor va au quartier dont le « polygone » contient son centre ; « eau » : plan de la mer basse, jusque dans la brume (la baie) ; les bassins pleins sont des « nappes » de 1880.json. Lu par outils/ign/terrain.py, outils/ign/extraire.py et outils/blender/ville.py.",
+ "contour": [[-130, -440], [270, -440], [370, -330], [385, -100], [385, 200], [345, 262], [345, 400], [60, 400], [-150, 408], [-250, 440], [-298, 435], [-310, 380], [-300, 250], [-285, 60], [-250, -150], [-180, -300]],
+ "quartiers": [
+  {"id": "q1", "nom": "Le port", "polygone": [[-900, -20], [900, -20], [900, 1000], [-900, 1000]], "eau": [[-3200, 0], [420, 0], [420, 3300], [-3200, 3300]]},
+  {"id": "q2", "nom": "La ville", "polygone": [[-900, -900], [900, -900], [900, -20], [-900, -20]], "eau": []}
+ ]
+}

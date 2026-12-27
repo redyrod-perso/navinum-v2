@@ -52,6 +52,8 @@ import sys
 
 import bmesh
 import bpy
+from mathutils import Vector
+from mathutils.geometry import tessellate_polygon
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
@@ -86,6 +88,9 @@ BX = [p[0] for p in BASSIN]
 BZ = [p[1] for p in BASSIN]
 BOITE_BASSIN = (min(BX), min(BZ), max(BX), max(BZ))
 RIVES = retouches.aretes(BASSIN)  # arêtes du bord de l'eau, îles comprises
+# Eaux plus hautes que la mer (`nappes`, #717) : (contour, boîte, hauteur) ; BORDS : bords de toutes les eaux, avec leur eau
+NAPPES = [(n['contour'], terrain.boite(n['contour']), n['hauteur']) for n in D.get('nappes', [])]
+BORDS = [(a, b, None) for a, b in RIVES] + [(a, b, n) for n in NAPPES for a, b in retouches.aretes(n[0])]
 SORTIE = os.path.join(DOSSIER_JEU, 'ressources')
 CONTOUR = D.get('contour')
 PONTS = D.get('ponts', [])
@@ -117,8 +122,17 @@ def dans_bassin(x, z):
     return b[0] <= x <= b[2] and b[1] <= z <= b[3] and dans(x, z, BASSIN)
 
 
+def dans_nappe(x, z, nappe):
+    contour, b, _ = nappe
+    return b[0] <= x <= b[2] and b[1] <= z <= b[3] and dans(x, z, contour)
+
+
+def sur_l_eau(x, z):
+    return dans_bassin(x, z) or any(dans_nappe(x, z, n) for n in NAPPES)
+
+
 def eau(x, z):
-    return dans_bassin(x, z) or altitude(x, z) <= terrain.MER_MAX
+    return sur_l_eau(x, z) or altitude(x, z) <= terrain.MER_MAX
 
 
 def sol(x, z):
@@ -418,7 +432,7 @@ def relief(lots, detail):
             etroit = VILLE.get('bras_etroits') and coupee(x0, z0, pas)
             if all(mouille) and not etroit:
                 continue
-            if etroit or any(mouille) or any(dans_bassin(x, z) for x, z in coins):
+            if etroit or any(mouille) or any(sur_l_eau(x, z) for x, z in coins):
                 k = 5 if detail else 1  # case du bord de l'eau : affinée à 2 m
                 for b in range(k):
                     for c in range(k):
@@ -460,7 +474,7 @@ def traverse(a, b, x0, z0, x1, z1):
 def coupee(x, z, cote):
     """Vrai si le bord de l'eau traverse la case carrée de coin (x, z)."""
     return any(max(a[0], b[0]) >= x and min(a[0], b[0]) <= x + cote and max(a[1], b[1]) >= z and min(a[1], b[1]) <= z + cote
-               and traverse(a, b, x, z, x + cote, z + cote) for a, b in RIVES)
+               and traverse(a, b, x, z, x + cote, z + cote) for a, b, _ in BORDS)
 
 
 def partager(poly, a, b):
@@ -488,14 +502,14 @@ def bord_de_quai(lots, pts, couleur, detail):
     longue arête de biais trouait le sol bien au-delà d'elle) ; on garde les morceaux à terre."""
     x0, z0, x1, z1 = terrain.boite([(p[0], p[2]) for p in pts])
     morceaux = [[(p[0], p[2]) for p in pts]]
-    for a, b in RIVES:
+    for a, b, _ in BORDS:
         if max(a[0], b[0]) < x0 or min(a[0], b[0]) > x1 or max(a[1], b[1]) < z0 or min(a[1], b[1]) > z1:
             continue
         if math.hypot(b[0] - a[0], b[1] - a[1]) >= 0.2 and traverse(a, b, x0, z0, x1, z1):
             morceaux = [m for poly in morceaux for m in partager(poly, a, b)]
     for poly in morceaux:
         c = terrain.centre(poly)
-        if dans_bassin(*c):
+        if sur_l_eau(*c):
             continue
         sommets = [(x, max(altitude(x, z), terrain.SOL_MIN) - sous_un_tablier(x, z), z) for x, z in poly]
         face = tuple(range(len(poly)))[::-1]  # même sens que quad_haut()
@@ -558,40 +572,62 @@ def glacis(lots, detail):
                 lots.ajouter(lot(x, z), 'couleurs', rgb(PIERRE), contour_, [face, face[::-1]])
 
 
+PIED_MOUILLE = '#6a614e'  # pied des murs que la vase touche, à marée basse (#717)
 ECUME = 0.9  # m : largeur de la bande d'écume au pied des quais (détaillé ; montrée par le jeu en cran « haute »)
 
 
 def quais(lots, detail):
     """Murs de quai ; détaillé : pierre de taille (texture des monuments, MOTIF m) et bande d'écume côté mer."""
     pierre = rgb(PIERRE)
-    for (xa, za), (xb, zb) in RIVES:
+    for (xa, za), (xb, zb), nappe in BORDS:
         lg = math.hypot(xb - xa, zb - za)
         if lg < 0.2:
             continue
+        niveau = nappe[2] if nappe else 0
         mx, mz = (xa + xb) / 2, (za + zb) / 2
         if not dans_zone(mx, mz):
             continue
         nx, nz = -(zb - za) / lg, (xb - xa) / lg
         # côté terre : le point voisin hors du bassin ; si c'est encore la mer (entrée du port), pas de mur
-        cote = 1 if not dans_bassin(mx + nx * 1.5, mz + nz * 1.5) else -1
+        dedans = (lambda x, z, n=nappe: dans_nappe(x, z, n)) if nappe else dans_bassin
+        cote = 1 if not dedans(mx + nx * 1.5, mz + nz * 1.5) else -1
         tx, tz = mx + cote * nx * 1.5, mz + cote * nz * 1.5
         if altitude(tx, tz) <= terrain.MER_MAX or not dans_contour(tx, tz):
             continue
         if cale_en(mx, mz):  # rive en pente, dessinée par glacis()
             continue
         ha, hb = max(altitude(xa, za), terrain.SOL_MIN), max(altitude(xb, zb), terrain.SOL_MIN)
-        pts = [(xa, -3, za), (xb, -3, zb), (xb, hb, zb), (xa, ha, za)]
+        pied = -3
         face = (0, 1, 2, 3) if cote < 0 else (0, 3, 2, 1)
+        if D.get('vases') and not nappe:
+            # Mur coupé au ras de la vase et en petits panneaux (#717) : enfoui, son pied est noir à la cuisson, et le noir
+            # remontait en triangle jusqu'en haut
+            pied = terrain.SOL_MIN + 0.1
+            fond = [(xa, -3, za), (xb, -3, zb), (xb, pied, zb), (xa, pied, za)]
+            lots.ajouter(lot(mx, mz), 'couleurs', rgb(PIED_MOUILLE), fond, [face, tuple(reversed(face))])
+            if detail:
+                n = math.ceil(lg / 5)
+                for k in range(n):
+                    t0, t1 = k / n, (k + 1) / n
+                    for p0, p1 in ((0, 0.25), (0.25, 1)):
+                        pts = [(xa + (xb - xa) * t, pied + (ha + (hb - ha) * t - pied) * p, za + (zb - za) * t)
+                               for t, p in ((t0, p0), (t1, p0), (t1, p1), (t0, p1))]
+                        uv = [(t * lg / MOTIF, q[1] / MOTIF) for t, q in zip((t0, t1, t1, t0), pts)]
+                        envers = tuple(reversed(face))
+                        lots.ajouter(lot(mx, mz), 'pierre', pierre, pts, [face, envers], [[uv[m] for m in f] for f in (face, envers)])
+                continue
+        pts = [(xa, pied, za), (xb, pied, zb), (xb, hb, zb), (xa, ha, za)]
         if not detail:
             lots.ajouter(lot(mx, mz), 'couleurs', pierre, pts, [face, tuple(reversed(face))])
             continue
-        coords = [(0, -3 / MOTIF), (lg / MOTIF, -3 / MOTIF), (lg / MOTIF, hb / MOTIF), (0, ha / MOTIF)]
+        coords = [(0, pied / MOTIF), (lg / MOTIF, pied / MOTIF), (lg / MOTIF, hb / MOTIF), (0, ha / MOTIF)]
         envers = tuple(reversed(face))
         lots.ajouter(lot(mx, mz), 'pierre', pierre, pts, [face, envers],
                      [[coords[i] for i in face], [coords[i] for i in envers]])
         # Écume : bande horizontale côté mer, u le long du quai (4 m par motif), v de 0 (au mur) à 1 (au large)
         ex, ez = -cote * nx * ECUME, -cote * nz * ECUME
-        bande = [(xa, 0.08, za), (xb, 0.08, zb), (xb + ex, 0.08, zb + ez), (xa + ex, 0.08, za + ez)]
+        y = niveau + 0.08
+        bande = [(xa, y, za), (xb, y, zb), (xb + ex, y, zb + ez), (xa + ex, y, za + ez)]
         haut_ = (0, 1, 2, 3) if (ex * (zb - za) - ez * (xb - xa)) > 0 else (0, 3, 2, 1)  # tournée vers le haut
         uv = [(0, 0), (lg / 4, 0), (lg / 4, 1), (0, 1)]
         lots.ajouter(lot(mx, mz), 'ecume', (1, 1, 1, 1), bande, [haut_], [[uv[i] for i in haut_]])
@@ -614,6 +650,62 @@ def mers(lots):
         x1, z1 = min(x1, ZONE[2] + 400), min(z1, ZONE[3] + 400)
         lots.ajouter(f"{q['id']}-mer", 'eau', (1, 1, 1, 1),
                      [(x0, 0.05, z0), (x1, 0.05, z0), (x1, 0.05, z1), (x0, 0.05, z1)], [(0, 3, 2, 1)])
+
+
+def nappes(lots):
+    """Plan d'eau de chaque nappe (#717), à sa hauteur : un objet à part, le jeu y lit la hauteur de ses reflets."""
+    for k, (contour, _, hauteur) in enumerate(NAPPES):
+        aplat(lots, f'{quartier(*terrain.centre(contour))}-nappe{k}', 'eau', (1, 1, 1, 1), contour, hauteur + 0.05)
+
+
+def aplat(lots, cle, matiere, couleur, contour, y):
+    """Polygone quelconque à plat, tourné vers le haut."""
+    faces = []
+    for t in tessellate_polygon([[Vector((x, z, 0)) for x, z in contour]]):
+        (ax, az), (bx, bz), (cx, cz) = (contour[i] for i in t)
+        faces.append(tuple(t) if (bx - ax) * (cz - az) - (cx - ax) * (bz - az) < 0 else tuple(t)[::-1])
+    lots.ajouter(cle, matiere, couleur, [(x, y, z) for x, z in contour], faces)
+
+
+def fond_de_vase(vase, x, z):
+    """Altitude de la vase : `bord` contre la rive, sous l'eau dans le chenal."""
+    d = terrain.distance_ligne((x, z), vase['chenal'])[0] - vase['largeur'] / 2
+    part = min(1.0, max(0.0, d / vase['pente']))
+    ride = 0.12 * (_bruit(int(x // 5) + 900, int(z // 5) + 900, 5) - 0.5) * part
+    return -0.4 + (vase['bord'] + 0.4) * math.sqrt(part) + ride
+
+
+VASE = '#7d7361'
+
+
+def vases(lots, detail):
+    """Fond découvert à marée basse (`vases`, #717), plus sombre près du chenal, encore mouillé. Tout est au large du quartier."""
+    for vase in D.get('vases', []):
+        pas = vase['pas'] if detail else max(vase['pas'], 10)
+        x0, z0, x1, z1 = terrain.boite(vase['zone'])
+        for j in range(int((z1 - z0) / pas)):
+            for i in range(int((x1 - x0) / pas)):
+                xa, za = x0 + i * pas, z0 + j * pas
+                coins = [(xa, za), (xa + pas, za), (xa + pas, za + pas), (xa, za + pas)]
+                if not any(dans_bassin(x, z) for x, z in coins + [(xa + pas / 2, za + pas / 2)]):
+                    continue
+                pts = [(x, fond_de_vase(vase, x, z), z) for x, z in coins]
+                h = sum(p[1] for p in pts) / 4
+                cle = f'{quartier(xa, za)}-loin' if vase['pas'] > 10 else lot(xa + pas / 2, za + pas / 2)
+                sec = min(1.0, max(0.0, h / vase['bord']))
+                r, g, b, _ = teinte_du_sol(VASE, xa * 3, za * 3)
+                f = 0.72 + 0.28 * sec
+                lots.ajouter(cle, 'couleurs', (r * f, g * f, b * f, 1.0), pts, [(0, 3, 2, 1)])
+
+
+def terres(lots):
+    """Terres au loin (`terres`, #717) : un aplat et ses bords, un seul objet par quartier."""
+    for t in D.get('terres', []):
+        c, y = t['contour'], t['hauteur']
+        cle = f"{QUARTIERS[0]['id']}-loin"
+        aplat(lots, cle, 'couleurs', rgb(t['couleur']), c, y)
+        for (xa, za), (xb, zb) in zip(c, c[1:] + c[:1]):
+            lots.ajouter(cle, 'couleurs', rgb(t['rive']), [(xa, -3, za), (xb, -3, zb), (xb, y, zb), (xa, y, za)], [(0, 1, 2, 3), (3, 2, 1, 0)])
 
 
 # ---------- rails et arbres (#552) ----------
@@ -1079,7 +1171,7 @@ def cuire_occlusion():
         scene.world = bpy.data.worlds.new('ciel')
     scene.world.light_settings.distance = AO_DISTANCE
     cuits = [o for o in scene.objects if o.type == 'MESH' and o.data.users == 1
-             and not o.name.endswith(('-eau', '-ecume')) and 'Col' in o.data.color_attributes]
+             and not o.name.endswith(('-eau', '-ecume', '-loin-couleurs')) and 'Col' in o.data.color_attributes]
     if not cuits:
         return 0
     for o in scene.objects:
@@ -1789,6 +1881,9 @@ def construire(detail, habiller, amarres=()):
     quais(lots, detail)
     glacis(lots, detail)
     mers(lots)
+    nappes(lots)
+    vases(lots, detail)
+    terres(lots)
     obstacles = []
     nb_ponts = ponts(lots, detail) + ponts_decor(lots, detail, obstacles)
     nb_rails = rails(lots, detail)
@@ -1798,7 +1893,7 @@ def construire(detail, habiller, amarres=()):
     for b in batiments:
         if not b.get('monument'):  # dessiné par le script de son monument
             batiment(lots, b, centres, tuiles, stats, detail)
-    barques, voiliers = bateaux(lots, detail, amarres)
+    barques, voiliers = bateaux(lots, detail, amarres) if VILLE['bateaux'] else (0, 0)
     nb_arbres = arbres(lots, obstacles, detail)
     habillage = habiller(lots, obstacles, detail)
     if nb_rails or nb_arbres:

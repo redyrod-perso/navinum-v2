@@ -1,0 +1,39 @@
+{
+ "description": "Retouches de « La Rochelle vers 1880 » : seule source des écarts à l'IGN d'aujourd'hui (format : outils/ign/retouches.py). #717 : le chenal et la baie rendus à la mer, les deux bassins à flot (nappes d'eau plus hautes que la mer), la vase découverte à marée basse, les terres au loin.",
+ "sources": {
+  "ign": {"titre": "BD TOPO et RGE ALTI", "auteur": "IGN", "date": "2026", "lien": "https://geoservices.ign.fr/", "licence": "Licence Ouverte Etalab 2.0"},
+  "plan-1873": {"titre": "Plan général du port de La Rochelle, mai 1873, 1:2 500 (16FI 70)", "auteur": "Navarre, Martin et Coindon, Ponts et Chaussées ; Archives municipales et communautaires de La Rochelle Olga de Saint-Affrique", "date": "mai 1873", "lien": "https://archives.larochelle.fr/internet/recherche/documentaire/10", "licence": "référence seulement, aucune image copiée"},
+  "etat-major": {"titre": "Carte de l'état-major (1820-1866), minute au 1:40 000", "auteur": "Dépôt de la Guerre, diffusée par l'IGN", "date": "1820-1866", "lien": "https://remonterletemps.ign.fr/", "licence": "Licence Ouverte Etalab 2.0 (référence seulement, aucune image copiée)"},
+  "maree": {"titre": "Marées de La Rochelle-Pallice", "auteur": "maree.info", "date": "consulté le 27/12/2026", "lien": "https://maree.info/127", "licence": "référence seulement (faits)"}
+ },
+ "rives": [
+  {"id": "porte-du-bassin-interieur", "raison": "L'IGN fait se toucher le havre et le bassin intérieur ; une bande de terre de 10 m, la largeur de l'écluse, porte les portes et leur passage.", "sources": ["ign", "plan-1873"], "trace": [[142, 188], [142, 200]]},
+  {"id": "chenal-et-baie", "raison": "L'IGN arrête le havre entre les deux tours : le chenal, les abords du chantier de construction et la baie sont ouverts sur la mer. Rives du port relevées sur le plan de 1873 (calé sur les tours et la Grosse Horloge, écarts de 15 m au plus) ; côte de la baie sur la carte de l'état-major, à main levée.", "sources": ["plan-1873", "etat-major"], "trace": [[-15, 246], [-38, 276], [-64, 307], [-95, 340], [-157, 376], [-246, 405], [-298, 435], [-331, 412], [-392, 325], [-560, 300], [-700, 270], [-1250, 420], [-1620, 590], [-2250, 490], [-2700, 510], [-3150, 1000], [-3150, 3250], [410, 3250], [400, 2800], [0, 2300], [-600, 2350], [-1200, 2200], [-1580, 2170], [-1240, 1985], [-820, 1840], [-600, 1640], [-521, 1208], [-489, 916], [-452, 640], [-300, 558], [-212, 522], [-155, 440], [-132, 462], [36, 432], [70, 418], [80, 410], [80, 400], [80, 397], [73, 388], [36, 374], [-2, 365], [-7, 351], [14, 331], [39, 290], [39, 275], [26, 275], [12, 271], [10, 262], [13, 254], [17, 250], [24, 248]]}
+ ],
+ "nappes": [
+  {"id": "bassin-interieur", "nom": "Bassin à flot intérieur", "raison": "Des portes gardent l'eau quand la mer est basse. Contour de l'IGN, le même que sur le plan de 1873 ; hauteur : 2 m NGF, 2 m sous le quai, dessin plausible.", "sources": ["ign", "plan-1873"], "provisoire": true, "hauteur": 4.8, "contour": [[152, 187], [152, 200], [159, 200], [159, 233], [296, 231], [295, 157], [278, 124], [208, 126], [181, 127], [159, 158], [158, 187]]},
+  {"id": "bassin-exterieur", "nom": "Bassin à flot extérieur", "raison": "Terminé en 1862 ; agrandi en 1922. Contour de l'IGN, proche de celui du plan de 1873. Même hauteur que le bassin intérieur, faute de source.", "sources": ["ign", "plan-1873"], "provisoire": true, "hauteur": 4.8, "contour": [[103, 400], [103, 395], [102, 374], [297, 363], [297, 400], [297, 444], [195, 445], [190, 450], [191, 575], [186, 575], [186, 851], [152, 851], [152, 811], [141, 811], [141, 880], [127, 880], [127, 811], [113, 811], [112, 589], [111, 486], [105, 412]]}
+ ],
+ "vases": [
+  {"id": "havre", "raison": "Le havre et le chenal découvrent à marée basse. Le fond du RGE ALTI, relevé sur l'eau, ne dit rien de la vase : pente douce du quai vers le chenal, dessin plausible.", "sources": ["plan-1873", "maree"], "provisoire": true, "zone": [[-400, -20], [260, -20], [260, 560], [-400, 560]], "pas": 5, "bord": 1.1, "pente": 55, "chenal": [[175, 40], [120, 130], [45, 215], [0, 258], [-30, 300], [-130, 405], [-307, 491], [-580, 684], [-1250, 1050], [-1520, 1190], [-1800, 1400]], "largeur": 9},
+  {"id": "baie", "raison": "L'intérieur de la baie, jusqu'aux restes de la digue de Richelieu, découvre à marée basse (vases et rochers de la carte de l'état-major) : dessin plausible.", "sources": ["etat-major"], "provisoire": true, "zone": [[-1480, 240], [-400, 240], [-400, 2150], [-1480, 2150]], "pas": 40, "bord": 1.1, "pente": 170, "chenal": [[175, 40], [120, 130], [45, 215], [0, 258], [-30, 300], [-130, 405], [-307, 491], [-580, 684], [-1250, 1050], [-1520, 1190], [-1800, 1400]], "largeur": 14}
+ ],
+ "terres": [
+  {"id": "alentours", "raison": "Terre au-delà du contour, jusque dans la brume : côte et marais de la carte de l'état-major ; on n'y va pas. Sans elle, le sol s'arrêterait au bord du décor.", "sources": ["plan-1873", "etat-major"], "provisoire": true, "hauteur": 6.4, "couleur": "#989570", "rive": "#8d8466", "contour": [[-298, 435], [-310, 380], [-300, 250], [-285, 60], [-250, -150], [-180, -300], [-130, -440], [270, -440], [370, -330], [385, -100], [385, 200], [345, 262], [345, 400], [297, 400], [297, 444], [195, 445], [190, 450], [191, 575], [186, 575], [186, 851], [152, 851], [152, 811], [141, 811], [141, 880], [127, 880], [127, 811], [113, 811], [112, 589], [111, 486], [105, 412], [103, 400], [80, 400], [80, 410], [70, 418], [36, 432], [-132, 462], [-155, 440], [-212, 522], [-300, 558], [-452, 640], [-489, 916], [-521, 1208], [-600, 1640], [-820, 1840], [-1240, 1985], [-1580, 2170], [-1200, 2200], [-600, 2350], [0, 2300], [400, 2800], [2600, 2800], [2600, -2600], [-3300, -2600], [-3300, 1000], [-3150, 1000], [-2700, 510], [-2250, 490], [-1620, 590], [-1250, 420], [-700, 270], [-560, 300], [-392, 325], [-331, 412]]},
+  {"id": "digue-de-richelieu", "raison": "Restes de la digue du siège, découverts à marée basse sur la carte de l'état-major (passage au milieu).", "sources": ["etat-major"], "hauteur": 1.6, "couleur": "#6f6a58", "rive": "#5f5a4a", "contour": [[-1560, 620], [-1530, 615], [-1490, 860], [-1440, 1080], [-1470, 1090], [-1525, 870]]},
+  {"id": "digue-de-richelieu-sud", "raison": "Restes de la digue du siège, côté sud.", "sources": ["etat-major"], "hauteur": 1.6, "couleur": "#6f6a58", "rive": "#5f5a4a", "contour": [[-1455, 1290], [-1425, 1285], [-1330, 1700], [-1290, 1960], [-1320, 1965], [-1365, 1710]]}
+ ],
+ "relief": [
+  {"id": "terre-pleins-du-port", "raison": "Terre-pleins de 1873 que l'IGN donne aujourd'hui pour de l'eau ou une cale : chantier de construction, abords de la tour Saint-Nicolas et des écluses.", "sources": ["ign", "plan-1873"], "zone": [[-310, 20], [385, 20], [385, 400], [-310, 440]], "sol_min": 5.8}
+ ],
+ "retirer": [
+  {"id": "sur-l-eau", "raison": "Bâtiments d'aujourd'hui posés, même en partie, sur l'eau de 1873.", "sources": ["ign", "plan-1873"], "touche_bassin": true}
+ ],
+ "rues": {
+  "raison": "Noms des rues : ticket à venir (#716).",
+  "sources": ["ign"],
+  "provisoire": true,
+  "noms": [],
+  "absentes": []
+ }
+}

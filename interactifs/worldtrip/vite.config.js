@@ -18,7 +18,7 @@ const sansNotice = {
     transform(code, id) {
         if (!/\/src\/scenes\/[^/]+\/(plan|plaques)\.json$/.test(id)) return null;
         const { description, ...reste } = JSON.parse(code);
-        if (/\/(marseille|nantes)\/plan\.json$/.test(id)) {
+        if (reste.ambiances && !/\/bordeaux\/plan\.json$/.test(id)) {
             reste.ambiances = Object.fromEntries(Object.entries(reste.ambiances)
                 .filter(([nom, a]) => JSON.stringify(a) !== JSON.stringify(AMBIANCES[nom])));
         }

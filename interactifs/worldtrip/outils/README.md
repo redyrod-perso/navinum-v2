@@ -116,6 +116,7 @@ fois sans rien changer ne crée aucun nouveau fichier. Après un changement de `
     (Bordeaux) : édition du **15 septembre 2026**, vérifiée le 24/12 (tous leurs bâtiments s'y retrouvent à l'identique) ;
   - BD ORTHO : `date_vol` de la couche `ORTHOIMAGERY.ORTHOPHOTOS.GRAPHE-MOSAIQUAGE:graphe_bdortho`. Marseille : 24 juin 2023 et
     16 avril 2026 ; Bordeaux : 10 et 11 mai 2024 ; Nantes (extrait du 26/12/2026) : 15 mai 2025 ;
+    La Rochelle (extrait du 27/12/2026) : 25 juillet 2024 ;
   - RGE ALTI : le service ne donne **aucune date** pour ces zones ; le crédit porte le mois de l'extraction.
 
 ## Bordeaux vers 1880, et une ville de plus (#551)
@@ -239,6 +240,19 @@ Avec les rues (#663) :
   local sur les noms de rues, avec sa table des noms anciens : à Nantes, un seul ouvrage de 1906 en règle les trois quarts. Repérez dans ses
   notices les changements datés **après** 1880 : le nom donné en titre n'est alors pas le bon.
 - **Rond-point d'aujourd'hui** : la `zone` d'un nom ne garde qu'un côté de l'anneau. Vérifiez que les carrefours voisins ont gardé leur plaque.
+
+## La Rochelle vers 1880 : deux hauteurs d'eau, et la mer à l'horizon (#717)
+
+Mêmes fichiers et mêmes commandes, avec `la-rochelle`. Règles nouvelles de `1880.json` (format en tête de `ign/retouches.py`) :
+
+- **`nappes`** : eau retenue plus haut que la mer (bassin à flot, écluse, canal). Murs de quai, bord qui arrête, écume et mini-carte suivent. Laissez une
+  bande de terre de 10 m entre une nappe et la mer, sinon le relief (pas de 10 m) n'a plus de quai où passer.
+- **`vases`** : fond découvert à marée basse, au large du quai. **`niveau_eau`** (`ign/villes.py`) se compte alors depuis la basse mer.
+- **`terres`** : ce qui entoure la ville jusque dans la brume. Prenez le même tracé que `rives` et `contour`, point par point : un écart fait un trou.
+  Le plan d'`eau` du quartier du port doit dépasser la brume (1 800 m).
+- **`pointes`** (`ign/villes.py`) : un bout de quai plus étroit que la maille du relief est prolongé, sinon il plonge dans l'eau.
+- **`bateaux: None`** : aucun bateau tiré au sort (port à sec).
+- **Mur au bord de la vase** : coupé au ras du sol et en panneaux de 5 m ; enfoui d'un seul tenant, il noircit à la cuisson de l'occlusion.
 
 **Relever un tracé sur une carte ancienne** : la carte de l'état-major est décalée de 22 m en médiane, 47 m au plus. Relevez des angles de rues et de
 façades encore debout sur les deux (47 à Nantes), déplacez chaque point du tracé selon ses voisins, et mesurez l'écart en retirant

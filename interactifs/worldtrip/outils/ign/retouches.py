@@ -28,6 +28,14 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
 - `iles` (#659) : [{ id, nom, raison, sources, provisoire?, trace }] : terre entourée d'eau, `trace` : son tour, tout entier
   dans le bassin (après `rives`). Le bassin reste un seul polygone : une fente sans largeur relie l'île à la rive la plus
   proche (percer()) ; ses deux côtés ne sont pas une rive, voir aretes().
+- `nappes` (#717) : [{ id, nom, raison, sources, provisoire?, hauteur, contour }] : eau retenue plus haut que la mer (bassin à flot
+  derrière ses portes), à `hauteur` m, à part du bassin. Murs de quai, bord qui arrête et relief comme au bord du bassin ; le jeu
+  n'a rien à savoir : le relief y est à 0, il n'y marche pas. Laissez une bande de terre entre une nappe et la mer.
+- `vases` (#717) : [{ id, raison, sources, provisoire?, zone, pas, bord, pente, chenal, largeur }] : fond découvert à marée basse, dans
+  la `zone` du bassin ; à `bord` m contre la rive, il descend sous l'eau sur `pente` m jusqu'au `chenal` ([[x, z], …], large de
+  `largeur` m). Dessiné par mailles de `pas` m, jamais marché.
+- `terres` (#717) : [{ id, raison, sources, provisoire?, hauteur, couleur, rive, contour }] : terre au loin, hors du contour de la ville
+  (autre rive, alentours, digue), à plat, ses bords (`rive` : leur couleur) descendus sous l'eau. On n'y va pas.
 - `pontons` : { retirer : true, raison } ôte les pontons de la BD TOPO (`quais` de l'extrait).
 - `relief` (#512) : [{ id, raison, sources, zone, sol_min }] : les points de la grille du relief dans `zone`
   (polygone) et hors du bassin sont relevés à `sol_min` m au moins (creux d'aujourd'hui pris pour de l'eau, alors que
@@ -527,10 +535,11 @@ def appliquer(donnees, retouches):
             bassin = percer(bassin, ile['trace'])
         donnees = dict(donnees, bassin=[bassin if b is ancien else b for b in donnees['bassin']])
         bilan['iles'] = len(retouches['iles'])
+    eaux = [bassin] + [n['contour'] for n in retouches.get('nappes', [])]
     regles = retouches.get('retirer', []) + [dict(m['retirer'], id=m['id']) for m in retouches.get('monuments', [])
                                              if 'retirer' in m]
     for b in donnees['batiments']:
-        regle = next((r for r in regles if a_retirer(b, r, bassin)), None)
+        regle = next((r for r in regles if any(a_retirer(b, r, e) for e in eaux)), None)
         if regle:
             bilan[regle['id']] = bilan.get(regle['id'], 0) - 1
         else:
@@ -586,7 +595,7 @@ def appliquer(donnees, retouches):
     if 'voies' in donnees:
         res['rues'] = rues_1880(donnees['voies'], retouches.get('rues'), ajoutes)
         bilan['rues'] = len(res['rues'])
-    for cle in ('ponts', 'cales', 'rails', 'sols', 'arbres', 'abris', 'rampes'):
+    for cle in ('ponts', 'cales', 'rails', 'sols', 'arbres', 'abris', 'rampes', 'nappes', 'vases', 'terres'):
         if retouches.get(cle):
             res[cle] = retouches[cle]
             bilan[cle] = len(retouches[cle])

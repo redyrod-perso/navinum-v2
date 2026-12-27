@@ -5,6 +5,9 @@
  *
  * Le miroir ne reflète que les gros maillages (décor, ciel, bateaux à quai) : pas les petites pièces posées en
  * instances (étals, tonneaux…), invisibles dans un reflet ridé et coûteuses en appels de dessin.
+ *
+ * Eaux à deux hauteurs (#717, un bassin plein à côté d'un port à marée basse) : un seul miroir, à la hauteur choisie par
+ * niveauDuMiroir() ; les autres eaux gardent les vagues et le reflet du ciel, sans les façades. Rien à déclarer dans le plan.
  */
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { MirrorTexture } from '@babylonjs/core/Materials/Textures/mirrorTexture';
@@ -17,7 +20,7 @@ import { Plane } from '@babylonjs/core/Maths/math.plane';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 
 import {
-    REFLET, TAILLE_ECUME, TAILLE_VAGUES, VAGUES, carteEcume, carteVagues, dansLeReflet, decalageVagues,
+    ECART_NIVEAUX, REFLET, TAILLE_ECUME, TAILLE_VAGUES, VAGUES, carteEcume, carteVagues, dansLeReflet, decalageVagues, niveauDuMiroir,
 } from '../logique/eau.js';
 
 /**
@@ -36,9 +39,11 @@ function repeter(texture, { v = true } = {}) {
  */
 export function creerEau(scene, { estEau }) {
     const eaux = new Map(); // maillage d'eau → sa matière d'origine
+    const niveaux = new Map(); // maillage d'eau → { hauteur, min, max } (niveauDuMiroir())
     const ecumes = new Set();
     let reglage = { riche: false, animee: false };
     let matiere = null;
+    let matiereSansMiroir = null; // eau d'une autre hauteur que le miroir (#717)
     let miroir = null;
     let matiereEcume = null;
     let hauteur = 0.05;
@@ -47,16 +52,35 @@ export function creerEau(scene, { estEau }) {
     // Copie de la matière d'eau du modèle (sa couleur, teintée par le thème), plus lisse, ridée par les vagues et qui
     // reflète le miroir ; le Fresnel des matières PBR fait refléter l'eau surtout de biais (le quai d'en face). Créée à
     // la première eau habillée (une scène peut recevoir son eau après le passage en « haute »).
+    const vaguer = (origine, nom) => {
+        const m = origine.clone(nom);
+        m.unfreeze?.();
+        m.roughness = REFLET.rugosite;
+        m.bumpTexture = vaguesTexture;
+        m.bumpTexture.level = VAGUES.relief;
+        m.emissiveColor = Color3.Black();
+        return m;
+    };
     const matiereEau = (origine) => {
         if (matiere) return matiere;
-        matiere = origine.clone('eau-haute');
-        matiere.unfreeze?.();
-        matiere.roughness = REFLET.rugosite;
-        matiere.bumpTexture = vaguesTexture;
-        matiere.bumpTexture.level = VAGUES.relief;
+        matiere = vaguer(origine, 'eau-haute');
         matiere.reflectionTexture = miroir;
-        matiere.emissiveColor = Color3.Black();
         return matiere;
+    };
+    const estAuMiroir = (m) => Math.abs(niveaux.get(m).hauteur - hauteur) < ECART_NIVEAUX;
+    const matiereDe = (m) => {
+        if (estAuMiroir(m)) return matiereEau(eaux.get(m));
+        matiereSansMiroir ??= vaguer(eaux.get(m), 'eau-haute-sans-miroir'); // reflète le ciel, comme la matière du modèle
+        return matiereSansMiroir;
+    };
+    /** Pose le miroir à la hauteur de l'eau qu'on voit de près. */
+    const viser = () => {
+        const voulu = niveauDuMiroir([...niveaux.values()], scene.activeCamera?.globalPosition ?? { x: 0, z: 0 });
+        if (voulu === null || voulu === hauteur) return;
+        hauteur = voulu;
+        if (!miroir) return;
+        miroir.mirrorPlane = new Plane(0, -1, 0, hauteur);
+        for (const m of eaux.keys()) m.material = matiereDe(m);
     };
 
     /** Maillage dont une partie est à moins de REFLET.portee m de la caméra (#593) ; le ciel l'entoure toujours. */
@@ -101,9 +125,10 @@ export function creerEau(scene, { estEau }) {
         miroir?.dispose();
         vaguesTexture?.dispose();
         matiere?.dispose();
+        matiereSansMiroir?.dispose();
         matiereEcume?.diffuseTexture?.dispose();
         matiereEcume?.dispose();
-        miroir = matiere = matiereEcume = vaguesTexture = null;
+        miroir = matiere = matiereSansMiroir = matiereEcume = vaguesTexture = null;
     };
     // Le plan d'eau des modèles n'a pas de coordonnées de texture : on lui en donne en mètres (VAGUES.motif m par
     // répétition de la carte de vagues), d'après la position de ses sommets dans le monde
@@ -120,7 +145,7 @@ export function creerEau(scene, { estEau }) {
     };
     const habiller = (m) => {
         if (eaux.has(m)) {
-            m.material = matiereEau(eaux.get(m));
+            m.material = matiereDe(m);
             return;
         }
         m.material = matiereEcume;
@@ -136,19 +161,21 @@ export function creerEau(scene, { estEau }) {
                 if (estEau(m.material)) {
                     eaux.set(m, m.material);
                     if (!m.isVerticesDataPresent(VertexBuffer.UVKind)) coordonnees(m);
-                    hauteur = m.getBoundingInfo().boundingBox.maximumWorld.y;
+                    const { minimumWorld: a, maximumWorld: b } = m.getBoundingInfo().boundingBox;
+                    niveaux.set(m, { hauteur: b.y, min: [a.x, a.z], max: [b.x, b.z] });
+                    viser();
                 } else if (m.material.name === 'ecume') {
                     ecumes.add(m);
                     m.setEnabled(false);
                 } else continue;
                 if (reglage.riche) habiller(m);
             }
-            if (miroir) miroir.mirrorPlane = new Plane(0, -1, 0, hauteur);
         },
         /** Maillages d'un modèle retiré de la scène (#683). */
         retirer(maillages) {
             for (const m of maillages) {
                 eaux.delete(m);
+                niveaux.delete(m);
                 ecumes.delete(m);
             }
             prochainTri = 0;
@@ -172,6 +199,7 @@ export function creerEau(scene, { estEau }) {
         image(t) {
             if (miroir && t >= prochainTri) {
                 prochainTri = t + 0.25;
+                viser();
                 trier();
             }
             if (!miroir || !reglage.animee) return;

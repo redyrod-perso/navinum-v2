@@ -8,18 +8,18 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.115.1",
+  "version": "0.116.0",
   "editeur": "Navinum",
   "description": "Voyage dans le temps et explore une ville en 3D. Parle aux habitants, aide-les dans leurs missions et remplis ton carnet de monuments et d'objets. En solo, ou jusqu'à 8 voyageurs.",
   "source_type": "html5",
   "pointEntree": "index.html",
   "credits": [
     {
-      "titre": "Plan, relief et bâtiments de Marseille, de Bordeaux et de Nantes : BD TOPO (édition du 15 septembre 2026), BD ORTHO (photos aériennes de 2023 à 2026), RGE ALTI (consulté en décembre 2026)",
+      "titre": "Plan, relief et bâtiments de Marseille, de Bordeaux, de Nantes et de La Rochelle : BD TOPO (édition du 15 septembre 2026), BD ORTHO (photos aériennes de 2023 à 2026), RGE ALTI (consulté en décembre 2026)",
       "auteur": "IGN",
       "source": "https://geoservices.ign.fr/",
       "licence": "Licence Ouverte Etalab 2.0",
-      "modifications": "Données retouchées pour retrouver les trois villes vers 1880."
+      "modifications": "Données retouchées pour retrouver les quatre villes vers 1880."
     },
     {
       "titre": "Personnages : corps, visages, coiffures et vêtements (MakeHuman)",
@@ -455,6 +455,11 @@
           "taille": 477134,
           "sha256": "2c29ba7ea1e0a771fbc72c680255300eb9c82611dd2692382ec67018653f319c"
         },
+        "images/la-rochelle-carte.webp": {
+          "fichier": "la-rochelle-carte-7fa9b8b6.webp",
+          "taille": 214850,
+          "sha256": "7fa9b8b646dc54a68708e84a3a533d4e5a11324b6cecf8775370a70fd9cb78a3"
+        },
         "images/marseille-carte.webp": {
           "fichier": "marseille-carte-216ee97a.webp",
           "taille": 657782,
@@ -559,6 +564,26 @@
           "fichier": "homme-1774dda8.glb",
           "taille": 831208,
           "sha256": "1774dda81d78d95eb2471cab7c34ac6fa334445a63097c93e8f0b011bdc45f85"
+        },
+        "modeles/la-rochelle-q1-allege.glb": {
+          "fichier": "la-rochelle-q1-allege-e2606bcf.glb",
+          "taille": 1109988,
+          "sha256": "e2606bcf308f5cb47524372e57642f1704ec82579c82f03df31d6c92c3efe4e7"
+        },
+        "modeles/la-rochelle-q1.glb": {
+          "fichier": "la-rochelle-q1-86e9358a.glb",
+          "taille": 3888104,
+          "sha256": "86e9358aec4d8b7bbec63205ca56859960c89c9d4ade6a91758e33f28163f513"
+        },
+        "modeles/la-rochelle-q2-allege.glb": {
+          "fichier": "la-rochelle-q2-allege-94bbbcb6.glb",
+          "taille": 1355840,
+          "sha256": "94bbbcb654d6da1a7ba214d2656e3397252ba765881a1443af3e42197e7312c4"
+        },
+        "modeles/la-rochelle-q2.glb": {
+          "fichier": "la-rochelle-q2-e5557c37.glb",
+          "taille": 4261036,
+          "sha256": "e5557c37d997cea0aaf36900da03086805574d242c5ec64f36c5c0f28d33125e"
         },
         "modeles/marseille-lointain.glb": {
           "fichier": "marseille-lointain-b924e31d.glb",
@@ -674,6 +699,16 @@
           "fichier": "bordeaux-q5-177003f8.bin",
           "taille": 30198,
           "sha256": "177003f87059c749e05e81e537e62262e700753af948ae6e02490b8a04195366"
+        },
+        "terrains/la-rochelle-q1.bin": {
+          "fichier": "la-rochelle-q1-e58378e7.bin",
+          "taille": 32629,
+          "sha256": "e58378e761775bf5c31ec660e79a485e603e704b1356c7d1924f68629dae392a"
+        },
+        "terrains/la-rochelle-q2.bin": {
+          "fichier": "la-rochelle-q2-716032a1.bin",
+          "taille": 47040,
+          "sha256": "716032a1829be7fd074a9b72b9fb57776322e14d770578bea3a500f0e64accef"
         },
         "terrains/marseille-q1.bin": {
           "fichier": "marseille-q1-f0113038.bin",

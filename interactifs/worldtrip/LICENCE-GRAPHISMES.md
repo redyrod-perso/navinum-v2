@@ -33,6 +33,12 @@ mêmes données IGN et même licence que Marseille (extrait `outils/ign/nantes/e
 [Place de la Petite-Hollande](https://fr.wikipedia.org/wiki/Place_de_la_Petite-Hollande) (#660). Gares, navires, réverbères, marchandises et
 rive sud : dessinés pour le jeu, d'après la carte pour leur place, sans modèle ni image de tiers.
 
+**Grande scène « La Rochelle vers 1880 »** (`outils/blender/la-rochelle.py`, modèles et terrains de `ressources/`, publiés hors Git, #717) :
+mêmes données IGN et même licence que Marseille (extrait `outils/ign/la-rochelle/extrait.json`, rues `voies.json`). Rives du port, chenal et
+bassins d'après le plan général du port de mai 1873 (16FI 70, Archives municipales et communautaires de La Rochelle) ; côte de la baie et
+digue d'après la carte de l'état-major (IGN) : référence seulement, aucune image copiée. Vase, hauteur des bassins et terres au loin :
+dessin plausible, marqué `provisoire` dans `outils/ign/la-rochelle/1880.json`.
+
 **Monuments de Nantes** (`outils/blender/monuments/` : `palais_de_la_bourse.py`, `ile_feydeau.py`, `marche_petite_hollande.py`,
 `eglise_sainte_croix.py`, #661) : dessinés par script (CC0 ci-dessus) sur les emprises de l'IGN ; les images ont été **regardées** pour
 l'ordonnance et les proportions, aucune n'est copiée ni distribuée. Sources :

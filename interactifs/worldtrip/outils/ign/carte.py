@@ -125,7 +125,7 @@ def visibles(liste, donnees):
     liste = [c for c in liste if not any(distance_segment(c['x'], c['z'], r['de'], r['a']) < r['largeur'] / 2 + 0.5
                                          for r in donnees.get('rampes', []))]
     return [c for c in liste if terrain.dans(c['x'], c['z'], contour)
-            and (not any(terrain.dans(c['x'], c['z'], b) for b in donnees['bassin'])
+            and (not any(terrain.dans(c['x'], c['z'], b) for b in donnees['bassin'] + [n['contour'] for n in donnees.get('nappes', [])])
                  or any(distance_segment(c['x'], c['z'], p['de'], p['a']) < p['largeur'] / 2 for p in ponts))]
 
 
@@ -159,7 +159,7 @@ def dessiner(donnees, limites, chemin, format='WEBP', echelle=ECHELLE, halles=HA
         dehors = Image.new('L', im.size, 255)
         ImageDraw.Draw(dehors).polygon([p(q) for q in contour], fill=0)
         im.paste(HORS, mask=dehors)
-    for b in donnees['bassin']:
+    for b in donnees['bassin'] + [n['contour'] for n in donnees.get('nappes', [])]:
         d.polygon([p(q) for q in b], fill=MER)
     for pont in donnees.get('ponts_decor', []) + donnees.get('ponts', []) + donnees.get('rampes', []):
         large = round(pont['largeur'] * echelle)
