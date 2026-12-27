@@ -2679,6 +2679,9 @@ de plus de 20 s qui se joue seule appelle `api.poste.signalerActivite()`, sinon 
 le niveau de la partie suivante avant son départ (`partie.regler({ difficulte })`). À plusieurs, le niveau d'une partie est **figé** à
 sa première épreuve (`DIFFICULTE_FIGEE`) : le jeu garde alors le niveau joué dans `partie.etatPartage`, et le serveur continue de juger
 `difficulte` au niveau de départ. Une règle de gamification qui dépend du niveau demande donc une nouvelle partie.
+Un compteur qui repart à zéro au niveau suivant passe pour une perte : montrer aussi celui du niveau fini, et ne pas refermer ce que le
+joueur avait ouvert (WorldTrip, #695). À plusieurs, décider d'après l'état partagé, jamais d'après la mémoire de chacun : sinon deux
+joueurs voient deux décors différents.
 
 **Tout message important se voit et s'entend** (WorldTrip, #685, `src/logique/avis.js`) : `api.accessibilite.annoncer()` n'écrit que
 pour les lecteurs d'écran. Un joueur qui voit l'écran n'en sait rien : prévoir à côté un équivalent visible (carte de quelques secondes,

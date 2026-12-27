@@ -7,14 +7,19 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import './faux-dom-images.js';
 import { RienAEcrire, lireVoyageCommun, missionLancee, missionsDeLEquipe } from '../src/logique/equipe.js';
-import { bilanDuNiveau, derniereDuNiveau, niveauFini, niveauSuivant, passerEquipeAuNiveau } from '../src/logique/fin-niveau.js';
+import {
+    avisQuartiersOuverts, bilanDuNiveau, derniereDuNiveau, niveauFini, niveauPrecedentFini, niveauSuivant, passerEquipeAuNiveau,
+} from '../src/logique/fin-niveau.js';
 import { lireMemoire, memoireAEcrire } from '../src/logique/carnet.js';
 import { voyageComplet } from '../src/logique/choix-niveau.js';
-import { voyageFini } from '../src/logique/missions.js';
+import { missionsDuCarnet, voyageFini } from '../src/logique/missions.js';
+import { planDuNiveau } from '../src/logique/niveaux.js';
+import { lireQuartiers, quartiersFermes, sansRefermer } from '../src/logique/quartiers.js';
 
 globalThis.window ??= globalThis;
 const { FERMER_APRES, ouvrirFin, texteNiveau } = await import('../src/ecrans/fin.js');
 const { fermerPanneau, panneauOuvert } = await import('../src/ecrans/panneau.js');
+const { ouvrirCarnet } = await import('../src/ecrans/interactions.js');
 
 const lire = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
 const { niveaux: declares, defaut } = JSON.parse(lire('../public/navinum.json')).configSchema['x-navinum'].difficultes;
@@ -175,4 +180,98 @@ test('branchements : photo et modèles à la dernière mission seulement, aucun 
         const code = lire(`../src/${f}`).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
         for (const { id, nom } of declares) assert.ok(!code.includes(`'${id}'`) && !code.includes(nom), `${f} : ${nom}`);
     }
+});
+
+/* Niveau précédent fini : tous les quartiers ouverts, missions des deux niveaux dans le carnet (#695) */
+
+/** Quartiers fermés au niveau `id` de `ville`, comme quartiersIci() (src/main.js) : { fermes, selonMissions }. */
+function quartiersAu(ville, id, reussies) {
+    const plan = JSON.parse(lire(`../src/scenes/${ville.scene}/plan.json`));
+    const niveaux = niveauxDe(ville);
+    const selonMissions = quartiersFermes(lireQuartiers(planDuNiveau(plan, id)), { missions: niveaux.voyages.get(id)[0].missions, reussies, depart: plan.depart })
+        .map((q) => q.id);
+    return { selonMissions, fermes: niveauPrecedentFini(niveaux, id, 0, reussies) ? [] : selonMissions };
+}
+const idsDe = (ville, niveau) => destination(ville, niveau).missions.map((m) => m.id);
+
+for (const ville of villes.filter((v) => v.missions.some((m) => m.niveaux.length))) {
+    test(`${ville.scene} : niveau précédent fini → tout ouvert ; commencé, ou niveau joué directement → une mission après l’autre`, () => {
+        const [premier, second] = declares.map((n) => n.id);
+        const avant = idsDe(ville, premier);
+        const apres = idsDe(ville, second);
+        const direct = quartiersAu(ville, second, []);
+        assert.ok(direct.fermes.length, 'la ville a des quartiers à ouvrir');
+        assert.deepEqual(quartiersAu(ville, second, avant).fermes, [], 'niveau précédent fini');
+        assert.deepEqual(quartiersAu(ville, second, avant.slice(1)).fermes, direct.fermes, 'commencé, pas fini');
+        const [une] = apres.filter((id) => !avant.includes(id));
+        assert.ok(quartiersAu(ville, second, [une]).fermes.length < direct.fermes.length, 'joué directement : la première mission ouvre');
+        // Le niveau d'après fini n'ouvre rien à celui d'avant : la règle ne va que dans un sens
+        const seconds = apres.filter((id) => !avant.includes(id));
+        assert.deepEqual(quartiersAu(ville, premier, seconds).fermes, quartiersAu(ville, premier, []).fermes);
+    });
+
+    test(`${ville.scene} : à plusieurs, d’après les missions de l’équipe : mêmes quartiers pour tous`, () => {
+        const [premier, second] = declares.map((n) => n.id);
+        const avant = idsDe(ville, premier);
+        // Partie commencée au premier niveau, puis passage de l'équipe : la dernière mission y entre avec le niveau
+        const brut = passerEquipeAuNiveau({ faites: avant.slice(0, -1) }, { niveau: second, finie: avant.at(-1) });
+        const equipe = missionsDeLEquipe(lireVoyageCommun(brut, 1), null);
+        assert.deepEqual(quartiersAu(ville, second, equipe).fermes, []);
+        // Partie neuve au second niveau : ce que chacun a fait seul ne compte pas
+        assert.ok(quartiersAu(ville, second, missionsDeLEquipe(lireVoyageCommun(null, 1), null)).fermes.length);
+    });
+}
+
+test('niveau précédent fini : le plus proche dans l’ordre du manifeste, ou null', () => {
+    const trois = ['a', 'b', 'c'].map((id) => ({ id, nom: id.toUpperCase() }));
+    const niveaux = { declares: trois, voyages: new Map(trois.map((n) => [n.id, [{ missions: [{ id: `m-${n.id}` }] }]])) };
+    assert.deepEqual(niveauPrecedentFini(niveaux, 'c', 0, ['m-a']), { id: 'a', nom: 'A' });
+    assert.deepEqual(niveauPrecedentFini(niveaux, 'c', 0, ['m-b', 'm-a']), { id: 'b', nom: 'B' });
+    assert.equal(niveauPrecedentFini(niveaux, 'a', 0, ['m-a', 'm-b', 'm-c']), null, 'premier niveau');
+    assert.equal(niveauPrecedentFini(niveaux, 'c', 1, ['m-a']), null, 'autre destination');
+    assert.equal(niveauPrecedentFini({ declares: [], voyages: new Map([[null, [{ missions: [{ id: 'x' }] }]]]) }, null, 0, ['x']), null, 'jeu sans niveaux');
+    assert.deepEqual(trois.map((n) => n.id), ['a', 'b', 'c'], 'ordre du manifeste intact');
+});
+
+test('un quartier ouvert ne se referme pas pendant la visite', () => {
+    const [b, c] = [{ id: 'b' }, { id: 'c' }];
+    assert.deepEqual(sansRefermer([b, c], [c]), [c]);
+    assert.deepEqual(sansRefermer([c], [b, c]), [c]);
+    assert.deepEqual(sansRefermer([b, c], []), []);
+});
+
+test('phrase d’arrivée : seulement si le niveau fini a ouvert des quartiers et qu’il reste des missions', () => {
+    const d = { missions: [{ id: 'a' }, { id: 'b' }] };
+    const ouverts = [{ id: 'q2' }];
+    assert.deepEqual(avisQuartiersOuverts(d, [], { ouverts, niveau: 'Deux' }), { titre: 'Tous les quartiers sont ouverts', detail: 'Il reste 2 missions au niveau Deux' });
+    assert.equal(avisQuartiersOuverts(d, ['a'], { ouverts, niveau: 'Deux' }).detail, 'Il reste 1 mission au niveau Deux');
+    assert.equal(avisQuartiersOuverts(d, ['a', 'b'], { ouverts, niveau: 'Deux' }), null);
+    assert.equal(avisQuartiersOuverts(d, [], { ouverts: [], niveau: 'Deux' }), null);
+});
+
+test('carnet : une ligne par niveau de la ville, missions réussies de l’autre niveau relisibles', () => {
+    const ville = villes.find((v) => v.scene === 'marseille');
+    const [premier, second] = declares;
+    const niveaux = niveauxDe(ville);
+    const [avant, apres] = [idsDe(ville, premier.id), idsDe(ville, second.id)];
+    const suivi = { reussies: avant.map((id) => ({ id, i: 0, e: ['Appris.'], x: 50 })), enCours: null };
+    const lignes = (actuel, choix = niveaux, s = suivi) => missionsDuCarnet(niveaux.voyages.get(actuel), s, { ...choix, actuel }).destinations[0].niveaux
+        .map((n) => [n.nom, `${n.faites}/${n.total}`, n.joue, n.reussies.length]);
+    const n = avant.length;
+    assert.deepEqual(lignes(second.id), [[premier.nom, `${n}/${n}`, false, n], [second.nom, `0/${apres.length}`, true, 0]]);
+    assert.deepEqual(lignes(premier.id), [[premier.nom, `${n}/${n}`, true, 0], [second.nom, `0/${apres.length}`, false, 0]]);
+    // Niveau non proposé : pas de ligne, sauf s'il y a des missions à relire
+    const seul = { ...niveaux, proposes: { niveaux: [second], defaut: second.id } };
+    assert.deepEqual(lignes(second.id, seul).map((l) => l[0]), [premier.nom, second.nom]);
+    assert.deepEqual(lignes(second.id, seul, { reussies: [], enCours: null }).map((l) => l[0]), [second.nom]);
+    // Mêmes missions aux deux niveaux : rien à distinguer
+    const marche = niveauxDe(villes.find((v) => v.scene === 'marche'));
+    assert.deepEqual(missionsDuCarnet(marche.voyages.get(second.id), suivi, { ...marche, actuel: second.id }).destinations[0].niveaux, []);
+
+    const missions = missionsDuCarnet(niveaux.voyages.get(second.id), suivi, { ...niveaux, actuel: second.id });
+    ouvrirCarnet({ lieux: [], objets: [], decouverts: [] }, niveaux.voyages.get(second.id), { garde: true, missions, onglet: 'missions', surFermer: () => {} });
+    assert.ok(app.textContent.includes(`${premier.nom} ${n}/${n} · terminé`), app.textContent);
+    assert.ok(app.textContent.includes(`${second.nom} 0/${apres.length} · ton niveau`));
+    assert.match(app.textContent, /Choses apprises/);
+    fermerPanneau();
 });

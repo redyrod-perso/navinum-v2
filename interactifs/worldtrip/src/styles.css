@@ -817,6 +817,9 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 .wt-onglet:focus-visible { outline: 3px solid var(--nv-focus); outline-offset: -3px; }
 .wt-carnet__liste[hidden] { display: none; }
 .wt-carnet__missions { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--nv-esp-2); }
+.wt-carnet__niveau { margin: 0 0 var(--nv-esp-2); }
+.wt-carnet__niveau-titre { margin: 0; padding-block: 10px; font-size: var(--nv-taille); font-weight: var(--nv-graisse-forte); }
+summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle gardé */
 .wt-carnet__mission { padding: var(--nv-esp-2) var(--nv-esp-3); border: 1px solid var(--nv-bordure); border-radius: var(--nv-rayon); }
 .wt-carnet__mission p { margin: 0; }
 .wt-carnet__mission-titre { font-weight: var(--nv-graisse-forte); }

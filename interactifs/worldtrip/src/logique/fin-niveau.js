@@ -4,6 +4,8 @@
  *
  * « Réussies » : seul, les missions du carnet ; à plusieurs, celles faites par l'équipe dans cette partie (état partagé). Les
  * monuments ne sont pas exigés.
+ *
+ * Un niveau fini ouvre aussi tous les quartiers des niveaux suivants, dans la même ville (#695).
  */
 import { niveauxDifferents } from './choix-niveau.js';
 import { monumentsDuCarnet, texteMedaille } from './monuments.js';
@@ -32,6 +34,26 @@ export function niveauSuivant({ declares, proposes, voyages }, actuel, rang) {
         return proposes.niveaux.some((p) => p.id === n.id) && Boolean(ici && la?.missions.length) && niveauxDifferents([[ici], [la]]);
     });
     return suivant ? { id: suivant.id, nom: suivant.nom } : null;
+}
+
+/**
+ * Niveau d'avant `actuel` (ordre du manifeste, proposé ou non) déjà fini dans la destination `rang` : { id, nom }, ou null. Il
+ * ouvre tous les quartiers du niveau joué (#695). `reussies` : celles du joueur, ou de l'équipe dans cette partie.
+ */
+export function niveauPrecedentFini({ declares, voyages }, actuel, rang, reussies) {
+    const avant = declares.slice(0, Math.max(0, declares.findIndex((n) => n.id === actuel)));
+    const fini = avant.reverse().find((n) => niveauFini(voyages.get(n.id)?.[rang], reussies));
+    return fini ? { id: fini.id, nom: fini.nom } : null;
+}
+
+/**
+ * Phrase d'arrivée d'un niveau dont un précédent est fini (#695) : { titre, detail }, ou null s'il n'y a rien à en dire (aucun
+ * quartier ne serait fermé sans cela, ou plus de mission à faire). `ouverts` : quartiers que le niveau fini a ouverts.
+ */
+export function avisQuartiersOuverts(destination, reussies, { ouverts, niveau }) {
+    const reste = (destination?.missions ?? []).filter((m) => !reussies.includes(m.id)).length;
+    if (!ouverts.length || !reste) return null;
+    return { titre: 'Tous les quartiers sont ouverts', detail: `Il reste ${reste} mission${reste > 1 ? 's' : ''} au niveau ${niveau}` };
 }
 
 /** Bilan de `destination` au niveau joué : { missions, xp (de ces missions), monuments (ce qu'il reste, en une phrase, ou '') }. */

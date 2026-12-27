@@ -290,30 +290,53 @@ export function marquesDeMission(destination, suivi, ramasses = [], decouverts =
 /**
  * Onglet « Missions » du carnet : par destination, ses missions et leur état → { faites, total, destinations: [{ titre,
  * missions: [{ id, titre, etat: 'reussie' | 'en-cours' | 'a-decouvrir', xp, indices, explications, etape, total,
- * consigne }] }] }. Une mission réussie dont la mémoire a retiré les explications (4 Ko) n'en a simplement plus.
+ * consigne }], niveaux }] }. Une mission réussie dont la mémoire a retiré les explications (4 Ko) n'en a simplement plus.
+ *
+ * `niveaux` (#695), si `choix` = { declares, proposes, voyages, actuel } est donné et que les missions changent d'un niveau à
+ * l'autre ici, sinon [] : [{ id, nom, joue, faites, total, reussies }], dans l'ordre du manifeste, pour chaque niveau proposé
+ * (ou joué, ou déjà commencé) qui a des missions dans la destination. `reussies` : missions réussies à relire, vide au niveau joué.
  */
-export function missionsDuCarnet(voyage, suivi) {
+export function missionsDuCarnet(voyage, suivi, choix = null) {
     const reussies = new Map(suivi.reussies.map((r) => [r.id, r]));
     let faites = 0;
     let total = 0;
-    const destinations = voyage.filter((d) => d.missions?.length).map((d) => ({
+    const reussie = (m) => {
+        const r = reussies.get(m.id);
+        return { id: m.id, titre: m.titre, total: m.etapes.length, etat: 'reussie', xp: r.x ?? null, indices: r.i, explications: r.e };
+    };
+    const destinations = voyage.map((d, rang) => ({
         titre: d.titre,
-        missions: d.missions.map((m) => {
+        niveaux: niveauxDuCarnet(choix, rang, reussies, reussie),
+        missions: (d.missions ?? []).map((m) => {
             total += 1;
-            const r = reussies.get(m.id);
-            const base = { id: m.id, titre: m.titre, total: m.etapes.length };
-            if (r) {
+            if (reussies.has(m.id)) {
                 faites += 1;
-                return { ...base, etat: 'reussie', xp: r.x ?? null, indices: r.i, explications: r.e };
+                return reussie(m);
             }
+            const base = { id: m.id, titre: m.titre, total: m.etapes.length };
             if (suivi.enCours?.id === m.id) {
                 const rang = Math.min(suivi.enCours.etape, m.etapes.length - 1);
                 return { ...base, etat: 'en-cours', etape: rang + 1, consigne: m.etapes[rang].consigne };
             }
             return { ...base, etat: 'a-decouvrir' };
         }),
-    }));
+    })).filter((d) => d.missions.length || d.niveaux.length);
     return { faites, total, destinations };
+}
+
+/** Lignes « Découverte 2/2 » de la destination `rang` : voir missionsDuCarnet(). */
+function niveauxDuCarnet(choix, rang, reussies, reussie) {
+    if (!choix) return [];
+    const { declares, proposes, voyages, actuel } = choix;
+    const ici = declares.map((n) => ({ ...n, missions: voyages.get(n.id)?.[rang]?.missions ?? [] }));
+    if (new Set(ici.map((n) => n.missions.map((m) => m.id).join())).size < 2) return [];
+    const jouees = ici.find((n) => n.id === actuel)?.missions.map((m) => m.id) ?? [];
+    return ici.map(({ id, nom, missions }) => {
+        const faites = missions.filter((m) => reussies.has(m.id));
+        // Une mission commune aux deux niveaux est déjà dans le détail du niveau joué
+        const autres = id === actuel ? [] : faites.filter((m) => !jouees.includes(m.id)).map(reussie);
+        return { id, nom, joue: id === actuel, faites: faites.length, total: missions.length, reussies: autres };
+    }).filter((n) => n.total && (n.joue || n.reussies.length || proposes.niveaux.some((p) => p.id === n.id)));
 }
 
 /** XP du voyage (capsule des compteurs du HUD, #513) : la somme des XP comptés des missions réussies. */

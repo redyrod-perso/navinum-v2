@@ -7,7 +7,8 @@
  *   déjà en détail le reste jusqu'à DISTANCE_DETAIL + MARGE_DETAIL m (pas de va-et-vient au bord) ;
  * - lesquels sont fermés : `ouvreApres` = nombre de missions de la destination à réussir avant d'y entrer (absent :
  *   ouvert dès le départ). Une destination qui a moins de missions que ce nombre n'en ferme aucun (le joueur ne
- *   resterait pas bloqué), et le quartier du point de départ est toujours ouvert ;
+ *   resterait pas bloqué), et le quartier du point de départ est toujours ouvert. Un niveau précédent fini dans la ville
+ *   ouvre tout (#695, niveauPrecedentFini() de fin-niveau.js) ;
  * - où barrer l'entrée d'un quartier fermé : à chaque passage libre de son bord (rue, quai), côté ouvert.
  * Un quartier fermé reste visible ; il devient un obstacle pour le personnage (pas pour la caméra).
  */
@@ -79,6 +80,12 @@ export function quartiersFermes(quartiers, { missions = [], reussies = [], depar
             return { id: q.id, nom: q.nom, mission: { id: m.id, titre: m.titre } };
         });
 }
+
+/**
+ * Un quartier ouvert ne se referme pas tant qu'on reste dans la ville (#695) : à plusieurs, les missions de l'équipe peuvent
+ * manquer un instant (mission suivante lancée, départ du groupe), et le joueur s'y trouve peut-être. `avant` : fermés jusqu'ici.
+ */
+export const sansRefermer = (fermes, avant) => fermes.filter((f) => avant.some((a) => a.id === f.id));
 
 /** Obstacles des quartiers fermés (pour le personnage, pas pour la caméra) : tout le polygone, marqué `ferme`. */
 export function obstaclesFermes(quartiers, fermes) {

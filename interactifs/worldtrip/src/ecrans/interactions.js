@@ -237,14 +237,26 @@ function ligneMission(m) {
             el('ul', {}, m.explications.map((t) => el('li', {}, t)))) : null);
 }
 
-/** Onglet « Missions » : par destination qui en a, ses missions réussies, en cours et à découvrir. */
+/** Onglet « Missions » : par destination qui en a, ses missions réussies, en cours et à découvrir, niveau par niveau (#695). */
 function listeMissions(missions) {
     return missions.destinations.map((d, i) => {
         const idTitre = `wt-carnet-missions-${i}`;
         return el('section', { class: 'wt-carnet__destination', 'aria-labelledby': idTitre },
             el('h3', { id: idTitre, class: 'wt-panneau__sous-titre' }, d.titre),
-            el('ul', { class: 'wt-carnet__missions' }, d.missions.map(ligneMission)));
+            d.niveaux?.length ? d.niveaux.map((n) => niveauDuCarnet(n, d.missions)) : listeDesMissions(d.missions));
     });
+}
+
+const listeDesMissions = (missions) => el('ul', { class: 'wt-carnet__missions' }, missions.map(ligneMission));
+
+/** Un niveau de la ville (#695) : « Découverte 2/2 », à déplier pour relire ses missions réussies ; celui joué montre toutes les siennes. */
+function niveauDuCarnet(n, missions) {
+    const ligne = [el('span', {}, `${n.nom} ${n.faites}/${n.total}`),
+        el('span', { class: 'nv-petit nv-doux' }, n.joue ? ' · ton niveau' : n.faites === n.total ? ' · terminé' : '')];
+    if (n.joue) return el('div', { class: 'wt-carnet__niveau' }, el('h4', { class: 'wt-carnet__niveau-titre' }, ligne), listeDesMissions(missions));
+    if (!n.reussies.length) return el('p', { class: 'wt-carnet__niveau wt-carnet__niveau-titre' }, ligne);
+    return el('details', { class: 'wt-carnet__niveau' },
+        el('summary', { class: 'wt-carnet__niveau-titre' }, ligne), listeDesMissions(n.reussies));
 }
 
 /**
@@ -369,10 +381,10 @@ export function ouvrirCarnet(carnet, voyage, { garde, pseudoPossible = false, mi
         classe: 'wt-panneau--carnet',
         contenu: [
             // Seule la liste défile (3 destinations de 6 objets) : le titre, les onglets et « Fermer » restent visibles
-            ...(missions?.total || monuments?.total
+            ...(missions?.destinations.length || monuments?.total
                 ? onglets([
                     { id: 'objets', titre: 'Objets', contenu: sections },
-                    missions?.total ? { id: 'missions', titre: `Missions ${missions.faites}/${missions.total}`, contenu: listeMissions(missions) } : null,
+                    missions?.destinations.length ? { id: 'missions', titre: missions.total ? `Missions ${missions.faites}/${missions.total}` : 'Missions', contenu: listeMissions(missions) } : null,
                     monuments?.total
                         ? { id: 'monuments', titre: `Monuments ${monuments.faites}/${monuments.total}`, contenu: pagesMonuments(monuments, voirSurLaCarte, () => panneau.fermer(), { ...page, surPage: (p) => { courante = p; lire(); } }) }
                         : null,

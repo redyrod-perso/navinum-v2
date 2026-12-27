@@ -551,7 +551,8 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   mission « … » » avec **« Voir sur la carte »** (ouvre la carte agrandie depuis #492 : le quartier fermé et la mission
   qui l'ouvre y sont listés ; le carnet sur une scène sans carte). Une mission réussie ouvre le quartier aussitôt (obstacles et barrières recalculés). Jamais fermés : le
   quartier du départ, et tous si la destination a moins de missions que `ouvreApres` (le joueur ne reste pas bloqué ;
-  ainsi `?scene=marseille`, sans mission, est entièrement ouverte). Un quartier absent du niveau de difficulté joué est barré lui
+  ainsi `?scene=marseille`, sans mission, est entièrement ouverte), et tous si un niveau précédent est fini dans la ville (#695). À
+  plusieurs, ce sont les missions de l'équipe qui comptent (#695). Un quartier absent du niveau de difficulté joué est barré lui
   aussi, avec une autre bulle (#574, « Le niveau pendant le jeu »).
 - **Qualité** : crans existants (`src/logique/qualite.js`), distance d'affichage multipliée par `vue` du plan (7 sur
   Marseille et Bordeaux : 1 120 m en « haute », 385 m en « minimale » ; 3 avant #593).
@@ -759,7 +760,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   **Baptistin**, cordier en bas de la Canebière (ses répliques donnent les réponses des quiz). Chaque collecte a une
   seule réaction (`reaction`) pour tous les mauvais objets.
 - **Quartiers** : le Panier et l'entrée du port s'ouvrent après la 1re mission réussie, la rive sud après la 2e
-  (`ouvreApres` du plan, #488), quelle que soit la mission.
+  (`ouvreApres` du plan, #488), quelle que soit la mission ; dès l'arrivée si Découverte est finie (#695).
 - **Réglages du jeu** : 4 missions par destination (`BORNES_MISSIONS` ; 8 depuis #573, tous niveaux compris) ; 10 emplacements de plus sur la scène
   (embarcadères, halles de Noailles, Consigne, Panier), chacun à moins de 2 min à pied d'un lieu de la mini-carte ou
   d'une arrivée du ferry-boat, jamais sur l'un d'eux (`tests/scenes.test.js`) ; costumes de 1880 et formes `registre`,
@@ -1530,7 +1531,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   sequence.js     séquence du photographe (#655) : plans, cadres, pose, sons, mouvement du joueur
   photo-equipe.js photo de l'équipe (#656) : départ commun, qui a bougé, temps partagé
   trouvailles.js  ce que l’équipe a trouvé, vu ou s’est vu refuser à l’étape en cours (#691), dans l’état partagé
-  fin-niveau.js   fin du niveau (#684) : dernière mission, niveau suivant, bilan, passage de l'équipe
+  fin-niveau.js   fin du niveau (#684) : dernière mission, niveau suivant, bilan, passage de l'équipe ; niveau précédent fini (#695)
 src/personnages.json  écrit par outils/blender/humains.py : fichier, animations (durée, foulée), triangles par matière
 src/photographe1880.json  écrit par outils/blender/photographe.py (#654) : gestes, places, pièces du photographe et de sa chambre
 src/scenes/        catalogue : <id>/plan.json par scène (limites, départ, obstacles, emplacements, texte, couleurs),
@@ -2231,7 +2232,7 @@ ou vide, il est de tous les niveaux.
 - **Code** : `contenuDuNiveau(destination, plan, niveau)` et `planDuNiveau(plan, niveau)` (`src/logique/niveaux.js`). `lireVoyage()`
   donne à chaque destination `scene` (plan complet : 3D, et mémoire, qui garde le **rang** des lieux) et `plan` (réduit au niveau :
   carte, lieux, monuments, véhicule). Un nouveau lieu s'ajoute donc **à la fin** de `lieux`, quel que soit son niveau. `ouvreApres`
-  ne compte que les missions du niveau ; l'épreuve d'une mission garde son rang dans la configuration.
+  ne compte que les missions du niveau (un niveau précédent fini ouvre tout, #695) ; l'épreuve d'une mission garde son rang dans la configuration.
 - **Marseille, Découverte** : quartier q1 seul, 5 personnages, 4 objets, le ferry-boat, 4 monuments (halles de Noailles ; hôtel de
   ville, au lieu « Devant l'hôtel de ville » ; fort Saint-Jean et Notre-Dame-de-la-Garde vus de loin). **Explorateur** : le
   contenu d'avant, à l'identique.
@@ -2994,6 +2995,26 @@ Retour du porteur (26/12) : la photo de 1880 revenait après chaque mission, et 
   envoient le niveau joué.
 - **Appareil partagé** : le panneau se referme seul après 60 s (sauf s'il propose « Rejouer avec d'autres »), ou quand la session du joueur finit.
 - **Tests** : `tests/fin-niveau.test.js` (toutes les villes du jeu de données). Manifeste **0.93.0**. Socle et librairie : rien.
+
+## Niveau précédent fini : la ville est ouverte (#695)
+
+Retour du porteur (27/12, Marseille) : Découverte finie, l'arrivée en Explorateur montrait des quartiers fermés et « Missions 0/4 »,
+comme si tout était perdu.
+
+- **Règle** (`niveauPrecedentFini()`, `src/logique/fin-niveau.js`) : si un niveau précédent, dans l'ordre du manifeste, est fini dans cette
+  ville, `ouvreApres` ne ferme plus rien. Commencé mais pas fini, ou niveau joué directement : une mission après l'autre, comme avant. Le
+  calcul se fait en un seul endroit (`quartiersIci()`, `src/main.js`), que lisent barrières, bulle, carte, voyage rapide et véhicule : le
+  chemin suivi (bouton « Passer au niveau … », choix du niveau, portail) ne change rien.
+- **À plusieurs** : les missions faites par l'équipe **dans cette partie** (`faites`), jamais celles du joueur, pour ce calcul comme pour
+  `ouvreApres` : tous ont les mêmes barrières. Une partie neuve en Explorateur commence donc avec ses quartiers fermés.
+- **Rien ne se referme** pendant une visite (`sansRefermer()`) : une mission de l'équipe peut manquer un instant de l'état partagé, et le
+  joueur se trouver dans le quartier.
+- **Arrivée** : carte d'avis « Tous les quartiers sont ouverts · Il reste 4 missions au niveau Explorateur » (la toucher ouvre le carnet), aussi
+  annoncée. Seulement si des quartiers seraient fermés sans cela, et s'il reste des missions.
+- **Carnet, « Missions »** : une ligne par niveau proposé qui a des missions dans la ville, « Découverte 2/2 · terminé » (à déplier pour relire ses
+  missions) et « Explorateur 0/4 · ton niveau », suivie du détail. Un niveau que le musée ne propose plus garde sa ligne s'il a des
+  missions à relire. Mêmes missions à tous les niveaux : pas de ligne.
+- **Tests** : `tests/fin-niveau.test.js` (toutes les villes à plusieurs niveaux du jeu de données). Manifeste **0.99.0**. Socle et librairie : rien.
 
 ## Monument découvert, et ce qu'il reste à faire (#685)
 

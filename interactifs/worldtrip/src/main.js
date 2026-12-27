@@ -73,7 +73,7 @@ import {
     traitDeLigne,
 } from './logique/carte.js';
 import { niveauDeDepart, niveauxDifferents, voyageComplet, vueDuNiveau } from './logique/choix-niveau.js';
-import { bilanDuNiveau, derniereDuNiveau, niveauFini, niveauSuivant } from './logique/fin-niveau.js';
+import { bilanDuNiveau, avisQuartiersOuverts, derniereDuNiveau, niveauFini, niveauPrecedentFini, niveauSuivant } from './logique/fin-niveau.js';
 import { quartiersHorsNiveau } from './logique/niveaux.js';
 import { rejoindrePermis } from './logique/equipe.js';
 import {
@@ -96,7 +96,7 @@ import {
 } from './logique/compagnon.js';
 import { tireur } from './logique/repliques.js';
 import {
-    lireQuartiers, quartierFermeProche, quartiersFermes, texteChargementQuartier, texteFerme,
+    lireQuartiers, quartierFermeProche, quartiersFermes, sansRefermer, texteChargementQuartier, texteFerme,
 } from './logique/quartiers.js';
 import { lieuxDuMonument, monumentsDuCarnet, pagesNouvelles } from './logique/monuments.js';
 import { choisirMonument, dansLaPhrase, detailDeLObjectif, lieuObtenu, monumentsRestants, nomDuRepere, objectifCourant, paroleDeLObjectif, paroleDeLaNouvelle } from './logique/objectif.js';
@@ -284,17 +284,22 @@ function couleursDuTheme() {
 
 /**
  * Quartiers fermés de la destination jouée (#488, grande scène) : selon ses missions réussies (`ouvreApres` du plan,
- * src/logique/quartiers.js). Recalculés seulement quand une mission est réussie (`cle`). `fermes` : ceux qu'une mission
- * ouvre (carte, véhicule) ; `barres` : ceux-là et les quartiers absents du niveau joué (#574 : bord de la zone, barrières).
+ * src/logique/quartiers.js), celles de l'équipe à plusieurs (#695 : les mêmes barrières pour tous). Aucun si un niveau précédent
+ * est fini ici (#695). Recalculés seulement quand une mission est réussie (`cle`). `fermes` : ceux qu'une mission ouvre (carte,
+ * véhicule) ; `barres` : ceux-là et les quartiers absents du niveau joué (#574 : bord de la zone, barrières) ; `ouverts` : ceux
+ * que seul le niveau précédent a ouverts.
  */
 function quartiersIci() {
     const d = ici();
-    const reussies = jeu.missions.reussies.map((r) => r.id);
+    const reussies = missionsFaites();
     const cle = `${jeu.niveau}|${jeu.destination}|${reussies.join(',')}`;
     if (jeu.quartiers?.cle !== cle) {
         const quartiers = lireQuartiers(d.scene);
-        const fermes = quartiersFermes(lireQuartiers(d.plan), { missions: d.missions ?? [], reussies, depart: d.scene.depart });
-        jeu.quartiers = { cle, quartiers, fermes, barres: [...fermes, ...quartiersHorsNiveau(d.scene, jeu.niveau, jeu.niveaux.proposes.niveaux)] };
+        const selonMissions = quartiersFermes(lireQuartiers(d.plan), { missions: d.missions ?? [], reussies, depart: d.scene.depart });
+        const toutOuvert = niveauPrecedentFini(jeu.niveaux, jeu.niveau, jeu.destination, reussies);
+        const fermes = toutOuvert ? [] : jeu.monde && jeu.quartiers ? sansRefermer(selonMissions, jeu.quartiers.fermes) : selonMissions;
+        const ouverts = toutOuvert ? selonMissions : [];
+        jeu.quartiers = { cle, quartiers, fermes, ouverts, barres: [...fermes, ...quartiersHorsNiveau(d.scene, jeu.niveau, jeu.niveaux.proposes.niveaux)] };
     }
     return jeu.quartiers;
 }
@@ -958,6 +963,7 @@ function entrer(exploration, monde) {
     const { scene: plan } = destination;
     direMaLecture(null);
     jeu.ecran = exploration;
+    quartiersIci(); // point de départ de la visite (missions de l'équipe reçues pendant le chargement) : ensuite, rien ne se referme
     jeu.monde = monde;
     jeu.ferryCommun = null; // bateau de l'équipe suivi (#527) : celui de la destination d'avant ne vaut plus
     jeu.embarquement = null; // embarquement envoyé (#535) : idem
@@ -1017,8 +1023,14 @@ function entrer(exploration, monde) {
     jeu.compagnon.veille = veilleImmobile();
     // Le compagnon présente la destination (sa phrase est dite dans l'annonce d'arrivée) ; à plusieurs, il dit seulement l'objectif
     const presentation = enGroupe() ? null : direCompagnon('arrivee', { lieu: destination.titre }, { spontanee: true });
+    // Niveau précédent fini : la ville est ouverte, et le joueur ne croit pas avoir tout perdu (#695)
+    const ouverts = avisQuartiersOuverts(destination, missionsFaites(), {
+        ouverts: quartiersIci().ouverts, niveau: jeu.niveaux.declares.find((n) => n.id === niveauJoue())?.nom,
+    });
+    if (ouverts) montrerAvis({ ...ouverts, icone: 'autour', ouvrir: () => carnet({ onglet: 'missions' }) });
     annoncer([
         plan.texte,
+        ouverts ? `${ouverts.titre}. ${ouverts.detail}.` : '',
         `Objets trouvés : ${compteObjets(jeu.carnet, destination)}.`,
         mission ? `Mission en cours : ${mission.titre}, étape ${jeu.missions.enCours.etape + 1}.` : '',
         jeu.interrompue ? `La mission « ${jeu.interrompue} » a été interrompue : elle reprendra au début.` : '',
@@ -1080,6 +1092,7 @@ function quitterLaScene() {
     jeu.commandes.arreter();
     jeu.monde.arreter();
     jeu.monde = null;
+    jeu.quartiers = null;
     api.bandeau.proposerPseudo(null);
 }
 
@@ -2241,10 +2254,12 @@ async function montrerPhoto(photo, rang) {
  * ---------------------------------------------------------------------------------------------------------- */
 
 const reussiesSeul = () => jeu.missions.reussies.map((r) => r.id);
+/** Missions qui comptent pour cette visite : celles de l'équipe dans cette partie, ou celles du joueur. */
+const missionsFaites = () => faitesEnGroupe() ?? reussiesSeul();
 
 /** Niveau à proposer ({ id, nom }), une fois celui-ci terminé ici (par l'équipe, à plusieurs) ; null sinon. */
 function suivantAProposer() {
-    if (!jeu.garde || jeu.missions.enCours || !niveauFini(ici(), faitesEnGroupe() ?? reussiesSeul())) return null;
+    if (!jeu.garde || jeu.missions.enCours || !niveauFini(ici(), missionsFaites())) return null;
     return niveauSuivant(jeu.niveaux, niveauJoue(), jeu.destination);
 }
 
@@ -2671,7 +2686,7 @@ function carnet({ onglet = null, depart = null } = {}) {
     ouvrirCarnet(jeu.carnet, jeu.voyage, {
         garde: jeu.garde,
         pseudoPossible: pseudoPossible(),
-        missions: missionsDuCarnet(jeu.voyage, jeu.missions),
+        missions: missionsDuCarnet(jeu.voyage, jeu.missions, { ...jeu.niveaux, actuel: niveauJoue() }),
         monuments,
         onglet: onglet ?? (!objet && monuments.pages.some((p) => p.nouveau) ? 'monuments' : 'objets'),
         page: { depart, position: jeu.monde.etat, ville: jeu.destination },

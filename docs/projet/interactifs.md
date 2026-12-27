@@ -1896,6 +1896,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Mémoire ville par ville (#694)** : toutes les villes sont le même interactif, donc une seule `api.memoire` ; sa version 7 y range une
   progression par ville (désignée par ses scènes), réglages communs, et réécrit telles quelles les villes non ouvertes. Aucun
   changement du socle. Tests : `tests/memoire-villes.test.js` ; détail dans le README du jeu.
+- **Niveau précédent fini (#695)** : dans la même ville, il ouvre tous les quartiers du niveau joué (`ouvreApres` ne ferme plus rien) ; à
+  plusieurs, d'après les missions de l'équipe dans la partie. Une phrase le dit à l'arrivée, et le carnet montre une ligne par niveau
+  (« Découverte 2/2 », « Explorateur 0/4 »). Tests : `tests/fin-niveau.test.js`. Manifeste 0.99.0. **Socle : rien.**
 - **Lou en équipe (#691)** : à plusieurs, chaque joueur a sa Lou, sur son écran seulement. L'objet trouvé, le lieu vu ou l'objet refusé pour
   l'étape en cours est dans l'état partagé (`trouve`) : l'objectif avance chez tous, et Lou dit grâce à qui. Elle se tait pendant un message
   vocal ou un vote, donne les indices de l'équipe au même prix, et il n'y en a qu'une sur la photo. Coéquipiers allégés dans les crans
