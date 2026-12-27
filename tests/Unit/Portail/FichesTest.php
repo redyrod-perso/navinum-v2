@@ -72,6 +72,22 @@ final class FichesTest extends TestCase
         $this->assertStringContainsString($message, implode(' ; ', ConfigSchema::erreursDuSchema(self::schema($fiche))));
     }
 
+    /** La fiche est publique : la valeur d'un champ secret ne peut pas choisir sa version, où que le secret soit déclaré. */
+    public function testChampSecretRefuse(): void
+    {
+        $secret = ['x-navinum' => ['secret' => true]];
+        $dansLieu = self::schema(['champ' => 'lieux.nom', 'versions' => ['Le port' => ['texte' => 'x']]]);
+        $schemas = array_fill(0, 3, $dansLieu);
+        $schemas[0]['definitions']['lieu']['properties']['nom'] += $secret;
+        $schemas[1]['definitions']['lieu'] += $secret;
+        $schemas[2]['properties']['lieux'] += $secret;
+        foreach ($schemas as $schema) {
+            $this->assertStringContainsString('jamais un champ secret', implode(' ; ', Fiches::erreursDuSchema($schema)));
+            $etape = (new ParcoursInteractif(new Parcours(), (new Interactif())->setVariable(json_encode($schema, \JSON_THROW_ON_ERROR))))->setConfig(['lieux' => [['nom' => 'Le port']]]);
+            $this->assertSame('', (new \ReflectionMethod(Fiches::class, 'contenu'))->invoke(null, $etape));
+        }
+    }
+
     /** #706 : étapes liées à un niveau de difficulté, phrase et image de chaque niveau. */
     public function testNiveauxDeDifficulte(): void
     {

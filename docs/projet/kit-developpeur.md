@@ -2200,7 +2200,7 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
 
   - Tout est facultatif, mais une étape et l'arrivée ont un `titre` (60 caractères) et un `texte` (240). `sousTitre` et `duree` : 40 ;
     `texte` : 500, un retour à la ligne est gardé. 4 étapes au plus. **Texte simple** : une balise HTML est refusée.
-  - **Plusieurs contenus** : `champ` désigne le champ de la configuration qui dit lequel est joué (`theme`, ou `lieux.nom` à travers une liste) ;
+  - **Plusieurs contenus** : `champ` désigne le champ de la configuration qui dit lequel est joué (`theme`, ou `lieux.nom` à travers une liste ; jamais un champ `secret`, la fiche est publique) ;
     `versions` donne une fiche par valeur. Ce qu'une version ne dit pas vient de la fiche commune ; ses `etapes` remplacent toute la liste.
     Une étape de parcours qui réunit plusieurs contenus montre la fiche commune.
   - **Niveaux de difficulté** (#706, si le jeu en déclare) : `niveaux` donne une phrase (200 caractères) et une image par niveau, pour le

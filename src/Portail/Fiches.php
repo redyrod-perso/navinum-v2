@@ -6,6 +6,7 @@ use App\Entity\Media;
 use App\Entity\ParcoursInteractif;
 use App\Partie\Difficultes;
 use App\Service\AdressesMedias;
+use App\Service\ConfigSchema;
 use App\Service\MediasConfiguration;
 use App\Service\ParcoursSchema;
 use Doctrine\ORM\EntityManagerInterface;
@@ -153,8 +154,9 @@ final class Fiches
     /** Contenu joué à cette étape : la valeur du `champ` de la fiche ; '' sans `champ`, ou s'il y en a plusieurs. */
     private static function contenu(ParcoursInteractif $etape): string
     {
-        $champ = self::declaree($etape->getInteractif()->getConfigSchema() ?? [])['champ'] ?? null;
-        $valeurs = \is_string($champ) ? array_values(array_unique(self::valeurs($etape->getEffectiveConfig(), explode('.', $champ)))) : [];
+        $schema = $etape->getInteractif()->getConfigSchema() ?? [];
+        $champ = self::declaree($schema)['champ'] ?? null;
+        $valeurs = \is_string($champ) && null !== self::noeud($schema, $champ) ? array_values(array_unique(self::valeurs($etape->getEffectiveConfig(), explode('.', $champ)))) : [];
 
         return 1 === \count($valeurs) ? $valeurs[0] : '';
     }
@@ -392,14 +394,19 @@ final class Fiches
         return \is_array($config) && \array_key_exists($chemin[0], $config) ? self::valeurs($config[$chemin[0]], \array_slice($chemin, 1)) : [];
     }
 
-    /** Schéma du champ désigné par `champ`, à travers les listes ; null s'il n'est pas déclaré. */
+    /** Schéma du champ désigné par `champ`, à travers les listes ; null s'il n'est pas déclaré, ou s'il est secret : la fiche est publique. */
     private static function noeud(array $schema, string $champ): ?array
     {
         $noeud = $schema;
         foreach ([...explode('.', $champ), null] as $nom) {
+            $secret = ConfigSchema::estSecret($noeud);
             $noeud = ParcoursSchema::resoudre($schema, $noeud);
             while (\is_array($noeud['items'] ?? null) && !array_is_list($noeud['items'])) {
+                $secret = $secret || ConfigSchema::estSecret($noeud) || ConfigSchema::estSecret($noeud['items']);
                 $noeud = ParcoursSchema::resoudre($schema, $noeud['items']);
+            }
+            if ($secret || ConfigSchema::estSecret($noeud)) {
+                return null;
             }
             if (null === $nom) {
                 break;
@@ -423,7 +430,7 @@ final class Fiches
         $champ = $fiche['champ'] ?? null;
         $noeud = \is_string($champ) ? self::noeud($schema, $champ) : null;
         if (null === $noeud) {
-            return ['champ' => 'Le champ de la configuration qui choisit la version est attendu (ex. « theme », ou « lieux.nom » dans une liste).'];
+            return ['champ' => 'Le champ de la configuration qui choisit la version est attendu (ex. « theme », ou « lieux.nom » dans une liste), jamais un champ secret.'];
         }
         $versions = $fiche['versions'] ?? null;
         if (!self::estObjet($versions) || [] === $versions) {
