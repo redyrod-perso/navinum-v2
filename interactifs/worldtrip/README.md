@@ -45,14 +45,15 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
   glisse le long d'un mur ; il reste sur la place (parapet au sud).
 - **Qualité automatique** : « haute » sur ordinateur, « basse » sur téléphone, puis un cran de moins quand l'image
   tombe sous 30 i/s pendant 3 s (jamais de remontée). Crans : densité de rendu (2 ; 1,5 ; 1 ; 0,75 pixel par pixel
-  CSS, au plus celle de l'écran), distance d'affichage (160 à 55 m, multipliée par `vue` dans une grande scène ; brume à partir de la moitié, #593), effets (eau qui scintille).
+  CSS, au plus celle de l'écran), distance d'affichage (160 à 55 m, multipliée par `vue` dans une grande scène ; brume à partir de la moitié, #593 ; une grande ville écrit la sienne, `brume` du plan, #683), effets (eau qui scintille).
   30 i/s au plus sur téléphone ; rendu suspendu quand l'onglet est caché.
 - **Chargement** : titre et texte d'accueil de la destination (configuration), barre de progression (moteur 3D, puis
   octets reçus des modèles ; un pas par modèle quand le serveur les compresse sans en donner la taille, #385), niveau de difficulté (#574, plus bas), rappel des commandes, « Entrer » une fois prêt. Le moteur (3 Mo) est chargé à la demande
   (`import()`) : l'écran de chargement s'affiche aussitôt.
 - Paramètres d'essai : `?ips` (images par seconde et cran affichés), `?perf=1` (outil de mesure, #520),
   `?ambiance=<nom>` (ambiance de lumière déclarée par le plan de la scène, #520),
-  `?qualite=haute|moyenne|basse|minimale` (l'emporte sur le réglage du menu), `?debug` (`window.worldtrip` : état du
+  `?qualite=haute|moyenne|basse|minimale` (l'emporte sur le réglage du menu), `?lointain=1|0` (quartiers éloignés en détail ou non, quel
+  que soit le cran, #683), `?debug` (`window.worldtrip` : état du
   personnage, de la caméra et du jeu), `?sansvie` (sans la vie de la ville, #494 : mesure de son coût),
   `?tutoriel`, `?tutoriel=plusieurs` ou `?tutoriel=non` (tous les écrans du tutoriel et ses bulles, même déjà vus, ou aucun, #581, #582),
   `?niveau=<id>` (niveau de difficulté du voyage joué seul, sans écran de choix, #555, #574 ; à plusieurs, sans effet).
@@ -1176,8 +1177,8 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
   détaillés, texture à transparence calculée au chargement). Autres crans : l'eau du modèle, écume cachée. Mouvements
   réduits : vagues figées.
 - **Ambiances de lumière** (`src/logique/ambiance.js`) déclarées par le plan de la scène (`ambiances`, `ambiance` par
-  défaut) : `apres-midi` (fin d'après-midi chaude, défaut), `midi` (réglages des parties 1 et 2), `matin` (matin
-  brumeux). Chacune règle le soleil (direction, couleur, intensité), les lumières hémisphérique et d'environnement, le
+  défaut) : `apres-midi` (fin d'après-midi chaude, défaut jusqu'à #680), `midi` (réglages des parties 1 et 2), `matin` (matin
+  brumeux), et `matin-rasant` depuis #680, défaut des trois villes de 1880 (« Lumière du matin » plus bas). Chacune règle le soleil (direction, couleur, intensité), les lumières hémisphérique et d'environnement, le
   ciel (couleur ou teinte, clarté de l'horizon, nuages, #616), la brume (début), l'obscurité des ombres et la
   correction tonale. Recette : `?ambiance=matin` (absent en temps normal ; nom inconnu → défaut). Une scène sans
   ambiance garde les réglages neutres d'avant. Valeurs bornées à la lecture.
@@ -2548,7 +2549,7 @@ invisible sur téléphone, où la colline de Notre-Dame-de-la-Garde semblait flo
 - **Limites** : depuis le quai des Belges, le fort Saint-Jean (900 m) se devine à peine sur ordinateur,
   en partie derrière le vapeur à quai, et reste hors de vue sur téléphone. Depuis la
   place aux Huiles, Notre-Dame-de-la-Garde est cachée par les immeubles, pas par la brume. Un quartier à plus de 150 m reste en version
-  allégée (façades unies) : on le voit mieux maintenant. En minimale, la traversée du ferry atteint le budget (200 appels), sans marge.
+  allégée (façades unies) : on le voit mieux maintenant (en détail depuis #683, sauf sur téléphone). En minimale, la traversée du ferry atteint le budget (200 appels), sans marge.
 - **Tests** : `tests/qualite.test.js`, `tests/eau.test.js`, `tests/lointain.test.js`. Manifeste **0.63.0**. Socle et librairie : rien.
 
 Mesures du 24/12, ancienne et nouvelle version en alternance (`parcours.mjs --angle gl --mesure 5`, carte intégrée Intel, 1920 × 1080,
@@ -3030,7 +3031,10 @@ Décision du porteur (27/12) : les niveaux ne sont plus deux difficultés au cho
 - **À plusieurs** : ouvert si **plus de la moitié** des joueurs présents ont fini le niveau d'avant (deux sur deux, deux sur trois, trois sur
   quatre). Chacun écrit ses niveaux finis dans l'état partagé (`finis`, `src/logique/equipe.js`) ; le compte est refait quand quelqu'un arrive
   ou part avant le départ, et la carte dit ce qui manque (« 1 joueur sur 3 a fini Premiers pas : il en faut 2 »). Même règle pour « Passer
-  au niveau … » en fin de niveau et dans le menu. Un niveau lancé ne se referme pas : qui rejoint en cours de route joue avec les autres. Une
+  au niveau … » en fin de niveau et dans le menu. **Niveau fini ensemble (#702)** : quand l'équipe a réussi dans cette partie toutes les missions
+  du niveau d'avant (`faites` de l'état partagé), le suivant s'ouvre pour tous les présents, même pour un joueur absent pendant une mission
+  puis revenu ; vrai aussi après un rechargement. Sa mémoire ne reçoit pas la mission manquée. (Un nouveau venu, lui, n'entre pas dans une
+  partie lancée : `PARTIE_EN_COURS`.) Un niveau lancé ne se referme pas : qui rejoint en cours de route joue avec les autres. Une
   mission réussie en équipe compte pour chacun ; qui n'a pas fini le niveau 1 devra le finir pour jouer le 2 seul.
 - **Quartiers** : au premier niveau, `ouvreApres` comme avant ; ensuite toute la ville est ouverte dès l'arrivée, équipe neuve comprise.
 - **Missions** : le niveau 2 ne reprend plus celles du niveau 1 en plus long. Cinq missions retirées du jeu de données : `passeur-de-1880`,
@@ -3043,8 +3047,10 @@ Décision du porteur (27/12) : les niveaux ne sont plus deux difficultés au cho
   reporte à la main.
 - **Poids** : le JavaScript du jeu était à 600 octets de sa limite. Les noms de rues répétés dans les plans ne sont plus écrits qu'une fois au
   build (`plaquesCourtes()` de `vite.config.js`, relu par `lirePlaques()`) : 27 Ko de moins.
-- **Tests** : `tests/fin-niveau.test.js` (toutes les villes du jeu de données ; majorité de deux à six joueurs, arrivée et départ),
-  `tests/choix-niveau.test.js`, `tests/equipe.test.js`, `tests/carte.test.js`, partie à deux « #574 ». Manifeste **0.103.0**. Socle et librairie : rien.
+- **Tests** : `tests/fin-niveau.test.js` (toutes les villes du jeu de données ; majorité de deux à six joueurs, arrivée et départ ; équipe
+  qui finit avec un joueur arrivé en route, #702),
+  `tests/choix-niveau.test.js`, `tests/equipe.test.js`, `tests/carte.test.js`, partie à deux « #574 ». Manifeste **0.103.0**, puis **0.106.0**
+  (#702). Socle et librairie : rien.
 
 ## Monument découvert, et ce qu'il reste à faire (#685)
 
@@ -3187,7 +3193,7 @@ part et ce qui reste. « Annuler » a le focus ; Échap et la croix annulent aus
 - **Bouton absent** à plusieurs, en mode borne, sur un écran du musée, et pendant la fin d'un niveau (photo).
 - **XP** : une mission refaite est une nouvelle partie, elle rapporte donc à nouveau ses XP (règles inchangées) ; les médailles, uniques, ne
   reviennent pas. Le compteur d'XP du jeu, propre à la ville, repart de zéro ; le total du profil ne baisse jamais.
-- **Poids** : le jeu atteignait la limite de JavaScript hors moteur (500 000 octets). La notice `description` des plans et des plaques, que le jeu
+- **Poids** : le jeu atteignait la limite de JavaScript hors moteur (500 000 octets à l'époque, 1 000 000 depuis #683). La notice `description` des plans et des plaques, que le jeu
   ne lit pas, est retirée au build (`vite.config.js`).
 - **Tests** : `tests/recommencer.test.js`. Manifeste **0.100.0**. Socle et librairie : rien.
 
@@ -3224,3 +3230,104 @@ portail ou une page rechargée. `src/logique/position.js` (sans DOM), branché d
 - **Ville suivante, niveau suivant** : l'écran de chargement se montre d'abord, l'ancienne ville est libérée ensuite (`monde.liberer()`).
 - **Poids** : les ambiances de lumière, les mêmes dans les trois villes, ne sont plus qu'une fois dans le build (`vite.config.js`).
 - **Tests** : `tests/entree-visible.test.js`. Manifeste **0.102.0**.
+
+## Vue nette au loin (#683)
+
+Décidé par le porteur (26/12) : le vrai décor se voit au loin, sans ralentir. De la place de la Bourse, on voit le pont de pierre et les
+fenêtres de l'autre rive.
+
+- **Brume par ville et par cran** : `brume` du plan, `{ "haute": [900, 1800], … }` (début et fin, en mètres ; `brumeDe()`, `src/logique/qualite.js`).
+  Un cran absent garde l'ancienne règle (`distance` × `vue`) : c'est le cas de « minimale ». Le bord du décor reste voilé : rien n'apparaît d'un coup.
+- **Personnes, véhicules et repères** gardent leur ancienne portée (1 120 m en haute, 700 m en basse ; `proche` de `brumeDe()`) : plus loin, ils
+  ne feraient qu'un pixel, et les repères de toute la ville encombreraient l'écran.
+- **Quartiers éloignés en détail** (`lointain` du cran : « haute » et « moyenne ») : le jeu commence avec les modèles allégés, comme avant. Trois
+  secondes après l'entrée, les modèles détaillés arrivent un par un, du plus proche au plus lointain (`ajouterLointain()`,
+  `src/logique/quartiers.js`), et seulement quand rien d'autre ne se charge. Leurs matières se compilent quelques maillages par image. Un quartier
+  que la brume voile reste allégé.
+  Un fichier absent ne bloque pas les suivants : il est redemandé dix secondes plus tard (0.107.1).
+- **Si l'image ralentit** (moins de 28 i/s pendant 3 s), ce détail part le premier, avant le post-traitement et les crans, même en réglage manuel ;
+  sa mémoire est rendue et il ne revient plus (`surveillerDebit()`, `libererDetail()`).
+- **Téléphone** (« basse ») : brume repoussée, détail au loin prévu mais éteint. Pour l'essayer : `?lointain=1`, avec `?ips` pour voir le débit.
+  Pour l'activer pour tous : `lointain: true` dans ce cran (`CRANS`), après avoir relevé son budget.
+- **Ce qui paie le détail** : les matières des personnages et des véhicules sont figées comme celles du décor (1 à 3 ms par image) ; la liste
+  des maillages reflétés par l'eau est refaite quatre fois par seconde, et non à chaque image ; un petit objet (tonneau, réverbère) ne se dessine
+  plus quand il fait moins de quelques pixels, plus tôt dans un quartier éloigné (`tropPetit()`, `PART_VISIBLE`).
+- **Arche sombre du pont de pierre** : `quantifier.py` donnait une échelle différente à chaque axe, ce qui faussait les normales d'un maillage étroit,
+  donc sa lumière. La moitié des maillages de Bordeaux et de Nantes étaient un peu touchés. Une seule échelle pour les trois axes : la lumière est
+  juste partout. Les modèles des trois villes ont été refaits : **27 fichiers à publier au déploiement**.
+
+Mesures du 27/12 (`parcours.mjs --angle gl --mesure 5 --libre`, carte intégrée Intel, 1920 × 1080, haute), avant → après, tout en détail :
+
+| Étape | Images par seconde | Appels de dessin | Triangles |
+|---|---|---|---|
+| Bordeaux, quai de la Bourse | 62,6 → 63,6 | 359 → 395 | 397 k → 438 k |
+| Bordeaux, Quinconces (course) | 74,9 → 93,5 | 231 → 215 | 195 k → 185 k |
+| Bordeaux, Chartrons | 72,4 → 73,8 | 240 → 232 | 193 k → 189 k |
+| Bordeaux, pont de pierre (course) | 55,2 → 55,9 | 321 → 317 | 441 k → 436 k |
+| Bordeaux, La Bastide | 57,2 → 62,3 | 364 → 526 | 326 k → 484 k |
+| Marseille, quai des Belges | 54,5 → 68,0 | 360 → 375 | 368 k → 345 k |
+| Marseille, Canebière (course) | 58,2 → 68,3 | 303 → 294 | 346 k → 339 k |
+| Marseille, halles de Noailles | 58,6 → 60,9 | 243 → 226 | 341 k → 326 k |
+| Marseille, ferry | 67,8 → 86,0 | 423 → 351 | 362 k → 295 k |
+| Nantes, place du Commerce | 58,6 → 69,5 | 455 → 454 | 499 k → 507 k |
+| Nantes, quai de la Fosse (course) | 61,5 → 59,6 | 311 → 531 | 260 k → 516 k |
+| Nantes, Salorges | 57,6 → 80,3 | 302 → 268 | 232 k → 179 k |
+| Nantes, Graslin | 56,8 → 58,9 | 426 → 569 | 392 k → 609 k |
+| Nantes, château | 64,6 → 80,6 | 353 → 336 | 290 k → 280 k |
+
+Le pont, la Fosse et Graslin restent un peu sous 60 i/s sur cette carte ; deux d'entre eux y étaient déjà. À la cadence de l'écran, dans ces trois lieux et aux
+halles de Noailles : 51 à 54 i/s, comme avant (50 à 57), 1 % le plus lent à 23 ms au plus. L'occlusion à l'écran y coûte le plus. Au cran « basse » (812 × 375, densité 3) : 187 appels et
+207 k triangles au plus, pour un budget de 250 et 250 k. Entrée aussi rapide qu'avant, et aucun à-coup nouveau à l'arrivée des quartiers.
+
+- **Tests** : `tests/qualite.test.js`, `tests/quartiers.test.js`, `tests/quantifier.test.js`. Manifeste **0.105.0**. Socle et librairie : rien.
+
+### Recette d'une ville : la vue au loin
+
+1. Écrire `brume` dans le plan, cran par cran ; partir de `[900, 1800]`. La fin vaut au moins 1,5 fois le début, pour un voile progressif.
+2. Regarder depuis les bords de la ville et les lieux dégagés (quais, ponts, places) : si le bout du décor se voit, rapprocher la fin.
+3. Mesurer (`outils/mesure/parcours.mjs`) en « haute » (60 i/s au moins) et en « basse » (budgets de `BUDGETS`) ; trop lourd : rapprocher la brume.
+4. Vérifier l'arrivée des quartiers en marchant et en super course : aucun à-coup de plus qu'avec `?lointain=0`.
+
+## Lumière du matin (#680)
+
+Suite de l'essai « musée » (#672). Une ambiance de plus, `matin-rasant` (« Matin rasant »), dans les trois villes de 1880. **C'est la lumière
+par défaut des trois** (choix du porteur, 27/12, manifeste 0.107.2). Pas de choix dans le menu. La fin d'après-midi reste dans les plans : `?ambiance=apres-midi`.
+
+- **Soleil bas et chaud, propre à chaque ville** : sa place dans le ciel est réelle à cette latitude (vérifié par un test).
+
+| Ville | Azimut, hauteur | Moment (heure solaire) | Ce qu'il éclaire | À l'ombre |
+|---|---|---|---|---|
+| Bordeaux | 148°, 21° | fin janvier, vers 10 h | place de la Bourse et quais de biais, porte Cailhau, colonnes rostrales | Grand-Théâtre (tourné vers l'ouest) |
+| Marseille | 124°, 20° | fin février, vers 8 h 30 | hôtel de ville et quai du Port, fort Saint-Jean | halles de Noailles vues de la Canebière |
+| Nantes | 163°, 28° | mi-février, vers 11 h | colonnes de la Bourse de biais, théâtre Graslin, quai de la Fosse | cathédrale, château vu de l'entrée |
+
+- **Façades à l'ombre lisibles** : l'essai les laissait presque noires dans le jeu. Plus de lumière diffuse (`hemisphere` 0,65 et `environnement` 1,3 ;
+  0,32 et 0,95 dans l'essai) et un contraste de 1,12. Les ombres portées restent nettes (`obscurite` 0,12).
+- **Pour changer la lumière d'une ville** : `ambiance` de son plan, la valeur attendue dans `tests/ambiance.test.js`, puis version et build. La photo
+  souvenir trouve sa place près de chaque emplacement avec les deux lumières (testé). Les mesures plus anciennes de ce fichier ont été faites l'après-midi.
+- **Build** : seules les ambiances propres à une ville y sont en plus ; les communes ne sont gardées qu'une fois (`vite.config.js`).
+- **Tests** : `tests/ambiance.test.js`, `tests/photo.test.js`, `tests/sequence.test.js`. Manifeste **0.107.0**, puis **0.107.2** (par défaut). Socle et librairie : rien.
+
+Mesures du 27/12 (`parcours.mjs --angle gl --mesure 4 --libre --ambiance …`, carte intégrée Intel, 1920 × 1080, « haute »), deux passages de chaque
+lumière en alternance, fin d'après-midi → matin rasant : aucun écart au-delà de celui de deux passages identiques.
+
+| Étape | Images par seconde | Carte graphique |
+|---|---|---|
+| Bordeaux, quai de la Bourse | 63,5 → 64,0 | 15,1 → 15,4 ms |
+| Bordeaux, pont de pierre (course) | 59,2 → 59,3 | 15,7 → 15,8 ms |
+| Marseille, quai des Belges | 67,8 → 68,0 | 14,4 → 14,6 ms |
+| Marseille, Canebière (course) | 69,9 → 70,2 | 14,8 → 14,7 ms |
+| Nantes, place du Commerce | 69,3 → 69,3 | 13,8 → 14,0 ms |
+| Nantes, Graslin | 59,1 → 58,9 | 16,3 → 16,4 ms |
+
+Au cran « basse » (812 × 375, densité 3, plafonné par le jeu à 30 images par seconde) : même débit, mêmes appels de dessin, mêmes triangles.
+
+### Recette d'une ville : la lumière
+
+1. Relever vers où regardent les façades importantes (`angle` des `lieux` : la façade regarde à l'opposé).
+2. Choisir un azimut et une hauteur du soleil réels pour la latitude, l'heure et la saison. La direction de la lumière s'en déduit, x vers l'est et z
+   vers le sud : `[-sin(azimut) × cos(hauteur), -sin(hauteur), cos(azimut) × cos(hauteur)]`. Entre 30 et 80° de la façade, la lumière est rasante et
+   les reliefs ressortent ; une façade tournée vers l'ouest reste à l'ombre le matin.
+3. Regarder les façades à l'ombre d'abord : trop noires, monter `hemisphere` et `environnement`, pas l'exposition.
+4. Comparer en « haute » et en « basse » (sans ombres portées ni correction tonale), à hauteur d'homme, de haut et vers le lointain.
+5. Ajouter la ville à `VILLES` de `tests/ambiance.test.js` (sa latitude).

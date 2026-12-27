@@ -22,12 +22,12 @@ export const plansAvecPhoto = readdirSync(new URL('../src/scenes/', import.meta.
     .map((id) => new URL(`../src/scenes/${id}/plan.json`, import.meta.url)).filter((f) => existsSync(f))
     .map((f) => JSON.parse(readFileSync(f, 'utf8'))).filter((plan) => plan.quartiers && plan.photo);
 
-/** Ce que monde.js donne à choisirPlace() : obstacles (groupes à leur poste compris), sol (rampes comprises), limites ; null sans terrains. */
-export function lieuDePhoto(plan) {
+/** Ce que monde.js donne à choisirPlace() : obstacles (groupes à leur poste compris), sol (rampes comprises), limites ; null sans terrains. `ambiance` : celle du jeu, ou une autre du plan. */
+export function lieuDePhoto(plan, ambiance = plan.ambiance) {
     const terrains = terrainsDe(plan);
     if (!terrains) return null;
     const tous = [...plan.obstacles, ...terrains.obstacles, ...obstaclesDesPostes(lireVie(plan)), { nom: 'mer', mer: terrains.relief }];
-    const [x, , z] = plan.ambiances[plan.ambiance].soleil.direction; // celle du jeu : elle choisit la place
+    const [x, , z] = plan.ambiances[ambiance].soleil.direction; // la lumière choisit la place
     return {
         obstacles: indexer(obstaclesAuSol(tous)), vue: indexer(tous), sol: (a, b) => hauteurSol(terrains.relief, a, b), limites: plan.limites,
         soleil: { x, z },

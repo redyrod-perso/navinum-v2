@@ -5,6 +5,8 @@
  * outils/ign/quartiers.json), un modèle détaillé et un modèle allégé. Ce module décide :
  * - lesquels montrer en détail : celui du joueur et ceux à moins de DISTANCE_DETAIL m (les « voisins ») ; un quartier
  *   déjà en détail le reste jusqu'à DISTANCE_DETAIL + MARGE_DETAIL m (pas de va-et-vient au bord) ;
+ * - lesquels montrer en détail bien qu'éloignés (#683, crans qui le permettent) : ceux que la brume ne voile pas encore. Leur
+ *   détail arrive en arrière-plan, un à la fois, du plus proche au plus lointain, l'allégé restant à l'écran d'ici là ;
  * - lesquels sont fermés : `ouvreApres` = nombre de missions de la destination à réussir avant d'y entrer (absent :
  *   ouvert dès le départ). Une destination qui a moins de missions que ce nombre n'en ferme aucun (le joueur ne
  *   resterait pas bloqué), et le quartier du point de départ est toujours ouvert. Seulement au
@@ -19,6 +21,14 @@ import { dansPolygone, distanceBord } from './terrain.js';
 export const DISTANCE_DETAIL = 150;
 /** Au-delà de DISTANCE_DETAIL, marge (m) avant de revenir au modèle allégé. */
 export const MARGE_DETAIL = 50;
+/** Le détail des quartiers éloignés n'est demandé qu'après ce temps de jeu (ms) : l'entrée dans la ville passe d'abord. */
+export const DELAI_LOINTAIN = 3000;
+/**
+ * Un petit objet du décor (tonneau, réverbère, barque) ne se dessine plus quand son rayon fait moins que cette part de sa distance
+ * (#683) : quelques pixels à l'écran, mais un appel de dessin chacun. `loin` : dans un quartier éloigné, montré en détail pour ses
+ * façades ; son modèle allégé n'avait pas ces objets.
+ */
+export const PART_VISIBLE = { proche: 0.0035, loin: 0.012 };
 /** Distance (m) au bord d'un quartier fermé sous laquelle sa bulle s'affiche. */
 export const DISTANCE_BULLE = 6;
 /** Pas (m) de l'échantillonnage du bord d'un quartier fermé pour trouver ses passages. */
@@ -53,14 +63,14 @@ export function distanceQuartier(quartier, { x, z }) {
 
 /**
  * Identifiants des quartiers à montrer en détail depuis `position` : celui du joueur, ceux à moins de
- * DISTANCE_DETAIL m, et ceux de `actuels` (déjà en détail) encore à moins de DISTANCE_DETAIL + MARGE_DETAIL m.
+ * `portee` m (DISTANCE_DETAIL), et ceux de `actuels` (déjà en détail) encore à moins de `portee` + MARGE_DETAIL m.
  */
-export function quartiersEnDetail(quartiers, position, actuels = new Set()) {
+export function quartiersEnDetail(quartiers, position, actuels = new Set(), portee = DISTANCE_DETAIL) {
     const ici = quartierDe(quartiers, position);
     return new Set(quartiers.filter((q) => {
         if (q.id === ici) return true;
         const d = distanceQuartier(q, position);
-        return d < DISTANCE_DETAIL || (actuels.has(q.id) && d < DISTANCE_DETAIL + MARGE_DETAIL);
+        return d < portee || (actuels.has(q.id) && d < portee + MARGE_DETAIL);
     }).map((q) => q.id));
 }
 
@@ -196,6 +206,27 @@ export function planAffichage(quartiers, voulus, prets, montres, ici) {
     const attente = ici && !prets[ici]?.detail ? ici : null;
     return { montrer, charger, attente };
 }
+
+/**
+ * Quartiers éloignés (#683) : corrige le plan d'affichage `p` (planAffichage(), qui les a mis en allégé) pour ceux de `loin`
+ * (à montrer en détail sans que le joueur en soit proche). Détail prêt : montré, et son allégé n'est plus demandé. Sinon l'allégé
+ * reste, et `p.fond` nomme le quartier dont charger le détail : un seul, le plus proche de `position`, et seulement quand rien
+ * d'autre ne se charge (`occupe`) ni n'est demandé ; null sinon. `prets[id].echec` : { detail, allege } vrais si leur chargement vient
+ * d'échouer (nouvel essai plus tard) : ce quartier laisse passer les suivants.
+ */
+export function ajouterLointain(p, quartiers, loin, prets, position, occupe = false) {
+    const montrer = { ...p.montrer };
+    const pret = (id) => loin.has(id) && prets[id]?.detail;
+    for (const { id } of quartiers) if (pret(id)) montrer[id] = 'detail';
+    const charger = p.charger.filter(([id, version]) => version === 'detail' || !pret(id));
+    const demande = charger.some(([id, version]) => !prets[id]?.echec?.[version]);
+    const manquants = occupe || demande ? [] : quartiers.filter((q) => loin.has(q.id) && !prets[q.id]?.detail && !prets[q.id]?.echec?.detail);
+    const fond = manquants.map((q) => ({ id: q.id, d: distanceQuartier(q, position) })).sort((a, b) => a.d - b.d)[0]?.id ?? null;
+    return { ...p, montrer, charger, fond };
+}
+
+/** Un maillage de rayon `rayon` à `distance` m de la caméra est-il trop petit pour être dessiné ? `part` : une valeur de PART_VISIBLE. */
+export const tropPetit = (rayon, distance, part = PART_VISIBLE.proche) => rayon < part * distance;
 
 /** Octets → « 2,4 Mo » (une décimale, virgule). */
 export const texteMo = (octets) => `${(octets / 1e6).toFixed(1).replace('.', ',')} Mo`;

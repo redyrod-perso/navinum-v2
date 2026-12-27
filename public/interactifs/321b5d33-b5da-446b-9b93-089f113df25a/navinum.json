@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.104.1",
+  "version": "0.107.2",
   "editeur": "Navinum",
   "description": "Voyage dans le temps et explore une ville en 3D. Parle aux habitants, aide-les dans leurs missions et remplis ton carnet de monuments et d'objets. En solo, ou jusqu'à 8 voyageurs.",
   "source_type": "html5",
@@ -300,59 +300,59 @@
           "sha256": "5f2a7cc325fd5eb4cc25c907554a816db870b496e4fe8857de818686c092ba5b"
         },
         "modeles/bordeaux-lointain.glb": {
-          "fichier": "bordeaux-lointain-39356497.glb",
+          "fichier": "bordeaux-lointain-a94f3807.glb",
           "taille": 69156,
-          "sha256": "393564976fb790a7bdff66d0e0c0e979809b46089f369d073ceb6364f7673db2"
+          "sha256": "a94f380747556fbc75a17199dcf0f0e2374ff799653e43d35d7d89adcedd41c6"
         },
         "modeles/bordeaux-q1-allege.glb": {
-          "fichier": "bordeaux-q1-allege-be79234b.glb",
-          "taille": 2157288,
-          "sha256": "be79234bcc511dca9636976d81fbe26e3526bb17ad7cfc2d908719ab393f00d9"
+          "fichier": "bordeaux-q1-allege-cd9a42af.glb",
+          "taille": 2157548,
+          "sha256": "cd9a42af9a496d6abc9121ce536f16917066c4e65b2eda34d79ed8ef6b33b9b1"
         },
         "modeles/bordeaux-q1.glb": {
-          "fichier": "bordeaux-q1-4a343468.glb",
-          "taille": 9390696,
-          "sha256": "4a343468e82b3267e971c9d78a8343949da621f1ff0c8a4c39bb8b0e9a6877d4"
+          "fichier": "bordeaux-q1-7207b406.glb",
+          "taille": 9390744,
+          "sha256": "7207b406e28fb87dcd7c7fa4bd7456b31ba9e661cb31b9c23dc306f7be53ffc7"
         },
         "modeles/bordeaux-q2-allege.glb": {
-          "fichier": "bordeaux-q2-allege-b1abd6bf.glb",
-          "taille": 1067476,
-          "sha256": "b1abd6bfebb7fd6094780cfbae0126826e0c358467f540e1de9af96eb9882359"
+          "fichier": "bordeaux-q2-allege-d9372811.glb",
+          "taille": 1067468,
+          "sha256": "d9372811be448b833bf5dbddbee9347267727b2150e403b51e60685b490c38e9"
         },
         "modeles/bordeaux-q2.glb": {
-          "fichier": "bordeaux-q2-6c687e33.glb",
-          "taille": 3643656,
-          "sha256": "6c687e33bca392b373d084f685629832556717faf9ed17cd486fafe3546b188d"
+          "fichier": "bordeaux-q2-4b2d47ba.glb",
+          "taille": 3643556,
+          "sha256": "4b2d47baeff5a908445ab44ec6208e65365fffaa66a2c2cd747b0b86db83af76"
         },
         "modeles/bordeaux-q3-allege.glb": {
-          "fichier": "bordeaux-q3-allege-eae54967.glb",
-          "taille": 3352416,
-          "sha256": "eae54967e411cdae477103e474af74aa0a412fc6d09e644a70fc0e68e88dd61b"
+          "fichier": "bordeaux-q3-allege-8c3567d2.glb",
+          "taille": 3352376,
+          "sha256": "8c3567d23349cb0e93ba17bd907b7891e1cd8666ed0f4d710be45536aac0052d"
         },
         "modeles/bordeaux-q3.glb": {
-          "fichier": "bordeaux-q3-72adcb36.glb",
-          "taille": 11618544,
-          "sha256": "72adcb36e015926bbc7aef5e410bcc0b2f6c55bafda90e5ebb699e484a47d8a7"
+          "fichier": "bordeaux-q3-94211358.glb",
+          "taille": 11618308,
+          "sha256": "942113586a1f44c0a9700426e8cd43e26a67c04bdffa8b2e2f23abef60527094"
         },
         "modeles/bordeaux-q4-allege.glb": {
-          "fichier": "bordeaux-q4-allege-11ff4b58.glb",
-          "taille": 1319656,
-          "sha256": "11ff4b58d888155402c4d9172e87dfc5c3a1d0a87916c1a60e3d7a2d9e2bec77"
+          "fichier": "bordeaux-q4-allege-0e278743.glb",
+          "taille": 1319596,
+          "sha256": "0e278743b70de5406b868f6d65201a536905a2d39efc12aeac16fbb593e89658"
         },
         "modeles/bordeaux-q4.glb": {
-          "fichier": "bordeaux-q4-a6c31739.glb",
-          "taille": 5505204,
-          "sha256": "a6c31739322dba06d75e72ae85f8be2ab19096d0d80ba52222574502da865dad"
+          "fichier": "bordeaux-q4-0414663a.glb",
+          "taille": 5504896,
+          "sha256": "0414663a25fd6646d9f7490f06acd70e563da4029234c5319969e6185caad209"
         },
         "modeles/bordeaux-q5-allege.glb": {
-          "fichier": "bordeaux-q5-allege-9325ad85.glb",
-          "taille": 760568,
-          "sha256": "9325ad85f04e8de9ead2f8797c7ceb65067c3363ba8cbf64269afbc5f9538d62"
+          "fichier": "bordeaux-q5-allege-5c7662d9.glb",
+          "taille": 760560,
+          "sha256": "5c7662d9e07202386aea8cc38825999a878cd436b1ce69215e505213be1cc480"
         },
         "modeles/bordeaux-q5.glb": {
-          "fichier": "bordeaux-q5-238336a0.glb",
-          "taille": 4688020,
-          "sha256": "238336a08698465d13dda5733e886d1f0a4502cef214916b8e167e0190efdc9c"
+          "fichier": "bordeaux-q5-6760559e.glb",
+          "taille": 4687932,
+          "sha256": "6760559e8b98239e77f46bdfadd0a058ced6d2b8fe077b5565c6cd5c6d0196d4"
         },
         "modeles/chambre1880.glb": {
           "fichier": "chambre1880-d039f429.glb",
@@ -390,84 +390,84 @@
           "sha256": "1774dda81d78d95eb2471cab7c34ac6fa334445a63097c93e8f0b011bdc45f85"
         },
         "modeles/marseille-lointain.glb": {
-          "fichier": "marseille-lointain-4de01b09.glb",
+          "fichier": "marseille-lointain-b924e31d.glb",
           "taille": 42280,
-          "sha256": "4de01b09fda8455800f05b042bbc715c14ef18307d0d2b8441b491eca20c0821"
+          "sha256": "b924e31d6ab99e0a2a47e17ce8b57b26092a86339ade7d2e3d1f543ec61ddc55"
         },
         "modeles/marseille-q1-allege.glb": {
-          "fichier": "marseille-q1-allege-110f8a9f.glb",
-          "taille": 3835380,
-          "sha256": "110f8a9f2f566c68b6a042cd3b7469836672f465a9a85a22e75b823050dd85ff"
+          "fichier": "marseille-q1-allege-5b59a491.glb",
+          "taille": 3835356,
+          "sha256": "5b59a4910cef3bebec369ac2cd0643704569ab46237baad7a69f23bd055ffcf2"
         },
         "modeles/marseille-q1.glb": {
-          "fichier": "marseille-q1-b4b67adc.glb",
-          "taille": 11670100,
-          "sha256": "b4b67adc3b5133d2ea4353c551b69a746e369d06241991ddd1cf2d3206f8dca0"
+          "fichier": "marseille-q1-1e2bb598.glb",
+          "taille": 11669828,
+          "sha256": "1e2bb598a93954bcc2338713391f5e64a4b55dc9876d7b490af37d2b026d8663"
         },
         "modeles/marseille-q2-allege.glb": {
-          "fichier": "marseille-q2-allege-ab23b5a4.glb",
+          "fichier": "marseille-q2-allege-85916c7d.glb",
           "taille": 2401648,
-          "sha256": "ab23b5a437fc44193b84b4a5af6bd86b146b3db0a8ca3a3b76cc35bdc760b7f2"
+          "sha256": "85916c7dcb4078f4b29e464196fa07e47e7bcc734216f95ceede9f3cd7d146ae"
         },
         "modeles/marseille-q2.glb": {
-          "fichier": "marseille-q2-e2a36223.glb",
-          "taille": 8150212,
-          "sha256": "e2a3622319bf4c810d0b300e3d177e8ebc9d06e729d103100784343ec816e660"
+          "fichier": "marseille-q2-37d39e42.glb",
+          "taille": 8149740,
+          "sha256": "37d39e4240666ebeb9f892b4de0b345f66075d512c40cd15fdda47d609dcb9bb"
         },
         "modeles/marseille-q3-allege.glb": {
-          "fichier": "marseille-q3-allege-1dba7b8c.glb",
+          "fichier": "marseille-q3-allege-ea66bb54.glb",
           "taille": 804980,
-          "sha256": "1dba7b8c71281af2385f68368ffc7adbe4b775a82350cd5eac95a670a9e7fd42"
+          "sha256": "ea66bb54306e886d911dfb430939daf928cc2abec7365f146fafdcb7b4905b0c"
         },
         "modeles/marseille-q3.glb": {
-          "fichier": "marseille-q3-fd91d36d.glb",
-          "taille": 3032720,
-          "sha256": "fd91d36da19c40cb64f0d23e44a518d30254ab3a0ce3856d72a000e9bb3fc72c"
+          "fichier": "marseille-q3-f4d95bbf.glb",
+          "taille": 3032224,
+          "sha256": "f4d95bbf746d34dd908ac54cfde968275b05a5c4ff876b9f330a553c79851889"
         },
         "modeles/nantes-lointain.glb": {
-          "fichier": "nantes-lointain-d2570d0a.glb",
-          "taille": 105300,
-          "sha256": "d2570d0ad0823a2d8e74bd805b01cf9ba7cc17f9a305e43e1324dcbfdbbd913f"
+          "fichier": "nantes-lointain-9fa65c2e.glb",
+          "taille": 105304,
+          "sha256": "9fa65c2eaa45f9647cd8cb35f11c7673f8942e9c5438c55c5152c35cf8baabb6"
         },
         "modeles/nantes-q1-allege.glb": {
-          "fichier": "nantes-q1-allege-cecffb4b.glb",
-          "taille": 1204652,
-          "sha256": "cecffb4b576ef9c3ff74fb8f939f6d7fa690c11e9eb6d85ea709b0c722fe3dba"
+          "fichier": "nantes-q1-allege-8a7d6b7e.glb",
+          "taille": 1204660,
+          "sha256": "8a7d6b7e1f295b940df1bb2ff7a11cdd89243d481db499546dea34d57adb1c0f"
         },
         "modeles/nantes-q1.glb": {
-          "fichier": "nantes-q1-5bf282e3.glb",
-          "taille": 9525888,
-          "sha256": "5bf282e3925eb8eb52a48e830bbc6bfcf9a07ee6eab7d77cdf1034f017219bcf"
+          "fichier": "nantes-q1-c5dc8429.glb",
+          "taille": 9525728,
+          "sha256": "c5dc84294bb9741f1a3d02ac2d16730c0e0498a83514304f4e9c70990fb0dcca"
         },
         "modeles/nantes-q2-allege.glb": {
-          "fichier": "nantes-q2-allege-17af0d86.glb",
-          "taille": 1085364,
-          "sha256": "17af0d86a1e5c975991fa30dded7aedd38c6a2d661732e800c1649a9c676f3fe"
+          "fichier": "nantes-q2-allege-8640d9e4.glb",
+          "taille": 1085380,
+          "sha256": "8640d9e41880aa9b24b2fae781c34c8abda81b4281fa2ecd31956a53712d479c"
         },
         "modeles/nantes-q2.glb": {
-          "fichier": "nantes-q2-aaf4139a.glb",
-          "taille": 4156696,
-          "sha256": "aaf4139a4f7357d576e88503ea65b447f313414cc511bef73182514b0c01a15c"
+          "fichier": "nantes-q2-a328babf.glb",
+          "taille": 4156552,
+          "sha256": "a328babf2fc1cf6914618ff7fa592fe6e648847231e19575cb60e1051f93539e"
         },
         "modeles/nantes-q3-allege.glb": {
-          "fichier": "nantes-q3-allege-ae5841d1.glb",
-          "taille": 795688,
-          "sha256": "ae5841d1967c2be6750fec95b238377b02c88bb46fac62115815a1926ea8517b"
+          "fichier": "nantes-q3-allege-5ec8fca1.glb",
+          "taille": 795700,
+          "sha256": "5ec8fca1af9bba36ea6df12ab3e7a9be043bdc960cea75f1a8cc64e973f66dfb"
         },
         "modeles/nantes-q3.glb": {
-          "fichier": "nantes-q3-327a2737.glb",
-          "taille": 4996700,
-          "sha256": "327a27370660bc6f3162e8a4bac1053e60b57956782ff0bb84bcb4b234a8ef63"
+          "fichier": "nantes-q3-586c8d34.glb",
+          "taille": 4996652,
+          "sha256": "586c8d344afb505d674b5b5ff3c1c225d78aec3ba954c663fd45d20a2226233b"
         },
         "modeles/nantes-q4-allege.glb": {
-          "fichier": "nantes-q4-allege-b680780e.glb",
+          "fichier": "nantes-q4-allege-342b7c99.glb",
           "taille": 766812,
-          "sha256": "b680780e9032141e576aa3e44d2d1bc1b9195a2e60acd8280e4f641779414572"
+          "sha256": "342b7c99626a2ab8908e9f3daf8d85d1f116cfbbe5f6b0270a287d585c2a5a3c"
         },
         "modeles/nantes-q4.glb": {
-          "fichier": "nantes-q4-6795b7c4.glb",
-          "taille": 4553440,
-          "sha256": "6795b7c4472fb73a29e4b8abc68af00d386585cc88200a975793885b6c215ad2"
+          "fichier": "nantes-q4-a6eaec2d.glb",
+          "taille": 4553420,
+          "sha256": "a6eaec2da17f9da4284fef61afe43289617c775afcdd138bfbf926e90f168022"
         },
         "modeles/personnage.glb": {
           "fichier": "personnage-309d2058.glb",

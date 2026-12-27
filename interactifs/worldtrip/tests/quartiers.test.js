@@ -8,8 +8,8 @@ import { readFileSync } from 'node:fs';
 import { avancer, libre, obstaclesAuSol, RAYON } from '../src/logique/deplacement.js';
 import { indexer } from '../src/logique/grille.js';
 import {
-    DISTANCE_BULLE, DISTANCE_DETAIL, MARGE_DETAIL, lireQuartiers, obstaclesFermes, passagesVers, planAffichage, quartierDe,
-    quartierFermeProche, quartiersEnDetail, quartiersFermes, texteChargementQuartier, texteFerme, texteMo,
+    DISTANCE_BULLE, DISTANCE_DETAIL, MARGE_DETAIL, PART_VISIBLE, ajouterLointain, lireQuartiers, obstaclesFermes, passagesVers, planAffichage, quartierDe,
+    quartierFermeProche, quartiersEnDetail, quartiersFermes, texteChargementQuartier, texteFerme, texteMo, tropPetit,
 } from '../src/logique/quartiers.js';
 import { terrainsDe } from './aide-terrains.js';
 
@@ -178,4 +178,56 @@ test('chargement d’un quartier : progression en Mo, avec ou sans la taille du 
     assert.equal(texteChargementQuartier('Le Panier', 2_400_000, 4_648_888), 'Le Panier : 2,4 Mo sur 4,6 Mo');
     assert.equal(texteChargementQuartier('Le Panier', 9e6, 4_648_888), 'Le Panier : 4,6 Mo sur 4,6 Mo');
     assert.equal(texteChargementQuartier('Le Panier', 1_250_000, 0), 'Le Panier : 1,3 Mo reçus');
+});
+
+test('détail au loin (#683) : un quartier à la fois, du plus proche au plus lointain, jamais avant ce dont le joueur a besoin', () => {
+    const ici = { x: 300, z: 100 };
+    const voulus = new Set(['a']);
+    const loin = quartiersEnDetail(Q, ici, new Set(), 900);
+    assert.deepEqual([...loin].sort(), ['a', 'b', 'c']);
+    assert.deepEqual([...quartiersEnDetail(Q, ici, new Set(), 305)].sort(), ['a', 'c'], 'voilé par la brume : reste en allégé');
+    const plan = (prets, montres, occupe = false) => ajouterLointain(planAffichage(Q, voulus, prets, montres, 'a'), Q, loin, prets, ici, occupe);
+    const prets = { a: { detail: true }, b: { allege: true }, c: { allege: true } };
+    const montres = { a: 'detail', b: 'allege', c: 'allege' };
+    // C (300 m) avant B (316 m) ; l'allégé reste à l'écran, le joueur n'attend pas
+    const p = plan(prets, montres);
+    assert.equal(p.fond, 'c');
+    assert.deepEqual(p.montrer, montres);
+    assert.equal(p.attente, null);
+    assert.equal(plan(prets, montres, true).fond, null, 'un chargement en cours : on attend');
+    assert.equal(plan({ ...prets, b: {} }, { ...montres, b: null }).fond, null, 'l’allégé manquant passe d’abord');
+    // C arrivé : montré, puis B ; tout est là : plus rien à demander
+    const p2 = plan({ ...prets, c: { allege: true, detail: true } }, montres);
+    assert.equal(p2.montrer.c, 'detail');
+    assert.equal(p2.fond, 'b');
+    const p3 = plan({ a: { detail: true }, b: { detail: true }, c: { detail: true } }, { a: 'detail', b: 'detail', c: 'detail' });
+    assert.deepEqual([p3.charger, p3.fond], [[], null], 'l’allégé d’un quartier montré en détail n’est pas redemandé');
+    // Détail au loin retiré : retour à l'allégé
+    const p4 = ajouterLointain(planAffichage(Q, voulus, { ...prets, c: { allege: true, detail: true } }, { ...montres, c: 'detail' }, 'a'), Q, new Set(), prets, ici);
+    assert.deepEqual([p4.montrer.c, p4.fond], ['allege', null]);
+});
+
+test('quartiers éloignés (#683) : un fichier absent n’arrête pas les suivants, il est redemandé plus tard', () => {
+    const [ici, loin] = [{ x: 300, z: 100 }, new Set(['b', 'c'])];
+    const plan = (prets) => ajouterLointain(planAffichage(Q, new Set(['a']), prets, { a: 'detail', b: 'allege', c: 'allege' }, 'a'), Q, loin, prets, ici);
+    const prets = { a: { detail: true }, b: { allege: true }, c: { allege: true } };
+    const premier = plan(prets).fond;
+    const second = premier === 'c' ? 'b' : 'c';
+    // Le détail du plus proche vient d'échouer : au tour du suivant ; les deux en échec : rien pour l'instant
+    const rate = { ...prets, [premier]: { allege: true, echec: { detail: true } } };
+    assert.equal(plan(rate).fond, second);
+    assert.equal(plan({ ...rate, [second]: { allege: true, echec: { detail: true } } }).fond, null);
+    // Allégé absent : les détails arrivent quand même
+    assert.equal(plan({ ...prets, [second]: { echec: { allege: true } } }).fond, premier);
+});
+
+test('petits objets (#683) : un réverbère s’efface au loin, jamais un immeuble ni un objet proche', () => {
+    assert.ok(!tropPetit(0.5, 100), 'un tonneau à 100 m');
+    assert.ok(tropPetit(0.5, 200));
+    assert.ok(!tropPetit(20, 1800), 'un immeuble, au bout de la brume');
+    // Au plus une dizaine de pixels à l'écran (1 080 lignes, champ de 0,9 rad)
+    assert.ok((2 * PART_VISIBLE.proche * 1080) / 0.9 < 10);
+    // Quartier éloigné, en détail pour ses façades : une barque s'efface plus tôt, un voilier et les maisons restent
+    assert.ok(tropPetit(3, 400, PART_VISIBLE.loin) && !tropPetit(3, 400));
+    assert.ok(!tropPetit(12, 900, PART_VISIBLE.loin));
 });

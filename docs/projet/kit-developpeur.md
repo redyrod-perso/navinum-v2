@@ -1422,7 +1422,9 @@ const surEntrer = () => partie.figerDifficulte();                // hôte : le n
 - **Niveaux qui se suivent** (WorldTrip, #697, `src/logique/fin-niveau.js`) : pour n'ouvrir un niveau qu'une fois le précédent fini, le jeu
   s'en charge ; `api.difficultes` ne connaît que les niveaux proposés par le musée. Règle pure et testée, d'après l'ordre du manifeste, sans
   nom de niveau. Points à prévoir : niveau précédent que le musée ne propose pas (ouvert, sinon le joueur est bloqué), niveau gardé en
-  mémoire mais refermé, joueurs qui arrivent ou partent avant le départ (chacun écrit ce qu'il a fini dans `etatPartage`). Montrer la carte
+  mémoire mais refermé, joueurs qui arrivent ou partent avant le départ (chacun écrit ce qu'il a fini dans `etatPartage`), équipe qui finit
+  le niveau avec un joueur absent puis revenu (#702 : noter aussi dans `etatPartage` les missions faites **par l'équipe**, qui ouvrent la suite
+  à tous sans rien ajouter à la mémoire de chacun). Montrer la carte
   fermée avec sa raison, reliée au groupe par `aria-describedby` (un bouton inactif ne prend pas le focus), et garder un moyen de passer
   outre pour les essais (`?niveau=`). Ce verrou guide la visite, il ne protège rien : le serveur accepte tout niveau proposé.
 - **Écran de choix** : retours de WorldTrip (#574, `src/logique/choix-niveau.js`, `src/ecrans/niveaux.js`).
@@ -1744,7 +1746,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
 - **Alléger un modèle sans wasm** (la CSP interdit le décodeur Draco et meshopt) : `KHR_mesh_quantization`
   (positions en 16 bits, normales et couleurs en 8 bits ; environ deux fois moins lourd) et importez l'extension du
   chargeur (`@babylonjs/loaders/glTF/2.0/Extensions/KHR_mesh_quantization`). Exemple réutilisable :
-  `interactifs/worldtrip/outils/blender/quantifier.py`. Les `.glb` sont en plus compressés au transfert (gzip, zstd).
+  `interactifs/worldtrip/outils/blender/quantifier.py`. Gardez la même échelle sur les trois axes : glTF multiplie les normales par
+  l'inverse de l'échelle, et un maillage étroit serait mal éclairé (#683). Les `.glb` sont en plus compressés au transfert (gzip, zstd).
 - **Une seconde ville par la même chaîne** (Bordeaux, #551) : ce qui change d'une ville à l'autre est une donnée
   (`outils/ign/villes.py`, `quartiers.json`, `1880.json`), jamais une condition dans les scripts. Filet de sécurité :
   la première ville, reconstruite après chaque changement, doit redonner **les mêmes octets** (graine fixe, export
@@ -1803,7 +1806,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   seul fichier : premier chargement plus court, et un morceau modifié ne change que son fichier publié. Montrez en
   détail le morceau du joueur et ses voisins, les autres en version allégée ; chargez une version en arrière-plan,
   compilez ses matières (`material.forceCompilationAsync(mesh)`) avant de la montrer et gardez l'ancienne à l'écran
-  jusque-là : la bascule ne fige pas l'image (exemple : `src/logique/quartiers.js` et `src/scene/monde.js` de
+  jusque-là : la bascule ne fige pas l'image. Compilez-les quelques-unes par image. Les morceaux éloignés peuvent passer en détail eux aussi, un
+  par un, une fois le joueur entré ; c'est la première chose à retirer si l'image ralentit (#683) (exemple : `src/logique/quartiers.js` et `src/scene/monde.js` de
   `interactifs/worldtrip`, #488).
 - **Des milliers d'obstacles** (#488) : rangez-les dans une grille (cases de quelques mètres) et ne testez, à chaque
   pas, que ceux des cases voisines ; bornez aussi la recherche de chemin à une fenêtre autour du départ et de la
@@ -2292,7 +2296,7 @@ import { creerCarte } from '@navinum/carte-moteur';   // dans le jeu, comme n'im
   PixiJS 8.23 : sans `manualChunks`, le moteur part dans `index-<hash>.js` et la CI échoue. Le reste (CSP,
   accessibilité, poids) : section [Moteurs de jeu](#moteurs-de-jeu-phaser-pixijs-babylonjs) ci-dessous.
 - **Poids** (`bin/check-poids-interactifs.sh`, CI) : moteur ≤ 2 000 000 octets (Babylon.js, moteur 3D :
-  3 500 000), JavaScript hors moteur ≤ 500 000, build entier ≤ 10 000 000 (détails dans la section Moteurs de jeu).
+  3 500 000), JavaScript hors moteur ≤ 1 000 000, build entier ≤ 10 000 000 (détails dans la section Moteurs de jeu).
 - **Build commité** : `npm run build` écrit dans `public/interactifs/<id>/` ; la CI reconstruit et compare.
 - **Cache des fichiers** (#451) : les fichiers à empreinte du dossier `assets/` du build (`<nom>-<8 caractères>.<ext>`,
   produits par Vite) sont gardés **un an** par le navigateur, sans revalidation : leur nom change quand leur contenu
@@ -2611,7 +2615,7 @@ constantes nommées, aucune valeur cachée dans Blender : les `.blend` ne sont j
 | Ciel | image équirectangulaire 512 × 256 calculée au chargement, horizon = couleur de la brume, zénith tiré du bleu de la scène (saturation × 2,4, luminosité × 0,8) et atteint dès 30° de hauteur, disque du soleil net dessiné par le shader (#616) | `src/logique/ciel.js` |
 | Carte d'environnement | cube 6 × 32 × 32 calculé au chargement, sol sous l'horizon | idem, `src/scene/ciel.js` |
 | Lumières | ambiance `midi` : soleil 2,1 (direction `(-0,4, -1, 0,5)`), hémisphérique 0,5, environnement 1,15 (#616) | `ambiances` du plan de la scène |
-| Ambiances (#520, partie 3) | `apres-midi` (défaut : soleil à l'ouest-sud-ouest, à 27° de hauteur, chaud, 3 ; horizon éclairci de moitié (`clarte` 0,5) ; saturation +26, #616), `midi`, `matin` (ciel gris à lui, `ciel.couleur` ; soleil bas à l'est, 1,25 ; brume à 0,7 ; ombres douces 0,55 ; saturation +6) | `ambiances` de `src/scenes/marseille/plan.json`, lues par `src/logique/ambiance.js` |
+| Ambiances (#520, partie 3) | `apres-midi` (défaut jusqu'à #680 : soleil à l'ouest-sud-ouest, à 27° de hauteur, chaud, 3 ; horizon éclairci de moitié (`clarte` 0,5) ; saturation +26, #616), `midi`, `matin` (ciel gris à lui, `ciel.couleur` ; soleil bas à l'est, 1,25 ; brume à 0,7 ; ombres douces 0,55 ; saturation +6), `matin-rasant` (#680, défaut des trois villes de 1880 : soleil bas de 20 à 28°, 3,4, direction propre à chaque ville ; hémisphérique 0,65 et environnement 1,3 pour les façades à l'ombre ; ombres nettes 0,12) | `ambiances` de `src/scenes/marseille/plan.json`, lues par `src/logique/ambiance.js` |
 | Textures du décor (#520, partie 3) | motifs dessinés à 128 px rendus à 256 (`FIN` = 2), taches 7 % sur 32 px, grain fin 3,5 % ; pierre et tuiles : 2 m par motif (`MOTIF`) | `texture()` de `outils/blender/ville.py`, `outils/blender/monuments/formes.py` |
 | Eau riche (haute) | miroir à 0,5 de la résolution, niveau 0,8, Fresnel des matières PBR ; miroir flou 16 px, eau copie de la matière du modèle en rugosité 0,12 ; vagues : carte 128 px pour 6 m, répétée dans les deux sens (#584), relief 0,5, 0,12 et 0,05 m/s ; reflet borné à 400 m de la caméra (#593) ; écume : bande de 0,9 m, répétée le long du quai | `src/logique/eau.js`, `src/scene/eau.js`, `ECUME` de `ville.py` |
 | Ombres portées (haute / moyenne) | carte de 2048 / 1024 px, 44 / 32 m de côté autour du joueur, PCF moyen / bas, `setDarkness(0,35)` (0 = ombre noire, 1 = aucune), biais 0,0015, biais normal 0,02, soleil reculé de 80 m | `CRANS` de `src/logique/qualite.js`, `OMBRE` de `src/scene/rendu.js` |
@@ -2649,7 +2653,7 @@ constantes nommées, aucune valeur cachée dans Blender : les `.blend` ne sont j
     `pierre` pour les quais et les monuments). Coordonnées de texture en mètres / taille du motif, calculées à la
     construction. Les mipmaps font les niveaux de détail ; le modèle allégé n'a pas de texture. Pas de KTX2 tant que
     les textures tiennent en quelques Mo : le transcodeur Basis pèse plus que le gain.
-  - **Ambiances dans la configuration** de la scène, jamais en dur. **Le ciel est un décor, pas l'interface** (#616) :
+  - **Ambiances dans la configuration** de la scène, jamais en dur. Une lumière basse se règle ville par ville, selon l'orientation des façades (#680, « Recette d'une ville : la lumière » du README de WorldTrip). **Le ciel est un décor, pas l'interface** (#616) :
     prenez sa couleur dans la scène, le thème seulement en repli ; une couleur de texte du thème donne un ciel gris. L'occlusion cuite ne dépendant pas du soleil, une ambiance n'oblige pas à régénérer les
     modèles.
   - **Miroir d'eau** (`MirrorTexture`) : plan `Plane(0, -1, 0, hauteur de l'eau)`, liste des maillages par
@@ -2851,7 +2855,7 @@ Dévoilement (`interactifs/devoilement/src/main.js`).
 - **Limites vérifiées par la CI** (`bin/check-poids-interactifs.sh`, octets non compressés, tels que commités) :
   - fichier du moteur (`vendor-<moteur>-*.js`) : **2 000 000** (Phaser 4.2.1 en pèse 1 684 942) ; pour le moteur 3D
     Babylon.js, **3 500 000** (fonction `plafond_moteur` du script, #372 : 3 022 768 avec le chargeur glTF) ;
-  - tout le reste du JavaScript du build : **500 000** (le quiz, avec React, en pèse 158 545) ;
+  - tout le reste du JavaScript du build : **1 000 000** (500 000 jusqu'au 27/12 ; le quiz, avec React, en pèse 158 545, WorldTrip près de 500 000) ;
   - le dossier entier du build (images, sons, polices compris) : **10 000 000** (WorldTrip : 4,3 Mo, Dévoilement : 3,1 Mo, mesurés le 22/12).
 
   Pourquoi : le build est commité dans le dossier de chaque jeu, le moteur est donc recopié par jeu (sans cache commun

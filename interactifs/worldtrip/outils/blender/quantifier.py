@@ -6,7 +6,9 @@ extension KHR_mesh_quantization (#487).
 
 - Positions en entiers 16 bits non signés : chaque maillage est ramené à sa boîte englobante, et un nœud enfant porte
   la translation et l'échelle qui le remettent en place (un maillage partagé par plusieurs nœuds, une instance, garde
-  un seul jeu de données). Pas = taille de la boîte / 65 535 (4 mm pour 250 m).
+  un seul jeu de données). Pas = plus grand côté de la boîte / 65 535 (4 mm pour 250 m), le même sur les trois axes : une
+  échelle par axe fausserait les normales, que glTF multiplie par l'inverse de l'échelle (une arche du pont de pierre, seule
+  dans une boîte étroite, était deux fois trop sombre, #683).
 - Normales en 8 bits signés normalisés ; couleurs par sommet en 8 bits normalisés ; indices en 16 bits si possible.
 - Coordonnées de texture et autres attributs inchangés ; images recopiées telles quelles (partagées par les matières).
 
@@ -127,7 +129,7 @@ def quantifier(chemin):
             continue
         tout = np.concatenate(positions).astype(np.float64)
         bas, haut = tout.min(axis=0), tout.max(axis=0)
-        echelle = np.where(haut > bas, (haut - bas) / 65535.0, 1.0)
+        echelle = np.full(3, (haut - bas).max() / 65535.0 or 1.0)
         remise[m] = (bas, echelle)
         for p in maillage['primitives']:
             attributs = {}

@@ -89,9 +89,9 @@ test('cadre : celui du format, la caméra avance un peu ; un mur la rapproche et
     assert.ok(Math.abs(taille(pres) - taille(large)) < 1e-6);
 });
 
-for (const scene of plansAvecPhoto) {
-    const lieu = lieuDePhoto(scene);
-    test(`${scene.id} : chaque plan a de la place autour de la chambre, près de chaque emplacement`, { skip: lieu ? false : 'terrains absents (hors Git)' }, () => {
+for (const [scene, ambiance] of plansAvecPhoto.flatMap((p) => [...new Set([p.ambiance, 'apres-midi'])].map((a) => [p, a]))) {
+    const lieu = lieuDePhoto(scene, ambiance);
+    test(`${scene.id}, ${ambiance} : chaque plan a de la place autour de la chambre, près de chaque emplacement`, { skip: lieu ? false : 'terrains absents (hors Git)' }, () => {
         for (const e of scene.emplacements) {
             for (const n of [1, 8]) {
                 const p = choisirPlace({ centre: e, n, photographe: PHOTOGRAPHE, ...lieu });

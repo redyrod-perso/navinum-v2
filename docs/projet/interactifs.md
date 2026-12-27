@@ -1728,7 +1728,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   mouvements réduits. Les crans « basse » et « minimale » ne changent pas. Manifeste 0.33.0. **Socle : rien.**
 - **Rendu plus réaliste, partie 3/3 (#520)** : matières de 1880 dans les modèles (pierre de taille des quais, tuiles
   des toits, textures deux fois plus fines avec grain, tous crans) ; eau riche en « haute » (reflets du ciel et des
-  façades, vagues, écume au pied des quais, `src/scene/eau.js`) ; trois ambiances de lumière déclarées par le plan de
+  façades, vagues, écume au pied des quais, `src/scene/eau.js`) ; quatre ambiances de lumière (« Matin rasant », #680, par défaut dans les trois villes de 1880) déclarées par le plan de
   la scène (`ambiances`, `src/logique/ambiance.js`), choisies pour la recette par `?ambiance=`. Pas de KTX2 (gain trop
   faible pour le poids du décodeur). Manifeste 0.34.0. **Socle : rien.**
 
@@ -1901,8 +1901,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   (« 1 · Premiers pas 2/2 », « 2 · Toute la ville 0/2 »). Tests : `tests/fin-niveau.test.js`. Manifeste 0.99.0. **Socle : rien.**
 - **Deux niveaux en progression (#697)** : « 1 · Premiers pas », puis « 2 · Toute la ville », ouvert ville par ville quand les missions du niveau
   d'avant (ordre du manifeste) sont réussies ; carte grisée avec sa raison, sinon. À plusieurs, plus de la moitié des présents doivent l'avoir
-  fini. Après le premier niveau, tous les quartiers sont ouverts dès l'arrivée (remplace la règle de #695). Cinq missions du niveau 2 qui
-  répétaient le niveau 1 sont retirées du jeu de données (à recharger). `?niveau=` passe outre, pour les essais. Tests :
+  fini, ou l'équipe avoir réussi toutes ses missions dans la partie en cours (#702, joueur absent puis revenu compris, manifeste 0.106.0).
+  Après le premier niveau, tous les quartiers sont ouverts dès l'arrivée (remplace la règle de #695). Cinq missions du niveau 2 qui répétaient le niveau 1 sont retirées du jeu de données (à recharger). `?niveau=` passe outre, pour les essais. Tests :
   `tests/fin-niveau.test.js`, `tests/choix-niveau.test.js`. Manifeste 0.103.0. **Socle : rien.**
 - **Recommencer cette ville (#696)** : bouton du menu, confirmé dans un panneau. Efface la progression de la ville ouverte (tous niveaux) dans
   `api.memoire`, ou dans l'attente de l'onglet sans joueur ; autres villes, réglages, XP et médailles gardés. Absent à plusieurs et sur un
@@ -1916,6 +1916,11 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   le joueur le choisit, par morceaux ; la ville se dessine derrière l'écran de chargement, qui s'efface une fois qu'elle répond. Même chose
   à la ville et au niveau suivants. Tests : `tests/entree-visible.test.js`. Manifeste 0.102.0. **Librairie 0.111.0** : `api.boutons`
   (kit, « Boutons « en cours » »), posé aussi sur le portail, l'entrée en partie et la saisie du nom en borne des autres jeux.
+- **Vue nette au loin (#683)** : dans les trois villes, la brume commence à 900 m (`brume` du plan, par cran) et les quartiers éloignés passent en
+  détail sur ordinateur, un par un, après l'entrée ; premier effet retiré si l'image ralentit. Sur téléphone, brume repoussée seulement ;
+  `?lointain=1` essaie le détail. Modèles des trois villes refaits (normales justes) : 27 ressources à publier au déploiement. Tests :
+  `tests/qualite.test.js`, `tests/quartiers.test.js`, `tests/quantifier.test.js`. Manifeste 0.105.0. **Socle : rien** (limite de JavaScript hors
+  moteur relevée à 1 000 000 d'octets).
 - **Lou en équipe (#691)** : à plusieurs, chaque joueur a sa Lou, sur son écran seulement. L'objet trouvé, le lieu vu ou l'objet refusé pour
   l'étape en cours est dans l'état partagé (`trouve`) : l'objectif avance chez tous, et Lou dit grâce à qui. Elle se tait pendant un message
   vocal ou un vote, donne les indices de l'équipe au même prix, et il n'y en a qu'une sur la photo. Coéquipiers allégés dans les crans

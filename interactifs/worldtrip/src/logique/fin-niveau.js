@@ -45,23 +45,25 @@ export const niveauxFinis = ({ declares, voyages }, rang, reussies) => declares.
 /**
  * Ce qui ferme le niveau `id` dans la destination `rang` (#697), en une phrase ; '' : ouvert. Il s'ouvre quand le niveau d'avant (ordre
  * du manifeste) est fini dans cette ville. Rien à finir avant : le premier niveau, un niveau d'avant que le musée ne propose pas, sans
- * mission ici, ou qui n'y change rien. Seul : `reussies`, les missions du joueur. À plusieurs : `equipe`, les niveaux finis ici par chaque
- * joueur présent ; il en faut plus de la moitié.
+ * mission ici, ou qui n'y change rien. Seul : `reussies`, les missions du joueur. À plusieurs, l'un ou l'autre suffit : `faites`, les missions
+ * de l'équipe dans cette partie, contient toutes celles du niveau d'avant (#702 : même pour qui est arrivé en route) ; ou, d'après `equipe`
+ * (les niveaux finis ici par chaque joueur présent), plus de la moitié l'ont fini.
  */
-export function verrouDuNiveau({ declares, proposes, voyages }, id, rang, { reussies = [], equipe = null }) {
+export function verrouDuNiveau({ declares, proposes, voyages }, id, rang, { reussies = [], equipe = null, faites = [] }) {
     const avant = declares[declares.findIndex((n) => n.id === id) - 1];
     const [la, ici] = [voyages.get(avant?.id)?.[rang], voyages.get(id)?.[rang]];
     if (!la?.missions.length || !ici || !proposes.niveaux.some((n) => n.id === avant.id) || !niveauxDifferents([[la], [ici]])) return '';
     const nom = nomCourt(avant.nom);
     const s = (n) => (n > 1 ? 's' : '');
     if (equipe) {
+        if (niveauFini(la, faites)) return '';
         const n = equipe.filter((finis) => finis.includes(avant.id)).length;
         const faut = Math.floor(equipe.length / 2) + 1;
         return n >= faut ? '' : `${n} joueur${s(n)} sur ${equipe.length} ${n > 1 ? 'ont' : 'a'} fini ${nom} : il en faut ${faut}`;
     }
     const total = la.missions.length;
-    const faites = la.missions.filter((m) => reussies.includes(m.id)).length;
-    return faites < total ? `Termine d’abord ${nom} (${faites}/${total} mission${s(total)})` : '';
+    const siennes = la.missions.filter((m) => reussies.includes(m.id)).length;
+    return siennes < total ? `Termine d’abord ${nom} (${siennes}/${total} mission${s(total)})` : '';
 }
 
 /**

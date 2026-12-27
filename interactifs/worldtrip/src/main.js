@@ -664,7 +664,9 @@ async function retrouverMission(etat) {
 const niveauDEssai = () => jeu.niveaux.declares.some((n) => n.id === etatLocal.niveau);
 
 /** Ce qui ferme le niveau `id` dans la ville ouverte (#697), pour ce joueur ou pour l'équipe présente ; '' : ouvert. */
-const verrouIci = (id) => (niveauDEssai() ? '' : verrouDuNiveau(jeu.niveaux, id, jeu.destination, { reussies: reussiesSeul(), equipe: finisDuGroupe(jeu.destination) }));
+const verrouIci = (id) => (niveauDEssai() ? '' : verrouDuNiveau(jeu.niveaux, id, jeu.destination, {
+    reussies: reussiesSeul(), equipe: finisDuGroupe(jeu.destination), faites: faitesEnGroupe() ?? [],
+}));
 
 /** Niveau à montrer et à jouer, d'après la partie de voyage (à plusieurs) ou le choix du joueur (seul). */
 function vueNiveauIci() {
@@ -830,6 +832,7 @@ async function chargerDestination() {
             mobile: etatLocal.mobile,
             reduit: mouvementsReduits(jeu.options, etatLocal.reduit),
             qualite: jeu.options.qualite,
+            lointain: etatLocal.lointain,
             sansVie: etatLocal.sansVie,
             perf: etatLocal.perf,
             ambiance: etatLocal.ambiance,
@@ -855,7 +858,7 @@ async function chargerDestination() {
                 activite(true, performance.now()); // écran du musée (#638) : le joueur attend ; un chargement bloqué ne signale rien
                 chargement.progres(0.5 + f * 0.5, `Chargement du décor : ${Math.round(f * 100)} %`);
             },
-            onIps: (ips, cran) => { if (exploration.ips) exploration.ips.textContent = `${ips.toFixed(0)} i/s · ${cran.nom}`; },
+            onIps: (ips, cran) => { if (exploration.ips) exploration.ips.textContent = `${ips.toFixed(0)} i/s · ${cran.nom}${cran.lointain ? ' · détail au loin' : ''}`; },
             onImage: miseAJourInterface,
         });
         // Déjà « Entrer » (niveau choisi) : on entre ; sinon au clic

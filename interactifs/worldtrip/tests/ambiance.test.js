@@ -2,18 +2,19 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { AMBIANCE_NEUTRE, choisirAmbiance, couleursCiel, lireAmbiance } from '../src/logique/ambiance.js';
+import config from '../vite.config.js';
 import { CRANS, DEBUT_BRUME, decalageBrume, reculMaximal, reculNet } from '../src/logique/qualite.js';
 
 const lirePlan = (ville) => JSON.parse(readFileSync(new URL(`../src/scenes/${ville}/plan.json`, import.meta.url)));
 const marseille = lirePlan('marseille');
 
-test('ambiances de Marseille : trois, déclarées par la configuration, « apres-midi » par défaut', () => {
-    assert.deepEqual(Object.keys(marseille.ambiances), ['apres-midi', 'midi', 'matin']);
-    assert.equal(choisirAmbiance(marseille).nom, 'apres-midi');
+test('ambiances de Marseille : quatre, déclarées par la configuration, « matin-rasant » par défaut (#680)', () => {
+    assert.deepEqual(Object.keys(marseille.ambiances), ['apres-midi', 'midi', 'matin', 'matin-rasant']);
+    assert.equal(choisirAmbiance(marseille).nom, 'matin-rasant');
     assert.equal(choisirAmbiance(marseille, 'matin').nom, 'matin');
     // `?ambiance=` inconnue : celle par défaut (pas d'erreur)
-    assert.equal(choisirAmbiance(marseille, 'nuit').nom, 'apres-midi');
-    assert.equal(choisirAmbiance(marseille, 'constructor').nom, 'apres-midi');
+    assert.equal(choisirAmbiance(marseille, 'nuit').nom, 'matin-rasant');
+    assert.equal(choisirAmbiance(marseille, 'constructor').nom, 'matin-rasant');
     // Chaque ambiance déclarée est complète telle quelle (aucune valeur ramenée aux bornes ni remplacée)
     for (const [nom, a] of Object.entries(marseille.ambiances)) {
         const lue = lireAmbiance(nom, a);
@@ -89,5 +90,50 @@ test('brume plus proche (matin) : le recul net raccourcit, la brume recule davan
         assert.ok(decalageBrume(max, c, 1, matin.brume) >= decalageBrume(max, c, 1), c.nom);
         const debut = c.distance * DEBUT_BRUME * matin.brume + decalageBrume(max, c, 1, matin.brume);
         assert.ok(max < debut, c.nom);
+    }
+});
+
+// Latitude de chaque ville : le soleil du « Matin rasant » (#680) doit y passer un matin de la saison froide
+const VILLES = { bordeaux: 44.84, marseille: 43.3, nantes: 47.22 };
+const rad = Math.PI / 180;
+
+test('« Matin rasant » (#680) : l\'ambiance par défaut des trois villes, l\'après-midi reste disponible', () => {
+    for (const ville of Object.keys(VILLES)) {
+        const plan = lirePlan(ville);
+        assert.equal(choisirAmbiance(plan).nom, 'matin-rasant', ville);
+        assert.equal(choisirAmbiance(plan, 'apres-midi').nom, 'apres-midi', ville);
+        const lue = choisirAmbiance(plan, 'matin-rasant');
+        const { titre, ...a } = plan.ambiances['matin-rasant'];
+        assert.equal(titre, 'Matin rasant');
+        assert.equal(lue.nom, 'matin-rasant', ville);
+        // Rien n'est ramené aux bornes
+        for (const cle of ['hemisphere', 'environnement', 'brume', 'ombres', 'tons']) assert.deepEqual(lue[cle], a[cle], `${ville}, ${cle}`);
+        assert.equal(lue.soleil.intensite, a.soleil.intensite);
+        // Une façade à l'ombre reste lisible : au moins autant de lumière diffuse que l'après-midi
+        const jour = choisirAmbiance(plan, 'apres-midi');
+        assert.ok(lue.hemisphere >= jour.hemisphere && lue.environnement >= jour.environnement, ville);
+    }
+});
+
+test('« Matin rasant » (#680) : soleil bas, à une place où il passe vraiment, un matin d\'octobre à mars', () => {
+    for (const [ville, latitude] of Object.entries(VILLES)) {
+        const [x, y, z] = choisirAmbiance(lirePlan(ville), 'matin-rasant').soleil.direction; // x vers l'est, z vers le sud
+        const hauteur = Math.asin(-y) / rad;
+        assert.ok(hauteur > 15 && hauteur < 30, `${ville} : ${hauteur}°`);
+        assert.ok(x < 0, `${ville} : lumière venue de l'est`);
+        // Déclinaison du soleil pour cette hauteur et cet azimut : -23,4° (décembre) à 0° (équinoxe)
+        const declinaison = Math.asin(Math.sin(latitude * rad) * -y + Math.cos(latitude * rad) * z) / rad;
+        assert.ok(declinaison > -23.4 && declinaison < 0, `${ville} : ${declinaison}°`);
+    }
+});
+
+test('build : chaque ville retrouve toutes ses ambiances, les communes n\'étant gardées qu\'une fois', () => {
+    const notice = config.plugins.find((p) => p.name === 'worldtrip-sans-notice');
+    const livrer = (ville) => JSON.parse(notice.transform(JSON.stringify(lirePlan(ville)), `/src/scenes/${ville}/plan.json`).code);
+    const { ambiances } = livrer('bordeaux');
+    for (const ville of ['marseille', 'nantes']) {
+        const livree = livrer(ville).ambiances;
+        assert.deepEqual(Object.keys(livree), ['matin-rasant'], ville);
+        assert.deepEqual({ ...ambiances, ...livree }, lirePlan(ville).ambiances, ville); // ce que fait src/scenes/index.js
     }
 });

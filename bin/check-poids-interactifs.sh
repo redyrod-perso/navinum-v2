@@ -12,7 +12,8 @@
 #   - MOTEUR_MAX_BABYLON : moteur 3D Babylon.js, #372 (Babylon.js 9.39, imports ciblés : 1,64 Mo sans chargeur de
 #     modèles, 2,98 Mo avec le chargeur glTF de base, 686 Ko une fois compressé ; 4,06 Mo avec tout
 #     @babylonjs/loaders/glTF/2.0, à éviter ; essai du kit le 10/12 : 3 022 768) ;
-# - JS_MAX : tout le reste du JavaScript du build (code du jeu, React…), le plus gros jeu actuel en pèse 158 545 ;
+# - JS_MAX : tout le reste du JavaScript du build (code du jeu, React…) ; 500 000 jusqu'au 27/12, relevé à 1 000 000 par le
+#   porteur (#683) : WorldTrip, avec les plans de ses trois villes, en pèse près de 500 000, et maigrir coûtait plus que servir ;
 # - BUILD_MAX : tout le dossier (pages, scripts, images, sons, polices). Les médias lourds (photos d'œuvres, vidéos)
 #   n'ont pas leur place dans le build : ils viennent de la médiathèque, par la configuration du jeu.
 # Relever une limite = la changer ici, avec la raison, dans une PR relue (et docs/projet/kit-developpeur.md).
@@ -22,7 +23,7 @@ cd "$(dirname "$0")/.." || exit 2
 
 MOTEUR_MAX=2000000
 MOTEUR_MAX_BABYLON=3500000
-JS_MAX=500000
+JS_MAX=1000000
 BUILD_MAX=10000000
 
 # Moteurs reconnus : la même liste que le garde-fou des appels directs (une seule source)
