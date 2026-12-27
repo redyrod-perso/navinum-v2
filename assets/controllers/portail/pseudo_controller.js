@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { api } from '../../portail/navinum.js';
 import { MAX, PAGES, ajouter, effacer, majuscule, valide } from '../../portail/clavier.js';
 
 /*
@@ -97,5 +98,7 @@ export default class extends Controller {
 
     occupe(oui) {
         this.element.setAttribute('aria-busy', String(oui));
+        if (oui) api.boutons.marquer(this.validerTarget);
+        else api.boutons.liberer(this.validerTarget);
     }
 }

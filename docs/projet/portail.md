@@ -287,6 +287,8 @@
     la même page, la présentation déjà ouverte et remplie par le serveur (`data-ouverte`, lisible avant le script) ; la fermer
     mène à l'exposition, devant ce jeu. Rien n'est lancé tant qu'on n'a pas touché « Jouer » : le lancement (`?nv=`) est créé à
     ce moment, comme avant. Sans JavaScript, elle se lit et le dit, sans bouton.
+  - **Appui pris en compte (#689)** : « Jouer », « Reprendre », « Nouvelle partie », les parties à rejoindre et les boutons de connexion passent
+    par `api.boutons.occuper()` : un rond tourne aussitôt, jusqu'à ce que la page s'en aille ; rendu sur une erreur ou au retour arrière.
   - **Clavier** : le focus arrive sur « Jouer » ; Maj + Tab va au texte, que les flèches font défiler ; Échap ferme et rend le
     focus au jeu.
   - **Connexion depuis la présentation** : la popin passe devant ; une fois connecté, on revient à la présentation.

@@ -75,7 +75,7 @@ export default class extends Controller {
                     bouton.type = 'button';
                     bouton.className = 'nv-bouton nv-bouton--large';
                     bouton.textContent = `Continuer avec ${f.libelle}`;
-                    bouton.addEventListener('click', () => this.essayer(async () => api.auth.connecter({ mode: 'oauth', fournisseur: f.nom, invite: await this.inviteDuJeu() })));
+                    bouton.addEventListener('click', () => this.essayer(bouton, async () => api.auth.connecter({ mode: 'oauth', fournisseur: f.nom, invite: await this.inviteDuJeu() })));
                     return bouton;
                 }));
             }
@@ -183,7 +183,7 @@ export default class extends Controller {
     invite(event) {
         event.preventDefault();
         const pseudo = new FormData(event.target).get('pseudo');
-        this.essayer(() => api.auth.connecter({ pseudo }));
+        this.essayer(event.submitter, () => api.auth.connecter({ pseudo }));
     }
 
     /** « Jouer sans badge » : un pseudo, tapé au clavier de l'écran. */
@@ -199,14 +199,14 @@ export default class extends Controller {
     compte(event) {
         event.preventDefault();
         const donnees = new FormData(event.target);
-        this.essayer(() => api.auth.connecter({ mode: 'compte', email: donnees.get('email'), motDePasse: donnees.get('motDePasse') }));
+        this.essayer(event.submitter, () => api.auth.connecter({ mode: 'compte', email: donnees.get('email'), motDePasse: donnees.get('motDePasse') }));
     }
 
     /** Inscription courte (#91) : e-mail, mot de passe, pseudo, conditions d'utilisation ; le reste dans « Mon profil ». */
     creer(event) {
         event.preventDefault();
         const donnees = new FormData(event.target);
-        this.essayer(async () => api.auth.creerCompte({
+        this.essayer(event.submitter, async () => api.auth.creerCompte({
             invite: await this.inviteDuJeu(),
             email: donnees.get('email'),
             motDePasse: donnees.get('motDePasse'),
@@ -225,14 +225,22 @@ export default class extends Controller {
         event.currentTarget.href = lien.pathname + lien.search;
     }
 
-    async essayer(action) {
+    /** Bouton en cours jusqu'à ce que la page s'en aille ; rendu sur un échec. Un second appui est ignoré. */
+    async essayer(bouton, action) {
         this.cacher();
         try {
-            await action();
-            this.partir();
+            await api.boutons.occuper(bouton, async () => {
+                await action();
+                await this.partir();
+            }, { texte: 'Connexion…', garder: true });
         } catch (error) {
             this.afficherErreur(error);
         }
+    }
+
+    /** « Retour au jeu ». */
+    rejouer({ currentTarget }) {
+        return api.boutons.occuper(currentTarget, () => this.partir(), { garder: true });
     }
 
     /** Page où revenir : `?retour=` s'il désigne ce site ou un interactif, sinon l'accueil. */

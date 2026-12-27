@@ -218,21 +218,16 @@ export default class extends Controller {
 
     /** Lance le jeu, avec le joueur de l'appareil s'il y en a un ; sinon, le jeu demandera un pseudo. */
     async jouer({ currentTarget: bouton }, nouvelle = false) {
-        if (!this.choisie || bouton.getAttribute('aria-busy') === 'true') return;
-        bouton.setAttribute('aria-busy', 'true');
+        if (!this.choisie || api.boutons.estOccupe(bouton)) return;
         this.erreurTarget.hidden = true;
         try {
-            await api.auth.reprendre().catch(() => null);
-            await ouvrirJeu(this.choisie, { exposition: this.element.dataset.exposition, nouvelle, ouverte: this.partieOuverte });
+            await api.boutons.occuper(bouton, async () => {
+                await api.auth.reprendre().catch(() => null);
+                await ouvrirJeu(this.choisie, { exposition: this.element.dataset.exposition, nouvelle, ouverte: this.partieOuverte });
+            }, { garder: true });
         } catch (error) {
             const { titre, message } = window.NavinumAPI.erreurs.decrire(error);
             this.ecrire(this.erreurTarget, `${titre} : ${message}`);
-            bouton.removeAttribute('aria-busy');
         }
-    }
-
-    /** Page ressortie du cache du navigateur, au retour du jeu : le bouton touché peut resservir. */
-    reposer({ persisted }) {
-        if (persisted) [this.actionTarget, this.nouvelleTarget].forEach((bouton) => bouton.removeAttribute('aria-busy'));
     }
 }

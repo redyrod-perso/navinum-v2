@@ -162,7 +162,12 @@ body.portail {
 .portail-greffe--annonce { cursor: auto; }
 .portail-greffe:hover .portail-greffe-action { text-decoration: underline; text-underline-offset: 3px; }
 .portail-greffe:focus-visible { outline: none; border-radius: var(--nv-rayon-petit); box-shadow: var(--nv-focus); }
-.portail-greffe[aria-busy="true"] { opacity: 0.6; cursor: progress; }
+.portail-greffe[aria-busy="true"] { cursor: progress; }
+/* En cours (#689) : le rond du thème à la place de la flèche */
+.portail-greffe[aria-busy="true"] .portail-greffe-action::after {
+    content: ""; display: inline-block; box-sizing: border-box; width: 1em; height: 1em; margin-inline-start: var(--nv-esp-1); vertical-align: -0.12em;
+    border: 0.16em solid currentColor; border-right-color: transparent; border-radius: 50%; animation: nv-tourne 0.8s linear infinite;
+}
 /* Choix entre plusieurs parties : le texte passe à la ligne, il dit qui attend et depuis quand */
 .portail-joueurs.portail-greffe-choix { grid-template-columns: 1fr; }
 .portail-greffe-choix .portail-joueur-ligne { padding-inline: 0; }
