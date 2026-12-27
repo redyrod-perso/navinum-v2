@@ -212,5 +212,8 @@ test('petits objets (#683) : un réverbère s’efface au loin, jamais un immeub
     assert.ok(tropPetit(0.5, 200));
     assert.ok(!tropPetit(20, 1800), 'un immeuble, au bout de la brume');
     // Au plus une dizaine de pixels à l'écran (1 080 lignes, champ de 0,9 rad)
-    assert.ok((2 * PART_VISIBLE * 1080) / 0.9 < 10);
+    assert.ok((2 * PART_VISIBLE.proche * 1080) / 0.9 < 10);
+    // Quartier éloigné, en détail pour ses façades : une barque s'efface plus tôt, un voilier et les maisons restent
+    assert.ok(tropPetit(3, 400, PART_VISIBLE.loin) && !tropPetit(3, 400));
+    assert.ok(!tropPetit(12, 900, PART_VISIBLE.loin));
 });

@@ -12,6 +12,8 @@
  *
  *   node outils/mesure/parcours.mjs --url http://localhost:8013/ --sortie /tmp/mesures/ordi
  *   node outils/mesure/parcours.mjs --url … --largeur 812 --hauteur 375 --densite 3 --mobile --qualite basse
+ *   … --libre               sans le plafond de l'écran : ce que la carte graphique peut donner (#683)
+ *   … --plus '&lointain=0'   paramètres de la page en plus (ici : quartiers éloignés en allégé)
  *
  * Vérifiez le champ `rendu` du résultat : la carte graphique qui a rendu (jamais SwiftShader, le rendu logiciel ;
  * docs/projet/kit-developpeur.md, « Mesurer un rendu 3D »).

@@ -48,7 +48,7 @@ import {
 } from '../logique/ferry.js';
 import { eclat, homothetie, monumentDeSilhouette, opacitePied, silhouette } from '../logique/lointain.js';
 import {
-    DELAI_LOINTAIN, ajouterLointain, lireQuartiers, obstaclesFermes, passagesVers, planAffichage, quartierDe, quartiersEnDetail, tropPetit,
+    DELAI_LOINTAIN, PART_VISIBLE, ajouterLointain, lireQuartiers, obstaclesFermes, passagesVers, planAffichage, quartierDe, quartiersEnDetail, tropPetit,
 } from '../logique/quartiers.js';
 import {
     HAUTEUR_TETE, VITESSE as VITESSE_LOU, arreterGuide, faireGeste, guider, montrerDirection, nouveauCompagnon, pasCompagnon,
@@ -282,7 +282,7 @@ export async function creerMonde(canvas, {
         const c = camera.position;
         for (const n of eloignables) {
             const p = n.position;
-            const enVue = !horsDeVue(Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z), camera.maxZ);
+            const enVue = !horsDeVue(Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z), porteeProche());
             if (enVue !== n.isEnabled(false)) n.setEnabled(enVue);
         }
         const enVue = detaillables.filter((h) => h.racine.isEnabled(false));
@@ -576,8 +576,13 @@ export async function creerMonde(canvas, {
         rendu.recevoir(conteneur.meshes);
         teinterReflet(conteneur.materials);
         eau.ajouter(conteneur.meshes);
-        await Promise.all(conteneur.meshes.filter((m) => m.material && m.getTotalVertices() > 0)
-            .map((m) => m.material.forceCompilationAsync(m).catch(() => {})));
+        // Quelques maillages par image (#683) : tout d'un coup, un quartier figeait l'image une cinquantaine de millisecondes
+        const aCompiler = conteneur.meshes.filter((m) => m.material && m.getTotalVertices() > 0);
+        for (let i = 0; i < aCompiler.length; i += PAR_LOT) {
+            await Promise.all(aCompiler.slice(i, i + PAR_LOT).map((m) => m.material.forceCompilationAsync(m).catch(() => {})));
+            if (arrete) return;
+            await souffler();
+        }
         if (arrete) return;
         for (const m of conteneur.materials) {
             if (!estEau(m)) {
@@ -605,12 +610,13 @@ export async function creerMonde(canvas, {
     /** Petits objets des quartiers en détail (#683, tropPetit()) : invisibles de loin, un appel de dessin de moins chacun. */
     const trierPetits = () => {
         const c = camera.position;
-        for (const d of Object.values(decorQuartiers)) {
+        for (const [id, d] of Object.entries(decorQuartiers)) {
             if (d.montre !== 'detail' || !d.detail) continue;
+            const part = voulus.has(id) ? PART_VISIBLE.proche : PART_VISIBLE.loin;
             for (const m of d.detail.meshes) {
                 if (!m.getTotalVertices()) continue;
                 const { centerWorld, radiusWorld } = m.getBoundingInfo().boundingSphere;
-                const visible = !tropPetit(radiusWorld, Vector3.Distance(centerWorld, c));
+                const visible = !tropPetit(radiusWorld, Vector3.Distance(centerWorld, c), part);
                 if (m.isVisible !== visible) m.isVisible = visible;
             }
         }
@@ -947,7 +953,9 @@ export async function creerMonde(canvas, {
     let reculMax = DISTANCE_MAX;
     const etendue = Math.max(plan.limites.maxX - plan.limites.minX, plan.limites.maxZ - plan.limites.minZ);
     /** Distance d'affichage et début de la brume sans décalage (#525 : décalés quand on recule loin). */
-    let affichage = { distance: 0, debut: 0, decalage: -1 };
+    let affichage = { distance: 0, debut: 0, proche: 0, decalage: -1 };
+    /** Jusqu'où se montrent personnes, véhicules et repères des lieux (m, brumeDe()). */
+    const porteeProche = () => affichage.proche + affichage.decalage;
     const poserBrume = (decalage) => {
         if (Math.abs(decalage - affichage.decalage) < 0.05) return;
         affichage.decalage = decalage;
@@ -1163,7 +1171,7 @@ export async function creerMonde(canvas, {
         placerLointain(maintenant);
         placerAutres(maintenant);
         niveauxDetail();
-        vieVille?.image(maintenant / 1000, camera.position, camera.maxZ);
+        vieVille?.image(maintenant / 1000, camera.position, porteeProche());
         if (effets) {
             const v = 0.25 + 0.2 * Math.sin(maintenant / 600);
             for (const m of eaux) teinteEau.scaleToRef(v, m.emissiveColor);
@@ -1195,7 +1203,7 @@ export async function creerMonde(canvas, {
         }
         const enRoute = ronde.trajet;
         const ici = bateauIci();
-        const loin = Math.hypot(ici.x - camera.position.x, ici.z - camera.position.z) > camera.maxZ + 10;
+        const loin = Math.hypot(ici.x - camera.position.x, ici.z - camera.position.z) > porteeProche() + 10;
         const pas = pasRonde(ronde, ferry, dt, {
             retenue: !enRoute && distance(etat, ferry.embarcaderes[ronde.arret].passeur) < PORTEE_ATTENTE,
             vue: distance(etat, ici) < RECUL_DEMI_TOUR || (!loin && voitureVisible(ici)),
@@ -1344,7 +1352,7 @@ export async function creerMonde(canvas, {
                 const debut = performance.now();
                 recul = reculDepart(5);
                 placer();
-                vieVille?.image(debut / 1000, camera.position, camera.maxZ);
+                vieVille?.image(debut / 1000, camera.position, porteeProche());
                 eau.image(debut / 1000);
                 rendreDepuis(null);
                 await souffler();
@@ -1384,10 +1392,12 @@ export async function creerMonde(canvas, {
         },
         /** Tour d'arrivée en cours (essais) : { ecart, part, cercle }, ou null. */
         get tour() { return arrivee && { ...arrivee.vue, cercle: arrivee.cercle }; },
-        /** Point { x, y, z } du monde → position à l'écran en pixels CSS du canvas, ou null s'il est derrière la caméra. */
+        /** Point { x, y, z } du monde → position à l'écran en pixels CSS du canvas, ou null s'il est derrière la caméra ou trop loin (porteeProche()). */
         projeter(point) {
             const p = projeterBrut(point);
-            return p.derriere ? null : { x: p.x, y: p.y };
+            const c = camera.position;
+            const tropLoin = Math.hypot(point.x - c.x, point.z - c.z) > porteeProche(); // la brume repoussée n'ajoute pas de repères (#683)
+            return p.derriere || tropLoin ? null : { x: p.x, y: p.y };
         },
         /** Un bâtiment cache-t-il ce point { x, y, z } à la caméra ? (src/logique/vue.js) */
         cache: (point) => estCache(camera.position, point, obstaclesCamera),

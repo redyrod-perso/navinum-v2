@@ -98,10 +98,10 @@ test('?lointain= (#683) : détail au loin essayé sur un téléphone, ou retiré
 
 test('brume (#683) : celle de la ville, cran par cran ; sinon, la distance du cran', () => {
     const plan = { vue: 7, brume: { haute: [900, 1800] } };
-    assert.deepEqual(brumeDe(plan, cran('haute')), { debut: 900, distance: 1800 });
-    assert.deepEqual(brumeDe(plan, cran('haute'), 0.7), { debut: 630, distance: 1800 }, 'matin brumeux');
-    assert.deepEqual(brumeDe(plan, cran('minimale')), { debut: 192.5, distance: 385 });
-    assert.deepEqual(brumeDe({}, cran('haute')), { debut: 80, distance: 160 });
+    assert.deepEqual(brumeDe(plan, cran('haute')), { debut: 900, distance: 1800, proche: 1120 });
+    assert.deepEqual(brumeDe(plan, cran('haute'), 0.7), { debut: 630, distance: 1800, proche: 1120 }, 'matin brumeux');
+    assert.deepEqual(brumeDe(plan, cran('minimale')), { debut: 192.5, distance: 385, proche: 385 });
+    assert.deepEqual(brumeDe({}, cran('haute')), { debut: 80, distance: 160, proche: 160 });
     for (const ville of ['bordeaux', 'marseille', 'nantes']) {
         const p = JSON.parse(readFileSync(new URL(`../src/scenes/${ville}/plan.json`, import.meta.url), 'utf8'));
         for (const [nom, [debut, fin]] of Object.entries(p.brume)) {

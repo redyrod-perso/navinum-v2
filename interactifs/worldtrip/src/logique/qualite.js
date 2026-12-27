@@ -98,12 +98,13 @@ export const DEBUT_BRUME = 0.5;
 /**
  * Brume d'une scène pour un cran (m) : { debut, distance }. Une grande ville écrit la sienne, cran par cran (`plan.brume` :
  * { <cran>: [début, fin] }, #683) ; sinon, la distance du cran multipliée par `plan.vue`. `facteur` : part du début gardée par
- * l'ambiance (« matin brumeux »).
+ * l'ambiance (« matin brumeux »). `proche` : distance (m) jusqu'où se montrent personnes, véhicules et repères des lieux ; la brume
+ * repoussée ne la change pas (au-delà, une personne fait un pixel, et les repères de toute la ville encombreraient l'écran).
  */
 export function brumeDe(plan, cranChoisi, facteur = 1) {
     const distance = cranChoisi.distance * (plan.vue ?? 1);
     const [debut, fin] = plan.brume?.[cranChoisi.nom] ?? [distance * DEBUT_BRUME, distance];
-    return { debut: debut * facteur, distance: fin };
+    return { debut: debut * facteur, distance: fin, proche: Math.min(distance, fin) };
 }
 
 /** Le personnage reste à cette part au plus du début de la brume : bien net, même sur une petite scène (#521). */

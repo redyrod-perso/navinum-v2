@@ -45,14 +45,15 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
   glisse le long d'un mur ; il reste sur la place (parapet au sud).
 - **Qualité automatique** : « haute » sur ordinateur, « basse » sur téléphone, puis un cran de moins quand l'image
   tombe sous 30 i/s pendant 3 s (jamais de remontée). Crans : densité de rendu (2 ; 1,5 ; 1 ; 0,75 pixel par pixel
-  CSS, au plus celle de l'écran), distance d'affichage (160 à 55 m, multipliée par `vue` dans une grande scène ; brume à partir de la moitié, #593), effets (eau qui scintille).
+  CSS, au plus celle de l'écran), distance d'affichage (160 à 55 m, multipliée par `vue` dans une grande scène ; brume à partir de la moitié, #593 ; une grande ville écrit la sienne, `brume` du plan, #683), effets (eau qui scintille).
   30 i/s au plus sur téléphone ; rendu suspendu quand l'onglet est caché.
 - **Chargement** : titre et texte d'accueil de la destination (configuration), barre de progression (moteur 3D, puis
   octets reçus des modèles ; un pas par modèle quand le serveur les compresse sans en donner la taille, #385), niveau de difficulté (#574, plus bas), rappel des commandes, « Entrer » une fois prêt. Le moteur (3 Mo) est chargé à la demande
   (`import()`) : l'écran de chargement s'affiche aussitôt.
 - Paramètres d'essai : `?ips` (images par seconde et cran affichés), `?perf=1` (outil de mesure, #520),
   `?ambiance=<nom>` (ambiance de lumière déclarée par le plan de la scène, #520),
-  `?qualite=haute|moyenne|basse|minimale` (l'emporte sur le réglage du menu), `?debug` (`window.worldtrip` : état du
+  `?qualite=haute|moyenne|basse|minimale` (l'emporte sur le réglage du menu), `?lointain=1|0` (quartiers éloignés en détail ou non, quel
+  que soit le cran, #683), `?debug` (`window.worldtrip` : état du
   personnage, de la caméra et du jeu), `?sansvie` (sans la vie de la ville, #494 : mesure de son coût),
   `?tutoriel`, `?tutoriel=plusieurs` ou `?tutoriel=non` (tous les écrans du tutoriel et ses bulles, même déjà vus, ou aucun, #581, #582),
   `?niveau=<id>` (niveau de difficulté du voyage joué seul, sans écran de choix, #555, #574 ; à plusieurs, sans effet).
@@ -2548,7 +2549,7 @@ invisible sur téléphone, où la colline de Notre-Dame-de-la-Garde semblait flo
 - **Limites** : depuis le quai des Belges, le fort Saint-Jean (900 m) se devine à peine sur ordinateur,
   en partie derrière le vapeur à quai, et reste hors de vue sur téléphone. Depuis la
   place aux Huiles, Notre-Dame-de-la-Garde est cachée par les immeubles, pas par la brume. Un quartier à plus de 150 m reste en version
-  allégée (façades unies) : on le voit mieux maintenant. En minimale, la traversée du ferry atteint le budget (200 appels), sans marge.
+  allégée (façades unies) : on le voit mieux maintenant (en détail depuis #683, sauf sur téléphone). En minimale, la traversée du ferry atteint le budget (200 appels), sans marge.
 - **Tests** : `tests/qualite.test.js`, `tests/eau.test.js`, `tests/lointain.test.js`. Manifeste **0.63.0**. Socle et librairie : rien.
 
 Mesures du 24/12, ancienne et nouvelle version en alternance (`parcours.mjs --angle gl --mesure 5`, carte intégrée Intel, 1920 × 1080,
@@ -3224,3 +3225,59 @@ portail ou une page rechargée. `src/logique/position.js` (sans DOM), branché d
 - **Ville suivante, niveau suivant** : l'écran de chargement se montre d'abord, l'ancienne ville est libérée ensuite (`monde.liberer()`).
 - **Poids** : les ambiances de lumière, les mêmes dans les trois villes, ne sont plus qu'une fois dans le build (`vite.config.js`).
 - **Tests** : `tests/entree-visible.test.js`. Manifeste **0.102.0**.
+
+## Vue nette au loin (#683)
+
+Décidé par le porteur (26/12) : le vrai décor se voit au loin, sans ralentir. De la place de la Bourse, on voit le pont de pierre et les
+fenêtres de l'autre rive.
+
+- **Brume par ville et par cran** : `brume` du plan, `{ "haute": [900, 1800], … }` (début et fin, en mètres ; `brumeDe()`, `src/logique/qualite.js`).
+  Un cran absent garde l'ancienne règle (`distance` × `vue`) : c'est le cas de « minimale ». Le bord du décor reste voilé : rien n'apparaît d'un coup.
+- **Personnes, véhicules et repères** gardent leur ancienne portée (1 120 m en haute, 700 m en basse ; `proche` de `brumeDe()`) : plus loin, ils
+  ne feraient qu'un pixel, et les repères de toute la ville encombreraient l'écran.
+- **Quartiers éloignés en détail** (`lointain` du cran : « haute » et « moyenne ») : le jeu commence avec les modèles allégés, comme avant. Trois
+  secondes après l'entrée, les modèles détaillés arrivent un par un, du plus proche au plus lointain (`ajouterLointain()`,
+  `src/logique/quartiers.js`), et seulement quand rien d'autre ne se charge. Leurs matières se compilent quelques maillages par image. Un quartier
+  que la brume voile reste allégé.
+- **Si l'image ralentit** (moins de 28 i/s pendant 3 s), ce détail part le premier, avant le post-traitement et les crans, même en réglage manuel ;
+  sa mémoire est rendue et il ne revient plus (`surveillerDebit()`, `libererDetail()`).
+- **Téléphone** (« basse ») : brume repoussée, détail au loin prévu mais éteint. Pour l'essayer : `?lointain=1`, avec `?ips` pour voir le débit.
+  Pour l'activer pour tous : `lointain: true` dans ce cran (`CRANS`), après avoir relevé son budget.
+- **Ce qui paie le détail** : les matières des personnages et des véhicules sont figées comme celles du décor (1 à 3 ms par image) ; la liste
+  des maillages reflétés par l'eau est refaite quatre fois par seconde, et non à chaque image ; un petit objet (tonneau, réverbère) ne se dessine
+  plus quand il fait moins de quelques pixels, plus tôt dans un quartier éloigné (`tropPetit()`, `PART_VISIBLE`).
+- **Arche sombre du pont de pierre** : `quantifier.py` donnait une échelle différente à chaque axe, ce qui faussait les normales d'un maillage étroit,
+  donc sa lumière. La moitié des maillages de Bordeaux et de Nantes étaient un peu touchés. Une seule échelle pour les trois axes : la lumière est
+  juste partout. Les modèles des trois villes ont été refaits : **27 fichiers à publier au déploiement**.
+
+Mesures du 27/12 (`parcours.mjs --angle gl --mesure 5 --libre`, carte intégrée Intel, 1920 × 1080, haute), avant → après, tout en détail :
+
+| Étape | Images par seconde | Appels de dessin | Triangles |
+|---|---|---|---|
+| Bordeaux, quai de la Bourse | 62,6 → 63,6 | 359 → 395 | 397 k → 438 k |
+| Bordeaux, Quinconces (course) | 74,9 → 93,5 | 231 → 215 | 195 k → 185 k |
+| Bordeaux, Chartrons | 72,4 → 73,8 | 240 → 232 | 193 k → 189 k |
+| Bordeaux, pont de pierre (course) | 55,2 → 55,9 | 321 → 317 | 441 k → 436 k |
+| Bordeaux, La Bastide | 57,2 → 62,3 | 364 → 526 | 326 k → 484 k |
+| Marseille, quai des Belges | 54,5 → 68,0 | 360 → 375 | 368 k → 345 k |
+| Marseille, Canebière (course) | 58,2 → 68,3 | 303 → 294 | 346 k → 339 k |
+| Marseille, halles de Noailles | 58,6 → 60,9 | 243 → 226 | 341 k → 326 k |
+| Marseille, ferry | 67,8 → 86,0 | 423 → 351 | 362 k → 295 k |
+| Nantes, place du Commerce | 58,6 → 69,5 | 455 → 454 | 499 k → 507 k |
+| Nantes, quai de la Fosse (course) | 61,5 → 59,6 | 311 → 531 | 260 k → 516 k |
+| Nantes, Salorges | 57,6 → 80,3 | 302 → 268 | 232 k → 179 k |
+| Nantes, Graslin | 56,8 → 58,9 | 426 → 569 | 392 k → 609 k |
+| Nantes, château | 64,6 → 80,6 | 353 → 336 | 290 k → 280 k |
+
+Le pont, la Fosse et Graslin restent un peu sous 60 i/s sur cette carte ; deux d'entre eux y étaient déjà. À la cadence de l'écran, dans ces trois lieux et aux
+halles de Noailles : 51 à 54 i/s, comme avant (50 à 57), 1 % le plus lent à 23 ms au plus. L'occlusion à l'écran y coûte le plus. Au cran « basse » (812 × 375, densité 3) : 187 appels et
+207 k triangles au plus, pour un budget de 250 et 250 k. Entrée aussi rapide qu'avant, et aucun à-coup nouveau à l'arrivée des quartiers.
+
+- **Tests** : `tests/qualite.test.js`, `tests/quartiers.test.js`, `tests/quantifier.test.js`. Manifeste **0.105.0**. Socle et librairie : rien.
+
+### Recette d'une ville : la vue au loin
+
+1. Écrire `brume` dans le plan, cran par cran ; partir de `[900, 1800]`. La fin vaut au moins 1,5 fois le début, pour un voile progressif.
+2. Regarder depuis les bords de la ville et les lieux dégagés (quais, ponts, places) : si le bout du décor se voit, rapprocher la fin.
+3. Mesurer (`outils/mesure/parcours.mjs`) en « haute » (60 i/s au moins) et en « basse » (budgets de `BUDGETS`) ; trop lourd : rapprocher la brume.
+4. Vérifier l'arrivée des quartiers en marchant et en super course : aucun à-coup de plus qu'avec `?lointain=0`.

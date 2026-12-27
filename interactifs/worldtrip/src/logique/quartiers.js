@@ -25,9 +25,10 @@ export const MARGE_DETAIL = 50;
 export const DELAI_LOINTAIN = 3000;
 /**
  * Un petit objet du décor (tonneau, réverbère, barque) ne se dessine plus quand son rayon fait moins que cette part de sa distance
- * (#683) : quelques pixels à l'écran, mais un appel de dessin chacun.
+ * (#683) : quelques pixels à l'écran, mais un appel de dessin chacun. `loin` : dans un quartier éloigné, montré en détail pour ses
+ * façades ; son modèle allégé n'avait pas ces objets.
  */
-export const PART_VISIBLE = 0.0035;
+export const PART_VISIBLE = { proche: 0.0035, loin: 0.012 };
 /** Distance (m) au bord d'un quartier fermé sous laquelle sa bulle s'affiche. */
 export const DISTANCE_BULLE = 6;
 /** Pas (m) de l'échantillonnage du bord d'un quartier fermé pour trouver ses passages. */
@@ -222,8 +223,8 @@ export function ajouterLointain(p, quartiers, loin, prets, position, occupe = fa
     return { ...p, montrer, charger, fond };
 }
 
-/** Un maillage de rayon `rayon` à `distance` m de la caméra est-il trop petit pour être dessiné (PART_VISIBLE) ? */
-export const tropPetit = (rayon, distance) => rayon < PART_VISIBLE * distance;
+/** Un maillage de rayon `rayon` à `distance` m de la caméra est-il trop petit pour être dessiné ? `part` : une valeur de PART_VISIBLE. */
+export const tropPetit = (rayon, distance, part = PART_VISIBLE.proche) => rayon < part * distance;
 
 /** Octets → « 2,4 Mo » (une décimale, virgule). */
 export const texteMo = (octets) => `${(octets / 1e6).toFixed(1).replace('.', ',')} Mo`;

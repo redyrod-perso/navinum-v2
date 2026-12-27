@@ -1744,7 +1744,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
 - **Alléger un modèle sans wasm** (la CSP interdit le décodeur Draco et meshopt) : `KHR_mesh_quantization`
   (positions en 16 bits, normales et couleurs en 8 bits ; environ deux fois moins lourd) et importez l'extension du
   chargeur (`@babylonjs/loaders/glTF/2.0/Extensions/KHR_mesh_quantization`). Exemple réutilisable :
-  `interactifs/worldtrip/outils/blender/quantifier.py`. Les `.glb` sont en plus compressés au transfert (gzip, zstd).
+  `interactifs/worldtrip/outils/blender/quantifier.py`. Gardez la même échelle sur les trois axes : glTF multiplie les normales par
+  l'inverse de l'échelle, et un maillage étroit serait mal éclairé (#683). Les `.glb` sont en plus compressés au transfert (gzip, zstd).
 - **Une seconde ville par la même chaîne** (Bordeaux, #551) : ce qui change d'une ville à l'autre est une donnée
   (`outils/ign/villes.py`, `quartiers.json`, `1880.json`), jamais une condition dans les scripts. Filet de sécurité :
   la première ville, reconstruite après chaque changement, doit redonner **les mêmes octets** (graine fixe, export
@@ -1803,7 +1804,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   seul fichier : premier chargement plus court, et un morceau modifié ne change que son fichier publié. Montrez en
   détail le morceau du joueur et ses voisins, les autres en version allégée ; chargez une version en arrière-plan,
   compilez ses matières (`material.forceCompilationAsync(mesh)`) avant de la montrer et gardez l'ancienne à l'écran
-  jusque-là : la bascule ne fige pas l'image (exemple : `src/logique/quartiers.js` et `src/scene/monde.js` de
+  jusque-là : la bascule ne fige pas l'image. Compilez-les quelques-unes par image. Les morceaux éloignés peuvent passer en détail eux aussi, un
+  par un, une fois le joueur entré ; c'est la première chose à retirer si l'image ralentit (#683) (exemple : `src/logique/quartiers.js` et `src/scene/monde.js` de
   `interactifs/worldtrip`, #488).
 - **Des milliers d'obstacles** (#488) : rangez-les dans une grille (cases de quelques mètres) et ne testez, à chaque
   pas, que ceux des cases voisines ; bornez aussi la recherche de chemin à une fenêtre autour du départ et de la
