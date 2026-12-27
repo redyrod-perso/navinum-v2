@@ -29,6 +29,7 @@ Librairie JavaScript complète pour interagir avec les APIs Symfony de Navinum. 
 - [Gamification](#gamification)
 - [Avatar du joueur](#avatar-du-joueur)
 - [Multijoueur](#multijoueur)
+- [En-tête commun](#en-tête-commun)
 - [Coins Navinum](#coins-navinum)
 - [Commandes de déplacement](#commandes-de-déplacement)
 - [Accessibilité](#accessibilité)
@@ -469,7 +470,7 @@ n'en est qu'un exemple) :
 | poste | `api.poste` | écran enregistré du musée : session tenue par le serveur, inactivité (voir [Écran du musée](#écran-du-musée)) |
 | rfid | `api.rfid` | badges : réagir au passage d'un badge ; lecteur USB en émulation clavier, Web NFC sur Android (voir [Badges](#badges)) |
 | incidents | `api.incidents` | erreurs de la librairie (API, temps réel) remontées d'elles-mêmes au serveur, groupées et bornées ; `signaler()` pour une erreur du jeu (voir [Remontée des incidents](#remontée-des-incidents-546)) |
-| bandeau | `api.bandeau` | coins Navinum : portail et plein écran à gauche, avatar et panneau du profil à droite (rendu DOM isolé dans `VueCoins`) |
+| bandeau | `api.bandeau` | en-tête commun (accueil, retour, nom, XP, profil), ou les deux coins d'avant 0.114.0 (rendu DOM isolé dans `VueCoins`) |
 | commandes | `api.commandes`, `NavinumAPI.commandes` | clavier et joystick virtuel communs (`nv-joystick`) |
 | accessibilite | `api.accessibilite`, `NavinumAPI.accessibilite` | annonces aux lecteurs d'écran (y compris sous un `<dialog>` modal), focus gardé dans un panneau |
 | boutons | `api.boutons`, `NavinumAPI.boutons` | bouton « en cours » dès l'appui, une image affichée avant le travail (#689) |
@@ -621,6 +622,9 @@ Marquées `@interne` dans la JSDoc : un interactif n'en a pas besoin (il reçoit
 | `api.presence.nombres()` | nombres de la présence, publics (borne comprise) ; jamais d'exception (`disponible: false`) |
 | `api.presence.visibles({ exposition, interactif, recherche })` | visiteurs présents qui se montrent (`cle` pour les inviter, pseudo, avatar, lieux dont `etapes`, `enPartie`), pour un **compte** connecté ; erreurs `NON_IDENTIFIE` (invité compris), `TROP_DE_REQUETES` |
 | `api.bandeau.urlPortail()` | adresse du retour au portail : page de l'exposition du lancement, sinon accueil du portail |
+| `api.bandeau.ecran({ nom, enPartie, retour })` | écran montré par le jeu, pour l'en-tête (0.114.0, voir [En-tête commun](#en-tête-commun)) |
+| `api.bandeau.urlFiche()` | page de ce jeu sur le portail ; sinon `urlPortail()` (0.114.0) |
+| `api.bandeau.retour()` | ce que fait le bouton « retour » de l'en-tête : écran d'avant dans le jeu, sinon `urlFiche()` (0.114.0) |
 | `api.bandeau.urlCredits()` | page des crédits du portail, à la section de ce jeu (#614) ; pour un jeu qui n'affiche pas les coins |
 | `api.bandeau.proposerPseudo(fonction)` | « Choisir un pseudo » dans le panneau du profil d'un visiteur sans joueur (0.105.0) ; `null` pour le retirer |
 | `api.bandeau.retourPortail()` | retour au portail une fois confirmé : appelle `avantPortail` (2 s au plus), puis ouvre `urlPortail()` |
@@ -1351,7 +1355,34 @@ voix.onMessageVocal(({ joueur, moi }) => { if (!moi) journal.ajouter(`Message de
 - Sans le module : `api.sessions.envoyerVocal(groupe, { fichier, duree }, options)`, `lireVocal(url, options)` (Blob),
   `signalerVocal(url, options)`.
 
+## En-tête commun
+
+Depuis 0.114.0 (#704), un jeu affiche le **même en-tête que le portail**, dans le même ordre : **accueil, retour, nom, XP, profil**.
+
+```javascript
+if (config.bandeau !== false) api.bandeau.afficher({ entete: true });   // mêmes autres options que les coins
+api.bandeau.ecran({ enPartie: false, retour: null });                   // choix du niveau : retour à la page du jeu
+api.bandeau.ecran({ enPartie: true, retour: () => choixDuNiveau() });   // en jeu : retour au choix du niveau
+```
+
+- **Nom** : le titre de l'étape (`api.contexte.etape.titre`), sinon le libellé de l'interactif, ou `ecran({ nom })`. Une ligne, il prend la
+  place restante et se termine par « … » ; les lecteurs d'écran ont le nom entier.
+- **Accueil** : `urlPortail()`. **Retour** : un écran en arrière. Écran d'entrée d'une partie (code, salle) → choix de départ ; puis
+  `ecran({ retour })`, fonction du jeu ; sinon, ou si elle rend `false`, la page du jeu sur le portail (`urlFiche()`).
+- **En partie, les deux demandent un appui maintenu** (1,5 s, souris, doigt, Entrée ou Espace) ; ailleurs, un appui suffit. Sans `enPartie`,
+  la librairie le sait par la partie `api.multijoueur` (étape `en_cours`) ; sans partie connue, l'appui maintenu est demandé.
+- **Compte** : XP et avatar, ou « Se connecter » sans joueur. Écran du musée : « Terminer » tant qu'un joueur est en place, ni « Se
+  connecter » ni crédits. Le panneau du profil est celui des [coins](#coins-navinum).
+- **Plein écran** : dans la barre quand la page est couchée, dans le panneau du profil quand elle est debout.
+- **Mise en page** : la barre est fixe. Le jeu commence dessous avec `--nv-entete-place` (60 px, 52 px sur un téléphone couché, encoche
+  comprise) : `padding-top: var(--nv-entete-place)`. La page reçoit `body.nv-avec-entete`. Écrans d'entrée communs : ils laissent la place
+  eux-mêmes ; un jeu qui l'a déjà laissée au-dessus d'eux pose `--nv-entree-haut: 0px`.
+- **Compatibilité** : sans `entete: true`, les deux coins restent, avec leurs règles de mise en page.
+
 ## Coins Navinum
+
+Sans l'option `entete` (jeux construits avant 0.114.0). Le panneau du profil, les notifications et les gains décrits ici valent aussi pour
+l'en-tête commun.
 
 Depuis 0.60.0 (#427), le bandeau laisse la place à **deux coins flottants**, en surimpression : ils ne réservent
 aucune place au jeu, en portrait comme en paysage. L'objet reste `api.bandeau`.

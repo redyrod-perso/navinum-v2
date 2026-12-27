@@ -29,7 +29,7 @@
  * - src/interface/ : écoute du clavier, de la souris et du toucher ; src/ecrans/ : chargement, exploration, panneaux ;
  * - outils/blender/ : scripts qui construisent les modèles public/modeles/*.glb.
  *
- * Navinum n'est joint que par la librairie @navinum/api (configuration, coins Navinum, commandes communes, joueur, mémoire, partie) : aucun
+ * Navinum n'est joint que par la librairie @navinum/api (configuration, en-tête commun, commandes communes, joueur, mémoire, partie) : aucun
  * fetch ni stockage direct. Le carnet, les réglages et les missions sont gardés par api.memoire ; les réponses des
  * missions sont jugées par le serveur (épreuve).
  */

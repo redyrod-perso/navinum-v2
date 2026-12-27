@@ -378,7 +378,7 @@ export class Bandeau {
      * @param {string|null} [ecran.nom] - Nom affiché (par défaut, celui de l'étape, sinon de l'interactif)
      * @param {boolean|null} [ecran.enPartie] - Vrai : accueil et retour demandent un appui maintenu. Par défaut, d'après les parties
      *        `api.multijoueur` de la page ; sans aucune partie, vrai par prudence
-     * @param {(function(): (void|false))|null} [ecran.retour] - Retour à l'écran précédent du jeu (choix du niveau…) ; par défaut, ou
+     * @param {function(): (void|boolean)} [ecran.retour] - Retour à l'écran précédent du jeu (choix du niveau…) ; par défaut, ou
      *        si elle rend `false`, la page du jeu sur le portail
      *
      * @example

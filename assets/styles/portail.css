@@ -401,7 +401,8 @@ button.portail-scene-lien:focus-visible { outline: none; border-radius: var(--nv
     position: fixed; inset: 0; z-index: 11; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0;
     overflow: hidden; background-color: var(--nv-fond); color: var(--nv-texte);
 }
-.portail-presentation[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+/* Une seule colonne, jamais plus large que l'écran : un nom long est coupé, il n'élargit pas la page (#704) */
+.portail-presentation[open] { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
 /* Largeur de ce qui défile sous l'en-tête */
 .portail-presentation { --portail-presentation-largeur: 34rem; }
 .portail-presentation > .portail-presentation-defile {

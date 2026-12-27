@@ -44,7 +44,7 @@ body.nv {
 #root:has(> .quiz-partie) {
     max-width: 560px;
     height: 100dvh;
-    padding: var(--nv-entete-place) calc(var(--nv-esp-3) + env(safe-area-inset-right)) calc(var(--nv-esp-3) + env(safe-area-inset-bottom)) calc(var(--nv-esp-3) + env(safe-area-inset-left));
+    padding: calc(var(--nv-entete-place) + 4px) calc(var(--nv-esp-3) + env(safe-area-inset-right)) calc(var(--nv-esp-3) + env(safe-area-inset-bottom)) calc(var(--nv-esp-3) + env(safe-area-inset-left));
 }
 html:has(.quiz-partie) { overflow: hidden; }
 

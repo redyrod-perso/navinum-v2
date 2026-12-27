@@ -7,6 +7,21 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.114.0] - 2026-12-27
+
+### Added
+- **En-tête commun** (#704) : `api.bandeau.afficher({ entete: true })` remplace les deux coins par une barre en haut de l'écran, la même que
+  sur le portail et dans le même ordre : accueil, retour, nom de l'étape, XP, profil (« Se connecter » sans joueur). Le jeu commence
+  dessous : `--nv-entete-place` (encoche comprise). **Sans l'option, rien ne change** : un jeu déjà construit garde ses deux coins.
+- `api.bandeau.ecran({ nom, enPartie, retour })` : ce que montre le jeu en ce moment. En partie, accueil et retour demandent un appui
+  maintenu ; `retour` ramène à l'écran d'avant dans le jeu, sinon à sa page sur le portail.
+- `api.bandeau.urlFiche()` et `api.bandeau.retour()`.
+- `etape` (`{ id, titre, adresse }`) dans le contexte de lancement.
+
+### Changed
+- Avec l'en-tête, les écrans d'entrée d'une partie (`api.multijoueur.entree`) n'ont plus leur propre bouton « Retour » : celui de l'en-tête
+  revient d'un écran. Thème : `--nv-entree-haut: 0px` quand le jeu a déjà laissé la place de l'en-tête au-dessus d'eux.
+
 ## [0.113.0] - 2026-12-27
 
 ### Added

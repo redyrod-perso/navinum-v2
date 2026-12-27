@@ -270,6 +270,10 @@
   - **Où on la voit** : seule dans la présentation du jeu, à la place des images du jeu ; et dans l'anneau du chemin si
     l'étape n'a pas de scène composée. Sans image d'étape, rien ne change : images 1 à 3 de l'interactif, sinon son logo.
   - Montrée avant la partie : ne pas choisir une image qui donne une réponse.
+- **En-tête commun (#704)** : l'exposition, la présentation d'un jeu et les jeux ont le même, dans le même ordre : accueil, retour, nom, XP,
+  profil. Outils de droite dans `templates/portail/_entete_outils.html.twig` (plein écran, XP, menu, « Terminer », « Se connecter »), pour le gabarit
+  et pour la présentation (`.portail-entete--jeu`, dans la fenêtre : celui de la page est derrière). Le nom tient sur une ligne, coupé par « … » ;
+  le plein écran passe dans le menu du profil quand la page est debout. Dans les jeux : `api.bandeau` (`interactifs.md`).
 - **Présentation d'un jeu (#602)** : `templates/portail/_presentation.html.twig`, contrôleur `portail--presentation`, sur la page
   d'une exposition. Un `<dialog>` modal en plein écran : l'anneau de la scène touchée grandit jusqu'à couvrir l'écran, et se
   referme sur elle (bouton retour, Échap, Précédent). Mouvement réduit : sans animation.
@@ -614,7 +618,7 @@
     les montre.
   - `App\Portail\Licences` donne l'adresse du texte d'une licence connue ; sinon le nom est affiché sans lien.
 - **Plein écran** (#197) : bouton `.portail-plein-ecran` dans l'en-tête (contrôleur Stimulus `portail--plein-ecran`, `api.pleinEcran` de la librairie), affiché seulement
-  si l'appareil le permet (pas sur iPhone) ; le même bouton existe dans le bandeau des jeux.
+  si l'appareil le permet (pas sur iPhone) ; page debout : dans le menu du profil (#704) ; le même bouton existe dans l'en-tête des jeux.
 - **Écran du musée (#128)** : un écran enregistré dans l'admin (`admin.md`, « Postes ») est reconnu par son cookie `navinum_poste`
   (`HttpOnly`, `Secure`, `SameSite=Lax`, sans domaine : jamais envoyé au sous-domaine des interactifs), et par rien d'autre.
   - **Lire le poste** : `App\Service\PosteCourant::pour($request)`, ou `poste_courant()` dans un gabarit ; null sur un écran

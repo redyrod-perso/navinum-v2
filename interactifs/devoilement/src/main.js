@@ -314,7 +314,7 @@ function boutonIcone(icone, attributs) {
 }
 
 /**
- * Écran de jeu (#427, partie 2/4) : le plateau prend la place. Score façon arcade en haut, entre les coins Navinum
+ * Écran de jeu (#427, partie 2/4) : le plateau prend la place. Score façon arcade en haut, sous l'en-tête commun
  * (api.arcade) ; progression sous le plateau ; joueurs et messages dans des places réservées (aucun saut de mise en
  * page) ; pause et son en bas à gauche ; joystick commun en bas à droite (api.commandes).
  */

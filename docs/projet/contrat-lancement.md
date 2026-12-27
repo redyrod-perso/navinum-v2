@@ -37,6 +37,7 @@ Navinum ouvre `<url>?nv=<jeton>` (jeton : 48 caractères hexadécimaux, valable 
 {
   "interactif": { "id": "uuid", "libelle": "Quiz", "version": "1.0.0" },
   "parcours":   { "id": "uuid", "libelle": "…" } | null,
+  "etape":      { "id": "uuid", "titre": "…", "adresse": "/expositions/…/…/…" | null } | null,  // #704 : nom de l'en-tête, page du retour
   "exposition": { "id": "uuid", "libelle": "…", "mode": "en_ligne" | "sur_place" } | null,
   "config":     { "…": "config effective = défauts du schéma ⊕ configuration de l'interactif (admin, #97) ⊕ config du parcours" },
   "medias":     { "<identifiant>": "https://<navinum>/medias/… (images citées par les textes mis en forme de config, #578 ; {} sinon)" },

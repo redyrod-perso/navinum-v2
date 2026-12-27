@@ -17,7 +17,7 @@
  * - src/main.js (ce fichier) : le démarrage et le branchement sur Navinum.
  *
  * Navinum, uniquement par la librairie @navinum/api (aucun fetch ni stockage direct, vérifié par la CI) :
- * configuration (fiches des objets, énigmes sans leurs secrets, vitesse, durée), joueur, coins Navinum (`api.bandeau`),
+ * configuration (fiches des objets, énigmes sans leurs secrets, vitesse, durée), joueur, en-tête commun (`api.bandeau`),
  * commandes communes (`api.commandes` : clavier et joystick, #427), événements de jeu
  * (XP), équipe (`api.multijoueur` : l'hôte crée un groupe privé et partage son code ou son lien, puis lance la
  * partie), positions (`partie.positions`) et signaux (`partie.signaler`), présence, chronomètre commun

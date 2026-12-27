@@ -409,10 +409,10 @@ body > .nv-lecteur { position: fixed; top: 0; left: 0; }
 /* Le même bouton plein écran : dans la barre sur une page couchée, dans le panneau du profil debout */
 .nv-tete .nv-coin--terminer:not([hidden]) ~ .nv-coin--plein-ecran:not([hidden]) { display: grid; }
 @media (orientation: portrait) {
-    .nv-tete .nv-coin--plein-ecran.nv-coin--plein-ecran.nv-coin--plein-ecran { display: none; }
+    .nv-tete .nv-coin.nv-coin--plein-ecran.nv-coin--plein-ecran.nv-coin--plein-ecran.nv-coin--plein-ecran { display: none; }
     .nv-tete:has(.nv-coin--terminer:not([hidden])) .nv-tete__xp { display: none; } /* reste dans le panneau */
 }
-@media (orientation: landscape) { .nv-profil__plein-ecran { display: none; } }
+@media (orientation: landscape) { .nv-profil .nv-profil__plein-ecran { display: none; } }
 /* Écrans communs d'entrée : sous l'en-tête, dont le retour remplace le leur */
 
 /* Panneau du profil, sous l'avatar */

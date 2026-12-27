@@ -178,7 +178,8 @@ partie.commencerElement(rang)             // { element, debut, ecoule } : temps 
 api.multijoueur.partie({ interactif })    // épreuve : demarrer(variante, { epreuve }), verifier(reponse, { element }), indice()
                                           // épreuves enchaînées (#467) : epreuveSuivante(cle), onEpreuve(), terminer() du leader
 partie.regler({ difficulte, figer }) / figerDifficulte() // niveau de la partie (#572) : etat.difficulte { id, figee } ou null
-api.bandeau.afficher() / notifier({ texte, type, icone }) / panneau() / masquer()  // coins Navinum (#427), rendu DOM isolé (VueCoins)
+api.bandeau.afficher({ entete: true }) / ecran({ nom, enPartie, retour }) / notifier({ texte, type, icone }) / panneau() / masquer()
+                                          // en-tête commun (#704) ; sans `entete`, les deux coins de #427. Rendu DOM isolé (VueCoins)
 api.commandes.ecouter({ actif, onAction }) → direction() / onChange() / arreter()   // clavier et joystick communs (#427)
 api.arcade.creer(parent, { vies }) → score(n) / vies(r) ; NavinumAPI.arcade.formaterScore(n) // score arcade (#427)
 api.accessibilite.annoncer(texte) / pieger(panneau, { echap }) → liberer()  // lecteurs d'écran (#454), même sous un <dialog> modal

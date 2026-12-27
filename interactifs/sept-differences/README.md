@@ -26,10 +26,10 @@ npm run dev     # serveur Vite ; /build et /theme sont relayés vers le Navinum 
   sauté s'il n'y a qu'une scène). Places : `x-navinum.joueurs` `{ min: 1, max: 50, seul: true }`, `joueursMax` de
   l'étape les réduit. Borne : le nom du joueur est demandé avant les écrans communs, sauf si un
   joueur est en place sur l'écran du musée (`api.auth.joueurDeBorne()`, #5 : « Rejouer » et « Terminer » à la fin).
-- **Ergonomie téléphone (1.6.0, #427, partie 3/4)** : score façon arcade entre les coins Navinum (« Trouvées 3/7 »,
+- **Ergonomie téléphone (1.6.0, #427, partie 3/4)** : score façon arcade sous l'en-tête commun (#704) (« Trouvées 3/7 »,
   « Temps 1:24 », rouge sous 20 s, « Erreurs 01 » ; `compteurArcade` de `src/logique/partie.js`), une ligne d'annonce
   réservée (aucun saut de mise en page), outils (agrandir, réduire, indice) en boutons-icônes ronds : sous les images
-  en portrait, en bas de la bande des coins à gauche en paysage. Sur téléphone, le titre de la scène n'est lu que par
+  en portrait, en bas d'une bande à gauche en paysage. Sur téléphone, le titre de la scène n'est lu que par
   les lecteurs d'écran pendant la partie. Règles `nv-avec-bandeau` retirées.
 - **Fin de partie (1.14.0)** : les images restent seules 1,5 s, puis le résultat se pose dessus. « Revoir les différences » le
   replie (images, repères et zoom), « Voir mon résultat » le ramène. Sous le résultat, le jeu est `inert`.

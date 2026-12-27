@@ -51,7 +51,7 @@ d'une œuvre (papier, typographie à empattements du système ; champs facultati
 de chaque question), les réponses de grandes étiquettes, minuteur circulaire, anecdote « Le savais-tu ? » après la
 réponse (champ **secret** `anecdote`, révélé avec le verdict), podium de fin (le premier au centre) ; paysage : cartel
 à gauche, réponses à droite. Détails et tailles : `interactifs/quiz/README.md`. **Ergonomie téléphone (1.6.0, #427,
-partie 3/4, maquette validée du 12/12)** : score façon arcade entre les coins Navinum (score, question, rang à
+partie 3/4, maquette validée du 12/12)** : score façon arcade sous l'en-tête commun (score, question, rang à
 plusieurs), temps en barre fine sous le score (à la place de l'anneau), et **places réservées** : le cartel prend la
 place restante (une ligne pour le surtitre, l'œuvre et la légende, l'énoncé coupé à 3 lignes), quatre réponses de
 hauteur fixe (2 lignes au plus ; 3 en 2 × 2 en paysage, l'une sous l'autre sous 700 px), une zone de retour toujours là
@@ -60,8 +60,10 @@ de l'image (mêmes dimensions) ou la place libre sous l'énoncé : après la ré
 Longueurs limitées par le schéma : énoncé 150 caractères, réponse 60.
 - Lobby multi-joueurs en temps réel (Mercure)
 - Sélection de thème
-- **Coins Navinum** (#427, autrefois bandeau #150, `api.bandeau`) : portail et plein écran en haut à gauche, avatar en
-  haut à droite (panneau du profil : XP, médailles, notifications du groupe ; « Mon profil » ouvre une popin au-dessus
+- **En-tête commun** (#704, `api.bandeau.afficher({ entete: true })`, à la place des deux coins de #427), dans tous les jeux et comme sur le
+  portail : accueil, retour, nom de l'étape (`etape.titre` du lancement), XP, avatar ou « Se connecter ». Le retour va à l'écran d'avant : jeu →
+  choix du niveau (WorldTrip, seul) → page du jeu → exposition ; pendant une partie, accueil et retour demandent un appui maintenu. Un jeu
+  construit avec une librairie plus ancienne garde ses deux coins. Avatar (panneau du profil : XP, médailles, notifications du groupe ; « Mon profil » ouvre une popin au-dessus
   du jeu, #542 ; « Crédits » ouvre la page des crédits du portail dans un nouvel onglet, #614) ; le score est affiché par le jeu (façon
   arcade, `api.arcade`) ; réglage `bandeau` (booléen, vrai par défaut) dans le manifeste du quiz et des 7 différences pour le
   désactiver. Le quiz (#234) et les 7 différences activent le thème sur `<body class="nv">`.
@@ -880,9 +882,9 @@ sources React + Vite dans `interactifs/sept-differences/` (`npm run build`, voir
 construit : React est embarqué par Vite (plus d'unpkg ni de Babel dans le navigateur), la librairie et le thème restent
 servis par Navinum. La CI reconstruit et vérifie que le build publié correspond aux sources.
 
-- **Ergonomie téléphone** (1.6.0, #427, partie 3/4) : score façon arcade entre les coins Navinum (trouvées, temps qui
+- **Ergonomie téléphone** (1.6.0, #427, partie 3/4) : score façon arcade sous l'en-tête commun (trouvées, temps qui
   rougit sous 20 s, mauvais clics), une ligne d'annonce réservée (aucun saut quand un résultat s'affiche), outils (zoom,
-  indice) en boutons-icônes ronds : sous les images en portrait, dans la bande des coins à gauche en paysage. Le titre de
+  indice) en boutons-icônes ronds : sous les images en portrait, dans une bande à gauche en paysage. Le titre de
   la scène n'est plus affiché pendant la partie sur téléphone (il reste lu par les lecteurs d'écran).
 - **Écran de fin** (1.8.0, #453) : posé sur les images depuis la 1.14.0, après 1,5 s où elles restent seules ; « Revoir les
   différences » le replie (images et repères, zoom), « Voir mon résultat » le ramène (pas de
@@ -1152,8 +1154,8 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
 
 - **Ergonomie téléphone** (0.14.0, #427, partie 4/4) : déplacement par les commandes communes (`api.commandes`) ; le
   joystick du thème est placé par le jeu dans la salle, en bas à droite (la colonne d'actions reste libre) ;
-  « Examiner » passe en bas à gauche sur un écran tactile. HUD et « ? » entre les coins Navinum (en portrait,
-  « Objets : 2 / 5 ») ; en paysage, bande des coins à gauche et colonne d'actions sous l'avatar. Commandes propres au
+  « Examiner » passe en bas à gauche sur un écran tactile. HUD et « ? » en haut de la salle, sous l'en-tête commun (en portrait,
+  « Objets : 2 / 5 ») ; en paysage, colonne d'actions à droite. Commandes propres au
   jeu retirées (`src/interface/commandes.js`, `src/monde/commandes.js`).
 
 - Escape game coopératif en vue isométrique (spécifications : #254). **Phase 1** : une salle jouable en solo,
@@ -1278,8 +1280,8 @@ ordinateur). Décrits ci-dessous ; détails dans `interactifs/rangement/README.m
 - **Ergonomie téléphone** (0.9.0, #427, partie 4/4) : la croix de 4 flèches laisse la place au joystick commun
   (`api.commandes`), placé par le jeu dans une zone réservée (à droite des messages et des outils en portrait, colonne
   de droite en paysage) : il ne couvre jamais le plateau. Un pas tout de suite, puis 5 par seconde tant qu'une
-  direction est tenue (`pasImmediat`, testé). Score de l'équipe façon arcade (`api.arcade`) dans l'en-tête, entre les
-  coins Navinum, un seul compteur pour la partie (jeu et pause) ; écrans d'accueil et de fin sous les coins.
+  direction est tenue (`pasImmediat`, testé). Score de l'équipe façon arcade (`api.arcade`) dans l'en-tête du jeu, sous
+  l'en-tête commun, un seul compteur pour la partie (jeu et pause).
 
 - `src/logique/monde.js` : grille, caisses, dockers ; règles de déplacement (marcher, échelles, chute, marche,
   poussée, chute des caisses, caisse lourde à deux dockers dans la seconde, heure du serveur en paramètre).
@@ -1401,7 +1403,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Ergonomie téléphone** (0.7.0, #427, partie 4/4) : déplacement par les commandes communes (`api.commandes`,
   Entrée laissée aux raccourcis du jeu) ; joystick fixe en bas à droite, hors de la scène, masqué pendant un
   panneau ; glisser n'importe où sur la scène tourne la caméra (avant : joystick sous le pouce dans la moitié gauche).
-  Bouton d'action en bas à gauche au toucher ; HUD entre les coins Navinum.
+  Bouton d'action en bas à gauche au toucher ; HUD sous l'en-tête commun (#704).
 - **Courir** (0.25.2, #515) : Maj au clavier ; au toucher, joystick poussé au-delà de 0,6 d'intensité (bouton presque
   à son arrêt), course à pleine vitesse (4,6 m/s contre 2,2 m/s en marche, animation `course`). Avant, l'intensité 1
   du clavier dépassait le seuil du joystick (0,95) : on courait toujours à l'ordinateur, et jamais au doigt sans sortir
@@ -1704,7 +1706,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Affichage façon arcade, partie 1/2 (#513)** : le bloc d'en-tête devient des éléments séparés (variante B de la
   maquette) : titre en grand à l'arrivée seulement (4 s, puis dans le Menu), capsule des compteurs (objets, XP,
   monuments), mission sur une ligne dépliable, pastilles de l'équipe, boutons en icônes seules sur téléphone ;
-  mini-carte en bas à gauche sur ordinateur ; en paysage, colonne des coins Navinum à droite. Tests : `objetsDe()`,
+  mini-carte en bas à gauche sur ordinateur . Tests : `objetsDe()`,
   `xpDuVoyage()`. Manifeste 0.29.0. **Socle : rien.**
 - **Affichage façon arcade, partie 2/2 (#513)** : barre de progression du voyage au bord bas (un segment par mission,
   étiquette « 1/4 », pourcentage sur ordinateur), « +1 » doré sur un compteur qui augmente (contour seul en mouvements

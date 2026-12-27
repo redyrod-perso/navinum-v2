@@ -1,5 +1,5 @@
 /*
- * Écran d'exploration : la scène 3D en plein écran (les coins Navinum flottent en haut), avec par-dessus, en HTML, un
+ * Écran d'exploration : la scène 3D en plein écran (sous l'en-tête commun de Navinum), avec par-dessus, en HTML, un
  * affichage « arcade » en éléments séparés (#513) : le titre de la destination en grand à l'arrivée seulement (4 s, puis
  * dans le Menu), la capsule des compteurs (objets, XP, monuments), la ligne « À faire » dépliable, les
  * pastilles de l'équipe, les boutons « Lou », « Autour de moi », « Carnet », ceux de la voix à plusieurs et « Menu » (icônes seules sur téléphone) ;

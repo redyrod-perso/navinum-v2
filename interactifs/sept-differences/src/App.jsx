@@ -338,7 +338,7 @@ function Jeu({ partie, etat, scene, config, agir, erreur, duPoste, joueurSuivant
 
     const alerte = erreur && <p className="nv-alerte nv-alerte--erreur sd-erreur" role="alert">{erreur}</p>;
 
-    // Écran de jeu (#427, partie 3/4) : score façon arcade entre les coins Navinum, une ligne d'annonce réservée, les
+    // Écran de jeu (#427, partie 3/4) : score façon arcade sous l'en-tête commun, une ligne d'annonce réservée, les
     // deux images, les outils (zoom, indice) en boutons-icônes. Tout tient dans l'écran, sans défilement.
     // Fin de partie : le résultat se pose sur les images, qu'on peut revoir avec leurs repères.
     return (

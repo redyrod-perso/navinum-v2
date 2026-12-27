@@ -70,6 +70,7 @@ permet aux développeurs tiers de créer un interactif sans connaître les déta
 <li><a href="#gamification">Gamification</a></li>
 <li><a href="#avatar-du-joueur">Avatar du joueur</a></li>
 <li><a href="#multijoueur">Multijoueur</a></li>
+<li><a href="#en-t%C3%AAte-commun">En-tête commun</a></li>
 <li><a href="#coins-navinum">Coins Navinum</a></li>
 <li><a href="#commandes-de-d%C3%A9placement">Commandes de déplacement</a></li>
 <li><a href="#accessibilit%C3%A9">Accessibilité</a></li>
@@ -474,7 +475,7 @@ n'en est qu'un exemple) :</p>
 <tr>
 <td>bandeau</td>
 <td><code>api.bandeau</code></td>
-<td>coins Navinum : portail et plein écran à gauche, avatar et panneau du profil à droite (rendu DOM isolé dans <code>VueCoins</code>)</td>
+<td>en-tête commun (accueil, retour, nom, XP, profil), ou les deux coins d'avant 0.114.0 (rendu DOM isolé dans <code>VueCoins</code>)</td>
 </tr>
 <tr>
 <td>commandes</td>
@@ -835,6 +836,18 @@ sont attachés à <code>NavinumAPI</code> quand une colonne « Accès » l'indiq
 <tr>
 <td><code>api.bandeau.urlPortail()</code></td>
 <td>adresse du retour au portail : page de l'exposition du lancement, sinon accueil du portail</td>
+</tr>
+<tr>
+<td><code>api.bandeau.ecran({ nom, enPartie, retour })</code></td>
+<td>écran montré par le jeu, pour l'en-tête (0.114.0, voir <a href="#en-t%C3%AAte-commun">En-tête commun</a>)</td>
+</tr>
+<tr>
+<td><code>api.bandeau.urlFiche()</code></td>
+<td>page de ce jeu sur le portail ; sinon <code>urlPortail()</code> (0.114.0)</td>
+</tr>
+<tr>
+<td><code>api.bandeau.retour()</code></td>
+<td>ce que fait le bouton « retour » de l'en-tête : écran d'avant dans le jeu, sinon <code>urlFiche()</code> (0.114.0)</td>
 </tr>
 <tr>
 <td><code>api.bandeau.urlCredits()</code></td>
@@ -1510,7 +1523,30 @@ en mode borne.</li>
 <li>Sans le module : <code>api.sessions.envoyerVocal(groupe, { fichier, duree }, options)</code>, <code>lireVocal(url, options)</code> (Blob),
 <code>signalerVocal(url, options)</code>.</li>
 </ul>
+<h2>En-tête commun</h2>
+<p>Depuis 0.114.0 (#704), un jeu affiche le <strong>même en-tête que le portail</strong>, dans le même ordre : <strong>accueil, retour, nom, XP, profil</strong>.</p>
+<pre class="prettyprint source lang-javascript"><code>if (config.bandeau !== false) api.bandeau.afficher({ entete: true });   // mêmes autres options que les coins
+api.bandeau.ecran({ enPartie: false, retour: null });                   // choix du niveau : retour à la page du jeu
+api.bandeau.ecran({ enPartie: true, retour: () => choixDuNiveau() });   // en jeu : retour au choix du niveau
+</code></pre>
+<ul>
+<li><strong>Nom</strong> : le titre de l'étape (<code>api.contexte.etape.titre</code>), sinon le libellé de l'interactif, ou <code>ecran({ nom })</code>. Une ligne, il prend la
+place restante et se termine par « … » ; les lecteurs d'écran ont le nom entier.</li>
+<li><strong>Accueil</strong> : <code>urlPortail()</code>. <strong>Retour</strong> : un écran en arrière. Écran d'entrée d'une partie (code, salle) → choix de départ ; puis
+<code>ecran({ retour })</code>, fonction du jeu ; sinon, ou si elle rend <code>false</code>, la page du jeu sur le portail (<code>urlFiche()</code>).</li>
+<li><strong>En partie, les deux demandent un appui maintenu</strong> (1,5 s, souris, doigt, Entrée ou Espace) ; ailleurs, un appui suffit. Sans <code>enPartie</code>,
+la librairie le sait par la partie <code>api.multijoueur</code> (étape <code>en_cours</code>) ; sans partie connue, l'appui maintenu est demandé.</li>
+<li><strong>Compte</strong> : XP et avatar, ou « Se connecter » sans joueur. Écran du musée : « Terminer » tant qu'un joueur est en place, ni « Se
+connecter » ni crédits. Le panneau du profil est celui des <a href="#coins-navinum">coins</a>.</li>
+<li><strong>Plein écran</strong> : dans la barre quand la page est couchée, dans le panneau du profil quand elle est debout.</li>
+<li><strong>Mise en page</strong> : la barre est fixe. Le jeu commence dessous avec <code>--nv-entete-place</code> (60 px, 52 px sur un téléphone couché, encoche
+comprise) : <code>padding-top: var(--nv-entete-place)</code>. La page reçoit <code>body.nv-avec-entete</code>. Écrans d'entrée communs : ils laissent la place
+eux-mêmes ; un jeu qui l'a déjà laissée au-dessus d'eux pose <code>--nv-entree-haut: 0px</code>.</li>
+<li><strong>Compatibilité</strong> : sans <code>entete: true</code>, les deux coins restent, avec leurs règles de mise en page.</li>
+</ul>
 <h2>Coins Navinum</h2>
+<p>Sans l'option <code>entete</code> (jeux construits avant 0.114.0). Le panneau du profil, les notifications et les gains décrits ici valent aussi pour
+l'en-tête commun.</p>
 <p>Depuis 0.60.0 (#427), le bandeau laisse la place à <strong>deux coins flottants</strong>, en surimpression : ils ne réservent
 aucune place au jeu, en portrait comme en paysage. L'objet reste <code>api.bandeau</code>.</p>
 <ul>

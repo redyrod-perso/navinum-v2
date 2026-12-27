@@ -8,7 +8,7 @@ images par seconde avant la suite (multijoueur, bot, missions, enseignants : tic
 - Identifiant : `321b5d33-b5da-446b-9b93-089f113df25a` (build dans `public/interactifs/<id>/`).
 - Moteur 3D : **Babylon.js 9.39.0** (`@babylonjs/core` et `@babylonjs/loaders`, versions exactes), règles du kit
   (`docs/projet/kit-developpeur.md`, « Babylon.js pour la 3D »).
-- Navinum n'est joint que par la librairie `@navinum/api` : configuration, coins Navinum (`api.bandeau`), commandes communes (`api.commandes`), joueur (`api.auth.reprendre()`)
+- Navinum n'est joint que par la librairie `@navinum/api` : configuration, en-tête commun (`api.bandeau`), commandes communes (`api.commandes`), joueur (`api.auth.reprendre()`)
   et mémoire du joueur (`api.memoire` : carnet et réglages). Aucun événement ni gamification au lot 1. Depuis le lot 3
   (#392), une partie solo par mission (`api.multijoueur.partie`), jugée par l'épreuve du serveur, et l'événement
   `mission.terminee` (`api.gamification.evenement`) : XP et médailles par les règles du manifeste.
@@ -1062,9 +1062,8 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
 - **Pastilles de l'équipe** (voyage à plusieurs), sous les boutons (sous la mission en portrait).
 - **Boutons du jeu** (« Lou », « Autour de moi », « Carnet », « Menu ») : icône + libellé sur ordinateur, **icône
   seule sur téléphone** (44 px ; le libellé reste le nom accessible et l'infobulle). Icônes : `src/affichage/icones.js`.
-- **Formats** : téléphone en portrait, capsule entre les coins Navinum, mission sur toute la largeur dessous, boutons
-  en colonne sous l'avatar ; téléphone en paysage, une seule ligne (mission, capsule, boutons) entre la **colonne des
-  coins Navinum (portail, plein écran), restée en haut à gauche** comme dans tous les jeux (#538), et l'avatar ; les
+- **Formats** (#704, voir « En-tête commun ») : téléphone en portrait, ligne « À faire » sous l'en-tête, puis la capsule, boutons en colonne à
+  droite ; téléphone en paysage, une seule ligne (« À faire », capsule, boutons), la capsule dessous sur un petit écran ; les
   boutons de zoom au bord droit, au-dessus du joystick ; ordinateur,
   capsule et boutons libellés en haut, mission sous la capsule, **mini-carte en bas à gauche** comme sur téléphone (le
   rappel des touches passe à sa droite).
@@ -1771,6 +1770,8 @@ téléphone, mais le bouton ne réagissait pas.
   Manifeste **0.41.1**. Socle et librairie : rien.
 
 ## Téléphone en paysage : coins Navinum en haut à gauche pendant le jeu (#538)
+
+> Remplacé par l'en-tête commun (#704) : il n'y a plus de colonne des coins.
 
 Recette du porteur : sur téléphone couché, le portail et le plein écran restent **en haut à gauche, l'un sous
 l'autre**, comme dans tous les jeux (règle commune du thème), au lieu de passer à droite sous l'avatar pendant
@@ -3352,3 +3353,14 @@ Au cran « basse » (812 × 375, densité 3, plafonné par le jeu à 30 images p
 3. Regarder les façades à l'ombre d'abord : trop noires, monter `hemisphere` et `environnement`, pas l'exposition.
 4. Comparer en « haute » et en « basse » (sans ombres portées ni correction tonale), à hauteur d'homme, de haut et vers le lointain.
 5. Ajouter la ville à `VILLES` de `tests/ambiance.test.js` (sa latitude).
+
+## En-tête commun (#704)
+
+L'en-tête du portail (accueil, retour, nom de l'étape, XP, profil) reste affiché dans le jeu (`api.bandeau.afficher({ entete: true })`).
+
+- **Retour**, en se promenant seul : l'écran de **choix du niveau** de la ville, où « Reprendre » ramène au même endroit (`revenirAuChoix()` de
+  `src/main.js` : voyage enregistré, scène quittée). Appui maintenu. À plusieurs, le niveau est celui de l'équipe : le retour ouvre la page du jeu.
+- **Choix du niveau** : un appui ramène à la page du jeu. **Écrans d'entrée** (code, salle) : la librairie revient au choix de départ.
+- **HUD** (`.wt-hud`) : tout commence sous l'en-tête (`--nv-entete-place`), sur toute la largeur. Pendant la séquence du photographe, l'en-tête est
+  caché avec le reste.
+- Manifeste **0.109.0**. Librairie 0.114.0.
