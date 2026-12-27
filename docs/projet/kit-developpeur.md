@@ -1847,6 +1847,9 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
 - **Donner un fond à ses `<dialog>`** (WorldTrip, #710) : sans `background`, le navigateur met le sien, noir ou blanc, hors du thème. Une seule
   fonction ouvre toutes les fenêtres, une seule règle CSS les habille, et un test le vérifie. Volet collé en bas avec un champ de saisie : le
   clavier du téléphone le couvre, le remonter avec `visualViewport`.
+- **Enchaîner dans la même fenêtre** (WorldTrip, #712) : remplacez le contenu du `<dialog>` au lieu de le fermer et de le rouvrir. Mettez le
+  focus au titre, annoncez le nouveau contenu, et ignorez les touchers pendant une demi-seconde : un double toucher répondrait à la question
+  suivante. Un script de test doit attendre ce délai.
 - **Un menu qui ne coupe pas le jeu** (WorldTrip, #709) : une bulle près de son bouton, pas un `<dialog>` modal. Elle se ferme en touchant
   ailleurs, avec Échap ou en rappuyant. Gardez l'ordre de la liste tant qu'elle est ouverte (rien ne bouge sous le doigt), retirez ce qui n'existe
   plus, et ne donnez le focus à ses choix que si elle est ouverte au clavier.

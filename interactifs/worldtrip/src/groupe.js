@@ -73,7 +73,7 @@ const groupe = {
     rebours: null,
     /**
      * Branchements du jeu (main.js) : { destination(), voyage(), limites(), avatar(), tenue() (promesse, #653), apparence(reglages), seul(),
-     * niveau() (niveau de la partie reçu ou changé, #574), niveaux() (identifiants connus), finis(id) (mes niveaux finis, et avec la mission `id`, #697), verrous() (les niveaux finis de l'équipe, ou ses présents, ont changé), suivreNiveau() (le leader a fait passer l'équipe à un autre niveau, #684), entrer(rang), suivre(rang), equipe(), offres() (missions à confier, #503), fin(message), missionFermee() (mission solo dont la partie n'existe plus, #609), mission(m), missionFinie(m), nouvelle({ type, joueur }) (un coéquipier a fait avancer la mission, #691), compagnon() (son nom, ou null), consignes(lignes), voix(etat),
+     * niveau() (niveau de la partie reçu ou changé, #574), niveaux() (identifiants connus), finis(id) (mes niveaux finis, et avec la mission `id`, #697), verrous() (les niveaux finis de l'équipe, ou ses présents, ont changé), suivreNiveau() (le leader a fait passer l'équipe à un autre niveau, #684), entrer(rang), suivre(rang), equipe(), offres() (missions à confier, #503), propositionRetiree(id) (lancée, refusée ou remplacée, #712), fin(message), missionFermee() (mission solo dont la partie n'existe plus, #609), mission(m), missionFinie(m), nouvelle({ type, joueur }) (un coéquipier a fait avancer la mission, #691), compagnon() (son nom, ou null), consignes(lignes), voix(etat),
      * message(titre, texte), lecture() (un coéquipier lit, a fini ou est entré, #581) }.
      */
     jeu: null,
@@ -439,7 +439,7 @@ export const voteEnCours = () => groupe.actif && Boolean(groupe.commun.prets || 
 export async function proposerMission(mission) {
     if (suisLeader()) return lancerMission(mission);
     const moi = membres().find((m) => m.moi);
-    await ecrireCommun((b) => avecProposition(b, mission.id, moi?.nom ?? ''));
+    if (await ecrireCommun((b) => avecProposition(b, mission.id, moi?.nom ?? '')) === 'echec') return 'Vérifie la connexion, puis réessaie.';
     annoncer(`Mission proposée à l’équipe : ${mission.titre}.`);
     return null;
 }
@@ -479,6 +479,9 @@ export function sansAutreIndice() {
     groupe.sansIndice = `${m.rang}:${m.etape}`;
     majConsignes();
 }
+
+/** Le nom du leader, ou null. */
+export const nomDuLeader = () => (groupe.actif ? membres().find((m) => m.leader)?.nom ?? null : null);
 
 /** La mission de l'équipe en cours (pas finie), ou null. */
 export const missionDeLEquipe = () => (groupe.actif && groupe.mission && !groupe.mission.fini ? groupe.mission : null);
@@ -564,6 +567,7 @@ function surCommun(brut) {
         const titre = missionsDuVoyage(groupe.jeu.voyage()).find((m) => m.id === p.mission)?.titre;
         if (titre) annoncer(`${p.par} propose la mission « ${titre} ».`);
     }
+    if (avant.proposition && p?.mission !== avant.proposition.mission) groupe.jeu.propositionRetiree(avant.proposition.mission);
     const trouve = trouvaillesDeLEquipe();
     const nouvelle = nouvelleTrouvaille(trouveAvant, trouve, groupe.partie.etat().moi);
     if (nouvelle) groupe.jeu.nouvelle(nouvelle);

@@ -140,7 +140,7 @@ test('mission proposée, en partie faite : les étapes le disent, et Lou aussi ;
     const faites = dejaFaitPour(ville, feu, { ramasses: ['cle'] });
     assert.deepEqual(faites.map((f) => f?.type ?? null), ['objet', null, null, 'objet']);
     assert.deepEqual(dejaFaitPour(ville, brume, { ramasses: ['cle'] }), [null, null, null], 'endroit inconnu ou moitié faite : rien');
-    const ouvrir = (plus) => ouvrirMission(points[0], feu, { surAccepter() {}, surFermer() {}, ...plus }).racine;
+    const ouvrir = (plus) => ouvrirMission(points[0], feu, { surAccepter() {}, surFermer() {}, ...plus }).panneau.racine;
     const racine = ouvrir({ faites, compagnon: { nom: 'Lou', phrase: 'Tu as trouvé la clé !' } });
     assert.equal(racine.textContent.match(/ · déjà trouvé/g).length, 2);
     assert.equal(racine.querySelector('.wt-etape__bulle').textContent, 'Lou : Tu as trouvé la clé !');

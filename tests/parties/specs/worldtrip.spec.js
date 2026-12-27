@@ -424,16 +424,26 @@ async function accepter(joueur, equipe = [joueur]) {
     for (const j of equipe) await expect.poll(() => j.page.evaluate(() => window.worldtrip.jeu.missions.enCours?.id), { message: `mission en cours chez ${j.pseudo}` }).toBe('etal-de-rosa');
 }
 
-/** Les trois étapes de la mission de Rosa, jusqu'à « Mission réussie » ; `amphore` : à ramasser d'abord. */
+/** Contenu qui vient de changer dans un volet (#712) : les touchers y comptent après une demi-seconde. */
+const lire = (page) => page.waitForTimeout(600);
+
+/** Les trois étapes de la mission de Rosa, jusqu'à « Mission réussie », en deux conversations (#712) ; `amphore` : à ramasser d'abord. */
 async function finirMission(joueur, { amphore = true } = {}) {
     if (amphore) await (await allerVoir(joueur, 'pres-fontaine')).getByRole('button', { name: 'Mettre dans le carnet' }).click();
-    const etapes = [['devant-citrons', /Il n'y gèle presque jamais/], ['etal-poissons', /Sur de la glace pilée/], ['etal-poissons', /amphore/]];
-    for (const [i, [point, reponse]] of etapes.entries()) {
+    const { page } = joueur;
+    const conversation = async (point, touches) => {
         const panneau = await allerVoir(joueur, point);
-        await panneau.getByRole('button', { name: reponse }).click();
-        await panneau.getByRole('button', { name: i < 2 ? 'Étape suivante' : 'Terminer la mission' }).click();
-    }
+        for (const nom of touches) {
+            await expect(panneau.getByRole('button', { name: nom })).toBeVisible();
+            await lire(page);
+            await panneau.getByRole('button', { name: nom }).click();
+        }
+    };
+    // La fiche des citrons suit la question ; la croix les laisse sur l'étal
+    await conversation('devant-citrons', [/Il n'y gèle presque jamais/, 'Voir l’objet', 'Fermer']);
+    await conversation('etal-poissons', [/Sur de la glace pilée/, 'Continuer', /amphore/, 'Terminer la mission']);
     await expect(joueur.page.getByRole('heading', { name: 'Mission réussie' })).toBeVisible();
+    await lire(page);
 }
 
 const continuerLeVoyage = (j) => j.page.getByRole('button', { name: 'Continuer le voyage' }).click();
@@ -544,6 +554,7 @@ test('#677 : visiteur sans compte, un pseudo à la première mission ; tout est 
     await expect(enScene(page)).toBeVisible(); // la promenade continue
     await accepter(); // et il revient
     await panneau.getByLabel('Ton pseudo').fill('Léa');
+    await lire(page);
     await panneau.getByRole('button', { name: 'Jouer' }).click();
     const enCours = () => page.evaluate(() => [window.worldtrip?.jeu.joueur?.pseudo, window.worldtrip?.jeu.missions.enCours?.id]);
     await expect.poll(enCours).toEqual(['Léa', 'gabarrier-decouverte']);

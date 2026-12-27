@@ -61,20 +61,29 @@ export function ouvrirDialogue(point, { surFermer }) {
     return panneau;
 }
 
-/** Fiche d'un objet : nom, dessin, texte ; « Mettre dans le carnet » (la croix : le laisser là). */
-export function ouvrirFiche(point, { surRamasser, surFermer }) {
+/**
+ * Fiche d'un objet : nom, dessin, texte ; « Mettre dans le carnet » (la croix : le laisser là). `dans` et `surPrendre()` (#712) : elle suit une
+ * question posée devant l'objet, dans le même panneau, qui ne se ferme pas de lui-même.
+ */
+export function ouvrirFiche(point, { surRamasser, surFermer, dans = null, surPrendre = null }) {
     const { nom, texte } = point.donnees;
     let pris = false;
     let panneau = null;
     const mettre = el('button', {
         type: 'button',
         class: 'nv-bouton nv-bouton--principal',
-        onclick: () => { pris = true; panneau.fermer(); },
+        onclick: () => {
+            if (surPrendre) return surPrendre();
+            pris = true;
+            return panneau.fermer();
+        },
     }, 'Mettre dans le carnet');
     panneau = ouvrirPanneau({
         titre: nom,
         classe: 'wt-panneau--fiche',
         decrit: 'wt-fiche-texte',
+        dans,
+        annonce: `${nom}. ${texte}`,
         contenu: [
             el('img', { class: 'wt-fiche__dessin', src: imageObjet(point.donnees), alt: '', width: '160', height: '120' }),
             el('p', { id: 'wt-fiche-texte' }, texte),

@@ -101,7 +101,7 @@ test('retour de la connexion : les deux carnets réunis, missions du joueur, mê
 
 test('main.js : mission et objet passent par le pseudo, jamais refusés faute de joueur', () => {
     const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-    assert.match(main, /surAccepter: \(\) => avecJoueur\(/);
+    assert.match(main, /avecJoueur\('Pour jouer cette mission et garder ta progression\.', \(\) => accepterMission\(/);
     assert.match(main, /surRamasser: \(\) => avecJoueur\(/);
     assert.match(main, /if \(!jeu\.garde && !pseudoPossible\(\)\) return 'Les missions/);
 });

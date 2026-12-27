@@ -542,9 +542,13 @@ body:has(:not(.wt-app--chargement) > .wt-jeu:not([hidden])) { overflow: hidden; 
     border-radius: var(--nv-rayon-grand);
     animation: none;
 }
-/* Mouvements réduits (appareil, ou réglage du jeu) : le volet est là tout de suite */
-#app:has(> .wt-jeu--reduit) > .wt-panneau { animation: none; }
-@media (prefers-reduced-motion: reduce) { #app > .wt-panneau { animation: none; } }
+/* Suite de la conversation (#712) : le nouveau contenu glisse dans le volet déjà ouvert ; le titre prend le focus, sans contour (pas une commande) */
+.wt-panneau__corps--suite { animation: wt-suite var(--nv-duree) var(--nv-courbe); }
+@keyframes wt-suite { from { translate: 2.5rem 0; opacity: 0; } }
+.wt-panneau__titre:focus { outline: none; }
+/* Mouvements réduits (appareil, ou réglage du jeu) : le volet et la suite sont là tout de suite */
+#app:has(> .wt-jeu--reduit) > .wt-panneau, #app:has(> .wt-jeu--reduit) .wt-panneau__corps--suite { animation: none; }
+@media (prefers-reduced-motion: reduce) { #app > .wt-panneau, #app .wt-panneau__corps--suite { animation: none; } }
 /* Corps en colonne : une partie du contenu défile seule, le reste est toujours visible */
 :is(.wt-panneau--carnet, .wt-panneau--defile, .wt-panneau--carte) > .wt-panneau__corps { display: flex; flex-direction: column; overflow: hidden; }
 .wt-panneau__sous-titre { margin-block: var(--nv-esp-3) var(--nv-esp-1); font-size: 1.0625rem; line-height: 1.25; }
@@ -812,6 +816,8 @@ label.wt-menu__ligne { cursor: pointer; }
 .wt-etape__question { margin-block: 0 var(--nv-esp-2); font-weight: var(--nv-graisse-forte); }
 .wt-etape__statut:empty { display: none; }
 .wt-etape__statut { margin-bottom: var(--nv-esp-2); }
+.wt-mission__statut { flex: none; }
+.wt-mission__statut > p { margin-block: var(--nv-esp-2) 0; }
 .wt-etape__statut p { margin-block: 0 var(--nv-esp-1); }
 .wt-etape__essaye { opacity: 0.6; flex-wrap: wrap; column-gap: 0.25em; }
 .wt-etape__bravo { font-weight: var(--nv-graisse-forte); color: var(--nv-succes); }

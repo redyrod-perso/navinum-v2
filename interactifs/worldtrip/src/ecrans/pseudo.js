@@ -10,8 +10,9 @@ import { ouvrirPanneau } from './panneau.js';
 /**
  * `propose` : pseudo de départ ; `valider(pseudo)` : promesse, rejetée si le joueur n'a pas pu être créé (`dire(erreur)` : le
  * message) ; `raison` : pourquoi le demander maintenant ; `surCompte()` : « J'ai déjà un compte » ; `surFermer(pret)` : panneau fermé, `pret` si le joueur est là.
+ * `dans` et `surPret()` (#712) : demandé au milieu d'une conversation, dans son panneau ; le joueur là, elle continue au lieu de fermer.
  */
-export function ouvrirPseudo({ propose, raison, valider, dire, surCompte, surFermer }) {
+export function ouvrirPseudo({ propose, raison, valider, dire, surCompte, surFermer, dans = null, surPret = null }) {
     let pret = false;
     let envoi = false;
     let panneau = null;
@@ -40,7 +41,8 @@ export function ouvrirPseudo({ propose, raison, valider, dire, surCompte, surFer
         try {
             await valider(pseudo);
             pret = true;
-            panneau.fermer();
+            if (surPret) await surPret();
+            else panneau.fermer();
         } catch (e) {
             console.warn(e);
             refuser(dire(e));
@@ -53,6 +55,8 @@ export function ouvrirPseudo({ propose, raison, valider, dire, surCompte, surFer
         titre: 'Choisis un pseudo',
         classe: 'wt-panneau--pseudo',
         decrit: 'wt-pseudo-raison',
+        dans,
+        annonce: `Choisis un pseudo. ${raison}`,
         contenu: [
             el('form', { class: 'wt-pseudo', novalidate: true, onsubmit: envoyer },
                 el('label', { class: 'nv-champ wt-pseudo__champ' }, el('span', {}, 'Ton pseudo'), champ), jouer),
@@ -62,10 +66,11 @@ export function ouvrirPseudo({ propose, raison, valider, dire, surCompte, surFer
                 el('button', { type: 'button', class: 'nv-bouton', onclick: () => { if (!envoi) surCompte(); } }, 'J’ai déjà un compte')),
         ],
         focus: jouer,
-        surFermer: () => {
+        surQuitter: () => {
             vue?.removeEventListener('resize', surClavier);
-            surFermer(pret);
+            panneau.racine.style.removeProperty('--wt-clavier');
         },
+        surFermer: () => surFermer(pret),
     });
     // Le clavier rétrécit la partie visible de la page, pas la page : un volet collé en bas serait dessous
     const vue = window.visualViewport;

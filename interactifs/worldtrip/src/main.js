@@ -48,6 +48,7 @@ import {
     accelerer, attenteAuPasseur, bulleFerry, choixEmbarquement, destinationsDepuis, duVehicule, embarquementEnCours, embarquementRefuse,
     issueEmbarquement, lireVehicule, phaseFerry, resteTraversee, texteEnRoute, texteRefus, trajetCommun, traversee, traverseePermise, vueFerry,
 } from './logique/ferry.js';
+import { autreMissionIci, etapeIci, suiteApresEtape, texteDeLaSuite } from './logique/conversation.js';
 import { rappelerActivite, seJoueSeul } from './logique/activite.js';
 import { raccourci } from './logique/ligne.js';
 import { ouvrirFin, texteNiveau } from './ecrans/fin.js';
@@ -122,7 +123,7 @@ import {
 import { SCENES, SCENE_PAR_DEFAUT } from './scenes/index.js';
 import {
     afficherEntree, apresImage, attendusSurPhoto, autresJoueurs, bougerSurPhoto, brancherGroupe, coequipiersVus, brancherVoix, dejaFaitesEnGroupe, direMaLecture, enGroupe, ferryDuGroupe, faitesEnGroupe, horlogeCommune, indiceDeLEquipe, indicesDeLEquipe, lectureDeLEquipe,
-    finisDuGroupe, maCouleur, membres, missionDeLEquipe, missionSuivie, modelesDeLaPhoto, monNom, monRang, monterAuFerry, niveauDuGroupe, niveauPropose, oublierPositions, partagerTrouvailles, partirAuFerry, passerAuFerry, passerAuNiveauEnGroupe,
+    finisDuGroupe, maCouleur, membres, missionDeLEquipe, missionSuivie, modelesDeLaPhoto, monNom, monRang, nomDuLeader, monterAuFerry, niveauDuGroupe, niveauPropose, oublierPositions, partagerTrouvailles, partirAuFerry, passerAuFerry, passerAuNiveauEnGroupe,
     photoDuGroupe, pretAPartir, pretPourPhoto, proposerMission, quitterGroupe, reglerNiveau, relireMission, reprendreGroupe, sansAutreIndice, suisLeader, suivrePhoto, trouvaillesDeLEquipe, veillerAuDepart, voteEnCours,
 } from './groupe.js';
 
@@ -202,6 +203,8 @@ const jeu = {
      */
     etapeOuverte: null,
     finEnAttente: null,
+    /** Mission proposée à l'écran (#712) : { point, mission, vue, bloquee, attend (acceptée, réponse du leader attendue) }, ou null. */
+    offreOuverte: null,
     /** Photo souvenir en préparation (#653) : { mission, tenue (promesse) }, ou null. */
     photo: null,
     /** La séquence du photographe, puis la photo, sont à l'écran (#656). */
@@ -554,6 +557,12 @@ const branchements = {
     },
     lecture: () => majLectures(),
     offres: () => { if (jeu.monde) majBandeau(); },
+    propositionRetiree: (id) => {
+        const offre = jeu.offreOuverte;
+        if (!offre?.attend || offre.mission.id !== id) return;
+        // Lancée, elle arrive par l'état de la partie, parfois un peu après : seulement si rien ne vient
+        setTimeout(() => { if (jeu.offreOuverte === offre) reproposer('Mission pas encore lancée : tu peux la proposer de nouveau.'); }, 2000);
+    },
     /** Un coéquipier a fait avancer la mission (#691) : dit avec l'objectif qui change (annoncerObjectif()). */
     nouvelle: (n) => { jeu.nouvelle = n; },
     compagnon: () => (compagnonPresent(jeu.compagnon.reglage) ? jeu.compagnon.reglage.nom : null),
@@ -610,6 +619,7 @@ const branchements = {
         jeu.debrancherVoix = null;
         jeu.monde.teindre(maTenue());
         sauver();
+        if (jeu.offreOuverte?.attend) reproposer(message); // plus de leader pour répondre
         if (panneauOuvert()) return;
         avantPanneau();
         ouvrirMessage('Voyage à plusieurs', message, { surFermer: apresPanneau });
@@ -1966,13 +1976,15 @@ function majMarques() {
     const [ramasses, decouverts] = [ramassesDe(jeu.carnet, ici()), decouvertsDe(jeu.carnet, ici())];
     if (enGroupe()) partagerTrouvailles(trouvaillesDuJoueur(ici(), jeu.missions, ramasses, decouverts));
     jeu.marques = marquesDeMission(ici(), suiviDesOffres(jeu.missions, faitesEnGroupe()), ramasses, decouverts, trouvaillesDeLEquipe());
+    jeu.etapeOuverte?.vue.suivre(); // le bouton de la suite dit toujours ce qu'il fait (#712)
 }
 
 /**
  * Action qui a besoin d'un joueur (#677) : faite tout de suite s'il y en a un, sinon après « Choisis un pseudo ». Panneau
- * refermé sans pseudo : rien n'est fait, la promenade continue, et la prochaine action le redemande. `raison` : pourquoi.
+ * refermé sans pseudo : rien n'est fait, la promenade continue, et la prochaine action le redemande. `raison` : pourquoi. `dans` (#712) :
+ * panneau de la conversation, où le pseudo est demandé et où `action()` met la suite ; refermé pendant l'attente, rien n'est fait.
  */
-async function avecJoueur(raison, action) {
+async function avecJoueur(raison, action, dans = null) {
     if (jeu.garde || !pseudoPossible()) {
         action();
         return;
@@ -1986,13 +1998,16 @@ async function avecJoueur(raison, action) {
         console.warn(`[${etatLocal.nom}] joueur non retrouvé :`, e);
     }
     // Pendant l'attente : ville quittée, ou autre panneau ouvert
-    if (jeu.monde !== monde || panneauOuvert()) return;
+    if (jeu.monde !== monde || (dans ? !dans.racine.open : panneauOuvert())) return;
     if (jeu.garde) {
         action();
         return;
     }
-    avantPanneau();
+    if (!dans) avantPanneau();
+    jeu.offreOuverte = null;
     ouvrirPseudo({
+        dans,
+        surPret: dans ? async () => { if (jeu.garde) await action(); } : null,
         propose: pseudoPropose(),
         raison,
         valider: async (pseudo) => accueillir(await choisirPseudo(pseudo)),
@@ -2000,7 +2015,7 @@ async function avecJoueur(raison, action) {
         surCompte: () => { jeu.versConnexion = performance.now(); allerAuCompte(voyageAGarder()); },
         surFermer: (pret) => {
             apresPanneau();
-            if (pret && jeu.garde) action();
+            if (pret && jeu.garde && !dans) action();
             else if (!pret) annoncer('Tu peux continuer à te promener.');
         },
     });
@@ -2027,12 +2042,62 @@ async function accueillir({ joueur, memoire }) {
     return true;
 }
 
+/** Mission `mission` proposée par le personnage `point`, dans un nouveau panneau ou à la suite de `dans` ; `erreur` : elle n'a pas pu commencer. */
+function proposer(point, mission, { dans = null, erreur = null } = {}) {
+    const bloque = missionBloquee();
+    const vue = ouvrirMission(point, mission, {
+        bloque,
+        ...dejaFaitDeLOffre(mission),
+        texteAccepter: enGroupe() && !suisLeader() ? 'Proposer à l’équipe' : 'Accepter',
+        erreur, dans,
+        surAccepter: () => {
+            vue.attendre('Un instant…');
+            avecJoueur('Pour jouer cette mission et garder ta progression.', () => accepterMission(point, mission, vue), vue.panneau);
+        },
+        surFermer: () => {
+            jeu.offreOuverte = null;
+            apresPanneau();
+        },
+    });
+    jeu.offreOuverte = { point, mission, vue, bloquee: Boolean(bloque), attend: false };
+}
+
+/** Le panneau de la mission proposée est refait : la réponse n'est pas venue, ou l'équipe a commencé une autre mission. */
+function reproposer(erreur = null) {
+    const { point, mission, vue } = jeu.offreOuverte;
+    if (vue.panneau.racine.open) proposer(point, mission, { dans: vue.panneau, erreur });
+}
+
+/** La mission est acceptée : sa première étape à la suite, si elle se joue ici et maintenant ; sinon le panneau se ferme et Lou part devant. */
+function commencerIci(point, panneau, { guider = true } = {}) {
+    if (!panneau.racine.open) return;
+    const premiere = etapeIci(ici(), point, jeu.missions, carnetIci());
+    jeu.offreOuverte = null;
+    if (premiere) jouerEtape(point, premiere.mission, premiere.etape, panneau);
+    else panneau.fermer(guider ? louDevant : null);
+}
+
+/** Ce que ce joueur et son équipe ont déjà trouvé ici, pour src/logique/conversation.js. */
+const carnetIci = () => ({ ramasses: ramassesDe(jeu.carnet, ici()), decouverts: decouvertsDe(jeu.carnet, ici()), equipe: trouvaillesDeLEquipe() });
+
+/** « J'y vais » : Lou part vers la suite de la mission ; sans elle, rien de plus. */
+function louDevant() {
+    if (!jeu.monde?.compagnon || !missionEnCours() || panneauOuvert()) return;
+    majObjectif(quartiersIci());
+    if (jeu.objectif.cible) ouAller(); // endroit inconnu : elle le dit d'elle-même avec le nouvel objectif
+}
+
 /** « Accepter » : la partie solo de la mission démarre (le serveur prend les étapes de la configuration). */
-async function accepterMission(mission) {
-    // À plusieurs : proposée au leader (lui la lance aussitôt) ; l'état de la partie fait le reste
+async function accepterMission(point, mission, { panneau }) {
+    // À plusieurs : proposée au leader (lui la lance aussitôt) ; l'état de la partie fait le reste (suivreLOffre())
     if (enGroupe()) {
+        const offre = jeu.offreOuverte;
+        if (offre) offre.attend = true;
         const erreur = await proposerMission(mission);
-        if (erreur) branchements.message('Mission non lancée', erreur);
+        if (offre !== jeu.offreOuverte) { // refermée, ou déjà commencée
+            if (erreur && !panneauOuvert()) branchements.message('Mission non lancée', erreur);
+        } else if (erreur) reproposer(erreur);
+        else if (!suisLeader()) offre.vue.attendre(`Mission proposée. ${nomDuLeader() ?? 'Le leader'} peut la lancer ; tu peux fermer en attendant.`);
         return;
     }
     try {
@@ -2041,7 +2106,9 @@ async function accepterMission(mission) {
     } catch (e) {
         console.warn(e);
         await quitterPartie();
-        if (panneauOuvert() || jeu.sessionPerdue) return; // la librairie dit déjà que la session a expiré
+        if (jeu.sessionPerdue) panneau.fermer(); // la librairie dit déjà que la session a expiré
+        else if (panneau.racine.open) proposer(point, mission, { dans: panneau, erreur: e?.code ? erreurs.decrire(e).message : 'Mission non commencée. Vérifie la connexion, puis réessaie.' });
+        if (panneauOuvert() || jeu.sessionPerdue) return;
         avantPanneau();
         const message = e?.code ? erreurs.decrire(e).message : 'Vérifie la connexion, puis reparle au personnage.';
         ouvrirMessage('Mission non commencée', message, { surFermer: apresPanneau });
@@ -2051,6 +2118,7 @@ async function accepterMission(mission) {
     sauver();
     majBandeau();
     annoncer(`Mission acceptée : ${mission.titre}.`); // l'étape : ligne « À faire »
+    commencerIci(point, panneau);
 }
 
 /** Ce que dit le compagnon à l'ouverture d'une étape (#708), d'après l'objectif courant, remis à jour s'il vient de changer. */
@@ -2070,15 +2138,53 @@ function dejaFaitDeLOffre(mission) {
     return { faites, compagnon: phrase ? { nom: jeu.compagnon.reglage.nom, phrase } : null };
 }
 
-/** Étape en cours, jouée au point où elle se trouve ; la dernière réussie, la mission l'est (panneau de réussite). */
-function jouerEtape(point, mission, rang) {
+/**
+ * Étape en cours, jouée au point où elle se trouve ; la dernière réussie, la mission l'est (panneau de réussite). `dans` (#712) : à la suite
+ * de ce panneau. Réussie, la suite y glisse si elle se passe ici (src/logique/conversation.js), sinon le joueur y va.
+ */
+function jouerEtape(point, mission, rang, dans = null) {
     const { essais, indices } = jeu.missions.enCours;
     const aPlusieurs = enGroupe();
     let reussie = false;
+    const suite = () => suiteApresEtape(ici(), point, { mission, rang }, jeu.missions, { ...carnetIci(), fini: Boolean(jeu.finEnAttente) });
+    const finir = (panneau = null) => {
+        if (!aPlusieurs) finirMission(mission, { point, dans: panneau });
+        else if (jeu.finEnAttente) terminerMissionDuGroupe({ point, dans: panneau });
+        else panneau?.fermer(); // le groupe s'est arrêté entre-temps
+    };
+    const surFermer = () => {
+        jeu.etapeOuverte = null;
+        apresPanneau();
+        // À plusieurs, mission de l'équipe finie pendant que le panneau était ouvert : sa réussite maintenant
+        if (aPlusieurs ? jeu.finEnAttente : reussie && rang === mission.etapes.length - 1) finir();
+    };
+    const poursuivre = () => {
+        const { panneau } = vue;
+        // À plusieurs, l'état de la partie peut arriver après le verdict : suivreMissionDuGroupe() rappelle ici
+        const enRetard = aPlusieurs && enGroupe() && !jeu.finEnAttente && jeu.missions.enCours?.id === mission.id && jeu.missions.enCours.etape <= rang;
+        jeu.etapeOuverte.attend = enRetard ? poursuivre : null;
+        if (enRetard) {
+            vue.attendre();
+            return;
+        }
+        const s = suite();
+        if (s.type === 'fiche') {
+            ouvrirFiche(point, { dans: panneau, surFermer, surPrendre: () => { mettreDansLeCarnet(point, { muet: true }); poursuivre(); } });
+        } else if (s.type === 'etape') {
+            jouerEtape(point, s.mission, s.etape, panneau);
+        } else if (s.type === 'fin') {
+            jeu.etapeOuverte = null;
+            finir(panneau);
+        } else panneau.fermer(louDevant);
+    };
     // À plusieurs (#691) : l'objet trouvé par un coéquipier se donne aussi, et un objet refusé l'est pour toute l'équipe
     const equipe = trouvaillesDeLEquipe() ?? RIEN_TROUVE;
     const valeurDe = (id) => `${ici().scene.id}/${id}`;
     const vue = ouvrirEtape(point, mission, rang, {
+        dans,
+        texteSuite: () => texteDeLaSuite(suite()),
+        surSuite: poursuivre,
+        surFermer,
         pnj: pointDe(mission.pnj),
         // Quiz, dialogue : les choix ; collecte : les objets de ce lieu déjà dans le carnet
         reponses: reponsesDeLEtape(mission.etapes[rang], ici(), [...ramassesDe(jeu.carnet, ici()), ...equipe.objets.map((o) => o.id)]),
@@ -2107,16 +2213,6 @@ function jouerEtape(point, mission, rang) {
                 sauver();
             }
             return r;
-        },
-        surFermer: () => {
-            jeu.etapeOuverte = null;
-            apresPanneau();
-            if (aPlusieurs) {
-                // Mission de l'équipe finie pendant que le panneau était ouvert : sa réussite maintenant
-                if (jeu.finEnAttente) terminerMissionDuGroupe();
-                return;
-            }
-            if (reussie && rang === mission.etapes.length - 1) finirMission(mission);
         },
         // Compagnon (#484) : il réagit au verdict (geste dans la scène, phrase dans le panneau) ; à plusieurs (#691), il ne dit que
         // l'indice et sa proposition d'en donner un
@@ -2173,6 +2269,16 @@ function suivreMissionDuGroupe(m) {
         }
     }
     if (jeu.ecran) majBandeau();
+    ouverte?.attend?.();
+    suivreLOffre(m);
+}
+
+/** À plusieurs, mission proposée à l'écran : lancée par le leader, elle continue dans ce panneau ; une autre est lancée, il le dit (#712). */
+function suivreLOffre(m) {
+    const offre = jeu.offreOuverte;
+    if (!m || !offre?.vue.panneau.racine.open) return;
+    if (m.mission.id === offre.mission.id) commencerIci(offre.point, offre.vue.panneau, { guider: offre.attend });
+    else if (!offre.bloquee) reproposer();
 }
 
 /**
@@ -2180,13 +2286,13 @@ function suivreMissionDuGroupe(m) {
  * `mission.terminee` de chacun (XP pour chacun : le serveur reprend l'épreuve, ses étapes et MES indices). Sans
  * quitter la partie de voyage.
  */
-function terminerMissionDuGroupe() {
+function terminerMissionDuGroupe(suite = {}) {
     const attente = jeu.finEnAttente;
     jeu.finEnAttente = null;
     if (!attente) return;
     const { m, gains, refaite, derniere } = attente;
     jeu.missions = { ...jeu.missions, enCours: { id: m.mission.id, etape: m.mission.etapes.length, essais: [], indices: [], e: m.explications, n: m.n } };
-    finirMission(m.mission, { gainsEnvoyes: gains, refaite, rang: m.rang, derniere });
+    finirMission(m.mission, { gainsEnvoyes: gains, refaite, rang: m.rang, derniere, ...suite });
 }
 
 /**
@@ -2195,9 +2301,10 @@ function terminerMissionDuGroupe() {
  * XP et médailles gagnés s'affichent dans le panneau de réussite et les XP restent dans le carnet. `refaite` (#503) : déjà
  * réussie avant, refaite avec l'équipe ; le carnet garde la première fois. `rang` : celui de l'épreuve de l'équipe, ou null seul.
  * `derniere` (#684) : elle termine le niveau (celles de l'équipe à plusieurs, les miennes seul) ; alors seulement, la photo, puis le bilan.
+ * `point`, `dans` (#712) : où s'est jouée la dernière étape, et son panneau si la réussite y prend la suite.
  */
 async function finirMission(mission, {
-    gainsEnvoyes = null, refaite = false, rang = null, derniere = derniereDuNiveau(ici(), reussiesSeul(), mission.id),
+    gainsEnvoyes = null, refaite = false, rang = null, point = null, dans = null, derniere = derniereDuNiveau(ici(), reussiesSeul(), mission.id),
 } = {}) {
     const { monde } = jeu;
     jeu.finEnCours = derniere;
@@ -2213,13 +2320,13 @@ async function finirMission(mission, {
     annoncer([`Mission réussie : ${mission.titre}.`, bravo ? `${jeu.compagnon.reglage.nom} : ${bravo}` : ''].filter(Boolean).join(' '));
     let reussite = null;
     let lue = null; // panneau de réussite refermé
-    if (jeu.monde && !panneauOuvert()) { // ville en chargement (l'équipe change de niveau) : la mission compte, sans panneau
-        avantPanneau();
+    let fermer = null;
+    if (jeu.monde && (dans || !panneauOuvert())) { // ville en chargement (l'équipe change de niveau) : la mission compte, sans panneau
+        if (!dans) avantPanneau();
         jeu.monde.occuper(pointDe(mission.pnj));
-        let fermer = null;
         lue = new Promise((r) => { fermer = r; });
         reussite = ouvrirReussite(mission, pointDe(mission.pnj), {
-            explications, indices, surFermer: () => { apresPanneau(); fermer(); }, compagnon: lou ? { nom: jeu.compagnon.reglage.nom, phrase: bravo } : null,
+            dans, explications, indices, surFermer: () => { apresPanneau(); fermer(); }, compagnon: lou ? { nom: jeu.compagnon.reglage.nom, phrase: bravo } : null,
         });
     } else montrerAvis({ titre: `Mission réussie : ${mission.titre}`, icone: 'drapeau', ouvrir: () => carnet({ onglet: 'missions' }) }); // un autre panneau est ouvert
     const photo = derniere ? prendreLaPhoto(mission) : null; // pendant que le joueur lit la réussite
@@ -2227,7 +2334,9 @@ async function finirMission(mission, {
     const gains = await (gainsEnvoyes ?? signalerFin(mission));
     if (!enGroupe()) await quitterPartie();
     const xp = xpDesGains(gains);
-    reussite?.gains(gains, xp);
+    // La partie de la mission quittée : le même personnage peut en confier une autre, dans ce panneau (jamais d'office)
+    const autre = point && reussite && !derniere && !missionBloquee() ? autreMissionIci(ici(), point, suiviDesOffres(jeu.missions, faitesEnGroupe()), ramassesDe(jeu.carnet, ici())) : null;
+    reussite?.gains(gains, xp, autre && (() => { fermer(); proposer(point, autre, { dans: reussite.panneau }); }));
     if (!refaite) jeu.missions = xpDeMission(jeu.missions, mission.id, xp);
     majCompteurs();
     sauver();
@@ -2594,8 +2703,8 @@ function missionBloquee() {
     return autre ? `Finis d’abord ta mission en cours : « ${autre.titre} ».` : null;
 }
 
-/** « Mettre dans le carnet » : l'objet quitte la scène, le carnet est gardé. */
-function mettreDansLeCarnet(objet) {
+/** « Mettre dans le carnet » : l'objet quitte la scène, le carnet est gardé. `muet` : la conversation continue (#712), le compagnon se tait. */
+function mettreDansLeCarnet(objet, { muet = false } = {}) {
     jeu.carnet = ramasser(jeu.carnet, ici(), objet.id, jeu.complet);
     jeu.monde.retirerObjets(ramassesDe(jeu.carnet, ici()));
     majBandeau(); // compteurs compris ; l'objet de l'étape en cours a pu quitter la scène (étape jouée avec le PNJ de la mission)
@@ -2606,7 +2715,7 @@ function mettreDansLeCarnet(objet) {
     if (!texteConseil('objet') || jeu.options.conseils === false || jeu.conseils.suivi.connait('objet')) {
         montrerAvis({ titre: `Objet trouvé : ${libelle(objet)}`, detail: `Dans ton carnet · ${compteObjets(jeu.carnet, ici()).replace('/', ' sur ')}`, icone: 'objets', ouvrir: () => carnet({ onglet: 'objets' }) });
     }
-    const bravo = enGroupe() ? null : direCompagnon('objet', {}, { spontanee: true });
+    const bravo = muet || enGroupe() ? null : direCompagnon('objet', {}, { spontanee: true });
     annoncer([`${libelle(objet)} : dans ton carnet. Objets trouvés : ${compteObjets(jeu.carnet, ici())}.`, bravo].filter(Boolean).join(' '));
 }
 
@@ -2633,13 +2742,7 @@ function interagir() {
         return;
     }
     if (suite?.offre) {
-        ouvrirMission(point, suite.offre, {
-            bloque: missionBloquee(),
-            ...dejaFaitDeLOffre(suite.offre),
-            texteAccepter: enGroupe() && !suisLeader() ? 'Proposer à l’équipe' : 'Accepter',
-            surAccepter: () => avecJoueur('Pour jouer cette mission et garder ta progression.', () => accepterMission(suite.offre)),
-            surFermer: apresPanneau,
-        });
+        proposer(point, suite.offre);
         return;
     }
     if (point.type === 'pnj') {

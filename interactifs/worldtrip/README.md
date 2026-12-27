@@ -238,7 +238,7 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   (`verifier('2', { element })`) ; l'étape en cours est le score de la partie (une étape réussie = +1). Une réponse fausse
   est grisée (« déjà essayé ») et le PNJ réagit ; « Indice » demande le suivant (`partie.indice(etape)`, `Indice
   (2/3)` ensuite, « Plus d'indice » à la fin). Réussie, l'étape montre « Le savais-tu ? » (l'explication révélée) et
-  « Étape suivante » ; la dernière, « Terminer la mission », puis le panneau **Mission réussie** (bilan « 2 étapes,
+  le bouton de la suite (#712 : « Question suivante », « J'y vais »…) ; la dernière, « Terminer la mission », puis le panneau **Mission réussie** (bilan « 2 étapes,
   1 indice », conclusion du PNJ, explications) et « Continuer le voyage ». La partie est alors quittée.
 - **Où se joue l'étape** : au point de son `emplacement`. Un objet déjà mis dans le carnet a quitté la scène : l'étape
   se joue alors avec le PNJ de la mission. Devant un objet, le panneau a « Lire la fiche », repliée (#575) : la fiche elle-même ne
@@ -382,7 +382,7 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   dans son carnet et envoie **aussitôt** son `mission.terminee` (XP pour chacun, avec SES indices) **sans quitter** la
   partie de voyage. L'envoi nomme son épreuve (`epreuveRang`, rang de l'épreuve de la mission, #481) : celui d'un
   coéquipier hors ligne qui arrive après le lancement de la mission suivante est jugé sur la bonne mission (dans les
-  10 min qui suivent sa fin). Le leader attend quand même le sien avant `epreuveSuivante()`. Panneau d'étape ouvert : la réussite s'affiche à sa fermeture.
+  10 min qui suivent sa fin). Le leader attend quand même le sien avant `epreuveSuivante()`. Panneau d'étape ouvert : la réussite prend sa suite, ou s'affiche à sa fermeture.
 - **Destination suivante** : la sortie propose « Je suis prêt » (`marquerPret()` : `prets: { depuis, noms, a }` dans
   l'état partagé, `a` = premier « prêt », horloge commune). HUD : « Destination suivante : 2/3 prêts » et « Je suis
   prêt ». Le dernier présent prêt fait partir l'équipe (même écriture) ; un joueur parti ne retient personne
@@ -3157,7 +3157,10 @@ Trois champs d'étape, facultatifs et **publics** (jamais plus précis que la co
 6. Réplique du compagnon (`replique`) : pour une étape « trouver » ou « aller voir », elle n'est dite que tant que cela reste à faire ; elle
    peut donc dire « Cherchons… ». Pour une étape sur un objet (`emplacement`), elle est dite devant lui : ne pas y dire d'y aller. Une étape sans
    objet ni lieu : ne rien y supposer « à faire », le jeu ne peut pas le vérifier.
-7. `npm test` relit toutes les étapes ; puis jouer la ville en suivant seulement la ligne, en 360 × 740 et 640 × 360, une fois en prenant
+7. Deux étapes au même endroit, ou « Accepter » puis une question du même personnage : rien à régler, la conversation continue dans le volet
+   (#712). Ne pas écrire « reviens me voir » si la suite se passe ici. `npm test` vérifie qu'aucune mission ne fait toucher deux fois de suite
+   le même personnage ou objet sans avoir à bouger.
+8. `npm test` relit toutes les étapes ; puis jouer la ville en suivant seulement la ligne, en 360 × 740 et 640 × 360, une fois en prenant
    l'objet **avant** d'accepter la mission.
 
 ### Lou sait ce qui est fait (#708)
@@ -3445,3 +3448,27 @@ Les fenêtres étaient noires, à coins carrés : `.wt-panneau` n'avait pas de f
 - **Menu** : une ligne par réglage ou par action ; interrupteurs (`role="switch"`), liste pour la qualité, pastilles pour la couleur.
 - **Pseudo** : écran debout, le volet monte au-dessus du clavier du téléphone (`--wt-clavier`, `visualViewport`).
 - **Tests** : `tests/fenetres.test.js` (aucune fenêtre sans fond ni bordure, croix seule). Manifeste **0.112.0**. Socle et librairie : rien.
+
+## La conversation continue dans la même fenêtre (#712)
+
+Chaque bouton fermait la fenêtre : il fallait retoucher le personnage après « Accepter » et après chaque bonne réponse.
+
+- **Règle** : tant que la suite se passe au même endroit, elle glisse dans le volet déjà ouvert. Rien à régler par ville ni par mission :
+  `src/logique/conversation.js` la déduit de `marquesDeMission()`, la source de la ligne « À faire » et de Lou (#708). Objet déjà trouvé, lieu
+  déjà vu : le personnage passe directement à la suite.
+- **« Accepter »** : le volet reste ouvert pendant l'appel au serveur, puis montre la première étape ; le pseudo, s'il le faut, y est demandé.
+  Mission non commencée (réseau) : l'erreur est dite dans le volet, « Accepter » reste.
+- **Bouton après une bonne réponse** (`texteDeLaSuite()`) : « Question suivante » (« Continuer » vers un objet à donner), « Voir l'objet »,
+  « Terminer la mission », ou « J'y vais » s'il faut bouger : le volet se ferme et Lou part devant ; sans Lou, il se ferme seulement.
+- **Question devant un objet** : sa fiche suit, avec « Mettre dans le carnet », puis la suite ou la réussite.
+- **Mission réussie** : dans le même volet. « Une autre mission » s'ajoute, une fois les XP comptés, si le personnage à qui l'on parle en a une ;
+  jamais ouverte d'office, jamais à la dernière mission du niveau (la photo et le bilan suivent).
+- **La croix** ferme à tout moment ; retoucher le personnage reprend à l'étape en cours.
+- **À plusieurs** : seuls ceux qui ont le volet ouvert voient la suite, chacun à son rythme. « Proposer à l'équipe » : le volet attend le leader
+  et peut se fermer ; lancée, la mission y continue ; refusée, il le dit et redonne le bouton. Le bouton de la suite se met à jour si un
+  coéquipier trouve l'objet entre-temps.
+- **Accessibilité** : au changement de contenu, le focus va au titre et l'étape est annoncée. Les touchers du contenu ne comptent pas pendant
+  0,5 s (`GARDE`), pour qu'un double toucher ne réponde pas sans lire. Pas de glissement avec les mouvements réduits.
+- **Dans le code** : `ouvrirPanneau({ dans })` remplace le contenu du volet `dans` sans le fermer ; `panneau.fermer(apres)`.
+- **Tests** : `tests/conversation.test.js` (toutes les missions de toutes les villes, avec et sans tout trouvé, et une ville fictive).
+  Manifeste **0.113.0**. Socle et librairie : rien.

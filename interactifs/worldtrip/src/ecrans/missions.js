@@ -12,21 +12,22 @@ import { ouvrirPanneau } from './panneau.js';
 /**
  * Mission confiée : « Nouvelle mission », titre, introduction du PNJ, consignes des étapes ; « Accepter » (la croix :
  * plus tard). `bloque` : raison de ne pas pouvoir l'accepter (autre mission en cours, pas de joueur connecté), affichée à
- * la place du bouton. `surAccepter()` est appelé après la fermeture du panneau. `texteAccepter` : à plusieurs, « Proposer à
+ * la place du bouton. `surAccepter()` : le panneau reste ouvert, la suite y glisse (#712) ; `erreur` : la mission n'a pas pu commencer. `texteAccepter` : à plusieurs, « Proposer à
  * l'équipe » (un joueur qui n'est pas le leader). `faites` (#708) : ce qui est déjà fait pour chaque étape (dejaFaitPour()), écrit à côté de sa consigne ;
- * `compagnon` : { nom, phrase } qui le dit, ou null.
+ * `compagnon` : { nom, phrase } qui le dit, ou null. `dans` : panneau à continuer. Rend { panneau, attendre(texte) } : bouton en attente, et pourquoi.
  */
-export function ouvrirMission(point, mission, { bloque = null, texteAccepter = 'Accepter', faites = [], compagnon = null, surAccepter, surFermer }) {
-    let accepte = false;
-    let panneau = null;
+export function ouvrirMission(point, mission, { bloque = null, texteAccepter = 'Accepter', faites = [], compagnon = null, erreur = null, dans = null, surAccepter, surFermer }) {
     const idIntro = 'wt-mission-intro';
     const accepter = bloque ? null : el('button', {
-        type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => { accepte = true; panneau.fermer(); },
+        type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => { if (accepter.getAttribute('aria-disabled') !== 'true') surAccepter(); },
     }, texteAccepter);
-    panneau = ouvrirPanneau({
+    const statut = el('div', { class: 'wt-mission__statut', role: 'status' }, erreur ? el('p', { class: 'nv-alerte nv-alerte--erreur' }, erreur) : null);
+    const panneau = ouvrirPanneau({
         titre: 'Nouvelle mission',
         classe: 'wt-panneau--mission wt-panneau--defile',
         decrit: idIntro,
+        dans,
+        annonce: erreur ?? `Nouvelle mission : ${mission.titre}. ${mission.introduction}`,
         // Les textes défilent seuls (introduction longue, 5 étapes) : les boutons restent visibles
         contenu: [
             el('div', { class: 'wt-defile' },
@@ -37,15 +38,19 @@ export function ouvrirMission(point, mission, { bloque = null, texteAccepter = '
                 el('ol', { class: 'wt-mission__etapes', 'aria-label': `Étapes (${mission.etapes.length})` },
                     mission.etapes.map((e, i) => el('li', {}, e.consigne, faites[i] ? el('span', { class: 'nv-petit nv-doux' }, faites[i].type === 'objet' ? ' · déjà trouvé' : ' · déjà vu') : null))),
                 bloque ? el('p', { class: 'nv-alerte' }, bloque) : null),
+            accepter ? statut : null,
             accepter ? el('div', { class: 'wt-panneau__actions' }, accepter) : null,
         ],
         focus: accepter ?? undefined,
-        surFermer: () => {
-            surFermer();
-            if (accepte) surAccepter();
-        },
+        surFermer,
     });
-    return panneau;
+    return {
+        panneau,
+        attendre(texte) {
+            accepter?.setAttribute('aria-disabled', 'true');
+            statut.replaceChildren(el('p', { class: 'nv-doux' }, texte));
+        },
+    };
 }
 
 /** Image d'un objet donné (collecte) : celle de la médiathèque, sinon le dessin de sa forme. */
@@ -56,11 +61,11 @@ const imageObjet = (objet) => objet.image ?? `images/${objet.forme}.svg`;
  * (`reponses` : src/logique/missions.js `reponsesDeLEtape()` : choix, ou objets portés à donner), les indices déjà
  * révélés et le bouton « Indice ». `essais` : valeurs des réponses déjà essayées (grisées). Appels au serveur :
  * `repondre(valeur)` → { juste, explication } et `demanderIndice()` → { texte, reste } ou null (plus d'indice) ; une
- * erreur (réseau) est dite dans le panneau, sans rien perdre. Étape réussie : le panneau montre l'explication et
- * « Étape suivante » (ou « Terminer la mission »), qui le ferme. `pnj` : le point du personnage de la mission (sa
+ * erreur (réseau) est dite dans le panneau, sans rien perdre. Étape réussie : le panneau montre l'explication et le bouton de
+ * la suite (#712) : `texteSuite()` dit ce qu'il fait (« Question suivante », « J'y vais »…), `surSuite()` le fait. `dans` : panneau à continuer. `pnj` : le point du personnage de la mission (sa
  * réaction à une réponse fausse). Devant un objet, « Lire la fiche » déplie son texte.
  * Collecte : un objet faux est rendu (il reste dans le carnet).
- * Rend { panneau, resolue({ par, texte, explication }), indices(liste) } : à plusieurs (#406), l'étape réglée par un
+ * Rend { panneau, suivre() (la suite a pu changer), attendre() (elle attend l'état de la partie), resolue({ par, texte, explication }), indices(liste) } : à plusieurs (#406), l'étape réglée par un
  * coéquipier (sa réponse et l'explication s'affichent, comme une bonne réponse) et les indices révélés à l'équipe.
  * `compagnon` (#484) : { nom, cout (d'un indice), parole (dite à l'ouverture, #708 : paroleDeLEtape() de
  * src/logique/objectif.js, la `replique` ou ce qui est déjà fait ; null : rien, à plusieurs #691), reagir(juste) } ou null. Sa tête et sa bulle (zone `role="status"`) en haut du
@@ -68,13 +73,14 @@ const imageObjet = (objet) => objet.image ?? `images/${objet.forme}.svg`;
  * et l'indice révélé s'affiche dans sa bulle ; après chaque verdict, `reagir(juste)` rend sa phrase (ou null : il se
  * tait), dite après la réaction du personnage.
  */
-export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indices, repondre, demanderIndice, surFermer, compagnon = null }) {
+export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indices, repondre, demanderIndice, texteSuite, surSuite, surFermer, compagnon = null, dans = null }) {
     const etape = mission.etapes[rang];
     const collecte = etape.type === 'collecte';
     const nomPnj = pnj.donnees.nom;
     const idTexte = 'wt-etape-texte';
-    const derniere = rang === mission.etapes.length - 1;
+    const rangDit = `Étape ${rang + 1} sur ${mission.etapes.length}`;
     let fini = false;
+    let continuer = null; // bouton de la suite, une fois l'étape réussie
     let indiceSuivant = null; // texte du bouton : « Indice », puis « Indice (2/3) »
     const texteIndice = (suite = '') => (compagnon ? `Demander un indice à ${compagnon.nom} · ${compagnon.cout}${suite ? ` ${suite}` : ''}` : `Indice${suite ? ` ${suite}` : ''}`);
     // Compagnon : sa tête et sa bulle, lue par les lecteurs d'écran (« Lou : … »)
@@ -140,12 +146,12 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
     /** Téléphone couché : le verdict est sous les textes, qui défilent. */
     const montrerStatut = () => statut.scrollIntoView?.({ block: 'nearest' });
 
-    /** Étape réussie (par moi, ou par un coéquipier) : l'explication et « Étape suivante ». */
+    /** Étape réussie (par moi, ou par un coéquipier) : l'explication et le bouton de la suite. */
     function reussir(bravo, explication) {
         fini = true;
-        const continuer = el('button', {
-            type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => panneau.fermer(),
-        }, derniere ? 'Terminer la mission' : 'Étape suivante');
+        continuer = el('button', {
+            type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => { if (continuer.getAttribute('aria-disabled') !== 'true') surSuite(); },
+        }, texteSuite());
         statut.replaceChildren(...[
             el('p', { class: 'wt-etape__bravo' }, bravo),
             explication ? el('div', { class: 'wt-etape__savais' },
@@ -153,6 +159,7 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
         ].filter(Boolean));
         choix.replaceChildren();
         actions.replaceChildren(continuer);
+        panneau.garder(); // un double toucher sur la réponse ne saute pas l'explication
         montrerStatut();
         continuer.focus();
     }
@@ -220,11 +227,13 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
         titre: libelle(point),
         classe: 'wt-panneau--etape',
         decrit: idTexte,
+        dans,
+        annonce: `${rangDit}. ${etape.texte}`,
         contenu: [
             el('div', { class: 'wt-etape__textes' },
-                enTete,
                 el('p', { class: 'wt-etape__titre nv-petit' },
-                    el('strong', {}, mission.titre), ` · Étape ${rang + 1}/${mission.etapes.length} · ${etape.consigne}`),
+                    el('strong', {}, rangDit), ` · ${mission.titre} · ${etape.consigne}`),
+                enTete,
                 texte,
                 fiche,
                 encart,
@@ -232,14 +241,16 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
             el('div', { class: 'wt-etape__commandes' }, choix, actions),
         ],
         focus: boutons.find((b) => !b.disabled) ?? boutonIndice,
-        surFermer: () => {
-            clearTimeout(minuterieLou);
-            surFermer();
-        },
+        surQuitter: () => clearTimeout(minuterieLou),
+        surFermer,
     });
     louDit(compagnon?.parole, 300);
     return {
         panneau,
+        suivre() {
+            if (continuer && continuer.textContent !== texteSuite()) continuer.textContent = texteSuite();
+        },
+        attendre: () => continuer?.setAttribute('aria-disabled', 'true'),
         resolue({ par, texte: reponse, explication }) {
             if (fini) return;
             const quoi = collecte ? 'a donné' : 'a répondu';
@@ -283,9 +294,10 @@ function contenuGains(gains, xp) {
 /**
  * Mission réussie : conclusion du PNJ, « Le savais-tu ? » (explications révélées), « n étapes, k indices », XP et
  * médailles gagnés (arrivent après l'ouverture : `gains(g, xp)` du retour, g = réponse de Navinum ou null) et
- * « Continuer le voyage ». Rend { panneau, gains(g, xp) }.
+ * « Continuer le voyage ». Rend { panneau, gains(g, xp, autre) } ; `autre()` (#712) : ce personnage a une autre mission, « Une autre mission » la
+ * montre à la suite. `dans` : panneau à continuer.
  */
-export function ouvrirReussite(mission, pnj, { explications, indices, surFermer, compagnon = null }) {
+export function ouvrirReussite(mission, pnj, { explications, indices, surFermer, compagnon = null, dans = null }) {
     let panneau = null;
     // Compagnon (#484) : { nom, phrase } (phrase null : il se tait), sa tête et sa bulle en haut du panneau
     const lou = compagnon ? el('div', { class: 'wt-etape__lou' }, teteCompagnon('wt-tete--grande'),
@@ -295,11 +307,14 @@ export function ouvrirReussite(mission, pnj, { explications, indices, surFermer,
     const continuer = el('button', {
         type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => panneau.fermer(),
     }, 'Continuer le voyage');
+    const actions = el('div', { class: 'wt-panneau__actions' }, continuer);
     const etapes = mission.etapes.length;
     panneau = ouvrirPanneau({
         titre: 'Mission réussie',
         classe: 'wt-panneau--reussite wt-panneau--defile',
         decrit: 'wt-reussite-bilan',
+        dans,
+        annonce: [`Mission réussie : ${mission.titre}.`, compagnon?.phrase ? `${compagnon.nom} : ${compagnon.phrase}` : ''].filter(Boolean).join(' '),
         contenu: [
             el('div', { class: 'wt-defile' },
                 lou,
@@ -311,10 +326,16 @@ export function ouvrirReussite(mission, pnj, { explications, indices, surFermer,
                 explications.length ? el('div', { class: 'wt-etape__savais' },
                     el('p', { class: 'wt-etape__encart-titre nv-petit' }, 'Le savais-tu ?'),
                     el('ul', { class: 'wt-reussite__apprises' }, explications.map((t) => el('li', {}, t)))) : null),
-            el('div', { class: 'wt-panneau__actions' }, continuer),
+            actions,
         ],
         focus: continuer,
         surFermer,
     });
-    return { panneau, gains: (g, xp) => zoneGains.replaceChildren(...contenuGains(g, xp)) };
+    return {
+        panneau,
+        gains(g, xp, autre = null) {
+            zoneGains.replaceChildren(...contenuGains(g, xp));
+            if (autre) actions.append(el('button', { type: 'button', class: 'nv-bouton', onclick: autre }, 'Une autre mission'));
+        },
+    };
 }

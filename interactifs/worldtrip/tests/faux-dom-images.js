@@ -31,6 +31,7 @@ class Noeud {
     get textContent() { return this.texte + this.enfants.map((e) => e.textContent).join(''); }
     set textContent(v) { this.replaceChildren(); this.texte = v; }
     get tous() { return this.enfants.flatMap((e) => [e, ...e.tous]); }
+    querySelectorAll(nom) { return this.tous.filter((e) => e.nom === nom); }
     querySelector(s) { return this.tous.find((e) => (s.startsWith('.') ? e.classes.includes(s.slice(1)) : s.split(', ').includes(e.nom))) ?? null; }
 }
 /** Éléments `<img>` dont l'adresse a été demandée, dans l'ordre. */

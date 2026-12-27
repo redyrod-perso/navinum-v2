@@ -38,8 +38,8 @@ test('toutes les fenêtres passent par ouvrirPanneau() ; en grand : carte, photo
 test('volet : du bas debout, de la droite couché, sans glisser avec les mouvements réduits', () => {
     assert.match(css, /@keyframes wt-volet-bas \{ from \{ translate: 0 100%; \} \}/);
     assert.match(css, /@media \(orientation: landscape\) \{\s*\.wt-panneau:not\(\.wt-panneau--grand\) \{[^}]*margin: 0 0 0 auto;[^}]*animation-name: wt-volet-droite/);
-    assert.match(css, /#app:has\(> \.wt-jeu--reduit\) > \.wt-panneau \{ animation: none; \}/);
-    assert.match(css, /prefers-reduced-motion: reduce\) \{ #app > \.wt-panneau \{ animation: none; \} \}/);
+    assert.match(css, /#app:has\(> \.wt-jeu--reduit\) > \.wt-panneau, #app:has\(> \.wt-jeu--reduit\) \.wt-panneau__corps--suite \{ animation: none; \}/);
+    assert.match(css, /prefers-reduced-motion: reduce\) \{ #app > \.wt-panneau, #app \.wt-panneau__corps--suite \{ animation: none; \} \}/);
 });
 
 test('une seule façon de fermer à l’écran : la croix ; les vraies actions restent', () => {
