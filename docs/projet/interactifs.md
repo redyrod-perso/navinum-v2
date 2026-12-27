@@ -1413,6 +1413,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   drone (0.71.0, `src/logique/drone.js`).
 - **Tour d'arrivée et véhicules (0.85.0, #670)** : à l'arrivée dans une ville, tour de drone à 360° qu'un geste passe ; à bord de tout
   véhicule, vue de drone derrière le joueur. Même module, rien en mouvements réduits (détails : README du jeu).
+- **Cadrage (0.110.0, #713)** : toits et ciel visibles derrière le joueur comme pendant le tour, un seul tour par arrivée, en 14 s, et Lou à
+  côté du joueur au lieu de derrière (détails : README du jeu).
 - **Caméra en course et bulle de direction (0.86.0, #675)** : dès la course normale, la caméra passe derrière le joueur, cap gardé ; en
   super course vers un endroit vide, une bulle partie de « Autour de moi » dit gauche, droite ou demi-tour (`src/logique/direction.js`).
 - **Session expirée (0.88.0, #671)** : reprise en silence par la librairie ; si elle ne peut plus l'être, le voyage attend dans l'onglet et le

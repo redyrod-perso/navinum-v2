@@ -27,7 +27,7 @@ import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { placeLibre } from '../logique/position.js';
 import { PAS_MAX, VITESSE_COURSE, degager, obstaclesAuSol, pasPersonnage, sansObjetsRamasses } from '../logique/deplacement.js';
 import {
-    DISTANCE_MAX, PLAN_PROCHE, TANGAGE_MAX, cameraDepart, directionRecul, lisserMontee, lisserZoom, monteePente, monteeVoulue, obstaclesPourCamera, placerCamera, planProche, reculDepart, regardReleve, reculLibre, suivreRecul, tangageVue,
+    DISTANCE_MAX, PLAN_PROCHE, RECUL_JOUEUR, TANGAGE_MAX, cameraDepart, directionRecul, lisserMontee, lisserZoom, monteePente, monteeVoulue, obstaclesPourCamera, placerCamera, planProche, reculDepart, regardTotal, reculLibre, suivreRecul, tangageVue,
     visee,
 } from '../logique/camera.js';
 import {
@@ -998,10 +998,10 @@ export async function creerMonde(canvas, {
         lou.racine.position.set(lou.etat.x, sol(lou.etat.x, lou.etat.z), lou.etat.z);
     }
     /** Recul affiché (src/logique/camera.js suivreRecul, #518) et montée de la caméra quand un mur le raccourcit trop. */
-    let recul = reculDepart(5);
+    let recul = reculDepart(RECUL_JOUEUR);
     let montee = 0;
     /** Recul voulu par le joueur, lissé (#517) : la molette et le pincement par à-coups donnent un zoom fluide. */
-    let zoom = 5;
+    let zoom = RECUL_JOUEUR;
     let commandes = null;
     let reglagesCamera = null;
     let derniere = null;
@@ -1082,7 +1082,7 @@ export async function creerMonde(canvas, {
         camera.minZ = planProche(recul.recul, voulu);
         // Vue de dessus (#525) : la brume et la distance d'affichage reculent avec la caméra au-delà du recul net
         poserBrume(decalageBrume(recul.recul, cranCourant, plan.vue ?? 1, ambiance.brume));
-        const { position, cible } = placerCamera(vise, cam, recul.recul, Math.max(regardReleve(montee), plane.regard));
+        const { position, cible } = placerCamera(vise, cam, recul.recul, regardTotal(plane.regard, montee, { tangage: cam.tangage, recul: recul.recul }));
         camera.position.set(position.x, position.y, position.z);
         camera.setTarget(new Vector3(cible.x, cible.y, cible.z));
     }
@@ -1161,7 +1161,7 @@ export async function creerMonde(canvas, {
             lou.racine.rotation.y = etat.angle;
             jouerLou('repos');
         } else if (lou) {
-            const evenements = pasCompagnon(lou.etat, etat, { dt, maintenant, obstacles, limites: plan.limites, visible, voisins });
+            const evenements = pasCompagnon(lou.etat, etat, { dt, maintenant, obstacles, limites: plan.limites, visible, voisins, lacet: reglagesCamera.etat().lacet });
             lou.racine.position.set(lou.etat.x, sol(lou.etat.x, lou.etat.z), lou.etat.z);
             lou.racine.rotation.y = lou.etat.angle;
             jouerLou(lou.etat.allure);
@@ -1354,7 +1354,7 @@ export async function creerMonde(canvas, {
             const fin = performance.now() + CHAUFFE_MAX;
             for (let duree = Infinity; duree > IMAGE_CALME && performance.now() < fin && !document.hidden;) {
                 const debut = performance.now();
-                recul = reculDepart(5);
+                recul = reculDepart(RECUL_JOUEUR);
                 placer();
                 vieVille?.image(debut / 1000, camera.position, porteeProche());
                 eau.image(debut / 1000);

@@ -41,6 +41,8 @@ const { values: o } = parseArgs({
         angle: { type: 'string', default: 'vulkan' }, // « gl » si Chrome dit « WebGL not supported » avec Vulkan (#551)
         libre: { type: 'boolean', default: false }, // sans le plafond de l'écran (60 i/s) : ce que la carte peut donner (#683)
         plus: { type: 'string', default: '' }, // paramètres de la page en plus : '&lointain=0' (#683)
+        tangage: { type: 'string', default: '0.3' }, // hauteur et recul de la caméra pendant la mesure (#713 : 0.24 et 6, la vue par défaut)
+        distance: { type: 'string', default: '8' },
         etapes: { type: 'string', default: '' }, // essais : quelques étapes seulement (noms séparés par des virgules)
     },
 });
@@ -200,7 +202,7 @@ for (const e of ETAPES.filter((x) => !o.etapes || o.etapes.split(',').includes(x
     } else {
         await evaluer(`(${jeu}.monde.passerTraversee(), 1)`); // descendu du ferry de l'étape précédente
         await evaluer(`(${jeu}.monde.teleporter(${JSON.stringify(e.lieu)}), 1)`);
-        await camera({ lacet: e.lacet ?? 0, tangage: 0.3, distance: e.recul ? 99 : 8 });
+        await camera({ lacet: e.lacet ?? 0, tangage: Number(o.tangage), distance: e.recul ? 99 : Number(o.distance) });
         await dormir(1000);
         await quartierCharge();
         await dormir(3000);

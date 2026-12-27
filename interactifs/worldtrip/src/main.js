@@ -66,6 +66,7 @@ import { ouvrirTutoriel } from './ecrans/tutoriel.js';
 import { ecouterCommandes } from './interface/commandes.js';
 import { lieuLePlusProche, positionIci, veillePosition } from './logique/position.js';
 import { cameraDepart } from './logique/camera.js';
+import { tourAFaire } from './logique/drone.js';
 import {
     cleLieu, compteObjets, decouvertsDe, decouvrir, estRecente, lireMemoire, marquerLus, marquerNouveaux, memoireAEcrire, memoireSansLaVille, mouvementsReduits, radiansParPixel, ramasser,
     objetsDe, ramassesDe, reunir, villeNeuve, visiter,
@@ -184,6 +185,8 @@ const jeu = {
     repriseSeul: 0,
     /** Page rouverte au retour de la connexion demandée par le jeu (#677) : le voyage reprend sans l'écran d'entrée. */
     retourConnexion: false,
+    /** Ville du dernier tour de drone possible (#713, src/logique/drone.js tourAFaire()) ; undefined : on n'est encore entré nulle part. */
+    tourVu: undefined,
     /**
      * Dernière position à pied, seul (#687) : { x, z, angle, destination, niveau }, ou null ; quand l'écrire ; heure (performance.now()) du
      * départ vers la connexion.
@@ -405,6 +408,8 @@ function noterPosition() {
  * voyage est déjà gardé, avec de quoi reprendre directement.
  */
 function garderPosition({ depart = false } = {}) {
+    // En équipe, la position n'est pas gardée ; l'heure l'est : une page rechargée après une longue visite ne refait pas le tour (#713)
+    if (depart && jeu.monde && enGroupe() && !appareilPartage() && performance.now() - jeu.versConnexion >= 30000) sauver({ keepalive: true });
     if (!jeu.monde || enGroupe() || appareilPartage() || performance.now() - jeu.versConnexion < 30000) return;
     if (jeu.veillePosition.due(jeu.position, performance.now(), { depart })) sauver({ keepalive: depart });
 }
@@ -1098,10 +1103,12 @@ function entrer(exploration, monde, place) {
         },
     });
     jeu.monde.suivreAutres((maintenant) => passagersABord(autresJoueurs(maintenant)));
-    // Tour de drone (#670) à chaque arrivée dans une ville, sauf quand on reprend un voyage à peine quitté (page rechargée)
+    // Tour de drone (#670) : un seul par arrivée dans une ville, jamais quand on reprend un voyage à peine quitté (page rechargée)
     const reprise = jeu.reprise && jeu.carnet.lieux.includes(cleLieu(destination));
     jeu.reprise = false;
-    jeu.monde.demarrer(jeu.commandes, jeu.commandes.camera, { tour: place || (reprise && !jeu.choix?.duDebut) ? null : { libre: () => !panneauOuvert() } });
+    const tour = tourAFaire({ ville: cleLieu(destination), vue: jeu.tourVu, reprise, replace: Boolean(place), duDebut: Boolean(jeu.choix?.duDebut) });
+    jeu.tourVu = tour ? null : cleLieu(destination); // vu une fois qu'on reste ici : l'équipe peut repartir aussitôt (plus bas)
+    jeu.monde.demarrer(jeu.commandes, jeu.commandes.camera, { tour: tour ? { libre: () => !panneauOuvert() } : null });
     api.bandeau.ecran({ enPartie: true, retour: revenirAuChoix });
     // « Choisir un pseudo » dans le panneau du profil (#677), tant qu'il n'y a pas de joueur
     if (pseudoPossible()) api.bandeau.proposerPseudo(() => avecJoueur('Pour garder ton voyage : ta ville, ton carnet et tes missions.', () => {}));
@@ -1156,7 +1163,8 @@ function entrer(exploration, monde, place) {
         return;
     }
     jeu.attendue = null;
-    if (rattraperNiveau()) return; // l'équipe est passée au niveau suivant pendant le chargement (#684)
+    if (rattraperNiveau()) return; // l'équipe est passée au niveau suivant pendant le chargement (#684) : le tour se fera là
+    jeu.tourVu = cleLieu(destination);
     // Page rechargée une fois le niveau fini : le bilan revient, sans la photo
     if (reprise && !jeu.bilanVu) finDuNiveau();
     // `?debug` : état du personnage et de la caméra lisibles dans la console (recette, mesures)
@@ -1187,6 +1195,7 @@ function allerA(rang) {
         quitterPartie();
     }
     quitterLaScene();
+    if (rang !== jeu.destination) jeu.tourVu = null;
     jeu.destination = rang;
     oublierPositions();
     sauver();
@@ -1419,7 +1428,8 @@ function annoncerObjectif(libre, conseil) {
             jeu.compagnon.guide = null;
         }
     }
-    if (!jeu.aDire || !monde.compagnon || conseil || jeu.revoila || jeu.avisMontre || jeu.ecran.bulle.visible || compagnonSeTait()) return;
+    // Pas pendant le tour de drone : « à gauche » ne vaudrait pas pour ce qu'on voit (#713)
+    if (!jeu.aDire || monde.tour || !monde.compagnon || conseil || jeu.revoila || jeu.avisMontre || jeu.ecran.bulle.visible || compagnonSeTait()) return;
     // La nouvelle d'un coéquipier, sinon ce qui est déjà fait pour cette étape (#708)
     const avant = jeu.aDire.situation ? jeu.aDire : paroleDuFait(o, { equipe: enGroupe() });
     jeu.aDire = null;
@@ -1634,12 +1644,12 @@ function miseAJourInterface() {
     jeu.ecran.action(proche && !panneauOuvert() ? `${verbe(proche)} · ${libelle(proche)}` : null);
     if (proche) jeu.compagnon.vus.add(proche.id);
     const libre = !panneauOuvert() && !enTraversee() && !jeu.bulleFerry && !bulleFerme;
-    // Une seule chose à lire à la fois : la carte d'avis attend la fin d'un panneau, d'un conseil, d'une bulle et du tour d'arrivée (#685)
+    // Une seule chose à lire à la fois : la carte d'avis attend la fin d'un panneau, d'un conseil et d'une bulle (#685), pas celle du tour d'arrivée (#713)
     const conseil = majConseil(proche, libre && !jeu.avisMontre);
     majDirection(libre && !conseil);
-    annoncerObjectif(libre && !jeu.finEnCours && !jeu.monde.tour, conseil);
+    annoncerObjectif(libre && !jeu.finEnCours, conseil);
     jeu.avisMontre = jeu.avis.pas({
-        libre: !panneauOuvert() && !conseil && !jeu.monde.tour && !(jeu.aDire && !jeu.revoila && libre && jeu.monde.compagnon && !compagnonSeTait()) && !jeu.ecran.bulle?.visible && !jeu.directionMontree, maintenant: performance.now(),
+        libre: !panneauOuvert() && !conseil && !(jeu.aDire && !jeu.monde.tour && !jeu.revoila && libre && jeu.monde.compagnon && !compagnonSeTait()) && !jeu.ecran.bulle?.visible && !jeu.directionMontree, maintenant: performance.now(),
     });
     jeu.ecran.avis(jeu.avisMontre);
     if (!jeu.avis.attend) jeu.revoila = false;
@@ -2948,7 +2958,7 @@ async function effacerLaVille() {
 function villeRecommencee() {
     quitterLaScene();
     Object.assign(jeu, villeNeuve(jeu), {
-        remise: false, repriseSeul: 0, reprise: false, interrompue: null, niveauFixe: false, bilanVu: false, photo: null, suivant: null,
+        remise: false, repriseSeul: 0, reprise: false, interrompue: null, niveauFixe: false, bilanVu: false, photo: null, suivant: null, tourVu: null,
     });
     jeu.conseils.objet = null;
     Object.assign(jeu.compagnon, { reste: null, detour: veilleDetour(), aide: suiviAide() });

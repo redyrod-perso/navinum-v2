@@ -410,7 +410,8 @@ Ce n'est pas un bot Navinum : un personnage du jeu animé par la page, sans aucu
 - **Modèle** : enfant réaliste depuis #519 (`outils/blender/humains.py` → `ressources/modeles/compagnon.glb`, hors Git ;
   jusqu'à 0.29.0 : `outils/blender/compagnon.py`, low poly) : environ 1,2 m, chapeau de voyage, sac à dos, chargé avec les autres modèles (barre de progression) seulement quand il est là. Animations `repos`,
   `marche`, `course`, `saut`, `non`, `oui`, `signe`, `danse` ; sa veste prend la couleur du thème.
-- **Suivre** (`src/logique/compagnon.js`) : il repart quand le joueur est à plus de 3 m, s'arrête à 1,5 m, marche ou
+- **Suivre** (`src/logique/compagnon.js`) : depuis #713, il marche **à côté** du joueur (`placeACote()`, « Cadrage » plus bas). Sans place à côté
+  (ruelle, mur, coéquipiers), il suit derrière : il repart quand le joueur est à plus de 3 m, s'arrête à 1,5 m, marche ou
   court comme lui (un peu plus vite, pour le rattraper), contourne les obstacles (ligne droite si elle est libre,
   sinon `chemin()` de `trajet.js`). À plus de 15 m, ou coincé 3 s, il réapparaît derrière le joueur, de préférence
   hors du champ de la caméra. Il n'est **jamais un obstacle** pour le joueur.
@@ -2684,7 +2685,7 @@ personnage court à 12 m/s (au lieu de 4,6) pendant 3,9 s, avec le son bionique 
 ## Super course : plan de drone
 
 - **La caméra vient derrière le personnage**, dans la direction où il court (`src/logique/drone.js`).
-- **Vue dégagée** (`vueDegagee()` : 14 m libres derrière, aucun bâtiment sur 60 m devant) : elle recule à 14 m, monte et regarde
+- **Vue dégagée** (`vueDegagee()` : 14 m libres derrière, aucun bâtiment sur 60 m devant) : elle recule à 14 m, monte un peu et regarde
   l'horizon en 1 s, puis revient au zoom du joueur. Dans une rue étroite ou sinueuse, elle se place seulement derrière lui.
 - **Le cap est gardé** pendant qu'elle tourne : « droite » tenue continue tout droit, au lieu de faire courir en rond, jusqu'à ce que
   le joueur change de direction.
@@ -2694,11 +2695,11 @@ personnage court à 12 m/s (au lieu de 4,6) pendant 3,9 s, avec le son bionique 
 
 ## Tour de drone à l'arrivée et vue de drone à bord (#670)
 
-- **À l'arrivée dans une ville**, la caméra fait un tour complet autour du joueur en vue de drone (environ 7,5 s), puis revient derrière
+- **À l'arrivée dans une ville**, la caméra fait un tour complet autour du joueur en vue de drone (environ 14 s, 35° par seconde au plus, #713), puis revient derrière
   lui (`creerTour()`, `src/logique/drone.js`). Elle attend que la ville soit affichée et qu'aucun écran ne soit ouvert.
 - **Un appui, une touche ou un déplacement le passe** : la caméra revient en 0,7 s par le plus court, et le joueur marche déjà. Le tour
   s'ajoute au réglage de la caméra sans le changer : les directions restent justes.
-- **Une fois par arrivée** : pas au retour d'une épreuve, ni quand on rouvre le jeu dans les 10 min (`DUREE_REPRISE`, page rechargée ou
+- **Une fois par arrivée** (`tourAFaire()`, #713, plus bas) : pas au retour d'une épreuve, ni quand on rouvre le jeu dans les 10 min (`DUREE_REPRISE`, page rechargée ou
   réseau coupé ; la mémoire garde l'heure de la dernière écriture, `quand`, en minutes). Pour le revoir en recette : un nouveau joueur.
 - **Un même cercle sur les 360°** (`cercleDuTour()`) : le plus bas qui ne touche ni mur, ni toit, ni sol ; sinon il monte, puis se resserre.
 - **À bord de tout véhicule**, même plan de drone du départ à l'arrivée, derrière le joueur, virages compris. Dans une rue étroite, la
@@ -3364,3 +3365,43 @@ L'en-tête du portail (accueil, retour, nom de l'étape, XP, profil) reste affic
 - **HUD** (`.wt-hud`) : tout commence sous l'en-tête (`--nv-entete-place`), sur toute la largeur. Pendant la séquence du photographe, l'en-tête est
   caché avec le reste.
 - Manifeste **0.109.0**. Librairie 0.114.0.
+
+## Cadrage : les toits et le ciel, un seul tour, Lou à côté (#713)
+
+- **Vue par défaut** (`cameraDepart()`, `src/logique/camera.js`) : recul de 6 m, tangage de 0,24, **regard relevé** de 0,15 radian
+  (`REGARD_JOUEUR`). La caméra reste derrière le joueur mais vise plus haut que lui : le haut de l'image est à 20° au-dessus de l'horizon
+  (6° avant), et le joueur descend dans l'image, pieds compris.
+- **Le regard s'ajoute au réglage du joueur** : il garde le recul et la hauteur qu'il choisit. Au-delà de 8 m de recul, il s'efface peu à peu
+  (`regardJoueur()`, nul à 20 m) : la vue d'ensemble et la vue de dessus ne changent pas.
+- **Contre un mur, dans une pente** : la caméra monte comme avant. Son regard relevé et celui de la vue sont réunis par `regardTotal()`, borné
+  à 0,35 et par les pieds du joueur, qui restent dans l'image : jamais le ciel seul. Au pied d'un immeuble, le toit peut rester hors de l'image.
+- **Plan de drone** (`src/logique/drone.js`) : 14 m, tangage 0,35, regard 0,32 pour le tour et la super course ; regard 0,2 à bord, pour que le
+  véhicule reste au-dessus du panneau du trajet. On passe d'une vue à l'autre sans replonger vers le sol.
+- **Tour d'arrivée** : 13 s de rotation (`DUREE_TOUR`), un geste le passe toujours. **Un seul par arrivée** : `tourAFaire()` compare la ville à la
+  dernière où l'on est entré (`jeu.tourVu`). Il ne recommence ni au niveau suivant, ni au retour du choix du niveau, ni après une salle
+  d'attente. Deux cas corrigés : la salle d'attente qui ramène dans la même ville, et, en équipe, la page rechargée après plus de 10 min
+  sans rien enregistrer (l'heure est maintenant gardée en quittant la page). Niveau de l'équipe changé pendant le chargement : le tour, qui
+  n'avait pas lieu, se fait. Ville recommencée, ou quittée puis retrouvée : c'est une nouvelle arrivée.
+- **Pendant le tour** : la ligne « À faire », la phrase d'accueil de Lou et les cartes d'avis sont là tout de suite. Attendent la fin : la phrase
+  de Lou qui dit « à gauche » ou « à droite » (faux tant que la caméra tourne) et le conseil sur les monuments, à fermer d'un appui.
+- **Lou marche à côté** (`placeACote()`, `src/logique/compagnon.js`) : à 1 m à droite et 0,5 m devant, vu de la caméra ; à gauche si un mur ou un
+  coéquipier prend la place, sinon plus près (`PLACES`). Derrière le joueur, l'écran le coupait. Il règle son pas sur celui du joueur, et revient à sa place si celui-ci,
+  arrêté, tourne la caméra.
+- **Tests** : `tests/cadrage.test.js` (15° au-dessus de l'horizon au départ de chaque ville pendant tout le tour et derrière le joueur ; joueur et Lou
+  entiers, debout et couché ; un seul tour), `tests/drone.test.js` (360°, vitesse). Manifeste **0.110.0**. Socle et librairie : rien.
+
+### Mesures (avant → après)
+
+`outils/mesure/parcours.mjs`, vue par défaut de chaque version (`--tangage 0.35 --distance 5`, puis `--tangage 0.24 --distance 6`), 4 s par lieu.
+Cran « haute », 1920 × 1080, sans plafond d'écran :
+
+| Lieu | Images par seconde | Appels | Triangles |
+|---|---|---|---|
+| Bordeaux, quai de la Bourse | 63,1 → 69,6 | 388 → 389 | 434 k → 439 k |
+| Bordeaux, Saint-André | 67,8 → 66,1 | 228 → 231 | 307 k → 308 k |
+| Marseille, quai des Belges | 67,4 → 71,4 | 354 → 365 | 335 k → 343 k |
+| Marseille, Canebière (course) | 68,8 → 71,0 | 284 → 287 | 337 k → 338 k |
+| Nantes, place du Commerce | 68,7 → 70,7 | 456 → 457 | 523 k → 524 k |
+| Nantes, Graslin | 59,2 → 59,5 | 571 → 559 | 610 k → 605 k |
+
+Cran « basse », 812 × 375, densité 3 (30 images par seconde au plus) : 29,4 à 30 avant comme après, 4 appels de plus au pire, 4 k triangles au plus.

@@ -1837,6 +1837,9 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
     tenue, sinon le personnage court en rond (`src/logique/drone.js`). Et si le joueur la tourne, elle lui obéit.
   - **Un mouvement de caméra d'ambiance** (tour d'arrivée, #670) s'ajoute au réglage du joueur au lieu de le remplacer : un geste le passe
     à tout moment, sans saut ni direction fausse. Il attend que la scène soit visible et disparaît en mouvements réduits.
+  - **Montrer le décor, pas le sol** (WorldTrip 0.110.0, #713) : une caméra qui vise le personnage de haut coupe les toits. Relevez son regard sans la
+    déplacer : le personnage descend dans l'image. Testez les deux bords : haut de l'image à 15° au moins au-dessus de l'horizon, pieds visibles,
+    debout et couché. Un compagnon qui suit *derrière* le joueur sort alors de l'écran : faites-le marcher à côté.
   - **À tester en jeu** : buter contre chaque sorte d'objet, le longer, tourner la caméra autour. Une course en ligne droite ne montre
     presque rien ; rejouer la caméra hors du jeu, avec des virages, sur les vrais obstacles désigne vite les fautifs.
 - **Dire « à gauche » ou « à droite »** (WorldTrip, #675) : le côté se compte depuis la **caméra**, pas depuis le personnage, et se teste avec
