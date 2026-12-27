@@ -321,14 +321,14 @@ export const BANQUETTES = Object.freeze([1.55, 0.3, -0.95, 0.92, -0.32].flatMap(
 
 /**
  * Gabarits par `forme` de véhicule (m, dans son repère, l'avant vers +z) : `plancher` (hauteur du pont au-dessus de
- * l'eau ou du sol), `places`, `compagnon` (place de Lou), `toit` (obstacle de la caméra à bord), `aTerre` (posé sur le
+ * l'eau ou du sol), `places`, `compagnon` (place de Lou ; `compagnonEquipe` à plusieurs, #691 : entre les places des joueurs, sans en prendre une), `toit` (obstacle de la caméra à bord), `aTerre` (posé sur le
  * relief : `demi` empattement et `emprise` au sol, obstacle à l'arrêt), `conducteur` (sa place, en route), `banquettes`
  * (places assises des voyageurs du décor, #558).
  * La caisse d'une voiture arrête la caméra du plancher au toit : un passager qui regarde derrière lui ne la traverse pas.
  */
 export const CAISSE = { demiLargeur: 1.05, arriere: -1.45, avant: 2.2, bas: 0.7, haut: 3.15 };
 const VOITURE = {
-    plancher: 0.7, places: PLACES_VOITURE, compagnon: { cote: 0.75, avant: -2.9 }, toit: CAISSE,
+    plancher: 0.7, places: PLACES_VOITURE, compagnon: { cote: 0.75, avant: -2.9 }, compagnonEquipe: { cote: 0.82, avant: -2.75 }, toit: CAISSE,
     aTerre: { demi: 3, emprise: { demiLargeur: 1.15, arriere: -4.2, avant: 6.9, bas: 0, haut: 3.15 } },
     conducteur: { cote: 0, avant: 2.75 },
     banquettes: BANQUETTES,
@@ -344,7 +344,7 @@ const AUTOMOTRICE = {
     reservoir: { avant: 3.55, rayon: 0.32, haut: 1.55 },
 };
 export const GABARITS = Object.freeze({
-    bateau: { plancher: 0.55, places: PLACES, compagnon: { cote: 1.1, avant: -2.6 }, toit: TENDELET, aTerre: null, conducteur: null, banquettes: [] },
+    bateau: { plancher: 0.55, places: PLACES, compagnon: { cote: 1.1, avant: -2.6 }, compagnonEquipe: { cote: 0, avant: -2.4 }, toit: TENDELET, aTerre: null, conducteur: null, banquettes: [] },
     voiture: VOITURE,
     automotrice: AUTOMOTRICE,
 });

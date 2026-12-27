@@ -49,7 +49,9 @@ test('aucune page de monument n’affiche « null » (à découvrir, sans « Le 
         const [sansSaviez, aDecouvrir, complete] = pages(voir);
         for (const texte of [sansSaviez, aDecouvrir, complete]) assert.ok(!texte.includes('null'), texte);
         assert.ok(sansSaviez.includes('Texte a') && !sansSaviez.includes('Le savais-tu'));
-        assert.ok(aDecouvrir.includes('Approche-toi') && !aDecouvrir.includes('Voir sur la carte'));
+        // Une page à découvrir dit quoi faire et où aller (#685) ; la carte y mène aussi
+        assert.ok(aDecouvrir.includes('Approche-toi') && aDecouvrir.includes('Où aller : Lieu b.') && !aDecouvrir.includes('Texte b'));
+        assert.equal(aDecouvrir.includes('Voir sur la carte'), Boolean(voir()));
         assert.ok(complete.includes('Anecdote c'));
     }
 });
@@ -60,4 +62,19 @@ test('monument vu de loin (#573) : sa page dit d’où on le voit, une fois déc
     }, () => null, () => {})[1].textContent;
     assert.ok(page(true).includes('Vu depuis le quai') && !page(true).includes('· découvert'));
     assert.ok(page(false).includes('Lieu fort · à découvrir') && !page(false).includes('Vu depuis'));
+});
+
+test('carnet (#685) : ouvert à la page demandée, sinon à la page nouvelle ; où la page a été obtenue, à quelle distance est celle à découvrir', () => {
+    const voyage = structuredClone(monuments);
+    Object.assign(voyage.pages[1].monument, { x: 30, z: 40 });
+    Object.assign(voyage.pages[2], { nouveau: true, obtenu: 'Le quai' });
+    const lues = [];
+    const ouvrir = (options) => pagesMonuments(voyage, () => null, () => {}, { surPage: (p) => lues.push(p.monument.id), ...options });
+    const nouvelle = ouvrir()[1].textContent;
+    assert.ok(nouvelle.includes('Monument c') && nouvelle.includes('nouvelle page') && nouvelle.includes('Page obtenue en passant près de : Le quai.'), nouvelle);
+    const [barre, page] = ouvrir({ depart: 'b', position: { x: 0, z: 0 }, ville: 0 });
+    assert.ok(page.textContent.includes('Où aller : Lieu b, à 50 m de toi.'), page.textContent);
+    barre.enfants[2].ecouteurs.click();
+    assert.deepEqual(lues, ['c', 'b', 'c']);
+    assert.ok(!ouvrir({ depart: 'b', position: { x: 0, z: 0 }, ville: 1 })[1].textContent.includes('de toi'), 'joueur dans une autre ville');
 });

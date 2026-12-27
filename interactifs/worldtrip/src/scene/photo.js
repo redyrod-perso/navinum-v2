@@ -1,5 +1,5 @@
 /*
- * Photo souvenir de fin de mission (#653) : les joueurs présents, en costume de 1880 avec la tête de leur avatar, posent
+ * Photo souvenir de fin de niveau (#653, #684) : les joueurs présents, en costume de 1880 avec la tête de leur avatar, posent
  * dans la ville ; une image de la scène est prise par un autre point de vue, sur le canvas du jeu, et rendue au jeu qui en
  * fait un tirage (src/affichage/tirage.js). Où ils posent : src/logique/photo.js.
  *

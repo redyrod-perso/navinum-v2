@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { lireVoyage } from '../src/logique/voyage.js';
 import { lireMemoire, memoireAEcrire, OPTIONS_PAR_DEFAUT } from '../src/logique/carnet.js';
 import {
-    REACTION_COLLECTE, bandeauDeMission, choixEssaye, cleEpreuve, etapeDeLaPartie, etapeReussie, indiceRevele, lieuDeLEtape,
+    REACTION_COLLECTE, choixEssaye, cleEpreuve, etapeDeLaPartie, etapeReussie, indiceRevele, lieuDeLEtape,
     RAYON_RECHERCHE, marquesDeMission, missionAcceptee, missionAuPoint, missionDeLaPartie, missionReussie, missionsDuCarnet, missionsDuVoyage,
     rechercheDeLEtape, reponsesDeLEtape, tailleJson, xpDeMission, xpDesGains, xpDuVoyage, progressionDuVoyage,
 } from '../src/logique/missions.js';
@@ -111,23 +111,19 @@ test('ce que propose un point : mission à confier, étape en cours (objet ramas
     assert.equal(missionAuPoint(d, point('etal-poissons'), suivi), null, 'Rosa n’a plus de mission : son dialogue revient');
 });
 
-test('enchaînement d’une mission : essais grisés, indices gardés et comptés, explications, réussite ; bandeau', () => {
+test('enchaînement d’une mission : essais grisés, indices gardés et comptés, explications, réussite', () => {
     const [d] = lire({ destinations: [marche([mission('sardines', { etapes: [etape({ consigne: 'Un' }), etape({ consigne: 'Deux' }), etape({ consigne: 'Trois' })] })])] });
     const [m] = d.missions;
     let suivi = missionAcceptee({ reussies: [], enCours: null }, m);
-    assert.deepEqual(bandeauDeMission(m, suivi.enCours.etape), { titre: 'Mission sardines', etape: 1, total: 3, consigne: 'Un', faites: 0 });
     suivi = choixEssaye(choixEssaye(choixEssaye(suivi, 2), 3), 2);
     suivi = indiceRevele(suivi, 'Regarde la fiche.');
     assert.deepEqual(suivi.enCours, { id: 'sardines', etape: 0, essais: [2, 3], indices: ['Regarde la fiche.'], e: [], n: 1 });
     suivi = etapeReussie(suivi, 'Explication 1');
     assert.deepEqual(suivi.enCours, { id: 'sardines', etape: 1, essais: [], indices: [], e: ['Explication 1'], n: 1 }, 'étape suivante : essais et indices remis à zéro');
-    assert.deepEqual(bandeauDeMission(m, 1), { titre: 'Mission sardines', etape: 2, total: 3, consigne: 'Deux', faites: 1 });
     suivi = etapeReussie(indiceRevele(suivi, 'Indice 2'), ''); // étape sans explication : rien à garder
     suivi = etapeReussie(suivi, 'Explication 3');
-    assert.equal(bandeauDeMission(m, 3).faites, 3);
     suivi = missionReussie(suivi);
     assert.deepEqual(suivi, { reussies: [{ id: 'sardines', i: 2, e: ['Explication 1', 'Explication 3'] }], enCours: null });
-    assert.equal(bandeauDeMission(null, 0), null);
 });
 
 test('reprise : la partie retrouvée désigne la mission (épreuve et variante), l’étape est son score', () => {
@@ -150,22 +146,22 @@ test('mémoire : missions réussies et mission en cours relues à l’identique 
         reussies: [{ id: 'olives', i: 0, e: ['Les olives vertes sont cueillies avant d’être mûres.'] }],
         enCours: { id: 'sardines', etape: 1, essais: [1], indices: ['Pense à la glace.'], e: ['Le citronnier craint le gel.'], n: 1 },
     };
-    const ecrit = JSON.parse(JSON.stringify(memoireAEcrire({ carnet: { lieux: [], objets: [] }, destination: 0, options: OPTIONS_PAR_DEFAUT, missions })));
+    const ecrit = JSON.parse(JSON.stringify(memoireAEcrire({ carnet: { lieux: [], objets: [] }, destination: 0, options: OPTIONS_PAR_DEFAUT, missions, voyage })));
     assert.deepEqual(lireMemoire(ecrit, voyage).missions, missions);
     // Autre configuration : la mission en cours a disparu, l'autre a changé d'identifiant
     const autre = lire({ destinations: [marche([mission('olives-2')])] });
     assert.deepEqual(lireMemoire(ecrit, autre).missions, { reussies: [], enCours: null });
     // Valeurs abîmées : ignorées une à une
-    const abime = { ...ecrit, missions: {
+    const abime = { ...ecrit, villes: { marche: { missions: {
         reussies: [{ id: 'olives', i: -3, e: 'x' }, { id: 'olives', i: 1, e: [] }, 'x', { id: 'inconnue' }],
         enCours: { id: 'sardines', etape: 9, essais: [0, 2, 5, 'x'], indices: [3, 'ok'], e: null, n: 'deux' },
-    } };
+    } } } };
     assert.deepEqual(lireMemoire(abime, voyage).missions, {
         reussies: [{ id: 'olives', i: 0, e: [] }],
         enCours: { id: 'sardines', etape: 0, essais: [2], indices: ['ok'], e: [], n: 0 },
     });
     // Une mission réussie n'est plus en cours
-    const fini = { ...ecrit, missions: { ...ecrit.missions, reussies: [{ id: 'sardines', i: 0, e: [] }] } };
+    const fini = { ...ecrit, villes: { marche: { missions: { ...ecrit.villes.marche.missions, reussies: [{ id: 'sardines', i: 0, e: [] }] } } } };
     assert.equal(lireMemoire(fini, voyage).missions.enCours, null);
 });
 
@@ -195,14 +191,14 @@ test('mémoire sous 4 Ko avec 3 destinations pleines et toutes leurs missions r�
         enCours: { id: toutes[8].id, etape: 4, essais: [1, 2, 3], indices: Array(3).fill('é'.repeat(300)), e: Array(4).fill(explication), n: 12 },
     };
     const carnet = { lieux: voyage.map((d) => `${d.rang}/${d.scene.id}`), objets: [] };
-    const ecrit = memoireAEcrire({ carnet, destination: 2, options: OPTIONS_PAR_DEFAUT, missions });
+    const ecrit = memoireAEcrire({ carnet, destination: 2, options: OPTIONS_PAR_DEFAUT, missions, voyage });
     assert.ok(tailleJson(ecrit) <= 4096, `${tailleJson(ecrit)} octets`);
     const relu = lireMemoire(JSON.parse(JSON.stringify(ecrit)), voyage).missions;
     assert.deepEqual(relu.reussies.map((r) => [r.id, r.i]), toutes.slice(0, 8).map((m) => [m.id, 3]), 'toutes les réussites restent');
     assert.equal(relu.enCours.id, toutes[8].id);
     // Peu d'explications : tout est gardé
-    const petit = memoireAEcrire({ carnet, destination: 2, options: OPTIONS_PAR_DEFAUT, missions: { reussies: [{ id: toutes[0].id, i: 0, e: ['Court.'] }], enCours: null } });
-    assert.deepEqual(petit.missions.reussies[0].e, ['Court.']);
+    const petit = memoireAEcrire({ carnet, destination: 2, options: OPTIONS_PAR_DEFAUT, missions: { reussies: [{ id: toutes[0].id, i: 0, e: ['Court.'] }], enCours: null }, voyage });
+    assert.deepEqual(petit.villes['village+marche+village'].missions.reussies[0].e, ['Court.']);
 });
 
 test('schéma : missions et étapes ; solution, indices et explication secrets, sans valeur par défaut ; reprise pendant 15 min, missions enchaînées à plusieurs', () => {
@@ -285,9 +281,9 @@ test('collecte : jouée chez un personnage ; « Donner… » propose les objets 
     let suivi = choixEssaye(missionAcceptee({ reussies: [], enCours: null }, m), 'marche/devant-citrons');
     suivi = choixEssaye(suivi, 'marche/devant-citrons');
     assert.deepEqual(suivi.enCours.essais, ['marche/devant-citrons']);
-    const ecrit = JSON.parse(JSON.stringify(memoireAEcrire({ carnet: { lieux: [], objets: [] }, destination: 0, options: OPTIONS_PAR_DEFAUT, missions: suivi })));
+    const ecrit = JSON.parse(JSON.stringify(memoireAEcrire({ carnet: { lieux: [], objets: [] }, destination: 0, options: OPTIONS_PAR_DEFAUT, missions: suivi, voyage: [d] })));
     assert.deepEqual(lireMemoire(ecrit, [d]).missions.enCours.essais, ['marche/devant-citrons']);
-    ecrit.missions.enCours.essais = ['marche/devant-citrons', '<img>', 'a/b/c', 7];
+    ecrit.villes.marche.missions.enCours.essais = ['marche/devant-citrons', '<img>', 'a/b/c', 7];
     assert.deepEqual(lireMemoire(ecrit, [d]).missions.enCours.essais, ['marche/devant-citrons']);
 });
 
@@ -298,15 +294,15 @@ test('repères de mission : « ! » sur les personnages qui en confient une (san
     ])] });
     const [sardines, olives] = d.missions;
     let suivi = { reussies: [], enCours: null };
-    assert.deepEqual(marquesDeMission(d, suivi), { offres: new Set(['etal-poissons', 'sous-arcade']), cible: null, recherche: null });
+    assert.deepEqual(marquesDeMission(d, suivi), { offres: new Set(['etal-poissons', 'sous-arcade']), cible: null, recherche: null, voir: null });
     suivi = missionAcceptee(suivi, sardines);
-    assert.deepEqual(marquesDeMission(d, suivi), { offres: new Set(), cible: 'devant-citrons', recherche: null }, 'une mission à la fois : pas d’autre « ! »');
+    assert.deepEqual(marquesDeMission(d, suivi), { offres: new Set(), cible: 'devant-citrons', recherche: null, voir: null }, 'une mission à la fois : pas d’autre « ! »');
     assert.equal(marquesDeMission(d, suivi, ['devant-citrons']).cible, 'etal-poissons', 'objet ramassé : chez le PNJ de la mission');
     suivi = etapeReussie(suivi, '');
-    assert.deepEqual(marquesDeMission(d, suivi), { offres: new Set(), cible: null, recherche: { lieu: null } }, 'collecte sans objet : il reste à trouver (#673)');
+    assert.deepEqual(marquesDeMission(d, suivi), { offres: new Set(), cible: null, recherche: { lieu: null }, voir: null }, 'collecte sans objet : il reste à trouver (#673)');
     assert.equal(marquesDeMission(d, suivi, ['devant-citrons']).cible, 'etal-poissons', 'un objet à montrer : le personnage à qui rapporter');
     suivi = missionReussie(etapeReussie(suivi, ''));
-    assert.deepEqual(marquesDeMission(d, suivi), { offres: new Set([olives.pnj]), cible: null, recherche: null });
+    assert.deepEqual(marquesDeMission(d, suivi), { offres: new Set([olives.pnj]), cible: null, recherche: null, voir: null });
 });
 
 test('collecte (#673) : on cherche à l’endroit dit par la mission, puis on va chez le personnage ; un mauvais objet n’y ramène pas', () => {
@@ -317,7 +313,7 @@ test('collecte (#673) : on cherche à l’endroit dit par la mission, puis on va
     const lieu = { id: e.id, x: e.x, z: e.z };
     let suivi = missionAcceptee({ reussies: [], enCours: null }, d.missions[0]);
     const bon = d.points.find((p) => p.type === 'objet' && Math.hypot(p.x - e.x, p.z - e.z) <= RAYON_RECHERCHE).id;
-    assert.deepEqual(marquesDeMission(d, suivi), { offres: new Set(), cible: null, recherche: { lieu } }, 'rien ramassé : où chercher, pas Rosa');
+    assert.deepEqual(marquesDeMission(d, suivi), { offres: new Set(), cible: null, recherche: { lieu }, voir: null }, 'rien ramassé : où chercher, pas Rosa');
     assert.equal(marquesDeMission(d, suivi, [bon]).cible, 'etal-poissons', 'objet ramassé là : chez Rosa');
     // Refusé par le serveur : ce n'était pas lui, on cherche encore
     suivi = choixEssaye(suivi, `marche/${bon}`);
@@ -371,9 +367,9 @@ test('XP d’une mission : somme des gains rendus par Navinum, gardée dans la m
     assert.equal(xpDeMission(suivi, 'sardines', null), suivi);
     const avecXp = xpDeMission(suivi, 'sardines', 35);
     assert.deepEqual(avecXp.reussies, [{ id: 'sardines', i: 0, e: [], x: 35 }]);
-    const ecrit = JSON.parse(JSON.stringify(memoireAEcrire({ carnet: { lieux: [], objets: [] }, destination: 0, options: OPTIONS_PAR_DEFAUT, missions: avecXp })));
+    const ecrit = JSON.parse(JSON.stringify(memoireAEcrire({ carnet: { lieux: [], objets: [] }, destination: 0, options: OPTIONS_PAR_DEFAUT, missions: avecXp, voyage })));
     assert.deepEqual(lireMemoire(ecrit, voyage).missions.reussies, [{ id: 'sardines', i: 0, e: [], x: 35 }]);
-    ecrit.missions.reussies[0].x = -4;
+    ecrit.villes.marche.missions.reussies[0].x = -4;
     assert.deepEqual(lireMemoire(ecrit, voyage).missions.reussies, [{ id: 'sardines', i: 0, e: [] }]);
 });
 

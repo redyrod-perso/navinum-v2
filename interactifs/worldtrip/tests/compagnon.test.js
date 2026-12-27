@@ -3,9 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    CADENCE, COMPAGNON_PAR_DEFAUT, ERREURS_AVANT_INDICE, GESTES, IMMOBILE, SUIVI, arreterGuide, cadenceParoles, choisirCible, compagnonPresent, dureeBulle,
+    AIDE, CADENCE, COMPAGNON_PAR_DEFAUT, DUREE_REGARD, ERREURS_AVANT_INDICE, GESTES, IMMOBILE, SUIVI, arreterGuide, cadenceParoles, choisirCible, compagnonPresent, dureeBulle,
     faireGeste, guider, lireCompagnon, nouveauCompagnon, pasCompagnon, placerBulle, pointDeReapparition, reactionAuVerdict,
-    veilleImmobile,
+    direCote, ecarterBulle, montrerDirection, suiviAide, veilleDetour, veilleImmobile,
 } from '../src/logique/compagnon.js';
 import { obstaclesAuSol, pasPersonnage, touche } from '../src/logique/deplacement.js';
 import { PORTEE, distance } from '../src/logique/proximite.js';
@@ -37,11 +37,10 @@ test('configuration : actif et « Lou » par défaut, valeurs invalides signalé
     assert.deepEqual(lireCompagnon([], () => {}), COMPAGNON_PAR_DEFAUT);
 });
 
-test('présent seul quand il est actif ; absent à plusieurs ou si `actif: false`', () => {
-    assert.equal(compagnonPresent({ actif: true }, { aPlusieurs: false }), true);
-    assert.equal(compagnonPresent({ actif: true }, { aPlusieurs: true }), false);
-    assert.equal(compagnonPresent({ actif: false }, { aPlusieurs: false }), false);
-    assert.equal(compagnonPresent(null, { aPlusieurs: false }), false);
+test('présent quand il est actif, seul comme à plusieurs (#691)', () => {
+    assert.equal(compagnonPresent({ actif: true }), true);
+    assert.equal(compagnonPresent({ actif: false }), false);
+    assert.equal(compagnonPresent(null), false);
 });
 
 test('il apparaît derrière le joueur, sur un endroit libre, de préférence hors du champ de la caméra', () => {
@@ -116,7 +115,7 @@ test('à plus de 15 m, ou coincé 3 s, il réapparaît derrière le joueur', () 
     assert.ok(evenements.includes('reapparu'), 'réapparu après 3 s coincé');
 });
 
-test('« Où aller ? » : l’étape en cours, puis une mission à confier, puis le plus proche à découvrir', () => {
+test('« Où aller ? » : l’objectif courant (#690), sinon le plus proche à découvrir', () => {
     const points = [
         { id: 'rosa', type: 'pnj', x: 10, z: 0 },
         { id: 'marin', type: 'pnj', x: 2, z: 0 },
@@ -125,8 +124,8 @@ test('« Où aller ? » : l’étape en cours, puis une mission à confier, puis
         { id: 'sortie', type: 'sortie', x: 20, z: 0 },
     ];
     const position = { x: 0, z: 0 };
-    assert.equal(choisirCible({ position, points, marques: { offres: new Set(['marin']), cible: 'rosa' } }).point.id, 'rosa');
-    assert.deepEqual(choisirCible({ position, points, marques: { offres: new Set(['rosa', 'marin']), cible: null } }).point.id, 'marin');
+    assert.equal(choisirCible({ position, points, objectif: { type: 'etape', cible: points.find((p) => p.id === 'rosa') } }).point.id, 'rosa');
+    assert.equal(choisirCible({ position, points, objectif: { type: 'niveau', cible: null } }).raison, 'decouverte', 'objectif sans endroit');
     const r = choisirCible({ position, points, vus: new Set(['marin']) });
     assert.deepEqual([r.point.id, r.raison], ['amphore', 'decouverte']);
     // Les objets restent à trouver même vus ; les PNJ et la sortie vus ne sont plus montrés
@@ -311,7 +310,79 @@ test('elle attend au-delà de 6 m et ne repart qu’à 4 m (#673)', () => {
 test('« Où aller ? » avec un objet à trouver (#673) : l’endroit où chercher d’abord, ou rien de précis', () => {
     const points = [{ id: 'rosa', type: 'pnj', x: 1, z: 0 }];
     const lieu = { id: 'quai', x: 9, z: 9 };
-    const cible = (recherche) => choisirCible({ position: { x: 0, z: 0 }, points, marques: { offres: new Set(), cible: null, recherche } });
-    assert.deepEqual(cible({ lieu }), { point: lieu, raison: 'recherche' });
-    assert.deepEqual(cible({ lieu: null }), { point: null, raison: 'recherche' });
+    const cible = (lieuConnu) => choisirCible({ position: { x: 0, z: 0 }, points, objectif: { type: 'recherche', cible: lieuConnu } });
+    assert.deepEqual(cible(lieu), { point: lieu, raison: 'recherche' });
+    assert.deepEqual(cible(null), { point: null, raison: 'recherche' });
+});
+
+test('joueur perdu (#690) : il s’éloigne, ou tourne sans s’approcher ; jamais s’il avance vers l’objectif, cherche sur place ou a un panneau ouvert', () => {
+    const objectif = { cle: 'a', cible: { id: 'rosa', x: 0, z: 100 } };
+    /** Marche le long de `chemin(m)` (position après m mètres) ; rend les distances parcourues où l'aide est proposée. */
+    const marcher = (chemin, metres, { o = () => objectif, occupe = () => false } = {}) => {
+        const veille = veilleDetour();
+        const dits = [];
+        for (let m = 0; m <= metres; m += 0.1) if (veille.pas(chemin(m), o(m), { occupe: occupe(m) })) dits.push(Math.round(m));
+        return dits;
+    };
+    assert.deepEqual(marcher((m) => ({ x: 0, z: m }), 100), [], 'droit au but');
+    assert.deepEqual(marcher((m) => ({ x: m * 0.6, z: m * 0.8 }), 90), [], 'en biais');
+    assert.deepEqual(marcher((m) => ({ x: 0, z: -m }), 45), [AIDE.eloigne], 'il s’éloigne');
+    const cercle = (m) => ({ x: 8 * Math.sin(m / 8), z: 8 - 8 * Math.cos(m / 8) });
+    const [tour] = marcher(cercle, 140);
+    assert.ok(tour >= AIDE.sansProgres && tour <= 2 * AIDE.sansProgres, `il tourne en rond : ${tour}`);
+    assert.deepEqual(marcher((m) => ({ x: 8 * Math.sin(m), z: 95 }), 300), [], 'il cherche près de la cible');
+    assert.deepEqual(marcher((m) => ({ x: 0, z: -m }), 45, { occupe: (m) => m > 20 && m < 21 }), [], 'panneau ouvert : la veille repart');
+    assert.deepEqual(marcher((m) => ({ x: 0, z: -m }), 45, { o: (m) => ({ ...objectif, cle: m < 20 ? 'a' : 'b' }) }), [], 'autre objectif');
+    assert.deepEqual(marcher((m) => ({ x: 0, z: m < 1 ? 0 : -200 }), 5), [], 'téléportation');
+    assert.deepEqual(marcher((m) => ({ x: 0, z: -m }), 200, { o: () => ({ cle: 'a', cible: null }) }), [], 'objectif sans endroit');
+});
+
+test('aide proposée (#690) : une fois par minute au plus, de moins en moins après un refus ou sans réponse, puis comme avant', () => {
+    /** Instants (s) où elle est proposée pendant `duree` s, si l'occasion se présente tout le temps ; `reponse(suivi, t)` après chacune. */
+    const propositions = (duree, reponse = () => {}) => {
+        const suivi = suiviAide();
+        const dites = [];
+        for (let t = 0; t <= duree; t++) if (suivi.peut(t * 1000)) { suivi.proposee(t * 1000); dites.push(t); reponse(suivi, t * 1000); }
+        return dites;
+    };
+    assert.deepEqual(propositions(200, (s) => s.acceptee()), [0, 60, 120, 180]);
+    assert.deepEqual(propositions(1000, (s, t) => s.refusee(t)), [0, 120, 360, 840]);
+    assert.deepEqual(propositions(1000), [0, 120, 360, 840], 'sans réponse : comme un refus');
+    const suivi = suiviAide();
+    suivi.refusee(0);
+    suivi.acceptee();
+    assert.ok(suivi.peut(AIDE.entre));
+});
+
+test('bulle de Lou (#690) : jamais sous un bouton, toujours dans l’écran, déplacée le moins possible', () => {
+    const ecran = { largeur: 375, hauteur: 812 };
+    const boutons = Array.from({ length: 6 }, (_, i) => ({ gauche: 323, haut: 60 + i * 48, droite: 367, bas: 104 + i * 48 }));
+    const genes = [...boutons, { gauche: 323, haut: 420, droite: 367, bas: 512 }, { gauche: 8, haut: 60, droite: 315, bas: 112 }];
+    const touche = (b) => genes.some((o) => b.gauche < o.droite && b.droite > o.gauche && b.haut < o.bas && b.bas > o.haut);
+    for (let x = 4; x <= 375 - 204; x += 11) {
+        for (let y = 4; y <= 812 - 64; y += 13) {
+            const b = { gauche: x, haut: y, droite: x + 200, bas: y + 60 };
+            const { dx, dy } = ecarterBulle(b, genes, ecran);
+            const p = { gauche: x + dx, haut: y + dy, droite: b.droite + dx, bas: b.bas + dy };
+            assert.ok(!touche(p) && p.gauche >= 0 && p.haut >= 0 && p.droite <= 375 && p.bas <= 812, JSON.stringify([b, p]));
+            if (!touche(b)) assert.deepEqual([dx, dy], [0, 0]);
+        }
+    }
+    assert.deepEqual(ecarterBulle({ gauche: 130, haut: 300, droite: 330, bas: 360 }, genes, ecran), { dx: -13, dy: 0 });
+});
+
+test('elle montre la direction de l’objectif (#690) : tournée vers lui, un signe, puis de nouveau vers le joueur ; sauf en guidant', () => {
+    const joueur = { x: 6, z: 6, angle: Math.PI, allure: 'repos' };
+    const c = nouveauCompagnon(joueur, contexte);
+    const vers = (p) => Math.abs(Math.atan2(Math.sin(c.angle - Math.atan2(p.x - c.x, p.z - c.z)), Math.cos(c.angle - Math.atan2(p.x - c.x, p.z - c.z))));
+    const cible = { x: c.x + (c.x - joueur.x) * 10, z: c.z + (c.z - joueur.z) * 10 }; // à l'opposé du joueur
+    simuler(c, joueur, 30);
+    montrerDirection(c, cible, 1000);
+    assert.equal(c.geste.nom, 'signe');
+    simuler(c, joueur, 45, { debut: 1000 });
+    assert.ok(vers(cible) < 0.1, `vers la cible : ${vers(cible)}`);
+    simuler(c, joueur, 120, { debut: 1000 + DUREE_REGARD });
+    assert.ok(vers(joueur) < 0.2, 'vers le joueur');
+    const moi = { x: 0, z: 0 };
+    assert.deepEqual([[0, 50], [50, 0], [-50, 0], [0, -50], [0, 5]].map(([x, z]) => direCote(moi, 0, { x, z })), ['devant nous', 'à gauche', 'à droite', 'derrière nous', 'juste ici']);
 });

@@ -652,6 +652,23 @@ test('memoire : lire, écrire (remplace) et effacer l’état du joueur pour l�
     assert.equal(await api.memoire.lire(), null);
 });
 
+test('memoire (#687) : écrite en quittant la page, la requête lui survit (keepalive) ; jamais sinon', async () => {
+    const api = makeApi({
+        'POST /api/visiteur/invite': { status: 201, body: { visiteur: { id: 'v1', pseudo: 'Léa', anonyme: true }, token: 'nvv2.lea' } },
+        'GET /api/visiteur/moi/memoire/i1': { status: 200, body: { etat: null, modifieeLe: null } },
+        'PUT /api/visiteur/moi/memoire/i1': (call) => ({ status: 200, body: { etat: call.body.etat, modifieeLe: '2026-12-27T00:00:00+01:00' } }),
+    });
+    await api.auth.connecter({ pseudo: 'Léa' });
+    const appel = global.fetch;
+    const envois = [];
+    global.fetch = Object.assign((url, options) => { if (options.method === 'PUT') envois.push(options.keepalive); return appel(url, options); }, appel);
+    await api.memoire.ecrire({ x: 1 }, { interactif: 'i1' });
+    await api.memoire.ecrire({ x: 2 }, { interactif: 'i1', keepalive: true });
+    await api.memoire.ecrire({ x: 3 }, { interactif: 'i1', keepalive: false });
+    global.fetch = appel;
+    assert.deepEqual(envois, [undefined, true, undefined]);
+});
+
 /** `sessionStorage` de l'onglet, le temps d'un test. */
 function onglet(t) {
     const session = new Map();
@@ -3432,6 +3449,18 @@ test('multijoueur (#256) : état partagé versionné, publié au groupe, relu à
     await alice.quitter();
 });
 
+test('multijoueur (#698) : huit joueurs écrivent l’état partagé au même instant, aucune écriture ne se perd', async () => {
+    const { etat, routes } = serveurPartie('Photo');
+    const partie = connecter(makeApi(routes), 'Alice').multijoueur.partie();
+    await partie.rejoindre('Photo', 'Alice');
+    await flush(); await flush();
+    const noms = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+    const ecrits = await Promise.allSettled(noms.map((nom) => partie.etatPartage.modifier((e) => ({ ...e, prets: [...(e?.prets ?? []), nom] }))));
+    assert.deepEqual(ecrits.filter((r) => r.status === 'rejected').map((r) => r.reason.code), []);
+    assert.deepEqual([...etat.partage.etat.prets].sort(), noms);
+    await partie.quitter();
+});
+
 test('multijoueur (#256) : éléments verrouillés de l’épreuve et déblocages', async () => {
     const { etat, routes } = serveurPartie('Salles');
     const session = (verrouilles) => ({ ...etat.session, status: 'playing', epreuve: { cle: '/mission/etapes', total: 3, mode: 'cooperatif', partage: true, essais: null, echeance: null, resolus: {}, fin: null, resultat: null, gagnant: null, requiert: { 1: [0], 2: [0, 1] } }, players: etat.session.players.map((p) => ({ ...p, verrouilles })) });
@@ -5625,7 +5654,7 @@ test('entrée en partie (#426) : créer, salle du créateur, lancer à partir du
     let m = entree.modele();
     assert.deepEqual([m.ecran, m.jeu, m.seul], ['choix', 'Jeu test', true]);
     assert.equal(api.multijoueur.entree(partie).modele().seul, false, 'sans seulChoisi, pas de « Jouer seul »');
-    entree.jouerSeul();
+    await entree.jouerSeul();
     assert.equal(seul.length, 1);
     assert.equal(m.sortie, 'Retour à l’accueil', 'une sortie vers le portail');
     const enregistrement = api.auth.memoriser;

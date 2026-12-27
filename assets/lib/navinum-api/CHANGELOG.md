@@ -7,6 +7,31 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.111.1] - 2026-12-27
+
+### Fixed
+- `partie.etatPartage.modifier()` (#698) : à six joueurs ou plus qui écrivent au même instant, une écriture pouvait se perdre après cinq
+  essais. Douze essais, avec une courte attente au hasard entre deux.
+
+## [0.111.0] - 2026-12-27
+
+### Added
+- **Boutons « en cours »** (#689) : `api.boutons.occuper(bouton, action, { texte, garder })` marque le bouton touché, ignore un second appui,
+  attend qu'une image soit affichée, fait le travail, puis rend le bouton (aussi sur une erreur et au retour arrière du navigateur). Et
+  `marquer()`, `liberer()`, `estOccupe()`, `image()`. Aussi `NavinumAPI.boutons` et `@navinum/api/boutons`.
+- Thème : `.nv-bouton[aria-busy="true"]` et `.nv-entree__choix[aria-busy="true"]` montrent un rond qui tourne ; texte d'attente facultatif
+  (`data-attente`), sans changer la taille du bouton. Signe fixe en mouvements réduits.
+
+### Changed
+- Entrée en partie : seul le bouton touché se montre en cours, « Créer une partie », « Nouvelle partie » et « Jouer seul » compris.
+  `seulChoisi` est appelé une fois une image affichée ; `Entree.jouerSeul()` rend une promesse.
+
+## [0.110.0] - 2026-12-27
+
+### Added
+- `api.memoire.ecrire(etat, { keepalive: true })` (#687) : l'écriture aboutit même si la page est cachée ou quittée (`visibilitychange`,
+  `pagehide`).
+
 ## [0.109.0] - 2026-12-26
 
 ### Added

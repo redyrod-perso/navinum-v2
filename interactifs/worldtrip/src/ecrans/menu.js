@@ -1,7 +1,7 @@
 /*
  * Menu (Échap ou bouton « Menu ») : qualité, vitesse de la caméra, axe vertical, mouvements réduits, sons, couleur du
- * personnage, « Le compagnon parle de lui-même » (voyage seul avec compagnon, #484), aide (« Revoir le tutoriel », « Conseils
- * dans le jeu », #582, toutes les commandes), « Reprendre ». Chaque réglage s'applique aussitôt (`surChanger(options)`) ; il est gardé à la
+ * personnage, « Le compagnon parle de lui-même » (avec compagnon, #484), aide (« Revoir le tutoriel », « Conseils
+ * dans le jeu », #582, toutes les commandes), « Recommencer cette ville » (#696), « Reprendre ». Chaque réglage s'applique aussitôt (`surChanger(options)`) ; il est gardé à la
  * fermeture du menu (api.memoire, voir main.js).
  */
 import { el } from '../affichage/dom.js';
@@ -19,7 +19,7 @@ export const AIDE_CLAVIER = [
     ['E ou Entrée', 'parler, examiner'],
     ['J', 'carnet de voyage'],
     ['Tab', 'autour de moi'],
-    ['C', 'demander à ton compagnon (voyage seul)'],
+    ['C', 'demander à ton compagnon'],
     ['Échap', 'menu'],
 ];
 export const AIDE_TACTILE = [
@@ -37,10 +37,12 @@ export const listeAide = (lignes) => el('ul', { class: 'wt-aide' },
  * cours, rappelée en tête du menu (elle n'est en grand qu'à l'arrivée, #513), avec le `niveau` de difficulté joué (son
  * nom, ou '' ; il se choisit sur l'écran de chargement, #574). `surQuitterGroupe` : à plusieurs, le
  * bouton « Quitter le groupe » (#532) l'appelle après avoir fermé le menu. `surRejouer` (#503) : de même pour « Rejouer avec
- * d'autres », quand le voyage fait seul est terminé. `surRevoir` (#582) : rouvre le tutoriel, qui
- * ramène ici (`retour` : le focus revient alors sur son bouton) ; null : pas d'écran à revoir. `conseils` : le jeu a des bulles.
+ * d'autres », quand le voyage fait seul est terminé. `suivant` (#684) : { texte, passer() }, bouton du niveau suivant une fois
+ * celui-ci terminé, ou null. `surRevoir` (#582) : rouvre le tutoriel, qui
+ * ramène ici ; null : pas d'écran à revoir. `recommencer` (#696) : { texte, ouvrir() }, ou null. `retour` : 'tutoriel' ou 'ville', on revient
+ * d'un de ces deux boutons, qui reprend le focus. `conseils` : le jeu a des bulles.
  */
-export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true, compagnon = false, titre = '', niveau = '', surQuitterGroupe = null, surRejouer = null, surRevoir = null, conseils = false, retour = false }) {
+export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true, compagnon = false, titre = '', niveau = '', surQuitterGroupe = null, surRejouer = null, suivant = null, surRevoir = null, recommencer = null, conseils = false, retour = null }) {
     const changer = (cle, valeur) => {
         options = { ...options, [cle]: valeur };
         surChanger(options);
@@ -57,6 +59,9 @@ export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true
     const revoir = surRevoir ? el('button', {
         type: 'button', class: 'nv-bouton', onclick: () => { panneau.fermer(); surRevoir(); },
     }, 'Revoir le tutoriel') : null;
+    const effacer = recommencer ? el('button', {
+        type: 'button', class: 'nv-bouton', onclick: () => { panneau.fermer(); recommencer.ouvrir(); },
+    }, recommencer.texte) : null;
     let panneau = null;
     panneau = ouvrirPanneau({
         titre: 'Menu',
@@ -107,8 +112,13 @@ export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true
                 el('h4', { class: 'wt-panneau__sous-titre' }, 'Au doigt'),
                 listeAide(AIDE_TACTILE),
                 el('p', { class: 'nv-petit' }, 'Autour de moi : la liste des lieux proches ; en choisir un y fait marcher ton personnage.')),
+            effacer ? el('h3', { class: 'wt-panneau__sous-titre' }, 'Ton voyage') : null,
+            effacer ? el('p', {}, effacer) : null,
             el('div', { class: 'wt-panneau__actions' },
                 el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => panneau.fermer() }, 'Reprendre'),
+                suivant ? el('button', {
+                    type: 'button', class: 'nv-bouton', onclick: () => { panneau.fermer(); suivant.passer(); },
+                }, suivant.texte) : null,
                 surRejouer ? el('button', {
                     type: 'button', class: 'nv-bouton', onclick: () => { panneau.fermer(); surRejouer(); },
                 }, 'Rejouer avec d’autres') : null,
@@ -118,7 +128,7 @@ export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true
                     onclick: () => { panneau.fermer(); surQuitterGroupe(); },
                 }, 'Quitter le groupe') : null),
         ],
-        focus: retour ? revoir : null,
+        focus: { tutoriel: revoir, ville: effacer }[retour] ?? null,
         surFermer: () => surFermer(options),
     });
     return panneau;

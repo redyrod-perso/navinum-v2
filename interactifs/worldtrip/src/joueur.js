@@ -56,6 +56,23 @@ export function garderEnAttente(etat) {
     if (pseudoPossible()) api.memoire.mettreEnAttente(etat);
 }
 
+/**
+ * Remplace tout ce qui est gardé par `etat` (« Recommencer cette ville », #696). `garde` : dans la mémoire du joueur, sinon dans
+ * l'onglet. `quitter()` : quitte la partie solo, seulement une fois Navinum joint : réseau coupé, rien n'a été touché. Rejette si
+ * l'état n'est pas enregistré.
+ */
+export async function remplacerVoyage(etat, { garde, quitter }) {
+    if (!garde) {
+        // Joueur là, mais mémoire jamais lue (réseau coupé au chargement) : elle reviendrait au prochain passage
+        if (api.auth.joueur()) throw new Error('Ton voyage n’a pas pu être lu. Recharge la page, puis réessaie.');
+        garderEnAttente(etat);
+        return;
+    }
+    await api.memoire.lire();
+    await quitter();
+    if (!await api.memoire.ecrire(etat)) throw new Error('Vérifie ta connexion, puis réessaie.');
+}
+
 /** Voyage qui attendait un joueur (mémoire brute), ou null. */
 export const voyageEnAttente = () => (pseudoPossible() ? api.memoire.attente() : null);
 

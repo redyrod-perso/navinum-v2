@@ -46,15 +46,21 @@ export function lireMonuments(plan) {
     });
 }
 
+/** Lieux de la carte qu'une étape peut demander de voir (#690) : [{ id, x, z, nom }], au nom de leur monument s'ils en ont un. */
+export function lieuxAVoir(plan) {
+    const noms = new Map(lireMonuments(plan).map((m) => [m.lieu, m.nom]));
+    return lireLieux(plan).map(({ id, x, z, nom }) => ({ id, x, z, nom: noms.get(id) ?? nom }));
+}
+
 /** Lieux dont la découverte donne la page du monument : le sien, et ceux des autres niveaux. */
-const lieuxDuMonument = (m) => [m.lieu, ...(m.aussi ?? [])];
+export const lieuxDuMonument = (m) => [m.lieu, ...(m.aussi ?? [])];
 /** Plan d'une destination du voyage, réduit au niveau joué (lireVoyage()). */
 const planDe = (destination) => destination.plan ?? destination.scene;
 
 /**
  * Pages du carnet pour tout le voyage, dans l'ordre du voyage puis du plan :
  * { faites, total, pages: [{ destination (rang), titre (de la destination), medaille (son nom, ou ''), monument, decouvert,
- * faites, total }] }. `faites` et `total` : du voyage, et pour chaque page ceux de sa destination (sa médaille, #557).
+ * nouveau (page pas encore ouverte, #685), faites, total }] }. `faites` et `total` : du voyage, et pour chaque page ceux de sa destination (sa médaille, #557).
  */
 export function monumentsDuCarnet(voyage, carnet) {
     const pages = voyage.flatMap((d) => {
@@ -62,6 +68,7 @@ export function monumentsDuCarnet(voyage, carnet) {
         const medaille = medailleDuPlan(planDe(d));
         const siennes = lireMonuments(planDe(d)).map((monument) => ({
             destination: d.rang, titre: d.titre, medaille, monument, decouvert: lieuxDuMonument(monument).some((l) => decouverts.includes(l)),
+            nouveau: lieuxDuMonument(monument).some((l) => carnet.nouveaux?.includes(`${d.rang}/${l}`) ?? false),
         }));
         const faites = siennes.filter((p) => p.decouvert).length;
         return siennes.map((p) => ({ ...p, faites, total: siennes.length }));

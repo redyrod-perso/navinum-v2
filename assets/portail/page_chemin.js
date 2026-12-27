@@ -271,22 +271,19 @@ export class PageChemin extends Controller {
      */
     lancer(bouton, etape, options, erreur = this.erreurTarget) {
         const exposition = bouton.closest('[data-exposition]')?.dataset.exposition;
-        return this.occuper(bouton, erreur, () => ouvrirJeu(etape, { exposition, ...options }));
+        return this.occuper(bouton, erreur, () => ouvrirJeu(etape, { exposition, ...options }), { garder: true });
     }
 
-    /** Fait l'action d'un bouton, une fois à la fois ; un échec s'écrit dans `erreur`. */
-    async occuper(bouton, erreur, action) {
-        if (bouton.getAttribute('aria-busy') === 'true') return;
-        bouton.setAttribute('aria-busy', 'true');
-        erreur.hidden = true;
+    /** Fait l'action d'un bouton, une fois à la fois ; un échec s'écrit dans `erreur`. `garder` : la page s'en va, il reste en cours. */
+    async occuper(bouton, erreur, action, { garder = false } = {}) {
+        if (!api.boutons.estOccupe(bouton)) erreur.hidden = true;
         try {
-            await action();
+            await api.boutons.occuper(bouton, action, { garder });
         } catch (error) {
             const { titre, message } = window.NavinumAPI.erreurs.decrire(error);
             erreur.textContent = `${titre} : ${message}`;
             erreur.hidden = false;
         }
-        bouton.removeAttribute('aria-busy');
     }
 
     /**

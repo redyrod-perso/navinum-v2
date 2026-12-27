@@ -36,10 +36,10 @@ const lireTutoriels = (...joueurs) => Promise.all(joueurs.map(async (j) => {
 /** Étape ouverte sans le tutoriel (`?tutoriel=non`), pour les parties qui contrôlent autre chose. */
 const sansTutoriel = (etape) => ({ ...etape, query: [etape.query, 'tutoriel=non'].filter(Boolean).join('&') });
 
-/** Écran de chargement de la destination : « Entrer » quand elle est prête. */
+/** Écran de chargement de la destination : « Entrer » quand elle est prête, ou « Reprendre où j’en étais » au retour (#687). */
 async function entrer(joueur) {
     const debut = Date.now();
-    const bouton = joueur.page.getByRole('button', { name: 'Entrer' });
+    const bouton = joueur.page.getByRole('button', { name: /^(Entrer|Reprendre où j’en étais)$/ });
     await expect(bouton).toBeEnabled({ timeout: 30_000 });
     await bouton.click();
     await expect(enScene(joueur.page)).toBeVisible({ timeout: 15_000 });
@@ -254,7 +254,7 @@ test('ferry-boat à deux, #535 : B a le carnet ouvert quand l\'invitation arrive
     await verifierTelephone(b);
     for (const j of [a, b]) await auQuai(j);
     const panneau = await ouvrirPasseur(a);
-    await b.page.getByRole('button', { name: 'Carnet' }).tap();
+    await b.page.locator('.wt-hud__bouton[title="Carnet"]').tap(); // pas la carte d'avis « Dans ton carnet » (#685)
     const carnet = b.page.getByRole('dialog');
     await expect(carnet).toBeVisible();
     await panneau.getByRole('button', { name: 'Monter à bord' }).tap();

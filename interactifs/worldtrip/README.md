@@ -78,8 +78,9 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
   ainsi.
 - **Menu** (**Échap** ou bouton) : qualité (Auto, Basse, Haute), vitesse de la caméra (1 à 5), inverser l'axe vertical,
   réduire les mouvements (coché d'office si l'appareil le demande), couleur du personnage (les 6 `--nv-joueur-*`),
-  aide (commandes au clavier et au doigt), « Reprendre ». Chaque réglage s'applique aussitôt.
-- **Mémoire du joueur** (`api.memoire`, 4 Ko au plus) : version 6 depuis #574 (dernier niveau joué) ; version 5 depuis #492 (lieux découverts de la carte ; version 4
+  aide (commandes au clavier et au doigt), « Recommencer cette ville » (#696), « Reprendre ». Chaque réglage s'applique aussitôt.
+- **Mémoire du joueur** (`api.memoire`, 4 Ko au plus) : **version 7** depuis #694 (progression ville par ville, voir « Mémoire ville par
+  ville ») ; version 6 depuis #574 (dernier niveau joué) ; version 5 depuis #492 (lieux découverts de la carte ; version 4
   depuis #484, version 3 depuis #392, voir « Lot 3, partie 1/2 »), `options: { qualite, sensibilite, inverser, reduit, couleur, parleSeul, touchesVues }` (`touchesVues`, #513 : rappel des touches déjà montré déplié), relue et vérifiée au chargement (`src/logique/carnet.js`), écrite à
   chaque objet ramassé et à la fermeture du menu. **Sans joueur**, elle
   attend dans l'onglet (voir « Jouer sans compte », #677) ; en mode borne ou sur un écran du musée, rien n'est gardé.
@@ -279,7 +280,7 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   grisé « déjà essayé ») avec la réaction du PNJ : `reaction` (par défaut, sinon un texte du jeu) ou `reactions:
   [{ objet, reaction }]` par objet, publiques : à tous les objets de la destination ou à aucun. Revérifié : une
   collecte se joue avec un PNJ, et sa destination a au moins un objet.
-- **Où chercher** (`ouChercher` d'une collecte, facultatif, 0.84.0, #673) : un emplacement de la scène vers lequel Lou et le repère
+- **Où chercher** (`ouChercher` d'une collecte, et depuis #690 d'un quiz ou d'un dialogue, facultatif, 0.84.0, #673) : un emplacement de la scène vers lequel Lou et le repère
   de mission mènent tant que l'objet n'est pas trouvé (« Mission : cherche par ici · 60 m », sans nommer l'objet). Le jeu **ne
   connaît pas le bon objet** (secret du serveur) : `rechercheDeLEtape()` compte les objets du carnet pas encore refusés à cette
   étape et ramassés à moins de `RAYON_RECHERCHE` (15 m) de l'endroit ; dès qu'il y en a un, le repère revient au personnage. Un
@@ -292,8 +293,8 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   mission en cours : une à la fois) ; la cible de l'étape en cours (objet ou PNJ, celui de la mission si l'objet a été
   ramassé) en corail, avec « Mission : nom · distance » toujours visible (les objets restent en or). « Autour de moi »
   le dit aussi : « mission à confier », « étape de mission ». Textes (#673, `src/logique/vue.js`) : point caché, « derrière le
-  bâtiment · 35 m » (`texteRepere()`, seconde ligne pour la cible) ; cible dans le dos de la caméra, « demi-tour · 35 m » sous la
-  mission en cours (`texteDemiTour()`, pas pendant un trajet). L'étiquette reste entière dans l'écran, sous les éléments du haut
+  bâtiment · 35 m » (`texteRepere()`, seconde ligne pour la cible) ; cible dans le dos de la caméra : la flèche de la ligne
+  « À faire » (#690, à la place de « demi-tour »). L'étiquette reste entière dans l'écran, sous les éléments du haut
   (`decalageEtiquette()`, `descenteEtiquette()`).
 - **Carnet** : onglets « Objets » et « Missions n/N » (motif ARIA des onglets : flèches, Début, Fin ; seule la liste
   défile), par destination qui a des missions (`missionsDuCarnet()`) : réussies (« +40 XP · 1 indice », « Choses
@@ -341,7 +342,7 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
 - **Équipe** (HUD, pastilles, #513) : avatar (#404) ou initiale dans un rond à sa couleur ; nom (« toi ») et statut
   « · parti » (page fermée, ou absent de la présence) et « · de retour » dans l'infobulle et pour les lecteurs
   d'écran. Départs et retours annoncés (zone `#annonce`).
-- **État partagé** (`lireVoyageCommun()`) : `destination` (rang du groupe), `tenues` (nom → tenue de la photo, #653), `photo` (départ et flous de la photo de l'équipe, #656), `avatars` (nom → réglages #404 : la liste
+- **État partagé** (`lireVoyageCommun()`) : `destination` (rang du groupe), `tenues` (nom → tenue de la photo, #653), `photo` (départ et flous de la photo de l'équipe, #656), `niveau` (celui où le leader a fait passer l'équipe, #684), `avatars` (nom → réglages #404 : la liste
   des joueurs d'une partie ne porte pas ceux des autres ; chacun écrit le sien à l'entrée), `vie` (battement).
   - **Partir ensemble** : un joueur qui prend la sortie (« Toute l'équipe partira avec toi ») écrit la destination
     suivante (`partirEnsemble()`, une seule fois même si deux partent ensemble) ; chacun la voit, referme son panneau
@@ -396,16 +397,15 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   consignes du HUD) ; PHP : `tests/Functional/JeuWorldTripVoyageAPlusieursTest.php` (Léa et Tom, vrai manifeste :
   collecte par l'un, quiz par l'autre, indices communs, mission suivante, XP pour chacun).
 
-## Lot 5, partie 1/2 : le compagnon Lou, en voyage seul (#484)
+## Lot 5, partie 1/2 : le compagnon Lou (#484)
 
 Seul, le joueur n'est plus seul : **Lou** (nom réglable) le suit, lui montre où aller et lui parle. Il **guide sans
 jamais jouer** : il ne ramasse rien, ne répond jamais et ne connaît pas les solutions (elles restent sur le serveur).
 Ce n'est pas un bot Navinum : un personnage du jeu animé par la page, sans aucun changement du socle.
 
 - **Configuration** (manifeste 0.10.0) : `compagnon: { actif, nom }` à la racine (`true`, « Lou » par défaut ; nom
-  de 1 à 20 caractères), revérifiée par `lireCompagnon()`. `actif: false` : pas de compagnon. **À plusieurs :
-  absent** (l'équipe s'entraide), décidé à chaque chargement de destination (`compagnonPresent()`) : un voyage à
-  plusieurs qui s'arrête en cours de destination laisse le joueur seul sans compagnon jusqu'à la destination suivante.
+  de 1 à 20 caractères), revérifiée par `lireCompagnon()`. `actif: false` : pas de compagnon. **À plusieurs, chacun a
+  le sien** depuis #691 (plus bas, « Lou en équipe »).
 - **Modèle** : enfant réaliste depuis #519 (`outils/blender/humains.py` → `ressources/modeles/compagnon.glb`, hors Git ;
   jusqu'à 0.29.0 : `outils/blender/compagnon.py`, low poly) : environ 1,2 m, chapeau de voyage, sac à dos, chargé avec les autres modèles (barre de progression) seulement quand il est là. Animations `repos`,
   `marche`, `course`, `saut`, `non`, `oui`, `signe`, `danse` ; sa veste prend la couleur du thème.
@@ -413,9 +413,9 @@ Ce n'est pas un bot Navinum : un personnage du jeu animé par la page, sans aucu
   court comme lui (un peu plus vite, pour le rattraper), contourne les obstacles (ligne droite si elle est libre,
   sinon `chemin()` de `trajet.js`). À plus de 15 m, ou coincé 3 s, il réapparaît derrière le joueur, de préférence
   hors du champ de la caméra. Il n'est **jamais un obstacle** pour le joueur.
-- **« Où aller ? »** (`choisirCible()`) : l'endroit où chercher l'objet demandé (`ouChercher`, #673 : « Cherchons par ici » ; s'il
-  n'est pas dit : « l'objet reste à trouver »), sinon le lieu de l'étape en cours (repère de mission), sinon le plus proche des PNJ
-  qui ont une mission à confier, sinon le plus proche des objets pas encore trouvés et des points d'intérêt pas encore
+- **« Où aller ? »** (`choisirCible()`) : depuis #690, la cible de l'objectif courant, la même que la ligne « À faire » ; dans l'ordre, l'endroit où chercher l'objet demandé (`ouChercher`, #673 : « Cherchons par ici » ; s'il
+  n'est pas dit : « l'objet reste à trouver »), sinon le lieu de l'étape en cours (repère de mission), sinon le PNJ de
+  la prochaine mission conseillée, sinon le plus proche des objets pas encore trouvés et des points d'intérêt pas encore
   vus (venus à portée, le temps de la visite de la destination). Lou marche devant, attend le joueur resté à plus de
   6 m (« Par ici ! », signe), ne repart que quand il est revenu à 4 m et ne redit pas une parole d'attente avant 20 s (#673 : son geste suffit), fait signe à l'arrivée ; le guide finit quand le joueur arrive à portée. Le joueur garde
   toujours la main (il n'est jamais déplacé). Plus rien : « On a tout vu ici ! ». Pastille « Lou te montre Rosa ·
@@ -449,7 +449,7 @@ Ce n'est pas un bot Navinum : un personnage du jeu animé par la page, sans aucu
 - **Gestes dans la scène** : saut (étape juste), hochement `non` (erreur), danse (mission réussie) ; avec les
   mouvements réduits, saut et danse deviennent un signe de tête.
 - **Mission réussie** : sa tête et sa phrase en haut du panneau de réussite, aussi dans l'annonce « Mission réussie ».
-- **« Un indice · −5 XP »** dans « Demander à Lou », seulement pendant une étape (mission en cours, voyage seul), avec
+- **« Un indice · −5 XP »** dans « Demander à Lou », seulement pendant une étape (mission en cours), avec
   « indice n » (« sur N » quand le serveur l'a dit) : le même appel que le bouton du panneau, au même prix ; l'indice
   est dit dans sa bulle, annoncé et gardé dans la mission (le panneau d'étape le montre ensuite). Plus d'indice : il le
   dit, et le bouton disparaît.
@@ -551,7 +551,8 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   mission « … » » avec **« Voir sur la carte »** (ouvre la carte agrandie depuis #492 : le quartier fermé et la mission
   qui l'ouvre y sont listés ; le carnet sur une scène sans carte). Une mission réussie ouvre le quartier aussitôt (obstacles et barrières recalculés). Jamais fermés : le
   quartier du départ, et tous si la destination a moins de missions que `ouvreApres` (le joueur ne reste pas bloqué ;
-  ainsi `?scene=marseille`, sans mission, est entièrement ouverte). Un quartier absent du niveau de difficulté joué est barré lui
+  ainsi `?scene=marseille`, sans mission, est entièrement ouverte), et tous si un niveau précédent est fini dans la ville (#695). À
+  plusieurs, ce sont les missions de l'équipe qui comptent (#695). Un quartier absent du niveau de difficulté joué est barré lui
   aussi, avec une autre bulle (#574, « Le niveau pendant le jeu »).
 - **Qualité** : crans existants (`src/logique/qualite.js`), distance d'affichage multipliée par `vue` du plan (7 sur
   Marseille et Bordeaux : 1 120 m en « haute », 385 m en « minimale » ; 3 avant #593).
@@ -759,7 +760,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   **Baptistin**, cordier en bas de la Canebière (ses répliques donnent les réponses des quiz). Chaque collecte a une
   seule réaction (`reaction`) pour tous les mauvais objets.
 - **Quartiers** : le Panier et l'entrée du port s'ouvrent après la 1re mission réussie, la rive sud après la 2e
-  (`ouvreApres` du plan, #488), quelle que soit la mission.
+  (`ouvreApres` du plan, #488), quelle que soit la mission ; dès l'arrivée si Découverte est finie (#695).
 - **Réglages du jeu** : 4 missions par destination (`BORNES_MISSIONS` ; 8 depuis #573, tous niveaux compris) ; 10 emplacements de plus sur la scène
   (embarcadères, halles de Noailles, Consigne, Panier), chacun à moins de 2 min à pied d'un lieu de la mini-carte ou
   d'une arrivée du ferry-boat, jamais sur l'un d'eux (`tests/scenes.test.js`) ; costumes de 1880 et formes `registre`,
@@ -786,11 +787,12 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   « ‹ » et « › » (44 px, en haut, toujours visibles) et le compteur « 3/8 », puis le lieu et « découvert », le nom, le
   texte, l'encart **« Le savais-tu ? »**, « Encore 5 monuments pour la médaille « Marseille 1880 » » et **« Voir sur
   la carte »** (ferme le carnet, ouvre la carte agrandie centrée sur le monument ; seulement dans la destination jouée).
-  Page à découvrir : son nom et le lieu où aller, sans le texte. Le carnet s'ouvre sur la première page découverte. Un encart absent (pas de « Le savais-tu ? », pas de
+  Page à découvrir : son nom, quoi faire et où aller (avec la carte, #685), sans le texte. L'onglet s'ouvre sur la première page
+  pas encore lue, sinon découverte. Un encart absent (pas de « Le savais-tu ? », pas de
   « Voir sur la carte ») n'est simplement pas affiché (#543 : `tests/carnet-null.test.js`).
   Pas d'image « Vue du jeu » pour l'instant (la maquette en montre une).
 - **Annonce** : « Lieu découvert : Consigne sanitaire. … Nouvelle page dans le carnet : La Consigne sanitaire
-  (monuments : 3 sur 8). »
+  (monuments : 3 sur 8). » À l'écran : la carte d'avis de #685.
 - **Médaille** : quand la dernière page de la ville entre dans le carnet (du voyage, avant #557), le jeu envoie **`monuments.decouverts`**,
   nommé par `evenementMonuments` du plan (un par ville, voir « Bordeaux, les missions »),
   `{ scene, decouverts, total }` (une fois, au moment où le compte est complet ; avec `difficulte` depuis #573, une médaille
@@ -1326,7 +1328,7 @@ la partie 3.
 
 ## Photo souvenir de 1880, partie 1/2 : costumes et visages (#653)
 
-Trois costumes pour la photo de fin de mission, avec la tête de l'avatar ; la photo elle-même est la partie 2, plus bas.
+Trois costumes pour la photo de fin de niveau, avec la tête de l'avatar ; la photo elle-même est la partie 2, plus bas.
 
 - **Modèles** (`outils/blender/costumes1880.py`, réglages `costumes1880.json`, même chaîne que `humains.py`) :
   `ressources/modeles/costume1880-costume.glb` (costume et canotier), `-jupe.glb` (corsage à col montant, jupe longue à
@@ -1346,7 +1348,7 @@ Trois costumes pour la photo de fin de mission, avec la tête de l'avatar ; la p
 
 ## Photo souvenir de 1880, partie 2/2 : la photo (#653)
 
-À la fin de chaque mission, après « Mission réussie », les joueurs présents (avec Lou en voyage seul) sont photographiés en
+À la fin du niveau (#684, plus bas : la dernière mission de la ville au niveau joué), après « Mission réussie », les joueurs présents et Lou (une seule pour toute l'équipe, #691) sont photographiés en
 costume, près de l'endroit où finit la mission : tirage sépia sur un carton, « Télécharger la photo » et « Continuer ».
 
 - **Réglage** : `destinations[].photo` { `active`, `ville`, `annee`, et la séquence (#656, plus bas) } (`lirePhoto()` de `src/logique/photo.js`) ; un champ vide
@@ -1363,7 +1365,7 @@ costume, près de l'endroit où finit la mission : tirage sépia sur un carton, 
   du joueur rendue de nouveau, dans une même tâche du navigateur : rien ne se voit à l'écran. Les passants entre l'appareil et
   le groupe, les personnages du jeu et le véhicule trop près sont retirés le temps de la prise.
 - **Tirage** (`src/affichage/tirage.js`) : sépia, grain, bords assombris, carton ; tout sur l'appareil, sans réseau.
-- **Modèles** : téléchargés à la dernière étape d'une mission (`api.ressources`), un par joueur, textures partagées entre
+- **Modèles** : téléchargés à la dernière étape de la dernière mission du niveau (`api.ressources`), un par joueur, textures partagées entre
   tenues identiques. Ils restent, éteints, jusqu'au tirage (la séquence les montre), puis `ranger()` supprime tout.
 - **Ne bloque jamais** : « Continuer » est là avant la photo ; modèle absent, aucune place ou rendu en échec → « La plaque est
   voilée », ou pas de panneau si l'échec est déjà connu. À plusieurs, la photo attend qu'un panneau ouvert se ferme.
@@ -1385,6 +1387,10 @@ Les modèles de la séquence de la photo (#655, plus bas).
   jouées ensemble, les mains tombent sur les pièces. `gestes.<nom>` : `duree` (s), `place` du photographe dans le repère de la
   chambre, `coiffe` (melon caché sous le voile), `pieces` (à montrer ; les autres, à cacher). Dans `mise_au_point`, le voile est
   caché : la caméra est dessous.
+- **Mains** (#686) : le bouchon se tient de la **main gauche**, passée devant lui, pouce en haut (de la droite, l'avant-bras serait
+  vrillé de 150°) ; le corps est tourné vers la chambre, la main droite levée demande de ne plus bouger. `gestes.<nom>.poignets` donne
+  par main les angles extrêmes (degrés) : `vrille` de l'avant-bras, `pli` et `cote` du poignet. Le script s'arrête si une seule
+  image sort des limites humaines (`LIMITES`). Manifeste **0.97.0**.
 - **Voile** : quatre formes d'un même maillage (`rabattu`, `leve`, `couvert`, `serre`). Le tissu n'est simulé qu'une fois, dans
   Blender. L'export de Blender 5.2 fige le poids des formes : `ecrire_formes()` les écrit dans le `.glb`.
 - **Place** : `choisirPlace()` rend aussi `chambre` { x, y, z, angle }, face au groupe, l'objectif là d'où la photo est prise
@@ -1443,7 +1449,7 @@ Après « Mission réussie », cinq plans (21 s) montrent le photographe au trav
 - **Voyage en attente** (`src/joueur.js`) : sans joueur, la même mémoire est gardée dans l'onglet (`api.memoire.mettreEnAttente()`) :
   ville, carnet et réglages survivent à un rechargement et à l'aller-retour vers la connexion du portail, même annulé.
 - **Un joueur arrive** : sans mémoire, il reprend ce voyage tel quel. S'il en avait déjà un, `reunir()`
-  (`src/logique/carnet.js`) additionne les carnets et garde ses missions et ses réglages ; la ville est celle qu'il vient de quitter
+  (`src/logique/carnet.js`) additionne les carnets et les missions réussies, ville par ville (#694, #698), et garde sa mission en cours et ses réglages ; la destination est celle qu'il vient de quitter
   pour se connecter, sauf mission en cours, qui se joue dans la sienne.
 - **Mémoire illisible au chargement** (réseau) : promenade sans joueur, sans écrire par-dessus son voyage ; retrouvé à la première
   action.
@@ -1483,7 +1489,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   deplacement.js  commande → direction selon la caméra, collisions et glissement, vitesse, allure (animation)
   proximite.js    points d'intérêt présents, distances, point à portée, « Autour de moi », taille des repères
   trajet.js       chemin jusqu'à un point (A* sur une grille), suivi du trajet (arrivée, abandon), commande
-  carnet.js       carnet de tout le voyage et réglages : lecture sûre de api.memoire (versions 1 à 3), ajout, écriture
+  carnet.js       carnet de tout le voyage et réglages : lecture sûre de api.memoire (toutes versions), par ville (#694), ajout, écriture
   missions.js     missions (#392) : lecture sûre, pointeur de l'épreuve, ce que propose un point, réponses (choix, objets
                   à donner), repères, enchaînement, onglet du carnet, XP, progression du voyage (#513), mémoire bornée
   equipe.js       voyage à plusieurs (#406) : variante de la partie, positions (encodage, lecture, interpolation),
@@ -1506,6 +1512,8 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   apercu.js       aperçu du tutoriel dans l'admin (#580) : écran à montrer pour le champ en cours, repères
   conseils.js     bulles de la première fois (#582) : laquelle montrer, jusqu'à quand, et sa place à l'écran
   lecture.js      où en sont les coéquipiers sur l'écran de chargement (#581)
+  avis.js         cartes d'avis à l'écran, une à la fois (#685)
+  objectif.js     objectif courant (#690) : ligne « À faire », prochaine mission conseillée ; monument le plus proche, textes du carnet (#685)
   monuments.js    pages de monuments du carnet (#493) : lecture sûre, pages du voyage, événement de la médaille de chaque ville
   ferry.js        ferry-boat (#492) : plan relu, passeurs, traversée permise (quartiers fermés), mouvement du bateau,
                   places à bord ; aussi ce qui est commun à tout véhicule (lireVehicule(), gabarits, état de l'équipe)
@@ -1522,6 +1530,8 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   photo.js        photo souvenir (#653) : réglage, tenue, places du groupe, choix du lieu et du cadre, textes du carton
   sequence.js     séquence du photographe (#655) : plans, cadres, pose, sons, mouvement du joueur
   photo-equipe.js photo de l'équipe (#656) : départ commun, qui a bougé, temps partagé
+  trouvailles.js  ce que l’équipe a trouvé, vu ou s’est vu refuser à l’étape en cours (#691), dans l’état partagé
+  fin-niveau.js   fin du niveau (#684) : dernière mission, niveau suivant, bilan, passage de l'équipe ; niveau précédent fini (#695)
 src/personnages.json  écrit par outils/blender/humains.py : fichier, animations (durée, foulée), triangles par matière
 src/photographe1880.json  écrit par outils/blender/photographe.py (#654) : gestes, places, pièces du photographe et de sa chambre
 src/scenes/        catalogue : <id>/plan.json par scène (limites, départ, obstacles, emplacements, texte, couleurs),
@@ -1536,7 +1546,7 @@ src/scene/postes.js       Babylon.js : groupes immobiles d'un marché ou d'un ch
 src/scene/photographe.js  Babylon.js : photographe et chambre en bois (#655), gestes, verre dépoli
 src/scene/figurants.js    Babylon.js : humains figés dans une pose (#558) : voyageurs assis, cochers, matelots
 src/interface/commandes.js  écoute du clavier, de la souris et du toucher
-src/ecrans/       chargement, tutoriel (#581), conseil (bulles, #582), exploration (HUD en éléments séparés, mission, repères, bouton d'action, joystick), panneau (<dialog>),
+src/ecrans/       chargement, tutoriel (#581), conseil (bulles, #582), a-faire (ligne « À faire », #690), exploration (HUD en éléments séparés, repères, bouton d'action, joystick), panneau (<dialog>),
                   interactions (dialogue, fiche, carnet et ses onglets, autour de moi), missions (mission confiée, étape,
                   réussite et gains), photo et séquence du photographe, menu, compagnon (tête, bouton, bulle, « Demander à Lou »)
 src/apercu/       page d'aperçu du tutoriel dans l'admin (#580, apercu.html) : affichage, repères réglables
@@ -1570,7 +1580,7 @@ git). `.glb` sans compression (ni Draco, ni meshopt, ni KTX2 : la CSP l'interdit
 | `ressources/modeles/homme.glb`, `femme.glb`, `ancien.glb` (hors Git, #519) | 831 208, 827 224 et 889 920 octets | PNJ et passants : environ 8 000 triangles et une version de loin de 2 000 à 2 200, accessoires de 1880, textures à 512 px |
 | `ressources/modeles/compagnon.glb` (hors Git, #519) | 725 968 octets | Lou, enfant de 1,22 m : 7 866 triangles, 9 animations ; jusqu'à 0.29.0 : `public/modeles/compagnon.glb`, 340 triangles |
 | `ressources/modeles/costume1880-costume.glb`, `-jupe.glb`, `-casquette.glb` (hors Git, #653) | 4,1, 4,4 et 2,1 Mo environ | costumes de la photo souvenir : 18 000 à 33 000 triangles toutes coupes comprises, formes de visage, une pose |
-| `ressources/modeles/photographe1880.glb` (hors Git, #654) | 1 432 324 octets | photographe de 1880 : 22 620 triangles, 5 gestes |
+| `ressources/modeles/photographe1880.glb` (hors Git, #654) | 1 438 860 octets | photographe de 1880 : 22 620 triangles, 5 gestes |
 | `ressources/modeles/chambre1880.glb` (hors Git, #654) | 685 108 octets | chambre en bois : 9 766 triangles (dont 3 872 pour le voile et ses 4 formes), 8 pièces, 5 gestes |
 | `public/modeles/objets.glb` | 125 600 octets | 1 820 triangles, 15 matières, une forme par nœud (les 6 `FORMES`), autour de l'origine |
 | `public/images/<forme>.svg` | moins de 1 Ko chacun | dessins des fiches et du carnet, un par forme |
@@ -1671,7 +1681,7 @@ Recette du porteur en prod (19/12) : la vue d'ensemble de #521 ne suffit pas pou
 ## Missions à plusieurs : indices pour toute l'équipe (#530)
 
 Recette du porteur en prod (19/12) : seul, on demande un indice pendant une mission ; à plusieurs, rien ne le proposait
-dans le HUD (Lou n'accompagne que le voyage seul) et le coût ne valait que pour celui qui l'avait demandé.
+dans le HUD (Lou n'accompagnait que le voyage seul, jusqu'à #691) et le coût ne valait que pour celui qui l'avait demandé.
 
 - **Socle : rien.** Les indices d'équipe existaient (#259, `x-navinum.epreuve.indices.equipe` déjà posé sur les étapes) :
   le serveur compte l'indice une fois, au joueur qui le demande, et le publie dans `etat.epreuve.indices`
@@ -2222,7 +2232,7 @@ ou vide, il est de tous les niveaux.
 - **Code** : `contenuDuNiveau(destination, plan, niveau)` et `planDuNiveau(plan, niveau)` (`src/logique/niveaux.js`). `lireVoyage()`
   donne à chaque destination `scene` (plan complet : 3D, et mémoire, qui garde le **rang** des lieux) et `plan` (réduit au niveau :
   carte, lieux, monuments, véhicule). Un nouveau lieu s'ajoute donc **à la fin** de `lieux`, quel que soit son niveau. `ouvreApres`
-  ne compte que les missions du niveau ; l'épreuve d'une mission garde son rang dans la configuration.
+  ne compte que les missions du niveau (un niveau précédent fini ouvre tout, #695) ; l'épreuve d'une mission garde son rang dans la configuration.
 - **Marseille, Découverte** : quartier q1 seul, 5 personnages, 4 objets, le ferry-boat, 4 monuments (halles de Noailles ; hôtel de
   ville, au lieu « Devant l'hôtel de ville » ; fort Saint-Jean et Notre-Dame-de-la-Garde vus de loin). **Explorateur** : le
   contenu d'avant, à l'identique.
@@ -2276,7 +2286,7 @@ Le niveau se choisit sur l'écran de chargement, sous la barre, pendant que le d
 - **Un voyage par niveau** : `lireVoyage()` est appelé une fois par niveau déclaré ; changer de niveau change de voyage, sans rien
   recharger. `creerMonde()` charge les modèles de tous les niveaux, puis attend `contenu()` pour poser personnages, objets, véhicule
   et quartiers fermés. Une nouvelle donnée du monde qui dépend du niveau passe par `contenu()`.
-- **Mémoire, version 6** : `niveau`, le dernier joué **seul** (à plusieurs, la mémoire garde le voyage seul, comme avant). Elle est relue
+- **Mémoire, version 6** (par ville depuis la version 7, #694) : `niveau`, le dernier joué **seul** (à plusieurs, la mémoire garde le voyage seul, comme avant). Elle est relue
   et écrite avec `jeu.complet`, le voyage de tous les niveaux réunis : jouer un niveau n'efface rien d'un autre. Une mémoire plus ancienne
   coche le niveau le plus complet dès qu'un lieu est visité, puisque tout le monde y jouait.
 - **Mission en cours d'un autre niveau** : une note sous les cartes prévient qu'elle reprendra au début ; elle s'arrête à « Entrer ». Les
@@ -2410,7 +2420,7 @@ Des écrans courts, lus pendant que la destination charge (maquette de #531) : t
   plusieurs à la première partie à plusieurs (`tuto:plusieurs`). Sans joueur (borne) : à chaque ouverture de la page. Fermé par
   un chargement en échec, il revient à la fois suivante.
 - **Place gardée** : le jeu borne sa mémoire à 3 000 octets (`TAILLE_MEMOIRE`, src/logique/carnet.js) et laisse 1 Ko à ces clés. Un
-  carnet au-delà perd d'abord les plus anciennes explications de missions, comme avant à 4 000.
+  carnet au-delà perd d'abord les plus anciennes explications de missions, dans les villes non ouvertes en premier (#694).
 - **Écran de chargement** : coche « Tutoriel lu » (pas après « Passer »), lien « Revoir le tutoriel » (tous les écrans).
 - **À plusieurs**, chacun entre dès qu'il a fini ; l'hôte peut choisir le niveau et entrer pendant que les autres lisent. Une
   ligne dit où en est l'équipe (« Tom lit l'écran 2 sur 4 · Déjà sur place : Léa ») : signal `lecture` de la partie, répété toutes
@@ -2466,7 +2476,7 @@ formulaire des onglets « Tutoriel » et « Destinations », avec les changement
 - **Code** : `src/logique/apercu.js` (pur), `src/apercu/main.js`, `src/apercu/reperes.js` ; `ouvrirTutoriel({ apercu })` ouvre le panneau
   sans prendre le focus. **Tests** : `tests/apercu.test.js`. Manifeste **0.64.0**, librairie 0.86.0.
 
-## Conseils dans le jeu : trois bulles, et l'aide du menu (#582)
+## Conseils dans le jeu : les bulles, et l'aide du menu (#582)
 
 Suite du tutoriel (maquette de #531) : un conseil court, la première fois seulement, à côté de l'élément dont il parle.
 
@@ -2475,6 +2485,7 @@ Suite du tutoriel (maquette de #531) : un conseil court, la première fois seule
 | `personnage` | un habitant est à portée | bouton d'action | on parle à un habitant |
 | `mission` | une mission est en cours, à sa première étape | mission et barre de progression | la première étape est réussie |
 | `objet` | un objet vient d'entrer dans le carnet | bouton « Carnet » | on ouvre le carnet |
+| `monument` (#685) | un monument reste à découvrir, plus aucune mission à faire (#690), rien d'autre à dire | ligne « À faire » | on en découvre un |
 
 - **Jamais bloquante** : ni focus ni commandes pris, le jeu continue. Une seule à la fois. Elle part avec « Compris », quand le geste est
   fait, ou seule après 30 s à l'écran (`DUREE_CONSEIL`) ; elle est alors vue (`api.dejaVu`, clés `tuto:bulle:<moment>`). Si le joueur
@@ -2488,7 +2499,7 @@ Suite du tutoriel (maquette de #531) : un conseil court, la première fois seule
   proche, sans flèche. La bulle de la mission est sous la mission, pas au-dessus de la barre : entre la mini-carte et le joystick d'un
   téléphone, elle n'y tient pas.
 - **Configuration** : onglet « Tutoriel », « Bulles dans le jeu ». Par bulle : la montrer ou non, un texte tactile, un texte clavier
-  (`navinum-texte`, 160 caractères). Mots variables `{personnage}`, `{mission}`, `{objet}`, un par bulle. Tutoriel décoché : pas de bulle.
+  (`navinum-texte`, 160 caractères). Mots variables `{personnage}`, `{mission}`, `{objet}`, `{monument}`, un par bulle. Tutoriel décoché : pas de bulle.
 - **Accessibilité** : texte annoncé sans couper les autres annonces ; Maj + Tab y mène depuis la scène ; halo fixe en mouvements réduits.
 - **Durée de lecture** du tutoriel (nombre de mots, 200 par minute) : environ 30 s seul, 45 s à plusieurs.
 - **Code** : `src/logique/conseils.js` (pur), `src/ecrans/conseil.js`, `majConseil()` et `revoirTutoriel()` dans `main.js`. **Tests** :
@@ -2579,7 +2590,8 @@ Téléphone approché (812 × 375, basse) : 30 i/s partout, le plafond du jeu, d
   « Mission réussie » refermé (`voyageFini()`). Bilan (missions, XP), puis le panneau commun de la librairie
   (`api.multijoueur.rejouerAvecDautres`) : parties ouvertes, créer la sienne, « Rejoindre avec un code ». « Continuer la visite » le
   ferme ; le menu (« Rejouer avec d'autres ») y ramène. Voyage seul, joueur connecté et hors mode borne seulement. Pas de « Rejouer
-  seul » : le carnet garde un voyage fini. Une dernière destination sans mission n'a pas de fin, donc pas de panneau.
+  seul » : le carnet garde un voyage fini. Depuis #684, le niveau suivant est proposé avant, s'il y en a un ; « Rejouer avec d'autres » est alors dans le
+  menu, et ce panneau s'ouvre au dernier niveau (aussi en mode borne, sans « Rejouer »). Une dernière destination sans mission n'a pas de fin, donc pas de panneau.
 - **Missions refaites à plusieurs** : une mission déjà réussie seul se rejoue avec l'équipe (`suiviDesOffres()`), et rapporte des XP
   comme toute nouvelle partie. Le carnet garde la première réussite. Les missions déjà faites par l'équipe dans la partie ne sont plus
   proposées : la dernière se lit dans l'état de la partie, les précédentes dans l'état partagé (`faites`, écrit au lancement de la
@@ -2962,3 +2974,223 @@ dans le ticket, repris mot pour mot ; faits et sources dans #658. La scène n'es
   qui rapprochait la caméra dans un escalier la faisait encore passer sous le sol, à Nantes et à Marseille.
   `tests/drone-villes.test.js` le contrôle dans toutes les pentes de toutes les villes.
 - Manifeste **0.92.0**. Socle et librairie : rien.
+
+## Fin d'un niveau : une seule photo, puis le niveau suivant (#684)
+
+Retour du porteur (26/12) : la photo de 1880 revenait après chaque mission, et rien ne proposait de continuer après Découverte.
+
+- **Niveau fini** (`niveauFini()`, `src/logique/fin-niveau.js`) : toutes les missions de la ville au niveau joué sont réussies ; les
+  monuments ne comptent pas. Seul, d'après le carnet ; à plusieurs, d'après les missions faites par l'équipe dans la partie (`faites`).
+- **Photo** : séquence et photo à la dernière mission seulement (`derniereDuNiveau()`), une fois par niveau ; les modèles ne se
+  téléchargent qu'à sa dernière étape. À plusieurs, chacun lit le même état : même mission, même moment (#656).
+- **Panneau « Niveau … terminé »** (`src/ecrans/fin.js`) : missions, XP de ce niveau, monuments restants, « Passer au niveau … » et
+  « Continuer la visite ». Tant que le niveau est fini, le bouton reste dans le menu. Page rechargée dans les 10 min : le panneau revient,
+  sans la photo.
+- **Niveau suivant** (`niveauSuivant()`) : le premier d'après, dans l'ordre du manifeste, que le musée propose et qui change quelque
+  chose dans cette ville. Aucun nom dans le code. S'il n'y en a pas : « Voyage terminé » (#503).
+- **Passage** (`changerDeNiveau()`) : même page, même ville, même joueur ; carnet et XP gardés, pas de second tour de drone.
+- **À plusieurs** : seul le leader a le bouton. Il écrit `niveau` dans l'état partagé (`passerEquipeAuNiveau()`) et chacun suit, après
+  avoir refermé sa photo. Le niveau de la partie au serveur reste celui du départ (il est figé) : `difficulte` d'un `mission.terminee`
+  envoyé ensuite à plusieurs vaut donc encore l'ancien niveau. Aucune règle du manifeste ne s'en sert pour cet événement ; les monuments
+  envoient le niveau joué.
+- **Appareil partagé** : le panneau se referme seul après 60 s (sauf s'il propose « Rejouer avec d'autres »), ou quand la session du joueur finit.
+- **Tests** : `tests/fin-niveau.test.js` (toutes les villes du jeu de données). Manifeste **0.93.0**. Socle et librairie : rien.
+
+## Niveau précédent fini : la ville est ouverte (#695)
+
+Retour du porteur (27/12, Marseille) : Découverte finie, l'arrivée en Explorateur montrait des quartiers fermés et « Missions 0/4 »,
+comme si tout était perdu.
+
+- **Règle** (`niveauPrecedentFini()`, `src/logique/fin-niveau.js`) : si un niveau précédent, dans l'ordre du manifeste, est fini dans cette
+  ville, `ouvreApres` ne ferme plus rien. Commencé mais pas fini, ou niveau joué directement : une mission après l'autre, comme avant. Le
+  calcul se fait en un seul endroit (`quartiersIci()`, `src/main.js`), que lisent barrières, bulle, carte, voyage rapide et véhicule : le
+  chemin suivi (bouton « Passer au niveau … », choix du niveau, portail) ne change rien.
+- **À plusieurs** : les missions faites par l'équipe **dans cette partie** (`faites`), jamais celles du joueur, pour ce calcul comme pour
+  `ouvreApres` : tous ont les mêmes barrières. Une partie neuve en Explorateur commence donc avec ses quartiers fermés.
+- **Rien ne se referme** pendant une visite (`sansRefermer()`) : une mission de l'équipe peut manquer un instant de l'état partagé, et le
+  joueur se trouver dans le quartier.
+- **Arrivée** : carte d'avis « Tous les quartiers sont ouverts · Il reste 4 missions au niveau Explorateur » (la toucher ouvre le carnet), aussi
+  annoncée. Seulement si des quartiers seraient fermés sans cela, et s'il reste des missions.
+- **Carnet, « Missions »** : une ligne par niveau proposé qui a des missions dans la ville, « Découverte 2/2 · terminé » (à déplier pour relire ses
+  missions) et « Explorateur 0/4 · ton niveau », suivie du détail. Un niveau que le musée ne propose plus garde sa ligne s'il a des
+  missions à relire. Mêmes missions à tous les niveaux : pas de ligne.
+- **Tests** : `tests/fin-niveau.test.js` (toutes les villes à plusieurs niveaux du jeu de données). Manifeste **0.99.0**. Socle et librairie : rien.
+
+## Monument découvert, et ce qu'il reste à faire (#685)
+
+Retour du porteur (26/12, Bordeaux, téléphone) : une page de monument arrivait dans le carnet sans rien à l'écran (le message n'était que
+pour les lecteurs d'écran), et rien ne disait quoi faire autour d'un monument.
+
+- **Carte d'avis** (`src/logique/avis.js`, `src/ecrans/avis.js`) : « Monument découvert : La porte Cailhau », « Page ajoutée à ton carnet ·
+  3 sur 4 », 6 s, sous la mission. Elle ne prend ni focus ni commandes ; la toucher ouvre le carnet à cette page. Une à la fois, dans l'ordre.
+  Elle attend la fin d'un panneau, d'une bulle (Lou, conseil, direction) et du tour de drone. L'annonce reste faite une seule fois, à part.
+- **Carnet** : pastille dorée et petit mouvement du bouton à l'arrivée d'une page, jusqu'à son ouverture. Gardé en mémoire
+  (`carnet.nouveaux`, même masque que `decouverts`, absent s'il est vide ; version inchangée). Le bouton ouvre alors cette page.
+  Une page à découvrir dit quoi faire, où aller et à quelle distance ; une page obtenue dit où elle l'a été.
+- **Objectif** (`src/logique/objectif.js`, dans la ligne « À faire » depuis #690) : une fois les missions faites et s'il reste des monuments,
+  « Découvre la porte Cailhau » ; dépliée, la ligne ouvre la page. Repère turquoise avec nom et distance vers le plus proche (il
+  ne change que pour un autre nettement plus proche), et but sur la carte. Jamais un monument d'un quartier fermé. Vu de
+  loin (#573), le repère montre l'endroit d'où le voir. Lou y mène aussi, au lieu de « On a tout vu ici ! ».
+- **Règle** : bulle de conseil `monument`, la première fois, réglable dans l'admin.
+- **Étiquettes des repères** : décalées pour ne plus passer sous les boutons des bords (`placeLibre()`) ; cachées quand le repère sort par le côté.
+
+Messages de `annoncer()` relus. Ils n'avaient pas d'équivalent visible et ont maintenant une carte :
+
+| Message | Carte |
+|---|---|
+| lieu découvert sans monument | « Lieu découvert : … », ouvre la carte |
+| médaille des monuments | « Médaille gagnée : … », ouvre le carnet |
+| objet ramassé | « Objet trouvé : … », ouvre le carnet (le premier a sa bulle de conseil) |
+| mission réussie, ou message d'équipe, pendant qu'un panneau est ouvert | après la fermeture du panneau |
+| « Aller près de » refusé ou impossible, trajet impossible, indice non reçu, réseau coupé en véhicule, conseils coupés, message vocal non envoyé | message court, abandonné après 4 s s'il n'a pas pu se montrer |
+
+Les autres se voient déjà (ligne « À faire », consignes d'équipe, bulles, panneaux). Nouveau message important : `avertir(texte)` dans
+`main.js`, pas `annoncer()` seul.
+
+- **Tests** : `tests/objectif.test.js` (toutes les villes, tous les niveaux), `tests/carnet-null.test.js`. Manifeste **0.94.0**. Socle et librairie : rien.
+
+## Ligne « À faire », et Lou qui guide davantage (#690)
+
+Le joueur sait à tout moment quoi faire et où, seul ou à plusieurs, avec ou sans Lou.
+
+- **Objectif courant** (`objectifCourant()`, `src/logique/objectif.js`, sans DOM) : seule source de la ligne, du repère principal, du but des
+  cartes, de ce que dit Lou et de « Où aller ? ». Dans l'ordre : l'étape en cours (trouver l'objet, le rapporter, voir un lieu, répondre), la
+  prochaine mission conseillée (ordre de la configuration, quartiers fermés en dernier), les monuments restants, le niveau suivant, la
+  destination suivante. Il conseille : parler à un autre personnage le change. Il ne donne ni une réponse, ni un objet que la consigne tait.
+- **Ligne** (`src/ecrans/a-faire.js`) : remplace le bandeau de mission, la ligne des monuments et « demi-tour ». Verbe, qui ou quoi, lieu de la
+  carte le plus proche (150 m au plus), distance et flèche ; deux lignes de texte au plus (`LIGNE_MAX`, 50 caractères, mesuré en 360 × 740).
+  Dépliée : la mission en liste, « Lou, montre-moi », « Voir sur la carte ». Autre objectif : courte animation et une seule annonce.
+- **Repères** : un seul principal, sur la scène et sur les cartes ; les autres « ! » restent, plus discrets.
+- **Lou** dit l'objectif à l'arrivée, après chaque étape et entre deux missions, tourné vers la cible (« c'est à gauche », vu de la caméra). Il
+  propose son aide au joueur immobile, qui s'éloigne de 30 m ou marche 60 m sans se rapprocher (`veilleDetour()`) : une fois par minute au
+  plus, puis deux, quatre et huit minutes après chaque refus (`suiviAide()`). « Le compagnon parle de lui-même » décoché : il se tait, la
+  ligne reste. Sa bulle s'écarte des boutons et de la ligne (`ecarterBulle()`).
+- **À plusieurs** : la ligne suit la mission de l'équipe (Lou : #691, ci-dessous) ; le niveau suivant se lance chez le leader seulement.
+- **Tests** : `tests/a-faire.test.js` (chaque étape de chaque mission du jeu de données, toutes les villes, tous les niveaux),
+  `tests/objectif.test.js`, `tests/compagnon.test.js`. Manifeste **0.95.0** : recharger le jeu de données après l'import. Dépendance de
+  développement `yaml` (lire le jeu de données dans les tests). Socle et librairie : rien.
+
+### Lou en équipe (#691)
+
+À plusieurs, **chaque joueur a sa Lou, sur son écran seulement** : rien n'en est envoyé, elle n'est pas dans l'état partagé. Elle est là dès
+le départ, après un rechargement, et reste quand le groupe s'arrête.
+
+- **L'objectif est celui de l'équipe** (`src/logique/trouvailles.js`). L'objet ramassé à l'endroit demandé (`ouChercher`), le lieu vu
+  (`aVoir`) ou l'objet refusé par le personnage est partagé : `trouve: { rang, etape, objets: [{ id, par }], lieu, refuses }` dans l'état de la
+  partie, pour l'étape en cours seulement. Ligne, repère et Lou de chacun passent à la suite ; n'importe qui peut donner l'objet. Le carnet
+  reste personnel. Sans `ouChercher`, rien n'est partagé : le jeu ne sait pas si l'objet est le bon.
+- **Lou dit ce qui a changé** : « Léa a trouvé le billet ! », puis où aller, vu de ce joueur (`paroleDeLaNouvelle()`).
+- **Plus discrète** (`compagnonSeTait()`) : l'objectif, ce qu'un coéquipier fait avancer, l'aide au joueur qui se perd. Ni présentation de
+  la ville, ni bravo, ni `replique`, ni joueur immobile. Elle se tait pendant un message vocal (joué ou enregistré), un départ à confirmer ou
+  une mission proposée au leader ; l'objectif attend. Elle répond toujours quand on lui demande.
+- **Indices** : ceux de l'équipe, au même prix (−5 XP chacun), dans « Demander à Lou » et le panneau d'étape. Si un coéquipier vient d'en
+  obtenir un, c'est celui-là qu'elle donne, sans en payer un autre (`indiceDeLEquipe()`).
+- **À bord** : `compagnonEquipe` du gabarit, entre les huit places des joueurs. Arrêtée sur un coéquipier, elle se pousse (`pointEcarte()`) ; sa
+  bulle s'écarte des noms.
+- **Photo** : une seule Lou, au bout du premier rang chez tous (`avecCompagnon()`), jamais floue.
+- **Fluidité** : cinq coéquipiers à 3 ou 4 m et la caméra qui tourne dépassaient déjà les budgets. Dans les crans légers, seul le coéquipier le
+  plus proche est en détail en « basse », aucun en « minimale » (où eux et Lou perdent yeux, sourcils et sac). Mesures ci-dessous, 812 × 375,
+  processeur divisé par 4, pire image d'un tour complet ; 30 i/s (le plafond) dans tous les cas.
+
+| Six joueurs | Avant #691 | Lou, sans allégement | Avec #691 | Budget |
+|---|---|---|---|---|
+| Bordeaux, « basse » | 216 appels, 263 k triangles | 227, 271 k | 218, 248 k | 250, 250 k |
+| Marseille, « minimale » | 207 appels, 222 k triangles | 217, 230 k | 199, 198 k | 200, 200 k |
+
+- **HUD** : en portrait, à plusieurs ou sous 700 px de haut, le zoom passe en ligne au-dessus du joystick ; il couvrait « Menu ».
+- **Tests** : `tests/lou-equipe.test.js`, `tests/voix-hud.test.js`. Manifeste **0.96.0** (textes d'aide). Socle et librairie : rien.
+
+### Recette d'une ville : la ligne « À faire »
+
+Trois champs d'étape, facultatifs et **publics** (jamais plus précis que la consigne, jamais la réponse) :
+
+| Champ | Étape | Effet |
+|---|---|---|
+| `aChercher` (40 caractères) | collecte, ou objet à ramasser avant de répondre | « le billet de tramway » donne « Trouve le billet de tramway » ; vide : « Cherche ce que Jules demande » |
+| `ouChercher` | les mêmes | repère et Lou y mènent ; vide : l'objet reste à trouver, sans lieu |
+| `aVoir` (lieu de la carte) | quiz, dialogue | « Va voir les colonnes », puis « Réponds à Jules » une fois le lieu découvert |
+
+1. Ranger les missions dans l'ordre conseillé : la ligne le suit.
+2. Écrire des consignes de 50 caractères au plus, qui commencent par un verbe ; plus longue, une phrase courte la remplace.
+3. Collecte : `aChercher`, sauf devinette ; `ouChercher` seulement si le texte dit déjà l'endroit.
+4. Consigne « Va voir…, puis réponds » : `aVoir`. « Trouve…, puis réponds » : `ouChercher` et `aChercher`.
+5. Donner un nom aux lieux de la carte (`lieux` du plan) près des personnages : la ligne les cite.
+6. `npm test` relit toutes les étapes ; puis jouer la ville en suivant seulement la ligne, en 360 × 740 et 640 × 360.
+
+## Mémoire ville par ville (#694)
+
+`api.memoire` garde **un** état par joueur et par interactif, or toutes les villes sont ce même interactif. Jusqu'à la version 6,
+ouvrir une autre ville effaçait les missions et les objets de la précédente, et ses lieux découverts, gardés par rang, étaient relus
+comme ceux de la nouvelle.
+
+- **Version 7** : `{ version: 7, options, villes: { bordeaux: { destination, carnet, missions, niveau, quand } } }`. Seuls les réglages sont
+  communs ; carnet, missions réussies et en cours, destination, dernier niveau et date de reprise sont à chaque ville.
+- **Une ville** est désignée par les scènes de son voyage, dans l'ordre (`cleVille()`), jamais par un rang ni un titre : une ville nouvelle
+  n'a rien à déclarer. Un voyage de plusieurs destinations est un seul voyage (`marche+village`), distinct de celui de chacune ;
+  changer la liste de ses destinations dans l'admin en fait donc un nouveau voyage.
+- **Les autres villes** passent de `lireMemoire()` à `memoireAEcrire()` sans être lues (`autresVilles`) : même absentes de la configuration, elles
+  sont réécrites telles quelles. Tout code qui écrit la mémoire doit les redonner.
+- **Taille** (`borner()`) : au-delà de 3 000 octets, les explications des missions cèdent la place, les plus anciennes d'abord, dans les
+  villes non ouvertes puis dans la ville ouverte ; jamais une réussite. Mesuré le 27/12/2026, tout fini aux deux niveaux, sans explication :
+  Marseille, Bordeaux et Nantes 2 214 octets ; les cinq villes du jeu de données 2 749. Une grande ville prend environ
+  650 octets : **une quatrième demandera de la place** (objets en masque de bits, par exemple).
+- **Mémoire d'avant** : attribuée à la ville que ses lieux visités désignent, même si une autre est ouverte ; ignorée si aucune n'est connue.
+  Ce que l'ancienne version avait déjà effacé ne revient pas.
+- **Mission en cours** : tant que sa partie existe, ouvrir une autre ville ramène le joueur dans celle de la mission (`AUTRE_ETAPE`, librairie).
+  Une fois la partie perdue (délai de retour passé), l'autre ville s'ouvre ; au retour, le jeu dit que la mission est à reprendre au début.
+- **Tests** : `tests/memoire-villes.test.js` (aller-retour entre toutes les villes du jeu de données, taille, versions 1 à 6, réunion).
+  Manifeste **0.98.0**.
+
+## Recommencer cette ville (#696)
+
+Dans le menu, « Recommencer cette ville » ouvre une confirmation (`src/ecrans/recommencer.js`) qui nomme la ville, la mission en cours, ce qui
+part et ce qui reste. « Annuler » a le focus ; Échap et la croix annulent aussi, et ramènent au menu, sur le bouton.
+
+- **Effacé** : toute la progression de la ville, à tous les niveaux. `memoireSansLaVille()` retire son entrée de la mémoire : ce qui y sera ajouté
+  plus tard partira avec. **Gardé** : autres villes, réglages, écrans déjà vus (tutoriel, conseils), et ce que Navinum tient (XP, médailles, pseudo).
+- **Voyage de plusieurs destinations** : une seule progression, donc « Recommencer ce voyage », en entier.
+- **Ordre** (`remplacerVoyage()`, `src/joueur.js`) : lire la mémoire (Navinum répond-il ?), quitter la partie solo, écrire. Le jeu ne change qu'une
+  fois l'écriture faite. Réseau coupé : rien n'est touché, mission comprise. Écriture seule en échec : la ville reste entière, mais la mission en cours
+  est à reprendre au début, et le message le dit. `sauver()` attend pendant ce temps, jusqu'à ce que le jeu soit reparti de zéro (`jeu.remise`).
+- **Ensuite** : écran de chargement et choix du niveau, comme à la première visite ; tour de drone compris.
+- **Sans joueur** : même chose pour le voyage en attente dans l'onglet. Un compte retrouvé ensuite garde sa propre progression, réunie comme avant (#677).
+- **Bouton absent** à plusieurs, en mode borne, sur un écran du musée, et pendant la fin d'un niveau (photo).
+- **XP** : une mission refaite est une nouvelle partie, elle rapporte donc à nouveau ses XP (règles inchangées) ; les médailles, uniques, ne
+  reviennent pas. Le compteur d'XP du jeu, propre à la ville, repart de zéro ; le total du profil ne baisse jamais.
+- **Poids** : le jeu atteignait la limite de JavaScript hors moteur (500 000 octets). La notice `description` des plans et des plaques, que le jeu
+  ne lit pas, est retirée au build (`vite.config.js`).
+- **Tests** : `tests/recommencer.test.js`. Manifeste **0.100.0**. Socle et librairie : rien.
+
+## Retrouver sa position (#687)
+
+Seul, le joueur qui revient dans une ville est replacé là où il était, mission en cours comprise : après une connexion, un passage par le
+portail ou une page rechargée. `src/logique/position.js` (sans DOM), branché dans `src/main.js`.
+
+- **Gardé** : `position: [x, z, angle, rang de la destination, niveau]` dans la progression de la ville (environ 45 octets, mémoire toujours en
+  version 7). Elle ne vaut que dans cette destination et à ce niveau. « Recommencer cette ville » l'efface. Mémoire trop pleine : les
+  positions des villes non ouvertes cèdent la place, après les explications.
+- **Toujours à pied** : à bord d'un véhicule ou pendant la photo, la position n'est plus relevée ; on revient à l'arrêt où l'on est monté.
+- **Écrite** avec chaque sauvegarde, toutes les 15 s au plus si le joueur a bougé d'un mètre, et quand la page est cachée ou quittée
+  (`api.memoire.ecrire(etat, { keepalive: true })`, librairie 0.110.0). Sans joueur : dans l'attente de l'onglet.
+- **À l'entrée** : « Reprendre où j'en étais », puis « Repartir du début de la ville » (« Repartir du début » sur un téléphone en paysage) ; les
+  cartes des niveaux restent, et un autre niveau ramène « Entrer ». Au retour d'une connexion demandée par le jeu, rien n'est demandé
+  (`connexion: true` dans l'attente de l'onglet, ou dans la mémoire d'un invité).
+- **Replacé** : ni tour de drone, ni titre, ni présentation ; « Te revoilà : Porte Cailhau » (lieu nommé le plus proche), puis Lou redit l'objectif.
+- **Revérifiée** (`placeLibre()`) : dans un obstacle, un quartier fermé ou hors des limites, le point libre le plus proche (12 m au plus) ; sinon, le
+  départ, avec l'arrivée habituelle.
+- **À plusieurs**, rien n'est relevé ni relu : la position de l'équipe décide. **Appareil partagé** (borne, écran du musée) : rien n'est gardé.
+- **Voyages réunis** (`reunir()`) : la position que le visiteur vient de quitter l'emporte, si elle vaut là où le voyage reprend. Un compte dont la
+  mission en cours est à un autre niveau reprend donc à la position du compte, ou au départ.
+- **Tests** : `tests/position.test.js`. Manifeste **0.101.0**.
+
+## « Entrer » répond tout de suite (#689)
+
+- **Appui** : « On y va… » sur le bouton touché, affiché avant tout travail (`api.boutons`, librairie 0.111.0) ; second appui ignoré.
+- **Avant l'appui** (`src/scene/monde.js`) : pendant que le joueur choisit son niveau, tout ce qui n'en dépend pas est préparé par morceaux
+  (`souffler()`) : relief, vie de la ville, avatar, compagnon, reflets, post-traitement. Puis `dessinerParLots()` dessine le décor quelques
+  maillages à la fois, sans rien montrer : la carte graphique reçoit programmes et textures. Le joueur entre avant la fin : on s'arrête là.
+- **Après l'appui** : objets, personnages et véhicule du niveau, eux aussi par morceaux ; `chauffer()` dessine la ville derrière l'écran de
+  chargement jusqu'à une image rapide (1,5 s au plus), puis l'écran s'efface en 250 ms, d'un coup en mouvements réduits.
+- **Ville suivante, niveau suivant** : l'écran de chargement se montre d'abord, l'ancienne ville est libérée ensuite (`monde.liberer()`).
+- **Poids** : les ambiances de lumière, les mêmes dans les trois villes, ne sont plus qu'une fois dans le build (`vite.config.js`).
+- **Tests** : `tests/entree-visible.test.js`. Manifeste **0.102.0**.

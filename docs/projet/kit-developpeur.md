@@ -1503,6 +1503,19 @@ await api.memoire.effacer();              // « Recommencer de zéro »
   - un joueur ne voit jamais la mémoire d'un autre.
 - **Ce que le jeu y met** : ce qu'il veut (Navinum n'en lit pas le contenu). Gardez-le petit : niveau, record, une
   ou deux options. Ni score de partie en cours (il ne survit pas à la page), ni donnée personnelle.
+- **Un interactif, plusieurs contenus** (villes, tableaux… choisis par la configuration) : la mémoire est la **même** pour toutes les
+  étapes qui ouvrent votre jeu. Rangez-y chaque contenu à part, sous un identifiant stable (jamais un rang), réécrivez tels
+  quels ceux qui ne sont pas ouverts, et testez l'aller-retour avec la taille de tous les contenus finis. Exemple : WorldTrip (#694,
+  `src/logique/carnet.js`).
+- **Recommencer** : `effacer()` vide **toute** la mémoire du jeu, réglages et écrans déjà vus compris. Pour un seul contenu, réécrire l'état
+  sans lui. Confirmer dans un panneau du jeu (jamais `confirm()`), « Annuler » en premier ; `lire()` avant de quitter une partie en cours (réseau
+  coupé : rien n'est perdu) ; ne changer l'écran qu'une fois `ecrire()` réussi, et retenir les autres écritures entre-temps. Les XP et
+  médailles déjà gagnés restent à Navinum. Exemple : WorldTrip (#696, `src/joueur.js`, `remplacerVoyage()`).
+- **Page cachée ou quittée** (0.110.0, #687) : `api.memoire.ecrire(etat, { keepalive: true })` sur `visibilitychange` (page cachée) et `pagehide` ; sans
+  cette option, le navigateur peut couper la requête. Écrire seulement si l'état a changé, et aussi de temps en temps pendant le jeu.
+- **Reprendre où l'on était** : ne garder qu'une position sûre (pas à bord, pas dans une séquence), avec le contenu et le niveau où elle vaut ; la
+  revérifier à la lecture (le décor a pu changer) ; laisser repartir du début ; rien demander au retour d'une connexion. En partant se connecter,
+  l'état écrit porte une marque que l'écriture de `pagehide` ne doit pas effacer. Exemple : WorldTrip (#687, `src/logique/position.js`).
 - **Ordre** : les appels passent l'un après l'autre ; l'état envoyé est celui du moment de l'appel à `ecrire()`.
 - **Clé réservée** : `_dejaVu` (écrans déjà vus, section suivante). `lire()` ne la rend pas, `ecrire()` la garde,
   `effacer()` l'efface aussi.
@@ -1539,6 +1552,25 @@ await api.dejaVu.effacer();                         // « Revoir le tutoriel » 
   oubliées, et l'état du jeu passe avant : un jeu qui remplit sa mémoire en laisse 1 Ko (3 000 octets au plus pour son
   état), sinon ses écrans se montrent de nouveau à chaque visite. Le même joueur sur deux appareils à la fois : la
   dernière écriture l'emporte, comme pour `api.memoire`.
+
+### Boutons « en cours » (`api.boutons`, 0.111.0, #689)
+
+**Règle pour tout jeu : un appui se voit en moins de 100 ms**, même sur un téléphone lent. Écrire « Chargement… » ne suffit pas : si le
+travail commence aussitôt, le navigateur n'a pas le temps d'afficher le message. `occuper()` marque le bouton, attend qu'une image soit
+affichée, puis fait le travail.
+
+```javascript
+bouton.onclick = () => api.boutons.occuper(bouton, () => preparerLaPartie(), { texte: 'On y va…' });
+```
+
+- Un second appui est ignoré ; une erreur rend le bouton et est relancée (à afficher par le jeu).
+- `texte` : court, montré à la place du libellé et annoncé une fois aux lecteurs d'écran. Sans lui, un rond seul.
+- `garder: true` : le bouton reste en cours après une réussite, quand la page s'en va ; il est rendu au retour arrière du navigateur.
+- Jeu qui redessine ses boutons (React, `interactifs/modele` : `enCours()` de `src/ecrans/commun.js`) : poser `aria-busy="true"`, et au besoin
+  `data-attente="…"`, suffit pour l'aspect. Avant un travail lourd : `await api.boutons.image()`.
+- Les écrans communs d'entrée en partie le font déjà, « Jouer seul » compris.
+- **Travail long** : le découper (rendre la main entre deux morceaux) et préparer avant l'appui ce qui n'en dépend pas. Exemple :
+  WorldTrip, `src/scene/monde.js` (`souffler()`, `dessinerParLots()`, `chauffer()`).
 
 ### Éditeur du jeu dans l'admin (`api.editeur`, 0.69.0, #411)
 
@@ -2669,6 +2701,30 @@ en retard. Toujours borner l'attente, ne plus attendre un joueur parti, et prév
 une image fixe par plan avec les mêmes textes, plutôt que rien. **Écran partagé** (`modeBorne` ou `api.poste.actif`) : ni
 téléchargement ni image laissée à l'écran ; l'effacer aussi sur `pagehide`, sinon « Précédent » peut la rendre. Une séquence
 de plus de 20 s qui se joue seule appelle `api.poste.signalerActivite()`, sinon « Toujours là ? » la coupe.
+
+**Proposer le niveau suivant sans quitter le jeu** (WorldTrip, #684, `src/logique/fin-niveau.js`) : prendre l'ordre dans
+`api.difficultes.declaration()` et ne garder que les niveaux de `api.difficultes.proposes()`, jamais un nom dans le code. Seul, régler
+le niveau de la partie suivante avant son départ (`partie.regler({ difficulte })`). À plusieurs, le niveau d'une partie est **figé** à
+sa première épreuve (`DIFFICULTE_FIGEE`) : le jeu garde alors le niveau joué dans `partie.etatPartage`, et le serveur continue de juger
+`difficulte` au niveau de départ. Une règle de gamification qui dépend du niveau demande donc une nouvelle partie.
+Un compteur qui repart à zéro au niveau suivant passe pour une perte : montrer aussi celui du niveau fini, et ne pas refermer ce que le
+joueur avait ouvert (WorldTrip, #695). À plusieurs, décider d'après l'état partagé, jamais d'après la mémoire de chacun : sinon deux
+joueurs voient deux décors différents.
+
+**Tout message important se voit et s'entend** (WorldTrip, #685, `src/logique/avis.js`) : `api.accessibilite.annoncer()` n'écrit que
+pour les lecteurs d'écran. Un joueur qui voit l'écran n'en sait rien : prévoir à côté un équivalent visible (carte de quelques secondes,
+sans focus, qui attend la fin d'un panneau). La carte ne porte pas d'`aria-live`, sinon le message est lu deux fois. Dire aussi à tout
+moment ce qu'il reste à faire, sans passer par un personnage d'aide. Une étiquette posée sur la scène évite les boutons des bords,
+mesurés à l'écran, et pas seulement les bords de l'écran.
+
+**Dire à tout moment quoi faire** (WorldTrip, #690, `src/logique/objectif.js`) : calculer un seul objectif courant, dans une fonction sans
+DOM, et le donner à tout ce qui guide (ligne à l'écran, repère, carte, personnage d'aide) : ils ne se contredisent plus. La phrase commence
+par un verbe et tient en deux lignes à 360 px : tester chaque étape des vraies données, et mesurer les phrases les plus longues au
+navigateur. Un texte qui guide est public : jamais plus précis que la consigne. Une aide proposée d'elle-même s'espace après chaque refus.
+
+**Un guide à plusieurs** (WorldTrip, #691) : un personnage d'aide se calcule chez chaque joueur, sans rien envoyer. Seul ce qui fait avancer
+l'équipe va dans l'état partagé (`partie.etatPartage`), rattaché à l'épreuve et à l'étape en cours pour qu'une vieille information ne compte
+plus, et relu sans confiance. Il ne parle pas pendant un message vocal : `api.voix` donne `parle` et `micro` dans `onEtat()`.
 
 **Un humain = une entrée de `personnages`** dans `humains.json` :
 

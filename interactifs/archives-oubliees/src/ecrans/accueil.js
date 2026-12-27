@@ -12,11 +12,12 @@ export function ecranPseudo() {
             e.preventDefault();
             const pseudo = String(new FormData(e.target).get('pseudo') || '').trim();
             if (!pseudo) return;
-            formulaire.querySelector('button').disabled = true;
             try {
-                // Borne : joueur créé sur place, rien n'est conservé sur l'appareil
-                etat.joueur = await api.auth.connecter({ pseudo, memoriser: false });
-                apresIdentification();
+                await api.boutons.occuper(formulaire.querySelector('button'), async () => {
+                    // Borne : joueur créé sur place, rien n'est conservé sur l'appareil
+                    etat.joueur = await api.auth.connecter({ pseudo, memoriser: false });
+                    apresIdentification();
+                }, { texte: 'Connexion…' });
             } catch (err) {
                 erreurBloquante(err);
             }

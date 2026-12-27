@@ -1,7 +1,7 @@
 /*
  * Écran d'exploration : la scène 3D en plein écran (les coins Navinum flottent en haut), avec par-dessus, en HTML, un
  * affichage « arcade » en éléments séparés (#513) : le titre de la destination en grand à l'arrivée seulement (4 s, puis
- * dans le Menu), la capsule des compteurs (objets, XP, monuments), la mission en cours sur une ligne dépliable, les
+ * dans le Menu), la capsule des compteurs (objets, XP, monuments), la ligne « À faire » dépliable, les
  * pastilles de l'équipe, les boutons « Lou », « Autour de moi », « Carnet », ceux de la voix à plusieurs et « Menu » (icônes seules sur téléphone) ;
  * le bouton d'action quand un point d'intérêt est à portée, les repères des points d'intérêt, la barre de progression
  * du voyage (bord bas), le bouton « Touches » qui replie le rappel des touches
@@ -14,8 +14,10 @@ import { icone } from '../affichage/icones.js';
 import { etatLocal } from '../etat.js';
 import { barreTraversee, rappelPendantTraversee } from '../logique/ferry.js';
 import { echelleRepere } from '../logique/proximite.js';
-import { decalageEtiquette, descenteEtiquette, texteDemiTour, texteRepere } from '../logique/vue.js';
+import { decalageEtiquette, descenteEtiquette, placeLibre, texteRepere } from '../logique/vue.js';
 import { dureeCss, gainsDuScore } from '../logique/score.js';
+import { ligneAFaire } from './a-faire.js';
+import { carteAvis } from './avis.js';
 import { boutonCompagnon, bulleCompagnon } from './compagnon.js';
 import { bulleConseil } from './conseil.js';
 import { blocConsignes } from './consignes.js';
@@ -26,11 +28,12 @@ export const DUREE_TITRE = 4000;
 
 /**
  * Construit l'écran de `destination` (src/logique/voyage.js : son titre ; le texte de sa scène, plan.json, est le nom
- * accessible du canvas). `actions` : { autour(), carnet(), menu(), interagir(), compagnon(), carte(), zoomer(sens) (boutons + / −, #517), compris(moment), couper(moment) (bulle de conseil, #582), sons() (couper ou remettre les sons, #676) }. `compagnon` (#484) : { nom }
+ * accessible du canvas). `actions` : { autour(), carnet(), menu(), interagir(), compagnon(), carte(), zoomer(sens) (boutons + / −, #517), compris(moment), couper(moment) (bulle de conseil, #582), sons() (couper ou remettre les sons, #676),
+ * objectif() et avis(avis) (ligne d'objectif et carte d'avis touchées, #685) }. `compagnon` (#484) : { nom }
  * du compagnon de voyage, ou null (absent : ni bouton ni bulle). `mini` (#492) : mini-carte d'une grande scène
  * (src/ecrans/carte.js, miniCarte()), ou null. `touchesOuvertes` (#513) : rappel des touches déplié (premier lancement) ; `sons` : sons du jeu activés.
  * Rend { racine, canvas, zone, joystick, ips, voix, arrivee(), compteurs(c), action(point, texte), reperes(liste),
- * progression(p), mission(bandeau), equipe(membres), consignes(lignes), parole(etat), noms(liste), bulle, guide(texte), ferme(texte),
+ * progression(p), objectif(o), distance(texte, angle), nouvelObjectif(texte), equipe(membres), consignes(lignes), parole(etat), noms(liste), bulle, guide(texte), ferme(texte),
  * chargementQuartier(etat), plaques(liste) }.
  */
 export function ecranExploration(actions, destination, compagnon = null, mini = null, { touchesOuvertes = false, sons = true } = {}) {
@@ -38,8 +41,6 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     const canvas = el('canvas', { class: 'wt-canvas', role: 'img', 'aria-label': destination.scene.texte });
     const joystick = el('div', { class: 'nv-joystick wt-joystick', 'aria-hidden': 'true' }, el('span', { class: 'nv-joystick__bouton' }));
     const calque = el('div', { class: 'wt-reperes', 'aria-hidden': 'true' });
-    // Cible de la mission dans le dos du joueur (#673) : « demi-tour · 35 m », sous la mission en cours (rien ne la couvre)
-    const demiTour = el('p', { class: 'wt-guide wt-demi-tour', 'aria-hidden': 'true', hidden: true });
     const ips = etatLocal.afficherIps ? el('p', { class: 'wt-ips', 'aria-hidden': 'true' }, '…') : null;
     // Rappel des touches (ordinateur, #513) : replié dans un bouton « Touches », déplié au premier lancement
     // (`touchesOuvertes`) ; caché sur écran tactile (styles.css)
@@ -101,6 +102,10 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     }, icone(nom), el('span', { class: 'wt-hud__libelle' }, texte));
     const boutonAutour = bouton('autour', 'Autour de moi', actions.autour, 'Tab');
     const boutonCarnet = bouton('carnet', 'Carnet', actions.carnet, 'J');
+    // Page de monument pas encore ouverte (#685) : pastille sur le carnet, lue avec son nom
+    const nouveau = el('span', { class: 'wt-hud__nouveau', hidden: true }, el('span', { class: 'sr-only' }, ' : nouvelle page'));
+    boutonCarnet.append(nouveau);
+    const avis = carteAvis({ surOuvrir: (a) => actions.avis?.(a) });
     // Sons du jeu (#676) : même réglage que la case du menu, à portée de main
     const etatSons = el('span', { class: 'sr-only' });
     const boutonSons = el('button', {
@@ -110,22 +115,8 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         type: 'button', class: 'nv-bouton nv-bouton--principal wt-action', hidden: true, onclick: actions.interagir,
         'aria-keyshortcuts': 'E',
     });
-    // Mission en cours (#392) : une ligne « ! Titre 2/3 · consigne… » (#513), qui déplie au toucher ou au clic le
-    // détail (titre, « Étape 2/3 », barre par étape, consigne entière)
-    const ligneTitre = el('strong', { class: 'wt-mission__nom' });
-    const ligneEtape = el('span', { class: 'wt-mission__etape' });
-    const ligneConsigne = el('span', { class: 'wt-mission__resume' });
-    const pastille = el('button', {
-        type: 'button', class: 'wt-mission__pastille', 'aria-expanded': 'false', 'aria-controls': 'wt-mission-detail', onclick: () => {
-            const ouvert = !bandeau.classList.contains('wt-mission--ouvert');
-            bandeau.classList.toggle('wt-mission--ouvert', ouvert);
-            pastille.setAttribute('aria-expanded', String(ouvert));
-        },
-    });
-    pastille.append(el('span', { class: 'wt-mission__signe', 'aria-hidden': 'true' }, '!'),
-        el('span', { class: 'wt-mission__ligne' }, ligneTitre, ligneEtape, ligneConsigne), icone('chevron', 'wt-mission__chevron'));
-    const detail = el('div', { class: 'wt-mission__detail', id: 'wt-mission-detail' });
-    const bandeau = el('section', { class: 'wt-mission', 'aria-label': 'Mission en cours', hidden: true }, pastille, detail);
+    const aFaire = ligneAFaire({ quitter: () => zone.focus({ preventScroll: true }) });
+    const bandeau = aFaire.noeud;
     // Équipe du voyage à plusieurs (#406) : une pastille par joueur (avatar ou initiale à sa couleur, #513) ; nom et
     // statut lus par les lecteurs d'écran et dans l'infobulle. Cachée en jouant seul.
     const listeEquipe = el('ul', { class: 'wt-equipe__liste' });
@@ -155,7 +146,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     };
     // Compagnon de voyage (#484) : bulle au-dessus de lui (dans le calque des repères), pastille « Lou te montre… »
     // pendant « Où aller ? » (visuelle : l'annonce du départ et de l'arrivée en tient lieu)
-    const bulle = compagnon ? bulleCompagnon() : null;
+    const bulle = compagnon ? bulleCompagnon({ obstacles: () => [...elementsPoses(), ...noms.values()] }) : null;
     if (bulle) calque.append(bulle.noeud);
     const guide = el('p', { class: 'wt-guide', hidden: true, 'aria-hidden': 'true' });
     // Quartier fermé (#488) : bulle près de sa barrière, « Voir sur la carte » ; chargement d'un quartier au premier
@@ -179,8 +170,8 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     // La scène prend le focus à l'entrée (main.js) : les raccourcis Tab et Entrée y sont ceux du jeu
     const zone = el('div', { class: 'wt-scene', tabindex: '-1' }, canvas, calque);
     let noeudMini = mini?.noeud ?? null;
-    // Mission en cours, consignes d'équipe et guide, sous la capsule
-    const infos = el('div', { class: 'wt-hud__infos' }, bandeau, guide, demiTour, consignes, voix.parle, ips);
+    // Ligne « À faire », carte d'avis, guide et consignes d'équipe, sous la capsule
+    const infos = el('div', { class: 'wt-hud__infos' }, bandeau, avis.noeud, guide, consignes, voix.parle, ips);
     const boutonsHud = el('nav', { class: 'wt-hud__boutons', 'aria-label': 'Exploration' },
         compagnon ? boutonCompagnon(compagnon.nom, actions.compagnon) : null,
         boutonAutour,
@@ -190,13 +181,14 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         bouton('menu', 'Menu', actions.menu, 'Escape'));
     // Conseils de la première fois (#582) : la bulle de la mission se pose sous sa ligne (la barre, tout en bas, n'a pas de
     // place au-dessus d'elle sur un téléphone), le halo montre la mission et la barre
-    const elementsPoses = () => [capsule, bandeau, guide, demiTour, ...consignes.children, voix.parle, ...boutonsHud.children, equipe, boutonAction, noeudMini, zooms, joystick, ...document.querySelectorAll('.nv-coins')];
+    const elementsPoses = () => [capsule, bandeau, avis.noeud, guide, ...consignes.children, voix.parle, ...boutonsHud.children, equipe, boutonAction, noeudMini, zooms, joystick, ...document.querySelectorAll('.nv-coins')];
     const direction = bulleDirection({ ancre: boutonAutour, obstacles: elementsPoses });
     const conseil = bulleConseil({
         cibles: {
             personnage: { halos: [boutonAction], ancre: boutonAction, cotes: ['dessus'] },
             mission: { halos: [bandeau, progression], ancre: bandeau, cotes: ['dessous'] },
             objet: { halos: [boutonCarnet], ancre: boutonCarnet, cotes: ['dessous', 'gauche'] },
+            monument: { halos: [bandeau], ancre: bandeau, cotes: ['dessous'] },
         },
         obstacles: elementsPoses,
         actions: { compris: actions.compris, couper: actions.couper, quitter: () => zone.focus({ preventScroll: true }) },
@@ -223,6 +215,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         direction.noeud,
         annonceScore,
         conseil.annonce,
+        aFaire.annonce,
         direction.annonce);
 
     /**
@@ -363,21 +356,10 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
                 class: `wt-progression__segment wt-progression__segment--${s.etat}`, style: `--wt-rempli: ${(s.fraction * 100).toFixed(1)}%`,
             })));
         },
-        /** Mission en cours : `b` = { titre, etape, total, consigne, faites } (logique/missions.js), ou null (cachée). */
-        mission(b) {
-            bandeau.hidden = !b;
-            if (!b) return;
-            ligneTitre.textContent = b.titre;
-            ligneEtape.textContent = ` ${b.etape}/${b.total}`;
-            ligneConsigne.textContent = ` · ${b.consigne}`;
-            detail.replaceChildren(
-                el('p', { class: 'wt-mission__titre' }, b.titre, el('span', { class: 'nv-doux' }, ` · Étape ${b.etape}/${b.total}`)),
-                el('ol', { class: 'wt-mission__barre', 'aria-label': `${b.faites} étape${b.faites > 1 ? 's' : ''} réussie${b.faites > 1 ? 's' : ''} sur ${b.total}` },
-                    Array.from({ length: b.total }, (_, i) => el('li', {
-                        class: i < b.faites ? 'wt-mission__pas wt-mission__pas--fait' : i === b.faites ? 'wt-mission__pas wt-mission__pas--courant' : 'wt-mission__pas',
-                    }))),
-                el('p', { class: 'wt-mission__consigne nv-petit' }, b.consigne));
-        },
+        /** Ligne « À faire » (#690, src/ecrans/a-faire.js) : l'objectif courant, sa distance à chaque image, et son changement. */
+        objectif: aFaire.montrer,
+        distance: aFaire.distance,
+        nouvelObjectif: aFaire.annoncer,
         /**
          * Liste de l'équipe : `membres` = [{ nom, initiale, couleur, moi, leader, statut, avatar }]
          * (src/logique/equipe.js) ; vide : cachée (voyage seul).
@@ -476,6 +458,19 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             if (etat.fraction === null) barreQuartier.removeAttribute('value');
             else barreQuartier.value = String(Math.round(etat.fraction * 100));
         },
+        /** Carte d'avis (#685), à chaque image : l'avis, ou null (cachée). */
+        avis: avis.montrer,
+        /** Pastille du carnet (#685) : `n` pages pas encore ouvertes ; le bouton bouge quand il en arrive une. */
+        nouvellesPages(n) {
+            const arrive = n > (nouveau.pages ?? 0);
+            nouveau.pages = n;
+            nouveau.hidden = n === 0;
+            if (n && !arrive) return;
+            boutonCarnet.classList.remove('wt-hud__bouton--nouveau');
+            if (!n) return;
+            void boutonCarnet.offsetWidth; // relance le mouvement
+            boutonCarnet.classList.add('wt-hud__bouton--nouveau');
+        },
         /** Bouton des sons du jeu : voir afficherSons() ci-dessus. */
         sons: afficherSons,
         /** Barre du trajet en véhicule : voir afficherTraversee() ci-dessus. */
@@ -494,19 +489,21 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         /**
          * Place les repères : `liste` = [{ id, ecran: { x, y } | null, distance, libelle, aPortee, mission, cache, nomme }]. L'étiquette
          * « nom · distance » n'apparaît qu'à portée ; un point absent de la liste (objet ramassé) perd son repère.
-         * `mission` (#392) : 'offre' (« ! » : ce personnage confie une mission) ou 'cible' (lieu de l'étape en cours,
-         * étiquette et distance toujours visibles), en corail ; null sinon.
+         * `mission` (#392) : 'offre' (« ! » : ce personnage confie une mission) ou 'cible' (lieu de l'étape en cours), en corail ;
+         * 'monument' (#685 : à découvrir), en turquoise ; null sinon. `principal` (#690) : l'objectif courant, étiquette et distance
+         * toujours visibles ; un seul.
          * `cache` : un bâtiment le cache, losange en contour ; `nomme` : c'est le plus proche, « Derrière le bâtiment · 35 m »
-         * (texteRepere()). `aBord` : pas de « demi-tour » pendant un trajet (le joueur ne se dirige pas).
+         * (texteRepere()).
          */
-        reperes(liste, { aBord = false } = {}) {
+        reperes(liste) {
             const vus = new Set();
             const ecran = calque.clientWidth;
             // Bas du HUD du haut : une étiquette lointaine, à l'horizon, passerait dessous
-            const hud = Math.max(...[capsule, pastille, guide, demiTour].map((n) => n.getBoundingClientRect().bottom)) - calque.getBoundingClientRect().top;
-            const retour = aBord ? '' : texteDemiTour(liste);
-            demiTour.hidden = !retour;
-            if (retour && demiTour.textContent !== retour) demiTour.textContent = retour;
+            const hud = Math.max(...[capsule, aFaire.ligne, avis.noeud, guide].map((n) => n.getBoundingClientRect().bottom)) - calque.getBoundingClientRect().top;
+            // Boutons des bords : une étiquette passerait dessous (#685)
+            const cadre = calque.getBoundingClientRect();
+            const bords = [boutonsHud, zooms, noeudMini].filter(Boolean).map((n) => n.getBoundingClientRect())
+                .map((b) => ({ gauche: b.left - cadre.left, haut: b.top - cadre.top, droite: b.right - cadre.left, bas: b.bottom - cadre.top }));
             for (const point of liste) {
                 vus.add(point.id);
                 const r = repere(point.id);
@@ -519,8 +516,11 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
                     r.mission = point.mission;
                     r.noeud.classList.toggle('wt-repere--offre', point.mission === 'offre');
                     r.noeud.classList.toggle('wt-repere--cible', point.mission === 'cible');
+                    r.noeud.classList.toggle('wt-repere--monument', point.mission === 'monument');
                     r.signe.hidden = point.mission !== 'offre';
                 }
+                // Une seule mission est conseillée (#690) : les autres « ! » restent, plus discrets
+                r.noeud.classList.toggle('wt-repere--discret', point.mission === 'offre' && !point.principal);
                 if (point.cache !== r.cache) {
                     r.cache = point.cache;
                     r.noeud.classList.toggle('wt-repere--cache', point.cache);
@@ -534,8 +534,13 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
                     r.hauteur = texte ? r.etiquette.offsetHeight : 0;
                 }
                 if (texte) {
-                    const y = descenteEtiquette(point.ecran.y, r.hauteur, point.mission ? 40 : 22, hud);
-                    r.etiquette.style.translate = `${decalageEtiquette(point.ecran.x, r.largeur, ecran).toFixed(1)}px ${y.toFixed(1)}px`;
+                    // Repère sorti par le côté : pas de bout d'étiquette coupé, ou sous les boutons (#685)
+                    r.etiquette.style.visibility = point.ecran.x < 0 || point.ecran.x > ecran ? 'hidden' : '';
+                    const ecart = point.mission ? 40 : 22;
+                    const y = descenteEtiquette(point.ecran.y, r.hauteur, ecart, hud);
+                    const haut = point.ecran.y - ecart - r.hauteur + y;
+                    const place = placeLibre(bords, { haut, bas: haut + r.hauteur, largeur: r.largeur, ecran });
+                    r.etiquette.style.translate = `${decalageEtiquette(point.ecran.x, r.largeur, ecran, place).toFixed(1)}px ${y.toFixed(1)}px`;
                 }
             }
             for (const [id, r] of reperes) {

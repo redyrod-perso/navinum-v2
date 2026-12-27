@@ -11,6 +11,7 @@ class Noeud {
     replaceChildren(...enfants) { for (const e of [...this.enfants]) e.remove(); this.append(...enfants); }
     remove() { if (this.parent) this.parent.enfants = this.parent.enfants.filter((e) => e !== this); this.parent = null; }
     setAttribute(n, v) { this.attributs[n] = String(v); if (n === 'src') demandes.push(this); }
+    removeAttribute(n) { delete this.attributs[n]; }
     getAttribute(n) { return this.attributs[n] ?? null; }
     addEventListener(n, f) { this.ecoutes[n] = f; }
     showModal() { this.open = true; }
@@ -43,7 +44,13 @@ globalThis.document = {
     createTextNode: (t) => Object.assign(new Noeud('#texte'), { texte: t }),
     getElementById: () => app,
 };
-class NavinumAPI { constructor() { this.texte = { rendre: (t) => Object.assign(new Noeud('p'), { texte: t }) }; } }
+class NavinumAPI { constructor() { this.texte = { rendre: (t) => Object.assign(new Noeud('p'), { texte: t }) }; }
+
+    boutons = {
+        marquer: (b, { texte }) => { b.setAttribute('aria-busy', 'true'); b.setAttribute('data-attente', texte); },
+        liberer: (b) => { b.removeAttribute('aria-busy'); b.removeAttribute('data-attente'); },
+    };
+}
 globalThis.window = { NavinumAPI, location: { search: '' } };
 document.title = 'Essai';
 export const demandees = () => demandes.map((n) => n.getAttribute('src'));

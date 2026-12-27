@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { indexer, obstaclesDuSegment } from '../src/logique/grille.js';
-import { CALCULS_PAR_IMAGE, DUREE_VUE, cacheANommer, estCache, decalageEtiquette, descenteEtiquette, suiviCaches, texteDemiTour, texteRepere } from '../src/logique/vue.js';
+import { CALCULS_PAR_IMAGE, DUREE_VUE, cacheANommer, estCache, decalageEtiquette, descenteEtiquette, suiviCaches, texteRepere } from '../src/logique/vue.js';
 
 const immeuble = { min: [-10, -1000, 10], max: [10, 12, 20], polygone: [[-10, 10], [10, 10], [10, 20], [-10, 20]] };
 const etal = { min: [-2, 0, 4], max: [2, 2.3, 5] };
@@ -58,21 +58,13 @@ test('un seul repère caché porte un texte : le plus proche, à l’écran, mê
 
 test('texte d’un repère (#673) : « derrière le bâtiment » sur une seconde ligne, sans nom pour le plus proche', () => {
     const p = { libelle: 'Pierrot, gabarrier', distance: 35 };
-    assert.equal(texteRepere({ ...p, mission: 'cible' }), 'Mission : Pierrot, gabarrier · 35 m');
-    assert.equal(texteRepere({ ...p, mission: 'cible', cache: true }), 'Mission : Pierrot, gabarrier\nderrière le bâtiment · 35 m');
+    assert.equal(texteRepere({ ...p, mission: 'cible', principal: true }), 'Mission : Pierrot, gabarrier · 35 m');
+    assert.equal(texteRepere({ ...p, mission: 'cible', principal: true, cache: true }), 'Mission : Pierrot, gabarrier\nderrière le bâtiment · 35 m');
     assert.equal(texteRepere({ ...p, aPortee: true, distance: 2 }), 'Pierrot, gabarrier · 2 m');
     assert.equal(texteRepere({ ...p, cache: true, nomme: true }), 'Derrière le bâtiment · 35 m');
     assert.equal(texteRepere({ ...p, cache: true }), '');
     assert.equal(texteRepere({ ...p, mission: 'offre' }), '');
-});
-
-test('« demi-tour » (#673) : seulement pour la cible de la mission, dans le dos de la caméra et pas à portée', () => {
-    const cible = { mission: 'cible', ecran: null, distance: 35 };
-    const autre = { mission: null, ecran: null, distance: 5 };
-    assert.equal(texteDemiTour([autre, cible]), 'demi-tour · 35 m');
-    assert.equal(texteDemiTour([autre, { ...autre, mission: 'offre' }]), '');
-    assert.equal(texteDemiTour([{ ...cible, ecran: { x: 1, y: 1 } }]), '');
-    assert.equal(texteDemiTour([{ ...cible, aPortee: true, distance: 2 }]), '');
+    assert.equal(texteRepere({ ...p, mission: 'offre', principal: true }), 'Pierrot, gabarrier · 35 m', 'mission conseillée (#690)');
 });
 
 test('une étiquette au bord reste entière dans un écran de 375 px (#673)', () => {

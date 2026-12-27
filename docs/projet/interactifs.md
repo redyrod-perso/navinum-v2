@@ -1525,13 +1525,13 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   manifeste 0.10.0) le suit, lui montre où aller (« Où aller ? », bouton du HUD ou touche C : étape en cours, mission
   à confier, puis ce qui reste à découvrir) et parle dans une bulle (une parole spontanée toutes les 20 s au plus,
   chacune annoncée). Personnage du jeu, pas un bot Navinum : il ne joue pas, n'envoie rien, ne connaît aucune
-  solution ; absent à plusieurs. Aucun changement du socle. Tests : `tests/compagnon.test.js`, `tests/repliques.test.js`.
+  solution ; à plusieurs, chacun le sien (#691). Aucun changement du socle. Tests : `tests/compagnon.test.js`, `tests/repliques.test.js`.
 - **Lou mène à l'objet demandé (#673, manifeste 0.84.0)** : champ public et facultatif `ouChercher` d'une collecte (un emplacement de
   la scène, à 15 m au plus de l'objet) : Lou et le repère de mission y mènent, puis au personnage une fois un objet ramassé là et pas
   encore refusé par le serveur ; la solution reste secrète. Sans ce champ, Lou dit que l'objet reste à trouver. Repères :
-  « derrière le bâtiment · 35 m » et « demi-tour · 35 m » (cible dans le dos). Le jeu de données `worldtrip` est à recharger après
+  « derrière le bâtiment · 35 m » (cible dans le dos : flèche de la ligne « À faire », #690). Le jeu de données `worldtrip` est à recharger après
   l'import du manifeste. Test des données : `JeuWorldTripMissionsTest::testLEndroitOuChercherEstPresDeLObjet`.
-- **Lot 5, partie 2/2 (#484)** : Lou accompagne les missions en voyage seul : sa tête et sa bulle en haut des panneaux
+- **Lot 5, partie 2/2 (#484)** : Lou accompagne les missions : sa tête et sa bulle en haut des panneaux
   d'étape et de réussite, `replique` facultative et **publique** par étape (manifeste 0.11.0, dite à l'ouverture),
   « Demander un indice à Lou · −5 XP » (même appel `partie.indice`, même prix ; aussi dans « Demander à Lou »),
   réactions aux verdicts (bravo, encouragement, « Tu veux un indice ? » à la 2e erreur) et danse à la fin, aide
@@ -1881,6 +1881,40 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Aperçu du tutoriel dans l'admin (#580)** : dans les onglets « Tutoriel » et « Destinations », les vrais écrans du jeu
   (`apercu.html`) suivent la saisie ; les repères d'un écran « zoom » se posent en cliquant sur l'image. README du jeu, « Aperçu dans
   l'admin ».
+- **Fin d'un niveau (#684)** : la photo de 1880 ne se prend plus qu'une fois, à la dernière mission de la ville au niveau joué. Puis un
+  panneau propose le niveau suivant du manifeste, dans la même page (carnet, XP et joueur gardés) ; à plusieurs, le leader décide et l'état
+  partagé porte le nouveau `niveau`. Tests : `tests/fin-niveau.test.js`. Manifeste 0.93.0. **Socle : rien.**
+- **Monument découvert et objectif (#685)** : carte d'avis à l'écran (elle ouvre la page du carnet), pastille du carnet jusqu'à la lecture,
+  ligne d'objectif et repère vers le monument le plus proche quand aucune mission n'est en cours, bulle `tutoriel.bulles.monument`. Les
+  messages qui n'étaient lus que par les lecteurs d'écran (médaille, objet…) se montrent aussi. Tests : `tests/objectif.test.js`.
+  Manifeste 0.94.0. **Socle : rien.**
+- **Ligne « À faire » (#690)** : toujours visible, elle dit quoi faire et où (distance, flèche), seul ou à plusieurs, à la place du bandeau de
+  mission et de la ligne des monuments. Un seul objectif courant (`src/logique/objectif.js`) pour la ligne, le repère principal, les cartes et
+  Lou, qui l'annonce et propose son aide. Champs d'étape facultatifs et publics `aChercher`, `aVoir`, et `ouChercher` pour les quiz et
+  dialogues ; jeu de données à recharger. README du jeu, « Recette d'une ville ». Tests : `tests/a-faire.test.js`. Manifeste 0.95.0.
+  **Socle : rien.**
+- **Mémoire ville par ville (#694)** : toutes les villes sont le même interactif, donc une seule `api.memoire` ; sa version 7 y range une
+  progression par ville (désignée par ses scènes), réglages communs, et réécrit telles quelles les villes non ouvertes. Aucun
+  changement du socle. Tests : `tests/memoire-villes.test.js` ; détail dans le README du jeu.
+- **Niveau précédent fini (#695)** : dans la même ville, il ouvre tous les quartiers du niveau joué (`ouvreApres` ne ferme plus rien) ; à
+  plusieurs, d'après les missions de l'équipe dans la partie. Une phrase le dit à l'arrivée, et le carnet montre une ligne par niveau
+  (« Découverte 2/2 », « Explorateur 0/4 »). Tests : `tests/fin-niveau.test.js`. Manifeste 0.99.0. **Socle : rien.**
+- **Recommencer cette ville (#696)** : bouton du menu, confirmé dans un panneau. Efface la progression de la ville ouverte (tous niveaux) dans
+  `api.memoire`, ou dans l'attente de l'onglet sans joueur ; autres villes, réglages, XP et médailles gardés. Absent à plusieurs et sur un
+  appareil partagé. Une mission refaite rapporte à nouveau ses XP (nouvelle partie). Tests : `tests/recommencer.test.js`. Manifeste 0.100.0.
+  **Socle : rien.**
+- **Retrouver sa position (#687)** : seul, le joueur revient là où il était (connexion, portail, page rechargée), avec « Reprendre où j'en étais » et
+  « Repartir du début de la ville » à l'entrée ; reprise directe au retour d'une connexion. Position gardée par ville et par niveau, toujours à
+  pied, revérifiée à la lecture ; rien à plusieurs ni sur un appareil partagé. Tests : `tests/position.test.js`. Manifeste 0.101.0.
+  **Librairie 0.110.0** : `api.memoire.ecrire(etat, { keepalive: true })`.
+- **« Entrer » répond tout de suite (#689)** : « On y va… » affiché avant tout travail ; ce qui ne dépend pas du niveau est préparé pendant que
+  le joueur le choisit, par morceaux ; la ville se dessine derrière l'écran de chargement, qui s'efface une fois qu'elle répond. Même chose
+  à la ville et au niveau suivants. Tests : `tests/entree-visible.test.js`. Manifeste 0.102.0. **Librairie 0.111.0** : `api.boutons`
+  (kit, « Boutons « en cours » »), posé aussi sur le portail, l'entrée en partie et la saisie du nom en borne des autres jeux.
+- **Lou en équipe (#691)** : à plusieurs, chaque joueur a sa Lou, sur son écran seulement. L'objet trouvé, le lieu vu ou l'objet refusé pour
+  l'étape en cours est dans l'état partagé (`trouve`) : l'objectif avance chez tous, et Lou dit grâce à qui. Elle se tait pendant un message
+  vocal ou un vote, donne les indices de l'équipe au même prix, et il n'y en a qu'une sur la photo. Coéquipiers allégés dans les crans
+  « basse » et « minimale ». Tests : `tests/lou-equipe.test.js`. Manifeste 0.96.0. **Socle : rien.**
 
 ### Poids et premier écran sur téléphone (#450)
 

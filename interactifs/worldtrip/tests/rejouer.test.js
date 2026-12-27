@@ -57,7 +57,7 @@ test('deux parties de suite dans la même page : rien de la première ne reste (
     }
 });
 
-test('?nvouverte= sans joueur : connexion demandée, comme avec un lien d’invitation ; jamais de panneau en mode borne', () => {
+test('?nvouverte= sans joueur : connexion demandée, comme avec un lien d’invitation ; jamais « Rejouer » en mode borne', () => {
     assert.match(source('main.js'), /!jeu\.joueur && \(api\.multijoueur\.codeInvitation\(\) \|\| api\.multijoueur\.idPartieOuverte\(\)\)/);
-    assert.match(source('main.js'), /const finAProposer = \(\) => !enGroupe\(\) && jeu\.garde && !etatLocal\.config\.modeBorne/);
+    assert.match(source('main.js'), /const finAProposer = \(\) => voyageTermine\(\) && !etatLocal\.config\.modeBorne/);
 });

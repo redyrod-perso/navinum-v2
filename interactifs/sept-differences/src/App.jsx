@@ -88,7 +88,7 @@ function NomBorne({ onConnecte }) {
                     <input className="nv-saisie" value={nom} onChange={(e) => setNom(e.target.value)} required maxLength={40} autoComplete="off" />
                 </label>
                 {erreur && <p className="nv-alerte nv-alerte--erreur" role="alert">{erreur}</p>}
-                <button className="nv-bouton nv-bouton--principal nv-bouton--large" disabled={occupe}>Jouer</button>
+                <button className="nv-bouton nv-bouton--principal nv-bouton--large" disabled={occupe} aria-busy={occupe}>Jouer</button>
             </form>
         </Ecran>
     );

@@ -61,8 +61,22 @@ function lireCollecte(e, n, { pointDe, objets, lieuDe, signaler }) {
     return { choix: [], reaction: texte(e.reaction, 300), reactions, ouChercher: lieu && { id: lieu.id, x: lieu.x, z: lieu.z } };
 }
 
+/**
+ * Ce qu'il faut faire avant de répondre à un quiz ou à un dialogue (#690), facultatif : `ouChercher`, un objet à ramasser d'abord
+ * (« Lis le billet, puis réponds »), ou `aVoir`, un lieu de la carte à découvrir d'abord (« Va voir les colonnes, puis réponds »).
+ * Ce qui ne peut pas se faire dans cette scène à ce niveau est ignoré et signalé : l'objectif ne resterait pas bloqué dessus.
+ */
+function lireAvant(e, n, { objets, lieuDe, aVoirDe, signaler }) {
+    const lieu = e.ouChercher ? lieuDe(e.ouChercher) : null;
+    const objetLa = lieu && objets.some((p) => Math.hypot(p.x - lieu.x, p.z - lieu.z) <= RAYON_RECHERCHE);
+    if (e.ouChercher && !objetLa) signaler(`étape ${n} : aucun objet où chercher « ${e.ouChercher} »`);
+    const aVoir = e.aVoir ? aVoirDe(e.aVoir) : null;
+    if (e.aVoir && !aVoir) signaler(`étape ${n} : lieu à voir « ${e.aVoir} » inconnu de cette destination à ce niveau`);
+    return { ...(objetLa ? { ouChercher: { id: lieu.id, x: lieu.x, z: lieu.z } } : {}), ...(aVoir ? { aVoir } : {}) };
+}
+
 /** Étape de la configuration → étape sûre, ou un message (texte) si elle est invalide. */
-function lireEtape(e0, n, { pointDe, pnjMission, objets, lieuDe, signaler }) {
+function lireEtape(e0, n, { pointDe, pnjMission, objets, lieuDe, aVoirDe, signaler }) {
     const e = objet(e0);
     if (!Object.hasOwn(TYPES_ETAPES, e.type)) return `étape ${n} : type « ${e.type} » inconnu`;
     const consigne = texte(e.consigne, 120);
@@ -73,7 +87,9 @@ function lireEtape(e0, n, { pointDe, pnjMission, objets, lieuDe, signaler }) {
     if (!TYPES_ETAPES[e.type].pour.includes(point.type)) return `étape ${n} : une étape « ${e.type} » se joue avec un personnage`;
     // Réplique du compagnon (#484), publique et facultative
     const replique = texte(e.replique, 200);
-    const commun = { type: e.type, consigne, texte: question, point: point.id, ...(replique ? { replique } : {}) };
+    // Nom court de l'objet à trouver, pour la ligne « À faire » (#690), public et facultatif
+    const aChercher = texte(e.aChercher, 40);
+    const commun = { type: e.type, consigne, texte: question, point: point.id, ...(replique ? { replique } : {}), ...(aChercher ? { aChercher } : {}) };
     if (e.type === 'collecte') {
         const collecte = lireCollecte(e, n, { pointDe, objets, lieuDe, signaler });
         return typeof collecte === 'string' ? collecte : { ...commun, ...collecte };
@@ -84,24 +100,25 @@ function lireEtape(e0, n, { pointDe, pnjMission, objets, lieuDe, signaler }) {
     }
     // Le joueur répond par le numéro du choix : un choix vide ne peut pas être retiré sans changer les numéros
     if (choix.some((c) => !c.texte)) return `étape ${n} : un choix sans texte`;
-    return { ...commun, choix };
+    return { ...commun, choix, ...lireAvant(e, n, { objets, lieuDe, aVoirDe, signaler }) };
 }
 
 /**
  * Missions d'une destination (`d.missions` de la configuration) → [{ id, destination, index, pnj, titre,
  * introduction, conclusion, etapes }]. `destination` et `index` : rangs dans la configuration (pointeur de l'épreuve).
  * `points` : les points d'intérêt déjà posés de la destination ; `emplacementDe(valeur)` : l'emplacement de la scène
- * désigné par une valeur de la configuration ; `emplacements` : ceux de la scène ([{ id, x, z }], où chercher) ; `ids` : identifiants déjà pris dans le voyage (complété ici) ;
+ * désigné par une valeur de la configuration ; `emplacements` : ceux de la scène ([{ id, x, z }], où chercher) ; `lieux` : lieux de la carte à ce niveau ([{ id, x, z, nom }], à voir) ; `ids` : identifiants déjà pris dans le voyage (complété ici) ;
  * `garder(m)` : la mission est-elle du niveau joué (#573) ? Une mission d'un autre niveau est passée sans changer
  * l'`index` des suivantes, et son identifiant reste pris (il garde la progression du joueur à tous les niveaux). Une
  * mission invalide est ignorée : `signaler(message)`.
  */
-export function lireMissions(valeur, { destination, points, emplacementDe, emplacements = [], ids = new Set(), garder = () => true, signaler = () => {} }) {
+export function lireMissions(valeur, { destination, points, emplacementDe, emplacements = [], lieux = [], ids = new Set(), garder = () => true, signaler = () => {} }) {
     const missions = [];
     const toutes = liste(valeur);
     if (toutes.length > BORNES_MISSIONS.parDestination) signaler(`au plus ${BORNES_MISSIONS.parDestination} missions, les suivantes sont ignorées`);
     const pointDe = (v) => points.find((p) => p.type !== 'sortie' && p.id === emplacementDe(v)) ?? null;
     const lieuDe = (v) => emplacements.find((e) => e.id === emplacementDe(v)) ?? null;
+    const aVoirDe = (v) => lieux.find((l) => l.id === emplacementDe(v)) ?? null;
     toutes.slice(0, BORNES_MISSIONS.parDestination).forEach((m0, index) => {
         const m = objet(m0);
         const ici = (message) => signaler(`mission ${index + 1} : ${message}`);
@@ -116,7 +133,7 @@ export function lireMissions(valeur, { destination, points, emplacementDe, empla
         const etapes0 = liste(m.etapes);
         if (!etapes0.length || etapes0.length > BORNES_MISSIONS.etapes) return ici(`1 à ${BORNES_MISSIONS.etapes} étapes attendues`);
         const objets = points.filter((p) => p.type === 'objet');
-        const etapes = etapes0.map((e, k) => lireEtape(e, k + 1, { pointDe, pnjMission: pnj, objets, lieuDe, signaler: ici }));
+        const etapes = etapes0.map((e, k) => lireEtape(e, k + 1, { pointDe, pnjMission: pnj, objets, lieuDe, aVoirDe, signaler: ici }));
         const erreur = etapes.find((e) => typeof e === 'string');
         if (erreur) return ici(erreur);
         ids.add(m.id);
@@ -160,18 +177,35 @@ export function lieuDeLEtape(mission, rang, ramasses = []) {
 }
 
 /**
- * Collecte en cours (#673) : faut-il encore chercher l'objet, et où ? Rend null (rien à chercher : autre étape, ou un objet
+ * Collecte en cours (#673), ou objet à ramasser avant de répondre (#690, `ouChercher` d'un quiz ou d'un dialogue) : faut-il encore chercher l'objet, et où ? Rend null (rien à chercher : autre étape, ou un objet
  * du carnet à montrer au personnage), ou { lieu } : l'endroit où chercher, null si la configuration ne le dit pas. Le jeu ne
  * connaît pas le bon objet : il compte les objets du carnet pas encore refusés par le serveur (`essais`, « scène/emplacement »)
  * et, si l'endroit est connu, ramassés à moins de RAYON_RECHERCHE m de lui.
  */
 export function rechercheDeLEtape(destination, etape, { ramasses = [], essais = [] } = {}) {
-    if (etape.type !== 'collecte') return null;
+    if (etape.type !== 'collecte' && !etape.ouChercher) return null;
+    return objetsAMontrer(destination, etape, { ramasses, essais }).length ? null : { lieu: etape.ouChercher ?? null };
+}
+
+/** Objets du carnet (identifiants) peut-être demandés par cette étape : voir rechercheDeLEtape(). */
+function objetsAMontrer(destination, etape, { ramasses, essais }) {
     const lieu = etape.ouChercher ?? null;
-    const aMontrer = destination.points.some((p) => p.type === 'objet' && ramasses.includes(p.id)
+    return destination.points.filter((p) => p.type === 'objet' && ramasses.includes(p.id)
         && !essais.includes(`${destination.scene.id}/${p.id}`)
-        && (!lieu || Math.hypot(p.x - lieu.x, p.z - lieu.z) <= RAYON_RECHERCHE));
-    return aMontrer ? null : { lieu };
+        && (!lieu || Math.hypot(p.x - lieu.x, p.z - lieu.z) <= RAYON_RECHERCHE)).map((p) => p.id);
+}
+
+/**
+ * Ce que ce joueur peut dire à son équipe de l'étape en cours (#691, src/logique/trouvailles.js) : { objets (ramassés à l'endroit
+ * demandé), lieu (le lieu à voir est découvert) }. Endroit inconnu : rien, le jeu ne sait pas si l'objet est le bon.
+ */
+export function trouvaillesDuJoueur(destination, suivi, ramasses = [], decouverts = []) {
+    const etape = suivi.enCours && (destination.missions ?? []).find((m) => m.id === suivi.enCours.id)?.etapes[suivi.enCours.etape];
+    if (!etape) return { objets: [], lieu: false };
+    return {
+        objets: etape.ouChercher ? objetsAMontrer(destination, etape, { ramasses, essais: suivi.enCours.essais }) : [],
+        lieu: Boolean(etape.aVoir) && decouverts.includes(etape.aVoir.id),
+    };
 }
 
 /**
@@ -230,50 +264,79 @@ export function texteDeLaReponse(etape, solutions, destination) {
 
 /**
  * Repères de mission de la destination : `offres` (identifiants des PNJ qui ont une mission à confier, seulement sans
- * mission en cours : on n'en accepte qu'une à la fois), `cible` (le point de l'étape en cours, ou null) et `recherche`
- * (rechercheDeLEtape(), #673 : l'objet demandé reste à trouver ; `cible` est alors null, le repère n'est plus sur le
- * personnage).
+ * mission en cours : on n'en accepte qu'une à la fois), `cible` (le point de l'étape en cours, ou null), `recherche`
+ * (rechercheDeLEtape(), #673 : l'objet demandé reste à trouver) et `voir` (#690 : le lieu à découvrir avant de répondre, tant
+ * qu'il n'est pas dans `decouverts`). Avec `recherche` ou `voir`, `cible` est null : le repère n'est pas encore sur le personnage.
+ * `equipe` (#691) : ce que les coéquipiers ont trouvé, vu, ou se sont vu refuser (lireTrouvailles()) vaut aussi pour ce joueur.
  */
-export function marquesDeMission(destination, suivi, ramasses = []) {
+export function marquesDeMission(destination, suivi, ramasses = [], decouverts = [], equipe = null) {
     const missions = destination.missions ?? [];
     const enCours = suivi.enCours ? missions.find((m) => m.id === suivi.enCours.id) : null;
     if (enCours) {
         const rang = suivi.enCours.etape;
-        if (rang >= enCours.etapes.length) return { offres: new Set(), cible: null, recherche: null };
-        const recherche = rechercheDeLEtape(destination, enCours.etapes[rang], { ramasses, essais: suivi.enCours.essais });
-        return { offres: new Set(), cible: recherche ? null : lieuDeLEtape(enCours, rang, ramasses), recherche };
+        if (rang >= enCours.etapes.length) return { offres: new Set(), cible: null, recherche: null, voir: null };
+        const recherche = rechercheDeLEtape(destination, enCours.etapes[rang], {
+            ramasses: [...ramasses, ...(equipe?.objets ?? []).map((o) => o.id)],
+            essais: [...suivi.enCours.essais, ...(equipe?.refuses ?? []).map((id) => `${destination.scene.id}/${id}`)],
+        });
+        const { aVoir } = enCours.etapes[rang];
+        const voir = !recherche && aVoir && !equipe?.lieu && !decouverts.includes(aVoir.id) ? aVoir : null;
+        return { offres: new Set(), cible: recherche || voir ? null : lieuDeLEtape(enCours, rang, ramasses), recherche, voir };
     }
     const reussies = new Set(suivi.reussies.map((r) => r.id));
-    return { offres: new Set(missions.filter((m) => !reussies.has(m.id)).map((m) => m.pnj)), cible: null, recherche: null };
+    return { offres: new Set(missions.filter((m) => !reussies.has(m.id)).map((m) => m.pnj)), cible: null, recherche: null, voir: null };
 }
 
 /**
  * Onglet « Missions » du carnet : par destination, ses missions et leur état → { faites, total, destinations: [{ titre,
  * missions: [{ id, titre, etat: 'reussie' | 'en-cours' | 'a-decouvrir', xp, indices, explications, etape, total,
- * consigne }] }] }. Une mission réussie dont la mémoire a retiré les explications (4 Ko) n'en a simplement plus.
+ * consigne }], niveaux }] }. Une mission réussie dont la mémoire a retiré les explications (4 Ko) n'en a simplement plus.
+ *
+ * `niveaux` (#695), si `choix` = { declares, proposes, voyages, actuel } est donné et que les missions changent d'un niveau à
+ * l'autre ici, sinon [] : [{ id, nom, joue, faites, total, reussies }], dans l'ordre du manifeste, pour chaque niveau proposé
+ * (ou joué, ou déjà commencé) qui a des missions dans la destination. `reussies` : missions réussies à relire, vide au niveau joué.
  */
-export function missionsDuCarnet(voyage, suivi) {
+export function missionsDuCarnet(voyage, suivi, choix = null) {
     const reussies = new Map(suivi.reussies.map((r) => [r.id, r]));
     let faites = 0;
     let total = 0;
-    const destinations = voyage.filter((d) => d.missions?.length).map((d) => ({
+    const reussie = (m) => {
+        const r = reussies.get(m.id);
+        return { id: m.id, titre: m.titre, total: m.etapes.length, etat: 'reussie', xp: r.x ?? null, indices: r.i, explications: r.e };
+    };
+    const destinations = voyage.map((d, rang) => ({
         titre: d.titre,
-        missions: d.missions.map((m) => {
+        niveaux: niveauxDuCarnet(choix, rang, reussies, reussie),
+        missions: (d.missions ?? []).map((m) => {
             total += 1;
-            const r = reussies.get(m.id);
-            const base = { id: m.id, titre: m.titre, total: m.etapes.length };
-            if (r) {
+            if (reussies.has(m.id)) {
                 faites += 1;
-                return { ...base, etat: 'reussie', xp: r.x ?? null, indices: r.i, explications: r.e };
+                return reussie(m);
             }
+            const base = { id: m.id, titre: m.titre, total: m.etapes.length };
             if (suivi.enCours?.id === m.id) {
                 const rang = Math.min(suivi.enCours.etape, m.etapes.length - 1);
                 return { ...base, etat: 'en-cours', etape: rang + 1, consigne: m.etapes[rang].consigne };
             }
             return { ...base, etat: 'a-decouvrir' };
         }),
-    }));
+    })).filter((d) => d.missions.length || d.niveaux.length);
     return { faites, total, destinations };
+}
+
+/** Lignes « Découverte 2/2 » de la destination `rang` : voir missionsDuCarnet(). */
+function niveauxDuCarnet(choix, rang, reussies, reussie) {
+    if (!choix) return [];
+    const { declares, proposes, voyages, actuel } = choix;
+    const ici = declares.map((n) => ({ ...n, missions: voyages.get(n.id)?.[rang]?.missions ?? [] }));
+    if (new Set(ici.map((n) => n.missions.map((m) => m.id).join())).size < 2) return [];
+    const jouees = ici.find((n) => n.id === actuel)?.missions.map((m) => m.id) ?? [];
+    return ici.map(({ id, nom, missions }) => {
+        const faites = missions.filter((m) => reussies.has(m.id));
+        // Une mission commune aux deux niveaux est déjà dans le détail du niveau joué
+        const autres = id === actuel ? [] : faites.filter((m) => !jouees.includes(m.id)).map(reussie);
+        return { id, nom, joue: id === actuel, faites: faites.length, total: missions.length, reussies: autres };
+    }).filter((n) => n.total && (n.joue || n.reussies.length || proposes.niveaux.some((p) => p.id === n.id)));
 }
 
 /** XP du voyage (capsule des compteurs du HUD, #513) : la somme des XP comptés des missions réussies. */
@@ -323,15 +386,8 @@ export function xpDesGains(gains) {
     return Math.round(gains.xp.reduce((n, g) => n + (Number.isFinite(g?.points) ? g.points : 0), 0));
 }
 
-/** Bandeau du HUD : { titre, etape (1…n), total, consigne, faites } de la mission en cours, ou null. */
-export function bandeauDeMission(mission, rang) {
-    if (!mission) return null;
-    const r = Math.min(rang, mission.etapes.length - 1);
-    return { titre: mission.titre, etape: r + 1, total: mission.etapes.length, consigne: mission.etapes[r].consigne, faites: rang };
-}
-
 /* ---------------------------------------------------------------------------------------------------------------
- * Mémoire (`api.memoire`, 4 Ko au plus, mesurés par Navinum sur le JSON de PHP) : { reussies: [{ id, i, e, x }],
+ * Mémoire d'une ville (`api.memoire`, 4 Ko au plus pour toutes, mesurés par Navinum sur le JSON de PHP) : { reussies: [{ id, i, e, x }],
  * enCours: { id, etape, essais, indices, e, n } | null }. `reussies` dans l'ordre où le joueur les a finies ; `i` : indices
  * demandés ; `e` : explications découvertes (textes révélés par le serveur, à relire) ; `x` : XP gagnés (rendus par
  * Navinum, absent s'ils n'ont pas été comptés). `enCours` : la mission dont la
@@ -355,7 +411,7 @@ const entierBorne = (valeur, min, max) => (Number.isInteger(valeur) && valeur >=
 const OBJET_DONNE = /^[a-z0-9-]{1,30}\/[a-z0-9-]{1,40}$/;
 const essaiValide = (n) => (Number.isInteger(n) && n >= 1 && n <= BORNES_MISSIONS.choixMax) || (typeof n === 'string' && OBJET_DONNE.test(n));
 
-/** Suivi des missions lu dans la mémoire (ou absent) : seules les missions encore dans la configuration restent. */
+/** Suivi des missions d'une ville lu dans la mémoire (ou absent) : seules les missions encore dans la configuration restent. */
 export function lireSuivi(valeur, voyage) {
     const v = objet(valeur);
     const connues = new Map(missionsDuVoyage(voyage).map((m) => [m.id, m]));
@@ -383,6 +439,17 @@ export function lireSuivi(valeur, voyage) {
     return { reussies, enCours };
 }
 
+/**
+ * Suivis d'un joueur et de la visite qu'il rejoint (carnet.js, reunir()), lus ou tels que dans la mémoire : aucune réussite ne se perd
+ * (#698) ; faite des deux côtés, celle du joueur. La mission en cours de la visite ne suit pas : sa partie n'est pas à ce joueur.
+ */
+export function reunirSuivis(joueur, visite) {
+    const [a, b] = [objet(joueur), objet(visite)];
+    const siennes = liste(a.reussies);
+    const connues = new Set([...siennes, a.enCours].map((m) => objet(m).id));
+    return { reussies: [...siennes, ...liste(b.reussies).filter((r) => !connues.has(objet(r).id))], enCours: a.enCours ?? null };
+}
+
 /** Suivi → objet à écrire. */
 export function suiviAEcrire({ reussies, enCours }) {
     return {
@@ -392,21 +459,23 @@ export function suiviAEcrire({ reussies, enCours }) {
 }
 
 /**
- * Garde l'état sous `max` octets : les explications des missions réussies les plus anciennes sont retirées d'abord
- * (la réussite reste) ; en dernier recours, celles de la mission en cours. Rend un nouvel état.
+ * Garde la mémoire sous `max` octets : les explications des missions réussies les plus anciennes sont retirées d'abord (la
+ * réussite reste, toujours), dans les `villes` non ouvertes avant la ville ouverte, la dernière ; en dernier recours, celles
+ * de la mission en cours, dans le même ordre. Rend un nouvel état.
  */
 export function borner(etat, max) {
     if (tailleJson(etat) <= max) return etat;
     const copie = JSON.parse(JSON.stringify(etat));
-    const { missions } = copie;
-    for (const r of missions?.reussies ?? []) {
-        if (!r.e.length) continue;
-        r.e = [];
-        if (tailleJson(copie) <= max) return copie;
-    }
-    if (missions?.enCours) {
-        missions.enCours.e = [];
-        missions.enCours.indices = [];
+    const suivis = Object.values(objet(copie.villes)).map((v) => objet(objet(v).missions));
+    const etapes = [
+        ...suivis.flatMap((s) => liste(s.reussies)).filter((r) => objet(r).e?.length).map((r) => () => { r.e = []; }),
+        ...suivis.filter((s) => s.enCours).map((s) => () => { Object.assign(s.enCours, { e: [], indices: [] }); }),
+        // En dernier, la position (#687) des villes non ouvertes : on y repartirait du départ
+        ...Object.values(objet(copie.villes)).slice(0, -1).filter((v) => objet(v).position).map((v) => () => { delete v.position; }),
+    ];
+    for (const alleger of etapes) {
+        alleger();
+        if (tailleJson(copie) <= max) break;
     }
     return copie;
 }

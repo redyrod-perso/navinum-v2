@@ -61,6 +61,19 @@ test('gestes : les cinq, dans les deux modèles, avec les pièces qu’ils montr
     }
 });
 
+test('poignets : aucun avant-bras vrillé, aucun poignet cassé, à chaque image des cinq gestes (#686)', () => {
+    // Degrés, mesurés par articulation() dans outils/blender/photographe.py ; avant #686, la main au bouchon : vrille de -168
+    const limites = { vrille: [-80, 80], pli: [-70, 75], cote: [-25, 35] };
+    for (const [geste, { poignets }] of Object.entries(PHOTOGRAPHE.gestes)) {
+        for (const main of ['l', 'r']) {
+            for (const [angle, [min, max]] of Object.entries(limites)) {
+                const [a, b] = poignets[main][angle];
+                assert.ok(a >= min && b <= max, `${geste}, main ${main}, ${angle} : de ${a} à ${b}°`);
+            }
+        }
+    }
+});
+
 const chambre = glb(PHOTOGRAPHE.chambre.fichier);
 const absent = chambre ? false : 'modèles absents (hors Git)';
 

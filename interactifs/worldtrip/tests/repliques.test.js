@@ -18,6 +18,8 @@ test('jamais deux fois de suite la même phrase d’une situation', () => {
 test('remplacements {nom}, {lieu}, {pnj}, et texte neutre sans valeur', () => {
     assert.equal(remplacer('{nom} te montre {pnj} à {lieu}', { nom: 'Lou', pnj: 'Rosa', lieu: 'Le marché' }), 'Lou te montre Rosa à Le marché');
     assert.ok(!remplacer('Voilà {pnj} !', {}).includes('{'));
+    assert.equal(remplacer('{pnj} attend, c’est {cote}.', { pnj: 'l’officier de santé', cote: 'à gauche' }), 'L’officier de santé attend, c’est à gauche.');
+    assert.equal(remplacer('Il nous faut {quoi}.'), 'Il nous faut ce qu’on nous demande.');
     const t = tireur(() => 0.99);
     assert.match(t.dire('arrive', { pnj: 'Rosa' }), /Rosa/);
 });
@@ -25,6 +27,6 @@ test('remplacements {nom}, {lieu}, {pnj}, et texte neutre sans valeur', () => {
 test('3 à 5 phrases par situation (sauf « On a tout vu ici ! »), sans accolade inconnue', () => {
     for (const [situation, liste] of Object.entries(REPLIQUES)) {
         if (situation !== 'toutVu') assert.ok(liste.length >= 3 && liste.length <= 5, situation);
-        for (const phrase of liste) assert.ok(!/\{(?!nom\}|lieu\}|pnj\})/.test(phrase), phrase);
+        for (const phrase of liste) assert.ok(!/\{(?!nom\}|lieu\}|pnj\}|quoi\}|cote\}|joueur\})/.test(phrase), phrase);
     }
 });

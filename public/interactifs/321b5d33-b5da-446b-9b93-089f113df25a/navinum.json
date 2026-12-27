@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.92.0",
+  "version": "0.102.1",
   "editeur": "Navinum",
   "description": "Voyage dans le temps et explore une ville en 3D. Parle aux habitants, aide-les dans leurs missions et remplis ton carnet de monuments et d'objets. En solo, ou jusqu'à 8 voyageurs.",
   "source_type": "html5",
@@ -354,9 +354,9 @@
           "sha256": "238336a08698465d13dda5733e886d1f0a4502cef214916b8e167e0190efdc9c"
         },
         "modeles/chambre1880.glb": {
-          "fichier": "chambre1880-99c68392.glb",
+          "fichier": "chambre1880-d039f429.glb",
           "taille": 685108,
-          "sha256": "99c68392dcad59652e86c7ddb0b83f79487e27a8d5dfa0ecadb7afa18dd61e9e"
+          "sha256": "d039f429ee3e939f110574dcd9d0902fc84c909dbfabc5d2ad1a3c24d5a227d3"
         },
         "modeles/compagnon.glb": {
           "fichier": "compagnon-d31c1381.glb",
@@ -474,9 +474,9 @@
           "sha256": "309d2058c333eae76bf601f67ecf109633730d47889d3765025b7e39ecb96582"
         },
         "modeles/photographe1880.glb": {
-          "fichier": "photographe1880-0e51992c.glb",
-          "taille": 1432324,
-          "sha256": "0e51992c9e075592a5fe359d2a28ee84ce708afeec4f5eb26782c83fe6ee6bf8"
+          "fichier": "photographe1880-16e6c4e0.glb",
+          "taille": 1438860,
+          "sha256": "16e6c4e05c1cfca58db70e879a429fd5fc39826098d5e91cc2d8bd47693ba7d0"
         },
         "terrains/bordeaux-q1.bin": {
           "fichier": "bordeaux-q1-b11fd0e4.bin",
@@ -862,7 +862,7 @@
             },
             "photo": {
               "title": "Photo souvenir",
-              "description": "À la fin de chaque mission, les joueurs posent en costume de 1880, avec la tête de leur avatar. Pour une ville de cette époque.",
+              "description": "Une fois toutes les missions de la ville réussies au niveau joué, les joueurs posent en costume de 1880, avec la tête de leur avatar. Pour une ville de cette époque.",
               "type": "object",
               "properties": {
                 "active": {
@@ -1898,7 +1898,7 @@
                           "default": ""
                         },
                         "ouChercher": {
-                          "title": "Où chercher l'objet (collecte, facultatif)",
+                          "title": "Où chercher l'objet (facultatif)",
                           "type": "string",
                           "enum": [
                             "",
@@ -2054,7 +2054,115 @@
                               "Nantes, la ville au milieu de l'eau · derrière la cathédrale, au bord du chantier"
                             ]
                           },
-                          "description": "L'endroit de cette destination vers lequel le compagnon et le repère de mission mènent tant que l'objet n'est pas trouvé. À remplir seulement si la mission dit déjà où il est : ce champ est visible par le joueur. Choisissez de préférence un endroit voisin de l'objet (à moins de 15 m), comme le personnage qui le vend. Vide : le compagnon dit que l'objet reste à trouver.",
+                          "description": "Collecte, ou objet à ramasser avant de répondre à un quiz ou à un dialogue. L'endroit de cette destination vers lequel le compagnon et le repère de mission mènent tant que l'objet n'est pas trouvé. À remplir seulement si la mission dit déjà où il est : ce champ est visible par le joueur. Choisissez de préférence un endroit voisin de l'objet (à moins de 15 m), comme le personnage qui le vend. Vide : le compagnon dit que l'objet reste à trouver.",
+                          "default": ""
+                        },
+                        "aChercher": {
+                          "title": "Objet à trouver, en quelques mots (facultatif)",
+                          "type": "string",
+                          "maxLength": 40,
+                          "description": "Avec son article, pour la ligne « À faire » : « le billet de tramway » donne « Trouve le billet de tramway ». Visible par le joueur : pas plus précis que la consigne. Vide : « Cherche ce que Jules demande »."
+                        },
+                        "aVoir": {
+                          "title": "Lieu à voir avant de répondre (quiz, dialogue, facultatif)",
+                          "type": "string",
+                          "enum": [
+                            "",
+                            "marseille/fraternite",
+                            "marseille/canebiere",
+                            "marseille/noailles",
+                            "marseille/place-aux-huiles",
+                            "marseille/hotel-de-ville",
+                            "marseille/accoules",
+                            "marseille/panier",
+                            "marseille/chantier-de-la-major",
+                            "marseille/consigne-sanitaire",
+                            "marseille/fort-saint-jean",
+                            "marseille/rive-neuve",
+                            "marseille/saint-victor",
+                            "marseille/fort-saint-nicolas",
+                            "marseille/devant-hotel-de-ville",
+                            "marseille/vue-du-port",
+                            "marseille/vue-de-la-colline",
+                            "bordeaux/bourse",
+                            "bordeaux/quinconces",
+                            "bordeaux/grand-theatre",
+                            "bordeaux/porte-cailhau",
+                            "bordeaux/quai-des-chartrons",
+                            "bordeaux/marche-des-chartrons",
+                            "bordeaux/pont-de-pierre",
+                            "bordeaux/saint-michel",
+                            "bordeaux/capucins",
+                            "bordeaux/grosse-cloche",
+                            "bordeaux/gare-d-orleans",
+                            "bordeaux/place-du-pont",
+                            "bordeaux/saint-andre",
+                            "nantes/commerce",
+                            "nantes/bourse",
+                            "nantes/petite-hollande",
+                            "nantes/ile-feydeau",
+                            "nantes/bouffay",
+                            "nantes/sainte-croix",
+                            "nantes/quai-de-la-fosse",
+                            "nantes/salorges",
+                            "nantes/escalier-sainte-anne",
+                            "nantes/butte-sainte-anne",
+                            "nantes/place-royale",
+                            "nantes/passage-pommeraye",
+                            "nantes/graslin",
+                            "nantes/chateau",
+                            "nantes/cathedrale"
+                          ],
+                          "options": {
+                            "enum_titles": [
+                              "Aucun",
+                              "Le Vieux-Port · Quai de la Fraternité",
+                              "Le Vieux-Port · Bas de la Canebière",
+                              "Le Vieux-Port · Noailles et ses halles",
+                              "Le Vieux-Port · Place aux Huiles",
+                              "Le Vieux-Port · Hôtel de ville",
+                              "Le Vieux-Port · Montée des Accoules",
+                              "Le Vieux-Port · Le Panier",
+                              "Le Vieux-Port · Chantier de la Major",
+                              "Le Vieux-Port · Consigne sanitaire",
+                              "Le Vieux-Port · Fort Saint-Jean",
+                              "Le Vieux-Port · Quai de Rive-Neuve",
+                              "Le Vieux-Port · Abbaye Saint-Victor",
+                              "Le Vieux-Port · Fort Saint-Nicolas",
+                              "Le Vieux-Port · Devant l'hôtel de ville",
+                              "Le Vieux-Port · Quai des Belges, face au port",
+                              "Le Vieux-Port · Place aux Huiles, sous la colline",
+                              "Bordeaux, le port de la Lune · Place de la Bourse",
+                              "Bordeaux, le port de la Lune · Esplanade des Quinconces",
+                              "Bordeaux, le port de la Lune · Grand-Théâtre",
+                              "Bordeaux, le port de la Lune · Porte Cailhau",
+                              "Bordeaux, le port de la Lune · Quai des Chartrons",
+                              "Bordeaux, le port de la Lune · Marché des Chartrons",
+                              "Bordeaux, le port de la Lune · Pont de pierre",
+                              "Bordeaux, le port de la Lune · Flèche Saint-Michel",
+                              "Bordeaux, le port de la Lune · Marché des Capucins",
+                              "Bordeaux, le port de la Lune · Grosse Cloche",
+                              "Bordeaux, le port de la Lune · Gare d’Orléans",
+                              "Bordeaux, le port de la Lune · Place du Pont",
+                              "Bordeaux, le port de la Lune · Cathédrale Saint-André",
+                              "Nantes, la ville au milieu de l'eau · Place du Commerce",
+                              "Nantes, la ville au milieu de l'eau · Place de la Bourse",
+                              "Nantes, la ville au milieu de l'eau · Petite-Hollande",
+                              "Nantes, la ville au milieu de l'eau · Île Feydeau",
+                              "Nantes, la ville au milieu de l'eau · Place du Bouffay",
+                              "Nantes, la ville au milieu de l'eau · Église Sainte-Croix",
+                              "Nantes, la ville au milieu de l'eau · Quai de la Fosse",
+                              "Nantes, la ville au milieu de l'eau · Les Salorges",
+                              "Nantes, la ville au milieu de l'eau · Escalier Sainte-Anne",
+                              "Nantes, la ville au milieu de l'eau · Butte Sainte-Anne",
+                              "Nantes, la ville au milieu de l'eau · Place Royale",
+                              "Nantes, la ville au milieu de l'eau · Passage Pommeraye",
+                              "Nantes, la ville au milieu de l'eau · Place Graslin",
+                              "Nantes, la ville au milieu de l'eau · Château des ducs",
+                              "Nantes, la ville au milieu de l'eau · Cathédrale"
+                            ]
+                          },
+                          "description": "Un lieu de la carte de cette destination : la ligne « À faire », le repère et le compagnon y mènent d'abord, puis au personnage une fois ce lieu découvert. À remplir quand la consigne dit « Va voir…, puis réponds ».",
                           "default": ""
                         },
                         "texte": {
@@ -2069,7 +2177,7 @@
                           "title": "Réplique du compagnon (facultative)",
                           "type": "string",
                           "maxLength": 200,
-                          "description": "Dite par le compagnon de voyage (voyage seul) quand l'étape commence. Visible par le joueur : n'y mettez jamais la réponse."
+                          "description": "Dite par le compagnon de voyage quand l'étape commence (pas à plusieurs). Visible par le joueur : n'y mettez jamais la réponse."
                         },
                         "choix": {
                           "title": "Choix du joueur (quiz, dialogue)",
@@ -2690,7 +2798,7 @@
       },
       "compagnon": {
         "title": "Compagnon de voyage",
-        "description": "Accompagne le joueur qui voyage seul : il le suit, lui montre où aller et lui parle. Jamais à plusieurs.",
+        "description": "Suit le joueur, lui montre où aller et lui parle. À plusieurs, chaque joueur a le sien, sur son écran seulement, et il parle moins.",
         "type": "object",
         "default": {
           "actif": true,
@@ -2699,7 +2807,7 @@
         "properties": {
           "actif": {
             "title": "Compagnon présent",
-            "description": "Décoché : pas de compagnon, le joueur seul a le bouton « Indice » des missions.",
+            "description": "Décoché : pas de compagnon, seul ou à plusieurs ; le joueur a le bouton « Indice » des missions.",
             "type": "boolean",
             "default": true
           },
@@ -2819,6 +2927,11 @@
               "active": true,
               "toucher": "<p><strong>{objet}</strong> : c'est dans ton carnet.</p><p>Pour l'ouvrir, touche ce bouton.</p>",
               "clavier": "<p><strong>{objet}</strong> : c'est dans ton carnet.</p><p>Pour l'ouvrir, appuie sur J.</p>"
+            },
+            "monument": {
+              "active": true,
+              "toucher": "<p><strong>Approche-toi d'un monument</strong> pour l'ajouter à ton carnet.</p><p>Le repère montre {monument}.</p>",
+              "clavier": "<p><strong>Approche-toi d'un monument</strong> pour l'ajouter à ton carnet.</p><p>Le repère montre {monument}.</p>"
             }
           }
         },
@@ -3069,6 +3182,11 @@
                 "active": true,
                 "toucher": "<p><strong>{objet}</strong> : c'est dans ton carnet.</p><p>Pour l'ouvrir, touche ce bouton.</p>",
                 "clavier": "<p><strong>{objet}</strong> : c'est dans ton carnet.</p><p>Pour l'ouvrir, appuie sur J.</p>"
+              },
+              "monument": {
+                "active": true,
+                "toucher": "<p><strong>Approche-toi d'un monument</strong> pour l'ajouter à ton carnet.</p><p>Le repère montre {monument}.</p>",
+                "clavier": "<p><strong>Approche-toi d'un monument</strong> pour l'ajouter à ton carnet.</p><p>Le repère montre {monument}.</p>"
               }
             },
             "properties": {
@@ -3189,6 +3307,46 @@
                       }
                     },
                     "default": "<p><strong>{objet}</strong> : c'est dans ton carnet.</p><p>Pour l'ouvrir, appuie sur J.</p>"
+                  }
+                }
+              },
+              "monument": {
+                "title": "Premier monument à découvrir",
+                "type": "object",
+                "default": {
+                  "active": true,
+                  "toucher": "<p><strong>Approche-toi d'un monument</strong> pour l'ajouter à ton carnet.</p><p>Le repère montre {monument}.</p>",
+                  "clavier": "<p><strong>Approche-toi d'un monument</strong> pour l'ajouter à ton carnet.</p><p>Le repère montre {monument}.</p>"
+                },
+                "properties": {
+                  "active": {
+                    "title": "Montrer cette bulle",
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "toucher": {
+                    "title": "Texte sur écran tactile",
+                    "type": "string",
+                    "maxLength": 160,
+                    "format": "navinum-texte",
+                    "x-navinum": {
+                      "variables": {
+                        "monument": "Nom du monument le plus proche"
+                      }
+                    },
+                    "default": "<p><strong>Approche-toi d'un monument</strong> pour l'ajouter à ton carnet.</p><p>Le repère montre {monument}.</p>"
+                  },
+                  "clavier": {
+                    "title": "Texte au clavier et à la souris",
+                    "type": "string",
+                    "maxLength": 160,
+                    "format": "navinum-texte",
+                    "x-navinum": {
+                      "variables": {
+                        "monument": "Nom du monument le plus proche"
+                      }
+                    },
+                    "default": "<p><strong>Approche-toi d'un monument</strong> pour l'ajouter à ton carnet.</p><p>Le repère montre {monument}.</p>"
                   }
                 }
               }

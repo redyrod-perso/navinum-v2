@@ -59,13 +59,13 @@ export function cacheANommer(points, caches, visible = () => true) {
 }
 
 /**
- * Texte d'un repère ('' : aucun). Cible de la mission et point à portée : son nom et sa distance ; caché par un bâtiment
+ * Texte d'un repère ('' : aucun). `principal` (celui de l'objectif courant, #690) et point à portée : son nom et sa distance ; caché par un bâtiment
  * (#673), une seconde ligne le dit, pour tenir sur un écran de 375 px. `nomme` (cacheANommer()) : sans son nom, au joueur
  * de le découvrir.
  */
-export function texteRepere({ libelle, distance, mission = null, aPortee = false, cache = false, nomme = false }) {
+export function texteRepere({ libelle, distance, mission = null, principal = false, aPortee = false, cache = false, nomme = false }) {
     const loin = texteDistance(distance);
-    if (aPortee || mission === 'cible') {
+    if (aPortee || principal) {
         const nom = `${mission === 'cible' ? 'Mission : ' : ''}${libelle}`;
         return cache ? `${nom}\nderrière le bâtiment · ${loin}` : `${nom} · ${loin}`;
     }
@@ -73,19 +73,28 @@ export function texteRepere({ libelle, distance, mission = null, aPortee = false
 }
 
 /**
- * « demi-tour · 35 m » (#673) : la cible de la mission est dans le dos de la caméra, donc sans repère à l'écran ; ''
- * sinon. `reperes` : [{ mission, ecran (null derrière la caméra), distance, aPortee }].
+ * Place libre pour une étiquette entre les hauteurs `haut` et `bas` : { gauche, droite } (px), sans les boutons posés sur les bords
+ * (`obstacles` : rectangles { gauche, haut, droite, bas }) qui la couvriraient (#685). Trop étroite pour `largeur` : tout l'écran.
  */
-export function texteDemiTour(reperes) {
-    const cible = reperes.find((p) => p.mission === 'cible');
-    return cible && !cible.ecran && !cible.aPortee ? `demi-tour · ${texteDistance(cible.distance)}` : '';
+export function placeLibre(obstacles, { haut, bas, largeur, ecran }) {
+    let gauche = 0;
+    let droite = ecran;
+    for (const o of obstacles) {
+        if (o.bas <= haut || o.haut >= bas || o.droite <= o.gauche) continue;
+        if (o.gauche + o.droite > ecran) droite = Math.min(droite, o.gauche);
+        else gauche = Math.max(gauche, o.droite);
+    }
+    return droite - gauche >= largeur + 8 ? { gauche, droite } : { gauche: 0, droite: ecran };
 }
 
-/** Décalage (px) d'une étiquette de `largeur` centrée sur `x`, pour qu'elle reste entière dans un écran de `ecran` px. */
-export function decalageEtiquette(x, largeur, ecran, marge = 4) {
+/**
+ * Décalage (px) d'une étiquette de `largeur` centrée sur `x`, pour qu'elle reste entière dans un écran de `ecran` px, et entre
+ * `gauche` et `droite` (placeLibre()).
+ */
+export function decalageEtiquette(x, largeur, ecran, { marge = 4, gauche = 0, droite = ecran } = {}) {
     if (x < 0 || x > ecran) return 0; // le repère lui-même est hors de l'écran
-    const demi = Math.min(largeur / 2 + marge, ecran / 2);
-    return Math.min(Math.max(x, demi), ecran - demi) - x;
+    const demi = Math.min(largeur / 2 + marge, (droite - gauche) / 2);
+    return Math.min(Math.max(x, gauche + demi), droite - demi) - x;
 }
 
 /**

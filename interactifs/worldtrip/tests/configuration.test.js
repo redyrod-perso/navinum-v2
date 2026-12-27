@@ -204,29 +204,31 @@ test('mémoire : objets identifiés par destination et emplacement, ceux sortis 
     carnet = ramasser(carnet, voyage[1], 'bout-ponton', voyage);
     carnet = ramasser(ramasser(carnet, voyage[0], 'pres-jarres', voyage), voyage[0], 'pres-jarres', voyage);
     assert.deepEqual(carnet, { lieux: ['0/marche', '1/village'], objets: ['0/marche/pres-jarres', '1/village/bout-ponton'], decouverts: [] });
-    const ecrit = JSON.parse(JSON.stringify(memoireAEcrire({ carnet, destination: 1, options: OPTIONS_PAR_DEFAUT })));
-    assert.equal(ecrit.version, 6);
-    assert.deepEqual(lireMemoire(ecrit, voyage), { missions: { reussies: [], enCours: null }, carnet, destination: 1, options: OPTIONS_PAR_DEFAUT, dernierNiveau: null });
+    const ecrit = JSON.parse(JSON.stringify(memoireAEcrire({ carnet, destination: 1, options: OPTIONS_PAR_DEFAUT, voyage })));
+    assert.equal(ecrit.version, 7);
+    const ville = ecrit.villes['marche+village'];
+    assert.deepEqual(lireMemoire(ecrit, voyage), { missions: { reussies: [], enCours: null }, carnet, destination: 1, options: OPTIONS_PAR_DEFAUT, dernierNiveau: null, position: null, autresVilles: {} });
     // Version 4 (#484) : « Le compagnon parle de lui-même » gardé ; une valeur abîmée revient au défaut (vrai)
-    const muet = JSON.parse(JSON.stringify(memoireAEcrire({ carnet, destination: 1, options: { ...OPTIONS_PAR_DEFAUT, parleSeul: false } })));
+    const muet = JSON.parse(JSON.stringify(memoireAEcrire({ carnet, destination: 1, options: { ...OPTIONS_PAR_DEFAUT, parleSeul: false }, voyage })));
     assert.equal(lireMemoire(muet, voyage).options.parleSeul, false);
     assert.equal(lireMemoire({ ...muet, options: { parleSeul: 'non' } }, voyage).options.parleSeul, true);
     // Mémoire de la version 3 (#392, avant le compagnon) relue : missions gardées, le compagnon parle de lui-même
-    const v3 = { ...ecrit, version: 3, options: { couleur: 5 } };
+    const v3 = { ...ville, version: 3, options: { couleur: 5 } };
     const relu3 = lireMemoire(v3, voyage);
     assert.deepEqual(relu3.missions, lireMemoire(ecrit, voyage).missions);
     assert.equal(relu3.options.parleSeul, true);
     assert.equal(relu3.options.couleur, 5);
     assert.deepEqual(relu3.carnet, carnet);
     // Mémoire de la version 2 (#387, sans missions) relue telle quelle
-    assert.deepEqual(lireMemoire({ ...ecrit, version: 2, missions: undefined }, voyage).carnet, carnet);
-    // Autre configuration : seul ce qui existe encore (même destination, même scène, même emplacement) est gardé
-    const autre = lire(fixture('voyage-village-seul'));
-    const relu = lireMemoire({ ...ecrit, carnet: { ...ecrit.carnet, objets: [...ecrit.carnet.objets, '0/village/bout-ponton', '9/x/y', 3] } }, autre);
-    assert.deepEqual(relu.carnet, { lieux: [], objets: ['0/village/bout-ponton'], decouverts: [] });
-    assert.equal(relu.destination, 0); // la destination 1 n'existe plus : retour au début
-    assert.equal(lireMemoire({ ...ecrit, destination: -1 }, voyage).destination, 0);
-    assert.equal(lireMemoire({ ...ecrit, destination: '1' }, voyage).destination, 0);
+    assert.deepEqual(lireMemoire({ ...ville, version: 2, missions: undefined }, voyage).carnet, carnet);
+    // Objets sortis de la configuration, valeurs abîmées : ignorés
+    const avec = (plus) => lireMemoire({ ...ecrit, villes: { 'marche+village': { ...ville, ...plus } } }, voyage);
+    assert.deepEqual(avec({ carnet: { ...ville.carnet, objets: [...ville.carnet.objets, '0/village/bout-ponton', '9/x/y', 3] } }).carnet, carnet);
+    for (const destination of [-1, '1', 2, null]) assert.equal(avec({ destination }).destination, 0);
+    // Autre voyage (#694) : le sien commence, celui-ci est gardé tel quel
+    const relu = lireMemoire(ecrit, lire(fixture('voyage-village-seul')));
+    assert.deepEqual(relu.carnet, { lieux: [], objets: [], decouverts: [] });
+    assert.deepEqual(relu.autresVilles, ecrit.villes);
 });
 
 test('mémoire sous 4 Ko avec 3 destinations pleines (16 PNJ, 24 objets, #488) toutes visitées, tous les lieux découverts (#492)', () => {

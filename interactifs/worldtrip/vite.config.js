@@ -1,10 +1,29 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
+
+/** Ambiances de lumière de Bordeaux : une ville qui a les mêmes les prend là (src/scenes/index.js). */
+const AMBIANCES = JSON.stringify(JSON.parse(readFileSync(new URL('./src/scenes/bordeaux/plan.json', import.meta.url), 'utf8')).ambiances);
+/**
+ * `description` en tête des plans et des plaques : notice pour qui les modifie, que le jeu ne lit pas ; pas dans le navigateur. Ni les
+ * ambiances répétées d'une ville à l'autre.
+ */
+const sansNotice = {
+    name: 'worldtrip-sans-notice',
+    enforce: 'pre',
+    transform(code, id) {
+        if (!/\/src\/scenes\/[^/]+\/(plan|plaques)\.json$/.test(id)) return null;
+        const { description, ...reste } = JSON.parse(code);
+        if (/\/(marseille|nantes)\/plan\.json$/.test(id) && JSON.stringify(reste.ambiances) === AMBIANCES) delete reste.ambiances;
+        return { code: JSON.stringify(reste), map: null };
+    },
+};
 
 // Build dans le dossier hébergé par Navinum (public/interactifs/<id du manifeste>, servi sur le sous-domaine des
 // interactifs) ; chemins relatifs à la page. La librairie @navinum/api, le thème et /config.js ne sont PAS embarqués :
 // Navinum les sert (/build, /theme, /config.js), toujours dans leur dernière version.
 export default defineConfig({
     base: './',
+    plugins: [sansNotice],
     build: {
         outDir: '../../public/interactifs/321b5d33-b5da-446b-9b93-089f113df25a',
         emptyOutDir: true,

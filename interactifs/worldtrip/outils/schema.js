@@ -184,6 +184,7 @@ export const BULLES_PAR_DEFAUT = {
     personnage: bulle(['<strong>{personnage}</strong> veut te parler : touche ce bouton.'], ['<strong>{personnage}</strong> veut te parler : appuie sur E.']),
     mission: bulle(['<strong>Ta mission est en haut.</strong>', 'En bas, la barre avance à chaque mission réussie.']),
     objet: bulle(['<strong>{objet}</strong> : c\'est dans ton carnet.', 'Pour l\'ouvrir, touche ce bouton.'], ['<strong>{objet}</strong> : c\'est dans ton carnet.', 'Pour l\'ouvrir, appuie sur J.']),
+    monument: bulle(['<strong>Approche-toi d\'un monument</strong> pour l\'ajouter à ton carnet.', 'Le repère montre {monument}.']),
 };
 
 /**
@@ -386,6 +387,12 @@ function emplacementsTous(title, description, vide = 'Le personnage qui confie l
     return choixParmi(title, liste.map((e) => e.id), liste.map((e) => e.libelle), { description, default: '' });
 }
 
+/** Lieux des cartes de toutes les scènes (« Va voir… », #690) : ceux qu'on découvre en s'en approchant. */
+function lieuxTous(title, description) {
+    const liste = [{ id: '', libelle: 'Aucun' }, ...plans.flatMap((p) => (p.lieux ?? []).map((l) => ({ id: `${p.id}/${l.id}`, libelle: `${p.titre} · ${l.nom}` })))];
+    return choixParmi(title, liste.map((l) => l.id), liste.map((l) => l.libelle), { description, default: '' });
+}
+
 /** Réponses possibles d'une étape : le numéro d'un choix (quiz, dialogue) ou l'emplacement d'un objet (collecte). */
 function reponsesPossibles() {
     const objets = plans.flatMap((p) => p.emplacements.filter((e) => e.pour.includes('objet'))
@@ -409,16 +416,23 @@ const etape = () => ({
         emplacement: emplacementsTous('Où se joue l\'étape', 'Le personnage (quiz, dialogue, collecte) ou l\'objet (quiz) de cette '
             + 'destination devant lequel l\'étape se joue. Vide : le personnage qui confie la mission. Collecte : le personnage '
             + 'à qui rapporter l\'objet. Un objet déjà mis dans le carnet : l\'étape se joue avec le personnage de la mission.'),
-        ouChercher: emplacementsTous('Où chercher l\'objet (collecte, facultatif)', 'L\'endroit de cette destination vers lequel le compagnon '
+        ouChercher: emplacementsTous('Où chercher l\'objet (facultatif)', 'Collecte, ou objet à ramasser avant de répondre à un quiz ou à un dialogue. L\'endroit de cette destination vers lequel le compagnon '
             + 'et le repère de mission mènent tant que l\'objet n\'est pas trouvé. À remplir seulement si la mission dit déjà où il est : '
             + 'ce champ est visible par le joueur. Choisissez de préférence un endroit voisin de l\'objet (à moins de '
             + `${RAYON_RECHERCHE} m), comme le personnage qui le vend. Vide : le compagnon dit que l'objet reste à trouver.`, 'Non précisé'),
+        aChercher: chaine('Objet à trouver, en quelques mots (facultatif)', 0, 40, {
+            description: 'Avec son article, pour la ligne « À faire » : « le billet de tramway » donne « Trouve le billet de tramway ». Visible par '
+                + 'le joueur : pas plus précis que la consigne. Vide : « Cherche ce que Jules demande ».',
+        }),
+        aVoir: lieuxTous('Lieu à voir avant de répondre (quiz, dialogue, facultatif)', 'Un lieu de la carte de cette destination : la ligne '
+            + '« À faire », le repère et le compagnon y mènent d\'abord, puis au personnage une fois ce lieu découvert. À remplir quand la consigne '
+            + 'dit « Va voir…, puis réponds ».'),
         texte: chaine('Question ou réplique', 1, 400, {
             description: 'Quiz : la question. Dialogue : ce que dit le personnage. Collecte : ce qu\'il dit quand le joueur revient le voir.',
             format: 'textarea',
         }),
         replique: chaine('Réplique du compagnon (facultative)', 0, 200, {
-            description: 'Dite par le compagnon de voyage (voyage seul) quand l\'étape commence. Visible par le joueur : n\'y mettez '
+            description: 'Dite par le compagnon de voyage quand l\'étape commence (pas à plusieurs). Visible par le joueur : n\'y mettez '
                 + 'jamais la réponse.',
         }),
         choix: {
@@ -644,6 +658,7 @@ const tutoriel = () => ({
                 personnage: reglageBulle('personnage', { personnage: 'Nom du personnage à portée' }),
                 mission: reglageBulle('mission', { mission: 'Titre de la mission' }),
                 objet: reglageBulle('objet', { objet: 'Nom de l\'objet ramassé' }),
+                monument: reglageBulle('monument', { monument: 'Nom du monument le plus proche' }),
             },
         },
     },
@@ -651,10 +666,10 @@ const tutoriel = () => ({
 
 const TITRES_PLANS = { voile: 'le voile noir', mise_au_point: 'la netteté', bouchon: 'le bouchon', chassis: 'le châssis', pose: 'la pose' };
 
-/** Photo souvenir de fin de mission (#653, #656 ; src/logique/photo.js lirePhoto()). */
+/** Photo souvenir de fin de niveau (#653, #656 ; src/logique/photo.js lirePhoto()). */
 const photoSouvenir = () => ({
     title: 'Photo souvenir',
-    description: 'À la fin de chaque mission, les joueurs posent en costume de 1880, avec la tête de leur avatar. Pour une ville de cette époque.',
+    description: 'Une fois toutes les missions de la ville réussies au niveau joué, les joueurs posent en costume de 1880, avec la tête de leur avatar. Pour une ville de cette époque.',
     type: 'object',
     properties: {
         active: { title: 'Montrer la photo', type: 'boolean', default: true },
@@ -783,17 +798,17 @@ export function schema({ ressources } = {}) {
                 items: destination(),
                 default: VOYAGE_PAR_DEFAUT,
             },
-            // Compagnon de voyage (#484) : un personnage du jeu qui suit le joueur seul et lui montre où aller (jamais à
-            // plusieurs) ; il ne connaît aucune solution
+            // Compagnon de voyage (#484) : un personnage du jeu qui suit le joueur et lui montre où aller (à plusieurs, #691,
+            // chacun le sien) ; il ne connaît aucune solution
             compagnon: {
                 title: 'Compagnon de voyage',
-                description: 'Accompagne le joueur qui voyage seul : il le suit, lui montre où aller et lui parle. Jamais à plusieurs.',
+                description: 'Suit le joueur, lui montre où aller et lui parle. À plusieurs, chaque joueur a le sien, sur son écran seulement, et il parle moins.',
                 type: 'object',
                 default: { ...COMPAGNON_PAR_DEFAUT },
                 properties: {
                     actif: {
                         title: 'Compagnon présent',
-                        description: 'Décoché : pas de compagnon, le joueur seul a le bouton « Indice » des missions.',
+                        description: 'Décoché : pas de compagnon, seul ou à plusieurs ; le joueur a le bouton « Indice » des missions.',
                         type: 'boolean',
                         default: COMPAGNON_PAR_DEFAUT.actif,
                     },

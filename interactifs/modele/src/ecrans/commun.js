@@ -16,6 +16,14 @@ export function afficherPage(...contenu) {
     remplacer(app, ...contenu);
 }
 
+/**
+ * Bouton d'une action en cours (agir()) : le thème y fait tourner un rond, sans changer sa taille. L'écran est redessiné avant l'appel :
+ * l'appui se voit aussitôt. Un travail lourd (scène, images) passe par `api.boutons.occuper()`, qui attend qu'une image soit affichée.
+ */
+export function enCours() {
+    return { disabled: etatLocal.occupe, 'aria-busy': etatLocal.occupe ? 'true' : null };
+}
+
 export function alerte() {
     return etatLocal.erreur ? el('p', { class: 'nv-alerte nv-alerte--erreur', role: 'alert' }, etatLocal.erreur) : null;
 }
