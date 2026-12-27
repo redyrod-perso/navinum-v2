@@ -24,6 +24,7 @@ import { Material } from '@babylonjs/core/Materials/material';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 
+import { placeLibre } from '../logique/position.js';
 import { PAS_MAX, VITESSE_COURSE, degager, obstaclesAuSol, pasPersonnage, sansObjetsRamasses } from '../logique/deplacement.js';
 import {
     DISTANCE_MAX, PLAN_PROCHE, TANGAGE_MAX, directionRecul, lisserMontee, lisserZoom, monteePente, monteeVoulue, obstaclesPourCamera, placerCamera, planProche, reculDepart, regardReleve, reculLibre, suivreRecul, tangageVue,
@@ -1224,6 +1225,12 @@ export async function creerMonde(canvas, {
             document.addEventListener('visibilitychange', surVisibilite);
             window.addEventListener('resize', surTaille);
             if (!document.hidden) engine.runRenderLoop(image);
+        },
+        /** Avant demarrer() : le personnage là où il était (#687, `position` gardée, revérifiée ici). Rend sa place, ou null : il est au départ. */
+        reprendre(position) {
+            const place = placeLibre(position, obstacles, plan.limites);
+            if (place) poser(place);
+            return place;
         },
         /** Un geste du joueur : le tour d'arrivée, s'il est en cours, est passé. */
         passerTour() {

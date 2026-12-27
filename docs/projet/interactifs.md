@@ -1903,6 +1903,10 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   `api.memoire`, ou dans l'attente de l'onglet sans joueur ; autres villes, réglages, XP et médailles gardés. Absent à plusieurs et sur un
   appareil partagé. Une mission refaite rapporte à nouveau ses XP (nouvelle partie). Tests : `tests/recommencer.test.js`. Manifeste 0.100.0.
   **Socle : rien.**
+- **Retrouver sa position (#687)** : seul, le joueur revient là où il était (connexion, portail, page rechargée), avec « Reprendre où j'en étais » et
+  « Repartir du début de la ville » à l'entrée ; reprise directe au retour d'une connexion. Position gardée par ville et par niveau, toujours à
+  pied, revérifiée à la lecture ; rien à plusieurs ni sur un appareil partagé. Tests : `tests/position.test.js`. Manifeste 0.101.0.
+  **Librairie 0.110.0** : `api.memoire.ecrire(etat, { keepalive: true })`.
 - **Lou en équipe (#691)** : à plusieurs, chaque joueur a sa Lou, sur son écran seulement. L'objet trouvé, le lieu vu ou l'objet refusé pour
   l'étape en cours est dans l'état partagé (`trouve`) : l'objectif avance chez tous, et Lou dit grâce à qui. Elle se tait pendant un message
   vocal ou un vote, donne les indices de l'équipe au même prix, et il n'y en a qu'une sur la photo. Coéquipiers allégés dans les crans

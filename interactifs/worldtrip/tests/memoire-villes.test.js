@@ -31,7 +31,7 @@ const T0 = 1_800_000_000_000;
 const finie = ({ voyage, explications }) => {
     const { lieux, objets, decouverts } = clesDuVoyage(voyage);
     return {
-        carnet: { lieux, objets, decouverts }, dernierNiveau: NIVEAUX.at(-1),
+        carnet: { lieux, objets, decouverts }, dernierNiveau: NIVEAUX.at(-1), position: { x: -123.4, z: -456.7, angle: -1.57, destination: 0, niveau: NIVEAUX.at(-1) },
         missions: { reussies: missionsDuVoyage(voyage).map((m) => ({ id: m.id, i: 2, e: explications[m.id], x: 100 })), enCours: null },
     };
 };

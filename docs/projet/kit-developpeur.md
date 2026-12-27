@@ -1511,6 +1511,11 @@ await api.memoire.effacer();              // « Recommencer de zéro »
   sans lui. Confirmer dans un panneau du jeu (jamais `confirm()`), « Annuler » en premier ; `lire()` avant de quitter une partie en cours (réseau
   coupé : rien n'est perdu) ; ne changer l'écran qu'une fois `ecrire()` réussi, et retenir les autres écritures entre-temps. Les XP et
   médailles déjà gagnés restent à Navinum. Exemple : WorldTrip (#696, `src/joueur.js`, `remplacerVoyage()`).
+- **Page cachée ou quittée** (0.110.0, #687) : `api.memoire.ecrire(etat, { keepalive: true })` sur `visibilitychange` (page cachée) et `pagehide` ; sans
+  cette option, le navigateur peut couper la requête. Écrire seulement si l'état a changé, et aussi de temps en temps pendant le jeu.
+- **Reprendre où l'on était** : ne garder qu'une position sûre (pas à bord, pas dans une séquence), avec le contenu et le niveau où elle vaut ; la
+  revérifier à la lecture (le décor a pu changer) ; laisser repartir du début ; rien demander au retour d'une connexion. En partant se connecter,
+  l'état écrit porte une marque que l'écriture de `pagehide` ne doit pas effacer. Exemple : WorldTrip (#687, `src/logique/position.js`).
 - **Ordre** : les appels passent l'un après l'autre ; l'état envoyé est celui du moment de l'appel à `ecrire()`.
 - **Clé réservée** : `_dejaVu` (écrans déjà vus, section suivante). `lire()` ne la rend pas, `ecrire()` la garde,
   `effacer()` l'efface aussi.

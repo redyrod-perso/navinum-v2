@@ -3160,3 +3160,25 @@ part et ce qui reste. « Annuler » a le focus ; Échap et la croix annulent aus
 - **Poids** : le jeu atteignait la limite de JavaScript hors moteur (500 000 octets). La notice `description` des plans et des plaques, que le jeu
   ne lit pas, est retirée au build (`vite.config.js`).
 - **Tests** : `tests/recommencer.test.js`. Manifeste **0.100.0**. Socle et librairie : rien.
+
+## Retrouver sa position (#687)
+
+Seul, le joueur qui revient dans une ville est replacé là où il était, mission en cours comprise : après une connexion, un passage par le
+portail ou une page rechargée. `src/logique/position.js` (sans DOM), branché dans `src/main.js`.
+
+- **Gardé** : `position: [x, z, angle, rang de la destination, niveau]` dans la progression de la ville (environ 45 octets, mémoire toujours en
+  version 7). Elle ne vaut que dans cette destination et à ce niveau. « Recommencer cette ville » l'efface. Mémoire trop pleine : les
+  positions des villes non ouvertes cèdent la place, après les explications.
+- **Toujours à pied** : à bord d'un véhicule ou pendant la photo, la position n'est plus relevée ; on revient à l'arrêt où l'on est monté.
+- **Écrite** avec chaque sauvegarde, toutes les 15 s au plus si le joueur a bougé d'un mètre, et quand la page est cachée ou quittée
+  (`api.memoire.ecrire(etat, { keepalive: true })`, librairie 0.110.0). Sans joueur : dans l'attente de l'onglet.
+- **À l'entrée** : « Reprendre où j'en étais », puis « Repartir du début de la ville » (« Repartir du début » sur un téléphone en paysage) ; les
+  cartes des niveaux restent, et un autre niveau ramène « Entrer ». Au retour d'une connexion demandée par le jeu, rien n'est demandé
+  (`connexion: true` dans l'attente de l'onglet, ou dans la mémoire d'un invité).
+- **Replacé** : ni tour de drone, ni titre, ni présentation ; « Te revoilà : Porte Cailhau » (lieu nommé le plus proche), puis Lou redit l'objectif.
+- **Revérifiée** (`placeLibre()`) : dans un obstacle, un quartier fermé ou hors des limites, le point libre le plus proche (12 m au plus) ; sinon, le
+  départ, avec l'arrivée habituelle.
+- **À plusieurs**, rien n'est relevé ni relu : la position de l'équipe décide. **Appareil partagé** (borne, écran du musée) : rien n'est gardé.
+- **Voyages réunis** (`reunir()`) : la position que le visiteur vient de quitter l'emporte, si elle vaut là où le voyage reprend. Un compte dont la
+  mission en cours est à un autre niveau reprend donc à la position du compte, ou au départ.
+- **Tests** : `tests/position.test.js`. Manifeste **0.101.0**.

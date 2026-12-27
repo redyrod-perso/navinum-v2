@@ -459,6 +459,8 @@ export function borner(etat, max) {
     const etapes = [
         ...suivis.flatMap((s) => liste(s.reussies)).filter((r) => objet(r).e?.length).map((r) => () => { r.e = []; }),
         ...suivis.filter((s) => s.enCours).map((s) => () => { Object.assign(s.enCours, { e: [], indices: [] }); }),
+        // En dernier, la position (#687) des villes non ouvertes : on y repartirait du départ
+        ...Object.values(objet(copie.villes)).slice(0, -1).filter((v) => objet(v).position).map((v) => () => { delete v.position; }),
     ];
     for (const alleger of etapes) {
         alleger();

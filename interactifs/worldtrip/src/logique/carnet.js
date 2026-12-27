@@ -30,9 +30,11 @@
  * destinations). Seuls les réglages (`options`) sont communs. Le jeu ne lit que la ville ouverte ; les autres
  * (`autresVilles`) sont réécrites telles quelles, borner() excepté. Une mémoire d'avant ne décrit qu'une ville, celle que
  * `carnet.lieux` désigne : elle lui est attribuée, même si une autre est ouverte, ou ignorée si aucune n'y figure.
+ * `position` (#687, dans chaque ville, sans changer de version) : où reprendre, src/logique/position.js ; absente : au départ.
  * Version 1 (lot 1, #373) relue : { version: 1, carnet: { lieux: ['marche'], objets: ['objet1', 'objet2'] } }.
  */
 import { borner, lireSuivi, suiviAEcrire } from './missions.js';
+import { lirePosition, positionAEcrire, positionReunie } from './position.js';
 import { REGLAGES } from './qualite.js';
 
 export const VERSION = 7;
@@ -168,6 +170,7 @@ export function lireMemoire(memoire, voyage, { niveauAvant = null, sceneConnue =
             decouverts: lireDecouverts(lu.decouverts, voyage),
             ...avecNouveaux(lireDecouverts(lu.nouveaux, voyage)),
         },
+        position: lirePosition(v.position, voyage),
         destination: Number.isInteger(v.destination) && v.destination >= 0 && v.destination < voyage.length ? v.destination : 0,
         options: {
             qualite: REGLAGES.includes(o.qualite) ? o.qualite : OPTIONS_PAR_DEFAUT.qualite,
@@ -196,11 +199,11 @@ export function estRecente(memoire, voyage, maintenant) {
 }
 
 /**
- * { carnet, destination, options, missions, voyage, dernierNiveau, autresVilles } → objet à écrire par api.memoire.ecrire(),
+ * { carnet, destination, position, options, missions, voyage, dernierNiveau, autresVilles } → objet à écrire par api.memoire.ecrire(),
  * sous TAILLE_MEMOIRE. `voyage` : celui de la ville ouverte (sans lui, seuls les réglages et les autres villes sont écrits).
  * `maintenant` (Date.now()) : date l'écriture (estRecente()).
  */
-export function memoireAEcrire({ carnet, destination, options, missions, voyage = [], dernierNiveau = null, autresVilles = {} }, maintenant = null) {
+export function memoireAEcrire({ carnet, destination, position = null, options, missions, voyage = [], dernierNiveau = null, autresVilles = {} }, maintenant = null) {
     const ville = cleVille(voyage);
     const ouverte = {
         destination,
@@ -210,6 +213,7 @@ export function memoireAEcrire({ carnet, destination, options, missions, voyage 
         },
         missions: suiviAEcrire(missions ?? { reussies: [], enCours: null }),
         niveau: dernierNiveau,
+        ...(position ? { position: positionAEcrire(position) } : {}),
         ...(maintenant === null ? {} : { quand: enMinutes(maintenant) }),
     };
     // La ville ouverte en dernier : borner() raccourcit les autres d'abord
@@ -218,7 +222,7 @@ export function memoireAEcrire({ carnet, destination, options, missions, voyage 
 
 /** Progression d'une première visite (#696) ; réglages et autres villes sont ceux du jeu. */
 export const villeNeuve = ({ options, autresVilles = {} }) => ({
-    carnet: { lieux: [], objets: [], decouverts: [] }, missions: { reussies: [], enCours: null }, destination: 0, dernierNiveau: null, options, autresVilles,
+    carnet: { lieux: [], objets: [], decouverts: [] }, missions: { reussies: [], enCours: null }, destination: 0, position: null, dernierNiveau: null, options, autresVilles,
 });
 
 /** Mémoire à écrire pour recommencer la ville ouverte (#696) : elle n'y est plus du tout, tout le reste y est. */
@@ -240,6 +244,7 @@ function reunirVille(joueur, visite) {
         carnet: { lieux: ensemble('lieux'), objets: ensemble('objets'), decouverts: masques('decouverts'), ...(nouveaux.some(Boolean) ? { nouveaux } : {}) },
         missions: a.missions ?? { reussies: [], enCours: null },
         niveau: a.niveau ?? b.niveau ?? null,
+        ...(b.position ?? a.position ? { position: b.position ?? a.position } : {}),
     };
 }
 
@@ -247,12 +252,14 @@ function reunirVille(joueur, visite) {
  * Voyage commencé sans joueur (`visite`) réuni à celui du joueur qui arrive (`joueur`), tous deux lus par lireMemoire() (#677),
  * ville par ville (#694). Rien ne se perd dans le carnet ; missions et réglages sont ceux du joueur. Destination : la sienne,
  * sauf si `memeVille` (il revient de la connexion demandée ici), et jamais aux dépens d'une mission en cours, qui se joue à sa
- * destination.
+ * destination. Position (#687) : celle de la visite, qu'il vient de quitter, si elle vaut là où il reprend.
  */
 export function reunir(joueur, visite, voyage, { memeVille = false } = {}) {
     const connus = clesDuVoyage(voyage);
     const ensemble = (cle) => connus[cle].filter((c) => joueur.carnet[cle].includes(c) || visite.carnet[cle].includes(c));
     const ici = memeVille && !joueur.missions.enCours;
+    const destination = ici ? visite.destination : joueur.destination;
+    const dernierNiveau = (ici ? visite.dernierNiveau : null) ?? joueur.dernierNiveau ?? visite.dernierNiveau;
     const [siennes, vues] = [joueur.autresVilles ?? {}, visite.autresVilles ?? {}];
     return {
         ...joueur,
@@ -260,8 +267,9 @@ export function reunir(joueur, visite, voyage, { memeVille = false } = {}) {
             lieux: ensemble('lieux'), objets: ensemble('objets'), decouverts: ensemble('decouverts'),
             ...avecNouveaux(connus.decouverts.filter((c) => [joueur, visite].some((v) => v.carnet.nouveaux?.includes(c)))),
         },
-        destination: ici ? visite.destination : joueur.destination,
-        dernierNiveau: (ici ? visite.dernierNiveau : null) ?? joueur.dernierNiveau ?? visite.dernierNiveau,
+        destination,
+        dernierNiveau,
+        position: positionReunie([visite.position, joueur.position], { destination, niveau: dernierNiveau }),
         autresVilles: { ...siennes, ...Object.fromEntries(Object.keys(vues).map((ville) => [ville, reunirVille(siennes[ville], vues[ville])])) },
     };
 }
