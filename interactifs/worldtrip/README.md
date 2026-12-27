@@ -286,7 +286,8 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   connaît pas le bon objet** (secret du serveur) : `rechercheDeLEtape()` compte les objets du carnet pas encore refusés à cette
   étape et ramassés à moins de `RAYON_RECHERCHE` (15 m) de l'endroit ; dès qu'il y en a un, le repère revient au personnage. Un
   objet pris ailleurs, ou refusé, n'y ramène pas. Sans ce champ : pas de repère, et Lou dit que l'objet reste à trouver, jusqu'à ce
-  que le carnet ait un objet pas encore refusé. Champ **public** : à remplir seulement si le texte de la mission donne déjà le lieu ;
+  que le joueur ramasse un objet pendant l'étape (0.116.0, `objetsAvantLEtape()` : ceux qu'il avait déjà ne comptent pas, sinon Lou l'enverrait au
+  personnage les mains vides ; elle lui dit de regarder aussi dans son carnet). Champ **public** : à remplir seulement si le texte de la mission donne déjà le lieu ;
   de préférence un emplacement voisin (le vendeur) plutôt que celui de l'objet. Laissé vide dans le jeu de données : l'amphore de
   Rosa (devinette), le filet de Marco (« quelque part sur le port »), le registre de la Consigne (lieu non dit), le cordage du
   Panier (lire les plaques est l'exercice), le merrain (le quai est donné par un indice payant).
@@ -415,6 +416,10 @@ Ce n'est pas un bot Navinum : un personnage du jeu animé par la page, sans aucu
   court comme lui (un peu plus vite, pour le rattraper), contourne les obstacles (ligne droite si elle est libre,
   sinon `chemin()` de `trajet.js`). À plus de 15 m, ou coincé 3 s, il réapparaît derrière le joueur, de préférence
   hors du champ de la caméra. Il n'est **jamais un obstacle** pour le joueur.
+- **Lou reste à l'écran quand elle guide** (0.116.0, `montrerLeCote()`) : si le chemin n'est pas du côté que regarde la caméra, elle se tient à côté
+  du joueur, tournée vers le chemin, et dit « C'est à gauche ! » ; il se tourne, elle passe devant. À un coin de rue, elle attend avant de
+  sortir de l'écran. Une parole toutes les 45 s au plus (`CADENCE_GUIDE`), une seule par attente.
+- **Derrière le joueur dans une rue étroite** (0.116.0) : elle règle son pas sur le sien ; avant, elle courait, s'arrêtait et repartait (saccades).
 - **« Où aller ? »** (`choisirCible()`) : depuis #690, la cible de l'objectif courant, la même que la ligne « À faire » ; dans l'ordre, l'endroit où chercher l'objet demandé (`ouChercher`, #673 : « Cherchons par ici » ; s'il
   n'est pas dit : « l'objet reste à trouver »), sinon le lieu de l'étape en cours (repère de mission), sinon le PNJ de
   la prochaine mission conseillée, sinon le plus proche des objets pas encore trouvés et des points d'intérêt pas encore
@@ -1401,15 +1406,15 @@ Les modèles de la séquence de la photo (#655, plus bas).
 
 ## Photo de 1880 : la séquence du photographe (#655)
 
-Après « Mission réussie », cinq plans (21 s) montrent le photographe au travail, puis la photo s'ouvre.
+Après « Mission réussie », quatre plans (16 s) montrent le photographe au travail, puis la photo s'ouvre. Le plan de la mise au point (image à l'envers sur le
+verre) est retiré depuis la 0.116.0 : seul le photographe la voyait, sous son voile. Son geste reste dans les modèles, sans être joué.
 
 - **Plans** (`PLANS` de `src/logique/sequence.js`) : des données, un geste de #654 chacun, avec son texte, ses sons et deux
   cadres (`large`, et `portrait` pour un écran plus haut que large) en repère de la chambre. `sequenceA(t, gestes)` donne le plan,
   l'instant, la consigne et le compte. Changer un plan se fait là ; les durées sont celles des gestes.
 - **Caméra** (`prendreLePlan()`) : un mur entre elle et le geste → l'autre côté (`deuxCotes`), sinon elle se rapproche et le champ
   s'élargit. Elle remplace celle du joueur dans la boucle de rendu (`photo.image(dt)`), qui la retrouve à l'image suivante.
-- **Scène** (`src/scene/photographe.js`) : les deux modèles, sur l'instant du plan ; le verre dépoli montre la photo déjà prise,
-  tournée d'un demi-tour. Les joueurs du jeu, et ce qui passe à moins de 5 m, sont cachés pendant ce temps.
+- **Scène** (`src/scene/photographe.js`) : les deux modèles, sur l'instant du plan . Les joueurs du jeu, et ce qui passe à moins de 5 m, sont cachés pendant ce temps.
 - **Écran** (`src/ecrans/sequence.js`) : un `<dialog>` transparent, le HUD caché par `styles.css`. « Passer » a le focus dès la
   première image ; lui ou Échap mènent droit à la photo.
 - **Celui qui bouge est flou** : touche, doigt posé ou glissé pendant que l'objectif est ouvert (`ouvert`, 3,3 s ;
@@ -3235,8 +3240,9 @@ portail ou une page rechargée. `src/logique/position.js` (sans DOM), branché d
 - **Toujours à pied** : à bord d'un véhicule ou pendant la photo, la position n'est plus relevée ; on revient à l'arrêt où l'on est monté.
 - **Écrite** avec chaque sauvegarde, toutes les 15 s au plus si le joueur a bougé d'un mètre, et quand la page est cachée ou quittée
   (`api.memoire.ecrire(etat, { keepalive: true })`, librairie 0.110.0). Sans joueur : dans l'attente de l'onglet.
-- **À l'entrée** : « Reprendre où j'en étais », puis « Repartir du début de la ville » (« Repartir du début » sur un téléphone en paysage) ; les
-  cartes des niveaux restent, et un autre niveau ramène « Entrer ». Au retour d'une connexion demandée par le jeu, rien n'est demandé
+- **À l'entrée** (0.116.0) : « Continuer », puis « Nouvelle partie », dès qu'il reste quelque chose de la ville (`villeCommencee()` : visite, objet,
+  monument, mission ou position) ; sinon « Entrer ». « Nouvelle partie » demande confirmation, efface la ville comme « Recommencer cette ville »
+  (XP et médailles gardées), puis y entre. L'ancien « Repartir du début » ne remettait que la position : les objets restaient au carnet. Au retour d'une connexion demandée par le jeu, rien n'est demandé
   (`connexion: true` dans l'attente de l'onglet, ou dans la mémoire d'un invité).
 - **Replacé** : ni tour de drone, ni titre, ni présentation ; « Te revoilà : Porte Cailhau » (lieu nommé le plus proche), puis Lou redit l'objectif.
 - **Revérifiée** (`placeLibre()`) : dans un obstacle, un quartier fermé ou hors des limites, le point libre le plus proche (12 m au plus) ; sinon, le

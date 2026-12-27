@@ -1,16 +1,12 @@
 /*
  * Le photographe de 1880 et sa chambre en bois dans la ville (#655), pendant la séquence de la photo souvenir : les deux
- * modèles (#654) posés, le geste en cours à l'instant voulu, l'image renversée du groupe sur le verre dépoli. Plans et
- * durées : src/logique/sequence.js.
+ * modèles (#654) posés, le geste en cours à l'instant voulu. Plans et durées : src/logique/sequence.js.
  */
-import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
 import { versLeMonde } from '../logique/sequence.js';
 import PHOTOGRAPHE from '../photographe1880.json';
 
 export const FICHIERS = [PHOTOGRAPHE.photographe.fichier, PHOTOGRAPHE.chambre.fichier];
 
-/** Verre dépoli : taille de l'image (px), et sa clarté (il est à l'ombre du voile). */
-const DEPOLI = { largeur: 800, hauteur: 600, clarte: 0.8 };
 /** Pièces toujours là. */
 const FIXES = ['chambre', 'molette', 'depoli'];
 
@@ -48,10 +44,10 @@ export function montrerGeste([homme, chambre], geste, instant, cacher = []) {
 }
 
 /**
- * Installe les deux modèles, éteints, à `place` { x, y, z, angle } (choisirPlace().chambre). `image` : négatif du groupe (canvas).
+ * Installe les deux modèles, éteints, à `place` { x, y, z, angle } (choisirPlace().chambre).
  * Rend { racines, maillages, montrer(geste, instant), ranger() }.
  */
-export function installerPhotographe(scene, conteneurs, place, image) {
+export function installerPhotographe(scene, conteneurs, place) {
     const [homme] = conteneurs;
     const racines = conteneurs.map((c) => c.meshes[0]);
     const maillages = [];
@@ -70,19 +66,6 @@ export function installerPhotographe(scene, conteneurs, place, image) {
         r.rotation.y = place.angle;
         r.position.set(place.x, place.y, place.z);
     }
-    // Une chambre montre le monde à l'envers : haut et bas, gauche et droite
-    const texture = new DynamicTexture('photo-depoli', { width: DEPOLI.largeur, height: DEPOLI.hauteur }, scene, false);
-    const ctx = texture.getContext();
-    ctx.translate(DEPOLI.largeur, DEPOLI.hauteur);
-    ctx.rotate(Math.PI);
-    ctx.drawImage(image, 0, 0, DEPOLI.largeur, DEPOLI.hauteur);
-    texture.update(false);
-    const verre = maillages.find((m) => noms(m).includes('depoli'))?.material;
-    if (verre) {
-        verre.emissiveTexture = texture;
-        verre.emissiveColor.set(DEPOLI.clarte, DEPOLI.clarte, DEPOLI.clarte);
-        verre.albedoColor.scaleInPlace(0.1);
-    }
     return {
         racines,
         maillages,
@@ -92,7 +75,6 @@ export function installerPhotographe(scene, conteneurs, place, image) {
             montrerGeste(conteneurs, geste, instant);
         },
         ranger() {
-            texture.dispose();
             for (const c of conteneurs) c.dispose();
         },
     };

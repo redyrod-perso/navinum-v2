@@ -25,7 +25,7 @@ Object.assign(window, { NavinumAPI: class {
 } });
 const { etatLocal } = await import('../src/etat.js');
 const { remplacerVoyage } = await import('../src/joueur.js');
-const { OPTIONS_PAR_DEFAUT, estRecente, lireMemoire, memoireAEcrire, memoireSansLaVille, villeNeuve } = await import('../src/logique/carnet.js');
+const { OPTIONS_PAR_DEFAUT, estRecente, lireMemoire, memoireAEcrire, memoireSansLaVille, villeCommencee, villeNeuve } = await import('../src/logique/carnet.js');
 const { ouvrirMenu } = await import('../src/ecrans/menu.js');
 const { ouvrirRecommencer } = await import('../src/ecrans/recommencer.js');
 const { fermerPanneau, panneauOuvert } = await import('../src/ecrans/panneau.js');
@@ -145,10 +145,22 @@ test('menu : bouton seulement si le jeu le propose ; absent à plusieurs et sur 
 
 test('main.js (#698) : ville effacée, rien n’est réécrit avant que le jeu soit reparti de zéro', () => {
     const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-    const corps = (nom) => main.match(new RegExp(`function ${nom}\\(\\) \\{\\n([\\s\\S]*?)\\n\\}`))[1];
+    const corps = (nom) => main.match(new RegExp(`function ${nom}\\(\\w*\\) \\{\\n([\\s\\S]*?)\\n\\}`))[1];
     const [avantEchec, echec] = corps('effacerLaVille').split('} catch (e) {');
     assert.doesNotMatch(avantEchec, /remise = false/);
     assert.match(echec, /remise = false;[\s\S]*throw e;/);
     assert.doesNotMatch(echec.split('throw e;')[1], /remise = false/, 'réussi : sauver() attend encore');
-    assert.match(corps('villeRecommencee'), /villeNeuve\(jeu\), \{\s+remise: false/);
+    assert.match(corps('remettreANeuf'), /villeNeuve\(jeu\), \{\s+remise: false/);
+    assert.match(corps('villeRecommencee'), /remettreANeuf\(\);/);
+    // « Nouvelle partie » à l'entrée efface vraiment : objets et missions compris, pas seulement la position
+    assert.match(corps('nouvellePartie'), /demanderARecommencer[\s\S]*remettreANeuf\(\);[\s\S]*entrerAuNiveau\(\);/);
+    assert.match(corps('demanderARecommencer'), /effacer: effacerLaVille/);
+});
+
+test('à l’entrée, « Continuer » et « Nouvelle partie » dès qu’il reste quelque chose de la ville, et plus rien après l’effacement', () => {
+    assert.equal(villeCommencee(jeu()), true);
+    assert.equal(villeCommencee(villeNeuve(jeu())), false);
+    const neuve = { ...villeNeuve(jeu()) };
+    assert.equal(villeCommencee({ ...neuve, carnet: { ...neuve.carnet, objets: ['0/ici/baril'] } }), true, 'un objet suffit, même sans position');
+    assert.equal(villeCommencee({ ...neuve, position: { x: 0, z: 0 } }), true);
 });

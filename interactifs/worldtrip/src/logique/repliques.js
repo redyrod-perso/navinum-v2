@@ -32,7 +32,7 @@ export const REPLIQUES = {
     /** L'objet à trouver, sans savoir où. */
     objectifRechercheSansLieu: [
         'Il nous faut {quoi}. Ouvrons l’œil !',
-        'À nous de trouver {quoi} ! Je ne sais pas où…',
+        'À nous de trouver {quoi} ! Regarde aussi dans ton carnet.',
         'Cherchons bien : il nous faut {quoi}.',
     ],
     /** L'objet est peut-être le bon : le montrer au personnage. */
@@ -159,7 +159,7 @@ export const REPLIQUES = {
     /** « Où aller ? » : l'objet demandé reste à trouver, et rien ne dit où. */
     rechercheSansLieu: [
         'L’objet qu’on nous demande reste à trouver. Regardons les lieux proches !',
-        'Je ne sais pas où est le bon objet… Choisis un lieu proche, on ira voir.',
+        'Regarde dans ton carnet : tu l’as peut-être déjà ! Sinon, choisis un lieu proche.',
         'On n’a pas encore le bon objet. Quel lieu proche veux-tu voir ?',
     ],
     /** Il est arrivé à l'endroit où chercher. */
@@ -185,6 +185,12 @@ export const REPLIQUES = {
         'Par ici !',
         'Je t’attends !',
         'Hé, c’est de ce côté !',
+    ],
+    /** Il montre le chemin, mais le joueur regarde ailleurs : il l'attend à côté de lui. */
+    tourne: [
+        'C’est {cote} !',
+        'Le chemin est {cote} !',
+        'On va par là, {cote} !',
     ],
     /** Il est arrivé devant la cible. */
     arrive: [

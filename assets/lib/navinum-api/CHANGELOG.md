@@ -7,6 +7,12 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.116.1] - 2026-12-27
+
+### Changed
+- Thème : le bouton plein écran de l'en-tête commun reste dans la barre quand la page est debout ; il ne passe dans le panneau du profil qu'avec
+  « Terminer » (écran du musée). Aucun changement de code.
+
 ## [0.116.0] - 2026-12-27
 
 ### Added

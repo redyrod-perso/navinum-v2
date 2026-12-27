@@ -4,7 +4,7 @@
  *
  *   node outils/photographe/photographe.mjs [dossier de sortie, /tmp/photographe-1880 par défaut] [vues…]
  *
- * Vues : `homme` (en pied, de dos, de près), `materiel` (la chambre et chaque pièce), `gestes` (les cinq gestes, ordinateur et
+ * Vues : `homme` (en pied, de dos, de près), `materiel` (la chambre et chaque pièce), `gestes` (les gestes de la séquence, ordinateur et
  * téléphone), `planche` (chaque geste image par image, petit), `ensemble` (avec le groupe).
  */
 import { spawn } from 'node:child_process';
@@ -59,7 +59,7 @@ const capturer = async (nom, cadre, largeur = 1280, hauteur = 720) => {
 };
 const FORMATS = { ordinateur: [1280, 720], paysage: [812, 375], portrait: [375, 812] };
 /** Instant capturé de chaque geste ; ses cadres sont ceux du jeu (src/logique/sequence.js). */
-const INSTANTS = { voile: 3.4, mise_au_point: 2, bouchon: 1.5, chassis: 3.6, pose: 2.4 };
+const INSTANTS = { voile: 3.4, bouchon: 1.5, chassis: 3.6, pose: 2.4 };
 const enCadre = ({ oeil, cible, champ }) => ({ oeil, cible, angle: champ });
 const CADRES = Object.fromEntries(PLANS.map(({ geste, large, portrait }) => [geste, { instant: INSTANTS[geste], large: enCadre(large), portrait: enCadre(portrait) }]));
 

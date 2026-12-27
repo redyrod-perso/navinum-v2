@@ -1924,8 +1924,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   `api.memoire`, ou dans l'attente de l'onglet sans joueur ; autres villes, réglages, XP et médailles gardés. Absent à plusieurs et sur un
   appareil partagé. Une mission refaite rapporte à nouveau ses XP (nouvelle partie). Tests : `tests/recommencer.test.js`. Manifeste 0.100.0.
   **Socle : rien.**
-- **Retrouver sa position (#687)** : seul, le joueur revient là où il était (connexion, portail, page rechargée), avec « Reprendre où j'en étais » et
-  « Repartir du début de la ville » à l'entrée ; reprise directe au retour d'une connexion. Position gardée par ville et par niveau, toujours à
+- **Retrouver sa position (#687)** : seul, le joueur revient là où il était (connexion, portail, page rechargée), avec « Continuer » et
+  « Nouvelle partie » (efface la ville, après confirmation ; 0.116.0) à l'entrée ; reprise directe au retour d'une connexion. Position gardée par ville et par niveau, toujours à
   pied, revérifiée à la lecture ; rien à plusieurs ni sur un appareil partagé. Tests : `tests/position.test.js`. Manifeste 0.101.0.
   **Librairie 0.110.0** : `api.memoire.ecrire(etat, { keepalive: true })`.
 - **« Entrer » répond tout de suite (#689)** : « On y va… » affiché avant tout travail ; ce qui ne dépend pas du niveau est préparé pendant que

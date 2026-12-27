@@ -183,7 +183,6 @@ test('un seul tour par arrivée : pseudo ou connexion, niveau changé, retour au
     assert.equal(tourAFaire({ ville, vue: null, reprise: true }), true, 'niveau de l’équipe changé pendant le chargement : pas encore fait');
     assert.equal(tourAFaire({ ville, vue: null }), true, 'ville quittée puis retrouvée, ou recommencée');
     assert.equal(tourAFaire({ ville, vue: 'nantes' }), true);
-    assert.equal(tourAFaire({ ville, vue: ville, duDebut: true }), true, '« Entrer » du début, à sa demande');
 });
 
 const dossier = new URL('../src/scenes/', import.meta.url);

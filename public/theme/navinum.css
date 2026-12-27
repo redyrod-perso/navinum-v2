@@ -383,7 +383,7 @@ body > .nv-lecteur { position: fixed; top: 0; left: 0; }
 
 /* ---------------------------------------------------------------- En-tête commun (#704)
    La même barre sur le portail (page d'un jeu) et dans les interactifs (`api.bandeau.afficher({ entete: true })`) : accueil, retour,
-   nom (coupé par « … »), plein écran (page couchée), XP, profil. Les boutons sont ceux des coins, sans leur fond. */
+   nom (coupé par « … »), plein écran, XP, profil. Les boutons sont ceux des coins, sans leur fond. */
 .nv-tete {
     position: fixed; z-index: 1000; inset: 0 0 auto; box-sizing: border-box; height: var(--nv-entete-place);
     display: flex; align-items: center; gap: var(--nv-esp-1);
@@ -406,12 +406,13 @@ body > .nv-lecteur { position: fixed; top: 0; left: 0; }
 .nv-tete .nv-coin--retour { background: var(--nv-surface); }
 .nv-tete .nv-coin:focus-visible { box-shadow: var(--nv-focus); }
 .nv-coin__logo { width: 28px; height: 28px; pointer-events: none; }
-/* Le même bouton plein écran : dans la barre sur une page couchée, dans le panneau du profil debout */
+/* Le bouton plein écran est dans la barre ; debout avec « Terminer » (écran du musée), il n'y tient pas : il est dans le panneau du profil */
 .nv-tete .nv-coin--terminer:not([hidden]) ~ .nv-coin--plein-ecran:not([hidden]) { display: grid; }
 @media (orientation: portrait) {
-    .nv-tete .nv-coin.nv-coin--plein-ecran.nv-coin--plein-ecran.nv-coin--plein-ecran.nv-coin--plein-ecran { display: none; }
+    .nv-tete .nv-coin--terminer:not([hidden]) ~ .nv-coin--plein-ecran.nv-coin--plein-ecran:not([hidden]) { display: none; }
     .nv-tete:has(.nv-coin--terminer:not([hidden])) .nv-tete__xp { display: none; } /* reste dans le panneau */
 }
+.nv-tete:not(:has(.nv-coin--terminer:not([hidden]))) .nv-profil__plein-ecran { display: none; }
 @media (orientation: landscape) { .nv-profil .nv-profil__plein-ecran { display: none; } }
 /* Écrans communs d'entrée : sous l'en-tête, dont le retour remplace le leur */
 
