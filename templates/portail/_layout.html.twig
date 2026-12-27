@@ -46,7 +46,8 @@
     </dialog>
     {% endblock %}
     {% if poste %}{% include 'portail/_poste.html.twig' only %}{% endif %}
-    {# Étapes connues de la page (titre, exposition…), pour « Reprendre » et la présentation d'un jeu ; « < » et « > » codés : un texte saisi dans l'admin ne peut pas fermer ni fausser la balise #}
-    <script type="application/json" id="portail-etapes">{{ index|json_encode(constant('JSON_HEX_TAG'))|raw }}</script>
+    {# Étapes connues de la page (titre, exposition…), pour « Reprendre » et la présentation d'un jeu ; « < » et « > » codés : un texte saisi dans l'admin ne peut pas fermer ni fausser la balise.
+       Le chemin des fiches (#705) est déjà dans la page, en modèles #}
+    <script type="application/json" id="portail-etapes">{{ index|map(jeu => jeu|filter((valeur, cle) => cle != 'chemin'))|json_encode(constant('JSON_HEX_TAG'))|raw }}</script>
 </body>
 </html>

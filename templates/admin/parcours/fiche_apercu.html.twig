@@ -1,0 +1,15 @@
+{# Aperçu de la fiche d'un jeu (#705), montré dans un cadre de l'admin : le gabarit du portail, sans aucun script #}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Aperçu de la fiche</title>
+    <link rel="stylesheet" href="/theme/navinum.css">
+    <link rel="stylesheet" href="{{ asset('styles/portail.css') }}">
+    <style>@view-transition { navigation: none; } /* pas de fondu à chaque frappe */</style>
+</head>
+<body class="nv portail">
+{% include 'portail/_presentation.html.twig' with { fermer: '#', apercu: true } %}
+</body>
+</html>

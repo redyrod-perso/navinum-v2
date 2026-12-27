@@ -2177,6 +2177,32 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   L'import ne le fait que si l'interactif n'a pas encore de logo : ensuite l'admin fait foi (Admin › Interactifs).
   Image carrée (affichée en rond), 800 px suffisent ; une image libre de droits, toujours créditée. Une adresse
   (`"logo": "https://…"`) reste reprise telle quelle. `bin/nouvel-interactif` retire le logo du modèle : à remplacer.
+- **Fiche du portail** (`x-navinum.fiche`, #705, facultatif) : à la racine du `configSchema`, ce que le visiteur lit avant de jouer, une affiche
+  puis un chemin en pointillés. Le modèle en donne un exemple.
+
+  ```json
+  "x-navinum": { "fiche": {
+    "sousTitre": "vers 1880",
+    "duree": "De 15 à 45 min",
+    "texte": "Deux ou trois phrases.",
+    "image": { "fichier": "fiche/affiche.webp", "texteAlternatif": "Le port au lever du jour" },
+    "etapes": [{ "titre": "Le port", "texte": "Ce qu'on y fait.", "image": { "fichier": "fiche/port.webp", "texteAlternatif": "…" } }],
+    "arrivee": { "titre": "Ton carnet complet", "texte": "Ce que l'on gagne.", "image": { "fichier": "fiche/medaille.webp" } },
+    "champ": "lieux.nom",
+    "versions": { "bordeaux": { "texte": "…", "etapes": [] } }
+  } }
+  ```
+
+  - Tout est facultatif, mais une étape et l'arrivée ont un `titre` (60 caractères) et un `texte` (240). `sousTitre` et `duree` : 40 ;
+    `texte` : 500, un retour à la ligne est gardé. 4 étapes au plus. **Texte simple** : une balise HTML est refusée.
+  - **Plusieurs contenus** : `champ` désigne le champ de la configuration qui dit lequel est joué (`theme`, ou `lieux.nom` à travers une liste) ;
+    `versions` donne une fiche par valeur. Ce qu'une version ne dit pas vient de la fiche commune ; ses `etapes` remplacent toute la liste.
+    Une étape de parcours qui réunit plusieurs contenus montre la fiche commune.
+  - Images : fichiers de `public/` du jeu, en chemin relatif, 600 Ko au plus (visez 200 Ko, WebP). Affiche : au moins 1 200 px de large, sujet au
+    centre, elle est coupée debout comme couchée. Un jeu externe (`url`) ne peut pas en livrer.
+  - Elle est lue avant la partie : pas de réponse dedans. Le musée peut remplacer chaque champ ; un nouvel import met à jour vos textes, jamais
+    les siens. Sans fiche : `synopsis`, `description` et image du jeu.
+  - Fiche mal formée ou fichier absent : import refusé, avec le champ en cause (`x-navinum.fiche.etapes[0].titre : …`).
 - **Scène du portail** (`x-navinum.scene`, #597, facultatif) : à la racine du `configSchema`, ce que le portail dessine
   pour les étapes de ce jeu. C'est une donnée : ni HTML, ni script, ni position.
 

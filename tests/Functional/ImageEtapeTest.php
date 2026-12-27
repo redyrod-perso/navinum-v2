@@ -99,9 +99,12 @@ final class ImageEtapeTest extends WebTestCase
     {
         $page = $this->client->request('GET', self::PAGE);
         $this->assertResponseIsSuccessful();
-        $images = $page->filter('.portail-presentation-images');
-        $vues = $images->filter('img')->extract(['src', 'alt']);
-        $this->assertSame([] === $vues, null !== $images->attr('hidden'), 'bloc caché sans image');
+        $vues = [];
+        foreach (['.portail-affiche-image', '.portail-presentation-images'] as $bloc) { // la première est l'affiche (#705)
+            $images = $page->filter($bloc)->filter('img')->extract(['src', 'alt']);
+            $this->assertSame([] === $images, null !== $page->filter($bloc)->attr('hidden'), 'bloc caché sans image');
+            array_push($vues, ...$images);
+        }
 
         return $vues;
     }

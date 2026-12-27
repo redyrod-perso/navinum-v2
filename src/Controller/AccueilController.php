@@ -276,10 +276,9 @@ final class AccueilController extends AbstractController
 
     /**
      * Index des étapes pour les gabarits et les contrôleurs : le bouton « Reprendre » et la présentation d'un jeu en ont
-     * besoin sans nouvel appel. `parcours` est null s'il porte le nom de son seul jeu ; `description`, si elle répète
-     * `synopsis` ; `joueurs` : seul ou à plusieurs, en mots ; `images` : celle de l'étape (#650), sinon celles du jeu.
+     * besoin sans nouvel appel ({@see Portail::presentation()}). `parcours` est null s'il porte le nom de son seul jeu.
      *
-     * @return array<string, array{titre: string, parcours: ?string, lancable: bool, joueurs: ?string, synopsis: ?string, description: ?string, images: list<array{adresse: string, texteAlternatif: string}>}>
+     * @return array<string, array<string, mixed>>
      */
     private function index(array $expositions): array
     {
@@ -287,19 +286,7 @@ final class AccueilController extends AbstractController
         foreach ($expositions as $e) {
             foreach ($e['parcours'] as $p) {
                 foreach ($p['etapes'] as $etape) {
-                    $synopsis = trim((string) $etape['interactif']['synopsis']);
-                    $description = trim((string) $etape['interactif']['description']);
-                    $index[$etape['id']] = [
-                        'titre' => $etape['titre'],
-                        'parcours' => self::nomme($p) ? $p['libelle'] : null,
-                        'lancable' => $etape['lancable'],
-                        'joueurs' => Portail::texteJoueurs($etape['joueurs']),
-                        'synopsis' => $synopsis ?: null,
-                        'description' => $description === $synopsis ? null : ($description ?: null),
-                        'images' => 'interactif' === ($etape['image']['origine'] ?? 'interactif') && [] !== $etape['interactif']['images']
-                            ? array_map(static fn (string $image): array => ['adresse' => $image, 'texteAlternatif' => ''], $etape['interactif']['images'])
-                            : array_values(array_filter([$etape['image']])),
-                    ];
+                    $index[$etape['id']] = Portail::presentation($etape, self::nomme($p) ? $p['libelle'] : null);
                 }
             }
         }

@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Oedipus_and_the_Sphinx_MET_DP-14201-023.jpg",
     "licence": "CC0"
   },
-  "version": "1.9.0",
+  "version": "1.10.0",
   "editeur": "Navinum",
   "description": "Modèle de départ d'un interactif (#101) : un groupe résout des énigmes ; chaque réponse est vérifiée par le serveur, qui tient les scores et désigne le gagnant. À copier avec bin/nouvel-interactif.",
   "source_type": "html5",
@@ -139,6 +139,24 @@
       }
     },
     "x-navinum": {
+      "fiche": {
+        "duree": "Environ 10 min",
+        "texte": "Des énigmes à résoudre, seul ou en équipe. Lis bien chaque question : une erreur compte.",
+        "etapes": [
+          {
+            "titre": "Choisis ta partie",
+            "texte": "Joue seul, ou invite d'autres joueurs avec un code."
+          },
+          {
+            "titre": "Résous les énigmes",
+            "texte": "Propose une réponse. Si elle est fausse, tu peux recommencer."
+          }
+        ],
+        "arrivee": {
+          "titre": "La fin de la partie",
+          "texte": "Ton score, de l'XP, et une médaille si tu n'as fait aucune erreur."
+        }
+      },
       "joueurs": { "min": 1, "max": 8, "seul": true },
       "ui": {
         "onglets": [

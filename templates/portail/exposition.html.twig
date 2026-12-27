@@ -85,6 +85,10 @@
     <p class="portail-accueil-erreur" role="alert" data-portail--exposition-target="erreur" hidden></p>
     {% include 'portail/_chemin_bas.html.twig' with { controleur: 'portail--exposition', lieu: 'exposition:' ~ expo.id } %}
     {% include 'portail/_presentation.html.twig' with { fermer: path('portail_exposition', { exposition: expo.slug }) } %}
+    {# Chemins des fiches (#705), posés dans la présentation à son ouverture : leurs images ne se chargent qu'alors #}
+    {% for id in expo.etapeIds %}{% set chemin = index[id].chemin %}{% if chemin.etapes or chemin.arrivee %}
+    <template data-portail--presentation-target="modele" data-jeu="{{ id }}">{% include 'portail/_fiche_chemin.html.twig' with { chemin: chemin } only %}</template>
+    {% endif %}{% endfor %}
     <dialog class="portail-popin portail-popin--liste" data-portail--exposition-target="liste" aria-labelledby="portail-liste-titre" data-action="click->portail--exposition#clicFond">
         <button type="button" class="portail-bulle-fermer" data-action="portail--exposition#fermerListe" aria-label="Fermer"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
         <div class="portail-popin-contenu">

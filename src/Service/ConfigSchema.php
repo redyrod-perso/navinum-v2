@@ -5,6 +5,7 @@ namespace App\Service;
 use App\Gamification\Decouvertes;
 use App\Partie\Bots;
 use App\Partie\Difficultes;
+use App\Portail\Fiches;
 use App\Portail\Scenes;
 use JsonSchema\Constraints\Constraint;
 use JsonSchema\Constraints\Factory;
@@ -172,7 +173,7 @@ final class ConfigSchema
         // et aperçu (#580, `x-navinum.apercu`)
         // Options `x-navinum`, textes mis en forme (#578, `navinum-texte`) et images (`navinum-media`, #594) : seulement là
         // où le serveur les lit (#589)
-        return [...self::erreursSecrets($schema), ...Bots::erreurs($schema), ...Difficultes::erreurs($schema), ...Decouvertes::erreurs($schema), ...Scenes::erreursDuSchema($schema), ...OngletsConfiguration::erreurs($schema), ...EditeurInteractif::erreurs($schema), ...ApercuInteractif::erreurs($schema), ...RessourcesLourdes::erreurs($schema), ...TextesConfiguration::erreursDuSchema($schema), ...MediasConfiguration::erreursDuSchema($schema)];
+        return [...self::erreursSecrets($schema), ...Bots::erreurs($schema), ...Difficultes::erreurs($schema), ...Decouvertes::erreurs($schema), ...Scenes::erreursDuSchema($schema), ...Fiches::erreursDuSchema($schema), ...OngletsConfiguration::erreurs($schema), ...EditeurInteractif::erreurs($schema), ...ApercuInteractif::erreurs($schema), ...RessourcesLourdes::erreurs($schema), ...TextesConfiguration::erreursDuSchema($schema), ...MediasConfiguration::erreursDuSchema($schema)];
     }
 
     /**

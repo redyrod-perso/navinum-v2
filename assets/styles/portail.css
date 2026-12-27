@@ -403,12 +403,6 @@ button.portail-scene-lien:focus-visible { outline: none; border-radius: var(--nv
 }
 /* Une seule colonne, jamais plus large que l'écran : un nom long est coupé, il n'élargit pas la page (#704) */
 .portail-presentation[open] { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
-/* Largeur de ce qui défile sous l'en-tête */
-.portail-presentation { --portail-presentation-largeur: 34rem; }
-.portail-presentation > .portail-presentation-defile {
-    padding-right: max(var(--nv-esp-4) + env(safe-area-inset-right), (100% - var(--portail-presentation-largeur)) / 2);
-    padding-left: max(var(--nv-esp-4) + env(safe-area-inset-left), (100% - var(--portail-presentation-largeur)) / 2);
-}
 .portail-presentation::backdrop { background: none; }
 .portail-presentation--ouvre, .portail-presentation--ferme {
     --portail-anneau-haut: calc(var(--portail-anneau) * var(--portail-anneau-sinus));
@@ -428,53 +422,118 @@ button.portail-scene-lien:focus-visible { outline: none; border-radius: var(--nv
     35% { background-color: var(--nv-fond); }
     to { --portail-anneau: var(--portail-anneau-fin); background-color: var(--nv-fond); }
 }
-/* Parcours, nom du jeu et nombre de joueurs, au-dessus de l'image (#674) */
-.portail-presentation-nom { display: grid; gap: var(--nv-esp-1); min-width: 0; overflow-wrap: anywhere; }
-.portail-presentation-defile {
-    display: grid; grid-auto-rows: max-content; align-content: start; gap: var(--nv-esp-4); overflow-y: auto; overscroll-behavior: contain;
-    padding-block: 4px var(--nv-esp-3);
+/* Affiche (#705) : l'image plein cadre passe sous l'en-tête, le texte est posé dessus, sur un fond qui monte avec lui */
+.portail-presentation > .portail-entete--jeu {
+    grid-area: 1 / 1; z-index: 3; background: linear-gradient(color-mix(in srgb, var(--nv-fond-profond) 95%, transparent), color-mix(in srgb, var(--nv-fond-profond) 72%, transparent));
 }
-.portail-presentation-defile:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--nv-turquoise-clair); }
-.portail-presentation-defile > * { width: 100%; max-width: 34rem; }
-.portail-presentation-images { display: flex; gap: var(--nv-esp-2); overflow-x: auto; scroll-snap-type: x mandatory; }
-.portail-presentation-images img { flex: none; width: 100%; height: min(34vh, 20rem); object-fit: cover; border-radius: var(--nv-rayon-grand); scroll-snap-align: center; }
-/* Plusieurs images : la suivante dépasse, on voit qu'il y en a d'autres */
-.portail-presentation-images img:not(:only-child) { width: 86%; }
-.portail-presentation-texte { display: grid; gap: var(--nv-esp-2); align-content: start; overflow-wrap: break-word; }
-.nv :is(.portail-presentation-nom, .portail-presentation-texte, .portail-presentation-bas) > * { margin: 0; }
-.nv .portail-presentation-titre { font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2.4rem); line-height: 1.12; text-wrap: balance; }
-.portail-presentation-etat { color: var(--nv-progression-texte); font-weight: 600; }
-.portail-presentation-joueurs { color: var(--nv-texte-doux); font-weight: 600; }
-@media (max-width: 26rem) { .portail-presentation-joueurs { font-size: var(--nv-taille-petite); } }
-.portail-presentation-synopsis { font-size: 1.1rem; line-height: 1.4; }
+.portail-presentation-defile { grid-area: 1 / 1 / 3 / 2; position: relative; isolation: isolate; overflow: hidden auto; overscroll-behavior: contain; scroll-padding-top: 5rem; }
+.portail-presentation-defile:focus-visible { outline: none; }
+.portail-presentation-defile:focus-visible::before { content: ""; position: fixed; inset: 0; z-index: 4; box-shadow: inset 0 0 0 3px var(--nv-turquoise-clair); pointer-events: none; }
+.portail-affiche { container-type: inline-size; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; min-height: 78dvh; background: radial-gradient(circle at 50% 30%, var(--nv-surface-haute), var(--nv-fond) 66%); }
+.portail-affiche-image { position: absolute; inset: 0 0 auto; height: min(100%, 60dvh); }
+.portail-affiche-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.portail-affiche-image::after { content: ""; position: absolute; inset: 50% 0 0; background: linear-gradient(transparent, var(--nv-fond)); }
+.portail-presentation-texte {
+    position: relative; display: grid; gap: var(--nv-esp-2); align-content: start; min-width: 0; overflow-wrap: break-word;
+    padding: 9rem calc(20px + env(safe-area-inset-right)) var(--nv-esp-2) calc(20px + env(safe-area-inset-left));
+    background: linear-gradient(transparent, color-mix(in srgb, var(--nv-fond) 62%, transparent) 9rem, color-mix(in srgb, var(--nv-fond) 90%, transparent) 14rem, var(--nv-fond));
+}
+.portail-presentation-texte > * { max-width: 34rem; }
+.nv :is(.portail-presentation-texte, .portail-presentation-bas) > * { margin: 0; }
+/* Très grand, sans jamais couper un mot : la place de chaque lettre, d'après le plus long mot et un titre sur trois lignes */
+.nv .portail-presentation-titre {
+    --lettres: max(var(--mot, 8), var(--longueur, 24) / var(--lignes, 3));
+    max-width: none; font-size: clamp(1.5rem, (var(--place, 100cqi - 40px)) / (var(--lettres) * 0.6), var(--titre-max, 4.1rem)); line-height: 0.98; letter-spacing: -0.02em;
+    text-shadow: 0 2px 14px var(--nv-fond-profond);
+}
+.portail-presentation-titre small { display: block; color: var(--nv-recompense); font-size: max(0.46em, 1.1rem); line-height: 1.25; letter-spacing: 0; }
+.portail-presentation-titre small[hidden] { display: none; }
+.portail-presentation-infos { color: var(--nv-progression-texte); font-weight: 600; }
+.portail-presentation-infos:not(:has(> :not([hidden]))) { display: none; }
+.portail-presentation-infos > :not([hidden]) + :not([hidden])::before { content: "· "; }
+.portail-presentation-etat { color: var(--nv-recompense); font-weight: 600; }
+.portail-presentation-synopsis { line-height: 1.45; white-space: pre-line; }
 .portail-presentation-description { color: var(--nv-texte-doux); line-height: 1.5; white-space: pre-line; }
+/* Autres images du jeu, sans chemin : la suivante dépasse, on voit qu'il y en a d'autres */
+.portail-presentation-images { display: flex; gap: var(--nv-esp-2); padding: var(--nv-esp-4) 20px; overflow-x: auto; scroll-snap-type: x mandatory; }
+.portail-presentation-images[hidden] { display: none; }
+.portail-presentation-images img { flex: none; width: min(86%, 26rem); height: min(34vh, 20rem); object-fit: cover; border-radius: var(--nv-rayon-grand); scroll-snap-align: center; }
+
+/* Chemin en pointillés (#705) : le trait va d'un bord à l'autre par-dessus le haut de chaque image, jusqu'à son point */
+.portail-fiche-chemin { --bord: 9%; margin: 0; padding: 0 0 var(--nv-esp-5); list-style: none; }
+.portail-fiche-chemin[hidden] { display: none; }
+.portail-fiche-pas { position: relative; min-height: 34dvh; }
+.portail-fiche-trait { position: relative; z-index: 2; display: block; width: 100%; height: 110px; overflow: visible; pointer-events: none; }
+.portail-fiche-trait path {
+    fill: none; stroke: var(--nv-progression-texte); stroke-width: 6px; stroke-linecap: round; stroke-dasharray: 0 14px;
+    transition: stroke var(--nv-duree-lente), opacity var(--nv-duree-lente);
+}
+.portail-fiche-corps { position: relative; display: grid; margin-top: -34px; }
+.portail-fiche-image { position: relative; height: clamp(250px, 56vw, 26rem); background: var(--nv-surface); }
+.portail-fiche-image img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.portail-fiche-image::after { content: ""; position: absolute; inset: 0; background: linear-gradient(var(--nv-fond), transparent 24%, transparent 62%, var(--nv-fond)); }
+.portail-fiche-point {
+    position: absolute; z-index: 3; top: 14px; left: calc(var(--bord) - 12px); width: 24px; height: 24px; border: 4px solid var(--nv-texte); border-radius: 50%;
+    background: var(--nv-progression-texte); box-shadow: 0 0 0 7px color-mix(in srgb, var(--nv-progression-texte) 28%, transparent), 0 0 26px var(--nv-progression-texte);
+    transition: background-color var(--nv-duree-lente), border-color var(--nv-duree-lente), box-shadow var(--nv-duree-lente);
+}
+.portail-fiche-pas--droite .portail-fiche-point { left: calc(100% - var(--bord) - 12px); }
+.portail-fiche-mots { position: relative; z-index: 1; margin-top: -46px; padding: 0 20px 4px; overflow-wrap: break-word; }
+.portail-fiche-pas--droite .portail-fiche-mots { text-align: right; }
+.portail-fiche-pas--sans-image .portail-fiche-mots { margin-top: 0; padding-top: 52px; }
+.nv .portail-fiche-pas h3 { margin: 0; font-size: 1.5rem; line-height: 1.15; text-wrap: balance; text-shadow: 0 2px 10px var(--nv-fond-profond); }
+.nv .portail-fiche-pas p { margin: 6px 0 0; line-height: 1.45; white-space: pre-line; }
+.portail-fiche-pas--arrivee .portail-fiche-corps { justify-items: center; padding: 54px 20px 0; text-align: center; }
+.portail-fiche-pas--arrivee .portail-fiche-point { left: calc(50% - 12px); }
+.portail-fiche-pas--arrivee p { max-width: 30rem; }
+.portail-fiche-recompense { display: block; width: 100%; max-width: 15rem; height: 118px; margin-bottom: var(--nv-esp-2); object-fit: contain; }
+/* Pas encore atteinte */
+.portail-fiche-chemin--suivi > :not(.portail-fiche-pas--allume) .portail-fiche-trait path { stroke: var(--nv-texte-doux); opacity: 0.55; }
+.portail-fiche-chemin--suivi > :not(.portail-fiche-pas--allume) .portail-fiche-point { border-color: var(--nv-texte-doux); background: var(--nv-fond); box-shadow: none; }
 .portail-presentation-bas {
     display: grid; justify-items: center; gap: var(--nv-esp-1); padding: var(--nv-esp-3) var(--nv-esp-4) calc(var(--nv-esp-3) + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--nv-bordure); background: var(--nv-surface); text-align: center;
+    grid-area: 3 / 1; position: relative; z-index: 2; background: var(--nv-fond); text-align: center;
 }
+.portail-presentation-bas::before { content: ""; position: absolute; inset: auto 0 100%; height: 24px; background: linear-gradient(transparent, var(--nv-fond)); pointer-events: none; }
 .portail-presentation-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--nv-esp-2) var(--nv-esp-3); width: 100%; }
 .portail-presentation-actions .nv-bouton { flex: 0 1 16rem; min-height: 48px; }
 .portail-presentation-actions .nv-bouton[hidden] { display: none; }
 @media (scripting: none) { .portail-presentation-actions { display: none; } }
 .portail-presentation-compte { color: var(--nv-texte-doux); font-size: var(--nv-taille-petite); }
 .portail-presentation-compte a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
-/* Écran large, téléphone couché compris : images à gauche, texte à droite */
+/* Écran large, téléphone couché compris : le texte d'un côté, l'image de l'autre ; les boutons sont posés sur l'image */
 @media (min-aspect-ratio: 21/20) and (min-width: 35rem) {
-    .portail-presentation:not(:has(.portail-presentation-images[hidden])) { --portail-presentation-largeur: 68rem; }
-    .portail-presentation-defile:not(:has(> [hidden])) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); column-gap: var(--nv-esp-5); grid-template-rows: max-content 1fr; }
-    .portail-presentation-defile:not(:has(> [hidden])) > .portail-presentation-images { grid-area: 1 / 1 / 3 / 2; }
-    .portail-presentation-images img { height: min(56vh, 26rem); }
+    .portail-presentation { --portail-fiche-bas: 7rem; }
+    .portail-presentation-defile { grid-row: 1 / 4; padding-bottom: var(--portail-fiche-bas); scroll-padding-bottom: var(--portail-fiche-bas); }
+    .portail-affiche { align-items: center; min-height: calc(100dvh - var(--portail-fiche-bas)); }
+    .portail-affiche-image { inset: 0; height: 100%; }
+    .portail-affiche-image::after { inset: 0; background: linear-gradient(transparent 78%, var(--nv-fond)), linear-gradient(90deg, color-mix(in srgb, var(--nv-fond-profond) 95%, transparent) 30%, transparent 72%); }
+    .portail-affiche-image img { object-position: 50% 30%; }
+    .portail-presentation-texte { width: 52%; padding-block: 5.5rem var(--nv-esp-3); padding-left: max(22px + env(safe-area-inset-left), 4vw); background: none; }
+    .nv .portail-presentation-titre { --place: 52cqi - 4vw - 44px; --titre-max: 6rem; --lignes: 2; }
+    .portail-fiche-corps > :is(.portail-fiche-image, .portail-fiche-mots) { grid-area: 1 / 1; }
+    .portail-fiche-image { height: auto; min-height: min(72dvh, 38rem); }
+    .portail-fiche-image::after { --cote: 90deg; background: linear-gradient(var(--nv-fond), transparent 24%, transparent 76%, var(--nv-fond)), linear-gradient(var(--cote), color-mix(in srgb, var(--nv-fond-profond) 92%, transparent) 30%, transparent 68%); }
+    .portail-fiche-pas--droite .portail-fiche-image::after { --cote: 270deg; }
+    .portail-fiche-mots {
+        align-self: end; width: 52%; margin: 0; padding: 52px 22px var(--nv-esp-5) max(22px + env(safe-area-inset-left), 4vw);
+    }
+    .portail-fiche-pas--droite .portail-fiche-mots { justify-self: end; padding-inline: 22px max(22px + env(safe-area-inset-right), 4vw); }
+    .portail-presentation-images { padding-inline: max(22px, 4vw); }
+    .portail-presentation-bas { background: linear-gradient(transparent, color-mix(in srgb, var(--nv-fond-profond) 92%, transparent) 45%); pointer-events: none; }
+    .portail-presentation-bas > * { pointer-events: auto; }
+    .portail-presentation-bas > .nv-alerte { background: linear-gradient(var(--nv-erreur-fond), var(--nv-erreur-fond)), var(--nv-fond); }
+    .portail-presentation-bas::before { display: none; }
 }
 @media (max-height: 30rem) {
-    /* Peu de hauteur : le nombre de joueurs suit le nom du jeu, sur sa ligne s'il y tient */
     .portail-entete--jeu { padding-block: calc(var(--nv-esp-1) + env(safe-area-inset-top)) var(--nv-esp-1); }
-    .portail-presentation-nom { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--nv-esp-3); }
-    .portail-presentation-nom > .portail-surtitre { flex-basis: 100%; }
+    .portail-presentation { --portail-fiche-bas: 3.6rem; }
+    .portail-presentation-texte { gap: 6px; padding-top: 4.2rem; font-size: 0.94rem; }
+    .nv .portail-presentation-titre { --titre-max: 3.2rem; }
+    .portail-fiche-trait { height: 80px; }
     .portail-presentation-bas { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--nv-esp-1) var(--nv-esp-4); padding-block: var(--nv-esp-1) calc(var(--nv-esp-1) + env(safe-area-inset-bottom)); }
     .portail-presentation-actions { flex-wrap: nowrap; width: auto; }
     .portail-presentation-actions .nv-bouton { flex-basis: auto; white-space: nowrap; }
-    .nv .portail-presentation-titre { font-size: 1.4rem; }
-    .portail-presentation-images { position: sticky; top: 0; align-self: start; }
 }
 
 /* Fenêtre posée sur la page, avec un fond flouté : « Liste », connexion */
@@ -497,6 +556,7 @@ button.portail-scene-lien:focus-visible { outline: none; border-radius: var(--nv
 @media (prefers-reduced-motion: reduce) {
     .portail-popin[open], .portail-popin[open]::backdrop,
     .portail-presentation, .portail-presentation > * { animation: none; }
+    .portail-fiche-trait path, .portail-fiche-point { transition: none; }
     .portail-marque-nom, .portail-contexte { transition: none; }
     @view-transition { navigation: none; }
 }

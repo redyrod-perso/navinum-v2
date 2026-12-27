@@ -684,6 +684,55 @@ class JeuxDeDonneesTest extends KernelTestCase
         $this->assertSame(1, $testeur->getStatusCode());
     }
 
+    /** Fiche du portail réglée sur un placement (#705) : images résolues, contrôles de l'admin, retirée avec sa clé. */
+    public function testFicheDUnPlacement(): void
+    {
+        $this->jeuTemporaire = static::getContainer()->getParameter('kernel.project_dir').'/data/jeux/tmp-'.bin2hex(random_bytes(3));
+        $s = basename($this->jeuTemporaire);
+        mkdir($this->jeuTemporaire);
+        imagejpeg(imagecreatetruecolor(10, 10), $this->jeuTemporaire.'/vue.jpg');
+        $charger = function (string $etape) use ($s): ?array {
+            file_put_contents($this->jeuTemporaire.'/jeu.yaml', <<<YAML
+                image:
+                  vue: { fichier: vue.jpg, titre: 'Vue $s' }
+                interactif:
+                  quiz: { manifeste: public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/navinum.json }
+                exposition:
+                  e: { libelle: 'Expo $s' }
+                parcours:
+                  p:
+                    libelle: 'Parcours $s'
+                    expositions: ['@exposition:e']
+                    interactifs:
+                      - { interactif: '@interactif:quiz'$etape }
+                YAML);
+            $this->jeux->charger($s);
+            $this->em->clear();
+
+            return $this->em->getRepository(Parcours::class)->findOneBy(['libelle' => "Parcours $s"])->getParcoursInteractifs()->first()->getFiche();
+        };
+        $fiche = $charger(", fiche: { duree: 10 min, etapes: [{ titre: Un, texte: Deux, image: '@image:vue' }], arrivee: { titre: Fin, texte: Bravo, image: '@image:vue' } }");
+        $vue = $this->em->getRepository(Media::class)->findOneBy(['titre' => "Vue $s"])->getAdresse();
+        $this->assertEquals(['duree' => '10 min', 'etapes' => [['titre' => 'Un', 'texte' => 'Deux', 'image' => $vue]], 'arrivee' => ['titre' => 'Fin', 'texte' => 'Bravo', 'image' => $vue]], $fiche);
+        foreach ([
+            '{ couleur: rouge }' => 'parcours:p, étape 1 : fiche.couleur : Clé inconnue',
+            '{ etapes: [{ titre: Un }] }' => 'fiche.etapes[0].texte : Un texte est attendu',
+            "{ arrivee: { titre: Un, texte: Deux, image: '@image:absente' } }" => '@image:absente',
+            '{ arrivee: { titre: Un, texte: Deux, image: /medias/absente.jpg } }' => 'fiche.arrivee.image : Image « /medias/absente.jpg » introuvable',
+            'bonjour' => 'fiche : Une fiche est un objet',
+        ] as $refusee => $message) {
+            try {
+                $charger(', fiche: '.$refusee);
+                $this->fail("fiche acceptée : $refusee");
+            } catch (JeuInvalide $e) {
+                $this->assertStringContainsString($message, $e->getMessage());
+            }
+        }
+        $this->assertNull($charger(''));
+        $this->jeux->retirer($s);
+        $this->assertSame(0, $this->compter(Media::class, ['titre' => "Vue $s"]));
+    }
+
     /** #597 : scènes d'une exposition et d'une étape, chargées, remises à jour, contrôlées et retirées avec leurs images. */
     public function testScenes(): void
     {

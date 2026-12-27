@@ -274,7 +274,7 @@ class AccueilTest extends WebTestCase
         $this->assertCount(1, $crawler->filter('dialog.portail-presentation[open]'));
     }
 
-    /** En haut de la page d'un jeu : l'en-tête de l'exposition (#704), puis parcours, nom, joueurs, image et texte (#674). */
+    /** En haut de la page d'un jeu : l'en-tête de l'exposition (#704), puis l'affiche : image, parcours, nom, joueurs et texte (#674, #705). */
     public function testEnTeteDeLaPageDUnJeu(): void
     {
         $em = static::getContainer()->get(EntityManagerInterface::class);
@@ -301,10 +301,10 @@ class AccueilTest extends WebTestCase
         $this->assertSame($outils($page->filter('body > .portail-entete')), $outils($entete));
         $this->assertCount(1, $entete->filter('details .portail-plein-ecran-menu'), 'plein écran dans le menu, page debout');
         $this->assertCount(0, $page->filter('dialog.portail-presentation .portail-bulle-fermer'), 'plus de croix');
-        $cibles = static fn (Crawler $page): array => $page->filter('.portail-presentation-nom > :not([hidden])')->each(static fn (Crawler $ligne) => $ligne->attr('data-portail--presentation-target'));
+        $cibles = static fn (Crawler $page): array => $page->filter('.portail-presentation-texte > :not([hidden])')->each(static fn (Crawler $ligne) => $ligne->attr('data-portail--presentation-target'));
         $this->assertSame(['parcours', 'titre'], array_slice($cibles($page), 0, 2));
-        $this->assertCount(1, $page->filter('.portail-presentation-nom > [data-portail--presentation-target="joueurs"]:last-child'));
-        $this->assertCount(1, $page->filter('.portail-presentation-defile > .portail-presentation-nom:first-child + .portail-presentation-images + .portail-presentation-texte'));
+        $this->assertCount(1, $page->filter('.portail-presentation-titre + .portail-presentation-infos > [data-portail--presentation-target="joueurs"]:last-child'));
+        $this->assertCount(1, $page->filter('.portail-presentation-defile > .portail-affiche:first-child + .portail-presentation-images + .portail-fiche-chemin'));
 
         // Parcours d'un seul jeu, du même nom que lui : pas de ligne vide
         try {

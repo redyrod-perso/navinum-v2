@@ -159,7 +159,7 @@
   parcours. **L'API garde les identifiants** (lancement, progression) ; le catalogue ajoute `slug` à chaque exposition,
   parcours et étape.
   API utilisée par le portail via `api.portail` : `GET /api/portail/catalogue` (public, expositions en cours ou à venir → parcours → étapes, images
-  absolues ; pour chaque interactif `synopsis`, `description` et `images` (image1 à 3), #317 ; `image` de chaque étape, #650, plus bas ; `scene` de chaque exposition et étape, #597 ; `joueurs` de chaque étape, #602 ; `ordre`, `question` et `reponse` de chaque exposition, #598 ; son `mode`, #313), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; corps facultatif `{ exposition: <id> }`, #611, plus bas ; 60/min par IP),
+  absolues ; pour chaque interactif `synopsis`, `description` et `images` (image1 à 3), #317 ; `image` de chaque étape, #650, et sa `fiche`, #705, plus bas ; `scene` de chaque exposition et étape, #597 ; `joueurs` de chaque étape, #602 ; `ordre`, `question` et `reponse` de chaque exposition, #598 ; son `mode`, #313), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; corps facultatif `{ exposition: <id> }`, #611, plus bas ; 60/min par IP),
   `GET /api/visiteur/moi/progression` (Bearer ; avec `?lancement=<jeton nv>`, aussi `gains` `{ xp, medailles }` de cette partie, #602 : XP, `xpParTypologie` (#150, bandeau), `niveau` d'après `App\Portail\Niveaux`, médailles, état par
   étape `termine`/`en_cours`, partie à `reprendre` de moins de 7 jours),
   `GET /api/visiteur/moi/medailles` (Bearer, sinon 401 `NON_IDENTIFIE` ; #603 : médailles du joueur, puis celles à gagner ; `interactif` null pour une médaille commune à plusieurs jeux, #502). Service `App\Portail\Portail`.
@@ -267,7 +267,7 @@
   - **Catalogue** : `image` de chaque étape, l'image à montrer : `{ adresse, texteAlternatif, origine }`, ou null. `origine` :
     `etape` (la sienne, avec le texte alternatif de la médiathèque) ou `interactif` (celle du jeu, texte vide).
     `interactif.image` reste l'image du jeu.
-  - **Où on la voit** : seule dans la présentation du jeu, à la place des images du jeu ; et dans l'anneau du chemin si
+  - **Où on la voit** : sur l'affiche de la présentation du jeu, à la place des images du jeu ; et dans l'anneau du chemin si
     l'étape n'a pas de scène composée. Sans image d'étape, rien ne change : images 1 à 3 de l'interactif, sinon son logo.
   - Montrée avant la partie : ne pas choisir une image qui donne une réponse.
 - **En-tête commun (#704)** : l'exposition, la présentation d'un jeu et les jeux ont le même, dans le même ordre : accueil, retour, nom, XP,
@@ -277,11 +277,12 @@
 - **Présentation d'un jeu (#602)** : `templates/portail/_presentation.html.twig`, contrôleur `portail--presentation`, sur la page
   d'une exposition. Un `<dialog>` modal en plein écran : l'anneau de la scène touchée grandit jusqu'à couvrir l'écran, et se
   referme sur elle (bouton retour, Échap, Précédent). Mouvement réduit : sans animation.
-  - **En-tête** (#674), toujours visible au-dessus de l'image : bouton retour (« Retour à l'exposition », le même dessin que
-    celui d'une exposition ; pas de croix), parcours (absent s'il porte le nom de son seul jeu), titre, seul ou à plusieurs.
-    Téléphone couché : le nombre de joueurs suit le titre, sur sa ligne s'il y tient.
-  - **Contenu**, qui défile : image de l'étape (#650) ou images du jeu, état et parties du joueur (« Exploré · meilleur score : 12 · 3 parties »),
-    `synopsis` puis `description` de l'interactif (une seule fois s'ils sont identiques), joueurs en ce moment. En bas,
+  - **Une affiche, puis un chemin en pointillés (#705)**, ci-dessous « Fiche d'un jeu ».
+  - **En-tête** (#674), toujours visible, posé sur l'image : bouton retour (« Retour à l'exposition », le même dessin que
+    celui d'une exposition ; pas de croix).
+  - **Affiche**, qui défile : image de l'étape (#650), de la fiche du jeu ou du jeu, parcours (absent s'il porte le nom de son seul jeu), titre,
+    durée, seul ou à plusieurs, état et parties du joueur (« Exploré · meilleur score : 12 · 3 parties »),
+    texte de la fiche, sinon `synopsis` puis `description` de l'interactif (une seule fois s'ils sont identiques), joueurs en ce moment. En bas,
     toujours visibles : « Jouer », « Reprendre » et « Nouvelle partie » (#540), ou « Rejouer » ; sans joueur sur l'appareil,
     « Un pseudo suffit pour jouer » et le lien de connexion. Jeu pas encore lançable : « Bientôt disponible », sans bouton.
   - **Seul ou à plusieurs** : `joueurs` `{ min, max, seul }` de chaque étape du catalogue (`Portail::joueurs()`), avec la règle des
@@ -297,6 +298,26 @@
     focus au jeu.
   - **Connexion depuis la présentation** : la popin passe devant ; une fois connecté, on revient à la présentation.
   - Pendant ce temps le chemin n'est pas dessiné (`chemin.couvrir(true)`).
+- **Fiche d'un jeu (#705)** : l'affiche (sous-titre, durée, texte, image), de 0 à 4 étapes d'un chemin en pointillés (titre, texte, image) et une
+  arrivée facultative. Une donnée en texte simple, jamais de HTML. Format et contrôles : `App\Portail\Fiches`.
+  - **Ordre de choix, champ par champ** : le musée (`ParcoursInteractif.fiche`, `admin.md`, « Fiche du portail »), puis le jeu (`x-navinum.fiche`
+    de son manifeste, `kit-developpeur.md`), puis la description et l'image de l'interactif. Image de l'affiche : celle de l'étape (#650),
+    celle de la fiche du jeu, image 1 du jeu, son logo.
+  - **Étapes du chemin par rang** : le musée change un seul champ d'une étape du jeu, la cache, ou en ajoute une. Si une nouvelle version du
+    jeu change l'ordre de ses étapes, les textes du musée restent à leur rang.
+  - **Plusieurs contenus** : le jeu donne une version par valeur d'un champ de sa configuration (`champ`, `versions`). Une étape qui en réunit
+    plusieurs montre la fiche commune.
+  - **Catalogue** : `fiche` de chaque étape, tous les choix faits : `{ sousTitre, duree, texte, image, etapes, arrivee }` ; null ou liste vide
+    pour ce qui n'est réglé nulle part. Images : `{ adresse, texteAlternatif }`, adresses absolues.
+  - **Sans rien de réglé** : l'affiche seule, avec l'image et la description du jeu ; ses autres images dessous. Pas de chemin.
+  - **Titre** : très grand, sans couper un mot (taille d'après son plus long mot et sa longueur, `--mot` et `--longueur`). S'il finit par le
+    sous-titre, celui-ci n'est pas répété (« Bordeaux » puis « vers 1880 »).
+  - **Chemin** (`_fiche_chemin.html.twig`) : un trait SVG étiré à la largeur, d'un bord à l'autre par-dessus les images. `assets/portail/fiche.js`
+    allume chaque étape quand elle arrive aux trois quarts de l'écran. Mouvements réduits ou sans script : tout est allumé.
+  - **Images** : hauteur fixée d'avance, la page ne saute pas. Celles du chemin se chargent un écran à l'avance ; celles des autres jeux de
+    l'exposition attendent dans des `<template>`. 600 Ko au plus dans un manifeste ; dans l'admin, une image plus lourde est signalée.
+  - **Couché et ordinateur** : texte et image côte à côte, boutons posés sur l'image, en bas.
+  - Tests : `FichePortailTest`, `FichesTest`, `tests/Portail/fiche.test.mjs`.
 - **Retour d'une partie, avec ses gains (#602)** : on revient devant la scène du jeu, par « Autres jeux »
   (adresse de l'exposition) comme par Précédent.
   - **Médaille** : elle tombe dans l'anneau (3 au plus sont dessinées, avec leur image ou une étoile), et le texte du jeu laisse

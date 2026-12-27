@@ -10,6 +10,7 @@ use App\Entity\Media;
 use App\Entity\Organisateur;
 use App\Entity\Parcours;
 use App\Entity\ParcoursInteractif;
+use App\Portail\Fiches;
 use App\Portail\Portail;
 use App\Portail\Scenes;
 use App\Portail\Slugs;
@@ -72,6 +73,7 @@ final class JeuxDeDonnees
         private readonly Mediatheque $mediatheque,
         private readonly MediasConfiguration $medias,
         private readonly Scenes $scenes,
+        private readonly Fiches $fiches,
         private readonly ValidatorInterface $validateur,
         #[Autowire('%kernel.project_dir%')] private readonly string $racine,
         #[Autowire('%kernel.environment%')] private readonly string $environnement,
@@ -596,9 +598,12 @@ final class JeuxDeDonnees
                     throw new JeuInvalide("$id : configuration de « {$interactif->getLibelle()} » invalide — ".implode(' ; ', \array_slice($erreurs, 0, 3)));
                 }
             }
-            $this->slug($parcours->addInteractif($interactif, $config)->setOrdre((int) ($p['ordre'] ?? $i + 1))->setTitre($titre)
+            $ici = \sprintf('%s, étape %d', $id, $i + 1);
+            $etape = $parcours->addInteractif($interactif, $config)->setOrdre((int) ($p['ordre'] ?? $i + 1))->setTitre($titre)
                 ->setImage($this->adresseImage($p['image'] ?? null))
-                ->setScene($this->scene($p['scene'] ?? null, \sprintf('%s, étape %d', $id, $i + 1))), $p, $id);
+                ->setScene($this->scene($p['scene'] ?? null, $ici));
+            $this->fiche($etape, $p['fiche'] ?? null, $ici);
+            $this->slug($etape, $p, $id);
         }
     }
 
@@ -718,6 +723,37 @@ final class JeuxDeDonnees
         }
 
         return $scene;
+    }
+
+    /**
+     * Fiche du portail (#705) réglée sur un placement : `@image:cle` remplacée par l'adresse de l'image, puis mêmes
+     * contrôles que dans l'admin. Null ou vide : la fiche livrée par le jeu.
+     */
+    private function fiche(ParcoursInteractif $etape, mixed $fiche, string $id): void
+    {
+        if (null === $fiche || [] === $fiche) {
+            return;
+        }
+        $resoudre = function (mixed $bloc): mixed {
+            if (\is_array($bloc) && \is_string($bloc['image'] ?? null) && str_starts_with($bloc['image'], '@')) {
+                $bloc['image'] = $this->adresseImage($bloc['image']);
+            }
+
+            return $bloc;
+        };
+        if (\is_array($fiche)) {
+            if (\is_array($fiche['etapes'] ?? null)) {
+                $fiche['etapes'] = array_map($resoudre, $fiche['etapes']);
+            }
+            if (isset($fiche['arrivee'])) {
+                $fiche['arrivee'] = $resoudre($fiche['arrivee']);
+            }
+        }
+        $erreurs = $this->fiches->erreurs($fiche, $etape);
+        if ([] !== $erreurs) {
+            throw new JeuInvalide($id.' : '.implode(' ; ', \array_slice(Scenes::messages($erreurs, 'fiche'), 0, 3)));
+        }
+        $etape->setFiche($fiche);
     }
 
     /**

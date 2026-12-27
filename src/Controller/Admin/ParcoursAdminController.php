@@ -6,8 +6,10 @@ use App\Entity\Interactif;
 use App\Entity\Exposition;
 use App\Entity\Parcours;
 use App\Entity\ParcoursInteractif;
+use App\Form\FicheType;
 use App\Form\ImageMediaType;
 use App\Form\ParcoursType;
+use App\Portail\Fiches;
 use App\Portail\Portail;
 use App\Portail\QrCodes;
 use App\Portail\SaisieDeScene;
@@ -23,6 +25,7 @@ use App\Service\OngletsConfiguration;
 use App\TempsReel\TempsReel;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Request;
@@ -286,6 +289,80 @@ final class ParcoursAdminController extends AbstractCrudController
         $pi = $this->findPlacement($id, $placement);
 
         return $this->pageDeScene($request, $pi, $scenes, $saisie, 'admin/parcours/scene.html.twig', ['placement' => $pi, 'titre' => Portail::titre($pi)]);
+    }
+
+    /**
+     * Onglet « Fiche du portail » (#705) : textes de l'affiche et du chemin. Un champ vide suit le texte livré par le jeu, montré
+     * sous le champ ; « Revenir à la fiche du jeu » les vide tous.
+     */
+    #[Route('/{id}/interactifs/{placement}/fiche', name: 'fiche', requirements: ['id' => self::ID, 'placement' => self::ID], methods: ['GET', 'POST'])]
+    public function fiche(Request $request, string $id, string $placement, Fiches $fiches): Response
+    {
+        $pi = $this->findPlacement($id, $placement);
+        $adresse = $this->generateUrl('admin_parcours_fiche', ['id' => $id, 'placement' => $placement]);
+        if ($request->isMethod('POST') && $request->request->has('livree')) {
+            $this->checkCsrf($request, 'fiche'.$placement);
+            $pi->setFiche(null);
+            $this->em->flush();
+            $this->addFlash('success', 'Textes du musée supprimés : l\'étape a retrouvé la fiche du jeu.');
+
+            return $this->redirect($adresse);
+        }
+        $livree = $fiches->livree($pi);
+        $form = $this->createForm(FicheType::class, $pi->getFiche());
+        $form->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            $saisie = Fiches::nettoyer($form->getData());
+            $erreurs = null === $saisie ? [] : $fiches->erreurs($saisie, $pi);
+            if ([] === $erreurs) {
+                $pi->setFiche($saisie);
+                $this->em->flush();
+                $lourdes = $fiches->imagesLourdes($pi);
+                $this->addFlash([] === $lourdes ? 'success' : 'warning', 'Fiche enregistrée.'.([] === $lourdes ? '' : \sprintf(
+                    ' Image lourde pour un téléphone (plus de %d Ko) : %s.', Fiches::POIDS_MAX / 1024, implode(', ', $lourdes))));
+
+                return $this->redirect($adresse);
+            }
+            foreach ($erreurs as $champ => $message) {
+                self::champDeScene($form, $champ)->addError(new FormError($message));
+            }
+        }
+
+        return $this->render('admin/parcours/fiche.html.twig', [
+            'placement' => $pi,
+            'titre' => Portail::titre($pi),
+            'form' => $form,
+            'livree' => $livree,
+            'reglee' => null !== $pi->getFiche(),
+            'erreurs' => self::erreursDeSaisie($form),
+        ]);
+    }
+
+    /**
+     * Aperçu de la fiche (#705), dans un cadre : celle qui est enregistrée, ou en POST celle du formulaire, sans rien enregistrer.
+     * C'est le gabarit du portail, sans ses scripts. Une image refusée n'est pas montrée.
+     */
+    #[Route('/{id}/interactifs/{placement}/fiche/apercu', name: 'fiche_apercu', requirements: ['id' => self::ID, 'placement' => self::ID], methods: ['GET', 'POST'])]
+    public function apercuFiche(Request $request, string $id, string $placement, Fiches $fiches, Portail $portail): Response
+    {
+        $pi = clone $this->findPlacement($id, $placement); // jamais enregistré
+        if ($request->isMethod('POST')) {
+            $form = $this->createForm(FicheType::class, null, ['csrf_protection' => false]);
+            $form->submit($request->request->all()[$form->getName()] ?? []);
+            $saisie = Fiches::nettoyer(\is_array($form->getData()) ? $form->getData() : null) ?? [];
+            $refusees = array_intersect_key($fiches->erreurs($saisie, $pi), Fiches::images($saisie));
+            foreach (array_keys($refusees) as $champ) {
+                if (1 === preg_match('/^etapes\[(\d)\]/', $champ, $m)) {
+                    unset($saisie['etapes'][(int) $m[1]]['image']);
+                } else {
+                    unset($saisie['arrivee']['image']);
+                }
+            }
+            $pi->setFiche($saisie);
+        }
+        $etape = $portail->etape($pi);
+
+        return $this->render('admin/parcours/fiche_apercu.html.twig', ['index' => [$etape['id'] => Portail::presentation($etape, null)], 'ouverte' => $etape['id']]);
     }
 
     /**

@@ -7,6 +7,12 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.115.0] - 2026-12-27
+
+### Added
+- `api.portail.catalogue()` : chaque étape porte sa `fiche` (#705, type `FichePortail`) : sous-titre, durée, texte et image de l'affiche, étapes du
+  chemin et arrivée, déjà choisis entre les réglages du musée et le manifeste du jeu (`x-navinum.fiche`). Rien d'autre ne change.
+
 ## [0.114.0] - 2026-12-27
 
 ### Added

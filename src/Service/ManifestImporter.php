@@ -7,6 +7,7 @@ use App\Entity\Media;
 use App\Entity\Medaille;
 use App\Gamification\RulesSchema;
 use App\Portail\Credits;
+use App\Portail\Fiches;
 use App\Portail\Scenes;
 use App\Repository\InteractifRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -50,6 +51,9 @@ use Symfony\Component\Uid\Uuid;
  * Scène par défaut du portail (#597, `x-navinum.scene` du schéma, format de `App\Portail\Scenes`) : ses images sont dans
  * le dossier de l'interactif, et y restent ; scène mal formée, image absente ou d'un autre type : l'import échoue.
  *
+ * Fiche du portail (#705, `x-navinum.fiche` du schéma, format de `App\Portail\Fiches`) : textes et images livrés par le jeu,
+ * remplacés à chaque import ; ceux que le musée a réglés sur une étape (`ParcoursInteractif.fiche`) ne changent jamais.
+ *
  * Image des médailles (#147) : `image` est un chemin relatif au dossier de l'interactif (`public/interactifs/<id>/`,
  * ou le dossier du manifeste passé en paramètre), importé dans la médiathèque avec les mêmes contrôles qu'un envoi
  * dans l'admin (format, poids, dimensions). Seulement pour une médaille créée : jamais d'écrasement d'une médaille
@@ -63,6 +67,7 @@ final class ManifestImporter
         private readonly Mediatheque $mediatheque,
         private readonly MediasConfiguration $medias,
         private readonly Scenes $scenes,
+        private readonly Fiches $fiches,
         #[Autowire('%kernel.project_dir%')] private readonly string $racine,
     ) {
     }
@@ -174,6 +179,9 @@ final class ManifestImporter
         }
         if (\is_array($schema) && [] !== ($erreursScene = $this->scenes->erreursDesFichiers($schema, null === $url ? $dossier : null))) {
             throw new \InvalidArgumentException('Scène du portail : '.implode(' ; ', $erreursScene));
+        }
+        if (\is_array($schema) && [] !== ($erreursFiche = $this->fiches->erreursDesFichiers($schema, null === $url ? $dossier : null))) {
+            throw new \InvalidArgumentException('Fiche du portail : '.implode(' ; ', $erreursFiche));
         }
         $images = [];
         foreach (null !== $gamification ? ($gamification['medailles'] ?? []) : [] as $definition) {
