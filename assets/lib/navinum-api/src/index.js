@@ -52,6 +52,7 @@ import { PosteDeJeu } from './modules/poste/PosteDeJeu.js';
 import { avatar } from './modules/avatar/Avatar.js';
 import { commandes, Commandes } from './modules/commandes/Commandes.js';
 import { accessibilite } from './modules/accessibilite/Accessibilite.js';
+import { boutons } from './modules/boutons/Boutons.js';
 import { arcade, CompteurArcade } from './modules/arcade/Arcade.js';
 import { creerHooks } from './react/hooks.js';
 import { Relance } from './modules/lancement/Relance.js';
@@ -165,6 +166,8 @@ export class NavinumAPI {
         this.commandes = commandes;
         /** Accessibilité commune (#454) : annonces aux lecteurs d'écran, focus gardé, voir {@link accessibilite}. */
         this.accessibilite = accessibilite;
+        /** Boutons « en cours » (#689) : `api.boutons.occuper(bouton, action, { texte })`, voir {@link boutons}. */
+        this.boutons = boutons;
         /** Score façon arcade dans le jeu (#427), voir {@link CompteurArcade}. */
         this.arcade = arcade;
         /** Avatar dessiné du joueur (#404) : réglages et dessin SVG, voir {@link module:avatar/Avatar}. */
@@ -313,6 +316,8 @@ NavinumAPI.commandes = commandes;
 NavinumAPI.Commandes = Commandes;
 /** Accessibilité (#454) : `NavinumAPI.accessibilite.annoncer(texte)`, `pieger(panneau)`, sans instance. */
 NavinumAPI.accessibilite = accessibilite;
+/** Boutons « en cours » (#689) : `NavinumAPI.boutons.occuper(bouton, action, { texte })`, sans instance. */
+NavinumAPI.boutons = boutons;
 /** Score arcade (#427) : `NavinumAPI.arcade.formaterScore(480)`, sans instance. */
 NavinumAPI.arcade = arcade;
 NavinumAPI.CompteurArcade = CompteurArcade;
@@ -376,6 +381,7 @@ export {
     commandes,
     Commandes,
     accessibilite,
+    boutons,
     arcade,
     CompteurArcade,
     Positions,

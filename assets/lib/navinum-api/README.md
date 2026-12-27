@@ -471,6 +471,7 @@ n'en est qu'un exemple) :
 | bandeau | `api.bandeau` | coins Navinum : portail et plein écran à gauche, avatar et panneau du profil à droite (rendu DOM isolé dans `VueCoins`) |
 | commandes | `api.commandes`, `NavinumAPI.commandes` | clavier et joystick virtuel communs (`nv-joystick`) |
 | accessibilite | `api.accessibilite`, `NavinumAPI.accessibilite` | annonces aux lecteurs d'écran (y compris sous un `<dialog>` modal), focus gardé dans un panneau |
+| boutons | `api.boutons`, `NavinumAPI.boutons` | bouton « en cours » dès l'appui, une image affichée avant le travail (#689) |
 | arcade | `api.arcade`, `NavinumAPI.arcade` | score façon arcade dans le jeu (`nv-arcade`) |
 | avatar | `NavinumAPI.avatar`, `api.avatar` | avatar dessiné du joueur (#404) : réglages, dessin SVG, `reglagesDepuis` |
 | editeur | `api.editeur`, `NavinumAPI.Editeur` | éditeur dédié d'un interactif, ouvert dans l'admin (#411) : `lire()`, `proposer(config)`, `choisirMedia()`, `valide(rappel)` (voir [Éditeur](#éditeur-dédié-dun-interactif)) |
@@ -577,6 +578,7 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `Bandeau` | `NavinumAPI.Bandeau`, `api.bandeau` | coins Navinum (voir [Coins](#coins-navinum)) |
 | `commandes`, `Commandes` | `NavinumAPI.commandes`, `NavinumAPI.Commandes`, `api.commandes` | clavier et joystick : `ecouter(options)`, `directionClavier()`, `directionJoystick()`, `borneJoystick()`, `directionCardinale()` (voir [Commandes](#commandes-de-déplacement)) |
 | `accessibilite` | `NavinumAPI.accessibilite`, `api.accessibilite` | `annoncer(texte)`, `pieger(panneau, { focus, echap })` → `liberer()`, `focusables(panneau)` (voir [Accessibilité](#accessibilité)) |
+| `boutons` | `NavinumAPI.boutons`, `api.boutons` | `occuper(bouton, action, { texte, garder })`, `marquer(bouton, { texte })`, `liberer(bouton)`, `estOccupe(bouton)`, `image()` (voir [Boutons en cours](#boutons-en-cours)) |
 | `arcade`, `CompteurArcade` | `NavinumAPI.arcade`, `NavinumAPI.CompteurArcade`, `api.arcade` | score arcade : `creer(parent, options)`, `formaterScore()`, `vies()` (voir [Score arcade](#score-arcade)) |
 | `Configuration` | `api.configuration` | manifeste et configuration de l'interactif (voir [Configuration](#configuration-de-linteractif-lancé-ou-autonome)) |
 | `TexteMisEnForme` | `NavinumAPI.TexteMisEnForme`, `api.texte` | textes mis en forme : `afficher(element, texte, options)`, `rendre(texte, options)`, `medias` (voir [Textes mis en forme](#textes-mis-en-forme)) |
@@ -1482,6 +1484,22 @@ liberer();                                          // le focus revient à l'él
   retire le piège et rend le focus à l'élément qui l'avait (s'il est encore dans la page). Inutile pour un `<dialog>`
   ouvert par `showModal()` : le navigateur le fait.
 - **`focusables(panneau)`** : éléments du panneau qui prennent le focus au clavier, dans l'ordre (hors `hidden`, `inert`).
+
+## Boutons en cours
+
+`NavinumAPI.boutons` (aussi `api.boutons`, ou `import { boutons } from '@navinum/api/boutons'`, 0.111.0, #689) : montrer tout de suite que
+l'appui est pris en compte, avant un travail qui peut occuper la page.
+
+```javascript
+bouton.onclick = () => api.boutons.occuper(bouton, () => preparerLaPartie(), { texte: 'On y va…' });
+```
+
+- **`occuper(bouton, action, { texte, garder })`** : marque le bouton, attend qu'une image soit affichée, puis appelle `action()` et rend ce
+  qu'elle rend. Second appui ignoré (`undefined`). Bouton rendu à la fin, sur une erreur (relancée) et au retour arrière du navigateur ;
+  `garder: true` : pas après une réussite (la page s'en va). `bouton` null (formulaire validé sans bouton) : l'action seule.
+- **`marquer(bouton, { texte })`, `liberer(bouton)`, `estOccupe(bouton)`** : les mêmes marques, à la main.
+- **`image()`** : promesse tenue une fois une image affichée ; 300 ms au plus, aucune attente si la page est cachée.
+- **Aspect** : thème Navinum, `.nv-bouton[aria-busy="true"]` et `data-attente`. Le bouton garde sa taille, son nom et le focus.
 
 ## Badges
 

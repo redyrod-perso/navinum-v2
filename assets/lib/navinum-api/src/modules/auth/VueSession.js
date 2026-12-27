@@ -1,3 +1,4 @@
+import { marquer } from '../boutons/Boutons.js';
 import { Vue } from '../multijoueur/Vue.js';
 
 /**
@@ -25,6 +26,7 @@ export class VueSession extends Vue {
             if (parti) return;
             parti = true;
             this.element.setAttribute('aria-busy', 'true');
+            marquer(this.element.querySelector('.nv-bouton--principal'));
             reconnecter();
         };
         this.element.append(

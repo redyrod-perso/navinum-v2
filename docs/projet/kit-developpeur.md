@@ -1553,6 +1553,25 @@ await api.dejaVu.effacer();                         // « Revoir le tutoriel » 
   état), sinon ses écrans se montrent de nouveau à chaque visite. Le même joueur sur deux appareils à la fois : la
   dernière écriture l'emporte, comme pour `api.memoire`.
 
+### Boutons « en cours » (`api.boutons`, 0.111.0, #689)
+
+**Règle pour tout jeu : un appui se voit en moins de 100 ms**, même sur un téléphone lent. Écrire « Chargement… » ne suffit pas : si le
+travail commence aussitôt, le navigateur n'a pas le temps d'afficher le message. `occuper()` marque le bouton, attend qu'une image soit
+affichée, puis fait le travail.
+
+```javascript
+bouton.onclick = () => api.boutons.occuper(bouton, () => preparerLaPartie(), { texte: 'On y va…' });
+```
+
+- Un second appui est ignoré ; une erreur rend le bouton et est relancée (à afficher par le jeu).
+- `texte` : court, montré à la place du libellé et annoncé une fois aux lecteurs d'écran. Sans lui, un rond seul.
+- `garder: true` : le bouton reste en cours après une réussite, quand la page s'en va ; il est rendu au retour arrière du navigateur.
+- Jeu qui redessine ses boutons (React, `interactifs/modele` : `enCours()` de `src/ecrans/commun.js`) : poser `aria-busy="true"`, et au besoin
+  `data-attente="…"`, suffit pour l'aspect. Avant un travail lourd : `await api.boutons.image()`.
+- Les écrans communs d'entrée en partie le font déjà, « Jouer seul » compris.
+- **Travail long** : le découper (rendre la main entre deux morceaux) et préparer avant l'appui ce qui n'en dépend pas. Exemple :
+  WorldTrip, `src/scene/monde.js` (`souffler()`, `dessinerParLots()`, `chauffer()`).
+
 ### Éditeur du jeu dans l'admin (`api.editeur`, 0.69.0, #411)
 
 Quand le formulaire généré par l'admin ne suffit pas (placer des zones en cliquant sur une image, poser des

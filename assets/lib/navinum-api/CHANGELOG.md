@@ -7,6 +7,19 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.111.0] - 2026-12-27
+
+### Added
+- **Boutons « en cours »** (#689) : `api.boutons.occuper(bouton, action, { texte, garder })` marque le bouton touché, ignore un second appui,
+  attend qu'une image soit affichée, fait le travail, puis rend le bouton (aussi sur une erreur et au retour arrière du navigateur). Et
+  `marquer()`, `liberer()`, `estOccupe()`, `image()`. Aussi `NavinumAPI.boutons` et `@navinum/api/boutons`.
+- Thème : `.nv-bouton[aria-busy="true"]` et `.nv-entree__choix[aria-busy="true"]` montrent un rond qui tourne ; texte d'attente facultatif
+  (`data-attente`), sans changer la taille du bouton. Signe fixe en mouvements réduits.
+
+### Changed
+- Entrée en partie : seul le bouton touché se montre en cours, « Créer une partie », « Nouvelle partie » et « Jouer seul » compris.
+  `seulChoisi` est appelé une fois une image affichée ; `Entree.jouerSeul()` rend une promesse.
+
 ## [0.110.0] - 2026-12-27
 
 ### Added

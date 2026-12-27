@@ -182,6 +182,8 @@ api.bandeau.afficher() / notifier({ texte, type, icone }) / panneau() / masquer(
 api.commandes.ecouter({ actif, onAction }) → direction() / onChange() / arreter()   // clavier et joystick communs (#427)
 api.arcade.creer(parent, { vies }) → score(n) / vies(r) ; NavinumAPI.arcade.formaterScore(n) // score arcade (#427)
 api.accessibilite.annoncer(texte) / pieger(panneau, { echap }) → liberer()  // lecteurs d'écran (#454), même sous un <dialog> modal
+api.boutons.occuper(bouton, action, { texte, garder }) // « en cours » dès l'appui, une image affichée avant le travail (#689)
+api.boutons.marquer(bouton, { texte }) / liberer(bouton) / estOccupe(bouton) / image()
 partie.positions() / partie.arbitre()     // briques d'équipe (#369) ; NavinumAPI.equipe : ecranDe, arbitre, vote (fonctions pures)
 // Règle : resources/ = appels HTTP seulement ; toute logique (session, entrée en partie…) dans modules/
 // (#217 : contexte de lancement → modules/lancement, pages API Platform → modules/collections,

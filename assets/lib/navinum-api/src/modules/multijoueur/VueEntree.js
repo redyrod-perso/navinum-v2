@@ -16,6 +16,8 @@ export class VueEntree extends Vue {
         super(element);
         this.entree = entree;
         this.ecran = null;
+        /** Clé du dernier bouton touché : c'est lui qui tourne pendant l'action (#689). @private */
+        this.touche = null;
         this.arret = entree.onChange((modele) => this.rendre(modele));
         this.rendre(entree.modele());
     }
@@ -27,6 +29,7 @@ export class VueEntree extends Vue {
         const ecran = modele.ecran ? `${modele.ecran}${suite}` : null;
         const change = ecran !== this.ecran;
         this.ecran = ecran;
+        this.occupe = modele.occupe;
         // QR code ouvert ou fermé par-dessus la salle : le focus entre dans la fenêtre, puis revient au bouton
         const qrAvant = this.qrOuvert;
         this.qrOuvert = Boolean(modele.qr);
@@ -82,11 +85,16 @@ export class VueEntree extends Vue {
         return this.el('h1', { class: 'nv-entree__titre', tabindex: '-1' }, texte);
     }
 
+    /** Bouton `cle` à montrer en cours : l'action vient de lui. @private */
+    enCours(cle, action) {
+        return { 'aria-busy': this.occupe && this.touche === cle ? 'true' : null, onclick: () => { this.touche = cle; return action(); } };
+    }
+
     /** Grand bouton d'un choix (icône, titre, détail). @private */
-    carte(cle, principal, icone, titre, detail, action, occupe = false) {
+    carte(cle, principal, icone, titre, detail, action) {
         return this.el('button', {
             type: 'button', class: `nv-entree__choix${principal ? ' nv-entree__choix--principal' : ''}`, 'data-cle': cle,
-            'aria-busy': occupe ? 'true' : null, onclick: action,
+            ...this.enCours(cle, action),
         },
         this.el('span', { class: 'nv-entree__choix-icone' }, this.icone(icone)),
         this.el('span', { class: 'nv-entree__choix-texte' },
@@ -102,7 +110,7 @@ export class VueEntree extends Vue {
                 this.titre('Le jeu est ouvert dans un autre onglet'),
                 this.el('p', { class: 'nv-entree__texte' }, 'Tu joues déjà dans un autre onglet de ce navigateur. Continue là-bas, ou joue ici : l\'autre onglet s\'arrête.')),
             this.el('div', { class: 'nv-entree__col nv-entree__col--choix' },
-                this.carte('ici', true, 'entrer', 'Jouer dans cet onglet', 'Tu reprends ta partie ici, à ta place.', () => this.entree.jouerIci(), m.occupe),
+                this.carte('ici', true, 'entrer', 'Jouer dans cet onglet', 'Tu reprends ta partie ici, à ta place.', () => this.entree.jouerIci()),
                 this.erreur(m)),
         ];
     }
@@ -116,7 +124,7 @@ export class VueEntree extends Vue {
                 this.titre('Une partie t\'attend'),
                 this.el('p', { class: 'nv-entree__texte' }, `Tu as quitté la partie ${m.code} ${m.depuis}. Tu peux y revenir ou en commencer une autre.`)),
             this.el('div', { class: 'nv-entree__col nv-entree__col--choix' },
-                this.carte('reprendre', true, 'entrer', 'Reprendre', `Retour dans la partie ${m.code}, à ta place.`, () => e.reprendre(), m.occupe),
+                this.carte('reprendre', true, 'entrer', 'Reprendre', `Retour dans la partie ${m.code}, à ta place.`, () => e.reprendre()),
                 this.carte('nouvelle', false, 'plus', 'Nouvelle partie', 'Tu quittes l\'ancienne partie et choisis comment jouer.', () => e.nouvellePartie()),
                 this.erreur(m)),
         ];
@@ -210,7 +218,7 @@ export class VueEntree extends Vue {
         this.erreur(m),
         this.el('div', { class: 'nv-entree__reponses' },
             this.bouton('refuser', 'nv-bouton nv-entree__action', () => e.refuserInvitation(i.id), 'Refuser'),
-            this.el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal nv-entree__action', 'data-cle': 'accepter', 'data-focus': true, 'aria-busy': m.occupe ? 'true' : null, onclick: () => e.accepterInvitation(i.id) }, 'Accepter')),
+            this.el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal nv-entree__action', 'data-cle': 'accepter', 'data-focus': true, ...this.enCours('accepter', () => e.accepterInvitation(i.id)) }, 'Accepter')),
         this.bouton('plus-disponible', 'nv-entree__lien', () => e.plusDisponible(i.id), 'Ne plus me montrer disponible'),
         this.bouton('fermer-invitation', 'nv-entree__fermer', () => e.fermerInvitation(), this.icone('fermer'), this.el('span', { class: 'nv-lecteur' }, 'Fermer (répondre plus tard)')));
         return [...fond, this.el('div', { class: 'nv-entree__voile' }, dialogue)];
@@ -231,7 +239,7 @@ export class VueEntree extends Vue {
     boutonInviter(m) {
         return this.el('button', {
             type: 'button', class: 'nv-bouton nv-bouton--principal nv-entree__action', 'data-cle': 'envoyer', disabled: !m.peutInviter,
-            'aria-busy': m.occupe ? 'true' : null, onclick: () => this.entree.envoyerInvitations(),
+            ...this.enCours('envoyer', () => this.entree.envoyerInvitations()),
         }, m.libelle);
     }
 
@@ -337,7 +345,7 @@ export class VueEntree extends Vue {
 
     /** « Me montrer aux autres » (#499) : ce que cela montre est dit juste au-dessus. @private */
     seMontrer(m, libelle, action) {
-        return this.el('button', { type: 'button', class: 'nv-bouton nv-entree__action nv-entree__montrer', 'data-cle': 'montrer', 'aria-busy': m.occupe ? 'true' : null, onclick: action },
+        return this.el('button', { type: 'button', class: 'nv-bouton nv-entree__action nv-entree__montrer', 'data-cle': 'montrer', ...this.enCours('montrer', action) },
             this.icone('oeil'), libelle);
     }
 
@@ -406,7 +414,7 @@ export class VueEntree extends Vue {
                 this.joueurs(m),
                 this.el('div', { class: 'nv-entree__lancer' },
                     this.erreur(m),
-                    this.el('button', { type: 'button', class: 'nv-bouton nv-entree__action nv-entree__bouton-lancer', 'data-cle': 'lancer', disabled: !m.peutLancer, 'aria-busy': m.occupe ? 'true' : null, onclick: () => e.lancer() }, 'Lancer la partie'),
+                    this.el('button', { type: 'button', class: 'nv-bouton nv-entree__action nv-entree__bouton-lancer', 'data-cle': 'lancer', disabled: !m.peutLancer, ...this.enCours('lancer', () => e.lancer()) }, 'Lancer la partie'),
                     this.el('p', { class: 'nv-entree__aide' }, m.aideLancer))),
         ];
         return m.qr ? [...this.fond(colonnes), this.qrCode(m)] : colonnes;

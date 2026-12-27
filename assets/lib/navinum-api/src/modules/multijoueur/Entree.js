@@ -36,6 +36,7 @@
  * téléphone dont le flux temps réel est muet ne reste pas dans la salle quand la partie a été lancée.
  * @module multijoueur/Entree
  */
+import { image } from '../boutons/Boutons.js';
 import { erreurs } from '../erreurs/Erreurs.js';
 import { VueEntree } from './VueEntree.js';
 
@@ -248,6 +249,8 @@ export class Entree {
         this.message = '';
         this.copie = false;
         this.occupe = false;
+        /** « Jouer seul » touché, le jeu prépare la partie (#689). @private */
+        this.departSeul = false;
         this.ecouteurs = [];
         /** Attente garantie du départ en cours (salle d'attente, #428) : son `AbortController`. @private */
         this.attenteDepart = null;
@@ -380,7 +383,7 @@ export class Entree {
      */
     modele() {
         const etat = this.partie.etat();
-        const base = { jeu: this.jeu(), erreur: this.erreur, occupe: this.occupe };
+        const base = { jeu: this.jeu(), erreur: this.erreur, occupe: this.occupe || this.departSeul };
         if (etat.etape === 'hors') {
             // Un seul onglet actif par joueur et par partie (#540) : le message de l'écran remplace l'erreur
             if (etat.ailleurs) return { ...base, ecran: 'ailleurs', erreur: this.erreur === MESSAGE_AILLEURS ? null : this.erreur };
@@ -820,9 +823,18 @@ export class Entree {
         this.notifier();
     }
 
-    /** « Jouer seul » (si le jeu le propose). */
-    jouerSeul() {
-        if (typeof this.options.seulChoisi === 'function') this.options.seulChoisi();
+    /** « Jouer seul » (si le jeu le propose) : le bouton se montre en cours avant que le jeu travaille. @returns {Promise<void>} */
+    async jouerSeul() {
+        if (typeof this.options.seulChoisi !== 'function' || this.occupe || this.departSeul) return;
+        this.departSeul = true;
+        this.notifier();
+        try {
+            await image();
+            await this.options.seulChoisi();
+        } finally {
+            this.departSeul = false;
+            this.notifier();
+        }
     }
 
     /** Retour de la saisie du code au choix. */
@@ -1017,6 +1029,7 @@ export class Entree {
      * @returns {function(): void} Retire l'affichage
      */
     afficher(element) {
+        this.departSeul = false; // retour à l'accueil : le jeu a fini, même si sa promesse n'a pas abouti
         this.suivreInvitations();
         const vue = new VueEntree(element, this);
         return () => vue.detruire();

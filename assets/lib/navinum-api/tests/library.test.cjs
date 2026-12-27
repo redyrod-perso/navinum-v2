@@ -5642,7 +5642,7 @@ test('entrée en partie (#426) : créer, salle du créateur, lancer à partir du
     let m = entree.modele();
     assert.deepEqual([m.ecran, m.jeu, m.seul], ['choix', 'Jeu test', true]);
     assert.equal(api.multijoueur.entree(partie).modele().seul, false, 'sans seulChoisi, pas de « Jouer seul »');
-    entree.jouerSeul();
+    await entree.jouerSeul();
     assert.equal(seul.length, 1);
     assert.equal(m.sortie, 'Retour à l’accueil', 'une sortie vers le portail');
     const enregistrement = api.auth.memoriser;

@@ -242,7 +242,34 @@ body > .nv-lecteur { position: fixed; top: 0; left: 0; }
 .nv-bouton--discret { border-color: transparent; color: var(--nv-texte-doux); }
 .nv-bouton--discret:hover { color: var(--nv-texte); background: var(--nv-surface); }
 .nv-bouton--large { width: 100%; }
-.nv-bouton[aria-busy="true"] { opacity: 0.7; cursor: progress; }
+
+/* Bouton « en cours » (#689, `api.boutons`) : un rond qui tourne, et le texte de `data-attente` s'il y en a un, à la place du libellé,
+   qui garde sa place (le bouton ne change pas de taille) et reste lu par les lecteurs d'écran. Seul `transform` est animé : le rond
+   tourne encore quand la page travaille. Mouvements réduits : trait pointillé, fixe. */
+:where(.nv-bouton[aria-busy="true"]) { position: relative; }
+.nv-bouton[aria-busy="true"] { cursor: progress; -webkit-text-fill-color: transparent; }
+.nv-bouton[aria-busy="true"] > * { opacity: 0; }
+.nv-bouton[aria-busy="true"]::before,
+.nv-entree__choix[aria-busy="true"] > .nv-entree__choix-icone::before {
+    content: ""; box-sizing: border-box; width: 1.25em; height: 1.25em;
+    border: 0.17em solid currentColor; border-right-color: transparent; border-radius: 50%;
+    animation: nv-tourne 0.8s linear infinite; will-change: transform;
+}
+.nv-bouton[aria-busy="true"]::before { position: absolute; inset: 0; margin: auto; }
+.nv-bouton[aria-busy="true"][data-attente]::before { inset-inline: var(--nv-esp-3) auto; }
+.nv-bouton[aria-busy="true"][data-attente]::after {
+    content: attr(data-attente); content: attr(data-attente) / ""; /* annoncé par la librairie, pas relu avec le nom du bouton */
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    padding-inline: calc(var(--nv-esp-3) + 1.25em + var(--nv-esp-1)) var(--nv-esp-2);
+    white-space: nowrap; overflow: hidden; -webkit-text-fill-color: currentColor;
+}
+.nv-entree__choix[aria-busy="true"] { cursor: progress; }
+.nv-entree__choix[aria-busy="true"] > .nv-entree__choix-icone > * { display: none; }
+@keyframes nv-tourne { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) {
+    .nv-bouton[aria-busy="true"]::before,
+    .nv-entree__choix[aria-busy="true"] > .nv-entree__choix-icone::before { animation: none; border: 0.2em dotted currentColor; }
+}
 
 /* ---------------------------------------------------------------- Formulaires */
 .nv-champ { display: block; margin-bottom: var(--nv-esp-4); }
@@ -556,7 +583,7 @@ body > .nv-lecteur { position: fixed; top: 0; left: 0; }
 .nv-entree__erreur { color: var(--nv-erreur); font-size: var(--nv-taille-petite); }
 .nv-entree__erreur:empty { display: none; }
 .nv-entree__action { min-height: 48px; border-radius: var(--nv-rayon-rond); font-weight: 800; }
-.nv-entree__action:disabled { background: var(--nv-surface-haute); border-color: var(--nv-surface-haute); color: var(--nv-texte-doux); cursor: not-allowed; transform: none; }
+.nv-entree__action:disabled:not([aria-busy="true"]) { background: var(--nv-surface-haute); border-color: var(--nv-surface-haute); color: var(--nv-texte-doux); cursor: not-allowed; transform: none; }
 
 /* Écran 1 : choix */
 .nv-entree__choix {
