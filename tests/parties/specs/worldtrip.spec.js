@@ -36,10 +36,10 @@ const lireTutoriels = (...joueurs) => Promise.all(joueurs.map(async (j) => {
 /** Étape ouverte sans le tutoriel (`?tutoriel=non`), pour les parties qui contrôlent autre chose. */
 const sansTutoriel = (etape) => ({ ...etape, query: [etape.query, 'tutoriel=non'].filter(Boolean).join('&') });
 
-/** Écran de chargement de la destination : « Entrer » quand elle est prête. */
+/** Écran de chargement de la destination : « Entrer » quand elle est prête, ou « Reprendre où j’en étais » au retour (#687). */
 async function entrer(joueur) {
     const debut = Date.now();
-    const bouton = joueur.page.getByRole('button', { name: 'Entrer' });
+    const bouton = joueur.page.getByRole('button', { name: /^(Entrer|Reprendre où j’en étais)$/ });
     await expect(bouton).toBeEnabled({ timeout: 30_000 });
     await bouton.click();
     await expect(enScene(joueur.page)).toBeVisible({ timeout: 15_000 });
