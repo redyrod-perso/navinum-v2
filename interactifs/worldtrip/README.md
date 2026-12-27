@@ -78,7 +78,7 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
   ainsi.
 - **Menu** (**Échap** ou bouton) : qualité (Auto, Basse, Haute), vitesse de la caméra (1 à 5), inverser l'axe vertical,
   réduire les mouvements (coché d'office si l'appareil le demande), couleur du personnage (les 6 `--nv-joueur-*`),
-  aide (commandes au clavier et au doigt), « Reprendre ». Chaque réglage s'applique aussitôt.
+  aide (commandes au clavier et au doigt), « Recommencer cette ville » (#696), « Reprendre ». Chaque réglage s'applique aussitôt.
 - **Mémoire du joueur** (`api.memoire`, 4 Ko au plus) : **version 7** depuis #694 (progression ville par ville, voir « Mémoire ville par
   ville ») ; version 6 depuis #574 (dernier niveau joué) ; version 5 depuis #492 (lieux découverts de la carte ; version 4
   depuis #484, version 3 depuis #392, voir « Lot 3, partie 1/2 »), `options: { qualite, sensibilite, inverser, reduit, couleur, parleSeul, touchesVues }` (`touchesVues`, #513 : rappel des touches déjà montré déplié), relue et vérifiée au chargement (`src/logique/carnet.js`), écrite à
@@ -3140,3 +3140,21 @@ comme ceux de la nouvelle.
   Une fois la partie perdue (délai de retour passé), l'autre ville s'ouvre ; au retour, le jeu dit que la mission est à reprendre au début.
 - **Tests** : `tests/memoire-villes.test.js` (aller-retour entre toutes les villes du jeu de données, taille, versions 1 à 6, réunion).
   Manifeste **0.98.0**.
+
+## Recommencer cette ville (#696)
+
+Dans le menu, « Recommencer cette ville » ouvre une confirmation (`src/ecrans/recommencer.js`) qui nomme la ville, la mission en cours, ce qui
+part et ce qui reste. « Annuler » a le focus ; Échap et la croix annulent aussi, et ramènent au menu, sur le bouton.
+
+- **Effacé** : toute la progression de la ville, à tous les niveaux. `memoireSansLaVille()` retire son entrée de la mémoire : ce qui y sera ajouté
+  plus tard partira avec. **Gardé** : autres villes, réglages, écrans déjà vus (tutoriel, conseils), et ce que Navinum tient (XP, médailles, pseudo).
+- **Voyage de plusieurs destinations** : une seule progression, donc « Recommencer ce voyage », en entier.
+- **Ordre** (`remplacerVoyage()`, `src/joueur.js`) : lire la mémoire (Navinum répond-il ?), quitter la partie solo, écrire. Le jeu ne change qu'une
+  fois l'écriture faite. Réseau coupé : rien n'est touché, mission comprise. Écriture seule en échec : la ville reste entière, mais la mission en cours
+  est à reprendre au début, et le message le dit. `sauver()` attend pendant ce temps (`jeu.remise`).
+- **Ensuite** : écran de chargement et choix du niveau, comme à la première visite ; tour de drone compris.
+- **Sans joueur** : même chose pour le voyage en attente dans l'onglet. Un compte retrouvé ensuite garde sa propre progression, réunie comme avant (#677).
+- **Bouton absent** à plusieurs, en mode borne, sur un écran du musée, et pendant la fin d'un niveau (photo).
+- **XP** : une mission refaite est une nouvelle partie, elle rapporte donc à nouveau ses XP (règles inchangées) ; les médailles, uniques, ne
+  reviennent pas. Le compteur d'XP du jeu, propre à la ville, repart de zéro ; le total du profil ne baisse jamais.
+- **Tests** : `tests/recommencer.test.js`. Manifeste **0.100.0**. Socle et librairie : rien.

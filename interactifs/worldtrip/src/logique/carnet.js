@@ -216,6 +216,14 @@ export function memoireAEcrire({ carnet, destination, options, missions, voyage 
     return borner({ version: VERSION, options: { ...options }, villes: { ...autresVilles, ...(ville ? { [ville]: ouverte } : {}) } }, TAILLE_MEMOIRE);
 }
 
+/** Progression d'une première visite (#696) ; réglages et autres villes sont ceux du jeu. */
+export const villeNeuve = ({ options, autresVilles = {} }) => ({
+    carnet: { lieux: [], objets: [], decouverts: [] }, missions: { reussies: [], enCours: null }, destination: 0, dernierNiveau: null, options, autresVilles,
+});
+
+/** Mémoire à écrire pour recommencer la ville ouverte (#696) : elle n'y est plus du tout, tout le reste y est. */
+export const memoireSansLaVille = (etat) => memoireAEcrire({ ...villeNeuve(etat), voyage: [] });
+
 /** Progression d'une ville qui n'est pas ouverte (telle que dans la mémoire) : celle du joueur et celle de la visite, comme reunir(). */
 function reunirVille(joueur, visite) {
     const [a, b] = [objet(joueur), objet(visite)];

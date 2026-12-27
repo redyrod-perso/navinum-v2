@@ -1507,6 +1507,10 @@ await api.memoire.effacer();              // « Recommencer de zéro »
   étapes qui ouvrent votre jeu. Rangez-y chaque contenu à part, sous un identifiant stable (jamais un rang), réécrivez tels
   quels ceux qui ne sont pas ouverts, et testez l'aller-retour avec la taille de tous les contenus finis. Exemple : WorldTrip (#694,
   `src/logique/carnet.js`).
+- **Recommencer** : `effacer()` vide **toute** la mémoire du jeu, réglages et écrans déjà vus compris. Pour un seul contenu, réécrire l'état
+  sans lui. Confirmer dans un panneau du jeu (jamais `confirm()`), « Annuler » en premier ; `lire()` avant de quitter une partie en cours (réseau
+  coupé : rien n'est perdu) ; ne changer l'écran qu'une fois `ecrire()` réussi, et retenir les autres écritures entre-temps. Les XP et
+  médailles déjà gagnés restent à Navinum. Exemple : WorldTrip (#696, `src/joueur.js`, `remplacerVoyage()`).
 - **Ordre** : les appels passent l'un après l'autre ; l'état envoyé est celui du moment de l'appel à `ecrire()`.
 - **Clé réservée** : `_dejaVu` (écrans déjà vus, section suivante). `lire()` ne la rend pas, `ecrire()` la garde,
   `effacer()` l'efface aussi.

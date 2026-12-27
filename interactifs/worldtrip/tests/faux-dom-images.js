@@ -11,6 +11,7 @@ class Noeud {
     replaceChildren(...enfants) { for (const e of [...this.enfants]) e.remove(); this.append(...enfants); }
     remove() { if (this.parent) this.parent.enfants = this.parent.enfants.filter((e) => e !== this); this.parent = null; }
     setAttribute(n, v) { this.attributs[n] = String(v); if (n === 'src') demandes.push(this); }
+    removeAttribute(n) { delete this.attributs[n]; }
     getAttribute(n) { return this.attributs[n] ?? null; }
     addEventListener(n, f) { this.ecoutes[n] = f; }
     showModal() { this.open = true; }

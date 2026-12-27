@@ -54,6 +54,7 @@ import { ouvrirFin, texteNiveau } from './ecrans/fin.js';
 import { ouvrirPhoto } from './ecrans/photo.js';
 import { ouvrirSequence } from './ecrans/sequence.js';
 import { ouvrirMenu } from './ecrans/menu.js';
+import { ouvrirRecommencer } from './ecrans/recommencer.js';
 import { ouvrirDemande } from './ecrans/compagnon.js';
 import { chargerImage } from './affichage/images.js';
 import { miniCarte, ouvrirCarte } from './ecrans/carte.js';
@@ -65,8 +66,8 @@ import { ouvrirTutoriel } from './ecrans/tutoriel.js';
 import { ecouterCommandes } from './interface/commandes.js';
 import { cameraDepart } from './logique/camera.js';
 import {
-    cleLieu, compteObjets, decouvertsDe, decouvrir, estRecente, lireMemoire, marquerLus, marquerNouveaux, memoireAEcrire, mouvementsReduits, radiansParPixel, ramasser,
-    objetsDe, ramassesDe, reunir, visiter,
+    cleLieu, compteObjets, decouvertsDe, decouvrir, estRecente, lireMemoire, marquerLus, marquerNouveaux, memoireAEcrire, memoireSansLaVille, mouvementsReduits, radiansParPixel, ramasser,
+    objetsDe, ramassesDe, reunir, villeNeuve, visiter,
 } from './logique/carnet.js';
 import {
     destinationsRapides, lieuxDeLaCarte, lieuxDecouverts, lireCarte, lireLieux, pastillesCoequipiers, plaquesProches,
@@ -107,7 +108,7 @@ import { CLES, MOMENTS, clesDesEcrans, ecransDuTutoriel, lireTutoriel } from './
 import { altitudeRepere, lireVoyage } from './logique/voyage.js';
 import { ouvrirPseudo } from './ecrans/pseudo.js';
 import {
-    allerAuCompte, appareilPartage, choisirPseudo, garderEnAttente, pseudoPossible, pseudoPropose, retrouverJoueur, voyageEnAttente,
+    allerAuCompte, appareilPartage, choisirPseudo, garderEnAttente, pseudoPossible, pseudoPropose, remplacerVoyage, retrouverJoueur, voyageEnAttente,
 } from './joueur.js';
 import {
     commencerMission, demanderIndice, epreuveFinie, preparerPartie, quitterPartie, repondre, reprendrePartie, signalerFin,
@@ -196,6 +197,8 @@ const jeu = {
     finEnCours: false,
     bilanVu: false,
     bilanOuvert: false,
+    /** « Recommencer cette ville » (#696) : effacement en cours, sauver() attend. */
+    remise: false,
     debrancherVoix: null,
     /**
      * Carte d'une grande scène (#492) : { carte, url, mini, lieux } de la destination jouée (src/logique/carte.js), ou
@@ -353,6 +356,7 @@ const voyageAGarder = () => memoireAEcrire(enGroupe()
 /** Écrit le carnet et les réglages (sans joueur : dans l'onglet, en attendant). Une écriture à la fois, la dernière l'emporte. */
 let ecriture = Promise.resolve();
 function sauver() {
+    if (jeu.remise) return; // ville en cours d'effacement (#696) : l'ancienne serait réécrite par-dessus
     const etat = voyageAGarder();
     if (!jeu.garde) {
         garderEnAttente(etat);
@@ -884,7 +888,7 @@ function revoirTutoriel() {
         surFermer: () => {
             if (jeu.monde !== monde) return; // le groupe est parti ailleurs pendant la lecture
             apresPanneau();
-            menu({ retour: true }); // sauf si un autre panneau a pris la place
+            menu({ retour: 'tutoriel' }); // sauf si un autre panneau a pris la place
         },
     });
 }
@@ -2726,8 +2730,76 @@ function autour() {
     });
 }
 
-/** Menu ; `retour` : on y revient après « Revoir le tutoriel ». */
-function menu({ retour = false } = {}) {
+/* ------------------------------------------------------------------------------------------------------------
+ * « Recommencer cette ville » (#696)
+ * ---------------------------------------------------------------------------------------------------------- */
+
+/**
+ * Bouton du menu, ou null : à plusieurs, le voyage est celui de l'équipe ; sur un appareil partagé, rien n'est gardé. Un voyage de
+ * plusieurs destinations est une seule progression : il recommence en entier.
+ */
+function villeARecommencer() {
+    if (enGroupe() || appareilPartage() || jeu.finEnCours) return null;
+    return { texte: jeu.voyage.length > 1 ? 'Recommencer ce voyage' : 'Recommencer cette ville', ouvrir: recommencerVille };
+}
+
+function recommencerVille() {
+    const mission = missionEnCours()?.titre ?? null;
+    avantPanneau();
+    ouvrirRecommencer({
+        nom: jeu.voyage.map((d) => d.titre).filter(Boolean).join(', ') || etatLocal.nom,
+        mission,
+        joueur: jeu.garde,
+        effacer: effacerLaVille,
+        dire: (e) => [
+            'La ville n’a pas été effacée.', e?.code ? erreurs.decrire(e).message : e.message,
+            mission && !jeu.missions.enCours ? `La mission « ${mission} » est à reprendre au début.` : '',
+        ].filter(Boolean).join(' '),
+        surFermer: (fait) => {
+            apresPanneau();
+            if (fait) villeRecommencee();
+            else if (jeu.monde && !jeu.sessionPerdue) menu({ retour: 'ville' });
+        },
+    });
+}
+
+/** Efface la ville de ce qui est gardé. Rejette si elle ne l'est pas : elle est alors encore entière, dans le jeu et en mémoire. */
+async function effacerLaVille() {
+    jeu.remise = true;
+    try {
+        await ecriture;
+        await remplacerVoyage(memoireSansLaVille(jeu), {
+            garde: jeu.garde,
+            quitter: async () => {
+                if (!jeu.missions.enCours) return;
+                await quitterPartie();
+                jeu.missions = { ...jeu.missions, enCours: null }; // sa partie n'existe plus, même si l'écriture échoue
+            },
+        });
+    } catch (e) {
+        jeu.remise = false;
+        sauver(); // réponse perdue en route : la ville a pu être effacée quand même
+        majBandeau();
+        throw e;
+    }
+    jeu.remise = false;
+}
+
+/** Ville effacée : écran de chargement et choix du niveau, comme à la première visite. */
+function villeRecommencee() {
+    quitterLaScene();
+    Object.assign(jeu, villeNeuve(jeu), {
+        repriseSeul: 0, reprise: false, interrompue: null, niveauFixe: false, bilanVu: false, photo: null, suivant: null,
+    });
+    jeu.conseils.objet = null;
+    Object.assign(jeu.compagnon, { reste: null, detour: veilleDetour(), aide: suiviAide() });
+    jouerAuNiveau(niveauDeDepart(jeu.niveaux.proposes, null));
+    annoncer('Ville effacée. Ton voyage recommence.');
+    chargerDestination();
+}
+
+/** Menu ; `retour` : bouton d'où l'on revient ('tutoriel' ou 'ville'), ou null. */
+function menu({ retour = null } = {}) {
     if (panneauOuvert()) return;
     avantPanneau();
     const avant = jeu.options;
@@ -2741,6 +2813,7 @@ function menu({ retour = false } = {}) {
         surRejouer: finAProposer() ? finDuVoyage : null, // #503 : voyage fini seul, le panneau de fin y revient
         surQuitterGroupe: enGroupe() ? quitterGroupe : null, // #532 : sortie du groupe pendant le voyage
         surRevoir: ecransIci(ici())[monAppareil()].length ? revoirTutoriel : null,
+        recommencer: villeARecommencer(),
         conseils: Object.keys(MOMENTS).some(texteConseil),
         retour,
         surChanger: (options) => {

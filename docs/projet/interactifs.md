@@ -1899,6 +1899,10 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Niveau précédent fini (#695)** : dans la même ville, il ouvre tous les quartiers du niveau joué (`ouvreApres` ne ferme plus rien) ; à
   plusieurs, d'après les missions de l'équipe dans la partie. Une phrase le dit à l'arrivée, et le carnet montre une ligne par niveau
   (« Découverte 2/2 », « Explorateur 0/4 »). Tests : `tests/fin-niveau.test.js`. Manifeste 0.99.0. **Socle : rien.**
+- **Recommencer cette ville (#696)** : bouton du menu, confirmé dans un panneau. Efface la progression de la ville ouverte (tous niveaux) dans
+  `api.memoire`, ou dans l'attente de l'onglet sans joueur ; autres villes, réglages, XP et médailles gardés. Absent à plusieurs et sur un
+  appareil partagé. Une mission refaite rapporte à nouveau ses XP (nouvelle partie). Tests : `tests/recommencer.test.js`. Manifeste 0.100.0.
+  **Socle : rien.**
 - **Lou en équipe (#691)** : à plusieurs, chaque joueur a sa Lou, sur son écran seulement. L'objet trouvé, le lieu vu ou l'objet refusé pour
   l'étape en cours est dans l'état partagé (`trouve`) : l'objectif avance chez tous, et Lou dit grâce à qui. Elle se tait pendant un message
   vocal ou un vote, donne les indices de l'équipe au même prix, et il n'y en a qu'une sur la photo. Coéquipiers allégés dans les crans
