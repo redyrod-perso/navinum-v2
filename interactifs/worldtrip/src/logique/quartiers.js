@@ -211,14 +211,16 @@ export function planAffichage(quartiers, voulus, prets, montres, ici) {
  * Quartiers éloignés (#683) : corrige le plan d'affichage `p` (planAffichage(), qui les a mis en allégé) pour ceux de `loin`
  * (à montrer en détail sans que le joueur en soit proche). Détail prêt : montré, et son allégé n'est plus demandé. Sinon l'allégé
  * reste, et `p.fond` nomme le quartier dont charger le détail : un seul, le plus proche de `position`, et seulement quand rien
- * d'autre ne se charge (`occupe`) ni n'est demandé ; null sinon.
+ * d'autre ne se charge (`occupe`) ni n'est demandé ; null sinon. `prets[id].echec` : { detail, allege } vrais si leur chargement vient
+ * d'échouer (nouvel essai plus tard) : ce quartier laisse passer les suivants.
  */
 export function ajouterLointain(p, quartiers, loin, prets, position, occupe = false) {
     const montrer = { ...p.montrer };
     const pret = (id) => loin.has(id) && prets[id]?.detail;
     for (const { id } of quartiers) if (pret(id)) montrer[id] = 'detail';
     const charger = p.charger.filter(([id, version]) => version === 'detail' || !pret(id));
-    const manquants = occupe || charger.length ? [] : quartiers.filter((q) => loin.has(q.id) && !prets[q.id]?.detail);
+    const demande = charger.some(([id, version]) => !prets[id]?.echec?.[version]);
+    const manquants = occupe || demande ? [] : quartiers.filter((q) => loin.has(q.id) && !prets[q.id]?.detail && !prets[q.id]?.echec?.detail);
     const fond = manquants.map((q) => ({ id: q.id, d: distanceQuartier(q, position) })).sort((a, b) => a.d - b.d)[0]?.id ?? null;
     return { ...p, montrer, charger, fond };
 }

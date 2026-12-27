@@ -628,10 +628,11 @@ export async function creerMonde(canvas, {
     };
     /** Après un échec de chargement, nouvel essai au bout de ESSAI ms. */
     const ESSAI = 10000;
+    const vientDEchouer = (d, version, maintenant) => maintenant - (d.echec[version] ?? -Infinity) < ESSAI;
     let arrete = false;
     const lancer = (q, version, maintenant) => {
         const d = decorQuartiers[q.id];
-        if (d.charge[version] || maintenant - (d.echec[version] ?? -Infinity) < ESSAI) return;
+        if (d.charge[version] || vientDEchouer(d, version, maintenant)) return;
         const suivi = { recus: 0, total: 0 };
         d.charge[version] = suivi;
         LoadAssetContainerAsync(urlVersion(q, version), scene, {
@@ -670,7 +671,10 @@ export async function creerMonde(canvas, {
         const montres = {};
         for (const q of quartiers) {
             const d = decorQuartiers[q.id];
-            prets[q.id] = { detail: Boolean(d.detail), allege: Boolean(d.allege) };
+            prets[q.id] = {
+                detail: Boolean(d.detail), allege: Boolean(d.allege),
+                echec: { detail: vientDEchouer(d, 'detail', maintenant), allege: vientDEchouer(d, 'allege', maintenant) },
+            };
             montres[q.id] = d.montre;
         }
         debutLointain ??= maintenant + DELAI_LOINTAIN;

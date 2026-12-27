@@ -1178,8 +1178,8 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
   détaillés, texture à transparence calculée au chargement). Autres crans : l'eau du modèle, écume cachée. Mouvements
   réduits : vagues figées.
 - **Ambiances de lumière** (`src/logique/ambiance.js`) déclarées par le plan de la scène (`ambiances`, `ambiance` par
-  défaut) : `apres-midi` (fin d'après-midi chaude, défaut), `midi` (réglages des parties 1 et 2), `matin` (matin
-  brumeux), et `matin-rasant` depuis #680 (« Lumière du matin » plus bas). Chacune règle le soleil (direction, couleur, intensité), les lumières hémisphérique et d'environnement, le
+  défaut) : `apres-midi` (fin d'après-midi chaude, défaut jusqu'à #680), `midi` (réglages des parties 1 et 2), `matin` (matin
+  brumeux), et `matin-rasant` depuis #680, défaut des trois villes de 1880 (« Lumière du matin » plus bas). Chacune règle le soleil (direction, couleur, intensité), les lumières hémisphérique et d'environnement, le
   ciel (couleur ou teinte, clarté de l'horizon, nuages, #616), la brume (début), l'obscurité des ombres et la
   correction tonale. Recette : `?ambiance=matin` (absent en temps normal ; nom inconnu → défaut). Une scène sans
   ambiance garde les réglages neutres d'avant. Valeurs bornées à la lecture.
@@ -3265,6 +3265,7 @@ fenêtres de l'autre rive.
   secondes après l'entrée, les modèles détaillés arrivent un par un, du plus proche au plus lointain (`ajouterLointain()`,
   `src/logique/quartiers.js`), et seulement quand rien d'autre ne se charge. Leurs matières se compilent quelques maillages par image. Un quartier
   que la brume voile reste allégé.
+  Un fichier absent ne bloque pas les suivants : il est redemandé dix secondes plus tard (0.107.1).
 - **Si l'image ralentit** (moins de 28 i/s pendant 3 s), ce détail part le premier, avant le post-traitement et les crans, même en réglage manuel ;
   sa mémoire est rendue et il ne revient plus (`surveillerDebit()`, `libererDetail()`).
 - **Téléphone** (« basse ») : brume repoussée, détail au loin prévu mais éteint. Pour l'essayer : `?lointain=1`, avec `?ips` pour voir le débit.
@@ -3310,8 +3311,8 @@ halles de Noailles : 51 à 54 i/s, comme avant (50 à 57), 1 % le plus lent à 2
 
 ## Lumière du matin (#680)
 
-Suite de l'essai « musée » (#672). Une ambiance de plus, `matin-rasant` (« Matin rasant »), dans les trois villes de 1880. **La fin d'après-midi reste
-celle par défaut** ; le porteur choisit ville par ville. Pas de choix dans le menu. Pour l'essayer : `?ambiance=matin-rasant`.
+Suite de l'essai « musée » (#672). Une ambiance de plus, `matin-rasant` (« Matin rasant »), dans les trois villes de 1880. **C'est la lumière
+par défaut des trois** (choix du porteur, 27/12, manifeste 0.107.2). Pas de choix dans le menu. La fin d'après-midi reste dans les plans : `?ambiance=apres-midi`.
 
 - **Soleil bas et chaud, propre à chaque ville** : sa place dans le ciel est réelle à cette latitude (vérifié par un test).
 
@@ -3323,10 +3324,10 @@ celle par défaut** ; le porteur choisit ville par ville. Pas de choix dans le m
 
 - **Façades à l'ombre lisibles** : l'essai les laissait presque noires dans le jeu. Plus de lumière diffuse (`hemisphere` 0,65 et `environnement` 1,3 ;
   0,32 et 0,95 dans l'essai) et un contraste de 1,12. Les ombres portées restent nettes (`obscurite` 0,12).
-- **Pour l'adopter dans une ville** : `"ambiance": "matin-rasant"` dans son plan, et rien d'autre. La photo souvenir y trouve sa place près de chaque
-  emplacement (testé).
+- **Pour changer la lumière d'une ville** : `ambiance` de son plan, la valeur attendue dans `tests/ambiance.test.js`, puis version et build. La photo
+  souvenir trouve sa place près de chaque emplacement avec les deux lumières (testé). Les mesures plus anciennes de ce fichier ont été faites l'après-midi.
 - **Build** : seules les ambiances propres à une ville y sont en plus ; les communes ne sont gardées qu'une fois (`vite.config.js`).
-- **Tests** : `tests/ambiance.test.js`, `tests/photo.test.js`, `tests/sequence.test.js`. Manifeste **0.107.0**. Socle et librairie : rien.
+- **Tests** : `tests/ambiance.test.js`, `tests/photo.test.js`, `tests/sequence.test.js`. Manifeste **0.107.0**, puis **0.107.2** (par défaut). Socle et librairie : rien.
 
 Mesures du 27/12 (`parcours.mjs --angle gl --mesure 4 --libre --ambiance …`, carte intégrée Intel, 1920 × 1080, « haute »), deux passages de chaque
 lumière en alternance, fin d'après-midi → matin rasant : aucun écart au-delà de celui de deux passages identiques.

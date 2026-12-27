@@ -8,13 +8,13 @@ import { CRANS, DEBUT_BRUME, decalageBrume, reculMaximal, reculNet } from '../sr
 const lirePlan = (ville) => JSON.parse(readFileSync(new URL(`../src/scenes/${ville}/plan.json`, import.meta.url)));
 const marseille = lirePlan('marseille');
 
-test('ambiances de Marseille : quatre, déclarées par la configuration, « apres-midi » par défaut', () => {
+test('ambiances de Marseille : quatre, déclarées par la configuration, « matin-rasant » par défaut (#680)', () => {
     assert.deepEqual(Object.keys(marseille.ambiances), ['apres-midi', 'midi', 'matin', 'matin-rasant']);
-    assert.equal(choisirAmbiance(marseille).nom, 'apres-midi');
+    assert.equal(choisirAmbiance(marseille).nom, 'matin-rasant');
     assert.equal(choisirAmbiance(marseille, 'matin').nom, 'matin');
     // `?ambiance=` inconnue : celle par défaut (pas d'erreur)
-    assert.equal(choisirAmbiance(marseille, 'nuit').nom, 'apres-midi');
-    assert.equal(choisirAmbiance(marseille, 'constructor').nom, 'apres-midi');
+    assert.equal(choisirAmbiance(marseille, 'nuit').nom, 'matin-rasant');
+    assert.equal(choisirAmbiance(marseille, 'constructor').nom, 'matin-rasant');
     // Chaque ambiance déclarée est complète telle quelle (aucune valeur ramenée aux bornes ni remplacée)
     for (const [nom, a] of Object.entries(marseille.ambiances)) {
         const lue = lireAmbiance(nom, a);
@@ -97,10 +97,11 @@ test('brume plus proche (matin) : le recul net raccourcit, la brume recule davan
 const VILLES = { bordeaux: 44.84, marseille: 43.3, nantes: 47.22 };
 const rad = Math.PI / 180;
 
-test('« Matin rasant » (#680) : déclaré dans les trois villes, l\'après-midi reste l\'ambiance par défaut', () => {
+test('« Matin rasant » (#680) : l\'ambiance par défaut des trois villes, l\'après-midi reste disponible', () => {
     for (const ville of Object.keys(VILLES)) {
         const plan = lirePlan(ville);
-        assert.equal(choisirAmbiance(plan).nom, 'apres-midi', ville);
+        assert.equal(choisirAmbiance(plan).nom, 'matin-rasant', ville);
+        assert.equal(choisirAmbiance(plan, 'apres-midi').nom, 'apres-midi', ville);
         const lue = choisirAmbiance(plan, 'matin-rasant');
         const { titre, ...a } = plan.ambiances['matin-rasant'];
         assert.equal(titre, 'Matin rasant');
@@ -109,7 +110,7 @@ test('« Matin rasant » (#680) : déclaré dans les trois villes, l\'après-mid
         for (const cle of ['hemisphere', 'environnement', 'brume', 'ombres', 'tons']) assert.deepEqual(lue[cle], a[cle], `${ville}, ${cle}`);
         assert.equal(lue.soleil.intensite, a.soleil.intensite);
         // Une façade à l'ombre reste lisible : au moins autant de lumière diffuse que l'après-midi
-        const jour = choisirAmbiance(plan);
+        const jour = choisirAmbiance(plan, 'apres-midi');
         assert.ok(lue.hemisphere >= jour.hemisphere && lue.environnement >= jour.environnement, ville);
     }
 });
