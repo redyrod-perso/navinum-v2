@@ -844,7 +844,8 @@ await api.memoire.ecrire({ niveau: niveauPerdu, record: Math.max(memoire.record,
 await api.memoire.effacer();                       // recommencer de zéro
 ```
 
-- Un **objet JSON de 4 Ko au plus** (sinon erreur `VALIDATION`) ; `ecrire()` remplace l'état en entier.
+- Un **objet JSON de 32 Ko au plus** (32 768 octets, 4 Ko avant la 0.112.0 ; sinon erreur `VALIDATION`, et l'état d'avant est gardé) ;
+  `ecrire()` remplace l'état en entier. Il reste un **petit état**, pas un stockage de contenu.
 - Navinum n'en lit pas le contenu ; il est exporté et effacé avec les données du joueur (RGPD).
 - Sans joueur connecté : `lire()` rend `null`, `ecrire()` n'enregistre rien et rend `null`.
 - En attendant un joueur (0.104.0) : `mettreEnAttente(etat)` garde l'état dans l'onglet, `attente()` le rend (rechargement, retour de
@@ -877,7 +878,7 @@ await api.dejaVu.effacer();                         // « Revoir l'aide »
   joueur qui s'y connecte ensuite, 0.104.0).
 - **Jamais bloquant** : rien ne rejette. Réseau en erreur, ou plus de 2 s d'attente : `vu()` rend `false`, l'écran se
   montre. `marquer()` et `effacer()` rendent `false` si Navinum n'a rien enregistré ; repris à l'écriture suivante.
-- 1 Ko de clés au plus, pris sur les 4 Ko de la mémoire : au-delà, les plus anciennes sont oubliées. L'état du jeu
+- 1 Ko de clés au plus, pris sur les 32 Ko de la mémoire : au-delà, les plus anciennes sont oubliées. L'état du jeu
   passe avant les clés vues.
 
 ---

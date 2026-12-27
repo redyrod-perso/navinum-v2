@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { lireVoyage } from '../src/logique/voyage.js';
-import { lireMemoire, memoireAEcrire, OPTIONS_PAR_DEFAUT } from '../src/logique/carnet.js';
+import { lireMemoire, memoireAEcrire, OPTIONS_PAR_DEFAUT, TAILLE_MEMOIRE } from '../src/logique/carnet.js';
 import {
     REACTION_COLLECTE, choixEssaye, cleEpreuve, etapeDeLaPartie, etapeReussie, indiceRevele, lieuDeLEtape,
     RAYON_RECHERCHE, marquesDeMission, missionAcceptee, missionAuPoint, missionDeLaPartie, missionReussie, missionsDuCarnet, missionsDuVoyage,
@@ -192,7 +192,7 @@ test('mémoire sous 4 Ko avec 3 destinations pleines et toutes leurs missions r�
     };
     const carnet = { lieux: voyage.map((d) => `${d.rang}/${d.scene.id}`), objets: [] };
     const ecrit = memoireAEcrire({ carnet, destination: 2, options: OPTIONS_PAR_DEFAUT, missions, voyage });
-    assert.ok(tailleJson(ecrit) <= 4096, `${tailleJson(ecrit)} octets`);
+    assert.ok(tailleJson(ecrit) <= TAILLE_MEMOIRE, `${tailleJson(ecrit)} octets`);
     const relu = lireMemoire(JSON.parse(JSON.stringify(ecrit)), voyage).missions;
     assert.deepEqual(relu.reussies.map((r) => [r.id, r.i]), toutes.slice(0, 8).map((m) => [m.id, 3]), 'toutes les réussites restent');
     assert.equal(relu.enCours.id, toutes[8].id);

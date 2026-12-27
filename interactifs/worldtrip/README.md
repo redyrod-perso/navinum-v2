@@ -79,7 +79,7 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
 - **Menu** (**Échap** ou bouton) : qualité (Auto, Basse, Haute), vitesse de la caméra (1 à 5), inverser l'axe vertical,
   réduire les mouvements (coché d'office si l'appareil le demande), couleur du personnage (les 6 `--nv-joueur-*`),
   aide (commandes au clavier et au doigt), « Recommencer cette ville » (#696), « Reprendre ». Chaque réglage s'applique aussitôt.
-- **Mémoire du joueur** (`api.memoire`, 4 Ko au plus) : **version 7** depuis #694 (progression ville par ville, voir « Mémoire ville par
+- **Mémoire du joueur** (`api.memoire`, 32 Ko au plus) : **version 7** depuis #694 (progression ville par ville, voir « Mémoire ville par
   ville ») ; version 6 depuis #574 (dernier niveau joué) ; version 5 depuis #492 (lieux découverts de la carte ; version 4
   depuis #484, version 3 depuis #392, voir « Lot 3, partie 1/2 »), `options: { qualite, sensibilite, inverser, reduit, couleur, parleSeul, touchesVues }` (`touchesVues`, #513 : rappel des touches déjà montré déplié), relue et vérifiée au chargement (`src/logique/carnet.js`), écrite à
   chaque objet ramassé et à la fermeture du menu. **Sans joueur**, elle
@@ -256,7 +256,7 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
 - **Mémoire** (version 3) : `missions: { reussies: [{ id, i, e, x }], enCours: { id, etape, essais, indices, e, n } }` (`x` : XP gagnés, partie 2 ; un essai de collecte : l'emplacement de l'objet donné) :
   missions réussies (indices demandés, explications découvertes), mission en cours (choix déjà essayés et indices
   révélés de l'étape en cours, explications déjà vues, indices demandés). Mesurée comme Navinum (JSON de PHP, accents
-  échappés : `tailleJson()`) et gardée sous 3 000 octets depuis #581 (1 Ko pour les écrans déjà vus) : les plus vieilles explications cèdent la place, les
+  échappés : `tailleJson()`) et gardée sous 24 000 octets (#700 ; le reste est à la librairie, dont les écrans déjà vus) : les plus vieilles explications cèdent la place, les
   réussites restent (test avec 3 destinations pleines, 9 missions de 5 étapes).
 - **Reprise** : une page rechargée revient dans la partie (`partie.reprendre()`, `x-navinum.retour.delai` : 900 s ; `retour.inactivite` : 900 s, retour toujours silencieux, la mission reprend sans passer par l’écran « Reprendre / Nouvelle partie » de #540),
   à l'étape donnée par le score. Partie finie entre-temps : la mission est réussie ; délai passé : elle reprend au
@@ -2420,7 +2420,7 @@ Des écrans courts, lus pendant que la destination charge (maquette de #531) : t
   (`tuto:lieu:<scène>`), les commandes une fois pour tout le jeu, clavier et toucher ensemble (`tuto:commandes`), les écrans à
   plusieurs à la première partie à plusieurs (`tuto:plusieurs`). Sans joueur (borne) : à chaque ouverture de la page. Fermé par
   un chargement en échec, il revient à la fois suivante.
-- **Place gardée** : le jeu borne sa mémoire à 3 000 octets (`TAILLE_MEMOIRE`, src/logique/carnet.js) et laisse 1 Ko à ces clés. Un
+- **Place gardée** : le jeu borne sa mémoire à 24 000 octets (`TAILLE_MEMOIRE`, src/logique/carnet.js), sur 32 768 : 1 Ko au moins reste à ces clés. Un
   carnet au-delà perd d'abord les plus anciennes explications de missions, dans les villes non ouvertes en premier (#694).
 - **Écran de chargement** : coche « Tutoriel lu » (pas après « Passer »), lien « Revoir le tutoriel » (tous les écrans).
 - **À plusieurs**, chacun entre dès qu'il a fini ; l'hôte peut choisir le niveau et entrer pendant que les autres lisent. Une
@@ -3160,10 +3160,10 @@ comme ceux de la nouvelle.
   changer la liste de ses destinations dans l'admin en fait donc un nouveau voyage.
 - **Les autres villes** passent de `lireMemoire()` à `memoireAEcrire()` sans être lues (`autresVilles`) : même absentes de la configuration, elles
   sont réécrites telles quelles. Tout code qui écrit la mémoire doit les redonner.
-- **Taille** (`borner()`) : au-delà de 3 000 octets, les explications des missions cèdent la place, les plus anciennes d'abord, dans les
-  villes non ouvertes puis dans la ville ouverte ; jamais une réussite. Mesuré le 27/12/2026, tout fini aux deux niveaux, sans explication :
-  Marseille, Bordeaux et Nantes 2 214 octets ; les cinq villes du jeu de données 2 749. Une grande ville prend environ
-  650 octets : **une quatrième demandera de la place** (objets en masque de bits, par exemple).
+- **Taille** (`borner()`) : au-delà de 24 000 octets (`TAILLE_MEMOIRE`, 3 000 avant #700), les explications des missions cèdent la place, les
+  plus anciennes d'abord, dans les villes non ouvertes puis dans la ville ouverte ; jamais une réussite. Mesuré le 27/12/2026, tout fini aux
+  deux niveaux, **avec toutes les explications** : Marseille, Bordeaux et Nantes 9 165 octets ; les cinq villes du jeu de données 10 652 ;
+  avec une ville de plus de la taille de Nantes 14 449 (`tests/memoire-villes.test.js`). Une grande ville prend environ 3 800 octets.
 - **Mémoire d'avant** : attribuée à la ville que ses lieux visités désignent, même si une autre est ouverte ; ignorée si aucune n'est connue.
   Ce que l'ancienne version avait déjà effacé ne revient pas.
 - **Mission en cours** : tant que sa partie existe, ouvrir une autre ville ramène le joueur dans celle de la mission (`AUTRE_ETAPE`, librairie).

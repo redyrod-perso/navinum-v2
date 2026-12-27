@@ -1,5 +1,5 @@
 /*
- * Carnet de voyage et réglages du joueur, gardés par `api.memoire` (un objet JSON de 4 Ko au plus, propre au joueur et
+ * Carnet de voyage et réglages du joueur, gardés par `api.memoire` (un objet JSON de 32 Ko au plus, propre au joueur et
  * à l'interactif). Sans DOM (testé par `npm test`). La mémoire lue vient de Navinum : tout est revérifié, une valeur
  * inconnue ou abîmée est ignorée.
  *
@@ -41,10 +41,10 @@ export const VERSION = 7;
 /** Versions d'une seule ville, relues comme la dernière (ce qui leur manque prend sa valeur par défaut). */
 const UNE_VILLE = [2, 3, 4, 5, 6];
 /**
- * Taille gardée sous la limite de Navinum (4 096 octets de JSON) : 1 Ko reste aux écrans déjà vus (`api.dejaVu`, #581),
- * sinon un joueur au carnet bien rempli reverrait le tutoriel à chaque visite.
+ * Taille gardée sous la limite de Navinum (32 768 octets de JSON, #700) : le reste est à la librairie, dont 1 Ko aux écrans déjà vus
+ * (`api.dejaVu`, #581), sinon un joueur au carnet bien rempli reverrait le tutoriel à chaque visite.
  */
-export const TAILLE_MEMOIRE = 3000;
+export const TAILLE_MEMOIRE = 24000;
 /** Version 1 : le marché et ses deux objets, aux emplacements du lot 1. */
 const LOT1 = { lieu: 'marche', objets: { objet1: 'devant-citrons', objet2: 'pres-fontaine' } };
 export const SENSIBILITES = [1, 2, 3, 4, 5];

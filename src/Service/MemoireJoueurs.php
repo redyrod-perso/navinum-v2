@@ -13,8 +13,8 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final class MemoireJoueurs
 {
-    /** Taille maximale de l'état, en octets de JSON (connue aussi de la librairie, DejaVu.js : à changer ensemble). */
-    public const TAILLE_MAX = 4096;
+    /** Taille maximale de l'état, en octets de JSON (32 Ko, #700 ; connue aussi de la librairie, DejaVu.js : à changer ensemble). */
+    public const TAILLE_MAX = 32768;
 
     public function __construct(private readonly EntityManagerInterface $em)
     {

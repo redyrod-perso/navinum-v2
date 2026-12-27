@@ -231,7 +231,7 @@ function ligneMission(m) {
     const bilan = [m.xp ? `+${m.xp} XP` : null, m.indices ? `${m.indices} indice${m.indices > 1 ? 's' : ''}` : 'sans indice'].filter(Boolean).join(' · ');
     return el('li', { class: 'wt-carnet__mission wt-carnet__mission--reussie' },
         el('p', { class: 'wt-carnet__mission-titre' }, m.titre, el('span', { class: 'nv-petit nv-doux' }, ` · réussie · ${bilan}`)),
-        // Explications retirées de la mémoire (4 Ko, les plus anciennes d'abord) : la réussite seule, sans liste vide
+        // Explications retirées de la mémoire (borner(), les plus anciennes d'abord) : la réussite seule, sans liste vide
         m.explications.length ? el('details', { class: 'wt-carnet__apprises' },
             el('summary', {}, `Choses apprises (${m.explications.length})`),
             el('ul', {}, m.explications.map((t) => el('li', {}, t)))) : null);

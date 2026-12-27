@@ -1026,7 +1026,8 @@ await api.memoire.ecrire({ niveau: niveauPerdu, record: Math.max(memoire.record,
 await api.memoire.effacer();                       // recommencer de zéro
 </code></pre>
 <ul>
-<li>Un <strong>objet JSON de 4 Ko au plus</strong> (sinon erreur <code>VALIDATION</code>) ; <code>ecrire()</code> remplace l'état en entier.</li>
+<li>Un <strong>objet JSON de 32 Ko au plus</strong> (32 768 octets, 4 Ko avant la 0.112.0 ; sinon erreur <code>VALIDATION</code>, et l'état d'avant est gardé) ;
+<code>ecrire()</code> remplace l'état en entier. Il reste un <strong>petit état</strong>, pas un stockage de contenu.</li>
 <li>Navinum n'en lit pas le contenu ; il est exporté et effacé avec les données du joueur (RGPD).</li>
 <li>Sans joueur connecté : <code>lire()</code> rend <code>null</code>, <code>ecrire()</code> n'enregistre rien et rend <code>null</code>.</li>
 <li>En attendant un joueur (0.104.0) : <code>mettreEnAttente(etat)</code> garde l'état dans l'onglet, <code>attente()</code> le rend (rechargement, retour de
@@ -1056,7 +1057,7 @@ la rend pas, <code>ecrire()</code> la garde, <code>api.memoire.effacer()</code> 
 joueur qui s'y connecte ensuite, 0.104.0).</li>
 <li><strong>Jamais bloquant</strong> : rien ne rejette. Réseau en erreur, ou plus de 2 s d'attente : <code>vu()</code> rend <code>false</code>, l'écran se
 montre. <code>marquer()</code> et <code>effacer()</code> rendent <code>false</code> si Navinum n'a rien enregistré ; repris à l'écriture suivante.</li>
-<li>1 Ko de clés au plus, pris sur les 4 Ko de la mémoire : au-delà, les plus anciennes sont oubliées. L'état du jeu
+<li>1 Ko de clés au plus, pris sur les 32 Ko de la mémoire : au-delà, les plus anciennes sont oubliées. L'état du jeu
 passe avant les clés vues.</li>
 </ul>
 <hr>

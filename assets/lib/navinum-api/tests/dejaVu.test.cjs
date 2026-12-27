@@ -14,7 +14,7 @@ const MEMOIRE = '/api/visiteur/moi/memoire/i1';
 const JOUEURS = { Léa: 'v1', Tom: 'v2' };
 
 /**
- * Navinum simulé : une mémoire par jeton, remplacée en entier par PUT et limitée à 4 Ko comme sur le serveur.
+ * Navinum simulé : une mémoire par jeton, remplacée en entier par PUT et limitée à 32 Ko comme sur le serveur.
  * `panne(appel)` rend une erreur à lever, une réponse, ou rien ; `delai` : attente de chaque réponse (ms).
  */
 function serveur({ memoires = {}, panne = () => null, delai = 0 } = {}) {
@@ -39,7 +39,7 @@ function serveur({ memoires = {}, panne = () => null, delai = 0 } = {}) {
         if (erreur) return reponse(erreur.status, erreur.body);
         if (method === 'PUT') {
             const taille = JSON.stringify(corps.etat).replace(/[^\x00-\x7f]/g, '\\u0000').replace(/\//g, '\\/').length;
-            if (taille > 4096) return reponse(400, { error: 'trop gros', code: 'VALIDATION' });
+            if (taille > 32768) return reponse(400, { error: 'trop gros', code: 'VALIDATION' });
             etat.memoires[jeton] = corps.etat;
         }
         if (method === 'DELETE') { delete etat.memoires[jeton]; return reponse(204, ''); }
@@ -251,7 +251,7 @@ test('déjà vu : Navinum trop lent, l’écran se montre au bout de 2 s ; la r�
 });
 
 test('déjà vu : mémoire pleine, l’état du jeu passe avant', async () => {
-    const plein = { texte: 'x'.repeat(4080) }; // 4 093 octets
+    const plein = { texte: 'x'.repeat(32752) }; // 32 765 octets
     const s = serveur({ memoires: { 'nvv2.v1': plein } });
     const api = await page();
     assert.equal(await api.dejaVu.marquer('aide'), false);
@@ -260,9 +260,9 @@ test('déjà vu : mémoire pleine, l’état du jeu passe avant', async () => {
 
     await api.memoire.ecrire({ niveau: 1 });
     assert.deepEqual(s.memoires['nvv2.v1'], { niveau: 1, _dejaVu: ['aide'] }, 'gardée dès qu’il y a la place');
-    await api.memoire.ecrire({ texte: 'é/'.repeat(510) }); // 8 octets par « é/ » pour le serveur
-    assert.deepEqual(s.memoires['nvv2.v1'], { texte: 'é/'.repeat(510) }, 'l’écriture du jeu réussit');
-    await assert.rejects(api.memoire.ecrire({ texte: 'x'.repeat(4096) }), (e) => e.code === 'VALIDATION');
+    await api.memoire.ecrire({ texte: 'é/'.repeat(4094) }); // 8 octets par « é/ » pour le serveur
+    assert.deepEqual(s.memoires['nvv2.v1'], { texte: 'é/'.repeat(4094) }, 'l’écriture du jeu réussit');
+    await assert.rejects(api.memoire.ecrire({ texte: 'x'.repeat(32768) }), (e) => e.code === 'VALIDATION');
 });
 
 test('déjà vu : au-delà de 1 Ko, les clés les plus anciennes sont oubliées', async () => {

@@ -176,7 +176,7 @@ export class VisiteurAPI extends BaseResource {
      * Remplace la mémoire du joueur pour un interactif : `PUT /api/visiteur/moi/memoire/{interactif}`.
      * @param {string} token
      * @param {string} interactif
-     * @param {Object} etat - Objet JSON, 4 Ko au plus
+     * @param {Object} etat - Objet JSON, 32 Ko au plus
      * @param {Object} [options]
      * @param {boolean} [options.keepalive=false] - Page cachée ou quittée : la requête part même si la page disparaît
      * @returns {Promise<{etat: Object, modifieeLe: string}>}

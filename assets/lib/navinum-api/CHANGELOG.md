@@ -7,6 +7,12 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.112.0] - 2026-12-27
+
+### Changed
+- **Mémoire du joueur : 32 Ko au plus** (32 768 octets de JSON) au lieu de 4 (#700), pour les jeux à plusieurs contenus. Elle reste un petit
+  état, pas un stockage de contenu. Au-delà : `VALIDATION`, l'état d'avant est gardé. Les clés de `api.dejaVu` restent à 1 Ko, pris sur ces 32 Ko.
+
 ## [0.111.1] - 2026-12-27
 
 ### Fixed

@@ -91,7 +91,7 @@
 
 - Entité `MemoireJoueur` (visiteur, interactif, `etat` JSON ; une par couple), service `App\Service\MemoireJoueurs`,
   routes `GET|PUT|DELETE /api/visiteur/moi/memoire/{interactif}` (Bearer, toujours le visiteur du jeton ;
-  `NON_IDENTIFIE`, `INTROUVABLE`, `VALIDATION`). Objet JSON de 4 Ko au plus, remplacé en entier ; Navinum n'en lit
+  `NON_IDENTIFIE`, `INTROUVABLE`, `VALIDATION`). Objet JSON de 32 Ko au plus (`MemoireJoueurs::TAILLE_MAX`, 4 Ko avant #700), remplacé en entier ; Navinum n'en lit
   pas le contenu (socle générique). Librairie : `api.memoire`.
 - Écrans déjà vus (`api.dejaVu`, #579) : rangés par la librairie dans ce même `etat`, sous la clé réservée `_dejaVu`
   (liste de textes, 1 Ko au plus) ; aucune route ni règle côté serveur. Ils sont donc dans l'export RGPD.

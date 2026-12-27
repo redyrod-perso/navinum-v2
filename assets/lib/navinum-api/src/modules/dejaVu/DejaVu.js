@@ -1,7 +1,7 @@
 /** Clé réservée de la mémoire du joueur où sont gardées les clés vues ; `api.memoire` ne la montre jamais au jeu. */
 const CLE_RESERVEE = '_dejaVu';
 /** Taille maximale de la mémoire du joueur, en octets de JSON (`App\Service\MemoireJoueurs::TAILLE_MAX`). */
-const TAILLE_MEMOIRE = 4096;
+const TAILLE_MEMOIRE = 32768;
 /** Place maximale des clés vues dans cette mémoire : au-delà, les plus anciennes sont oubliées. */
 const TAILLE_VUS = 1024;
 /** Attente maximale de la première lecture par `vu()` (ms) : ensuite, l'écran se montre. */
@@ -22,7 +22,7 @@ function octets(valeur) {
  *   connecte ensuite dans la même page les garde (#677), sauf sur un écran du musée.
  * - **Jamais bloquant** : aucune de ces méthodes ne rejette. Réseau en erreur ou trop lent (2 s) : `vu()` rend `false`,
  *   l'écran se montre. Une clé marquée est vue aussitôt dans la page, puis renvoyée à l'écriture suivante si besoin.
- * - 1 Ko de clés au plus, pris sur les 4 Ko de la mémoire du joueur : au-delà, les plus anciennes sont oubliées. Si le
+ * - 1 Ko de clés au plus, pris sur les 32 Ko de la mémoire du joueur : au-delà, les plus anciennes sont oubliées. Si le
  *   jeu remplit sa mémoire, son état passe avant les clés vues.
  *
  * @example

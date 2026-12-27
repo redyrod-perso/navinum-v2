@@ -1463,7 +1463,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   `partage: true`, `indices.equipe`, `revele: ["solution", "explication"]` ; seul, une équipe d'un, rien ne change). Le jeu vise l'étape en cours (`verifier(…, { element })`) ; l'étape en cours est le score de la partie.
   Une réponse fausse est grisée et le PNJ réagit ; « Indice » révèle le suivant. Bandeau de mission dans le HUD (titre,
   « Étape 2/3 », barre par étape, consigne), replié en pastille en paysage court. Mémoire **version 3** (missions
-  réussies, explications découvertes, mission en cours avec ses choix essayés et ses indices ; sous 4 Ko, les plus
+  réussies, explications découvertes, mission en cours avec ses choix essayés et ses indices ; au-delà de `TAILLE_MEMOIRE`, les plus
   vieilles explications cèdent la place). Une page rechargée revient dans la mission (`partie.reprendre()`,
   `x-navinum.retour.delai` 900 s) ; au-delà, la mission reprend au début. **Socle : rien de nouveau** (épreuve
   existante). Le manifeste étant public, la mission d'exemple de Rosa (un quiz, un dialogue) est dans le jeu de données
@@ -1862,7 +1862,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Tutoriel, partie 2/2 (#581)** : tutoriel, puis niveau, puis « Entrer ». Chaque écran se montre une fois par joueur
   (`api.dejaVu`, premier jeu à l'employer) : « Ta mission » par scène, les commandes pour tout le jeu, « À plusieurs » à la première
   partie à plusieurs. « Revoir le tutoriel » sur l'écran de chargement. À plusieurs, personne n'attend : une ligne dit qui lit et qui
-  est déjà sur place (signal éphémère `lecture`). Mémoire du jeu bornée à 3 000 octets pour laisser 1 Ko aux écrans vus. Captures et
+  est déjà sur place (signal éphémère `lecture`). Mémoire du jeu bornée à 24 000 octets (#700) : il reste de la place aux écrans vus. Captures et
   portraits livrés avec le jeu (`outils/portraits/`). Tests : `tests/tutoriel.test.js`, `tests/lecture.test.js`. Manifeste 0.60.0.
   **Socle : rien.**
 - **Conseils dans le jeu (#582)** : trois bulles, la première fois seulement (premier habitant à portée, première mission, premier objet),
