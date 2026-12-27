@@ -17,10 +17,10 @@ export function rayonDisque(maillages) {
 }
 
 /**
- * `sol(x, z)` : altitude du sol, `affiche(x, z)` : celle du sol dessiné ; `porteurs()` : [{ racine, rayon, estompe? }] ; `support()` : { pente, angle } du véhicule,
+ * `sol(x, z)` : altitude du sol dessiné ; `porteurs()` : [{ racine, rayon, estompe? }] ; `support()` : { pente, angle } du véhicule,
  * ou null. Les ombres se posent juste avant chaque image, sous les seuls personnages affichés. Rend { maillage, montrer(oui) }.
  */
-export function creerOmbresDouces(scene, { sol, affiche = sol, porteurs, support = () => null }) {
+export function creerOmbresDouces(scene, { sol, porteurs, support = () => null }) {
     const maillage = new Mesh('ombres-personnages', scene);
     const { positions, normales, couleurs, indices } = geometrieOmbre();
     Object.assign(new VertexData(), { positions, normals: normales, colors: couleurs, indices }).applyToMesh(maillage);
@@ -53,7 +53,7 @@ export function creerOmbresDouces(scene, { sol, affiche = sol, porteurs, support
         if (!maillage.isEnabled()) return;
         const presents = porteurs().filter((p) => p.rayon && p.racine.isEnabled());
         if (presents.length > places) agrandir(presents.length);
-        const appuis = { sol, affiche, support: support() };
+        const appuis = { sol, support: support() };
         presents.forEach(({ racine, rayon, estompe }, i) => {
             const p = racine.parent ? racine.getAbsolutePosition() : racine.position; // conducteur : dans la voiture
             poserOmbre(matrices, i, p, rayon, appuiOmbre(p, appuis));

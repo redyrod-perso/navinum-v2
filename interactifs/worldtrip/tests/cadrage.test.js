@@ -13,7 +13,7 @@ import { A_COTE, HAUTEUR_TETE, nouveauCompagnon, pasCompagnon, placeACote } from
 import { obstaclesAuSol, pasPersonnage } from '../src/logique/deplacement.js';
 import { RECUL_DRONE, cercleDuTour, creerTour, tourAFaire, versLeDrone, vueDeDrone } from '../src/logique/drone.js';
 import { indexer } from '../src/logique/grille.js';
-import { hauteurSol } from '../src/logique/terrain.js';
+import { hauteurAffichee } from '../src/logique/terrain.js';
 import { terrainsDe } from './aide-terrains.js';
 
 const CHAMP = 0.9; // src/scene/monde.js
@@ -190,7 +190,7 @@ const dossier = new URL('../src/scenes/', import.meta.url);
 for (const ville of readdirSync(dossier).filter((v) => existsSync(new URL(`${v}/plan.json`, dossier)))) {
     const plan = JSON.parse(readFileSync(new URL(`${ville}/plan.json`, dossier)));
     const terrains = terrainsDe(plan);
-    const sol = terrains ? (x, z) => hauteurSol(terrains.relief, x, z) : () => 0;
+    const sol = terrains ? (x, z) => hauteurAffichee(terrains.relief, x, z) : () => 0;
     const bruts = [...(plan.obstacles ?? []), ...(terrains?.obstacles ?? [])];
     const obstacles = indexer(obstaclesPourCamera(bruts, sol, plan.toits));
 

@@ -2,11 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import {
-    dansPolygone, distanceBord, fusionnerReliefs, hauteurSol, lireRampes, lireTerrain, touchePolygone,
+    dansPolygone, distanceBord, fusionnerReliefs, hauteurAffichee, hauteurSol, lireRampes, lireTerrain, touchePolygone,
 } from '../src/logique/terrain.js';
 import { touche, obstaclesAuSol } from '../src/logique/deplacement.js';
 import { NIVEAU_MER } from '../src/logique/terrain.js';
 import { visee } from '../src/logique/camera.js';
+import { terrainsDe } from './aide-terrains.js';
 
 const relief = { x0: 0, z0: 0, pas: 10, nx: 2, nz: 2, altitudes: [0, 10, 20, 30] };
 const carre = { min: [0, -1000, 0], max: [10, 12, 10], polygone: [[0, 0], [10, 0], [10, 10], [0, 10]] };
@@ -176,3 +177,33 @@ test('rampes (#665) : le sol suit leur profil exact dans la bande, la grille ail
     }
     assert.equal(hauteurSol({ ...plat, rampes: lireRampes() }, 17, 20), 2, 'scène sans rampe');
 });
+
+test('pieds sur le sol dessiné, à tous les crans : le monde n’a qu’un sol, hauteurAffichee() ; il suit les rampes et la mer comme hauteurSol()', () => {
+    const monde = readFileSync(new URL('../src/scene/monde.js', import.meta.url), 'utf8');
+    assert.match(monde, /const sol = \(x, z\) => hauteurAffichee\(relief, x, z\);/);
+    assert.doesNotMatch(monde, /hauteurSol\(/, 'plus de second sol, lissé, où les pieds s’enfoncent');
+    const relief = { x0: 0, z0: 0, pas: 10, nx: 3, nz: 2, altitudes: [10, 12, -3, 12, 11, -3], rampes: lireRampes([{ de: [2, 5], a: [8, 5], largeur: 2, profil: [[0, 20], [6, 23]] }]) };
+    assert.equal(hauteurAffichee(relief, 5, 5), 21.5, 'escalier : le profil de la rampe');
+    assert.equal(hauteurAffichee(relief, 5, 7), hauteurAffichee({ ...relief, rampes: [] }, 5, 7), 'à côté de la rampe : la pente');
+    for (let x = 10; x <= 20; x += 0.5) assert.equal(hauteurAffichee(relief, x, 4), hauteurSol(relief, x, 4), 'bord de l’eau : le quai');
+});
+
+for (const ville of ['bordeaux', 'marseille', 'nantes']) {
+    const plan = JSON.parse(readFileSync(new URL(`../src/scenes/${ville}/plan.json`, import.meta.url)));
+    const terrains = terrainsDe(plan);
+    test(`${ville} : le sol dessiné est praticable, sans marche que le sol lissé n’a pas`, { skip: !terrains && 'terrains non générés' }, () => {
+        const { relief } = terrains;
+        const { minX, maxX, minZ, maxZ } = plan.limites;
+        const pas = 0.25;
+        let pire = 0;
+        for (let x = minX; x < maxX; x += 7.3) {
+            for (let z = minZ; z < maxZ; z += 7.3) {
+                const [a, b] = [[x, z], [x + pas, z]];
+                if ([a, b].some((p) => hauteurSol(relief, ...p) <= NIVEAU_MER)) continue;
+                const [lisse, dessine] = [hauteurSol, hauteurAffichee].map((h) => Math.abs(h(relief, ...b) - h(relief, ...a)));
+                pire = Math.max(pire, dessine - lisse);
+            }
+        }
+        assert.ok(pire < 0.45, `marche de ${pire.toFixed(2)} m`);
+    });
+}

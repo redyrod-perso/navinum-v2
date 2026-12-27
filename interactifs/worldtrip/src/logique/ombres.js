@@ -44,19 +44,19 @@ export function geometrieOmbre({ cotes = 20, anneaux = 5 } = {}) {
 }
 
 /**
- * Où se pose l'ombre d'un personnage en { x, y, z } : { y, pente: { x, z } } (montée par mètre). Debout sur le sol (`sol(x, z)`,
- * hauteurSol()) : sur le sol dessiné (`affiche(x, z)`, hauteurAffichee()). Porté par un véhicule (`support` { pente, angle },
+ * Où se pose l'ombre d'un personnage en { x, y, z } : { y, pente: { x, z } } (montée par mètre). Debout : sur le sol dessiné (`sol(x, z)`,
+ * hauteurAffichee()). Porté par un véhicule (`support` { pente, angle },
  * assiette() de src/logique/ferry.js) : sous ses pieds, sur le plancher.
  */
-export function appuiOmbre({ x, y, z }, { sol, affiche = sol, support = null }) {
+export function appuiOmbre({ x, y, z }, { sol, support = null }) {
     if (Math.abs(y - sol(x, z)) > ECART_SUPPORT) {
         return { y, pente: support ? { x: support.pente * Math.sin(support.angle), z: support.pente * Math.cos(support.angle) } : { x: 0, z: 0 } };
     }
     const lire = (dx, dz) => {
-        const p = (affiche(x + dx, z + dz) - affiche(x - dx, z - dz)) / (2 * DEMI_PAS);
+        const p = (sol(x + dx, z + dz) - sol(x - dx, z - dz)) / (2 * DEMI_PAS);
         return Math.abs(p) > PENTE_MAX ? 0 : p;
     };
-    return { y: affiche(x, z), pente: { x: lire(DEMI_PAS, 0), z: lire(0, DEMI_PAS) } };
+    return { y: sol(x, z), pente: { x: lire(DEMI_PAS, 0), z: lire(0, DEMI_PAS) } };
 }
 
 /** Écrit dans `cible`, au rang `i`, la matrice 4 × 4 de l'ombre de `rayon` (m, disque du modèle) sous `p`, sur son `appui`. */

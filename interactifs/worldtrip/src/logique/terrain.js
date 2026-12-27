@@ -60,7 +60,7 @@ export const NIVEAU_MER = 0.4;
 /**
  * Altitude (m) du sol tel que le modèle le dessine (#714) : chaque case du relief y est coupée en deux triangles par sa diagonale
  * la plus courte (outils/blender/ville.py, relief()). hauteurSol(), lissée, passe jusqu'à 30 cm au-dessous ou au-dessus dans une
- * rue en pente : ce qu'on y peint disparaîtrait sous les pavés. Au bord de l'eau, où le modèle est affiné, les deux se valent.
+ * rue en pente : les pieds s'y enfonceraient. Tout ce qui se voit se pose ici ; hauteurSol() dit seulement où commence la mer. Au bord de l'eau, où le modèle est affiné, les deux se valent.
  */
 export function hauteurAffichee(relief, x, z) {
     if (!relief || (relief.rampes?.length && hauteurRampe(relief.rampes, x, z) !== null)) return hauteurSol(relief, x, z);

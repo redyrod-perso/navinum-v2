@@ -97,8 +97,8 @@ test('rue en pente : posée sur le sol dessiné, coupé en triangles, et non sur
     assert.equal(hauteurAffichee({ ...relief, altitudes: [-3, 12, 12, 11] }, 5, 5), 8); // bord de l'eau : modèle affiné
     assert.equal(hauteurAffichee(relief, -5, 50), hauteurSol(relief, -5, 50)); // hors de la grille
     assert.equal(hauteurAffichee(null, 1, 2), 0);
-    const appuis = { sol: (x, z) => hauteurSol(relief, x, z), affiche: (x, z) => hauteurAffichee(relief, x, z) };
-    assert.equal(appuiOmbre({ x: 5, y: 11.25, z: 5 }, appuis).y, 12);
+    const sol = (x, z) => hauteurAffichee(relief, x, z);
+    assert.equal(appuiOmbre({ x: 5, y: sol(5, 5), z: 5 }, { sol }).y, 12);
 });
 
 test('disque couleur sable du modèle : jamais montré ; celui d’un objet reste dans les crans légers', (t) => {

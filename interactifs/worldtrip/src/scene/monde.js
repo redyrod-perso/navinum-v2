@@ -38,7 +38,7 @@ import { chemin, commandeVers, nouveauTrajet, suivreTrajet } from '../logique/tr
 import { progresModeles } from '../logique/chargement.js';
 import { departDuRang, pointPres } from '../logique/equipe.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT, obstaclesDeDestination, pieceVisible } from '../logique/voyage.js';
-import { fusionnerReliefs, hauteurAffichee, hauteurSol, lireRampes, lireTerrain } from '../logique/terrain.js';
+import { fusionnerReliefs, hauteurAffichee, lireRampes, lireTerrain } from '../logique/terrain.js';
 import { avecObstacle, indexer } from '../logique/grille.js';
 import { estCache } from '../logique/vue.js';
 import { RECUL_DRONE, RACCORD_MAX, cercleDuTour, creerDrone, creerRaccord, creerTour, versLeDrone, vueDeDrone, vueDegagee } from '../logique/drone.js';
@@ -237,7 +237,8 @@ export async function creerMonde(canvas, {
     const plan = relief
         ? { ...planDeBase, obstacles: [...planDeBase.obstacles, ...lus.flatMap((t) => t.obstacles), { nom: 'mer', mer: relief }] }
         : planDeBase;
-    const sol = (x, z) => hauteurSol(relief, x, z);
+    /** Le sol tel qu'il est dessiné : personnages, objets, véhicules et caméra s'y posent, les pieds ne s'enfoncent pas dans une rue en pente. */
+    const sol = (x, z) => hauteurAffichee(relief, x, z);
 
     /** Matières qui ne changent plus : sans cela, le moteur les revérifie toutes à chaque image (1 à 4 ms avec la foule, #666). */
     const figerMatieres = (liste) => {
@@ -793,7 +794,7 @@ export async function creerMonde(canvas, {
     rendu.regler(reglagesRendu(debit.cran, mouvementsReduits));
     let supportOmbres = null; // véhicule qui porte des personnages, une fois posé
     const ombresDouces = creerOmbresDouces(scene, {
-        sol, affiche: (x, z) => hauteurAffichee(relief, x, z), porteurs: () => [...ombrages, ...(vieVille?.ombrages ?? [])], support: () => supportOmbres?.() ?? null,
+        sol, porteurs: () => [...ombrages, ...(vieVille?.ombrages ?? [])], support: () => supportOmbres?.() ?? null,
     });
     ombresDouces.montrer(!rendu.ombres);
     await souffler();
