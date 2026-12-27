@@ -817,6 +817,7 @@ label.wt-menu__ligne { cursor: pointer; }
 .wt-etape__statut:empty { display: none; }
 .wt-etape__statut { margin-bottom: var(--nv-esp-2); }
 .wt-mission__statut { flex: none; }
+.wt-panneau--mission .nv-bouton[aria-disabled="true"] { opacity: 0.55; cursor: default; } /* acceptée : le serveur ou le leader répond */
 .wt-mission__statut > p { margin-block: var(--nv-esp-2) 0; }
 .wt-etape__statut p { margin-block: 0 var(--nv-esp-1); }
 .wt-etape__essaye { opacity: 0.6; flex-wrap: wrap; column-gap: 0.25em; }
