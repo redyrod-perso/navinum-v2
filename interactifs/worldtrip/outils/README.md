@@ -283,6 +283,10 @@ Avec la tour Saint-Nicolas (#719), **le niveau de détail d'un monument qu'on vo
   motif). Gardez une rangée de sommets à 1,5 m de chaque saillie : sinon son ombre cuite s'étale sur tout le mur. Un test compare l'étendue des deux
   versions (moins de 60 cm d'écart).
 - **Face sans texture à côté d'un mur texturé** : `patine.unie()`, sinon elle paraît trop claire.
+- **Monument où l'on passe dessous** (#720, `grosse_horloge.py`) : `pieces` ne compte que les piles ; `voutes` ({ id, emprise, dessous, hauteur }, hauteurs
+  depuis le sol) dit où est la pierre au-dessus du passage, en trois à cinq bandes sous un arc. La caméra s'arrête dessous, les personnages passent.
+- **Haut de tour ouvert** : `couronne` ; **petit volume accolé** : `volume` ; **flèche** : `Murs` sur un octogone, avec un `fruit` négatif vers le haut.
+- **Moulure ou sculpture en `couleurs`** sur un mur texturé : ombre de 0,75 à 0,85, sinon elle paraît blanche au soleil.
 - **Avant de dessiner** : une photo de chaque côté (Wikimedia Commons), et l'emprise de l'IGN pour savoir quelle tourelle est laquelle.
 
 **Relever un tracé sur une carte ancienne** : la carte de l'état-major est décalée de 22 m en médiane, 47 m au plus. Relevez des angles de rues et de

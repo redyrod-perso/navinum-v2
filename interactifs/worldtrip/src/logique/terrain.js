@@ -113,6 +113,7 @@ const VERSION = 1;
 const SORTE_POLYGONE = 1;
 const SORTE_BOITE = 2;
 const SORTE_CERCLE = 3;
+const SORTE_VOUTE = 4;
 
 /**
  * Terrain d'un quartier lu depuis ses octets (ArrayBuffer ou Uint8Array, format décrit dans outils/ign/terrain.py) :
@@ -154,8 +155,10 @@ export function lireTerrain(octets) {
     const nombre = u32();
     for (let n = 0; n < nombre; n++) {
         const sorte = u8();
-        if (sorte === SORTE_POLYGONE) {
+        if (sorte === SORTE_POLYGONE || sorte === SORTE_VOUTE) {
             const points = u16();
+            // Voûte (#720) : volume suspendu, hauteurs comptées depuis le sol ; il arrête la caméra, pas le personnage qui passe dessous
+            const bas = sorte === SORTE_VOUTE ? i16() / 10 : -1000;
             const haut = i16() / 10;
             const polygone = [];
             let minX = Infinity;
@@ -172,7 +175,7 @@ export function lireTerrain(octets) {
                 maxZ = Math.max(maxZ, z);
             }
             if (points < 3) throw new Error('Terrain illisible : polygone de moins de trois points.');
-            obstacles.push({ nom: `polygone-${n}`, min: [minX, -1000, minZ], max: [maxX, haut, maxZ], polygone });
+            obstacles.push({ nom: `${sorte === SORTE_VOUTE ? 'voute' : 'polygone'}-${n}`, min: [minX, bas, minZ], max: [maxX, haut, maxZ], polygone });
         } else if (sorte === SORTE_BOITE) {
             const min = [f64(), f64(), f64()];
             obstacles.push({ nom: `boite-${n}`, min, max: [f64(), f64(), f64()] });

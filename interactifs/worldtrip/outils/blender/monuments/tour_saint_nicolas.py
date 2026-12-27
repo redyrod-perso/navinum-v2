@@ -18,7 +18,7 @@ import pierre_usee as pu
 
 TEXTURES = {'calcaire': pu.dessin_calcaire}
 
-CLAIR, OCRE, SOMBRE = '#fbf4e4', '#e8d6b4', '#9a9384'
+CLAIR, OCRE, SOMBRE = pu.TEINTES
 LAUZE, BOIS, FER, NOIR = '#a08f78', '#6b5642', '#4a4641', '#2f2d2a'
 
 CORDON, CORPS, HAUT, ESCALIER = 11.8, 22.6, 30.4, 31.8      # m au-dessus du quai
@@ -139,37 +139,28 @@ def garde_corps(b, quai):
 
 # ---------- terrasse ----------
 
-def volume(b, patine, poly, y0, y1, dessus=True):
-    """Petit volume de la même pierre."""
-    murs = pu.Murs(b, f.orienter(poly), [(y0, 0.0)], [y0, y1], patine)
-    murs.dessiner()
-    if dessus:
-        f.dessus(b, 'couleurs', tuple(v * 0.85 for v in patine.unie(*murs.point(0, 0, y1))[:3]) + (1.0,), murs.plan, y1)
-    return murs
-
-
 def terrasse(b, quai, patine):
     y, lauze = quai + CORPS, b.rgb(LAUZE)
     f.toit_croupe(b, 'couleurs', lauze, f.rectangle(26.6, 261.6, 8.4, 7.0, 0.1), y + 0.5, 2.3, 0.25)
-    volume(b, patine, f.rectangle(26.6, 261.6, 8.4, 7.0, 0.1), y, y + 0.5, False)
+    pu.volume(b, patine, f.rectangle(26.6, 261.6, 8.4, 7.0, 0.1), y, y + 0.5, False)
     # Guérite carrée de la tourelle nord-est, guérite ronde de la tourelle sud
-    volume(b, patine, f.rectangle(30.3, 256.0, 2.7, 2.7, 0.2), y, y + 2.7, False)
+    pu.volume(b, patine, f.rectangle(30.3, 256.0, 2.7, 2.7, 0.2), y, y + 2.7, False)
     f.cone(b, 'couleurs', lauze, f.decaler(f.rectangle(30.3, 256.0, 2.7, 2.7, 0.2), 0.2), y + 2.7, (30.3, y + 3.9, 256.0))
-    volume(b, patine, f.cercle(25.6, 267.4, 1.75, 8), y, y + 2.6, False)
+    pu.volume(b, patine, f.cercle(25.6, 267.4, 1.75, 8), y, y + 2.6, False)
     f.cone(b, 'couleurs', lauze, f.cercle(25.6, 267.4, 2.0, 8), y + 2.6, (25.6, y + 4.5, 267.4))
     f.cone(b, 'couleurs', lauze, f.rectangle(31.0, 264.8, 2.8, 2.8, 0.1), y + 0.02, (31.0, y + 2.2, 264.8))
     # Contre la tour carrée : logis en appentis, tourelle d'escalier et mât
     logis = f.rectangle(20.6, 259.7, 5.0, 4.6, ANGLE)
-    volume(b, patine, logis, y, y + 3.6, False)
+    pu.volume(b, patine, logis, y, y + 3.6, False)
     f.toit_croupe(b, 'couleurs', lauze, logis, y + 3.6, 1.2, 0.2)
-    volume(b, patine, f.rectangle(22.6, 262.6, 3.1, 3.1, ANGLE), y, quai + ESCALIER)
+    pu.volume(b, patine, f.rectangle(22.6, 262.6, 3.1, 3.1, ANGLE), y, quai + ESCALIER)
     x, z, h = 22.6, 262.6, quai + ESCALIER
     f.poutre(b, 'couleurs', b.rgb(FER), (x, h, z), (x, h + 4.2, z), 0.12)
     if b.detail:
         for u in (-0.4, 0.5):               # deux jours dans la tourelle, une lucarne dans la guérite
             f.boite(b, 'couleurs', b.rgb(NOIR), 23.1 + u * 0.1, 261.1, 0.2, 0.16, y + 4.2 + 3 * u, y + 5.1 + 3 * u, ANGLE)
         f.boite(b, 'couleurs', b.rgb(NOIR), 30.55, 254.68, 0.6, 0.1, y + 0.9, y + 1.9, 0.2)
-        volume(b, patine, f.rectangle(24.6, 260.6, 0.8, 0.8, 0.1), y + 1.5, y + 4.0)
+        pu.volume(b, patine, f.rectangle(24.6, 260.6, 0.8, 0.8, 0.1), y + 1.5, y + 4.0)
 
 
 # ---------- détails du pied et des faces ----------
@@ -204,7 +195,7 @@ def breteche(b, quai, patine):
     for k in range(3):
         for r in range(2):
             f.boite(b, 'couleurs', patine.unie(x, quai + 8 + r, z, 0.85), x - 0.55 + 0.55 * k, z + 0.2 + 0.18 * r, 0.26, 0.5 + 0.36 * r, quai + 8.5 + 0.4 * r, quai + 8.9 + 0.4 * r)
-    volume(b, patine, f.rectangle(x, z + 0.4, 1.5, 0.9), quai + 9.3, quai + 10.9)
+    pu.volume(b, patine, f.rectangle(x, z + 0.4, 1.5, 0.9), quai + 9.3, quai + 10.9)
 
 
 # ---------- rampe de 1695 ----------

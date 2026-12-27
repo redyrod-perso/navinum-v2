@@ -10,6 +10,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { distanceObstacle, obstaclesPourCamera } from '../src/logique/camera.js';
 import { RAYON, libre, obstaclesAuSol } from '../src/logique/deplacement.js';
 import { indexer } from '../src/logique/grille.js';
 import { PORTEE } from '../src/logique/proximite.js';
@@ -283,10 +284,12 @@ test('monuments : faces valides, budget par monument détaillé, version allég�
         assert.deepEqual(r[id].inconnues, [], `${id} : matière absente de TEXTURES`);
         assert.ok(r[id].triangles < (id.endsWith('-allege') ? 1500 : 12000), `${id} : ${r[id].triangles} triangles`);
     }
-    const [pres, loin] = [r['tour-saint-nicolas'], r['tour-saint-nicolas-allege']];
-    pres.boite.forEach((bornes, axe) => bornes.forEach((v, k) =>
-        assert.ok(Math.abs(v - loin.boite[axe][k]) < 0.6, `axe ${axe} : ${v.toFixed(2)} puis ${loin.boite[axe][k].toFixed(2)}`)));
-    assert.deepEqual(pres.hors, [], 'pied de la tour hors de ses obstacles : on marcherait dans le mur');
+    for (const id of ['tour-saint-nicolas', 'tour-de-la-chaine', 'tour-de-la-lanterne', 'grosse-horloge']) {
+        const loin = r[`${id}-allege`];
+        r[id].boite.forEach((bornes, axe) => bornes.forEach((v, k) =>
+            assert.ok(Math.abs(v - loin.boite[axe][k]) < 0.6, `${id}, axe ${axe} : ${v.toFixed(2)} puis ${loin.boite[axe][k].toFixed(2)}`)));
+    }
+    assert.deepEqual(r['tour-saint-nicolas'].hors, [], 'pied de la tour hors de ses obstacles : on marcherait dans le mur');
 });
 
 test('tour Saint-Nicolas en 1880 : 37 m, sans créneaux, corbeaux en partie tombés, penchée vers l\'est, sans échafaudage (#719)', { skip: absent }, () => {
@@ -294,12 +297,48 @@ test('tour Saint-Nicolas en 1880 : 37 m, sans créneaux, corbeaux en partie tomb
     const [pied, sommet] = r['tour-saint-nicolas'].boite[1];
     assert.ok(sommet - 4.2 > 36 && sommet - 4.2 < 39, `${sommet} m au-dessus de la basse mer, mât compris`);
     assert.ok(pied < r['tour-saint-nicolas'].sol);
-    assert.equal(r.rangs.length, 2, 'un rang sur le corps, un sur la tour carrée');
-    for (const [entiers, places] of r.rangs) assert.ok(entiers > places / 2 && entiers < places - 1, `${entiers} corbeaux entiers pour ${places.toFixed(0)} places`);
+    // Dans l'ordre des monuments : corps, tour carrée, puis galerie de la Lanterne (#720)
+    assert.equal(r.rangs.length, 3);
+    for (const [entiers, places] of r.rangs.slice(0, 2)) assert.ok(entiers > places / 2 && entiers < places - 1, `${entiers} corbeaux entiers pour ${places.toFixed(0)} places`);
     const source = readFileSync(new URL('../outils/blender/monuments/tour_saint_nicolas.py', import.meta.url), 'utf8');
     assert.doesNotMatch(source, /f\.(creneaux|echafaudage)\(/);
     const devers = Number(source.match(/^DEVERS = ([\d.]+)/m)[1]);
     assert.ok(devers > 0.2 && devers < 0.4, 'plus de vingt centimètres, vers l\'est (x croissant)');
     const m = retouches.monuments.find((x) => x.id === 'tour-saint-nicolas');
     for (const s of m.sources) assert.ok(retouches.sources[s], s);
+});
+
+test('tours de la Chaîne et de la Lanterne en 1880 : sans toit ni créneaux, flèche haute et pointue, pas d\'arche entre les tours (#720)', { skip: absent }, () => {
+    const r = python(dessinMonuments);
+    const haut = (id) => r[id].boite[1][1] - r[id].sol;
+    assert.ok(haut('tour-de-la-chaine') > 31 && haut('tour-de-la-chaine') < 34, `21 m et un mât de 11,5 m : ${haut('tour-de-la-chaine')}`);
+    assert.ok(haut('tour-de-la-lanterne') > 54 && haut('tour-de-la-lanterne') < 57, `${haut('tour-de-la-lanterne')} m`);
+    for (const nom of ['tour_de_la_chaine', 'tour_de_la_lanterne']) {
+        const source = readFileSync(new URL(`../outils/blender/monuments/${nom}.py`, import.meta.url), 'utf8');
+        assert.doesNotMatch(source, /(creneaux|echafaudage|toit_croupe|balustrade|galerie)\(a/, nom);
+    }
+    // L'entrée du port reste ouverte : rien de la Chaîne ne dépasse vers Saint-Nicolas
+    assert.ok(r['tour-de-la-chaine'].boite[0][1] < -15 && r['tour-saint-nicolas'].boite[0][0] > 10);
+    for (const m of retouches.monuments) for (const s of m.sources) assert.ok(retouches.sources[s], `${m.id} : ${s}`);
+});
+
+test('Grosse Horloge : on passe sous l\'arche du port à la ville, la voûte n\'arrête que la caméra (#720)', { skip: absent }, () => {
+    const m = retouches.monuments.find((x) => x.id === 'grosse-horloge');
+    const [[cx, cz], [ax, az]] = [m.repere.centre, m.repere.axe];
+    const lieu = (u, v) => [cx + ax * u - az * v, cz + az * u + ax * v];
+    for (const u of [-2, 0, 2]) for (let v = -14; v <= 14; v += 0.25) if (u === 0 || Math.abs(v) < 6) assert.ok(libre(...lieu(u, v), RAYON, obstacles), `passage bouché en ${u}, ${v}`);
+    for (const u of [-5, 5]) assert.ok(!libre(...lieu(u, 0), RAYON, obstacles), 'les piles arrêtent');
+    const [ville_, port] = [lieu(0, -12), lieu(0, 12)].map((p) => p.map(Math.round));
+    const vus = promenade();
+    assert.ok(vus.has(port.join()) && vus.has(ville_.join()), 'les deux côtés se rejoignent à pied');
+
+    const voutes = terrains.obstacles.filter((o) => o.nom.startsWith('voute'));
+    assert.equal(voutes.length, m.voutes.length);
+    assert.ok(voutes.every((o) => o.min[1] > 2.5), 'plus haut qu\'une tête');
+    const sol = (x, z) => hauteurSol(terrains.relief, x, z);
+    const [x, z] = lieu(0, -1.7);
+    const oeil = { x, y: sol(x, z) + 1.4, z };
+    const arret = (y, h) => Math.min(...obstaclesPourCamera(voutes, sol).map((o) => distanceObstacle(oeil, { x: h * az, y, z: -h * ax }, o, 30)));
+    assert.ok(arret(1, 0) > 4 && arret(1, 0) < 5.2, `à la verticale, la clé de voûte est à ${arret(1, 0)} m`);
+    assert.equal(arret(Math.sin(0.24), Math.cos(0.24)), Infinity, 'la vue derrière le joueur reste libre');
 });

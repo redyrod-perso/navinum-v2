@@ -29,6 +29,8 @@ Format (petit-boutiste), lu par `lireTerrain()` de src/logique/terrain.js :
       1 polygone : u16 n  i16 haut (dm)  n × (i16 x, i16 z) en dm      → min [x, -1000, z], max [x, haut, z]
       2 boîte    : f64 × 6 (min x y z, max x y z)
       3 cercle   : f64 × 3 (x, z, r), f64 × 6 (min, max)
+      4 voûte    : u16 n  i16 bas (dm)  i16 haut (dm)  n × (i16 x, i16 z) en dm → polygone suspendu, hauteurs comptées
+                   depuis le sol (#720, `voutes` d'un monument) : il arrête la caméra, pas les personnages
 
 La version JSON de l'essai ({ relief, obstacles }, `--fixture`) donne exactement les mêmes valeurs.
 """
@@ -476,6 +478,18 @@ def obstacles_quais(donnees):
     return res
 
 
+def obstacles_voutes(donnees):
+    """(centre, obstacle) des voûtes des monuments où l'on passe dessous (`voutes` de 1880.json, #720), hauteurs depuis le sol."""
+    res = []
+    for m in donnees.get('monuments', []):
+        for v in m.get('voutes', []):
+            e = [[round(x, 1), round(z, 1)] for x, z in v['emprise']]
+            x0, z0, x1, z1 = boite(e)
+            res.append(((sum(p[0] for p in e) / len(e), sum(p[1] for p in e) / len(e)),
+                        {'nom': f"voute-{v['id']}", 'min': [x0, v['dessous'], z0], 'max': [x1, v['hauteur'], z1], 'polygone': e}))
+    return res
+
+
 def obstacles_marche(donnees):
     """(centre, obstacle) du marché et du mobilier (marche.json, hauteurs comptées depuis le sol). Boîtes et cercles
     gardent leur bas (0) : le jeu les pose sur le relief (src/logique/camera.js obstaclesPourCamera()). Un polygone
@@ -511,7 +525,10 @@ def encoder(relief, obstacles):
                 struct.pack(f'<{len(relief["altitudes"])}h', *(dm(a) for a in relief['altitudes'])),
                 struct.pack('<I', len(obstacles))]
     for o in obstacles:
-        if 'polygone' in o:
+        if 'polygone' in o and o['min'][1] > 0:
+            p = o['polygone']
+            morceaux.append(struct.pack(f'<BHhh{2 * len(p)}h', 4, len(p), dm(o['min'][1]), dm(o['max'][1]), *(dm(c) for pt in p for c in pt)))
+        elif 'polygone' in o:
             p = o['polygone']
             morceaux.append(struct.pack(f'<BHh{2 * len(p)}h', 1, len(p), dm(o['max'][1]),
                                         *(dm(c) for pt in p for c in pt)))
@@ -527,7 +544,7 @@ def terrains(donnees, quartiers):
     """{ id du quartier : (relief, obstacles) }."""
     relief = donnees['relief']
     tous = (obstacles_batiments(donnees) + obstacles_quais(donnees) + obstacles_marche(donnees)
-            + obstacles_ponts(donnees) + obstacles_contour(donnees))
+            + obstacles_ponts(donnees) + obstacles_contour(donnees) + obstacles_voutes(donnees))
     res = {}
     for q in quartiers:
         obstacles = [o for centre, o in tous if quartier_de(quartiers, *centre) == q['id']]

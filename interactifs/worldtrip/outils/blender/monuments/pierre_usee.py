@@ -3,6 +3,7 @@ Maçonnerie médiévale vue de près (#719) : ce que partagent les monuments dé
 
 - `contour(...)` : plan d'une tour, côtés droits et tourelles rondes engagées dans ses angles ;
 - `Murs` : murs élevés sur ce plan, fruit au pied, baies vraiment creusées (tableaux et fond), pierre patinée ;
+- `volume` : petit volume de la même pierre ; `couronne` : haut de mur ouvert sur le ciel ;
 - `cordon`, `consoles` : moulure et corbeaux à trois ressauts, dont une part est tombée si on le demande ; `bandeau` : les mêmes, de loin ;
 - `patine` : couleur d'un point de la pierre (taches, coulures sous les saillies, pied humide), en dégradé d'un sommet à l'autre ;
 - `dessin_calcaire` : petit appareil irrégulier, un motif de 3 m ; `MOYENNE` : sa clarté, pour que la version allégée ait la
@@ -15,6 +16,7 @@ import random
 
 import formes as f
 
+TEINTES = ('#fbf4e4', '#e8d6b4', '#9a9384')     # calcaire clair, taches ocre, salissures : même pierre d'un monument à l'autre
 MOTIF = 3.0         # m couverts par la texture (8 assises de 37 cm)
 _RANGS = []
 for _r in range(8):
@@ -229,6 +231,29 @@ class Murs:
                 for p, q in zip(coin, coin[1:]):
                     pts = [sommet, p, q] if cote == 0 else [sommet, q, p]
                     self.face(pts, [((self.u[i] + p_[0]) / MOTIF, p_[1] / MOTIF) for p_ in pts])
+
+
+def volume(a, patine, poly, y0, y1, dessus=True):
+    """Petit volume de la même pierre."""
+    murs = Murs(a, f.orienter(poly), [(y0, 0.0)], [y0, y1], patine)
+    murs.dessiner()
+    if dessus:
+        f.dessus(a, 'couleurs', tuple(v * 0.85 for v in patine.unie(*murs.point(0, 0, y1))[:3]) + (1.0,), murs.plan, y1)
+    return murs
+
+
+def couronne(murs, y, epais, creux, ombre=0.7):
+    """Haut d'un mur ouvert sur le ciel, à `y` : tranche de `epais` m, paroi du dedans et sol, `creux` m plus bas."""
+    bord, dedans = murs.anneau(y), murs.anneau(y, -epais)
+    for i in range(murs.n):
+        j = (i + 1) % murs.n
+        murs.face([(bord[i][0], y, bord[i][1]), (bord[j][0], y, bord[j][1]), (dedans[j][0], y, dedans[j][1]), (dedans[i][0], y, dedans[i][1])],
+                  [(p[0] / MOTIF, p[1] / MOTIF) for p in (bord[i], bord[j], dedans[j], dedans[i])], 1.02)
+        lg = math.dist(dedans[i], dedans[j])
+        murs.face([(dedans[j][0], y - creux, dedans[j][1]), (dedans[i][0], y - creux, dedans[i][1]), (dedans[i][0], y, dedans[i][1]), (dedans[j][0], y, dedans[j][1])],
+                  [(0, 0), (lg / MOTIF, 0), (lg / MOTIF, creux / MOTIF), (0, creux / MOTIF)], ombre)
+    x, z = f.centre(dedans)
+    f.dessus(murs.a, 'couleurs', murs.patine.unie(x, y - creux, z, 0.75), dedans, y - creux)
 
 
 def cordon(murs, y, saillie=0.16, haut=0.3):

@@ -85,6 +85,15 @@ function terrainBinaire({ signature = 'WTT1', version = 1, solMin = 0, nx = 2, n
     return tout;
 }
 
+test('terrain binaire : une voûte est un polygone suspendu, hauteurs depuis le sol, qui n\'arrête pas le personnage (#720)', () => {
+    const v = new DataView(new ArrayBuffer(1 + 2 + 4 + 12));
+    v.setUint8(0, 4);
+    [3, 52, 220, 0, 0, 40, 0, 0, 40].forEach((n, i) => v.setInt16(1 + 2 * i, n, true));
+    const { obstacles } = lireTerrain(terrainBinaire({ obstacles: [new Uint8Array(v.buffer)] }));
+    assert.deepEqual(obstacles, [{ nom: 'voute-0', min: [0, 5.2, 0], max: [4, 22, 4], polygone: [[0, 0], [4, 0], [0, 4]] }]);
+    assert.deepEqual(obstaclesAuSol(obstacles), []);
+});
+
 test('terrain binaire : relief à la main, ArrayBuffer ou Uint8Array, sans obstacle', () => {
     const octets = terrainBinaire();
     for (const entree of [octets, octets.buffer]) {

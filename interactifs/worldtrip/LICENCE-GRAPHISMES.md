@@ -43,6 +43,9 @@ dessin plausible, marqué `provisoire` dans `outils/ign/la-rochelle/1880.json`. 
 seulement, aucune image copiée. Tour Saint-Nicolas (#719, `tour_saint_nicolas.py`, `pierre_usee.py`) : dessinée par script d'après les
 photographies 34FI 3513 et 34FI 3514, la même gravure, l'article [Tour Saint-Nicolas](https://fr.wikipedia.org/wiki/Tour_Saint-Nicolas)
 (CC BY-SA 4.0, faits seulement) et des photographies de Wikimedia Commons, **regardées** pour les proportions, aucune copiée.
+Tours de la Chaîne et de la Lanterne, Grosse Horloge (#720, `tour_de_la_chaine.py`, `tour_de_la_lanterne.py`, `grosse_horloge.py`) : dessinées par
+script d'après les mêmes images d'archives, le dessin de Lancelot publié en 1873 (17FI 43), le « Front sur la mer, état actuel » de Juste Lisch, la coupe
+de la Lanterne par Viollet-le-Duc, et des photographies de Wikimedia Commons, **regardées** pour les proportions, aucune copiée.
 
 **Monuments de Nantes** (`outils/blender/monuments/` : `palais_de_la_bourse.py`, `ile_feydeau.py`, `marche_petite_hollande.py`,
 `eglise_sainte_croix.py`, #661) : dessinés par script (CC0 ci-dessus) sur les emprises de l'IGN ; les images ont été **regardées** pour

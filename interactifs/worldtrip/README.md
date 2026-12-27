@@ -3635,3 +3635,31 @@ Partie 3/8. `outils/blender/monuments/tour_saint_nicolas.py`, sur les outils com
 | « Haute », 1920 × 1080, pire étape | 231 appels, 281 k triangles | 232 appels, 290 k triangles |
 
 Images par seconde, sur un ordinateur : 60 en « haute », 30 (plafond) en « basse ». Essai sur un vrai téléphone à faire.
+
+### Les tours de la Chaîne et de la Lanterne, la Grosse Horloge où l'on passe (#720)
+
+Partie 4/8, au niveau de détail de la tour Saint-Nicolas. Un script par monument dans `outils/blender/monuments/`, tous sur `pierre_usee.py`.
+
+- **Tour de la Chaîne** (`tour_de_la_chaine.py`) : 21 m, **ni toit ni créneaux**, ouverte sur le ciel depuis l'explosion de 1651, un grand mât vers
+  l'ouest. L'ouvrage bas à embrasures, à l'est, vient du plan de 1873 : le bord du quai a été ramené à sa vraie place (7 m plus à l'est).
+- **Tour de la Lanterne** (`tour_de_la_lanterne.py`) : 55 m, **flèche haute et pointue** (1868, 1873, 1884). Ni créneaux, ni balustrade, ni pinacle sur la
+  tourelle d'escalier : l'« état actuel » de Lisch et la photographie de 1884 ne les montrent pas.
+- **Grosse Horloge** (`grosse_horloge.py`) : une seule arcade, 5,9 m de large, 6,6 m sous la clé. On y passe du port à la ville.
+- **Pas de grande arche** entre les deux tours du port : simple hypothèse de Lisch.
+- **Voûte et caméra** : les personnages passent entre les deux `pieces` ; la donnée `voutes` (obstacle de sorte 4 des terrains) arrête la caméra sous la pierre
+  quand on relève la vue. Une ville sans `voutes` garde ses terrains à l'octet près.
+- **Dessin plausible** : petites baies une à une, hauteurs exactes de la Grosse Horloge, sculptures simplifiées, hauteurs de l'ouvrage de la Chaîne.
+- **Tests** : `tests/la-rochelle.test.js` (budget, étendue de l'allégé, hauteurs, passage libre, voûte), `tests/terrain.test.js` (sorte 4).
+  Manifeste **0.119.0**. Socle et librairie : rien.
+
+| Triangles | Détaillé (12 000 au plus) | Allégé (1 500 au plus) |
+|---|---|---|
+| Tour de la Chaîne | 2 700 | 449 |
+| Tour de la Lanterne | 5 732 | 872 |
+| Grosse Horloge | 6 802 | 1 294 |
+
+| `q1` Le port | Avant (#719) | Avec les trois monuments |
+|---|---|---|
+| Détaillé | 4,9 Mo | 5,8 Mo |
+| Allégé | 1,30 Mo | 1,42 Mo |
+| « Basse », 812 × 375, pire vue | 125 appels, 166 k triangles | 126 appels, 177 k triangles |

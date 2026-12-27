@@ -65,7 +65,8 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   (remparts : une ligne brisée, changée en un rectangle par segment). Pièces et murs deviennent des bâtiments de
   l'extrait (`monument` : id du monument, `piece` : id de la pièce) : obstacles des terrains, rues coupées dessous,
   parcelles des tissus écartées ; ville.py ne les dessine pas en bâtiment ordinaire, le script du monument s'en
-  charge. Résultat : `monuments` de l'extrait retouché ({ id, nom, script, pieces, murs, lointain }).
+  charge. `voutes` (facultatif, #720) : [{ id, emprise, dessous, hauteur }], volumes au-dessus d'un passage, hauteurs depuis
+  le sol : ils arrêtent la caméra, pas les personnages. Résultat : `monuments` de l'extrait retouché ({ id, nom, script, pieces, murs, lointain }).
   Monument lointain (hors de la zone, ex. Notre-Dame-de-la-Garde) : ni `retirer` ni `pieces`, mais `lointain` :
   { x, z, sol } (position et altitude du sol) ; ville.py le dessine dans son propre modèle
   (ressources/modeles/<ville>-lointain.glb), que le jeu montre au-delà de la distance d'affichage.
@@ -590,7 +591,7 @@ def appliquer(donnees, retouches):
     if retouches.get('relief'):
         res['relief'], bilan_relief = relief_1880(donnees['relief'], retouches['relief'], bassin)
         bilan.update(bilan_relief)
-    res['monuments'] = [{k: m[k] for k in ('id', 'nom', 'script', 'pieces', 'murs', 'lointain', 'pont', 'repere', 'reparti', 'silhouette') if k in m}
+    res['monuments'] = [{k: m[k] for k in ('id', 'nom', 'script', 'pieces', 'murs', 'voutes', 'lointain', 'pont', 'repere', 'reparti', 'silhouette') if k in m}
                         for m in retouches.get('monuments', [])]
     if 'voies' in donnees:
         res['rues'] = rues_1880(donnees['voies'], retouches.get('rues'), ajoutes)
